@@ -47,6 +47,13 @@ assert.strictEqual(typeof plan, "function"); assert.ok(SESSION.test("wizardly-go
   const f = path.join(tmpDir("wtlock-"), "l"); assert.strictEqual(lock(f), true); assert.strictEqual(lock(f), false, "有人在收就不跑");
   fs.writeFileSync(f, "999999999"); assert.strictEqual(lock(f), true, "鎖的人已經不在，可以接手");
 }
+{ // 12-24：沒進 git 的檔，哪些算可以重新產生
+  assert.ok(!/"--ignored"/.test(src), "要寫 --ignored=matching，不然會走進依賴資料夾，慢二十倍");
+  const { readStatus } = require("../../tools/dev/wt_clean.cjs"), look = (...l) => readStatus(l.join("\n") + "\n");
+  assert.deepStrictEqual(look("!! node_modules/", "!! dist/", "!! functions/node_modules", "!! functions/shared/", "!! docs/維護日誌/README.md", "!! docs/素材/音效與特效總表.md", "!! shared/game/notices_data.js", "!! firestore-debug.log", "!! firebase.emu3.json", "!! .claude/ship.log", "!! .claude/ship_2.log", "!! .claude/spec.json", "!! .claude/spec2.json", "!! .claude/pr.md"), { dirty: 0, extra: [] });
+  assert.deepStrictEqual(look("!! .claude/art/", "!! .claude/bench.json", "!! .claude/price.md", "!! .env", "!! cloud_out/", '!! ".claude/a b.png"').extra, [".claude/art", ".claude/bench.json", ".claude/price.md", ".env", "cloud_out", ".claude/a b.png"], "其他的都當成有人要留的");
+  assert.deepStrictEqual(look(" M a.txt", "?? b.txt", "!! dist/"), { dirty: 2, extra: [] });
+}
 { // 12-24：真的開一個小 repo 走一遍。以後開副本就會自己跑，收錯會收到別人的東西
   const { spawnSync } = require("../../tools/dev/child.cjs"), { setUp } = require("../../tools/dev/new_worktree.cjs");
   const box = fs.realpathSync(tmpDir("wtclean-")), M = path.join(box, "main"), W = n => path.join(box, "wt", n), old = new Date(Date.now() - 10 * 86400e3);
@@ -56,20 +63,23 @@ assert.strictEqual(typeof plan, "function"); assert.ok(SESSION.test("wizardly-go
   const run = (...a) => { const r = spawnSync(process.execPath, [path.join(__dirname, "..", "..", "tools", "dev", "wt_clean.cjs"), ...a], { cwd: M, env, encoding: "utf8" }); assert.strictEqual(r.status, 0, r.stderr); return r.stdout; };
   try {
     fs.mkdirSync(M); git(box, "init", "-q", "--bare", "o.git"); git(M, "init", "-q", "-b", "main"); git(M, "remote", "add", "origin", path.join(box, "o.git"));
-    fs.writeFileSync(path.join(M, ".gitignore"), "node_modules\n.claude\n"); fs.writeFileSync(path.join(M, "a.txt"), "1"); fs.mkdirSync(path.join(M, "functions")); fs.writeFileSync(path.join(M, "functions", "i.js"), ""); git(M, "add", "."); git(M, "commit", "-q", "-m", "起"); git(M, "push", "-q", "origin", "main"); git(M, "fetch", "-q", "origin");
+    fs.writeFileSync(path.join(M, ".gitignore"), "node_modules\n.claude/*\n!.claude/settings.json\n"); fs.writeFileSync(path.join(M, "a.txt"), "1"); fs.mkdirSync(path.join(M, ".claude")); fs.writeFileSync(path.join(M, ".claude", "settings.json"), "{}"); fs.mkdirSync(path.join(M, "functions")); fs.writeFileSync(path.join(M, "functions", "i.js"), ""); git(M, "add", "."); git(M, "commit", "-q", "-m", "起"); git(M, "push", "-q", "origin", "main"); git(M, "fetch", "-q", "origin");
     for (const d of ["node_modules", "functions/node_modules"]) { fs.mkdirSync(path.join(M, d), { recursive: true }); fs.writeFileSync(path.join(M, d, "本體.txt"), "x"); }
     const gd = n => git(W(n), "rev-parse", "--absolute-git-dir"), age = n => { for (const x of ["index", "HEAD", "logs/HEAD"]) fs.utimesSync(path.join(gd(n), x), old, old); };
     const open = (n, b) => { git(M, "worktree", "add", "-q", "-b", b, W(n), "origin/main"); setUp(M, W(n)); };
-    for (const n of ["done", "new", "dirty", "wip"]) open(n, "claude/" + n);
+    for (const n of ["done", "new", "dirty", "wip", "art", "lock"]) open(n, "claude/" + n);
+    fs.writeFileSync(path.join(W("done"), ".claude", "ship.log"), "上線紀錄"); fs.mkdirSync(path.join(W("art"), ".claude", "圖")); fs.writeFileSync(path.join(W("art"), ".claude", "圖", "a.png"), "圖"); git(M, "worktree", "lock", "--reason", "有人一直在用", W("lock"));
     fs.writeFileSync(path.join(W("wip"), "b.txt"), "b"); git(W("wip"), "add", "b.txt"); git(W("wip"), "commit", "-q", "-m", "做到一半"); fs.writeFileSync(path.join(W("dirty"), "a.txt"), "改了還沒提交");
-    ["done", "dirty", "wip"].forEach(age); git(M, "branch", "claude/舊的", "origin/main"); spawnSync("git", ["branch", "claude/剛開的", "origin/main"], { cwd: M, env: Object.assign({}, env, { GIT_COMMITTER_DATE: new Date().toISOString() }) });
+    ["done", "dirty", "wip", "art", "lock"].forEach(age); git(M, "branch", "claude/舊的", "origin/main"); spawnSync("git", ["branch", "claude/剛開的", "origin/main"], { cwd: M, env: Object.assign({}, env, { GIT_COMMITTER_DATE: new Date().toISOString() }) });
     for (const n of ["空殼", "剛建好的"]) { fs.mkdirSync(W(n)); fs.symlinkSync(path.join(M, "node_modules"), path.join(W(n), "node_modules"), "junction"); } fs.utimesSync(W("空殼"), old, old);
     const seen = fs.statSync(path.join(gd("dirty"), "index")).mtimeMs, list = run(), has = b => git(M, "branch", "--list", b) !== "";
     assert.ok(/還沒併的 2 個/.test(list) && /claude\/wip｜做到一半/.test(list) && /有 1 個檔沒提交/.test(list), "超過 7 天沒併的、沒提交的要列出來：\n" + list);
+    assert.ok(/art（有沒進 git 的檔 1 個：\.claude\/圖）/.test(list) && /lock（鎖住了：有人一直在用）/.test(list), "沒進 git 的檔、鎖住的，要寫原因：\n" + list);
     assert.ok(fs.existsSync(W("done")) && fs.existsSync(W("空殼")) && has("claude/舊的"), "只列清單不能刪東西"); assert.strictEqual(fs.statSync(path.join(gd("dirty"), "index")).mtimeMs, seen, "看一次不能讓副本變成剛動過");
     const tip = git(M, "rev-parse", "claude/done"); run("--do");
-    assert.deepStrictEqual(["done", "空殼", "new", "dirty", "wip", "剛建好的"].map(n => fs.existsSync(W(n))), [false, false, true, true, true, true], "只收用完的和空殼");
-    assert.deepStrictEqual(["claude/done", "claude/舊的", "claude/剛開的", "claude/new", "claude/dirty", "claude/wip"].map(has), [false, false, true, true, true, true], "分支也一樣");
+    assert.deepStrictEqual(["done", "空殼", "new", "dirty", "wip", "剛建好的", "art", "lock"].map(n => fs.existsSync(W(n))), [false, false, true, true, true, true, true, true], "只收用完的和空殼");
+    assert.ok(fs.existsSync(path.join(W("art"), ".claude", "圖", "a.png")), "沒進 git 的照片還在"); for (const n of ["art", "lock"]) assert.ok(fs.existsSync(path.join(W(n), "node_modules", "本體.txt")), n + " 的依賴沒有被拿掉");
+    assert.deepStrictEqual(["claude/done", "claude/舊的", "claude/剛開的", "claude/new", "claude/dirty", "claude/wip", "claude/art", "claude/lock"].map(has), [false, false, true, true, true, true, true, true], "分支也一樣");
     for (const d of ["node_modules", "functions/node_modules"]) assert.ok(fs.existsSync(path.join(M, d, "本體.txt")), "主資料夾的依賴不能被收掉");
     const note = fs.readFileSync(path.join(M, ".git", "wt_clean.log"), "utf8"); assert.ok(note.includes("分支 claude/done " + tip), "收了什麼要記下來，分支要有代號"); assert.ok(!fs.existsSync(path.join(M, ".git", "wt_clean.lock")), "收完要放開");
   } finally { fs.rmSync(box, { recursive: true, force: true, maxRetries: 3 }); }

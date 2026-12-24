@@ -4,6 +4,8 @@
 // 會刪的：git worktree 裡「沒有改動、HEAD 已經併進 origin/main」的；還有只剩 node_modules／dist／functions 的殘留資料夾（不是 worktree 了）。
 // 12-05 起也收本機分支：已併進 main（或 squash 合併的 PR 的 head）、沒有工作副本在用、6 小時內沒 commit 的，--do 時 git branch -D。
 // 不刪的：fbsnap、fbtool（固定動作用）、Claude Desktop 開給 session 的（名字像 wizardly-goldwasser-527b04，由 app 自己收）、現在所在的這個。
+//   鎖住的一律不收：一直有人在用、又常常放好幾個小時的，自己跑 git worktree lock 路徑 --reason "誰在用"（12-24）
+//   有沒進 git 的檔也不收，會列出來：git 收副本的時候只擋「沒提交」，不擋 .gitignore 裡的，照片、量到的資料會跟著不見（12-24）。可以重新產生的不算，清單在 REMAKE
 // 誰會叫它：npm run wt 開新副本、ship.cjs 上線成功，都在背景跑 --do（不等它）。12-24 以前只有 ship 會叫，改用 gh pr merge 合併以後就很少跑，副本堆到 72 個。
 //   同時只跑一份（.git/wt_clean.lock）。刪了什麼記在 .git/wt_clean.log：分支有寫提交的代號，刪錯了用 git branch 名字 代號 就回得來。
 // 一次問完（12-24，原本看清單要 41 秒）：併了沒用 for-each-ref --merged 問一次；已合併的 PR 記在 .git/wt_clean.json，只問新的；git status 只問真的要收的。
@@ -19,6 +21,13 @@ const UP = path.basename(ROOT) === "main" ? [path.join(path.dirname(ROOT), ".cla
 const DIRS = [...new Set([path.join(ROOT, ".claude", "worktrees"), wtBase(ROOT), ...UP])]; // 12-08：npm run wt -- --name 開的也在這裡面（翊文：「已合併的工作副本為什麼不會自己收掉?」：以前用 --dir 開在 E 槽第一層，這支掃不到）
 const KEEP = new Set(["fbsnap", "fbtool"]);
 const SESSION = /^[a-z]+-[a-z]+-[0-9a-f]{6}$/;
+// 沒進 git、可是可以重新產生的：依賴、打包、規則的複製、自動產生的總表和公告、模擬器的設定和紀錄、上線的草稿。其他的都當成有人要留的
+const REMAKE = [/^(functions\/)?node_modules$/, /^(\.vite|dist|\.firebase|functions\/shared)$/, /^docs\/維護日誌\/README\.md$/, /^docs\/素材\/音效與特效總表\.md$/, /^shared\/game\/notices_data\.js$/, /^[\w.-]*debug\.log$/, /^firebase\.emu[^/]*\.json$/, /^body_tmp\.md$/, /^\.claude\/(ship([\d_.-][^/]*)?\.log|spec([\d_.-][^/]*)?\.json|pr([\d_.-][^/]*)?\.md)$/];
+// git status --porcelain --ignored=matching 的結果 → { dirty 有幾個沒提交, extra 沒進 git、又不能重新產生的 }
+function readStatus(text) {
+  const l = String(text).split(/\r?\n/).filter(Boolean), extra = l.filter(x => x.startsWith("!! ")).map(x => x.slice(3).replace(/^"|"$/g, "").replace(/\/$/, "")).filter(x => !REMAKE.some(r => r.test(x)));
+  return { dirty: l.filter(x => !x.startsWith("!! ")).length, extra };
+}
 const RECENT_MS = 6 * 3600e3, OLD_MS = 7 * 86400e3;
 const here = path.resolve(process.cwd());
 const doIt = process.argv.includes("--do"), quiet = process.argv.includes("--quiet");
@@ -34,7 +43,7 @@ function touchedAt(d) {
 function movedAt(name) { try { const m = /> (\d+) [+-]\d{4}/.exec(fs.readFileSync(path.join(COMMON, "logs", "refs", "heads", name), "utf8").trimEnd().split("\n").pop()); return m ? +m[1] * 1000 : 0; } catch (e) { return 0; } }
 // 全部的副本和本機分支，一次問完。ms：最後一次提交，或分支最後一次動（剛開的分支，提交是 main 的舊提交，要看這個）
 function snapshot() {
-  const trees = new Map(git(["worktree", "list", "--porcelain"], ROOT).stdout.split(/\r?\n\r?\n/).map(b => ({ dir: (/^worktree (.+)$/m.exec(b) || [])[1], head: (/^HEAD (.+)$/m.exec(b) || [])[1] || "", branch: (/^branch refs\/heads\/(.+)$/m.exec(b) || [])[1] || "" })).filter(x => x.dir).map(x => [same(x.dir), x]));
+  const trees = new Map(git(["worktree", "list", "--porcelain"], ROOT).stdout.split(/\r?\n\r?\n/).map(b => ({ dir: (/^worktree (.+)$/m.exec(b) || [])[1], head: (/^HEAD (.+)$/m.exec(b) || [])[1] || "", branch: (/^branch refs\/heads\/(.+)$/m.exec(b) || [])[1] || "", locked: (/^locked ?(.*)$/m.exec(b) || [])[1] })).filter(x => x.dir).map(x => [same(x.dir), x]));
   const merged = new Set(rows(git(["for-each-ref", "--merged=origin/main", "--format=%(refname:short)", "refs/heads"], ROOT)));
   const branches = rows(git(["for-each-ref", "--format=%(refname:short)\t%(objectname)\t%(committerdate:unix)\t%(contents:subject)", "refs/heads"], ROOT)).map(l => {
     const [name, tip, at, ...say] = l.split("\t"); return { name, tip, commit: +at * 1000, ms: Math.max(+at * 1000, movedAt(name)), ancestor: merged.has(name), say: say.join(" ") };
@@ -58,12 +67,15 @@ function plan(snap) {
     }
     const t = snap.trees.get(same(d));
     if (!t) { out.kept.push(name + "（不是這個 repo 的工作副本）"); continue; }
+    if (t.locked !== undefined) { out.kept.push(`${name}（鎖住了${t.locked ? "：" + t.locked.replace(/^"|"$/g, "") : ""}）`); continue; }
     // 6 小時內動過的不收（11-20：剛開、還沒改東西的 worktree 看起來也是「沒改動、已併進 main」，被收掉過一次）
     if (Date.now() - touchedAt(d) < RECENT_MS) { out.kept.push(name + "（6 小時內動過）"); continue; }
     const isIn = t.branch ? snap.merged.has(t.branch) : git(["merge-base", "--is-ancestor", t.head, "origin/main"], ROOT).status === 0; // 沒有分支的（只拿來看的）才單獨問
     if (!isIn && !mergedHeads().has(t.head)) { out.kept.push(name + "（還沒併進 main）"); continue; }
-    const st = git(["status", "--porcelain"], d);
-    if (st.status !== 0 || st.stdout.trim()) { out.kept.push(name + "（有改動）"); continue; }
+    // 要寫 matching：只寫 --ignored 會走進依賴資料夾，一份要 5 秒（12-24 量的，matching 是 0.2 秒）
+    const st = git(["status", "--porcelain", "--ignored=matching"], d), { dirty, extra } = readStatus(st.stdout);
+    if (st.status !== 0 || dirty) { out.kept.push(name + "（有改動）"); continue; }
+    if (extra.length) { out.kept.push(`${name}（有沒進 git 的檔 ${extra.length} 個：${extra.slice(0, 4).join("、")}${extra.length > 4 ? "…" : ""}）`); continue; }
     out.remove.push(d);
   }
   return out;
@@ -177,4 +189,4 @@ function main() {
   note(did); log(`本機分支刪了 ${did.length - n} 個（保留 ${bp.kept.length} 個）`);
 }
 if (require.main === module) main();
-module.exports = { plan, SESSION, branchPlan, isMerged, DIRS, morePrs, stalePlan, lock };
+module.exports = { plan, readStatus, SESSION, branchPlan, isMerged, DIRS, morePrs, stalePlan, lock };

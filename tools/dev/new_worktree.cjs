@@ -113,6 +113,8 @@ function main() {
   const dir = o.name ? path.join(wtBase(root), o.name) : path.resolve(o.dir);
   if (!o.remove) { const no = ownerBlock(o, require("./sign.cjs").me().session); if (no) throw new Error(no); } // 在建任何東西之前擋
   if (o.remove) {
+    const w = git(["worktree", "list", "--porcelain"], root).split(/\r?\n\r?\n/).find(b => path.resolve((/^worktree (.+)$/m.exec(b) || [])[1] || ".").toLowerCase() === dir.toLowerCase()) || ""; // 要在拿掉依賴以前看：git 不收鎖住的，會留下一份沒有依賴的副本
+    if (/^locked/m.test(w)) throw new Error(`${dir} 鎖住了，有人一直在用。真的不用了，先跑 git worktree unlock "${dir}"`);
     dropLinks(dir);
     git(["worktree", "remove", "--force", dir], root);
     console.log(`收掉了 ${dir}`);
