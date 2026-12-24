@@ -11,6 +11,8 @@
 //  存檔：P.art（這間博物館的，跟收藏一起，不是某位參觀者的；舊存檔沒有，casArtFix 補）：
 //    { v, own: { 畫 id: { tier, date, d 買的那天, paid 付了多少, title } }, buys: { 日期: 買了幾幅 } }
 //  莊家 house.art = { own: { 畫 id: 全館持有幾份 } }（舊的莊家沒有，用到時補）
+//  一幅一主（決定 0229）：own 有這幅、或名冊記著旅客拿走了，館方就不賣；改版前賣掉的好幾份照舊留著。
+//  旅客拿走的記在名冊（casinoArtBook，art_book.js）不記在莊家：一年好幾百幅，莊家那份每次下注都讀寫。
 //  純函式：「今天」從參數來，不碰亂數。伺服器入口在 functions/casino/art.js。
 // ================================================================
 import { NUM } from "../core/config.js";
@@ -19,6 +21,7 @@ import { casFxMood } from "./gdp.js";
 import { wmE } from "../world/core.js";
 import { casNum } from "./core.js";
 import { galleryInsp, hashStr, mulberry32 } from "../core/logic_base.js";
+import { casArtCopies, casArtHolders } from "./art_book.js";
 
 const arBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const arN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -41,8 +44,13 @@ export const CAS_ART = {
   risk: "畫也有風險：價格每天會小小地漲跌；偶爾有「贗品疑雲」，壹次掉一到三成，前壹天會先有線索。",
   bad: "這幅畫沒辦法買賣。",
   nomode: "要用挑戰模式的參觀者才能收藏畫。",
-  notToday: "這幅畫已經不在今天的特展，館方不收新的。",
-  dup: "這幅你已經收藏了。壹幅畫只能收壹份。",
+  notToday: "這幅畫已經不在架上了，館方不賣了。",
+  dup: "這幅你已經收藏了。",
+  sold: "這幅畫已經被別人買走了，壹幅畫只賣給壹個人。沒有扣錢。",
+  soldTo: "已賣給 {who}",
+  copyNo: "第 {no} 份，共 {n} 份", copiesAll: "共 {n} 份", notOnBook: "館方的名冊上沒有你拿著這幅畫，不能賣回或拿去拍。覺得不對請找館長。",
+  npcName: "館外的收藏家",
+  member: "館友",
   poor: "籌碼不夠。",
   dayCap: "今天已經買了 {n} 幅，明天再來。",
   full: "收藏架放滿了（最多 {n} 幅），先賣回壹幅。",
@@ -56,7 +64,7 @@ export const CAS_ART = {
   be: "再放 {n} 天，賣回才回本",
   beDone: "現在賣回已經拿得回買進價",
   empty: "還沒收藏任何畫。",
-  rule: "壹天最多買 {perDay} 幅，最多收藏 {holdMax} 幅，壹幅畫壹個人只能收壹份。賣回只拿現價的 {sellPct}%，大約放兩個禮拜才回本；回本之後漲得很慢，不是賺錢的東西。",
+  rule: "壹天最多買 {perDay} 幅，最多收藏 {holdMax} 幅，壹幅畫只賣給壹個人，先買先得。賣回只拿現價的 {sellPct}%，大約放兩個禮拜才回本；回本之後漲得很慢，不是賺錢的東西。",
 };
 
 // 稀有度 0～3。內容可以直接寫 rarity（0～3）；沒寫的話：金色畫框、有理智檢定、藏著線索，有任何壹個就是「少見」（1），都沒有是「尋常」（0）。
@@ -168,6 +176,17 @@ function casArtPriceRaw(item, id, day, house, det) {
   const rnd = !det && arDay(item && item.date) && arDay(day) && typeof id === "string" ? arRandom(item, id, day) : 1;
   return Math.max(C.unit, Math.round(base * (1 + (age + mood + demand + arts) / 100) * rnd / C.unit) * C.unit);
 }
+// 架上價：第一天的價和現價比較高的那個（決定 0229：架上照原價放 shelfDays 天，等著通常不會變便宜）。
+// 「第一天的價」用今天的景氣算，跟當天實際的可能差一兩個百分點
+export function casArtShelfPrice(item, id, day, house) {
+  const now = casArtPrice(item, id, day, house);
+  return item && arDay(item.date) && item.date < day ? Math.max(now, casArtPriceRaw(item, id, item.date, house, false)) : now;
+}
+// 館方手上還有沒有這幅：有人收藏（house.art.own）或旅客買走（名冊的 npcId）就沒有
+export function casArtTaken(house, book, id) {
+  const art = house && arBox(house.art) ? house.art : {};
+  return arN(art.own && arHas(art.own, id) ? art.own[id] : 0) > 0 || casArtHolders(house, book, id).npc !== null;
+}
 // 賣回館方拿多少
 export const casArtSellPrice = price => Math.floor(arN(price) * NUM.art.sellPct / 100);
 // 再放幾天，賣回才拿得回買進價（paid）。照「現在的景氣和搶手」往後算；已經拿得回就是 0；四百天內都不行就是 null
@@ -184,8 +203,13 @@ export function casArtBreakEven(item, id, day, house, paid) {
 const arQuota = house => Math.floor(Math.max(0, Number.isFinite(+house.bankroll) ? +house.bankroll : 0) * NUM.art.sellQuotaPct / 100) + NUM.art.sellQuotaBase;
 
 const buysToday = (A, day) => arN(A.buys[day]);
+// 「已賣給誰」：名冊有名字用名字，沒有（改版以前買的）寫「館友」
+function arSoldTo(house, book, id) {
+  const h = casArtHolders(house, book, id), names = h.names.concat(h.unknown ? [CAS_ART.member] : []);
+  return arFill(CAS_ART.soldTo, { who: names.length ? names.join("、") : h.npc || CAS_ART.npcName });
+}
 // 買。work：{ id, date, tier, title }（伺服器從登記的畫裡查，不信瀏覽器）
-export function casArtBuy(w, house, P, work, day) {
+export function casArtBuy(w, house, P, work, day, book = null) {
   const C = NUM.art, A = casArtFix(P);
   if (!A) return { ok: false, reason: CAS_ART.nomode };
   if (!arDay(day) || !arBox(work) || typeof work.id !== "string" || !work.id || !arDay(work.date)) return { ok: false, reason: CAS_ART.bad };
@@ -196,8 +220,9 @@ export function casArtBuy(w, house, P, work, day) {
   if (buysToday(A, day) >= C.perDay) return { ok: false, reason: arFill(CAS_ART.dayCap, { n: C.perDay }) };
   if (Object.keys(A.own).length >= C.holdMax) return { ok: false, reason: arFill(CAS_ART.full, { n: C.holdMax }) };
   casArtHouse(house);
+  if (casArtTaken(house, book, work.id)) return { ok: false, reason: CAS_ART.sold };
   const tier = arTierOf(work.tier), title = String(work.title || "").slice(0, 40);
-  const price = casArtPrice({ tier, date: work.date }, work.id, day, house);
+  const price = casArtShelfPrice({ tier, date: work.date }, work.id, day, house);
   if (!Number.isFinite(+w.chips) || w.chips < price) return { ok: false, reason: CAS_ART.poor };
   if (house.art.paid + price > Math.max(0, Number.isFinite(+house.bankroll) ? +house.bankroll : 0) * C.heldPct / 100) return { ok: false, reason: CAS_ART.heldFull };
   w.chips -= price; casHouseMove(house, "art", price); house.art.paid += price;
@@ -231,17 +256,18 @@ export function casArtSell(w, house, P, id, day) {
 }
 
 // 畫面要的。works：今天特展上、館方有登記的畫 [{ id, date, tier, title }]。只讀，不改任何東西（P、house 也不補欄位）
-export function casArtView(w, house, P, works, day) {
+export function casArtView(w, house, P, works, day, book = null, uid = "") {
   const C = NUM.art, A = arBox(P) && arBox(P.art) ? P.art : {}, own = arBox(A.own) ? A.own : {};
   const bought = arBox(A.buys) ? arN(A.buys[day]) : 0, chips = w && Number.isFinite(+w.chips) ? Math.floor(+w.chips) : 0;
   const tierName = t => C.tiers[arTierOf(t)].name;
   const items = (Array.isArray(works) ? works : []).filter(x => arBox(x) && typeof x.id === "string" && arDay(x.date)).map(x => {
-    const price = casArtPrice(x, x.id, day, house), mine = arBox(own[x.id]);
-    return { id: x.id, tier: arTierOf(x.tier), tierName: tierName(x.tier), price, owned: mine, sellPrice: mine ? casArtSellPrice(casArtSellBase(own[x.id], x.id, day, house)) : 0, canBuy: !mine && !x.auction && bought < C.perDay && chips >= price, auction: !!x.auction };
+    const price = casArtShelfPrice(x, x.id, day, house), mine = arBox(own[x.id]), taken = !mine && casArtTaken(house, book, x.id);
+    return { id: x.id, tier: arTierOf(x.tier), tierName: tierName(x.tier), price, owned: mine, sellPrice: mine ? casArtSellPrice(casArtSellBase(own[x.id], x.id, day, house)) : 0, canBuy: !mine && !taken && !x.auction && bought < C.perDay && chips >= price, auction: !!x.auction, sold: taken ? arSoldTo(house, book, x.id) : null };
   });
   const mine = Object.keys(own).filter(id => arBox(own[id]) && arDay(own[id].date)).map(id => {
     const x = own[id], price = casArtPrice(x, id, day, house);
-    return { id, title: String(x.title || ""), tier: arTierOf(x.tier), tierName: tierName(x.tier), paid: arN(x.paid), price, sellPrice: casArtSellPrice(casArtSellBase(x, id, day, house)), lock: typeof x.lock === "string" && x.lock ? x.lock : null, breakEven: casArtBreakEven(x, id, day, house, arN(x.paid)), hint: casArtHoaxTomorrow(x, id, day) ? arFill(CAS_ART.hoaxHint, { title: String(x.title || id) }) : null };
+    const c = casArtCopies(house, book, id), i = c.uids.indexOf(uid), copyText = c.copies < 2 ? null : i < 0 ? arFill(CAS_ART.copiesAll, { n: c.copies }) : arFill(CAS_ART.copyNo, { no: c.unknown + i + 1, n: c.copies });
+    return { id, copyText, title: String(x.title || ""), tier: arTierOf(x.tier), tierName: tierName(x.tier), paid: arN(x.paid), price, sellPrice: casArtSellPrice(casArtSellBase(x, id, day, house)), lock: typeof x.lock === "string" && x.lock ? x.lock : null, breakEven: casArtBreakEven(x, id, day, house, arN(x.paid)), hint: casArtHoaxTomorrow(x, id, day) ? arFill(CAS_ART.hoaxHint, { title: String(x.title || id) }) : null };
   });
   return { items, mine, left: Math.max(0, C.perDay - bought), perDay: C.perDay, holdMax: C.holdMax, sellPct: C.sellPct, chips, risk: CAS_ART.risk };
 }
