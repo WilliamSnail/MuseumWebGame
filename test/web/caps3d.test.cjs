@@ -8,5 +8,5 @@ T("九頂都登記了（加新的鴨舌帽要一起加動作）", () => { const 
 T("每個動作都有寫、名字沒有重複", () => { const all = Object.values(PLAY).flat(); assert.strictEqual(new Set(all).size, all.length); for (const k of all) assert.ok(new RegExp(`async ${k}\\(`).test(caps), "CAP_ACT 少了 " + k); });
 T("事件有接到演出", () => { for (const k of ["ask", "auto", "sorry", "notyet", "quake", "ready", "heavy"]) assert.ok(fx.includes(`act("${k}"`), "board_fx.js 沒有演 " + k); assert.ok(/blurt: 1, bulk: 1, peak: 1.*act\(e\.k/.test(fx)); assert.ok(ui.includes("napCap(")); });
 T("一個特效最多 1.2 秒（決定 0207）", () => { for (const m of caps.matchAll(/st\.run\(([\d.]+)/g)) assert.ok(+m[1] <= 1.2, m[1] + " 秒太久"); });
-T("用完會釋放：貼圖在 board_art.js、加到場上的在自己那段", () => { assert.ok(/capT\.forEach\(t => t\.dispose\(\)\)/.test(art)); const add = (caps.match(/props\.add\(/g) || []).length; assert.ok((caps.match(/freeAll\(/g) || []).length >= add); });
+T("用完會釋放：貼圖在 board_art.js、加到場上的在自己那段", () => { assert.ok(art.includes("capT.forEach(dropHat)") && /dropHat = h => \{ h\.tex\.dispose\(\)/.test(art)); const add = (caps.match(/props\.add\(/g) || []).length; assert.ok((caps.match(/freeAll\(/g) || []).length >= add); });
 console.log(`caps3d.test：${n} 過，0 沒過`);

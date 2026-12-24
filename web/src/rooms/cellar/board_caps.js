@@ -8,7 +8,7 @@
 //    CAP_ACT[招](…)       發動時演的，每頂不壹樣；最多 1.2 秒，演完就收
 //  大小用 art_caps.js 的單位：帽子底邊中間是 0，寬 82、高 52。顏色、透明度每次畫之前跟紙板拿，所以變暗、濕掉、閃白都壹起。
 // ================================================================
-import { BackSide, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from "three";
+import { BackSide, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from "three";
 import { CAP_ART } from "../../core/art_caps.js";
 import { ART } from "../../core/art.js";
 import { FIT, IMG } from "../../core/ui_core.js";
@@ -48,18 +48,21 @@ function shape() {
 }
 
 // ---------- 戴上去 ----------
-export function makeCap({ tex, spot, k, pic }) {
-  const G = shape(), pivot = new Group(), seat = new Group(), hat = new Group(), s = k * PEN * spot.s, cap = { shine: 0, dull: 0 };
-  const mat = new MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: "#ffffff", vertexColors: true, transparent: true, side: DoubleSide }), m = new Mesh(G.body, mat), e = new Mesh(G.edge, new MeshBasicMaterial({ color: "#d8c8a4", side: BackSide, transparent: true }));
+// geo、up：舊帽子自己的形狀和抬高多少（board_hats.js）；沒給就是鴨舌帽
+export function makeCap({ tex, spot, k, pic, geo, up = UP, turn = TURN, alive }) {
+  const G = geo || shape(), pivot = new Group(), seat = new Group(), hat = new Group(), s = k * PEN * spot.s, cap = { shine: 0, dull: 0 };
+  const mat = new MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: "#ffffff", vertexColors: true, transparent: true, side: geo ? FrontSide : DoubleSide, forceSinglePass: true }), m = new Mesh(G.body, mat), e = new Mesh(G.edge, new MeshBasicMaterial({ color: "#d8c8a4", side: BackSide, transparent: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 }));
+  if (alive) [mat, e.material].forEach(alive);
+  // forceSinglePass：半透明又雙面的，three.js 預設每格畫兩次、還會重對壹次設定，很慢
   // 顏色、發亮、透明度都跟紙板壹樣：變暗、濕掉、閃壹下、讓出後面的人，不用另外寫
   m.onBeforeRender = () => { const p = pic.material; mat.color.copy(p.color); mat.emissive.copy(p.emissive); mat.emissiveIntensity = p.emissiveIntensity * (1 - cap.dull * 0.7) + cap.shine; mat.color.multiplyScalar(1 - cap.dull * 0.45); mat.opacity = p.opacity; };
   e.onBeforeRender = () => { const p = pic.material; e.material.color.set("#d8c8a4").multiply(p.color); e.material.opacity = p.opacity; };
   m.castShadow = true; m.userData.cap3d = true; hat.add(e, m); seat.add(hat); pivot.add(seat);
-  pivot.rotation.x = pic.rotation.x; pivot.position.copy(pic.position); seat.scale.setScalar(s); seat.rotation.x = LEAN; hat.rotation.order = "ZXY"; hat.rotation.y = TURN;
-  seat.position.set((3.6 / 256 - 0.5 + spot.x * PEN) * k, (0.5 - 5.2 / 256 - spot.y * PEN) * k + (spot.x === 100 ? UP : 0) * s, 0.01); // 倒立的帽子放在地上，不抬
-  const rest = () => { cap.shine = cap.dull = 0; hat.position.set(0, 0, 0); hat.rotation.set(0, TURN, 0); hat.scale.setScalar(1); };
+  pivot.rotation.x = pic.rotation.x; pivot.position.copy(pic.position); seat.scale.setScalar(s); seat.rotation.x = LEAN; hat.rotation.order = "ZXY"; hat.rotation.y = turn;
+  seat.position.set((3.6 / 256 - 0.5 + spot.x * PEN) * k, (0.5 - 5.2 / 256 - spot.y * PEN) * k + (spot.x === 100 ? up : 0) * s, 0.01); // 倒立的帽子放在地上，不抬
+  const rest = () => { cap.shine = cap.dull = 0; hat.position.set(0, 0, 0); hat.rotation.set(0, turn, 0); hat.scale.setScalar(1); };
   Object.assign(cap, { hat, rest,
-    walk(t, way, heavy) { if (heavy) { hat.rotation.z = 0.3 * Math.sin(t * Math.PI * 4) * (1 - t * 0.4); hat.position.y = 5 * hop(t); if (t >= 1) rest(); return; } const u = clamp((t - 0.14) / 0.86); hat.position.y = 13 * hop(u); hat.rotation.z = way * 0.2 * Math.sin(Math.min(1, t * 1.15) * Math.PI); hat.rotation.x = -0.12 * hop(u); hat.rotation.y = TURN + ((way < 0 ? -0.42 : 0.42) - TURN) * Math.sin(t * Math.PI); if (t >= 1) rest(); }, // 人先跳，帽子慢半拍
+    walk(t, way, heavy) { if (heavy) { hat.rotation.z = 0.3 * Math.sin(t * Math.PI * 4) * (1 - t * 0.4); hat.position.y = 5 * hop(t); if (t >= 1) rest(); return; } const u = clamp((t - 0.14) / 0.86); hat.position.y = 13 * hop(u); hat.rotation.z = way * 0.2 * Math.sin(Math.min(1, t * 1.15) * Math.PI); hat.rotation.x = -0.12 * hop(u); hat.rotation.y = turn + ((way < 0 ? -0.42 : 0.42) - turn) * Math.sin(t * Math.PI); if (t >= 1) rest(); }, // 人先跳，帽子慢半拍
     jolt(t) { hat.position.y = 20 * hop(Math.min(1, t * 1.4)); hat.rotation.z = 0.34 * Math.sin(t * 9) * (1 - t); if (t >= 1) rest(); } });
   pivot.userData.cap = cap; return pivot;
 }
@@ -70,7 +73,7 @@ const cream = (d, c, w) => `<g fill="none" stroke-linecap="round" stroke-linejoi
 const flat3 = (tex, size) => { const m = new Mesh(plane, new MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide })); m.scale.set(size, size, 1); m.rotation.x = -0.72; m.renderOrder = 10; return m; };
 // 共用的零件：躺在地上的壹圈光、章、泡泡。只換顏色和字，不另外做圖
 const word = (t, draw) => texOf(canvasOf(192, 192, g => { g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; draw(g); if (t) g.fillText(t, 96, 100); }));
-const halo = color => { const m = new Mesh(plane, new MeshBasicMaterial({ map: word("", g => { const r = g.createRadialGradient(96, 96, 40, 96, 96, 94); r.addColorStop(0, "#ffffff22"); r.addColorStop(0.72, "#ffffff55"); r.addColorStop(0.86, "#ffffff"); r.addColorStop(1, "#ffffff00"); g.fillStyle = r; g.fillRect(0, 0, 192, 192); }), color, transparent: true, depthWrite: false, side: DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 7; return m; };
+export const halo = color => { const m = new Mesh(plane, new MeshBasicMaterial({ map: word("", g => { const r = g.createRadialGradient(96, 96, 40, 96, 96, 94); r.addColorStop(0, "#ffffff22"); r.addColorStop(0.72, "#ffffff55"); r.addColorStop(0.86, "#ffffff"); r.addColorStop(1, "#ffffff00"); g.fillStyle = r; g.fillRect(0, 0, 192, 192); }), color, transparent: true, depthWrite: false, side: DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 7; return m; };
 const stampOf = t => word(t, g => { g.strokeStyle = "#fff3d6"; g.lineWidth = 20; g.beginPath(); g.arc(96, 96, 72, 0, 7); g.stroke(); g.fillStyle = "#fff3d6"; g.fill(); g.strokeStyle = "#c4261d"; g.lineWidth = 10; g.stroke(); g.fillStyle = "#c4261d"; g.font = "900 92px 'Noto Serif TC', serif"; });
 const bubble = t => word(t, g => { g.fillStyle = "#fffaf0"; g.strokeStyle = "#2a1512"; g.lineWidth = 9; g.beginPath(); g.ellipse(100, 88, 78, 62, 0, 0.62 * Math.PI, 2.5 * Math.PI); g.lineTo(26, 172); g.closePath(); g.stroke(); g.fill(); g.fillStyle = "#c4261d"; g.font = "900 104px Georgia, serif"; });
 const wave = (t, a, b, c, d) => easeOut(clamp((t - a) / (b - a))) * (1 - easeOut(clamp((t - c) / (d - c)))); // a～b 起來，c～d 回去
