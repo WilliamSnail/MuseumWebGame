@@ -51,7 +51,7 @@ export function parcelSee(P, o) {
   return { found: hit, held: !!parcelHeld(P) };
 }
 const pcMat = (P, id, n) => { const bag = storyState(P).bag; bag[id] = pcNum(bag[id]) + n; return { id, n }; };
-// 手上那個還沒拆的，結果卡怎麼說（board_text.js 的 parcel）："" 沒有｜keep 這場沒過｜next 今天拆過了｜walk 今天的場景不拆，要到隨便走走那場
+// 手上那個還沒拆的，結果卡怎麼說（board_text.js 的 parcel）："" 沒有｜keep 這場沒過｜next 今天拆過了｜walk 今天的場景不拆，要到直接探索那場
 export const parcelWait = (P, o) => (!parcelHeld(P) ? "" : !o.win ? "keep" : pcOf(P).open === o.day ? "next" : o.when === "today" ? "walk" : "next");
 // 這場活動的帽布拿過了嗎（入口那句、沒過的時候那行）
 export const parcelPaid = (P, ev) => !ev || pcOf(P).ev === ev.id;

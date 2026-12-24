@@ -38,7 +38,7 @@ import { swapUnder } from "../../core/quiet_render.js";
 import { CELLAR_ITEMS, isFind, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
-import { brokeSay, gotMedal, gotView } from "./crate_got.js"; import { giftHome, giftView } from "./crate_gift.js"; import { chestSay, parcelHome, parcelView } from "./crate_parcel.js"; import { parcelGlow } from "../../../../shared/cellar/parcel.js";
+import { brokeSay, gotMedal, gotView } from "./crate_got.js"; import { giftHome, giftView } from "./crate_gift.js"; import { chestSay, parcelHome, parcelOpen, parcelView } from "./crate_parcel.js"; import { parcelGlow, parcelHeld } from "../../../../shared/cellar/parcel.js"; import { parcelReady } from "../../core/ui_bundle.js";
 import { crateHats } from "./crate_hats.js";
 import { openRoomCard } from "./crate_room.js";
 import { walkDown } from "./crate_walk.js";
@@ -61,7 +61,7 @@ const prize = n => { const r = CELLAR_REWARDS[n]; return r ? h("span", { class: 
 // 每層多高（比例）：去得了的高。手機只多 0.2，大家分：最矮的那層也要有 44px 才點得到
 const floorParts = (floors, big) => { const n = floors.filter(f => f.st !== "lock").length || 1; return floors.map(f => (f.st === "lock" ? 1 : big ? 2 : 1 + 0.2 / n)); };
 const been = new Set(); // 這次開館走進去過的房間（重新整理就重來）
-const WHEN = { today: "今天", week: "這週", trial: "試煉", gate: "守門", base: "直接探索" }; // 每種自己的顏色和小銅章（cellar_board/place.webp，順序跟這裡壹樣）；翊文 12-22：「不夠明顯分別」
+const WHEN = BD_TEXT.when; // 每種自己的顏色和小銅章（cellar_board/place.webp，順序跟這裡壹樣）；翊文 12-22：「不夠明顯分別」
 // 幫我挑：力氣大的先，三種本事盡量都有
 function autoTeam(all) { const l = all.map(it => ({ it, u: crewUnit(it) })).sort((a, b) => b.u.pw - a.u.pw || b.u.hp - a.u.hp), out = []; for (const g of ["heavy", "calm", "cheer"]) { const x = l.find(y => y.u.gift === g && !out.includes(y)); if (x) out.push(x); } for (const x of l) if (out.length < 3 && !out.includes(x)) out.push(x); return out.slice(0, 3).map(x => x.it.key); }
 
@@ -212,7 +212,7 @@ export async function mountCrate(root, o = {}) {
     if (dead || board || o.trial || !run || !run.s || !run.s.over || !NET.me || ((P.cellar || {}).paid || []).includes(run.id)) return; const sc = trialScene(run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === run.scene), r = crateMine(run.s, NET.me.id); if (!sc || !r) return;
     const got = settleOf(sc, run.id)(r); if (got.g.dup) return;
     if (sc.room && run.s.over === "win") { const card = h("div", { class: "crate-veil" }); host.append(card); cardOf(trialRun(trialRooms().find(x => x.id === sc.room), fill3(team), run.id), sc)(card, got, async () => { card.remove(); await after(got, sc); if (redraw) redraw(); }, Math.max(1, r.players - 1)); return; } // 試煉：題目還沒看到，回來再打開
-    const veil = h("div", { class: "crate-veil" }, h("div", { class: "crate-card", role: "dialog", "aria-modal": "true" }, h("h2", null, "你不在的時候走完了"), h("p", null, sc.title), brokeSay(got.worn), parcelView(got.parcel), giftView(got.gift), gotView(got.lines, { chips: got.chips, worn: got.worn }), h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, sc); } }, "收下"))); host.append(veil);
+    const veil = h("div", { class: "crate-veil" }, h("div", { class: "crate-card", role: "dialog", "aria-modal": "true" }, h("h2", null, "你不在的時候走完了"), h("p", null, sc.title), brokeSay(got.worn), parcelView(got.parcel), giftView(got.gift), gotView(got.lines, { chips: got.chips, worn: got.worn }), h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, sc); } }, "收下"))); host.append(veil); parcelOpen(veil, got.parcel);
   }
   // 走進房間的那壹段：這次開館第壹次進這間放完整的，之後放短的
   let walk = null; const walkIn = sc => walkDown(root, { floor: sc.floor || 1, name: (floors.find(f => f.n === (sc.floor || 1)) || floors[0]).name, title: sc.title, full: !been.has(sc.id), onSkip: () => { if (webglOk()) stage().rush = true; } });
@@ -225,6 +225,7 @@ export async function mountCrate(root, o = {}) {
     const down = run => { if (o.trial || sc.room || ((P.cellar || {}).paid || []).includes(id)) return; const keys = net ? run.s.units.filter(u => u.owner === NET.me.id && u.kind === "pepe" && !u.lent).map(u => u.key) : items.filter(it => !it.lent).map(it => it.key); if (hatDown(P, id, net ? "party" : `v${P.visitor || 0}`, keys, todayStr(), net ? (crateMine(run.s, NET.me.id) || {}).hats : undefined)) persist(); };
     if (net && !net.run.s.over) { down(net.run); net.on(down); }
     const w = walk || walkIn(sc), full = !been.has(sc.id); walk = w; if (webglOk() && !w.skipped) stage().rush = false; await w.covered; if (dead) { w.gone(); return; } been.add(sc.id);
+    if (!o.trial && parcelHeld(P)) parcelReady(); // 上次的布包還沒拆：先把演出載好
     try { board = await openCrateBoard(host, { walk: w, full, scene: sc, want: wantIn(sc), net, crew: items, san: Math.max(10, P.sanity || 50), skills: Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)])), seed: (nowMs() + n++) % 2147483647 || 1, trial: o.trial, box: me(), chest: chestOn(sc, id), glow: !o.trial && !sc.room && (sc.put || []).some(p => p.chest && parcelGlow(P, p.chest)), boxDone: !o.trial && ((P.cellar || {}).pay || {}).date === todayStr() && !!P.cellar.pay.chest, power: traitSum(P, "power"), bag, items: have(), hats: o.trial ? ["燈籠帽", "鐵鍋帽", "火氣頭帶"].map(hat => ({ hat, used: false })) : hatboxOf(P, todayStr()), wore: hat => { if (!o.trial && hatboxUse(P, todayStr(), hat)) persist(); }, take: (id, used) => (o.trial ? "" : crateTake(P, id, todayStr(), used)), recall: scSee(sc, crateMarks(P)) || (o.trial ? "" : crateAgain(P, sc, todayStr())), settle: rm && !rm.trial ? null : settleOf(sc, id), resume: kept && kept.s, keep: net || o.trial ? null : s => (s ? (down(), keepRun({ id, sc, crew: items, s, room: rm ? { keys: rm.keys, trial: !!rm.trial } : null })) : rm && !rm.trial ? dropRun() : 0 /* 算過的靠 paid 認，見 crate_keep.js */), room: rm ? cardOf(rm, sc) : null,
       onEnd: async (r, next) => { board = null; walk = null; if (dead) return; if (next === "lost") { lost(); return; } if (r.got && r.got.g.win) people.giveBack(); if (!(await after(r.got, sc)) || dead) return; if (next === "again") play(); else { inRoom = null; going = base; open(true); } } });
     } catch (e) { if (!kept) throw e; console.error("地下：存著的那場接不回來", e); dropRun(); hatUp(P, kept.id); persist(); note(BD_TEXT.keep.bad); w.gone(); walk = board = null; if (dead) return; inRoom = null; going = base; host.replaceChildren(); open(true); return; } // 換了新版本，舊的樣子讀不懂：不要卡在門口

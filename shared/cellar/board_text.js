@@ -11,7 +11,10 @@ export const CELLAR_HOW = {
   invite: ["▼ 壹起下地下", "到樓梯口邀，送禮比較容易答應"], // 大廳「邀旅客」
   foes: "推過、還過東西、或說過話，就會記下來。", // 怪物圖鑑
 };
+// 木箱上去哪裡的名字：順序跟小銅章 place.webp 壹樣（crate_ui.js 的 WHEN），別的句子要提到也讀這裡
+const CRATE_WHEN = { today: "今天", week: "這週", trial: "試煉", gate: "守門", base: "直接探索" };
 export const BD_TEXT = {
+  when: CRATE_WHEN,
   // 借一隻佩佩（決定 0224）
   lend: {
     head: "館友的佩佩", or: "找人或借", say: "館友最近帶下去的，壹天借壹次，自己帶兩隻。牠不會受傷，走完就還。", none: "館友走完壹場，他帶的佩佩就借得到。這幾天還沒有。", done: "今天借過了，明天再來。", row: "{nick}{when}帶牠走過 B{floor}", what: "{role}・力氣 {n}",
@@ -61,7 +64,7 @@ export const BD_TEXT = {
     chestAgain: "寶箱：今天的靈感拿過了", left: { again: "寶箱的道具：今天帶回過壹樣了", full: "寶箱的道具：家裡存滿了，留在那裡" },
     why: { first: "第壹次過", way: "新的過法", today: "今天的場景", again: "再走壹次", mate: "有人壹起", chest: "寶箱", full: "道具滿了", dup: "守門掉的你有了", win: "今天第壹次走贏", odd: "怪的寶箱", event: "寶箱裡多給的", parcel: "布包裡" }, tag: "活動", missed: "帽布還在箱子裡", missedS: "牠安靜了才帶得走" },
   // 寶箱箱底的布包（shared/cellar/parcel.js）。roam 找到了、tight 牠還沒安靜的時候接在後面、odd 怪箱子的帽布；keep 沒過、next 今天拆過了、walk 今天的場景不拆；home 入口那句；use 拿來做什麼
-  parcel: { head: "布包裡", roam: "箱底還有壹層，壓著壹個布包。", tight: "繩結很緊，等牠安靜了再拆。", odd: "角落剩壹塊帽布。", oddSee: "角落剩壹塊帽布。布的下面還有壹層，壓著壹個布包。", keep: "布包先收著，下次牠安靜了再拆。", next: "還有壹個布包，明天再拆。", walk: "布包要到「隨便走走」那場才拆。", home: "越下面的箱子，越容易有布包。", tonight: "隨便走走開箱：{t}布包多壹倍", nth: "第 {n} 樣", rule: "寶箱底下偶爾有，沒有過的東西", use: { tool: "下次下去可以帶", stand: "展廳可以擺", art: "展廳可以換" }, mats: "壹頂帽子的料",
+  parcel: { head: "布包裡", roam: "箱底還有壹層，壓著壹個布包。", tight: "繩結很緊，等牠安靜了再拆。", odd: "角落剩壹塊帽布。", oddSee: "角落剩壹塊帽布。布的下面還有壹層，壓著壹個布包。", keep: "布包先收著，下次牠安靜了再拆。", next: "還有壹個布包，明天再拆。", walk: `布包要到「${CRATE_WHEN.base}」那場才拆。`, home: "越下面的箱子，越容易有布包。", tonight: `${CRATE_WHEN.base}開箱：{t}布包多壹倍`, nth: "第 {n} 樣", rule: "寶箱底下偶爾有，沒有過的東西", use: { tool: "下次下去可以帶", stand: "展廳可以擺", art: "展廳可以換" }, mats: "壹頂帽子的料",
     line: { stand: "箱蓋打開著，剛好坐得下壹隻。", art: "四個角的葉子，擦壹擦還會亮。" } },
   // 限時活動「壹起下去」（決定 0236；規則 shared/cellar/treat.js，畫面 web/src/rooms/cellar/crate_gift.js）。home：找人出發的那頁
   gift: { head: "活動送的", tonight: "今晚跟{w}壹起走完", that: "那晚跟{w}壹起走完", again: "這場活動的份你拿過了", chips: "籌碼", chipsLate: "籌碼還沒送到，下次來地下再補給你", insp: "靈感", pick: "挑 {n} 份，可以重複", tip: "已經放進背包了。點下面的，換掉亮的那份", slot: "第 {n} 份：{t}，點壹下換掉它", have: "有 {n}", full: "滿了", max: "最多 {n} 份", inspN: "靈感 {n}", used: "{t}已經用掉了，不能換", paid: "活動的籌碼補給你了：+{n}",

@@ -65,7 +65,7 @@ T("活動 23:30 結束：23:20 出發、23:40 走完算；23:30 出發不算", (
   const list = G.eventsFromWeeks({ "2027-W01": { start: MON, events: [{ id: "chips", kind: "cellarChips", date: day(1), from: "20:00", to: "23:30", title: "撿籌碼的晚上", words: "下去看看。" }] } }), at = hm => Date.parse(day(1) + "T" + hm + ":00+08:00"); const e = G.bpEvent(list, at("23:20"), C.events); assert.ok(e && e.date === day(1), "找得到活動"); assert.strictEqual(G.bpEvent(list, at("23:30"), C.events), null);
   assert.strictEqual(go(P0(), day(1), {}, { ev: e }).mats.filter(x => x.why === "event").length, 1);
 });
-T("手上那個還沒拆的，結果卡說的每壹句都是真的：沒過先收著、今天拆過了明天、今天的場景要到隨便走走那場", () => {
+T("手上那個還沒拆的，結果卡說的每壹句都是真的：沒過先收著、今天拆過了明天、今天的場景要到直接探索那場", () => {
   const W = G.BD_TEXT.parcel, said = g => G.crateGot(g).filter(x => [W.keep, W.next, W.walk].includes(x.t)).map(x => x.t).join();
   assert.strictEqual(said(go(hold(P0(), day(0)), day(1), { chest: null, over: "lose", settled: false })), W.keep); const P = hold(P0(), day(0)); assert.strictEqual(said(go(P, day(1), { chest: null }, { when: "today" })), W.walk, "走贏今天的場景：不能說又找到、也不能說明天");
   assert.strictEqual(said(go(P, day(1), { chest: null })), "", "拆掉了就不說"); hold(P, day(1)); assert.strictEqual(said(go(P, day(1), { chest: null })), W.next); assert.strictEqual(said(go(P, day(1), { chest: null }, { when: "today" })), W.next); assert.strictEqual(said(go(P0(), day(1), { chest: null })), "", "手上沒有就不說");
