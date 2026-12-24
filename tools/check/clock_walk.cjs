@@ -25,6 +25,7 @@ async function setMachine(ms) {
   while (gone() < 80000 && Math.abs(Date.now() - ms - gone()) > 5000) await sleep(1000);
   if (r.status || Math.abs(Date.now() - ms - gone()) > 5000) throw new Error(`時間撥不動（結束碼 ${r.status}，現在 ${tw(Date.now())}）：${(r.stderr || "").slice(0, 200)}`);
 }
+const stopSync = () => spawnSync("powershell", ["-NoProfile", "-Command", "Stop-Service w32time,vmictimesync -Force -ErrorAction SilentlyContinue"], { encoding: "utf8" }); // 不然機器會自己對時
 const tw = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 16).replace("T", () => " ");
 
 // 換日會跳「今天的心情」（要擲骰）、簽到、公佈欄、玩法卡：都關掉才照得到房間。
@@ -48,8 +49,7 @@ async function main() {
   const PORT = val("--port", "5393"), OUT = val("--out", path.join(os.tmpdir(), "clock_walk")), bad = [];
   if (!canSet(process.env)) { console.error("會改整台電腦的時間，只在 GitHub 的機器跑：npm run cloud -- mid --screens 撥時鐘年底,撥時鐘年初"); process.exitCode = 2; return; }
   fs.mkdirSync(OUT, { recursive: true });
-  spawnSync("powershell", ["-NoProfile", "-Command", "Stop-Service w32time,vmictimesync -Force -ErrorAction SilentlyContinue"], { encoding: "utf8" }); // 不然機器會自己對時
-  let B = null;
+  stopSync(); let B = null;
   const no = t => { bad.push(t); console.log("✗ " + t); };
   const url = () => `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&qa=lobby&r=${Date.now()}`;
   try {
@@ -93,5 +93,5 @@ async function main() {
   console.log(bad.length ? `\n${bad.length} 個要看：\n${bad.join("\n")}` : `\n✓ 撥時鐘：${times.length} 個時間、${ROOMS.length} 個房間都走過，沒有問題（${Math.round((realNow() - T0) / 1000)} 秒）`);
   if (bad.length) process.exitCode = 1;
 }
-module.exports = { TIMES, ROOMS, BAD, canSet };
+module.exports = { TIMES, ROOMS, BAD, canSet, setMachine, stopSync, realNow };
 if (require.main === module) main().then(() => setTimeout(() => process.exit(), 400), e => { console.error("✗ " + e.stack); process.exit(1); });
