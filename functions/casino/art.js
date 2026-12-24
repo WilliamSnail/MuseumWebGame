@@ -104,13 +104,13 @@ export const art = onCall(async req => {
     for (const w of Object.values(book.works)) { for (const u of Object.keys((w && w.own) || {})) uids.add(u); for (const h of (w && w.h) || []) if (h.u) uids.add(h.u); }
     const nicks = {}; // 名字用現在的暱稱（改名、同名不會分錯人）；分組代號看不出 uid
     for (const m of uids.size ? await db().getAll(...[...uids].map(u => db().doc(`members/${u}`))) : []) if (m.exists) nicks[m.id] = m.data().nick;
-    const salt = await twSecret();
-    const works = casArtCatalog(shelfWorksAll(day), house, book, casAucDocFix(parse(as)), day, NUM.art.shelfDays, (u, old) => ({ name: nicks[u] === undefined ? old : nicks[u], g: "g" + hashStr(`${salt}|art|${u}`).toString(36) }));
+    const salt = await twSecret(), code = u => "g" + hashStr(`${salt}|art|${u}`).toString(36);
+    const works = casArtCatalog(shelfWorksAll(day), house, book, casAucDocFix(parse(as)), day, NUM.art.shelfDays, (u, old) => ({ name: nicks[u] === undefined ? old : nicks[u], g: code(u) }));
     for (const x of works) {
       if (x.where === "shelf") x.price = casArtShelfPrice(x, x.id, day, house);
       if (x.npcId) { const n = NPC_LIST.find(p => p.id === x.npcId); x.npcUnit = (n && n.job && n.job.unit) || null; }
     }
-    return { ok: true, works };
+    return { ok: true, works, me: code(me.uid) }; // me：自己的分組代號，畫面才知道哪幾幅經過自己
   }
   if (act === "auctions") return auctionView(me);
   if (act === "bid" || act === "list" || act === "cancel") { const r = await auctionOp(me, d); return r; }
