@@ -10,7 +10,7 @@ import { fixLegacy, leaveLegacy, newVisit, visitorRecord } from "./legacy.js";
 import { fixLimited, fixSignin, isLimitedMat, newSignin, stockOf, useStock } from "../social/signin.js";
 import { fixShop } from "./shop.js";
 import { capOut, fixCaps, newCaps } from "../social/caps.js";
-import { fixHats, hatLoad, hatWhy, isCapMat, newHats } from "../social/hatcraft.js";
+import { fixHats, hatLoad, hatWhy, hatsOut, isCapMat, newHats } from "../social/hatcraft.js";
 import { fixShow, newShow } from "../story/themeshow.js";
 import { hallSize, hasTalent, skillCheck } from "./systems.js";
 import { fixVisitors, freshDayVis, hasSlots, takeVisitorNo } from "../social/visitors.js";
@@ -564,7 +564,7 @@ export function deliver(P, idx, item) {
 //   佩佩 { kind: "pepe", key, pick, perfect }、失敗作 { kind: "failed", key, pick }、修復品 { kind: "repaired", key, pick }、抱枕 { kind: "pillow", key }
 export function ownedItems(P, kind) {
   if (kind === "repaired") return Object.keys(P.repaired || {}).map(key => ({ kind: "repaired", key, pick: fromKey(key) })).filter(i => i.pick);
-  if (kind === "pepe") return Object.entries(P.pepes).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).map(([key, e]) => ({ kind: "pepe", key, pick: fromKey(key), perfect: !!e.perfect })).filter(i => i.pick);
+  if (kind === "pepe") { const out = hatsOut(P); return Object.entries(P.pepes).sort((a, b) => (b[1].s || 0) - (a[1].s || 0)).map(([key, e]) => ({ kind: "pepe", key, pick: fromKey(key), perfect: !!e.perfect, ...(out[key] ? { out: true } : {}) })).filter(i => i.pick); } // out：帽子壞了，在地下沒有本事（crew.js 的 crewUnit）
   if (kind === "failed") return Object.keys(P.failed).map(key => ({ kind: "failed", key, pick: fromKey(key) })).filter(i => i.pick);
   return Object.keys(P.pillows).map(key => ({ kind: "pillow", key }));
 }

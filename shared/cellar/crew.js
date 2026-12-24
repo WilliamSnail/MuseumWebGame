@@ -25,22 +25,28 @@ export const CREW_HAT = {
 const HAT_NONE = { cap: 0, knock: 0, rally: 0, rallyN: 0, colors: 0, glad: 0, tentacle: 0, tentacleSan: false, lamp: 0, encore: 0, seeds: 0, reroll: 0, skill: 0, look: 0, sanCut: 0, stareCut: 0, rest: 0, restAll: 0, squat: 0, minPower: 0, light: 0, swim: 0, pinkN: 0, soft: 0, burn: 0, slow: 0, blurt: 0, nap: 0, sorry: 0, ask: 0, hp: 0, auto: 0, bulk: 0, early: 0, later: 0, ready: 0, peak: 0, quake: 0, treat: 0 };
 export const SLOW_ROUNDS = 2; // 躺平眼罩：整場都慢，過關率少 7 個百分點，沒人會戴（12-23 試走）
 export const HAT_TRICKS = ["rally", "cap", "tentacle", "lamp", "encore", "seeds", "ask", "reroll"]; // 壹場用幾次的；會偷招的怪偷得走
+// 在地下會磨帽子的招是哪壹級（決定 0231；磨幾 %、機會在 NUM.hats.wear、wearOdds）。不在這裡、也不是代價和招的大小的，就是壹直有的本事：走完就算用過（always）
+export const HAT_WEAR = { cap: "big", tentacle: "big", rally: "small", lamp: "small", encore: "small", seeds: "small", ask: "small", reroll: "small", squat: "small" };
+const HAT_NOT_WEAR = ["rallyN", "colors", "glad", "tentacleSan", "knock", "ready", "burn", "slow", "quake"]; // 招的大小、代價
+export const hatAlways = hat => Object.keys(CREW_HAT[hat] || {}).some(k => !HAT_WEAR[k] && !HAT_NOT_WEAR.includes(k));
+// 用了帽子的招：記在牠身上，留最重的那級（u.wore）。戴著帽盒借的（u.own）不算自己那頂的。被偷走的招不要叫這支
+export function crewWore(u, k) { if (!u.own && HAT_WEAR[k] && u.wore !== "big") u.wore = HAT_WEAR[k]; }
 export const crewHat = hat => Object.assign({}, HAT_NONE, CREW_HAT[hat] || {});
 const crewColor = c => CREW_COLOR[c] || (COLOR_POWER[c] || c === "虹彩" || c === "夜市金" ? "sturdy" : null);
-// 壹隻佩佩 → 隊員的資料（還沒放上地圖）。it ＝ { key, pick, perfect }
+// 壹隻佩佩 → 隊員的資料（還沒放上地圖）。it ＝ { key, pick, perfect, out 帽子壞了（0%，social/hatcraft.js 的 hatsOut）：還戴著，好處、代價都沒有 }
 export function crewUnit(it) {
-  const p = it.pick || {}, B = NUM.cellarBoard, hat = crewHat(p.帽子), color = crewColor(p.顏色);
+  const p = it.pick || {}, B = NUM.cellarBoard, hat = crewHat(it.out ? "" : p.帽子), color = crewColor(p.顏色);
   const pw = Math.min(B.powerMax, Math.max(hat.minPower, CREW_POWER[p.稀有度] || 1));
   const hp = B.hp + (it.perfect ? B.fx.perfect : 0) + (color === "sturdy" ? B.fx.sturdy : 0) + hat.hp;
   return { key: it.key, kind: "pepe", look: p, pw, hp, hpMax: hp, mv: B.walk + (CREW_MOOD[p.心情] === "sway" ? B.fx.sway : 0), mood: p.心情, gift: CREW_MOOD[p.心情] || null, pose: CREW_POSE[p.姿勢] || null, color, pink: p.顏色 === "粉",
-    unseen: p.稀有度 === "失敗作", light: (color === "glow" ? 1 : 0) + hat.light, hat, left: Object.assign(Object.fromEntries(HAT_TRICKS.map(k => [k, hat[k]])), { squat: hat.squat + (p.姿勢 === "斯拉夫蹲" ? 1 : 0) }) };
+    unseen: p.稀有度 === "失敗作", light: (color === "glow" ? 1 : 0) + hat.light, hat, left: Object.assign(Object.fromEntries(HAT_TRICKS.map(k => [k, hat[k]])), { squat: hat.squat + (p.姿勢 === "斯拉夫蹲" ? 1 : 0) }), ...(it.out ? { out: true } : {}) };
 }
 // 帽盒：這隻先戴別頂，原本那頂整個不算（好處、代價壹起停）；力氣、體力、招的次數重算。hat 給空的＝換回原本那頂。直接改 u；原本的樣子記在 u.own，換幾次都從那裡算
 //   參觀者加的力氣（crewBoost）、完美的體力留著。長相只改 look 的帽子，key 不動：受傷、圖鑑認的還是牠本來的樣子
 export function crewWear(u, hat) {
-  const o = u.own || { hat: u.look.帽子, pw: u.pw, hpMax: u.hpMax, light: u.light, left: Object.assign({}, u.left) }, hurt = u.hpMax - u.hp, put = (h, x) => { u.look = Object.assign({}, u.look, { 帽子: h }); u.hat = crewHat(h); u.pw = x.pw; u.hpMax = x.hpMax; u.hp = Math.max(1, x.hpMax - hurt); u.light = x.light; u.left = Object.assign({}, x.left); };
+  const o = u.own || { hat: u.look.帽子, pw: u.pw, hpMax: u.hpMax, light: u.light, left: Object.assign({}, u.left) }, hurt = u.hpMax - u.hp, put = (h, x) => { u.look = Object.assign({}, u.look, { 帽子: h }); u.hat = crewHat(u.out && h === o.hat ? "" : h); u.pw = x.pw; u.hpMax = x.hpMax; u.hp = Math.max(1, x.hpMax - hurt); u.light = x.light; u.left = Object.assign({}, x.left); };
   if (!hat) { if (u.own) { put(o.hat, o); delete u.own; } return u; }
-  const as = h => crewUnit({ key: u.key, pick: Object.assign({}, u.look, { 帽子: h }) }), a = as(o.hat), b = as(hat); u.own = o;
+  const as = (h, out) => crewUnit({ key: u.key, pick: Object.assign({}, u.look, { 帽子: h }), out }), a = as(o.hat, u.out), b = as(hat); u.own = o;
   put(hat, { pw: Math.max(1, Math.min(NUM.cellarBoard.powerMax, b.pw + o.pw - a.pw)), hpMax: o.hpMax - a.hpMax + b.hpMax, light: b.light, left: b.left }); return u;
 }
 // 參觀者自己的本事（力氣大、沒力氣、搬運手套）：加在帶的隊員裡力氣最大的那隻；最少 1、最多 powerMax（已經滿的就換下壹隻）
@@ -71,7 +77,7 @@ export function crewPartFx(cat, name) {
 }
 // 這隻會的，壹樣壹列。力氣另外畫成格子，不寫在這裡
 export function crewTraits(it) {
-  const p = it.pick || {}, out = ["心情", "姿勢", "顏色", "稀有度", "帽子"].flatMap(c => crewPartFx(c, p[c])).filter(t => t.name !== "力氣");
+  const p = it.pick || {}, out = ["心情", "姿勢", "顏色", "稀有度", "帽子"].filter(c => c !== "帽子" || !it.out).flatMap(c => crewPartFx(c, p[c])).filter(t => t.name !== "力氣");
   if (it.perfect) out.push({ from: "完美", name: "完美", say: `體力多 ${NUM.cellarBoard.fx.perfect}`, word: "體力 +" + NUM.cellarBoard.fx.perfect, n: 0 }); return out;
 }
 // 小圖下面寫的兩個詞：帽子的招先寫，再來是顏色、姿勢（角色另外有圖示，不重複寫）
