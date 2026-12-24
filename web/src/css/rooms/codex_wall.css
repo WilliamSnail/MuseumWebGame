@@ -127,4 +127,5 @@ button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
 .cxw-c.cxt-plain .cxw-pic { opacity: .55; }
 .cxt-need { position: absolute; left: 0; top: 0; padding: 0 4px; border-radius: 0 0 7px 0; background: var(--parch-ink); color: var(--on-wall); font-size: var(--type-tiny); }
 @container cxw (max-width: 520px) { .cxt-list { grid-template-columns: minmax(0, 1fr); } .cxw button.cxt-h { min-height: 44px; } }
+.cxt-card.fold { align-self: start; }
 .cxw-room.codex-onescreen .onescreen-side .cx-detail:only-child { grid-row: 1 / -1; } /* 主題頁沒有篩選條，說明牌要佔整欄（不然 1707×850 塌成壹條） */
