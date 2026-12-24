@@ -4,7 +4,7 @@
 const assert = require("assert");
 const D1 = "2026-12-09", D2 = "2026-12-10", D3 = "2026-12-11"; // 星期三、四、五：只看換日，不混到換週
 const ok = (r, what) => { assert.ok(r && r.ok !== false && !r.error, what + "：" + JSON.stringify(r && (r.reason || r.error))); return r; };
-const house = async (q, fields) => { const ref = q.db.doc("casino/house"), h = JSON.parse((await ref.get()).data().data); if (fields) { Object.assign(h, fields); await ref.update({ data: JSON.stringify(h) }); } return h; };
+const house = async (q, fields) => { const ref = q.db.doc("casinoHouse/main"), h = JSON.parse((await ref.get()).data().data); if (fields) { Object.assign(h, fields); await ref.update({ data: JSON.stringify(h) }); } return h; };
 
 const CASES = {
   async 拚經濟沒收手(q, me) {
