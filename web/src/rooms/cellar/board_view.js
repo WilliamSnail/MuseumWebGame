@@ -8,6 +8,7 @@
 // ================================================================
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
 import { makeCap } from "./board_caps.js";
+import { sway } from "./board_hats.js";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
 import { canvasOf, clothCanvas, coverBack, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
 import { makeWater } from "./board_water.js";
@@ -148,7 +149,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     syncThings(); syncHands(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
   }
   // 立體的帽子：換了帽子（帽盒）就換壹頂，戴回舊的那種就拿掉
-  function wear(g, u) { const c = art.cap ? art.cap(u) : null, d = g.userData, key = c ? c.key : ""; if (d.capKey !== key) { if (d.cap) { d.body.remove(d.cap); d.cap.traverse(o => { if (o.material) o.material.dispose(); }); d.cap = null; } if (c) { d.cap = makeCap({ tex: c.tex, spot: c.spot, k: d.k, pic: d.pic }); d.body.add(d.cap); } d.capKey = key; } if (d.cap) d.cap.userData.cap.rest(); }
+  function wear(g, u) { const c = art.cap ? art.cap(u) : null, d = g.userData, key = c ? c.key : ""; if (d.capKey !== key) { if (d.cap) { d.body.remove(d.cap); d.cap.traverse(o => { if (o.material) o.material.dispose(); }); d.cap = null; } if (c) { d.cap = makeCap({ tex: c.tex, geo: c.geo, up: c.up, turn: c.turn, alive: c.alive, spot: c.spot, k: d.k, pic: d.pic }); d.body.add(d.cap); } d.capKey = key; } if (d.cap) d.cap.userData.cap.rest(); }
   // 隊員自己亮壹點、少吃燈的顏色（我們就是用顏色叫牠們的）
   function pose(g, u) { const { pic, body, k } = g.userData, face = art.face(u); if (g.userData.face !== face) { const t = art.tex(u); pic.material.map = t; pic.material.emissiveMap = t; g.userData.face = face; } wear(g, u); body.rotation.set(0, 0, u.down ? 1.25 : 0); body.position.set(u.down ? 0.34 : 0, u.down ? 0.12 : 0, 0); body.scale.setScalar(1); pic.position.set(0, k * 0.46, 0.02); const st1 = (ui.state || {})[u.id], spent = u.side === "us" && s.mode === "turn" && !s.over && (st1 ? st1 === "none" || st1 === "fin" : u.acted); pic.material.color.set(u.wet ? "#9fc4e6" : spent ? "#6f6a72" : "#ffffff"); pic.material.emissiveIntensity = spent ? 0.1 : u.side === "us" ? 0.62 : 0.36; if (u.side === "us" && !spent && !u.wet) pic.material.color.set("#b9b2bd"); if (u.side === "us") g.userData.base.material.color.set(spent ? "#4d4750" : u.kind === "you" ? "#e0b04a" : "#b98a34"); } // 這回合做過事的變灰：壹眼看得出還有誰沒動
   function light() { const y = s.units.find(u => u.kind === "you" && u.id === (ui.lead || "you")) || s.units.find(u => u.kind === "you"); if (!y) return; const p = pieces.has(y.id) ? pieces.get(y.id).position : spot(y.x, y.y), dim = Math.max(0.35, 1 + (s.dim || 0) * 0.3); you.position.set(p.x + 0.5, p.y + 3.6, p.z + 1.5); you.target.position.set(p.x, p.y, p.z - 0.4); you.intensity = 60 * dim; glow.position.set(p.x + 0.2, p.y + 0.9, p.z + 0.45); glow.intensity = 7 * dim; }
@@ -204,6 +205,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const flames = lampGroup.children.filter(o => o.isPointLight);
   // 有人在玩的時候：水在流、燈火輕輕晃、灰塵飄、怪物微微喘氣。k 快停時降到 0，回到原來的樣子
   st.live((t, k) => {
+    sway(t, k); // 觸手帽的觸手
     water.time(t); const f = 1 + k * (Math.sin(t * 7.3) * 0.035 + Math.sin(t * 12.7) * 0.025); glow.intensity = 7 * f * Math.max(0.35, 1 + (s.dim || 0) * 0.3); flames.forEach((p, i) => { p.intensity = 8 * (1 + k * Math.sin(t * 6.1 + i * 2) * 0.07); });
     const p = dust.geometry.attributes.position, c = you.target.position; motes.forEach((m, i) => p.setXYZ(i, c.x + m[0] + Math.sin(t * 0.35 * m[4] + m[3]) * 0.4, c.y + 0.1 + ((m[1] + t * 0.05 * m[4]) % 1.9), c.z + m[2] + Math.cos(t * 0.3 * m[4] + m[3]) * 0.3)); p.needsUpdate = true;
     for (const u of s.units) { const g = pieces.get(u.id); if (g && u.side === "foe" && !u.quiet && !u.gone) g.userData.pic.scale.set(g.userData.k * (1 - k * 0.012 * Math.sin(t * 2.6 + u.x)), g.userData.k * (1 + k * 0.022 * Math.sin(t * 2.6 + u.x)), 1); }
