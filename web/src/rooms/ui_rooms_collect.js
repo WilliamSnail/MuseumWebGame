@@ -19,6 +19,7 @@ import { isLimitedMat, stockOf } from "../../../shared/social/signin.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { reportClientError } from "../core/error_report.js";
 import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, pt, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, lightAt, trackGaze } from "../core/ui_strip.js";
+import { flowPeek } from "../core/ui_flow.js";
 import { syncStatusHeight } from "../core/ui_status.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
@@ -309,7 +310,7 @@ SCREENS.codex = (root, params) => {
   const tabs = h("div", { class: "seg big-tabs" }, [["pepe", "佩佩"], ["failed", "失敗作"], ["repaired", "修復品"], ["forbidden", "禁忌・突變"], ["recipes", "配方"], ["pillow", "抱枕"], ["badges", "徽章"]].map(([id, n]) =>
     h("button", { type: "button", class: "seg-btn" + (id === tab ? " on" : ""), "aria-pressed": String(id === tab), onClick: () => go("codex", { tab: id }, { action: false }) }, icon(TAB_IC[id]), h("span", null, n.split("・")[0], n.includes("・") ? h("span", { class: "tab-more" }, "・" + n.split("・")[1]) : null), tabN[id] ? h("small", { class: "tab-c" }, String(tabN[id])) : null, tabFresh[id] ? freshTag("tab-fresh") : null)));
   // 壹個畫面看得完（docs/規劃/介面/介面整合規劃.md 第六步）：標題壹行｜頁籤壹排｜主區（圖鑑的格子，太多的時候在自己裡面捲）＋側欄（篩選收起來、點壹格的說明牌）
-  root.classList.add("onescreen-room", "codex-onescreen");
+  root.classList.add("onescreen-room", "codex-onescreen", "onescreen-flow");
   root.append(roomHead("圖鑑室", `收藏 ${num(count)}／${num(CORE_TOTAL)}（${pct}%）　徽章 ${Object.keys(P.badges).length}／${BADGES.length}`), tabs);
   // 沒有側欄的頁籤（修復品、配方、禁忌、徽章）：內容放主區；同壹頁再 append 就接在後面
   const stageOnly = (...kids) => {
@@ -353,11 +354,14 @@ SCREENS.codex = (root, params) => {
     grid.addEventListener("click", e => { const bb = e.target.closest(".cell-beyond"); if (bb) beyondFlow(bb); });
     if (params.beyond) later(() => { const bb = $(".cell-beyond"); if (bb) { bb.scrollIntoView({ block: "center", behavior: "smooth" }); bb.classList.add("call"); } }, 400);
     grid.addEventListener("click", e => {
-      const b = e.target.closest(".cell"); if (!b) return;
+      const b = e.target.closest(".cell"); if (b) { pickCell(b); flowPeek(detail, b); }
+    });
+    const pickCell = b => {
       $$(".cell.sel", grid).forEach(x => x.classList.remove("sel")); b.classList.add("sel");
       const pick = codexPick(+b.dataset.i); if (failed) pick[ROLLED] = FAILED;
       showCodexCell(detail, pick, failed);
-    });
+    };
+    const first = !params.beyond && ($(".cell.own", grid) || $(".cell", grid)); if (first) pickCell(first); // 右邊不要空著：先放你收藏的第壹隻（12-24）
     // 篩選：整條是壹顆銅牌按鈕，寫現在篩了什麼；點開才是整排選項（翊文 11-13：可以展開的東西要看得出能展開）
     const nowFilter = CATS.map(c => filt[c]).filter(Boolean).join("、") || "全部（沒有篩）";
     const filterBox = h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
@@ -432,13 +436,13 @@ export function showCodexCell(detail, pick, failed) {
   const art = h("div", { class: "frog live big", html: e ? frogHTML(pick, { failed, perfect: e && e.perfect, fx: !failed }) : ART.frog(pick, { silhouette: true }) });
   const missing = CATS.filter(c => c !== ROLLED || isFree(P)).filter(c => !(failed && c === ROLLED) && !usable(P, c).includes(pick[c])).map(c => pick[c]);
   if (e && !failed) later(() => enliven(art, pick), 0);
-  detail.replaceChildren(e && !failed ? foilCard(art, pick) : art, pepePlacard(pick, { failed, perfect: e && e.perfect }),
+  detail.replaceChildren(e && !failed ? foilCard(art, pick) : art, h("div", { class: "cx-info" }, pepePlacard(pick, { failed, perfect: e && e.perfect }),
     e && !failed && isFoil(pick[ROLLED]) ? btn("看閃卡", () => foilShow(pick, e.perfect), "foil-open") : null,
     e && !failed ? pnmBlock(key, describePepe(pick).title, () => showCodexCell(detail, pick, failed)) : null,
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
-    !e && !failed ? btn("去做這隻", () => go("workshop", { preset: pick }), "primary") : null,
     !e && !failed && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
-    !e && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null);
+    !e && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null,
+    !e && !failed ? btn("去做這隻", () => go("workshop", { preset: pick }), "primary") : null));
 }
 
 // ---------- 10 我的展廳：搬到 rooms/hall/（12-23） ----------

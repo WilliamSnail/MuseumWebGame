@@ -43,6 +43,7 @@ const SCREENS = [
   { id: "calendar", name: "簽到日曆" },
   { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" },
   { id: "title", name: "標題" },
+  // has：名字指到某一頁裡的分頁、狀態時，畫面上一定要有的字。沒有就是量到別頁了（12-24：現貨換匯一直量到槓桿頁）
   // 賭場、銀行要登入：用假伺服器（web/src/core/mock_net.js，網址 #畫面 就會裝，不用登入、不用模擬器），畫面是錄下來的伺服器回應
   { id: "casino", name: "賭場：牌桌（假伺服器）" },
   { id: "casino:轉盤", name: "賭場：轉盤（假伺服器）" },
@@ -56,14 +57,14 @@ const SCREENS = [
   { id: "bank:經濟", name: "銀行：經濟流向圖（假伺服器）" },
   { id: "bank:股票", name: "銀行：股票（假伺服器）" },
   { id: "bank:外匯", name: "銀行：外匯（假伺服器）" },
-  { id: "bank:股票:sell", name: "銀行：賣美股、平美金槓桿，選換回籌碼或留美金（假伺服器）" },
-  { id: "bank:外資帳戶", name: "銀行：外資帳戶（假伺服器）" },
-  { id: "bank:外匯:pos", q: "fxa=big", name: "銀行：外匯頁（部位）最上面指到外資帳戶的壹大筆美金（假伺服器）" },
-  { id: "bank:股票:us", q: "fxa=quiet", name: "銀行：用籌碼買美股、匯率沒有新報價（假伺服器，決定 0188）" },
-  { id: "bank:外匯:spot", q: "fxa=quiet", name: "銀行：現貨換匯、匯率沒有新報價（假伺服器，決定 0188）" },
+  { id: "bank:股票:sell", has: "全賣", name: "銀行：賣美股、平美金槓桿，選換回籌碼或留美金（假伺服器）" },
+  { id: "bank:外資帳戶", has: "現在換匯", name: "銀行：外資帳戶（假伺服器）" },
+  { id: "bank:外匯:pos", q: "fxa=big", has: "維持率", name: "銀行：外匯頁（部位）最上面指到外資帳戶的壹大筆美金（假伺服器）" },
+  { id: "bank:股票:us", q: "fxa=quiet", has: "用籌碼付", name: "銀行：用籌碼買美股、匯率沒有新報價（假伺服器，決定 0188）" },
+  { id: "bank:外匯:spot", q: "fxa=quiet", has: "現在換匯", name: "銀行：現貨換匯、匯率沒有新報價（假伺服器，決定 0188）" },
   { id: "bank:基金", name: "銀行：基金（假伺服器）" }, { id: "bank:基金:gone", q: "copy=lvonly", name: "銀行：基金，只剩做高、對方關掉了（假伺服器）" }, { id: "bank:基金:new", q: "copy=none", name: "銀行：基金，還沒買也沒開過（假伺服器）" },
-  { id: "bank:股票:lead", name: "銀行：帶單帳戶的股票（假伺服器）" },
-  { id: "bank:外匯:lead", name: "銀行：帶單帳戶的外匯（假伺服器）" },
+  { id: "bank:股票:lead", has: "・總值", name: "銀行：帶單帳戶的股票（假伺服器）" },
+  { id: "bank:外匯:lead", has: "・總值", name: "銀行：帶單帳戶的外匯（假伺服器）" },
   { id: "bank:存款", name: "銀行：存款（假伺服器）" },
   { id: "bank:借款", name: "銀行：借款（假伺服器）" },
   { id: "bank:館債", name: "銀行：館債（假伺服器）" },
@@ -75,10 +76,10 @@ const SCREENS = [
   { id: "vote:open", q: "mock&vote=open", name: "投票：還沒投（假伺服器）" },
   { id: "vote:write", q: "mock&vote=open", name: "投票：寫下名字（假伺服器）" },
   { id: "vote:long", q: "mock&vote=open", name: "投票：名字太長（假伺服器）" },
-  { id: "vote:confirm", q: "mock&vote=open", name: "投票：確認框（假伺服器）" },
+  { id: "vote:confirm", q: "mock&vote=open", has: "寫進帳裡？", name: "投票：確認框（假伺服器）" },
   { id: "vote:voted", q: "mock&vote=voted", name: "投票：投過、還能改（假伺服器）" },
   { id: "vote:edit", q: "mock&vote=voted", name: "投票：改票（假伺服器）" },
-  { id: "vote:editconfirm", q: "mock&vote=voted", name: "投票：改票確認框（假伺服器）" },
+  { id: "vote:editconfirm", q: "mock&vote=voted", has: "確定改票？", name: "投票：改票確認框（假伺服器）" },
   { id: "vote:locked", q: "mock&vote=locked", name: "投票：鎖住（假伺服器）" },
   { id: "vote:counting", q: "mock&vote=counting", name: "投票：等公布（假伺服器）" },
   { id: "vote:result", q: "mock&vote=result", name: "投票：結果（假伺服器）" },
@@ -291,6 +292,9 @@ async function waitDrawn(B, tries = 40, gap = 500) {
   for (let i = 0; i < tries; i++) { if (await B.evaluate("document.documentElement.dataset.drawn === '1'")) return true; await sleep(gap); }
   return false;
 }
+async function rightPage(evaluate, scr) {
+  if (scr.has && !await evaluate(`document.body.innerText.includes(${JSON.stringify(scr.has)})`)) throw new Error(`量到的不是這一頁：${scr.id} 畫面上沒有「${scr.has}」`);
+}
 async function inspect(B, base, scr, size, opts) {
   const sz = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: sz.w, height: sz.h, deviceScaleFactor: sz.dpr, mobile: sz.mobile });
@@ -302,6 +306,7 @@ async function inspect(B, base, scr, size, opts) {
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass)/.test(scr.id)) { await B.evaluate(DISMISS); await sleep(600); await B.evaluate(DISMISS); await sleep(300); } // 假伺服器的賭場、銀行：第壹次進來的說明卡（「知道了」）先關掉，不然蓋住畫面量不到
   await sleep(400);
+  await rightPage(B.evaluate, scr);
   if (opts.js) { await B.evaluate(opts.js); await sleep(500); } // --js：先跑壹段（測試檢查本身用，或先按開某個分頁）
   await B.evaluate(`window.__W = ${sz.w}; window.__H = ${sz.h}; window.__TAP = ${!!(sz.mobile && TAP_SCREENS.test(scr.id))}; window.__TAP_MIN = ${TAP_MIN}; window.__TABS = true; window.__HEAD = ${!!sz.mobile}; window.__HEAD_MAX = ${HEAD_MAX}; window.__TALL = ${TALL_SCREENS.test(scr.id)}; window.__TALL_MAX = ${TALL_MAX};`);
   let m = await B.evaluate(MEASURE);
@@ -398,4 +403,4 @@ function argIssue(args, ids, sizes) {
   const like = x => { const l = ids.filter(i => i.startsWith(x.split(":")[0])); return l.length ? `（有：${l.join("、")}）` : ""; };
   return [...noS.map(x => `沒有「${x}」這個畫面${like(x)}`), ...noZ.map(x => `沒有「${x}」這種大小（有：${sizes.join("、")}）`)].join("\n");
 }
-module.exports = { argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
+module.exports = { rightPage, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
