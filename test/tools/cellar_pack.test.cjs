@@ -1,6 +1,7 @@
 // 地下常設房（content/cellar/maps → shared/cellar/scene_maps.js，決定 0207）：有沒有跟上、每間走不走得通
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { maps, poolSource, scenes, source, tooEarly } = require("../../tools/content/pack/cellar_pack.cjs");
+const { tmpDir } = require("../tmp_dir.cjs");
 const G = require("../load_shared.cjs").load(), ROOT = path.join(__dirname, "..", "..");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
@@ -26,12 +27,11 @@ const clone = x => JSON.parse(JSON.stringify(x)), set = (rows, x, y, c) => rows.
   T("點不到的格子擋得住：兩階的高台疊了兩排，正後面那排整格看不到", () => { const wall = (...ys) => C.tapCheck(broken(x => { x.map = x.map.map(() => "......."); x.high = x.high.map((r, y) => String(ys.includes(y) ? 2 : 0).repeat(7)); })).bad; assert.deepStrictEqual(wall(4), []); const l = wall(4, 5); assert.ok(l.length >= 6 && l.every(e => e.at[1] === 3 && /點不到/.test(e.t)), JSON.stringify(l)); });
   T("底圖改了，寫在上面的場景走不到就擋", () => { const sc = E.scenes(ROOT).find(x => x.base === "b1-shelf" && !x.map), at = sc.put[0].at, m = broken(x => { x.map = set(x.map, at[0], at[1], "#"); }); assert.match(C.sceneErrors(m, [sc]).map(e => e.t).join(), new RegExp(sc.id)); });
   // 存檔：在暫存資料夾做，不碰真的檔
-  const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "sceneedit-")), dir = path.join(tmp, "content", "cellar", "maps"), at = id => path.join(dir, id + ".json"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(at("b1-shelf"), C.mapText(base)); let packed = 0; const o = { root: tmp, write: () => { packed++; } }, why = r => r.bad.map(e => e.t).join();
+  const tmp = tmpDir("sceneedit-"), dir = path.join(tmp, "content", "cellar", "maps"), at = id => path.join(dir, id + ".json"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(at("b1-shelf"), C.mapText(base)); let packed = 0; const o = { root: tmp, write: () => { packed++; } }, why = r => r.bad.map(e => e.t).join();
   const next = broken(m => { m.lamps = [[5, 5]]; }), save = b => E.save(b, o), R = { bad: await save({ map: broken(m => { m.foes[0] = [3, 5]; }), from: base }), stale: await save({ map: next, from: next }), name: await save({ map: Object.assign(clone(base), { id: "../../x" }), from: base }), floor: await save({ map: Object.assign(clone(base), { id: "b2-shelf" }), add: true }), odd: await save({ map: Object.assign(clone(base), { extra: 1 }), from: base }), dup: await save({ map: next, add: true }), none: await save({ map: Object.assign(clone(base), { id: "b1-new" }) }) }, still = fs.readFileSync(at("b1-shelf"), "utf8"), packed0 = packed;
   const good = await save({ map: next, from: base }), add = await save({ map: Object.assign(clone(base), { id: "b1-new" }), add: true });
   T("存檔：沒過檢查、別人改過、名字不對、有不認得的欄位，都不寫", () => { assert.match(why(R.bad), /太近/); assert.match(why(R.stale), /別的地方改過/); assert.match(why(R.name), /名字要像/); assert.match(why(R.floor), /floor/); assert.match(why(R.odd), /不認得/); assert.match(why(R.dup), /已經有/); assert.match(why(R.none), /沒有「b1-new」/); assert.strictEqual(still, C.mapText(base)); assert.strictEqual(packed0, 0); });
   T("存檔：過了就寫，讀回來一樣，也打包", () => { assert.ok(good.ok && add.ok); assert.deepStrictEqual(JSON.parse(fs.readFileSync(at("b1-shelf"), "utf8")), next); assert.ok(fs.existsSync(at("b1-new"))); assert.strictEqual(packed, 2); });
   T("只收這台電腦自己開的頁面", () => { const q = (ip, origin) => E.mine({ socket: { remoteAddress: ip }, headers: { host: "localhost:5173", origin } }); assert.ok(q("::1", "http://localhost:5173") && q("127.0.0.1")); assert.ok(!q("::1", "https://example.com") && !q("192.168.1.9", "http://localhost:5173")); });
-  fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`地下常設房：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
