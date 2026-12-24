@@ -32,12 +32,13 @@ void main() {
   gl_FragColor = vec4(vec3(1.0, 0.84, 0.55) * air + vec3(0.05, 0.025, 0.015) * a, min(a, 0.94));
 }`;
 
+const ROD = 2.5, TILT = -0.42; // 吊桿多長：短短的掛在壹排壹根的銅軌上，不會穿過大旗的字、上面那排的作品
 // 銅燈：罩子朝下，微微往外翻，看得到裡面的燈泡。大小以罩口的半徑當 1
 function lamp() {
   const g = new Group(), hood = [[0.2, 1.5], [0.34, 1.42], [0.4, 1.1], [0.62, 0.7], [0.94, 0.1], [1, 0], [0.93, 0.02], [0.56, 0.66], [0.3, 1.1]].map(([x, y]) => new Vector2(x, y)), brass = mat("brass"); brass.side = DoubleSide;
-  g.add(new Mesh(new LatheGeometry(hood, 36), brass)); const rod = new Mesh(new CylinderGeometry(0.07, 0.07, 7, 10), brass); rod.position.y = 5; g.add(rod);
+  g.add(new Mesh(new LatheGeometry(hood, 36), brass)); const rod = new Mesh(new CylinderGeometry(0.07, 0.07, ROD - 1.4, 10), brass); rod.position.y = (ROD + 1.4) / 2; g.add(rod);
   const bulb = new Mesh(new CircleGeometry(0.72, 28), new MeshBasicMaterial({ color: "#5a3a1c", toneMapped: false })); bulb.rotation.x = Math.PI / 2; bulb.position.y = 0.22; bulb.material.side = DoubleSide; g.add(bulb);
-  g.rotation.x = -0.42; return { g, bulb };
+  g.rotation.x = TILT; return { g, bulb };
 }
 
 export async function lightsPlay(wall, peds, flagEl, { lamp: click = () => {}, flag: ring = () => {} } = {}) {
@@ -51,14 +52,17 @@ export async function lightsPlay(wall, peds, flagEl, { lamp: click = () => {}, f
     uniforms: { size: { value: new Vector2(W, H) }, L: { value: spots.map(s => new Vector4(s.x, s.y, s.floor, s.half)) }, on: { value: spots.map(() => 0) }, F: { value: new Vector4(fl.x, fl.y, fl.w / 2, fl.h / 2) }, flag: { value: 0 }, dark: { value: 0 }, time: { value: 0 } } });
   const veil = new Mesh(new PlaneGeometry(W, H), sheet); veil.position.set(W / 2, -H / 2, 0); veil.renderOrder = -1; scene.add(veil); const u = sheet.uniforms;
   const dot = dotTex(), lamps = spots.map(s => { const l = lamp(), halo = glow(new PlaneGeometry(1, 1), dot, "#ffdf9a"); l.g.scale.setScalar(s.r); halo.position.set(s.x, -s.y - s.r * 0.1, s.r); scene.add(l.g, halo); return { ...l, halo }; });
+  const rows = new Map(); spots.forEach(s => { const k = Math.round(s.y); rows.set(k, [...(rows.get(k) || []), s]); }); // 展台排成幾排就幾根銅軌
+  const rails = [...rows.values()].map(l => { const r = l[0].r, a = l[0].x - r * 2.2, b = l[l.length - 1].x + r * 2.2, m = new Mesh(new CylinderGeometry(r * 0.13, r * 0.13, b - a, 12), mat("brass")); m.rotation.z = Math.PI / 2; m.position.x = (a + b) / 2; scene.add(m); return { m, y: -l[0].y + Math.cos(TILT) * ROD * r, z: Math.sin(TILT) * ROD * r, s: l[0] }; });
   const dots = sparks(DOTS); scene.add(dots.mesh);
   const sec = lightsSec(n), step = lampStep(n), big = DIM + n * step; let lit = 0, rang = false;
   const pose = t => { // t 是第幾秒
     const out = smooth((t - big - HOLD) / BACK), come = easeOut(c01(t / DIM)); u.dark.value = 0.8 * smooth(t / DIM) * (1 - out); u.time.value = t;
+    const above = s => (1 - come + out * out) * (s.y + s.r * 5); rails.forEach(o => o.m.position.set(o.m.position.x, o.y + above(o.s), o.z));
     lamps.forEach((l, i) => {
       const s = spots[i], a = t - DIM - i * step, on = a <= 0 ? 0 : (c01(a / 0.06) + 0.55 * Math.exp(-a * 7) * c01(a / 0.03)) * (1 - out); if (a > 0 && lit <= i) { lit = i + 1; click(); }
-      u.on.value[i] = on; l.g.position.set(s.x, -s.y + (1 - come + out * out) * (s.y + s.r * 9), 0); l.g.rotation.z = a > 0 ? 0.1 * Math.sin(a * 13) * Math.exp(-a * 4) : 0;
-      l.bulb.material.color.set("#5a3a1c").lerp(HOT, Math.min(1, on)); l.halo.scale.setScalar(s.r * (3 + 2.4 * on)); l.halo.material.opacity = Math.min(1, on * 0.6);
+      u.on.value[i] = on; l.g.position.set(s.x, -s.y + above(s), 0); l.g.rotation.z = a > 0 ? 0.1 * Math.sin(a * 13) * Math.exp(-a * 4) : 0;
+      l.bulb.material.color.set("#5a3a1c").lerp(HOT, Math.min(1, on)); l.halo.scale.setScalar(s.r * (2.2 + 1.3 * on)); l.halo.material.opacity = Math.min(0.6, on * 0.32);
     });
     const f = t - big; if (f > 0 && !rang) { rang = true; ring(); }
     u.flag.value = c01(f / 0.12); const q = c01(f / 0.95);
