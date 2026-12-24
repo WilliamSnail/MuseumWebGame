@@ -82,8 +82,7 @@ export { discordDigestTick } from "./discord/digest.js"; // 以前每天台灣 2
 // ---------- 邀請、隊伍、一起融合（M3）：寫在 party.js ----------
 export { invite, inviteReply, partyAction } from "./coop/party.js";
 
-// ---------- 合作地下收藏庫（M4）：寫在 coop.js ----------
-export { coopStep } from "./coop/core.js";
+// ---------- 一起下地下（boardStep）、找旅客、痕跡 ----------
 export { coopNpc } from "./coop/npc.js";
 export { boardStep } from "./coop/board.js";
 export { coopTrace } from "./coop/trace.js";
