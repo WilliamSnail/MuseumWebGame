@@ -780,7 +780,7 @@ const EX_NAME = { insp: "壹點靈感", canvas: "壹張舊畫布", foil: "壹片
 
 function swapPane() {
   const w = S.w;
-  return sec("籌碼換小獎", h("p", { class: "cas-note" }, "籌碼只換壹點點小東西，每週有上限（週壹 05:00 重算）。"), h("ul", { class: "cas-menu" }, w.ex.map(x => {
+  return sec("籌碼換小獎", h("p", { class: "cas-note" }, "籌碼只換壹點點小東西，每週有上限（週壹 05:00 重算）。"), h("ul", { class: "cas-menu cas-swap" }, w.ex.map(x => {
     const lack = w.chips < x.chips;
     return h("li", null, h("span", { class: "cas-name" }, h("b", null, EX_NAME[x.id] || x.id), h("small", null, exchangeUse(x.id)), h("small", null, `這週還能換 ${x.left}／${x.perWeek} 次`)), h("span", { class: "cas-price" }, casNum(x.chips)),
       btn("換", () => act("exchange", { id: x.id }, () => { snd("coin"); note(`換到${EX_NAME[x.id]}了。${exchangeUse(x.id)}`, "good"); }), "primary small", { disabled: lack || !x.left || S.busy ? true : null, title: !x.left ? "這週換完了" : lack ? "籌碼不夠" : null }));
@@ -822,12 +822,12 @@ function propsPane() {
   const w = S.w;
   const hang = (p, on) => act("hang", { id: p.id, on }, () => { snd("click"); note(on ? `${p.name} 掛到展廳了。` : `${p.name} 拿下來了。`, "good"); });
   const hungN = w.props.filter(p => p.hung).length;
-  return sec("財產（紀念品）", h("p", { class: "cas-note" }, `在餐車買到的、以前帶來的，都是紀念品。可以掛在自己的展廳，來參觀的館友看得到（最多 ${w.hungMax} 件，現在掛了 ${hungN} 件）。`),
+  return sec([h("span", null, "財產（紀念品）"), h("small", { class: "cas-hung" }, `掛了 ${hungN}／${w.hungMax} 件`)], h("p", { class: "cas-note" }, "在餐車買到的、以前帶來的，都是紀念品。掛在自己的展廳，來參觀的館友看得到。"),
     w.props.length ? h("ul", { class: "cas-list" }, w.props.map(p => h("li", { class: "got" },
       h("span", { class: "cas-badge", "aria-hidden": "true" }, icon("star")),
       h("span", { class: "cas-name" }, h("b", null, p.name, p.n > 1 ? ` ×${p.n}` : ""), h("small", null, p.desc)),
       p.hung ? btn("拿下來", () => hang(p, false), "small", { disabled: S.busy ? true : null }) : btn("掛到展廳", () => hang(p, true), "small primary", { disabled: hungN >= w.hungMax || S.busy ? true : null, title: hungN >= w.hungMax ? "展廳掛滿了" : null }))))
-      : h("p", { class: "nb-empty" }, "還沒有財產。到餐車買壹份東西，就是第壹件紀念品。"));
+      : h("p", { class: "nb-empty cas-noprop" }, "還沒有財產。到餐車買壹份東西，就是第壹件紀念品。"));
 }
 
 // ---------- 舊資料認領卡 ----------
