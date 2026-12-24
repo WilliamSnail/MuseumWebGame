@@ -11,6 +11,7 @@
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, GreaterDepth, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
 import { makeCap } from "./board_caps.js";
 import { makeChest } from "./board_chest.js";
+import { drawEdge } from "./board_edge.js";
 import { sway } from "./board_hats.js";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
 import { canvasOf, clothCanvas, coverBack, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
@@ -18,7 +19,7 @@ import { scStray } from "../../../../shared/cellar/scene.js";
 import { makeWater } from "./board_water.js";
 import { makeWax } from "./board_wax.js";
 import { makeFx } from "./board_fx.js";
-import { ahead, cellAt, DIP, lens, LV, makeTurn, order, quarter, wallK, wide, wrap } from "./board_turn.js";
+import { ahead, cellAt, DIP, lens, LV, makeTurn, order, quarter, wallK, sideK, wide, wrap } from "./board_turn.js";
 
 const WALL = 1.25, LOW = 0.42; // LOW：地圖中間的牆只做矮櫃那麼高，不然站在後面的隊員只看得到帽子（12-22 招領走道）
 // 每層的地板、牆、光（美術統籌 12-22 定的）。top：地圖中間的牆，頂面多暗（跟地板要分得開）
@@ -51,7 +52,7 @@ const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.
 export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = null, tint: hue = null }) {
   let s = first, sized = [1, 1]; const st = stage(), look = LOOK[floor] || LOOK[1], H = s.map.length, W = s.map[0].length;
   const scene = new Scene(); scene.onBeforeRender = () => { if (wax) wax.step(); }; scene.background = new Color("#0f0b0e"); const back = await coverBack(scene, 1.7);
-  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group);
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group); const tall = new Group(); world.add(tall); // world：跟著地圖轉的都放這裡，座標跟地圖壹樣。tall：靠在後面高牆上的擺設，轉地圖的時候跟著牆壹起變矮
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, T = makeTurn(), turned = (x, h, z) => { const [a, b] = T.go(x, z); return new Vector3(a, h, b); }, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => turned(wx(x), topOf(x, y) + dy, wz(y));
   const EDGE = 0.36, wallTop = y => (y === 0 ? WALL : LOW); // 最後面那排是真的牆
   const own = k => (look.own ? loadImg(`/cellar_board/layer-${look.own}-${k}.webp`) : null), cloth = look.own === 2, [imBack, imBlock, imTop, imCloth, imHang] = await Promise.all([own("back"), own("block"), own("top"), cloth ? loadImg("/cellar_board/sheet-top.webp") : null, cloth ? loadImg("/cellar_board/sheet-hang.webp") : null]), imLitter = look.litter ? await loadImg(look.litter) : null;
@@ -62,24 +63,25 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   sun.position.set(-4, 9, 6); you.castShadow = true; you.shadow.mapSize.set(1024, 1024); you.shadow.bias = -0.002; you.shadow.normalBias = 0.03; you.shadow.camera.near = 0.5; you.shadow.camera.far = 12; scene.add(amb, sun, you, you.target, glow);
 
   // ---------- 地圖 ----------
-  let board = null, tallG = [], moreG = [], drapes = [], papers = null, wax = null; const wet = makeWater(), water = Object.assign({}, wet, { drop: (x, z, big) => wet.drop(...T.back(x, z), big) });
+  let board = null, tallG = [], sideG = [], moreG = [], drapes = [], papers = null, wax = null; const wet = makeWater(), water = Object.assign({}, wet, { drop: (x, z, big) => wet.drop(...T.back(x, z), big) });
   function build() {
     if (board) freeAll(board); if (wax) { wax.free(); scene.remove(wax.group); } wax = makeWax({ s, W, H, imFloor, n: look.n || 3, light: !!look.pale, wx, wz, topOf, turn: T.go });
+    const holes = new Set((s.cut || []).map(c => c.join())), gone = (x, y) => holes.has(x + "," + y), out = (x, y) => x < 0 || y < 0 || x >= W || y >= H || gone(x, y); // 外形挖掉的格子：當成地圖外面
     // F 不動的；TALL 後面那片高的牆，轉到前面會變矮；MORE、MORET 左邊和背面，轉了才看得到，平常不畫
-    const F = makeFaces(), TALL = makeFaces(), MORE = makeFaces(), MORET = makeFaces(), DR = [makeFaces(), makeFaces(), makeFaces()], N = look.n || 3, third = (x, y) => { const u = x / N, v = 1 - y / N, k = 1 / N; return [[u, v - k], [u + k, v - k], [u + k, v], [u, v]]; }, g = 0.485, B = -0.95;
+    const F = makeFaces(), TALL = makeFaces(), MORE = makeFaces(), MORET = makeFaces(), SIDES = { L: makeFaces(), R: makeFaces() }, DR = [makeFaces(), makeFaces(), makeFaces()], N = look.n || 3, third = (x, y) => { const u = x / N, v = 1 - y / N, k = 1 / N; return [[u, v - k], [u + k, v - k], [u + k, v], [u, v]]; }, g = 0.485, B = -0.95;
     const front = (mat, x, y, from, to, tag, tone, Q = F) => Q.quad(mat, [[wx(x) - g, from, wz(y) + g], [wx(x) + g, from, wz(y) + g], [wx(x) + g, to, wz(y) + g], [wx(x) - g, to, wz(y) + g]], [0, 0, 1], mat === "side" ? [[x, 1 - Math.min(1, to - from)], [x + 1, 1 - Math.min(1, to - from)], [x + 1, 1], [x, 1]] : [[x / 2, 0], [x / 2 + 0.5, 0], [x / 2 + 0.5, (to - from) / 2], [x / 2, (to - from) / 2]], tag, tone); // 側面的圖上緣有銅釘，要對齊最上面
     const flat = (mat, x, y, h, uv, tag, tone, k = g, Q = F) => Q.quad(mat, [[wx(x) - k, h, wz(y) + k], [wx(x) + k, h, wz(y) + k], [wx(x) + k, h, wz(y) - k], [wx(x) - k, h, wz(y) - k]], [0, 1, 0], uv, tag, tone);
     const upUV = (mat, i, from, to) => (mat === "side" ? [[i, 1 - Math.min(1, to - from)], [i + 1, 1 - Math.min(1, to - from)], [i + 1, 1], [i, 1]] : [[0, 0], [1, 0], [1, 1], [0, 1]]);
     const left = (mat, x, y, from, to, tag, tone, k = g, Q = MORE) => Q.quad(mat, [[wx(x) - k, from, wz(y) - k], [wx(x) - k, from, wz(y) + k], [wx(x) - k, to, wz(y) + k], [wx(x) - k, to, wz(y) - k]], [-1, 0, 0], upUV(mat, y, from, to), tag, tone), rear = (mat, x, y, from, to, tag, tone, k = g, Q = MORE) => Q.quad(mat, [[wx(x) + k, from, wz(y) - g], [wx(x) - k, from, wz(y) - g], [wx(x) - k, to, wz(y) - g], [wx(x) + k, to, wz(y) - g]], [0, 0, -1], upUV(mat, x, from, to), tag, tone);
     const right = (mat, x, y, from, to, tag, tone, k = g, Q = F) => Q.quad(mat, [[wx(x) + k, from, wz(y) + k], [wx(x) + k, from, wz(y) - k], [wx(x) + k, to, wz(y) - k], [wx(x) + k, to, wz(y) + k]], [1, 0, 0], upUV(mat, y, from, to), tag, tone); // 轉了角度才看得到
     const rimF = (x, y, h, tag, tone, k = g) => F.quad("trim", [[wx(x) - k, h - 0.045, wz(y) + g + 0.012], [wx(x) + k, h - 0.045, wz(y) + g + 0.012], [wx(x) + k, h + 0.012, wz(y) + g - 0.02], [wx(x) - k, h + 0.012, wz(y) + g - 0.02]], [0, 0.6, 0.8], unit, tag, tone), rimL = (x, y, h, tag, tone, k = g) => MORE.quad("trim", [[wx(x) - k - 0.012, h - 0.045, wz(y) - k], [wx(x) - k - 0.012, h - 0.045, wz(y) + k], [wx(x) - k + 0.02, h + 0.012, wz(y) + k], [wx(x) - k + 0.02, h + 0.012, wz(y) - k]], [-0.8, 0.6, 0], unit, tag, tone), rimB = (x, y, h, tag, tone, k = g) => MORE.quad("trim", [[wx(x) + k, h - 0.045, wz(y) - g - 0.012], [wx(x) - k, h - 0.045, wz(y) - g - 0.012], [wx(x) - k, h + 0.012, wz(y) - g + 0.02], [wx(x) + k, h + 0.012, wz(y) - g + 0.02]], [0, 0.6, -0.8], unit, tag, tone), rimR = (x, y, h, tag, tone, k = g) => F.quad("trim", [[wx(x) + k + 0.012, h - 0.045, wz(y) + k], [wx(x) + k + 0.012, h - 0.045, wz(y) - k], [wx(x) + k - 0.02, h + 0.012, wz(y) - k], [wx(x) + k - 0.02, h + 0.012, wz(y) + k]], [0.8, 0.6, 0], unit, tag, tone); // 上緣的亮邊：前面、右邊
-    const unit = [[0, 0], [1, 0], [1, 1], [0, 1]], side = (x, y) => (x + 1 >= W ? 9 : bdTile(s, x + 1, y) === "#" ? wallTop(y) : topOf(x + 1, y)), bottom = (x, y) => (y + 1 >= H ? B : bdTile(s, x, y + 1) === "#" ? 9 : topOf(x, y + 1));
+    const unit = [[0, 0], [1, 0], [1, 1], [0, 1]], side = (x, y) => (x + 1 >= W || gone(x + 1, y) ? 9 : bdTile(s, x + 1, y) === "#" ? wallTop(y) : topOf(x + 1, y)), bottom = (x, y) => (y + 1 >= H || gone(x, y + 1) ? B : bdTile(s, x, y + 1) === "#" ? 9 : topOf(x, y + 1));
     // 左邊、背面，還有最右邊那排的右面。next：旁邊那格多高（後面高的牆會變矮，照矮的算；地圖外面算 0，外框比它矮）
-    const next = (x, y) => (x < 0 || y < 0 || x >= W ? 0 : bdTile(s, x, y) === "#" ? LOW : topOf(x, y));
-    const around = (mat, x, y, h, tag, tone, k, rim, edge) => { const Q = mat !== "side" && !y ? MORET : MORE, l = next(x - 1, y), b = next(x, y - 1); if (l < h) { left(mat, x, y, l, h, tag, tone, k, Q); if (rim) rimL(x, y, h, rim > 1 ? null : tag, edge, k); } if (b < h && (y || mat === "side")) { rear(mat, x, y, b, h, tag, tone, k, Q); if (rim) rimB(x, y, h, rim > 1 ? null : tag, edge, k); } if (x === W - 1 && h > 0) right(mat, x, y, 0, h, tag, tone, k, Q); };
+    const next = (x, y) => (x < 0 || y < 0 || x >= W || gone(x, y) ? 0 : bdTile(s, x, y) === "#" ? LOW : topOf(x, y));
+    const around = (mat, x, y, h, tag, tone, k, rim, edge) => { const Q = mat !== "side" && !y ? MORET : MORE, l = next(x - 1, y), b = next(x, y - 1); if (l < h) { left(mat, x, y, l, h, tag, tone, k, Q); if (rim) rimL(x, y, h, rim > 1 ? null : tag, edge, k); } if (b < h && (y || mat === "side")) { rear(mat, x, y, b, h, tag, tone, k, Q); if (rim) rimB(x, y, h, rim > 1 ? null : tag, edge, k); } if (out(x + 1, y) && h > 0) right(mat, x, y, 0, h, tag, tone, k, x === W - 1 ? Q : mat !== "side" && !y ? TALL : F); };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const t = bdTile(s, x, y), tag = x + "," + y, h = topOf(x, y), hi = bdHigh(s, x, y);
-      if (t === "#") { const top = wallTop(y), Q = y ? F : TALL; flat(imTop ? "top" : "wall", x, y, top, imTop ? unit : third(x, y), null, look.top || 0.55, 0.5, Q); around(imBlock && y ? "block" : imBack && !imBlock ? "back" : "wall", x, y, top, null, look.pale ? 0.52 : 0.8, 0.5, y ? 2 : 0, EDGE * 0.8); const b = y + 1 >= H ? B : topOf(x, y + 1); if (!(y + 1 < H && bdTile(s, x, y + 1) === "#")) { if (imBlock && y) F.quad("block", [[wx(x) - 0.5, b, wz(y) + g], [wx(x) + 0.5, b, wz(y) + g], [wx(x) + 0.5, top, wz(y) + g], [wx(x) - 0.5, top, wz(y) + g]], [0, 0, 1], unit, null, 0.95); else if (imBack) Q.quad("back", [[wx(x) - 0.5, b, wz(y) + g], [wx(x) + 0.5, b, wz(y) + g], [wx(x) + 0.5, top, wz(y) + g], [wx(x) - 0.5, top, wz(y) + g]], [0, 0, 1], [[x / W, 0], [(x + 1) / W, 0], [(x + 1) / W, 0.8], [x / W, 0.8]], null, 0.95); else front("wall", x, y, b, top, null, 0.9, Q); if (y) rimF(x, y, top, null, EDGE, 0.5); } const r = side(x, y); if (r < top) { right(imBlock && y ? "block" : imBack && !imBlock ? "back" : "wall", x, y, r, top, null, look.pale ? 0.52 : 0.8, 0.5, Q); if (y) rimR(x, y, top, null, EDGE * 0.8, 0.5); } continue; }
+      if (gone(x, y)) continue; const t = bdTile(s, x, y), tag = x + "," + y, h = topOf(x, y), hi = bdHigh(s, x, y);
+      if (t === "#") { const top = wallTop(y), Q = y ? F : TALL; flat(imTop ? "top" : "wall", x, y, top, imTop ? unit : third(x, y), null, look.top || 0.55, 0.5, Q); around(imBlock && y ? "block" : imBack && !imBlock ? "back" : "wall", x, y, top, null, look.pale ? 0.52 : 0.8, 0.5, y ? 2 : 0, EDGE * 0.8); const b = out(x, y + 1) ? B : topOf(x, y + 1); if (out(x, y + 1) || bdTile(s, x, y + 1) !== "#") { if (imBlock && y) F.quad("block", [[wx(x) - 0.5, b, wz(y) + g], [wx(x) + 0.5, b, wz(y) + g], [wx(x) + 0.5, top, wz(y) + g], [wx(x) - 0.5, top, wz(y) + g]], [0, 0, 1], unit, null, 0.95); else if (imBack) Q.quad("back", [[wx(x) - 0.5, b, wz(y) + g], [wx(x) + 0.5, b, wz(y) + g], [wx(x) + 0.5, top, wz(y) + g], [wx(x) - 0.5, top, wz(y) + g]], [0, 0, 1], [[x / W, 0], [(x + 1) / W, 0], [(x + 1) / W, 0.8], [x / W, 0.8]], null, 0.95); else front("wall", x, y, b, top, null, 0.9, Q); if (y) rimF(x, y, top, null, EDGE, 0.5); } const r = side(x, y); if (r < top) { right(imBlock && y ? "block" : imBack && !imBlock ? "back" : "wall", x, y, r, top, null, look.pale ? 0.52 : 0.8, 0.5, Q); if (y) rimR(x, y, top, null, EDGE * 0.8, 0.5); } continue; }
       if (t === "~") { flat("water", x, y, h, [[x, -y - 1], [x + 1, -y - 1], [x + 1, -y], [x, -y]], tag, 1, 0.5); F.quad("side", [[wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5]], [0, 0, 1], unit, tag, 0.6); if (x && bdTile(s, x - 1, y) !== "~") F.quad("side", [[wx(x) - 0.5, h, wz(y) + 0.5], [wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) + 0.5]], [1, 0, 0], unit, tag, 0.5); continue; }
       if (t === "=") { flat("wax", x, y, h, wax.uv(x, y), tag, look.pale ? 0.8 : 1.2, 0.5); flat("gloss", x, y, h + 0.004, wax.uv(x, y), null, 1, 0.5); } else flat("floor", x, y, h, third(x, y), tag, hi === 2 ? 1.22 : hi ? 1.1 : (x + y) % 2 ? 0.93 : 1);
       if (t === "%") { // 白布：地上壹塊，前面再垂壹片，站進去的人只露出上半身
@@ -95,12 +97,14 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     // 地上散著的紙（look.litter：一張圖 2×2 種）：同壹張地圖每次都在壹樣的地方；水上、有東西的格子、樓梯口不放
     if (imLitter && !papers) { // 只排壹次：打到壹半地圖重蓋，紙不會跳到別的地方
       const r = seeded(W * 131 + H * 17 + [...s.map.join("")].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)), full = new Set([...s.things, ...s.units].map(o => o.x + "," + o.y).concat((s.decor || []).map(d => d[1] + "," + d[2]))), spots = [];
-      for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) { const t = bdTile(s, x, y); if ((t !== "~" && t !== "=" && t !== "%") && !(t === "#" && y === 0) && !full.has(x + "," + y)) spots.push([x, y, r()]); }
+      for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) { const t = bdTile(s, x, y); if ((t !== "~" && t !== "=" && t !== "%") && !(t === "#" && y === 0) && !gone(x, y) && !full.has(x + "," + y)) spots.push([x, y, r()]); }
       const pick = []; spots.sort((a, b) => a[2] - b[2]).forEach(([x, y]) => { if (pick.length < 7 && pick.every(p => Math.abs(p[0] - x) + Math.abs(p[1] - y) > 1)) pick.push([x, y]); });
       papers = pick.map(p => p.concat(r(), r(), r(), r()));
     }
-    if (papers) papers.forEach(([x, y, ra, rk, rx, rz], i) => { if (bdTile(s, x, y) === "~") return; const wall = bdTile(s, x, y) === "#", h = (wall ? wallTop(y) : topOf(x, y)) + 0.012, a = ra * 6.28, k = 0.5 + rk * 0.08, cx = wx(x) + (rx - 0.5) * 0.16, cz = wz(y) + (rz - 0.5) * 0.12, p = (u, v) => [cx + (u * Math.cos(a) - v * Math.sin(a)) * k, h, cz + (u * Math.sin(a) + v * Math.cos(a)) * k], u0 = (i % 2) / 2, v0 = (i >> 1) % 2 / 2; F.quad("litter", [p(-1, 1), p(1, 1), p(1, -1), p(-1, -1)], [0, 1, 0], [[u0, v0], [u0 + 0.5, v0], [u0 + 0.5, v0 + 0.5], [u0, v0 + 0.5]], wall ? null : x + "," + y, 0.9); });
-    // 箱子：後面的牆、左右和前面的木框
+    if (papers) papers.forEach(([x, y, ra, rk, rx, rz], i) => { if (bdTile(s, x, y) === "~" || gone(x, y)) return; const wall = bdTile(s, x, y) === "#", h = (wall ? wallTop(y) : topOf(x, y)) + 0.012, a = ra * 6.28, k = 0.5 + rk * 0.08, cx = wx(x) + (rx - 0.5) * 0.16, cz = wz(y) + (rz - 0.5) * 0.12, p = (u, v) => [cx + (u * Math.cos(a) - v * Math.sin(a)) * k, h, cz + (u * Math.sin(a) + v * Math.cos(a)) * k], u0 = (i % 2) / 2, v0 = (i >> 1) % 2 / 2; F.quad("litter", [p(-1, 1), p(1, 1), p(1, -1), p(-1, -1)], [0, 1, 0], [[u0, v0], [u0 + 0.5, v0], [u0 + 0.5, v0 + 0.5], [u0, v0 + 0.5]], wall ? null : x + "," + y, 0.9); });
+    // 箱子：後面的牆、左右和前面的木框。外形有挖掉的，框沿著場地的邊走（board_edge.js）
+    if (holes.size) drawEdge({ W, H, out, low: (x, y) => (bdTile(s, x, y) === "~" ? topOf(x, y) : 0), ox: wx(0) - 0.5, oz: wz(0) - 0.5, F, TALL, MORE, MORET, SIDES, paper: (m0, m1, nor, a, b, Q, k) => { const x0 = wx(m0[0]) - 0.5, z0 = wz(m0[1]) - 0.5, x1 = wx(m1[0]) - 0.5, z1 = wz(m1[1]) - 0.5, p = (lo, hi) => [[x0, lo, z0], [x1, lo, z1], [x1, hi, z1], [x0, hi, z0]], v = -B / (1.55 - B) * 1.1, u = 3.2 / W; if (imBack) Q.quad("back", p(0, 1.55), nor, [[a / W, 0], [b / W, 0], [b / W, 1], [a / W, 1]], null, (look.back || 0.95) * k); else { F.quad("wall", p(B, 0), nor, [[a * u, 0], [b * u, 0], [b * u, v], [a * u, v]], null, 0.72 * k); Q.quad("wall", p(0, 1.55), nor, [[a * u, v], [b * u, v], [b * u, 1.1], [a * u, 1.1]], null, 0.72 * k); } } });
+    else {
     const zb = wz(0) - 0.5, zf = wz(H - 1) + 0.5, xl = wx(0) - 0.5, xr = wx(W - 1) + 0.5, rim = 0.3, up1 = 0.34;
     if (imBack) TALL.quad("back", [[xl, 0, zb], [xr, 0, zb], [xr, 1.55, zb], [xl, 1.55, zb]], [0, 0, 1], unit, null, look.back || 0.95); else { const v = -B / (1.55 - B) * 1.1; F.quad("wall", [[xl, B, zb], [xr, B, zb], [xr, 0, zb], [xl, 0, zb]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, v], [0, v]], null, 0.72); TALL.quad("wall", [[xl, 0, zb], [xr, 0, zb], [xr, 1.55, zb], [xl, 1.55, zb]], [0, 0, 1], [[0, v], [3.2, v], [3.2, 1.1], [0, 1.1]], null, 0.72); }
     const slab = (a, b, c, d, y, Q = F) => { const up = d - c > b - a, n = (up ? d - c : b - a) / 2.4; Q.quad("wood", [[a, y, d], [b, y, d], [b, y, c], [a, y, c]], [0, 1, 0], up ? [[0, 0], [0, 1], [n, 1], [n, 0]] : [[0, 0], [n, 0], [n, 1], [0, 1]], null, 1.05); }; // 外框的圖上下有金邊：直的那兩條要轉 90 度
@@ -113,16 +117,17 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     wood(wall4(xl - rim, zr, xl - rim, zo, B - 0.5, up1), [-1, 0, 0], 3.6, 1, 0.6); wood(wall4(xr + rim, zr, xl - rim, zr, B - 0.5, 0), [0, 0, -1], 3.2, 0.8, 0.7); wood(wall4(xr + rim, zr, xl - rim, zr, 0, 1.55), [0, 0, -1], 3.2, 1, 0.7, MORET);
     wood(wall4(xr, zb, xr, zf, 0, up1), [-1, 0, 0], 3.6, 0.4, 0.7); wood(wall4(xr, zf, xl, zf, B, up1 - 0.36), [0, 0, -1], 3.2, 0.5, 0.7);
     [xl - rim, xr].forEach(x => { wood(wall4(x, zb, x + rim, zb, 0, 1.55), [0, 0, 1], 0.3, 1, 0.7, MORET); }); wood(wall4(xl - rim, zr, xl - rim, zb, 0, 1.55), [-1, 0, 0], 0.2, 1, 0.6, MORET); wood(wall4(xr + rim, zb, xr + rim, zr, 0, 1.55), [1, 0, 0], 0.2, 1, 0.6, MORET);
+    }
     const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k));
     const mats = { floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), back: lam({ map: picTex(imBack, 1400, 200) }), block: lam({ map: picTex(imBlock, 256, 108) }), top: lam({ map: picTex(imTop, 256, 256) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: wet.mat, wax: lam({ map: wax ? wax.base : null, depthWrite: false }), gloss: new MeshBasicMaterial({ map: wax ? wax.gloss : null, transparent: true, depthWrite: false, side: DoubleSide }), cloth: lam({ map: picTex(imCloth, 256, 256) || texOf(clothCanvas(false)) }), drape: lam({ map: picTex(imHang, 256, 256) || texOf(clothCanvas(true)), transparent: true, alphaTest: 0.4 }), litter: lam({ map: picTex(imLitter, 512, 512), transparent: true, depthWrite: false }), trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) }; board = F.build(mats);
-    tallG = [TALL.build(mats), MORET.build(mats)]; moreG = [MORE.build(mats), tallG[1]]; drapes = DR.map(d => d.build(mats)); const all = [board, tallG[0], ...moreG, ...drapes], own1 = all.map(o => o.userData.tint), kids = board.children.slice(); board.add(...all.slice(1)); board.userData.tint = fn => own1.forEach(t => t(fn)); board.userData.drape = kids.find(m => m.material === mats.drape) || null;
+    tallG = [TALL.build(mats), MORET.build(mats)]; sideG = [SIDES.L.build(mats), SIDES.R.build(mats)]; moreG = [MORE.build(mats), tallG[1]]; drapes = DR.map(d => d.build(mats)); const all = [board, tallG[0], ...sideG, ...moreG, ...drapes], own1 = all.map(o => o.userData.tint), kids = board.children.slice(); board.add(...all.slice(1)); board.userData.tint = fn => own1.forEach(t => t(fn)); board.userData.drape = kids.find(m => m.material === mats.drape) || null;
     world.add(board); tint(); dress();
     if (wax) { scene.add(wax.group); const flat1 = board.children.concat(tallG[0].children); flat1.forEach(m => { if (m.material === mats.gloss) m.renderOrder = -1; if (m.material === mats.back && imBack) m.userData.wide = true; }); wax.reflect(flat1.filter(m => m.userData.wide), 0.5); }
   }
   // 照現在的角度：後牆多高、另外兩面要不要畫、布簾畫哪幾面
   function dress() {
     const k = wallK(T.a), on = T.a !== 0, c = Math.cos(T.a), z = Math.sin(T.a); world.rotation.y = marks.group.rotation.y = now.group.rotation.y = T.a;
-    tallG.forEach(o => { o.scale.y = k; }); moreG.forEach(o => { o.visible = on; }); drapes.forEach((o, i) => { o.visible = on && [-c, z, -z][i] > 0.02; }); if (board.userData.drape) board.userData.drape.visible = c > 0.02;
+    tallG.concat(tall).forEach(o => { o.scale.y = k; }); sideG.forEach((o, i) => { o.scale.y = sideK(T.a, !i); }); moreG.forEach(o => { o.visible = on; }); drapes.forEach((o, i) => { o.visible = on && [-c, z, -z][i] > 0.02; }); if (board.userData.drape) board.userData.drape.visible = c > 0.02;
   }
   const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });
 
@@ -169,6 +174,17 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   let lampN = 0; // 小夜燈會多放：只加新的
   function buildLamps() { for (const [x, y, kind] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(kind === "night" ? imNight : imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.userData.cell = [x, y, 0.85, 0, 0]; pic.userData.cell = [x, y, 0.62, 0.3, -0.28]; pic.rotation.x = -0.42; [p, pic].forEach(lampPos); pic.castShadow = false; pic.userData.lamp = kind === "night" ? "night" : "lamp"; lampGroup.add(p, pic); } }
 
+  // 影子的照出來的那壹團：地上壹圈淡淡的光，中間壹小團，沒有形狀。兩個都透得出木板，太黑會像地板破了壹個洞。牠們挑完招就收掉（只變淡）
+  const shadeG = new Group(); props.add(shadeG);
+  const shadeAt = () => { for (const m of shadeG.children) { const [x, y, up] = m.userData.cell; m.position.copy(spot(x, y, up)); } };
+  function syncShade() {
+    const k = s.shade ? s.shade.x + "," + s.shade.y : ""; if (shadeG.userData.k === k) return; shadeG.userData.k = k; shadeG.children.slice().forEach(freeAll); if (!k) return;
+    const make = (draw, size, up, order) => { /* 都躺在地上 */ const m = new Mesh(plane, new MeshBasicMaterial({ map: texOf(canvasOf(128, 128, draw)), transparent: true, depthWrite: false, side: DoubleSide })); m.scale.set(size[0], size[1], 1); m.rotation.x = -Math.PI / 2; m.renderOrder = order; m.userData.cell = [s.shade.x, s.shade.y, up]; shadeG.add(m); };
+    make(g => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, "#ffdc8c66"); r.addColorStop(0.55, "#ffd07a4d"); r.addColorStop(0.85, "#ffc86a26"); r.addColorStop(1, "#ffc86a00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }, [1.25, 1.25], 0.03, 2);
+    make(g => { [[64, 72, 44], [50, 64, 30], [79, 62, 28], [60, 50, 24]].forEach(([x, y, n]) => { const r = g.createRadialGradient(x, y, 0, x, y, n); r.addColorStop(0, "#2e1a0e80"); r.addColorStop(0.55, "#2e1a0e5c"); r.addColorStop(1, "#2e1a0e00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }); }, [0.92, 0.92], 0.05, 5); shadeAt();
+  }
+  const unshade = async () => { const l = shadeG.children.slice(); shadeG.userData.k = ""; await st.run(0.4, (e, t) => l.forEach(m => { m.material.opacity = 1 - t; }), linear); l.forEach(freeAll); };
+
   // ---------- 照規則的狀態擺好 ----------
   let ui = { sel: null, focus: null, reach: true, preview: null, aim: null };
   function sync(next) {
@@ -179,7 +195,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     }
     for (const [id, g] of pieces) if (!s.units.some(u => u.id === id)) { freeAll(g); pieces.delete(id); }
     crowd();
-    syncThings(); syncHands(); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
+    syncThings(); syncHands(); syncShade(); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
   }
   // 圖裡真的有畫到的地方：從底下算，最低到最高（0～1）。矮的（趴著的）只有下半張
   const inks = new WeakMap(), ink = map => {
@@ -224,14 +240,14 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       const tell = new Set([...cells.values()].flatMap(o => [...o.by])), only = tell.size > 1 && tell.has(ui.focus) ? ui.focus : null; // 兩隻以上要動手：點了誰就只亮誰的
       cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide; let t = o.hide ? "？" : "−" + (o.n || o.san); const who = s.units.some(v => !v.gone && v.x === x && v.y === y), dim = only && !o.by.has(only); if (who) t = ""; put(x, y, (dim ? "soft" : "hit") + red + t, hatch(t, red), 0.98, 2, q);
         [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (dim || (v && (v.n > 0 || v.hide) === red)) return; marks.put("rimdark", shade, wx(x) + dx * 0.53, topOf(x, y) + 0.005, wz(y) + dy * 0.53, 1.12, 2, up ? Math.PI / 2 : 0, 0.2); marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
-      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
+      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else if (s.shade && s.shade.x === p.x && s.shade.y === p.y) marks.put("dot" + dark, dot(dark), wx(p.x) + 0.34, topOf(p.x, p.y), wz(p.y) + 0.32, 0.5, 3); /* 影子那格：點縮小移到角落，疊在影子中間會像壹隻眼睛 */ else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
       marks.fade(id => id.startsWith("soft"), 0.3);
     }
-    if (s.mode === "turn") s.units.filter(v => /^(todo|walked|go)$/.test((ui.state || {})[v.id]) && !v.gone && v !== u).forEach(v => { const fresh = ui.state[v.id] === "todo"; put(v.x, v.y, "todo" + fresh, ring(fresh ? "#a6e36e" : "#7cc8ff", 8), 0.92, 3); }); // 還能動的：腳下的圈跟隊員那排的標籤同色，待命綠、走過了藍
+    if (s.mode === "turn" && !ui.aim) s.units.filter(v => /^(todo|walked|go)$/.test((ui.state || {})[v.id]) && !v.gone && v !== u).forEach(v => { const fresh = ui.state[v.id] === "todo"; put(v.x, v.y, "todo" + fresh, ring(fresh ? "#a6e36e" : "#7cc8ff", 8), 0.92, 3); }); // 還能動的：腳下的圈跟隊員那排的標籤同色，待命綠、走過了藍
     if (me && hue) s.units.filter(v => v.side === "us" && v.owner !== me && !v.gone && !v.down).forEach(v => put(v.x, v.y, "who" + hue(v.owner), ring(hue(v.owner), 7), 0.98, 3)); // 別人的：腳下是他的顏色
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
     const f = s.units.find(v => v.id === ui.focus && !v.gone && v.side === "foe"); if (f) put(f.x, f.y, "focus", ring("#ff9a86", 7, [22, 10]), 1.1, 3);
-    (ui.aim || []).forEach(([x, y]) => put(x, y, "aim", ring("#8ff0b8", 9, [18, 12]), 0.96, 4)); // 道具：可以點的地方
+    (ui.aim || []).forEach(([x, y]) => put(x, y, "aim", ring("#a8ffd0", 13, [22, 10]), 1, 4)); // 道具：可以點的地方，慢慢壹亮壹亮（st.live）；這時候不畫「還能動」的綠圈，不然分不出來
     if (pv && pv.arrow) put(pv.arrow.x, pv.arrow.y, "arrow" + pv.arrow.dir, arrow(pv.arrow.dir), 0.9, 4);
   }
 
@@ -245,7 +261,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   let hold = 0, want = null, tween = 0; // hold：正在演（招式、進場），先記著 want，演完再轉
   function setTurn(a) {
     T.set(a); dress(); for (const u of s.units) { const g = pieces.get(u.id); if (g) g.position.copy(spot(u.x, u.y)); }
-    thingAt.forEach(standThing); decor.children.forEach(standAt); lampGroup.children.forEach(lampPos);
+    thingAt.forEach(standThing); decor.children.forEach(standAt); lampGroup.children.forEach(lampPos); shadeAt();
     crowd(); thin(); light(); if (quarter(T.a) !== quart && marking) drawMarks(); else marks.spin(id => id.startsWith("up"), -T.a); fit(...sized); st.kick(); if (on.turn) on.turn(T.a);
   }
   async function turn(a, sec = 0) {
@@ -283,6 +299,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   // 有人在玩的時候：水在流、燈火輕輕晃、灰塵飄、怪物微微喘氣。k 快停時降到 0，回到原來的樣子
   st.live((t, k) => {
     sway(t, k); // 觸手帽的觸手
+    if (ui.aim) marks.fade(id => id === "aim", 1 - k * 0.55 * (0.5 - 0.5 * Math.cos(t * 4.4))); // 道具可以點的圈，慢慢壹亮壹亮
+    if (seep) thingAt.forEach(g => { if (g.userData.chest) g.userData.chest.breathe(t, k); }); // 縫裡的光
     water.time(t); const f = 1 + k * (Math.sin(t * 7.3) * 0.035 + Math.sin(t * 12.7) * 0.025); glow.intensity = 7 * f * Math.max(0.35, 1 + (s.dim || 0) * 0.3); flames.forEach((p, i) => { p.intensity = 8 * (1 + k * Math.sin(t * 6.1 + i * 2) * 0.07); });
     const p = dust.geometry.attributes.position, c = you.target.position; motes.forEach((m, i) => p.setXYZ(i, c.x + m[0] + Math.sin(t * 0.35 * m[4] + m[3]) * 0.4, c.y + 0.1 + ((m[1] + t * 0.05 * m[4]) % 1.9), c.z + m[2] + Math.cos(t * 0.3 * m[4] + m[3]) * 0.3)); p.needsUpdate = true;
     for (const u of s.units) { const g = pieces.get(u.id); if (g && u.side === "foe" && !u.quiet && !u.gone) g.userData.pic.scale.set(g.userData.k * (1 - k * 0.012 * Math.sin(t * 2.6 + u.x)), g.userData.k * (1 + k * 0.022 * Math.sin(t * 2.6 + u.x)), 1); }
@@ -304,14 +322,14 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     }, linear);
     us.forEach(u => { const g = pieces.get(u.id); if (g) g.userData.body.position.set(g.userData.off || 0, 0, 0); }); pops.forEach(([g]) => g.scale.setScalar(1)); mats.forEach(([m, c, e]) => { m.color.copy(c); m.emissiveIntensity = e; }); lines.forEach(([m, c, op]) => { m.color.copy(c); m.opacity = op; }); scene.backgroundIntensity = 1; you.intensity = base.you; amb.intensity = base.amb; sun.intensity = base.sun; glow.intensity = base.glow; flames.forEach(p => { p.intensity = 8; }); zoom = 1; fit(...sized); sync(); st.wake && st.wake(); fx.enter();
   }
-  const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, pieces, spot, topOf, at, pick, turn, get angle() { return want === null ? T.a : want; }, cellW: () => Math.abs(at(0, 0, 0, new Vector3(1, 0, 0))[0] - at(0, 0, 0, new Vector3())[0]), under, sync, light, drawMarks, look,
+  const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, world, tall, pieces, spot, topOf, at, pick, turn, get angle() { return want === null ? T.a : want; }, cellW: () => Math.abs(at(0, 0, 0, new Vector3(1, 0, 0))[0] - at(0, 0, 0, new Vector3())[0]), under, sync, light, drawMarks, look,
     async warn() { await st.run(1.05, (e, t) => marks.fade(id => /^(hit|rim)/.test(id), 0.35 + 0.65 * Math.abs(Math.cos(t * Math.PI * 3))), linear); marks.fade(id => /^(hit|rim)/.test(id), 1); }, // 亮招：閃三下就停
     // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
     // 寶箱：lid 這次看的是不是還關著的箱子。是的話先記著，蓋子掀起來才叫 then；gold ＝箱底有布包。seep：還沒打開，縫裡就透光
     box: boxOf, lid(ev, then, gold = false) { const e = ev.find(x => x.t === "see"), b = e && boxOf(e.thing); if (!b || b.opened) return false; b.next = { then, gold }; return true; }, shut: () => [...thingAt.values()].some(g => g.userData.chest && g.userData.chest.next), seep(on) { seep = !!on; thingAt.forEach(g => g.userData.chest && g.userData.chest.seep(seep)); st.kick(); },
     hands, hush() { marking = false; marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
-    get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps,
+    get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps, shade: syncShade, unshade,
     fit(w, h) { st.size(w, h); back.fit(w, h); fit(w, h); }, refit: () => fit(...sized),
     async shake(n = 0.09, sec = 0.26) { await st.run(sec, (e, t) => { shake.set(Math.sin(t * 34) * n * (1 - t), Math.cos(t * 27) * n * 0.6 * (1 - t), 0); fit(...sized); }, linear); shake.set(0, 0, 0); fit(...sized); },
     async push(x, y, to = 1.25, sec = 0.4) { zoomAt = spot(x, y); const from = zoom; await st.run(sec, e => { zoom = from + (to - from) * e; fit(...sized); }); },

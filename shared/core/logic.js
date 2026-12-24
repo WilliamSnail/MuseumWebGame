@@ -5,7 +5,7 @@ import { EXHIBITS, HALL_THEME_BONUS, NUM, ORIGIN, PEPE_NAME, PEPE_PARTS, PILLOW_
 import { QUIRK_TEXT, VISITOR_COMMENTS } from "./content.js";
 import { CLIENT_LINES } from "./systems_text.js";
 import { npcByName, npcPickHall, npcStoryLine, npcWebCounters } from "../npc/core.js";
-import { BASE_TOTAL, CATS, CORE_CATS, DAY_CLOCK, DAY_MS, DAY_START_HOUR, DECO_CATS, DEFAULT_PICK, KIND_CODE, NOW_CLOCK, PILLOW_CATS, PILLOW_TOTAL, QUIRK_TASKS, RARITY_ORDER, RNG, ROLLED, TZ_HOURS, activeQuirks, addDays, allOpts, asList, attrsOf, b64d, b64e, baseOpts, blockedSet, catOfOption, clampN, codexCount, coreKey, cureByTask, dailyCommissions, daysBetween, describePepe, exhibitById, exhibitOpen, fixQuirks, fromKey, fullPick, gainSan, galleryInsp, grantOption, hallItem, hallScore, hallThemes, isFree, isUnlocked, limitedHome, needSatisfiable, normKey, normPillowKey, nowMs, optOf, parsePillowKey, partOf, pepeKey, pickOne, possibilities, progressEvents, quirkDaysOf, quirkDoneDays, quirkLive, quirkSpan, rarityRank, renameKey, renameVal, rollD100, rollExpr, sortUnlocked, specAllows, todayStr, traitSum, usable } from "./logic_base.js";
+import { BASE_TOTAL, CATS, CORE_CATS, DAY_CLOCK, DAY_MS, DAY_START_HOUR, DECO_CATS, DEFAULT_PICK, KIND_CODE, NOW_CLOCK, PILLOW_CATS, PILLOW_TOTAL, QUIRK_TASKS, RARITY_ORDER, RNG, ROLLED, TZ_HOURS, activeQuirks, addDays, allOpts, asList, attrsOf, b64d, b64e, baseOpts, blockedSet, catOfOption, clampN, codexCount, coreKey, cureByTask, dailyCommissions, daysBetween, describePepe, exhibitById, exhibitOpen, fixQuirks, fromKey, fullPick, gainSan, galleryInsp, grantOption, hallItem, hallScore, hallThemes, isFree, isUnlocked, limitedHome, needSatisfiable, normKey, normPillowKey, nowMs, optOf, parsePillowKey, partOf, pepeKey, pickOne, possibilities, progressEvents, quirkDaysOf, quirkDoneDays, quirkLive, quirkSpan, rarityRank, renameKey, renameVal, rollD100, rollExpr, roomRun, sortUnlocked, specAllows, todayStr, traitSum, usable } from "./logic_base.js";
 import { fixLegacy, leaveLegacy, newVisit, visitorRecord } from "./legacy.js";
 import { fixLimited, fixSignin, isLimitedMat, newSignin, stockOf, useStock } from "../social/signin.js";
 import { fixShop } from "./shop.js";
@@ -82,7 +82,7 @@ export function newProfile(mode) {
     day: null, hugDays: [], badges: {}, done: 0, comments: [], // hugDays：11-09 起不用了（連續抱抱枕治怪癖拿掉，決定 0027）；舊存檔有，先留著
     daily: null, quirks: [], bout: null, swapNext: false, dark: false, // quirks：{ type, cat, opt, since, until, task }，見 gainQuirk
     hall: [null, null, null, null, null, null], hallVisitors: 0, visitorLog: [], themesSeen: {},
-    endings: {}, fullRows: {}, news: { gallery: true, wall320: true }, // wall320：圖鑑改版那張卡看過了（新玩家不用看，12-24）
+    endings: {}, fullRows: {}, codexPaid: {}, news: { gallery: true, wall320: true }, // wall320：圖鑑改版那張卡看過了（新玩家不用看，12-24）
     wsPick: Object.assign({}, DEFAULT_PICK), plPick: { 尺寸: "標準", 材質: "棉布", 填充: "剛剛好" }, plPrint: "",
     stats: { made: 0, rolls: 0, pushes: 0, legends: 0, perfects: 0, fused: 0 }, activeSec: 0,
     // 第 3 版
@@ -797,7 +797,7 @@ export function fixProfile(P, mode) {
     baseOpts(c).filter(n => optOf(c, n).start).forEach(n => { if (!out.unlocked[c].includes(n)) out.unlocked[c].push(n); });
     sortUnlocked(out, c);
   });
-  ["pepes", "made", "failed", "pillows", "seen", "chaptersRead", "mythFrom", "badges", "themesSeen", "endings", "fullRows", "news",
+  ["pepes", "made", "failed", "pillows", "seen", "chaptersRead", "mythFrom", "badges", "themesSeen", "endings", "fullRows", "codexPaid", "news",
     "keys", "upgrades", "recipes", "repaired", "injured", "skillTicks", "lines", "giftsIn", "understood", "clues", "keeps", "choices", "scenes", "fresh", "visit"].forEach(k => { if (!out[k] || typeof out[k] !== "object" || Array.isArray(out[k])) out[k] = {}; });
   ["quirks", "comments", "visitorLog", "hugDays", "history", "relics"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
   out.quirks = fixQuirks(out.quirks); // 怪癖 7 天後自己消失（決定 0046，原本 20 分鐘）：舊存檔沒有 until 的怪癖從載入這一刻起算；不在場的參觀者在 fixVisitors 裡補
@@ -812,6 +812,7 @@ export function fixProfile(P, mode) {
   if (out.plPrint) out.plPrint = out.plPrint.slice(0, 2) + normKey(out.plPrint.slice(2));
   if (!out.cellar || typeof out.cellar !== "object") out.cellar = { best: 0, cleared: {}, run: null };
   out.cellar = Object.assign({ best: 0, cleared: {}, won: {}, floorsDone: {}, run: null }, out.cellar);
+  out.cellar.run = roomRun(out.cellar.run); // 舊的地下（12-22 以前）走到一半的那趟：沒有地方走完了，回到地面
   if (out.daily && out.daily.list && out.daily.list.some(c => c.need && Object.keys(c.need).some(k => !CATS.includes(k) && !PILLOW_CATS.includes(k) && !["print", "perfect", "failed"].includes(k)))) out.daily = null;
   out.stats = Object.assign(base.stats, out.stats || {});
   out.wsPick = Object.assign({}, DEFAULT_PICK, out.wsPick || {});

@@ -14,6 +14,8 @@
     { "match": "public/gallery/chest-", "cat": "品項和道具插畫", "what": "打開的寶箱，金、銀、舊銅三色，各分後面（蓋子、內襯、錢幣）和前面（前板、鎖）兩張，疊起來剛好對上，東西可以夾在中間", "use": "展廳的展台（hall_parts.js 的 hallPed，限定收藏 chest-*）", "from": "tools/dev/shot/props_bake.cjs 用立體材料庫算的，要改樣子改 props.page.js 再跑" },
     { "match": "public/workshop/hat-plinth\\.", "cat": "品項和道具插畫", "what": "矮的木頭圓台，邊上一圈細銅線，從稍微上面看下去。去背", "use": "手作坊帽子說明卡的小展示窗，立體的帽子放在上面；別的小東西要有地方放也可以用", "from": "tools/dev/shot/props_bake.cjs 用立體材料庫算的，要改樣子改 props.page.js 的 plinth 再跑" },
     { "match": "public/gallery/frame-orn-", "cat": "框和邊條", "what": "四角雕花的整個畫框，金、銀、舊銅三色，中間是直的長方形洞（240×280），雕花全在洞的外面，畫面上 100×110 的四倍大", "use": "展廳牆上的畫（hall.css 的 .xh-pic.orn，限定收藏 orn-*）；疊在畫上面，不是九宮格", "from": "kit/gold-orn-* 四個角拼的，換色也在裡面：tools/assets/orn_frame.py" },
+    { "match": "public/gallery/mood-", "cat": "品項和道具插畫", "what": "圖鑑收滿送的展台：馬戲團的鼓、黑色火山石。各分後面（整座）和前面（現在是空的）兩張，疊起來剛好對上。從立體拍下來", "use": "展廳的展台；造型在 web/src/fx/things_codex.js，改了用 tools/dev/shot/props_bake.cjs 重拍" },
+    { "match": "public/gallery/frame-mood-", "cat": "框和邊條", "what": "圖鑑收滿送的畫框：下雨天的窗戶、拉開的運動外套。中間是直的長方形洞（240×280），跟寶箱那套一樣大。從立體拍下來", "use": "展廳牆上的畫（hall.css 的 .xh-pic.orn）；造型在 web/src/fx/things_codex.js" },
     { "match": "public/cellar_board/prop-", "cat": "品項和道具插畫", "what": "B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上", "use": "地下的場景擺設、道具圖", "from": "SVG 畫的（12-22），沒有生成原圖" },
     { "match": "public/cellar_board/(crate-side|frame-wood)\\.", "cat": "底和材質", "what": "木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來", "use": "木箱、櫃子、台子的側面；外框轉 90 度就是直的", "from": "kit/wood-fill 加工（12-22）" },
     { "match": "public/kit/wood-gold-", "cat": "框和邊條", "what": "暗金木牌框零件：四角、橫邊條、直邊條、木紋底（不拉伸，四角固定、邊條重複接）", "use": "貴重的牌子、獎勵框、任何要金邊的木框", "from": "餐車 D-5 暗金第 1 組（翊文 11-20 生，原圖不進 repo）" },

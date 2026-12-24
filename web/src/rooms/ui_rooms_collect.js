@@ -10,7 +10,7 @@ import { ENDING_CELLAR } from "../../../shared/cellar/text.js";
 import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
-import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, possibilities, quirkName, regularsView, todayStr, usable } from "../../../shared/core/logic.js";
+import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, progressEvents, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, possibilities, quirkName, regularsView, todayStr, usable } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, madeHas, madeKeys, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
 import { LOOK_CATS, LOOK_TOTAL, STARS, lookCount, lookKey, rowsLeft } from "../../../shared/core/codex.js";
 import { hasTalent, skillCheck } from "../../../shared/core/systems.js";
@@ -349,6 +349,7 @@ SCREENS.codex = (root, params) => {
       stage.append(h("p", { class: "sub codex-count" }, `顯示 ${num(shown)} 格，收藏了 ${num(own)} 格`), grid);
     } else {
       root.classList.add("cxw-room");
+      const due = progressEvents(P); if (due.length) { persist(); later(() => showEvents(due), 0); } // 改版前就滿的小頁：進來就發
       wall = codexWall({ params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) /* 手機：再點同一格收起說明牌 */, beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
       stage.append(wall.el);
     }
@@ -576,7 +577,7 @@ SCREENS.settings = root => {
   // 11-14 套 onescreen 骨架：頁籤 一般／聲音／存檔／怎麼玩，壹頁壹組，整頁不捲（css/rooms/libset.css）
   const SET_TABS = [["gen", "一般"], ["snd", "聲音"], ["save", "存檔"], ["how", "怎麼玩"]];
   const setTab = SET_TABS.some(t => t[0] === UI.setTab) ? UI.setTab : "gen";
-  root.classList.add("onescreen-room", "settings-onescreen");
+  root.classList.add("onescreen-room", "settings-onescreen", "onescreen-flow"); // 直拿手機整頁捲（css/core/onescreen_flow.css）
   const setTabs = h("div", { class: "seg big-tabs set-tabs", role: "tablist", "aria-label": "設定的分類" }, SET_TABS.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === setTab), class: "seg-btn" + (id === setTab ? " on" : ""), onClick: () => { UI.setTab = id; rerender(); } }, name)));
   root.append(roomHead("設定", null), setTabs, h("div", { class: "onescreen-main set-main" }, h("div", { class: "set-cols" }, // 壹頁壹組
     h("div", { class: "set-list" },
@@ -678,7 +679,7 @@ SCREENS.ending = (root, params) => {
 // 理智 0：熄燈，只剩手上一圈光，找到那扇門
 SCREENS.darkroom = root => {
   const x = 12 + Math.random() * 76;
-  const door = h("button", { type: "button", class: "dark-door", style: { left: x + "%" }, "aria-label": "一扇門，上面寫著 8", html: ART.exhibit("russia8") });
+  const door = h("button", { type: "button", class: "dark-door", style: { left: `clamp(64px, ${x}%, calc(100% - 64px))` /* 門寬 120：手機上靠邊不切掉 */ }, "aria-label": "一扇門，上面寫著 8", html: ART.exhibit("russia8") });
   // 光圈底下的展廳（翊文 11-08：手電筒要整頁都照得到東西）：空的金框（離門遠壹點），其中壹個有眼睛；瓜子殼壹路通到門口
   const slots = [8, 22, 36, 50, 64, 78, 92].filter(l => Math.abs(l - x) > 9);
   const eyesAt = (Math.random() * slots.length) | 0;

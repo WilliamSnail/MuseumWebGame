@@ -10,7 +10,7 @@ import { CLIENTS, CLIENT_COMMENTS, COMMISSION_POOL, NEW_EXHIBITS, STORY_CHAPTERS
 import { BOOK_SEQUELS, CLIENT_LINES, MORE_CHAPTERS } from "./systems_text.js";
 import { CELLAR, CHAPTER4 } from "../cellar/text.js";
 import { holidayExhibitById, holidaysOn } from "../story/holidays.js";
-import { NO_HAT, hatFor, hatOpened, hatReach, hatUse, hatsOut, isUsedHat } from "../social/hatcraft.js";
+import { NO_HAT, hatCloth, hatFor, hatOpened, hatReach, hatUse, hatsOut, isUsedHat } from "../social/hatcraft.js";
 export { isCapMat, isUsedHat } from "../social/hatcraft.js";
 
 // ---------- 小工具 ----------
@@ -658,6 +658,19 @@ export function badgeEarned(P, id) {
     default: return false;
   }
 }
+// 圖鑑小頁（心情×顏色）全亮：靈感、帽布，一頁一次。改版前就滿的頁第一次算到時一起補（一則事件）。自由模式不給
+function codexPagePay(P, cores) {
+  if (isFree(P)) return [];
+  const full = baseOpts("帽子").length * baseOpts("姿勢").length, seen = {};
+  cores.forEach(ck => { const p = Object.fromEntries(CORE_CATS.map((c, i) => [c, ck.split("|")[i]])), id = p.心情 + "|" + p.顏色; (seen[id] || (seen[id] = new Set())).add(p.帽子 + "|" + p.姿勢); });
+  const pages = Object.keys(seen).filter(id => seen[id].size === full && !(P.codexPaid && P.codexPaid[id]));
+  if (!pages.length) return [];
+  if (!P.codexPaid) P.codexPaid = {};
+  pages.forEach(id => { P.codexPaid[id] = todayStr(); });
+  const insp = NUM.codexPage.insp * pages.length;
+  P.insp += insp;
+  return [{ type: "codexPage", pages, insp, cloth: hatCloth(P, NUM.codexPage.cloth * pages.length) }];
+}
 export function progressEvents(P) {
   const ev = [];
   BADGES.forEach(b => {
@@ -684,6 +697,7 @@ export function progressEvents(P) {
       ev.push({ type: "row", cat: c, opt: v, roll: r, gain });
     }
   }));
+  ev.push(...codexPagePay(P, cores));
   // 章節、展品
   allChapters().map(c => c.id).filter(id => id > 1).forEach(id => { if (chapterOpen(P, id) && !P.news["ch" + id]) { P.news["ch" + id] = true; P.news.origin = true; ev.push({ type: "chapter", id }); } });
   EXHIBITS.filter(e => e.unlock).forEach(e => { if (exhibitOpen(P, e) && !P.news["ex" + e.id]) { P.news["ex" + e.id] = true; P.news.gallery = true; ev.push({ type: "exhibit", id: e.id }); } });
@@ -803,6 +817,8 @@ export const hasUp = (P, id) => !!(P && P.upgrades && P.upgrades[id]);
 export const cellarFloor = n => (typeof CELLAR !== "undefined" ? CELLAR : []).find(f => f.floor === n) || null;
 // 帽子壞了的（0%）多 out，pick 的帽子寫「沒有」：房間的好處、代價都看 pick，就壹起停了。要牠本來的樣子看 key
 export function teamItems(P, keys) { const out = hatsOut(P); return (keys || []).map(k => { const e = P.pepes[k]; return e ? { kind: "pepe", key: k, pick: out[k] ? Object.assign({}, fromKey(k), { 帽子: NO_HAT }) : fromKey(k), perfect: !!e.perfect, ...(out[k] ? { out: true } : {}) } : null; }).filter(Boolean); }
+// 正在走的那壹趟：只有劇情的房間、試煉（有 extra）還在用。別的是舊的地下（12-22 以前）留在存檔裡的，回 null
+export const roomRun = r => (r && typeof r === "object" && r.extra && typeof r.extra === "object" ? r : null);
 export function canStartCellar(P, floor, keys) {
   if (!cellarFloor(floor)) return { ok: false, reason: "這一層還沒開放" };
   if (floor > (P.cellar.best || 0) + 1) return { ok: false, reason: `要先走過 B${floor - 1}` };

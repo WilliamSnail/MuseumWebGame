@@ -9,7 +9,7 @@ assert.strictEqual(new Set(U.SCREENS.map(s => s.id)).size, U.SCREENS.length, "�
 for (const must of ["lobby", "today", "casino", "bank", "fusion2", "crate", "origin"]) assert.ok(U.SCREENS.some(s => s.id === must || s.id.startsWith(must + ":")), "少了畫面 " + must);
 // 要登入的畫面標 needLogin，其他的都要是 debug_boot 認得的（網址 # 後面的畫面名稱）
 const NAV = fs.readFileSync(path.join(ROOT, "web/src/core/ui_core.js"), "utf8").match(/NAV_ROOMS = \[(.*?)\];/)[1];
-const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate", "commission", "hats", "reveal"]));
+const known = new Set([...NAV.matchAll(/\["(\w+)"/g)].map(m => m[1]).concat(["today", "tasks", "fusion2", "shop", "signin", "calendar", "pass", "title", "office", "vote", "cellarlock", "crate", "commission", "hats", "reveal", "bundle"]));
 for (const s of U.SCREENS) assert.ok(known.has(s.id.split(":")[0]), `畫面 ${s.id} 不是 debug_boot 認得的名字`);
 // 每個房間、銀行和賭場的每個頁籤都要列進 SCREENS（12-20 投資首頁漏列，沒量到）
 const ids = U.SCREENS.map(s => s.id), hasScreen = p => ids.some(id => id === p || id.startsWith(p + ":"));
@@ -75,7 +75,7 @@ assert.ok(/沒有「1024x698」這種大小/.test(U.argIssue(["--sizes", "1024x6
 assert.ok(U.argIssue(["--help"], ["lobby"], ["p375"]), "--help 只印說明，不能跑起整套");
 // 每個房間都要在畫面檢查的清單裡（12-23：委託櫃台一直沒列，小手機標題列太高沒人抓到）。不列的寫原因
 {
-  const SKIP = { settings: "還沒量過", ending: "還沒量過", darkroom: "還沒量過", cellar: "只轉到地下的入口（crate），那邊有量" };
+  const SKIP = { cellar: "只轉到地下的入口（crate），那邊有量" };
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []);
   const rooms = new Set(walk(path.join(ROOT, "web/src")).flatMap(f => [...fs.readFileSync(f, "utf8").matchAll(/^\s*SCREENS\.(\w+)\s*=[^=]/gm)].map(m => m[1])));
   const listed = new Set([...U.SCREENS, ...require(path.join(ROOT, "tools/check/ui_reach.cjs")).SCREENS].map(s => s.id.split(":")[0]));

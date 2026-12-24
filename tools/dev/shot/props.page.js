@@ -61,6 +61,7 @@ async only => {
     return { obj: g, layers: { "": g }, w: 432, h: 100, cam: { at: [0, -0.095, 0], from: [0, -0.095 + 9 * Math.sin(0.12), 9 * Math.cos(0.12)], see: 2.02 } };
   }
   const MAKE = { "gallery/chest-gold": () => chest("gold"), "gallery/chest-silver": () => chest("silver"), "gallery/chest-copper": () => chest("copper"), "workshop/hat-plinth": plinth, "cellar_board/prop-new": small };
+  const X2 = await import("/src/fx/things_codex.js"); X2.DECOS.forEach(id => { MAKE[id.startsWith("mood-") && X2.makeDeco(id).layers[""] ? "gallery/frame-" + id : "gallery/" + id] = () => { const o = X2.makeDeco(id); o.still(); return Object.assign(o, { obj: o.g }); }; }); // 圖鑑的裝飾：造型在 web/src/fx/things_codex.js
 
   // ---------- 照相：左上來的光，畫兩倍大再縮小，邊才不會鋸齒 ----------
   const X = 3, out = {}, canvas = document.createElement("canvas"), ren = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.15; ren.setClearColor(0, 0);

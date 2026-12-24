@@ -30,7 +30,7 @@ function workLine(p, now) { const d = Math.floor((now - Date.parse(p.at)) / 8640
 //   都不知道就當翊文（每日排程）；sure 是 false 的時候 npm run team 會提醒，不要默默寫成別人（翊文 12-22：「還有YUGA協作的也會吧」）
 const known = login => (Object.keys(PEOPLE).includes(nameOf(login)) ? nameOf(login) : ""), whoFrom = (login, mail = "") => known(login) || (/yuga/i.test(mail) ? "Yuga" : "翊文");
 let here = null, sure = true;
-function whoHere() { if (here) return here; try { const a = run(gh(), ["config", "get", "user", "-h", "github.com"], { ok: true }), login = a.ok && a.out ? a.out : api(["user", "--jq", ".login"], { ok: true }).out; mail = process.env.CLAUDE_CODE_USER_EMAIL || ""; here = whoFrom(login, mail); sure = !!known(login) || here !== "翊文"; } catch (e) { here = "翊文"; sure = false; } return here; }
+function whoHere() { if (here) return here; try { const a = run(gh(), ["config", "get", "user", "-h", "github.com"], { ok: true }), login = a.ok && a.out ? a.out : api(["user", "--jq", ".login"], { ok: true }).out, mail = process.env.CLAUDE_CODE_USER_EMAIL || ""; here = whoFrom(login, mail); sure = !!known(login) || here !== "翊文"; } catch (e) { here = "翊文"; sure = false; } return here; }
 // PR 說明裡的「誰：翊文・美術統籌・模型」→「翊文・美術統籌」
 const signedBy = body => { const m = /^(?:- )?誰：(.+)$/m.exec(body || ""); return m ? m[1].trim().split("・").slice(0, 2).join("・") : ""; };
 const run = (cmd, args, o = {}) => { const r = spawnSync(cmd, args, Object.assign({ cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }, o)); if (r.status !== 0 && !o.ok) throw new Error(`${cmd} ${args.slice(0, 3).join(" ")} 失敗：${(r.stderr || r.stdout || "").trim().slice(-300)}`); return { ok: r.status === 0, out: (r.stdout || "").trim() }; };
@@ -195,7 +195,7 @@ function noReply(issues, now, skip = [], replied = replied1) { return (issues ||
 const noReplyText = l => (l.length ? `📌 Issue ${l.join("、")} 開超過一天，一句回覆都沒有：總 session 用 npm run team -- --reply 號碼 "做到哪、在等什麼" 先回一句` : "");
 function issueReport(all, apply) {
   git(["fetch", "-q", "origin"], { ok: true });
-  const due = require("./road_due.cjs").nowText(sign.me().session || ""); // 路線圖到期該看的（12-24）
+  const due = require("./road_due.cjs").nowText(require("./sign.cjs").me().session || ""); // 路線圖到期該看的（12-24）
   const issues = openIssues(); if (!issues) return [due, all ? "開著的 Issue：連不上 GitHub，看不到" : ""].filter(Boolean).join("\n");
   const ctx = context(), done = doneUnreplied(issues, ctx.main);
   return [due, waitingText(issues, claimText(ctx, issues), all) || (all ? "開著的 Issue：沒有" : ""), unrepliedText(done), all ? noReplyText(noReply(issues, Date.now(), done)) : "", syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");

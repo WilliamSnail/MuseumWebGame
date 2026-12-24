@@ -5,11 +5,11 @@
 //  活動寫在每週內容裡：content/weeks/<週>/week.json 的 events（格式 content/README.md 第二節）：
 //    { "id": "double11", "kind": "coopBoost", "date": "2026-11-11", "from": "20:00", "to": "23:30", "title": "…", "words": "…" }
 //    時間都是台灣時間；不跨 05:00（一天從 05:00 換日）；date 在這週之內。
-//  種類（EVENT_KINDS）：coopBoost 跟館友一起走完地下，多拿的那份靈感變多；trialBoost 試煉房間的技能成長變多。
+//  種類（EVENT_KINDS）：coopBoost 跟館友一起走完地下，多給籌碼、靈感，再自己挑幾份東西（決定 0236）；trialBoost 試煉房間的技能成長變多。
 //    加新種類：EVENT_KINDS 多一列、NUM.events 多數字、用到的地方多一個判斷；tools/content/day/week_check.cjs 自動認得。
 //  誰說了算：
 //    地下（coopBoost）：看出發那一刻，不看走完（翊文 12-24）。時間是伺服器的，寫在這場的編號裡（shared/cellar/board_party.js 的 bpRunAt），走完結算的時候拿來查（web/src/rooms/cellar/crate_ui.js 的 settleOf）。斷線隔天才補算的也對。
-//    試煉：畫面跑的，用 nowMs()（網路時間，決定 0026）。走進去那一刻在活動內，這一間就照活動算（記在房間的 extra.boost）。
+//    試煉：一個人的是畫面跑的，用 nowMs()（網路時間，決定 0026），走進去那一刻在活動內，這一間就照活動算（記在房間的 extra.boost）。一起去的跟地下一樣，看出發（翊文 12-24）。
 //  沒有懲罰：錯過活動什麼都不會少；沒有倒數恐嚇。
 //  純函式：時間（毫秒）從參數傳進來，不碰時鐘；亂數走 RNG。壞資料不丟錯（cleanEvents 把壞的丟掉）。
 // ================================================================
@@ -141,18 +141,37 @@ export function eventScale(boost, n) {
 // ---------- 畫面的字（大廳、公佈欄、Discord 共用；都是草稿） ----------
 const evNum = n => String(Math.round(n * 100) / 100);
 export const eventRange = ev => `${ev.from}～${ev.to}`;
-// 加成一句話
-export function eventEffect(ev) {
+// 加成一句話。那晚地下的箱子也多給的，接在後面（大廳、公佈欄、Discord 都走這裡）
+export const eventEffect = ev => [eventBase(ev), eventBoxText(ev)].filter(Boolean).join("。");
+// 那晚開箱子多什麼（shared/cellar/parcel.js 在算）：哪幾種活動有，看 NUM.cellarParcel.events
+export function eventBoxText(ev) {
+  const C = NUM.cellarParcel; if (!C || !ev || !NUM.hats.open || !C.events.includes(ev.kind)) return "";
+  return `下去開箱子，每個人多 ${C.eventCloth} 塊帽布，布包${C.event === 2 ? "多壹倍" : ` ×${evNum(C.event)}`}`;
+}
+// 大廳那條只有壹行、最窄 269 點寬，長句會被切掉：地下的活動只寫最想知道的幾個數字，其他種類照完整的
+export function eventShort(ev) {
+  const C = NUM.cellarParcel, E = NUM.events, box = eventBoxText(ev) ? `、帽布 +${C.eventCloth}、布包${C.event === 2 ? "多壹倍" : ` ×${evNum(C.event)}`}` : "";
+  if (ev && ev.kind === "coopBoost") return `籌碼 ${evNum(E.coopBoost.chips / 10000)} 萬${box}`;
+  if (ev && ev.kind === "cellarChips") return `撈籌碼多約 ${cellarChipsMid()} 萬${box}`;
+  return eventEffect(ev);
+}
+function eventBase(ev) {
   const c = (ev && NUM.events[ev.kind]) || {};
-  if (ev && ev.kind === "coopBoost") return `找朋友壹起下去，多拿的靈感 ×${evNum(c.mult || 1)}`;
+  if (ev && ev.kind === "coopBoost") return coopBoostText();
   if (ev && ev.kind === "trialBoost") return `試煉房間過關的技能成長 ×${evNum(c.mult || 1)}`;
   if (ev && ev.kind === "casinoBoost") return `賭場多 ${c.extraPacks || 1} 包免費大禮包（籌碼不是錢）`;
   if (ev && ev.kind === "cellarChips") return cellarChipsText();
   return "";
 }
+// 壹起下去的活動給什麼（決定 0236）：寫實際的數字，不寫幾倍。帽子還沒打開的時候給舊畫布（shared/cellar/treat.js 的 treatMat）
+export function coopBoostText() {
+  const c = NUM.events.coopBoost, p = c.picks.filter(n => n > 0), span = (a, b) => (a === b ? String(a) : `${a}～${b}`);
+  return `找朋友壹起下去走完：籌碼 ${evNum(c.chips / 10000)} 萬、靈感多 ${span(c.mate, c.mate * c.mateMax)}，再自己挑 ${span(Math.min(...p), Math.max(...p))} 份（${NUM.hats.open ? "帽布" : "舊畫布"}、熱可可…）`;
+}
 // 地下撿籌碼加碼的壹句話（「約 100 萬」：取 min、max 的中間，換成萬）
+const cellarChipsMid = () => { const c = NUM.events.cellarChips || {}; return Math.round(((c.min || 0) + (c.max || 0)) / 2 / 10000); };
 export function cellarChipsText() {
-  const c = NUM.events.cellarChips || {}, mid = Math.round(((c.min || 0) + (c.max || 0)) / 2 / 10000);
+  const c = NUM.events.cellarChips || {}, mid = cellarChipsMid();
   const pc = Number.isFinite(c.chance) ? `，撈到的機會至少 ${Math.round(c.chance * 100)}%` : "";
   return `地下過了壹場、從海底撈到籌碼時，每次多約 ${mid} 萬${pc}（單人、多人都算）`;
 }
@@ -162,7 +181,7 @@ export const eventNoticeText = ev => `限時活動開跑：${ev.title}。${event
 export function eventBoostText(boost) {
   if (!boost) return "";
   const m = evNum(boost.mult || 1);
-  if (boost.kind === "coopBoost") return `找朋友壹起下去，多拿的靈感 ×${m}`;
+  if (boost.kind === "coopBoost") return coopBoostText();
   if (boost.kind === "trialBoost") return `試煉房間過關的技能成長 ×${m}`;
   if (boost.kind === "casinoBoost") return `賭場多 ${NUM.events.casinoBoost.extraPacks} 包免費大禮包`;
   if (boost.kind === "cellarChips") return cellarChipsText();

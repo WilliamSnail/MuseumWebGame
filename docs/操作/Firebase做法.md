@@ -64,11 +64,12 @@ Hosting：放 dist/，網址 專案名.web.app
 | `/inbox/{uid}/{id}` | 給我的通知：被邀請、存檔被伺服器改了（`save_changed`）、有新的信（`mail_new`）、有人來過展廳（`hall_news`） | 只有 Functions；自己讀完刪掉 |
 | `/invites/{iid}`、`/parties/{pid}` | 邀請、隊伍、一起玩的狀態（M3、M4） | 只有 Functions；成員可以讀 |
 | `/sent/{uid}/{iid}`、`/partyOf/{uid}` | 這個人送出去還沒回覆的邀請（找舊邀請用，不用在 `/invites` 建索引）、現在在哪一隊 | 只有 Functions；`/partyOf/{uid}` 他自己讀得到（接回去用），別的誰都不能讀 |
+| `/boardGift/{uid}` | 限時活動「一起下去」走完、那場已經收掉：留場次編號，斷線的人回來還領得到籌碼（決定 0236）；一個人一筆，下一場蓋掉 | 只有 Functions（`functions/coop/gift.js`）；誰都讀不到 |
 | `/boardRun/{pid}` | 新的地下一起下去走到一半的那一場（`{ r 第幾步, j JSON 字串 }`，決定 0211）；隊伍解散就刪 | 只有 Functions（`functions/coop/board.js`）；隊員讀得到 |
 | `/casinoView/{pid}/{uid}` | 賭場同桌給這個人看的樣子（`casTView`，加他自己的籌碼） | 只有 Functions；**只有他自己讀得到** |
 | `/holdemView/{pid}/{uid}` | 德州撲克給這個人看的樣子（`casHView`，加他自己的籌碼；對方的底牌是 -1） | 只有 Functions；**只有他自己讀得到** |
 | `/casinoChat/{pid}`、`/casinoChatAt/{pid}` | 同桌說的話（最近 30 句，隊伍解散就清）、送太快的擋 | 只有 Functions；聊天隊員讀得到，`ChatAt` 誰都不能讀 |
-| `/coopTalkLog/{這一趟}/{id}`、`/coopReports/{id}` | 打的字的紀錄（誰、原文、變形後，不記 email；不清）、檢舉 | 只有 Functions；之後的管理員讀，玩家讀不到 |
+| `/coopTalkLog/{這一趟}/{id}`、`/coopReports/{id}` | 舊的合作地下打的字的紀錄（誰、原文、變形後，不記 email）、檢舉。12-24 收掉了，不再寫（管理頁還會讀舊的檢舉）；舊資料留著不刪 | 誰都不能寫；玩家讀不到 |
 | `/traces/...` | 留言牌、影子、幽影、誰借了誰的佩佩、還沒領的讚 | 只有 Functions；館友讀得到 |
 | `/coopView`、`/coopChat`、`/coopChatLog`、`/lounge` | 舊的合作地下、交誼廳留下的資料。12-24 收掉入口，不再寫、瀏覽器也讀不到；舊資料留著不刪 | 誰都不能讀寫 |
 

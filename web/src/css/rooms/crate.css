@@ -173,7 +173,12 @@ button.crate-foe-n.known { display: flex; max-width: 13em; align-items: center; 
 /* ---------- 道具（決定 0208） ---------- */
 .crate-acts.tray { grid-auto-rows: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); } .crate-item { flex-direction: column; justify-content: center; text-align: center; gap: 1px; min-height: 58px; padding: 3px 4px; } .crate-item b { font-size: var(--type-small); } .crate-item small { font-size: var(--type-tiny); line-height: 1.15; } .crate-item .crate-item-i { width: 26px; height: 26px; } .crate-item em { font: 700 var(--type-tiny)/1.15 var(--crate-sans); color: #7a1f08; text-shadow: none; } .crate-item.no em { color: #e6b98a; } .crate-item.on { box-shadow: 0 0 0 3px var(--gold); }
 .crate-item-i { background-color: transparent; } .crate-acts.aiming .crate-traybk { grid-column: 3; width: 100%; } .crate-traybk { grid-column: 1 / -1; justify-self: end; width: calc((100% - 12px) / 3); justify-content: center; min-height: 44px; font-size: var(--type-small) !important; }
-.crate-cell.aim { outline: 3px dashed #8ff0b8; outline-offset: -4px; }
+/* 電腦：兩欄，圖在左、名字和做什麼在右（三欄太窄，字會折成三行、名字被切掉） */
+@media (min-width: 900px) {
+  .crate-acts.tray { grid-template-columns: repeat(2, minmax(0, 1fr)); } .crate-acts.tray .crate-item { display: grid; grid-template: auto auto / 36px minmax(0, 1fr); align-content: center; justify-content: stretch; gap: 0 8px; min-height: 50px; text-align: left; } .crate-acts.tray .crate-item-i { grid-row: 1 / 3; width: 36px; height: 36px; } .crate-acts.tray .crate-item > :not(.crate-item-i) { grid-column: 2; }
+  .crate-acts.tray .crate-traybk, .crate-acts.tray.aiming .crate-traybk { grid-column: auto; justify-self: stretch; width: 100%; }
+}
+.crate-cell.aim { outline: 3px dashed #8ff0b8; outline-offset: -4px; } .crate-shade { position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, #2e1a0eb0 18%, #2e1a0e40 42%, #ffd07a4d 52%, #ffd07a00 72%); }
 
 /* ---------- 跟隊友說短句、指壹格 ---------- */
 .crate-talk { position: absolute; right: 6px; bottom: 6px; z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; justify-items: end; width: 212px; pointer-events: none; } .crate-talk button { pointer-events: auto; } .crate-talkb { grid-column: 1 / -1; min-width: 62px; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px 0 2px; font-size: var(--type-small); } .crate-talkb .crate-ico { width: 26px; height: 26px; } .crate-talkb.on, .crate-sayb:nth-last-child(2) { box-shadow: 0 0 0 2px var(--gold); }
@@ -184,6 +189,7 @@ button.crate-foe-n.known { display: flex; max-width: 13em; align-items: center; 
 
 /* ---------- 警告 ---------- */
 .crate-label.next { background: #a32a1e; color: #fff; border: 2px solid #fff; border-radius: 12px; font: 700 var(--type-body)/1.2 sans-serif; padding: 1px 9px; } .crate-label.next.san { background: #5b2f9a; }
+.crate-label.here { background: none; border: 0; padding: 0; color: #a8ffd0; font: 700 26px/1 sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 4px #000; animation: crate-here .55s 9 alternate ease-in-out; z-index: 2; } @keyframes crate-here { to { transform: translate(-50%, calc(-100% - 7px)); } }
 .crate-label.warn { background: #ffd257; color: #6b0f06; border: 2px solid #6b0f06; border-radius: 10px; padding: 0 6px; font: 700 var(--type-body)/1.25 sans-serif; animation: crate-warn .36s 3; z-index: 1; } .crate-label.warn.san { background: #e2ccff; color: #4a1f86; border-color: #4a1f86; font-size: var(--type-tiny); }
 @keyframes crate-warn { 50% { transform: translate(-50%, -128%) scale(1.22); } }
 .crate-sign { position: absolute; right: 4px; top: -9px; z-index: 1; font: 700 var(--type-tiny)/1.35 sans-serif; font-style: normal; background: #a32a1e; color: #fff; border-radius: 8px; padding: 0 6px; } .crate-sign.san { background: #5b2f9a; }
@@ -199,7 +205,10 @@ html:has(body[data-screen="crate"]) { overflow: hidden; scrollbar-gutter: auto; 
 body[data-screen="crate"] { overflow: hidden; }
 /* ---------- 結果卡：這次拿到的（第五步，12-22） ---------- */
 .crate-got { margin: 12px 0 2px; padding: 10px 0 0; border-top: 1px dashed #a9824c; text-align: left; } .crate-bill .crate-got { margin-bottom: 16px; }
-.crate-res:has(.crate-got) { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); } .crate-res:has(.crate-got) .crate-res-pic { flex: 0 1 218px; min-height: 128px; } .crate-res:has(.crate-got) h2, .crate-res:has(.crate-got) .crate-res-btns { flex: none; } .crate-res:has(.crate-got) .crate-card { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 16px; }
+.crate-res:has(.crate-got) { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); } .crate-res:has(.crate-got) .crate-res-pic { flex: 0 1 218px; min-height: 128px; container-type: size; }
+/* 下面的字多，圖會被壓矮：佩佩照圖實際的高度縮，帽子和燈才不會被切掉 */
+.r-win .crate-res:has(.crate-got) .crate-res-who { --s: min(122px, 90cqw / (var(--n) + 1), (100cqh - 12px) / 1.6); }
+ .crate-res:has(.crate-got) h2, .crate-res:has(.crate-got) .crate-res-btns { flex: none; } .crate-res:has(.crate-got) .crate-card { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 16px; }
  .crate-got h3 { margin: 0 0 6px; font-size: var(--type-small); font-weight: 700; color: #7a4d1c; text-align: center; }
 .crate-got-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .crate-got-r { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 3px 10px; border-radius: 6px; background: #fff6dfb3; border: 1px solid #d8b987; color: #3a220e; }
 .crate-got-i, .crate-got-r .crate-ico { flex: none; width: 30px; height: 30px; } .crate-got-i.medal { background: url(/cellar_board/got.webp) 0 0 / 900% 100% no-repeat; } .crate-got-t { flex: 1; min-width: 0; line-height: 1.25; } .crate-got-t b { font-weight: 700; font-size: var(--type-body); } .crate-got-t small { display: block; font-size: var(--type-tiny); color: #6b4a26; }
@@ -226,7 +235,7 @@ body[data-screen="crate"] { overflow: hidden; }
 /* 走完：「再逛壹下」有圖示、寫還有什麼沒翻到（翊文 12-23：「再逛一下明顯一點」）。還有沒翻到的：它是金的、「回到地面」是暗的；都翻完了反過來 */
 .crate-res-btns.roam > .crate-res-roam { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 6px 22px; } .crate-res-btns.roam > .crate-go:last-child:nth-child(2) { grid-column: 1 / -1; }
 .crate-res-roam > span { display: grid; text-align: left; line-height: 1.2; } .crate-res-roam small { font: 700 var(--type-small)/1.3 var(--crate-sans); color: #2a1705; } .crate-res-roam.plain small { color: #f1ddb0; }
-@media (min-width: 900px) { .crate-res-btns.roam { grid-template-columns: minmax(0, 1.8fr) 114px minmax(0, 1fr); gap: 8px; } .crate-res-btns.roam > .crate-res-again { padding: 0; white-space: nowrap; } .crate-res-btns.roam:not(:has(> :nth-child(3))) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .crate-res-btns.roam > .crate-res-roam, .crate-res-btns.roam > .crate-go:last-child:nth-child(2) { grid-column: auto; } .crate-res-btns.roam > .crate-go { padding-left: 14px; padding-right: 14px; } }
+@media (min-width: 900px) { .crate-res-btns.roam { grid-template-columns: minmax(0, 1fr) 98px 148px; gap: 8px; } .crate-res-btns.roam > .crate-res-roam { padding: 6px 12px; } .crate-res-roam small { white-space: nowrap; } .crate-res-btns.roam > .crate-res-again { padding: 0; white-space: nowrap; } .crate-res-btns.roam:not(:has(> :nth-child(3))) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .crate-res-btns.roam > .crate-res-roam, .crate-res-btns.roam > .crate-go:last-child:nth-child(2) { grid-column: auto; } .crate-res-btns.roam > .crate-go { padding-left: 14px; padding-right: 14px; } }
 /* 逛的時候上面那塊：左上的「上去」收掉（下面有大顆的），換成還沒看的東西 */
 .crate-scene[data-mode="roam"] .crate-back { display: none; } .crate-scene[data-mode="roam"] .crate-top { grid-template-columns: minmax(0, 1fr); } .crate-scene[data-mode="roam"] .crate-foe { display: block; min-height: 0; }
 .crate-roam { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; } .crate-roam-h { color: var(--cream); font: 700 var(--type-head)/1.3 var(--crate-serif); } .crate-roam-n { color: var(--gold); font: 700 var(--type-body)/1.3 var(--crate-sans); }
