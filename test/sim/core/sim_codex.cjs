@@ -32,3 +32,25 @@ for (const [name, dist] of Object.entries(DIST)) for (const perDay of [3, 8, 20]
   const avg = k => (rs.every(r => r[k]) ? Math.round(rs.reduce((s, r) => s + r[k], 0) / RUNS) : "—");
   console.log(`${name}、一天 ${perDay} 隻：${["第 30 天幾格", "第 90 天幾格", "第 180 天幾格"].map(k => k + " " + avg(k)).join("，")}｜收滿一半 ${avg("一半")} 天、九成 ${avg("九成")} 天、傳說級 320 格 ${avg("傳說級全收")} 天、全部 ${avg("全收")} 天`);
 }
+
+// ---------- 甲（翊文 12-24 選的）：320 種長相。巫師帽、皇冠那一半要帽子，一頂做兩隻要 1 塊帽布修 ----------
+// 打開那天巫師帽、皇冠各送 1 頂＝先有 4 隻不花帽布。帽布不夠的那天先做不用帽布的長相。沒算地下磨掉的、融合、失敗作。
+{
+  const make = G.NUM.hats.make / 100, mend = G.NUM.hats.mend, per = make * mend, free = (100 / G.NUM.hats.make) * 2;
+  const HAT = COMBOS / 2; // 4 頂裡有 2 頂要帽布
+  console.log(`\n甲：${COMBOS} 種長相全亮要幾天（帽布：簽到 ${G.NUM.hats.give.sign}、每日任務 ${G.NUM.hats.give.task}、地下走贏 ${G.NUM.hats.give.win}，一天）`);
+  for (const perDay of [3, 8, 20]) for (const cloth of [1, 2, 3]) {
+    let hat = 0, other = 0, bank = 0, spare = free, day = 0;
+    while (hat + other < COMBOS && day < 2000) {
+      day++; bank += cloth;
+      for (let k = 0; k < perDay && hat + other < COMBOS; k++) {
+        if (hat < HAT && (spare >= 1 || bank >= per)) { if (spare >= 1) spare--; else bank -= per; hat++; }
+        else if (other < COMBOS - HAT) other++;
+      }
+    }
+    console.log(`  一天做 ${perDay} 隻、帽布 ${cloth} 塊：${day} 天（不看帽布是 ${Math.ceil(COMBOS / perDay)} 天）`);
+  }
+  // 舊玩家上線那天補發：手上有 k 格（1,280 裡隨便收的），大概幾個小頁已經滿
+  console.log("\n上線那天已經滿的小頁（格子是隨便收的；照頁收的人會多一點，最多 16）");
+  for (const k of [150, 300, 500, 700, 900]) { const f = 1 - Math.pow(1 - k / G.CORE_TOTAL, 4); console.log(`  收藏 ${k}：亮 ${Math.round(f * COMBOS)} 種長相，滿的小頁約 ${(16 * Math.pow(f, 20)).toFixed(1)}`); }
+}
