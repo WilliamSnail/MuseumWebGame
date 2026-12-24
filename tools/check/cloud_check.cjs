@@ -66,7 +66,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
     if (!l.length) throw new Error("沒有這一份：寫「一直更新」「股票平常」這種份的名字"); return l;
   }
   if (kind === "mid") return midPlan(want);
-  if (kind === "iphone") return [{ name: "iPhone", os: "macos-26-intel", slot: "mac", stop: 42, max: 48, cmd: ["tools/check/iphone_shot.cjs", "--out", "cloud_out/iphone", ...(screens ? ["--screens", screens] : [])] }]; // slot 固定：全部的人加起來一次一台 Mac。用 Intel 的：arm64 的常常沒有機器，排 15 分鐘就被 GitHub 取消（12-24 兩次）
+  if (kind === "iphone") return [{ name: "iPhone", os: "macos-26-intel", slot: "mac", stop: 42, max: 48, cmd: ["tools/check/iphone_shot.cjs", "--out", "cloud_out/iphone", ...(screens ? ["--screens", screens] : []), ...(sizes ? ["--phones", sizes] : [])] }]; // slot 固定：全部的人加起來一次一台 Mac。用 Intel 的：arm64 的常常沒有機器，排 15 分鐘就被 GitHub 取消（12-24 兩次）
   const all = kind === "ui" ? uniq(require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id)) : [];
   const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => (!want && !s.named) || (want && (want.includes(s.id) || want.includes(R.keyOf(s))))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
   if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
