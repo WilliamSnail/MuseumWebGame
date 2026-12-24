@@ -316,7 +316,7 @@ async function inspect(B, base, scr, size, opts) {
   await B.send("Emulation.setDeviceMetricsOverride", { width: sz.w, height: sz.h, deviceScaleFactor: sz.dpr, mobile: sz.mobile });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: sz.mobile, maxTouchPoints: sz.mobile ? 5 : 0 });
   await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
-  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}` });
+  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}&taskbar${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}` });
   await sleep(opts.wait);
   if (!await waitDrawn(B)) throw new Error("畫面沒有開，還停在開場");
   await B.evaluate("document.body.classList.add('orient-skip')");
