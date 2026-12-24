@@ -26,6 +26,11 @@ T("放上地圖、檔案進了 repo 就消掉；全做完不印", () => {
   assert.ok(!rows.some(r => r.kind === "地圖" || r.id === "art-a"));
   assert.strictEqual(format([]), "");
 });
+T("挑好的珍藏：21 天內還沒寫進那天的劇本就列，寫了就消掉，太遠的不列", () => {
+  const L = add => ({ extend: { raresLater: { list: [{ date: "2030-01-17", name: "測試的畫" }, { date: "2030-03-01", name: "很遠的畫" }] }, weeks: { "2030-W03": { script: { d4: { add } } } } } });
+  const rows = l => dueList({ ledger: l, spots: [], registry: { list: [] }, date: "2030-01-01", G }).filter(r => r.kind === "珍藏").map(r => r.due);
+  assert.deepStrictEqual(rows(L([])), ["2030-01-17"]); assert.deepStrictEqual(rows(L([{ where: "今日特展", text: "測試的畫" }])), []);
+});
 const arc = { 故事: ["甲"], weeks: [{ week: "W51", 看得到: "燈|晃" }, { week: "W05（除夕）", 看得到: "鞋" }] };
 T("藍圖有故事和分週，直線不會弄壞表格", () => {
   const s = render(arc, [{ what: "圖", who: "美術", from: "2026-12-14", find: "x" }]);
