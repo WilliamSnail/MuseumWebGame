@@ -15,10 +15,20 @@ const KINDS = ["reach", "ui", "bank", "mid"], SAFE = /^[\p{L}\p{N}:+_,.?=&\-]*$/
 const STOP_MIN = 24; // GitHub 上一份最多 28 分鐘（browser-check.yml），超過會整份被取消、什麼都不留：自己先停
 const uniq = a => [...new Set(a)];
 // 分工：重的先放，每次給手上最輕的那台。不照順序切：慢的常常排在一起（銀行十個頁籤）
+// 放完再換：只用「重的先放」會有一台多出一截（12-24：平均 20.8 分鐘，最慢那台 21.3），最重的那台跟別台對調一兩種，換到不能再輕為止
 function deal(list, n, w = () => 1) {
   const k = Math.max(1, Math.min(n, list.length)), out = Array.from({ length: k }, () => ({ sum: 0, l: [] }));
-  list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const t = out.reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o.x); });
-  return out.map(o => o.l);
+  list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const t = out.reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o); });
+  const some = l => new Map([[0, []], ...l.map(x => [x.w, [x]]), ...l.flatMap((x, i) => l.slice(i + 1).map(y => [x.w + y.w, [x, y]]))]); // 拿出零到兩種；一樣重的只留一組
+  for (let best = 1; best;) {
+    const a = out.reduce((m, c) => (c.sum > m.sum ? c : m)); best = null;
+    for (const b of out) if (b !== a) for (const [v, xs] of some(a.l)) for (const [u, ys] of some(b.l)) {
+      const top = Math.max(a.sum - v + u, b.sum + v - u);
+      if (top < (best ? best.top : a.sum) - 1e-9) best = { top, b, d: v - u, xs, ys };
+    }
+    if (best) { const { b, d, xs, ys } = best; a.l = a.l.filter(o => !xs.includes(o)).concat(ys); b.l = b.l.filter(o => !ys.includes(o)).concat(xs); a.sum -= d; b.sum += d; }
+  }
+  return out.map(o => o.l.map(z => z.x));
 }
 // 點擊檢查照「幾種樣子」分，不照「幾個畫面」：賭場一個畫面有十七種樣子，算成一個的時候那台每次都超過 20 分鐘被取消，等於沒量（12-24）
 // 重量＝平常畫面的幾倍時間。數字是 12-24 全部跑一次量的（平常一種大小 12 秒，牌桌 37 秒）；看跑完那行「最花時間」再調。雲端沒有顯示卡，立體的畫得慢

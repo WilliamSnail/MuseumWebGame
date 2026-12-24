@@ -118,7 +118,7 @@
 }
 /* 通知在牌桌上改放桌布中間（12-23 美術統籌）：不蓋按鍵；有結算牌子就放牌子下面。點得穿過去，只有通知自己的按鈕按得到 */
 body:has(.nb-table) .fx-toasts { left: calc(50% - 150px); top: 42%; bottom: auto; max-width: min(520px, 60vw); }
-body:has(.nb-table) .fx-toast { pointer-events: none; }
+body:has(.nb-table) .fx-toast { pointer-events: none; } body:has(.nb-table) .fx-toast-act { pointer-events: auto; }
 body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 47%; }
 @media (min-width: 761px) { /* 結算的牌子和自己的牌中間只放得下壹行：矮壹點，好幾則排在同壹行 */
   body:has(.nb-table .seats-mid .seats-result) .fx-toasts { flex-flow: row wrap; justify-content: center; max-width: min(620px, 60vw); }
