@@ -65,7 +65,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       go("lobby", {}, { action: false }); setTimeout(() => PANELS.vote(o), 300); return;
     }
     // #scene（演第壹幕：有「再問壹次」的鈕）、:glass（第二幕的玻璃）、:shelf（圖書館的「幕」，第壹幕演過）、:blank（名牌空了的大廳）。字是假的，不是劇情
-    // #walk、:2、:3（黑白格小房間三步，圖在 web/public/walk/，git 不收）
+    // #walk、:2、:3（黑白格小房間三步，圖在 web/public/walk/，git 不收）、:4（推開以後；沒有檔案用灰塊和假的字）
     if (screen === "walk") { const W = await import("../panels/ui_walk.js"); UI.walkPreview = true; go("lobby", {}, { action: false }); setTimeout(() => W.openWalk(Math.max(0, (Number(arg) || 1) - 1)), 400); return; }
     if (screen === "crate" && /^hat(pick|home)1?$/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedCrew(P, arg.endsWith("1")); if (arg.startsWith("hatpick")) UI.crateShow = "pick"; go("crate", {}, { action: false }); return; } // #crate:hatpick、:hathome：隊員的帽子有壹頂壞了；後面加 1：有壹頂剩最後壹次
     if (screen === "codex" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"), at = await S.seedCodex(P, extra); go("codex", { at }, { action: false }); if (extra === "open") setTimeout(() => { const b = document.querySelector(".hatswap-open"); if (b) b.click(); }, 600); return; } // #codex:hats（:away、:swapped、:stack、:open）：圖鑑換帽子，寫在 hat_seed.js

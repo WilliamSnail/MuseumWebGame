@@ -11,3 +11,9 @@ test("小房間開的日期跟帳本同一天", () => {
   const from = (read("web/src/panels/ui_walk.js").match(/WALK_FROM = "(\d{4}-\d{2}-\d{2})"/) || [])[1];
   assert.ok(from === dateOf(days[0]), "ui_walk.js 的 WALK_FROM 跟帳本不是同一天：照帳本改（哪天看 content/story/帳本.json 的 script）");
 });
+// 推開以後的字放在 web/public/walk/after.json，跟圖壹起放才會有；有放就要跟帳本那天的原句一樣，圖也要齊
+test("推開以後的字跟帳本一樣，圖都有放", { skip: !fs.existsSync(path.join(__dirname, "../../web/public/walk/after.json")) }, () => {
+  const d = JSON.parse(read("web/public/walk/after.json")), { week, day } = days[0], lines = weeks[week].script[day].must.map(m => m.text);
+  for (const k of ["first", "look", "out"]) for (const t of d[k].text) assert.ok(lines.includes(t), k + " 有一句跟帳本不一樣：照帳本改 after.json");
+  for (const f of [d.pic, ...d.layers.map(l => l.src), "step1.jpg", "step2.jpg", "step3.jpg"]) assert.ok(fs.existsSync(path.join(__dirname, "../../web/public/walk", f)), "少了 web/public/walk/" + f);
+});

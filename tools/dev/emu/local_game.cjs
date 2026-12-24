@@ -136,11 +136,12 @@ async function start() {
   const rules = spawnSync(process.execPath, ["tools/dev/emu/emu_rules.cjs"], { cwd: ROOT, encoding: "utf8", env: Object.assign({}, process.env, { EMU_SET: String(SET) }) });
   console.log((rules.stdout + rules.stderr).trim());
   const web = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], Object.assign({}, opts, { env: Object.assign({}, process.env, { VITE_EMU_SET: String(SET), MUSEUM_LOCAL_SET: String(SET) }) })); // 沒人用很久，網頁會叫 --stop 把整套收掉（web_idle.cjs）
-  fs.writeFileSync(PID_FILE, JSON.stringify({ pids: [emu.pid, web.pid], port: PORT, owner: owner() }));
+  const idle = spawn(process.execPath, ["tools/dev/emu/idle_fn.cjs", "--set", String(SET)], { cwd: ROOT, stdio: "ignore", detached: true, windowsHide: true }); // 閒著的功能程序收掉，省記憶體
+  fs.writeFileSync(PID_FILE, JSON.stringify({ pids: [emu.pid, web.pid, idle.pid], port: PORT, owner: owner() }));
   if (!(await waitPort(PORT, 60000, "localhost"))) throw new Error("網頁一分鐘內沒開起來");
   if (!(await waitFn(fnPort(SET), 120000))) throw new Error("Functions 兩分鐘內沒載入好：先看 functions 有沒有語法錯誤");
   console.log(`好了：http://localhost:${PORT}/?user=小明`);
-  emu.unref(); web.unref();
+  emu.unref(); web.unref(); idle.unref();
 }
 
 async function main() {
