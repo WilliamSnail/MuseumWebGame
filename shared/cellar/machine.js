@@ -1,7 +1,7 @@
 // ================================================================
 //  地下的大機關（規劃 docs/規劃/玩法/地下大機關.md）：在地圖的哪幾格、左右對調、放得對不對。純函式，只算位置；拉了會怎樣寫在 board.js
 //    底圖的欄位 machine：吊桿 { kind: "hang", at: [欄, 排] 影子 2×2 的左上角, levers: [[欄, 排], …] 拉桿掛在哪幾根柱子上 }
-//                        書架 { kind: "shelf", at: [[欄, 排], …] 每座站在哪格（地圖那格寫 #） }
+//                        書架 { kind: "shelf", at: [[欄, 排], …] 每座站在哪格（地圖那格寫 #）, more: 另外幾種站法 [[[欄, 排], …], …]，每天抽壹種 }
 //    場上的 s.machine：上面那些，再加 used 用過幾次；吊桿 armed 拉了還沒掉、down 掉下來了；書架 fell[i] ＝ null 還站著，或 { dir 往哪邊, cells 倒在哪幾格（都墊高壹階）}
 //    machNew(底圖的)      開場的樣子
 //    machCells(m)         吊桿的影子是哪幾格；machIn(m, x, y) 這壹格在不在影子裡（書架沒有影子）
@@ -11,6 +11,7 @@
 //    machGround(s)        沒有書架、書也還沒倒的地板（畫面蓋地板用：書架和書自己有東西畫，地板不能再墊高、再畫柱子）
 //    machFull(m, 圖)      不能放擺設、燈、東西的格子（會動到的，加上拉桿、書架自己站的）；圖要給 { map, high }
 //    machFlip(m, W)       左右對調：2×2 的左上角是 W-2-x，單格才是 W-1-x
+//    machLays(底圖)       每壹種站法的 { map, machine }，第 0 種是底圖畫的（scDayMix 每天抽）
 //    machErrors(圖)       放得對不對：[{ t 壹句話, at 哪壹格 }]，沒問題是空的。底圖（map_check.mjs）和場景（scCheck）都用這壹份
 //  位置壹律讀這個欄位，不要寫死座標：底圖還會再調。
 // ================================================================
@@ -43,6 +44,8 @@ const tips = (m, b) => { const tile = (x, y) => (b.map[y] || "")[x] || "#", high
 const uniq = l => [...new Map(l.map(c => [String(c), c])).values()];
 export const machFull = (m, b) => (m.kind === "shelf" ? uniq(m.at.concat(tips(m, b).flat(2).flatMap(f => f.cells))) : machCells(m).concat(m.levers));
 export const machFlip = (m, W) => Object.assign({}, m, m.kind === "shelf" ? { at: m.at.map(p => [W - 1 - p[0], p[1]]) } : { at: [W - 2 - m.at[0], m.at[1]], levers: m.levers.map(p => [W - 1 - p[0], p[1]]) });
+const paint = (map, l, ch) => l.reduce((m, [x, y]) => m.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r)), map);
+export const machLays = b => (b.machine.more ? [b.machine.at].concat(b.machine.more).map(at => ({ map: paint(paint(b.map, b.machine.at, "."), at, "#"), machine: { kind: b.machine.kind, at } })) : [{ map: b.map, machine: b.machine }]);
 export function machErrors(b) {
   const m = b.machine, bad = [], no = (t, at) => bad.push(at ? { t, at: at.slice() } : { t }), tile = (x, y) => (b.map[y] || "")[x] || "#", cut = (b.cut || []).map(String);
   if (!m) return bad; if (!MACH_TIMES[m.kind]) return [{ t: `machine 沒有「${m.kind}」這種（認得：${Object.keys(MACH_TIMES).join("、")}）` }];
@@ -50,7 +53,8 @@ export function machErrors(b) {
   if (m.kind === "shelf") {
     if (!Array.isArray(m.at) || !m.at.length || !m.at.every(pair) || uniq(m.at).length !== m.at.length) return [{ t: "machine 的書架要寫 at: [[欄, 排], …]，不能重複" }];
     const l = tips(m, b), cells = uniq(l.flat(2).flatMap(f => f.cells)); m.at.forEach((p, i) => { if (tile(...p) !== "#" || cut.includes(String(p))) no(`書架 ${p} 那格要寫成柱子 #`, p); else if (!l[i].length) no(`書架 ${p} 哪壹邊都推不倒`, p); });
-    on(b.foes, cells, p => `書架會倒到牠開場的位置 ${p}`); on((b.puts || []).concat(b.goal ? [b.goal] : []), cells, p => `書架會倒到東西的位置 ${p}`); on(props, m.at.concat(cells), p => `燈、擺設放在書架會倒到的格子 ${p}`); return bad;
+    on(b.foes, cells, p => `書架會倒到牠開場的位置 ${p}`); on((b.puts || []).concat(b.goal ? [b.goal] : []), cells, p => `書架會倒到東西的位置 ${p}`); on(props, m.at.concat(cells), p => `燈、擺設放在書架會倒到的格子 ${p}`); on((b.foes || []).concat(b.puts || [], b.goal ? [b.goal] : [], b.start ? [b.start] : [], b.starts || [], b.entry || []), m.at, p => `書架站在要用的格子上 ${p}`);
+    if (m.more) machLays(b).slice(1).forEach((o, i) => machErrors(Object.assign({}, b, o)).forEach(e => no(`第 ${i + 2} 種站法：${e.t}`, e.at))); return bad;
   }
   if (!pair(m.at) || !Array.isArray(m.levers) || !m.levers.length || !m.levers.every(pair)) return [{ t: "machine 要寫 at: [欄, 排]、levers: [[欄, 排], …]" }];
   const cells = machCells(m), high = p => +(((b.high || [])[p[1]] || "")[p[0]] || 0);

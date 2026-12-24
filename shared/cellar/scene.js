@@ -15,7 +15,7 @@ import { BD_FOES } from "./board_foes.js";
 import { SCENE_MAPS } from "./scene_maps.js";
 import { chestOf, chestPut } from "./chest.js";
 import { bdBlocked, bdCut, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
-import { machErrors, machFlip, machFull } from "./machine.js";
+import { machErrors, machFlip, machFull, machLays } from "./machine.js";
 
 // 地圖上的東西用哪張圖（put 的 art；沒寫就是壹張紙）。路徑在 web/public/ 底下，都是現成的素材
 export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", key: "cellar/key.webp", lantern: "cellar/lantern.webp", scroll: "cellar/scroll.webp", medal: "cellar/medallion.webp", door: "cellar/door-open.webp", shut: "cellar/door-locked.webp", stand: "cellar/ped-normal.webp", broken: "cellar/ped-broken.webp",
@@ -168,8 +168,9 @@ export function scWeekBase(floor, monday, pick = null) { // pick：週包指定�
 // 同壹間房，今天從哪個樓梯口進來、怪物和東西擺在哪：照日期換。回傳 { base, start, foes: 位置, puts: 位置, flip 左右對調 }
 export function scDayMix(base, day) {
   const m = SCENE_MAPS[base], r = mulberry32(hashStr(`mix:${day}:${base}`)), W = NUM.cellarBoard.w, flip = r() < 0.5, fx = p => (flip ? [W - 1 - p[0], p[1]] : p.slice()), mix = a => { const l = a.map(p => p.slice()); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  const lays = m.machine ? machLays(m) : [{ map: m.map, machine: null }], lay = lays.length > 1 ? lays[Math.floor(r() * lays.length)] : lays[0]; // 書架今天站哪幾格：不然去幾次就背起來
   const starts = m.starts || [m.start], row = x => (flip ? x.split("").reverse().join("") : x);
-  return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx), cut: (m.cut || []).map(fx), machine: m.machine ? (flip ? machFlip(m.machine, W) : m.machine) : null };
+  return { base, flip, map: lay.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx), cut: (m.cut || []).map(fx), machine: lay.machine ? (flip ? machFlip(lay.machine, W) : lay.machine) : null };
 }
 // 常設場景今天的擺法：同壹場，樓梯口、左右、怪物和東西的位置每天換（scDayMix），全館同壹天都壹樣。base：擺在哪張底圖（沒寫就是場景自己的）。
 //   換完要過得了 scCheck（走得到、離樓梯口夠遠）；不過就換下壹種擺法，都不行才用原來的。自己畫了地圖的場景不換
