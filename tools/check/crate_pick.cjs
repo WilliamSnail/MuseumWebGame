@@ -35,8 +35,8 @@ return JSON.stringify({total:cells.length,bad})})()`;
     if (!(await B.until("window.__crate && !__crate.busy", 40000))) throw new Error("木箱沒打開 " + B.errs.slice(0, 2));
     console.log(`${W}x${H}，${list.length} 張`);
     for (const { id, sc } of list) {
-      const ok = await B.run(`(async()=>{const src=n=>performance.getEntriesByType("resource").map(e=>e.name).find(x=>x.includes(n)),u=await import(src("src/core/ui_core.js")),P=await import(src("shared/cellar/scene_pool.js"));
-        ${sc ? `P.SCENE_POOL[${JSON.stringify(id)}]=${JSON.stringify(sc)};` : ""}window.__board=null;u.go("lobby",{},{action:false});await new Promise(r=>setTimeout(r,500));u.UI.crateShow=${JSON.stringify(id)};u.go("crate",{},{action:false});return true})()`);
+      const ok = await B.run(`(async()=>{const src=n=>performance.getEntriesByType("resource").map(e=>e.name).find(x=>x.includes(n)),u=await import(src("src/core/ui_core.js")),d=await import(src("src/core/ui_dom.js")),P=await import(src("shared/cellar/scene_pool.js"));
+        ${sc ? `P.SCENE_POOL[${JSON.stringify(id)}]=${JSON.stringify(sc)};` : ""}window.__board=null;u.go("lobby",{},{action:false});await new Promise(r=>setTimeout(r,500));d.UI.crateShow=${JSON.stringify(id)};u.go("crate",{},{action:false});return true})()`);
       if (!ok || !(await B.until("window.__board && !__board.busy", 30000))) { broke.push(id); console.log("✗ " + id + "：打不開"); continue; }
       await sleep(1500);
       const r = JSON.parse((await B.run(MEASURE)) || "null");
