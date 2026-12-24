@@ -50,7 +50,7 @@
 |---|---|
 | 1 | 開分支（`day:plan` 印的那條）。讀〇的檔。**`npm run day:new`**：**週一先建這週的 `week.json` 骨架**（title／theme／question／summary〔新一季頭一週第壹行自動寫好〕、lines〔這週的線填「待寫」、主線 `main-sN`、季節線〕、5 個 weekly 空殼；`answer` 週日才寫，不放），再產生今天的 `dN.json` 骨架（要填的地方寫「待寫」，沒填完 `--strict` 會擋；已經有檔就不覆蓋，只印還差什麼；週日自動多結局書、主線章節書的空殼；順便印昨天留的鉤子和今天的揭露） |
 | 2 | **查新聞**（含政治梗）→ 照帳本排這週的劇情（steps.md 第一節第 2 點），定這週的疑點、線、梗 |
-| 3 | 把 `week.json` 骨架的「待寫」填完（`fest`、`npc` 優先排在有趣味節日的那天，`day:plan` 會列出建議）：標題、疑點、劇情線、本週異狀、5 個每週任務（旁白）、**`events` 活動**（一之二）、**`casino` 賭場收藏**（一之三）、**`npc` 劇情日**（一之九之二）、**`fest` 預告活動**（一之九之三，`day:plan` 會建議店） |
+| 3 | 把 `week.json` 骨架的「待寫」填完（`fest`、`npc` 優先排在有趣味節日的那天，`day:plan` 會列出建議）：標題、疑點、劇情線、本週異狀、5 個每週任務（旁白）、**`events` 活動**（一之二）、**`casino` 賭場收藏**（一之三）、**`npc` 劇情日**（一之九之二）、**`fest` 預告活動**（一之九之三，`day:plan` 會建議店）、**`econArc` 拚經濟那三行**（可以不寫，`steps.md` 第一節） |
 | 4 | 寫 `d1.json`（照第二節）＋`靈感來源.md` |
 | 5 | NPC：補故事段、不夠 25 位旅客就補新的（一之十一） |
 | 6 | 更新帳本（**用 `npm run ledger -- set／push <路徑> <值>`，壹次改壹個欄位，不要整份重寫**；例：`npm run ledger -- set weeks.2026-W47.question "…"`）：`weeks.<週>`（main、subthemes、ties、news、question、motifs、memes、plan、beat；每天的用 `day:carry`）、foreshadow、lines |
