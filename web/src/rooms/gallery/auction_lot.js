@@ -22,8 +22,8 @@ export function quickAmts(next, ceil) {
   return [...new Set([next, up(1.1), up(1.25)].map(n => (ceil > 0 ? Math.min(n, ceil) : n)))];
 }
 const paint = e => { const at = Number(e.dataset.close), l = at - Date.now(); const t = leftOf(at); if (e.textContent !== t) e.textContent = t; e.classList.toggle("hot", l > 0 && l < NUM.auction.snipeMin * MIN); };
-// due：畫面上有壹場的時間到了，還沒換成結果（開很久、手機時鐘不準）：每 5 秒叫壹次，讓外面重讀
-export function tickLots(box, due) { let tried = 0; const t = setInterval(() => { if (!box.isConnected) { clearInterval(t); return; } const now = Date.now(); let over = false; box.querySelectorAll("[data-close]").forEach(e => { paint(e); if (Number(e.dataset.close) < now - 2500) over = true; }); if (over && due && now - tried > 5000) { tried = now; due(); } }, 1000); }
+// due：畫面上有壹場的時間到了，還沒換成結果（開很久、手機時鐘不準）：叫外面重讀，5 秒、10 秒、20 秒……越等越久，最久 5 分鐘
+export function tickLots(box, due) { let tried = 0, gap = 5000; const t = setInterval(() => { if (!box.isConnected) { clearInterval(t); return; } const now = Date.now(); let over = false; box.querySelectorAll("[data-close]").forEach(e => { paint(e); if (Number(e.dataset.close) < now - 2500) over = true; }); if (!over) gap = 5000; else if (due && now - tried > gap) { if (tried) gap = Math.min(gap * 2, 300000); tried = now; due(); } }, 1000); }
 
 const WAIT = 800; // 別人剛喊完，鈕上的數字換了：這麼久之內不收，免得手指下面的價錢剛好變高
 // o：{ busy, msg（這壹場剛剛喊的結果）, form（ui_art 的 aucForm：打到壹半的字、哪幾格開著）, bid(id, amt), cancel(id) }
@@ -47,8 +47,8 @@ export function pubLot(l, o) {
   }
   const inp = h("input", { type: "number", inputmode: "numeric", class: "gal-in", "data-lot": l.id, min: String(l.next), step: String(NUM.auction.unit || 1000), value: o.form.bid[l.id] != null ? String(o.form.bid[l.id]) : String(l.next), "aria-label": `自己打要喊多少，最少 ${casNum(l.next)}`, onInput: e => { o.form.bid[l.id] = e.target.value === "" ? "" : Number(e.target.value); } });
   const folds = h("div", { class: "gc-folds" },
-    l.cries && l.cries.length ? fold("c", `之前誰喊過（${l.cries.length}）`, h("ol", { class: "gc-cries" }, l.cries.map(c => h("li", { class: c.mine ? "me" : null }, h("span", null, c.mine ? "你" : c.name), h("b", null, casNum(c.amt)), h("small", null, `${date(c.at)} ${clock(c.at)}`))), h("li", null, h("span", null, "底價"), h("b", null, casNum(l.reserve)), h("small", null, "開拍")))) : null,
-    !l.mineSeller && !l.mineTop && !l.full ? fold("n", "自己打金額", h("div", { class: "gal-bid gc-own" }, inp, btn("喊這個價", () => o.bid(l.id, Number(inp.value)), "small gal-btn", { disabled: dis }))) : null);
+    l.cries && l.cries.length ? fold("c", `之前誰喊過（${l.cries.length}）`, h("ol", { class: "gc-cries" }, l.cries.map(c => h("li", { class: c.mine ? "me" : null }, h("span", null, c.mine ? "你" : c.name), h("b", null, casNum(c.amt)), h("small", null, `${date(c.at)} ${clock(c.at)}`))), h("li", null, h("span", null, "底價"), h("b", null, casNum(l.reserve)), h("small", null, "開拍")), l.late ? h("li", null, h("span", null, "有人搶會往後延，最晚"), h("b", null, clock(l.lastAt)), h("small", null, "收標")) : null)) : null,
+    !l.mineSeller && !l.mineTop && !l.full ? fold("n", "自己打金額", h("div", { class: "gal-bid gc-own" }, inp, btn("喊這個價", () => { if (Date.now() >= (hold[l.id] || 0)) o.bid(l.id, Number(inp.value)); }, "small gal-btn", { disabled: dis }))) : null);
   return h("article", { class: "gal-lot gc-lot" + (l.mineTop ? " has-bid" : "") + (l.mineSeller ? " mine-seller" : "") },
     h("div", { class: "gal-easel", "aria-hidden": "true" }, h("div", { class: "gal-easel-art", html: o.art || "" })),
     h("div", { class: "gal-lot-info gc-info" }, h("p", { class: "gal-lot-t" }, h("b", null, l.title), h("i", { class: "gal-tier" }, l.tierName), h("i", { class: "gal-self" }, l.mineSeller ? "你的畫" : l.sellerName)), now, meta, act, o.msg && !(l.mineTop && o.msg.tone === "good") ? h("p", { class: "gc-msg " + o.msg.tone, role: "status" }, o.msg.text) : null, folds));
