@@ -442,8 +442,8 @@ export const NUM = {
   // 第 4 版（11-09，決定 0041）：限時活動（規則 shared/story/events.js，內容寫在 content/weeks/<週>/week.json 的 events）。數字都等翊文看
   events: {
     // 跟館友一起走完地下（翊文 12-24「照這張表做」，決定 0236）。一場活動一個人一次；picks 照走完時有幾個真人（第 0 格沒有用）
-    //   chips 籌碼（伺服器給，莊家出）；mate 每多一個人多幾點靈感，最多算 mateMax 個；picks 自己挑幾份；cloth 帽布最多挑幾份；insp 一份靈感幾點。mult、extraTurns 是舊合作的，現在沒有畫面用到
-    coopBoost: { chips: 300000, mate: 1, mateMax: 3, picks: [0, 0, 2, 3, 3], cloth: 2, insp: 2, mult: 1.5, extraTurns: 1 },
+    //   chips 籌碼（伺服器給，莊家出）；mate 每多一個人多幾點靈感，最多算 mateMax 個；picks 自己挑幾份；cloth 帽布最多挑幾份；insp 一份靈感幾點
+    coopBoost: { chips: 300000, mate: 1, mateMax: 3, picks: [0, 0, 2, 3, 3], cloth: 2, insp: 2 },
     casinoBoost: { extraPacks: 1 },          // 賭場：活動時間內，第一次進賭場多 1 包免費大禮包（每場活動每人一次；等翊文）
     trialBoost: { mult: 1.5 },               // 試煉房間：過關的技能成長 ×1.5（一間一週還是只拿一次）
     cellarChips: { min: 800000, max: 1200000, step: 10000, chance: 0.7 }, // 地下撿籌碼（翊文 11-12：「地下室拿到的籌碼多100萬左右」）：活動時間內撿到的那次，另外多 min～max（伺服器擲）。單人、多人過一場撈到的都算；活動中撈到的機率至少 chance（翊文 11-12：「今天機率升高到70%」），一天幾次照舊（NUM.casino.sea）
@@ -608,9 +608,6 @@ export const NUM = {
     ],
     // 單人 21 點的連勝、連敗（翊文 11-09：「21點連續贏會恢復一點心情，連續輸會降一點san值」，決定 0049）。數字全部先照這樣，等翊文
     streak: { winN: 3, mood: 10, loseN: 3, san: 10, moodDay: 30, sanDay: 30 }, // 翊文 11-10：「連贏 3 把心情會好10點，連輸 3 把理智會掉10點」（原本 +2、−1，每天上限 6、3）。上限先放三次的份，等翊文 // 連贏 winN 把心情 +mood、連輸 loseN 把理智 -san；每天（05:00 換日）心情最多加 moodDay、理智最多扣 sanDay；平手不算；理智最低留到 1
-    // 地下探險撿籌碼（決定 0047，翊文 11-09：「讓地下探險劇情也有機會可以拿到一點點籌碼」）。先照這樣，等翊文：
-    // 走完壹個房間擲壹次，chance 的機率撿到 min～max（每 step 壹級）；壹天最多撿 perDay 次。對照：最小的注 100、壹杯啤酒 1,750、免費大禮包最小 10,000、換壹點靈感 200,000，壹天最多也只有 6,000
-    cellarFind: { chance: 0.25, min: 500, max: 2000, step: 100, perDay: 3 },
     // 海底打撈（新的地下，翊文 12-22：「還有從海底撈到的籌碼」「每次可以撈多一點」）：從海底（拚經濟沉下去的錢）出，不是莊家出。每次撈海底的 pct%（上下浮動五成）、最少 min、最多 max；
     //   海底低於 low 不撈；壹人壹天 perDay 次、同壹場壹天壹次；chance 是 B1～B5 過了壹場撈得到的機率（B4 就是水底，壹定撈得到）。12-22 海底有 589 萬、平均每天沉進 14 萬：撈的人多水位就降，每次撈到的跟著變少
     sea: { pct: 1, min: 3000, max: 100000, step: 100, low: 100000, perDay: 3, chance: [0.4, 0.5, 0.6, 1, 0.75] },
@@ -786,12 +783,11 @@ export const NUM = {
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
     npcCas: { on: true, perNpcDay: 3, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200 },
-    // 找 NPC 一起下地下收藏庫（決定 0149，翊文 11-21：NPC 像真人隊友、邀請送 5,000 籌碼給 NPC）。規則 shared/coop/npc.js、shared/npc/coop.js；模擬 test/sim/coop/sim_coop_npc_human.cjs
-    //   bonusWeight：NPC 算幾個人的「人數加成」（打怪每多一人 +1 靈感、壯膽每多一人 +5 膽量；1 ＝跟真人一樣，0.5 ＝半個人；強度門檻和怪的壓力照常算全部的人，因為他們真的在場）。翊文選保險 A 時設 0.5、maxNpc 設 3；
-    //   on 總開關；maxNpc 每隊最多幾位 NPC（至少要有壹個真人；模擬：帶 2 位在 B2 比真人 2 人隊還好，保險建議 1，等翊文決定）；gift 邀請送的籌碼（進已知世界，來源 npcGift）；
+    // 找 NPC 一起下地下收藏庫（決定 0149，翊文 11-21：NPC 像真人隊友、邀請送 5,000 籌碼給 NPC）。規則 shared/npc/coop.js、shared/coop/npc.js
+    //   on 總開關；maxNpc 每隊最多幾位 NPC（至少要有壹個真人）；gift 邀請送的籌碼（進已知世界，來源 npcGift）；
     //   baseP／routeP／giftP 答應率 ＝ baseP ＋ route.cellar × routeP ＋ gift 給了的 giftP（最多 95、最少 5）；minSan 他的理智低於這個不答應；perDay 壹位 NPC 壹天最多陪幾趟；
-    //   leaveSan 趟裡他的理智掉到這個以下，說壹句話離隊；stayMin 最久陪多少分鐘（趟太久就放他回去）；startSan 他的起始理智（沒紀錄就用 worldDoc.san.start）；coolMs 被拒絕之後同壹位館友再邀同壹位要等多久
-    coopNpc: { on: true, maxNpc: 3, bonusWeight: 1, gift: 5000, baseP: 50, routeP: 5, giftP: 20, minSan: 40, perDay: 2, leaveSan: 25, floorUpSan: 40, stayMin: 20, coolMs: 1800000, coolKeep: 200, ties: [5, 15, 30] },
+    //   stayMin 最久陪多少分鐘（趟太久就放他回去）；startSan 他的起始理智（沒紀錄就用 worldDoc.san.start）；coolMs 被拒絕之後同壹位館友再邀同壹位要等多久
+    coopNpc: { on: true, maxNpc: 3, gift: 5000, baseP: 50, routeP: 5, giftP: 20, minSan: 40, perDay: 2, stayMin: 20, coolMs: 1800000, coolKeep: 200, ties: [5, 15, 30] },
     // 莊家健康度保護（11-14，數值平衡；翊文 11-13『都做』）：預算凍結以後，免費大禮包的錢只能靠玩家輸回來（test/sim/casino/sim_econ_world.cjs：玩家輸回的比例低於約 0.4～0.6，莊家就破產）。
     // 莊家的錢少於 low：每人每天的免費大禮包只發 lowPacks 包；破產中（≤ 0）：只發 brokePacks 包。買來的券、拚經濟抽到的券不受影響。budgetFloor（在 econ 裡）：博物館資金低到這個負數，拚經濟成功完全不撥款。
     packDayCap: 30000000, // 決定 0116：全館大禮包壹天最多付這麼多籌碼，超過的包當天只發 1～3 星

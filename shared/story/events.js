@@ -117,11 +117,11 @@ export function eventsToNotify(list, t, seen) {
 }
 
 // ---------- 一趟 / 一間 記下來的樣子（開始那一刻在活動內，就照這份算到走完） ----------
-// 回傳 { id, kind, title, mult, extra, until }：extra 是多幾趟有獎勵（合作才有），until 是活動結束的毫秒（只給畫面顯示）
+// 回傳 { id, kind, title, mult, extra, until }：extra 是舊的合作地下「多幾趟有獎勵」，現在都是 0，欄位留著（以前記下來的還讀得進來）；until 是活動結束的毫秒（只給畫面顯示）
 export function eventRunOf(ev) {
   if (!ev || !EVENT_KINDS[ev.kind]) return null;
   const c = NUM.events[ev.kind] || {};
-  return { id: ev.id, kind: ev.kind, title: ev.title, mult: c.mult || 1, extra: c.extraTurns || 0, until: ev.end };
+  return { id: ev.id, kind: ev.kind, title: ev.title, mult: c.mult || 1, extra: 0, until: ev.end };
 }
 // 從資料庫讀回來的樣子補好；壞的回傳 null（run.event、房間的 extra.boost 用）
 export function eventRunFix(b) {
@@ -130,8 +130,6 @@ export function eventRunFix(b) {
   return { id: typeof b.id === "string" ? b.id.slice(0, 80) : "", kind: b.kind, title: typeof b.title === "string" ? b.title.slice(0, 40) : "", mult,
     extra: Number.isInteger(b.extra) ? Math.min(1, Math.max(0, b.extra)) : 0, until: Number.isFinite(+b.until) ? +b.until : 0 };
 }
-// 多幾趟有獎勵：上限就是 1 趟（決定 0041），不管資料寫多少
-export const eventExtraTurns = boost => (boost && boost.kind === "coopBoost" && boost.extra > 0 ? 1 : 0);
 // 把一個數字乘上倍率。小數用亂數進位（1 × 1.5 → 一半 1、一半 2，平均 1.5）；沒有活動、倍率 ≤ 1、數字 ≤ 0 就原樣回傳（也不擲骰）
 export function eventScale(boost, n) {
   const m = boost && Number.isFinite(+boost.mult) ? Math.min(5, +boost.mult) : 1;
