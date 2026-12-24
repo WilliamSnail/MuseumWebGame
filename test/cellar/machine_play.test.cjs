@@ -23,6 +23,27 @@ global.document = global.document || { createElement: () => ({ getContext: () =>
   await ok("拉桿：扳完停在右邊，把手變暗；直接擺好的樣子跟扳完一樣", async () => {
     const a = M.makeLever(), b = M.makeLever(), c = g => { const o = []; g.traverse(m => m.isMesh && o.push(m.material.color.getHex(), m.material.emissiveIntensity || 0)); return o; }; const fresh = c(a); await P.playLever({ st, g: a }).pull(); P.playLever({ st, g: b }).rest(true); assert.deepEqual(c(a), c(b)); assert.notDeepEqual(c(a), fresh);
   });
+  const { Group, Vector3 } = await import("three"), near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, a + " 不是 " + b), snd = k => log.push(["snd", k]), world = new Group();
+  await ok("推車：滑到的格數剛好、一直往前、最後才慢下來；撞到的不減速", () => {
+    for (const n of [1, 2, 3, 5]) for (const bump of [false, true]) { const all = P.cartSec(n, bump); near(P.cartAt(all, n, bump), n); near(P.cartAt(0, n, bump), 0); let was = -1; for (let i = 0; i <= 50; i++) { const d = P.cartAt(all * i / 50, n, bump); assert.ok(d >= was); was = d; } }
+    const v = (n, b) => { const s = P.cartSec(n, b); return (P.cartAt(s, n, b) - P.cartAt(s - 0.01, n, b)) / 0.01; }; assert.ok(v(3, false) < 1 && v(3, true) > 8);
+  });
+  await ok("推車演一次：停在對的格子、車身擺正、輪子轉的角度照距離", async () => {
+    const g = M.makeCart(); world.add(g); g.position.set(1, 0, 2); const p = P.playCart({ st, view, g, snd }); let a = 0; const real = g.userData.m.spin; g.userData.m.spin = v => { a = v; real(v); }; let hits = 0; await p.roll([-1, 0], 3, { bump: true, hit: () => hits++ });
+    assert.deepEqual([g.position.x, g.position.z, g.rotation.x, g.rotation.z, hits], [-2, 2, 0, 0, 1]); near(Math.abs(a), 3 / 0.125); p.free();
+  });
+  await ok("書架：四個方向都倒平，木楔不見，書停在自己那格；下一座等前一座倒平才開始", async () => {
+    for (const dir of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const mk = () => { const g = M.makeShelf(); world.add(g); return { g, play: P.playShelf({ st, view, g, snd }) }; }, a = mk(), b = mk(), bk = M.makeBooks(); bk.position.set(dir[0] * 2, 0, dir[1] * 2); world.add(bk); const order = [];
+      await P.fallRow(st, [{ play: a.play, books: [bk], hit: () => order.push("a") }, { play: b.play, hit: () => order.push("b") }], dir);
+      assert.deepEqual(order, ["a", "b"]); assert.ok(!a.g.userData.m.wedge.visible); assert.deepEqual([bk.position.x, bk.position.y, bk.position.z, bk.scale.x, bk.scale.y, bk.visible], [dir[0] * 2, 0, dir[1] * 2, 1, 1, true]);
+    }
+  });
+  await ok("方木台：上面的四個順時針各換一格，高度不變；轉四次回到原位；第二次用完箭頭換成暗的", async () => {
+    const g = M.makeDeck(); world.add(g); g.position.set(-0.5, 0, 0); g.updateWorldMatrix(true, false); const d = P.playDeck({ st, view, g, snd }), at4 = [[-1, -0.5], [0, -0.5], [0, 0.5], [-1, 0.5]], rs = at4.map(([x, z]) => { const o = new Group(); o.position.set(x, 0.1, z); return o; }), top = g.userData.m.deck.material[2], lit = top.map;
+    await d.turn({ riders: rs }); rs.forEach((o, i) => { const [x, z] = at4[(i + 1) % 4]; near(o.position.x, x); near(o.position.z, z); near(o.position.y, 0.1); assert.equal(o.rotation.y, 0); }); assert.equal(top.map, lit); near(g.userData.m.deck.rotation.y, -Math.PI / 2);
+    await d.turn({ riders: rs, last: true }); assert.notEqual(top.map, lit); await d.turn({ riders: rs }); await d.turn({ riders: rs }); rs.forEach((o, i) => { near(o.position.x, at4[i][0]); near(o.position.z, at4[i][1]); }); near(P.deckAt(1).turn, 1); near(P.deckAt(1).lift, 0);
+  });
   await ok("聲音的名字都在地下的聲音表裡", () => { const src = require("fs").readFileSync(path.join(__dirname, "../../web/src/rooms/cellar/board_ui.js"), "utf8"); for (const k of new Set(log.filter(x => x[0] === "snd").map(x => x[1]))) assert.ok(new RegExp(`["\\s{]${k}"?: `).test(src), k); });
   console.log(`machine_play.test：${n} 過，0 沒過`);
 })().catch(e => { console.error(e); process.exit(1); });

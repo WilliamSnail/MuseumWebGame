@@ -4,9 +4,12 @@
 //    playHang(o)    .drop({ hit })  先震壹下，繩子抽上去，框掉下來，落地彈壹下、揚灰、鏡頭震壹下
 //                   .warn(要不要)  拉了、還沒掉：影子變紅，跟牠要打的紅線不壹樣（虛線的框、沒有斜線）
 //                   .rest(掉了沒)  直接擺好；.free() 收掉
-//    o：{ st 畫布, view 地圖, snd(名字), g 機關（makeLever、makeHang 做的，放在 view.world 裡） }
+//    playShelf(o)   .fall([左右, 前後], { books, hit })  木楔彈掉，先慢後快倒下去，書撒到後面幾格；fallRow(st, list, dir) 壹座接壹座
+//    playCart(o)    .roll([左右, 前後], 幾格, { bump, hit })  直直滑過去，輪子照走的距離轉；撞到東西就停住往前頓壹下
+//    playDeck(o)    .turn({ riders, last, hit })  浮起來壹點、順時針轉四分之壹圈、放下去；上面的跟著轉，臉不轉
+//    o：{ st 畫布, view 地圖, snd(名字), g 機關（board_machine.js 的 make…() 做的，放在 view.world 裡） }
 //  每個動作都回傳 Promise，演完才算完。hit 是框碰到地板的那壹刻：疼、扣不安都等到那時候才演。
-//  hangAt、pullAt 是純算的，測試直接跑。
+//  …At 是純算的，測試直接跑。
 // ================================================================
 import { Mesh, MeshBasicMaterial, Vector3 } from "three";
 import { canvasOf, linear, plane, texOf } from "./gl_kit.js";
@@ -53,5 +56,70 @@ export function playHang({ st, view, g, snd = () => {} }) {
       rest(true); await Promise.all(jobs);
     },
     free() { view.alive.delete(idle); pic.dispose(); hot.material.dispose(); g.remove(hot); },
+  };
+}
+
+// ---------- 書架 ----------
+export const SHELF = { sec: 0.45, late: 0.12, spill: 0.28 }; // 壹座倒下來、下壹座晚多久開始、書撒到下壹格
+export const leanAt = t => clamp(t) ** 2.4; // 先慢後快
+export function playShelf({ st, view, g, snd = () => {} }) {
+  const m = g.userData.m, chips = m.wedge.children.map(o => ({ o, p: o.position.clone() })); let down = false;
+  const home = () => chips.forEach(({ o, p }) => { o.position.copy(p); o.rotation.set(0, 0, 0); });
+  // 兩塊紅木楔往前面兩邊彈出去，掉到地上就不見
+  const kick = () => st.run(0.42, (e, t) => { m.wedge.visible = t < 1; chips.forEach(({ o, p }, i) => { const q = i ? 1 : -1; o.position.set(p.x + q * 0.55 * t, Math.max(0.05, p.y + 1.5 * t - 2.1 * t * t), p.z + 0.5 * t); o.rotation.set(t * 7, 0, -q * t * 9); }); }, linear).then(home);
+  return {
+    rest(on, dir) { down = !!on; m.set(down ? 1 : 0, dir); st.kick(); },
+    // dir：[左右, 前後]。books：倒出來的書（makeBooks），照遠近排好、已經放在它要去的那格
+    async fall(dir, { books = [], hit = () => {} } = {}) {
+      if (down) return; down = true; snd("box-lock"); const out = kick(), [x, z] = dir; books.forEach(b => { b.visible = false; });
+      await st.run(SHELF.sec, (e, t) => { const fly = m.wedge.visible; m.set(leanAt(t), dir); m.wedge.visible = fly; }, linear);
+      m.set(1, dir); snd("fall"); hit(); const near = g.position.clone().add(new Vector3(x, 0, z)), jobs = [out, view.shake(0.1, 0.28)];
+      for (const q of [-1, 0, 1]) jobs.push(view.burst(g.parent.localToWorld(new Vector3(near.x + x * 0.4 + z * q * 0.4, 0.1, near.z + z * 0.4 + x * q * 0.4)), { n: 9, color: q ? "#cdb893" : "#a5713f", up: 1.5, speed: 1.2, size: 0.13, sec: 0.55 }));
+      books.forEach((b, i) => { const to = b.position.clone(), from = i ? books[i - 1].position.clone() : near; b.visible = true; b.scale.setScalar(0.01); jobs.push(st.run(SHELF.spill + i * 0.12, (e, t) => { const k = clamp((t * (SHELF.spill + i * 0.12) - i * 0.12) / SHELF.spill), s = 0.55 + 0.45 * k; b.visible = k > 0; b.position.lerpVectors(from, to, k); b.position.y = to.y + 0.3 * Math.sin(Math.PI * k); b.scale.set(s, Math.max(0.05, k), s); }, linear).then(() => { b.position.copy(to); b.scale.setScalar(1); b.visible = true; })); });
+      await Promise.all(jobs);
+    },
+  };
+}
+// 骨牌：list 是照順序倒的 [{ play, books, hit }]，前壹座倒平以後，下壹座再晚壹點點開始
+export async function fallRow(st, list, dir) { const all = []; for (const { play, ...o } of list) { let land; const hit = new Promise(r => { land = r; }); all.push(play.fall(dir, { ...o, hit() { if (o.hit) o.hit(); land(); } }).then(land)); await hit; if (all.length < list.length) await st.run(SHELF.late, () => {}, linear); } await Promise.all(all); }
+
+// ---------- 推車 ----------
+export const CART = { cell: 0.12, slow: 0.15, nod: 0.22 };
+// 要滑 n 格的車，第幾秒滑到幾格。撞到東西的（bump）不減速，直接停
+export const cartSec = (n, bump) => (bump ? n * CART.cell : Math.max(0, n - CART.slow / CART.cell / 2) * CART.cell + CART.slow);
+export function cartAt(sec, n, bump) { const all = cartSec(n, bump), s = Math.max(0, Math.min(all, sec)), v = 1 / CART.cell; if (bump) return s * v; const a = all - CART.slow; if (s <= a) return s * v; const u = s - a; return a * v + v * u - v * u * u / 2 / CART.slow; }
+export function playCart({ st, view, g, snd = () => {} }) {
+  const m = g.userData.m, R = 0.125; let base = 0, was = null, busy = false;
+  const idle = (t, k) => { if (busy) { was = null; return; } if (was !== null) base += Math.max(0, Math.min(0.2, t - was)) * 0.7 * k; was = t; m.spin(base); }; // 停著的時候輪子慢慢轉
+  view.alive.add(idle);
+  return {
+    // dir：[左右, 前後]，n：滑幾格，bump：最後撞到東西。hit 是撞到（或停下來）的那壹刻
+    async roll([x, z], n, { bump = false, hit = () => {} } = {}) {
+      busy = true; const a = g.position.clone(), b0 = base, way = x || z, sec = cartSec(n, bump); snd("swing");
+      await st.run(sec, (e, t) => { const d = cartAt(t * sec, n, bump); g.position.set(a.x + x * d, a.y, a.z + z * d); base = b0 - way * d / R; m.spin(base); }, linear);
+      g.position.set(a.x + x * n, a.y, a.z + z * n); hit(); if (bump) snd("fall"); const jobs = [];
+      if (bump) { const p = g.parent.localToWorld(new Vector3(g.position.x + x * 0.5, 0.2, g.position.z + z * 0.5)); jobs.push(view.shake(0.07, 0.22), view.burst(p, { n: 9, up: 1.2, speed: 1.1, sec: 0.45 })); }
+      const n0 = bump ? 0.2 : 0.06; await st.run(CART.nod, (e, t) => { const k = n0 * Math.sin(Math.PI * t) * (1 - t * 0.4); g.rotation.set(z * k, 0, -x * k); }, linear); // 車身往前頓壹下
+      g.rotation.set(0, 0, 0); await Promise.all(jobs); busy = false;
+    },
+    free() { view.alive.delete(idle); },
+  };
+}
+
+// ---------- 方木台 ----------
+export const DECK_SEC = 0.6;
+// 第幾成的時候：turn 轉了幾成（0～1）、lift 浮起來多高
+export function deckAt(t) { t = clamp(t); const u = clamp((t - 0.15) / 0.7), up = Math.min(clamp(t / 0.15), clamp((1 - t) / 0.15)); return { turn: u * u * (3 - 2 * u), lift: 0.09 * up * (2 - up) }; }
+export function playDeck({ st, view, g, snd = () => {} }) {
+  const m = g.userData.m; let times = 0; // 轉過幾次：木紋的方向也留著，不會跳回去
+  return {
+    rest(n = 0) { times = n; m.set(n); m.dim(n >= 2); st.kick(); },
+    // riders：站在上面的（佩佩、牠、燈、地上的東西），畫面上的位置跟著轉，臉不轉。last：這是最後壹次，箭頭變暗
+    async turn({ riders = [], last = false, hit = () => {} } = {}) {
+      const c = g.getWorldPosition(new Vector3()), from = riders.map(o => o.position.clone()); snd("box-lock");
+      await st.run(DECK_SEC, (e, t) => { const { turn, lift } = deckAt(t), a = -turn * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a); m.set(times + turn); m.deck.position.y = lift; riders.forEach((o, i) => { const p = from[i], x = p.x - c.x, z = p.z - c.z; o.position.set(c.x + x * cs + z * sn, p.y + lift, c.z - x * sn + z * cs); }); }, linear);
+      times++; m.set(times); m.deck.position.y = 0; if (last) m.dim(true); snd("fall"); hit();
+      await Promise.all([view.shake(0.05, 0.18)].concat([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => view.burst(g.localToWorld(new Vector3(x, 0, z)), { n: 5, up: 0.8, speed: 0.8, size: 0.11, sec: 0.4 }))));
+    },
   };
 }
