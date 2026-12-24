@@ -161,6 +161,19 @@ T("架上價：七天同一個固定的價，景氣、搶手、藝術市場、�
   const worst = { econ: { b: -1 }, art: { own: { a: 9999 } } };
   assert.ok(G.casArtSellPrice(G.casArtPrice(it, "a", add(DAY, C.shelfDays - 1), worst)) <= G.casArtShelfPrice(it, "a", DAY, worst) * 1.02, "藝術市場沒推的時候幾乎賺不到");
 });
+T("架上價：藝術市場推滿時買了馬上賣回會賺，最多大約一成（翊文 12-24 選的，不是漏洞，不要補）", G => {
+  const C = G.NUM.art; G.casArtSecret("sim");
+  let best = 0;
+  for (let k = 0; k < 500; k++) {
+    const it = { tier: 1, date: add(DAY, k % 100) }, id = "p" + k, paid = G.casArtShelfPrice(it, id, it.date, null);
+    for (let i = 0; i < C.shelfDays; i++) {
+      const h = { econ: { b: -1 }, mk: { e: { arts: 1 } }, art: { own: { [id]: 99 } } };
+      best = Math.max(best, G.casArtSellPrice(G.casArtPrice(it, id, add(it.date, i), h)) / paid);
+    }
+  }
+  assert.ok(best > 1, "推滿時賺得到（知道的）：" + best);
+  assert.ok(best <= 1.13, "但最多大約一成；超過代表某個加成調大了，要重問翊文：" + best);
+});
 T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒展出的不在清單", G => {
   const s = fresh(G), book = G.casArtBookFix(null);
   assert.ok(G.casArtBuy(s.w, s.house, s.P, work("a"), DAY).ok);
