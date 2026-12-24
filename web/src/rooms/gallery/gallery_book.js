@@ -52,7 +52,7 @@ const to = p => go("gallery", Object.assign({ tab: "book" }, p), { action: false
 const thumb = x => h("i", { class: "gk-pic", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" });
 const owners = x => x.names.map(n => n.name + (x.copies > 1 ? `（第 ${n.no} 份）` : "")).concat(x.unknown ? [`沒記到名字的館友${x.unknown > 1 ? ` ${x.unknown} 位` : ""}`] : []).join("、");
 const npcText = x => (x.npc || "館外的收藏家") + (x.npcUnit ? `（${whName(x.npcUnit)}）` : "");
-export const whereText = x => (x.where === "shelf" ? shelfText(x.date) : x.where === "auction" ? "拍賣中" : x.where === "player" ? `在${owners(x)}手上` : x.where === "npc" ? `在${npcText(x)}手上` : "在館方庫房，現在不賣");
+export const whereText = x => (x.where === "shelf" ? shelfText(x.date) : x.where === "auction" ? "拍賣中" + (x.names.length ? `，${owners(x)}的` : x.npc ? `，${x.npc}的` : "") : x.where === "player" ? `在${owners(x)}手上` : x.where === "npc" ? `在${npcText(x)}手上` : "在館方庫房，現在不賣");
 
 // 買得到的才有：架上的是「買下 多少錢」，拍賣中的是「去看拍賣」
 const buyBox = (x, leave) => (x.where === "shelf" ? artPriceTag(x.id) : x.where === "auction" ? mk("gw-price", btn("去看拍賣", () => { if (leave) leave(); go("gallery", { tab: "auction" }, { action: false }); }, "small")) : null);

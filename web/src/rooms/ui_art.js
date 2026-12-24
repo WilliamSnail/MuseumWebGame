@@ -227,14 +227,14 @@ export function auctionPane() {
     // 範圍要跟伺服器一樣（shared/casino/auction.js 的 casAucRange）：下限進位、上限不超過現價加溢價上限、都照 unit 進位（11-14 測試：畫面寫 200.24 萬，伺服器要 200.3 萬）
     const unit = NUM.auction.unit || 1000, prem = A.premiumDay || NUM.auction.premiumDay;
     const lo = pick ? Math.ceil(pick.price * (A.floorPct || 80) / 100 / unit) * unit : 0, hi = pick ? Math.floor(Math.min(pick.price * (A.ceilPct || 150) / 100, pick.price + prem) / unit) * unit : 0;
-    const resv = h("input", { type: "number", inputmode: "numeric", class: "gal-in", min: String(lo), step: String(NUM.auction.unit || 1000), placeholder: "底價", value: aucForm.reserve === "" ? "" : String(aucForm.reserve), "aria-label": "底價", onInput: e => { aucForm.reserve = e.target.value === "" ? "" : Number(e.target.value); } });
+    const resv = h("input", { type: "number", inputmode: "numeric", class: "gal-in", min: String(lo), step: String(NUM.auction.unit || 1000), placeholder: "底價", value: aucForm.reserve === "" ? "" : String(aucForm.reserve), "aria-label": "底價", onInput: e => { aucForm.reserve = e.target.value === "" ? "" : Number(e.target.value); setRange(); } });
     const range = h("p", { class: "gal-range" });
-    const setRange = () => { range.textContent = pick ? aucFill(CAS_AUC.priceRange, { lo: A.floorPct || 80, hi: A.ceilPct || 150, a: casNum(lo), b: casNum(hi) }) : "先選壹幅收藏的畫。"; };
-    setRange();
+    const setRange = () => { range.textContent = pick ? aucFill(CAS_AUC.priceRange, { lo: A.floorPct || 80, hi: A.ceilPct || 150, a: casNum(lo), b: casNum(hi) }) + (aucForm.reserve > 0 ? aucFill(CAS_AUC.listNet, { net: casNum(aucForm.reserve - Math.floor(aucForm.reserve * (A.feePct || NUM.auction.feePct) / 100)), back: casNum(pick.sellPrice) }) : "") : "先選壹幅收藏的畫。"; }; // 底價低的話，賣掉可能比直接賣回拿得少：兩個數字放在壹起（12-24 好不好玩審查）
     const sel = h("select", { class: "gal-in", "aria-label": "選壹幅自己的畫", onChange: e => { aucForm.listId = e.target.value; const m = mine.find(x => x.id === e.target.value); aucForm.reserve = m ? Math.floor(m.price) : ""; rerenderAuc(); } },
       h("option", { value: "" }, mine.length ? "選壹幅自己的畫……" : "沒有可以拍的畫"), mine.map(m => h("option", Object.assign({ value: m.id }, m.id === listId ? { selected: "" } : {}), `${m.title}（${m.tierName}）`)));
     const canList = !!pick && A.listLeft > 0 && aucForm.reserve !== "" && aucForm.reserve >= lo && aucForm.reserve <= hi && !aucBusy;
     if (pick && aucForm.reserve === "") { aucForm.reserve = Math.floor(pick.price); resv.value = String(aucForm.reserve); }
+    setRange();
     box.replaceChildren(
       aucMsg && aucMsg.text && !onCard ? h("p", { class: "gal-msg " + aucMsg.tone, role: "status" }, aucMsg.text) : null,
       h("div", { class: "gal-lots" }, open.length ? open.map(lot) : h("p", { class: "gal-empty" }, aucFill(CAS_AUC.rule, { days: NUM.auction.closeDays, hour: NUM.auction.closeHour, lo: A.floorPct || 80, hi: A.ceilPct || 150, fee: A.feePct || NUM.auction.feePct, age: A.minAge || NUM.auction.minAge }))),
