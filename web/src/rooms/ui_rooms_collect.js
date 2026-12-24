@@ -30,6 +30,8 @@ import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { isUsedHat } from "../../../shared/social/hatcraft.js";
 import { STAR_ASK, codexWall, starRow, wallCard } from "./ui_codex_wall.js";
+import { codexThemeView, viewToggle } from "./ui_codex_themes.js";
+import { codexViewOf, themeClaim } from "../../../shared/core/codex_themes.js";
 import { hatSwapButton } from "../panels/ui_hatswap.js"; // 換帽子（決定 0231）
 import { pnmBlock } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
 
@@ -130,6 +132,7 @@ SCREENS.pillow = (root, params = {}) => {
 // ---------- 8 委託櫃台 ----------
 export const KIND_NAME = { precise: "很精準", vague: "模糊", riddle: "謎語", pillow: "抱枕" };
 export const QUEST_STARS = { precise: 3, riddle: 2, pillow: 2, vague: 1 };
+document.addEventListener("newday", () => { if (UI.screen === "commission") rerender(); }); // 開著過了早上五點：換成今天的委託（boot.js 的 tick 會叫）
 SCREENS.commission = root => {
   const list = dailyCommissions(P, P.day.date);
   const board = h("div", { class: "cm-board" });
@@ -272,7 +275,8 @@ export function noteCard(c, i) {
   // 按委託單（或上面那顆鈕）：手上沒有拿著收藏，就打開大格子挑（12-23）。要排在 placeTarget 前面：它交完會把手上的清掉
   if (!c.done) card.addEventListener("click", () => { if (!UI.held) pickFor(c, give); });
   const give = item => {
-    const r = deliver(P, i, item);
+    const r = deliver(P, i, item, c.id);
+    if (r.turned) { note(r.reason, "neutral"); if (UI.screen === "commission") rerender(); return true; } // 換日了：關掉挑選的格子，畫面換成今天的
     if (r.ok && r.skill) note(`說服 ${r.skill.roll.total} ≤ ${r.skill.target}？${r.skill.success ? "成功：賞金多三成" : "沒談成，照原價"}`, r.skill.success ? "good" : "neutral");
     if (r.ok && r.line) later(() => regularDone(r.line, r.comment), 1500); // 等委託單飛走、畫面重畫完才跳
     if (!r.ok) { snd("error"); note(r.reason, "bad"); card.classList.remove("nope"); void card.offsetWidth; card.classList.add("nope"); return false; }
@@ -333,6 +337,8 @@ SCREENS.codex = (root, params) => {
     // 佩佩：ui_codex_wall.js 的牆。失敗作：小格子（沒有稀有度，壹種長相壹格）
     const stage = h("div", { class: "codex-stage" });
     let wall = null;
+    const view = UI.codexView = codexViewOf(UI.codexView, params), theme = !failed && view === "theme";
+    const toggle = failed ? null : viewToggle(theme ? "theme" : "all", v => { UI.codexView = v; delete params.beyond; delete params.at; rerender(); }); // 自己按了就照按的：「要看某一格」的參數拿掉
     if (failed) {
       const own_ = new Set(Object.keys(P.failed).map(fromKey).filter(p => p && !DECO_CATS.some(c => filt[c] && p[c] !== filt[c])).map(coreKey));
       let shown = 0, own = 0, html = "";
@@ -350,17 +356,19 @@ SCREENS.codex = (root, params) => {
     } else {
       root.classList.add("cxw-room");
       const due = progressEvents(P); if (due.length) { persist(); later(() => showEvents(due), 0); } // 改版前就滿的小頁：進來就發
-      wall = codexWall({ params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) /* 手機：再點同一格收起說明牌 */, beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
+      const claim = id => { const r = themeClaim(P, id); if (!r.ok) return; persist(); rerender(); later(() => showEvents(r.events.concat(progressEvents(P))), 0); };
+      wall = theme ? codexThemeView({ toggle, claim, show: pick => showCodexCell(detail, pick, false), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) })
+        : codexWall({ toggle, params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) /* 手機：再點同一格收起說明牌 */, beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
       stage.append(wall.el);
     }
     // 篩選：整條是壹顆銅牌按鈕，寫現在篩了什麼；點開才是整排選項（翊文 11-13：可以展開的東西要看得出能展開）
     const nowFilter = [failed || !filt.star ? null : STAR_ASK.find(x => x[0] === filt.star)[1], ...CATS.map(c => c !== ROLLED && filt[c])].filter(Boolean).join("、") || "全部（沒有篩）";
-    const filterBox = h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
+    const filterBox = theme ? null : h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
       h("summary", null, h("b", null, "篩選"), h("span", { class: "codex-filter-now" }, nowFilter), h("span", { class: "codex-filter-more" }, "點開 ▾"), h("span", { class: "codex-filter-less" }, "收起來 ▴")), chips);
     root.append(h("div", { class: "onescreen-main" },
       stage,
       h("aside", { class: "onescreen-side" }, filterBox, detail)));
-    const jumped = params.beyond || params.at; // 從書點過來、換完帽子回來：先讓他看那壹格，改版卡下次再說
+    const jumped = theme || params.beyond || params.at; // 從書點過來、換完帽子回來：先讓他看那壹格，改版卡下次再說
     if (wall) { wall.start(); if (!jumped) later(() => wallCard(), 0); }
   } else if (tab === "repaired") {
     const list = collectionItems("repaired");

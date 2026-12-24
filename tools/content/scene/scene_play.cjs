@@ -30,9 +30,9 @@ function play(G, sc, plan, stage, n, noise, bag = []) {
   }
   return s;
 }
-function trial(G, sc, plan, stage, runs, noise, bag) {
+function trial(G, sc, plan, stage, runs, noise, bag, from = 0) {
   const t = { win: 0, rounds: 0, san: 0, down: 0, acts: {}, how: {} };
-  for (let i = 0; i < runs; i++) { const s = play(G, sc, plan, stage, i, noise ? 24 : 0, bag), w = s.over === "win"; t.win += w; t.rounds += s.round; t.san += s.players[0].san0 - s.players[0].san; t.down += G.bdUs(s).filter(u => u.down).length; const h = w ? s.how : s.over; t.how[h] = (t.how[h] || 0) + 1; for (const k in s.used || {}) if (k !== "walk") t.acts[k] = (t.acts[k] || 0) + s.used[k]; }
+  for (let i = from; i < from + runs; i++) { const s = play(G, sc, plan, stage, i, noise ? 24 : 0, bag), w = s.over === "win"; t.win += w; t.rounds += s.round; t.san += s.players[0].san0 - s.players[0].san; t.down += G.bdUs(s).filter(u => u.down).length; const h = w ? s.how : s.over; t.how[h] = (t.how[h] || 0) + 1; for (const k in s.used || {}) if (k !== "walk") t.acts[k] = (t.acts[k] || 0) + s.used[k]; }
   ["win", "rounds", "san", "down"].forEach(k => { t[k] /= runs; }); return t;
 }
 module.exports = { DEMO, crewOf, play, trial, PLANS, clearCrew: () => crewCache.clear() }; // clearCrew：改了 NUM.cellarBoard 之後要清掉
@@ -41,5 +41,5 @@ if (require.main === module) {
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, file = a[0] && !a[0].startsWith("--") ? a[0] : null, G = load(), runs = +val("--runs", 40), st = val("--stage", "all"), nz = val("--noise", "both"), plans = val("--plan", "") ? [val("--plan")] : PLANS;
   let sc = file ? JSON.parse(require("fs").readFileSync(file, "utf8")) : DEMO; sc = sc.scene || sc; const bad = G.scCheck(sc); if (bad.length) { console.error("格式有問題：\n  " + bad.join("\n  ")); process.exit(1); }
   console.log(`${sc.title}：每格 ${runs} 場（程式玩的，不是真人）`);
-  for (const stage of st === "all" ? Object.keys(STAGES) : [st]) for (const noise of nz === "both" ? [1, 0] : [+nz]) for (const plan of plans) { const t = trial(G, sc, plan, stage, runs, noise, val("--bag", "") ? val("--bag").split(",") : []), n = Object.values(t.acts).reduce((x, y) => x + y, 0); console.log(`${STAGES[stage]}　${noise ? "普通玩家" : "很會算的"}　${NAMES[plan]}：過 ${Math.round(t.win * 100)}%　${t.rounds.toFixed(1)} 回合　理智 −${t.san.toFixed(1)}　蹲下 ${t.down.toFixed(1)}　｜${Object.entries(t.acts).sort((x, y) => y[1] - x[1]).map(([k, v]) => k + Math.round(100 * v / n) + "%").join(" ")}　｜${JSON.stringify(t.how)}`); }
+  for (const stage of st === "all" ? Object.keys(STAGES) : [st]) for (const noise of nz === "both" ? [1, 0] : [+nz]) for (const plan of plans) { const t = trial(G, sc, plan, stage, runs, noise, val("--bag", "") ? val("--bag").split(",") : [], +val("--from", 0)), n = Object.values(t.acts).reduce((x, y) => x + y, 0); console.log(`${STAGES[stage]}　${noise ? "普通玩家" : "很會算的"}　${NAMES[plan]}：過 ${Math.round(t.win * 100)}%　${t.rounds.toFixed(1)} 回合　理智 −${t.san.toFixed(1)}　蹲下 ${t.down.toFixed(1)}　｜${Object.entries(t.acts).sort((x, y) => y[1] - x[1]).map(([k, v]) => k + Math.round(100 * v / n) + "%").join(" ")}　｜${JSON.stringify(t.how)}`); }
 }

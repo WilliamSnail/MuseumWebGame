@@ -320,6 +320,15 @@ T("試煉房間：沒過不算次數，還可以再試；過了這週不能再�
   G.ensureDay(P, "2026-11-16"); // 下週一
   assert.strictEqual(G.trialState(P, r.id).state, "open");
 });
+T("試煉房間：星期一五點前出發、五點後才過關，算出發那週；新的壹週還能再去（12-25）", G => {
+  const P = fresh(G), keys = team3(G, P), r = firstTrial(G), SUN = "2026-11-15", MON = "2026-11-16", win = () => { const f = G.cellarApply(P, { room: G.currentRoom(P), choice: r.choices[0], type: "skill", success: true }); G.cellarAdvance(P); return f.trial; };
+  P.cellar.best = r.floor; G.ensureDay(P, SUN);
+  assert.ok(G.startTrial(P, r.id, keys, SUN).ok); G.ensureDay(P, MON); // 題目還開著，換週了
+  assert.ok(win(), "過關照樣成長"); assert.strictEqual(G.trialState(P, r.id).state, "open", "這週的還在");
+  assert.ok(!G.startTrial(P, r.id, keys, SUN).ok, "上週的用掉了");
+  assert.ok(G.startTrial(P, r.id, keys, MON).ok); assert.ok(win()); assert.strictEqual(G.trialState(P, r.id).state, "done");
+  assert.ok(!G.startTrial(P, r.id, keys, SUN).ok, "這週拿過了，上週出發的不能再補壹次"); assert.strictEqual(G.trialState(P, r.id).state, "done", "這週的紀錄沒有被蓋掉");
+});
 T("試煉房間：換人不會多拿；躺平、毛帽不回理智；技能到上限不用進去；自由模式、還沒有技能不行", G => {
   const P = fresh(G), r = firstTrial(G);
   const keys = [give(G, P, { 顏色: "紅", 姿勢: "躺平" }), give(G, P, { 顏色: "綠", 帽子: "毛帽" }), give(G, P, { 顏色: "黃" })];

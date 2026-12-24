@@ -91,7 +91,7 @@ function nextFlag(hs) {
 // ---------- 留言簿：三頁 ----------
 export function visitorCard(v) {
   const full = v.full ? `今天的靈感滿 ${NUM.visitorInspDay} 了` : "";
-  return say(v.story ? v.text : `「${v.text}」`, v.crowd ? `散客　${crowdText({ label: v.who, n: v.crowd })}` : v.who, v.gain ? `+${v.gain} 靈感` : full, v.story ? "story" : "");
+  return say(v.story ? v.text : `「${v.text}」`, v.crowd ? `${v.group && v.group !== v.who ? v.who + "・" : ""}散客　${crowdText({ label: v.group || v.who, n: v.crowd })}` : v.who, v.gain ? `+${v.gain} 靈感` : full, v.story ? "story" : "");
 }
 function visitorsPage() {
   const log = P.visitorLog;
@@ -169,7 +169,7 @@ const narrow = () => matchMedia("(max-width: 1250px), (max-height: 700px)").matc
 let picked = null; // 點到的那壹座："main:2"
 function label(it) {
   const nm = it.kind === "pepe" ? pepeNm(it.key) : null, t = itemTitle(it);
-  return { lie: it.kind !== "pillow" && it.pick.姿勢 === "躺平", html: itemHTML(it, it.kind === "pepe" ? { fx: true } : {}), name: t, tip: nm && nm.name ? `${nm.name}（${t}）` : t,
+  return { soft: it.kind === "pillow", lie: it.kind !== "pillow" && it.pick.姿勢 === "躺平", html: itemHTML(it, it.kind === "pepe" ? { fx: true } : {}), name: t, tip: nm && nm.name ? `${nm.name}（${t}）` : t,
     title: [nm && nm.name ? nm.name : (nm && nm.blank && pnmPlate(it.key, { mini: true })) || (it.kind === "pillow" ? t : plateText(t)), nm && nm.stamp ? pnmStamp() : null],
     sub: it.kind === "pillow" ? describePillow(it.key).printed : [rdot(it.kind === "failed" ? FAILED : it.pick[ROLLED]), " ", it.kind === "failed" ? "失敗作" : it.pick[ROLLED]] };
 }

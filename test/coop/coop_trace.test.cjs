@@ -85,6 +85,15 @@ T("新的地下的場景也有牌子和影子：認不認得由伺服器給 plac
   assert.ok(G.signProblem("r-1a", "ahead", "東西"), "伺服器不認得就不行"); assert.strictEqual(G.signProblem("r-1a", "ahead", "東西", { title: "舊海報牆", floor: 1 }), null); assert.ok(G.signProblem("r-1a", "ahead", "亂寫", { title: "舊海報牆", floor: 1 }));
   assert.deepStrictEqual(J(G.newShadow({ nick: "小明", room: "r-1a", choice: 1, now: NOW, place: { title: "舊海報牆", floor: 1 } })), { nick: "小明", room: "r-1a", floor: 1, title: "舊海報牆", choice: null, at: NOW });
 });
+T("每天換的那場：牌子的路徑用去掉週名的編號；存檔記的是有週名的，走過沒有要對得上", () => {
+  assert.strictEqual(G.traceRoomKey("2026-W52/s-2026-w52-d4"), "s-2026-w52-d4"); for (const x of ["r-1a", "1a", "s-2026-w52-d4", "", null, undefined, "2026-W52/a/b"]) assert.strictEqual(G.traceRoomKey(x), x === "2026-W52/a/b" ? "a/b" : x); assert.ok(!G.traceSceneId(G.traceRoomKey("2026-W52/a/b")), "拿掉週名還有斜線的：不認得");
+  const c = { cleared: { "1a": 2 }, scenes: { "2026-W52/s-2026-w52-d4": { n: 1 }, "r-1b": { n: 2 }, "r-1c": { n: 0 }, "2026-W52/s-x": null } };
+  for (const x of ["1a", "r-1b", "s-2026-w52-d4"]) assert.ok(G.traceWalked(c, x), x + " 走過了"); for (const x of ["1b", "r-1c", "s-x", "s-2026-w52-d5", "", null]) assert.ok(!G.traceWalked(c, x), x + " 沒走過"); assert.ok(!G.traceWalked(null, "1a")); assert.ok(!G.traceWalked({}, "1a"));
+  // 真的內容：每壹場的編號都做得出牌子的路徑
+  const fs = require("fs"), path = require("path"), dir = path.join(__dirname, "..", "..", "content", "weeks"); let n = 0;
+  for (const w of fs.readdirSync(dir).filter(x => /^\d{4}-W\d{2}$/.test(x))) for (const f of fs.readdirSync(path.join(dir, w)).filter(x => /^d[1-7]\.json$/.test(x))) { const s = JSON.parse(fs.readFileSync(path.join(dir, w, f), "utf8")).cellarScene; if (!s) continue; n++; assert.ok(G.traceSceneId(G.traceRoomKey(`${w}/${s.id}`)), `${w} ${f}：編號 ${s.id} 留不了牌子（小寫、數字、減號，s- 開頭，40 字內）`); }
+  assert.ok(n, "內容裡至少有壹場");
+});
 T("展廳牆上的探險報告：掛上、換壹張、拿下來，拿下來以後還掛得回去（翊文 12-23）", () => {
   const P = { coopReports: [{ id: "a" }, { id: "b" }], hallReport: "a" }, ids = () => { const r = G.hallReports(P); return [r.rep && r.rep.id, J(r.rest.map(x => x.id))]; };
   assert.deepStrictEqual(ids(), ["a", ["b"]]);

@@ -894,7 +894,7 @@ button.st-item { cursor: pointer; }
 .mk-em { color: var(--mk-em, var(--gold-hi)); }
 .mk-good { color: var(--mk-good, #A6E0AE); }
 .mk-bad { color: var(--mk-bad, #F3B3AA); }
-.st-tip, .nb-sheet, .placard { --mk-em: #7A4E12; --mk-good: #2F6E38; --mk-bad: #A8382D; }
+.st-tip, .nb-sheet, .placard, .sp-head, .sp-sec, .sp-line, .sp-review > li { --mk-em: #7A4E12; --mk-good: #2F6E38; --mk-bad: #A8382D; }
 
 /* ---------- 老主顧（委託櫃台上面壹條，翊文 11-13；ui_rooms_collect.js 的 regularsStrip） ---------- */
 .rg-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; padding: 8px 12px; border-radius: 8px; background: rgba(42, 30, 20, .55); border: 1px solid rgba(214, 178, 94, .45); color: #F3E6C4; }

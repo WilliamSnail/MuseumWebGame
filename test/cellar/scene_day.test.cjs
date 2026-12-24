@@ -17,6 +17,13 @@ T("前幾天的任務補做得到：週二還找得到週壹的；記號八週�
 T("這週那樣東西擺進同壹層的常設房：走得到、燈照得到、不會疊在別的東西上；別層的不擺", G => { const W = at(G, week(G), "2026-11-18"), t = G.scWeekThing(W, 3); assert.strictEqual(t.text, "都是濕的。"); for (const base of [G.SCENE_TRY, G.SCENE_DAY]) { const sc = G.scWithThing(base, t), p = sc.put.find(x => x.id === "thing"); assert.ok(p); assert.strictEqual(base.put.some(x => x.id === "thing"), false); assert.deepStrictEqual(J(G.scCheck(sc)), []); } assert.strictEqual(G.scWithThing(G.SCENE_TRY, Object.assign({}, t, { floor: 2 })), G.SCENE_TRY); assert.strictEqual(G.scWithThing(G.SCENE_TRY, null), G.SCENE_TRY); });
 T("檢查：任務不能指到怪物、理智低才看到的、暗處的、不存在的", G => { const d = { cellarScene: J(G.SCENE_DAY) }, bad = (t, x = d) => D.fetchTask(G, Object.assign({ kind: "fetch" }, t), x, { cellarWeek: null }).bad; assert.deepStrictEqual(bad({ at: "glove" }), []); assert.ok(bad({ at: "box" })[0].includes("怪物")); assert.ok(bad({ at: "nope" }).length); assert.ok(bad({ at: "thing" }).length); const low = J(d); low.cellarScene.put.find(p => p.id === "glove").low = true; assert.ok(bad({ at: "glove" }, low)[0].includes("理智低")); const dark = J(d); dark.cellarScene.put.find(p => p.id === "glove").at = [0, 0]; assert.ok(bad({ at: "glove" }, dark).some(m => m.includes("暗處"))); });
 T("檢查：場景沒填完、格式錯會擋；沒寫就沒事", G => { assert.deepStrictEqual(D.dayScene(G, {}).bad, []); assert.deepStrictEqual(D.dayScene(G, { cellarScene: J(G.SCENE_DAY) }).bad, []); const x = J(G.SCENE_DAY); x.open = "待寫（30 字內）"; assert.ok(D.dayScene(G, { cellarScene: x }).bad[0].includes("沒填")); assert.ok(D.dayScene(G, { cellarScene: "x" }).bad.length); const y = J(G.SCENE_DAY); y.put[0].foe = "zzz"; assert.ok(D.dayScene(G, { cellarScene: y }).bad.length); });
+T("跨過早上五點（12-25）：照出發那天找，昨天的每日場景、上禮拜的常設場景都找得到，跟伺服器開的那場壹模壹樣；照今天找就沒有", G => {
+  const lib = week(G), mon = "2026-11-16", at = (d, hm) => G.bpDay(G.bpRunId("p".repeat(12), Date.parse(`${d}T${hm}:00+08:00`))), dayOf = d => G.scOfDay(d < mon ? null : G.storyWeek(lib, d, P0(G)), d);
+  const night = at("2026-11-17", "04:59"), morn = at("2026-11-17", "05:00"); assert.strictEqual(night, mon); assert.strictEqual(morn, "2026-11-17"); const A = dayOf(night), B = dayOf(morn), id = A.day.id; assert.ok(id); assert.ok(G.scFind(A, id), "五點以前出發的找得到"); assert.strictEqual(G.scFind(B, id), null, "五點以後的清單裡沒有昨天那場");
+  let gone = 0; for (const d of ["2026-11-15", mon, "2026-11-17", "2026-11-18"]) { const X = dayOf(d), W = X.W, raw = W && lib.weeks[W.label].days[W.dayNo], o = { data: W ? { days: { [d]: { week: W.label, n: W.dayNo, scene: raw && raw.cellarScene } /* 照 copy_shared 打包的樣子：編號沒有週名 */ }, weeks: { [W.label]: W.cellarWeek } } : {}, today: d }, m = G.weekMonday(d), bases = G.scBases(m, W, G.SCENE_POOL, G.SCENE_FLOORS, d), more = [G.SCENE_DAY].concat(Object.values(G.scGates(m, bases, G.SCENE_POOL, G.SCENE_FLOORS, d)));
+    for (const sc of X.scenes) { const mine = J(G.scFind(X, sc.id)); delete mine.local; delete mine.day; assert.deepStrictEqual(mine, J(G.scTogether(sc.id, Object.assign({ bases, more }, o))), d + " " + sc.id); } if (d < mon) gone = Object.values(X.bases).filter(sc => !G.scFind(A, sc.id)).length; }
+  assert.ok(gone > 0, "星期壹換了常設場景：照今天找，上禮拜的找不到"); assert.strictEqual(G.scFind(A, "沒有這場"), null);
+});
 T("每層壹場示範：格式過、在對的層、名字不重複、三種過法", G => { const l = Object.entries(G.SCENE_FLOORS); assert.strictEqual(l.length, 5); assert.strictEqual(new Set(l.map(([, x]) => x.id)).size, 5); for (const [n, x] of l) { assert.deepStrictEqual(J(G.scCheck(x)), [], x.id); assert.strictEqual(x.floor, +n); assert.deepStrictEqual(J(x.ways.map(w => w.kind)), ["push", "find", "talk"]); } });
 T("每週輪流：輪到哪張底圖就開寫在那張上的場景；沒有人寫就用原來的；劇本指定的主場優先；壹張好幾場照週數輪", G => {
   const F = G.SCENE_FLOORS, mk = (id, base) => Object.assign(J(F[1]), { id, base }), pool = { a: mk("a", "b1-aisle"), b: mk("b", "b1-pipes"), c: mk("c", "b1-pipes") }, at = (m, w, p) => G.scBases(m, w, p || pool, F), mondays = ["2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"];
@@ -43,7 +50,8 @@ T("每天的擺法：每場示範擺到那層每張底圖、連續兩個月都�
 });
 T("壹起下去：伺服器找得到今天的場景，別天的、不認得的開不了；常設場景裡也擺著這週那樣東西，跟網頁壹樣", G => {
   const W = week(G).weeks["2026-W47"].week.cellarWeek, sc = Object.assign(J(G.SCENE_DAY), { id: "s-a" }), o = d => ({ data: { days: { "2026-11-16": { week: "2026-W47", n: 1, scene: sc }, "2026-11-18": { week: "2026-W47", n: 3 } }, weeks: { "2026-W47": W } }, today: d, bases: G.SCENE_FLOORS, more: [G.SCENE_DAY] });
-  assert.strictEqual(G.scTogether("s-a", o("2026-11-16")).title, sc.title); assert.strictEqual(G.scTogether("s-a", o("2026-11-18")), null); assert.strictEqual(G.scTogether("沒有這場", o("2026-11-16")), null); assert.strictEqual(G.scTogether("constructor", o("2026-11-16")), null);
+  const day = G.scTogether("2026-W47/s-a", o("2026-11-16")); assert.deepStrictEqual([day && day.title, day && day.id], [sc.title, "2026-W47/s-a"], "網頁送的編號前面有週名：要認得，回去的編號也要壹樣"); assert.strictEqual(G.scTogether("2026-W46/s-a", o("2026-11-16")), null, "別週的不行"); assert.strictEqual(G.scTogether("2026-W47/s-a", o("2026-11-18")), null, "別天的不行");
+  assert.deepStrictEqual(J(G.scTogether("s-a", o("2026-11-16"))), J(day), "送沒有週名的，回去也是有週名的：每場只用壹種編號"); assert.strictEqual(G.scTogether("s-a", o("2026-11-18")), null); assert.strictEqual(G.scTogether("沒有這場", o("2026-11-16")), null); assert.strictEqual(G.scTogether("constructor", o("2026-11-16")), null);
   const mine = G.scWithThing(G.SCENE_TRY, G.scWeekThing({ cellarWeek: W }, 3)); assert.deepStrictEqual(J(G.scTogether(G.SCENE_TRY.id, o("2026-11-18"))), J(mine)); assert.ok(mine.put.some(p => p.id === "thing")); assert.deepStrictEqual(J(G.scTogether(G.SCENE_FLOORS[3].id, o("2026-11-18"))), J(G.SCENE_FLOORS[3]));
   assert.strictEqual(G.scTogether(G.SCENE_TRY.id, { today: "2026-11-18", bases: G.SCENE_FLOORS }).id, G.SCENE_TRY.id);
 });
@@ -71,5 +79,15 @@ T("擺設（scStray）：最多壹樣、只動可以動的；只到空的地方�
   const sc = G.scDaily(Object.values(G.SCENE_POOL).find(x => x.base === "b1-aisle"), "2026-12-24"), two = open(sc, edge - 1, ["a", "b"]); two.players[1].san = 90; assert.ok(G.scStray(two, "a")); assert.strictEqual(G.scStray(two, "b"), null, "看自己的理智，不看隊友的");
   const wet = G.SCENE_POOL["r-1d"]; assert.ok(wet.put.some(p => p.art === "bucket") && G.scOpen(wet).decor.some(x => x[0] === "bucket"), "躲水那場要有兩個桶子，這條才測得到");
 });
-console.log(`地下跟著劇情：${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+// 真的內容、真的伺服器那支（functions/coop/scenes.js ＋ 打包出來的 shared）：網頁算出來的編號，拿去問伺服器，每壹場都要認得（12-25：編號不壹樣，壹起去不了、沒有海底撈，假資料的測試卻壹直過）
+async function realDays() {
+  const fs = require("fs"), path = require("path"), tmp = require("../tmp_dir.cjs"), G = load(), root = tmp.tmpDir("scene-of-"), weeks = path.join(__dirname, "..", "..", "content", "weeks"), files = {}, P = P0(G);
+  tmp.copyShared(path.join(root, "shared")); fs.writeFileSync(path.join(root, "package.json"), '{ "type": "module" }'); fs.mkdirSync(path.join(root, "coop")); fs.copyFileSync(path.join(__dirname, "..", "..", "functions", "coop", "scenes.js"), path.join(root, "coop", "scenes.js"));
+  const { sceneOf } = await import(require("url").pathToFileURL(path.join(root, "coop", "scenes.js")).href), dates = [];
+  for (const w of fs.readdirSync(weeks).filter(n => /^\d{4}-W\d{2}$/.test(n))) for (const f of fs.readdirSync(path.join(weeks, w)).filter(n => /^(week|d[1-7])\.json$/.test(n))) { const j = files[`${w}/${f}`] = JSON.parse(fs.readFileSync(path.join(weeks, w, f), "utf8")); if (j.cellarScene) dates.push(j.date); }
+  const lib = G.storyLibrary(files); assert.ok(dates.length, "內容裡至少有壹天有每日場景，不然這條什麼都沒測到");
+  for (const d of dates) {
+    const web = J(G.todayOf(G.storyWeek(lib, d, P)).cellarScene), got = sceneOf(web.id, d); assert.ok(got, `${d}：伺服器不認得網頁的編號 ${web.id}`); delete web.local; delete web.day; assert.deepStrictEqual(J(got), web, d + "：兩邊的場景要壹模壹樣"); assert.strictEqual(sceneOf(web.id, G.addDays(d, 1)), null, d + "：隔天就開不了");
+  }
+}
+realDays().then(() => { pass++; }, e => { fail++; console.log("FAIL 真的每日場景，伺服器都認得", "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); }).then(() => { console.log(`地下跟著劇情：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); });

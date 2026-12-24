@@ -24,16 +24,21 @@ const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: 
 const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
 // ---------- 銀行 ----------
-const LATER = "12-24 量過都點得到，下一批再放進平常量"; // 這幾種先點名才量
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
+const OPEN = p => `(await import("/src/core/ui_core.js")).PANELS.${p}();`; // 選單裡的那幾張：直接打開
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
 
 // 展廳：點壹座以後多壹列、打開篩選多兩排，都不能蓋到名牌、擠小佩佩（12-24）
 const hallGrow = (id, named) => [
-  { id, as: id + "+點壹座", ...(named ? { named } : {}), js: run(`await tap(".xh-p.full", "有東西的展台");`, ok(`has(".xh-pick:not([hidden])") || has(".mini-layer")`, "換壹件、拿下來的列")) },
+  { id, as: id + "+點壹座", fresh: true, ...(named ? { named } : {}), js: run(`await tap(".xh-p.full", "有東西的展台");`, ok(`has(".xh-pick:not([hidden])") || has(".mini-layer")`, "換壹件、拿下來的列")) },
   { id, as: id + "+篩選", ...(named ? { named } : {}), js: run(`const tall = () => Math.min(...[...document.querySelectorAll(".xh-p.full .xh-a")].map(e => e.getBoundingClientRect().height));`, `await until(() => has(".xh-p.full .xh-a"), "展台上的佩佩"); const was = tall();`, `await tap(".xh-sift", "篩選");`, ok(`has(".xh-shelf.more .strip-filter")`, "篩選打開"), `await Z(500); if (tall() < was * .8) throw new Error("打開篩選以後，佩佩被擠小了：" + Math.round(was) + " → " + Math.round(tall()));`) },
 ];
+// 地下的「三種過法」：真的走，不塞狀態。step 走壹步（離牠最近的地方；true 只走你），toTurn 走到牠發現你，wide 右邊有沒有直列的清單
+const WAYS_ON = "改到地下最上面那排、第壹次的教學、紙條時點名量";
+const WAYS = [`const B = () => window.__board; await until(() => B() && !B().busy, "棋盤");`, `const open = () => has(".crate-say.ways:not([hidden])"), wide = () => innerWidth >= 900 && innerHeight > 630, idle = () => until(() => !B().busy, "演完");`,
+  `const step = async only => { const s = B().s, f = s.units.find(u => u.side === "foe" && !u.gone), us = s.units.filter(u => u.side === "us" && !u.gone && !u.moved), at = () => JSON.stringify(B().s.units.map(u => [u.x, u.y])), was = at(); const d = (x, y) => Math.abs(x - f.x) + Math.abs(y - f.y), cells = s.map.flatMap((r, y) => [...r].map((_, x) => [x, y])).sort((p, q) => d(...p) - d(...q)); for (const u of only || s.mode === "walk" ? us.filter(u => u.kind === "you") : us) for (const [x, y] of cells) { if (x === u.x && y === u.y) continue; await B().act(u.id, { k: "walk", x, y }); await idle(); if (at() !== was) return true; } return false; };`,
+  `const again = async () => { const old = B(), C = await import("/src/core/ui_core.js"), D = await import("/src/core/ui_dom.js"); D.UI.crateShow = "board"; C.go("crate", {}, { action: false }); await until(() => B() && B() !== old && !B().busy, "重新進場"); }; const toTurn = async () => { for (let i = 0; i < 6 && B().s.mode === "walk"; i++) if (!await step()) break; };`];
 const STATES = [
   TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
   TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
@@ -80,17 +85,23 @@ const STATES = [
   { id: "lobby", q: "mock", as: "lobby+邀請卡", js: run(`const u = await import("/src/panels/ui_party.js"); u.inviteCard({ t: "invited", iid: "mock-inv", kind: "board", from: { id: "u-fu", nick: "阿福" }, expires: Date.now() + 90000 });`, ok(`has(".inv-card", /阿福/)`, "邀請卡"), `document.querySelector(".inv-card").setAttribute("data-only", "1");`) },
   // ---------- 地下 ----------
   { id: "crate:board", as: "crate:board+帽盒", js: run(`await until(() => window.__board && !window.__board.busy, "棋盤");`, `document.querySelector(".crate-hatb").click();`, `await Z(500);`, `document.querySelector(".crate-hats .crate-bagone").click();`, ok(`has(".crate-hats .on")`, "帽盒")) },
+  { id: "crate:board", as: "crate:board+第壹次的過法", named: WAYS_ON, js: run(...WAYS, `localStorage.removeItem("pm4_crate_tips"); await again(); await toTurn();`, `if (wide()) { if (open() || has(".crate-waysb")) throw new Error("右邊有清單，還放了鈕或紙條"); return; }`, `if (!open()) throw new Error("輪到你了，過法的紙條沒有自己打開：" + B().s.mode);`,
+    `{ const y = B().s.units.find(u => u.kind === "you"), p = B().view.at(y.x, y.y), r = document.querySelector(".crate-say").getBoundingClientRect(); if (p[0] > r.left && p[0] < r.right && p[1] > r.top && p[1] < r.bottom) throw new Error("紙條蓋住你站的地方"); }`, `await step(); if (open()) throw new Error("走了壹步，紙條沒有收");`,
+    `await again();`, `await toTurn(); await Z(500); if (B().s.mode !== "turn" || open()) throw new Error("第二場又自己打開了");`, `document.querySelector(".crate-waysb").click();`, ok("open()", "按鈕再打開")) },
+  { id: "crate:board", as: "crate:board+走不通的過法", named: WAYS_ON, js: run(...WAYS, `await toTurn();`, `const you = () => B().s.units.find(u => u.kind === "you"), foe = () => B().s.units.find(u => u.side === "foe" && !u.gone), near = () => Math.abs(you().x - foe().x) + Math.abs(you().y - foe().y) === 1;`,
+    `const talk = () => B().s.ways.find(w => w.kind === "talk"); for (let n = 0; n < 6 && !talk().shut && !B().s.over && !B().s.settled; n++) { if (!near()) { for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (near()) break; await B().act(you().id, { k: "walk", x: foe().x + x, y: foe().y + y }); await idle(); } if (!near()) await step(true); } if (near()) { if (!foe().known) await B().act(you().id, { k: "look", to: foe().id }); else { for (let r = 0; r < 60; r++) { const c = B().trial(you().id, { k: "talk", to: foe().id }, r); if (c.over || c.settled || (c.units.find(u => u.id === foe().id).heard || 0) !== (foe().heard || 0)) continue; const n = JSON.parse(JSON.stringify(B().s)); n.rng = (n.rng + r) | 0; B().s = n; break; } /* 先在副本上試，挑壹個會說不通的，再真的說 */ const roll = B().act(you().id, { k: "talk", to: foe().id }); for (let q = 0; q < 40 && B().busy; q++) { document.querySelector(".crate-stage").dispatchEvent(new Event("pointerdown")); await Z(200); } await roll; } await idle(); } if (talk().shut) break; await B().endTurn(); await B().endTurn(); await idle(); }`,
+    `if (!talk().shut) throw new Error("走了六回合，說話那條還沒有走不通：" + JSON.stringify([B().s.round, B().s.mode, foe() && foe().known, near()]));`, `if (wide()) return; if (!open()) document.querySelector(".crate-waysb").click();`, ok(`open() && has(".crate-say.ways .crate-knowr.shut") && !has(".crate-res")`, "走不通的那條變淡")) },
   { id: "crate:board", as: "crate:board+結果卡", js: run(`const B = await until(() => window.__board && !window.__board.busy && window.__board, "棋盤");`, `await Z(2500);`, `const s = JSON.parse(JSON.stringify(B.s)); s.over = "win"; s.how = "find"; B.s = s; B.finish();`, ok(`has(".crate-res")`, "結果卡")) },
   // ---------- 每天都會按的：選單、公佈欄、館友證後面的頁、展廳（12-24，「做了某件事才長出來」的樣子） ----------
   { id: "lobby", as: "lobby+選單", js: run(`await tap(".menu-btn, .tb-menu", "選單");`, ok(`has("#navDrawer .md-item")`, "選單打開")) },
-  { id: "lobby", as: "lobby+更多", named: LATER, js: run(`if (!has(".st-toggle")) return; await tap(".st-toggle", "更多");`, ok(`has("#status.open")`, "狀態列展開"), `document.querySelector("#status").setAttribute("data-only", "1");`) },
-  { id: "lobby", as: "lobby+公佈欄", named: LATER, js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, ok(`has(".nb-board .nb-slip")`, "公告的清單")) },
+  { id: "lobby", as: "lobby+更多", js: run(`if (!has(".st-toggle")) return; await tap(".st-toggle", "更多");`, ok(`has("#status.open")`, "狀態列展開"), `document.querySelector("#status").setAttribute("data-only", "1");`) },
+  { id: "lobby", as: "lobby+公佈欄", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, ok(`has(".nb-board .nb-slip")`, "公告的清單")) },
   { id: "lobby", as: "lobby+公佈欄內文", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, `await tap(".nb-board .nb-slip", "壹則公告");`, ok(`has(".nb-board .nb-read:not(.empty)")`, "公告的內文")) },
-  ...["背包", "佩佩與書", "展廳", "賭場", "參觀者"].map(n => ({ id: "pass", as: "pass+" + n, named: LATER, js: run(`await byText(".nb-pass .nb-tab", /^${n}/);`, ok(`has(".nb-pass .nb-tab.on", /^${n}/)`, n + "那頁")) })),
+  ...["背包", "佩佩與書", "展廳", "賭場", "參觀者"].map(n => ({ id: "pass", as: "pass+" + n, js: run(`await byText(".nb-pass .nb-tab", /^${n}/);`, ok(`has(".nb-pass .nb-tab.on", /^${n}/)`, n + "那頁")) })),
   ...hallGrow("hall"), ...["silver", "low"].flatMap(c => hallGrow("hall:deco:" + c, "寶箱展台跟平常的展台同壹套樣式，改展廳的版面時點名量")), // 寶箱比較高，牆變矮時容易擠到
-  { id: "hall", as: "hall+拿著壹件", named: LATER, js: run(`const c = await until(() => [...document.querySelectorAll(".xh-shelf .strip-item")].find(e => seen(e) && !e.querySelector(".used, .no")), "沒有展出的收藏"); c.click(); await Z(300);`, ok(`document.body.classList.contains("holding")`, "拿起來"), `await until(() => !document.querySelector(".fx-toast"), "提示走掉");`) },
-  { id: "hall", as: "hall+牆上的畫", named: LATER, js: run(`if (has(".xh-tiles button")) await byText(".xh-tiles button", /牆上的畫|畫和裝飾/); else return;`, ok(`has(".mini-layer")`, "牆上的東西")) },
-  { id: "settings", as: "settings+壹般", named: LATER }, ...["聲音", "存檔", "怎麼玩"].map(n => ({ id: "settings", as: "settings+" + n, ...(n === "聲音" ? {} : { named: LATER }), js: run(`await byText(".set-tabs [role=tab]", /^${n}/);`, ok(`has(".set-tabs .on", /^${n}/)`, n + "那頁")) })),
+  { id: "hall", as: "hall+拿著壹件", js: run(`const c = await until(() => [...document.querySelectorAll(".xh-shelf .strip-item")].find(e => seen(e) && !e.querySelector(".used, .no")), "沒有展出的收藏"); c.click(); await Z(300);`, ok(`document.body.classList.contains("holding")`, "拿起來"), `await until(() => !document.querySelector(".fx-toast"), "提示走掉");`) },
+  { id: "hall", as: "hall+牆上的畫", js: run(`if (has(".xh-tiles button")) await byText(".xh-tiles button", /牆上的畫|畫和裝飾/); else return;`, ok(`has(".mini-layer")`, "牆上的東西")) },
+  { id: "settings", as: "settings+壹般" }, ...["聲音", "存檔", "怎麼玩"].map(n => ({ id: "settings", as: "settings+" + n, js: run(`await byText(".set-tabs [role=tab]", /^${n}/);`, ok(`has(".set-tabs .on", /^${n}/)`, n + "那頁")) })),
   { id: "commission", as: "commission+壹鍵交件", js: run(`await byText("button", /壹鍵交/, "壹鍵交件");`, ok(`has(".ask .ad-list")`, "要交哪幾件"), `document.querySelector(".ask").setAttribute("data-only", "1");`) },
   { id: "ending:curator", as: "ending+演完", js: run(ok(`has(".end-actions button")`, "結局演完的鈕"), `await Z(800);`) }, { id: "darkroom", js: run(ok(`has(".dark-door")`, "那扇門")) },
   // 圖庫每種心情都有圖（12-24）：手機上下面三列被對準卡蓋住，空的列沒有按鈕所以量不到；放了圖就有「拿掉這張」可以量
@@ -98,6 +109,14 @@ const STATES = [
     `const dt = new DataTransfer(); for (const n of ["a", "happy", "sad", "angry", "俄"]) { const c = document.createElement("canvas"); c.width = c.height = 80; c.getContext("2d").fillRect(10, 10, 60, 60); dt.items.add(new File([await new Promise(r => c.toBlob(r, "image/png"))], n + ".png", { type: "image/png" })); }`,
     `const i = document.querySelector("input[type=file]"); if (document.querySelectorAll(".img-x").length < 5) { i.files = dt.files; i.dispatchEvent(new Event("change")); }`,
     ok(`document.querySelectorAll(".img-x").length >= 5`, "五列都有圖")) },
+  // 從選單打開的（12-25）：每週劇情四頁、本週榜單、館友、帳號、兌換所買完。館友和榜單的假資料在 mock/people_mock.js
+  ...[["本週", ".sp-sec"], ["劇情線", ".sp-body > *"], ["疑點簿", ".cb-lead, .nb-empty"], ["劇情回顧", ".sp-body > *"]].map(([n, q]) => ({ id: "lobby", as: "lobby+每週劇情・" + n, js: run(`(await import("/src/core/ui_core.js")).P.story.stamps = 128;` /* 三位數最擠 */, OPEN("story"), ok(`has(".nb-story .sp-stamps", /128/)`, "週章 128 枚"), `await byText(".nb-story [role=tab]", /^${n}/);`, ok(`has(".nb-story .nb-tab.on", /^${n}/) && has(".nb-story :is(${q})")`, n + "那頁")) })),
+  { id: "lobby", q: "mock&people=1", as: "lobby+本週榜單", js: run(OPEN("rank"), ok(`document.querySelectorAll(".nb-rank .rk-card .rk-row").length > 20`, "有名字的榜")) },
+  { id: "lobby", q: "mock&people=1", as: "lobby+館友", js: run(OPEN("friends"), ok(`document.querySelectorAll(".nb-friends .nf-card").length === 6 && has(".nf-acts button")`, "六位館友和他們的鈕")) },
+  { id: "lobby", q: "mock&people=1", as: "lobby+帳號", show: ".na-row", js: run(OPEN("account"), ok(`has(".na-row", /暱稱/) && has(".nb-cta button", /登出/)`, "暱稱那列和登出")) },
+  { id: "shop", as: "shop+買完", js: run(`await byText(".shp-gear button", /^換/, "換裝備的鈕");`, ok(`has(".sp-top button", /馬上穿上/)`, "換到了的卡"), `document.querySelector(".sp-top").setAttribute("data-only", "1");`) },
+  { id: "shop", as: "shop+買完收著", js: run(`await byText(".shp-gear button", /^換/, "換裝備的鈕");`, `await byText(".sp-top button", /馬上穿上/);`, ok(`!has(".sp-top") && has(".shp-gear.own.worn button", /脫下來/)`, "穿上了，鈕變成脫下來")) },
+  ...["提升技能", "這週限定", "材料"].map(n => ({ id: "shop", as: "shop+" + n, js: run(`await byText(".nb-shop [role=tab]", /^${n}/);`, ok(`has(".nb-shop .nb-tab.on", /^${n}/)`, n + "那頁")) })),
 ];
 
 module.exports = { STATES };

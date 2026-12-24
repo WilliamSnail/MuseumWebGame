@@ -76,7 +76,18 @@ assert.strictEqual(typeof plan, "function"); assert.ok(SESSION.test("wizardly-go
     assert.ok(/還沒併的 2 個/.test(list) && /claude\/wip｜做到一半/.test(list) && /有 1 個檔沒提交/.test(list), "超過 7 天沒併的、沒提交的要列出來：\n" + list);
     assert.ok(/art（有沒進 git 的檔 1 個：\.claude\/圖）/.test(list) && /lock（鎖住了：有人一直在用）/.test(list), "沒進 git 的檔、鎖住的，要寫原因：\n" + list);
     assert.ok(fs.existsSync(W("done")) && fs.existsSync(W("空殼")) && has("claude/舊的"), "只列清單不能刪東西"); assert.strictEqual(fs.statSync(path.join(gd("dirty"), "index")).mtimeMs, seen, "看一次不能讓副本變成剛動過");
+    // 12-25：GitHub 上的（這裡是 o.git）。該收：遠端併了（沒開 PR 直接推）、又併了main（合併後又推一筆，沒有新東西）。不該收：沒併的、有人在用的、剛推的、人開的
+    git(M, "checkout", "-q", "--detach"); fs.writeFileSync(path.join(M, "c.txt"), "c"); git(M, "add", "c.txt"); git(M, "commit", "-q", "-m", "後來的"); const side = git(M, "rev-parse", "HEAD"); fs.writeFileSync(path.join(M, "d.txt"), "d"); git(M, "add", "d.txt"); git(M, "commit", "-q", "-m", "還沒併的事"); const wip = git(M, "rev-parse", "HEAD");
+    const base = git(M, "rev-parse", "main"), tree = git(M, "rev-parse", side + "^{tree}"), main2 = git(M, "commit-tree", tree, "-p", base, "-m", "main 用別的提交收了一樣的內容"); // side 不在 main 的歷史裡，內容都在
+    const far = () => git(M, "ls-remote", "--heads", "origin").split("\n").map(l => l.split("refs/heads/")[1]).sort(), push = (sha, name, e = env) => assert.strictEqual(spawnSync("git", ["push", "-q", "origin", `${sha}:refs/heads/${name}`], { cwd: M, env: e, encoding: "utf8" }).status, 0, name);
+    push(main2, "main"); push(base, "claude/遠端併了"); push(side, "claude/又併了main"); push(wip, "claude/遠端沒併"); push(base, "claude/lock"); push(base, "yuga/新委託"); push(base, "claude/剛推的", Object.assign({}, env, { GIT_COMMITTER_DATE: new Date().toISOString() }));
+    git(M, "update-ref", "--create-reflog", "refs/remotes/pr/12", wip); spawnSync("git", ["update-ref", "--create-reflog", "refs/remotes/pr/13", wip], { cwd: M, env: Object.assign({}, env, { GIT_COMMITTER_DATE: new Date().toISOString() }) }); git(M, "checkout", "-q", "main");
+    const all = ["claude/lock", "claude/剛推的", "claude/又併了main", "claude/遠端併了", "claude/遠端沒併", "main", "yuga/新委託"].sort(), far1 = run();
+    assert.ok(/GitHub 上的分支可以刪 2 個、審查時抓的 PR 1 個/.test(far1) && /claude\/遠端沒併｜還沒併的事（還沒併）/.test(far1) && /yuga\/新委託｜.*（已經併了，不是 claude\/ 開的）/.test(far1) && !/claude\/剛推的/.test(far1.split("GitHub 上的分支")[1]), "只列出來：\n" + far1); assert.deepStrictEqual(far(), all, "只列清單不能刪");
+    { const { dropFar } = require("../../tools/dev/wt_clean.cjs"); assert.strictEqual(dropFar({ name: "claude/遠端沒併", tip: base }, M), false, "看到的版本舊了，有人又推過：不能刪"); assert.deepStrictEqual(far(), all); }
     const tip = git(M, "rev-parse", "claude/done"); run("--do");
+    assert.deepStrictEqual(far(), all.filter(x => !/遠端併了|又併了main/.test(x)), "GitHub 上只收內容都在 main 的"); assert.deepStrictEqual(git(M, "for-each-ref", "--format=%(refname)", "refs/remotes/pr"), "refs/remotes/pr/13", "審查時抓的，6 小時內的留著");
+    assert.ok(fs.readFileSync(path.join(M, ".git", "wt_clean.log"), "utf8").includes("GitHub 上的分支 claude/遠端併了 " + base), "代號要記下來，才救得回來");
     assert.deepStrictEqual(["done", "空殼", "new", "dirty", "wip", "剛建好的", "art", "lock"].map(n => fs.existsSync(W(n))), [false, false, true, true, true, true, true, true], "只收用完的和空殼");
     assert.ok(fs.existsSync(path.join(W("art"), ".claude", "圖", "a.png")), "沒進 git 的照片還在"); for (const n of ["art", "lock"]) assert.ok(fs.existsSync(path.join(W(n), "node_modules", "本體.txt")), n + " 的依賴沒有被拿掉");
     assert.deepStrictEqual(["claude/done", "claude/舊的", "claude/剛開的", "claude/new", "claude/dirty", "claude/wip", "claude/art", "claude/lock"].map(has), [false, false, true, true, true, true, true, true], "分支也一樣");

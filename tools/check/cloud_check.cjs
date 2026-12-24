@@ -33,7 +33,7 @@ function deal(list, n, w = () => 1, ok = () => true) {
   return out.map(o => o.l.map(z => z.x));
 }
 // 點擊檢查照「幾種樣子」分，不照「幾個畫面」：賭場一個畫面有十七種樣子，算成一個的時候那台每次都超過 20 分鐘被取消，等於沒量（12-24）
-// 重量＝平常畫面的幾倍時間，多留一成。12-24 下午全部跑一次量的：賭場放著不動不再一直畫以後，牌桌從 3.7 倍變 1.6 倍，照早上的表會以為滿了。畫面變快變慢就重量：全部跑一次，node tools/check/reach_same.cjs 資料夾 --heavy
+// 重量＝平常畫面的幾倍時間，多留一成。12-25 快速模式量的：賭場、地下跟平常一樣久了；慢的是換大小量到疑問、每次都要重開的（融合、抱枕、委託、點壹座）。畫面變快變慢就重量：全部跑一次，node tools/check/reach_same.cjs 資料夾 --heavy
 // 看動畫的：名字: [哪支, 照片資料夾, 其他參數]。跟著版面檢查跑，也可以只指名這份。一行一個：寫在同一行，兩邊各加一個就會撞（12-24 一早撞三次）
 const PLAYS = {
   大標誌: ["casino_wait_check.cjs", "mark"],
@@ -45,13 +45,14 @@ const PLAYS = {
   "重畫時間:全部": ["redraw_cost.cjs", "redraw"], // 只是量，指名才跑
   拚經濟電腦: ["econ_play_check.cjs", "econ", "--only", "電腦,大電腦"],
   拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"],
+  "過五點:網頁": ["five_walk.cjs", "five"], // 網頁開著換日，指名才跑：改了 tick()、任務、交代人、委託、簽到就跑
   立體動畫: ["fx_shot.cjs", "fx"],
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
 };
-const HEAVY = [[/^(casino:(21點|大禮包)|crate:)/, 1.9], [/^casino:同桌/, 1.8], [/^(casino|codex)/, 1.6], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.4]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
-// 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-24 量的是 64；機器有快有慢，同一次裡最慢那台是 74，超過 STOP_MIN 就被停掉，所以照最慢的估）
+const HEAVY = [[/^fusion2:hats/, 3.7], [/^(fusion|pillow|commission)|點壹座$/, 2]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
+// 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-25 改用快速模式：12 台量到 26～36，平均 31）
 // LONG 21 怎麼來的：LONG × SLOWEST 要在 STOP_MIN 以內。SLOWEST＝全部跑一次，最慢那台「實際 ÷ 它自己的估計」（12-24：21.4 ÷ 19.9 ＝ 1.08，21 × 1.08 ＝ 22.6 分鐘，在 24 以內）。重量以後超過了，就把 LONG 調低到剛好不超過，不要加機器
-const SEC = 77, LONG = 21, SLOWEST = 1.08, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
+const SEC = 38, LONG = 21, SLOWEST = 1.08, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
 // 所有檢查共用 SLOTS 個位子（browser-check.yml 用 slot 排隊）：GitHub 免費帳號同時 20 台，剩下 5 台留給部署和 CI（12-24：部署排在 8 個檢查後面）
 const SLOTS = 15, slotted = (jobs, run) => jobs.map((j, i) => Object.assign({ slot: (run * MAX + i) % SLOTS }, j));
 const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
@@ -74,7 +75,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => (want ? want.includes(k) : !k.includes(":"))).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
   let n = Math.min(most, max - mark.length), parts = rest.length ? deal(rest, n, heavy, roomy) : [];
   while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG)) parts = deal(rest, ++n, heavy, roomy);
-  return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
+  return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--fast", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤和 WALKS 裡的＝crate_party 那支，其他是 ui_reach_mid 的組名。
 // WALKS：兩個帳號真的走一遍，不量按鈕。{ 名字: [crate_party 的 --case, 照片資料夾, 其他選項] }；要加新的走法，在這裡加一行，MID 再寫名字
@@ -98,6 +99,10 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   活動補拿: ["latepay", "giftlate", "--users", "甲,丙", "--gift", "1"], // 甲在「活動送的」拿過了，丙第壹次、走完時不在
   寶箱布包: ["parcel", "parcel"],
   布包補拿: ["parcellate", "parcellate"],
+  隔天補拿: ["nextday", "nextday"],
+  隔天接著走: ["inv-keepday", "keepday", "--users", "丙"],
+  每日場景: ["today", "today"],
+  每日場景自己走: ["inv-dive", "dive", "--users", "甲,乙,丙"],
   試煉: ["", "trial", "--trial", "1"], // 走到地方、卡片選一項、看結果、回到地面
   一起打完: ["", "plain", "--limit", "800"], // 不戴帽子的，給帽子那三組對照
   帽子甲: ["", "caps1", "--hats", "不只是帽,快去睡覺帽/深刻反省帽,這是真的嗎帽", "--limit", "800"],
@@ -105,18 +110,18 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   帽子丙: ["", "caps3", "--hats", "神山帽,深刻反省帽/關不掉帽,不只是帽", "--limit", "800"],
 };
 // 要在某個時間走的：整台機器先撥過去再開模擬器（台北時間）。限時活動看伺服器的時間，挑一場真的排過的活動
-const CLOCKS = { 活動送的: "2026-12-19 20:05", 活動補拿: "2026-12-19 20:05" };
+const CLOCKS = { 活動送的: "2026-12-19 20:05", 活動補拿: "2026-12-19 20:05", 隔天補拿: "2026-12-25 09:00" /* 前壹天有每日場景 */, 隔天接著走: "2026-12-25 09:00", 每日場景: "2026-12-24 20:00" /* 這天有 */, 每日場景自己走: "2026-12-24 20:00" };
 // 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。撥時鐘要單獨一台（會改整台機器的時間）
-const ALONE = { 假Discord: ["../content/discord/discord_fake.cjs", "discord"], /* 改了 Discord 的指令、按鈕就指名跑 */ 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 帽子兩人: ["hat_party.cjs", "hatparty", "--part", "news,swap,gift,fuse"], 帽子下去: ["hat_party.cjs", "hatdown", "--part", "down"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
+const ALONE = { 假Discord: ["../content/discord/discord_fake.cjs", "discord"], /* 改了 Discord 的指令、按鈕就指名跑 */ 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 帽子兩人: ["hat_party.cjs", "hatparty", "--part", "news,swap,gift,fuse"], 帽子下去: ["hat_party.cjs", "hatdown", "--part", "down"], 過五點伺服器: ["../dev/qa/qa_run.cjs", "five", "tools/dev/qa/qa_five.cjs"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
 const MID = [
-  ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣", "館藏名冊"], ["走棋盤"],
+  ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣", "館藏名冊"], ["走棋盤", "試煉"], // 試煉：組隊時唯一沒有怪物的房間（週的小房間組隊不列），進去、選、看結果、兩個人回地面還是同一隊
   ["換道具", "換帽子"],
   ["借佩佩", "旅客聽話", "畫面被收走", "只剩一個人"],
   ["一個人接著走", "理智先記著", "舊網頁登入"],
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
   ["一起打完"],
-], ASKED = [["帽子兩人", "帽子離開"], ["帽子下去"], ["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"], ["假Discord"], ["活動送的", "活動補拿"], ["寶箱布包", "布包補拿"], ["試煉"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
+], ASKED = [["帽子兩人", "帽子離開"], ["帽子下去"], ["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"], ["過五點伺服器"], ["假Discord"], ["活動送的", "活動補拿"], ["寶箱布包", "布包補拿"], ["隔天補拿", "隔天接著走"], ["每日場景", "每日場景自己走"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
   const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !all.flat().includes(x));

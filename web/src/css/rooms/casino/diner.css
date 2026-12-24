@@ -64,6 +64,7 @@
 .dn-more > summary { cursor: pointer; min-height: 28px; display: inline-flex; align-items: center; color: #F8E3A0; text-decoration: underline dotted; list-style: none; font-size: .875rem; }
 .dn-more > summary::-webkit-details-marker { display: none; }
 @media (min-width: 761px) { .dn-more > summary { display: none; } }
+@media (min-width: 761px) and (max-width: 999px) and (min-height: 501px) { .dn-g-pricey { grid-column: 1 / -1; } .dn-g-pricey .dn-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* 三區排不進壹排時，珍藏品自己壹列、壹排兩張，右邊才不會空壹大塊（12-25） */
 @media (max-width: 760px) {
   .dn-hello { padding: 8px 12px; }
   .dn-top { grid-template-columns: minmax(0, 1fr); }

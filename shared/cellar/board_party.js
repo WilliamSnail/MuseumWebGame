@@ -7,20 +7,23 @@
 //  ・旅客聽得懂短句（bpHear）：先別動、壹起推、快扶人、看這裡，這回合就照做，回你一句。他不安的時候聽不進去；你理智低，別人聽到的字會變（伺服器決定，畫面改不了）。
 //    bpQuota(真人幾個, 旅客幾位)   每個真人帶幾隻
 //    bpRunId(隊伍, 毫秒)、bpRunAt(編號)   這場的編號；從編號看幾點出發的
+//    bpDay(編號)                  這場是哪壹天出發的（早上五點換日）
 //    bpDone(run)                  這壹場走完了的真人是誰
+//    bpSeaDay(run, 編號, 誰, 場景, 今天)  昨天出發、過了五點才走完的：海底撈照哪壹天找場景
 //    bpEvent(活動, 出發, 種類)    這壹場算哪壹場限時活動（看出發的時間）
 //    bpOpen(場景, o)              開場；o：{ id, members: [{ id, name, san, skills, bag, crew }], npcs: [{ npc, name, role, san, skills, crew, lines }], seed }
 //    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick、say { i 第幾句, x, y 指哪壹格 }。回傳 { ok, why, noop }，做了什麼放在 run.log
 //  run ＝ { v, id, scene, s 那壹場, n 第幾步, log 最近幾步 [{ n, by, k, ev, side, npc [{ id, ev, ask 照誰說的做 }], ended, nonce, low 說的人理智低, re 旅客回的話 { id, k } }], due 還沒按結束的人剩到幾點, undo, ask 旅客這回合聽到什麼, lines }。整份存成壹段 JSON，每個隊員都看得到（裡面沒有祕密）
 // ================================================================
 import { NUM } from "../core/config.js";
+import { addDays, taipeiDay } from "../core/logic_base.js";
 import { aiStep } from "./board_ai.js";
 import { bdAct, bdDist, bdEnd, bdFollow, bdGet, bdLeave, bdMain, bdReach, bdTile, bdUs } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
 import { scOpen } from "./scene.js";
 import { eventLive } from "../story/events.js";
 
-const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "lamp", "encore", "seeds", "ask", "look", "talk", "use", "give", "help", "see", "item", "bag", "hat"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
+const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "lamp", "encore", "seeds", "ask", "look", "talk", "use", "give", "help", "see", "item", "bag", "hat", "machine"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
 // 走完以後要告訴旅客那邊的（functions/coop/npc.js 的 coopNpcEnd）：旅客剩幾點理智；真的走完（牠安靜了）才帶上真人的名字，好感度才會加
 //   keep：理智要不要真的扣。over 是 "done" 才算壹起走完（12-22 抓到：以前壹律寫 "board"，所以好感度壹次都沒加過）
 export function bpBack(run, keep = true) {
@@ -34,6 +37,11 @@ export const bpNpcId = npc => "npc:" + npc;
 // 這場的編號：隊伍:伺服器的時間（毫秒）。編號裡就有幾點出發，斷線回來補算也查得到（限時活動看出發，決定 0041）。拿不到回 null，當作沒有活動
 export const bpRunId = (pid, t) => `${pid}:${t}`;
 export const bpRunAt = id => { const m = typeof id === "string" ? /:(\d{13})$/.exec(id) : null; return m ? +m[1] : null; };
+// 哪壹天出發的：過了早上五點才走完、才回來補算，場景和箱子上的日期都要照這天（shared/cellar/scene_day.js 的 scOfDay）。看不出來回 null
+export const bpDay = id => { const t = bpRunAt(id); return t ? taipeiDay(t) : null; };
+// 海底撈照哪壹天找場景（伺服器用，functions/coop/gift.js 的 seaDay）：昨天出發、過了早上五點才走完或才回來的，照出發那天。
+//   run 是伺服器自己記的那壹場：編號、場景要對，走完的人裡要有他；不是昨天的不認。回那壹天，不認回 null（照今天）
+export const bpSeaDay = (run, id, uid, scene, today) => { const d = bpDay(id); return d && d === addDays(today, -1) && run && run.id === id && run.scene === scene && bpDone(run).includes(uid) ? d : null; };
 // 這場算哪壹場限時活動：看出發的時間，不看走完（翊文 12-24）。結算、寶箱、試煉、伺服器給籌碼都問這壹支，不要各寫壹份
 //   list 活動（events.js 的 eventsFromWeeks）；start 壹起下去的給場次編號，自己下去的給進場那壹刻（毫秒）；kinds 算哪幾種活動，前面的先。沒有活動、不知道幾點出發回 null
 export const bpEvent = (list, start, kinds) => { const t = typeof start === "string" ? bpRunAt(start) : start; return t ? kinds.map(k => eventLive(list, k, t)).find(Boolean) || null : null; };

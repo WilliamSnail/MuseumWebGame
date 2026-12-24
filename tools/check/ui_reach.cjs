@@ -5,7 +5,8 @@
 //   突出去：捲到中間了還是有一截在外面（被框或視窗切掉）。字被蓋住、字太淡：看 ui_ink.cjs。
 //   捲不到：在視窗外、外面又沒有能捲的框，怎樣都看不到。太小：短邊不到 24px（WCAG 2.5.8 的下限；我們自己的下限 40px 由 ui:check 看）。
 //   兩層捲：能上下捲的框裡面還有能上下捲的框（整頁也算壹層）。橫向跑掉：整頁可以左右捲。
-// 邊改邊量用 --fast：壹個畫面只開手機、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
+// 邊改邊量用 --fast：壹個畫面只開手機、平板橫拿、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
+// 雲端全部跑也用 --fast（12-24 比過：抓到的壹樣，每台 21 分鐘變 6～10 分鐘）。點下去那壹刻才決定怎麼排的樣子，在 ui_states.cjs 寫 fresh: true，每種大小都重開
 // 用法：npm run ui:reach [-- --fast --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --shots 資料夾（有問題的一件照一張） --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
 const fs = require("fs"), path = require("path");
 const U = require("./ui_check.cjs"), { ink } = require("./ui_ink.cjs"), SW = require("./ui_swipe.cjs"), TN = require("./ui_turn.cjs");
@@ -14,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // 名字：p＝手機、t＝平板、d＝電腦（數字是寬）。電腦的高是扣掉瀏覽器上面那排以後的
 const SIZES = {
   p375: [375, 740, 1], p360: [360, 640, 1], p390: [390, 664, 1], p430: [430, 860, 1], t820: [820, 1106, 1], t1024: [1024, 698, 1], t1180: [1180, 746, 1],
-  d1440: [1440, 960], d1920: [1920, 950], d1707: [1707, 850], d1536: [1536, 730], d1366: [1366, 650], d1280: [1280, 610], d1152: [1152, 768], d1091: [1091, 761],
+  d1440: [1440, 960], d1920: [1920, 950], d1707: [1707, 850], d1536: [1536, 730], d1366: [1366, 650], d1280: [1280, 610], d1152: [1152, 768], d1091: [1091, 761], d820: [820, 850], // 半個螢幕的電腦視窗（12-24：圖鑑頁籤在 761～999 擠成直的，沒有一種大小量得到）
 };
 // 要先按壹下才看得到的（id 後面用 + 接名字；js 是先跑的那壹下）
 const tap = q => `(async () => { for (let i = 0; i < 40; i++) { const e = document.querySelector(${JSON.stringify(q)}); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有 " + ${JSON.stringify(q)}); })()`;
@@ -50,6 +51,7 @@ const EXTRA = [
   ...[["crate:hatsyou", false], ["crate:hatsfirst", true]].map(([id, on]) => ({ id, named: HAT_ASK, js: HATWAY(on) })), { id: "crate:hatsroll", named: HAT_ASK, js: `(async () => { for (let i = 0; i < 80 && !document.querySelector(".crate-roll-hat"); i++) await new Promise(r => setTimeout(r, 250)); const i = document.querySelector(".crate-roll-hat i"); if (!i || i.offsetHeight > 30) throw new Error("骰子牌的括號斷行了，或沒有出現"); })()` },
   ...[["crate:parcel", ".crate-parcel"], ["crate:parcel:orn-gold", ".crate-parcel"], ["crate:parcel:chest-copper", ".crate-parcel"], ["crate:parcelkeep", ".crate-got"], ["crate:parcelsee", ".crate-know-box"], ["crate:parcelhome"], ["crate:parcelnight"]].map(([id, sel]) => ({ id, named: PARCEL_ASK, js: sel ? PARCEL(sel) : undefined })),
   ...["crate:gift", "crate:gift2", "crate:giftfull", "crate:giftagain"].map(id => ({ id, named: GIFT_ASK, js: GIFT(id === "crate:gift2") })), ...["crate:gifthome", "crate:gifthomedone"].map(id => ({ id, named: GIFT_ASK })), // 活動送的（決定 0236）：等結果卡出來，gift2 再換壹份，數字要對
+  { id: "crate:hang", named: "改到大機關時點名量。也可以點名 crate:hang:both、crate:hang:armed" }, // 掛畫間（吊桿）
   { id: "crate:frame", named: "改到空畫框時點名量。跟 crate:last 是同樣的鈕，多的框印不能按（12-25 位子滿了）" }, // 空畫框
   ...["hall:theme", "hall", "hall:friend"].map(id => ({ id, as: id + "+名牌", js: PLATES })), // 展廳的名牌（12-24）
   { id: "workshop", as: "workshop+帽子", named: "跟 workshop:hats:皇冠 是同一頁，那個多了吊牌和修理（12-24 位子滿了）", js: DRAWER("帽子") }, { id: "workshop", as: "workshop+再按一次", js: `(async () => { const all = () => [...document.querySelectorAll(".wb-c.buy:not(.short)")], st = window.setTimeout; const { P } = await import("/src/core/ui_core.js"); P.insp = 9999; P.unlocked["顏色"] = P.unlocked["顏色"].filter(x => /^[紅綠]$/.test(x)); for (const t of [...document.querySelectorAll("[role=tab]")]) { if (/帽子/.test(t.textContent)) continue; t.click(); await new Promise(r => st(r, 250)); if (all().length > 1) break; } const [a, b] = all(); if (!b) throw new Error("找不到兩張解鎖得起的卡"); const old = a.textContent; window.setTimeout = (f, ms, ...r) => ms === 3000 ? 0 : st(f, ms, ...r); try { a.click(); if (!a.classList.contains("armed")) throw new Error("第壹下沒有變成再按一次"); b.click(); } finally { window.setTimeout = st; } if (a.classList.contains("armed") || a.textContent !== old) throw new Error("改按別張，前壹張沒有變回來"); if (!b.isConnected || !b.classList.contains("armed")) throw new Error("改按別張，那張沒有變成再按一次"); })()` }, { id: "workshop", as: "workshop+地下說明", js: tap(".wb-foot summary") }, { id: "roll", as: "workshop+擲骰", js: ROLLED }, { id: "reveal", as: "workshop+揭曉" }, // 手作坊的抽屜、擲完骰、揭曉
@@ -59,6 +61,8 @@ const EXTRA = [
   { id: "gallery:main" }, { id: "gallery:main", as: "gallery:main+名牌", js: CAPS }, { id: "gallery:collect" }, { id: "gallery:collect", as: "gallery:collect+經過誰", js: tap(".gw-from"), named: true }, { id: "gallery:collect", as: "gallery:collect+以前是你的", js: tap(".gw-past"), named: true }, { id: "gallery:auction" }, { id: "gallery:auction", as: "gallery:auction+被超過", js: `(() => { if (innerWidth > 500) return; const b = document.querySelector(".gc-now.lost")?.closest(".gc-lot").querySelector(".gc-main"); if (!b) throw new Error("沒有被超過的那張卡"); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3); if (!e || !b.contains(e)) throw new Error("被超過的時候，主鈕不在第壹屏：底 " + Math.round(r.bottom) + "／" + innerHeight); })()` }, { id: "gallery:auction", as: "gallery:auction+十億", js: BIG_BID }, { id: "gallery:auction", as: "gallery:auction+再按壹次", js: `(async () => { const b = document.querySelector(".gc-more .btn"), size = () => [b.offsetWidth, b.offsetHeight].join(), w = size(), st = window.setTimeout; window.setTimeout = (f, ms, ...r) => ms === 2000 ? 0 : st(f, ms, ...r); try { b.click(); } finally { window.setTimeout = st; } if (!b.classList.contains("armed") || !/再按壹次/.test(b.textContent)) throw new Error("第壹下沒有變成再按壹次"); if (size() !== w) throw new Error("再按壹次以後，鈕的大小變了"); })()` }, { id: "gallery:auction", as: "gallery:auction+誰喊過", js: "document.querySelectorAll('.gc-lot:first-child summary').forEach(e => e.click())" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "bundle", as: "bundle+拿到", js: `(async () => { const w = f => new Promise(async (ok, no) => { for (let i = 0; i < 80; i++) { if (f()) return ok(); await new Promise(r => setTimeout(r, 250)); } no(new Error("布包沒有拆開")); }); await w(() => document.querySelector(".bdl-go")); await new Promise(r => setTimeout(r, 1500)); document.querySelector(".bdl-go").click(); await w(() => document.querySelector(".bdl.is-shown")); await new Promise(r => setTimeout(r, 500)); })()` },
+  { id: "crate:board", as: "crate:board+轉地圖", named: "改到轉地圖的鈕、進場的說明時點名量", js: "(async () => { for (let i = 0; i < 80 && !(window.__board && !window.__board.busy); i++) await new Promise(r => setTimeout(r, 250)); window.__board.view.turn(1); await new Promise(r => setTimeout(r, 500)); if (document.querySelector('.crate-unspin').hidden) throw new Error('轉回來沒有出現'); })()" },
+  { id: "crate:dark", as: "crate:dark+過法", named: "改到地下最上面那排、紙條時點名量", js: "(async () => { for (let i = 0; i < 80 && !(window.__board && !window.__board.busy && window.__board.s.mode === 'turn'); i++) await new Promise(r => setTimeout(r, 250)); const q = s => [...document.querySelectorAll(s)].find(e => e.getBoundingClientRect().width > 0); if (q('.crate-info')) { if (q('.crate-waysb') || q('.crate-say.ways')) throw new Error('右邊有清單，還放了鈕或紙條'); return; } if (!q('.crate-say') || q('.crate-say.ways')) throw new Error('開場那張被換掉了'); const seen = (localStorage.getItem('pm4_crate_tips') || '').includes('ways'); q('.crate-say-x').click(); await new Promise(r => setTimeout(r, 400)); if (seen) q('.crate-waysb').click(); /* 同壹個瀏覽器量過別的大小，就不算第壹次 */ if (!q('.crate-say.ways') || document.querySelectorAll('.crate-say.ways .crate-knowr').length < 2) throw new Error('收掉開場那張，過法沒有自己打開'); })()" },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
 const ASKED = new Set(EXTRA.filter(s => s.named).map(s => s.as || s.id)); // 這裡寫了點名才量，版面檢查那份同名的就不要（12-24：地下的帽子八種兩邊都有，每次都量兩遍，白花 17 分鐘）
@@ -122,17 +126,20 @@ const PROBE = `(() => {
 // 量一次：點擊＋字看不看得見。run 是「在頁面跑一段程式」（這裡叫 evaluate，crate_check 開的叫 run）。整頁的字只在兩種大小看，其他看最上面和最下面
 const DEEP = ["p375", "d1707"];
 async function look(B, size, shots) {
-  const run = c => (B.evaluate || B.run)(c), r = await run(PROBE);
+  const run = c => (B.evaluate || B.run)(c); if (await U.walkOff(run)) await run(SETTLED); // SETTLED 量過以後過場才出現：慢的機器會這樣，要再等一次（12-25）
+  const r = await run(PROBE);
   if (r && r.n) { const k = await ink({ run, send: B.send }, { deep: DEEP.includes(size) }); r.left = k.left; r.hid = k.hid; r.clash = k.clash; r.faint = k.faint; if (shots) await crop(B, run, r, k.ids, shots); }
   return r;
 }
+// 照哪一塊：東西的四周多留一點，不超出畫面。東西在畫面外面也要裁得到：寬高是負的，瀏覽器會一直不回應（12-25 賭場開銀行，卡兩次才找到）
+const clipOf = ([l, t, w, h, W, H]) => { const x = Math.min(Math.max(0, l - 110), W - 200), y = Math.min(Math.max(0, t - 90), H - 200); return { x, y, width: Math.max(200, Math.min(W - x, w + 220)), height: Math.max(200, Math.min(H - y, h + 180)) }; };
 // 有問題的一件照一張：捲到中間、框起來，只留附近那一塊（--shots 資料夾）。一個畫面一種大小最多 12 張
 async function crop(B, run, r, ids, { dir, tag }) {
   const list = []; for (const k of Object.keys(STOP)) for (const x of r[k] || []) if (k !== "faint" || x.con < FAINT) list.push([k, k === "faint" ? x.el : x]);
   for (const [i, [k, s]] of list.slice(0, 12).entries()) {
     const q = await run(`(async () => { const s = ${JSON.stringify(s)}, id = ${JSON.stringify(ids[s] || "")}, n = id && window.__inkIds && [...window.__inkIds].find(([, i]) => i === +id.split(".")[0]), e = n ? n[0].parentElement : window.__bad[s]; if (!e || !e.isConnected) return null; if (${k !== "float"}) e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); else scrollTo(0, 0); e.style.outline = "2px solid #f0f"; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const b = e.getBoundingClientRect(); setTimeout(() => { e.style.outline = ""; }, 400); return [b.left, b.top, b.width, b.height, innerWidth, innerHeight, scrollX, scrollY]; })()`);
     if (!q) continue;
-    const x = Math.max(0, q[0] - 110), y = Math.max(0, q[1] - 90), shot = await B.send("Page.captureScreenshot", { format: "png", clip: { x: x + q[6], y: y + q[7], width: Math.min(q[4] - x, q[2] + 220), height: Math.min(q[5] - y, q[3] + 180), scale: 1 } }), d = (shot.result || shot).data;
+    const c = clipOf(q), shot = await B.send("Page.captureScreenshot", { format: "png", clip: { ...c, x: c.x + q[6], y: c.y + q[7], scale: 1 } }), d = (shot.result || shot).data;
     if (d) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, `${tag}_${STOP[k]}_${i + 1}_${s.replace(/^.*?「/, "").slice(0, 8)}.png`.replace(/[\s\\/:*?"<>|」]/g, "-")), Buffer.from(d, "base64")); }
     await sleep(450);
   }
@@ -172,14 +179,16 @@ async function resize(B, size) {
   return look(B, size);
 }
 // 機器慢的時候，立體的偶爾一片黑：整頁重開一次。還是沒有才算沒過；重開過的印出來（print），不藏起來
-async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來/.test(e.message)) throw e; keep(); return Object.assign(await f(), { redo: 1 }); } }
-const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash"].some(k => (r[k] || []).length);
+async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來|沒有回應/.test(e.message)) throw e; keep(); return Object.assign(await f(), { redo: 1 }); } }
+const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash", "thin"].some(k => (r[k] || []).length);
+// 一格最多等這麼久（毫秒）：網頁沒有回應就不等了，重開網頁再量。以前會一直等，一格卡住，整台等到時間到，那一台全部不算（12-25）
+const soon = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} 等了 ${ms / 1000} 秒沒有回應`)), ms); })]).finally(() => clearTimeout(t)); };
 // 壹個畫面的好幾種大小：第壹種開網頁，後面的換大小；有問題的重開網頁再量
 async function many(B, base, screen, sizes, wait, push) {
   let first = true;
   for (const z of sizes) {
     let r = null, again = first; const was = [], t0 = Date.now();
-    try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => one(B, base, screen, z, wait), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
+    try { if (!first) { r = await soon(resize(B, z), 60000, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => soon(one(B, base, screen, z, wait), 120000, z), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; r.swipefail = SW.fails(x); }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
     if (screen.id === TN.SCREEN && !screen.js && TN.SIZES.includes(z) && !r.error) r.turn = await B.evaluate(TN.TURN);
     if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
@@ -187,13 +196,16 @@ async function many(B, base, screen, sizes, wait, push) {
   }
 }
 
+// 哪些大小可以共用一個開著的網頁：手機（直拿）、平板橫拿、電腦各一組。平板橫拿跟手機放一起的話，畫面停在手機的排法（12-24 全部跑兩次逐格比：少量到按鈕的都是這兩種）
+const sameKind = sizes => { const m = {}; for (const z of sizes) { const [w, h, touch] = SIZES[z]; (m[!touch ? "電腦" : h > w ? "直拿" : "橫拿"] ||= []).push(z); } return Object.values(m); };
+
 async function main() {
   { const bad = U.argIssue(process.argv.slice(2), [...new Set(SCREENS.flatMap(s => [s.id, keyOf(s)]))], Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
   { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("點擊檢查"); }
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const want = val("--screens", "") && val("--screens", "").split(","), sizes = val("--sizes", Object.keys(SIZES).join(",")).split(",");
   const only = a.includes("--exact"), list = SCREENS.filter(s => (!want && !s.named) || (want && ((!only && want.includes(s.id)) || want.includes(keyOf(s))))), fast = a.includes("--fast"), jobs = [];
-  for (const s of list) if (fast) for (const m of [1, 0]) { const g = sizes.filter(z => !!SIZES[z][2] === !!m); if (g.length) jobs.push([s, g]); } else for (const z of sizes) jobs.push([s, [z]]);
+  for (const s of list) if (fast && !s.fresh) for (const g of sameKind(sizes)) jobs.push([s, g]); else for (const z of sizes) jobs.push([s, [z]]);
   SHOTS = val("--shots", null); WHOLE = !!SHOTS && a.includes("--whole");
   const t0 = Date.now();
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
@@ -217,7 +229,9 @@ function judgeRows(rows, known = readKnown()) {
   for (const r of rows) for (const [k, t] of Object.entries(STOP)) for (const x of r[k] || []) { if (k === "faint" && x.con >= FAINT) continue; const key = `${r.id}｜${t}｜${n(k === "faint" ? x.el : x)}`; if (!all.has(key)) all.set(key, Object.assign(new Set(), { eg: String(k === "faint" ? `${x.el} 對比 ${x.con}` : x) })); all.get(key).add(r.size); }
   const ran = new Set(rows.filter(r => !r.error).map(r => r.id)), whole = new Set([...ran].filter(id => Object.keys(SIZES).every(z => rows.some(r => r.id === id && r.size === z && !r.error))));
   const list = [...all].map(([key, z]) => ({ key, eg: z.eg, sizes: [...z] }));
-  return { fresh: list.filter(x => !known[x.key]), old: list.filter(x => known[x.key]), gone: Object.keys(known).filter(k => whole.has(k.split("｜")[0]) && !all.has(k)) };
+  // 值的開頭寫「只有 d820：」：只有那種大小算舊的，別的大小出現照樣擋（12-25）
+  const isOld = x => { const v = known[x.key], m = v && /^只有 ([\w、]+)：/.exec(v); return !!v && (!m || x.sizes.every(z => m[1].split("、").includes(z))); };
+  return { fresh: list.filter(x => !isOld(x)), old: list.filter(isOld), gone: Object.keys(known).filter(k => whole.has(k.split("｜")[0]) && !all.has(k)) };
 }
 // 哪幾個畫面最花時間（加總全部大小）：雲端分份的重量照這個填（cloud_check.cjs 的 heavy）
 function slow(rows, n = 6) { const m = {}; for (const r of rows) if (r.ms) m[r.id] = (m[r.id] || 0) + r.ms; const l = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n); return l.length ? "最花時間：" + l.map(([id, t]) => `${id} ${Math.round(t / 1000)} 秒`).join("、") : ""; }
@@ -240,5 +254,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
+module.exports = { clipOf, soon, sameKind, look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
