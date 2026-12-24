@@ -248,7 +248,7 @@ function roomTaskBar() {
   const hide = () => { if (el) el.hidden = true; };
   const W = on() ? curWeek() : null, room = UI.screen, d = W ? todayOf(W) : null;
   const fake = rtSample(room);
-  if (!fake && (!W || W.past || !d || !room || room === "lobby" || UI.screen === "title")) { hide(); return; }
+  if (!fake && (!W || W.past || !d || !room || room === "lobby" || room === "crate" || UI.screen === "title")) { hide(); return; } // 地下的畫面蓋滿整個視窗，這條在底下看不到也按不到（12-25）
   const mine = fake ? [] : d.daily.concat(W.weekly).filter(t => { const g = taskGo(t, W); return g && g.room === room; });
   if (UI.params && UI.params.tab === "map") mine.sort((a, b) => Number(b.kind === "map") - Number(a.kind === "map")); // 在地圖頁：先講地圖的那個
   const pend = mine.filter(t => !taskDone(P, t)), got = mine.filter(t => taskDone(P, t) && !((storyState(P).tasks[t.id] || {}).claimed));
