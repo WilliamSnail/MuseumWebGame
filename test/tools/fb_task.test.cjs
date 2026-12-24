@@ -101,6 +101,17 @@ TB("house-ledger 把打牌中的錢（21 點打到一半的注、德州桌上的
   const s = out.join("\n");
   assert.ok(/全館的錢合計[^\n]*1,100/.test(s), "舊那行：莊家 100 ＋ 錢包 1000"); assert.ok(/21 點打到一半的注 50（1 局）/.test(s) && /德州撲克桌上的籌碼 700（1 桌）/.test(s), s.slice(-900)); assert.ok(/含打牌中的全館合計：1,850/.test(s));
 });
+TB("house-ledger 印畫的總數：幾幅、幾份、重複的、每天買幾幅；不印是誰、不印畫名", async () => {
+  const house = { art: { own: { "2026-11-20/a": 3, "2026-11-21/b": 1 }, paid: 4000 } };
+  const doc = obj => ({ exists: true, data: () => ({ data: JSON.stringify(obj) }) });
+  const sv = art => ({ profiles: { challenge: { art } } }); // 存檔的樣子：玩家資料在 profiles.challenge（functions/casino/core.js）
+  const saves = [sv({ buys: { "2026-11-20": 2 }, own: { "2026-11-20/a": { title: "秘密畫名" } } }), sv({ buys: { "2026-11-20": 1 } }), {}];
+  const db = { doc: p => ({ get: async () => (p === "casinoHouse/main" ? doc(house) : { exists: false }) }), collection: c => ({ get: async () => ({ docs: [] }), listDocuments: async () => (c === "saves" ? saves.map(s => ({ get: async () => doc(s) })) : []) }), getAll: async () => [] };
+  const out = []; const old = console.log; console.log = (...a) => out.push(a.join(" "));
+  try { await houseLedger(db); } finally { console.log = old; }
+  const s = out.join("\n");
+  assert.ok(/2 幅不同的，共 4 份；2 份以上 1 幅，最多 3 份；買進價合計 4,000/.test(s), s.slice(-600)); assert.ok(/2026-11-20 3 幅／2 位/.test(s)); assert.ok(!/秘密畫名|2026-11-20\/a/.test(s));
+});
 // digest-now（11-22）：組出來的字要跟伺服器 20:00 那則壹樣（dcDigestPost，帶入館連結）；不用填 email
 later.push((async () => {
   try {

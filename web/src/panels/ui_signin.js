@@ -27,7 +27,7 @@ import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, covered, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
 import { closeBoards, overlay } from "./ui_board.js";
-import { actDone } from "./ui_story.js";
+import { sealDown, sealSoon } from "./sign_seal.js"; import { actDone } from "./ui_story.js";
 
 const WD = ["日", "壹", "二", "三", "四", "五", "六"];
 const WEEK_HEAD = ["壹", "二", "三", "四", "五", "六", "日"];
@@ -118,13 +118,11 @@ async function weekChips() {
     if (r && r.n) { note(`這週全簽到！Yuga Bot 加送你 ${casNum(r.got)} 籌碼。`, "good", 7000); snd("coin"); if (typeof r.chips === "number") setChips(r.chips); }
   } catch (e) { /* 下次進賭場會補發 */ }
 }
-// 補簽壹天：花週章、拿那天的獎勵。成功回傳 signMakeup 的結果
+// 補簽壹天：花週章、拿那天的獎勵。成功回傳 signMakeup 的結果；蓋章的聲音和樣子由叫的人放（日曆要先畫出印子）
 export function doMakeup(date) {
   const r = signMakeup(SAVE, P, date, realTodayStr(), storyState(P));
   if (!r.ok) { snd("error"); note(r.reason, "bad"); return null; }
   if (r.weekly) weekChips();
-  snd("stamp");
-  if (r.weekly) setTimeout(() => snd("bell"), 420);
   persistNow(); updateStatus(); updateBoardBadges();
   const got = r.gains.map(g => g.kind === "insp" ? `靈感 +${g.n}` : g.kind === "mood" ? `心情 +${g.n}` : g.kind === "pocket" ? pocketName(g.id) : g.why === "week" ? `這週全簽到：${limitedInfo(g.id).name}` : "").filter(Boolean).join("、");
   note(`補簽了 ${dayLabel(date)}（花了 ${r.cost} 枚週章）${got ? "：" + got : ""}`, "good", 6000);
@@ -190,7 +188,7 @@ export function openSignin(o = {}) {
   if (!SAVE || !P) { note("先進館才能簽到。"); return; }
   const today = realTodayStr();
   const m = overlay("nb-sign", SIGNIN_TEXT.title, SIGNIN_TEXT.title, "calendar");
-  let result = null;
+  let result = null; sealSoon();
   const draw = () => {
     const pv = signPreview(SAVE, P, today);
     const done = pv.already || !!result;
@@ -221,10 +219,9 @@ export function openSignin(o = {}) {
     if (!r.ok) { if (!r.already) { snd("error"); note(r.reason, "bad"); } draw(); return; }
     actDone("sign"); // 每日任務：簽到（決定 0146）
     result = r;
-    snd("stamp");
-    if (r.weekly || r.holiday) setTimeout(() => snd("bell"), 420);
     persistNow(); updateStatus(); updateBoardBadges();
     draw();
+    sealDown(m.surface.querySelector(".sg-stamp"), () => { snd("stamp"); if (r.weekly || r.holiday) setTimeout(() => snd("bell"), 420); });
     if (r.events && r.events.length) setTimeout(() => showEvents(r.events), 600);
     refreshLobbySign();
   };
@@ -239,7 +236,7 @@ export function openCalendar(o = {}) {
   const today = realTodayStr();
   let y = +today.slice(0, 4), mo = +today.slice(5, 7), sel = o.date || today;
   const minY = HOLIDAY_YEARS[0], maxY = HOLIDAY_YEARS[HOLIDAY_YEARS.length - 1];
-  const m = overlay("nb-cal", SIGNIN_TEXT.calendar, SIGNIN_TEXT.calendar, "calendar");
+  const m = overlay("nb-cal", SIGNIN_TEXT.calendar, SIGNIN_TEXT.calendar, "calendar"); sealSoon();
   const draw = () => {
     const S = signinState(SAVE), mon = signinMonth(SAVE, y, mo, today), wp = weekProgress(SAVE, today), miss = makeupDays(SAVE, today);
     const prev = mo === 1 ? [y - 1, 12] : [y, mo - 1], next = mo === 12 ? [y + 1, 1] : [y, mo + 1];
@@ -294,7 +291,7 @@ export function openCalendar(o = {}) {
       return h("div", { class: "sg-makeup" },
         h("span", null, SIGNIN_TEXT.makeupWhy, `壹天 ${c.cost} 枚。`, `你有 ${storyState(P).stamps} 枚週章。`,
           !c.ok ? h("small", { class: "sg-mk-how" }, `週章怎麼拿：${stampHow()[0]}。`) : null),
-        btn([icon("check"), " ", `${SIGNIN_TEXT.makeup}（花 ${c.cost} 枚週章）`], () => { if (doMakeup(date)) draw(); }, "primary small", { disabled: c.ok ? null : true }));
+        btn([icon("check"), " ", `${SIGNIN_TEXT.makeup}（花 ${c.cost} 枚週章）`], () => { const r = doMakeup(date); if (!r) return; draw(); sealDown(m.surface.querySelector(".sg-day.sel .sg-dm"), () => { snd("stamp"); if (r.weekly) setTimeout(() => snd("bell"), 420); }); }, "primary small", { disabled: c.ok ? null : true }));
     }
     m.surface.replaceChildren(summary, h("div", { class: "sg-cal" },
       h("div", { class: "sg-cal-main" },

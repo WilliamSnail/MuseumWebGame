@@ -285,5 +285,14 @@ T("emu_proxy：沒有代理什麼都不加；有代理時連自己直接連、�
   assert.strictEqual(go([]).local, "blocked", "不帶這支會被擋：哪天 firebase-tools 或 undici 自己修好了，這支就可以拿掉");
 });
 
+T("wt --look：只給分支就好；跟開工、收掉的選項混用就停", () => {
+  assert.strictEqual(wt.parseArgs(["--look", "claude/某分支"]).look, "claude/某分支");
+  assert.strictEqual(wt.parseArgs(["--look", "origin/yuga/書名"]).look, "yuga/書名");
+  for (const extra of [["--name", "x"], ["--dir", "x"], ["--branch", "claude/y"], ["--road", "做事情啦"], ["--where", "賭場"], ["--remove"]]) assert.throws(() => wt.parseArgs(["--look", "claude/a", ...extra]), /只是拿來看/, extra[0]);
+});
+T("wt --look：沒寫分支、寫了怪的就停", () => {
+  for (const bad of [[], ["--remove"], ["a b"], ["a..b"]]) assert.throws(() => wt.parseArgs(["--look", ...bad]), /哪個分支/);
+});
+
 console.log(`${pass} passed, ${fail} failed（重複用的腳本）`);
 process.exit(fail ? 1 : 0);

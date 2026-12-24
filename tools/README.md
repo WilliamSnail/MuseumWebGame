@@ -51,10 +51,10 @@
 | **改很多處文字（首選）**：寫純文字計畫檔，反引號、`$`、引號都不用跳脫；有一處對不上就一個檔都不寫 | `npm run edits -- 計畫檔`（格式在 `tools/dev/apply_edits.cjs` 開頭，`--check` 只檢查） |
 | 一張好幾格的綠底素材切成一條（怪物姿勢、特效、圖示） | `~/anaconda3/python.exe tools/assets/cut_frames.py 原圖 輸出.webp --rows 6 [--cell 200]`（`--rows 4,3` 每排幾格；用法在檔案開頭） |
 | **預告片**（翊文 11-22）：照遊戲畫面 → 逐格畫 → 兩種配樂（原創合成、web/public/sfx 素材）合成 mp4，放 `docs/素材/預告片/` | 先開 dev server（port 5391），`node tools/assets/trailer/shots.cjs`；關掉 dev server 再 `node tools/assets/trailer/render.cjs`（`--stills 2,13,54` 只畫幾格看、`--skip-frames` 只重做配樂、`--serve` 自己用瀏覽器看）。分鏡和秒數在 `docs/素材/預告片/分鏡.md` |
-| 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs` → `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
+| 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs --src 清單.md --out 網頁.html`（清單可以寫自己的參考圖；沒播的劇情放 `.claude/`）。不寫就是 `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
 | **作廢（12-22）**：`npm run level:new -- 規格.json`（舊的「地下今天的怪物」，寫進 `dN.json` 的 `cellar`）。新的地下遇不到，`day:check` 會擋；現在用 `npm run scene` | `tools/content/day/new_level.cjs` |
 | 舊的合作地下打怪物的模擬（改 `NUM.fight`、`CELLAR_FOES` 之後跑） | `node test/sim/cellar/sim_fight.cjs 200`（`RANK=3` 看 3 級的） |
-| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；上線後 `wt_clean` 會自己收。要放別的地方才用 `--dir 路徑`（那種不會自己收） |
+| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；上線後 `wt_clean` 會自己收。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove` |
 | 整理 session 交接信箱 `.claude/交接/`（不進 git；12-11 翊文：「很亂」） | `npm run handoff:tidy` 只列出來，`-- --do` 真的搬。超過 14 天沒動的搬進 `舊/年-月/`、圖搬進 `舊/截圖/`，記在 `舊/搬移紀錄.txt`；README、素材資料夾、repo 裡有檔案提到名字的不搬；也列出檔名沒照「月-日_主題」的 |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
@@ -100,6 +100,7 @@
 | **真的去點（改了畫面，上線前一定要跑）**：15 種視窗大小，每個能按的東西點五個點（p360 另外量手指滑不滑得動：`ui_swipe.cjs`；館友證在兩種手機大小量換頁有沒有從開頭看起：`ui_turn.cjs`）；報點不到（誰擋住）、突出去、一打開就被浮鈕壓到、字被蓋住、字疊字、字太淡（`ui_ink.cjs`，用截圖算）、捲不到、太小、兩層捲、整頁左右跑。玩到一半的狀態（輪到我、確認窗、邀請卡）也會量，要加新的寫在 `ui_states.cjs`。名詞和做法在 `docs/規則/介面開發問題筆記.md`。全部約 11 分鐘，只看改到的不用一分鐘；邊改邊量加 `--fast`（不重開網頁，直接換大小）；加 `--shots 資料夾` 有問題的一件照一張。舊問題和誰在修列在 `tools/check/ui_reach_known.json`，不擋，修好就刪 | `npm run ui:reach -- --screens crate,crate:pick --sizes p360,d1366`（`tools/check/ui_reach.cjs`） |
 | **手機手指往上推，捲不捲得動**、按住有沒有反應（模擬手指，印出哪個框捲了多少） | `node tools/check/touch_scroll.cjs --screen pillow --at ".pl-stage"` |
 | **立體動畫（three.js）拍照**：每一種照幾個時間點，看有沒有演、演完收乾淨、減少動態不演。改了 `web/src/fx/*_3d.js` 就跑。速度不能用這支量（GitHub 沒有顯示卡） | `npm run cloud -- ui --screens 立體動畫:展廳亮燈 --photos 資料夾`，全部就寫 `立體動畫`（`tools/check/fx_shot.cjs`；加一種在 `CASES` 加一行） |
+| **籌碼怎麼掉，先算好存成數字**：用物理套件算六種掉法，寫進 `web/src/rooms/casino/casino_chip_fall.js`，遊戲只照著播。想換重力、高度才跑；套件要另外裝，不進 package.json | `node tools/dev/chip_fall_bake.cjs`（怎麼裝看檔頭） |
 | 畫面交換的動畫（畫廊的畫放大）有沒有演對：照中途的樣子，飛到一半點別幅，播完收乾淨，不支援和減少動態直接換 | `npm run cloud -- ui --screens 畫面交換 --photos 資料夾`（`tools/check/swap_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
@@ -117,7 +118,7 @@
 | 在線狀態實測：另開分頁再關掉、在賭場、登出、最後一個分頁關掉，看隊友的名單對不對（先開模擬器和兩個帳號） | `node tools/check/presence_check.cjs --port 5393 --users 甲,乙` |
 | 地下重造幾個人一起玩：真的開兩個瀏覽器，邀請、準備、進場、打完，比對兩邊狀態一不一樣，順便量別人多久看到、照圖（先開模擬器、備帳號，檔頭有寫） | `node tools/check/crate_party.cjs --port 5507 --users 甲,乙 [--npc 1] [--fake-npc 3] [--case reload（各種狀況，清單在 crate_party_cases.cjs）] [--quit 2] [--idle 1]` |
 | 誰在用電腦：照工作副本列開著幾支程式、記憶體、開多久；`--sweep` 把沒人控制的測試瀏覽器收掉 | `npm run who [-- --sweep]` |
-| 兩個人、好幾個 AI 一起做：要我接手的、誰在做什麼、跟我改到同一個檔的（這台電腦上還沒開 PR 的也看得到）。`--who 賭場` 派工作前先問誰正在改那裡、`--start` 開工先說一聲、`--to Yuga` 交接、`--done` 做完、`--me` 登記署名（`docs/操作/一起開發.md`） | `npm run team [-- --start "主題"]` |
+| 兩個人、好幾個 AI 一起做：要我接手的、誰在做什麼、跟我改到同一個檔的（這台電腦上還沒開 PR 的也看得到）。`--who 賭場` 派工作前先問誰正在改那裡、`--start` 開工先說一聲、`--to Yuga` 交接、`--done` 做完、`--me` 登記署名（`docs/操作/一起開發.md`）。直接跑的最後印「可以派的」：路線圖的 ⬜ 照「誰」分，總 session、整理名下的另外列 | `npm run team [-- --start "主題"]` |
 | 幾支互不相干的檢查同時跑，壞的印出來（上線的快檢查用這支） | `node tools/dev/par.cjs 檔1 檔2 …` |
 | 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。什麼時候要用看 [session分工](../docs/操作/session分工.md) | `tools/dev/heavy.cjs` |
 | 看今天的館訊（館方公告標題）長怎樣 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（只印；每天的館訊是 18:17 跟傍晚行情合成一則，伺服器 `functions/stock/evening_post.js` 發；以前 20:00 的 `discordDigestTick` 11-28 起不做事；GitHub 的 `discord-digest.yml` 只留手動補發） |

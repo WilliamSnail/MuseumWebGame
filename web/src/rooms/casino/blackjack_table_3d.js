@@ -9,12 +9,13 @@
 //    tableWarm()：進館以後先把畫法編好、圖傳好（fx/gl_warm.js 叫），打開牌桌那壹下才不會等
 //  材質從材料庫拿（fx/gl_mats.js），籌碼從 casino_chip_3d.js。要動才畫，停著不耗電。只能用 import() 載入；由 ui_casino_felt.js 的 flyCards 叫。只管演，不算規則。
 // ================================================================
-import { BackSide, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, RingGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { BackSide, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Quaternion, RingGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { canvasOf, easeOut, freeAll, glTable, hop, linear, seeded, texOf } from "../../fx/gl_stage.js";
 import { mat } from "../../fx/gl_mats.js";
 import { glow, sparks } from "../../fx/gl_props.js";
 import { compare, readTable, smooth } from "./casino_cards_3d.js";
 import { chipSet, THICK } from "./casino_chip_3d.js";
+import { fallAt, fallSec, slot } from "./casino_chip_fall.js";
 import { chipMoves, heapKey, parseChips, readChips, seatKey } from "./casino_chip_moves.js";
 import { MARK, TALL, drawMark } from "./casino_mark.js";
 import { rig } from "./casino_rig_3d.js";
@@ -60,7 +61,7 @@ export async function* tableWarm() {
   }
 }
 function open() {
-  const st = glTable(), { scene, cam, lamp } = rig(), me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, busy: new Set(), chip: chipSet(), heaps: new Map(), slides: new Map(), spots: new Map(), held: new Map(), heldBets: new Map(), snap: null };
+  const st = glTable(), { scene, cam, lamp } = rig(), me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, mine: 0, busy: new Set(), chip: chipSet(), heaps: new Map(), slides: new Map(), spots: new Map(), held: new Map(), heldBets: new Map(), falling: new Map(), snap: null };
   for (const k of ["fixed", "props", "deck", "chips"]) scene.add(me[k] = new Group()); // fixed：桌子本身；props：圈、籌碼堆、發牌盒（每次重畫重放）；deck：牌；chips：在飛的籌碼
   me.view = { draw(ren) { cam.position.set(0, -SIN * me.D, COS * me.D); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); ren.render(scene, cam); } };
   me.watch = new ResizeObserver(() => { if (T === me && me.root && me.root.isConnected && (me.root.clientWidth !== me.W || me.root.clientHeight !== me.H)) { settle(); if (lay() !== false) paint(); } });
@@ -115,8 +116,9 @@ const ringsOf = () => [...T.root.querySelectorAll(".blackjack-ring")].filter(el 
 // 每個下注圈裡的：照網頁那疊（.blackjack-disc）
 function putPile() {
   T.pile.forEach(drop); T.pile = [];
-  for (const ring of ringsOf()) { const b = boxOf(ring), p = at(b.cx, b.cy), r = b.w * 0.31 * near(p), rnd = seeded(5), mine = ring === myRing(), who = T.many ? seatKey(ring) : "", keep = T.heldBets.has(who) ? T.heldBets.get(who) : 99; T.spots.set("bet " + who, { x: p.x, y: p.y, z: 0, r });
-  [...ring.querySelectorAll(".blackjack-disc")].forEach((el, i, all) => { const m = stand(stack(+(/\bc(\d)/.exec(el.className) || [0, 0])[1], 1, r), p.x + (rnd() - 0.5) * r * 0.16, p.y + (rnd() - 0.5) * r * 0.16, i * r * THICK); m.rotation.z = rnd() * 6; m.visible = i < keep && !(mine && T.landing && i === all.length - 1); T.props.add(m); T.pile.push(m); }); }
+  for (const ring of ringsOf()) { const b = boxOf(ring), p = at(b.cx, b.cy), r = b.w * 0.31 * near(p), mine = ring === myRing(), who = T.many ? seatKey(ring) : "", keep = T.heldBets.has(who) ? T.heldBets.get(who) : 99; T.spots.set("bet " + who, { x: p.x, y: p.y, z: 0, r });
+  const discs = [...ring.querySelectorAll(".blackjack-disc")]; if (mine) T.mine = discs.length;
+  discs.forEach((el, i, all) => { const [dx, dy, turn] = slot(i), m = stand(stack(+(/\bc(\d)/.exec(el.className) || [0, 0])[1], 1, r), p.x + dx * r, p.y + dy * r, i * r * THICK); m.rotation.z = turn; m.visible = i < keep && !(mine && i >= all.length - T.landing); T.props.add(m); T.pile.push(m); }); }
 }
 // 選到的那疊：底下壹圈亮的（.seats-heap.on）
 const litTex = () => texOf(canvasOf(128, 128, g => { const r = g.createRadialGradient(64, 64, 26, 64, 64, 63); r.addColorStop(0, "#ffe9a0"); r.addColorStop(0.45, "#ffd66ab0"); r.addColorStop(1, "#ffd66a00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
@@ -237,10 +239,24 @@ function putCards(quick, late = 0) { // late：晚幾秒才開始發（先把籌
 }
 
 // ---------- 籌碼飛 ----------
+// 下注的籌碼：從手邊拋到那疊上面，再照算好的樣子掉下去、彈壹下、停平（casino_chip_fall.js）。to：停在那疊的第幾枚（i）
+const CAST = 0.2, UPZ = new Vector3(0, 0, 1), qa = new Quaternion(), qb = new Quaternion(), side = new Vector3(); let casts = 0;
+function cast(m, a, to, i) { // 回傳 { sec, at(第幾秒) }
+  const n = casts++, r = to.r, [dx, dy, turn] = slot(i), x = to.x + dx * r, y = to.y + dy * r, z = to.z + (i + 0.5) * r * THICK, way = Math.atan2(y - a.y, x - a.x), c = Math.cos(way), s = Math.sin(way), sec = CAST + fallSec(n);
+  const pose = (t, spin) => { const [px, py, pz, ...q] = fallAt(n, t); m.quaternion.setFromAxisAngle(UPZ, way).multiply(qa.set(...q)).multiply(qa.setFromAxisAngle(UPZ, turn - way)); if (spin) m.quaternion.premultiply(qb.setFromAxisAngle(side.set(-s, c, 0), spin)); return [x + (px * c - py * s) * r, y + (px * s + py * c) * r, z + pz * r]; };
+  return { sec, at(t) {
+    const k = Math.min(1, t / CAST), e = 1 - (1 - k) ** 2, p = pose(Math.max(0, t - CAST), (e - 1) * Math.PI * 2), size = a.r + (r - a.r) * e; m.visible = t >= 0; m.scale.set(size, size, size * THICK); m.position.set(a.x + (p[0] - a.x) * e, a.y + (p[1] - a.y) * e, a.z + (p[2] - a.z) * e);
+  } };
+}
 export function tableChip(from, to, c, wait, onPile) {
-  if (!T || document.hidden || !T.root.contains(from)) return; const a = spotOf(from, 6), ring = spotOf(to), r1 = Math.min(26, boxOf(from).w / 2) * near(a), me = T, end = onPile && to.querySelectorAll(".blackjack-disc").length; const r2 = onPile ? boxOf(to).w * 0.31 * near(ring) : r1 * 0.9, z2 = onPile ? Math.max(0, end - 1) * r2 * THICK : 10;
-  if (onPile) T.landing++; const m = stack(c, 1, r1), n = T.busy.size; m.visible = false; T.chips.add(m);
-  play(0.44, wait, t => { const e = smooth(t), r = r1 + (r2 - r1) * e; m.visible = true; m.scale.set(r, r, r * THICK); m.position.set(a.x + (ring.x - a.x) * e, a.y + (ring.y - a.y) * e, a.z + (z2 + r * THICK / 2 - a.z) * e + hop(t) * 74); m.rotation.set(t * Math.PI * 2 * (n % 2 ? 1 : -1), hop(t) * 0.5, t * 2); }, () => { drop(m); if (onPile) { me.landing--; putPile(); } });
+  if (!T || document.hidden || !T.root.contains(from)) return; const a = spotOf(from, 6), ring = spotOf(to), r1 = Math.min(26, boxOf(from).w / 2) * near(a), me = T, r2 = onPile ? boxOf(to).w * 0.31 * near(ring) : r1 * 0.9, z2 = 10;
+  if (onPile) { // 多了幾枚就掉幾枚（全下會壹次多好幾枚，最多演八枚）；顏色照那疊上的，停下來才不會變色
+    const discs = [...to.querySelectorAll(".blackjack-disc")], more = Math.min(8, discs.length, Math.max(1, discs.length - me.mine)); me.mine = discs.length;
+    discs.slice(discs.length - more).forEach((el, j) => { const m = stack(+(/\bc(\d)/.exec(el.className) || [0, c])[1], 1, r1), go = cast(m, { ...a, r: r1 }, { x: ring.x, y: ring.y, z: 0, r: r2 }, discs.length - more + j); m.visible = false; T.chips.add(m); me.landing++; play(go.sec, wait + j * 0.07, t => go.at(t * go.sec), () => { drop(m); me.landing--; putPile(); }); });
+    return;
+  }
+  const m = stack(c, 1, r1), n = T.busy.size; m.visible = false; T.chips.add(m);
+  play(0.44, wait, t => { const e = smooth(t), r = r1 + (r2 - r1) * e; m.visible = true; m.scale.set(r, r, r * THICK); m.position.set(a.x + (ring.x - a.x) * e, a.y + (ring.y - a.y) * e, a.z + (z2 + r * THICK / 2 - a.z) * e + hop(t) * 74); m.rotation.set(t * Math.PI * 2 * (n % 2 ? 1 : -1), hop(t) * 0.5, t * 2); }, () => drop(m));
 }
 // ---------- 德州的籌碼：下注、收進底池、贏家收走、離桌（要演哪幾段是 casino_chip_moves.js 比出來的） ----------
 const TOSS = 0.42, COLLECT = 0.5;
@@ -249,6 +265,10 @@ function toss(list, a, b, wait, { begin, end, gone } = {}) {
   const l = list.slice(0, 20), gap = Math.min(0.045, 0.36 / l.length), all = TOSS + gap * (l.length - 1), rnd = seeded(l.length + 3), ms = l.map((c, i) => { const m = stack(c, 1, a.r); m.visible = !wait; m.position.set(a.x, a.y, a.z + (i + 0.5) * a.r * THICK); T.chips.add(m); return { m, dx: (rnd() - 0.5) * b.r, dy: (rnd() - 0.5) * b.r, z: a.z + (i + 0.5) * a.r * THICK, late: (l.length - 1 - i) * gap }; });
   let on = false; const go = () => { if (!on) { on = true; if (begin) begin(); } };
   play(all, wait, k => { go(); ms.forEach(({ m, dx, dy, z, late }) => { const t = Math.min(1, Math.max(0, (k * all - late) / TOSS)), e = smooth(t), r = (a.r + (b.r - a.r) * e) * (gone ? 1 - 0.7 * e : 1); m.visible = !(gone && t >= 1); m.scale.set(r, r, r * THICK); m.position.set(a.x + (b.x + dx - a.x) * e, a.y + (b.y + dy - a.y) * e, z + (b.z + r * THICK - z) * e + hop(t) * 46); m.rotation.set(hop(t) * 0.7, hop(t) * 0.4, t * 2); }); }, () => { go(); ms.forEach(x => drop(x.m)); if (end) end(); });
+}
+function castAll(list, a, b, keep, end) {
+  const l = list.slice(0, 20), gap = Math.min(0.07, 0.5 / l.length), all = l.map((c, i) => { const m = stack(c, 1, a.r), go = cast(m, { ...a, z: a.z + (l.length - i - 0.5) * a.r * THICK }, b, keep + i); T.chips.add(m); go.at(0); return { m, go, late: i * gap }; }), sec = Math.max(...all.map(x => x.go.sec + x.late));
+  play(sec, 0, k => all.forEach(x => x.go.at(Math.max(0, k * sec - x.late))), () => { all.forEach(x => drop(x.m)); end(); }); return sec;
 }
 const flat = list => list.flatMap(([c, n]) => Array(n).fill(c));
 // 先把還沒到的藏好，桌子才不會先變多
@@ -263,7 +283,7 @@ function moveChips(moves, old, wait) { // old：重畫前每樣東西在哪（�
   for (const x of moves) {
     if (x.kind === "pot") { const to = spot("pot"), end = () => { if (win) { if (T.held.has("pot")) { T.held.set("pot", x.after); freshHeap("pot"); } } else letGo("pot"); }; let left = x.from.length; x.from.forEach(f => { const a = old.get("bet " + f.who), done = () => { if (--left === 0) end(); }; if (a && to) toss(f.chips, a, to, 0, { end: done }); else done(); }); }
     else if (x.kind === "win") { const a = spot("pot"), all = flat(x.chips), n = x.to.length; x.to.forEach((who, i) => { const b = spot(who), mine = all.filter((_, k) => k % n === i), begin = () => { T.held.set("pot", []); freshHeap("pot"); }, end = () => { letGo(who); if (i === n - 1) letGo("pot"); }; if (a && b && mine.length) toss(mine, a, b, wait, { begin, end }); else end(); }); }
-    else if (x.kind === "bet") { const a = spot(x.who), b = spot("bet " + x.who), end = () => { T.heldBets.delete(x.who); putPile(); }; if (a && b) toss(x.chips, a, { ...b, z: x.keep * b.r * THICK }, 0, { end }); else end(); }
+    else if (x.kind === "bet") { const a = spot(x.who), b = spot("bet " + x.who), end = () => { T.heldBets.delete(x.who); putPile(); }; if (!a || !b) end(); else if ((T.falling.get(x.who) || 0) > performance.now()) toss(x.chips, a, { ...b, z: x.keep * b.r * THICK }, 0, { end }); else T.falling.set(x.who, performance.now() + castAll(x.chips, a, b, x.keep, end) * 1000); } // 上壹把還在掉（壹直拉滑桿）：直接飛過去，不疊好幾把，慢的手機才不會卡
     else { const a = old.get(x.key); if (a) toss(flat(x.chips), a, x.kind === "tidy" ? { ...T.from, r: a.r } : outOf(a), 0, { gone: true }); }
   }
 }

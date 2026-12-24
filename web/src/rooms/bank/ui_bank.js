@@ -22,7 +22,7 @@ import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
 import { homeHelp, homePane } from "./bank_home.js"; import { homePhone } from "./bank_home_phone.js"; import { flowPane } from "./bank_flow.js"; import { cashPane } from "./bank_cash.js"; import { stockDesk } from "./bank_stockdesk.js"; import { gstockPane } from "./bank_gstock.js";
 import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { unitTabs, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp } from "./bank_copy.js"; import { copyPane } from "./bank_fundpage.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
-import { LEAD_OFF, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTags, leadTitle, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
+import { LEAD_OFF, cashTags, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTitle, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { bankStamp, putHall } from "./bank_hall.js"; import { shell } from "../../core/quiet_patch.js"; import { flowOn } from "../../core/ui_flow.js";
 import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
@@ -188,7 +188,7 @@ function savePane(v) {
   const s = v.save, free = s.termMax - s.terms.length;
   const termRows = s.terms.map(t => h("div", { class: "bank-row", role: "row" },
     h("span", null, pic("lock", "lock"), h("b", null, `${t.days} 天・${pctText(t.pct)}`), h("small", { class: t.left <= 1 ? "bad" : "" }, t.left <= 1 ? "明天到期" : `還有 ${t.left} 天`)),
-    h("span", { class: "bank-tab-num" }, `${fmt(t.amt)} → ${fmt(t.amt + t.int)}`),
+    h("span", { class: "bank-tab-num" }, `${fmt(t.amt)} → 約 ${fmt(t.amt + t.int)}`),
     h("span", { class: "bank-r" }, btn("提早解約", () => bankDo("bank", { op: "break", id: t.id }), "small bank-btn", { title: "只拿回本金，利息沒有", "data-id": "解約" + t.id }))));
   for (let i = 0; i < free; i++) termRows.push(h("div", { class: "bank-row empty", role: "row" }, h("span", null, pic("lock-open", "lock"), h("b", null, "空的"), h("small", null, "還可以開壹筆")), h("span", { class: "bank-r" }, btn("＋ 新增", () => pickAmt("開壹筆定存", `用手上的籌碼，壹筆 ${fmt(s.termMin)}～${fmt(s.termCap)}`, quickOf([s.termMin].concat(s.quick), Math.min(s.termCap, v.cash), s.termMin),
   amt => { const m = miniLayer(`定存 ${fmt(amt)}`, "存幾天？到期自動回到活存。"); m.card.append(h("div", { class: "bank-acts bank-pick" }, s.kinds.map(k => btn(`${k.days} 天 ${pctText(k.pct)}（+${fmt(Math.floor(amt * k.pct))}）`, () => { m.close(); bankDo("bank", { op: "term", amt, kind: k.i }); }, "big bank-btn gold"))), btn("取消", () => m.close(), "small")); closeOnOutside(m); }, { min: s.termMin, max: Math.min(s.termCap, v.cash), verb: "下壹步" }), "small bank-btn gold"))));
@@ -199,7 +199,7 @@ function savePane(v) {
       h("div", { class: "bank-acts" }, btn("存入", () => pickAmt("存進活存", "從手上的籌碼搬進活存", quickOf(s.quick, v.cash, s.min).concat(v.cash >= s.min ? [[v.cash, `全部 ${fmt(v.cash)}`]] : []), amt => bankDo("bank", { op: "put", amt }), { min: s.min, max: v.cash, verb: "存入" }), "primary big bank-btn gold"),
         btn("提出", () => pickAmt("從活存領出", "搬回手上的籌碼", quickOf(s.quick, s.save).concat(s.save > 0 ? [[s.save, `全部 ${fmt(s.save)}`]] : []), amt => bankDo("bank", { op: "take", amt }), { min: 1, max: s.save, verb: "領出" }), "big bank-btn")),
       h("p", { class: "bank-hint" }, INT_HINT)),
-    panel("定存", `3 天 1%、7 天 3%，同時最多 ${s.termMax} 筆`,
+    panel("定存", `3 天 1%、7 天 3%（隨景氣加減），同時最多 ${s.termMax} 筆`,
       h("div", { class: "bank-safe" }, pic("safe", "safe"), h("small", null, `存了 ${s.terms.length} 筆，鎖到期才領得到利息`)),
       ledger(["期間", "本金 → 到期", ""], termRows)));
 }
@@ -265,7 +265,7 @@ function loanPane(v) {
       l.why || l.left < l.min ? null : h("div", { class: "bank-acts" },
         btn("自己輸入金額", () => typeLoan(l), "bank-btn"),
         btn(`借滿 ${fmt(l.left)}`, () => bankDo("borrow", { amt: "max" }), "bank-btn")),
-      l.why ? h("p", { class: "bank-why" }, l.why) : h("p", { class: "bank-hint" }, "借的錢從莊家出，到期沒還會被直接扣；借款利息比存款、館債都高。")),
+      l.why ? h("p", { class: "bank-why" }, l.why) : h("p", { class: "bank-hint" }, "借的錢從佩佩銀行出，到期沒還會被直接扣；借款利息比存款、館債都高。")),
     h("div", { class: "bank-stack" }, panel("欠的錢", "還的時候本金加利息", ledger(["借的", "要還", ""], rows)), advisorPanel(v) || debtPanel(v)));
 }
 function bondPane(v) {
@@ -742,7 +742,7 @@ function dayTag(day, want) { // want：這份帳應該是哪壹天的（沒給�
 
 // 全館的帳（11-16 翊文：「把館內的這幾個帳都放在銀行館內經濟可以展開來看」）：資料 e.books（數值平衡，日報寫回時寫，延遲壹天、整天不變）
 // { day, bankroll, budget, museum, sea, world（現在的餘額；world 沒有帳是 null）, d: { 各帳比前壹份日報多少 }, top: { 各帳昨天進出最大最多 3 筆 [{ label, n }] } }
-const BOOK_LIST = [["bankroll", "莊家", "Yuga Bot 的賭場錢：牌桌、館內股、免費大禮包、借款"], ["budget", "博物館資金", "館方行政：拚經濟、投資、還館債"], ["museum", "修繕基金", "門票七成，之後修繕和預算公投"], ["gov", "稅收", "證交稅、營業稅、娛樂稅；館方還沒決定怎麼用"], ["sea", "海底", "B4 水面底下，沉掉的錢"], ["world", "已知世界", "旅客散客、各集團、文化部、館債；每天照台灣 GDP 年增率成長（只增加已知世界，不給玩家）"], ["ext", "海外（真實市場）", "館外股票的買賣、股利、館方投資；負數＝館友在真實市場賺回來的，比投出去的多"], ["gb", "佩佩銀行準備金", "集團存進來的錢、借出去之前的錢（跟莊家分開）；集團的存款和放款記在日報"]];
+const BOOK_LIST = [["bankroll", "莊家", "Yuga Bot 的賭場錢：牌桌、館內股、免費大禮包、以前借的舊款"], ["budget", "博物館資金", "館方行政：拚經濟、投資、還館債"], ["museum", "修繕基金", "門票七成，之後修繕和預算公投"], ["gov", "稅收", "證交稅、營業稅、娛樂稅；每天搬進公共機構"], ["sea", "海底", "B4 水面底下，沉掉的錢"], ["world", "已知世界", "旅客散客、各集團、文化部、館債；每天照台灣 GDP 年增率成長（只增加已知世界，不給玩家）"], ["ext", "海外（真實市場）", "館外股票的買賣、股利、館方投資；負數＝館友在真實市場賺回來的，比投出去的多"], ["gb", "佩佩銀行準備金", "集團存進來的錢、借出去之前的錢（跟莊家分開）；集團的存款和放款記在日報"]];
 // live：現在的餘額（伺服器 casBooksLive）；有就把大數字換成即時的，下面寫「05:00 起」多了少了多少、「昨天」照日報
 function booksPanel(b, live) {
   if (!b || typeof b !== "object") return null;
@@ -965,7 +965,7 @@ function helpSections(v) {
       ["會發生什麼事", [
         `借的錢（部位減保證金）每天收利息：台股、美股 ${pc(L.byMk.tw.interestPct)}，館內股、集團股 ${pc(L.interestPct)}；放空另外收借券費：台股、美股 ${pc(L.byMk.tw.borrowPct)}，館內股、集團股 ${pc(L.borrowPct)}。`,
         `手續費：台股 ${feeT(S.feeOut.tw)}、美股 ${feeT(S.feeOut.us)}，館內股 ${feeT(S.feePct)}、集團股 ${feeT(S.feeOut.grp)}；台股平倉另收當沖證交稅 ${pc(L.byMk.tw.taxPct)}（進公共機構的稅收），美股、館內股、集團股沒有。`,
-        `保證金剩下不到一半（${L.forcePct}%）就強制平倉，錢拿不回來。`,
+        `保證金剩下不到壹半（${L.forcePct}%）就強制平倉，賠掉的拿不回來，剩下的退回。`,
         "當沖：收盤前沒平，系統自動幫你平倉。",
         `台股收盤（${twClose}）用官方收盤價平倉，可能跟你看到的最後一個價不一樣。`,
         "停損、停利要比強平價更靠近現價才有用；放空的方向相反。"]],
@@ -982,11 +982,11 @@ function helpSections(v) {
     ] },
     { id: "inshop", name: "館內股", blocks: [
       ["價錢怎麼動", [
-        `每天看這家店「昨天」的人氣，跟平常比：人數和營收各佔壹半（${pc((I.revWeight || 0.5) * 100)}），比平常多會漲、比較少會跌。`,
+        `每天看這家店「昨天」的人氣，跟平常比：人數和營收各佔壹半（${pc((I.revWeight || 0.5) * 100)}）。調的是旅客心裡的「合理價」，不是直接改股價。`,
         `人數：館友、有名字的旅客、逛店的散客都算；館友少的店也有旅客和散客撐著（至少算 ${I.npcBase || 12} 位）。`,
         `營收：館友在這家店花的錢（每人每天最多算 ${casNum(I.revCap || 3000)}），加上旅客和散客花的錢；營收太少或剛上線的幾天只看人數。`,
-        `昨天不到 ${I.minPeople} 位不同的人，這家就不調價。`,
-        `每次最多跳 ${pc(I.jumpCap)}；盤中每 ${I.step} 分鐘一個價，整天走動大約 ${pc(I.daySd)}。`]],
+        `昨天不到 ${I.minPeople} 位不同的人，這家就不調合理價。`,
+        `合理價壹天最多調 ${pc(I.jumpCap)}。股價是旅客和館友下單推出來的：盤中每 ${I.step} 分鐘壹個價，每個價最多動 ${pc(I.mkt.tickLim * 100)}、壹天最多 ${pc(I.mkt.dayLim * 100)}。`]],
       ["限制", [
         `每人每家最多持有 ${fmt(I.cap)} 股。`,
         "館內股的對手盤是莊家，莊家接得下的量有上限，滿了就暫時買不到。",
@@ -1036,7 +1036,8 @@ function helpSections(v) {
         "錢從哪裡來：集團存進來的錢（帳上有餘裕的集團會存、領利息）、館債賣出收的錢、莊家超過 " + casNum(BS.hdepW) + " 的部分（先補回博物館資金到 " + casNum(BS.refillTo || 0) + "，剩的存進來當資本）、還款和利息。"]],
       ["怎麼用這些錢", [
         `借給館友（新的借款）和狀態不好的集團，每次最多放出準備金扣掉 ${pc(BS.reservePct)} 準備、集團存款的 ${pc(BS.gdepKeepPct)} 和館債本金之後的錢。`,
-        `集團存款利息每天 ${pc(TB.depRate || 0)}、借款每天 ${pc(TB.loanRate || 0)}，銀行賺利差。賺的利息（扣掉付出去的）每天分：${BS.sweepHousePct}% 給莊家、${100 - BS.sweepHousePct}% 給博物館資金。`]],
+        `集團存款利息每天 ${pc(TB.depRate || 0)}、借款每天 ${pc(TB.loanRate || 0)}，這部分跟博物館資金結算：存款利息由博物館資金付，借款利息直接進博物館資金。`,
+        `借給館友收到的利息（扣掉館債、莊家存款的利息）每天分：${BS.sweepHousePct}% 給莊家、${100 - BS.sweepHousePct}% 給博物館資金。`]],
       ["不夠的時候", [
         `準備金不夠付集團領回時，先向博物館資金借（最多博物館資金的 ${TB.budgetMax || 30}%），有錢就還；再不夠先付得出的部分。`,
         `莊家存在這裡的錢，莊家的錢低於 ${casNum(BS.hdepLow)} 才能領回，壹天最多銀行多餘現金的 ${BS.hdepOutPct}%。`,
@@ -1045,10 +1046,12 @@ function helpSections(v) {
     { id: "save", name: "存款", blocks: [
       ["活存", [
         `每天利息 ${pc(B.savePct)}，本金最多算到 ${casNum(B.saveCap)}。想領隨時領。`,
+        `利率隨景氣加減最多 ${NUM.casino.gdp.fxPct}%，畫面寫的利息是大約數，發的那天照那天的景氣算。`,
         "利息由佩佩銀行付（以前是莊家），佩佩銀行的準備金沒錢的時候不給。本金還是你的錢，一直在你的錢包裡算。"]],
       ["定存", [
         B.terms.map(t => `${t.days} 天 ${pc(t.pct)}`).join("、") + `；最少 ${casNum(B.termMin)}，一筆最多 ${casNum(B.termCap)}，同時最多 ${B.termMax} 筆。`,
-        "到期自動回到活存。提早解約只拿回本金，沒有利息。"]],
+        "到期自動回到活存。提早解約只拿回本金，沒有利息。",
+        `寫的利率是平常的；到期那天照景氣加減最多 ${NUM.casino.gdp.fxPct}%。`]],
     ] },
     { id: "loan", name: "借款", blocks: [
       ["錢從哪裡來", [
@@ -1093,7 +1096,7 @@ function helpSections(v) {
     { id: "auction", name: "拍賣", blocks: [
       ["規則", [
         "封閉式：每人寫一個價，沒有人看得到別人出多少。",
-        `從展出那天起算 ${A.closeDays} 天後，台灣時間 ${A.closeHour}:00 收標；最高價得標，付「第二高」的價；只有一人出價就付底價。`,
+        `從展出那天起算 ${A.closeDays} 天後，台灣時間 ${A.closeHour}:00 收標；最高價得標，付「第二高」的價；只有一人出價就付底價。館外的收藏家也可能出價，得標價可能比你想的高。`,
         `出價時錢會先鎖住，收標後退回；得標的才付款，成交要抽 ${pc(A.feePct)}。`]],
       ["拍自己的畫", [
         `底價要在這幅畫館方現價的 ${pc(A.floorPct)}～${pc(A.ceilPct)} 之間；同時最多拍 ${A.listPerSeller} 幅，帳號要開了 ${A.minAge} 天。`,
@@ -1149,7 +1152,7 @@ SCREENS.bank = root => {
     //   上面壹條紅色橫幅（手機也顯示）＋整頁斜的「示範資料」浮水印（.bank-stage.is-demo）
     shell(h("div", { class: "onescreen-main" }, shell(h("div", { class: "bank-stage" + (v.demo && !UI.bankLoading ? " is-demo" : "") }, v.demo ? h("p", { class: "bank-demo" + (UI.bankLoading ? "" : " warn"), role: UI.bankLoading ? null : "alert" }, UI.bankLoading ? "正在跟銀行拿資料……" : UI.bankErr ? `示範資料，不是你的帳戶：連不上銀行（${UI.bankErr}）。你的錢和股票都還在，等壹下再進來。` : "示範資料，不是你的帳戶：登入之後才看得到自己的錢和股票。") : null, pageSwitch(tab, v, offOf, pick, homeTab(tab) === "fx" ? fxHead(lv || v) : homeTab(tab) === "save" ? saveHead(v) : null), body), "stage"), tab === "home" ? null : lead ? framed(leadSide(sv, { panel, creditPanel }) || side(v), "side") : framed(side(sv), "side")), "main"),
     v.stocks && tab !== "home" && tab !== "cash" && tab !== "copy" && tab !== "fx" && tab !== "fxa" && !lead ? framed(ticker(v, tab === "stock"), "ticker") : null); // 股票還沒開：不畫今日行情（測試 11-13：空的行情條被切）；跟單、外匯頁不畫（手機高度留給名單、下單和部位）
-  if (lv) leadTags(root);
+  if (lv || !trading) cashTags(root, lv || v);
   shell(root, "bank").__data = bankStamp(v); // 背景更新時只換有變的（quiet_patch.js）；資料有任何不同，按鈕全部換新
   root.__mounted = () => { mountMood(root, "bank"); // 房間效果：吊燈、景氣的冷暖、看板的光
   requestAnimationFrame(() => { const on = tabs.querySelector(".on"); if (on) tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - on.offsetWidth) / 2; }); // 頁籤多了（手機放不下）：選中的那顆捲到中間
