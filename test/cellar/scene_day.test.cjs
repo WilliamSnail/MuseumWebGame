@@ -28,6 +28,13 @@ T("常設場景：同壹張底圖有兩場、三場、四場，都輪得到，�
   for (const n of [2, 3, 4]) { const pool = Object.fromEntries(Array.from({ length: n }, (_, i) => ["x" + i, mk("x" + i, "b1-aisle")])), ids = weeks.filter(m => G.scWeekBase(1, m) === "b1-aisle").map(m => G.scBases(m, null, pool, F)[1].id); assert.strictEqual(new Set(ids).size, n, `${n} 場只輪到 ${new Set(ids).size} 場`); ids.slice(1).forEach((x, i) => assert.notStrictEqual(x, ids[i])); }
   const late = { n: Object.assign(mk("n", "b1-aisle"), { since: "2026-12-28" }) }; assert.notStrictEqual(G.scBases("2026-12-21", null, late, F)[1].id, "n", "since 以前不排"); assert.ok(weeks.some(m => G.scBases(m, null, late, F)[1].id === "n"), "since 以後排得到");
 });
+T("場景自己指定的擺設，每天換位置以後還在，也不會跟別的東西疊在同壹格", () => {
+  const G = load(), own = Object.values(G.SCENE_POOL).filter(s => s.decor); assert.ok(own.length >= 3);
+  for (const sc of own) for (let i = 0; i < 30; i++) {
+    const x = G.scDaily(sc, G.addDays("2026-12-28", i)), why = sc.id + " 第 " + i + " 天"; assert.deepStrictEqual(J(x.decor.map(d => d[0])), J(sc.decor.map(d => d[0])), why);
+    if (x !== sc) x.decor.forEach(d => assert.ok(!x.put.some(p => p.at[0] === d[1] && p.at[1] === d[2]), why + "：" + d[0] + " 跟東西疊在壹起"));
+  }
+});
 T("每天的擺法：每場示範擺到那層每張底圖、連續兩個月都過檢查；同壹天大家壹樣；天天不太壹樣；字和過法不變", G => {
   const days = Array.from({ length: 60 }, (_, i) => G.addDays("2026-12-23", i)); let kept = 0, all = 0; for (const [f, sc] of Object.entries(G.SCENE_FLOORS)) for (const base of Object.keys(G.SCENE_MAPS).filter(k => G.SCENE_MAPS[k].floor === +f)) {
     const seen = new Set(); for (const d of days) { const x = G.scDaily(sc, d, base); all++; if (x === sc) kept++; assert.deepStrictEqual(J(G.scCheck(x)), [], `${sc.id} ${base} ${d}`); seen.add(JSON.stringify([x.map, x.start, x.put.map(p => p.at)])); assert.deepStrictEqual(J(x.ways), J(sc.ways)); assert.deepStrictEqual(J(x.put.map(p => [p.id, p.foe, p.text])), J(sc.put.map(p => [p.id, p.foe, p.text]))); }
