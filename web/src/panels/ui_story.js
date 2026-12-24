@@ -401,7 +401,7 @@ export function storyTaskSections(W, draw, m) {
   const old = back.length ? sec("前幾天的每日任務（可以補做）", h("details", { class: "sp-back", open: backOpen, onToggle: e => { backOpen = e.currentTarget.open; } }, h("summary", null, backN ? `還有 ${backN} 個可以補做或領，點開看` : "有獎勵可以領，點開看"), back.map(x => [h("h4", { class: "sp-day-h" }, `第 ${x.n} 天`),
     h("ul", { class: "sp-tasks" }, left(x).map(t => taskRow(W, t, draw, m)),
       bonusRow(ptsDay(x) ? `當天拿滿 ${NUM.story.pts.dayCap} 分，多壹份` : "3 個都在當天做完，多壹份", dayBonusState(P, W, x.n), x.dailyBonus, () => claimFlow(claimDayBonus(P, W, x.n, today), draw)))]),
-    h("p", { class: "sp-note" }, "要補前幾天的，同壹件事再做壹次（做壹次只算壹天，今天的先算）。補做的獎勵照領、書照樣解開；每週任務的「每日任務全部做完」只算當天做完的天。那天已經拿滿積分的，沒做的不再列。"))) : null;
+    h("p", { class: "sp-note" }, "要補前幾天的，同壹件事再做壹次（做壹次只算壹天，今天的先算）。補做的獎勵照領、書照樣解開；每週任務的「每日任務拿滿分」只算當天做完的天。那天已經拿滿積分的，沒做的不再列。"))) : null;
   return { daily, weekly, old };
 }
 // 背包裡能用的道具（館友證的「背包」頁用，ui_pass.js；12-12 從每週劇情搬過去）：list 是 passBag(P).list，用完叫 draw 重畫
