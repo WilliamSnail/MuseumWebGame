@@ -192,6 +192,7 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
 .nb-env-gift { font-size: .9375rem; font-weight: 700; color: #7A5A1E; }
 .nb-env-act { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .nb-env-act small { font-size: .75rem; color: var(--parch-sub); }
+.nb-env-act .btn + .btn { align-self: stretch; } /* 上下兩顆一樣寬 */
 
 /* ---------- 手機：木框鋪滿整個畫面 ---------- */
 @media (max-width: 760px) {
@@ -211,7 +212,8 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
   .nb-env { grid-template-columns: 44px minmax(0, 1fr); gap: 10px 12px; padding: 16px 14px 14px; }
   .nb-env .nb-wax { width: 40px; height: 40px; }
   .nb-env-stamp { width: 44px; height: 44px; }
-  .nb-env-act { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  .nb-env-act { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+  .nb-env-act small { margin-right: auto; } /* 兩顆鈕（去看拍賣、領取）靠在右邊 */
 }
 
 /* 有新版本的提示（11-10，ui_update.js）：畫面上方中間，蓋在所有東西上面，不擋操作 */

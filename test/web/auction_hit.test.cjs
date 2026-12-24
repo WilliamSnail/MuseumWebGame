@@ -28,5 +28,10 @@ const read = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
   const hit = read("web/src/rooms/gallery/auction_hit.js"), fx = read("web/src/fx/hammer_3d.js");
   assert.ok(/import\("\.\.\/\.\.\/fx\/hammer_3d\.js"\)/.test(hit) && !/from "[^"]*(three|hammer_3d)/.test(hit), "three.js 有成交才載"); assert.ok(/!alive\(\)\) \{ whole = false; S\.end\(\)/.test(fx), "離開拍賣頁就收"); assert.ok(+fx.match(/SEC = ([\d.]+)/)[1] <= 3, "不超過 3 秒");
   assert.ok(/label: "去看拍賣", run: \(\) => \{ closeBoards\(\); go\("gallery", \{ tab: "auction" \}\)/.test(read("web/src/rooms/ui_visit.js")), "被超過的提示卡：先把開著的框（信箱）關掉再去拍賣頁，不然蓋著看不到");
+  // 提示卡上會換房間的鈕：信箱開著也按得到，按了要先關框（12-24 還款專員那顆漏了，人到了銀行，信箱還蓋著）
+  const V = read("web/src/rooms/ui_visit.js"), runs = [...V.matchAll(/\blabel: "([^"]+)", run: \(\) => ([^\n]*?) \}\)/g)].map(m => [m[1], m[2]]);
+  assert.ok(runs.length >= 5, "找得到提示卡的鈕"); for (const [label, run] of runs) if (/\bgo\(/.test(run)) assert.ok(/^\{ closeBoards\(\); go\(/.test(run), label + "：先關框再換房間"); assert.ok(/const visitFriend = f => \{ closeBoards\(\);/.test(V), "去看館友的展廳也一樣");
+  const M = read("web/src/panels/ui_board.js"), idRe = new RegExp(M.match(/\/(\^auc[^/]+)\/\.test\(x\.id\)/)[1]), mails = G.casAucMails("h~1", { title: "晨" }, { u1: ["一句"] }, DAY, 30); // 信裡的「去看拍賣」：編號對得上伺服器寄的
+  assert.ok(idRe.test(mails[0].mail.id) && idRe.test("aucx-h_1") && !idRe.test("advisor-first") && !idRe.test("gift-1"), "只有拍賣行的信有這顆鈕"); assert.ok(/mid = \("aucx-" \+ a\.id\)/.test(read("functions/casino/art.js")), "被超過的信，編號開頭沒改");
   console.log("auction_hit ok");
 })().catch(e => { console.error(e); process.exit(1); });
