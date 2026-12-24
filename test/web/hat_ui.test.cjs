@@ -55,6 +55,10 @@ Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panel
     assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 0)]), "巫師帽、皇冠壞了，修好才有本事。" + WHERE); const CAP = "神山帽壞了，不能修。怎麼再拿，看館友證的背包。"; assert.strictEqual(say([x("神山帽", 0, true)]), CAP);
     assert.strictEqual(say([x("神山帽", 0, true), x("皇冠", 0)]), "皇冠壞了，修好才有本事。" + WHERE + CAP); assert.strictEqual(say([x("皇冠", 0), x("皇冠", 0)]), "皇冠壞了，修好才有本事。" + WHERE);
   });
+  T("走壹半就上去：沒有結果卡，用提示說磨到哪頂、壞了哪頂；兩條離開的路都有說", () => {
+    const x = (name, to) => ({ name, from: 20, to }); assert.strictEqual(C.leftSay(undefined), ""); assert.strictEqual(C.leftSay([x("巫師帽", 75)]), "巫師帽磨到 75%"); assert.strictEqual(C.leftSay([x("巫師帽", 10), x("皇冠", 0)]), "皇冠壞了，巫師帽磨到 10%");
+    assert.strictEqual(read("web/src/rooms/cellar/board_ui.js").split('settle("left"); close(); leftNote(got);').length - 1, 2);
+  });
   T("字級用房間的，房間沒定就用自己的（視窗接在 body 上，沒有房間的字級）", () => {
     const css = read("web/src/css/core/hat.css"); for (const k of ["tiny", "small", "body", "head"]) assert.ok(css.includes(`--hat-${k}: var(--type-${k}, `)); assert.ok(!/(font|font-size):[^;]*var\(--(type|serif2)/.test(css));
   });

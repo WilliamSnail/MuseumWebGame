@@ -26,7 +26,7 @@ import { hatBox, hatFace, openHats } from "./board_hat.js";
 import { napCap } from "./board_caps.js";
 import { crateIcon, hatMark, hitIcon, itemIcon } from "./board_icons.js";
 import { crateMine } from "../../../../shared/cellar/pay.js";
-import { brokeSay, gotView } from "./crate_got.js";
+import { brokeSay, gotView, leftNote } from "./crate_got.js";
 import { CRATE_NPC, crateNpc, npcOpen } from "./crate_npc.js";
 import { marksAfter, marksIn } from "./crate_marks.js";
 import { makeSpin } from "./board_spin.js";
@@ -341,7 +341,7 @@ export async function openCrateBoard(host, o) {
     if (e.key === "Tab" && !e.shiftKey && !e.target.closest(".crate-top")) { e.preventDefault(); const l = own().filter(x => !x.down), k = l.findIndex(x => x.id === sel); sel = l[(k + 1) % l.length].id; refresh(); } else if (n >= 1 && n <= 6) { const b = $.acts.children[n - 1]; if (b && b.click) b.click(); } else if (e.key === "z" || e.key === "Z") back(); else if (e.key === "Enter" && e.target.tagName !== "BUTTON") endTurn(); else if (e.key === "Escape") { focus = null; tray = false; aim = null; say(""); refresh(); }
   }
   let gone = 0; // 打到壹半按「上去」：再按壹次才真的走（測試 12-22：誤觸就整場沒了）
-  const leave = () => { if (busy) { lastTip = X.ui.wait; draw(); lastTip = ""; return; } if (s.roam) { roamEnd(); return; } if ((s.mode === "turn" || net) && !s.over && Date.now() - gone > 3000) { gone = Date.now(); snd("error"); lastTip = o.settle ? X.ui.sureUp : X.ui.sureRoom; $.back.classList.add("sure"); draw(); lastTip = ""; setTimeout(() => { if (!dead) { $.back.classList.remove("sure"); if (!busy) draw(); } }, 3000); return; } if (net) { const on = !s.over; settle("left"); close(); if (on) net.leave(); o.onEnd(res({ over: "left", got }), "crate"); return; } if (!s.over) bdLeave(s, ME); finish(true); };
+  const leave = () => { if (busy) { lastTip = X.ui.wait; draw(); lastTip = ""; return; } if (s.roam) { roamEnd(); return; } if ((s.mode === "turn" || net) && !s.over && Date.now() - gone > 3000) { gone = Date.now(); snd("error"); lastTip = o.settle ? X.ui.sureUp : X.ui.sureRoom; $.back.classList.add("sure"); draw(); lastTip = ""; setTimeout(() => { if (!dead) { $.back.classList.remove("sure"); if (!busy) draw(); } }, 3000); return; } if (net) { const on = !s.over; settle("left"); close(); leftNote(got); if (on) net.leave(); o.onEnd(res({ over: "left", got }), "crate"); return; } if (!s.over) bdLeave(s, ME); finish(true); };
 
   // ---------- 結果 ----------
   let shown = false;
@@ -370,7 +370,7 @@ export async function openCrateBoard(host, o) {
   }
   function finish(left) {
     if (shown) return; shown = true;
-    const w = s.way != null ? o.scene.ways[s.way] : null, win = s.over === "win", good = win || !!s.settled, hurt = own().filter(u => u.kind === "pepe" && u.down && !u.lent).map(nameOf), lentU = pal && good && s.units.find(u => u.lent); if (left && s.over === "left" && !s.settled) { settle("left"); close(); o.onEnd(res({ over: "left", got }), "crate"); return; }
+    const w = s.way != null ? o.scene.ways[s.way] : null, win = s.over === "win", good = win || !!s.settled, hurt = own().filter(u => u.kind === "pepe" && u.down && !u.lent).map(nameOf), lentU = pal && good && s.units.find(u => u.lent); if (left && s.over === "left" && !s.settled) { settle("left"); close(); leftNote(got); o.onEnd(res({ over: "left", got }), "crate"); return; }
     settle(s.over); if (win && o.room) { o.room($.card, got, () => { close(); o.onEnd(res({ over: "room", got }), "crate"); }, s.players.filter(p => !p.npc && !p.away).length - 1); return; } // 劇情的房間、試煉：走到了，打開那裡的卡片
     const title = s.roam ? (fresh ? X.ui.more : X.ui.moreNone) : win ? "牠安靜了" : s.over === "zero" ? "燈滅了" : s.over === "left" ? "你先上去了" : s.over === "away" ? "牠退到燈照不到的地方" : "你們先回到樓梯口", text = s.roam ? X.ui.moreSay : win || s.settled ? (w && w.ok) || o.scene.end : (w && (w.follow || w.no)) || "明天再來看看。";
     if (win && !s.roam) { snd("fanfare"); setTimeout(() => sndFile("safe-return", 0.45), 1500); } setCellarSnd({ floor: o.scene.floor || 1, mode: "rest" }, "room");
