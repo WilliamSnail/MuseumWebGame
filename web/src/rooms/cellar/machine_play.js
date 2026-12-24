@@ -6,7 +6,8 @@
 //                   .thin(要不要)  後面站著牠或佩佩：框和繩子變淡，看得到是誰
 //                   .rest(掉了沒)  直接擺好；.free() 收掉
 //    playShelf(o)   .fall([左右, 前後], { books, hit })  木楔彈掉，先慢後快倒下去，書撒到後面幾格；fallRow(st, list, dir) 壹座接壹座
-//    playCart(o)    .roll([左右, 前後], 幾格, { bump, hit })  直直滑過去，輪子照走的距離轉；撞到東西就停住往前頓壹下
+//    playCart(o)    .roll([左右, 前後], 幾格, { bump, hit })  直直滑過去，輪子照走的距離轉；撞到東西就停住往前頓壹下。往前後推的先把車身轉過去
+//                   .face(前後嗎)  直接擺成那個方向
 //    playDeck(o)    .turn({ riders, last, hit })  先往回頓壹下，再順時針轉四分之壹圈；上面的跟著轉，臉不轉。貼著地板轉，不浮起來：鋪在地上的布要壹直蓋在上面
 //    o：{ st 畫布, view 地圖, snd(名字), g 機關（board_machine.js 的 make…() 做的，放在 view.world 裡） }
 //  每個動作都回傳 Promise，演完才算完。hit 是框碰到地板的那壹刻：疼、扣不安都等到那時候才演。
@@ -88,23 +89,24 @@ export function playShelf({ st, view, g, snd = () => {} }) {
 export async function fallRow(st, list, dir) { const all = []; for (const { play, ...o } of list) { let land; const hit = new Promise(r => { land = r; }); all.push(play.fall(dir, { ...o, hit() { if (o.hit) o.hit(); land(); } }).then(land)); await hit; if (all.length < list.length) await st.run(SHELF.late, () => {}, linear); } await Promise.all(all); }
 
 // ---------- 推車 ----------
-export const CART = { cell: 0.12, slow: 0.15, nod: 0.22 };
+export const CART = { cell: 0.12, slow: 0.15, nod: 0.22, turn: 0.14 };
 // 要滑 n 格的車，第幾秒滑到幾格。撞到東西的（bump）不減速，直接停
 export const cartSec = (n, bump) => (bump ? n * CART.cell : Math.max(0, n - CART.slow / CART.cell / 2) * CART.cell + CART.slow);
 export function cartAt(sec, n, bump) { const all = cartSec(n, bump), s = Math.max(0, Math.min(all, sec)), v = 1 / CART.cell; if (bump) return s * v; const a = all - CART.slow; if (s <= a) return s * v; const u = s - a; return a * v + v * u - v * u * u / 2 / CART.slow; }
 export function playCart({ st, view, g, snd = () => {} }) {
-  const m = g.userData.m, room = g.parent, R = 0.125; let base = 0, was = null, busy = false;
+  const m = g.userData.m, room = g.parent, R = 0.125; let base = 0, was = null, busy = false, yaw = 0; const LONG = -Math.PI / 2; // 往前後滑的時候，車身轉四分之壹圈：長邊和輪子對著走的方向
   const idle = (t, k) => { if (busy) { was = null; return; } if (was !== null) base += Math.max(0, Math.min(0.2, t - was)) * 0.7 * k; was = t; m.spin(base); }; // 停著的時候輪子慢慢轉
   view.alive.add(idle);
   return {
+    face(deep) { yaw = deep ? LONG : 0; g.rotation.set(0, yaw, 0); },
     // dir：[左右, 前後]，n：滑幾格，bump：最後撞到東西。hit 是撞到（或停下來）的那壹刻
     async roll([x, z], n, { bump = false, hit = () => {} } = {}) {
-      busy = true; const a = g.position.clone(), b0 = base, way = x || z, sec = cartSec(n, bump); snd("swing");
+      busy = true; const a = g.position.clone(), b0 = base, way = x || z, sec = cartSec(n, bump), y0 = yaw; yaw = z ? LONG : 0; if (y0 !== yaw) await st.run(CART.turn, e => { g.rotation.y = y0 + (yaw - y0) * e; }); g.rotation.y = yaw; snd("swing");
       await st.run(sec, (e, t) => { const d = cartAt(t * sec, n, bump); g.position.set(a.x + x * d, a.y, a.z + z * d); base = b0 - way * d / R; m.spin(base); }, linear);
       g.position.set(a.x + x * n, a.y, a.z + z * n); hit(); if (bump) snd("fall"); const jobs = [];
       if (bump) { const p = room.localToWorld(new Vector3(g.position.x + x * 0.5, 0.2, g.position.z + z * 0.5)); jobs.push(view.shake(0.07, 0.22), view.burst(p, { n: 9, up: 1.2, speed: 1.1, sec: 0.45 })); }
-      const n0 = bump ? 0.2 : 0.06; await st.run(CART.nod, (e, t) => { const k = n0 * Math.sin(Math.PI * t) * (1 - t * 0.4); g.rotation.set(z * k, 0, -x * k); }, linear); // 車身往前頓壹下
-      g.rotation.set(0, 0, 0); await Promise.all(jobs); busy = false;
+      const n0 = bump ? 0.2 : 0.06; await st.run(CART.nod, (e, t) => { const k = n0 * Math.sin(Math.PI * t) * (1 - t * 0.4); g.rotation.set(z * k, yaw, -x * k); }, linear); // 車身往前頓壹下
+      g.rotation.set(0, yaw, 0); await Promise.all(jobs); busy = false;
     },
     free() { view.alive.delete(idle); },
   };
