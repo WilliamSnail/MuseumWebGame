@@ -9,7 +9,7 @@ async only => {
   const box = (w, h, d, b = 0.02) => push(rect(w - b * 2, h - b * 2), d, b);
 
   // ---------- 三種金屬 ----------
-  const METAL = { gold: { color: "#f3bd48", rough: 0.24, wood: "#7d5638", cloth: "#7a1c2a" }, silver: { color: "#c2d3ea", rough: 0.24, wood: "#54453c", cloth: "#22365e" }, copper: { color: "#9c6c4c", rough: 0.48, wood: "#5f4a3a", cloth: "#2e4a3c" } };
+  const METAL = { gold: { color: "#f3bd48", rough: 0.24, wood: "#7d5638", cloth: "#7a1c2a" }, silver: { color: "#a6c2f0", rough: 0.24, wood: "#54453c", cloth: "#22365e" }, copper: { color: "#9c6c4c", rough: 0.48, wood: "#5f4a3a", cloth: "#2e4a3c" } };
 
   // ---------- 打開的寶箱：蓋子往後翻，佩佩蹲在裡面。後面那層＝蓋子、內襯、金幣；前面那層＝前面的板子 ----------
   function chest(k) {

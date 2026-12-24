@@ -216,6 +216,10 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #hall:deco：拿到全部的裝飾，換上寶箱展台和花畫框（:silver、:copper 換顏色；最後加 :open 打開換裝飾的小窗）。#hall:friend:gold：館友的展廳也換上
     if (screen === "hall" && arg === "deco") {
       const c = ["silver", "copper"].includes(extra) ? extra : "gold"; LIMITED_ITEMS.filter(x => x.kind === "deco").forEach(x => grantLimited(P, x.id, "2026-12-24")); [`chest-${c}`, `orn-${c}`].forEach(id => wearDeco(P, id));
+      if (extra === "low") { // #hall:deco:low：矮的都擺上去（躺平、斯拉夫蹲、失敗作、抱枕），看前板有沒有蓋到臉
+        ["躺平", "斯拉夫蹲"].forEach((s, i) => placeInHall(P, i, { kind: "pepe", key: make({ 稀有度: "稀有", 心情: i ? "俄國8+9" : "開心", 顏色: "綠", 帽子: "無", 姿勢: s }, { natural: 50 }).key }));
+        placeInHall(P, 2, { kind: "failed", key: Object.keys(P.failed)[0] }); placeInHall(P, 3, { kind: "pillow", key: Object.keys(P.pillows)[0] });
+      }
       go("hall", {}, { action: false }); if (/:open$/.test(location.hash)) setTimeout(() => [...document.querySelectorAll(".xh-own-b, .xh-tiles button")].find(b => b.offsetParent && /館主|裝飾/.test(b.textContent)).click(), 300); return;
     }
     if (screen === "hall" && arg === "report") { // #hall:report：牆上掛著舊探險報告，打開「牆上的東西」（拿下來、換掛）

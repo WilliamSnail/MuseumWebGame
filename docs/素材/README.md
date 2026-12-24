@@ -37,7 +37,7 @@
 | `cellar/kit/stone.webp` | 512×512 | 地下室石板鐵框零件：石板、鐵條、四角、鉚釘 | 暗色石板面板 | rooms/cellar/board_view.js | assets/panel-kit 石板系列（41f45c13）；tools/assets/build_panel_kits.py |
 | `diner/awning.webp`、`diner/lights.webp` | 276×56、455×48 | 條紋遮陽棚（橫向重複）／掛燈串（橫向重複） | 任何夜市、攤車的頂 | css/rooms/casino/diner.css | 餐車 D-4（11-20） |
 | `gallery/frame-dark.webp`、`gallery/frame-plain.webp`、`gallery/frame-wood.webp` | 220×253 | 畫廊的畫框，三種顏色：dark 黑、wood 木頭、plain 銀白，九宮格，形狀跟 ui2-frame 一樣 | 今日特展和收藏的畫（gallery_wall.css 的 .fr-dark、.fr-wood、.fr-plain）；金色那個還是 ui_skin/ui2-frame | core/art.js、css/rooms/gallery_wall.css | ui_skin/ui2-frame.webp 換顏色（12-23，程式調的） |
-| `gallery/frame-orn-copper.webp`、`gallery/frame-orn-gold.webp`、`gallery/frame-orn-silver.webp` | 336×376 | 四角雕花的整個畫框，金、銀、舊銅三色，中間是空的，84×94 的四倍大 | 展廳牆上的畫（hall.css 的 .xh-pic.orn，限定收藏 orn-*）；疊在畫上面，不是九宮格 | core/art.js | kit/gold-orn-* 四個角拼的，換色也在裡面：tools/assets/orn_frame.py |
+| `gallery/frame-orn-copper.webp`、`gallery/frame-orn-gold.webp`、`gallery/frame-orn-silver.webp` | 400×440 | 四角雕花的整個畫框，金、銀、舊銅三色，中間是直的長方形洞（240×280），雕花全在洞的外面，畫面上 100×110 的四倍大 | 展廳牆上的畫（hall.css 的 .xh-pic.orn，限定收藏 orn-*）；疊在畫上面，不是九宮格 | core/art.js | kit/gold-orn-* 四個角拼的，換色也在裡面：tools/assets/orn_frame.py |
 | `kit/dark-bar-h.webp` | 201×24 | 深色木條（橫向重複接） | 深色面板的上下緣、分隔 | （還沒接） | assets/panel-kit/card-bar-raw（41f45c13） |
 | `kit/dark-frame-1.webp`、`kit/dark-frame-2.webp`、`kit/dark-frame-3.webp`、`kit/dark-frame-4.webp` | 256×253、256×247、256×246 | 深色木框（四角有金花飾，中間空；四個候選） | 要深色雕花框的面板；做九宮格 | （還沒接） | assets/panel-kit/card-corners-raw（41f45c13） |
 | `kit/gold-bar-h.webp` | 184×32 | 金色寬飾條（橫向重複接） | 標題下的分隔、面板上下緣 | （還沒接） | assets/panel-kit/gold-bar-raw（41f45c13） |
