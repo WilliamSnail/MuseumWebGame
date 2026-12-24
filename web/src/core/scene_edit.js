@@ -37,7 +37,7 @@ export async function openSceneEdit(want) {
   // 改壹下：先記住原本的，才能退回去
   function change(f) { const old = JSON.stringify(map); f(); if (JSON.stringify(map) === old) return; past.push(old); if (past.length > 200) past.shift(); said = ""; after(); }
   function undo() { if (!past.length) return; map = JSON.parse(past.pop()); after(); }
-  function after() { history.replaceState(null, "", "#sceneedit:" + map.id); keep(); check(); paint(); draw(); }
+  function after() { const at = "#sceneedit:" + map.id; if (location.hash !== at) history.replaceState(null, "", at); keep(); check(); paint(); draw(); }
   function check() { bad = mapErrors(map); if (!bad.length) bad = tapCheck(map).bad.concat(sceneErrors(map, scenes)); }
 
   // ---------- 點格子 ----------
@@ -52,11 +52,10 @@ export async function openSceneEdit(want) {
   const brush = () => tool[0] === "tile" || tool[0] === "high", cellOf = e => { const c = document.elementFromPoint(e.clientX, e.clientY), d = c && c.closest(".sedit-cell"); return d ? d.dataset.at.split(",").map(Number) : null; };
   let last = null; const grid = h("div", { class: "sedit-grid" });
   grid.addEventListener("pointerdown", e => { const c = e.button === 0 && cellOf(e); if (!c) return; last = c.join(); put(...c); }); // 畫的時候不重做格子以外的東西，拖過去才跟得上
-  grid.addEventListener("pointermove", e => { if (!(e.buttons & 1) || !brush() || last === null) return; const c = cellOf(e); if (c && c.join() !== last) { last = c.join(); put(...c); } });
+  grid.addEventListener("pointermove", e => { if (!(e.buttons & 1) || !brush() || last === null) return; const c = cellOf(e); if (!c || c.join() === last) return; const [a, b] = last.split(",").map(Number), n = Math.max(Math.abs(c[0] - a), Math.abs(c[1] - b)); last = c.join(); for (let i = 1; i <= n; i++) put(Math.round(a + (c[0] - a) * i / n), Math.round(b + (c[1] - b) * i / n)); }); // 拖得快，中間跳過的格子也補上
   const drop = () => { last = null; }; window.addEventListener("pointerup", drop);
   grid.addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; const d = e.target.closest(".sedit-cell"); if (d) { e.preventDefault(); put(...d.dataset.at.split(",").map(Number)); } });
   window.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "z" && !/INPUT|SELECT/.test(e.target.tagName)) { e.preventDefault(); undo(); } });
-  window.addEventListener("beforeunload", keep);
 
   // ---------- 左邊 ----------
   const names = BD_TEXT.what.decor, btn = (label, onClick, on = false, more = {}) => h("button", Object.assign({ type: "button", class: on ? "on" : "", onClick }, more), label), pick = (k, v, label) => btn(label, () => { tool = [k, v]; paint(); }, tool[0] === k && (v == null || tool[1] === v));
@@ -79,7 +78,7 @@ export async function openSceneEdit(want) {
       bad.length ? h("ul", { class: "sedit-bad" }, bad.slice(0, 12).map(b => h("li", null, b.t)), bad.length > 12 ? h("li", null, `還有 ${bad.length - 12} 個`) : null) : h("p", { class: "sedit-ok" }, "檢查都過：走得到，也點得到"),
       h("label", null, see, "右邊擺上怪物和東西（看位置用）"), h("p", { class: "sedit-note" }, use.length ? `寫在這張圖上的場景：${use.map(s => `〈${s.title}〉`).join("")}` : "還沒有場景寫在這張圖上", "。右邊按住滑鼠右鍵可以轉"));
   }
-  function fork() { const id = prompt("新的名字，像 b1-attic（b、第幾層、短線、英文小寫）", `b${map.floor}-`); if (!id) return; if (!/^b[1-5]-[a-z]+$/.test(id) || fileOf(id)) { alert(fileOf(id) ? "這個名字有了" : "名字要像 b1-attic"); return; } map = Object.assign(copy(map), { id, floor: +id[1] }); add = true; from = null; past = []; said = ""; after(); }
+  function fork() { const id = prompt("新的名字，像 b1-attic（b、第幾層、短線、英文小寫）。那層多壹張，輪的順序會跟著變，這週開的那間可能換掉", `b${map.floor}-`); if (!id) return; if (!/^b[1-5]-[a-z]+$/.test(id) || fileOf(id)) { alert(fileOf(id) ? "這個名字有了" : "名字要像 b1-attic"); return; } map = Object.assign(copy(map), { id, floor: +id[1] }); add = true; from = null; past = []; said = ""; after(); }
   async function reload() { if (!leave()) return; const r = await fetch(API).then(x => x.json()); files = r.maps; scenes = r.scenes; open(map.id); }
   async function save() {
     busy = true; paint(); const sent = copy(map); try { sessionStorage.setItem(KEEP, JSON.stringify({ saved: sent.id })); } catch (e) { /* 存好會重新整理，只是少壹句「存好了」 */ } // 打包好的檔換了，網頁會自己重新整理
