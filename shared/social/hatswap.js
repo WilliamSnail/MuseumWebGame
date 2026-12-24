@@ -19,7 +19,7 @@ import { NUM } from "../core/config.js";
 import { fromKey, hallItem, isFree, madeHas, madeNow, pepeKey, todayStr } from "../core/logic_base.js";
 import { weeklyAllows } from "../core/systems.js";
 import { giftUses } from "./gifts.js";
-import { NO_HAT, hatHand, hatOfKey, hatShift, hatsInHand, hatsOnHead, isUsedHat } from "./hatcraft.js";
+import { NO_HAT, hatHand, hatOfKey, hatShift, hatSwapped, hatsInHand, hatsOnHead, isUsedHat } from "./hatcraft.js";
 
 const swapTo = (key, hat) => pepeKey(Object.assign({}, fromKey(key), { 帽子: hat }));
 const swapSay = e => e.nm || e.title || "";
@@ -100,6 +100,7 @@ export function swapHat(P, key, hat, opt = {}) {
     if (made) madeNow(P, to); else P.pepes[to].x = 1;
     if (whole && old) { if (!P.made) P.made = {}; P.made[key] = 1; }
     if (whole) swapFollow(P, key, to);
+    hatSwapped(P, key, to); // 任務的進度不變。要在佩佩搬好以後：對帳會看隻數
   }
   return { ok: true, from: key, key: to, whole, joined: !!t, name: swapSay(P.pepes[to]) };
 }
