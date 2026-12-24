@@ -12,15 +12,20 @@ export function flowShort(root) {
 // 捲到很下面，點現在這個頁籤就回最上面（不重畫，篩選留著）。在最上面的時候照原本的
 document.addEventListener("click", e => {
   const b = e.target.closest?.(".onescreen-flow > .big-tabs > .seg-btn.on, .onescreen-flow > .bank-tabs > .bank-tabbtn.on");
+  const other = !b && e.target.closest?.(".onescreen-flow > .big-tabs > .seg-btn"); if (other && flowOn() && window.scrollY) setTimeout(() => window.scrollTo(0, 0)); // 換頁籤：等它重畫完，從最上面看起
   if (!b || !flowOn() || window.scrollY < 40) return;
   e.stopPropagation(); e.preventDefault(); window.scrollTo(0, 0);
 }, true);
 
 // 頁籤黏住了就墊底色（onescreen-stuck）。說明牌已經捲走了：先貼在頁籤下面（cx-peek），再捲壹段就讓開。點的那格被蓋到，就捲到露出來
 let now = null;
-window.addEventListener("scroll", () => {
+const stick = () => {
   const tabs = document.querySelector(".onescreen-flow > :is(.big-tabs, .bank-tabs)");
   if (tabs) tabs.classList.toggle("onescreen-stuck", flowOn() && window.scrollY > 0 && tabs.getBoundingClientRect().top <= parseFloat(getComputedStyle(tabs).top) + 1);
+};
+{ const room = document.getElementById("room"); if (room) new MutationObserver(() => requestAnimationFrame(stick)).observe(room, { childList: true }); } // 整頁重做以後頁籤是新的，要重新墊底色，不然後面的字透出來（12-24）
+window.addEventListener("scroll", () => {
+  stick();
   if (now && (!now.el.isConnected || Math.abs(window.scrollY - now.y) > 60)) { now.el.classList.remove("cx-peek"); now = null; }
 }, { passive: true });
 // low：說明牌在格子後面（圖鑑的牆），貼在畫面下面，不是頁籤下面
