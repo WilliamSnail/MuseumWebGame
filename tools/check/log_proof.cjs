@@ -56,7 +56,7 @@ function roadIssues({ changed, touched, logs, roadmap = "", branch = "", subject
   return [`改了程式，這個分支從頭到尾沒動過 ${ROAD}。那裡有這件事的那一行就更新或刪掉；有還沒做的步驟就寫進去；真的都沒有，日誌寫「路線圖不用寫：原因」。下次開工用 npm run wt -- … --road "要做什麼"，會先幫你寫好`];
 }
 // 日誌「為什麼要改」引的那句話，路線圖有一行也引了，可是這個 PR 連那一行和底下的小項都沒動：多半是做完忘了刪（12-24：日報排版上線了，那行還掛著，因為沒寫分支名字）
-// 回頭試過 12-22～12-24 的 295 篇日誌：只中 3 篇，1 篇真的忘了刪
+// 回頭試過 12-22～12-24 的 295 篇日誌：只中 3 篇，1 篇真的忘了刪。等著的（⏳）12-24 晚上也管：再試 425 個 PR，會中的 3 次都是「九頂鴨舌帽」這種短標題，所以 ⏳ 的題目要夠長才比
 const deep = l => /^\s*/.exec(l)[0].length;
 const M = require("../dev/road_match.cjs");
 function leftIssues({ base = "", roadmap = "", logs, subjects = [] }) {
@@ -67,7 +67,7 @@ function leftIssues({ base = "", roadmap = "", logs, subjects = [] }) {
     if (NOROAD.test(text.replace(/<!--[\s\S]*?-->/g, ""))) continue;
     const topic = M.titleOf(file);
     const why = (text.split("## 為什麼要改")[1] || "").split("\n## ")[0], said = [...why.matchAll(/「([^「」]{10,})」/g)].map(m => m[1]);
-    rows.forEach((l, i) => { const same = /⬜|🔶/.test(l) && (said.some(q => l.includes(q)) ? "引同一句話" : topic && M.score(topic, M.headOf(l)) >= M.SURE ? "的題目一樣" : ""); if (same && old.has(block(rows, i))) bad.push(`${ROAD} 有一行跟這篇日誌${same}，這個 PR 沒有動它：「${l.trim().slice(0, 60)}」。做完就刪掉；做了一部分就改寫成剩下的；真的不用動，日誌寫「路線圖不用寫：原因」`); });
+    rows.forEach((l, i) => { const same = /⬜|🔶|⏳/.test(l) && (said.some(q => l.includes(q)) ? "引同一句話" : topic && (!/⏳/.test(l) || M.pairs(M.headOf(l)).size >= M.LONG) && M.score(topic, M.headOf(l)) >= M.SURE ? "的題目一樣" : ""); if (same && old.has(block(rows, i))) bad.push(`${ROAD} 有一行跟這篇日誌${same}，這個 PR 沒有動它：「${l.trim().slice(0, 60)}」。做完就刪掉；做了一部分就改寫成剩下的；真的不用動，日誌寫「路線圖不用寫：原因」`); });
   }
   return [...new Set(bad)];
 }

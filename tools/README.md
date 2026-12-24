@@ -44,6 +44,7 @@
 | **每間房整頁重做一次卡多久**：組畫面、排版幾毫秒，收藏 200 隻，手機照慢 4 倍算；`--css` 加一段樣式再量一次 | `npm run cloud -- ui --screens 重畫時間:全部`（工具 `tools/check/redraw_cost.cjs`） |
 | **誰提到它**（反向連結現查，不要手寫在文件裡）：改規則、換決定、搬函式以前，看誰會受影響 | `npm run links -- 檔案｜決定編號｜名字｜NUM.a.b`（`tools/dev/who_links.cjs`）；`npm run tune` 改完會自己印 |
 | **這件事做過沒**：路線圖有沒有很像的一行、最近的日誌有沒有做過（`npm run wt`、`doc:new` 會自己印；日誌做完、那行沒動，合併前擋） | `node tools/dev/road_match.cjs "要做什麼"` |
+| **路線圖今天該看哪幾行**：等著的行到期了沒（`npm run team`、`npm run wt`、`ship` 會自己印；沒寫哪天看、一行超過 220 字，`npm test` 擋） | `node tools/dev/road_due.cjs`，看那天的加日期 |
 | **文件的數字**：寫在 `NUM.名字` 旁邊的數字跟程式一樣、`npm run wt` 的例子收得下 | `node tools/check/doc_nums.cjs` |
 | **規劃做到哪**：狀態只寫在規劃開頭一行，索引自動填；寫「還沒做」的要在 `docs/未來更新.md` 找得到（npm test 會擋） | `node tools/content/plan_index.cjs` |
 | 寫日誌、決定：時間、版本、號碼、索引都自動；寫決定要交代 `outdated`（哪些說法不能再出現），操作、規則文件還寫著就擋 | `npm run doc:new -- spec.json`（格式看 `tools/content/new_doc.cjs` 開頭。原因寫 `why`，不加引號；翊文或 Yuga 的原話才放 `said`，會加引號，一字不改） |
