@@ -41,7 +41,7 @@ export function playHang({ st, view, g, snd = () => {} }) {
   const m = g.userData.m, { frame, ropes, shade, high } = m; let down = false, red = false;
   const pic = texOf(canvasOf(256, 256, c => { c.fillStyle = "#c2241a66"; c.fillRect(6, 6, 244, 244); c.lineCap = "round"; [["#1a0505", 13], ["#ff9a5c", 7]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.setLineDash(w > 10 ? [] : [22, 17]); c.strokeRect(12, 12, 232, 232); }); }));
   const hot = new Mesh(plane, new MeshBasicMaterial({ map: pic, transparent: true, depthWrite: false })); hot.rotation.x = -Math.PI / 2; hot.scale.set(2, 2, 1); hot.position.y = 0.03; hot.renderOrder = 2; hot.visible = false; g.add(hot);
-  const pose = s => { const p = hangAt(s); frame.position.set(0, high * p.up + 0.075, 0); frame.rotation.set(p.tilt * 0.6 * DEG, 0, p.tilt * DEG); ropes.position.set(0, high + 0.075 + p.rope * p.rope * 5, 0); ropes.rotation.z = 0; ropes.visible = p.rope < 1; shade.visible = !p.down; hot.visible = red && !p.down; return p; };
+  const pose = s => { const p = hangAt(s); frame.position.set(0, high * p.up + 0.075, 0); frame.rotation.set(p.tilt * 0.6 * DEG, 0, p.tilt * DEG); const go = p.rope * p.rope * 5; ropes.position.set(go * m.lean, high + 0.075 + go, 0); /* 照著繩子斜的方向抽走 */ ropes.rotation.z = 0; ropes.visible = p.rope < 1; shade.visible = !p.down; hot.visible = red && !p.down; return p; };
   // 吊著的時候很慢地晃，左右不到壹度。影子不動：那是要砸到的地方
   const idle = (t, k) => { if (down || !m.live) return; const a = k * 0.8 * DEG * Math.sin(t * 0.9), b = k * 0.5 * DEG * Math.sin(t * 0.7 + 1); frame.rotation.set(b, 0, a); frame.position.set(a * HIGH, high + 0.075, -b * HIGH); ropes.position.copy(frame.position); ropes.rotation.set(b, 0, a); if (red) hot.material.opacity = 0.75 + 0.25 * k * Math.sin(t * 5); };
   const rest = on => { down = !!on; red = red && !down; m.live = !down; pose(down ? DROP_SEC : 0); st.kick(); };
@@ -51,7 +51,7 @@ export function playHang({ st, view, g, snd = () => {} }) {
     async drop({ hit = () => {} } = {}) {
       if (down) return; m.live = false; let fell = false, gone = false; const jobs = [], x0 = frame.position.x, z0 = frame.position.z; snd("box-lock");
       await st.run(DROP_SEC, (e, t) => {
-        const s = t * DROP_SEC, p = pose(s), k = Math.max(0, 1 - s / DROP.shake); if (k) { frame.position.x = x0 * k; frame.position.z = z0 * k; ropes.position.x = x0 * k; ropes.position.z = z0 * k; } /* 從晃到壹半的地方接下去，不會跳壹下 */ if (p.rope && !gone) { gone = true; snd("swing"); }
+        const s = t * DROP_SEC, p = pose(s), k = Math.max(0, 1 - s / DROP.shake); if (k) { frame.position.x = x0 * k; frame.position.z = z0 * k; ropes.position.x += x0 * k; ropes.position.z = z0 * k; } /* 從晃到壹半的地方接下去，不會跳壹下 */ if (p.rope && !gone) { gone = true; snd("swing"); }
         if (p.down && !fell) { fell = true; snd("fall"); hit(); jobs.push(view.shake(0.13, 0.32)); for (const [x, y] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) jobs.push(view.burst(g.localToWorld(new Vector3(x * 0.95, 0, y * 0.95)), { n: 9, color: "#e0cfae", up: 1.2, speed: 1.3, size: 0.24, sec: 0.6 })); }
       }, linear);
       rest(true); await Promise.all(jobs);
