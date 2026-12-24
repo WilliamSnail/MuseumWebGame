@@ -4,6 +4,7 @@ import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
 import { NUM, RECIPES, CELLAR_FOES, LIMITED_ITEMS } from "../../../shared/core/config.js";
 import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pepeKey, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
+import { CROWD_KINDS } from "../../../shared/npc/spend.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
 import { storyState } from "../../../shared/story/state.js";
@@ -46,7 +47,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     its.slice(0, 5).forEach((it, i) => placeInHall(P, i, it));
     const pk = pillowKeyOf({ 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" }, "p:" + its[0].key); P.pillows[pk] = 1;
     P.plPrint = "p:" + its[0].key;
-    for (let i = 0; i < 4; i++) visitorArrive(P);
+    for (let i = 0; i < 9; i++) visitorArrive(P, undefined, i > 1 ? { kind: "crowd", label: CROWD_KINDS[i - 2].label, n: CROWD_KINDS[i - 2].n[1] } : null); // 沒登入的兩位、七種散客各壹組
     ["portrait", "strange", "rare", "statue"].forEach(id => { P.seen[id] = 1; });
     P.chaptersRead[0] = true; P.chaptersRead[1] = true;
     dailyCommissions(P, P.day.date)[1].done = true;

@@ -15,9 +15,9 @@
 
 | 角色 | 在哪裡 | 有名字？ | 有個性／喜好？ | 現在做什麼 |
 |---|---|---|---|---|
-| **展廳參觀者** | `shared/core/logic.js` 的 `visitorArrive`（每 150 秒一位，`NUM.visitorEvery`）、留言 `VISITOR_COMMENTS`（`shared/core/content.js`）；網頁 `boot.js`、展廳畫面 | 程式裡現在沒有（只有「一位參觀者」）。**翊文 11-14：每個 NPC 在館內都有名字**，所以下面統一補上名字（旅客也有） | 只有留言的口氣（分展廳評分低／中／高、完美作品、不可名狀、主題） | 給靈感（`1 ＋ 展廳評分 ÷ 50`，一天最多 `visitorInspDay` 40）；付門票（`shared/casino/ticket.js`，玩法 11：三份分給展廳主／預算池／館方帳） |
+| **展廳參觀者** | `shared/core/logic.js` 的 `visitorArrive`（每 150 秒一位，`NUM.visitorEvery`）、留言 `VISITOR_COMMENTS`（`shared/core/content.js`）；網頁 `boot.js`、展廳畫面 | 程式裡現在沒有（只有「一位參觀者」）。**翊文 11-14：每個 NPC 在館內都有名字**，所以下面統一補上名字（旅客也有） | 只有留言的口氣（分展廳評分低／中／高、完美作品、不可名狀、主題） | 給靈感（`1 ＋ 展廳評分 ÷ 50`，一天最多 `visitorInspDay` 20）；付門票（`shared/casino/ticket.js`，玩法 11：三份分給展廳主／預算池／館方帳） |
 | **委託人** | `shared/core/content.js` 的 `CLIENTS`（20 位，名字加一句 `note`）、`CLIENT_COMMENTS`（完成後的話）；`shared/core/logic.js` `dailyCommissions`；籌碼 `shared/casino/job.js` | 有（賣傘的老闆、八樓的鄰居、退休的郵差…） | 只有一句 `note`（「只在下雨天開門」） | 每天出委託（要做什麼佩佩）；完成給靈感、交委託給籌碼（莊家出） |
-| **留言的人** | 展廳留言（`VISITOR_COMMENTS`）、合作地下的留言牌（`shared/coop/trace.js`，固定格式）、節日日的留言句（`systems_text.js` 的 `poetry` 等） | 沒有 | 只有句子 | 文字，不碰錢 |
+| **留言的人** | 展廳留言（`VISITOR_COMMENTS`；散客的話在 `shared/npc/crowd_lines.js`）、合作地下的留言牌（`shared/coop/trace.js`，固定格式）、節日日的留言句（`systems_text.js` 的 `poetry` 等） | 沒有 | 只有句子 | 文字，不碰錢 |
 | **劇情角色** | `content/story/帳本.json` 的 `characters`：守夜的警衛、會計（第二位收藏者）、多出來的那壹隻、蹲著的先生、Yuga Bot；`mysteries`、`foreshadow`、`news` | 有 | 有（每個角色一句 `how`：怎麼說話、**什麼不能寫**，例如「不寫長相」「不直接出場」） | 只出現在痕跡裡（字跡、瓜子殼、溫的椅墊、日報的字），**不露臉**；每週劇情（`content/weeks/*/week.json`、`dN.json`）決定他們今天留下什麼 |
 | **Yuga Bot（荷官、莊家）** | `shared/casino*.js`、日報（`shared/casino/report.js`）、`content/schedule/README.md` 一之五（身世） | 有 | 有（口頭禪「拚經濟，做就對了」，身世每週最多露一層） | 賭場的對手、發日報、借錢給莊家的世界設定 |
 | 玩家自己的參觀者 | `shared/social/visitors.js`（`P.visitors`，第 N 位參觀者）、招領 `shared/social/lostfound.js`（理智歸零的參觀者做成招領單） | 玩家取的 | 玩家的 | **不是 NPC**，是玩家的化身（名字撞到「參觀者」這個詞，規劃裡一律把前者叫「館內 NPC」、後者叫「玩家的參觀者」） |
@@ -45,6 +45,8 @@
 | `route` | 一天的行程權重：去展廳、餐車、牌桌、委託櫃台、地下收藏庫、手作坊、銀行、拍賣，各一個權重 | `{ "餐車": 3, "展廳": 2, "拍賣": 0 }` |
 | `budget` | 這個 NPC 一天最多花多少（參加拍賣、付門票用），只在步驟 4 以後用 | `{ "artDay": 3000000 }` |
 | `story` | 跟每週劇情的連結（哪一週開始出現、哪些事件會改他的行程） | `{ "from": "2026-W47" }` |
+| `stay` | （可以不寫）待得久的常客：`daily` 每天一定來、`route` 寫了的地方都去、早上 9～12 點到，不擠掉別的旅客、不算進館內股的人數；`mul` 每站待的時間乘幾倍（1～3）。三站配 1.5，平均一天約 7 小時 | `{ "daily": true, "mul": 1.5 }` |
+| `talk` | （可以不寫；天天來的人一定要寫）展廳留言 6～14 句，照日期每天輪一句，代替故事線的字 | `["第一句", "第二句"]` |
 
 - 委託人（現有 20 位）直接搬進來當 `kind: "client"`，**名字和 `note` 不改**（Yuga 寫的文字以 Yuga 的為準），再補 `likes`、`route`。
 - **展廳的參觀者、留言的人也都是有名字的旅客**（`kind: "visitor"`，翊文 11-14：「每個 NPC 也都在館內有名字了」）：一位旅客一個名字和一句身分（跟委託人的 `name`／`note` 一樣的格式），Yuga 寫（草稿我可以先列）。**日報、留言、拍賣結果都寫名字**，不是只寫人數。

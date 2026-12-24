@@ -45,6 +45,7 @@ const PLAYS = {
   "重畫時間:全部": ["redraw_cost.cjs", "redraw"], // 只是量，指名才跑
   拚經濟電腦: ["econ_play_check.cjs", "econ", "--only", "電腦,大電腦"],
   拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"],
+  "過五點:網頁": ["five_walk.cjs", "five"], // 網頁開著換日，指名才跑：改了 tick()、任務、交代人、委託、簽到就跑
   立體動畫: ["fx_shot.cjs", "fx"],
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
 };
@@ -111,7 +112,7 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
 // 要在某個時間走的：整台機器先撥過去再開模擬器（台北時間）。限時活動看伺服器的時間，挑一場真的排過的活動
 const CLOCKS = { 活動送的: "2026-12-19 20:05", 活動補拿: "2026-12-19 20:05", 隔天補拿: "2026-12-25 09:00" /* 前壹天有每日場景 */, 隔天接著走: "2026-12-25 09:00", 每日場景: "2026-12-24 20:00" /* 這天有 */, 每日場景自己走: "2026-12-24 20:00" };
 // 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。撥時鐘要單獨一台（會改整台機器的時間）
-const ALONE = { 假Discord: ["../content/discord/discord_fake.cjs", "discord"], /* 改了 Discord 的指令、按鈕就指名跑 */ 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 帽子兩人: ["hat_party.cjs", "hatparty", "--part", "news,swap,gift,fuse"], 帽子下去: ["hat_party.cjs", "hatdown", "--part", "down"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
+const ALONE = { 假Discord: ["../content/discord/discord_fake.cjs", "discord"], /* 改了 Discord 的指令、按鈕就指名跑 */ 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 帽子兩人: ["hat_party.cjs", "hatparty", "--part", "news,swap,gift,fuse"], 帽子下去: ["hat_party.cjs", "hatdown", "--part", "down"], 過五點伺服器: ["../dev/qa/qa_run.cjs", "five", "tools/dev/qa/qa_five.cjs"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
 const MID = [
   ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣", "館藏名冊"], ["走棋盤", "試煉"], // 試煉：組隊時唯一沒有怪物的房間（週的小房間組隊不列），進去、選、看結果、兩個人回地面還是同一隊
   ["換道具", "換帽子"],
@@ -120,7 +121,7 @@ const MID = [
   ["斷線半分鐘", "離開太久", "換日才出發"],
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
   ["一起打完"],
-], ASKED = [["帽子兩人", "帽子離開"], ["帽子下去"], ["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"], ["假Discord"], ["活動送的", "活動補拿"], ["寶箱布包", "布包補拿"], ["隔天補拿", "隔天接著走"], ["每日場景", "每日場景自己走"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
+], ASKED = [["帽子兩人", "帽子離開"], ["帽子下去"], ["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"], ["過五點伺服器"], ["假Discord"], ["活動送的", "活動補拿"], ["寶箱布包", "布包補拿"], ["隔天補拿", "隔天接著走"], ["每日場景", "每日場景自己走"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 function midPlan(want) {
   const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !all.flat().includes(x));
