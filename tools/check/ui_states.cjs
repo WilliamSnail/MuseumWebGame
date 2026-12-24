@@ -75,6 +75,18 @@ const STATES = [
   // ---------- 地下 ----------
   { id: "crate:board", as: "crate:board+帽盒", js: run(`await until(() => window.__board && !window.__board.busy, "棋盤");`, `document.querySelector(".crate-hatb").click();`, `await Z(500);`, `document.querySelector(".crate-hats .crate-bagone").click();`, ok(`has(".crate-hats .on")`, "帽盒")) },
   { id: "crate:board", as: "crate:board+結果卡", js: run(`const B = await until(() => window.__board && !window.__board.busy && window.__board, "棋盤");`, `await Z(2500);`, `const s = JSON.parse(JSON.stringify(B.s)); s.over = "win"; s.how = "find"; B.s = s; B.finish();`, ok(`has(".crate-res")`, "結果卡")) },
+  // ---------- 每天都會按的：選單、公佈欄、館友證後面的頁、展廳（12-24，「做了某件事才長出來」的樣子） ----------
+  { id: "lobby", as: "lobby+選單", js: run(`await tap(".menu-btn, .tb-menu", "選單");`, ok(`has("#navDrawer .md-item")`, "選單打開")) },
+  { id: "lobby", as: "lobby+更多", js: run(`if (!has(".st-toggle")) return; await tap(".st-toggle", "更多");`, ok(`has("#status.open")`, "狀態列展開"), `document.querySelector("#status").setAttribute("data-only", "1");`) },
+  { id: "lobby", as: "lobby+公佈欄", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, ok(`has(".nb-board .nb-slip")`, "公告的清單")) },
+  { id: "lobby", as: "lobby+公佈欄內文", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, `await tap(".nb-board .nb-slip", "壹則公告");`, ok(`has(".nb-board .nb-read:not(.empty)")`, "公告的內文")) },
+  ...["背包", "佩佩與書", "展廳", "賭場", "參觀者"].map(n => ({ id: "pass", as: "pass+" + n, js: run(`await byText(".nb-pass .nb-tab", /^${n}/);`, ok(`has(".nb-pass .nb-tab.on", /^${n}/)`, n + "那頁")) })),
+  { id: "hall", as: "hall+點壹座", js: run(`await tap(".xh-p.full", "有東西的展台");`, ok(`has(".xh-pick:not([hidden])") || has(".mini-layer")`, "換壹件、拿下來的列")) },
+  { id: "hall", as: "hall+拿著壹件", js: run(`const c = await until(() => [...document.querySelectorAll(".xh-shelf .strip-item")].find(e => seen(e) && !e.querySelector(".used, .no")), "沒有展出的收藏"); c.click(); await Z(300);`, ok(`document.body.classList.contains("holding")`, "拿起來"), `await until(() => !document.querySelector(".fx-toast"), "提示走掉");`) },
+  { id: "hall", as: "hall+篩選", js: run(`if (!has(".xh-sift")) return; await tap(".xh-sift", "篩選");`, ok(`has(".xh-shelf.more")`, "篩選打開")) },
+  { id: "hall", as: "hall+牆上的畫", js: run(`if (has(".xh-tiles button")) await byText(".xh-tiles button", /牆上的畫/); else await tap(".xh-own-b", "館主名牌");`, ok(`has(".mini-layer")`, "牆上的東西")) },
+  { id: "settings", as: "settings+壹般" }, ...["聲音", "存檔", "怎麼玩"].map(n => ({ id: "settings", as: "settings+" + n, js: run(`await byText(".set-tabs [role=tab]", /^${n}/);`, ok(`has(".set-tabs .on", /^${n}/)`, n + "那頁")) })),
+  { id: "commission", as: "commission+壹鍵交件", js: run(`await byText("button", /壹鍵交/, "壹鍵交件");`, ok(`has(".ask .ad-list")`, "要交哪幾件"), `document.querySelector(".ask").setAttribute("data-only", "1");`) },
 ];
 
 module.exports = { STATES };
