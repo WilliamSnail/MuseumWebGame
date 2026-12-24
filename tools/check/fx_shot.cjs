@@ -46,7 +46,7 @@ window.__fx={arm(){arm=true},held:()=>!!hold,step(ms){const end=hold+ms;while(ho
         await E("__fx.go();1"); await sleep(900); await pic(tag + "_完"); const errs = await E("__errs.join('｜')");
         say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) say(await E(c.after), tag + "：演完的樣子對"); say(!errs, `${tag}：沒有出錯 ${errs}`); console.log(`  ${Math.round((Date.now() - t0) / 1000)} 秒`);
       }
-      const [, w, h] = PC; await motion("reduce"); await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await open(c); await E("__fx.arm();1"); if (c.begin) { await until(c.ready, 30000); await sleep(1500); await E(c.begin + ";1"); } else await sleep(5000);
+      const [, w, h] = PC; await motion("reduce"); await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await open(c); await E("__fx.arm();1"); if (c.begin) { await until(c.ready, 30000); await sleep(1500); if (c.load) await E(c.load); await E(c.begin + ";1"); } else await sleep(5000);
       await sleep(1500); say(!(await E("__fx.held()")), k + "：減少動態不演"); if (c.after) say(await E(c.after), k + "：減少動態，結果一樣");
     }
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
