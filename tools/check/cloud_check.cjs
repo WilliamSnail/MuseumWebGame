@@ -16,7 +16,8 @@ const STOP_MIN = 24; // GitHub 上一份最多 28 分鐘（browser-check.yml）�
 const uniq = a => [...new Set(a)];
 // 分工：重的先放，每次給手上最輕的那台。不照順序切：慢的常常排在一起（銀行十個頁籤）
 // 放完再換：只用「重的先放」會有一台多出一截（12-24：平均 20.8 分鐘，最慢那台 21.3），最重的那台跟別台對調一兩種，換到不能再輕為止
-function deal(list, n, w = () => 1) {
+// ok：一台可不可以這樣放（賭場不要擠在同一台，roomy）；對調以後不行的就不換
+function deal(list, n, w = () => 1, ok = () => true) {
   const k = Math.max(1, Math.min(n, list.length)), out = Array.from({ length: k }, () => ({ sum: 0, l: [] }));
   list.map((x, i) => ({ x, i, w: w(x) })).sort((a, b) => b.w - a.w || a.i - b.i).forEach(o => { const t = out.reduce((m, c) => (c.sum < m.sum ? c : m)); t.sum += o.w; t.l.push(o); });
   const some = l => new Map([[0, []], ...l.map(x => [x.w, [x]]), ...l.flatMap((x, i) => l.slice(i + 1).map(y => [x.w + y.w, [x, y]]))]); // 拿出零到兩種；一樣重的只留一組
@@ -24,7 +25,7 @@ function deal(list, n, w = () => 1) {
     const a = out.reduce((m, c) => (c.sum > m.sum ? c : m)); best = null;
     for (const b of out) if (b !== a) for (const [v, xs] of some(a.l)) for (const [u, ys] of some(b.l)) {
       const top = Math.max(a.sum - v + u, b.sum + v - u);
-      if (top < (best ? best.top : a.sum) - 1e-9) best = { top, b, d: v - u, xs, ys };
+      if (top < (best ? best.top : a.sum) - 1e-9 && ok(a.l.filter(o => !xs.includes(o)).concat(ys).map(o => o.x)) && ok(b.l.filter(o => !ys.includes(o)).concat(xs).map(o => o.x))) best = { top, b, d: v - u, xs, ys };
     }
     if (best) { const { b, d, xs, ys } = best; a.l = a.l.filter(o => !xs.includes(o)).concat(ys); b.l = b.l.filter(o => !ys.includes(o)).concat(xs); a.sum -= d; b.sum += d; }
   }
@@ -52,6 +53,7 @@ const SEC = 62, LONG = 21, TOP = 14; // 超過 LONG 分鐘才多開一台（12-2
 // 所有檢查共用 SLOTS 個位子（browser-check.yml 用 slot 排隊）：GitHub 免費帳號同時 20 台，剩下 5 台留給部署和 CI（12-24：部署排在 8 個檢查後面）
 const SLOTS = 15, slotted = (jobs, run) => jobs.map((j, i) => Object.assign({ slot: (run * MAX + i) % SLOTS }, j));
 const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
+const CAS = 4, roomy = l => l.filter(x => x.startsWith("casino")).length <= CAS; // 賭場的樣子最慢，一台最多 4 種（12-24：帽子那支對調以後湊到五種）
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
@@ -67,8 +69,8 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
   const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => (want ? want.includes(k) : !k.includes(":"))).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
-  let n = Math.min(most, max - mark.length), parts = rest.length ? deal(rest, n, heavy) : [];
-  while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG)) parts = deal(rest, ++n, heavy);
+  let n = Math.min(most, max - mark.length), parts = rest.length ? deal(rest, n, heavy, roomy) : [];
+  while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG)) parts = deal(rest, ++n, heavy, roomy);
   return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤和 WALKS 裡的＝crate_party 那支，其他是 ui_reach_mid 的組名。
