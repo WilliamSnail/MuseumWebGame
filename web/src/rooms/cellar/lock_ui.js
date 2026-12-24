@@ -31,6 +31,9 @@ const banner = (msg, extra) => h("div", { class: "rl-banner" + (msg ? (msg.bad ?
 const head = (title, chips, done) => h("div", { class: "rl-head" }, h("h2", null, title), ...chips,
   h("button", { type: "button", class: "icon-btn rl-x", "aria-label": "關起來", onClick: done }, icon("close")));
 
+// 視窗開著過了早上五點：重畫（boot.js 的 tick 換日時發 newday）。關掉以後自己拿掉
+function onNewDay(m, draw) { const on = () => (m.layer.isConnected ? draw() : document.removeEventListener("newday", on)); document.addEventListener("newday", on); }
+
 // ---------- 星盤 ----------
 // after：關起來以後做什麼。從入口開的只重畫牆上那兩樣；開發用的沒有給，整頁重畫
 function openLock(after = rerender) {
@@ -129,7 +132,7 @@ function openLock(after = rerender) {
       play(well, [{ boxShadow: "inset 0 0 0 3px #FDE7A8, 0 0 0 0 rgba(253,231,168,.9)" }, { boxShadow: "inset 0 0 0 0 transparent, 0 0 0 18px rgba(253,231,168,0)" }], { duration: 900, easing: "ease-out" });
     }
   };
-  draw();
+  onNewDay(m, draw); draw();
 }
 
 // ---------- 銅門 ----------
@@ -199,8 +202,7 @@ function openDoor(after = rerender) {
       play(m.card.querySelector(".rd-item"), [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 900, fill: "backwards" });
     }
   };
-  const onDay = () => (m.layer.isConnected ? draw() : document.removeEventListener("newday", onDay)); document.addEventListener("newday", onDay);
-  draw();
+  onNewDay(m, draw); draw();
 }
 
 // ---------- 地下收藏庫入口：掛在牆上的星盤和銅門 ----------

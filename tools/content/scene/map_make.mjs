@@ -1,14 +1,15 @@
 // 排地下的草圖：先挑外形，再放機關、牠和東西，再補柱子和水；壹格壹格試著改，分數變高才留。排好由人挑，不是玩家進去才排
-//   node tools/content/scene/map_make.mjs --floor 3 [--shape L] [--machine hoist] [--fill =%] [--foe big] [--pick 4] [--seed 7]
+//   node tools/content/scene/map_make.mjs --floor 3 [--shape L] [--machine hang] [--fill =%] [--foe big] [--pick 4] [--seed 7]
 //   node tools/content/scene/map_make.mjs --scene 2027-W02/d4 --shape ring --out 檔.json   拿帳本裡那天的場景套上去（牠、東西的位置跟著換），存出來就能 npm run scene -- play
 //   --shape：rect 長方、L、T、cross 十字、cut 缺角、stair 斜邊、twin 兩間夾走廊、ring 中間挖空；沒給就每種都排
-//   --machine：hoist 吊桿、shelf 書架、cart 推車、turn 轉台；--fill 這層能用哪些地面（~ 水、= 打蠟、% 白布）
+//   --machine：hang 吊桿、shelf 書架、cart 推車、turn 轉台（規則做好的寫成底圖的 machine，貼上就能用；還沒做的先寫在 sketch）；--fill 這層能用哪些地面（~ 水、= 打蠟、% 白布）
 // 外形挖掉的格子在 map 裡寫 #（規則本來就當成牆），另外記在 cut，畫面照 cut 不畫那幾格，木框沿著邊走（web/src/rooms/cellar/board_edge.js）
 // 分數怎麼來：makeScore 上面壹條壹條寫。分數只用來挑草圖，好不好玩還是要試走和人看
 import fs from "node:fs";
 import { NUM } from "../../../shared/core/config.js";
 import { scCheck } from "../../../shared/cellar/scene.js";
 import { SCENE_MAPS } from "../../../shared/cellar/scene_maps.js";
+import { MACH_TIMES } from "../../../shared/cellar/machine.js";
 import { mapErrors, tapCheck } from "./map_check.mjs";
 
 const { w: W, h: H } = NUM.cellarBoard, DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => x + "," + y, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -24,7 +25,7 @@ export const SHAPES = {
   ring: [".......", ".......", "..xxx..", "..xxx..", ".......", ".......", ".......", "......."],
 };
 // 機關佔的格子：area 留空地（影子、轉台），solid 放擋路的東西（書架、推車），lever 拉桿要靠在柱子上
-export const MACHINES = { hoist: { area: 1, lever: 2 }, turn: { area: 1, lever: 2 }, shelf: { solid: 3 }, cart: { solid: 2 } };
+export const MACHINES = { hang: { area: 1, lever: 2 }, turn: { area: 1, lever: 2 }, shelf: { solid: 3 }, cart: { solid: 2 } };
 const FILL = { 1: "~", 2: "%", 3: "=", 4: "~", 5: "%=" };
 
 export const rng = n => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -88,7 +89,7 @@ const text = d => d.g.map(l => l.join("")), unlike = (a, b) => { const f = (p, q
 // 變成底圖的格式，好拿去檢查和試走
 export function toMap(d, o, i = 0) {
   const start = [3, 7], far = steps(d, starts(d)), open = [...far.keys()].map(k => k.split(",").map(Number)), back = open.filter(p => p[1] >= 6 && !d.cut.has(key(...p)) && p.join() !== "3,7").slice(0, 3), foes = [d.boss, d.side, ...open.filter(p => far.get(key(...p)) >= 4)].filter((p, k, l) => l.findIndex(q => q.join() === p.join()) === k).slice(0, 3), low = d.puts.concat(open.filter(p => far.get(key(...p)) >= 3 && ![...foes, ...d.puts].some(q => q.join() === p.join()))).slice(0, 3);
-  return Object.assign({ id: `new-b${o.floor}-${i}`, floor: o.floor, name: "草圖", map: text(d), high: Array(H).fill("0".repeat(W)), lamps: open.filter(p => d.g[p[1]][p[0]] === "." && ![...foes, ...low].some(q => q.join() === p.join())).sort((a, b) => far.get(key(...b)) - far.get(key(...a))).slice(0, 1), decor: [], start, starts: [start], foes, puts: low, entry: back, goal: foes[0], cut: [...d.cut].map(k => k.split(",").map(Number)) }, o.machine ? { machine: { kind: o.machine, area: d.area, lever: d.lever, solid: d.solid } } : {});
+  return Object.assign({ id: `new-b${o.floor}-${i}`, floor: o.floor, name: "草圖", map: text(d), high: Array(H).fill("0".repeat(W)), lamps: open.filter(p => d.g[p[1]][p[0]] === "." && ![...foes, ...low].some(q => q.join() === p.join())).sort((a, b) => far.get(key(...b)) - far.get(key(...a))).slice(0, 1), decor: [], start, starts: [start], foes, puts: low, entry: back, goal: foes[0], cut: [...d.cut].map(k => k.split(",").map(Number)) }, !o.machine ? {} : MACH_TIMES[o.machine] ? { machine: { kind: o.machine, at: d.area[0], levers: d.lever } } : { sketch: { kind: o.machine, area: d.area, lever: d.lever, solid: d.solid } });
 }
 export function makeMaps(o = {}) {
   o = Object.assign({ floor: 1, seed: 1, pick: 4, tries: 60, turns: 220 }, o); o.fill = [...(o.fill || FILL[o.floor])]; const r = rng(o.seed), list = [], shapes = o.shape ? [o.shape] : Object.keys(SHAPES);
