@@ -23,7 +23,7 @@ Promise.all(["web/src/panels/ui_hatswap.js", "web/src/rooms/cellar/crate_keep.js
     B.teamFollow("沒帶過", "x"); assert.deepStrictEqual(JSON.parse(box.pm4_crate_team), [r.key, "別隻"]);
   });
   T("換帽子的動畫：最多 1.5 秒；拿下來的更短；新的等舊的走了才掉下來；身上的整張轉一圈", () => {
-    for (const off of [false, true]) for (const on of [false, true]) for (const turn of [false, true]) { if (off && on && turn) continue; const p = X.hatPlan({ off, on, turn }); assert.ok(p.sec <= 1.5, JSON.stringify([off, on, turn, p])); assert.deepStrictEqual([p.off !== null, p.on !== null, p.turn !== null], [off, on, turn]); assert.ok(p.leave < p.sec); }
+    for (const off of [false, true]) for (const on of [false, true]) for (const turn of [false, true]) for (const home of [false, true]) { if (off && on && turn) continue; const p = X.hatPlan({ off, on, turn, home }); assert.ok(p.sec <= 1.5, JSON.stringify([off, on, turn, p])); assert.deepStrictEqual([p.off !== null, p.on !== null, p.turn !== null], [off, on, turn]); if (off || on || turn) assert.ok(p.land > 0 && p.land <= p.leave && p.leave < p.sec); }
     const both = X.hatPlan({ off: true, on: true }), bare = X.hatPlan({ off: true }); assert.ok(bare.sec < both.sec); assert.ok(both.on > both.off + 0.2); assert.ok(X.hatPlan({ off: true, turn: true }).turn > 0.3);
   });
   console.log(`hat_swap_ui.test：${n} 過，0 沒過`); process.exit(0);
