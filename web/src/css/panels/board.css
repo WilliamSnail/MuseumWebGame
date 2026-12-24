@@ -219,6 +219,7 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
   width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 8px; color: #2A1E16;
   background: linear-gradient(160deg, #FBF3DC, #EAD9B0); box-shadow: inset 0 0 0 1px #B89A66, 0 8px 24px rgba(0,0,0,.5); font-size: .9375rem; }
 .upd-bar b { font-family: var(--serif); letter-spacing: .06em; margin-right: 4px; }
+.upd-bar .btn.ghost { color: #3A2410; border-color: #8A6A35; background: rgba(255, 255, 255, .45); } /* 「等壹下」：淺底上原本是淺字，看不到（12-24） */
 body:not(.reduce-motion) .upd-bar { animation: upd-in .35s ease-out; }
 @keyframes upd-in { from { opacity: 0; transform: translate(-50%, -10px); } }
 

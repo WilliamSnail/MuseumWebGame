@@ -34,7 +34,7 @@ let hinted = false; const keptHint = () => {
   ADDONS.noticeCard({ wait: true, who: "地下收藏庫：", text: T.hint, actions: [{ label: T.hintGo, primary: true, run: () => { closeBoards(); go("crate", {}, { action: false }); } }, { label: T.later }] });
 };
 // 走完、還沒按「回到地面」就關掉網頁的：理智現在扣（crateOwe）
-const oweNow = async () => { if (!P || !P.cellar || !P.cellar.owe) return false; const { crateOwe } = await import("../../../../shared/cellar/pay.js"), w = crateOwe(P); if (!w) return false; /* 用到才下載，第一頁不變大 */ note(BD_TEXT.owe); return (await lossFlow(w.n, w.src)).zero; };
+const oweNow = async () => { if (!P || !P.cellar || !P.cellar.owe) return false; const m = await import("../../../../shared/cellar/pay.js").catch(() => null); if (!m) return false; /* 用到才下載，第一頁不變大；沒載到就下次進來再扣，不要卡住後面的簽到（12-24） */ const w = m.crateOwe(P); if (!w) return false; note(BD_TEXT.owe); return (await lossFlow(w.n, w.src)).zero; };
 PANELS.coopResume = async () => { if (await oweNow()) return true; if (await backToParty()) return true; keptHint(); return false; };
 async function backToParty() {
   if (!UI.net || !NET.me || !P || isFree(P)) return false;
