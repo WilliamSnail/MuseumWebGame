@@ -893,6 +893,11 @@ export const LIMITED_ITEMS = [
   { id: "week-pillowWeek", kind: "part", cat: "帽子", opt: "小枕頭髮夾", from: "week", theme: "pillowWeek" },
   { id: "week-gopnikWeek", kind: "part", cat: "帽子", opt: "金瓜子項鍊", from: "week", theme: "gopnikWeek" },
   // 地下守門（CELLAR_FOES 的 boss）第壹次打贏掉壹件（11-22，美術統籌 11-22 選的品項）：foe 是怪物 id；只好看，不進每週全簽到、不進兌換所，不影響任何數值
+  // 圖鑑收滿（12-24）：同一種心情的 4 小頁全亮送一個（mood 是哪種心情；logic_base.js 的 codexDecoPay）。開心、生氣是展台，傷心、俄國8+9 是畫的框
+  { id: "mood-happy", kind: "deco", slot: "stand", from: "album", mood: "開心" },
+  { id: "mood-angry", kind: "deco", slot: "stand", from: "album", mood: "生氣" },
+  { id: "mood-sad", kind: "deco", slot: "art", from: "album", mood: "傷心" },
+  { id: "mood-gopnik", kind: "deco", slot: "art", from: "album", mood: "俄國8+9" },
   { id: "foe-f1g", kind: "part", cat: "帽子", opt: "紙箱頂", from: "foe", foe: "f1g" },
   { id: "foe-f2g", kind: "part", cat: "帽子", opt: "白布頭罩", from: "foe", foe: "f2g" },
   { id: "foe-f3g", kind: "deco", slot: "frame", from: "foe", foe: "f3g" },
