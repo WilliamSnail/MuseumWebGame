@@ -1,11 +1,12 @@
-// iPhone 的 Safari 看畫面（12-24）：GitHub 的 Mac 機器上開 iPhone 模擬器，用 safaridriver 開網址、滑一下、量，再照整個螢幕（看得到 Safari 自己的工具列）。
+// iPhone 的 Safari 看畫面（12-24）：GitHub 的 Mac 機器上開 iPhone 模擬器，開網址，網頁自己量好回報，再照整個螢幕（看得到 Safari 自己的工具列）。
+// 不用 safaridriver：Intel 的 Mac 上它接不上模擬器的 Safari（12-24，等到逾時）。所以捲動是程式捲的，手指滑的感覺量不到。
 // 只開帶 #畫面 的開發網址：不登入、不碰正式資料、沒有聲音。只能在 Mac 上跑，平常這樣叫（手動按，不跟著 PR 跑）：
 //   npm run cloud -- iphone [--screens lobby,codex] [--photos 資料夾]
 // 看三件：下面那排鈕有沒有被工具列蓋住、整頁有沒有捲錯、立體畫面開不開得了。模擬器用 Mac 的顯示卡，快慢不能當成真的手機。
 "use strict";
 const fs = require("fs"), path = require("path");
 const SCREENS = ["lobby", "workshop", "crate:board", "codex", "casino"], PHONES = [["小手機", /^iPhone 1\de$/], ["大手機", /^iPhone \d+ Pro Max$/]];
-const sleep = ms => new Promise(r => setTimeout(r, ms)), WD = "http://127.0.0.1:4477";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 // 每種大小挑最新的系統、最新的那支
 function pick(json, phones = PHONES) {
   const l = Object.entries(json.devices).flatMap(([k, v]) => { const m = /iOS-(\d+)-(\d+)/.exec(k); return m ? v.filter(d => d.isAvailable !== false).map(d => ({ name: d.name, udid: d.udid, os: `${m[1]}.${m[2]}`, n: +m[1] * 100 + +m[2] })) : []; });
@@ -18,8 +19,8 @@ function judge(r) {
   if (r.bar && r.bar.bottom > r.vh + 1) bad.push(`下面那排鈕有 ${Math.round(r.bar.bottom - r.vh)} px 在看得到的範圍外面`);
   if (r.bar && r.bar.miss.length) bad.push(`下面那排鈕按不到：${r.bar.miss.join("、")}`);
   if (r.wide > 1) bad.push(`整頁可以左右捲 ${r.wide} px`);
-  if (r.side > 1) bad.push(`往上滑以後，整頁歪了 ${r.side} px`);
-  if (r.back > 2) bad.push(`滑回最上面，還差 ${r.back} px`);
+  if (r.side > 1) bad.push(`捲到底以後，整頁歪了 ${r.side} px`);
+  if (r.back > 2) bad.push(`捲回最上面，還差 ${r.back} px`);
   if (r.gl === false) bad.push("這支手機開不了立體畫面（WebGL2）");
   return bad;
 }
@@ -27,48 +28,56 @@ const LOOK = `const vv = window.visualViewport, t = document.querySelector(".tab
 let bar = null; if (t && vis(t)) { const r = t.getBoundingClientRect(); bar = { top: r.top, bottom: r.bottom, miss: [...t.querySelectorAll("button")].filter(vis).filter(b => { const q = b.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !(h && (h === b || b.contains(h) || h.contains(b))); }).map(b => b.innerText.trim().slice(0, 6)) }; }
 let gl = false; try { const g = document.createElement("canvas").getContext("webgl2"); if (g) { gl = true; const x = g.getExtension("WEBGL_debug_renderer_info"); gl = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } } catch (e) {}
 return { drawn: !!document.querySelector("#room .screen, .crate, .m-door"), vw: innerWidth, vh: vv ? vv.height + vv.offsetTop : innerHeight, sh: screen.height, y: pg.scrollTop, x: pg.scrollLeft + (vv ? vv.offsetLeft : 0), long: pg.scrollHeight - pg.clientHeight, wide: Math.max(0, pg.scrollWidth - pg.clientWidth), bar, gl, canvas: [...document.querySelectorAll("canvas")].filter(vis).length, room: document.body.dataset.screen || "" };`;
-async function wd(method, url, body) {
-  const r = await fetch(WD + url, { method, headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(180000) }), j = await r.json().catch(() => ({}));
-  if (!r.ok || (j.value && j.value.error)) throw new Error(`${method} ${url}：${(j.value && (j.value.message || j.value.error)) || r.status}`);
-  return j.value;
+// 塞進網頁最前面：畫好了量一次、捲到底量一次、捲回來量一次。每次回報都等這邊照完相才繼續
+const PAGE = `<script>(async () => { const Z = ms => new Promise(r => setTimeout(r, ms)), look = () => { ${LOOK} }, n = (/[?&]iphone=(\\d+)/.exec(location.search) || [])[1]; if (!n) return;
+const errs = []; addEventListener("error", e => errs.push(String(e.message).slice(0, 140)));
+const say = (step, o) => fetch("/__said", { method: "POST", body: JSON.stringify(Object.assign({ n: +n, step, errs }, o)) });
+for (let k = 0; k < 160; k++) { await Z(500); let r = null; try { r = look(); } catch (e) {} if (r && r.drawn) break; }
+await Z(4000); await say("open", look()); scrollTo(0, 1e6); await Z(1500); await say("down", look()); scrollTo(0, 0); await Z(1200); await say("back", look()); })();</script>`;
+// 站在中間轉給開發伺服器，只多塞上面那段；onSay 照完相才回網頁
+function relay(base, onSay) {
+  const http = require("http"), to = new URL(base);
+  const srv = http.createServer((q, s) => {
+    if (q.url === "/__said") { let b = ""; q.on("data", d => { b += d; }).on("end", () => { try { onSay(JSON.parse(b)); } catch (e) { console.log("⚠ 回報讀不懂：" + e.message); } s.end("ok"); }); return; }
+    const up = http.request({ host: to.hostname, port: to.port, path: q.url, method: q.method, headers: { ...q.headers, host: to.host, "accept-encoding": "identity" } }, a => {
+      if (!/text\/html/.test(a.headers["content-type"] || "")) { s.writeHead(a.statusCode, a.headers); a.pipe(s); return; }
+      const l = []; a.on("data", d => l.push(d)).on("end", () => { const h = { ...a.headers }; delete h["content-length"]; delete h.etag; s.writeHead(a.statusCode, h); s.end(Buffer.concat(l).toString("utf8").replace("<head>", () => "<head>" + PAGE)); });
+    });
+    up.on("error", () => { s.statusCode = 502; s.end(); }); q.pipe(up);
+  });
+  return new Promise(ok => srv.listen(0, "localhost", () => ok({ url: "http://localhost:" + srv.address().port, close: () => srv.close() })));
 }
 async function main(a) {
   const val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, out = path.resolve(val("--out", "cloud_out/iphone")), base = val("--url", ""), ids = (val("--screens", "") || SCREENS.join(",")).split(",");
-  const { spawn, spawnSync } = require("../dev/child.cjs"), sh = (c, args, min = 5) => { const r = spawnSync(c, args, { encoding: "utf8", timeout: min * 60000, maxBuffer: 1 << 26 }); if (r.status) throw new Error(`${c} ${args.slice(0, 3).join(" ")}：${(r.stderr || r.error || "").toString().trim().slice(0, 300)}`); return r.stdout; };
+  const { spawnSync } = require("../dev/child.cjs"), sh = (c, args, min = 5) => { const r = spawnSync(c, args, { encoding: "utf8", timeout: min * 60000, maxBuffer: 1 << 26 }); if (r.status) throw new Error(`${c} ${args.slice(0, 3).join(" ")}：${(r.stderr || r.error || "").toString().trim().slice(0, 300)}`); return r.stdout; };
   if (process.platform !== "darwin") throw new Error("只能在 Mac 上跑：用 npm run cloud -- iphone");
   if (!base) throw new Error("要給 --url（cloud_check 會給）");
   fs.mkdirSync(out, { recursive: true });
-  const phones = pick(JSON.parse(sh("xcrun", ["simctl", "list", "devices", "available", "-j"]))), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000); let bad = 0;
+  const phones = pick(JSON.parse(sh("xcrun", ["simctl", "list", "devices", "available", "-j"]))), t0 = Date.now(), sec = () => Math.round((Date.now() - t0) / 1000); let bad = 0, turn = 0;
   if (phones.some(p => !p)) throw new Error("這台 Mac 沒有要的 iPhone 模擬器：改 iphone_shot.cjs 的 PHONES");
-  const drv = spawn("safaridriver", ["-p", "4477"], { stdio: "inherit" });
+  let want = null; const R = await relay(base, m => { if (want && m.n === want.n) want.got(m); });
   try {
     for (const p of phones) {
-      let s = null;
       try {
-        sh("xcrun", ["simctl", "bootstatus", p.udid, "-b"], 8); console.log(`${p.as}：${p.name}，iOS ${p.os}，開好了（${sec()} 秒）`);
-        s = (await wd("POST", "/session", { capabilities: { alwaysMatch: { browserName: "safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": p.udid } } })).sessionId;
-        const S = "/session/" + s, look = () => wd("POST", S + "/execute/sync", { script: LOOK, args: [] });
+        sh("xcrun", ["simctl", "bootstatus", p.udid, "-b"], 10); console.log(`${p.as}：${p.name}，iOS ${p.os}，開好了（${sec()} 秒）`);
         const photo = n => sh("xcrun", ["simctl", "io", p.udid, "screenshot", "--type=jpeg", path.join(out, `${p.as}_${n.replace(/:/g, "-")}.jpg`)]);
-        const swipe = async (x, y0, y1) => { await wd("POST", S + "/actions", { actions: [{ type: "pointer", id: "f", parameters: { pointerType: "touch" }, actions: [{ type: "pointerMove", duration: 0, x, y: y0 }, { type: "pointerDown", button: 0 }, { type: "pointerMove", duration: 350, x, y: y1 }, { type: "pointerUp", button: 0 }] }] }); await sleep(1500); };
-        for (const [i, id] of ids.entries()) {
+        for (const id of ids) {
+          const n = ++turn, m = {}; let end; const done = new Promise(ok => { end = ok; });
+          want = { n, got: x => { m[x.step] = x; if (x.step !== "back") photo(id + (x.step === "down" ? "_捲到底" : "")); else end(true); } };
           try {
-            await wd("POST", S + "/url", { url: `${base}/?iphone=${i}#${encodeURIComponent(id).replace(/%3A/g, ":")}` });
-            let r = null; for (let k = 0; k < 120 && !(r && r.drawn); k++) { await sleep(500); r = await look(); }
-            await sleep(3500); r = await look(); photo(id);
-            const x = Math.round(r.vw / 2), hi = Math.round(r.vh * .3), lo = Math.round(r.vh * .7);
-            await swipe(x, lo, hi); const d = await look(); photo(id + "_往下捲"); r.side = Math.abs(d.x); r.went = Math.round(d.y); const b2 = judge({ ...d, side: 0, back: 0, gl: r.gl }).map(t => "往下捲以後，" + t);
-            for (let k = 0; k < 3; k++) await swipe(x, hi, lo); r.back = Math.round((await look()).y);
-            const b = [...new Set([...judge(r), ...b2])]; bad += b.length;
-            console.log(`${b.length ? "✗" : "✓"} ${p.as} ${id}：看得到 ${Math.round(r.vw)}×${Math.round(r.vh)}（螢幕高 ${r.sh}），下面那排 ${r.bar ? Math.round(r.bar.top) + "～" + Math.round(r.bar.bottom) : "沒有"}，整頁能捲 ${Math.round(r.long)}、滑一下捲了 ${r.went}，立體 ${r.gl || "開不了"}，畫布 ${r.canvas} 張${b.map(t => "\n   " + t).join("")}`);
-          } catch (e) { bad++; console.log(`✗ ${p.as} ${id}：${e.message}`); try { photo(id + "_出錯"); } catch (_) {} }
+            sh("xcrun", ["simctl", "openurl", p.udid, `${R.url}/?iphone=${n}#${encodeURIComponent(id).replace(/%3A/g, ":")}`], 3);
+            const ok = await Promise.race([done, sleep(150000).then(() => false)]); want = null;
+            if (!ok) { photo(id + "_沒回報"); throw new Error("兩分半鐘還沒量完（量到：" + (Object.keys(m).join("、") || "沒有") + "）"); }
+            const r = { ...m.open, side: Math.abs(m.down.x), back: Math.round(m.back.y) }, b = [...new Set([...judge(r), ...judge({ ...m.down, side: 0, back: 0 }).map(t => "捲到底，" + t), ...m.back.errs.map(e => "程式出錯：" + e)])]; bad += b.length;
+            console.log(`${b.length ? "✗" : "✓"} ${p.as} ${id}：看得到 ${Math.round(r.vw)}×${Math.round(r.vh)}（螢幕高 ${r.sh}），下面那排 ${r.bar ? Math.round(r.bar.top) + "～" + Math.round(r.bar.bottom) : "沒有"}，整頁能捲 ${Math.round(r.long)}，立體 ${r.gl || "開不了"}，畫布 ${r.canvas} 張（${sec()} 秒）${b.map(t => "\n   " + t).join("")}`);
+          } catch (e) { bad++; console.log(`✗ ${p.as} ${id}：${e.message}`); }
         }
       } catch (e) { bad++; console.log(`✗ ${p.as}（${p.name}）：${e.message}`); }
-      if (s) await wd("DELETE", "/session/" + s).catch(() => {});
       try { sh("xcrun", ["simctl", "shutdown", p.udid]); } catch (e) { console.log("⚠ 模擬器沒關好：" + e.message); }
     }
-  } finally { drv.kill(); }
+  } finally { R.close(); }
   console.log(`${bad ? `✗ ${bad} 件要看` : "✓ 都過了"}（${sec()} 秒）`);
   return bad ? 1 : 0;
 }
-module.exports = { SCREENS, PHONES, pick, judge };
+module.exports = { SCREENS, PHONES, pick, judge, relay };
 if (require.main === module) main(process.argv.slice(2)).then(c => process.exit(c), e => { console.error("✗ " + e.message); process.exit(1); });

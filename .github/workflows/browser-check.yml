@@ -71,8 +71,6 @@ jobs:
         run: npm ci
       - if: runner.os == 'Windows'
         run: if (Test-Path C:\Windows\Fonts\msjh.ttc) { '有正黑體' } else { '✗ 沒有正黑體，量到的版面會不準' }
-      - if: env.KIND == 'iphone'
-        run: sudo safaridriver --enable
       # 要登入、多人的：開 Firebase 模擬器（demo 專案，不用任何金鑰）
       - if: env.KIND == 'mid'
         uses: actions/setup-java@v5
