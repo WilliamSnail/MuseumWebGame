@@ -39,6 +39,7 @@ body.holiday-on #nav::after { content: ""; position: absolute; left: 0; right: 0
 .lim-stand-demo { position: relative; width: 60px; height: 56px; }
 .lim-stand-demo .lim-ped { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 30px; border-radius: 2px; background: linear-gradient(180deg, #F4F2EC, #D9D6CC); box-shadow: inset 0 0 0 1px #BDB9AD; }
 .lim-stand-demo svg { position: absolute; left: 2px; right: 2px; top: 18px; width: 56px; height: auto; }
+.lim-box-demo { position: relative; width: 58px; aspect-ratio: 420 / 460; } .lim-box-demo img { position: absolute; inset: 0; width: 100%; height: 100%; } .lim-orn-demo { height: 60px; width: auto; }
 .lim-plate-demo { position: relative; display: grid; place-items: center; width: 58px; height: 34px; border-radius: 3px; background: linear-gradient(180deg, #3B2719, #24160F); color: var(--gold-hi); font: 700 .75rem/1 var(--serif); letter-spacing: .1em; box-shadow: inset 0 0 0 1px #C99A2E; }
 .lim-c { position: absolute; width: 16px; height: 16px; pointer-events: none; }
 .lim-c svg { width: 100%; height: 100%; display: block; }

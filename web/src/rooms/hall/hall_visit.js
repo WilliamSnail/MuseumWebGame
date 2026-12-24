@@ -36,7 +36,7 @@ function friendItem(s) {
   const name = (s.title ? `「${s.title}」` : "") + d.title;
   return { html: ART.frog(pick, { failed: s.kind === "failed", perfect: !!s.perfect, fx: s.kind === "pepe" }), name: s.nm || name, title: s.nm || plateText(name), sub: [rdot(r), " ", r, s.perfect ? "・完美作品" : ""] };
 }
-const friendRow = (slots, deco) => hallRow(slots.map((s, i) => hallPed(i, friendItem(s), { deco: s ? deco : null, friend: true })));
+const friendRow = (slots, deco) => hallRow(slots.map((s, i) => hallPed(i, friendItem(s), { deco: s || ART.standBox(deco) ? deco : null, friend: true })));
 
 async function loadVisit(f, params) {
   const st = f.st;
@@ -115,7 +115,7 @@ export function friendHall(root, params) {
   if (!d) { if (st.err) closed(h("p", null, st.err), btn("再試壹次", () => { st.err = null; rerender(); }, "primary")); else closed(h("p", null, "正在走進去……")); return; }
   if (!d.open) { closed(h("p", null, `${nick} 的展廳還沒開館：還沒有用挑戰模式進過館。`), h("p", { class: "sub" }, "等開館了再來看看。")); return; }
   const v = d.view, T = v.theme ? HALL_THEME_TEXT[v.theme] : null, art = Array.isArray(v.art) ? v.art : [], posters = v.posters || [];
-  const pic = x => picture({ title: x.title || x.id, html: ART_HOOKS.art ? ART_HOOKS.art(x.id) : "", foot: x.lock || x.auction ? "拍賣中" : null });
+  const pic = x => picture({ title: x.title || x.id, html: ART_HOOKS.art ? ART_HOOKS.art(x.id) : "", foot: x.lock || x.auction ? "拍賣中" : null, frame: v.artFrame });
   const part = (t, ...k) => h("section", { class: "xh-part" }, h("h3", null, t), k);
   const shelf = ADDONS.casinoShelf ? ADDONS.casinoShelf(v) : null;
   const openAll = () => sheet(`${nick} 的館友證和收藏`, v.pass ? passFacts(v.pass) : null, art.length ? part("他收藏的畫", h("div", { class: "xh-gal" }, art.map(pic))) : null, v.report && ADDONS.reportSheet ? part("探險報告", ADDONS.reportSheet(v.report)) : null, posters.length ? part("辦過的展覽", posterWall(posters)) : null, shelf ? part("賭場的紀念品", shelf) : null);

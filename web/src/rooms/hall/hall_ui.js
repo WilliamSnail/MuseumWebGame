@@ -19,6 +19,7 @@ import { pickGrid } from "../../core/ui_pickgrid.js";
 import { $, UI, btn, h, icon, later, note, snd, sndFile } from "../../core/ui_dom.js";
 import { pepeNm, pnmButton, pnmPlate, pnmStamp } from "../../panels/ui_pepename.js";
 import { hallDeco } from "../../panels/ui_signin.js";
+import { wornDeco } from "../../../../shared/social/signin.js";
 import { posterWall } from "../../panels/ui_themeshow.js";
 import { NET } from "../../core/net_firebase.js";
 import { ART_HOOKS, artMarketOpen, artShelf, collectOn, onArt } from "../ui_art.js";
@@ -120,7 +121,7 @@ function book() {
 
 // ---------- 牆上的東西：自己買的畫、探險報告、辦過的展覽、館主名牌和裝飾、賭場的稱號 ----------
 const myArt = () => (!isFree(P) && collectOn() ? artShelf().mine : []);
-const artPic = x => picture({ title: x.title || x.id, html: ART_HOOKS.art ? ART_HOOKS.art(x.id) : "", foot: x.lock ? "拍賣中" : null, run: () => ART_HOOKS.view && ART_HOOKS.view(x.id) });
+const artPic = x => picture({ frame: wornDeco(P, "art"), title: x.title || x.id, html: ART_HOOKS.art ? ART_HOOKS.art(x.id) : "", foot: x.lock ? "拍賣中" : null, run: () => ART_HOOKS.view && ART_HOOKS.view(x.id) });
 // 探險報告掛上、換壹張、拿下來。存檔由伺服器改，改完它通知這邊重新讀、重畫
 async function hangReport(id) {
   try {
@@ -139,12 +140,14 @@ function reportPart(rep, shut) {
     rep && canHang() ? h("div", { class: "xh-rep-row" }, btn("從展廳拿下來", run(null), "small")) : null,
     rest.map(r => h("div", { class: "xh-rep-row" }, h("span", null, h("b", null, r.title), ` ${r.date || ""}`), btn(rep ? "換掛這張" : "掛到展廳", run(r.id), "small")))];
 }
+// 壹個裝飾：小圖、名字、現在用著沒
+const decoBtn = x => h("button", { type: "button", class: "xh-dk-b" + (x.on ? " on" : ""), "aria-pressed": String(x.on), "aria-label": `${x.on ? "拿下" : "換上"}${x.name}`, title: x.desc, onClick: x.run }, h("span", { class: "sg-item-art", html: x.art, "aria-hidden": "true" }), h("b", null, x.name), h("small", null, x.on ? "用著" : "換上"));
 function openWall() {
   const D = hallDeco(openWall), rep = ADDONS.hallReport && ADDONS.hallReport(), cas = ADDONS.hallCasino && ADDONS.hallCasino(), show = ADDONS.hallShow && ADDONS.hallShow(), art = myArt();
   let m = null; const rp = reportPart(rep, () => m && m.close());
   const part = (t, ...k) => h("section", { class: "xh-part" }, h("h3", null, t), k);
   const parts = [art.length ? part("我收藏的畫", h("div", { class: "xh-gal" }, art.map(artPic))) : null, rp ? part("探險報告", ...rp) : null, show && show.posters.length ? part("辦過的展覽", posterWall(show.posters)) : null,
-    D && (D.framed || D.toggles.length) ? part("館主名牌和裝飾", D.plate(), D.toggles.length ? h("p", { class: "sub" }, "簽到拿的裝飾只是好看，不影響評分。") : null, h("div", { class: "xh-tog" }, D.toggles)) : null, cas ? part("賭場的紀念品", cas.el) : null].filter(Boolean);
+    D && (D.framed || D.groups.length) ? part("館主名牌和裝飾", D.plate(), D.groups.length ? h("p", { class: "sub" }, "裝飾只是好看，不影響評分。每壹種換壹個；再點壹次就拿下來。") : null, D.groups.map(g => h("div", { class: "xh-dk" }, h("b", { class: "xh-dk-t" }, g.name), h("div", { class: "xh-dk-r" }, g.items.map(decoBtn))))) : null, cas ? part("賭場的紀念品", cas.el) : null].filter(Boolean);
   m = sheet("牆上的東西", parts.length ? parts : h("p", { class: "empty" }, "牆上還是空的。買下的畫、辦過的展覽，會掛在這裡。"));
 }
 function wallPics() {
@@ -157,7 +160,7 @@ function wallPics() {
 }
 function myPlates() {
   const D = hallDeco(), cas = ADDONS.hallCasino && ADDONS.hallCasino();
-  if (!online() && !(D && (D.framed || D.toggles.length)) && !cas) return [];
+  if (!online() && !(D && (D.framed || D.groups.length)) && !cas) return [];
   return [h("button", { type: "button", class: "xh-own-b", "aria-label": "館主名牌：換裝飾、看牆上的東西", onClick: openWall }, D ? D.plate() : null, cas && cas.title ? h("span", { class: "xh-star" }, cas.title) : null)];
 }
 
@@ -233,7 +236,7 @@ function mainHall(root) {
   const near = themeList(hs).find(t => !t.ok), fresh = hallGuestsNew(), art = myArt().length;
   const tile = (t, ic, sub, run) => h("button", { type: "button", onClick: run }, icon(ic), h("b", null, t), h("span", null, sub));
   const tiles = h("div", { class: "xh-tiles" }, tile("主題", "sparkle", T ? T.name : near ? `挑「${tName(near)}」` : "怎麼擺", openThemes),
-    tile("留言簿", "scroll", fresh ? `館友 ${fresh} 則新的` : `來過 ${num(P.hallVisitors)} 位`, () => sheet("留言簿", book())), tile("牆上的畫", "gallery", art ? `${art} 幅` : "看看", openWall));
+    tile("留言簿", "scroll", fresh ? `館友 ${fresh} 則新的` : `來過 ${num(P.hallVisitors)} 位`, () => sheet("留言簿", book())), tile("牆上的畫", "gallery", [art ? `${art} 幅` : "", (hallDeco() || { groups: [] }).groups.length ? "換裝飾" : ""].filter(Boolean).join("・") || "看看", openWall));
   hallShell(root, "我的展廳", [...wingTabs("main"), ...mates], "me", h("aside", { class: "xh-side" }, themeCard(hs), book()), h("div", { class: "xh-main" }, wall, cab), tiles);
   lightsDue(wantAt, near && !swaps(near) ? near.more : 0);
 }

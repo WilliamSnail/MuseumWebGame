@@ -933,6 +933,8 @@ export const ART = (() => {
       C(90, 148, 8.5, "#F8F7F3", ' stroke="#D4D2CA" stroke-width="1"') + C(130, 148, 8.5, "#F8F7F3", ' stroke="#D4D2CA" stroke-width="1"') + `<g ${XPUP}>${C(91, 146, 2.6, "#9C9A92") + C(131, 146, 2.6, "#9C9A92")}</g>` + ln("M98 196Q110 204 122 196", "#B9B7AE", 2) + `</g>`;
     return s;
   } };
+  // 整座換掉的展台、畫的框（12-24）：圖在 web/public/gallery/。箱子分後面、前面兩張，佩佩夾在中間（tools/dev/shot/props_bake.cjs 算的）；框是 tools/assets/orn_frame.py 拼的
+  const METALS = ["gold", "silver", "copper"], standBox = id => (METALS.some(m => id === "chest-" + m) ? `/gallery/${id}` : null), artFrame = id => (METALS.some(m => id === "orn-" + m) ? `/gallery/frame-${id}.webp` : null);
   // 展台裝飾：紅絨緞帶（掛在每一座展台的邊上，中間別一顆金色徽章）；只是好看
   function standDeco(id) {
     if (id === "foe-f4g") { // 未乾的墨跡展台布：深藍的布，邊上滴下幾滴墨
@@ -1006,7 +1008,7 @@ export const ART = (() => {
   return {
     frog, headTop, pillow, exhibit, exhibitDiffs, floorPlan, icon, stamp, silhouette, COLORS, RARITY_COLORS, TINT,
     hatSpot, hatPic, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
-    holidayIcon, standDeco, nameCorner, // 第 4 版（11-09，決定 0030）：節日的小圖示、展台裝飾、名牌框
+    holidayIcon, standDeco, standBox, artFrame, nameCorner, // 第 4 版（11-09，決定 0030）：節日的小圖示、展台裝飾、名牌框
     // 登記表：設計者加新選項時可以直接加一筆（例如 ART.parts.HATS.牛仔帽 = { h: 30, svg: h => "..." }）
     parts: { POSE, MOODS, HATS, AURA, PSIZE, PFILL, PMAT, EXHIBITS, ICONS, BGS, ITEMS, GRAD, SCENES, JOBS, HOL },
   };

@@ -28,7 +28,8 @@ export function hallShell(root, title, tabs, cls, ...body) {
 export const scoreBadge = (n, foot, label = "評分") => h("div", { class: "xh-score" }, h("small", null, label), h("b", null, String(n)), h("span", null, foot));
 // 中間的主題：掛起來的（on）是金色大旗，還沒有的是壹塊虛線框
 export const flag = o => h("div", { class: "xh-flag" + (o.on ? " on" : "") }, h("small", null, o.tag), h("h2", null, o.name), o.text ? h("p", null, o.text) : null);
-export const picture = o => h(o.run ? "button" : "div", { type: o.run ? "button" : null, class: "xh-pic", "aria-label": o.run ? `看畫：${o.title}` : null, title: o.title, onClick: o.run || null },
+// frame：掛上的是哪壹種畫框（限定收藏的 id；沒有就是原本的框）
+export const picture = o => h(o.run ? "button" : "div", { type: o.run ? "button" : null, class: "xh-pic" + (ART.artFrame(o.frame) ? " orn" : ""), style: ART.artFrame(o.frame) ? { "--fr": `url(${ART.artFrame(o.frame)})` } : null, "aria-label": o.run ? `看畫：${o.title}` : null, title: o.title, onClick: o.run || null },
   h("i", { html: o.html || "", "aria-hidden": "true" }), h("span", null, o.title), o.foot ? h("small", null, o.foot) : null);
 export const paper = (title, foot, run) => h("button", { type: "button", class: "xh-paper", onClick: run }, h("b", null, title), h("span", null, foot));
 export function hallWall({ badge, plates, mid, pics, room, bar }) {
@@ -40,11 +41,13 @@ export function hallWall({ badge, plates, mid, pics, room, bar }) {
 // ---------- 展台。it：{ html, title, sub, tip } 或 null（空的）；acts：作品右邊的圓鈕 ----------
 // 沒取名的作品，名字最後都是「佩佩」：名牌放不下就先收這兩個字，再收「的」，才看得到不壹樣的那幾個字（多寬才收寫在 hall.css；館友自己取的名字不要經過這裡）
 export const plateText = t => { const k = t.lastIndexOf("佩佩"); if (k <= 0) return t; const far = k > 4 ? " far" : "", d = t.slice(0, k).lastIndexOf("的"); return [d > 0 ? [t.slice(0, d), h("span", { class: "xh-of" + far }, "的"), t.slice(d + 1, k)] : t.slice(0, k), h("span", { class: "xh-tail" + far }, t.slice(k))]; };
+// deco 是寶箱的話：整座換成打開的箱子，後面壹張、前面壹張，作品坐在中間
 export function hallPed(i, it, o = {}) {
-  return h("div", { class: "xh-p" + (it ? " full" : " none") + (o.cls ? " " + o.cls : ""), "aria-label": it ? `展台 ${i + 1}：${it.name}` : `展台 ${i + 1}：空的` },
+  const box = ART.standBox(o.deco), half = k => (box ? h("img", { class: "xh-bx " + k, src: `${box}-${k}.webp`, alt: "", draggable: "false" }) : null);
+  return h("div", { class: "xh-p" + (it ? " full" : " none") + (box ? " box" : "") + (o.cls ? " " + o.cls : ""), "aria-label": it ? `展台 ${i + 1}：${it.name}` : `展台 ${i + 1}：空的` },
     h("div", { class: "xh-lamp", "aria-hidden": "true" }),
     it ? h("div", { class: "xh-a", html: it.html }) : h("div", { class: "xh-a", "aria-hidden": "true" }, o.friend ? null : h("span", { class: "xh-plus" }, "＋")),
-    h("div", { class: "xh-b" }, o.deco ? h("div", { class: "xh-deco", html: ART.standDeco(o.deco), "aria-hidden": "true" }) : null),
+    h("div", { class: "xh-b" }, half("back"), o.deco && !box ? h("div", { class: "xh-deco", html: ART.standDeco(o.deco), "aria-hidden": "true" }) : null), box ? h("div", { class: "xh-bf" }, half("front")) : null,
     it ? h("div", { class: "xh-l", title: it.tip || it.name }, h("b", null, it.title), h("span", null, it.sub)) : h("div", { class: "xh-l" }, h("b", null, "空展台"), o.friend ? null : h("span", null, "點這裡挑")),
     it && o.acts ? h("div", { class: "xh-t" }, o.acts) : null);
 }

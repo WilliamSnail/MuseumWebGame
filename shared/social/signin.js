@@ -45,11 +45,13 @@ export function signinState(save) {
   return save.signin;
 }
 // 博物館裡的限定收藏
+// 裝飾可以換的三個地方：展台、展廳牆上那些畫的框（12-24）、館主的名牌。加壹種：這裡加、LIMITED_ITEMS 的 slot 寫它、visit.js 的 cleanHallView 和 gifts.js 的 hallView 各加壹行
+export const DECO_SLOTS = ["stand", "art", "frame"];
 export function fixLimited(b) {
-  const out = { got: {}, wear: { stand: null, frame: null }, stock: {} };
+  const out = { got: {}, wear: Object.fromEntries(DECO_SLOTS.map(k => [k, null])), stock: {} };
   if (!isBox(b)) return out;
   if (isBox(b.got)) Object.entries(b.got).forEach(([id, d]) => { if (limitedItem(id)) out.got[id] = isDate(d) ? d : null; });
-  if (isBox(b.wear)) ["stand", "frame"].forEach(k => { const id = b.wear[k], it = limitedItem(id); if (it && it.slot === k) out.wear[k] = id; });
+  if (isBox(b.wear)) DECO_SLOTS.forEach(k => { const id = b.wear[k], it = limitedItem(id); if (it && it.slot === k) out.wear[k] = id; });
   if (isBox(b.stock)) Object.entries(b.stock).forEach(([k, n]) => { if (Number.isInteger(n) && n > 0) out.stock[k] = n; });
   return out;
 }
@@ -67,11 +69,13 @@ export function limitedInfo(id) {
   const T = (typeof LIMITED_TEXT !== "undefined" && LIMITED_TEXT[id]) || {};
   return Object.assign({}, it, { name: T.name || it.opt || id, kindName: T.kind || "", desc: T.desc || "", use: T.use || "", origin: T.origin || "" }); // origin：「來歷」（守門掉落的來歷，兩句內，同時是壹條線索；內容寫在 LIMITED_TEXT 的 origin，11-22）
 }
-// 有沒有（自由模式都有）
+// 要列出來、算進總數的：還沒有地方拿得到的（soon）不列；已經拿到手的照列
+export function limitedOpen(P) { return LIMITED_ITEMS.filter(it => !it.soon || !!limitedBox(P).got[it.id]); }
+// 有沒有（自由模式都有；還沒開放的例外）
 export function ownsLimited(P, id) {
   const it = limitedItem(id);
   if (!it || !P) return false;
-  if (isFree(P)) return true;
+  if (isFree(P)) return !it.soon;
   if (it.kind === "part") return isUnlocked(P, it.cat, it.opt);
   return !!limitedBox(P).got[id];
 }
@@ -112,10 +116,10 @@ export function grantLimited(P, id, today, n) {
   if (it.kind === "part") out.events = grantOption(P, it.cat, it.opt, it.from || "signin"); // from：主題展、每週特展給的（決定 0035）
   return out;
 }
-// 換上展台裝飾、名牌框（id 給 null 加 slot＝拿下來）。沒有的不能換
+// 換上展台裝飾、畫的框、名牌框（id 給 null 加 slot＝拿下來）。沒有的不能換
 export function wearDeco(P, id, slot) {
   const box = limitedBox(P);
-  if (id == null) { if (slot === "stand" || slot === "frame") box.wear[slot] = null; return true; }
+  if (id == null) { if (DECO_SLOTS.includes(slot)) box.wear[slot] = null; return true; }
   const it = limitedItem(id);
   if (!it || it.kind !== "deco" || !ownsLimited(P, id)) return false;
   box.wear[it.slot] = id;
@@ -124,7 +128,8 @@ export function wearDeco(P, id, slot) {
 export function wornDeco(P, slot) { return P ? limitedBox(P).wear[slot] || null : null; }
 // 限定收藏有幾件（不算進「全部解鎖」，另外算）：材料拿過就算一件
 export function limitedCount(P) {
-  return { have: LIMITED_ITEMS.filter(it => it.kind === "mat" ? !!limitedBox(P).got[it.id] || isFree(P) : ownsLimited(P, it.id)).length, total: LIMITED_ITEMS.length };
+  const all = limitedOpen(P);
+  return { have: all.filter(it => it.kind === "mat" ? !!limitedBox(P).got[it.id] || isFree(P) : ownsLimited(P, it.id)).length, total: all.length };
 }
 // 「馬上使用」要去哪裡（畫面照這個走）：part → 手作坊選好；deco → 換上再去展廳；mat → 抱枕工作台選好材料
 export function useTarget(id) {
