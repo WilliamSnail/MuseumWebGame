@@ -12,7 +12,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { bpBack, bpOpen, bpRunId, bpStep } from "../shared/cellar/board_party.js";
 import { crewBoost, crewUnit } from "../shared/cellar/crew.js";
 import { traitSum } from "../shared/core/logic_base.js";
-import { CELLAR_ITEMS, pocketAll } from "../shared/cellar/items.js";
+import { CELLAR_ITEMS, pocketAll, pocketFew } from "../shared/cellar/items.js";
 import { hatboxReady } from "../shared/cellar/hatbox.js";
 import { hatsOut } from "../shared/social/hatcraft.js";
 import { SCENE_TRY } from "../shared/cellar/scene_try.js";
@@ -69,7 +69,7 @@ async function start(me, pid) {
       const P = snaps[i].exists ? (JSON.parse(snaps[i].data().data).profiles || {}).challenge : null; if (!P) throw bad(`${m.nick} 要先用挑戰模式的參觀者進館`);
       ensureDay(P, today); // 只在這裡算（過期的傷清掉），不寫回去
       const out = hatsOut(P), crew = m.pick.filter(k => P.pepes && P.pepes[k] && !(P.injured || {})[k]).map(k => Object.assign(crewUnit({ key: k, pick: fromKey(k), perfect: !!P.pepes[k].perfect, out: !!out[k] }), { nm: pepeNameClean(P.pepes[k].nm).name || "" })); if (!crew.length) throw bad(`${m.nick} 帶的佩佩不能下去，要換壹隻`); crewBoost(crew, traitSum(P, "power"));
-      const have = new Set(pocketAll(P, today).filter(x => x.ready).map(x => x.id)), bag = m.bag.filter(id => CELLAR_ITEMS[id] && (have.has(id))).slice(0, NUM.cellarBoard.item.carry);
+      const have = new Set(pocketAll(P, today).filter(x => x.ready).map(x => x.id)), bag = pocketFew(m.bag.filter(id => CELLAR_ITEMS[id] && (have.has(id)))).slice(0, NUM.cellarBoard.item.carry); // 收著的最多壹樣，畫面報幾樣都壹樣
       return { id: m.id, name: m.nick, san: Math.max(10, P.sanity || 50), skills: skillsOf(P), bag, pocket: [...have], rack: hatboxReady(P, today), crew }; // pocket：走進去以後能換的，只從存檔算，畫面報的不算
     });
     const npcs = npcIds.length ? await holdNpcs(me, pid, npcIds, today, t) : [];

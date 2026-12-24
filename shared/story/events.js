@@ -141,8 +141,21 @@ export function eventScale(boost, n) {
 // ---------- 畫面的字（大廳、公佈欄、Discord 共用；都是草稿） ----------
 const evNum = n => String(Math.round(n * 100) / 100);
 export const eventRange = ev => `${ev.from}～${ev.to}`;
-// 加成一句話
-export function eventEffect(ev) {
+// 加成一句話。那晚地下的箱子也多給的，接在後面（大廳、公佈欄、Discord 都走這裡）
+export const eventEffect = ev => [eventBase(ev), eventBoxText(ev)].filter(Boolean).join("。");
+// 那晚開箱子多什麼（shared/cellar/parcel.js 在算）：哪幾種活動有，看 NUM.cellarParcel.events
+export function eventBoxText(ev) {
+  const C = NUM.cellarParcel; if (!C || !ev || !NUM.hats.open || !C.events.includes(ev.kind)) return "";
+  return `下去開箱子，每個人多 ${C.eventCloth} 塊帽布，布包${C.event === 2 ? "多壹倍" : ` ×${evNum(C.event)}`}`;
+}
+// 大廳那條只有壹行、最窄 269 點寬，長句會被切掉：地下的活動只寫最想知道的幾個數字，其他種類照完整的
+export function eventShort(ev) {
+  const C = NUM.cellarParcel, E = NUM.events, box = eventBoxText(ev) ? `、帽布 +${C.eventCloth}、布包${C.event === 2 ? "多壹倍" : ` ×${evNum(C.event)}`}` : "";
+  if (ev && ev.kind === "coopBoost") return `籌碼 ${evNum(E.coopBoost.chips / 10000)} 萬${box}`;
+  if (ev && ev.kind === "cellarChips") return `撈籌碼多約 ${cellarChipsMid()} 萬${box}`;
+  return eventEffect(ev);
+}
+function eventBase(ev) {
   const c = (ev && NUM.events[ev.kind]) || {};
   if (ev && ev.kind === "coopBoost") return coopBoostText();
   if (ev && ev.kind === "trialBoost") return `試煉房間過關的技能成長 ×${evNum(c.mult || 1)}`;
@@ -156,8 +169,9 @@ export function coopBoostText() {
   return `找朋友壹起下去走完：籌碼 ${evNum(c.chips / 10000)} 萬、靈感多 ${span(c.mate, c.mate * c.mateMax)}，再自己挑 ${span(Math.min(...p), Math.max(...p))} 份（${NUM.hats.open ? "帽布" : "舊畫布"}、熱可可…）`;
 }
 // 地下撿籌碼加碼的壹句話（「約 100 萬」：取 min、max 的中間，換成萬）
+const cellarChipsMid = () => { const c = NUM.events.cellarChips || {}; return Math.round(((c.min || 0) + (c.max || 0)) / 2 / 10000); };
 export function cellarChipsText() {
-  const c = NUM.events.cellarChips || {}, mid = Math.round(((c.min || 0) + (c.max || 0)) / 2 / 10000);
+  const c = NUM.events.cellarChips || {}, mid = cellarChipsMid();
   const pc = Number.isFinite(c.chance) ? `，撈到的機會至少 ${Math.round(c.chance * 100)}%` : "";
   return `地下過了壹場、從海底撈到籌碼時，每次多約 ${mid} 萬${pc}（單人、多人都算）`;
 }
