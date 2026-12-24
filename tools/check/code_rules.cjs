@@ -489,6 +489,8 @@ function checkShared(files, read = defaultRead, allow = ONE_PLACE) {
 const OWN_BROWSER = { "tools/check/ui_check.cjs": "就是大家用的那一份", "tools/check/crate_check.cjs": "地下的檢查，要一次開兩個人", "tools/dev/perf_idle.cjs": "要錄時間軸", "tools/assets/trailer/cdp.cjs": "預告片，要顯示卡" };
 // 連線埠一律給 0（瀏覽器自己挑沒人用的），用 child.cjs 的 cdpPort(prof) 讀；白名單裡的也要。自己抽亂數會兩個抽到同一個，搶同一個分頁，量錯還算「過」（12-23）
 function checkPort(files, read = defaultRead) { return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !/^tools\/check\/code_rules\.cjs$|^test\/tools\/code_rules/.test(f) && /remote-debugging-port=(?!0\b)/.test(read(f))).map(f => `${f}：--remote-debugging-port 要給 0，再用 tools/dev/child.cjs 的 cdpPort(prof) 讀瀏覽器挑到的埠；自己抽的會跟別人撞`); }
+// 連到自己開的那一頁，用 child.cjs 的 cdpPage(prof)：自己讀 /json/list 拿第一個 page，會連到瀏覽器自己跳出來的視窗（12-24）
+function checkMine(files, read = defaultRead) { return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !/^tools\/(check\/code_rules|dev\/child)\.cjs$|^test\/tools\/code_rules/.test(f) && /\/json\/list/.test(read(f))).map(f => `${f}：不要自己讀 /json/list 挑分頁，用 tools/dev/child.cjs 的 cdpPage(prof)；第一個 page 可能是瀏覽器自己跳出來的視窗`); }
 function checkBrowser(files, read = defaultRead, allow = OWN_BROWSER) {
   return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !allow[f] && !/^tools\/check\/code_rules\.cjs$|^test\/tools\/code_rules/.test(f) && /remote-debugging-port/.test(read(f))).map(f => `${f}：不要自己開無頭瀏覽器，用 tools/check/ui_check.cjs 的 openBrowser()（會排隊、會關乾淨）；要照圖用 npm run shot。真的不行才加進 tools/check/code_rules.cjs 的 OWN_BROWSER 並寫原因`);
 }
@@ -598,7 +600,7 @@ const CHECKS = {
   16: { name: "莊家不用 JSON 複製（藏起來的匯率會不見）", run: (files, o) => checkHouseCopy(files, o.read) },
   17: { name: "會捲的框不牽動外層、背景重畫不吃點擊", run: (files, o) => { const a = addedLines(o.base); return a ? checkReach(a, o.read) : []; } },
   18: { name: "畫面的元素不共用同一份", run: (files, o) => checkShared(files, o.read) },
-  19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read)] },
+  19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read), ...checkMine(files, o.read)] },
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
@@ -620,4 +622,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
