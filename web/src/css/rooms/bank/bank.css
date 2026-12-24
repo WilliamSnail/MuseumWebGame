@@ -804,6 +804,7 @@ body[data-screen="bank"] #room { background: none; }
 .bk-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .bk-chip { min-height: 44px; padding: 0 2px; border-radius: 22px; border: 1px solid rgba(214, 178, 94, .7); background: rgba(20, 30, 50, .7); color: #F8E3A0; font: 700 .9375rem/1 var(--font-num, serif); cursor: pointer; }
 .bk-chip:disabled { opacity: .4; }
+.bk-chips:has(> :nth-child(5)) .bk-chip { font-size: var(--type-small); white-space: nowrap; } /* 壹排五顆（槓桿的保證金）：「100 萬」不折行 */
 .bk-why { margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(211, 95, 71, .18); border: 1px solid rgba(255, 160, 130, .6); color: #FFC8B8; font-size: .875rem; }
 .bk-why[hidden] { display: none; }
 .bk-sum { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(8, 14, 26, .55); display: grid; gap: 4px; }
