@@ -10,6 +10,7 @@
 // ================================================================
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, GreaterDepth, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
 import { makeCap } from "./board_caps.js";
+import { makeChest } from "./board_chest.js";
 import { sway } from "./board_hats.js";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
 import { canvasOf, clothCanvas, coverBack, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
@@ -131,14 +132,16 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     const g = new Group(), k = sizeOf(u), pic = standee(art.tex(u), k), base = new Mesh(u.side === "us" ? discUs : discFoe, new MeshLambertMaterial({ color: u.side === "us" ? (hue ? hue(u.owner) : u.kind === "you" ? "#e0b04a" : "#b98a34") : "#4b2b40" })), body = new Group();
     pic.rotation.x = -0.42; pic.position.set(0, k * 0.46, 0.02); if (u.side === "foe") base.rotation.y = Math.PI / 4; base.position.y = 0.035; base.receiveShadow = true; body.add(pic); g.add(body, base); g.userData = { pic, base, body, k, id: u.id, face: "" }; pic.userData.lamp = u.kind === "you"; props.add(g); g.position.copy(spot(u.x, u.y)); return g;
   }
-  // 地上的東西：小紙板，撿起來就不見
-  const thingAt = new Map();
+  // 地上的東西：小紙板，撿起來就不見。寶箱是立體的（board_chest.js），跟著地圖轉
+  const thingAt = new Map(), boxOf = id => { const g = thingAt.get(id); return (g && g.userData.chest) || null; }; let seep = false;
+  const standThing = g => { const c = g.userData.cell, box = g.userData.chest; g.position.copy(spot(c.x, c.y)); g.position.z -= box ? 0.16 : 0.12; if (box) box.face(T.a); };
   function syncThings() {
     for (const t of s.things) {
       const show = !t.held && !t.gone && !t.low; let g = thingAt.get(t.id);
       if (!show) { if (g) { freeAll(g); thingAt.delete(t.id); } continue; }
+      if (!g && t.chest) { g = makeChest(); g.userData.chest.seep(seep); props.add(g); thingAt.set(t.id, g); }
       if (!g) { g = new Group(); const k = t.solid ? 0.98 : 0.6, pic = standee(art.thing(t), k, { glow: 0.5 }); pic.rotation.x = -0.42; pic.position.y = k * 0.48; g.add(pic); props.add(g); thingAt.set(t.id, g); }
-      g.userData.cell = t; g.position.copy(spot(t.x, t.y)); g.position.z -= 0.12;
+      g.userData.cell = t; standThing(g); const box = g.userData.chest; if (box && !box.next && !box.busy) box.rest(!!t.opened, t.chest); // next：正要演打開，先不要跳到開好的樣子
     }
   }
   // 拿在手上的：縮小、亮著，貼在拿的那隻旁邊跟著走（翊文 12-24：「目前誰握有這個東西不明顯」）
@@ -253,7 +256,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   let hold = 0, want = null, tween = 0; // hold：正在演（招式、進場），先記著 want，演完再轉
   function setTurn(a) {
     T.set(a); dress(); for (const u of s.units) { const g = pieces.get(u.id); if (g) g.position.copy(spot(u.x, u.y)); }
-    for (const g of thingAt.values()) { const c = g.userData.cell; g.position.copy(spot(c.x, c.y)); g.position.z -= 0.12; } decor.children.forEach(standAt); lampGroup.children.forEach(lampPos); shadeAt();
+    thingAt.forEach(standThing); decor.children.forEach(standAt); lampGroup.children.forEach(lampPos); shadeAt();
     crowd(); thin(); light(); if (quarter(T.a) !== quart && marking) drawMarks(); else marks.spin(id => id.startsWith("up"), -T.a); fit(...sized); st.kick(); if (on.turn) on.turn(T.a);
   }
   async function turn(a, sec = 0) {
@@ -317,6 +320,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     async warn() { await st.run(1.05, (e, t) => marks.fade(id => /^(hit|rim)/.test(id), 0.35 + 0.65 * Math.abs(Math.cos(t * Math.PI * 3))), linear); marks.fade(id => /^(hit|rim)/.test(id), 1); }, // 亮招：閃三下就停
     // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },
+    // 寶箱：lid 這次看的是不是還關著的箱子。是的話先記著，蓋子掀起來才叫 then；gold ＝箱底有布包。seep：還沒打開，縫裡就透光
+    box: boxOf, lid(ev, then, gold = false) { const e = ev.find(x => x.t === "see"), b = e && boxOf(e.thing); if (!b || b.opened) return false; b.next = { then, gold }; return true; }, shut: () => [...thingAt.values()].some(g => g.userData.chest && g.userData.chest.next), seep(on) { seep = !!on; thingAt.forEach(g => g.userData.chest && g.userData.chest.seep(seep)); st.kick(); },
     hands, hush() { marking = false; marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
     get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps, shade: syncShade, unshade,
     fit(w, h) { st.size(w, h); back.fit(w, h); fit(w, h); }, refit: () => fit(...sized),
