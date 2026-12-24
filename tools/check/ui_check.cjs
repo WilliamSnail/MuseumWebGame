@@ -29,7 +29,7 @@ const SCREENS = [
   { id: "origin:map", name: "圖書館・館外地圖" }, // 12-22 重畫
   { id: "origin:map:miss", has: "不是這裡", name: "圖書館・館外地圖，找哪裡變了點錯一個" }, // 12-24
   { id: "workshop", name: "手作坊" },
-  { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
+  { id: "hats:news", name: "帽子打開那天的說明卡" }, { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
   { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
   { id: "pillow", name: "抱枕" },
   { id: "hall", name: "展廳" }, { id: "hall:theme", name: "展廳：掛起主題" }, { id: "hall:week", name: "展廳：本週特展" }, { id: "hall:pick", name: "展廳：挑收藏的大格子" }, { id: "hall:gift", name: "送佩佩" }, { id: "hall:report", name: "展廳：牆上的探險報告" }, { id: "commission", name: "委託櫃台" }, { id: "commission:pick", name: "委託：挑壹隻交" }, { id: "hall:friend", name: "展廳：館友的（假資料）" }, // 12-23 重排

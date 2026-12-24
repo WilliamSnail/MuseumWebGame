@@ -77,6 +77,7 @@ export function fixHats(H, keyFix = k => k, nameFix = n => n) {
   });
   if (Number.isInteger(H.seq) && H.seq > out.seq) out.seq = H.seq;
   if (H.v) out.v = 1;
+  if (Number.isInteger(H.gift) && H.gift > 0) out.gift = H.gift;
   const sw = (Array.isArray(H.sw) ? H.sw : []).filter(x => Array.isArray(x) && x.length === 2 && x.every(k => typeof k === "string" && k)).map(x => x.map(k => keyFix(k))).slice(-HAT_SW);
   if (sw.length) out.sw = sw;
   return out;
@@ -104,9 +105,13 @@ export function hatLoad(P) {
   if (hatsOff(P)) { if (P) P.hats = newHats(); return; }
   const H = hatBox(P);
   if (!NUM.hats.open || H.v) return;
-  H.v = 1;
-  ((P.unlocked && P.unlocked.帽子) || []).filter(h => isUsedHat(h) && !isCapMat(h)).forEach(h => { for (let i = 0; i < NUM.hats.start; i++) hatAdd(P, h); });
+  H.v = 1; let n = 0;
+  ((P.unlocked && P.unlocked.帽子) || []).filter(h => isUsedHat(h) && !isCapMat(h)).forEach(h => { for (let i = 0; i < NUM.hats.start; i++) { hatAdd(P, h); n++; } });
+  if (n) H.gift = n; // 還沒看過說明卡：看完就拿掉（web/src/panels/ui_hat_news.js）
 }
+// 說明卡：打開那天送了幾頂；0 是不用跳（新玩家、看過了、關著）。記在存檔裡，換裝置不會再跳
+export const hatGift = P => (NUM.hats.open && !hatsOff(P) && hatsIsBox(P.hats) && P.hats.gift) || 0;
+export function hatGiftSeen(P) { if (P && hatsIsBox(P.hats)) delete P.hats.gift; }
 
 // ---------- 看 ----------
 export function hatsInHand(P, hat) {

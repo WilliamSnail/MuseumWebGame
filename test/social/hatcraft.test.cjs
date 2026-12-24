@@ -146,6 +146,11 @@ T("打開那天：解開過的各送壹頂，只送壹次；九頂、不用耗�
   const B = reload(ON, A); assert.strictEqual(sum(ON, B), sum(ON, A)); make(ON, B, "皇冠"); const C = reload(ON, B); assert.strictEqual(ON.hatCount(C, "皇冠").hand, 0, "用完了不能再送"); tidy(ON, C);
   const D = reload(ON, reload(OFF, P)); assert.strictEqual(ON.hatCount(D, "皇冠").hand, H.start, "還沒打開時讀過的，打開那天照樣送");
 });
+T("說明卡：送過的才要看，看過就不再跳；換裝置、重讀都記得；新玩家、自由模式、關著的不跳", () => {
+  const P = J(open(OFF, fresh(OFF), "巫師帽", "皇冠", CAP)); delete P.hats; const A = reload(ON, P); assert.strictEqual(ON.hatGift(A), 2 * H.start); assert.strictEqual(ON.hatGift(reload(ON, A)), 2 * H.start, "還沒看，下次照跳");
+  make(ON, A, "皇冠"); assert.strictEqual(ON.hatGift(A), 2 * H.start, "寫的是送了幾頂，不是手上剩幾頂"); ON.hatGiftSeen(A); assert.strictEqual(ON.hatGift(A), 0); assert.strictEqual(ON.hatGift(reload(ON, reload(ON, A))), 0);
+  assert.deepStrictEqual([ON.hatGift(fresh()), ON.hatGift(ON.newProfile("free")), ON.hatGift(null), OFF.hatGift(reload(OFF, P)), ON.hatGift(reload(ON, Object.assign(J(open(OFF, fresh(OFF))), { hats: undefined })))], [0, 0, 0, 0, 0]);
+});
 T("新開的博物館不會多送：打開以後才解開的只有解開送的那壹頂", () => {
   const P = fresh(); ON.grantOption(P, "帽子", "皇冠", "x"); assert.strictEqual(ON.hatCount(reload(ON, P), "皇冠").hand, H.unlock);
 });
