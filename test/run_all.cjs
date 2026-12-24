@@ -350,6 +350,7 @@ const STEPS = [
   ["測試檔不准把測試寫在 process.exit 後面（後面的測試永遠不會跑，11-22）", ["test/tools/test_exit.test.cjs", "tools/check/test_exit.cjs"]],
   ["程式的規矩（shared/ 是純函式、無限動畫要在白名單、.replace(字串, 字串)、新加的畫面文字用壹、改名對照；每條的測試，11-20）", ["test/tools/code_rules.test.cjs"]],
   ["無頭瀏覽器被硬關也收得乾淨（.owner 的 PID 不在就收，12-05）", ["test/tools/browser_sweep.test.cjs"]],
+  ["模擬器閒著的功能程序只收自己那套、閒夠久的（12-24）", ["test/tools/idle_fn.test.cjs"]],
   ["行尾註解沒有吃掉程式（註解插在壹行中間，後面的 else、欄位、算式變成註解；12-04、12-05 連續四次）", ["test/tools/comment_swallow.test.cjs"]],
   ["程式的規矩檢查本體（對現在的 repo 跑壹遍）", ["tools/check/code_rules.cjs"]],
   ["畫面版面檢查 npm run ui:check（不開瀏覽器：畫面清單、量測程式、報告整理、AGENTS.md 有寫；真的開瀏覽器太慢，改畫面的人自己跑，11-20）", ["test/tools/ui_check.test.cjs"]],
