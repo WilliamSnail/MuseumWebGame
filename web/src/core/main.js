@@ -117,6 +117,7 @@ import "../panels/ui_vote.js"; // 全館投票（決定 0166）：伺服器在 f
 import "../panels/ui_admin.js"; // 管理員介面（只看不改，決定 0033）：資料從 functions/game/admin.js 來
 import "../rooms/cellar/lock_ui.js";
 import "../rooms/cellar/crate_entry.js"; // 新的地下收藏庫（決定 0207，12-22 打開）的入口：畫面進去才下載
+import "../rooms/lobby/lobby_traces.js"; // 大廳導覽圖上有幾天才有的小東西
 import "../rooms/lobby/lobby_layer.js"; // 大廳導覽圖上的細光、圖鈕、疊圖
 import "../panels/ui_shop.js"; // 兌換所、委託櫃台的上課、地下的試煉房間（11-09，決定 0032）：規則在 shared/core/shop.js
 import "../panels/ui_themeshow.js"; // 主題展辦完（11-09，決定 0035）：規則在 shared/story/themeshow.js
