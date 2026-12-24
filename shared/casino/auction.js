@@ -29,7 +29,7 @@ import { nwUnitOf } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casArtFix, casArtHouse, casArtPrice, casArtTaken } from "./art.js";
 import { casArtBookMay, casArtBookNpc, casArtBookSold, casArtReopenDay } from "./art_book.js";
-import { casArtNpcAucCap, casArtNpcCan, casArtNpcDayMax, casArtNpcMax, casArtNpcSpend, casArtNpcOffer, casArtNpcPay, casArtNpcResold, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
+import { casArtNpcAucCap, casArtNpcCan, casArtNpcDayMax, casArtNpcDid, casArtNpcMax, casArtNpcSpend, casArtNpcOffer, casArtNpcPay, casArtNpcResold, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
 import { casBondFix } from "../bank/bond.js";
 import { casNum } from "./core.js";
 
@@ -340,13 +340,13 @@ function auSettlePub(doc, a, ctx) {
         sold = { price, fee, winner: null, npc: a.top.name, npcId: a.top.npc };
       }
     } else if (a.kind === "npc") {
-      const r = ctx.book ? casArtNpcResold(house, ctx.book, n, { id: a.work, price, day }, ctx.npcList) : null; // 旅客跟旅客買：錢、名冊都在裡面
+      const r = ctx.book ? casArtNpcResold(house, ctx.book, n, { id: a.work, price, day, title: a.title }, ctx.npcList) : null; // 旅客跟旅客買：錢、名冊都在裡面
       if (r) sold = { price, fee: r.fee, winner: null, npc: a.top.name, npcId: a.top.npc };
     } else {
       pw = casArtNpcPay(house, n, price, day, m => casHouseWorldOut(house, "npcArtBuy", m, W)); casCount(house, "artAuction");
       sold = { price, fee: 0, winner: null, npc: a.top.name, npcId: a.top.npc };
     }
-    if (sold) casArtNpcSpend(house, sold.npcId, price, day, true);
+    if (sold) { casArtNpcSpend(house, sold.npcId, price, day, true); casArtNpcDid(house, sold.npcId, "buy", a.title, day); }
   } else if (keep && a.top && tw && saves[a.top.u]) {
     const u = a.top.u, WA = casArtFix(saves[u]);
     let prem = 0, fee = 0;
@@ -355,7 +355,7 @@ function auSettlePub(doc, a, ctx) {
       price = Math.min(price, cur + room); prem = Math.max(0, price - cur);
     }
     const fit = price >= a.reserve && !auHas(WA.own, a.work) && Object.keys(WA.own).length < NUM.art.holdMax && tw.chips >= price; // 同時領先好幾場：架子滿了的這場流標
-    const ns = fit && a.kind === "npc" ? (ctx.book ? casArtNpcSold(house, ctx.book, tw, { id: a.work, price, day, uid: u, name: a.top.name }, ctx.npcList) : null) : null; // 旅客的畫：扣錢、手續費、名冊都在這裡
+    const ns = fit && a.kind === "npc" ? (ctx.book ? casArtNpcSold(house, ctx.book, tw, { id: a.work, title: a.title, price, day, uid: u, name: a.top.name }, ctx.npcList) : null) : null; // 旅客的畫：扣錢、手續費、名冊都在這裡
     if (fit && (a.kind !== "npc" || ns)) {
       if (ns) fee = ns.fee; else tw.chips -= price;
       if (ns) { /* 錢和份數搬好了 */ }

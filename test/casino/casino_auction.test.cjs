@@ -513,7 +513,7 @@ T("旅客拿出來拍，別的旅客也能買：照存款和集團付、抽 5%�
     const back = x.price - x.fee, mine = Math.floor(back / 4);
     assert.ok(Math.abs(G.nwBal(W.house, "v-c") - w0 - mine) <= 2, "賣家分回四分之一");
     assert.ok(Math.abs(G.wuHave(W.house, "g-arts") - u0 - (back - mine) + (sameUnit ? x.price : 0)) <= 2, "其餘回集團");
-    if (!sameUnit) console.log("DBG", t0 - G.wuHave(W.house, "g-daily"), x.price, x.fee, b0, s0); if (!sameUnit) assert.ok(Math.abs(t0 - G.wuHave(W.house, "g-daily") - x.price) <= 2, "買家的集團付");
+    if (!sameUnit) if (!sameUnit) assert.ok(Math.abs(t0 - G.wuHave(W.house, "g-daily") - x.price) <= 2, "買家的集團付");
     const w = W.book.works[WORK]; assert.strictEqual(w.npcId, "v-b"); assert.ok(!w.sale && !w.unsold); assert.strictEqual(w.npcAt, DAY); assert.strictEqual(w.paid, x.price);
   }
 });

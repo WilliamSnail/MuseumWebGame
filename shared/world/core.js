@@ -700,7 +700,7 @@ export function nwUsePocket(house, id, n) { const k = house && house.npcw && hou
 export function nwArtMoney(house, n, day) {
   const C = NUM.casino.worldDoc.wallet, a = house && house.npcw && house.npcw.art && house.npcw.art[n.id];
   const used = a && a.m === String(day).slice(0, 7) ? wdN(a.n) : 0;
-  return Math.min(nwBal(house, n.id), Math.max(0, Math.floor(nwPlan(n).save * (nwPlan(n).rich ? C.artMonthRichPct : C.artMonthPct) / 100) - used));
+  return Math.min(nwBal(house, n.id), Math.max(0, Math.floor(nwPlan(n).save * C.artMonthPct / 100) - used));
 }
 export function nwArtUsed(house, id, day, n) {
   const w = nwFix(house), m = String(day).slice(0, 7); if (!w || !(n > 0)) return;

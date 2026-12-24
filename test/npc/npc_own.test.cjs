@@ -61,9 +61,16 @@ T("拿出來的時候：很有錢的留 28 天，存款掉到名單八成以下�
   assert.strictEqual(run("c-cafe", 13), 0); assert.strictEqual(run("c-cafe", 14), 1);
   assert.strictEqual(run("c-cafe", 7, true), 1); assert.strictEqual(run("c-cafe", 6, true), 0);
 });
-T("很有錢的買畫一個月最多拿 artMonthRichPct%，其他人 artMonthPct%", G => {
-  const h = mk(G), C = G.NUM.casino.worldDoc.wallet;
-  assert.strictEqual(G.nwArtMoney(h, who("v-bai"), DAY), Math.floor(who("v-bai").budget.save * C.artMonthRichPct / 100));
-  assert.strictEqual(G.nwArtMoney(h, who("c-cafe"), DAY), Math.floor(who("c-cafe").budget.save * C.artMonthPct / 100));
+T("離桌自己講輸贏（14 字內）；沒輸贏、沒存款的照原本的台詞", G => {
+  const h = mk(G), id = "c-bus";
+  assert.strictEqual(G.npcCasOwnLine(h, DAY, id), "");
+  G.npcCasTake(h, id, 1000); G.npcCasPay(h, DAY, id, 1000, { payout: 0 }); assert.ok(G.CAS_NPC_OWN_LINES.lost.includes(G.npcCasOwnLine(h, DAY, id)));
+  assert.strictEqual(G.npcCasOwnLine(mk(G, false), DAY, id), "");
+  for (const l of G.CAS_NPC_OWN_LINES.won.concat(G.CAS_NPC_OWN_LINES.lost)) assert.ok(Array.from(l).length <= 14, l);
+});
+T("旅客卡寫今天買了、賣掉了哪一幅", G => {
+  const h = mk(G); G.casArtNpcDid(h, "c-bus", "buy", "甲", DAY); G.casArtNpcDid(h, "c-bus", "sell", "乙", DAY);
+  const c = G.npcCardView("c-bus", { day: DAY, nowMs: Date.parse(DAY + "T12:00:00+08:00"), secret: "s", list: PEOPLE, counters: null, house: h });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(c.money.did)), ["今天買了《甲》", "今天賣掉了《乙》"]);
 });
 console.log(`npc_own.test：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);

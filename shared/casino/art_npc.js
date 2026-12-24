@@ -37,6 +37,11 @@ export function casArtNpcSpend(house, id, price, day, auction) {
   if (auction) s.n = anN(s.n) + price;
   s.by[id] = anN(s.by[id]) + price; A.npcPaid = s;
 }
+// 他今天買了、賣掉了哪一幅（旅客卡用，只記畫名）：house.art.npcDid = { day, by: { id: { buy, sell } } }
+export function casArtNpcDid(house, id, key, title, day) {
+  const A = casArtHouse(house), s = anBox(A.npcDid) && A.npcDid.day === day ? A.npcDid : { day, by: {} };
+  s.by[id] = Object.assign({}, s.by[id], { [key]: String(title || "").slice(0, 40) }); A.npcDid = s;
+}
 // 他壹天最多花多少買畫（決定 0230 第 6 條）
 export const casArtNpcDayMax = n => Math.max(anN(n && n.budget && n.budget.perDay), casArtNpcMax(n));
 const anHeld = (book, id) => (book && anBox(book.works) ? Object.values(book.works).filter(w => anBox(w) && w.npcId === id).length : 0);
@@ -86,7 +91,7 @@ export function casArtNpcBuy(house, book, works, day, list, secret, lead = {}) {
     let t = rnd() * can.reduce((a, n) => a + +n.route.auction, 0);
     const n = can.find(c => (t -= +c.route.auction) < 0) || can[can.length - 1];
     const wal = casArtNpcPay(house, n, price, day, x2 => casHouseWorldOut(house, "npcArtBuy", x2, W));
-    used.add(n.id); casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false);
+    used.add(n.id); casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false); casArtNpcDid(house, n.id, "buy", x.title, day);
     if (casArtBookSold(book, x.id)) casCount(house, "artAgain", price); // 館內 GDP 只算第一次賣出
     casArtBookAdd(book, x.id, { day, how: "npc", name: n.name, npcId: n.id, amt: price, pw: wal });
     out.push({ id: x.id, npc: n.id, price, fromWallet: wal });
@@ -145,6 +150,7 @@ export function casArtNpcResold(house, book, buyer, sale, list) {
   const before = anN(house.world);
   casHouseWorldIn(house, "npcArtSell", price - fee);
   anPaySeller(house, w, unit, before, anN(house.world) - before, sale.day);
+  casArtNpcDid(house, w.npcId, "sell", sale.title, sale.day); casArtNpcDid(house, buyer.id, "buy", sale.title, sale.day);
   casCount(house, "artAuction");
   if (casArtBookSold(book, sale.id)) casCount(house, "artAgain", price); // 館內 GDP 只算第一次賣出
   delete w.sale; delete w.relist; delete w.unsold;
@@ -161,6 +167,7 @@ export function casArtNpcSold(house, book, buyer, sale, list) {
   buyer.chips -= fee; casPoolGain(house, "budget", "artFee", fee); casCount(house, "artFee", fee);
   const back = casWorldIn(buyer, house, "npcArtSell", price - fee);
   anPaySeller(house, w, unit, before, back, sale.day);
+  casArtNpcDid(house, w.npcId, "sell", sale.title, sale.day);
   casArtHouse(house); house.art.own[sale.id] = anN(house.art.own[sale.id]) + 1; house.art.paid += price;
   casCount(house, "artAuction");
   delete w.sale; delete w.relist; delete w.unsold; delete w.npcAt;

@@ -55,8 +55,8 @@ T("零用是一週在館裡花的上限（很有錢的不設限）；存款不�
 T("領得少的門票家裡付：存款不動、記在家計", G => {
   const h = mk(G); G.casNpcSpend(h, SEED, "s", all, null); const kid = who("v-kid"); assert.ok(G.nwFamilyTicket(h, kid.id)); assert.strictEqual(G.nwBal(h, "c-cat"), 0); assert.ok(h.npcs.byUnit["u-household"] > 0);
 });
-T("買畫：很有錢的一個月最多從存款拿 artMonthRichPct%，下個月重算", G => {
-  const h = mk(G); G.nwPayday(h, SEED, PEOPLE); const n = who("v-stamp"), lim = Math.floor(n.budget.save * G.NUM.casino.worldDoc.wallet.artMonthRichPct / 100);
+T("買畫：一個月最多從存款拿 artMonthPct%，下個月重算", G => {
+  const h = mk(G); G.nwPayday(h, SEED, PEOPLE); const n = who("v-stamp"), lim = Math.floor(n.budget.save * G.NUM.casino.worldDoc.wallet.artMonthPct / 100);
   assert.strictEqual(G.nwArtMoney(h, n, SEED), lim); G.nwArtUsed(h, n.id, SEED, lim - 100); assert.strictEqual(G.nwArtMoney(h, n, WED), 100); G.nwArtUsed(h, n.id, WED, 500); assert.strictEqual(G.nwArtMoney(h, n, WED), 0); assert.strictEqual(G.nwArtMoney(h, n, "2026-12-01"), lim);
 });
 T("換日：存款跟著已知世界同一個成長率長，不另外生錢；同一天只長一次；吃緊不撥；沒撥的照舊分給集團", G => {

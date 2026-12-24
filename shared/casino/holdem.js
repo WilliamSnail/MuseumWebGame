@@ -18,7 +18,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
-import { nwStake } from "../world/core.js";
+import { nwBal, nwSeeded, nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasInvitable, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasStyle } from "./npc.js";
@@ -382,7 +382,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now) {
   if (left > 0) return { ok: false, reason: `他剛拒絕過你，${Math.ceil(left / 60000)} 分鐘後再邀`, wait: left };
   if (!casHNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
   const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, nNpc);
-  if (stack0 < 2 * B.bb) return { ok: false, reason: "他今天的額度不夠坐這桌，換小壹點的桌" };
+  if (stack0 < 2 * B.bb) return { ok: false, reason: nwSeeded(hs, npcId) && nwBal(hs, npcId) < 2 * B.bb ? "他手頭緊，這桌坐不起" : "他今天的額度不夠坐這桌，換小壹點的桌" };
   const w = ctx.wallets && ctx.wallets[uid], bonus = w ? npcRelBonus(w, npcId) : 0;
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, bonus), ask = npcCasAsk(hs, ctx.day, npcId);
   const line = kind => npcCasLine(n, kind, `${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${ask}`);
