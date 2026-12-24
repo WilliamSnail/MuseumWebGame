@@ -16,6 +16,7 @@ import { NET } from "../core/net_firebase.js";
 import { visitorName } from "../../../shared/social/visitors.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, collectionItems, go, itemHTML, titleOfId, titleTag, useProfile } from "../core/ui_core.js"; import { UI, btn, h, note, quietNotices, snd } from "../core/ui_dom.js";
 import { closeBoards, overlay } from "./ui_board.js";
+import { hatKeepRow } from "./ui_hatkeep.js";
 import { learnText } from "../../../shared/core/shop.js";
 
 const KIND_TEXT = { fusion: "壹起融合", cellar: "壹起下地下收藏庫", board: "壹起下地下收藏庫", table: "壹起玩 21 點" };
@@ -250,7 +251,7 @@ export function openParty(pid) {
       : btn("準備好了", async () => { await NET.flush().catch(() => {}); act("ready", { ready: true }); }, "primary small", { disabled: !chosen || !!why });
     return h("div", { class: "pt-mine" },
       h("p", { class: "pt-cost" }, `融合壹次至少 ${price} 靈感（你有 ${P.insp}；兩隻愈稀有愈貴，對方那隻也算）・今天還能融合 ${left} 次`),
-      list, chosen && isCapMat((fromKey(chosen) || {}).帽子) ? h("p", { class: "pt-hint" }, "這頂鴨舌帽不會遺傳給小孩。") : null, h("div", { class: "pt-mine-btns" }, why ? h("p", { class: "pt-hint pt-warn" }, why) : null, readyBtn));
+      list, chosen && isCapMat((fromKey(chosen) || {}).帽子) ? h("p", { class: "pt-hint" }, "這頂鴨舌帽不會遺傳給小孩。") : null, chosen ? hatKeepRow(partyMembers(party).flatMap(x => x.pick.slice(0, 1)), !!mine.noHat, on => { snd("click"); act("nohat", { on }); }) : null, h("div", { class: "pt-mine-btns" }, why ? h("p", { class: "pt-hint pt-warn" }, why) : null, readyBtn));
   };
   const drawResult = (r, meId) => {
     const me = r.a.id === meId ? r.a : r.b, other = r.a.id === meId ? r.b : r.a;
