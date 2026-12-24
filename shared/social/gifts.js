@@ -34,7 +34,7 @@ export function dayPlus(day, n) {
 // ---------- 展廳給別人看的那一小部分 ----------
 // save：整份存檔。只回傳畫展廳要的：展台上的作品、分數、主題。不給收藏、靈感、理智這些。
 // 沒有挑戰模式（只有自由模式、還沒開始）：{ open: false }，畫面寫「還沒開館」
-// 每個展台：null，或 { kind, key, perfect, title }（title＝融合取的名字）；抱枕多 printPerfect（印的那隻是不是完美作品）
+// 每個展台：null，或 { kind, key, perfect, title }（title＝融合取的名字；主人自己取過名字的多 nm）；抱枕多 printPerfect（印的那隻是不是完美作品）
 export function hallView(save) {
   const P = save && save.profiles && save.profiles.challenge;
   if (!P || typeof P !== "object" || isFree(P) || !Array.isArray(P.hall)) return { open: false };
@@ -45,6 +45,7 @@ export function hallView(save) {
     if (!it) return null;
     const out = { kind: it.kind, key: it.key, perfect: !!it.perfect, title: null };
     if (it.kind === "pepe" && pepes[it.key] && typeof pepes[it.key].title === "string") out.title = pepes[it.key].title;
+    if (it.kind === "pepe" && pepes[it.key] && typeof pepes[it.key].nm === "string" && pepes[it.key].nm) out.nm = pepes[it.key].nm; // 主人自己取的名字：來參觀的人也看得到（翊文 12-24）
     if (it.kind === "pillow") { const pp = parsePillowKey(it.key); out.printPerfect = !!(pp.print && pp.print.kind === "pepe" && (pepes[pp.print.key] || {}).perfect); }
     return out;
   });

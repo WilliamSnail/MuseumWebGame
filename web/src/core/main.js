@@ -92,7 +92,7 @@ import "../css/panels/scene.css"; // 幕（12-18，ui_scene.js）
 import "../css/panels/walk.css"; // 黑白格小房間（ui_walk.js）
 import "../css/panels/lookup.css"; // 抬頭（ui_lookup.js）
 import "../css/panels/vote.css"; // 全館投票（11-28，ui_vote.js）：要放在 lobby2、today、pass、board 後面
-import "../css/core/landscape.css"; // 手機橫拿的版面和直拿的提示（決定 0043）。要蓋掉前面所有的樣式，所以放在最後
+import "../css/core/landscape.css"; // 手機橫拿的版面和直拿的提示（決定 0043）。要蓋掉排在它前面的樣式
 
 import "./art.js";
 import "../fx/fx.js";
@@ -118,6 +118,7 @@ import "../panels/ui_admin.js"; // 管理員介面（只看不改，決定 0033�
 import "../rooms/cellar/lock_ui.js";
 import "../rooms/cellar/crate_entry.js"; // 新的地下收藏庫（決定 0207，12-22 打開）的入口：畫面進去才下載
 import "../rooms/lobby/lobby_traces.js"; // 大廳導覽圖上有幾天才有的小東西
+import "../rooms/lobby/lobby_pet.js"; // 大廳門口打字的畫面
 import "../rooms/lobby/lobby_layer.js"; // 大廳導覽圖上的細光、圖鈕、疊圖
 import "../panels/ui_shop.js"; // 兌換所、委託櫃台的上課、地下的試煉房間（11-09，決定 0032）：規則在 shared/core/shop.js
 import "../panels/ui_themeshow.js"; // 主題展辦完（11-09，決定 0035）：規則在 shared/story/themeshow.js
@@ -139,7 +140,7 @@ import "../rooms/casino/ui_casino.js";
 import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、轉盤、差壹畫（翊文 11-21）
 import "../rooms/casino/ui_casino_wheel.js"; // 佩佩轉盤（決定 0150，牌桌頁籤的遊戲；要放在 ui_casino.js 後面）
 import "../rooms/casino/ui_casino_econ.js"; // 拚經濟小遊戲「追加預算」（決定 0200；要放在 ui_casino.js 後面）
-import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino*.js，伺服器在 functions/casino/core.js
+import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino/，伺服器在 functions/casino/core.js
 import "./ui_orient.js"; // 手機直拿時請玩家轉橫、橫拿的版面在 css/core/landscape.css（決定 0043）
 import "../panels/ui_discord.js"; // 我的帳號裡的「綁定 Discord」（決定 0051）：伺服器在 functions/discord/link.js，規則在 shared/discord/core.js
 import "../panels/ui_npc_card.js";
@@ -163,9 +164,11 @@ import "../rooms/casino/ui_casino_table.js"; // 賭場的館友同桌（第二�
 import "./ui_scrollhint.js"; // 「往下滑還有」的提示（11-16）
 import "../css/core/scrollhint.css";
 import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
+import "../css/rooms/lobby_pet.css"; // 大廳門口打字的畫面
 import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
 import "../css/core/room_head_phone.css"; // 手機每個廳的標題列壹排（12-24）；要在 fusion_phone 前面
 import "../css/core/onescreen_flow.css"; // 直拿手機的長清單整頁捲、標題列捲走（12-24）；要在 onescreen、room_head_phone 和各廳的樣式後面
+import "../css/rooms/fusion.css"; // 融合室電腦版：說明和融合鈕分開放（12-24）；要在 onescreen 後面
 import "../css/rooms/fusion_phone.css"; // 融合室手機直拿（12-23）
 import "../css/core/status_bar.css"; // 底部狀態列電腦版：左右對稱的儀表（12-23）
 import "../css/core/status_bar_phone.css"; // 底部狀態列手機版（12-23）：同壹座儀表，展開後看全部

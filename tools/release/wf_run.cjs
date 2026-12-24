@@ -9,7 +9,7 @@
 //   --ref 分支       預設 main；要測還沒合併的流程，指定分支
 //   --grep 正規式    只印符合的紀錄行
 //
-// 會對外發東西或碰正式資料的流程（公告、Firebase 固定動作、註冊指令），照 AGENTS.md：翊文要求了才能按。
+// 會寫正式資料或改外面設定的流程（Firebase 固定動作、註冊指令），照 AGENTS.md：翊文要求了才能按。公告可以直接發，先看過全文（docs/操作/GitHub流程和金鑰.md 第四節）。
 const fs = require("fs");
 const { REPO, dispatch, runLog } = require("./gh_lib.cjs"); // 11-15 合併成共用的
 

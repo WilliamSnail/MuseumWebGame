@@ -20,7 +20,7 @@ function offersFor(uid, day, lvs = {}) {
     return { id, roll, lv, shows: lv >= 1 && roll < G.NUM.npcRel.askP[Math.min(lv, 3) - 1], kind: er ? er.kind : null };
   });
 }
-const lvXp = lv => (lv <= 0 ? 0 : G.NUM.npcRel.giver.lv[lv - 1]); // 到這級要的 xp（看 NUM.npcRel.lv）
+const lvXp = lv => (lv <= 0 ? 0 : G.NUM.npcRel.giver.lv[lv - 1]); // 到這級要的 xp（看 NUM.npcRel.giver.lv）
 async function main() {
   const set = Number(arg("set", 8)), nick = arg("nick", ""), day = arg("day", G.todayStr());
   let uid = arg("uid", "");
