@@ -279,7 +279,7 @@ SCREENS.workshop = (root, params) => {
     if (rolling) return; // 還在換的時候按「做」：等它停，才不會做到中間閃過的那壹隻
     if (free) { quietGo("reveal", { res: finishMake(P, Object.assign({}, pick), {}) }); return; }
     const plan = makePlan(pick);
-    if (plan && plan.way === "no") { snd("click"); if (tab !== "帽子") { tab = "帽子"; UI.params.tab = tab; drawDrawers(); } showHat(pick.帽子); const w = $(".wb-hat .wb-way, .wb-hat .wb-again"); if (w) { w.classList.remove("look"); void w.offsetWidth; w.classList.add("look"); w.scrollIntoView({ block: "center", behavior: motionOff() ? "auto" : "smooth" }); } return; } // 做不了：帶去看怎麼拿
+    if (plan && plan.way === "no") { snd("click"); if (tab !== "帽子") { tab = "帽子"; UI.params.tab = tab; drawDrawers(); } showHat(pick.帽子); const w = $(".wb-hat .wb-lend") || $(".wb-hat .wb-way, .wb-hat .wb-again"); if (w) { w.classList.remove("look"); void w.offsetWidth; w.classList.add("look"); w.scrollIntoView({ block: "center", behavior: motionOff() ? "auto" : "smooth" }); } return; } // 做不了：帶去看怎麼拿
     if (plan && plan.way === "fix" && plan.by === "clasp" && plan.can.ok && !twice.press()) { snd("click"); return; } // 帽扣要自己選才花（決定 0231）：按兩下才算
     if (plan && plan.can && plan.can.ok) readyHat(plan, pick.帽子);
     const r = startMake(P, Object.assign({}, pick));

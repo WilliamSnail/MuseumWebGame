@@ -17,6 +17,10 @@ export function seedHats(P, kind) {
   if (kind === "hats2") caps.slice(0, 2).forEach((x, i) => { const own = P.hats.list.filter(y => y.hat === x.opt && !y.on); P.hats.list = P.hats.list.filter(y => !own.slice(1).includes(y)); own[0].d = [45, 1][i]; if (i) own[0].last = 1; P.limited.stock[x.opt] = 1; }); // 九頂：45%、剩最後壹次
   const worn = Object.keys(P.pepes).filter(k => k.includes("|皇冠|")).slice(0, 2);
   worn.forEach((k, i) => { P.hats.list.push({ id: ++P.hats.seq, hat: "皇冠", d: [45, 0][i], on: k }); });
+  if (kind === "hats3") { // 沒有素材、手上沒有皇冠，都戴在頭上：可以拿下來
+    bag[HAT_MATS.cloth] = bag[HAT_MATS.clasp] = 0; P.hats.list = P.hats.list.filter(x => x.hat !== "皇冠"); delete P.limited.stock.皇冠;
+    ["綠", "紅"].forEach((c, i) => { const id = hatAdd(P, "皇冠").id, it = finishMake(P, { 稀有度: "稀有", 心情: "開心", 顏色: c, 帽子: "皇冠", 姿勢: "站著" }, { natural: 30, hat: id }); P.hats.list.filter(x => x.on === it.key).forEach(x => { x.d = [100, 70][i]; }); });
+  }
   ["紳士帽", "漁夫帽"].forEach(n => { P.hats.list = P.hats.list.filter(x => x.hat !== n || x.on); delete P.limited.stock[n]; }); // 手上沒有的
 }
 

@@ -6,7 +6,7 @@
 //    stockCorner／stockMini   抽屜卡片的角上「3 頂」、圖下面的吊牌
 //    stockBox(name, o)   說明卡中間那區。o.redraw：做了什麼以後重畫
 //    makePlan(pick)      按「做」會怎樣：{ way: "use" 用手上的／"fix" 修好並做／"craft" 造壹頂並做／"no" 做不了, … }；沒有庫存的帽子回 null
-//  沒有可以用的，路照好走的排：修好手上的 → （規則二合併以後）從佩佩頭上換下來 → 造壹頂；都不行就寫還差幾塊、去哪裡拿，鈕按下去真的會到。
+//  沒有可以用的，路照好走的排：修好手上的 → 從佩佩頭上拿下來 → 造壹頂；都不行就寫還差幾塊、去哪裡拿，鈕按下去真的會到。
 //  看樣子：#workshop:hats（素材夠）、#workshop:hats0（沒有素材），後面加 :帽子名。
 // ================================================================
 import { NUM } from "../../../../shared/core/config.js";
@@ -15,7 +15,9 @@ import { craftHat, hatAfter, hatFor, hatHave, hatList, hatMendCost, hatNeed, isU
 import { P, go, openPanel, persist } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { hatCost, hatMats, hatOnce, hatRows, hatTag } from "../../core/ui_hat.js";
+import { canTakeOff, takeOff } from "../../panels/ui_hatswap.js";
 
+const LEND_SHOW = 3; // 手上沒有可以用的：列幾頂可以從頭上拿下來的
 const WORN_SHOW = 4; // 戴在頭上的只列磨到的，最多幾列（收藏多的人會有幾十頂）
 
 const canUse = r => r.to !== null || !!(r.again && r.again.ok); // 九頂剩不到壹半：花帽布還能做最後壹隻（again，規則二）
@@ -42,10 +44,17 @@ export function makePlan(pick) {
   const bad = mendable(s), by = bad && payBy(), to = hatAfter(100);
   if (by) { const Q = trial(); mendHat(Q, bad.id, null, by); return { way: "fix", s, id: bad.id, by, can: canMake(Q, pick), was: bad.d, from: 100, to }; }
   if (s.need && s.need.ok) { const Q = trial(); craftHat(Q, pick.帽子); return { way: "craft", s, can: canMake(Q, pick), from: 100, to }; }
+  if (lendable(s).length) return { way: "no", s, why: "手上沒有可以用的，先從佩佩頭上拿" };
   return { way: "no", s, why: once ? `再做壹隻還差帽布 ${once.again.cloth - s.have.cloth}` : s.cap ? (s.hand.some(r => r.last) ? "剩最後壹次的不能拿來做" : s.hand.length ? `手上的都不到 ${NUM.hats.make}%` : "手上沒有這頂") : bad ? `修好還差帽布 ${hatMendCost(P).cloth.short}` : `造壹頂還差帽布 ${s.need.cloth - s.have.cloth}` };
 }
 const trial = () => Object.assign({}, P, { hats: structuredClone(P.hats), limited: Object.assign({}, P.limited, { stock: Object.assign({}, P.limited.stock) }), story: Object.assign({}, P.story, { bag: Object.assign({}, P.story.bag) }) });
 const mendable = s => (s.cap ? null : s.hand.filter(r => r.to === null)[0] || null); // 手上磨到不能做的，剩最多的那頂
+// 戴在頭上、夠做壹隻、現在拿得下來的，最完整的先
+function lendable(s) {
+  const out = [];
+  for (const r of s.rows.filter(x => x.on && x.to !== null).sort((a, b) => b.d - a.d)) { if (canTakeOff(r.on, r.id)) out.push(r); if (out.length >= LEND_SHOW) break; }
+  return out;
+}
 const payBy = () => { const c = hatMendCost(P); return c.cloth.ok ? "cloth" : c.clasp.ok ? "clasp" : ""; }; // 平常用帽布；帽布沒了才用帽扣，鈕上會寫清楚
 // 按「做」的時候先把帽子準備好（造或修），記住這隻要用的是這頂
 export function readyHat(plan, name) {
@@ -80,7 +89,8 @@ export function stockBox(name, o) {
   }));
   const fix = (r, pay) => { const x = mendHat(P, r.id, r.on, pay === "button" ? "clasp" : "cloth"); if (!x.ok) { snd("error"); note(x.reason, "bad"); return; } snd("unlock"); note(`「${name}」修好了：${x.from}% → 100%`, "good"); persist(); o.redraw(); };
   const hurt = s.rows.filter(r => r.on && r.d < 100).sort((a, b) => a.d - b.d), show = s.hand.concat(hurt.slice(0, WORN_SHOW)), more = hurt.length - WORN_SHOW;
+  const lend = s.use ? [] : lendable(s), lendBox = lend.length ? h("div", { class: "wb-lend" }, h("p", null, "從佩佩頭上拿下來，就能用："), hatRows(lend.map(r => ({ name, pct: r.d, who: whoIs(r.on), noFix: "", onOff: () => takeOff(r.on, r.id, o.redraw) })), { cloth: 0, button: 0, plain: true })) : null;
   const list = show.length ? hatRows(show.map(r => ({ name, pct: r.d, last: r.last, again: r.again ? r.again.cloth : 0, who: r.on ? whoIs(r.on) : null, noFix: r.never ? "都壞了才能再拿" : null, onFix: pay => fix(r, pay) })), { cloth: s.have.cloth, button: s.have.clasp, cost: NUM.hats.mend, make: NUM.hats.make }) : null;
-  return h("div", { class: "wb-stock" }, h("p", { class: "wb-sh" }, h("b", null, count), s.cap && !s.hand.some(r => r.again) ? null : hatMats({ cloth: s.have.cloth, button: s.have.clasp })), choose, once, bad ? [list, first ? null : wayOut("修好", hatMendCost(P).cloth.short), make] : [make, list],
+  return h("div", { class: "wb-stock" }, h("p", { class: "wb-sh" }, h("b", null, count), s.cap && !s.hand.some(r => r.again) ? null : hatMats({ cloth: s.have.cloth, button: s.have.clasp })), choose, once, bad ? [list, first ? null : wayOut("修好", hatMendCost(P).cloth.short), lendBox, make] : [lendBox, make, list],
     more > 0 ? h("p", { class: "hatnote" }, `還有 ${more} 頂戴在頭上的也磨到了。`) : null);
 }

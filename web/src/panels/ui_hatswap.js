@@ -3,6 +3,8 @@
 //  總開關（NUM.hats.open）沒開：沒有這顆鈕。鈕放在取名的旁邊。
 //    hatSwapButton(key, after)   鈕；after(新的長相) 換好以後叫。換帽子等於換長相，畫面記著長相的要改用新的
 //    askHatSwap(key, after)      直接打開視窗；不能換（受傷、在地下）說原因
+//    canTakeOff(key, id)         牠頭上的第 id 頂現在拿不拿得下來
+//    takeOff(key, id, after)     直接拿下來，回到手上。兩隻都有名字的，打開視窗先挑
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
 import { describePepe, fromKey, isFree } from "../../../shared/core/logic_base.js";
@@ -27,5 +29,14 @@ export function askHatSwap(key, after) {
       persist(); note(`${x.hat === "沒有" ? "帽子拿下來了" : `換上${x.hat}了`}${r.joined ? "，跟長得壹樣的那隻放在壹起" : ""}。`, "good");
       if (after) after(r.key);
     } });
+}
+const BARE = "沒有";
+export function canTakeOff(key, id) { const l = swapList(P, key, { busy: keysBelow(), off: id }), x = l.hats.find(y => y.hat === BARE); return !!x && !x.why; }
+export function takeOff(key, id, after) {
+  const r = swapHat(P, key, BARE, { off: id, busy: keysBelow() });
+  if (r.names) { askHatSwap(key, after); return; }
+  if (!r.ok) { snd("error"); note(r.reason, "bad"); return; }
+  if (r.whole) teamFollow(key, r.key);
+  snd("submit"); persist(); note("拿下來了，回到手上。", "good"); if (after) after(r.key);
 }
 export const hatSwapButton = (key, after) => (NUM.hats.open && P.pepes[key] ? btn("換帽子", () => askHatSwap(key, after), "small pnm-btn hatswap-open") : null);

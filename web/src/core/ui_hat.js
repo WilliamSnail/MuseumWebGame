@@ -67,9 +67,9 @@ export const HAT_USE_CLASP = "帽布不夠，可以改用帽扣修"; // 手作�
 export const hatNoCloth = () => h("p", { class: "hatnote" }, `帽布不夠。去哪裡拿：${HAT_FROM}。`);
 
 // 壹列壹頂。r：{ name, pct, last（只能再用壹次）, again（不夠做新的，但花幾塊帽布還能做最後壹隻）, who（誰戴著；沒有＝在手上）, noFix（鴨舌帽：怎麼再拿到）, onFix(pay), onOff }
-// o：{ cloth、button 手上幾個, cost 修壹頂幾個, make 做新的要剩多少（讀 NUM）, named 寫不寫帽子名字, bag 背包用：標題寫過「手上幾頂」、上面寫過去哪裡拿，這裡就不再寫 }。有帽扣才出現「用哪壹種修」的開關，每次打開都先停在帽布
+// o：{ cloth、button 手上幾個, cost 修壹頂幾個, make 做新的要剩多少（讀 NUM）, named 寫不寫帽子名字, bag 背包用：標題寫過「手上幾頂」、上面寫過去哪裡拿，這裡就不再寫 }。plain 只看、不修。有帽扣才出現「用哪壹種修」的開關，每次打開都先停在帽布
 export function hatRows(rows, o) {
-  const cost = o.cost || 1, box = h("div", { class: "hatrows" }), fixable = rows.some(r => r.pct < 100 && !r.noFix); let pay = "cloth";
+  const cost = o.cost || 1, box = h("div", { class: "hatrows" }), fixable = !o.plain && rows.some(r => r.pct < 100 && !r.noFix); let pay = "cloth";
   const pays = () => h("div", { class: "hatpay", role: "group", "aria-label": "修壹頂用哪壹種" }, h("span", null, "修壹頂用"), ["cloth", "button"].map(k => h("button", { type: "button", class: pay === k ? "on" : "", "aria-pressed": String(pay === k), onClick: () => { pay = k; snd("click"); draw(); $$(".hatpay button", box)[k === "cloth" ? 0 : 1].focus({ preventScroll: true }); } },
     cicon(PAY[k][1]), h("b", null, `${PAY[k][0]} ${cost}`), h("small", null, `你有 ${o[k]}`))));
   const row = r => {
@@ -77,7 +77,7 @@ export function hatRows(rows, o) {
     const says = [r.who ? `${r.who}戴著` : o.bag ? null : "在手上", weak, r.noFix].filter(Boolean);
     return h("div", { class: `hatrow ${st}` }, hatPic(r.name), h("div", { class: "hatrow-t" }, o.named ? h("b", null, r.name) : null, hatTag(r.pct, { last: r.last })),
       h("div", { class: "hatrow-a" }, r.who && r.onOff ? h("button", { type: "button", class: "hatoff", onClick: r.onOff }, "拿下來") : null,
-        r.noFix ? h("span", { class: "hatnofix" }, "不能修") : r.pct < 100 ? hatFix({ small: true, cost, pay, cloth: o.cloth, button: o.button, onClick: r.onFix }) : null),
+        r.noFix ? h("span", { class: "hatnofix" }, "不能修") : r.pct < 100 && !o.plain ? hatFix({ small: true, cost, pay, cloth: o.cloth, button: o.button, onClick: r.onFix }) : null),
       says.length ? h("small", null, says.join("。")) : null);
   };
   const short = () => (!fixable || pay !== "cloth" || o.cloth >= cost ? null : o.button >= cost ? h("p", { class: "hatnote" }, HAT_USE_CLASP + "。") : o.bag ? h("p", { class: "hatnote" }, "帽布不夠，現在不能修。") : hatNoCloth()); // 放在清單上面：手機不用捲到底才看到
