@@ -1,5 +1,6 @@
 // 開發用：把帽子的總開關打開，放幾頂剩不同 % 的帽子（只改這個分頁，不動設定檔）。#workshop:hats、#workshop:hats0（沒有素材）
 import { LIMITED_ITEMS, NUM } from "../../../../shared/core/config.js";
+import { finishMake } from "../../../../shared/core/logic.js";
 import { HAT_MATS, hatAdd, hatList, hatLoad } from "../../../../shared/social/hatcraft.js";
 import { grantLimited } from "../../../../shared/social/signin.js";
 
@@ -13,7 +14,18 @@ export function seedHats(P, kind) {
   if (kind === "hats1") { bag[HAT_MATS.cloth] = 0; bag[HAT_MATS.clasp] = 2; } // 只剩帽扣
   set("皇冠", [100, 60, 0]); set("巫師帽", [60]); set("毛帽", [30]);
   caps.forEach((x, i) => { if (i < 4) set(x.opt, [[20], [85], [100], [0]][i]); });
+  if (kind === "hats2") caps.slice(0, 2).forEach((x, i) => { const own = P.hats.list.filter(y => y.hat === x.opt && !y.on); P.hats.list = P.hats.list.filter(y => !own.slice(1).includes(y)); own[0].d = [45, 1][i]; if (i) own[0].last = 1; P.limited.stock[x.opt] = 1; }); // 九頂：45%、剩最後壹次
   const worn = Object.keys(P.pepes).filter(k => k.includes("|皇冠|")).slice(0, 2);
   worn.forEach((k, i) => { P.hats.list.push({ id: ++P.hats.seq, hat: "皇冠", d: [45, 0][i], on: k }); });
   ["紳士帽", "漁夫帽"].forEach(n => { P.hats.list = P.hats.list.filter(x => x.hat !== n || x.on); delete P.limited.stock[n]; }); // 手上沒有的
+}
+
+// #crate:hatpick、:hathome：帶三隻，帽子剩 85%、20%、壞了
+export function seedCrew(P) {
+  seedHats(P);
+  const keys = [["生氣", "紅", "巫師帽", 85], ["傷心", "黑", "巫師帽", 20], ["開心", "綠", "皇冠", 0]].map(([m, c, hat, d]) => {
+    const it = finishMake(P, { 稀有度: "稀有", 心情: m, 顏色: c, 帽子: hat, 姿勢: "站著" }, { natural: 30, hat: hatAdd(P, hat).id }), w = P.hats.list.filter(x => x.on === it.key);
+    w.forEach(x => { x.d = d; }); return it.key;
+  });
+  localStorage.setItem("pm4_crate_team", JSON.stringify(keys));
 }

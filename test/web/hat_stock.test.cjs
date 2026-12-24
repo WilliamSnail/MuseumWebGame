@@ -26,6 +26,12 @@ Promise.all(["web/src/rooms/workshop/workshop_stock.js", "web/src/core/ui_core.j
     P.insp = 0; assert.ok(!S.makePlan(pick).can.ok, "靈感不夠就不能修了做"); P.insp = 50;
     assert.ok(S.readyHat(a, "皇冠").ok); assert.strictEqual(H.hatHave(P).clasp, 1); const b = S.makePlan(pick); assert.deepStrictEqual([b.way, b.from, b.to], ["use", 100, 50]);
   });
+  T("鴨舌帽剩不到壹半：花帽布再做最後壹隻，做完剩最後壹次；帽布不夠寫還差幾塊；剩最後壹次的不能再做", () => {
+    const cap = K.LIMITED_ITEMS.find(x => x.from === "deed").opt, cp = Object.assign({}, pick, { 帽子: cap }); if (!P.unlocked.帽子.includes(cap)) P.unlocked.帽子.push(cap);
+    P.hats.list = []; P.limited.stock = {}; H.hatAdd(P, cap, 45); D.UI.wsHat = null; mats(5, 0); let a = S.makePlan(cp); assert.deepStrictEqual([a.way, a.from, a.last, a.cloth], ["use", 45, true, K.NUM.hats.lastCloth]);
+    mats(0, 3); a = S.makePlan(cp); assert.strictEqual(a.way, "no", "鴨舌帽不能用帽扣修"); assert.strictEqual(a.why, `再做壹隻還差帽布 ${K.NUM.hats.lastCloth}`);
+    mats(5, 5); P.hats.list[0].last = 1; P.hats.list[0].d = 1; a = S.makePlan(cp); assert.deepStrictEqual([a.way, a.why], ["no", "剩最後壹次的不能拿來做"]);
+  });
   T("做不了：寫還差幾塊；修比造便宜，就寫修還差的", () => { hand(); mats(0, 0); let a = S.makePlan(pick); assert.strictEqual(a.way, "no"); assert.strictEqual(a.why, `造壹頂還差帽布 ${H.hatNeed(P, "皇冠").cloth}`); hand(20); a = S.makePlan(pick); assert.strictEqual(a.way, "no"); assert.strictEqual(a.why, `修好還差帽布 ${K.NUM.hats.mend}`); });
   console.log(`hat_stock.test：${n} 過，0 沒過`); process.exit(0);
 }).catch(e => { console.error(e); process.exit(1); });
