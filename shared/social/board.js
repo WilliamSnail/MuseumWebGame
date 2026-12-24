@@ -42,7 +42,7 @@ const brdTry = (fn, d) => { try { return fn(); } catch (e) { return d; } };
 // all：簽滿的都列，不只前幾名。firstTitle：第一週沒有上週可以比，這個榜改列累積
 // cas：算的是賭場錢包（casinoWallets），不是存檔；sub：標題後面的一句說明；chips：數字是籌碼（用 casNum 寫成萬、億）
 export const BOARD_DEFS = [
-  { id: "codex", emoji: "🖼", title: "本週新收藏", firstTitle: "圖鑑累積", unit: "格" },
+  { id: "codex", emoji: "🖼", title: "本週新收藏", firstTitle: "圖鑑累積", unit: "顆星" },
   { id: "hall", emoji: "🏛", title: "展廳評分", unit: "分" },
   { id: "deep", emoji: "⛏", title: "地下收藏庫走最深" },
   { id: "books", emoji: "📖", title: "本週讀最多書", unit: "本" },

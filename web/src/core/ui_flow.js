@@ -23,10 +23,11 @@ window.addEventListener("scroll", () => {
   if (tabs) tabs.classList.toggle("onescreen-stuck", flowOn() && window.scrollY > 0 && tabs.getBoundingClientRect().top <= parseFloat(getComputedStyle(tabs).top) + 1);
   if (now && (!now.el.isConnected || Math.abs(window.scrollY - now.y) > 60)) { now.el.classList.remove("cx-peek"); now = null; }
 }, { passive: true });
-export function flowPeek(el, cell) {
+// low：說明牌在格子後面（圖鑑的牆），貼在畫面下面，不是頁籤下面
+export function flowPeek(el, cell, low) {
   if (!flowOn()) return;
   el.classList.add("cx-peek");
-  const under = el.getBoundingClientRect().bottom + 8 - cell.getBoundingClientRect().top;
-  if (under > 0) window.scrollBy(0, -under);
+  const a = el.getBoundingClientRect(), b = cell.getBoundingClientRect(), under = low ? b.bottom + 8 - a.top : a.bottom + 8 - b.top;
+  if (under > 0) window.scrollBy(0, low ? under : -under);
   now = { el, y: window.scrollY };
 }
