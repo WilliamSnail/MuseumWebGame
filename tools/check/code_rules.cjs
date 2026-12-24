@@ -21,7 +21,8 @@
 //      shared/、functions/ 裡 `JSON.parse(JSON.stringify(house…))`、`(h…)` 就報，改用 copyKeepHidden（shared/core/logic_base.js）。
 //  22. 合併留下的衝突記號（12-24）：進 git 的文字檔全部查。
 //  23. 新加的樣式不多一種差一點點的顏色（12-24）：只看新加的行。全館都沒用過、又跟現成的顏色變數只差一點點就報，會說換成哪個；要保留寫「色碼略過：原因」。
-//  25. height、min-height 用 100vh，後面要再寫一句 100svh（12-25，iPhone 會多捲 40px）。
+//  25. 新加的樣式，間距、圓角、按鈕高度只用尺度裡的值（12-24）：規則在 tools/check/ui_scale.cjs；要保留寫「尺度略過：原因」。
+//  26. height、min-height 用 100vh，後面要再寫一句 100svh（12-25，iPhone 會多捲 40px）。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -235,7 +236,8 @@ function dropMoved(map, removed, readText) {
   }
   return map;
 }
-function addedLines(base) { // 回傳 Map，或 null（找不到基準）。用 -M 認搬家：只搬位置的檔不會整份算新加的行（11-20 shared/ 分資料夾）
+const ADDED = new Map(), addedLines = base => { if (!ADDED.has(base)) ADDED.set(base, readAdded(base)); return ADDED.get(base); }; // 五條規矩都要問，git 只問一次（12-25）
+function readAdded(base) { // 回傳 Map，或 null（找不到基準）。用 -M 認搬家：只搬位置的檔不會整份算新加的行（11-20 shared/ 分資料夾）
   const b = resolveBase(base);
   if (!b) return null;
   const diffText = git(["diff", "-U0", "--no-color", "-M", b]).stdout, map = parseDiff(diffText);
@@ -555,7 +557,7 @@ function checkPrefix(files, read = defaultRead) {
   }
   return bad;
 }
-// ---------- 25. 「一個畫面高」要連 svh 一起寫 ----------
+// ---------- 26. 「一個畫面高」要連 svh 一起寫 ----------
 // 12-25 iPhone 模擬器：100vh 是 Safari 工具列收起來的高，比看得到的多 40px，剛好放滿的畫面也能捲一小截。
 // height、min-height 用 100vh，同一組裡後面要再寫一句 100svh（舊的瀏覽器看不懂 svh，所以兩句都留）。max-height 不管：那是上限。
 function checkVh(files, read = defaultRead) {
@@ -655,6 +657,12 @@ function checkHex(added, used, read = defaultRead, near = HEX_NEAR) {
   }
   return bad;
 }
+// ---------- 25. 間距、圓角、按鈕高度只用尺度裡的值（只看新加的，12-24） ----------
+const { checkScale } = require("./ui_scale.cjs");
+function oldStyles(base) { // 這次動到的樣式檔，改之前的內容全部接在一起（數量比多少，不用分檔；搬檔也對得起來）
+  const b = resolveBase(base), was = b ? git(["diff", "--name-only", "--no-renames", "--diff-filter=MD", "-z", b, "--", "web/src/css"]).stdout.split("\0").filter(Boolean) : [];
+  return was.length ? git(["show", ...was.map(f => b + ":" + f)]).stdout : "";
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -676,11 +684,12 @@ const CHECKS = {
   18: { name: "畫面的元素不共用同一份", run: (files, o) => checkShared(files, o.read) },
   19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read), ...checkMine(files, o.read)] },
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
-  25: { name: "一個畫面高要連 svh 一起寫", run: (files, o) => checkVh(files, o.read) },
+  26: { name: "一個畫面高要連 svh 一起寫", run: (files, o) => checkVh(files, o.read) },
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
   23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
   24: { name: "進了 git 的檔換行是 LF", run: (files, o) => checkEol(o.read === defaultRead ? eolFiles() : []) },
+  25: { name: "新加的間距、圓角、按鈕高度用尺度裡的值", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 25 項跳過；CI 會跑）"); return []; } return checkScale(a, oldStyles(o.base), o.read); } },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -694,7 +703,7 @@ function runAll(opts = {}) {
 }
 if (require.main === module) {
   const a = process.argv.slice(2), val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const only = val("--only") ? val("--only").split(",").map(Number) : null;
+  const nums = k => (val(k) ? val(k).split(",").map(Number) : null), not = nums("--not"), only = nums("--only") || (not && Object.keys(CHECKS).map(Number).filter(k => !not.includes(k))); // --only 1,3 只跑這幾條；--not 1,3 跑這幾條以外的（快檢查拆成兩份同時跑）
   const bad = runAll({ base: val("--base"), only });
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");

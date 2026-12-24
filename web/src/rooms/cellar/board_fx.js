@@ -108,6 +108,8 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "lure") { pop(e.id, "看著影子", "good"); await HOLD(260); }
       else if (e.t === "shade") { if (!e.seen) { const f = view.s.units.find(u => u.side === "foe" && !u.gone && !u.quiet); if (f) pop(f.id, "沒看到影子", "foe"); } on.snd && on.snd("hush"); await view.unshade(); }
       else if (e.t === "drape" && g) { on.snd && on.snd("hush"); pop(e.id, "蓋住了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
+      else if (e.t === "machine") { if (view.machine) { const m = view.machine.play(e, s); later.push(m.end); await (e.k === "pull" ? m.end : m.hit); if (e.k !== "pull") from = null; } } // 疼、扣不安排在後面，等碰到才演
+      else if (e.t === "frame" && g) { if (e.off) continue; /* 還沒亮招：什麼都沒發生 */ on.snd && on.snd("hush"); pop(e.id, "框住了", "good"); later.push(sheet("calm", posOf(e.id))); await (e.at ? view.framed(e.at) : HOLD(260)); }
       else if (e.t === "fall") { later.push(burst(posOf(e.id), { n: 20 }), view.shake(0.1, 0.3)); on.snd && on.snd("fall"); }
       else if (e.t === "wet" && g) { on.snd && on.snd("wet"); later.push(burst(posOf(e.id), { n: 26, color: "#bfeaf7", up: 3.4, speed: 1.6, size: 0.12, sec: 0.7 })); g.userData.pic.material.color.set("#9fc4e6"); ring(posOf(e.id), 1); await HOLD(140); }
       else if (e.t === "hurt") { const us = (s.units.find(u => u.id === e.id) || {}).side === "us"; on.snd && on.snd(us ? "ouch" : "hit"); const k = us && from ? knock(e.id, from) : flinch(e.id, us ? "#ff6a55" : "#ffe3a0"); later.push(k); if (us) await HOLD(110); pop(e.id, "−" + e.n, us ? "us" : "foe"); if (us) view.shake(0.07, 0.24); await HOLD(210); }

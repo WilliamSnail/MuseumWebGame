@@ -42,7 +42,9 @@ for (let k = 0; k < 180; k++) { await Z(500); let r = null; try { r = look(); } 
 const imgs = () => [...document.images].filter(e => { const q = e.getBoundingClientRect(); return q.width > 2 && q.bottom > 0 && q.top < innerHeight; }), wait = () => imgs().filter(e => !e.complete), t0 = Date.now(); // 看得到的圖都到了才照，最多等 20 秒
 while (wait().length && Date.now() - t0 < 20000) await Z(300);
 await Z(4000); await say("open", Object.assign(look(), { late: Date.now() - t0 - 4000, noimg: imgs().filter(e => !e.complete || !e.naturalWidth).map(e => (e.getAttribute("src") || "").split("/").pop()) }));
-if (/[?&]later=1/.test(location.search)) { await Z(5000); await say("later", look()); } scrollTo(0, 1e6); await Z(1500); await say("down", look()); scrollTo(0, 0); await Z(1200); await say("back", look()); })();</script>`;
+// 樣式裡的背景圖：到了沒（名字從畫面上的元素抓）。到了、照片上卻沒有，就是 Safari 沒畫
+const bgs = () => { const u = new Set(); for (const e of document.querySelectorAll("#status *, #status, #nav *, .tabbar *, #room *")) for (const p of [null, "::before", "::after"]) for (const m of getComputedStyle(e, p).backgroundImage.matchAll(/url\\("?([^")]+)/g)) if (!m[1].startsWith("data:")) u.add(m[1]); const got = new Set(performance.getEntriesByType("resource").filter(r => r.responseEnd > 0).map(r => r.name)); return { all: u.size, miss: [...u].filter(x => !got.has(x)).map(x => x.split("/").pop()) }; };
+if (/[?&]later=1/.test(location.search)) { const b0 = bgs(); await say("bg", { bg0: b0 }); await Z(5000); await say("later", Object.assign(look(), { bg: bgs() })); } scrollTo(0, 1e6); await Z(1500); await say("down", look()); scrollTo(0, 0); await Z(1200); await say("back", look()); })();</script>`;
 // 站在中間轉給開發伺服器，只多塞上面那段；onSay 照完相才回網頁
 function relay(base, onSay) {
   const http = require("http"), to = new URL(base);
@@ -73,9 +75,11 @@ async function main(a) {
         for (const id of [WARM, ...ids]) { // 第一次開 Safari 會跳它自己的提示，蓋住右下角；先空開一次，提示就不再出現，網頁也載過一次
           if (id === WARM) console.log(`   ${p.as}：先空開一次`);
           const n = ++turn, m = {}; let end; const done = new Promise(ok => { end = ok; });
-          want = { n, got: x => { m[x.step] = x; if (x.step === "reload") console.log(`   ${p.as} ${id}：第一次出現「${x.nofile}」，重新整理一次。${x.errs.join("；") || "沒有記到錯誤"}`); else if (x.step !== "back") { if (id !== WARM) photo(id + ({ down: "_捲到底", later: "_多等5秒" }[x.step] || "")); } else end(true); } };
+          want = { n, got: x => { m[x.step] = x; if (x.step === "reload") console.log(`   ${p.as} ${id}：第一次出現「${x.nofile}」，重新整理一次。${x.errs.join("；") || "沒有記到錯誤"}`); else if (x.step === "bg") console.log(`   ${p.as} ${id}：背景圖 ${x.bg0.all} 張，還沒到的：${x.bg0.miss.join("、") || "沒有"}`); else if (x.step !== "back") { if (x.bg) console.log(`   ${p.as} ${id}：多等 5 秒，還沒到的：${x.bg.miss.join("、") || "沒有"}`); if (id !== WARM) photo(id + ({ down: "_捲到底", later: "_多等5秒" }[x.step] || "")); } else end(true); } };
           try {
-            sh("xcrun", ["simctl", "openurl", p.udid, `${R.url}/?iphone=${n}${id === ids[0] ? "&later=1" : ""}#${encodeURIComponent(id === WARM ? ids[0] : id).replace(/%3A/g, ":")}`], 3);
+            const open = () => sh("xcrun", ["simctl", "openurl", p.udid, `${R.url}/?iphone=${n}${id === ids[0] ? "&later=1" : ""}#${encodeURIComponent(id === WARM ? ids[0] : id).replace(/%3A/g, ":")}`], 3);
+            // 剛開機的模擬器很忙，開網址會逾時：等一下再試，最多三次（12-25 小手機前三個廳都沒開起來）
+            for (let k = 1; ; k++) { try { open(); break; } catch (e) { if (k === 3 || !/timed out/i.test(e.message)) throw e; console.log(`   ${p.as} ${id}：開網址逾時，等 30 秒再試（第 ${k} 次）`); await sleep(30000); } }
             const ok = await Promise.race([done, sleep(240000).then(() => false)]); want = null;
             if (!ok) { photo(id + "_沒回報"); throw new Error("四分鐘還沒量完（量到：" + (Object.keys(m).join("、") || "沒有") + "）"); }
             if (id === WARM) continue;

@@ -192,6 +192,18 @@ function T9() {
   assert.ok(/var\(--paper, #f3e6c4\)/.test(bad[0]) && /沒有寫原因/.test(bad[1]) && /改用 var\(--gold\)/.test(bad[2]) && /裡是這個顏色/.test(bad[3]), bad.join("｜"));
   assert.strictEqual(R.checkHex(new Map([[F, new Set([2])]]), new Set(), read).length, 0, "只看新加的行");
 }
+{ // 25. 間距、圓角、按鈕高度只用尺度裡的值（12-24）
+  const { checkScale } = require("../../tools/check/ui_scale.cjs"), F = "web/src/css/a.css";
+  const run = (css, old = "", lines) => checkScale(new Map([[F, new Set(lines || css.split("\n").map((l, i) => i + 1))], ["web/src/a.js", new Set([1])]]), old, () => css);
+  const none = [".a { gap: 8px; padding: 0 12px 6px; margin: -5px auto 40px; border-radius: 999px; }", ".b { padding: calc(100% - 7px) max(10px, env(safe-area-inset-left)); border-radius: 50% 48% / 13px; margin: .3em; }", ".c .btn { min-height: 44px; } .btn .icon { height: 30px; } .row { height: 46px; }", ".d { gap: var(--g, 7px); border-radius: 34px 34px 0 0; }", ".e { gap: 7px; } /* 尺度略過：跟圖上的格子對齊 */", "/* gap: 7px */ .f { padding: .5rem; --x-gap: 7px; }"].join("\n");
+  assert.deepStrictEqual(run(none), []);
+  const bad = run([".a { gap: 7px; }", ".b { padding: 10px 8px; border-radius: 8px; }", ".c > .big-btn:hover { height: 48px; }", ".d { gap: .4375rem; } /* 尺度略過 */"].join("\n"));
+  assert.strictEqual(bad.length, 4, bad.join("｜"));
+  assert.ok(bad[0].startsWith(F + ":1、" + F + ":4：") && /多了 2 處，改用 6 或 8/.test(bad[0]) && /沒有寫原因/.test(bad[0]) && /8 或 12/.test(bad[1]) && /6 或 10/.test(bad[2]) && /44 或 52/.test(bad[3]), bad.join("｜"));
+  const old = ".a { gap: 7px; color: red; }\n.b { gap: 5px; }";
+  assert.deepStrictEqual(run(".a { gap: 7px; color: blue; }\n.b { gap: 5px; }", old, [1]), [], "同壹行的舊值不算新加的");
+  assert.ok(/這次多了 1 處/.test(run(old + "\n.c { gap: 7px; }", old, [3])[0]) && run(old + "\n.c { gap: 7px; }", old, [3])[0].startsWith(F + ":3："), "只指新的那行");
+}
 { // 18. 檔案最外層不能放建好的元素（12-23，放到新的地方會從舊的地方消失）
   const src = { "web/src/a.js": "const TABS = [[\"n\", h(\"b\", null, \"字\")]];\nexport const ok = () => h(\"b\");\nconst fine = { a: x => btn(\"好\") };\nexport const I = icon(\"x\");\nfunction f() { const y = h(\"i\"); return y; }\nconst M = LIST.map(t => [t, h(\"b\", null, t)]);", "tools/b.js": "const Z = h(\"b\");" };
   const bad = R.checkShared(Object.keys(src), k => src[k]);

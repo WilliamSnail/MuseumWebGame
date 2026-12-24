@@ -4,7 +4,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { isFind } from "./items.js";
-import { bdAct, bdAt, bdBulk, bdCopy, bdDanger, bdDist, bdEnd, bdFoes, bdGet, bdItems, bdLit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdTile, bdUs } from "./board.js";
+import { bdAct, bdAt, bdBulk, bdCopy, bdCover, bdDanger, bdDist, bdEnd, bdFoes, bdGet, bdItems, bdLit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdUs } from "./board.js";
 
 // 現在這樣有多好：牠越不安穩越好、自己人不要站在會被打的地方；plan 另外加分
 export function aiScore(s, plan, who) {
@@ -12,7 +12,7 @@ export function aiScore(s, plan, who) {
   if (s.over === "win") return 1e4; if (s.over) return -1e4; if (s.settled) return 5e3;
   let v = 0; const foes = bdFoes(s), boss = foes.find(f => !f.minion && !f.extra) || foes[0], us = bdUs(s), dg = new Map(); bdDanger(s).forEach(d => { const k = d.x + "," + d.y; const o = dg.get(k) || [0, 0]; o[0] += d.n == null ? 1.5 : d.n; o[1] += d.san || 0; dg.set(k, o); });
   foes.forEach(f => { v -= f.hp * (f.minion ? 1.2 : 2.6) + 2; if (f.still) v += 6; });
-  if (s.mode === "turn") for (const u of us) if (!u.down && bdTile(s, u.x, u.y) === "%" && foes.every(f => bdDist(u, f) > 1)) v += 2;
+  if (s.mode === "turn") for (const u of us) if (!u.down && (me.npc ? ["cloth"] : ["cloth", "frame"]).includes(bdCover(s, u.x, u.y)) && foes.every(f => bdDist(u, f) > 1)) v += 2;
   for (const u of us) { if (u.down) { v -= 24; continue; } v += u.hp * 5; const d = dg.get(u.x + "," + u.y); if (d) { const n = u.guard ? 0 : Math.min(d[0], u.hp); v -= n * 6 + (n >= u.hp ? 16 : 0) + d[1] * 2; } if (s.mode === "turn" && u.color !== "dark" && !bdLit(s, u.x, u.y)) v -= 1.6; if (boss) v -= bdDist(u, boss) * (u.kind === "you" ? (plan === "talk" ? 2.2 : 0.2) : 0.5); }
   bdDanger(s).forEach(d => { const o = bdAt(s, d.x, d.y); if (o && o.side === "foe" && o.id !== d.by) v += 3 * (d.n || 1); });
   if (plan === "find" || plan === "mix") { const w = s.ways.find(x => x.kind === "find" && !x.shut), t = w && bdThing(s, w.need); if (t && !t.gone && boss) { const h = t.held && bdGet(s, t.held); v += h ? (h.down ? -20 : 34 - bdDist(h, boss) * 4) : -Math.min(...us.filter(u => !u.down).map(u => bdDist(u, t)).concat([9])) * 3; } }
