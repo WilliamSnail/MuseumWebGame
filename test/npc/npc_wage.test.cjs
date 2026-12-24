@@ -59,6 +59,15 @@ T("買畫：一個月最多從存款拿 artMonthPct%，下個月重算", G => {
   const h = mk(G); G.nwPayday(h, SEED, PEOPLE); const n = who("v-stamp"), lim = Math.floor(n.budget.save * G.NUM.casino.worldDoc.wallet.artMonthPct / 100);
   assert.strictEqual(G.nwArtMoney(h, n, SEED), lim); G.nwArtUsed(h, n.id, SEED, lim - 100); assert.strictEqual(G.nwArtMoney(h, n, WED), 100); G.nwArtUsed(h, n.id, WED, 500); assert.strictEqual(G.nwArtMoney(h, n, WED), 0); assert.strictEqual(G.nwArtMoney(h, n, "2026-12-01"), lim);
 });
+T("換日：存款跟著已知世界同一個成長率長，不另外生錢；同一天只長一次；吃緊不撥；沒撥的照舊分給集團", G => {
+  const h = mk(G); G.nwPayday(h, SEED, PEOPLE); G.casHouseFix(h, SEED);
+  const b0 = bal(G, h), w0 = h.world, a0 = G.wuAmounts(h);
+  G.casHouseFix(h, "2026-11-12"); const g = h.world - w0; assert.ok(g > 0); check(G, h, "成長後");
+  const n = PEOPLE.slice().sort((a, b) => b.budget.save - a.budget.save)[0]; assert.ok(Math.abs(G.nwBal(h, n.id) - b0[n.id] * (1 + g / w0)) < b0[n.id] * 0.00002, "同一個成長率（換日時流水也動了一點）");
+  assert.strictEqual(G.nwBal(h, "c-cat"), 0);
+  const b1 = bal(G, h); G.casHouseFix(h, "2026-11-12"); assert.deepStrictEqual(bal(G, h), b1, "同一天不再長");
+  G.NUM.casino.world.lowPct = 100000; G.casHouseFix(h, "2026-11-13"); assert.deepStrictEqual(bal(G, h), b1, "吃緊不撥");
+});
 T("名單沒寫 week、save（舊的）：照預設，不壞", G => {
   const h = mk(G), old = [{ id: "x", kind: "visitor", budget: { tier: "modest", perDay: 200000, max: 100000 } }];
   G.nwPayday(h, SEED, old); assert.strictEqual(G.nwBal(h, "x"), G.NUM.casino.worldDoc.wallet.defSave); G.nwPayday(h, MON, old); assert.ok(G.nwVisitSpend(old[0]) > 0); check(G, h, "預設");

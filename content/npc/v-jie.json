@@ -20,7 +20,7 @@
   },
   "budget": {
     "tier": "modest",
-    "perDay": 440000,
+    "week": 16000, "save": 6800000, "perDay": 440000,
     "max": 280000
   },
   "job": {
