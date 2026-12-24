@@ -141,8 +141,14 @@ export function eventScale(boost, n) {
 // ---------- 畫面的字（大廳、公佈欄、Discord 共用；都是草稿） ----------
 const evNum = n => String(Math.round(n * 100) / 100);
 export const eventRange = ev => `${ev.from}～${ev.to}`;
-// 加成一句話
-export function eventEffect(ev) {
+// 加成一句話。那晚地下的箱子也多給的，接在後面（大廳、公佈欄、Discord 都走這裡）
+export const eventEffect = ev => [eventBase(ev), eventBoxText(ev)].filter(Boolean).join("。");
+// 那晚開箱子多什麼（shared/cellar/parcel.js 在算）：哪幾種活動有，看 NUM.cellarParcel.events
+export function eventBoxText(ev) {
+  const C = NUM.cellarParcel; if (!C || !ev || !NUM.hats.open || !C.events.includes(ev.kind)) return "";
+  return `下去開箱子，每個人多 ${C.eventCloth} 塊帽布，布包${C.event === 2 ? "多壹倍" : ` ×${evNum(C.event)}`}`;
+}
+function eventBase(ev) {
   const c = (ev && NUM.events[ev.kind]) || {};
   if (ev && ev.kind === "coopBoost") return coopBoostText();
   if (ev && ev.kind === "trialBoost") return `試煉房間過關的技能成長 ×${evNum(c.mult || 1)}`;

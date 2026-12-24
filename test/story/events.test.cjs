@@ -196,6 +196,13 @@ T("試煉：一週還是只拿一次（活動不多給次數）", () => {
 
 // ---------- Functions 拿得到同一份 ----------
 // tools/release/copy_shared.cjs 把 content/weeks/*/week.json 的 events 打包成 functions/shared/events_data.js；Functions 用同一份規則（shared/story/events.js）算
+T("那晚開箱子多什麼：兩種地下的活動都寫，別種不寫；數字讀設定；大廳和 Discord 用的是同一句", () => {
+  const C = G.NUM.cellarParcel;
+  for (const kind of C.events) { const t = G.eventEffect({ kind }); assert.ok(t.includes(`多 ${C.eventCloth} 塊帽布`) && t.includes("布包多壹倍"), t); assert.ok(!/。$/.test(t), "句點由叫的人加：" + t); }
+  for (const kind of ["trialBoost", "casinoBoost"]) assert.ok(!G.eventEffect({ kind }).includes("布包"), kind);
+  assert.strictEqual(G.eventEffect(null), "");
+});
+
 T("開跑通知（決定 0045）：進行中才跳、跳過的不再跳、快結束不跳、壞的時間不跳", () => {
   const G = load();
   const list = G.cleanEvents([{ id: "a", kind: "coopBoost", date: "2026-11-11", from: "20:00", to: "22:00", title: "加班夜", words: "字" }], "2026-11-09", "W");
