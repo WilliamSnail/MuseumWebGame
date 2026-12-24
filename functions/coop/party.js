@@ -18,7 +18,7 @@ import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem,
 import { hashStr, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
 import { fuseTogether } from "../shared/core/systems.js";
 
-// 合作地下（functions/coop/core.js）、賭場同桌（functions/casino/table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
+// 一起下地下（functions/coop/board.js）、找旅客（npc.js）、賭場同桌（functions/casino/table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
 export const partyHooks = { beforeLeave: [], closed: [] };
 
 export const rtdb = () => getDatabase();
@@ -219,7 +219,7 @@ async function startParty(me, pid) {
   const { party } = await changeParty(pid, p => {
     const can = canStartParty(p, me.uid);
     if (!can.ok) return p.phase === "running" || p.phase === "done" ? { ok: false, reason: "已經開始了" } : can;
-    if (p.kind !== "fusion") return { ok: false, reason: "合作地下要走 coopStep" }; // 畫面不會走到這裡
+    if (p.kind !== "fusion") return { ok: false, reason: "這種隊伍不能從這裡開始" }; // 畫面不會走到這裡
     p.phase = "running";
     delete p.fail;
     return { ok: true };
