@@ -96,6 +96,12 @@
   .seats-side { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; height: min(440px, 78%); padding: 8px; border-radius: 14px 14px 0 0; background: #1C0F08F7; border: 2px solid #B98A3E; box-shadow: 0 -10px 30px rgba(0, 0, 0, .7); }
   .seats-fold { display: block; }
 }
+/* 桌子窄（平板橫拿 1180：770 寬）：左下、右下兩家往上移壹階，名牌和「五張過關」才不會被「你」蓋住；1024 是 912 寬。桌子又矮的話往上移會撞到上面那家，只把名牌縮窄。寬的桌子四家排得開，照舊（12-24） */
+@media (min-width: 761px) {
+  @container (max-width: 940px) and (min-height: 440px) { .seats:not(.hd-felt) .seats-seat.at-ll, .seats:not(.hd-felt) .seats-seat.at-rl { bottom: 21%; } }
+  @container (max-width: 940px) and (max-height: 439.9px) { .seats:not(.hd-felt) .seats-seat:not(.at-top, .at-me) { --sw: 16cqw; } }
+  @container (max-width: 940px) { .seats:not(.hd-felt) .seats-seat.at-top { margin-left: 22px; } .seats:not(.hd-felt) .at-lu .blackjack-spot { top: 58px; } } /* 莊家的名牌不蓋住左上那家的點數和籌碼 */
+}
 @media (min-width: 761px) and (max-height: 760px) { .seats.cas-felt { --rail: 142px; } .seats-rail .blackjack-chip { width: 48px; height: 48px; font-size: var(--type-tiny); } .nb-casino .seats-rail .blackjack-acts .btn { min-height: 64px; } }
 /* 手機直拿 */
 @media (max-width: 760px) and (orientation: portrait) {
