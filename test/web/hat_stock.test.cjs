@@ -37,6 +37,12 @@ Promise.all(["web/src/rooms/workshop/workshop_stock.js", "web/src/core/ui_core.j
     P.hats.list.filter(x => x.on === on).forEach(x => { x.d = 100; }); let a = S.makePlan(pick); assert.strictEqual(a.way, "no"); assert.ok(a.why.includes("頭上"), a.why);
     P.injured = { [on]: "2099-01-01" }; a = S.makePlan(pick); assert.ok(!a.why.includes("頭上"), a.why); P.injured = {}; delete P.pepes[on]; P.hats.list = [];
   });
+  T("別人送的、自己沒解開的：不能造、不能做，磨到的看得到、可以修；解開過的、沒有的不畫", () => {
+    const g = "巫師帽", had = P.unlocked.帽子.includes(g); P.unlocked.帽子 = P.unlocked.帽子.filter(x => x !== g); P.hats.list = []; P.limited.stock = {}; mats(2, 0);
+    assert.strictEqual(S.giftBox(g, {}), null, "沒有這頂"); const on = L.pepeKey(Object.assign({}, pick, { 帽子: g })); P.pepes[on] = { n: 1 }; P.hats.list.push({ id: ++P.hats.seq, hat: g, d: 0, on });
+    assert.strictEqual(S.hatStock(g), null); assert.ok(S.giftBox(g, {}), "戴在頭上的壞了"); const r = H.hatList(P, g)[0]; assert.ok(r.on === on && H.mendHat(P, r.id, r.on, "cloth").ok, "沒解開也修得好"); assert.strictEqual(H.hatList(P, g)[0].d, 100);
+    P.unlocked.帽子.push(g); assert.strictEqual(S.giftBox(g, {}), null, "解開了走原本那條"); if (!had) P.unlocked.帽子.pop(); delete P.pepes[on]; P.hats.list = [];
+  });
   T("做不了：寫還差幾塊；修比造便宜，就寫修還差的", () => { hand(); mats(0, 0); let a = S.makePlan(pick); assert.strictEqual(a.way, "no"); assert.strictEqual(a.why, `造壹頂還差帽布 ${H.hatNeed(P, "皇冠").cloth}`); hand(20); a = S.makePlan(pick); assert.strictEqual(a.way, "no"); assert.strictEqual(a.why, `修好還差帽布 ${K.NUM.hats.mend}`); });
   console.log(`hat_stock.test：${n} 過，0 沒過`); process.exit(0);
 }).catch(e => { console.error(e); process.exit(1); });
