@@ -52,5 +52,16 @@ T("守門每週都找得到：常設場景沒有守門的那層另外開一場�
     for (const f of [1, 2, 3, 4, 5]) { assert.ok(boss(b[f]) !== !!g[f], mon + " B" + f); if (g[f]) { had++; assert.ok(boss(g[f])); assert.strictEqual(g[f].floor, f); assert.notStrictEqual(g[f].id, b[f].id); assert.deepStrictEqual(J(G.scCheck(g[f])), []); } } } assert.ok(had > 20);
   assert.ok(!G.scCanGo(2, 1, "gate")); assert.ok(G.scCanGo(2, 2, "gate")); assert.ok(G.scCanGo(2, 1, "base")); const r = id => ({ id, title: id }), p = G.scPlaces({ today: [r("a")], rooms: [r("c"), r("d")], gate: r("g"), base: r("z") }); assert.deepStrictEqual(J(p.map(x => x.id + x.when)), ["atoday", "cweek", "ggate", "zbase"]);
 });
+T("擺設（scStray）：最多壹樣、只動可以動的；只到空的地方，不壓到也不貼著人和東西；只變近；不改 s；理智夠就沒有；每次問都壹樣", G => {
+  const ok = ["umbrella", "bucket", "shoes", "carpet", "sewing"], open = (sc, san, ids = ["me"]) => G.scOpen(sc, { players: ids.map(id => ({ id, san, skills: {} })), crew: [{ owner: ids[0], kind: "pepe", left: {}, hat: {}, hp: 1, hpMax: 1, mv: 1, pw: 1 }], seed: 1 }), edge = G.NUM.cellarBoard.stray, kinds = new Set(); let n = 0;
+  for (const [id, base] of Object.entries(G.SCENE_POOL)) for (let d = 0; d < 20; d++) {
+    const sc = G.scDaily(base, G.addDays("2026-12-24", d)), s = open(sc, edge - 1), was = JSON.stringify(s), q = G.scStray(s, "me"), why = id + " " + d; assert.strictEqual(JSON.stringify(s), was, why); assert.deepStrictEqual(J(G.scStray(open(sc, edge - 1), "me")), J(q), why); assert.strictEqual(G.scStray(open(sc, edge), "me"), null, why); if (!q) continue;
+    n++; const [k, x0, y0] = s.decor[q.i], you = s.units.find(u => u.kind === "you"), far = (x, y) => (x - you.x) ** 2 + (y - you.y) ** 2; kinds.add(k); assert.ok(ok.includes(k), why + " " + k); assert.ok(!s.things.some(t => t.art === k), why + " 跟可以拿的東西同壹張圖：" + k); assert.ok(q.x !== x0 || q.y !== y0, why); assert.ok(far(q.x, q.y) <= far(x0, y0), why); assert.strictEqual(G.bdTile(s, q.x, q.y) === "#", G.bdTile(s, x0, y0) === "#", why); assert.ok(G.bdTile(s, q.x, q.y) === "#" || q.y === 0, why + " 擋到路");
+    for (const o of s.units.concat(s.things)) assert.ok(Math.abs(o.x - q.x) > 1 || (Math.abs(o.y - q.y) > 1 && !(o.x === q.x && o.y === q.y + 2)) || (o.y === q.y - 1 && o.x !== q.x) /* 斜後面的名牌在它自己上面，疊不到；正前方兩格都不行，會被擋住 */, `${why} 貼著 ${o.id}`); for (const [x, y] of s.lamps.concat(s.decor.map(z => [z[1], z[2]]))) assert.ok(x !== q.x || y !== q.y, why + " 疊到");
+  }
+  assert.ok(n > 80, "太少：" + n); assert.deepStrictEqual([...kinds].sort(), ok.slice().sort());
+  const sc = G.scDaily(Object.values(G.SCENE_POOL).find(x => x.base === "b1-aisle"), "2026-12-24"), two = open(sc, edge - 1, ["a", "b"]); two.players[1].san = 90; assert.ok(G.scStray(two, "a")); assert.strictEqual(G.scStray(two, "b"), null, "看自己的理智，不看隊友的");
+  const wet = G.SCENE_POOL["r-1d"]; assert.ok(wet.put.some(p => p.art === "bucket") && G.scOpen(wet).decor.some(x => x[0] === "bucket"), "躲水那場要有兩個桶子，這條才測得到");
+});
 console.log(`地下跟著劇情：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

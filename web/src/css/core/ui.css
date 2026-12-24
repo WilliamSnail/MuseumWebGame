@@ -265,6 +265,7 @@ button.st-item { cursor: pointer; min-height: 44px; }
 .strip-item:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0,0,0,.06); }
 .strip-item.on, .strip-item.held { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .strip-item .si-art { width: 84px; height: 84px; display: block; margin: 0 auto; }
+@media (max-width: 760px) { .strip-item .si-art { content-visibility: auto; } } /* 手機：收藏那排捲到外面的佩佩先不畫，按壹下重畫少兩三成時間（12-24 量的；電腦沒差） */
 .strip-item .rdot { position: absolute; right: 8px; bottom: 8px; }
 .strip-more { flex: 0 0 auto; border: 1px dashed var(--line); background: none; border-radius: 12px; padding: 0 16px; cursor: pointer; color: var(--sub); }
 

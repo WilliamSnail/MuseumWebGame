@@ -22,7 +22,7 @@ async function wearHats() {
     const m = members.find(d => (d.fields.nick || {}).stringValue === USERS[i]); if (!m) throw new Error("沒有這位館友：" + USERS[i]);
     const uid = m.name.split("/").pop(), d = await get("saves/" + uid), save = JSON.parse(fromFs(d.fields.data)), P = save.profiles.challenge;
     P.pepes = {};
-    for (const h of HATS[i]) { if (!P.unlocked.帽子.includes(h)) P.unlocked.帽子.push(h); G.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: h, 姿勢: "站著", 耳環: "沒有", 配件: "沒有" }, { natural: 50 }); }
+    for (const h of HATS[i]) { if (!P.unlocked.帽子.includes(h)) P.unlocked.帽子.push(h); G.hatAdd(P, h); /* 手上沒有的話做出來沒有戴（決定 0231） */ G.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: h, 姿勢: "站著", 耳環: "沒有", 配件: "沒有" }, { natural: 50 }); }
     const r = await fetch(`${base}/saves/${uid}?updateMask.fieldPaths=data&updateMask.fieldPaths=rev`, { method: "PATCH", headers: H, body: J({ fields: { data: toFs(J(save)), rev: toFs((fromFs(d.fields.rev) || 0) + 1) } }) });
     line(r.ok, `${USERS[i]} 換上 ${HATS[i].join("、")}`);
   }
