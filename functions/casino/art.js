@@ -167,9 +167,9 @@ async function settleOne(id, t, day) {
 }
 // 拍賣有變（有人喊、上架、取消、收標）：在 Realtime Database 的 auctionLive 寫壹個時間，開著拍賣頁的人聽到才重讀，不用壹直問伺服器。只有時間，沒有內容
 const live = async () => { const at = now(); try { await rtdb().ref("auctionLive").set({ at }); } catch (e) { console.error("auctionLive：寫不進去", e && e.message); } return at; };
-// 被超過的那位：錢在 casAucBid／casAucNpcCry 裡退好了，這裡把壹句話留在錢包、寄壹封信（同壹口只寄壹次），要在交易裡叫
-function outbidMail(tx, uid, w, a, seq, day) {
-  const text = casAucOutLine(a), mid = ("aucx-" + a.id + "-" + seq).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100), L = casAucWallet(w);
+// 被超過的那位：錢在 casAucBid／casAucNpcCry 裡退好了，這裡把壹句話留在錢包、寄壹封信（壹場只留壹封，再被超過就換成最新的價，不會塞滿信箱），要在交易裡叫
+function outbidMail(tx, uid, w, a, day) {
+  const text = casAucOutLine(a), mid = ("aucx-" + a.id).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100), L = casAucWallet(w);
   L.notes = L.notes.concat(text).slice(-5);
   for (const x of casAucMails(a.id, a, { [uid]: [text] }, day, MAIL_DAYS, CAS_AUC.outTitle)) tx.set(db().doc(`mail/${uid}/items/${mid}`), Object.assign(JSON.parse(JSON.stringify(x.mail)), { id: mid, fromId: null, createdAt: FieldValue.serverTimestamp() }));
   return { uid, text };
@@ -194,7 +194,7 @@ async function npcCryTouch(seen, t, day) {
     for (const a of list) {
       const u = a.top && a.top.u, c = casAucNpcCry(doc, a, house, ctx, u ? W[u] : null);
       if (c) n++;
-      if (c && c.outbid) out.push(outbidMail(tx, c.outbid, W[c.outbid], a, doc.seq, day));
+      if (c && c.outbid) out.push(outbidMail(tx, c.outbid, W[c.outbid], a, day));
     }
     if (!n) return null; // 別人先摸到了：什麼都不寫
     for (const u of new Set(out.map(x => x.uid))) put(tx, walletRef(u), W[u]);
@@ -247,7 +247,7 @@ async function auctionOp(me, d) {
     if (op === "bid") {
       put(tx, walletRef(me.uid), w);
       if (prevW && r.outbid === prevUid) { // 錢已經退回他的錢包，跟我這壹口同壹個交易寫
-        r.tell = outbidMail(tx, prevUid, prevW, doc.open.find(x => x.id === r.id), r.seq, day);
+        r.tell = outbidMail(tx, prevUid, prevW, doc.open.find(x => x.id === r.id), day);
         put(tx, walletRef(prevUid), prevW);
       }
     }
