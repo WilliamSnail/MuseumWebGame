@@ -37,3 +37,12 @@
   .fusion-onescreen .fusion-foot > .day-limit { grid-area: 1 / 2; padding: 0; border: 0; background: none; box-shadow: none; } .fusion-onescreen .fusion-foot > .day-limit small { display: none; }
   .fusion-onescreen .fusion-foot .insp-have { grid-area: 2 / 2; }
 }
+/* 平板橫拿（1024）：右欄只有 420，鈕的字留在同壹排、兩張收著的卡不超出去 */
+@media (min-width: 761px) and (max-width: 1080px) and (min-height: 501px) {
+  .fusion-onescreen .fusion-foot { column-gap: 10px; }
+  .fusion-onescreen .fusion-foot .rv-btns > .btn { padding: 4px 8px; letter-spacing: 0; white-space: nowrap; }
+  .fusion-onescreen .fusion-read > .onescreen-card { min-width: 0; }
+  .fusion-onescreen .fusion-read > .onescreen-card summary { gap: 4px; padding: 4px; }
+  .fusion-onescreen .fusion-read > .onescreen-card summary span { min-width: 0; flex-shrink: 1; }
+  .fusion-onescreen .fusion-read > .sub { letter-spacing: 0; }
+}
