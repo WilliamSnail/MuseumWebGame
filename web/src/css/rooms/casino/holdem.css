@@ -121,6 +121,8 @@
   .hd-felt .seats-seat:not(.at-me) > .seats-bub { bottom: 54px; max-width: 150px; /* 左右兩位同時說話也不會碰到 */ } .hd-felt .seats-seat.at-top > .seats-bub { bottom: auto; top: calc(100% + 3px); left: 52px; min-width: 0; max-width: none; white-space: nowrap; }
   .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub::after { bottom: auto; top: 100%; border-width: 7px 6px 0; border-color: #FBF5E6 #0000 #0000; } .hd-felt .at-top > .seats-bub::after { left: 14px; }
   .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-bub) :is(.blackjack-spot b, .seats-tag) { visibility: hidden; } /* 說話的那幾秒，他自己下多少、名牌上緣的「客」先收起來，不然會露出半截 */
+  /* 攤牌以後說話：左上、右上兩位翻開的牌往上挪，點數和花色露在泡泡上面；莊家鈕這時候用不到，先收起來（12-25） */
+  .hd-felt:has(.hd-result) :is(.at-lu, .at-ru):has(> .seats-bub) .hd-row { position: relative; top: -27px; } .hd-felt:has(.hd-result):has(.seats-bub) .seats-btn { display: none; }
   /* 最後動作的那個人：金色小牌貼在他的名牌上緣（其他人的寫在名牌那壹行） */
   .hd-felt .seats-state:not(.hd-last) { display: none; } .hd-felt .seats-state.hd-last { position: absolute; z-index: 2; left: 0; top: 29px; padding: 1px 7px; font-weight: 700; color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); border-color: #FFF0B8; } .hd-felt .at-top .seats-state.hd-last { left: 100px; top: calc(100% - 20px); /* 貼在他的牌下緣，跟別的位子壹樣；底下是桌布的標誌 */ } .hd-felt .at-rl .hd-last.hd-last, .hd-felt .at-ru .hd-last.hd-last { left: auto; right: 0; }
   .hd-felt .at-me .seats-line { display: block; } .hd-felt .at-me .seats-name { grid-row: auto; } .hd-felt .at-me .seats-plate { width: 112px; } .hd-felt .at-me .hd-row .seats-heap { width: 36px; height: 30px; } .hd-felt .at-me > .seats-btn { left: auto; right: 8px; top: 4px; }
