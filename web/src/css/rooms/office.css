@@ -2,7 +2,7 @@
    館長室重做（11-14，美術統籌）：套 onescreen 骨架（onescreen.css），整頁不捲。前綴 off-（docs/規則/class名單.md）
    標題壹行｜頁籤壹排（跟畫廊壹樣的銅牌）｜內容在 .off-stage 裡面捲：名片兩欄（左：名片、數字、怪癖、裝備；右：技能）、退休收成壹行
    ================================================================ */
-.office-onescreen .off-main { display: block; }
+.screen.office-onescreen > .onescreen-main.off-main { display: block; grid-template-columns: minmax(0, 1fr); }
 .office-onescreen .off-stage { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 2px 4px 8px 2px; }
 .office-onescreen > .onescreen-main > .off-stage { max-height: 100%; }
 
@@ -52,20 +52,43 @@
   .office-onescreen > .seg.big-tabs .seg-btn { min-height: 30px; padding: 0 8px; border-width: 6px; font-size: var(--type-tiny, .6875rem); }
   .office-onescreen .sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
-/* 電腦：技能說明壹行（多的省略），數字格矮壹點，名片壹眼看完 */
+/* 電腦、平板橫拿：壹眼看完（12-24）。左：名片、數字、裝備；右：技能，跟左邊壹樣高；退休收成壹行放最下面。
+   大：六個數字、技能的長條｜中：職業、裝備｜小：座右銘、技能說明、退休 */
 @media (min-width: 761px) and (min-height: 501px) {
-  .office-onescreen .skill-desc { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-  .office-onescreen .sheet-stats > * { padding-top: 6px; padding-bottom: 6px; }
+  .screen.office-onescreen > .onescreen-main.off-main { display: flex; flex-direction: column; }
+  .office-onescreen > .onescreen-main > .off-stage { flex: 1 1 0; }
+  .office-onescreen.off-tab-sheet .off-stage { display: grid; }
+  .office-onescreen.off-tab-sheet .off-stage > :not(.sheet) { align-self: start; }
+  .office-onescreen .sheet { grid-template: "head skills" auto "left skills" 1fr "retire retire" auto / minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 10px 12px; max-height: 560px; }
+  .office-onescreen .sheet-head { grid-area: head; padding: 6px 12px; } .office-onescreen .sheet-left { grid-area: left; } .office-onescreen .sheet > .skills { grid-area: skills; } .office-onescreen .sheet > .retire-fold { grid-area: retire; }
+  .office-onescreen .sheet-badge { width: 60px; height: 60px; } .office-onescreen .sheet-head :is(.pl-title, .pl-line, .pl-aside) { margin: 0; line-height: 1.5; }
+  .office-onescreen .sheet-stats { flex: 1 1 auto; } .office-onescreen .sheet-stats > * { justify-content: center; padding: 6px 12px; } .office-onescreen .sheet-stats > * b { font-size: 1.5rem; line-height: 1.2; } /* 字級略過：六個主要的數字 */
+  .office-onescreen .sheet-gear { flex: 1 1 auto; }
+  .office-onescreen .sheet > .skills { display: flex; flex-direction: column; } .office-onescreen .skills > .pl-title { margin-bottom: 2px; } .office-onescreen .skills > p.sub { display: none; }
+  .office-onescreen .skill-row { flex: 1 1 auto; align-content: center; padding: 2px 0; gap: 0 10px; } .office-onescreen .skill-row:last-of-type { border-bottom: 0; }
+  .office-onescreen .skill-desc { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--type-small); }
 }
-@media (min-width: 761px) and (min-height: 501px) {
-  .office-onescreen .skill-row { padding: 2px 0; gap: 0 10px; }
-  .office-onescreen .skill-desc { font-size: var(--type-tiny, .6875rem); }
-  .office-onescreen .skills > .pl-title { margin-bottom: 2px; }
-  .office-onescreen .skills > p.sub { display: none; }
-  .office-onescreen .sheet-head { padding: 6px 12px; }
-  .office-onescreen .sheet-badge { width: 52px; height: 52px; }
-  .office-onescreen .sheet { gap: 8px 12px; }
+/* 矮的視窗（筆電）：間距收緊，裝備的鈕放右邊；升級壹排四張，兩排放得下 */
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 780px) {
+  .office-onescreen > .onescreen-main > .off-stage { padding: 2px 4px 0 2px; }
+  .office-onescreen .sheet { gap: 6px 12px; } .office-onescreen .sheet-left { gap: 6px; }
+  .office-onescreen .sheet-stats > * { padding: 2px 12px; } .office-onescreen .sheet-stats > * b { font-size: var(--type-head); }
+  .office-onescreen .sheet-gear { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; padding: 8px 14px; } .office-onescreen .sheet-gear > * { grid-column: 1; margin: 0; } .office-onescreen .sheet-gear > .btn { grid-column: 2; grid-row: 1 / span 2; }
+  .office-onescreen .skills { padding-top: 4px; padding-bottom: 4px; } .office-onescreen .skill-desc { font-size: var(--type-tiny); line-height: 1.3; }
+  .office-onescreen .badge.upgrade { padding: 10px 14px; }
 }
+@media (min-width: 1000px) and (min-height: 781px) { .office-onescreen .badge.upgrade > b { font-size: var(--type-head); } .office-onescreen .skill-n, .office-onescreen .sheet-head .pl-line { font-size: 1rem; } .office-onescreen .sheet .skill-bar { height: 12px; } } /* 字級略過：大螢幕放大壹點 */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .office-onescreen .badge-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
+  .office-onescreen .badge.upgrade { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 2px 8px; }
+  .office-onescreen .badge.upgrade > * { grid-column: 1 / -1; margin: 0; } .office-onescreen .badge.upgrade > .ic { grid-column: 1; } .office-onescreen .badge.upgrade > b { grid-column: 2 / -1; }
+  .office-onescreen .badge.upgrade > .btn { grid-column: 1 / -1; margin-top: 4px; width: 100%; padding: 0 6px; white-space: nowrap; }
+}
+@media (min-width: 1200px) and (min-height: 501px) { /* 夠寬：還差幾靈感放在鈕的右邊 */
+  .office-onescreen .badge.upgrade { grid-template-columns: auto minmax(0, 1fr) auto; } .office-onescreen .badge.upgrade > .btn:has(+ .up-short) { grid-column: 1 / 3; } .office-onescreen .badge.upgrade > .up-short { grid-column: 3; }
+}
+.office-onescreen .vw-wall { margin-top: 14px; } /* 「現在」的牌子往上凸，不壓到上面那句 */
+
 /* 手機：數字格三欄、小壹點；名片頭壓緊 */
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) {
   .office-onescreen .sheet-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
@@ -100,4 +123,3 @@
   .office-onescreen .badge.upgrade { padding: 5px 8px; }
 }
 /* 骨架預設主區右邊留 280px 側欄；館長室沒有側欄，整排給內容（選擇器要比 onescreen.css 的更具體） */
-.screen.office-onescreen > .onescreen-main.off-main { display: block; grid-template-columns: minmax(0, 1fr); }
