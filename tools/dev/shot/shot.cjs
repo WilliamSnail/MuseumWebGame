@@ -6,6 +6,7 @@
 //   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數
 //   --film "按下去的 JS" [--sec 3] [--clip ".altar"] [--frames 16]   動畫連拍：按下去以後連照幾秒，拼成一張格子圖（每格寫第幾秒）；頁面有錯會印出來。立體的（three.js）會自動開 WebGL
 //   --join 800   照完再把每種大小並排成壹張（拼圖、對照，高 800），存成 資料夾/並排.png。已經有的圖：npm run shot -- --join 800 舊.png 新.png --out 前後.png
+// 排隊（tools/dev/heavy.cjs，全部 session 同時最多兩組）：一次三種大小以上、或 --film 連拍才排；只照一兩張的馬上照。
 // 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
 const fs = require("fs"), path = require("path"), os = require("os");
 const U = require("../../check/ui_check.cjs"), { SIZES, turned } = require("../../check/ui_reach.cjs"), { askWeb } = require("../web_idle.cjs");
@@ -54,6 +55,7 @@ async function main(args) {
   if (high && free.length && free.every(a => /\.png$/i.test(a))) { const B = await U.openBrowser(true, []); try { await joinSheet(B, free, high, path.resolve(val("--out") || path.join(os.tmpdir(), "shot_out", "並排.png"))); } finally { B.close(); } return; }
   if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
   const url = new URL(localOnly(target)), sizes = parseSizes(val("--size") || val("--sizes")), out = val("--out") || val("--dir"), wait = +(val("--wait") || 4000), js = all("--js").map(code), measure = val("--measure") && code(val("--measure")), film = val("--film") && code(val("--film"));
+  if (sizes.length >= 3 || film) { const h = require("../heavy.cjs"); h.low(); h.waitTurn("批次截圖"); }
   sizes.forEach(s => fs.mkdirSync(path.dirname(outPath(out, s, sizes.length > 1)), { recursive: true }));
   const web = await askWeb(url.href); if (web && path.relative(web.root, path.join(__dirname, "..", "..", ".."))) console.log(`⚠ 照的是 ${web.root} 開的網頁，不是這個資料夾`); // 12-23：舊的沒關掉，埠還佔著
   const B = await U.openBrowser(true, all("--chrome-arg").concat(film ? ["--enable-unsafe-swiftshader"] : []));
