@@ -41,8 +41,9 @@ export function scOpen(sc, o = {}) {
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
 }
 // 可以動的擺設：只放美術統籌和延伸劇情世界兩邊都說可以的（12-24）。其他的不要加進來：衣帽架、展台、畫框、櫃子、失物箱、號碼機、椅子、燈，有的是線索、有的點得到
-const SC_STRAY = ["umbrella", "bucket", "shoes", "carpet"];
-// 壹場最多壹樣，走進來就在那裡，中途不換。同壹個人回到同壹場，位置壹樣。畫面上不寫字、說明和公告也不要寫
+//   紙箱也不要：好幾場的牠就是紙箱疊的，還會問第幾箱，紙箱自己換位置會讓人數錯
+const SC_STRAY = ["umbrella", "bucket", "shoes", "carpet", "sewing"];
+// 壹場最多壹樣，走進來就在那裡，中途不換。場上有同壹張圖、可以拿的東西，那壹樣就不換：兩個長得壹樣，會走錯去拿它（躲水那場的水桶）。同壹個人回到同壹場，位置壹樣。畫面上不寫字、說明和公告也不要寫
 export function scStray(s, who) {
   const p = s.players.find(q => q.id === who) || s.players[0], u = p && s.units.find(q => q.kind === "you" && q.owner === p.id); if (!u || !(p.san < NUM.cellarBoard.stray)) return null;
   const D = s.decor || [], r = mulberry32(hashStr(`stray:${s.id}:${p.id}`)), far = (x, y) => (x - u.x) ** 2 + (y - u.y) ** 2, H = s.map.length, W = s.map[0].length;
@@ -50,7 +51,7 @@ export function scStray(s, who) {
   const back = (x, y) => has([[x, y + 1], [x, y + 2]]); // 躲在人和東西後面：看不到，也疊到牠的名牌（高的擋兩格）
   const free = (x, y) => !full.has(x + "," + y) && !back(x, y) && !has([[x, y], [x, y - 1], [x - 1, y], [x + 1, y], [x - 1, y + 1], [x + 1, y + 1]]); // 不擋後面那格；旁邊的名牌也不疊（手機的字比格子寬）
   for (const [, i] of D.map((d, n) => [r() + (back(d[1], d[2]) ? 1 : 0), n]).sort((a, b) => a[0] - b[0])) { // 原本就被東西擋著的排後面：換了也看不出來
-    const [k, x0, y0] = D[i]; if (!SC_STRAY.includes(k)) continue; const wall = bdTile(s, x0, y0) === "#", to = [];
+    const [k, x0, y0] = D[i]; if (!SC_STRAY.includes(k) || s.things.some(t => t.art === k)) continue; const wall = bdTile(s, x0, y0) === "#", to = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((y === 0) === (y0 === 0) && bdTile(s, x, y) === (wall ? "#" : ".") && bdHigh(s, x, y) === bdHigh(s, x0, y0) && far(x, y) <= far(x0, y0) && free(x, y)) to.push([x, y]); // 牆頭上的只換牆頭、地上的只換最裡面那排；只會變近，不會變遠
     if (to.length) { const [x, y] = to[Math.floor(r() * to.length)]; return { i, x, y }; }
   }
