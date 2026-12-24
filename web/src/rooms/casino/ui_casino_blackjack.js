@@ -64,12 +64,14 @@ export function chipTray(list, chips, busy, onPick, onAll) {
 }
 // 整條下注列（單人、同桌共用）：籌碼點壹下加注，也可以自己打數字。o：{ chips 手上有多少, busy, text 上次打的字, spot 桌上的下注圈, verb 按鈕的字, onText, onGo }
 export const betOf = t => Math.floor(Number(String(t == null ? "" : t).replace(/[,，\s]/g, ""))) || 0;
+const betComma = t => (/^[0-9,]+$/.test(t) && betOf(t) ? betOf(t).toLocaleString("en-US") : t); // 全是數字才加逗號，打「10萬」照原樣（荷官兩種都收）
 export function betRail(o) {
   const max = Math.min(o.chips, NUM.casino.maxBet), input = h("input", { class: "t-input bj-amt", id: "casBet", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "24", "aria-label": "下注的籌碼", placeholder: "下注金額" });
   const fit = () => input.style.setProperty("--len", Math.max(6, input.value.length)); // 位數多，字就小壹點，整個數字都要看得到（blackjack.css 的 .bj-amt）
-  input.value = o.text; fit(); const cur = () => betOf(input.value);
+  input.value = betComma(o.text || ""); fit(); const cur = () => betOf(input.value);
   input.addEventListener("input", () => { fit(); o.onText(input.value); o.spot.set(cur()); });
-  const set = n => { input.value = n > 0 ? String(n) : ""; fit(); o.onText(input.value); o.spot.set(n); }, go = () => { o.onText(input.value); o.onGo(input.value); };
+  input.addEventListener("blur", () => { input.value = betComma(input.value); fit(); o.onText(input.value); });
+  const set = n => { input.value = n > 0 ? betComma(String(n)) : ""; fit(); o.onText(input.value); o.spot.set(n); }, go = () => { o.onText(input.value); o.onGo(input.value); };
   input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
   const list = [100, 1000, 10000, 100000].filter(n => n >= NUM.casino.minBet && n <= NUM.casino.maxBet);
   return [chipTray(list, o.chips, o.busy, n => { set(Math.min(max, cur() + n)); casSfx("bet"); }, () => { set(max); casSfx("bet"); }),
