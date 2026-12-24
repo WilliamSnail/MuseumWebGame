@@ -129,11 +129,11 @@ export function npcCasBet(n, house, day, pending = 0) {
   bet = Math.min(bet, C.betMax, casBetMax(house), R.lossLeft, R.have, Math.floor(room / 2), left === Infinity ? Infinity : Math.floor(left / NUM.casino.risk.betMult));
   return bet >= NUM.casino.minBet ? bet : 0;
 }
-// 離桌時自己講今天的輸贏（花的是自己的錢，決定 0243）。沒輸沒贏回 ""，照原本的離場台詞。14 字內（德州泡泡）
+// 離桌時自己講今天的輸贏（花的是自己的錢，決定 0243）。沒什麼輸贏回 ""，照原本的離場台詞。14 字內（德州泡泡）
 export const CAS_NPC_OWN_LINES = { won: ["今天贏的，我收走了。", "手氣不錯，賺到了。"], lost: ["輸的是自己的錢啊。", "得省著點花了。"] };
-export function npcCasOwnLine(house, day, id) {
-  const by = myBy(npcCasFix(house, day), id), net = Math.trunc(+by.net) || 0;
-  if (!net || !nwSeeded(house, id)) return "";
+export function npcCasOwnLine(house, day, n) {
+  const id = n && n.id, by = myBy(npcCasFix(house, day), id), net = Math.trunc(+by.net) || 0;
+  if (!nwSeeded(house, id) || Math.abs(net) < npcCasLossCap(house, n) / 4) return ""; // 輸贏夠大才講，平常照他自己的離場台詞
   const l = CAS_NPC_OWN_LINES[net > 0 ? "won" : "lost"];
   return l[hashStr(`${day}|${id}`) % l.length];
 }

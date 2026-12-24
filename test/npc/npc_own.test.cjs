@@ -61,11 +61,11 @@ T("拿出來的時候：很有錢的留 28 天，存款掉到名單八成以下�
   assert.strictEqual(run("c-cafe", 13), 0); assert.strictEqual(run("c-cafe", 14), 1);
   assert.strictEqual(run("c-cafe", 7, true), 1); assert.strictEqual(run("c-cafe", 6, true), 0);
 });
-T("離桌自己講輸贏（14 字內）；沒輸贏、沒存款的照原本的台詞", G => {
-  const h = mk(G), id = "c-bus";
-  assert.strictEqual(G.npcCasOwnLine(h, DAY, id), "");
-  G.npcCasTake(h, id, 1000); G.npcCasPay(h, DAY, id, 1000, { payout: 0 }); assert.ok(G.CAS_NPC_OWN_LINES.lost.includes(G.npcCasOwnLine(h, DAY, id)));
-  assert.strictEqual(G.npcCasOwnLine(mk(G, false), DAY, id), "");
+T("離桌自己講輸贏：輸贏夠大才講（14 字內）；小輸小贏、沒存款的照原本的台詞", G => {
+  const h = mk(G), id = "c-bus", n = who(id), play = x => { G.npcCasTake(h, id, x); G.npcCasPay(h, DAY, id, x, { payout: 0 }); };
+  play(1000); assert.strictEqual(G.npcCasOwnLine(h, DAY, n), "", "小輸不講");
+  play(Math.ceil(G.npcCasLossCap(h, n) / 4)); assert.ok(G.CAS_NPC_OWN_LINES.lost.includes(G.npcCasOwnLine(h, DAY, n)));
+  assert.strictEqual(G.npcCasOwnLine(mk(G, false), DAY, n), "");
   for (const l of G.CAS_NPC_OWN_LINES.won.concat(G.CAS_NPC_OWN_LINES.lost)) assert.ok(Array.from(l).length <= 14, l);
 });
 T("旅客卡寫今天買了、賣掉了哪一幅", G => {

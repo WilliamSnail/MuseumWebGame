@@ -108,5 +108,5 @@ export function hdSayEnd(t, ctx, o) {
   if (star) hdOne(t, ctx, list.filter(s => !bye.includes(s.uid) && net(s) <= 0), "cheer", C.p.cheer, end);
 }
 // 坐下答應的那句、離座的招呼：壹定說，不算在句數裡
-export function hdSayLeave(t, ctx, s, end) { const own = npcCasOwnLine(ctx.house, ctx.day, s.npc.id); hdPut(t, ctx, s, own ? [own] : hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end }); }
+export function hdSayLeave(t, ctx, s, end) { const own = npcCasOwnLine(ctx.house, ctx.day, hdWho(ctx, s.npc.id)); hdPut(t, ctx, s, own ? [own] : hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end }); }
 export function hdSayText(t, ctx, s, text) { if (text) hdPut(t, ctx, s, [text], s.uid + "|accept", { free: true }); }
