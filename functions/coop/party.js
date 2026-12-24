@@ -14,7 +14,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
 import { NUM } from "../shared/core/config.js";
-import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
+import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
 import { hashStr, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
 import { fuseTogether } from "../shared/core/systems.js";
 
@@ -168,12 +168,13 @@ export const inviteReply = onCall(async req => {
 // ---------- 隊伍：選佩佩、準備、離開、移出斷線的人、開始 ----------
 export const partyAction = onCall(async req => {
   const me = await needMember(req);
-  const { pid, act, keys, ready, uid } = req.data || {};
+  const { pid, act, keys, ready, uid, on } = req.data || {};
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了隊伍的號碼");
   if (act === "start") return startParty(me, pid);
   if (act === "prune") return pruneMember(me, pid, uid);
   if (act === "pick") await changeParty(pid, p => partyPick(p, me.uid, keys));
   else if (act === "ready") await changeParty(pid, p => partyReady(p, me.uid, !!ready));
+  else if (act === "nohat") await changeParty(pid, p => partyNoHat(p, me.uid, !!on)); // 小孩不要用我的帽子
   else if (act === "leave") {
     await clearPartyOf(me.uid, pid); // 先清掉再收：離開要好幾步，這中間又開壹桌，才不會接到正在收的舊隊伍（12-24）
     await leaveParty(pid, me.uid, me.nick);
@@ -240,7 +241,7 @@ async function startParty(me, pid) {
       setRng(mulberry32(hashStr(`${pid}:${party.at}`)));
       setDayClock(() => (PA.day && PA.day.date) || null);
       let r;
-      try { r = fuseTogether(PA, { kind: "pepe", key: a.pick[0] }, PB, { kind: "pepe", key: b.pick[0] }); }
+      try { r = fuseTogether(PA, { kind: "pepe", key: a.pick[0] }, PB, { kind: "pepe", key: b.pick[0] }, { a: { noHat: !!a.noHat }, b: { noHat: !!b.noHat } }); }
       finally { setRng(null); setDayClock(null); }
       if (!r.ok) throw bad(`${r.who === "a" ? a.nick : b.nick}：${r.reason}`);
       const revA = sa.data().rev + 1, revB = sb.data().rev + 1;
@@ -257,7 +258,7 @@ async function startParty(me, pid) {
   }
   // 到這裡兩份存檔已經寫好了：後面就算出錯，也不能說「沒扣東西」
   const { r, revA, revB } = out;
-  const side = (m, s) => ({ id: m.id, nick: m.nick, got: !!s.made, key: s.made ? s.made.key : null, failed: !!(s.made && s.made.failed), perfect: !!(s.made && s.made.perfect), san: s.san, learn: s.learn || null }); // learn：跟館友學（決定 0032）
+  const side = (m, s) => ({ id: m.id, nick: m.nick, got: !!s.made, key: s.made ? s.made.key : null, failed: !!(s.made && s.made.failed), perfect: !!(s.made && s.made.perfect), noHat: (s.made && s.made.noHat) || null, san: s.san, learn: s.learn || null }); // key：兩個人的可能不一樣（帽子各用各的）；noHat：小孩該戴、但那個人手上沒有的帽子；learn：跟館友學（決定 0032）
   const result = { child: r.child, title: r.title || null, recipe: r.recipe || null, mutations: (r.mutations || []).map(x => x.name), roll: r.roll ? r.roll.total : null, a: side(a, r.a), b: side(b, r.b), at: now() };
   try { await pref.update({ phase: "done", result: JSON.parse(JSON.stringify(result)) }); } // JSON 一次：拿掉 undefined（Realtime Database 不收）
   catch (e) { console.error("一起融合：存檔寫好了，結果寫不進隊伍", e); }
