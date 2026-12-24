@@ -150,10 +150,11 @@ function eckDeep(w, e, day, stage) {
   e.dday = day; casWkEcon(w, true);
   return true;
 }
-function eckPay(w, house, day, uid, run, rnd, lines, floor, world) {
+// today：真的今天（自動收手是昨天的場，錢從今天的館方預算出，成數照今天的，也只鎖今天的）
+function eckPay(w, house, day, uid, run, rnd, lines, floor, world, today = day) {
   const E = NUM.casino.econ, e = w.ec, before = house.bankroll;
   let amount = eckShow(house, day, run.pend);
-  const pct = casEconBudgetPct(house, day, true), dead = pct <= 0, frozen = !dead && pct < 100 && house.budget <= 0, tight = !dead && !frozen && pct < 100; // 決定 0202：低於 tightAt 照剩多少打折
+  const pct = casEconBudgetPct(house, today, true), dead = pct <= 0, frozen = !dead && pct < 100 && house.budget <= 0, tight = !dead && !frozen && pct < 100; // 決定 0202：低於 tightAt 照剩多少打折
   if (pct < 100) amount = Math.floor(amount * pct / 100);
   casHouseMove(house, "econWin", amount);
   house.budget -= amount;
@@ -171,8 +172,8 @@ function eckPay(w, house, day, uid, run, rnd, lines, floor, world) {
 export function casEconSettle(w, house, day, uid) {
   const e = casEconFix(w, day), run = eckRun(e);
   if (!run || run.day === day) return null;
-  const lines = [], r = eckPay(w, house, run.day, uid, run, null, lines);
-  return Object.assign(r, { line: casFill(CAS_ECON.cardAuto, { n: casNum(r.amount) }), lines });
+  const lines = [], r = eckPay(w, house, run.day, uid, run, null, lines, false, 0, day);
+  return Object.assign(r, { card: run.card, stage: run.stage, line: casFill(CAS_ECON.cardAuto, { n: casNum(r.amount) }), lines });
 }
 // 失敗（第壹關或爆掉）：莊家沉壹點到海底；loot 為 true 才可能撈到油水
 function eckSink(w, house, e, rnd, loot, lines) {
@@ -240,11 +241,16 @@ export function casEconStart(w, house, day, uid, cardIdx, cards, rnd = RNG) {
   lines.push(CAS_ECON.failEnd);
   return Object.assign(eckBase(w, house, day, e, auto), { ok: true, win: false, bust: false, card: k, stage: 1, pend: 0, sink: s.sink, loot: s.loot, lines });
 }
+// 送給網頁的結果（functions/casino/core.js 的 econCardDo、開發用的假伺服器共用）。op 是真的做了什麼：過了換日才按追加的，是把昨天那場收手
+export const casEconRes = (op, r, ach) => ({ ach, op: r.late ? "stop" : op, win: !!r.win, bust: !!r.bust, stage: r.stage, card: r.card, pend: r.pend || 0, amount: r.amount || 0, lost: r.lost || 0, floor: r.floor || 0, world: r.world || 0, sink: r.sink || 0, loot: r.loot || 0, ticket: !!r.ticket, rescued: !!r.rescued, auto: r.auto ? r.auto.line : null, lines: r.lines });
+// 過了換日才按收手、追加：昨天那場剛剛自動收手了，就回「收手成功」（不擲）。
+// 不能回 ok: false：伺服器那樣就不寫回，下次讀到的還是昨天那場，網頁會壹直卡在那裡（12-25）
+const eckLate = (w, house, day, e, auto) => Object.assign(eckBase(w, house, day, e, auto), { ok: true, late: true, card: auto.card, stage: auto.stage, amount: auto.amount, frozen: auto.frozen, dead: auto.dead, tight: auto.tight, ticket: false, rescued: auto.rescued, lines: auto.lines });
 export function casEconMore(w, house, day, uid, rnd = RNG) {
   const C = eckC();
   if (!C || !C.on || typeof rnd !== "function") return { ok: false, reason: "沒有這個設定" };
   const auto = casEconSettle(w, house, day, uid), e = casEconFix(w, day), run = eckRun(e);
-  if (!run) return { ok: false, reason: CAS_ECON.cardNoRun, auto };
+  if (!run) return auto ? eckLate(w, house, day, e, auto) : { ok: false, reason: CAS_ECON.cardNoRun };
   if (run.stage >= C.stages) return { ok: false, reason: CAS_ECON.cardTop, auto };
   if (house.budget <= 0) return { ok: false, reason: CAS_ECON.cardFrozen, auto };
   if (!(eckBox(house.ecd) && eckDayOk(house.ecd.day) && house.ecd.day > run.day)) eckDayFix(house, run.day).more += 1; // 今天全館追加了幾次（成功、爆掉都算）
@@ -277,7 +283,7 @@ export function casEconStop(w, house, day, uid, rnd = RNG) {
   const C = eckC();
   if (!C || !C.on) return { ok: false, reason: "沒有這個設定" };
   const auto = casEconSettle(w, house, day, uid), e = casEconFix(w, day), run = eckRun(e);
-  if (!run) return { ok: false, reason: CAS_ECON.cardNoRun, auto };
+  if (!run) return auto ? eckLate(w, house, day, e, auto) : { ok: false, reason: CAS_ECON.cardNoRun };
   const lines = [], stage = run.stage, card = run.card, r = eckPay(w, house, day, uid, run, rnd, lines);
   lines.unshift(casFill(CAS_ECON.cardStop, { n: casNum(r.amount) }));
   return Object.assign(eckBase(w, house, day, e, auto), { ok: true, card, stage, amount: r.amount, frozen: r.frozen, dead: r.dead, tight: r.tight, ticket: r.ticket, rescued: r.rescued, lines });
