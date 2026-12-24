@@ -7,7 +7,14 @@
 //   蓋住：捲到最底，最後的東西還被黏著的東西擋著。
 //   黏住：上下黏著不動的東西（標題列、底下的鈕、導覽列）佔螢幕幾成。
 // 單一個地方細查用 touch_scroll.cjs（指定手指放哪裡）；這支是整個畫面撒點掃。
-// 只印、由嚴重到輕排好，不擋（標準還沒定）。量不到的：按住再拖、左右滑、真手機的慣性。
+// 擋不擋（12-24 定的；fails() 算，ui_reach 當新問題列出來，舊的照 ui_reach_known.json）：
+//   擋：滑一下反而按到東西或跳出東西（玩家會誤按，可能花掉籌碼）。
+//   擋：捲到最底，最後的東西還被蓋住（怎麼捲都看不到、按不到）。
+//   擋：內容上推不動＋卡小框到四分之一（36 個點裡 9 個）。滑得到的地方太少，手指要找位置。
+//   不擋：四分之一以下。拖得動的東西（融合室下面那排、骰子）手指放上去本來就是拖它，12-24 最多 4 個。
+//   不擋：黏住超過三成。標題列、底下的鈕佔多高是設計取捨，只印出來給美術看。
+//   不擋：放在固定的標題列、分頁列上推不動（「外框上」）。那裡本來就不捲。
+// 量不到的：按住再拖、左右滑、真手機的慣性。
 "use strict";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SIZE = "p360", COLS = [.12, .37, .63, .88], ROWS = 9;
@@ -65,6 +72,11 @@ async function swipe(run, send, shot) { // shot：有蓋住的時候，停在最
   await run(DONE);
   return out;
 }
+// 要擋的幾件（標準在檔頭）
+function fails(w) {
+  if (!w || !w.need) return [];
+  return [...new Set([...w.tap.map(t => `滑一下反而按到 ${t}`), ...w.under.map(t => `捲到底被蓋住 ${t}`), ...(w.n && (w.blocked.length + w.small.length) * 4 >= w.n ? ["內容上四分之一以上的地方推不動"] : [])])];
+}
 // 由嚴重到輕：滑成按下去最重，再來推不動和卡小框的比例，最後黏住多高
 const score = x => x.tap * 1000 + x.under.length * 20 + (x.bad + x.stuck / 100) * 10;
 function rank(rows) {
@@ -74,7 +86,7 @@ function lines(rows) {
   const list = rank(rows), all = rows.filter(r => r.swipe); if (!all.length) return [];
   const top = l => [...new Set(l)].slice(0, 4).join("、");
   const hit = list.filter(x => x.tap || x.under.length || x.bad >= .1 || x.stuck > 30);
-  return [`\n手機滑不滑得動（${SIZE}，只印不擋）：量了 ${all.length} 個畫面，其中 ${list.length} 個要上下捲；下面 ${hit.length} 個要看（滑成按下去、三成五以上的地方推不動或捲到底還被蓋住、黏住超過三成的排前面）`,
+  return [`\n手機滑不滑得動（${SIZE}；擋不擋的標準在 ui_swipe.cjs 檔頭）：量了 ${all.length} 個畫面，其中 ${list.length} 個要上下捲；下面 ${hit.length} 個要看（滑成按下去、三成五以上的地方推不動或捲到底還被蓋住、黏住超過三成的排前面）`,
     ...hit.map(x => `   ${x.id}｜內容裡推不動 ${x.blocked.length}/${x.n}（外框上 ${x.outside}）、卡小框 ${x.small.length}/${x.n}、滑成按下去 ${x.tap}、黏住 ${x.stuck}%、捲到底被蓋住 ${x.under.length}` + (x.under.length ? `｜蓋住：${top(x.under)}` : "") + (x.taps.length ? `｜按到：${top(x.taps)}` : "") + (x.blocked.length ? `｜推不動：${top(x.blocked)}` : "") + (x.small.length ? `｜小框：${top(x.small)}` : ""))];
 }
-module.exports = { swipe, push, rank, lines, SIZE };
+module.exports = { swipe, push, rank, lines, fails, SIZE };

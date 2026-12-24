@@ -55,3 +55,25 @@ for (const players of [2, 3, 6, 10]) for (const want of [1, 2]) for (const npc o
 // 「集團出錢、旅客出面」：單筆和一天上限放大幾倍時，旅客買走多少（全館一天 npcDay ${wan(N0.auction.npcDay)} 不變）
 console.log("\n3 位館友、每人想買 1 幅：旅客上限 ×幾倍｜旅客得標｜旅客每天付｜流標");
 for (const boost of [1, 2, 4, 8]) { const r = run(3, 1, true, boost), lots = r.player + r.npc + r.none; console.log(`×${boost}｜${Math.round(r.npc / lots * 100)}%｜${wan(r.npcPaid / DAYS)}｜${Math.round(r.none / lots * 100)}%`); }
+
+// ---- 流標之後降價再拍，大家會不會都等？ ----
+// 一幅畫、第一輪底價 1（＝現價），沒人出價才有第二輪、底價 d。封閉拍賣第二高價（只有一人就付底價，跟 auction.js 一樣）。
+// 想要的人心裡價位 v 在 0.9～1.3 倍現價之間，出價 ＝ v。我也想要；其他 others 位各有 q 的機會也想要這一幅。
+// 比「我第一輪就出」和「我等第二輪」平均多賺多少（v − 付的錢；沒買到是 0）。兩種情況：別人第一輪就出／別人也都在等。
+{
+  const rnd = load().mulberry32(20261224), v = () => 0.9 + 0.4 * rnd();
+  const pay = (mine, others, floor) => (mine < floor || others.some(x => x >= mine) ? 0 : mine - Math.max(floor, ...others));
+  function ev(others, q, d, othersWait, iWait) {
+    let sum = 0; const T = 200000;
+    for (let t = 0; t < T; t++) {
+      const mine = v(), riv = []; for (let i = 0; i < others; i++) if (rnd() < q) riv.push(v());
+      const first = othersWait ? [] : riv.filter(x => x >= 1);
+      if (!iWait) sum += pay(mine, first, 1);
+      else if (!first.length) sum += pay(mine, riv.filter(x => x >= d), d);
+    }
+    return sum / T;
+  }
+  console.log("\n流標後降價再拍（收益是現價的幾 %）\n其他人 想要的機會 第二輪底價｜別人第一輪出：我出／我等｜別人都在等：我出／我等");
+  const p = x => (x * 100).toFixed(1);
+  for (const others of [2, 5]) for (const q of [0.1, 0.5]) for (const d of [0.8, 0.9, 1]) console.log(`${others} ${q} ${d}｜${p(ev(others, q, d, false, false))}／${p(ev(others, q, d, false, true))}｜${p(ev(others, q, d, true, false))}／${p(ev(others, q, d, true, true))}`);
+}
