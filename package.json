@@ -49,6 +49,7 @@
     "announce:sync": "node tools/content/discord/announce.cjs --sync",
     "announce:preview": "node tools/content/discord/announce.cjs --preview",
     "ship": "node tools/release/ship.cjs",
+    "quick": "node tools/release/quick.cjs",
     "say": "node tools/content/discord/say.cjs",
     "story:due": "node tools/content/day/due.cjs",
     "story:arc": "node tools/content/story/arc_view.cjs",
