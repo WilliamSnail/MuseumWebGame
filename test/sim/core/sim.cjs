@@ -123,7 +123,7 @@ function nineAgain() {
       if (d > at && d >= K.make) d -= K.make; else { cloth++; d = 0; } // 最後一隻：這頂留著還能發功一次，下一隻用新拿的
     }
   }
-  console.log(`九頂不下地下 120 天：${every} 天做 ${perDay} 隻、磨 ${K.make}%　|　每種拿 ${hats} 頂、做 ${dolls} 隻、花帽布 ${cloth}；頭上留著「剩最後一次」的 ${cloth} 頂（${KINDS} 種都這樣做＝${cloth * KINDS} 頂、帽布 ${cloth * KINDS}，120 天帽布收入約 240）`);
+  console.log(`九頂不下地下 120 天：${every} 天做 ${perDay} 隻、磨 ${K.make}%　|　每種拿 ${hats} 頂、做 ${dolls} 隻、花帽布 ${cloth}；頭上留著「剩最後一次」的 ${cloth} 頂（${KINDS} 種都這樣做＝${cloth * KINDS} 頂、帽布 ${cloth * KINDS}）`);
 }
 if (process.env.NINE_AGAIN) { nineAgain(); process.exit(0); }
 function pickRandom(P, rng) { const p = {}; G.CATS.forEach(c => { const u = G.usable(P, c); p[c] = u[Math.floor(rng() * u.length)]; }); return p; }
