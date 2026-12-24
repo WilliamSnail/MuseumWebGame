@@ -145,7 +145,12 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (!(await B.until("!!document.querySelector('.gal-auction .gal-lot')", 60000))) { missed.push("拍賣：沒有看到場次"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_拍賣.png")); return; }
       await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(800); // 第一次進館的簽到卡
       await m("拍賣·場次");
-      if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價"); }
+      // 頁面開著不動，乙在別的地方喊：畫面要自己換成乙（伺服器寫 auctionLive，畫面聽到才重讀）
+      const Y = await require("../dev/emu/emu_lib.cjs").asUser(SET, "乙"), yell = async (id, amt) => { const r = await Y.call("art", { act: "bid", id, amt }), x = r.result || {}; if (!x.ok) console.log("　　乙喊不成：" + J(x.reason || r.error)); return !!x.ok; };
+      const seen = s => B.until(`((document.querySelector('.gal-auction')||{}).innerText||'').includes(${J(s)})`, 15000);
+      check("拍賣：頁面開著，乙一喊，畫面自己換成乙", (await yell("h~qa2", 1323000)) && !!(await seen("乙，132.3 萬")));
+      if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價");
+        check("拍賣：被乙超過，跳通知、畫面換成乙", (await yell("h~qa1", 420000)) && !!(await B.until("document.body.innerText.includes('超過你了')", 15000)) && !!(await seen("乙，42 萬"))); await m("拍賣·被超過"); }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
     送佩佩: async () => { // 館長室 → 選館友 → 大格子選壹隻 → 真的送給乙：收藏要少壹隻，底下要寫寄出去了
