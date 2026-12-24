@@ -89,7 +89,7 @@ export function hatRows(rows, o) {
 export const hatWorn = list => (!list.length ? null : h("section", { class: "hatworn" }, h("h3", null, "磨到的帽子"),
   list.map(w => h("div", { class: `hatworn-r ${hatState(w.to)}` }, hatPic(w.name), h("div", null, h("b", null, w.name), w.to <= 0 && (w.last || w.noFix) ? h("small", null, "不能修") : w.to <= 0 ? h("small", null, "壞了，修好才有本事") : null), hatFromTo(w.from, w.to, { last: w.last ? "from" : null })))));
 
-// 換帽子。o：{ who, now（現在戴的，沒戴寫「沒有」）, note（還沒挑的時候多說壹句）, hats: [{ id, name, pct, last, free, names, why（不能換的原因：按了才說） }], draw(name)（畫出戴上去的樣子）, onSwap(id, 留的名字) }。壹頂壹格，同名的也分開
+// 換帽子。o：{ who, now（現在戴的，沒戴寫「沒有」）, note（還沒挑的時候多說壹句）, hats: [{ id, name, pct, last, free, names, n（壹樣的有幾頂）, why（不能換的原因：按了才說） }], draw(name)（畫出戴上去的樣子）, onSwap(id, 留的名字) }。壹頂壹格，同名的也分開
 // names：[牠的名字, 另壹隻的名字]。換完會跟已經有的壹隻長得壹樣、兩隻都有名字的時候才給：要先挑留哪個，沒挑不能換
 export function openHatSwap(o) {
   const back = document.activeElement, back1 = o.now !== "沒有" ? `原本的${o.now}會回到手上。` : "";
@@ -100,7 +100,7 @@ export function openHatSwap(o) {
     const bare = x.name === "沒有";
     return h("button", { type: "button", class: "hatswap-t" + (x.why ? " no" : ""), "aria-pressed": "false", onClick: () => { pick = x; keep = null; snd("click"); draw(); } },
       bare ? h("span", { class: "hatpic", "aria-hidden": "true", html: o.draw("沒有") }) : hatPic(x.name), h("span", null, bare ? "不戴帽子" : x.name),
-      bare ? null : x.free ? h("small", null, "隨時都有") : x.pct >= 100 && !x.last ? h("small", null, "全新的") : hatTag(x.pct, { stack: true, last: x.last }));
+      bare ? null : x.free ? h("small", null, "隨時都有") : x.pct >= 100 && !x.last ? h("small", null, "全新的" + (x.n > 1 ? `，${x.n} 頂` : "")) : hatTag(x.pct, { stack: true, last: x.last }));
   });
   const ask = h("div", { class: "hatswap-k", role: "group", "aria-label": "留哪個名字" });
   const nameBtn = (nm, i) => h("button", { type: "button", class: keep === nm ? "on" : "", "aria-pressed": String(keep === nm), onClick: () => { keep = nm; snd("click"); draw(); $$("button", ask)[i].focus({ preventScroll: true }); } }, nm);

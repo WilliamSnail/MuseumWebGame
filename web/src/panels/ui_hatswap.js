@@ -17,13 +17,13 @@ import { keysBelow, teamFollow } from "../rooms/cellar/crate_keep.js";
 export function askHatSwap(key, after) {
   const l = swapList(P, key, { busy: keysBelow() }), e = P.pepes[key];
   if (!l.ok) { snd("error"); note(l.reason, "bad"); return null; }
-  const pick = fromKey(key), more = [];
+  const pick = fromKey(key), more = [], hats = l.hats.filter((x, i, a) => a.findIndex(y => y.hat === x.hat && y.d === x.d && y.last === x.last) === i); // 壹樣的疊成壹格
   if (l.stack) more.push(`這種你有 ${e.n} 隻，換的是${e.nm || e.title ? "沒有名字的" : "其中"}壹隻。`);
   if (!isFree(P) && !l.hats.some(x => !x.free)) more.push("手上沒有別的帽子，去手作坊造。");
   return openHatSwap({ who: (!l.stack && e.nm) || describePepe(pick).title, now: l.now, note: more.join(""), draw: hat => frogHTML(Object.assign({}, pick, { 帽子: hat })),
-    hats: l.hats.map((x, i) => ({ id: i, name: x.hat, pct: x.d, last: x.last, free: x.free, names: x.names, why: x.why })),
+    hats: hats.map((x, i) => ({ id: i, n: l.hats.filter(y => y.hat === x.hat && y.d === x.d && y.last === x.last).length, name: x.hat, pct: x.d, last: x.last, free: x.free, names: x.names, why: x.why })),
     onSwap: (i, keep) => {
-      const x = l.hats[i], r = swapHat(P, key, x.hat, { id: x.id, keep, busy: keysBelow() });
+      const x = hats[i], r = swapHat(P, key, x.hat, { id: x.id, keep, busy: keysBelow() });
       if (!r.ok) { snd("error"); note(r.reason, "bad"); return; }
       if (r.whole) teamFollow(key, r.key);
       persist(); note(`${x.hat === "沒有" ? "帽子拿下來了" : `換上${x.hat}了`}${r.joined ? "，跟長得壹樣的那隻放在壹起" : ""}。`, "good");

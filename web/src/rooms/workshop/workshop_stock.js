@@ -88,8 +88,8 @@ export function stockBox(name, o) {
     return h("button", { type: "button", class: on ? "on" : "", "aria-pressed": String(!!on), onClick: () => { UI.wsHat = { name, id: r.id }; snd("click"); o.redraw(); } }, hatTag(r.d, { short: true }), h("small", null, r.again ? `帽布 ${r.again.cloth}，做完剩最後壹次` : r.to ? `做完剩 ${r.to}%` : "做完就壞了"));
   }));
   const fix = (r, pay) => { const x = mendHat(P, r.id, r.on, pay === "button" ? "clasp" : "cloth"); if (!x.ok) { snd("error"); note(x.reason, "bad"); return; } snd("unlock"); note(`「${name}」修好了：${x.from}% → 100%`, "good"); persist(); o.redraw(); };
-  const hurt = s.rows.filter(r => r.on && r.d < 100).sort((a, b) => a.d - b.d), show = s.hand.concat(hurt.slice(0, WORN_SHOW)), more = hurt.length - WORN_SHOW;
   const lend = s.use ? [] : lendable(s), lendBox = lend.length ? h("div", { class: "wb-lend" }, h("p", null, "從佩佩頭上拿下來，就能用："), hatRows(lend.map(r => ({ name, pct: r.d, who: whoIs(r.on), noFix: "", onOff: () => takeOff(r.on, r.id, o.redraw) })), { cloth: 0, button: 0, plain: true })) : null;
+  const hurt = s.rows.filter(r => r.on && r.d < 100 && !lend.includes(r)).sort((a, b) => a.d - b.d), show = s.hand.concat(hurt.slice(0, WORN_SHOW)), more = hurt.length - WORN_SHOW;
   const list = show.length ? hatRows(show.map(r => ({ name, pct: r.d, last: r.last, again: r.again ? r.again.cloth : 0, who: r.on ? whoIs(r.on) : null, noFix: r.never ? "都壞了才能再拿" : null, onFix: pay => fix(r, pay) })), { cloth: s.have.cloth, button: s.have.clasp, cost: NUM.hats.mend, make: NUM.hats.make }) : null;
   return h("div", { class: "wb-stock" }, h("p", { class: "wb-sh" }, h("b", null, count), s.cap && !s.hand.some(r => r.again) ? null : hatMats({ cloth: s.have.cloth, button: s.have.clasp })), choose, once, bad ? [list, first ? null : wayOut("修好", hatMendCost(P).cloth.short), lendBox, make] : [lendBox, make, list],
     more > 0 ? h("p", { class: "hatnote" }, `還有 ${more} 頂戴在頭上的也磨到了。`) : null);
