@@ -49,7 +49,8 @@ const PLAYS = {
 };
 const HEAVY = [[/^(casino:(21點|大禮包)|crate:)/, 1.9], [/^casino:同桌/, 1.8], [/^(casino|codex)/, 1.6], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.4]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 // 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-24 量的是 64；機器有快有慢，同一次裡最慢那台是 74，超過 STOP_MIN 就被停掉，所以照最慢的估）
-const SEC = 77, LONG = 21, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
+// LONG 21 怎麼來的：LONG × SLOWEST 要在 STOP_MIN 以內。SLOWEST＝全部跑一次，最慢那台「實際 ÷ 它自己的估計」（12-24：21.4 ÷ 19.9 ＝ 1.08，21 × 1.08 ＝ 22.6 分鐘，在 24 以內）。重量以後超過了，就把 LONG 調低到剛好不超過，不要加機器
+const SEC = 77, LONG = 21, SLOWEST = 1.08, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
 // 所有檢查共用 SLOTS 個位子（browser-check.yml 用 slot 排隊）：GitHub 免費帳號同時 20 台，剩下 5 台留給部署和 CI（12-24：部署排在 8 個檢查後面）
 const SLOTS = 15, slotted = (jobs, run) => jobs.map((j, i) => Object.assign({ slot: (run * MAX + i) % SLOTS }, j));
 const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
@@ -198,5 +199,5 @@ async function main() {
   }
   return local([a, ...rest]);
 }
-module.exports = { plan, deal, sum, odd, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, TOP, HEAVY };
+module.exports = { plan, deal, sum, odd, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, HEAVY };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });

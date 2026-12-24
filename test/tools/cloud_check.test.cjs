@@ -1,6 +1,6 @@
 // 瀏覽器檢查在 GitHub 上分份跑（tools/check/cloud_check.cjs，12-23）：不能漏畫面、少一份要算沒過、輸入不能塞指令
 const assert = require("assert"), fs = require("fs"), path = require("path");
-const { plan, deal, sum, limit, listOf, minutes, LONG, TOP } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
+const { plan, deal, sum, limit, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
 { const before = Object.keys(R.SIZES).join(); require("../../tools/check/ui_reach_live.cjs"); assert.strictEqual(Object.keys(R.SIZES).join(), before, "玩到一半那支多的大小放自己的表：寫進共用的表，平常每個畫面都會多量一種（12-24）"); }
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
@@ -16,6 +16,7 @@ assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R
 }
 { const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); const slow = Math.max(...p.map(minutes)), avg = p.map(minutes).reduce((a, b) => a + b) / p.length;
   assert.ok(Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）");
+  assert.ok(LONG * SLOWEST <= STOP_MIN, `一台上限 ${LONG} 分鐘，遇到慢的機器（${SLOWEST} 倍）要 ${(LONG * SLOWEST).toFixed(1)} 分鐘，超過 ${STOP_MIN} 會被停掉：把 LONG 調低，不要加機器`);
   assert.ok(slow <= LONG, `最慢的那台估 ${slow.toFixed(1)} 分鐘，超過 ${LONG}（平均 ${avg.toFixed(1)}，開了 ${p.length} 台、最多 ${TOP} 台）：平均也快到上限，先看倍數是不是過時（reach_same.cjs --heavy），真的滿了再刪，從 ui_reach.cjs 的 SAME 上面那行開始看；平均還很低，才是分得不平均`); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
 { const W = [3, 3, 2, 2, 2], sums = deal(W, 2, x => x).map(l => l.reduce((a, b) => a + b)); assert.deepStrictEqual(sums, [6, 6], "放完要再換：只用「重的先放」會分成 7 和 5（12-24）");
