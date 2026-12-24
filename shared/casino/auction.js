@@ -18,7 +18,7 @@
 //    出價＝錢包 → 鎖；收標時所有鎖退回，得標的付自己喊的（公開喊價 pub；舊的封閉場才付「第二高價」）：
 //    館方的畫 → 莊家（casHouseMove "artAuction"）；玩家的畫 → 賣家（扣 feePct% 進博物館資金，casCount "artFee"）。
 //    畫從賣家的 P.art.own 搬到得標的人；house.art.own（全館持有幾份）不變。
-//    旅客的畫 → 他的集團（扣 feePct%），名冊和份數一起改（art_npc.js 的 casArtNpcSold）；流標 casArtNpcUnsold。旅客不喊這種場。
+//    旅客的畫 → 他的集團（扣 feePct%），名冊和份數一起改（art_npc.js 的 casArtNpcSold）；流標 casArtNpcUnsold。別的旅客也可以喊（決定 0243，casArtNpcResold），自己的不能喊。
 //  旅客付錢：自己的錢包先出，不夠的集團補（casArtNpcPay）；缺錢、花太多的不喊（casArtNpcCan），跟買架上的畫同壹套。
 //  收標是「下次有人摸到拍賣」時才算（lazy），壹場壹個 Firestore 交易，從 open 搬到 done 跟所有錢包、存檔同壹次寫，所以不會付兩次。
 //  純函式：「今天」「現在」從參數來。伺服器入口在 functions/casino/art.js。
@@ -29,7 +29,7 @@ import { nwUnitOf } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casArtFix, casArtHouse, casArtPrice, casArtTaken } from "./art.js";
 import { casArtBookMay, casArtBookNpc, casArtBookSold, casArtReopenDay } from "./art_book.js";
-import { casArtNpcAucCap, casArtNpcCan, casArtNpcDayMax, casArtNpcMax, casArtNpcSpend, casArtNpcOffer, casArtNpcPay, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
+import { casArtNpcAucCap, casArtNpcCan, casArtNpcDayMax, casArtNpcMax, casArtNpcSpend, casArtNpcOffer, casArtNpcPay, casArtNpcResold, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
 import { casBondFix } from "../bank/bond.js";
 import { casNum } from "./core.js";
 
@@ -253,11 +253,11 @@ function auCry(doc, a, w, uid, amt, day, nowMs, opt) {
 // 這場有哪幾位旅客想要、各自最多出多少、什麼時候到。用祕密當種子，收標前沒有人知道上限
 export function casAucNpcPlan(a, house, ctx) {
   const C = NUM.auction, list = ctx && ctx.npcList;
-  if (!a.pub || a.kind === "npc" || !Array.isArray(list) || !list.length || !(a.ref > 0) || !C.npcJoinPct) return [];
+  if (!a.pub || !Array.isArray(list) || !list.length || !(a.ref > 0) || !C.npcJoinPct) return [];
   const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${a.id}|npccry`));
   const fp = ctx.econ && ctx.econ.foreign ? ctx.econ.foreign.pct : 0;
   const tierName = (NUM.art.tiers[a.tier] || {}).name || "";
-  let cand = list.filter(n => n && n.kind !== "trace" && casArtNpcMax(n) > 0 && n.route && +n.route.auction > 0);
+  let cand = list.filter(n => n && n.kind !== "trace" && n.id !== a.npc && casArtNpcMax(n) > 0 && n.route && +n.route.auction > 0);
   const out = [], opensAt = a.base - C.closeDays * 86400000;
   for (const pct of [C.npcJoinPct, C.npcSecondPct]) {
     const join = rnd() * 100 < Math.min(100, pct * (1 + fp / 100)), pick = rnd(), m = rnd(), when = rnd();
@@ -325,22 +325,25 @@ function auSettlePub(doc, a, ctx) {
   const keep = a.kind === "player" ? auSellerOk(a, sellerA, ctx) : true, again = a.kind === "house" && casArtBookSold(ctx.book, a.work); // again：館方以前賣出過，不算新的消費
   const t = a.top, tw = t && t.u ? wallets[t.u] : null;
   if (tw) { const L = casAucWallet(tw), back = auN(L.bids[a.id]); if (back) { tw.chips += back; delete L.bids[a.id]; L.hold -= back; touched.add(t.u); } if (back !== t.amt) a.top = null; } // 鎖對不上的不信
-  let sold = null, back2 = false, price = a.top ? a.top.amt : 0, lost = CAS_AUC.lostLine;
+  let sold = null, back2 = false, pw = 0, price = a.top ? a.top.amt : 0, lost = CAS_AUC.lostLine;
   if (keep && a.top && a.top.npc && !auNpcHas(a, ctx.book)) {
     const n = (Array.isArray(ctx.npcList) ? ctx.npcList : []).find(p => p && p.id === a.top.npc) || { id: a.top.npc }, W = NUM.casino.world; // 名單換掉了：算家計出的
     if (a.kind === "player") {
       if (price <= casWorldRoom(house, NUM.casino.world)) {
         const fee = Math.floor(price * C.feePct / 100), x = sellerA.own[a.work];
         let left = price - fee; // 先付賣家，再付手續費
-        casArtNpcPay(house, n, price, day, m => { const p = Math.min(m, left); left -= p; return casWorldOut(wallets[seller], house, "npcArt", p, W) + casPoolWorldOut(house, "budget", "npcArt", m - p); });
+        pw = casArtNpcPay(house, n, price, day, m => { const p = Math.min(m, left); left -= p; return casWorldOut(wallets[seller], house, "npcArt", p, W) + casPoolWorldOut(house, "budget", "npcArt", m - p); });
         casCount(house, "artFee", fee); casCount(house, "artAuction");
         house.art.paid = Math.max(0, house.art.paid - auN(x.paid)); house.art.own[a.work] = Math.max(0, auN(house.art.own[a.work]) - 1); if (!house.art.own[a.work]) delete house.art.own[a.work];
         delete sellerA.own[a.work]; touched.add(seller);
         say(seller, auFill(CAS_AUC.soldLine, { title: a.title, n: casNum(price - fee), fee: casNum(fee) }) + "（買家是" + auFill(CAS_AUC.npcWho, { name: a.top.name }) + "）");
         sold = { price, fee, winner: null, npc: a.top.name, npcId: a.top.npc };
       }
+    } else if (a.kind === "npc") {
+      const r = ctx.book ? casArtNpcResold(house, ctx.book, n, { id: a.work, price, day }, ctx.npcList) : null; // 旅客跟旅客買：錢、名冊都在裡面
+      if (r) sold = { price, fee: r.fee, winner: null, npc: a.top.name, npcId: a.top.npc };
     } else {
-      casArtNpcPay(house, n, price, day, m => casHouseWorldOut(house, "npcArtBuy", m, W)); casCount(house, "artAuction");
+      pw = casArtNpcPay(house, n, price, day, m => casHouseWorldOut(house, "npcArtBuy", m, W)); casCount(house, "artAuction");
       sold = { price, fee: 0, winner: null, npc: a.top.name, npcId: a.top.npc };
     }
     if (sold) casArtNpcSpend(house, sold.npcId, price, day, true);
@@ -385,7 +388,7 @@ function auSettlePub(doc, a, ctx) {
   if (!sold && a.kind === "npc" && ctx.book) back2 = casArtNpcUnsold(ctx.book, a.work, day) && !ctx.book.works[a.work].npcId; // 流標：過陣子再拿出來；流標太多次就捐回館裡
   doc.done.push({ id: a.id, kind: a.kind, work: a.work, title: a.title, tier: a.tier, price: sold ? sold.price : null, closedAt: ctx.nowMs, buyer: sold && sold.npc ? sold.npc : undefined, who: sold && sold.winner ? a.top.name : undefined, by: a.by, ...(back2 ? { back: true } : {}) });
   doc.done = doc.done.slice(-C.recent);
-  return { ok: true, sold: !!sold, npc: sold && sold.npc ? sold.npc : null, npcId: sold && sold.npcId ? sold.npcId : null, winner: sold ? sold.winner : null, price: sold ? sold.price : null, fee: sold ? sold.fee : 0, touched: Array.from(touched), notes };
+  return { ok: true, sold: !!sold, npc: sold && sold.npc ? sold.npc : null, npcId: sold && sold.npcId ? sold.npcId : null, winner: sold ? sold.winner : null, price: sold ? sold.price : null, fee: sold ? sold.fee : 0, pw, touched: Array.from(touched), notes };
 }
 
 // ---------- 玩家拿自己的畫來拍、取消 ----------
