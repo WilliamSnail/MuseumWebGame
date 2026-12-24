@@ -12,6 +12,8 @@ export const PET_FROM = "petName"; // byChoice 的 from
 export const PET_NAMED = "named"; // byChoice 的選項：打了的人
 export const PET_NONE = "你的那隻";
 export const PET_MAX = 6;
+// 畫面上每個人都壹樣的字（按鈕、小字、打完的句子在每日檔）
+export const PET_UI = { once: "寫上去就不能改。", will: "會寫成「{t}」", empty: "還沒寫字。", long: `最多 ${PET_MAX} 個字。`, close: "關掉", sign: "門口的牌子" };
 export const petNameOf = P => (P && typeof P.petName === "string" ? P.petName : "");
 export const petFill = (text, name) => (typeof text === "string" && text.includes(PET_MARK) ? text.split(PET_MARK).join(name || PET_NONE) : text);
 // 玩家打的字：換行、控制字元、看不見的字、改排字方向的字、大括號（跟內容的記號撞）拿掉，前後空白去掉。回傳 { ok, name, reason }；reason：empty 空的（全是空白也算）、long 太長

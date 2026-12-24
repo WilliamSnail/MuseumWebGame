@@ -31,7 +31,7 @@ function rail(x) {
 
 export function lobbyPhone(x) {
   const t0 = x.todo(), draw = { now: nowCard(t0), next: nextCard(t0), rail: rail(x.stats()) };
-  const box = h("div", { class: "l2 lp" }, h("div", { class: "l2-strips" }, x.strips), x.live, draw.now, draw.next, h("div", { class: "lp-body" }, h("div", { class: "l2-mapbox" }, x.map), draw.rail));
+  const box = h("div", { class: "l2 lp" }, h("div", { class: "l2-strips" }, x.strips), x.live, draw.now, draw.next, x.pet, h("div", { class: "lp-body" }, h("div", { class: "l2-mapbox" }, x.map), draw.rail));
   box._redraw = () => { const t = x.todo(), n = { now: nowCard(t), next: nextCard(t), rail: rail(x.stats()) }; Object.keys(n).forEach(k => { draw[k].replaceWith(n[k]); draw[k] = n[k]; }); };
   return box;
 }
