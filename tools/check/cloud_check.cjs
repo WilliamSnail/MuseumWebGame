@@ -34,7 +34,7 @@ const PLAYS = {
 };
 const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 // 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量（12-24 全部跑：第 6 台 24 分鐘被停掉；最慢那台比平均慢約壹成五）
-const SEC = 62, LONG = 20, TOP = 13; // 超過 LONG 分鐘才多開一台；全部的流程同時只有 20 台，最多開到 TOP
+const SEC = 62, LONG = 21, TOP = 13; // 超過 LONG 分鐘才多開一台（13 台平均約 20 分鐘，壓不到 20 以下）；全部的流程同時只有 20 台，最多開到 TOP
 const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
