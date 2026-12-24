@@ -441,6 +441,11 @@ export const ART = (() => {
       (defs ? `<defs>${defs}</defs>` : "") + pre + `<g class="f-breathe" style="transform-origin:100px 186px">${b.fig}</g></svg>`;
   }
   const headTop = (pick, o = {}) => build(pick, { custom: o.custom, fit: o.fit, silhouette: 1 }).headTop;
+  // 只畫壹頂帽子（列表、換帽子用）：照帽子的高度取景，正方形。眼鏡、圍巾這類不是戴在頭頂的，畫戴著的佩佩
+  const hatPic = name => {
+    const H = hatOf(name); if (!H.h) return frog({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: name, 姿勢: "站著" }, { noBg: true });
+    const m = Math.max(H.h + 30, 104); return svgOpen(`${100 - m / 2} ${118 - m} ${m} ${m}`, name) + H.svg(100) + "</svg>";
+  };
   // 帽子底邊中心與縮放：倒立時帽子放在右邊地上
   const hatSpot = (pick, o = {}) => build(pick, { custom: o.custom, fit: o.fit, silhouette: 1 }).hat;
 
@@ -793,6 +798,10 @@ export const ART = (() => {
     cultureSeal: `<path d="M3.5 3.5h13.2l-.2 4.4 4 .2v12.4h-17z" fill="#C63D2F" stroke="${CK}" stroke-width="1.1" stroke-linejoin="round"/>` +
       `<path d="M5.6 5.6h9.4l.2 4.2h3.2v8.6H5.6z" fill="none" stroke="#F7EBD0" stroke-width=".9" stroke-linejoin="round"/>` +
       `<path d="M7.8 8.6h5M7.8 12.2h2M7.8 14.4h7.6M7.8 16.4h5" stroke="#F7EBD0" stroke-width="1" stroke-linecap="round"/><path d="M16.9 7.6l1-.9M19 8.3l.9-.6" stroke="#8E241A" stroke-width=".8" stroke-linecap="round"/>`,
+    // 帽布：剪了鋸齒邊的壹塊紫紅色厚布，右下角翻起來，邊上有縫線（造帽子、修帽子用，決定 0231）
+    hatCloth: `<g transform="rotate(-7 12 12)"><path d="M3.2 3.2L4.67 1.85L6.13 3.2L7.6 1.85L9.07 3.2L10.53 1.85L12 3.2L13.47 1.85L14.93 3.2L16.4 1.85L17.87 3.2L19.33 1.85L20.8 3.2L22.15 4.67L20.8 6.13L22.15 7.6L20.8 9.07L22.15 10.53L20.8 12L22.15 13.47L20.8 14.93L14.93 20.8L13.47 22.15L12 20.8L10.53 22.15L9.07 20.8L7.6 22.15L6.13 20.8L4.67 22.15L3.2 20.8L1.85 19.33L3.2 17.87L1.85 16.4L3.2 14.93L1.85 13.47L3.2 12L1.85 10.53L3.2 9.07L1.85 7.6L3.2 6.13L1.85 4.67z" fill="#A24C86" stroke="${CK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M4.600 9.600C9 8 14 11.500 19.600 8.800M4.600 15C8.500 13.600 12 16 15 14.700" stroke="#C67BAC" stroke-width="1.500" fill="none" stroke-linecap="round"/><path d="M6 6h12.300M6 6v12.200" stroke="#FFE9C8" stroke-width="1.150" stroke-dasharray="2 1.500" stroke-linecap="round" fill="none"/><path d="M20.8 14.93C16.53 14.03 14.33 15.93 14.93 20.8z" fill="#F0CFE2" stroke="${CK}" stroke-width="1" stroke-linejoin="round"/></g>`,
+    // 帽扣：四個洞的大鈕扣，藍綠色（不用金色，免得跟週章、籌碼像），線打叉、尾巴垂下來
+    hatButton: `<path d="M13 13.500c2.500 2.500 1.500 5 4 6.500s3.500-.5 3.600-2" fill="none" stroke="${CK}" stroke-width="2.200" stroke-linecap="round"/><path d="M13 13.500c2.500 2.500 1.500 5 4 6.500s3.500-.5 3.600-2" fill="none" stroke="#F6E3B4" stroke-width="1.100" stroke-linecap="round"/><circle cx="11" cy="11" r="8.400" fill="#2F7F86" stroke="${CK}" stroke-width="1.100"/><circle cx="11" cy="11" r="5.700" fill="#4FA6A9" stroke="#1F5A60" stroke-width="1"/><path d="M4.700 9.200A6.700 6.700 0 0 1 9.300 4.500" stroke="#C9F0EA" stroke-width="1.300" stroke-linecap="round" fill="none"/><g fill="#173E43"><circle cx="8.900" cy="8.900" r="1.250"/><circle cx="13.100" cy="8.900" r="1.250"/><circle cx="8.900" cy="13.100" r="1.250"/><circle cx="13.100" cy="13.100" r="1.250"/></g><path d="M8.900 8.900l4.200 4.200M13.100 8.900l-4.200 4.200" stroke="#F6E3B4" stroke-width="1.400" stroke-linecap="round"/>`,
   };
   const cicon = name => `<svg viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${CICONS[name] || ""}</svg>`;
   const icon = name => `<svg viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || `<circle cx="12" cy="12" r="4"/>`}</svg>`;
@@ -994,7 +1003,7 @@ export const ART = (() => {
 
   return {
     frog, headTop, pillow, exhibit, exhibitDiffs, floorPlan, icon, stamp, silhouette, COLORS, RARITY_COLORS, TINT,
-    hatSpot, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
+    hatSpot, hatPic, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
     holidayIcon, standDeco, nameCorner, // 第 4 版（11-09，決定 0030）：節日的小圖示、展台裝飾、名牌框
     // 登記表：設計者加新選項時可以直接加一筆（例如 ART.parts.HATS.牛仔帽 = { h: 30, svg: h => "..." }）
     parts: { POSE, MOODS, HATS, AURA, PSIZE, PFILL, PMAT, EXHIBITS, ICONS, BGS, ITEMS, GRAD, SCENES, JOBS, HOL },
