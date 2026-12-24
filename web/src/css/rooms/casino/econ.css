@@ -16,16 +16,12 @@
 .ec-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; background: linear-gradient(180deg, rgba(40,28,20,.92), rgba(24,16,12,.92)); border: 2px solid rgba(231,200,120,.35); cursor: pointer; transition: border-color .15s, transform .15s; }
 .ec-card:hover:not(.off), .ec-card:focus-visible { border-color: #F2D58B; transform: translateY(-2px); outline: none; }
 .ec-card.off { cursor: default; }
-/* 選了壹張：那張亮起來稍微放大，另外兩張退暗（0.3 秒、只演壹次） */
-.ec-card.picked { border-color: #F2D58B; box-shadow: 0 0 0 3px rgba(242,213,139,.28); animation: ec-pickp .3s ease-out 1; }
-.ec-card.dim { opacity: .38; transition: opacity .3s; }
-@keyframes ec-pickp { 40% { transform: scale(1.03); } to { transform: none; } }
 .ec-card.t-steady { border-left: 5px solid #5FA878; }
 .ec-card.t-normal { border-left: 5px solid #D9B04A; }
 .ec-card.t-bold { border-left: 5px solid #A8414A; }
 .ec-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ec-title { font-family: var(--serif); font-size: var(--type-head); color: #FFF1C8; letter-spacing: .03em; overflow-wrap: anywhere; }
-.ec-line { margin: 0; color: rgba(243,238,220,.82); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ec-line { margin: 0; color: rgba(243,238,220,.82); line-height: 1.5; }
 .ec-perk { margin: 0; font-size: var(--type-small); color: rgba(243,238,220,.78); line-height: 1.45; }
 .ec-perk b { color: #F2D58B; }
 .ec-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--type-small); color: rgba(243,238,220,.8); margin-top: auto; }
@@ -50,9 +46,30 @@
 .ec-bar { display: inline-block; width: 64px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; vertical-align: middle; }
 .ec-bar span { display: block; height: 100%; background: #E7C878; }
 
-/* 開拚之後 */
-.ec-run { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; background: linear-gradient(180deg, rgba(40,28,20,.95), rgba(20,14,10,.95)); border: 2px solid rgba(231,200,120,.5); transition: transform 1.2s ease-in, opacity 1.2s ease-in, filter 1.2s ease-in; }
-.ec-run.sinking { transform: translateY(40px); opacity: .2; filter: blur(1.5px); }
+/* ---------- 拚的時候：整頁壹個舞台，不用捲（12-24）。上面是街和現在這句話，中間是撥款和成功率，最下面是按鈕 ---------- */
+.cas-body > .ec-play { flex: 1 0 auto; /* 夠高就剛好壹頁；真的太矮才捲，不切掉 */ gap: 8px; padding: 10px 12px; border: 2px solid rgba(231,200,120,.5); border-radius: 10px; background: linear-gradient(180deg, #2a1c14, #160e0a); }
+.ec-play > * { flex: none; } .ec-play .ec-left { margin-left: auto; flex: none; font-size: var(--type-small); }
+.ec-play > .ec-scene { position: relative; flex: 1 1 0; min-height: 96px; overflow: hidden; border-radius: 8px; border: 1px solid rgba(231,200,120,.35); background: linear-gradient(#0b1524, #24505e 40%); }
+/* 現在這句話：跟荷官的話同壹種紙，最新壹句最大 */
+.ec-say { display: flex; flex-direction: column; justify-content: center; height: 42px; box-sizing: border-box; padding: 6px 12px; border-radius: 8px; background: #fbeecb; color: #2b1b10; box-shadow: 0 3px 10px #0009; } /* 自己壹條，不蓋到房子；高度固定，字變多畫面不會跳 */
+.ec-say p { margin: 0; font-size: var(--type-small); line-height: 1.45; color: #6b5138; overflow-wrap: anywhere; }
+.ec-say p.last { font-size: var(--type-head); font-weight: 700; color: #2b1b10; animation: ec-pop .28s ease-out 1; } .ec-say p:not(.last) { display: none; }
+.ec-scene .ec-ladder { position: absolute; z-index: 1; left: 0; right: 0; bottom: var(--ec-low, 6px); width: 86%; margin: 0 auto; }
+.ec-scene.gl .ec-ladder { width: calc(var(--ec-town, 90%) * .8 + 34px); }
+.ec-scene.gl .ec-dot { width: 34px; height: 34px; background: #160e0ad9; } .ec-scene.gl .ec-dot small { display: none; } .ec-scene.gl .ec-dot.ok { background: #B8913A; }
+.ec-scene.sinking:not(.gl) .ec-ladder { animation: ec-down 1.2s ease-in 1 both; } @keyframes ec-down { to { transform: translateY(40px); opacity: .2; } }
+.ec-desk { display: flex; flex-direction: column; gap: 6px; min-height: 178px; } /* 最長的那種（第 3 關多壹行）也放得下，街的高度才不會跳 */
+.ec-sums { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; } .ec-sums p { margin: 0; color: rgba(243,238,220,.86); } .ec-sums b { font-family: var(--serif); font-size: calc(var(--type-head) * 1.25); color: #FFF1C8; } .ec-sums .ec-np b { font-size: var(--type-head); color: #F2D58B; }
+.ec-play .ec-perk { font-size: var(--type-small); }
+/* 寬又矮的（筆電）：左邊舞台，右邊數字和按鈕。高的照上下排，街才用得到整個寬度 */
+@media (min-width: 900px) and (max-height: 620px) { .ec-play .ec-perk { display: none; } }
+@media (min-width: 900px) and (max-height: 760px) {
+  .cas-body > .ec-play { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.75fr) minmax(230px, 1fr); gap: 8px 14px; }
+  .ec-desk:has(.ec-snext) .ec-perk { display: none; } /* 多壹行的時候先收這行，街的高度才不會跳 */
+  .ec-play > .ec-head { grid-column: 1 / -1; } .ec-play > .ec-scene { grid-row: 2 / 4; grid-column: 1; } .ec-play > .ec-say { grid-area: 2 / 1; z-index: 2; align-self: start; justify-self: start; height: auto; margin: 10px; max-width: min(76%, 30em); } .ec-play > .ec-say p:not(.last) { display: block; } .ec-play > .ec-desk { grid-area: 2 / 2; } .ec-play > .ec-acts { grid-area: 3 / 2; } .ec-desk { gap: 8px; min-height: 0; } /* 筆電：整格都是它的 */
+  .ec-play .ec-sums { flex-direction: column; gap: 4px; } .ec-play .ec-roll { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .ec-play .ec-rbar { grid-row: 2; grid-column: 1 / -1; margin-bottom: 4px; }
+  .ec-play .ec-acts { gap: 8px; } .ec-play .ec-acts .btn { flex: 1 1 0; min-width: 0; margin: 0; padding-left: 8px; padding-right: 8px; } .ec-play .ec-end { flex-direction: column; align-items: flex-start; }
+}
 .ec-ladder { display: flex; align-items: center; gap: 0; padding: 4px 0; }
 .ec-rung { flex: 1; height: 0; border-top: 2px dashed rgba(231,200,120,.35); }
 .ec-rung.on { border-top: 3px solid #E7C878; }
@@ -65,16 +82,15 @@
 .ec-dot.out { animation: ec-out .5s ease-in forwards; }
 @keyframes ec-blink { from { transform: scale(1.25); } to { transform: none; } }
 @keyframes ec-out { to { opacity: .15; } }
-.ec-pend, .ec-next, .ec-risk { margin: 0; color: rgba(243,238,220,.86); }
-.ec-pend b, .ec-next b { color: #FFF1C8; }
-.ec-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ec-pend, .ec-risk { margin: 0; color: rgba(243,238,220,.86); }
 .ec-risk { font-size: var(--type-small); color: #F3C8A8; }
 .ec-acts { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: nowrap; }
+/* 頁籤上今天還能拚幾次 */
+.ec-badge { display: inline-block; min-width: 1.5em; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #C8362F; color: #fff; font-size: var(--type-small); line-height: 1.5; text-align: center; }
+.ec-acts .btn { white-space: nowrap; } .ec-acts .ec-back { min-height: 52px; min-width: 50%; margin-left: auto; }
 .ec-acts .ec-stop:disabled { letter-spacing: 0; } /* 「拚經濟中……」比「收手」長，不要擠到下壹行 */
 .ec-acts .ec-more { min-height: 48px; min-width: 40%; background: rgba(20,14,10,.9); border: 2px solid #C9A24E; color: #F2D58B; }
 .ec-acts .ec-stop { min-height: 52px; min-width: 50%; margin-left: auto; font-size: var(--type-head); letter-spacing: .15em; }
-.ec-say { max-height: 140px; }
-.ec-say p { animation: ec-pop .28s ease-out 1; }
 @keyframes ec-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* 擲成功率：條的左邊是成功區、右邊是失敗區；指針掃過去再停住（0.9 秒、只演壹次） */
@@ -84,9 +100,8 @@
 .ec-rbar .ok { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px 0 0 8px; background: #C9A24E; }
 .ec-needle { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border-radius: 2px; background: #FFF8E4; box-shadow: 0 0 6px rgba(0,0,0,.6); animation: ec-sweep .9s cubic-bezier(.3,.7,.4,1) 1 both; }
 .ec-roll.done .ec-needle { animation: none; }
-/* 卡片窄：字放上面壹行，條才夠長 */
-.ec-card .ec-roll { grid-template-columns: minmax(0, 1fr) 3.2em; gap: 6px 8px; padding: 6px 10px; }
-.ec-card .ec-rlab { grid-column: 1 / -1; }
+/* 還沒擲：同壹條，沒有指針，右邊寫百分比。按下去才掃，位置不會跳 */
+.ec-roll.still .ec-rres { color: #FFF1C8; }
 @keyframes ec-sweep { 0% { left: 0; } 55% { left: 100%; } 100% { left: var(--to); } }
 /* 三張卡掃法不同、總長都是 0.9 秒：穩的慢慢壹趟，險的來回晃兩下 */
 .t-steady .ec-needle { animation-name: ec-sweep-s; animation-timing-function: ease-in-out; }
@@ -106,15 +121,15 @@
 @keyframes ec-rise { from { opacity: 0; transform: translateY(8px); } 25% { opacity: 1; transform: none; } 70% { opacity: 1; } to { opacity: 0; transform: translateY(-10px); } }
 
 /* 拚到頂：整個框亮壹圈、標題旁跳出字 */
-.ec-run.topfx { border-color: #F2D58B; animation: ec-glow 1s ease-out 1 both; }
+.ec-play.topfx { border-color: #F2D58B; animation: ec-glow 1s ease-out 1 both; }
 @keyframes ec-glow { from { box-shadow: 0 0 0 0 rgba(242,213,139,.75); } to { box-shadow: 0 0 0 14px rgba(242,213,139,0); } }
 .ec-topfx { margin-left: auto; flex: none; color: #FFE7A0; font-family: var(--serif); font-size: var(--type-head); animation: ec-blink .5s ease-out 1 both; }
 
 /* 結束 */
-.ec-end { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,.3); }
+.ec-end { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 52px; padding: 8px 14px; border-radius: 10px; background: rgba(0,0,0,.3); }
 .ec-end.k-stop { border-left: 4px solid #E7C878; }
 .ec-end.k-bust, .ec-end.k-fail { border-left: 4px solid #8A5A5E; }
-.ec-lost { margin: 0; color: rgba(243,238,220,.6); }
+.ec-lost { margin: 0; color: rgba(243,238,220,.85); }
 .ec-lost s { font-size: var(--type-head); }
 .ec-world { margin: 0; color: #F2D58B; }
 /* 收手：「撥款」章蓋下去（0.32 秒、只演壹次），數字再從 0 跳上去 */
@@ -156,13 +171,18 @@
   .ec-pick .btn, .ec-pick button { min-height: 40px; padding: 0 12px; letter-spacing: 0; }
   .ec-card { padding: 8px 10px; gap: 3px; }
   .ec-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-  .ec-line { -webkit-line-clamp: 1; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
   .ec-meta { gap: 2px 10px; }
   .ec-mk { display: none; }
-  .ec-dot { width: 34px; height: 34px; }
-  .ec-dot.now { width: 42px; height: 42px; }
-  .ec-roll { grid-template-columns: minmax(0, 1fr) 3.2em; gap: 6px 8px; padding: 6px 10px; }
-  .ec-rlab { grid-column: 1 / -1; }
+  .ec-dot { width: 34px; height: 34px; } .ec-dot.now { width: 42px; height: 42px; } .ec-scene.gl .ec-dot { width: 28px; height: 28px; } .ec-scene.gl .ec-dot.now { width: 32px; height: 32px; }
+  .cas-body > .ec-play { padding: 8px; gap: 6px; } .ec-play .ec-perk { display: none; } .ec-desk { gap: 4px; }
+  /* 手機：高度留給街。那句話只留最新壹句，錢排壹行，成功率也壹行 */
+  .ec-say p.last { font-size: var(--type-body); }
+  .ec-sums { flex-wrap: nowrap; gap: 6px; } .ec-sums p { flex: 1; font-size: var(--type-small); line-height: 1.35; } .ec-sums p > span:first-child { display: block; }
+  .nb-casino .cas-body[data-tab="econ"]:has(> .ec-play) { padding-bottom: 8px; }
+  .ec-play .ec-snext { font-size: var(--type-tiny); line-height: 1.3; white-space: nowrap; }
+  .ec-play .ec-roll { grid-template-columns: auto minmax(0, 1fr) 2.6em; } .ec-play .ec-rlab { grid-column: auto; } .ec-play .ec-risk { font-size: var(--type-small); line-height: 1.4; } .ec-play > .ec-say { height: 54px; } .ec-play .ec-head .ec-left { display: none; } .ec-play > .ec-desk { height: 155px; min-height: 0; } .ec-scene .ec-dot small { display: none; } .ec-play .ec-roll { padding: 3px 10px; } .ec-play .ec-end { min-height: 0; height: 100%; box-sizing: border-box; align-content: center; } .ec-play .ec-acts .btn { min-height: 46px; } .ec-acts .btn { letter-spacing: 0; padding-left: 8px; padding-right: 8px; }
+  .nb-casino .ec-badge { margin-left: 2px; min-width: 1.35em; padding: 0 3px; font-size: var(--type-tiny); }
+  .ec-roll { grid-template-columns: minmax(0, 1fr) 3.2em; gap: 6px 8px; padding: 6px 10px; } .ec-rlab { grid-column: 1 / -1; }
 }
 
 /* 點壹下跳過（12-19）：跳過以後這壹段的動畫全部關掉，直接是最後的樣子；結果還是伺服器回的 */

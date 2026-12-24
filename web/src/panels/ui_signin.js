@@ -21,6 +21,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
 import { capOut } from "../../../shared/social/caps.js";
+import { addDays } from "../../../shared/core/logic_base.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
 import { NET } from "../core/net_firebase.js";
@@ -34,6 +35,15 @@ const dow = d => { const [y, m, dd] = d.split("-").map(Number); return new Date(
 const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const dayLabel = d => `${md(d)}（週${WD[dow(d)]}）`;
 const canSign = () => !!P && !isFree(P);
+// 明天起最近的幾個節日（趣味節日也算，壹天壹行）
+function soonDays(today, n) {
+  const out = [];
+  for (let i = 1; i <= 90 && out.length < n; i++) {
+    const date = addDays(today, i), hol = holidayOf(date), fun = funDaysOf(date);
+    if (hol) out.push({ date, name: holName(hol) }); else if (fun.length) out.push({ date, name: fun.map(x => x.name).join("、"), fun: true });
+  }
+  return out;
+}
 const holName = hol => hol.dayName && hol.dayName !== hol.name ? `${hol.name}・${hol.dayName}` : hol.name;
 
 // ---------- 東西的小圖 ----------
@@ -265,8 +275,14 @@ export function openCalendar(o = {}) {
       h("p", { class: "sg-det-s" }, x ? `簽到了：累計第 ${x.n} 次（七天壹輪的第 ${x.k} 天）` : sel > today ? "還沒到。" : sel === today ? (canSign() ? "今天還沒簽到。" : SIGNIN_TEXT.freeMode) : "這天沒簽到。"),
       hs.length ? hs.map(hh => holidayBox(hh, today, {})) : fs.length ? null : h("p", { class: "sg-det-n" }, "這天沒有節日。"),
       fs.length ? funBox(fs) : null,
-      sel === today && canSign() && !x ? btn([icon("check"), " ", SIGNIN_TEXT.sign], () => { m.close(); openSignin(); }, "primary sg-cal-sign") : null,
-      makeupBox(sel));
+      makeupBox(sel), // 今天的「蓋章簽到」只放最下面那壹顆：每種大小都看得到，不要同時兩顆（12-24）
+      soonBox());
+    // 電腦：右邊的空位放接下來的節日，點了就看那天（手機照舊只有日曆下面那行「下壹個節日」）
+    function soonBox() {
+      const list = soonDays(today, 6);
+      return list.length ? h("div", { class: "sg-soon" }, h("h4", null, "接下來的節日"), h("ul", null, list.map(d => h("li", null, h("button", { type: "button", class: "sg-soon-b" + (d.date === sel ? " on" : ""), onClick: () => { sel = d.date; y = +sel.slice(0, 4); mo = +sel.slice(5, 7); draw(); } },
+        h("span", { class: "sg-soon-d" }, dayLabel(d.date)), h("b", null, d.name), d.fun ? h("i", { class: "sg-soon-f" }, "趣") : null, h("small", null, `還有 ${daysBetween(today, d.date)} 天`)))))) : null;
+    }
     const legend = h("p", { class: "sg-legend" }, h("span", { class: "lg on" }, "蓋章＝簽到了"), h("span", { class: "lg today" }, "框起來＝今天"), h("span", { class: "lg hol" }, "有字＝節日（點了看活動）"), h("span", { class: "lg fun" }, "趣＝趣味節日（只是好玩，沒有獎勵）"),
       nh ? h("span", { class: "lg next" }, nh.date === today ? `今天是${holName(nh.holiday)}` : `下壹個節日：${nh.holiday.name} ${md(nh.date)}（還有 ${daysBetween(today, nh.date)} 天）`) : null);
     // 補簽（翊文 11-11）：這週沒簽到、已經過去的那天
