@@ -3,7 +3,7 @@
 .crate-hp::before { content: ""; position: absolute; inset: 1px auto 1px 1px; width: calc((100% - 2px) * var(--hp)); border-radius: 4px; background: var(--hpc); transition: width .3s; }
 .crate-hp > b, .crate-hp > em { position: relative; font: 700 var(--type-small)/16px var(--crate-sans); font-style: normal; white-space: nowrap; text-shadow: 0 0 2px #000, 0 1px 2px #000; } .crate-hp small { font-size: var(--type-tiny); font-weight: 700; } .crate-hp s { opacity: .8; text-decoration: none; } .crate-hp-to { font-style: normal; margin: 0 1px; }
 .crate-hpd { display: none; }
-.crate-hp.low { --hpc: #ffd257; background: #4a1208; box-shadow: inset 0 0 0 2px #ffd257, 0 1px 2px #000a; } .crate-hp.low > b, .crate-hp.low > em { color: #ffe9a0; } .crate-hp.low > em { color: #ffd257; }
+.crate-hp.low { --hpc: #ffd257; background: #4a1208; box-shadow: inset 0 0 0 2px #ffd257, 0 1px 2px #000a; } .crate-hp.low > b, .crate-hp.low > em { color: #ffe9a0; } .crate-hp.low > em { position: absolute; left: 5px; color: #5a0f06; text-shadow: none; font-weight: 900; }
 .crate-hp.squat { background: #2b2624; box-shadow: none; outline: 1px dashed #b8aa98; outline-offset: -1px; color: #d8ccba; }
 .crate-hp.less { animation: crate-hpless .5s 2; } .crate-hp.more { animation: crate-hpmore .5s 2; } @keyframes crate-hpless { 40% { transform: scale(1.14); box-shadow: 0 0 0 2px #fff, 0 0 10px #ff5a3c; } } @keyframes crate-hpmore { 40% { transform: scale(1.14); box-shadow: 0 0 0 2px #fff, 0 0 10px #8ff0b0; } }
 /* 場地上：腳邊那顆。名字、看懂了接在同壹張後面 */

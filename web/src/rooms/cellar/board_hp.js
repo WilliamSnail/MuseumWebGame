@@ -18,6 +18,6 @@ export function hpKeep(again) {
 const said = (n, max, v) => (v.from != null ? [h("s", null, String(v.from)), h("i", { class: "crate-hp-to" }, "→"), String(n)] : [String(n), h("small", null, "／" + max)]);
 export function hpTag(u, v, cls = "") {
   const tone = v.n <= 0 ? "squat" : v.n === 1 && u.hpMax > 1 ? "low" : v.n < u.hpMax ? "hurt" : "", ch = v.from == null ? "" : v.n < v.from ? " less" : " more";
-  return h("span", { class: `crate-hp ${tone}${ch} ${cls}`, style: { "--hp": Math.max(0, v.n) / u.hpMax } }, tone === "low" ? h("em", null, "！") : null, h("b", null, said(v.n, u.hpMax, v)), h("span", { class: "crate-hpd" }, ...Array.from({ length: u.hpMax }, (_, i) => h("i", { class: i < v.n ? "" : "off" }))));
+  return h("span", { class: `crate-hp ${tone}${ch} ${cls}`, style: { "--hp": Math.max(0, v.n) / u.hpMax } }, tone === "low" ? h("em", null, "!") : null, h("b", null, said(v.n, u.hpMax, v)), h("span", { class: "crate-hpd" }, ...Array.from({ length: u.hpMax }, (_, i) => h("i", { class: i < v.n ? "" : "off" }))));
 }
 export const hpMini = u => h("span", { class: "crate-hpm " + hpTone(u) }, `${Math.max(0, u.hp)}／${u.hpMax}`);
