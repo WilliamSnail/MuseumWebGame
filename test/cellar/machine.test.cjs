@@ -64,6 +64,9 @@ T("「撞開」那壹格：旁邊只有拉桿就換成拉，寫會壓到幾個�
   t.round = 1; assert.strictEqual(slot(t).k, "shove"); assert.ok(!slot(t).many); const c = mk(); c.round = 1; assert.deepStrictEqual([slot(c).k, slot(c).ok, slot(c).why], ["machine", false, G.BD_TEXT.why.later]); pull(s); assert.strictEqual(slot(s).k, "shove", "拉完了就變回撞開"); assert.strictEqual(slot(mk({}, { p1: [0, 0] })).k, "shove");
   const big = mk({ foes: [{ id: "f", foe: "f3g", hard: 1, x: 4, y: 2 }] }); big.round = 1; G.bdGet(big, "p1").pw = 1; assert.strictEqual(slot(big).why, G.BD_TEXT.why.heavy, "都不能用的時候，旁邊的牠先講");
 });
+T("畫面上的字：數字填好、不說是誰弄的，教的那兩句手機壹行放得下", () => {
+  for (const k of ["lever", "machine", "armed"]) { const l = G.bdMachTip(k); assert.strictEqual(l.length, 2); assert.ok(!/[{}]|undefined/.test(l.join()), l.join()); } assert.ok(G.bdMachTip("machine")[1].includes("−" + N.hang)); assert.ok(G.bdMachTip("lever")[1].includes(`第 ${N.from} 回合`)); ["machine", "armed"].forEach(k => assert.ok([...G.bdTip(k)].length <= 22, k)); Object.values(G.BD_TEXT.machine).forEach(t => assert.ok([...t].length <= 22, t));
+});
 T("試算不會動到真的那壹場；整場存成 JSON 再打開，結果壹樣", () => {
   const s = mk(), was = JSON.stringify(s), c = G.bdCopy(s); pull(c); G.bdEnd(c, "me"); assert.strictEqual(JSON.stringify(s), was); G.bdOptions(s, "me", "p1"); assert.strictEqual(JSON.stringify(s), was); pull(s); const back = JS(s); G.bdEnd(s, "me"); G.bdEnd(back, "me"); assert.deepStrictEqual(JS(back), JS(s)); assert.ok(!("machine" in G.bdNew({ map: flat(), start: [3, 7], players: [{ id: "me", san: 50, skills: {} }], crew: [] })), "沒有機關的地方不多這壹欄");
 });

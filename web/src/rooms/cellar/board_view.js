@@ -299,6 +299,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     for (const [id, m] of handAt) if (on(m, 0.6)) { const t = s.things.find(x => x.id === id); return { thing: t, by: t.held }; }
     const l = lampGroup.children.find(m => m.userData.lamp && on(m, 0.5)); if (l) return { lamp: l.userData.lamp }; // 燈畫得比那壹格高：先問燈，不然會說成後面那壹格的東西
     const p = pick(px, py), t = p && (p.thing || (p.unit && s.things.find(x => x.held === p.unit.id && !x.gone))); if (t && !p.near) return { thing: t, by: t.held || null }; if (p && p.unit && !p.near) return p.unit.side === "foe" ? { foe: p.unit } : null;
+    // 拉桿：站在柱子上，比那壹格高。後面那格現在走得過去的，就還是走過去
+    if (view.machine && !(p && p.can && !p.near)) { const l = view.machine.levers.find(({ g }) => { const [x, y] = at(0, 0, 0, g.getWorldPosition(w)); return Math.abs(px - x) <= cw * 0.5 && py <= y + cw * 0.5 && py >= y - cw * 0.75; }); if (l) return { lever: l.at }; }
     const d = decor.children.find(m => on(m, 0.86)); return d ? { decor: d.userData.art, at: [d.userData.cell.x, d.userData.cell.y] } : null;
   }
 
