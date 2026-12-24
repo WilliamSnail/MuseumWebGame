@@ -172,13 +172,13 @@ export function capProgress(P, id, ctx) {
 function capGive(P, it, x) {
   const c = capBox(P), again = ownsLimited(P, it.id);
   const events = again ? [] : grantLimited(P, it.id, capIsDate(x.day) ? x.day : null).events; // 已經有的不叫 grantLimited：它會換成靈感
-  if (again) hatRefill(P, it.opt); else hatAdd(P, it.opt); // 手上可能已經有別人送的：加上去，不要蓋掉
+  const hat = again ? hatRefill(P, it.opt) : hatAdd(P, it.opt); // 手上可能已經有別人送的：加上去，不要蓋掉
   if (it.deed === "talk") c.talk = [];
   if (it.deed in CAP_COUNTS) c[it.deed] = 0;
   if (it.deed === "late" || it.deed === "hold") delete c.hold[it.stock];
   delete c.base[it.id];
   if (it.deed === "stock") c.base[it.id] = capShares(x, it);
-  return { id: it.id, again, events };
+  return Object.assign({ id: it.id, again, events }, hat && hat.on ? { on: hat.on } : null); // on：補滿的是戴在頭上那頂（哪個長相），手上沒有多
 }
 export function capCheck(P, ctx) {
   if (!P || isFree(P)) return [];

@@ -266,6 +266,8 @@ T("九頂剩最後壹次：不算還能用，再做到就多壹頂新的，舊�
   assert.strictEqual(again(), 1); assert.strictEqual(sum(ON, P), 2, "多壹頂，不是把那頂補滿"); assert.deepStrictEqual(J(ON.hatList(P, CAP).map(x => [x.d === 100, x.last])), [[true, false], [false, true]]); assert.strictEqual(again(), 0, "新的還能用，不再給");
   assert.strictEqual(ON.hatSpend(P, ON.hatList(P, CAP)[0].id), null, "不是剩最後壹次的不歸這支管"); const r = ON.hatSpend(P, a.id); assert.deepStrictEqual(J(r), { name: CAP, from: 1, to: 0, last: true, noFix: true }, "結算 got.worn 的壹筆"); assert.strictEqual(ON.hatOf(P, k).d, 0); assert.strictEqual(ON.hatOf(P, k).last, false); assert.strictEqual(ON.hatSpend(P, a.id), null);
   P.hats.list.find(x => x.d === 100).d = 0; assert.strictEqual(again(), 1); assert.strictEqual(sum(ON, P), 2, "都壞了：補滿壹頂");
+  { const S = bag(open(ON, fresh(), CAP), 1), give = () => { S.cellar.how = {}; S.caps.talk = ["a", "b", "c"]; return ON.capCheck(S, ctx)[0]; }; S.limited.got[CAP_ID] = DAY; ON.hatAdd(S, CAP, 100); const key = make(ON, S, CAP).key; S.hats.list[0].d = 0;
+    assert.strictEqual(give().on, key, "補滿的是頭上那頂：卡片不能叫人去手作坊戴上"); assert.strictEqual(ON.hatsInHand(S, CAP).length, 0); S.hats.list[0].d = 0; ON.hatAdd(S, CAP, 0); assert.strictEqual(give().on, undefined, "手上也有壞的：先補手上那頂"); }
 });
 T("送禮：剩最後壹次跟著走，送來送去不會變回能做", () => {
   const A = bag(open(ON, fresh(), CAP), 1), B = fresh(); ON.hatAdd(A, CAP, 30); const k = make(ON, A, CAP).key, g = ON.takeGift(A, { kind: "pepe", key: k }).gift; assert.strictEqual(g.last, true); assert.strictEqual(ON.cleanGiftItem(J(g)).last, true);
