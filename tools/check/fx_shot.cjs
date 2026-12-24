@@ -2,6 +2,7 @@
 // 用法：npm run cloud -- ui --screens 立體動畫 --photos 照片資料夾（在 GitHub 上跑，不佔這台）；只跑幾種：--screens 立體動畫:展廳亮燈
 //       本機：node tools/check/fx_shot.cjs [--only 展廳亮燈] [--url http://localhost:5173] [--out 照片資料夾]
 // 沒有顯示卡的機器遊戲會自動不演：這裡假裝有，再讓時間一格一格走，慢的機器照到的時間點也一樣。所以速度不能用這支量，要在有顯示卡的電腦上量
+// 全部照會排隊（heavy.cjs）
 // 加一種：CASES 加一行
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", "..");
 const PC = ["電腦", 1366, 650, 0], BIG = ["大電腦", 1707, 850, 0], PH = ["手機", 375, 740, 1], SMALL = ["小手機", 360, 640, 1];
@@ -30,6 +31,7 @@ module.exports = { CASES };
 if (require.main !== module) return;
 
 const U = require("./ui_check.cjs"), sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/立體動畫")), only = arg("--only", ""); fs.mkdirSync(out, { recursive: true });
+if (!only) { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("立體動畫照相"); }
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
 const HOOK = `(()=>{window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
 const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};
