@@ -17,7 +17,7 @@ import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
 import { enliven } from "../ui_curio.js";
 import { colorGame } from "../ui_rooms_collect.js";
-import { hatCard, hatMat, hatMatShort } from "./workshop_hat.js";
+import { hatCard, hatMat, hatMatShort, hatOnlyPic, hatStage } from "./workshop_hat.js";
 import { giftMini, hatStock, makePlan, readyHat, stockCorner, stockMini } from "./workshop_stock.js";
 import { CAT_ICON, afraidBar, afraidText, benchStage, cellarFxBox, quietGo, rarityRanges } from "./workshop_parts.js";
 
@@ -146,6 +146,7 @@ SCREENS.workshop = (root, params) => {
     else if (open) { if (word) lines.push(h("em", { title: fx.map(f => f.where + "：" + f.text).join("；") }, word)); if (big && fx[0]) lines.push(h("small", { class: "wb-say" }, fx[0].text.replace(/^[^：]{2,4}：/, () => ""))); }
     else lines.push(h("small", { class: "wb-need" }, icon("lock"), h("span", null, st.state === "buy" ? `花 ${st.cost} 靈感解鎖` : st.state === "forbidden" ? `禁忌：神話 ${o.myth}` : st.text)));
     const art = cat === ROLLED ? h("span", { class: "wb-a orb" }, h("i", { style: { "--c": open ? RCOLOR[name] : "#a89a80" } }))
+      : cat === "帽子" ? h("span", { class: "wb-a hat" }, hatOnlyPic(name)) // 帽子頁只畫帽子（翊文 12-24：「格子也改」）；鎖著的塗黑寫在 css
       : h("span", { class: "wb-a", html: open ? frogHTML(preview) : ART.frog(preview, { silhouette: true }) });
     const card = h("button", { type: "button", role: "option", "aria-selected": String(on), "aria-label": `${cat}：${name}${open ? (stock ? `（${stockCorner(stock)}）` : left === null ? "" : left ? `（材料剩 ${left} 份）` : "（材料用完了）") : "（" + (st.text || "鎖住") + "）"}`,
       class: "wb-c" + (on ? " on" : "") + (open ? "" : " lock") + (st.state === "buy" ? (st.ok ? " buy" : " buy short") : "") + (blocked ? " afraid" : "") + (left === 0 || (stock && stock.cap && !stock.use) ? " out" : "") + (name.length > 6 ? " long" : "") + (o.forbidden ? " forbidden" : ""), dataset: { name } },
@@ -207,9 +208,10 @@ SCREENS.workshop = (root, params) => {
   const drawHat = () => {
     const on = tab === "帽子";
     tray.classList.toggle("hats", on); hatSide.replaceChildren(); $$(".wb-hat", cards).forEach(x => x.remove()); // 視窗從手機寬拉成電腦寬時，插在格子裡的那張要收掉
-    if (!on) return;
+    if (!on) { hatStage(null); return; }
     const name = look || pick.帽子, card = hatCard(name, { pick, onUnlock: () => unlockHat(name), redraw: () => keepAt(name, () => { drawMake(); drawCards(); }) }), at = $$(".wb-c", cards).find(x => x.dataset.name === name);
     if (narrow.matches && at) at.after(card); else hatSide.append(card);
+    hatStage(card, name);
   };
   const drawCards = () => {
     const names = allOpts(tab).filter(n => shown(tab, n)), game = tab === "顏色", big = names.length + (game ? 1 : 0) <= BIG_MAX;
@@ -225,7 +227,7 @@ SCREENS.workshop = (root, params) => {
     more.replaceChildren(...[isRolled(tab) ? h("p", { class: "card-note" }, `稀有度不能選：按「做」之後擲 d100，01 是完美作品、${NUM.fumbleFrom}–100 是失敗作。可以花心情把骰子壓低。`) : null].filter(Boolean));
     drawHat();
   };
-  narrow.addEventListener("change", drawHat); UI.cleanup.push(() => narrow.removeEventListener("change", drawHat));
+  narrow.addEventListener("change", drawHat); UI.cleanup.push(() => narrow.removeEventListener("change", drawHat), () => hatStage(null));
   cards.addEventListener("keydown", e => {
     if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
     const all = $$(".wb-c", cards), i = all.indexOf(document.activeElement);

@@ -61,6 +61,7 @@ const STEPS = [
   ["手作坊的帽子庫存（按「做」用哪一頂、先造再做、做不了的原因、總開關沒開照舊，12-24）", ["test/web/hat_stock.test.cjs", "test/web/hat_crew.test.cjs", "test/web/hat_swap_ui.test.cjs", "test/web/hat_keep.test.cjs"]],
   ["地下的地圖可以轉（八個角度每一格都點得中、後牆會變矮、沒轉和手機跟以前一樣，12-24）", ["test/web/board_turn.test.cjs"]],
   ["地下的立體寶箱（打開以前三種一模一樣、蓋子掀起來才說裡面是什麼、開過就一直開著，12-24）", ["test/web/board_chest.test.cjs"]],
+  ["只有帽子的平面圖（每頂量過大小、看起來差不多大、說明卡按了有動作，12-24）", ["test/web/hat_fit.test.cjs"]],
   ["地下的舊帽子變立體（每種招都有動作、最多 1.2 秒、離開會釋放、觸手停手就停，12-24）", ["test/web/hats3d.test.cjs"]],
   ["每週劇情（任務、獎勵、週章、換日換週、書、劇情線、備用週）", ["test/story/story.test.cjs"]],
   ["幕（照順序演、補演、until 以後收進圖書館、名牌空了又回來、值班欄、等幕的書、壞資料）", ["test/story/scenes.test.cjs"]],

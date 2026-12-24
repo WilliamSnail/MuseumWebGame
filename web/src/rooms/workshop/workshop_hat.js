@@ -1,6 +1,9 @@
 // ================================================================
 //  手作坊的帽子說明（12-24 翊文）：點哪壹頂就寫哪壹頂——樣子、來歷、在地下會什麼、材料剩幾份、用掉以後怎麼再拿到。
 //  鎖著的也看得到。電腦在抽屜右邊壹直開著；手機插在點的那壹排下面（css 的 dense 會把後面的往前補滿）。
+//  上面的小展示窗只有那頂帽子，不畫佩佩（12-24 翊文）：能用立體的就放 hat_show_3d.js，會動；不能用、關掉動畫的放平面圖。
+//    hatStage(卡, 帽子)  卡放進畫面以後叫，把立體的帽子放進窗子；hatStage(null) 收掉
+//    hatOnlyPic(帽子)    格子上的平面圖：每頂看起來壹樣大
 //  帽子的字在 shared/core/systems_text.js 的 LIMITED_TEXT、NEW_OPTION_TEXT、HAT_LORE；地下的本事讀 shared/cellar/crew.js 的 crewPartFx。
 // ================================================================
 import { LIMITED_ITEMS, NUM } from "../../../../shared/core/config.js";
@@ -9,9 +12,10 @@ import { isCapMat, isFree, unlockState } from "../../../../shared/core/logic.js"
 import { cellarPartFx } from "../../../../shared/core/systems.js";
 import { crewPartFx } from "../../../../shared/cellar/crew.js";
 import { capProgress } from "../../../../shared/social/caps.js";
-import { ART } from "../../core/art.js";
-import { P, frogHTML } from "../../core/ui_core.js";
-import { btn, h, icon } from "../../core/ui_dom.js";
+import { P } from "../../core/ui_core.js";
+import { $, btn, h, icon, snd, stillMotion } from "../../core/ui_dom.js";
+import { HAT_EVEN, hatSvg } from "../../core/ui_hat.js";
+import { gpuOk } from "../../fx/gl_ok.js";
 import { capsContext } from "../../panels/ui_caps.js";
 import { giftBox, hatStock, stockBox } from "./workshop_stock.js";
 
@@ -33,8 +37,24 @@ const FX_ICON = {
   calendar: "明年壹定", hammer: "還沒做好", hourglass: "講太快 懶得動", flag: "撐住", peak: "山不能倒",
 };
 const fxIcon = t => Object.keys(FX_ICON).find(k => FX_ICON[k].split(" ").includes(t.name)) || (t.cost ? "minus" : "sparkle");
-const fxRow = (ic, name, say, n, cost) => h("li", { class: cost ? "cost" : null }, h("i", { class: "wb-fxi" }, icon(ic)),
-  h("div", null, h("b", null, name), n ? h("em", null, `壹趟 ${n} 次`) : null, h("span", null, say)));
+const fxRow = (ic, name, say, n, cost, onPlay) => { const row = [h("i", { class: "wb-fxi" }, icon(ic)), h("div", null, h("b", null, name), n ? h("em", null, `壹趟 ${n} 次`) : null, h("span", null, say))]; return h("li", { class: cost ? "cost" : null }, onPlay ? h("button", { type: "button", class: "wb-fxb", title: `看「${name}」的動作`, onClick: onPlay }, row, h("i", { class: "wb-play", "aria-hidden": "true" })) : h("div", { class: "wb-fxb" }, row)); };
+
+// ---------- 小展示窗 ----------
+// 本事 → 地下發動時演的那壹段（board_caps.js、board_hats.js）。沒寫到的沒有動作
+export const FX_ACT = { 擋壹下: "cap", 全隊鼓勁: "rally", 放燈: "lamp", 再動壹次: "encore", 丟瓜子: "seeds", 大力推: "big", 真的嗎: "ask", 重擲: "reroll", 先開口: "blurt", 會反省: "sorry", 關不掉: "auto", 買越多: "bulk", 護著大家: "peak", 山不能倒: "quake", 肚子大: "heavy", 明年壹定: "ready", 還沒做好: "notyet" };
+const can3d = () => gpuOk() && !stillMotion();
+let show = null;
+export const hatOnlyPic = name => (name === "沒有" ? h("img", { class: "wb-rack", src: "/cellar_board/prop-hat-stand.webp", alt: "", draggable: "false" }) : h("span", { class: "wb-flat", html: hatSvg(name, HAT_EVEN.w, HAT_EVEN.h, HAT_EVEN) }));
+export function hatStage(card, name) {
+  const box = card && $(".wb-hp", card);
+  if (!box || name === "沒有" || !can3d()) { if (show) show.hatShowEnd(); return; }
+  import("./hat_show_3d.js").then(m => { show = m; if (box.isConnected) return m.hatShow(box, name, { lock: card.classList.contains("lock") }); }).catch(() => {}); // 載不到：平面圖還在
+}
+const playHat = key => { if (show) { snd("click"); show.hatShowAct(key); } };
+function hatWindow(name, open, key) {
+  const bare = name === "沒有", tap = open && !bare && can3d(), inside = [bare ? hatOnlyPic(name) : [h("img", { class: "wb-plinth", src: "/workshop/hat-plinth.webp", alt: "", draggable: "false" }), h("span", { class: "wb-flat", html: hatSvg(name, 80, 70) })]];
+  return tap ? h("button", { type: "button", class: "wb-hp", "aria-label": `看「${name}」動壹下`, onClick: () => playHat(key) }, inside) : h("div", { class: "wb-hp" + (bare ? " bare" : ""), "aria-hidden": "true" }, inside);
+}
 
 function matRow(m) {
   const pips = !m.note && m.n !== null && m.need > 1, more = m.note || "";
@@ -53,16 +73,15 @@ function againRow(name) {
 // o.pick：現在展台上那隻；o.onUnlock：按「解鎖」；o.redraw：造了、修了、挑了以後重畫
 export function hatCard(name, o) {
   const st = unlockState(P, "帽子", name), open = st.state === "open", bare = name === "沒有", m = hatMat(name), stock = hatStock(name) ? stockBox(name, o) : giftBox(name, o), lore = hatLore(name);
-  const look = Object.assign({}, o.pick, { 帽子: name });
-  const fx = crewPartFx("帽子", name), home = cellarPartFx("帽子", name).filter(f => f.where === "館內");
+  const fx = crewPartFx("帽子", name), home = cellarPartFx("帽子", name).filter(f => f.where === "館內"), keyOf = t => (open && can3d() ? FX_ACT[t.name] : null), first = fx.map(keyOf).find(Boolean), count = stock && $(".wb-sh", stock); // count：「手上幾頂」搬到窗子右邊，整張卡才不會變高
   return h("section", { class: "wb-hat" + (open ? "" : " lock"), "aria-live": "polite", "aria-label": bare ? "不戴帽子" : `${name}的說明` },
-    h("div", { class: "wb-hp", "aria-hidden": "true", html: open ? frogHTML(look) : ART.frog(look, { silhouette: true }) }),
+    hatWindow(name, open, first),
     h("div", { class: "wb-hh" }, h("b", null, bare ? "不戴帽子" : name),
       h("span", null, icon(open ? "check" : "lock"), !open ? "還沒解鎖" : o.pick.帽子 === name ? "現在戴著" : "可以戴")),
-    stock, stock && open && isCapMat(name) ? againRow(name) : null,
+    count, stock, stock && open && isCapMat(name) ? againRow(name) : null,
     lore ? h("p", { class: "wb-hl" }, lore) : bare ? h("p", { class: "wb-hl" }, "點壹頂帽子，看它的來歷和本事。") : null,
     fx.length || home.length ? h("div", { class: "wb-hx" }, h("p", { class: "wb-ht" }, h("span", null, "在地下")),
-      h("ul", null, fx.map(t => fxRow(fxIcon(t), t.name, t.say, t.n, t.cost)), home.map(f => fxRow("lobby", "館內", f.text)))) : bare ? null : h("p", { class: "wb-hz" }, "只是好看，在地下沒有特別的本事。"),
+      h("ul", null, fx.map(t => fxRow(fxIcon(t), t.name, t.say, t.n, t.cost, keyOf(t) ? () => playHat(keyOf(t)) : null)), home.map(f => fxRow("lobby", "館內", f.text)))) : bare ? null : h("p", { class: "wb-hz" }, "只是好看，在地下沒有特別的本事。"),
     m ? matRow(m) : null,
     open ? null : st.state === "buy" ? btn(st.ok ? `花 ${st.cost} 靈感解鎖` : `解鎖要 ${st.cost} 靈感，你有 ${P.insp}`, o.onUnlock, "small primary wb-hu", { disabled: !st.ok }) : h("p", { class: "wb-hk" }, icon("lock"), st.text));
 }
