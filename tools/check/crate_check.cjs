@@ -5,27 +5,21 @@
 // 量：停著重畫幾次、壹次重畫叫幾次顯示卡、進出十次以後的形狀和貼圖、慢 4 倍時走路每秒幾格、壹格多大、最小的按鈕、有沒有出錯。
 // 用的是電腦的顯示卡，不是手機：熱不熱、順不順最後還是要真手機試。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { cdpClose, cdpPage, guardBrowser, spawn } = require("../dev/child.cjs");
+const { openBrowser } = require("./ui_check.cjs");
 const args = process.argv.slice(2), val = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; }, sleep = ms => new Promise(r => setTimeout(r, ms));
 // 氣氛（水在流）只在有人玩的時候每秒 24 格，停手 8 秒就停（gl_kit.js 的 LIVE_SEC、LIVE_FPS）
 // 字和底色的對比（WCAG，正在淡出的數字和畫在銅把手圖上的字量不到，跳過）：壹般的字 4.5、大字（18.7px 粗體或 24px 以上）3。底是圖或半透明的，用疊起來的顏色算
 const CONTRAST = `(()=>{const P=c=>{const m=(c.match(/[\\d.]+/g)||[]).map(Number);return{r:m[0]||0,g:m[1]||0,b:m[2]||0,a:m.length>3?m[3]:1}},L=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)},over=(a,b)=>({r:a.r*a.a+b.r*(1-a.a),g:a.g*a.a+b.g*(1-a.a),b:a.b*a.a+b.b*(1-a.a),a:1});const out=[];for(const e of document.querySelectorAll('.crate *:not(.crate-pop):not(.crate-pick-tabs *)')){if(!e.offsetParent||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const cs=getComputedStyle(e);let stack=[],op=1;for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const s=getComputedStyle(x);op*=+s.opacity;const g=s.backgroundImage.match(/rgba?\\([^)]*\\)/);let b=g&&/gradient/.test(s.backgroundImage)?P(g[0]):P(s.backgroundColor);if(b.a>0)stack.push(b);if(b.a>=1)break}let bg={r:15,g:11,b:14,a:1};for(const b of stack.reverse())bg=over(b,bg);const fg=P(cs.color);fg.a*=op;const f=over(fg,bg),a=L(f),b=L(bg),r=(Math.max(a,b)+.05)/(Math.min(a,b)+.05),px=parseFloat(cs.fontSize),big=px>=24||(px>=18.7&&+cs.fontWeight>=600);if(r<(big?3:4.5))out.push(e.className+'「'+e.textContent.trim().slice(0,8)+'」'+r.toFixed(1))}return JSON.stringify([...new Set(out)])})()`;
 const LIMIT = { idle: 0, calls: 200, grow: 1.2, fps: 30, button: 44, shade: 1.5, mark: 3 };
-const cands = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"];
-
 async function open(url, W, H) {
-  const exe = cands.find(c => fs.existsSync(c)); if (!exe) throw new Error("找不到 Edge 或 Chrome");
-  const prof = fs.mkdtempSync(path.join(os.tmpdir(), "crate_")), br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", "--hide-scrollbars", "--enable-unsafe-swiftshader", "about:blank"], { stdio: "ignore" }), kill = guardBrowser(prof, br);
-  const page = await cdpPage(prof); if (!page) { kill(); throw new Error("測試瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
-  const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener("open", r, { once: true }));
-  let id = 0; const wait = new Map(), errs = [], hooks = new Map(), on = (m, f) => { hooks.set(m, f); }; ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.method && hooks.has(d.method)) hooks.get(d.method)(d.params); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } else if (/chrome-extension:/.test(m.data) && /exceptionThrown|consoleAPICalled/.test(d.method)) return; else if (d.method === "Runtime.exceptionThrown") errs.push((d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text); else if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errs.push(d.params.args.map(a => a.value || a.description || "").join(" ")); });
-  const send = (method, params = {}) => new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  const B = await openBrowser(false, ["--enable-unsafe-swiftshader"]), send = B.send, errs = [], hooks = new Map(), on = (m, f) => { hooks.set(m, f); };
+  B.on(d => { if (d.method && hooks.has(d.method)) hooks.get(d.method)(d.params); if (d.id || (/chrome-extension:/.test(JSON.stringify(d)) && /exceptionThrown|consoleAPICalled/.test(d.method))) return; if (d.method === "Runtime.exceptionThrown") errs.push((d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text); else if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errs.push(d.params.args.map(a => a.value || a.description || "").join(" ")); });
   const run = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }), x = r.result && r.result.exceptionDetails; if (x) errs.push("檢查的程式：" + ((x.exception || {}).description || x.text)); return !x && r.result && r.result.result ? r.result.result.value : undefined; };
-  await send("Runtime.enable"); await send("Page.enable"); await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W < 900 ? 2 : 1, mobile: W < 900 }); if (W < 900) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W < 900 ? 2 : 1, mobile: W < 900 }); if (W < 900) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   await send("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(3000)" }); // 檢查用載入紀錄找模組的網址，瀏覽器只留前 250 筆，後面的檔會找不到（12-24 地下多人「給道具」沒走到）
   await send("Page.navigate", { url });
   const until = async (code, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await run(code)) return true; await sleep(120); } return false; };
-  return { run, send, on, until, errs, shot: async f => { fs.writeFileSync(f, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64")); console.log("　圖 " + f); }, close() { cdpClose(ws); kill(); } };
+  return { run, send, on, until, errs, shot: async f => { fs.writeFileSync(f, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64")); console.log("　圖 " + f); }, close: B.close };
 }
 module.exports = { open, sleep, CONTRAST };
 async function main() {

@@ -109,32 +109,30 @@ export const PEPE_PARTS = [
 // 限定帽子的能力（決定 0085，docs/規劃/玩法/限定配件能力提案.md；翊文 11-15：地下以外也要有、特展的更強一點）。數字都在這裡。
 //   探索（走房間）：team 全隊強度 +、teamIfColor [顏色, +n] 隊裡有這個顏色就 +、teamIfMood [心情, +n] 戴的那隻是這個心情就 +、rainbow 隊裡每種不同顏色 +1（最多這麼多）、skill 技能檢定 +（取最高，不疊）、
 //   sanCut 每次被扣理智少扣（最少扣 1）、rest 每層第壹次走回這麼多理智、block 擋下幾次理智損失（不同的帽子加起來）、reroll 多幾次重擲、firstSan 每層第壹次走多扣、minPower 自己的強度至少這麼多
-//   打怪（一場一次的招式）：fight { move: 用哪個招式的算法（cheer、wizard、cap、squat、beanie、crown、tentacle）, n 數字, uses 可以用幾次, mult 推的倍率（tentacle）, noSan 不扣理智, team 全隊（beanie）}
 //   館內（地下以外）：home { foodMood 餐車吃的心情 +、foodSan 餐車理智每天上限 +、signInsp 每週第壹次簽到 +靈感、winInsp 房間第壹次過 +靈感、daySan 換日自己回復 +理智、dayMood 換日心情 + }，都是玩家自己存檔裡的東西，沒有新的籌碼來源
 export const LIMITED_FX = {
-  館員帽: { skill: 5, fight: { move: "cheer", n: 1 } },
-  燈籠帽: { team: 1, fight: { move: "wizard", n: 1 } },
+  館員帽: { skill: 5 },
+  燈籠帽: { team: 1 },
   黃雨帽: { sanCut: 1 },
   廚師帽: { home: { foodMood: 1 } },
   毛耳罩: { rest: 1 },
   礦工帽: { home: { winInsp: 1 } },
   花環: { teamIfColor: ["粉", 1] },
-  蝴蝶結: { fight: { move: "wizard", n: 1 } },
   鐵鍋帽: { block: 1 },
   摺紙帽: { minPower: 1 },
-  傳說的金冠: { team: 3, reroll: 1, fight: { move: "crown", uses: 2 } },
-  火氣頭帶: { team: 4, firstSan: 1, fight: { move: "tentacle", mult: 1.5, noSan: true } },
-  淚滴耳環: { rest: 2, fight: { move: "beanie", n: 2, team: true } },
-  瓜子項鍊: { skill: 10, home: { signInsp: 1 }, fight: { move: "cheer", n: 3 } },
-  彩虹圍巾: { rainbow: 4, fight: { move: "wizard", n: 3 } },
-  三層帽: { block: 3, fight: { move: "cap", uses: 2 } },
-  枕頭睡帽: { rest: 3, home: { daySan: 2 }, fight: { move: "beanie", n: 3 } },
-  歡笑花環: { team: 2, teamIfMood: ["開心", 1], fight: { move: "wizard", n: 3 } },
-  躺平眼罩: { team: -1, rest: 3, fight: { move: "cheer", n: 4 } },
-  縫過的領結: { skill: 8, minPower: 2, fight: { move: "squat" } },
-  黑絨領結: { skill: 12, home: { dayMood: 3 }, fight: { move: "cheer", n: 2 } },
-  小枕頭髮夾: { rest: 2, fight: { move: "squat" } },
-  金瓜子項鍊: { team: 3, home: { foodSan: 1 }, fight: { move: "wizard", n: 4 } },
+  傳說的金冠: { team: 3, reroll: 1 },
+  火氣頭帶: { team: 4, firstSan: 1 },
+  淚滴耳環: { rest: 2 },
+  瓜子項鍊: { skill: 10, home: { signInsp: 1 } },
+  彩虹圍巾: { rainbow: 4 },
+  三層帽: { block: 3 },
+  枕頭睡帽: { rest: 3, home: { daySan: 2 } },
+  歡笑花環: { team: 2, teamIfMood: ["開心", 1] },
+  躺平眼罩: { team: -1, rest: 3 },
+  縫過的領結: { skill: 8, minPower: 2 },
+  黑絨領結: { skill: 12, home: { dayMood: 3 } },
+  小枕頭髮夾: { rest: 2 },
+  金瓜子項鍊: { team: 3, home: { foodSan: 1 } },
 };
 // 改過名字的選項：舊存檔（含第 2 代）裡的舊名字會自動換成新名字
 export const RENAMED = { "俄國8": "俄國8+9" };
@@ -168,29 +166,6 @@ export const NUM = {
   // newLobby：新的大廳（導覽圖底圖、右欄、圓形圖示）。有問題改成 false 就回到舊的大廳，舊的程式都還在
   //   11-12 翊文說直接打開，不用先自己測（決定 0069）。有問題改回 false 就回到舊的（房間走完直接算這一層走完），舊的程式都還在
   ui: { newLobby: true, lobbyCrowdMusic: 150, lobbySan: [55, 30, 15], casinoBusyMusic: 35, workshopBusyMusic: 20 },
-  // 地下室改版（決定 0067，規劃 docs/規劃/舊的/地下室改版規劃.md）：打怪物的規則 shared/cellar/fight.js。數字都是草稿，模擬 node test/sim/cellar/sim_fight.cjs
-  //   baseTeam、perPlayer、pressureHp：怪物的壓力照隊伍放大＝基本 × 隻數 ÷ baseTeam ×（1 ＋ perPlayer ×（人數 − 1））＋ pressureHp × 全隊理智壓力的級數
-  //   die：每個人「推」擲的骰子；weakMult：看穿之後「推」乘多少（館方助手不算）
-  //   seeMod、calmMod：看穿（偵查、神秘學取高的）、安撫（說服）的技能加多少；calmHp：安撫成功順便減多少壓力
-  //   guardDodge、softDodge：擋住、被安撫過的「撲」沒中的機率；理智類的招是減半（無條件進位）
-  //   wizard、cheer：巫師帽這回合、比讚下壹回合，每個人的「推」加多少；tentacleMult、tentacleSan：觸手帽強度乘多少、帶牠的人扣多少理智
-  //   rest：躺平、毛帽回多少理智（這壹層第壹次走才能用，界線「不要改回去」）；maxRounds：打到第幾回合怪物自己走掉
-  //   pressureSan：全隊理智壓力到第幾級，理智類的招多扣 1；injure：打完之後，倒下的佩佩真的受傷的機率（翊文 11-12：「倒下的是真的受傷」，所以是 1）
-  //   11-13 調過勝率（模擬用 sim_fight.cjs 的 full 選法：看穿、安撫、逃跑、撤退都會用）：普通 65～80%、菁英（rank 2）45～60%、守門 30～45%。perPlayer 0.35 → 0.5、maxRounds 12 → 15、rankHp [1, 1.35, 1.7] → [1, 1.3, 1.55]、每隻怪物的壓力在 CELLAR_FOES
-  //   決定 0068（翊文 11-12 回答的）：
-  //   rankHp、rankSan：怪物的等級 1～3（地圖上看得到大概多強），壓力乘多少、理智類的招多扣多少；rankInsp：打贏比較強的多給多少靈感
-  //   flee、fleeBoss：逃跑成功的機率（百分比）；要有壹半以上的人選逃跑才會擲
-  //   courage：壯膽，每多壹個真人隊友，每個人多這麼多「膽量」，先替理智擋（這壹趟用完就沒了，不會留在存檔）；coopInsp：每多壹個真人隊友，打贏多給多少靈感
-  //   tap：有些回合可以按時機（「有時候 B」）：chance ＝下壹回合可以按的機率，找到弱點的下壹回合壹定可以；good、great ＝按得好、按得很準，「推」多加多少。只加不扣，不按也沒事
-  fight: { baseTeam: 3, perPlayer: 0.5, pressureHp: 3, die: "1D6", weakMult: 1.5, seeMod: 20, calmMod: 25, calmHp: 2, guardDodge: 0.5, softDodge: 0.5, wizard: 2, cheer: 2, tentacleMult: 2, tentacleSan: "1D3", rest: "1D3", maxRounds: 15, pressureSan: 2, injure: 1, rankHp: [1, 1.3, 1.55], rankSan: [0, 0, 1], rankInsp: [0, 1, 2], flee: 60, fleeBoss: 40, courage: 5, coopInsp: 1, tap: { chance: 0.25, good: 1, great: 2 },
-    // 結算演出（docs/規劃/舊的/打怪演出規劃.md）：每件事演 replayStep 毫秒，最後小結 replayTail，最多 replayMax。演完才開始倒數：伺服器把這段時間加進下一回合的期限
-    replayStep: 750, replayTail: 1600, replayMax: 9000,
-    // 佩佩身上的（docs/規劃/舊的/打怪玩法規劃.md 第三節）：red 推 +；green 每回合結束理智 +；yellow 看穿、安撫 +％；black 被嚇少扣；moodCombo 全隊湊到三種心情推 +
-    color: { red: 1, green: 1, yellow: 10, black: 1 }, moodCombo: 1,
-    // 合作的新行動（第四節）：inspire 鼓舞讓隊友推 +；comfort 安慰回理智（骰子＋說服 ÷ comfortDiv）；reveal 看清（偵查 ＋ revealMod）
-    inspire: 3, comfort: "1D3", comfortDiv: 30, revealMod: 20,
-    // 怪物個性「殼很硬」：沒看穿之前推只剩幾成（模擬 11-12：0.5 的時候 B1 紙箱 1 人只贏 54%）
-    shellMult: 0.65 },
   // 地下重造的小地圖（決定 0207，shared/cellar/board.js；格子 7×8）。玩家還玩不到
   //   walk 每回合走幾格；hp 佩佩的體力、youHp 你的體力；light 你的燈照幾格、lampLight 放著的燈照幾格；near 「很兇的」幾格內會驚動；climb 壹次爬幾階
   //   powerMax 力氣最大、bumpBig 力氣多少才撞得動大的；highBonus 站得高、moodBonus 心情相剋、knownBonus 看懂了，推各多多少；thumbMax 比讚最多加幾點；rallyMax 全隊鼓勁壹次最多幾點、rallyStack 最多疊幾份
@@ -209,12 +184,9 @@ export const NUM = {
   // 新的地下走完壹場的靈感（shared/cellar/pay.js；第壹次走過壹層的獎勵另外照 CELLAR_REWARDS）：first 第壹次過這壹場；way 同壹隻第壹次用這種過法；today 今天的場景（壹天壹次）；again 走過的再過，壹天最多 againDay 次；
   //   mate 每多壹個真人多幾點（最多算 mateMax 個、壹天壹次；旅客不算）
   cellarPay: { first: 2, way: 1, today: 4, again: 2, againDay: 3, mate: 2, mateMax: 3 },
-  // 地下室的小地圖（shared/cellar/map.js）：rows 排；每排壹定有壹間探索房（翊文 11-12：「房間探索還是要保留喔，是個重點」），壹趟可以把這層的房間全部走完
-  //   wide：某壹排有 3 個點的機率（不然 2 個）；最後壹排是休息＋別的；最底是守門
-  //   rank2、rank3：遭遇的怪物是 2 級、3 級的機率 ＝ [第壹排的機率, 每往下壹排多多少]
-  // restSan：休息回幾點理智（今天還有獎勵的趟才有）；chestInsp：寶箱開到好的，靈感幾點；chestSan：開到壞的扣多少理智；
-  // chestOdds：[好的, 怪的] 的機率，剩下是壞的。數字是草稿（11-12）
-  cellarMap: { rows: 5, wide: 0.5, rank2: [0.2, 0.12], rank3: [0, 0.06], restSan: 6, chestInsp: 2, chestSan: "1D3", chestOdds: [0.45, 0.3], chestLow: 30, bagKeep: 2 }, // bagKeep：全隊倒下時背包剩幾分之一（2 ＝剩一半）
+  // 寶箱和休息（shared/cellar/chest.js）：restSan 走完休息最多回幾點理智（不超過這場掉的）；chestInsp 寶箱開到好的，靈感幾點；chestSan 開到壞的扣多少理智；
+  // chestOdds [好的, 怪的] 的機率，剩下是壞的；chestLow 理智低於這個，寶箱的字換壹種
+  cellarMap: { restSan: 6, chestInsp: 2, chestSan: "1D3", chestOdds: [0.45, 0.3], chestLow: 30 },
   // 寶箱箱底的布包（翊文 12-24「照這張表做」；shared/cellar/parcel.js）：odds B1～B5 壹天找得到的機率（%）；week 這週第壹次開箱那天幾倍、event 活動幾倍（兩個取大的，不相乘）；first／again 第壹個、之後最多第幾個開箱日壹定有
   // order 拆開照這個順序給沒有的，同壹組隨便壹樣；from 那天以前先跳過；spare 都有了改給什麼；oddCloth 怪箱子、eventCloth 活動壹場的帽布；events 哪幾種活動算
   cellarParcel: { odds: [10, 14, 18, 22, 26], week: 3, event: 2, first: 4, again: 7, oddCloth: 1, eventCloth: 3, spare: { cloth: 2, clasp: 1 }, events: ["coopBoost", "cellarChips"],
@@ -310,7 +282,7 @@ export const NUM = {
   cellarRepeatInsp: 1,      // 已經過關的房間再過一次只給 1 靈感
   idleBook: 15,             // 讀過《佩佩起源考》後，在圖書館什麼都不做幾秒，續集會出現（11-08 翊文說等了沒反應：20 → 15，並且等的時候書會越來越亮）
   cellarRest: "1D3",        // 隊伍裡有躺平、毛帽：每一層第一次走時各回這麼多理智
-  cellarFx: { wizard: 2, tentacle: 5, gent: 10, handstand: 1, stack: { like: 2, wizard: 2, tentacle: 1 }, floorBump: { 4: 2, 5: 2 } }, // 地下探索：巫師帽全隊強度 +、觸手帽全隊強度 +（要付理智）、紳士帽的技能檢定 +、倒立自己強度 +。手作坊的「地下效果」顯示（systems.js cellarPartFx）也讀這裡。stack：比讚、巫師帽、觸手帽帶幾隻最多算幾份（決定 0109，翊文 11-16：比讚、巫師帽最多 2 份，觸手帽 1 份）；floorBump：疊加之後 B4、B5 強度檢定目標各 +2（已經寫進 systems_text.js 的目標，這裡只是記錄）
+  cellarFx: { wizard: 2, tentacle: 5, tentacleSan: "1D3", gent: 10, handstand: 1, stack: { like: 2, wizard: 2, tentacle: 1 }, floorBump: { 4: 2, 5: 2 } }, // 地下探索：巫師帽全隊強度 +、觸手帽全隊強度 +（帶牠的人扣 tentacleSan 理智）、紳士帽的技能檢定 +、倒立自己強度 +。stack：比讚、巫師帽、觸手帽帶幾隻最多算幾份（決定 0109，翊文 11-16：比讚、巫師帽最多 2 份，觸手帽 1 份）；floorBump：疊加之後 B4、B5 強度檢定目標各 +2（已經寫進 systems_text.js 的目標，這裡只是記錄）
   // 九頂鴨舌帽怎麼拿（決定 0223、0226，shared/social/caps.js）：talk 地下用說話過了幾種不同的牠，talkAgain 再拿一份要幾種；rest 在燈下休息幾次；sea 從海底撈到籌碼幾次。三支股票要放幾天寫在 LIMITED_ITEMS 的 days
   caps: { talk: 3, talkAgain: 2, rest: 3, sea: 3 },
   // 帽子要素材才造得出來、有耐久度（決定 0231，shared/social/hatcraft.js）。數字還沒跑模擬
@@ -898,6 +870,11 @@ export const LIMITED_ITEMS = [
   { id: "week-pillowWeek", kind: "part", cat: "帽子", opt: "小枕頭髮夾", from: "week", theme: "pillowWeek" },
   { id: "week-gopnikWeek", kind: "part", cat: "帽子", opt: "金瓜子項鍊", from: "week", theme: "gopnikWeek" },
   // 地下守門（CELLAR_FOES 的 boss）第壹次打贏掉壹件（11-22，美術統籌 11-22 選的品項）：foe 是怪物 id；只好看，不進每週全簽到、不進兌換所，不影響任何數值
+  // 圖鑑收滿（12-24）：同一種心情的 4 小頁全亮送一個（mood 是哪種心情；logic_base.js 的 codexDecoPay）。開心、生氣是展台，傷心、俄國8+9 是畫的框
+  { id: "mood-happy", kind: "deco", slot: "stand", from: "album", mood: "開心" },
+  { id: "mood-angry", kind: "deco", slot: "stand", from: "album", mood: "生氣" },
+  { id: "mood-sad", kind: "deco", slot: "art", from: "album", mood: "傷心" },
+  { id: "mood-gopnik", kind: "deco", slot: "art", from: "album", mood: "俄國8+9" },
   { id: "foe-f1g", kind: "part", cat: "帽子", opt: "紙箱頂", from: "foe", foe: "f1g" },
   { id: "foe-f2g", kind: "part", cat: "帽子", opt: "白布頭罩", from: "foe", foe: "f2g" },
   { id: "foe-f3g", kind: "deco", slot: "frame", from: "foe", foe: "f3g" },
@@ -982,26 +959,24 @@ export const CELLAR_REWARDS = {
 export const CELLAR_POWER = { 普通: 1, 稀有: 2, 超稀有: 3, 傳說級稀有: 5, 不可名狀: 6, 失敗作: 0, perfect: 1 };
 // 心情相剋：前面的剋後面的（俄國8+9 不被剋）
 export const MOOD_BEATS = { 開心: "傷心", 傷心: "生氣", 生氣: "開心" };
-// ---------- 地下室改版（決定 0067）：怪物（名字、台詞在 systems_text.js 的 FOE_TEXT；規則 shared/cellar/fight.js） ----------
-// hp ＝壓力（3 隻、1 個人的時候）；boss ＝守門，壓到零進第二階段（hp2、moves2）；mood、color ＝相剋照房間的算法（memberPower）
-// 招：kind "hit" 撲向壹個人的佩佩（倒下壹隻）、"scare" 壹個人扣理智 san、"all" 每個人扣理智 san、"grow" 壓力回 n；w ＝抽到的比重
-// 數字是草稿：node test/sim/cellar/sim_fight.cjs 看 1～4 人的勝率和回合數
+// ---------- 地下的怪物（名字、台詞在 cellar/text.js 的 FOE_TEXT；怎麼動在 cellar/board_foes.js） ----------
+// 哪壹層有誰、誰是守門（boss）。怪物圖鑑照這個順序；id 寫進存檔了，不能改、不能刪
 export const CELLAR_FOES = [
-  { id: "f1a", floor: 1, trait: { kind: "shell" }, hp: 44, mood: "傷心", color: "黃", moves: [{ id: "topple", kind: "hit", w: 2 }, { id: "dust", kind: "scare", san: "1D2", w: 2 }] },
-  { id: "f1b", floor: 1, trait: { kind: "steal", every: 2 }, hp: 93, mood: null, color: "紅", moves: [{ id: "cling", kind: "scare", san: "1D3", w: 2 }, { id: "pile", kind: "grow", n: 4, w: 1 }] },
-  { id: "f1g", floor: 1, trait: { kind: "grow", every: 3, n: 4 }, boss: true, hp: 75, hp2: 51, mood: "生氣", color: "綠", moves: [{ id: "topple", kind: "hit", w: 1 }, { id: "count", kind: "grow", n: 5, w: 1 }, { id: "dust", kind: "scare", san: "1D3", w: 2 }], moves2: [{ id: "slide", kind: "all", san: "1D2", w: 2 }, { id: "topple", kind: "hit", w: 1 }] },
-  { id: "f2a", floor: 2, trait: { kind: "veil" }, hp: 65, mood: "生氣", color: "黑", moves: [{ id: "shift", kind: "hit", w: 2 }, { id: "stare", kind: "scare", san: "1D3", w: 2 }] },
-  { id: "f2b", floor: 2, trait: { kind: "slippery", mod: 20 }, hp: 74, mood: "開心", color: null, moves: [{ id: "blank", kind: "scare", san: "1D4", w: 2 }, { id: "rename", kind: "grow", n: 5, w: 1 }] },
-  { id: "f2g", floor: 2, trait: { kind: "thick", n: 3 }, boss: true, hp: 50, hp2: 34, mood: null, color: "綠", moves: [{ id: "shift", kind: "hit", w: 1 }, { id: "stare", kind: "scare", san: "1D4", w: 2 }, { id: "rename", kind: "grow", n: 6, w: 1 }], moves2: [{ id: "unveil", kind: "all", san: "1D3", w: 2 }, { id: "shift", kind: "hit", w: 1 }] },
-  { id: "f3a", floor: 3, trait: { kind: "stubborn", mod: 20 }, hp: 96, mood: "傷心", color: "黑", moves: [{ id: "step", kind: "hit", w: 2 }, { id: "follow", kind: "scare", san: "1D4", w: 2 }] },
-  { id: "f3b", floor: 3, trait: { kind: "grow", every: 2, n: 3 }, hp: 201, mood: "開心", color: "紅", moves: [{ id: "smear", kind: "scare", san: "1D4", w: 2 }, { id: "repaint", kind: "grow", n: 6, w: 1 }] },
-  { id: "f3g", floor: 3, trait: { kind: "thick", n: 4 }, boss: true, hp: 82, hp2: 56, mood: "生氣", color: "黑", moves: [{ id: "step", kind: "hit", w: 1 }, { id: "follow", kind: "scare", san: "1D4", w: 2 }, { id: "repaint", kind: "grow", n: 7, w: 1 }], moves2: [{ id: "frame", kind: "all", san: "1D4", w: 2 }, { id: "step", kind: "hit", w: 1 }] },
-  { id: "f4a", floor: 4, trait: { kind: "slippery", mod: 25 }, hp: 85, mood: "傷心", color: "黃", moves: [{ id: "soak", kind: "hit", w: 2 }, { id: "blur", kind: "scare", san: "1D5", w: 2 }] },
-  { id: "f4b", floor: 4, trait: { kind: "grow", every: 2, n: 4 }, hp: 194, mood: "生氣", color: "黑", moves: [{ id: "click", kind: "scare", san: "1D5", w: 2 }, { id: "carry", kind: "grow", n: 7, w: 1 }] },
-  { id: "f4g", floor: 4, trait: { kind: "mark", every: 2, san: "2D3" }, boss: true, hp: 98, hp2: 65, mood: "開心", color: "黃", moves: [{ id: "soak", kind: "hit", w: 1 }, { id: "blur", kind: "scare", san: "1D5", w: 2 }, { id: "carry", kind: "grow", n: 8, w: 1 }], moves2: [{ id: "tally", kind: "all", san: "1D4", w: 2 }, { id: "soak", kind: "hit", w: 1 }] },
-  { id: "f5a", floor: 5, trait: { kind: "blur", n: 2 }, hp: 125, mood: "傷心", color: null, moves: [{ id: "queue", kind: "hit", w: 2 }, { id: "almost", kind: "scare", san: "1D6", w: 2 }] },
-  { id: "f5b", floor: 5, trait: { kind: "veil" }, hp: 230, mood: "生氣", color: "黃", moves: [{ id: "almost", kind: "scare", san: "1D6", w: 2 }, { id: "another", kind: "grow", n: 8, w: 1 }] },
-  { id: "f5g", floor: 5, trait: { kind: "blur", n: 3 }, boss: true, hp: 95, hp2: 63, mood: null, color: null, moves: [{ id: "queue", kind: "hit", w: 1 }, { id: "almost", kind: "scare", san: "1D6", w: 2 }, { id: "another", kind: "grow", n: 9, w: 1 }], moves2: [{ id: "nameless", kind: "all", san: "1D5", w: 2 }, { id: "queue", kind: "hit", w: 1 }] },
+  { id: "f1a", floor: 1 },
+  { id: "f1b", floor: 1 },
+  { id: "f1g", floor: 1, boss: true },
+  { id: "f2a", floor: 2 },
+  { id: "f2b", floor: 2 },
+  { id: "f2g", floor: 2, boss: true },
+  { id: "f3a", floor: 3 },
+  { id: "f3b", floor: 3 },
+  { id: "f3g", floor: 3, boss: true },
+  { id: "f4a", floor: 4 },
+  { id: "f4b", floor: 4 },
+  { id: "f4g", floor: 4, boss: true },
+  { id: "f5a", floor: 5 },
+  { id: "f5b", floor: 5 },
+  { id: "f5g", floor: 5, boss: true },
 ];
 
 // ---------- 第 3 版：每週特展的主題（文字在 systems_text.js 的 WEEKLY_TEXT） ----------

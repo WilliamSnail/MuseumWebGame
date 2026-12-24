@@ -35,14 +35,12 @@ import * as events from "../shared/story/events.js";
 import * as discord from "../shared/discord/core.js";
 import * as discordOut from "../shared/discord/out.js";
 import * as discordPlay from "../shared/discord/play.js";
-import * as cellarFight from "../shared/cellar/fight.js";
-import * as cellarMap from "../shared/cellar/map.js";
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; };
 
 ok("每個模組都有匯出東西，而且沒有 undefined", () => {
-  for (const [name, mod] of Object.entries({ config, content, systemsText, logic, systems, fresh, story, clues, coopNpc, coopTrace, admin, shop, visit, themeshow, board, casinoText, casino, casinoWeek, casinoStreak, casinoWallet, casinoTable, titles, casinoFind, events, discord, discordOut, discordPlay, casinoEcon, events, cellarFight, cellarMap })) {
+  for (const [name, mod] of Object.entries({ config, content, systemsText, logic, systems, fresh, story, clues, coopNpc, coopTrace, admin, shop, visit, themeshow, board, casinoText, casino, casinoWeek, casinoStreak, casinoWallet, casinoTable, titles, casinoFind, events, discord, discordOut, discordPlay, casinoEcon, events })) {
     const keys = Object.keys(mod);
     assert.ok(keys.length > 0, name + " 沒有匯出");
     for (const k of keys) assert.notStrictEqual(mod[k], undefined, `${name}.${k} 是 undefined`);
