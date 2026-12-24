@@ -1,12 +1,12 @@
 // ================================================================
 //  寶箱箱底的布包（翊文 12-24「照這張表做」）。規則在 shared/cellar/parcel.js，字在 board_text.js 的 parcel
-//    chestSay(P, o)       打開寶箱的那壹刻：記進存檔（parcelSee），回傳要接在寶箱那句後面的字；沒有新的回空字串。o：{ day, floor, who, ev, kind 哪種箱子, roam 走完再逛, again 這個箱子看過了 }
+//    chestSay(P, o)       打開寶箱的那壹刻：記進存檔、先把拆布包的演出載好。回 { say 接在寶箱那句後面的字, found 這次找到布包 }，規則和 o 看 parcel.js 的 parcelSay
 //    parcelView(x)        結果卡最上面：拆開的那壹樣。x 是 pay.js 的 g.parcel；沒有回 null
 //    parcelOpen(root, x)  畫好 parcelView 以後叫：整頁演壹次拆布包，東西收進 root 裡那壹格。同壹個 x 只演壹次
 //    parcelHome(P, ev, day) 入口那句：平常、這週第壹次、手上有沒拆的、活動那晚（ev 是哪壹場活動，沒有是 null）；自由模式沒有
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
-import { parcelNote, parcelOdd, parcelPaid, parcelSee } from "../../../../shared/cellar/parcel.js";
+import { parcelNote, parcelPaid, parcelSay } from "../../../../shared/cellar/parcel.js";
 import { treatMat } from "../../../../shared/cellar/treat.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { limitedInfo } from "../../../../shared/social/signin.js";
@@ -19,11 +19,7 @@ import { hatMatIcon } from "../../core/ui_hat.js";
 import { itemIcon } from "./board_icons.js";
 
 const T = BD_TEXT.parcel;
-export function chestSay(P, o) {
-  const x = parcelSee(P, o), odd = o.kind === "odd" && !o.again && !parcelOdd(P, o.day) && !isFree(P);
-  if (x.held) parcelReady(); // 等壹下要拆：先載好
-  if (!x.found) return odd ? T.odd + (o.roam ? "" : T.oddTight) : ""; return (odd ? T.oddSee : T.roam) + (o.roam ? "" : T.tight);
-}
+export function chestSay(P, o) { const x = parcelSay(P, o); if (x.held) parcelReady(); return x; }
 const findOf = id => (BD_TEXT.finds || {})[id] || BD_TEXT.items[id] || [id, ""]; // 三樣道具的全名和那壹句
 const nameOf = x => (x.id === "mats" ? T.mats : x.kind === "tool" ? findOf(x.id)[0] : (limitedInfo(x.id) || { name: x.id }).name);
 const picOf = x => (x.id === "mats" ? hatMatIcon(x.mats[0].id, "crate-got-i") : x.kind === "tool" ? itemIcon(x.id) : h("span", { class: "crate-parcel-deco", html: itemArt(x.id), "aria-hidden": "true" }));

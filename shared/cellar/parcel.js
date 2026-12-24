@@ -2,6 +2,7 @@
 //  寶箱箱底的布包（翊文 12-24「照這張表做」；規劃 docs/規劃/玩法/寶箱開到更好的東西.md）。純函式：只改傳進來的 P
 //    parcelSee(P, o)     打開寶箱的那壹刻叫。記開箱日、看有沒有布包。o：{ day 出發那天, floor, who 自己是誰（骰子用）, ev 這場算哪壹場活動 }。回 { found 這次找到, held 手上有沒有布包 }
 //                        同壹天叫幾次都壹樣（結算的時候會再叫壹次，斷線的人才不會漏）
+//    parcelSay(P, o)     同上，加上要接在寶箱那句後面的字（字在 board_text.js 的 parcel）。o 多：{ kind 哪種箱子, roam 走完再逛, again 這個箱子看過了 }。回 { say, found, held }；亮不亮金光、叮不叮看 found，不要比字
 //    parcelTake(P, o)    牠安靜了：把手上的布包拆開，東西直接放進存檔。o：{ day 今天, who }。回 { id, kind, tone, event } 或 null
 //    parcelMats(P, o)    牠安靜了：怪箱子的帽布、活動多給的帽布。o：{ day, chest, ev, today 那場活動是不是今天的 }。回 [{ id, n, why: "odd"｜"event" }]
 //    parcelGlow(P, day)  今天打開壹定有布包：箱子縫裡透光
@@ -19,6 +20,7 @@ import { HAT_MATS } from "../social/hatcraft.js";
 import { grantLimited, ownsLimited } from "../social/signin.js";
 import { storyState } from "../story/state.js";
 import { CELLAR_ITEMS } from "./items.js";
+import { BD_TEXT } from "./board_text.js";
 import { treatMat } from "./treat.js";
 
 const pcBox = v => !!v && typeof v === "object" && !Array.isArray(v), pcNum = v => Math.max(0, Math.floor(+v) || 0);
@@ -50,6 +52,10 @@ export function parcelSee(P, o) {
   if (hit) { b.dry = 0; b.got = o.day; b.parcel = Object.assign({ day: o.day }, o.ev ? { ev: o.ev } : null); }
   return { found: hit, held: !!parcelHeld(P) };
 }
+export function parcelSay(P, o) {
+  const T = BD_TEXT.parcel, x = parcelSee(P, o), odd = o.kind === "odd" && !o.again && !parcelOdd(P, o.day) && !isFree(P), roam = !!o.roam;
+  return Object.assign(x, { say: x.found ? (odd ? T.oddSee : T.roam) + (roam ? "" : T.tight) : odd ? T.odd + (roam ? "" : T.oddTight) : "" });
+}
 const pcMat = (P, id, n) => { const bag = storyState(P).bag; bag[id] = pcNum(bag[id]) + n; return { id, n }; };
 // 手上那個還沒拆的，結果卡怎麼說（board_text.js 的 parcel）："" 沒有｜keep 這場沒過｜next 今天拆過了｜walk 今天的場景不拆，要到直接探索那場
 export const parcelWait = (P, o) => (!parcelHeld(P) ? "" : !o.win ? "keep" : pcOf(P).open === o.day ? "next" : o.when === "today" ? "walk" : "next");
@@ -57,8 +63,8 @@ export const parcelWait = (P, o) => (!parcelHeld(P) ? "" : !o.win ? "keep" : pcO
 export const parcelPaid = (P, ev) => !ev || pcOf(P).ev === ev.id;
 // 今天怪箱子的帽布拿過了嗎
 export const parcelOdd = (P, day) => pcOf(P).odd === day;
-// 入口那句寫哪壹種："held" 手上有、過了就拆｜next 手上有、今天拆過了｜week 這週還沒開過箱（本來就多，活動不再往上加）｜found 今天找到過了｜"" 平常
-export const parcelNote = (P, day) => { const b = pcOf(P); return parcelHeld(P) ? (b.open === day ? "next" : "held") : !b.wk || weekIndex(b.wk) !== weekIndex(day) ? "week" : b.got === day ? "found" : ""; };
+// 入口那句寫哪壹種："held" 手上有、過了就拆｜next 手上有、今天拆過了｜week 這週還沒開過箱｜found 今天找到過了｜first 這週第壹次就是今天（整天都是 3 倍）｜"" 平常。活動只有平常那種才真的多
+export const parcelNote = (P, day) => { const b = pcOf(P); return parcelHeld(P) ? (b.open === day ? "next" : "held") : !b.wk || weekIndex(b.wk) !== weekIndex(day) ? "week" : b.got === day ? "found" : b.wk === day ? "first" : ""; };
 export function parcelTake(P, o) {
   const p = parcelHeld(P), b = pcOf(P); if (!p || isFree(P) || !o || !o.day || b.open === o.day) return null;
   const id = parcelNext(P, o.day, o.who || ""), it = pcDeco(id), out = { id, kind: it ? it.slot : id === "mats" ? "mats" : "tool", tone: it ? id.split("-").pop() : null, event: !!p.ev };

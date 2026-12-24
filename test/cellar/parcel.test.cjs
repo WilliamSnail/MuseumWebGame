@@ -80,6 +80,16 @@ T("怪箱子的帽布：沒過要說還在箱子裡（不貼活動牌）；今�
   const Q = P0(); assert.strictEqual(G.parcelNote(Q, day(0)), "week"); Q.cellar.box = { wk: day(0), day: day(0), dry: 1, got: day(1) }; assert.strictEqual(G.parcelNote(Q, day(1)), "found"); assert.strictEqual(G.parcelNote(Q, day(2)), ""); assert.strictEqual(G.parcelNote(Q, day(7)), "week");
   hold(Q, day(2)); assert.strictEqual(G.parcelNote(Q, day(2)), "held"); Q.cellar.box.open = day(2); assert.strictEqual(G.parcelNote(Q, day(2)), "next"); assert.strictEqual(G.parcelNote(Q, day(3)), "held");
 });
+T("打開寶箱：找到布包回 found，跟字分開（怪箱子那句不壹樣，金光和叮壹聲照樣要有）；沒找到、手上已經有、看過了都不是", () => {
+  const T1 = G.BD_TEXT.parcel, full = () => { const P = P0(); P.cellar.box = { dry: 50, day: day(0), wk: day(0) }; return P; }, open = (P, o) => JS(G.parcelSay(P, Object.assign({ day: day(1), floor: 1, who: "me", kind: "good" }, o)));
+  for (const [kind, head] of [["good", T1.roam], ["odd", T1.oddSee], ["bad", T1.roam]]) { assert.deepStrictEqual(open(full(), { kind }), { found: true, held: true, say: head + T1.tight }, kind); assert.strictEqual(open(full(), { kind, roam: true }).say, head); }
+  const P = full(); open(P, { kind: "odd" }); assert.deepStrictEqual(open(P, { kind: "odd", again: true }), { found: false, held: true, say: "" }); const Q = P0(); Q.cellar.box = { dry: 0, day: day(1), wk: day(0), got: day(1) }; assert.deepStrictEqual(open(Q, { kind: "odd" }), { found: false, held: false, say: T1.odd + T1.oddTight });
+  assert.strictEqual(C.oddCloth, G.NUM.hats.give.win, "規矩頁「帽布」那格把走贏和怪的寶箱寫在壹起，兩個要壹樣多");
+});
+T("活動的「多壹倍」只在真的有多的時候寫：這週第壹次開箱那壹整天本來就是 3 倍", () => {
+  const P = P0(); P.cellar.box = { dry: 1, day: day(1), wk: day(1) }; assert.strictEqual(G.parcelNote(P, day(1)), "first"); assert.strictEqual(G.parcelNote(P, day(2)), "");
+  for (let d = 0; d < 7; d++) for (const b of [{}, { wk: day(0), day: day(0) }, { wk: day(1), day: day(1) }, { wk: day(0), day: day(1), got: day(1) }]) { const Q = P0(); Q.cellar.box = Object.assign({ dry: 0 }, b); const more = G.parcelOdds(Q, day(d), 1, "w/1") > G.parcelOdds(Q, day(d), 1, null) && b.got !== day(d); assert.strictEqual(G.parcelNote(Q, day(d)) === "", more, `${JSON.stringify(b)} 第 ${d} 天`); }
+});
 T("第幾樣：照拿到的順序數；都有了給料，不寫第幾樣", () => { const P = P0(); for (let n = 1; n <= 3; n++) { hold(P, day(n * 2)); assert.strictEqual(go(P, day(n * 2), { chest: null }).parcel.nth, n); P.cellar.box = {}; } });
 T("活動時找到的布包，換天才拆也貼活動的牌子", () => { const g = go(hold(P0(), day(0), "w/1"), day(3), { chest: null }); assert.strictEqual(g.parcel.event, true); assert.strictEqual(go(hold(P0(), day(0)), day(3), { chest: null }).parcel.event, false); });
 T("順序：第壹個固定、不會重複、每樣都拿得到；都有了給帽子的料", () => {
