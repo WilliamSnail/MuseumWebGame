@@ -304,6 +304,7 @@ const STEPS = [
   ["金流圖的家計和 NPC 錢包（發薪水、NPC 和散客花的錢記出錢的單位、單位端點加起來等於世界流水、線不重複，決定 0128）", ["test/world/flow_wage.test.cjs"]],
   ["佩佩銀行跟賭場分開（新借款、館債、存款利息由 gb 出、舊借款還莊家、莊家水位上繳 hdep、盈餘 30／70、舊館債搬一次、60 天亂數守恆，決定 0130）", ["test/bank/bank_split.test.cjs"]],
   ["銀行規則與小提示（有集團股、金流、佩佩銀行分頁，不寫過時的話，數字讀設定）", ["test/bank/bank_help.test.cjs"]],
+  ["切到基金帳戶的資料：不混進自己錢包的現金、保證金帳戶（12-24）", ["test/bank/lead_view.test.cjs"]],
   ["銀行頁的日期防呆（mdShift 壞日期回「—」不丟錯；ui_bank.js 不直接用 toISOString／Date.parse，11-18 玩家的 Invalid time value）", ["test/bank/bank_date.test.cjs"]],
   ["文化部資助壹位館友（只壹次、不是借款、錢從 u-culture 出、守恆、信讀 CAS_GIFT、金流圖有線，決定 0131）", ["test/casino/culture_gift.test.cjs"]],
   ["館門口池子的水位（跟著被資助那位館友的淨值、門檻 1.5 倍、每天一小格、連續確認、門檻那晚旗標、天亮收完重設、不動錢、view 不洩漏，決定 0132）", ["test/casino/pool.test.cjs"]],
