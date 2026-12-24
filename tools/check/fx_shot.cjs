@@ -24,7 +24,7 @@ const HATS = "import('/src/panels/hatswap_3d.js').then(()=>1)", WEAR = n => `(()
 // { 名字: { url 網址後段, sizes, at 照哪幾個毫秒, ready 等到這個才開始, begin 按下去（沒寫就是自己會演）, on 看到哪個畫布就開始照（牌桌是一直在的 .gl-table，沒寫是 .gl-over）, after 演完要對的 } }
 const CASES = {
   展廳亮燈: { url: "mock&notice#hall:light", sizes: [PC, PH, SMALL, BIG], at: [250, 750, 1250, 1750, 2100], after: "!!document.querySelector('.xh-flag.on')" },
-  換上帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH, SMALL], at: [120, 260, 400, 520, 620, 700, 860, 1150, 1260, 1330, 1400], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("巫師帽"), after: WORE },
+  換上帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH, SMALL], at: [120, 260, 400, 520, 620, 700, 860, 1150, 1290, 1350], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("巫師帽"), after: WORE },
   拿下帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH], at: [200, 320, 420, 600], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("不戴帽子"), after: WORE },
   圖書館翻頁: { url: "mock#book", sizes: [PC, PH], at: [150, 300, 450], ready: "!!document.querySelector('.book .book-arrow.next')", begin: "document.querySelector('.book-arrow.next').click()", after: "/^2/.test(document.querySelector('.page-n').textContent)" },
   簽到蓋章: { url: "mock#signin", sizes: [PC, PH, SMALL], at: [120, 220, 300, 420, 600, 800], ready: "!!document.querySelector('.sg-sign')", load: SEAL, begin: "document.querySelector('.sg-sign').click()", after: "!!document.querySelector('.sg-stamp')&&document.querySelector('.sg-stamp').style.visibility!=='hidden'" },

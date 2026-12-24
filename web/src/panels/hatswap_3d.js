@@ -15,7 +15,7 @@ import { capName, capSpot, capTex, makeCap } from "../rooms/cellar/board_caps.js
 import { alive, dropHat, hatName, puffHat, sway } from "../rooms/cellar/board_hats.js";
 import { loadImg, paperCanvas, standee, texOf } from "../rooms/cellar/gl_kit.js";
 
-const OFF = 0.34, TURN = 0.36, DROP = 0.24, LAND = 0.42, LOOK = 0.3, OUT = 0.16, FLY = 0.26, DOTS = 12, TIP = 0.2, SIT = 1; // 秒：彈走、轉壹圈、掉下來、壓壹下彈回來、停著看、原地淡掉、縮回去
+const OFF = 0.34, TURN = 0.36, DROP = 0.24, LAND = 0.42, LOOK = 0.3, OUT = 0.16, FLY = 0.26, DOTS = 12, TIP = 0.2, SIT = 1, THERE = 0.75; // 秒：彈走、轉壹圈、掉下來、壓壹下彈回來、停著看、原地淡掉、縮回去（THERE：到位了，剩下的換成卡片上那隻）
 const c01 = v => Math.max(0, Math.min(1, v));
 
 // 演哪幾段、各從第幾秒開始。on、off：有沒有立體的帽子；turn：身上那種，要整張轉
@@ -55,8 +55,8 @@ export async function hatPlay(host, pick, to, { live = () => true, land = () => 
   pic.position.set(0, 0, 0); const old = wear(a), now = wear(b), dots = sparks(DOTS); scene.add(dots.mesh); if (now) now.o.visible = false;
   const lift = (q, y) => { q.c.hat.position.y = y; q.c.hat.rotation.x = y / 420; }; // 越高越往前斜
   const pose = t => {
-    const come = easeOut(c01(t / 0.16)); let sx = 1, sy = 1; const go = c01((t - plan.leave) / (el ? FLY : OUT)); host.style.opacity = String(el ? come * (1 - c01((go - 0.7) / 0.3)) : come * (1 - go)); host.style.setProperty("--dim", String(1 - go));
-    if (!told && t >= plan.land) { told = true; land(); } if (fig && go > 0.65) fig.style.visibility = "";
+    const come = easeOut(c01(t / 0.16)); let sx = 1, sy = 1; const go = c01((t - plan.leave) / (el ? FLY : OUT)); host.style.opacity = String(el ? come * (1 - c01((go - THERE) / (1 - THERE))) : come * (1 - go)); host.style.setProperty("--dim", String(1 - go));
+    if (!told && t >= plan.land) { told = true; land(); } if (fig && go >= THERE) fig.style.visibility = "";
     if (old) { const k = c01((t - plan.off) / OFF), h = old.c.hat; old.o.visible = k < 1; lift(old, 92 * easeOut(k)); h.position.x = 74 * k; h.rotation.y = old.turn + Math.PI * easeOut(k); h.rotation.z = -0.3 * k; h.scale.setScalar(Math.max(0.001, 1 - easeIn(c01((k - 0.45) / 0.55)))); sy += 0.05 * hop(c01(k * 2)); }
     if (plan.turn !== null) { const k = easeOut(c01((t - plan.turn) / TURN)); card.rotation.y = k * Math.PI * 2; const m = k < 0.25 ? texs[0] : texs[1]; if (pic.material.map !== m) { pic.material.map = pic.material.emissiveMap = m; } pic.scale.x = k > 0.25 && k < 0.75 ? -K : K; } // 背對的時候左右反過來，字和臉才不會跳壹下
     if (now) {
@@ -66,7 +66,7 @@ export async function hatPlay(host, pick, to, { live = () => true, land = () => 
       for (let i = 0; i < DOTS; i++) { const u = c01((t - plan.on - DROP) / 0.5), w = Math.PI * (0.06 + 0.88 * i / (DOTS - 1)), r = K * (0.18 + (i % 2 ? 0.38 : 0.28) * easeOut(u)); dots.put(i, now.seat.x + Math.cos(w) * r, now.seat.y - K * 0.05 + Math.sin(w) * r * 0.8, 40, u > 0 && u < 1 ? K * 0.07 * Math.sin(u * Math.PI) : 0, i % 2 ? "#fff1b8" : "#ffc247"); } dots.done();
     } else { const q = c01((t - (old ? plan.off + 0.1 : 0)) / 0.5); if (old) { const p = Math.sin(q * Math.PI * 3) * (1 - q); sy += 0.05 * p; sx -= 0.03 * p; } }
     all.scale.set(sx * (0.82 + 0.18 * come), sy * (0.82 + 0.18 * come), 1); sway(t, 1);
-    if (el && go > 0) { goal = goal || goalOf(el, K, W, H, small); const m = go * go * (3 - 2 * go), s = 1 + (goal.s - 1) * m; all.position.set(goal.x * m, -K / 2 + (goal.y + K / 2) * m, 0); all.scale.set(sx * s, sy * s, s); }
+    if (el && go > 0) { goal = goal || goalOf(el, K, W, H, small); const g = c01(go / THERE), m = g * g * (3 - 2 * g), s = 1 + (goal.s - 1) * m; all.position.set(goal.x * m, -K / 2 + (goal.y + K / 2) * m, 0); all.scale.set(sx * s, sy * s, s); }
   };
   const skip = () => { st.rush = true; host.style.visibility = "hidden"; }, EV = ["pointerdown", "keydown"]; EV.forEach(e => document.addEventListener(e, skip, true));
   try { if (fig) fig.style.visibility = "hidden"; /* 說明牌上的那隻先不露出來，縮回去才接得上 */ pose(0); S.show(host); const view = st.view; await st.run(plan.sec, (_, k) => { if (!live()) skip(); if (!S.gone() && st.view === view) pose(k * plan.sec); }, linear); }
