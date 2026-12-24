@@ -32,24 +32,24 @@ T("站在框前面：兩格以外的牠找不到；走到旁邊就找得到", ()
   const s = mk(); assert.ok(G.bdHid(s, { x: 3, y: 3 }, { x: 3, y: 5 })); assert.ok(!G.bdHid(s, { x: 3, y: 3 }, { x: 3, y: 4 }));
 });
 T("牠亮了招再撞過去：那壹招沒了，下壹回合照樣動；預告先說；每隻只有壹次", () => {
-  const s = mk(), f = G.bdGet(s, "f"); aim(f); assert.strictEqual(look(s).frame, "on"); assert.ok(f.intent, "看預告不能動到真的"); assert.deepStrictEqual(JS(bump(s)), [{ t: "frame", id: "f" }]);
+  const s = mk(), f = G.bdGet(s, "f"); aim(f); assert.strictEqual(look(s).frame, "on"); assert.ok(f.intent, "看預告不能動到真的"); assert.deepStrictEqual(JS(look(s).at), [3, 3], "預告說得出是哪壹格"); assert.deepStrictEqual(JS(bump(s)), [{ t: "frame", id: "f", at: [3, 3] }]);
   assert.strictEqual(f.x, 3); assert.strictEqual(f.intent, null); assert.ok(f.draped && !f.still); G.bdPlan(s, []); assert.ok(f.intent, "下壹回合照樣亮招");
-  again(s); aim(f); assert.strictEqual(look(s).frame, ""); assert.strictEqual(bump(s).length, 0); assert.ok(f.intent, "第二次沒有用");
+  again(s); aim(f); assert.strictEqual(look(s).frame, "used"); assert.ok(!look(s).at); assert.strictEqual(bump(s).length, 0); assert.ok(f.intent, "第二次沒有用");
   const m = mk(), g = G.bdGet(m, "f"); g.mark = { to: "you", at: 3, san: 2 }; assert.strictEqual(bump(m).length, 1); assert.strictEqual(g.mark, null); assert.ok(g.draped, "只有記帳也算");
 });
 T("還沒亮招就撞：沒有效果，也不會用掉", () => {
-  const s = mk(), f = G.bdGet(s, "f"); assert.strictEqual(look(s).frame, "off"); assert.deepStrictEqual(JS(bump(s)), [{ t: "frame", id: "f", off: true }]); assert.ok(!f.draped && !f.still);
+  const s = mk(), f = G.bdGet(s, "f"); assert.strictEqual(look(s).frame, "off"); assert.deepStrictEqual(JS(bump(s)), [{ t: "frame", id: "f", at: [3, 3], off: true }]); assert.ok(!f.draped && !f.still);
   again(s); aim(f); assert.strictEqual(look(s).frame, "on"); bump(s); assert.strictEqual(f.intent, null);
 });
 T("跟白布算同壹次：蓋過白布的，撞到框前面就沒有用", () => {
-  const s = mk(), f = G.bdGet(s, "f"); f.draped = true; aim(f); assert.strictEqual(look(s).frame, ""); bump(s); assert.ok(f.intent);
+  const s = mk(), f = G.bdGet(s, "f"); f.draped = true; aim(f); assert.strictEqual(look(s).frame, "used"); bump(s); assert.ok(f.intent);
 });
 T("框前面打過蠟：滑過去也算，照樣壹路滑到底", () => {
   const map = put(put(flat(), 3, 2, "#"), 3, 3, "="), s = mk({ map }), f = G.bdGet(s, "f"); aim(f); assert.strictEqual(bump(s).length, 1); assert.strictEqual(f.intent, null); assert.strictEqual(f.x, 4);
 });
 T("存成 JSON 再讀回來壹樣；更新以前開的場沒有這壹欄，也不會壞", () => {
   const s = mk(), z = JS(s); [s, z].forEach(q => { aim(G.bdGet(q, "f")); bump(q); }); assert.deepStrictEqual(JS(s), z);
-  const old = mk(); delete old.front; aim(G.bdGet(old, "f")); assert.strictEqual(look(old).frame, ""); assert.strictEqual(bump(old).length, 0); assert.ok(G.bdGet(old, "f").intent); assert.strictEqual(G.bdHid(old, { x: 3, y: 3 }, { x: 3, y: 6 }), false);
+  const old = mk(); delete old.front; aim(G.bdGet(old, "f")); assert.strictEqual(look(old).frame, ""); assert.strictEqual(bump(old).length, 0); /* 撞到別的地方，用過了也不寫 */ const w = mk({ decor: [] }); G.bdGet(w, "f").draped = true; assert.strictEqual(look(w).frame, ""); assert.ok(G.bdGet(old, "f").intent); assert.strictEqual(G.bdHid(old, { x: 3, y: 3 }, { x: 3, y: 6 }), false);
 });
 T("試走的程式會去站，旅客不會特地去", () => {
   const gain = npc => { const s = mk({ foes: [{ id: "f", foe: "f1b", hard: 1, x: 6, y: 7 }] }), y = G.bdGet(s, "you"); if (npc) s.players[0].npc = "x"; y.x = 3; y.y = 3; const on = G.aiScore(s, "push", "me"); delete s.front; return on - G.aiScore(s, "push", "me"); }; assert.ok(gain(false) > 0); assert.strictEqual(gain(true), 0);

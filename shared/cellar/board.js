@@ -173,7 +173,9 @@ function bdSlide(s, f, dx, dy, ev) {
 // 被撞進白布底下：布蓋住頭，這回合的招就沒了（還沒亮招的，下壹回合不動）。每隻只會被蓋住壹次，不然可以壹直蓋
 function bdDrape(s, f, ev) { if (f.draped || f.side !== "foe" || f.gone) return; f.draped = true; if (f.intent || f.mark) { f.intent = null; f.mark = null; } else f.still = true; ev.push({ t: "drape", id: f.id }); }
 // 被撞到空畫框前面：牠正要動手的那壹招沒了。跟白布算同壹次（draped，每隻壹場壹次）。還沒亮招就沒有效果，也不用掉；不會像白布那樣讓牠下壹回合不動
-function bdFramed(s, f, ev) { if (f.draped || f.side !== "foe" || f.gone) return; const off = !f.intent && !f.mark; if (!off) { f.draped = true; f.intent = null; f.mark = null; } ev.push(Object.assign({ t: "frame", id: f.id }, off ? { off } : {})); }
+function bdFramed(s, f, ev) { if (f.draped || f.side !== "foe" || f.gone) return; const off = !f.intent && !f.mark; if (!off) { f.draped = true; f.intent = null; f.mark = null; } ev.push(Object.assign({ t: "frame", id: f.id, at: [f.x, f.y] }, off ? { off } : {})); }
+// 撞開的預告：frame ＝ on 這招會沒了（at 是哪壹格，畫面把那格的框印點亮）、off 牠還沒亮招、used 這隻用過了
+const bdSnag = (s, v, n, e) => (e ? (e.off ? { frame: "off" } : { frame: "on", at: e.at }) : { frame: v.draped && !n.gone && (n.x !== v.x || n.y !== v.y) && bdCover(s, n.x, n.y) === "frame" ? "used" : "" });
 // 躲在白布底下、空畫框前面的人，離兩格以上的牠找不到
 export const bdHid = (s, u, at) => bdDist(u, at) > 1 && !!bdCover(s, u.x, u.y);
 // 泡到水：只有第壹次會更不安地掉，紙做的掉更多
@@ -415,7 +417,7 @@ export function bdOptions(s, who, id, focus = null) {
     if (!hits.length) { const c = bdAct(bdCopy(s), who, id, { k }); return { k, ok: false, why: k === "cap" || !tos.length ? c.why : whys[0] || c.why }; }
     hits.sort((a, b) => (b.v && b.v.id === focus) - (a.v && a.v.id === focus) || (k === "help" || k === "cheer" || k === "encore" ? (b.v.pw || 0) - (a.v.pw || 0) : ((a.v && a.v.minion) ? 1 : 0) - ((b.v && b.v.minion) ? 1 : 0)));
     const { v, c, ev } = hits[0], n = v && c.units.find(x => x.id === v.id), o = { k, ok: true, why: "", to: v ? v.id : null, many: hits.length > 1 };
-    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, frame: (ev.filter(e => e.t === "frame" && e.id === v.id).map(e => (e.off ? "off" : "on"))[0]) || "", moved: n.x !== v.x || n.y !== v.y, done: !!n.gone });
+    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone });
     if (k === "talk") o.chance = bdTalkChance(s, who, v, (s.ways[bdWay(s, "talk", v.id)] || {}).skill); if (k === "look") o.chance = bdLookChance(s, who); if (k === "use") { const w = bdUseWays(s, u)[0]; o.way = w.i; o.chance = bdUseChance(s, who, w.w); }
     return o;
   };

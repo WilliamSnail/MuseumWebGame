@@ -204,7 +204,7 @@ export async function openCrateBoard(host, o) {
   }
   const noteOf = (u, x) => {
     const N = X.note, t = x.to ? bdGet(s, x.to) : null; if (x.info) return { say: TRAIT(u) }; if (!x.ok) return { say: x.why };
-    if (x.k === "push" || x.k === "big") return { say: x.done ? N.done : fill(N.push, { n: x.dmg }), good: x.done }; if (x.k === "shove") return { say: x.done ? N.done : x.wet ? fill(N.wet, { n: x.dmg }) : x.frame ? (x.frame === "on" ? N.frame : N.frameOff) : x.draped ? N.drape : x.dmg ? fill(N.bump, { n: x.dmg }) : N.slide, good: x.wet || x.draped };
+    if (x.k === "push" || x.k === "big") return { say: x.done ? N.done : fill(N.push, { n: x.dmg }), good: x.done }; if (x.k === "shove") return { say: x.done ? N.done : x.wet ? fill(N.wet, { n: x.dmg }) : x.frame === "on" ? N.frame : x.frame === "off" ? N.frameOff : x.draped ? N.drape : x.dmg ? fill(N.bump, { n: x.dmg }) : x.frame ? N.frameUsed : N.slide, good: x.wet || x.draped };
     if (x.k === "look") return { say: fill(N.look, { n: NUM.cellarBoard.knownBonus }) }; if (x.k === "talk") return { say: fill(N.chance, { n: x.chance }) }; if (x.k === "use") return { say: x.chance < 100 ? fill(N.chance, { n: x.chance }) : N.use, good: true }; if (x.k === "cheer") return { say: t && t.down ? N.up : N.cheer }; if (x.k === "help") return { say: N.up };
     if (x.k === "rally") return { say: fill(N.rally, { n: bdRallyN(s, u) }) }; if (x.k === "cap" && u.hat.knock) return { say: N.capKnock }; if (x.k === "seeds" && t && t.big) return { say: N.seedsBig }; if (x.k === "give") return { say: t ? "給" + nameOf(t) : "" }; if (x.k === "item") return { say: fill(N.item, { n: x.n }) }; if (x.k === "see") { const th = bdThing(s, x.to); return { say: th ? th.name : N.see }; } return { say: N[x.k] || "" };
   };
@@ -261,7 +261,8 @@ export async function openCrateBoard(host, o) {
   }
   const aimCells = () => (aim ? aim.cells.concat(aim.tos.map(id => { const u = bdGet(s, id); return [u.x, u.y]; })) : null);
   const keep = () => { if (o.keep && !s.roam && !shown) o.keep(s); }; // 做了事才存（剛走進來什麼都沒做的不用問）。骰完馬上存，不等演完：重新整理也是同一個結果
-  function refresh() { tidy(); dress(); view.set(s); view.sync({ lead: YOU, sel, focus, preview: null, aim: aimCells(), state: s.over ? {} : Object.fromEntries(own().map(x => [x.id, stateOf(x)])) }); draw(); labels(); }
+  const snagAt = () => { const u = s.front && s.mode === "turn" && !s.over && !aim ? cur() : null, x = u && u.owner === ME ? bdOptions(s, ME, u.id, focus).find(o => o.k === "shove") : null; return (x && x.ok && x.at) || null; }; // 現在這隻壹撞，牠就會進到哪個框前面：那格的框印亮起來
+  function refresh() { tidy(); dress(); view.set(s); view.sync({ lead: YOU, sel, focus, preview: null, aim: aimCells(), snag: snagAt(), state: s.over ? {} : Object.fromEntries(own().map(x => [x.id, stateOf(x)])) }); draw(); labels(); }
 
   // ---------- 做事 ----------
   const shut = () => !!view.shut && view.shut(); // 寶箱正要打開：先不重畫，不然還沒開就看得出好壞
