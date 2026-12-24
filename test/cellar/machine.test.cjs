@@ -83,10 +83,19 @@ T("畫面上的字：數字填好、不說是誰弄的，教的那兩句手機�
 T("試算不會動到真的那壹場；整場存成 JSON 再打開，結果壹樣", () => {
   const s = mk(), was = JSON.stringify(s), c = G.bdCopy(s); pull(c); G.bdEnd(c, "me"); assert.strictEqual(JSON.stringify(s), was); G.bdOptions(s, "me", "p1"); assert.strictEqual(JSON.stringify(s), was); pull(s); const back = JS(s); G.bdEnd(s, "me"); G.bdEnd(back, "me"); assert.deepStrictEqual(JS(back), JS(s)); assert.ok(!("machine" in G.bdNew({ map: flat(), start: [3, 7], players: [{ id: "me", san: 50, skills: {} }], crew: [] })), "沒有機關的地方不多這壹欄");
 });
-T("拉了還沒掉，牠就安靜了：框不會再掉", () => { const s = mk({ goalAt: "g", things: [{ id: "g", x: 0, y: 0, name: "卡" }], crew: [pepe("p1", "me"), pepe("p2", "me")] }, { f: [4, 2], p2: [3, 2] }); pull(s); G.bdGet(s, "f").hp = 1; assert.ok(act(s, "p2", { k: "push", to: "f" }).ok); assert.ok(s.settled); assert.ok(!s.machine.armed && !s.machine.down && !G.bdDanger(s).length); });
+T("拉了還沒掉，牠就安靜了：框不會再掉", () => { const s = mk({ goalAt: "g", things: [{ id: "g", x: 0, y: 0, name: "卡" }], crew: [pepe("p1", "me"), pepe("p2", "me")] }, { f: [4, 2], p2: [3, 2] }); pull(s); G.bdGet(s, "f").hp = 1; assert.ok(act(s, "p2", { k: "push", to: "f" }).ok); assert.ok(s.settled); s.machine.used = 0; assert.strictEqual(slot(s).k, "shove", "安靜了就不換成拉"); assert.ok(!s.machine.armed && !s.machine.down && !G.bdDanger(s).length); });
 T("壹起下去：伺服器收得到拉的動作，倒數完才掉；拉了不能復原", () => {
   const sc = Object.values(G.SCENE_POOL).find(x => G.SCENE_MAPS[x.base] && (G.SCENE_MAPS[x.base].machine || {}).kind === "hang"), who = id => ({ id, name: id, san: 50, skills: {}, crew: [pepe("k" + id, id)] }), run = G.bpOpen(sc, { id: "r", members: [who("a"), who("b")], npcs: [], seed: 3 }), s = run.s, ev = []; G.bdAlarm(s, ev); s.round = 2; const [x, y] = s.machine.levers[0], u = s.units.find(v => v.owner === "a" && v.kind === "you"); [u.x, u.y] = [x, y + 1];
   const r = G.bpStep(run, "a", "act", { id: u.id, a: { k: "machine", x, y } }); assert.ok(r.ok, r.why); assert.ok(run.s.machine.armed); assert.strictEqual(run.undo, null); assert.ok(G.bpStep(run, "a", "end", {}, 1).ok); assert.ok(!run.s.machine.down); assert.ok(G.bpStep(run, "b", "end", {}, 2).ok); assert.ok(run.s.machine.down); assert.ok(run.log[run.log.length - 1].ev.some(e => e.t === "machine" && e.k === "drop"));
+});
+T("隊友按過結束、站在影子裡：別人壹拉，他就算還沒結束，走得開；不在影子裡的不動", () => {
+  const sc = Object.values(G.SCENE_POOL).find(x => G.SCENE_MAPS[x.base] && (G.SCENE_MAPS[x.base].machine || {}).kind === "hang"), who = id => ({ id, name: id, san: 50, skills: {}, crew: [pepe("k" + id, id)] });
+  for (const inside of [true, false]) {
+    const run = G.bpOpen(sc, { id: "r", members: [who("a"), who("b")], npcs: [], seed: 3 }), s = run.s; G.bdAlarm(s, []); s.round = 2; const [x, y] = s.machine.levers[0], you = id => run.s.units.find(v => v.owner === id && v.kind === "you"), a = you("a"), b = you("b"), done = id => run.s.players.find(p => p.id === id).done; [a.x, a.y] = [x, y + 1]; [b.x, b.y] = inside ? s.machine.at : [6, 6]; const hp = b.hp;
+    assert.ok(G.bpStep(run, "b", "end", {}, 1).ok); assert.ok(run.due); assert.ok(G.bpStep(run, "a", "act", { id: a.id, a: { k: "machine", x, y } }, 2).ok); assert.strictEqual(done("b"), !inside); assert.strictEqual(done("a"), false); assert.strictEqual(!!run.due, !inside, "沒有人按著就不倒數");
+    assert.ok(G.bpStep(run, "a", "end", {}, 3).ok); assert.strictEqual(!!run.s.machine.down, !inside, "他還沒按，框就還沒掉"); if (!inside) continue;
+    const to = G.bdReach(run.s, you("b")).find(p => !G.machIn(run.s.machine, p.x, p.y)); assert.ok(G.bpStep(run, "b", "act", { id: you("b").id, a: { k: "walk", x: to.x, y: to.y } }, 4).ok); assert.ok(G.bpStep(run, "b", "end", {}, 5).ok); assert.ok(run.s.machine.down); assert.ok(!run.log[run.log.length - 1].ev.some(e => e.t === "hurt" && e.id === you("b").id && e.why === "machine")); assert.ok(you("b").hp <= hp);
+  }
 });
 T("每壹間機關房：兩個月每天的擺法都過檢查，影子沒有蓋到牠；左右對調的日子，機關也跟著對調", () => {
   const list = Object.values(G.SCENE_POOL).filter(x => G.SCENE_MAPS[x.base] && G.SCENE_MAPS[x.base].machine); assert.ok(list.length);

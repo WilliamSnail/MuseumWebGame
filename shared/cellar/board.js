@@ -86,7 +86,7 @@ export const bdFrameOn = (s, k, x, y) => BD_FRAMES.includes(k) && bdTile(s, x, y
 
 // ---------- 大機關（位置在 machine.js） ----------
 // 站在這裡拉得到的那幾支。拉完了就沒有
-const bdSpare = s => !!s.machine && s.machine.used < MACH_TIMES[s.machine.kind]; // 還拉得動
+const bdSpare = s => !!s.machine && !s.settled && s.machine.used < MACH_TIMES[s.machine.kind]; // 還拉得動。牠安靜了就不用拉了
 export const bdLevers = (s, u) => (bdSpare(s) ? machBy(s.machine, u) : []);
 export const bdLeverId = p => "@" + p.join(); // 點了哪支拉桿：bdOptions 的 focus 用，跟點了哪隻壹樣
 const bdArmed = s => (s.machine && s.machine.armed ? s.machine : null);
@@ -369,7 +369,8 @@ export function bdAct(s, who, id, a) {
   }
   if (a.k === "machine") { // 拉拉桿：算這隻這回合做的事。第壹回合還不行，不然開打前先站好，每場都是同壹個開頭
     const m = s.machine, N = B.machine; if (!m || !m.levers.some(p => p[0] === a.x && p[1] === a.y)) return no(W.none); if (bdDist(u, a) !== 1) return no(W.near); if (m.used >= MACH_TIMES[m.kind]) return no(W.pulled); if (!turn || s.round < N.from) return no(W.later);
-    main(); m.used++; m.armed = true; ev.push({ t: "machine", k: "pull", by: u.id, at: [a.x, a.y] }); return yes();
+    main(); m.used++; m.armed = true; ev.push({ t: "machine", k: "pull", by: u.id, at: [a.x, a.y] });
+    s.units.forEach(v => { const o = v.side === "us" && v.owner !== who && !v.gone && !v.down && machIn(m, v.x, v.y) && bdPlayer(s, v.owner); if (o) o.done = false; }); /* 影子裡有隊友的：按過結束也算還沒，讓他走得開（跟手套、搖鈴壹樣） */ return yes();
   }
   if (a.k === "push" || a.k === "big") {
     if (u.kind === "you") return no(W.pepe); if (a.k === "big" && !(u.left.tentacle > 0)) return no(W.trick); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) !== 1) return no(W.near); if (bdTooHigh(s, u, f)) return no(W.high);
