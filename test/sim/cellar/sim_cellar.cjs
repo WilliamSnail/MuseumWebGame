@@ -2,7 +2,7 @@
 // node test/sim/cellar/sim_cellar.cjs [次數]
 // 第 4 版：規則改讀 shared/ 的模組（load_shared.cjs）
 const { load } = require("../../load_shared.cjs");
-const { startCellar } = require("../../cellar_run.cjs");
+const { startCellar } = require("../../cellar/cellar_run.cjs");
 const G = load();
 const CELLAR = G.CELLAR;
 const RUNS = +process.argv[2] || 1000;

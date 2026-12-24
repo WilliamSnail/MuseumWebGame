@@ -2,7 +2,7 @@
 // 探索加成、館內效果、說明文字跟實際算的壹樣；數字一律讀 LIMITED_FX、NUM。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
-const { startCellar } = require("../cellar_run.cjs");
+const { startCellar } = require("../cellar/cellar_run.cjs");
 let G = load(), pass = 0, fail = 0;
 const T = (name, fn) => { try { G = load(); fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); } };
 const mk = o => ({ pick: Object.assign({ 稀有度: "普通", 心情: "傷心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), perfect: false });

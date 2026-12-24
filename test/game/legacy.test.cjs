@@ -4,7 +4,7 @@ const assert = require("assert");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const { load } = require("../load_shared.cjs");
-const { startCellar } = require("../cellar_run.cjs");
+const { startCellar } = require("../cellar/cellar_run.cjs");
 let G = load();
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { G = load(); fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };

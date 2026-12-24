@@ -2,7 +2,7 @@
 // 規則在 shared/（ES 模組）；load() 每次都載入一份全新的（見 load_shared.cjs）
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
-const { startCellar } = require("../cellar_run.cjs");
+const { startCellar } = require("../cellar/cellar_run.cjs");
 let G = load();
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { G = load(); fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
