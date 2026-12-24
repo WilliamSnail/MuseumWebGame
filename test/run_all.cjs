@@ -85,6 +85,7 @@ const STEPS = [
   ["欠款送參觀者去地下工作（要送的時機、換人上場、每天還 34%、理智 −5 最低 1、還清回來、花靈感補理智，決定 0064）", ["test/game/work.test.cjs"]],
   ["新的大廳（回滾的總開關、舊的大廳還在、11 間房、素材都在、沒有英文字，決定 0066）", ["test/web/lobby.test.cjs"]],
   ["大廳導覽圖有幾天才有的小東西（05:00 出現和收掉、同一天最多一樣、不擋點擊，12-24）", ["test/web/lobby_traces.test.cjs"]],
+  ["小房間哪天開：跟帳本同一天", ["test/web/walk_date.test.cjs"]],
   ["class 名字（全域 class 不能當 css 前綴、往 html／body 加 class 要先登記，11-13，docs/規則/class名單.md）", ["test/tools/class_names.test.cjs"]],
   ["館內 GDP 和景氣指數（活動次數、四塊算法、成長率要兩段各 7 天、平滑、人太少不算、日報有景氣一段，11-13）", ["test/casino/casino_gdp.test.cjs"]],
   ["邀請 NPC 去賭場（誰邀得動、答應或拒絕、坐進桌子、注從已知世界出、守恆、輸贏上限、離桌退注、台詞，決定 0080，11-14）", ["test/casino/casino_npc.test.cjs"]],

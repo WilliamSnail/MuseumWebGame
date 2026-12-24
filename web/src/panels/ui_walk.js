@@ -8,7 +8,7 @@ import { todayStr } from "../../../shared/core/logic.js";
 import { ADDONS } from "../core/ui_core.js";
 import { UI, h, snd } from "../core/ui_dom.js";
 
-export const WALK_FROM = "2027-01-26"; // 跟帳本的劇本同壹天；劇本改日子，這裡也要改
+export const WALK_FROM = "2027-01-26"; // 跟帳本的劇本同壹天，不一樣 test/web/walk_date.test.cjs 會擋
 const STEPS = ["第壹步", "第貳步", "第參步"];
 const open = () => !!UI.walkPreview || todayStr() >= WALK_FROM;
 
