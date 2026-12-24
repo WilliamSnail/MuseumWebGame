@@ -21,6 +21,7 @@ PR: 無
 - `npm run cloud -- iphone`：GitHub 的 Mac 開模擬器，手動按，一次最多一台，不跟著 PR 跑
 - 網頁自己量好回報，不靠 safaridriver：Intel 的 Mac 上它接不上。arm64 的 Mac 兩次都排不到，所以用 Intel 的
 - 停在標題不算過；地下要等立體畫面畫好才量；沒載到檔會說是哪一支，重新整理一次
+- 找過工具：看了 `ui_reach.cjs`、`ui_swipe.cjs`、`load_fail_check.cjs`。都是指揮電腦上的 Chrome，連不到模擬器的 Safari，也只能在 Windows 上跑，所以另外寫一支。分台、抓照片、印結果還是用 `cloud_check.cjs`。
 - 文件改了：docs/規則/介面開發問題筆記.md、tools/README.md、docs/規則/檔案表.md
 
 ## 怎麼確認的
