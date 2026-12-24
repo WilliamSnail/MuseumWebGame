@@ -12,7 +12,7 @@ T("算式、範圍、日期、A → B、講以前的不報", () => {
   ["每週 ÷ 7（`NUM.casino.fx.staleMin`）", "`NUM.casino.fx.staleMin`（3 → 10）", "12-08（`NUM.casino.fx.staleMin`）", "以前是 3 分鐘（`NUM.casino.fx.staleMin`）", "2.8k（`NUM.casino.fx.staleMin`）"].forEach(t => assert.strictEqual(one(t), 0, t));
 });
 T("程式裡沒有的名字要報；決定不查名字，數字不一樣要在狀態寫到", () => {
-  assert.strictEqual(one("看 `NUM.casino.gone`"), 1); assert.strictEqual(one("看 `NUM.casino.gone`", "docs/決定/0101-a.md"), 0);
+  assert.strictEqual(one("看 `NUM.casino.gone`"), 1); assert.strictEqual(one("寫法是 `NUM.a.b`（50）"), 0, "舉例的名字"); assert.strictEqual(one("看 `NUM.casino.gone`", "docs/決定/0101-a.md"), 0);
   const far = "\n\n" + "一段話\n".repeat(30), l = "超過 3 分鐘（`NUM.casino.fx.staleMin`）才停";
   assert.strictEqual(one("- 狀態：有效" + far + l, "docs/決定/0101-a.md"), 1); assert.strictEqual(one("- 狀態：有效；後來改成 10（`NUM.casino.fx.staleMin`）" + far + l, "docs/決定/0101-a.md"), 0);
 });

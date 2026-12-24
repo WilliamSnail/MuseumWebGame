@@ -7,7 +7,7 @@
 // 用法：node tools/check/doc_nums.cjs（有問題 exit 1；npm test 會跑）
 const fs = require("fs"), path = require("path"), { execFileSync } = require("../dev/child.cjs"), ROOT = path.join(__dirname, "..", "..");
 const { OLD_DOC, DONE, headOf } = require("./doc_paths.cjs"), DECISION = /^docs\/決定\/\d{4}-/;
-const PAST = /以前|原本|當時|改名|舊的|拿掉|刪掉|例如|假設|範例|…/, NAME = /(?<![\w.])NUM((?:\.[A-Za-z_]\w*)+)/g;
+const PAST = /以前|原本|當時|改名|舊的|拿掉|刪掉|例如|假設|範例|…/, NAME = /(?<![\w.])NUM(?!(?:\.[a-z])+(?![\w.]))((?:\.[A-Za-z_]\w*)+)/g; // `NUM.a.b` 是舉例
 const UNIT = { 萬: 1e4, 億: 1e8 };
 const getOf = (NUM, p) => p.split(".").filter(Boolean).reduce((o, k) => (o == null ? undefined : o[k]), NUM);
 // 「5.8 萬」可能是 58000；程式存比例、秒、毫秒的也算對
