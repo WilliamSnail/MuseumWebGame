@@ -102,13 +102,15 @@ function bdDrop(s, ev) {
 }
 // 書架往外倒：壓到的都疼，牠的招還在。連著倒的，後面那座更重，牠那壹招也沒了：直接推隨時都行，等牠走到第二座後面更划算（好不好玩審查 12-25：不然壓得到就推，沒得想）。倒過的格子都墊高壹階，站在那裡的就站到書上（水、蠟、白布被書蓋住，變成普通的地板）。i 第幾座，dir 往哪邊
 const bdFall = (s, i, dir) => machTip(s.machine, i, dir, (x, y) => bdBlocked(s, x, y), (x, y) => bdHigh(s, x, y));
-// 第 i 座推得倒的每壹邊：[{ dir, cells: [[x, y, 第幾座倒的]] }]。站得進去的那邊才算；倒過的、牠安靜了的沒有
+// 第 i 座推得倒的每壹邊：[{ at 書架在哪, dir, cells: [[x, y, 第幾座倒的]] }]。站得進去的那邊才算；倒過的、牠安靜了的沒有
 export function bdShelfWays(s, i) {
   const m = s.machine; if (!bdSpare(s) || m.kind !== "shelf" || m.fell[i]) return []; const [x, y] = m.at[i];
-  return BD_DIRS.filter(([a, b]) => !bdBlocked(s, x - a, y - b)).map(dir => ({ dir, cells: bdFall(s, i, dir).flatMap((f, k) => f.cells.map(([a, b]) => [a, b, k])) })).filter(w => w.cells.length);
+  return BD_DIRS.filter(([a, b]) => !bdBlocked(s, x - a, y - b)).map(dir => ({ at: [x, y], dir, cells: bdFall(s, i, dir).flatMap((f, k) => f.cells.map(([a, b]) => [a, b, k])) })).filter(w => w.cells.length);
 }
-// 牠站在這些格子上，推壹座就會被連著倒的那座壓到（最重、招也沒了）：["x,y"]。撞開會不會把牠撞進去、程式怎麼玩都看這壹份
+// 牠站在這些格子上，推壹座就會被連著倒的那座壓到（最重、招也沒了）：["x,y"]。程式怎麼玩看這壹份
 export const bdRows = s => new Set(s.machine && s.machine.kind === "shelf" ? s.machine.at.flatMap((p, i) => bdShelfWays(s, i)).flatMap(w => w.cells.filter(c => c[2]).map(c => c[0] + "," + c[1])) : []);
+// 牠在 (x, y)，接著真的有人推得到嗎：回合到了，有壹隻還能動、走得到要站的那格。撞開的鈕寫不寫「撞到書架前」看這個（好不好玩審查 12-25：沒人推得到還寫，會白撞）
+export const bdRowBy = (s, x, y) => s.round >= bdB().machine.from && !!s.machine && s.machine.kind === "shelf" && s.machine.at.some((p, i) => bdShelfWays(s, i).some(w => w.cells.some(c => c[2] && c[0] === x && c[1] === y) && bdUs(s).some(v => !v.down && !v.acted && [v].concat(v.moved ? [] : bdReach(s, v)).some(q => q.x === p[0] - w.dir[0] && q.y === p[1] - w.dir[1]))));
 function bdTopple(s, i, dir, by, ev) {
   const m = s.machine, N = bdB().machine, put = (rows, x, y, ch) => { rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); }, list = bdFall(s, i, dir), cells = list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, k]));
   ev.push({ t: "machine", k: "tip", by, dir, list: list.map(f => ({ at: f.at, cells: f.cells })) }); list.forEach(f => { m.fell[f.i] = { dir, cells: f.cells }; });
@@ -464,7 +466,7 @@ export function bdOptions(s, who, id, focus = null) {
     if (!hits.length) { const c = bdAct(bdCopy(s), who, id, { k }); return { k, ok: false, why: k === "cap" || !tos.length ? c.why : whys[0] || c.why }; }
     hits.sort((a, b) => (b.v && b.v.id === focus) - (a.v && a.v.id === focus) || (k === "help" || k === "cheer" || k === "encore" ? (b.v.pw || 0) - (a.v.pw || 0) : ((a.v && a.v.minion) ? 1 : 0) - ((b.v && b.v.minion) ? 1 : 0)));
     const { v, c, ev } = hits[0], n = v && c.units.find(x => x.id === v.id), o = { k, ok: true, why: "", to: v ? v.id : null, many: hits.length > 1 };
-    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone, shade: !n.gone && s.machine && s.machine.kind === "shelf" ? (R => (R.has(n.x + "," + n.y) && !R.has(v.x + "," + v.y) ? "in" : ""))(bdRows(s)) : n.gone || !bdShade(s) || machIn(s.machine, v.x, v.y) === machIn(s.machine, n.x, n.y) ? "" : machIn(s.machine, n.x, n.y) ? "in" : "out" });
+    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone, shade: !n.gone && s.machine && s.machine.kind === "shelf" ? (bdRowBy(c, n.x, n.y) && !bdRowBy(s, v.x, v.y) ? "in" : "") : n.gone || !bdShade(s) || machIn(s.machine, v.x, v.y) === machIn(s.machine, n.x, n.y) ? "" : machIn(s.machine, n.x, n.y) ? "in" : "out" });
     if (k === "talk") o.chance = bdTalkChance(s, who, v, (s.ways[bdWay(s, "talk", v.id)] || {}).skill); if (k === "look") o.chance = bdLookChance(s, who); if (k === "use") { const w = bdUseWays(s, u)[0]; o.way = w.i; o.chance = bdUseChance(s, who, w.w); }
     return o;
   };

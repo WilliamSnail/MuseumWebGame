@@ -117,6 +117,7 @@ export async function openCrateBoard(host, o) {
   // 滑鼠移過去：寫這是什麼、能做什麼（翊文 12-24）。手機沒有滑鼠：點走不到的東西，下面那行會寫同壹句（tap）
   let mouse = null;
   const mateAt = (px, py) => { const q = view.pick(px, py), u = q && q.cell && !q.near && s.units.find(v => v.kind === "pepe" && v.side === "us" && !v.gone && v.x === q.cell.x && v.y === q.cell.y); return u ? { mate: u } : null; };
+  const ROW = () => NUM.cellarBoard.machine.shelf + NUM.cellarBoard.machine.row; // 被連著倒的那座壓到，不安少幾點
   const INTO = () => (isShelf() ? X.shelf.into : X.ui.into); // 撞開會把牠撞到機關底下：下面那行說接著怎麼做
   const isShelf = () => !!s.machine && s.machine.kind === "shelf";
   const machOn = () => !!s.machine && !s.machine.down && !s.settled && !s.roam && !s.over; // 影子還要不要教：牠安靜了、回頭逛的時候不教
@@ -359,7 +360,7 @@ export async function openCrateBoard(host, o) {
     if (talkOpen) { talkOpen = false; drawTalk(); }
     if (busy || s.over) return; const u = cur();
     const lq = s.machine && view.under ? view.under(e.clientX, e.clientY) : null, lev = lq && lq.lever; // 點到拉桿：站在旁邊就把「撞開」換成「拉」，不在旁邊就說這是什麼
-    if (lev && !aim) { const near = s.mode === "turn" && u && u.owner === ME && bdLevers(s, u).some(q => bdLeverId(q) === bdLeverId(lev)); if (near) focus = bdLeverId(lev); else if (isShelf() && machOn()) lines = bdShelfWays(s, s.machine.at.findIndex(q => bdLeverId(q) === bdLeverId(lev))); const drawn = !!lines && lines.length > 0; snd("click"); refresh(); if (!near) { lastTip = !machLeft(s.machine) || !machOn() ? about(lq).join("：") : drawn && leverOn() ? X.shelf.ways : bdTip(isShelf() ? "shelf" : "machine"); draw(); lastTip = ""; } return; }
+    if (lev && !aim) { const near = s.mode === "turn" && u && u.owner === ME && bdLevers(s, u).some(q => bdLeverId(q) === bdLeverId(lev)); if (near) focus = bdLeverId(lev); else if (isShelf() && machOn()) lines = bdShelfWays(s, s.machine.at.findIndex(q => bdLeverId(q) === bdLeverId(lev))); const way = !lines || !lines.length || !leverOn() ? "" : fill(lines.some(w => w.cells.some(c => c[2])) ? X.shelf.ways : X.shelf.way1, { n: ROW() }); /* refresh 會把 lines 收掉，字要先算好 */ snd("click"); refresh(); if (!near) { lastTip = !machLeft(s.machine) || !machOn() ? about(lq).join("：") : way || bdTip(isShelf() ? "shelf" : "machine"); draw(); lastTip = ""; } return; }
     const p = view.pick(e.clientX, e.clientY); if (!p) return;
     if (aim) { const c = p.cell, to = aim.tos.find(id => { const v = bdGet(s, id); return v.x === c.x && v.y === c.y; }); if (to) aimTo(aim, to); else if (aim.cells.some(q => q[0] === c.x && q[1] === c.y)) useItem(aim.item, Object.assign({ x: c.x, y: c.y }, aim.to ? { to: aim.to } : {})); else { aim = null; snd("click"); refresh(); } return; }
     if (p.unit && p.unit.side === "us" && p.unit.owner !== ME) { focus = p.unit.id; snd("click"); refresh(); lastTip = nameOf(p.unit); draw(); lastTip = ""; return; } if (p.unit && p.unit.side === "us") { sel = p.unit.id; snd("click"); refresh(); return; }
