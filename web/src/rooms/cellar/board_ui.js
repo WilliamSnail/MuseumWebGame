@@ -95,6 +95,7 @@ export async function openCrateBoard(host, o) {
       s.units.forEach(q => { const l = bdLasting(q); if (l.length) out.push([l.map(k => X.last[k]).join("・"), q.x, q.y, "knew" + (q.side === "us" ? " us" : ""), -0.06]); });
       own().forEach(u => { const w = threat(u); if (w.hit) out.push([w.q ? "？" : "−" + w.n, u.x, u.y, "warn", 1.0]); else if (w.san) out.push(["理智 −" + w.san, u.x, u.y, "warn san", 1.0]); });
     }
+    if (aim && !busy) aim.tos.map(id => bdGet(s, id)).forEach(u => out.push(["▼", u.x, u.y, "here", u.down ? 0.7 : 1.12])); // 道具要給誰：能點的頭上壹個箭頭，不只靠圈的顏色
     if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([tight(personOf(u.owner)), u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
     if (!s.over && !busy) s.units.filter(u => u.kind === "pepe" && u.side === "us" && !u.gone && !bdLasting(u).length && (items[u.id] || {}).label).forEach(u => out.push([items[u.id].label, u.x, u.y, "nm", -0.06, net ? personOf(u.owner).tint : ""])); // 玩家取過名字的佩佩：腳邊寫名字，自己和壹起下來的人都看得到（翊文 12-24）
     if (pal && !s.over && !s.roam) s.units.filter(u => u.lent && !u.gone).forEach(u => out.push([fill(X.lend.owner, { nick: pal.nick }), u.x, u.y, "who", 1.02, "#7cc4ff"])); // 借來的：頭上寫誰的，長得跟自己的一樣也認得出

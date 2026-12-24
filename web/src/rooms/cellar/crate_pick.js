@@ -50,7 +50,7 @@ export function openPick(host, o) {
     }
    
     const c = crewCover(team.filter(Boolean).map(k => of(k).u)), one = (ok, icon, t) => h("span", { class: ok ? "" : "no" }, crateIcon(icon), t); return h("div", { class: "crate-about" }, H && H.fix(team.filter(Boolean), k => of(k).call, () => { mended(); cache.clear(); draw(); }), h("div", { class: "crate-cover" }, one(c.power > 0, "push", "力氣 " + c.power), one(c.big, "shove", c.big ? "撞得動大的" : "撞不動大的"), one(c.calm, "calm", c.calm ? "會安撫" : "沒人安撫"), one(c.cheer, "cheer", c.cheer ? "會鼓舞" : "沒人鼓舞")),
-      h("p", { class: "crate-need" }, needs.length ? ["這壹場：", ...needs.map(q => h("i", null, q.t))] : "點下面的小圖看牠會什麼，再點壹次就換上去"));
+      h("p", { class: "crate-need" }, needs.length ? ["這壹場：", ...needs.map(q => h("i", null, q.t))] : tab === "bag" ? BD_TEXT.ui.bagTip : "點小圖看牠會什麼，再點壹次就換上去"));
   }
   const inRole = x => !F.role || (F.role === "more" ? !["heavy", "calm", "cheer"].includes(x.u.gift) : x.u.gift === F.role), order = { power: () => 0, fit: (a, b) => (b.fit ? 1 : 0) - (a.fit ? 1 : 0), new: (a, b) => b.age - a.age };
   const shown = () => list.filter(x => inRole(x) && crewMatch(x, F.picks)).sort(order[F.sort] || order.power);
@@ -77,7 +77,7 @@ export function openPick(host, o) {
           h("button", { type: "button", class: "crate-filtb" + (F.picks.length ? " on" : ""), "aria-expanded": String(sheet), onClick: () => { sheet = true; snd("flip"); draw(); } }, F.picks.length ? `篩選 ${F.picks.length}` : "篩選")),
         F.picks.length || !show.length ? h("p", { class: "crate-found" }, show.length ? `符合 ${show.length} 隻` : "沒有這樣的佩佩", h("button", { type: "button", onClick: () => { F.picks = []; F.role = ""; top(); snd("click"); draw(); } }, "清掉篩選")) : null,
         h("div", { class: "crate-tiles", onScroll: e => { const g = e.target; if (limit < show.length && g.scrollTop + g.clientHeight > g.scrollHeight - 260) { const from = limit; limit += STEP; const end = g.querySelector(".crate-resting"); shown().slice(from, limit).forEach(x => g.insertBefore(tile(x), end)); } } }, show.slice(0, limit).map(tile), o.resting ? h("p", { class: "crate-resting" }, `${o.resting} 隻受傷了，在休息`) : null)),
-      h("div", { class: "crate-pick-bag" }, h("b", { class: "crate-bag-h" }, `帶的道具 ${bag.length}／${o.carry}`), bagLists(o.items, bagOne), h("p", { class: tip ? "tip" : "" }, tip || BD_TEXT.ui.bagTip)),
+      h("div", { class: "crate-pick-bag" }, h("b", { class: "crate-bag-h" }, `帶的道具 ${bag.length}／${o.carry}`), bagLists(o.items, bagOne), h("p", { class: tip ? "tip" : "" }, tip || (tab === "bag" && !needs.length ? "" : BD_TEXT.ui.bagTip))),
       h("button", { type: "button", class: "crate-go crate-pick-go" + (n() ? "" : " lock"), onClick: done }, n() ? "就帶這幾隻" : "至少帶壹隻"), sheet ? filterSheet() : null));
     const g = veil.querySelector(".crate-tiles"); if (g) g.scrollTop = scroll;
   }
