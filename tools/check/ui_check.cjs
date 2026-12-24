@@ -12,7 +12,7 @@
 //   --url：已經有 dev server 就給網址（會印警告、而且比對它是不是這個資料夾起的，不是就停；不然自己找空的埠起一個，結束時關掉；--port 可指定埠）。--shots：每個畫面存壹張 PNG（看報告的位置用）。
 //   有新問題 exit 1；「跳過」和舊問題（tools/check/ui_check_known.json，規矩寫在那份的「說明」）不算。--all：舊問題也印。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { spawn, cdpClose, cdpPort, guardBrowser } = require("../dev/child.cjs");
+const { spawn, cdpClose, cdpPage, guardBrowser } = require("../dev/child.cjs");
 const ROOT = path.join(__dirname, "..", "..");
 const KNOWN_FILE = path.join(__dirname, "ui_check_known.json");
 
@@ -283,10 +283,9 @@ async function openBrowser(bars, extra = []) {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "uichk_"));
   const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...extra, "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束都關乾淨（11-27）
-  let list = null;
-  for (let i = 0; i < 60 && !list; i++) { await sleep(200); try { const port = cdpPort(prof); list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }
-  if (!list) { kill(); throw new Error("瀏覽器開不起來"); }
-  const ws = new WebSocket(list.find(t => t.type === "page").webSocketDebuggerUrl);
+  const page = await cdpPage(prof);
+  if (!page) { kill(); throw new Error("瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
   let id = 0, gone = false; const wait = new Map(), errs = []; // errs：頁面自己的程式出錯（takeErrors 拿走就清空）
   // 瀏覽器半路關掉：還在等的都要報錯。不然程式沒事可等，會靜靜結束、還算成功

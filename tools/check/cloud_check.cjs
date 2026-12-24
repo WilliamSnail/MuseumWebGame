@@ -26,6 +26,7 @@ function deal(list, n, w = () => 1) {
 const PLAYS = {
   大標誌: ["casino_wait_check.cjs", "mark"],
   畫面交換: ["swap_check.cjs", "swap"],
+  檔案沒載到: ["load_fail_check.cjs", "nofile"],
   放著不動: ["idle_anim.cjs", "idle"],
   "放著不動:全部": ["idle_anim.cjs", "idle_all", "--all"], // 只列出來，指名才跑
   "重畫時間:全部": ["redraw_cost.cjs", "redraw"], // 只是量，指名才跑
