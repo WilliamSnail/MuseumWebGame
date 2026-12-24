@@ -64,6 +64,7 @@
 .bank-cp-tl li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 0 8px; padding: 5px 0; border-bottom: 1px dashed rgba(120, 90, 50, .35); font-size: var(--type-body, .875rem); }
 .bank-cp-tl small { grid-row: span 2; color: var(--bank-mute); }
 .bank-cp-tl span { font-size: var(--type-small, .8125rem); color: var(--bank-mute); }
+.bank-cp-tl em { grid-column: 2; font-size: var(--type-small, .8125rem); font-style: normal; font-weight: 700; } /* 系統替基金買賣的 */
 
 @media (max-width: 760px) {
   .bank-cp-stat { padding: 3px 6px; gap: 0; line-height: 1.25; }
