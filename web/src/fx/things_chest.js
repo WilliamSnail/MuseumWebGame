@@ -31,15 +31,18 @@ function fuse(g) {
 // ---------- 三種金屬：只有這裡不壹樣 ----------
 const METAL = {
   gold: { color: "#f3bd48", rough: 0.24, wood: "#7d5638", cloth: "#7a1c2a", side: "#a87a34", light: "#fff0c0" },
-  silver: { color: "#a6c2f0", rough: 0.24, wood: "#54453c", cloth: "#22365e", side: "#7f8a9c", light: "#eef5ff" },
+  silver: { color: "#c6cbd2", rough: 0.24, wood: "#54453c", cloth: "#22365e", side: "#7f8a9c", light: "#eef5ff" },
   copper: { color: "#9c6c4c", rough: 0.48, wood: "#5f4a3a", cloth: "#2e4a3c", side: "#7a4c34", light: "#ffdcbc" },
 };
+
+// 銀的：房間的窗是藍的、燈是黃的，照上去會變粉藍或米色；畫完再把顏色收成灰白，亮暗不動
+const pale = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", () => "outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.3, 0.5, 0.2)) * vec3(0.97, 0.995, 1.04), 0.88);\n#include <opaque_fragment>"); }; return m; };
 
 // ---------- 寶箱展台：蓋子往後翻，佩佩蹲在裡面。後面那層＝蓋子、內襯、金幣；前面那層＝前面的板子 ----------
 const OPEN = -2.12;
 function chest(k) {
   const c = METAL[k], back = new Group(), front = new Group(), rear = new Group(), W = 2.5, H = 1.26, D = 1.36, t = 0.1;
-  const wood = mat("wood", { color: c.wood, repeat: [0.5, 1.1] }), woodV = mat("wood", { color: c.wood, repeat: [0.8, 1] }), metal = mat("brass", { color: c.color, rough: c.rough, metalness: 0.8 }), cloth = mat("velvet", { color: c.cloth, repeat: [0.23, 0.23], side: DoubleSide }), hole = mat("dark", { color: "#140a06" });
+  const wood = mat("wood", { color: c.wood, repeat: [0.5, 1.1] }), woodV = mat("wood", { color: c.wood, repeat: [0.8, 1] }), brass = mat("brass", { color: c.color, rough: c.rough, metalness: 0.8, bumpMap: null }), metal = k === "silver" ? pale(brass) : brass, cloth = mat("velvet", { color: c.cloth, repeat: [0.23, 0.23], side: DoubleSide }), hole = mat("dark", { color: "#140a06" });
   const nail = (g, x, y, z, r = 0.034) => add(g, new SphereGeometry(r, 12, 8), metal, x, y, z);
   // 箱身
   add(front, box(W, H, t), wood, 0, H / 2, D / 2);
@@ -52,15 +55,16 @@ function chest(k) {
     add(front, box(0.17, H - 0.1, 0.05), metal, s * (W / 2 - 0.07), H / 2, zf); add(front, box(0.14, H - 0.1, 0.045), metal, s * 0.72, H / 2, zf);
     [0.36, 0.62, 0.9].forEach(y => { nail(front, s * (W / 2 - 0.07), y, zf + 0.03); nail(front, s * 0.72, y, zf + 0.03); });
     const e = new Shape(); e.moveTo(0, 0); e.lineTo(0.42, 0); e.quadraticCurveTo(0.36, 0.34, 0, 0.42); e.closePath(); add(front, slab(e, 0.07), metal, s * (W / 2 + 0.03), 0, zf + 0.02, 0, s > 0 ? Math.PI : 0); nail(front, s * (W / 2 - 0.1), 0.13, zf + 0.07, 0.042);
-    add(rear, box(D + 0.1, 0.15, 0.05), metal, s * (W / 2 + 0.005), H - 0.06, 0, 0, Q);
+    add(rear, box(D + 0.1, 0.15, 0.05), metal, s * (W / 2 + 0.005), H - 0.06, 0, 0, Q); add(rear, box(D + 0.1, 0.13, 0.05), metal, s * (W / 2 + 0.005), 0.065, 0, 0, Q);
+    [1, -1].forEach(d => { add(rear, slab(e, 0.05), metal, s * (W / 2 + 0.02), 0, d * (D / 2 + 0.05), 0, d * Q); nail(rear, s * (W / 2 + 0.05), 0.13, d * (D / 2 - 0.07), 0.042); }); // 包角繞到側面
   });
   [-1.0, -0.46, 0.46, 1.0].forEach(x => nail(front, x, H - 0.06, zf + 0.055));
   const p = new Shape(); p.moveTo(-0.23, 0.22); p.lineTo(0.23, 0.22); p.lineTo(0.23, -0.1); p.quadraticCurveTo(0.21, -0.31, 0, -0.38); p.quadraticCurveTo(-0.21, -0.31, -0.23, -0.1); p.closePath();
   add(front, slab(p, 0.1, 0.03), metal, 0, 0.88, zf + 0.06); add(front, new CylinderGeometry(0.062, 0.062, 0.03, 24), hole, 0, 0.88, zf + 0.12, Q); add(front, box(0.055, 0.17, 0.03, 0.006), hole, 0, 0.79, zf + 0.12); [[-0.16, 1.02], [0.16, 1.02]].forEach(([x, y]) => nail(front, x, y, zf + 0.12, 0.026));
   // 蓋子：半圓的筒，往後翻
   const lid = new Group(), R = D / 2 + t / 2, half = (r0, r1) => { const s = new Shape(); s.absarc(0, 0, r1, 0, Math.PI, false); s.lineTo(-r0, 0); const q = 30; for (let i = 0; i <= q; i++) { const a = Math.PI * (1 - i / q); s.lineTo(Math.cos(a) * r0, Math.sin(a) * r0); } s.closePath(); return s; };
-  const ring = (r0, r1, w, x, m) => add(lid, slab(half(r0, r1), w, 0.012), m, x, 0, R, 0, Q);
-  { const o = ring(R - 0.08, R, W, 0, wood), a = o.geometry.attributes, p = a.position; for (let i = 0; i < p.count; i++) a.uv.setXY(i, p.getZ(i), Math.atan2(p.getY(i), p.getX(i)) * R); } /* 木紋順著箱子的長邊，不然圓的那面會變成密密的直條 */ ring(R - 0.1, R - 0.075, W - 0.1, 0, cloth); [-1, 1].forEach(s => { ring(0.01, R - 0.05, 0.05, s * (W / 2 - 0.05), cloth); ring(R - 0.13, R + 0.045, 0.17, s * (W / 2 - 0.06), metal); ring(R - 0.075, R + 0.03, 0.14, s * 0.72, metal); for (let i = 1; i < 6; i++) { const a = Math.PI * i / 6; nail(lid, s * (W / 2 + 0.03), Math.sin(a) * (R - 0.04), R + Math.cos(a) * (R - 0.04)); } });
+  const ring = (r0, r1, w, x, m) => add(lid, slab(half(r0, r1), w, 0.012), m, x, m === metal ? -0.014 : 0, R, 0, Q); // 銅的低壹點點：跟木頭的切面同壹個高度會閃
+  { const o = ring(R - 0.08, R, W, 0, wood), a = o.geometry.attributes, p = a.position; for (let i = 0; i < p.count; i++) a.uv.setXY(i, p.getZ(i), Math.atan2(p.getY(i), p.getX(i)) * R); } /* 木紋順著箱子的長邊，不然圓的那面會變成密密的直條 */ ring(R - 0.1, R - 0.075, W - 0.1, 0, cloth); [-1, 1].forEach(s => { ring(0.01, R - 0.03, 0.05, s * (W / 2 - 0.035), wood); ring(0.01, R - 0.05, 0.03, s * (W / 2 - 0.08), cloth); /* 兩邊的半圓：外面木頭、裡面布 */ ring(R - 0.13, R + 0.045, 0.17, s * (W / 2 - 0.06), metal); ring(R - 0.075, R + 0.03, 0.14, s * 0.72, metal); for (let i = 1; i < 6; i++) { const a = Math.PI * i / 6; nail(lid, s * (W / 2 + 0.03), Math.sin(a) * (R - 0.04), R + Math.cos(a) * (R - 0.04)); } });
   add(lid, box(W + 0.05, 0.11, 0.1), metal, 0, 0.02, R * 2 - 0.03); [rear, front, lid].forEach(fuse); lid.position.set(0, H + 0.02, -D / 2 - t / 2); back.add(rear, lid);
   // 金幣：兩邊各壹小堆，壹兩枚靠在前面的板子上。壹次畫完
   const N = 64, coin = new InstancedMesh(new CylinderGeometry(0.15, 0.15, 0.035, 32), metal, N), edge = new InstancedMesh(new TorusGeometry(0.15, 0.018, 8, 32).rotateX(Q), metal, N), o = new Object3D(); let n = 7; const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;

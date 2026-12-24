@@ -295,6 +295,7 @@ body.reduce-motion .fx-press.is-pressed { scale: none; opacity: .86; }
 .fx-tray.is-3d.is-waiting .fx-die-bob { animation: none; }
 /* 拆布包（core/ui_bundle.js）：整頁蓋壹層暗的，中間是立體的布包，下面是名字、壹句、壹顆鈕 */
 .bdl { outline: none; position: fixed; inset: 0; z-index: 8700; overflow: hidden; background: radial-gradient(ellipse at 50% 42%, #38220ff7 0, #1d100afa 62%, #140a07fc 100%); animation: bdl-in .22s ease-out; touch-action: none; user-select: none; cursor: pointer; }
+html:has(body > .bdl:not(.is-leaving)) { overflow: hidden; scrollbar-gutter: auto; } /* 蓋著的時候後面不能捲；收走的時候先放回來，才不會最後跳壹下 */
 .bdl.is-shown { cursor: default; }
 .bdl.is-shown .bdl-stage { cursor: grab; }
 .bdl.is-leaving { background: none; transition: background .3s; }
