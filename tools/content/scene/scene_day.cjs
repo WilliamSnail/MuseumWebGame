@@ -10,6 +10,7 @@ function dayScene(G, d, day = "") {
   const sc = d.cellarScene, bad = [], warn = []; if (sc === undefined) return { bad, warn }; if (!isObj(sc)) return { bad: ["cellarScene 要是一個物件（npm run scene -- new 產生骨架）"], warn };
   const left = S.todos(sc); if (left.length) bad.push(`cellarScene 還有 ${left.length} 處沒填：${left.slice(0, 5).join("、")}`); else G.scCheck(sc).forEach(m => bad.push("cellarScene：" + m));
   if (/^\d{4}-W\d{2}\/d[1-7]$/.test(day)) S.mustMissing(sc, day).forEach(x => (d.adds || []).some(r => JSON.stringify(r).includes(x)) || bad.push(`cellarScene 少了今天的必寫句（要照抄）：${x}`));
+  [].concat(sc, sc.put || [], sc.ways || []).filter(x => isObj(x) && x.clue !== undefined).forEach(x => bad.push(`cellarScene 的「${x.look || x.id || x.title || ""}」寫了 clue，遊戲不會記：clue 只能放書、房間、今日特展的畫`));
   return { bad, warn };
 }
 function fetchTask(G, t, d, wk) {

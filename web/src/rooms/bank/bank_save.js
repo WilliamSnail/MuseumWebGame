@@ -71,7 +71,7 @@ function borrowCard(v, kit) {
     stat("還可以借", fmt(l.left), h("small", null, `上限 ${fmt(l.limit)}`)),
     amount("loanAmt", "申請借款金額", chips, sync),
     h("div", { class: "bank-sw-acts one" }, go), why,
-    h("p", { class: "bank-hint" }, "借的錢從莊家出，到期沒還會被直接扣；借款利息比存款、館債都高。"));
+    h("p", { class: "bank-hint" }, "借的錢從佩佩銀行出，到期沒還會被直接扣；借款利息比存款、館債都高。"));
   sync();
   return card;
 }
@@ -112,7 +112,7 @@ export function savePhone(v, kit) {
       h("p", { class: "bank-meta" }, lastInt(s), "・每天 05:00 給"), allInt(s),
       h("div", { class: "bank-sw-acts" }, put, take)),
     kit.panel("定期存款（到期 +2 信用點）", fmt(sum(s.terms, "amt")),
-      rows.length ? h("div", { class: "bank-sw-terms", role: "table" }, rows) : h("p", { class: "bank-meta" }, "目前沒有定存。3 天 1%、7 天 3%。"),
+      rows.length ? h("div", { class: "bank-sw-terms", role: "table" }, rows) : h("p", { class: "bank-meta" }, "目前沒有定存。3 天 1%、7 天 3%（隨景氣加減）。"),
       h("div", { class: "bank-sw-acts one" }, add || h("p", { class: "bank-meta" }, `定存最多 ${s.termMax} 筆，都開滿了。`))));
 }
 export function loanWide(v, kit) {

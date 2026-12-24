@@ -339,7 +339,7 @@ function savePane(C, io, fig, md, off) {
       amtInput(C, "termIn", { min: B.termMin, max: Math.min(B.termCap, w.chips), verb: "就這個", aria: "自己輸入定存金額", tip: n => `定存 ${casNum(n)}，下面挑天數` }, n => { C.termAmt = n; io.draw(); }, off),
       h("span", { class: "bk-act-b bk-quick" }, h("small", null, "快選："), amtBtns), h("span", { class: "bk-act-b" }, kinds)),
     B.terms.length ? h("table", { class: "bk-book" },
-      h("thead", null, h("tr", null, ["期間", "本金", "利息", "到期", ""].map(t => h("th", { scope: "col" }, t)))),
+      h("thead", null, h("tr", null, ["期間", "本金", "利息（約）", "到期", ""].map(t => h("th", { scope: "col" }, t)))),
       h("tbody", null, B.terms.map(x => h("tr", null,
         h("td", null, `${x.days} 天`), h("td", null, casNum(x.amt)), h("td", null, h("b", null, "+" + casNum(x.int))),
         h("td", null, x.left ? `${md(x.due)}（${x.left} 天）` : "今天換日"),
@@ -597,12 +597,13 @@ function packsPane() {
   const wide = wideSide(), title = "每日大禮包", odds = h("ul", { class: "cas-odds" }, rows);
   const have = h("p", { class: "cas-have" }, `今天免費的剩 ${w.packsToday} 包，券 ${w.tickets} 張，共 ${usable} 包可以開。`);
   const notes = [boost ? h("p", { class: "cas-note" }, eventTagNode(boost), ` ${boost.title}：活動時間內多 ${NUM.events.casinoBoost.extraPacks} 包（進來就加好了，沒趕上也不會少什麼）。`) : null,
-    h("p", { class: "cas-note" }, `每天有 ${NUM.casino.dailyPacks} 包免費的（沒開的不累積）；餐車買的、贏牌抽到的券另外算。籌碼是莊家出的。`), cut > 0 ? h("p", { class: "cas-note", role: "status" }, CAS_TEXT.packHouse) : null];
+    h("p", { class: "cas-note" }, `每天有 ${NUM.casino.dailyPacks} 包免費的（沒開的不累積）；餐車買的、贏牌抽到的券另外算。籌碼是莊家出的。全館壹天的大禮包最多付 ${casNum(NUM.casino.packDayCap)}，付滿以後那天只出壹到三星。`),
+    w.packCapped ? h("p", { class: "cas-note", role: "status" }, "今天全館付滿了，現在開只出壹到三星。") : null, cut > 0 ? h("p", { class: "cas-note", role: "status" }, CAS_TEXT.packHouse) : null];
   const acts = h("div", { class: "cas-acts" }, btn(`開壹包`, () => open(1), "primary", { disabled: !can || S.busy ? true : null }),
         usable > 1 ? btn(`全開（${Math.min(usable, NUM.casino.maxPacksAtOnce)} 包）`, () => open(usable), "", { disabled: S.busy ? true : null }) : null);
   const got = S.packs ? sec("剛剛開到的", h("ul", { class: "cas-packs" }, S.packs.map(p => h("li", { class: "s" + p.stars }, h("span", { class: "cas-stars" }, "★".repeat(p.stars)), h("b", null, p.name), h("span", null, `+${casNum(p.chips)}`))))) : null;
   if (wide) return [sec(null, h("div", { class: "cas-pack2" }, machine.el, h("div", { class: "cas-pack-side" }, h("h3", null, title), have, acts, notes, h("h4", null, "機率"), odds))), got];
-  return [sec(title, machine.el, notes[0], notes[1], have, notes[2], acts), got, sec("機率", odds)];
+  return [sec(title, machine.el, notes[0], notes[1], have, notes[2], notes[3], acts), got, sec("機率", odds)];
 }
 
 // ---------- 拚經濟（決定 0052；12-18 改成小遊戲「追加預算」，決定 0200） ----------
