@@ -1,17 +1,18 @@
 // 放著不動還在一直動的動畫、手機會燙（Issue 1893，12-24）：每個畫面打開、不碰它，看還有哪些動畫一直在跑、瀏覽器每秒花多少時間在畫。
 // 為什麼：只要有一個一直在跑，手機就每秒重畫幾十次。一直在跑＝無限循環，或一輪超過 5 秒（跑馬燈）。
 // 用法：npm run cloud -- ui --screens 放著不動（賭場：不准有，也走一遍「蓋住、關掉、45 秒省電」）｜--screens 放著不動:全部（其他廳：只列出來）
-//       本機：node tools/check/idle_anim.cjs [--all] [--only 手機] [--look 只量各頁｜--walk 只走拉大禮包、蓋住、省電] [--url http://localhost:5173] [--out 照片資料夾]
+//       本機：node tools/check/idle_anim.cjs [--all] [--only 手機] [--pages 大廳,展廳] [--each 每種動畫單獨量] [--look 只量各頁｜--walk 只走拉大禮包、蓋住、省電] [--url http://localhost:5173] [--out 照片資料夾]
 // GitHub 沒有顯示卡，只看「有沒有停下來」。要比省多少，在這台 Windows 量「顯示卡 %」（tools/dev/gpu_use.cjs）：改以前、改以後各開一個 dev server，用 --url 比。
 // 賭場又多了一直在跑的：先問要不要它；真的要，改成閃幾下就停（介面設計原則.md 第四節）。
 "use strict";
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), U = require("./ui_check.cjs"), { meter } = require("../dev/gpu_use.cjs");
-const sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, ALL = process.argv.includes("--all"), LOOK = process.argv.includes("--look"), WALK = process.argv.includes("--walk"), ONLY = arg("--only"), out = arg("--out", path.join(ROOT, ".claude/放著不動"));
+const sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, ALL = process.argv.includes("--all"), LOOK = process.argv.includes("--look"), WALK = process.argv.includes("--walk"), ONLY = arg("--only"), PAGES = arg("--pages") && arg("--pages").split(","), EACH = process.argv.includes("--each") || (ALL && !!process.env.CI), out = arg("--out", path.join(ROOT, ".claude/放著不動"));
 const SIZES = [["手機", 375, 740, 1], ["電腦", 1366, 650, 0]], HOT = "mock&mood=good&rooms=gallery:12,casino:12,hall:99"; // 氣氛最熱鬧、大廳的房間光暈也亮著
 const CASINO = { 牌桌: "#casino", 轉盤: "#casino:轉盤", 拚經濟: "#casino:拚經濟", 大禮包: "#casino:大禮包", 餐車: "#casino:餐車", 我的: "#casino:我的" };
 const OTHERS = { 大廳: "#lobby", 畫廊: "#gallery", 圖書館: "#origin", 手作坊: "#workshop", 融合台: "#fusion2", 抱枕: "#pillow", 展廳: "#hall", 圖鑑: "#codex", 館長室: "#office", 委託: "#commission", 任務板: "#today", 館友證: "#pass", 簽到: "#signin", 兌換所: "#shop", 銀行首頁: "#bank:首頁", 銀行股票: "#bank:股票", 銀行經濟: "#bank:經濟" };
 const HOOK = `window.__running=()=>{const m={};for(const a of document.getAnimations()){const t=a.effect&&a.effect.getComputedTiming();if(a.playState!=='running'||!t||!(t.iterations===Infinity||t.duration>5000))continue;const e=a.effect.target,k=(a.animationName||'程式放的')+'｜'+(e?e.tagName.toLowerCase()+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\\s+/).join('.'):''):'')+(a.effect.pseudoElement||'');m[k]=(m[k]||0)+1}
 for(const s of document.querySelectorAll('svg'))if(s.querySelector('animate,animateMotion,animateTransform')&&!s.animationsPaused()&&s.getClientRects().length)m['SVG 的 animate｜'+(s.getAttribute('class')||'svg')]=1;return Object.entries(m).map(([k,n])=>k+(n>1?' ×'+n:''))};
+window.__solo=n=>{const L=window.__all||(window.__all=document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getComputedTiming();return a.playState==='running'&&t&&(t.iterations===Infinity||t.duration>5000)}));for(const a of L){const on=n==='全部'||(a.animationName||'程式放的')===n;if(on){if(a.effect.getComputedTiming().iterations!==Infinity)a.currentTime=0;a.play()}else a.pause()}return [...new Set(L.map(a=>a.animationName||'程式放的'))]}; /* 只留一種在動 */
 window.__skip=0;const dn=Date.now.bind(Date);Date.now=()=>dn()+window.__skip;
 window.__still=()=>!document.getAnimations().some(a=>a.playState==='running');
 window.__names=()=>document.getAnimations().filter(a=>a.playState==='running').map(a=>a.animationName||'');`;
@@ -26,10 +27,11 @@ async function one(srv, [name, w, h, ph]) {
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK }); await B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] }); // GitHub 的機器預設是減少動態
     await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph });
-    for (const [k, hash] of Object.entries(ALL ? OTHERS : WALK ? {} : CASINO)) {
+    for (const [k, hash] of Object.entries(ALL ? OTHERS : WALK ? {} : CASINO).filter(([k]) => !PAGES || PAGES.includes(k))) {
       const ok = await open(hash) && (ALL || await until("!!document.querySelector('.nb-casino .cas-body')")); if (!ok) { say(false, `${name}｜${k}：畫面沒有出來`); await pic(`${name}_${k}_沒出來`); continue; }
       await E(U.DISMISS).catch(() => 0); await sleep(4000); await until("__still()", 9000); /* 閃幾下的讓它閃完 */ const l = await running(), t = await paint(); await pic(`${name}_${k}`);
       if (ALL) L.push(`  ${name}｜${k}：${t}｜${l.length ? "一直在跑：" + l.join("、") : "都停了"}`); else say(!l.length, `${name}｜${k}：${t}｜${l.length ? "一直在跑：" + l.join("、") : "都停了"}`);
+      if (EACH && l.length) for (const n of ["都停住", ...await E("__solo('全部')")]) { await move(); await E(`__solo(${JSON.stringify(n)})`); await sleep(1500); L.push(`      只留 ${n}：${await paint()}`); } // 一次只留一種在動，看是誰吃顯示卡。碰一下才不會 45 秒省電
     }
     if (ALL || LOOK) { const err = B.takeErrors(); if (err.length) say(false, "出錯：" + err.join("｜")); return L; }
     // 大禮包真的拉一次：轉的時候燈泡要閃，停了閃幾下就停
