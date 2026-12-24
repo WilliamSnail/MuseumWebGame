@@ -1,8 +1,8 @@
 // 館方拍賣從出價到收標走一遍（12-24；Issue 1722：珍藏、孤品還沒出過，這條路正式站沒人走過）：
 //   三場一起走（12-24 公開喊價，決定 0230）：改版前就開拍的舊場（封閉、付第二高的價）、公開喊價（兩個人同時喊同一口、被超過馬上退錢、付自己喊的價）、最後兩分鐘有人喊會延後。
 //   時間到 → 三個人同時來看（只能收一次） → 畫、錢、信都對 → 錢的總數沒變。
-// 接著走兩個人同壹秒買同壹幅架上的畫（shelfRaceWalk）、旅客來喊價（npcCryWalk）、旅客拿出來拍（npcLotWalk，決定 0229）：伺服器自己開場、館友喊到買走、流標第二次捐回館裡；賣回館方的滿 14 天再開一場（reopenWalk）。
-// 只連 127.0.0.1 的模擬器，兩個帳號要先有存檔和錢包（npm run qa:user）。
+// 接著走兩個人同壹秒買同壹幅架上的畫（shelfRaceWalk）、旅客來喊價（npcCryWalk）、旅客拿出來拍（npcLotWalk，決定 0229）：伺服器自己開場、館友喊到買走、流標第二次捐回館裡；賣回館方的滿 14 天再開一場（reopenWalk）、會核對名冊的時候買、掛拍、收標、賣回（bookWalk）、退版前退鎖住的籌碼（unlockWalk）。
+// 只連 127.0.0.1 的模擬器，甲、乙、丙三個帳號要先有存檔和錢包（npm run qa:user）。
 //   node tools/check/auction_walk.cjs --set 7　　（加 --npc 只走旅客那兩段）
 //   node tools/check/auction_walk.cjs --player --set 3 --port 5393 --users 庚,辛,壬 --out 資料夾　　玩家上架、走畫面看收標演出
 //   （先 npm run local；這個資料夾要跑過 node tools/release/copy_shared.cjs；三個帳號要是當天沒買過畫的）
@@ -151,6 +151,61 @@ async function reopenWalk(set, check) {
   const c = await art(A, { act: "cancel", id: l1.id }); check("會核對名冊：取消以後畫還在，錢的總數沒變", c.ok === true && (await seek()).length === 0 && (await has(A, work)) && (await total()) === t1);
 }
 
+// 會核對名冊的時候，一幅畫從頭走到尾：丙買架上的 → 拿去拍沒人喊、流標 → 再拍一次乙買走 → 乙拿去拍又取消 → 乙賣回館方。每一步都看錢、畫、名冊
+// 跑完名冊留在「會核對」的樣子，後面走畫面的也是這樣量
+async function bookWalk(set, check, log = console.log) {
+  const path = require("path"), { pathToFileURL } = require("url"), { NUM } = await import(pathToFileURL(path.resolve(__dirname, "../../functions/shared/core/config.js")).href), { data, save, A, B, art, total, chips, has } = await kit(set), C = await lib.asUser(set, "丙"), day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), N = "會核對名冊：";
+  const book = async () => Object.assign({ v: 1, works: {} }, await data("casinoArtBook/main")), who = async id => J(Object.keys(((await book()).works[id] || {}).own || {})), auc = async () => Object.assign({ v: 1, seq: 0, open: [], done: [] }, await data("casinoAuction/main"));
+  const works = async () => (await art(C, { act: "catalog" })).works || [], copies = async id => (((await data("casinoHouse/main")).art || {}).own || {})[id] || 0, mine = async (u, id) => (((await art(u, { act: "quote" })).art || {}).mine || []).find(q => q.id === id) || {};
+  await works(); check(N + "放好", (await save("casinoArtBook/main", Object.assign(await book(), { filled: true }))) && (await save("casinoAuction/main", Object.assign(await auc(), { open: [], offerDay: day })))); // offerDay：今天的旅客和再開一場都看過了，不會插進來
+  const w = (await works()).filter(x => x.where === "shelf" && x.price > 0).sort((x, y) => y.price - x.price)[0]; check(N + `架上找得到一幅（${w ? w.price : "沒有"}）`, !!w); if (!w) return;
+  const id = w.id, t0 = await total(), c0 = await chips(C), same = async what => { const t = await total(); check(N + `${what}，錢的總數沒變（差 ${t - t0}）`, t === t0); };
+  // 一、買架上的
+  const buy = await art(C, { act: "trade", op: "buy", id }); check(N + "丙買下架上的，付架上價，名冊寫丙" + (buy.ok ? "" : "：" + buy.reason), buy.ok === true && (await chips(C)) === c0 - w.price && (await has(C, id)) && (await who(id)) === J([C.uid]) && (await copies(id)) === 1); if (!buy.ok) return;
+  // 二、名冊對不上的不能賣回、不能掛拍，錢和畫都不動
+  const keep = await book(), off = JSON.parse(J(keep)); off.works[id].own = {}; await save("casinoArtBook/main", off); const p0 = (await mine(C, id)).price, c1 = await chips(C), s0 = await art(C, { act: "trade", op: "sell", id }), l0 = await art(C, { act: "list", id, reserve: p0 });
+  check(N + "對不上的不能賣回、不能掛拍，錢和畫都沒動", [s0, l0].every(r => r.ok !== true && String(r.reason).includes("名冊")) && (await chips(C)) === c1 && (await has(C, id)) && !(await auc()).open.some(q => q.work === id)); await save("casinoArtBook/main", keep);
+  // 掛一場；旅客不來喊（ref 0），結果每次一樣。over：時間到，兩個人同時來看
+  const list = async (u, name) => { const r = await art(u, { act: "list", id, reserve: (await mine(u, id)).price }), d = await auc(), q = d.open.find(x => x.id === r.id); check(N + name + (r.ok ? "" : "：" + r.reason), r.ok === true && !!q && d.open.filter(x => x.work === id).length === 1); if (!r.ok || !q) return null; q.ref = 0; await save("casinoAuction/main", d); return q; };
+  const over = async lot => { const d = await auc(); d.open.find(q => q.id === lot.id).closeAt = Date.now() - 1000; await save("casinoAuction/main", d); await Promise.all([art(A, { act: "auctions" }), art(B, { act: "auctions" }), art(C, { act: "auctions" })]); return (await auc()).done.filter(q => q.id === lot.id); };
+  // 三、沒人喊：流標，畫解鎖
+  const l1 = await list(C, "丙拿去拍"); if (!l1) return; const e1 = await over(l1);
+  check(N + "沒人喊就流標，畫還是丙的、解鎖了，錢沒動", e1.length === 1 && e1[0].price === null && (await has(C, id)) && !(await mine(C, id)).lock && (await who(id)) === J([C.uid]) && (await chips(C)) === c1);
+  // 四、再拍一次，乙喊、收標
+  const l2 = await list(C, "流標以後可以再拍"); if (!l2) return; const b0 = await chips(B), g0 = (await data("casinoHouse/main")).budget || 0, next = (((await art(B, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === l2.id).next, y = await art(B, { act: "bid", id: l2.id, amt: next, pub: true });
+  check(N + `乙喊 ${next}，錢鎖著` + (y.ok ? "" : "：" + y.reason), y.ok === true && (await chips(B)) === b0 - next); if (!y.ok) return;
+  const e2 = await over(l2), fee = Math.floor(next * NUM.auction.feePct / 100), g1 = (await data("casinoHouse/main")).budget || 0;
+  check(N + `收一次，乙付自己喊的，丙拿到扣掉手續費的，手續費 ${fee} 進博物館資金`, e2.length === 1 && e2[0].price === next && (await chips(B)) === b0 - next && (await chips(C)) === c1 + next - fee && g1 === g0 + fee);
+  check(N + "畫和名冊都換成乙，全館還是一份", (await has(B, id)) && !(await has(C, id)) && (await who(id)) === J([B.uid]) && (await copies(id)) === 1); await same("收標以後");
+  const c2 = await chips(C), no = [await art(C, { act: "trade", op: "sell", id }), await art(C, { act: "list", id, reserve: next })]; check(N + "賣掉的丙不能再賣回、不能再掛拍", no.every(r => r.ok !== true) && (await chips(C)) === c2);
+  // 五、得標的人：掛拍、取消、賣回館方
+  const l3 = await list(B, "乙得標以後可以拿去拍"); if (!l3) return; const x = await art(B, { act: "cancel", id: l3.id }); check(N + "乙取消，畫解鎖", x.ok === true && !(await mine(B, id)).lock && (await has(B, id)));
+  const m = await mine(B, id), b1 = await chips(B), s = await art(B, { act: "trade", op: "sell", id }), h = ((await book()).works[id] || {}).h || []; check(N + `乙賣回館方拿 ${m.sellPrice}` + (s.ok ? "" : "：" + s.reason), s.ok === true && m.sellPrice > 0 && (await chips(B)) === b1 + m.sellPrice);
+  check(N + "賣回以後畫回館方，名冊沒有主人、經過都在", !(await has(B, id)) && (await who(id)) === "[]" && (await copies(id)) === 0 && h.slice(-3).map(q => q.how).join() === "buy,auction,sell"); await same("賣回以後");
+}
+
+// 退版前退鎖住的籌碼（tools/fb/auction_unlock.cjs，固定動作 auction-unlock）：真的喊、真的鎖，再叫那支工具。只看 → 寫 → 再看；上一版寫回過（pub、top 不見）的也退得掉
+async function unlockWalk(set, check, log = console.log) {
+  const { data, save, A, B, art, total, chips } = await kit(set), C = await lib.asUser(set, "丙"), N = "退鎖住的籌碼：", stamp = Date.now(), day = new Date(stamp + 3 * 3600e3).toISOString().slice(0, 10), end = stamp + 3600e3;
+  const db = await require("../dev/qa/qa_copy.cjs").adminDb(set), { FieldValue } = require("module").createRequire(require("path").resolve(__dirname, "../../functions/package.json"))("firebase-admin/firestore"), run = write => require("../fb/auction_unlock.cjs").auctionUnlock(db, FieldValue, write, s => log("　　" + s));
+  const auc = async () => Object.assign({ v: 1, seq: 0, open: [], done: [] }, await data("casinoAuction/main")), held = async u => Object.values(((await data("casinoWallets/" + u.uid)).auc || {}).bids || {}).reduce((x, y) => x + y, 0), all = async f => Promise.all([A, B, C].map(f));
+  const house = n => ({ id: `h~qa_un_${stamp}_${n}`, kind: "house", work: `qa_un_${stamp}_${n}`, title: "測試：退版前的一幅", tier: 2, date: day, seller: null, reserve: 6000000, ceil: 0, opens: day, closeAt: end, bids: {}, pub: true, ref: 0, base: end, top: null, hist: [] });
+  const only = async open => save("casinoAuction/main", Object.assign(await auc(), { open, offerDay: day })), cry = async (u, id, amt) => { const r = await art(u, { act: "bid", id, amt, pub: true }); if (!r.ok) log("　　" + r.reason); return r.ok === true; };
+  // 一、館方的一場甲最高、丙拿自己的畫出來拍乙最高
+  const w = ((await art(C, { act: "catalog" })).works || []).filter(x => x.where === "shelf" && x.price > 0).sort((x, y) => y.price - x.price)[0], l1 = house(1); check(N + "放好館方的一場", await only([l1])); const buy = w ? await art(C, { act: "trade", op: "buy", id: w.id }) : { reason: "架上沒有畫" };
+  const px = (((await art(C, { act: "quote" })).art || {}).mine || []).find(q => q.id === (w || {}).id) || {}, mine = buy.ok ? await art(C, { act: "list", id: w.id, reserve: px.price }) : buy; check(N + "丙買一幅拿去拍" + (mine.ok ? "" : "：" + mine.reason), mine.ok === true); if (!mine.ok) return;
+  const d1 = await auc(); d1.open.find(q => q.id === mine.id).ref = 0; await save("casinoAuction/main", d1); const next = (((await art(B, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === mine.id).next;
+  check(N + "甲、乙各喊一場", (await cry(A, l1.id, l1.reserve)) && (await cry(B, mine.id, next)));
+  const t0 = await total(), c0 = await all(chips), h0 = await all(held), sum = h0.reduce((x, y) => x + y, 0), doc0 = J(await auc()), a = await run(false);
+  check(N + `只看：看得到兩位、${a.chips} 籌碼，什麼都沒動`, a.people === 2 && a.chips === sum && a.lots >= 2 && J(await auc()) === doc0 && J(await all(chips)) === J(c0) && J(await all(held)) === J(h0));
+  const b = await run(true); check(N + "寫：每個人鎖著的都退回去、沒有剩", b.people === 0 && b.gave.chips === sum && J(await all(chips)) === J(c0.map((x, i) => x + h0[i])) && (await all(held)).every(x => x === 0)); const t1 = await total(); check(N + `錢的總數沒變（差 ${t1 - t0}）`, t1 === t0);
+  const again = await art(C, { act: "list", id: w.id, reserve: px.price }), off = again.ok ? await art(C, { act: "cancel", id: again.id }) : again, back = off.ok ? await art(C, { act: "trade", op: "sell", id: w.id }) : off; check(N + "丙的畫解鎖了，可以再拿去拍、取消、賣回" + (back.ok ? "" : "：" + back.reason), back.ok === true);
+  // 二、上一版寫回過一次：pub、top 不見了，錢還鎖著
+  const l2 = house(2); await only([l2]); const c1 = await chips(A), said = await cry(A, l2.id, l2.reserve), d2 = await auc(); d2.open = d2.open.map(({ pub: _p, ref: _r, base: _b, top: _t, hist: _h, ...x }) => x); await save("casinoAuction/main", d2);
+  const e = await run(false), f = await run(true); check(N + "上一版寫回過的，照錢包也找得到、退得掉", said && e.people === 1 && e.chips === l2.reserve && f.people === 0 && f.gave.chips === l2.reserve && (await chips(A)) === c1 && (await total()) === t0);
+  const g = await run(true); check(N + "再跑一次，退 0 位、0 籌碼", g.gave.people === 0 && g.gave.chips === 0 && (await chips(A)) === c1);
+}
+
 // 玩家拿自己的畫拍、走畫面（--player）：甲上架、丙出低的、乙出高的 → 收標時間往前調 → 甲、乙、丙各自打開畫廊的「拍賣」。
 // 看收標的木槌（rooms/gallery/auction_hit.js）：乙是拍到、甲是賣出、丙不演；重開不再演；錢和畫對得上。照片放 --out。要先 qa:user 甲,乙,丙，網頁開著（--port）。
 async function playerWalk(set, port, out, check, log = console.log, who = ["甲", "乙", "丙"]) {
@@ -203,6 +258,6 @@ async function playerWalk(set, port, out, check, log = console.log, who = ["甲"
   check("甲、乙有演，丙沒有", sa.fly > 0 && sb.fly > 0 && sc.fly === 0); check("重開拍賣頁不再演、沒留東西", ![sa, sb, sc].some(g => g.again || g.left));
   log(`　　畫：${work}`);
 }
-module.exports = { auctionWalk, shelfRaceWalk, npcCryWalk, npcLotWalk, reopenWalk, playerWalk };
+module.exports = { auctionWalk, shelfRaceWalk, npcCryWalk, npcLotWalk, reopenWalk, bookWalk, unlockWalk, playerWalk };
 if (require.main === module && process.argv.includes("--player")) { const v = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; }; let bad = 0; playerWalk(+v("--set", 8), v("--port", "5393"), v("--out", "auction_shots"), (n, ok) => { if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${n}`); }, console.log, v("--users", "甲,乙,丙").split(",")).then(() => { console.log(bad ? `有 ${bad} 個沒過` : "✓ 都過了"); setTimeout(() => process.exit(bad ? 1 : 0), 300); }, e => { console.error(e.stack); process.exit(1); }); }
-else if (require.main === module) { let bad = 0; const i = process.argv.indexOf("--set"); const S = i > 0 ? +process.argv[i + 1] : 8, C = (n, ok) => { if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${n}`); }; (process.argv.includes("--npc") ? Promise.resolve() : auctionWalk(S, C).then(() => shelfRaceWalk(S, C))).then(() => npcCryWalk(S, C)).then(() => npcLotWalk(S, C)).then(() => reopenWalk(S, C)).then(() => { console.log(bad ? `有 ${bad} 個問題` : "全部都過"); process.exit(bad ? 1 : 0); }, e => { console.error("✗", e.message); process.exit(1); }); }
+else if (require.main === module) { let bad = 0; const i = process.argv.indexOf("--set"); const S = i > 0 ? +process.argv[i + 1] : 8, C = (n, ok) => { if (!ok) bad++; console.log(`${ok ? "✓" : "✗"} ${n}`); }; (process.argv.includes("--npc") ? Promise.resolve() : auctionWalk(S, C).then(() => shelfRaceWalk(S, C))).then(() => npcCryWalk(S, C)).then(() => npcLotWalk(S, C)).then(() => reopenWalk(S, C)).then(() => bookWalk(S, C)).then(() => unlockWalk(S, C)).then(() => { console.log(bad ? `有 ${bad} 個問題` : "全部都過"); process.exit(bad ? 1 : 0); }, e => { console.error("✗", e.message); process.exit(1); }); }

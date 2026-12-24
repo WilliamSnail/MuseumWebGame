@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { NUM } from "./shared/core/config.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const { version } = JSON.parse(readFileSync(new URL("./version.json", import.meta.url), "utf8"));
@@ -12,9 +13,11 @@ const buildNotices = () => createRequire(import.meta.url)("./tools/content/notic
 // 沒人用就自己關、說得出是哪個資料夾開的（tools/dev/web_idle.cjs）
 const { webIdlePlugin } = createRequire(import.meta.url)("./tools/dev/web_idle.cjs");
 const noticesPlugin = { name: "notices-data", buildStart() { buildNotices(); }, configureServer() { buildNotices(); } };
+// 網頁的記號：開著的舊網頁拿 index.html 來看，比自己的大就壹定要重新整理（shared/core/need.js）
+const needPlugin = { name: "page-need", transformIndexHtml: html => html.replace("<title>", `<meta name="need" content="${NUM.need}">\n<title>`) };
 
 export default defineConfig({
-  plugins: [noticesPlugin, webIdlePlugin(here)],
+  plugins: [noticesPlugin, needPlugin, webIdlePlugin(here)],
   root: "web",
   // 套件的暫存放在自己的資料夾。預設在 node_modules/.vite，可是工作副本的 node_modules 都連到 main 同一份：
   //   vite 開起來看到「不是這個資料夾做的」就整個刪掉重做，別人正在開的頁面就會少檔、整頁白（12-24 量到 1.3 秒）

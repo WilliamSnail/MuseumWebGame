@@ -220,8 +220,17 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
   background: linear-gradient(160deg, #FBF3DC, #EAD9B0); box-shadow: inset 0 0 0 1px #B89A66, 0 8px 24px rgba(0,0,0,.5); font-size: .9375rem; }
 .upd-bar b { font-family: var(--serif); letter-spacing: .06em; margin-right: 4px; }
 .upd-keep { display: inline-block; } /* 手機放不下時整句壹起換行，不要斷成「存／檔」 */
-.upd-bar .btn.ghost { color: #3A2410; border-color: #8A6A35; background: rgba(255, 255, 255, .45); } /* 「等壹下」：淺底上原本是淺字，看不到（12-24） */
+.upd-bar .btn.ghost, .need-cover .btn.ghost { color: #3A2410; border-color: #8A6A35; background: rgba(255, 255, 255, .45); } /* 「等壹下」：淺底上原本是淺字，看不到（12-24） */
 body:not(.reduce-motion) .upd-bar { animation: upd-in .35s ease-out; }
+/* 舊網頁壹定要重新整理（12-24，ui_update.js）：蓋滿整頁，比布幕、提示都上面，只比「檔案沒載到」（#nofile）低 */
+.need-cover { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(29, 18, 16, .94); }
+html:has(body > .need-cover) { overflow: hidden; scrollbar-gutter: auto; } /* 右邊留給捲軸的那條也要蓋到，後面不能捲 */
+.need-cover > div { box-sizing: border-box; width: 100%; max-width: 420px; max-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 26px 22px; border-radius: 10px; color: #2A1E16; text-align: center;
+  background: linear-gradient(160deg, #FBF3DC, #EAD9B0); box-shadow: inset 0 0 0 1px #B89A66, 0 10px 30px rgba(0, 0, 0, .5); }
+.need-cover b { display: block; margin-bottom: 8px; font-family: var(--serif); font-size: 1.3125rem; } /* 字級略過：整頁只有這張卡，跟 #nofile 壹樣大 */
+.need-cover p { margin: 0 0 10px; font-size: 1rem; line-height: 1.6; text-wrap: balance; white-space: pre-line; } /* 字級略過：同上 */
+.need-cover .need-save.bad { padding: 8px 10px; border-radius: 6px; background: rgba(142, 42, 36, .12); color: #7A1F18; font-weight: 700; }
+.need-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; } .need-btns .btn { min-width: 140px; min-height: 48px; }
 @keyframes upd-in { from { opacity: 0; transform: translate(-50%, -10px); } }
 
 /* 同壹天的更新：目錄（每個分類壹顆小鈕）和分段標題（11-14） */
