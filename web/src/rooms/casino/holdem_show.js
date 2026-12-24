@@ -22,7 +22,7 @@ const gainOf = (r, uid) => (r.pots || []).reduce((a, p) => a + (p.winners.includ
 export function showView(v, show) {
   const r = v.res, cards = r.cards || {};
   return Object.assign({}, v, {
-    phase: "play", showing: true, toAct: null, legal: null, deadline: null, pot: r.pot, board: v.board.slice(0, show.board), street: Math.max(0, show.board - 2),
+    phase: "play", showing: true, from: show.from == null ? show.board : show.from, toAct: null, legal: null, deadline: null, pot: r.pot, board: v.board.slice(0, show.board), street: Math.max(0, show.board - 2),
     seats: v.seats.map(s => Object.assign({}, s, { stack: Math.max(0, s.stack - gainOf(r, s.uid)), st: cards[s.uid] ? "allin" : s.st, hole: s.me ? cards[s.uid] || show.mine || [] : !cards[s.uid] ? [] : show.up ? cards[s.uid] : [-1, -1] })),
   });
 }
