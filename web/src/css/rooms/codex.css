@@ -24,8 +24,9 @@
   .codex-onescreen .onescreen-side .cx-detail:has(.curio-hint:not([hidden])) .frog.big { width: calc(var(--cx-art) - 44px); height: calc(var(--cx-art) - 44px); }
 }
 @media (min-width: 761px) and (max-width: 1240px) {
-  .screen.onescreen-room.codex-onescreen > .seg.big-tabs .seg-btn { flex: 1 1 auto; justify-content: center; gap: 5px; padding-inline: 4px; letter-spacing: 0; } /* 七個排得下，不用左右滑 */
+  .screen.onescreen-room.codex-onescreen > .seg.big-tabs .seg-btn { flex: 1 1 auto; justify-content: center; gap: 5px; padding-inline: 4px; letter-spacing: 0; white-space: nowrap; } /* 七個排得下，不用左右滑；字不折成直的 */
 }
+@media (min-width: 761px) and (max-width: 1000px) { .screen.onescreen-room.codex-onescreen > .seg.big-tabs .seg-btn :is(.ic, svg, .tab-c) { display: none; } } /* 跟平板直拿壹樣，只留字（12-24：820 寬擠成壹個字壹行） */
 
 /* 手機、平板直拿、矮的電腦視窗：左圖右字 */
 @media (max-height: 800px), (max-width: 760px) {
