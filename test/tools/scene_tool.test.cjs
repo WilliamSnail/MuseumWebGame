@@ -41,6 +41,8 @@ T("整週草稿：題本印得出那天的別處、任務和每週那樣東西�
   const t = D.pack(draft, { d3: { must: [{ where: "書", text: "別處的字" }] } }, 2, () => "〈標題〉　B1\n走進去　字\n有記號 coat=chair　看過的\n沒有記號　別人　→ 記 coat=box");
   ["第 2 稿", "上週的事", "書：別處的字", "堂主", "第壹句", "〈標題〉"].forEach(x => assert.ok(t.includes(x), x)); assert.ok(!/coat=/.test(t), t);
   const c = D.cellarOf(draft, "誰審過"); assert.deepStrictEqual(Object.keys(c), ["note", "week", "d3"]); assert.strictEqual(c.d3.task.giver, "hall"); assert.strictEqual(c.d3.scene, G.SCENE_DAY);
+  const good = G.SCENE_DAY.put.find(p => p.look && !D.taskErrors(G, { S: draft.S, TASK: { 3: { kind: "fetch", at: p.id } } }).length), foe = G.SCENE_DAY.put.find(p => p.foe); assert.ok(good, "有東西可以當任務");
+  assert.ok(/第 3 天的任務.*怪物/.test(D.taskErrors(G, { S: draft.S, TASK: { 3: { kind: "fetch", at: foe.id } } }).join())); assert.ok(D.taskErrors(G, { S: draft.S, TASK: { 3: { kind: "fetch", at: "沒這個" } } }).length); assert.deepStrictEqual(D.taskErrors(G, { S: draft.S, TASK: { 3: { kind: "fetch", at: "thing" } }, WEEK: draft.WEEK }), []);
 });
 T("一起下去的試走可以指定帽子：只有第一個人的第一隻戴，存起來的隊伍不會被改掉", () => {
   const P = require("../../tools/content/scene/party_play.cjs"), { crewOf } = require("../../tools/content/scene/scene_play.cjs"), was = JSON.stringify(crewOf(G, "mid", 0).crew), seen = [], open = G.bpOpen;
