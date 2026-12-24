@@ -201,6 +201,9 @@ T("那晚開箱子多什麼：兩種地下的活動都寫，別種不寫；數�
   for (const kind of C.events) { const t = G.eventEffect({ kind }); assert.ok(t.includes(`多 ${C.eventCloth} 塊帽布`) && t.includes("布包多壹倍"), t); assert.ok(!/。$/.test(t), "句點由叫的人加：" + t); }
   for (const kind of ["trialBoost", "casinoBoost"]) assert.ok(!G.eventEffect({ kind }).includes("布包"), kind);
   assert.strictEqual(G.eventEffect(null), "");
+  // 大廳那條短的：數字跟長的壹樣，24 個字以內才放得下（1366 寬的電腦只有 269 點）
+  for (const kind of C.events) { const t = G.eventShort({ kind }); assert.ok(t.includes(`帽布 +${C.eventCloth}`) && t.includes("布包多壹倍") && t.length <= 24, t + t.length); }
+  assert.strictEqual(G.eventShort({ kind: "trialBoost" }), G.eventEffect({ kind: "trialBoost" }));
 });
 
 T("開跑通知（決定 0045）：進行中才跳、跳過的不再跳、快結束不跳、壞的時間不跳", () => {
