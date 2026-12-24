@@ -678,7 +678,7 @@ SCREENS.ending = (root, params) => {
 // 理智 0：熄燈，只剩手上一圈光，找到那扇門
 SCREENS.darkroom = root => {
   const x = 12 + Math.random() * 76;
-  const door = h("button", { type: "button", class: "dark-door", style: { left: x + "%" }, "aria-label": "一扇門，上面寫著 8", html: ART.exhibit("russia8") });
+  const door = h("button", { type: "button", class: "dark-door", style: { left: `clamp(64px, ${x}%, calc(100% - 64px))` /* 門寬 120：手機上靠邊不切掉 */ }, "aria-label": "一扇門，上面寫著 8", html: ART.exhibit("russia8") });
   // 光圈底下的展廳（翊文 11-08：手電筒要整頁都照得到東西）：空的金框（離門遠壹點），其中壹個有眼睛；瓜子殼壹路通到門口
   const slots = [8, 22, 36, 50, 64, 78, 92].filter(l => Math.abs(l - x) > 9);
   const eyesAt = (Math.random() * slots.length) | 0;
