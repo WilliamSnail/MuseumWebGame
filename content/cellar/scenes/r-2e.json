@@ -18,17 +18,6 @@
    "hot": true
   },
   {
-   "id": "side",
-   "foe": "f2a",
-   "hard": 1,
-   "at": [
-    1,
-    3
-   ],
-   "name": "還蓋著布的那尊",
-   "extra": true
-  },
-  {
    "id": "seat",
    "look": "紅色的椅子",
    "text": "椅背貼著紙條：站累了可以坐。",
