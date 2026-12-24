@@ -333,7 +333,7 @@ export function openPass(o = {}) {
   const decoPane = v => {
     const d = v.deco;
     return [
-      bagSec(v), hatsSec(v), matsSec(v), capsSec(v),
+      ...(v.bag && v.bag.list.length ? [bagSec(v), hatsSec(v)] : [hatsSec(v), bagSec(v)]), matsSec(v), capsSec(v), // 道具是空的就讓帽子排前面，手機壹打開就看得到（美術統籌 12-24）
       sec(`限定的收藏　${d.have}／${d.total}`,
         h("div", { class: "ps-items" }, d.items.map(it => h("div", { class: "sg-item k-" + it.kind + (it.own ? "" : " ps-miss") },
           h("span", { class: "sg-item-art", html: it.own ? itemArt(it.id) : "", "aria-hidden": "true" }, it.own ? null : icon("lock")),
