@@ -27,6 +27,7 @@ const SCREENS = [
   { id: "origin:log", name: "圖書館・紀錄" },
   { id: "origin:weekly", name: "圖書館・書櫃的每週" }, // 11-29：第 8 本被擠到下壹層、手機名牌壓書背，都在這頁
   { id: "origin:map", name: "圖書館・館外地圖" }, // 12-22 重畫
+  { id: "origin:map:miss", has: "不是這裡", name: "圖書館・館外地圖，找哪裡變了點錯一個" }, // 12-24
   { id: "workshop", name: "手作坊" },
   { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
   { id: "pillow", name: "抱枕" },

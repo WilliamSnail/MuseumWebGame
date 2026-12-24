@@ -8,7 +8,7 @@
 //   dN.because：今天為什麼會發生（接昨天的哪件事）
 const fs = require("fs"), path = require("path");
 const { outsideOf } = require("../story/event_check.cjs");
-const { writeDay, cellarOf, dayLines } = require("./day_lib.cjs");
+const { writeDay, cellarOf, mapJobOf, dayLines } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const { carryPart, SELF_CHECK, ticRowsFor } = require("./carry.cjs");
 const { TICS } = require("./tic_check.cjs");
@@ -96,6 +96,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
     if (rooms > 3) B(`    （房間有 ${rooms} 句，分成 ${Math.ceil(rooms / 3)} 間，day:new 的骨架已經分好）`);
     asList(sc.san).forEach(m => B(`    理智（${m.where}）：${m.spec}　${m.why || ""}`));
     { const c = cellarOf(ledger, p.week, n); B(c ? `  地下：今天的場景〈${c.scene.title}〉已經寫好、審過，day:new 會放進 cellarScene${c.task ? "，也放好壹個去地下找東西的任務" : ""}。不要改字；adds 的房間照舊寫，不要再講同一件事` : "  地下：今天沒有寫好的場景，不寫 cellarScene；adds 的房間照舊寫"); }
+    if (mapJobOf(ledger, p.week, n)) B("  地圖：今天館外有壹個地方變了，day:new 會放好「去地圖上找哪裡變了」的任務。不要改字；市場那則照放，別的地方不要再寫出是哪裡");
     if (sc.free) freeLines(sc.free).forEach((t, i) => B(i ? `    ${t}` : `  你補的：${t}`));
     outs.forEach(e => {
       B(e.where === "市場" ? `  館外今天（算在 market 3 則裡；原樣放，不解釋，書和任務不用再講）：title「${e.title}」，tone 用 flat，line：` : `  館外今天（放在${e.where}${e.title || ""}；原樣放，不解釋）：`);
