@@ -25,6 +25,7 @@
   :is(.bank-fx, .bank-fxa).wide .bk-ticket { display: contents; } /* 不然鈕只能黏在這壹小塊裡，還沒捲到就看不到 */
   .bank-fx.wide .bk-ticket ~ .bank-fx-note { order: 2; }
   :is(.bank-fx, .bank-fxa).wide .btn.bk-go { position: sticky; bottom: calc(var(--status-real, var(--status-h)) + 8px); z-index: 2; box-shadow: 0 0 0 6px #1A2743; }
+  .bank-onescreen .bank-fx.wide :is(.bank-segs.side, .bk-sec) { margin-top: 0; } /* 收 20px，黏在底部的送出鈕才不會壓到金額欄的標題 */
   .bank-onescreen :is(.bank-fx, .bank-fxa).wide .btn.bk-go:disabled { opacity: 1; filter: saturate(.45) brightness(.62); } /* 半透明會透出底下的字 */
   .bank-fxm-line { gap: 6px 14px; }
   .bank-fx.wide .bank-fx-pair { column-gap: 5px; padding-inline: 6px; } .bank-fx.wide .bank-fx-name { gap: 3px; letter-spacing: 0; }
