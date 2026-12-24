@@ -15,7 +15,7 @@ import { casBetCheck, casBonusPct, casFill, casHit, casNewRound, casNum, casRoun
 import { RNG, addDays, clampN, gainSan, hashStr, isFree, limitedHome } from "../core/logic_base.js";
 import { weekIndex } from "../core/logic_base.js";
 import { eventLive } from "../story/events.js";
-import { isoMonday, isoWeek, rewardText, storyPackFor } from "../story/core.js";
+import { chipOwed, isoMonday, isoWeek, rewardText, storyPackFor } from "../story/core.js";
 import { STORY_ITEMS, storyState } from "../story/state.js";
 import { casSkFix, casSkStep } from "./streak.js";
 import { casWorldFund, casBurn, casCount, casHouseMint, casHouseMove, casPoolPay, casHouseWorldIn, casHouseWorldOut, casLedFix, casMint, casWorldGrow, casWorldExpand, casWorldLow, casCultureDue } from "./book.js";
@@ -341,6 +341,8 @@ export function casTaskMiles(weeks, day) {
   }
   return out;
 }
+// 網頁進館要不要去問（壹天壹次）：前幾天的任務還沒結清，或這幾週領過有籌碼的里程碑。網頁不知道付了沒，伺服器有記，不會付兩次
+export const casTaskAsk = (P, day) => chipOwed(P, day) || (!!P && !isFree(P) && casTaskMiles(storyState(P).weeks, day).length > 0);
 export const CAS_TASK_CHIP_KINDS = ["casino", "bank", "food", "visit", "gift"];
 // 今天和前幾天壹起結（12-25）：那天資金不夠、斷線、剛好過了早上五點的，之後還領得到（決定 0146：先不付、不記為領過，下次進來再領）。
 // 最多往回 CAS_TASK_BACK 天（含今天）。要比 w.tk.d 留的 8 天短：付過的紀錄不見了，就會再付壹次
