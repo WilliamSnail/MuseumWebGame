@@ -7,12 +7,15 @@ const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, ".
 const PC = ["電腦", 1366, 650, 0], BIG = ["大電腦", 1707, 850, 0], PH = ["手機", 375, 740, 1], SMALL = ["小手機", 360, 640, 1];
 const SEAL = "import('/src/panels/sign_seal.js').then(m=>m.sealSoon()).then(x=>!!x)"; // 印章要先載好才會演
 const MAKEUP = SEAL + ".then(async()=>{const u=performance.getEntriesByType('resource').map(x=>x.name).find(x=>/shared\\/story\\/state\\.js/.test(x)),S=await import(u),C=await import('/src/core/ui_core.js');S.storyState(C.P).stamps=9;document.querySelector('.sg-dmk').closest('.sg-day').click();return 1})"; // 放幾枚週章，點壹天沒簽到的
-// { 名字: { url 網址後段, sizes, at 照哪幾個毫秒, ready 等到這個才開始, begin 按下去（沒寫就是自己會演）, after 演完要對的 } }
+// { 名字: { url 網址後段, sizes, at 照哪幾個毫秒, ready 等到這個才開始, begin 按下去（沒寫就是自己會演）, on 看到哪個畫布就開始照（牌桌是一直在的 .gl-table，沒寫是 .gl-over）, after 演完要對的 } }
 const CASES = {
   展廳亮燈: { url: "mock&notice#hall:light", sizes: [PC, PH, SMALL, BIG], at: [250, 750, 1250, 1750, 2100], after: "!!document.querySelector('.xh-flag.on')" },
   圖書館翻頁: { url: "mock#book", sizes: [PC, PH], at: [150, 300, 450], ready: "!!document.querySelector('.book .book-arrow.next')", begin: "document.querySelector('.book-arrow.next').click()", after: "/^2/.test(document.querySelector('.page-n').textContent)" },
   簽到蓋章: { url: "mock#signin", sizes: [PC, PH, SMALL], at: [120, 220, 300, 420, 600, 800], ready: "!!document.querySelector('.sg-sign')", load: SEAL, begin: "document.querySelector('.sg-sign').click()", after: "!!document.querySelector('.sg-stamp')&&document.querySelector('.sg-stamp').style.visibility!=='hidden'" },
   補簽蓋章: { url: "mock#calendar", sizes: [PC, PH], at: [220, 300, 600], ready: "!!document.querySelector('.sg-dmk')", load: MAKEUP, begin: "[...document.querySelectorAll('.sg-makeup button')][0].click()", after: "!!document.querySelector('.sg-day.sel .sg-dm')&&document.querySelector('.sg-day.sel .sg-dm').style.visibility!=='hidden'" },
+  下注籌碼: { url: "mock#casino", sizes: [PC, PH], at: [120, 260, 380, 460, 560, 900], on: ".gl-table", ready: "!!document.querySelector('.gl .blackjack-chip.c1:not([disabled])')", begin: "document.querySelector('.blackjack-chip.c1').click()", after: "!!document.querySelector('.blackjack-disc')" },
+  德州下注: { url: "mock&holdem=play#casino:德州", sizes: [PC, PH], at: [160, 320, 460, 640, 1000], on: ".gl-table", ready: "!!document.querySelector('.gl.seats')&&[...document.querySelectorAll('.seats-rail button')].some(b=>/^加注/.test(b.textContent)&&!b.disabled)", begin: "[...document.querySelectorAll('.seats-rail button')].find(b=>/^加注/.test(b.textContent)).click()", after: "!!document.querySelector('.me .blackjack-disc')" },
+  全下籌碼: { url: "mock#casino", sizes: [PC, PH], at: [160, 320, 460, 640, 1200], on: ".gl-table", ready: "!!document.querySelector('.gl .blackjack-chip.c1:not([disabled])')", begin: "[...document.querySelectorAll('.blackjack-chip')].find(b=>b.textContent==='全下').click()", after: "document.querySelectorAll('.blackjack-disc').length>1" },
 };
 module.exports = { CASES };
 if (require.main !== module) return;
@@ -21,11 +24,11 @@ const U = require("./ui_check.cjs"), sleep = ms => new Promise(r => setTimeout(r
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
 const HOOK = `(()=>{window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
 const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};
-const now=performance.now.bind(performance),raf=requestAnimationFrame.bind(window),st=setTimeout.bind(window);let hold=0,q=[],late=[],off=0,arm=false,id=0;const v=()=>hold||now()+off;window.__st=st;
+const now=performance.now.bind(performance),raf=requestAnimationFrame.bind(window),st=setTimeout.bind(window);let hold=0,q=[],late=[],off=0,arm='',id=0;const v=()=>hold||now()+off;window.__st=st;
 performance.now=v;window.requestAnimationFrame=f=>{const n=++id+1e6;q.push([n,f]);if(!hold)raf(flush);return n};const cancel=cancelAnimationFrame.bind(window);window.cancelAnimationFrame=n=>{q=q.filter(x=>x[0]!==n);cancel(n)};
-function flush(){if(arm&&document.querySelector('.gl-over')){arm=false;hold=v();return}if(!hold)run()}function run(){const l=q;q=[];const t=v();for(const[,f]of l)try{f(t)}catch(e){__errs.push(String(e.message||e))}}
+function flush(){if(arm&&document.querySelector(arm)){arm='';hold=v();return}if(!hold)run()}function run(){const l=q;q=[];const t=v();for(const[,f]of l)try{f(t)}catch(e){__errs.push(String(e.message||e))}}
 window.setTimeout=(f,ms=0,...a)=>{const at=v()+ms;return st(()=>{if(hold&&hold<at)late.push([at,()=>f(...a)]);else typeof f==='function'&&f(...a)},ms)};
-window.__fx={arm(){arm=true},held:()=>!!hold,step(ms){const end=hold+ms;while(hold<end-0.5){hold=Math.min(end,hold+40);const l=late.filter(x=>x[0]<=hold);late=late.filter(x=>x[0]>hold);l.forEach(x=>x[1]());run()}},go(){off=hold-now();hold=0;late.forEach(x=>st(x[1],Math.max(0,x[0]-v())));late=[];raf(flush)}};})()`;
+window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+ms;while(hold<end-0.5){hold=Math.min(end,hold+40);const l=late.filter(x=>x[0]<=hold);late=late.filter(x=>x[0]>hold);l.forEach(x=>x[1]());run()}},go(){off=hold-now();hold=0;late.forEach(x=>st(x[1],Math.max(0,x[0]-v())));late=[];raf(flush)}};})()`;
 (async () => {
   const want = only ? only.split(",") : Object.keys(CASES), no = want.filter(k => !CASES[k]); if (no.length) throw new Error(`沒有這一種：${no.join("、")}（有：${Object.keys(CASES).join("、")}）`);
   const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]), E = c => B.evaluate(c);
@@ -39,7 +42,7 @@ window.__fx={arm(){arm=true},held:()=>!!hold,step(ms){const end=hold+ms;while(ho
       for (const [n, w, h, ph] of c.sizes) {
         await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); const t0 = Date.now(), tag = `${k}_${n}`;
         await open(c); if (!c.begin) await E("__fx.arm();1");
-        if (c.begin) { if (!(await until(c.ready, 30000))) { say(false, tag + "：畫面沒有出來"); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm();${c.begin};1`); }
+        if (c.begin) { if (!(await until(c.ready, 30000))) { say(false, tag + "：畫面沒有出來"); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
         if (!(await until("__fx.held()", 40000))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
         for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");
