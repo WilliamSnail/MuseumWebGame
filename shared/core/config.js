@@ -312,6 +312,8 @@ export const NUM = {
     low: 30,                  // 剩這個以下寫「快壞了」
     last: 50,                 // 九頂鴨舌帽剩這個以下（含）、還沒壞：花帽布可以做最後壹隻，做完是「剩最後壹次」（翊文 12-24）
     lastCloth: 1,             // 做最後壹隻要幾塊帽布
+    give: { sign: 1, task: 1, win: 1, chest: 1, week: 1 }, // 給幾個。帽布：sign 簽到（補簽沒有）、task 今天領到第 taskAt 個每日任務、win 地下今天第壹次走贏；帽扣：chest 好的寶箱而且走贏（壹天壹次）、week 每週任務全做完
+    taskAt: 2,
   },
   limitedFx: { teamCap: 6, homeSeen: "avatar" }, // 限定帽子的探索加成：全隊強度加起來最多 +teamCap（決定 0085）；館內效果看館友證頭像那隻佩佩戴的帽子
   linesFrom: 4,             // 解鎖幾個選項之後，老主顧（委託人關係線）才開始出現

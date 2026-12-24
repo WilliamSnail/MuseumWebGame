@@ -16,7 +16,7 @@ import { NOTICE_EXTRA } from "../../../shared/game/notices.js";
 import { casWkBase } from "../../../shared/casino/week.js";
 import { casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
-import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
+import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusReward, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
 import { petNameOpen } from "../../../shared/story/pet_name.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
@@ -386,7 +386,7 @@ export function storyTaskSections(W, draw, m) {
   const daily = d ? sec(`今天的每日任務（第 ${d.n} 天）`, pdNew ? ptsBox(W, S, d, draw) : null, h("ul", { class: "sp-tasks" }, d.daily.map(t => taskRow(W, t, draw, m)),
     bonusRow(bonusText(d), dayBonusState(P, W, d.n), d.dailyBonus, () => claimFlow(claimDayBonus(P, W, d.n, today), draw))),
     h("p", { class: "sp-note" }, pdNew ? `每個任務有積分，壹天最多算 ${NUM.story.pts.dayCap} 分，挑自己想做的。前幾天沒做的這週裡都可以補做，同壹件事做壹次只算壹天，今天的先算；積分算在那壹天。「多壹份」只給當天拿滿的。` : "前幾天沒做的，這週裡都可以補做，獎勵照領。「3 個都做完，多壹份」只給當天做完的。")) : null;
-  const wbr = Object.assign({}, W.weeklyBonus, { stamps: (W.weeklyBonus.stamps || 0) + NUM.story.stampAllBonus });
+  const wbr = weekBonusReward(P, W);
   const weekly = sec("每週任務", h("ul", { class: "sp-tasks" }, W.weekly.map(t => taskRow(W, t, draw, m)),
     bonusRow("5 個都做完：這週限定的那份", weekBonusState(P, W), wbr, () => claimFlow(claimWeekBonus(P, W, today), draw))),
     h("p", { class: "sp-note" }, `每週任務做完壹個拿 ${NUM.story.stampPerTask} 枚週章，全部做完再多 ${NUM.story.stampAllBonus} 枚。週章會存起來，可以到兌換所換裝備、提升技能。`));

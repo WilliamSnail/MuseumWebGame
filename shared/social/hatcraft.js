@@ -133,6 +133,14 @@ export function hatFor(P, hat, id) {
 const hatBag = P => (P && P.story && hatsIsBox(P.story.bag) ? P.story.bag : {});
 export const hatHave = P => ({ cloth: Math.max(0, Math.floor(+hatBag(P)[HAT_MATS.cloth]) || 0), clasp: Math.max(0, Math.floor(+hatBag(P)[HAT_MATS.clasp]) || 0) });
 const hatsPay = (P, paid) => Object.keys(paid).forEach(k => { const bag = hatBag(P), id = HAT_MATS[k]; if (paid[k] > 0) { bag[id] -= paid[k]; if (!(bag[id] > 0)) delete bag[id]; } });
+// 哪裡給素材（規劃第三節，數字在 NUM.hats.give）：hatGiveOf 只看給什麼，{ id, n } 或 null（還沒打開、自由模式）；hatGive 真的放進背包。壹天幾次由叫的地方管
+const HAT_GIVE = { sign: "cloth", task: "cloth", win: "cloth", chest: "clasp", week: "clasp" };
+export const hatGiveOf = (P, why) => { const n = NUM.hats.open && !hatsOff(P) && HAT_GIVE[why] ? Math.max(0, Math.floor(+NUM.hats.give[why]) || 0) : 0; return n ? { id: HAT_MATS[HAT_GIVE[why]], n } : null; };
+export function hatGive(P, why) {
+  const g = hatGiveOf(P, why); if (!g) return null;
+  if (!hatsIsBox(P.story)) P.story = {}; if (!hatsIsBox(P.story.bag)) P.story.bag = {};
+  P.story.bag[g.id] = Math.max(0, Math.floor(+P.story.bag[g.id]) || 0) + g.n; return g;
+}
 const hatRecipe = hat => (!isUsedHat(hat) || isCapMat(hat) ? null : Object.assign({ cloth: 0, clasp: 0 }, NUM.hats.cost[hat] || NUM.hats.cost.base));
 export function hatNeed(P, hat) {
   const r = hatRecipe(hat);

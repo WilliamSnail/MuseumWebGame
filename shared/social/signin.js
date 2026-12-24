@@ -22,7 +22,7 @@ import { addDays, clampN, grantOption, isFree, isUnlocked, limitedHome } from ".
 import { weekIndex } from "../core/logic_base.js";
 import { pocketGain, pocketPick } from "../cellar/items.js";
 import { holidayOf, holidaysOn } from "../story/holidays.js";
-import { hatAdd } from "./hatcraft.js";
+import { hatAdd, hatGive } from "./hatcraft.js";
 
 export const SIGNIN_VERSION = 1;
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -202,6 +202,7 @@ export function signIn(save, P, today) {
   const addMood = (v, why) => { if (!v) return; const b = P.mood || 0; P.mood = clampN(b + v, 0, 99); gains.push({ kind: "mood", n: P.mood - b, why }); };
   addInsp(reward.insp, "day"); addMood(reward.mood, "day");
   { const g = pocketGain(P, pocketPick(n)); if (g.id) gains.push({ kind: "pocket", id: g.id, n: 1, why: "day" }); else gains.push({ kind: "insp", n: g.insp, why: "day" }); } // 地下的道具，壹天壹樣（決定 0208）
+  { const g = hatGive(P, "sign"); if (g) gains.push({ kind: "hat", id: g.id, n: g.n, why: "day" }); } // 帽布（決定 0231）。補簽沒有：補簽花週章，週章可以用籌碼換
   let holidayGot = null;
   if (holiday && holiday.reward) {
     const R = holiday.reward;
