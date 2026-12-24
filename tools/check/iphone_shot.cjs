@@ -2,6 +2,7 @@
 // 不用 safaridriver：Intel 的 Mac 上它接不上模擬器的 Safari（12-24，等到逾時）。所以捲動是程式捲的，手指滑的感覺量不到。
 // 只開帶 #畫面 的開發網址：不登入、不碰正式資料、沒有聲音。只能在 Mac 上跑，平常這樣叫（手動按，不跟著 PR 跑）：
 //   npm run cloud -- iphone [--screens lobby,codex] [--sizes 小手機] [--photos 資料夾]
+//   畫面後面可以加 +先賭場（同一頁先去賭場再過去）、+不準備（不先準備別的立體）
 // 同一個畫面可以寫好幾次（查偶爾才壞的）：最後會合計開幾次、壞幾次；要拿沒有立體的畫面輪流開，當對照
 // 看三件：下面那排鈕有沒有被工具列蓋住、整頁有沒有捲錯、立體畫面開不開得了。模擬器用 Mac 的顯示卡，快慢不能當成真的手機。
 "use strict";
@@ -36,14 +37,17 @@ return { drawn: !!document.querySelector("#room .screen, .crate, .m-door"), vw: 
 // 塞進網頁最前面：畫好了量一次、捲到底量一次、捲回來量一次。每次回報都等這邊照完相才繼續
 const PAGE = `<script>(async () => { const Z = ms => new Promise(r => setTimeout(r, ms)), look = () => { ${LOOK} }, n = (/[?&]iphone=(\\d+)/.exec(location.search) || [])[1]; if (!n) return;
 // 立體畫布開了幾張、哪壹張掉了（webglcontextlost）：顯示卡那邊出事，網頁自己不壹定會當
-const glx = { made: 0, lost: 0, at: [] }, gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { const c = gc.call(this, k, ...a); if (/webgl/.test(k) && c && !this.__g && "__glName" in window) { // 第壹張是量的人自己開的，不算
-    this.__g = 1; glx.made++; this.addEventListener("webglcontextlost", () => { if (!this.className) return; /* 遊戲自己試開不開得了的那張，試完就收，不算 */ glx.lost++; glx.at.push(Math.round(performance.now() / 1000) + " 秒 " + (this.className || "沒有名字")); }); } return c; };
+if (/[?&]v=nowarm/.test(location.search)) Object.defineProperty(navigator, "connection", { value: { saveData: true }, configurable: true }); // 不先準備立體（gl_warm.js 省流量就不做）：比壹比差多少
+const cvs = [], sizes = () => cvs.filter(c => c.className).map(c => c.className + " " + c.width + "×" + c.height + (c.isConnected ? "" : "（沒放在畫面上）")).join("、") + "，倍率 " + devicePixelRatio + "，先準備：" + (document.documentElement.dataset.warm3d || "還沒開始");
+const glx = { made: 0, lost: 0, at: [], all: "" }, gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { const c = gc.call(this, k, ...a); if (/webgl/.test(k) && c && !this.__g && "__glName" in window) { // 第壹張是量的人自己開的，不算
+    this.__g = 1; glx.made++; cvs.push(this); this.addEventListener("webglcontextlost", () => { if (!this.className) return; if (!glx.lost) glx.when = sizes(); /* 遊戲自己試開不開得了的那張，試完就收，不算 */ glx.lost++; glx.at.push(Math.round(performance.now() / 1000) + " 秒 " + (this.className || "沒有名字")); }); } return c; };
 const errs = [], add = t => { if (errs.length < 6) errs.push(String(t).slice(0, 160)); };
 addEventListener("error", e => { const q = e.target || {}; add(e.message || "沒載到 " + (q.src || q.href || q.tagName)); }, true); addEventListener("unhandledrejection", e => add("沒接住的錯誤：" + ((e.reason && e.reason.message) || e.reason)));
-const say = (step, o) => fetch("/__said", { method: "POST", body: JSON.stringify(Object.assign({ n: +n, step, errs, glx, card: ((document.querySelector(".crate-card h2") || {}).textContent || "") }, o)) });
+const say = (step, o) => (glx.all = sizes()) && fetch("/__said", { method: "POST", body: JSON.stringify(Object.assign({ n: +n, step, errs, glx, card: ((document.querySelector(".crate-card h2") || {}).textContent || "") }, o)) });
 const born = Date.now(); let alive = true; (async () => { while (alive) { await say("tick", { at: Math.round((Date.now() - born) / 1000), cv: document.querySelectorAll("canvas").length, screen: !!document.querySelector("#room .screen, .crate, .m-door") }).catch(() => {}); await Z(3000); } })(); // 網頁當掉就什麼都不剩，所以邊跑邊報做到哪
 const again = /[?&]again=1/.test(location.search); // 「館門打不開」：像人壹樣按壹次重新整理，還是不行才回報
 for (let k = 0; k < 180; k++) { await Z(500); let r = null; try { r = look(); } catch (e) {} if (!r) continue; if (r.nofile === "館門打不開" && !again) { await say("reload", r); location.search += "&again=1"; return; } if (r.drawn && r.room !== "title" && (!r.need3d || r.canvas)) break; }
+if (/[?&]v=casino/.test(location.search)) { await say("casino", {}); await Z(12000); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await Z(1500); await say(document.querySelector(".nb-casino") ? "casino_open" : "casino_shut", {}); location.hash = "#" + decodeURIComponent((/[?&]to=([^&]+)/.exec(location.search) || [])[1] || ""); await import("/src/core/debug_boot.js?again"); for (let k = 0; k < 120; k++) { await Z(500); const r = look(); if (r.room !== "casino" && r.canvas && document.querySelector(".crate-canvas")) break; } } // 同壹頁先去賭場再下去
 const imgs = () => [...document.images].filter(e => { const q = e.getBoundingClientRect(); return q.width > 2 && q.bottom > 0 && q.top < innerHeight; }), wait = () => imgs().filter(e => !e.complete), t0 = Date.now(); // 看得到的圖都到了才照，最多等 20 秒
 while (wait().length && Date.now() - t0 < 20000) await Z(300);
 await Z(4000); await say("open", Object.assign(look(), { late: Date.now() - t0 - 4000, noimg: imgs().filter(e => !e.complete || !e.naturalWidth).map(e => (e.getAttribute("src") || "").split("/").pop()) }));
@@ -90,7 +94,8 @@ async function main(a) {
           const n = ++turn, m = {}; const peak = {}; let end, last = null, again = 0, glx = null, card = "", state = "當掉或沒回報"; const from = Date.now(); let oddOne = false; const done = new Promise(ok => { end = ok; });
           want = { n, got: x => { if (x.glx && (x.glx.made || x.glx.lost)) glx = x.glx; if (x.card) card = x.card; if (x.step === "tick" && !(x.glx && x.glx.lost)) { const v = mem(); for (const k in v) peak[k] = Math.max(peak[k] || 0, v[k]); } if (x.step === "tick") { if (last && x.at < last.at) again++; last = x; return; } if (x.step === "reload") last = null; m[x.step] = x; if (x.step === "reload") console.log(`   ${p.as} ${id}：第一次出現「${x.nofile}」，重新整理一次。${x.errs.join("；") || "沒有記到錯誤"}`); else if (x.step === "bg") console.log(`   ${p.as} ${id}：背景圖 ${x.bg0.all} 張，還沒到的：${x.bg0.miss.join("、") || "沒有"}`); else if (x.step !== "back") { if (x.bg) console.log(`   ${p.as} ${id}：多等 5 秒，還沒到的：${x.bg.miss.join("、") || "沒有"}`); if (id !== WARM) photo(id + ({ down: "_捲到底", later: "_多等5秒" }[x.step] || "")); } else end(true); } };
           try {
-            const open = () => sh("xcrun", ["simctl", "openurl", p.udid, `${R.url}/?iphone=${n}${turn > 1 && id === ids[0] && ids.indexOf(id) === ids.lastIndexOf(id) ? "&later=1" : ""}#${encodeURIComponent(id === WARM ? ids[0] : id).replace(/%3A/g, ":")}`], 3);
+            const [scr, opt] = (id === WARM ? ids[0] : id).split("+"), via = opt === "先賭場", more = via ? `&v=casino&to=${scr}` : opt === "不準備" ? "&v=nowarm" : "";
+            const open = () => sh("xcrun", ["simctl", "openurl", p.udid, `${R.url}/?iphone=${n}${more}${turn > 1 && id === ids[0] && ids.indexOf(id) === ids.lastIndexOf(id) ? "&later=1" : ""}#${encodeURIComponent(via ? "casino" : scr).replace(/%3A/g, ":")}`], 3);
             // 剛開機的模擬器很忙，開網址會逾時：等一下再試，最多三次（12-25 小手機前三個廳都沒開起來）
             for (let k = 1; ; k++) { try { open(); break; } catch (e) { if (k === 3 || !/timed out/i.test(e.message)) throw e; console.log(`   ${p.as} ${id}：開網址逾時，等 30 秒再試（第 ${k} 次）`); await sleep(30000); } }
             const ok = await Promise.race([done, sleep(240000).then(() => false)]); want = null;
@@ -100,8 +105,9 @@ async function main(a) {
             console.log(`${b.length ? "✗" : "✓"} ${p.as} ${id}：看得到 ${Math.round(r.vw)}×${Math.round(r.vh)}（螢幕高 ${r.sh}），下面那排 ${r.bar ? Math.round(r.bar.top) + "～" + Math.round(r.bar.bottom) : "沒有"}，整頁能捲 ${Math.round(r.long)}，等圖 ${Math.round((r.late || 0) / 100) / 10} 秒，立體 ${r.gl || "開不了"}，畫布 ${r.canvas} 張（${sec()} 秒）${b.map(t => "\n   " + t).join("")}`);
             if (again) { bad++; console.log(`✗ ${p.as} ${id}：網頁自己重開 ${again} 次（Safari 當掉會重新載入）`); }
           } catch (e) { bad++; console.log(`✗ ${p.as} ${id}：${e.message}`); }
-          if (glx && glx.lost) { bad++; console.log(`✗ ${p.as} ${id}：立體畫面掉了 ${glx.lost} 次（${glx.at.join("、")}），開過 ${glx.made} 張${card ? `，畫面上寫「${card}」` : ""}`); }
+          if (glx && glx.lost) { bad++; console.log(`✗ ${p.as} ${id}：立體畫面掉了 ${glx.lost} 次（${glx.at.join("、")}），開過 ${glx.made} 張；掉的那壹刻：${glx.when}${card ? `，畫面上寫「${card}」` : ""}`); }
           { const c = tally[p.as + " " + id] = tally[p.as + " " + id] || { n: 0, down: 0, again: 0, lost: 0, odd: 0 }; if (id !== WARM) { c.n++; if (state !== "量完了") c.down++; else if (state === "量完了" && oddOne) c.odd++; if (again) c.again++; if (glx && glx.lost) c.lost++; } }
+          if (id !== WARM && glx) console.log(`   ${p.as} ${id}：最後的畫布 ${glx.all}`);
           if (id !== WARM) { console.log(`   ${p.as} ${id}：記憶體最多，顯示卡那支 ${peak.GPU || "？"} MB、網頁那支 ${peak.WebContent || "？"} MB`); (tally[p.as + " " + id].gpu = tally[p.as + " " + id].gpu || []).push(`${peak.GPU || "？"}${glx && glx.lost ? "（掉了）" : ""}`); }
           for (const l of syslog(p.udid, from)) console.log(`   ${p.as} ${id}：系統紀錄 ${l}`);
           for (const l of crashes()) console.log(`   ${p.as} ${id}：當機紀錄 ${l}`);
