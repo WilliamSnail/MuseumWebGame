@@ -4,7 +4,8 @@ const { plan, deal, sum, limit, listOf, minutes, LONG, TOP } = require("../../to
 { const before = Object.keys(R.SIZES).join(); require("../../tools/check/ui_reach_live.cjs"); assert.strictEqual(Object.keys(R.SIZES).join(), before, "玩到一半那支多的大小放自己的表：寫進共用的表，平常每個畫面都會多量一種（12-24）"); }
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
-assert.deepStrictEqual(got(plan("reach")), R.SCREENS.map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
+assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
+{ const N = R.SCREENS.filter(s => s.named).map(R.keyOf); if (N.length) assert.deepStrictEqual(got(plan("reach", N.join(","))), N.slice().sort(), "點名才量的（還沒打開的畫面），點名就量得到"); }
 { const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(minutes)) <= LONG && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
 const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "拚經濟電腦", "拚經濟手機", "立體動畫"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
