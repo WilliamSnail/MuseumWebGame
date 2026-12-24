@@ -5,11 +5,13 @@ const { plan, deal, sum, limit, listOf, minutes, LONG, TOP } = require("../../to
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
 assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
-{ const N = R.SCREENS.filter(s => s.named).map(R.keyOf); if (N.length) assert.deepStrictEqual(got(plan("reach", N.join(","))), N.slice().sort(), "點名才量的（還沒打開的畫面），點名就量得到"); }
-{ // 帽子打開那天會忘記拿掉 named：總開關打開了，畫面清單裡就不准還有帽子的 named（12-24）
-  const left = (open, l) => (open ? l.filter(x => x.named && /:hat|:worn/.test(x.id)).map(R.keyOf) : []), { NUM } = require("../../shared/core/config.js");
-  assert.deepStrictEqual([left(true, [{ id: "pass:hats", named: true }, { id: "crate:wornout", named: true }, { id: "pass:hats0" }, { id: "lobby", named: true }]).length, left(false, [{ id: "pass:hats", named: true }]).length], [2, 0], "這條檢查自己抓得到");
-  assert.deepStrictEqual(left(NUM.hats.open, R.SCREENS), [], "帽子打開了，拿掉 named（ui_check.cjs、ui_reach.cjs）。拿掉以後一台會超過時間：不重要的樣子刪掉幾個，每種畫面留一兩個就好");
+{ const N = R.SCREENS.filter(s => s.named).map(R.keyOf); const g = got(plan("reach", N.join(","))); assert.deepStrictEqual(N.filter(k => g.filter(x => x === k).length !== 1), [], "點名才量的，點名就量得到，而且只量一次"); }
+{ // 帽子打開那天會忘記拿掉 named：總開關打開了，帽子的畫面要嘛平常就量，要嘛 named 寫成為什麼點名才量（12-24）
+  const left = (open, l) => (open ? l.filter(x => x.named === true && /:hat|:worn/.test(x.id)).map(R.keyOf) : []), { NUM } = require("../../shared/core/config.js");
+  assert.deepStrictEqual([left(true, [{ id: "pass:hats", named: true }, { id: "crate:wornout", named: true }, { id: "pass:hats0" }, { id: "pass:hats1", named: "少見" }, { id: "lobby", named: true }]).length, left(false, [{ id: "pass:hats", named: true }]).length], [2, 0], "這條檢查自己抓得到");
+  assert.deepStrictEqual(left(NUM.hats.open, R.SCREENS), [], "帽子打開了：重要的拿掉 named，少見的 named 寫原因（ui_check.cjs、ui_reach.cjs）"); assert.deepStrictEqual(left(NUM.hats.open, U.SCREENS), [], "版面檢查也是");
+  { const k = l => new Set(l.map(R.keyOf)), a = k(R.SCREENS.filter(x => x.named)); assert.deepStrictEqual([...k(R.SCREENS.filter(x => !x.named))].filter(x => a.has(x)), [], "同一種樣子，不能一份點名才量、一份平常就量"); }
+  for (const id of ["pass:hats", "fusion2:hats", "workshop:hats:皇冠", "workshop:hats0:毛帽", "codex:hats:open", "crate:hatpick", "crate:hatson"]) assert.ok(R.SCREENS.some(x => x.id === id && !x.named), id + " 平常就要量到");
 }
 { const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(minutes)) <= LONG && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
