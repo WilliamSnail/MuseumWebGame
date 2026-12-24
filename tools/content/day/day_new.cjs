@@ -1,7 +1,7 @@
 // 今天的 dN.json 骨架（11-16 每日排程優化：以前 Claude 自己手打整個結構，格式錯了要等 day:check 才知道，重改）
 //   npm run day:new                       照今天（day_plan 的判斷：台灣日期，05:00 換日）產生 content/weeks/<週>/dN.json 骨架
 //   npm run day:new -- --date 2026-11-18  指定日期
-// 骨架有：day、date、holiday、公佈欄、書（週日自動多結局書、主線章節書的空殼）、6 個每日任務（3 個寫好、3 個待寫）、今日特展 3 幅（svg 先放 stub）、market（平日）、adds。
+// 骨架有：day、date、holiday、公佈欄、書（週日自動多結局書、主線章節書的空殼）、6 個每日任務（固定兩個：今天的書 read、今日特展 show；其他 4 個待寫，照 day:brief 的配方挑）、今日特展 3 幅（svg 先放 stub）、market（平日）、adds。
 //   要填的地方都寫「待寫」：day:check --strict 看到「待寫」會擋，所以沒填完不能上線。
 //   今天是揭露日：第壹本書先掛 clue 的空位；週日：印出要做的事（結局、主線章、answer、回聲週的進展）。
 //   昨天留的鉤子（帳本 weeks.<週>.hooks）印在最上面，今天的開頭要接它。
@@ -57,14 +57,14 @@ function skeleton(p, wk, ledger) {
   }
   const d = {
     day: n, date: p.date, holiday, board: TODO, books,
-    daily: [{ id: `d${n}a`, kind: "read", book: `${n}a`, reward: { insp: 2 } }, { id: `d${n}b`, kind: "view", exhibit: "portrait", reward: { insp: 2 } }, { id: `d${n}c`, kind: "make", need: { 顏色: "綠" }, reward: { mood: 5 } }].concat(p.date >= "2026-11-21" ? ["d", "e", "f"].map(k => ({ id: `d${n}${k}`, kind: TODO, reward: { mood: 1 } })) : []),
+    daily: [{ id: `d${n}a`, kind: "read", book: `${n}a`, reward: { insp: 2 } }, { id: `d${n}b`, kind: "show", reward: { insp: 2 } }].concat((p.date >= "2026-11-21" ? ["c", "d", "e", "f"] : ["c"]).map(k => ({ id: `d${n}${k}`, kind: TODO, reward: { mood: 1 } }))),
     dailyBonus: { items: ["mat:畫布"] },
     weeklyWords: [],
     show: { title: TODO, intro: TODO, works: [work(n, 0, "wood"), work(n, 1, "gold"), work(n, 2, "plain")] },
     adds: roomStub(ledger, p.week, n, weekLine),
   };
   if (!p.market.weekend) d.market = ["海外", "島上", "海外"].map(at => ({ title: `${at}：${TODO}`, line: TODO, tone: "flat", ref: [TODO] }));
-  { const c = cellarOf(ledger, p.week, n); // 地下的場景：帳本寫好的原樣帶進來；任務換掉第 4 個空的
+  { const c = cellarOf(ledger, p.week, n); // 地下的場景：帳本寫好的原樣帶進來；任務換掉第一個空的
     if (c) { d.cellarScene = JSON.parse(JSON.stringify(c.scene)); const i = d.daily.findIndex(x => x.kind === TODO); if (isObj(c.task) && i >= 0) d.daily[i] = Object.assign({ id: d.daily[i].id }, JSON.parse(JSON.stringify(c.task))); } }
   { const t = mapJobOf(ledger, p.week, n), i = t ? d.daily.findIndex(x => x.kind === TODO) : -1; if (i >= 0) d.daily[i] = Object.assign({ id: d.daily[i].id }, t); } // 館外變了：去地圖上找哪裡變了（12-24）
   if (p.date >= "2026-11-30") d.recap = TODO; // 本週頁的「前情」（翊文 11-29）

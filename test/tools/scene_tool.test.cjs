@@ -5,6 +5,7 @@ let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); } };
 const fill = o => (typeof o === "string" ? (o.includes("待寫") ? "這裡寫好了。" : o) : Array.isArray(o) ? o.map(fill) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fill(v)])) : o);
 T("每張底圖、每隻怪物的骨架，把字填上就過得了檢查", () => { for (const base of Object.keys(G.SCENE_MAPS)) for (const foe of Object.keys(G.BD_FOES)) for (const kind of ["foe", "walk"]) { const sk = S.skeleton(G, { floor: 1, base, foe, kind }); assert.ok(S.todos(sk).length > 3); assert.deepStrictEqual(JS(G.scCheck(fill(sk))), [], base + foe + kind); } });
+T("場景的東西寫了 clue 會擋：遊戲不會記（只有書、房間、特展的畫會）", () => { const { dayScene } = require("../../tools/content/scene/scene_day.cjs"), sc = JS(require("../../tools/content/scene/scene_play.cjs").DEMO); assert.ok(!dayScene(G, { cellarScene: sc }).bad.some(x => x.includes("clue"))); sc.put[0].clue = "c-x"; assert.ok(dayScene(G, { cellarScene: sc }).bad.some(x => x.includes("不會記"))); });
 T("沒填完找得到是哪幾處", () => assert.ok(S.todos(S.skeleton(G, { floor: 1 })).includes("title")));
 T("字圖畫得出怪物、東西、樓梯口；看的時候三種過法都印", () => { const sc = require("../../tools/content/scene/scene_play.cjs").DEMO, d = S.draw(G, sc).join("\n"), l = S.lookText(G, sc).join("\n"); assert.ok(d.includes("S") && d.includes("A") && d.includes("a ")); ["推", "還牠缺的", "說話"].forEach(w => assert.ok(l.includes(w))); });
 T("照那天的劇情：必寫句照抄進去、多的那天變成只走過去看、漏了會抓到", () => {

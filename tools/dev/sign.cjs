@@ -17,4 +17,6 @@ function register(name, ai, id = idOf(process.env)) {
   if (!id) throw new Error("看不出這是哪個 session（不是 Claude Code？）。日誌的 session、ai 自己寫進 spec 就好"); if (!name || name.startsWith("--")) throw new Error("要寫名字：npm run team -- --me \"美術統籌\""); if (/@|local_|[0-9a-f]{8}-/.test(name)) throw new Error("名字會公開，不要寫信箱或代號");
   const f = bookFile(), b = load(); b[id] = Object.assign({}, b[id], { session: name }, ai ? { ai: fullAi(ai) } : {}); fs.writeFileSync(f, JSON.stringify(b, null, 1)); return b[id];
 }
-module.exports = { fromEnv, fullAi, idOf, me, register, signLine };
+// 這台電腦登記過的 session 名字
+const names = () => Object.values(load()).map(x => x.session).filter(Boolean);
+module.exports = { names, fromEnv, fullAi, idOf, me, register, signLine };
