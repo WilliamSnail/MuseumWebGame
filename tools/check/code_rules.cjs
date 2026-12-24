@@ -626,7 +626,7 @@ function checkHex(added, used, read = defaultRead, near = HEX_NEAR) {
       const c = lab(u.hex), best = vars.map(v => ({ v, d: Math.hypot(...v.lab.map((n, i) => n - c[i])) })).sort((p, q) => p.d - q.d)[0];
       if (!best || best.d > near) continue;
       const raw = arr[u.line - 1] || "", why = new RegExp(HEX_SKIP + "[：:]\\s*[^\\s*]{2,}").test(raw); if (why) continue;
-      bad.push(`${f}:${u.line}：新的顏色 ${u.hex} 跟 ${best.v.name}（${best.v.hex}）差不到一點點，改用 var(${best.v.name})${best.v.both ? "（只有 .onescreen-room 裡是這個顏色）" : best.v.room ? `（只有 .onescreen-room 裡有；別的地方寫 var(${best.v.name}, ${best.v.hex})）` : ""}。真的要自己的顏色，在那一行加 /* ${HEX_SKIP}：原因 */${raw.includes(HEX_SKIP) ? "（現在沒有寫原因）" : ""}`);
+      bad.push(`${f}:${u.line}：新的顏色 ${u.hex} 跟 ${best.v.name}（${best.v.hex}）只差一點點，改用 var(${best.v.name})${best.v.both ? "（只有 .onescreen-room 裡是這個顏色）" : best.v.room ? `（只有 .onescreen-room 裡有；別的地方寫 var(${best.v.name}, ${best.v.hex})）` : ""}。真的要自己的顏色，在那一行加 /* ${HEX_SKIP}：原因 */${raw.includes(HEX_SKIP) ? "（現在沒有寫原因）" : ""}`);
     }
   }
   return bad;
