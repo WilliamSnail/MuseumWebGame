@@ -8,6 +8,7 @@
 // 四、改了程式，這個分支要動過 docs/未來更新.md（開工時寫、做完刪；同一個分支加了又刪也算），而且不能留著寫了這個分支名字的那一行（12-24 翊文：
 //   「看一下流程為什麼有缺漏讓你沒有寫」；12-22～12-24 改程式的 203 個 PR 只有 113 個動過，提醒寫在 ship 裡，還被 --brief 濾掉）。真的不用寫，日誌寫「路線圖不用寫：原因」
 // 五、路線圖新加的 ⬜🔶 行，「誰」寫的 session 不是負責那一塊的、又沒寫「自己做：原因」（12-24 翊文：「你有分配給底下哦的session 一起分工嗎」）。字的表在 tools/dev/owners.cjs
+// 六、日誌引了翊文的一句話，路線圖有一行也引了，這個 PR 卻沒動那一行：做完忘了刪（12-24 日報排版）
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROAD = "docs/未來更新.md";
@@ -54,6 +55,20 @@ function roadIssues({ changed, touched, logs, roadmap = "", branch = "", subject
   if (touched.includes(ROAD) || logs.some(x => NOROAD.test(x.text.replace(/<!--[\s\S]*?-->/g, "")))) return [];
   return [`改了程式，這個分支從頭到尾沒動過 ${ROAD}。那裡有這件事的那一行就更新或刪掉；有還沒做的步驟就寫進去；真的都沒有，日誌寫「路線圖不用寫：原因」。下次開工用 npm run wt -- … --road "要做什麼"，會先幫你寫好`];
 }
+// 日誌「為什麼要改」引的那句話，路線圖有一行也引了，可是這個 PR 連那一行和底下的小項都沒動：多半是做完忘了刪（12-24：日報排版上線了，那行還掛著，因為沒寫分支名字）
+// 回頭試過 12-22～12-24 的 295 篇日誌：只中 3 篇，1 篇真的忘了刪
+const deep = l => /^\s*/.exec(l)[0].length;
+function leftIssues({ base = "", roadmap = "", logs, subjects = [] }) {
+  if (subjects.some(s => /^Revert "/.test(s))) return [];
+  const block = (R, i) => { let j = i + 1; while (j < R.length && /^\s*- /.test(R[j]) && deep(R[j]) > deep(R[i])) j++; return R.slice(i, j).join("\n"); }; // 那一行加底下的小項
+  const rows = roadmap.split("\n"), was = base.split("\n"), old = new Set(was.map((_, i) => block(was, i))), bad = [];
+  for (const { text } of logs) {
+    if (NOROAD.test(text.replace(/<!--[\s\S]*?-->/g, ""))) continue;
+    const why = (text.split("## 為什麼要改")[1] || "").split("\n## ")[0], said = [...why.matchAll(/「([^「」]{10,})」/g)].map(m => m[1]);
+    rows.forEach((l, i) => { if (/⬜|🔶/.test(l) && said.some(q => l.includes(q)) && old.has(block(rows, i))) bad.push(`${ROAD} 有一行跟這篇日誌引同一句話，這個 PR 沒有動它：「${l.trim().slice(0, 60)}」。做完就刪掉；做了一部分就改寫成剩下的；真的不用動，日誌寫「路線圖不用寫：原因」`); });
+  }
+  return [...new Set(bad)];
+}
 function main(argv) {
   const bi = argv.indexOf("--base");
   if (bi < 0) { console.log("點擊檢查：要給 --base 分支"); return 0; }
@@ -63,11 +78,11 @@ function main(argv) {
   const T = require("../dev/find_tool.cjs"); let list = null; const alike = f => { list = list || T.rows(); const me = list.find(r => r.file === f); return me ? T.like(list, me.head, f).map(r => r.file) : []; };
   const roadmap = fs.readFileSync(path.join(ROOT, ROAD), "utf8"), subjects = git(["log", "--no-merges", "--format=%s", `${argv[bi + 1]}..HEAD`]), from = git(["merge-base", argv[bi + 1], "HEAD"])[0];
   const before = String(execFileSync("git", ["show", `${from}:${ROAD}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }));
-  const bad = [...ownerIssues({ base: before, roadmap, subjects }), ...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files }),
+  const bad = [...ownerIssues({ base: before, roadmap, subjects }), ...leftIssues({ base: before, roadmap, logs: files, subjects }), ...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files }),
     ...roadIssues({ changed: diff("ACMRD"), touched: git(["log", "--name-only", "--format=", `${argv[bi + 1]}..HEAD`]), subjects, logs: files, roadmap, branch: process.env.GITHUB_HEAD_REF || git(["rev-parse", "--abbrev-ref", "HEAD"])[0], isContent: require("../release/changed_files.cjs").isContentFile })];
   bad.forEach(b => console.log("✗ " + b));
   if (!bad.length) console.log("日誌要交代的：都有寫");
   return bad.length ? 1 : 0;
 }
-module.exports = { proofIssues, toolIssues, pitIssues, roadIssues, ownerIssues, PIT_DOCS, SKIP, NOTE };
+module.exports = { leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, ownerIssues, PIT_DOCS, SKIP, NOTE };
 if (require.main === module) process.exit(main(process.argv.slice(2)));
