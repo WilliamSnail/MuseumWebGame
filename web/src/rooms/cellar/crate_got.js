@@ -18,7 +18,7 @@ export function brokeSay(worn) {
 }
 // 走壹半就上去的沒有結果卡，磨到的帽子用提示說（用過招就會磨）；沒磨到回空的
 export const leftSay = worn => (worn || []).slice().sort((a, b) => a.to - b.to).map(x => (x.to <= 0 ? `${x.name}壞了` : `${x.name}磨到 ${x.to}%`)).join("，");
-export const leftNote = got => { const l = (got && got.worn) || [], t = leftSay(l); if (t) note(t + "。", l.some(x => x.to <= 0) ? "bad" : ""); };
+export const leftNote = got => { const l = (got && got.worn) || [], g = (got && got.g) || {}, w = leftSay(l), t = [w && w + "。", BD_TEXT.parcel[g.held], g.missed && `${BD_TEXT.got.missed}，${BD_TEXT.got.missedS}。`].filter(Boolean).join(""); if (t) note(t, l.some(x => x.to <= 0) ? "bad" : ""); };
 const T = BD_TEXT.got, MEDAL = ["insp", "floor", "unlock", "key", "book", "foe", "drop", "hurt", "line"], PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // MEDAL：小銅章一排的順序（圖用 tools/assets/got_medals.cjs 畫）
 export const gotMedal = (k, cls = "medal") => h("i", { class: cls, "aria-hidden": "true", style: { backgroundPosition: 100 * Math.max(0, MEDAL.indexOf(k)) / (MEDAL.length - 1) + "% 0" } });
 const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : x.k === "hat" ? hatMatIcon(x.id, "crate-got-i") : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : gotMedal(x.k, "crate-got-i medal"), h("span", { class: "crate-got-t" }, h("b", null, x.tag ? h("i", { class: "crate-ev" }, x.tag) : null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);

@@ -55,6 +55,10 @@ const pcMat = (P, id, n) => { const bag = storyState(P).bag; bag[id] = pcNum(bag
 export const parcelWait = (P, o) => (!parcelHeld(P) ? "" : !o.win ? "keep" : pcOf(P).open === o.day ? "next" : o.when === "today" ? "walk" : "next");
 // 這場活動的帽布拿過了嗎（入口那句、沒過的時候那行）
 export const parcelPaid = (P, ev) => !ev || pcOf(P).ev === ev.id;
+// 今天怪箱子的帽布拿過了嗎
+export const parcelOdd = (P, day) => pcOf(P).odd === day;
+// 入口那句寫哪壹種："held" 手上有、過了就拆｜next 手上有、今天拆過了｜week 這週還沒開過箱｜"" 平常
+export const parcelNote = (P, day) => { const b = pcOf(P); return parcelHeld(P) ? (b.open === day ? "next" : "held") : !b.wk || weekIndex(b.wk) !== weekIndex(day) ? "week" : ""; };
 export function parcelTake(P, o) {
   const p = parcelHeld(P), b = pcOf(P); if (!p || isFree(P) || !o || !o.day || b.open === o.day) return null;
   const id = parcelNext(P, o.day, o.who || ""), it = pcDeco(id), out = { id, kind: it ? it.slot : id === "mats" ? "mats" : "tool", tone: it ? id.split("-").pop() : null, event: !!p.ev };

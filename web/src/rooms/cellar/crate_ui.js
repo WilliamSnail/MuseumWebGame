@@ -118,7 +118,7 @@ export async function mountCrate(root, o = {}) {
     const sumRow = n => { if (!team.length) return null; const c = crewCover(crewBoost(crew(n).map(crewUnit), traitSum(P, "power"))); return h("p", { class: "crate-sum" }, h("span", null, "合起來 力氣 ", h("b", null, String(c.power))), [["big", "push", "推手"], ["calm", "calm", "安撫"], ["cheer", "cheer", "鼓舞"]].map(([k, ic, t]) => h("span", { class: c[k] ? "has" : "miss" }, crateIcon(ic), c[k] ? t : "缺" + t)), h("span", null, "招 ", h("b", null, String(c.tricks)))); };
     // 今晚的活動：跟人走完送什麼、箱子多什麼，兩行都寫。矮的手機只放得下壹行（back 那行收起來）：選到有箱子的場寫箱子，其他寫送什麼。平常只在有箱子的場寫壹句
     function tonightRows(p) {
-      if (o.trial) return []; const ev = boxEv({ id: "" }, "x:" + nowMs()), here = !!p && !p.room && ((sceneOf(p.id) || {}).put || []).some(x => x.chest), gift = giftHome(P, tonight()), box = ev || here ? parcelHome(P, ev) : null;
+      if (o.trial) return []; const ev = boxEv({ id: "" }, "x:" + nowMs()), here = !!p && !p.room && ((sceneOf(p.id) || {}).put || []).some(x => x.chest), gift = giftHome(P, tonight()), box = ev || here ? parcelHome(P, ev, todayStr()) : null;
       if (gift && box) (here ? gift : box).classList.add("back"); return [gift, box];
     }
     function drawCard() {

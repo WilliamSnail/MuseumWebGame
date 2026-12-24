@@ -74,6 +74,12 @@ T("活動那晚開了箱沒過：說帽布還在箱子裡；過了、平常、�
   assert.strictEqual(miss(go(P, day(1), no, { ev })), 1); assert.strictEqual(miss(go(P, day(1), no)), 0, "平常"); assert.strictEqual(miss(go(P, day(1), Object.assign({ chest: null }, no), { ev })), 0, "沒開箱"); assert.ok(!G.parcelPaid(P, ev));
   const g = go(P, day(1), {}, { ev }), l = G.crateGot(g); assert.strictEqual(miss(g), 0); assert.strictEqual(l[0].tag, T1.tag); assert.ok(G.parcelPaid(P, ev)); assert.strictEqual(miss(go(P, day(1), no, { ev })), 0, "拿過了");
 });
+T("怪箱子的帽布：沒過要說還在箱子裡（不貼活動牌）；今天拿過就不說；入口那句照手上的狀況寫", () => {
+  const T1 = G.BD_TEXT.got, no = { over: "lose", settled: false }, row = g => G.crateGot(g).find(x => x.t === T1.missed), P = P0(); const m = row(go(P, day(1), Object.assign({}, no, { chest: "odd" }))); assert.ok(m && !m.tag); assert.ok(!row(go(P, day(1), Object.assign({}, no, { chest: "good" }))));
+  assert.strictEqual(go(P, day(1), { chest: "odd" }).mats.filter(x => x.why === "odd").length, 1); assert.ok(G.parcelOdd(P, day(1))); assert.ok(!row(go(P, day(1), Object.assign({}, no, { chest: "odd" }))), "今天拿過了");
+  const Q = P0(); assert.strictEqual(G.parcelNote(Q, day(0)), "week"); Q.cellar.box = { wk: day(0), day: day(0), dry: 1 }; assert.strictEqual(G.parcelNote(Q, day(2)), ""); assert.strictEqual(G.parcelNote(Q, day(7)), "week");
+  hold(Q, day(2)); assert.strictEqual(G.parcelNote(Q, day(2)), "held"); Q.cellar.box.open = day(2); assert.strictEqual(G.parcelNote(Q, day(2)), "next"); assert.strictEqual(G.parcelNote(Q, day(3)), "held");
+});
 T("第幾樣：照拿到的順序數；都有了給料，不寫第幾樣", () => { const P = P0(); for (let n = 1; n <= 3; n++) { hold(P, day(n * 2)); assert.strictEqual(go(P, day(n * 2), { chest: null }).parcel.nth, n); P.cellar.box = {}; } });
 T("活動時找到的布包，換天才拆也貼活動的牌子", () => { const g = go(hold(P0(), day(0), "w/1"), day(3), { chest: null }); assert.strictEqual(g.parcel.event, true); assert.strictEqual(go(hold(P0(), day(0)), day(3), { chest: null }).parcel.event, false); });
 T("順序：第壹個固定、不會重複、每樣都拿得到；都有了給帽子的料", () => {
