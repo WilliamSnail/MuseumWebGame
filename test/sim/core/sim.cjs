@@ -93,13 +93,14 @@ function hatState(rng) {
   return H;
 }
 // 九頂鴨舌帽的最後一隻（翊文 12-24）：不能修；剩 LAST_AT % 以下可以花 1 塊帽布做最後一隻，那頂剩最後一次，下一次在地下用到就壞，壞了才能再拿。
+// 剩最後一次的不算「還能用」，再做到那件事就能再拿一頂（總 session 12-24）。NINE_AGAIN=1：不下地下的人 120 天拿幾頂（一天做 MAKE_DAY 隻或 MAKE_EVERY 天做一隻；那件事當天就做得到）
 // NINE_DAYS=1 只算這個：一頂九頂從拿到到壞掉要幾天。RUNS_DAY 一天幾場（戴著它下去）、MAKE_EVERY 幾天做一隻戴它的（0＝拿到當天能做幾隻就做幾隻）
 function nineDays() {
   const runs = num("RUNS_DAY", 0), every = num("MAKE_EVERY", 0), at = num("LAST_AT", 50), N = 2000, DAYS = 120;
   const rng = G.mulberry32(7); const out = []; let made = 0, never = 0;
   for (let i = 0; i < N; i++) {
     let d = 100, last = false, end = null;
-    const makeOne = () => { if (last || d <= 0) return false; if (d >= K.make) { d -= K.make; made++; return true; } if (d <= at) { last = true; made++; return true; } return false; };
+    const makeOne = () => { if (last || d <= 0) return false; if (d > at && d >= K.make) { d -= K.make; made++; return true; } if (d <= at) { last = true; made++; return true; } return false; }; // 1～LAST_AT % 都要花帽布做最後一隻（剛好 50 也是）
     for (let day = 1; day <= DAYS && end == null; day++) {
       if (every ? (day - 1) % every === 0 : day === 1) { do { if (!makeOne()) break; } while (!every); }
       for (let r = 0; r < runs && d > 0; r++) { if (last) d = 0; else if (rng() < K.chance) d = Math.max(0, d - K.passive); }
@@ -111,6 +112,20 @@ function nineDays() {
   console.log(`九頂（${N} 次）：一天下 ${runs} 場、${every ? every + " 天做一隻" : "拿到當天做完"}、做一隻磨 ${K.make}%　|　做出 ${(made / N).toFixed(1)} 隻；壞掉要 ${out.length ? "中位數 " + out[out.length >> 1] + " 天" : "—"}；${DAYS} 天都沒壞 ${(never / N * 100).toFixed(0)}%`);
 }
 if (process.env.NINE_DAYS) { nineDays(); process.exit(0); }
+function nineAgain() {
+  const at = num("LAST_AT", 50), every = num("MAKE_EVERY", 1), perDay = num("MAKE_DAY", 1), KINDS = num("KINDS", 4), DAYS = 120; // KINDS：不下地下拿得到的九頂（股票那三頂＋深刻反省帽）
+  let d = 0, hats = 0, dolls = 0, cloth = 0;
+  for (let day = 1; day <= DAYS; day++) {
+    if ((day - 1) % every) continue;
+    for (let i = 0; i < perDay; i++) {
+      if (d <= 0) { d = 100; hats++; }
+      dolls++;
+      if (d > at && d >= K.make) d -= K.make; else { cloth++; d = 0; } // 最後一隻：這頂留著還能發功一次，下一隻用新拿的
+    }
+  }
+  console.log(`九頂不下地下 120 天：${every} 天做 ${perDay} 隻、磨 ${K.make}%　|　每種拿 ${hats} 頂、做 ${dolls} 隻、花帽布 ${cloth}；頭上留著「剩最後一次」的 ${cloth} 頂（${KINDS} 種都這樣做＝${cloth * KINDS} 頂、帽布 ${cloth * KINDS}，120 天帽布收入約 240）`);
+}
+if (process.env.NINE_AGAIN) { nineAgain(); process.exit(0); }
 function pickRandom(P, rng) { const p = {}; G.CATS.forEach(c => { const u = G.usable(P, c); p[c] = u[Math.floor(rng() * u.length)]; }); return p; }
 function sim(seed) {
   const rng = G.mulberry32(seed);
