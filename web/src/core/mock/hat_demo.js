@@ -7,7 +7,7 @@ const pick = 帽子 => ({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 
 const swap = clash => openHatSwap({ who: "開心的紅佩佩", now: "皇冠", draw: n => frogHTML(pick(n)), onSwap: () => {}, hats: [["沒有"], ["棒球帽"], ["巫師帽", 100], ["巫師帽", 60], ["毛帽", 30], ["紳士帽", 100], ["神山帽", 45], ["皇冠", 0]].map(([name, pct], id) => ({ id, name, pct, free: pct == null, names: clash && name === "紳士帽" ? ["躺平代表", "很長很長的十二個字的名字"] : null })) });
 
 export function showHatDemo(arg, names) {
-  const cloth = arg === "poor" ? 0 : 5, button = arg === "poor" ? 0 : 2, make = 50, box = (t, ...kids) => h("section", null, h("h3", null, t), ...kids), row = (...kids) => h("p", null, ...kids);
+  const cloth = arg === "poor" ? 0 : 5, button = arg === "poor" ? 0 : 12, make = 50, box = (t, ...kids) => h("section", null, h("h3", null, t), ...kids), row = (...kids) => h("p", null, ...kids);
   const page = h("div", { class: "hatdemo", role: "dialog", "aria-modal": "true", "aria-label": "帽子的共用零件" },
     box("吊牌", row([100, 85, 45, 30, 0].map(p => hatTag(p))), row([85, 20, 0].map(p => hatTag(p, { right: true, short: true }))), row([30, 0].map(p => hatTag(p, { stack: true })))),
     box("做新的、造壹頂", row(hatFromTo(85, 35)), row(hatFromTo(50, 0)), row(hatCost(2, 1)), row(hatMats({ cloth, button }))),
