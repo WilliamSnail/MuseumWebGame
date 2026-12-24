@@ -18,6 +18,7 @@ export const CELLAR_ITEMS = {
   sewing: { tool: 1, aim: "down", art: "sewing" }, nightlight: { tool: 2, aim: "cell", art: "nightlight" }, // tool：走過第幾層就有
   glove: { find: true, aim: "pull", art: "glove" }, torch: { find: true, aim: "cell", art: "torch" }, bell: { find: true, aim: "self", art: "bell" },
 };
+export const FIND_KINDS = Object.keys(CELLAR_ITEMS).filter(k => CELLAR_ITEMS[k].find); // 收著的那幾樣：哪裡拿得到、存檔記在 P.cellar.finds
 export const isFind = id => !!(CELLAR_ITEMS[id] && CELLAR_ITEMS[id].find), daily = id => !!CELLAR_ITEMS[id] && !CELLAR_ITEMS[id].bag; // daily：用了明天還有
 export const pocketFew = list => { let n = 0; return list.filter(id => !isFind(id) || ++n <= NUM.cellarBoard.item.finds); };
 // 點壹下某壹樣：有帶就放下，沒帶就帶上。收著的再點另外壹樣，直接換過去。回傳 { bag 新的, why 不行的原因（full 滿了、find 這趟用過收著的了） }

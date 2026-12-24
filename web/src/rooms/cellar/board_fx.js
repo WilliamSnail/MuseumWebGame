@@ -99,7 +99,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "slide" && g && e.by) { on.snd && on.snd("swing"); await slide(e.id, view.spot(e.x, e.y), 0.46, 0.3); pop(e.id, "過來了", "good"); later.push(burst(posOf(e.id), { n: 8, up: 1.4, speed: 0.9, size: 0.09, sec: 0.4 })); await HOLD(120); }
       else if (e.t === "slide" && g) await slide(e.id, view.spot(e.x, e.y), 0.24, 0.05);
       else if (e.t === "lure") { pop(e.id, "看著影子", "good"); await HOLD(260); }
-      else if (e.t === "shade") { on.snd && on.snd("hush"); await view.unshade(); }
+      else if (e.t === "shade") { if (!e.seen) { const f = view.s.units.find(u => u.side === "foe" && !u.gone && !u.quiet); if (f) pop(f.id, "沒看到影子", "foe"); } on.snd && on.snd("hush"); await view.unshade(); }
       else if (e.t === "drape" && g) { on.snd && on.snd("hush"); pop(e.id, "蓋住了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
       else if (e.t === "fall") { later.push(burst(posOf(e.id), { n: 20 }), view.shake(0.1, 0.3)); on.snd && on.snd("fall"); }
       else if (e.t === "wet" && g) { on.snd && on.snd("wet"); later.push(burst(posOf(e.id), { n: 26, color: "#bfeaf7", up: 3.4, speed: 1.6, size: 0.12, sec: 0.7 })); g.userData.pic.material.color.set("#9fc4e6"); ring(posOf(e.id), 1); await HOLD(140); }

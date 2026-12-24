@@ -118,7 +118,7 @@ function bdHurt(s, u, n, why, ev) {
     if (u.guard) { u.guard = false; ev.push({ t: "block", id: u.id }); return 0; }
     if (!u.thumbed && bdUp(s).some(v => v !== u && v.pose === "thumb" && bdDist(u, v) === 1)) { u.thumbed = true; n -= bdB().fx.thumbGuard; } // 比讚：旁邊的隊友每回合第一下少痛
     if (u.gift === "steady" && !u.softed) { u.softed = true; n -= bdB().fx.steady; }
-    if (u.pose === "sit" && !u.moved && s.mode === "turn") n -= bdB().fx.sit;
+    if (u.pose === "sit" && !u.moved && !u.went && s.mode === "turn") n -= bdB().fx.sit;
     if (n <= 0) { ev.push({ t: "block", id: u.id }); return 0; }
     if (n >= u.hp && u.left.squat > 0) { u.left.squat--; if (u.hat && u.left.squat < u.hat.squat) crewWore(u, "squat"); /* 先用姿勢的，再來才是帽子的 */ n = u.hp - 1; ev.push({ t: "squat", id: u.id }); if (n <= 0) return 0; }
   }
@@ -312,7 +312,7 @@ export function bdAct(s, who, id, a) {
   if (a.k === "item") { // 道具（決定 0208）：只有你能用，算做壹件事；逛的時候也能先佈置
     const p = bdPlayer(s, who), it = CELLAR_ITEMS[a.item], I = B.item, F = p.found || [], own = p.bag.indexOf(a.item), got = a.got || own < 0 ? F.findIndex(x => x.id === a.item) : -1, i = a.got ? got : own; if (u.kind !== "you") return no(W.you); if (!it || i < 0 && got < 0) return no(W.empty);
     const spend = more => { if (got >= 0) { if (!F[got].home) p.sip = true; F.splice(got, 1); p.ate = (p.ate || 0) + 1; } else { p.bag.splice(i, 1); p.used.push(a.item); } /* 這場才有的用掉，不扣自己存的 */ if (bulk) ev.push({ t: "trick", k: "bulk", id: u.id }); else main(); ev.push(Object.assign({ t: "item", item: a.item, id: u.id }, more)); };
-    if (a.item === "bell") { if (!turn) return no(W.later); spend({ n: I.bell, all: bdUp(s).map(v => v.id) }); bdUp(s).forEach(v => { v.step = v.moved ? I.bell : bdMv(s, v) + I.bell; v.moved = false; }); return yes(); } // 還沒走的多走幾步，走過的再走幾步；蹲著的沒有
+    if (a.item === "bell") { if (!turn) return no(W.later); if (s.rung === s.round) return no(W.rung); s.rung = s.round; spend({ n: I.bell, all: bdUp(s).map(v => v.id) }); bdUp(s).forEach(v => { v.step = v.moved ? I.bell : bdMv(s, v) + I.bell; if (v.moved) v.went = true; v.moved = false; }); return yes(); } // 還沒走的多走幾步，走過的再走幾步；蹲著的沒有。壹回合只能搖壹次（好幾個人都帶，不會疊上去）。went：這回合其實走過了，坐著的不會又算「沒走」
     if (it.aim === "self") { if (p.crib) return no(W.guarded); spend({}); p.crib = I.crib; return yes(); }
     if (it.aim === "cell") { const c = { x: a.x, y: a.y }; if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) return no(W.none); if (bdDist(u, c) > I.range) return no(W.far3); if (bdBlocked(s, a.x, a.y)) return no(W.none);
       if (a.item === "torch") { if (s.settled || !bdFoes(s).length) return no(W.later); if (s.shade) return no(W.shaded); if (bdAt(s, a.x, a.y)) return no(W.none); spend(c); s.shade = c; return yes(); } // 地上畫好的這壹招不變，牠們下次挑招才先找影子（bdPlan）
@@ -457,7 +457,7 @@ export function bdPlan(s, ev) {
     if (tr.kind === "mark" && !f.mark && s.round % tr.every === 1) { f.mark = { to: t.id, at: s.round + 2, san: tr.san }; ev.push({ t: "mark", id: f.id, to: t.id }); }
     f.mad = !!f.angry; f.angry = false;
   }
-  if (shade) ev.push({ t: "shade", x: shade.x, y: shade.y });
+  if (shade) ev.push({ t: "shade", x: shade.x, y: shade.y, seen: ev.some(e => e.t === "lure") }); // seen：有沒有哪隻去看（牠愣住、被白布擋住就沒有），沒有也收掉，畫面會說壹聲
 }
 // 關不掉帽：回合結束，旁邊有要處理的那隻就自己推。壹個人的隊壹回合只推壹次，牠自己停不下來
 function bdAuto(s, ev) {
@@ -481,7 +481,7 @@ function bdFoeTurn(s, ev) {
   bdAuto(s, ev); bdSettle(s, ev); if (s.over || s.settled) return;
   for (const p of s.players) { const n = bdUp(s).filter(u => u.owner === p.id && u.color !== "dark" && !bdLit(s, u.x, u.y)).length; if (n) bdSan(s, p.id, Math.min(B.darkMax, n * B.darkSan), ev, "dark"); if (s.over) return; }
   if (!bdUp(s).length) { bdFail(s, bdWay(s, "push"), s.players[0].id, ev, "down"); return; }
-  s.units.forEach(u => { u.moved = u.acted = u.bumped = u.softed = u.thumbed = u.guard = u.cheered = false; if (u.step) u.step = 0; }); s.rallyN = s.rallyHold || 0; s.rallyHold = 0; s.players.forEach(p => { p.done = false; });
+  s.units.forEach(u => { u.moved = u.acted = u.bumped = u.softed = u.thumbed = u.guard = u.cheered = false; if (u.step) u.step = 0; if (u.went) u.went = false; }); s.rallyN = s.rallyHold || 0; s.rallyHold = 0; s.players.forEach(p => { p.done = false; });
   s.round++; if (s.round > s.max) { s.round = s.max; bdFail(s, bdWay(s, "push"), s.players[0].id, ev, "away"); return; }
   bdPlan(s, ev);
 }

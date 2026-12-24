@@ -30,7 +30,7 @@ export const BD_TEXT = {
   acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", lamp: "放燈", encore: "再動壹次", seeds: "丟瓜子", ask: "真的嗎", item: "道具" },
   // 道具（決定 0208）：[名字, 按鈕上的壹句（10 個字以內）, 要點什麼]
   items: { cocoa: ["熱可可", "回 2 點體力", "點要給誰"], crib: ["小抄", "下次成功 +30%", ""], bucket: ["水桶", "那壹格變成水", "點要丟哪壹格"], umbrella: ["舊傘", "擋下壹次", "點要替誰擋"], sewing: ["針線包", "蹲著的站起來", "點要扶誰"], nightlight: ["小夜燈", "放燈，亮處不掉理智", "點要放哪壹格，燈照 {n} 格"],
-    glove: ["單隻手套", "拉到你旁邊", "點要拉誰", "點{t}要站哪壹格"], torch: ["手電筒", "多壹個影子", "點要照哪壹格"], bell: ["閉館鈴", `全隊再走 ${NUM.cellarBoard.item.bell} 步`, ""] },
+    glove: ["單隻手套", "拉到你旁邊", "點要拉誰", "點{t}要站哪壹格"], torch: ["手電筒", "下壹招看影子", "點要照哪壹格"], bell: ["閉館鈴", `全隊再走 ${NUM.cellarBoard.item.bell} 步`, ""] },
   // 收著的那幾樣（草稿，Yuga 可以改）：[全名, 拿到時的壹句]
   finds: { glove: ["單隻手套", "招領單寫壹雙，箱子裡只有壹隻。"], torch: ["警衛的手電筒", "還亮著。照到哪裡，哪裡就多出壹個很小的影子。"], bell: ["閉館鈴", "櫃台的鈴。搖壹下，大家都走得比較快。"] },
   // 壹起下去的時候可以說的話（按順序，最後壹句要再點壹格）。只加在中間，不要改順序：伺服器和畫面都用第幾句
@@ -39,7 +39,7 @@ export const BD_TEXT = {
   sayLow: ["牠說牠來擋", "壹起…推誰？", "牠先別動", "我撿到我了", "快扶…我？", "等我們壹下", "結束過了吧", "我剛在那裡"],
   // 旅客聽到短句回什麼（hear 是 board_party.js 決定的；草稿，Yuga 可以改）
   hear: { guard: "好，你小心。", push: "好，我去推。", nopush: "我不想推牠。", hold: "好，我不動。", pick: "好，我不撿。", help: "好，我去扶。", up: "沒有人要扶啊。", wait: "好，我等你。", stuck: "我過不去。", end: "我等你們。", go: "好，我過去。", here: "我就在這裡。", walk: "嗯，我跟著你。", see: "我看到了。", odd: "你剛剛…算了，好。", lost: "你剛剛說了兩次。" },
-  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", locked: "牠動了，不能換了", hatout: "帽子壞了", hatused: "用過招不能換", stuckhat: "這頂關不掉", samehat: "本來就戴著", toomany: "帶太多樣了", onefind: "這種只能帶壹樣", noroom: "旁邊沒有空格", shaded: "已經有影子了", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
+  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", locked: "牠動了，不能換了", hatout: "帽子壞了", hatused: "用過招不能換", stuckhat: "這頂關不掉", samehat: "本來就戴著", toomany: "帶太多樣了", onefind: "這種只能帶壹樣", rung: "這回合搖過了", noroom: "旁邊沒有空格", shaded: "已經有影子了", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
   // 牠下壹招（紅底那壹行）；{n} 打掉幾格體力、{s} 扣幾點理智
   hits: { pounce: "要撲過來", topple: "要垮下來", line: "要衝過來", ring: "要轉壹圈", stare: "盯著你看", spawn: "要多出壹個", none: "愣住了，這回合不動" },
   // 按下去會怎樣（按鈕的第二行，8 個字以內）
