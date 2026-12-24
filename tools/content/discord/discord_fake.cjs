@@ -461,6 +461,7 @@ async function all() {
     const o = await waitFor(async () => { const d = await fsGet("discordOutbox/join-oldone"); return d && d.status !== "pending" ? d : null; });
     assert.ok(o && o.status === "skipped" && o.reason === "old", JSON.stringify(o)); assert.strictEqual((await sentDocs()).length, 0);
   });
+  const rich = await houseNow(); // 下面三項把莊家弄破產，測完要還回去，不然後面的牌發不了
   const econUser = async () => { const u = await member("拚" + Math.random().toString(36).slice(2, 6)); return u; };
   await check("莊家破產（拚經濟失敗把莊家拚到負的）→ 頻道發一則「莊家破產了」", async () => {
     await outSetup({ token: true }); await setHouse(0);
@@ -495,6 +496,7 @@ async function all() {
     const o = await waitFor(async () => (await outDocs("breaker")).find(x => x.status === "sent")); assert.ok(o, JSON.stringify(await outDocs("breaker")));
     has((await sentDocs()).find(x => x.id === o.id).content, u.name, "打到破產");
   });
+  await setHouse(rich);
   await check("實況開播 → 頻道發一則；斗內 → 發感謝（有兩人暱稱和金額），斗內冷卻是 1 分鐘（第二筆馬上來被擋，改舊後可以發）", async () => {
     await outSetup({ token: true }); await fsDel("casinoLive/main");
     const s = await member("主播Ann"), d = await member("路人Bo"), d2 = await member("路人Cy");
@@ -668,7 +670,7 @@ async function all() {
     w = await walletOf(u.uid); assert.strictEqual(w.loan.list.reduce((a, x) => a + x.amt, 0), L.limit, "共用壹個額度");
     const full = await say("/pepe-借錢", u.did); assert.strictEqual(full.flags, 64); has(full.text, "額度用完了");
     const soon = await u.call("casino", { act: "repay" }); assert.strictEqual(soon.result.ok, false, "借了 15 分鐘內不能還");
-    w = await walletOf(u.uid); w.loan.list.forEach(x => { x.at = Date.now() - 3600000; }); await fsSet(`casinoWallets/${u.uid}`, { data: JSON.stringify(w) }); // 當作壹小時前借的
+    w = await walletOf(u.uid); w.loan.list.forEach(x => { x.at = Date.now() - 3600000; x.day = SHARED.casAddDays(x.day, -1); }); await fsSet(`casinoWallets/${u.uid}`, { data: JSON.stringify(w) }); // 當作昨天借的：當天借當天還，額度不會升
     const back = await u.call("casino", { act: "repay" }); assert.ok(back.ok && back.result.ok !== false, JSON.stringify(back));
     assert.strictEqual((await walletOf(u.uid)).loan.limit, Math.ceil(L.limit * (100 + L.limitPct) / 100), "準時還清，額度多 limitPct%");
     await setChips(u, -100);
