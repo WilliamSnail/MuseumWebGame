@@ -5,10 +5,14 @@
 // 加一種：CASES 加一行
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", "..");
 const PC = ["電腦", 1366, 650, 0], BIG = ["大電腦", 1707, 850, 0], PH = ["手機", 375, 740, 1], SMALL = ["小手機", 360, 640, 1];
+const SEAL = "import('/src/panels/sign_seal.js').then(m=>m.sealSoon()).then(x=>!!x)"; // 印章要先載好才會演
+const MAKEUP = SEAL + ".then(async()=>{const u=performance.getEntriesByType('resource').map(x=>x.name).find(x=>/shared\\/story\\/state\\.js/.test(x)),S=await import(u),C=await import('/src/core/ui_core.js');S.storyState(C.P).stamps=9;document.querySelector('.sg-dmk').closest('.sg-day').click();return 1})"; // 放幾枚週章，點壹天沒簽到的
 // { 名字: { url 網址後段, sizes, at 照哪幾個毫秒, ready 等到這個才開始, begin 按下去（沒寫就是自己會演）, after 演完要對的 } }
 const CASES = {
   展廳亮燈: { url: "mock&notice#hall:light", sizes: [PC, PH, SMALL, BIG], at: [250, 750, 1250, 1750, 2100], after: "!!document.querySelector('.xh-flag.on')" },
   圖書館翻頁: { url: "mock#book", sizes: [PC, PH], at: [150, 300, 450], ready: "!!document.querySelector('.book .book-arrow.next')", begin: "document.querySelector('.book-arrow.next').click()", after: "/^2/.test(document.querySelector('.page-n').textContent)" },
+  簽到蓋章: { url: "mock#signin", sizes: [PC, PH, SMALL], at: [120, 220, 300, 420, 600, 800], ready: "!!document.querySelector('.sg-sign')", load: SEAL, begin: "document.querySelector('.sg-sign').click()", after: "!!document.querySelector('.sg-stamp')&&document.querySelector('.sg-stamp').style.visibility!=='hidden'" },
+  補簽蓋章: { url: "mock#calendar", sizes: [PC, PH], at: [220, 300, 600], ready: "!!document.querySelector('.sg-dmk')", load: MAKEUP, begin: "[...document.querySelectorAll('.sg-makeup button')][0].click()", after: "!!document.querySelector('.sg-day.sel .sg-dm')&&document.querySelector('.sg-day.sel .sg-dm').style.visibility!=='hidden'" },
 };
 module.exports = { CASES };
 if (require.main !== module) return;
@@ -42,7 +46,7 @@ window.__fx={arm(){arm=true},held:()=>!!hold,step(ms){const end=hold+ms;while(ho
         await E("__fx.go();1"); await sleep(900); await pic(tag + "_完"); const errs = await E("__errs.join('｜')");
         say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) say(await E(c.after), tag + "：演完的樣子對"); say(!errs, `${tag}：沒有出錯 ${errs}`); console.log(`  ${Math.round((Date.now() - t0) / 1000)} 秒`);
       }
-      const [, w, h] = PC; await motion("reduce"); await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await open(c); await E("__fx.arm();1"); if (c.begin) { await until(c.ready, 30000); await sleep(1500); await E(c.begin + ";1"); } else await sleep(5000);
+      const [, w, h] = PC; await motion("reduce"); await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await open(c); await E("__fx.arm();1"); if (c.begin) { await until(c.ready, 30000); await sleep(1500); if (c.load) await E(c.load); await E(c.begin + ";1"); } else await sleep(5000);
       await sleep(1500); say(!(await E("__fx.held()")), k + "：減少動態不演"); if (c.after) say(await E(c.after), k + "：減少動態，結果一樣");
     }
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
