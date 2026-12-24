@@ -41,6 +41,16 @@ function mapLineErrors(L, days, spots) {
   });
 }
 
+// 大事的 task（每日任務「去地圖上找哪裡變了」，day_lib 的 mapJobOf 放進那天）：提示不能把地名說出來
+function mapTaskErrors(t, spot) {
+  if (!t || typeof t !== "object" || Array.isArray(t)) return ["要是 { giver, says, done }"];
+  const out = Object.keys(t).filter(k => !["giver", "says", "done"].includes(k)).map(k => `多了「${k}」：只寫 giver、says、done，其他的 day:new 會補`);
+  if (!t.giver) out.push("要寫 giver（通常是 postman）");
+  for (const k of ["says", "done"]) if (typeof t[k] !== "string" || !t[k].trim() || [...t[k]].length > 40) out.push(`${k} 要寫，40 字以內`);
+  const names = spot ? String(spot.name || "").split(/[（）]/).map(x => x.trim()).filter(x => x && x !== "館") : [], hit = names.find(x => String(t.says || "").includes(x));
+  if (hit) out.push(`says 說出了地名「${hit}」：提示要讓人自己找`);
+  return out;
+}
 // days：{ "2027-W01 d1": "那天玩家看到的全部字" }（registry_check.readDays）
 function eventErrors(L, days) {
   const errors = [], E = (w, m) => errors.push(`${w}：${m}`);
@@ -76,6 +86,7 @@ function eventErrors(L, days) {
     else if (p.date > dateOf(e)) E(w, `發生在「${p.name}」，可是地圖 ${p.date} 才有這個點`);
     if (e.where === "市場" && (!/^島上：/.test(e.title || "") || [...e.title].length > 14 || [...(e.see || "")].length > 120 || Number((e.day || "d1").slice(1)) > 5)) E(w, "放市場的：title 用「島上：」開頭、14 字內，see 120 字內，而且排在週一到週五（週末沒有市場）");
     if (e.line && [...e.line].length > 36) E(w, `line ${[...e.line].length} 字，地圖一句最多 36 字`);
+    if (e.task !== undefined) mapTaskErrors(e.task, p).forEach(m => E(w, `task ${m}`));
     if (e.week < OUT_FROM) return;
     if (!needs.some(n => !n.spot)) E(w, `館外「${e.what}」沒有接到館裡的任何一件（needs 加館裡的大事）`);
     if (i && !needs.some(n => n.spot)) E(w, `館外「${e.what}」沒有接到館外的上一件（needs 加館外的大事）`);
@@ -122,7 +133,7 @@ function timeline(L, onlyOut) {
   return list.filter(e => !onlyOut || e.spot).map(e => `${at(e)}　${e.spot ? "〔館外〕" : ""}${e.what}${(e.needs || []).length ? `　← 因為：${e.needs.map(name).join("、")}` : ""}`);
 }
 
-module.exports = { CHAIN_FROM, OUT_FROM, dateOf, outsideOf, arcWeek, prevWeek, eventErrors, mapLineErrors, checkAll, timeline, outsideText };
+module.exports = { CHAIN_FROM, OUT_FROM, dateOf, outsideOf, arcWeek, prevWeek, eventErrors, mapTaskErrors, mapLineErrors, checkAll, timeline, outsideText };
 if (require.main === module) {
   if (process.argv.includes("--text")) { console.log(outsideText(load(ROOT))); process.exit(0); }
   const L = load(ROOT), lines = timeline(L, process.argv.includes("--outside")), errors = checkAll();

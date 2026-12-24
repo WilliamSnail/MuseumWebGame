@@ -198,6 +198,7 @@
 **館外地圖**（圖書館的「地圖」頁籤讀 `content/map/館外.json`）：
 
 - **2026-12-28 起不用手寫**：館外的事排在帳本大事表（有 `spot`、`line` 的那幾件），`day:new` 和 `day:check -- --fix` 會自己把那天的句子放上地圖。下面的格式只有另外加點才用。
+- 那件事有寫 `task`（交代人的提示）的，`day:new` 也會放好一個每日任務「去地圖上找哪裡變了」（`kind: "map"`，15 分）。**不改字，那天別的地方不要寫出是哪裡。** 寫 `task` 的人（延伸劇情世界）：`{ "giver": "postman", "says": …, "done": … }`，各 40 字以內；`says` 不能有地名，要讓人從十幾個地方刪到剩兩三個。
 - 帳本 `world.mapPlan` 是計畫（哪個點哪天亮）。`content/map/館外.json` 只增不減，後面的不能先寫（`week_check` 會擋）。
 - 到期清單（伏筆、設定回收、要交的檔）單獨看：`npm run story:due`。
 - 格式：`{ "id": "m-alley", "name": "巷口", "layer": "L1", "from": "2026-11-16", "x": 30, "y": 78, "icon": "lamp", "line": "路燈下有人在數街。", "npc": ["c-umbrella"], "need": "c-xxx", "source": "2026-W47/b24" }`，加在 `spots` 裡。

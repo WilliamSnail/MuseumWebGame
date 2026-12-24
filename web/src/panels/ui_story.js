@@ -232,6 +232,7 @@ function roomTaskBar() {
   const W = on() ? curWeek() : null, room = UI.screen, d = W ? todayOf(W) : null;
   if (!W || W.past || !d || !room || room === "lobby" || UI.screen === "title") { hide(); return; }
   const mine = d.daily.concat(W.weekly).filter(t => { const g = taskGo(t, W); return g && g.room === room; });
+  if (UI.params && UI.params.tab === "map") mine.sort((a, b) => Number(b.kind === "map") - Number(a.kind === "map")); // 在地圖頁：先講地圖的那個
   const pend = mine.filter(t => !taskDone(P, t)), got = mine.filter(t => taskDone(P, t) && !((storyState(P).tasks[t.id] || {}).claimed));
   const state = pend.length ? "todo" : got.length ? "done" : "";
   const day = todayStr();
