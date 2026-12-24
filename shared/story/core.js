@@ -683,6 +683,7 @@ export function itemUsable(P, id) {
   if (!it || !(S.bag[id] > 0)) return { ok: false, reason: "沒有這個" };
   if (it.kind === "material") return { ok: false, reason: "收著，到兌換所換週章" };
   if (it.kind === "cellar") return { ok: false, reason: "下地下的時候帶著用" };
+  if (it.kind === "hat") return { ok: false, reason: "到手作坊造帽子、修帽子的時候用" };
   if (isFree(P)) return { ok: false, reason: "自由模式用不到" };
   if (it.kind === "skillBook") {
     if (!P.skills || !SKILLS.includes(it.skill)) return { ok: false, reason: "這位參觀者還沒有技能（先選職業）" };
