@@ -366,7 +366,8 @@ CASES.parcel = (c, H) => parcelCase(c, H); CASES.parcellate = (c, H) => parcelCa
 CASES.nextday = async (c, H) => {
   const G = c.G, today = G.todayStr(), Y = G.addDays(today, -1), id = c.ids[1], cellar = async () => ((await doc("saves/" + id)).profiles.challenge || {}).cellar || {}, take = "(()=>{const x=[...document.querySelectorAll('.crate-veil button')].find(k=>k.textContent.trim()==='收下');x&&x.click()})()";
   const { CELLAR_DATA } = await import(require("url").pathToFileURL(require("path").resolve("functions/shared/cellar_day_data.js")).href), D = CELLAR_DATA.days[Y] || {}, daily = D.scene && D.week + "/" + D.scene.id; // 網頁用的編號前面有週名
-  let B = c.L[1]; await B.run("(()=>{const P=__qa.P();(P.cellar=P.cellar||{}).box={dry:50,day:'2026-12-01',wk:'2026-12-01'}})()"); await B.run("__qa.NET.flush()"); await sleep(2000);
+  let B = c.L[1], kept = false; await B.run("(async()=>{const P=__qa.P();(P.cellar=P.cellar||{}).box={dry:50,day:'2026-12-01',wk:'2026-12-01'};(await import('/src/core/ui_core.js')).persistNow()})()"); // 只改 P 再 flush 不會送：沒有排過要存的。要看伺服器上真的有了（12-25）
+  for (let k = 0; k < 30 && !kept; k++) { kept = ((await cellar()).box || {}).dry === 50; if (!kept) await sleep(500); } c.line(kept, "保底擺到快滿，伺服器上存好了"); if (!kept) return;
   await H.fight(c.L); const pid = await c.L[0].run("__crate.people.pid"); B.close(); await sleep(1500);
   const run = JSON.parse((await db("boardRun/" + pid, "GET")).j), was = run.s.things.find(t => t.chest); run.s.over = "win"; run.s.how = "find"; run.s.there = c.ids;
   const back = async (n, change) => { run.id = G.bpRunId(pid, Date.parse(Y + "T23:00:00+08:00") + n); change(); run.n++; await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500); B = await reenter(c, 1, B.u); const seen = await B.until(VEIL + "||!!document.querySelector('.bdl')", 30000); await c.shot(B, "n" + n + "回來"); return seen; };
