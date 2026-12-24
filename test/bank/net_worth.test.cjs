@@ -28,9 +28,9 @@ T("申購館方基金：淨值只少手續費，不會少壹大塊", G => {
 });
 T("自己的基金：別人的單位不算；沒有別人的就跟以前壹樣", G => {
   const s = world(G); giveLead(G, s.w, 300000, 0);
-  assert.strictEqual(G.casNetWorth(s.w, s.house), 1300000); assert.strictEqual(G.casNetShift(s.w, s.house), 0);
+  assert.strictEqual(G.casNetWorth(s.w, s.house), 1300000); assert.strictEqual(G.casNetShiftV2(s.w, s.house), 0);
   giveLead(G, s.w, 300000, 100000);
-  assert.strictEqual(G.casNetWorth(s.w, s.house), 1300000); assert.strictEqual(G.casNetShift(s.w, s.house), -100000);
+  assert.strictEqual(G.casNetWorth(s.w, s.house), 1300000); assert.strictEqual(G.casNetShiftV2(s.w, s.house), -100000);
 });
 T("做高放空：照現在的市值，賠光算 0，不會變負的", G => {
   const s = world(G); G.casCopyFix(s.w);
@@ -44,6 +44,26 @@ T("總值走勢：差了錢的人從今天重新開始，只重來壹次；其�
   G.casNetMark(w, 900, D, { v, by: 790 }); assert.deepStrictEqual(J(w.nh), [[D, 900]]);
   G.casNetMark(w, 950, D2, { v, by: 800 }); assert.strictEqual(w.nh.length, 2);
   const o = { nh: J(old) }; G.casNetMark(o, 120, D, { v, by: 0 }); assert.strictEqual(o.nh.length, 3); G.casNetMark(o, 130, D2, { v, by: 50 }); assert.strictEqual(o.nh.length, 4, "之後才買的不會重來");
+});
+T("館內股照市價（決定 0232）：淨值、銀行的持股合計、股票頁是同壹個數", G => {
+  const s = world(G), t = Date.parse(D + "T15:00:00+08:00"), H = G.casInHouseFix(s.house);
+  G.casStockViewAll(s.w, s.house, D, t); // 換日
+  const id = G.IN_IDS[0], S = G.casInFix(s.w), n0 = G.casNetWorth(s.w, s.house);
+  S.own[id] = 100; H.day = D; H.m.day = D; H.m.ser[id] = [H.open[id], H.open[id] + 500]; H.m.P[id] = H.open[id] + 500;
+  const hall = G.casBankHall(s.w, D, s.house, t), row = hall.stocks.list.find(x => x.id === id);
+  assert.ok(row.price !== H.open[id], "市價要跟合理價不一樣這個測試才有意義");
+  assert.strictEqual(hall.net - n0, row.value, "淨值多的就是股票頁那支的市值");
+  assert.strictEqual(G.casStockValue(s.w, s.house) - G.casStockFix(s.w).hold, hall.stocks.total, "銀行持股合計＝股票頁合計");
+  assert.strictEqual(G.casNetShift(s.w, s.house), 100 * (row.price - H.open[id]));
+});
+T("走勢換第 3 版：舊的點留著，跳的那天記下差額；看畫面不改錢包", G => {
+  const v = G.CAS_NET_V, w = { nh: [["2026-12-20", 100], ["2026-12-21", 110]], nhv: 2 };
+  const view = G.casNetView(w, 900, D, { v, by: 790, jump: 780 });
+  assert.deepStrictEqual(J(view[2]), { d: D, n: 900, j: 780 }); assert.strictEqual(view.length, 3); assert.strictEqual(w.nhj, undefined);
+  G.casNetMark(w, 900, D, { v, by: 790, jump: 780 }); G.casNetMark(w, 930, D, { v, by: 0, jump: 5 }); G.casNetMark(w, 950, D2, { v, by: 0, jump: 9 });
+  assert.strictEqual(w.nh.length, 4); assert.deepStrictEqual(J(w.nhj), [D, 780], "只記壹次");
+  const n = G.casNetView(w, 950, D2, { v, by: 0, jump: 9 }); assert.strictEqual(n[2].j, 780); assert.strictEqual(n[3].j, undefined);
+  const fresh = {}; G.casNetMark(fresh, 100, D, { v, by: 0, jump: 50 }); assert.strictEqual(fresh.nhj, undefined, "沒有舊的點就沒有跳");
 });
 console.log(`net_worth：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
