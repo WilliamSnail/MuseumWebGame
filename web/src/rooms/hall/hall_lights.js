@@ -21,6 +21,6 @@ function soon(shut) { // shut：剛剛有大格子蓋著。關掉以後展廳會
   if (covered()) { later(() => soon(true), 300); return; }
   if (shut === true) { later(soon, 350); return; }
   shown.add(due); due = null;
-  const find = () => { const wall = $(".xh.me .xh-wall"), flag = wall && $(".xh-flag.on", wall); return flag ? { wall, flag, peds: [...$$(".xh-p.full", wall)] } : null; }; // 要亮的那壹刻才找：載入的時候牆可能換過
+  const find = () => { const wall = $(".xh.me .xh-wall"), flag = wall && $(".xh-flag.on", wall); return flag ? { wall, flag, peds: [...$$(".xh-p.full", wall)], fade: [...flag.parentElement.children].filter(x => x !== flag), keep: [flag, ...$$(".xh-l, .xh-score, .xh-plates > *", wall)] } : null; }; // 要亮的那壹刻才找：載入的時候牆可能換過
   flyShow(load, x => x.lightsPlay(find, { lamp: () => snd("click"), flag: () => snd("unlock") }));
 }

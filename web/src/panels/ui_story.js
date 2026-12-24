@@ -17,6 +17,7 @@ import { casWkBase } from "../../../shared/casino/week.js";
 import { casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
 import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
+import { petNameOpen } from "../../../shared/story/pet_name.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { ART } from "../core/art.js";
@@ -148,6 +149,7 @@ export function actDone(kind, key) {
   if (key != null) { const k = todayStr() + "|" + kind + "|" + key; if (actKeys.has(k)) return; actKeys.add(k); }
   if (storyAct(P, kind, todayStr())) { persist(); updateStatus(); }
 }
+ADDONS.petOpen = () => (on() ? petNameOpen(UI.petLib || STORY_LIB, todayStr()) : null); // 大廳門口打字的畫面（rooms/lobby/lobby_pet.js）；UI.petLib 只有看範例的時候有
 ADDONS.actDone = actDone;
 ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館書櫃館藏裡的「幕」（ui_origin.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
 let settling = false;
@@ -399,7 +401,7 @@ export function storyTaskSections(W, draw, m) {
   const old = back.length ? sec("前幾天的每日任務（可以補做）", h("details", { class: "sp-back", open: backOpen, onToggle: e => { backOpen = e.currentTarget.open; } }, h("summary", null, backN ? `還有 ${backN} 個可以補做或領，點開看` : "有獎勵可以領，點開看"), back.map(x => [h("h4", { class: "sp-day-h" }, `第 ${x.n} 天`),
     h("ul", { class: "sp-tasks" }, left(x).map(t => taskRow(W, t, draw, m)),
       bonusRow(ptsDay(x) ? `當天拿滿 ${NUM.story.pts.dayCap} 分，多壹份` : "3 個都在當天做完，多壹份", dayBonusState(P, W, x.n), x.dailyBonus, () => claimFlow(claimDayBonus(P, W, x.n, today), draw)))]),
-    h("p", { class: "sp-note" }, "要補前幾天的，同壹件事再做壹次（做壹次只算壹天，今天的先算）。補做的獎勵照領、書照樣解開；每週任務的「每日任務全部做完」只算當天做完的天。那天已經拿滿積分的，沒做的不再列。"))) : null;
+    h("p", { class: "sp-note" }, "要補前幾天的，同壹件事再做壹次（做壹次只算壹天，今天的先算）。補做的獎勵照領、書照樣解開；每週任務的「每日任務拿滿分」只算當天做完的天。那天已經拿滿積分的，沒做的不再列。"))) : null;
   return { daily, weekly, old };
 }
 // 背包裡能用的道具（館友證的「背包」頁用，ui_pass.js；12-12 從每週劇情搬過去）：list 是 passBag(P).list，用完叫 draw 重畫
