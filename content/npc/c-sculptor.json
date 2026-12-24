@@ -38,10 +38,7 @@
         "metric": "commissions",
         "n": 3
       },
-      "news": "雕刻家說，他的夢裡有人幫忙遞工具。",
-      "ties": [
-        "m-queue"
-      ]
+      "news": "雕刻家說，他的夢裡有人幫忙遞工具。"
     },
     {
       "step": 3,
@@ -53,7 +50,7 @@
       },
       "news": "雕刻家帶來了壹塊石頭，說這次不雕臉。",
       "ties": [
-        "m-queue"
+        "m-him"
       ],
       "route": {
         "auction": 5,

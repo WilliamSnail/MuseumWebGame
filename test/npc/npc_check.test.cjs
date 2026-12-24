@@ -107,6 +107,14 @@ T("季節節奏：ties 到後面季節的謎、日期又比前壹季收線早 �
   st.early = 5; assert.ok(run(c).errors.some(e => /early/.test(e)), "early 不是字串要擋");
 });
 
+T("旅客段綁著早就收線的謎、收掉的支線 → 警告；剛收線兩週內、還在走的不警告", () => {
+  const at = (from, tie) => { const c = base(), s = get(c, "v-fog").arc[2]; s.from = from; s.ties = [tie]; return run(c).warnings.some(w => w.includes("v-fog.json.arc[2]") && /已經收線/.test(w)); };
+  assert.ok(at("2027-01-25", "m-count"), "2026-W48 收線的謎");
+  assert.ok(at("2027-01-25", "arc-squat"), "收掉的支線");
+  assert.ok(!at("2027-01-25", "m-hat"), "2027-W03 收線，隔天");
+  assert.ok(!at("2027-01-25", "arc-yuga"), "還在走的支線");
+});
+
 T("理智分岔（variants、beat、branch）：對的過；掛揭露的步驟不能暫停或分岔、格式錯都擋", () => {
   const okVariants = c => { const n = get(c, "v-bell"); n.arc[0].variants = { steady: { text: "她今天精神很好，把帳本翻得很快。" }, tired: { text: "她翻帳本的手慢了壹點。", news: "小鈴今天話不多。", delay: 1 }, uneasy: { action: "hold", news: "小鈴最近比較少來。" }, edge: { action: "branch", news: "小鈴把本子留在了櫃台。" } }; return n; };
   { const c = base(); okVariants(c); assert.deepStrictEqual(run(c).errors, []); }
