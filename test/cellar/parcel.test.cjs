@@ -65,6 +65,17 @@ T("活動 23:30 結束：23:20 出發、23:40 走完算；23:30 出發不算", (
   const list = G.eventsFromWeeks({ "2027-W01": { start: MON, events: [{ id: "chips", kind: "cellarChips", date: day(1), from: "20:00", to: "23:30", title: "撿籌碼的晚上", words: "下去看看。" }] } }), at = hm => Date.parse(day(1) + "T" + hm + ":00+08:00"); const e = G.bpEvent(list, at("23:20"), C.events); assert.ok(e && e.date === day(1), "找得到活動"); assert.strictEqual(G.bpEvent(list, at("23:30"), C.events), null);
   assert.strictEqual(go(P0(), day(1), {}, { ev: e }).mats.filter(x => x.why === "event").length, 1);
 });
+T("手上那個還沒拆的，結果卡說的每壹句都是真的：沒過先收著、今天拆過了明天、今天的場景要到隨便走走那場", () => {
+  const W = G.BD_TEXT.parcel, said = g => G.crateGot(g).filter(x => [W.keep, W.next, W.walk].includes(x.t)).map(x => x.t).join();
+  assert.strictEqual(said(go(hold(P0(), day(0)), day(1), { chest: null, over: "lose", settled: false })), W.keep); const P = hold(P0(), day(0)); assert.strictEqual(said(go(P, day(1), { chest: null }, { when: "today" })), W.walk, "走贏今天的場景：不能說又找到、也不能說明天");
+  assert.strictEqual(said(go(P, day(1), { chest: null })), "", "拆掉了就不說"); hold(P, day(1)); assert.strictEqual(said(go(P, day(1), { chest: null })), W.next); assert.strictEqual(said(go(P, day(1), { chest: null }, { when: "today" })), W.next); assert.strictEqual(said(go(P0(), day(1), { chest: null })), "", "手上沒有就不說");
+});
+T("活動那晚開了箱沒過：說帽布還在箱子裡；過了、平常、拿過了都不說。活動多給的排最前面", () => {
+  const ev = { id: "w/1", date: day(1), sure: true }, T1 = G.BD_TEXT.got, miss = g => G.crateGot(g).filter(x => x.t === T1.missed).length, no = { over: "lose", settled: false }; const P = P0();
+  assert.strictEqual(miss(go(P, day(1), no, { ev })), 1); assert.strictEqual(miss(go(P, day(1), no)), 0, "平常"); assert.strictEqual(miss(go(P, day(1), Object.assign({ chest: null }, no), { ev })), 0, "沒開箱"); assert.ok(!G.parcelPaid(P, ev));
+  const g = go(P, day(1), {}, { ev }), l = G.crateGot(g); assert.strictEqual(miss(g), 0); assert.strictEqual(l[0].tag, T1.tag); assert.ok(G.parcelPaid(P, ev)); assert.strictEqual(miss(go(P, day(1), no, { ev })), 0, "拿過了");
+});
+T("第幾樣：照拿到的順序數；都有了給料，不寫第幾樣", () => { const P = P0(); for (let n = 1; n <= 3; n++) { hold(P, day(n * 2)); assert.strictEqual(go(P, day(n * 2), { chest: null }).parcel.nth, n); P.cellar.box = {}; } });
 T("活動時找到的布包，換天才拆也貼活動的牌子", () => { const g = go(hold(P0(), day(0), "w/1"), day(3), { chest: null }); assert.strictEqual(g.parcel.event, true); assert.strictEqual(go(hold(P0(), day(0)), day(3), { chest: null }).parcel.event, false); });
 T("順序：第壹個固定、不會重複、每樣都拿得到；都有了給帽子的料", () => {
   const firsts = new Set(); for (let i = 0; i < 60; i++) { const P = P0(), got = []; for (let d = 0; got.length < ALL.length; d++) { hold(P, day(d)); got.push(take(P, day(d), "u" + i).id); } assert.strictEqual(got[0], A1); assert.deepStrictEqual(got.slice(1, 1 + G2.length).sort(), JS(G2).sort()); assert.strictEqual(got[1 + G2.length], LATE); assert.deepStrictEqual(got.slice().sort(), JS(ALL).sort()); firsts.add(got[1]);

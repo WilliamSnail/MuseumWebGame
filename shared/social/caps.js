@@ -120,7 +120,7 @@ export function capHow(id, again) {
     case "rest": return `地下過關以後，在燈下坐下來休息，累計 ${C.rest} 次。掉了理智或有人受傷才能坐。`;
     case "sea": return `地下過關以後，從海底撈到籌碼，累計 ${C.sea} 次。`;
     case "loss": return "賣股票賠了錢，或在地下有壹場沒過。";
-    case "odd": return "在地下打開壹個怪怪的寶箱：裡面沒有東西可以拿，也不扣理智。";
+    case "odd": return "在地下打開壹個怪怪的寶箱：不扣理智，你還會忽然看懂牠。";
     case "bad": return "沒有人知道。聽說是從地下的寶箱裡跟上來的。";
     case "stock": return `買進${name}（買壹點點就算）。`;
     case "late": return `買進${name}（買壹點點就算），等它送到。`;

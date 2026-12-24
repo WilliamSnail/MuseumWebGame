@@ -24,8 +24,8 @@ import { UNDERSTAND_TEXT } from "../core/systems_text.js";
 import { bdHurtKeys } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
 import { foeDrop, foeLog } from "./fight.js";
-import { treatOpen, treatSwap } from "./treat.js";
-import { parcelHeld, parcelMats, parcelSee, parcelTake } from "./parcel.js";
+import { treatMat, treatOpen, treatSwap } from "./treat.js";
+import { parcelMats, parcelPaid, parcelSee, parcelTake, parcelWait } from "./parcel.js";
 import { hatboxUse } from "./hatbox.js";
 import { CELLAR_ITEMS, pocketAll, pocketGain, pocketPick, pocketSpend } from "./items.js";
 import { STORY_ITEMS, storyState } from "../story/state.js";
@@ -114,15 +114,15 @@ function payChest(P, out, r, day) {
 //   o.ev：這場算哪壹場活動 { id, date, sure 伺服器的時間算的 }。自己下去的是網頁記的時間，所以那場活動要是今天的才給帽布
 function payBox(P, out, sc, r, o, win) {
   if (o.trial || !sc || sc.room || isFree(P)) return; const put = (sc.put || []).find(p => p.chest), day = (put && put.chest) || o.day, ev = o.ev || null, who = o.who || "";
-  if (r.chest) parcelSee(P, { day, floor: sc.floor || 1, who, ev: ev && ev.id }); if (!win) { out.held = !!parcelHeld(P); return; }
+  if (r.chest) parcelSee(P, { day, floor: sc.floor || 1, who, ev: ev && ev.id }); if (!win) { out.held = parcelWait(P, { win }); out.missed = !!r.chest && !!ev && (!!ev.sure || ev.date === o.day) && !parcelPaid(P, ev); return; }
   if (r.chest && !out.boxed) { out.boxed = true; out.mats.push(...parcelMats(P, { day, chest: r.chest, ev: ev && ev.id, today: !!ev && (!!ev.sure || ev.date === o.day) })); }
   if (!out.parcel && o.when !== "today") out.parcel = parcelTake(P, { day: o.day, who });
-  out.held = !!parcelHeld(P);
+  out.held = parcelWait(P, { win, day: o.day, when: o.when });
 }
 // 走完又逛了一下（board.js 的 bdRoam）才翻到的，補進同一份結果：寶箱、多掉的理智。其他的走完那一刻都算過了。有新的才回 true。新的另外記在 g.extra（格式跟 g 一樣，crateGot 讀得懂）：第二張結果卡只列這些
 export function crateMore(P, g, r, o) {
   if (!g || !g.ok || g.dup || !g.win || !r) return false; const n0 = g.insp.length, m0 = g.mats.length, had = !!g.chest, raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))), more = isFree(P) ? 0 : Math.max(0, raw - (g.raw || 0)); const had2 = g.foundId || g.left; const box0 = g.parcel, held0 = !!g.held; capChest(P, r); payChest(P, g, r, o.day); payBox(P, g, o.sc, r, o, true); payFound(P, g, r, o.day); const boxed = (g.parcel || null) !== (box0 || null) || !!g.held !== held0 || g.mats.length > m0, now2 = g.foundId || g.left; g.raw = Math.max(g.raw || 0, raw);
-  const loss = Math.max(g.sanLoss, Math.min(g.sanLoss + more, P.sanity - 1)), lost = loss > g.sanLoss; const e = g.extra = g.extra || { ok: true, insp: [], mats: [], items: [], injured: [], foes: [], drops: [], floor: null, sanLoss: 0 }; e.sanLoss += loss - g.sanLoss; e.insp.push(...g.insp.slice(n0)); e.mats.push(...g.mats.slice(m0)); if (g.parcel && !box0) e.parcel = g.parcel; e.held = !!g.held && !held0; if (!had && g.chestAgain) e.chestAgain = true; if (now2 !== had2) { if (g.foundId) { e.items.push(g.foundId); e.foundId = g.foundId; } e.left = g.left; e.leftId = g.leftId; }
+  const loss = Math.max(g.sanLoss, Math.min(g.sanLoss + more, P.sanity - 1)), lost = loss > g.sanLoss; const e = g.extra = g.extra || { ok: true, insp: [], mats: [], items: [], injured: [], foes: [], drops: [], floor: null, sanLoss: 0 }; e.sanLoss += loss - g.sanLoss; e.insp.push(...g.insp.slice(n0)); e.mats.push(...g.mats.slice(m0)); if (g.parcel && !box0) e.parcel = g.parcel; if (!held0 && g.held) e.held = g.held; if (!had && g.chestAgain) e.chestAgain = true; if (now2 !== had2) { if (g.foundId) { e.items.push(g.foundId); e.foundId = g.foundId; } e.left = g.left; e.leftId = g.leftId; }
   g.sanLoss = loss; if (lost) { const v = P.visitor || 0, w = P.cellar.owe; P.cellar.owe = Object.assign({ src: g.src, v, dark: false }, pyBox(w) && w.v === v ? w : null, { n: loss }); } /* 那一場本來沒掉理智的，也要記（12-24） */ return lost || boxed || g.insp.length > n0 || (!had && !!g.chestAgain) || now2 !== had2;
 }
 
@@ -177,7 +177,7 @@ export function crateGot(g) {
   if (!g || !g.ok || g.dup) return []; const T = BD_TEXT.got, out = [], pay = g.insp.filter(x => x.why !== "dup"), dup = g.insp.find(x => x.why === "dup"), n = pay.reduce((a, x) => a + x.n, 0), fl = g.floor && g.floor.first ? g.floor : null, r = (fl && fl.reward) || {};
   if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "", s: fl.clear || "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
   if (n) out.push({ k: "insp", t: T.insp, n: "+" + n, s: ["first", "way", "today", "again", "mate", "chest", "full"].filter(k => pay.some(x => x.why === k)).map(k => T.why[k]).join("、") });
-  g.mats.forEach(m => out.push({ k: "hat", id: m.id, t: STORY_ITEMS[m.id].name, n: "+" + m.n, s: T.why[m.why], tag: m.why === "event" ? T.tag : undefined })); ((g.parcel && g.parcel.mats) || []).forEach(m => out.push({ k: "hat", id: m.id, t: STORY_ITEMS[m.id].name, n: "+" + m.n, s: T.why.parcel })); if (g.held) out.push({ k: "parcel", t: g.win ? BD_TEXT.parcel.next : BD_TEXT.parcel.keep, n: "" }); if (g.chestAgain) out.push({ k: "insp", t: T.chestAgain, n: "" });
+  g.mats.forEach(m => out.push({ k: "hat", id: m.id, t: STORY_ITEMS[m.id].name, n: "+" + m.n, s: T.why[m.why], tag: m.why === "event" ? T.tag : undefined })); ((g.parcel && g.parcel.mats) || []).forEach(m => out.push({ k: "hat", id: m.id, t: STORY_ITEMS[m.id].name, n: "+" + m.n, s: T.why.parcel })); if (g.held) out.push({ k: "hat", id: treatMat(), t: BD_TEXT.parcel[g.held], n: "" }); if (g.missed) out.push({ k: "hat", id: treatMat(), t: T.missed, n: "", s: T.missedS, tag: T.tag }); out.sort((a, b) => !!b.tag - !!a.tag); /* 活動多給的排最前面，手機不用捲就看得到 */ if (g.chestAgain) out.push({ k: "insp", t: T.chestAgain, n: "" });
   g.items.forEach(id => out.push({ k: "item", id, t: BD_TEXT.items[id][0], n: "+1", s: id === g.foundId ? T.why.chest : undefined })); if (g.left && T.left[g.left]) out.push({ k: "item", id: g.leftId, t: T.left[g.left], n: "" }); if (g.foes.length) out.push({ k: "foe", t: T.foe, n: "+" + g.foes.length }); g.drops.forEach(id => out.push({ k: "drop", id, t: T.drop, n: "" }));
   const line = g.line && UNDERSTAND_TEXT.find(x => x.id === g.line); if (line) out.push({ k: "line", t: T.line, n: "", s: line.text });
   if (dup) out.push({ k: "drop", t: T.why.dup, n: "+" + dup.n + " " + T.insp });

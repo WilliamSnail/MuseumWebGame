@@ -18,9 +18,11 @@ const T = BD_TEXT.gift, fill = (s, o) => Object.entries(o).reduce((a, [k, v]) =>
 const PICS = { mat: (rec, t) => hatMatIcon(t.bag(rec), "crate-got-i"), pocket: (rec, t) => itemIcon(t.id), insp: () => gotMedal("insp", "crate-got-i medal") };
 const pic = (rec, k) => { const t = treatOf(k); return PICS[t.icon](rec, t); }, nameOf = (rec, k) => { const t = treatOf(k); return t.bag ? STORY_ITEMS[t.bag(rec)].name : fill(T.inspN, { n: rec.insp }); };
 
+// 名字太長會換行：名字後面的「壹起走完」不拆開
+const whoText = (s, w) => { const [a, b] = s.split("{w}"); return [a + w, h("span", { class: "crate-nobr" }, b)]; };
 export function giftView(g, more) {
   if (!g || !g.crew.length) return null;
-  const who = h("p", { class: "crate-gift-who" }, g.again ? null : h("b", null, T.head), fill(g.tonight ? T.tonight : T.that, { w: g.crew.join("、") }));
+  const who = h("p", { class: "crate-gift-who" }, g.again ? null : h("b", null, T.head), ...whoText(g.tonight ? T.tonight : T.that, g.crew.join("、")));
   if (g.again) return h("section", { class: "crate-gift", "aria-label": T.head }, who, h("p", { class: "crate-gift-say" }, T.again));
   const late = h("p", { class: "crate-gift-say", hidden: true }, T.chipsLate), sums = more ? null : h("div", { class: "crate-gift-sum" }, h("span", null, h("img", { class: "crate-got-i", src: "/kit/chip-coin.webp", alt: "" }), h("b", null, T.chips), h("strong", null, "+" + g.chips.toLocaleString("en-US"))), h("span", null, gotMedal("insp", "crate-got-i medal"), h("b", null, T.insp), h("strong", null, "+" + g.insp)));
   if (sums && g.paid) g.paid.then(x => { if (!x) late.hidden = false; });
@@ -41,5 +43,5 @@ export function giftView(g, more) {
 }
 export function giftHome(P, boost) {
   if (!boost) return null; const done = crateGiftSeen(P, boost.id);
-  return h("p", { class: "crate-tonight" + (done ? " done" : "") }, h("b", null, T.home), h("span", null, done ? T.done : T.rule));
+  return h("p", { class: "crate-tonight" + (done ? " done" : "") }, h("b", null, T.home), ...(done ? [h("span", null, T.done)] : [h("span", { class: "long" }, T.rule), h("span", { class: "tight" }, T.tight)]));
 }

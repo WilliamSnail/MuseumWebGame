@@ -51,11 +51,16 @@ export function parcelSee(P, o) {
   return { found: hit, held: !!parcelHeld(P) };
 }
 const pcMat = (P, id, n) => { const bag = storyState(P).bag; bag[id] = pcNum(bag[id]) + n; return { id, n }; };
+// 手上那個還沒拆的，結果卡怎麼說（board_text.js 的 parcel）："" 沒有｜keep 這場沒過｜next 今天拆過了｜walk 今天的場景不拆，要到隨便走走那場
+export const parcelWait = (P, o) => (!parcelHeld(P) ? "" : !o.win ? "keep" : pcOf(P).open === o.day ? "next" : o.when === "today" ? "walk" : "next");
+// 這場活動的帽布拿過了嗎（入口那句、沒過的時候那行）
+export const parcelPaid = (P, ev) => !ev || pcOf(P).ev === ev.id;
 export function parcelTake(P, o) {
   const p = parcelHeld(P), b = pcOf(P); if (!p || isFree(P) || !o || !o.day || b.open === o.day) return null;
   const id = parcelNext(P, o.day, o.who || ""), it = pcDeco(id), out = { id, kind: it ? it.slot : id === "mats" ? "mats" : "tool", tone: it ? id.split("-").pop() : null, event: !!p.ev };
   b.open = o.day; delete b.parcel;
   if (it) grantLimited(P, id, o.day); else if (id === "mats") out.mats = [pcMat(P, treatMat(), NUM.cellarParcel.spare.cloth), pcMat(P, HAT_MATS.clasp, NUM.cellarParcel.spare.clasp)]; else (pcBox(P.cellar.finds) ? P.cellar.finds : (P.cellar.finds = {}))[id] = o.day;
+  if (id !== "mats") out.nth = NUM.cellarParcel.order.flat().filter(k => parcelHas(P, k)).length; // 第幾樣（結果卡寫）
   return out;
 }
 export function parcelMats(P, o) {
