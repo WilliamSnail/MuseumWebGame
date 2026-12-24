@@ -61,7 +61,7 @@ export async function* tableWarm() {
   }
 }
 function open() {
-  const st = glTable(), { scene, cam, lamp } = rig(), me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, mine: 0, busy: new Set(), chip: chipSet(), heaps: new Map(), slides: new Map(), spots: new Map(), held: new Map(), heldBets: new Map(), snap: null };
+  const st = glTable(), { scene, cam, lamp } = rig(), me = { st, canvas: st.canvas, scene, cam, lamp, W: 0, H: 0, D: 1, key: "", root: null, cards: new Map(), names: null, pile: [], landing: 0, mine: 0, busy: new Set(), chip: chipSet(), heaps: new Map(), slides: new Map(), spots: new Map(), held: new Map(), heldBets: new Map(), falling: new Map(), snap: null };
   for (const k of ["fixed", "props", "deck", "chips"]) scene.add(me[k] = new Group()); // fixed：桌子本身；props：圈、籌碼堆、發牌盒（每次重畫重放）；deck：牌；chips：在飛的籌碼
   me.view = { draw(ren) { cam.position.set(0, -SIN * me.D, COS * me.D); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); ren.render(scene, cam); } };
   me.watch = new ResizeObserver(() => { if (T === me && me.root && me.root.isConnected && (me.root.clientWidth !== me.W || me.root.clientHeight !== me.H)) { settle(); if (lay() !== false) paint(); } });
@@ -268,7 +268,7 @@ function toss(list, a, b, wait, { begin, end, gone } = {}) {
 }
 function castAll(list, a, b, keep, end) {
   const l = list.slice(0, 20), gap = Math.min(0.07, 0.5 / l.length), all = l.map((c, i) => { const m = stack(c, 1, a.r), go = cast(m, { ...a, z: a.z + (l.length - i - 0.5) * a.r * THICK }, b, keep + i); T.chips.add(m); go.at(0); return { m, go, late: i * gap }; }), sec = Math.max(...all.map(x => x.go.sec + x.late));
-  play(sec, 0, k => all.forEach(x => x.go.at(Math.max(0, k * sec - x.late))), () => { all.forEach(x => drop(x.m)); end(); });
+  play(sec, 0, k => all.forEach(x => x.go.at(Math.max(0, k * sec - x.late))), () => { all.forEach(x => drop(x.m)); end(); }); return sec;
 }
 const flat = list => list.flatMap(([c, n]) => Array(n).fill(c));
 // 先把還沒到的藏好，桌子才不會先變多
@@ -283,7 +283,7 @@ function moveChips(moves, old, wait) { // old：重畫前每樣東西在哪（�
   for (const x of moves) {
     if (x.kind === "pot") { const to = spot("pot"), end = () => { if (win) { if (T.held.has("pot")) { T.held.set("pot", x.after); freshHeap("pot"); } } else letGo("pot"); }; let left = x.from.length; x.from.forEach(f => { const a = old.get("bet " + f.who), done = () => { if (--left === 0) end(); }; if (a && to) toss(f.chips, a, to, 0, { end: done }); else done(); }); }
     else if (x.kind === "win") { const a = spot("pot"), all = flat(x.chips), n = x.to.length; x.to.forEach((who, i) => { const b = spot(who), mine = all.filter((_, k) => k % n === i), begin = () => { T.held.set("pot", []); freshHeap("pot"); }, end = () => { letGo(who); if (i === n - 1) letGo("pot"); }; if (a && b && mine.length) toss(mine, a, b, wait, { begin, end }); else end(); }); }
-    else if (x.kind === "bet") { const a = spot(x.who), b = spot("bet " + x.who), end = () => { T.heldBets.delete(x.who); putPile(); }; if (a && b) castAll(x.chips, a, b, x.keep, end); else end(); }
+    else if (x.kind === "bet") { const a = spot(x.who), b = spot("bet " + x.who), end = () => { T.heldBets.delete(x.who); putPile(); }; if (!a || !b) end(); else if ((T.falling.get(x.who) || 0) > performance.now()) toss(x.chips, a, { ...b, z: x.keep * b.r * THICK }, 0, { end }); else T.falling.set(x.who, performance.now() + castAll(x.chips, a, b, x.keep, end) * 1000); } // 上壹把還在掉（壹直拉滑桿）：直接飛過去，不疊好幾把，慢的手機才不會卡
     else { const a = old.get(x.key); if (a) toss(flat(x.chips), a, x.kind === "tidy" ? { ...T.from, r: a.r } : outOf(a), 0, { gone: true }); }
   }
 }
