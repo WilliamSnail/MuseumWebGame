@@ -20,10 +20,12 @@ const SIZES = {
 const tap = q => `(async () => { for (let i = 0; i < 40; i++) { const e = document.querySelector(${JSON.stringify(q)}); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有 " + ${JSON.stringify(q)}); })()`;
 const DRAWER = t => `(async () => { for (let i = 0; i < 40; i++) { const e = [...document.querySelectorAll('.wb-db')].find(b => b.textContent.includes('${t}')); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有抽屜"); })()`;
 const ROLLED = `(async () => { await ${tap(".fx-tray-btn")}; for (let i = 0; i < 50 && !document.querySelector('.wb-act .wb-make'); i++) await new Promise(r => setTimeout(r, 100)); })()`;
+// 拍賣的金額到十億：出價框要放得下（12-24，框改窄過一次，後面兩位被切掉）
+const BIG_BID = `(async () => { await ${tap(".gal-bid .gal-in")}; for (const l of document.querySelectorAll(".gal-lot")) { const n = l.querySelector(".gal-in"), p = l.querySelector(".gal-lot-m"), m = l.querySelector(".gal-sealed"); if (n) n.value = "1234567000"; p.textContent = p.textContent.replace(/(底價|最高) [\\d.,]+ 萬/g, "$1 12.35 億"); if (m) m.textContent = m.textContent.replace(/[\\d.,]+ 萬/, "12.35 億"); if (n && n.scrollWidth > n.clientWidth) throw new Error("出價框放不下十億：" + n.scrollWidth + "／" + n.clientWidth); } })()`;
 const EXTRA = [
   { id: "book", as: "origin+翻開書", js: tap(".book-arrow.next") }, // 翻開書、按過壹次下壹頁（12-24，立體翻頁）
   { id: "workshop", as: "workshop+帽子", js: DRAWER("帽子") }, { id: "workshop", as: "workshop+地下說明", js: tap(".wb-foot summary") }, { id: "roll", as: "workshop+擲骰", js: ROLLED }, { id: "reveal", as: "workshop+揭曉" }, // 手作坊的抽屜、擲完骰、揭曉
-  { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
+  { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, { id: "gallery:auction", as: "gallery:auction+十億", js: BIG_BID }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
