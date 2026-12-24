@@ -19,6 +19,8 @@ const J = x => JSON.parse(JSON.stringify(x)), ROOT = path.join(__dirname, "..", 
     assert.strictEqual(fs.readFileSync(path.join(ROOT, "web/index.html"), "utf8").split("<title>").length, 2, "<title> 只有壹個，記號才寫得進去");
   });
 
+  await t("帽子打開了，記號一定要加：不然開著的舊網頁做佩佩不扣帽子", () => { const ok = (open, need) => !open || need >= 1, N = load().NUM; assert.deepStrictEqual([ok(true, 0), ok(true, 1), ok(false, 0)], [false, true, true]); assert(ok(N.hats.open, N.need), "NUM.hats.open 打開了，NUM.need 要改成 1 以上（shared/core/config.js）"); });
+
   const gate = async (save, mine, answers) => { let asks = 0; const r = await saveTooNew(save, mine, async () => { asks++; return answers.length > 1 ? answers.shift() : answers[0]; }, async () => {}); return [r, asks]; };
   await t("平常：存檔沒有比較新，連問都不問", async () => { assert.deepStrictEqual(await gate({ need: 1 }, 1, [9]), [false, 0]); assert.deepStrictEqual(await gate({}, 0, [9]), [false, 0]); assert.deepStrictEqual(await gate(null, 0, [9]), [false, 0]); });
   await t("存檔比較新、館裡也有更新的網頁：蓋住", async () => { assert.deepStrictEqual(await gate({ need: 1 }, 0, [1]), [true, 1]); });
