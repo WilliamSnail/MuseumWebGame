@@ -336,6 +336,28 @@ T("公開喊價：沒有館友喊，旅客到了自己喊底價，收標莊家�
   assert.ok(done);
 });
 
+T("公開喊價：說明有寫數字；旅客回喊時照樣說收標延到幾點，每位旅客用自己那句", G => {
+  const C = G.NUM.auction, rule = G.casAucCryRule(); assert.ok([C.stepPct + "%", C.snipeMin + " 分鐘", C.snipeMaxMin + " 分鐘", "馬上退"].every(x => rule.includes(x)) && !/[{}]/.test(rule), rule);
+  C.npcDay = 1e12; C.npcJoinPct = 100; C.npcLikePct = -20; // 旅客出得起第二口才會回喊
+  const seen = new Set();
+  for (const id of ["v-a", "v-b", "v-c", "v-d", "v-e", "v-f"]) for (let k = 0; k < 20; k++) {
+    const W = world(G), a = openPub(W), who = [{ ...NPCS[0], id }], base = a.closeAt, r = cry(W, "u1", a.reserve, { npcList: who, secret: "z" + k }, base - 60000);
+    assert.ok(r.ok, r.reason); if (!r.countered) { assert.strictEqual(a.top.u, "u1"); continue; }
+    assert.ok(a.top.npc === id && r.lines[0].includes("白先生") && r.lines[0].includes("退回來了") && !/[{}]/.test(r.lines.join("")), r.lines[0]);
+    assert.ok(r.lines.length === 2 && r.lines[1].includes("收標延到"), "延後那句不能不見"); assert.strictEqual(W.wallets.u1.chips, 50000000); seen.add(r.lines[0]); break;
+  }
+  assert.ok(seen.size >= 2, "不是每位都同一句");
+});
+T("公開喊價：喊得最高卻沒拿到，要說原因；賣家的溢價到上限，少付的退回來", G => {
+  const Y = world(G), b = openPub(Y); cry(Y, "u1", b.reserve);
+  Y.saves.u1.art = { own: {} }; for (let i = 0; i < G.NUM.art.holdMax; i++) Y.saves.u1.art.own["x" + i] = { tier: 0, date: DAY, paid: 1 };
+  assert.ok(settle(Y).notes.u1.join("").includes("收藏架放滿了"));
+  const sell = used => { const W = world(G); withPainting(W); const c = cur(W).cur, r = G.casAucList(W.doc, W.wallets.u1, W.saves.u1, "u1", W.house, WORK, c, DAY, T0); assert.ok(r.ok, r.reason);
+    const a = W.doc.open[0], amt = a.ceil; assert.ok(cry(W, "u2", amt).ok); W.saves.u1.art.prem = { "2026-11-19": used }; const s0 = sum(W), x = G.casAucSettle(W.doc, a.id, { house: W.house, wallets: W.wallets, saves: W.saves, day: "2026-11-19", nowMs: T0 + 4 * 86400000 }); assert.strictEqual(sum(W), s0); return { W, x, amt }; };
+  const full = sell(G.NUM.auction.premiumDay); assert.ok(full.x.sold && full.x.price < full.amt, "照上限收"); assert.strictEqual(full.W.wallets.u2.chips, 50000000 - full.x.price); assert.ok(full.x.notes.u2.join("").includes("少付 " + G.casNum(full.amt - full.x.price)));
+  const none = sell(0); if (none.x.price === none.amt) assert.ok(!none.x.notes.u2.join("").includes("少付"));
+});
+
 T("公開喊價上線前就開拍的場：照舊規則收完，誰出多少一個字都不公開；同一份文件裡新開的場是公開喊價", G => {
   const W = world(G), R = 6000000, close = T0 + 86400000;
   // 改版前存下來的樣子（沒有 pub、top、hist…），兩個人各鎖了錢

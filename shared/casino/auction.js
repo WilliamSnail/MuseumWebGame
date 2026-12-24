@@ -39,21 +39,25 @@ const auUnit = n => Math.floor(n / NUM.auction.unit) * NUM.auction.unit;
 export const CAS_AUC = {
   title: "拍賣", sub: "稀有的畫另外開拍，公開喊價：大家看得到現在最高是誰、多少；時間到最高的人得標，付自己喊的價。",
   cryOk: "「{title}」你喊 {n}，現在最高是你。被超過會馬上退錢。", topNow: "現在最高：{who}，{n}", noTop: "還沒有人喊價", youTop: "現在最高是你",
-  outbid: "「{title}」{who}喊到 {n}，超過你了，籌碼退回來了。", countered: "「{title}」{who}馬上喊到 {n}，你的 {mine} 退回來了。",
-  stepLow: "要比現在最高再多壹點，至少 {n}。", ceilFull: "這幅已經喊到上限 {n}，先喊到的人得標。", already: "現在最高就是你，不用再喊。", extended: "最後幾分鐘有人喊價，收標延到 {when}。",
+  outbid: "「{title}」{who}喊到 {n}，超過你了，籌碼退回來了。", counter: ["「{title}」{who}馬上喊到 {n}，你的 {mine} 退回來了。", "「{title}」{who}頭也沒抬，喊了 {n}。你的 {mine} 退回來了。", "「{title}」{who}咳了壹聲，喊 {n}。你的 {mine} 退回來了。", "「{title}」{who}慢慢舉起牌子：{n}。你的 {mine} 退回來了。"], // 旅客當場回喊：每位旅客固定用自己那句
+  stepLow: "不夠高，現在至少要喊 {n}。", ceilFull: "這幅已經喊到上限 {n}，先喊到的人得標。", already: "現在最高就是你，不用再喊。", extended: "最後幾分鐘有人喊價，收標延到 {when}。",
   mailFrom: "拍賣行", mailTitle: "拍賣收標：{title}", outTitle: "有人出更高價：{title}",
   house: "館方", player: "館友", bid: "出價", raise: "加價", cancel: "取消", list: "拿去拍", mine: "我的出價", ends: "收標", bidders: "{n} 人出價", none: "還沒有人出價",
   bidOk: "「{title}」出價 {n}，鎖住 {lock} 籌碼，收標前不能撤。", raiseOk: "「{title}」的出價加到 {n}。",
   listOk: "「{title}」放上拍賣，底價 {n}，{when}收標。", cancelOk: "「{title}」取消拍賣，畫回到你手上。",
-  wonLine: "拍到「{title}」，付 {n}。", lostLine: "「{title}」沒有拍到，鎖住的籌碼退回。", soldLine: "「{title}」賣出，{n}（扣掉 {fee} 手續費）進了你的錢包。", unsoldLine: "「{title}」流標，畫回到你手上。",
+  wonLine: "拍到「{title}」，付 {n}。", lostLine: "「{title}」沒有拍到，鎖住的籌碼退回。", fullLine: "「{title}」你喊得最高，可是收藏架放滿了，這場流標，籌碼退回。", capLine: "「{title}」你喊得最高，可是賣家今天靠拍賣多收的錢到上限了，這場流標，籌碼退回。", lessLine: "賣家今天多收的錢到上限，少付 {n}，退給你了。", soldLine: "「{title}」賣出，{n}（扣掉 {fee} 手續費）進了你的錢包。", unsoldLine: "「{title}」流標，畫回到你手上。",
   bad: "這場拍賣沒辦法這樣做。", gone: "找不到這場拍賣，可能已經收標了。", closed: "這場拍賣已經收標。", nomode: "要用挑戰模式的參觀者才能拍賣。",
   young: "帳號要開了 {n} 天以上才能拍賣，還要 {left} 天。", self: "不能對自己的畫出價。", dup: "這幅畫你已經收藏了，不用再拍。", full: "收藏架放滿了（最多 {n} 幅），先賣回壹幅。",
-  low: "出價不能低於底價 {n}。", high: "出價最高 {n}（館友拍賣綁在館方價的 {pct}% 以內）。", up: "出價只能往上加，目前是 {n}。", poor: "籌碼不夠，要再鎖 {n}。", crowd: "這場出價的人已經滿了。",
+  low: "出價不能低於底價 {n}。", high: "出價最高 {n}（館友拍賣綁在館方價的 {pct}% 以內）。", up: "出價只能往上加，目前是 {n}。", poor: "籌碼不夠，還差 {n}。", crowd: "這場出價的人已經滿了。",
   notOwn: "你沒有收藏這幅畫。", locked: "這幅畫正在拍賣，不能賣回也不能再拍。", listCap: "壹個人最多同時拍 {n} 幅。",
   priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
   direct: "這幅是稀有的畫，只在拍賣買得到。", npcWho: "館外的收藏家 {name}",
-  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；最後幾分鐘有人喊價會延後壹點。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。",
+  cryRule: "要更高，至少比現在多 {step}%。只鎖現在最高那位的籌碼，被超過馬上退。最後 {min} 分鐘有人喊，收標就延到他喊的 {min} 分鐘後，最多晚 {max} 分鐘。",
+  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。",
 };
+
+// 喊價的規則那句（數字讀 NUM）
+export const casAucCryRule = () => auFill(CAS_AUC.cryRule, { step: NUM.auction.stepPct, min: NUM.auction.snipeMin, max: NUM.auction.snipeMaxMin });
 
 // ---------- 時間 ----------
 // 展出那天（date）起算 days 天後的 closeHour 點（台灣）＝毫秒。換日是 05:00，所以 22:00 還是同壹天
@@ -184,12 +188,13 @@ function auCry(doc, a, w, uid, amt, day, nowMs, opt) {
   const L = casAucWallet(w);
   w.chips -= amt; L.bids[a.id] = amt; L.hold += amt;
   auTop(a, { u: uid, name: String(opt.name || CAS_AUC.player).slice(0, 24), amt, at: nowMs });
-  const extended = auExtend(a, nowMs), lines = [auFill(CAS_AUC.cryOk, { title: a.title, n: casNum(amt) })];
-  if (extended) lines.push(auFill(CAS_AUC.extended, { when: auWhen(a.closeAt) }));
+  const was = a.closeAt, lines = [auFill(CAS_AUC.cryOk, { title: a.title, n: casNum(amt) })];
+  auExtend(a, nowMs);
   const out = { ok: true, id: a.id, amt, lines, outbid: prev, seq: ++doc.seq };
   // 旅客在的話當場回喊（沒有計時器，不能等他「下次」）
   const c = casAucNpcCry(doc, a, opt.house, { npcList: opt.npcList, secret: opt.secret, econ: opt.econ, day, nowMs }, w);
-  if (c) out.lines = [auFill(CAS_AUC.countered, { title: a.title, who: c.who, n: casNum(c.amt), mine: casNum(amt) })];
+  if (c) { out.countered = true; lines[0] = auFill(CAS_AUC.counter[hashStr(c.npc) % CAS_AUC.counter.length], { title: a.title, who: c.who, n: casNum(c.amt), mine: casNum(amt) }); }
+  if (a.closeAt > was) lines.push(auFill(CAS_AUC.extended, { when: auWhen(a.closeAt) }));
   out.outbidLine = prev ? casAucOutLine(a) : null; // 旅客馬上回喊的話，寫的是旅客
   return out;
 }
@@ -242,7 +247,7 @@ export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   auTop(a, { npc: npc.id, name: npc.name, amt: next, at: ctx.nowMs });
   auExtend(a, ctx.nowMs); // 旅客壓著時間喊，館友也要有時間回
   doc.seq++;
-  return { who: auTopName(a.top), amt: next, outbid };
+  return { who: auTopName(a.top), npc: npc.id, amt: next, outbid };
 }
 // 收壹場公開喊價的：時間到最高的得標、付自己喊的價
 function auSettlePub(doc, a, ctx) {
@@ -252,7 +257,7 @@ function auSettlePub(doc, a, ctx) {
   const keep = a.kind === "player" ? !!(sellerA && wallets[seller] && auHas(sellerA.own, a.work) && sellerA.own[a.work].lock === a.id) : true;
   const t = a.top, tw = t && t.u ? wallets[t.u] : null;
   if (tw) { const L = casAucWallet(tw), back = auN(L.bids[a.id]); if (back) { tw.chips += back; delete L.bids[a.id]; L.hold -= back; touched.add(t.u); } if (back !== t.amt) a.top = null; } // 鎖對不上的不信
-  let sold = null, price = a.top ? a.top.amt : 0;
+  let sold = null, price = a.top ? a.top.amt : 0, lost = CAS_AUC.lostLine;
   if (keep && a.top && a.top.npc) {
     if (a.kind === "player") {
       if (price <= casWorldRoom(house, NUM.casino.world)) {
@@ -293,10 +298,11 @@ function auSettlePub(doc, a, ctx) {
       }
       WA.own[a.work] = { tier: a.tier, date: auDay(a.date) ? a.date : day, d: day, paid: price, title: a.title };
       sold = { price, fee, winner: u }; touched.add(u);
-      say(u, auFill(CAS_AUC.wonLine, { title: a.title, n: casNum(price) }));
-    }
+      say(u, auFill(CAS_AUC.wonLine, { title: a.title, n: casNum(price) }) + (price < a.top.amt ? auFill(CAS_AUC.lessLine, { n: casNum(a.top.amt - price) }) : ""));
+    } else if (price < a.reserve) lost = CAS_AUC.capLine;
+    else if (Object.keys(WA.own).length >= NUM.art.holdMax) lost = CAS_AUC.fullLine;
   }
-  if (tw && (!sold || sold.winner !== t.u)) say(t.u, auFill(CAS_AUC.lostLine, { title: a.title }));
+  if (tw && (!sold || sold.winner !== t.u)) say(t.u, auFill(lost, { title: a.title }));
   if (!sold && a.kind === "player" && sellerA) {
     if (auHas(sellerA.own, a.work) && sellerA.own[a.work].lock === a.id) delete sellerA.own[a.work].lock;
     touched.add(seller); say(seller, auFill(CAS_AUC.unsoldLine, { title: a.title }));

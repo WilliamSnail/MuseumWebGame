@@ -7,7 +7,7 @@
 import { casNum } from "../../../shared/casino/core.js";
 import { CAS_ART } from "../../../shared/casino/art.js";
 import { NET } from "../core/net_firebase.js";
-import { CAS_AUC } from "../../../shared/casino/auction.js";
+import { CAS_AUC, casAucCryRule } from "../../../shared/casino/auction.js";
 import { NUM } from "../../../shared/core/config.js";
 import { APPLAUSE, aucDealDone } from "../../../shared/social/applause.js";
 import { ADDONS, go, setChips } from "../core/ui_core.js"; import { UI, btn, celebrate, h, note, snd, sndFile } from "../core/ui_dom.js";
@@ -104,7 +104,7 @@ export function artShelf() {
   return { redraw, acts: btns, max: data ? data.holdMax : 12, wait: failed ? "現在連不上館方的帳，晚點再來。" : data ? "" : "翻帳本中……", say: msg ? msg.text : "", sum: casNum(list.reduce((a, x) => a + (x.price || 0), 0)),
     mine: list.map(x => Object.assign({}, x, { now: casNum(x.price), was: casNum(x.paid), be: x.breakEven == null ? "" : x.breakEven <= 0 ? CAS_ART.beDone : CAS_ART.be.replace("{n}", x.breakEven) })),
     rules: [CAS_ART.sub, CAS_ART.rule.replace("{perDay}", data ? data.perDay : 3).replace("{holdMax}", data ? data.holdMax : 12).replace("{sellPct}", data ? data.sellPct : 80), `看畫：壹幅壹天領壹次靈感，全部收藏壹天最多 ${NUM.art.viewInspDay} 點。可怕的畫每次都要擲理智。`, data && data.risk || CAS_ART.risk],
-    aucRules: [CAS_AUC.sub, CAS_AUC.rule.replace("{days}", A.closeDays).replace("{hour}", A.closeHour).replace("{lo}", A.floorPct).replace("{hi}", A.ceilPct).replace("{fee}", A.feePct).replace("{age}", A.minAge), "你也可以拍自己的畫：到「我的收藏」點壹幅，按「拿去拍」。"] };
+    aucRules: [CAS_AUC.sub, casAucCryRule(), CAS_AUC.rule.replace("{days}", A.closeDays).replace("{hour}", A.closeHour).replace("{lo}", A.floorPct).replace("{hi}", A.ceilPct).replace("{fee}", A.feePct).replace("{age}", A.minAge), "你也可以拍自己的畫：到「我的收藏」點壹幅，按「拿去拍」。"] };
 }
 // ---------- 拍賣（11-14，shared/casino/auction.js、functions/casino/art.js；決定 0230 起公開喊價：每幅稀有畫壹場、玩家也能拍自己的畫） ----------
 // 資料：NET.call("art", { act: "auctions" }) → { ok, chips, auctions }。動作 bid { id, amt }、list { id: 畫的 id, reserve }、cancel { id: 拍賣的 id } → { ok, lines, chips, rev, view, live }
@@ -176,12 +176,12 @@ async function aucDo(act, body) {
     if (NET.flush) await NET.flush(); // 先把存檔送上去，伺服器才看得到最新的
     const r = await NET.call("art", Object.assign({ act }, body));
     if (r && r.ok) {
-      snd("coin");
+      snd(r.countered ? "bell" : "coin"); // 旅客當場喊得更高：不是好消息，不放金幣聲
       if (r.view) auc = r.view;
       if (r.live) liveAt = Math.max(liveAt, r.live); // 自己這壹下的通知不用再重讀
       dueTimer();
       if (act === "bid") delete aucForm.bid[body.id];
-      aucMsg = { text: (r.lines && r.lines.join("　")) || "", tone: "good" };
+      aucMsg = { text: (r.lines && r.lines.join("　")) || "", tone: r.countered ? "bad" : "good" };
       if (typeof r.chips === "number") setChips(r.chips);
       if (r.rev && (act === "list" || act === "cancel")) { try { await reloadSave(r.rev); } catch (e) { /* 下次存的時候會再讀 */ } }
       if (act !== "bid") quote(); // 拿去拍、取消會改收藏
