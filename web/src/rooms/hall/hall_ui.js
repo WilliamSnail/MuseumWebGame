@@ -91,7 +91,7 @@ function nextFlag(hs) {
 // ---------- 留言簿：三頁 ----------
 export function visitorCard(v) {
   const full = v.full ? `今天的靈感滿 ${NUM.visitorInspDay} 了` : "";
-  return say(v.story ? v.text : `「${v.text}」`, v.crowd ? `散客　${crowdText({ label: v.who, n: v.crowd })}` : v.who, v.gain ? `+${v.gain} 靈感` : full, v.story ? "story" : "");
+  return say(v.story ? v.text : `「${v.text}」`, v.crowd ? `${v.group && v.group !== v.who ? v.who + "・" : ""}散客　${crowdText({ label: v.group || v.who, n: v.crowd })}` : v.who, v.gain ? `+${v.gain} 靈感` : full, v.story ? "story" : "");
 }
 function visitorsPage() {
   const log = P.visitorLog;
