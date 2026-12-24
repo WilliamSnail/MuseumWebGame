@@ -10,7 +10,7 @@ import { bdTile } from "../../../../shared/cellar/board.js";
 import { canvasOf, plane, seeded, texOf } from "./gl_kit.js";
 
 const PX = 112;
-export function makeWax({ s, W, H, imFloor, n = 3, light = false, wx, wz, topOf }) {
+export function makeWax({ s, W, H, imFloor, n = 3, light = false, wx, wz, topOf, turn = (x, z) => [x, z] }) {
   const wax = (x, y) => x >= 0 && y >= 0 && x < W && y < H && bdTile(s, x, y) === "=", cells = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (wax(x, y)) cells.push([x, y]);
   if (!cells.length) return null;
@@ -48,7 +48,7 @@ export function makeWax({ s, W, H, imFloor, n = 3, light = false, wx, wz, topOf 
   // ---------- 倒影 ----------
   const group = new Group(), pairs = new Map(), flip = new Matrix4().makeScale(1, -1, 1); flip.elements[13] = 2 * h0; group.matrixWorldAutoUpdate = false; group.name = "wax";
   const beam = texOf(canvasOf(32, 128, g => { const v = g.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, "#ffd58a"); v.addColorStop(0.35, "#c98a3a"); v.addColorStop(1, "#000"); g.fillStyle = v; g.fillRect(0, 0, 32, 128); const q = g.createLinearGradient(0, 0, 32, 0); q.addColorStop(0, "#000"); q.addColorStop(0.5, "#fff"); q.addColorStop(1, "#000"); g.globalCompositeOperation = "multiply"; g.fillStyle = q; g.fillRect(0, 0, 32, 128); })), beams = new Map();
-  const near = o => cells.some(([x, y]) => Math.abs(o.x - wx(x)) < 1.3 && o.z - wz(y) < 0.8 && o.z - wz(y) > -2.2);
+  const near = o => cells.some(([x, y]) => { const [a, b] = turn(wx(x), wz(y)); return Math.abs(o.x - a) < 1.3 && o.z - b < 0.8 && o.z - b > -2.2; }); // turn：地圖轉了，格子跑到哪
   return {
     base: texOf(base), gloss: texOf(gloss), group,
     uv: (x, y) => [[x / W, 1 - (y + 1) / H], [(x + 1) / W, 1 - (y + 1) / H], [(x + 1) / W, 1 - y / H], [x / W, 1 - y / H]],

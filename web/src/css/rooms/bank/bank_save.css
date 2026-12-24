@@ -33,7 +33,6 @@
 @media (max-width: 760px) {
   .screen.onescreen-room.bank-onescreen .bank-cols.bank-sw { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .bank-sw > .bank-stack { gap: 8px; }
-  .bank-sw-big { font-size: 1.75rem; line-height: 1.2; color: #FFFFFF; font-variant-numeric: tabular-nums; } /* 字級略過：這張卡的主角 */
   .bank-sw-terms { display: grid; gap: 4px; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-page-save .onescreen-main .bank-sw .bank-sw-chips .bk-chip { height: 30px; min-height: 30px; padding: 0 14px; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-sw .bank-sw-acts .btn { height: var(--main-act); min-height: var(--main-act); padding-top: 0; padding-bottom: 0; }
