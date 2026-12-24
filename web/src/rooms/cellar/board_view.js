@@ -15,6 +15,7 @@ import { drawEdge } from "./board_edge.js";
 import { sway } from "./board_hats.js";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
 import { canvasOf, clothCanvas, coverBack, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { machIn } from "../../../../shared/cellar/machine.js";
 import { scStray } from "../../../../shared/cellar/scene.js";
 import { makeWater } from "./board_water.js";
 import { makeWax } from "./board_wax.js";
@@ -52,6 +53,8 @@ const squares = (g, list) => list.forEach(([c, a, w]) => { g.strokeStyle = c; g.
 const frameMark = g => squares(g, [["#120c0a", 8, 10], ["#e8dcc0", 8, 5], ["#120c0a", 25, 8], ["#e8dcc0", 25, 3]]);
 // 壹撞牠就會進去的那格：金色、填壹層很淡的底，看得出是壹塊地，壓在柱子的框上也不會糊在壹起。四個角有斜線，像畫框的接角，跟圓的金圈分得開（美術統籌 12-25）
 const frameLit = g => { g.fillStyle = "rgba(255, 210, 87, .22)"; g.fillRect(8, 8, 112, 112); const miter = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, b]) => { const p = (k, d) => (k ? 128 - d : d); g.moveTo(p(a, 10), p(b, 10)); g.lineTo(p(a, 25), p(b, 25)); }); g.stroke(); }; squares(g, [["#120c0a", 9, 17], ["#120c0a", 25, 9]]); miter("#120c0a", 10); squares(g, [["#ffd257", 9, 9], ["#ffd257", 25, 4]]); miter("#ffd257", 4); };
+// 大畫框掉在地上：四格合起來印壹個大的（四格各印壹個會疊成「井」字）
+const frameBig = g => squares(g, [["#120c0a", 6, 7], ["#e8dcc0", 6, 3], ["#120c0a", 17, 6], ["#e8dcc0", 17, 2]]);
 const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.beginPath(); g.moveTo(-40, -13); g.lineTo(6, -13); g.lineTo(6, -34); g.lineTo(48, 0); g.lineTo(6, 34); g.lineTo(6, 13); g.lineTo(-40, 13); g.closePath(); g.fillStyle = "#ffd257"; g.strokeStyle = "#241208"; g.lineWidth = 7; g.stroke(); g.fill(); };
 
 export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = null, tint: hue = null }) {
@@ -240,7 +243,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     marking = true; marks.clear(); const u = s.units.find(v => v.id === ui.sel && !v.gone);
     const q = -quarter(T.a) * Math.PI / 2; quart = quarter(T.a); peaks().forEach(([x, y, n]) => put(x, y, "up" + n, up(n), 0.94, 1, -T.a));
     // 空畫框前面。跟金圈在同壹格：框貼著格線，金圈在裡面。前面那格是柱子：會擋掉下半截，畫扁壹點、往裡面靠，角才露得出來（有金圈就不畫扁，免得疊在壹起）
-    const gold = new Set(), fronts = () => { (s.front || []).forEach(([x, y]) => { if (ui.snag && ui.snag[0] === x && ui.snag[1] === y) { marks.put("snag", frameLit, wx(x), topOf(x, y), wz(y), 1, 5, 0, 1, true); return; } const hid = bdTile(s, x, y + 1) === "#" && !gold.has(x + "," + y); marks.put("front", frameMark, wx(x), topOf(x, y), wz(y) - (hid ? 0.17 : 0), 0.97, 1, 0, hid ? 0.64 : 1); }); marks.fade(id => id === "front", 0.65); };
+    const gold = new Set(), fell = s.machine && s.machine.down && s.machine.at, fronts = () => { if (fell) { marks.put("big", frameBig, wx(fell[0] + 0.5), topOf(...fell), wz(fell[1] + 0.5), 1.62, 1); marks.fade(id => id === "big", 0.5); } (s.front || []).forEach(([x, y]) => { if (ui.snag && ui.snag[0] === x && ui.snag[1] === y) { marks.put("snag", frameLit, wx(x), topOf(x, y), wz(y), 1, 5, 0, 1, true); return; } if (fell && machIn(s.machine, x, y)) return; const hid = bdTile(s, x, y + 1) === "#" && !gold.has(x + "," + y); marks.put("front", frameMark, wx(x), topOf(x, y), wz(y) - (hid ? 0.17 : 0), 0.97, 1, 0, hid ? 0.64 : 1); }); marks.fade(id => id === "front", 0.65); };
     s.things.filter(t => !t.held && !t.gone && !t.low && !t.seen).forEach(t => put(t.x, t.y, "thing", ring("#eadfc4", 6, [16, 12]), 0.84, 1)); // 還沒看過的東西：虛線圈
     if (s.over) { fronts(); return; }
     const pv = ui.preview;
@@ -299,6 +302,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     for (const [id, m] of handAt) if (on(m, 0.6)) { const t = s.things.find(x => x.id === id); return { thing: t, by: t.held }; }
     const l = lampGroup.children.find(m => m.userData.lamp && on(m, 0.5)); if (l) return { lamp: l.userData.lamp }; // 燈畫得比那壹格高：先問燈，不然會說成後面那壹格的東西
     const p = pick(px, py), t = p && (p.thing || (p.unit && s.things.find(x => x.held === p.unit.id && !x.gone))); if (t && !p.near) return { thing: t, by: t.held || null }; if (p && p.unit && !p.near) return p.unit.side === "foe" ? { foe: p.unit } : null;
+    // 拉桿：站在柱子上，比那壹格高。後面那格現在走得過去的，就還是走過去
+    if (view.machine && !(p && p.can && !p.near)) { const l = view.machine.levers.find(({ g }) => { const [x, y] = at(0, 0, 0, g.getWorldPosition(w)); return Math.abs(px - x) <= cw * 0.5 && py <= y + cw * 0.5 && py >= y - cw * 0.75; }); if (l) return { lever: l.at }; }
     const d = decor.children.find(m => on(m, 0.86)); return d ? { decor: d.userData.art, at: [d.userData.cell.x, d.userData.cell.y] } : null;
   }
 
