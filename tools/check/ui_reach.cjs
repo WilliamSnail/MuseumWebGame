@@ -43,6 +43,7 @@ const EXTRA = [
   { id: "crate:hatpick1", named: HAT_ASK }, { id: "crate:hathome1", named: HAT_ASK }, // 有壹頂剩最後壹次
   { id: "workshop:hats4", as: "workshop:hats4+說明卡", named: HAT_ASK, js: HATCARD("巫師帽", true) }, { id: "workshop:hats:皇冠", as: "workshop:hats+說明卡", named: HAT_ASK, js: HATCARD("皇冠") }, // 別人送的帽子只能修；手機往下捲：挑哪壹頂、修理
   { id: "crate:pick", named: "跟 crate:hatpick 是同一張選隊員，那個多了吊牌（12-24 位子滿了）" },
+  ...["crate:finds", "crate:finds:glove", "crate:finds:torch", "crate:finds:bell", "crate:findpick"].map(id => ({ id, named: "收著的道具：版面跟 crate:board、crate:hatpick 一樣，改到道具時點名量" })),
   { id: "crate:rules", named: "跟 crate+規矩 是同一頁，那個省一半時間（12-24）" }, { id: "crate:rules", as: "crate:rules+帽子", named: HAT_ASK, js: "document.querySelectorAll('.crate-rl .a, .crate-rl .l, .crate-rl .p0, .crate-rl .p1').forEach(e => { e.style.display = 'none'; })" /* 照片從頭照：把上面的藏起來，才照得到那一格 */ },
   ...["crate:hats", "crate:hatsbroke", "crate:hatsdull", "crate:hatspink"].map(id => ({ id, named: HAT_ASK })), // 地下哪些是帽子給的：版面跟 crate:board 一樣，點名才量
   ...[["crate:hatsyou", false], ["crate:hatsfirst", true]].map(([id, on]) => ({ id, named: HAT_ASK, js: HATWAY(on) })), { id: "crate:hatsroll", named: HAT_ASK, js: `(async () => { for (let i = 0; i < 80 && !document.querySelector(".crate-roll-hat"); i++) await new Promise(r => setTimeout(r, 250)); const i = document.querySelector(".crate-roll-hat i"); if (!i || i.offsetHeight > 30) throw new Error("骰子牌的括號斷行了，或沒有出現"); })()` },

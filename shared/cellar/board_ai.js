@@ -3,7 +3,8 @@
 //  同壹份腦袋三個地方用：場景試走（tools/content/scene/scene_play.cjs）、多人模擬、旅客自己動（board_party.js）。改好壹次，三邊壹起變。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { bdAct, bdAt, bdBulk, bdCopy, bdDanger, bdDist, bdFoes, bdGet, bdLit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdTile, bdUs } from "./board.js";
+import { isFind } from "./items.js";
+import { bdAct, bdAt, bdBulk, bdCopy, bdDanger, bdDist, bdEnd, bdFoes, bdGet, bdItems, bdLit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdTile, bdUs } from "./board.js";
 
 // 現在這樣有多好：牠越不安穩越好、自己人不要站在會被打的地方；plan 另外加分
 export function aiScore(s, plan, who) {
@@ -18,6 +19,17 @@ export function aiScore(s, plan, who) {
   if ((plan === "talk" || plan === "mix") && boss && s.ways.some(w => w.kind === "talk" && !w.shut)) v += (boss.known ? 14 : 0) + (boss.heard || 0) * 40;
   if (me.crib && (plan === "talk" || plan === "mix") && boss && bdDist(you, boss) <= NUM.cellarBoard.talkRange) v += 8;
   return v + me.san * 0.8;
+}
+// 有兩樣道具按下去當場看不出好壞，要往後想壹步：
+//   影子：假裝大家都按了結束，看牠們挑完招以後，跟沒有影子差多少（換幾種骰子取平均，不偷看真的那壹種）
+//   多走幾步的：大家再走幾步，可以站得比現在好多少
+function laterGain(s0, s1, plan, who) {
+  let v = 0; for (let i = 1; i <= 3; i++) { const [a, b] = [s0, s1].map(z => { const d = bdCopy(z); d.rng = (d.rng + i * 7919) | 0; d.players.forEach(p => { p.done = p.id !== who; }); bdEnd(d, who); return aiScore(d, plan, who); }); v += b - a; } return v / 3;
+}
+function walkGain(s, plan, who) {
+  let c = bdCopy(s), v = aiScore(c, plan, who); const v0 = v;
+  for (const u of bdUs(s).filter(x => x.owner === who && !x.down)) { let top = null; const cu = bdGet(c, u.id); if (cu.moved) continue; for (const p of bdReach(c, cu)) { const d = bdCopy(c); if (!bdAct(d, who, u.id, { k: "walk", x: p.x, y: p.y }).ok) continue; const n = aiScore(d, plan, who); if (n > v) { v = n; top = d; } } if (top) c = top; }
+  return v - v0;
 }
 // 最值得做的壹件事：[[隊員 id, 動作]…]（走過去＋做事）；沒有值得做的回 null。
 //   o：{ who 誰的隊員, plan push｜find｜talk｜mix, noise 亂數多少（像普通玩家）, rnd, helper 旅客：不搶著收尾、不碰牠缺的東西, nopush 這場他反對推：推、撞都不做, nobag 不用他包包裡的道具, like 有人叫他做的事 { 動作: 多給幾分 } }
@@ -47,6 +59,12 @@ export function aiStep(s, o) {
   if (me && bag.length && !me.down && !(s.mode === "turn" && me.acted && !bdBulk(s, who))) for (const p of [null].concat(s.mode === "turn" && me.moved ? [] : bdReach(s, me))) {
     let c = s; const seq = []; if (p) { c = bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!bdAct(c, who, me.id, a).ok) continue; seq.push([me.id, a]); } if (c.over) continue;
     for (const item of bag) {
+      if (isFind(item)) { // 收著的：影子只試牠們附近的格子，拉人的每壹隻、每壹格都試
+        const q = bdItems(c, who, me.id).find(z => z.item === item); if (!q || !q.ok || s.mode !== "turn" && item !== "glove") continue; const foes = bdFoes(c), near = z => Math.min(...foes.map(f => bdDist(f, { x: z[0], y: z[1] })));
+        const at = item === "glove" ? q.tos.flatMap(to => q.land.map(([x, y]) => ({ to, x, y }))) : item === "torch" ? q.cells.slice().sort((a, b) => near(a) - near(b)).slice(0, 5).map(([x, y]) => ({ x, y })) : [{}];
+        for (const x of at) { const a = Object.assign({ k: "item", item }, x), d = bdCopy(c); if (!bdAct(d, who, me.id, a).ok) continue; keep(d, seq.concat([[me.id, a]]), item === "torch" ? laterGain(c, d, plan, who) : item === "bell" ? walkGain(d, plan, who) - walkGain(c, plan, who) : 0); }
+        continue;
+      }
       const at = item === "bucket" ? bdFoes(c).map(f => ({ x: f.x, y: f.y })) : item === "nightlight" ? bdUs(c).filter(v => !bdLit(c, v.x, v.y)).map(v => ({ x: v.x, y: v.y })) : item === "crib" ? [{}] : bdUs(c).map(v => ({ to: v.id }));
       for (const x of at) { const a = Object.assign({ k: "item", item }, x), d = bdCopy(c); if (bdAct(d, who, me.id, a).ok) keep(d, seq.concat([[me.id, a]])); }
     }
