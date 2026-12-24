@@ -128,6 +128,7 @@
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npm run dev -- --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |
 | 地下（單人）自動試玩、亂按切走實測（先開 dev server）。`--scene home` 從木箱頁把列出來的每個地方都走一遍，小房間和試煉也走到「回到地面」 | `node tools/check/crate_bot.cjs --port 5173`、`node tools/check/crate_abuse.cjs --port 5173` |
+| 地下哪些格子在手機上點不到（高的東西擋住後面那格）：每一格掃 81 點，列出 0 點的（先開 dev server；不寫 `--scene` ＝底圖、常設場景、排好的每日場景全部） | `node tools/check/crate_pick.cjs --port 5173` |
 | 在線狀態實測：另開分頁再關掉、在賭場、登出、最後一個分頁關掉，看隊友的名單對不對（先開模擬器和兩個帳號） | `node tools/check/presence_check.cjs --port 5393 --users 甲,乙` |
 | 地下重造幾個人一起玩：真的開兩個瀏覽器，邀請、準備、進場、打完，比對兩邊狀態一不一樣，順便量別人多久看到、照圖（先開模擬器、備帳號，檔頭有寫） | `node tools/check/crate_party.cjs --port 5507 --users 甲,乙 [--npc 1] [--fake-npc 3] [--case reload（各種狀況，清單在 crate_party_cases.cjs）] [--quit 2] [--idle 1]` |
 | 帽子的兩人實測：說明卡、換帽子、送人、兩人融合（一個人的存檔還是舊的）、一起下去磨帽子、走到一半離開 | `npm run cloud -- mid --screens 帽子兩人,帽子下去,帽子離開`；本機照 `tools/check/hat_party.cjs` 檔頭 |
