@@ -121,6 +121,12 @@ T("看結果不會動到真的場；鈕：壓得到牠幾隻、扣幾點、會�
   const mid = shelf({}, { p1: [3, 3], f: [0, 0], you: [1, 3] }), md = slot(mid); assert.deepStrictEqual(JS([md.x, md.y, md.ours]), [4, 3, 0], "兩座都沒壓到牠：先給不會壓到自己人的");
   const two = shelf({}, { p1: [3, 3], f: [6, 3] }), t = slot(two); assert.deepStrictEqual(JS([t.x, t.y, t.hits, t.many]), [4, 3, 1, true]); const pick = slot(two, "p1", G.bdLeverId(A)); assert.deepStrictEqual(JS([pick.x, pick.y, pick.hits]), [2, 3, 0], "點了哪座就是哪座");
 });
+T("先看得到哪裡連得起來：每壹邊會倒到哪幾格；撞開會把牠撞進連著倒的那格，鈕會寫；只壓到小的，寫得出來", () => {
+  const s = shelf(), w = G.bdShelfWays(s, 0); assert.deepStrictEqual(JS(w.find(v => v.dir[0] === 1).cells), [[3, 3, 0], [5, 3, 1], [6, 3, 1]]); assert.strictEqual(w.length, 4); assert.deepStrictEqual([...G.bdRows(s)].sort(), ["0,3", "1,3", "5,3", "6,3"]);
+  const t = shelf({}, { p1: [5, 1], f: [5, 2] }), o = slot(t); assert.deepStrictEqual(JS([o.k, o.ok, o.shade]), ["shove", true, "in"]); act(t, "p1", { k: "shove", to: "f" }); assert.deepStrictEqual(JS([G.bdGet(t, "f").x, G.bdGet(t, "f").y]), [5, 3]); assert.strictEqual(slot(shelf({}, { p1: [0, 4], f: [1, 4] })).shade, "", "沒撞進去的不寫");
+  pull(s, "p1", A); assert.strictEqual(G.bdRows(s).size, 0, "倒過就連不起來了"); assert.deepStrictEqual(JS(G.bdShelfWays(s, 0)), []); const q = shelf(); q.settled = true; assert.strictEqual(G.bdRows(q).size, 0);
+  const z = shelf({}, { f: [5, 3] }), f = G.bdGet(z, "f"); z.units.push(Object.assign(structuredClone(f), { id: "m", minion: true, x: 6 })); assert.deepStrictEqual(JS([slot(z).foe, slot(z).small, slot(z).hits]), ["f", false, 2], "壹起壓到：說主要的"); f.x = 0; f.y = 0; assert.deepStrictEqual(JS([slot(z).foe, slot(z).small]), ["m", true]);
+});
 T("書架放得對不對：左右對調、不能放東西的格子、會倒到牠開場的位置擋得住", () => {
   const m = { kind: "shelf", at: SH }, b = more => Object.assign({ map: smap(), high: flat().map(r => r.replace(/\./g, "0")), machine: m, lamps: [], decor: [], foes: [[3, 1]], puts: [[1, 2]], goal: [3, 1] }, more), says = more => G.machErrors(b(more)).map(e => e.t).join("｜"); assert.strictEqual(says({}), ""); assert.deepStrictEqual(JS(G.machFlip(m, 7).at), [[4, 3], [2, 3], [3, 5]]);
   assert.match(says({ foes: [[3, 2]] }), /書架會倒到牠開場的位置 3,2/); assert.match(says({ puts: [[0, 3]] }), /東西的位置 0,3/); assert.match(says({ lamps: [[6, 3]] }), /燈、擺設/); assert.match(says({ decor: [["oval", 2, 3]] }), /燈、擺設/); assert.match(says({ map: flat() }), /要寫成柱子/); assert.match(says({ machine: { kind: "shelf", at: [[2, 3], [2, 3]] } }), /不能重複/);
