@@ -18,6 +18,7 @@ import { casFill, casNum } from "../casino/core.js";
 import { casLoanView } from "../casino/wallet.js";
 import { casBondHeld, casBondView } from "./bond.js";
 import { casStockValue, casStockViewAll } from "../stock/out.js";
+import { casInFairShift } from "../stock/in.js";
 import { casCopyShift, casCopyWorth } from "../casino/copy.js";
 import { casMfWorth } from "./house_fund.js";
 import { casNpcToday } from "../npc/spend.js";
@@ -188,8 +189,11 @@ export function casNetWorth(w, house) {
   return N(w.chips) + casCopyWorth(w, house) + casMfWorth(w, house) + casBankHeld(w) + casBondHeld(w) + N(w.bond && w.bond.iou) + stock + N(w.fx && w.fx.hold) + N(w.gs && w.gs.hold) + N(w.auc && w.auc.hold) + x.levMargin + x.gsValue + cbkFxa(w, house) - owe;
 }
 // 算法改了（決定 0214）：這個人的淨值跟舊算法差多少。總值走勢換算法那壹次用（net_hist.js）。池子水位關著（決定 0161），再打開時每個人的起點 base 要照新算法重設
-export const casNetShift = (w, house) => (w && house ? casMfWorth(w, house) + casCopyShift(w, house) : 0);
-export const CAS_NET_V = 2; // 淨值算法的版本：再改就加 1，上面那個差也要跟著換
+// 決定 0232 這次的差：館內股照市價 − 照合理價。走勢不重來，換的那天記下這個數，今日變動不算它
+export const casNetShift = (w, house) => (w && house ? casInFairShift(w, house) : 0);
+// 決定 0214 那次的差：只給還沒換過第 2 版的人（net_hist.js 讓他的線重新開始）
+export const casNetShiftV2 = (w, house) => (w && house ? casMfWorth(w, house) + casCopyShift(w, house) : 0);
+export const CAS_NET_V = 3; // 淨值算法的版本：再改就加 1，上面那個差也要跟著換
 const plRound = v => Math.round(v * 10000) / 10000;
 // 收到資助的人壹進來：莊家文件 house.pool 還沒有就建（起點 base ＝ 這一刻的淨值，水位在 start）。回傳有沒有新建
 // 決定 0143：水位看好幾個人合計賺的（house.pool.who ＝ { uid: { base 上壹次日報的淨值, e 累計賺的 } }）；第壹位建池子，之後收到資助的人壹進來加進 who（起點是那一刻的淨值，收到的款已經在裡面）

@@ -732,7 +732,7 @@ export function go(name, params = {}, opts = {}) {
   const pm = UI.pendingMake;
   if (pm && !pm.done && P) {
     pm.done = true;
-    const r = finishMake(P, pm.pick, { natural: pm.natural, spent: pm.spent, pushed: pm.pushed, fusion: pm.fusion || null });
+    const r = finishMake(P, pm.pick, { natural: pm.natural, spent: pm.spent, pushed: pm.pushed, fusion: pm.fusion || null, hat: pm.hat });
     noteCraft();
     later(() => { note(`你離開前，作品已經做好放進收藏了：${describePepe(r.pick, { failed: r.failed }).full}`); showEvents(r.events); }, 300);
   }

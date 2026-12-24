@@ -7,26 +7,31 @@
 //
 //  存檔
 //    「有幾頂」看原本的地方：手上看 P.limited.stock[帽子名]，頭上看 P.pepes[長相].n。
-//    「哪壹頂、剩多少」看 P.hats ＝ { seq: 用到幾號, list: [{ id, hat 帽子名, d 剩幾 %, on 戴在哪個長相頭上（null＝手上） }], v: 1（送過初始帽子） }
+//    「哪壹頂、剩多少」看 P.hats ＝ { seq: 用到幾號, list: [{ id, hat 帽子名, d 剩幾 %, on 戴在哪個長相頭上（null＝手上）, last: 1（剩最後壹次，只有九頂會有） }], v: 1（送過初始帽子） }
 //    兩邊對不上的時候，照「有幾頂」的（hatBox 每次先對帳）：
 //      手上少記的補壹筆 100%；多記的拿掉（還開著舊網頁的人用掉了）。
 //      頭上少記的不補，讀的時候當 NUM.hats.old（以前做的佩佩）；多記的拿掉（那隻被送走了，帽子已經跟著走，退回手上會多出壹頂）。
 //    所以舊網頁、退回舊版都不會讓帽子不見。是博物館的（不在 VISITOR_KEYS 裡）。
 //
-//  帽子總數（手上＋頭上）只有這幾條會變：造（+1）、解開（+1）、打開那天送（+1）、九頂再拿到（+1）、簽到和特展又拿到同壹頂（+1）、送走（−1）、收到（+1）。做、融合、做壞、修都不變。
+//  剩最後壹次（只有九頂鴨舌帽，翊文 12-24）：剩 1～NUM.hats.last % 的花帽布還能做最後壹隻。做完記 last: 1，d 記成 HAT_ONCE（不是 0，還有本事）。
+//    在地下用出壹招就壹定壞（hatSpend）；不能再拿來做；可以換給別隻戴；不算「還能用」（hatAlive），所以再做到那件事會多壹頂新的，這頂留著。
+//
+//  帽子總數（手上＋頭上）只有這幾條會變：造（+1）、解開（+1）、打開那天送（+1）、九頂再拿到（+1）、簽到和特展又拿到同壹頂（+1）、送走（−1）、收到（+1）。做、融合、做壞、修、換帽子（hatswap.js）都不變。
 //
 //  isCapMat(name)            是不是九頂鴨舌帽      isUsedHat(name)  做壹隻要不要用掉壹頂
 //  hatOfKey(key)             這個長相戴什麼
 //  newHats()／fixHats(H, keyFix, nameFix)／hatLoad(P)   新存檔、讀檔整理、對帳和打開那天送壹頂
 //  hatList(P, hat)           畫面用：這種帽子的每壹頂，手上的在前面。壹頂壹筆：
-//      { id（0＝以前做的，還沒編號）, hat, d 剩幾 %, on 誰戴著（長相；null＝手上）, fix 能不能修（帽布或帽扣有壹種夠就能）, why 不能修的原因（可以是空字串）, never 永遠不能修（九頂）, to 拿來做新的剩幾 %（不夠是 null） }
+//      { id（0＝以前做的，還沒編號）, hat, d 剩幾 %, on 誰戴著（長相；null＝手上）, fix 能不能修（帽布或帽扣有壹種夠就能）, why 不能修的原因（可以是空字串）, never 永遠不能修（九頂）, to 拿來做新的剩幾 %（不夠、要看 again 的是 null）,
+//        last 剩最後壹次（不要寫 %）, again 花帽布還能做最後壹隻 { cloth 要幾塊, ok 夠不夠 }，不行是 null }
+//  hatHand(P)                畫面用：手上的全部帽子，不分種類（背包、換帽子）。每筆格式同上，壞了的也列，剩最少的排前面；不用記的（不戴、棒球帽）不列
 //  hatOf(P, key)             畫面用：這隻頭上那頂，格式同上；沒戴、不用記的回 null。長得壹樣的有好幾隻時是最完整的那頂（帶下地下、送人都是這頂）
 //  hatAfter(d)               拿來做新的以後剩幾 %（85 → 35）；不夠做回 null
 //  hatMendCost(P, n)         修 n 頂，兩種各要多少 { cloth, clasp }，每種 { need 要幾個, have 手上幾個, short 還差幾個, ok 夠不夠 }
-//  hatsInHand(P, hat)        手上的，剩最少的排前面 [{ id, d }]
-//  hatsOnHead(P, key)        這個長相頭上的，剩最多的排前面 [{ id（0＝還沒有編號）, d }]
+//  hatsInHand(P, hat)        手上的，剩最少的排前面 [{ id, d, last（是才有） }]
+//  hatsOnHead(P, key)        這個長相頭上的，剩最多的排前面 [{ id（0＝還沒有編號）, d, last（是才有） }]
 //  hatCount(P, hat)          { hand 手上幾頂, worn 幾隻戴著 }
-//  hatFor(P, hat, id)        做新的要用哪壹頂：指定的，不然用剩最少但還夠的；沒有回 null
+//  hatFor(P, hat, id)        做新的要用哪壹頂：指定的，不然用剩最少但還夠的（要花帽布的排最後）；沒有回 null
 //  hatWhy(P, hat)            現在不能拿來做的原因；可以做回空字串（九頂的用 caps.js 的 capOut）
 //  hatReach(P, hat)          這頂弄不弄得到：不用耗的、手上有、造得出來、已經有佩佩戴著（委託出題用）
 //  hatNeed(P, hat)           造壹頂要什麼 { cloth, clasp, swap 幾個帽扣用帽布抵, ok, why }；不能造的回 null
@@ -35,7 +40,7 @@
 //  mendHat(P, id, on, by)    修壹頂 { ok, reason, hat, id, from, paid }。頭上沒有編號的（id 0）要給 on（長相）
 //  mendHats(P, list, by)     壹次修好幾頂，要嘛全修、要嘛都不動。list：hatList、hatOf 給的那幾筆。滿的、不能修的跳過。{ ok, reason（哪壹種差幾個）, by, short, n, paid, fixed: [{ hat, id, from }] }
 //      by："cloth" 用帽布（沒寫就是這個）、"clasp" 用帽扣。只扣選的那種，不夠就不修，不會自己換成另壹種
-//  hatAdd／hatUse／hatTake／hatGot／hatOpened／hatRefill   給別的規則叫的：多壹頂、做好戴上、送走、收到、解開、九頂補滿
+//  hatAdd／hatUse／hatTake／hatGot／hatShift／hatOpened／hatRefill／hatSpend   給別的規則叫的：多壹頂、做好戴上、送走、收到、換帽子、解開、九頂補滿、剩最後壹次的用掉
 // ================================================================
 import { LIMITED_ITEMS, NUM, PEPE_PARTS } from "../core/config.js";
 
@@ -45,6 +50,8 @@ export const HAT_MATS = { cloth: "hm:帽布", clasp: "hm:帽扣" }; // 放在背
 const hatsIsBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const hatsOff = P => !P || P.mode === "free"; // 自由模式：不用素材、不記
 const hatsPct = d => Math.max(0, Math.min(100, Math.round(d)));
+const HAT_ONCE = 1; // 剩最後壹次的 d。留 1：忘了看 last 的地方也還當牠有本事，磨壹次就是 0
+const hatMark = (o, last) => (last ? Object.assign(o, { last: true }) : o);
 
 export const isCapMat = opt => LIMITED_ITEMS.some(x => x.from === "deed" && x.opt === opt);
 export const isUsedHat = name => isCapMat(name) || (NUM.hats.open && HATS_ALL.includes(name) && !NUM.hats.free.includes(name));
@@ -60,7 +67,7 @@ export function fixHats(H, keyFix = k => k, nameFix = n => n) {
     if (!hatsIsBox(x) || !Number.isInteger(x.id) || x.id < 1 || seen[x.id] || !Number.isFinite(x.d)) return;
     const on = typeof x.on === "string" && x.on ? keyFix(x.on) : null, hat = on ? hatOfKey(on) : nameFix(x.hat);
     if (!HATS_ALL.includes(hat)) return;
-    seen[x.id] = 1; out.list.push({ id: x.id, hat, d: hatsPct(x.d), on });
+    seen[x.id] = 1; out.list.push(Object.assign({ id: x.id, hat, d: hatsPct(x.d), on }, x.last && x.d > 0 && isCapMat(hat) ? { last: 1 } : {}));
     out.seq = Math.max(out.seq, x.id);
   });
   if (Number.isInteger(H.seq) && H.seq > out.seq) out.seq = H.seq;
@@ -73,7 +80,7 @@ function hatStock(P) {
   return P.limited.stock;
 }
 const hatsWorn = (P, key) => { const e = P.pepes && P.pepes[key]; return e ? e.n || 1 : 0; };
-function hatNew(H, hat, d, on) { const x = { id: ++H.seq, hat, d: hatsPct(d), on }; H.list.push(x); return x; }
+function hatNew(H, hat, d, on, last) { const x = { id: ++H.seq, hat, d: hatsPct(d), on }; if (last) x.last = 1; H.list.push(x); return x; }
 // 先對帳再用（檔頭「兩邊對不上的時候」）
 function hatBox(P) {
   if (!hatsIsBox(P.hats) || !Array.isArray(P.hats.list) || !Number.isInteger(P.hats.seq)) P.hats = fixHats(P.hats);
@@ -97,11 +104,11 @@ export function hatLoad(P) {
 // ---------- 看 ----------
 export function hatsInHand(P, hat) {
   if (hatsOff(P)) return [];
-  return hatBox(P).list.filter(x => x.on === null && x.hat === hat).map(x => ({ id: x.id, d: x.d })).sort((a, b) => a.d - b.d || a.id - b.id);
+  return hatBox(P).list.filter(x => x.on === null && x.hat === hat).map(x => hatMark({ id: x.id, d: x.d }, x.last)).sort((a, b) => a.d - b.d || a.id - b.id);
 }
 export function hatsOnHead(P, key) {
   if (hatsOff(P) || !isUsedHat(hatOfKey(key))) return [];
-  const own = hatBox(P).list.filter(x => x.on === key).map(x => ({ id: x.id, d: x.d }));
+  const own = hatBox(P).list.filter(x => x.on === key).map(x => hatMark({ id: x.id, d: x.d }, x.last));
   for (let i = own.length, n = hatsWorn(P, key); i < n; i++) own.push({ id: 0, d: NUM.hats.old });
   return own.sort((a, b) => b.d - a.d || b.id - a.id);
 }
@@ -110,8 +117,15 @@ export function hatCount(P, hat) {
   return { hand: (P.limited && P.limited.stock && P.limited.stock[hat]) || 0, worn: Object.keys(P.pepes || {}).reduce((n, k) => n + (hatOfKey(k) === hat ? hatsWorn(P, k) : 0), 0) };
 }
 const hatWear = () => (NUM.hats.open ? NUM.hats.make : 0); // 還沒打開：做新的不磨
+export const hatAfter = d => (d >= hatWear() ? hatsPct(d - hatWear()) : null);
+// 拿這壹頂做壹隻：{ to 做完剩幾 %, last 做完是不是剩最後壹次, cloth 要幾塊帽布 }；不能做回 null。x：{ d, last }
+function hatPlan(hat, x) {
+  if (NUM.hats.open && isCapMat(hat) && x.d <= NUM.hats.last) return x.last || x.d <= 0 ? null : { to: HAT_ONCE, last: true, cloth: NUM.hats.lastCloth };
+  const to = hatAfter(x.d);
+  return to === null ? null : { to, last: false, cloth: 0 };
+}
 export function hatFor(P, hat, id) {
-  const list = hatsInHand(P, hat).filter(x => x.d >= hatWear());
+  const cloth = hatHave(P).cloth, need = x => hatPlan(hat, x).cloth, list = hatsInHand(P, hat).filter(x => hatPlan(hat, x) && need(x) <= cloth).sort((a, b) => need(a) - need(b));
   return (id && list.find(x => x.id === id)) || list[0] || null;
 }
 
@@ -179,14 +193,17 @@ export function mendHat(P, id, on, by = "cloth") {
   return r.ok ? Object.assign({ ok: true, paid: r.paid }, r.fixed[0]) : { ok: false, reason: r.reason };
 }
 // ---------- 畫面用（掛吊牌，翊文 12-24 選的） ----------
-export const hatAfter = d => (d >= hatWear() ? hatsPct(d - hatWear()) : null);
 function hatRow(P, x, hat, on) {
-  const c = hatMendCost(P, 1), why = hatNoFix({ hat, d: x.d }) || (c.cloth.ok || c.clasp.ok ? "" : `${hatShort(c, "cloth")}；${hatShort(c, "clasp")}`);
-  return { id: x.id, hat, d: x.d, on, fix: !why, why, never: isCapMat(hat), to: hatAfter(x.d) };
+  const c = hatMendCost(P, 1), p = hatPlan(hat, x), why = hatNoFix({ hat, d: x.d }) || (c.cloth.ok || c.clasp.ok ? "" : `${hatShort(c, "cloth")}；${hatShort(c, "clasp")}`);
+  return { id: x.id, hat, d: x.d, on, fix: !why, why, never: isCapMat(hat), to: p && !p.last ? p.to : null, last: !!x.last, again: p && p.last ? { cloth: p.cloth, ok: hatHave(P).cloth >= p.cloth } : null };
 }
 export function hatList(P, hat) {
   const worn = hatsOff(P) || !isUsedHat(hat) ? [] : Object.keys(P.pepes || {}).filter(k => hatOfKey(k) === hat);
   return hatsInHand(P, hat).reverse().map(x => hatRow(P, x, hat, null)).concat(...worn.map(k => hatsOnHead(P, k).map(x => hatRow(P, x, hat, k))));
+}
+export function hatHand(P) {
+  if (hatsOff(P)) return [];
+  return hatBox(P).list.filter(x => x.on === null && isUsedHat(x.hat)).sort((a, b) => a.d - b.d || HATS_ALL.indexOf(a.hat) - HATS_ALL.indexOf(b.hat) || a.id - b.id).map(x => hatRow(P, x, x.hat, null));
 }
 export function hatOf(P, key) { const x = hatsOnHead(P, key)[0]; return x ? hatRow(P, x, hatOfKey(key), key) : null; }
 
@@ -198,40 +215,58 @@ export function hatAdd(P, hat, d = 100) {
   stock[hat] = (stock[hat] || 0) + 1;
   return hatNew(H, hat, d, null);
 }
-// 做好壹隻，把手上這壹頂戴上去，照「做新的」磨。佩佩放進收藏以後才叫（finishMake）
+// 做好壹隻，把手上這壹頂戴上去，照「做新的」磨；最後壹隻的帽布也在這裡付。佩佩放進收藏以後才叫（finishMake），id 是 hatFor 給的
 export function hatUse(P, id, key) {
-  const x = hatBox(P).list.find(y => y.id === id && y.on === null), stock = hatStock(P);
-  if (!x || hatOfKey(key) !== x.hat) return null;
+  const x = hatBox(P).list.find(y => y.id === id && y.on === null), stock = hatStock(P), p = x && hatOfKey(key) === x.hat ? hatPlan(x.hat, x) : null;
+  if (!p || hatHave(P).cloth < p.cloth) return null;
+  hatsPay(P, { cloth: p.cloth });
   if (--stock[x.hat] < 1) delete stock[x.hat];
-  x.on = key; x.d = hatsPct(x.d - hatWear());
-  return { id, d: x.d };
+  x.on = key; x.d = p.to; if (p.last) x.last = 1;
+  return { id, d: x.d, last: p.last, cloth: p.cloth };
 }
-// 送走壹隻，帽子跟著走：最完整的那頂。佩佩從收藏拿掉以前叫（takeGift）。回傳剩幾 %；不用記的帽子回 null
+// 換帽子搬帽子（hatswap.js）：from 頭上那頂 off（{ id }，0 是還沒編號的；null＝沒有要拿下來的）回手上，手上的 id 戴到 to 頭上（0＝不用記的帽子）。不磨。
+// 佩佩搬家以前叫：先對壹次帳，之後到佩佩搬好以前都不能再對（頭上的會被當成多記的拿掉）
+export function hatShift(P, from, off, id, to) {
+  if (hatsOff(P)) return;
+  const H = hatBox(P), stock = hatStock(P), on = id ? H.list.find(x => x.id === id && x.on === null) : null;
+  const x = !off ? null : off.id ? H.list.find(y => y.id === off.id && y.on === from) : hatNew(H, hatOfKey(from), NUM.hats.old, from);
+  if (x) { x.on = null; stock[x.hat] = (stock[x.hat] || 0) + 1; }
+  if (on) { on.on = to; if (--stock[on.hat] < 1) delete stock[on.hat]; }
+}
+// 送走壹隻，帽子跟著走：最完整的那頂。佩佩從收藏拿掉以前叫（takeGift）。回傳 { d 剩幾 %, last 剩最後壹次 }；不用記的帽子回 null
 export function hatTake(P, key) {
   const x = hatsOnHead(P, key)[0];
   if (!x) return null;
   if (x.id) P.hats.list = P.hats.list.filter(y => y.id !== x.id);
-  return x.d;
+  return { d: x.d, last: !!x.last };
 }
 // 收到壹隻。佩佩放進收藏以後才叫（putGift）。信裡沒寫剩多少的（以前寄的）不記，讀的時候當 NUM.hats.old
-export function hatGot(P, key, d) {
+export function hatGot(P, key, d, last) {
   if (hatsOff(P) || !isUsedHat(hatOfKey(key)) || !Number.isFinite(d)) return;
-  hatNew(hatBox(P), hatOfKey(key), d, key);
+  hatNew(hatBox(P), hatOfKey(key), d, key, last && d > 0 && isCapMat(hatOfKey(key)));
 }
 // 解開壹頂的當下送壹頂。九頂的由 caps.js 給
 export function hatOpened(P, hat) {
   if (NUM.hats.open && !isCapMat(hat)) for (let i = 0; i < NUM.hats.unlock; i++) hatAdd(P, hat);
 }
-// 九頂再拿到：有 0% 的就補滿壹頂（手上的先），沒有才多壹頂。都還能用的時候 caps.js 不會叫
+// 九頂再拿到：有 0% 的就補滿壹頂（手上的先），沒有才多壹頂（剩最後壹次的不補，留著）。都還能用的時候 caps.js 不會叫
 export function hatRefill(P, hat) {
   const old = NUM.hats.open ? hatBox(P).list.filter(x => x.hat === hat && x.d <= 0).sort((a, b) => (a.on === null ? 0 : 1) - (b.on === null ? 0 : 1))[0] : null;
-  if (old) { old.d = 100; return old; }
+  if (old) { old.d = 100; delete old.last; return old; }
   return hatAdd(P, hat);
 }
-// 還能用幾頂（0% 的不算）：九頂「都壞了才能再拿」看這個。只看手上的話，戴上去就能壹直拿
+// 剩最後壹次的，在地下用出壹招（或壹直有的本事走完壹場）：壹定壞，不擲機會。不是剩最後壹次的回 null。地下的磨損（還沒做）叫；回的格式就是結算 got.worn 的壹筆（ui_hat.js 的 hatWorn 收的）
+export function hatSpend(P, id) {
+  const x = hatsOff(P) ? null : hatBox(P).list.find(y => y.id === id && y.last);
+  if (!x) return null;
+  const from = x.d;
+  x.d = 0; delete x.last;
+  return { name: x.hat, from, to: 0, last: true, noFix: true };
+}
+// 還能用幾頂（0%、剩最後壹次的不算）：九頂「都壞了才能再拿」看這個。只看手上的話，戴上去就能壹直拿
 export function hatAlive(P, hat) {
   if (hatsOff(P)) return Infinity;
-  const hand = hatsInHand(P, hat).filter(x => x.d > 0).length;
+  const fit = x => x.d > 0 && !x.last, hand = hatsInHand(P, hat).filter(fit).length;
   if (!NUM.hats.open) return hand; // 還沒打開：照舊，用掉就能再拿
-  return Object.keys(P.pepes || {}).filter(k => hatOfKey(k) === hat).reduce((n, k) => n + hatsOnHead(P, k).filter(x => x.d > 0).length, hand);
+  return Object.keys(P.pepes || {}).filter(k => hatOfKey(k) === hat).reduce((n, k) => n + hatsOnHead(P, k).filter(fit).length, hand);
 }

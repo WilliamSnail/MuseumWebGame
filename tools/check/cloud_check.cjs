@@ -33,6 +33,11 @@ const PLAYS = {
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
 };
 const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
+// 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量（12-24 全部跑：第 6 台 24 分鐘被停掉；最慢那台比平均慢約壹成五）
+const SEC = 62, LONG = 21, TOP = 13; // 超過 LONG 分鐘才多開一台（13 台平均約 20 分鐘，壓不到 20 以下）；全部的流程同時只有 20 台，最多開到 TOP
+// 所有檢查共用 SLOTS 個位子（browser-check.yml 用 slot 排隊）：GitHub 免費帳號同時 20 台，剩下 5 台留給部署和 CI（12-24：部署排在 8 個檢查後面）
+const SLOTS = 15, slotted = (jobs, run) => jobs.map((j, i) => Object.assign({ slot: (run * MAX + i) % SLOTS }, j));
+const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
@@ -44,11 +49,13 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   }
   if (kind === "mid") return midPlan(want);
   const all = kind === "ui" ? uniq(require("./ui_check.cjs").SCREENS.filter(s => !s.needLogin).map(s => s.id)) : [];
-  const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => !want || want.includes(s.id) || want.includes(R.keyOf(s))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
+  const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => (!want && !s.named) || (want && (want.includes(s.id) || want.includes(R.keyOf(s))))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
   if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
   const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => (want ? want.includes(k) : !k.includes(":"))).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
-  return (rest.length ? deal(rest, Math.min(most, max - mark.length), heavy) : []).map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
+  let n = Math.min(most, max - mark.length), parts = rest.length ? deal(rest, n, heavy) : [];
+  while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG)) parts = deal(rest, ++n, heavy);
+  return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤和 WALKS 裡的＝crate_party 那支，其他是 ui_reach_mid 的組名。
 // WALKS：兩個帳號真的走一遍，不量按鈕。{ 名字: [crate_party 的 --case, 照片資料夾, 其他選項] }；要加新的走法，在這裡加一行，MID 再寫名字
@@ -139,7 +146,7 @@ function sum(kind, dir, want) {
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
-const WAIT_MIN = 45, FLAGS = ["--screens", "--sizes", "--photos"];
+const WAIT_MIN = 120, FLAGS = ["--screens", "--sizes", "--photos"]; // 別人也在跑的時候要排位子，等久一點
 // 不認得的選項就停：以前寫錯會照樣送出去跑，還會把同一個分支正在跑的那次取消（12-24）
 const odd = argv => argv.slice(1).filter(x => x.startsWith("--") && !FLAGS.includes(x));
 function local(argv) {
@@ -165,7 +172,7 @@ function local(argv) {
 }
 async function main() {
   const [a, ...rest] = process.argv.slice(2), E = process.env;
-  if (a === "plan") { const j = plan(E.KIND, E.SCREENS, E.SIZES); console.log(`jobs=${JSON.stringify(j)}\nn=${j.length}`); return 0; }
+  if (a === "plan") { const j = plan(E.KIND, E.SCREENS, E.SIZES); console.log(`jobs=${JSON.stringify(slotted(j, +E.GITHUB_RUN_NUMBER || 0))}\nn=${j.length}`); return 0; }
   if (a === "run") return run(JSON.parse(E.JOB));
   if (a === "sum") {
     const r = sum(E.KIND, OUT, +E.N), log = console.log, L = [...r.lines]; console.log = (...x) => L.push(...x.join(" ").split("\n")); if (r.rows.length) require("./ui_reach.cjs").print(r.rows); console.log = log;
@@ -173,5 +180,5 @@ async function main() {
   }
   return local([a, ...rest]);
 }
-module.exports = { plan, deal, sum, odd, SAFE, limit: MAX };
+module.exports = { plan, deal, sum, odd, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, TOP };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });
