@@ -565,6 +565,7 @@ function checkClash(files, read = defaultRead) {
   for (const f of files.filter(x => /^web\/src\/.+\.js$/.test(x))) {
     const src = read(f), hit = (name, at) => { if (own.has(name) && !CLASH_OK.has(name)) bad.push(`${f}:${src.slice(0, at).split("\n").length}：樣式名字「${name}」跟 ${own.get(name)} 的 .${name} 撞名（那邊會改位置），換一個有前綴的`); };
     for (const m of src.matchAll(/"((?: [a-z][\w-]*)+)"/g)) m[1].trim().split(/\s+/).forEach(n => hit(n, m.index));
+    for (const m of src.matchAll(/[(,] ?"([a-z][\w-]*(?: [a-z][\w-]*)+)"/g)) m[1].split(" ").slice(1).forEach(n => hit(n, m.index)); // 當參數傳進去的：seat(tag, "wait ask")（12-24 地下的位子）
     for (const m of src.matchAll(/classList\.(?:add|toggle)\("([\w-]+)"/g)) hit(m[1], m.index);
   }
   return bad;
