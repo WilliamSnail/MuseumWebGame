@@ -11,6 +11,7 @@ import { plannerSay, plannerToday } from "../../../../shared/casino/planner.js";
 import { copyNeed, openFundPage } from "./bank_copy.js";
 import { prospectusBtn } from "./bank_prospectus.js";
 import { openRisk, riskLoad, riskMine } from "./bank_risk.js";
+import { PLANNER_FACE, PLANNER_FACE_S } from "./bank_planner_face.js";
 
 const nick = () => (NET && NET.me && NET.me.nick) || "館友";
 const fundShort = n => `${n} 基金`; // 清單用的短名（基金名字格式放 shared 之後，改成讀那裡的）
@@ -56,11 +57,11 @@ export function openPlanner(debt) {
       prospectusBtn("bank-btn"),
       btn("先這樣", () => m.close(), "bank-btn"));
   };
-  m.card.append(h("div", { class: "bank-pln-head" }, h("span", { class: "bank-pln-face", "aria-hidden": "true" }, "利"), bubble), card, riskLine, acts, h("p", { class: "bank-pln-note" }, PLANNER_NOTE, h("br"), PLANNER_OTHER));
+  m.card.append(h("div", { class: "bank-pln-head" }, h("span", { class: "bank-pln-face", "aria-hidden": "true", html: PLANNER_FACE }), bubble), card, riskLine, acts, h("p", { class: "bank-pln-note" }, PLANNER_NOTE, h("br"), PLANNER_OTHER));
   draw();
   if (riskMine() === undefined) riskLoad().then(() => { if (m.layer.isConnected) draw(); }); // 問過伺服器才知道做過沒有
   closeOnOutside(m);
 }
 
 // 標題列的鈕（ui_bank.js 放在「規則與小提示」旁邊）
-export const plannerBtn = debt => btn([h("span", { class: "bank-pln-q", "aria-hidden": "true" }, "利"), "理專"], () => openPlanner(!!debt), "small bank-btn bank-plnbtn", { title: "找理財專員阿利聊聊" });
+export const plannerBtn = debt => btn([h("span", { class: "bank-pln-q", "aria-hidden": "true", html: PLANNER_FACE_S }), "理專"], () => openPlanner(!!debt), "small bank-btn bank-plnbtn", { title: "找理財專員阿利聊聊" });
