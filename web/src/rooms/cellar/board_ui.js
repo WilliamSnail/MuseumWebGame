@@ -23,6 +23,7 @@ import { stage, webglOk } from "./gl_kit.js";
 import { makeBoardView } from "./board_view.js";
 import { openBag } from "./board_bag.js";
 import { hatBox, hatFace, openHats } from "./board_hat.js";
+import { napCap } from "./board_caps.js";
 import { crateIcon, hitIcon, itemIcon } from "./board_icons.js";
 import { crateMine } from "../../../../shared/cellar/pay.js";
 import { gotView } from "./crate_got.js";
@@ -307,7 +308,7 @@ export async function openCrateBoard(host, o) {
   let shown = false;
   // 上面那張圖。安靜了：大家站在亮的展台上；其他：坐在樓梯口，燈放在旁邊（理智用完的那次，燈是滅的）
   function resPic(good) {
-    const l = s.units.filter(u => u.side === "us" && u.kind === "pepe"), who = l.map(u => h("span", { class: u.down ? "low" : "" }, h("b", { html: art.svg(u.id) })));
+    const l = s.units.filter(u => u.side === "us" && u.kind === "pepe"), who = l.map(u => h("span", { class: u.down ? "low" : "", "data-id": u.id }, h("b", { html: art.svg(u.id) })));
     return h("div", { class: "crate-res-pic" + (s.over === "zero" ? " out" : ""), "aria-hidden": "true" }, h("i"), good ? null : [h("i"), h("i")], h("div", { class: "crate-res-who" }, good ? h("span", null, h("b", null, h("img", { src: "/cellar/lantern.webp", alt: "" }))) : null, who), good ? null : h("span", { class: "crate-res-lamp" }));
   }
   // 結算只做壹次：算出來的寫在結果卡上，演出（扣理智、解鎖）等回到地面再做（crate_ui.js 的 onEnd）
@@ -316,7 +317,7 @@ export async function openCrateBoard(host, o) {
   // 走完坐壹下：回理智或照顧壹隻，壹天壹次。選了就換成坐下來的那句（有旅客就他說）
   function restBox() {
     const c = got && got.rest; if (!c) return null; const T = X.rest, name = own().filter(v => !v.lent && c.heal.includes((items[v.id] || {}).key)).map(nameOf).join("、"), who = net ? crowd.find(x => x.npc && bpLine(top, x.id, "rest")) : null, box = h("div", { class: "crate-rest" });
-    const sit = pick => { const r = got.sit(pick); if (!r) return; snd("chime"); if (r.heal) { own().filter(v => !v.lent && c.heal.includes((items[v.id] || {}).key)).forEach(v => { v.down = false; }); /* 照顧過就站起來：再去逛、第二張卡都照這個 */ const g = $.card.querySelector(".crate-got"), z = $.card.querySelector(".crate-res-hurt"); if (g && !s.roam) g.replaceWith(gotView(r.lines, { chips: got.chips, win: true })); if (z) z.remove(); $.card.querySelectorAll(".crate-res-who .low").forEach(e => e.classList.remove("low")); } const l = T.line[o.scene.floor || 1] || T.line[1]; box.replaceChildren(h("p", null, l[(s.seed || 0) % l.length] || l[0]), who ? h("p", { class: "crate-card-s" }, `${who.name}：「${bpLine(top, who.id, "rest")}」`) : null, h("p", { class: "crate-rest-done" }, [r.heal ? fill(T.healed, { t: name }) : "", r.san ? fill(T.back, { n: r.san }) : ""].join(""))); };
+    const sit = pick => { const r = got.sit(pick); if (!r) return; snd("chime"); if (c.nap) own().filter(v => v.hat && v.hat.nap).forEach(v => napCap($.card.querySelector(`.crate-res-who [data-id="${v.id}"]`))); /* 快去睡覺帽：帽子滑下來蓋住眼睛 */ if (r.heal) { own().filter(v => !v.lent && c.heal.includes((items[v.id] || {}).key)).forEach(v => { v.down = false; }); /* 照顧過就站起來：再去逛、第二張卡都照這個 */ const g = $.card.querySelector(".crate-got"), z = $.card.querySelector(".crate-res-hurt"); if (g && !s.roam) g.replaceWith(gotView(r.lines, { chips: got.chips, win: true })); if (z) z.remove(); $.card.querySelectorAll(".crate-res-who .low").forEach(e => e.classList.remove("low")); } const l = T.line[o.scene.floor || 1] || T.line[1]; box.replaceChildren(h("p", null, l[(s.seed || 0) % l.length] || l[0]), who ? h("p", { class: "crate-card-s" }, `${who.name}：「${bpLine(top, who.id, "rest")}」`) : null, h("p", { class: "crate-rest-done" }, [r.heal ? fill(T.healed, { t: name }) : "", r.san ? fill(T.back, { n: r.san }) : ""].join(""))); };
     box.append(h("p", null, h("i", { "aria-hidden": "true" }), c.nap ? T.napHead : T.head), h("div", null, c.both ? h("button", { type: "button", onClick: () => sit("both") }, fill(T.both, { n: c.san, t: name })) : null, /* 快去睡覺帽：兩樣都做 */ c.san && !c.both ? h("button", { type: "button", onClick: () => sit("san") }, fill(T.san, { n: c.san })) : null, c.heal.length && !c.both ? h("button", { type: "button", onClick: () => sit("heal") }, fill(T.heal, { t: name })) : null)); return box;
   }
   // 走完再逛壹下（board.js 的 bdRoam）：在自己這份上走，獎勵已經記進去了；上去的時候補算新翻到的
