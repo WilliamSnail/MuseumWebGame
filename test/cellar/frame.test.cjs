@@ -31,6 +31,14 @@ T("站在框前面：兩格以外的牠找不到；走到旁邊就找得到", ()
   }
   const s = mk(); assert.ok(G.bdHid(s, { x: 3, y: 3 }, { x: 3, y: 5 })); assert.ok(!G.bdHid(s, { x: 3, y: 3 }, { x: 3, y: 4 }));
 });
+T("躲在框前面，紅線照樣打得到：危險的格子有列，牠出手也真的扣（隔兩格以上、貼在旁邊都壹樣）", () => {
+  const plain = Object.assign(G.crewUnit({ key: "p1", pick: { 稀有度: "稀有", 心情: "開心", 顏色: "綠", 帽子: "沒有", 姿勢: "站著" } }), { id: "p1", owner: "me" }); // 橘的會擋掉第壹下，換壹隻不會擋的
+  for (const [who, dy] of [["you", 1], ["p1", 1], ["you", 3], ["p1", 3]]) {
+    const run = front => { const s = mk({ crew: [plain], foes: [{ id: "f", foe: "f1b", hard: 1, x: 3, y: 3 + dy }] }), u = G.bdGet(s, who), f = G.bdGet(s, "f"); if (!front) delete s.front; u.x = 3; u.y = 3; f.intent = { k: "line", cells: Array.from({ length: dy }, (_, i) => [0, -1 - i]), n: 1, san: 0 };
+      const red = G.bdDanger(s).find(d => d.x === 3 && d.y === 3), was = u.hp; assert.ok(red && red.n === 1, who + " 站的那格沒有紅線"); const r = G.bdEnd(s, "me"); assert.ok(r.ok !== false); return was - u.hp; };
+    assert.strictEqual(run(true), 1, who + " 躲在框前面沒有被打到"); assert.strictEqual(run(false), 1);
+  }
+});
 T("牠亮了招再撞過去：那壹招沒了，下壹回合照樣動；預告先說；每隻只有壹次", () => {
   const s = mk(), f = G.bdGet(s, "f"); aim(f); assert.strictEqual(look(s).frame, "on"); assert.ok(f.intent, "看預告不能動到真的"); assert.deepStrictEqual(JS(look(s).at), [3, 3], "預告說得出是哪壹格"); assert.deepStrictEqual(JS(bump(s)), [{ t: "frame", id: "f", at: [3, 3] }]);
   assert.strictEqual(f.x, 3); assert.strictEqual(f.intent, null); assert.ok(f.draped && !f.still); G.bdPlan(s, []); assert.ok(f.intent, "下壹回合照樣亮招");
