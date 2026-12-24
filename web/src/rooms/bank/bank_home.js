@@ -65,7 +65,7 @@ export function dayChange(v, hist) {
 // ---------- 六張卡 ----------
 function balance(v, rows, o) {
   const P = parts(v, rows), hist = histOf(v), ch = dayChange(v, hist), c = v.stocks && v.stocks.credit;
-  const net = h("div", { class: "bank-hm-net" },
+  const net = h("div", { class: "bank-hm-net bank-plate" },
     h("span", { class: "bank-hm-lab" }, "帳戶總淨值"), h("b", { class: "bank-hm-big" }, v.net < 0 ? "−" + fmt(-v.net) : fmt(v.net)),
     ch ? h("p", { class: "bank-hm-day " + tone(ch.d) }, h("small", null, ch.since ? `比 ${ch.since}` : "今日變動"), h("span", null, `${arrow(ch.d)} ${withPct(ch.d, ch.base)}`))
       : h("p", { class: "bank-hm-day" }, h("small", null, "今日變動"), h("span", null, hist.length ? "明天就看得到" : "還沒有昨天的紀錄")));
