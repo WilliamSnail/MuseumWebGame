@@ -13,7 +13,8 @@ import { P, RCOLOR, frogHTML } from "../core/ui_core.js";
 import { $, $$, UI, h } from "../core/ui_dom.js";
 
 export function viewToggle(view, onView) {
-  return h("div", { class: "cxw-view", role: "group", "aria-label": "圖鑑看法" }, [["all", "全部"], ["theme", "主題"]].map(([v, t]) =>
+  const ready = themePages(P).filter(p => p.full && !p.claimed).length; // 可以領的頁數寫在鈕上，停在「全部」也看得到
+  return h("div", { class: "cxw-view", role: "group", "aria-label": "圖鑑看法" }, [["all", "全部"], ["theme", ready && !isFree(P) ? `主題 ●${ready}` : "主題"]].map(([v, t]) =>
     h("button", { type: "button", class: "cxw-vb" + (view === v ? " on" : ""), "aria-pressed": String(view === v), onClick: () => { if (view !== v) onView(v); } }, t)));
 }
 export const themePrize = () => `靈感 ${NUM.codexTheme.insp}${NUM.hats.open ? `、帽布 ${NUM.codexTheme.cloth}` : ""}`;
@@ -37,10 +38,13 @@ export function codexThemeView({ toggle, show, peek, claim }) {
     const ready = p.full && !p.claimed, fold = !ready && (p.claimed || p.locks.length > 0), opened = !fold || !!open[p.id];
     const state = p.claimed ? "✓ 領過了" : p.locks.length ? `要先解開：${p.locks.join("、")}` : "";
     const title = [h("b", null, p.name), h("span", { class: "cxt-n" }, `${p.n}／${p.looks.length}`), state ? h("small", { class: "cxt-s" }, state) : null];
+    const left = p.looks.filter(l => !l.done); // 只差一兩隻：直接寫缺哪隻，不用一格格點
+    const lack = !fold && left.length > 0 && left.length <= 2 ? `還差：${left.map(l => [l.pick.心情, l.pick.顏色, l.pick.帽子 === "沒有" ? "不戴帽" : l.pick.帽子, l.pick.姿勢].join("・")).join("、")}` : "";
     let box = null;
     const hd = fold ? h("button", { type: "button", class: "cxt-h", "aria-expanded": String(opened), onClick: () => { open[p.id] = !open[p.id]; box.replaceWith(card(p)); } }, title) : h("div", { class: "cxt-h" }, title);
     box = h("div", { class: `cxt-card${ready ? " ready" : ""}${fold ? " fold" : ""}` }, hd,
       opened && p.rare ? h("small", { class: "cxt-s" }, "要稀有以上") : null,
+      lack ? h("small", { class: "cxt-s" }, lack) : null,
       opened ? h("div", { class: "cxt-g", html: p.looks.map(cell).join("") }) : null,
       ready ? h("button", { type: "button", class: "cxt-claim", onClick: () => claim(p.id) }, `領獎：${themePrize()}`) : null);
     return box;
