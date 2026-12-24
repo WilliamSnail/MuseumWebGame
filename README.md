@@ -50,7 +50,7 @@
    - 網址帶 `?user=名字` 就是用那個名字登入；開好幾個分頁、用不同名字，就是好幾個人。
    - 模擬器的管理畫面：http://127.0.0.1:4400（看登入的人、資料庫）。
    - 第一次登入會問「要把這台電腦的存檔搬上去嗎」：測試帳號按「從頭開始」。
-5. 叫你的 AI 先讀 `AGENTS.md`（Antigravity、Claude Code 都會讀），照裡面的步驟：`npm run team` 看誰在做什麼 → 開分支 → 改 → `npm test` → 寫維護日誌 → 開 PR。測試過 AI 就可以自己合併（決定 0024），合併就會部署到正式版。
+5. 叫你的 AI 先讀 `AGENTS.md`（Antigravity、Claude Code 都會讀），照裡面的步驟：`npm run team` 看誰在做什麼 → 開分支、在路線圖 `docs/未來更新.md` 加一行 → 改 → `npm test` → 寫維護日誌 → 開 PR。測試過 AI 就可以自己合併（決定 0024），合併就會部署到正式版。
 6. **不要**從自己電腦 `firebase deploy`，也不要直接改正式的資料庫；部署只由 GitHub 的自動流程做。
 
 ## 怎麼跑起來
@@ -123,13 +123,13 @@ MuseumWebGame/
 
 ## 以前的版本
 
-這幾個在翊文的電腦上，跟這個資料夾放在一起（`yu program/`），不在 repo 裡：
+這幾個在翊文電腦 OneDrive 的 `yu program/` 資料夾（不在這個資料夾旁邊），不在 repo 裡：
 
 | 版本 | 在哪 | 說明 |
 |---|---|---|
-| 第 1 代 | `../PepeMuseumTest.exe` | Yuga 2021 年的原作 |
-| 第 2 代、進階版 | `../佩佩博物館2/` | 凍結 |
-| 第 3 版 | `../佩佩博物館3/` | 凍結。`PepeMuseum3.html` 是單一檔案，離線就能玩；維護說明是那邊的 `說明.md` |
-| 往來紀錄 | `../_AI_Note/yu program_Claude紀錄.md` | 第 1 代到第 4 版規劃的經過、翊文的原話 |
+| 第 1 代 | `yu program/PepeMuseumTest.exe` | Yuga 2021 年的原作 |
+| 第 2 代、進階版 | `yu program/佩佩博物館2/` | 凍結 |
+| 第 3 版 | `yu program/佩佩博物館3/` | 凍結。`PepeMuseum3.html` 是單一檔案，離線就能玩；維護說明是那邊的 `說明.md` |
+| 往來紀錄 | `yu program/_AI_Note/yu program_Claude紀錄.md` | 第 1 代到第 4 版規劃的經過、翊文的原話 |
 
 想離線玩，就玩第 3 版。第 4 版只做多人版，不做單一 HTML 檔（`docs/決定/0014-只做多人版.md`）。

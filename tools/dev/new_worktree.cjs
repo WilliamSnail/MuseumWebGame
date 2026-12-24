@@ -83,6 +83,7 @@ function main() {
     fs.symlinkSync(target, path.join(dir, l), "junction");
   }
   fs.mkdirSync(path.join(dir, ".claude"), { recursive: true }); // 放 spec.json、PR 說明用（不進 git），免得每次手動 mkdir（11-22）
+  { const t = NOROAD.test(o.road) ? "" : require("./road_match.cjs").startText(o.road.trim(), dir); if (t) console.log(t); } // 做過的、已經寫在路線圖的，先講（12-24：同一件事派出去做了兩次）
   if (!NOROAD.test(o.road)) { // 路線圖是第一個提交，做到一半別人就看得到
     const f = path.join(dir, ROAD), m = require("./sign.cjs").me(), was = fs.readFileSync(f, "utf8"), r = roadText(was, o.road.trim(), o.branch, [m.who, m.session].filter(Boolean).join("・"), o.mine);
     if (r.text !== was) { fs.writeFileSync(f, r.text); git(["add", "--", ROAD], dir); git(["commit", "-q", "-m", `路線圖：${o.road.trim()}\n\nAI: ${m.ai || "（沒登記）"}`], dir); }
