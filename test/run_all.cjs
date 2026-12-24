@@ -218,6 +218,7 @@ const STEPS = [
   ["畫面交換的動畫：畫放大、飛回牆上，不支援就直接換（12-24）", ["test/web/swap.test.cjs"]],
   ["閃卡：稀有以上才有、壹次亮壹張、手機傾斜（12-24）", ["test/web/foil.test.cjs"]],
   ["拿到徽章、配方、新材料的演出：壹次最多三樣、飛去哪、什麼時候不演、會收（12-24）", ["test/web/got.test.cjs"]],
+  ["展廳主題成立的燈：該演才演、不拖太久、收乾淨（12-24）", ["test/web/hall_lights.test.cjs"]],
   ["書的翻頁：不能演也會換字、只換壹次、收乾淨（12-24）", ["test/web/pageturn.test.cjs"]],
   ["拍賣收標的木槌：真的收標句子對得回哪幅畫、歡呼只叫壹次、離開就收（12-24）", ["test/web/auction_hit.test.cjs"]],
   ["說明文字標重點", ["test/web/mark.test.cjs"]],

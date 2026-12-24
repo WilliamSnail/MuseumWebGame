@@ -12,12 +12,13 @@ import { taipeiDay } from "../shared/core/logic.js";
 import { casWalletFix } from "../shared/casino/wallet.js";
 import { casStockViewAll, STOCK_IDS } from "../shared/stock/out.js";
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
+import { casHoldNow } from "../shared/stock/fxa_keep.js";
 import { casLevClose, casLevGapWhy, casLevSet } from "../shared/stock/lev.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
 import { casSaySet } from "../shared/casino/say.js";
 import { casCopyAdd, casCopyDebt, casCopyFix, casCopyLeadArgs, casCopyLeadOpen, casCopyLeadStock, casCopyTouch, casCopyFollow, casCopyLeadPut, casCopyLeadSet, casCopyLeadTake, casCopySettle, casCopySettleDue, casCopySig, casCopyStop, casCopyRedeem, casCopyRedeemCancel, casCopySync, casCopyView, casCopyWaiting } from "../shared/casino/copy.js";
 import { OUT_STOCKS } from "../shared/stock/text.js";
-import { needMember, now } from "../coop/party.js";
+import { memberOf, needMember, now } from "../coop/party.js";
 import { levStock, no, playCore, shape } from "./core.js";
 import { fxRun, stocksFx } from "../stock/fx.js";
 import { casFxApply, casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/stock/fx_trade.js";
@@ -187,9 +188,22 @@ export async function copyRun(nowMs) {
 export async function holdRun(nowMs) {
   if (Math.floor(nowMs / 60000) % NUM.casino.copy.syncMin !== 0) return "";
   const ks = await db().collection("levHolds").get();
-  let n = 0;
+  let n = 0, add = 0;
+  // 該登記卻沒登記的（登記的規則後來才補上、人又沒再上線，例如 12-24 以前開的保證金帳戶單）：每小時掃一次錢包，碰一下就會登記
+  if (Math.floor(nowMs / 60000) % 60 === 0) {
+    const had = new Set(ks.docs.map(d => d.id)), day = taipeiDay(nowMs);
+    for (const ref of await db().collection("casinoWallets").listDocuments()) { // 只拿名單，一次讀一個：copyTick 只有 256 MiB
+      if (had.has(ref.id)) continue;
+      try {
+        const d = await ref.get(); if (!d.exists) continue;
+        if (!casHoldNow(casWalletFix(parse(d), day))) continue;
+        const m = await memberOf(d.id);
+        if (m) { await playCore({ uid: d.id, nick: m.nick || "" }, null, {}, () => ({ ok: true })); add++; }
+      } catch (e) { console.warn("copyTick 補登記", d.id, e && e.message); }
+    }
+  }
   for (const d of ks.docs) { try { await playCore({ uid: d.id, nick: (d.data() || {}).nick || "" }, null, {}, () => ({ ok: true })); n++; } catch (e) { console.warn("copyTick 留倉", d.id, e && e.message); } }
-  return n ? "留倉 " + n + " 位" : "";
+  return [n ? "留倉 " + n + " 位" : "", add ? "補登記 " + add + " 位" : ""].filter(Boolean).join("、");
 }
 export const copyTick = onSchedule({ schedule: "* * * * *", timeZone: "Asia/Taipei", retryCount: 0, timeoutSeconds: 120 }, async () => {
   const now0 = Date.now();
