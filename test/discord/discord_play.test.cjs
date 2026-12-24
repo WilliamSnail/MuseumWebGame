@@ -106,22 +106,51 @@ T("餐車選單：9 樣、值是餐點的 id、字數合規定；選單上沒有
   assert.ok(G.dcFoodText(5).includes("你現在有 5 籌碼"));
 });
 
-T("大禮包、拚經濟、斗內的字：只有暱稱；暱稱是 @everyone 也不會 tag；拚經濟的整段演出一次列完", G => {
+T("大禮包、斗內的字：只有暱稱；暱稱是 @everyone 也不會 tag", G => {
   G.setRng(() => 0.5);
   const packs = [{ stars: 1, name: "壹星大禮包", chips: 10000 }, { stars: 5, name: "五星億萬大禮包", chips: 100000000 }];
   const pt = G.dcPackText("@everyone", { packs, total: 100010000, wallet: { packsLeft: 1 }, ach: [{ name: "金色籌碼" }] });
   assert.ok(pt.includes("五星億萬大禮包　+100,000,000") && pt.includes("合計 +100,010,000") && pt.includes("剩下 1 個大禮包") && pt.includes("金色籌碼"), pt);
   assert.ok(!pt.includes("@"), pt);
-  const w = G.casWalletFix(null, "2026-11-10"), house = { bankroll: 1e8 };
-  const e = G.casEconPlay(w, house, "2026-11-10", () => 0.9);
-  const et = G.dcEconText("<@123>小明", { econ: Object.assign(G.casEconView(w, "2026-11-10"), { lines: e.lines }) });
-  assert.ok(et.includes("拚 經濟，做 就對了！") && et.includes("今天還能拚 2 次") && !/@|<|>/.test(et) && !BAD.test(et), et);
-  assert.ok(e.lines.every(l => et.includes(l)), "每壹行都在");
   const dt = G.dcDonateText({ line: "小明 斗內了 11 萬！實況主感謝 小明 的斗內～", to: "@here" });
   assert.ok(dt.includes("實況主：here") && !dt.includes("@"), dt);
   assert.ok(G.dcLiveOnText("主播", Date.UTC(2026, 10, 9, 13, 0)).includes("21:00"), "台灣時間 = UTC + 8");
   assert.ok(G.dcLiveOffText("@everyone").includes("everyone 下播了") && !G.dcLiveOffText("@everyone").includes("@"));
   assert.strictEqual(G.dcClock(NaN), "");
+});
+
+T("拚經濟的按鈕：選卡 → 追加或收手 → 再拚壹次；連按兩下、換日、在遊戲裡接著拚過都不算數", G => {
+  const D = "2026-12-24", id = "12345678901234567", w = G.casWalletFix(null, D), house = G.casHouseFix(G.casHouseNew(), D).house; house.budget = 1e9;
+  const cards = G.casEconCards(D, null), view = (day = D) => G.casEconCardView(w, house, day, cards), msg = (o, day = D) => G.dcEconMsg("<@123>小明", view(day), day, id, o), btns = m => (m.comps[0] ? m.comps[0].components : []);
+  const good = m => { assert.ok(m.text.length < 2000 && !/@|<|>|undefined|NaN|\{/.test(m.text) && !BAD.test(m.text), m.text); for (const b of btns(m)) { assert.ok(b.label && b.label.length <= 80 && b.custom_id.length <= 100 && !BAD.test(b.label), b.label); assert.ok(G.dcCustomParse(b.custom_id), b.custom_id); } return m; };
+  // 選卡：三張都看得到名字、成功率、撥多少
+  let m = good(msg()); assert.strictEqual(btns(m).length, 3); for (const c of view().cards) assert.ok(m.text.includes(c.title) && m.text.includes(c.odds + "%") && btns(m)[c.i].label.includes(c.title), m.text);
+  assert.ok(m.text.includes("今天還能拚 " + view().left + " 次"));
+  const pick = G.dcCustomParse(btns(m)[1].custom_id); assert.deepStrictEqual(J(pick), { kind: "econ", op: "pick", day: "20261224", n: 0, x: 1, discordId: id }); assert.ok(G.dcEconFresh(pick, view(), D));
+  assert.ok(!G.dcEconFresh(pick, view("2026-12-25"), "2026-12-25"), "換日以後卡不壹樣");
+  // 過了第壹關：追加、收手兩顆
+  let r = G.casEconStart(w, house, D, "u1", 1, cards, () => 0); assert.ok(r.ok && r.win); m = good(msg({ res: r, title: cards[1].title, tier: "中" }));
+  assert.ok(m.text.includes("正在拚【中】" + cards[1].title) && m.text.includes("下壹關成功率 " + view().run.nextOdds + "%") && r.lines.every(l => m.text.includes(l)), m.text);
+  assert.deepStrictEqual(J(btns(m).map(b => G.dcCustomParse(b.custom_id).op)), ["more", "stop"]); assert.ok(btns(m)[1].label.includes(G.casNum(view().run.pend)));
+  assert.ok(!G.dcEconFresh(pick, view(), D), "選卡連按兩下：第二下不算"); assert.strictEqual(btns(good(msg())).length, 2, "重新打指令：接著拚");
+  const more = G.dcCustomParse(btns(m)[0].custom_id), stop1 = G.dcCustomParse(btns(m)[1].custom_id); assert.ok(G.dcEconFresh(more, view(), D));
+  r = G.casEconMore(w, house, D, "u1", () => 0); assert.ok(r.win); assert.ok(!G.dcEconFresh(more, view(), D) && !G.dcEconFresh(stop1, view(), D), "關數變了，舊的追加、收手都不算");
+  // 最後壹關只能收手
+  while (view().run.stage < view().stages) assert.ok(G.casEconMore(w, house, D, "u1", () => 0).win);
+  m = good(msg()); assert.deepStrictEqual(J(btns(m).map(b => G.dcCustomParse(b.custom_id).op)), ["stop"]); assert.ok(m.text.includes(G.CAS_ECON.ui.top));
+  const stop = G.dcCustomParse(btns(m)[0].custom_id); r = G.casEconStop(w, house, D, "u1", () => .5); m = good(msg({ res: Object.assign({ ach: [{ name: "拚到底" }] }, r), title: cards[1].title, tier: "中" }));
+  assert.ok(m.text.includes("拚了壹次經濟") && r.lines.every(l => m.text.includes(l)) && m.text.includes("拚到底"), m.text); assert.deepStrictEqual(J(btns(m).map(b => G.dcCustomParse(b.custom_id).op)), ["again"]); assert.ok(!G.dcEconFresh(stop, view(), D), "收手連按兩下：第二下不算");
+  // 爆掉、第壹關失敗；拚完了就沒有鈕
+  assert.ok(G.casEconStart(w, house, D, "u1", 0, cards, () => 0).win); r = G.casEconMore(w, house, D, "u1", () => .999); assert.ok(r.bust); assert.ok(good(msg({ res: r, title: "x", tier: "穩" })).text.includes(G.CAS_ECON.cardBust));
+  while (view().left > 0) r = G.casEconStart(w, house, D, "u1", 2, cards, () => .999); m = good(msg({ res: r, title: "x", tier: "險" })); assert.ok(!btns(m).length && m.text.includes(G.CAS_ECON.none));
+  // 昨天沒收手的：今天照樣給卡，選了才自動收手，會說
+  const D2 = "2026-12-25", w2 = G.casWalletFix(null, D); w2.ec = Object.assign(w2.ec || {}, { day: D, n: 1, wins: 0, fails: 0, loot: 0, rescues: 0, run: { day: D, card: 0, stage: 2, pend: 1000, title: "昨天的", fx: null, market: null } });
+  const v2 = G.casEconCardView(w2, house, D2, cards), m2 = G.dcEconMsg("甲", v2, D2, id); assert.strictEqual(btns(m2).length, 3); assert.ok(G.dcEconFresh(G.dcCustomParse(btns(m2)[0].custom_id), v2, D2));
+  r = G.casEconStart(w2, house, D2, "u2", 0, cards, () => 0); assert.ok(G.dcEconMsg("甲", G.casEconCardView(w2, house, D2, cards), D2, id, { res: Object.assign({}, r, { auto: r.auto.line }) }).text.includes("昨天那次沒收手"));
+  // 預算凍結：不給追加；卡名有不能放的字也不會沒有名字
+  house.budget = 0; m = G.dcEconMsg("甲", G.casEconCardView(w2, house, D2, cards), D2, id); assert.strictEqual(btns(m).length, 1); assert.ok(m.text.includes(G.CAS_ECON.ui.frozen));
+  const v3 = G.casEconCardView(G.casWalletFix(null, D), house, D, cards); v3.cards[0].title = "找靈感"; m = good(G.dcEconMsg("@everyone", v3, D, id)); assert.ok(btns(m)[0].label.includes("拚經濟"));
+  for (const s of ["ec:pick:20261224:0:1:abc", "ec:x:20261224:0:1:12345", "ec:more:2026:0:1:12345", ""]) assert.strictEqual(G.dcCustomParse(s), null);
 });
 
 T("遊戲自己的拒絕話（錢不夠、拚夠了、沒有禮包…）原樣回，但會過濾；空的退成「櫃檯出了狀況」", G => {
@@ -168,10 +197,10 @@ T("併單的視窗：5 分鐘內且第壹則已經發出去才併；還在發（
 // ---------- 原始碼上的檢查 ----------
 T("規則只有壹套：Discord 這層只呼叫 casino.js 的 playCore 和 act… 函式，不重寫牌、錢包、莊家的規則；遊戲的 switch 也走同壹批", () => {
   const d = read("functions/discord/play.js"), c = read("functions/casino/core.js");
-  assert.ok(d.includes("playCore") && /actDeal|actHitStand|actPack|actBuy|actEcon|liveAct/.test(d));
-  assert.ok(!/casStep|casBuy|casOpenPacks|casEconPlay|liveDonate|casSettle|casFinish|casShuffle|casHit\(|casStand\(/.test(d.replace(/\/\/.*$/gm, "")), "不重寫規則");
+  assert.ok(d.includes("playCore") && /actDeal|actHitStand|actPack|actBuy|econCardDo|liveAct/.test(d));
+  assert.ok(!/casStep|casBuy|casOpenPacks|casEconPlay|casEconStart|casEconMore|casEconStop|liveDonate|casSettle|casFinish|casShuffle|casHit\(|casStand\(/.test(d.replace(/\/\/.*$/gm, "")), "不重寫規則");
   assert.ok(!/runTransaction/.test(d), "交易只在 casino.js");
-  for (const a of ["actDeal(ctx, d)", "actHitStand(act, ctx, d)", "actPack(ctx, d)", "actBuy(ctx, d)", "play(req, me, {}, actEcon)"]) assert.ok(c.includes(a), a);
+  for (const a of ["actDeal(ctx, d)", "actHitStand(act, ctx, d)", "actPack(ctx, d)", "actBuy(ctx, d)", "play(req, me, {}, ctx => actEconCard(ctx, d))"]) assert.ok(c.includes(a), a);
   assert.ok(c.includes("export async function playCore(me, email, opts, fn)") && c.includes("const play = (req, me, opts, fn) => playCore(me, emailOf(req), opts, fn);"));
 });
 
