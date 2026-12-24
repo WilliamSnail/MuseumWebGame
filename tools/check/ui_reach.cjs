@@ -8,7 +8,7 @@
 // 邊改邊量用 --fast：壹個畫面只開手機、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
 // 用法：npm run ui:reach [-- --fast --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --shots 資料夾（有問題的一件照一張） --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
 const fs = require("fs"), path = require("path");
-const U = require("./ui_check.cjs"), { ink } = require("./ui_ink.cjs"), SW = require("./ui_swipe.cjs");
+const U = require("./ui_check.cjs"), { ink } = require("./ui_ink.cjs"), SW = require("./ui_swipe.cjs"), TN = require("./ui_turn.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 名字：p＝手機、t＝平板、d＝電腦（數字是寬）。電腦的高是扣掉瀏覽器上面那排以後的
@@ -21,6 +21,7 @@ const tap = q => `(async () => { for (let i = 0; i < 40; i++) { const e = docume
 const DRAWER = t => `(async () => { for (let i = 0; i < 40; i++) { const e = [...document.querySelectorAll('.wb-db')].find(b => b.textContent.includes('${t}')); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有抽屜"); })()`;
 const ROLLED = `(async () => { await ${tap(".fx-tray-btn")}; for (let i = 0; i < 50 && !document.querySelector('.wb-act .wb-make'); i++) await new Promise(r => setTimeout(r, 100)); })()`;
 const EXTRA = [
+  { id: "book", as: "origin+翻開書", js: tap(".book-arrow.next") }, // 翻開書、按過壹次下壹頁（12-24，立體翻頁）
   { id: "workshop", as: "workshop+帽子", js: DRAWER("帽子") }, { id: "workshop", as: "workshop+地下說明", js: tap(".wb-foot summary") }, { id: "roll", as: "workshop+擲骰", js: ROLLED }, { id: "reveal", as: "workshop+揭曉" }, // 手作坊的抽屜、擲完骰、揭曉
   { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
@@ -139,6 +140,7 @@ async function many(B, base, screen, sizes, wait, push) {
     let r = null, again = first; const was = [], t0 = Date.now();
     try { if (!first) { r = await resize(B, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => one(B, base, screen, z, wait), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
+    if (screen.id === TN.SCREEN && !screen.js && TN.SIZES.includes(z) && !r.error) r.turn = await B.evaluate(TN.TURN);
     if (WHOLE && !r.error) await whole(B, screen, z).catch(() => null);
     { const boom = was.concat(B.takeErrors()); if (boom.length) r.boom = boom; } first = !!r.error; r.ms = Date.now() - t0; push(z, r);
   }
@@ -162,7 +164,7 @@ async function main() {
   done = true; print(rows); { const s = slow(rows); if (s) console.log(s); } console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
 // 有問題的算哪幾種（太小、兩層捲、字淡在 3 以上只印出來，不算沒過）。舊問題列在 ui_reach_known.json：照樣量、不擋；修好就刪。誰在修另外寫在同一支檔的「誰在修」，一個地方一行：換人只改一行（12-23：以前每一件都寫一次，賭場換人要改 33 行）
-const STOP = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", faint: "字太淡" }, FAINT = 2;
+const STOP = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", turn: "換頁沒從頭看", faint: "字太淡" }, FAINT = 2;
 const KNOWN = path.join(__dirname, "ui_reach_known.json");
 const readKnown = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).known || {}; } catch (e) { return {}; } };
 const readWho = (f = KNOWN) => { try { return JSON.parse(fs.readFileSync(f, "utf8")).誰在修 || {}; } catch (e) { return {}; } };
@@ -181,7 +183,7 @@ function slow(rows, n = 6) { const m = {}; for (const r of rows) if (r.ms) m[r.i
 // 同壹件事在好幾個尺寸都有，只印壹行
 function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }
 function print(rows) {
-  const N = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", tiny: "太小", nest: "兩層捲" };
+  const N = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", turn: "換頁沒從頭看", tiny: "太小", nest: "兩層捲" };
   console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
   const wide = new Map(); for (const r of rows) if (r.w && r.size) { if (!wide.has(r.size)) wide.set(r.size, new Set()); wide.get(r.size).add(r.w); } console.log("排版寬：" + [...wide].map(([z, w]) => `${z} ${[...w].join("、")}`).join("｜") + "（平板直拿 t820 要是 600，照手機的排法）");
   for (const k of Object.keys(N)) { const g = group(rows, k); console.log(`\n${N[k]}：${g.length} 件`); for (const [t, z] of g) console.log(`   ${t}（${z.join("、")}）`); }

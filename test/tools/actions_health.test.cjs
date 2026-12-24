@@ -17,6 +17,17 @@ T("失敗的流程：只算 24 小時內、main 上或排程的；分支上手�
   ];
   assert.deepStrictEqual(H.failures(runs, now).map(r => r.workflowName), ["a", "固定動作", "排程"]);
 });
+T("失敗的只問這 24 小時的，不是拿最近幾百次自己挑（12-24：壹天超過壹千次，拿 600 次只看得到 6 小時）", () => {
+  const a = H.runArgs(Date.parse("2026-12-24T02:00:00Z"));
+  assert.strictEqual(a[a.indexOf("--created") + 1], ">=2026-12-23T02:00:00Z"); assert.strictEqual(a[a.indexOf("--status") + 1], "failure");
+});
+T("定時的流程太久沒跑：每天的超過 30 小時、每週的超過 7 天又 6 小時才報；沒定時跑過的不報", () => {
+  const now = Date.parse("2026-12-24T12:00:00Z"), h = n => now - n * 3600e3;
+  assert.deepStrictEqual([H.cronDays("10 12 * * *"), H.cronDays("15 21 * * 0"), H.cronDays("7-59/15 0-3 * * *")], [1, 7, 1]);
+  const out = H.lateCrons([{ name: "每天甲", days: 1, last: h(42) }, { name: "每天乙", days: 1, last: h(29) }, { name: "每週丙", days: 7, last: h(100) }, { name: "每週丁", days: 7, last: h(180) }, { name: "新的", days: 1, last: 0 }], now);
+  assert.deepStrictEqual(out.map(x => x.split("：")[0]), ["每天甲", "每週丁"]);
+  assert.ok(H.body([], { settings: [], stale: [], notes: [], late: out }).includes("42 小時前")); assert.strictEqual(H.body([], { settings: [], stale: [], notes: [], late: [] }), "");
+});
 T("repo 設定：要的樣子沒問題；squash 打開、自動刪分支關掉都報；看不到的欄位不報", () => {
   assert.deepStrictEqual(H.settingsProblems({ ...H.REPO_WANT }), []);
   const bad = H.settingsProblems({ ...H.REPO_WANT, allow_squash_merge: true, delete_branch_on_merge: false });

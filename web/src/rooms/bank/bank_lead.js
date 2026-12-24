@@ -60,6 +60,11 @@ export function leadTitle() {
   return L ? h("small", { class: "bank-hlead", role: "status", title: LEAD_WHY }, `現金 ${wan(L.chips)}・總值 ${wan(L.eq)}`) : null;
 }
 
+// 手機直拿：最上面的開關會跟著頁面捲走，所以每顆買賣鈕前面都寫壹次用的是哪個帳戶（12-24，怕買錯帳戶）
+export function leadTags(root) {
+  root.querySelectorAll(".bank-sv-acts, .bk-ticket > .bk-go").forEach(go => go.before(h("p", { class: "bank-lead-tag" }, "用", h("b", null, "基金帳戶"), "下單")));
+}
+
 // 右欄：帳戶換成帶單帳戶的（手機不畫右欄，橫幅上就有）
 export function leadSide(v, kit) {
   const L = acct();

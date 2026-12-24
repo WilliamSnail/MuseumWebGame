@@ -338,7 +338,7 @@
   :is(.bank-fx.phone, .bank-fxa.phone) .bk-field { padding: 3px 6px; }
   :is(.bank-fx.phone, .bank-fxa.phone) .bk-ticket { display: flex; flex-direction: column; gap: 6px; }
   :is(.bank-fx.phone, .bank-fxa.phone) .bk-sum { order: 1; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-fx.phone, .bank-fxa.phone) .btn.bk-go { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main :is(.bank-fx.phone, .bank-fxa.phone) .btn.bk-go { height: 40px; min-height: 40px; padding-top: 0; padding-bottom: 0; padding-inline: 4px; white-space: nowrap; letter-spacing: 0; font-size: clamp(var(--type-body, .875rem), 4.7vw, 1.25rem); }
   .bank-fx.phone .bk-label small { margin-left: 8px; font-weight: 500; color: #A9B4C8; }
   .bank-fx.phone .bank-ocos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .bank-fx.phone .bank-ocos .bank-field { flex: 1 1 130px; min-width: 0; }

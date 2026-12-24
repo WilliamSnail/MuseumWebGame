@@ -461,7 +461,7 @@ npm run world:card -- clear --week 2026-W52 --day 3   # 寫不滿就整個拿掉
 
 - `scene` 照走；`must`、`add` 的句子**原樣**放進寫的地方，`san` 照配。`add` 是定稿後補的；寫「公佈欄或書」的挑一個地方放，前後可以加字。不改寫、不減弱、不另外加謎底（`day:check --strict` 會查）。
 - 必寫句的地方是「幕」：寫進 `dN.json` 的 `scene.beats`，照順序一句一個 `text`。寫成「［甲］［乙］」的那句是問題，寫成一個 `ask`（選項照括號裡的字和順序），不要當成一句字。`record`、`again`、`plate`、`duty`、`until`、`show` 照那天的 `free`（格式看 `content/README.md`「幕」）。
-- `script` 有 `choice`（二選一）的那週，讀懂那天把它原樣放進那條 `understand` 的 `choice`。之後的內容要照他選的換字，用 `byChoice`（格式在 `content/README.md`）。
+- `script` 有 `choice`（二選一）的那週，讀懂那天把它原樣放進那條 `understand` 的 `choice`。之後的內容要照他選的換字，用 `byChoice`；放玩家自己打的字用 `{petName}`（格式都在 `content/README.md`）。
 - 你做的是 `free` 列的：其他書頁、交代人台詞、畫、market、梗，和它另外交代的事。
 - **到了那天還沒有劇本**：排程不自己寫劇本，照 `steps.md` 第五節走備援，開 Issue。分數照實用 `--script-record` 記；`--approve` 只有翊文、Yuga 能跑。
 
