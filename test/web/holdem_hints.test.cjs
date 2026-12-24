@@ -39,13 +39,14 @@ test("攤牌演到壹半：跟著翻開的張數說到哪了，不說誰贏", as
   const { showView } = await show, { holdemHint, holdemStage } = await mod, v = await at("over"), x = n => showView(v, { from: 3, board: n, up: true });
   assert.equal(holdemHint(x(3), 0).text, "沒人再下注，直接翻牌。點桌子可跳過"); assert.equal(holdemHint(showView(v, { from: 5, board: 5, up: true }), 0).text, "點壹下桌子可以跳過");
   assert.deepEqual([3, 4, 5].map(n => holdemStage(x(n))), [["翻牌・剩 3 人", "再翻 2 張"], ["轉牌・剩 3 人", "再翻 1 張"], ["攤牌・剩 3 人", ""]]);
-  assert.deepEqual(holdemStage(await at("bb")), ["翻牌前・剩 3 人", "再翻 3 張"]); assert.deepEqual(holdemStage(await at("play", v => { v.board.push(30); })), ["河牌・剩 3 人", "最後壹輪"]); assert.equal(holdemStage(v), null);
+  assert.deepEqual(holdemStage(await at("bb")), ["翻牌前・剩 3 人", "再翻 3 張"]); assert.equal(holdemStage(await at("bb"), true)[0], "翻牌前・3 人", "手機"); assert.equal(holdemStage(await at("play"), true)[0], "轉牌・剩 3 人"); assert.deepEqual(holdemStage(await at("play", v => { v.board.push(30); })), ["河牌・剩 3 人", "最後壹輪"]); assert.equal(holdemStage(v), null);
 });
 test("結算：淨贏多少、每個池子給誰、輸給什麼牌、沒份、退回來的", async () => {
   const { potLines, winLine } = await mod, over = await at("over"), lose = await at("lose"), win = await at("win");
   assert.equal(winLine(over), "淨贏 16 萬・三條"); assert.deepEqual(potLines(over), ["主池 30 萬給你", "邊池 12 萬給阿福（你沒份）", "抽水 2.1 萬"]);
   assert.equal(winLine(lose), "淨輸 38 萬・三條"); assert.deepEqual(potLines(lose), ["主池 120 萬給阿福（葫蘆）", "邊池 2410 萬給阿福（你沒份）", "抽水 3 萬"]);
-  assert.equal(winLine(win), "淨贏 11.1 萬・其他人都蓋牌了"); assert.deepEqual(potLines(win), ["大家都蓋牌，底池 18 萬給你", "沒人跟的 23 萬退你", "抽水 9,000"]);
+  assert.deepEqual(potLines(lose, true), ["主池 120 萬給阿福（葫蘆）", "邊池 2410 萬給阿福（你沒份）"], "手機：下面還有補籌碼的鈕，抽水先不寫");
+  assert.equal(winLine(win), "淨贏 11.1 萬"); assert.deepEqual(potLines(win), ["大家都蓋牌，底池 18 萬給你", "沒人跟的 23 萬退你", "抽水 9,000"]);
   over.res.names[ME] = undefined; delete over.res.names[ME]; assert.equal(potLines(over)[1], "邊池 12 萬給阿福（兩對）", "我早就蓋牌了：不寫沒份");
   over.res.back = { uid: "u-fu", amt: 5 }; assert.ok(!potLines(over).join().includes("退"), "別人退的不寫"); over.res.back = { uid: ME, amt: 50000 }; assert.equal(potLines(over, true).length, 3, "手機放不下：不寫抽水");
 });

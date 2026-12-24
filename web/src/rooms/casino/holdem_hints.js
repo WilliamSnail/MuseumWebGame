@@ -2,7 +2,7 @@
 //  德州桌上的說明字（12-25，翊文：「目前整個牌桌狀況如何，現在要做什麼等等的」）。純函式：吃伺服器給的 view，回字，不碰畫面。
 //  標準：沒打過的人看任何壹個畫面，都答得出「現在到哪了、為什麼、我該按哪顆（要花多少）」。
 //    holdemHint(v, 剩幾秒)   桌緣那行小字 { text, warn 要醒目, rebuy 要給「再帶籌碼上桌」的鈕 }。照順序挑第壹個符合的
-//    holdemStage(v)          底池下面：[「轉牌・剩 3 人」, 「再翻 1 張」]
+//    holdemStage(v, 窄不窄)   底池下面：[「轉牌・剩 3 人」, 「再翻 1 張」]。手機的「翻牌前」多壹個字，少寫壹個「剩」才放得進兩塊名牌中間
 //    potLines(v, 窄不窄)      結算：每個池子給了誰、退了多少、抽多少，壹段壹句
 //    winLine(v)              「淨贏 16 萬・三條」
 //  要放多少壹律讀 legal.call（伺服器照籌碼和上限壓過的），不要自己減。
@@ -58,17 +58,17 @@ export function holdemHint(v, left) {
 }
 
 // 現在到哪了。攤牌演到壹半的時候，跟著翻開的張數
-export function holdemStage(v) {
+export function holdemStage(v, small) {
   if (v.phase !== "play") return null;
   const n = v.board.length, left = v.seats.filter(s => s.st === "in" || s.st === "allin").length, at = n < 3 ? "翻牌前" : n === 3 ? "翻牌" : n === 4 ? "轉牌" : v.showing ? "攤牌" : "河牌";
-  return [`${at}・剩 ${left} 人`, n < 3 ? "再翻 3 張" : n < 5 ? `再翻 ${5 - n} 張` : v.showing ? "" : "最後壹輪"];
+  return [`${at}・${small && n < 3 ? "" : "剩 "}${left} 人`, n < 3 ? "再翻 3 張" : n < 5 ? `再翻 ${5 - n} 張` : v.showing ? "" : "最後壹輪"];
 }
 
 // ---------- 結算 ----------
 export function winLine(v) {
   const me = meOf(v), r = v.res, n = me && r.net && me.uid in r.net ? r.net[me.uid] : null; if (n == null) return "";
   const even = isSplit(r, me.uid), hand = (r.names || {})[me.uid], much = casNum(Math.abs(n));
-  return [n ? (even ? (n > 0 ? "多 " : "抽水後少 ") : n > 0 ? "淨贏 " : "淨輸 ") + much : "", hand || (r.how === "fold" && n > 0 ? "其他人都蓋牌了" : "")].filter(Boolean).join("・");
+  return [n ? (even ? (n > 0 ? "多 " : "抽水後少 ") : n > 0 ? "淨贏 " : "淨輸 ") + much : "", hand].filter(Boolean).join("・");
 }
 // 主池、邊池各給了誰。別人贏的寫他是什麼牌：輸了要看得出輸在哪。「你沒份」只寫打到最後、可是那個池子沒跟到的
 export function potLines(v, small) {
@@ -77,7 +77,8 @@ export function potLines(v, small) {
   const why = p => { if (fold || mine(p)) return ""; if (many && me && names[me.uid] && !(p.elig || []).includes(me.uid)) return "（你沒份）"; const n = names[p.winners[0]]; return n ? `（${n}）` : ""; };
   const out = pots.map((p, i) => `${many ? (i ? (pots.length > 2 ? "邊池" + i : "邊池") : "主池") : fold ? "大家都蓋牌，底池" : "底池"} ${sum(p.amount)}給${who(p)}${why(p)}`);
   if (r.back && me && r.back.uid === me.uid && r.back.amt > 0) out.push(`沒人跟的 ${sum(r.back.amt)}退你`);
-  if (r.rake && !(small && out.length > 2)) out.push(`抽水 ${casNum(r.rake)}`);
+  if (r.rake && !(small && (out.length > 2 || tooShort(v)))) // 手機只放得下兩行：下面還要放補籌碼的鈕
+    out.push(`抽水 ${casNum(r.rake)}`);
   return out;
 }
 // 手機名牌上的輸贏：不留空格，名牌才放得下（「-20萬」）
