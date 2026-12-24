@@ -138,6 +138,14 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       window.__gift = { crew: arg === "gift2" ? ["小花"] : ["小花", "八個字的館友名"], boost: { id: ev, kind: "coopBoost", until: nowMs() }, paid: arg === "gift2" ? null : { found: N.chips } };
       UI.crateShow = /home/.test(arg) ? "" : "board"; go("crate", {}, { action: false }); if (/home/.test(arg)) return; for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board; if (!b) return; await new Promise(r => setTimeout(r, 2500)); const s = structuredClone(b.s); s.over = "win"; s.how = "find"; b.s = s; b.finish(); return;
     }
+    // #crate:parcel 寶箱箱底的布包：走完拆開（活動那晚；後面加 :orn-gold、:chest-copper、:torch、:mats 指定拆出哪壹樣）；:parcelkeep 沒過先收著；:parcelsee 剛開到箱子；:parcelhome 入口那句、:parcelnight 活動那晚（shared/cellar/parcel.js）
+    if (screen === "crate" && /^parcel(keep|see|home|night)?$/.test(arg || "")) {
+      const day = todayStr(), at = /home|night/.test(arg); P.cellar.box = { dry: 6, day: "2026-01-01", wk: arg === "parcelnight" ? addDays(day, new Date(day).getUTCDay() === 1 ? 1 : -1) /* 這週開過、不是今天 */ : "2026-01-01", got: "2026-01-01" }; if (/^parcel(keep)?$/.test(arg)) Object.assign(P.cellar.box, { parcel: { day, ev: "dev/box" }, got: day }); if (/^parcel(night)?$/.test(arg)) window.__boxEv = { id: "dev/box", date: day };
+      if (extra) NUM.cellarParcel.order.flat().filter(id => id !== extra).forEach(id => (LIMITED_ITEMS.some(x => x.id === id) ? grantLimited(P, id, day) : ((P.cellar.finds = P.cellar.finds || {})[id] = day)));
+      UI.crateShow = at ? "" : "board"; go("crate", {}, { action: false }); if (at) { for (let i = 0; i < 80 && !document.querySelector(".crate-place"); i++) await new Promise(r => setTimeout(r, 200)); const l = [...document.querySelectorAll(".crate-place")].pop(); if (l) l.click(); return; }
+      for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board; if (!b) return; await new Promise(r => setTimeout(r, 2500)); const s = structuredClone(b.s), box = s.things.find(t => t.chest), y = s.units.find(u => u.id === "you"); if (!box) return; box.chest = "odd"; box.item = null; box.san = 0;
+      if (arg === "parcelsee") { Object.assign(y, { x: box.x, y: box.y + (box.y ? -1 : 1) }); b.s = s; await b.act("you", { k: "see", to: box.id }); return; } Object.assign(box, { opened: true, seen: true }); s.over = arg === "parcelkeep" ? "fail" : "win"; s.how = "find"; b.s = s; b.finish(); return;
+    }
     // #crate:hats 場上看哪些是帽子給的：:hats 招可以按、:hatsno 招用完了、:hatsyou 你說話有帽子加的、:hatsfirst 同上、第 1 回合（有黃字）、:hatsroll 重擲的骰子牌停著、:hatson 不用按的、:hatsbroke 有招的帽子壞了、:hatsdull 不用按的壞了、:hatspink 帽子讓你推多幾點、:hatspick 選隊員點開說明
     if (screen === "crate" && /^hats(no|you|first|roll|on|pick|pink|broke|dull)?$/.test(arg || "")) {
       const team = [["巫師帽", "傷心"], ["皇冠", "生氣"], [arg === "hatspink" ? "花環" : "紳士帽", "開心"]].map(([帽子, 心情]) => make({ 稀有度: "稀有", 心情, 顏色: arg === "hatspink" ? "粉" : "橘", 帽子, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team));
@@ -166,6 +174,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     }
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
     if (screen === "jobpick") { P.job = null; P.perk = null; P.flaw = null; go("lobby", {}, { action: false }); setTimeout(() => pickJob(), 200); return; }
+    if (screen === "darkroom") P.dark = true; // 燈真的熄了，門、光圈才在對的位置（12-24）
     applyBodyState();
     if (screen === "title") { setP(null); go("title", {}, { action: false }); return; }
     if (screen === "titlehover") { setP(null); go("title", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".t-actions .btn")].pop().dispatchEvent(new MouseEvent("mouseenter")), 300); return; }

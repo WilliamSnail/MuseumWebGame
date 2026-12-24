@@ -82,7 +82,7 @@ export function newProfile(mode) {
     day: null, hugDays: [], badges: {}, done: 0, comments: [], // hugDays：11-09 起不用了（連續抱抱枕治怪癖拿掉，決定 0027）；舊存檔有，先留著
     daily: null, quirks: [], bout: null, swapNext: false, dark: false, // quirks：{ type, cat, opt, since, until, task }，見 gainQuirk
     hall: [null, null, null, null, null, null], hallVisitors: 0, visitorLog: [], themesSeen: {},
-    endings: {}, fullRows: {}, news: { gallery: true, wall320: true }, // wall320：圖鑑改版那張卡看過了（新玩家不用看，12-24）
+    endings: {}, fullRows: {}, codexPaid: {}, news: { gallery: true, wall320: true }, // wall320：圖鑑改版那張卡看過了（新玩家不用看，12-24）
     wsPick: Object.assign({}, DEFAULT_PICK), plPick: { 尺寸: "標準", 材質: "棉布", 填充: "剛剛好" }, plPrint: "",
     stats: { made: 0, rolls: 0, pushes: 0, legends: 0, perfects: 0, fused: 0 }, activeSec: 0,
     // 第 3 版
@@ -797,7 +797,7 @@ export function fixProfile(P, mode) {
     baseOpts(c).filter(n => optOf(c, n).start).forEach(n => { if (!out.unlocked[c].includes(n)) out.unlocked[c].push(n); });
     sortUnlocked(out, c);
   });
-  ["pepes", "made", "failed", "pillows", "seen", "chaptersRead", "mythFrom", "badges", "themesSeen", "endings", "fullRows", "news",
+  ["pepes", "made", "failed", "pillows", "seen", "chaptersRead", "mythFrom", "badges", "themesSeen", "endings", "fullRows", "codexPaid", "news",
     "keys", "upgrades", "recipes", "repaired", "injured", "skillTicks", "lines", "giftsIn", "understood", "clues", "keeps", "choices", "scenes", "fresh", "visit"].forEach(k => { if (!out[k] || typeof out[k] !== "object" || Array.isArray(out[k])) out[k] = {}; });
   ["quirks", "comments", "visitorLog", "hugDays", "history", "relics"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
   out.quirks = fixQuirks(out.quirks); // 怪癖 7 天後自己消失（決定 0046，原本 20 分鐘）：舊存檔沒有 until 的怪癖從載入這一刻起算；不在場的參觀者在 fixVisitors 裡補

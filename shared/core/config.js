@@ -187,6 +187,10 @@ export const NUM = {
   // 寶箱和休息（shared/cellar/chest.js）：restSan 走完休息最多回幾點理智（不超過這場掉的）；chestInsp 寶箱開到好的，靈感幾點；chestSan 開到壞的扣多少理智；
   // chestOdds [好的, 怪的] 的機率，剩下是壞的；chestLow 理智低於這個，寶箱的字換壹種
   cellarMap: { restSan: 6, chestInsp: 2, chestSan: "1D3", chestOdds: [0.45, 0.3], chestLow: 30 },
+  // 寶箱箱底的布包（翊文 12-24「照這張表做」；shared/cellar/parcel.js）：odds B1～B5 壹天找得到的機率（%）；week 這週第壹次開箱那天幾倍、event 活動幾倍（兩個取大的，不相乘）；first／again 第壹個、之後最多第幾個開箱日壹定有
+  // order 拆開照這個順序給沒有的，同壹組隨便壹樣；from 那天以前先跳過；spare 都有了改給什麼；oddCloth 怪箱子、eventCloth 活動壹場的帽布；events 哪幾種活動算
+  cellarParcel: { odds: [10, 14, 18, 22, 26], week: 3, event: 2, first: 4, again: 7, oddCloth: 1, eventCloth: 3, spare: { cloth: 2, clasp: 1 }, events: ["coopBoost", "cellarChips"],
+    order: [["glove"], ["torch", "chest-gold", "orn-gold"], ["bell"], ["chest-silver", "chest-copper", "orn-silver", "orn-copper"]], from: { bell: "2026-12-28" } },
   // 理智低時畫廊、展廳、大廳的怪事（翊文 11-22：「理智55以下就逐漸有」）：tiers 是三段的門檻（< 55、< 40、< 25），gap 是每段壹次怪事隔幾秒（最短、最長），cloth 是白布滑下的高度（像素）。判斷在 shared/social/room_mood.js 的 sanFxTier，畫在 web/src/fx/ui_sanfx.js
   sanFx: { tiers: [55, 40, 25], gap: [[50, 100], [25, 55], [12, 30]], cloth: [14, 36, 90] },
   sanDayBack: { n: 5, cap: 75 }, // 每天（05:00 換日）第一次進館，理智自己恢復 n 點，最多恢復到 cap；原本就比 cap 高的不扣、理智 0（熄燈）的不恢復（翊文 11-11：「每天自己會恢復 San 值 5 點，恢復最高加到 75」）
@@ -272,6 +276,7 @@ export const NUM = {
   persuadeBonus: 30,        // 說服成功：委託賞金多 30%
   injureDays: 2,            // 在地下收藏庫受傷的佩佩，幾天後自己好
   repairCost: 3, healCost: 2, // 修復台：修失敗作、治受傷的佩佩
+  codexPage: { insp: 12, cloth: 2 }, // 圖鑑的一小頁（心情×顏色 20 格）全亮給一次（docs/規劃/玩法/圖鑑室重新規劃.md〈零〉）
   lockDoor: { tries: 3, papers: 3, solve: 2, hinted: 1, pry: 1, door: 8 }, // 星盤鎖和銅門（shared/cellar/ring_lock.js、copper_door.js）：一天三次、三張紙片開一次門；靈感：解開 2、用過提示 1、硬撬 1、開門 8（一週最多 22）
   cellarRepeatInsp: 1,      // 已經過關的房間再過一次只給 1 靈感
   idleBook: 15,             // 讀過《佩佩起源考》後，在圖書館什麼都不做幾秒，續集會出現（11-08 翊文說等了沒反應：20 → 15，並且等的時候書會越來越亮）
@@ -869,13 +874,13 @@ export const LIMITED_ITEMS = [
   { id: "foe-f3g", kind: "deco", slot: "frame", from: "foe", foe: "f3g" },
   { id: "foe-f4g", kind: "deco", slot: "stand", from: "foe", foe: "f4g" },
   { id: "foe-f5g", kind: "part", cat: "帽子", opt: "等門的小帽", from: "foe", foe: "f5g" },
-  // 寶箱的展台、畫的框（12-24）：金、銀、舊銅各壹。soon: true ＝還沒有地方拿得到：清單不列、不算進總數、自由模式也沒有（signin.js 的 limitedOpen）；開放那天把 soon 拿掉
-  { id: "chest-gold", kind: "deco", slot: "stand", from: "chest", soon: true },
-  { id: "chest-silver", kind: "deco", slot: "stand", from: "chest", soon: true },
-  { id: "chest-copper", kind: "deco", slot: "stand", from: "chest", soon: true },
-  { id: "orn-gold", kind: "deco", slot: "art", from: "chest", soon: true },
-  { id: "orn-silver", kind: "deco", slot: "art", from: "chest", soon: true },
-  { id: "orn-copper", kind: "deco", slot: "art", from: "chest", soon: true },
+  // 寶箱的展台、畫的框（12-24）：金、銀、舊銅各壹，從寶箱的布包拿（shared/cellar/parcel.js）。要先放程式、還不給拿的，加 soon: true：清單不列、不算進總數、自由模式也沒有（signin.js 的 limitedOpen）
+  { id: "chest-gold", kind: "deco", slot: "stand", from: "chest" },
+  { id: "chest-silver", kind: "deco", slot: "stand", from: "chest" },
+  { id: "chest-copper", kind: "deco", slot: "stand", from: "chest" },
+  { id: "orn-gold", kind: "deco", slot: "art", from: "chest" },
+  { id: "orn-silver", kind: "deco", slot: "art", from: "chest" },
+  { id: "orn-copper", kind: "deco", slot: "art", from: "chest" },
   // 九頂鴨舌帽（決定 0223、0226）：買賣股票或在地下拿到的，壹次壹份材料。deed 是 shared/social/caps.js 認的那件事；數字在 NUM.caps
   { id: "cap-more", kind: "part", cat: "帽子", opt: "不只是帽", from: "deed", deed: "talk" },
   { id: "cap-sleep", kind: "part", cat: "帽子", opt: "快去睡覺帽", from: "deed", deed: "rest" },

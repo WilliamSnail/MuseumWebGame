@@ -10,7 +10,7 @@ import { CLIENTS, CLIENT_COMMENTS, COMMISSION_POOL, NEW_EXHIBITS, STORY_CHAPTERS
 import { BOOK_SEQUELS, CLIENT_LINES, MORE_CHAPTERS } from "./systems_text.js";
 import { CELLAR, CHAPTER4 } from "../cellar/text.js";
 import { holidayExhibitById, holidaysOn } from "../story/holidays.js";
-import { NO_HAT, hatFor, hatOpened, hatReach, hatUse, hatsOut, isUsedHat } from "../social/hatcraft.js";
+import { NO_HAT, hatCloth, hatFor, hatOpened, hatReach, hatUse, hatsOut, isUsedHat } from "../social/hatcraft.js";
 export { isCapMat, isUsedHat } from "../social/hatcraft.js";
 
 // ---------- 小工具 ----------
@@ -658,6 +658,19 @@ export function badgeEarned(P, id) {
     default: return false;
   }
 }
+// 圖鑑小頁（心情×顏色）全亮：靈感、帽布，一頁一次。改版前就滿的頁第一次算到時一起補（一則事件）。自由模式不給
+function codexPagePay(P, cores) {
+  if (isFree(P)) return [];
+  const full = baseOpts("帽子").length * baseOpts("姿勢").length, seen = {};
+  cores.forEach(ck => { const p = Object.fromEntries(CORE_CATS.map((c, i) => [c, ck.split("|")[i]])), id = p.心情 + "|" + p.顏色; (seen[id] || (seen[id] = new Set())).add(p.帽子 + "|" + p.姿勢); });
+  const pages = Object.keys(seen).filter(id => seen[id].size === full && !(P.codexPaid && P.codexPaid[id]));
+  if (!pages.length) return [];
+  if (!P.codexPaid) P.codexPaid = {};
+  pages.forEach(id => { P.codexPaid[id] = todayStr(); });
+  const insp = NUM.codexPage.insp * pages.length;
+  P.insp += insp;
+  return [{ type: "codexPage", pages, insp, cloth: hatCloth(P, NUM.codexPage.cloth * pages.length) }];
+}
 export function progressEvents(P) {
   const ev = [];
   BADGES.forEach(b => {
@@ -684,6 +697,7 @@ export function progressEvents(P) {
       ev.push({ type: "row", cat: c, opt: v, roll: r, gain });
     }
   }));
+  ev.push(...codexPagePay(P, cores));
   // 章節、展品
   allChapters().map(c => c.id).filter(id => id > 1).forEach(id => { if (chapterOpen(P, id) && !P.news["ch" + id]) { P.news["ch" + id] = true; P.news.origin = true; ev.push({ type: "chapter", id }); } });
   EXHIBITS.filter(e => e.unlock).forEach(e => { if (exhibitOpen(P, e) && !P.news["ex" + e.id]) { P.news["ex" + e.id] = true; P.news.gallery = true; ev.push({ type: "exhibit", id: e.id }); } });
