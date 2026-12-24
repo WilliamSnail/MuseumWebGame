@@ -868,6 +868,7 @@ export async function showEvents(events) {
     else if (e.type === "exhibit") { later(() => snd("eerie", 0), 200); const ex = exhibitById(e.id); note(`畫廊多了一件展品：${ex ? ex.title : ""}`, "good"); }
     else if (e.type === "row") note(`「${e.opt}」整類全收集：理智 +${e.gain}（擲 ${diceWords(e.roll.spec)}）`, "good");
     else if (e.type === "codexPage") { snd("unlock"); note(`圖鑑${e.pages.length > 1 ? ` ${e.pages.length} 頁` : "的「" + e.pages[0].split("|").join("・") + "」頁"}全亮：靈感 +${e.insp}${e.cloth ? `、帽布 +${e.cloth}` : ""}`, "good"); }
+    else if (e.type === "codexDeco") { snd("unlock"); note(`圖鑑收滿送的裝飾：${e.ids.map(id => "「" + limitedInfo(id).name + "」").join("")}，去館友證換上。`, "good"); }
     else if (e.type === "theme") { const t = HALL_THEME_TEXT[e.id]; note(`展廳成立主題「${t ? t.name : e.id}」`, "good"); }
     else if (e.type === "insp") note(`${e.why}：+${e.gain} 靈感`, "good");
     else if (e.type === "recipe") { snd("bell"); note(`${fill(FUSION_TEXT.recipe, e.name)}${freshWhere("codex", "recipes")}看。`, "good"); P.news.codex = true; }
