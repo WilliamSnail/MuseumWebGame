@@ -22,7 +22,7 @@
   var box = null, kind = "", noCss = false, broke = false, odd = false, t0 = Date.now();
   var TEXT = {
     broke: ["館門打不開", "有東西沒載到。檢查壹下網路，再按重新整理。存檔不會不見。"],
-    slow: ["還在開門", "這次比平常久。再等壹下，或是重新整理。"],
+    slow: ["還在開門", "這次比較久。等壹下，或重新整理。"],
     css: ["畫面沒載完整", "重新整理就會好，存檔不會不見。"]
   };
   function opened() { var r = document.getElementById("room"); return !!((r && r.firstElementChild) || document.querySelector(".m-door")); }
