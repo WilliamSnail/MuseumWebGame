@@ -2,10 +2,9 @@
 //  地下收藏庫：結果卡上「這次拿到的」（第五步，翊文 12-22：「獎勵應該也要有道具之類的，還有從海底撈到的籌碼」）
 //    gotView(lines, { trial, chips })  lines ＝ shared/cellar/pay.js 的 crateGot；chips ＝ 伺服器回撈到多少的 Promise（沒有就不寫）。籌碼晚一點才知道，回來再補一行
 //  一行一樣：小圖、名字、多少；為什麼拿到寫在下面小字。扣掉的（理智、受傷）排最後、用紅色
-//  worn ＝ 磨到的帽子 [{ hat, from, to, last 剩最後壹次的用掉了（沒有 from） }]（決定 0231）：接在最下面，壞了的排前面，沒有就不畫
+//  worn ＝ 磨到的帽子 [{ name, from, to, last 剩最後壹次的用掉了（沒有 from）, noFix 不能修的 }]（決定 0231）：接在最下面，壞了的排前面，沒有就不畫
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
-import { isCapMat } from "../../../../shared/core/logic.js";
 import { h, snd } from "../../core/ui_dom.js";
 import { hatWorn } from "../../core/ui_hat.js";
 import { itemIcon } from "./board_icons.js";
@@ -15,7 +14,7 @@ export const gotMedal = (k, cls = "medal") => h("i", { class: cls, "aria-hidden"
 const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : gotMedal(x.k, "crate-got-i medal"), h("span", { class: "crate-got-t" }, h("b", null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
 const HEAD = o => o.head || (o.win === false ? (o.trial ? T.trialLose : T.lose) : o.trial ? T.trial : T.head);
 export function gotView(lines, o = {}) {
-  const list = h("ul", { class: "crate-got-l" }, lines.map(row)), box = h("section", { class: "crate-got" + (o.trial ? " trial" : ""), "aria-label": HEAD(o) }, h("h3", null, HEAD(o)), lines.length ? list : h("p", { class: "crate-got-0" }, T.none), o.trial && o.win ? h("p", { class: "crate-got-0" }, T.chipsMaybe) : null, o.win === false ? h("p", { class: "crate-got-0" }, T.loseTip) : null, hatWorn((o.worn || []).slice().sort((a, b) => a.to - b.to).map(x => ({ name: x.hat, from: x.from, to: x.to, last: x.last, noFix: isCapMat(x.hat) }))));
+  const list = h("ul", { class: "crate-got-l" }, lines.map(row)), box = h("section", { class: "crate-got" + (o.trial ? " trial" : ""), "aria-label": HEAD(o) }, h("h3", null, HEAD(o)), lines.length ? list : h("p", { class: "crate-got-0" }, T.none), o.trial && o.win ? h("p", { class: "crate-got-0" }, T.chipsMaybe) : null, o.win === false ? h("p", { class: "crate-got-0" }, T.loseTip) : null, hatWorn((o.worn || []).slice().sort((a, b) => a.to - b.to)));
   if (o.chips) Promise.resolve(o.chips).then(r => { if (!r || !(r.found > 0) || !box.isConnected) return; const e = row({ k: "chips", t: T.chips, n: "+" + r.found.toLocaleString("en-US"), s: r.line || "" }); if (!list.isConnected) { const z = box.querySelector(".crate-got-0"); if (z) z.replaceWith(list); } const bad = list.querySelector(".bad"); if (bad) bad.before(e); else list.append(e); snd("coin"); }).catch(() => {});
   return box;
 }

@@ -13,7 +13,7 @@ export function hatsFake(kind) {
   H.mend1 = (r, pay) => { const k = pay === "button" ? "clasp" : "cloth"; if (H[k] < H.mend) return null; H[k] -= H.mend; H.rows.find(x => x.id === r.id).d = 100; return true; };
   return H;
 }
-export const WORN_FAKE = { worn: [["皇冠", 95, 85], ["巫師帽", 40, 30], ["毛帽", 60, 50]], wornout: [["皇冠", 95, 85], ["巫師帽", 20, 0]], worn0: [], wornlast: [["皇冠", 95, 85], ["買越多省越多帽", null, 0, true], ["神山帽", 10, 0]] };
+export const WORN_FAKE = { worn: [["皇冠", 95, 85], ["巫師帽", 40, 30], ["毛帽", 60, 50]], wornout: [["皇冠", 95, 85], ["巫師帽", 20, 0]], worn0: [], wornlast: [["皇冠", 95, 85], ["買越多省越多帽", null, 0, true, true], ["神山帽", 10, 0, false, true]] };
 
 export function showHatDemo(arg, names) {
   const cloth = 5, button = 12, make = 50, box = (t, ...kids) => h("section", null, h("h3", null, t), ...kids), row = (...kids) => h("p", null, ...kids);
