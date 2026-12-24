@@ -3,9 +3,7 @@ const assert = require("assert");
 const G = require("../load_shared.cjs").load(), C = G.NUM.cellarParcel, JS = x => JSON.parse(JSON.stringify(x)), F = G.SCENE_FLOORS;
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); } };
-// 還沒放進遊戲的先補假的，這裡只看布包的規則（真的那幾樣進來以後，這幾行自己就不做事）
 const [[A1], G2, [LATE], G4] = C.order, ALL = C.order.flat();
-ALL.forEach(id => { if (/^(chest|orn)-/.test(id)) { if (!G.LIMITED_ITEMS.some(x => x.id === id)) G.LIMITED_ITEMS.push({ id, kind: "deco", slot: /^chest/.test(id) ? "stand" : "frame", from: "chest" }); } else if (!G.CELLAR_ITEMS[id]) G.CELLAR_ITEMS[id] = {}; });
 const MON = "2027-01-04", day = n => G.addDays(MON, n), P0 = free => { const P = G.newProfile(free ? "free" : "challenge"); G.ensureDay(P, MON); P.sanity = 60; P.insp = 10; return P; };
 const see = (P, d, o = {}) => G.parcelSee(P, Object.assign({ day: d, floor: 1, who: "我" }, o)), take = (P, d, who = "我") => G.parcelTake(P, { day: d, who }), cloth = P => +G.storyState(P).bag[G.treatMat()] || 0;
 const own = P => ALL.filter(k => G.parcelHas(P, k)), rate = (n, f) => { let x = 0; for (let i = 0; i < n; i++) if (f(i)) x++; return x / n * 100; };
@@ -14,6 +12,7 @@ const sceneOn = d => { const f = Object.values(F)[0]; return Object.assign({}, f
 let no = 0; const go = (P, d, r = {}, o = {}) => G.crateSettle(P, sceneOn(o.box || d), Object.assign({ id: "r" + ++no, over: "win", how: "push", settled: true, san0: 60, san: 60, hurt: [], marks: [], used: [], players: 1, crew: [], chest: "bad" }, r), Object.assign({ day: d, when: "base", who: "我" }, o));
 const hold = (P, d, ev) => { P.cellar.box = Object.assign({ dry: 0, day: d, wk: d, got: d, parcel: { day: d } }, P.cellar.box); if (ev) P.cellar.box.parcel.ev = ev; return P; };
 
+T("九樣都真的在遊戲裡、還沒拿過就拿得到（名字、說明、圖那邊各有自己的測試）", () => { assert.strictEqual(ALL.length, 9); ALL.forEach(id => { const d = G.LIMITED_ITEMS.find(x => x.id === id); assert.ok(d ? !d.soon && d.from === "chest" : G.isFind(id) && G.BD_TEXT.finds[id].length === 2, id); }); assert.strictEqual(G.LIMITED_ITEMS.filter(x => x.from === "chest").length + G.FIND_KINDS.length, 9, "布包給的就是全部"); });
 T("機率照樓層；這週第壹天三倍、活動兩倍，取大的不相乘", () => {
   const seen = P => { P.cellar.box = { dry: 0, day: day(1), wk: day(0), got: day(-9) }; return P; };
   C.odds.forEach((p, i) => { near(rate(4000, n => G.parcelSee(seen(P0()), { day: day(2), floor: i + 1, who: "u" + n }).found), p, 2.5, "平常 B" + (i + 1)); near(rate(4000, n => G.parcelSee(seen(P0()), { day: day(2), floor: i + 1, who: "u" + n, ev: "e" }).found), p * C.event, 3, "活動 B" + (i + 1)); });
