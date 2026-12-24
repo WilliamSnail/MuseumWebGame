@@ -60,6 +60,7 @@ const STEPS = [
   ["邀請、隊伍、一起融合", ["test/coop/party.test.cjs"]],
   ["圖的點擊範圍（背景看不到的部分點不到）", ["test/web/art_hit.test.cjs"]],
   ["地下的立體鴨舌帽（九頂都有自己的動作、事件有接上、最多 1.2 秒、用完會釋放，12-24）", ["test/web/caps3d.test.cjs"]],
+  ["地下首頁的位子（進隊的人就不再等，12-24）", ["test/web/crate_people.test.cjs"]],
   ["帽子的共用零件（吊牌三種樣子都有字、每一頂一列、帽布不夠寫去哪裡拿、一起修、結算、字級，12-24）", ["test/web/hat_ui.test.cjs"]],
   ["手作坊的帽子庫存（按「做」用哪一頂、先造再做、做不了的原因、總開關沒開照舊，12-24）", ["test/web/hat_stock.test.cjs", "test/web/hat_crew.test.cjs", "test/web/hat_swap_ui.test.cjs", "test/web/hat_keep.test.cjs"]],
   ["地下的舊帽子變立體（每種招都有動作、最多 1.2 秒、離開會釋放、觸手停手就停，12-24）", ["test/web/hats3d.test.cjs"]],
