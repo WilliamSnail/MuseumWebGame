@@ -136,5 +136,6 @@ body[data-screen="hall"] .sy-pill-x { display: none; } @media (max-width: 999px)
 .xh-l { container: xh-plate / inline-size; }
 @container xh-plate (max-width: 96px) { .xh-l .xh-tail { display: none; } }
 @container xh-plate (max-width: 134px) { .xh-l .xh-tail.far { display: none; } }
-@container xh-plate (max-width: 88px) { .xh-l b { font-size: var(--type-tiny); } .xh-l .xh-of.far { display: none; } }
-@media (max-width: 559px) { @container xh-plate (min-width: 80px) { .xh-l .xh-tail:not(.far) { display: inline; } } }
+@container xh-plate (max-width: 104px) { .xh-l .xh-of.far { display: none; } }
+@container xh-plate (max-width: 88px) { .xh-l b { font-size: var(--type-tiny); } }
+@media (max-width: 559px) { @container xh-plate (min-width: 80px) { .xh-l :is(.xh-tail:not(.far), .xh-of) { display: inline; } } }
