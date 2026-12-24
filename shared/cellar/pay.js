@@ -28,7 +28,7 @@ import { hatboxUse } from "./hatbox.js";
 import { CELLAR_ITEMS, pocketAll, pocketGain, pocketPick, pocketSpend } from "./items.js";
 import { STORY_ITEMS, storyState } from "../story/state.js";
 import { capNote, capTalk } from "../social/caps.js";
-import { hatGive, hatRub, hatUp } from "../social/hatcraft.js";
+import { hatFree, hatGive, hatRub, hatUp } from "../social/hatcraft.js";
 import { hatAlways } from "./crew.js";
 import { FOE_TEXT } from "./text.js";
 
@@ -44,6 +44,12 @@ function pyHats(s, p) {
   const done = !!p.fought || (!p.away && (s.over === "win" || !!s.settled));
   return s.units.filter(u => u.owner === p.id && u.kind === "pepe" && !u.lent).map(u => ({ key: u.key, lv: u.wore || (done && !u.own && !u.out && hatAlways(u.look && u.look.帽子) ? "always" : "") })).filter(x => x.lv);
 }
+// 磨這壹場用過的帽子。骰子照這場的編號算：走完、沒走完就離開、斷線回來補算，擲出來都壹樣。down：出發的時候記的哪幾頂
+const payRub = (P, id, used, down) => (used || []).map(x => hatRub(P, x.key, x.lv, mulberry32(hashStr(`hat:${id}:${x.key}`))() * 100, down[x.key])).filter(Boolean);
+// 壹起下去沒走完就沒有我了（自己離開、被移出、隊伍解散、斷線）：不結算、沒有獎勵，用過的招照樣磨。pid：我現在還在走的那壹隊，沒有就空字串
+//   照存檔裡記的招算，所以網頁關著的時候散掉的，下次登入也磨得到。最後壹招還沒送回來、還沒存就斷線的算不到，就算了：伺服器散隊就把那場刪掉，沒有地方可以查
+//   沒有動到存檔回 null；不然回磨到的（跟結算的 worn 壹樣，可能是空的）
+export function crateLeft(P, pid) { const l = hatFree(P, pid); return l && l.flatMap(x => payRub(P, x.id, x.used, x.hats)); }
 // 理智是回到地面才扣的（畫面的 lossFlow），結算的時候先記著。只有這位參觀者自己的：v 是參觀者的號碼
 const payOwe = (P, src, n, dark) => { if (n > 0) P.cellar.owe = { n, src, v: P.visitor || 0, dark: !!dark }; };
 export function crateOwe(P) {
@@ -101,7 +107,7 @@ export function crateSettle(P, sc, r, o) {
     const lit = +r.san > 0; if (lit) out.sanLoss = Math.max(0, Math.min(out.sanLoss, P.sanity - 1)); // 場上還有理智就不會熄燈（理智 10 以下的人，下去時當 10 算）
     payOwe(P, out.src, out.sanLoss, !lit);
     for (const key of r.hurt || []) if (P.pepes && P.pepes[key]) { const d = injureDaysOf(P); P.injured[key] = addDays(day, d); out.injured.push({ key, days: d }); } }
-  if (!o.trial && !sc.room) out.worn = (r.hats || []).map(x => hatRub(P, x.key, x.lv, mulberry32(hashStr(`hat:${r.id}:${x.key}`))() * 100, down[x.key])).filter(Boolean); // 贏、輸、先上去都磨（寫在「沒過就先回」前面）
+  if (!o.trial && !sc.room && down) out.worn = payRub(P, r.id, r.hats, down); // 贏、輸、先上去都磨（寫在「沒過就先回」前面）
   // 今天走到第幾層（每日任務「走到 B幾」）、帶了旅客（任務 withNpc）：跟舊的合作記同一格，任務那邊不用改
   c.coopDeep = { date: day, floor: Math.max(pyBox(c.coopDeep) && c.coopDeep.date === day ? c.coopDeep.floor || 0 : 0, floor) }; if (r.npc) c.coopNpc = { date: day };
   // 做過的事：東西變成什麼樣子，隔天的場景看得到；八週後忘掉
