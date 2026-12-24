@@ -84,7 +84,7 @@ export async function openCrateBoard(host, o) {
   // 牠動起來以後，最上面換成牠的下壹步，三種過法收進壹顆鈕：按了打開紙條。第壹次輪到你的時候自己打開壹次，走壹步就收
   const waysOn = () => !$.say.hidden && $.say.classList.contains("ways"), waysUse = () => s.mode === "turn" && !s.over && !s.settled && !s.roam && waysNow().length > 1;
   function waysCard() {
-    const how = k => CELLAR_HOW.ways.find(x => x[0] === k)[2]; say(" ", X.ways.head, true); $.say.classList.add("know", "ways");
+    const how = k => CELLAR_HOW.ways.find(x => x[0] === k)[2]; const u = bdGet(s, YOU), r = $.stage.getBoundingClientRect(), low = !u || view.at(u.x, u.y)[1] > r.top + r.height / 2; say(" ", X.ways.head, low); $.say.classList.add("know", "ways"); // 手機：你站在下半邊就貼上緣，站在上半邊就貼下緣，不蓋到你和你旁邊的牠
     $.say.children[1].replaceChildren(...waysNow().map(({ w, k, shut }) => h("span", { class: "crate-knowr" + (shut ? " shut" : "") }, crateIcon(k), h("span", null, w.do, h("small", null, shut ? X.ways.shut : how(k))))));
   }
   function learn() { if (dead || !waysUse() || seenTips.has("ways") || !$.say.hidden) { tips(); return; } seenTips.add("ways"); saveTips(); waysCard(); } // 有別的字在就先讓人看完，下壹步再打開
