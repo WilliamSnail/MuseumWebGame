@@ -236,13 +236,11 @@ export function casAucSettle(doc, id, ctx) {
       const fee = Math.floor(price * C.feePct / 100), x = sellerA.own[a.work];
       casWorldOut(wallets[seller], house, "npcArt", price - fee, NUM.casino.world); casPoolWorldOut(house, "budget", "npcArt", fee); casCount(house, "artFee", fee); casCount(house, "artAuction");
       house.art.paid = Math.max(0, house.art.paid - auN(x.paid)); house.art.own[a.work] = Math.max(0, auN(house.art.own[a.work]) - 1); if (!house.art.own[a.work]) delete house.art.own[a.work]; // 變成館外收藏家的收藏
-      casArtHouse(house); house.art.npc[a.work] = nb.npc.id;
       delete sellerA.own[a.work]; touched.add(seller);
       say(seller, auFill(CAS_AUC.soldLine, { title: a.title, n: casNum(price - fee), fee: casNum(fee) }) + "（買家是館外的收藏家：" + name + "）");
       sold = { price, fee, winner: null, npc: name };
     } else {
       casHouseWorldOut(house, "npcArtBuy", price, NUM.casino.world); casCount(house, "artAuction");
-      casArtHouse(house); house.art.npc[a.work] = nb.npc.id;
       sold = { price, fee: 0, winner: null, npc: name };
     }
     const A = house.art, sp = A.npcPaid && A.npcPaid.day === day ? A.npcPaid : { day, n: 0, by: {} };
@@ -272,7 +270,6 @@ export function casAucSettle(doc, id, ctx) {
         casHouseMove(house, "artAuction", price); casCount(house, "artAuction");
         house.art.paid += price; house.art.own[a.work] = auN(house.art.own[a.work]) + 1;
       }
-      casArtHouse(house); delete house.art.npc[a.work];
       WA.own[a.work] = { tier: a.tier, date: auDay(a.date) ? a.date : day, d: day, paid: price, title: a.title };
       sold = { price, fee, winner: top.u }; touched.add(top.u);
       say(top.u, auFill(CAS_AUC.wonLine, { title: a.title, n: casNum(price) }));
@@ -285,7 +282,7 @@ export function casAucSettle(doc, id, ctx) {
   }
   doc.done.push({ id, kind: a.kind, work: a.work, title: a.title, tier: a.tier, price: sold ? sold.price : null, closedAt: ctx.nowMs, buyer: sold && sold.npc ? sold.npc : undefined }); // buyer：NPC 買家的名字（公告「得標：館外的收藏家（名字）」）
   doc.done = doc.done.slice(-C.recent);
-  return { ok: true, sold: !!sold, npc: sold && sold.npc ? sold.npc : null, winner: sold ? sold.winner : null, price: sold ? sold.price : null, fee: sold ? sold.fee : 0, touched: Array.from(touched), notes };
+  return { ok: true, sold: !!sold, npc: sold && sold.npc ? sold.npc : null, npcId: sold && sold.npc ? nb.npc.id : null, winner: sold ? sold.winner : null, price: sold ? sold.price : null, fee: sold ? sold.fee : 0, touched: Array.from(touched), notes };
 }
 
 // 收標通知信（11-14，翊文：得標的、賣家、沒拍到的都要收到通知）：casAucSettle 回傳的 notes（{ uid: [句子] }）每人寫成壹封信，

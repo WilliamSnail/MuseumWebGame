@@ -1,7 +1,8 @@
 // ================================================================
 //  館藏名冊：展出過的畫現在在誰手上、經過誰（決定 0229；翊文 12-24：「有沒有一個區域看所有整體畫的庫存現在哪一幅畫是屬於誰的」）
-//  文件 casinoArtBook/main（只有 Functions 碰得到）：{ v, works: { 畫 id: { own: { uid: 暱稱 }, npc: 旅客名字|null, h: [{ d, to, amt, how }] } } }
-//  「誰擁有」的帳以莊家的 house.art.own／house.art.npc 和存檔為準；名冊只記名字和經過，壞了不影響錢。
+//  文件 casinoArtBook/main（只有 Functions 碰得到）：{ v, works: { 畫 id: { own: { uid: 暱稱 }, npcId: 旅客 id|null, npc: 旅客名字, h: [{ d, to, amt, how }] } } }
+//  館友手上幾份以莊家的 house.art.own 和存檔為準；旅客拿走哪幾幅只記在這裡；名冊不管錢。
+//  Firestore 一份最多 1 MB：一幅約幾百位元組，一年一千幅上下，兩三年要分年放（清單讀多份即可）。
 //  改版以前買的沒有記名字：house.art.own 比名冊多的那幾份，清單上寫「館友」。
 //  純函式：只改傳進來的 book。
 // ================================================================
@@ -22,14 +23,14 @@ function abkWork(book, id) {
   if (!Array.isArray(w.h)) w.h = [];
   return w;
 }
-// 記一筆。e：{ day, how: "buy"（跟館方買）|"sell"（賣回館方）|"auction"（館友得標）|"npc"（旅客買走）, uid, name, from（原主人 uid，館友拍賣）, amt }
+// 記一筆。e：{ day, how: "buy"（跟館方買）|"sell"（賣回館方）|"auction"（館友得標）|"npc"（旅客買走）, uid, name, npcId（旅客）, from（原主人 uid，館友拍賣）, amt }
 export function casArtBookAdd(book, id, e) {
   if (!abkBox(book) || !abkBox(book.works) || typeof id !== "string" || !id || id === "__proto__" || !abkBox(e)) return;
   const w = abkWork(book, id);
   if (e.from) delete w.own[e.from];
-  if (e.how === "buy" || e.how === "auction") { if (e.uid) w.own[e.uid] = abkName(e.name); w.npc = null; }
+  if (e.how === "buy" || e.how === "auction") { if (e.uid) w.own[e.uid] = abkName(e.name); delete w.npc; delete w.npcId; }
   else if (e.how === "sell") { if (e.uid) delete w.own[e.uid]; }
-  else if (e.how === "npc") w.npc = abkName(e.name);
+  else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); }
   else return;
   w.h.push({ d: String(e.day || ""), to: e.how === "sell" ? "" : abkName(e.name), amt: abkN(e.amt), how: e.how });
   w.h = w.h.slice(-ABK_KEEP);
@@ -39,8 +40,8 @@ export function casArtHolders(house, book, id) {
   const art = house && abkBox(house.art) ? house.art : {}, copies = abkN(art.own && art.own[id]);
   const w = book && abkBox(book.works) && abkBox(book.works[id]) ? book.works[id] : {};
   const names = abkBox(w.own) ? Object.values(w.own).slice(0, copies) : [];
-  const npc = art.npc && art.npc[id] ? (typeof w.npc === "string" && w.npc ? w.npc : "") : null;
-  return { names, unknown: Math.max(0, copies - names.length), npc, npcId: npc === null ? null : art.npc[id], copies };
+  const npcId = typeof w.npcId === "string" && w.npcId ? w.npcId : null, npc = npcId ? String(w.npc || "") : null;
+  return { names, unknown: Math.max(0, copies - names.length), npc, npcId, copies };
 }
 // 全館清單。works：**已經展出**的畫 [{ id, date, tier, title, auction }]（呼叫端要先濾掉還沒展出的）；auctionDoc：拍賣文件；shelfDays：架上放幾天
 // where："auction" 拍賣中、"player" 館友、"npc" 館外的收藏家、"shelf" 架上、"vault" 館方庫房

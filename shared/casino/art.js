@@ -10,8 +10,9 @@
 //    莊家現金不夠付就不收（reason），不印錢、不讓博物館資金墊。
 //  存檔：P.art（這間博物館的，跟收藏一起，不是某位參觀者的；舊存檔沒有，casArtFix 補）：
 //    { v, own: { 畫 id: { tier, date, d 買的那天, paid 付了多少, title } }, buys: { 日期: 買了幾幅 } }
-//  莊家 house.art = { own: { 畫 id: 全館持有幾份 }, npc: { 畫 id: 旅客 id } }（舊的莊家沒有，用到時補）
-//  一幅一主（決定 0229）：own 或 npc 有這幅，館方就不賣；改版前賣掉的好幾份照舊留著。誰的名字在 casinoArtBook（art_book.js）。
+//  莊家 house.art = { own: { 畫 id: 全館持有幾份 } }（舊的莊家沒有，用到時補）
+//  一幅一主（決定 0229）：own 有這幅、或名冊記著旅客拿走了，館方就不賣；改版前賣掉的好幾份照舊留著。
+//  旅客拿走的記在名冊（casinoArtBook，art_book.js）不記在莊家：一年好幾百幅，莊家那份每次下注都讀寫。
 //  純函式：「今天」從參數來，不碰亂數。伺服器入口在 functions/casino/art.js。
 // ================================================================
 import { NUM } from "../core/config.js";
@@ -113,7 +114,6 @@ export function casArtFix(P) {
 export function casArtHouse(house) {
   if (!arBox(house.art)) house.art = {};
   if (!arBox(house.art.own)) house.art.own = {};
-  if (!arBox(house.art.npc)) house.art.npc = {};
   for (const id of Object.keys(house.art.own)) { const n = arN(house.art.own[id]); if (n > 0) house.art.own[id] = n; else delete house.art.own[id]; }
   house.art.paid = arN(house.art.paid); // 全館持有的畫的買進價合計
   if (!arBox(house.art.out) || !arDay(house.art.out.day)) house.art.out = { day: "", n: 0 }; // 今天館方已經付出去的賣回金額
@@ -180,10 +180,10 @@ export function casArtShelfPrice(item, id, day, house) {
   const now = casArtPrice(item, id, day, house);
   return item && arDay(item.date) && item.date < day ? Math.max(now, casArtPriceRaw(item, id, item.date, house, false)) : now;
 }
-// 館方手上還有沒有這幅：有人收藏（house.art.own）或旅客買走（house.art.npc）就沒有
-export function casArtTaken(house, id) {
+// 館方手上還有沒有這幅：有人收藏（house.art.own）或旅客買走（名冊的 npcId）就沒有
+export function casArtTaken(house, book, id) {
   const art = house && arBox(house.art) ? house.art : {};
-  return arN(art.own && arHas(art.own, id) ? art.own[id] : 0) > 0 || !!(art.npc && arHas(art.npc, id));
+  return arN(art.own && arHas(art.own, id) ? art.own[id] : 0) > 0 || casArtHolders(house, book, id).npc !== null;
 }
 // 賣回館方拿多少
 export const casArtSellPrice = price => Math.floor(arN(price) * NUM.art.sellPct / 100);
@@ -207,7 +207,7 @@ function arSoldTo(house, book, id) {
   return arFill(CAS_ART.soldTo, { who: names.length ? names.join("、") : h.npc || CAS_ART.npcName });
 }
 // 買。work：{ id, date, tier, title }（伺服器從登記的畫裡查，不信瀏覽器）
-export function casArtBuy(w, house, P, work, day) {
+export function casArtBuy(w, house, P, work, day, book = null) {
   const C = NUM.art, A = casArtFix(P);
   if (!A) return { ok: false, reason: CAS_ART.nomode };
   if (!arDay(day) || !arBox(work) || typeof work.id !== "string" || !work.id || !arDay(work.date)) return { ok: false, reason: CAS_ART.bad };
@@ -218,7 +218,7 @@ export function casArtBuy(w, house, P, work, day) {
   if (buysToday(A, day) >= C.perDay) return { ok: false, reason: arFill(CAS_ART.dayCap, { n: C.perDay }) };
   if (Object.keys(A.own).length >= C.holdMax) return { ok: false, reason: arFill(CAS_ART.full, { n: C.holdMax }) };
   casArtHouse(house);
-  if (casArtTaken(house, work.id)) return { ok: false, reason: CAS_ART.sold };
+  if (casArtTaken(house, book, work.id)) return { ok: false, reason: CAS_ART.sold };
   const tier = arTierOf(work.tier), title = String(work.title || "").slice(0, 40);
   const price = casArtShelfPrice({ tier, date: work.date }, work.id, day, house);
   if (!Number.isFinite(+w.chips) || w.chips < price) return { ok: false, reason: CAS_ART.poor };
@@ -259,7 +259,7 @@ export function casArtView(w, house, P, works, day, book = null) {
   const bought = arBox(A.buys) ? arN(A.buys[day]) : 0, chips = w && Number.isFinite(+w.chips) ? Math.floor(+w.chips) : 0;
   const tierName = t => C.tiers[arTierOf(t)].name;
   const items = (Array.isArray(works) ? works : []).filter(x => arBox(x) && typeof x.id === "string" && arDay(x.date)).map(x => {
-    const price = casArtShelfPrice(x, x.id, day, house), mine = arBox(own[x.id]), taken = !mine && casArtTaken(house, x.id);
+    const price = casArtShelfPrice(x, x.id, day, house), mine = arBox(own[x.id]), taken = !mine && casArtTaken(house, book, x.id);
     return { id: x.id, tier: arTierOf(x.tier), tierName: tierName(x.tier), price, owned: mine, sellPrice: mine ? casArtSellPrice(casArtSellBase(own[x.id], x.id, day, house)) : 0, canBuy: !mine && !taken && !x.auction && bought < C.perDay && chips >= price, auction: !!x.auction, sold: taken ? arSoldTo(house, book, x.id) : null };
   });
   const mine = Object.keys(own).filter(id => arBox(own[id]) && arDay(own[id].date)).map(id => {

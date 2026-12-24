@@ -144,7 +144,9 @@ T("一幅一主（決定 0229）：兩個人搶同一幅只有一個買到，另
   assert.ok(G.casArtSell(x.w, x.house, x.P, "one", DAY).ok);
   assert.ok(G.casArtBuy(y.w, x.house, y.P, work("one"), DAY).ok, "賣回以後又能買");
   x.house.art.own.old = 2; assert.ok(!G.casArtBuy(y.w, x.house, y.P, work("old"), DAY).ok, "已經有兩份的舊畫不再賣");
-  x.house.art.npc.npcs = "v-bai"; assert.ok(!G.casArtBuy(y.w, x.house, y.P, work("npcs"), DAY).ok, "旅客買走的館方沒有了");
+  const bk = G.casArtBookFix(null); G.casArtBookAdd(bk, "npcs", { day: DAY, how: "npc", name: "白先生", npcId: "v-bai", amt: 1 });
+  assert.ok(!G.casArtBuy(y.w, x.house, y.P, work("npcs"), DAY, bk).ok, "旅客買走的館方沒有了");
+  assert.strictEqual(G.casArtCatalog([work("npcs")], x.house, bk, null, DAY, 7)[0].where, "npc");
 });
 T("架上價：放著等不會比第一天便宜；收掉的日子照 shelfDays", G => {
   const C = G.NUM.art, h = fresh(G).house, it = { tier: 0, date: DAY }, first = G.casArtShelfPrice(it, "a", DAY, h);

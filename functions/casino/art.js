@@ -46,12 +46,12 @@ export const BOOK_PATH = "casinoArtBook/main"; // 館藏名冊（誰手上、經
 export const actArt = (ctx, d, lib = ART_WORKS) => {
   const op = String((d && d.op) || "");
   let r;
-  if (op === "buy") { const wk = workOf(d.id, lib); r = wk ? casArtBuy(ctx.w, ctx.house, ctx.P, wk, ctx.day) : { ok: false, reason: "館方沒有登記這幅畫" }; }
+  const book = casArtBookFix(ctx.docs && ctx.docs[BOOK_PATH]);
+  if (op === "buy") { const wk = workOf(d.id, lib); r = wk ? casArtBuy(ctx.w, ctx.house, ctx.P, wk, ctx.day, book) : { ok: false, reason: "館方沒有登記這幅畫" }; }
   else if (op === "sell") r = casArtSell(ctx.w, ctx.house, ctx.P, String(d.id || ""), ctx.day);
   else r = { ok: false, reason: "沒有這個動作" };
   if (!r.ok) return no(r);
   ctx.saveDirty = true; // P.art 在存檔裡，同一個交易寫
-  const book = casArtBookFix(ctx.docs && ctx.docs[BOOK_PATH]);
   casArtBookAdd(book, String(d.id), { day: ctx.day, how: op, uid: ctx.uid, name: ctx.nick, amt: op === "buy" ? r.price : r.pay });
   (ctx.extraDocs || (ctx.extraDocs = [])).push([BOOK_PATH, { data: JSON.stringify(book) }]);
   return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day, book) });
@@ -143,7 +143,7 @@ async function settleOne(id, t, day) {
     if (!r.ok) return null;
     if (r.sold) { // 名冊：誰拿到、多少錢。館友的暱稱從 members 拿（讀要在寫之前）
       const ms = r.winner ? await tx.get(db().doc(`members/${r.winner}`)) : null, book = casArtBookFix(parse(bs));
-      casArtBookAdd(book, a.work, r.npc ? { day, how: "npc", name: r.npc, from: a.seller, amt: r.price } : { day, how: "auction", uid: r.winner, name: ms && ms.exists ? ms.data().nick : "", from: a.seller, amt: r.price });
+      casArtBookAdd(book, a.work, r.npc ? { day, how: "npc", name: r.npc, npcId: r.npcId, from: a.seller, amt: r.price } : { day, how: "auction", uid: r.winner, name: ms && ms.exists ? ms.data().nick : "", from: a.seller, amt: r.price });
       put(tx, db().doc(BOOK_PATH), book);
     }
     for (const u of r.touched) if (wallets[u]) put(tx, walletRef(u), wallets[u]);
