@@ -658,6 +658,18 @@ export function badgeEarned(P, id) {
     default: return false;
   }
 }
+// 一種心情的小頁全亮過（P.codexPaid）：送那個心情的裝飾。每次都查，裝飾上線以前就滿的人也補得到
+export const codexMoodPages = (P, mood) => baseOpts("顏色").filter(c => P.codexPaid && P.codexPaid[mood + "|" + c]).length;
+function codexDecoPay(P) {
+  if (isFree(P)) return [];
+  const got = LIMITED_ITEMS.filter(it => it.from === "album" && !it.soon && codexMoodPages(P, it.mood) === baseOpts("顏色").length && !(P.limited && P.limited.got && P.limited.got[it.id]));
+  if (!got.length) return [];
+  // 直接記在 P.limited.got（跟 signin.js 的 grantLimited 給裝飾一樣）：這支不能 import signin.js，它 import 這支
+  if (!P.limited) P.limited = { got: {}, wear: {}, stock: {} };
+  if (!P.limited.got) P.limited.got = {};
+  got.forEach(it => { P.limited.got[it.id] = todayStr(); });
+  return [{ type: "codexDeco", ids: got.map(it => it.id) }];
+}
 // 圖鑑小頁（心情×顏色）全亮：靈感、帽布，一頁一次。改版前就滿的頁第一次算到時一起補（一則事件）。自由模式不給
 function codexPagePay(P, cores) {
   if (isFree(P)) return [];
@@ -697,7 +709,7 @@ export function progressEvents(P) {
       ev.push({ type: "row", cat: c, opt: v, roll: r, gain });
     }
   }));
-  ev.push(...codexPagePay(P, cores));
+  ev.push(...codexPagePay(P, cores), ...codexDecoPay(P));
   // 章節、展品
   allChapters().map(c => c.id).filter(id => id > 1).forEach(id => { if (chapterOpen(P, id) && !P.news["ch" + id]) { P.news["ch" + id] = true; P.news.origin = true; ev.push({ type: "chapter", id }); } });
   EXHIBITS.filter(e => e.unlock).forEach(e => { if (exhibitOpen(P, e) && !P.news["ex" + e.id]) { P.news["ex" + e.id] = true; P.news.gallery = true; ev.push({ type: "exhibit", id: e.id }); } });
@@ -817,6 +829,8 @@ export const hasUp = (P, id) => !!(P && P.upgrades && P.upgrades[id]);
 export const cellarFloor = n => (typeof CELLAR !== "undefined" ? CELLAR : []).find(f => f.floor === n) || null;
 // 帽子壞了的（0%）多 out，pick 的帽子寫「沒有」：房間的好處、代價都看 pick，就壹起停了。要牠本來的樣子看 key
 export function teamItems(P, keys) { const out = hatsOut(P); return (keys || []).map(k => { const e = P.pepes[k]; return e ? { kind: "pepe", key: k, pick: out[k] ? Object.assign({}, fromKey(k), { 帽子: NO_HAT }) : fromKey(k), perfect: !!e.perfect, ...(out[k] ? { out: true } : {}) } : null; }).filter(Boolean); }
+// 正在走的那壹趟：只有劇情的房間、試煉（有 extra）還在用。別的是舊的地下（12-22 以前）留在存檔裡的，回 null
+export const roomRun = r => (r && typeof r === "object" && r.extra && typeof r.extra === "object" ? r : null);
 export function canStartCellar(P, floor, keys) {
   if (!cellarFloor(floor)) return { ok: false, reason: "這一層還沒開放" };
   if (floor > (P.cellar.best || 0) + 1) return { ok: false, reason: `要先走過 B${floor - 1}` };

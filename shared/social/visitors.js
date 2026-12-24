@@ -20,7 +20,7 @@
 //  純函式：只改傳進來的 P，亂數用 RNG（rollExpr 裡）。
 // ================================================================
 import { LEGACY, NUM } from "../core/config.js";
-import { asList, fixQuirks, isFree, rollExpr } from "../core/logic_base.js";
+import { asList, fixQuirks, isFree, rollExpr, roomRun } from "../core/logic_base.js";
 import { newVisit } from "../core/legacy.js";
 import { traitById } from "../core/logic_base.js";
 
@@ -199,7 +199,7 @@ function fixPack(P, v) {
   if (v.cands && !v.cands.length) v.cands = null;
   if (!isObj(v.legacy)) v.legacy = null;
   if (!isObj(v.dayVis)) v.dayVis = null;
-  if (!isObj(v.cellarRun)) v.cellarRun = null;
+  v.cellarRun = roomRun(v.cellarRun); // 舊的地下走到一半的：拿掉
   if (v.work !== undefined && !(isObj(v.work) && typeof v.work.since === "string")) delete v.work; // 決定 0064：在地下工作的記號
   v.vname = cleanName(v.vname);
   return v;

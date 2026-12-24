@@ -51,8 +51,6 @@ const STEPS = [
   ["全館投票（時間窗、一人一票、改票一次、名字、平手、比例、統計守恆、規則擋讀，決定 0166）", ["test/story/vote.test.cjs"]],
   ["全館投票的畫面判斷（入口時間、畫哪壹種、名字和送出鈕、備用句子、比例、館友證、接線，決定 0166）", ["test/story/vote_screen.test.cjs"]],
   ["留下痕跡（留言牌、按讚、影子、幽影）", ["test/coop/coop_trace.test.cjs"]],
-  ["打怪的新玩法（怪物的九種個性、佩佩的顏色和組合、完美招式兩次、引開、鼓舞、分膽、安慰、看清、你適合、助手補位）", ["test/cellar/cellar_traits.test.cjs"]],
-  ["地下室改版：打怪物和每層的小地圖（1～4 人、看穿和推的加成、安撫、擋、招式一場一次、守門兩階段、撤退、地圖每天一張、房間一趟走得完，決定 0067）", ["test/cellar/cellar_fight.test.cjs"]],
   ["前端錯誤回報（清掉個資、長度上限、每頁最多 5 筆、每人每分鐘最多 5 筆、同天同樣的算同壹筆、接線，決定 0125）", ["test/game/client_error.test.cjs"]],
   ["邀請、隊伍、一起融合", ["test/coop/party.test.cjs"]],
   ["圖的點擊範圍（背景看不到的部分點不到）", ["test/web/art_hit.test.cjs"]],
@@ -124,7 +122,7 @@ const STEPS = [
   ["館外股票照真實股價的比例（倍數、換股數市值不變、開盤拉回有上限賺不到、真實價、畫面欄位，規劃 2.8h）", ["test/stock/stock_peg.test.cjs"]],
   ["台股盤中解析：沒有成交價時用買賣中間價，不會被當成沒新行情", ["test/stock/stock_tw_mis.test.cjs"]],
   ["新玩家的起始籌碼由文化部補助（從已知世界搬、記 cultureStart、人數上限、池子吃緊、舊錢包不動，決定 0082）", ["test/casino/culture_start.test.cjs"]],
-  ["限定帽子的能力（探索加成、少扣理智、擋損失、回理智、打怪招式、館內效果、說明文字，決定 0085）", ["test/game/limited_fx.test.cjs"]],
+  ["限定帽子的能力（探索加成、少扣理智、擋損失、回理智、館內效果、說明文字，決定 0085）", ["test/game/limited_fx.test.cjs"]],
   ["三支經濟腳本（價格總表、寫死金額掃描、正式站帳面的檢查，翊文 11-15）", ["test/tools/econ_scripts.test.cjs"]],
   ["館外股倍數改了（台股 ×1、美股 ×32，決定 0081）：舊的換過的再換壹次、錢包市值不變、之後不再換", ["test/stock/stock_repeg.test.cjs"]],
   ["水位三人合計（朱翊文從 11-20 起算、起點是進來那刻的淨值、虧的不扣、門檻照舊、預設不收他的名字，決定 0148）", ["test/casino/pool_three.test.cjs"]],
@@ -255,7 +253,6 @@ const STEPS = [
   ["ui:check 不連到別人的 dev server（11-22）：預設找空的埠、埠被占著就報錯、--url 警告並比對是不是這個資料夾的", ["test/tools/ui_check_server.test.cjs"]],
   ["假伺服器（11-22，讓賭場、銀行不用登入就能看）：畫面叫的動作都有假資料或列為不處理、假資料沒有真人資料、錄製腳本和假伺服器 key 一致", ["test/web/mock_net.test.cjs"]],
   ["ship／gh_lib 等 CI、等部署：用 REST 輪詢 run 的狀態、網路短暫錯誤重試、不再因 gh run watch 中斷誤報失敗（11-16）", ["test/tools/gh_wait.test.cjs"]],
-  ["每天新關卡的工具（每種打法每一層都過檢查、少寫預告會說、調難度、今天的點放進地圖，決定 0067）", ["test/tools/new_level.test.cjs"]],
   ["交過的委託不能再交", ["test/story/commission_keep.test.cjs"]],
   ["每週任務的旁白", ["test/story/story_words.test.cjs"]],
   ["functions 用到的名字都有 import（11-15：casino.js 少 import NUM，日報每天 ReferenceError）", ["test/tools/functions_imports.test.cjs"]],
@@ -387,7 +384,7 @@ const di = process.argv.indexOf("--date"), dArg = di >= 0 ? process.argv[di + 1]
 const dayMs = /^\d{1,3}$/.test(dArg) ? Date.now() + dArg * 864e5 : Date.parse(dArg + "T06:00:00+08:00");
 if (di >= 0 && !(dayMs > 0)) { console.log("--date 要寫日期（2026-12-28）或幾天後（1）"); process.exit(2); }
 const env = dArg ? { ...process.env, TEST_DATE_OFFSET: String(dayMs - Date.now()), NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require ${JSON.stringify(path.join(__dirname, "tools", "fake_date.cjs").split("\\").join("/"))}`.trim() } : process.env;
-const REAL = new Set(["heavy", "nearby", "browser_sweep"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘
+const REAL = new Set(["heavy", "nearby", "browser_sweep", "wt_clean", "web_idle", "handoff_tidy"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘：漏掉的話半夜 0～5 點一定沒過，所有 PR、部署一起卡住（tools/check/test_list.cjs 會擋）
 if (dArg) console.log("當成 " + new Date(dayMs + 288e5).toISOString().slice(0, 16).split("T").join(" ") + "（台灣）來跑");
 const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || HEAVY.jobs());
 const t0 = Date.now();
