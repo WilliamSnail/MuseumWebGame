@@ -5,7 +5,7 @@
 //  進門就是今日特展；沒有今日特展的日子是常設展。看畫、買賣、拍賣的規則不在這裡（ui_rooms_main.js、ui_story.js、ui_art.js）。
 // ================================================================
 import { EXHIBITS, GALLERY_INTRO, NUM } from "../../../../shared/core/config.js";
-import { activeQuirks, exhibitById, exhibitOpen, galleryInsp, isFree, nowMs, reviewsLeft, sanSpecFor, todayStr, viewsToday } from "../../../../shared/core/logic.js";
+import { activeQuirks, addDays, exhibitById, exhibitOpen, galleryInsp, isFree, nowMs, reviewsLeft, sanSpecFor, todayStr, viewsToday } from "../../../../shared/core/logic.js";
 import { FRESH_KEY, isFresh } from "../../../../shared/core/fresh.js";
 import { dayOf } from "../../../../shared/story/core.js";
 import { storyState as storyStateOf } from "../../../../shared/story/state.js";
@@ -16,7 +16,7 @@ import { roomHead } from "../../core/ui_room.js";
 import { focusExhibit } from "../ui_rooms_main.js";
 import { curWeek, focusWork, frameCls, tierFrame, workArt } from "../../panels/ui_story.js";
 import { ART_HOOKS, artBrief, artShelf, auctionOpen, auctionPane, galleryBank, artMarketOpen, artPriceTag, auctionOn, collectOn, onArt } from "../ui_art.js";
-import { hang } from "./gallery_hang.js"; import { bookBrief, bookPane } from "./gallery_book.js";
+import { hang } from "./gallery_hang.js"; import { bookBrief, bookPane, shelfText } from "./gallery_book.js";
 
 const DAY = ["一", "二", "三", "四", "五", "六", "日"]; // 星期的「一」照日曆寫（ui:weekday）
 const leftWork = (S, show) => show.works.filter(w => !S.works[w.id]).length;
@@ -129,7 +129,7 @@ export function galleryRoom(root, params) {
   else if (tab === "show" || tab === "day") {
     const s = tab === "show" ? show : old, seen = s.works.length - leftWork(S, s);
     body = wall({ kind: tab, tag: tab === "show" ? "今日特展" : `這週${DAY[params.day - 1]}的展`, title: s.title, intro: s.intro, dots: [seen, s.works.length], box: calm ? quirkHereBox("calm") : null,
-      facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`] : ["沒賣掉的還能買，看了沒有靈感"],
+      facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`, shelfText(today)] : [`${shelfText(addDays(W.start, params.day - 1))}，看了沒有靈感`],
       items: s.works.map(w => ({ el: storyPiece(W, w, tab === "show"), foot: artPriceTag(w.id) })) });
   } else {
     const g0 = NUM.galleryInsp[0], gN = NUM.galleryInsp[NUM.galleryInsp.length - 1];
