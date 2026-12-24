@@ -36,7 +36,8 @@
 | `cellar/kit/bar-h.webp`、`cellar/kit/bar-v.webp`、`cellar/kit/corner-bl.webp`、`cellar/kit/corner-br.webp`、`cellar/kit/corner-tl.webp`、`cellar/kit/corner-tr.webp`、`cellar/kit/rivet-h.webp`、`cellar/kit/rivet-v.webp` | 460×44、44×460、200×202、200×201、200×196、220×44、44×220 | 地下室石板鐵框零件：石板、鐵條、四角、鉚釘 | 暗色石板面板 | （還沒接） | assets/panel-kit 石板系列（41f45c13）；tools/assets/build_panel_kits.py |
 | `cellar/kit/stone.webp` | 512×512 | 地下室石板鐵框零件：石板、鐵條、四角、鉚釘 | 暗色石板面板 | rooms/cellar/board_view.js | assets/panel-kit 石板系列（41f45c13）；tools/assets/build_panel_kits.py |
 | `diner/awning.webp`、`diner/lights.webp` | 276×56、455×48 | 條紋遮陽棚（橫向重複）／掛燈串（橫向重複） | 任何夜市、攤車的頂 | css/rooms/casino/diner.css | 餐車 D-4（11-20） |
-| `gallery/frame-dark.webp`、`gallery/frame-plain.webp`、`gallery/frame-wood.webp` | 220×253 | 畫廊的畫框，三種顏色：dark 黑、wood 木頭、plain 銀白，九宮格，形狀跟 ui2-frame 一樣 | 今日特展和收藏的畫（gallery_wall.css 的 .fr-dark、.fr-wood、.fr-plain）；金色那個還是 ui_skin/ui2-frame | css/rooms/gallery_wall.css | ui_skin/ui2-frame.webp 換顏色（12-23，程式調的） |
+| `gallery/frame-dark.webp`、`gallery/frame-plain.webp`、`gallery/frame-wood.webp` | 220×253 | 畫廊的畫框，三種顏色：dark 黑、wood 木頭、plain 銀白，九宮格，形狀跟 ui2-frame 一樣 | 今日特展和收藏的畫（gallery_wall.css 的 .fr-dark、.fr-wood、.fr-plain）；金色那個還是 ui_skin/ui2-frame | core/art.js、css/rooms/gallery_wall.css | ui_skin/ui2-frame.webp 換顏色（12-23，程式調的） |
+| `gallery/frame-orn-copper.webp`、`gallery/frame-orn-gold.webp`、`gallery/frame-orn-silver.webp` | 400×440 | 四角雕花的整個畫框，金、銀、舊銅三色，中間是直的長方形洞（240×280），雕花全在洞的外面，畫面上 100×110 的四倍大 | 展廳牆上的畫（hall.css 的 .xh-pic.orn，限定收藏 orn-*）；疊在畫上面，不是九宮格 | core/art.js | kit/gold-orn-* 四個角拼的，換色也在裡面：tools/assets/orn_frame.py |
 | `kit/dark-bar-h.webp` | 201×24 | 深色木條（橫向重複接） | 深色面板的上下緣、分隔 | （還沒接） | assets/panel-kit/card-bar-raw（41f45c13） |
 | `kit/dark-frame-1.webp`、`kit/dark-frame-2.webp`、`kit/dark-frame-3.webp`、`kit/dark-frame-4.webp` | 256×253、256×247、256×246 | 深色木框（四角有金花飾，中間空；四個候選） | 要深色雕花框的面板；做九宮格 | （還沒接） | assets/panel-kit/card-corners-raw（41f45c13） |
 | `kit/gold-bar-h.webp` | 184×32 | 金色寬飾條（橫向重複接） | 標題下的分隔、面板上下緣 | （還沒接） | assets/panel-kit/gold-bar-raw（41f45c13） |
@@ -81,7 +82,7 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
-| `bank/brush.webp` | 320×120 | 金屬的拉絲：橫的細紋，透明底的白色 | 疊在漸層上（background-blend-mode: soft-light）；要金屬卡面直接加 class bank-plate | css/rooms/bank/bank_mark.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
+| `bank/brush.webp` | 320×120 | 金屬的拉絲：橫的細紋，透明底的白色 | 疊在漸層上（background-blend-mode: soft-light）；要金屬卡面直接加 class bank-plate | css/rooms/bank/bank_mark.css、css/rooms/bank/bank_mini.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
 | `cellar_board/crate-side.webp` | 256×256 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | rooms/cellar/board_view.js | kit/wood-fill 加工（12-22） |
 | `cellar_board/frame-wood.webp` | 256×64 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/crate_walk.css | kit/wood-fill 加工（12-22） |
 | `cellar_board/litter-4.webp` | 512×512 | 地下 B4 地上泡過水的紙，去背，2×2 格四種：單張、兩張疊、撕角、摺過 | 散在 B4 棋盤的地上（board_view.js 的 litter） | rooms/cellar/board_view.js | tools/assets/cellar_papers.py 畫的（12-22） |
@@ -112,13 +113,13 @@
 | `badges/badge_board.webp`、`badges/badge_casino.webp`、`badges/badge_cellar.webp`、`badges/badge_codex.webp`、`badges/badge_fusion.webp`、`badges/badge_gallery.webp`、`badges/badge_lobby.webp`、`badges/badge_office.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js | 12-11 加（館友證放九枚廳徽章） |
 | `badges/badge_hall.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js、rooms/hall/hall_visit.js | 12-11 加（館友證放九枚廳徽章） |
 | `bank/door.svg`、`bank/mark.svg`、`bank/word.svg` |  | Yuga Bot 銀行的標誌（金庫門）：mark 整張、icon 縮小用、word 行名、door 卡片上刻的門 | 銀行的標題、等資料的畫面、金屬卡面；公告、宣傳圖也可以用 mark | css/rooms/bank/bank_mark.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
-| `bank/icon.svg` |  | Yuga Bot 銀行的標誌（金庫門）：mark 整張、icon 縮小用、word 行名、door 卡片上刻的門 | 銀行的標題、等資料的畫面、金屬卡面；公告、宣傳圖也可以用 mark | css/rooms/bank/bank_nav.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
+| `bank/icon.svg` |  | Yuga Bot 銀行的標誌（金庫門）：mark 整張、icon 縮小用、word 行名、door 卡片上刻的門 | 銀行的標題、等資料的畫面、金屬卡面；公告、宣傳圖也可以用 mark | css/rooms/bank/bank_mini.css、css/rooms/bank/bank_nav.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
 | `casino/hamachi-mark-tall.webp`、`casino/hamachi-mark.webp` | 1120×860、2048×464 | Hamachi Casino 的金色標誌，透明底（橫的 2048×464；tall 是直的 1120×860） | 公告、宣傳圖、招牌；放深色底，淺色底會看不清楚。遊戲畫面直接用 casino_mark.js 的 markEl 畫，不要讀這張 | （還沒接） | 程式畫的：tools/assets/casino_mark.cjs（12-23），要改改 casino_mark.js |
 | `cellar_board/act-hat.webp` | 448×112 | 帽子給的招的動作圖示。一張 4 格，每格 112：1「放燈」2「再動壹次」3「丟瓜子」4「真的嗎」；跟 act 同一套框，深藍底＝一個人做的 | 戴燈籠帽、蝴蝶結、瓜子項鍊、這是真的嗎帽時的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 美術統籌用 SVG 畫的（12-23） |
 | `cellar_board/act.webp` | 1680×112 | 地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的 | 任何同樣動作的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 3、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；1、5、11、12、13 是 SVG 重畫的（扶起用遊戲裡佩佩的造型）；其他用原圖的手、紙箱和 SVG 拼（12-22） |
 | `cellar_board/got.webp` | 864×96 | 結果卡「這次拿到的」小銅章。一張 9 格，每格 96：1 靈感 2 走過一層 3 解鎖 4 鑰匙 5 書 6 怪物圖鑑 7 守門掉的 8 要休息 9 看懂的句子；跟 kit/icon-san、chip-coin 同一種銅環 | 獎勵清單、解鎖提示、圖鑑 | css/rooms/crate.css、css/rooms/crate_wall.css | tools/assets/got_medals.cjs 畫的（12-22） |
 | `cellar_board/place.webp` | 384×96 | 小銅章，一張 4 格，每格 96：1 太陽 今天 2 日曆 這週 3 箭靶 試煉 4 腳印 直接探索 | 地下入口「去哪裡」的卡；也可以當今天、這週的記號 | css/rooms/crate_home.css | tools/assets/got_medals.cjs 畫的（12-22） |
-| `kit/chip-coin.webp` | 96×95 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css、rooms/cellar/crate_got.js | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
+| `kit/chip-coin.webp` | 96×95 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css、rooms/cellar/crate_gift.js、rooms/cellar/crate_got.js | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `kit/icon-mood.webp`、`kit/ticket.webp` | 96×95、128×80 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `kit/icon-san.webp` | 96×96 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css、css/rooms/crate.css、css/rooms/crate_wall.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `lobby/nav-bank.webp`、`lobby/nav-gallery.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/gallery/gallery_ui.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
@@ -152,6 +153,7 @@
 | `diner/prop-board.webp` | 240×194 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | （還沒接） | 餐車 D-8（11-20） |
 | `diner/prop-cup.webp`、`diner/prop-tray.webp` | 120×103、240×132 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | rooms/casino/ui_casino.js | 餐車 D-8（11-20） |
 | `diner/prop-note.webp` | 240×308 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | css/rooms/casino/diner.css | 餐車 D-8（11-20） |
+| `gallery/chest-copper-back.webp`、`gallery/chest-copper-front.webp`、`gallery/chest-gold-back.webp`、`gallery/chest-gold-front.webp`、`gallery/chest-silver-back.webp`、`gallery/chest-silver-front.webp` | 420×460 | 打開的寶箱，金、銀、舊銅三色，各分後面（蓋子、內襯、錢幣）和前面（前板、鎖）兩張，疊起來剛好對上，東西可以夾在中間 | 展廳的展台（hall_parts.js 的 hallPed，限定收藏 chest-*） | core/art.js | tools/dev/shot/props_bake.cjs 用立體材料庫算的，要改樣子改 props.page.js 再跑 |
 
 ### 房間和場景插畫
 

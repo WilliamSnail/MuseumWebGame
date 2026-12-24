@@ -48,6 +48,7 @@ import "../css/rooms/crate_home.css"; // 木箱頁、找誰一起下去
 import "../css/rooms/crate_wall.css"; // 入口牆上掛的：標題、卷軸、異狀、第壹次的獎勵
 import "../css/rooms/crate_pick.css"; // 選隊員
 import "../css/rooms/crate_hat.css"; // 地下的隊員掛吊牌（決定 0231，還沒打開）
+import "../css/rooms/crate_gift.css"; // 壹起下去的活動送的東西（決定 0236）
 import "../css/rooms/crate_walk.css"; // 走進房間的那壹段
 import "../css/rooms/crate_room.css"; // 劇情的房間、試煉的卡片
 import "../css/rooms/lobby_layer.css"; // 大廳細光、圖鈕、疊圖
@@ -80,6 +81,7 @@ import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold
 import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.js）
 import "../css/rooms/bank/bank_fxm.css"; // 外匯保證金帳戶（rooms/bank/bank_fxm.js）
 import "../css/rooms/bank/bank_mark.css"; // 標誌和金屬卡面（12-24，rooms/bank/bank_mark.js）；要在 bank_home、bank_save 之後
+import "../css/rooms/bank/bank_mini.css"; // 小銀行：賭場、同桌、德州、畫廊拍賣共用的那壹塊（12-24，bankBar）；用到 bank_mark 的卡面，要在它後面
 import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
 import "../css/rooms/commission.css"; // 委託單和側欄照大小換排法（12-24）；要在 onescreen 之後
 import "../css/core/pickgrid.css"; // 挑收藏的大格子（12-23，core/ui_pickgrid.js）
