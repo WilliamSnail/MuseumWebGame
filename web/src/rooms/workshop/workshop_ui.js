@@ -5,6 +5,7 @@
 // ================================================================
 import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
 import { CATS, RARITY_ORDER, ROLLED, allOpts, blockedWhy, canMake, clampN, decoOpen, describePepe, doUnlock, finishMake, isBlocked, isCapMat, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, quirkName, startMake, unlockState, usable } from "../../../../shared/core/logic.js";
+import { hatWhy } from "../../../../shared/social/hatcraft.js";
 import { FRESH_KEY, freshUnder, isFresh } from "../../../../shared/core/fresh.js";
 import { cellarFxShort, cellarPartFx } from "../../../../shared/core/systems.js";
 import { ART } from "../../core/art.js";
@@ -30,7 +31,7 @@ SCREENS.workshop = (root, params) => {
     params.preset = null;
   }
   CATS.forEach(c => { if (!usable(P, c).includes(pick[c])) pick[c] = usable(P, c)[0]; });
-  const rollable = c => usable(P, c).filter(n => free || !isCapMat(n)); // 隨機換的不挑九頂鴨舌帽：材料只有壹份，不要不小心用掉
+  const rollable = c => usable(P, c).filter(n => free || (!isCapMat(n) && (c !== "帽子" || !hatWhy(P, n)))); // 隨機換的不挑九頂鴨舌帽：材料只有壹份，不要不小心用掉。別的帽子只挑手上有的（決定 0231）
   if (P.swapNext) {
     P.swapNext = false;
     const cs = CATS.filter(c => c !== ROLLED && rollable(c).length > 1);

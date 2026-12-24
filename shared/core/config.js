@@ -297,6 +297,20 @@ export const NUM = {
   cellarFx: { wizard: 2, tentacle: 5, gent: 10, handstand: 1, stack: { like: 2, wizard: 2, tentacle: 1 }, floorBump: { 4: 2, 5: 2 } }, // 地下探索：巫師帽全隊強度 +、觸手帽全隊強度 +（要付理智）、紳士帽的技能檢定 +、倒立自己強度 +。手作坊的「地下效果」顯示（systems.js cellarPartFx）也讀這裡。stack：比讚、巫師帽、觸手帽帶幾隻最多算幾份（決定 0109，翊文 11-16：比讚、巫師帽最多 2 份，觸手帽 1 份）；floorBump：疊加之後 B4、B5 強度檢定目標各 +2（已經寫進 systems_text.js 的目標，這裡只是記錄）
   // 九頂鴨舌帽怎麼拿（決定 0223、0226，shared/social/caps.js）：talk 地下用說話過了幾種不同的牠，talkAgain 再拿一份要幾種；rest 在燈下休息幾次；sea 從海底撈到籌碼幾次。三支股票要放幾天寫在 LIMITED_ITEMS 的 days
   caps: { talk: 3, talkAgain: 2, rest: 3, sea: 3 },
+  // 帽子要素材才造得出來、有耐久度（決定 0231，shared/social/hatcraft.js）。數字還沒跑模擬
+  hats: {
+    open: false,              // 打開了沒。false：只有九頂鴨舌帽要用掉，不磨、不送，跟以前壹樣
+    free: ["沒有", "棒球帽"],  // 不用用掉的
+    start: 1,                 // 打開那天，解開過的每壹頂各送幾頂
+    unlock: 1,                // 之後解開壹頂，當下送幾頂
+    old: 100,                 // 以前做的佩佩，頭上的帽子從幾 % 算（翊文 12-24 選的）
+    make: 50,                 // 拿來做新的佩佩磨掉幾 %（融合的小孩戴上也算）；剩不到的不能拿來做（翊文 12-24：照模擬的建議）
+    cost: { base: { cloth: 2, clasp: 1 }, 巫師帽: { cloth: 2 }, 皇冠: { cloth: 2 } }, // 造壹頂要幾塊帽布、幾個帽扣
+    claspCloth: 5,            // 沒有帽扣的時候，壹個用幾塊帽布抵
+    mend: 1,                  // 用帽布修壹頂要幾塊，不管剩多少都補滿
+    mendClasp: 1,             // 用帽扣修壹頂要幾個。帽扣造帽子也要用，所以要玩家自己選，不會自動花掉（翊文 12-24）
+    low: 30,                  // 剩這個以下寫「快壞了」
+  },
   limitedFx: { teamCap: 6, homeSeen: "avatar" }, // 限定帽子的探索加成：全隊強度加起來最多 +teamCap（決定 0085）；館內效果看館友證頭像那隻佩佩戴的帽子
   linesFrom: 4,             // 解鎖幾個選項之後，老主顧（委託人關係線）才開始出現
   lineReward: 8,            // 老主顧的委託給多少靈感
