@@ -21,6 +21,19 @@ const CASES = {
     const n1 = await c.calls("taskChips"); await sleep(3500); c.say((await c.calls("taskChips")) === n1, "同一天不會一直問");
     await c.E("__short=false"); await c.next(2); c.say(await c.E(`until(()=>!Object.keys(__qa.P().story.chipDue).length,8000)`), "結清了：拿掉，不再問");
   },
+  async 委託(c) { // 委託櫃台開著：換日以後自己換成今天的
+    await c.open("commission"); const cards = "[...document.querySelectorAll('.cm-board .nc-text')].map(x=>x.textContent).join('|')", mine = "__qa.P().daily.list.map(x=>x.id).join(',')";
+    const a = await c.E(cards), ids = await c.E(mine); await c.next();
+    c.say(!!a && await c.E(`until(()=>{const b=${cards};return b&&b!==${JSON.stringify(a)}},4000)`), "牆上換成今天的委託"); c.say(ids !== await c.E(mine), "存檔裡也是今天的");
+  },
+  async 星盤鎖(c) { // 星盤開著、轉到壹半：換日以後換成今天的題目，不會白用壹次
+    await c.open("cellarlock:lock"); const q = "[...document.querySelectorAll('.rl-lockm .rl-clues li')].map(x=>x.textContent).join('|')", L = "__qa.P().cellar.lock", go = t => `[...document.querySelectorAll('.rl-lockm button')].find(b=>b.textContent.includes('${t}')).click(),1`;
+    c.say(await c.E(`until(()=>${q},8000)`), "星盤開著"); await c.E("document.querySelector('.rl-lockm .rl-rb').click(),1"); await sleep(400);
+    const a = await c.E(q); await c.E("__qa.date(1),1"); await c.E(go("試著打開")); // 換日的那壹秒內就按：時鐘已經是明天，畫面還是昨天的
+    c.say(await c.E(`until(()=>${q}!==${JSON.stringify(a)},4000)`), "換成今天的題目"); c.say((await c.E(L + ".tries")) === 0, "沒有用掉今天的次數");
+    const b = await c.E(q); await c.next(2); c.say(b !== await c.E(q), "放著不動也會自己換");
+    await c.E(go("試著打開")); c.say((await c.E(L + ".tries")) === 1, "換好以後照樣能試");
+  },
   async 交代人(c) { // 昨天聊夠了、送過了的卡開著沒關，換日以後要能再聊、再送，也要報今天來過
     await c.open("lobby");
     await c.E(`(async()=>{const row=o=>({id:'clerk',lv:0,xp:0,next:10,left:10,dayLeft:12,taps:0,gifted:false,visited:false,recent:[],...o});window.__g={taps:8,gifted:true,visited:true};
