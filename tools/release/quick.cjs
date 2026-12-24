@@ -20,6 +20,9 @@ const BOOKS = [...BOOK.map(f => [f]), ["tools/content/story/story_board.cjs", "-
 // 改到上線的工具（這支自己也算）：會用到它們的測試（12-25：這支加了清單，推上去 sched_tools 才紅）。main_folder.test 要 7 秒，不放
 const RELEASE = /^tools\/release\//, REL = ["quick", "sched_review", "tools", "ci_skip", "gh_wait", "deploy_gate", "fn_hash"].map(n => ({ run: [`test/tools/${n}.test.cjs`], on: RELEASE, part: true }));
 REL.push({ run: ["test/tools/sched_tools.test.cjs"], on: also(STORY, RELEASE), part: true }); // 也讀帳本
+// 改到拍賣的伺服器、規則、信箱：拍賣的測試都跑（12-25：改了寄信的編號，推上去 auction_hit 才紅）
+const AUC = /^functions\/casino\/art\.js$|^shared\/casino\/(auction|art_npc)\.js$|^web\/src\/(panels\/ui_board|rooms\/visit_news|rooms\/ui_visit|rooms\/gallery\/auction_hit|fx\/hammer_3d)\.js$/;
+REL.push(...["test/web/auction_hit.test.cjs", "test/casino/casino_auction.test.cjs", "test/web/visit_news.test.cjs"].map(f => ({ run: [f], on: AUC, part: true })));
 // 也讀帳本，可是太慢，不放：寫幾秒、為什麼不要緊
 const SLOW = {
   "test/story/week_check.test.cjs": "10 秒，試的是檢查擋不擋得住壞的例子；真的內容由 week_check.cjs 看",

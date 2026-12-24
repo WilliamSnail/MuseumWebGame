@@ -125,7 +125,8 @@ function wuMove(house, before, deltas) {
   }
 }
 // 每天成長 n 已經加進 house.world 了：按權重分給單位和家計（權重 ＝ 比例 ×（1＋行業係數×景氣 b）），公共吃剩下的。b ＝ house.econ.b
-export function wuGrow(house, n) {
+// opt.savings：旅客的存款跟著同一個成長率長（翊文 12-25，決定 0240）：從這天多出來的先撥給他們，剩下的才照權重分。只有每天成長那次給 true
+export function wuGrow(house, n, opt) {
   n = wdN(n); const x = wuFix(house);
   if (!x || n <= 0) return 0;
   const b = Math.max(-1, Math.min(1, +(house.econ && house.econ.b) || 0)), coef = NUM.casino.worldDoc.sectorCoef || {}, sector = {}, mkOn = wmCfg() && wmCfg().on && wuBox(house.mk);
@@ -133,8 +134,10 @@ export function wuGrow(house, n) {
   const raw = {}; let tot = 0;
   for (const id of Object.keys(x.r)) { raw[id] = x.r[id] * Math.max(0, 1 + (id === WU_PUB || id === WU_HH ? 0 : (+coef[sector[id]] || 0)) * (mkOn && id !== WU_PUB && id !== WU_HH ? wmB(house, wmOfUnit(id)) : b)); tot += raw[id]; }
   if (!(tot > 0)) return 0;
-  const deltas = {}; for (const id of Object.keys(x.r)) if (id !== WU_PUB) deltas[id] = Math.floor(n * raw[id] / tot);
+  const add = opt && opt.savings ? nwGrowPlan(house, n) : [], rest = n - add.reduce((s, a) => s + a[1], 0);
+  const deltas = {}; for (const id of Object.keys(x.r)) if (id !== WU_PUB) deltas[id] = Math.floor(rest * raw[id] / tot);
   wuMove(house, wdN(house.world) - n, deltas);
+  for (const [id, m] of add) nwMove(house, WU_PUB, id, m, "npcGrow"); // 撥的那份剛剛留在公共
   return n;
 }
 // NPC 的隸屬 → 帳上要扣哪個頂層單位（W4）：job.unit 往上找到頂層；沒有單位（學生、退休、自由業、沒寫）算家計
@@ -593,10 +596,10 @@ export function whCard(house, day) {
 
 // ================================================================
 //  W6 NPC 錢包和換工作（決定 0086，規劃 docs/規劃/經濟/世界經濟規劃.md 3.3 階段 B）
-//  house.npcw ＝ { day, bal: { NPC id: 錢包裡有多少 }, lay: { id: { since } }, job: { id: { unit, since } }, ev: [{ day, npc, from, to, t }] }
+//  house.npcw ＝ { day, payWeek: 發過薪水的那個星期一, seed: { id: 給過存款的日子 }, wk: { id: { p: 這週零用剩多少, low: 門票家裡付 } }, art: { id: { m, n } }, bal: { NPC id: 存款 }, lay: { id: { since } }, job: { id: { unit, since } }, ev: [{ day, npc, from, to, t }] }
 //  錢包的錢在帳上是已知世界分類裡的壹個成員「u-wallets」（比例 0，只有 adj），所以總和仍等於 house.world；**沒有憑空多錢**：
-//    每天發薪（nwPayday）：把每位 NPC 的錢包補到「今天預算 × targetDays 天」（預算 ＝ perDay × dayPct% × 所屬集團的 W5 倍率），從所屬集團出（集團的錢不夠就少補）；多出來的（倍率降了）退回集團。
-//    NPC 來館花錢（nwSpend）：從錢包出（錢包不夠就當天不花），錢離開已知世界到館。錢包有上限、每天補回，所以不會無限長、也不會歸零（最少剩 targetDays−1 天的預算）。
+//    週薪和存款（決定 0240）：每人第一次從公共拿到存款；每週第一次有人進館時發薪水（nwPayday，所屬集團出、照集團狀態打折，被裁的沒有），扣掉零用和要存的，其餘當生活費交回家計。
+//    NPC 來館花錢（nwSpend）：門票先付，剩下的零用才在店裡花；錢離開已知世界到館。
 //  換工作（每週一，接 W5）：所屬集團進入「裁員」時，集團裡有職位的 NPC 每人 layoffPct% 被裁；被裁的每週 findPct% 找到新工作（景氣一般的集團，照比例抽），滿 joinWeeks 週一定找到；原本的集團恢復了就直接回去。
 //    W5 還沒有資料（house.wh 不存在）時什麼都不換、倍率 1，照常運作。
 // ================================================================
@@ -606,7 +609,8 @@ export function nwFix(house) {
   if (!wuBox(house)) return null;
   const w = wuBox(house.npcw) ? house.npcw : (house.npcw = {});
   w.day = wdDayOk(w.day) ? w.day : null;
-  for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke"]) if (!wuBox(w[k])) w[k] = {};
+  for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke", "seed", "wk", "art", "off"]) if (!wuBox(w[k])) w[k] = {};
+  w.payWeek = wdDayOk(w.payWeek) ? w.payWeek : null;
   w.sanDay = wdDayOk(w.sanDay) ? w.sanDay : null;
   for (const id of Object.keys(w.bal)) { const n = wdN(w.bal[id]); if (n > 0) w.bal[id] = n; else delete w.bal[id]; }
   if (!Array.isArray(w.ev)) w.ev = [];
@@ -629,27 +633,101 @@ export function nwSpend(house, id, n) {
   wuMove(house, before, deltas); w.bal[id] = nwBal(house, id) - take; if (w.bal[id] <= 0) delete w.bal[id];
   return take;
 }
-// 在集團和錢包之間搬 n（正：集團 → 錢包；負：錢包 → 集團）。house.world 不變
-function nwMove(house, unitId, id, n) {
-  const x = wuFix(house), w = nwFix(house), world = wdN(house.world), deltas = {}; for (const k of Object.keys(x.r)) if (k !== WU_PUB) deltas[k] = 0;
-  if (!(unitId in x.r) || unitId === WU_PUB) return 0;
-  const m = n > 0 ? Math.min(n, wuHave(house, unitId)) : -Math.min(-n, nwBal(house, id), wuHave(house, WU_WAL)); if (!m) return 0;
-  deltas[unitId] = -m; deltas[WU_WAL] = m; wuMove(house, world, deltas); w.bal[id] = nwBal(house, id) + m; if (w.bal[id] <= 0) delete w.bal[id];
-  if (m > 0) wtLed(house, "wageNpc", unitId, WU_WAL, m); else wtLed(house, "wageBack", WU_WAL, unitId, -m); // 金流圖（決定 0128）：發薪水、多的退回，只記帳（累計，不是每人壹筆）
+// 存款的進出只走這支（決定 0240）：n 正＝進錢包（unitId → 錢包），負＝出錢包（錢包 → unitId）。src 是哪一種（金流圖照它分：wageNpc 薪水、npcLiving 生活費、npcSeed 第一次的存款…）。
+// 只在已知世界裡搬，house.world 不變；unitId 可以是公共（pub，沒指名的錢都在那）。花到館裡（錢離開已知世界）用 nwSpend。回傳實際搬了多少（正負同 n）
+export function nwMove(house, unitId, id, n, src) {
+  const x = wuFix(house), w = nwFix(house), world = wdN(house.world), deltas = {};
+  if (!w || !(unitId in x.r) || unitId === WU_WAL) return 0;
+  const m = n > 0 ? Math.min(wdN(n), unitId === WU_PUB ? Math.max(0, wuAmounts(house)[WU_PUB]) : wuHave(house, unitId)) : -Math.min(wdN(-n), nwBal(house, id), wuHave(house, WU_WAL));
+  if (!m) return 0;
+  for (const k of Object.keys(x.r)) if (k !== WU_PUB) deltas[k] = k === WU_WAL ? m : k === unitId ? -m : 0;
+  wuMove(house, world, deltas); w.bal[id] = nwBal(house, id) + m; if (w.bal[id] <= 0) delete w.bal[id];
+  if (m > 0) wtLed(house, src, unitId, WU_WAL, m); else wtLed(house, src, WU_WAL, unitId, -m); // 金流圖（決定 0128）：只記帳（累計，不是每人壹筆）
   return m;
 }
-// 每天第一次：發薪（補錢包）；週一接 W5 換工作。list ＝ 有 budget 的 NPC 名單（伺服器的 NPC_LIST）。同一天不重複。回傳 true ＝ 這次有做
+// 這次世界成長 g（已經加進 house.world）裡，每位旅客的存款該多多少：[[id, 多少]]。成長率 ＝ g ÷ 長之前的 house.world。沒拿過存款的、存款 0 的不算
+function nwGrowPlan(house, g) {
+  const C = NUM.casino.worldDoc.wallet, w = house.npcw, before = wdN(house.world) - g, out = [];
+  if (!C || !C.on || !wuBox(w) || !wuBox(w.seed) || !wuBox(w.bal) || !(before > 0)) return out;
+  let left = g;
+  for (const id of Object.keys(w.bal)) { const m = w.seed[id] && !(w.off && w.off[id]) ? Math.min(left, Math.floor(wdN(w.bal[id]) * g / before)) : 0; if (m > 0) { out.push([id, m]); left -= m; } }
+  return out;
+}
+// 這位的週薪、存款（名單上的數字；沒寫的用預設）
+export function nwPlan(n) {
+  const C = NUM.casino.worldDoc.wallet, b = (n && n.budget) || {}, week = b.week != null ? wdN(b.week) : C.defWeek, save = b.save != null ? wdN(b.save) : C.defSave;
+  return { week, save, rich: save >= C.richAt };
+}
+// 在館裡每店每次花多少、一天最多花多少（含門票）
+export function nwVisitSpend(n) {
+  const C = NUM.casino.worldDoc.wallet, p = nwPlan(n);
+  const v = p.rich ? p.week * C.richWeekPct / 100 + p.save * C.richSavePct / 100 : p.week * C.shopWeekPct / 100 + Math.min(p.save, C.shopSaveCap) * C.shopSavePct / 100;
+  return Math.round(v / 100) * 100;
+}
+export const nwDayCap = n => nwVisitSpend(n) * NUM.casino.worldDoc.wallet.visitsMax + NUM.casino.npcSpend.ticket;
+// 這週的零用還剩多少（很有錢的不設限）、門票是不是家裡付
+export const nwPocket = (house, n) => (nwPlan(n).rich ? Infinity : wdN(house && house.npcw && house.npcw.wk && house.npcw.wk[n.id] && house.npcw.wk[n.id].p));
+export const nwFamilyTicket = (house, id) => !!(house && house.npcw && house.npcw.wk && house.npcw.wk[id] && house.npcw.wk[id].low);
+// 拿過存款了沒。還沒拿到的（上線那天舊版已經跑過、公共不夠發）照舊的做法：花所屬集團的
+export const nwSeeded = (house, id) => !!(house && house.npcw && house.npcw.seed && house.npcw.seed[id]);
+// 這一站在店裡最多花多少：照週薪和存款算的、手上的 visitPct%、這週剩的零用，取最小（逛店和旅客卡用同一支）
+export function nwVisitAmt(house, n) {
+  return Math.max(0, Math.min(Math.floor(nwVisitSpend(n) * nwSpendMul(house, n)), Math.floor(nwBal(house, n.id) * NUM.casino.worldDoc.wallet.visitPct / 100), nwPocket(house, n)));
+}
+// 今天還花得到多少（旅客卡用）。spent ＝ 今天已經花的（0 ＝ 門票還沒付）、ticket ＝ 今天的門票
+export function nwTodayLeft(house, n, spent, ticket) {
+  const fam = nwFamilyTicket(house, n.id), bal = nwBal(house, n.id), tk = spent > 0 ? 0 : fam ? ticket : Math.min(ticket, bal), mine = fam ? 0 : tk;
+  const shop = Math.max(0, Math.min(nwVisitAmt(house, n) * NUM.casino.worldDoc.wallet.visitsMax, nwPocket(house, n) - mine, bal - mine));
+  return Math.max(0, Math.min(nwDayCap(n) - spent, tk + shop));
+}
+export function nwUsePocket(house, id, n) { const k = house && house.npcw && house.npcw.wk && house.npcw.wk[id]; if (k) k.p = Math.max(0, wdN(k.p) - wdN(n)); }
+// 買畫能從存款拿多少：一個月最多存款的 artMonthPct%（其餘集團出）
+export function nwArtMoney(house, n, day) {
+  const C = NUM.casino.worldDoc.wallet, a = house && house.npcw && house.npcw.art && house.npcw.art[n.id];
+  const used = a && a.m === String(day).slice(0, 7) ? wdN(a.n) : 0;
+  return Math.min(nwBal(house, n.id), Math.max(0, Math.floor(nwPlan(n).save * C.artMonthPct / 100) - used));
+}
+export function nwArtUsed(house, id, day, n) {
+  const w = nwFix(house), m = String(day).slice(0, 7); if (!w || !(n > 0)) return;
+  const a = w.art[id] && w.art[id].m === m ? w.art[id] : (w.art[id] = { m, n: 0 });
+  a.n = wdN(a.n) + wdN(n);
+}
+// 這週的收入（被裁的沒有；有工作的照集團狀態打折）
+const nwWage = (house, n, u) => (house.npcw.lay[n.id] ? 0 : Math.floor(nwPlan(n).week * (n.job && n.job.unit ? whMult(house, u) : 1)));
+// 照這週領到的分：回傳要交回家裡的生活費，順便記零用和門票誰付
+function nwWeek(house, n, got) {
+  const C = NUM.casino.worldDoc.wallet, p = nwPlan(n), low = got < C.familyBelow;
+  const pocket = low ? Math.floor((got || p.week) * C.familyPct / 100) : Math.max(Math.floor(got * C.pocketPct / 100), NUM.casino.npcSpend.ticket * C.pocketTickets);
+  const keep = Math.min(Math.floor(got * C.keepMaxPct / 100), Math.floor(p.save * C.keepPct / 100));
+  house.npcw.wk[n.id] = { p: pocket, low };
+  return Math.max(0, got - pocket - keep);
+}
+// 每天第一次叫：沒給過存款的人給壹次（從公共搬）；這個星期還沒發過薪水就發（星期一沒人進館也補得到，不會發兩次）。
+// list ＝ 有 budget 的 NPC 名單（伺服器的 NPC_LIST）。同一天不重複。回傳 true ＝ 這次有做
 export function nwPayday(house, day, list) {
-  const w = nwFix(house), C = NUM.casino.worldDoc.wallet, P = NUM.casino.npcSpend;
-  if (!w || !C || !C.on || !wdDayOk(day) || (w.day && day <= w.day) || !Array.isArray(list)) return false;
-  w.day = day;
+  const w = nwFix(house), C = NUM.casino.worldDoc.wallet;
+  if (!w || !C || !C.on || !wdDayOk(day) || !Array.isArray(list)) return false;
+  const done = !!w.day && day <= w.day; // 今天跑過了：只補還沒給過存款的（上線那天舊版已經跑過、公共剛才不夠），不發薪
+  if (!done) w.day = day;
   const people = list.filter(n => wuBox(n) && n.kind !== "trace" && n.budget && n.budget.perDay > 0);
-  if (house.wh && whIsMon(day)) nwJobs(house, day, people);
+  const monday = whAddDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)), due = !done && !!w.payWeek && w.payWeek < monday;
+  if (!done) { const on = new Set(people.map(n => n.id)); w.off = {}; for (const id of Object.keys(w.seed)) if (!on.has(id)) w.off[id] = 1; } // 從名單拿掉的：存款不再跟著長
+  if (due && house.wh) nwJobs(house, day, people);
   for (const n of people) {
-    const u = nwUnitOf(house, n), target = Math.floor(n.budget.perDay * nwBudgetMult(house, n, u) * P.dayPct / 100) * C.targetDays, bal = nwBal(house, n.id);
-    if (bal < target) nwMove(house, u, n.id, target - bal); else if (bal > target) nwMove(house, u, n.id, -(bal - target));
+    const u = nwUnitOf(house, n);
+    if (!w.seed[n.id]) { // 第一次：舊錢包裡的先還集團，再從公共搬存款（只有壹次）；這週沒有薪水，零用照算
+      if (nwPlan(n).save > Math.max(0, wuAmounts(house)[WU_PUB])) continue; // 公共不夠發整筆：這次不發、不記，下次再來
+      nwMove(house, u, n.id, -nwBal(house, n.id), "wageBack");
+      const save = nwPlan(n).save; if (save > 0) nwMove(house, WU_PUB, n.id, save, "npcSeed");
+      w.seed[n.id] = day; nwWeek(house, n, nwWage(house, n, u));
+      continue;
+    }
+    if (!due) continue;
+    const pay = nwWage(house, n, u), got = pay > 0 ? nwMove(house, u, n.id, pay, "wageNpc") : 0, living = nwWeek(house, n, got);
+    if (living > 0) nwMove(house, WU_HH, n.id, -living, "npcLiving");
   }
-  return true;
+  if (!done && (!w.payWeek || w.payWeek < monday)) w.payWeek = monday;
+  return !done;
 }
 // 換工作（每週一）：只動 house.npcw.lay、house.npcw.job、ev
 function nwJobs(house, day, people) {
@@ -659,7 +737,7 @@ function nwJobs(house, day, people) {
     const cur = nwUnitOf(house, n), home = wuUnitOf(n.job), s = st[cur] && st[cur].s, hash = k => (hashStr(`${n.id}|${day}|${k}`) % 1000) / 10; // 0～100
     if (w.lay[n.id]) {
       if (st[home] && st[home].s === "normal" && cur === home) { delete w.lay[n.id]; continue; } // 原本的集團恢復了
-      const weeks = Math.floor(nwDays(w.lay[n.id].since, day) / 7);
+      const mon = d => whAddDays(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7)), weeks = nwDays(mon(w.lay[n.id].since), mon(day)) / 7; // 照星期一算：星期三被裁的不用多等一週
       if (weeks >= C.joinWeeks || hash("find") < C.findPct) {
         const ok = tops.filter(u => u.id !== cur && st[u.id] && st[u.id].s === "normal"); if (!ok.length) continue;
         let r = (hashStr(`${n.id}|${day}|pick`) % 100000) / 100000 * ok.reduce((a, u) => a + u.share, 0), pick = ok[ok.length - 1]; for (const u of ok) { r -= u.share; if (r < 0) { pick = u; break; } }
@@ -688,6 +766,7 @@ export function nwBudgetMult(house, n, unitId) {
   const S = NUM.casino.worldDoc.san, m = whMult(house, unitId) * (nwSan(house, n && n.id) < S.lowBudget ? S.budgetMult : 1) * wmNpcMul(house, n, "spend");
   return Math.max(NUM.casino.worldDoc.health.floor, m);
 }
+export function nwSpendMul(house, n) { const S = NUM.casino.worldDoc.san; return (nwSan(house, n && n.id) < S.lowBudget ? S.budgetMult : 1) * wmNpcMul(house, n, "spend"); }
 // 收盤：照那天的行程更新每位的理智。visits ＝ npcVisitsToday 的結果；people ＝ 有預算的 NPC；extra ＝ { id: 排程填的數字 }（可以沒有）。同一天不重複
 export function nwSanDay(house, day, visits, people, extra = (WORLD_EVENTS[day] && WORLD_EVENTS[day].san) || {}) {
   const w = nwFix(house), S = NUM.casino.worldDoc.san;

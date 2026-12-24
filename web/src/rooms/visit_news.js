@@ -19,11 +19,16 @@ export function makeNews(ui) {
       if (ui.now() - (m.at || 0) < NEWS_MS) { ui.bell(); ui.note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", short: "拍賣：你被超過了", run: ui.toAuction }); }
       return;
     }
+    if (m.t === "mail_new" && m.kind === "auction" && m.soon) { // 快收標了：喊過的人和賣家，壹場壹次。跟被超過壹樣在哪裡都跳，不響
+      if (ui.now() - (m.at || 0) < NEWS_MS) ui.note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", short: "拍賣：快收標了", run: ui.toAuction });
+      return;
+    }
     if (!ui.inside() || !newsFresh(m, ui.now(), ui.since())) return;
     if (m.t === "hall_call") { // 有人請我去看他的展廳（不在線的，下次進館在「館友來信」看到）
       if (typeof m.fromId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(m.fromId)) return;
       card("call", m.from, " 請你去看他的展廳", null, "去看看", () => ui.toHall({ id: m.fromId, nick: String(m.from || "館友") }));
     } else if (m.t === "mail_new" && m.kind === "advisor") card("advisor", m.from, " 寄了壹封信給你", m.text, "去銀行看計畫", ui.toBank); // 還款專員（決定 0093 第 3 件）：第壹次欠了不少錢；信也在信箱裡
+    else if (m.t === "mail_new" && m.kind === "auction" && m.sell) card("sell", m.from, " 寄了壹封信給你", m.text, "去看拍賣", ui.toAuction); // 自己的畫有人喊價了（第壹口才跳）
     else if (m.t === "mail_new" && m.kind === "auction") card("auction", m.from, " 寄了壹封信給你", m.text, "去看信", ui.toMail);
     else if (m.t === "mail_new") card("gift", m.from, " 送你壹隻佩佩", `${m.text}。到信箱領。`, "去看信", ui.toMail);
     else if (m.what === "visit") ui.note(`${m.from} 來參觀你的展廳${m.insp ? `：信箱多了壹封謝禮（靈感 +${m.insp}）` : ""}。`);

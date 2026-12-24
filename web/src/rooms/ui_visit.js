@@ -14,6 +14,7 @@
 //  伺服器改了我的存檔（送佩佩、領信）：先 NET.flush()，回來 reloadSave()（docs/規劃/多人/多人實作.md 原則 3）。
 //  玩家打的字（暱稱、留言）只當資料：一律用 h() 的文字，不用 html。
 // ================================================================
+import { casAucIsMail } from "../../../shared/casino/auction.js";
 import { canGive, giftCount, SOCIAL } from "../../../shared/social/gifts.js";
 import { FAILED, ROLLED, describePepe, fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
 import { madeHas } from "../../../shared/core/logic_base.js";
@@ -269,7 +270,7 @@ const mailBusy = () => UI.busy || document.querySelector(".mini-layer, .ask, .nb
 function mailLine(m) {
   const from = m.from || "館友";
   if (String(m.id).startsWith("visit-")) return `${from} 來看了你的展廳，謝禮在信箱`; // 來訪謝禮不算「送」
-  if (String(m.id).startsWith("auc-")) return `${from}：${m.note || m.title}`; // 拍賣收標的通知（沒有附件）
+  if (casAucIsMail(m.id)) return `${from}：${m.note || m.title}`; // 拍賣行的通知（沒有附件）：直接寫出那壹句
   if (m.gift && m.gift.pepe) return `${from} 送了你 ${m.note || "壹隻佩佩"}`;
   return `${from} 寄了信給你${m.title ? `：${m.title}` : ""}`;
 }

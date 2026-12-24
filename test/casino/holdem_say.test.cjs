@@ -81,7 +81,7 @@ T("說話不影響輸贏：全部不說和全部都說，錢、牌、時間、�
   const a = run(0), b = run(100); assert.ok(a.length >= 20); assert.deepStrictEqual(a, b);
 });
 T("旅客自己寫的先用；攤牌贏沒寫 show 的，自己的 win 也會說；{牌} 換成牌型", G => {
-  const g = table(G, 1, 3, (list, ids) => { const c = list.find(x => x.id === ids[0]).casino; c.lines.raise = ["我的加注甲", "我的加注乙"]; c.lines.win = ["我的贏"]; }), { t, ctx } = g, s = t.seats["npc:" + g.ids[0]], said = new Set(), end = new Set(), P = G.NUM.casino.holdem.say.p; P.raise = P.show = 100;
+  const g = table(G, 1, 3, (list, ids) => { const c = list.find(x => x.id === ids[0]).casino; c.lines.raise = ["我的加注甲", "我的加注乙"]; c.lines.win = ["我的贏"]; delete c.lines.show; /* 真的旅客可能有寫，這裡要量沒寫的樣子 */ }), { t, ctx } = g, s = t.seats["npc:" + g.ids[0]], said = new Set(), end = new Set(), P = G.NUM.casino.holdem.say.p; P.raise = P.show = 100;
   for (let h = 0; h < 40; h++) { t.hand = h; G.hdSayStart(t, ctx); s.npc.said = t.said = 0; G.hdSayAct(t, ctx, s, "raise", []); said.add(t.talk[t.talk.length - 1].text); G.hdSayEnd(t, ctx, { how: "showdown", net: { [s.uid]: 5 }, names: { [s.uid]: "兩對" }, bb: 1000 }); const x = t.talk[t.talk.length - 1]; assert.ok(x.end); end.add(x.text); }
   assert.deepStrictEqual([...said].sort(), ["我的加注乙", "我的加注甲"]); assert.ok(end.has("我的贏") && [...end].some(x => x.startsWith("兩對")) && ![...end].some(x => x.includes("{")), [...end].join("｜"));
 });

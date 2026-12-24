@@ -1,6 +1,6 @@
 // ================================================================
 //  旅客買架上的畫（決定 0229 第八題）：架上放滿 shelfDays 天沒人買的尋常、少見畫，旅客照架上價帶走，全館一天最多 npcShelfPerDay 幅。
-//  錢：旅客的錢包先出，不夠的由他的集團補 → 莊家（npcArtBuy，跟拍賣同一條）。只搬，不生錢。
+//  錢：旅客的存款先出（一個月最多 artMonthPct%），不夠的由他的集團補 → 莊家（npcArtBuy，跟拍賣同一條）。只搬，不生錢。
 //  自動煞車：已知世界吃緊不買；他的集團不是「一般」（減薪、緊縮、裁員）不買；他的集團今年買畫超過現在的錢的 npcUnitYearPct% 不買。
 //  記在名冊（casinoArtBook）；莊家只記今天做過了沒、今年各集團花多少（house.artNpc）。
 //  純函式：只改傳進來的 house、book。
@@ -10,7 +10,7 @@ import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casArtHouse, casArtPrice, casArtShelfPrice, casArtTaken } from "./art.js";
 import { casArtBookAdd, casArtBookSold } from "./art_book.js";
 import { casCount, casHouseWorldOut, casPoolGain, casWorldIn, casWorldLow } from "./book.js";
-import { nwBal, nwSpend, nwUnitOf, whFix, wuCredit, wuDebit, wuHave } from "../world/core.js";
+import { nwArtMoney, nwArtUsed, nwSpend, nwUnitOf, whFix, wuCredit, wuDebit, wuHave } from "../world/core.js";
 
 const anBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const anN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -46,13 +46,14 @@ export function casArtNpcCan(house, book, n, price, day, hold = 0) {
   if (anHeld(book, n.id) >= NUM.art.npcHoldMax) return false;
   const H = whFix(house), uid = nwUnitOf(house, n), st = H && H.st[uid];
   if (st && st.s !== "normal") return false;
-  const have = wuHave(house, uid), spent = anN(casArtNpcState(house, day).units[uid]), rest = price - Math.min(price, nwBal(house, n.id));
+  const have = wuHave(house, uid), spent = anN(casArtNpcState(house, day).units[uid]), rest = price - Math.min(price, nwArtMoney(house, n, day));
   return have >= rest + hold && spent + hold + price <= Math.floor((have + spent) * NUM.art.npcUnitYearPct / 100);
 }
 // 旅客付 price 買畫：錢包先出，不夠的集團補，記進集團今年花的。move(n)：把 n 從已知世界搬給收錢的人，回實際搬了多少。回傳錢包出的部分
 export function casArtNpcPay(house, n, price, day, move) {
-  const uid = nwUnitOf(house, n), want = Math.min(price, nwBal(house, n.id)), s = casArtNpcState(house, day);
-  const wal = want > 0 ? nwSpend(house, n.id, move(want)) : 0; // 錢包出壹部分（先把那部分從已知世界拿出來，再記是誰出的）
+  const uid = nwUnitOf(house, n), want = Math.min(price, nwArtMoney(house, n, day)), s = casArtNpcState(house, day);
+  const wal = want > 0 ? nwSpend(house, n.id, move(want)) : 0; // 存款出壹部分（先把那部分從已知世界拿出來，再記是誰出的）
+  nwArtUsed(house, n.id, day, wal);
   const rest = price > want ? move(price - want) : 0;
   if (rest > 0) wuDebit(house, uid, rest);
   s.units[uid] = anN(s.units[uid]) + price;
