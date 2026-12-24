@@ -17,4 +17,18 @@ T("PR 說明裡的署名：寫得進去、讀得回來、不會寫兩次", () =>
 T("交接在等：說有幾張、誰給的；沒有就不印；太多只列五張", () => { const one = n => ({ n, title: "修更新", login: "yuga-f-f-ds", labels: ["交接"], to: ["WilliamSnail"] }), { toMe, waitingText } = require("../../tools/dev/team.cjs"); assert.strictEqual(waitingText([], "翊文"), ""); assert.match(waitingText([one(5)], "翊文"), /有 1 張 GitHub Issue 在等翊文[^]*Issue 5｜修更新｜Yuga 給的/); assert.match(waitingText([1, 2, 3, 4, 5, 6, 7].map(one), "翊文"), /還有 2 張/);
   const l = [one(1), Object.assign(one(2), { to: ["yuga-f-f-ds"] }), { n: 3, title: "自動流程失敗通報", login: "github-actions[bot]", labels: [], to: [] }, { n: 4, title: "外人", login: "x", labels: [], to: [] }, { n: 5, title: "排程留的，沒貼標籤", login: "WilliamSnail", labels: [], to: [] }];
   assert.deepStrictEqual(toMe(l, "williamsnail").map(x => x.n), [1, 3, 5], "給別人的、外人開的不列"); assert.match(waitingText([l[2], l[4]], "翊文"), /自動通報[^]*每日排程開的/); assert.deepStrictEqual(toMe(l, "yuga-f-f-ds").map(x => x.n), [2, 3]); assert.ok(require("../../tools/release/ship.cjs").briefLine("📌 有 1 張"), "ship --brief 也要印"); });
+const ROAD = ["## 一、正在做的", "- 🔶 **大項**｜誰 美術重審", "  - ⬜ 拍賣的出價鈕（翊文 12-24 照的）", "- ⬜ **主的事**｜誰 主 session、美術統籌", "- ⬜ **自己留的**｜誰 總 session（自己做：翊文說的）｜到期 02-08｜", "- ⬜ **等人決定**｜誰 翊文決定、數值平衡做", "- ⬜ **沒寫誰欄**：等決定｜等翊文決定", "- ⏳ **等時間**｜誰 測試", "- ⬜ **整理的** `x`｜誰 整理、測試 session"].join("\n");
+T("可以派的：照「誰」分；小項跟大項；等翊文、⏳ 不算", () => {
+  const { roadTodo } = require("../../tools/dev/team.cjs"), l = roadTodo(ROAD);
+  assert.deepStrictEqual(l.map(x => [x.title, x.who.join("+")]), [["拍賣的出價鈕", "美術重審"], ["主的事", "總 session+美術統籌"], ["自己留的", "總 session"], ["整理的", "整理+測試"]]);
+});
+T("可以派的：總 session、整理另外列；30 分鐘沒動的才標；掃不到、沒登記過的不標", () => {
+  const { roadTodo, todoText } = require("../../tools/dev/team.cjs"), l = roadTodo(ROAD), trees = [{ who: "美術統籌", at: NOW - 60000 }, { who: "美術重審", at: NOW - 3600e3 }], t = todoText(l, trees, ["總 session"], NOW);
+  assert.match(t, /美術重審 1 件（最近沒在改東西）：拍賣的出價鈕/); assert.match(t, /美術統籌 1 件：主的事/); assert.ok(!/測試 1 件（最近/.test(t)); assert.match(t, /可以派出去的？（總 session、整理名下 3 件）[^]*・自己留的/);
+  assert.ok(!todoText(l, Object.assign([], { off: true }), ["美術重審"], NOW).includes("最近沒在改")); assert.strictEqual(todoText([], trees), "");
+});
+T("可以派的：人多事多也不超過 12 行，每行 40 字", () => {
+  const { todoText } = require("../../tools/dev/team.cjs"), many = Array.from({ length: 30 }, (_, i) => ({ title: "很長的標題".repeat(12), who: [i < 15 ? "組" + i : "總 session"] })), L = todoText(many, [], [], NOW).split("\n");
+  assert.ok(L.length <= 12, L.length + " 行"); assert.ok(L.every(x => [...x].length <= 40)); assert.ok(L.some(x => /還有：組/.test(x)) && L.some(x => /還有 \d+ 件/.test(x)));
+});
 console.log(`兩個人一起做：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
