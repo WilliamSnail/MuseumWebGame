@@ -232,7 +232,7 @@ body.reduce-motion .cas-card, body.reduce-motion .cas-hand.shaky .cas-card { ani
 /* 電腦：機器左、說明右（12-24）。輪子的高度照視窗算，整台（到「拉下拉桿」的牌子）都在第壹屏 */
 .cas-pack2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .cas-pack2 .sl-machine { --sl-h: clamp(34px, calc((100svh - 496px) / 3), 84px); width: 100%; box-sizing: border-box; margin: 0 auto; }
-.cas-pack-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .cas-pack-side > * { margin: 0; } .cas-pack-side .cas-acts .btn { flex: 1; min-height: 48px; }
+.cas-pack-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .cas-pack-side > * { margin: 0; } .cas-pack-side .cas-acts .btn { flex: 1 1 auto; min-height: 48px; padding-inline: 8px; white-space: nowrap; }
 .cas-pack-side h4 { margin-top: 4px; font-family: var(--serif); font-size: var(--type-body); color: #F8E3A0; }
 .sl-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
 .sl-name { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; letter-spacing: .3em; margin-right: -.3em; white-space: nowrap; color: #F8E3A0; text-shadow: 0 1px 0 #6E5020, 0 0 12px rgba(248,201,74,.55); }
