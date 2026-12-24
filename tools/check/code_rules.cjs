@@ -35,10 +35,10 @@ const PURE_ALLOW = {
 };
 // 2. 無限動畫：「css 檔名」→ { names: 動畫名字, why }。全部都被 rest.js 在 45 秒沒操作時停掉。
 const INFINITE_ALLOW = {
-  "casino.css": { names: ["cas-shake", "slTease", "slChase", "live-pulse"], why: "賭場的氣氛：緊張的牌在抖、拉霸機的燈和「直播中」的紅點" },
+  "casino.css": { names: ["cas-shake", "slTease", "slRun"], why: "緊張的牌在抖；拉霸機正在轉的時候的燈和線，停了就換成閃幾下的" },
   "fx.css": { names: ["fx-bob"], why: "等你擲骰時骰子輕輕上下浮動" },
   "landscape.css": { names: ["orTurn", "orFade"], why: "「請轉方向」的示意動畫（只在提示畫面）" },
-  "mood.css": { names: ["rm-sway", "rm-stkbob", "rm-roll", "rm-neon", "rm-smoke", "rm-smoke-bg", "rm-glowpulse"], why: "房間氣氛效果（旗幟、霓虹、煙、光暈），這是整個氣氛系統的本體" },
+  "mood.css": { names: ["rm-sway", "rm-glowpulse"], why: "大廳的旗幟、房間光暈（被框蓋住時 rest.js 會停）。賭場的不准一直跑（Issue 1893）" },
   "onescreen.css": { names: ["fusion-orb"], why: "融合祭壇的光球" },
   "origin.css": { names: ["idleStir"], why: "續集快出現時蓋著的書會抖，等的時候才有（以前寫在 theme_skin.css）" },
   "theme_skin.css": { names: ["tipsy", "hueSpin", "wiggle", "twinkle", "dkBlink"], why: "收藏品和佩佩的小動作（醉、彩虹、搖、閃星、眼睛眨）" },
