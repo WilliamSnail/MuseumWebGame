@@ -22,6 +22,7 @@ const mk = (cls, ...kids) => h("div", { class: cls }, ...kids);
 const tierName = t => (NUM.art.tiers[t] || NUM.art.tiers[0]).name, md = d => { const [, m, n] = String(d).split("-"); return n ? `${+m}/${+n}` : "以前"; }; // 補進來的舊紀錄沒有日期
 const daysLeft = x => Math.max(1, NUM.art.shelfDays - Math.round((Date.parse(todayStr()) - Date.parse(x.date)) / 86400000));
 
+export const shelfText = date => { const n = daysLeft({ date }); return n > 1 ? `架上還剩 ${n} 天` : "架上只到今天"; };
 const rank = x => (x.where === "auction" ? 0 : daysLeft(x) === 1 ? 1 : 2); // 拍賣中、今天最後壹天的排前面
 let works = null, at = 0, job = null, failed = false;
 
@@ -51,7 +52,7 @@ const to = p => go("gallery", Object.assign({ tab: "book" }, p), { action: false
 const thumb = x => h("i", { class: "gk-pic", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" });
 const owners = x => x.names.map(n => n.name + (x.copies > 1 ? `（第 ${n.no} 份）` : "")).concat(x.unknown ? [`沒記到名字的館友${x.unknown > 1 ? ` ${x.unknown} 位` : ""}`] : []).join("、");
 const npcText = x => (x.npc || "館外的收藏家") + (x.npcUnit ? `（${whName(x.npcUnit)}）` : "");
-export const whereText = x => (x.where === "shelf" ? (daysLeft(x) > 1 ? `架上，還放 ${daysLeft(x)} 天` : "架上，今天最後壹天") : x.where === "auction" ? "拍賣中" : x.where === "player" ? `在${owners(x)}手上` : x.where === "npc" ? `在${npcText(x)}手上` : "在館方庫房，現在不賣");
+export const whereText = x => (x.where === "shelf" ? shelfText(x.date) : x.where === "auction" ? "拍賣中" : x.where === "player" ? `在${owners(x)}手上` : x.where === "npc" ? `在${npcText(x)}手上` : "在館方庫房，現在不賣");
 
 // 買得到的才有：架上的是「買下 多少錢」，拍賣中的是「去看拍賣」
 const buyBox = (x, leave) => (x.where === "shelf" ? artPriceTag(x.id) : x.where === "auction" ? mk("gw-price", btn("去看拍賣", () => { if (leave) leave(); go("gallery", { tab: "auction" }, { action: false }); }, "small")) : null);
@@ -68,11 +69,11 @@ function detail(x) {
   m.card.classList.add("gk-card");
   let buy = buyBox(x, m.close); // 背後的畫面會重畫、清掉鈕的更新，所以小卡自己聽：買到了就關上，被買走了就換字
   if (x.where === "shelf") { const off = keepArt(() => { if (!m.layer.isConnected) return off(); if (artBrief().mineIds.includes(x.id)) { off(); m.close(); return; } const b = buyBox(x); buy.replaceWith(b); buy = b; }); }
-  m.card.append(h("div", { class: "gk-big", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" }), h("h3", null, "這幅畫的經過"),
+  m.card.append(h("div", { class: "gk-big", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" }), ...(buy ? [buy] : []), mk("gk-card-b", btn("看畫", () => { m.close(); ART_HOOKS.view && ART_HOOKS.view(x.id); }, buy ? "" : "primary"), btn("關上", m.close)),
+    h("h3", null, "這幅畫的經過"),
     h("ol", { class: "gk-hist" }, h("li", null, h("i", null, md(x.date)), h("span", null, "在畫廊展出")),
       x.unknown ? h("li", null, h("i", null, "以前"), h("span", null, `館方賣出 ${x.unknown} 份，那時候沒有記名字`)) : null,
-      x.history.map(e => h("li", null, h("i", null, md(e.d)), h("span", null, (HOW[e.how] || (() => ""))(e)), e.amt ? h("b", null, casNum(e.amt)) : null))),
-    buy, mk("gk-card-b", btn("看畫", () => { m.close(); ART_HOOKS.view && ART_HOOKS.view(x.id); }, buy ? "" : "primary"), btn("關上", m.close)));
+      x.history.map(e => h("li", null, h("i", null, md(e.d)), h("span", null, (HOW[e.how] || (() => ""))(e)), e.amt ? h("b", null, casNum(e.amt)) : null))));
   m.layer.addEventListener("click", e => { if (e.target === m.layer) m.close(); });
 }
 // 壹段畫：先畫 STEP 幅，再按才多畫
