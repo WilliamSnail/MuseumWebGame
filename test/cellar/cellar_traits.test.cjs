@@ -1,7 +1,7 @@
 // 打怪的新玩法（docs/規劃/舊的/打怪玩法規劃.md）：node test/cellar/cellar_traits.test.cjs（npm test 也會跑）
 // 怪物的九種個性、佩佩的顏色和組合、完美的招式用兩次、合作的新行動（引開、鼓舞、分膽、安慰、看清）、你適合、館方助手補位。
 const assert = require("assert");
-const { load } = require("../load_shared.cjs");
+const { load } = require("../load_shared.cjs"), { helpPepe } = require("../sim/cellar/sim_fight.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { const G = load(); try { G.setRng(G.mulberry32(5)); fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const LOW = () => 0, HIGH = () => 0.999999, MID = () => 0.3;
@@ -163,7 +163,7 @@ T("你適合：黑色、斯拉夫蹲、抱枕職人是坦；綠色、毛帽是�
   assert.ok(f.seats[2].roles.length >= 1);
 });
 T("館方助手補位：隊伍沒有坦、牠要打人的時候，助手引開", G => {
-  const f = G.fightStart("f1a", [seat(G, "a", [{ 顏色: "紅" }]), G.fightHelperSeat([G.coopHelperItem(0), G.coopHelperItem(1)])], { noTrait: true });
+  const f = G.fightStart("f1a", [seat(G, "a", [{ 顏色: "紅" }]), G.fightHelperSeat([helpPepe(G, 0), helpPepe(G, 1)])], { noTrait: true });
   f.hp = f.hpMax = 999; aim(G, f, "hit", "a"); G.setRng(HIGH);
   const r = G.fightRound(f, { a: { act: "push" } });
   assert.strictEqual(evOf(r, "foe")[0].taunt, "helper");

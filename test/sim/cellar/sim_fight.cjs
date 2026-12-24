@@ -64,13 +64,15 @@ function pickAll(f, st) {
   left.forEach(s => { picks[s.id] = pick(f, s); });
   return picks;
 }
+// 補位的佩佩：稀有、俄國8+9（不剋也不被剋）
+const helpPepe = (G, i) => { const key = G.pepeKey(G.fullPick({ 稀有度: "稀有", 心情: "俄國8+9", 顏色: i % 2 ? "紅" : "黃", 帽子: "沒有", 姿勢: "站著" })); return { owner: null, helper: true, key, pick: G.fromKey(key), perfect: false }; };
 // 打一場。foe ＝內建的怪物（CELLAR_FOES 的一項）或每天的內容寫的整份怪物（要有 floor）
 function one(foe, players, run, rank = 1) {
   G.setRng(G.mulberry32(run * 131 + players * 17 + foe.floor * 7 + (foe.boss ? 3 : 0)));
   const seats = [];
   for (let j = 0; j < players; j++) { const P = profile(foe.floor, run * 4 + j); seats.push(G.fightSeat(P, "p" + j, "p" + j, bestKeys(P, foe, 2))); }
   const n = seats.reduce((a, s) => a + s.pepes.length, 0);
-  if (n < G.COOP.teamMin) seats.push(G.fightHelperSeat(Array.from({ length: G.COOP.teamMin - n }, (_, i) => G.coopHelperItem(i))));
+  if (n < G.NUM.fight.baseTeam) seats.push(G.fightHelperSeat(Array.from({ length: G.NUM.fight.baseTeam - n }, (_, i) => helpPepe(G, i)))); // 不到 3 隻就補位
   const f = G.fightStart(G.fightFoe(foe.id) ? foe.id : foe, seats, { rank });
   if (!f) throw new Error("開不了這一場（怪物沒過 fightFoeCheck？）");
   const st = { pepes: seats.reduce((a, s) => a + s.pepes.length, 0) };
@@ -93,7 +95,7 @@ function simFoe(foe, players, runs = 200, rank = 1) {
   Object.keys(ends).forEach(k => { ends[k] /= runs; });
   return { win: t.win / runs, rounds: t.rounds / runs, san: t.san / runs, downs: t.downs / runs, bag: t.bag / runs, ends };
 }
-module.exports = { G, simFoe };
+module.exports = { G, simFoe, helpPepe };
 
 if (require.main === module) {
   const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_fight"); // 低優先、跟別的大量計算排隊
