@@ -229,6 +229,11 @@ body.reduce-motion .cas-card, body.reduce-motion .cas-hand.shaky .cas-card { ani
 /* ----- 大禮包的拉霸機（翊文 11-09）：木頭機身、黃銅邊、會跑的燈、象牙色的輪子 ----- */
 .nb-casino .nb-tab svg { width: 18px; height: 18px; vertical-align: -4px; }
 .sl-machine { --sl-h: 58px; position: relative; max-width: 560px; margin: 8px auto 14px; padding: 12px 14px 14px; border-radius: 22px 22px 12px 12px; background: linear-gradient(180deg, #6A3020 0%, #471F13 55%, #2C130B 100%); border: 2px solid #C8A25A; box-shadow: inset 0 0 0 1px rgba(255,235,180,.28), inset 0 -22px 34px rgba(0,0,0,.45), 0 16px 28px rgba(0,0,0,.5); }
+/* 電腦：機器左、說明右（12-24）。輪子的高度照視窗算，整台（到「拉下拉桿」的牌子）都在第壹屏 */
+.cas-pack2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.cas-pack2 .sl-machine { --sl-h: clamp(34px, calc((100svh - 496px) / 3), 84px); width: 100%; box-sizing: border-box; margin: 0 auto; }
+.cas-pack-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .cas-pack-side > * { margin: 0; } .cas-pack-side .cas-acts .btn { flex: 1; min-height: 48px; }
+.cas-pack-side h4 { margin-top: 4px; font-family: var(--serif); font-size: var(--type-body); color: #F8E3A0; }
 .sl-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
 .sl-name { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; letter-spacing: .3em; margin-right: -.3em; white-space: nowrap; color: #F8E3A0; text-shadow: 0 1px 0 #6E5020, 0 0 12px rgba(248,201,74,.55); }
 .sl-bulbs { display: flex; flex: 1 1 auto; justify-content: space-between; min-width: 0; }
