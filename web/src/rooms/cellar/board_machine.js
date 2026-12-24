@@ -4,11 +4,11 @@
 //      makeLever()   set(k)   0 還沒拉（靠左）、1 拉下去了（靠右）
 //      makeHang()    set(k)   0 吊著、1 掉在地上。影子另外畫在地上：.userData.m.shade
 //      makeShelf()   set(k)   0 站著（兩塊紅木楔壓著）、1 往指定的方向倒平，底座留在原地；makeBooks() 倒出來的書，高壹階
-//      makeCart(n)   n 幾個舊皮箱；推的時候整台移動，輪子 spin(弧度)
+//      makeCart()   空的平板車；推的時候整台移動，輪子 spin(弧度)
 //      makeDeck()    2×2 的方木台，轉的時候整個 rotation.y
 //    認得出能不能動：會動的都有黃銅邊、紅色的把手，外圈描亮的線；只是擺設的顏色暗、描黑線，沒有紅也沒有亮的銅。
 // ================================================================
-import { AdditiveBlending, BackSide, BoxGeometry, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry, Vector3 } from "three";
+import { AdditiveBlending, BackSide, BoxGeometry, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry, TorusGeometry, Vector3 } from "three";
 import { canvasOf, plane, seeded, texOf } from "./gl_kit.js";
 import { LV } from "./board_turn.js";
 
@@ -19,7 +19,7 @@ const wood = (id, base, dark, light, rows = 4) => pic(id, 256, 256, g => { // �
   for (let i = 0; i < rows; i++) { g.globalAlpha = r() * 0.28; g.fillStyle = r() < 0.5 ? dark : light; g.fillRect(0, i * p, 256, p); for (let j = 0; j < 12; j++) { g.globalAlpha = 0.12 + r() * 0.22; g.strokeStyle = r() < 0.6 ? dark : light; g.lineWidth = 0.7 + r() * 1.6; const y = i * p + 4 + r() * (p - 8), x = r() * 160; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 40, y - 3, x + 80, y + 4, x + 60 + r() * 120, y + 1); g.stroke(); } g.globalAlpha = 1; g.fillStyle = dark; g.fillRect(0, i * p, 256, 3); g.globalAlpha = 0.45; g.fillStyle = light; g.fillRect(0, i * p + 3, 256, 2); g.globalAlpha = 1; }
 });
 const metal = (id, a, b, c) => pic(id, 64, 64, g => { const l = g.createLinearGradient(0, 0, 20, 64); l.addColorStop(0, a); l.addColorStop(0.5, b); l.addColorStop(1, c); g.fillStyle = l; g.fillRect(0, 0, 64, 64); });
-const T = { oak: () => wood("oak", "#8a5c36", "#3b2212", "#c08d5a"), old: () => wood("old", "#5e4936", "#2a1d14", "#86705a"), deck: () => wood("deck", "#a87342", "#4a2b14", "#dba871", 4), gilt: () => wood("gilt", "#a5752c", "#4a2c0c", "#e9c069", 2), ebony: () => wood("ebony", "#5a3a22", "#1e1009", "#8a6038", 2), moss: () => wood("moss", "#5b6b4a", "#263020", "#8d9c74", 3), brass: () => metal("brass", "#ffe2a0", "#d09b42", "#7a5220"), iron: () => metal("iron", "#8b8f97", "#565a63", "#2b2d33"), red: () => metal("red", "#ff8a6a", "#d3372a", "#7d140f"), grey: () => metal("grey", "#6f6a62", "#4d4943", "#2c2a27") };
+const T = { oak: () => wood("oak", "#8a5c36", "#3b2212", "#c08d5a"), old: () => wood("old", "#5e4936", "#2a1d14", "#86705a"), deck: () => wood("deck", "#a87342", "#4a2b14", "#dba871", 4), gilt: () => wood("gilt", "#a5752c", "#4a2c0c", "#e9c069", 2), ebony: () => wood("ebony", "#5a3a22", "#1e1009", "#8a6038", 2), brass: () => metal("brass", "#ffe2a0", "#d09b42", "#7a5220"), iron: () => metal("iron", "#8b8f97", "#565a63", "#2b2d33"), red: () => metal("red", "#ff8a6a", "#d3372a", "#7d140f"), grey: () => metal("grey", "#6f6a62", "#4d4943", "#2c2a27") };
 const lamb = (map, more) => new MeshLambertMaterial(Object.assign({ map, emissiveMap: map, emissive: new Color("#ffffff"), emissiveIntensity: 0.26 }, more));
 const HOT = "#ffd978", INK = "#120a06"; // 會動的描亮線，擺設描黑線
 
@@ -73,12 +73,10 @@ export function makeBooks(seed = 3) { // 倒出來的書：剛好高壹階，上
   for (let i = 0; i < 6; i++) { const n = i === 5 ? 6 : 5, h = LV / 6; for (let j = 0; j < n; j++) { const x = (j % 3 - 1) * 0.31 + (r() - 0.5) * 0.05, z = (j < 3 ? -0.24 : 0.24) + (r() - 0.5) * 0.05, y = h * (i + 0.5), m = k.box([0.3, h * 0.9, 0.44], cover[Math.floor(r() * 6)], [x, y, z]); m.rotation.y = (r() - 0.5) * 0.24; const p = new Mesh(new BoxGeometry(0.27, h * 0.6, 0.452), page); m.add(p); } }
   return k.g;
 }
-export function makeCart(n = 2) { // 四個輪子的平板推車，把手在後面
+export function makeCart() { // 四個輪子的平板推車，把手在後面
   const k = kit(HOT), wheels = []; k.box([0.92, 0.09, 0.62], "oak", [0, 0.27, 0]); [-1, 1].forEach(s => { k.box([0.96, 0.1, 0.05], "brass", [0, 0.27, s * 0.32], k.g, 0.008); k.box([0.05, 0.1, 0.66], "brass", [s * 0.47, 0.27, 0], k.g, 0.008); });
   [-1, 1].forEach(x => [-1, 1].forEach(z => { const w = k.rod(0.125, 0.07, "iron", [x * 0.31, 0.125, z * 0.27]); w.rotation.x = Math.PI / 2; const hub = k.rod(0.05, 0.09, "brass", [x * 0.31, 0.125, z * 0.27], k.g, 0.05, 10, 0); hub.rotation.x = Math.PI / 2; wheels.push(w); }));
   [-1, 1].forEach(x => k.rod(0.028, 0.66, "iron", [x * 0.36, 0.62, -0.29])); const bar = k.rod(0.052, 0.8, "red", [0, 0.95, -0.29]); bar.rotation.z = Math.PI / 2; // 把手橫在後面
-  const dark = kit(INK, 0.012), trunk = ([w, h, d], m, [x, y, z], a) => { const o = dark.box([w, h, d], m, [x, y, z]); o.rotation.y = a; [-0.3, 0.3].forEach(q => { const t = new Mesh(new BoxGeometry(0.05, h + 0.012, d + 0.012), dark.mat("grey")); t.position.x = q * w; o.add(t); }); const g = new Mesh(new BoxGeometry(0.12, 0.03, 0.03), dark.mat("grey")); g.position.set(0, h * 0.18, d / 2 + 0.02); o.add(g); };
-  [[[0.74, 0.24, 0.4], "ebony", [0, 0.435, 0.04], 0.03], [[0.54, 0.2, 0.34], "moss", [-0.06, 0.66, 0.03], -0.14]].slice(0, n).forEach(q => trunk(...q)); k.g.add(dark.g); // 舊皮箱
   k.g.userData.m = { spin(a) { wheels.forEach(w => { w.rotation.y = a; }); } }; return k.g;
 }
 export function makeDeck() { // 四格的方木台，四個角包鐵。原點在四格的正中間
@@ -112,9 +110,14 @@ export function makeCubby(w = 2.6) { // 靠牆的格子櫃，每格壹張號碼�
   const k = kit(INK), t = pic("cubby", 512, 256, g => { const r = seeded(41), C = ["#6a5140", "#4b5660", "#5d5a3c", "#6b3f3a", "#7a6a52"]; g.fillStyle = "#4d3a2a"; g.fillRect(0, 0, 512, 256); for (let y = 0; y < 3; y++) for (let x = 0; x < 7; x++) { const a = x * 73 + 4, b = y * 84 + 5; g.fillStyle = "#17100b"; g.fillRect(a, b, 66, 74); if (r() < 0.72) { g.fillStyle = C[Math.floor(r() * 5)]; const w1 = 26 + r() * 28, h1 = 20 + r() * 30; g.fillRect(a + 33 - w1 / 2, b + 70 - h1, w1, h1); g.fillStyle = "#ffffff22"; g.fillRect(a + 33 - w1 / 2, b + 70 - h1, w1, 4); } g.fillStyle = "#cdbd98"; g.fillRect(a + 23, b - 3, 20, 12); g.fillStyle = "#3a2c1c"; g.fillRect(a + 28, b + 1, 10, 3); } });
   k.box([w, 1.24, 0.26], lamb(t), [0, 0.62, 0]); k.box([w + 0.08, 0.06, 0.32], "old", [0, 1.26, 0]); return k.g;
 }
-export function makeTracks(len = 4.6) { // 推車磨亮的兩條線，停在牆前面
-  const g = new Group(), t = pic("tracks", 512, 64, c => { [[12, 7], [52, 7]].forEach(([y, w]) => { const l = c.createLinearGradient(0, 0, 512, 0); l.addColorStop(0, "#ffdca000"); l.addColorStop(0.14, "#ffdca0b0"); l.addColorStop(0.9, "#fff0c8e0"); l.addColorStop(1, "#fff0c8e0"); c.fillStyle = "#1a0d0660"; c.fillRect(0, y - w / 2 + 3, 512, w); c.fillStyle = l; c.fillRect(0, y - w / 2, 512, w * 0.7); }); });
-  const m = flat(t, len, 0.68, 0.014); g.add(m); return g;
+export function makeTrack(len = 3.6) { // 推車磨亮的壹條線，右邊那頭停在牆前面
+  const t = pic("track", 512, 64, c => { const l = c.createLinearGradient(0, 0, 512, 0); l.addColorStop(0, "#ffdca000"); l.addColorStop(0.16, "#ffdca090"); l.addColorStop(1, "#fff0c8d0"); c.fillStyle = "#1a0d0650"; c.fillRect(30, 40, 482, 8); c.fillStyle = l; c.fillRect(0, 22, 512, 18); c.fillStyle = "#ffffff50"; c.fillRect(90, 26, 422, 3); });
+  const g = new Group(); g.add(flat(t, len, 0.34, 0.014)); return g;
+}
+export function makeCoil() { // 捲起來的麻繩
+  const k = kit(INK, 0.012), m = new MeshLambertMaterial({ color: "#a98d5f", emissive: "#3d2f1a" }), out = new MeshBasicMaterial({ color: INK, side: BackSide });
+  [[0.27, 0.06], [0.25, 0.16], [0.21, 0.255]].forEach(([r, y], i) => { const a = new Mesh(new TorusGeometry(r, 0.062, 10, 28), m), b = new Mesh(new TorusGeometry(r, 0.076, 10, 28), out); a.rotation.x = Math.PI / 2; a.position.set((i % 2) * 0.02, y, 0); a.castShadow = true; a.add(b); k.g.add(a); });
+  const end = k.rod(0.03, 0.34, m, [0.33, 0.035, 0.2]); end.rotation.set(Math.PI / 2, 0, -0.9); return k.g;
 }
 export function makePegs(w = 2.3) { // 釘在牆上的掛鉤板，掛著號碼牌和沒人領的小東西
   const k = kit(INK, 0.01), n = Math.round(w / 0.38), cloth = new MeshLambertMaterial({ color: "#5c4a63", emissive: "#241b28" }), tag = new MeshLambertMaterial({ color: "#cdbd98", emissive: "#4a4230" }); k.box([w, 0.16, 0.05], "old", [0, 1.02, 0]);
