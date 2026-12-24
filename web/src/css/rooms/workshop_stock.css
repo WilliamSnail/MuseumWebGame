@@ -16,6 +16,7 @@
 .wb-stock .hatrow .hattag small { display: none; } /* 說明卡窄：「快壞了」不寫，下面那句會說 */
 .wb-stock:has(.wb-way) .hatrows > .hatnote { display: none; } /* 去哪裡拿只說壹次 */
 .wb-way.look, .wb-again.look { animation: wb-look 1.1s ease-out; } @keyframes wb-look { 0%, 60% { box-shadow: 0 0 0 3px #a3281f; border-radius: 6px; } 100% { box-shadow: 0 0 0 3px #a3281f00; border-radius: 6px; } }
+.wb-make.arm { background: linear-gradient(#7a1f2e, #4a0f1a); box-shadow: inset 0 0 0 3px #ffd36b, 0 6px 16px #000c; } /* 等第二下 */
 .wb-make.no .wb-see { background: #f3e2b8; color: #3b2008; } .wb-make.no:has(.wb-see) { filter: saturate(.6) brightness(.95); }
 
 /* 這隻用哪壹頂 */
