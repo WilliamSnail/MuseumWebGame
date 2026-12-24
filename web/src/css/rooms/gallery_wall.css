@@ -160,7 +160,7 @@ body[data-screen="gallery"]:has(.gw-hol) .focus-layer { --wall: #4a2a1c; }
   .gw-auc .gal-lots { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .gw-auc .gal-lot { grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: auto; align-items: stretch; }
   .gw-auc .gal-easel { z-index: 1; align-self: center; width: 76px; height: 88px; margin-right: -8px; } .gw-auc .gal-easel-art { border-width: 10px; }
-  .gw-auc .gal-lot-info { display: grid; grid-template-columns: minmax(0, 1fr) 206px; align-content: center; gap: 0 12px; margin: 0; padding: 6px 10px 6px 18px; }
+  .gw-auc .gal-lot-info { display: grid; grid-template-columns: minmax(0, 1fr) 188px; align-content: center; gap: 0 12px; margin: 0; padding: 6px 10px 6px 18px; }
   .gw-auc .gal-lot-info > p { grid-column: 1; } .gw-auc .gal-lot-t { gap: 0 6px; }
   .gw-auc .gal-bid { grid-area: 1 / 2 / span 3; align-self: center; margin: 0; } .gw-auc .gal-bid .gal-in { flex: 1 1 60px; width: 60px; min-height: 44px; } .gw-auc .gal-bid > small { flex: 1 1 100%; line-height: 1.3; }
 }
