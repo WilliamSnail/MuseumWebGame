@@ -192,9 +192,10 @@ export async function holdRun(nowMs) {
   // 該登記卻沒登記的（登記的規則後來才補上、人又沒再上線，例如 12-24 以前開的保證金帳戶單）：每小時掃一次錢包，碰一下就會登記
   if (Math.floor(nowMs / 60000) % 60 === 0) {
     const had = new Set(ks.docs.map(d => d.id)), day = taipeiDay(nowMs);
-    for (const d of (await db().collection("casinoWallets").get()).docs) {
-      if (had.has(d.id)) continue;
+    for (const ref of await db().collection("casinoWallets").listDocuments()) { // 只拿名單，一次讀一個：copyTick 只有 256 MiB
+      if (had.has(ref.id)) continue;
       try {
+        const d = await ref.get(); if (!d.exists) continue;
         if (!casHoldNow(casWalletFix(parse(d), day))) continue;
         const m = await memberOf(d.id);
         if (m) { await playCore({ uid: d.id, nick: m.nick || "" }, null, {}, () => ({ ok: true })); add++; }
