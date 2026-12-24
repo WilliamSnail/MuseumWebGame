@@ -1,6 +1,6 @@
 // tools/dev/child.cjs 的 sweepStaleBrowsers：開瀏覽器的 node 已經不在（被硬關），下次開瀏覽器前要把它留下的設定資料夾收掉；還活著的不能動
 const assert = require("assert"), fs = require("fs"), path = require("path"), os = require("os");
-const { browserGate, killBrowserProfile, spawnSync, staleProfiles, sweepStaleBrowsers } = require("../../tools/dev/child.cjs");
+const { browserGate, myEmu, killBrowserProfile, spawnSync, staleProfiles, sweepStaleBrowsers } = require("../../tools/dev/child.cjs");
 const { tmpDir } = require("../tmp_dir.cjs");
 let pass = 0, fail = 0;
 const T = (n, f) => { try { f(); pass++; } catch (e) { fail++; console.log("FAIL", n, "\n   ", e.message); } };
@@ -41,6 +41,17 @@ T("照先來後到：前面有人在排就等，後來的不擋；排到或放�
   put(process.ppid, Date.now() - 60000); assert.throws(() => go(mk("crate_1")), /等不到空位/, "前面有人，只有一個空位"); assert.strictEqual(left(), 0);
   assert.throws(() => go(mk("crate_2"), { max: 3, free: () => 9 }), /等不到空位/, "前面那個也要用 2.5 GB，不夠兩個人開"); const a = mk("crate_3"); go(a, { max: 2 }); fs.rmSync(a, { recursive: true }); assert.strictEqual(left(), 0);
   put(process.ppid, Date.now() + 60000); const b = mk("crate_4"); go(b); fs.rmSync(b, { recursive: true }); put(999999, 1); fs.unlinkSync(path.join(line, process.ppid + ".json")); go(mk("crate_5"));
+});
+T("等記憶體：講要多少、剩多少；超過時間就停，把這支用的那套模擬器收掉（12-24）", () => {
+  const root = tmpDir("sweep-test-"), p = path.join(root, "crate_m"), said = [], stopped = []; fs.mkdirSync(p);
+  assert.throws(() => browserGate(["--headless=new", "--user-data-dir=" + p], { force: true, every: 10, memWait: 60, free: () => 6.4, say: t => said.push(t), emu: () => 3, stopEmu: n => stopped.push(n) }), /等記憶體超過.*要 7\.5 GB，現在 6\.4.*第 3 套模擬器收掉了/);
+  assert.deepStrictEqual(stopped, [3]); assert.strictEqual(said[0], "在等記憶體：要 7.5 GB，現在 6.4");
+});
+T("只認自己的模擬器：--set 或 --port 對得上、而且是這份工作副本開的才收", () => {
+  const dir = tmpDir("sweep-test-"), me = path.join(dir, "me"), put = (set, port, cwd) => fs.writeFileSync(path.join(dir, `pepe-local-game-${set}.json`), JSON.stringify({ port, owner: { cwd } }));
+  put(3, 5393, me); put(4, 5394, path.join(dir, "other"));
+  assert.strictEqual(myEmu(["node", "x", "--set", "3"], me, dir), 3); assert.strictEqual(myEmu(["node", "x", "--port", "5393"], me, dir), 3);
+  assert.strictEqual(myEmu(["node", "x", "--set", "4"], me, dir), null, "別人開的不收"); assert.strictEqual(myEmu(["node", "x"], me, dir), null);
 });
 console.log(`${pass} passed, ${fail} failed（無頭瀏覽器收乾淨）`);
 process.exit(fail ? 1 : 0);

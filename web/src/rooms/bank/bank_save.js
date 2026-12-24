@@ -4,6 +4,7 @@
 import { UI, btn, h } from "../../core/ui_dom.js";
 import { rerender } from "../../core/ui_core.js";
 import { keyBeep } from "../../fx/bank_sfx.js";
+import { bankName } from "./bank_mark.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const sign = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
@@ -35,6 +36,8 @@ function amount(key, label, chips, sync) {
   return [h("label", { class: "bank-sw-amt" }, h("span", null, label), inp),
     chips.length ? h("div", { class: "bank-sw-chips" }, chips.map(([t, n]) => h("button", { type: "button", class: "bk-chip", onClick: () => set(n) }, t))) : null];
 }
+// 活存餘額：電腦和手機同壹張金屬卡面（12-24）
+const balance = n => h("div", { class: "bank-plate bal" }, bankName(), h("span", null, "目前活存餘額"), h("b", null, fmt(n)));
 const stat = (label, value, note) => h("div", { class: "bank-sw-stat" }, h("span", null, label, note || null), h("b", null, value));
 
 function depositCard(v, kit) {
@@ -47,7 +50,7 @@ function depositCard(v, kit) {
   };
   const chips = s.quick.map(n => [wan(n), n]).concat([["籌碼全部", Math.max(0, Math.floor(v.cash))], ["活存全部", s.save]]);
   const card = kit.panel("活期存款", "隨時可以領，每天 05:00 給利息",
-    stat("目前活存餘額", fmt(s.save)),
+    balance(s.save),
     h("p", { class: "bank-meta" }, "利率 ", h("b", null, `${pctText(s.savePct)}／天`), "　", lastInt(s)), allInt(s),
     amount("saveAmt", "操作金額（籌碼）", chips, sync),
     mainActs(put, take), why,
@@ -111,7 +114,7 @@ export function savePhone(v, kit) {
   if (add) add.textContent = `開立新定存（${wan(s.termMin)}起）`;
   return h("div", { class: "bank-cols bank-sw" },
     kit.panel("活期存款", `${pctText(s.savePct)}／天`,
-      h("b", { class: "bank-sw-big" }, fmt(s.save)),
+      balance(s.save),
       h("p", { class: "bank-meta" }, lastInt(s), "・每天 05:00 給"), allInt(s),
       mainActs(put, take)),
     kit.panel("定期存款（到期 +2 信用點）", fmt(sum(s.terms, "amt")),

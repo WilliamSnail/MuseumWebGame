@@ -95,3 +95,17 @@ export function casArtCatalog(works, house, book, auctionDoc, day, shelfDays, wh
     return { id: x.id, date: x.date, tier: x.tier, title: x.title || "", where, ...(back && back > day ? { back } : {}), names, copies: c.copies, unknown: who.unknown, npc: who.npc, npcId: who.npcId, last: last ? last.amt : null, history: h.map(e => ({ d: e.d, ...(e.u ? (p => ({ to: p.name, g: p.g }))(person(e.u, e.to)) : { to: e.to }), amt: e.amt, how: e.how })) };
   }).sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? 1 : -1));
 }
+
+// ---------- 跟我有關的（「我的收藏」用；x 是 casArtCatalog 給的壹幅，me 是自己的分組代號） ----------
+const abkMine = (x, me) => !!me && x.names.some(n => n.g === me);
+// 以前是我的、現在不是
+export const casArtWasMine = (x, me) => !!me && !abkMine(x, me) && x.history.some(e => e.g === me);
+// 這幅有沒有我可能還不知道的事：別人買走、旅客帶走、捐回館裡，或我在拍賣得標（收標時人不壹定在）。自己按的買下、賣回不算。還在手上的只有得標算。只看最後壹筆，newsDays 天內的才算。回 { key, e } 或 null；看過沒有記在存檔的 fresh
+export function casArtNews(x, me, day) {
+  const e = x.history[x.history.length - 1];
+  if (!e || !(abkMine(x, me) ? e.g === me && e.how === "auction" : casArtWasMine(x, me) && e.g !== me)) return null; // 還在我手上、最後壹筆卻是別人的：舊的多份的畫，是別份的事
+  const age = Math.round((Date.parse(day) - Date.parse(e.d)) / 86400000);
+  return age >= 0 && age <= NUM.art.newsDays ? { key: `${e.d}:${e.how}:${e.g || e.to || ""}`, e } : null;
+}
+// 經過誰，照順序：["館方", "小華", "你"]；賣回、捐回館裡＝回到館方
+export const casArtPath = (x, me) => ["館方"].concat(x.history.map(e => (e.how === "sell" || e.how === "return" ? "館方" : e.g && e.g === me ? "你" : e.to || (e.how === "npc" ? "館外的收藏家" : "館友")))).filter((n, i, l) => n !== l[i - 1]);
