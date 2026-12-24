@@ -19,7 +19,7 @@ import { scStray } from "../../../../shared/cellar/scene.js";
 import { makeWater } from "./board_water.js";
 import { makeWax } from "./board_wax.js";
 import { makeFx } from "./board_fx.js";
-import { ahead, cellAt, DIP, lens, LV, makeTurn, order, quarter, wallK, wide, wrap } from "./board_turn.js";
+import { ahead, cellAt, DIP, lens, LV, makeTurn, order, quarter, wallK, sideK, wide, wrap } from "./board_turn.js";
 
 const WALL = 1.25, LOW = 0.42; // LOW：地圖中間的牆只做矮櫃那麼高，不然站在後面的隊員只看得到帽子（12-22 招領走道）
 // 每層的地板、牆、光（美術統籌 12-22 定的）。top：地圖中間的牆，頂面多暗（跟地板要分得開）
@@ -63,12 +63,12 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   sun.position.set(-4, 9, 6); you.castShadow = true; you.shadow.mapSize.set(1024, 1024); you.shadow.bias = -0.002; you.shadow.normalBias = 0.03; you.shadow.camera.near = 0.5; you.shadow.camera.far = 12; scene.add(amb, sun, you, you.target, glow);
 
   // ---------- 地圖 ----------
-  let board = null, tallG = [], moreG = [], drapes = [], papers = null, wax = null; const wet = makeWater(), water = Object.assign({}, wet, { drop: (x, z, big) => wet.drop(...T.back(x, z), big) });
+  let board = null, tallG = [], sideG = [], moreG = [], drapes = [], papers = null, wax = null; const wet = makeWater(), water = Object.assign({}, wet, { drop: (x, z, big) => wet.drop(...T.back(x, z), big) });
   function build() {
     if (board) freeAll(board); if (wax) { wax.free(); scene.remove(wax.group); } wax = makeWax({ s, W, H, imFloor, n: look.n || 3, light: !!look.pale, wx, wz, topOf, turn: T.go });
     const holes = new Set((s.cut || []).map(c => c.join())), gone = (x, y) => holes.has(x + "," + y), out = (x, y) => x < 0 || y < 0 || x >= W || y >= H || gone(x, y); // 外形挖掉的格子：當成地圖外面
     // F 不動的；TALL 後面那片高的牆，轉到前面會變矮；MORE、MORET 左邊和背面，轉了才看得到，平常不畫
-    const F = makeFaces(), TALL = makeFaces(), MORE = makeFaces(), MORET = makeFaces(), DR = [makeFaces(), makeFaces(), makeFaces()], N = look.n || 3, third = (x, y) => { const u = x / N, v = 1 - y / N, k = 1 / N; return [[u, v - k], [u + k, v - k], [u + k, v], [u, v]]; }, g = 0.485, B = -0.95;
+    const F = makeFaces(), TALL = makeFaces(), MORE = makeFaces(), MORET = makeFaces(), SIDES = { L: makeFaces(), R: makeFaces() }, DR = [makeFaces(), makeFaces(), makeFaces()], N = look.n || 3, third = (x, y) => { const u = x / N, v = 1 - y / N, k = 1 / N; return [[u, v - k], [u + k, v - k], [u + k, v], [u, v]]; }, g = 0.485, B = -0.95;
     const front = (mat, x, y, from, to, tag, tone, Q = F) => Q.quad(mat, [[wx(x) - g, from, wz(y) + g], [wx(x) + g, from, wz(y) + g], [wx(x) + g, to, wz(y) + g], [wx(x) - g, to, wz(y) + g]], [0, 0, 1], mat === "side" ? [[x, 1 - Math.min(1, to - from)], [x + 1, 1 - Math.min(1, to - from)], [x + 1, 1], [x, 1]] : [[x / 2, 0], [x / 2 + 0.5, 0], [x / 2 + 0.5, (to - from) / 2], [x / 2, (to - from) / 2]], tag, tone); // 側面的圖上緣有銅釘，要對齊最上面
     const flat = (mat, x, y, h, uv, tag, tone, k = g, Q = F) => Q.quad(mat, [[wx(x) - k, h, wz(y) + k], [wx(x) + k, h, wz(y) + k], [wx(x) + k, h, wz(y) - k], [wx(x) - k, h, wz(y) - k]], [0, 1, 0], uv, tag, tone);
     const upUV = (mat, i, from, to) => (mat === "side" ? [[i, 1 - Math.min(1, to - from)], [i + 1, 1 - Math.min(1, to - from)], [i + 1, 1], [i, 1]] : [[0, 0], [1, 0], [1, 1], [0, 1]]);
@@ -103,7 +103,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     }
     if (papers) papers.forEach(([x, y, ra, rk, rx, rz], i) => { if (bdTile(s, x, y) === "~" || gone(x, y)) return; const wall = bdTile(s, x, y) === "#", h = (wall ? wallTop(y) : topOf(x, y)) + 0.012, a = ra * 6.28, k = 0.5 + rk * 0.08, cx = wx(x) + (rx - 0.5) * 0.16, cz = wz(y) + (rz - 0.5) * 0.12, p = (u, v) => [cx + (u * Math.cos(a) - v * Math.sin(a)) * k, h, cz + (u * Math.sin(a) + v * Math.cos(a)) * k], u0 = (i % 2) / 2, v0 = (i >> 1) % 2 / 2; F.quad("litter", [p(-1, 1), p(1, 1), p(1, -1), p(-1, -1)], [0, 1, 0], [[u0, v0], [u0 + 0.5, v0], [u0 + 0.5, v0 + 0.5], [u0, v0 + 0.5]], wall ? null : x + "," + y, 0.9); });
     // 箱子：後面的牆、左右和前面的木框。外形有挖掉的，框沿著場地的邊走（board_edge.js）
-    if (holes.size) drawEdge({ W, H, out, low: (x, y) => (bdTile(s, x, y) === "~" ? topOf(x, y) : 0), ox: wx(0) - 0.5, oz: wz(0) - 0.5, F, TALL, MORE, MORET, paper: (a, b, z) => { const x0 = wx(a) - 0.5, x1 = wx(b) - 0.5, zz = wz(z) - 0.5, p = (lo, hi) => [[x0, lo, zz], [x1, lo, zz], [x1, hi, zz], [x0, hi, zz]], v = -B / (1.55 - B) * 1.1, u = 3.2 / W; if (imBack) TALL.quad("back", p(0, 1.55), [0, 0, 1], [[a / W, 0], [b / W, 0], [b / W, 1], [a / W, 1]], null, look.back || 0.95); else { F.quad("wall", p(B, 0), [0, 0, 1], [[a * u, 0], [b * u, 0], [b * u, v], [a * u, v]], null, 0.72); TALL.quad("wall", p(0, 1.55), [0, 0, 1], [[a * u, v], [b * u, v], [b * u, 1.1], [a * u, 1.1]], null, 0.72); } } });
+    if (holes.size) drawEdge({ W, H, out, low: (x, y) => (bdTile(s, x, y) === "~" ? topOf(x, y) : 0), ox: wx(0) - 0.5, oz: wz(0) - 0.5, F, TALL, MORE, MORET, SIDES, paper: (m0, m1, nor, a, b, Q, k) => { const x0 = wx(m0[0]) - 0.5, z0 = wz(m0[1]) - 0.5, x1 = wx(m1[0]) - 0.5, z1 = wz(m1[1]) - 0.5, p = (lo, hi) => [[x0, lo, z0], [x1, lo, z1], [x1, hi, z1], [x0, hi, z0]], v = -B / (1.55 - B) * 1.1, u = 3.2 / W; if (imBack) Q.quad("back", p(0, 1.55), nor, [[a / W, 0], [b / W, 0], [b / W, 1], [a / W, 1]], null, (look.back || 0.95) * k); else { F.quad("wall", p(B, 0), nor, [[a * u, 0], [b * u, 0], [b * u, v], [a * u, v]], null, 0.72 * k); Q.quad("wall", p(0, 1.55), nor, [[a * u, v], [b * u, v], [b * u, 1.1], [a * u, 1.1]], null, 0.72 * k); } } });
     else {
     const zb = wz(0) - 0.5, zf = wz(H - 1) + 0.5, xl = wx(0) - 0.5, xr = wx(W - 1) + 0.5, rim = 0.3, up1 = 0.34;
     if (imBack) TALL.quad("back", [[xl, 0, zb], [xr, 0, zb], [xr, 1.55, zb], [xl, 1.55, zb]], [0, 0, 1], unit, null, look.back || 0.95); else { const v = -B / (1.55 - B) * 1.1; F.quad("wall", [[xl, B, zb], [xr, B, zb], [xr, 0, zb], [xl, 0, zb]], [0, 0, 1], [[0, 0], [3.2, 0], [3.2, v], [0, v]], null, 0.72); TALL.quad("wall", [[xl, 0, zb], [xr, 0, zb], [xr, 1.55, zb], [xl, 1.55, zb]], [0, 0, 1], [[0, v], [3.2, v], [3.2, 1.1], [0, 1.1]], null, 0.72); }
@@ -120,14 +120,14 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     }
     const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k));
     const mats = { floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), back: lam({ map: picTex(imBack, 1400, 200) }), block: lam({ map: picTex(imBlock, 256, 108) }), top: lam({ map: picTex(imTop, 256, 256) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: wet.mat, wax: lam({ map: wax ? wax.base : null, depthWrite: false }), gloss: new MeshBasicMaterial({ map: wax ? wax.gloss : null, transparent: true, depthWrite: false, side: DoubleSide }), cloth: lam({ map: picTex(imCloth, 256, 256) || texOf(clothCanvas(false)) }), drape: lam({ map: picTex(imHang, 256, 256) || texOf(clothCanvas(true)), transparent: true, alphaTest: 0.4 }), litter: lam({ map: picTex(imLitter, 512, 512), transparent: true, depthWrite: false }), trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) }; board = F.build(mats);
-    tallG = [TALL.build(mats), MORET.build(mats)]; moreG = [MORE.build(mats), tallG[1]]; drapes = DR.map(d => d.build(mats)); const all = [board, tallG[0], ...moreG, ...drapes], own1 = all.map(o => o.userData.tint), kids = board.children.slice(); board.add(...all.slice(1)); board.userData.tint = fn => own1.forEach(t => t(fn)); board.userData.drape = kids.find(m => m.material === mats.drape) || null;
+    tallG = [TALL.build(mats), MORET.build(mats)]; sideG = [SIDES.L.build(mats), SIDES.R.build(mats)]; moreG = [MORE.build(mats), tallG[1]]; drapes = DR.map(d => d.build(mats)); const all = [board, tallG[0], ...sideG, ...moreG, ...drapes], own1 = all.map(o => o.userData.tint), kids = board.children.slice(); board.add(...all.slice(1)); board.userData.tint = fn => own1.forEach(t => t(fn)); board.userData.drape = kids.find(m => m.material === mats.drape) || null;
     world.add(board); tint(); dress();
     if (wax) { scene.add(wax.group); const flat1 = board.children.concat(tallG[0].children); flat1.forEach(m => { if (m.material === mats.gloss) m.renderOrder = -1; if (m.material === mats.back && imBack) m.userData.wide = true; }); wax.reflect(flat1.filter(m => m.userData.wide), 0.5); }
   }
   // 照現在的角度：後牆多高、另外兩面要不要畫、布簾畫哪幾面
   function dress() {
     const k = wallK(T.a), on = T.a !== 0, c = Math.cos(T.a), z = Math.sin(T.a); world.rotation.y = marks.group.rotation.y = now.group.rotation.y = T.a;
-    tallG.concat(tall).forEach(o => { o.scale.y = k; }); moreG.forEach(o => { o.visible = on; }); drapes.forEach((o, i) => { o.visible = on && [-c, z, -z][i] > 0.02; }); if (board.userData.drape) board.userData.drape.visible = c > 0.02;
+    tallG.concat(tall).forEach(o => { o.scale.y = k; }); sideG.forEach((o, i) => { o.scale.y = sideK(T.a, !i); }); moreG.forEach(o => { o.visible = on; }); drapes.forEach((o, i) => { o.visible = on && [-c, z, -z][i] > 0.02; }); if (board.userData.drape) board.userData.drape.visible = c > 0.02;
   }
   const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });
 
