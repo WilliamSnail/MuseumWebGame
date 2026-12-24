@@ -57,8 +57,9 @@ export const BD_TEXT = {
   got: { head: "這次拿到的", trial: "正式打開以後，這場會拿到", lose: "這次的結果", trialLose: "正式打開以後，這場會扣這些", loseTip: "推不動，就找牠缺什麼；或先看懂牠，再開口問。", none: "這次沒有拿到東西。", insp: "靈感", floor: "第壹次走過 B{n}", unlock: "解開「{t}」", key: { bg: "「背景」的鑰匙", hold: "「手上拿的東西」的鑰匙", any: "壹把鑰匙" }, book: "壹本禁書", foe: "怪物圖鑑", drop: "守門掉的東西", line: "看懂了壹句", san: "理智", hurt: "{n} 隻要休息", days: "{n} 天", chips: "從海底撈到的籌碼", chipsMaybe: "有時候會從海底撈到籌碼",
     chestAgain: "寶箱：今天的靈感拿過了", left: { again: "寶箱的道具：今天帶回過壹樣了", full: "寶箱的道具：家裡存滿了，留在那裡" },
     why: { first: "第壹次過", way: "新的過法", today: "今天的場景", again: "再走壹次", mate: "有人壹起", chest: "寶箱", full: "道具滿了", dup: "守門掉的你有了", win: "今天第壹次走贏", odd: "怪的寶箱", event: "寶箱裡多給的", parcel: "布包裡" }, tag: "活動" },
-  // 寶箱箱底的布包（shared/cellar/parcel.js）。see 牠還沒安靜的時候找到、roam 走完再逛找到、odd 怪箱子的帽布；keep 沒過、next 今天拆過了；home 入口那句
-  parcel: { see: "箱底還有壹層，壓著壹個布包。繩結很緊，等牠安靜了再拆。", roam: "箱底還有壹層，壓著壹個布包。", odd: "角落剩壹塊帽布。", oddSee: "角落剩壹塊帽布。布的下面還有壹層，壓著壹個布包。", keep: "布包先收著，下次牠安靜了再拆。", next: "又找到壹個布包，明天再拆。", home: "越下面的箱子，越容易有布包。", tonight: "今晚的箱子，布包多壹倍。" },
+  // 寶箱箱底的布包（shared/cellar/parcel.js）。roam 找到了、tight 牠還沒安靜的時候接在後面、odd 怪箱子的帽布；keep 沒過、next 今天拆過了；home 入口那句
+  parcel: { head: "布包裡", roam: "箱底還有壹層，壓著壹個布包。", tight: "繩結很緊，等牠安靜了再拆。", odd: "角落剩壹塊帽布。", oddSee: "角落剩壹塊帽布。布的下面還有壹層，壓著壹個布包。", keep: "布包先收著，下次牠安靜了再拆。", next: "又找到壹個布包，明天再拆。", home: "越下面的箱子，越容易有布包。", tonight: "今晚的箱子，布包多壹倍。", mats: "壹頂帽子的料",
+    line: { glove: "裡面還是暖的。", torch: "按下去，還會亮。", bell: "很小，拿起來很重。", stand: "箱蓋打開著，剛好坐得下壹隻。", art: "四個角的葉子，擦壹擦還會亮。" } },
   // 限時活動「壹起下去」（決定 0236；規則 shared/cellar/treat.js，畫面 web/src/rooms/cellar/crate_gift.js）。home：找人出發的那頁
   gift: { head: "活動送的", tonight: "今晚跟{w}壹起走完", that: "那晚跟{w}壹起走完", again: "這場活動的份你拿過了", chips: "籌碼", chipsLate: "籌碼還沒送到，下次來地下再補給你", insp: "靈感", pick: "挑 {n} 份，可以重複", tip: "已經放進背包了。點下面的，換掉亮的那份", slot: "第 {n} 份：{t}，點壹下換掉它", have: "有 {n}", full: "滿了", max: "最多 {n} 份", inspN: "靈感 {n}", used: "{t}已經用掉了，不能換", paid: "活動的籌碼補給你了：+{n}",
     home: "今晚活動", rule: "哪壹層都算，旅客不算。三人以上多挑壹份", done: "今晚的拿過了" },
