@@ -8,12 +8,12 @@ const swap = clash => openHatSwap({ who: "開心的紅佩佩", now: "皇冠", dr
 
 // #pass:hats（三頂，壹頂壞了）、:hats0 沒有帽子、:hatsmany 很多頂、:hatsclasp 沒有帽布只剩帽扣：館友證背包的假資料，修好會真的變
 export function hatsFake(kind) {
-  const R = { hats: [["皇冠", 100], ["巫師帽", 45], ["毛帽", 0]], hats0: [], hatsclasp: [["皇冠", 85], ["毛帽", 20], ["紳士帽", 0]], hatsmany: [["皇冠", 100], ["皇冠", 85], ["皇冠", 0], ["巫師帽", 60], ["毛帽", 30], ["毛帽", 100], ["紳士帽", 45], ["漁夫帽", 20], ["高禮帽", 100], ["神山帽", 0, true]] }[kind];
-  const H = { cloth: { hats: 5, hats0: 0, hatsmany: 12, hatsclasp: 0 }[kind], clasp: { hats: 1, hats0: 0, hatsmany: 3, hatsclasp: 2 }[kind], make: 50, mend: 1, worn: kind === "hats0" ? 0 : 4, wornOut: kind === "hatsmany" ? 1 : 0, rows: R.map(([hat, d, never], i) => ({ id: i + 1, hat, d, on: null, never: !!never })) };
+  const R = { hats: [["皇冠", 100], ["巫師帽", 45], ["毛帽", 0]], hats0: [], hatsclasp: [["皇冠", 85], ["毛帽", 20], ["紳士帽", 0]], hatsmany: [["皇冠", 100], ["皇冠", 85], ["皇冠", 0], ["巫師帽", 60], ["毛帽", 30], ["毛帽", 100], ["紳士帽", 45], ["漁夫帽", 20], ["高禮帽", 100], ["神山帽", 0, true], ["買越多省越多帽", 0, true, "last"], ["神山帽", 45, true, "again"]] }[kind];
+  const H = { cloth: { hats: 5, hats0: 0, hatsmany: 12, hatsclasp: 0 }[kind], clasp: { hats: 1, hats0: 0, hatsmany: 3, hatsclasp: 2 }[kind], make: 50, mend: 1, worn: kind === "hats0" ? 0 : 4, wornOut: kind === "hatsmany" ? 1 : 0, rows: R.map(([hat, d, never, cap], i) => ({ id: i + 1, hat, d, on: null, never: !!never, last: cap === "last", again: cap === "again" ? { cloth: 1, ok: true } : null })) };
   H.mend1 = (r, pay) => { const k = pay === "button" ? "clasp" : "cloth"; if (H[k] < H.mend) return null; H[k] -= H.mend; H.rows.find(x => x.id === r.id).d = 100; return true; };
   return H;
 }
-export const WORN_FAKE = { worn: [["皇冠", 95, 85], ["巫師帽", 40, 30], ["毛帽", 60, 50]], wornout: [["皇冠", 95, 85], ["巫師帽", 20, 0]], worn0: [] };
+export const WORN_FAKE = { worn: [["皇冠", 95, 85], ["巫師帽", 40, 30], ["毛帽", 60, 50]], wornout: [["皇冠", 95, 85], ["巫師帽", 20, 0]], worn0: [], wornlast: [["皇冠", 95, 85], ["買越多省越多帽", null, 0, true], ["神山帽", 10, 0]] };
 
 export function showHatDemo(arg, names) {
   const cloth = 5, button = 12, make = 50, box = (t, ...kids) => h("section", null, h("h3", null, t), ...kids), row = (...kids) => h("p", null, ...kids);

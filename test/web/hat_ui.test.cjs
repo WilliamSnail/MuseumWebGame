@@ -55,6 +55,8 @@ Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panel
     assert.strictEqual(B.hatsPane(undefined, o), null); assert.strictEqual(B.hatsPane(null, o), null);
     let got = null; const p = B.hatsPane({ ...base, rows }, { ...o, onMend: (r, pay) => { got = [r.id, pay]; } });
     assert.strictEqual(p.all("hatrow").length, B.HATS_FOLD); assert.ok(p.all("hatrow")[0].text.includes("壞了") && p.all("ph-more")[0].text === "再看 2 頂"); p.all("hatfix")[0].on.click(); assert.deepStrictEqual(got, [2, "cloth"]);
+    const cap = { id: 9, hat: "神山帽", d: 45, on: null, never: true }, caps = B.hatsPane({ ...base, rows: [{ ...cap, id: 8, again: { cloth: 1, ok: true } }, { ...cap, d: 0, last: true }, rows[1]] }, o).all("hatrow");
+    assert.ok(caps[0].text.includes("壞了") && caps[1].text.includes(H.HAT_LAST) && caps[2].text.includes("還能做最後壹隻") && !caps[1].all("hatfix").length);
     const none = B.hatsPane({ ...base, cloth: 0, clasp: 0, rows: [] }, o); assert.ok(none.text.includes("手上沒有帽子") && none.text.includes(H.HAT_FROM) && !none.all("hatrow").length && !none.all("ph-more").length);
   });
   console.log(`hat_ui.test：${n} 過，0 沒過`);
