@@ -875,8 +875,9 @@ async function askChips() {
 // 走完地下的一個房間（單人：ui_rooms_play.js 的 resolveFlow；合作：ui_coop.js 的 playResult）：跟伺服器說「我走完這間了」（決定 0047）。
 // 有沒有、給多少、一天幾次都是伺服器的事，這裡只照回答跳通知、換狀態列的數字。不等它：離線、沒有 Functions、模擬器沒開，都安靜地算了，探險照走
 // 新的地下過了壹場：跟伺服器說，看海底撈到多少（12-22）。回傳 Promise：{ found, line } 或 null；結果卡自己補上去，這裡只換狀態列的數字
-ADDONS.cellarDive = scene => {
-  try { if (!scene || !P || isFree(P) || !UI.net || !NET.loggedIn) return null; return Promise.resolve(NET.call("casino", { act: "cellarDive", scene: String(scene) })).then(r => { if (!r || !r.ok || !(r.found > 0)) return null; if (typeof r.chips === "number") setChips(r.chips); const l = CAS_FIND_TEXT.dive; return { found: r.found, line: l[(r.t | 0) % l.length] }; }).catch(() => null); }
+// run：那壹場的編號。昨天出發、過了五點才走完的，伺服器照這個去查出發那天
+ADDONS.cellarDive = (scene, run) => {
+  try { if (!scene || !P || isFree(P) || !UI.net || !NET.loggedIn) return null; return Promise.resolve(NET.call("casino", { act: "cellarDive", scene: String(scene), run: run ? String(run) : null })).then(r => { if (!r || !r.ok || !(r.found > 0)) return null; if (typeof r.chips === "number") setChips(r.chips); const l = CAS_FIND_TEXT.dive; return { found: r.found, line: l[(r.t | 0) % l.length] }; }).catch(() => null); }
   catch (e) { return null; }
 };
 // 限時活動「壹起下去」走完的籌碼（決定 0236）：只跟伺服器說是哪壹場，有沒有份它自己查。回 { found }；拿過了回 { found: 0 }；沒連上、伺服器還找不到那壹場回 null（下次再問）

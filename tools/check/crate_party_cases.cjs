@@ -24,6 +24,7 @@
 //   parcel／parcellate 寶箱的布包：兩個人都快滿保底，甲開箱、各自拆到自己的、重進不重複；late：乙開完箱就關掉，走完才回來補拿
 //   today    選今天的每日場景壹起下去（要撥到有的那天）
 //   inv-dive 自己走今天的每日場景，走完有海底撈（要撥到有的那天）
+//   inv-keepday 自己走到壹半、過了五點重開再接：照出發那天算（要撥到隔天）
 //   nextday  走完時乙不在，過了早上五點才回來：常設的那場，布包照出發那天骰；昨天的每日場景，今天的清單裡沒有，也補得到（12-25）
 const { open, sleep } = require("./crate_check.cjs");
 
@@ -183,6 +184,16 @@ CASES["inv-day"] = async (c, H) => {
 };
 //   inv-owe  同上，但是看到帳單就關掉網頁：下次進館理智照扣，只扣一次（crateOwe）
 CASES["inv-owe"] = c => keepCase(c, true); CASES["inv-keep"] = c => keepCase(c);
+// 自己走到一半，網頁開著過了早上五點又走一步，重開再接著走：照出發那天、那天的每日場景算，不要當成常設場景。做法：存著的那場改成昨天晚上出發的每日場景
+CASES["inv-keepday"] = async c => {
+  const [A] = c.L, G = c.G, Y = G.addDays(G.todayStr(), -1), { CELLAR_DATA } = await import(require("url").pathToFileURL(require("path").resolve("functions/shared/cellar_day_data.js")).href), D = CELLAR_DATA.days[Y] || {}, daily = D.scene && D.week + "/" + D.scene.id; c.line(!!daily, "昨天有每日場景（要撥到隔天）"); if (!daily) return;
+  const uid = await A.run("__qa.me().id"), key = "Object.keys(localStorage).find(k=>k.startsWith('pm4_crate_run'))"; await A.run("(b=>b&&b.click())(document.querySelector('.crate-place.k-base'))"); await sleep(500); await A.run("document.querySelector('.crate-go').click()"); c.line(await A.until(IN, 40000), "一個人下去了");
+  await helpers(Object.assign(c, { ids: ["me"] })).fight([A]); await sleep(1500); await A.until("!__board.busy", 20000); const id = daily + ":" + Date.parse(Y + "T23:00:00+08:00");
+  c.line(await A.run(`(()=>{const k=${key};if(!k)return false;const x=JSON.parse(localStorage.getItem(k));x.id=${J(id)};x.sc=Object.assign({},x.sc,{id:${J(daily)}});x.s.over=null;localStorage.setItem(k,JSON.stringify(x));return true})()`), "存著的那場改成昨天的每日場景"); A.close();
+  const B = await reenter(c, 0, A.u); await B.run("__qa.go('crate')"); c.line(await B.until("!!document.querySelector('.crate-kept')", 40000), "回來會問要不要接著走"); await B.run("document.querySelector('.crate-kept .crate-go').click()"); c.line(await B.until(IN, 40000), "接回來了");
+  await B.run("(()=>{const s=__board.s;s.over='win';s.how='push';__board.finish()})()"); c.line(await B.until("!!document.querySelector('.crate-res')", 30000), "看到結果卡"); await c.shot(B, "kd結果"); let s = {}; for (let k = 0; k < 30; k++) { s = ((await doc("saves/" + uid)).profiles.challenge || {}).cellar || {}; if ((s.paid || []).includes(id)) break; await sleep(500); }
+  console.log("　　", J({ paid: s.paid, scenes: s.scenes, pay: s.pay, box: s.box })); c.line((s.paid || []).includes(id) && !!(s.scenes || {})[daily], "記到昨天的每日場景"); c.line(!!s.pay && s.pay.today !== daily && !s.pay.again, "照出發那天算：不佔今天的每日場景，也沒有被當成走常設場景");
+};
 async function keepCase(c, owe) {
   const [A] = c.L, H = helpers(Object.assign(c, { ids: ["me"] })), SAVED = "JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('pm4_crate_run')))||'null')", press = t => A.run(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.trim().startsWith(${J(t)}));if(!b)return false;const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!e||!(b===e||b.contains(e)))return false;b.click();return true})()`); // 被別的東西蓋住就不算按到
   const wide = async n => { const set = (w, h, m) => A.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: m ? 2 : 1, mobile: m }), [w, h] = c.size(0); await set(1366, 650, false); await sleep(1800); await c.shot(A, n + "電腦"); await set(w, h, true); await sleep(1800); }; // 開著卡片換大小：卡片要還在
@@ -379,7 +390,7 @@ CASES.nextday = async (c, H) => {
   c.line(!!daily, "昨天有每日場景（npm run cloud -- mid --screens 隔天補拿 會撥到有的那天）"); if (!daily) return;
   c.line(await back(2, () => { run.scene = daily; run.s.things = run.s.things.filter(t => !t.chest); }), "昨天的每日場景：隔天回來也看到補發");
   for (let k = 0; k < 30; k++) { s = await cellar(); if ((s.paid || []).includes(run.id)) break; await sleep(500); } console.log("　　", J({ scenes: s.scenes, pay: s.pay, walk: s.walk }));
-  c.line(!!(s.scenes || {})[daily] && s.pay.today !== daily, "記在昨天的那場，今天的那場沒有被當成走過"); await B.run(take); await sleep(4000); B.close();
+  c.line(!!(s.scenes || {})[daily] && s.pay.today !== daily, "記在昨天的那場，今天的那場沒有被當成走過"); let sea; for (let k = 0; k < 30; k++) { sea = ((await doc("casinoWallets/" + id)) || {}).cellarDive || {}; if ((sea.ids || []).includes(daily)) break; await sleep(500); } c.line((sea.ids || []).includes(daily) && sea.day === today, "海底撈認得昨天的每日場景，次數算今天的：" + J(sea)); await B.run(take); await sleep(4000); B.close();
   const n = await reenter(c, 1, B.u); await n.run("__qa.go('crate')"); await sleep(5000); const z = await cellar(); c.line(!(await n.run(VEIL)) && J([z.paid, z.scenes, z.box]) === J([s.paid, s.scenes, s.box]), "再進來一次不會再給");
 };
 // 今天的每日場景：兩個人真的進到那壹場（不是悄悄換成別的），海底撈也認得（12-25：伺服器認不得網頁的編號）
