@@ -14,6 +14,11 @@ assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/ch
 assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); assert.strictEqual(plan("ui").filter(x => /^立體動畫/.test(x.name)).length, 1, "全部跑的時候只佔壹台");
 assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= 14, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
 assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：併進別組，或放進 ASKED（指名才跑）`); assert.strictEqual(plan("mid", "帽子甲").length, 1, "指名的走法叫得到");
+{ const { SLOTS, slotted } = require("../../tools/check/cloud_check.cjs"), read = f => fs.readFileSync(path.join(__dirname, "../../.github/workflows", f), "utf8");
+  for (const n of [0, 1, 7, 512]) assert.ok(slotted(plan("reach"), n).every(j => j.slot >= 0 && j.slot < SLOTS));
+  assert.strictEqual(new Set(slotted(plan("reach"), 3).map(j => j.slot)).size, plan("reach").length, "單獨跑一組時每台各有位子");
+  assert.ok(SLOTS <= 15 && /group: browser-slot-\$\{\{ matrix\.job\.slot \}\}\s+queue: max/.test(read("browser-check.yml").replace(/\r/g, "")), "部署和 CI 要留得到機器");
+  assert.ok(/types: \[closed\]/.test(read("browser-cancel.yml")) && /merged/.test(read("browser-cancel.yml"))); }
 assert.ok(plan("reach").length <= TOP, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
 assert.strictEqual(plan("reach", "lobby,signin", "p375").length, 2, "只看幾種樣子就只開幾台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
