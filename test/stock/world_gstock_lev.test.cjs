@@ -60,5 +60,38 @@ T("掛單：下單鎖錢鎖股、價格要更有利、取消退回、碰到價�
   const m2 = G.casStockMatch(w, h, D, at(D, 75)); assert.ok(m2.cancels >= 1); assert.strictEqual(w.gs.orders.length, 0);
   assert.ok(total(G, w, h) <= t0 && total(G, w, h) >= t0 - 1e7, "沒有憑空變錢（只是搬到莊家、手續費）"); void m;
 });
+T("掛單當晚碰到價、隔天才回來：照那天的價成交（限價買、停損）；沒碰到、隔天才碰到的照舊取消；守恆", G => {
+  const run = (kind, drop) => {
+    const { h, w } = setup(G), U = h.gs.u[ID]; assert.ok(G.gsBuy(w, h, ID, 1000, D, NOON).ok); const P = U.P, t0 = total(G, w, h);
+    const o = G.gsOrder(w, h, kind, ID, 1000, P - 1, D, NOON); assert.ok(o.ok, o.reason);
+    for (let k = o.order.at + 1; k <= o.order.at + 3; k++) G.gsAdvance(h, D, at(D, k));
+    if (drop) U.tp[o.order.at + 2] = Math.round((P - 3) * 100) / 100; else U.tp = U.tp.map(() => P + 1);
+    G.gsAdvance(h, D2, at(D2, 1)); if (!drop) U.P = P - 5; // 隔天才掉下去：不能算
+    const m = G.casStockMatch(w, h, D2, at(D2, 1)); return { m, w, h, P, t0 };
+  };
+  for (const kind of ["buy", "stop"]) {
+    const a = run(kind, true); assert.strictEqual(a.m.fills, 1, kind + "：" + a.w.gs.notes.join()); assert.strictEqual(a.w.gs.h[ID], kind === "buy" ? 2000 : undefined);
+    assert.strictEqual(a.w.gs.hold, 0); assert.ok(a.w.gs.notes.some(x => x.includes(String(Math.round((a.P - 3) * 100) / 100))), "照那天碰到的價");
+    const b = run(kind, false); assert.strictEqual(b.m.fills, 0); assert.strictEqual(b.m.cancels, 1); assert.strictEqual(b.w.gs.h[ID], 1000); assert.strictEqual(b.w.gs.orders.length, 0);
+  }
+});
+T("掛單隔天才回來、中間這支配股分割發股息：不照舊價成交，取消", G => {
+  const { h, w } = setup(G), U = h.gs.u[ID], P = U.P; const o = G.gsOrder(w, h, "buy", ID, 1000, P - 1, D, NOON); assert.ok(o.ok);
+  G.gsAdvance(h, D, at(D, o.order.at + 1)); U.tp[o.order.at + 1] = P - 3; G.gsAdvance(h, D2, at(D2, 1)); G.gsSplit(h, ID, D2, 2);
+  const m = G.casStockMatch(w, h, D2, at(D2, 1)); assert.strictEqual(m.fills, 0); assert.strictEqual(m.cancels, 1); assert.strictEqual(w.gs.hold, 0);
+});
+T("那天最後的價（別人買賣推出來的）碰到了：隔天回來照樣成交", G => {
+  const { h, w } = setup(G), U = h.gs.u[ID], P = U.P; const o = G.gsOrder(w, h, "buy", ID, 1000, P - 1, D, NOON); assert.ok(o.ok);
+  G.gsAdvance(h, D, at(D, o.order.at + 1)); U.tp = U.tp.map(() => P + 1); U.P = Math.round((P - 3) * 100) / 100; // 走勢沒碰到，只有最後的價碰到
+  const m = G.casStockMatch(w, h, D2, at(D2, 1)); assert.strictEqual(m.fills, 1, w.gs.notes.join()); assert.strictEqual(w.gs.hold, 0);
+});
+T("隔兩天以上才回來：照舊取消，不管中間別人有沒有碰過集團股", G => {
+  const D3 = "2026-11-18";
+  for (const others of [false, true]) {
+    const { h, w } = setup(G), U = h.gs.u[ID], P = U.P; const o = G.gsOrder(w, h, "buy", ID, 1000, P - 1, D, NOON); assert.ok(o.ok);
+    G.gsAdvance(h, D, at(D, o.order.at + 1)); U.tp[o.order.at + 1] = P - 3; if (others) G.gsAdvance(h, D2, at(D2, 1));
+    const m = G.casStockMatch(w, h, D3, at(D3, 1)); assert.strictEqual(m.fills, 0, "others=" + others); assert.strictEqual(m.cancels, 1); assert.strictEqual(w.gs.hold, 0);
+  }
+});
 console.log(`${pass} passed, ${fail} failed（集團股槓桿和掛單）`);
 process.exit(fail ? 1 : 0);
