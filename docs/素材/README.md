@@ -149,7 +149,6 @@
 | `cellar_board/prop-hat-box.webp` | 245×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | css/rooms/crate.css | SVG 畫的（12-22），沒有生成原圖 |
 | `cellar_board/prop-nightlight.webp` | 232×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | rooms/cellar/board_flat.js、rooms/cellar/board_view.js | SVG 畫的（12-22），沒有生成原圖 |
 | `cellar_board/prop-number-machine.webp` | 162×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | rooms/cellar/crate_view.js | SVG 畫的（12-22），沒有生成原圖 |
-| `cellar_board/prop-torch.webp` | 256×256 | 手電筒：綠色琺瑯、銅頭、亮著。去背 | 地下道具的圖 | （還沒接） | tools/dev/shot/props_bake.cjs 用立體材料庫算的 |
 | `diner/food-admiral.webp`、`diner/food-chicken.webp`、`diner/food-feast.webp`、`diner/food-juice.webp`、`diner/food-sushi.webp`、`diner/food-tea.webp`、`diner/food-ticket1.webp`、`diner/food-ticket11.webp` | 209×215、210×213、209×213、210×215、212×212 | 餐車品項插畫（烤雞、啤酒、壽司、分享餐、葡萄酒、白蘭地、1 抽券、11 抽券） | 品項卡、獎勵、任務 | rooms/casino/ui_casino.js | 餐車 D-7 八格＋D-7_beer（11-20） |
 | `diner/prop-board.webp` | 240×194 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | （還沒接） | 餐車 D-8（11-20） |
 | `diner/prop-cup.webp`、`diner/prop-tray.webp` | 120×103、240×132 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | rooms/casino/ui_casino.js | 餐車 D-8（11-20） |

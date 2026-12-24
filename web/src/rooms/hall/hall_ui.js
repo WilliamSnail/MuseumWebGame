@@ -147,8 +147,8 @@ function openWall() {
   let m = null; const rp = reportPart(rep, () => m && m.close());
   const part = (t, ...k) => h("section", { class: "xh-part" }, h("h3", null, t), k);
   const parts = [art.length ? part("我收藏的畫", h("div", { class: "xh-gal" }, art.map(artPic))) : null, rp ? part("探險報告", ...rp) : null, show && show.posters.length ? part("辦過的展覽", posterWall(show.posters)) : null,
-    D && (D.framed || D.groups.length) ? part("館主名牌和裝飾", D.plate(), D.groups.length ? h("p", { class: "sub" }, "裝飾只是好看，不影響評分。每壹種換壹個；再點壹次就拿下來。") : null, D.groups.map(g => h("div", { class: "xh-dk" }, h("b", { class: "xh-dk-t" }, g.name), h("div", { class: "xh-dk-r" }, g.items.map(decoBtn))))) : null, cas ? part("賭場的紀念品", cas.el) : null].filter(Boolean);
-  m = sheet("牆上的東西", parts.length ? parts : h("p", { class: "empty" }, "牆上還是空的。買下的畫、辦過的展覽，會掛在這裡。"));
+    D && (D.framed || D.groups.length) ? part("館主名牌和裝飾", D.plate(), D.groups.length ? h("p", { class: "sub" }, "裝飾只是好看，不影響評分。每壹種換壹個；再點壹次就拿下來。") : null, D.groups.map(g => h("div", { class: "xh-dk" }, h("b", { class: "xh-dk-t" }, g.name), h("div", { class: "xh-dk-r" }, g.items.map(decoBtn)), g.items.filter(x => x.on).map(x => h("p", { class: "xh-dk-d" }, h("b", null, x.name), " ", x.desc))))) : null, cas ? part("賭場的紀念品", cas.el) : null].filter(Boolean);
+  m = sheet(D && D.groups.length ? "畫和裝飾" : "牆上的東西", parts.length ? parts : h("p", { class: "empty" }, "牆上還是空的。買下的畫、辦過的展覽，會掛在這裡。"));
 }
 function wallPics() {
   const box = h("div", { class: "xh-pics-in" }), rep = ADDONS.hallReport && ADDONS.hallReport(), show = ADDONS.hallShow && ADDONS.hallShow();

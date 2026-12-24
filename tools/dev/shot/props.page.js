@@ -44,8 +44,8 @@ async only => {
     const obj = new Group(); obj.add(back, front); return { obj, layers: { back, front }, w: 420, h: 460, cam: { at: [0, 1.35, 0], from: [0, 3.1, 8.2], see: 2.9 } };
   }
 
-  // ---------- 手電筒：老派的金屬手電筒，斜斜拿著，鏡頭亮著 ----------
-  function torch() {
+  // ---------- 小東西：斜斜放著的壹件，單獨壹層 ----------
+  function small() {
     const g = new Group(), body = mat("enamel", { color: "#4c7a66", rough: 0.35 }), metal = mat("brass", { color: "#d9b25a", rough: 0.25 }), rubber = mat("leather", { color: "#33302c", repeat: [6, 2] }), lathe = pts => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), 64);
     const tube = new Group(); add(tube, lathe([[0, -1.5], [0.2, -1.5], [0.27, -1.44], [0.27, -1.24], [0.25, -1.2]]), metal); add(tube, lathe([[0.25, -1.2], [0.25, 0.42]]), body); for (let i = 0; i < 9; i++) add(tube, new TorusGeometry(0.25, 0.026, 10, 48), rubber, 0, -1.02 + i * 0.1, 0, Math.PI / 2);
     add(tube, lathe([[0.25, 0.4], [0.3, 0.44], [0.3, 0.54], [0.26, 0.58], [0.34, 0.74], [0.5, 1.02], [0.5, 1.1]]), body); add(tube, lathe([[0.49, 1.06], [0.57, 1.08], [0.58, 1.3], [0.54, 1.34], [0.47, 1.34], [0.45, 1.24]]), metal); add(tube, new TorusGeometry(0.3, 0.03, 10, 48), metal, 0, 0.49, 0, Math.PI / 2);
@@ -54,7 +54,7 @@ async only => {
     add(tube, new TorusGeometry(0.1, 0.022, 10, 32), metal, 0, -1.58, 0); tube.rotation.set(0.62, 0, -0.86, "ZXY"); g.add(tube);
     return { obj: g, layers: { "": g }, w: 256, h: 256, cam: { at: [0.02, -0.05, 0], from: [0, 0.3, 9], see: 2.72 } };
   }
-  const MAKE = { "gallery/chest-gold": () => chest("gold"), "gallery/chest-silver": () => chest("silver"), "gallery/chest-copper": () => chest("copper"), "cellar_board/prop-torch": torch };
+  const MAKE = { "gallery/chest-gold": () => chest("gold"), "gallery/chest-silver": () => chest("silver"), "gallery/chest-copper": () => chest("copper"), "cellar_board/prop-new": small };
 
   // ---------- 照相：左上來的光，畫兩倍大再縮小，邊才不會鋸齒 ----------
   const X = 3, out = {}, canvas = document.createElement("canvas"), ren = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.15; ren.setClearColor(0, 0);
