@@ -123,7 +123,9 @@ function todoText(items, trees, known = [], now = Date.now()) {
 //   有沒有人接：看 docs/未來更新.md 有沒有寫到那個號碼，沒有的寫「還沒有人接」排最上面。連不上 GitHub 回 null，不擋別人做事
 const BOT = "github-actions[bot]", CAP = 5, OUT_CAP = 3;
 const insider = x => x.login === BOT || x.labels.includes(LABEL) || !!known(x.login);
-const claimed = (n, road) => new RegExp(`(Issue\\s*#?|issues/|#)\\s*${n}(?!\\d)`, "i").test(road);
+// 順口提到不算（12-24：PR 說明舉例寫了號碼，那張就被當成在做）。路線圖的行只看開頭：粗體標題和後面的括號（沒粗體就到第一個｜或。），加「｜Issue N」那格
+const headOfLine = l => (/^\s*(?:-\s*)?(?:[^*（｜。]*\*\*[^*]*\*\*(?:\s*（[^）]*）)?|[^（｜。]*(?:（[^）]*）)?)/.exec(l) || [""])[0] + (l.match(/｜\s*Issue[^｜]*/gi) || []).join("");
+const claimed = (n, road) => { const re = new RegExp(`(Issue\\s*#?|issues/|#)\\s*${n}(?!\\d)`, "i"); return road.split("\n").some(l => re.test(headOfLine(l))); };
 const fromWho = x => (x.login === BOT ? "自動通報" : !insider(x) ? `外人 ${x.login}` : x.labels.includes(LABEL) ? `${nameOf(x.login)} 給${x.to.length ? " " + x.to.map(nameOf).join("、") : ""}的` : `${nameOf(x.login)} 開的`);
 const oneLine = t => [...String(t).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ")].slice(0, 80).join(""); // 標題是別人寫的字，只印一行
 function waitingText(list, road = "", all = false) {
@@ -138,6 +140,12 @@ const roadNow = () => { try { return fs.readFileSync(path.join(ROOT, "docs/未�
 // ---------- 誰接了、做到哪（翊文 12-24：「我們的Issue自己會追蹤嗎，會自己根據進度標記這些嗎」「好，改好流程」） ----------
 // 路線圖的行：origin/main 的、這份的，加上這台電腦別的工作副本新加的。PR：開著的標題和內文
 const strict = n => new RegExp(`(Issue\\s*#?|issues/)\\s*${n}(?!\\d)`, "i");
+const inLine = (n, l) => strict(n).test(headOfLine(l));
+// PR 要算在做它：標題寫號碼，或說明裡單獨一行「Issue：123」，或 GitHub 的 fixes／closes #123。註解和程式碼裡的不算
+function prOn(n, p) {
+  const body = String(p.body || "").replace(/<!--[\s\S]*?-->|```[\s\S]*?```|`[^`\n]*`/g, "");
+  return strict(n).test(p.title || "") || new RegExp(`^[ \\t>*-]*Issue\\**[ \\t]*[：:]?[ \\t]*(#?\\d+[ \\t]*[、,，][ \\t]*)*#?${n}([ \\t]*[、,，][ \\t]*#?\\d+)*[ \\t\\r。]*$`, "im").test(body) || new RegExp(`\\b(fix(es|ed)?|close[sd]?|resolve[sd]?)\\b[ \\t]*:?[ \\t]*#${n}(?!\\d)`, "i").test(body);
+}
 const mainRoad = () => git(["show", "origin/main:docs/未來更新.md"], { ok: true }).out;
 function context() {
   const main = mainRoad(), isNew = require("./owners.cjs").freshSince(main), lines = main.split("\n");
@@ -146,14 +154,14 @@ function context() {
   const pulls = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{title,body,draft,login:.user.login}]"], { ok: true }) || [];
   return { lines, pulls, main };
 }
-const claimText = c => c.lines.concat(c.pulls.map(p => `${p.title} ${p.body || ""}`)).join("\n");
+const claimText = (c, issues) => c.lines.concat(issues.filter(x => c.pulls.some(p => prOn(x.n, p))).map(x => `- Issue ${x.n}`)).join("\n");
 // 狀態只往前標：現在是 Draft、Not planned、Duplicate、Done 這些（不在表裡的）一律不碰
 const RANK = { Backlog: 0, Todo: 1, "In progress": 2, "In review": 3 };
 function targetOf(x, { lines, pulls }) {
-  const re = strict(x.n), mine = lines.filter(l => re.test(l));
+  const mine = lines.filter(l => inLine(x.n, l));
   if (!insider(x) && !mine.length) return ""; // 外人開的：有人接（路線圖寫了）才標
   let rank = 0;
-  for (const p of pulls.filter(p => known(p.login) && re.test(`${p.title} ${p.body || ""}`))) rank = Math.max(rank, p.draft || String(p.title).startsWith(WIP) ? 2 : 3);
+  for (const p of pulls.filter(p => known(p.login) && prOn(x.n, p))) rank = Math.max(rank, p.draft || String(p.title).startsWith(WIP) ? 2 : 3);
   for (const l of mine) rank = Math.max(rank, /^\s*- 🔶/u.test(l) ? 2 : /^\s*- (⬜|⏳)/u.test(l) && /｜\s*誰\s*[^｜\s]/.test(l) && !/等翊文|翊文決定/.test(l) ? 1 : 0);
   return Object.keys(RANK).find(k => RANK[k] === rank);
 }
@@ -173,17 +181,17 @@ function syncStatus(issues, ctx, apply, call = api) {
 }
 // ---------- 做好了還沒回覆（翊文 12-24：「做好也要回覆」） ----------
 // 做好＝路線圖裡寫這個號碼的行，在 main 上被刪掉了。之後自己人（翊文、Yuga）在那張留過言就不再列
-const removedAt = n => git(["log", "-1", "--format=%cI", "-E", `-G(Issue *#?|issues/) *${n}([^0-9]|$)`, "origin/main", "--", "docs/未來更新.md"], { ok: true }).out;
+const removedAt = n => (git(["log", "-p", "-U0", "--format=%x01%cI", "-E", `-G(Issue *#?|issues/) *${n}([^0-9]|$)`, "origin/main", "--", "docs/未來更新.md"], { ok: true }).out.split("\x01").find(c => c.split("\n").some(l => l.startsWith("-") && !l.startsWith("---") && inLine(n, l.slice(1)))) || "").split("\n")[0].trim();
 const repliedSince = (n, since) => (json([`repos/${REPO}/issues/${n}/comments?since=${encodeURIComponent(new Date(since).toISOString())}&per_page=100`, "--jq", "[.[]|{login:.user.login,at:.created_at}]"], { ok: true }) || [{ unknown: true }]).some(c => c.unknown || (known(c.login) && Date.parse(c.at) >= Date.parse(since))); // 查不到留言：當回過，不亂叫
 function doneUnreplied(issues, main, removed = removedAt, replied = repliedSince) {
-  return (issues || []).filter(x => !strict(x.n).test(main)).filter(x => { const at = removed(x.n); return at && !replied(x.n, at); }).map(x => x.n);
+  return (issues || []).filter(x => !main.split("\n").some(l => inLine(x.n, l))).filter(x => { const at = removed(x.n); return at && !replied(x.n, at); }).map(x => x.n);
 }
 const unrepliedText = l => l.map(n => `📌 Issue ${n} 做好了，還沒回覆：傳給總 session，它用 npm run team -- --reply ${n} "改了什麼、哪個 PR、上線了" 留言`).join("\n");
 function issueReport(all, apply) {
   git(["fetch", "-q", "origin"], { ok: true });
   const issues = openIssues(); if (!issues) return all ? "開著的 Issue：連不上 GitHub，看不到" : "";
   const ctx = context(), done = unrepliedText(doneUnreplied(issues, ctx.main));
-  return [waitingText(issues, claimText(ctx), all) || (all ? "開著的 Issue：沒有" : ""), done, syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");
+  return [waitingText(issues, claimText(ctx, issues), all) || (all ? "開著的 Issue：沒有" : ""), done, syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");
 }
 function warnWaiting() { try { return issueReport(false, true); } catch (e) { return ""; } }
 function syncNow() { try { const l = openIssues(); return l ? syncStatus(l, context(), true) : ""; } catch (e) { return ""; } }

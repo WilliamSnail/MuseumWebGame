@@ -7,7 +7,7 @@ session: 測試
 範圍: [tools/dev/team.cjs、ship、team 測試、一起開發和 tools 說明]
 PR: 無
 版本: 2026.11.11-1
-測試: team 測試 20 過；狀態只跑過預覽
+測試: team 測試 21 過；狀態真的改過一張
 狀態: 待合併
 相關: []
 ---
@@ -21,15 +21,18 @@ PR: 無
 - --reply 只留言不關；路線圖那行刪掉、沒人回覆的列「做好了，還沒回覆」
 - 狀態照路線圖和 PR 往前標，不往回；Draft、Not planned、Duplicate 不碰
 - 有沒有人接也看開著的 PR 和這台電腦別的工作副本的路線圖
+- 順口提到不算：PR 要標題、單獨一行「Issue：N」或 fixes／closes；路線圖只看行首。PR 模板加「Issue：」那行
 
 ## 怎麼確認的
 
-- node test/tools/team.test.cjs 20 過
-- --status 預覽：只有一張會從 Backlog 改 In progress
+- node test/tools/team.test.cjs 21 過
+- 1722 已經從 Backlog 改成 In progress：是我合併前在分支上跑了 npm run team，它就真的改了。GraphQL setIssueStatus 能用
+- 改完判斷後 --status：不用改
 
 ## 還沒做、要注意
 
-- 還沒真的改過任何 Issue 狀態；GraphQL setIssueStatus 能不能用要合併後第一次跑才知道，不能用只印提醒
+- 手動往回標的下次會再被推上去：GitHub 的 Issue 紀錄沒有狀態變更（看不到誰改、什麼時候改）
+- 雲端的 session 能不能用 GraphQL 改狀態沒試過，不能用只印提醒
 - 沒有真的留言
 
 ## 給下一個人

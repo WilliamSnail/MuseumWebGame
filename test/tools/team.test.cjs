@@ -59,7 +59,7 @@ T("可以派的：人多事多也不超過 12 行，每行 40 字", () => {
 T("Issue 狀態：照進度往前標，不往回、不碰 Draft 和 Not planned，外人的有人接才標，沒變不送", () => {
   const { statusPlan, syncStatus } = require("../../tools/dev/team.cjs"), one = (n, status, login = "WilliamSnail") => ({ n, status, login, labels: [], node: "N" + n });
   const lines = ["- 🔶 修（Issue 1）｜誰 測試", "- ⬜ 修（Issue 2）｜誰 測試", "- ⬜ 修（Issue 3）｜等翊文決定", "- ⬜ 修（Issue 8）｜誰 測試"];
-  const pulls = [{ title: "修好", body: "Issue 4", draft: false, login: "yuga-f-f-ds" }, { title: "［還在做］改", body: "issues/5", draft: false, login: "WilliamSnail" }, { title: "Issue 7", body: "", draft: false, login: "stranger" }];
+  const pulls = [{ title: "修好", body: "Issue 4", draft: false, login: "yuga-f-f-ds" }, { title: "［還在做］改", body: "說明\nIssue：5", draft: false, login: "WilliamSnail" }, { title: "Issue 7", body: "", draft: false, login: "stranger" }];
   const issues = [one(1, "Backlog"), one(2, "Backlog"), one(3, "Backlog"), one(4, "In progress"), one(5, "In review"), one(6, ""), one(7, "Backlog"), one(8, "Draft"), one(1, "Not planned"), one(2, "Todo", "stranger")];
   assert.deepStrictEqual(statusPlan(issues, { lines, pulls }).map(c => c.n + ">" + c.to), ["1>In progress", "2>Todo", "4>In review"]);
   assert.strictEqual(statusPlan([one(9, "Backlog", "stranger")], { lines: [], pulls: [{ title: "Issue 9", body: "", login: "WilliamSnail" }] }).length, 0, "外人的沒人接不標");
@@ -68,6 +68,15 @@ T("Issue 狀態：照進度往前標，不往回、不碰 Draft 和 Not planned�
   assert.match(syncStatus([one(2, "Backlog")], { lines, pulls }, false, call), /還沒改[^]*Issue 2：Backlog → Todo/); assert.strictEqual(sent.length, 0);
   assert.match(syncStatus([one(2, "Backlog")], { lines, pulls }, true, call), /標好了/); assert.ok(sent[1].includes("i=N2") && sent[1].includes("s=S1"));
   assert.match(syncStatus([one(2, "Backlog")], { lines, pulls }, true, () => { throw new Error("擋掉"); }), /^提醒：Issue 狀態沒標成/);
+});
+T("順口提到不算：PR 要標題、單獨一行或 fixes；路線圖只看開頭", () => {
+  const { statusPlan, claimed } = require("../../tools/dev/team.cjs"), is = { n: 22, status: "Backlog", login: "WilliamSnail", labels: [], node: "N" };
+  const to = (lines, body, title = "改") => statusPlan([is], { lines, pulls: [{ title, body, draft: false, login: "WilliamSnail" }] }).map(c => c.to)[0];
+  for (const b of ["現在預覽只有一張：Issue 22 Backlog → In progress。", "舉例：`Issue：22`", "<!-- Issue：22 -->", "Issue：220", "fixes #221"]) assert.strictEqual(to([], b), undefined, b);
+  for (const b of ["Issue：22", "- Issue: #5、22", "Closes #22"]) assert.strictEqual(to([], b), "In review", b);
+  assert.strictEqual(to([], "", "修好（Issue 22）"), "In review");
+  assert.strictEqual(to(["- ⬜ **別的事**（翊文 12-24）：跟 Issue 22 有關｜誰 測試"], ""), undefined); assert.strictEqual(to(["- ⬜ **這件事**（Issue 22；翊文「好」）｜誰 測試"], ""), "Todo");
+  assert.ok(!claimed(22, "- ⬜ **別的**：順便看 Issue 22") && claimed(22, "- ⬜ **修**｜Issue 22"));
 });
 T("做好了還沒回覆：路線圖那行刪掉、沒人回才列；--reply 只留言不關", () => {
   const { doneUnreplied, reply } = require("../../tools/dev/team.cjs"), l = [1, 2, 3, 4].map(n => ({ n }));
