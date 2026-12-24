@@ -47,6 +47,8 @@ const edge = red => g => { const r = g.createLinearGradient(0, 0, 0, 128); r.add
 const shade = g => { const r = g.createLinearGradient(0, 0, 0, 128); r.addColorStop(0, "#0a020200"); r.addColorStop(0.5, "#0a0202e6"); r.addColorStop(1, "#0a020200"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); };
 const ring = (color, w, dash) => g => { g.beginPath(); g.arc(64, 64, 50, 0, 7); if (dash) g.setLineDash(dash); g.lineWidth = w + 5; g.strokeStyle = "#120c0a"; g.stroke(); g.lineWidth = w; g.strokeStyle = color; g.stroke(); };
 const up = n => g => { g.font = "bold 30px sans-serif"; g.lineWidth = 8; g.strokeStyle = "#241208"; g.fillStyle = "#ffe6b0"; g.strokeText("▲".repeat(n), 8, 36); g.fillText("▲".repeat(n), 8, 36); };
+// 空畫框前面那格：淡淡的框印。不用金色的圈，那個是「推得到」
+const frameMark = g => { [["#120c0a", 9], ["#e8dcc0", 5]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(14, 14, 100, 100); g.lineWidth = w - 2; g.strokeRect(29, 29, 70, 70); g.beginPath(); [[14, 14, 29, 29], [114, 14, 99, 29], [14, 114, 29, 99], [114, 114, 99, 99]].forEach(([a, b, x, y]) => { g.moveTo(a, b); g.lineTo(x, y); }); g.stroke(); }); };
 const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.beginPath(); g.moveTo(-40, -13); g.lineTo(6, -13); g.lineTo(6, -34); g.lineTo(48, 0); g.lineTo(6, 34); g.lineTo(6, 13); g.lineTo(-40, 13); g.closePath(); g.fillStyle = "#ffd257"; g.strokeStyle = "#241208"; g.lineWidth = 7; g.stroke(); g.fill(); };
 
 export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = null, tint: hue = null }) {
@@ -232,6 +234,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   function drawMarks() {
     marking = true; marks.clear(); const u = s.units.find(v => v.id === ui.sel && !v.gone);
     const q = -quarter(T.a) * Math.PI / 2; quart = quarter(T.a); peaks().forEach(([x, y, n]) => put(x, y, "up" + n, up(n), 0.94, 1, -T.a));
+    (s.front || []).forEach(([x, y]) => put(x, y, "front", frameMark, 0.9, 1)); marks.fade(id => id === "front", 0.55);
     s.things.filter(t => !t.held && !t.gone && !t.low && !t.seen).forEach(t => put(t.x, t.y, "thing", ring("#eadfc4", 6, [16, 12]), 0.84, 1)); // 還沒看過的東西：虛線圈
     if (s.over) return;
     const pv = ui.preview;
@@ -283,13 +286,13 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     let best = null; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (bdBlocked(s, x, y)) continue; const [cx, cy] = at(x, y), d = Math.hypot(px - cx, (py - cy) * 1.2); if (d < 44 && (!best || d < best.d)) best = { d, x, y }; }
     return best ? Object.assign(info({ x: best.x, y: best.y }), { near: true }) : null; // near：不在那格上，只是離得最近
   }
-  // 滑鼠底下是什麼：誰手上拿的、燈、地上的東西、怪物、擺設。{ thing, by }、{ lamp }、{ foe } 或 { decor }；沒有就 null
+  // 滑鼠底下是什麼：誰手上拿的、燈、地上的東西、怪物、擺設。{ thing, by }、{ lamp }、{ foe } 或 { decor, at }；沒有就 null
   function under(px, py) {
     const cw = Math.abs(at(0, 0, 0, new Vector3(1, 0, 0))[0] - at(0, 0, 0, new Vector3())[0]), w = new Vector3(), on = (m, k) => { const [x, y] = at(0, 0, 0, m.getWorldPosition(w)); return Math.abs(px - x) <= cw * k / 2 && Math.abs(py - y) <= cw * k / 2; };
     for (const [id, m] of handAt) if (on(m, 0.6)) { const t = s.things.find(x => x.id === id); return { thing: t, by: t.held }; }
     const l = lampGroup.children.find(m => m.userData.lamp && on(m, 0.5)); if (l) return { lamp: l.userData.lamp }; // 燈畫得比那壹格高：先問燈，不然會說成後面那壹格的東西
     const p = pick(px, py), t = p && (p.thing || (p.unit && s.things.find(x => x.held === p.unit.id && !x.gone))); if (t && !p.near) return { thing: t, by: t.held || null }; if (p && p.unit && !p.near) return p.unit.side === "foe" ? { foe: p.unit } : null;
-    const d = decor.children.find(m => on(m, 0.86)); return d ? { decor: d.userData.art } : null;
+    const d = decor.children.find(m => on(m, 0.86)); return d ? { decor: d.userData.art, at: [d.userData.cell.x, d.userData.cell.y] } : null;
   }
 
   let marking = true; build(); buildLamps();
