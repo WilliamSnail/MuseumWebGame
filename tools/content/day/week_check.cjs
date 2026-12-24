@@ -13,7 +13,7 @@ const G = load();
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const WEEKS = path.join(ROOT, "content", "weeks");
-const { choiceRuns, choiceShape } = require("./choice_check.cjs");
+const { choiceRuns, choiceShape, petDay } = require("./choice_check.cjs");
 const { voteShape, voteMerge } = require("./vote_check.cjs"); // 照投票結果分版的內容
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
 const SETTINGS = path.join(ROOT, "content", "schedule", "settings.json");
@@ -143,7 +143,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (/[A-Za-z]/.test(s.replace(/B\d/g, "").replace(/\d+D\d+/g, ""))) E(where, "不要有英文字母（品牌、別人的作品名；樓層寫 B1 可以）");
     [...s.matchAll(/\[\[(.+?)\|(.+?)\]\]/g)].forEach(m => { if (!G.BOOK_ACTION_IDS.includes(m[2])) E(where, `書裡可以點的字，動作「${m[2]}」不存在（只能用 ${G.BOOK_ACTION_IDS.join("、")}）`); });
     const braces = s.replace(/\{圖鑑格數\}/g, "");
-    if (/[{}]/.test(braces)) E(where, "大括號只能寫 {圖鑑格數}");
+    if (/[{}]/.test(braces)) E(where, "大括號只能寫 {圖鑑格數}、{petName}（大小寫要一樣）");
   };
   // 幕（12-18，shared/story/scenes.js；格式 content/README.md「幕」）：那天起照順序演，演完記在自己存檔
   const sceneSeen = {};
@@ -377,7 +377,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (d.holiday != null && typeof d.holiday !== "string") E(where, "holiday 要是節日的名字或 null");
     text(where + ".board", d.board, LIMITS.board);
     if (d.boardImg !== undefined && !G.BOARD_IMAGES[d.boardImg]) E(where, `boardImg 只能寫：${Object.keys(G.BOARD_IMAGES).join("、")}`);
-    if (!o.spare && ((o.date && o.date >= RECAP_FROM) || d.recap !== undefined)) text(where + ".recap", d.recap, LIMITS.recap); // 每天開頭的前情（翊文 11-29）
+    if (!o.spare && ((o.date && o.date >= RECAP_FROM) || d.recap !== undefined)) text(where + ".recap", d.recap, LIMITS.recap); petDay(d, where, E, text, o.spare || !o.date, sceneSeen); // 每天開頭的前情（翊文 11-29）；玩家自己打的短字從這天開始
     const ids = (kind, id) => { if (typeof id !== "string" || !id) { E(where, `${kind} 要有 id`); return; } if (ctx.ids.has(id)) E(where, `id「${id}」這週用過了（書、任務、畫、房間的 id 一週裡不能重複）`); ctx.ids.add(id); };
     asList(d.adds).forEach((r, i) => { ids("房間", r && r.id); roomOk(`${where}.adds[${i}]`, r, ctx); if (r && r.id) ctx.rooms.add(r.id); });
     if (asList(d.adds).length > 2) E(where, "一天最多加 2 個房間");
