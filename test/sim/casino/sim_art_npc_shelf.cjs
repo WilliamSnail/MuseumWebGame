@@ -116,7 +116,7 @@ console.log("\n拿出來拍（全館一天 1 幅）｜拿滿幾天 館友買走�
       for (const o of open.filter(o => o.end <= i)) {
         const unit = H.wuUnitOf(all.find(p => p.id === o.npc).job);
         const r = rnd() < q ? H.casArtNpcSold(h, book, me, { id: o.id, price: o.price, day, uid: "u1", name: "館友" }, all) : null;
-        if (r) { sold++; h.art.own[o.id] = (h.art.own[o.id] || 0) + 1; net[r.unit] = (net[r.unit] || 0) - (r.price - r.fee); } else H.casArtNpcUnsold(book, o.id, day);
+        if (r) { sold++; net[r.unit] = (net[r.unit] || 0) - (r.price - r.fee); } else H.casArtNpcUnsold(book, o.id, day);
       }
       open = open.filter(o => o.end > i);
       for (const o of H.casArtNpcOffer(h, book, works, day, all)) { open.push({ ...o, end: i + 3 }); listed++; }

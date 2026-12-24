@@ -63,6 +63,8 @@ T("拿出來拍：滿兩週、一天一幅、缺錢集團先；館友買走守�
   assert.ok(r); assert.strictEqual(snap(), s0); assert.strictEqual(me.chips, 10); assert.strictEqual(W.house.budget - b0, r.fee);
   assert.ok(Math.abs(G.wuHave(W.house, "g-arts") - unit0 - (r.price - r.fee)) <= 5);
   assert.ok(!W.book.works[o[0].id].npcId); assert.strictEqual(W.book.works[o[0].id].own.u1, "小明");
+  assert.strictEqual(W.house.art.own[o[0].id], 1); assert.strictEqual(W.house.art.paid, r.price);
+  for (const x of Object.values(W.book.works)) delete x.npcAt; // 舊紀錄沒有 npcAt 也要拿得出來
   const d2 = add(d, 1), p = offer(d2)[0]; assert.ok(p && p.id !== o[0].id);
   assert.ok(G.casArtNpcUnsold(W.book, p.id, d2));
   assert.ok(!offer(add(d2, 1)).some(x => x.id === p.id), "流標要等");

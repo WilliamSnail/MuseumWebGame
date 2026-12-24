@@ -7,7 +7,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
-import { casArtPrice, casArtShelfPrice, casArtTaken } from "./art.js";
+import { casArtHouse, casArtPrice, casArtShelfPrice, casArtTaken } from "./art.js";
 import { casArtBookAdd } from "./art_book.js";
 import { casCount, casHouseWorldOut, casPoolGain, casWorldIn, casWorldLow } from "./book.js";
 import { nwBal, nwSpend, nwUnitOf, whFix, wuCredit, wuDebit, wuHave } from "../world/core.js";
@@ -79,11 +79,13 @@ export function casArtNpcOffer(house, book, works, day, list) {
   for (const x of Array.isArray(works) ? works : []) if (x && typeof x.date === "string") byId[x.id] = x;
   const cand = [];
   for (const [id, w] of Object.entries(book.works)) {
-    if (!anBox(w) || !w.npcId || w.sale || !byId[id] || (w.relist && w.relist > day) || !w.npcAt || anDiff(w.npcAt, day) < C.npcHoldDays) continue;
+    if (!anBox(w) || !w.npcId || w.sale || !byId[id] || (w.relist && w.relist > day)) continue;
+    const got = w.npcAt || ((w.h || []).filter(h => h.how === "npc" && h.d).pop() || {}).d; // 加欄位以前買的：看最後壹筆經過
+    if (!got || anDiff(got, day) < C.npcHoldDays) continue;
     const n = list.find(p => p && p.id === w.npcId);
     if (!n) continue;
     const st = H && H.st[nwUnitOf(house, n)];
-    cand.push({ id, npc: n.id, short: !!(st && st.s !== "normal"), at: w.npcAt });
+    cand.push({ id, npc: n.id, short: !!(st && st.s !== "normal"), at: got });
   }
   cand.sort((a, b) => (a.short !== b.short ? (a.short ? -1 : 1) : a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1));
   for (const c of cand.slice(0, C.npcListPerDay)) {
@@ -93,7 +95,8 @@ export function casArtNpcOffer(house, book, works, day, list) {
   }
   return out;
 }
-// 館友用 price 拍到：錢包 → 抽 feePct% 進博物館資金 → 其餘回到已知世界、記給旅客的集團。畫怎麼進存檔由呼叫端做
+// 館友用 price 拍到：錢包 → 抽 feePct% 進博物館資金 → 其餘回到已知世界、記給旅客的集團（今年買畫花的也扣回來）。
+// 館方的份數和持有成本在這裡記；呼叫端只要退鎖、查重複和架子上限、把畫寫進 P.art.own（paid＝price）
 export function casArtNpcSold(house, book, buyer, sale, list) {
   const w = anBox(book.works[sale.id]) ? book.works[sale.id] : null, price = anN(sale.price);
   if (!w || !w.npcId || !w.sale || price < anN(w.sale.price) || !buyer || !(buyer.chips >= price)) return null;
@@ -102,6 +105,9 @@ export function casArtNpcSold(house, book, buyer, sale, list) {
   buyer.chips -= fee; casPoolGain(house, "budget", "artFee", fee); casCount(house, "artFee", fee);
   const back = casWorldIn(buyer, house, "npcArtSell", price - fee);
   wuCredit(house, before, unit, back);
+  const s = casArtNpcState(house, sale.day);
+  s.units[unit] = anN(anN(s.units[unit]) - back); // 一年上限算淨額
+  casArtHouse(house); house.art.own[sale.id] = anN(house.art.own[sale.id]) + 1; house.art.paid += price;
   casCount(house, "artAuction");
   delete w.sale; delete w.relist; delete w.unsold; delete w.npcAt;
   casArtBookAdd(book, sale.id, { day: sale.day, how: "auction", uid: sale.uid, name: sale.name, amt: price, fromNpc: true });
