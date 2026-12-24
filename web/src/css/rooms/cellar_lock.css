@@ -23,16 +23,17 @@
 .rl-chip.st.dim { background: #3B2C22; border-color: #3B2C22; color: var(--paper-soft); }
 .rl-x { min-width: 40px; min-height: 40px; color: var(--ink); border: 1px solid var(--ink-soft); border-radius: 8px; background: rgba(255,255,255,.4); }
 
-/* 左欄兩列（儀器、轉鈕、按鈕），右欄跨三列 */
+/* 銅門：左欄儀器、按鈕，右欄跨三列。星盤（12-24）：左欄星盤和打開拿什麼，右欄從線索到按鈕，1366×650 不用捲就轉得到 */
 .rl-body { display: grid; grid-template-columns: 404px minmax(0, 1fr); grid-template-areas: "well side" "ctrl side" "acts side"; grid-template-rows: auto auto 1fr; gap: 12px 24px; align-items: start; }
+.rl-lockm .rl-body { grid-template-areas: "well side" "well ctrl" "well rule" "well msg" "prize acts"; grid-template-rows: auto auto auto 1fr auto; gap: 8px 24px; }
+.rl-lockm .rl-prize { grid-area: prize; } .rl-lockm .rl-banner { grid-area: msg; align-self: end; }
 .rl-well { grid-area: well; }
 .rl-ctrls, .rd-body .rl-side { grid-area: ctrl; }
 .rl-side { grid-area: side; align-self: stretch; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.rl-lockm .rl-side > .rl-banner { margin-top: auto; }
 .rl-acts { grid-area: acts; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rl-acts .btn { min-height: 44px; padding-left: 12px; padding-right: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .rl-acts .rl-go { margin-left: auto; flex: 1 1 auto; max-width: 12em; }
-.rl-acts .ic, .rl-hint .ic { width: 1.15em; height: 1.15em; }
+.rl-acts .ic { width: 1.15em; height: 1.15em; }
 .rl-cap { margin: 0; font-size: var(--type-small); letter-spacing: .14em; color: var(--ink-soft); font-weight: 700; }
 
 /* 儀器的深色底座 */
@@ -50,9 +51,7 @@
 .rl-g.hot .rl-band { stroke: #FDE7A8; stroke-width: 4; filter: drop-shadow(0 0 6px rgba(253,231,168,.8)); }
 .rl-g.pull .rl-pullmark { opacity: .9; }
 .rl-coin { fill: url(#rlBrass); stroke: #4A2E10; stroke-width: 1.5; }
-.rl-coin-in { fill: none; stroke: rgba(74,46,16,.45); stroke-width: 1; }
 .rl-coin-line { fill: none; stroke: #5A3A14; stroke-width: .8; stroke-dasharray: 1.4 1.6; opacity: .75; }
-.rl-coin-t { fill: #3B2410; font-family: var(--serif); font-size: 18px; font-weight: 700; } /* 字級略過 */
 .rl-mini-bezel { stroke: #8A6422; stroke-width: 8; }
 .rl-mini-ring { fill: none; stroke: #C59B38; stroke-width: 44; }
 .rl-mini-needle { fill: url(#rlBrass); stroke: #4A2E10; stroke-width: 8; stroke-linejoin: round; }
@@ -81,11 +80,12 @@
 .rl-ctrl { display: grid; justify-items: center; gap: 2px; padding: 8px 6px; border: 1px solid rgba(110,80,32,.3); border-radius: 10px; background: rgba(255,250,235,.55); transition: border-color .15s, background .15s; }
 .rl-ctrl:hover, .rl-ctrl:focus-within { border-color: #B8862E; background: rgba(253,231,168,.45); }
 .rl-ctrl.hinted { border-color: #B8862E; border-style: dashed; }
-.rl-cname { font-size: var(--type-small); letter-spacing: .14em; color: var(--ink-soft); }
+.rl-cname { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-small); letter-spacing: .1em; color: var(--ink); }
+.rl-cface, .rl-cface svg { display: block; width: 26px; height: 24px; }
 .rl-read { padding: 0 6px; border-radius: 4px; font-size: var(--type-body); font-weight: 700; color: var(--ink); white-space: nowrap; }
 .rl-read i { font-style: normal; color: var(--ink-accent); margin-right: 4px; }
 .rl-link { font-size: var(--type-tiny); color: var(--ink-soft); white-space: nowrap; }
-.rl-link-m { display: none; }
+.rl-rule { grid-area: rule; display: grid; gap: 2px; margin: 0; text-align: center; font-size: var(--type-small); font-weight: 600; line-height: 1.45; color: var(--ink); }
 .rl-ctrl.hinted .rl-link { color: var(--ink-accent); font-weight: 700; }
 .rl-rot { display: flex; gap: 6px; margin-top: 4px; }
 .rl-rb { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #8C6A2E; border-radius: 8px; background: linear-gradient(180deg, #FFF8E6, #EAD8AA); color: #3B2410; box-shadow: 0 2px 0 #B8962E, inset 0 1px 0 #fff; cursor: pointer; }
@@ -100,9 +100,9 @@
 .rl-clues li.bad { border-color: var(--ink-accent); background: rgba(142,42,36,.12); }
 .rl-clues li.ok { border-color: var(--ink-good); background: rgba(31,90,44,.08); }
 .rl-clues em { font-style: normal; font-size: var(--type-small); font-weight: 700; color: var(--ink-accent); white-space: nowrap; }
+.rl-clues em i { font-style: normal; }
 .rl-clues em.g { color: var(--ink-good); }
 .rl-cn { font-size: var(--type-small); font-weight: 700; color: var(--ink-accent); letter-spacing: .04em; }
-.rl-hint { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid #B8862E; border-radius: 8px; background: #F6D98A; color: #3B2410; font-size: var(--type-body); font-weight: 600; }
 .rl-prize { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: rgba(110,80,32,.1); }
 .rl-prize-i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: #5B0512; color: #FDE7A8; }
 .rl-prize-i .ic { width: 22px; height: 22px; }
@@ -174,27 +174,26 @@
   .rl-head h2 { flex: 1 1 auto; letter-spacing: .04em; white-space: nowrap; }
   .rl-chip { min-height: 24px; padding: 0 7px; font-size: var(--type-tiny); white-space: nowrap; }
   .rl-x { min-width: 40px; min-height: 40px; flex: none; }
-  .rl-body, .rd-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "well" "ctrl" "link" "side" "acts"; grid-template-rows: none; gap: 8px; }
-  .rd-body { grid-template-areas: "well" "side" "acts"; }
+  .rl-body, .rd-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "well" "side" "acts"; grid-template-rows: none; gap: 8px; }
+  .rl-lockm .rl-body { grid-template-areas: "well" "ctrl" "rule" "side" "msg" "acts"; grid-template-rows: none; gap: 8px; }
   .rl-well { padding: 6px; border-radius: 12px; }
   .rl-well { padding: 4px; }
-  .rl-svg { max-width: 192px; }
+  .rl-svg { max-width: clamp(168px, 29vh, 224px); }
   .rd-well { padding: 8px; }
   .rd-svg { max-width: 118px; }
   .rl-ctrl { padding: 4px 4px 6px; gap: 0; }
-  .rl-ctrl > .rl-link { display: none; }
-  .rl-link-m { grid-area: link; display: block; margin: -4px 0 0; font-size: var(--type-tiny); color: var(--ink-soft); text-align: center; }
+  .rl-ctrl { position: relative; } .rl-ctrl > .rl-link { display: none; } .rl-clues em i { display: none; }
+  .rl-ctrl.hinted > .rl-link { display: block; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); padding: 0 8px; border-radius: 999px; background: #F6D98A; border: 1px solid #B8862E; }
   .rl-ctrls { min-width: 0; } .rl-ctrl { min-width: 0; }
-  .rl-rot { gap: 4px; margin-top: 2px; }
+  .rl-rot { gap: 4px; margin-top: 2px; width: 100%; } .rl-rot .rl-rb { flex: 1 1 0; width: auto; min-width: 0; }
   .rl-read { font-size: var(--type-small); }
   .rl-clues { gap: 3px; }
-  .rl-clues li { padding: 4px 8px; font-size: var(--type-small); line-height: 1.3; gap: 6px; grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .rl-clues li { padding: 4px 8px; font-size: var(--type-small); line-height: 1.3; gap: 4px; grid-template-columns: 18px minmax(0, 1fr) auto; }
   .rl-cap { display: none; }
   .rl-prize { display: none; }
-  .rl-hint { padding: 4px 8px; font-size: var(--type-small); }
   .rl-banner { min-height: 36px; padding: 6px 10px; font-size: var(--type-small); }
   .rl-acts { position: sticky; bottom: -10px; padding: 8px 0 2px; background: linear-gradient(rgba(238,221,180,0), #EEDDB4 30%); flex-wrap: nowrap; }
-  .rl-acts .btn { flex: 1 1 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+  .rl-acts .btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; font-size: var(--type-body); letter-spacing: .04em; gap: 4px; }
   .rl-acts .rl-go { flex: 1.4 1 0; min-width: 0; max-width: none; }
   .rd-row { gap: 8px; }
   .rd-slip { padding: 6px 10px; font-size: var(--type-small); }
@@ -202,6 +201,10 @@
   .rd-tum { gap: 4px; }
   .rd-tum .rl-rb { width: 40px; height: 44px; }
 }
+
+/* 矮的視窗：星盤小壹點，壹屏放完 */
+@media (max-width: 760px) and (max-height: 690px) { .rl-lockm { gap: 6px; } .rl-lockm .rl-svg { max-width: 140px; } .rl-lockm .rl-body { gap: 5px; } .rl-lockm .rl-clues li { padding: 2px 6px; gap: 3px; grid-template-columns: 17px minmax(0, 1fr) auto; letter-spacing: -.02em; } .rl-lockm .rl-cface, .rl-lockm .rl-cface svg { width: 22px; height: 20px; } .rl-lockm .rl-banner { min-height: 30px; padding: 4px 8px; } }
+@media (min-width: 761px) and (max-height: 700px) { .rl-lockm { padding-top: 10px; padding-bottom: 10px; gap: 8px; } .rl-lockm .rl-well { padding: 8px; } }
 
 /* ---------- 地下入口的牆上（12-23；lock_ui.js 的 lockWall）：手機是壹排兩顆，電腦掛在右牆（位子在 crate_wall.css） ---------- */
 .crate-lock { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 3px 8px; }
