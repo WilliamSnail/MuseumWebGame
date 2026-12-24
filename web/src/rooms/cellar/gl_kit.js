@@ -53,7 +53,7 @@ export function makeFaces() {
         const pos = new Float32Array(list.length * 12), nor = new Float32Array(list.length * 12), uvs = new Float32Array(list.length * 8), col = new Float32Array(list.length * 12).fill(1), idx = [];
         list.forEach((q, k) => { q.p.forEach((v, j) => { pos.set(v, k * 12 + j * 3); nor.set(q.n, k * 12 + j * 3); }); q.uv.forEach((v, j) => uvs.set(v, k * 8 + j * 2)); const b = k * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); });
         const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(pos, 3)); geo.setAttribute("normal", new BufferAttribute(nor, 3)); geo.setAttribute("uv", new BufferAttribute(uvs, 2)); const c = new BufferAttribute(col, 3); c.setUsage(DynamicDrawUsage); geo.setAttribute("color", c); geo.setIndex(idx);
-        const m = new Mesh(geo, mats[key]); m.receiveShadow = true; m.castShadow = !["trim", "litter", "wax", "gloss"].includes(key); g.add(m); parts.push({ list, c });
+        const m = new Mesh(geo, mats[key]); m.receiveShadow = true; m.castShadow = !["trim", "litter", "wax", "gloss", "foot"].includes(key); g.add(m); parts.push({ list, c });
       });
       // 每壹格單獨的明暗：tone(格子的名字) 回傳 [r, g, b]
       g.userData.tint = tone => parts.forEach(({ list, c }) => { list.forEach((q, k) => { const t = q.tag == null ? [1, 1, 1] : tone(q.tag); for (let j = 0; j < 4; j++) { const v = q.tone.length ? q.tone[j] : q.tone; c.setXYZ(k * 4 + j, t[0] * v, t[1] * v, t[2] * v); } }); /* tone 給四個數字：四個角壹個壹個調 */ c.needsUpdate = true; });
