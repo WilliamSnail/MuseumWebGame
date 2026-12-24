@@ -1,6 +1,6 @@
 // ================================================================
 //  拿到的東西，立體的（three.js，12-24）：每樣東西的造型和牠自己的動作。拆布包的演出（bundle_3d.js）用，以後點開來看也用這份。
-//    makeThing(id)  沒有這樣東西回 null。回傳 { g 造型, r 半徑多大, sec 動作幾秒, act(0～1) 演到哪, still() 停著的樣子 }
+//    makeThing(id)  沒有這樣東西回 null。回傳 { g 造型, r 半徑多大, sec 動作幾秒, act(0～1) 演到哪, still() 停著的樣子, sound 動的時候響壹聲 }
 //  id 跟道具（shared/cellar/items.js）、限定品（LIMITED_ITEMS）同壹個。大小隨便，用的人照 r 縮放。
 //  造型跟平面小圖同壹份：小圖是照立體的東西拍下來的（美術輔助2 12-24 的造型）。只能用 import() 載入。
 // ================================================================
@@ -40,14 +40,14 @@ function torch() {
   return { g, side, shift: -0.5, r: 1.72, sec: 2.2, // shift：演的時候往旁邊讓多少（幾個 R），光才照得下
     act(t) {
       const f = t < 0.06 ? 0 : t < 0.1 ? 0.8 : t < 0.15 ? 0.1 : 1, off = 1 - span(t, 0.86, 1), beam = f * off; on(f, beam); // 先閃壹下才亮
-      const away = hop(span(t, 0.44, 0.78)), a = 0.46 * away; tube.rotation.z = AIM + a; spot.position.set(-0.35 * away, 0.95 * away, 0); // 光自己晃開，再照回來
-      tiny.material.opacity = t < 0.61 ? 0.8 * f * (1 - span(away, 0.35, 0.9)) : 0; tiny.position.set(0.08, -0.12, 0.02); // 影子不動。照回來就沒有了
+      const away = hop(span(t, 0.34, 0.7)), a = 0.46 * away; tube.rotation.z = AIM + a; spot.position.set(-0.35 * away, 0.95 * away, 0); // 光自己晃開，再照回來
+      tiny.material.opacity = t < 0.52 ? 0.8 * f * (1 - span(away, 0.35, 0.9)) : 0; tiny.position.set(0.08, -0.12, 0.02); // 影子不動。照回來就沒有了
     },
     still() { on(0.8, 0); tube.rotation.z = AIM; tiny.material.opacity = 0; } };
 }
 const WHITE = new Color("#fffdf0"), LENS = new Color("#ffe6a6");
 
-// ---------- 皮手套：手指會彎，握壹下再張開 ----------
+// ---------- 皮的那樣：會彎起來再張開 ----------
 // 手掌、手指、袖口先用「離表面多遠」算成連在壹起的形狀，再切成三角形（12-24：分開的零件接起來看得出接縫）；彎的時候每個點照自己在哪根手指的哪壹段轉
 const seg = (x, y, z, f) => { const px = x - f.x, py = y - f.y, s = Math.max(0, Math.min(f.len, px * f.dx + py * f.dy)), a = px - f.dx * s, b = py - f.dy * s; return Math.hypot(a, b, z) - (f.r + (f.tip - f.r) * s / f.len); };
 const blend = (a, b, k) => { const q = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - q * q * k / 4; };
@@ -86,19 +86,19 @@ function glove() {
   return { g, r: 1.62, sec: 1.7, act(t) { const q = span(t, 0.1, 0.4), b = span(t, 0.58, 0.92), k = q * q * (3 - 2 * q) * (1 - b * b * (3 - 2 * b)); curl(k * (1 + 0.04 * hop(span(t, 0.4, 0.54)))); hand.rotation.y = -0.12 - 0.75 * k; hand.rotation.z = -0.5 + 0.3 * k; }, still() { curl(0); hand.rotation.set(-0.1, -0.12, -0.5, "YXZ"); } };
 }
 
-// ---------- 手搖的銅鈴：搖兩下，鈴舌慢半拍 ----------
+// ---------- 銅的那樣：搖幾下，裡面那顆慢半拍 ----------
 const ringTex = () => texOf(canvasOf(256, 256, c => { const v = c.createRadialGradient(128, 128, 84, 128, 128, 126); v.addColorStop(0, "#fff0"); v.addColorStop(0.72, "#ffffffc0"); v.addColorStop(1, "#fff0"); c.fillStyle = v; c.fillRect(0, 0, 256, 256); }));
 function bell() {
   const g = new Group(), body = new Group(), brass = mat("brass", { color: "#c2a24e", rough: 0.27 }), inside = mat("brass", { color: "#5d4a26", rough: 0.5, side: DoubleSide }), dim = mat("brass", { color: "#a08040", rough: 0.36 }), wood = mat("dark", { color: "#5e3d28", rough: 0.36, repeat: [2, 1] });
   add(body, lathe([[0.02, 0.36], [0.28, 0.35], [0.46, 0.29], [0.55, 0.18], [0.58, 0.02], [0.61, -0.3], [0.69, -0.6], [0.81, -0.82], [0.93, -0.93], [0.95, -0.98], [0.9, -1.0]].reverse()), brass); add(body, lathe([[0.9, -1.0], [0.82, -0.93], [0.7, -0.76], [0.6, -0.5], [0.53, -0.2], [0.5, 0.1], [0.3, 0.26], [0.02, 0.29]]), inside);
-  [[0.583, 0.0, 0.018], [0.59, -0.08, 0.012], [0.72, -0.66, 0.02], [0.765, -0.74, 0.014]].forEach(([r, y, w]) => add(body, new TorusGeometry(r, w, 8, 56), brass, 0, y, 0, Q)); // 鈴身上的幾道線
+  [[0.583, 0.0, 0.018], [0.59, -0.08, 0.012], [0.72, -0.66, 0.02], [0.765, -0.74, 0.014]].forEach(([r, y, w]) => add(body, new TorusGeometry(r, w, 8, 56), brass, 0, y, 0, Q)); // 身上的幾道線
   add(body, lathe([[0, 0.34], [0.2, 0.35], [0.21, 0.42], [0.15, 0.46], [0.15, 0.56], [0.19, 0.58]]), dim); add(body, lathe([[0.17, 0.55], [0.22, 0.6], [0.21, 0.66], [0.15, 0.72], [0.15, 0.86], [0.2, 1.06], [0.27, 1.32], [0.28, 1.5], [0.23, 1.68], [0.12, 1.78], [0, 1.79]]), wood); add(body, lathe([[0, 1.76], [0.09, 1.77], [0.1, 1.83], [0.05, 1.87], [0, 1.88]]), dim);
   const tongue = new Group(); tongue.position.y = 0.2; add(tongue, new CylinderGeometry(0.028, 0.028, 0.95, 10), dim, 0, -0.48, 0); add(tongue, new SphereGeometry(0.16, 24, 18), dim, 0, -1.02, 0); body.add(tongue);
   const X0 = -0.34, Z0 = -0.72, hub = new Group(); hub.add(body); const pose = (sw, lag) => { body.rotation.set(X0, 0, Z0 + sw, "ZXY"); const a = Z0 + sw, c = Math.cos(X0); body.position.set(1.2 * Math.sin(a), -1.2 * Math.cos(a) * c, -1.2 * Math.sin(X0)); tongue.rotation.z = lag; }; g.add(hub); hub.position.set(0.74, 0.86, 0);
   const side = new Group(), waves = [0, 1].map(() => { const o = new Mesh(new PlaneGeometry(1, 1), lit(ringTex(), "#ffd98a")); o.renderOrder = 3; o.position.set(-0.35, -0.15, -0.9); side.add(o); return o; }); pose(0, 0);
-  return { g, side, r: 1.6, sec: 1.8, act(t) { const s = span(t, 0.04, 0.98), k = Math.sin(Math.PI * Math.min(1, s * 1.02)) ** 0.6 * (1 - s) ** 0.7, w = s * Math.PI * 6; pose(0.42 * k * Math.sin(w), -0.62 * k * Math.sin(w - 1.1)); waves.forEach((o, i) => { const q = span(t, 0.12 + i * 0.26, 0.52 + i * 0.26); o.scale.setScalar(1.5 + 2.6 * easeOut(q)); o.material.opacity = 0.3 * hop(q); }); }, still() { pose(0, 0); waves.forEach(o => { o.material.opacity = 0; }); } };
+  return { g, side, sound: "bell", r: 1.6, sec: 1.8, act(t) { const s = span(t, 0.04, 0.98), k = Math.sin(Math.PI * Math.min(1, s * 1.02)) ** 0.6 * (1 - s) ** 0.7, w = s * Math.PI * 6; pose(0.42 * k * Math.sin(w), -0.62 * k * Math.sin(w - 1.1)); waves.forEach((o, i) => { const q = span(t, 0.12 + i * 0.26, 0.52 + i * 0.26); o.scale.setScalar(1.5 + 2.6 * easeOut(q)); o.material.opacity = 0.3 * hop(q); }); }, still() { pose(0, 0); waves.forEach(o => { o.material.opacity = 0; }); } };
 }
 
 const MAKE = { torch, glove, bell };
-export const hasThing = id => !!MAKE[id];
+export const THINGS = Object.keys(MAKE), hasThing = id => !!MAKE[id];
 export const makeThing = id => (MAKE[id] ? MAKE[id]() : null);

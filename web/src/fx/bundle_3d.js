@@ -4,7 +4,7 @@
 //      .drop() 掉下來　.open() 拆開演完　.skip() 直接到演完的樣子　.turn(左右幾像素) 拖著轉　.leave() 收走　.end() 收掉畫布
 //  字、按鈕、什麼時候叫，在 core/ui_bundle.js。東西的造型和動作在 things_3d.js。沒有在動就不畫；只能用 import() 載入。
 // ================================================================
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, DoubleSide, Group, Mesh, PlaneGeometry, ShadowMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, DoubleSide, Group, Mesh, PlaneGeometry, ShadowMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { canvasOf, easeOut, freeAll, hop, linear, seeded, texOf } from "./gl_stage.js";
 import { mat, matsReady, roomLight } from "./gl_mats.js";
 import { glow, overlayScene, puffTex, sparks } from "./gl_props.js";
@@ -91,13 +91,13 @@ export function bundleStage(host, id, { x, y, R }) {
   const rest = () => { at = "shown"; openAt(full); thing.still(); st.live((c, k) => { if (at !== "shown" || !alive()) return; rot += (want - rot) * 0.22; spin.rotation.y = rot + 0.34 * Math.sin(c * 0.9) * k; item.position.y = R * 0.48 + R * 0.03 * Math.sin(c * 1.7) * k; }); st.wake(); };
   openAt(0); C.fold(0); packAt(0); S.show(host);
   return {
-    st, alive,
+    st, alive, sound: thing.sound, actAt: OPEN, // 東西停住、開始自己動的時候（秒）
     drop: () => run(DROP, t => { if (at === "wait") packAt(t); }).then(() => { // 等人按：偶爾動壹下，好像裡面有東西
       if (at !== "wait" || !alive()) return; packAt(1); st.live((c, k) => { if (at !== "wait") return; const q = (c % 1.9) / 0.5, j = q < 1 ? hop(q) * k : 0; pack.rotation.z = 0.05 * Math.sin(q * 12) * j; pack.scale.set(K * (1 - 0.02 * j), K * (1 + 0.05 * j), K * (1 - 0.02 * j)); }); st.wake(); }),
     async open() { if (at !== "wait") return; at = "open"; st.live(null); packAt(1); await Promise.race([run(full, t => { if (at === "open" && !skipped) openAt(t * full); }), new Promise(ok => { this.skip = () => { skipped = true; ok(); }; })]); if (alive()) rest(); },
     skip() {},
     hold(s) { at = "hold"; st.live(null); packAt(1); openAt(s); st.kick(); }, // 檢查用：停在拆開後第幾秒
-    solo() { at = "hold"; st.live(null); openAt(full); thing.still(); tilt.visible = halo.visible = inner.visible = dots.mesh.visible = false; st.kick(); }, // 拍小圖用（tools/dev/shot/things_shot.cjs）：只剩東西
+    solo() { at = "hold"; st.live(null); openAt(full); thing.still(); tilt.visible = halo.visible = inner.visible = dots.mesh.visible = false; if (thing.side) thing.side.visible = false; thing.g.traverse(o => { if (o.material && o.material.blending === AdditiveBlending) o.visible = false; }); st.kick(); }, // 拍小圖用（tools/dev/shot/things_shot.cjs）：只剩東西
     turn(dx) { if (at !== "shown") return; want += dx / (R * 0.9); st.wake(); },
     async leave(to) { // to：飛去哪（像素，跟框同壹個座標）；沒有就往下收
       if (at === "gone") return; at = "gone"; st.live(null); const x0 = item.position.x, y0 = item.position.y, tx = to ? to.x - x : 0, ty = to ? y - to.y : -R * 2.4, low = tilt.position.y;

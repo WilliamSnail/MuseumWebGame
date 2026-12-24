@@ -27,7 +27,7 @@ export function playParcel({ id, name, line = "", event = false, pic = picOf(id)
     async function open() {
       if (at !== "wait") return; at = "open"; snd("flip"); go.disabled = true; box.classList.add("is-open");
       if (!B) { stage.replaceChildren(pic ? flatPic(pic, "is-thing") : ""); snd("got"); show(); return; }
-      setTimeout(() => { if (at === "open" || at === "shown") snd("got"); }, 620); await B.open().catch(() => {}); if (B && !B.alive()) { B = null; stage.replaceChildren(pic ? flatPic(pic, "is-thing") : ""); } show();
+      setTimeout(() => { if (at === "open" || at === "shown") snd("got"); }, 620); const b = B; if (b.sound) setTimeout(() => { if (B === b && at === "open") snd(b.sound); }, b.actAt * 1000 + 90); await B.open().catch(() => {}); if (B && !B.alive()) { B = null; stage.replaceChildren(pic ? flatPic(pic, "is-thing") : ""); } show();
     }
     async function close() { if (at !== "shown") return; at = "gone"; snd("give"); box.classList.add("is-leaving"); const r = to && to.isConnected && to.getBoundingClientRect(); if (B) await B.leave(r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null).catch(() => {}); end(); }
     function end() { removeEventListener("resize", fit); if (B) B.end(); box.remove(); if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); done(); }
