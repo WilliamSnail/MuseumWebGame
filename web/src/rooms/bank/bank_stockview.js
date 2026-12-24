@@ -36,8 +36,8 @@ export function quickTicket(o) {
     onInput: e => { st.v = e.target.value === "" ? "" : Math.floor(Number(e.target.value)); st.all = false; paint(true); },
     onKeydown: e => { if (isKeyBeep(e)) keyBeep(); } });
   const why = h("p", { class: "bank-why" }), sum = h("b");
-  const buy = btn("▲ 買進", () => { if (n() && n() <= o.maxBuy) o.buy(n()); }, "bk-go side-buy bank-sv-go");
-  const sell = btn("▼ 賣出", () => { if (n() && n() <= o.maxSell) o.sell(n(), st.all && n() === o.maxSell ? "max" : n()); }, "bk-go side-sell bank-sv-go");
+  const buy = btn("▲ 買進", () => { if (n() && n() <= o.maxBuy) o.buy(n()); }, "bk-go main-act side-buy bank-sv-go");
+  const sell = btn("▼ 賣出", () => { if (n() && n() <= o.maxSell) o.sell(n(), st.all && n() === o.maxSell ? "max" : n()); }, "bk-go main-act side-sell bank-sv-go");
   const paint = typing => {
     if (!typing) inp.value = String(st.v);
     const k = n();

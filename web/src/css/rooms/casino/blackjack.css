@@ -57,8 +57,8 @@
 .blackjack-chip:hover:not(:disabled), .blackjack-chip:focus-visible { transform: translateY(-3px); }
 .blackjack-chip:active:not(:disabled) { transform: translateY(2px); }
 .blackjack-chip:disabled { filter: grayscale(.8); opacity: .5; cursor: not-allowed; }
-.blackjack-go { display: flex; justify-content: center; align-items: stretch; gap: 8px; width: min(100%, 460px); }
-.blackjack-go .bj-amt { flex: 1 1 0; min-width: 0; width: auto; min-height: 46px; font-size: 1.25rem; } /* 字級略過：下注金額 */
+.blackjack-go { container-type: inline-size; display: flex; justify-content: center; align-items: stretch; gap: 8px; width: min(100%, 460px); }
+.blackjack-go .bj-amt { --big: 1.25rem; box-sizing: border-box; flex: 0 0 42%; min-width: 0; width: auto; min-height: 46px; padding: 0 4px; font-size: clamp(.75rem, calc((42cqw - 14px) / var(--len, 6) / .7), var(--big)); } /* 字級略過：下注金額，照框寬和位數縮（--len 是幾個字，壹個字約 .7 寬） */
 .blackjack-go .btn { min-height: 46px; } .blackjack-go .bj-deal { flex: 1.2 1 0; min-width: 0; font-size: var(--type-head); }
 .blackjack-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(100%, 460px); }
 .blackjack-acts .btn { --key: #1F8A52; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 8px; white-space: nowrap; font-size: 1.375rem; font-weight: 800; letter-spacing: .16em; color: #FFF0C8; text-shadow: 0 2px 2px rgba(0, 0, 0, .6); border: 2px solid #E0B75A; border-radius: 12px; background: var(--key); } /* 字級略過：打牌時最重要的兩顆 */
@@ -124,5 +124,5 @@
   .blackjack-pile { width: 26px; height: 26px; } .blackjack-spot b { margin-top: -5px; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
   .blackjack-score { min-width: 46px; min-height: 46px; } .blackjack-score b { font-size: 1.125rem; } .blackjack-score small { line-height: 1.1; } /* 字級略過：點數 */
   .blackjack-mid { min-height: 30px; } .blackjack-print { width: 78%; } .blackjack .cas-result { padding: 4px 16px; }
-  .blackjack-rail { height: 104px; gap: 6px; padding: 8px 2px 4px; } .blackjack-chip { width: 44px; height: 44px; } .blackjack-go .bj-amt { padding: 0 4px; font-size: var(--type-head); } .blackjack-acts .btn { min-height: 56px; }
+  .blackjack-rail { height: 104px; gap: 6px; padding: 8px 2px 4px; } .blackjack-chip { width: 44px; height: 44px; } .blackjack-go .bj-amt { --big: var(--type-head); } .blackjack-acts .btn { min-height: 56px; }
 }
