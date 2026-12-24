@@ -61,6 +61,7 @@ const HOLDERS = {
   "casino/art.js": "不是股票（館藏的畫 house.art.own）",
   "casino/auction.js": "不是股票（拍賣的畫）",
   "casino/art_book.js": "不是股票（館藏名冊：哪幅畫是誰的）",
+  "casino/art_npc.js": "不是股票（旅客買賣架上的畫：house.art.own 的份數）",
 };
 T("結構：shared/ 裡每個用到「.own[」的檔都登記了怎麼處理換比例、除權", () => {
   const dir = path.join(__dirname, "..", "..", "shared");

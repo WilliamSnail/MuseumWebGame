@@ -97,3 +97,33 @@ console.log("\n拿出來拍（全館一天 1 幅）｜拿滿幾天 館友買走�
     console.log(`　｜${pct}｜${n}｜${yi(w0 - h.world)}｜${other}｜${Math.max(0, ...Object.values(held))}`);
   }
 }
+
+// ---- 旅客買和旅客賣放在一起跑一年（casArtNpcBuy＋casArtNpcOffer／Sold／Unsold）----
+{
+  const all = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")));
+  console.log("\n買＋賣一年｜館友買回機會 流標幾次送回庫房｜買進｜拿出來（一週）｜館友買回｜年底旅客手上｜下半年買進｜付最多的集團淨流出" + (LED ? "占它的錢" : ""));
+  for (const back of [0, 2]) for (const q of [0.1, 0.3, 0.6]) {
+    const H = load(); H.NUM.art.npcReturnAfter = back;
+    const h = H.casHouseFix(H.casHouseNew(), START).house, book = H.casArtBookFix(null);
+    h.world = LED ? LED.world : 1e10; H.wuFix(h); H.casArtHouse(h);
+    if (LED) { const now = H.wuAmounts(h); for (const u of Object.keys(now)) if (u !== "pub" && LED[u] != null) h.wu.adj[u] = (h.wu.adj[u] || 0) + LED[u] - now[u]; }
+    const have0 = H.wuAmounts(h), net = {}, rnd = H.mulberry32(H.hashStr(`both|${back}|${q}`)), me = { chips: 1e12 };
+    let works = [], n = 0, late = 0, listed = 0, sold = 0, open = [];
+    for (let i = 0; i < DAYS; i++) {
+      const day = add(START, i);
+      for (let k = 0; k < PER_DAY; k++) works.push({ id: `${day}/${k}`, tier: (i + k) % 2, date: day });
+      if (rnd() < PLAYER) { const x = works[works.length - 1 - Math.floor(rnd() * 3 * SHELF)]; if (x && !H.casArtTaken(h, book, x.id)) h.art.own[x.id] = 1; }
+      for (const o of open.filter(o => o.end <= i)) {
+        const unit = H.wuUnitOf(all.find(p => p.id === o.npc).job);
+        const r = rnd() < q ? H.casArtNpcSold(h, book, me, { id: o.id, price: o.price, day, uid: "u1", name: "館友" }, all) : null;
+        if (r) { sold++; net[r.unit] = (net[r.unit] || 0) - (r.price - r.fee); } else H.casArtNpcUnsold(book, o.id, day);
+      }
+      open = open.filter(o => o.end > i);
+      for (const o of H.casArtNpcOffer(h, book, works, day, all)) { open.push({ ...o, end: i + 3 }); listed++; }
+      for (const b of H.casArtNpcBuy(h, book, works, day, all, "sim")) { n++; if (i >= DAYS / 2) late++; const u = H.wuUnitOf(all.find(p => p.id === b.npc).job); net[u] = (net[u] || 0) + b.price; }
+    }
+    const held = Object.values(book.works).filter(w => w.npcId).length;
+    const worst = Object.entries(net).sort((a, b) => b[1] - a[1])[0];
+    console.log(`　｜${q} ${back || "不送"}｜${n}｜${(listed / DAYS * 7).toFixed(1)}｜${sold}｜${held}｜${late}｜${worst ? (LED ? (worst[1] / have0[worst[0]] * 100).toFixed(1) + "%" : yi(worst[1])) : "-"}`);
+  }
+}

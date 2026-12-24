@@ -25,7 +25,7 @@ function abkWork(book, id) {
   if (!Array.isArray(w.h)) w.h = [];
   return w;
 }
-// 記一筆。e：{ day, how: "buy"（跟館方買）|"sell"（賣回館方）|"auction"（館友得標）|"npc"（旅客買走）, uid, name, npcId（旅客）, from（原主人 uid，館友拍賣）, fromNpc（賣出的那份原本是旅客的）, amt }
+// 記一筆。e：{ day, how: "buy"（跟館方買）|"sell"（賣回館方）|"auction"（館友得標）|"npc"（旅客買走）|"return"（旅客捐回館裡）, uid, name, npcId（旅客）, from（原主人 uid，館友拍賣）, fromNpc（賣出的那份原本是旅客的）, amt }
 export function casArtBookAdd(book, id, e) {
   if (!abkBox(book) || !abkBox(book.works) || typeof id !== "string" || !id || id === "__proto__" || !abkBox(e)) return;
   const w = abkWork(book, id);
@@ -33,7 +33,8 @@ export function casArtBookAdd(book, id, e) {
   if (e.fromNpc) { delete w.npc; delete w.npcId; } // 只有賣出的那份原本是旅客的才清
   if (e.how === "buy" || e.how === "auction") { if (e.uid) { w.own[e.uid] = abkName(e.name); w.at[e.uid] = String(e.day || ""); } }
   else if (e.how === "sell") { if (e.uid) { delete w.own[e.uid]; delete w.at[e.uid]; } }
-  else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); }
+  else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); w.npcAt = String(e.day || ""); }
+  else if (e.how === "return") { delete w.npc; delete w.npcId; delete w.npcAt; }
   else return;
   w.h.push({ d: String(e.day || ""), to: e.how === "sell" ? "" : abkName(e.name), ...(e.uid && e.how !== "sell" ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how });
   w.h = w.h.slice(-ABK_KEEP);
