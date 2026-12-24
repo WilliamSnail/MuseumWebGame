@@ -24,6 +24,15 @@ assert.strictEqual(O.ownerOf("開模擬器看一下，問數值平衡", "總 ses
 assert.strictEqual(O.ownerOf("伺服器先記 GDP 走勢；畫面照圖看過才上線", "美術統籌"), "", "銀行投資首頁那一行");
 assert.strictEqual(O.ownerOf("版面檢查加「字的對比太低」", "總 session"), "", "版面檢查是工具");
 
+// 兩個寫程式的（12-24）：只抓規則和帽子的素材；「拍賣」「手作坊」「帽子」單獨出現不抓
+assert.strictEqual(O.ownerOf("拍賣規則改成公開喊價：付自己喊的價", "數值平衡"), "程式設計1");
+assert.strictEqual(O.ownerOf("拍賣規則改成公開喊價：付自己喊的價", "程式設計1"), "");
+for (const s of ["帽子要收集素材才造得出來", "用素材造帽子", "手作坊的規則", "加一個存檔欄位"]) { assert.strictEqual(O.ownerOf(s, "總 session"), "程式設計2", s); assert.strictEqual(O.ownerOf(s, "程式設計2"), "", s); }
+assert.strictEqual(O.ownerOf("抱枕的素材重畫", "程式設計2"), "美術統籌", "別的素材還是美術的");
+assert.strictEqual(O.ownerOf("公開喊價的畫面", "程式設計1"), "", "一樣多：有我就不擋");
+assert.strictEqual(O.ownerOf("公開喊價的畫面", "總 session"), "美術統籌", "一樣多：先給畫面");
+for (const s of ["第一幅上架以後看拍賣有沒有開", "九頂帽子的拿法", "手作坊的按鈕"]) assert.strictEqual(O.ownerOf(s, "總 session"), "", s);
+
 // --mine
 const args = extra => wt.parseArgs(["--name", "x", "--branch", "claude/x", "--road", "手作坊版面", ...extra]);
 assert.strictEqual(args(["--mine", "美術統籌今天不在"]).mine, "美術統籌今天不在");
@@ -51,5 +60,6 @@ assert.deepStrictEqual(n("- ⬜ 手作坊版面｜誰 總 session\n", { subjects
 
 // 表裡的名字要跟分工表對得上
 const doc = fs.readFileSync(path.join(root, "docs/操作/session分工.md"), "utf8");
+assert.deepStrictEqual(O.whoOf("- ⬜ x｜誰 程式設計1、程式設計2"), ["程式設計1", "程式設計2"]);
 for (const g of O.GROUPS) assert.ok(doc.includes(`| ${g.name}`) || doc.includes(`| **${g.name}`) || doc.includes(g.name), `session分工.md 沒有 ${g.name}`);
 console.log("owners ok");

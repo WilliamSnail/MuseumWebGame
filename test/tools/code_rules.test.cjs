@@ -271,4 +271,19 @@ function T9() {
   c.b.c = 9; assert.strictEqual(h.b.c, 2, "其他欄位是新的一份");
   assert.strictEqual(G.copyKeepHidden(null), null);
 }
+{ // 22. 合併留下的衝突記號（12-24）。記號用拼的，不然這支測試會擋到自己
+  const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("../../tools/dev/child.cjs"), { tmpDir } = require("../tmp_dir.cjs");
+  const A = "<".repeat(7), B = ">".repeat(7);
+  const src = { "docs/甲.md": `好\n${A} HEAD\n左\n${"=".repeat(7)}\r\n右\n${B} origin/main\r\n`, "a.js": `const s = "${A} 在句子中間";\n${A}沒有空格\n`, "b.md": "標題\n=======\n" };
+  assert.deepStrictEqual(R.checkConflict(names(src), mk(src)).map(b => b.split("：")[0]), ["docs/甲.md:2", "docs/甲.md:6"], "行首的才擋，說得出第幾行");
+  const dir = tmpDir("conflict-");
+  const git = (...a) => assert.strictEqual(spawnSync("git", a, { cwd: dir, encoding: "utf8" }).status, 0, a.join(" "));
+  git("init", "-q"); fs.writeFileSync(path.join(dir, ".gitignore"), "skip.md\n");
+  assert.deepStrictEqual(R.conflictFiles(dir), [], "沒有的時候不能當成出錯");
+  for (const f of ["進git.md", "還沒add.json", "skip.md"]) fs.writeFileSync(path.join(dir, f), `${B} x\n`);
+  fs.writeFileSync(path.join(dir, "圖.webp"), Buffer.concat([Buffer.from([0, 1, 0]), Buffer.from(`\n${A} x\n`)]));
+  git("add", "進git.md");
+  assert.deepStrictEqual(R.conflictFiles(dir).sort(), ["進git.md", "還沒add.json"].sort(), "中文檔名、還沒 add 的都要查；不進 git 的和圖不查");
+  assert.throws(() => R.conflictFiles(path.join(os.tmpdir(), "沒有這個資料夾-" + process.pid)), "git 跑不起來要說，不能當成沒有");
+}
 console.log("程式的規矩的測試都過了");
