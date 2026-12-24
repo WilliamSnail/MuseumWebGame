@@ -547,11 +547,16 @@ export function casAucSettle(doc, id, ctx) {
   return { ok: true, sold: !!sold, npc: sold && sold.npc ? sold.npc : null, npcId: sold && sold.npc ? nb.npc.id : null, winner: sold ? sold.winner : null, price: sold ? sold.price : null, fee: sold ? sold.fee : 0, touched: Array.from(touched), notes };
 }
 
+// 拍賣行會寄的信：收標、被超過、自己的畫有人喊價、快收標了，編號開頭各不同，才不會互相蓋掉。
+// 伺服器寄信、信箱認信（「去看拍賣」的鈕）都讀這壹份；多壹種信就加在這裡，不要自己寫開頭（12-25：多了兩種，信箱認不得）
+export const CAS_AUC_MAIL = { done: "auc", out: "aucx", sell: "aucs", soon: "aucn" };
+export const casAucMailId = (kind, id) => { const head = CAS_AUC_MAIL[kind]; if (!head) throw new Error("沒有這種拍賣的信：" + kind); return (head + "-" + id).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100); };
+export const casAucIsMail = id => Object.values(CAS_AUC_MAIL).includes(String(id).split("-")[0]);
 // 收標通知信（11-14，翊文：得標的、賣家、沒拍到的都要收到通知）：casAucSettle 回傳的 notes（{ uid: [句子] }）每人寫成壹封信，
 // 寄到伺服器的信箱（mail/{uid}/items/{id}，跟招領、來訪謝禮同壹套）。沒有附件、領了就收進自己的信箱。
-// 編號 auc-拍賣編號（壹場壹人壹封，重跑不會寄兩次）。只有被收標的人收到，不貼 Discord。回傳 [{ uid, mail }]
-export function casAucMails(id, a, notes, day, days, title = CAS_AUC.mailTitle) {
-  const mid = ("auc-" + String(id)).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100), out = [];
+// 編號照 casAucMailId（壹場壹人壹種信壹封，重跑不會寄兩次）；kind 不寫就是收標。只有被收標的人收到，不貼 Discord。回傳 [{ uid, mail }]
+export function casAucMails(id, a, notes, day, days, title = CAS_AUC.mailTitle, kind = "done") {
+  const mid = casAucMailId(kind, id), out = [];
   const [y, m, d] = String(day).split("-").map(Number), exp = new Date(Date.UTC(y, m - 1, d) + (days || 30) * 86400000).toISOString().slice(0, 10);
   for (const uid of Object.keys(notes || {})) {
     const lines = notes[uid];

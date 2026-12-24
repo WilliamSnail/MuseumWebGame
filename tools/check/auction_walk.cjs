@@ -57,7 +57,7 @@ async function auctionWalk(set, check, log = console.log) {
   const p1 = (done(old)[0] || {}).price, p2 = (done(fresh)[0] || {}).price; check(`收標：舊場乙付第二高的價（${p1}）`, p1 >= 7000000 && p1 < 9000000); check(`收標：公開喊價付自己喊的價（${p2}）`, p2 === s1.next); // 剛好有旅客出價的話，舊場會比 700 萬高一點
   const paid = u => (u === B ? p1 : 0) + (u === lose ? p2 : 0) + (u === A ? reserve : 0); check("收標：甲、乙的錢剛好少了該付的（甲還鎖著會延後的那場）", (await chips(A)) === a0 - paid(A) && (await chips(B)) === b0 - paid(B));
   check("收標：舊場的畫在乙手上，甲沒有", (await has(B, old)) && !(await has(A, old))); check("收標：公開喊價的畫在最後最高的人手上", (await has(lose, fresh)) && !(await has(win, fresh)));
-  const n = [await mails(A, /收標.*舊場/), await mails(B, /收標.*舊場/), await mails(lose, /(?<!快)收標.*珍藏的一幅/), await mails(win, /(?<!快)收標.*珍藏的一幅/)]; /* 不算「快收標了」那封提醒 */ check(`收標：信（舊場兩人各一封；公開喊價只寄得標的）${n.join("、")}`, n.join() === "1,1,1,0");
+  const n = [await mails(A, /收標.*舊場/), await mails(B, /收標.*舊場/), await mails(lose, /(?<!快)收標.*珍藏的一幅/), await mails(win, /(?<!快)收標.*珍藏的一幅/)]; /* 不算「快收標了」那封提醒 */ const { casAucIsMail } = await import(require("url").pathToFileURL(require("path").resolve(__dirname, "../../functions/shared/casino/auction.js")).href), got = [].concat(...await Promise.all([A, B].map(u => list(`mail/${u.uid}/items`)))).filter(m => m.from === "拍賣行"); check(`拍賣行寄的 ${got.length} 封信，信箱都認得（有「去看拍賣」的鈕）`, got.length > 3 && got.every(m => casAucIsMail(m.id))); check(`收標：信（舊場兩人各一封；公開喊價只寄得標的）${n.join("、")}`, n.join() === "1,1,1,0");
   const t1 = await total(); check(`拍賣：錢的總數沒變（差 ${t1 - t0}）`, t1 === t0); check("拍賣：收標以後不能再喊", (await bid(A, fresh, 9900000)).ok === false);
 }
 

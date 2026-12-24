@@ -198,18 +198,17 @@ const live = async () => { const at = now(); try { await rtdb().ref("auctionLive
 function outbidMail(tx, uid, w, a, day) {
   const text = casAucOutLine(a), L = casAucWallet(w);
   L.notes = L.notes.concat(text).slice(-5);
-  noteMail(tx, "aucx", uid, text, a, day, CAS_AUC.outTitle);
+  noteMail(tx, "out", uid, text, a, day, CAS_AUC.outTitle);
   return { uid, text };
 }
-// 寄信：被超過、賣家的「有人喊價」、快收標的提醒。同壹種壹場壹封，再寄就換成最新的句子。要在交易裡叫
+// 寄信：被超過（out）、賣家的「有人喊價」（sell）、快收標的提醒（soon），kind 看 CAS_AUC_MAIL。同壹種壹場壹封，再寄就換成最新的句子。要在交易裡叫
 function noteMail(tx, kind, uid, text, a, day, title) {
-  const mid = (kind + "-" + a.id).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100);
-  for (const x of casAucMails(a.id, a, { [uid]: [text] }, day, MAIL_DAYS, title)) tx.set(db().doc(`mail/${uid}/items/${mid}`), Object.assign(JSON.parse(JSON.stringify(x.mail)), { id: mid, fromId: null, createdAt: FieldValue.serverTimestamp() }));
+  for (const x of casAucMails(a.id, a, { [uid]: [text] }, day, MAIL_DAYS, title, kind)) tx.set(db().doc(`mail/${uid}/items/${x.mail.id}`), Object.assign(JSON.parse(JSON.stringify(x.mail)), { fromId: null, createdAt: FieldValue.serverTimestamp() }));
 }
 // 賣家：自己的畫有人喊價。信每壹口都換成最新的價，第壹口才跳通知。回傳要跳的（沒有就 null）
 function sellMail(tx, a, day) {
   const x = casAucSellNews(a); if (!x) return null;
-  noteMail(tx, "aucs", x.uid, x.text, a, day, CAS_AUC.sellTitle);
+  noteMail(tx, "sell", x.uid, x.text, a, day, CAS_AUC.sellTitle);
   return x.first ? { uid: x.uid, text: x.text } : null;
 }
 // kind：out 被超過、sell 自己的畫有人喊、soon 快收標（畫面照這個決定怎麼跳，web/src/rooms/visit_news.js）
@@ -269,7 +268,7 @@ async function soonTouch(seen, t, day) {
   if (!seen.open.some(a => casAucSoonMay(a, t))) return;
   const list = await db().runTransaction(async tx => {
     const doc = casAucDocFix(parse(await tx.get(aucRef()))), out = [];
-    for (const a of doc.open) { const m = casAucSoon(a, t) || {}; for (const uid of Object.keys(m)) { noteMail(tx, "aucn", uid, m[uid], a, day, CAS_AUC.soonTitle); out.push({ uid, text: m[uid] }); } }
+    for (const a of doc.open) { const m = casAucSoon(a, t) || {}; for (const uid of Object.keys(m)) { noteMail(tx, "soon", uid, m[uid], a, day, CAS_AUC.soonTitle); out.push({ uid, text: m[uid] }); } }
     if (out.length) put(tx, aucRef(), doc);
     return out;
   });
