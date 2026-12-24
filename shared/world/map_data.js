@@ -13,9 +13,9 @@ export const MAP_SPOTS = [{"id":"m-alley","name":"巷口","layer":"L1","from":"2
 {"id":"m-cafe","name":"咖啡店","layer":"L1","from":"2026-12-14","x":23,"y":46,"icon":"cup","line":"咖啡店的吊燈，跟館裡壹起晃了八下。","short":"咖啡店"},
 {"id":"m-carver","name":"阿鑿的店","layer":"L1","from":"2026-12-14","x":34,"y":31,"icon":"shop","line":"阿鑿刻名牌，刻到名字那格，刀就下不去。","short":"阿鑿的店"},
 {"id":"m-blank","name":"沒有名字的方格","layer":"L3","from":"2026-12-21","x":87.5,"y":87,"icon":"blank","line":"島的外面多了壹格，沒有名字。格子裡放著壹個抱枕。","short":"沒有名字"},
-{"id":"m-netcafe","name":"網咖","layer":"L1","from":"2026-12-25","x":67.5,"y":57,"icon":"netcafe","line":"門口的招牌只亮壹半，裡面都是鍵盤聲。","short":"網咖"}];
+{"id":"m-netcafe","name":"網咖","layer":"L1","from":"2026-12-25","x":65.5,"y":54,"icon":"netcafe","line":"門口的招牌只亮壹半，裡面都是鍵盤聲。","short":"網咖"}];
 export const MAP_BEND = [];
-export const MAP_TOWN = {"0":"/map/town-0.svg?v=cf2ffd92"};
+export const MAP_TOWN = {"0":"/map/town-0.svg?v=c8ba19b5"};
 export const MAP_PEOPLE = [{"id":"v-auctioneer","at":"m-hall","line":"他在擦槌子，今天還沒有人喊。"},
 {"id":"c-guardday","at":"m-hall","line":"白天在休息室補眠，帽子蓋在臉上。"},
 {"id":"v-lantern","at":"m-hall","line":"燈還沒點。他說天黑再說。","next":[{"step":2,"line":"今天他多留了壹盞燈。"}]},
