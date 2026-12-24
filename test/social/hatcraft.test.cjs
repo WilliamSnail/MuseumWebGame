@@ -127,6 +127,11 @@ T("每壹頂都有再拿壹頂的路：九頂寫著怎麼拿，其他的都造�
   const cap = ON.capItems().find(x => x.opt === h); if (cap) { assert.ok(ON.capHow(cap.id, true), h); return; }
   const P = bag(open(ON, fresh(), h), 99, 99); assert.ok(ON.craftHat(P, h).ok, h); assert.ok(ON.hatNeedText(h).startsWith("帽布 "), h);
 }));
+T("做完那壹刻的字：還能不能再做，跟規則壹樣；鴨舌帽不寫修", () => {
+  for (const d of [0, 1, H.make - 1, H.make, 100]) { const t = ON.hatMadeText("皇冠", d); assert.strictEqual(/不能再做新的/.test(t), ON.hatAfter(d) === null, d + "：" + t); assert.strictEqual(t.includes(ON.hatMendText()), d === 0, t); }
+  const cap = used.find(ON.isCapMat); for (const d of [0, 1, H.last, H.last + 1, 100]) { const t = ON.hatMadeText(cap, d); assert.ok(!/修/.test(t), t); assert.strictEqual(/還能做最後壹隻/.test(t), d > 0 && d <= H.last, d + "：" + t); }
+  assert.strictEqual(ON.hatMadeText(cap, 1, true), "剩最後壹次。");
+});
 T("帽布、帽扣不會被兌換所拿去換週章，也不會出現在能直接用的道具裡", () => {
   const P = bag(fresh(), 9, 9); assert.strictEqual(ON.matCount(P), 0); assert.strictEqual(ON.passBag(P).total, 0);
   Object.values(ON.HAT_MATS).forEach(id => { assert.ok(ON.STORY_ITEMS[id] && ON.itemDesc(id)); assert.strictEqual(ON.itemUsable(P, id).ok, false); });
