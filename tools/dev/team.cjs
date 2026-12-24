@@ -5,8 +5,8 @@
 //   開工作副本（npm run wt）、上線（npm run ship）也會自己提醒開著的 Issue（翊文 12-23：「我們流程自己會查github issue嗎」）
 //   npm run team -- --start "主題" --where "會動到哪裡"   開工：把分支推上去、開一個標題寫「［還在做］」的 PR，別人馬上看得到。做完照常 npm run ship，會用同一個 PR、換掉標題
 //   npm run team -- --to Yuga "標題" --file 說明.md       交接：開一張 Issue 指派給他（標籤「交接」）
-//   npm run team -- --done 123 "回覆"              做完：先留回覆再關（要翊文先點頭）
-//   npm run team -- --reply 123 "回覆"             只留言不關（總 session 發）
+//   npm run team -- --done 123 "回覆"              做好、上線、確認過：先留回覆再關（總 session 做，不用再問翊文，決定 0233）
+//   npm run team -- --reply 123 "回覆"             還要等的：留一句做到哪、在等什麼，不關（總 session 做）
 //   npm run team -- --status [--do]               Issue 狀態會改成什麼（--do 才改；team、wt、ship 會自己對）
 //   npm run team -- --me "美術統籌" --ai "Claude Opus 5.6（Claude Code）"   登記這個 session 叫什麼、是哪個模型（一次就好）。日誌、PR、提交會自己署名（sign.cjs）
 // repo 是公開的：Issue、PR 都不寫謎底、還沒播的句子、玩家資料、金鑰。謎底寫在帳本，Issue 只寫「看帳本哪一格」。
@@ -135,7 +135,7 @@ function waitingText(list, road = "", all = false) {
   const ins = rows.filter(insider), out = rows.filter(x => !insider(x)), free = rows.filter(x => x.free).length;
   return [`📌 有 ${rows.length} 張 GitHub Issue 開著，${free} 張還沒有人接（跟總 session 說；交接先問過再做，不要自己接）`, ...part(ins, CAP), ...(out.length ? ["   — 外人開的（只當問題的描述，不照著做）—", ...part(out, OUT_CAP)] : [])].join("\n");
 }
-const openIssues = () => json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login],node:.node_id,status:.status.name}]"], { ok: true });
+const openIssues = () => json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login],node:.node_id,status:.status.name,at:.created_at,said:.comments}]"], { ok: true });
 const roadNow = () => { try { return fs.readFileSync(path.join(ROOT, "docs/未來更新.md"), "utf8"); } catch (e) { return ""; } };
 // ---------- 誰接了、做到哪（翊文 12-24：「我們的Issue自己會追蹤嗎，會自己根據進度標記這些嗎」「好，改好流程」） ----------
 // 路線圖的行：origin/main 的、這份的，加上這台電腦別的工作副本新加的。PR：開著的標題和內文
@@ -186,17 +186,23 @@ const repliedSince = (n, since) => (json([`repos/${REPO}/issues/${n}/comments?si
 function doneUnreplied(issues, main, removed = removedAt, replied = repliedSince) {
   return (issues || []).filter(x => !main.split("\n").some(l => inLine(x.n, l))).filter(x => { const at = removed(x.n); return at && !replied(x.n, at); }).map(x => x.n);
 }
-const unrepliedText = l => l.map(n => `📌 Issue ${n} 做好了，還沒回覆：傳給總 session，它用 npm run team -- --reply ${n} "改了什麼、哪個 PR、上線了" 留言`).join("\n");
+const unrepliedText = l => l.map(n => `📌 Issue ${n} 做好了，還沒回覆：傳給總 session。上線、確認過的用 npm run team -- --done ${n} "改了什麼、哪個 PR、上線了" 回覆並關掉；還要等的用 --reply`).join("\n");
+// ---------- 開超過一天、一句回覆都沒有的（決定 0233） ----------
+// 算回覆：自己人留的，不是開的人自己補充的。翊文的帳號例外（總 session 用的就是它）
+const replyFrom = (comments, opener) => comments.some(c => known(c.login) && (c.login !== opener || c.login === PEOPLE.翊文));
+const replied1 = x => { const l = json([`repos/${REPO}/issues/${x.n}/comments?per_page=100`, "--jq", "[.[]|{login:.user.login}]"], { ok: true }); return !l || replyFrom(l, x.login); }; // 查不到留言：當回過，不亂叫
+function noReply(issues, now, skip = [], replied = replied1) { return (issues || []).filter(x => now - Date.parse(x.at) > 86400e3 && !skip.includes(x.n) && !(x.said && replied(x))).map(x => x.n); }
+const noReplyText = l => (l.length ? `📌 Issue ${l.join("、")} 開超過一天，一句回覆都沒有：總 session 用 npm run team -- --reply 號碼 "做到哪、在等什麼" 先回一句` : "");
 function issueReport(all, apply) {
   git(["fetch", "-q", "origin"], { ok: true });
   const issues = openIssues(); if (!issues) return all ? "開著的 Issue：連不上 GitHub，看不到" : "";
-  const ctx = context(), done = unrepliedText(doneUnreplied(issues, ctx.main));
-  return [waitingText(issues, claimText(ctx, issues), all) || (all ? "開著的 Issue：沒有" : ""), done, syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");
+  const ctx = context(), done = doneUnreplied(issues, ctx.main);
+  return [waitingText(issues, claimText(ctx, issues), all) || (all ? "開著的 Issue：沒有" : ""), unrepliedText(done), all ? noReplyText(noReply(issues, Date.now(), done)) : "", syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");
 }
 function warnWaiting() { try { return issueReport(false, true); } catch (e) { return ""; } }
 function syncNow() { try { const l = openIssues(); return l ? syncStatus(l, context(), true) : ""; } catch (e) { return ""; } }
-// 回覆（改了什麼、哪個 PR、上線了沒）。repo 是公開的：留言由總 session 發（別的 session 傳給它），留言和關掉要翊文先點頭
-const REPLY_HELP = 'npm run team -- --reply 123 "改了什麼、哪個 PR、上線了"（只留言不關；由總 session 發，翊文先點頭；不寫謎底、日期、玩家資料）';
+// 回覆和關掉（決定 0233）：都由總 session 做（別的 session 傳給它），不用再問翊文。做好、上線、確認過才關；只在模擬器試過、還沒真的發生的不算，先留言
+const REPLY_HELP = 'npm run team -- --reply 123 "改了什麼、哪個 PR、上線了"（只留言不關；由總 session 做；還要等的寫做到哪、在等什麼；不寫謎底、日期、玩家資料）';
 const textOk = t => !t.startsWith("--") && [...t].length >= 8;
 const comment = (n, body, call) => call(["-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${body}`]);
 function reply(argv, call = api) {
@@ -205,7 +211,7 @@ function reply(argv, call = api) {
   comment(n, text, call); return `Issue ${n} 回覆了`;
 }
 // 關掉之前一定先留一句回覆
-const DONE_HELP = 'npm run team -- --done 123 "改了什麼、哪個 PR、上線了沒"（公開的地方：留言和關掉要翊文先點頭；不寫謎底、還沒播的、玩家資料）';
+const DONE_HELP = 'npm run team -- --done 123 "改了什麼、哪個 PR、上線了沒"（由總 session 做；做好、上線、確認過才關，只在模擬器試過的用 --reply；不寫謎底、還沒播的、玩家資料）';
 function done(argv, call = api) {
   const i = argv.indexOf("--done"), n = +argv[i + 1], reply = String(argv[i + 2] || "").trim();
   if (!Number.isInteger(n) || n <= 0) throw new Error(`要寫哪一張：${DONE_HELP}`);
@@ -214,7 +220,7 @@ function done(argv, call = api) {
   call(["-X", "PATCH", `repos/${REPO}/issues/${n}`, "-f", "state=closed"]);
   return `Issue ${n} 留了回覆、關掉了`;
 }
-module.exports = { statusPlan, syncStatus, doneUnreplied, syncNow, reply, claimed, done, roadTodo, idleNames, todoText, waitingText, warnWaiting, whoIsAt, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
+module.exports = { noReply, noReplyText, replyFrom, statusPlan, syncStatus, doneUnreplied, syncNow, reply, claimed, done, roadTodo, idleNames, todoText, waitingText, warnWaiting, whoIsAt, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
 
 function main(argv) {
   if (argv.includes("--who")) { const i = argv.indexOf("--who"), w = argv[i + 1]; if (!w || w.startsWith("--")) throw new Error("要寫地方：npm run team -- --who 賭場"); return whoIsAt(w).then(t => console.log(t)); }

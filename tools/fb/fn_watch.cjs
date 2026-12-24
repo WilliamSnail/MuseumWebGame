@@ -38,7 +38,7 @@ function issueBody(groups, total, win, runUrl, more) {
   const head = `**伺服器錯誤**：台灣 ${tw(win.since)}～${tw(win.until)} 有 ${total}${more ? " 則以上" : " 則"} ERROR 以上的紀錄${runUrl ? `（${runUrl}）` : ""}`;
   const rows = groups.slice(0, 15).map(g => `- ${g.t ? tw(Date.parse(g.t)) : "?"} \`${g.fn}\`${g.n > 1 ? `（同樣 ${g.n} 則）` : ""}：${g.msg.replace(/`/g, "'")}`);
   if (groups.length > 15) rows.push(`- 還有 ${groups.length - 15} 種，看上面的紀錄`);
-  return [head, ...rows, "", "查法：docs/操作/伺服器除錯.md。修好就關掉這則 issue。"].join("\n");
+  return [head, ...rows, "", "查法：docs/操作/伺服器除錯.md。" + require("../check/actions_health.cjs").SELF_CLOSE].join("\n");
 }
 
 // 連不上（fetch 直接丟錯，不是伺服器回錯誤碼）就等一下再試，最多 3 次：12-15 部署完第一次跑就遇到一次 fetch failed，手動再跑就好了
