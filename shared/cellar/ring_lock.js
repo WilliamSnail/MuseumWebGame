@@ -2,6 +2,7 @@
 // 三個環各蹲著一隻佩佩，臉朝上、右、下、左（位置 0～3，順時針）。四條線索，答案剛好一個，少任何一條都解不出來（test/cellar/ring_lock.test.cjs 全部列出來驗過）。
 // 轉外圈，中圈跟著轉；轉中圈，內圈跟著轉；轉內圈只有自己動。
 // 存檔 P.cellar.lock：{ seed, date, tries, st, hint, start, last, week, papers, used, doors, doorDate, doorTries }
+//   n 累計次數 { solve 解開, hint 其中用過提示, pry 硬撬 }（只拿來算有沒有人玩，tools/fb/cellar_status.cjs）；
 //   seed 這個存檔自己的種子（每個人題目不同，重新整理還是同一題）；st：open｜solved｜pried；last 上次停的位置；
 //   papers 這週拿到幾張紙片、used 用掉幾張；doors { 週: { left } } 開過的門（copper_door.js）。換參觀者不會清掉（只清 P.cellar.run）。
 import { NUM } from "../core/config.js";
@@ -60,6 +61,8 @@ export function ensureLock(P, date = todayStr()) {
   }
   return L;
 }
+// 累計一次（換日、換週都不清）
+function lockTally(L, k) { const n = L.n && typeof L.n === "object" && !Array.isArray(L.n) ? L.n : (L.n = {}); n[k] = lockCount(n[k]) + 1; }
 // 給畫面看的（不含答案；給了提示的那一環才有位置）
 export function lockView(P, date = todayStr()) {
   const L = ensureLock(P, date), q = makeLock(L.seed, date), left = Math.max(0, NUM.lockDoor.tries - L.tries);
@@ -77,6 +80,7 @@ export function tryLock(P, pos, date = todayStr()) {
   L.last = pos.slice(); L.tries++;
   if (bad >= 0) return { ok: false, reason: "wrong", bad, left: NUM.lockDoor.tries - L.tries };
   L.st = "solved"; L.papers++;
+  lockTally(L, "solve"); if (L.hint != null) lockTally(L, "hint");
   return { ok: true, insp: lockPay(P, L.hint == null ? NUM.lockDoor.solve : NUM.lockDoor.hinted), papers: L.papers - L.used };
 }
 // 提示：說出一個環的位置。一天一次，這天的靈感少一點，紙片照拿
@@ -91,6 +95,6 @@ export function hintLock(P, date = todayStr()) {
 export function pryLock(P, date = todayStr()) {
   const L = ensureLock(P, date);
   if (L.st !== "open" || L.tries < NUM.lockDoor.tries) return { ok: false };
-  L.st = "pried";
+  L.st = "pried"; lockTally(L, "pry");
   return { ok: true, insp: lockPay(P, NUM.lockDoor.pry) };
 }

@@ -55,6 +55,8 @@ const STATES = [
   { id: "bank:股票", q: "mock", as: "bank:股票+買進確認", js: run(`await type(".bank-sv-n", 10);`, `await byText("button", /^▲ 買進/);`, MODAL("/確認買進/", "買進確認窗")) },
   { id: "bank:股票:sell", q: "mock", as: "bank:股票+賣出確認", js: run(`await byText("button", /^賣出 [0-9,.]+ 股$/);`, MODAL("/確認賣出/", "賣出確認窗")) },
   { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
+  // 外資帳戶的現貨換匯：按下去先排隊，之前要過確認窗（12-24 路線圖：玩到一半的畫面還沒有的）
+  { id: "bank:外資帳戶", q: "mock", as: "bank:外資帳戶+換匯確認", js: run(`await type(".bank-fxa-ticket input", 1000000);`, `await byText(".bank-fxa-ticket button", /^換匯（/, "換匯鈕");`, MODAL("/確認換匯/", "換匯確認窗")) },
   { id: "bank:基金", q: "mock", as: "bank:基金+申購小視窗", js: run(...FUND, `await byText("button", /^申購 /, "申購 金額");`, MODAL("/確認/", "申購小視窗")) },
   // 基金的單在等除權息資料（12-23，留倉補算）：三個地方都要寫清楚在等什麼
   { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料清單", js: run(`await until(() => has(".bank-fg-notes"), "要注意的"); if (has(".bank-fg-noteflip")) await tap(".bank-fg-noteflip", "手機點開全部");`, ok(`has(".bank-fg-row", /2 筆等資料・2 筆等開盤/) && has(".bank-fg-notes", /等資料/)`, "清單和要注意的寫等資料")), show: ".bank-fg-notes.open, .bank-fg-row:has(.spark)" },
