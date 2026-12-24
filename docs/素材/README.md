@@ -226,4 +226,8 @@
 | `lobby/room-gallery.webp` | 96×96 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | rooms/gallery/gallery_ui.js | assets/ui（41f45c13） |
 | `title/bg.webp`、`title/btn-primary.webp`、`title/btn.webp`、`title/card-cur.webp`、`title/card-empty.webp`、`title/card.webp`、`title/divider.webp`、`title/ribbon-last.webp`、`title/stat.webp` | 1024×572、1024×254、364×432、350×390、360×428、461×78、320×80、230×90 | 標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本 | 標題畫面 | css/core/title.css | assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張） |
 
+### 待標註（還沒寫說明；寫在 docs/素材/素材標註.json 的規則裡）
+
+`gallery/frame-mood-gopnik.webp`（猜是：框和邊條）、`gallery/frame-mood-sad.webp`（猜是：框和邊條）、`gallery/mood-angry-back.webp`（猜是：其他）、`gallery/mood-angry-front.webp`（猜是：其他）、`gallery/mood-happy-back.webp`（猜是：其他）、`gallery/mood-happy-front.webp`（猜是：其他）
+
 <!-- AUTO:END -->
