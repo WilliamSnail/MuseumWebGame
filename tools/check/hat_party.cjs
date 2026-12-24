@@ -45,21 +45,22 @@ const save = b => b.run("(async()=>{__qa.NET.flush&&await __qa.NET.flush();retur
 
 const parts = {
   async down(ids) {
-    for (const id of ids) await editSave(id, P => { P.pepes = {}; P.hats = G.newHats(); P.hats.v = 1; P.limited.stock = {}; }); // 上次跑剩的帽子清掉，重跑才算得準
-    const has = typeof G.hatRub === "function";
-    // 挑兩頂走完就會磨的（壹直有的本事）；規則三還沒合併的話隨便兩頂
-    const hats = G.PEPE_PARTS.find(p => p.name === "帽子").options.map(o => o.name).filter(h => G.isUsedHat(h) && !G.isCapMat(h) && (!has || G.hatAlways(h))).slice(0, 2);
-    const party = extra => spawnSync(process.execPath, ["tools/check/crate_party.cjs", "--set", String(SET), "--port", PORT, "--users", USERS.join(","), "--hats", hats.join("/"), "--out", path.join(OUT, "down"), ...extra], { stdio: "inherit", env: process.env }).status === 0;
-    line(party([]), `兩人戴${hats.join("、")}一起下去走完一場（上面是 crate_party 的結果）`);
-    const want = 100 - G.NUM.hats.make, after = [];
-    for (let i = 0; i < 2; i++) { const x = (await readP(ids[i])).hats.list.find(y => y.on); after.push(x && x.d); }
-    if (!has) console.log("－ 規則三（地下磨帽子）還沒合併：磨多少這次不查");
-    else {
-      const ok = d => d === want - G.NUM.hats.wear.always || d === want - G.NUM.hats.wear.small || d === want - G.NUM.hats.wear.big;
-      line(G.NUM.hats.wearOdds === 100 ? after.every(ok) : after.every(d => d === want || ok(d)), `走完以後兩人的帽子剩 ${after.join("%、")}%（下去以前 ${want}%）`);
-      for (let i = 0; i < 2; i++) { const b = await page(PORT, USERS[i]); await sleep(4000); await save(b); const d = (await readP(ids[i])).hats.list.find(y => y.on).d; line(d === after[i], `${USERS[i]} 重新整理以後沒有再磨一次（${d}%）`); b.close(); }
+    for (const id of ids) await editSave(id, P => { P.pepes = {}; P.hats = G.newHats(); P.hats.v = 1; P.limited.stock = {}; if (P.cellar) { delete P.cellar.paid; delete P.cellar.down; } }); // 上次跑剩的帽子清掉，重跑才算得準
+    // 四頂走完就算用過的（壹直有的本事），一人兩頂。磨不磨是一半機會，照這場的編號擲：編號存檔裡有，所以每一頂該不該磨都算得出來
+    const hats = G.PEPE_PARTS.find(p => p.name === "帽子").options.map(o => o.name).filter(h => G.isUsedHat(h) && !G.isCapMat(h) && G.hatAlways(h)).slice(0, 4), N = G.NUM.hats, want = 100 - N.make;
+    const party = (list, ...extra) => spawnSync(process.execPath, ["tools/check/crate_party.cjs", "--set", String(SET), "--port", PORT, "--users", USERS.join(","), "--hats", list, "--out", path.join(OUT, "down"), ...extra], { stdio: "inherit", env: process.env }).status === 0;
+    line(party(`${hats[0]},${hats[1]}/${hats[2]},${hats[3]}`, "--limit", "800"), `兩人戴${hats.join("、")}一起下去走完一場（上面是 crate_party 的結果）`);
+    const worn = P => P.hats.list.filter(y => y.on).map(y => y.d), after = []; let hits = 0;
+    for (let i = 0; i < 2; i++) {
+      const P = await readP(ids[i]), run = (P.cellar.paid || []).at(-1); line(!!run, `${USERS[i]} 這場結算過了`); after.push(J(worn(P)));
+      for (const y of P.hats.list.filter(x => x.on)) {
+        const hit = !!run && G.mulberry32(G.hashStr(`hat:${run}:${y.on}`))() * 100 < N.wearOdds, cut = want - y.d; if (hit) hits++;
+        line(hit ? Object.values(N.wear).includes(cut) : cut === 0, `${USERS[i]} 的${y.hat}：這場${hit ? "擲到要磨" : "沒擲到"}，${want}% → ${y.d}%`);
+      }
     }
-    line(party(["--case", "hat"]), "帽盒換帽子（crate_party --case hat）");
+    console.log(hits ? `　四頂裡 ${hits} 頂要磨` : "　四頂都沒擲到：這次沒看到真的磨，再跑一次");
+    for (let i = 0; i < 2; i++) { const b = await page(PORT, USERS[i]); await sleep(4000); await save(b); const d = J(worn(await readP(ids[i]))); line(d === after[i], `${USERS[i]} 重新整理以後沒有再磨一次（${d}）`); b.close(); }
+    line(party(`${hats[0]}/${hats[1]}`, "--case", "hat", "--limit", "600"), "帽盒換帽子（crate_party --case hat）");
   },
   async swap(ids) {
     await editSave(ids[0], P => reset(P, "毛帽", ["廚師帽"]));
