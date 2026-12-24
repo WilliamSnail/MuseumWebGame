@@ -13,6 +13,7 @@
 //     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["原話"], "body": "## 決定\n\n1. …", "outdated": ["橫拿"], "replaces": "0043" }   可以不寫
 //       outdated：這個決定以後，哪些說法不能再出現在文件裡（正規式也行；沒有就寫 []）。會記進 tools/check/old_words.json，操作、規則文件還寫著就擋。
 //       replaces：整篇取代哪一篇（可以不寫）。會把舊的那篇標成被取代，列出誰還在引用舊的
+//       partly：只取代舊的一部分，例如 ["0200 倍率、成功率"]（可以不寫）。會在舊的那篇的狀態補上哪一部分被這篇取代；內文寫了「取代 NNNN」舊的卻沒標，npm test 會擋
 //   }
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
@@ -93,8 +94,13 @@ function outdate(d, num, dir) {
   const docs = Object.fromEntries(md.map(f => [f, fs.readFileSync(path.join(ROOT, f), "utf8")])), add = d.outdated.map(word => ({ word, decision: num, why: d.title })), left = checkWords(docs, add);
   if (add.length) fs.writeFileSync(path.join(ROOT, "tools", "check", "old_words.json"), JSON.stringify(oldWords().concat(add), null, 2) + "\n");
   if (d.replaces) { const old = fs.readdirSync(dir).find(f => f.startsWith(d.replaces + "-")); if (!old) throw new Error(`沒有決定 ${d.replaces}`); const p = path.join(dir, old); fs.writeFileSync(p, fs.readFileSync(p, "utf8").replace(/^(-\s*狀態：).*$/m, (m, a) => `${a}被第 ${num} 篇取代`)); console.log(`決定 ${d.replaces} 標成被取代了。誰還在引用它：npm run links -- ${d.replaces}`); }
+  for (const x of arr(d.partly)) {
+    const m = /^(\d{4})\s*(.*)$/.exec(x), old = m && fs.readdirSync(dir).find(f => f.startsWith(m[1] + "-")); if (!old) throw new Error(`partly 要寫「編號 哪一部分」，例如 "0200 倍率、成功率"：${x}`);
+    const p = path.join(dir, old); fs.writeFileSync(p, partlyText(fs.readFileSync(p, "utf8"), num, m[2])); console.log(`決定 ${m[1]} 的狀態補了「${m[2] || "一部分"}被第 ${num} 篇取代」。誰還在引用它：npm run links -- ${m[1]}`);
+  }
   if (left.length) { console.log(`這些文件還寫著舊的說法，現在就改（不改上不了線）：`); left.forEach(x => console.log("  " + x)); }
 }
+const partlyText = (text, num, part) => text.replace(/^(-\s*狀態：)(.*)$/m, (m, a, was) => `${a}${part || "一部分"}被第 ${num} 篇取代；其他照舊（${was}）`);
 const versionNow = () => JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).version;
 function main() {
   const file = process.argv[2];
@@ -115,7 +121,8 @@ function main() {
   if (fs.existsSync(log)) throw new Error(`已經有了：${log}`);
   fs.writeFileSync(log, require("../dev/doc_yi_fix.cjs").fixText(logText(s, now, versionNow()))); // 日誌用一般的「一」（11-29，code_rules 第 11 條）
   console.log(path.relative(ROOT, log));
+  { const M = require("../dev/road_match.cjs"), l = M.alike(s.topic, M.readRoad(ROOT)).slice(0, 4); if (l.length) console.log("路線圖這幾行很像這篇做的事，做完就刪、做了一部分就改寫成剩下的（一樣的沒動，合併前會擋）：\n" + l.map(r => "  " + r.line.trim().slice(0, 80)).join("\n")); }
   console.log(spawnSync(process.execPath, ["tools/check/log_index.cjs"], { cwd: ROOT, encoding: "utf8" }).stdout.trim());
 }
 if (require.main === module) { try { main(); } catch (e) { console.error(e.message); process.exit(1); } }
-module.exports = { nextDecision, safeName, logText, decisionText, normSpec };
+module.exports = { nextDecision, safeName, logText, decisionText, partlyText, normSpec };

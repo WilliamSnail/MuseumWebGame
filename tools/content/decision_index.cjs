@@ -44,15 +44,26 @@ function render(list) {
   return out.join("\n");
 }
 function dupes(list) { const c = {}; list.forEach(d => { c[d.num] = (c[d.num] || 0) + 1; }); return Object.keys(c).filter(n => c[n] > 1 && !DUP_OK[n]); }
+// 後面那篇寫「取代（決定）NNNN 的哪一部分」，前面那篇的狀態（或開頭的提示框）就要寫到後面那篇的編號（12-24：27 處有 14 處沒標，看舊的那篇會照舊的做）
+//   doc:new 的 replaces（整篇）、partly（一部分）會自己標
+const headLines = t => t.split(/\r?\n/).slice(0, 16).filter(l => /^-\s*狀態|^>/.test(l)).join("\n");
+function replacesOf(num, text) {
+  const out = new Set();
+  for (const l of text.split(/\r?\n/)) for (const m of l.matchAll(/(.{0,14})取代([^。；\n]{0,60})/g)) if (!/被[^，。；]*$|整批$/.test(m[1])) for (const k of m[2].matchAll(/(?<![\d-])(0\d{3})(?!\d)/g)) if (+k[1] < +num) out.add(k[1]);
+  return [...out];
+}
+function unmarked(texts) { return Object.entries(texts).flatMap(([n, t]) => replacesOf(n, t).filter(k => texts[k] && !headLines(texts[k]).includes(n)).map(k => `決定 ${n} 寫了取代 ${k} 的一部分，${k} 的「狀態」那行沒寫到 ${n}：補「…被第 ${n} 篇取代」`)); }
+const readTexts = () => Object.fromEntries(fs.readdirSync(DIR).filter(f => /^\d{4}-.*\.md$/.test(f)).map(f => [f.slice(0, 4), fs.readFileSync(path.join(DIR, f), "utf8")]));
 function check() {
   const list = read(), errs = [];
   dupes(list).forEach(n => errs.push(`docs/決定/：編號 ${n} 重複了，新的改用下壹號`));
+  errs.push(...unmarked(readTexts()));
   const want = render(list), have = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : "";
   if (want !== have) errs.push("docs/決定/README.md 不是最新的：跑 node tools/content/decision_index.cjs");
   return errs;
 }
 function write() { fs.writeFileSync(OUT, render(read())); }
-module.exports = { read, render, dupes, check, write, groupOf, DUP_OK };
+module.exports = { read, render, dupes, check, write, groupOf, replacesOf, unmarked, DUP_OK };
 if (require.main === module) {
   if (process.argv.includes("--check")) { const e = check(); e.forEach(x => console.log("✗ " + x)); console.log(e.length ? `決定索引：${e.length} 處沒過` : "決定索引：最新、編號沒重複"); process.exit(e.length ? 1 : 0); }
   write(); console.log("寫好 docs/決定/README.md");
