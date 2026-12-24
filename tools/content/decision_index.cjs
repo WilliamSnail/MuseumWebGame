@@ -39,9 +39,8 @@ function render(list) {
   const live = d => !/取代|作廢|不再|撤回/.test(d.status);
   const row = d => `| [${d.num}](${encodeURI(d.file)}) | ${d.title}${live(d) ? "" : "（" + short(d.status) + "）"} | ${d.date} |`;
   const out = ["# 決定紀錄：索引", "", "一個決定一檔，編號照順序；被取代的不刪，狀態寫「被第 N 篇取代」。新的用 `npm run doc:new`（spec 加 `decision`）。",
-    "這份由 `node tools/content/decision_index.cjs` 產生（doc:new 會自己更新），**不要手改**；分類照標題的關鍵字，分錯就改腳本的 GROUPS。", "",
-    `共 ${list.length} 篇。`, ""];
-  for (const [g, ds] of by) { if (!ds.length) continue; out.push(`## ${g}（${ds.length}）`, "", "| 編號 | 標題 | 日期 |", "|---|---|---|", ...ds.map(row), ""); }
+    "這份由 `node tools/content/decision_index.cjs` 產生（doc:new 會自己更新），**不要手改**；分類照標題的關鍵字，分錯就改腳本的 GROUPS。", ""]; // 不寫「共幾篇」：兩個 PR 各加一篇，合起來就不對（12-24）
+  for (const [g, ds] of by) { if (!ds.length) continue; out.push(`## ${g}`, "", "| 編號 | 標題 | 日期 |", "|---|---|---|", ...ds.map(row), ""); }
   return out.join("\n");
 }
 function dupes(list) { const c = {}; list.forEach(d => { c[d.num] = (c[d.num] || 0) + 1; }); return Object.keys(c).filter(n => c[n] > 1 && !DUP_OK[n]); }

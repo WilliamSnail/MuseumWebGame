@@ -13,7 +13,7 @@ T("照標題分系統；被取代的在標題後面註明", () => {
   assert.strictEqual(D.groupOf({ title: "不做真錢、不課金" }), "基本規矩和名字");
   assert.strictEqual(D.groupOf({ title: "完全不相干的事" }), "其他");
   const md = D.render([{ num: "0001", file: "0001-a.md", title: "股票", status: "被第 0002 篇取代", date: "2026-11-01" }]);
-  assert.ok(md.includes("（被第 0002 篇取代）")); assert.ok(md.includes("## 銀行、股票、經濟（1）"));
+  assert.ok(md.includes("（被第 0002 篇取代）")); assert.ok(md.includes("## 銀行、股票、經濟"));
 });
 T("現在的 repo：索引是最新的、編號沒有新的重號", () => { assert.deepStrictEqual(require("../../tools/content/regen.cjs").blocking(D.check()), []); });
 

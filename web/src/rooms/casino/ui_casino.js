@@ -12,7 +12,7 @@ import { mountMood } from "../../fx/ui_mood.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { CAS_ACH, CAS_BANK, CAS_BOND, CAS_ECON, CAS_FIND_TEXT, CAS_HALL_NOTES, CAS_LIVE, CAS_MENU, CAS_PACKS, CAS_TEXT, CAS_TIPS } from "../../../../shared/casino/text.js";
 import { casCardName, casFill, casHand, casNum } from "../../../../shared/casino/core.js";
-import { casCleanSouvenirs, casCleanTitle, casFoodWords } from "../../../../shared/casino/wallet.js";
+import { casAchProgress, casCleanSouvenirs, casCleanTitle, casFoodWords } from "../../../../shared/casino/wallet.js";
 import { casPoorReason } from "../../../../shared/bank/loan.js";
 import { yugaLine, yugaMarkSaid } from "../../../../shared/story/core.js";
 import { exchangeUse } from "../../../../shared/core/shop.js";
@@ -645,7 +645,7 @@ function giftPane() {
 function minePane() {
   const w = S.w, hung = w.props.filter(p => p.hung).length;
   return [
-    subNav([["ach", "成就", `${w.ach.length} 個`], ["swap", "換小獎", ""], ["props", "財產", `${w.props.length} 件${hung ? "・掛了 " + hung : ""}`]]),
+    subNav([["ach", "成就", `${achBase(w).length}／${CAS_ACH.length}`], ["swap", "換小獎", `這週還能換 ${w.ex.reduce((n, x) => n + x.left, 0)} 次`], ["props", "財產", `${w.props.length} 件${hung ? "・掛了 " + hung : ""}`]]),
     grp("ach", achPane()), grp("swap", swapPane()), grp("props", propsPane()),
   ];
 }
@@ -781,7 +781,7 @@ const EX_NAME = { insp: "壹點靈感", canvas: "壹張舊畫布", foil: "壹片
 
 function swapPane() {
   const w = S.w;
-  return sec("籌碼換小獎", h("p", { class: "cas-note" }, "籌碼只換壹點點小東西，每週有上限（週壹 05:00 重算）。"), h("ul", { class: "cas-menu" }, w.ex.map(x => {
+  return sec("籌碼換小獎", h("p", { class: "cas-note" }, "籌碼只換壹點點小東西，每週有上限（週壹 05:00 重算）。"), h("ul", { class: "cas-menu cas-swap" }, w.ex.map(x => {
     const lack = w.chips < x.chips;
     return h("li", null, h("span", { class: "cas-name" }, h("b", null, EX_NAME[x.id] || x.id), h("small", null, exchangeUse(x.id)), h("small", null, `這週還能換 ${x.left}／${x.perWeek} 次`)), h("span", { class: "cas-price" }, casNum(x.chips)),
       btn("換", () => act("exchange", { id: x.id }, () => { snd("coin"); note(`換到${EX_NAME[x.id]}了。${exchangeUse(x.id)}`, "good"); }), "primary small", { disabled: lack || !x.left || S.busy ? true : null, title: !x.left ? "這週換完了" : lack ? "籌碼不夠" : null }));
@@ -789,22 +789,32 @@ function swapPane() {
 }
 
 // ---------- 成就、稱號 ----------
+const achBase = w => w.ach.filter(a => CAS_ACH.some(b => b.id === a.id)); // 賭場自己的成就，每週收藏和以前 Discord 的另外算
+const meter = (now, need) => h("span", { class: "cas-meter", "aria-hidden": "true" }, h("i", { style: `width:${Math.round(now / need * 100)}%` }));
 function achPane() {
-  const w = S.w, have = new Map(w.ach.map(a => [a.id, a]));
+  const w = S.w, base = achBase(w), have = new Set(base.map(a => a.id));
   const cur = w.title ? w.ach.find(a => a.id === w.title) : null;
   const setTitle = id => act("title", { id }, () => note(id ? "稱號換好了，展廳和館友名單上看得到。" : "拿掉稱號了。", "good"));
-  const row = (a, mine) => h("li", { class: mine ? "got" : "lock" },
-    h("span", { class: "cas-badge", "aria-hidden": "true" }, icon(mine ? "medal" : "lock")),
-    h("span", { class: "cas-name" }, h("b", null, mine ? a.name : "？？？"), h("small", null, mine ? (mine.old ? `${mine.desc}` : a.desc) : a.desc)),
-    mine ? (w.title === a.id ? btn("拿掉稱號", () => setTitle(null), "small", { disabled: S.busy ? true : null }) : btn("當稱號", () => setTitle(a.id), "small primary", { disabled: S.busy ? true : null })) : null);
+  const got = a => h("li", { class: "got" + (w.title === a.id ? " on" : "") },
+    h("span", { class: "cas-badge", "aria-hidden": "true" }, icon("medal")),
+    h("span", { class: "cas-name" }, h("b", null, a.name), h("small", null, a.desc)),
+    w.title === a.id ? btn("拿掉稱號", () => setTitle(null), "small", { disabled: S.busy ? true : null }) : btn("當稱號", () => setTitle(a.id), "small primary", { disabled: S.busy ? true : null }));
+  // 還沒拿到的：寫要做什麼、做到哪；名字拿到才看得到
+  const todo = CAS_ACH.filter(a => !have.has(a.id)).map(a => Object.assign({ a }, casAchProgress(w.st, a)));
+  const steps = todo.filter(x => x.need > 1).sort((x, y) => y.now / y.need - x.now / x.need), once = todo.filter(x => x.need === 1);
+  const step = x => h("li", { class: "todo" }, h("span", { class: "cas-name" }, h("b", null, x.a.desc), meter(x.now, x.need)), h("span", { class: "cas-step" }, `${casNum(x.now)}／${casNum(x.need)}`));
+  const one = x => h("li", { class: "todo" }, h("span", { class: "cas-badge", "aria-hidden": "true" }, icon("lock")), h("span", { class: "cas-name" }, h("b", null, x.a.desc)));
+  const list = (items, f) => h("ul", { class: "cas-list cas-ach" }, items.map(f));
   // wk：每週收藏集滿的稱號（決定 0042）
   const oldOnes = w.ach.filter(a => a.old), wkOnes = w.ach.filter(a => a.wk);
   return [
-    sec("稱號", h("p", { class: "cas-note" }, cur ? ["現在的稱號：", h("b", null, cur.name), "。在展廳、館友名單、榜單上，館友都看得到。"] : "還沒有稱號。拿到成就之後，可以選壹個當稱號。"),
-      h("p", { class: "cas-have" }, `已經拿到 ${w.ach.length} 個成就。`)),
-    sec("在賭場拿得到的", h("ul", { class: "cas-list" }, CAS_ACH.map(a => row(a, have.get(a.id))))),
-    wkOnes.length ? sec("每週收藏集滿的稱號", h("ul", { class: "cas-list" }, wkOnes.map(a => row(a, a)))) : null,
-    oldOnes.length ? sec("以前拿到的（Discord 21 點）", h("ul", { class: "cas-list" }, oldOnes.map(a => row(a, a)))) : null,
+    sec("成就", h("div", { class: "cas-achsum" }, h("b", null, `${base.length}／${CAS_ACH.length}`), meter(base.length, CAS_ACH.length)),
+      h("p", { class: "cas-note" }, cur ? ["現在的稱號：", h("b", null, cur.name), "。在展廳、館友名單、榜單上，館友都看得到。"] : "拿到成就之後，可以選壹個當稱號，館友看得到。")),
+    base.length ? sec("拿到的", list(base, got)) : null,
+    wkOnes.length ? sec("每週收藏集滿的稱號", list(wkOnes, got)) : null,
+    steps.length ? sec("慢慢累積的", list(steps, step)) : null,
+    once.length ? sec("做到壹次就有", list(once, one)) : null,
+    oldOnes.length ? sec("以前拿到的（Discord 21 點）", list(oldOnes, got)) : null,
   ];
 }
 
@@ -813,12 +823,12 @@ function propsPane() {
   const w = S.w;
   const hang = (p, on) => act("hang", { id: p.id, on }, () => { snd("click"); note(on ? `${p.name} 掛到展廳了。` : `${p.name} 拿下來了。`, "good"); });
   const hungN = w.props.filter(p => p.hung).length;
-  return sec("財產（紀念品）", h("p", { class: "cas-note" }, `在餐車買到的、以前帶來的，都是紀念品。可以掛在自己的展廳，來參觀的館友看得到（最多 ${w.hungMax} 件，現在掛了 ${hungN} 件）。`),
+  return sec([h("span", null, "財產（紀念品）"), h("small", { class: "cas-hung" }, `掛了 ${hungN}／${w.hungMax} 件`)], h("p", { class: "cas-note" }, "在餐車買到的、以前帶來的，都是紀念品。掛在自己的展廳，來參觀的館友看得到。"),
     w.props.length ? h("ul", { class: "cas-list" }, w.props.map(p => h("li", { class: "got" },
       h("span", { class: "cas-badge", "aria-hidden": "true" }, icon("star")),
       h("span", { class: "cas-name" }, h("b", null, p.name, p.n > 1 ? ` ×${p.n}` : ""), h("small", null, p.desc)),
       p.hung ? btn("拿下來", () => hang(p, false), "small", { disabled: S.busy ? true : null }) : btn("掛到展廳", () => hang(p, true), "small primary", { disabled: hungN >= w.hungMax || S.busy ? true : null, title: hungN >= w.hungMax ? "展廳掛滿了" : null }))))
-      : h("p", { class: "nb-empty" }, "還沒有財產。到餐車買壹份東西，就是第壹件紀念品。"));
+      : h("p", { class: "nb-empty cas-noprop" }, "還沒有財產。到餐車買壹份東西，就是第壹件紀念品。"));
 }
 
 // ---------- 舊資料認領卡 ----------

@@ -27,7 +27,7 @@
 `web/public/sfx/`，清單在 `shared/game/sfx_files.js`。
 
 <!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->
-共 424 個成品，424 個有標註說明（沒標註的在最下面「待標註」）。
+（沒標註的在最下面「待標註」）
 
 ### 框和邊條
 

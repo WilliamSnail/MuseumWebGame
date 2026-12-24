@@ -15,6 +15,8 @@ T("檔頭第一句：跳過裝飾線，要有中文", () => {
 T("逐檔表：照區分、沒寫用途的會標出來", () => {
   const md = FI.render(["shared/core/a.js", "tools/dev/b.cjs", "web/src/css/x.css"], f => (f.endsWith("a.js") ? "// 規則 A" : "x"));
   assert.ok(md.includes("`shared/core/a.js` | 規則 A")); assert.ok(md.includes("（檔頭沒寫用途）")); assert.ok(!md.includes("x.css"));
+  const more = FI.render(["shared/core/a.js", "shared/core/c.js", "tools/dev/b.cjs"], () => "// 規則 A").split(NL), old = FI.render(["shared/core/a.js", "tools/dev/b.cjs"], () => "// 規則 A").split(NL);
+  assert.deepStrictEqual(more.filter(l => !old.includes(l)), ["| `shared/core/c.js` | 規則 A |"]); // 多一支檔只多一行：兩個 PR 都加檔，合起來才會對
 });
 T("漏列檢查：名字或前綴* 都算有列", () => {
   assert.ok(IC.covered("day_check", "day_*、week_check")); assert.ok(!IC.covered("night_check", "day_*"));
@@ -43,6 +45,7 @@ T("ship 的現況提醒：改了遊戲又超過 7 天才提醒", () => {
 T("表過期：PR 上照樣擋，main 部署時只提醒；別的錯都照樣擋", () => {
   const stale = "docs/規則/檔案表.md 不是最新的：跑 …", dup = "docs/決定/：編號 0100 重複了", said = [], main = { GITHUB_ACTIONS: "true", GITHUB_REF: "refs/heads/main" };
   assert.deepStrictEqual(blocking([stale, dup], main, x => said.push(x)), [dup]); assert.strictEqual(said.length, 1);
+  assert.deepStrictEqual(blocking(["docs/素材/README.md 不是最新的：跑 …"], main, () => {}), []);
   assert.deepStrictEqual(blocking([stale], { GITHUB_ACTIONS: "true", GITHUB_REF: "refs/pull/1/merge" }), [stale]); assert.deepStrictEqual(blocking([stale], {}), [stale]);
 });
 T("現在的 repo：檔案表是最新的、索引都列齊了", () => {

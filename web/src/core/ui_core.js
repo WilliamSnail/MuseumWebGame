@@ -28,8 +28,8 @@ import { chooseUnderstood } from "../../../shared/story/clues.js";
 import { pickText } from "../../../shared/story/choice.js";
 import { pressWatch, quietQueue } from "./quiet_render.js"; import { quietDraw, seal } from "./quiet_patch.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
-import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile, PHONE_Q } from "./ui_dom.js";
-import { gotShow } from "./ui_got.js"; // 12-05 拆到下層
+import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile, PHONE_Q } from "./ui_dom.js"; // 12-05 拆到下層
+import { gotShow } from "./ui_got.js";
 import { walk } from "./ui_swap.js"; // 換房間的轉場
 import { numBrief, watchStatusHeight } from "./ui_status.js"; // 12-23 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
