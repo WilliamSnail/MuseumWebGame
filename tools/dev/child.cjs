@@ -73,8 +73,16 @@ function browserGate(args, o = {}) {
 }
 // 瀏覽器會把背景分頁的優先度調到最低。CPU 滿載時，那些程序連「結束」都排不到 CPU，已經關了還佔著記憶體（12-22 量到 147 個卡在最後一步）。加這兩個就不會自己降
 const KEEP_PRI = ["--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"];
+// 只要壹頁空白的（12-24）：Edge 就算給新的資料夾，也會自己登入 Windows 的帳號、跳出同步的視窗、載入擴充功能。
+//   真的不登入的是關掉下面兩個功能（量過：登入的帳號從 1 個變 0 個）；--allow-browser-signin=false 名字很像，實際開了沒有用
+const BLANK = ["--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-sync"], NO_SIGNIN = "msForceBrowserSignIn,msImplicitSignin", FEAT = "--disable-features=";
+// 每個無頭瀏覽器都補這些。--disable-features 寫兩次只認後面那個，所以呼叫的人自己有寫就併成壹個
+function browserArgs(args) {
+  const own = args.map(String).filter(x => x.startsWith(FEAT)).map(x => x.slice(FEAT.length)), rest = args.filter(x => !String(x).startsWith(FEAT));
+  return KEEP_PRI.concat(BLANK).filter(x => !rest.includes(x)).concat(FEAT + [NO_SIGNIN].concat(own).join(","), rest);
+}
 const headless = args => Array.isArray(args) && args.some(x => String(x).startsWith("--headless")) && args.some(x => String(x).startsWith("--user-data-dir="));
-const openGated = fn => (cmd, args, ...rest) => { if (!headless(args)) return fn(cmd, args, ...rest); browserGate(args); return fn(cmd, KEEP_PRI.filter(x => !args.includes(x)).concat(args), ...rest); };
+const openGated = fn => (cmd, args, ...rest) => { if (!headless(args)) return fn(cmd, args, ...rest); browserGate(args); return fn(cmd, browserArgs(args), ...rest); };
 function guardBrowser(prof, br) {
   try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ }
   sweepStaleBrowsers(nodePath.dirname(prof));
@@ -90,9 +98,18 @@ function cdpClose(ws) { try { ws.send(JSON.stringify({ id: 999999, method: "Brow
 // 測試瀏覽器的連線埠：開的時候連線埠給 0，瀏覽器自己挑沒人用的，挑好寫在這個檔。還沒寫好會丟錯，呼叫的人等一下再試。
 // 不要自己抽亂數：兩個抽到同壹個，會兩邊搶同壹個分頁，量錯大小、漏量，還算「過」（12-23，雲端 76 次少 1 次才發現；npm test 會擋）
 function cdpPort(prof) { return +fs.readFileSync(nodePath.join(prof, "DevToolsActivePort"), "utf8").split("\n")[0]; }
+// 等瀏覽器開好，回傳自己開的那一頁（{ webSocketDebuggerUrl }）；等不到回 null。每個開瀏覽器的工具都用這個，不要自己拿第一個 page：瀏覽器自己跳出來的視窗也是 page，排在前面就會連錯（12-24 看到同步的視窗）
+const cdpMine = list => (Array.isArray(list) ? list : []).find(t => t.type === "page" && t.url === "about:blank") || null;
+async function cdpPage(prof, o = {}) {
+  const get = o.get || (async () => (await fetch(`http://127.0.0.1:${cdpPort(prof)}/json/list`)).json()), end = Date.now() + (o.wait || 40000);
+  for (;;) { let p = null; try { p = cdpMine(await get()); } catch (e) { /* 還沒好 */ } if (p || Date.now() > end) return p; await new Promise(r => setTimeout(r, o.every || 200)); }
+}
 module.exports = {
+  cdpMine,
+  cdpPage,
   cdpPort,
   alive,
+  browserArgs,
   browserGate,
   liveProfiles,
   killBrowserProfile,
