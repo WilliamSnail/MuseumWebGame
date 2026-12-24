@@ -21,6 +21,7 @@ const tap = q => `(async () => { for (let i = 0; i < 40; i++) { const e = docume
 const DRAWER = t => `(async () => { for (let i = 0; i < 40; i++) { const e = [...document.querySelectorAll('.wb-db')].find(b => b.textContent.includes('${t}')); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有抽屜"); })()`;
 const ROLLED = `(async () => { await ${tap(".fx-tray-btn")}; for (let i = 0; i < 50 && !document.querySelector('.wb-act .wb-make'); i++) await new Promise(r => setTimeout(r, 100)); })()`;
 const EXTRA = [
+  { id: "book", as: "origin+翻開書", js: tap(".book-arrow.next") }, // 翻開書、按過壹次下壹頁（12-24，立體翻頁）
   { id: "workshop", as: "workshop+帽子", js: DRAWER("帽子") }, { id: "workshop", as: "workshop+地下說明", js: tap(".wb-foot summary") }, { id: "roll", as: "workshop+擲骰", js: ROLLED }, { id: "reveal", as: "workshop+揭曉" }, // 手作坊的抽屜、擲完骰、揭曉
   { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
