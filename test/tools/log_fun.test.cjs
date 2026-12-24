@@ -28,6 +28,7 @@ T("舊日誌、修正、文件、只改 tools 不擋", () => {
 T("doc:new 的 fun 欄會變成那一行，而且過得了檢查", () => {
   const { logText } = require("../../tools/content/new_doc.cjs");
   const t = logText({ topic: "x", type: "新功能", scope: ["shared/a.js"], fun: "審查 6 分" }, "2026-12-19 10:00:00", "2026.12.19-1");
+  const w = logText({ topic: "x", type: "文件", why: ["原話"], reason: "自己的話" }, "2026-12-24 10:00:00", "1"); assert.ok(w.includes("## 為什麼要改\n\n> 「原話」\n\n自己的話\n\n## 改了什麼"), "原話加引號，自己寫的原因不加"); assert.ok(logText({ topic: "x", type: "文件", reason: ["只有自己的話"] }, "2026-12-24 10:00:00", "1").includes("## 為什麼要改\n\n只有自己的話\n\n"));
   assert.ok(/^- 好不好玩：審查 6 分$/m.test(t));
   const f = path.join(ydir, "12-19_翊文_文.md"); fs.writeFileSync(f, t);
   assert.strictEqual(L.check(f).length, 0, L.check(f).join("\n"));

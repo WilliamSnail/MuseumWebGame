@@ -5,7 +5,9 @@
 //   {
 //     "topic": "活動開跑通知", "type": "新功能",            類型：新功能／修正／平衡／內容／文件／伺服器
 //     "scope": ["tools/content/discord/announce.cjs"], "test": "npm test 全過",
-//     "why": ["翊文的原話"], "changed": ["改了什麼"], "checked": ["怎麼確認的"],
+//     "why": ["翊文的原話"],                              會加引號，只放原話；沒有原話就不寫
+//     "reason": ["為什麼要改，自己的話"],                   不加引號（12-24：九篇把自己寫的原因放進引號，看起來像翊文說的）
+//     "changed": ["改了什麼"], "checked": ["怎麼確認的"],
 //     "todo": ["還沒做的（可以不寫）"], "next": ["給下一個人（可以不寫）"], "related": ["docs/決定/0041-限時活動.md"],
 //     "ai": "Claude Opus 5.6（Claude Code）",                登記過就可以不寫（npm run team -- --me 名字 --ai 模型）；都沒有會擋，不猜
 //     "fun": "審查 6 分，改了…" 或 "不適用：只改工具",      新功能、平衡改到 shared／web 要寫（log_check 擋，docs/操作/好不好玩審查.md）
@@ -51,7 +53,7 @@ PR: 無
 
 ## 為什麼要改
 
-${quote(s.why)}
+${[quote(s.why), arr(s.reason).join("\n\n")].filter(Boolean).join("\n\n")}
 
 ## 改了什麼
 

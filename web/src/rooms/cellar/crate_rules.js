@@ -13,7 +13,7 @@ import { h, snd } from "../../core/ui_dom.js";
 import { gotMedal } from "./crate_got.js";
 import { hatMatIcon } from "../../core/ui_hat.js";
 import { HAT_MATS } from "../../../../shared/social/hatcraft.js";
-import { crateIcon } from "./board_icons.js";
+import { crateIcon, hatMark } from "./board_icons.js";
 
 const ACTS = [["push", "站到牠旁邊推，力氣大推得多"], ["shove", "把牠推退壹格，撞到東西會痛"], ["look", "看牠怕什麼、缺什麼"], ["talk", "看懂了，才問得出口"], ["see", "翻翻旁邊的東西"], ["use", "把牠缺的拿給牠"], ["help", "蹲著不動的隊友站起來"]];
 const MARKS = ["touch", "hit", "stare", "high", "water", "wax", "cloth", "dark", "lamp"];
@@ -29,7 +29,7 @@ function parts(team) {
     const mine = n => team.some(it => it.pick && it.pick[cat] === n), seen = new Set();
     // 特別的款（限定、禁忌、要送才有的、融合出來的）：解開了或這次有帶才列，不然會破梗
     const l = PEPE_PARTS.find(p => p.name === cat).options.filter(o => mine(o.name) || (cat !== "顏色" && isUnlocked(P, cat, o.name)) || !(o.limited || o.gift || o.mutant || o.forbidden)).map(o => { const fx = crewPartFx(cat, o.name); return { n: o.name, fx: fx[0], say: fx.flatMap((x, i) => [i ? "，" : "", x.cost ? h("i", { class: "cost" }, x.say) : x.say]), mine: mine(o.name) }; }).filter(x => x.fx).map(x => Object.assign(x, { t: x.fx.name === "很壯" && !x.mine ? "其他顏色" : x.n })).filter(x => !seen.has(x.t) && seen.add(x.t));
-    return h("section", { class: "p" + i }, h("h4", null, h("b", null, cat), what), h("ul", null, l.map(x => h("li", { class: x.mine ? "mine" : "" }, face(cat, x.n), h("b", null, x.t, cat === "心情" ? h("em", null, crateIcon(crewRole({ gift: CREW_MOOD[x.n] }).icon), x.fx.name) : null, x.fx.n ? h("em", null, x.fx.n + " 次") : null),
+    return h("section", { class: "p" + i }, h("h4", null, h("b", null, cat === "帽子" ? hatMark() : null, cat), what), h("ul", null, l.map(x => h("li", { class: x.mine ? "mine" : "" }, face(cat, x.n), h("b", null, x.t, cat === "心情" ? h("em", null, crateIcon(crewRole({ gift: CREW_MOOD[x.n] }).icon), x.fx.name) : null, x.fx.n ? h("em", null, x.fx.n + " 次") : null),
       cat === "稀有度" ? h("span", { class: "pips", "aria-label": "力氣 " + x.fx.say }, [1, 2, 3, 4].map(k => h("i", { class: k <= +x.fx.say ? "on" : "" }))) : h("span", null, x.say)))));
   }));
 }

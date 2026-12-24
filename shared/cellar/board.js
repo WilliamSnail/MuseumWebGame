@@ -15,7 +15,7 @@
 import { MOOD_BEATS, NUM } from "../core/config.js";
 import { BD_FOES } from "./board_foes.js";
 import { BD_TEXT } from "./board_text.js";
-import { CREW_HAT, HAT_TRICKS, SLOW_ROUNDS, crewHat, crewWear, crewWore } from "./crew.js";
+import { CREW_HAT, HAT_ACTS, HAT_TRICKS, SLOW_ROUNDS, crewHat, crewWear, crewWore, hatOut } from "./crew.js";
 import { CELLAR_ITEMS } from "./items.js";
 
 export const BD_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -131,11 +131,13 @@ function bdPay(s, cost, why, ev) { s.players.forEach(p => { const n = p.away ? 0
 // 推會讓牠少多少不安
 // 高低差太多就搆不到：往上最多一階；倒立的站得上幾階，就能從幾階高往下推
 const bdTooHigh = (s, u, f) => { const d = bdHigh(s, u.x, u.y) - bdHigh(s, f.x, f.y); return d < -1 || d > (u.pose === "climb" ? bdB().fx.climb : 1); };
+// 帽子讓這壹推多幾點（粉紅隊長、明年壹定帽；還沒做好是負的）
+const bdHatPush = (s, u) => (u.pink ? Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.pinkN) || 0)) : 0) + (!u.hat ? 0 : s.round < (u.hat.ready || 0) ? -u.hat.early : u.hat.later || 0);
 export function bdPushDmg(s, u, f, big = false) {
   const B = bdB(), d = BD_FOES[f.foe], tr = d.trait || {};
   let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus * (u.pose === "climb" ? B.fx.climbPush : 1) : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0) + (bdFlank(s, u, f) ? B.party.flank : 0);
-  const near = bdUp(s).filter(v => v !== u && bdDist(u, v) === 1); n += Math.min(B.thumbMax, near.filter(v => v.pose === "thumb").length * B.fx.thumb); if (u.pink) n += Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.pinkN) || 0));
-  const soon = !!u.hat && s.round < (u.hat.ready || 0); if (u.hat) n += soon ? -u.hat.early : u.hat.later || 0; // 明年壹定帽：前幾回合還沒做好，推得到 0
+  const near = bdUp(s).filter(v => v !== u && bdDist(u, v) === 1); n += Math.min(B.thumbMax, near.filter(v => v.pose === "thumb").length * B.fx.thumb); n += bdHatPush(s, u);
+  const soon = !!u.hat && s.round < (u.hat.ready || 0); // 明年壹定帽：前幾回合還沒做好，推得到 0
   if (big) n *= 2;
   if (tr.kind === "shell" && !f.known && !f.wet) n = Math.ceil(n / 2);
   if (tr.kind === "thick" && !f.thinned && !f.wet) n -= tr.n;
@@ -357,9 +359,10 @@ export function bdAct(s, who, id, a) {
 }
 // 固定位置的動作（畫面的六格）：1 推／看懂　2 心情的本事／說話　3 撞開　4 帽子的招（沒有就是看看）　5 手上的東西（還給牠；還不能還就遞給隊友）　6 扶起。
 // 每隻會的都看得到，不會被藏起來：會三招的那隻第 5 格給招，第 6 格「扶起、手上的東西」合成壹格（aid）。沒有主動本事的第 2 格是 trait（只寫牠壹直有的本事，不是按鈕）
+// 帽子壞了：招的鈕留在原位不能按，寫「帽子壞了」，不要直接不見（bdOptions 的 broke）
 export function bdSlots(u) {
   if (u.kind === "you") return ["look", "talk", "shove", "see", "hold", "help"];
-  const own = [u.gift === "calm" ? "calm" : u.gift === "cheer" ? "cheer" : null, u.hat.tentacle ? "big" : null, u.hat.rally ? "rally" : null, u.hat.cap ? "cap" : null, u.hat.lamp ? "lamp" : null, u.hat.encore ? "encore" : null, u.hat.seeds ? "seeds" : null, u.hat.ask ? "ask" : null].filter(Boolean);
+  const own = [u.gift === "calm" ? "calm" : u.gift === "cheer" ? "cheer" : null].filter(Boolean).concat(Object.keys(HAT_ACTS).filter(k => (hatOut(u) ? crewHat(u.look.帽子) : u.hat)[HAT_ACTS[k][0]]));
   return ["push", own[0] || "trait", "shove", own[1] || "see", own[2] || "hold", own[2] ? "aid" : "help"];
 }
 // 背包裡、這場才有的，每壹樣現在能不能用、能用在誰身上、哪幾格：[{ item, got 哪來的（box 寶箱、hat 廚師帽、空的是自己帶的）, ok, why, tos: [隊員 id], cells: [[x, y]] }]
@@ -370,7 +373,14 @@ export function bdItems(s, who, id = "you") {
     if (it.aim === "cell") { for (let y = 0; y < s.map.length; y++) for (let x = 0; x < s.map[y].length; x++) if (bdDist(u, { x, y }) <= bdB().item.range) { const r = go({ x, y }); if (r.ok) out.cells.push([x, y]); else if (!out.why) out.why = r.why; } out.ok = out.cells.length > 0; return out; }
     for (const v of bdUs(s)) { const r = go({ to: v.id }); if (r.ok) out.tos.push(v.id); else if (!out.why || out.why === BD_TEXT.why.none) out.why = r.why; } out.ok = out.tos.length > 0; return out; });
 }
-// 回傳 [{ k, ok, why, to, many 還有別的對象, dmg… 結果, tip 還有什麼沒說 }]，順序永遠壹樣
+// 不是帽子的招，但是帽子有幫忙：p 成功率加幾 %、n 推多幾點、re 沒過會重擲。都沒有就是 null
+function bdHatAid(s, who, u, o) {
+  const f = o.to ? bdGet(s, o.to) : null, a = {}; if (!o.ok) return null;
+  if (o.k === "push") a.n = bdHatPush(s, u);
+  if (["look", "talk", "use"].includes(o.k) && o.chance < 100) { a.p = bdBest(s, who, "skill", true) + (o.k === "talk" ? (bdPlayer(s, who).sorry || 0) - (f && f.known ? 0 : bdBest(s, who, "blurt", true)) : 0); a.re = bdUs(s).some(v => v.owner === who && !v.down && v.left.reroll > 0); }
+  return a.n || a.p || a.re ? a : null;
+}
+// 回傳 [{ k, ok, why, to, many 還有別的對象, dmg… 結果, tip 還有什麼沒說, hat 這是帽子給的招, broke 帽子壞了, aid 帽子幫了多少 }]，順序永遠壹樣
 export function bdOptions(s, who, id, focus = null) {
   const u = bdGet(s, id); if (!u) return [];
   const T = u.side === "us" ? s.units.filter(v => !v.gone && v !== u) : [];
@@ -388,7 +398,8 @@ export function bdOptions(s, who, id, focus = null) {
   };
   const hold = () => { const use = one("use"); if (use.ok) return use; const give = one("give"); if (give.ok) return Object.assign(give, { tip: use.why }); const p = bdPlayer(s, who); // 手上沒有這場的東西：這壹格換成背包裡的道具
     if (u.kind === "you" && p && p.bag.length + (p.found || []).length && !s.things.some(t => t.held === u.id)) { const l = bdItems(s, who, id), hit = l.find(x => x.ok); return { k: "item", ok: !!hit, why: hit ? "" : s.mode === "turn" && u.acted ? BD_TEXT.why.used : BD_TEXT.why.later, n: l.length, to: null }; } return use; };
-  return bdSlots(u).map(k => { if (k === "trait") return { k, ok: false, why: "", info: true }; if (k === "hold") return hold(); if (k === "aid") { const a = one("help"); return a.ok || !s.things.some(t => t.held === u.id) ? a : hold(); } return one(k); });
+  const mark = x => { if (HAT_ACTS[x.k]) x.hat = true; if (x.hat && hatOut(u)) Object.assign(x, { ok: false, why: BD_TEXT.why.hatout, broke: true }); const aid = bdHatAid(s, who, u, x); if (aid) x.aid = aid; return x; };
+  return bdSlots(u).map(k => { if (k === "trait") return { k, ok: false, why: "", info: true }; if (k === "hold") return hold(); if (k === "aid") { const a = one("help"); return a.ok || !s.things.some(t => t.held === u.id) ? a : hold(); } return one(k); }).map(mark);
 }
 
 // ---------- 牠們的回合 ----------
