@@ -61,3 +61,6 @@
 @media (max-width: 500px) { /* 打字的時候鍵盤會蓋住下半，框貼著上面 */
   .lbp-veil.lbp-is-ask { place-items: start center; } .lbp-stage { padding: 16px 8px 10px; } .lbp-stage .lbp-one.me { flex-grow: 1.75; --sign: 32px; } .lbp-body { padding: 12px 14px 14px; }
 }
+@media (max-width: 500px) and (max-height: 700px) { /* 矮的手機：鍵盤大約 280～300 高，上面那排縮矮，「送出」才不會被蓋住 */
+  .lbp-is-ask .lbp-stage { padding: 6px 8px 6px; } .lbp-is-ask .lbp-stage .lbp-one.me .lbp-frog { width: 62%; } .lbp-is-ask .lbp-body { padding: 8px 14px 12px; } .lbp-is-ask .lbp-note { margin-bottom: 6px; } .lbp-is-ask .lbp-msg { margin-top: 2px; } .lbp-is-ask .lbp-bs { margin-top: 4px; }
+}

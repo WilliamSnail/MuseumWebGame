@@ -13,7 +13,7 @@ import { cellarDeep } from "../cellar/items.js";
 import { NUM } from "../core/config.js";
 import { CATS, CORE_TOTAL, allOpts, asList, codexCount, describePepe, fromKey, hallItem, hallScore, isFree, madeHas, madeNow, normKey, parsePillowKey, progressEvents, todayStr, wornGear } from "../core/logic_base.js";
 import { showPosters } from "../story/themeshow.js";
-import { hatGot, hatTake } from "./hatcraft.js";
+import { hatDownHas, hatGot, hatTake } from "./hatcraft.js";
 
 export const SOCIAL = {
   visitInsp: 2,     // 館友今天第一次來參觀，展廳主人拿幾點靈感
@@ -144,14 +144,14 @@ export function giftCount(P, kind, key) {
   if (kind === "repaired") return Math.max(0, (P.repaired || {})[key] || 0);
   return 0;
 }
-// 這一種現在用在哪裡：展台（P.hall）、每週特展（P.weekly.slots）、正在走的地下（現在這位的 P.cellar.run，和不在場那幾位的 cellarRun，決定 0018）
+// 這一種現在用在哪裡：展台（P.hall）、每週特展（P.weekly.slots）、正在走的地下（現在這位的 P.cellar.run，和不在場那幾位的 cellarRun，決定 0018；還沒走完的那場帶的帽子，hatcraft.js 的 hatDown）
 export function giftUses(P, kind, key) {
   const same = s => !!s && s.kind === kind && s.key === key;
   const runs = [P.cellar && P.cellar.run].concat(asList(P.visitors).map(v => v && v.cellarRun)).filter(Boolean);
   return {
     hall: asList(P.hall).filter(same).length,
     weekly: asList(P.weekly && P.weekly.slots).filter(same).length,
-    cellar: kind === "pepe" ? runs.filter(r => asList(r.team).includes(key)).length : 0,
+    cellar: kind === "pepe" ? runs.filter(r => asList(r.team).includes(key)).length + (hatDownHas(P, key, todayStr()) ? 1 : 0) : 0,
   };
 }
 // 能不能送。item：{ kind, key }。回傳 { ok: true, count, perfect（送出去的那隻是不是完美作品）, last（是不是最後壹隻） } 或 { ok: false, code, reason }
