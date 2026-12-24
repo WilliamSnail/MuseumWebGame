@@ -11,7 +11,10 @@ assert.strictEqual(q({ idleMin: 30 }), true, "30 分鐘沒人用就關");
 assert.strictEqual(q({ idleMin: 60, pages: 1 }), false, "有頁面開著，先不關");
 assert.strictEqual(q({ idleMin: 180, pages: 1 }), true, "忘了關的分頁，三小時後也關");
 assert.strictEqual(q({ idleMin: 999, port: 5173 }), false, "人自己開的 5173 不關");
-assert.strictEqual(q({ idleMin: 999, keep: true }), false, "npm run local 開的不關");
+assert.strictEqual(q({ idleMin: 999, keep: true }), false, "環境變數說不要關就不關");
+assert.strictEqual(q({ idleMin: 119, limit: 120, local: true }), false, "npm run local 開的：兩小時內不收");
+assert.strictEqual(q({ idleMin: 120, limit: 120, local: true, port: 5173 }), true, "兩小時沒人用整套收掉");
+assert.strictEqual(q({ idleMin: 200, limit: 120, local: true, pages: 1 }), false, "有頁面開著等兩倍");
 
 // 從程式清單認出本機網頁
 const v = "E:\\MuseumWebGame\\wt\\alpha\\node_modules\\.bin\\\\..\\vite\\bin\\vite.js";
