@@ -102,7 +102,9 @@ export function bdReach(s, u) {
 }
 
 // ---------- 體力、理智 ----------
-function bdOver(s, over, how, ev, way = null) { if (s.over) return; s.over = over; s.how = how; if (way != null) s.way = way; ev.push({ t: "over", over, how, way: s.way }); }
+// 牠安靜的那壹刻還在場的真人：限時活動算幾個人看這個（後來先上去的也算走完了）
+const bdThere = s => { if (!s.there) s.there = s.players.filter(p => !p.npc && !p.away).map(p => p.id); };
+function bdOver(s, over, how, ev, way = null) { if (s.over) return; if (over === "win") bdThere(s); s.over = over; s.how = how; if (way != null) s.way = way; ev.push({ t: "over", over, how, way: s.way }); }
 // 這個人的佩佩裡，某樣帽子本事最好的那頂（蹲著的也算，除非 up）
 const bdBest = (s, who, k, up = false) => Math.max(0, ...bdUs(s).filter(u => u.owner === who && !(up && u.down)).map(u => (u.hat && u.hat[k]) || 0));
 export function bdSan(s, who, n, ev, why) {
@@ -198,7 +200,7 @@ function bdWin(s, i, ev) {
   const w = s.ways[i]; (w && w.okMark || []).forEach(m => s.marks.push(m)); if (w && w.ok) ev.push({ t: "text", k: "ok", way: i });
   s.way = i < 0 ? null : i; s.how = w ? w.kind : "push"; s.shade = null;
   bdFoes(s).forEach(f => { f.intent = null; f.mark = null; f.quiet = true; });
-  bdRest(s, ev);
+  bdRest(s, ev); bdThere(s);
   if (!s.goalAt) { bdOver(s, "win", s.how, ev, s.way); return; }
   s.mode = "walk"; s.settled = true; s.units.forEach(u => { u.moved = u.acted = u.bumped = false; }); ev.push({ t: "mode", mode: "walk" });
 }
