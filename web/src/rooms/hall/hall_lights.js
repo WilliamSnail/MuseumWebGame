@@ -16,9 +16,11 @@ export function lightsDue(params, more) {
   if (more === 1) load().catch(() => {}); // 再壹件就成立：先載好
   if (due) later(soon, 60); // 重畫會把還沒到時間的 later 全部取消，所以每次畫好都重新排，不能記「已經在等了」（記了就永遠不演，12-24）
 }
-function soon() {
+function soon(shut) { // shut：剛剛有大格子蓋著。關掉以後展廳會再重畫壹次，等它畫完，不然燈剛亮牆就換掉了
   if (!due || UI.screen !== "hall" || !$(".xh.me")) { due = null; return; }
-  if (covered()) { later(soon, 300); return; }
+  if (covered()) { later(() => soon(true), 300); return; }
+  if (shut === true) { later(soon, 350); return; }
   shown.add(due); due = null;
-  flyShow(load, x => { const wall = $(".xh.me .xh-wall"), flag = wall && $(".xh-flag.on", wall); return flag ? x.lightsPlay(wall, [...$$(".xh-p.full", wall)], flag, { lamp: () => snd("click"), flag: () => snd("unlock") }) : null; });
+  const find = () => { const wall = $(".xh.me .xh-wall"), flag = wall && $(".xh-flag.on", wall); return flag ? { wall, flag, peds: [...$$(".xh-p.full", wall)] } : null; }; // 要亮的那壹刻才找：載入的時候牆可能換過
+  flyShow(load, x => x.lightsPlay(find, { lamp: () => snd("click"), flag: () => snd("unlock") }));
 }

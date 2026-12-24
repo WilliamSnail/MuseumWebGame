@@ -10,4 +10,5 @@ assert.ok(how.includes('import("../../fx/lights_3d.js")') && !/from "[^"]*(three
 assert.ok(/covered\(\)/.test(how) && /UI\.screen !== "hall"/.test(how), "大格子開著等它關；離開展廳就算了"); assert.ok(/!wall\.isConnected\) \{ S\.end\(\)/.test(fx) && /linear\); S\.end\(\)/.test(fx), "牆重畫、演完都要收");
 assert.equal((ui.match(/themeTurn\(old\.theme, hallScore\(P\)\.theme\)/g) || []).length, 2, "在展廳放、從別的地方擺過來，兩條路都要"); assert.ok(/\.gl-over \{[^}]*pointer-events: none/.test(fxcss), "不擋按鈕");
 assert.ok(/if \(due\) later\(soon, \d+\);/.test(how), "每次重畫都要重新排：重畫會取消 later");
+assert.ok(/if \(shut === true\) \{ later\(soon, 350\)/.test(how) && /await matsReady\(\); const o = find\(\)/.test(fx), "大格子關掉會再重畫：等它畫完，要亮的那一刻才找牆");
 console.log("hall_lights ok");

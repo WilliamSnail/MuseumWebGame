@@ -1,6 +1,6 @@
 // ================================================================
 //  展廳主題成立的燈（three.js，12-24）：整面牆暗下來，銅燈從左到右壹盞壹盞亮、照在作品上，最後大旗亮起來，牆恢復原樣。
-//    lightsPlay(牆, [展台元件], 大旗元件, { lamp 亮壹盞叫壹次, flag 大旗亮的時候叫 })
+//    lightsPlay(找東西的函式, { lamp 亮壹盞叫壹次, flag 大旗亮的時候叫 })
 //  暗、光柱、灰塵是同壹張面壹次算完（幾盞都只畫壹次）；燈是立體的，材質從 gl_mats.js。
 //  什麼時候演在 rooms/hall/hall_lights.js。只能用 import() 載入。
 // ================================================================
@@ -41,8 +41,8 @@ function lamp() {
   g.rotation.x = TILT; return { g, bulb };
 }
 
-export async function lightsPlay(wall, peds, flagEl, { lamp: click = () => {}, flag: ring = () => {} } = {}) {
-  await matsReady(); if (!wall.isConnected || !peds.length || document.querySelector(".gl-over")) return false;
+export async function lightsPlay(find, { lamp: click = () => {}, flag: ring = () => {} } = {}) {
+  await matsReady(); const o = find(); if (!o) return false; const { wall, peds, flag: flagEl } = o; if (!peds.length || document.querySelector(".gl-over")) return false;
   const S = overlayScene(wall, wall.clientLeft, wall.clientTop, { ambient: 0.5, sun: 2.2 }); if (!S) return false;
   const { scene, st } = S, W = wall.clientWidth, H = wall.clientHeight, b = wall.getBoundingClientRect(), n = peds.length; scene.environment = roomLight(); scene.environmentIntensity = 0.9;
   const at = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - b.left, y: r.top + r.height / 2 - b.top, w: r.width, h: r.height, top: r.top - b.top, bottom: r.bottom - b.top }; };
