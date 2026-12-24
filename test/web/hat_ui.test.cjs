@@ -58,7 +58,7 @@ Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panel
     const css = read("web/src/css/core/hat.css"); for (const k of ["tiny", "small", "body", "head"]) assert.ok(css.includes(`--hat-${k}: var(--type-${k}, `)); assert.ok(!/(font|font-size):[^;]*var\(--(type|serif2)/.test(css));
   });
   T("兩隻都有名字：沒挑留哪個就不能換，換一頂要重挑", () => {
-    const ui = read("web/src/core/ui_hat.js"); for (const t of ["if (!pick || (pick.names && keep == null)) return;", "pick = x; keep = null;", "go.disabled = !pick || wait"]) assert.ok(ui.includes(t), t);
+    const ui = read("web/src/core/ui_hat.js"); for (const t of ["if (!pick || pick.why || (pick.names && keep == null)) return;", "pick = x; keep = null;", "go.disabled = !pick || wait || !!pick.why"]) assert.ok(ui.includes(t), t);
   });
   T("背包：沒打開什麼都不畫；壞的排前面；多的收起來；修好傳用哪壹種；沒有帽子寫去哪裡造", () => {
     const o = { redraw() {}, toCraft() {}, toWorn() {} }, rows = [100, 0, 45, 100, 100, 100, 100, 30].map((d, i) => ({ id: i + 1, hat: "皇冠", d, on: null, never: false })), base = { cloth: 2, clasp: 1, make: 50, mend: 1, worn: 0, wornOut: 0 };
