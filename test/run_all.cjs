@@ -203,6 +203,7 @@ const STEPS = [
   ["新的地下：樓梯口的帽盒", ["test/cellar/hatbox.test.cjs", "test/cellar/hat_wear.test.cjs"]],
   ["新的地下一起下去：同時動、倒數、離開、旅客自己動（決定 0211）", ["test/cellar/board_party.test.cjs"]],
   ["地下的道具：六種真的有用、每日發放、背包不會爆（決定 0208）", ["test/cellar/items.test.cjs"]],
+  ["自己挑幾份、活動送的：換幾次都不會多、滿了不能挑、壹場活動壹次、籌碼莊家出（決定 0235）", ["test/cellar/treat.test.cjs"]],
   ["分段配樂：換段對在拍子上、檔案夠長、停得掉（12-22）", ["test/web/fx_stages.test.cjs"]],
   ["地下常設房：打包跟上、每間走得通（決定 0207）", ["test/tools/cellar_pack.test.cjs"]],
    ["兩個人一起做：誰在做什麼、會不會改到同一個檔（翊文 12-22）", ["test/tools/team.test.cjs"]],

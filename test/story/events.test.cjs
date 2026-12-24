@@ -14,20 +14,20 @@ const list = () => G.eventsFromWeeks({ "2026-W46": J(WEEK) });
 const first = () => list()[0];
 
 // ---------- 一起下去：看出發，不看走完（翊文 12-24） ----------
-T("活動 20:00～23:30：裡面出發就有，外面出發就沒有；隔天才補算也照出發算；編號壞掉當作沒有活動", () => {
-  const ev = G.eventsFromWeeks({ "2026-W46": { start: "2026-11-09", events: [Object.assign({}, RAW, { to: "23:30" })] } }), D = "2026-11-11", want = 2 * G.NUM.cellarPay.mate * G.NUM.events.coopBoost.mult;
+T("活動 20:00～23:30：裡面出發就有送，外面出發就沒有；隔天才補算也照出發算；編號壞掉當作沒有活動", () => {
+  const ev = G.eventsFromWeeks({ "2026-W46": { start: "2026-11-09", events: [Object.assign({}, RAW, { to: "23:30" })] } }), D = "2026-11-11", B = G.NUM.events.coopBoost;
   const F1 = Object.values(G.SCENE_FLOORS)[1] || Object.values(G.SCENE_FLOORS)[0];
-  const mate = (id, day = D) => { const P = G.newProfile("challenge"), g = G.crateSettle(P, F1, { id, over: "win", how: "calm", players: 3, used: [], found: [], marks: [] }, { day, when: "base", boost: G.eventRunOf(G.eventLive(ev, "coopBoost", G.bpRunAt(id))) }); return (g.insp.find(x => x.why === "mate") || { n: 0 }).n; };
-  const at = (d, hm) => G.bpRunId("p1", tw(d, hm)), base = 2 * G.NUM.cellarPay.mate;
-  assert.strictEqual(mate(at(D, "23:20")), want, "23:20 出發，23:35 才走完：有");
-  assert.strictEqual(mate(at(D, "19:50")), base, "19:50 出發，20:10 走完：沒有");
-  assert.strictEqual(mate(at(D, "23:20"), "2026-11-12"), want, "斷線，隔天才補算：有");
-  assert.strictEqual(mate(at(D, "23:30")), base, "23:30 整出發：沒有");
-  for (const bad of ["", "p1", "p1:", "p1:abc", "p1:123", undefined, null, 5, {}]) assert.strictEqual(G.bpRunAt(bad), null, String(bad)); assert.strictEqual(mate("壞掉的"), base);
+  const gift = (id, day = D) => { const P = G.newProfile("challenge"), g = G.crateSettle(P, F1, { id, over: "win", how: "calm", players: 3, crew: ["乙", "丙"], used: [], found: [], marks: [] }, { day, when: "base", boost: G.eventRunOf(G.eventLive(ev, "coopBoost", G.bpRunAt(id))) }), m = g.insp.find(x => x.why === "mate"); assert.strictEqual(m && m.n, 2 * G.NUM.cellarPay.mate, "平常「有人壹起」那份不變"); return g.gift && g.gift.chips; };
+  const at = (d, hm) => G.bpRunId("p1", tw(d, hm));
+  assert.strictEqual(gift(at(D, "23:20")), B.chips, "23:20 出發，23:35 才走完：有");
+  assert.strictEqual(gift(at(D, "19:50")), null, "19:50 出發，20:10 走完：沒有");
+  assert.strictEqual(gift(at(D, "23:20"), "2026-11-12"), B.chips, "斷線，隔天才補算：有");
+  assert.strictEqual(gift(at(D, "23:30")), null, "23:30 整出發：沒有");
+  for (const bad of ["", "p1", "p1:", "p1:abc", "p1:123", undefined, null, 5, {}]) assert.strictEqual(G.bpRunAt(bad), null, String(bad)); assert.strictEqual(gift("壞掉的"), null);
 });
 T("編號、查活動的時間，兩邊都用同一支（改了格式才不會查不到）", () => {
   const read = f => require("fs").readFileSync(require("path").join(__dirname, "..", "..", f), "utf8");
-  assert.ok(/bpRunId\(pid, t\)/.test(read("functions/coop/board.js"))); assert.ok(/liveEvent\("coopBoost", bpRunAt\(id\)\)/.test(read("web/src/rooms/cellar/crate_ui.js"))); assert.strictEqual(G.bpRunAt(G.bpRunId("-Oab_c:1", 1798000000000)), 1798000000000);
+  assert.ok(/bpRunId\(pid, t\)/.test(read("functions/coop/board.js"))); const ui = read("web/src/rooms/cellar/crate_ui.js"); assert.ok(/tonight\(bpRunAt\(id\)\)/.test(ui) && /liveEvent\("coopBoost", at\)/.test(ui), "壹起下去"); assert.ok(/liveEvent\("trialBoost", bpRunAt\(id\)\)/.test(ui), "兩個人的試煉也看出發"); assert.ok(/eventLive\(eventsFromWeeks\(EVENT_WEEKS\), "coopBoost", t\)/.test(read("functions/coop/gift.js")), "伺服器給籌碼也看出發"); assert.strictEqual(G.bpRunAt(G.bpRunId("-Oab_c:1", 1798000000000)), 1798000000000);
 });
 
 // ---------- 時間 ----------
@@ -301,7 +301,7 @@ T("開跑通知（決定 0045）：進行中才跳、跳過的不再跳、快結
   assert.strictEqual(G.eventsToNotify(list, at("20:00"), null).length, 1, "沒有紀錄");
   assert.strictEqual(G.eventsToNotify(null, at("20:00"), []).length, 0);
   const text = G.eventNoticeText(list[0]);
-  assert.ok(text.includes("加班夜") && text.includes("×1.5"), text);
+  assert.ok(text.includes("加班夜") && text.includes(G.coopBoostText()), text);
 });
 
 (async () => {
