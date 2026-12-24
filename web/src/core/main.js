@@ -88,6 +88,7 @@ import "../css/core/hat.css"; // 帽子的共用零件：吊牌、修好、換�
 import "../css/core/swap.css"; // 畫面交換的動畫（12-24，core/ui_swap.js）
 import "../css/core/foil.css"; // 閃卡（12-24，core/ui_foil.js）；要在 onescreen 之後
 import "../css/rooms/codex.css"; // 圖鑑室照大小換排法（12-24）；要在 onescreen、foil 之後
+import "../css/rooms/codex_wall.css"; // 圖鑑的牆：壹種長相壹格（12-24，字首 cxw-）；要在 codex.css 之後
 import "../css/rooms/gallery_book.css"; // 館藏名冊（rooms/gallery/gallery_book.js）
 import "../css/rooms/gallery_wall.css"; import "../css/rooms/gallery_bid.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
 import "../css/rooms/hall.css"; // 展廳（12-23，rooms/hall/）

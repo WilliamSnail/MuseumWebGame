@@ -48,7 +48,7 @@ export async function seedCodex(P, kind) {
   let at = mk("開心", "綠", "皇冠", 1); P.pepes[at].nm = "小綠";
   if (kind === "stack") { mk("開心", "綠", "皇冠", 1); }
   if (kind === "open") { const k = mk("開心", "綠", "棒球帽"); P.injured = Object.assign({}, P.injured, { [k]: "2099-01-01" }); }
-  if (kind !== "open") UI.codexFilter = { 心情: "開心", 顏色: "綠", 稀有度: "稀有" };
+  if (kind !== "open") UI.codexFilter = { 心情: "開心", 顏色: "綠" };
   if (kind === "away" || kind === "swapped") { const r = swapHat(P, at, "棒球帽", {}); if (kind === "swapped") at = r.key; }
   return at;
 }
