@@ -20,7 +20,7 @@ export function openHatNews(n, onClose) {
   m.surface.replaceChildren(h("article", { class: "nb-sheet na-sheet hatnews-p" }, h("i", { class: "nb-pin l", "aria-hidden": "true" }), h("i", { class: "nb-pin r", "aria-hidden": "true" }),
     h("h3", null, "帽子變成壹頂壹頂的了"),
     h("div", { class: "hatnews-g" }, h("div", { class: "hatnews-h", "aria-hidden": "true" }, hats.slice(0, SHOW).map(x => hatPic(x)), more > 0 ? h("i", null, `還有 ${more} 頂`) : null),
-      h("p", null, h("b", null, `送你 ${n} 頂`), h("span", null, `解開過的都在，每種送 ${NUM.hats.start} 頂`))),
+      h("p", null, h("b", null, `送你 ${n} 頂`), h("span", null, `解開過的都在。鴨舌帽以外，每種送 ${NUM.hats.start} 頂`))),
     h("ul", null,
       row(hatTag(45, { short: true }), `做壹隻磨 ${NUM.hats.make}%，下地下也會磨。自己造的壞了`, h("b", null, "不會不見"), "，用帽布修好。"),
       row(toHead(hats[0]), "佩佩頭上的可以拿下來，換給別隻戴。"),

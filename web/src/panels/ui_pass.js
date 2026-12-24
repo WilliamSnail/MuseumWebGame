@@ -28,7 +28,7 @@ import { capsContext, capsTick } from "./ui_caps.js";
 import { bagRows, casePane } from "./ui_story.js";
 import { gearCard } from "./ui_shop.js";
 import { posterWall } from "./ui_themeshow.js";
-import { hatsPane } from "./ui_pass_hats.js"; import { hatList, mendHat } from "../../../shared/social/hatcraft.js"; import { capOut } from "../../../shared/social/caps.js"; import { HAT_LAST, hatSay } from "../core/ui_hat.js";
+import { hatsPane } from "./ui_pass_hats.js"; import { hatCapText, hatList, mendHat } from "../../../shared/social/hatcraft.js"; import { capOut } from "../../../shared/social/caps.js"; import { HAT_LAST, hatSay } from "../core/ui_hat.js";
 
 const sec = (title, ...kids) => h("section", { class: "sp-sec" }, title ? h("h3", null, title) : null, ...kids);
 const secT = (title, tip, ...kids) => { const el = sec(title, ...kids); const t = el.querySelector("h3"); if (t && PASS_TIPS[tip]) tipOn(t, PASS_TIPS[tip]); return el; }; // 帶說明牌的區塊（滑鼠移到標題、手機長按）
@@ -326,7 +326,7 @@ export function openPass(o = {}) {
       h("div", { class: "sg-item-body" }, h("b", null, c.name),
         c.own ? [h("small", { class: "sg-item-desc" }, c.desc), c.fx.length ? h("small", { class: "cap-fx" }, "在地下：" + c.fx.join("；")) : null, v.free ? null : NUM.hats.open ? capHatRow(c) : capLeftRow(c)]
           : [h("small", { class: "sg-item-desc" }, c.how), capSteps(c)])))),
-    h("p", { class: "sp-note" }, NUM.hats.open ? "靠買賣股票，或去地下收藏庫拿，每頂拿法不同。這九頂也會磨損，不能修：手上和頭上的都壞了，才能再拿壹頂。帽子的本事只在地下有用。" : "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份。帽子的本事只在地下有用。"));
+    h("p", { class: "sp-note" }, NUM.hats.open ? "靠買賣股票，或去地下收藏庫拿，每頂拿法不同。這九頂也" + hatCapText() + "。帽子的本事只在地下有用。" : "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份。帽子的本事只在地下有用。"));
   // 帽布、帽扣、手上的帽子（決定 0231）：總開關關著、自由模式時 v.hats 是 null，什麼都不畫
   const hatsSec = v => hatsPane(v.hats, { redraw: draw, onMend: mendOne, toCraft: leave(() => navTo("workshop")) });
   const mendOne = (r, pay) => { const x = mendHat(P, r.id, r.on, pay === "button" ? "clasp" : "cloth"); if (!x.ok) { note(x.reason, "bad"); return; } snd("unlock"); note(`${r.hat}修好了`, "good"); persist(); draw(); };

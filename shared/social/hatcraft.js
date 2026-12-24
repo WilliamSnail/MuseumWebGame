@@ -37,6 +37,7 @@
 //  hatNeed(P, hat)           造壹頂要什麼 { cloth, clasp, swap 幾個帽扣用帽布抵, ok, why }；不能造的回 null
 //  hatNeedText(hat)          配方的字
 //  hatMendText()             壞了要去哪裡修、要多少（壞掉的那壹刻都寫這句，不要各寫各的）
+//  hatCapText()              九頂鴨舌帽的規則（館友證、拿到的卡片都寫這句）
 //  hatMadeText(hat, to, last)  做完壹隻，這頂剩多少、還能不能再做
 //  craftHat(P, hat)          造壹頂 { ok, reason, id, paid }
 //  mendHat(P, id, on, by)    修壹頂 { ok, reason, hat, id, from, paid }。頭上沒有編號的（id 0）要給 on（長相）
@@ -168,6 +169,7 @@ export function hatNeedText(hat) {
   if (!r) return "";
   return `帽布 ${r.cloth}` + (r.clasp ? `、帽扣 ${r.clasp}（沒有帽扣：共帽布 ${r.cloth + NUM.hats.claspCloth * r.clasp}）` : "");
 }
+export const hatCapText = () => "會磨損，不能修：手上和頭上的都壞了，才能再拿壹頂";
 export const hatMendText = () => `手作坊、選隊員的時候都能修，壹頂帽布 ${NUM.hats.mend}，補滿`;
 export function hatMadeText(hat, to, last) {
   if (last) return "剩最後壹次。";

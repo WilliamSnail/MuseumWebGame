@@ -21,6 +21,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
 import { capOut } from "../../../shared/social/caps.js";
+import { hatWhy, isCapMat } from "../../../shared/social/hatcraft.js";
 import { addDays } from "../../../shared/core/logic_base.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
@@ -77,7 +78,7 @@ export function useNow(id, close) {
   else if (it.kind === "mat") note(`材料換成「${it.name}」了（剩 ${stockOf(P, it.opt)} 份）：挑壹隻要印的，按「做」。`, "good");
   snd("click");
   go(t.room, t.params);
-  if (it.kind === "part") { const out = capOut(P, it.opt); note(out || `「${it.name}」選好了：按「做」就戴著它做壹隻。`, out ? "bad" : "good"); } // go 會把擲到一半的那隻先做好，材料可能剛用掉：進去了再看
+  if (it.kind === "part") { const out = isCapMat(it.opt) ? capOut(P, it.opt) : hatWhy(P, it.opt); /* 手上沒有就說要什麼才造得出來 */ note(out || `「${it.name}」選好了：按「做」就戴著它做壹隻。`, out ? "bad" : "good"); } // go 會把擲到一半的那隻先做好，材料可能剛用掉：進去了再看
 }
 const useBtn = (id, close) => btn([SIGNIN_TEXT.useNow, " ", h("span", { "aria-hidden": "true" }, "→")], () => useNow(id, close), "primary small sg-use");
 
