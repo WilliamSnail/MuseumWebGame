@@ -199,7 +199,7 @@ export async function holdRun(nowMs) {
         if (!casHoldNow(casWalletFix(parse(d), day))) continue;
         const m = await memberOf(d.id);
         if (m) { await playCore({ uid: d.id, nick: m.nick || "" }, null, {}, () => ({ ok: true })); add++; }
-      } catch (e) { console.warn("copyTick 補登記", d.id, e && e.message); }
+      } catch (e) { console.warn("copyTick 補登記", ref.id, e && e.message); }
     }
   }
   for (const d of ks.docs) { try { await playCore({ uid: d.id, nick: (d.data() || {}).nick || "" }, null, {}, () => ({ ok: true })); n++; } catch (e) { console.warn("copyTick 留倉", d.id, e && e.message); } }
