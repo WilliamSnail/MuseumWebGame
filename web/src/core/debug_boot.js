@@ -167,7 +167,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       UI.crateLend = { 1: { wisps: { a: w("小花", ks[0], 0), b: w("八個字的館友名", ks[1], 1) } }, 2: { wisps: { a: w("小花", ks[2], 2), b: w("八個字的館友名", ks[3], 3) } } };
       UI.crateLoan = arg !== "lend"; UI.crateShow = { lend: "ask", lentgo: "board" }[arg] || ""; go("crate", {}, { action: false }); return;
     }
-    // #crate:hang 掛畫間：佩佩站在拉桿旁邊、牠在影子裡；後面加 :armed 拉了還沒掉、:down 掉下來以後、:both 旁邊也有牠（鈕可以換）、:us 你站在影子裡
+    // #crate:hang 掛畫間：佩佩站在拉桿旁邊、牠在影子裡；後面加 :armed 拉了還沒掉、:down 掉下來以後、:both 旁邊也有牠（鈕可以換）、:us 你站在影子裡、:far 選的那隻沒站在拉桿旁邊
     // #crate:b4-stacks、:b1-lost、:b2-turn 還沒做規則的大機關房間（樣圖）；後面加 :1 是用過以後
     if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (arg === "hang") { await R.openHang(extra, () => { UI.crateShow = "r-3h"; go("crate", {}, { action: false }); }); return; } if (R.isMachineRoom(arg)) { await R.openMachineRoom(arg, !!extra, () => { UI.crateShow = arg; go("crate", {}, { action: false }); }); return; } }
     if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
