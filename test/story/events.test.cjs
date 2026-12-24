@@ -27,7 +27,16 @@ T("活動 20:00～23:30：裡面出發就有送，外面出發就沒有；隔天
 });
 T("編號、查活動的時間，兩邊都用同一支（改了格式才不會查不到）", () => {
   const read = f => require("fs").readFileSync(require("path").join(__dirname, "..", "..", f), "utf8");
-  assert.ok(/bpRunId\(pid, t\)/.test(read("functions/coop/board.js"))); const ui = read("web/src/rooms/cellar/crate_ui.js"); assert.ok(/tonight\(bpRunAt\(id\)\)/.test(ui) && /liveEvent\("coopBoost", at\)/.test(ui), "壹起下去"); assert.ok(/liveEvent\("trialBoost", bpRunAt\(id\)\)/.test(ui), "兩個人的試煉也看出發"); assert.ok(/eventLive\(eventsFromWeeks\(EVENT_WEEKS\), "coopBoost", t\)/.test(read("functions/coop/gift.js")), "伺服器給籌碼也看出發"); assert.strictEqual(G.bpRunAt(G.bpRunId("-Oab_c:1", 1798000000000)), 1798000000000);
+  assert.ok(/bpRunId\(pid, t\)/.test(read("functions/coop/board.js"))); const ui = read("web/src/rooms/cellar/crate_ui.js"), srv = read("functions/coop/gift.js");
+  assert.ok(/tonight\(String\(id\)\)/.test(ui) && /runEvent\(start, \["coopBoost"\]\)/.test(ui), "壹起下去"); assert.ok(/runEvent\(id \|\| nowMs\(\), \["trialBoost"\]\)/.test(ui), "兩個人的試煉也看出發"); assert.ok(/bpEvent\([^;]*\["coopBoost"\]\)/.test(srv), "伺服器給籌碼也看出發");
+  for (const x of [ui, srv]) assert.ok(!/liveEvent\(|eventLive\(/.test(x), "地下這兩支不自己查時間，都問 bpEvent"); assert.strictEqual(G.bpRunAt(G.bpRunId("-Oab_c:1", 1798000000000)), 1798000000000);
+});
+
+T("這場算不算活動（bpEvent）：編號和進場時間都問得到，看出發；不是那種活動、不知道幾點就沒有", () => {
+  const D = "2026-11-11", ev = G.eventsFromWeeks({ "2026-W46": { start: "2026-11-09", events: [Object.assign({}, RAW, { to: "23:30" })] } }), on = tw(D, "23:20"), off = tw(D, "23:30"), id = t => G.bpRunId("p1", t), ask = (x, k = ["coopBoost"]) => { const e = G.bpEvent(ev, x, k); return e && e.kind; };
+  assert.strictEqual(ask(id(on)), "coopBoost"); assert.strictEqual(ask(on), "coopBoost", "自己下去的給時間"); assert.strictEqual(ask(id(off)), null); assert.strictEqual(ask(off), null);
+  assert.strictEqual(ask(on, ["cellarChips"]), null, "別種活動不算"); assert.strictEqual(ask(on, ["cellarChips", "coopBoost"]), "coopBoost", "可以問好幾種"); assert.strictEqual(ask(on, []), null);
+  for (const bad of ["", "亂寫", "p1:123", null, undefined, 0, NaN]) assert.strictEqual(ask(bad), null, String(bad));
 });
 
 // ---------- 時間 ----------

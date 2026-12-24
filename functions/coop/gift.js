@@ -4,15 +4,15 @@
 //    dropRun(隊伍)            收掉走完的那壹場。活動裡走完的，先把編號留在 /boardGift/{uid}，隊長先按「再下去」、隊伍散了，斷線的人回來也領得到
 //  /boardGift/{uid} 只有這裡讀寫，資料庫規則沒有開（預設誰都不行）。壹個人壹筆，下壹場蓋掉
 // ================================================================
-import { bpDone, bpRunAt } from "../shared/cellar/board_party.js";
+import { bpDone, bpEvent } from "../shared/cellar/board_party.js";
 import { EVENT_WEEKS } from "../shared/events_data.js";
-import { eventLive, eventsFromWeeks } from "../shared/story/events.js";
+import { eventsFromWeeks } from "../shared/story/events.js";
 import { rtdb } from "./party.js";
 import { trialScene } from "./scenes.js";
 
 export const runRef = pid => rtdb().ref(`boardRun/${pid}`);
 const runOf = v => { try { return v && v.j ? JSON.parse(v.j) : null; } catch (e) { return null; } };
-const eventOf = id => { const t = bpRunAt(id); return t ? eventLive(eventsFromWeeks(EVENT_WEEKS), "coopBoost", t) : null; }; // 看出發的時間，編號裡就有（伺服器寫的）
+const eventOf = id => bpEvent(eventsFromWeeks(EVENT_WEEKS), String(id), ["coopBoost"]); // 看出發的時間，編號裡就有（伺服器寫的）
 const doneOf = run => { const l = run && !trialScene(run.scene) ? bpDone(run) : []; return l.length > 1 ? l : []; }; // 試煉不算走完壹層
 
 export async function dropRun(pid) {

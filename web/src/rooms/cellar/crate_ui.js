@@ -24,8 +24,9 @@ import { hatDown, hatUp } from "../../../../shared/social/hatcraft.js";
 import { crateAgain, crateGift, crateGiftOwe, crateGiftPaid, crateGiftSwap, crateGot, crateLeft, crateMarks, crateMine, crateMore, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
 import { treatHave, treatWhy } from "../../../../shared/cellar/treat.js";
 import { hatboxOf, hatboxUse } from "../../../../shared/cellar/hatbox.js";
-import { bpRunAt } from "../../../../shared/cellar/board_party.js";
-import { liveEvent } from "../../panels/ui_events.js";
+import { bpEvent } from "../../../../shared/cellar/board_party.js";
+import { allEvents } from "../../panels/ui_events.js";
+import { eventRunOf } from "../../../../shared/story/events.js";
 import { curWeek } from "../../panels/ui_story.js";
 import { CELLAR_FOES, CELLAR_REWARDS, NUM, SKILLS } from "../../../../shared/core/config.js";
 import { skillOf } from "../../../../shared/core/legacy.js";
@@ -159,8 +160,9 @@ export async function mountCrate(root, o = {}) {
       openPick(host, { slots: people.quota(), all: all(), team, bag, items: have(), carry, scene: sc, hats: H, resting: Object.keys(P.injured || {}).length, auto: () => autoTeam(all()), when: k => (P.pepes[k] || {}).s || 0, nick: k => (P.pepes[k] || {}).nm || "", onDone: (t, b) => { team = t.concat(team.slice(people.quota()).filter(k => !t.includes(k))).slice(0, 3); bag = b; keepTeam(team); people.mineIs(team, bag); if (redraw) redraw(); } }); // 開著的時候可能重排過，畫現在這壹張卡，不是當時那張
     }
   }
+  const runEvent = (start, kinds) => eventRunOf(bpEvent(allEvents(), start, kinds)); // 這場算不算活動：start 是場次編號、或自己進場的時間
   // 走試煉要的：帶哪三隻、走到以後怎麼開始。壹起下去的時候每個人各開各的
-  const fill3 = l => l.concat(autoTeam(all()).filter(k => !l.includes(k))).slice(0, 3), trialRun = (room, keys, id) => ({ trial: true, keys, title: room.title, begin: () => startTrial(P, room.id, keys, undefined, id ? liveEvent("trialBoost", bpRunAt(id)) : liveEvent("trialBoost")) }); // id：壹起去的那壹場，限時活動看出發（翊文 12-24）；自己去的看走進去那壹刻
+  const fill3 = l => l.concat(autoTeam(all()).filter(k => !l.includes(k))).slice(0, 3), trialRun = (room, keys, id) => ({ trial: true, keys, title: room.title, begin: () => startTrial(P, room.id, keys, undefined, runEvent(id || nowMs(), ["trialBoost"])) }); // id：壹起去的那壹場，限時活動看出發（翊文 12-24）；自己去的看走進去那壹刻
   const storyRun = (room, keys) => ({ keys, title: room.title, begin: () => startStoryRoom(P, W, room.id, keys) });
   const cardOf = (rm, sc) => (card, got, onClose, mates = 0) => openRoomCard(card, { begin: rm.begin, art: SCENE_ART[sc.put[0].art] || SCENE_ART.note, got, title: rm.title, mates, onClose });
   // 走完一場（第五步）：正式的直接記進存檔；試玩在副本上算，只給你看會拿到什麼。籌碼從海底撈，伺服器算，晚一點才知道
@@ -170,9 +172,9 @@ export async function mountCrate(root, o = {}) {
   const giftOf = g => { const x = g.gift; if (!x) return null; return Object.assign({}, x, { tonight: taipeiDay(x.until) === todayStr(), paid: x.again || o.trial ? null : askGift(x.run), rec: () => crateGift(P, x.run), swap: (i, k) => { const r = crateGiftSwap(P, x.run, i, k); if (r.ok) persist(); return r; }, why: (k, i) => treatWhy(P, crateGift(P, x.run), k, i), have: k => treatHave(P, crateGift(P, x.run), k) }); };
   if (!o.trial && crateGiftOwe(P)) askGift(crateGiftOwe(P)).then(x => { if (x && x.found > 0) note(BD_TEXT.gift.paid.split("{n}").join(x.found.toLocaleString("en-US")), "good"); });
   // 限時活動看出發的時間，不看走完（決定 0041；翊文 12-24）：活動裡出發的，晚壹點走完、斷線隔天才補算，都有
-  const demo = () => (import.meta.env.DEV && window.__gift) || null, tonight = at => (demo() ? demo().boost : liveEvent("coopBoost", at)); /* #crate:gift 的假資料 */
+  const demo = () => (import.meta.env.DEV && window.__gift) || null, tonight = (start = nowMs()) => (demo() ? demo().boost : runEvent(start, ["coopBoost"])); /* #crate:gift 的假資料 */
   const settleOf = (sc, id) => r => { if (demo()) r.crew = demo().crew;
-    const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: tonight(bpRunAt(id)), trial: !!o.trial });
+    const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: tonight(String(id)), trial: !!o.trial });
     const seenKeys = z => (z.seen || []).map(x => (x === "thing" ? fetchKey(W ? W.label : "", x) : fetchKey(sc.id, x))); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
     return { g, lines: crateGot(g), worn: g.worn, gift: giftOf(g), chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id)) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, lines: crateGot(g.extra), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
   };

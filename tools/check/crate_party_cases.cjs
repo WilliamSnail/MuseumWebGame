@@ -308,11 +308,12 @@ CASES.gift = async c => {
   const ask = (b, run) => b.run(`__qa.casino({act:"coopGift",run:${J(run)}}).then(r=>r,e=>({error:e.message}))`), card = b => b.run("(document.querySelector('.crate-gift')||{}).textContent||''"); let run = "";
   for (const [i, b] of c.L.entries()) {
     c.line(await b.until("!!document.querySelector('.crate-gift .crate-gift-kinds')", 30000), `${b.u} 的結果卡有「活動送的」`); await sleep(3000); const t = await card(b); console.log("　　", t); c.line(t.includes(c.L[1 - i].u) && t.includes(B.chips.toLocaleString("en-US")), "寫跟誰走完、籌碼多少"); await c.shot(b, "g0活動送的");
+    const t0 = Date.now(); while (Date.now() - t0 < 40000 && ((await wallet(c.ids[i])).coopGift === undefined || (await saved(c.ids[i])).gift.chips !== undefined)) await sleep(1000); // 雲端的機器慢，等伺服器給了、存檔也記了再看
     const w = await wallet(c.ids[i]), s = await saved(c.ids[i]); run = s.gift.run; c.line(w.coopGift === "2026-12-19", `錢包記到這場活動（${w.coopGift}）`); c.line(s.gift.got && s.gift.got.length === B.picks[2] && s.gift.chips === undefined, "存檔：挑好 " + J(s.gift.got) + "，籌碼領到了");
     const had = w.chips, r = await ask(b, run); c.line(r && !r.ok && r.dup, "再領壹次：不給 " + J(r)); c.line((await wallet(c.ids[i])).chips === had, "錢包沒有多");
     for (const bad of ["", "亂寫", run.split(":")[0] + ":1797000000000", "-Oxxxxxxxxxxxxxxxxxx:" + run.split(":")[1]]) { const x = await ask(b, bad); c.line(x && !x.ok && !x.found, `假的場次「${bad.slice(0, 12)}」不給`); }
   }
-  const flow = ((await doc("casinoHouse/main")).flow || {}).coopGift; c.line(flow === -2 * B.chips, `莊家的帳：${flow}`);
+  const flow = (((await doc("casinoHouse/main")).led || {}).flow || {}).coopGift; c.line(flow === -2 * B.chips, `莊家的帳：${flow}`);
   // 甲換壹份：第壹份帽布換成靈感
   const [A, Z] = c.L, was = await saved(c.ids[0]); await A.run("[...document.querySelectorAll('.crate-gift-kinds button')].pop().click()"); await sleep(400); await c.shot(A, "g1換壹份"); await A.run("__qa.NET.flush()"); await sleep(1500);
   const now = await saved(c.ids[0]); c.line(now.gift.got[0] === "insp" && now.insp - was.insp === B.insp, `換成靈感：${J(was.gift.got)} → ${J(now.gift.got)}，靈感 ${was.insp} → ${now.insp}`);
@@ -335,7 +336,7 @@ async function missed(c, H, gone, who = 1) { // who：第幾個人離開（0 是
 }
 CASES.latepay = async (c, H) => {
   const { b, run, veil } = await missed(c, H, 1500); c.line(veil, "走完時不在的人，回來看到補發"); if (+arg("--trial", 0)) { console.log("　　" + (await b.run("(document.querySelector('.crate-room')||{innerText:''}).innerText.split('\\n').filter(Boolean).join('／')"))); return; }
-  if (+arg("--gift", 0)) { await sleep(3000); const t = await b.run("(document.querySelector('.crate-veil .crate-gift')||{}).textContent||''"), w = await doc("casinoWallets/" + c.ids[1]); console.log("　　", t); c.line(/挑/.test(t) && t.includes(c.L[0].u), "補發的卡上也有活動送的、能自己挑"); c.line(!!(w && w.coopGift), "籌碼也領到了"); await c.shot(b, "m2活動補發"); }
+  if (+arg("--gift", 0)) { await sleep(3000); const t = await b.run("(document.querySelector('.crate-veil .crate-gift')||{}).textContent||''"); console.log("　　", t); c.line(/挑/.test(t) && t.includes(c.L[0].u), "補發的卡上也有活動送的、能自己挑"); for (const t0 = Date.now(); Date.now() - t0 < 40000 && !((await doc("casinoWallets/" + c.ids[1])) || {}).coopGift;) await sleep(1000); c.line(!!((await doc("casinoWallets/" + c.ids[1])) || {}).coopGift, "籌碼也領到了"); await c.shot(b, "m2活動補發"); }
   if (!veil) return; await b.run("(()=>{const x=[...document.querySelectorAll('.crate-veil button')].find(k=>k.textContent.trim()==='收下');x&&x.click()})()"); await sleep(4000);
   const s = await paid(c.ids[1]); c.line(s.paid.includes(run.id), "補發有記進存檔");
   b.close(); const n = await reenter(c, 1, b.u); await n.run("__qa.go('crate')"); await sleep(5000); const t = await paid(c.ids[1]); c.line(!(await n.run(VEIL)) && J(t) === J(s), "再進來一次不會拿兩次");

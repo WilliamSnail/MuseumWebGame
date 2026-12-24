@@ -31,6 +31,12 @@ T("已經用掉的那份不能換成別的；不認得的不換", () => {
   const P = put(P0(), 0), rec = G.treatOpen(P, RULE); bag(P)[rec.mat] = 0; assert.strictEqual(G.treatSwap(P, rec, 0, "insp").why, "used"); bag(P)[rec.mat] = 1; assert.ok(G.treatSwap(P, rec, 0, "insp").ok); assert.strictEqual(G.treatSwap(P, rec, 1, "insp").why, "used", "只剩壹塊，換掉壹份就沒有第二份了");
   P.insp = 1; assert.strictEqual(G.treatSwap(P, rec, 0, "cocoa").why, "used", "靈感花掉了"); for (const [i, k] of [[0, "__proto__"], [9, "cocoa"], [-1, "cocoa"], [0, null]]) assert.strictEqual(G.treatSwap(P, rec, i, k).why, "none"); assert.strictEqual(G.treatSwap(P, null, 0, "cocoa").why, "none");
 });
+T("可以挑的都在一張表：每一列都有圖、上限、順序；多一列，挑和換就認得", () => {
+  assert.deepStrictEqual(JS(G.TREAT_KINDS), JS(G.TREATS.map(x => x.id))); for (const x of G.TREATS) { assert.ok(["mat", "pocket", "insp"].includes(x.icon), x.id); assert.ok(typeof x.cap === "function" && typeof x.keep === "function" && x.auto > 0, x.id); if (x.bag) assert.ok(G.STORY_ITEMS[x.bag({ mat: G.treatMat() })], x.id + " 背包裡有名字"); }
+  G.TREATS.push({ id: "新的", bag: () => "mat:測試", icon: "mat", cap: () => 1, keep: () => 9, auto: 9 });
+  try { const P = P0(), rec = G.treatOpen(P, RULE), r = G.treatSwap(P, rec, 0, "新的"); assert.ok(r.ok); assert.strictEqual(bag(P)["mat:測試"], 1); assert.strictEqual(G.treatSwap(P, rec, 1, "新的").why, "max"); assert.ok(G.treatSwap(P, rec, 0, "insp").ok); assert.strictEqual(bag(P)["mat:測試"], undefined); }
+  finally { G.TREATS.pop(); }
+});
 T("帽子還沒打開：帽布那格放舊畫布", () => { const was = G.NUM.hats.open; try { G.NUM.hats.open = false; const P = P0(), rec = G.treatOpen(P, RULE); assert.strictEqual(rec.mat, "mat:畫布"); assert.strictEqual(bag(P)["mat:畫布"], 2); G.NUM.hats.open = true; assert.notStrictEqual(G.treatMat(), "mat:畫布"); } finally { G.NUM.hats.open = was; } });
 
 T("活動：兩個人、三個人、四個人各給幾份、靈感多幾點；平常「有人壹起」那份照舊", () => {
