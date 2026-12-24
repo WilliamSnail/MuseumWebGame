@@ -45,23 +45,26 @@ export function giverPickLine(id, n, lv) {
 }
 
 // ---------- 伺服器 ----------
-let INFO = null, loading = null;
+let INFO = null, infoDay = "", loading = null; // infoDay：哪天問的
+const info = () => (INFO && infoDay === todayStr() ? INFO : null); // 只認今天問的：網頁開著過了早上五點，昨天的「送過了」「聊夠了」不能再用（12-25）
 const cards = new Set();
 export const giverWatch = el => { cards.add(el); return el; }; // 讀回來要重畫的元素（要有 paint）
 const paintAll = () => cards.forEach(c => (c.isConnected ? c.paint() : cards.delete(c)));
 export function giverLoad(force) {
   if (!NET.loggedIn) return null;
-  if (INFO && !force) return INFO;
-  if (!loading) loading = NET.call("casino", { act: "giver", op: "info" }).then(r => { const g = r && r.ok && (r.giver || r); if (g) INFO = g; }).catch(() => {}).then(() => { loading = null; paintAll(); });
-  return INFO;
+  if (info() && !force) return info();
+  const day = todayStr();
+  if (!loading) loading = NET.call("casino", { act: "giver", op: "info" }).then(r => { const g = r && r.ok && (r.giver || r); if (g) { INFO = g; infoDay = day; } }).catch(() => {}).then(() => { loading = null; paintAll(); });
+  return info();
 }
 async function ask(data) {
   try { await NET.flush().catch(() => {}); const r = await NET.call("casino", Object.assign({ act: "giver" }, data)); return r && r.giver ? Object.assign({}, r.giver, { ok: r.ok, rev: r.rev }) : r; } catch (e) { return { ok: false, reason: (e && e.message) || "沒辦法。" }; }
 }
 export const giverHeard = (id, ids) => { const l = ids.filter(Boolean); if (l.length && NET.loggedIn) NET.call("casino", { act: "giver", op: "heard", id, ids: l }).catch(() => {}); };
-const visitSent = new Set(); // 這次開網頁已經報過「來了」的交代人（伺服器壹天只算壹次，這裡只是少打壹點 API）
-const view = id => INFO && (INFO.givers || []).find(g => g.id === id);
-const offerOf = id => INFO && (INFO.offers || []).find(o => o.id === id);
+const visitSent = new Set(); // 今天已經報過「來了」的（哪天/哪位）：伺服器壹天只算壹次，這裡只是少打壹點 API
+document.addEventListener("newday", () => { paintAll(); setTimeout(() => { if ([...cards].some(c => c.isConnected)) giverLoad(true); }, 3000); }); // 換日（boot.js 的 tick）：開著的卡先照今天畫，晚三秒再問（伺服器的五點可能慢壹點點）
+const view = id => ((info() || {}).givers || []).find(g => g.id === id);
+const offerOf = id => ((info() || {}).offers || []).find(o => o.id === id);
 export const giverOffer = id => { const o = offerOf(id); return !!o && !o.done; }; // 他有臨時拜託還沒做完（房間頂上那顆鈕的小點用）
 
 // 熟識度：四格（目前那格依這級已經漲了多少塗滿壹部分）＋級名＋「再 N 點」（11-21 qa：看不出同級內有漲）
@@ -90,10 +93,11 @@ export function giverTalk(id) {
   const G = GIVERS[id];
   if (!G) return null;
   const box = h("div", { class: "gv-talk" });
-  let said = null, busy = false, mention = null, open = false; // mention：這句提到的那位（點他的名字展開他的卡）
+  let said = null, busy = false, mention = null, open = false, day = todayStr(); // mention：這句提到的那位（點他的名字展開他的卡）
   const paint = () => {
-    const v = view(id), away = giverAway(id), over = !!v && v.taps >= TAP_MAX, off = away || over || !NET.loggedIn;
-    if (v && !v.visited && !visitSent.has(id) && NET.loggedIn) { visitSent.add(id); ask({ op: "visit", id }).then(r => { if (r && r.ok) { stat(r); reload(); } }); } // 進他待的地方壹天 +1 熟識度（不在的時段看字條也算）
+    if (day !== todayStr()) { day = todayStr(); said = mention = null; } // 昨天說的話收掉
+    const v = view(id), away = giverAway(id), came = `${day}/${id}`, over = !!v && v.taps >= TAP_MAX, off = away || over || !NET.loggedIn;
+    if (v && !v.visited && !visitSent.has(came) && NET.loggedIn) { visitSent.add(came); ask({ op: "visit", id }).then(r => { if (r && r.ok) { stat(r); reload(); } }); } // 進他待的地方壹天 +1 熟識度（不在的時段看字條也算）
     const of = offerOf(id), er = of && G.errands && G.errands[of.k];
     const rows = [h("div", { class: "gv-talk-r" },
       h("span", { class: "gv-lvwrap" }, pips(v)),

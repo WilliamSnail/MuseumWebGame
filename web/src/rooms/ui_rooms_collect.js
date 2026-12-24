@@ -132,6 +132,7 @@ SCREENS.pillow = (root, params = {}) => {
 // ---------- 8 委託櫃台 ----------
 export const KIND_NAME = { precise: "很精準", vague: "模糊", riddle: "謎語", pillow: "抱枕" };
 export const QUEST_STARS = { precise: 3, riddle: 2, pillow: 2, vague: 1 };
+document.addEventListener("newday", () => { if (UI.screen === "commission") rerender(); }); // 開著過了早上五點：換成今天的委託（boot.js 的 tick 會叫）
 SCREENS.commission = root => {
   const list = dailyCommissions(P, P.day.date);
   const board = h("div", { class: "cm-board" });
@@ -274,7 +275,8 @@ export function noteCard(c, i) {
   // 按委託單（或上面那顆鈕）：手上沒有拿著收藏，就打開大格子挑（12-23）。要排在 placeTarget 前面：它交完會把手上的清掉
   if (!c.done) card.addEventListener("click", () => { if (!UI.held) pickFor(c, give); });
   const give = item => {
-    const r = deliver(P, i, item);
+    const r = deliver(P, i, item, c.id);
+    if (r.turned) { note(r.reason, "neutral"); if (UI.screen === "commission") rerender(); return true; } // 換日了：關掉挑選的格子，畫面換成今天的
     if (r.ok && r.skill) note(`說服 ${r.skill.roll.total} ≤ ${r.skill.target}？${r.skill.success ? "成功：賞金多三成" : "沒談成，照原價"}`, r.skill.success ? "good" : "neutral");
     if (r.ok && r.line) later(() => regularDone(r.line, r.comment), 1500); // 等委託單飛走、畫面重畫完才跳
     if (!r.ok) { snd("error"); note(r.reason, "bad"); card.classList.remove("nope"); void card.offsetWidth; card.classList.add("nope"); return false; }

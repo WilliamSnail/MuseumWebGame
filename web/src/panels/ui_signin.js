@@ -27,7 +27,7 @@ import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "..
 import { ART } from "../core/art.js";
 import { hatMatIcon } from "../core/ui_hat.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, covered, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, covered, h, icon, motionOff, note, onNewDay, snd } from "../core/ui_dom.js";
 import { closeBoards, overlay } from "./ui_board.js";
 import { sealDown, sealSoon } from "./sign_seal.js"; import { actDone } from "./ui_story.js";
 
@@ -191,9 +191,10 @@ function holidayArtRow(hol, today) {
 // ---------- 簽到卡 ----------
 export function openSignin(o = {}) {
   if (!SAVE || !P) { note("先進館才能簽到。"); return; }
-  const today = realTodayStr();
+  let today = realTodayStr();
   const m = overlay("nb-sign", SIGNIN_TEXT.title, SIGNIN_TEXT.title, "calendar");
   let result = null; sealSoon();
+  const turned = () => { const t = realTodayStr(); if (t !== today) { today = t; result = null; } }; // 開著過了早上五點：換成今天的卡
   const draw = () => {
     const pv = signPreview(SAVE, P, today);
     const done = pv.already || !!result;
@@ -219,7 +220,7 @@ export function openSignin(o = {}) {
     m.foot.replaceChildren(btn([icon("calendar"), " ", SIGNIN_TEXT.calendar], () => { m.close(); openCalendar(); }, "small sg-to-cal"), done || pv.free ? btn("收下了", () => m.close(), "small") : null);
   };
   const doSign = () => {
-    const r = signIn(SAVE, P, today);
+    turned(); const r = signIn(SAVE, P, today);
     if (r.ok && r.weekly) weekChips();
     if (!r.ok) { if (!r.already) { snd("error"); note(r.reason, "bad"); } draw(); return; }
     actDone("sign"); // 每日任務：簽到（決定 0146）
@@ -230,7 +231,7 @@ export function openSignin(o = {}) {
     if (r.events && r.events.length) setTimeout(() => showEvents(r.events), 600);
     refreshLobbySign();
   };
-  draw();
+  onNewDay(m.surface, () => { turned(); draw(); }); draw();
   snd("flip");
 }
 
@@ -238,7 +239,7 @@ export function openSignin(o = {}) {
 // 一個月一頁：簽了的蓋章、今天框起來、節日標名字；點一天看那天（節日的活動、獎勵、藝術品）
 export function openCalendar(o = {}) {
   if (!SAVE) return;
-  const today = realTodayStr();
+  let today = realTodayStr();
   let y = +today.slice(0, 4), mo = +today.slice(5, 7), sel = o.date || today;
   const minY = HOLIDAY_YEARS[0], maxY = HOLIDAY_YEARS[HOLIDAY_YEARS.length - 1];
   const m = overlay("nb-cal", SIGNIN_TEXT.calendar, SIGNIN_TEXT.calendar, "calendar"); sealSoon();
@@ -307,7 +308,7 @@ export function openCalendar(o = {}) {
       detail));
     m.foot.replaceChildren(canSign() && !signedOn(SAVE, today) ? btn([icon("check"), " 今天還沒簽到：", SIGNIN_TEXT.sign], () => { m.close(); openSignin(); }, "primary small") : null);
   };
-  draw();
+  onNewDay(m.surface, () => { today = realTodayStr(); draw(); }); draw();
   snd("flip");
 }
 
