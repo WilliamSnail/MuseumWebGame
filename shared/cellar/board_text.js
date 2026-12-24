@@ -42,7 +42,7 @@ export const BD_TEXT = {
   sayLow: ["牠說牠來擋", "壹起…推誰？", "牠先別動", "我撿到我了", "快扶…我？", "等我們壹下", "結束過了吧", "我剛在那裡"],
   // 旅客聽到短句回什麼（hear 是 board_party.js 決定的；草稿，Yuga 可以改）
   hear: { guard: "好，你小心。", push: "好，我去推。", nopush: "我不想推牠。", hold: "好，我不動。", pick: "好，我不撿。", help: "好，我去扶。", up: "沒有人要扶啊。", wait: "好，我等你。", stuck: "我過不去。", end: "我等你們。", go: "好，我過去。", here: "我就在這裡。", walk: "嗯，我跟著你。", see: "我看到了。", odd: "你剛剛…算了，好。", lost: "你剛剛說了兩次。" },
-  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", locked: "牠動了，不能換了", hatout: "帽子壞了", hatused: "用過招不能換", stuckhat: "這頂關不掉", samehat: "本來就戴著", toomany: "帶太多樣了", onefind: "收著的只能帶壹樣", rung: "這回合搖過了", pulled: "拉過了", toppled: "倒過了", notip: "那邊沒地方倒", noroom: "旁邊沒有空格", shaded: "已經有影子了", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
+  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", nextRound: "下回合才行", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", locked: "牠動了，不能換了", hatout: "帽子壞了", hatused: "用過招不能換", stuckhat: "這頂關不掉", samehat: "本來就戴著", toomany: "帶太多樣了", onefind: "收著的只能帶壹樣", rung: "這回合搖過了", pulled: "拉過了", toppled: "倒過了", notip: "那邊沒地方倒", noroom: "旁邊沒有空格", shaded: "已經有影子了", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
   // 牠下壹招（紅底那壹行）；{n} 打掉幾格體力、{s} 扣幾點理智
   hits: { pounce: "要撲過來", topple: "要垮下來", line: "要衝過來", ring: "要轉壹圈", stare: "盯著你看", spawn: "要多出壹個", none: "愣住了，這回合不動" },
   // 按下去會怎樣（按鈕的第二行，8 個字以內）
@@ -57,7 +57,7 @@ export const BD_TEXT = {
   // 大機關：手指按住、滑鼠指著「拉」的時候，下面那行寫的
   machine: { hit: "框會壓到牠：這招沒了，下回合走不動", us: "你們也在影子裡，拉完先走開", none: "影子裡現在沒有牠，拉了會落空", next: "框要壓到牠，這招出不來" },
   // 書架：指著「推倒」的時候寫的
-  shelf: { hit: "書架會壓到牠；倒過的地方變高", row: "連著倒：壓得更重，牠那壹招也沒了", us: "也會壓到你們，每隻體力 −{m}", sure: "會壓到你們，再按壹次才推", mate: "會壓到隊友，再按壹次才推", next: "書架壓到牠，這招出不來", after: "倒過的地方是高處：站上去往下推，多推 1", into: "撞到那裡，再推書架會連著壓到牠", ways: "站它旁邊推，往對面倒。寫 −{n} 的是連著倒，最重", way1: "站它旁邊推，往對面倒", none: "壓不到牠；倒過的地方會變高" },
+  shelf: { hit: "書架會壓到牠；倒過的地方變高", row: "連著倒：壓得更重，牠那壹招也沒了", us: "也會壓到你們，每隻體力 −{m}", sure: "會壓到你們，再按壹次才推", mate: "會壓到隊友，再按壹次才推", next: "書架壓到牠，這招出不來", cut: "現在推 −{n}。留著，等連著倒是 −{m}", cutNone: "壓不到牠，推了就連不起來", after: "書上是高處：往下推多 {a}，把牠撞下來多摔 {b}", into: "撞到那裡，再推書架會連著壓到牠", ways: "站在腳印那格推，就往這邊倒。再點壹次看別邊", way1: "站在腳印那格推，就往這邊倒", none: "壓不到牠；倒過的地方會變高" },
   // 做完還有效的（shared/cellar/board.js 的 bdLasting），牠腳邊的牌子
   last: { known: "看懂了", calm: "安撫過", rooted: "走不動", guard: "擋著", rally: "全隊推多 {n}", crib: "小抄 ＋{n}%" },
   // 點到地上，告訴你那壹格是什麼（第壹次遇到的時候在旁邊教）
