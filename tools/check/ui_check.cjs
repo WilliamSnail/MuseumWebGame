@@ -217,6 +217,13 @@ const MEASURE = `(() => {
   // 8a. 壹個面板只能有壹組主要按鈕（同壹排的算壹組），不然每顆都大就等於沒有重點（12-24）
   out.mains = [];
   { const g = new Map(); for (const e of all) { if (!e.matches(".main-act") || !e.closest(".screen") || !shown(e) || hiddenChain(e)) continue; const p = e.closest(".bank-sv, .bank-panel") || e.parentElement; if (!g.has(p)) g.set(p, new Set()); g.get(p).add(e.parentElement); } for (const [p, s] of g) if (s.size > 1) out.mains.push({ el: label(p), n: s.size }); }
+  // 8b. 黏在底部的主要按鈕落在「往下還有」的淡出裡：字會灰灰的（12-24）
+  out.faded = [];
+  for (const e of all) {
+    if (!e.matches(".main-act") || !e.closest(".screen") || !shown(e) || getComputedStyle(e).position !== "sticky") continue;
+    const p = e.closest(".sy-more"); if (!p) continue;
+    const m = getComputedStyle(p); if (((m.maskImage || m.webkitMaskImage || "none") !== "none") && e.getBoundingClientRect().bottom > p.getBoundingClientRect().bottom - 32) out.faded.push({ el: label(e) });
+  }
   // 8. 只有壹排字的按鈕、輸入框太高（兩排字的卡片式按鈕不算）
   out.tall = [];
   if (window.__TALL) {
@@ -382,6 +389,7 @@ function summarize(report) {
     for (const x of r.m.vertical) out.push({ r, kind: "字變直排", text: `${x.el}：${x.chars} 個字排成 ${x.lines} 行` });
   for (const x of r.m.overlap || []) out.push({ r, kind: "字被疊住", text: `${x.el} 被 ${x.by} 蓋住 ${x.pct}%` });
     for (const x of r.m.tall || []) out.push({ r, kind: "按鈕太高", text: `${x.el}：高 ${x.h}px（只有壹排字，上限 ${TALL_MAX}px，主要按鈕 .main-act ${TALL_MAIN}px）` });
+    for (const x of r.m.faded || []) out.push({ r, kind: "主要按鈕被淡掉", text: `${x.el}：黏在會淡出的底部，字看不清楚（那個框不要 mask）` });
     for (const x of r.m.mains || []) out.push({ r, kind: "主要按鈕太多", text: `${x.el}：壹個面板有 ${x.n} 組主要按鈕（只能壹組，買賣壹對算壹組）` });
   }
   return out;
