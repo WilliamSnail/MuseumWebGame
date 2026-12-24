@@ -105,7 +105,8 @@ const KIND = [[/取消|先不要/, "hd-no"], [/蓋牌/, "stand"], [/半池|底�
 const key = (text, small, go, busy, cls = "") => btn([text, small ? h("small", null, small) : null], go, ["big", (KIND.find(([re]) => re.test(text)) || [])[1], cls].filter(Boolean).join(" "), { disabled: busy ? true : null });
 const keys = (cols, ...list) => h("div", { class: "blackjack-acts", style: "grid-template-columns:" + cols }, list);
 const tip = (t, warn) => h("p", { class: "seats-tip" + (warn ? " warn" : ""), role: warn ? "alert" : null }, t);
-const hintEl = (v, left) => { const x = holdemHint(v, left), el = tip(x.text, x.warn); el.classList.add("hd-hint"); return el; };
+const parts = t => t.split("　").flatMap((x, i) => [i ? "　" : null, h("span", null, x)]).filter(Boolean); // 兩句的從中間斷行，不斷在句子裡
+const hintEl = (v, left) => { const x = holdemHint(v, left), el = tip(parts(x.text), x.warn); el.classList.add("hd-hint"); return el; };
 function clockEl(v, left, more) {
   const t = holdemTurn(v, left);
   return h("p", { class: "cas-count hd-clock" + (t.mine ? " mine" : "") + (t.low ? " low" : ""), role: "timer" }, h("span", { class: "hd-left" }, t.text), more ? h("span", null, "　" + more) : null);
@@ -115,7 +116,7 @@ export function paintClock(root, v, left) {
   const el = root.querySelector(".hd-clock"), t = holdemTurn(v, left); if (!el) return;
   const s = el.querySelector(".hd-left"); if (s && s.textContent !== t.text) s.textContent = t.text;
   el.classList.toggle("low", t.low);
-  const p = root.querySelector(".hd-hint"), x = p && holdemHint(v, left); if (p && p.textContent !== x.text) { p.textContent = x.text; p.classList.toggle("warn", x.warn); } // 剩 10 秒，那行換成時間到會怎樣
+  const p = root.querySelector(".hd-hint"), x = p && holdemHint(v, left); if (p && p.textContent !== x.text) { p.replaceChildren(...parts(x.text)); p.classList.toggle("warn", x.warn); } // 剩 10 秒，那行換成時間到會怎樣
 }
 // 拉桿：st.slide 留著同壹個節點，拉到壹半桌子重畫也不會斷。o：{ id, min, max, step, value, label, on }
 function slideEl(st, o) {

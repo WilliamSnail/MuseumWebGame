@@ -21,6 +21,7 @@
 .hd-felt .hd-pot .seats-heap { width: 92px; height: 50px; }
 .hd-pot .hd-stage { justify-self: end; /* 右邊就是公共牌：靠右對齊，字長的往左邊長 */ font-size: var(--type-tiny); line-height: 1.3; color: #E9F2DF; } /* 現在到哪了：第幾輪、剩幾個人、還要翻幾張 */
 .hd-felt .hd-pots > span { display: inline-block; margin: 0 7px; white-space: nowrap; } /* 每個池子壹段，不從中間斷行 */
+.hd-felt .hd-hint > span { display: inline-block; } /* 兩句的說明：放不下就整句換行，不從句子中間斷 */
 .hd-felt .seats-rail:has(> .hd-pots + .blackjack-acts) { gap: 3px; } /* 輸光的那手多壹顆補籌碼的鈕：排緊壹點，輸贏的牌子才不會壓到自己的牌 */
 /* 結果放在桌緣（那時候沒有按鍵），不蓋牌 */
 .hd-felt .hd-result { flex: none; width: max-content; max-width: 100%; margin: 0 auto auto; padding: 3px 18px; display: flex; flex-direction: row; align-items: center; gap: 10px; }
@@ -130,6 +131,7 @@
   .hd-felt .hd-done .seats-face { display: none; } .hd-felt .hd-done > .seats-plate { grid-template-columns: minmax(0, 1fr); padding-left: 8px; } .hd-felt .hd-done :is(.seats-name, .seats-line) { grid-column: 1; }
   /* 最後動作的那個人：金色小牌貼在他的名牌上緣（其他人的寫在名牌那壹行） */
   .hd-felt .seats-state:not(.hd-last) { display: none; } .hd-felt .seats-state.hd-last { position: absolute; z-index: 2; left: 0; top: 29px; pointer-events: none; /* 蓋到旅客名字鈕的上緣，要按得穿過去 */ padding: 1px 7px; font-weight: 700; color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); border-color: #FFF0B8; } .hd-felt .at-top .seats-state.hd-last { left: 100px; top: calc(100% - 20px); /* 貼在他的牌下緣，跟別的位子壹樣；底下是桌布的標誌 */ } .hd-felt .at-rl .hd-last.hd-last, .hd-felt .at-ru .hd-last.hd-last { left: auto; right: 0; }
+  .hd-felt .seats-rail:has(> .hd-pots) { gap: 4px; } /* 結算有三行的時候，倒數的牌子才不會壓到自己的牌 */
   /* 結算的牌型：放在牌靠桌子中間的那邊（下注圈這時候收走了），不蓋到剛翻開的牌 */
   .hd-felt .hd-done .hd-last.hd-last { left: calc(50% + 40px); right: auto; top: -4px; max-width: calc(3em + 18px); white-space: normal; word-break: keep-all; line-height: 1.25; padding: 3px 7px; text-align: center; border-radius: 11px; /* 「皇家同花順」分兩行，兩邊的才不會撞在壹起 */ } .hd-felt .hd-done:is(.at-ru, .at-rl) .hd-last.hd-last { left: auto; right: calc(50% + 40px); } .hd-felt .hd-done:is(.at-ll, .at-rl) .hd-last.hd-last { top: 20px; } .hd-felt .hd-done.at-top .hd-last.hd-last { left: 190px; top: 12px; }
   .hd-felt .hd-done:is(.at-ll, .at-rl):has(> .seats-bub) .hd-last { visibility: hidden; }

@@ -19,7 +19,7 @@ test("輪到我：誰加注、要再放多少（讀 legal.call，不自己減）
 test("翻牌前：大盲、小盲、可以過牌", async () => {
   const pre = (last, call) => (v, me) => { me.last = last; v.legal = L({ call }); };
   assert.equal((await hint("bb", pre(null, 10000))).text, "大盲是 1 萬，再放 1 萬才能跟"); assert.equal((await hint("bb", pre({ a: "sb", amt: 5000 }, 5000))).text, "你是小盲，先放了 5,000，再放 5,000 才能跟");
-  assert.equal((await hint("bb")).text, "你是大盲，先放了 1 萬。沒人加注，過牌就好"); assert.equal((await hint("check")).text, "沒人下注，過牌不用放籌碼");
+  assert.equal((await hint("bb")).text, "你是大盲，先放了 1 萬。沒人加注，過牌就好"); assert.equal((await hint("check")).text, "沒人下注，過牌不用放籌碼"); assert.equal((await hint("bb", (v, me) => { me.timeouts = 1; })).text, "沒人加注，過牌不用放籌碼　再超時 1 次會離座", "超時過：手機只放得下兩行");
   assert.equal((await hint("bb", v => { v.legal = null; v.toAct = "u-fu"; })).text, "你是大盲，先放了 1 萬。每手輪流");
 });
 test("沒有輪到我：蓋牌了、超時被蓋、全下了、最近的動作", async () => {
@@ -43,7 +43,7 @@ test("攤牌演到壹半：跟著翻開的張數說到哪了，不說誰贏", as
 });
 test("結算：淨贏多少、每個池子給誰、輸給什麼牌、沒份、退回來的", async () => {
   const { potLines, winLine } = await mod, over = await at("over"), lose = await at("lose"), win = await at("win");
-  assert.equal(winLine(over), "淨贏 14 萬・三條"); assert.deepEqual(potLines(over), ["主池 20 萬給你", "邊池 30 萬給阿福（你沒跟到）", "賭場抽 2.5 萬"]);
+  assert.equal(winLine(over), "淨贏 14 萬・三條"); assert.deepEqual(potLines(over), ["主池 20 萬給你", "邊池 30 萬給阿福（你沒跟到）", "賭場抽 2.5 萬"]); assert.deepEqual(potLines(over, true), ["主池 20 萬給你", "賭場抽 2.5 萬", "邊池 30 萬給阿福（你沒跟到）"], "手機：短的排同壹行");
   assert.equal(winLine(lose), "淨輸 38 萬・三條"); assert.deepEqual(potLines(lose), ["主池 119 萬給阿福（順子）", "邊池 2392 萬給阿福（你沒跟到）", "賭場抽 3 萬"]);
   assert.deepEqual(potLines(lose, true), ["主池 119 萬給阿福（順子）", "邊池 2392 萬給阿福（你沒跟到）"], "手機：下面還有補籌碼的鈕，抽水先不寫");
   assert.equal(winLine(win), "淨贏 11.1 萬"); assert.deepEqual(potLines(win), ["大家都蓋牌，底池 18 萬給你", "沒人跟的 23 萬退你", "賭場抽 9,000"]); for (const v of [over, lose, win]) assert.equal(Object.values(v.res.net).reduce((a, n) => a + n, 0), -v.res.rake, "假牌局的輸贏加起來要剛好是抽掉的");

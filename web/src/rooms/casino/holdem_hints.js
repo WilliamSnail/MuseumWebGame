@@ -35,8 +35,8 @@ function myTurn(v, me, left) {
   return me.timeouts > 0 ? { text: `${x.text}　再超時 ${Math.max(1, max - me.timeouts)} 次會離座`, warn: true } : x;
 }
 function whyPay(v, me) {
-  const L = v.legal, last = me.last || {};
-  if (L.check) return { text: v.street === 0 && last.a === "bb" ? `你是大盲，先放了 ${casNum(last.amt)}。沒人加注，過牌就好` : "沒人下注，過牌不用放籌碼" };
+  const L = v.legal, last = me.timeouts > 0 ? {} : me.last || {}; // 後面還要接超時那句：盲注的說明先不寫，手機才不會變三行
+  if (L.check) return { text: v.street ? "沒人下注，過牌不用放籌碼" : last.a === "bb" ? `你是大盲，先放了 ${casNum(last.amt)}。沒人加注，過牌就好` : "沒人加注，過牌不用放籌碼" };
   if (L.call >= me.stack) return { text: v.curBet - me.bet > L.call ? "籌碼不夠補滿也能跟，輸贏照你放的算" : "跟這壹注要放下全部籌碼" };
   const need = `再放 ${sum(L.call)}才能跟`;
   if (v.street === 0 && v.curBet === v.level.bb) return { text: last.a === "sb" ? `你是小盲，先放了 ${casNum(last.amt)}，${need}` : `大盲是 ${casNum(v.level.bb)}，${need}` };
@@ -79,11 +79,12 @@ export function potLines(v, small) {
   const r = v.res, me = meOf(v), names = r.names || {}, pots = Array.isArray(r.pots) && r.pots.length ? r.pots : [{ amount: r.pot, winners: r.winners || [], elig: [] }], many = pots.length > 1, fold = r.how === "fold";
   const who = p => p.winners.map(id => nameOf(v, id)).filter(Boolean).join("、") || "離桌的人", mine = p => !!me && p.winners.includes(me.uid);
   const why = p => { if (fold || mine(p)) return ""; if (many && me && names[me.uid] && !(p.elig || []).includes(me.uid)) return "（你沒跟到）"; const n = names[p.winners[0]]; return n ? `（${n}）` : ""; };
-  const out = pots.map((p, i) => `${many ? (i ? (pots.length > 2 ? "邊池" + i : "邊池") : "主池") : fold ? "大家都蓋牌，底池" : "底池"} ${sum(p.amount)}給${who(p)}${why(p)}`);
+  const out = [], list = pots.map((p, i) => `${many ? (i ? (pots.length > 2 ? "邊池" + i : "邊池") : "主池") : fold ? "大家都蓋牌，底池" : "底池"} ${sum(p.amount)}給${who(p)}${why(p)}`);
+  out.push(list.shift()); if (!small) out.push(...list.splice(0)); // 手機：短的跟主池排同壹行，邊池自己壹行，才不會變三行壓到牌
   if (r.back && me && r.back.uid === me.uid && r.back.amt > 0) out.push(`沒人跟的 ${sum(r.back.amt)}退你`);
-  if (r.rake && !(small && (out.length > 2 || tooShort(v)))) // 手機只放得下兩行：下面還要放補籌碼的鈕
+  if (r.rake && !(small && (out.length + list.length > 2 || tooShort(v)))) // 手機只放得下兩行：下面還要放補籌碼的鈕
     out.push(`賭場抽 ${casNum(r.rake)}`);
-  return out;
+  return out.concat(list);
 }
 // 手機名牌上的輸贏：不留空格，名牌才放得下（「-20萬」）
 export const netShort = n => (n > 0 ? "+" : n < 0 ? "-" : "") + casNum(Math.abs(n)).replace(/ /g, "");
