@@ -25,6 +25,7 @@ const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem="
 
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
+const OPEN = p => `(await import("/src/core/ui_core.js")).PANELS.${p}();`; // 選單裡的那幾張：直接打開
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
 
@@ -97,6 +98,14 @@ const STATES = [
     `const dt = new DataTransfer(); for (const n of ["a", "happy", "sad", "angry", "俄"]) { const c = document.createElement("canvas"); c.width = c.height = 80; c.getContext("2d").fillRect(10, 10, 60, 60); dt.items.add(new File([await new Promise(r => c.toBlob(r, "image/png"))], n + ".png", { type: "image/png" })); }`,
     `const i = document.querySelector("input[type=file]"); if (document.querySelectorAll(".img-x").length < 5) { i.files = dt.files; i.dispatchEvent(new Event("change")); }`,
     ok(`document.querySelectorAll(".img-x").length >= 5`, "五列都有圖")) },
+  // 從選單打開的（12-25）：每週劇情四頁、本週榜單、館友、帳號、兌換所買完。館友和榜單的假資料在 mock/people_mock.js
+  ...[["本週", ".sp-sec"], ["劇情線", ".sp-body > *"], ["疑點簿", ".cb-lead, .nb-empty"], ["劇情回顧", ".sp-body > *"]].map(([n, q]) => ({ id: "lobby", as: "lobby+每週劇情・" + n, js: run(`(await import("/src/core/ui_core.js")).P.story.stamps = 128;` /* 三位數最擠 */, OPEN("story"), ok(`has(".nb-story .sp-stamps", /128/)`, "週章 128 枚"), `await byText(".nb-story [role=tab]", /^${n}/);`, ok(`has(".nb-story .nb-tab.on", /^${n}/) && has(".nb-story :is(${q})")`, n + "那頁")) })),
+  { id: "lobby", q: "mock&people=1", as: "lobby+本週榜單", js: run(OPEN("rank"), ok(`document.querySelectorAll(".nb-rank .rk-card .rk-row").length > 20`, "有名字的榜")) },
+  { id: "lobby", q: "mock&people=1", as: "lobby+館友", js: run(OPEN("friends"), ok(`document.querySelectorAll(".nb-friends .nf-card").length === 6 && has(".nf-acts button")`, "六位館友和他們的鈕")) },
+  { id: "lobby", q: "mock&people=1", as: "lobby+帳號", show: ".na-row", js: run(OPEN("account"), ok(`has(".na-row", /暱稱/) && has(".nb-cta button", /登出/)`, "暱稱那列和登出")) },
+  { id: "shop", as: "shop+買完", js: run(`await byText(".shp-gear button", /^換/, "換裝備的鈕");`, ok(`has(".sp-top button", /馬上穿上/)`, "換到了的卡"), `document.querySelector(".sp-top").setAttribute("data-only", "1");`) },
+  { id: "shop", as: "shop+買完收著", js: run(`await byText(".shp-gear button", /^換/, "換裝備的鈕");`, `await byText(".sp-top button", /馬上穿上/);`, ok(`!has(".sp-top") && has(".shp-gear.own.worn button", /脫下來/)`, "穿上了，鈕變成脫下來")) },
+  ...["提升技能", "這週限定", "材料"].map(n => ({ id: "shop", as: "shop+" + n, js: run(`await byText(".nb-shop [role=tab]", /^${n}/);`, ok(`has(".nb-shop .nb-tab.on", /^${n}/)`, n + "那頁")) })),
 ];
 
 module.exports = { STATES };
