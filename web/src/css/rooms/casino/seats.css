@@ -116,9 +116,10 @@
   .seats .blackjack-shoe { right: 8%; width: 56px; height: 42px; } .seats .blackjack-shoe i { width: 20px; height: 30px; } .seats .blackjack-score { min-width: 44px; min-height: 44px; }
   .seats-rail .blackjack-chip { width: 50px; height: 50px; } .seats-rail .blackjack-chips { gap: 8px; } .seats.gl .at-top { top: 5%; } .seats.gl .seats-seat:not(.at-top, .at-me) { --sw: 28cqw; } .seats .blackjack-spot { --spot: 38px; } .seats.gl .at-lu { left: 30px; top: 20%; } .seats.gl .at-ll { left: 15px; bottom: 24%; } .seats.gl .at-rl { right: 15px; bottom: 24%; } .seats.gl .at-me { bottom: 3%; } .seats.gl .seats-empty:not(.at-top), .seats-empty { --sw: 31cqw; grid-template-columns: 22px minmax(0, 1fr); gap: 0 3px; padding: 3px; } .seats-empty i { width: 22px; height: 22px; }
 }
-/* 通知在牌桌上改放桌布中間（12-23 美術統籌）：不蓋按鍵；有結算牌子就放牌子下面。點得穿過去。同桌的牌桌只留字、不放按鈕：打到壹半跳去別的地方，同桌的人要等（12-24 美術統籌） */
+/* 通知在牌桌上改放桌布中間（12-23 美術統籌）：不蓋按鍵；有結算牌子就放牌子下面。點得穿過去，只有通知自己的按鈕按得到。手機的牌桌放不下長句子（五行會蓋住別人的牌）：有短句的換成短句加按鈕，沒有短句的只留字、不放按鈕（12-24 美術統籌） */
 body:has(.nb-table) .fx-toasts { left: calc(50% - 150px); top: 42%; bottom: auto; max-width: min(520px, 60vw); }
-body:has(.nb-table) .fx-toast { pointer-events: none; } body:has(.nb-table) .fx-toast-act { display: none; }
+body:has(.nb-table) .fx-toast { pointer-events: none; } body:has(.nb-table) .fx-toast-act { pointer-events: auto; }
+@media (max-width: 760px) { body:has(.nb-table) .fx-toast:not(:has(.fx-toast-short)) .fx-toast-act, body:has(.nb-table) .fx-toast:has(.fx-toast-short) .fx-toast-text { display: none; } body:has(.nb-table) .fx-toast-short { display: inline; } }
 body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 47%; }
 @media (min-width: 761px) { /* 結算的牌子和自己的牌中間只放得下壹行：矮壹點，好幾則排在同壹行 */
   body:has(.nb-table .seats-mid .seats-result) .fx-toasts { flex-flow: row wrap; justify-content: center; max-width: min(620px, 60vw); }

@@ -191,6 +191,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     t.append(dot, h('span', 'fx-toast-text', String(text)));
     // 按鈕（例如「去看看」）：o.action = { label, run }。label 是純文字；按下去先做 run 再收掉這則
     if (t._act) {
+      if (o.action.short) t.append(h('span', 'fx-toast-short', String(o.action.short))); // 短句：平常不顯示，只有手機的牌桌換成它（seats.css）
       const ab = h('button', 'fx-toast-act');
       ab.type = 'button';
       ab.textContent = String(o.action.label || '');

@@ -180,7 +180,7 @@ html.fx-dragging, html.fx-dragging * { cursor: grabbing !important; -webkit-user
   opacity: 0; transform: translateY(8px);
   transition: opacity var(--t) var(--ease), transform var(--t) var(--ease);
 }
-.fx-toast.is-wait { display: none; }
+.fx-toast.is-wait, .fx-toast-short { display: none; }
 .fx-toast.is-in { opacity: 1; transform: none; }
 .fx-toast.is-out { opacity: 0; transform: translateY(-4px); }
 .fx-toast-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--sub); }
