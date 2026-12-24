@@ -111,9 +111,9 @@ T("存檔：舊存檔沒有 P.story，用到時補；壞掉的也修", G => {
   const back = G.migrateSave(JSON.parse(JSON.stringify(save)));
   assert.strictEqual(back.profiles.challenge.story.stamps, 0);
 });
-T("每日任務「走到 B幾」：單人（P.cellar.run）和合作（P.cellar.coopDeep）都算，別天的合作不算",G => {
+T("每日任務「走到 B幾」：走完記的（P.cellar.coopDeep）才算，別天的不算；存檔裡舊的壹趟不算",G => {
   const D = "2026-11-09", W = G.storyWeek(LIB(G), D);
-  const a = fresh(G); a.cellar.run = { floor: 3 }; G.syncStory(a, W, D); assert.strictEqual(G.storyState(a).deep[D], 3, "單人");
+  const a = fresh(G); a.cellar.run = { floor: 3 }; G.syncStory(a, W, D); assert.strictEqual(G.storyState(a).deep[D], undefined, "舊的壹趟");
   const b = fresh(G); b.cellar.coopDeep = { date: D, floor: 2 }; G.syncStory(b, W, D); assert.strictEqual(G.storyState(b).deep[D], 2, "合作");
   const c = fresh(G); c.cellar.coopDeep = { date: "2026-11-08", floor: 4 }; G.syncStory(c, W, D); assert.ok(!G.storyState(c).deep[D], "前一天的合作不算今天");
 });
@@ -185,10 +185,9 @@ T("任務種類：看畫、交委託、抱抱枕、今日特展、走到 B1", G 
   const W3 = G.storyWeek(LIB(G), "2026-11-11");
   G.syncStory(P, W3, "2026-11-11");
   const d3 = G.todayOf(W3);
-  P.cellar.run = { floor: 1, idx: 0, team: [], used: {}, log: [] };
+  P.cellar.coopDeep = { date: "2026-11-11", floor: 1 };
   G.syncStory(P, W3, "2026-11-11");
   assert.ok(G.taskDone(P, d3.daily.find(x => x.kind === "cellar")));
-  P.cellar.run = null;
   P.day.hugs["x"] = true;
   G.syncStory(P, W3, "2026-11-11");
   assert.ok(G.taskDone(P, d3.daily.find(x => x.kind === "hug")));

@@ -5,7 +5,7 @@
 ```
 node test/sim/core/sim.cjs 1000        # 節奏
 node test/sim/core/sim_san.cjs 1000    # 理智
-node test/sim/cellar/sim_cellar.cjs 100  # 舊的地下收藏庫（新的看下面）
+node test/sim/cellar/sim_cellar.cjs 100  # 舊的房間（現在只有劇情的房間、試煉用同一套算法；新的地下看下面）
 node test/sim/casino/sim_casino.cjs      # 賭場
 ```
 

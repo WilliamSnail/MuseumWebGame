@@ -2,6 +2,7 @@
 // 規則在 shared/（ES 模組）；load() 每次都載入一份全新的（見 load_shared.cjs）
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
+const { startCellar } = require("../cellar_run.cjs");
 let G = load();
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { G = load(); fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
@@ -847,7 +848,7 @@ T("v3 M 地下收藏庫：組隊、強度（相剋、顏色）、過關給鑰匙
   const P = P3();
   const team = [mk(P, { 心情: "開心", 顏色: "紅" }, 30), mk(P, { 心情: "生氣" }, 50), mk(P, { 姿勢: "斯拉夫蹲", 心情: "俄國8+9" }, 50)].map(r => r.key);
   assert.ok(!G.canStartCellar(P, 2, team).ok);
-  assert.ok(G.startCellar(P, 1, team).ok);
+  assert.ok(startCellar(G, P, 1, team).ok);
   const items = team.map(k => ({ kind: "pepe", key: k, pick: G.fromKey(k) }));
   // 「傷心、紅」的房間：開心剋傷心 ×2、紅色 +1；生氣被開心剋 −1
   assert.strictEqual(G.memberPower(items[0], { mood: "傷心", color: "紅" }), 2 * 2 + 1);
@@ -869,7 +870,7 @@ T("v3 M 地下收藏庫：組隊、強度（相剋、顏色）、過關給鑰匙
 T("v3 M 受傷：斯拉夫蹲擋一次、棒球帽擋一次，其他時候有一隻受傷", () => {
   const P = P3();
   const team = [mk(P, { 姿勢: "斯拉夫蹲" }, 50), mk(P, { 帽子: "棒球帽" }, 50), mk(P, { 顏色: "綠" }, 50)].map(r => r.key);
-  G.startCellar(P, 1, team);
+  startCellar(G, P, 1, team);
   const room = G.currentRoom(P);
   const res = { room, choice: { success: {}, fail: { injure: true } }, type: "power", success: false };
   let fx = G.cellarApply(P, res); assert.ok(fx.blocked.length && !fx.injured);
@@ -884,7 +885,7 @@ T("v3 M 躺平、毛帽：每一層第一次走時各回一次理智，重走不
   const team = [mk(P, { 姿勢: "躺平" }, 50), mk(P, { 帽子: "毛帽" }, 50), mk(P, { 顏色: "綠" }, 50)].map(r => r.key);
   P.sanity = 30;
   const walk = () => {
-    assert.ok(G.startCellar(P, 1, team).ok);
+    assert.ok(startCellar(G, P, 1, team).ok);
     let gain = 0;
     for (let i = 0; i < G.cellarFloor(1).rooms.length; i++) {
       const room = G.currentRoom(P);
@@ -1071,7 +1072,7 @@ T("新 每種事件都知道在哪個房間：鑰匙（整頁）、展品、章�
 T("新 地下收藏庫：第壹次走完 B1，B2 開放（樓層牌子標新）；走完最底層沒有下壹層", () => {
   const P = P3();
   const team = [mk(P, { 心情: "開心" }, 30), mk(P, { 心情: "生氣" }, 30), mk(P, { 心情: "傷心" }, 30)].map(r => r.key);
-  assert.ok(G.startCellar(P, 1, team).ok);
+  assert.ok(startCellar(G, P, 1, team).ok);
   let adv = null;
   for (let i = 0; i < G.cellarFloor(1).rooms.length; i++) {
     const room = G.currentRoom(P);

@@ -4,6 +4,7 @@ const assert = require("assert");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const { load } = require("../load_shared.cjs");
+const { startCellar } = require("../cellar_run.cjs");
 let G = load();
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { G = load(); fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
@@ -186,7 +187,7 @@ T("紀錄：做了幾隻（這一位的）、地下走到第幾層、看懂幾�
   G.nextVisitor(P); chooseWith(P, "detective", "strong", "slow"); // 第 2 位
   const before = P.stats.made;
   const team = [mk(P, {}), mk(P, { 顏色: "綠" }), mk(P, { 顏色: "黃" })].map(r => r.key);
-  assert.ok(G.startCellar(P, 1, team).ok);
+  assert.ok(startCellar(G, P, 1, team).ok); P.visit.deepest = 1; // 走到第幾層是走完壹場的時候記的（cellar/pay.js）
   G.understandLine(P, "strange"); G.understandLine(P, "strange"); G.understandLine(P, "book:book1");
   P.sanity = 2; G.applySan(P, 5, "statue");
   const perk = P.perk, flaw = P.flaw;
@@ -209,7 +210,7 @@ T("第一位參觀者的紀錄也有抽到的優缺點（決定 0028）", () => 
 T("走完一層接著往下：走到的那一層也算", () => {
   const P = P3(); P.cellar.best = 1;
   const team = [mk(P, {}), mk(P, { 顏色: "綠" }), mk(P, { 顏色: "黃" })].map(r => r.key);
-  G.startCellar(P, 1, team);
+  startCellar(G, P, 1, team);
   for (let i = 0; i < G.cellarFloor(1).rooms.length; i++) { G.cellarApply(P, G.cellarResolve(P, 0), true); G.cellarAdvance(P); }
   assert.strictEqual(P.visit.deepest, 2);
 });
@@ -218,6 +219,23 @@ T("舊紀錄只有累計的 made：跟前一位相減；不知道的是 null", (
   assert.deepStrictEqual([0, 1, 2].map(i => G.visitorMade(list, i)), [8, 7, 5]);
   assert.strictEqual(G.visitorMade([{ n: 5, made: 9 }, { n: 3, made: 4 }], 0), null); // 中間缺一位
   assert.strictEqual(G.visitorMade([{ n: 4, made: 9, madeThis: 2 }], 0), 2);
+});
+
+// 12-22 以前的地下是壹層壹間壹間走，走到壹半會記在存檔裡。現在沒有地方走完，讀存檔的時候拿掉
+T("好幾天沒來、舊的地下走到壹半的存檔：打開就回到地面，別的都還在；不在場的那幾位也壹樣", () => {
+  const P = P3(), team = [mk(P, {}), mk(P, { 顏色: "綠" }), mk(P, { 顏色: "黃" })].map(r => r.key), run = f => ({ floor: f, idx: 1, team: team.slice(), used: { crown: true }, log: [{ room: "r", success: true }] });
+  P.cellar.best = 2; P.cellar.floorsDone = { 1: "2026-12-10", 2: "2026-12-12" }; P.cellar.foes = { f1a: "2026-12-10" }; P.cellar.run = run(3);
+  P.visitors = [Object.assign(G.packVisitor(P), { vid: "v2", visitor: 2, slot: 1 })]; const was = JSON.parse(JSON.stringify(P));
+  assert.strictEqual(G.retireCheck(P, "ending").reason, "cellar", "以前會卡住"); assert.strictEqual(G.giftUses(P, "pepe", team[0]).cellar, 2);
+  const Q = G.migrateSave(JSON.parse(JSON.stringify(saveOf(P)))).profiles.challenge;
+  assert.strictEqual(Q.cellar.run, null); assert.strictEqual(Q.visitors.length, 1); assert.strictEqual(Q.visitors[0].cellarRun, null);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify([Q.cellar.best, Q.cellar.floorsDone, Q.cellar.foes, Q.pepes, Q.insp, Q.sanity])), [was.cellar.best, was.cellar.floorsDone, was.cellar.foes, was.pepes, was.insp, was.sanity]);
+  assert.notStrictEqual(G.retireCheck(Q, "ending").reason, "cellar"); assert.strictEqual(G.giftUses(Q, "pepe", team[0]).cellar, 0, "送得出去了");
+  assert.strictEqual(G.currentRoom(Q), null); assert.ok(G.canStartCellar(Q, 1, team).ok, "下得去"); assert.strictEqual(JSON.stringify(G.crateWalk(Q)), JSON.stringify({ best: 0, done: {} }), "新的地下從 B1 走起");
+});
+T("劇情的房間、試煉走到壹半的不動（有 extra）；壞掉的當沒有", () => {
+  const P = P3(), run = { floor: 1, idx: 0, team: [], used: {}, log: [], extra: { id: "w1-room" } }; P.cellar.run = run; const load1 = r => { P.cellar.run = r; return G.migrateSave(JSON.parse(JSON.stringify(saveOf(P)))).profiles.challenge.cellar.run; };
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(load1(run))), run); [{ floor: 1 }, "x", 3, { extra: true }, []].forEach(r => assert.strictEqual(load1(r), null));
 });
 
 // ---------- 小優點、小缺點的效果 ----------
@@ -316,7 +334,7 @@ T("多才多藝、笨手笨腳：技能起點加減（回傳的 delta 跟實際�
 T("手腳俐落、手滑：受傷的隊員早、晚 1 天好", () => {
   const P = P3();
   const team = [mk(P, { 顏色: "綠" }), mk(P, { 顏色: "黃" }), mk(P, { 顏色: "黑" })].map(r => r.key);
-  G.startCellar(P, 1, team);
+  startCellar(G, P, 1, team);
   const room = G.currentRoom(P);
   const res = { room, choice: { success: {}, fail: { injure: true } }, type: "power", success: false };
   P.flaw = "butter";
@@ -329,7 +347,7 @@ T("手腳俐落、手滑：受傷的隊員早、晚 1 天好", () => {
 T("怕黑：地下收藏庫扣理智時多扣；看懂檢定比較容易", () => {
   const P = P3();
   const team = [mk(P, { 顏色: "綠" }), mk(P, { 顏色: "黃" }), mk(P, { 顏色: "黑" })].map(r => r.key);
-  G.startCellar(P, 1, team);
+  startCellar(G, P, 1, team);
   const room = G.currentRoom(P);
   const res = { room, choice: { success: {}, fail: { san: "3" } }, type: "power", success: false };
   const extra = G.traitById("darkfear").cellarSan;
