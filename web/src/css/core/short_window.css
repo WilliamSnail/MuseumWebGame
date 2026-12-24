@@ -58,16 +58,18 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 2 / -1; grid-row: 2; justify-self: start; margin-left: 0; border-radius: 999px; background: rgba(16, 24, 42, .92); }
   .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .onescreen-main { grid-row: 3; }
 }
-/* 視窗開半邊（761～1000）：左邊選單吃掉四分之壹的寬度，清單的名字只剩「…」（12-24）。選單改成上面橫的壹排，下面整個寬度給內容 */
+@media (min-width: 1001px) and (min-height: 781px) and (max-height: 900px) { .bank-hm-card.bal { gap: 4px; padding-block: 8px; } } /* 1707×850：第一張卡比格子高 15px，頁尾「完整財報」被切掉（12-25） */
+/* 視窗開半邊（761～1000）：左邊選單寫全名會吃掉四分之壹的寬度，清單的名字只剩「…」（12-24）。選單留在左邊，收成窄的壹條：圖示加兩個字（翊文 12-25：「電腦版左邊選首頁、金流等等的可以保留回來」；手機照舊在上面） */
 @media (min-width: 761px) and (max-width: 1000px) and (min-height: 501px) {
-  .screen.onescreen-room.bank-onescreen.bank-onescreen { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs, .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-tabs { grid-column: 1 / -1; grid-row: 2; position: static; flex-direction: row; justify-content: space-between; gap: 2px; padding: 3px; overflow: visible; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tab-g, .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tabbtn svg { display: none; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tabbtn { flex: 1 1 auto; justify-content: center; min-height: 36px; padding: 0 6px; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-lead-bar { grid-column: 1 / -1; grid-row: 3; } .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .bank-lead-bar.on { grid-column: 1 / -1; grid-row: 3; }
-  .screen.onescreen-room.bank-onescreen.bank-onescreen > .onescreen-main, .screen.onescreen-room.bank-onescreen.bank-onescreen.bank-lead > .onescreen-main { grid-column: 1 / -1; grid-row: 4; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen { grid-template-columns: 82px minmax(0, auto) auto minmax(0, 1fr) auto auto auto; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs { gap: 2px; padding: 6px; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tab-g { height: 0; padding: 0; overflow: hidden; } .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tab-g:first-child { display: none; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tl-long { display: none; } .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tl-short { display: inline; }
+  .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-tabs .bank-tabbtn { justify-content: center; gap: 6px; padding: 0 4px; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .bank-ticker.bank-ticker { display: none; } /* 左邊清單就有，高度給買賣 */
-  .bank-stk-list .bank-bh span { white-space: nowrap; }
+  .bank-stk-list .bank-bh span { white-space: nowrap; } .bank-stk-list .bank-book.stocks .bank-bh, .bank-stk-list .bank-book.stocks .bank-row.stock { grid-template-columns: minmax(48px, 1fr) 78px 66px; } .bank-stk .bank-stk-body { grid-template-columns: minmax(262px, 5fr) minmax(0, 7fr); } .bank-stk-list .bank-row.stock > :first-child { max-width: 100%; } /* 清單至少 262：價錢、漲跌、七位數的市值放得下；名字太長就「…」 */
+  .bank-sv-stats .bank-sv-cards { display: flex; flex-wrap: wrap; } .bank-sv-stats .bank-sv-cards > div { flex: 1 1 auto; } .bank-sv-stats .bank-sv-cards dd { white-space: nowrap; } /* 數字不折行，放不下就換一排 */
+  .bank-fg-list > header :is(h3, small) { white-space: nowrap; } .bank-fg-list > header .k2 { width: auto; } /* 清單窄，標題不折成兩行 */
   .bank-fg-tiles .bank-fg-chg { display: none; } /* 四格排成壹行，賺賠的百分比會壓到隔壁格；清單每壹檔都有寫 */
   .bank-stk .bank-sv > .bank-chartbox { order: 1; } .bank-stk .bank-sv > :is(.bank-hint, .bank-stk-notes, .bank-who) { order: 2; } /* 買進、賣出不用捲就看得到，走勢圖接在下面 */
   .bank-hm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: max-content; } .bank-hm-card { min-height: 262px; } /* 照內容長高：minmax(262px, auto) 會停在 262，頁尾的連結被切掉（12-25） */

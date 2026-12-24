@@ -188,6 +188,7 @@
 | `tools/content/file_index.cjs` | 逐檔表：docs/規則/檔案表.md（每支程式一行：路徑＋檔頭註解的第一句；11-29，架構.md 的逐檔表漏了 90 支） |
 | `tools/content/pack/givers_pack.cjs` | 把 content/givers/*.json 打包成 shared/npc/givers.js（網頁和伺服器共用的交代人互動資料，決定 0151）。 |
 | `tools/content/pack/map_pack.cjs` | 把 content/map/館外.json 打包成 shared/world/map_data.js（圖書館「地圖」頁籤讀的點，11-16；規格 docs/規劃/劇情/主線拓展規劃稿.md… |
+| `tools/check/map_people.cjs` | 地圖上平常在哪裡找得到旅客（`content/map/旅客.json`）：每位都要有地方或寫原因、句子長度和用字、還沒到的日期不能先寫。`week_check` 會叫它 |
 | `tools/content/pack/map_draw.cjs` | 館外地圖的底圖怎麼畫（街、房子、河、館），map_pack 會叫它，不用自己跑 |
 | `tools/content/pack/market_pack.cjs` | 把 content/world/markets/*.json 打包成 shared/world/markets.js（景氣分市場，決定 0121）。內容改了就跑 node tool… |
 | `tools/content/pack/npc_pack.cjs` | 把 content/npc/*.json 打包成 shared/npc/roster.js（網頁和伺服器共用的館內 NPC 名單，11-14）。 |
