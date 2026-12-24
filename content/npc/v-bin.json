@@ -15,11 +15,11 @@
   },
   "stay": {
     "daily": true,
-    "mul": 1.5
+    "mul": 1.4, "from": [19, 21], "early": { "oneIn": 7, "from": [13, 18] }
   },
   "budget": {
     "tier": "drifter",
-    "perDay": 65000,
+    "week": 3500, "save": 12000, "perDay": 65000,
     "max": 30000
   },
   "job": {

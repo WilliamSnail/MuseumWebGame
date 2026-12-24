@@ -18,7 +18,9 @@
   "budget": {
     "tier": "comfortable",
     "perDay": 550000,
-    "max": 300000
+    "max": 300000,
+    "week": 16500,
+    "save": 8900000
   },
   "job": {
     "unit": "g-school",

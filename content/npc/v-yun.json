@@ -17,7 +17,9 @@
   "budget": {
     "tier": "modest",
     "perDay": 400000,
-    "max": 250000
+    "max": 250000,
+    "week": 12800,
+    "save": 1150000
   },
   "job": {
     "unit": "g-overseas",

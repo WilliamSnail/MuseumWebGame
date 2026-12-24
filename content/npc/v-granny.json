@@ -17,7 +17,9 @@
   "budget": {
     "tier": "comfortable",
     "perDay": 950000,
-    "max": 600000
+    "max": 600000,
+    "week": 7000,
+    "save": 7300000
   },
   "job": {
     "kind": "retired"

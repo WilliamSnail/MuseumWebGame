@@ -16,7 +16,9 @@
   "budget": {
     "tier": "modest",
     "perDay": 130000,
-    "max": 70000
+    "max": 70000,
+    "week": 10000,
+    "save": 350000
   },
   "job": {
     "unit": "g-public",

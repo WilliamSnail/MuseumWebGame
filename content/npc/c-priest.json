@@ -17,7 +17,9 @@
   "budget": {
     "tier": "comfortable",
     "perDay": 800000,
-    "max": 500000
+    "max": 500000,
+    "week": 9500,
+    "save": 6100000
   },
   "job": {
     "kind": "free"
