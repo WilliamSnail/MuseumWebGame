@@ -3,7 +3,7 @@
 //   node tools/content/scene/map_make.mjs --scene 2027-W02/d4 --shape ring --out 檔.json   拿帳本裡那天的場景套上去（牠、東西的位置跟著換），存出來就能 npm run scene -- play
 //   --shape：rect 長方、L、T、cross 十字、cut 缺角、stair 斜邊、twin 兩間夾走廊、ring 中間挖空；沒給就每種都排
 //   --machine：hoist 吊桿、shelf 書架、cart 推車、turn 轉台；--fill 這層能用哪些地面（~ 水、= 打蠟、% 白布）
-// 外形挖掉的格子在 map 裡寫 #（規則本來就當成牆），另外記在 cut，畫面照 cut 不畫那幾格（畫面還沒接，見 docs/規劃/玩法/照劇情排地圖.md）
+// 外形挖掉的格子在 map 裡寫 #（規則本來就當成牆），另外記在 cut，畫面照 cut 不畫那幾格，木框沿著邊走（web/src/rooms/cellar/board_edge.js）
 // 分數怎麼來：makeScore 上面壹條壹條寫。分數只用來挑草圖，好不好玩還是要試走和人看
 import fs from "node:fs";
 import { NUM } from "../../../shared/core/config.js";
@@ -101,7 +101,7 @@ export function makeMaps(o = {}) {
 export function dress(sc, x) {
   const n = JSON.parse(JSON.stringify(sc)), need = ((n.ways || []).find(w => w.kind === "find") || {}).need, foes = n.put.filter(p => p.foe), things = n.put.filter(p => !p.foe).sort((a, b) => (b.id === need) - (a.id === need));
   if (foes.length > 3 || things.length > 3) throw new Error("草圖只排得下三隻、三樣東西"); foes.forEach((f, i) => { f.at = x.m.foes[i].slice(); }); things.forEach((t, i) => { t.at = x.m.puts[i].slice(); }); delete n.base;
-  return Object.assign(n, { map: x.m.map, high: x.m.high, lamps: x.m.lamps, start: x.m.start, decor: [] });
+  return Object.assign(n, { map: x.m.map, cut: x.m.cut, high: x.m.high, lamps: x.m.lamps, start: x.m.start, decor: [] });
 }
 // 印成看得懂的字：空白是挖掉的，B 牠、b 小的、1 2 東西、S 影子或轉台、L 拉桿、K 書架或推車、@ 樓梯口
 export function show(x) { const c = x.d.g.map((l, y) => l.map((t, X) => (x.d.cut.has(key(X, y)) ? " " : t))), put = (p, t) => { c[p[1]][p[0]] = t; }; (x.d.area || []).forEach(p => put(p, "S")); (x.d.lever || []).forEach(p => put(p, "L")); (x.d.solid || []).forEach(p => put(p, "K")); put(x.d.boss, "B"); put(x.d.side, "b"); x.d.puts.forEach((p, i) => put(p, String(i + 1))); put([3, 7], "@"); return c.map(l => l.join(" ")); }
