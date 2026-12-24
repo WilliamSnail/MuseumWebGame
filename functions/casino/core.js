@@ -36,7 +36,7 @@ import { casWheelInfo, casWheelSpin } from "../shared/casino/wheel.js";
 import { casHInplay } from "../shared/casino/holdem.js";
 import { casMiscountInfo, casMiscountSpin } from "../shared/casino/miscount.js";
 import { titlePublish } from "../shared/core/titles.js";
-import { casCellarDive } from "../shared/casino/find.js";
+import { casCellarDive, casCoopGift } from "../shared/casino/find.js";
 import { sceneOf } from "../coop/scenes.js";
 import { casBookDiff, casBookGap, casBookOpening, casBookOpeningNext, casBookSnap } from "../shared/casino/book.js";
 import { CAS_FLOW_UNIT, casBooksView, casFlowHub, casFlowLed0, casReportView } from "../shared/casino/report.js";
@@ -85,6 +85,7 @@ import { storyAct } from "../shared/story/core.js";
 import { EVENT_WEEKS } from "../shared/events_data.js";
 import { CAS_WEEK_LIB } from "../shared/casino_week_data.js";
 import { copyKeepHidden, setRng, taipeiDay } from "../shared/core/logic.js";
+import { giftEvent } from "../coop/gift.js";
 import { inbox, needMember, newId, now, rtdb, statusOf } from "../coop/party.js";
 import { TW_NAMES, TW_SYMBOLS, stocksTw, twSecret, twStale } from "../stock/tw.js";
 import { US_NAMES, US_SYMBOLS, stocksUs, usStale } from "../stock/us.js";
@@ -661,6 +662,11 @@ export const casino = onCall(async req => {
       const r = casCellarDive(ctx.w, ctx.house, sc, ctx.day, undefined, eventLive(eventsFromWeeks(EVENT_WEEKS), "cellarChips", ctx.t));
       return r.ok ? { ok: true, found: r.found, bonus: r.bonus || 0, t: r.t == null ? null : r.t, chips: ctx.w.chips } : no(r);
     });
+    // 限時活動「壹起下去」的籌碼（決定 0235）：畫面只給場次編號；是不是活動裡出發、兩個以上真人走完、有沒有你，伺服器查那壹隊的紀錄
+    case "coopGift": {
+      const ev = await giftEvent(me.uid, d.run); if (!ev) return no({ reason: "這壹場沒有活動的籌碼" });
+      return play(req, me, {}, ctx => { const r = casCoopGift(ctx.w, ctx.house, ev); return r.ok ? { ok: true, found: r.found, chips: ctx.w.chips } : Object.assign(no(r), { dup: !!r.dup }); });
+    }
     // 交委託拿籌碼（決定 0062）：畫面只說交了今天的哪幾張，給多少、一天幾張、同一張不重複都是這裡算
     case "job": return play(req, me, {}, ctx => {
       const r = casJobChips(ctx.w, ctx.house, d.slots, ctx.day, undefined, d.clients, me.uid);
