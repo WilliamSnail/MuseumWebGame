@@ -1,0 +1,52 @@
+// 旅客帶走架上的畫（決定 0229）：node test/casino/casino_art_npc.test.cjs
+const assert = require("assert");
+const { load } = require("../load_shared.cjs");
+let pass = 0, fail = 0;
+const T = (name, fn) => { const G = load(); G.NUM.art.walkSd = 0; G.NUM.art.hoaxPct = 0; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const DAY = "2026-11-16", add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const npc = (id, unit, o) => ({ id, name: id, job: { unit }, budget: { tier: "collector", max: 2000000, perDay: 3000000 }, route: { auction: 1 }, ...o });
+const LIST = [npc("v-a", "g-arts"), npc("v-b", "g-arts"), npc("v-c", "g-arts")];
+const works = (G, n, tier = 0, date = add(DAY, -G.NUM.art.shelfDays)) => Array.from({ length: n }, (_, i) => ({ id: "w" + i, date, tier, title: "畫" }));
+const world = G => { const house = G.casHouseFix(G.casHouseNew(), DAY).house; house.world = 10000000000; G.wuFix(house); return { house, book: G.casArtBookFix(null) }; };
+const total = (G, h) => G.casBookTotal(G.casBookSnap([], h, 0, null));
+const buy = (G, W, w, day = DAY, list = LIST) => G.casArtNpcBuy(W.house, W.book, w, day, list, "s");
+
+T("一天最多 2 幅，錢從已知世界搬到莊家，總和不變，同一天只做一次", G => {
+  const W = world(G), s0 = total(G, W.house), b0 = W.house.bankroll, w0 = W.house.world;
+  const r = buy(G, W, works(G, 5));
+  assert.strictEqual(r.length, 2);
+  const paid = r[0].price + r[1].price;
+  assert.strictEqual(W.house.bankroll - b0, paid); assert.strictEqual(w0 - W.house.world, paid); assert.strictEqual(total(G, W.house), s0);
+  assert.notStrictEqual(r[0].npc, r[1].npc, "一位一天一幅");
+  assert.ok(W.book.works[r[0].id].npcId); assert.strictEqual(buy(G, W, works(G, 5)).length, 0);
+  assert.strictEqual(buy(G, W, works(G, 5, 0, add(DAY, 1 - G.NUM.art.shelfDays)), add(DAY, 1)).length, 2, "隔天再 2 幅");
+});
+T("還在架上、拍賣限定、有人收藏、過期太久的都不帶", G => {
+  const C = G.NUM.art, W = world(G);
+  assert.strictEqual(buy(G, W, works(G, 2, 0, add(DAY, 1 - C.shelfDays))).length, 0);
+  assert.strictEqual(buy(G, W, works(G, 2).map(x => ({ ...x, auction: true })), add(DAY, 0)).length, 0);
+  delete W.house.artNpc; assert.strictEqual(buy(G, W, works(G, 2, 0, add(DAY, -C.shelfDays - C.npcLateDays))).length, 0);
+  delete W.house.artNpc; W.house.art = { own: { w0: 1 } }; assert.strictEqual(buy(G, W, works(G, 1)).length, 0);
+});
+T("煞車：集團不是一般、今年花超過上限、手上滿了、買不起，都不買", G => {
+  const stop = (f, list = LIST) => { const W = world(G); f(W); return buy(G, W, works(G, 2), DAY, list).length; };
+  assert.strictEqual(stop(W => { G.whFix(W.house).st["g-arts"].s = "cut"; }), 0);
+  assert.strictEqual(stop(W => { G.casArtNpcState(W.house, DAY).units["g-arts"] = G.wuHave(W.house, "g-arts"); }), 0);
+  assert.strictEqual(stop(W => { for (const n of LIST) for (let i = 0; i < G.NUM.art.npcHoldMax; i++) W.book.works[n.id + i] = { npcId: n.id }; }), 0);
+  assert.strictEqual(stop(() => {}, [npc("v-d", "g-arts", { budget: { tier: "modest", max: 200000, perDay: 300000 } })]), 0);
+  assert.strictEqual(stop(() => {}), 2);
+});
+T("收藏家上限放大到買得起少見", G => {
+  assert.strictEqual(G.casArtNpcMax(LIST[0]), G.NUM.art.npcCollectorMax);
+  assert.strictEqual(G.casArtNpcMax(npc("x", "g-arts", { budget: { tier: "modest", max: 200000, perDay: 300000 } })), 200000);
+});
+T("錢包先出，不夠集團補", G => {
+  const W = world(G), before = G.wuHave(W.house, "g-arts");
+  G.nwFix(W.house); W.house.npcw.day = DAY;
+  const x = G.wuFix(W.house); x.adj["u-npcwallet"] = (x.adj["u-npcwallet"] || 0);
+  const r = buy(G, W, works(G, 1));
+  assert.strictEqual(r.length, 1);
+  assert.ok(before - G.wuHave(W.house, "g-arts") > 0);
+});
+console.log(`旅客帶走架上的畫：${pass} 過 ${fail} 敗`);
+process.exit(fail ? 1 : 0);

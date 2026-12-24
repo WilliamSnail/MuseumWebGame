@@ -32,7 +32,7 @@ export function ticketBox(o) {
   const K = 10 ** (o.dec || 0), cut = x => Math.floor(x * K + 1e-6) / K;
   const num = () => { const n = Number(st.v); return n > 0 && cut(n) === n ? n : 0; };
   const { sum, why } = parts();
-  const go = btn("", () => { const n = num(); if (n && !o.why(n)) o.onGo(n, !!st.all); }, "bk-go side-" + side);
+  const go = btn("", () => { const n = num(); if (n && !o.why(n)) o.onGo(n, !!st.all); }, "bk-go main-act side-" + side);
   const field = bigField({ aria: o.unit === "股" ? "股數" : "金額", unit: o.unit, decimal: !!o.dec, disabled: !(max > 0), onStep: d => set(num() + d * o.step), onType: x => { st.v = x === "" ? "" : cut(x); st.all = false; paint(true); } });
   const paint = typing => {
     if (!typing) field.show(st.v);
@@ -55,7 +55,7 @@ export function orderTicket(o) {
   const { kind, state: f, price } = o, buy = kind === "buy", up = kind === "sell";
   const { sum, why } = parts(), px = () => (f.opx > 0 ? f.opx : 0), n = () => (Number.isInteger(f.on) && f.on > 0 ? f.on : 0);
   const cents = x => Math.max(0.01, Math.round(x * 100) / 100), one = price >= 100 ? Math.max(1, Math.round(price / 100)) : cents(price / 100); // −／＋ 壹次約現價的 1%
-  const go = btn("", () => { if (px() && n() && !o.why(px(), n())) o.onGo(px(), n()); }, "bk-go side-" + (buy ? "buy" : "sell"));
+  const go = btn("", () => { if (px() && n() && !o.why(px(), n())) o.onGo(px(), n()); }, "bk-go main-act side-" + (buy ? "buy" : "sell"));
   const pxField = bigField({ aria: "價格", unit: up ? "以上" : "以下", decimal: true, onStep: d => { f.opx = cents(px() + d * one); paint(); }, onType: x => { f.opx = x; paint("px"); } });
   const nField = bigField({ aria: "股數", unit: "股", onStep: d => { f.on = Math.max(0, n() + d); paint(); }, onType: x => { f.on = x === "" ? "" : Math.floor(x); paint("n"); } });
   const paint = typing => {
