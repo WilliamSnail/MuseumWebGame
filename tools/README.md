@@ -105,7 +105,7 @@
 | **籌碼怎麼掉，先算好存成數字**：用物理套件算六種掉法，寫進 `web/src/rooms/casino/casino_chip_fall.js`，遊戲只照著播。想換重力、高度才跑；套件要另外裝，不進 package.json | `node tools/dev/chip_fall_bake.cjs`（怎麼裝看檔頭） |
 | 有檔案沒載到時玩家看到什麼：打包版一次擋一個檔，看「重新整理」看不看得到、按不按得到、檔案回來後開不開得了館；也看網路很慢、後來才載的沒載到 | `npm run cloud -- ui --screens 檔案沒載到 --photos 資料夾`（`tools/check/load_fail_check.cjs`） |
 | 舊網頁一定要重新整理（`NUM.need`）：打包版假裝館裡換了新的，看有沒有蓋住、按得到、拿到舊的時候進不進得去 | `npm run cloud -- ui --screens 檔案沒載到:舊網頁 --photos 資料夾` |
-| 同上，登入以後的：有沒有先存好、斷線會不會說、別處的新存檔有沒有被蓋掉（開模擬器） | `npm run cloud -- mid --screens 舊網頁登入 --photos 資料夾` |
+| 同上，登入以後的：有沒有先存好、斷線會不會說、別處的新存檔有沒有被蓋掉（開模擬器） | `npm run cloud -- mid --screens 舊網頁登入 --photos 資料夾`（`tools/check/old_page_walk.cjs`） |
 | 畫面交換的動畫（畫廊的畫放大）有沒有演對：照中途的樣子，飛到一半點別幅，播完收乾淨，不支援和減少動態直接換 | `npm run cloud -- ui --screens 畫面交換 --photos 資料夾`（`tools/check/swap_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
