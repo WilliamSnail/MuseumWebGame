@@ -34,7 +34,7 @@
 > 6 npm run svg -- content/weeks/<週>/dN.json      有畫新圖才跑，用 Read 看 PNG
 > 7 npm run day:check -- --strict                    要過（「原味（提醒）」那項的警告照改；改不了在 PR 說明寫原因）。2026-W52 起這週帳本沒有劇本、或劇本試讀沒過，這步會擋：不要自己寫劇本，停下來照 steps.md 第五節走備援、開 Issue
 > 7b 每天上線前試讀（2026-12-19 起擋；翊文 12-18：「應該都要一天一天讀過」）：node tools/content/story/read_check.cjs --day <週>/dN，讀者都過了才記 --day-record；不到就改今天的檔再讀。讀者、題目、門檻都在 steps.md 第三節「每天上線前試讀」。讀者派不出來照樣上線、開 Issue（第五節）
-> 8 npm run day:pr；npm run doc:new -- <log.json>
+> 8 npm run day:pr；npm run doc:new -- <log.json>；npm run recent
 > 9 npm run ship -- --title "…" --body-file <pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"
 > 10 看到 ✓ PR … 部署成功 就完成，不要再手動發 Discord
 > 來不及、失敗、暫停：第五節（含「延伸週的最小集合」）。其他都是參考，要查再看。

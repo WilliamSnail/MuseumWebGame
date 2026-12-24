@@ -26,10 +26,10 @@
   .screen.library-onescreen > .onescreen-main.lib-main { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
   .screen.library-onescreen > .onescreen-main.lib-main > * { max-height: none; overflow: visible; }
   .library-onescreen .lib-left { display: contents; }
-  .library-onescreen .fit-wrap { order: 2; }
+  .library-onescreen .fit-wrap { order: 2; flex: none; }
   .library-onescreen .dropzone { order: 0; padding: 8px 10px; }
   .library-onescreen .dropzone p.sub { display: none; }
-  .library-onescreen .img-rows { order: 1; overflow: visible; }
+  .library-onescreen .img-rows { order: 1; overflow: visible; flex: none; } /* 不縮：縮了多出來的列會被下面的對準卡蓋住 */
   .library-onescreen .fit-wrap .fit-frog { width: 110px; }
   .screen.onescreen-room.settings-onescreen > .seg.big-tabs .seg-btn { min-width: 0; }
 }

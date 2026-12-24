@@ -75,6 +75,11 @@ const STATES = [
   // ---------- 地下 ----------
   { id: "crate:board", as: "crate:board+帽盒", js: run(`await until(() => window.__board && !window.__board.busy, "棋盤");`, `document.querySelector(".crate-hatb").click();`, `await Z(500);`, `document.querySelector(".crate-hats .crate-bagone").click();`, ok(`has(".crate-hats .on")`, "帽盒")) },
   { id: "crate:board", as: "crate:board+結果卡", js: run(`const B = await until(() => window.__board && !window.__board.busy && window.__board, "棋盤");`, `await Z(2500);`, `const s = JSON.parse(JSON.stringify(B.s)); s.over = "win"; s.how = "find"; B.s = s; B.finish();`, ok(`has(".crate-res")`, "結果卡")) },
+  // 圖庫每種心情都有圖（12-24）：手機上下面三列被對準卡蓋住，空的列沒有按鈕所以量不到；放了圖就有「拿掉這張」可以量
+  { id: "library", q: "mock", as: "library+每種心情都有圖", js: run(`await until(() => document.querySelector("input[type=file]"), "圖庫");`,
+    `const dt = new DataTransfer(); for (const n of ["a", "happy", "sad", "angry", "俄"]) { const c = document.createElement("canvas"); c.width = c.height = 80; c.getContext("2d").fillRect(10, 10, 60, 60); dt.items.add(new File([await new Promise(r => c.toBlob(r, "image/png"))], n + ".png", { type: "image/png" })); }`,
+    `const i = document.querySelector("input[type=file]"); if (document.querySelectorAll(".img-x").length < 5) { i.files = dt.files; i.dispatchEvent(new Event("change")); }`,
+    ok(`document.querySelectorAll(".img-x").length >= 5`, "五列都有圖")) },
 ];
 
 module.exports = { STATES };
