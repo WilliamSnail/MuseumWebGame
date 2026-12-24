@@ -8,7 +8,7 @@ import { canvasOf, linear, loadImg, texOf } from "./gl_stage.js";
 import { overlayScene } from "./gl_props.js";
 
 export const TURN_SEC = 0.62;
-const AIR = 26, CUTS = 40, LAG = 0.55; // 紙分幾段；書背那邊比紙邊慢多少（越大越彎）
+const AIR = 30, CUTS = 40, LAG = 0.55; // 紙分幾段；書背那邊比紙邊慢多少（越大越彎）
 
 // ---------- 紙：圖書館的書是壹張紙的圖（border-image，css/rooms/origin.css），別的地方是漸層（css/core/theme.css 的 .book） ----------
 const sheets = new Map();
@@ -62,10 +62,11 @@ export function pagePlay(book, d, old) {
   const shade = new Mesh(new PlaneGeometry(1, h), plain({ map: texOf(shadeOf()), alphaTest: 0, depthWrite: false })); shade.position.z = 0.4; shade.renderOrder = 1; all.add(shade); front.renderOrder = rear.renderOrder = 2;
   if (back) { const under = new Mesh(new PlaneGeometry(W, h), plain({ map: paper(old.chars, at) })); under.position.set(W / 2, 0, 0); all.add(under); } // 往回翻：還沒蓋到的地方要看到剛剛那壹頁
   // t：0 平放在右邊，1 整張翻到左邊外面。紙邊先走，書背那邊慢慢跟上
+  const lift = Math.min(1, 900 * AIR / (h / 2 + AIR) / (W * 0.64)); // 翹起來最高剛好到框的邊，不會被切平（900：鏡頭多遠，gl_props.js）
   const pose = t => {
     let x = 0, z = 0.8, far = 0; const ds = W / CUTS;
     for (let i = 0; i <= CUTS; i++) {
-      const s = i / CUTS, a = Math.PI * soft(c01(t * (1 + LAG) - LAG * (1 - s))); if (i) { x += Math.cos(a) * ds; z += Math.sin(a) * ds; } far = Math.max(far, x);
+      const s = i / CUTS, a = Math.PI * soft(c01(t * (1 + LAG) - LAG * (1 - s))); if (i) { x += Math.cos(a) * ds; z += Math.sin(a) * ds * lift; } far = Math.max(far, x);
       const dim = 0.2 * Math.sin(a) + (a > Math.PI / 2 ? 0.05 : 0); for (const r of [i, i + CUTS + 1]) { pos.setX(r, x); pos.setZ(r, z); tone.setXYZ(r, 1 - dim, 1 - dim * 1.12, 1 - dim * 1.4); }
     }
     pos.needsUpdate = tone.needsUpdate = true;
