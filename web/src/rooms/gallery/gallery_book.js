@@ -90,10 +90,10 @@ export const whereText = x => (x.where === "shelf" ? shelfText(x.date) : x.where
 const buyBox = (x, leave) => (x.where === "shelf" ? artPriceTag(x.id) : x.where === "auction" ? mk("gw-price", btn("去看拍賣", () => { if (leave) leave(); go("gallery", { tab: "auction" }, { action: false }); }, "small")) : null);
 // 壹幅：點左邊看經過；買得到的右邊有鈕
 function row(x, past) { // past：以前是我的那張小卡，不放買的鈕，有新消息標「新」
-  const act = past ? null : buyBox(x), n = past && newsOf(x);
+  const act = past ? null : buyBox(x), n = past && newsOf(x), last = past && x.history[x.history.length - 1];
   return h("li", { class: "gk-row" + (act ? " buy" : "") },
     h("button", { type: "button", class: "gk-open", "aria-label": `${x.title}，看經過誰`, onClick: () => detail(x) }, thumb(x),
-      h("span", { class: "gk-t" }, h("b", null, x.title, n ? freshTag() : null), h("small", null, h("i", { class: "gk-tier" }, tierName(x.tier)), `${md(x.date)} 展出`), h("small", { class: "gk-where" }, whereText(x)))), act);
+      h("span", { class: "gk-t" }, h("b", null, x.title, n ? freshTag() : null), h("small", null, h("i", { class: "gk-tier" }, tierName(x.tier)), `${md(x.date)} 展出`), h("small", { class: "gk-where" }, whereText(x)), last ? h("small", null, `${md(last.d)} ${say(last)}`) : null)), act);
 }
 const HOW = { buy: e => `${e.to} 跟館方買下`, sell: e => (e.to ? `${e.to} 賣回館方` : "賣回館方"), auction: e => `${e.to} 在拍賣得標`, npc: e => `${e.to || "館外的收藏家"} 帶走`, return: e => (e.to ? `${e.to} 捐回館裡` : "捐回館裡") };
 const say = e => ((HOW[e.how] || (() => ""))(me && e.g === me ? Object.assign({}, e, { to: "你" }) : e)).replace(/^你 /, "你");

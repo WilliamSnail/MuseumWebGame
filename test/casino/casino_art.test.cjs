@@ -207,7 +207,7 @@ T("我的收藏：經過誰、哪些算新消息、以前是我的（讀同一�
   assert.strictEqual(G.casArtPath(kept, "me").join(), "館方,hua,你"); assert.strictEqual(G.casArtPath(x([], [e(5, "buy", "me"), e(4, "sell", "me")]), "me").join(), "館方,你,館方", "賣回就回到館方"); assert.strictEqual(G.casArtPath(taken, "me").join(), "館方,你,旅客甲"); assert.strictEqual(G.casArtPath(x([], []), "me").join(), "館方");
   assert.ok(G.casArtNews(kept, "me", DAY), "拍賣得標：收標時人不一定在"); assert.ok(G.casArtNews(gone, "me", DAY), "我賣出的被人買走"); assert.ok(G.casArtNews(taken, "me", DAY), "旅客帶走");
   assert.strictEqual(G.casArtNews(x(["me"], [e(0, "buy", "me")]), "me", DAY), null, "自己按的買下不算"); assert.strictEqual(G.casArtNews(x([], [e(5, "buy", "me"), e(0, "sell", "me")]), "me", DAY), null, "自己按的賣回不算");
-  assert.strictEqual(G.casArtNews(gone, "other", DAY), null, "跟我沒關係的不算"); assert.strictEqual(G.casArtNews(gone, null, DAY), null, "不知道自己是誰就不標"); assert.strictEqual(G.casArtNews(x([], []), "me", DAY), null);
+  assert.strictEqual(G.casArtNews(gone, "other", DAY), null, "跟我沒關係的不算"); assert.strictEqual(G.casArtNews(x(["me", "hua"], [e(5, "buy", "me"), e(1, "buy", "hua")]), "me", DAY), null, "多份的畫，別人那份的事不算"); assert.strictEqual(G.casArtNews(gone, null, DAY), null, "不知道自己是誰就不標"); assert.strictEqual(G.casArtNews(x([], []), "me", DAY), null);
   assert.strictEqual(G.casArtNews(x(["hua"], [e(N + 9, "buy", "me"), e(N + 1, "auction", "hua")]), "me", DAY), null, "太久以前的不標"); assert.notStrictEqual(G.casArtNews(kept, "me", DAY).key, G.casArtNews(gone, "me", DAY).key);
   assert.ok(G.casArtWasMine(gone, "me") && G.casArtWasMine(taken, "me") && !G.casArtWasMine(kept, "me") && !G.casArtWasMine(gone, null));
 });
