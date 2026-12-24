@@ -659,6 +659,7 @@ body.reduce-motion .fresh-tag::after { content: none; }
 .ad-bar.off .ad-why { color: #B7AC9C; }
 /* 先問一次：「哪張委託 ← 交哪一隻」 */
 .ask.ad-ask { width: min(600px, calc(100% - 28px)); max-height: calc(100vh - var(--nav-h) - var(--status-real, var(--status-h)) - 36px); display: flex; flex-direction: column; }
+.ad-ask .ask-btns .btn { white-space: nowrap; padding-inline: 10px; } .ad-ask .ask-btns .btn.primary { flex: 1 1 auto; } .ad-ask .ask-btns .btn.ghost { flex: 0 0 auto; min-width: 72px; } /* 手機窄：「算了」被擠成直的（12-24） */
 .ad-list { list-style: none; margin: 0 0 14px; padding: 0 2px 0 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; min-height: 0; }
 .ad-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 10px 6px 6px; border: 1px solid var(--parch-line); border-radius: 4px; background: rgba(255,255,255,.42); }
 .ad-row.perfect { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-hi); }

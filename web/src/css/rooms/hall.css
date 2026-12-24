@@ -139,3 +139,14 @@ body[data-screen="hall"] .sy-pill-x { display: none; } @media (max-width: 999px)
 @container xh-plate (max-width: 104px) { .xh-l .xh-of.far { display: none; } }
 @container xh-plate (max-width: 88px) { .xh-l b { font-size: var(--type-tiny); } }
 @media (max-width: 559px) { @container xh-plate (min-width: 80px) { .xh-l :is(.xh-tail:not(.far), .xh-of) { display: inline; } } }
+/* ---------- 做了某件事才長出來的，不能把展台擠掉、蓋住（12-24） ---------- */
+/* 點壹座以後那列：放在主題牌的位置，不蓋名牌 */
+@media (min-width: 1000px) and (max-width: 1250px), (min-width: 1000px) and (max-height: 700px) {
+  .xh-pick:not([hidden]) { top: 12px; bottom: auto; } .xh-wall:has(> .xh-pick:not([hidden])) .xh-mid { visibility: hidden; }
+}
+@media (min-width: 1000px) and (max-width: 1250px) { .xh-pick:not([hidden]) { left: auto; right: 12px; transform: none; } .xh-wall:has(> .xh-pick:not([hidden])) .xh-pics { visibility: hidden; } }
+/* 視窗矮的時候打開篩選：多的兩排跟牆上面那排換位置，展台壹樣大；點了壹座就先收起篩選，露出那列 */
+@media (min-width: 1000px) and (max-height: 800px) {
+  .xh-main:has(> .xh-shelf.more):not(:has(.xh-pick:not([hidden]))) .xh-up { display: none; } .xh-main:has(.xh-pick:not([hidden])) .xh-shelf.more :is(.strip-sort, .strip-filters) { display: none; }
+  .xh-shelf.more .strip-filters { display: grid; grid-template-columns: 1.25fr repeat(5, minmax(0, 1fr)); flex: 1 1 100%; margin-right: -84px; } .xh-shelf.more .strip-filter { min-width: 0; width: 100%; padding: 0 4px; font-size: var(--type-small); } .xh-shelf.more .strip-count { grid-column: 1 / -1; } .xh-shelf.more .strip-hint { display: none; }
+}
