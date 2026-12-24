@@ -1,6 +1,6 @@
 // 帽子要素材才造得出來、壹頂壹頂記（shared/social/hatcraft.js，決定 0231）：node test/social/hatcraft.test.cjs（npm test 也會跑）
 // 最重要的壹條：不管走哪條路，帽子總數（手上＋頭上）只有寫明的那幾條會變。最後面有壹個隨便走 1,500 步的。
-// 還沒打開（NUM.hats.open 是 false）的時候跟以前壹樣，也要測。
+// 關著（NUM.hats.open 是 false）的時候跟以前壹樣，也要測：打開以後出事，就是關回去。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 const J = x => JSON.parse(JSON.stringify(x));
@@ -27,8 +27,8 @@ function tidy(G, P) {
 }
 
 // ---------- 還沒打開：跟以前壹樣 ----------
-T("上線的設定還沒打開；棒球帽和不戴永遠不用耗", () => {
-  assert.strictEqual(load().NUM.hats.open, false);
+T("上線的設定打開了；棒球帽和不戴永遠不用耗", () => {
+  assert.strictEqual(load().NUM.hats.open, true);
   assert.deepStrictEqual(J(H.free), ["沒有", "棒球帽"]);
   H.free.forEach(h => assert.ok(ON.allOpts("帽子").includes(h) && !ON.isUsedHat(h)));
   assert.strictEqual(used.length, ON.allOpts("帽子").length - H.free.length);
@@ -188,7 +188,19 @@ T("兩個人壹起融合：各用各的，手上沒有的那個人的小孩沒�
   assert.deepStrictEqual(run(1, 0), ["皇冠", "沒有"]); assert.deepStrictEqual(run(1, 1, { a: { noHat: true } }), ["沒有", "皇冠"]); ON.setRng(null);
 });
 
+T("兩個人壹起融合：壹個人的存檔還是舊的（還沒開過新網頁），先整理就戴得到打開那天送的", () => {
+  const raw = () => { const S = OFF.newSave(), P = S.profiles.challenge = open(OFF, fresh(OFF), "皇冠"); P.pepes[OFF.pepeKey(pick({ 帽子: "皇冠", 顏色: "藍" }))] = { n: 1, perfect: false, s: 1, d: DAY }; delete P.hats; return JSON.stringify(S); };
+  const run = tidyUp => { fixedDice(0.2); const SA = ON.migrateSave(JSON.parse(raw())), SB = tidyUp(JSON.parse(raw())), A = SA.profiles.challenge, B = SB.profiles.challenge, k = Object.keys(B.pepes)[0], a = parents(A, "皇冠")[0]; const r = ON.fuseTogether(A, a, B, { kind: "pepe", key: k }); assert.ok(r.ok, r.reason); ON.setRng(null); return [ON.fromKey(r.b.made.key).帽子, ON.hatCount(B, "皇冠").hand, SB.need]; };
+  assert.deepStrictEqual(run(ON.migrateSave), ["皇冠", H.start - 1, load().NUM.need], "送的那頂給小孩戴；存檔也記上「要新網頁」"); assert.strictEqual(run(s => s)[0], "沒有", "沒整理就戴不到：這就是要修的");
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../functions/coop/party.js"), "utf8"); assert.strictEqual(src.split("migrateSave(JSON.parse(").length, 3, "兩個人的存檔都要先整理");
+});
+
 // ---------- 送禮 ----------
+T("存檔還是舊的就先收到館友送的：收到的在，打開那天送的也照樣拿得到", () => {
+  const A = open(ON, fresh(), "皇冠"); ON.hatAdd(A, "皇冠", 70); const key = make(ON, A, "皇冠").key, hat = ON.hatTake(A, key);
+  const B = open(OFF, fresh(OFF), "皇冠", "巫師帽"); delete B.hats; B.pepes[key] = { n: 1, perfect: false, s: 9, d: DAY }; ON.hatGot(B, key, hat && hat.d != null ? hat.d : hat); assert.ok(!B.hats || !B.hats.v, "伺服器先寫的不能當作送過了");
+  const Q = reload(ON, B); assert.deepStrictEqual(["皇冠", "巫師帽"].map(x => ON.hatCount(Q, x).hand), [H.start, H.start]); assert.strictEqual(ON.hatCount(Q, "皇冠").worn, 1); tidy(ON, Q);
+});
 T("送給館友：帽子帶著剩幾 % 走，收到的壹樣；送來送去不會變新", () => {
   const A = open(ON, fresh(), "皇冠"), B = fresh(); ON.hatAdd(A, "皇冠"); const k = make(ON, A, "皇冠").key, d = 100 - H.make;
   const g = ON.takeGift(A, { kind: "pepe", key: k }); assert.strictEqual(g.gift.hat, d); assert.strictEqual(sum(ON, A), 0); assert.deepStrictEqual(J(ON.cleanGiftItem(g.gift)), J(g.gift));

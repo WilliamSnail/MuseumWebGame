@@ -15,7 +15,7 @@ import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
 import { NUM } from "../shared/core/config.js";
 import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
-import { hashStr, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
+import { hashStr, migrateSave, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
 import { fuseTogether } from "../shared/core/systems.js";
 
 // 一起下地下（functions/coop/board.js）、找旅客（npc.js）、賭場同桌（functions/casino/table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
@@ -234,7 +234,7 @@ async function startParty(me, pid) {
       const ra = db.doc(`saves/${a.id}`), rb = db.doc(`saves/${b.id}`);
       const [sa, sb] = await Promise.all([tx.get(ra), tx.get(rb)]);
       if (!sa.exists || !sb.exists) throw bad("有人還沒有存檔");
-      const SA = JSON.parse(sa.data().data), SB = JSON.parse(sb.data().data);
+      const SA = migrateSave(JSON.parse(sa.data().data)), SB = migrateSave(JSON.parse(sb.data().data)); // 對方可能還沒開過新網頁：先整理，打開帽子那天送的才在，小孩才戴得到（12-24）
       const PA = SA.profiles && SA.profiles.challenge, PB = SB.profiles && SB.profiles.challenge;
       if (!PA || !PB) throw bad("兩個人都要在挑戰模式有參觀者");
       // 骰子：同一隊、同一次開始，種子一樣（交易重跑也算出同一隻）；中間不 await

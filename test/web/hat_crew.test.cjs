@@ -6,7 +6,7 @@ let n = 0; const T = (name, f) => { f(); n++; console.log("  ✓ " + name); };
 Promise.all(["web/src/rooms/cellar/crate_hats.js", "web/src/core/ui_core.js", "shared/core/config.js", "shared/core/logic.js", "shared/social/hatcraft.js"].map(f => import("../../" + f))).then(([S, C, K, L, H]) => {
   C.setSave(L.newSave()); C.SAVE.profiles.challenge = L.newProfile("challenge"); C.useProfile("challenge");
   const P = C.P, bag = P.story.bag;
-  T("總開關沒開：沒有吊牌，兩個畫面照舊", () => assert.strictEqual(S.crateHats(false), null));
+  K.NUM.hats.open = false; T("總開關關著：沒有吊牌，兩個畫面照舊", () => assert.strictEqual(S.crateHats(false), null));
   K.NUM.hats.open = true;
   const make = (hat, d) => { const it = L.finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: hat, 姿勢: "站著" }, { natural: 20, hat: H.hatAdd(P, hat).id }); P.hats.list.filter(x => x.on === it.key).forEach(x => { x.d = d; }); return it.key; };
   const full = make("皇冠", 100), low = make("紳士帽", 20), out = make("巫師帽", 0), t = S.crateHats(false), name = k => k;
