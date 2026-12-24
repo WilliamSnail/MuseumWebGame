@@ -72,7 +72,7 @@
   .map-recent .map-row { gap: 4px; padding: 2px 6px; white-space: nowrap; font-size: var(--type-small, .75rem); }
   .map-recent .map-row img { width: 24px; height: 24px; }
   .map-all, .map-full, .map-recent small { display: none; }
-  .map-page.map-asking { --strip: 110px; }
+  .map-page.map-asking { --strip: 110px; --side: min(100cqw, max(240px, 100cqh - var(--strip))); } /* 條高 6px，地圖不能跟著縮：360 寬再小一點，兩個地方的點擊範圍就疊到 */
   .map-say { margin: 1px 0 0; padding: 0 8px; line-height: 1.3; }
   .map-page.open .map-say { margin: 4px 0; padding: 4px 8px; }
   .map-page:not(.open) .map-side > .map-say + .map-say, .map-page:not(.open) .map-brief.map-off, .map-page:not(.open).sel .map-say b { display: none; } /* 點錯時只有兩行：名字上面的任務條有寫 */
