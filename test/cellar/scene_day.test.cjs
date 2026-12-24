@@ -44,7 +44,7 @@ T("每天的擺法：每場示範擺到那層每張底圖、連續兩個月都�
 T("壹起下去：伺服器找得到今天的場景，別天的、不認得的開不了；常設場景裡也擺著這週那樣東西，跟網頁壹樣", G => {
   const W = week(G).weeks["2026-W47"].week.cellarWeek, sc = Object.assign(J(G.SCENE_DAY), { id: "s-a" }), o = d => ({ data: { days: { "2026-11-16": { week: "2026-W47", n: 1, scene: sc }, "2026-11-18": { week: "2026-W47", n: 3 } }, weeks: { "2026-W47": W } }, today: d, bases: G.SCENE_FLOORS, more: [G.SCENE_DAY] });
   const day = G.scTogether("2026-W47/s-a", o("2026-11-16")); assert.deepStrictEqual([day && day.title, day && day.id], [sc.title, "2026-W47/s-a"], "網頁送的編號前面有週名：要認得，回去的編號也要壹樣"); assert.strictEqual(G.scTogether("2026-W46/s-a", o("2026-11-16")), null, "別週的不行"); assert.strictEqual(G.scTogether("2026-W47/s-a", o("2026-11-18")), null, "別天的不行");
-  assert.strictEqual(G.scTogether("s-a", o("2026-11-16")).title, sc.title); assert.strictEqual(G.scTogether("s-a", o("2026-11-18")), null); assert.strictEqual(G.scTogether("沒有這場", o("2026-11-16")), null); assert.strictEqual(G.scTogether("constructor", o("2026-11-16")), null);
+  assert.deepStrictEqual(J(G.scTogether("s-a", o("2026-11-16"))), J(day), "送沒有週名的，回去也是有週名的：每場只用壹種編號"); assert.strictEqual(G.scTogether("s-a", o("2026-11-18")), null); assert.strictEqual(G.scTogether("沒有這場", o("2026-11-16")), null); assert.strictEqual(G.scTogether("constructor", o("2026-11-16")), null);
   const mine = G.scWithThing(G.SCENE_TRY, G.scWeekThing({ cellarWeek: W }, 3)); assert.deepStrictEqual(J(G.scTogether(G.SCENE_TRY.id, o("2026-11-18"))), J(mine)); assert.ok(mine.put.some(p => p.id === "thing")); assert.deepStrictEqual(J(G.scTogether(G.SCENE_FLOORS[3].id, o("2026-11-18"))), J(G.SCENE_FLOORS[3]));
   assert.strictEqual(G.scTogether(G.SCENE_TRY.id, { today: "2026-11-18", bases: G.SCENE_FLOORS }).id, G.SCENE_TRY.id);
 });
