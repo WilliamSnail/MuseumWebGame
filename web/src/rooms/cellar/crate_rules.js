@@ -2,9 +2,9 @@
 //  地下收藏庫：牆上的卷軸「地下的規矩」（翊文 12-22：「頁面舊的不是有個遊戲規矩嗎還有卷軸，新的怎麼不見了」）
 //    rulesHang(onOpen)   牆上掛著的那捲：電腦看得到三種過法，手機是標題旁的小卷軸。整捲都能按
 //    openRules(host, { team })  打開的那壹張；team 是這次帶的（收藏的那幾筆），有帶到的長相打勾
-//  說明都讀規則那邊的字，不另外寫壹份：三種過法、長相的小標讀 CELLAR_HOW（設定頁的「怎麼玩」同壹份），長相讀 crew.js 的 crewPartFx，地上的記號讀 BD_TEXT.tip，獎勵讀 NUM.cellarPay，名字跟結果卡同壹份（BD_TEXT.got.why）。
+//  說明都讀規則那邊的字，不另外寫壹份：三種過法、長相的小標讀 CELLAR_HOW（設定頁的「怎麼玩」同壹份），長相讀 crew.js 的 crewPartFx，地上的記號讀 bdTip，獎勵讀 NUM.cellarPay，名字跟結果卡同壹份（BD_TEXT.got.why）。
 // ================================================================
-import { BD_TEXT, CELLAR_HOW } from "../../../../shared/cellar/board_text.js";
+import { BD_TEXT, CELLAR_HOW, bdTip } from "../../../../shared/cellar/board_text.js";
 import { CREW_MOOD, crewPartFx, crewRole } from "../../../../shared/cellar/crew.js";
 import { NUM, PEPE_PARTS } from "../../../../shared/core/config.js";
 import { DEFAULT_PICK, isUnlocked } from "../../../../shared/core/logic_base.js";
@@ -14,7 +14,7 @@ import { gotMedal } from "./crate_got.js";
 import { crateIcon } from "./board_icons.js";
 
 const ACTS = [["push", "站到牠旁邊推，力氣大推得多"], ["shove", "把牠推退壹格，撞到東西會痛"], ["look", "看牠怕什麼、缺什麼"], ["talk", "看懂了，才問得出口"], ["see", "翻翻旁邊的東西"], ["use", "把牠缺的拿給牠"], ["help", "蹲著不動的隊友站起來"]];
-const MARKS = ["touch", "hit", "stare", "high", "water", "wax", "cloth", "dark"];
+const MARKS = ["touch", "hit", "stare", "high", "water", "wax", "cloth", "dark", "lamp"];
 
 export const rulesHang = onOpen => h("button", { type: "button", class: "crate-rules", "aria-label": "地下的規矩：打開來看", onClick: () => { snd("flip"); onOpen(); } },
   h("b", null, h("span", null, "地下的"), "規矩"), h("span", { class: "crate-rules-in" }, h("small", null, "三種過法，選壹種就好"), CELLAR_HOW.ways.map(([k, t]) => h("span", null, crateIcon(k), t)), h("em", null, "打開來看")));
@@ -37,7 +37,7 @@ export function openRules(host, o = {}) {
     h("h2", { class: "crate-plate" }, "地下的規矩"), h("div", { class: "crate-rl-in", tabindex: "0" },
       h("section", { class: "a" }, head("怎麼算過", "三種都算，選壹種就好"), h("ol", null, CELLAR_HOW.ways.map(([k, t, s]) => h("li", null, crateIcon(k), h("b", null, t), h("p", null, s))))),
       h("div", { class: "l" }, h("section", { class: "b" }, head("動作", "點地上的圓點就走過去"), h("ul", { class: "crate-rl-acts" }, ACTS.map(([k, s]) => h("li", null, crateIcon(k), h("b", null, BD_TEXT.acts[k]), h("span", null, s))))),
-      h("section", { class: "c" }, head("地上的記號"), h("ul", { class: "crate-rl-marks" }, MARKS.map(k => { const [t, s] = BD_TEXT.tip[k].split("："); return h("li", null, h("i", { class: "m-" + k, "aria-hidden": "true" }), h("span", null, h("b", null, t.replace("▲ ", () => "")), s)); })))),
+      h("section", { class: "c" }, head("地上的記號"), h("ul", { class: "crate-rl-marks" }, MARKS.map(k => { const [t, s] = bdTip(k).split("："); return h("li", null, h("i", { class: "m-" + k, "aria-hidden": "true" }), h("span", null, h("b", null, t.replace("▲ ", () => "")), s)); })))),
       h("section", { class: "d" }, head("佩佩的長相有什麼用", team.length ? "打勾的這次有帶" : ""), parts(team)),
       h("section", { class: "e" }, head("拿得到什麼", "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次，另外有壹樣道具"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null)))))),
     h("button", { type: "button", class: "crate-rl-x", onClick: close }, "捲起來")));
