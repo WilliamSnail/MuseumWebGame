@@ -75,8 +75,10 @@ async function main(a) {
   const DIR = path.join(require("os").homedir(), "Library/Logs/DiagnosticReports"), seen = new Set(), crashes = () => { let l = []; try { l = fs.readdirSync(DIR).filter(f => /WebContent|WebKit\.GPU|Safari|JetsamEvent/i.test(f) && !seen.has(f)); } catch (e) { return []; } return l.map(f => { seen.add(f); try { const t = fs.readFileSync(path.join(DIR, f), "utf8"), j = JSON.parse(t.slice(t.indexOf("\n") + 1)), th = (j.threads || []).find(x => x.triggered) || { frames: [] }; return `${f}：${JSON.stringify(j.exception || {}).slice(0, 200)} ${JSON.stringify(j.termination || {}).slice(0, 200)}｜${th.frames.slice(0, 10).map(x => x.symbol || "?").join(" < ").slice(0, 700)}`; } catch (e) { return f + "（讀不懂）"; } }); };
   crashes();
   const tally = {};
+  // 模擬器的程式就是 Mac 上的程式：量 Safari 的網頁、顯示卡那兩支現在吃多少記憶體（MB）
+  const mem = () => { const o = { GPU: 0, WebContent: 0 }; try { for (const l of spawnSync("ps", ["-axo", "rss,command"], { encoding: "utf8", timeout: 8000 }).stdout.split("\n")) { const m = /^\s*(\d+) .*CoreSimulator.*WebKit\.(GPU|WebContent)/.exec(l); if (m) o[m[2]] = Math.max(o[m[2]], Math.round(+m[1] / 1024)); } } catch (e) {} return o; };
   // 模擬器裡 Safari 自己寫的：網頁或顯示卡那支程式為什麼死（Crash、ExceededMemoryLimit…）
-  const syslog = (udid, from) => { try { const r = spawnSync("xcrun", ["simctl", "spawn", udid, "log", "show", "--style", "compact", "--last", Math.ceil((Date.now() - from) / 60000) + "m", "--predicate", 'eventMessage CONTAINS[c] "DidTerminate" OR eventMessage CONTAINS[c] "processDidClose" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "context lost" OR eventMessage CONTAINS[c] "WebProcess crash" OR eventMessage CONTAINS[c] "GPUProcess crash"'], { encoding: "utf8", timeout: 90000, maxBuffer: 1 << 26 }); return [...new Set((r.stdout || "").split("\n").filter(l => /WebKit|Safari|WebContent|GPU|WebGL/i.test(l) && !/^(Timestamp|Filtering)/.test(l)).map(l => l.slice(0, 260)))].slice(0, 8); } catch (e) { return ["讀不到：" + e.message]; } };
+  const syslog = (udid, from) => { try { const r = spawnSync("xcrun", ["simctl", "spawn", udid, "log", "show", "--style", "compact", "--last", Math.ceil((Date.now() - from) / 60000) + "m", "--predicate", 'eventMessage CONTAINS[c] "DidTerminate" OR eventMessage CONTAINS[c] "termination reported" OR eventMessage CONTAINS[c] "exited due to" OR eventMessage CONTAINS[c] "processDidClose" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "context lost" OR eventMessage CONTAINS[c] "WebProcess crash" OR eventMessage CONTAINS[c] "GPUProcess crash"'], { encoding: "utf8", timeout: 90000, maxBuffer: 1 << 26 }); return [...new Set((r.stdout || "").split("\n").filter(l => /WebKit|WebContent|GPU|WebGL/i.test(l) && !/^(Timestamp|Filtering)|Ignoring memory limit/.test(l)).map(l => l.length > 420 ? l.slice(11, 24) + ((/WebKit\.\w+/.exec(l) || [])[0] || "") + " … " + l.slice(-330) : l))].slice(0, 12); } catch (e) { return ["讀不到：" + e.message]; } };
   let want = null; const R = await relay(base, m => { if (want && m.n === want.n) want.got(m); });
   try {
     for (const p of phones) {
@@ -85,8 +87,8 @@ async function main(a) {
         const photo = n => { let f; for (let k = 1; !f || (k < 9 && fs.existsSync(f)); k++) f = path.join(out, `${p.as}_${n.replace(/:/g, "-")}${k > 1 ? `_第${k}次` : ""}.jpg`); return sh("xcrun", ["simctl", "io", p.udid, "screenshot", "--type=jpeg", f]); };
         for (const id of [WARM, ...ids]) { // 第一次開 Safari 會跳它自己的提示，蓋住右下角；先空開一次，提示就不再出現，網頁也載過一次
           if (id === WARM) console.log(`   ${p.as}：先空開一次`);
-          const n = ++turn, m = {}; let end, last = null, again = 0, glx = null, card = "", state = "當掉或沒回報"; const from = Date.now(); let oddOne = false; const done = new Promise(ok => { end = ok; });
-          want = { n, got: x => { if (x.glx && (x.glx.made || x.glx.lost)) glx = x.glx; if (x.card) card = x.card; if (x.step === "tick") { if (last && x.at < last.at) again++; last = x; return; } if (x.step === "reload") last = null; m[x.step] = x; if (x.step === "reload") console.log(`   ${p.as} ${id}：第一次出現「${x.nofile}」，重新整理一次。${x.errs.join("；") || "沒有記到錯誤"}`); else if (x.step === "bg") console.log(`   ${p.as} ${id}：背景圖 ${x.bg0.all} 張，還沒到的：${x.bg0.miss.join("、") || "沒有"}`); else if (x.step !== "back") { if (x.bg) console.log(`   ${p.as} ${id}：多等 5 秒，還沒到的：${x.bg.miss.join("、") || "沒有"}`); if (id !== WARM) photo(id + ({ down: "_捲到底", later: "_多等5秒" }[x.step] || "")); } else end(true); } };
+          const n = ++turn, m = {}; const peak = {}; let end, last = null, again = 0, glx = null, card = "", state = "當掉或沒回報"; const from = Date.now(); let oddOne = false; const done = new Promise(ok => { end = ok; });
+          want = { n, got: x => { if (x.glx && (x.glx.made || x.glx.lost)) glx = x.glx; if (x.card) card = x.card; if (x.step === "tick" && !(x.glx && x.glx.lost)) { const v = mem(); for (const k in v) peak[k] = Math.max(peak[k] || 0, v[k]); } if (x.step === "tick") { if (last && x.at < last.at) again++; last = x; return; } if (x.step === "reload") last = null; m[x.step] = x; if (x.step === "reload") console.log(`   ${p.as} ${id}：第一次出現「${x.nofile}」，重新整理一次。${x.errs.join("；") || "沒有記到錯誤"}`); else if (x.step === "bg") console.log(`   ${p.as} ${id}：背景圖 ${x.bg0.all} 張，還沒到的：${x.bg0.miss.join("、") || "沒有"}`); else if (x.step !== "back") { if (x.bg) console.log(`   ${p.as} ${id}：多等 5 秒，還沒到的：${x.bg.miss.join("、") || "沒有"}`); if (id !== WARM) photo(id + ({ down: "_捲到底", later: "_多等5秒" }[x.step] || "")); } else end(true); } };
           try {
             const open = () => sh("xcrun", ["simctl", "openurl", p.udid, `${R.url}/?iphone=${n}${turn > 1 && id === ids[0] && ids.indexOf(id) === ids.lastIndexOf(id) ? "&later=1" : ""}#${encodeURIComponent(id === WARM ? ids[0] : id).replace(/%3A/g, ":")}`], 3);
             // 剛開機的模擬器很忙，開網址會逾時：等一下再試，最多三次（12-25 小手機前三個廳都沒開起來）
@@ -100,6 +102,7 @@ async function main(a) {
           } catch (e) { bad++; console.log(`✗ ${p.as} ${id}：${e.message}`); }
           if (glx && glx.lost) { bad++; console.log(`✗ ${p.as} ${id}：立體畫面掉了 ${glx.lost} 次（${glx.at.join("、")}），開過 ${glx.made} 張${card ? `，畫面上寫「${card}」` : ""}`); }
           { const c = tally[p.as + " " + id] = tally[p.as + " " + id] || { n: 0, down: 0, again: 0, lost: 0, odd: 0 }; if (id !== WARM) { c.n++; if (state !== "量完了") c.down++; else if (state === "量完了" && oddOne) c.odd++; if (again) c.again++; if (glx && glx.lost) c.lost++; } }
+          if (id !== WARM) { console.log(`   ${p.as} ${id}：記憶體最多，顯示卡那支 ${peak.GPU || "？"} MB、網頁那支 ${peak.WebContent || "？"} MB`); (tally[p.as + " " + id].gpu = tally[p.as + " " + id].gpu || []).push(`${peak.GPU || "？"}${glx && glx.lost ? "（掉了）" : ""}`); }
           for (const l of syslog(p.udid, from)) console.log(`   ${p.as} ${id}：系統紀錄 ${l}`);
           for (const l of crashes()) console.log(`   ${p.as} ${id}：當機紀錄 ${l}`);
         }
@@ -107,7 +110,7 @@ async function main(a) {
       try { sh("xcrun", ["simctl", "shutdown", p.udid]); } catch (e) { console.log("⚠ 模擬器沒關好：" + e.message); }
     }
   } finally { R.close(); }
-  for (const [k, c] of Object.entries(tally)) if (c.n) console.log(`合計 ${k}：開 ${c.n} 次，沒量完 ${c.down}、網頁自己重開 ${c.again}、立體畫面掉了 ${c.lost}、有量完但畫面不對 ${c.odd}`);
+  for (const [k, c] of Object.entries(tally)) if (c.n) console.log(`合計 ${k}：開 ${c.n} 次，沒量完 ${c.down}、網頁自己重開 ${c.again}、立體畫面掉了 ${c.lost}、有量完但畫面不對 ${c.odd}；顯示卡那支每次最多 ${c.gpu.join("、")} MB`);
   console.log(`${bad ? `✗ ${bad} 件要看` : "✓ 都過了"}（${sec()} 秒）`);
   return bad ? 1 : 0;
 }
