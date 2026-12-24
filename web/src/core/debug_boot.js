@@ -46,7 +46,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     its.slice(0, 5).forEach((it, i) => placeInHall(P, i, it));
     const pk = pillowKeyOf({ 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" }, "p:" + its[0].key); P.pillows[pk] = 1;
     P.plPrint = "p:" + its[0].key;
-    for (let i = 0; i < 4; i++) visitorArrive(P);
+    for (let i = 0; i < 4; i++) visitorArrive(P, undefined, i % 2 ? { kind: "crowd", label: ["旅行團", "退休的長輩們"][i >> 1], n: [12, 5][i >> 1] } : null); // 有名字的和散客各兩則
     ["portrait", "strange", "rare", "statue"].forEach(id => { P.seen[id] = 1; });
     P.chaptersRead[0] = true; P.chaptersRead[1] = true;
     dailyCommissions(P, P.day.date)[1].done = true;

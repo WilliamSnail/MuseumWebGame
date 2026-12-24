@@ -277,6 +277,7 @@ const STEPS = [
   ["館內 NPC 的內容檢查（欄位、名字不重複、預算在那一級而且每位不壹樣、不破梗、不露臉、打包給伺服器，11-14 步驟 3）", ["test/npc/npc_check.test.cjs"]],
   ["館外地圖（打包跟上、兩階亮度、補讀、透明片、新點，11-16）", ["test/web/map.test.cjs"]],
   ["館內 NPC 的純函式（打包給網頁、故事線解鎖、抽展廳旅客、展廳留言、委託人名單一致，11-14）", ["test/npc/npc.test.cjs"]],
+  ["散客在展廳說的話（七種人各說各的、看得到展廳、最近 12 則不重複、200 組至少 40 種，決定 0079 補充）", ["test/npc/crowd_lines.test.cjs"]],
   ["館內 NPC 的內容（content/npc）", ["tools/check/npc_check.cjs"]],
   ["交代人互動台詞的檢查擋得住壞的（決定 0151）", ["test/tools/givers_check.test.cjs"]],
   ["延伸世界帳本（六週表、人物線旁證審查）的檢查", ["test/tools/extend_check.test.cjs"]],
