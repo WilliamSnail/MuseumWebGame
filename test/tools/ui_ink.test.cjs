@@ -41,6 +41,10 @@ assert.strictEqual(clashes([T("1.0", 0, 0, 40, 16, 12), T("2.0", 20, 2, 40, 16, 
 assert.strictEqual(clashes([T("1.0", 0, 0, 40, 24, 12), T("2.0", 0, 18, 40, 24, 12)]).length, 0, "只是行高碰到");
 assert.strictEqual(clashes([T("1.0", 0, 0, 40, 16, 12), T("1.1", 10, 2, 40, 16, 12)]).length, 0, "同一段字");
 assert.strictEqual(clashes([Object.assign(T("1.0", 0, 0, 40, 16, 12), { bar: 9 }), T("2.0", 20, 2, 40, 16, 12)]).length, 0, "內容捲到固定的列底下");
+// 手機滑不滑得動：哪些擋（ui_swipe.cjs 檔頭的標準）
+{ const S = require("../../tools/check/ui_swipe.cjs"), w = o => Object.assign({ need: true, n: 36, tap: [], under: [], blocked: [], small: [] }, o), of = n => Array(n).fill("div");
+  assert.deepStrictEqual(S.fails(w({ blocked: of(8), stuck: 60 })), [], "四分之一以下、黏住多高都不擋"); assert.strictEqual(S.fails(w({ blocked: of(5), small: of(4) })).length, 1, "推不動＋卡小框到四分之一");
+  assert.strictEqual(S.fails(w({ tap: ["button「買」"], under: ["p「字」 ← div.bar"] })).length, 2); assert.deepStrictEqual(S.fails({ need: false }), []); }
 // 舊問題清單（ui_reach_known.json）：舊的不擋、新的擋、全部大小都量過又沒再出現才說可以刪
 { const R = require("../../tools/check/ui_reach.cjs"), z = Object.keys(R.SIZES), old = { "bank:股票｜突出去｜button「買 N 股」": "誰在修" };
   const j = R.judgeRows([{ id: "bank:股票", size: "p375", cut: ["button「買 10 股」 只露出 8 成"], faint: [{ el: "b「37」", con: 1.2 }, { el: "p「說明」", con: 2.8 }] }], old);
