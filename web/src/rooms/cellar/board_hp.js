@@ -15,9 +15,11 @@ export function hpKeep(again) {
   };
   return { of, stop: () => clearTimeout(t) };
 }
+const heart = () => h("i", { class: "crate-heart", "aria-hidden": "true" });
 const said = (n, max, v) => (v.from != null ? [h("s", null, String(v.from)), h("i", { class: "crate-hp-to" }, "→"), String(n)] : [String(n), h("small", null, "／" + max)]);
 export function hpTag(u, v, cls = "") {
   const tone = v.n <= 0 ? "squat" : v.n === 1 && u.hpMax > 1 ? "low" : v.n < u.hpMax ? "hurt" : "", ch = v.from == null ? "" : v.n < v.from ? " less" : " more";
-  return h("span", { class: `crate-hp ${tone}${ch} ${cls}`, style: { "--hp": Math.max(0, v.n) / u.hpMax } }, tone === "low" ? h("em", null, "!") : null, h("b", null, said(v.n, u.hpMax, v)), h("span", { class: "crate-hpd" }, ...Array.from({ length: u.hpMax }, (_, i) => h("i", { class: i < v.n ? "" : "off" }))));
+  return h("span", { class: `crate-hp ${tone}${ch} ${cls}`, style: { "--hp": Math.max(0, v.n) / u.hpMax } }, heart(), h("b", null, said(v.n, u.hpMax, v)));
 }
-export const hpMini = u => h("span", { class: "crate-hpm " + hpTone(u), title: `體力 ${Math.max(0, u.hp)}／${u.hpMax}`, style: { "--hp": Math.max(0, u.hp) / u.hpMax } }, u.down ? "蹲" : String(u.hp), u.down ? null : h("small", null, "／" + u.hpMax));
+const mini = u => h("span", { class: "crate-hpm " + hpTone(u), title: `體力 ${Math.max(0, u.hp)}／${u.hpMax}`, style: { "--hp": Math.max(0, u.hp) / u.hpMax } }, u.down ? "蹲" : String(u.hp), u.down ? null : h("small", null, "／" + u.hpMax));
+export const hpMini = l => h("span", { class: "crate-hpms" }, heart(), l.map(mini)); // 隊友牌子上：愛心壹顆，後面壹隻壹塊

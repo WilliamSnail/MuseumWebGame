@@ -111,12 +111,13 @@
 }
 /* 直拿手機的銀行：上面這條往上滑走，高度全給銀行（翊文 12-24：「到銀行的時候，最上方那個狀態列可以先移動出去嗎? 讓整個介面只要顯示銀行的，省一些空間」）。
    只看 body 的 data-screen，不另外記開關：換到別的畫面、重新整理都會自己回來。手上的籌碼改寫在下單的地方（rooms/bank/bank_lead.js 的 cashTags）。
-   任務條在銀行本來就放在分頁鈕上面（bank_nav.css）；發作的牌子在最上面自己壹排，--nav-h 跟著加高，不蓋到頁籤。滑走的是 .st-row 和 .st-toggle，#status 本身不能有 transform */
+   任務條在這裡改放分頁鈕上面，下面空 48px 給它。只有上面整條滑走的時候才這樣放，平板直拿（600 寬）跟別的廳壹樣在最上面（12-25：以前平板也放下面，卻沒有空位，蓋住最後壹排）；發作的牌子在最上面自己壹排，--nav-h 跟著加高，不蓋到頁籤。滑走的是 .st-row 和 .st-toggle，#status 本身不能有 transform */
 @media (max-width: 560px) and (min-height: 501px) and (orientation: portrait) {
   :root { --safe-t: env(safe-area-inset-top, 0px); --sb-up: calc(var(--safe-t) + 70px); }
   :root:has(body[data-screen="bank"] #status) { --nav-h: var(--safe-t); } /* 寫到 #status：要贏過上面有任務條時的 100px */
   :root:has(body[data-screen="bank"] #status .st-bout:not(:empty)) { --nav-h: calc(var(--safe-t) + 46px); }
   :root:has(body[data-screen="bank"] #status) #nav { background: none; border: 0; box-shadow: none; } :root:has(body[data-screen="bank"] #status .st-bout:not(:empty)) #nav { background: #1B120C; }
+  body[data-screen="bank"] .rtk { top: auto; bottom: calc(var(--status-real, var(--status-h)) + 6px); }
   :root:has(body[data-screen="bank"]):has(#rtk:not([hidden])) .screen.bank-onescreen { padding-bottom: 48px; } /* 捲到最底，最後壹塊不要被任務條蓋住 */
   #status :is(.st-row, .st-toggle) { transition: transform .28s var(--ease), visibility 0s; }
   body[data-screen="bank"] #status :is(.st-row, .st-toggle) { transform: translateY(calc(var(--sb-up) * -1)); visibility: hidden; transition: transform .28s var(--ease), visibility 0s .28s; }
