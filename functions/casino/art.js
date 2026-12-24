@@ -126,7 +126,7 @@ export const art = onCall(async req => {
 // ================================================================
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FieldValue } from "firebase-admin/firestore";
-import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucNpcCry, casAucNpcMay, casAucOpenHouse, casAucOpenNpc, casAucOutLine, casAucPeople, casAucSettle, casAucView, casAucWallet, CAS_AUC } from "../shared/casino/auction.js";
+import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucNpcCry, casAucNpcMay, casAucOpenHouse, casAucOpenNpc, casAucOutLine, casAucPeople, casAucReopen, casAucSettle, casAucView, casAucWallet, CAS_AUC } from "../shared/casino/auction.js";
 import { inbox, rtdb } from "../coop/party.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { worldTick } from "../world/core.js";
@@ -233,7 +233,7 @@ async function npcCryTouch(seen, t, day) {
   return true;
 }
 
-// 旅客把手上的畫拿出來拍：壹天看壹次（拍賣、莊家、名冊同壹個交易）。回傳有沒有新的場
+// 旅客把手上的畫拿出來拍、收回庫房滿天數的再開壹場：壹天看壹次（拍賣、莊家、名冊同壹個交易）。回傳有沒有新的場
 async function npcOfferTouch(seen, t, day) {
   if (seen.offerDay === day) return false;
   return db().runTransaction(async tx => {
@@ -242,9 +242,10 @@ async function npcOfferTouch(seen, t, day) {
     if (!hs.exists || doc.offerDay === day) return false;
     const house = casHouseFix(parse(hs), day).house, book = casArtBookFix(parse(bs));
     const n = casAucOpenNpc(doc, house, book, shelfWorksAll(day), day, t, NPC_LIST);
+    const again = casAucReopen(doc, house, book, shelfWorksAll(day), day, t);
     put(tx, aucRef(), doc); put(tx, houseRef(), house);
     if (n) put(tx, db().doc(BOOK_PATH), book);
-    return n > 0;
+    return n + again > 0;
   });
 }
 

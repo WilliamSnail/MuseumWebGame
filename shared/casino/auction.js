@@ -27,7 +27,8 @@ import { NUM } from "../core/config.js";
 import { casCount, casHouseMove, casHouseWorldOut, casPoolGain, casPoolWorldOut, casWorldLow, casWorldOut, casWorldRoom } from "./book.js";
 import { nwUnitOf } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
-import { casArtFix, casArtHouse, casArtPrice } from "./art.js";
+import { casArtFix, casArtHouse, casArtPrice, casArtTaken } from "./art.js";
+import { casArtReopenDay } from "./art_book.js";
 import { casArtNpcAucCap, casArtNpcCan, casArtNpcMax, casArtNpcOffer, casArtNpcPay, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
 import { casBondFix } from "../bank/bond.js";
 import { casNum } from "./core.js";
@@ -57,7 +58,7 @@ export const CAS_AUC = {
   priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", listNet: "照底價成交，扣掉手續費拿 {net}；直接賣回館方拿 {back}。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
   direct: "這幅是稀有的畫，只在拍賣買得到。", npcWho: "館外的收藏家 {name}",
   cryRule: "要更高，至少比現在多 {step}%。只鎖現在最高那位的籌碼，被超過馬上退。最後 {min} 分鐘有人喊，收標就延到他喊的 {min} 分鐘後，最多晚 {max} 分鐘。",
-  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；館友和收藏家拿出來拍的，從開拍那天算，天數壹樣。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場只有館友會喊。",
+  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；館友和收藏家拿出來拍的，從開拍那天算，天數壹樣。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場只有館友會喊。沒人要的珍藏、賣回館方的畫，過 {again} 天自動再拍壹場，底價是當天的館方價。",
 };
 
 // 喊價的規則那句（數字讀 NUM）
@@ -123,6 +124,20 @@ export function casAucOpenHouse(doc, works, day, nowMs, house) {
   return n;
 }
 
+// 收回庫房滿 reopenDays 天的再開一場（哪些、哪天看 casArtReopenDay）。底價＝當天的館方價。跟旅客拿出來拍同一個交易、一天看一次。回傳新開了幾場
+export function casAucReopen(doc, house, book, works, day, nowMs) {
+  let n = 0;
+  for (const wk of works) {
+    if (!wk || typeof wk.id !== "string" || !auDay(wk.date) || !auDay(day) || wk.date > day || doc.open.some(a => a.work === wk.id) || casArtTaken(house, book, wk.id)) continue;
+    const opens = casArtReopenDay(wk, book, day);
+    if (!opens || opens > day) continue;
+    const closeAt = casAucCloseAt(opens), reserve = auUnit(casArtPrice({ tier: wk.tier, date: wk.date }, wk.id, day, house));
+    if (closeAt <= nowMs) continue;
+    doc.open.push({ id: "r~" + (++doc.seq), kind: "house", work: wk.id, title: String(wk.title || "").slice(0, 40), tier: auN(wk.tier), date: wk.date, seller: null, reserve, ceil: 0, opens, closeAt, bids: {}, pub: true, ref: reserve, base: closeAt, top: null, hist: [] });
+    n++;
+  }
+  return n;
+}
 // 旅客拿手上的畫出來拍（決定 0229 第五題）：每天第壹次摸到時叫，挑畫和名冊在 art_npc.js。底價＝當天的館方價，沒有上限。回傳新開了幾場
 export function casAucOpenNpc(doc, house, book, works, day, nowMs, list) {
   if (doc.offerDay === day) return 0;

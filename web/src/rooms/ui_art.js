@@ -107,7 +107,7 @@ export function artShelf() {
   return { redraw, acts: btns, max: data ? data.holdMax : NUM.art.holdMax, wait: failed ? "現在連不上館方的帳，晚點再來。" : data ? "" : "翻帳本中……", say: msg ? msg.text : "", sum: casNum(list.reduce((a, x) => a + (x.price || 0), 0)),
     mine: list.map(x => Object.assign({}, x, { now: casNum(x.price), was: casNum(x.paid), be: x.breakEven == null ? "" : x.breakEven <= 0 ? CAS_ART.beDone : CAS_ART.be.replace("{n}", x.breakEven) })),
     rules: [CAS_ART.sub, CAS_ART.rule.replace("{shelfDays}", NUM.art.shelfDays).replace("{perDay}", data ? data.perDay : NUM.art.perDay).replace("{holdMax}", data ? data.holdMax : NUM.art.holdMax).replace("{sellPct}", data ? data.sellPct : NUM.art.sellPct), `看畫：壹幅壹天領壹次靈感，全部收藏壹天最多 ${NUM.art.viewInspDay} 點。可怕的畫每次都要擲理智。`, data && data.risk || CAS_ART.risk],
-    aucRules: [CAS_AUC.sub, casAucCryRule(), CAS_AUC.rule.replace("{days}", A.closeDays).replace("{hour}", A.closeHour).replace("{lo}", A.floorPct).replace("{hi}", A.ceilPct).replace("{fee}", A.feePct).replace("{age}", A.minAge), "你也可以拍自己的畫：到「我的收藏」點壹幅，按「拿去拍」。"] };
+    aucRules: [CAS_AUC.sub, casAucCryRule(), CAS_AUC.rule.replace("{days}", A.closeDays).replace("{again}", A.reopenDays).replace("{hour}", A.closeHour).replace("{lo}", A.floorPct).replace("{hi}", A.ceilPct).replace("{fee}", A.feePct).replace("{age}", A.minAge), "你也可以拍自己的畫：到「我的收藏」點壹幅，按「拿去拍」。"] };
 }
 // ---------- 拍賣（11-14，shared/casino/auction.js、functions/casino/art.js；決定 0230 起公開喊價：每幅稀有畫壹場、玩家也能拍自己的畫） ----------
 // 資料：NET.call("art", { act: "auctions" }) → { ok, chips, auctions }。動作 bid { id, amt }、list { id: 畫的 id, reserve }、cancel { id: 拍賣的 id } → { ok, lines, chips, rev, view, live }
@@ -237,7 +237,7 @@ export function auctionPane() {
     setRange();
     box.replaceChildren(
       aucMsg && aucMsg.text && !onCard ? h("p", { class: "gal-msg " + aucMsg.tone, role: "status" }, aucMsg.text) : null,
-      h("div", { class: "gal-lots" }, open.length ? open.map(lot) : h("p", { class: "gal-empty" }, aucFill(CAS_AUC.rule, { days: NUM.auction.closeDays, hour: NUM.auction.closeHour, lo: A.floorPct || 80, hi: A.ceilPct || 150, fee: A.feePct || NUM.auction.feePct, age: A.minAge || NUM.auction.minAge }))),
+      h("div", { class: "gal-lots" }, open.length ? open.map(lot) : h("p", { class: "gal-empty" }, aucFill(CAS_AUC.rule, { days: NUM.auction.closeDays, again: NUM.auction.reopenDays, hour: NUM.auction.closeHour, lo: A.floorPct || 80, hi: A.ceilPct || 150, fee: A.feePct || NUM.auction.feePct, age: A.minAge || NUM.auction.minAge }))),
       h("details", { class: "gal-sell", open: !phone || aucForm.listId ? "" : null },
         h("summary", { class: "gal-h gal-sum" }, "拍我的畫", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         h("p", { class: "gal-hold" }, `還能同時拍 ${A.listLeft} 幅${A.hold ? `・出價鎖住 ${casNum(A.hold)} 籌碼` : ""}`),
