@@ -60,6 +60,7 @@ const STEPS = [
   ["邀請、隊伍、一起融合", ["test/coop/party.test.cjs"]],
   ["圖的點擊範圍（背景看不到的部分點不到）", ["test/web/art_hit.test.cjs"]],
   ["地下的立體鴨舌帽（九頂都有自己的動作、事件有接上、最多 1.2 秒、用完會釋放，12-24）", ["test/web/caps3d.test.cjs"]],
+  ["地下的舊帽子變立體（每種招都有動作、最多 1.2 秒、離開會釋放、觸手停手就停，12-24）", ["test/web/hats3d.test.cjs"]],
   ["每週劇情（任務、獎勵、週章、換日換週、書、劇情線、備用週）", ["test/story/story.test.cjs"]],
   ["幕（照順序演、補演、until 以後收進圖書館、名牌空了又回來、值班欄、等幕的書、壞資料）", ["test/story/scenes.test.cjs"]],
   ["線索 → 你看懂了（拿線索不重複、集齊才跳、只跳壹次、靈感壹次、舊存檔、壞資料、提示不破梗、不扣理智、舊週拿不到不卡、W46 d1）", ["test/story/clues.test.cjs"]],
