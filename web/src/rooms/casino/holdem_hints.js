@@ -27,13 +27,17 @@ export const tooShort = v => { const me = meOf(v); return !!me && !inHand(v, me)
 const actText = (a, n) => ({ fold: "蓋牌", check: "過牌", call: `跟注 ${casNum(n)}`, raise: `加注到 ${casNum(n)}`, allin: `全下 ${casNum(n)}`, sb: `小盲 ${casNum(n)}`, bb: `大盲 ${casNum(n)}` })[a] || "";
 export const lastText = l => (l ? actText(l.a, l.amt) + (l.to ? "（超時）" : "") : "");
 
-// 輪到我：先說為什麼要放這些，再說要放多少
+// 輪到我：先說為什麼要放這些，再說要放多少。超時過的，原因照寫，後面加壹句（12-25：沒打過的人看照片，只剩超時那句就不知道為什麼要放錢）
 function myTurn(v, me, left) {
-  const L = v.legal, max = C().maxTimeouts, last = me.last || {};
+  const L = v.legal, max = C().maxTimeouts;
   if (left * 1000 <= C().warnMs) return { text: `時間到會自動${L.check ? "過牌" : "蓋牌"}${me.timeouts + 1 >= max ? "，還會離座" : ""}`, warn: true };
-  if (me.timeouts > 0) return { text: `你已超時 ${me.timeouts} 次，再超時 ${Math.max(1, max - me.timeouts)} 次會被請離座。`, warn: true };
+  const x = whyPay(v, me);
+  return me.timeouts > 0 ? { text: `${x.text}　再超時 ${Math.max(1, max - me.timeouts)} 次會離座`, warn: true } : x;
+}
+function whyPay(v, me) {
+  const L = v.legal, last = me.last || {};
   if (L.check) return { text: v.street === 0 && last.a === "bb" ? `你是大盲，先放了 ${casNum(last.amt)}。沒人加注，過牌就好` : "沒人下注，過牌不用放籌碼" };
-  if (L.call >= me.stack) return { text: "跟這壹注要放下全部籌碼" };
+  if (L.call >= me.stack) return { text: v.curBet - me.bet > L.call ? "籌碼不夠補滿也能跟，輸贏照你放的算" : "跟這壹注要放下全部籌碼" };
   const need = `再放 ${sum(L.call)}才能跟`;
   if (v.street === 0 && v.curBet === v.level.bb) return { text: last.a === "sb" ? `你是小盲，先放了 ${casNum(last.amt)}，${need}` : `大盲是 ${casNum(v.level.bb)}，${need}` };
   const by = (v.log || []).filter(x => x.street === v.street && (x.a === "raise" || x.a === "allin") && x.amt === v.curBet).pop(), who = by && (nameOf(v, by.uid) || short(by.nick));
@@ -45,11 +49,11 @@ export function holdemHint(v, left) {
   if (v.legal) return pick(myTurn(v, me, left));
   if (v.showing) return pick(v.from < 5 ? "沒人再下注，直接翻牌。點桌子可跳過" : "點壹下桌子可以跳過"); // 不寫「現在是什麼牌」：牌還在飛，字會先說出來
   if (inHand(v, me)) {
-    if (me.st === "fold") return pick(log.some(x => x.uid === me.uid && x.a === "fold" && x.to) ? "時間到，幫你蓋牌了。下壹手照常玩" : "你蓋牌了，這手不用再做什麼");
+    if (me.st === "fold") return pick(log.some(x => x.uid === me.uid && x.a === "fold" && x.to) ? "時間到，幫你蓋牌了。下壹手照常玩" : `你蓋牌了，${me.put > 0 ? `放下的 ${sum(me.put)}不退，` : ""}等這手打完`);
     if (me.st === "allin") return pick("你全下了，這手打完就知道輸贏");
     const l = me.last || {}; if (l.a === "sb" || l.a === "bb") return pick(`你是${l.a === "sb" ? "小盲" : "大盲"}，先放了 ${casNum(l.amt)}。每手輪流`);
   } else if (v.phase !== "over") {
-    if (tooShort(v)) return pick({ text: me.stack > 0 ? `籌碼不到 ${casNum(needChips(v))}，再帶壹些才能玩` : "籌碼用完了，再帶壹些才能玩", rebuy: true });
+    if (tooShort(v)) return pick({ text: me.stack > 0 ? `桌上的籌碼不到 ${casNum(needChips(v))}，再帶壹些才能玩` : "桌上的籌碼用完了，再帶壹些才能玩", rebuy: true });
     if (v.pairLeft != null && v.pairLeft < needChips(v) && (me.sitOut || (v.phase === "wait" && v.seats.length > 1))) return pick("跟同桌某位今天輸贏到上限了，明天再打，或換人坐");
     if (v.phase === "wait") return pick(v.seats.length < 2 ? "按「＋ 邀人」，找館友或館裡的旅客來坐。" : "有人的籌碼不夠開下壹手。");
     if (me.sitOut) return pick("你這手先不玩，等下壹手。");
@@ -70,15 +74,15 @@ export function winLine(v) {
   const even = isSplit(r, me.uid), hand = (r.names || {})[me.uid], much = casNum(Math.abs(n));
   return [n ? (even ? (n > 0 ? "多 " : "抽水後少 ") : n > 0 ? "淨贏 " : "淨輸 ") + much : "", hand].filter(Boolean).join("・");
 }
-// 主池、邊池各給了誰。別人贏的寫他是什麼牌：輸了要看得出輸在哪。「你沒份」只寫打到最後、可是那個池子沒跟到的
+// 主池、邊池各給了誰。別人贏的寫他是什麼牌：輸了要看得出輸在哪。「你沒跟到」只寫打到最後、可是那個池子他沒放到的
 export function potLines(v, small) {
   const r = v.res, me = meOf(v), names = r.names || {}, pots = Array.isArray(r.pots) && r.pots.length ? r.pots : [{ amount: r.pot, winners: r.winners || [], elig: [] }], many = pots.length > 1, fold = r.how === "fold";
   const who = p => p.winners.map(id => nameOf(v, id)).filter(Boolean).join("、") || "離桌的人", mine = p => !!me && p.winners.includes(me.uid);
-  const why = p => { if (fold || mine(p)) return ""; if (many && me && names[me.uid] && !(p.elig || []).includes(me.uid)) return "（你沒份）"; const n = names[p.winners[0]]; return n ? `（${n}）` : ""; };
+  const why = p => { if (fold || mine(p)) return ""; if (many && me && names[me.uid] && !(p.elig || []).includes(me.uid)) return "（你沒跟到）"; const n = names[p.winners[0]]; return n ? `（${n}）` : ""; };
   const out = pots.map((p, i) => `${many ? (i ? (pots.length > 2 ? "邊池" + i : "邊池") : "主池") : fold ? "大家都蓋牌，底池" : "底池"} ${sum(p.amount)}給${who(p)}${why(p)}`);
   if (r.back && me && r.back.uid === me.uid && r.back.amt > 0) out.push(`沒人跟的 ${sum(r.back.amt)}退你`);
   if (r.rake && !(small && (out.length > 2 || tooShort(v)))) // 手機只放得下兩行：下面還要放補籌碼的鈕
-    out.push(`抽水 ${casNum(r.rake)}`);
+    out.push(`賭場抽 ${casNum(r.rake)}`);
   return out;
 }
 // 手機名牌上的輸贏：不留空格，名牌才放得下（「-20萬」）
