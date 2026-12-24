@@ -47,6 +47,7 @@ export const CAS_AUC = {
   outbid: "「{title}」{who}喊到 {n}，超過你了，籌碼退回來了。", counter: ["「{title}」{who}馬上喊到 {n}，你的 {mine} 退回來了。", "「{title}」{who}頭也沒抬，喊了 {n}。你的 {mine} 退回來了。", "「{title}」{who}咳了壹聲，喊 {n}。你的 {mine} 退回來了。", "「{title}」{who}慢慢舉起牌子：{n}。你的 {mine} 退回來了。"], // 旅客當場回喊：每位旅客固定用自己那句
   stepLow: "不夠高，現在至少要喊 {n}。", ceilFull: "這幅已經喊到上限 {n}，先喊到的人得標。", already: "現在最高就是你，不用再喊。", extended: "最後幾分鐘有人喊價，收標延到 {when}。",
   mailFrom: "拍賣行", mailTitle: "拍賣收標：{title}", outTitle: "有人出更高價：{title}",
+  sellTitle: "你的畫有人喊價：{title}", sellLine: "你的「{title}」有人喊價了：{who}，{n}。", sellMore: "你的「{title}」現在最高是{who}，{n}。", soonTitle: "快收標了：{title}", soonLine: "「{title}」再 {left} 分鐘收標，現在最高是{who}，{n}。", soonTop: "「{title}」再 {left} 分鐘收標，現在最高還是你，{n}。", soonSell: "你的「{title}」再 {left} 分鐘收標，現在最高是{who}，{n}。",
   house: "館方", player: "館友", bid: "出價", raise: "加價", cancel: "取消", list: "拿去拍", mine: "我的出價", ends: "收標", bidders: "{n} 人出價", none: "還沒有人出價",
   bidOk: "「{title}」出價 {n}，鎖住 {lock} 籌碼，收標前不能撤。", raiseOk: "「{title}」的出價加到 {n}。",
   listOk: "「{title}」放上拍賣，底價 {n}，{when}收標。", cancelOk: "「{title}」取消拍賣，畫回到你手上。",
@@ -85,7 +86,7 @@ export function casAucDocFix(d) {
     const bids = {};
     for (const u of Object.keys(a.bids)) if (u !== "__proto__" && auBox(a.bids[u]) && auN(a.bids[u].amt) > 0) bids[u] = { amt: auN(a.bids[u].amt), n: auN(a.bids[u].n), at: auN(a.bids[u].at) };
     const t = a.top, top = auBox(t) && auN(t.amt) > 0 && (typeof t.u === "string" || typeof t.npc === "string") ? Object.assign(typeof t.u === "string" ? { u: t.u } : { npc: t.npc }, { name: String(t.name || "").slice(0, 24), amt: auN(t.amt), at: auN(t.at) }) : null;
-    const pub = a.pub === true ? { pub: true, ref: auN(a.ref), base: Number.isFinite(+a.base) ? +a.base : +a.closeAt, top, hist: (Array.isArray(a.hist) ? a.hist : []).filter(x => auBox(x) && auN(x.amt) > 0).map(auCryRow).slice(-NUM.auction.histKeep) } : {};
+    const pub = a.pub === true ? { pub: true, ref: auN(a.ref), base: Number.isFinite(+a.base) ? +a.base : +a.closeAt, top, ...(a.sellTold === true ? { sellTold: true } : {}), ...(a.soonTold === true ? { soonTold: true } : {}), hist: (Array.isArray(a.hist) ? a.hist : []).filter(x => auBox(x) && auN(x.amt) > 0).map(auCryRow).slice(-NUM.auction.histKeep) } : {};
     if (typeof a.by === "string" && a.by) pub.by = a.by.slice(0, 24);
     if (a.kind === "npc" && typeof a.npc === "string") pub.npc = a.npc;
     return { ...pub, id: a.id, kind: auKind(a.kind), work: a.work, title: String(a.title || "").slice(0, 40), tier: auN(a.tier), date: auDay(a.date) ? a.date : "", seller: typeof a.seller === "string" && a.seller ? a.seller : null,
@@ -210,6 +211,22 @@ function auTop(a, top) { a.top = top; a.hist = (Array.isArray(a.hist) ? a.hist :
 const auTopName = t => (t.npc ? auFill(CAS_AUC.npcWho, { name: t.name }) : t.name || CAS_AUC.player);
 // 「你被超過了」那句：現在最高的是誰、多少（信、通知、拍賣頁都用這壹句）
 export const casAucOutLine = a => auFill(CAS_AUC.outbid, { title: a.title, who: auTopName(a.top), n: casNum(a.top.amt) });
+// 賣家要知道的那句：自己的畫有人喊價（旅客喊的也算）。first：這場第壹次，要馬上跳；之後只換信裡的價（每壹口都跳會吵）。跳過沒有記在這場上，會改 a
+export function casAucSellNews(a) {
+  if (!a.pub || a.kind !== "player" || !a.seller || !a.top) return null;
+  const first = !a.sellTold; a.sellTold = true;
+  return { uid: a.seller, first, text: auFill(first ? CAS_AUC.sellLine : CAS_AUC.sellMore, { title: a.title, who: auTopName(a.top), n: casNum(a.top.amt) }) };
+}
+// 快收標了要不要提醒：收標前 soonMin 分鐘內、有人喊過、還沒提醒過。看原本的收標時間，延長以後不會再提醒壹次
+export const casAucSoonMay = (a, nowMs) => !!a.pub && !!a.top && !a.soonTold && nowMs < a.closeAt && a.base - nowMs <= NUM.auction.soonMin * 60000;
+// 提醒喊過這場的館友和賣家：{ uid: 句子 }，沒有要提醒的回 null。提醒過記在這場上，會改 a
+export function casAucSoon(a, nowMs) {
+  if (!casAucSoonMay(a, nowMs)) return null;
+  const o = { title: a.title, left: Math.max(1, Math.round((a.closeAt - nowMs) / 60000)), who: auTopName(a.top), n: casNum(a.top.amt) }, out = {};
+  for (const x of a.hist.concat(a.top)) if (x.u) out[x.u] = auFill(x.u === a.top.u ? CAS_AUC.soonTop : CAS_AUC.soonLine, o);
+  if (a.kind === "player" && a.seller) out[a.seller] = auFill(CAS_AUC.soonSell, o);
+  a.soonTold = true; return out;
+}
 function auCry(doc, a, w, uid, amt, day, nowMs, opt) {
   if (a.top && a.top.u === uid) return { ok: false, reason: CAS_AUC.already };
   if (a.ceil > 0 && a.top && a.top.amt >= a.ceil) return { ok: false, reason: auFill(CAS_AUC.ceilFull, { n: casNum(a.ceil) }) };
