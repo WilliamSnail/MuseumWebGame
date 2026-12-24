@@ -11,7 +11,7 @@ import { glow, overlayScene, puffTex, sparks } from "./gl_props.js";
 import { c01, makeThing, span } from "./things_3d.js";
 
 export { matsReady as bundleReady };
-export const DROP = 0.62, OPEN = 1.5, LEAVE = 0.34; // 秒：掉下來、拆開到東西停住（後面接東西自己的動作）、收走
+const DROP = 0.62, OPEN = 1.5, OUT = 0.34; // 秒：掉下來、拆開到東西停住（後面接東西自己的動作）、收走
 const NA = 144, NR = 34, HALF = 1.1, LOW = -0.72, PLEAT = 17, YAW = 0.42; // 布：繞壹圈幾格、從中間到邊幾格、攤開的半邊、底、幾道摺；轉多少（不要剛好壹個角對著人）
 const smooth = t => t * t * (3 - 2 * t);
 
