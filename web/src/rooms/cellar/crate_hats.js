@@ -19,7 +19,7 @@ export function crateHats(trial) {
   const of = key => (key && P.pepes[key] ? hatOf(P, key) : null);
   return {
     of,
-    tag: (key, opt = {}) => { const r = of(key); return r && r.d < 100 ? h("span", { class: "crate-hat" }, hatTag(r.d, Object.assign({ short: true, last: r.last, stack: r.last }, opt))) : null; },
+    tag: (key, opt = {}) => { const r = of(key); return r && r.d < 100 ? h("span", { class: "crate-hat" }, hatTag(r.d, Object.assign({ short: true, last: r.last, tiny: true }, opt))) : null; },
     say: key => { const r = of(key); return !r || r.d > HAT_LOW ? null : r.last ? h("small", { class: "crate-hatsay" }, "帽子" + HAT_LAST) : r.d > 0 ? h("small", { class: "crate-hatsay" }, "帽子快壞了") : h("small", { class: "crate-hatsay out" }, "帽子壞了"); },
     fix(keys, name, done) {
       const bad = keys.map(of).filter(r => r && r.d <= 0), can = bad.filter(r => !r.never), one = bad.length === 1 ? bad[0] : null;

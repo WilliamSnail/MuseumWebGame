@@ -21,7 +21,7 @@ Promise.all(["web/src/rooms/cellar/crate_hats.js", "web/src/core/ui_core.js", "s
     const say = f => { said.length = 0; f(); return said.join(""); };
     try {
       assert.ok(say(() => t.tag(low)).includes("20%"), "這條自己抓得到字"); assert.strictEqual(say(() => t.tag(key)), "1%", "沒有記 last 的照舊寫 %");
-      row.last = 1; assert.strictEqual(say(() => t.tag(key)), "剩最後壹次"); assert.strictEqual(say(() => t.say(key)), "帽子剩最後壹次");
+      row.last = 1; assert.strictEqual(say(() => t.tag(key)), "剩壹次"); assert.strictEqual(say(() => t.say(key)), "帽子剩最後壹次");
     } finally { global.document = was; }
   });
   console.log(`hat_crew.test：${n} 過，0 沒過`); process.exit(0);
