@@ -55,5 +55,5 @@ if (straight) (async () => {
     if (jm) { const l = [...jm.querySelectorAll("button")].filter(see); b = l.find(k => /知道了/.test(k.textContent)) || l[Math.min(3, l.length - 1)]; }
     if (b) { if (!jm && n === b) b = [...b.parentElement.children].pop(); b.click(); quiet = 0; } else quiet++; await W(350);
   }
-  go(straight); window.__qaReady = true;
+  if (document.body.dataset.screen !== straight) go(straight); window.__qaReady = true; // 已經在那裡就不要再跳：重整後遊戲自己接回地下，再 go 一次會把那頁拆掉、送出離隊（12-24）
 })();
