@@ -46,7 +46,7 @@ export const BD_TEXT = {
   last: { known: "看懂了", calm: "安撫過", rooted: "走不動", guard: "擋著", rally: "全隊推多 {n}", crib: "小抄 ＋{n}%" },
   // 點到地上，告訴你那壹格是什麼（第壹次遇到的時候在旁邊教）
   // 滑鼠移到東西上寫的（board_ui.js 的 about）。decor 的名字照 SCENE_ART 的圖
-  what: { take: "走上去就拿起來，可以還給牠", held: "在{t}手上，走到牠旁邊就能還", hold: "在{t}手上", go: "按壹下，走過去看", see: "站到旁邊按壹下，可以看", only: "擺著的，沒有作用",
+  what: { take: "走上去就拿起來，可以還給牠", held: "在{t}手上，走到牠旁邊就能還", hold: "在{t}手上", go: "按壹下，走過去看", see: "站到旁邊按壹下，可以看", only: "擺著的，沒有作用", mine: "你的佩佩",
     decor: { hatstand: "衣帽架", umbrella: "雨傘", sewing: "針線盒", bucket: "水桶", shoes: "鞋子", lostbox: "失物箱", machine: "號碼機", stand: "展台", broken: "裂掉的展台", carpet: "捲起來的地毯", oval: "空畫框", wide: "空畫框", tall: "空畫框", archive: "檔案盒", binders: "檔案夾", carton: "紙箱", cabinet: "檔案櫃", chair: "椅子" } },
   tile: { touch: "走到這裡就推得到牠", water: "水：把牠推下去 −{n}，紙做的更多。自己走進去多花壹步。", wax: "打過蠟的地板：撞牠壹下，會壹路滑到底。", cloth: "白布：躲在裡面，離兩格以上的牠找不到你。把牠撞進來，牠這回合就不動。", high: "高處：站上去往下推，多推 1。壹次只能爬壹階。", dark: "暗處：回合結束還站在這裡，理智會掉。", hit: "紅線：這回合結束，站在上面的會被打到。牠們自己也會。", stare: "紫線：會掉理智，不會受傷。", wall: "牆。撞上去會痛。", far: "這壹步走不到。", lamp: "燈旁邊照得到。" },
   // 結果卡：這次拿到什麼（shared/cellar/pay.js 的 crateGot）
