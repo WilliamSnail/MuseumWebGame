@@ -1,9 +1,10 @@
 // 找素材（tools/assets/find_asset.cjs、素材關鍵字.json）：翊文 12-22「讓以後可以快速查找」
 const assert = require("assert");
-const { search, page } = require("../../tools/assets/find_asset.cjs"), { keywords, list } = require("../../tools/assets/gen_index.cjs");
+const { search, page } = require("../../tools/assets/find_asset.cjs"), { keywords, list, hidden } = require("../../tools/assets/gen_index.cjs");
 let pass = 0, fail = 0;
 const T = (n, f) => { try { f(); pass++; } catch (e) { fail++; console.error("✗ " + n + "：" + e.message); } };
 const R = (rel, kw, use) => ({ rel: "web/public/" + rel, kw, what: "", use: use || "", cat: "其他", dim: "", used: "" });
+T("git 不收的圖不列進索引（還沒公開的）", () => assert.deepStrictEqual([...hidden(["web/public/lobby/land.webp", "node_modules/x.webp"])], ["node_modules/x.webp"]));
 T("{a,b} 展開成好幾張，說明那行不算", () => assert.deepStrictEqual(keywords({ 說明: "x", "a/b-{l,r}": "角", "a/c": "底" }), { "a/b-l": "角", "a/b-r": "角", "a/c": "底" }));
 T("關鍵字對到的排在只有用途對到的前面；好幾個詞都要有", () => {
   const rows = [R("a.webp", "木框", "可以掛燈"), R("b.webp", "燈 亮著"), R("c.webp", "燈 熄滅")];
