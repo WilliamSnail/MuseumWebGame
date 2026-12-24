@@ -6,7 +6,7 @@
 // ================================================================
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { h, snd } from "../../core/ui_dom.js";
-import { hatWorn } from "../../core/ui_hat.js";
+import { hatMatIcon, hatWorn } from "../../core/ui_hat.js";
 import { itemIcon } from "./board_icons.js";
 
 // 有帽子壞了：接在卡片最上面那句話下面，剛打開就看得到（詳細的在 gotView 最下面）。鴨舌帽不能修，不寫「修好」
@@ -17,7 +17,7 @@ export function brokeSay(worn) {
 }
 const T = BD_TEXT.got, MEDAL = ["insp", "floor", "unlock", "key", "book", "foe", "drop", "hurt", "line"], PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // MEDAL：小銅章一排的順序（圖用 tools/assets/got_medals.cjs 畫）
 export const gotMedal = (k, cls = "medal") => h("i", { class: cls, "aria-hidden": "true", style: { backgroundPosition: 100 * Math.max(0, MEDAL.indexOf(k)) / (MEDAL.length - 1) + "% 0" } });
-const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : gotMedal(x.k, "crate-got-i medal"), h("span", { class: "crate-got-t" }, h("b", null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
+const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : x.k === "hat" ? hatMatIcon(x.id, "crate-got-i") : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : gotMedal(x.k, "crate-got-i medal"), h("span", { class: "crate-got-t" }, h("b", null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
 const HEAD = o => o.head || (o.win === false ? (o.trial ? T.trialLose : T.lose) : o.trial ? T.trial : T.head);
 export function gotView(lines, o = {}) {
   const list = h("ul", { class: "crate-got-l" }, lines.map(row)), box = h("section", { class: "crate-got" + (o.trial ? " trial" : ""), "aria-label": HEAD(o) }, h("h3", null, HEAD(o)), lines.length ? list : h("p", { class: "crate-got-0" }, T.none), o.trial && o.win ? h("p", { class: "crate-got-0" }, T.chipsMaybe) : null, o.win === false ? h("p", { class: "crate-got-0" }, T.loseTip) : null, hatWorn((o.worn || []).slice().sort((a, b) => a.to - b.to)));
