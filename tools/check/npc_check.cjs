@@ -77,7 +77,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
   npcs.forEach((n, i) => {
     const id = isObj(n) && typeof n.id === "string" ? n.id : "", w = `content/npc/${isObj(n) && n.__file || "第 " + (i + 1) + " 筆"}`;
     if (!isObj(n)) { E(w, "要是物件"); return; }
-    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
+    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
     if (n.bond != null) { // 旅客好感度的文字（11-22）：稱號、送禮喜好和反應；格式照交代人（content/givers）
       const b = n.bond, bw = w + ".bond", BAD = /[A-Za-z0-9]|贏|輸|賺|賠|籌碼|掏錢/, CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"], RAR = ["普通", "稀有", "超稀有", "傳說級稀有", "不可名狀"];
       if (!isObj(b)) E(bw, "要是物件");
@@ -125,6 +125,18 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       if (Number.isInteger(b.perDay) && Number.isInteger(b.max) && b.max > b.perDay) E(bw, "max（單筆）不能比 perDay（壹天）多");
       if (!trace && Number.isInteger(b.perDay)) { if (perDays.has(b.perDay)) E(bw, `perDay ${b.perDay} 跟「${perDays.get(b.perDay)}」壹樣（每個 NPC 能拿的數目要不壹樣）`); else perDays.set(b.perDay, n.name); }
       Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].includes(k)) E(bw, `不認得「${k}」`); });
+    }
+
+    // 待得久的常客（可以不寫）：daily 每天一定來（route 寫了的地方都去）、mul 每站待的時間乘幾倍
+    if (n.stay !== undefined) {
+      const sw = w + ".stay", s = n.stay;
+      if (trace) E(sw, "劇情角色不來館裡，不要寫 stay");
+      else if (!isObj(s)) E(sw, "要寫成 { daily, mul }");
+      else {
+        if (typeof s.daily !== "boolean") E(sw, "daily 要是 true 或 false");
+        if (!(Number.isFinite(s.mul) && s.mul >= 1 && s.mul <= 3)) E(sw, "mul 要是 1～3 的數字");
+        Object.keys(s).forEach(k => { if (!["daily", "mul"].includes(k)) E(sw, `不認得「${k}」`); });
+      }
     }
 
     // 賭場打法和台詞（旅客、委託人才有；劇情角色不放）
