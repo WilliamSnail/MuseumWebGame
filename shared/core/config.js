@@ -438,7 +438,9 @@ export const NUM = {
   },
   // 第 4 版（11-09，決定 0041）：限時活動（規則 shared/story/events.js，內容寫在 content/weeks/<週>/week.json 的 events）。數字都等翊文看
   events: {
-    coopBoost: { mult: 1.5 },                // 跟館友一起走完地下，多拿的那份靈感 ×mult（shared/cellar/pay.js）
+    // 跟館友一起走完地下（翊文 12-24「照這張表做」，決定 0236）。一場活動一個人一次；picks 照走完時有幾個真人（第 0 格沒有用）
+    //   chips 籌碼（伺服器給，莊家出）；mate 每多一個人多幾點靈感，最多算 mateMax 個；picks 自己挑幾份；cloth 帽布最多挑幾份；insp 一份靈感幾點
+    coopBoost: { chips: 300000, mate: 1, mateMax: 3, picks: [0, 0, 2, 3, 3], cloth: 2, insp: 2 },
     casinoBoost: { extraPacks: 1 },          // 賭場：活動時間內，第一次進賭場多 1 包免費大禮包（每場活動每人一次；等翊文）
     trialBoost: { mult: 1.5 },               // 試煉房間：過關的技能成長 ×1.5（一間一週還是只拿一次）
     cellarChips: { min: 800000, max: 1200000, step: 10000, chance: 0.7 }, // 地下撿籌碼（翊文 11-12：「地下室拿到的籌碼多100萬左右」）：活動時間內撿到的那次，另外多 min～max（伺服器擲）。單人、多人過一場撈到的都算；活動中撈到的機率至少 chance（翊文 11-12：「今天機率升高到70%」），一天幾次照舊（NUM.casino.sea）
@@ -857,7 +859,7 @@ export const NUM = {
   },
 };
 // ---------- 第 4 版（11-09，決定 0030）：只有簽到拿得到的東西 ----------
-// kind：part（佩佩部件，cat、opt 是 PEPE_PARTS 裡 limited 的選項）、deco（slot：stand 展台裝飾、frame 名牌框；只好看、不影響數值）、mat（材料，n 是一次給幾份）
+// kind：part（佩佩部件，cat、opt 是 PEPE_PARTS 裡 limited 的選項）、deco（slot：stand 展台、art 展廳牆上那些畫的框、frame 名牌框；只好看、不影響數值）、mat（材料，n 是一次給幾份）
 // 名字、說明在 systems_text.js 的 LIMITED_TEXT；樣子在 web/src/core/art.js。每週全簽到照 NUM.signin.weekKinds 輪到哪一種，那一種裡再照週輪流
 export const LIMITED_ITEMS = [
   { id: "hat-curator", kind: "part", cat: "帽子", opt: "館員帽" },
@@ -896,6 +898,13 @@ export const LIMITED_ITEMS = [
   { id: "foe-f3g", kind: "deco", slot: "frame", from: "foe", foe: "f3g" },
   { id: "foe-f4g", kind: "deco", slot: "stand", from: "foe", foe: "f4g" },
   { id: "foe-f5g", kind: "part", cat: "帽子", opt: "等門的小帽", from: "foe", foe: "f5g" },
+  // 寶箱的展台、畫的框（12-24）：金、銀、舊銅各壹。soon: true ＝還沒有地方拿得到：清單不列、不算進總數、自由模式也沒有（signin.js 的 limitedOpen）；開放那天把 soon 拿掉
+  { id: "chest-gold", kind: "deco", slot: "stand", from: "chest", soon: true },
+  { id: "chest-silver", kind: "deco", slot: "stand", from: "chest", soon: true },
+  { id: "chest-copper", kind: "deco", slot: "stand", from: "chest", soon: true },
+  { id: "orn-gold", kind: "deco", slot: "art", from: "chest", soon: true },
+  { id: "orn-silver", kind: "deco", slot: "art", from: "chest", soon: true },
+  { id: "orn-copper", kind: "deco", slot: "art", from: "chest", soon: true },
   // 九頂鴨舌帽（決定 0223、0226）：買賣股票或在地下拿到的，壹次壹份材料。deed 是 shared/social/caps.js 認的那件事；數字在 NUM.caps
   { id: "cap-more", kind: "part", cat: "帽子", opt: "不只是帽", from: "deed", deed: "talk" },
   { id: "cap-sleep", kind: "part", cat: "帽子", opt: "快去睡覺帽", from: "deed", deed: "rest" },

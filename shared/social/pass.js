@@ -4,7 +4,7 @@
 //  賭場的籌碼、全部的紀念品、賭場成就在伺服器，這裡沒有：畫面自己接（籌碼）或連過去（紀念品、成就）。
 // ================================================================
 
-import { BADGES, CELLAR_FOES, GEAR_ITEMS, LIMITED_ITEMS, NUM, RECIPES, SKILLS, UPGRADES } from "../core/config.js";
+import { BADGES, CELLAR_FOES, GEAR_ITEMS, NUM, RECIPES, SKILLS, UPGRADES } from "../core/config.js";
 import { BOOK_SEQUELS, RECIPE_TEXT, UNDERSTAND_TEXT, UPGRADE_TEXT } from "../core/systems_text.js";
 import { BOOK4, CELLAR, ENDING_CELLAR, FOE_TEXT } from "../cellar/text.js";
 import { cellarDeep } from "../cellar/items.js";
@@ -22,7 +22,7 @@ import { gearInfo, matCount } from "../core/shop.js";
 import { STORY_ITEMS } from "../story/state.js";
 import { asList, gearItem, ownsGear, wornGear } from "../core/logic_base.js";
 import { visitorSlots } from "./visitors.js";
-import { limitedBox, limitedCount, limitedInfo, ownsLimited, stockOf, wornDeco } from "./signin.js";
+import { limitedBox, limitedCount, limitedInfo, limitedOpen, ownsLimited, stockOf, wornDeco } from "./signin.js";
 import { storyState } from "../story/state.js";
 import { capItems, capProgress } from "./caps.js";
 import { crewPartFx } from "../cellar/crew.js";
@@ -291,7 +291,7 @@ export function passView(P, o = {}) {
     souvenirs: free ? [] : casCleanSouvenirs(P.hallSouvenirs),
     deco: {
       have: lim.have - caps.have, total: lim.total - caps.total, // 九頂鴨舌帽另外一區（caps），這裡不重複算
-      items: LIMITED_ITEMS.filter(it => it.from !== "deed").map(it => { const x = limitedInfo(it.id), own = it.kind === "mat" ? free || !!limitedBox(P).got[it.id] : ownsLimited(P, it.id); return { id: it.id, name: x.name, kindName: x.kindName, own, desc: own ? x.desc : "", origin: own ? x.origin : "", worn: it.kind === "deco" && wornDeco(P, it.slot) === it.id, kind: it.kind, n: it.kind === "mat" && !free ? stockOf(P, it.opt) : null }; }), // n：材料剩幾份（不是材料、自由模式是 null）
+      items: limitedOpen(P).filter(it => it.from !== "deed").map(it => { const x = limitedInfo(it.id), own = it.kind === "mat" ? free || !!limitedBox(P).got[it.id] : ownsLimited(P, it.id); return { id: it.id, name: x.name, kindName: x.kindName, own, desc: own ? x.desc : "", origin: own ? x.origin : "", worn: it.kind === "deco" && wornDeco(P, it.slot) === it.id, kind: it.kind, n: it.kind === "mat" && !free ? stockOf(P, it.opt) : null }; }), // n：材料剩幾份（不是材料、自由模式是 null）
     },
     caps,
     roomBadges: roomBadgesView(P, o, free), // 廳徽章（12-10）：o.casinoSt 給了才知道賭場那枚

@@ -2,7 +2,7 @@
 //  地下重造：幾個人壹起下同壹場（翊文 12-22：「應該和邀請玩家和旅客合在一起做」）。規則在 shared/cellar/board_party.js；這個檔只管讀寫。
 //  放哪裡：
 //    Realtime Database /parties/{pid}   隊伍（kind "board"）。邀請、準備、離開跟壹起融合同壹套（party.js），旅客跟舊的合作地下同壹套（npc.js）
-//    Realtime Database /boardRun/{pid}  這壹場 { r 第幾步, j JSON 字串 }。隊員讀得到、只有這裡寫；隊伍解散就刪
+//    Realtime Database /boardRun/{pid}  這壹場 { r 第幾步, j JSON 字串 }。隊員讀得到、只有這裡寫；隊伍解散就刪（gift.js 的 dropRun，活動裡走完的會先留個紀錄）
 //  每壹步是 /boardRun 上的壹個交易：兩個人同時按也照順序算。骰子的種子在場景裡，交易重跑結果壹樣。
 //  這裡只讀存檔（帶的佩佩是不是真的有、有沒有受傷），不寫。獎勵、受傷、理智由每個人自己的畫面照結果算（shared/cellar/pay.js 的 crateSettle，同壹場只算壹次），跟單人壹樣。
 // ================================================================
@@ -26,10 +26,10 @@ import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
 import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace, pruneProblem } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
+import { dropRun, runRef } from "./gift.js";
 import { sceneOf, trialScene } from "./scenes.js";
 import { bad, changeParty, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, pruneGone, rtdb, statusOf, withdrawBoardInvites } from "./party.js";
 
-const runRef = pid => rtdb().ref(`boardRun/${pid}`);
 const sceneNow = id => trialScene(id) || sceneOf(id, taipeiDay(now())); // 能壹起去的：scenes.js
 const skillsOf = P => Object.fromEntries(SKILLS.map(s => [s, skillOf(P, s)]));
 
@@ -103,7 +103,7 @@ partyHooks.beforeLeave.push(async (pid, uid) => {
   const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val()); if (!p || p.kind !== "board" || p.phase !== "running") return;
   try { await step(pid, uid, "leave"); } catch (e) { if (!(e instanceof HttpsError)) console.error("壹起下地下離隊出錯", e); }
 });
-partyHooks.closed.push(async pid => { await runRef(pid).remove().catch(() => {}); }); // 還留給這隊的旅客，npc.js 的掛鉤會放走
+partyHooks.closed.push(dropRun); // 還留給這隊的旅客，npc.js 的掛鉤會放走
 
 // 還沒按結束的人是不是斷線了：伺服器自己看，畫面說的不算。隱身的看不出來，照舊等
 async function offOf(pid, uid) {
@@ -124,7 +124,7 @@ export const boardStep = onCall(async req => {
   if (act === "bag") { await changeParty(pid, p => partyBag(p, me.uid, data && data.bag)); return { ok: true }; }
   if (act === "place") { const id = data && data.scene; if (typeof id !== "string" || !sceneNow(id)) throw bad("這個地方還不能壹起去"); await changeParty(pid, p => partyPlace(p, me.uid, id)); return { ok: true }; }
   if (act === "start") return start(me, pid);
-  if (act === "again") { await pruneGone(me, pid); await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await runRef(pid).remove().catch(() => {}); return { ok: true }; }
+  if (act === "again") { await pruneGone(me, pid); await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await dropRun(pid); return { ok: true }; }
   if (act === "tick") return step(pid, me.uid, act, { off: await offOf(pid, me.uid) });
   if (["act", "end", "undo", "say"].includes(act)) return step(pid, me.uid, act, data);
   throw new HttpsError("invalid-argument", "不認得的動作");

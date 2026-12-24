@@ -16,7 +16,7 @@ const M = [
   ["hurt", "#5b6672", `<g transform="rotate(-38 50 50)"><rect ${C} x="19" y="37" width="62" height="26" rx="13"/><path fill="#e9b48a" d="M38 37H62V63H38Z"/><g fill="#2a180c" stroke="none"><circle cx="45" cy="45" r="2.500"/><circle cx="55" cy="45" r="2.500"/><circle cx="45" cy="55" r="2.500"/><circle cx="55" cy="55" r="2.500"/></g></g>`],
   ["line", "#2c6660", `<path ${C} d="M27 27H73A6 6 0 0 1 79 33V57A6 6 0 0 1 73 63H49L36 77V63H27A6 6 0 0 1 21 57V33A6 6 0 0 1 27 27Z"/><path fill="none" stroke-width="4.500" stroke-linecap="round" d="M32 39H68M32 51H57"/>`], // 看懂的句子
 ];
-// 地下入口「去哪裡」的四種：今天、這週、試煉、隨便走走（crate_ui.js 的 WHEN 順序）
+// 地下入口「去哪裡」的四種：今天、這週、試煉、直接探索（crate_ui.js 的 WHEN 順序）
 const PLACE = [
   ["today", "#a8391f", `<path ${G} d="M46.500 27 50 16 53.500 27Z" transform="rotate(0 50 50)"/><path ${G} d="M46.500 27 50 16 53.500 27Z" transform="rotate(45 50 50)"/><path ${G} d="M46.500 27 50 16 53.500 27Z" transform="rotate(90 50 50)"/><path ${G} d="M46.500 27 50 16 53.500 27Z" transform="rotate(135 50 50)"/><path ${G} d="M46.500 27 50 16 53.500 27Z" transform="rotate(180 50 50)"/><path ${G} d="M46.500 27 50 16 53.500 27Z" transform="rotate(225 50 50)"/><path ${G} d="M46.500 27 50 16 53.500 27Z" transform="rotate(270 50 50)"/><path ${G} d="M46.500 27 50 16 53.500 27Z" transform="rotate(315 50 50)"/><circle ${G} cx="50" cy="50" r="17"/>`],
   ["week", "#2c5a86", `<path ${C} d="M25 30H75V76H25Z"/><path fill="#e06a4c" d="M25 30H75V43H25Z"/><path fill="none" stroke-width="5" stroke-linecap="round" d="M37 24V34M63 24V34"/><g fill="#2a180c" stroke="none"><path d="M33 50h7v7h-7zM46.500 50h7v7h-7zM60 50h7v7h-7zM33 62h7v7h-7zM46.500 62h7v7h-7z"/></g>`],

@@ -68,4 +68,6 @@ function check(file) {
   return errs;
 }
 
-module.exports = { ROOT, LOG_DIR, FIELDS, TYPES, STATES, HEADINGS, NAME_RE, DATE_RE, TIME_FROM, FUN_FROM, funNeeded, listLogs, parse, check };
+// 動到這幾個資料夾就是改了程式，PR 要有日誌（log_check.cjs；12-24 起 functions/、tools/ 也算）
+const isCodeChange = f => /^(shared|web|functions|tools|server|db)\//.test(f);
+module.exports = { isCodeChange, ROOT, LOG_DIR, FIELDS, TYPES, STATES, HEADINGS, NAME_RE, DATE_RE, TIME_FROM, FUN_FROM, funNeeded, listLogs, parse, check };
