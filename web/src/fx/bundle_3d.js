@@ -52,11 +52,13 @@ function rope() {
   const g = new Group(), m = n => { const t = twist(); t.repeat.set(n, 2); return mat("linen", { color: "#b8935c", map: t, repeat: [n, 2] }); }, put = (to, geo) => { const o = new Mesh(geo, m(geo.type === "TorusGeometry" ? 34 : 14)); to.add(o); return o; }, ring = new Group(), bow = new Group(), tube = (pts, r = 0.042) => new TubeGeometry(new CatmullRomCurve3(pts.map(p => new Vector3(...p))), 28, r, 8);
   [-0.035, 0.045].forEach((y, i) => { const o = put(ring, new TorusGeometry(0.185, 0.044, 10, 48)); o.rotation.x = Math.PI / 2 + (i ? 0.1 : -0.06); o.position.y = y; });
   const loops = [-1, 1].map(d => { const o = new Group(); put(o, tube([[0, 0, 0], [d * 0.2, 0.15, 0.06], [d * 0.44, 0.13, 0.1], [d * 0.46, -0.03, 0.12], [d * 0.24, -0.06, 0.08], [0, 0, 0.02]])); bow.add(o); return o; });
-  const tails = [-1, 1].map(d => { const o = new Group(); put(o, tube([[0, 0, 0.02], [d * 0.12, -0.12, 0.14], [d * 0.2, -0.34, 0.3], [d * 0.32, -0.52, 0.42]])); const end = put(o, new SphereGeometry(0.066, 12, 10)); end.position.set(d * 0.32, -0.53, 0.42); bow.add(o); return o; });
+  // 兩條尾巴：綁著 → 鬆開，軟軟垂在布上 → 彎彎躺在攤開的布上。每次照三種樣子中間的彎法重擺，不能整條硬硬地轉（12-24：會像壹根棍子）
+  const TAIL = [[[0, 0, 0], [0.12, -0.12, 0.12], [0.2, -0.34, 0.28], [0.32, -0.52, 0.4]], [[0, 0, 0], [0.16, -0.05, 0.12], [0.27, -0.27, 0.3], [0.24, -0.56, 0.42]], [[0, 0, 0], [0.13, 0, 0.13], [0.34, 0.01, 0.1], [0.4, 0.01, 0.3]]];
+  const tails = [-1, 1].map(d => { const o = new Group(), line = put(o, tube(TAIL[0])), end = put(o, new SphereGeometry(0.066, 12, 10)); g.add(o); return { o, lay(droop, flat, z, y) { const pts = TAIL[0].map((p, i) => p.map((v, k) => { const q = v + (TAIL[1][i][k] - v) * droop; return (q + (TAIL[2][i][k] * (d > 0 && k === 2 ? 0.7 : 1) - q) * flat) * (k ? 1 : d); })), now = tube(pts), to = line.geometry.attributes; to.position.copy(now.attributes.position); to.normal.copy(now.attributes.normal); to.position.needsUpdate = to.normal.needsUpdate = true; end.position.set(...pts[3]); o.position.set(0, y, z); } }; });
   const knot = put(bow, new SphereGeometry(0.1, 16, 12)); knot.scale.set(1.15, 0.9, 0.9); bow.position.z = 0.2; g.add(ring, bow); g.position.y = 0.72;
   return { g, loosen(t) { // 0 綁著、1 整條掉在布上
-    const a = smooth(span(t, 0, 0.32)), b = span(t, 0.5, 0.84), /* 等布口張得夠開才掉，不然會穿過布 */ s = Math.max(0.001, 1 - a); loops.forEach((o, i) => { o.scale.setScalar(s); o.rotation.z = (i ? -1 : 1) * a * 0.5; }); tails.forEach((o, i) => { o.scale.set(1 + 0.5 * a, 1 + 0.35 * a, 1 + 0.5 * a); o.rotation.z = (i ? 1 : -1) * (0.55 * a + 0.3 * b); }); knot.scale.setScalar(Math.max(0.001, 1 - 0.55 * a));
-    const w = 0.185 + 0.4 * easeOut(b); ring.children.forEach((o, i) => { coil(o.geometry, w + 0.05 * b * i, b); o.position.y = (i ? 0.045 : -0.035) * (1 - 0.4 * b); }); bow.position.z = w + 0.015; bow.rotation.x = -0.86 * smooth(span(t, 0.3, 0.6)); bow.position.y = -0.03 * b; g.position.y = 0.72 - 1.38 * b ** 1.5; g.rotation.y = -YAW + 0.12 * b;
+    const a = smooth(span(t, 0, 0.32)), b = span(t, 0.5, 0.84), /* 等布口張得夠開才掉，不然會穿過布 */ s = Math.max(0.001, 1 - a); loops.forEach((o, i) => { o.scale.setScalar(s); o.rotation.z = (i ? -1 : 1) * a * 0.5; }); knot.scale.setScalar(Math.max(0.001, 1 - 0.55 * a));
+    const w = 0.185 + 0.4 * easeOut(b); ring.children.forEach((o, i) => { coil(o.geometry, w + 0.05 * b * i, b); o.position.y = (i ? 0.045 : -0.035) * (1 - 0.4 * b); }); bow.position.z = w + 0.015; bow.rotation.x = -0.86 * smooth(span(t, 0.3, 0.6)); bow.position.y = -0.03 * b; tails.forEach(o => o.lay(a, smooth(span(t, 0.56, 0.86)), w + 0.015, -0.03 * b)); g.position.y = 0.72 - 1.38 * b ** 1.5; g.rotation.y = -YAW + 0.12 * b;
   } };
 }
 
@@ -95,6 +97,7 @@ export function bundleStage(host, id, { x, y, R }) {
     async open() { if (at !== "wait") return; at = "open"; st.live(null); packAt(1); await Promise.race([run(full, t => { if (at === "open" && !skipped) openAt(t * full); }), new Promise(ok => { this.skip = () => { skipped = true; ok(); }; })]); if (alive()) rest(); },
     skip() {},
     hold(s) { at = "hold"; st.live(null); packAt(1); openAt(s); st.kick(); }, // 檢查用：停在拆開後第幾秒
+    solo() { at = "hold"; st.live(null); openAt(full); thing.still(); tilt.visible = halo.visible = inner.visible = dots.mesh.visible = false; st.kick(); }, // 拍小圖用（tools/dev/shot/things_shot.cjs）：只剩東西
     turn(dx) { if (at !== "shown") return; want += dx / (R * 0.9); st.wake(); },
     async leave(to) { // to：飛去哪（像素，跟框同壹個座標）；沒有就往下收
       if (at === "gone") return; at = "gone"; st.live(null); const x0 = item.position.x, y0 = item.position.y, tx = to ? to.x - x : 0, ty = to ? y - to.y : -R * 2.4, low = tilt.position.y;
