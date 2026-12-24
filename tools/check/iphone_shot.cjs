@@ -82,7 +82,7 @@ async function main(a) {
   // 模擬器的程式就是 Mac 上的程式：量 Safari 的網頁、顯示卡那兩支現在吃多少記憶體（MB）
   const mem = () => { const o = { GPU: 0, WebContent: 0 }; try { for (const l of spawnSync("ps", ["-axo", "rss,command"], { encoding: "utf8", timeout: 8000 }).stdout.split("\n")) { const m = /^\s*(\d+) .*CoreSimulator.*WebKit\.(GPU|WebContent)/.exec(l); if (m) o[m[2]] = Math.max(o[m[2]], Math.round(+m[1] / 1024)); } } catch (e) {} return o; };
   // 模擬器裡 Safari 自己寫的：網頁或顯示卡那支程式為什麼死（Crash、ExceededMemoryLimit…）
-  const syslog = (udid, from) => { try { const r = spawnSync("xcrun", ["simctl", "spawn", udid, "log", "show", "--style", "compact", "--last", Math.ceil((Date.now() - from) / 60000) + "m", "--predicate", 'eventMessage CONTAINS[c] "DidTerminate" OR eventMessage CONTAINS[c] "termination reported" OR eventMessage CONTAINS[c] "exited due to" OR eventMessage CONTAINS[c] "processDidClose" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "context lost" OR eventMessage CONTAINS[c] "WebProcess crash" OR eventMessage CONTAINS[c] "GPUProcess crash"'], { encoding: "utf8", timeout: 90000, maxBuffer: 1 << 26 }); return [...new Set((r.stdout || "").split("\n").filter(l => /WebKit|WebContent|GPU|WebGL/i.test(l) && !/^(Timestamp|Filtering)|Ignoring memory limit/.test(l)).map(l => l.length > 420 ? l.slice(11, 24) + ((/WebKit\.\w+/.exec(l) || [])[0] || "") + " … " + l.slice(-330) : l))].slice(0, 12); } catch (e) { return ["讀不到：" + e.message]; } };
+  const syslog = (udid, from) => { try { const r = spawnSync("xcrun", ["simctl", "spawn", udid, "log", "show", "--style", "compact", "--last", Math.ceil((Date.now() - from) / 60000) + "m", "--predicate", 'eventMessage CONTAINS[c] "DidTerminate" OR eventMessage CONTAINS[c] "termination reported" OR eventMessage CONTAINS[c] "exited due to" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "gpuProcessExited" OR eventMessage CONTAINS[c] "GPUProcessProxy::" OR eventMessage CONTAINS[c] "IPC timeout" OR eventMessage CONTAINS[c] "GPU Hang" OR eventMessage CONTAINS[c] "kIOGPUCommandBuffer" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "processDidClose" OR eventMessage CONTAINS[c] "memory limit" OR eventMessage CONTAINS[c] "context lost" OR eventMessage CONTAINS[c] "WebProcess crash" OR eventMessage CONTAINS[c] "GPUProcess crash"'], { encoding: "utf8", timeout: 90000, maxBuffer: 1 << 26 }); return [...new Set((r.stdout || "").split("\n").filter(l => /WebKit|WebContent|GPU|WebGL/i.test(l) && !/^(Timestamp|Filtering)|Ignoring memory limit|Memory Limits: active/.test(l)).map(l => l.length > 420 ? l.slice(11, 24) + ((/WebKit\.\w+/.exec(l) || [])[0] || "") + " … " + l.slice(-330) : l))].slice(0, 16); } catch (e) { return ["讀不到：" + e.message]; } };
   let want = null; const R = await relay(base, m => { if (want && m.n === want.n) want.got(m); });
   try {
     for (const p of phones) {
@@ -116,7 +116,7 @@ async function main(a) {
       try { sh("xcrun", ["simctl", "shutdown", p.udid]); } catch (e) { console.log("⚠ 模擬器沒關好：" + e.message); }
     }
   } finally { R.close(); }
-  for (const [k, c] of Object.entries(tally)) if (c.n) console.log(`合計 ${k}：開 ${c.n} 次，沒量完 ${c.down}、網頁自己重開 ${c.again}、立體畫面掉了 ${c.lost}、有量完但畫面不對 ${c.odd}；顯示卡那支每次最多 ${c.gpu.join("、")} MB`);
+  for (const [k, c] of Object.entries(tally)) if (c.n) console.log(`合計 ${k}：開 ${c.n} 次，沒量完 ${c.down}、網頁自己重開 ${c.again}、立體畫面掉了 ${c.lost}（還沒量完就停的也算）、有量完但畫面不對 ${c.odd}；顯示卡那支每次最多 ${c.gpu.join("、")} MB`);
   console.log(`${bad ? `✗ ${bad} 件要看` : "✓ 都過了"}（${sec()} 秒）`);
   return bad ? 1 : 0;
 }
