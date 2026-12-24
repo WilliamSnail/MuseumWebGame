@@ -15,7 +15,7 @@
 .hattag b { font: inherit; } .hattag small { font-size: var(--hat-small); font-weight: 700; color: inherit; }
 .hattag.right .hattag-in { padding: 3px 19px 4px 9px; background: radial-gradient(circle at calc(100% - 9px) 50%, var(--hole) 2.5px, #0000 3.2px), linear-gradient(var(--tag1), var(--tag2)); clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); }
 
-.hattag.last { --tag1: #5a4030; --tag2: #33231a; --hole: #ffe6a6; color: #ffe6a6; } .hattag.last .hattag-in { padding-right: 13px; clip-path: polygon(9px 0, 100% 0, calc(100% - 5px) 22%, calc(100% - 1px) 42%, calc(100% - 6px) 62%, calc(100% - 2px) 80%, calc(100% - 6px) 100%, 9px 100%, 0 50%); }
+.hattag.last { --tag1: #5a4030; --tag2: #33231a; --hole: #ffe6a6; color: #ffe6a6; } .hattag.last .hattag-in { gap: 0; padding-right: 13px; clip-path: polygon(9px 0, 100% 0, calc(100% - 5px) 22%, calc(100% - 1px) 42%, calc(100% - 6px) 62%, calc(100% - 2px) 80%, calc(100% - 6px) 100%, 9px 100%, 0 50%); }
 .hattag.last.right .hattag-in { padding: 3px 19px 4px 13px; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 6px 100%, 2px 80%, 6px 62%, 1px 42%, 5px 22%); }
 .hatonce { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid #5a4030; border-radius: 6px; background: #fff6df; color: #3a2510; } .hatonce p { margin: 0; font-size: var(--hat-body); line-height: 1.5; } .hatonce p:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; } .hatonce p.hatnote { font-size: var(--hat-small); }
 
