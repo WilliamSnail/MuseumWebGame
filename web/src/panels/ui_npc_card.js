@@ -54,7 +54,7 @@ function cardBody(c) {
   if (c.money) {
     const m = c.money, pct = m.perDay > 0 ? Math.max(0, Math.min(100, Math.round((m.spentToday / m.perDay) * 100))) : 0;
     parts.push(row("錢",
-      h("div", { class: "npk-money" }, h("span", null, m.tierLabel || ""), m.wallet ? statBadge({ label: "存款" + m.wallet.label, tone: m.wallet.tone }) : null, m.pay ? h("span", null, m.pay) : null),
+      h("div", { class: "npk-money" }, m.wallet ? null : h("span", null, m.tierLabel || ""), m.wallet ? statBadge({ label: "存款" + m.wallet.label, tone: m.wallet.tone }) : null, m.pay ? h("span", null, m.pay) : null),
       h("div", { class: "npk-meter", role: "img", "aria-label": `今天花了 ${m.spentToday}，還剩 ${m.left}` }, h("i", { style: { width: pct + "%" } })),
       h("small", { class: "npk-sub" }, `今天最多花 ${m.perDay}，已花 ${m.spentToday}，還剩 ${m.left}`)));
   }
