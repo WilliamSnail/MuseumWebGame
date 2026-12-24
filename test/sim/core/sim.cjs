@@ -45,7 +45,7 @@ const LOCKED0 = baseLocked(G.newProfile("challenge"));
 // 帽子素材（規劃 docs/規劃/玩法/帽子素材和換帽子規劃.md，還沒做進遊戲，數字都在這裡試）：HATS=1 開。固定跑 28 天（不管有沒有解完），印每週做幾隻、造幾頂、修幾次、剩多少素材、卡住幾次。
 //   REUSE=1 拿下來重用（做完把帽子拿下來）；RUNS_DAY 一天下幾場地下；VET=1 開局就解開全部帽子（老玩家，上線時每頂送一頂）
 //   每一項都能改：CLOTH＝一頂要幾塊帽布、CLASP＝帽扣、SUB＝沒帽扣時多扣幾塊帽布抵帽扣、FIX＝修一次幾塊帽布、MAKE_WEAR＝做一隻磨幾 %、BIG／SMALL／PASSIVE＝地下磨幾 %、CHANCE＝磨的機會、
-//   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）、NINE＝每週花幾塊帽布在九頂的最後一隻、EXTRA＝帽布每週多給幾塊、NOCLASPFIX=1＝帽扣不能修
+//   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）、HAT_DOLLS＝一週最多幾隻要用帽子的、NINE＝每週花幾塊帽布在九頂的最後一隻、EXTRA＝帽布每週多給幾塊、NOCLASPFIX=1＝帽扣不能修
 const HATS = !!process.env.HATS, REUSE = !!process.env.REUSE, VET = !!process.env.VET, HDAYS = 28;
 const num = (k, d) => (process.env[k] != null ? +process.env[k] : d);
 const K = { cloth: num("CLOTH", 2), clasp: num("CLASP", 1), sub: num("SUB", 5), fix: num("FIX", 1), make: num("MAKE_WEAR", 30), big: num("BIG", 20), small: num("SMALL", 10), passive: num("PASSIVE", 4), chance: num("CHANCE", 0.5), use: num("USE", 0.7), chest: num("CHEST", 0.45), win: num("WIN", 1), runs: num("RUNS_DAY", 0) };
@@ -53,7 +53,7 @@ const OFF = (process.env.NOSOURCE || "").split(",");
 const FREE_HATS = ["不戴", "棒球帽"], CHEAP = ["巫師帽", "皇冠"];
 const hatTier = h => { const x = G.CREW_HAT[h] || {}; return x.cap || x.tentacle ? "big" : G.HAT_TRICKS.some(k => x[k]) ? "small" : Object.keys(x).length ? "passive" : null; };
 function hatState(rng) {
-  const H = { cloth: 0, clasp: 0, hand: [], gifted: new Set(), team: [], week: [], cur: { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 } };
+  const H = { cloth: 0, clasp: 0, hand: [], gifted: new Set(), team: [], week: [], cur: { made: 0, want: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 } };
   const give = P => { for (const h of P.unlocked.帽子) if (!FREE_HATS.includes(h) && !H.gifted.has(h) && G.CREW_HAT[h]) { H.gifted.add(h); H.hand.push({ h, d: 100 }); } };
   // 規則一：帽布或帽扣 1 個都能修。帽布用完才改用帽扣（NOCLASPFIX=1 ＝舊算法，只用帽布）
   const fix = x => { if (H.cloth >= K.fix) H.cloth -= K.fix; else if (!process.env.NOCLASPFIX && H.clasp >= 1) H.clasp -= 1; else return false; x.d = 100; H.cur.fix++; return true; };
@@ -63,6 +63,8 @@ function hatState(rng) {
   H.wear = (P, h) => {
     give(P);
     if (FREE_HATS.includes(h) || !G.CREW_HAT[h]) return true;
+    const cap = num("HAT_DOLLS", 0); if (cap && H.cur.want >= cap) return true; // HAT_DOLLS＝一週最多想做幾隻要用帽子的（0 不限）
+    H.cur.want++;
     let i = H.hand.findIndex(x => x.h === h && x.d >= K.make);
     if (i < 0) { const worn = H.hand.findIndex(x => x.h === h); if (worn >= 0 && fix(H.hand[worn])) i = worn; else { const x = craft(h); if (!x) { H.cur.stuck++; return false; } i = H.hand.push(x) - 1; } }
     H.hand[i].d -= K.make;
@@ -90,7 +92,7 @@ function hatState(rng) {
       if (won) add("win", "cloth", 1);
       if (good) add("chest", "clasp", 1);
     }
-    if (day % 7 === 6) { H.cloth = Math.max(0, H.cloth - num("NINE", 0)); add("week", "clasp", 1); H.week.push(Object.assign({}, H.cur, { cloth: H.cloth, clasp: H.clasp })); H.cur = { made: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 }; }
+    if (day % 7 === 6) { H.cloth = Math.max(0, H.cloth - num("NINE", 0)); add("week", "clasp", 1); H.week.push(Object.assign({}, H.cur, { cloth: H.cloth, clasp: H.clasp })); H.cur = { made: 0, want: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 }; }
   };
   return H;
 }
@@ -264,6 +266,7 @@ if (HATS) {
   console.log(`帽子素材（${RUNS} 次平均）：一天 ${SESSION / 60} 分鐘、下 ${K.runs} 場${VET ? "、老玩家" : ""}、${REUSE ? "拿下來重用" : "帽子留在頭上"}　|　第幾週：做幾隻／造幾頂／修幾次／卡住／週末剩帽布、帽扣`);
   for (let w = 0; w < HDAYS / 7; w++) { const m = k => (runs.reduce((a, r) => a + ((r.hats.week[w] || {})[k] || 0), 0) / RUNS).toFixed(1); console.log(`  第${w + 1}週　做 ${m("made")}　造 ${m("craft")}　修 ${m("fix")}　卡住 ${m("stuck")}　剩布 ${m("cloth")}　扣 ${m("clasp")}${K.runs ? "　壞了沒布修 " + m("broken") : ""}`); }
   const tot = k => (runs.reduce((a, r) => a + r.hats.week.reduce((t, w) => t + (w[k] || 0), 0), 0) / RUNS).toFixed(1);
+  console.log(`  4 週合計　想戴要用的帽子 ${tot("want")}　戴到 ${(tot("want") - tot("stuck")).toFixed(1)}`);
   console.log(`  4 週合計　做 ${tot("made")}　卡住 ${tot("stuck")}　壞了沒得修 ${tot("broken")}`);
   process.exit(0);
 }
