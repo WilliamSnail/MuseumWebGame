@@ -26,13 +26,12 @@
 .cxw-pg.none { opacity: .4; cursor: default; }
 /* 這壹頁 */
 .cxw-page { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
-.cxw-pgh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; min-height: 36px; }
+.cxw-pgh { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; min-height: 36px; }
 .cxw-pgh > b { font-size: 1.3rem; color: var(--paper-gold); } /* 字級略過：這壹頁的名字 */
 .cxw-pgh .codex-count { font-size: var(--type-body); }
 .cxw-key, .cxw-pgh > .btn { margin-left: auto; }
 .cxw-key { font-size: var(--type-small); color: var(--paper-soft); }
-.cxw-g { flex: 1 1 auto; display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: 8px; min-height: 0; }
-.cxw-g.more { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+.cxw-g { flex: 1 1 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(44px, 1fr); gap: 8px; min-height: 0; } /* 格子最矮 44px，矮的平板不壓扁，放不下牆（.cxw）自己捲 */
 .cxw-c { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 4px; border: 1px dashed rgba(241, 228, 204, .32); border-radius: 8px; background: rgba(0, 0, 0, .22); overflow: hidden; }
 .cxw-c:hover { background: rgba(238, 215, 156, .16); }
 .cxw-c .cxw-pic { position: relative; width: 100%; height: 100%; min-height: 0; opacity: .36; }
@@ -69,7 +68,7 @@ button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
   .cxw-pg { grid-template: 24px / 22px auto; align-items: center; justify-content: center; gap: 3px; min-height: 40px; padding: 2px 2px 8px; }
   .cxw-pg small { display: none; } .cxw-pg b { font-size: var(--type-small); }
   .cxw-pgh > b { font-size: var(--type-head); }
-  .cxw-in { height: auto; min-height: 100%; } .cxw-g, .cxw-g.more { grid-template-rows: none; grid-auto-rows: minmax(56px, 1fr); } /* 疊成上下又很矮（平板）：格子不縮，牆自己捲 */
+  .cxw-in { grid-template-rows: auto auto; height: auto; min-height: 100%; } .cxw-g { grid-auto-rows: minmax(56px, 1fr); } /* 上下疊：長高讓牆自己捲 */
 }
 /* 直拿手機：整頁捲。牆在前面，說明牌接在後面；點壹格，說明牌先貼在畫面下面（cx-peek，core/ui_flow.js） */
 @media (max-width: 760px) {
@@ -94,6 +93,7 @@ button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
 .cxw-lock { position: absolute; right: 3px; bottom: 3px; width: 14px; height: 14px; opacity: .75; }
 .cxw-lock svg, .cxw-lock img { width: 100%; height: 100%; }
 .cxw-pgh { scroll-margin-top: 150px; }
+.cxw-prize { font-size: var(--type-small); color: var(--paper-soft); }
 .cxw-x { display: none; }
 .cxw-room .cx-detail.cx-peek .cxw-x { display: block; position: absolute; right: 0; top: 0; width: 44px; height: 44px; z-index: 2; border: 0; background: transparent; color: var(--parch-ink); font-size: var(--type-head); cursor: pointer; }
 .cxw-room .cx-detail.cx-peek .placard { margin-right: 36px; } /* 讓出收起鈕 */
