@@ -312,7 +312,8 @@ SCREENS.fusion = root => {
   };
   altar.append(slotEl(0), slotEl(1));
   const n = Object.keys(P.pepes).length;
-  const info = h("div", { class: "fusion-info" });
+  const info = h("div", { class: "fusion-info" }), read = h("div", { class: "fusion-read" }); // 右邊兩塊：說明（自己捲）、最下面的融合鈕（不蓋到說明）
+  let foot = null;
   const A = slots[0] && fusionItemUI(slots[0].key), B = slots[1] && fusionItemUI(slots[1].key);
   fuse3d = null; // 兩隻都就位才載立體的演出（three.js 很大）；還沒載好就按融合，用原本的縮小動畫
   if (A && B) import("./fusion/fusion_3d.js").then(m => m.fusePrep([itemHTML(A), itemHTML(B)])).then(play => { if (play && altar.isConnected) fuse3d = { altar, play }; }, () => {});
@@ -329,17 +330,20 @@ SCREENS.fusion = root => {
     const blood = fusionBlood(A, B), price = fusionPrice(P, A, B), extra = fusionRarityCost(A, B);
     const mix = matchMix(A, B), mixOn = mix && !(rec && (rec.same || (rec.child && rec.child.顏色)));
     const can = canFuse(P, slots[0] && { kind: "pepe", key: slots[0].key }, slots[1] && { kind: "pepe", key: slots[1].key });
-    info.append(
+    read.append(...[
       placard([FUSION_TEXT.ready, `每一類：爸爸 ${ch.a}%、媽媽 ${ch.b}%、突變 ${ch.mutate}%`]),
-      h("details", { class: "onescreen-card fusion-cmp" }, h("summary", null, h("b", null, "爸媽對照"), h("span", { class: "fusion-pal-open" }, "點開看每一類 ▾"), h("span", { class: "fusion-pal-close" }, "收起來 ▴")), h("table", { class: "rtable fusion-table" }, h("thead", null, h("tr", null, h("td", null, ""), h("td", null, "爸爸"), h("td", null, "媽媽"), h("td", null, "突變"))), h("tbody", null, rows))),
       h("p", { class: "sub" }, rec ? (P.recipes[rec.id] ? `配方「${rt ? rt.name : rec.id}」會發生。` : "這一對好像會發生什麼特別的事……") : mixOn ? "" : "沒有對上配方。稀有度照樣擲 d100。"),
       mixOn ? h("p", { class: "sub pal-hit" }, P.recipes[mix.id] ? `這兩種顏色會調出「${mix.child.顏色}」。` : "這兩種顏色放在壹起，好像會調出沒看過的顏色……") : null,
-      !isFree(P) ? h("p", { class: "sub" }, `血統 ${blood} 點（爸媽愈稀有愈多：稀有 ${NUM.blood}、超稀有 ${NUM.blood * 2}、傳說 ${NUM.blood * 3}${mixOn ? `；調色 +${NUM.mixBlood}` : ""}）　融合要 ${price} 靈感${extra ? `（爸媽稀有，多收 ${extra}）` : ""}${traitHits(P, "fusion").map(t => `（${traitTag(t)}）`).join("")}，還要擲理智（${sanWords(rec && rec.san ? rec.san : NUM.fusionSan)}）`) : null,
-      h("div", { class: "fusion-foot" }, fusionPill(),
-      h("div", { class: "rv-btns" }, btn([icon("fusion"), isFree(P) ? " 融合" : ` ${costText("融合", price)}`], () => doFusion(), "primary big", { disabled: !can.ok }), isFree(P) ? null : inspHave(price), can.ok ? null : h("p", { class: "warn-line" }, can.reason))));
-  } else info.append(placard([FUSION_TEXT.empty, "按石台上的「挑爸爸」「挑媽媽」，或把下面的佩佩拖上去。同壹隻有兩隻以上，也可以自己跟自己融合。"]), fusionPill());
+      !isFree(P) ? h("p", { class: "sub" }, `血統 ${blood} 點（爸媽愈稀有愈多：稀有 ${NUM.blood}、超稀有 ${NUM.blood * 2}、傳說 ${NUM.blood * 3}${mixOn ? `；調色 +${NUM.mixBlood}` : ""}）`) : null,
+      !isFree(P) ? h("p", { class: "sub" }, `融合要 ${price} 靈感${extra ? `（爸媽稀有，多收 ${extra}）` : ""}${traitHits(P, "fusion").map(t => `（${traitTag(t)}）`).join("")}，還要擲理智（${sanWords(rec && rec.san ? rec.san : NUM.fusionSan)}）`) : null,
+      h("details", { class: "onescreen-card fusion-cmp" }, h("summary", null, h("b", null, "爸媽對照"), h("span", { class: "fusion-pal-open" }, "點開看每一類 ▾"), h("span", { class: "fusion-pal-close" }, "收起來 ▴")), h("table", { class: "rtable fusion-table" }, h("thead", null, h("tr", null, h("td", null, ""), h("td", null, "爸爸"), h("td", null, "媽媽"), h("td", null, "突變"))), h("tbody", null, rows)))
+    ].filter(Boolean));
+    foot = h("div", { class: "fusion-foot" }, fusionPill(),
+      h("div", { class: "rv-btns" }, btn([icon("fusion"), isFree(P) ? " 融合" : ` ${costText("融合", price)}`], () => doFusion(), "primary big", { disabled: !can.ok }), isFree(P) ? null : inspHave(price), can.ok ? null : h("p", { class: "warn-line" }, can.reason)));
+  } else { read.append(placard([FUSION_TEXT.empty, "按石台上的「挑爸爸」「挑媽媽」，或把下面的佩佩拖上去。同壹隻有兩隻以上，也可以自己跟自己融合。"])); foot = fusionPill(); }
   // 調色盤收起來（壹個畫面看得完，docs/規劃/介面/介面整合規劃.md 第六步）：點開才有
-  info.append(h("details", { class: "onescreen-card fusion-palette" }, h("summary", null, h("b", null, "調色盤"), h("span", { class: "fusion-pal-open" }, "點開看顏色怎麼調 ▾"), h("span", { class: "fusion-pal-close" }, "收起來 ▴")), palettePane()));
+  read.append(h("details", { class: "onescreen-card fusion-palette" }, h("summary", null, h("b", null, "調色盤"), h("span", { class: "fusion-pal-open" }, "點開看顏色怎麼調 ▾"), h("span", { class: "fusion-pal-close" }, "收起來 ▴")), palettePane()));
+  info.append(...[read, foot].filter(Boolean));
   const strip = collectionStrip({ tabs: ["pepe"], title: "你的收藏", hint: "點一隻放上融合台", drag: true, stats: true,
     onPick: item => { const i = slots[0] ? (slots[1] ? 0 : 1) : 0; slots[i] = { key: item.key }; snd("submit"); rerender(); },
     selected: item => slots.some(s => s && s.key === item.key) });
