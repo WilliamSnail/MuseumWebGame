@@ -34,8 +34,10 @@ export function roomHead(title, sub, ...extra) {
 // 收起來會發 bookclose，讀到最後壹頁會發 bookread，圖書館（rooms/origin/ui_origin.js）聽了更新數字和打勾
 export function bookBack(reader, count) {
   const main = reader.closest ? reader.closest(".origin-main") : null; if (!main) return null;
+  const root = main.parentElement; // 手機的圖書館整頁捲（onescreen-flow）：翻開書先拿掉，收起來再放回去、回到剛剛捲到的地方
+  if (root && root.classList.contains("onescreen-flow")) { main.__flowY = window.scrollY; root.classList.remove("onescreen-flow"); window.scrollTo(0, 0); }
   main.classList.add("book-open");
-  const close = () => { main.classList.remove("book-open"); $$(".og-bk.on, .uk-feature.on", main).forEach(x => x.classList.remove("on")); snd("flip"); main.dispatchEvent(new CustomEvent("bookclose")); };
+  const close = () => { main.classList.remove("book-open"); $$(".og-bk.on, .uk-feature.on", main).forEach(x => x.classList.remove("on")); snd("flip"); main.dispatchEvent(new CustomEvent("bookclose")); if (main.__flowY != null && main.isConnected) { main.parentElement.classList.add("onescreen-flow"); window.scrollTo(0, main.__flowY); main.__flowY = null; } };
   return h("div", { class: "book-top" }, h("button", { type: "button", class: "book-back", onClick: close }, h("span", { class: "bb-p" }, icon("arrowLeft"), `回${main.dataset.from || "書櫃"}`), h("span", { class: "bb-w" }, "✕ 收起來")), count || null);
 }
 export function bookRead(reader) { const main = reader.closest ? reader.closest(".origin-main") : null; if (main) main.dispatchEvent(new CustomEvent("bookread")); }
