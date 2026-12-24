@@ -15,6 +15,7 @@ import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRA
 import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
 import { casCopyEquity, casCopyFix, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
+import { casFxaFix } from "../stock/fxa_wallet.js";
 
 const fdC = () => NUM.casino.copy;
 const fdK = () => NUM.casino.copy.fund;
@@ -87,28 +88,52 @@ function fdMark(U, L, house, day) {
 }
 
 // ---------- 申購贖回要做的買賣 ----------
-// 申購進來的錢照現在的持股比例買（槓桿單不動）。base ＝ 進來之前的淨值
+// 系統替基金買賣的那壹筆標上原因（by "sub" 有人申購、"red" 有人贖回），經理人看得出不是自己買的（翊文 12-24）。
+//  只多記：成交紀錄標在剛記的那壹筆；要先換匯的美股，標在排隊的單上，成交記紀錄時跟著走（out.js FXA_FILL.buy）
+function fdSys(L, by, run) {
+  const last = () => (Array.isArray(L.tl) ? L.tl[L.tl.length - 1] : null), a = last(), r = run(), b = last();
+  if (b && b !== a) b.by = by;
+  if (r && r.ok && r.queued) { const q = casFxaFix(L).q; if (q.length) q[q.length - 1].by = by; }
+  return r;
+}
+// 告訴經理人（不寫是誰）。同壹分鐘的好幾筆併成壹則，通知只留 8 則，不要把別的擠掉
+function fdLeadTell(lw, L, day, t, add) {
+  const S = casStockFix(lw), m = day + " " + Math.floor((+t || 0) / 60000), old = L.sn && L.sn.m === m && S.notes.includes(L.sn.line) ? L.sn : null;
+  const x = { m, sub: (old ? old.sub : 0) + (add.sub || 0), bought: !!(add.bought || (old && old.bought)), kept: !!(add.kept || (old && old.kept)), red: !!(add.red || (old && old.red)) };
+  const parts = [];
+  if (x.sub) parts.push(casFill(!x.bought ? CAS_FUND.leadSubCash : x.kept ? CAS_FUND.leadSubKept : CAS_FUND.leadSub, { n: casNum(x.sub) }));
+  if (x.red) parts.push(CAS_FUND.leadRed);
+  x.line = parts.join("") + (x.bought || x.red ? CAS_FUND.leadTag : "");
+  if (old) S.notes = S.notes.map(n => (n === old.line ? x.line : n)); else fdTell(lw, x.line);
+  L.sn = x;
+}
+// 申購進來的錢照現在的持股比例買（槓桿單不動）。base ＝ 進來之前的淨值。回傳 { bought 有買, kept 有沒買到的 }
 function fdInvest(L, house, net, base, day, t) {
-  if (!(base > 0) || !(net > 0)) return;
+  const out = { bought: false, kept: false };
+  if (!(base > 0) || !(net > 0)) return out;
   for (const id of STOCK_IDS) {
     const v = cyStkVal(L, house, id);
-    if (!(v > 0) || casStockIdHalt(house, id, day, t)) continue;
+    if (!(v > 0)) continue;
     const amt = Math.floor(net * v / base);
-    if (amt >= fdC().minTrade) casStockBuyAmt(L, house, id, amt, day, t, { pay: "twd" });
+    if (!casStockIdHalt(house, id, day, t) && amt >= fdC().minTrade && fdSys(L, "sub", () => casStockBuyAmt(L, house, id, amt, day, t, { pay: "twd" })).ok) out.bought = true;
+    else out.kept = true;
   }
+  return out;
 }
 // 贖回要的現金不夠：照比例賣現股（排著換回籌碼的美股先扣掉）
 function fdRaise(L, house, need, day, t) {
   need -= cyIncoming(L, house);
   const spot = cySpot(L, house);
-  if (!(need > 0) || !(spot > 0)) return;
+  let sold = false;
+  if (!(need > 0) || !(spot > 0)) return sold;
   const frac = Math.min(1, need * 1.02 / spot);
   for (const id of STOCK_IDS) {
     const v = cyStkVal(L, house, id);
     if (!(v > 0) || casStockIdHalt(house, id, day, t)) continue;
     const amt = frac >= 1 ? Infinity : Math.floor(v * frac);
-    if (amt === Infinity || amt >= fdC().minTrade) cySell(L, house, id, amt, day, t);
+    if ((amt === Infinity || amt >= fdC().minTrade) && fdSys(L, "red", () => cySell(L, house, id, amt, day, t)).ok) sold = true;
   }
+  return sold;
 }
 
 // 排隊的單在等什麼（畫面用）：open 開盤、data 除權息資料、soon 快成交了。兩個都在等先說開盤
@@ -204,7 +229,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
       L.chips += o.amt; L.units = fdR6(L.units + units); L.ext = fdR6(L.ext + units);
       U.units = fdR6(U.units + units); U.put += o.amt; U.hwm += net;
       U.q.splice(U.q.indexOf(o), 1);
-      fdInvest(L, house, net, eq, day, t);
+      fdLeadTell(lw, L, day, t, Object.assign({ sub: o.amt }, fdInvest(L, house, net, eq, day, t)));
       fdTell(hw, casFill(CAS_FUND.subDone, { name, n: casNum(o.amt), nav: (nav * 100).toFixed(2), fee: casNum(fee), units: String(units) }));
       continue;
     }
@@ -220,7 +245,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     for (let i = 0; i < 6 && X > 0; i++) { const c = calc(X); if (c.pay <= cash) break; X = fdR6(X * Math.max(0.5, cash / Math.max(1, c.pay)) * 0.999); }
     const c = X > 0 ? calc(X) : null;
     // 現金不夠付就不付（付了基金現金會變負、被歸零，等於憑空生錢）：先賣股，下次再付
-    if (!c || c.pay <= 0 || c.pay > cash || (c.b * nav < K.minTrade && X < have)) { fdRaise(L, house, Math.floor(Math.min(have * nav, G.cap - G.used) * (1 - R.outR)) - cash, day, t); continue; }
+    if (!c || c.pay <= 0 || c.pay > cash || (c.b * nav < K.minTrade && X < have)) { if (fdRaise(L, house, Math.floor(Math.min(have * nav, G.cap - G.used) * (1 - R.outR)) - cash, day, t)) fdLeadTell(lw, L, day, t, { red: true }); continue; }
     const share = X / U.units;
     L.chips -= c.pay; hw.chips += c.pay;
     L.units = fdR6(L.units - c.b); L.ext = fdR6(Math.max(0, L.ext - X)); G.used += X * nav;
@@ -230,7 +255,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     fdTell(hw, casFill(CAS_FUND.redDone, { name, units: String(X), nav: (nav * 100).toFixed(2), fee: casNum(c.trade), perf: casNum(c.fee), n: casNum(c.pay) }));
     if (c.fee > 0) fdTell(lw, casFill(CAS_FUND.perfGot, { nick: U.nick || "館友", fee: casNum(c.fee) }));
     if (o.units < 1e-6 || U.units < 1e-6) U.q.splice(U.q.indexOf(o), 1);
-    else fdRaise(L, house, Math.floor(Math.min(o.units * nav, Math.max(0, G.cap - G.used)) * (1 - R.outR)) - Math.max(0, L.chips - casFxHeld(L)), day, t);
+    else if (fdRaise(L, house, Math.floor(Math.min(o.units * nav, Math.max(0, G.cap - G.used)) * (1 - R.outR)) - Math.max(0, L.chips - casFxHeld(L)), day, t)) fdLeadTell(lw, L, day, t, { red: true });
   }
   const navOut = casCopyNav(L, house);
   if (navIn > 0 && navOut > 0 && Math.abs(navOut / navIn - 1) > 1e-12) L.fa = (L.fa > 0 ? L.fa : 1) * (navOut / navIn);

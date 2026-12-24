@@ -12,12 +12,13 @@ import { ART } from "../../core/art.js";
 import { ADDONS, P, RCOLOR, SCREENS, costText, freshMark, freshTag, frogHTML, inspHave, persist, placeTarget, quirkMakeBox, rdot, showEvents, updateStatus } from "../../core/ui_core.js";
 import { hatFromTo } from "../../core/ui_hat.js";
 import { $, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../../core/ui_dom.js";
+import { armTwice, disarm } from "../../core/ui_twice.js";
 import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
 import { enliven } from "../ui_curio.js";
 import { colorGame } from "../ui_rooms_collect.js";
 import { hatCard, hatMat, hatMatShort } from "./workshop_hat.js";
-import { craftFor, hatStock, makePlan, stockCorner, stockMini } from "./workshop_stock.js";
+import { hatStock, makePlan, readyHat, stockCorner, stockMini } from "./workshop_stock.js";
 import { CAT_ICON, afraidBar, afraidText, benchStage, cellarFxBox, quietGo, rarityRanges } from "./workshop_parts.js";
 
 const BIG_MAX = 9; // 幾個以下用大卡
@@ -81,7 +82,9 @@ SCREENS.workshop = (root, params) => {
     const d = describePepe(pick);
     plate.replaceChildren(h("b", null, d.title), h("span", null, d.extra), free ? h("small", null, rdot(pick[ROLLED]), " ", pick[ROLLED], "　", d.no) : h("small", null, "稀有度：做出來才知道"));
   };
+  const twice = armTwice(makeBtn, { ms: 3000, off: () => drawMake(), on: () => { makeBtn.classList.add("arm"); makeBtn.setAttribute("aria-label", "再按壹次：花帽扣 1 個修好並做"); makeBtn.replaceChildren(h("b", { class: "wb-mk2" }, "再按壹次"), h("span", null, `花掉帽扣 ${NUM.hats.mendClasp}，修好並做`)); } });
   const drawMake = () => {
+    disarm(); makeBtn.classList.remove("arm"); // 換了別頂、別隻，剛才按的第壹下不算
     const cost = makeCost(P, pick), can = canMake(P, pick), mat = !free && can.ok && isCapMat(pick.帽子), hm = hatMat(pick.帽子), out = !!hm && !hm.left; // out：帽子的材料用完了，鈕上只寫短的，怎麼再拿到寫在帽子說明裡
     quirkRow.replaceChildren(...[quirkMakeBox(pick)].filter(Boolean)); // 11-08：怪癖讓這隻多花或少花幾靈感，要明顯
     makeBtn.classList.toggle("no", !can.ok);
@@ -93,11 +96,12 @@ SCREENS.workshop = (root, params) => {
   };
   // 帽子要素材（決定 0231）：鈕上寫用哪壹頂、做完剩多少；手上沒有、素材夠，就壹次造好再做
   const drawPlan = (plan, cost) => {
-    const n = plan.s.need, ok = plan.way === "use" || (plan.way === "craft" && plan.can.ok), pill = h("small", { class: "wb-mat" }, plan.way === "use" ? `用手上的${pick.帽子}` : "做完這頂", hatFromTo(plan.from, plan.to));
+    const n = plan.s.need, ready = plan.way === "craft" || plan.way === "fix", ok = plan.way === "use" || (ready && plan.can.ok), pill = h("small", { class: "wb-mat" }, plan.way === "use" ? `用手上的${pick.帽子}` : "做完這頂", hatFromTo(plan.from, plan.to, { last: plan.last ? "to" : "" }));
     makeBtn.classList.toggle("no", !ok);
-    makeBtn.setAttribute("aria-label", (plan.way === "craft" ? "造壹頂並" : "") + costText("做", cost));
-    if (plan.way === "craft") makeBtn.replaceChildren(h("b", { class: "wb-mk2" }, "造壹頂並做"), h("span", null, [`花 ${cost} 靈感`, n.cloth ? `帽布 ${n.cloth}` : "", n.clasp ? `帽扣 ${n.clasp}` : ""].filter(Boolean).join("、")), ok ? pill : h("small", { class: "wb-why" }, plan.can.reason));
-    else makeBtn.replaceChildren(...[h("b", null, "做"), h("span", null, `花 ${cost} 靈感`), ...(ok ? [inspHave(cost), pill] : [h("small", { class: "wb-why" }, plan.why)])].filter(Boolean));
+    makeBtn.setAttribute("aria-label", plan.way === "no" ? `現在做不了：${plan.why}。看怎麼拿` : (plan.way === "craft" ? "造壹頂並" : plan.way === "fix" ? (plan.by === "clasp" ? "用帽扣" : "") + "修好並" : "") + costText("做", cost));
+    const pays = plan.way === "fix" ? { [plan.by]: NUM.hats[plan.by === "clasp" ? "mendClasp" : "mend"] } : n || {};
+    if (ready) makeBtn.replaceChildren(h("b", { class: "wb-mk2" }, plan.way === "craft" ? "造壹頂並做" : (plan.by === "clasp" ? "用帽扣" : "") + "修好並做"), h("span", null, [`花 ${cost} 靈感`, pays.cloth ? `帽布 ${pays.cloth}` : "", pays.clasp ? `帽扣 ${pays.clasp}` : ""].filter(Boolean).join("、")), ok ? pill : h("small", { class: "wb-why" }, plan.can.reason));
+    else makeBtn.replaceChildren(...[h("b", null, "做"), h("span", null, `花 ${cost} 靈感${plan.cloth ? `、帽布 ${plan.cloth}` : ""}`), ...(ok ? [plan.cloth ? null : inspHave(cost), pill] : [h("small", { class: "wb-why" }, plan.why), plan.way === "no" ? h("small", { class: "wb-mat wb-see" }, "看怎麼拿") : null])].filter(Boolean));
   };
   const drawTools = () => {
     tools.replaceChildren(
@@ -150,7 +154,8 @@ SCREENS.workshop = (root, params) => {
     if (hm) card.append(h("i", { class: "wb-left" + (left ? "" : " out") }, hatMatShort(hm))); // 剩幾份貼在角上，不用點也看得到
     if (cat === "帽子" && name === (look || pick.帽子)) card.classList.add("look");
     freshMark(card, isFresh(P, "workshop", FRESH_KEY.opt(cat, name))); // 新解開的選項、剛能解鎖的選項：卡片角上「新」（11-08）
-    let armed = false;
+    const arm = on => { card.classList.toggle("armed", on); card.querySelector(".wb-need > span:last-child").replaceChildren(...(on ? ["再按一次", h("i", { class: "wb-armc" }, `：花 ${st.cost} 靈感`)] : [`花 ${st.cost} 靈感解鎖`])); }; // 壹檢查略過：舊的字原樣搬來
+    const twice = armTwice(card, { ms: 3000, on: () => arm(true), off: () => arm(false) }); // 變回來只換字，不能整排重畫：改按別張的時候，正在按的那張會被換掉
     const activate = () => {
       if (cat === "帽子" && !open) { snd("click"); showHat(name); return; } // 鎖著的帽子：先看說明，解鎖的鈕在說明裡
       if (open) {
@@ -160,14 +165,13 @@ SCREENS.workshop = (root, params) => {
         select(cat, name);
       } else if (st.state === "buy") {
         if (!st.ok) { snd("error"); note(`靈感不夠：解鎖要 ${st.cost}，你有 ${P.insp}`, "bad"); return; }
-        if (!armed) { armed = true; card.classList.add("armed"); card.querySelector(".wb-need > span:last-child").textContent = `再按一次：花 ${st.cost} 靈感`; later(() => { if (armed) { armed = false; drawCards(); } }, 3000); return; } // 壹檢查略過：舊的字原樣搬來
+        if (!twice.press()) return;
         const r = doUnlock(P, cat, name);
         if (!r.ok) { note(r.reason, "bad"); return; }
         snd("unlock");
         const ev = r.events[0];
         FX.floatText(card, `${num(ev.from)} → ${num(ev.to)}`, "good");
         if (!rolledTab) pick[cat] = name;
-        armed = false;
         drawAll("jump");
         const pn = $(".wb-poss b", foot); if (pn) { pn.textContent = num(ev.from); FX.countTo(pn, ev.to); }
         showEvents(r.events.slice(1));
@@ -275,14 +279,16 @@ SCREENS.workshop = (root, params) => {
     if (rolling) return; // 還在換的時候按「做」：等它停，才不會做到中間閃過的那壹隻
     if (free) { quietGo("reveal", { res: finishMake(P, Object.assign({}, pick), {}) }); return; }
     const plan = makePlan(pick);
-    if (plan && plan.way === "craft" && plan.can.ok) craftFor(pick.帽子);
+    if (plan && plan.way === "no") { snd("click"); if (tab !== "帽子") { tab = "帽子"; UI.params.tab = tab; drawDrawers(); } showHat(pick.帽子); const w = $(".wb-hat .wb-way, .wb-hat .wb-again"); if (w) { w.classList.remove("look"); void w.offsetWidth; w.classList.add("look"); w.scrollIntoView({ block: "center", behavior: motionOff() ? "auto" : "smooth" }); } return; } // 做不了：帶去看怎麼拿
+    if (plan && plan.way === "fix" && plan.by === "clasp" && plan.can.ok && !twice.press()) { snd("click"); return; } // 帽扣要自己選才花（決定 0231）：按兩下才算
+    if (plan && plan.can && plan.can.ok) readyHat(plan, pick.帽子);
     const r = startMake(P, Object.assign({}, pick));
     if (!r.ok) { snd("error"); note(plan && plan.why ? plan.why : r.reason, "bad"); return; }
     const mq = maniaQuirk(P); // 紅色狂這類：少花或多花的那 1 靈感飄出來，再留壹則提示
     if (mq) { const hit = pick[mq.cat] === mq.opt, t = `${quirkName(mq)}：${hit ? "少花" : "多花"} 1 靈感`; FX.floatText(makeBtn, t, hit ? "good" : "bad"); note(`${t}（這次花 ${r.cost} 靈感）`, hit ? "good" : "bad"); }
     const now = plan && makePlan(pick), hatUsed = now && now.way === "use" ? now : null; // 挑好的那壹頂，揭曉才真的磨
     updateStatus();
-    quietGo("reveal", { pick: Object.assign({}, pick), roll: r.roll, hat: hatUsed ? hatUsed.id : undefined, hatTo: hatUsed ? hatUsed.to : undefined });
+    quietGo("reveal", { pick: Object.assign({}, pick), roll: r.roll, hat: hatUsed ? hatUsed.id : undefined, hatTo: hatUsed ? hatUsed.to : undefined, hatLast: hatUsed ? hatUsed.last : undefined });
   }
   placeTarget(stage, ["hat"], name => {
     if (!usable(P, "帽子").includes(name)) return false;
