@@ -69,7 +69,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `/casinoView/{pid}/{uid}` | 賭場同桌給這個人看的樣子（`casTView`，加他自己的籌碼） | 只有 Functions；**只有他自己讀得到** |
 | `/holdemView/{pid}/{uid}` | 德州撲克給這個人看的樣子（`casHView`，加他自己的籌碼；對方的底牌是 -1） | 只有 Functions；**只有他自己讀得到** |
 | `/casinoChat/{pid}`、`/casinoChatAt/{pid}` | 同桌說的話（最近 30 句，隊伍解散就清）、送太快的擋 | 只有 Functions；聊天隊員讀得到，`ChatAt` 誰都不能讀 |
-| `/coopTalkLog/{這一趟}/{id}`、`/coopReports/{id}` | 打的字的紀錄（誰、原文、變形後，不記 email；不清）、檢舉 | 只有 Functions；之後的管理員讀，玩家讀不到 |
+| `/coopTalkLog/{這一趟}/{id}`、`/coopReports/{id}` | 舊的合作地下打的字的紀錄（誰、原文、變形後，不記 email）、檢舉。12-24 收掉了，不再寫（管理頁還會讀舊的檢舉）；舊資料留著不刪 | 誰都不能寫；玩家讀不到 |
 | `/traces/...` | 留言牌、影子、幽影、誰借了誰的佩佩、還沒領的讚 | 只有 Functions；館友讀得到 |
 | `/coopView`、`/coopChat`、`/coopChatLog`、`/lounge` | 舊的合作地下、交誼廳留下的資料。12-24 收掉入口，不再寫、瀏覽器也讀不到；舊資料留著不刪 | 誰都不能讀寫 |
 
