@@ -40,17 +40,17 @@ export function playLever({ st, g, snd = () => {} }) {
 const HIGH = 6; // 晃的時候，當作綁在這麼高的地方
 export function playHang({ st, view, g, snd = () => {} }) {
   const m = g.userData.m, { frame, ropes, shade, high } = m; let down = false, red = "";
-  const edge = (fill, line) => texOf(canvasOf(256, 256, c => { c.fillStyle = fill; c.fillRect(6, 6, 244, 244); c.lineCap = "round"; [["#1a0505", 13], [line, 7]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.setLineDash(w > 10 ? [] : [22, 17]); c.strokeRect(12, 12, 232, 232); }); })), pics = { red: edge("#c2241a66", "#ff9a5c"), gold: edge("#ffd2571f", "#ffd257") }; // 紅的：要掉了。金的：拉得到，會掉在這裡
+  const edge = (fill, line) => texOf(canvasOf(256, 256, c => { c.fillStyle = fill; c.fillRect(6, 6, 244, 244); c.lineCap = "round"; [["#1a0505", 16], [line, 9]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.setLineDash(w > 10 ? [] : [22, 17]); c.strokeRect(12, 12, 232, 232); }); })), pics = { red: edge("#c2241a66", "#ff9a5c"), gold: edge("#ffd2571f", "#ffd257") }; // 紅的：要掉了。金的：拉得到，會掉在這裡（dim：用得了，還沒有人站過去）
   const hot = new Mesh(plane, new MeshBasicMaterial({ map: pics.red, transparent: true, depthWrite: false })); hot.rotation.x = -Math.PI / 2; hot.scale.set(2, 2, 1); hot.position.y = 0.03; hot.renderOrder = 2; hot.visible = false; g.add(hot);
   const pose = s => { const p = hangAt(s); frame.position.set(0, high * p.up + 0.075, 0); frame.rotation.set(p.tilt * 0.6 * DEG, 0, p.tilt * DEG); const go = p.rope * p.rope * 5; ropes.position.set(go * m.lean, high + 0.075 + go, 0); /* 照著繩子斜的方向抽走 */ ropes.rotation.z = 0; ropes.visible = p.rope < 1; shade.visible = !p.down; hot.visible = !!red && !p.down; return p; };
   // 吊著的時候很慢地晃，左右不到壹度。影子不動：那是要砸到的地方
-  const idle = (t, k) => { if (down || !m.live) return; const a = k * 0.8 * DEG * Math.sin(t * 0.9), b = k * 0.5 * DEG * Math.sin(t * 0.7 + 1); frame.rotation.set(b, 0, a); frame.position.set(a * HIGH, high + 0.075, -b * HIGH); ropes.position.copy(frame.position); ropes.rotation.set(b, 0, a); if (red) hot.material.opacity = 0.75 + 0.25 * k * Math.sin(t * 5); };
+  const idle = (t, k) => { if (down || !m.live) return; const a = k * 0.8 * DEG * Math.sin(t * 0.9), b = k * 0.5 * DEG * Math.sin(t * 0.7 + 1); frame.rotation.set(b, 0, a); frame.position.set(a * HIGH, high + 0.075, -b * HIGH); ropes.position.copy(frame.position); ropes.rotation.set(b, 0, a); if (red && red !== "dim") hot.material.opacity = 0.75 + 0.25 * k * Math.sin(t * 5); };
   const rest = on => { down = !!on; red = down ? "" : red; m.live = !down; pose(down ? DROP_SEC : 0); st.kick(); };
   const mats = new Map(); [frame, ropes].forEach(o => o.traverse(q => { if (q.isMesh && !mats.has(q.material)) mats.set(q.material, [q.material.transparent, q.material.depthWrite]); })); let pale = false;
   const thin = on => { on = on && !down; if (on === pale) return; pale = on; mats.forEach(([see, deep], q) => { q.visible = !(on && q.side === BackSide); /* 描的線先藏起來：好幾層疊著就不透了 */ q.transparent = on || see; q.opacity = on ? 0.42 : 1; q.depthWrite = !on && deep; q.needsUpdate = true; }); st.kick(); };
   view.alive.add(idle); rest(false);
   return {
-    rest, thin, warn(how) { red = down ? "" : how === true ? "red" : how || ""; hot.visible = !!red; if (red && hot.material.map !== pics[red]) { hot.material.map = pics[red]; hot.material.needsUpdate = true; } hot.material.opacity = 1; st.kick(); },
+    rest, thin, warn(how) { red = down ? "" : how === true ? "red" : how || ""; hot.visible = !!red; const pic = pics[red === "dim" ? "gold" : red]; if (red && hot.material.map !== pic) { hot.material.map = pic; hot.material.needsUpdate = true; } hot.material.opacity = red === "dim" ? 0.5 : 1; st.kick(); },
     async drop({ hit = () => {} } = {}) {
       if (down) return; thin(false); m.live = false; let fell = false, gone = false; const jobs = [], x0 = frame.position.x, z0 = frame.position.z; snd("box-lock");
       await st.run(DROP_SEC, (e, t) => {
