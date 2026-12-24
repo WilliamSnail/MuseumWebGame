@@ -8,7 +8,8 @@
 //  - 每日任務「去地圖上找哪裡變了」還沒找到的時候：不亮金點、不列「最近變的」，只放交代人那句提示；點錯跟你說不是這裡，點對了才亮。
 //  - 沒有任何價格、數字、集團的錢，不寫別的館的名字和總數。
 // ================================================================
-import { todayStr } from "../../../shared/core/logic.js";
+import { nowMs, todayStr } from "../../../shared/core/logic.js";
+import { taipeiHour } from "../../../shared/social/applause.js";
 import { FRESH_KEY, isFresh } from "../../../shared/core/fresh.js";
 import { mapBend, mapMarkKey, mapPeople, mapSpots } from "../../../shared/world/map.js";
 import { fetchMark } from "../../../shared/story/fetch.js";
@@ -59,7 +60,7 @@ const block = (title, ...kids) => h("section", null, h("h4", null, title), ...ki
 // 壹個地方的全部：現在這句、以前的、住的人、在哪裡讀到
 function detail(s) {
   if (!s.lit) return [h("p", { class: "map-hint" }, "這裡有東西，但你還沒有拿到關於這裡的線索。讀讀書、逛逛各個房間，再回來看。")];
-  const here = mapPeople(s.id, todayStr(), null);
+  const here = mapPeople(s.id, todayStr(), null, taipeiHour(nowMs()));
   const giver = ADDONS.giverStrip && s.id === "m-mailbox" ? ADDONS.giverStrip(["postman"], "巷口") : ADDONS.giverStrip && s.id === "m-nightmarket" ? ADDONS.giverStrip(["scale"], "夜市口") : null; // 郵差在信箱、阿秤在夜市（11-21）
   return [h("p", { class: "map-line" }, s.line), giver,
     s.old.length ? block("以前寫的", h("ul", { class: "map-old" }, s.old.map(o => h("li", null, h("time", null, md(o.from)), h("span", null, o.line))))) : null,

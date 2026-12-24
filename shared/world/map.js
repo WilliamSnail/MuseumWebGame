@@ -25,8 +25,11 @@ export function mapSpots(today, P, spots) {
   return (Array.isArray(spots) ? spots : MAP_SPOTS).filter(s => s && typeof s.from === "string" && s.from <= today).map(s => { const r = Object.assign({}, s, { lit: !s.need || mapHeld(P, s.need) || mapFound(P, s.id) }, mapLineNow(s, today)); delete r.more; return r; });
 }
 // 平常在這個地方的旅客（content/map/旅客.json）：[{ id, line }]。line＝現在那句：next 的 step 要他的故事走到那壹段、from 要日期到了，最後面到了的那句算數
-export function mapPeople(spot, today, counters, people = MAP_PEOPLE) {
-  return people.filter(p => p.at === spot).map(p => {
+// hour：台北現在幾點（taipeiHour）。有 night 的人，那個鐘點到清晨五點換日之前改在 night.at；沒給 hour 就當白天
+const mapLate = (p, hour) => !!p.night && Number.isInteger(hour) && (hour >= p.night.from || hour < 5);
+export function mapPeople(spot, today, counters, hour = null, people = MAP_PEOPLE) {
+  return people.filter(p => (mapLate(p, hour) ? p.night.at : p.at) === spot).map(p => {
+    if (mapLate(p, hour)) return { id: p.id, line: p.night.line };
     const n = npcById(p.id), a = n ? npcArcNow(n, today, counters) : null;
     const now = (p.next || []).filter(x => (x.step ? !!a && a.step >= x.step : x.from <= today)).pop();
     return { id: p.id, line: (now || p).line };

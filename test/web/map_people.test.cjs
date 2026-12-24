@@ -24,8 +24,13 @@ T("句子：故事走到那壹段才換；要全館人次的，人次沒到不�
   const q = G.MAP_PEOPLE.find(x => x.next && x.next[0].step && G.npcById(x.id).arc[x.next[0].step - 1].need), b = G.npcById(q.id).arc[q.next[0].step - 1];
   const seen = c => G.mapPeople(q.at, b.from, c).find(x => x.id === q.id).line;
   assert.strictEqual(seen({ commissions: 0, hallVisits: 0 }), q.line); assert.strictEqual(seen({ commissions: 0, hallVisits: 1e6 }), q.next[0].line);
-  const D = [{ id: "v-bai", at: "m-x", line: "甲", next: [{ from: "2027-01-05", line: "乙" }, { from: "2027-01-09", line: "丙" }] }], on = d => G.mapPeople("m-x", d, null, D)[0].line;
+  const D = [{ id: "v-bai", at: "m-x", line: "甲", next: [{ from: "2027-01-05", line: "乙" }, { from: "2027-01-09", line: "丙" }] }], on = d => G.mapPeople("m-x", d, null, null, D)[0].line;
   assert.deepStrictEqual(["2027-01-04", "2027-01-05", "2027-01-09"].map(on), ["甲", "乙", "丙"]);
+});
+T("晚上換地方：到了那個鐘點才換，清晨五點換日就回來；沒給鐘點當白天；同壹時刻只在壹個地方", () => {
+  const at = h => ["m-netcafe", "m-hall"].map(s => G.mapPeople(s, "2026-12-26", null, h).filter(p => ["v-jie", "v-wei", "v-bin"].includes(p.id)).length).join();
+  assert.deepStrictEqual([null, 5, 12, 18, 19, 23, 0, 4].map(at), ["3,0", "3,0", "3,0", "3,0", "0,3", "0,3", "0,3", "0,3"]);
+  const j = h => G.mapPeople(h === 20 ? "m-hall" : "m-netcafe", "2026-12-26", null, h).find(p => p.id === "v-jie").line; assert.notStrictEqual(j(20), j(12));
 });
 T("現在在館裡：照大廳那份名單；沒有人見過的那位不列；沒登入是空的", () => {
   assert.strictEqual(J(G.mapInHouse({ hall: { ids: ["v-jie", "c-first"] }, casino: { ids: ["v-wei"] }, food: {} })), J({ "v-jie": "hall", "v-wei": "casino" }));

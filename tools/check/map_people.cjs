@@ -20,7 +20,8 @@ function peopleErrors(who, npcs, spotIds, { banned = [], latest = "" } = {}) {
     if (skip[p.id]) E.push(`${w}：skip 寫了他沒有固定的地方`);
     if (!spotIds.includes(p.at)) E.push(`${w}：at「${p.at}」不在帳本 world.mapPlan 裡`);
     text(w, p.line);
-    Object.keys(p).filter(k => !["id", "at", "line", "next"].includes(k)).forEach(k => E.push(`${w}：不認得「${k}」`));
+    Object.keys(p).filter(k => !["id", "at", "line", "next", "night"].includes(k)).forEach(k => E.push(`${w}：不認得「${k}」`));
+    if (p.night) { const g = p.night; text(w + ".night", g.line); if (!Number.isInteger(g.from) || g.from < 6 || g.from > 23) E.push(`${w}.night：from 要是 6～23 點`); if (!spotIds.includes(g.at) || g.at === p.at) E.push(`${w}.night：at 要是另一個地方`); }
     let step = 0, from = "";
     (p.next || []).forEach(x => {
       text(w + ".next", x.line);
