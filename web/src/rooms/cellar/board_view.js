@@ -52,7 +52,7 @@ const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.
 export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = null, tint: hue = null }) {
   let s = first, sized = [1, 1]; const st = stage(), look = LOOK[floor] || LOOK[1], H = s.map.length, W = s.map[0].length;
   const scene = new Scene(); scene.onBeforeRender = () => { if (wax) wax.step(); }; scene.background = new Color("#0f0b0e"); const back = await coverBack(scene, 1.7);
-  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group);
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group); const tall = new Group(), alive = new Set(); world.add(tall); // world：跟著地圖轉的都放這裡，座標跟地圖壹樣。tall：靠在後面高牆上的擺設，轉地圖的時候跟著牆壹起變矮。alive：有人在玩的時候每格叫壹次 (秒, 0～1)
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, T = makeTurn(), turned = (x, h, z) => { const [a, b] = T.go(x, z); return new Vector3(a, h, b); }, topOf = (x, y) => bdHigh(s, x, y) * LV - (bdTile(s, x, y) === "~" ? DIP : 0), spot = (x, y, dy = 0) => turned(wx(x), topOf(x, y) + dy, wz(y));
   const EDGE = 0.36, wallTop = y => (y === 0 ? WALL : LOW); // 最後面那排是真的牆
   const own = k => (look.own ? loadImg(`/cellar_board/layer-${look.own}-${k}.webp`) : null), cloth = look.own === 2, [imBack, imBlock, imTop, imCloth, imHang] = await Promise.all([own("back"), own("block"), own("top"), cloth ? loadImg("/cellar_board/sheet-top.webp") : null, cloth ? loadImg("/cellar_board/sheet-hang.webp") : null]), imLitter = look.litter ? await loadImg(look.litter) : null;
@@ -127,7 +127,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   // 照現在的角度：後牆多高、另外兩面要不要畫、布簾畫哪幾面
   function dress() {
     const k = wallK(T.a), on = T.a !== 0, c = Math.cos(T.a), z = Math.sin(T.a); world.rotation.y = marks.group.rotation.y = now.group.rotation.y = T.a;
-    tallG.forEach(o => { o.scale.y = k; }); moreG.forEach(o => { o.visible = on; }); drapes.forEach((o, i) => { o.visible = on && [-c, z, -z][i] > 0.02; }); if (board.userData.drape) board.userData.drape.visible = c > 0.02;
+    tallG.concat(tall).forEach(o => { o.scale.y = k; }); moreG.forEach(o => { o.visible = on; }); drapes.forEach((o, i) => { o.visible = on && [-c, z, -z][i] > 0.02; }); if (board.userData.drape) board.userData.drape.visible = c > 0.02;
   }
   const tint = () => board.userData.tint(tag => { const [x, y] = tag.split(",").map(Number), k = bdLit(s, x, y) ? look.tone : DARK; return k; });
 
@@ -298,7 +298,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const flames = lampGroup.children.filter(o => o.isPointLight);
   // 有人在玩的時候：水在流、燈火輕輕晃、灰塵飄、怪物微微喘氣。k 快停時降到 0，回到原來的樣子
   st.live((t, k) => {
-    sway(t, k); // 觸手帽的觸手
+    sway(t, k); alive.forEach(fn => fn(t, k)); // 觸手帽的觸手；別的會動的（大機關）
     if (ui.aim) marks.fade(id => id === "aim", 1 - k * 0.55 * (0.5 - 0.5 * Math.cos(t * 4.4))); // 道具可以點的圈，慢慢壹亮壹亮
     if (seep) thingAt.forEach(g => { if (g.userData.chest) g.userData.chest.breathe(t, k); }); // 縫裡的光
     water.time(t); const f = 1 + k * (Math.sin(t * 7.3) * 0.035 + Math.sin(t * 12.7) * 0.025); glow.intensity = 7 * f * Math.max(0.35, 1 + (s.dim || 0) * 0.3); flames.forEach((p, i) => { p.intensity = 8 * (1 + k * Math.sin(t * 6.1 + i * 2) * 0.07); });
@@ -322,7 +322,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     }, linear);
     us.forEach(u => { const g = pieces.get(u.id); if (g) g.userData.body.position.set(g.userData.off || 0, 0, 0); }); pops.forEach(([g]) => g.scale.setScalar(1)); mats.forEach(([m, c, e]) => { m.color.copy(c); m.emissiveIntensity = e; }); lines.forEach(([m, c, op]) => { m.color.copy(c); m.opacity = op; }); scene.backgroundIntensity = 1; you.intensity = base.you; amb.intensity = base.amb; sun.intensity = base.sun; glow.intensity = base.glow; flames.forEach(p => { p.intensity = 8; }); zoom = 1; fit(...sized); sync(); st.wake && st.wake(); fx.enter();
   }
-  const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, pieces, spot, topOf, at, pick, turn, get angle() { return want === null ? T.a : want; }, cellW: () => Math.abs(at(0, 0, 0, new Vector3(1, 0, 0))[0] - at(0, 0, 0, new Vector3())[0]), under, sync, light, drawMarks, look,
+  const view = { draw(ren) { ren.render(scene, cam); if (view.over) view.over(ren); }, over: null, scene, cam, props, world, tall, alive, pieces, spot, topOf, at, pick, turn, get angle() { return want === null ? T.a : want; }, cellW: () => Math.abs(at(0, 0, 0, new Vector3(1, 0, 0))[0] - at(0, 0, 0, new Vector3())[0]), under, sync, light, drawMarks, look,
     async warn() { await st.run(1.05, (e, t) => marks.fade(id => /^(hit|rim)/.test(id), 0.35 + 0.65 * Math.abs(Math.cos(t * Math.PI * 3))), linear); marks.fade(id => /^(hit|rim)/.test(id), 1); }, // 亮招：閃三下就停
     // 牠真的出手的那壹刻：先讓那幾格亮壹下（數字不寫），回傳收掉的函式
     async strike(list, red) { now.clear(); list.forEach(([x, y]) => { now.put("s" + red, hatch("", red), wx(x), topOf(x, y) + 0.01, wz(y), 0.98, 4); }); await st.run(0.24, (e, t) => now.fade(() => true, 0.45 + 0.55 * hop(t)), linear); return () => st.run(0.3, e => now.fade(() => true, 1 - e)).then(() => { now.clear(); now.fade(() => true, 1); }); },

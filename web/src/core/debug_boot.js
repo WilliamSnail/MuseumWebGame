@@ -164,6 +164,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       UI.crateLend = { 1: { wisps: { a: w("小花", ks[0], 0), b: w("八個字的館友名", ks[1], 1) } }, 2: { wisps: { a: w("小花", ks[2], 2), b: w("八個字的館友名", ks[3], 3) } } };
       UI.crateLoan = arg !== "lend"; UI.crateShow = { lend: "ask", lentgo: "board" }[arg] || ""; go("crate", {}, { action: false }); return;
     }
+    // #crate:b3-hang、:b4-stacks、:b1-lost、:b2-turn 四個大機關的房間（樣圖，規則還沒做）；後面加 :1 是用過以後
+    if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (R.isMachineRoom(arg)) { await R.openMachineRoom(arg, !!extra, () => { UI.crateShow = arg; go("crate", {}, { action: false }); }); return; } }
     if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
     // #fusion2:hats 帽子打開以後，爸媽都戴帽子；:hatson 開關開著；:hatsnone 手上沒有這頂；:party 兩個人壹起融合的框（不用登入）
