@@ -50,8 +50,10 @@ export function scStray(s, who) {
   const full = new Set(D.map(d => [d[1], d[2]]).concat(s.lamps.map(l => [l[0], l[1]])).map(String)), near = new Set(s.things.concat(s.units).filter(q => !q.gone).map(q => q.x + "," + q.y)), has = l => l.some(c => near.has(String(c)));
   const back = (x, y) => has([[x, y + 1], [x, y + 2]]); // 躲在人和東西後面：看不到，也疊到牠的名牌（高的擋兩格）
   const free = (x, y) => !full.has(x + "," + y) && !back(x, y) && !has([[x, y], [x, y - 1], [x - 1, y], [x + 1, y], [x - 1, y + 1], [x + 1, y + 1]]); // 不擋後面那格；旁邊的名牌也不疊（手機的字比格子寬）
-  for (const [, i] of D.map((d, n) => [r() + (back(d[1], d[2]) ? 1 : 0), n]).sort((a, b) => a[0] - b[0])) { // 原本就被東西擋著的排後面：換了也看不出來
-    const [k, x0, y0] = D[i]; if (!SC_STRAY.includes(k) || s.things.some(t => t.art === k)) continue; const wall = bdTile(s, x0, y0) === "#", to = [];
+  const shown = (x, y) => !back(x, y) && !has([[x, y], [x - 1, y + 1], [x + 1, y + 1]]); // 平常看得到：同壹格沒有東西、前面沒有站著牠、手機上沒有被斜前面的名牌蓋住
+  for (const [, i] of D.map((d, n) => [r(), n]).sort((a, b) => a[0] - b[0])) {
+    const [k, x0, y0] = D[i]; if (!SC_STRAY.includes(k) || !shown(x0, y0) || s.things.some(t => t.art === k)) continue; // 平常看不到的不換：看起來會像多出壹個，不像換了位置（劇情定的）
+    const wall = bdTile(s, x0, y0) === "#", to = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((y === 0) === (y0 === 0) && bdTile(s, x, y) === (wall ? "#" : ".") && bdHigh(s, x, y) === bdHigh(s, x0, y0) && far(x, y) <= far(x0, y0) && free(x, y)) to.push([x, y]); // 牆頭上的只換牆頭、地上的只換最裡面那排；只會變近，不會變遠
     if (to.length) { const [x, y] = to[Math.floor(r() * to.length)]; return { i, x, y }; }
   }
