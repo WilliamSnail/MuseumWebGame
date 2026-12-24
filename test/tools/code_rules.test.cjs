@@ -298,4 +298,15 @@ function T9() {
   assert.deepStrictEqual(R.conflictFiles(dir).sort(), ["進git.md", "還沒add.json"].sort(), "中文檔名、還沒 add 的都要查；不進 git 的和圖不查");
   assert.throws(() => R.conflictFiles(path.join(os.tmpdir(), "沒有這個資料夾-" + process.pid)), "git 跑不起來要說，不能當成沒有");
 }
+// 24. git 裡的檔換行要是 LF
+{
+  const fs = require("fs"), path = require("path"), { spawnSync } = require("../../tools/dev/child.cjs"), { tmpDir } = require("../tmp_dir.cjs");
+  const dir = tmpDir("eol-"), git = (...a) => assert.strictEqual(spawnSync("git", a, { cwd: dir, encoding: "utf8" }).status, 0, a.join(" "));
+  git("init", "-q"); git("config", "core.autocrlf", "false");
+  fs.writeFileSync(path.join(dir, "好.js"), "a\nb\n"); fs.writeFileSync(path.join(dir, "壞.js"), "a\r\nb\r\n"); fs.writeFileSync(path.join(dir, "混 的.md"), "a\r\nb\n"); fs.writeFileSync(path.join(dir, "圖.bin"), Buffer.from([0, 13, 10, 0]));
+  git("add", "-A");
+  const list = R.eolFiles(dir);
+  assert.deepStrictEqual(list.map(x => x.file + " " + x.eol).sort(), ["壞.js crlf", "混 的.md mixed"].sort(), "LF 和二進位檔不擋");
+  assert.ok(/git add 壞\.js/.test(R.checkEol([{ file: "壞.js", eol: "crlf" }])[0]), "要說怎麼改");
+}
 console.log("程式的規矩的測試都過了");
