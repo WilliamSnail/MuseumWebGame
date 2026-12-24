@@ -13,7 +13,7 @@ G.CATS.forEach(c => G.partOf(c).options.forEach(o => { if (!o.forbidden && !o.mi
 P.unlockCount = 8;
 // 先選好職業：沒選的話，進地下會停在「你是誰？」，兩人實走按不到準備（12-23）。要看那個視窗才加 --no-job
 if (!process.argv.includes("--no-job") && !G.chooseJob(P, "detective")) throw new Error("選職業沒成功");
-for (let i = 0; i < N; i++) G.finishMake(P, G.codexPick(Math.floor(G.RNG() * G.BASE_TOTAL)), { natural: 30 + Math.floor(G.RNG() * 60) });
+for (let i = 0; i < N; i++) { const pick = G.codexPick(Math.floor(G.RNG() * G.BASE_TOTAL)); G.hatAdd(P, pick.帽子); G.finishMake(P, pick, { natural: 30 + Math.floor(G.RNG() * 60) }); } // 要用掉的帽子先放一頂在手上（決定 0231）
 if (arg("hall", null) != null) Object.keys(P.pepes).slice(0, Number(arg("hall", 3)) || 3).forEach((k, i) => G.placeInHall(P, i, { kind: "pepe", key: k })); // --hall 3：把前 3 隻放上展台（測展廳參觀者）
 P.sanity = Number(arg("sanity", 64)); P.mood = 60; P.insp = Number(arg("insp", 50));
 // --extras：再給每種地下道具和壹幅自己的畫（量道具匣、拿畫去拍要有東西）

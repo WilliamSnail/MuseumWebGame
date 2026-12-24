@@ -22,6 +22,7 @@ import { addDays, clampN, grantOption, isFree, isUnlocked, limitedHome } from ".
 import { weekIndex } from "../core/logic_base.js";
 import { pocketGain, pocketPick } from "../cellar/items.js";
 import { holidayOf, holidaysOn } from "../story/holidays.js";
+import { hatAdd } from "./hatcraft.js";
 
 export const SIGNIN_VERSION = 1;
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -87,7 +88,7 @@ export function useStock(P, opt) {
   return true;
 }
 // 給一樣限定的東西。n：材料給幾份（不給就用 LIMITED_ITEMS 的 n）。回傳 { id, kind, dup, insp, n, events }
-//   帽子、裝飾已經有了：換成 NUM.signin.dupInsp 靈感（dup: true）。材料一直疊上去。
+//   帽子、裝飾已經有了：換成 NUM.signin.dupInsp 靈感（dup: true）。材料一直疊上去。帽子要素材（決定 0231）打開以後，又拿到同一頂＝手上多一頂（n: 1，不是 dup）。
 export function grantLimited(P, id, today, n) {
   const it = limitedItem(id), box = limitedBox(P);
   const out = { id, kind: it ? it.kind : null, dup: false, insp: 0, n: 0, events: [] };
@@ -100,6 +101,7 @@ export function grantLimited(P, id, today, n) {
   }
   const have = it.kind === "part" ? isUnlocked(P, it.cat, it.opt) : !!box.got[id];
   if (have) {
+    if (it.cat === "帽子" && NUM.hats.open && !isFree(P)) { hatAdd(P, it.opt); out.n = 1; return out; }
     out.dup = true; out.insp = NUM.signin.dupInsp;
     P.insp = (P.insp || 0) + out.insp;
     return out;
