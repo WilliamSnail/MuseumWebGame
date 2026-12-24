@@ -66,11 +66,13 @@
 @media (max-width: 760px) {
   .sl-btns { flex-wrap: wrap; } /* 大廳的小卡多了「兌換所」：主要的按鈕自己一排，字才不會斷成兩行 */
   .sl-btns .btn.primary { flex: 1 1 100%; }
-  .shp-gear { flex-wrap: wrap; }
-  .shp-act { flex: 1 1 100%; align-items: stretch; }
   .shp-lim-art { width: 112px; height: 112px; }
   .lesson-head .btn { margin-left: 0; }
-
+}
+/* 手機才把「換」放到下壹排。平板直拿是用 600 寬排的，右邊放得下，整排寬的按鈕太重（12-24） */
+@media (max-width: 520px) {
+  .shp-gear { flex-wrap: wrap; }
+  .shp-act { flex: 1 1 100%; align-items: stretch; }
 }
 
 /* 裝備的圖（翊文 11-10：每件自己的圖，art.js 的 GEAR）：兌換所、館長室名片、館友證共用 */

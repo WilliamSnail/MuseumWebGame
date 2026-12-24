@@ -162,7 +162,7 @@ function pane(o) {
       v.budgetPct > 0 && v.budgetPct < 100 ? h("p", { class: "ec-risk" }, casFill(CAS_ECON.tightNote, { p: v.budgetPct, b: wan(v.budget), t: wan(v.budgetLine) })) : null, // 決定 0202：館方預算吃緊
       h("div", { class: "ec-cards" + (v.left > 0 ? "" : " spent") }, v.cards.map(c => cardEl(c, can))),
       today, weekEl(v, e), outEl(v), me, o.houseLine()),
-    o.sec("Yuga Bot 日報", ...o.reportNodes()),
+    o.reportEl(),
   ];
 }
 

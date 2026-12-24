@@ -50,10 +50,13 @@ const STATES = [
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:餐車", q: PLAY + "&notice", as: "casino:餐車+買完的提示", js: run(`await Z(1500); [...document.querySelectorAll(".inv-card button")].filter(e => e.textContent.trim() === "知道了").forEach(e => e.click());`, `await byText("button", /^買/);`, ok(`has(".fx-toast.is-in")`, "提示條出來了")) }, // 提示條不能擋住「買」（12-24）
   { id: "casino:大禮包", q: PLAY, as: "casino:大禮包+開完", js: run(`await byText("button", /^開壹包/);`, ok(`has(".cas-packs li")`, "剛剛開到的")) },
+  { id: "casino:拚經濟", q: "mock", as: "casino:拚經濟+日報全部點開", show: ".rpt-cols", js: run(`await until(() => document.querySelector(".rpt-card"), "日報的小卡");`, `document.querySelectorAll(".rpt details").forEach(d => { d.open = true; }); await Z(400);`, ok(`document.querySelectorAll(".rpt-card[open] .rpt-rows").length > 5`, "小卡都點開了")) }, // 12-24
   // ---------- 銀行：確認窗、掛單、申購 ----------
   { id: "bank:股票", q: "mock", as: "bank:股票+買進確認", js: run(`await type(".bank-sv-n", 10);`, `await byText("button", /^▲ 買進/);`, MODAL("/確認買進/", "買進確認窗")) },
   { id: "bank:股票:sell", q: "mock", as: "bank:股票+賣出確認", js: run(`await byText("button", /^賣出 [0-9,.]+ 股$/);`, MODAL("/確認賣出/", "賣出確認窗")) },
   { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
+  // 外資帳戶的現貨換匯：按下去先排隊，之前要過確認窗（12-24 路線圖：玩到一半的畫面還沒有的）
+  { id: "bank:外資帳戶", q: "mock", as: "bank:外資帳戶+換匯確認", js: run(`await type(".bank-fxa-ticket input", 1000000);`, `await byText(".bank-fxa-ticket button", /^換匯（/, "換匯鈕");`, MODAL("/確認換匯/", "換匯確認窗")) },
   { id: "bank:基金", q: "mock", as: "bank:基金+申購小視窗", js: run(...FUND, `await byText("button", /^申購 /, "申購 金額");`, MODAL("/確認/", "申購小視窗")) },
   // 基金的單在等除權息資料（12-23，留倉補算）：三個地方都要寫清楚在等什麼
   { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料清單", js: run(`await until(() => has(".bank-fg-notes"), "要注意的"); if (has(".bank-fg-noteflip")) await tap(".bank-fg-noteflip", "手機點開全部");`, ok(`has(".bank-fg-row", /2 筆等資料・2 筆等開盤/) && has(".bank-fg-notes", /等資料/)`, "清單和要注意的寫等資料")), show: ".bank-fg-notes.open, .bank-fg-row:has(.spark)" },

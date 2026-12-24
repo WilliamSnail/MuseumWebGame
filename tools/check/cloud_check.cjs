@@ -22,8 +22,14 @@ function deal(list, n, w = () => 1) {
 }
 // 點擊檢查照「幾種樣子」分，不照「幾個畫面」：賭場一個畫面有十七種樣子，算成一個的時候那台每次都超過 20 分鐘被取消，等於沒量（12-24）
 // 重量＝平常畫面的幾倍時間。數字是 12-24 全部跑一次量的（平常一種大小 12 秒，牌桌 37 秒）；看跑完那行「最花時間」再調。雲端沒有顯示卡，立體的畫得慢
-const PLAYS = { 大標誌: ["casino_wait_check.cjs", "mark"], 畫面交換: ["swap_check.cjs", "swap"], 拚經濟電腦: ["econ_play_check.cjs", "econ", "--only", "電腦,大電腦"], 拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"] }; // 看動畫的：名字: [哪支, 照片資料夾, 其他參數]。跟著版面檢查跑，也可以只指名這份
-const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:(board|hold|capsgo|lentgo)/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
+// 看動畫的：名字: [哪支, 照片資料夾, 其他參數]。跟著版面檢查跑，也可以只指名這份。一行一個：寫在同一行，兩邊各加一個就會撞（12-24 一早撞三次）
+const PLAYS = {
+  大標誌: ["casino_wait_check.cjs", "mark"],
+  畫面交換: ["swap_check.cjs", "swap"],
+  拚經濟電腦: ["econ_play_check.cjs", "econ", "--only", "電腦,大電腦"],
+  拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"],
+};
+const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
   for (const s of [screens, sizes]) if (!SAFE.test(s)) throw new Error(`畫面和大小只能寫名字，用逗號隔開：${s}`);
@@ -130,8 +136,11 @@ function sum(kind, dir, want) {
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
-const WAIT_MIN = 45;
+const WAIT_MIN = 45, FLAGS = ["--screens", "--sizes", "--photos"];
+// 不認得的選項就停：以前寫錯會照樣送出去跑，還會把同一個分支正在跑的那次取消（12-24）
+const odd = argv => argv.slice(1).filter(x => x.startsWith("--") && !FLAGS.includes(x));
 function local(argv) {
+  if (odd(argv).length) throw new Error(`不認得 ${odd(argv).join("、")}：只有 ${FLAGS.join("、")}`);
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
   const n = plan(kind, val("--screens"), val("--sizes")).length, br = git(["branch", "--show-current"]);
   if (!br || br === "main") throw new Error("要在自己的分支上跑");
@@ -161,5 +170,5 @@ async function main() {
   }
   return local([a, ...rest]);
 }
-module.exports = { plan, deal, sum, SAFE, limit: MAX };
+module.exports = { plan, deal, sum, odd, SAFE, limit: MAX };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });
