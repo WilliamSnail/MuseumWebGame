@@ -118,6 +118,7 @@ import "../panels/ui_admin.js"; // 管理員介面（只看不改，決定 0033�
 import "../rooms/cellar/lock_ui.js";
 import "../rooms/cellar/crate_entry.js"; // 新的地下收藏庫（決定 0207，12-22 打開）的入口：畫面進去才下載
 import "../rooms/lobby/lobby_traces.js"; // 大廳導覽圖上有幾天才有的小東西
+import "../rooms/lobby/lobby_pet.js"; // 大廳門口打字的畫面
 import "../rooms/lobby/lobby_layer.js"; // 大廳導覽圖上的細光、圖鈕、疊圖
 import "../panels/ui_shop.js"; // 兌換所、委託櫃台的上課、地下的試煉房間（11-09，決定 0032）：規則在 shared/core/shop.js
 import "../panels/ui_themeshow.js"; // 主題展辦完（11-09，決定 0035）：規則在 shared/story/themeshow.js
@@ -163,6 +164,7 @@ import "../rooms/casino/ui_casino_table.js"; // 賭場的館友同桌（第二�
 import "./ui_scrollhint.js"; // 「往下滑還有」的提示（11-16）
 import "../css/core/scrollhint.css";
 import "../css/fx/sanfx.css"; // 理智低時畫廊、展廳、大廳的怪事（11-22，ui_sanfx.js）
+import "../css/rooms/lobby_pet.css"; // 大廳門口打字的畫面
 import "../css/rooms/lobby_phone.css"; // 大廳手機直拿的版面（12-22）；要在 lobby、hallnow、vote 之後
 import "../css/core/room_head_phone.css"; // 手機每個廳的標題列壹排（12-24）；要在 fusion_phone 前面
 import "../css/core/onescreen_flow.css"; // 直拿手機的長清單整頁捲、標題列捲走（12-24）；要在 onescreen、room_head_phone 和各廳的樣式後面

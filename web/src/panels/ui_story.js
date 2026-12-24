@@ -17,6 +17,7 @@ import { casWkBase } from "../../../shared/casino/week.js";
 import { casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
 import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
+import { petNameOpen } from "../../../shared/story/pet_name.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { ART } from "../core/art.js";
@@ -148,6 +149,7 @@ export function actDone(kind, key) {
   if (key != null) { const k = todayStr() + "|" + kind + "|" + key; if (actKeys.has(k)) return; actKeys.add(k); }
   if (storyAct(P, kind, todayStr())) { persist(); updateStatus(); }
 }
+ADDONS.petOpen = () => (on() ? petNameOpen(UI.petLib || STORY_LIB, todayStr()) : null); // 大廳門口打字的畫面（rooms/lobby/lobby_pet.js）；UI.petLib 只有看範例的時候有
 ADDONS.actDone = actDone;
 ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館書櫃館藏裡的「幕」（ui_origin.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
 let settling = false;
