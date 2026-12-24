@@ -46,8 +46,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const seedLots = async force => {
     const lib = require("../dev/emu/emu_lib.cjs"), u = await lib.asUser(SET, "乙"), open = async () => (((await u.call("art", { act: "auctions" })).result || {}).auctions || {}).open || [];
     if (!force && (await open()).length) return;
-    const now = Date.now(), day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), mk = (i, title, reserve) => ({ id: "h~qa" + i, kind: "house", work: "qa" + i, title, tier: 3, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: now + 2 * 86400e3, bids: {} });
-    const doc = { v: 1, seq: 0, open: [mk(1, "測試：很長很長的畫名歪頭佩佩肖像", 400000), mk(2, "雨夜的窗", 1200000), mk(3, "無名", 350000)], done: [] };
+    const now = Date.now(), day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), mk = (i, title, reserve) => ({ id: "h~qa" + i, kind: "house", work: "qa" + i, title, tier: 3, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: now + 2 * 86400e3, bids: {} }), pub = (a, cries) => { const hist = cries.map(([name, amt, npc], n) => ({ ...(npc ? { npc } : { u: "qa-" + name }), name, amt, at: now - (cries.length - n) * 3600e3 })); return { ...a, pub: true, ref: 0, base: a.closeAt, hist, top: hist[hist.length - 1] || null }; }; // 公開喊價（決定 0230）；ref 0：真的旅客不會來喊，每次結果才一樣。最高那位要是旅客：假館友沒有錢包，伺服器退不了錢就不收下一口。第三場留舊的封閉場
+    const doc = { v: 1, seq: 0, open: [pub(mk(1, "測試：很長很長的畫名歪頭佩佩肖像", 400000), []), pub(mk(2, "雨夜的窗", 1200000), [["很長很長的暱稱十個字", 1200000], ["小明", 1260000, "qa-npc"]]), mk(3, "無名", 350000)], done: [] };
     const r = await fetch(`http://127.0.0.1:${lib.ports(SET).fs}/v1/projects/demo-pepe4/databases/(default)/documents/casinoAuction/main`, { method: "PATCH", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: J({ fields: { data: { stringValue: J(doc) } } }) });
     console.log(`　放了三場假的拍賣（${r.status}）`);
   };
@@ -140,13 +140,55 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (await step("贖回分頁", tap("贖回"), 1200)) await m("銀行·贖回");
     },
     拍賣: async () => { // 先走完一場（只叫伺服器）；再量出價框、出價鈕、出過價以後、拿自己的畫去拍
-      await require("./auction_walk.cjs").auctionWalk(SET, check); await seedLots(true);
+      const W = require("./auction_walk.cjs"); await W.auctionWalk(SET, check); await W.shelfRaceWalk(SET, check); await W.npcCryWalk(SET, check); await W.npcLotWalk(SET, check); await W.reopenWalk(SET, check); await seedLots(true);
       await fresh(""); await B.run("__qa.go('gallery',{tab:'auction'},{action:false})"); await sleep(4000);
       if (!(await B.until("!!document.querySelector('.gal-auction .gal-lot')", 60000))) { missed.push("拍賣：沒有看到場次"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_拍賣.png")); return; }
       await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(800); // 第一次進館的簽到卡
       await m("拍賣·場次");
-      if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gal-bid button')].find(e=>e.offsetParent&&!e.disabled&&!e.closest('.mine-seller'));if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gal-sealed')")); await m("拍賣·出過價"); }
+      // 頁面開著不動，乙在別的地方喊：畫面要自己換成乙（伺服器寫 auctionLive，畫面聽到才重讀）
+      const Y = await require("../dev/emu/emu_lib.cjs").asUser(SET, "乙"), yell = async (id, amt) => { const r = await Y.call("art", { act: "bid", id, amt, pub: true }), x = r.result || {}; if (!x.ok) console.log("　　乙喊不成：" + J(x.reason || r.error)); return !!x.ok; };
+      const seen = (who, amt) => B.until(`[...document.querySelectorAll('.gc-now')].some(e=>e.querySelector('b').textContent===${J(amt)}&&e.querySelector('span').textContent.replace(/(喊的|超過你了)$/,'')===${J(who)})`, 15000);
+      check("拍賣：頁面開著，乙一喊，畫面自己換成乙", (await yell("h~qa2", 1323000)) && !!(await seen("乙", "132.3 萬")));
+      if (await step("出價", "(()=>{const b=[...document.querySelectorAll('.gc-main')].find(e=>e.offsetParent&&!e.disabled);if(!b)return false;b.scrollIntoView({block:'center'});b.click();return true})()", 3000)) { check("出價有成功", await B.run("!!document.querySelector('.gc-now.me')")); await m("拍賣·出過價");
+        const CARD_BTN = "[...document.querySelectorAll('button')].find(e=>e.getBoundingClientRect().width>0&&e.textContent.trim()==='去看拍賣')"; // 這顆鈕只有提示卡上有；「超過你了」拍賣頁自己也會寫，不能拿來認
+        await B.run("__qa.go('lobby')"); await sleep(1500); // 人在大廳，不在拍賣頁
+        check("拍賣：人在大廳，被乙超過，跳提示卡", (await yell("h~qa1", 420000)) && !!(await B.until("!!(" + CARD_BTN + ")", 15000))); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "看_拍賣·提示卡_d1440.png"));
+        const BOX = "!!document.querySelector('.nb-layer')", box = await B.run("(()=>{const b=document.querySelector('.md-mail');if(b)b.click();return !!b})()") && !!(await B.until(BOX, 5000)); // 信箱開著的時候按提示卡
+        check("拍賣：按提示卡的鈕，回到拍賣頁、最高是乙", (await B.run("(()=>{const b=" + CARD_BTN + ";if(!b)return false;b.click();return true})()")) && !!(await seen("乙", "42 萬"))); check("拍賣：信箱開著按提示卡，信箱有關掉", box && !(await B.run(BOX))); check("拍賣：被超過寫在那張卡上，上面沒有多壹塊", await B.run("!!document.querySelector('.gc-now.lost')&&!document.querySelector('.gal-auction > .gal-msg')")); await m("拍賣·被超過");
+        // 乙兩場都已經最高，不能再喊；甲用另壹臺喊別幅，這壹頁壹樣整面重畫
+        // 正在打金額，有人喊了畫面會重畫：打到壹半的字、焦點、游標都要在
+        const INP = "document.querySelector('.gc-own input[data-lot=\"h~qa1\"]')";
+        if (await step("自己打金額", "(()=>{const i=" + INP + ";if(!i)return false;i.closest('details').open=true;i.scrollIntoView({block:'center'});i.focus();i.select();return document.activeElement===i})()", 600)) {
+          await B.send("Input.insertText", { text: "5000" }); await sleep(300); const X = await require("../dev/emu/emu_lib.cjs").asUser(SET, "甲"), got = !!((await X.call("art", { act: "bid", id: "h~qa2", amt: 1390000, pub: true })).result || {}).ok && !!(await seen("是你", "139 萬")); await B.send("Input.insertText", { text: "00" }); await sleep(300);
+          const now = await B.run("(()=>{const i=" + INP + ";return i?i.value+'／'+(document.activeElement===i)+'／'+i.closest('details').open:'沒有這壹格'})()"); if (!got) console.log("　　畫面沒有重畫，這壹項不算");
+          // 加價的鈕要按兩下：第壹下以後不理它，不能喊出去；第壹下以後別人先喊，再按也不能照舊的價錢喊
+          const LOT = INP + ".closest('.gc-lot')", MORE = LOT + ".querySelector('.gc-more .btn')", one = () => B.run("(()=>{const b=" + MORE + ";b.scrollIntoView({block:'center'});b.click();return " + MORE + ".classList.contains('armed')})()"), top = () => B.run(LOT + ".querySelector('.gc-now').textContent"), armed = () => B.run("!!" + MORE + "&&" + MORE + ".classList.contains('armed')");
+          const t0 = await top(), a1 = await one(); await B.shot(path.join(OUT, "看_拍賣·再按壹次_d1440.png")); await sleep(2700); check("喊價：加價按壹下，等兩秒，變回來、沒有喊出去", a1 && !(await armed()) && (await top()) === t0);
+          const old = await B.run(MORE + ".querySelector('b').textContent"), a2 = await one(), Z = await require("../dev/emu/emu_lib.cjs").asUser(SET, "丙"), z = ((await Z.call("art", { act: "bid", id: "h~qa1", amt: 462000, pub: true })).result || {}); if (!z.ok) console.log("　　丙喊不成：" + J(z.reason || z));
+          const saw = !!(await seen("丙", "46.2 萬")), a3 = await armed(); await sleep(1000); const a4 = await one(), t1 = await top(); await one().catch(() => 0); const MINE = "([...document.querySelectorAll('.gc-lot')].find(e=>/很長很長的畫名/.test(e.textContent))||document).querySelector('.gc-now.me b')"; await B.until("!!" + MINE, 15000); const me = await B.run("(" + MINE + "||{}).textContent||''");
+          check("喊價：按壹下以後別人先喊，再按只是重新問壹次，不照舊的價錢喊（舊 " + old + "，喊出去 " + me + "）", a2 && z.ok && saw && !a3 && a4 && /46\.2 萬/.test(t1) && !!me && me !== old); check("喊價：打到壹半畫面重畫，字、焦點、游標都還在（" + now + "）", got && now === "500000／true／true"); } }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
+    },
+    館藏名冊: async () => { // 真的買架上的壹幅（12-24）：甲買了，架上少壹幅、館友的多壹幅，乙看到的名冊寫著甲
+      const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"), me = await lib.asUser(SET, "甲"), seen = async () => ((await you.call("art", { act: "catalog" })).result || {}).works || [], cash = async () => ((await me.call("art", { act: "quote" })).result || {}).chips;
+      await fresh(""); await B.run("__qa.go('gallery',{tab:'book',cat:'buy'},{action:false})"); await sleep(3000);
+      if (!(await B.until("!!document.querySelector('.gk-row')", 60000))) { missed.push("館藏名冊：沒有看到畫"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_館藏名冊.png")); return; }
+      await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await known(); await sleep(800); await m("館藏名冊·買得到的");
+      const BUY = "[...document.querySelectorAll('.gk-row')].find(r=>[...r.querySelectorAll('.gw-price button')].some(b=>!b.disabled&&/買下/.test(b.textContent)))", title = await B.run(`((${BUY}||document).querySelector('.gk-t b')||{}).textContent||''`);
+      const cost = ((await seen()).find(w => w.title === title && w.where === "shelf") || {}).price, before = await cash();
+      if (!(await step("買架上的畫", `(()=>{const r=${BUY};if(!r)return false;r.querySelector('.gw-price button').click();return true})()`, 4000))) return;
+      check("名冊：買了以後，買得到的裡面沒有這幅了", await B.until(`![...document.querySelectorAll('.gk-row')].some(r=>r.querySelector('.gk-t b').textContent===${J(title)})`, 20000)); await m("館藏名冊·買完");
+      const x = (await seen()).find(w => w.title === title && w.where === "player"); check(`名冊：乙看得到「${title}」在甲手上`, !!x && x.names.some(n => n.name === "甲") && x.history.some(h => h.how === "buy" && h.to === "甲"));
+      const after = await cash(); check(`名冊：錢扣得對（${before} − ${cost} ＝ ${after}）`, cost > 0 && before - after === cost);
+      await B.run("__qa.go('gallery',{tab:'book',cat:'mem'},{action:false})"); await sleep(2500); check("名冊：館友的裡面有甲", await B.run("[...document.querySelectorAll('.gk-tile b')].some(e=>e.textContent==='甲')")); await m("館藏名冊·館友的");
+      if (await step("點甲", "(()=>{const b=[...document.querySelectorAll('.gk-tile')].find(e=>e.querySelector('b').textContent==='甲');if(!b)return false;b.click();return true})()", 1500)) check("名冊：甲那壹格裡有剛買的畫", await B.run(`[...document.querySelectorAll('.gk-t b')].some(e=>e.textContent===${J(title)})`));
+      // 慢壹步：甲開著小卡，乙先買走，甲才按買下。甲不能扣錢，名冊要寫乙
+      await B.run("__qa.go('gallery',{tab:'book',cat:'buy'},{action:false})"); await sleep(3000); const two = await B.run(`((${BUY}||document).querySelector('.gk-t b')||{}).textContent||''`), w2 = (await seen()).find(w => w.title === two && w.where === "shelf"), c1 = await cash();
+      if (!w2 || !(await step("點開那幅", `(()=>{const r=${BUY};if(!r)return false;r.querySelector('.gk-open').click();return true})()`, 1200))) return;
+      const fast = (await you.call("art", { act: "trade", op: "buy", id: w2.id })).result || {}; check("名冊：乙先買到", fast.ok === true); if (!fast.ok) console.log("　　" + fast.reason);
+      await step("甲在小卡按買下", "(()=>{const b=document.querySelector('.gk-card .gw-price button');if(!b||b.disabled)return false;b.click();return true})()", 5000);
+      check("名冊：慢壹步的沒有扣錢", (await cash()) === c1); check("名冊：小卡寫已賣給乙", await B.run("/已賣給 ?乙/.test((document.querySelector('.gk-card')||{}).textContent||'')"));
+      await B.run("document.querySelector('.mini-layer')&&document.querySelector('.mini-layer').remove()"); check("名冊：架上那壹列也拿掉了", await B.until(`![...document.querySelectorAll('.gk-row')].some(r=>r.querySelector('.gk-t b').textContent===${J(two)})`, 15000));
     },
     送佩佩: async () => { // 館長室 → 選館友 → 大格子選壹隻 → 真的送給乙：收藏要少壹隻，底下要寫寄出去了
       const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"); // 乙沒開過瀏覽器，館友名單沒有他：在模擬器補一筆離線的狀態

@@ -12,7 +12,7 @@
 //   --url：已經有 dev server 就給網址（會印警告、而且比對它是不是這個資料夾起的，不是就停；不然自己找空的埠起一個，結束時關掉；--port 可指定埠）。--shots：每個畫面存壹張 PNG（看報告的位置用）。
 //   有新問題 exit 1；「跳過」和舊問題（tools/check/ui_check_known.json，規矩寫在那份的「說明」）不算。--all：舊問題也印。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { spawn, cdpClose, cdpPort, guardBrowser } = require("../dev/child.cjs");
+const { spawn, cdpClose, cdpPage, guardBrowser } = require("../dev/child.cjs");
 const ROOT = path.join(__dirname, "..", "..");
 const KNOWN_FILE = path.join(__dirname, "ui_check_known.json");
 
@@ -43,7 +43,7 @@ const SCREENS = [
   { id: "shop", name: "兌換所" },
   { id: "signin", name: "簽到卡" },
   { id: "calendar", name: "簽到日曆" },
-  { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" }, { id: "pass:hats", name: "館友證：背包的帽子（假資料）" }, { id: "pass:hats0", name: "館友證：背包沒有帽子（假資料）" }, { id: "pass:hatsmany", name: "館友證：背包很多頂帽子（假資料）" }, { id: "pass:hatsclasp", name: "館友證：背包沒有帽布只剩帽扣（假資料）" }, { id: "crate:wornout", name: "地下：走完結算，有帽子壞了（假資料）" }, { id: "crate:wornlast", name: "地下：走完結算，鴨舌帽的最後壹次用掉了（假資料）" },
+  { id: "pass", name: "館友證" }, { id: "pass:caps", name: "館友證：九頂鴨舌帽做到一半" }, { id: "pass:capsall", name: "館友證：九頂鴨舌帽都拿到" }, { id: "pass:hats", named: true, name: "館友證：背包的帽子（假資料）" }, { id: "pass:hats0", named: true, name: "館友證：背包沒有帽子（假資料）" }, { id: "pass:hatsmany", named: true, name: "館友證：背包很多頂帽子（假資料）" }, { id: "pass:hatsclasp", named: true, name: "館友證：背包沒有帽布只剩帽扣（假資料）" }, { id: "crate:wornout", named: true, name: "地下：走完結算，有帽子壞了（假資料）" }, { id: "crate:wornlast", named: true, name: "地下：走完結算，鴨舌帽的最後壹次用掉了（假資料）" },
   { id: "title", name: "標題" },
   // has：名字指到某一頁裡的分頁、狀態時，畫面上一定要有的字。沒有就是量到別頁了（12-24：現貨換匯一直量到槓桿頁）
   // 賭場、銀行要登入：用假伺服器（web/src/core/mock_net.js，網址 #畫面 就會裝，不用登入、不用模擬器），畫面是錄下來的伺服器回應
@@ -283,10 +283,9 @@ async function openBrowser(bars, extra = []) {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "uichk_"));
   const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...extra, "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束都關乾淨（11-27）
-  let list = null;
-  for (let i = 0; i < 60 && !list; i++) { await sleep(200); try { const port = cdpPort(prof); list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }
-  if (!list) { kill(); throw new Error("瀏覽器開不起來"); }
-  const ws = new WebSocket(list.find(t => t.type === "page").webSocketDebuggerUrl);
+  const page = await cdpPage(prof);
+  if (!page) { kill(); throw new Error("瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
   let id = 0, gone = false; const wait = new Map(), errs = []; // errs：頁面自己的程式出錯（takeErrors 拿走就清空）
   // 瀏覽器半路關掉：還在等的都要報錯。不然程式沒事可等，會靜靜結束、還算成功

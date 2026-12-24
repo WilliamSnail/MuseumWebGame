@@ -1,7 +1,7 @@
 // 預告片用的無頭瀏覽器小工具：開 Edge／Chrome（靜音、無頭），用 DevTools 協定操作壹個分頁。
 // shots.cjs（照遊戲畫面）和 render.cjs（逐格輸出）共用。只准開 localhost。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { spawn, cdpClose, cdpPort, guardBrowser } = require("../../dev/child.cjs");
+const { spawn, cdpClose, cdpPage, guardBrowser } = require("../../dev/child.cjs");
 
 const CANDS = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -13,10 +13,8 @@ async function openBrowser(W, H) {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "trailer_br_"));
   const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--hide-scrollbars", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束都關乾淨（11-27）
-  let list = null;
-  for (let i = 0; i < 60 && !list; i++) { await sleep(200); try { list = await (await fetch(`http://127.0.0.1:${cdpPort(prof)}/json/list`)).json(); } catch (e) { /* 還沒好 */ } }
-  if (!list) { kill(); throw new Error("瀏覽器沒有起來"); }
-  const page = list.find(t => t.type === "page");
+  const page = await cdpPage(prof);
+  if (!page) { kill(); throw new Error("瀏覽器沒有起來"); }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
   let id = 0; const wait = new Map(), heard = [];
