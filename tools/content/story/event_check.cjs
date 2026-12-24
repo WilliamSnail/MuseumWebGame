@@ -47,7 +47,7 @@ function mapTaskErrors(t, spot) {
   const out = Object.keys(t).filter(k => !["giver", "says", "done"].includes(k)).map(k => `多了「${k}」：只寫 giver、says、done，其他的 day:new 會補`);
   if (!t.giver) out.push("要寫 giver（通常是 postman）");
   for (const k of ["says", "done"]) if (typeof t[k] !== "string" || !t[k].trim() || [...t[k]].length > 40) out.push(`${k} 要寫，40 字以內`);
-  const names = spot ? String(spot.name || "").split(/[（）]/).map(x => x.trim()).filter(x => x && x !== "館") : [], hit = names.find(x => String(t.says || "").includes(x));
+  const [main, ...more] = String((spot && spot.name) || "").split(/[（）]/).map(x => x.trim()), names = [main].concat(more.filter(x => [...x].length > 1)).filter(x => x && x !== "館"), hit = names.find(x => String(t.says || "").includes(x));
   if (hit) out.push(`says 說出了地名「${hit}」：提示要讓人自己找`);
   return out;
 }

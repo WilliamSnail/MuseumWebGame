@@ -54,6 +54,7 @@ T("大事的 task：提示不能說出地名，格式要對；day:new 放進那�
   assert.deepStrictEqual(C.mapTaskErrors(Object.assign({}, t, { says: "你去看有燈的地方。" }), spot), []);
   assert.ok(C.mapTaskErrors(t, spot).join().includes("說出了地名「門牌」"));
   assert.ok(C.mapTaskErrors(Object.assign({}, t, { says: "港邊怪怪的。" }), { name: "港" }).join().includes("說出了地名「港」"));
+  assert.deepStrictEqual(C.mapTaskErrors(Object.assign({}, t, { says: "有壹張起霧。" }), { name: "別的館的章（霧）" }), []);
   assert.ok(C.mapTaskErrors({ says: "x".repeat(41) }, spot).join().includes("giver") && C.mapTaskErrors({ says: "x".repeat(41) }, spot).join().includes("40 字"));
   assert.ok(C.mapTaskErrors(Object.assign({}, t, { at: "m-a" }), spot).join().includes("多了「at」"));
   assert.strictEqual(C.mapTaskErrors("去看看", spot).length, 1);
