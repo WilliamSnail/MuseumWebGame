@@ -188,7 +188,6 @@ content/
 
 - 按鈕、標題、任務、大家一起看的地方、`week.json`、備用的內容都不能寫，檢查會擋。
 - 字數照 6 個字算。劇本的必寫句寫「你的那隻」，每日檔可以換成 `{petName}`，`day:check` 當成同一句。
-- 打字的畫面還沒做（看 `docs/未來更新.md`），做好以前不要寫進每日檔。
 
 ### 照全館投票結果分版（決定 0166；`shared/story/vote.js`、檢查 `tools/content/day/vote_check.cjs`）
 
