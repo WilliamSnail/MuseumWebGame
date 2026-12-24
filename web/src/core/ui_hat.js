@@ -89,16 +89,16 @@ export function hatRows(rows, o) {
 export const hatWorn = list => (!list.length ? null : h("section", { class: "hatworn" }, h("h3", null, "磨到的帽子"),
   list.map(w => h("div", { class: `hatworn-r ${hatState(w.to)}` }, hatPic(w.name), h("div", null, h("b", null, w.name), w.to <= 0 && (w.last || w.noFix) ? h("small", null, "不能修") : w.to <= 0 ? h("small", null, "壞了，修好才有本事") : null), hatFromTo(w.from, w.to, { last: w.last ? "from" : null })))));
 
-// 換帽子。o：{ who, now（現在戴的，沒戴寫「沒有」）, hats: [{ id, name, pct, last, free, names }], draw(name)（畫出戴上去的樣子）, onSwap(id, 留的名字) }。壹頂壹格，同名的也分開
+// 換帽子。o：{ who, now（現在戴的，沒戴寫「沒有」）, note（還沒挑的時候多說壹句）, hats: [{ id, name, pct, last, free, names, why（不能換的原因：按了才說） }], draw(name)（畫出戴上去的樣子）, onSwap(id, 留的名字) }。壹頂壹格，同名的也分開
 // names：[牠的名字, 另壹隻的名字]。換完會跟已經有的壹隻長得壹樣、兩隻都有名字的時候才給：要先挑留哪個，沒挑不能換
 export function openHatSwap(o) {
   const back = document.activeElement, back1 = o.now !== "沒有" ? `原本的${o.now}會回到手上。` : "";
   let pick = null, keep = null;
   const pic = h("div", { class: "hatswap-p", "aria-hidden": "true" }), say = h("p", null);
-  const go = btn("換上去", () => { if (!pick || (pick.names && keep == null)) return; const id = pick.id, nm = keep; snd("submit"); close(); o.onSwap(id, nm); }, "hatswap-go");
+  const go = btn("換上去", () => { if (!pick || pick.why || (pick.names && keep == null)) return; const id = pick.id, nm = keep; snd("submit"); close(); o.onSwap(id, nm); }, "hatswap-go");
   const tiles = o.hats.map(x => {
     const bare = x.name === "沒有";
-    return h("button", { type: "button", class: "hatswap-t", "aria-pressed": "false", onClick: () => { pick = x; keep = null; snd("click"); draw(); } },
+    return h("button", { type: "button", class: "hatswap-t" + (x.why ? " no" : ""), "aria-pressed": "false", onClick: () => { pick = x; keep = null; snd("click"); draw(); } },
       bare ? h("span", { class: "hatpic", "aria-hidden": "true", html: o.draw("沒有") }) : hatPic(x.name), h("span", null, bare ? "不戴帽子" : x.name),
       bare ? null : x.free ? h("small", null, "隨時都有") : x.pct >= 100 && !x.last ? h("small", null, "全新的") : hatTag(x.pct, { stack: true, last: x.last }));
   });
@@ -108,9 +108,9 @@ export function openHatSwap(o) {
     ask.replaceChildren(...(pick && pick.names ? [h("p", null, "這樣換，會跟你的另壹隻長得壹樣，兩隻都有名字。留哪個名字？"), h("div", null, pick.names.map(nameBtn))] : []));
     tiles.forEach((t, i) => { const on = o.hats[i] === pick; t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); });
     const n = pick ? pick.name : o.now, bare = n === "沒有", out = pick && !bare && !pick.free && !pick.last && pick.pct <= 0;
-    pic.innerHTML = o.draw(n); const wait = !!pick && !!pick.names && keep == null;
-    go.disabled = !pick || wait; go.textContent = !pick ? "先挑壹頂" : wait ? "先挑名字" : bare ? "拿下來" : `換上${n}`;
-    const lines = !pick ? [bare ? "現在沒戴帽子。" : `現在戴著${n}。`] : [bare ? "不戴帽子。" : `換上${n}。`, back1, pick.last ? "這頂在地下用出壹招就壞。" : out ? "這頂壞了，修好才有本事。" : "換帽子不會磨到。"];
+    pic.innerHTML = o.draw(pick && pick.why ? o.now : n); const wait = !!pick && !!pick.names && keep == null;
+    go.disabled = !pick || wait || !!pick.why; go.textContent = !pick ? "先挑壹頂" : pick.why ? "這頂不能換" : wait ? "先挑名字" : bare ? "拿下來" : `換上${n}`;
+    const lines = !pick ? [bare ? "現在沒戴帽子。" : `現在戴著${n}。`, o.note] : pick.why ? [pick.why + "。"] : [bare ? "不戴帽子。" : `換上${n}。`, back1, pick.last ? "這頂在地下用出壹招就壞。" : out ? "這頂壞了，修好才有本事。" : "換帽子不會磨到。"];
     say.replaceChildren(...lines.filter(Boolean).map(t => h("span", null, t)));
   };
   const box = h("div", { class: "hatswap enter", tabindex: "-1" }, h("h2", null, "幫牠換帽子"), h("div", { class: "hatswap-n" }, pic, h("div", null, h("b", null, o.who), say)),

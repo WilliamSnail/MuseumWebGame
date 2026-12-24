@@ -29,3 +29,15 @@ export function seedCrew(P) {
   });
   localStorage.setItem("pm4_crate_team", JSON.stringify(keys));
 }
+
+// #codex:hats：取名旁邊有「換帽子」。#codex:hats:away 做過、後來換走的格子；:swapped 換帽子換來的格子；:stack 有兩隻的；:open 打開視窗（有壹頂不能換）
+export async function seedCodex(P, kind) {
+  seedHats(P);
+  const mk = (m, c, hat, n) => finishMake(P, { 稀有度: "稀有", 心情: m, 顏色: c, 帽子: hat, 姿勢: "站著" }, { natural: 30, hat: n ? hatAdd(P, hat).id : undefined }).key;
+  const { swapHat } = await import("../../../../shared/social/hatswap.js");
+  let at = mk("開心", "綠", "皇冠", 1); P.pepes[at].nm = "小綠";
+  if (kind === "stack") { mk("開心", "綠", "皇冠", 1); }
+  if (kind === "open") { const k = mk("開心", "綠", "棒球帽"); P.injured = Object.assign({}, P.injured, { [k]: "2099-01-01" }); }
+  if (kind === "away" || kind === "swapped") { const r = swapHat(P, at, "棒球帽", {}); if (kind === "swapped") at = r.key; }
+  return at;
+}
