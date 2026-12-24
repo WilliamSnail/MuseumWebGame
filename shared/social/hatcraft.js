@@ -24,6 +24,7 @@
 //  hatList(P, hat)           畫面用：這種帽子的每壹頂，手上的在前面。壹頂壹筆：
 //      { id（0＝以前做的，還沒編號）, hat, d 剩幾 %, on 誰戴著（長相；null＝手上）, fix 能不能修（帽布或帽扣有壹種夠就能）, why 不能修的原因（可以是空字串）, never 永遠不能修（九頂）, to 拿來做新的剩幾 %（不夠、要看 again 的是 null）,
 //        last 剩最後壹次（不要寫 %）, again 花帽布還能做最後壹隻 { cloth 要幾塊, ok 夠不夠 }，不行是 null }
+//  hatHand(P)                畫面用：手上的全部帽子，不分種類（背包、換帽子）。每筆格式同上，壞了的也列，剩最少的排前面；不用記的（不戴、棒球帽）不列
 //  hatOf(P, key)             畫面用：這隻頭上那頂，格式同上；沒戴、不用記的回 null。長得壹樣的有好幾隻時是最完整的那頂（帶下地下、送人都是這頂）
 //  hatAfter(d)               拿來做新的以後剩幾 %（85 → 35）；不夠做回 null
 //  hatMendCost(P, n)         修 n 頂，兩種各要多少 { cloth, clasp }，每種 { need 要幾個, have 手上幾個, short 還差幾個, ok 夠不夠 }
@@ -200,6 +201,10 @@ export function hatList(P, hat) {
   const worn = hatsOff(P) || !isUsedHat(hat) ? [] : Object.keys(P.pepes || {}).filter(k => hatOfKey(k) === hat);
   return hatsInHand(P, hat).reverse().map(x => hatRow(P, x, hat, null)).concat(...worn.map(k => hatsOnHead(P, k).map(x => hatRow(P, x, hat, k))));
 }
+export function hatHand(P) {
+  if (hatsOff(P)) return [];
+  return hatBox(P).list.filter(x => x.on === null && isUsedHat(x.hat)).sort((a, b) => a.d - b.d || HATS_ALL.indexOf(a.hat) - HATS_ALL.indexOf(b.hat) || a.id - b.id).map(x => hatRow(P, x, x.hat, null));
+}
 export function hatOf(P, key) { const x = hatsOnHead(P, key)[0]; return x ? hatRow(P, x, hatOfKey(key), key) : null; }
 
 // ---------- 給別的規則叫的 ----------
@@ -250,13 +255,13 @@ export function hatRefill(P, hat) {
   if (old) { old.d = 100; delete old.last; return old; }
   return hatAdd(P, hat);
 }
-// 剩最後壹次的，在地下用出壹招（或壹直有的本事走完壹場）：壹定壞，不擲機會。不是剩最後壹次的回 null。地下的磨損（還沒做）叫
+// 剩最後壹次的，在地下用出壹招（或壹直有的本事走完壹場）：壹定壞，不擲機會。不是剩最後壹次的回 null。地下的磨損（還沒做）叫；回的格式就是結算 got.worn 的壹筆（ui_hat.js 的 hatWorn 收的）
 export function hatSpend(P, id) {
   const x = hatsOff(P) ? null : hatBox(P).list.find(y => y.id === id && y.last);
   if (!x) return null;
   const from = x.d;
   x.d = 0; delete x.last;
-  return { hat: x.hat, id, on: x.on, from, to: 0, last: true };
+  return { name: x.hat, from, to: 0, last: true, noFix: true };
 }
 // 還能用幾頂（0%、剩最後壹次的不算）：九頂「都壞了才能再拿」看這個。只看手上的話，戴上去就能壹直拿
 export function hatAlive(P, hat) {

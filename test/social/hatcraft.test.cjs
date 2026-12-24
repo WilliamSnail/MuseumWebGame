@@ -202,6 +202,12 @@ T("好幾隻疊在壹起：送出去的是最完整的那頂；沒戴、棒球�
   const Q = fresh(); ON.putGift(Q, { kind: "pepe", key: k }, DAY); assert.strictEqual(ON.hatsOnHead(Q, k)[0].d, H.old); ON.putGift(Q, { kind: "pepe", key: k, hat: 9999 }, DAY); assert.strictEqual(ON.hatsOnHead(Q, k)[1].d, H.old, "亂寫的不收");
 });
 
+T("手上全部的清單：不分種類，壞了的也列，剩最少的在前面；頭上的、不用記的不列；重讀不變", () => {
+  const P = bag(open(ON, fresh(), "皇冠", "巫師帽", CAP), 1); [["皇冠", 100], ["巫師帽", 0], [CAP, 30], ["皇冠", 60]].forEach(([h, d]) => ON.hatAdd(P, h, d)); const k = make(ON, P, "皇冠").key;
+  const L = ON.hatHand(P); assert.deepStrictEqual(J(L.map(x => [x.hat, x.d])), [["巫師帽", 0], [CAP, 30], ["皇冠", 100]]); assert.deepStrictEqual(J(L[2]), J(ON.hatList(P, "皇冠")[0]), "格式跟 hatList 壹樣"); assert.ok(L[1].again.ok && L[1].never && L[0].fix); assert.ok(P.pepes[k]);
+  assert.deepStrictEqual(J(ON.hatHand(reload(ON, P))), J(L)); assert.deepStrictEqual(J(ON.hatHand(ON.newProfile("free"))), []); assert.deepStrictEqual(J(OFF.hatHand(fresh(OFF))), []);
+});
+
 // ---------- 委託 ----------
 T("委託只出弄得到的帽子：手上沒有也造不出來就不出；造得出來、有佩佩戴著就會出", () => {
   const asks = P => { const out = new Set(); for (let i = 0; i < 60; i++) { P.daily = null; ON.dailyCommissions(P, ON.addDays(DAY, i)).forEach(c => { const n = c.need && c.need.帽子; if (typeof n === "string") out.add(n); }); } return [...out]; };
@@ -236,7 +242,7 @@ T("九頂剩最後壹次：不算還能用，再做到就多壹頂新的，舊�
   const P = bag(open(ON, fresh(), CAP), 1), ctx = { day: DAY, stocks: null, loss: null }, again = () => { P.cellar.how = {}; P.caps.talk = ["a", "b", "c"]; return ON.capCheck(P, ctx).length; };
   P.limited.got[CAP_ID] = DAY; const a = ON.hatAdd(P, CAP, 50), k = make(ON, P, CAP).key; assert.ok(a.last); assert.strictEqual(ON.hatAlive(P, CAP), 0); assert.strictEqual(ON.capProgress(P, CAP_ID, ctx).alive, 0);
   assert.strictEqual(again(), 1); assert.strictEqual(sum(ON, P), 2, "多壹頂，不是把那頂補滿"); assert.deepStrictEqual(J(ON.hatList(P, CAP).map(x => [x.d === 100, x.last])), [[true, false], [false, true]]); assert.strictEqual(again(), 0, "新的還能用，不再給");
-  assert.strictEqual(ON.hatSpend(P, ON.hatList(P, CAP)[0].id), null, "不是剩最後壹次的不歸這支管"); const r = ON.hatSpend(P, a.id); assert.deepStrictEqual(J([r.hat, r.id, r.on, r.to, r.last]), [CAP, a.id, k, 0, true]); assert.strictEqual(ON.hatOf(P, k).d, 0); assert.strictEqual(ON.hatOf(P, k).last, false); assert.strictEqual(ON.hatSpend(P, a.id), null);
+  assert.strictEqual(ON.hatSpend(P, ON.hatList(P, CAP)[0].id), null, "不是剩最後壹次的不歸這支管"); const r = ON.hatSpend(P, a.id); assert.deepStrictEqual(J(r), { name: CAP, from: 1, to: 0, last: true, noFix: true }, "結算 got.worn 的壹筆"); assert.strictEqual(ON.hatOf(P, k).d, 0); assert.strictEqual(ON.hatOf(P, k).last, false); assert.strictEqual(ON.hatSpend(P, a.id), null);
   P.hats.list.find(x => x.d === 100).d = 0; assert.strictEqual(again(), 1); assert.strictEqual(sum(ON, P), 2, "都壞了：補滿壹頂");
 });
 T("送禮：剩最後壹次跟著走，送來送去不會變回能做", () => {

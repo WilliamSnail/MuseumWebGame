@@ -76,8 +76,8 @@ T("送出換來的樣子：收到的人也不算做過，送回來也不算；�
 });
 T("畫面的清單：手上每壹頂壹格，最完整的先；現在戴的免費帽子不列；自由模式解開的都能換、不記帳", () => {
   const P = put(fresh(), CROWN); [30, 100].forEach(d => ON.hatAdd(P, "巫師帽", d)); ON.hatAdd(P, CAP, 60); P.hats.list.find(x => x.hat === CAP).last = 1; const L = ON.swapList(P, CROWN); assert.deepStrictEqual(J([L.ok, L.now, L.stack]), [true, "皇冠", false]);
-  assert.deepStrictEqual(J(L.hats.map(x => [x.hat, x.d, x.last, x.free])), [["沒有", 100, false, true], ["棒球帽", 100, false, true], ["巫師帽", 100, false, false], ["巫師帽", 30, false, false], [CAP, 60, true, false]]); assert.ok(L.hats.every(x => x.to && !x.why && !x.names)); assert.strictEqual(L.hats[2].to, WIZ);
-  assert.ok(ON.swapHat(P, CROWN, "巫師帽", { id: L.hats[3].id }).ok); assert.strictEqual(ON.hatOf(P, WIZ).d, 30, "挑哪壹頂就戴哪壹頂"); assert.ok(!ON.swapList(P, BARE).ok);
+  assert.deepStrictEqual(J(L.hats.map(x => [x.hat, x.d, x.last, x.free])), [["沒有", 100, false, true], ["棒球帽", 100, false, true], ["巫師帽", 100, false, false], [CAP, 60, true, false], ["巫師帽", 30, false, false]]); assert.ok(L.hats.every(x => x.to && !x.why && !x.names)); assert.strictEqual(L.hats[2].to, WIZ);
+  assert.ok(ON.swapHat(P, CROWN, "巫師帽", { id: L.hats[4].id }).ok); assert.strictEqual(ON.hatOf(P, WIZ).d, 30, "挑哪壹頂就戴哪壹頂"); assert.ok(!ON.swapList(P, BARE).ok);
   const F = ON.newProfile("free"); put(F, BARE); const f = ON.swapList(F, BARE); assert.ok(f.hats.length > 20 && f.hats.every(x => x.free)); assert.ok(ON.swapHat(F, BARE, "皇冠").ok); assert.deepStrictEqual(J([F.hats.list, F.limited.stock]), [[], {}]);
 });
 T("沒換過帽子的存檔：做過的就是收藏裡的，數字跟以前壹樣", () => {

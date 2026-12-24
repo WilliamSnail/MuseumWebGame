@@ -19,7 +19,7 @@ import { NUM } from "../core/config.js";
 import { fromKey, hallItem, isFree, madeHas, madeNow, pepeKey, todayStr } from "../core/logic_base.js";
 import { weeklyAllows } from "../core/systems.js";
 import { giftUses } from "./gifts.js";
-import { NO_HAT, hatOfKey, hatShift, hatsInHand, hatsOnHead, isUsedHat } from "./hatcraft.js";
+import { NO_HAT, hatHand, hatOfKey, hatShift, hatsInHand, hatsOnHead, isUsedHat } from "./hatcraft.js";
 
 const swapTo = (key, hat) => pepeKey(Object.assign({}, fromKey(key), { 帽子: hat }));
 const swapSay = e => e.nm || e.title || "";
@@ -78,7 +78,7 @@ export function swapList(P, key, opt = {}) {
   const reason = swapWhy(P, key, opt);
   if (reason) return { ok: false, reason, now: hatOfKey(key), stack: false, hats: [] };
   const now = hatOfKey(key), free = isFree(P) ? P.unlocked.帽子 : NUM.hats.free;
-  const hand = isFree(P) ? [] : Object.keys((P.limited && P.limited.stock) || {}).filter(isUsedHat).flatMap(hat => hatsInHand(P, hat).reverse().map(x => ({ id: x.id, hat, d: x.d, last: !!x.last, free: false })));
+  const hand = hatHand(P).reverse().map(x => ({ id: x.id, hat: x.hat, d: x.d, last: x.last, free: false })); // 最完整的先
   const hats = free.filter(hat => hat !== now).map(hat => ({ id: 0, hat, d: 100, last: false, free: true })).concat(hand);
   return { ok: true, reason: "", now, stack: (P.pepes[key].n || 1) > 1, hats: hats.map(x => { const p = swapPlan(P, key, x.hat, Object.assign({}, opt, { id: x.id })); return Object.assign(x, { to: p.to || null, names: p.names || null, why: p.why || "" }); }) };
 }
