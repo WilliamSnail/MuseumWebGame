@@ -33,7 +33,8 @@ const FAKE_MINE = [
 FAKE_MINE[0].lock = "au-demo"; // 示範：第壹幅正在拍賣
 const FAKE = { items: [], mine: FAKE_MINE, left: 3, perDay: 3, holdMax: 12, sellPct: 80, chips: 660790 };
 const fakeItem = id => ({ id, tier: 2, tierName: "珍藏", price: 120000, sellPrice: 96000, owned: false, canBuy: true });
-const redraw = () => views.forEach(f => f());
+const kept = new Set(); // 畫面重畫也不清掉的（名冊點開的小卡），用完自己拿掉
+const redraw = () => { views.forEach(f => f()); [...kept].forEach(f => f()); };
 const mk = (cls, ...kids) => h("div", { class: cls }, ...kids);
 
 async function quote() {
@@ -51,6 +52,7 @@ async function quote() {
 // 畫廊每次重畫都叫一次：清掉舊的區塊，背景問報價
 let aucAt = 0;
 export function onArt(f) { views.add(f); }
+export function keepArt(f) { kept.add(f); return () => kept.delete(f); }
 export function artMarketOpen(withAuc) {
   views.clear();
   quote();
@@ -93,7 +95,7 @@ export function artPriceTag(id) {
 // 看板上的兩張小卡：收藏幾幅、拍賣幾場（還沒問到就只寫名字）
 export function artBrief() {
   const m = data && data.mine, o = auc && auc.open, next = o && o.length ? Math.min(...o.map(l => l.closeAt)) : 0;
-  return { mine: m ? `${m.length}／${data.holdMax} 幅` : "我買的畫", mineSub: m && m.length ? `現價共 ${casNum(m.reduce((a, x) => a + (x.price || 0), 0))}` : "還沒買過", auc: o ? `${o.length} 幅在拍` : "稀有的畫", aucSub: next ? leftText(next) + "收標" : "三天壹場", mineNow: m && m.length ? "值 " + casNum(m.reduce((a, x) => a + (x.price || 0), 0)) : "", aucLeft: next ? leftText(next) : "三天壹場", mineIds: (m || []).map(x => x.id), aucIds: (o || []).map(l => l.work) };
+  return { mine: m ? `${m.length}／${data.holdMax} 幅` : "我買的畫", mineSub: m && m.length ? `現價共 ${casNum(m.reduce((a, x) => a + (x.price || 0), 0))}` : "還沒買過", auc: o ? `${o.length} 幅在拍` : "稀有的畫", aucSub: next ? leftText(next) + "收標" : "三天壹場", mineNow: m && m.length ? "值 " + casNum(m.reduce((a, x) => a + (x.price || 0), 0)) : "", aucLeft: next ? leftText(next) : "三天壹場", known: !!data, soldIds: ((data && data.items) || []).filter(x => x.sold).map(x => x.id), mineIds: (m || []).map(x => x.id), aucIds: (o || []).map(l => l.work) };
 }
 // 「我的收藏」那面牆要的東西（gallery_ui.js 畫）
 export const galleryBank = () => ADDONS.casinoBankBox ? ADDONS.casinoBankBox() : null; // 簡易銀行：出價前不用離開就能看錢、借、存、提

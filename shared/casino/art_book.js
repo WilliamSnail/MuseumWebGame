@@ -35,7 +35,7 @@ export function casArtBookAdd(book, id, e) {
   else if (e.how === "sell") { if (e.uid) { delete w.own[e.uid]; delete w.at[e.uid]; } }
   else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); }
   else return;
-  w.h.push({ d: String(e.day || ""), to: e.how === "sell" ? "" : abkName(e.name), ...(e.uid && e.how !== "sell" ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how });
+  w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how });
   w.h = w.h.slice(-ABK_KEEP);
 }
 // 能不能賣回、掛拍：畫要已經展出；舊主人補完以後，名冊上要有這個人（存檔是玩家寫得到的，不能只看存檔）

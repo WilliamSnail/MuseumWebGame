@@ -161,6 +161,13 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       const after = await cash(); check(`名冊：錢扣得對（${before} − ${cost} ＝ ${after}）`, cost > 0 && before - after === cost);
       await B.run("__qa.go('gallery',{tab:'book',cat:'mem'},{action:false})"); await sleep(2500); check("名冊：館友的裡面有甲", await B.run("[...document.querySelectorAll('.gk-tile b')].some(e=>e.textContent==='甲')")); await m("館藏名冊·館友的");
       if (await step("點甲", "(()=>{const b=[...document.querySelectorAll('.gk-tile')].find(e=>e.querySelector('b').textContent==='甲');if(!b)return false;b.click();return true})()", 1500)) check("名冊：甲那壹格裡有剛買的畫", await B.run(`[...document.querySelectorAll('.gk-t b')].some(e=>e.textContent===${J(title)})`));
+      // 慢壹步：甲開著小卡，乙先買走，甲才按買下。甲不能扣錢，名冊要寫乙
+      await B.run("__qa.go('gallery',{tab:'book',cat:'buy'},{action:false})"); await sleep(3000); const two = await B.run(`((${BUY}||document).querySelector('.gk-t b')||{}).textContent||''`), w2 = (await seen()).find(w => w.title === two && w.where === "shelf"), c1 = await cash();
+      if (!w2 || !(await step("點開那幅", `(()=>{const r=${BUY};if(!r)return false;r.querySelector('.gk-open').click();return true})()`, 1200))) return;
+      const fast = (await you.call("art", { act: "trade", op: "buy", id: w2.id })).result || {}; check("名冊：乙先買到", fast.ok === true); if (!fast.ok) console.log("　　" + fast.reason);
+      await step("甲在小卡按買下", "(()=>{const b=document.querySelector('.gk-card .gw-price button');if(!b||b.disabled)return false;b.click();return true})()", 5000);
+      check("名冊：慢壹步的沒有扣錢", (await cash()) === c1); check("名冊：小卡寫已賣給乙", await B.run("/已賣給 ?乙/.test((document.querySelector('.gk-card')||{}).textContent||'')"));
+      await B.run("document.querySelector('.mini-layer')&&document.querySelector('.mini-layer').remove()"); check("名冊：架上那壹列也拿掉了", await B.until(`![...document.querySelectorAll('.gk-row')].some(r=>r.querySelector('.gk-t b').textContent===${J(two)})`, 15000));
     },
     送佩佩: async () => { // 館長室 → 選館友 → 大格子選壹隻 → 真的送給乙：收藏要少壹隻，底下要寫寄出去了
       const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"); // 乙沒開過瀏覽器，館友名單沒有他：在模擬器補一筆離線的狀態
