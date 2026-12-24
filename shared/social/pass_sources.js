@@ -30,7 +30,7 @@ export const PASS_SOURCES = [
   { id: "books", name: "圖書館的書（章節）", from: null, save: ["P.chaptersRead", "P.seen"], pass: { src: "pass", key: "books.origin" }, use: "goto", pub: [] },
   { id: "understood", name: "看懂的事", from: { file: "shared/core/systems_text.js", list: "UNDERSTAND_TEXT" }, save: ["P.understood", "P.clues", "P.keeps"], pass: [{ src: "pass", key: "books.understood" }, { src: "pass", key: "books.understoodLayers" }], use: "none", pub: [] },
   // ---- 展廳 ----
-  { id: "hall", name: "展廳（展台上的佩佩、評分、主題）", from: null, save: ["P.hall", "P.hallVisitors", "P.visitorLog", "P.themesSeen", "P.themeShow", "P.giftsIn", "P.visit", "P.fullRows", "P.codexPaid"], pass: { src: "pass", key: "hall" }, use: "goto", pub: ["slots", "art", "score", "artBonus", "theme", "posters", "report", "pass"] },
+  { id: "hall", name: "展廳（展台上的佩佩、評分、主題）", from: null, save: ["P.hall", "P.hallVisitors", "P.visitorLog", "P.themesSeen", "P.themeShow", "P.giftsIn", "P.visit", "P.fullRows", "P.codexPaid", "P.codexThemes"], pass: { src: "pass", key: "hall" }, use: "goto", pub: ["slots", "art", "score", "artBonus", "theme", "posters", "report", "pass"] },
   { id: "souvenirs", name: "掛在展廳的紀念品", from: null, save: ["W.hung", "W.props"], pass: { src: "pass", key: "souvenirs" }, use: "hang", pub: ["souvenirs"] },
   { id: "mats", name: "換週章的材料（舊畫布、金箔、金線）", from: null, save: [], pass: { src: "pass", key: "mats" }, use: "goto", pub: [] }, // 11-22：館友證背包頁；兌換所「材料」頁換週章
   { id: "bag", name: "背包的道具（技能書、急救箱、地下的道具）", from: null, save: [], pass: { src: "pass", key: "bag" }, use: "use", pub: [] }, // 12-12：館友證背包頁直接用

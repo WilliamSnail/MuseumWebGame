@@ -2,7 +2,7 @@
 //  地下場上的舊帽子（翊文 12-24：「做成現在的 3D 特效」）：從每頂原來的圖量出輪廓，每壹段都鼓成圓的，圖樣貼上去。
 //  帽身變圓柱、皇冠的尖角變圓錐、觸手變圓管、禮帽的邊變圓盤。不用每頂做模型，圖改了形狀自己跟著改。
 //    hatName(it)       這隻戴的是不是頭上的舊帽子（領結、項鍊、耳環、圍巾畫在身上，不算）
-//    puffHat(name)     { tex 貼圖, body 形狀, edge 外框, up 抬高多少 }；戴到的才做，離開地下由 board_art.js 釋放
+//    puffHat(name, { step 形狀幾單位壹格（近看給小的，邊才不會鋸齒） })  { tex 貼圖, body 形狀, edge 外框, up 抬高多少 }；戴到的才做，離開地下由 board_art.js 釋放
 //    alive(name)、sway(秒, 力道)  觸手帽的觸手自己慢慢彎（在顯示卡上算）。接在場上的氣氛動畫，停手 8 秒就慢慢停
 //    HAT_ACT[招](…)    發動時演的，每頂不壹樣；最多 1.2 秒，演完就收
 //  戴上去、跟著走、被撞：跟鴨舌帽同壹套（board_caps.js 的 makeCap）
@@ -14,14 +14,14 @@ import { IMG } from "../../core/ui_core.js";
 import { halo } from "./board_caps.js";
 import { canvasOf, easeOut, freeAll, hop, linear, loadImg, texOf } from "./gl_kit.js";
 
-const BOX = 152, X0 = 24, BASE = 82, PX = 304, STEP = 3.5; // 從原圖切壹塊 152×152（帽子底邊在 82），貼圖每單位 2 點，形狀每 3.5 單位壹格
+const BOX = 152, X0 = 24, BASE = 82, PX = 304, GRID = 3.5; // 從原圖切壹塊 152×152（帽子底邊在 82），貼圖每單位 2 點，形狀每 3.5 單位壹格
 const UPS = { 毛耳罩: 0, 小枕頭髮夾: 0, 躺平眼罩: 3, 火氣頭帶: 6, 白布頭罩: 17 }; // 抬高多少才不遮眼睛；沒寫的 11
 const clamp = v => Math.max(0, Math.min(1, v)), wave = (t, a, b, c, d) => easeOut(clamp((t - a) / (b - a))) * (1 - easeOut(clamp((t - c) / (d - c))));
 
 export const hatName = it => { const p = it && it.pick, h = p && !CAP_ART[p.帽子] && ART.parts.HATS[p.帽子]; if (!h || !h.h || !h.svg || it.kind === "failed") return ""; const pose = ART.parts.POSE[p.姿勢]; return pose && pose.flat && Object.keys(IMG || {}).length ? "" : p.帽子; };
 export const dropHat = h => { h.tex.dispose(); if (h.body) { h.body.dispose(); h.edge.dispose(); } }; // 不用了：收掉（鴨舌帽的也用這個）
-export async function puffHat(name) {
-  const img = await loadImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X0} 0 ${BOX} ${BOX}">${ART.parts.HATS[name].svg(BASE)}</svg>`), k = PX / BOX, clean = canvasOf(PX, PX, g => img && g.drawImage(img, 0, 0, PX, PX));
+export async function puffHat(name, { step: STEP = GRID } = {}) {
+  const img = await loadImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X0} 0 ${BOX} ${BOX}">${ART.hatOnly(name, BASE)}</svg>`), k = PX / BOX, clean = canvasOf(PX, PX, g => img && g.drawImage(img, 0, 0, PX, PX));
   const cv = canvasOf(PX, PX, g => { for (let r = 8; r > 0; r -= 2) for (let a = 0; a < 8; a++) g.drawImage(clean, Math.cos(a * Math.PI / 4) * r, Math.sin(a * Math.PI / 4) * r); g.drawImage(clean, 0, 0); }); // 邊的顏色往外抹壹圈，側面才不會是空的
   const N = Math.floor(BOX / STEP) + 1, px = clean.getContext("2d").getImageData(0, 0, PX, PX).data, on = (x, y) => x >= 0 && y >= 0 && x < PX && y < PX && px[(y * PX + x) * 4 + 3] > 110;
   const z = new Float32Array(N * N), fill = new Uint8Array(N * N), at = (g, i, j) => (i < 0 || j < 0 || i >= N || j >= N ? 0 : g[j * N + i]);
