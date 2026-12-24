@@ -85,7 +85,7 @@ import { storyAct } from "../shared/story/core.js";
 import { EVENT_WEEKS } from "../shared/events_data.js";
 import { CAS_WEEK_LIB } from "../shared/casino_week_data.js";
 import { copyKeepHidden, setRng, taipeiDay } from "../shared/core/logic.js";
-import { giftEvent } from "../coop/gift.js";
+import { giftEvent, seaDay } from "../coop/gift.js";
 import { inbox, needMember, newId, now, rtdb, statusOf } from "../coop/party.js";
 import { TW_NAMES, TW_SYMBOLS, stocksTw, twSecret, twStale } from "../stock/tw.js";
 import { US_NAMES, US_SYMBOLS, stocksUs, usStale } from "../stock/us.js";
@@ -657,11 +657,12 @@ export const casino = onCall(async req => {
       return { ok: true, pool: hs.exists ? casPoolView(parse(hs), taipeiDay(now()), now()) : null, chips: w.chips, packs: casPacksLeft(w), econ: casEconLeft(w, taipeiDay(now())), work: casWorkView(w), mustWork: casMustWork(w), debt: Math.max(0, -w.chips), stockFresh, policy: hs.exists ? casPolicyView(parse(hs), taipeiDay(now())) : null, npcSan: hs.exists ? nwSanPublic(parse(hs)) : null, crowdMood: hs.exists ? whMoodPublic(parse(hs)) : null, upcoming: casUpcoming(casEconUpcoming(ECON_EVENTS, taipeiDay(now())), casInFestUp(FEST_DAYS, taipeiDay(now())), taipeiDay(now())), npcc: hs.exists ? npcPublic(parse(hs).npcc) : null, ...(await npcNowView(hs.exists ? parse(hs) : null)) }; // packs、econ：「今天」清單要的（ui_today.js）
     }
     // 海底打撈（新的地下收藏庫，12-22）：畫面只說過了哪一場；認不認得、今天幾次、撈到多少都是這裡算。新的地下打開以後才有
-    case "cellarDive": return play(req, me, {}, ctx => {
-      const sc = typeof d.scene === "string" ? sceneOf(d.scene, ctx.day) : null; if (!sc) return no({ reason: "不認得這一場" });
+    // 昨天出發、過了早上五點才走完的（12-25）：照出發那天找場景；是不是真的，伺服器查那壹隊的紀錄。次數算今天的
+    case "cellarDive": { const from = await seaDay(me.uid, d.run, d.scene, taipeiDay(now())); return play(req, me, {}, ctx => {
+      const sc = typeof d.scene === "string" ? sceneOf(d.scene, from || ctx.day) : null; if (!sc) return no({ reason: "不認得這一場" });
       const r = casCellarDive(ctx.w, ctx.house, sc, ctx.day, undefined, eventLive(eventsFromWeeks(EVENT_WEEKS), "cellarChips", ctx.t));
       return r.ok ? { ok: true, found: r.found, bonus: r.bonus || 0, t: r.t == null ? null : r.t, chips: ctx.w.chips } : no(r);
-    });
+    }); }
     // 限時活動「壹起下去」的籌碼（決定 0236）：畫面只給場次編號；是不是活動裡出發、兩個以上真人走完、有沒有你，伺服器查那壹隊的紀錄
     case "coopGift": {
       const ev = await giftEvent(me.uid, d.run); if (!ev) return no({ reason: "這壹場沒有活動的籌碼" });
