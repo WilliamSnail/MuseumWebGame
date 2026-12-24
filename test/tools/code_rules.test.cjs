@@ -182,6 +182,16 @@ function T9() {
   const bad = R.checkFont(added, k => src[k]);
   assert.strictEqual(bad.length, 1, bad.join("｜")); assert.ok(bad[0].startsWith("web/src/css/a.css:1"));
 }
+{ // 23. 新加的樣式不多一種差一點點的顏色（12-24）
+  const vars = { "web/src/css/core/ui.css": ":root { --gold: #C8A25A; --ink: #1D1D1B; --bad: #A8382D; }", "web/src/css/core/theme.css": ":root { --gold-lo: #8C6A2E; }", "web/src/css/core/onescreen.css": ".onescreen-room{ --ink: #2E2014;\n --paper: #F3E6C4; }" };
+  const css = [".a { color: #f3e3bd; }", ".b { color: var(--paper, #f3e3be); }", ".c { background: linear-gradient(#c9a255, #8d6b2f); box-shadow: 0 0 2px #c9a256; }", ".d { --x: #c9a257; background: url(\"data:image/svg+xml,<svg fill='#c9a258'/>\"); }",
+    ".e { color: #c9a259; } /* 色碼略過：招牌的燈 */", ".f { color: #c9a25a; } /* 色碼略過 */", ".g { color: #2255ee; }", ".h { border: 1px solid #C8A25B; }", ".i { color: #2f2115; }", ".j { color: #c9a25b80; } /* #c9a25c */", ".k { background:", "  linear-gradient(#c9a25d, #c9a25e); }", ".l { color: #A8382E; }", ".m { color: #c9a25f; }"].join("\n");
+  const read = k => vars[k] || css, all = new Set(css.split("\n").map((l, i) => i + 1)), F = "web/src/css/a.css";
+  const bad = R.checkHex(new Map([[F, all], ["web/src/a.js", all]]), new Set(["#c9a25f"]), read);
+  assert.deepStrictEqual(bad.map(b => b.split("：")[0]), [1, 6, 8, 9].map(n => F + ":" + n), bad.join("｜")); // 藍的旁邊沒有接近的變數、錢和好壞的顏色不建議、以前就用過的都不擋
+  assert.ok(/var\(--paper, #f3e6c4\)/.test(bad[0]) && /沒有寫原因/.test(bad[1]) && /改用 var\(--gold\)/.test(bad[2]) && /裡是這個顏色/.test(bad[3]), bad.join("｜"));
+  assert.strictEqual(R.checkHex(new Map([[F, new Set([2])]]), new Set(), read).length, 0, "只看新加的行");
+}
 { // 18. 檔案最外層不能放建好的元素（12-23，放到新的地方會從舊的地方消失）
   const src = { "web/src/a.js": "const TABS = [[\"n\", h(\"b\", null, \"字\")]];\nexport const ok = () => h(\"b\");\nconst fine = { a: x => btn(\"好\") };\nexport const I = icon(\"x\");\nfunction f() { const y = h(\"i\"); return y; }\nconst M = LIST.map(t => [t, h(\"b\", null, t)]);", "tools/b.js": "const Z = h(\"b\");" };
   const bad = R.checkShared(Object.keys(src), k => src[k]);
