@@ -36,7 +36,7 @@ export function choiceSpots(v, at = "", out = []) {
 // 檢查文字用：同壹份內容的每個版本（第壹份是預設，之後每份換壹個選項），都是平常的樣子（字串），原來的檢查直接能用。有記號的：第壹份是沒打的人看到的，之後放最長的字（字數照最長的算）
 const LONGEST = "阿綠阿藍阿黃", hasMark = v => (typeof v === "string" ? v.includes(PET_MARK) : !!v && typeof v === "object" && Object.values(v).some(hasMark));
 export function choiceVersions(v) {
-  const n = Math.max(hasMark(v) ? 1 : 0, ...choiceSpots(v).map(s => Object.keys(s.byChoice).filter(k => k !== "from").length)), fill = (s, i) => petFill(s, i < 0 ? "" : LONGEST), pick = (x, i) => {
+  const spots = choiceSpots(v), n = Math.max(hasMark(v) || spots.length ? 1 : 0, ...spots.map(s => Object.keys(s.byChoice).filter(k => k !== "from").length)), fill = (s, i) => petFill(s, i < 0 ? "" : LONGEST), pick = (x, i) => {
     if (isChoiceText(x)) { const ks = Object.keys(x.byChoice).filter(k => k !== "from"); return fill(i < 0 || !ks.length ? x.text : x.byChoice[ks[Math.min(i, ks.length - 1)]], i); }
     if (typeof x === "string") return fill(x, i);
     if (Array.isArray(x)) return x.map(y => pick(y, i)); if (!chObj(x)) return x; return Object.fromEntries(Object.keys(x).map(k => [k, pick(x[k], i)])); };

@@ -11,9 +11,9 @@ const BY = { text: "牠看著你。", byChoice: { from: "petName", named: "{petN
 
 T("打字：前後空白、看不見的字拿掉；空的、全是空白不收；最多 6 個字，表情符號算壹個", () => {
   assert.deepStrictEqual(J(G.petNameCheck("  小綠 ")), { ok: true, name: "小綠", reason: "" });
-  for (const x of ["", "   ", "　　", "\u200b\u200b", "\n\t", null, undefined]) assert.strictEqual(G.petNameCheck(x).reason, "empty", JSON.stringify(x));
+  for (const x of ["", "   ", "　　", "\u200b\u200b", "\u3164", "\u2800", "\u115f", "{}", "\n\t", null, undefined]) assert.strictEqual(G.petNameCheck(x).reason, "empty", JSON.stringify(x));
   assert.strictEqual(G.petNameCheck("壹二三四五六").ok, true); assert.strictEqual(G.petNameCheck("壹二三四五六七").reason, "long"); assert.strictEqual(G.petNameCheck("🐸🐸🐸🐸🐸🐸").ok, true);
-  assert.strictEqual(G.petNameCheck("<b>").name, "<b>"); assert.strictEqual(G.petNameCheck("小\n綠").name, "小綠");
+  assert.strictEqual(G.petNameCheck("<b>").name, "<b>"); assert.strictEqual(G.petNameCheck("小\n綠").name, "小綠"); assert.strictEqual(G.petNameCheck("\u202e小綠").name, "小綠"); assert.strictEqual(G.petNameCheck("{name}").name, "name");
 });
 T("只能打壹次；打壞的不會記；舊存檔沒有這壹欄也能打", () => {
   const P = {}; assert.strictEqual(G.petNameOf(P), ""); assert.strictEqual(G.petNameSet(P, "  ").ok, false); assert.ok(!("petName" in P));
@@ -36,14 +36,30 @@ T("哪天開始看內容：還沒到是 null，到了以後壹直都在", () => 
   assert.strictEqual(G.pickText({ petName: "小綠" }, G.petNameOpen(lib, "2027-08-01").after[0], lib.choice), "小綠抬起頭。"); assert.strictEqual(G.petNameOpen(G.storyLibrary(files({}, {})), "2028-01-01"), null); assert.strictEqual(G.petNameOpen(null, "2028-01-01"), null);
 });
 T("檢查：寫對的過，每個版本都攤得開，字數照最長的算；同壹天就能用", () => {
-  const f = files({ recap: BY, show: { text: "{petName}在門口。" } }); assert.deepStrictEqual(J(C.choiceShape(f, G)), { has: true, errors: [] }); const r = C.choiceRuns(f, G); assert.strictEqual(r.length, 2);
-  assert.deepStrictEqual(r.map(x => x["2027-W30/d3.json"].show.text.length), ["你的那隻在門口。".length, 6 + "在門口。".length]); assert.ok(!JSON.stringify(r).includes("{petName}")); assert.strictEqual(C.choiceShape(r[1], G).has, false, "攤開以後不能再攤壹次（會繞圈）");
+  const f = files({ recap: BY, show: { intro: "{petName}在門口。" } }); assert.deepStrictEqual(J(C.choiceShape(f, G)), { has: true, errors: [] }); const r = C.choiceRuns(f, G); assert.strictEqual(r.length, 2);
+  assert.deepStrictEqual(r.map(x => x["2027-W30/d3.json"].show.intro.length), ["你的那隻在門口。".length, 6 + "在門口。".length]); assert.ok(!JSON.stringify(r).includes("{petName}")); assert.strictEqual(C.choiceShape(r[1], G).has, false, "攤開以後不能再攤壹次（會繞圈）");
   assert.deepStrictEqual(C.choiceShape(files({}, { petName: OPEN, recap: BY }), G).errors, []); assert.strictEqual(C.choiceShape(files({}, {}), G).has, false);
 });
 T("檢查擋得住：太早、沒有開始那天、大家壹起看的地方、週的設定、備用內容、少了句子", () => {
   const err = f => C.choiceShape(f, G).errors.join("｜"), early = { "2027-W29/d7.json": { date: "2027-07-25", recap: "{petName}。" } };
   assert.match(err(Object.assign(files(), early)), /要到 2027-07-26 才能用/); assert.match(err(files({ recap: "{petName}。" }, {})), /還沒有哪壹?一?天寫 petName/); assert.match(err(files({ board: "{petName}。" })), /公佈欄/); assert.match(err(Object.assign(files(), { "2027-W30/week.json": { start: "2027-07-26", title: "t", question: "{petName}？" } })), /週的設定/);
   assert.match(err(Object.assign(files(), { "備用/常青1/d1.json": { recap: "{petName}。" } })), /備用/); assert.match(err(files({ recap: { text: "牠。", byChoice: { from: "petName" } } })), /少了「named」/); assert.match(err(files({ recap: { text: "牠。", byChoice: { from: "petName", yes: "a", named: "b" } } })), /「yes」不是/);
+});
+T("Discord 會原樣發出去的句子（usTalk、任務的 says）兩種寫法都擋", () => {
+  const err = f => C.choiceShape(f, G).errors.join("｜"); for (const s of ["{petName}。", BY]) { assert.match(err(files({ usTalk: s })), /usTalk：這裡不能.*Discord/); assert.match(err(files({ daily: [{ id: "x", giver: "yuga", says: s }] })), /says：這裡不能.*Discord/); }
+});
+T("別的地方本來就寫了壹模壹樣的「你的那隻…」：擋下來，不然那句也會被換", () => {
+  assert.match(C.choiceShape(files({ recap: "{petName}在門口。", books: [{ pages: ["你的那隻在門口。"] }] }), G).errors.join("｜"), /recap：.*壹?一?模一樣/); assert.deepStrictEqual(C.choiceShape(files({ recap: "{petName}在門口。", books: [{ pages: ["{petName}在門口。"] }] }), G).errors, []);
+});
+T("只能寫在真的會換字的地方：按鈕、任務、標題、線索從哪來都擋，兩種寫法壹樣", () => {
+  const err = f => C.choiceShape(f, G).errors.join("｜"), M = "{petName}在這裡。", scene = o => ({ scene: { id: "s-x", beats: [{ text: "門開了。" }, { ask: [Object.assign({ label: "點頭" }, o), { label: "搖頭" }], record: true }] } });
+  for (const bad of [scene({ label: "摸{petName}" }), { daily: [{ done: M }] }, { books: [{ title: M }] }, { understand: [{ from: M }] }, { adds: [{ hint: M }] }]) assert.match(err(files(bad)), /這裡不能寫 \{petName\}/, JSON.stringify(bad));
+  for (const ok of [scene({ again: M }), scene({ after: M }), { recap: M }, { show: { intro: M, works: [{ lines: [M] }] } }, { adds: [{ intro: M, lines: [M], choices: [{ success: { text: M }, fail: { text: M } }] }] }, { understand: [{ text: M, hint: M, keep: { text: M }, choice: { ask: M, yes: { after: M } } }] }]) assert.strictEqual(err(files(ok)), "", JSON.stringify(ok));
+  assert.match(err(files({ daily: [{ done: BY }] })), /不能照選過的換字/); assert.strictEqual(C.choiceShape(Object.assign(files(), { "2027-W30/week.json": { start: "2027-07-26", title: M } }), G).errors.length, 1);
+  assert.match(rd("web/src/rooms/cellar/crate_room.js"), /pickText\(P, room\.intro\)/);
+});
+T("只寫 from、忘了寫句子：說少了哪壹句，不會繞圈", () => {
+  const f = files({ recap: { text: "門開著。", byChoice: { from: "petName" } } }); assert.match(C.choiceShape(f, G).errors.join("｜"), /少了「named」/); for (const r of C.choiceRuns(f, G)) assert.strictEqual(C.choiceShape(r, G).has, false);
 });
 T("開始那天的欄位：字數、多的欄位、寫兩次、備用週", () => {
   const run = (p, spare, seen = {}) => { const out = []; C.petDay({ petName: p }, "d1", (w, m) => out.push(w + "：" + m), (w, s, max) => { if (typeof s !== "string" || !s.trim()) out.push(w + "：要有字"); else if ([...s].length > max) out.push(w + "：太長了"); }, spare, seen); return out.join("｜"); };

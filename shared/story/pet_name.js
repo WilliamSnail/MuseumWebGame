@@ -14,9 +14,9 @@ export const PET_NONE = "你的那隻";
 export const PET_MAX = 6;
 export const petNameOf = P => (P && typeof P.petName === "string" ? P.petName : "");
 export const petFill = (text, name) => (typeof text === "string" && text.includes(PET_MARK) ? text.split(PET_MARK).join(name || PET_NONE) : text);
-// 玩家打的字：換行、控制字元、看不見的字拿掉，前後空白去掉。回傳 { ok, name, reason }；reason：empty 空的（全是空白也算）、long 太長
+// 玩家打的字：換行、控制字元、看不見的字、改排字方向的字、大括號（跟內容的記號撞）拿掉，前後空白去掉。回傳 { ok, name, reason }；reason：empty 空的（全是空白也算）、long 太長
 export function petNameCheck(raw) {
-  const name = String(raw === undefined || raw === null ? "" : raw).replace(/[\p{Cc}\p{Zl}\p{Zp}\u200b\u2060\ufeff]/gu, "").replace(/\s+/gu, " ").trim();
+  const name = String(raw === undefined || raw === null ? "" : raw).replace(/[\p{Cc}\p{Zl}\p{Zp}\u00ad\u115f\u1160\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\u2800\u3164\ufeff\uffa0{}]/gu, "").replace(/\s+/gu, " ").trim();
   if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(name)) return { ok: false, name: "", reason: "empty" };
   return [...name].length > PET_MAX ? { ok: false, name, reason: "long" } : { ok: true, name, reason: "" };
 }
