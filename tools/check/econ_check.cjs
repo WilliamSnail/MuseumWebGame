@@ -57,8 +57,31 @@ function fxRules(K, L) {
   ];
 }
 
+// 旅客花的錢（來館＋買畫）跟已知世界每天成長比（決定 0229 第 8 條）。翊文 11-14 決定總額維持當時的數字、最多 1.2 倍；12-24 改成看平均和最多的一天（「照建議改」）：
+//  要讓旅客買得起一幅珍藏，單日上限壹定超過 1.2 倍，可是珍藏不是每天有。
+//  平均：超過 1.2 倍先警告（黃字，不擋 npm test），超過 1.5 倍才擋（同一天問翊文「超過 1.2 倍先警告、超過 1.5 倍才擋，可以嗎？」，他回「可以」）。最多的一天：超過 3 倍就擋。要再改先問翊文。
+//  這是最多會花到的，不是真的花了多少：來館花到上限、架上的畫館友一幅都沒買。
+//  平均從登記的畫算（最後 28 天），不寫死：珍藏有幾幅（一天最多算一幅，照底價；孤品旅客買不起，不算）＋架上的畫館友一幅都沒買、旅客照規則帶走的。
+//  g ＝ load() 的規則、works ＝ artData()、npcs ＝ content/npc。寫成函式，測試拿「每天一幅珍藏」餵它看擋不擋得住
+const NPC_ART_DAYS = 28, npcFiles = () => { const dir = require("path").join(__dirname, "../../content/npc"); return fs.readdirSync(dir).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(require("path").join(dir, f), "utf8"))); };
+function npcArtRules(g, works, npcs) {
+  const A = g.NUM.art, W1 = g.NUM.casino.world, S1 = g.NUM.casino.npcSpend, visit = S1.dayCap * (1 + S1.extPct / 100), up = W1.growBase;
+  const add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+  const list = Object.entries(works).map(([id, w]) => { const tier = g.casArtTier(w); return Object.assign({}, w, { id, tier, auction: !!w.auction || tier >= g.NUM.auction.minTier }); });
+  const last = list.map(w => w.date).sort().pop(), from = last ? add(last, 1 - NPC_ART_DAYS) : "";
+  const rare = list.filter(w => w.date >= from && w.tier >= g.NUM.auction.minTier && A.tiers[w.tier].base <= A.npcCollectorMax).length, rareDay = Math.min(1, rare / NPC_ART_DAYS) * A.tiers[g.NUM.auction.minTier].base;
+  let shelf = 0;
+  if (last) { const house = g.casHouseFix(g.casHouseNew(), from).house, book = g.casArtBookFix(null); house.world = W1.start || house.world; for (let i = 0; i < NPC_ART_DAYS; i++) for (const x of g.casArtNpcBuy(house, book, list, add(from, i), npcs, "econ")) shelf += x.price; }
+  const avg = visit + rareDay + shelf / NPC_ART_DAYS, max = visit + A.npcBuyDay;
+  return [
+    ["已知世界：旅客平均一天最多會花的（來館上限＋買畫）≤ 每天成長的 1.2 倍（超過先警告，超過 1.5 倍才擋；翊文 12-24）", avg <= up * 1.2, `來館 ${fmt(visit)} ＋ 珍藏 ${fmt(rareDay)}（最後 ${NPC_ART_DAYS} 天 ${rare} 幅）＋ 架上 ${fmt(shelf / NPC_ART_DAYS)}（館友都沒買）＝ ${fmt(avg)}；每天成長 ${fmt(up)}，是 ${Math.round(avg / up * 100) / 100} 倍`, avg > up * 1.5 ? "fail" : "warn"],
+    ["已知世界：旅客最多的一天（來館上限＋買畫合計上限）≤ 每天成長的 3 倍（翊文 12-24）", max <= up * 3, `來館 ${fmt(visit)} ＋ 買畫 ${fmt(A.npcBuyDay)} ＝ ${fmt(max)}，是 ${Math.round(max / up * 100) / 100} 倍`],
+    ["旅客買畫合計上限扣掉架上那邊最多會花的，拍賣還買得起一幅珍藏（收藏家的單筆上限）", A.npcBuyDay - g.casArtNpcShelfMax() >= A.npcCollectorMax && A.npcCollectorMax >= A.tiers[g.NUM.auction.minTier].base, `${fmt(A.npcBuyDay)} － 架上 ${fmt(g.casArtNpcShelfMax())} ≥ 單筆 ${fmt(A.npcCollectorMax)}`],
+  ];
+}
+
 // 規則面的全部檢查包成函式：只有「跑規則」才執行；--ledger 帳面模式不跑（省約 7 秒，test/tools/econ_check.test.cjs 會開 12 次帳面）
-const W = C.world, grow = W.growBase, npcDay = C.npcSpend.dayCap * (1 + C.npcSpend.extPct / 100), npcArt = N.auction.npcDay * (1 + N.auction.npcExtPct / 100); // 帳面也要用（W、npcDay），所以放在函式外面
+const W = C.world, grow = W.growBase, npcDay = C.npcSpend.dayCap * (1 + C.npcSpend.extPct / 100); // 帳面也要用（W、npcDay），所以放在函式外面
 function runRules() {
 // ---------- 規則面 ----------
 const round = 2 * C.stock.feePct + C.stock.holdPct; // 館外股票來回成本（%）：手續費 ×2 ＋ 持有成本
@@ -138,9 +161,9 @@ check("佩佩銀行跟賭場分開（決定 0130）：準備率 ＞ 0、集團�
 check("槓桿：全館壹天淨賺上限、部位上限有設", C.stockLev.profitCap > 0 && C.stockLev.posLimit > 0, `淨賺 ${fmt(C.stockLev.profitCap)}、部位 ${fmt(C.stockLev.posLimit)}`);
 
 // 已知世界的池子和各種流量
-check("已知世界：NPC 壹天花費上限（來館花錢＋買畫）≤ 池子每天成長（翊文 11-14 決定維持現在的數字：超過也只是上限，實際遠小於）", npcDay + npcArt <= grow || npcDay + npcArt <= grow * 1.2, `花錢 ${fmt(npcDay)} ＋ 買畫 ${fmt(npcArt)} ＝ ${fmt(npcDay + npcArt)}；每天成長 ${fmt(grow)}（容許到 1.2 倍；再大就紅字）`);
+for (const r of npcArtRules(G, require("../release/art_data.cjs").artData(), npcFiles())) check(...r);
 check("散客逛店：每家店每天平均 ≤ 店保底人數的 75%（npcBase×0.75，決定 0104）；NPC＋散客合計占店人數上限不變；散客門票＋店內花費上限 ≤ 已知世界每天成長的 40%（決定 0102）", C.npcSpend.crowd.shop.perStore <= S.npcBase * 0.75 && S.npcShareMax <= 50 && C.npcSpend.crowd.dayCap + C.npcSpend.crowd.shop.dayCap <= grow * 0.4, `每店 ${C.npcSpend.crowd.shop.perStore} ≤ ${S.npcBase * 0.75}；占店上限 ${S.npcShareMax}%；上限 ${fmt(C.npcSpend.crowd.dayCap)}＋${fmt(C.npcSpend.crowd.shop.dayCap)} ≤ ${fmt(grow * 0.4)}`);
-{ const EV = C.econEvent; check("劇情經濟事件：外資加成 ≤ 30%、凍結 ≤ 7 天、簽收窗口 ≤ 3 天且莊家壹天最多付超過準備金的 50%、提早還貸款 ≤ 20%（且還完仍在健康線以上）", Math.max(...EV.foreignPct) <= 30 && EV.freezeMax <= 7 && EV.windowMax <= 3 && EV.redeemPct <= 50 && Math.max(...EV.repayPct) <= 20 && C.health.low * 2 > 0, `外資 ＋${Math.max(...EV.foreignPct)}%、凍結 ${EV.freezeMax} 天、窗口 ${EV.windowMax} 天（莊家付 ${EV.redeemPct}%）、還貸款 ${Math.max(...EV.repayPct)}%；每週動錢的 ${EV.perWeek} 個`); check("劇情經濟事件：外資 NPC 買畫上限（含加成）仍 ≤ 已知世界每天成長（容許 1.2 倍，同 NPC 花費的規則）", (C.npcSpend.dayCap + N.auction.npcDay * (1 + Math.max(...EV.foreignPct) / 100)) * 1.2 <= grow * 1.6, `${fmt(C.npcSpend.dayCap * 1.2 + N.auction.npcDay * 1.2 * (1 + Math.max(...EV.foreignPct) / 100))} vs 成長 ${fmt(grow)}`, "warn"); }
+{ const EV = C.econEvent, foreignAuc = G.casArtNpcAucCap({ econ: { b: 1 } }, Math.max(...EV.foreignPct)), foreignDay = npcDay + G.casArtNpcShelfMax() + foreignAuc; check("劇情經濟事件：外資加成 ≤ 30%、凍結 ≤ 7 天、簽收窗口 ≤ 3 天且莊家壹天最多付超過準備金的 50%、提早還貸款 ≤ 20%（且還完仍在健康線以上）", Math.max(...EV.foreignPct) <= 30 && EV.freezeMax <= 7 && EV.windowMax <= 3 && EV.redeemPct <= 50 && Math.max(...EV.repayPct) <= 20 && C.health.low * 2 > 0, `外資 ＋${Math.max(...EV.foreignPct)}%、凍結 ${EV.freezeMax} 天、窗口 ${EV.windowMax} 天（莊家付 ${EV.redeemPct}%）、還貸款 ${Math.max(...EV.repayPct)}%；每週動錢的 ${EV.perWeek} 個`); check("劇情經濟事件：外資加成、景氣最好那天，旅客花的（來館＋架上＋拍賣）仍 ≤ 已知世界每天成長的 3 倍（同旅客最多的一天那條）", foreignDay <= grow * 3, `來館 ${fmt(npcDay)} ＋ 架上 ${fmt(G.casArtNpcShelfMax())} ＋ 拍賣 ${fmt(foreignAuc)} ＝ ${fmt(foreignDay)}；成長 ${fmt(grow)}`, "warn"); }
 check("掛畫加展廳評分：總加分上限不大、壹幅最多加的分 ≤ 上限；靈感每日上限擋得住；買最便宜的畫刷評分不划算（賣回只拿壹部分）", N.hallArt.cap <= 10 && Math.max(...N.hallArt.pts) <= N.hallArt.cap && N.visitorInspDay <= 100 && N.art.sellPct < 100, `上限 +${N.hallArt.cap} 分；稀有度加分 ${N.hallArt.pts.join("／")}；靈感每日上限 ${N.visitorInspDay}；評分 +5 最多讓每次到訪多 1 靈感（visitorStep ${N.visitorStep}）；最便宜的畫（${fmt(N.art.tiers[0].base)}）賣回只拿 ${N.art.sellPct}%，每加 0.5 分要放 ${fmt(N.art.tiers[0].base * (1 - N.art.sellPct / 100))} 的價差`);
 { const NC = C.npcCas; check("邀請 NPC 去賭場：全館壹天淨輸贏上限 ≤ 已知世界每天成長的 10%、壹位 NPC 壹天輸贏上限比例 ≤ 20%、壹注上限 ≤ 全館上限的 10%、壹位壹天答應次數有上限、壹桌的客人至少留壹個座位給館友（不能無限帶人去；11-17 翊文壹位館友最多帶 3 位）", NC.dayCap <= grow * 0.1 && Math.max(NC.lossPct, NC.winPct) <= 20 && NC.betMax <= NC.dayCap * 0.1 && NC.perNpcDay <= 5 && NC.tableMax <= C.seats - 1 && (NC.perHost || 1) <= NC.tableMax, `全館 ${fmt(NC.dayCap)} ≤ ${fmt(grow * 0.1)}；輸 ${NC.lossPct}%／贏 ${NC.winPct}%；壹注 ${fmt(NC.betMax)} ≤ ${fmt(NC.dayCap * 0.1)}；每位每天 ${NC.perNpcDay} 次、壹桌 ${NC.tableMax} 位（座位 ${C.seats}）、壹位館友帶 ${NC.perHost || 1} 位`); }
 check("展廳門票：玩家分紅池比例 ≤ 票的博物館資金份額（分紅是從博物館資金搬給玩家，池子永遠不會超過博物館資金收到的）", C.ticket.ownerPct <= C.npcSpend.ticketBudgetPct && C.ticket.firstPct <= 100, `分紅池 ${C.ticket.ownerPct}% ≤ 博物館資金份額 ${C.npcSpend.ticketBudgetPct}%；先領的拿剩下的 ${C.ticket.firstPct}%`);
@@ -295,7 +318,7 @@ function ledgerCli(f) {
   out.push(r.bad.length ? "\n異常：" : "\n沒有異常。"); r.bad.forEach(m => out.push("  ✗ " + m));
   return { status: r.bad.length ? 1 : 0, stdout: out.join("\n") + "\n" };
 }
-module.exports = { ledgerCli, copyRules, fxRules, fxaQuietRules };
+module.exports = { ledgerCli, copyRules, fxRules, fxaQuietRules, npcArtRules, npcFiles };
 const i = process.argv.indexOf("--ledger");
 if (require.main !== module) { /* 被測試 require：只給 ledgerCli，不跑規則 */ }
 else if (i >= 0) {

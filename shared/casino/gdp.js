@@ -4,7 +4,7 @@
 //  為什麼用「活動量」不用金額：拚經濟一次撥多少、21 點一把賺賠都是亂數，直接加金額，每週成長率的標準差有 34～59%，景氣指數等於擲硬幣
 //  （test/sim/casino/sim_gdp.cjs）。所以每項活動用「次數 × 固定的標準值」，運氣不算進去。
 //    GDP ＝ 消費 ＋ 投資 ＋ 政府支出 ＋ 淨出口
-//    消費 ＝ 餐車購買數 × foodAvg ＋ 21 點手數 × bjHand
+//    消費 ＝ 餐車購買數 × foodAvg ＋ 21 點手數 × bjHand ＋ 畫（館方第一次賣出的價錢＋轉手的手續費；最多占其他部分 artCapPct%，決定 0229）
 //    投資 ＝ max(0, 這段時間銀行存款的淨增加) × investPct%
 //    政府支出 ＝ 拚經濟成功次數 × econWin
 //    淨出口 ＝ 門票收入（館外進來的，三份加起來）－ 拚經濟失敗次數 × econSink（沉到海底的平均）
@@ -43,7 +43,9 @@ export function casGdpOf(diff0, pend, prevPend, prev = []) {
   const diff = Object.assign({}, diff0, { wflow: wfAll });
   const K = NUM.casino.gdp, a = (diff && diff.act) || {}, mint = (diff && diff.mint) || {}, hm = (diff && diff.houseMint) || {};
   const wf0 = (diff && diff.wflow) || {}, npcShop = -["npcFood", "npcBj", "npcJob", "npcCellar", "npcCraft", "bizTax"].reduce((s, k) => s + gdNz(wf0[k]), 0), npcTk = -(gdNz(wf0.npcTicketBudget) + gdNz(wf0.npcTicketMuseum) + gdNz(wf0.npcCrowdBudget) + gdNz(wf0.npcCrowdMuseum) + gdNz(wf0.entTax)); // NPC 來館花的錢（已知世界付，wflow 是負的）：店裡 ＝ 消費、門票 ＝ 淨出口
-  const C = gdNz(a.food) * K.foodAvg + gdNz(a.bjHands) * K.bjHand + Math.max(0, npcShop);
+  const C0 = gdNz(a.food) * K.foodAvg + gdNz(a.bjHands) * K.bjHand + Math.max(0, npcShop);
+  // 畫：館友跟館方買（act.artFirst）、館友在館方拍賣得標（flow.artAuction）、旅客買館方的（flow.npcArtBuy）算消費；轉手只有手續費（act.artFee）
+  const fl = (diff && diff.flow) || {}, art = gdNz(a.artFirst) + Math.max(0, gdNz(fl.artAuction)) + Math.max(0, gdNz(fl.npcArtBuy)) + gdNz(a.artFee);
   const wf = (diff && diff.wflow) || {}, net = (...ks) => ks.reduce((s, k) => s + gdNz(wf[k]), 0); // 已知世界的池子（規劃 2.12）：正＝錢進已知世界
   // 投資 ＝（銀行存款淨增加 ＋ 館方投資淨流出）× investPct ＋ 館友股票淨買 × stockPct（只算淨流入，當沖互相抵銷）
   // 股票、館方投資的錢 11-18 起記在海外帳（xflow，決定 0126），以前只讀已知世界帳（wflow）就一直是 0；用美金買賣的美股記在 act.usBuy／usSell
@@ -52,6 +54,7 @@ export function casGdpOf(diff0, pend, prevPend, prev = []) {
   const G = gdNz(a.econWin) * K.econWin;
   const ticket = gdNz(mint.ticket) + gdNz(hm.ticketBudget) + gdNz(hm.ticketMuseum) - net("ticket", "ticketBudget", "ticketMuseum") + Math.max(0, npcTk); // 門票：以前是 mint，已知世界有帳後是從池子付（wflow 負的）
   const NX = ticket - gdNz(a.econFail) * K.econSink;
+  const C = C0 + Math.min(art, Math.floor(Math.max(0, C0 + G + NX + otherI) * K.artCapPct / 100)); // 有上限：壹幅孤品推不動景氣
   // 股票最多算到「這段時間其他 GDP」的 stockCapPct %：有錢的一兩個人大買，推不了多少
   const stockNet = Math.max(0, [diff].concat(prev).reduce((t, d) => t + casGdpStockNet(d), 0)) / 7;
   const S = Math.min(Math.floor(stockNet * K.stockPct / 100), Math.floor(Math.max(0, C + G + NX + otherI) * K.stockCapPct / 100));
