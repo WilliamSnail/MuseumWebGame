@@ -1074,10 +1074,11 @@ function checkUnits(L, E, W, lw, ctx = {}) {
     if (typeof p.name !== "string" || !p.name.trim()) E(w, "name 要有字");
     if (!["L0", "L1", "L2", "L3", "L4"].includes(p.layer) || !layerIds.has(p.layer)) E(w, "layer 要是 world.layers 裡的 L0～L4");
     const u = M.units[(p.unit | 0) - 1];
-    if (!u) E(w, `unit「${p.unit}」不在 main.units 裡`);
+    if (p.unit === undefined && p.line) { if (typeof p.date !== "string" || !ISO_DATE.test(p.date)) E(w, "date 要是日期"); } // 普通的地方（自己有 line）不屬於哪一段
+    else if (!u) E(w, `unit「${p.unit}」不在 main.units 裡`);
     else if (typeof p.date !== "string" || !ISO_DATE.test(p.date) || !u.weeks.includes(G.isoWeek(p.date))) E(w, `date 要是這壹段（${u.weeks.join("、")}）裡的日期`);
     ["x", "y"].forEach(k => { if (typeof p[k] !== "number" || p[k] < 0 || p[k] > 100) E(w, `${k} 要是 0～100（百分比）`); });
-    asList(p.npc).forEach(n => { if (npcIds && !npcIds.has(n)) E(w, `npc「${n}」不在 content/npc/ 裡`); });
+    if (p.npc !== undefined) E(w, "誰在這裡寫在 content/map/旅客.json，計畫裡不要寫 npc");
   });
   Object.entries(isObj(L.weeks) ? L.weeks : {}).forEach(([k, rec]) => {
     if (!ISO_WEEK.test(k) || !isObj(rec)) return;
@@ -1098,7 +1099,6 @@ function checkMapFile(map, L, E, W, latest, ctx = {}) {
   if (map == null) return;
   if (map.__bad) { E(w0, `JSON 讀不出來（${map.__bad}）`); return; }
   if (!isObj(map) || map.version !== 1 || !Array.isArray(map.spots)) { E(w0, "要是 { version: 1, spots: [] }"); return; }
-  const npcIds = ctx.npcIds || diskIds(["content", "npc"]);
   const plan = new Map(asList(L && L.world && L.world.mapPlan && L.world.mapPlan.list).map(p => [p && p.id, p]));
   const beats = new Set(asList(L && L.revealBeats && L.revealBeats.list).map(b => b && b.id));
   const MARKS = /[\s，。、；：！？「」『』（）()\[\]【】《》…—,.;:!?"'·]/g;
@@ -1108,7 +1108,7 @@ function checkMapFile(map, L, E, W, latest, ctx = {}) {
   map.spots.forEach((s, i) => {
     const w = `${w0}.spots[${i}]`;
     if (!isObj(s)) { E(w, "要是物件"); return; }
-    Object.keys(s).forEach(k => { if (!["id", "name", "layer", "from", "x", "y", "icon", "line", "npc", "need", "source", "more", "short", "place", "read"].includes(k)) E(w, `不認得「${k}」（只能 id、name、layer、from、x、y、icon、line、npc、need、source、more、short、place、read）`); });
+    Object.keys(s).forEach(k => { if (!["id", "name", "layer", "from", "x", "y", "icon", "line", "need", "source", "more", "short", "place", "read"].includes(k)) E(w, `不認得「${k}」（只能 id、name、layer、from、x、y、icon、line、need、source、more、short、place、read）`); });
     if (!/^m-[a-z0-9-]+$/.test(s.id || "")) E(w, "id 要是 m-xxx"); else if (seen.has(s.id)) E(w, `id「${s.id}」重複`); seen.add(s.id);
     if (plan.size && !plan.has(s.id)) W(w, `「${s.id}」不在帳本 world.mapPlan（先在計畫裡加）`);
     if (typeof s.name !== "string" || !s.name.trim() || len(s.name) > 12) E(w, "name 要是 1～12 字");
@@ -1128,7 +1128,6 @@ function checkMapFile(map, L, E, W, latest, ctx = {}) {
       if (/[A-Za-z]/.test((s.line + s.name).replace(/B\d/g, ""))) E(w, "不要有英文字母");
       const t = s.line.replace(MARKS, ""); for (let i = 0; i + 6 <= t.length; i++) if (grams.has(t.slice(i, i + 6))) { E(w, `破梗：「${t.slice(i, i + 6)}」跟帳本謎底字句壹樣`); break; }
     });
-    asList(s.npc).forEach(n => { if (npcIds && !npcIds.has(n)) E(w, `npc「${n}」不在 content/npc/ 裡`); });
     if (s.need !== undefined && (typeof s.need !== "string" || !/^c-[a-z0-9]+(-[a-z0-9]+)*$/.test(s.need))) E(w, "need 要是線索 id（c-xxx）：拿到那條線索才亮字；不寫就是日期到了全亮");
     if (typeof s.source !== "string" || !s.source.trim()) E(w, "source 要寫這個點是哪個揭露（例如 2026-W47/b24）或哪壹週的哪件事");
     else { const m = /\/(b\d+)$/.exec(s.source); if (m && !beats.has(m[1])) E(w, `source「${s.source}」的 ${m[1]} 不在 revealBeats 裡`); }
@@ -1209,6 +1208,7 @@ function main() {
   const MAPF = path.join(ROOT, "content", "map", "館外.json");
   const r = checkContent({ files, bad, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null, settings: fs.existsSync(SETTINGS) ? readJSON(SETTINGS) : null, map: fs.existsSync(MAPF) ? readJSON(MAPF) : null, due: process.argv.includes("--due") });
   r.errors.push(...checkBundle());
+  r.errors.push(...require("../../check/map_people.cjs").check(ROOT, { banned: BANNED, latest: Object.values(files).map(f => (f && f.date) || "").sort().pop() })); // 地圖上的旅客
   r.errors.push(...shownRarityErrors(weeksAtBase(), files, require("./day_lib.cjs").writeDay()));
   { const N = require("../../check/npc_check.cjs"), nr = N.readNpc(); const nc = N.checkNpc({ npcs: nr.npcs, bad: nr.bad, banned: BANNED, ledger: fs.existsSync(LEDGER) ? readJSON(LEDGER) : null }); r.errors.push(...nc.errors); r.warnings.push(...nc.warnings); } // 館內 NPC（content/npc/，11-14）
   r.warnings.forEach(w => console.log("警告 " + w));

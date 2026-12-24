@@ -30,6 +30,16 @@ const inviteOk = (G, m, uid, id, at) => {
 const C = G => G.NUM.casino.npcCas;
 
 T("設定：機率、額度、打法的注都在 NUM.casino.npcCas，全館上限 > 0", G => { const c = C(G); assert.ok(c.on && c.perNpcDay > 0 && c.tableMax > 0 && c.dayCap > 0 && c.lossPct > 0 && c.winPct > 0 && c.betMax > 0); assert.ok(["careful", "basic", "bold", "wild"].every(k => c.bet[k] > 0)); });
+T("寫 casino.table: false 的旅客（小孩）不上牌桌：人在館裡也邀不到，硬邀也不行；拿掉那行就邀得到", G => {
+  const kids = LIST.filter(n => n.casino && n.casino.table === false).map(n => n.id); assert.ok(kids.includes("v-kid"), "糯糯不上牌桌（翊文 12-25）");
+  const open = LIST.map(n => (n.id === "v-kid" ? { ...n, casino: undefined } : n)); let seen = 0;
+  for (let d = 16; d <= 30; d++) for (const v of G.npcVisitsToday("2026-11-" + d, SEC, LIST, null).filter(x => x.id === "v-kid")) {
+    const day = "2026-11-" + d, at = G.npcDayStartMs(day) + (v.start + 5) * 60000, m = mk(G); m.ctx.day = day; m.ctx.house = G.casHouseFix(G.casHouseNew(), day).house;
+    assert.ok(!G.casTNpcWho(m.ctx, at).some(x => x.id === "v-kid")); assert.strictEqual(G.casTNpcInvite(m.t, m.ctx, "a", "v-kid", at).ok, false);
+    if (G.casTNpcWho({ ...m.ctx, npcList: open }, at).some(x => x.id === "v-kid")) seen++;
+  }
+  assert.ok(seen > 0, "沒有那一行的話是邀得到的，才算真的擋住");
+});
 T("好感度：邀請被答應 +1（旅客 id 在名單裡）、壹天壹次", G => {
   const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at);
   const e = m.wallets.a.npcRel[f.id]; assert.ok(e && e.xp === 1, JSON.stringify(e));

@@ -68,6 +68,8 @@ export function npcCasRoom(house, day, n) {
   const global = Math.abs(c.net) < C.dayCap, level = casHouseLevel(house) === "ok" && !casWorldLow(house, NUM.casino.world);
   return { lossLeft, winLeft, ok: !!C.on && per > 0 && level && global && lossLeft >= NUM.casino.minBet && winLeft > 0 };
 }
+// 這位上不上牌桌：檔案寫 casino: { table: false } 的不上（小孩，翊文 12-25：糯糯「不要好了」）。21 點和德州都走 npcCasInvitable，邀請名單看不到、硬邀也邀不動
+export const npcCasTable = n => !(n && ncBox(n.casino) && n.casino.table === false);
 // 現在在館裡（今天的行程窗口裡）、而且不在賭場、今天還能答應的 NPC：[{ id, name }]。劇情角色不在名單裡
 export function npcCasInvitable(house, day, nowMs, secret, list, counters) {
   const C = NUM.casino.npcCas, m = (nowMs - npcDayStartMs(day)) / 60000, away = npcCasAway(house, nowMs), c = npcCasFix(house, day), seen = new Set(), out = [];
@@ -75,7 +77,7 @@ export function npcCasInvitable(house, day, nowMs, secret, list, counters) {
   for (const v of npcVisitsToday(day, secret, list, counters)) {
     if (v.start > m || m >= v.end || seen.has(v.id) || away.has(v.id)) continue;
     const n = list.find(x => x && x.id === v.id);
-    if (!n || n.kind === "trace" || myBy(c, n.id).n >= C.perNpcDay || !npcCasRoom(house, day, n).ok) continue;
+    if (!n || n.kind === "trace" || !npcCasTable(n) || myBy(c, n.id).n >= C.perNpcDay || !npcCasRoom(house, day, n).ok) continue;
     seen.add(v.id); out.push({ id: n.id, name: n.name });
   }
   return out;
