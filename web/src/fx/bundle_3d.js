@@ -5,7 +5,7 @@
 //  字、按鈕、什麼時候叫，在 core/ui_bundle.js。東西的造型和動作在 things_3d.js。沒有在動就不畫；只能用 import() 載入。
 // ================================================================
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, DoubleSide, Group, Mesh, PlaneGeometry, ShadowMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
-import { canvasOf, easeOut, freeAll, hop, linear, texOf } from "./gl_stage.js";
+import { canvasOf, easeOut, freeAll, hop, linear, seeded, texOf } from "./gl_stage.js";
 import { mat, matsReady, roomLight } from "./gl_mats.js";
 import { glow, overlayScene, puffTex, sparks } from "./gl_props.js";
 import { c01, makeThing, span } from "./things_3d.js";
@@ -19,11 +19,13 @@ const smooth = t => t * t * (3 - 2 * t);
 // 綁好的樣子：離布的中間多遠（邊是 1、角是 1.41）→ 離軸多遠、多高。1 的地方綁著，再出去是四個角
 const TIED = [[0, 0, -0.72], [0.28, 0.52, -0.71], [0.46, 0.83, -0.48], [0.62, 0.9, -0.1], [0.76, 0.73, 0.28], [0.88, 0.4, 0.55], [1, 0.14, 0.72], [1.1, 0.3, 0.93], [1.25, 0.66, 1.12], [1.42, 1.02, 0.98]];
 const curve = (k, x) => { let i = 0; while (i < TIED.length - 2 && x > TIED[i + 1][0]) i++; const a = TIED[i], b = TIED[i + 1], w = b[0] - a[0], t = c01((x - a[0]) / w), s = j => { const p = TIED[Math.max(0, j - 1)], q = TIED[Math.min(TIED.length - 1, j + 1)]; return (q[k] - p[k]) / (q[0] - p[0]); }, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * w * s(i) + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * w * s(i + 1); };
-// 深藍的布，白線繡的小十字，邊上兩道線
+// 洗舊的藍布，米色線繡的小十字，邊上兩道線。中間（包起來的時候在底下）比較髒，邊邊磨得比較白，跟地下的舊木頭放在一起才像同壹個地方的東西
 const clothTex = () => texOf(canvasOf(768, 768, (c, n) => {
-  c.fillStyle = "#3a639a"; c.fillRect(0, 0, n, n); c.strokeStyle = "#e9dcbc"; c.lineCap = "round"; const gap = 48;
+  c.fillStyle = "#587089"; c.fillRect(0, 0, n, n); const r0 = seeded(1224), blot = (x, y, r, color, a) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, color); q.addColorStop(1, color + "00"); c.globalAlpha = a; c.fillStyle = q; c.fillRect(x - r, y - r, r * 2, r * 2); };
+  blot(n / 2, n / 2, n * 0.42, "#2e2a26", 0.38); for (let i = 0; i < 46; i++) blot(r0() * n, r0() * n, 30 + r0() * 90, r0() < 0.55 ? "#7d8580" : "#5a4632", 0.1 + r0() * 0.2); [[0.2, 0.32], [0.74, 0.22], [0.62, 0.8]].forEach(([x, y]) => blot(x * n, y * n, 62, "#6b4c2c", 0.42)); // 茶漬
+  c.globalAlpha = 1; c.strokeStyle = "#d3c4a0"; c.lineCap = "round"; const gap = 48;
   c.lineWidth = 3.4; c.globalAlpha = 0.72; for (let y = 72; y <= n - 72; y += gap) for (let x = 72; x <= n - 72; x += gap) { const big = ((x + y - 144) / gap) % 2 === 0, r = big ? 11 : 5; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x + r, y); c.moveTo(x, y - r); c.lineTo(x, y + r); c.stroke(); }
-  c.globalAlpha = 1; c.strokeStyle = "#c8953a"; c.lineWidth = 12; c.strokeRect(22, 22, n - 44, n - 44); c.strokeStyle = "#e9dcbc"; c.lineWidth = 3; c.setLineDash([12, 9]); c.strokeRect(40, 40, n - 80, n - 80);
+  c.globalAlpha = 1; c.strokeStyle = "#94703a"; c.lineWidth = 12; c.strokeRect(22, 22, n - 44, n - 44); c.strokeStyle = "#cbbb95"; c.lineWidth = 3; c.setLineDash([12, 9]); c.strokeRect(40, 40, n - 80, n - 80);
 }));
 function cloth() {
   const N = NA * NR + 1, tied = new Float32Array(N * 2), flat = new Float32Array(N * 2), ang = new Float32Array(N), far = new Float32Array(N), uv = new Float32Array(N * 2), pos = new Float32Array(N * 3), idx = [];
@@ -47,7 +49,7 @@ function cloth() {
 const twist = () => { const t = texOf(canvasOf(32, 32, c => { c.fillStyle = "#fff"; c.fillRect(0, 0, 32, 32); c.strokeStyle = "#8a7a5c"; c.lineWidth = 8; [-32, 0, 32].forEach(x => { c.beginPath(); c.moveTo(x - 8, 40); c.lineTo(x + 40, -8); c.stroke(); }); }), true); return t; };
 const coil = (geo, r, y) => { const p = geo.attributes.position, T = 0.044; for (let j = 0, n = 0; j <= 10; j++) for (let i = 0; i <= 48; i++, n++) { const u = i / 48 * Math.PI * 2, v = j / 10 * Math.PI * 2, w = r * (1 + 0.1 * y * Math.sin(u * 2 + 1)) + T * Math.cos(v); p.setXYZ(n, w * Math.cos(u), w * Math.sin(u), T * Math.sin(v)); } p.needsUpdate = true; }; // 圈變大，繩子還是壹樣粗；y：歪多少
 function rope() {
-  const g = new Group(), m = n => { const t = twist(); t.repeat.set(n, 2); return mat("linen", { color: "#d8b06a", map: t, repeat: [n, 2] }); }, put = (to, geo) => { const o = new Mesh(geo, m(geo.type === "TorusGeometry" ? 34 : 14)); to.add(o); return o; }, ring = new Group(), bow = new Group(), tube = (pts, r = 0.042) => new TubeGeometry(new CatmullRomCurve3(pts.map(p => new Vector3(...p))), 28, r, 8);
+  const g = new Group(), m = n => { const t = twist(); t.repeat.set(n, 2); return mat("linen", { color: "#b8935c", map: t, repeat: [n, 2] }); }, put = (to, geo) => { const o = new Mesh(geo, m(geo.type === "TorusGeometry" ? 34 : 14)); to.add(o); return o; }, ring = new Group(), bow = new Group(), tube = (pts, r = 0.042) => new TubeGeometry(new CatmullRomCurve3(pts.map(p => new Vector3(...p))), 28, r, 8);
   [-0.035, 0.045].forEach((y, i) => { const o = put(ring, new TorusGeometry(0.185, 0.044, 10, 48)); o.rotation.x = Math.PI / 2 + (i ? 0.1 : -0.06); o.position.y = y; });
   const loops = [-1, 1].map(d => { const o = new Group(); put(o, tube([[0, 0, 0], [d * 0.2, 0.15, 0.06], [d * 0.44, 0.13, 0.1], [d * 0.46, -0.03, 0.12], [d * 0.24, -0.06, 0.08], [0, 0, 0.02]])); bow.add(o); return o; });
   const tails = [-1, 1].map(d => { const o = new Group(); put(o, tube([[0, 0, 0.02], [d * 0.12, -0.12, 0.14], [d * 0.2, -0.34, 0.3], [d * 0.32, -0.52, 0.42]])); const end = put(o, new SphereGeometry(0.066, 12, 10)); end.position.set(d * 0.32, -0.53, 0.42); bow.add(o); return o; });
