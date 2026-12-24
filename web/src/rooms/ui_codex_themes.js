@@ -36,14 +36,13 @@ export function codexThemeView({ toggle, show, peek, claim }) {
   };
   const card = p => {
     const ready = p.full && !p.claimed, fold = !ready && (p.claimed || p.locks.length > 0), opened = !fold || !!open[p.id];
-    const state = p.claimed ? "✓ 領過了" : p.locks.length ? `要先解開：${p.locks.join("、")}` : "";
+    const state = p.claimed ? "✓ 領過了" : p.locks.length ? `要先解開：${p.locks.join("、")}` : p.rare ? "要稀有以上" : "";
     const title = [h("b", null, p.name), h("span", { class: "cxt-n" }, `${p.n}／${p.looks.length}`), state ? h("small", { class: "cxt-s" }, state) : null];
     const left = p.looks.filter(l => !l.done); // 只差一兩隻：直接寫缺哪隻，不用一格格點
     const lack = !fold && left.length > 0 && left.length <= 2 ? `還差 ${left.length} 隻：${left.map(l => [l.pick.心情, l.pick.顏色, l.pick.帽子 === "沒有" ? "不戴帽" : l.pick.帽子, l.pick.姿勢].join("・")).join("、")}` : "";
     let box = null;
     const hd = fold ? h("button", { type: "button", class: "cxt-h", "aria-expanded": String(opened), onClick: () => { open[p.id] = !open[p.id]; box.replaceWith(card(p)); } }, title) : h("div", { class: "cxt-h" }, title);
     box = h("div", { class: `cxt-card${ready ? " ready" : ""}${fold ? " fold" : ""}` }, hd,
-      opened && p.rare ? h("small", { class: "cxt-s" }, "要稀有以上") : null,
       opened ? h("div", { class: "cxt-g", html: p.looks.map(cell).join("") }) : null,
       lack ? h("small", { class: "cxt-s" }, lack) : null,
       ready ? btn(`領獎：${themePrize()}`, () => claim(p.id), "primary cxt-claim") : null);
@@ -58,7 +57,7 @@ export function codexThemeView({ toggle, show, peek, claim }) {
     peek(b, again);
   });
   const el = h("div", { class: "cxw cxt" },
-    h("div", { class: "cxw-n" }, h("div", { class: "cxw-num" }, h("b", null, `主題 ${done}`, h("small", null, `／${CODEX_THEMES.length}`)), h("small", { class: "cxt-rule" }, `一頁${themePrize()}・全領拿「策展助理」`)), toggle), list);
+    h("div", { class: "cxw-n" }, h("div", { class: "cxw-num" }, h("b", null, `主題 ${done}`, h("small", null, `／${CODEX_THEMES.length}`)), h("small", { class: "cxt-rule" }, `壹頁${themePrize()}・全領拿`, h("span", { class: "cxt-nw" }, "「策展助理」"))), toggle), list);
   const start = () => { const f = $(".cxw-c.own", list) || $(".cxw-c", list); if (f) { f.classList.add("sel"); show(shownPick(lookOf(f.dataset.id))); } };
   return { el, start };
 }
