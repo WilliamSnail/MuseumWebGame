@@ -10,6 +10,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
 import { capItems } from "../../../shared/social/caps.js";
 import { grantLimited, limitedBox } from "../../../shared/social/signin.js";
+import { hatAdd } from "../../../shared/social/hatcraft.js";
 import { showEvents, ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, celebrate, h, note } from "./ui_dom.js"; import { hitShow } from "../rooms/gallery/auction_hit.js"; import { ART_HOOKS, fakeHit } from "../rooms/ui_art.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
 import { pickJob } from "../rooms/ui_rooms_play.js";
@@ -21,6 +22,7 @@ import { TASK_ICON, ptsPanel, taskCard } from "../panels/ui_tasks.js";
 // 假伺服器的網址可以用中文頁籤名：#casino:餐車、#bank:財報
 const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 大禮包: "gift", 拚經濟: "econ", 我的: "mine" };
 const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "flow", 股票: "stock", 存款: "save", 借款: "loan", 館債: "bond", 跟單: "copy", 基金: "copy", 外匯: "fx", 外資帳戶: "fxa" };
+const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick, res); }; // 假的收藏：帽子先放一頂在手上，不然做出來沒有戴（決定 0231）
 (function () {
   const want = decodeURIComponent((location.hash || "").slice(1));
   if (!want) return;
@@ -35,11 +37,11 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     CATS.forEach(c => partOf(c).options.forEach(o => { if (!o.forbidden && !o.mix && o.limited !== "show" && o.limited !== "week" && !P.unlocked[c].includes(o.name) && o.name !== "皇冠" && o.name !== "斯拉夫蹲") P.unlocked[c].push(o.name); }));
     P.unlockCount = 8;
     capItems().forEach((c, i) => { if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); // 九頂鴨舌帽：壹半有材料，壹半用完了
-    for (let i = 0; i < 150; i++) finishMake(P, codexPick(Math.floor(RNG() * BASE_TOTAL)), { natural: 1 + Math.floor(RNG() * 99) });
+    for (let i = 0; i < 150; i++) make(codexPick(Math.floor(RNG() * BASE_TOTAL)), { natural: 1 + Math.floor(RNG() * 99) });
     const legend = { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" };
-    finishMake(P, legend, { natural: 2 });
-    finishMake(P, { 稀有度: "普通", 心情: "俄國8+9", 顏色: "黑", 帽子: "棒球帽", 姿勢: "坐著" }, { natural: 9 });
-    finishMake(P, { 稀有度: "普通", 心情: "生氣", 顏色: "黃", 帽子: "沒有", 姿勢: "站著" }, { natural: 100 });
+    make(legend, { natural: 2 });
+    make({ 稀有度: "普通", 心情: "俄國8+9", 顏色: "黑", 帽子: "棒球帽", 姿勢: "坐著" }, { natural: 9 });
+    make({ 稀有度: "普通", 心情: "生氣", 顏色: "黃", 帽子: "沒有", 姿勢: "站著" }, { natural: 100 });
     const its = collectionItems("pepe");
     its.slice(0, 5).forEach((it, i) => placeInHall(P, i, it));
     const pk = pillowKeyOf({ 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" }, "p:" + its[0].key); P.pillows[pk] = 1;
@@ -108,7 +110,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     if (screen === "crate" && arg === "last") { UI.crateShow = "board"; go("crate", {}, { action: false }); for (let i = 0; i < 100 && (!window.__board || window.__board.busy); i++) await new Promise(r => setTimeout(r, 200)); const b = window.__board, s = b && structuredClone(b.s), f = s && s.units.find(u => u.side === "foe" && !u.minion), p = s ? s.units.filter(u => u.kind === "pepe") : []; if (!f || !p[1]) return; Object.assign(s, { mode: "turn", round: 2, rallyN: 2 }); s.players[0].crib = 30; Object.assign(p[0], { x: f.x, y: f.y + 1 }); p[1].guard = true; Object.assign(f, { known: true, calmed: true, rooted: true }); b.s = s; b.pick(p[0].id); return; }
     // #crate:caps 選隊員，隊裡戴九頂鴨舌帽的前三頂（:caps3、:caps6 從第幾頂開始）；:capsgo、:capsgo3 直接進場
     const capAt = screen === "crate" && /^caps(go)?(\d?)$/.exec(arg || "");
-    if (capAt) { const team = capItems().slice(+capAt[2] || 0).slice(0, 3).map(c => finishMake(P, { 稀有度: "稀有", 心情: "開心", 顏色: "橘", 帽子: c.opt, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team)); }
+    if (capAt) { const team = capItems().slice(+capAt[2] || 0).slice(0, 3).map(c => make({ 稀有度: "稀有", 心情: "開心", 顏色: "橘", 帽子: c.opt, 姿勢: "站著" }, { natural: 60 }).key); localStorage.setItem("pm4_crate_team", JSON.stringify(team)); }
     // #crate:lend 找人那張單子有館友的佩佩可以借；:lent 已經借了壹隻站在位子上；:lentgo 帶著牠進場（決定 0224）
     if (screen === "crate" && /^len(d|t|tgo)$/.test(arg || "")) {
       const mk = o => pepeKey(Object.assign({ 稀有度: "稀有", 心情: "傷心", 顏色: "藍", 帽子: "皇冠", 姿勢: "站著" }, o)), at = nowMs(), w = (nick, key, d) => ({ nick, key, at: at - d * 86400000 });
@@ -123,7 +125,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     applyBodyState();
     if (screen === "title") { setP(null); go("title", {}, { action: false }); return; }
     if (screen === "titlehover") { setP(null); go("title", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".t-actions .btn")].pop().dispatchEvent(new MouseEvent("mouseenter")), 300); return; }
-    if (screen === "reveal") { go("reveal", { res: finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }, { natural: 1 }) }, { action: false }); return; }
+    if (screen === "reveal") { go("reveal", { res: make({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }, { natural: 1 }) }, { action: false }); return; }
     if (screen === "roll") { go("reveal", { pick: Object.assign({}, legend), roll: { total: 7, faces: [0, 7] } }, { action: false }); return; }
     if (screen === "focus") { go("gallery", {}, { action: false }); setTimeout(() => focusExhibit(exhibitById(extra || "strange")), 300); return; }
     if (screen === "ending") { go("ending", { id: arg || "curator" }, { action: false }); return; }
@@ -187,7 +189,7 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
     if (screen === "hall" && /^(theme|light|week|friend)$/.test(arg || "")) {
       const hats = ["漁夫帽", "皇冠", "巫師帽", "毛帽", "高禮帽"].filter(n => partOf("帽子").options.some(o => o.name === n)), moods = ["開心", "傷心", "生氣"], cols = ["綠", "紅", "黃", "黑"];
       if (arg === "light") import("../rooms/hall/hall_lights.js").then(x => { x.themeTurn(null, "demo"); go("hall", {}, { action: false }); });
-      if (arg === "theme" || arg === "light") for (let i = 0; i < P.hall.length; i++) { const r = finishMake(P, { 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
+      if (arg === "theme" || arg === "light") for (let i = 0; i < P.hall.length; i++) { const r = make({ 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
       const slots = P.hall.filter(Boolean).slice(0, 5).map(s => ({ kind: s.kind, key: s.key })).concat([null]);
       const view = { slots, art: ["d1", "d2"].map((id, i) => ({ id, title: ["歪頭的佩佩", "窗邊的黃昏"][i], tier: 2, tierName: "珍藏" })), score: 58, theme: "hats", deco: null, frame: null, posters: [], report: null, souvenirs: [], title: { name: "牌桌常客" }, pass: { gear: [], have: 57, total: 640, best: 3, signins: 12, badges: 9 } };
       const data = { open: true, owner: { id: "dev-a", nick: "小明" }, view, likes: 12, mine: { liked: false, noted: "" }, first: true, gain: 2, notes: [{ text: "帽子展好整齊，偷學壹下。", nick: "小華", day: "2026-12-22" }, { text: "第三隻是怎麼做出來的？", nick: "阿文", day: "2026-12-21" }, { text: "路過，按讚。", nick: "小美", day: "2026-12-20" }] };
