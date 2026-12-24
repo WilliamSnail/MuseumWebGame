@@ -48,7 +48,7 @@
       },
       "news": "阿包在多出來的那格放了小麵包。",
       "ties": [
-        "m-count"
+        "m-name"
       ],
       "route": {
         "food": 4,
