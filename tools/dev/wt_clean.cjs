@@ -153,7 +153,7 @@ function farPlan(list, { inUse = new Set(), heads = new Set(), now = Date.now(),
 }
 // 帶著看到的版本號刪：這中間有人又推了，GitHub 會拒絕
 const dropFar = (b, cwd = ROOT) => git(["push", "-q", `--force-with-lease=refs/heads/${b.name}:${b.tip}`, "origin", `:refs/heads/${b.name}`], cwd).status === 0;
-const prRefs = (now = Date.now()) => rows(git(["for-each-ref", "--format=%(refname)\t%(objectname)", "refs/remotes/pr"], ROOT)).map(l => { const [ref, tip] = l.split("\t"); return { ref, tip, ms: movedAt(ref.replace("refs/remotes/pr/", ""), "remotes/pr") }; }).filter(x => now - x.ms > RECENT_MS);
+const prRefs = (now = Date.now()) => rows(git(["for-each-ref", "--format=%(refname)\t%(objectname)", "refs/remotes/pr"], ROOT)).map(l => { const [ref, tip] = l.split("\t"); return { ref, tip, ms: movedAt(ref.slice("refs/remotes/pr/".length), "remotes/pr") }; }).filter(x => now - x.ms > RECENT_MS);
 const farText = l => (l.length ? `GitHub 上沒有人在用、要人決定的 ${l.length} 個（只列出來，不會刪）：\n` + l.map(b => `  ${new Date(b.ms).toISOString().slice(5, 10)} ${b.name}｜${b.say}（${b.why}${prs().shut[b.name] ? `，PR ${prs().shut[b.name]} 關掉沒併` : ""}）`).join("\n") : "GitHub 上沒有人在用、要人決定的：沒有");
 const branchesInUse = snap => new Set([...snap.trees.values()].map(t => t.branch).filter(Boolean));
 // 超過 7 天沒動、還沒併的分支，和有東西沒提交的副本：只列出來，不刪（12-24，要不要留由總 session 整批問翊文）
