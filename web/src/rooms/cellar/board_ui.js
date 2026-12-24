@@ -83,7 +83,7 @@ export async function openCrateBoard(host, o) {
   const waysNow = () => o.scene.ways.map((w, i) => ({ w, k: w.kind === "find" ? "use" : w.kind, shut: s.ways[i].shut })).filter(({ w, shut }) => !w.hide || (bdThing(s, w.need) || {}).seen || shut);
   // 牠動起來以後，最上面換成牠的下壹步，三種過法收進壹顆鈕：按了打開紙條。第壹次輪到你的時候自己打開壹次，走壹步就收
   const waysOn = () => !$.say.hidden && $.say.classList.contains("ways"), waysUse = () => s.mode === "turn" && !s.over && !s.settled && !s.roam && waysNow().length > 1;
-  const waysMark = () => $.ways.setAttribute("aria-expanded", String(waysOn())), waysList = () => $.info.offsetHeight > 0; // 電腦右邊已經壹直列著怎麼讓牠安靜（crate-info）：不放鈕、不自己打開，同樣的字不出現兩次
+  const waysMark = () => $.ways.setAttribute("aria-expanded", String(waysOn())), waysList = () => $.info.offsetHeight > 0 || (innerWidth >= 900 && innerHeight > 630 && !($.swap.hidden && $.hat.hidden)); // 電腦右邊壹直列著怎麼讓牠安靜（crate-info）：不放鈕、不自己打開，同樣的字不出現兩次。還能換道具的時候清單先讓位，牠壹動就回來，也算有（630 跟 crate.css 收掉清單的高度壹樣）
   function waysBtn() { $.ways.hidden = !waysUse() || waysList(); $.ways.textContent = fill(X.ways.btn, { n: waysNow().length }); }
   function waysCard() {
     const how = k => CELLAR_HOW.ways.find(x => x[0] === k)[2]; const u = bdGet(s, YOU), r = $.stage.getBoundingClientRect(), low = !u || view.at(u.x, u.y)[1] > r.top + r.height / 2; say(" ", X.ways.head, low); $.say.classList.add("know", "ways"); // 手機：你站在下半邊就貼上緣，站在上半邊就貼下緣，不蓋到你和你旁邊的牠
