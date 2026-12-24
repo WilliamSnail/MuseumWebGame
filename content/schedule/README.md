@@ -16,7 +16,7 @@
 > **【2026-W48～W53 以帳本 `extend` 為準（翊文 11-22）】**
 > 1. **不用「揭露週、回聲週、大揭曉週」的舊節奏**。帳本有 `extend.weeks.<這週>` 的週都一樣，2027 年的《有人》也是。
 > 2. 每天照 `npm run day:brief` 印的寫：這週的故事、昨天留的、今天的事、今天收不收線。週一另外看 `npm run day:plan` 的「延伸世界」那段。
-> 3. 收線那天寫 `understand`：`layer` 必填，理智代價的 `san`、`successAside`、`failAside` 從 `cost.understand` 抄；帳本寫了「最多扣到剩幾點」就加 `sanFloor`（12-18，格式見 content/README.md）。
+> 3. 收線那天寫 `understand`：`day:brief`「今天收線」印的那整條原樣抄（理智、最多扣到剩幾點、線索、拿到的東西都在裡面；`day:check` 會比）。沒印到的欄位才自己補，格式見 content/README.md。
 > 4. 八個謎全部在這六週收完（`mysteries[].closeBy`）；全館投票（12-12～12-15，12-16 公布）看 `extend.vote`、`extend.endings`。
 > 5. 不確定時以 `extend` 為準，不要自己照舊段落補。
 > 6. 分三版的日子（12-16、12-17）已經過了，之後都寫一版（決定 0195）。

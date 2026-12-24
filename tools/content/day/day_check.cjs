@@ -71,8 +71,13 @@ function extendIssues({ p, day, ledger }) {
   if (p.weekday === 7) {
     const ids = new Set(asList(day.understand).map(u => u && u.id)), dir = path.dirname(path.join(ROOT, String(f || "")));
     for (let i = 1; i < 7; i++) { try { asList(JSON.parse(fs.readFileSync(path.join(dir, `d${i}.json`), "utf8")).understand).forEach(u => u && ids.add(u.id)); } catch (e) { /* 那天沒有檔 */ } }
-    asList(X.closes).forEach(mid => { if (!ids.has("u-" + mid)) E.push(`${f}：這週收 ${mid}，這週的 understand 要有壹條 id 是「u-${mid}」（收線的讀懂 id 固定這樣寫；館友證靠它）`); });
+    const own = X.cost && X.cost.understand && X.cost.understand.id; // 同一個謎以前看懂過一次，第二次在 id 後面加 -2（12-24）
+    asList(X.closes).forEach(mid => { if (!ids.has("u-" + mid) && !(String(own).startsWith(`u-${mid}-`) && ids.has(own))) E.push(`${f}：這週收 ${mid}，這週的 understand 要有壹條 id 是「u-${mid}」（收線的讀懂 id 固定這樣寫；館友證靠它）`); });
   }
+  // 收線的讀懂：帳本寫了最多扣到剩幾點、拿到什麼，那天的檔要一樣（12-24：單子沒印，差點漏掉）
+  const cu = X.cost && X.cost.day === "d" + p.weekday && X.cost.understand, got = cu && asList(day.understand).find(u => u && u.id === cu.id);
+  if (got && cu.sanFloor !== undefined && got.sanFloor !== cu.sanFloor) E.push(`${f}：讀懂 ${cu.id} 要寫 sanFloor: ${cu.sanFloor}（最多扣到剩幾點，照帳本 extend.weeks.${p.week}.cost.understand）`);
+  if (got && cu.keep && cu.keep.on && JSON.stringify(got.keep) !== JSON.stringify(cu.keep)) E.push(`${f}：讀懂 ${cu.id} 的 keep 要照帳本抄：${JSON.stringify(cu.keep)}`);
   return E;
 }
 

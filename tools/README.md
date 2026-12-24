@@ -46,7 +46,7 @@
 | **這件事做過沒**：路線圖有沒有很像的一行、最近的日誌有沒有做過（`npm run wt`、`doc:new` 會自己印；日誌做完、那行沒動，合併前擋） | `node tools/dev/road_match.cjs "要做什麼"` |
 | **文件的數字**：寫在 `NUM.名字` 旁邊的數字跟程式一樣、`npm run wt` 的例子收得下 | `node tools/check/doc_nums.cjs` |
 | **規劃做到哪**：狀態只寫在規劃開頭一行，索引自動填；寫「還沒做」的要在 `docs/未來更新.md` 找得到（npm test 會擋） | `node tools/content/plan_index.cjs` |
-| 寫日誌、決定：時間、版本、號碼、索引都自動；寫決定要交代 `outdated`（哪些說法不能再出現），操作、規則文件還寫著就擋 | `npm run doc:new -- spec.json`（格式看 `tools/content/new_doc.cjs` 開頭） |
+| 寫日誌、決定：時間、版本、號碼、索引都自動；寫決定要交代 `outdated`（哪些說法不能再出現），操作、規則文件還寫著就擋 | `npm run doc:new -- spec.json`（格式看 `tools/content/new_doc.cjs` 開頭。原因寫 `why`，不加引號；翊文或 Yuga 的原話才放 `said`，會加引號，一字不改） |
 | 日誌標題寫錯：很接近的改成範本的寫法，「還沒做、要注意」「給下一個人」漏了補「- 沒有」；只動這個分支的日誌 | `npm run log:fix`（`ship` 跑測試前會先跑，格式還是不對就先停，11-22） |
 | **畫面重做完，把舊樣式拿掉**：給 class 名字（結尾 `*` 是開頭一樣的都算），先 `--dry` 看清單；程式還在用的它不刪 | `node tools/dev/css_drop.cjs --class 舊名-*,另一個 --keep 例外 --dry` |
 | 一次改很多檔：找不到或不只一處會丟錯 | `require("./tools/dev/edit_lib.cjs")` 的 `editor` |
