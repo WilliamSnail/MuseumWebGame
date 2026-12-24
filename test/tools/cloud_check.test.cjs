@@ -73,5 +73,12 @@ assert.throws(() => plan("別的"), /其中一個/);
   n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error(dark); }, keep), /沒有畫出來/); assert.strictEqual(n, 2, "只重開一次");
   n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error("連不上"); }, keep), /連不上/); assert.strictEqual(n, 1, "別的錯不重開");
   assert.deepStrictEqual([require("../../tools/check/cloud_check.cjs").odd(["reach", "--screens", "crate", "--dry"]), require("../../tools/check/cloud_check.cjs").odd(["ui", "--photos", "x"])], [["--dry"], []], "不認得的選項要擋");
+  { // iPhone：挑哪一支、量到的有沒有問題
+    const I = require("../../tools/check/iphone_shot.cjs"), d = (name, udid) => ({ name, udid, isAvailable: true }), got = I.pick({ devices: { "com.apple.CoreSimulator.SimRuntime.iOS-26-2": [d("iPhone 17e", "舊")], "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [d("iPhone 17e", "新"), d("iPhone 17 Pro", "x"), d("iPhone 17 Pro Max", "大")] } });
+    assert.deepStrictEqual(got.map(p => p.udid), ["新", "大"], "挑最新系統的小手機和大手機");
+    const good = { drawn: true, room: "codex", vh: 699, bar: { bottom: 699, miss: [] }, wide: 0, side: 0, back: 0, gl: "GPU", canvas: 0 };
+    assert.deepStrictEqual(I.judge(good), []);
+    for (const [bad, re] of [[{ bar: { bottom: 740, miss: [] } }, /看得到的範圍外面/], [{ bar: { bottom: 699, miss: ["任務"] } }, /按不到：任務/], [{ side: 9 }, /歪了/], [{ back: 40 }, /捲回最上面/], [{ gl: false }, /開不了立體/], [{ room: "title" }, /停在標題/], [{ need3d: true }, /沒有畫出來/], [{ drawn: false, nofile: "館門打不開" }, /館門打不開/]]) assert.ok(I.judge({ ...good, ...bad }).some(x => re.test(x)), String(re));
+  }
   console.log("cloud_check ok");
 })().catch(e => { console.error(e); process.exit(1); });

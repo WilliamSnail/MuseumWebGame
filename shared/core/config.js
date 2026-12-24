@@ -277,6 +277,7 @@ export const NUM = {
   injureDays: 2,            // 在地下收藏庫受傷的佩佩，幾天後自己好
   repairCost: 3, healCost: 2, // 修復台：修失敗作、治受傷的佩佩
   codexPage: { insp: 12, cloth: 2 }, // 圖鑑的一小頁（心情×顏色 20 格）全亮給一次（docs/規劃/玩法/圖鑑室重新規劃.md〈零〉）
+  codexTheme: { insp: 6, cloth: 1 }, // 圖鑑主題頁湊滿壹頁（8 格，甲是 20 格給 12、2）
   lockDoor: { tries: 3, papers: 3, solve: 2, hinted: 1, pry: 1, door: 8 }, // 星盤鎖和銅門（shared/cellar/ring_lock.js、copper_door.js）：一天三次、三張紙片開一次門；靈感：解開 2、用過提示 1、硬撬 1、開門 8（一週最多 22）
   cellarRepeatInsp: 1,      // 已經過關的房間再過一次只給 1 靈感
   idleBook: 15,             // 讀過《佩佩起源考》後，在圖書館什麼都不做幾秒，續集會出現（11-08 翊文說等了沒反應：20 → 15，並且等的時候書會越來越亮）
@@ -869,6 +870,11 @@ export const LIMITED_ITEMS = [
   { id: "week-pillowWeek", kind: "part", cat: "帽子", opt: "小枕頭髮夾", from: "week", theme: "pillowWeek" },
   { id: "week-gopnikWeek", kind: "part", cat: "帽子", opt: "金瓜子項鍊", from: "week", theme: "gopnikWeek" },
   // 地下守門（CELLAR_FOES 的 boss）第壹次打贏掉壹件（11-22，美術統籌 11-22 選的品項）：foe 是怪物 id；只好看，不進每週全簽到、不進兌換所，不影響任何數值
+  // 圖鑑收滿（12-24）：同一種心情的 4 小頁全亮送一個（mood 是哪種心情；logic_base.js 的 codexDecoPay）。開心、生氣是展台，傷心、俄國8+9 是畫的框
+  { id: "mood-happy", kind: "deco", slot: "stand", from: "album", mood: "開心" },
+  { id: "mood-angry", kind: "deco", slot: "stand", from: "album", mood: "生氣" },
+  { id: "mood-sad", kind: "deco", slot: "art", from: "album", mood: "傷心" },
+  { id: "mood-gopnik", kind: "deco", slot: "art", from: "album", mood: "俄國8+9" },
   { id: "foe-f1g", kind: "part", cat: "帽子", opt: "紙箱頂", from: "foe", foe: "f1g" },
   { id: "foe-f2g", kind: "part", cat: "帽子", opt: "白布頭罩", from: "foe", foe: "f2g" },
   { id: "foe-f3g", kind: "deco", slot: "frame", from: "foe", foe: "f3g" },
