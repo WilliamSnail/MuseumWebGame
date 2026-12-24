@@ -8,6 +8,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { CAS_ART, casArtBuy, casArtSecret, casArtSell, casArtShelfPrice, casArtTier, casArtView } from "../shared/casino/art.js";
+import { casArtNpcBuy } from "../shared/casino/art_npc.js";
 import { casArtBookAdd, casArtBookFix, casArtBookMay, casArtCatalog } from "../shared/casino/art_book.js";
 import { hashStr } from "../shared/core/logic_base.js";
 import { twSecret } from "../stock/tw.js";
@@ -58,10 +59,31 @@ export const actArt = (ctx, d, lib = ART_WORKS) => {
   return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day, book, ctx.uid) });
 };
 
+// 旅客帶走架上到期的畫：每天第一次有人摸到的時候做一次（莊家和名冊同一個交易）
+export async function artNpcShelf() {
+  const t = now(), day = taipeiDay(t);
+  const seen = await db().doc("casinoHouse/main").get(), a = seen.exists ? casHouseFix(parse(seen), day).house.artNpc : null;
+  if (a && a.day === day) return;
+  const secret = await twSecret();
+  casArtSecret(secret);
+  await db().runTransaction(async tx => {
+    const [hs, bs] = await Promise.all([tx.get(db().doc("casinoHouse/main")), tx.get(db().doc(BOOK_PATH))]);
+    if (!hs.exists) return;
+    const house = casHouseFix(parse(hs), day).house, book = casArtBookFix(parse(bs)), had = house.artNpc && house.artNpc.day;
+    if (had === day) return;
+    const bought = casArtNpcBuy(house, book, shelfWorksAll(day), day, NPC_LIST, secret);
+    const put2 = (ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
+    put2(db().doc("casinoHouse/main"), house);
+    if (bought.length) put2(db().doc(BOOK_PATH), book);
+  });
+}
+const npcShelfSafe = async () => { try { await artNpcShelf(); } catch (e) { console.error("旅客帶走架上的畫失敗", e && e.message); } };
+
 export const art = onCall(async req => {
   const me = await needMember(req);
   const d = req.data || {}, act = String(d.act || "");
   if (act === "quote") { // 只讀：不建錢包、不寫東西
+    await npcShelfSafe();
     const day = taipeiDay(now());
     const [ws, hs, ss, bs] = await Promise.all([db().doc(`casinoWallets/${me.uid}`).get(), db().doc("casinoHouse/main").get(), db().doc(`saves/${me.uid}`).get(), db().doc(BOOK_PATH).get()]);
     const S = parse(ss), P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
@@ -70,6 +92,7 @@ export const art = onCall(async req => {
     return { ok: true, chips: w.chips, art: P ? casArtView(w, house, P, shelfWorks(day), day, casArtBookFix(parse(bs)), me.uid) : null };
   }
   if (act === "catalog") { // 館藏名冊（只讀）：展出過的畫、現在在誰手上。還沒展出的不送出去（shelfWorksAll 只給日期到了的）
+    await npcShelfSafe();
     const day = taipeiDay(now());
     const [hs, bs, as] = await Promise.all([db().doc("casinoHouse/main").get(), db().doc(BOOK_PATH).get(), db().doc("casinoAuction/main").get()]);
     const house = casHouseFix(parse(hs), day).house;

@@ -266,7 +266,9 @@ export const NUM = {
     ageFastPct: 0.85, ageFastDays: 14, ageUpPct: 0.04, ageCapPct: 15, moodPct: 1, demandPct: 0.2, demandCapPct: 2, sellPct: 90,
     // 畫也有風險（規劃 2.10c，翊文 11-14 選 E）：每幅畫每天自己小小地隨機動（walkSd %，累計夾在 ±walkCap %），另外每天每幅有 hoaxPct% 的機率「贗品疑雲」：價格壹次掉 hoaxMin～hoaxMax %（不回來）。
     // 前壹天（hoaxHintDays 天）先放線索，想避險的可以先賣回。種子含伺服器祕密（casArtSecret）。
-    walkSd: 0.4, walkCap: 20, hoaxPct: 0.1, hoaxMin: 10, hoaxMax: 30, hoaxHintDays: 1, perDay: 2, sellPerDay: 3, holdMax: 20, shelfDays: 7, unit: 1000,
+    walkSd: 0.4, walkCap: 20, hoaxPct: 0.1, hoaxMin: 10, hoaxMax: 30, hoaxHintDays: 1, perDay: 2, sellPerDay: 3, holdMax: 20,
+    // 旅客帶走架上的畫（決定 0229 第八題，shared/casino/art_npc.js）：全館一天幾幅、過期幾天內還帶、收藏家單筆上限、一位最多拿幾幅、一個集團一年最多花它的錢的幾 %
+    npcShelfPerDay: 2, npcLateDays: 3, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5, shelfDays: 7, unit: 1000,
     sellQuotaPct: 5, sellQuotaBase: 5000000, heldPct: 60,
     // 再看收藏的畫（規劃 2.10b，翊文 11-14）：壹幅壹天壹次靈感（跟今日特展同壹件共用）；全部收藏壹天合計 viewInspDay；稀有度（尋常、少見、珍藏、孤品）加的靈感；超過上限只剩文字
     viewInspDay: 6, viewRarityBonus: [0, 0, 1, 2] },
