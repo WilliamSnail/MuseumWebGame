@@ -1,6 +1,6 @@
 // 引用的文件路徑要存在（翊文 11-29：docs 重整後，引用不存在的路徑要擋）
 // 掃 git 追蹤的文字檔，找「docs/….md」和「content/….md」這種路徑，檔案不存在就報。
-// 維護日誌、決定紀錄是歷史，裡面引用的舊路徑只印警告（npm test 不擋）；其他地方的壞路徑報錯。
+// 維護日誌、決定紀錄是歷史，裡面引用的舊路徑只印警告；其他地方的壞路徑，npm test 會擋。
 // 12-23 加（翊文：「會一直過期的文件要怎麼處理」）：還在用的文件裡，寫到的東西都要是真的
 //   程式的路徑（`shared/…`、`tools/…`）、指令（npm run 什麼）、「`某支檔` 的 `某個名字`」那支檔裡真的有、引用的決定沒有整篇被取代（有的話同一行要寫新的那篇）
 //   規劃開頭的狀態是「已上線」「停掉」的就是歷史，不查（狀態怎麼寫看 doc_shape.cjs）
@@ -61,7 +61,7 @@ function realFacts() {
   const docs = Object.fromEntries(files.filter(f => /\.md$/.test(f) && !OLD_DOC.test(f)).map(f => [f, read(f)]));
   return facts(docs, { files, npm: new Set(Object.keys(JSON.parse(read("package.json")).scripts).concat(Object.keys(JSON.parse(read("functions/package.json")).scripts || {}))), read, replaced: replacedOf(pick(/^docs\/決定\/\d{4}-/)) });
 }
-module.exports = { REF, refsIn, scan, facts, replacedOf, OLD_DOC };
+module.exports = { REF, refsIn, scan, facts, replacedOf, OLD_DOC, DONE, headOf };
 if (require.main === module) {
   const { errors, warnings } = scan(); errors.push(...realFacts());
   if (process.argv.includes("--all")) warnings.forEach(x => console.log("警告 " + x));

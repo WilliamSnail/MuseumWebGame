@@ -365,7 +365,7 @@ export const NUM = {
     stampAllBonus: 2,       // 5 個每週任務全做完，再多拿幾枚（週章不會過期，之後兌換所用）
     skillBook: "1D3",       // 技能書：用了技能加幾點
     skillCap: 80,           // 技能書最多加到幾
-    dailyMinutes: 12,       // 3 個每日任務加起來最多幾分鐘（照 STORY_TASKS 每種的估計時間算）
+    dailyMinutes: 12,       // 拿滿 pts.dayCap 分最慢幾分鐘（舊制的天是 3 個任務加起來），照 STORY_TASKS 每種的估計時間算
     dayBudget: { insp: 22, mood: 10, items: 1, skills: 1 },      // 一天全部拿到的上限：3 個每日任務＋全做完的那份＋那天的書＋那天加的房間＋今日特展（skills：幾間房間給技能成長，決定 0032）
     weekTaskBudget: { insp: 60, mood: 20, items: 3, skills: 1 }, // 5 個每週任務＋全做完的那份＋本週異狀的房間
     // 每日任務活躍積分（決定 0146，翊文 11-20）：每個每日任務有積分（STORY_TASKS 的 pts）；壹天最多算 dayCap 分，壹週累計到里程碑領獎。
@@ -406,10 +406,10 @@ export const NUM = {
   },
   // 第 4 版（11-09，決定 0041）：限時活動（規則 shared/story/events.js，內容寫在 content/weeks/<週>/week.json 的 events）。數字都等翊文看
   events: {
-    coopBoost: { mult: 1.5, extraTurns: 1 }, // 合作地下收藏庫：記號對上、猜對、搬回來的靈感 ×1.5；活動中那天多 1 趟有獎勵（P.coopDay 上限 +1，不疊加）
+    coopBoost: { mult: 1.5, extraTurns: 1 }, // 跟館友一起走完地下，多拿的那份靈感 ×mult（shared/cellar/pay.js）。extraTurns 是舊合作的，現在沒有畫面用到
     casinoBoost: { extraPacks: 1 },          // 賭場：活動時間內，第一次進賭場多 1 包免費大禮包（每場活動每人一次；等翊文）
     trialBoost: { mult: 1.5 },               // 試煉房間：過關的技能成長 ×1.5（一間一週還是只拿一次）
-    cellarChips: { min: 800000, max: 1200000, step: 10000, chance: 0.7 }, // 地下撿籌碼（翊文 11-12：「地下室拿到的籌碼多100萬左右」）：活動時間內撿到的那次，另外多 min～max（伺服器擲）。單人、多人走完房間都算；活動中撿到的機率改成 chance（翊文 11-12：「今天機率升高到70%」），壹天幾次照舊（NUM.casino.cellarFind）
+    cellarChips: { min: 800000, max: 1200000, step: 10000, chance: 0.7 }, // 地下撿籌碼（翊文 11-12：「地下室拿到的籌碼多100萬左右」）：活動時間內撿到的那次，另外多 min～max（伺服器擲）。單人、多人過一場撈到的都算；活動中撈到的機率至少 chance（翊文 11-12：「今天機率升高到70%」），一天幾次照舊（NUM.casino.sea）
     window: { from: "20:00", to: "23:30", since: "2026-11-27" }, // 翊文 11-27「以後限時活動可以改成8點到11:30嗎」：since 那天起每場都是 20:00～23:30（eventProblems 會擋）
     perWeek: 3,             // 一週最多排幾場（週一排程挑 1～2 場，其他給臨時加的）
     earliest: "05:00",      // 活動最早幾點開始（05:00 換日，不跨日）
