@@ -13,6 +13,7 @@
 //     "ai": "Claude Opus 5.6（Claude Code）",                登記過就可以不寫（npm run team -- --me 名字 --ai 模型）；都沒有會擋，不猜
 //     "fun": "審查 6 分，改了…" 或 "不適用：只改工具",      新功能、平衡改到 shared／web 要寫（log_check 擋，docs/操作/好不好玩審查.md）
 //     "pit": "docs/規則/介面開發問題筆記.md 第三節" 或 "沒有新的，原因",   修正、伺服器、改了樣式要寫（log_proof 擋）。先把坑寫進那份筆記；哪種寫哪份看 docs/規則/踩過的坑.md 開頭
+//     "docs": ["docs/規則/架構.md"] 或 "不用改：查了 架構.md、檔案表.md，只換了內部寫法",   改了程式要寫（log_proof 擋）：這次改到哪幾份說明，沒改要寫查了哪幾份、原因
 //     "decision": { "title": "活動開跑通知", "who": "翊文", "why": ["為什麼"], "said": ["原話"], "body": "## 決定\n\n1. …", "outdated": ["橫拿"], "replaces": "0043" }   可以不寫
 //       outdated：這個決定以後，哪些說法不能再出現在文件裡（正規式也行；沒有就寫 []）。會記進 tools/check/old_words.json，操作、規則文件還寫著就擋。
 //       replaces：整篇取代哪一篇（可以不寫）。會把舊的那篇標成被取代，列出誰還在引用舊的
@@ -47,6 +48,7 @@ function nextDecision(names) {
   return String(max + 1).padStart(4, "0");
 }
 const safeName = s => String(s).replace(/[\\/:*?"<>|\s]+/g, "");
+const docLine = d => { const a = arr(d); return !a.length ? [] : /^不用改/.test(a[0]) ? ["文件不用改：" + a.join("、").replace(/^不用改[：:]?\s*/, "")] : ["文件改了：" + a.join("、")]; };
 function logText(s, now, version) {
   if (!TYPES.includes(s.type)) throw new Error(`類型要是 ${TYPES.join("、")}`);
   if (!s.topic) throw new Error("要有 topic");
@@ -70,7 +72,7 @@ ${reasons(s)}
 
 ## 改了什麼
 
-${list(s.changed, "（見範圍）")}
+${list([...arr(s.changed), ...docLine(s.docs)], "（見範圍）")}
 
 ## 怎麼確認的
 

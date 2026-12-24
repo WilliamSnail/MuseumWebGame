@@ -57,63 +57,6 @@ body.reduce-motion .cas-card, body.reduce-motion .cas-hand.shaky .cas-card { ani
 .cas-bet { flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 6px; border: 1px solid #C8A25A; background: #FBF7EA; color: #1B1B1B; font-size: 1rem; font-family: Georgia, var(--serif); }
 .cas-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .cas-relief { color: #FFE9B0; }
-/* Yuga Bot 銀行（決定 0064；翊文 11-10：「像銀行一點」）：深藍底、金色細框、存摺式的明細 */
-.cas-bank { margin: 2px 0; border-radius: 10px; overflow: hidden; color: #EEF1F6;
-  background: linear-gradient(160deg, #1D2B45 0%, #142036 60%, #0F192B 100%);
-  box-shadow: inset 0 0 0 1px rgba(214,178,94,.75), inset 0 0 0 3px rgba(20,32,54,1), inset 0 0 0 4px rgba(214,178,94,.35), 0 4px 14px rgba(0,0,0,.35); }
-.cas-bank.debt { background: linear-gradient(160deg, #3E1A1A 0%, #2A1212 100%); }
-.bk-head { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: linear-gradient(90deg, rgba(214,178,94,.22), rgba(214,178,94,.04)); border-bottom: 1px solid rgba(214,178,94,.45); }
-.bk-seal { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-family: Georgia, serif; font-weight: 700; color: #1D2B45;
-  background: radial-gradient(circle at 35% 30%, #FFF1C2, #D6B25E 60%, #9A7A30); box-shadow: 0 0 0 2px rgba(214,178,94,.35); }
-.bk-name { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; }
-.bk-name b { font-family: var(--serif); font-size: 1.0625rem; letter-spacing: .12em; color: #F3DFA6; white-space: nowrap; }
-.bk-name small { font-size: .75rem; letter-spacing: .1em; color: #A9B4C8; white-space: nowrap; }
-.bk-state { flex: none; padding: 2px 10px; border-radius: 999px; font-size: .75rem; letter-spacing: .08em; border: 1px solid currentColor; }
-.bk-state.good { color: #9FD8B0; } .bk-state.open { color: #F3DFA6; } .bk-state.bad { color: #FF9C8A; background: rgba(255,120,100,.12); }
-/* 借款、存款頁籤（11-13 Yuga Bot 銀行的活存、定存） */
-.bk-tabs { display: flex; gap: 0; border-top: 1px solid rgba(214,178,94,.22); }
-.bk-tab { flex: 1; min-height: 34px; border: 0; background: rgba(0,0,0,.18); color: #A9B4C8; font: inherit; font-size: .875rem; letter-spacing: .12em; cursor: pointer; border-bottom: 2px solid transparent; }
-.bk-tab.on { color: #F2D58A; background: rgba(214,178,94,.12); border-bottom-color: #D6B25E; }
-.bk-tab:hover:not(.on) { color: #E8EDF6; }
-@media (max-width: 480px) {
-  .bk-save .bk-book th, .bk-save .bk-book td { padding: 5px 6px; white-space: nowrap; }
-  .bk-save .bk-fig small { white-space: normal; } /* 「明天約 +N」手機直拿要看得到（測試 11-13） */
-  .cas-bank .btn, .cas-bank .btn.small, .cas-bank .bk-book .btn, .bk-tab { min-height: 44px; } /* 手機上按鈕至少 44px（測試 11-13） */
-}
-/* 收成壹條（11-13）：Y 印章、行名和兩個數字、展開、去銀行 */
-.cas-bank.slim { display: flex; align-items: center; gap: 10px; padding: 8px 12px; flex-wrap: wrap; }
-.cas-bank.slim .bk-seal { flex: none; } .bk-open-n { display: none; }
-.bk-slim-t { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; }
-.bk-slim-t b { color: #F3DFA6; font-size: .9375rem; letter-spacing: .08em; }
-.bk-slim-t small { color: #C9D1DE; font-size: .75rem; font-variant-numeric: tabular-nums; }
-.bk-fold { display: flex; justify-content: flex-end; gap: 6px; padding: 6px 12px; border-top: 1px solid rgba(214,178,94,.22); }
-.bk-bond { border-top: 2px solid rgba(214,178,94,.45); }
-.bk-bond-sub { font-size: .75rem; color: #A9B4C8; }
-.bk-rule { margin: 0; padding: 8px 14px; font-size: .75rem; line-height: 1.6; color: #A9B4C8; border-top: 1px solid rgba(214,178,94,.22); }
-.bk-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.bk-fig { display: flex; flex-direction: column; gap: 1px; padding: 8px 14px; min-width: 0; }
-.bk-fig + .bk-fig { border-left: 1px solid rgba(214,178,94,.22); }
-.bk-fig-l { font-size: .75rem; letter-spacing: .14em; color: #A9B4C8; }
-.bk-fig b { font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; color: #FFFFFF; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-.bk-fig small { font-size: .75rem; color: #C9D1DE; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bk-act { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 8px 14px; border-top: 1px solid rgba(214,178,94,.22); background: rgba(0,0,0,.15); }
-.bk-act-l { font-size: .8125rem; letter-spacing: .14em; color: #A9B4C8; }
-.bk-act-b { display: flex; flex-wrap: wrap; gap: 6px; }
-.bk-why { margin: 0; font-size: .875rem; color: #F3DFA6; }
-.bk-book { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; background: #F6F1E3; color: #26324A; }
-.bk-book th { padding: 5px 10px; text-align: left; font-weight: 400; font-size: .75rem; letter-spacing: .12em; color: #6B7894; background: #E9E1CB; border-bottom: 1px solid #C9B98F; }
-.bk-book td { padding: 5px 10px; border-bottom: 1px dashed #D3C7A6; }
-.bk-book td:last-child, .bk-book th:last-child { text-align: right; }
-.bk-book tr.today td { color: #A32F1E; }
-.bk-book .btn { min-height: 30px; padding: 0 12px; }
-.bk-book .btn:not(:disabled) { background: #1D2B45; color: #F3DFA6; border-color: #D6B25E; }
-.bk-book .btn:disabled { opacity: .45; }
-.bk-soon { color: #6B7894; font-size: .75rem; white-space: nowrap; }
-@media (max-width: 600px) {
-  .bk-fig { padding: 6px 10px; } .bk-fig b { font-size: 1.0625rem; }
-  .bk-name small { display: none; }
-}
-
 /* 清單：餐車、換小獎、成就、財產 */
 .cas-menu, .cas-list, .cas-packs, .cas-odds { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .cas-menu li, .cas-list li, .cas-packs li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.24); border: 1px solid rgba(231,200,120,.25); }
@@ -356,7 +299,6 @@ body.reduce-motion .live-dot { animation: none; }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 
 /* 在地下室工作的參觀者（決定 0064 第二部分，ui_work.js） */
-.bk-work { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 8px 14px; border-top: 1px solid rgba(214,178,94,.22); background: rgba(160,60,40,.22); font-size: .875rem; color: #FFD9CC; }
 .work-card { max-width: 520px; }
 .work-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
 .work-who { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--parch-line, rgba(110,80,32,.35)); background: rgba(255,255,255,.4); }
@@ -382,29 +324,7 @@ body.reduce-motion .live-dot { animation: none; }
   .nb-frame.nb-casino { width: min(1280px, 100%); }
   .cas-row { flex-direction: row; align-items: stretch; gap: 14px; }
   .cas-row > .cas-body { flex: 1; min-width: 0; }
-  .cas-row > .cas-bank { order: 0; flex: 0 0 320px; align-self: flex-start; max-height: 100%; overflow-y: auto; margin: 6px 0 0; }
-  .cas-row .bk-name small { display: none; }
-  .cas-row .bk-figs { grid-template-columns: 1fr; }
-  .cas-row .bk-fig + .bk-fig { border-left: 0; border-top: 1px solid rgba(214,178,94,.22); }
-  .cas-row .bk-fig { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding: 6px 14px; }
-  .cas-row .bk-fig-l { flex: 0 0 100%; }
-  .cas-row .bk-act { flex-direction: column; align-items: stretch; }
-  .cas-row .bk-act-b { display: grid; grid-template-columns: 1fr 1fr; }
-  .cas-row .bk-act-b .btn.primary { grid-column: 1 / -1; }
-  .cas-row .bk-book { font-size: .78rem; }
-  .cas-row .bk-book th, .cas-row .bk-book td { padding: 4px 6px; }
-  .cas-row .bk-book th:nth-child(2), .cas-row .bk-book td:nth-child(2) { display: none; } /* 窄：本金那欄藏起來，看應還本息就好 */
-  .cas-row .bk-work { flex-direction: column; align-items: stretch; }
 }
-
-/* 賭場銀行的頁籤和按鈕做成看得出能按（翊文 11-13：「借款跟存款可以明顯一點嗎，有點看不到像是按鈕」）：
-   頁籤有金邊、有底色，選中的是金色；金額按鈕有金邊、淺藍底、粗體；主要按鈕本來就是金色。跟新的銀行廳（css/rooms/bank/bank.css）同一套 */
-.bk-tabs { gap: 6px; padding: 8px 10px 0; border-top: 1px solid rgba(214, 178, 94, .22); }
-.bk-tab { border: 1px solid #D6B25E; border-bottom: 0; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: #C9D1DE; font-weight: 700; letter-spacing: .1em; box-shadow: 0 -1px 0 rgba(255, 255, 255, .12) inset; }
-.bk-tab.on { background: linear-gradient(180deg, #F0D995, #D6B25E 60%, #B8923E); color: #1D2B45; border-bottom-color: transparent; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); }
-.bk-tab:hover:not(.on) { color: #FFFFFF; filter: brightness(1.15); }
-.cas-bank .bk-act-b .btn:not(.primary) { background: linear-gradient(180deg, #2A3C5E, #1D2B45); color: #F3DFA6; border: 1px solid #D6B25E; font-weight: 700; box-shadow: 0 1px 0 rgba(255, 255, 255, .15) inset, 0 2px 4px rgba(0, 0, 0, .35); }
-.cas-bank .bk-act-b .btn:not(.primary):hover:not(:disabled) { filter: brightness(1.2); }
 
 /* 賭場手機：「發牌」要在第一屏（測試 session 11-13：375×740 直拿在 y=774、740×375 橫拿在 396，都差一點點）
    做法：分頁列不折行、橫向滑；荷官說話框收矮；規則和頁尾的小字收起來。沒有在瀏覽器量（賭場要伺服器的錢包，開發預覽打不開），請測試 session 複測 */
@@ -463,11 +383,6 @@ body.reduce-motion .live-dot { animation: none; }
   .nb-casino .nb-tabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 2px; overflow: visible; flex-wrap: initial; }
   .nb-casino .nb-tab { min-height: 36px; min-width: 0; padding: 0 1px; border-width: 6px; border-image-width: 6px 10px; font-size: .75rem; letter-spacing: 0; white-space: nowrap; }
   .nb-casino .nb-tab svg, .nb-casino .nb-tab .ic { display: none; }
-  .cas-bank.slim { padding: 4px 8px; gap: 6px; flex-wrap: nowrap; }
-  .cas-bank.slim .bk-seal { display: none; }
-  .cas-bank.slim .bk-slim-t { min-width: 0; flex: 1 1 auto; }
-  .cas-bank.slim .bk-slim-t small { display: none; }
-  .cas-bank .btn, .cas-bank .btn.small { min-height: 36px; padding: 0 10px; }
   .nb-casino .cas-felt { gap: 6px; padding: 8px 10px; min-height: 0; }
   .nb-casino .cas-hand { min-height: 56px; gap: 5px; }
   .nb-casino .cas-card { width: 40px; height: 56px; }
@@ -482,9 +397,6 @@ body.reduce-motion .live-dot { animation: none; }
   .nb-casino .nb-tabs { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; overflow: visible; margin-bottom: 3px; }
   .nb-casino .nb-tab { min-width: 0; min-height: 30px; padding: 0 1px; border-width: 5px; border-image-width: 5px 8px; font-size: .6875rem; letter-spacing: 0; white-space: nowrap; }
   .nb-casino .nb-tab svg, .nb-casino .nb-tab .ic { display: none; }
-  .cas-bank.slim { padding: 2px 8px; flex-wrap: nowrap; }
-  .cas-bank.slim .bk-slim-t small { display: none; }
-  .cas-bank .btn, .cas-bank .btn.small { min-height: 30px; padding: 0 10px; }
 }
 
 /* 邀館內的旅客同桌（11-14，ui_casino_table.js）：座位頭上的泡泡、NPC 小標、邀請的小窗 */
@@ -517,8 +429,7 @@ body.reduce-motion .cas-bub { animation: none; }
 .cas-side > .cas-mp .cas-acts { margin: 0; }
 @media (min-width: 1000px) and (min-height: 600px) {
   .cas-side { display: flex; flex-direction: column; gap: 12px; flex: 0 0 clamp(260px, 26vw, 320px); align-self: flex-start; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; margin: 6px 0 0; min-height: 0; }
-  .cas-side > .cas-bank { margin: 0; max-height: none; overflow: visible; }
-  .cas-side .cas-bank.slim .bk-slim-t { flex: 1 0 calc(100% - 50px); } /* 名字自己壹排，「展開」「去銀行」並排在下面 */
+  .cas-side > .cas-bank { margin: 0; max-height: none; }
   .cas-side > .cas-mp { display: block; padding: 14px 16px; }
   .cas-side > .cas-mp h3 { margin: 0 0 6px; }
   .cas-side > .cas-mp .cas-note, .cas-side > .cas-mp .cas-hint { display: block; }
@@ -529,18 +440,7 @@ body.reduce-motion .cas-bub { animation: none; }
 /* 已帶幾位旅客（翊文 11-17：壹位館友最多 3 位）：靠右的小字，帶滿了變紅；視窗是淺色底，字要深 */
 .cas-ni-cnt { margin-left: auto; font-style: normal; font-size: .85rem; font-weight: 600; color: #5E4718; }
 .cas-ni-cnt.full { color: #8C3A2A; }
-/* 借款自己輸入（11-15）：快速按鈕下面壹排，輸入框＋借＋要還多少 */
-.bk-act-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex-basis: 100%; }
-.cas-bank .bk-in { flex: 0 1 240px; min-width: 0; min-height: 36px; border: 1px solid #D6B25E; }
-.bk-in-hint { font-size: .8125rem; color: #CFE3C2; }
-.bk-in-hint.bad { color: #F2A38C; }
 .work-bank { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(214,178,94,.35); } /* 欠款視窗的出口（11-15）：先去銀行找還款專員 */
-
-/* 簡易銀行：輸入欄在前，快選按鈕縮小放後面（11-16，翊文：「以手動輸入為主」） */
-.cas-bank .bk-act .bk-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; opacity: .9; }
-.cas-bank .bk-act .bk-quick > small { color: var(--paper-soft, #D8C59A); font-size: var(--type-tiny, .6875rem); }
-.cas-bank .bk-act .bk-quick .btn { min-height: 32px; padding: 2px 8px; font-size: var(--type-small, .75rem); }
-.cas-bank .bk-in-hint.bad { color: #E08A6A; }
 
 /* 賭場、同桌賭桌右欄的「我的帳戶」（11-16，可以收折） */
 .cas-acct { margin-top: 8px; border: 1px solid rgba(201, 165, 90, .5); border-radius: 6px; background: rgba(20, 26, 40, .85); color: #E8DCC0; }
