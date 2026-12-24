@@ -31,19 +31,25 @@ const banner = (msg, extra) => h("div", { class: "rl-banner" + (msg ? (msg.bad ?
 const head = (title, chips, done) => h("div", { class: "rl-head" }, h("h2", null, title), ...chips,
   h("button", { type: "button", class: "icon-btn rl-x", "aria-label": "關起來", onClick: done }, icon("close")));
 
+// 視窗開著過了早上五點：重畫（boot.js 的 tick 換日時發 newday）。關掉以後自己拿掉
+function onNewDay(m, draw) { const on = () => (m.layer.isConnected ? draw() : document.removeEventListener("newday", on)); document.addEventListener("newday", on); }
+
 // ---------- 星盤 ----------
 // after：關起來以後做什麼。從入口開的只重畫牆上那兩樣；開發用的沒有給，整頁重畫
 function openLock(after = rerender) {
   const v0 = lockView(P), at = (v0.st !== "open" && P.cellar.lock.last) || v0.start; // 今天結束了：照停的樣子擺，才跟線索的勾對得上
   // ang：三環累積的角度（不取餘數，3→0 才不會倒轉壹大圈）
   const st = { pos: at.slice(), ang: at.map(p => p * 90), msg: null, badAt: null, fx: null };
+  // 開著過了早上五點：換成今天的題目，不能拿昨天轉好的去試（會白白用掉今天壹次，12-25）
+  let day = todayStr();
+  const turned = () => { if (day === todayStr()) return false; day = todayStr(); const s = lockView(P).start; Object.assign(st, { pos: s.slice(), ang: s.map(p => p * 90), badAt: null, fx: null, msg: { t: "過了早上五點，換成今天的題目了" } }); return true; };
   const m = miniLayer("星盤鎖", "");
   m.card.classList.add("wide", "rl-modal", "rl-lockm");
   m.layer.addEventListener("click", e => { if (e.target === m.layer) done(); });
   const done = () => { m.close(); after(); };
   const hot = (svg, r, on) => { [r, ...pulled(r)].forEach((x, k) => { const g = svg.querySelector(`.rl-g${x}`); if (g) g.classList.toggle(k ? "pull" : "hot", on); }); };
   const draw = () => {
-    const v = lockView(P), over = v.st !== "open", won = v.st === "solved";
+    turned(); const v = lockView(P), over = v.st !== "open", won = v.st === "solved";
     const well = svgBox(dialSvg(st.ang, { solved: won }), "rl-well" + (won ? " won" : ""));
     const svg = well.firstChild;
     well.setAttribute("role", "img");
@@ -51,7 +57,7 @@ function openLock(after = rerender) {
     const tag = h("span", { class: "rl-tag", "aria-hidden": "true" });
     well.append(tag);
     const turn = (r, dir) => {
-      if (over) return;
+      if (over) return; if (turned()) { draw(); return; }
       const before = st.ang.slice();
       st.pos = turnRing(st.pos, r, dir);
       [r, ...pulled(r)].forEach(x => { st.ang[x] += dir * 90; });
@@ -71,14 +77,15 @@ function openLock(after = rerender) {
           h("button", { type: "button", class: "rl-rb", disabled: over, "aria-label": `${RING_NAMES[r]}順時針轉壹格`, onClick: () => turn(r, 1) }, ROT(1))));
     }));
     const tryIt = () => {
+      if (turned()) { draw(); return; }
       const r = tryLock(P, st.pos); persist(); updateStatus();
       if (r.ok) { snd("submit"); st.badAt = null; st.fx = { kind: "won" }; st.msg = { t: `打開了！靈感 +${r.insp}、銅門紙片 +1（這週 ${r.papers} 張）`, good: true }; }
       else if (r.reason === "wrong") { snd("error"); st.badAt = r.bad; st.fx = { kind: "bad" }; st.msg = { t: `還沒對上：第 ${r.bad + 1} 條線索不符。今天還剩 ${r.left} 次`, bad: true }; }
       else st.msg = { t: "今天不能再試了", bad: true };
       draw();
     };
-    const hint = () => { const r = hintLock(P); persist(); if (r) st.msg = { t: `提示：${RING_NAMES[r.ring]}那隻要${FACE[r.side]}（靈感少壹點，紙片照拿）` }; draw(); };
-    const pry = () => { const r = pryLock(P); persist(); updateStatus(); if (r.ok) st.msg = { t: `硬撬開了。靈感 +${r.insp}，沒有紙片`, good: true }; draw(); };
+    const hint = () => { if (turned()) { draw(); return; } const r = hintLock(P); persist(); if (r) st.msg = { t: `提示：${RING_NAMES[r.ring]}那隻要${FACE[r.side]}（靈感少壹點，紙片照拿）` }; draw(); };
+    const pry = () => { if (turned()) { draw(); return; } const r = pryLock(P); persist(); updateStatus(); if (r.ok) st.msg = { t: `硬撬開了。靈感 +${r.insp}，沒有紙片`, good: true }; draw(); };
     const clues = h("ol", { class: "rl-clues" }, v.clues.map((c, i) => h("li", { class: st.badAt === i ? "bad" : won ? "ok" : "" },
       h("span", { class: "rl-cn" }, String(i + 1).padStart(2, "0")), h("span", null, clueText(c)),
       st.badAt === i ? h("em", null, "✗", h("i", null, " 不符")) : won ? h("em", { class: "g" }, "✓") : null)));
@@ -125,7 +132,7 @@ function openLock(after = rerender) {
       play(well, [{ boxShadow: "inset 0 0 0 3px #FDE7A8, 0 0 0 0 rgba(253,231,168,.9)" }, { boxShadow: "inset 0 0 0 0 transparent, 0 0 0 18px rgba(253,231,168,0)" }], { duration: 900, easing: "ease-out" });
     }
   };
-  draw();
+  onNewDay(m, draw); draw();
 }
 
 // ---------- 銅門 ----------
@@ -195,7 +202,7 @@ function openDoor(after = rerender) {
       play(m.card.querySelector(".rd-item"), [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 900, fill: "backwards" });
     }
   };
-  draw();
+  onNewDay(m, draw); draw();
 }
 
 // ---------- 地下收藏庫入口：掛在牆上的星盤和銅門 ----------
@@ -204,6 +211,7 @@ function openDoor(after = rerender) {
 export const LOCK_OPEN_DATE = "2027-01-04";
 export const lockShown = () => !!UI.lockPreview || todayStr() >= LOCK_OPEN_DATE;
 let drawWall = null; // 牆上現在這壹份怎麼重畫。大的畫面開著時視窗換大小，牆會整面重排，舊的那份已經不在畫面上了
+document.addEventListener("newday", () => { if (drawWall) drawWall(); }); // 開著過了早上五點：牆上的「還能試幾次」換成今天的
 export function lockWall() {
   if (!lockShown()) return null;
   const box = h("div", { class: "crate-lock", role: "group", "aria-label": "星盤鎖和銅門" });
