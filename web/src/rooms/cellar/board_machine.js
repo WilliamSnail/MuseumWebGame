@@ -116,3 +116,7 @@ export function makeTracks(len = 4.6) { // 推車磨亮的兩條線，停在牆�
   const g = new Group(), t = pic("tracks", 512, 64, c => { [[12, 7], [52, 7]].forEach(([y, w]) => { const l = c.createLinearGradient(0, 0, 512, 0); l.addColorStop(0, "#ffdca000"); l.addColorStop(0.14, "#ffdca0b0"); l.addColorStop(0.9, "#fff0c8e0"); l.addColorStop(1, "#fff0c8e0"); c.fillStyle = "#1a0d0660"; c.fillRect(0, y - w / 2 + 3, 512, w); c.fillStyle = l; c.fillRect(0, y - w / 2, 512, w * 0.7); }); });
   const m = flat(t, len, 0.68, 0.014); g.add(m); return g;
 }
+export function makePegs(w = 2.3) { // 釘在牆上的掛鉤板，掛著號碼牌和沒人領的小東西
+  const k = kit(INK, 0.01), n = Math.round(w / 0.38), cloth = new MeshLambertMaterial({ color: "#5c4a63", emissive: "#241b28" }), tag = new MeshLambertMaterial({ color: "#cdbd98", emissive: "#4a4230" }); k.box([w, 0.16, 0.05], "old", [0, 1.02, 0]);
+  for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w / n; k.box([0.035, 0.035, 0.1], "grey", [x, 1, 0.06], k.g, 0); if (i % 3 === 1) k.box([0.2, 0.5, 0.05], cloth, [x, 0.74, 0.06]); else if (i % 3 === 2) k.box([0.11, 0.15, 0.02], tag, [x, 0.88, 0.07]); } return k.g;
+}
