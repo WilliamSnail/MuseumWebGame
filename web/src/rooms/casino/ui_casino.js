@@ -161,6 +161,7 @@ export async function openCasino(o) {
     if (s.tab === "econ") reportLoad();
     if (r.legacy) legacyCard(r.legacy);
     tabsIntro(); gameIntro("bj");
+    celebrate(r.ach); // 進門時才發的成就（圖鑑主題頁全收）
     if (Array.isArray(r.loanNotes) && r.loanNotes.length) { say(r.loanNotes); snd("error"); draw(); } // 到期沒還，Yuga 收走了（決定 0064）
   } catch (e) {
     if (S !== s) return;
@@ -251,7 +252,7 @@ export function casinoBankBox() {
     },
   };
   io.draw();
-  if (UI.net && NET.loggedIn) NET.call("casino", { act: "open" }).then(r => { sync2(r); io.draw(); }).catch(() => { C.failed = true; io.draw(); });
+  if (UI.net && NET.loggedIn) NET.call("casino", { act: "open" }).then(r => { sync2(r); io.draw(); celebrate(r.ach); }).catch(() => { C.failed = true; io.draw(); });
   return box;
 }
 ADDONS.casinoBankBox = casinoBankBox;

@@ -285,6 +285,14 @@ export function casAchCheck(w, day) {
   return got;
 }
 
+// 圖鑑主題頁領完幾頁（P.codexThemes，shared/core/codex_themes.js）：滿 10 頁拿「策展助理」。進賭場時伺服器叫
+export function casThemeAch(w, P, day) {
+  const n = P && !isFree(P) && P.codexThemes ? Object.keys(P.codexThemes).length : 0;
+  if (!(n > (w.st.themePages || 0))) return [];
+  w.st.themePages = n;
+  return casAchCheck(w, day);
+}
+
 // ---------- 打完一手：派彩、統計、莊家 ----------
 // round：casFinish 過的一局（有 out）。ctx：{ day, withOthers（跟館友同桌）, allin }。同一局只算一次（round.settled）
 export function casSettle(w, house, round, ctx = {}) {
