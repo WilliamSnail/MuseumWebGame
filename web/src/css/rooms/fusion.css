@@ -22,6 +22,8 @@
   .fusion-onescreen .fusion-foot .rv-btns > .btn { width: 100%; min-height: 64px; font-size: var(--type-head); }
   .fusion-onescreen .fusion-foot .insp-have { margin: 0; white-space: nowrap; }
 
+  .fusion-onescreen .fusion-info > .hatkeep { flex: none; }
+
   /* 魔法陣貼著下緣放、放大壹點，上面空的木板裁掉 */
   .fusion-onescreen .fusion-stage { place-items: end center; align-content: end; }
   .fusion-onescreen .altar { width: min(100cqw - 64px, 166cqh); } /* 兩邊各留 32：放 ✕ */

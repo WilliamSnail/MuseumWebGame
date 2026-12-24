@@ -22,7 +22,7 @@
   .fusion-onescreen .fusion-read > .placard:first-child::before, .fusion-onescreen .fusion-read > .placard:first-child::after { display: none; }
   .fusion-onescreen .fusion-read > .placard:first-child :is(.pl-title, .pl-line) { margin: 0; color: var(--paper); font-size: var(--type-body); line-height: 1.5; } .fusion-onescreen .fusion-info.ready .placard:first-child .pl-title { display: none; }
 
-  .fusion-onescreen .fusion-info > :is(.fusion-foot, .day-limit) { order: 3; } .fusion-onescreen .fusion-info > .day-limit { justify-self: center; align-self: center; padding: 4px 16px; } .fusion-onescreen .fusion-info > .day-limit small { display: none; }
+  .fusion-onescreen .fusion-info > :is(.fusion-foot, .day-limit, .hatkeep) { order: 3; } .fusion-onescreen .fusion-info > .day-limit { justify-self: center; align-self: center; padding: 4px 16px; } .fusion-onescreen .fusion-info > .day-limit small { display: none; }
   .fusion-onescreen .fusion-foot { position: static; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 0; background: none; } .fusion-onescreen .fusion-foot .rv-btns { display: contents; }
   .fusion-onescreen .fusion-foot .rv-btns > .btn { grid-area: 1 / 1 / 3 / 2; min-height: 50px; font-size: var(--type-head); } .fusion-onescreen .fusion-foot .rv-btns .insp-have { grid-area: 2 / 2; }
   .fusion-onescreen .fusion-foot .day-limit { grid-area: 1 / 2; padding: 0; border: 0; background: none; box-shadow: none; color: var(--paper); font-size: var(--type-small); line-height: 1.5; } .fusion-onescreen .fusion-foot .day-limit :is(small, .ic) { display: none; }
