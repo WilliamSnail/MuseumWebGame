@@ -24,7 +24,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { randomInt } from "node:crypto";
 import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casino.world.start 卻沒 import，11-15 起日報都產生失敗（ReferenceError）
 import { casNum, casRoundView } from "../shared/casino/core.js";
-import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetShift, casNetWorth, CAS_NET_V } from "../shared/bank/core.js";
+import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetShift, casNetShiftV2, casNetWorth, CAS_NET_V } from "../shared/bank/core.js";
 import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
 import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
 import { casNetMark, casNetView } from "../shared/bank/net_hist.js";
@@ -103,7 +103,7 @@ const houseRef = () => db().doc("casinoHouse/main");
 const legacyRef = email => db().doc(`casinoLegacy/${email}`);
 const saveRef = uid => db().doc(`saves/${uid}`);
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
-const netChg = ctx => ({ v: CAS_NET_V, by: casNetShift(ctx.w, ctx.house) }); // 淨值算法換版（決定 0214）：總值走勢要不要重新開始
+const netChg = ctx => ({ v: CAS_NET_V, by: casNetShiftV2(ctx.w, ctx.house), jump: casNetShift(ctx.w, ctx.house) }); // 淨值算法換版（決定 0214、0232）
 const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
 const emailOf = req => String((req.auth && req.auth.token && req.auth.token.email) || "").toLowerCase();
 

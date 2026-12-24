@@ -34,7 +34,7 @@ import { swapUnder } from "../../core/quiet_render.js";
 import { CELLAR_ITEMS, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
-import { gotMedal, gotView } from "./crate_got.js";
+import { brokeSay, gotMedal, gotView } from "./crate_got.js";
 import { crateHats } from "./crate_hats.js";
 import { openRoomCard } from "./crate_room.js";
 import { walkDown } from "./crate_walk.js";
@@ -161,9 +161,9 @@ export async function mountCrate(root, o = {}) {
   // 走完一場（第五步）：正式的直接記進存檔；試玩在副本上算，只給你看會拿到什麼。籌碼從海底撈，伺服器算，晚一點才知道
   const sea = ask => ask && ask.then(x => { if (x && x.found > 0) { capNote(P, "sea"); persist(); if (ADDONS.capsTick) ADDONS.capsTick(); /* 人還在地下，卡片會等回到地面才出來（ui_party.js 的 covered） */ } return x; }); // 大肥魚帽：撈到幾次（shared/social/caps.js）
   const settleOf = (sc, id) => r => {
-    const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: liveEvent("coopBoost") });
+    const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), when: day && sc.id === day.id ? "today" : "base", boost: liveEvent("coopBoost"), trial: !!o.trial });
     const seenKeys = z => (z.seen || []).map(x => (x === "thing" ? fetchKey(W ? W.label : "", x) : fetchKey(sc.id, x))); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
-    return { g, lines: crateGot(g), chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id)) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, lines: crateGot(g.extra), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
+    return { g, lines: crateGot(g), worn: g.worn, chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id)) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, lines: crateGot(g.extra), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
   };
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
@@ -191,7 +191,7 @@ export async function mountCrate(root, o = {}) {
     if (dead || board || o.trial || !run || !run.s || !run.s.over || !NET.me || ((P.cellar || {}).paid || []).includes(run.id)) return; const sc = trialScene(run.scene) || [SCENE_DAY].concat(scenes).find(x => x.id === run.scene), r = crateMine(run.s, NET.me.id); if (!sc || !r) return;
     const got = settleOf(sc, run.id)(r); if (got.g.dup) return;
     if (sc.room && run.s.over === "win") { const card = h("div", { class: "crate-veil" }); host.append(card); cardOf(trialRun(trialRooms().find(x => x.id === sc.room), fill3(team)), sc)(card, got, async () => { card.remove(); await after(got, sc); if (redraw) redraw(); }, Math.max(1, r.players - 1)); return; } // 試煉：題目還沒看到，回來再打開
-    const veil = h("div", { class: "crate-veil" }, h("div", { class: "crate-card", role: "dialog", "aria-modal": "true" }, h("h2", null, "你不在的時候走完了"), h("p", null, sc.title), gotView(got.lines, { chips: got.chips }), h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, sc); } }, "收下"))); host.append(veil);
+    const veil = h("div", { class: "crate-veil" }, h("div", { class: "crate-card", role: "dialog", "aria-modal": "true" }, h("h2", null, "你不在的時候走完了"), h("p", null, sc.title), brokeSay(got.worn), gotView(got.lines, { chips: got.chips, worn: got.worn }), h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, sc); } }, "收下"))); host.append(veil);
   }
   // 走進房間的那壹段：這次開館第壹次進這間放完整的，之後放短的
   let walk = null; const walkIn = sc => walkDown(root, { floor: sc.floor || 1, name: (floors.find(f => f.n === (sc.floor || 1)) || floors[0]).name, title: sc.title, full: !been.has(sc.id), onSkip: () => { if (webglOk()) stage().rush = true; } });

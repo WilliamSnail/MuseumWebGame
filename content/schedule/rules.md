@@ -201,7 +201,7 @@
 - 那件事有寫 `task`（交代人的提示）的，`day:new` 也會放好一個每日任務「去地圖上找哪裡變了」（`kind: "map"`，15 分）。**不改字，那天別的地方不要寫出是哪裡。** 寫 `task` 的人（延伸劇情世界）：`{ "giver": "postman", "says": …, "done": … }`，各 40 字以內；`says` 不能有地名，要讓人從十幾個地方刪到剩兩三個。
 - 看計畫、加一件、改到別天、寫提示都用 `npm run map:plan`（不手改帳本）。寫進帳本就好，排程那天會自己放。
 - 帳本 `world.mapPlan` 是計畫（哪個點哪天亮）。`content/map/館外.json` 只增不減，後面的不能先寫（`week_check` 會擋）。
-- 到期清單（伏筆、設定回收、要交的檔）單獨看：`npm run story:due`。
+- 到期清單（伏筆、設定回收、要交的檔）單獨看：`npm run story:due`。寫「地下場景」的不要自己搬，延伸劇情世界會搬。
 - 格式：`{ "id": "m-alley", "name": "巷口", "layer": "L1", "from": "2026-11-16", "x": 30, "y": 78, "icon": "lamp", "line": "路燈下有人在數街。", "npc": ["c-umbrella"], "need": "c-xxx", "source": "2026-W47/b24" }`，加在 `spots` 裡。
 - `id`、`layer` 照 `world.mapPlan`（位置、圖示、短名字、出處 `map_pack` 會自己抄，不用寫）；`from` 是放進遊戲那天；`line` 一句話、36 字內，不寫真實國家、機構、地名，不寫別的館的名字和總數；`need` 是同一天那本書或房間的 `clue` id（拿到才亮字，不寫就到期全亮）；`source` 寫哪個揭露，沒有揭露就照現有的寫法。
 - 寫完跑 `node tools/content/pack/map_pack.cjs`，再跑 `npm run day:check`。

@@ -62,6 +62,7 @@ function fxRules(K, L) {
 //  平均：超過 1.2 倍先警告（黃字，不擋 npm test），超過 1.5 倍才擋（同一天問翊文「超過 1.2 倍先警告、超過 1.5 倍才擋，可以嗎？」，他回「可以」）。最多的一天：超過 3 倍就擋。要再改先問翊文。
 //  這是最多會花到的，不是真的花了多少：來館花到上限、架上的畫館友一幅都沒買。
 //  平均從登記的畫算（最後 28 天），不寫死：珍藏有幾幅（一天最多算一幅，照底價；孤品旅客買不起，不算）＋架上的畫館友一幅都沒買、旅客照規則帶走的。
+//  再開一場的（NUM.auction.reopenDays）沒有另外算：流標再開，旅客最多還是買一次；館友買了又賣回的會多一次，平均算不到，靠最多的一天那條擋著。
 //  g ＝ load() 的規則、works ＝ artData()、npcs ＝ content/npc。寫成函式，測試拿「每天一幅珍藏」餵它看擋不擋得住
 const NPC_ART_DAYS = 28, npcFiles = () => { const dir = require("path").join(__dirname, "../../content/npc"); return fs.readdirSync(dir).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(require("path").join(dir, f), "utf8"))); };
 function npcArtRules(g, works, npcs) {

@@ -368,20 +368,21 @@ T("短線還是一定虧：買了隔天賣回，加上隨機走勢（最壞情�
   const be = G.casArtBreakEven({ tier: 1, date: DAY }, "r", DAY, G.casHouseFix(G.casHouseNew(), DAY).house, C.tiers[1].base);
   assert.ok(be >= 10 && be <= 14, "回本 " + be);
 });
-T("補名冊：只加不改、重跑沒事、沒人拿著的得標畫記館外收藏家", G => {
-  const { backfill } = require("../../tools/fb/art_backfill.cjs");
-  const book = G.casArtBookFix(null), owners = [{ uid: "u1", nick: "甲", own: { a: { d: DAY, paid: 5 } } }, { uid: "u2", nick: "乙", own: { a: { d: DAY, paid: 5 } } }];
-  const done = [{ kind: "house", work: "b", price: 7 }, { kind: "house", work: "a", price: 7 }, { kind: "house", work: "c", price: null }, { kind: "player", work: "d", price: 7 }];
-  const r = backfill(G, book, owners, done, { a: 1 });
-  assert.strictEqual(r.over, 1); assert.ok(book.filled);
-  assert.ok(G.casArtBookMay(book, "u1", { id: "a", date: DAY }, DAY)); assert.ok(!G.casArtBookMay(book, "u2", { id: "a", date: DAY }, DAY)); assert.ok(!G.casArtBookMay(book, "u1", { id: "a", date: add(DAY, 1) }, DAY)); assert.ok(!G.casArtBookMay(book, "u1", null, DAY));
-  book.works = {};
-  const r2 = backfill(G, book, owners, done, { a: 2 });
-  assert.strictEqual(r2.own, 2); assert.strictEqual(r2.npc, 2); assert.strictEqual(book.works.b.npc, "館外收藏家"); assert.ok(!book.works.c);
+T("補名冊：只加不改、重跑沒事；帳上份數對不上的整幅不記，也不算補完；分不出誰買的不寫", G => {
+  const { backfill } = require("../../tools/fb/art_backfill.cjs"), J = x => JSON.parse(JSON.stringify(x));
+  const owners = [{ uid: "u1", nick: "甲", own: { a: { d: DAY, paid: 5 } } }, { uid: "u2", nick: "乙", own: { a: { d: DAY, paid: 5 }, e: { d: DAY, paid: 5 } } }];
+  const done = [{ kind: "player", work: "b", price: 7, buyer: "白先生" }, { kind: "house", work: "a", price: 7, buyer: "白先生" }, { kind: "house", work: "c", price: null }, { kind: "house", work: "d", price: 7 }, { kind: "player", work: "f", price: 7, who: "丙" }];
+  const bad = G.casArtBookFix(null), r = backfill(G, bad, owners, done, { a: 1, e: 1 });
+  assert.deepStrictEqual(J(r), { own: 1, npc: 1, over: 1, less: 0, unsure: 1, filled: false }); assert.ok(!bad.filled); assert.ok(!bad.works.a, "兩個人說有、帳上一份：不猜是誰的"); assert.ok(bad.works.e && !bad.works.d && !bad.works.f);
+  const book = G.casArtBookFix(null), r2 = backfill(G, book, owners, done, { a: 2, e: 2 });
+  assert.deepStrictEqual(J(r2), { own: 3, npc: 1, over: 0, less: 1, unsure: 1, filled: true }); assert.strictEqual(book.works.b.npc, "白先生"); assert.ok(!book.works.c && !book.works.d);
+  assert.ok(G.casArtBookMay(book, "u1", { id: "a", date: DAY }, DAY)); assert.ok(!G.casArtBookMay(book, "u3", { id: "a", date: DAY }, DAY)); assert.ok(!G.casArtBookMay(book, "u1", { id: "a", date: add(DAY, 1) }, DAY)); assert.ok(!G.casArtBookMay(book, "u1", null, DAY));
   const two = G.casArtCopies({ art: { own: { a: 2 } } }, book, "a"); assert.strictEqual(two.copies, 2); assert.strictEqual(two.unknown, 0);
-  G.casArtBookAdd(book, "b", { day: DAY, how: "buy", uid: "u9", name: "", amt: 1 }); assert.strictEqual(book.works.b.npc, "館外收藏家", "旅客那份不能被洗掉");
-  const again = backfill(G, book, owners, done, { a: 2 });
-  assert.strictEqual(again.own + again.npc, 0);
+  G.casArtBookAdd(book, "b", { day: DAY, how: "buy", uid: "u9", name: "", amt: 1 }); assert.strictEqual(book.works.b.npc, "白先生", "旅客那份不能被洗掉");
+  const was = JSON.stringify(book), again = backfill(G, book, owners, done, { a: 2, e: 2, b: 1 }); assert.strictEqual(again.own + again.npc, 0); assert.strictEqual(JSON.stringify(book), was, "重跑什麼都不動");
+  // 名冊上已經有經過的（改版後得標、又賣回）：不會再記成旅客的
+  const mv = G.casArtBookFix(null); G.casArtBookAdd(mv, "b", { day: DAY, how: "auction", uid: "u1", name: "甲", amt: 1 }); G.casArtBookAdd(mv, "b", { day: DAY, how: "sell", uid: "u1", amt: 1 });
+  assert.strictEqual(backfill(G, mv, [], done, {}).npc, 1, "只補 a，不補 b"); assert.ok(!mv.works.b.npcId);
 });
 console.log(`藝術市場：${pass} 項過，${fail} 項沒過`);
 if (fail) process.exit(1);

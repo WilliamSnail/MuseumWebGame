@@ -45,4 +45,6 @@ if (mine) {
   setInterval(seen(w.tick), TICK);
   document.addEventListener("visibilitychange", seen(w.poke));
   for (const ev of ["focus", "online", "pageshow"]) window.addEventListener(ev, seen(w.poke));
+  // 後來才載的檔（立體的牌桌、地下…）沒載到：多半是剛部署完，舊檔名不在了。不管上次什麼時候問過，現在就問（12-24）。各處自己的處理照舊
+  window.addEventListener("vite:preloadError", seen(w.start));
 }

@@ -350,7 +350,7 @@ NET.on("message", m => {
   if (!m || !UI.net || (m.t !== "mail_new" && m.t !== "hall_news" && m.t !== "hall_call")) return;
   refreshSoon();
   if (m.t === "mail_new" && m.kind === "auction" && m.out) { // 被別人超過了（公開喊價，決定 0230）：不等 told（新的大廳不會打開它），只看是不是剛剛的，才來得及再喊
-    if (nowMs() - (m.at || 0) < 30000) { snd("bell"); note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", run: () => go("gallery", { tab: "auction" }) }); }
+    if (nowMs() - (m.at || 0) < 30000) { snd("bell"); note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", run: () => { closeBoards(); go("gallery", { tab: "auction" }); } }); }
     return;
   }
   if (!recent(m)) return;

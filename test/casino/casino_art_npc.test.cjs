@@ -77,5 +77,15 @@ T("拿出來拍：滿兩週、一天一幅、缺錢集團先；館友買走守�
   assert.ok(!offer(add(d2, 1)).some(x => x.id === p.id), "流標要等");
   C.npcReturnAfter = 1; const q = offer(add(d2, 2)); if (q[0]) { G.casArtNpcUnsold(W.book, q[0].id, add(d2, 2)); assert.ok(!W.book.works[q[0].id].npcId); assert.strictEqual(W.book.works[q[0].id].h.pop().how, "return"); }
 });
+T("架上買的記進他今天花的（不算進拍賣的總額）；今天有場要收、他正領先的，加起來不超過一天上限", G => {
+  const W = world(G), r = buy(G, W, works(G, 1, 1)), P = W.house.art.npcPaid; assert.strictEqual(P.day, DAY); assert.strictEqual(P.by[r[0].npc], r[0].price); assert.strictEqual(P.n, 0);
+  const one = [LIST[0]], max = G.NUM.art.npcCollectorMax, go = lead => { const Y = world(G); return G.casArtNpcBuy(Y.house, Y.book, works(G, 1, 1), DAY, one, "s", lead).length; }, px = r[0].price;
+  assert.strictEqual(go({}), 1); assert.strictEqual(go({ "v-a": max - px }), 1); assert.strictEqual(go({ "v-a": max - px + 1000 }), 0); assert.strictEqual(go({ "v-b": max }), 1, "別人的不算他的");
+  const lot = (npc, amt, d) => ({ pub: true, base: G.casAucCloseAt(DAY, d), top: { npc, amt } }), L = G.casAucNpcLead({ open: [lot("v-a", 5, 0), lot("v-a", 7, 0), lot("v-a", 9, 1), { pub: true, base: G.casAucCloseAt(DAY, 0), top: { u: "u1", amt: 3 } }, { base: 1, bids: {} }] }, DAY);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(L)), { "v-a": 12 }, "只算今天收標的");
+});
+T("以前賣過的畫，旅客帶走時記成第二次賣出", G => {
+  for (const again of [false, true]) { const W = world(G); if (again) { G.casArtBookAdd(W.book, "w0", { day: add(DAY, -5), how: "buy", uid: "u1", name: "甲", amt: 1 }); G.casArtBookAdd(W.book, "w0", { day: add(DAY, -4), how: "sell", uid: "u1", amt: 1 }); } const r = buy(G, W, works(G, 1)); assert.strictEqual(r.length, 1); assert.strictEqual(W.house.act.artAgain || 0, again ? r[0].price : 0); }
+});
 console.log(`旅客帶走架上的畫：${pass} 過 ${fail} 敗`);
 process.exit(fail ? 1 : 0);

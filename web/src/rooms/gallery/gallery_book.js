@@ -34,7 +34,7 @@ function fakeWorks() {
     const old = (Date.parse(today) - Date.parse(date)) / 86400000, k = i % 9, n = i % 7 === 3 ? 2 : 1;
     const where = k === 4 ? "player" : k === 7 ? "npc" : i === 1 ? "auction" : old < NUM.art.shelfDays ? "shelf" : "vault", nm = who[(i >> 2) % who.length], t = trip[i % 2];
     const names = where === "player" ? Array.from({ length: n }, (_, j) => ({ name: who[((i >> 2) + j) % who.length], g: "g" + ((i >> 2) + j) % who.length, no: j + 1 })) : [];
-    return { id: w.id, date, tier: i % 3, title: w.title, where, names, copies: names.length, unknown: 0, npc: where === "npc" ? t[0] : null, npcId: where === "npc" ? "n" + (i % 2) : null, npcUnit: null, price: 1200000, last: where === "vault" ? null : 1200000,
+    return { id: w.id, date, tier: i % 3, title: w.title, where, names, ...(where === "vault" && i % 3 === 2 ? { back: addDays(today, 1 + i % 14) } : {}), copies: names.length, unknown: 0, npc: where === "npc" ? t[0] : null, npcId: where === "npc" ? "n" + (i % 2) : null, npcUnit: null, price: 1200000, last: where === "vault" ? null : 1200000,
       history: where === "player" ? [{ d: date, to: nm, amt: 1200000, how: "buy" }] : where === "npc" ? [{ d: date, to: nm, amt: 1000000, how: "buy" }, { d: addDays(date, 3), to: t[0], amt: 1350000, how: "npc" }] : [] };
   });
 }
@@ -52,7 +52,7 @@ const to = p => go("gallery", Object.assign({ tab: "book" }, p), { action: false
 const thumb = x => h("i", { class: "gk-pic", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" });
 const owners = x => x.names.map(n => n.name + (x.copies > 1 ? `（第 ${n.no} 份）` : "")).concat(x.unknown ? [`沒記到名字的館友${x.unknown > 1 ? ` ${x.unknown} 位` : ""}`] : []).join("、");
 const npcText = x => (x.npc || "館外的收藏家") + (x.npcUnit ? `（${whName(x.npcUnit)}）` : "");
-export const whereText = x => (x.where === "shelf" ? shelfText(x.date) : x.where === "auction" ? "拍賣中" : x.where === "player" ? `在${owners(x)}手上` : x.where === "npc" ? `在${npcText(x)}手上` : "在館方庫房，現在不賣");
+export const whereText = x => (x.where === "shelf" ? shelfText(x.date) : x.where === "auction" ? "拍賣中" + (x.names.length ? `，${owners(x)}的` : x.npc ? `，${x.npc}的` : "") : x.where === "player" ? `在${owners(x)}手上` : x.where === "npc" ? `在${npcText(x)}手上` : x.back ? `在館方庫房，${md(x.back)} 再拿出來拍` : "在館方庫房，現在不賣");
 
 // 買得到的才有：架上的是「買下 多少錢」，拍賣中的是「去看拍賣」
 const buyBox = (x, leave) => (x.where === "shelf" ? artPriceTag(x.id) : x.where === "auction" ? mk("gw-price", btn("去看拍賣", () => { if (leave) leave(); go("gallery", { tab: "auction" }, { action: false }); }, "small")) : null);

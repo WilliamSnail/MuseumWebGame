@@ -8,7 +8,7 @@
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casArtHouse, casArtPrice, casArtShelfPrice, casArtTaken } from "./art.js";
-import { casArtBookAdd } from "./art_book.js";
+import { casArtBookAdd, casArtBookSold } from "./art_book.js";
 import { casCount, casHouseWorldOut, casPoolGain, casWorldIn, casWorldLow } from "./book.js";
 import { nwBal, nwSpend, nwUnitOf, whFix, wuCredit, wuDebit, wuHave } from "../world/core.js";
 
@@ -31,6 +31,14 @@ export function casArtNpcAucCap(house, foreignPct = 0) {
   const C = NUM.auction, b = +(house && house.econ && house.econ.b) || 0;
   return Math.min(Math.floor(C.npcDay * (1 + foreignPct / 100) * Math.max(0, 1 + C.npcExtPct / 100 * b)), Math.max(0, NUM.art.npcBuyDay - casArtNpcShelfMax()));
 }
+// 這位旅客今天買畫花了多少（house.art.npcPaid）：by 每個人的、架上和拍賣都算；n 只算拍賣的（架上的額度另外留好了，casArtNpcAucCap）
+export function casArtNpcSpend(house, id, price, day, auction) {
+  const A = casArtHouse(house), s = anBox(A.npcPaid) && A.npcPaid.day === day ? A.npcPaid : { day, n: 0, by: {} };
+  if (auction) s.n = anN(s.n) + price;
+  s.by[id] = anN(s.by[id]) + price; A.npcPaid = s;
+}
+// 他壹天最多花多少買畫（決定 0230 第 6 條）
+export const casArtNpcDayMax = n => Math.max(anN(n && n.budget && n.budget.perDay), casArtNpcMax(n));
 const anHeld = (book, id) => (book && anBox(book.works) ? Object.values(book.works).filter(w => anBox(w) && w.npcId === id).length : 0);
 // 這位旅客現在能不能花 price 買畫（架上、拍賣共用的煞車）：手上滿了、集團不是「一般」、錢包加集團不夠、集團今年花超過上限，都不行
 // hold：他的集團在別場拍賣還領先、還沒付的錢
@@ -60,7 +68,8 @@ export function casArtNpcDue(works, house, book, day) {
   }).sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? -1 : 1));
 }
 // 今天的份。works：展出過的畫；list：旅客名單；回傳 [{ id, npc, price, fromWallet }]。同一天第二次叫什麼都不做
-export function casArtNpcBuy(house, book, works, day, list, secret) {
+// lead：{ 旅客 id: 今天收標的場他正領先多少 }（casAucNpcLead）：加起來不超過他壹天的上限
+export function casArtNpcBuy(house, book, works, day, list, secret, lead = {}) {
   const C = NUM.art, W = NUM.casino.world, out = [];
   const s = casArtNpcState(house, day);
   if (!C.npcShelfPerDay || s.day === day || !Array.isArray(list)) return out;
@@ -71,12 +80,13 @@ export function casArtNpcBuy(house, book, works, day, list, secret) {
   for (const x of casArtNpcDue(works, house, book, day)) {
     if (out.length >= C.npcShelfPerDay) break;
     const price = casArtShelfPrice(x, x.id, day, house);
-    const can = cand.filter(n => !used.has(n.id) && casArtNpcMax(n) >= price && casArtNpcCan(house, book, n, price, day));
+    const can = cand.filter(n => !used.has(n.id) && casArtNpcMax(n) >= price && anN(lead[n.id]) + price <= casArtNpcDayMax(n) && casArtNpcCan(house, book, n, price, day));
     if (!can.length) continue;
     let t = rnd() * can.reduce((a, n) => a + +n.route.auction, 0);
     const n = can.find(c => (t -= +c.route.auction) < 0) || can[can.length - 1];
     const wal = casArtNpcPay(house, n, price, day, x2 => casHouseWorldOut(house, "npcArtBuy", x2, W));
-    used.add(n.id); casCount(house, "artAuction");
+    used.add(n.id); casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false);
+    if (casArtBookSold(book, x.id)) casCount(house, "artAgain", price); // 館內 GDP 只算第一次賣出
     casArtBookAdd(book, x.id, { day, how: "npc", name: n.name, npcId: n.id, amt: price });
     out.push({ id: x.id, npc: n.id, price, fromWallet: wal });
   }

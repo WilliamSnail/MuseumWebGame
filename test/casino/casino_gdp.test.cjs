@@ -35,6 +35,8 @@ T("GDP 四塊：消費、投資、政府支出、淨出口，用次數乘標準�
   assert.strictEqual(G.casGdpOf(null).total, 0);
   const base = { act: { bjHands: 1000 } }, b = G.casGdpOf(base), cap = Math.floor(b.total * G.NUM.casino.gdp.artCapPct / 100);
   assert.strictEqual(G.casGdpOf({ act: { bjHands: 1000, artFirst: 1000, artFee: 50 }, flow: { art: -999999, artAuction: 200, npcArtBuy: 300 } }).C - b.C, 1550, "第一次賣出＋手續費");
+  assert.strictEqual(G.casGdpOf({ act: { bjHands: 1000, artAgain: 450 }, flow: { artAuction: 200, npcArtBuy: 300 } }).C - b.C, 50, "館方第二次賣出的不算");
+  assert.strictEqual(G.casGdpOf({ act: { bjHands: 1000, artAgain: 900 }, flow: { npcArtBuy: 300 } }).C - b.C, 0, "不會變負的");
   assert.strictEqual(G.casGdpOf({ act: { bjHands: 1000, artFirst: 999999999 } }).C - b.C, cap, "畫有上限");
 });
 T("股票淨買算進投資：近七天合計的一天平均、賣出抵銷、最多是其他 GDP 的 stockCapPct %", G => {

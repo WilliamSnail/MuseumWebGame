@@ -25,6 +25,7 @@ import { choiceFlat } from "./choice.js";
 import { voteDay } from "./vote.js";
 import { fetchOf } from "./fetch.js";
 import { mapMarkKey } from "../world/map.js";
+import { hatSwaps } from "../social/hatcraft.js";
 
 // ---------- 固定的種類（排程只能從這裡挑；要新的種類得寫程式、走一般的 PR） ----------
 // 任務：when ＝ daily（只能當每日任務）、weekly（只能當每週任務）、both；min ＝大約幾分鐘做得完（檢查「每天做得完」用）
@@ -358,10 +359,14 @@ export function taskGo(t, W) {
   }
 }
 const sumVals = o => Object.values(o || {}).reduce((s, v) => s + (typeof v === "number" ? v : v && typeof v.n === "number" ? v.n : 0), 0);
-// 做了幾隻符合條件的佩佩（收藏裡的數量，失敗作也算）
+// 這個長相符不符合「做幾隻」任務的條件
+function makeFits(need, k) {
+  const keys = Object.keys(need || {}).filter(c => CATS.includes(c)), p = keys.length ? fromKey(k) : null;
+  return !keys.length || (!!p && keys.every(c => p[c] === need[c]));
+}
+// 做了幾隻符合條件的佩佩（收藏裡的數量，失敗作也算）。換帽子換來的也在收藏裡，差的那幾隻由 syncStory 挪任務的起點
 export function madeCount(P, need) {
-  const keys = Object.keys(need || {}).filter(c => CATS.includes(c));
-  const ok = k => { if (!keys.length) return true; const p = fromKey(k); return !!p && keys.every(c => p[c] === need[c]); };
+  const ok = k => makeFits(need, k);
   let n = 0;
   Object.entries(P.pepes || {}).forEach(([k, e]) => { if (ok(k)) n += (e && e.n) || 1; });
   Object.entries(P.failed || {}).forEach(([k, c]) => { if (ok(k)) n += +c || 1; });
@@ -536,6 +541,11 @@ export function syncStory(P, W, today) {
     ev.push({ type: "storyBook", book: b });
   });
   books();
+  // 換過帽子（hatcraft.js 的 hatSwaps）：不是新做的，也不是少做了。起點跟著挪，進度不變。要在記新任務的起點之前
+  hatSwaps(P).forEach(([from, to]) => live.forEach(t => {
+    const st = S.tasks[t.id];
+    if (t.kind === "make" && st && !st.done && Number.isFinite(st.base)) st.base += makeFits(t.need, to) - makeFits(t.need, from);
+  }));
   for (let round = 0; round < 2; round++) { // 兩輪：讀書的任務做完 → 解開下一本 → 再看一次
     live.forEach(t => {
       let st = S.tasks[t.id];

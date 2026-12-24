@@ -113,8 +113,8 @@ T("收標信接得上 casAucSettle 的 notes（公開喊價：得標的壹封；
   for (const u of ["u1", "u2"]) { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = 50000000; G.casBondFix(w, DAY).born = "2026-01-01"; wallets[u] = w; saves[u] = {}; }
   G.casAucOpenHouse(doc, [{ id: WORK, date: DAY, tier: 2, title: "珍藏的畫" }], DAY, T0, house);
   const a = doc.open[0];
-  assert.ok(G.casAucBid(doc, wallets.u2, saves.u2, "u2", a.id, a.reserve, DAY, T0 + 1000, { name: "乙" }).ok);
-  const over = G.casAucBid(doc, wallets.u1, saves.u1, "u1", a.id, a.reserve * 2, DAY, T0 + 2000, { name: "甲", prevWallet: wallets.u2, house });
+  assert.ok(G.casAucBid(doc, wallets.u2, saves.u2, "u2", a.id, a.reserve, DAY, T0 + 1000, { name: "乙", pub: true }).ok);
+  const over = G.casAucBid(doc, wallets.u1, saves.u1, "u1", a.id, a.reserve * 2, DAY, T0 + 2000, { name: "甲", pub: true, prevWallet: wallets.u2, house });
   assert.ok(over.ok && over.outbid === "u2" && over.outbidLine.includes("甲"), over.reason);
   const r = G.casAucSettle(doc, a.id, { house, wallets, saves, day: "2026-11-19", nowMs: T0 + 4 * 86400000 });
   const mails = G.casAucMails(a.id, a, r.notes, "2026-11-19", 30);

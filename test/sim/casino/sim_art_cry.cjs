@@ -28,7 +28,7 @@ const lotPlayer = (W, tier, k, reservePct, seller = "s") => {
   const r = G.casAucList(W.doc, W.wallets[seller], W.saves[seller], seller, W.house, "sim/" + k, res, DAY, Date.parse(DAY + "T04:00:00Z")); if (!r.ok) throw new Error(r.reason);
   return W.doc.open[0];
 };
-const cry = (W, a, u, amt, t, npc, secret) => { const top = a.top && a.top.u && a.top.u !== u ? W.wallets[a.top.u] : null; return G.casAucBid(W.doc, W.wallets[u], W.saves[u], u, a.id, amt, DAY, t, { name: u, prevWallet: top, npcList: npc, secret, house: W.house }); };
+const cry = (W, a, u, amt, t, npc, secret) => { const top = a.top && a.top.u && a.top.u !== u ? W.wallets[a.top.u] : null; return G.casAucBid(W.doc, W.wallets[u], W.saves[u], u, a.id, amt, DAY, t, { name: u, pub: true, prevWallet: top, npcList: npc, secret, house: W.house }); };
 const look = (W, a, t, npc, secret) => { if (npc) G.casAucNpcCry(W.doc, a, W.house, { npcList: npc, secret, day: DAY, nowMs: t }, a.top && a.top.u ? W.wallets[a.top.u] : null); };
 const settle = (W, a) => G.casAucSettle(W.doc, a.id, { house: W.house, wallets: W.wallets, saves: W.saves, day: "2027-01-07", nowMs: a.closeAt + 1 });
 
