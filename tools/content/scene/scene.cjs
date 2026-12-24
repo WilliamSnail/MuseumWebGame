@@ -10,6 +10,7 @@
 //   npm run scene -- look <檔或 2026-W53/d1>                     把場景畫成字圖，加上玩家每壹步會看到的字
 //   npm run scene -- check <檔或 2026-W53/d1> [--fast]           格式、走不走得到、字數、用詞、「待寫」；再讓程式試走（--fast 不試走）。有問題結束碼 1
 //   npm run scene -- week 2026-W53                              這壹週地下長什麼樣：每層開哪間、那樣東西每天的樣子、每天的場景寫了沒、跟書對得上幾次；有錯結束碼 1
+//   npm run scene -- later [--put]                              寫好、時間還沒到的常設場景（帳本 extend.scenesLater）：看哪場到了；--put 搬進場景檔
 //   npm run scene -- play <檔> [--runs 40] …                     試走的細節（同 scene_play.cjs）
 // 檔可以是整份 dN.json（讀裡面的 cellarScene；scene 是「幕」，不一樣）、或只有場景的 json
 const fs = require("fs"), path = require("path");
@@ -140,7 +141,8 @@ if (require.main === module) {
       if (!bad.length && !rest.includes("--fast")) { const j = judge(G, sc); j.rows.forEach(r => console.log(`試走　${KIND[r.kind]}　過 ${Math.round(r.win * 100)}%　${r.rounds.toFixed(1)} 回合　理智 −${r.san.toFixed(1)}（程式玩的）`)); bad.push(...j.bad); }
       if (bad.length) { console.error("✗ 沒過：\n  " + bad.join("\n  ")); process.exit(1); } console.log("✓ 場景過了");
     } else if (cmd === "week") { if (!/^\d{4}-W\d{2}$/.test(target || "")) throw new Error("要寫哪壹週，例如 2026-W53"); const r = weekText(G, target); console.log(r.L.join("\n")); if (r.bad.length) { console.error("✗ " + r.bad.join("\n✗ ")); process.exit(1); }
+    } else if (cmd === "later") { require("./scene_later.cjs").main(rest, G.todayStr());
     } else if (cmd === "play") { const r = require("../../dev/child.cjs").spawnSync(process.execPath, [path.join(__dirname, "scene_play.cjs")].concat(rest), { stdio: "inherit" }); process.exit(r.status || 0); }
-    else { console.log("用法：npm run scene -- rooms｜week｜new｜room｜look｜check｜play（看檔案開頭）"); process.exit(cmd ? 1 : 0); }
+    else { console.log("用法：npm run scene -- rooms｜week｜new｜room｜look｜check｜later｜play（看檔案開頭）"); process.exit(cmd ? 1 : 0); }
   } catch (e) { console.error("✗ " + e.message); process.exit(1); }
 }
