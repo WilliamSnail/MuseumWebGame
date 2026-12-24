@@ -47,10 +47,6 @@
         "n": 130
       },
       "news": "桂姨多滷了壹顆沒標價的蛋。",
-      "ties": [
-        "m-count",
-        "arc-hall"
-      ],
       "route": {
         "food": 4,
         "bj": 3,
