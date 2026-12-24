@@ -60,6 +60,7 @@ button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
 
 @media (min-width: 761px) and (min-height: 501px) and (max-height: 700px) { .cxw-room.codex-onescreen .onescreen-side .cx-detail { --cx-art: 128px; } .cxw-room.codex-onescreen .cx-detail .cx-info { gap: 6px; } }
 
+@container (max-width: 760px) { .cxw-pg small { display: none; } } /* 小頁的格子只有 41px：「10/20」會切掉，只寫「10」（12-24） */
 /* 主區不夠寬：小頁在上、這壹頁在下 */
 @container (max-width: 520px) {
   .cxw-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
