@@ -10,6 +10,15 @@
 .wb-craft > b { font: 700 var(--type-head)/1.2 var(--serif2); } .wb-craft.more { min-height: 44px; border: 1px solid #8a6a3a; background: #fff6df; box-shadow: none; } .wb-craft.more > b { font-size: var(--type-body); }
 .wb-craft:disabled { border-color: #8d7b5a; background: #ddcfae; box-shadow: none; color: #57492f; cursor: default; } .wb-craft:focus-visible, .wb-use button:focus-visible { outline: 3px solid #1f4f7a; outline-offset: 2px; }
 
+/* 素材不夠：還差幾塊、兩個去得了的地方 */
+.wb-way { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .wb-way p { grid-column: 1 / -1; margin: 0; font-size: var(--type-small); line-height: 1.5; color: #4a2f14; } .wb-way p b { color: #a3281f; font-size: var(--type-body); }
+.wb-way button { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 50px; padding: 4px 6px; border: 2px solid #7a5420; border-radius: 6px; background: linear-gradient(#ffe6a6, #dca544); box-shadow: 0 2px 0 #7a5420; color: #3b2008; cursor: pointer; } .wb-way button b { font: 700 var(--type-body)/1.3 var(--serif2); } .wb-way button small { font-size: var(--type-tiny); } .wb-way button:focus-visible { outline: 3px solid #1f4f7a; outline-offset: 2px; }
+.wb-stock .hatrow .hattag small { display: none; } /* 說明卡窄：「快壞了」不寫，下面那句會說 */
+.wb-stock:has(.wb-way) .hatrows > .hatnote { display: none; } /* 去哪裡拿只說壹次 */
+.wb-way.look, .wb-again.look { animation: wb-look 1.1s ease-out; } @keyframes wb-look { 0%, 60% { box-shadow: 0 0 0 3px #a3281f; border-radius: 6px; } 100% { box-shadow: 0 0 0 3px #a3281f00; border-radius: 6px; } }
+.wb-make.arm { background: linear-gradient(#7a1f2e, #4a0f1a); box-shadow: inset 0 0 0 3px #ffd36b, 0 6px 16px #000c; } /* 等第二下 */
+.wb-make.no .wb-see { background: #f3e2b8; color: #3b2008; } .wb-make.no:has(.wb-see) { filter: saturate(.6) brightness(.95); }
+
 /* 這隻用哪壹頂 */
 .wb-use { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .wb-use > span { flex: 1 0 100%; font: 700 var(--type-small)/1.4 var(--serif2); color: #6a4a22; }
 .wb-use button { flex: 1 1 0; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 3px 6px; border: 1px solid #8a6a3a; border-radius: 6px; background: #fff6df; color: #3a2510; cursor: pointer; } .wb-use button.on { border-color: #a3281f; background: #fff3d2; box-shadow: 0 0 0 2px #a3281f; } .wb-use small { font-size: var(--type-small); font-weight: 700; white-space: nowrap; } .wb-use button.on small::before { content: "✓ "; color: #a3281f; }
