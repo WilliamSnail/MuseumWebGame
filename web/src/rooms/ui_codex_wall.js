@@ -5,8 +5,8 @@
 //    wallCard()：改版那天的壹張卡。舊存檔第壹次進圖鑑室跳壹次，新玩家不跳（P.news.wall320）
 //  大：長相幾格、這壹頁的佩佩｜中：16 小頁、四顆星｜小：收藏、框色說明、整排還缺幾顆
 // ================================================================
-import { ROLLED, codexCount, describePepe, fromKey, isFree } from "../../../shared/core/logic.js";
-import { STARS, LOOK_TOTAL, PAGE_CATS, lookCount, lookKey, lookPages, madeLooks, rowsLeft } from "../../../shared/core/codex.js";
+import { ROLLED, codexCount, describePepe, fromKey, isFree, usable } from "../../../shared/core/logic.js";
+import { STARS, LOOK_CATS, LOOK_TOTAL, PAGE_CATS, lookCount, lookKey, lookPages, madeLooks, rowsLeft } from "../../../shared/core/codex.js";
 import { isBasePick } from "../../../shared/core/logic_base.js";
 import { ART } from "../core/art.js";
 import { P, RCOLOR, frogHTML, miniLayer, persist } from "../core/ui_core.js";
@@ -14,7 +14,7 @@ import { $, $$, UI, btn, h, later, snd } from "../core/ui_dom.js";
 
 const PAGES = lookPages(), pageOf = pick => PAGES.findIndex(p => PAGE_CATS.every(c => p[c] === pick[c]));
 export const starName = r => r.split("級稀有").join("級"); // 傳說級稀有 → 傳說級
-const starNo = r => STARS.indexOf(r) + 1;
+const rarChar = r => r[0]; // 格子角上的字：普、稀、超、傳（最高做到哪一級）。星星只講收到幾顆：四顆收齊才放 ★
 export const STAR_ASK = [["none", "還沒亮"], ...STARS.map(r => [r, "缺" + starName(r)])]; // 篩選「缺哪壹顆星」
 
 export function codexWall({ params, filt, show, peek, beyond, onClear }) {
@@ -31,7 +31,7 @@ export function codexWall({ params, filt, show, peek, beyond, onClear }) {
 
   const tiles = PAGES.map((p, i) => {
     const n = lit(p), full = n === p.looks.length, none = on && !hits[i];
-    return h("button", { type: "button", class: "cxw-pg" + (full ? " full" : "") + (none ? " none" : ""), disabled: none, "aria-label": `${p.心情}・${p.顏色}：${on ? `符合 ${hits[i]} 格` : full ? "滿了" : `亮了 ${n} 格，共 ${p.looks.length} 格`}`, onClick: () => { turn(i); snd("flip"); } },
+    return h("button", { type: "button", class: "cxw-pg" + (full ? " full" : "") + (none ? " none" : ""), disabled: none, "aria-label": `${p.心情}・${p.顏色}：${on ? `符合 ${hits[i]} 格` : full ? "滿了" : `亮了 ${n} 格，共 ${p.looks.length} 格`}`, onClick: () => { turn(i); snd("flip"); if (matchMedia("(max-width: 560px) and (orientation: portrait)").matches) head.scrollIntoView({ block: "start", behavior: "smooth" }); } }, // 手機：小頁佔掉整個畫面，點了帶到那頁的格子
       h("i", { html: frogHTML(p.looks[0]), "aria-hidden": "true" }), h("b", null, on ? `${hits[i]} 格` : full ? "滿了" : [String(n), h("small", null, `／${p.looks.length}`)]), h("em", { style: { "--p": n / p.looks.length * 100 + "%" } }));
   });
   const moods = [...new Set(PAGES.map(p => p.心情))], per = PAGES.length / moods.length;
@@ -44,10 +44,11 @@ export function codexWall({ params, filt, show, peek, beyond, onClear }) {
     h("div", { class: "cxw-page" }, head, grid,
       rows.length ? h("p", { class: "cxw-rows" }, `整排亮了，星星還沒收齊：${rows.slice(0, 2).map(r => `${r.opt}還缺 ${r.left} 顆`).join("、")}${rows.length > 2 ? `，還有 ${rows.length - 2} 排` : ""}`) : null)));
 
+  const locked = look => !isFree(P) && LOOK_CATS.some(c => !usable(P, c).includes(look[c])); // 選項還沒解鎖：剪影上蓋一把鎖
   const cell = look => {
     const id = lookKey(look), e = made.get(id), has = !e && swapped.has(id), r = e ? e.best : null, d = describePepe(look);
     return `<button type="button" class="cxw-c${e ? " own" : has ? " swapped" : ""}${r === STARS[3] ? " foil" : ""}${e && perfect.has(id) ? " perfect" : ""}"${r ? ` data-r="${r}" style="--r:${RCOLOR[r]}"` : ""} data-id="${id}"${on && !hit(look) ? " disabled" : ""} aria-label="${d.title}・${d.extra}${e ? `（最高做到${starName(r)}，有 ${e.stars.size} 顆星）` : has ? "（換帽子換來的，還沒做過）" : "（還沒做過）"}">`
-      + `${r === STARS[3] ? '<i class="cxw-shine"></i>' : ""}<span class="cxw-pic">${e || has ? frogHTML(Object.assign({}, look, r ? { [ROLLED]: r } : {})) : ART.frog(look, { silhouette: true })}</span>${r ? `<b class="cxw-star">★${starNo(r)}</b>` : ""}</button>`;
+      + `${r === STARS[3] ? '<i class="cxw-shine"></i>' : ""}<span class="cxw-pic">${e || has ? frogHTML(Object.assign({}, look, r ? { [ROLLED]: r } : {})) : ART.frog(look, { silhouette: true })}</span>${r ? `<b class="cxw-star">${e.stars.size === STARS.length ? "★" : rarChar(r)}</b>` : ""}${!e && !has && locked(look) ? `<span class="cxw-lock">${ART.icon("lock")}</span>` : ""}</button>`;
   };
   const pickCell = b => { // 換說明牌
     $$(".sel", grid).forEach(x => x.classList.remove("sel")); b.classList.add("sel");
@@ -58,7 +59,7 @@ export function codexWall({ params, filt, show, peek, beyond, onClear }) {
     now = UI.codexPage = i; const p = PAGES[i], n = lit(p);
     tiles.forEach((t, j) => { t.classList.toggle("on", j === i); t.setAttribute("aria-pressed", String(j === i)); });
     head.replaceChildren(h("b", null, `${p.心情}・${p.顏色}`), h("span", { class: "codex-count" }, on ? `顯示 ${hits[i]} 格，亮了 ${p.looks.filter(l => hit(l) && made.has(lookKey(l))).length} 格` : n === p.looks.length ? "這頁滿了" : `這頁亮了 ${n}／${p.looks.length}`),
-      on ? btn("清掉篩選", onClear, "small") : h("small", { class: "cxw-key" }, "框的顏色＝做到過最高的稀有度"));
+      on ? btn("清掉篩選", onClear, "small") : h("small", { class: "cxw-key" }, "框和角上的字＝最高稀有度；★＝四顆收齊"));
     const beyondHere = beyondOn && i === PAGES.length - 1;
     grid.innerHTML = p.looks.map(cell).join("") + (beyondHere ? `<button type="button" class="cell-beyond" aria-label="最後壹格的下壹格"><span>？</span></button>` : ""); // 《圖鑑之外》：讀過之後，最後壹頁的第 21 格（篩選的時候不出現）
     grid.classList.toggle("more", !!beyondHere);
@@ -66,7 +67,7 @@ export function codexWall({ params, filt, show, peek, beyond, onClear }) {
   }
   grid.addEventListener("click", e => {
     const bb = e.target.closest(".cell-beyond"); if (bb) { beyond(bb); return; }
-    const b = e.target.closest(".cxw-c"); if (b) { pickCell(b); peek(b); }
+    const b = e.target.closest(".cxw-c"); if (b) { const again = b.classList.contains("sel"); pickCell(b); peek(b, again); }
   });
   turn(now, true);
   if (params.beyond) later(() => { const bb = $(".cell-beyond", grid); if (bb) { bb.scrollIntoView({ block: "center", behavior: "smooth" }); bb.classList.add("call"); } }, 400);

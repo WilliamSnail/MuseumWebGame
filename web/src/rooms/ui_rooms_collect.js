@@ -349,7 +349,7 @@ SCREENS.codex = (root, params) => {
       stage.append(h("p", { class: "sub codex-count" }, `顯示 ${num(shown)} 格，收藏了 ${num(own)} 格`), grid);
     } else {
       root.classList.add("cxw-room");
-      wall = codexWall({ params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: b => flowPeek(detail, b, true), beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
+      wall = codexWall({ params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) /* 手機：再點同一格收起說明牌 */, beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
       stage.append(wall.el);
     }
     // 篩選：整條是壹顆銅牌按鈕，寫現在篩了什麼；點開才是整排選項（翊文 11-13：可以展開的東西要看得出能展開）
@@ -450,7 +450,7 @@ export function showCodexCell(detail, pick, failed, want) {
     swap ? foil : null,
     e && !failed && !madeHas(P, key) ? h("p", { class: "sub cx-why" }, "換帽子換來的。親手做出壹隻，這顆星才會亮。") : gone ? h("p", { class: "sub cx-why" }, "做過。現在收藏裡沒有這隻。") :
     e ? h("p", { class: "sub" }, failed ? `失敗了 ${e} 次` : `做過 ${e.n} 次${e.perfect ? "・完美作品" : ""}${e.gen2 ? "・第 2 代帶來的" : ""}`) : null,
-    !failed && need.length && !isFree(P) ? h("p", { class: "sub" }, "選項會幫你選好；稀有度還是要靠擲骰。") : null,
+    !failed && need.length && !isFree(P) ? h("p", { class: "sub cx-why" }, e ? "稀有度還是要靠擲骰。" : "選項會幫你選好；稀有度還是要靠擲骰。") : null,
     !failed && need.length && !isFree(P) && isUsedHat(pick.帽子) ? h("p", { class: "sub cx-why" }, "帽子做完可以拿下來，給下壹隻用。") : null,
     (failed ? !e : need.length > 0) && missing.length ? h("p", { class: "warn-line" }, `還沒解鎖：${missing.join("、")}`) : null,
     !failed && need.length ? btn(gone ? "再做壹隻" : "去做這隻", () => go("workshop", { preset: Object.assign({}, base, Object.fromEntries(DECO_CATS.map(c => [c, "沒有"])), { [ROLLED]: need[0] }) }), "primary") : null));

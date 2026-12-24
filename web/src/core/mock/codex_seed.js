@@ -7,5 +7,6 @@ export function seedWall(P, kind) {
   looks.forEach((l, i) => {
     const z = (i * 7919 + 13) % 101, r = z < 58 ? 0 : z < 84 ? 1 : z < 95 ? 2 : 3;
     if (kind === "new" ? [21, 23, 100].includes(i) : kind === "near" ? i % 47 !== 5 || l.心情 === "傷心" : z % 3 === 0) { put(l, r); if (z % 4 === 0) put(l, 0); if (kind === "near" && z % 2) put(l, 1); }
+    if (kind === "near" && i === 2) [0, 1, 2, 3].forEach(k => put(l, k)); // 照相要看得到壹格四顆收齊的
   });
 }

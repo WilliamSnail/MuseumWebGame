@@ -87,8 +87,11 @@ button.cxw-s.on { border: 2px solid var(--ink-accent); background: #fff; }
   .cxw-room.codex-onescreen.onescreen-flow .onescreen-side .cx-detail.cx-peek { top: auto; bottom: calc(var(--status-real, var(--status-h)) + 6px); box-shadow: 0 -10px 24px #000c; }
   .cxw-room .cxw-stars { gap: 2px; }
   .cxw-room.codex-onescreen .onescreen-side .cx-detail { --cx-art: 96px; gap: 8px; padding: 6px 8px; }
-  .cxw-room.codex-onescreen .cx-detail .cx-info > .sub:not(.cx-why) { display: none; } /* 做過幾次：手機讓給鈕 */
 }
+
+.cxw-lock { position: absolute; right: 3px; bottom: 3px; width: 14px; height: 14px; opacity: .75; }
+.cxw-lock svg, .cxw-lock img { width: 100%; height: 100%; }
+.cxw-pgh { scroll-margin-top: 150px; }
 
 /* 改版那天的卡 */
 .cxw-card { text-align: center; } .cxw-card > .sub { font-size: var(--type-head); color: var(--ink-accent); font-weight: 700; }
