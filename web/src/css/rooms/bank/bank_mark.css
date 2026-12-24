@@ -15,8 +15,8 @@
 .bank-plate.bal > span:not(.bank-name) { font-size: var(--type-body, .875rem); color: #D5DEE8; }
 .bank-plate.bal > b { font-size: 2rem; line-height: 1.1; color: #FFFFFF; font-variant-numeric: tabular-nums; } /* 字級略過：這張卡的主角 */
 /* 首頁的總淨值：比較矮，門小壹點、淡壹點，不要跟「今日變動」的數字搶 */
-/* 漲跌的紅綠調亮壹點，在金屬底上才夠清楚 */
-.bank-plate.bank-hm-net { --money-up: #FFBCB0; --money-down: #A9ECB4; --door: 150px; --door-x: -34px; background: url("/bank/brush.webp"), linear-gradient(112deg, #263748 0%, #2F4358 40%, #3B5168 74%, #34495E 100%); border-color: rgba(238, 242, 245, .42); }
+/* 漲跌的紅綠調亮壹點，在金屬底上才夠清楚。flex: none：外框矮的時候不要被壓扁，字會貼到底邊 */
+.bank-plate.bank-hm-net { flex: none; --money-up: #FFBCB0; --money-down: #A9ECB4; --door: 150px; --door-x: -34px; background: url("/bank/brush.webp"), linear-gradient(112deg, #263748 0%, #2F4358 40%, #3B5168 74%, #34495E 100%); border-color: rgba(238, 242, 245, .42); }
 .bank-plate.bank-hm-net::before { top: 38%; opacity: .7; } .bank-plate.bank-hm-net::after { content: none; }
 .bank-plate.bank-hm-net :is(.bank-hm-lab, small) { color: #D5DEE8; }
 /* 等資料 */
