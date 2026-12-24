@@ -16,7 +16,7 @@ import { LIMITED_ITEMS, NUM } from "../../../shared/core/config.js";
 import { SIGNIN_TEXT } from "../../../shared/core/systems_text.js";
 import { HOLIDAY_YEARS, funDaysOf, holidayOf, holidaysOn, nextHoliday } from "../../../shared/story/holidays.js";
 import { cycleReward, weekRewardText, limitedInfo, limitedCount, makeupCheck, makeupDays, ownsLimited, signIn, signMakeup, signPreview, signedOn, signinMonth, signinState, stockOf, useTarget, wearDeco, weekProgress, wornDeco } from "../../../shared/social/signin.js";
-import { stampHow } from "../../../shared/story/core.js";
+import { itemName, stampHow } from "../../../shared/story/core.js";
 import { storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
 import { casNum } from "../../../shared/casino/core.js";
@@ -24,6 +24,7 @@ import { capOut } from "../../../shared/social/caps.js";
 import { addDays } from "../../../shared/core/logic_base.js";
 import { DEFAULT_PICK, daysBetween, exhibitOpen, isFree, realTodayStr } from "../../../shared/core/logic.js";
 import { ART } from "../core/art.js";
+import { hatMatIcon } from "../core/ui_hat.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, PANELS, SAVE, go, setChips, persist, persistNow, rerender, showEvents, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { planPortrait, UI, btn, cicon, covered, h, icon, motionOff, note, snd } from "../core/ui_dom.js";
 import { closeBoards, overlay } from "./ui_board.js";
@@ -85,6 +86,7 @@ function gainRow(g, close) {
   if (g.kind === "insp") return h("li", { class: "sg-gain" }, icon("sparkle"), h("span", null, `靈感 +${g.n}`));
   if (g.kind === "mood") return h("li", { class: "sg-gain" }, icon("heart"), h("span", null, `心情 +${g.n}`));
   if (g.kind === "pocket") return h("li", { class: "sg-gain" }, icon("bag"), h("span", null, `${pocketName(g.id)} ×${g.n}（地下用）`)); // 地下的道具（決定 0208）
+  if (g.kind === "hat") return h("li", { class: "sg-gain" }, hatMatIcon(g.id), h("span", null, `${itemName(g.id)} ×${g.n}（手作坊用）`)); // 帽布（決定 0231）
   const it = limitedInfo(g.id);
   const note2 = g.dup ? h("span", { class: "sg-item-note" }, `${SIGNIN_TEXT.dup} +${g.insp}`) : g.n ? h("span", { class: "sg-item-note" }, `×${g.n}（現在有 ${stockOf(P, it.opt)} 份）`) : h("span", { class: "sg-item-note" }, it.desc);
   return h("li", { class: "sg-gain item" }, itemCard(g.id, note2), g.dup ? null : useBtn(g.id, close));
@@ -197,7 +199,7 @@ export function openSignin(o = {}) {
     const head = h("div", { class: "sg-head" },
       h("p", { class: "sg-date" }, dayLabel(today)),
       h("p", { class: "sg-count" }, pv.free ? SIGNIN_TEXT.freeMode : done ? `累計第 ${n} 次簽到 ✓` : `今天是累計第 ${n} 次`),
-      pv.free ? null : h("p", { class: "sg-why" }, SIGNIN_TEXT.why));
+      pv.free ? null : h("p", { class: "sg-why" }, SIGNIN_TEXT.why, NUM.hats.open ? `每天另外有帽布 ${NUM.hats.give.sign} 塊，補簽沒有。` : null));
     const signBtn = pv.free ? null : done ? null : btn([icon("check"), " ", SIGNIN_TEXT.sign], () => doSign(), "primary big sg-sign");
     const stamp = done && !pv.free ? h("div", { class: "sg-stamp" + (result && !motionOff() ? " pop" : ""), html: ART.stamp("簽"), "aria-hidden": "true" }) : null;
     const gains = result ? h("section", { class: "sg-result", "aria-live": "polite" }, h("h3", null, "拿到了"),

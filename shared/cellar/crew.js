@@ -44,8 +44,8 @@ export function crewUnit(it) {
 // 帽盒：這隻先戴別頂，原本那頂整個不算（好處、代價壹起停）；力氣、體力、招的次數重算。hat 給空的＝換回原本那頂。直接改 u；原本的樣子記在 u.own，換幾次都從那裡算
 //   參觀者加的力氣（crewBoost）、完美的體力留著。長相只改 look 的帽子，key 不動：受傷、圖鑑認的還是牠本來的樣子
 export function crewWear(u, hat) {
-  const o = u.own || { hat: u.look.帽子, pw: u.pw, hpMax: u.hpMax, light: u.light, left: Object.assign({}, u.left) }, hurt = u.hpMax - u.hp, put = (h, x) => { u.look = Object.assign({}, u.look, { 帽子: h }); u.hat = crewHat(u.out && h === o.hat ? "" : h); u.pw = x.pw; u.hpMax = x.hpMax; u.hp = Math.max(1, x.hpMax - hurt); u.light = x.light; u.left = Object.assign({}, x.left); };
-  if (!hat) { if (u.own) { put(o.hat, o); delete u.own; } return u; }
+  const o = u.own || { hat: u.look.帽子, pw: u.pw, hpMax: u.hpMax, light: u.light, left: Object.assign({}, u.left) }, hurt = u.hpMax - u.hp, put = (h, x, own) => { u.look = Object.assign({}, u.look, { 帽子: h }); u.hat = crewHat(u.out && own ? "" : h); u.pw = x.pw; u.hpMax = x.hpMax; u.hp = Math.max(1, x.hpMax - hurt); u.light = x.light; u.left = Object.assign({}, x.left); };
+  if (!hat) { if (u.own) { put(o.hat, o, true); delete u.own; } return u; }
   const as = (h, out) => crewUnit({ key: u.key, pick: Object.assign({}, u.look, { 帽子: h }), out }), a = as(o.hat, u.out), b = as(hat); u.own = o;
   put(hat, { pw: Math.max(1, Math.min(NUM.cellarBoard.powerMax, b.pw + o.pw - a.pw)), hpMax: o.hpMax - a.hpMax + b.hpMax, light: b.light, left: b.left }); return u;
 }

@@ -10,7 +10,7 @@ import { CLIENTS, CLIENT_COMMENTS, COMMISSION_POOL, NEW_EXHIBITS, STORY_CHAPTERS
 import { BOOK_SEQUELS, CLIENT_LINES, MORE_CHAPTERS } from "./systems_text.js";
 import { CELLAR, CHAPTER4 } from "../cellar/text.js";
 import { holidayExhibitById, holidaysOn } from "../story/holidays.js";
-import { NO_HAT, hatFor, hatOpened, hatReach, hatUse, isUsedHat } from "../social/hatcraft.js";
+import { NO_HAT, hatFor, hatOpened, hatReach, hatUse, hatsOut, isUsedHat } from "../social/hatcraft.js";
 export { isCapMat, isUsedHat } from "../social/hatcraft.js";
 
 // ---------- 小工具 ----------
@@ -802,14 +802,15 @@ export const hasUp = (P, id) => !!(P && P.upgrades && P.upgrades[id]);
 
 // ---------- 系統 M：地下收藏庫 ----------
 export const cellarFloor = n => (typeof CELLAR !== "undefined" ? CELLAR : []).find(f => f.floor === n) || null;
-export function teamItems(P, keys) { return (keys || []).map(k => { const e = P.pepes[k]; return e ? { kind: "pepe", key: k, pick: fromKey(k), perfect: !!e.perfect } : null; }).filter(Boolean); }
+// 帽子壞了的（0%）多 out，pick 的帽子寫「沒有」：房間的好處、代價都看 pick，就壹起停了。要牠本來的樣子看 key
+export function teamItems(P, keys) { const out = hatsOut(P); return (keys || []).map(k => { const e = P.pepes[k]; return e ? { kind: "pepe", key: k, pick: out[k] ? Object.assign({}, fromKey(k), { 帽子: NO_HAT }) : fromKey(k), perfect: !!e.perfect, ...(out[k] ? { out: true } : {}) } : null; }).filter(Boolean); }
 export function canStartCellar(P, floor, keys) {
   if (!cellarFloor(floor)) return { ok: false, reason: "這一層還沒開放" };
   if (floor > (P.cellar.best || 0) + 1) return { ok: false, reason: `要先走過 B${floor - 1}` };
   const team = teamItems(P, keys);
   if (team.length !== 3 || new Set(keys).size !== 3) return { ok: false, reason: "要帶 3 隻不一樣的佩佩" };
   const hurt = team.find(t => P.injured[t.key]);
-  if (hurt) return { ok: false, reason: `「${describePepe(hurt.pick).title}」受傷了，還不能下去` };
+  if (hurt) return { ok: false, reason: `「${describePepe(fromKey(hurt.key)).title}」受傷了，還不能下去` };
   return { ok: true, team };
 }
 

@@ -12,6 +12,7 @@
 //   openHatSwap({ … })            換帽子的視窗（換帽子不收東西，所以不寫花費）
 //  看樣子：#hats（假資料）。
 // ================================================================
+import { HAT_MATS } from "../../../shared/social/hatcraft.js";
 import { ART } from "./art.js";
 import { $$, btn, cicon, h, snd } from "./ui_dom.js";
 
@@ -62,6 +63,8 @@ export function hatFix(o) {
   return h("button", { ...at, class: "hatfix " + pay, "aria-label": ok ? `${label}，用${nm} ${need}，你有 ${have[pay]}` : `${nm}不夠：要 ${need}，你有 ${have[pay]}` },
     h("b", null, pay === "button" ? "用帽扣" + label : label), h("small", null, have[pay] ? `${nm} ${need}，你有 ${have[pay]}` : `${nm} ${need}，你沒有`));
 }
+// 背包裡的帽布、帽扣（id 是 shared/social/hatcraft.js 的 HAT_MATS）：簽到、走完的結算都用這張圖
+export const hatMatIcon = (id, cls) => cicon(id === HAT_MATS.clasp ? "hatButton" : "hatCloth", cls);
 const PAY = { cloth: ["帽布", "hatCloth"], button: ["帽扣", "hatButton"] };
 export const HAT_USE_CLASP = "帽布不夠，可以改用帽扣修"; // 手作坊、背包都讀這句，不要另外寫壹種說法
 export const hatNoCloth = () => h("p", { class: "hatnote" }, `帽布不夠。去哪裡拿：${HAT_FROM}。`);
