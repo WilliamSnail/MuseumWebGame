@@ -19,11 +19,10 @@ export function keepHats(keys) {
   return all.length ? { can: all.filter(n => hatFor(P, n)), no: all.filter(n => !hatFor(P, n)) } : null;
 }
 export const keepOn = (keys, on) => { const k = keepHats(keys); return !!(on && k && k.can.length); };
-const named = list => list.map(n => `「${n}」`).join("");
 export function hatKeepRow(keys, on, onFlip) {
   const k = keepHats(keys);
   if (!k) return null;
-  if (!k.can.length) return h("p", { class: "hatkeep none" }, hatPic(k.no[0]), h("span", null, `手上沒有能用的${named(k.no)}，小孩遺傳到也不會戴。`));
+  if (!k.can.length) return h("p", { class: "hatkeep none" }, hatPic(k.no[0]), h("span", null, `沒有能用的${k.no.join("、")}，遺傳到也不會戴。`));
   return h("button", { type: "button", role: "switch", "aria-checked": String(!!on), class: "hatkeep" + (on ? " on" : ""), onClick: () => onFlip(!on) },
     hatPic(k.can[0]), h("span", null, h("b", null, "小孩不要用我的帽子"), h("small", null, on ? "開著：小孩不戴，我的帽子留著" : `關著：遺傳到${k.can.length > 1 ? "帽子" : k.can[0]}，就戴走我手上壹頂`)), h("i", { "aria-hidden": "true" }, h("u")));
 }

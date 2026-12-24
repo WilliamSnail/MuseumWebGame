@@ -39,6 +39,12 @@
   .fusion-onescreen .fusion-foot > .day-limit { grid-area: 1 / 2; padding: 0; border: 0; background: none; box-shadow: none; } .fusion-onescreen .fusion-foot > .day-limit small { display: none; }
   .fusion-onescreen .fusion-foot .insp-have { grid-area: 2 / 2; }
 }
+/* 矮又寬的視窗多了帽子的開關（決定 0231）：開關排成壹行、上面只留機率，「爸媽對照」「調色盤」才不會被擠掉 */
+@media (min-width: 1200px) and (min-height: 501px) and (max-height: 700px) {
+  .fusion-onescreen .fusion-info:has(> .hatkeep) .fusion-read > .placard:first-child .pl-title { display: none; }
+  .fusion-onescreen .fusion-info:has(> .hatkeep) { gap: 6px; } .fusion-onescreen .fusion-info > .hatkeep { min-height: 40px; padding-block: 2px; }
+  .fusion-onescreen .fusion-info > .hatkeep > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; } .fusion-onescreen .fusion-info > .hatkeep .hatpic { width: 32px; height: 32px; }
+}
 /* 平板橫拿（1024）：右欄只有 420，鈕的字留在同壹排、兩張收著的卡不超出去 */
 @media (min-width: 761px) and (max-width: 1080px) and (min-height: 501px) {
   .fusion-onescreen .fusion-foot { column-gap: 10px; }
