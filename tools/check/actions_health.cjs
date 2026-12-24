@@ -126,7 +126,7 @@ function body(bad, extra) {
 if (require.main === module) {
   const runs = JSON.parse(gh(runArgs()));
   const all = failures(runs), F = flows(), bad = stillBad(all, n => (F[n] || {}).src, (n, by) => okAtMain(F[n].file, by)), extra = collect(), li = process.argv.indexOf("--later"), write = process.argv.includes("--issue");
-  if (all.length > bad.length) console.log("（失敗以後又成功過，不報：" + all.filter(r => !bad.includes(r)).map(r => `${r.workflowName} ${r.createdAt.slice(5, 16).replace("T", " ")}`).join("、") + "）");
+  if (all.length > bad.length) console.log("（失敗以後又成功過，不報：" + all.filter(r => !bad.includes(r)).map(r => `${r.workflowName} ${r.createdAt.slice(5, 16).split("T").join(" ")}`).join("、") + "）");
   if (runs.length >= RUN_MAX) extra.notes.push(`失敗的超過 ${RUN_MAX} 次，沒有全部看到`);
   try { extra.late = lateCrons(cronRows()); } catch (e) { extra.notes.push("看不到定時的流程多久沒跑：" + e.message.slice(0, 120)); }
   if (li >= 0) extra.later = laterRed(require("fs").readFileSync(process.argv[li + 1], "utf8"));
