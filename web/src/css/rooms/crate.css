@@ -51,7 +51,7 @@
 .crate-spintip, .crate-unspin { position: absolute; left: 50%; top: 10px; z-index: 4; transform: translateX(-50%); margin: 0; font-size: var(--type-body); line-height: 1.35; white-space: nowrap; border-radius: 6px; }
 .crate-spintip { padding: 7px 16px; border: 1px solid var(--gold); background: #1a1416f2; color: #ffe3a0; pointer-events: none; }
 .crate-unspin { left: 14px; transform: none; min-height: 44px; padding: 6px 18px; border: 1px solid var(--gold); background: linear-gradient(#6b4520, #3c2510); color: #ffe9b8; font-weight: 700; cursor: pointer; box-shadow: 0 3px 8px #000a, inset 0 1px 0 #ffe9b855; } .crate-unspin:hover { background: linear-gradient(#83572b, #4c3016); } .crate-unspin span { margin-right: 6px; }
-.crate-label.dim { opacity: .35; }
+.crate-label.dim:not(.next, .warn) { opacity: .35; }
 .crate-rl-spin { margin: 6px 0 2px; font-size: var(--type-small); line-height: 1.5; }
 .crate-stage.spinning, .crate-stage.spinning * { cursor: grabbing !important; }
 .crate-tip b { font-size: var(--type-body); line-height: 1.35; color: #ffe3a0; } .crate-tip span { font-size: var(--type-small); line-height: 1.4; color: var(--paper); }
