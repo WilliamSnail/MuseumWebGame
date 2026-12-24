@@ -104,14 +104,14 @@ export function makeCurtain(w = 1.5, h = 1.42, a = "#3f3350", b = "#1f1829") { /
   k.box([w, h, 0.05], lamb(t), [0, h / 2 + 0.02, 0]); const bar = k.rod(0.03, w + 0.2, "grey", [0, h + 0.02, 0.05]); bar.rotation.z = Math.PI / 2; return k.g;
 }
 export function makeLadder(h = 1.5) { // 掛在牆上的梯子，不佔格子
-  const k = kit(INK, 0.012); [-1, 1].forEach(s => k.box([0.05, h, 0.06], "old", [s * 0.19, h / 2, 0])); for (let i = 0; i < 6; i++) k.box([0.36, 0.045, 0.045], "old", [0, 0.14 + i * h / 6, 0.01], k.g, 0.006); return k.g;
+  const k = kit(INK, 0.014), pale = new MeshLambertMaterial({ color: "#a37a4c", emissive: "#3a2817" }); [-1, 1].forEach(s => k.box([0.06, h, 0.06], pale, [s * 0.19, h / 2, 0])); for (let i = 0; i < 6; i++) k.box([0.36, 0.05, 0.045], pale, [0, 0.14 + i * h / 6, 0.01], k.g, 0.006); return k.g;
 }
 export function makeCubby(w = 2.6) { // 靠牆的格子櫃，每格壹張號碼牌
   const k = kit(INK), t = pic("cubby", 512, 256, g => { const r = seeded(41), C = ["#6a5140", "#4b5660", "#5d5a3c", "#6b3f3a", "#7a6a52"]; g.fillStyle = "#4d3a2a"; g.fillRect(0, 0, 512, 256); for (let y = 0; y < 3; y++) for (let x = 0; x < 7; x++) { const a = x * 73 + 4, b = y * 84 + 5; g.fillStyle = "#17100b"; g.fillRect(a, b, 66, 74); if (r() < 0.72) { g.fillStyle = C[Math.floor(r() * 5)]; const w1 = 26 + r() * 28, h1 = 20 + r() * 30; g.fillRect(a + 33 - w1 / 2, b + 70 - h1, w1, h1); g.fillStyle = "#ffffff22"; g.fillRect(a + 33 - w1 / 2, b + 70 - h1, w1, 4); } g.fillStyle = "#cdbd98"; g.fillRect(a + 23, b - 3, 20, 12); g.fillStyle = "#3a2c1c"; g.fillRect(a + 28, b + 1, 10, 3); } });
   k.box([w, 1.24, 0.26], lamb(t), [0, 0.62, 0]); k.box([w + 0.08, 0.06, 0.32], "old", [0, 1.26, 0]); return k.g;
 }
 export function makeTrack(len = 3.6) { // 推車磨亮的壹條線，右邊那頭停在牆前面
-  const t = pic("track", 512, 64, c => { const l = c.createLinearGradient(0, 0, 512, 0); l.addColorStop(0, "#ffdca000"); l.addColorStop(0.16, "#ffdca090"); l.addColorStop(1, "#fff0c8d0"); c.fillStyle = "#1a0d0650"; c.fillRect(30, 40, 482, 8); c.fillStyle = l; c.fillRect(0, 22, 512, 18); c.fillStyle = "#ffffff50"; c.fillRect(90, 26, 422, 3); });
+  const t = pic("track", 512, 64, c => { const l = c.createLinearGradient(0, 0, 512, 0); l.addColorStop(0, "#ffdca000"); l.addColorStop(0.2, "#e9bf7c50"); l.addColorStop(1, "#ffdf9f90"); c.fillStyle = "#1a0d0670"; c.fillRect(40, 41, 472, 6); c.fillStyle = l; c.fillRect(0, 27, 512, 14); c.fillStyle = "#fff3d060"; c.fillRect(110, 30, 402, 2); });
   const g = new Group(); g.add(flat(t, len, 0.34, 0.014)); return g;
 }
 export function makeCoil() { // 捲起來的麻繩
@@ -120,7 +120,7 @@ export function makeCoil() { // 捲起來的麻繩
   const end = k.rod(0.03, 0.34, m, [0.33, 0.035, 0.2]); end.rotation.set(Math.PI / 2, 0, -0.9); return k.g;
 }
 export function makePegs(w = 2.3) { // 釘在牆上的掛鉤板：舊大衣、圍巾、空的牌子（不寫字），中間留壹根空的勾子
-  const k = kit(INK, 0.01), n = 6, on = ["tag", "coat", "", "scarf", "tag", "tag"], lam = (c, e) => new MeshLambertMaterial({ color: c, emissive: e }), wool = lam("#4f4a58", "#1f1c26"), edge = lam("#3b3744", "#17151c"), knit = lam("#7c5a3f", "#33241a"), card = lam("#cdbd98", "#4a4230");
+  const k = kit(INK, 0.01), n = 6, on = ["tag", "", "tag", "coat", "scarf", "tag"], lam = (c, e) => new MeshLambertMaterial({ color: c, emissive: e }), wool = lam("#4f4a58", "#1f1c26"), edge = lam("#3b3744", "#17151c"), knit = lam("#7c5a3f", "#33241a"), card = lam("#cdbd98", "#4a4230");
   k.box([w, 0.16, 0.05], "old", [0, 1.08, 0]);
   on.forEach((o, i) => {
     const x = (i - (n - 1) / 2) * w / n; k.box([0.035, 0.035, 0.12], "grey", [x, 1.06, 0.07], k.g, 0.006);
