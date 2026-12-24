@@ -307,6 +307,8 @@ export const NUM = {
     cost: { base: { cloth: 2, clasp: 1 }, 巫師帽: { cloth: 2 }, 皇冠: { cloth: 2 } }, // 造壹頂要幾塊帽布、幾個帽扣
     claspCloth: 5,            // 沒有帽扣的時候，壹個用幾塊帽布抵
     mend: 1,                  // 修壹頂要幾塊帽布，不管剩多少都補滿
+    mendClasp: 0,             // 帽布不夠時，改用幾個帽扣修壹頂；0 ＝ 帽扣不能修（要不要能修，翊文還沒決定）
+    low: 30,                  // 剩這個以下寫「快壞了」
   },
   limitedFx: { teamCap: 6, homeSeen: "avatar" }, // 限定帽子的探索加成：全隊強度加起來最多 +teamCap（決定 0085）；館內效果看館友證頭像那隻佩佩戴的帽子
   linesFrom: 4,             // 解鎖幾個選項之後，老主顧（委託人關係線）才開始出現
