@@ -216,7 +216,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #hall:deco：拿到全部的裝飾，換上寶箱展台和花畫框（:silver、:copper 換顏色；最後加 :open 打開換裝飾的小窗）。#hall:friend:gold：館友的展廳也換上
     if (screen === "hall" && arg === "deco") {
       const c = ["silver", "copper"].includes(extra) ? extra : "gold"; LIMITED_ITEMS.filter(x => x.kind === "deco").forEach(x => grantLimited(P, x.id, "2026-12-24")); [`chest-${c}`, `orn-${c}`].forEach(id => wearDeco(P, id));
-      go("hall", {}, { action: false }); if (/:open$/.test(location.hash)) setTimeout(() => [...document.querySelectorAll(".xh-own-b, .xh-tiles button")].find(b => b.offsetParent && /館主|牆上的畫/.test(b.textContent)).click(), 300); return;
+      go("hall", {}, { action: false }); if (/:open$/.test(location.hash)) setTimeout(() => [...document.querySelectorAll(".xh-own-b, .xh-tiles button")].find(b => b.offsetParent && /館主|裝飾/.test(b.textContent)).click(), 300); return;
     }
     if (screen === "hall" && arg === "report") { // #hall:report：牆上掛著舊探險報告，打開「牆上的東西」（拿下來、換掛）
       P.coopReports = ["舊畫框的那一趟", "積灰的儲藏室"].map((title, i) => ({ id: "dev-r" + i, title, date: "2026-12-0" + (i + 1), floors: [i + 1], members: [{ name: "你", san0: 60, san1: 52, insp: 3 }], lines: [{ k: "ok", t: "走到底了。" }] })); P.hallReport = "dev-r0"; UI.reportPreview = true;

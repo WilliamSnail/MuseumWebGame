@@ -236,7 +236,7 @@ function mainHall(root) {
   const near = themeList(hs).find(t => !t.ok), fresh = hallGuestsNew(), art = myArt().length;
   const tile = (t, ic, sub, run) => h("button", { type: "button", onClick: run }, icon(ic), h("b", null, t), h("span", null, sub));
   const tiles = h("div", { class: "xh-tiles" }, tile("主題", "sparkle", T ? T.name : near ? `挑「${tName(near)}」` : "怎麼擺", openThemes),
-    tile("留言簿", "scroll", fresh ? `館友 ${fresh} 則新的` : `來過 ${num(P.hallVisitors)} 位`, () => sheet("留言簿", book())), tile("牆上的畫", "gallery", [art ? `${art} 幅` : "", (hallDeco() || { groups: [] }).groups.length ? "換裝飾" : ""].filter(Boolean).join("・") || "看看", openWall));
+    tile("留言簿", "scroll", fresh ? `館友 ${fresh} 則新的` : `來過 ${num(P.hallVisitors)} 位`, () => sheet("留言簿", book())), tile((hallDeco() || { groups: [] }).groups.length ? "畫和裝飾" : "牆上的畫", "gallery", art ? `${art} 幅` : "看看", openWall));
   hallShell(root, "我的展廳", [...wingTabs("main"), ...mates], "me", h("aside", { class: "xh-side" }, themeCard(hs), book()), h("div", { class: "xh-main" }, wall, cab), tiles);
   lightsDue(wantAt, near && !swaps(near) ? near.more : 0);
 }

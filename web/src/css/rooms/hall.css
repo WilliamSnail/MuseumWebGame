@@ -122,6 +122,8 @@ body[data-screen="hall"] { background: radial-gradient(36% 44% at 26% 4%, #ffd98
 }
 /* ---------- 手機的排法 ---------- */
 @media (max-width: 1250px) { .xh-body { grid-template-columns: 252px minmax(0, 1fr); } .xh-tab { border-width: 0 13px; padding: 0; } .xh-tab.pick img { width: 28px; height: 28px; } .xh-gap { display: none; } .xh-shelf .strip-hint { display: none; } .xh-pics-in .xh-pic:nth-of-type(n+3) { display: none; } }
+/* 牆不夠寬：名牌放到評分下面，三欄各佔自己的寬，主題不會被名牌和畫壓到（12-24） */
+@media (min-width: 1000px) and (max-width: 1250px) { .xh-up { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; } .xh-left { flex-direction: column; gap: 4px; } .xh-left:has(.xh-plates) .xh-score { width: 76px; height: 76px; } .xh-left:has(.xh-plates) .xh-score > span { display: none; } }
 /* 更矮的視窗（1366×650 這種）：旗子只留主題名，條件在左邊的主題卡 */
 @media (min-width: 1000px) and (max-height: 700px) { .xh-flag small, .xh-flag p { display: none; } .xh-flag h2 { margin: 0; } .xh-flag.on { padding: 2px 46px 5px; } .xh-show { min-height: 40px; } .xh-wall .xh-pic span, .xh-wall .xh-pic small { display: none; } .xh-score { width: 76px; height: 76px; } }
 @media (max-width: 999px) {
