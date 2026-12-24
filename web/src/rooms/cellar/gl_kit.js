@@ -56,7 +56,7 @@ export function makeFaces() {
         const m = new Mesh(geo, mats[key]); m.receiveShadow = true; m.castShadow = !["trim", "litter", "wax", "gloss"].includes(key); g.add(m); parts.push({ list, c });
       });
       // 每壹格單獨的明暗：tone(格子的名字) 回傳 [r, g, b]
-      g.userData.tint = tone => parts.forEach(({ list, c }) => { list.forEach((q, k) => { const t = q.tag == null ? [1, 1, 1] : tone(q.tag); for (let j = 0; j < 4; j++) c.setXYZ(k * 4 + j, t[0] * q.tone, t[1] * q.tone, t[2] * q.tone); }); c.needsUpdate = true; });
+      g.userData.tint = tone => parts.forEach(({ list, c }) => { list.forEach((q, k) => { const t = q.tag == null ? [1, 1, 1] : tone(q.tag); for (let j = 0; j < 4; j++) { const v = q.tone.length ? q.tone[j] : q.tone; c.setXYZ(k * 4 + j, t[0] * v, t[1] * v, t[2] * v); } }); /* tone 給四個數字：四個角壹個壹個調 */ c.needsUpdate = true; });
       g.userData.tint(() => [1, 1, 1]); return g;
     },
   };

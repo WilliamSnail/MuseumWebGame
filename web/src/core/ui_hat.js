@@ -18,7 +18,7 @@ import { ART } from "./art.js";
 import { $$, btn, cicon, h, snd } from "./ui_dom.js";
 
 export const HAT_LOW = NUM.hats.low; // 這個以下寫「快壞了」
-export const HAT_FROM = "簽到、每日任務、地下收藏庫走贏"; // 帽布去哪裡拿
+export const HAT_FROM = "簽到、每日任務、地下收藏庫走贏、開寶箱"; // 帽布去哪裡拿
 export const hatState = pct => (pct <= 0 ? "out" : pct <= HAT_LOW ? "low" : "ok");
 export const hatSay = pct => (pct <= 0 ? "壞了" : `${pct}%${pct <= HAT_LOW ? "，快壞了" : ""}`);
 

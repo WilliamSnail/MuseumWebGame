@@ -26,7 +26,8 @@ let n = 0; const T = async (name, f) => { await f(); n++; console.log("  ✓ " +
   });
   await T("場景有接上：先不重畫、蓋子掀起來才換上面的回合和理智、跟著地圖轉、沒有另外加燈", () => {
     const ui = read("web/src/rooms/cellar/board_ui.js"), view = read("web/src/rooms/cellar/board_view.js"), fx = read("web/src/rooms/cellar/board_fx.js"), box = read("web/src/rooms/cellar/board_chest.js");
-    assert.ok(/read\(ev, who, true\); draw\(\)/.test(ui) && (ui.match(/if \(!shut\(\)\) draw\(\)/g) || []).length === 2); assert.ok(/box\.face\(T\.a\)/.test(view) && view.includes("thingAt.forEach(standThing)")); assert.ok(fx.includes('e.t === "see") await unbox(')); assert.ok(!/(Point|Spot|Directional)Light/.test(box));
+    assert.ok(ui.includes("}, box.found)) return;") && ui.includes('if (box.found) snd("chime")') && !ui.includes("X.parcel.roam"), "金光、叮壹聲看 found，不比字"); assert.ok(ui.includes('if (!who) boxNote = box.say || "";') && (ui.match(/boxNote = /g) || []).length === 3, "隊友開的箱子不留給我的「看懂了」那張卡");
+    assert.ok(/read\(ev, who, box\); draw\(\)/.test(ui) && (ui.match(/if \(!shut\(\)\) draw\(\)/g) || []).length === 2); assert.ok(/box\.face\(T\.a\)/.test(view) && view.includes("thingAt.forEach(standThing)")); assert.ok(fx.includes('e.t === "see") await unbox(')); assert.ok(!/(Point|Spot|Directional)Light/.test(box));
   });
   console.log(`board_chest.test：${n} 過，0 沒過`);
 })().catch(e => { console.error(e); process.exit(1); });
