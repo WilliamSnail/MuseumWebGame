@@ -20,10 +20,12 @@ const SIZES = {
 const tap = q => `(async () => { for (let i = 0; i < 40; i++) { const e = document.querySelector(${JSON.stringify(q)}); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有 " + ${JSON.stringify(q)}); })()`;
 const DRAWER = t => `(async () => { for (let i = 0; i < 40; i++) { const e = [...document.querySelectorAll('.wb-db')].find(b => b.textContent.includes('${t}')); if (e) return e.click(); await new Promise(r => setTimeout(r, 250)); } throw new Error("等了 10 秒還沒有抽屜"); })()`;
 const ROLLED = `(async () => { await ${tap(".fx-tray-btn")}; for (let i = 0; i < 50 && !document.querySelector('.wb-act .wb-make'); i++) await new Promise(r => setTimeout(r, 100)); })()`;
+// 常設展的名牌：字不能跑出牌子（12-24，矮視窗縮小字的規則被蓋掉，沒有人發現）。俄國8+9 平常還沒開放，換成開放的字一起量
+const CAPS = `(async () => { for (let i = 0; i < 40 && !document.querySelector(".gw-main .gw-p[style]"); i++) await new Promise(r => setTimeout(r, 250)); const c = [...document.querySelectorAll(".gw-main .ex-cap")], long = c.find(x => x.textContent.includes("第壹次")), lock = c.find(x => x.querySelector(".ex-lock")); if (long && lock) { lock.innerHTML = long.innerHTML.replace("蓋著白布的小神像", "俄國8+9 的房間").replace("+5", "+7"); } await new Promise(r => setTimeout(r, 200)); const bad = c.flatMap(x => { const q = x.getBoundingClientRect(); return [...x.children].filter(e => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(); return b.left < q.left - 1 || b.right > q.right + 1 || b.top < q.top - 1 || b.bottom > q.bottom + 1 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === "hidden"; }).map(e => e.textContent); }); if (bad.length) throw new Error("名牌的字跑出牌子：" + bad.join("、")); })()`;
 const EXTRA = [
   { id: "book", as: "origin+翻開書", js: tap(".book-arrow.next") }, // 翻開書、按過壹次下壹頁（12-24，立體翻頁）
   { id: "workshop", as: "workshop+帽子", js: DRAWER("帽子") }, { id: "workshop", as: "workshop+地下說明", js: tap(".wb-foot summary") }, { id: "roll", as: "workshop+擲骰", js: ROLLED }, { id: "reveal", as: "workshop+揭曉" }, // 手作坊的抽屜、擲完骰、揭曉
-  { id: "gallery:main" }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
+  { id: "gallery:main" }, { id: "gallery:main", as: "gallery:main+名牌", js: CAPS }, { id: "gallery:collect" }, { id: "gallery:auction" }, // 畫廊的另外三面牆：常設展、我的收藏、拍賣（網址直接進，不用先按）
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
