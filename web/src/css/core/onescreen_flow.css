@@ -18,6 +18,24 @@
   .codex-onescreen.onescreen-flow .onescreen-side .codex-filter[open] { position: static; max-height: none; box-shadow: none; }
   .codex-onescreen.onescreen-flow .onescreen-side .cx-detail.cx-peek { position: sticky; top: calc(var(--nav-h) + 50px); z-index: 4; box-shadow: 0 10px 24px #000c; }
 
+  /* 圖書館：書桌、書櫃、紀錄。翻開書的時候照舊壹個畫面（ui_room.js 的 bookBack 會把 onescreen-flow 拿掉） */
+  .origin-onescreen.onescreen-flow :is(.og-frame, .og-shelves, .og-desk, .og-case) { flex: none; min-height: 0; max-height: none; overflow: visible; }
+  .screen.onescreen-room.origin-onescreen.onescreen-flow > .og-uk > .reader { height: auto; }
+  .origin-onescreen.onescreen-flow .og-uk > .reader .book { max-height: none; overflow: visible; }
+  .origin-onescreen.onescreen-flow .origin-gb > .gv-log { max-height: none; overflow: visible; }
+  .screen.onescreen-room.origin-onescreen.onescreen-flow > .seg.big-tabs.onescreen-stuck { background: #1b110b; box-shadow: 0 -20px 0 #1b110b, 0 4px 10px #0008; } /* 圖書館的牆是木頭 */
+  /* 館長室 */
+  .office-onescreen.onescreen-flow .off-stage { flex: none; max-height: none; overflow: visible; }
+  /* 委託（高 700 以下才有，ui_flow.js 的 flowShort） */
+  .scr-commission.onescreen-flow .cm-board { max-height: none; overflow: visible; align-content: start; grid-auto-rows: auto; }
+
+  /* 挑收藏的大格子：整張卡片捲，篩選跟著捲走；展台那排和下面的鈕黏著 */
+  .mini-card.pg-card { overflow: hidden auto; overscroll-behavior: contain; }
+  .pg-card > *, .pg-card .strip-wrap { flex: none; }
+  .pg-card .strip { flex: none; max-height: none; overflow: visible; }
+  .pg-card > .pg-top { position: sticky; top: -10px; z-index: 2; margin: 0 -10px; padding: 8px 10px 6px; background: url(/kit/parch.webp) 0 0 / 256px; box-shadow: 0 4px 8px #0003; }
+  .pg-card > .pg-foot { position: sticky; bottom: -10px; z-index: 2; margin: auto -10px -10px; padding: 8px 10px 10px; background: url(/kit/parch.webp) 0 0 / 256px; box-shadow: 0 -4px 8px #0003; }
+
   /* 銀行（12-24）：黏大頁籤；「首頁｜財報｜經濟」也黏在它下面（翊文 12-20：「手機版要一直看的到這三個選項」），其他頁的小頁籤本來就跟著捲。
      狀態列的「更多」垂到 --nav-h 下面，頁籤讓到它底下 */
   .bank-onescreen.onescreen-flow { --flow-top: calc(var(--nav-h) + 8px); }
@@ -27,4 +45,11 @@
   .screen.onescreen-room.bank-onescreen.bank-lead.onescreen-flow > .bank-tabs.onescreen-stuck::before { background: repeating-linear-gradient(135deg, #5A2F7C 0 18px, #4C276B 18px 36px); border-bottom: 2px solid #FFB454; } /* 基金帳戶：黏住的時候也看得出來 */
   .bank-onescreen.onescreen-flow .bank-lead-tag { display: block; margin: 0; padding: 4px 10px; border: 1px solid #FFB454; border-radius: 6px; background: #4C276B; text-align: center; font-size: var(--type-small, .8125rem); color: #FFE3B0; } .bank-lead-tag b { margin: 0 3px; }
   .screen.onescreen-room.bank-onescreen.onescreen-flow .bank-pagehead.phone-only { position: sticky; top: calc(var(--flow-top) + 36px); z-index: 6; } /* 只有首頁那組有 phone-only */
+}
+/* 館友證：高 700 以下，證件跟著捲走，頁籤黏在上面 */
+@media (max-width: 560px) and (min-height: 501px) and (max-height: 700px) and (orientation: portrait) {
+  .nb-pass .ps-layout { display: block; overflow: hidden auto; overscroll-behavior: contain; }
+  .nb-pass .ps-right { display: block; margin-top: 6px; }
+  .nb-pass .ps-right > .nb-tabs { position: sticky; top: 0; z-index: 3; margin-bottom: 8px; background: #17403f; box-shadow: 0 4px 8px #0006; -webkit-mask: none; mask: none; } /* 不要右邊淡出：後面捲過去的字會透出來；露半顆頁籤就看得出還有 */
+  .nb-pass .ps-right > .ps-body { max-height: none; overflow: visible; }
 }

@@ -264,14 +264,19 @@ function casAddProp(w, id, day, name) {
   e.n += 1;
   if (name) e.name = casShortName(name);
 }
+// 壹個成就做到哪：{ now, need }（now 不超過 need）。拿到沒有（casAchCheck）和畫面的進度條看同壹份
+export function casAchProgress(st, a) {
+  const [k, need] = Object.entries(a.rule)[0];
+  return { now: Math.max(0, Math.min(need, casNz(st && st[k]))), need };
+}
 // 看統計有沒有新的成就達成。回傳新拿到的 [{ id, name }]
 export function casAchCheck(w, day) {
   const got = [];
   w.st.meals = Object.keys(w.meals).length;
   for (const a of CAS_ACH) {
     if (w.ach[a.id]) continue;
-    const ok = Object.keys(a.rule).every(k => casNz(w.st[k]) >= a.rule[k]);
-    if (!ok) continue;
+    const p = casAchProgress(w.st, a);
+    if (p.now < p.need) continue;
     w.ach[a.id] = { d: day };
     got.push({ id: a.id, name: a.name });
     if (a.id === "star5" && !w.props.gold) casAddProp(w, "gold", day);
