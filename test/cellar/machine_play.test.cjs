@@ -44,6 +44,22 @@ global.document = global.document || { createElement: () => ({ getContext: () =>
     await d.turn({ riders: rs }); rs.forEach((o, i) => { const [x, z] = at4[(i + 1) % 4]; near(o.position.x, x); near(o.position.z, z); near(o.position.y, 0.1); assert.equal(o.rotation.y, 0); }); assert.equal(top.map, lit); near(g.userData.m.deck.rotation.y, -Math.PI / 2);
     await d.turn({ riders: rs, last: true }); assert.notEqual(top.map, lit); await d.turn({ riders: rs }); await d.turn({ riders: rs }); rs.forEach((o, i) => { near(o.position.x, at4[i][0]); near(o.position.z, at4[i][1]); }); near(P.deckAt(1).turn, 1); near(P.deckAt(1).lift, 0);
   });
+  // 接到場上（machine_live.js）
+  const L = await at("web/src/rooms/cellar/machine_live.js"), v2 = () => ({ world: new Group(), alive: new Set(), shake: view.shake, burst: view.burst }), base = { map: Array(8).fill("......."), lamps: [] }, top = () => 0.42;
+  await ok("掛畫間：拉了先變紅、框碰地才算到、演完再擺一次不會變；斷線回來直接躺在地上", async () => {
+    const m = { kind: "hang", at: [2, 3], levers: [[5, 1], [1, 5]], used: 0, armed: false, down: false }, v = v2(), l = L.makeLive({ st, view: v, s: { ...base, machine: m }, top, snd }), count = v.world.children.length; assert.equal(count, 3);
+    const s1 = { ...base, machine: { ...m, used: 1, armed: true } }, s2 = { ...base, machine: { ...m, used: 1, down: true } }, frame = v.world.children[2]; await l.play({ k: "pull" }, s1).end; l.sync(s1); let got = false; const p = l.play({ k: "drop" }, s2); p.hit.then(() => { got = true; }); await p.end; await p.hit; assert.ok(got); l.sync(s2);
+    assert.ok(!frame.userData.m.shade.visible); assert.equal(v.world.children.length, count); const w = v2(), q = L.makeLive({ st, view: w, s: s2, top }); assert.equal(w.world.children[2].userData.m.frame.position.y, frame.userData.m.frame.position.y); q.free(); l.free(); assert.equal(v.world.children.length + v.alive.size + w.world.children.length + w.alive.size, 0);
+  });
+  await ok("書架、推車、轉台：演完跟照狀態直接擺好的一樣", async () => {
+    const pose = v => { v.world.updateMatrixWorld(true); const o = []; v.world.traverse(x => { if (x.isMesh && x.visible && x.parent.visible) o.push(...x.matrixWorld.elements.map(n => Math.round(n * 1e4) / 1e4 + 0)); }); return o.sort((a, b) => a - b); };
+    const a = { dir: [1, 0], cells: [[3, 3]], up: [[3, 3]] }, b = { dir: [1, 0], cells: [[5, 3], [6, 3]], up: [[5, 3], [6, 3]] };
+    for (const [m0, m1, e] of [
+      [{ kind: "shelf", at: [[2, 3], [4, 3]], fell: [null, null] }, { fell: [a, b] }, { k: "tip", dir: [1, 0], list: [{ at: [2, 3], ...a }, { at: [4, 3], ...b }] }],
+      [{ kind: "deck", at: [2, 3], levers: [], used: 0 }, { used: 1 }, { k: "turn", who: [], last: false }],
+    ]) { const s1 = { ...base, machine: { ...m0, ...m1 } }, v = v2(), l = L.makeLive({ st, view: v, s: { ...base, machine: m0 }, top }); await l.play(e, s1).end; const w = v2(); L.makeLive({ st, view: w, s: s1, top }); assert.deepEqual(pose(v), pose(w), m0.kind); l.sync(s1); assert.deepEqual(pose(v), pose(w), m0.kind + " 再擺一次"); }
+    const m = { kind: "cart", at: [[2, 4], [4, 3]], now: [[2, 4], [4, 3]] }, v = v2(), l = L.makeLive({ st, view: v, s: { ...base, machine: m }, top }); await l.play({ k: "roll", from: [2, 4], to: [2, 2], dir: [0, -1], bump: "x" }, { ...base, machine: { ...m, now: [[2, 2], [4, 3]] } }).end; assert.deepEqual([v.world.children[0].position.x, v.world.children[0].position.z], [-1, -1.5]);
+  });
   await ok("聲音的名字都在地下的聲音表裡", () => { const src = require("fs").readFileSync(path.join(__dirname, "../../web/src/rooms/cellar/board_ui.js"), "utf8"); for (const k of new Set(log.filter(x => x[0] === "snd").map(x => x[1]))) assert.ok(new RegExp(`["\\s{]${k}"?: `).test(src), k); });
   console.log(`machine_play.test：${n} 過，0 沒過`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,6 +1,6 @@
 // ================================================================
 //  地下大機關的動作（樣子在 board_machine.js，規則在 docs/規劃/玩法/地下大機關.md）。這裡只演，不碰規則
-//    playLever(o)   .pull()  往右扳，到底彈壹下，把手變暗；.rest(拉過沒) 直接擺好
+//    playLever(o)   .pull()  往右扳，到底彈壹下，把手變暗；.back() 彈回來；.rest(拉過沒) 直接擺好
 //    playHang(o)    .drop({ hit })  先震壹下，繩子抽上去，框掉下來，落地彈壹下、揚灰、鏡頭震壹下
 //                   .warn(要不要)  拉了、還沒掉：影子變紅，跟牠要打的紅線不壹樣（虛線的框、沒有斜線）
 //                   .rest(掉了沒)  直接擺好；.free() 收掉
@@ -32,6 +32,7 @@ export function playLever({ st, g, snd = () => {} }) {
   return {
     rest(used) { m.set(used ? 1 : 0); st.kick(); },
     async pull() { snd("box-lock"); await st.run(PULL_SEC, (e, t) => m.set(pullAt(t)), linear); m.set(1); },
+    async back() { await st.run(0.3, e => m.set(1 - e)); m.set(0); }, // 還可以再拉：自己彈回去
   };
 }
 
@@ -116,8 +117,10 @@ export function playDeck({ st, view, g, snd = () => {} }) {
     rest(n = 0) { times = n; m.set(n); m.dim(n >= 2); st.kick(); },
     // riders：站在上面的（佩佩、牠、燈、地上的東西），畫面上的位置跟著轉，臉不轉。last：這是最後壹次，箭頭變暗
     async turn({ riders = [], last = false, hit = () => {} } = {}) {
-      const c = g.getWorldPosition(new Vector3()), from = riders.map(o => o.position.clone()); snd("box-lock");
-      await st.run(DECK_SEC, (e, t) => { const { turn, lift } = deckAt(t), a = -turn * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a); m.set(times + turn); m.deck.position.y = lift; riders.forEach((o, i) => { const p = from[i], x = p.x - c.x, z = p.z - c.z; o.position.set(c.x + x * cs + z * sn, p.y + lift, c.z - x * sn + z * cs); }); }, linear);
+      const c = g.getWorldPosition(new Vector3()), four = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([x, z]) => g.localToWorld(new Vector3(x, 0, z)));
+      const from = riders.map(o => { const p = o.position, q = four.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)); return { x: q.x - c.x, z: q.z - c.z, y: p.y, dx: p.x - q.x, dz: p.z - q.z }; }); // 燈站在格子旁邊壹點：格子轉，差的那壹點不轉，停下來才不會跳
+      snd("box-lock");
+      await st.run(DECK_SEC, (e, t) => { const { turn, lift } = deckAt(t), a = -turn * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a); m.set(times + turn); m.deck.position.y = lift; riders.forEach((o, i) => { const { x, z, y, dx, dz } = from[i]; o.position.set(c.x + x * cs + z * sn + dx, y + lift, c.z - x * sn + z * cs + dz); }); if (riders.length && view.light) view.light(); }, linear); riders.forEach((o, i) => { o.position.y = from[i].y; });
       times++; m.set(times); m.deck.position.y = 0; if (last) m.dim(true); snd("fall"); hit();
       await Promise.all([view.shake(0.05, 0.18)].concat([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => view.burst(g.localToWorld(new Vector3(x, 0, z)), { n: 5, up: 0.8, speed: 0.8, size: 0.11, sec: 0.4 }))));
     },
