@@ -18,7 +18,7 @@ import { casFxMul, casFxPolicy } from "../casino/gdp.js";
 import { npcStoryLine, npcLikesNow } from "./core.js";
 import { npcDailySet, npcTrips } from "./trip.js";
 import { CAS_MENU } from "../casino/text.js";
-import { WU_HH, WU_WAL, wtLed, whCrowdMood, nwBal, nwBudgetMult, nwPayday, nwArcWeek, nwSanDay, nwSpend, nwUnitOf, wuDebit, wuHave } from "../world/core.js";
+import { WU_HH, WU_WAL, wtLed, whCrowdMood, nwBal, nwBudgetMult, nwDayCap, nwFamilyTicket, nwPayday, nwPocket, nwSpendMul, nwUsePocket, nwVisitSpend, nwArcWeek, nwSanDay, nwSpend, nwUnitOf, wuDebit, wuHave } from "../world/core.js";
 import { nwSan } from "../world/base.js";
 
 const nsN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -192,7 +192,7 @@ export function casNpcLive(house, day, nowMs, secret, list, counters) {
     if (old.day < day) casNpcLive(house, old.day, Infinity, secret, list, counters);
     house.npcLive = null;
   }
-  nwPayday(house, day, list); // W6：NPC 的錢包每天第一次補（從所屬集團出）；週一換工作
+  nwPayday(house, day, list); // 存款和週薪（決定 0240）：第一次給存款、每週第一次發薪；週一換工作
   const L = npcLiveFix(house, day), m = nowMs === Infinity ? Infinity : (nowMs - npcDayStartMs(day)) / 60000;
   const low = casWorldLow(house, W), reviews = casReviewsFix(house), tmul = casFxMul(house) * casFxPolicy(house, day, "ticket"); // 門票價隨景氣（±10%）和政策（振興觀光多壹成）
   let room = Math.floor(C.dayCap * Math.max(0, 1 + C.extPct / 100 * (+(house.econ && house.econ.b) || 0))) - nsN(L.ticket) - nsN(L.shop);
@@ -235,19 +235,21 @@ export function casNpcLive(house, day, nowMs, secret, list, counters) {
     if (!n || !n.budget || !(n.budget.perDay > 0)) continue;
     const first = L.byNpc[v.id] == null, uid = nwUnitOf(house, n), perDay = Math.floor(n.budget.perDay * nwBudgetMult(house, n, uid)); // W5：所屬集團的狀態決定預算倍率（減薪、緊縮、裁員）；理智低時再 ×0.9（決定 0090）
     if (v.place === "cellar" && nwSan(house, v.id) < NUM.casino.worldDoc.san.lowRoute) continue; // 理智太低：不去地下收藏庫（那一站不花錢、不算人次） // 有名字的旅客：花的錢從所屬集團出（W4，決定 0086）；沒有單位的算家計
-    let mine = Math.min(room, Math.floor(perDay * C.dayPct / 100) - nsN(L.byNpc[v.id])), paid = 0;
+    const wal = !!(house.npcw && house.npcw.day); // 有錢包（W6）：從存款出；沒有（舊資料、關掉）：照 W4 從集團出
+    let mine = Math.min(room, (wal ? nwDayCap(n) : Math.floor(perDay * C.dayPct / 100)) - nsN(L.byNpc[v.id])), paid = 0;
     const pay = (src, pool, amt, kind) => { // kind："ent"（娛樂稅）｜"biz"（營業稅）｜沒寫＝不課：稅內含，NPC 付的錢不變，政府先拿、收的人少收
       amt = Math.min(amt, mine);
-      const wal = !!(house.npcw && house.npcw.day); // 有錢包（W6）：從錢包出；沒有（舊資料、關掉）：照 W4 從集團出
-      if (amt <= 0 || low || (wal ? nwBal(house, n.id) < amt : wuHave(house, uid) < amt)) return 0; // 錢包（或集團）的錢不夠就當天不花
+      const fam = wal && kind === "ent" && nwFamilyTicket(house, n.id), own = wal && !fam, from = fam ? WU_HH : uid; // 這週領不夠的，門票家裡付
+      if (amt <= 0 || low || (own ? nwBal(house, n.id) < amt : wuHave(house, from) < amt)) return 0; // 存款（或付錢那邊）不夠就當天不花
       const tax = kind ? nsTax(amt, kind) : 0, net = amt - tax;
       const got0 = pool === "house" ? casHouseWorldOut(house, src, net, W) : casPoolWorldOut(house, pool, src, net), tg = tax > 0 ? casPoolWorldOut(house, "gov", kind === "ent" ? "entTax" : "bizTax", tax) : 0, got = got0 + tg;
-      if (got > 0) { if (wal) nwSpend(house, n.id, got); else wuDebit(house, uid, got); L.byUnit[uid] = nsN(L.byUnit[uid]) + got; const pyr = wal ? WU_WAL : uid; nsLed(house, src, pyr, pool, got0); nsLed(house, kind === "ent" ? "entTax" : "bizTax", pyr, "gov", tg); }
+      if (got > 0) { if (own) { nwSpend(house, n.id, got); nwUsePocket(house, n.id, got); } else wuDebit(house, from, got); L.byUnit[from] = nsN(L.byUnit[from]) + got; const pyr = own ? WU_WAL : from; nsLed(house, src, pyr, pool, got0); nsLed(house, kind === "ent" ? "entTax" : "bizTax", pyr, "gov", tg); }
       mine -= got; paid += got; L.sources[src] = nsN(L.sources[src]) + got0; if (tg > 0) L.sources[kind === "ent" ? "entTax" : "bizTax"] = nsN(L.sources[kind === "ent" ? "entTax" : "bizTax"]) + tg; return got;
     };
     if (first) { const tk = Math.floor(C.ticket * tmul), b = Math.floor(tk * C.ticketBudgetPct / 100); L.ticket += pay("npcTicketBudget", "budget", b, "ent") + pay("npcTicketMuseum", "museum", tk - b, "ent"); }
     if (SHOP[v.place]) {
-      let amt = Math.floor(perDay * C.shopPct / 100), ord = null;
+      // 有錢包：門票先付，剩下的零用才在店裡花，一次最多手上的 visitPct%
+      let amt = wal ? Math.max(0, Math.min(Math.floor(nwVisitSpend(n) * nwSpendMul(house, n)), Math.floor(nwBal(house, n.id) * NUM.casino.worldDoc.wallet.visitPct / 100), nwPocket(house, n))) : Math.floor(perDay * C.shopPct / 100), ord = null;
       if (v.place === "food") { ord = npcOrder(mulberry32(hashStr(`${secret}|${day}|${v.key}|order`)), Math.min(amt, mine)); amt = ord.cost; }
       const got = amt > 0 ? pay(SHOP[v.place][1], SHOP[v.place][0], amt, v.place === "bj" ? null : "biz") : 0; L.shop += got;
       if (got > 0) { const sb = L.shopBy[v.place] || (L.shopBy[v.place] = { npc: 0, crowd: 0 }); sb.npc += got; }

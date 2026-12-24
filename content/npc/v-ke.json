@@ -17,7 +17,9 @@
   "budget": {
     "tier": "comfortable",
     "perDay": 1350000,
-    "max": 900000
+    "max": 900000,
+    "week": 21500,
+    "save": 8200000
   },
   "job": {
     "unit": "g-island",

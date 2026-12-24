@@ -20,7 +20,7 @@ const FAKE = () => ({
   id: "fake-a", name: "夜班的畫商", kind: "visitor", kindLabel: "旅客", note: "白天睡覺，晚上才出來看畫。", story: "他說自己在找一幅十年前賣掉的畫，但不肯說是哪一幅。", job: null,
   likes: [{ type: "place", key: "food", label: "餐車" }, { type: "rarity", key: "珍藏", label: "珍藏" }, { type: "theme", key: "x", label: "夜色" }],
   san: { band: "uneasy", label: "不太穩", tone: "warn", hint: "有點睡不好" },
-  money: { tier: "comfortable", tierLabel: "寬裕", perDay: 4200, spentToday: 1500, left: 2700, wallet: { band: "ok", label: "還行", tone: "neutral" } },
+  money: { tier: "comfortable", tierLabel: "寬裕", perDay: 4200, spentToday: 1500, left: 2700, wallet: { band: "ok", label: "普通", tone: "neutral" }, pay: "每週壹領薪水" },
   where: { room: "casino", label: "賭場（被館友邀去玩牌）", until: Date.now() + 25 * 60000, at: "casino", invited: true },
   today: [{ place: "hall", room: "hall", label: "展廳", at: Date.now() - 3 * 3600000, until: Date.now() - 2 * 3600000, now: false }, { place: "food", room: "casino", label: "餐車", at: Date.now() - 2 * 3600000, until: Date.now() - 3600000, now: false }, { place: "bj", room: "casino", label: "21 點桌", at: Date.now() - 3600000, until: Date.now() + 25 * 60000, now: true }],
   bond: { lv: 1, xp: 14, next: 30, left: 16 },
@@ -54,7 +54,7 @@ function cardBody(c) {
   if (c.money) {
     const m = c.money, pct = m.perDay > 0 ? Math.max(0, Math.min(100, Math.round((m.spentToday / m.perDay) * 100))) : 0;
     parts.push(row("錢",
-      h("div", { class: "npk-money" }, h("span", null, m.tierLabel || ""), m.wallet ? statBadge({ label: "錢包" + m.wallet.label, tone: m.wallet.tone }) : null),
+      h("div", { class: "npk-money" }, h("span", null, m.tierLabel || ""), m.wallet ? statBadge({ label: "存款" + m.wallet.label, tone: m.wallet.tone }) : null, m.pay ? h("span", null, m.pay) : null),
       h("div", { class: "npk-meter", role: "img", "aria-label": `今天花了 ${m.spentToday}，還剩 ${m.left}` }, h("i", { style: { width: pct + "%" } })),
       h("small", { class: "npk-sub" }, `今天最多花 ${m.perDay}，已花 ${m.spentToday}，還剩 ${m.left}`)));
   }

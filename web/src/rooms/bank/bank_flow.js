@@ -19,8 +19,8 @@ let timer = 0;
 const still = () => !!(document.body && document.body.classList.contains("reduce-motion")) || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 const KIND_SHOW = 6; // 往來種類按鈕預設只列最大的幾種，其他收進「更多」
-// 往來種類（篩選用）：集團之間的往來照 src 的種類（tradeGoods…）；發薪水（wageNpc、wageBack）合成「薪水」；NPC 和散客花錢（沒有 | 的來源）合成「館內消費」
-const catOf = x => { const k = String(x.src).split("|")[0]; return /^wage/.test(k) ? { k: "wage", label: "薪水（集團↔NPC 錢包、家計）" } : String(x.src).includes("|") ? { k, label: x.label || k } : { k: "spend", label: "館內消費（NPC、散客）" }; };
+// 往來種類（篩選用）：集團之間的往來照 src 的種類（tradeGoods…）；發薪水（wageNpc、wageBack、npcLiving、npcSeed）合成「薪水」；NPC 和散客花錢（沒有 | 的來源）合成「館內消費」
+const catOf = x => { const k = String(x.src).split("|")[0]; return /^(wage|npcLiving|npcSeed)/.test(k) ? { k: "wage", label: "薪水（集團↔NPC 錢包、家計）" } : String(x.src).includes("|") ? { k, label: x.label || k } : { k: "spend", label: "館內消費（NPC、散客）" }; };
 // 層級（11-17 翊文：「需要可以做縮放各層級的交易」）：全景（已知世界、佩佩博物館各是壹塊）→ 已知世界（各集團一塊，集團之間的往來看得到）→ 單一集團（它的子公司和它所有的進出）；另壹邊：全景 → 佩佩博物館（館裡的各帳）
 const wOpen = () => SEL.path[0] === "world", focusId = () => (SEL.path[0] === "world" ? SEL.path[1] || null : null);
 const isOpen = id => (id.startsWith("org:") ? SEL.path[0] === id : id === focusId());

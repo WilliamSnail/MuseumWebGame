@@ -73,7 +73,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     if (new Set(a).size !== a.length) E(w, "喜好有重複");
   };
 
-  const ids = new Set(), names = new Set(), perDays = new Map(), PFX = { visitor: "v-", client: "c-", trace: "t-" };
+  const ids = new Set(), names = new Set(), perDays = new Map(), saves = new Map(), PFX = { visitor: "v-", client: "c-", trace: "t-" };
   npcs.forEach((n, i) => {
     const id = isObj(n) && typeof n.id === "string" ? n.id : "", w = `content/npc/${isObj(n) && n.__file || "第 " + (i + 1) + " 筆"}`;
     if (!isObj(n)) { E(w, "要是物件"); return; }
@@ -124,7 +124,10 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       });
       if (Number.isInteger(b.perDay) && Number.isInteger(b.max) && b.max > b.perDay) E(bw, "max（單筆）不能比 perDay（壹天）多");
       if (!trace && Number.isInteger(b.perDay)) { if (perDays.has(b.perDay)) E(bw, `perDay ${b.perDay} 跟「${perDays.get(b.perDay)}」壹樣（每個 NPC 能拿的數目要不壹樣）`); else perDays.set(b.perDay, n.name); }
-      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].includes(k)) E(bw, `不認得「${k}」`); });
+      // 週薪和存款（決定 0240）：來館的人都要寫；存款每個人不壹樣（沒有存款的寫 0）
+      if (!trace) [["week", "每週收入", 200000], ["save", "存款", 300000000]].forEach(([k, label, hi]) => { if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > hi) E(bw, `${k}（${label}）要是 0～${hi} 的整數`); });
+      if (!trace && b.save > 0) { if (saves.has(b.save)) E(bw, `save ${b.save} 跟「${saves.get(b.save)}」壹樣（每個人的存款要不壹樣）`); else saves.set(b.save, n.name); }
+      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].concat(trace ? [] : ["week", "save"]).includes(k)) E(bw, `不認得「${k}」`); });
     }
 
     // 待得久的常客（可以不寫）：daily 每天一定來（route 寫了的地方都去）、mul 每站待的時間乘幾倍

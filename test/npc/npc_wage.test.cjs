@@ -1,0 +1,67 @@
+// 旅客週薪和存款（決定 0240，shared/world/core.js 的 nwPayday）：node test/npc/npc_wage.test.cjs（npm test 也會跑）
+// 第一次的存款只給一次、從公共搬、總和不變；每週第一次有人進館發薪水（星期一沒人也補得到、不會兩次）；生活費交回家計；
+// 被裁的沒有薪水；領得少的門票家裡付；零用是一週的上限；買畫一個月最多拿存款的 artMonthPct%；舊資料沒有新欄位不壞。
+const assert = require("assert");
+const { load } = require("../load_shared.cjs"), L = require("../../tools/content/world/world_lib.cjs");
+let pass = 0, fail = 0;
+const T = (name, fn) => { const G = load({ __realMoney: true }); G.NUM.casino.grants = []; G.NUM.casino.govSweep.on = false; G.NUM.casino.worldDoc.market.on = false; G.NUM.casino.worldDoc.trade.on = false; try { fn(G); pass++; } catch (e) { fail++; console.log("✗", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const all = L.readNpcs(), PEOPLE = all.filter(n => n.kind !== "trace" && n.budget);
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+const SEED = "2026-11-11", MON = "2026-11-16", TUE = "2026-11-17", WED = "2026-11-18", NEXT = "2026-11-23";
+const mk = G => { const h = G.casHouseFix(G.casHouseNew(), SEED).house; G.whFix(h); for (const u of Object.keys(h.wh.st)) h.wh.st[u] = { s: "normal", low: 0 }; return h; };
+const who = id => PEOPLE.find(n => n.id === id);
+const bal = (G, h) => Object.fromEntries(PEOPLE.map(n => [n.id, G.nwBal(h, n.id)]));
+const check = (G, h, msg) => { const a = G.wuAmounts(h); assert.strictEqual(sum(a), h.world, msg + "：總和"); assert.strictEqual(a["u-wallets"], G.nwTotal(h), msg + "：存款帳"); };
+
+T("第一次：每人拿到名單上的存款，從公共搬，已知世界不變；隔天不會再給", G => {
+  const h = mk(G), a0 = G.wuAmounts(h), w0 = h.world;
+  assert.ok(G.nwPayday(h, SEED, PEOPLE));
+  for (const n of PEOPLE) assert.strictEqual(G.nwBal(h, n.id), n.budget.save, n.id);
+  const a = G.wuAmounts(h); assert.strictEqual(h.world, w0); assert.ok(Math.abs((a0.pub - a.pub) - G.nwTotal(h)) <= 5, "從公共出"); check(G, h, "第一次");
+  assert.ok(!G.nwPayday(h, SEED, PEOPLE)); G.nwSpend(h, "c-bus", 1000); G.nwPayday(h, "2026-11-12", PEOPLE); assert.strictEqual(G.nwBal(h, "c-bus"), who("c-bus").budget.save - 1000, "花掉的不補");
+});
+T("名單多一位：只有他拿到第一次的存款", G => {
+  const h = mk(G); G.nwPayday(h, SEED, PEOPLE.filter(n => n.id !== "c-bus")); assert.strictEqual(G.nwBal(h, "c-bus"), 0);
+  const b0 = G.nwBal(h, "c-cafe"); G.nwPayday(h, "2026-11-12", PEOPLE); assert.strictEqual(G.nwBal(h, "c-bus"), who("c-bus").budget.save); assert.strictEqual(G.nwBal(h, "c-cafe"), b0); check(G, h, "多一位");
+});
+T("舊錢包（沒有 seed、payWeek）：舊的錢先還集團，換成名單上的存款", G => {
+  const h = mk(G); h.npcw = { day: "2026-11-10", bal: {}, lay: {}, job: {}, ev: [] }; G.nwFix(h);
+  G.nwMove(h, "g-daily", "c-bus", 40000, "wageNpc"); G.nwPayday(h, SEED, PEOPLE); assert.strictEqual(G.nwBal(h, "c-bus"), who("c-bus").budget.save); check(G, h, "舊資料");
+});
+T("星期一沒有人進館：星期三第一次進館一樣發，只發一次；下週再發", G => {
+  const h = mk(G); G.nwPayday(h, SEED, PEOPLE); const b0 = bal(G, h);
+  G.nwPayday(h, WED, PEOPLE); const b1 = bal(G, h); assert.ok(b1["c-bus"] > b0["c-bus"], "公車司機有多");
+  G.nwPayday(h, "2026-11-19", PEOPLE); assert.deepStrictEqual(bal(G, h), b1, "同一週不再發");
+  G.nwPayday(h, NEXT, PEOPLE); assert.ok(G.nwBal(h, "c-bus") > b1["c-bus"]); check(G, h, "兩週");
+  const C = G.NUM.casino.worldDoc.wallet, bus = who("c-bus").budget, keep = Math.min(Math.floor(bus.week * C.keepMaxPct / 100), Math.floor(bus.save * C.keepPct / 100));
+  const pocket = Math.max(Math.floor(bus.week * C.pocketPct / 100), G.NUM.casino.npcSpend.ticket * C.pocketTickets);
+  assert.strictEqual(b1["c-bus"] - b0["c-bus"], Math.min(bus.week, pocket + keep), "薪水扣掉生活費");
+  assert.ok(sum(h.led.units) > 0 && Object.keys(h.led.units).some(k => k.startsWith("npcLiving|u-wallets|u-household")), "生活費交回家計");
+});
+T("跳過好幾週沒人進館：只發一次", G => {
+  const a = mk(G), b = mk(G); for (const h of [a, b]) G.nwPayday(h, SEED, PEOPLE);
+  G.nwPayday(a, MON, PEOPLE); G.nwPayday(b, "2026-12-07", PEOPLE); assert.strictEqual(G.nwBal(a, "c-bus"), G.nwBal(b, "c-bus"));
+});
+T("被裁的沒有薪水；集團減薪，薪水跟著打折", G => {
+  const h = mk(G); G.nwPayday(h, SEED, PEOPLE); const b0 = G.nwBal(h, "c-bus"); G.NUM.casino.worldDoc.wallet.layoffPct = 0; G.NUM.casino.worldDoc.wallet.findPct = 0; h.npcw.lay["c-bus"] = { since: MON }; h.wh.st["g-daily"].s = "layoff";
+  G.nwPayday(h, MON, PEOPLE); assert.strictEqual(G.nwBal(h, "c-bus"), b0); assert.ok(G.nwFamilyTicket(h, "c-bus"), "沒收入：門票家裡付"); check(G, h, "被裁");
+});
+T("零用是一週在館裡花的上限（很有錢的不設限）；存款不會花到零", G => {
+  const h = mk(G), list = all; G.casNpcSpend(h, SEED, "s", list, null);
+  for (let i = 1; i < 40; i++) { const d = new Date(Date.parse(SEED + "T00:00:00Z") + i * 86400000).toISOString().slice(0, 10); G.casHouseFix(h, d); G.casNpcSpend(h, d, "s" + i, list, null); assert.strictEqual(sum(G.wuAmounts(h)), h.world, "第 " + i + " 天守恆"); }
+  for (const n of PEOPLE.filter(x => x.budget.save > 0)) assert.ok(G.nwBal(h, n.id) > n.budget.save * 0.9 || n.budget.save >= 5e7, n.id + " " + G.nwBal(h, n.id) + " / " + n.budget.save);
+  assert.ok(G.nwPocket(h, who("c-first")) === Infinity);
+});
+T("領得少的門票家裡付：存款不動、記在家計", G => {
+  const h = mk(G); G.casNpcSpend(h, SEED, "s", all, null); const kid = who("v-kid"); assert.ok(G.nwFamilyTicket(h, kid.id)); assert.strictEqual(G.nwBal(h, "c-cat"), 0); assert.ok(h.npcs.byUnit["u-household"] > 0);
+});
+T("買畫：一個月最多從存款拿 artMonthPct%，下個月重算", G => {
+  const h = mk(G); G.nwPayday(h, SEED, PEOPLE); const n = who("v-stamp"), lim = Math.floor(n.budget.save * G.NUM.casino.worldDoc.wallet.artMonthPct / 100);
+  assert.strictEqual(G.nwArtMoney(h, n, SEED), lim); G.nwArtUsed(h, n.id, SEED, lim - 100); assert.strictEqual(G.nwArtMoney(h, n, WED), 100); G.nwArtUsed(h, n.id, WED, 500); assert.strictEqual(G.nwArtMoney(h, n, WED), 0); assert.strictEqual(G.nwArtMoney(h, n, "2026-12-01"), lim);
+});
+T("名單沒寫 week、save（舊的）：照預設，不壞", G => {
+  const h = mk(G), old = [{ id: "x", kind: "visitor", budget: { tier: "modest", perDay: 200000, max: 100000 } }];
+  G.nwPayday(h, SEED, old); assert.strictEqual(G.nwBal(h, "x"), G.NUM.casino.worldDoc.wallet.defSave); G.nwPayday(h, MON, old); assert.ok(G.nwVisitSpend(old[0]) > 0); check(G, h, "預設");
+});
+console.log(`npc_wage.test：${pass} 過，${fail} 沒過`);
+process.exit(fail ? 1 : 0);

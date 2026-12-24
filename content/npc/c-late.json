@@ -16,7 +16,9 @@
   "budget": {
     "tier": "drifter",
     "perDay": 50000,
-    "max": 20000
+    "max": 20000,
+    "week": 6000,
+    "save": 41000
   },
   "job": {
     "kind": "free"

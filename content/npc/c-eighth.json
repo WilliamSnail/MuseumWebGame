@@ -17,7 +17,9 @@
   "budget": {
     "tier": "modest",
     "perDay": 180000,
-    "max": 100000
+    "max": 100000,
+    "week": 23000,
+    "save": 3500000
   },
   "job": {
     "unit": "g-island",
