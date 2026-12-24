@@ -109,6 +109,13 @@ T("出發記的：隔天就不擋、自己再下去蓋掉上壹場、跟壹起�
   G.hatDown(P, "w", "v0", [a], "2027-01-04"); assert.strictEqual(has(a), 0, "昨天的"); assert.ok(G.hatDown(P, "w", "v0", [a], D), "走過換日：還在走就重新擋"); assert.strictEqual(has(a), 1);
   const F = G.newProfile("free"); F.pepes[a] = { n: 1 }; assert.ok(!G.hatDown(F, "x", "v0", [a], D)); const Q = OFF.newProfile("challenge"); Q.pepes[a] = { n: 1 }; assert.ok(!OFF.hatDown(Q, "x", "v0", [a], D)); assert.ok(!Q.cellar.down); P.cellar.down = "壞的"; assert.strictEqual(has(a), 0); assert.deepStrictEqual(J(G.hatUp(P, "x")), {});
 });
+T("壹起下去沒走完就沒有我了：那格放掉，又能送、能換；還在那壹隊的、自己下去的不動；放掉以後才算的照樣磨", () => {
+  const a = keyOf("三層帽"), b = keyOf("紳士帽"), c = keyOf(CAP), has = k => G.giftUses(P, "pepe", k).cellar, P = own(G, [["三層帽", 95], ["紳士帽", 95]]); G.hatDown(P, "team1234:99", "party", [a], D); G.hatDown(P, "solo", "v0", [b], D);
+  assert.ok(!G.hatFree(P, "team1234"), "還在走"); assert.deepStrictEqual([has(a), has(b)], [1, 1]); assert.ok(G.hatFree(P, ""), "散了"); assert.deepStrictEqual([has(a), has(b)], [0, 1]); assert.ok(G.canGive(P, { kind: "pepe", key: a }).ok); assert.ok(!G.hatFree(P, ""), "放過了就不用再存");
+  G.hatDown(P, "team1234:99", "party", [a], D); assert.ok(G.hatFree(P, "team12"), "換到別隊了，號碼只有前面壹樣也不算"); assert.strictEqual(has(a), 0);
+  const m = mk([unit("p1", CAP)]); G.bdAlarm(m, [], true); u(m, "p1").wore = "big"; m.over = "win"; const L = own(G, [[CAP, 1, true]]); G.hatDown(L, "team1234:7", "party", [c], D); G.hatFree(L, ""); assert.deepStrictEqual(J(settle(L, m, "team1234:7").worn).map(x => x.to), [0]);
+  for (const bad of [undefined, null, "x", {}, [null, 1, "a"], [{ id: null, who: "party" }]]) { const Q = own(G, []); Q.cellar.down = bad; assert.doesNotThrow(() => G.hatFree(Q, "team1234")); } assert.ok(!G.hatFree(null, "")); assert.ok(!G.hatFree({}, ""));
+});
 T("試煉和劇情的房間：壞了的帽子加成和代價都停，修好就回來；還沒打開照舊", () => {
   const hats = Object.keys(G.CREW_HAT).filter(h => h !== "沒有"), room = { id: "t", mood: null, color: null }, C = ["橘", "綠", "粉"], ks = l => l.map((h, i) => keyOf(h, { 顏色: C[i] })), world3 = (l, d) => own(G, l.map((h, i) => [h, h === "沒有" || h === "棒球帽" ? null : d, false, { 顏色: C[i] }]));
   const sum = (P, l) => { const t = G.teamItems(P, ks(l)); return J([G.teamPower(P, t, room).total, G.teamPower(P, t, room).notes, G.limitedFx(t)]); }, none = ["沒有", "沒有", "沒有"], zero = sum(world3(none), none); let n = 0;
