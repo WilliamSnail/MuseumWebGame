@@ -95,6 +95,13 @@
       },
       "$other": { ".validate": false }
     },
+    "auctionLive": {
+      ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+      ".write": false,
+      ".validate": "newData.hasChildren(['at'])",
+      "at": { ".validate": "newData.isNumber()" },
+      "$other": { ".validate": false }
+    },
     "coopTalkLog": {
       ".read": false,
       ".write": false

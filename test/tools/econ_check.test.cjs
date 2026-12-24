@@ -2,7 +2,7 @@
 const assert = require("assert"), { spawnSync } = require("../../tools/dev/child.cjs"), fs = require("fs"), os = require("os"), path = require("path");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
-const { ledgerCli, copyRules, fxRules, fxaQuietRules } = require("../../tools/check/econ_check.cjs"); // 帳面不開子行程（每次開要重載 shared 1.3 秒）：直接呼叫，丟錯的話文字放 stderr
+const { ledgerCli, copyRules, fxRules, fxaQuietRules, npcArtRules, npcFiles } = require("../../tools/check/econ_check.cjs"); // 帳面不開子行程（每次開要重載 shared 1.3 秒）：直接呼叫，丟錯的話文字放 stderr
 const runL = f => { try { const r = ledgerCli(f); return { status: r.status, stdout: r.stdout, stderr: "" }; } catch (e) { return { status: 1, stdout: "", stderr: String(e && e.message) }; } };
 const run = args => args[0] === "--ledger" ? runL(args[1]) : spawnSync(process.execPath, [path.join(__dirname, "..", "..", "tools", "check", "econ_check.cjs")].concat(args), { encoding: "utf8", env: Object.assign({}, process.env, { ECON_CHECK_QUICK: "1" }) });
 T("規則面：現在的 NUM 沒有「沒過」的項目（警告可以有）", () => { const r = run([]); assert.strictEqual(r.status, 0, r.stdout.slice(-1500)); assert.ok(/\d+ 項：\d+ 過、\d+ 警告、0 沒過/.test(r.stdout)); });
@@ -43,6 +43,21 @@ T("帳面：econ-status 的 hex 輸出（行前有時間、結尾有「.」）�
   fs.writeFileSync(f, good.map(l => (l.includes("ECON_HEX H 1/") ? l.replace(/ [0-9a-f]{20}/, " ***") : l)).join(NL)); r = run(["--ledger", f]); assert.ok(/\*\*\*|遮/.test(r.stdout + r.stderr), r.stdout + r.stderr);
   fs.writeFileSync(f, good.map(l => (l.includes("ECON_HEX H 1/") ? l.replace(/ [0-9a-f]{120} \./, " " + "0".repeat(120) + " .") : l)).join(NL)); r = run(["--ledger", f]); assert.ok(/檢查碼對不上/.test(r.stdout + r.stderr), r.stdout + r.stderr);
   fs.unlinkSync(f);
+});
+T("旅客花的錢（翊文 12-24）：兩週一幅珍藏過；一週一幅黃字不擋；每天一幅紅字；合計上限太高，最多的一天要紅", () => {
+  const G = require("../load_shared.cjs").load({ __realMoney: true }), npcs = npcFiles(), add = n => new Date(Date.parse("2027-03-01") + n * 864e5).toISOString().slice(0, 10);
+  // 假的四週：每天三幅，尋常、少見輪流；every 天有一幅珍藏
+  const mk = every => { const o = {}; for (let d = -10; d < 28; d++) for (let k = 0; k < 3; k++) o[`t/${d}_${k}`] = Object.assign({ date: add(d), title: "測試" }, (d + k) % 2 ? { frame: "gold" } : { frame: "wood" }, k === 0 && d >= 0 && every && d % every === 0 ? { rarity: 2 } : {}); return o; };
+  const run = every => npcArtRules(G, mk(every), npcs).map(r => r[1]);
+  assert.deepStrictEqual(run(0), [true, true, true]); assert.deepStrictEqual(run(14), [true, true, true]);
+  const lv = every => { const r = npcArtRules(G, mk(every), npcs)[0]; return r[1] ? "過" : r[3]; }; // 沒過的時候：warn 只是黃字，fail 才擋
+  assert.strictEqual(lv(14), "過"); assert.strictEqual(lv(7), "warn", "一週一幅：先警告，不擋每天的內容"); assert.strictEqual(lv(1), "fail", "每天一幅：要紅");
+  assert.ok(/28 幅/.test(npcArtRules(G, mk(1), npcs)[0][2]));
+  const lone = mk(1); for (const w of Object.values(lone)) if (w.rarity) w.rarity = 3; assert.ok(/最後 28 天 0 幅/.test(npcArtRules(G, lone, npcs)[0][2]), "孤品旅客買不起，不算");
+  assert.ok(!/架上 0（/.test(npcArtRules(G, mk(0), npcs)[0][2]), "架上到期、旅客帶走的也要算進來");
+  const v = G.NUM.art.npcBuyDay; G.NUM.art.npcBuyDay = 1.4e7; const top = npcArtRules(G, mk(0), npcs)[1]; assert.ok(top[1] === false && top[3] === undefined, "最多的一天超過 3 倍要紅（沒寫等級就是紅字）");
+  G.NUM.art.npcBuyDay = 1.1e7; assert.strictEqual(run(0)[2], false, "太低：拍賣買不起珍藏"); G.NUM.art.npcBuyDay = v;
+  assert.deepStrictEqual(npcArtRules(G, {}, npcs).map(r => r[1]), [true, true, true], "沒有登記的畫不會壞");
 });
 T("跟單的數字：現在的全過；抽成太高、minTrade 比 fracMin 小、不到一天的帳號、跟太多位都擋得下來", () => {
   const ok = { feePct: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, syncMin: 10 };

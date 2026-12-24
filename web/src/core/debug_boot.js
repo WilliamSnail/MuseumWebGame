@@ -183,6 +183,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     }
     // #toast：連發好幾則提示（任務完成合併成壹則、手機最多 2 則，11-20）
     // #auchit:won、:sold（要加 &notice 才有）：拍賣收標，木槌落下
+    if (screen === "gallery" && /^day\d$/.test(arg || "")) { go("gallery", { tab: "day", day: +arg[3] }, { action: false }); return; } // #gallery:day1 前幾天的展
+    if (screen === "gallery" && arg === "book") { const [cat, who] = (extra || "").split("-"); go("gallery", { tab: "book", cat, who }, { action: false }); return; } // #gallery:book:mem、:npc-n0（哪壹類-誰）
     if (screen === "auchit") { go("gallery", { tab: "auction" }, { action: false }); setTimeout(() => hitShow(fakeHit(arg), ART_HOOKS.art, () => celebrate("gold")), 1200); return; }
     // #got:badge、:recipe、:unlock、:three（要加 &notice 才有）：拿到東西翻出來，飛去房間
     if (screen === "got") { const L = { badge: [{ type: "badge", id: "fourMoods", name: "四種心情", insp: 10 }], recipe: [{ type: "recipe", id: RECIPES[0].id, name: "配方" }], unlock: [{ type: "unlock", cat: "帽子", name: "皇冠", how: "gift", from: 1, to: 2 }] }; L.three = [L.badge[0], L.recipe[0], L.unlock[0]]; go("lobby", {}, { action: false }); setTimeout(() => showEvents(L[arg] || L.badge), 900); return; }
