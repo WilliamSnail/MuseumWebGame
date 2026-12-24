@@ -1,10 +1,10 @@
 // 德州攤牌的演出（web/src/rooms/casino/holdem_show.js）：牌還沒翻完，不可以看得出誰贏。
 const { test } = require("node:test"), assert = require("node:assert");
 const mod = import("../../web/src/rooms/casino/holdem_show.js");
-const seat = (uid, stack, o) => Object.assign({ uid, stack, put: 0, bet: 0, st: "idle", me: uid === "a", hole: [], say: null }, o);
+const seat = (uid, stack, o) => Object.assign({ uid, stack, put: 0, bet: 0, st: "idle", me: uid === "a", hole: [] }, o);
 // 甲乙各放 10 萬、乙多放的已經退還；抽水 3,000。甲贏
 const over = () => ({ phase: "over", hand: 1, street: 3, board: [1, 2, 3, 4, 5], pot: 0, deadline: 9000, talk: [{ uid: "b", nick: "乙", text: "可惡" }],
-  seats: [seat("a", 281000), seat("b", 0, { say: "可惡" }), seat("c", 50000)],
+  seats: [seat("a", 281000), seat("b", 0), seat("c", 50000)],
   res: { hand: 1, how: "showdown", winners: ["a"], pot: 200000, rake: 3000, net: { a: 97000, b: -100000, c: 0 }, cards: { a: [10, 11], b: [20, 21] }, names: { a: "順子", b: "高牌" }, pots: [{ amount: 200000, winners: ["a"], elig: ["a", "b"] }] } });
 test("從翻牌圈全下：還要翻第 4、5 張；翻牌前全下要翻三次", async () => { const { showSteps } = await mod; assert.deepEqual([showSteps(3), showSteps(0), showSteps(5)], [[4, 5], [3, 4, 5], []]); });
 test("只有同壹手打到攤牌才演：都蓋牌、換壹手、重新整理進來都不演", async () => {
@@ -12,11 +12,17 @@ test("只有同壹手打到攤牌才演：都蓋牌、換壹手、重新整理�
   assert.equal(isShowdown(was, v), true); assert.equal(isShowdown(null, v), false); assert.equal(isShowdown({ phase: "play", hand: 0 }, v), false); assert.equal(isShowdown({ phase: "over", hand: 1 }, v), false);
   v.res.how = "fold"; assert.equal(isShowdown(was, v), false);
 });
-test("演到壹半：籌碼是贏之前的、別人的牌蓋著、公共牌只到翻開的那張、旅客不先說話", async () => {
-  const { showView } = await mod, v = over(), x = showView(v, { board: 3, up: false, mine: [10, 11], talk: [] });
+test("演到壹半：籌碼是贏之前的、別人的牌蓋著、公共牌只到翻開的那張", async () => {
+  const { showView } = await mod, v = over(), x = showView(v, { board: 3, up: false, mine: [10, 11] });
   assert.deepEqual(x.seats.map(s => s.stack), [84000, 0, 50000]); assert.deepEqual(x.seats.map(s => s.hole), [[10, 11], [-1, -1], []]);
-  assert.deepEqual([x.board, x.street, x.pot, x.phase, x.deadline, x.talk, x.seats[1].say], [[1, 2, 3], 1, 200000, "play", null, [], null]);
+  assert.deepEqual([x.board, x.street, x.pot, x.phase, x.deadline], [[1, 2, 3], 1, 200000, "play", null]);
   assert.deepEqual(showView(v, { board: 4, up: true }).seats[1].hole, [20, 21]); assert.equal(v.seats[0].stack, 281000, "伺服器給的那份不能被改到");
+});
+test("旅客的話照動作的順序冒：第幾個動作就等多久，兩句不擠在壹起，也不會拖太久", async () => {
+  const { sayTimes, SAY_MS: M } = await mod;
+  assert.deepEqual(sayTimes([1], 1000, 0), [1000], "剛剛那個動作：馬上冒"); assert.deepEqual(sayTimes([2, 5], 1000, 0), [1000 + M.act, 1000 + M.act * 4]);
+  assert.deepEqual(sayTimes([3, 3], 0, 0), [M.act * 2, M.act * 2 + M.gap], "同壹個動作有兩句：隔開"); assert.deepEqual(sayTimes([0], 1000, 900), [900 + M.gap], "前壹句還沒說完，排在後面");
+  assert.equal(sayTimes([40], 0, 0)[0], M.most);
 });
 test("主池、邊池分給不同的人：各自扣掉拿到的", async () => {
   const { showView } = await mod, v = over(); v.res.pots = [{ amount: 150000, winners: ["b"] }, { amount: 50000, winners: ["a"] }]; v.res.rake = 4000; v.seats[0].stack = 49000; v.seats[1].stack = 147000;
