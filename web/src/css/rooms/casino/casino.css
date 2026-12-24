@@ -251,11 +251,12 @@ body.reduce-motion .cas-card, body.reduce-motion .cas-hand.shaky .cas-card { ani
 .sl-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
 .sl-name { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; letter-spacing: .3em; margin-right: -.3em; white-space: nowrap; color: #F8E3A0; text-shadow: 0 1px 0 #6E5020, 0 0 12px rgba(248,201,74,.55); }
 .sl-bulbs { display: flex; flex: 1 1 auto; justify-content: space-between; min-width: 0; }
-.sl-bulb { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF3C4, #E7B428 55%, #8C6A2E); box-shadow: 0 0 6px rgba(248,201,74,.75); animation: slChase 1.6s steps(2) infinite; }
+.sl-bulb { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF3C4, #E7B428 55%, #8C6A2E); box-shadow: 0 0 6px rgba(248,201,74,.75); animation: slChase 1.6s steps(2) 4; } /* 閃幾下就停；拉的時候換 slRun 壹直閃，停了換回來再閃幾下（Issue 1893：壹直閃手機會燙） */
 .sl-bulb:nth-child(2n) { animation-delay: .8s; }
-.sl-machine.sl-spinning .sl-bulb { animation-duration: .36s; }
+.sl-machine.sl-spinning .sl-bulb { animation: slRun .36s steps(2) infinite; }
 .sl-machine.sl-spinning .sl-bulb:nth-child(2n) { animation-delay: .18s; }
 @keyframes slChase { 0% { opacity: 1; } 50% { opacity: .22; box-shadow: none; } 100% { opacity: 1; } }
+@keyframes slRun { 50% { opacity: .22; box-shadow: none; } }
 .sl-body { display: flex; align-items: stretch; gap: 8px; }
 .sl-window { position: relative; flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 8px; border-radius: 10px; background: #120906; border: 2px solid #8C6A2E; box-shadow: inset 0 4px 14px #000, 0 0 0 1px rgba(255,235,180,.2); }
 .sl-reel { position: relative; height: calc(var(--sl-h) * 3); overflow: hidden; border-radius: 5px; background: #FBF6E8; }
@@ -290,7 +291,7 @@ body.reduce-motion .cas-card, body.reduce-motion .cas-hand.shaky .cas-card { ani
 .sl-plate-t { font-family: var(--serif); font-size: 1rem; letter-spacing: .06em; }
 .sl-plate-n { font-family: Georgia, var(--serif); font-weight: 700; font-size: 1.25rem; color: #8A5A08; }
 .sl-machine.sl-win3 .sl-plate, .sl-machine.sl-win4 .sl-plate, .sl-machine.sl-win5 .sl-plate { background: linear-gradient(180deg, #FFF0B8, #F0C24E); }
-.sl-machine.sl-win4 .sl-bulb, .sl-machine.sl-win5 .sl-bulb { animation-duration: .24s; }
+.sl-machine.sl-win4 .sl-bulb, .sl-machine.sl-win5 .sl-bulb { animation-duration: .24s; animation-iteration-count: 20; }
 .sl-machine.sl-win4 .sl-window { animation: slGlow 1.1s ease-in-out 2; }
 .sl-machine.sl-win5 .sl-window { animation: slGlow .7s ease-in-out 5; }
 .sl-machine.sl-win5 { animation: slShake .5s ease-in-out; }
@@ -349,7 +350,7 @@ body.reduce-motion .cas-econ-stage p { animation: none; }
 .live-text { display: inline-flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
 .live-text b { font-family: var(--serif); font-size: 1.0625rem; color: var(--gold-hi, #F2D58A); letter-spacing: .05em; }
 .live-text .ic, .live-text .ic svg { width: 16px; height: 16px; }
-.live-dot { width: 10px; height: 10px; border-radius: 50%; background: #E0524A; box-shadow: 0 0 0 3px rgba(224,82,74,.25); animation: live-pulse 1.8s ease-in-out infinite; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: #E0524A; box-shadow: 0 0 0 3px rgba(224,82,74,.25); animation: live-pulse 1.8s ease-in-out 4; }
 @keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 body.reduce-motion .live-dot { animation: none; }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
