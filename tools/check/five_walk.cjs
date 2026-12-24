@@ -27,8 +27,8 @@ const CASES = {
     await c.open("lobby");
     await c.E(`(()=>{const N=__qa.NET,st=window.setTimeout,sv=N.saveSoon;window.setTimeout=(f,ms,...a)=>st(f,ms===300000?3000:ms,...a);window.__log='';window.__down=true;window.__noSave=false;N.saveSoon=(...a)=>{__log+='存';return sv(...a)};N.flush=async()=>{__log+='送';if(__noSave)throw new Error('斷線')};
       __say['taskChips']=()=>{__log+='問';if(__down)throw new Error('斷線');return {ok:true,items:[],short:false,got:0,chips:1000,seen:Object.keys(__qa.P().story.chipDue)}};__qa.P().story.chipDue={[${TODAY}(0)]:{casino:1}};return 1})()`);
-    const n = () => c.calls("taskChips"), more = (k, ms = 8000) => c.E(`until(()=>__calls.filter(x=>x==='taskChips').length>${k},${ms})`), kept = () => c.E(`!!__qa.P().story.chipDue[${TODAY}(0)]`); let k = await n(); await c.next();
-    c.say(await more(k), "換日以後去問"); c.say(await c.E("/存送問/.test(__log)"), "先把存檔送出去再問"); k = await n(); await sleep(900); c.say((await n()) === k && await kept(), "斷線：留著，不會一直問");
+    const n = () => c.calls("taskChips"), more = (k, ms = 8000) => c.E(`until(()=>__calls.filter(x=>x==='taskChips').length>${k},${ms})`), kept = () => c.E(`!!__qa.P().story.chipDue[${TODAY}(0)]`); let k = await n(); await c.E("__log=''"); await c.next();
+    c.say(await more(k), "換日以後去問"); const log = await c.E("__log"); c.say(/存送存*問/.test(log), "先把存檔送出去再問 " + log); k = await n(); await sleep(900); c.say((await n()) === k && await kept(), "斷線：留著，不會一直問");
     c.say(await more(k), "隔一下自己再試"); await c.E("__down=false;__noSave=true"); k = await n(); c.say(await more(k), "存檔沒送到時"); await sleep(400); c.say(await kept(), "不當成結清");
     await c.E("__noSave=false"); c.say(await c.E("until(()=>!Object.keys(__qa.P().story.chipDue).length,8000)"), "送到了才結清"); k = await n(); await sleep(4500); c.say((await n()) === k, "結清以後不再問");
   },
