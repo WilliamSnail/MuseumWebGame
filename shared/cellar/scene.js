@@ -48,7 +48,7 @@ const SC_STRAY = ["umbrella", "bucket", "shoes", "carpet", "sewing"];
 export function scStray(s, who) {
   const p = s.players.find(q => q.id === who) || s.players[0], u = p && s.units.find(q => q.kind === "you" && q.owner === p.id); if (!u || !(p.san < NUM.cellarBoard.stray)) return null;
   const D = s.decor || [], r = mulberry32(hashStr(`stray:${s.id}:${p.id}`)), far = (x, y) => (x - u.x) ** 2 + (y - u.y) ** 2, H = s.map.length, W = s.map[0].length;
-  const full = new Set(D.map(d => [d[1], d[2]]).concat(s.lamps.map(l => [l[0], l[1]]), s.machine ? machFull(s.machine) : []).map(String)), near = new Set(s.things.concat(s.units).filter(q => !q.gone).map(q => q.x + "," + q.y)), has = l => l.some(c => near.has(String(c)));
+  const full = new Set(D.map(d => [d[1], d[2]]).concat(s.lamps.map(l => [l[0], l[1]]), s.machine ? machFull(s.machine, s) : []).map(String)), near = new Set(s.things.concat(s.units).filter(q => !q.gone).map(q => q.x + "," + q.y)), has = l => l.some(c => near.has(String(c)));
   const back = (x, y) => has([[x, y + 1], [x, y + 2]]); // 躲在人和東西後面：看不到，也疊到牠的名牌（高的擋兩格）
   const free = (x, y) => !full.has(x + "," + y) && !back(x, y) && !has([[x, y], [x, y - 1], [x - 1, y], [x + 1, y], [x - 1, y + 1], [x + 1, y + 1]]); // 不擋後面那格；旁邊的名牌也不疊（手機的字比格子寬）
   const shown = (x, y) => !back(x, y) && !has([[x, y], [x - 1, y + 1], [x + 1, y + 1]]); // 平常看得到：同壹格沒有東西、前面沒有站著牠、手機上沒有被斜前面的名牌蓋住
@@ -199,7 +199,7 @@ export function scGates(monday, bases, pool, fallback, day) {
 }
 // 把今天的寶箱擺進常設場景（chest.js）：走得到、離怪物三格以上、不佔這週那樣東西（thing）的位置；擺不下就沒有
 export function scWithChest(sc, day, thing = null) {
-  if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], b.machine ? machFull(b.machine).map(String) : [])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
+  if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], b.machine ? machFull(b.machine, b).map(String) : [])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
   return Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
 }
 // 每層固定不輪的地方
@@ -214,7 +214,7 @@ export function scWeekThing(week, dayNo) { // 今天那樣東西看到哪壹句�
 }
 // 把這週那樣東西擺進壹個場景（同壹層才擺；沒寫放哪就找壹個空的、燈照得到的格子）
 export function scWithThing(sc, t) {
-  if (!sc || !t || t.floor !== (sc.floor || 1) || (sc.put || []).some(p => p.id === "thing")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join()], b.machine ? machFull(b.machine).map(String) : [])), s = scOpen(Object.assign({}, sc, { put: [] }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), foes = (sc.put || []).filter(p => p.foe);
+  if (!sc || !t || t.floor !== (sc.floor || 1) || (sc.put || []).some(p => p.id === "thing")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join()], b.machine ? machFull(b.machine, b).map(String) : [])), s = scOpen(Object.assign({}, sc, { put: [] }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), foes = (sc.put || []).filter(p => p.foe);
   const ok = bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && bdLit(Object.assign({}, s, { units: [] }), p.x, p.y) && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)).sort((a, c) => a.y - c.y || a.x - c.x)[0], at = t.at && !used.has(t.at.join()) ? t.at : ok ? [ok.x, ok.y] : null;
   return at ? Object.assign({}, sc, { put: (sc.put || []).concat({ id: "thing", look: t.look, text: t.text, at, art: t.art || "note" }) }) : sc;
 }
