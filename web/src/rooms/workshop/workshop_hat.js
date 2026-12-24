@@ -13,7 +13,7 @@ import { ART } from "../../core/art.js";
 import { P, frogHTML } from "../../core/ui_core.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
 import { capsContext } from "../../panels/ui_caps.js";
-import { hatStock, stockBox } from "./workshop_stock.js";
+import { giftBox, hatStock, stockBox } from "./workshop_stock.js";
 
 const itemOf = name => LIMITED_ITEMS.find(x => x.cat === "帽子" && x.opt === name);
 export const hatLore = name => { const it = itemOf(name); return (it && (LIMITED_TEXT[it.id] || {}).desc) || NEW_OPTION_TEXT[name] || HAT_LORE[name] || ""; };
@@ -52,14 +52,14 @@ function againRow(name) {
 
 // o.pick：現在展台上那隻；o.onUnlock：按「解鎖」；o.redraw：造了、修了、挑了以後重畫
 export function hatCard(name, o) {
-  const st = unlockState(P, "帽子", name), open = st.state === "open", bare = name === "沒有", m = hatMat(name), stock = hatStock(name) ? stockBox(name, o) : null, lore = hatLore(name);
+  const st = unlockState(P, "帽子", name), open = st.state === "open", bare = name === "沒有", m = hatMat(name), stock = hatStock(name) ? stockBox(name, o) : giftBox(name, o), lore = hatLore(name);
   const look = Object.assign({}, o.pick, { 帽子: name });
   const fx = crewPartFx("帽子", name), home = cellarPartFx("帽子", name).filter(f => f.where === "館內");
   return h("section", { class: "wb-hat" + (open ? "" : " lock"), "aria-live": "polite", "aria-label": bare ? "不戴帽子" : `${name}的說明` },
     h("div", { class: "wb-hp", "aria-hidden": "true", html: open ? frogHTML(look) : ART.frog(look, { silhouette: true }) }),
     h("div", { class: "wb-hh" }, h("b", null, bare ? "不戴帽子" : name),
       h("span", null, icon(open ? "check" : "lock"), !open ? "還沒解鎖" : o.pick.帽子 === name ? "現在戴著" : "可以戴")),
-    stock, stock && isCapMat(name) ? againRow(name) : null,
+    stock, stock && open && isCapMat(name) ? againRow(name) : null,
     lore ? h("p", { class: "wb-hl" }, lore) : bare ? h("p", { class: "wb-hl" }, "點壹頂帽子，看它的來歷和本事。") : null,
     fx.length || home.length ? h("div", { class: "wb-hx" }, h("p", { class: "wb-ht" }, h("span", null, "在地下")),
       h("ul", null, fx.map(t => fxRow(fxIcon(t), t.name, t.say, t.n, t.cost)), home.map(f => fxRow("lobby", "館內", f.text)))) : bare ? null : h("p", { class: "wb-hz" }, "只是好看，在地下沒有特別的本事。"),
