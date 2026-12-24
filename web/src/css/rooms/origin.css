@@ -174,8 +174,8 @@ body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) cen
 /* ================= 手機直拿 ================= */
 /* 視窗開半邊（761～999，12-25）：書櫃本來固定 560，書桌只剩一條，頁籤也蓋住「這裡現在」。書櫃一排四本，書桌留 320；書打開時書櫃收起來，整個寬度給紙 */
 @media (min-width: 761px) and (max-width: 999px) and (min-height: 501px) {
-  .screen.onescreen-room.origin-onescreen { column-gap: 12px; } .origin-onescreen > .room-head .rn-t { display: none; }
-  .screen.onescreen-room.origin-onescreen > .og-tabs.big-tabs .seg-btn { min-width: 98px; }
+  .screen.onescreen-room.origin-onescreen { column-gap: 8px; } .origin-onescreen > .room-head .rn-t { display: none; }
+  .screen.onescreen-room.origin-onescreen > .og-tabs.big-tabs .seg-btn { min-width: 84px; }
   .onescreen-room.origin-onescreen > .onescreen-main.og-main { grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; }
   .onescreen-room.origin-onescreen > .onescreen-main.og-main.book-open { grid-template-columns: minmax(0, 1fr); } .onescreen-room.origin-onescreen > .og-main.book-open > .og-case { display: none; }
   .og-chips { gap: 4px; padding: 0 4px; } .og-chip { min-width: 0; padding-inline: 0; letter-spacing: 0; }

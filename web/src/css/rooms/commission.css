@@ -11,7 +11,7 @@
 @media (min-width: 1400px) and (min-height: 800px) { .scr-commission .cm-board .note-card { padding: 34px 28px 18px; } .scr-commission .cm-board .note-card .nc-text { font-size: var(--type-head); line-height: 1.6; } .scr-commission .cm-board .note-card :is(.nc-client, .nc-reward) { font-size: var(--type-body); } }
 /* 視窗開半邊：標題列放不下，「收到的評語」跑到畫面外面。先收「這裡現在」四個字，再窄就收鈕上的小字（12-25） */
 @media (min-width: 761px) and (max-width: 999px) and (min-height: 501px) { .scr-commission > .room-head .rn-t { display: none; } }
-@media (min-width: 761px) and (max-width: 930px) and (min-height: 501px) { .scr-commission.onescreen-room > .room-head .onescreen-big small { display: none; } }
+@media (min-width: 761px) and (max-width: 930px) and (min-height: 501px) { .scr-commission.onescreen-room > .room-head .onescreen-big small { display: none; } .scr-commission.onescreen-room > .room-head .btn { padding-inline: 8px; } }
 /* 矮的電腦視窗：框和留白先收，紙才不會被切；壹鍵交件的說明讓開（不能交的原因照樣寫） */
 @media (min-width: 761px) and (min-height: 501px) and (max-height: 700px) {
   .scr-commission .cm-board { padding: 16px 10px 6px; border-width: 12px; border-image-width: 14px; }
