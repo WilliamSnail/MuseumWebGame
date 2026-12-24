@@ -328,9 +328,19 @@ export function casSettle(w, house, round, ctx = {}) {
 }
 
 // ---------- 每日任務、每週積分的籌碼（決定 0146，翊文 11-20：從博物館資金出） ----------
-// o：{ due 今天玩家端說做完的有籌碼任務 { 種類: 1 }、acts 伺服器自己看到今天做過的 { 種類: 1 }、miles 這幾週領過的里程碑 [{ key, chips, box }]、rng }
+// o：{ due 今天玩家端說做完的有籌碼任務 { 種類: 1 }、acts 伺服器自己看到今天做過的 { 種類: 1 }、miles 這幾週領過的里程碑 [{ key, chips, box }]（casTaskMiles 列的）、rng }
 // 只付兩邊都有的：任務要「存檔說做完了」而且「伺服器看到真的做了」；壹天最多 taskChipDay 個。里程碑的錢（chips 固定、box 禮盒）壹格壹次，記在 w.tk。
 // 錢從博物館資金出（house.budget，決定 0146）：基金不夠付這筆（付完會小於 0）就先不付、不記，下次再領；絕不讓基金變負。回傳 { items: [{ label, n }], short, chips }
+// 可以付的里程碑：哪幾週由伺服器的日期算（這週和前面幾週），存檔只看那幾週領了哪幾格
+export function casTaskMiles(weeks, day) {
+  const C = NUM.story.pts, out = [];
+  for (let i = 0; i < C.mileWeeks; i++) {
+    const label = isoWeek(casAddDays(day, -7 * i)), rec = casIsObj(weeks) ? weeks[label] : null;
+    if (!casIsObj(rec) || !casIsObj(rec.miles)) continue;
+    C.miles.forEach(m => { if (rec.miles[m.at] && (m.chips || m.box)) out.push({ key: `${label}:${m.at}`, chips: m.chips || 0, box: m.box || 0 }); });
+  }
+  return out;
+}
 export const CAS_TASK_CHIP_KINDS = ["casino", "bank", "food", "visit", "gift"];
 export function casTaskChips(w, house, day, o) {
   const C = NUM.story.pts, items = []; let short = false;
@@ -363,7 +373,8 @@ export function casTaskChips(w, house, day, o) {
     }
     if (pay(n, "taskWeek", label)) w.tk.m[m.key] = day;
   }
-  Object.keys(w.tk.m).sort().slice(0, -24).forEach(k => delete w.tk.m[k]);
+  const old = isoWeek(casAddDays(day, -7 * C.mileKeep)); // 只留最近幾週的紀錄
+  Object.keys(w.tk.m).filter(k => k < old).forEach(k => delete w.tk.m[k]);
   return { items, short, chips: items.reduce((a, x) => a + x.n, 0) };
 }
 
