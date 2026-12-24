@@ -3,7 +3,7 @@
 // 有限的：做成一隻用掉一份、失敗作不用掉、沒有就不能做、那件事再做一次才有下一份、融合不遺傳。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
-const G = load();
+const G = load(); G.NUM.hats.open = false; // 這份測的是帽子還沒打開（決定 0231 以前）的規則，關回去的時候要跟以前一樣；打開以後的九頂在 test/social/hatcraft.test.cjs
 const C = G.NUM.caps, J = x => JSON.parse(JSON.stringify(x));
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };

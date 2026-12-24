@@ -13,6 +13,8 @@ function fresh(mode = "challenge") { const P = G.newProfile(mode); G.ensureDay(P
 const unlockAll = P => { G.CATS.forEach(c => G.PEPE_PARTS.find(p => p.name === c).options.forEach(o => { if (!o.forbidden && !o.mutant && !o.mix && !o.gift && !o.limited && !o.key && !P.unlocked[c].includes(o.name)) P.unlocked[c].push(o.name); })); };
 
 // ---------- A 解鎖 ----------
+// 做壹隻：指定要用素材造的帽子，先給壹頂（決定 0231：手上沒有就做成沒戴帽子）。12-24：沒給，毛帽那條測到的是沒戴帽子的，三次有壹次才會發現
+const makeWith = (P, pick, o) => { if (G.isUsedHat(pick.帽子)) G.hatAdd(P, pick.帽子); const r = G.finishMake(P, pick, o); assert.ok(!r.noHat, `「${r.noHat}」沒戴到`); return r; };
 T("A 一開始 32 種，解鎖巫師帽變 48", () => {
   const P = fresh();
   assert.strictEqual(G.possibilities(P), 32);
@@ -200,7 +202,7 @@ T("D 某一類全收集 +2D6 理智（只給一次）", () => {
 // ---------- E 展廳 ----------
 T("E 憤怒之廳、彩虹、分數上限 100", () => {
   const P = fresh(); unlockAll(P);
-  const mk = (o, nat = 50) => G.finishMake(P, Object.assign({ 稀有度: "普通", 心情: "生氣", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), { natural: nat });
+  const mk = (o, nat = 50) => makeWith(P, Object.assign({ 稀有度: "普通", 心情: "生氣", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), { natural: nat });
   const a = [mk({}), mk({ 顏色: "綠" }), mk({ 顏色: "黃" })];
   a.forEach((r, i) => G.placeInHall(P, i, { kind: "pepe", key: r.key }));
   assert.strictEqual(G.hallScore(P).theme, "angry");
@@ -214,7 +216,7 @@ T("E 憤怒之廳、彩虹、分數上限 100", () => {
 });
 T("E 主題展的進度跟 hallThemes 壹致", () => {
   const P = fresh(); unlockAll(P);
-  const mk = o => G.finishMake(P, Object.assign({ 稀有度: "普通", 心情: "生氣", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), { natural: 50 });
+  const mk = o => makeWith(P, Object.assign({ 稀有度: "普通", 心情: "生氣", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), { natural: 50 });
   [mk({}), mk({ 顏色: "綠" })].forEach((r, i) => G.placeInHall(P, i, { kind: "pepe", key: r.key }));
   let tp = G.themeProgress(G.hallScore(P).items), a = tp.find(t => t.id === "angry");
   assert.deepStrictEqual([a.have, a.need, a.ok], [2, 3, false]);
@@ -700,7 +702,7 @@ T("改名：舊存檔的俄國8 換成俄國8+9；斯拉夫蹲要先解鎖俄國
 
 // ================= 第 3 版 =================
 const P3 = () => { const P = fresh(); unlockAll(P); P.insp = 500; return P; };
-const mk = (P, o, nat = 50) => G.finishMake(P, Object.assign({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), { natural: nat });
+const mk = (P, o, nat = 50) => makeWith(P, Object.assign({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "沒有", 姿勢: "站著" }, o), { natural: nat });
 T("調色盤：兩種顏色調出新顏色、記進配方、解鎖；配方先決定顏色時照配方；調出來的顏色在地下強度多", () => {
   const P = P3();
   const base = { 心情: "開心", 帽子: "沒有", 姿勢: "站著", 稀有度: "普通" };
@@ -1128,7 +1130,7 @@ const board = (P, needs) => { P.daily = { date: P.day.date, list: needs.map((nee
 const bigP = () => {
   const P = P3(); P.unlockCount = 8; P.upgrades.board = "2026-11-08";
   G.setRng(G.mulberry32(11));
-  for (let i = 0; i < 160; i++) G.finishMake(P, G.codexPick(Math.floor(G.RNG() * G.BASE_TOTAL)), { natural: 1 + Math.floor(G.RNG() * 99) });
+  for (let i = 0; i < 160; i++) makeWith(P, G.codexPick(Math.floor(G.RNG() * G.BASE_TOTAL)), { natural: 1 + Math.floor(G.RNG() * 99) });
   G.setRng(null);
   return P;
 };

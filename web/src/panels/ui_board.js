@@ -244,6 +244,7 @@ export function autoBoard(tries = 0) {
   const today = realTodayStr(), list = visibleNotices(P, today), state = noticeState(SAVE);
   syncMail(P, list, today); persist(); updateBoardBadges();
   const plan = autoOpenPlan(state, boardNotices(P, today), today);
+  if (UI.hatNews) plan.open = false; // 剛看過帽子的說明卡，公告說的是同壹件事：這次不自己打開，選單上有數字（12-24，ui_hat_news.js）
   if (plan.urgent || plan.open) UI.autoPopups = (UI.autoPopups || 0) + 1; // 一次登入最多自動跳 2 個視窗
   if (plan.urgent || plan.open) sndFile("bell-ring", 0.35); // 有新公告自己跳出來：叮壹聲（11-16 翊文）
   if (plan.urgent) openUrgent(plan.urgent);

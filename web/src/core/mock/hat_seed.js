@@ -3,6 +3,7 @@ import { LIMITED_ITEMS, NUM } from "../../../../shared/core/config.js";
 import { finishMake } from "../../../../shared/core/logic.js";
 import { HAT_MATS, hatAdd, hatList, hatLoad } from "../../../../shared/social/hatcraft.js";
 import { UI } from "../ui_dom.js";
+import { capItems } from "../../../../shared/social/caps.js";
 import { grantLimited } from "../../../../shared/social/signin.js";
 
 export function seedHats(P, kind) {
@@ -25,12 +26,12 @@ export function seedHats(P, kind) {
   ["紳士帽", "漁夫帽"].forEach(n => { P.hats.list = P.hats.list.filter(x => x.hat !== n || x.on); delete P.limited.stock[n]; }); // 手上沒有的
 }
 
-// #crate:hatpick、:hathome：帶三隻，帽子剩 85%、20%、壞了
-export function seedCrew(P) {
+// #crate:hatpick、:hathome：帶三隻，帽子剩 85%、20%、壞了。:hatpick1、:hathome1：第壹隻戴的是九頂的，剩最後壹次
+export function seedCrew(P, once) {
   seedHats(P);
-  const keys = [["生氣", "紅", "巫師帽", 85], ["傷心", "黑", "巫師帽", 20], ["開心", "綠", "皇冠", 0]].map(([m, c, hat, d]) => {
+  const keys = [["生氣", "紅", once ? capItems()[0].opt : "巫師帽", 85], ["傷心", "黑", "巫師帽", 20], ["開心", "綠", "皇冠", 0]].map(([m, c, hat, d]) => {
     const it = finishMake(P, { 稀有度: "稀有", 心情: m, 顏色: c, 帽子: hat, 姿勢: "站著" }, { natural: 30, hat: hatAdd(P, hat).id }), w = P.hats.list.filter(x => x.on === it.key);
-    w.forEach(x => { x.d = d; }); return it.key;
+    w.forEach(x => { x.d = d; if (once && d === 85) { x.d = 1; x.last = 1; } }); return it.key;
   });
   localStorage.setItem("pm4_crate_team", JSON.stringify(keys));
 }
@@ -46,4 +47,10 @@ export async function seedCodex(P, kind) {
   if (kind !== "open") UI.codexFilter = { 心情: "開心", 顏色: "綠", 稀有度: "稀有" };
   if (kind === "away" || kind === "swapped") { const r = swapHat(P, at, "棒球帽", {}); if (kind === "swapped") at = r.key; }
   return at;
+}
+
+// #pass:capsall：九頂都拿過。手上剩 100、45、20、壞了…，兩頂戴在頭上（壹頂壞了），最後壹頂送走了
+export function seedCaps(P) {
+  const at = capItems(), D = [100, 45, 20, 0, 0, 85, 100, 100]; P.limited.stock = {}; D.forEach((d, i) => hatAdd(P, at[i].opt, d));
+  [6, 7].forEach(i => { const it = finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: at[i].opt, 姿勢: "站著" }, { natural: 30, hat: hatList(P, at[i].opt)[0].id }); if (i === 7) P.hats.list.filter(x => x.on === it.key).forEach(x => { x.d = 0; delete x.last; }); });
 }

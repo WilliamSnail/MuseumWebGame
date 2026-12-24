@@ -36,6 +36,9 @@
 //  hatReach(P, hat)          這頂弄不弄得到：不用耗的、手上有、造得出來、已經有佩佩戴著（委託出題用）
 //  hatNeed(P, hat)           造壹頂要什麼 { cloth, clasp, swap 幾個帽扣用帽布抵, ok, why }；不能造的回 null
 //  hatNeedText(hat)          配方的字
+//  hatMendText()             壞了要去哪裡修、要多少（壞掉的那壹刻都寫這句，不要各寫各的）
+//  hatCapText()              九頂鴨舌帽的規則（館友證、拿到的卡片都寫這句）
+//  hatMadeText(hat, to, last)  做完壹隻，這頂剩多少、還能不能再做
 //  craftHat(P, hat)          造壹頂 { ok, reason, id, paid }
 //  mendHat(P, id, on, by)    修壹頂 { ok, reason, hat, id, from, paid }。頭上沒有編號的（id 0）要給 on（長相）
 //  mendHats(P, list, by)     壹次修好幾頂，要嘛全修、要嘛都不動。list：hatList、hatOf 給的那幾筆。滿的、不能修的跳過。{ ok, reason（哪壹種差幾個）, by, short, n, paid, fixed: [{ hat, id, from }] }
@@ -77,6 +80,7 @@ export function fixHats(H, keyFix = k => k, nameFix = n => n) {
   });
   if (Number.isInteger(H.seq) && H.seq > out.seq) out.seq = H.seq;
   if (H.v) out.v = 1;
+  if (Number.isInteger(H.gift) && H.gift > 0) out.gift = H.gift;
   const sw = (Array.isArray(H.sw) ? H.sw : []).filter(x => Array.isArray(x) && x.length === 2 && x.every(k => typeof k === "string" && k)).map(x => x.map(k => keyFix(k))).slice(-HAT_SW);
   if (sw.length) out.sw = sw;
   return out;
@@ -104,9 +108,13 @@ export function hatLoad(P) {
   if (hatsOff(P)) { if (P) P.hats = newHats(); return; }
   const H = hatBox(P);
   if (!NUM.hats.open || H.v) return;
-  H.v = 1;
-  ((P.unlocked && P.unlocked.帽子) || []).filter(h => isUsedHat(h) && !isCapMat(h)).forEach(h => { for (let i = 0; i < NUM.hats.start; i++) hatAdd(P, h); });
+  H.v = 1; let n = 0;
+  ((P.unlocked && P.unlocked.帽子) || []).filter(h => isUsedHat(h) && !isCapMat(h)).forEach(h => { for (let i = 0; i < NUM.hats.start; i++) { hatAdd(P, h); n++; } });
+  if (n) H.gift = n; // 還沒看過說明卡：看完就拿掉（web/src/panels/ui_hat_news.js）
 }
+// 說明卡：打開那天送了幾頂；0 是不用跳（新玩家、看過了、關著）。記在存檔裡，換裝置不會再跳
+export const hatGift = P => (NUM.hats.open && !hatsOff(P) && hatsIsBox(P.hats) && P.hats.gift) || 0;
+export function hatGiftSeen(P) { if (P && hatsIsBox(P.hats)) delete P.hats.gift; }
 
 // ---------- 看 ----------
 export function hatsInHand(P, hat) {
@@ -159,7 +167,15 @@ export function hatNeed(P, hat) {
 export function hatNeedText(hat) {
   const r = hatRecipe(hat);
   if (!r) return "";
-  return `帽布 ${r.cloth}` + (r.clasp ? `、帽扣 ${r.clasp}（沒有帽扣就用帽布 ${NUM.hats.claspCloth * r.clasp} 抵）` : "");
+  return `帽布 ${r.cloth}` + (r.clasp ? `、帽扣 ${r.clasp}（沒有帽扣：共帽布 ${r.cloth + NUM.hats.claspCloth * r.clasp}）` : "");
+}
+export const hatCapText = () => "會磨損，不能修：手上和頭上的都壞了，才能再拿壹頂";
+export const hatMendText = () => `手作坊、選隊員的時候都能修，壹頂帽布 ${NUM.hats.mend}，補滿`;
+export function hatMadeText(hat, to, last) {
+  if (last) return "剩最後壹次。";
+  if (isCapMat(hat)) return to <= 0 ? "壞了。" : `剩 ${to}%。${to <= NUM.hats.last ? `再花帽布 ${NUM.hats.lastCloth}，還能做最後壹隻。` : ""}`;
+  if (to <= 0) return `壞了，沒有本事，也不能再做新的。${hatMendText()}。`;
+  return `剩 ${to}%。${hatAfter(to) === null ? "不能再做新的，要先修。" : ""}`;
 }
 export function hatWhy(P, hat) {
   if (hatsOff(P) || !isUsedHat(hat) || hatFor(P, hat)) return "";

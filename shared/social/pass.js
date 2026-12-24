@@ -26,6 +26,7 @@ import { limitedBox, limitedCount, limitedInfo, ownsLimited, stockOf, wornDeco }
 import { storyState } from "../story/state.js";
 import { capItems, capProgress } from "./caps.js";
 import { crewPartFx } from "../cellar/crew.js";
+import { hatHand, hatHave, hatOfKey, hatsOnHead, isCapMat, isUsedHat } from "./hatcraft.js";
 import { UNDERSTAND_LAYERS } from "../story/clues.js";
 import { casCleanSouvenirs, casCleanTitle } from "../casino/wallet.js";
 import { roomBadgesView } from "./room_badges.js";
@@ -216,12 +217,18 @@ export function passCaps(P, ctx) {
   const list = capItems().map(it => {
     const x = limitedInfo(it.id), p = capProgress(P, it.id, ctx);
     const fx = p.have ? crewPartFx("帽子", it.opt).map(t => `${t.say}${t.n ? `（壹趟 ${t.n} 次）` : ""}`) : [];
-    return { id: it.id, name: x.name, own: p.have, left: isFree(P) ? null : p.left, desc: p.have ? x.desc : "", fx, how: p.how, n: p.n, need: p.need, ready: p.ready, note: p.note };
+    return { id: it.id, name: x.name, opt: it.opt, own: p.have, alive: p.alive > 0, left: isFree(P) ? null : p.left, desc: p.have ? x.desc : "", fx, how: p.how, n: p.n, need: p.need, ready: p.ready, note: p.note };
   });
   return { have: list.filter(x => x.own).length, total: list.length, list };
 }
 
 // o：{ today, signins（簽到幾天，存檔層級的，畫面給）, vote（全館投票自己那壹塊，伺服器回的、story/vote_screen.js 整理過；只有自己的版本給）, capCtx（九頂帽子要的，看 passCaps） }
+// 帽子（決定 0231）：帽布、帽扣幾個、手上的每壹頂、幾頂戴在頭上（worn，其中 wornOut 頂壞了，能修的是 fix 這幾種）、解開過能造的帽子沒有（can）。總開關關著、自由模式是 null，背包什麼都不畫
+export function passHats(P) {
+  if (!NUM.hats.open || isFree(P)) return null;
+  const on = Object.keys(P.pepes || {}).flatMap(k => hatsOnHead(P, k).map(x => ({ d: x.d, hat: hatOfKey(k) }))), out = on.filter(x => !(x.d > 0));
+  return Object.assign(hatHave(P), { make: NUM.hats.make, mend: NUM.hats.mend, rows: hatHand(P), worn: on.length, wornOut: out.length, fix: [...new Set(out.map(x => x.hat).filter(x => !isCapMat(x)))], can: P.unlocked.帽子.some(x => isUsedHat(x) && !isCapMat(x)) });
+}
 export function passView(P, o = {}) {
   const today = typeof o.today === "string" ? o.today : todayStr();
   const free = isFree(P), rp = roomProgress(P), st = P.stats || {};
@@ -259,6 +266,7 @@ export function passView(P, o = {}) {
     hall: passHall(P),
     mats: passMats(P),
     bag: passBag(P),
+    hats: passHats(P),
     cellar: passCellar(P),
     sign: passSign(o),
     vote: o.vote || null, // 全館投票寫下的名字：資料不在存檔（storyVote 只回給本人），不進對外的版本
