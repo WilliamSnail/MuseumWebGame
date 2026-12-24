@@ -468,7 +468,8 @@ export function bdOptions(s, who, id, focus = null) {
     return Object.assign({ k: "machine", ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: foes.length, foe: f ? f.id : null, dmg, stops: shelf ? !!f && !!(f.intent || f.mark) && !z.intent && !z.mark : foes.some(v => v.intent), done: shelf ? !!z && z.gone : foes.some(v => v.hp <= dmg), ours: us.length, mates: us.filter(v => v.owner !== who).length }, shelf ? { shelf: true, cells, row: tip.list.length, dir: [p[0] - u.x, p[1] - u.y] } : {});
   };
   const shove = () => {
-    const a = one("shove"), l = u.side === "us" ? bdLevers(s, u) : []; if (!l.length) return a; const on = l.find(p => bdLeverId(p) === focus), o = on ? mach(on) : l.map(mach).sort((a, b) => b.ok - a.ok || b.hits - a.hits)[0]; // 兩座書架都在旁邊：先給壓得到牠的
+    const a = one("shove"), l = u.side === "us" ? bdLevers(s, u) : []; if (!l.length) return a; const on = l.find(p => bdLeverId(p) === focus), o = on ? mach(on) : l.map(mach).sort((a, b) => b.ok - a.ok || b.hits - a.hits || a.ours - b.ours || b.dmg - a.dmg)[0]; // 兩座書架都在旁邊：先給壓得到牠的，再來是不會壓到你們的、壓得重的
+    if (!on && o.shelf && o.ok && u.bumped && !a.ok) return Object.assign(a, { many: true, alt: o }); // 剛撞完：書架馬上倒、不能復原，不自己換過去，免得連按兩下就倒了。點書架才換
     if (!on && (a.ok || (!o.ok && bdFoes(s).some(f => !f.quiet && bdDist(u, f) === 1)))) return a.ok && o.ok ? Object.assign(a, { many: true }, o.shelf ? { alt: o } : {}) : a; // alt：點書架會換成的那個，先淡淡畫出會倒到哪
     o.many = a.ok || (!!o.shelf && l.length > 1); return o;
   };
