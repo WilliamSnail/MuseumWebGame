@@ -10,6 +10,8 @@ const MADE = /^web\/public\/map\/town-\d+\.svg$/; // 工具產生的（map_pack�
 const START = "<!-- AUTO:START（tools/assets/gen_index.cjs 產生，不要手改；改 docs/素材/素材標註.json） -->", END = "<!-- AUTO:END -->";
 
 const walk = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
+// git 不收的圖（還沒公開的，放在本機先看）不列：不然索引會寫出它的名字，GitHub 上沒有那個檔，檢查也會不過（12-24）
+function hidden(files) { const r = require("child_process").spawnSync("git", ["-c", "core.quotepath=off", "check-ignore", "--stdin", "-z"], { cwd: ROOT, input: files.join("\0"), encoding: "utf8", maxBuffer: 1 << 26 }); return new Set((r.stdout || "").split("\0").filter(Boolean)); }
 function dims(p) { // 不靠套件讀圖片的寬高（png、webp、jpg）
   try {
     const b = fs.readFileSync(p);
@@ -48,7 +50,7 @@ function keywords(j) {
 }
 const bare = rel => rel.replace(/^web\/public\//, "").replace(EXT, ""), readWords = () => (fs.existsSync(WORDS) ? keywords(JSON.parse(fs.readFileSync(WORDS, "utf8"))) : {});
 function list() {
-  const files = DIRS.flatMap(d => walk(path.join(ROOT, d))).filter(f => EXT.test(f)).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !MADE.test(f)).sort();
+  const all = DIRS.flatMap(d => walk(path.join(ROOT, d))).filter(f => EXT.test(f)).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !MADE.test(f)).sort(), skip = hidden(all), files = all.filter(f => !skip.has(f));
   const notes = fs.existsSync(NOTES) ? JSON.parse(fs.readFileSync(NOTES, "utf8")).rules : [];
   const rules = notes.map(r => Object.assign({}, r, { re: new RegExp(r.match) }));
   const kws = readWords();
@@ -89,7 +91,7 @@ function build() {
   return { doc, next, n: rows.length, todo: todo.map(r => r.rel), noWord: rows.filter(r => !r.kw).map(r => r.rel), gone: Object.keys(readWords()).filter(k => !have.has(k)) };
 }
 function write() { const r = build(); if (r.next !== r.doc) fs.writeFileSync(INDEX, r.next); return r; }
-module.exports = { build, write, list, keywords, dynamicParts };
+module.exports = { hidden, build, write, list, keywords, dynamicParts };
 if (require.main === module) {
   if (process.argv.includes("--check")) {
     const r = build(); let bad = false;
