@@ -39,6 +39,7 @@ import "../css/rooms/casino/diner.css"; // 餐車重新設計（11-20）
 import "../css/panels/discord.css"; // 我的帳號裡的「綁定 Discord」（決定 0051）
 import "../css/panels/today.css"; // 「今天」清單和導覽列的「今天」（11-10）
 import "../css/panels/pass.css"; // 館友證和典藏冊（11-10，決定 0058）
+import "../css/panels/pass_hats.css"; // 背包裡的帽布、帽扣、手上的帽子（12-24，決定 0231，panels/ui_pass_hats.js）
 import "../css/rooms/hub.css"; // 大廳的總覽（11-10，決定 0061）
 import "../css/rooms/lobby.css";
 import "../css/rooms/cellar_lock.css";
@@ -46,6 +47,7 @@ import "../css/rooms/crate.css"; // 地下重造：材質、場景、結果的�
 import "../css/rooms/crate_home.css"; // 木箱頁、找誰一起下去
 import "../css/rooms/crate_wall.css"; // 入口牆上掛的：標題、卷軸、異狀、第壹次的獎勵
 import "../css/rooms/crate_pick.css"; // 選隊員
+import "../css/rooms/crate_hat.css"; // 地下的隊員掛吊牌（決定 0231，還沒打開）
 import "../css/rooms/crate_walk.css"; // 走進房間的那壹段
 import "../css/rooms/crate_room.css"; // 劇情的房間、試煉的卡片
 import "../css/rooms/lobby_layer.css"; // 大廳細光、圖鈕、疊圖

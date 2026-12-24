@@ -34,7 +34,7 @@ const PLAYS = {
 };
 const HEAVY = [[/^casino:同桌/, 3.7], [/^(casino:(德州|21點|大禮包)|codex)/, 2.9], [/^casino/, 2.3], [/^crate:/, 2.1], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.6]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 // 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量（12-24 全部跑：第 6 台 24 分鐘被停掉；最慢那台比平均慢約壹成五）
-const SEC = 62, LONG = 21, TOP = 13; // 超過 LONG 分鐘才多開一台（13 台平均約 20 分鐘，壓不到 20 以下）；全部的流程同時只有 20 台，最多開到 TOP
+const SEC = 62, LONG = 21, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
 // 所有檢查共用 SLOTS 個位子（browser-check.yml 用 slot 排隊）：GitHub 免費帳號同時 20 台，剩下 5 台留給部署和 CI（12-24：部署排在 8 個檢查後面）
 const SLOTS = 15, slotted = (jobs, run) => jobs.map((j, i) => Object.assign({ slot: (run * MAX + i) % SLOTS }, j));
 const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;

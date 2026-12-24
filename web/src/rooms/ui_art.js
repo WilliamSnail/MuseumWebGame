@@ -188,6 +188,7 @@ async function aucDo(act, body) {
       if (r.live) liveAt = Math.max(liveAt, r.live); // 自己這壹下的通知不用再重讀
       dueTimer();
       if (act === "bid") delete aucForm.bid[body.id];
+      if (act === "list") { aucForm.listId = ""; aucForm.reserve = ""; } // 上架好了：選的畫和底價清掉，不留給下壹幅
       aucMsg = { text: (r.lines && r.lines.join("　")) || "", tone: r.countered ? "bad" : "good" };
       if (typeof r.chips === "number") setChips(r.chips);
       if (r.rev && (act === "list" || act === "cancel")) { try { await reloadSave(r.rev); } catch (e) { /* 下次存的時候會再讀 */ } }

@@ -601,13 +601,17 @@ export function casInMatch(w, house, day, t, secret = SECRET) {
 // ---------- 畫面要的 ----------
 // 回傳 { list: [{ id, name, line, kind, market: "in", price, chg, mine, value, halted, intraday, intradayFrom, fresh, stale, quiet, jump }], inDay: { from, len, step }, ... }
 // intraday：今天 05:00 到現在每 15 分鐘的價（不給未來的）；intradayFrom：從第幾個價開始（0 ＝ 05:00）。chg：跟昨天收盤比
+// 股票頁和淨值共用的市價（決定 0232）：價格序列裡看到第 upto 個；還沒有價就是今天的開盤
+const inPick = (ser, upto, open) => (ser.length ? ser[Math.min(upto, ser.length - 1)] : open);
+// 不知道現在幾點時（淨值）：已經走到的最後壹個價。舊的曲線算法（mkt 關著）整天先算好了，不能拿最後壹個，照舊用開盤
+const inLastPx = (H, id) => (casInMktOn() ? inPick(casInSeriesR(H, H.open[id], H.day, id), Infinity, H.open[id]) : H.open[id]);
 export function casInView(w, house, day, t, secret = SECRET) {
   const C = NUM.casino.stockIn, S = casInFix(w), H = casInHouseFix(house);
   if (H.day === day) casInAdvance(house, day, t, secret);
   const ready = H.day === day, idx = casInIdx(t), closed = t != null && Number.isFinite(+t) && idx === null, MK = casInMktOn() ? NUM.casino.stockIn.mkt : null;
   const list = IN_STOCKS.map(d => {
     const ser = ready ? casInSeriesR(H, H.open[d.id], day, d.id, secret) : [], upto = idx !== null ? idx : (closed ? ser.length - 1 : 0);
-    const price = ready ? ser[Math.min(upto, ser.length - 1)] : H.open[d.id], mine = inN(S.own[d.id]);
+    const price = ready ? inPick(ser, upto, H.open[d.id]) : H.open[d.id], mine = inN(S.own[d.id]);
     const prev = H.close[d.id], costTotal = mine > 0 ? (S.cost[d.id] != null ? S.cost[d.id] : price * mine) : 0; // 持股明細欄位跟館外股壹樣（casStockView）；prev ＝ 昨天收盤
     return { id: d.id, name: d.name, line: d.intro, kind: "in", market: "in", price, chg: prev > 0 ? (price - prev) / prev : 0, mine, value: price * mine,
       costTotal, avgCost: mine > 0 ? Math.round(costTotal / mine * 100) / 100 : 0, dayChg: prev > 0 ? mine * (price - prev) : 0, dayPct: prev > 0 ? (price - prev) / prev : 0, pnl: price * mine - costTotal, pnlPct: costTotal > 0 ? (price * mine - costTotal) / costTotal : 0, tax: NUM.casino.stock.taxPct / 100,
@@ -626,4 +630,6 @@ export function casInSeen(w, house, day, t, secret = SECRET) {
 // 存在館內股票的錢（記帳快照用）：持股市值是帳面的，錢其實在莊家那裡，所以不加進總額——只給畫面看
 export const casInValue = (w, house, day, t, secret = SECRET) => { const S = casInFix(w); return IN_IDS.reduce((s, id) => s + inN(S.own[id]) * casInPrice(house, id, day, t, secret).px, 0); };
 // 存在館內股票的錢（記帳快照、銀行廳的「持股合計」用）：不知道現在幾點時，用今天的開盤價估
-export const casInValueApprox = (w, house) => { const S = casInFix(w), H = casInHouseFix(house); return IN_IDS.reduce((s, id) => s + inN(S.own[id]) * H.open[id], 0); };
+export const casInValueApprox = (w, house) => { const S = casInFix(w), H = casInHouseFix(house); return IN_IDS.reduce((s, id) => s + inN(S.own[id]) * inLastPx(H, id), 0); };
+// 淨值換算法（決定 0232）：照市價比以前照合理價（H.open）多多少。只給 bank/core.js 的 casNetShift
+export const casInFairShift = (w, house) => { const S = casInFix(w), H = casInHouseFix(house); return IN_IDS.reduce((s, id) => s + inN(S.own[id]) * (inLastPx(H, id) - H.open[id]), 0); };
