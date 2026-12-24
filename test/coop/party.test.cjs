@@ -156,6 +156,14 @@ T("一起融合：同一個種子結果一樣（伺服器重算得出同一隻�
   assert.strictEqual(run(), run());
 });
 
+T("壹起融合：小孩不要用我的帽子，各選各的；不用重新按準備；開始以後、別種隊伍不能改", () => {
+  const p = G.newParty({ pid: "p", kind: "fusion", leader: "a", leaderNick: "甲", now: 1 }); G.partyJoin(p, "b", "乙", 2); p.members.b.ready = true;
+  assert.ok(G.partyNoHat(p, "b", true).ok); assert.strictEqual(p.members.b.noHat, true); assert.strictEqual(p.members.b.ready, true); assert.ok(!p.members.a.noHat);
+  assert.strictEqual(G.fixParty(JSON.parse(JSON.stringify(p))).members.b.noHat, true, "存進隊伍再讀回來還在"); G.partyPick(p, "b", ["k1"]); assert.strictEqual(p.members.b.noHat, true, "換佩佩不會忘記");
+  assert.ok(G.partyNoHat(p, "b", false).ok); assert.ok(!("noHat" in p.members.b)); assert.strictEqual(G.partyNoHat(p, "x", true).ok, false);
+  p.phase = "running"; assert.strictEqual(G.partyNoHat(p, "a", true).ok, false); const q = G.newParty({ pid: "q", kind: "board", leader: "a", leaderNick: "甲", now: 1 }); assert.strictEqual(G.partyNoHat(q, "a", true).ok, false);
+});
+
 T("重造的地下（board）：壹個人也能開、最多四個，旅客也佔座位；每人最多三隻、三樣道具", () => {
   const p = G.newParty({ pid: "p", kind: "board", leader: "a", leaderNick: "甲", now: 1 });
   assert.ok(G.partyPick(p, "a", ["1", "2", "3"]).ok); assert.strictEqual(G.partyPick(p, "a", ["1", "2", "3", "4"]).ok, false);
