@@ -19,7 +19,7 @@ import { closeBoards, overlay } from "./ui_board.js";
 import { hatKeepRow } from "./ui_hatkeep.js";
 import { learnText } from "../../../shared/core/shop.js";
 
-const KIND_TEXT = { fusion: "壹起融合", cellar: "壹起下地下收藏庫", board: "壹起下地下收藏庫", table: "壹起玩 21 點" };
+const KIND_TEXT = { fusion: "壹起融合", board: "壹起下地下收藏庫", table: "壹起玩 21 點" };
 // 別種隊伍的框（合作地下在 ui_coop.js 登記）：{ cellar: { open(pid), isOpen(pid), say(m) } }。這個檔不 import 它，不然會繞圈
 export const PARTY_HOOKS = {};
 const canFuseHere = () => !!P && !isFree(P);
@@ -121,7 +121,6 @@ export function inviteCard(m) { // export：tools/check/ui_states.cjs 量邀請�
   const card = h("div", { class: "inv-card inv-in", role: "alertdialog", "aria-label": `${m.from.nick} 邀請你${KIND_TEXT[m.kind] || ""}`, dataset: { iid: m.iid } },
     h("p", { class: "inv-t" }, h("b", null, m.from.nick), ` 邀請你${KIND_TEXT[m.kind] || ""}`),
     m.kind === "fusion" ? h("p", { class: "inv-sub" }, "兩個人各放壹隻佩佩，做出來的那隻兩個人都拿到；各扣各的靈感和融合次數。") : null,
-    m.kind === "cellar" ? h("p", { class: "inv-sub" }, "每個人帶 1–2 隻佩佩，壹起投票、看同壹顆骰子；理智各扣各的。") : null,
     m.kind === "board" ? h("p", { class: "inv-sub" }, "同壹張地圖，各動各的燈和佩佩。理智各扣各的。") : null,
     m.kind === "table" ? h("p", { class: "inv-sub" }, "Hamachi 賭場：同壹張桌、同壹副牌，各下各的注，輪流要牌。") : null,
     m.kind !== "table" && comeBack() ? h("p", { class: "inv-sub" }, `接受就換回「${visitorName(comeBack())}」。`) : null,

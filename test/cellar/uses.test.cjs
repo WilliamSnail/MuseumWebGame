@@ -15,7 +15,7 @@ const USES = {
   "TRAIT_TEXT.darkfear": () => differ(sanLoss, trait("darkfear"), P0()), "GEAR_TEXT.lamp": () => differ(sanLoss, worn("lamp"), P0()),
   "NPC_BOND_TEXT.how": () => { const run = { id: "x", s: { over: "win", players: [{ id: "a" }, { id: "n", npc: "t1", san: 50, san0: 60 }] } }, b = G.bpBack(run); return b.over === "done" && b.members.some(m => m.id === "a") && G.bpBack({ id: "x", s: Object.assign({}, run.s, { over: "lost" }) }).over !== "done"; },
   "STORY_ITEMS.dn:熱可可": () => G.STORY_ITEMS["dn:熱可可"].desc.includes(` ${G.NUM.cellarBoard.item.cocoa} 點`) && G.BD_TEXT.items.cocoa[1].includes(` ${G.NUM.cellarBoard.item.cocoa} 點`), "STORY_ITEMS.dn:小抄": () => G.STORY_ITEMS["dn:小抄"].desc.includes(`${G.NUM.cellarBoard.item.crib}%`) && G.BD_TEXT.items.crib[1].includes(`${G.NUM.cellarBoard.item.crib}%`),
-  "EVENT_KINDS.cellarChips": () => /boost/.test(G.casCellarDive.toString()), "CAS_FX_TEXT.cellar": () => /casFxPolicy|fx/i.test(G.casCellarDive.toString() + G.casCellarFind.toString()),
+  "EVENT_KINDS.cellarChips": () => /boost/.test(G.casCellarDive.toString()), "CAS_FX_TEXT.cellar": () => /casFxPolicy|fx/i.test(G.casCellarDive.toString()),
 };
 const SAY = { "BOARD_TEXT.tips": "每週榜叫大家下去看看，不是效果", "LOST_TEXT.mailNote": "信的內文", "CAS_TEXT": "欠錢去地下打工，跟玩法無關" };
 const TABLES = ["TRAIT_TEXT", "GEAR_TEXT", "UPGRADE_TEXT", "SKILL_TEXT", "JOBS", "JOB_TEXT", "NPC_BOND_TEXT", "STORY_ITEMS", "EVENT_KINDS", "CAS_FX_TEXT", "CAS_MENU", "LIMITED_TEXT", "BOARD_TEXT", "LOST_TEXT", "CAS_TEXT", "SHOP_TEXT", "SIGNIN_TEXT", "LEGACY_TEXT"];
