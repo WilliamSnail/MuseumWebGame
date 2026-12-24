@@ -57,6 +57,7 @@ export function ambHeat() { return heatOf(moodData()); }
 const svg = (html, vb, cls) => { const e = document.createElementNS(NS, "svg"); e.setAttribute("viewBox", vb); e.setAttribute("class", cls || ""); e.setAttribute("aria-hidden", "true"); e.setAttribute("preserveAspectRatio", "none"); e.innerHTML = html; return e; };
 // 旗：壹條粗麻繩垂著，每面旗有布的漸層、壹條摺線、縫邊和陰影；兩種顏色（政策＝紅金、活動＝青米）
 const FLAG = { policy: [["#B3342A", "#7E1E18"], ["#E0B659", "#A97F2A"]], event: [["#2C7F80", "#195556"], ["#EFE6C9", "#BDB08A"]] };
+const SWAY = 5.2 / 28; // 旗子晃壹格幾秒（mood.css：5.2 秒、四段各 7 格）；13 面都對齊到格子，才會同壹下壹起換
 function buntingSVG(kind) {
   const cols = kind === "both" ? [...FLAG.policy, ...FLAG.event] : FLAG[kind] || FLAG.policy, n = 13, W = 1000;
   const sag = x => 8 + Math.sin(x / W * Math.PI) * 26;
@@ -64,7 +65,7 @@ function buntingSVG(kind) {
   cols.forEach(([a, b], i) => { defs += `<linearGradient id="rmg${kind}${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`; });
   for (let i = 0; i < n; i++) {
     const x = 40 + i * ((W - 80) / (n - 1)), y = sag(x) + 1, k = i % cols.length;
-    body += `<g class="rm-flag" style="animation-delay:${(i * 0.37) % 3}s;transform-origin:${x}px ${y}px"><path d="M${x - 24} ${y} Q${x} ${y + 5} ${x + 24} ${y} L${x + 2} ${y + 56} Q${x} ${y + 60} ${x - 2} ${y + 56} Z" fill="url(#rmg${kind}${k})" stroke="rgba(40,20,10,.55)" stroke-width="1.2" stroke-linejoin="round"/>` +
+    body += `<g class="rm-flag" style="animation-delay:${(Math.round(((i * 0.37) % 3) / SWAY) * SWAY).toFixed(4)}s;transform-origin:${x}px ${y}px"><path d="M${x - 24} ${y} Q${x} ${y + 5} ${x + 24} ${y} L${x + 2} ${y + 56} Q${x} ${y + 60} ${x - 2} ${y + 56} Z" fill="url(#rmg${kind}${k})" stroke="rgba(40,20,10,.55)" stroke-width="1.2" stroke-linejoin="round"/>` +
       `<path d="M${x - 15} ${y + 3} L${x - 1} ${y + 50}" stroke="rgba(0,0,0,.18)" stroke-width="2"/><path d="M${x + 12} ${y + 3} L${x + 1} ${y + 46}" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>` +
       `<path d="M${x - 20} ${y + 4} Q${x} ${y + 8} ${x + 20} ${y + 4}" fill="none" stroke="rgba(255,240,200,.65)" stroke-width="1" stroke-dasharray="2 3"/></g>`;
   }
