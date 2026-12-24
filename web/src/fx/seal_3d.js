@@ -31,9 +31,9 @@ export async function sealPlay(host, el, onHit) {
   const mid = () => { const r = el.getBoundingClientRect(), b = host.getBoundingClientRect(); return [r.left + r.width / 2 - b.left, b.top - r.top - r.height / 2, r.width]; }, S = overlayScene(host, 0, 0, { ambient: 0.9, sun: 2.6 }); if (!S) return;
   const { scene, st } = S, R = Math.max(22, el.offsetWidth * 0.45), all = new Group(), body = seal(); scene.environment = roomLight(); scene.environmentIntensity = 1; scene.add(all); body.scale.setScalar(R);
   const shade = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadeTex(), transparent: true, depthWrite: false })), ink = new InstancedMesh(new CircleGeometry(1, 10), new MeshBasicMaterial({ color: "#b33a2e", transparent: true }), DROPS); ink.frustumCulled = false; shade.renderOrder = -1; all.add(shade, ink, body);
-  let hit = false;
+  let hit = false, where = mid(), n = 0; // 畫布剛放進去的前幾格不重量（會逼整頁重排），之後才跟著捲動
   const pose = t => {
-    const [x, y] = mid(); all.position.set(x, y, 0);
+    if (n++ > 3) where = mid(); const [x, y] = where; all.position.set(x, y, 0);
     const d = c01(t / HIT), down = d * d * d, u = c01((t - LIFT) / (1 - LIFT)), up = u * u, press = t < HIT ? 0 : Math.sin(c01((t - HIT) / (LIFT - HIT)) * Math.PI), high = (1 - down) + up * 1.25;
     // 把手朝著你、斜斜往上：軸從畫面往外，按到的時候幾乎正對
     body.rotation.set(Math.PI / 2 - 0.42 - 0.35 * high, 0, -0.22 - 0.25 * up, "ZXY"); body.scale.set(R * (1 + 0.03 * press), R * (1 - 0.07 * press), R * (1 + 0.03 * press)); body.position.set(R * 1.6 * up, R * (1.1 * (1 - down) + 2.6 * up), R * 5.2 * high); body.visible = u < 0.98;
