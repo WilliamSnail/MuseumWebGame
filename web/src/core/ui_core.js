@@ -28,7 +28,8 @@ import { chooseUnderstood } from "../../../shared/story/clues.js";
 import { pickText } from "../../../shared/story/choice.js";
 import { pressWatch, quietQueue } from "./quiet_render.js"; import { quietDraw, seal } from "./quiet_patch.js";
 import { NET } from "./net_firebase.js"; // 決定 0021：改接 Firebase（介面跟 net.js 一樣）
-import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile, PHONE_Q } from "./ui_dom.js"; // 12-05 拆到下層
+import { UI, h, $, $$, icon, cicon, btn, wait, holdFor, later, clearTimers, note, bankSay, snd, startChime, sndFile, PHONE_Q } from "./ui_dom.js";
+import { gotShow } from "./ui_got.js"; // 12-05 拆到下層
 import { walk } from "./ui_swap.js"; // 換房間的轉場
 import { numBrief, watchStatusHeight } from "./ui_status.js"; // 12-23 拆到下層
 export let SAVE = null, P = null, IMG = {}, FIT = { hatY: 0, hatS: 1, handX: 0, handY: 0 };
@@ -848,6 +849,7 @@ export function ask(text, yes = "好", no = "不用") {
 export async function showEvents(events) {
   // 新解開的東西先記在哪個房間（導覽列、大廳導覽圖、房間裡的小牌子），提示上也寫清楚去哪裡找（翊文 11-08）
   if (P) markFreshEvents(P, events, UI.screen);
+  gotShow(events); // 徽章、配方、新材料：立體的翻出來再飛去它的房間
   for (const e of events || []) {
     if (e.type === "badge") {
       P.news.codex = true; snd("unlock");

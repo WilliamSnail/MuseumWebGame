@@ -2,7 +2,7 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
-import { CELLAR_FOES } from "../../../shared/core/config.js";
+import { RECIPES, CELLAR_FOES } from "../../../shared/core/config.js";
 import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pepeKey, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
@@ -10,7 +10,7 @@ import { storyState } from "../../../shared/story/state.js";
 import { PASS_BLANK_AFTER } from "../../../shared/social/pass.js";
 import { capItems } from "../../../shared/social/caps.js";
 import { grantLimited, limitedBox } from "../../../shared/social/signin.js";
-import { ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
+import { showEvents, ADDONS, P, PANELS, SAVE, applyBodyState, collectionItems, go, setP, setSave, useProfile } from "./ui_core.js"; import { $, UI, h, note } from "./ui_dom.js";
 import { focusExhibit, openBook } from "../rooms/ui_rooms_main.js";
 import { pickJob } from "../rooms/ui_rooms_play.js";
 import { showCodexCell } from "../rooms/ui_rooms_collect.js";
@@ -160,6 +160,8 @@ const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "
       return;
     }
     // #toast：連發好幾則提示（任務完成合併成壹則、手機最多 2 則，11-20）
+    // #got:badge、:recipe、:unlock、:three（要加 &notice 才有）：拿到東西翻出來，飛去房間
+    if (screen === "got") { const L = { badge: [{ type: "badge", id: "fourMoods", name: "四種心情", insp: 10 }], recipe: [{ type: "recipe", id: RECIPES[0].id, name: "配方" }], unlock: [{ type: "unlock", cat: "帽子", name: "皇冠", how: "gift", from: 1, to: 2 }] }; L.three = [L.badge[0], L.recipe[0], L.unlock[0]]; go("lobby", {}, { action: false }); setTimeout(() => showEvents(L[arg] || L.badge), 900); return; }
     if (screen === "toast") { go("lobby", {}, { action: false }); setTimeout(() => { for (let i = 1; i <= 5; i++) note(`任務完成：做 ${i} 隻佩佩。到「每週劇情」領獎勵。`, "good"); note("書架多了壹本：〈測試〉", "good"); note("領到了：靈感 +1", "good"); }, 600); return; }
     if (screen === "codex" && arg === "forbidden") { ["稀有", "傳說級稀有", "不可名狀"].forEach(r => { P.pepes[pepeKey({ 稀有度: r, 心情: "開心", 顏色: r === "不可名狀" ? "綠" : "虹彩", 帽子: "巫師帽", 姿勢: "站著" })] = { n: 1 }; }); go("codex", { tab: "forbidden" }, { action: false }); return; } // #codex:forbidden：禁忌・突變
     if (screen === "codex" && arg === "foil") { const p = { 稀有度: extra || "傳說級稀有", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }; P.pepes[pepeKey(p)] = P.pepes[pepeKey(p)] || { n: 1 }; go("codex", {}, { action: false }); showCodexCell(document.querySelector(".cx-detail"), p); if (big) document.querySelector(".foil-open").click(); return; } // #codex:foil：閃卡；#codex:foil:不可名狀 換稀有度；#codex:foil:稀有:大 打開大的
