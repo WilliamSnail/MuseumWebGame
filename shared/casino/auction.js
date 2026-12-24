@@ -15,7 +15,7 @@
 //    結果 { id, kind, work, title, tier, price 得標價（流標是 null）, closedAt }
 //  出價鎖籌碼（跟股票的限價單壹樣）：錢包 w.auc = { hold 鎖住的總和, bids: { 拍賣 id: 金額 } }；錢還是玩家的，記帳算在 bkHeld。
 //  錢怎麼動（全是「搬」）：
-//    出價＝錢包 → 鎖；收標時所有鎖退回，得標的再付「第二高價」：
+//    出價＝錢包 → 鎖；收標時所有鎖退回，得標的付自己喊的（公開喊價 pub；舊的封閉場才付「第二高價」）：
 //    館方的畫 → 莊家（casHouseMove "artAuction"）；玩家的畫 → 賣家（扣 feePct% 進博物館資金，casCount "artFee"）。
 //    畫從賣家的 P.art.own 搬到得標的人；house.art.own（全館持有幾份）不變。
 //    旅客的畫 → 他的集團（扣 feePct%），名冊和份數一起改（art_npc.js 的 casArtNpcSold）；流標 casArtNpcUnsold。旅客不喊這種場。
