@@ -237,6 +237,7 @@ const STEPS = [
   ["動畫減量不會讓東西看不到", ["test/web/motion.test.cjs"]],
   ["立體的材料庫：材質都有說明和樣本圖（12-23）", ["test/web/gl_mats.test.cjs"]],
   ["進廳打不開：說對原因（沒載到檔案、立體的開不起來），再試一次會重新問（12-25）", ["test/web/gl_ok.test.cjs"]],
+  ["任務提示條的範例：每個有任務的廳，檢查時都叫得出來（12-25）", ["test/web/taskbar_sample.test.cjs"]],
   ["畫面交換的動畫：畫放大、飛回牆上，不支援就直接換（12-24）", ["test/web/swap.test.cjs"]],
   ["閃卡：稀有以上才有、壹次亮壹張、手機傾斜（12-24）", ["test/web/foil.test.cjs"]],
   ["拿到徽章、配方、新材料的演出：壹次最多三樣、飛去哪、什麼時候不演、會收（12-24）", ["test/web/got.test.cjs"]],
