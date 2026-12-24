@@ -133,6 +133,7 @@
 | 誰在用電腦：照工作副本列開著幾支程式、記憶體、開多久；`--sweep` 把沒人控制的測試瀏覽器收掉 | `npm run who [-- --sweep]` |
 | 兩個人、好幾個 AI 一起做：開著的 Issue（有沒有人接）、誰在做什麼、跟我改到同一個檔的（這台電腦上還沒開 PR 的也看得到）。`--who 賭場` 派工作前先問誰正在改那裡、`--start` 開工先說一聲、`--to Yuga` 交接、`--done 號碼 "回覆"` 做好、上線、確認過（先留言再關）、`--reply` 還要等的（只留言）、`--status` 看 Issue 狀態會改成什麼、`--me` 登記署名（`docs/操作/一起開發.md`）。直接跑的最後印「可以派的」：路線圖的 ⬜ 照「誰」分，總 session、整理名下的另外列 | `npm run team [-- --start "主題"]` |
 | **推之前的快檢查**：GitHub 最常擋、本機幾秒就查得出來的（日誌、規劃狀態、檔案表、素材索引、import、測試登記、程式的規矩…），加這個分支改到的測試。先 commit、併 `main` 再跑；`ship` 用同一份 | `npm run quick`（最慢的幾支：`-- --slow`；清單在 `tools/release/quick.cjs`） |
+| 快檢查的「改到什麼才跑」有沒有漏：每支檢查真的跑一次，看它讀了哪些檔。在 `quick.cjs` 加一支、改條件以後跑（約一分鐘） | `node tools/release/quick_reads.cjs` |
 | 幾支互不相干的檢查同時跑，壞的印出來（推之前的快檢查用這支） | `node tools/dev/par.cjs 檔1 檔2 …` |
 | 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。`npm run heavy -- 1 18:00` 調低到幾點、`-- run node 腳本` 包著臨時腳本排隊。什麼時候要用看 [session分工](../docs/操作/session分工.md) | `tools/dev/heavy.cjs` |
 | 看今天的館訊（館方公告標題）長怎樣 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（只印；每天的館訊是 18:17 跟傍晚行情合成一則，伺服器 `functions/stock/evening_post.js` 發；以前 20:00 的 `discordDigestTick` 11-28 起不做事；GitHub 的 `discord-digest.yml` 只留手動補發） |
