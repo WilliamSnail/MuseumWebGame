@@ -8,19 +8,20 @@
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs"), { par } = require("../dev/par.cjs");
 const ROOT = path.join(__dirname, "..", ".."), TEST_MAX = 12, TEST_MS = 25000;
 const PARSE = "1,3,15,18", DIFF = "4,11,14,17,22,23,24"; // 程式的規矩拆成三份同時跑：要把每支檔讀懂的、要問 git 的、剩下的；新加的規矩會自己落在「剩下的」
-// 改到什麼才跑：沒寫 on 的每次都跑。只改文件、日誌的分支不用等遊戲那幾支
-const GAME = /^(web|shared|functions|content)\//, CODE = /^(web|shared|functions|content|tools|test)\/|^package\.json$/;
+// 改到什麼才跑：沒寫 on 的每次都跑。只改文件、日誌的分支不用等遊戲那幾支。
+//   on 要包住那支檢查會讀的檔，不要用猜的：加一支、改 on 以後跑 node tools/release/quick_reads.cjs，它會真的跑一次、列出漏的（12-25：猜的，漏了 5 支）
+const GAME = /^(web|shared|functions|content)\//, CODE = /^(web|shared|functions|content|tools|test)\/|^package\.json$/, also = (a, b) => new RegExp(a.source + "|" + b.source);
 const CHECKS = [ // 慢的排前面，才不會最後只剩一支在跑
   { run: ["tools/check/code_rules.cjs", "--not", `${PARSE},${DIFF}`] }, { run: ["tools/check/code_rules.cjs", "--only", DIFF] }, { run: ["tools/check/code_rules.cjs", "--only", PARSE], on: CODE },
   { run: ["tools/check/check_imports.cjs"], on: GAME },
-  { run: ["test/tools/cloud_check.test.cjs"], on: CODE }, // 新畫面有沒有分到份
-  { run: ["tools/check/retired.cjs"], on: GAME }, { run: ["tools/check/books_sign_check.cjs"], on: GAME },
+  { run: ["test/tools/cloud_check.test.cjs"], on: also(CODE, /^\.github\/workflows\//) }, // 新畫面有沒有分到份
+  { run: ["tools/check/retired.cjs"] }, /* 程式、文件都看：停用的說法還寫著就擋 */ { run: ["tools/check/books_sign_check.cjs"], on: GAME },
   { run: ["tools/assets/gen_index.cjs", "--check"], on: /^web\/|^docs\/素材\// }, { run: ["test/tools/find_asset.test.cjs"], on: /^web\/|^docs\/素材\// }, // 素材索引、每張圖都有關鍵字
   { run: ["test/stock/holders_follow.test.cjs"], on: GAME }, // 存股數的新檔要登記
   { run: ["test/casino/flow_hub.test.cjs"], on: GAME }, // 錢的新來源要歸到一條線
-  { run: ["tools/check/pass_sources.cjs"], on: GAME }, { run: ["tools/check/comment_swallow.cjs"], on: CODE }, { run: ["test/content/check_systems.cjs"], on: GAME },
-  { run: ["test/tools/find_tool.test.cjs"], on: /^tools\/|^package\.json$/ },
-  { run: ["test/tools/ui_check.test.cjs"], on: CODE }, // 畫面清單有沒有登記
+  { run: ["tools/check/pass_sources.cjs"], on: also(GAME, /^tools\/check\/pass_gaps\.json$/) }, { run: ["tools/check/comment_swallow.cjs"], on: CODE }, { run: ["test/content/check_systems.cjs"], on: GAME },
+  { run: ["test/tools/find_tool.test.cjs"], on: /^tools\/|^test\/sim\/|^package\.json$/ },
+  { run: ["test/tools/ui_check.test.cjs"], on: also(CODE, /^AGENTS\.md$/) }, // 畫面清單有沒有登記
   { run: ["test/tools/tmp_dir.test.cjs"], on: /^test\// },
   { run: ["tools/check/repo_rules.cjs"] }, { run: ["test/tools/indexes.test.cjs"] }, // 檔案表、決定索引
   { run: ["test/tools/plan_index.test.cjs"] }, // 規劃的狀態對得上路線圖
