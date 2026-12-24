@@ -18,6 +18,7 @@ import { yugaLine, yugaMarkSaid } from "../../../../shared/story/core.js";
 import { exchangeUse } from "../../../../shared/core/shop.js";
 import { isFree, todayStr } from "../../../../shared/core/logic.js";
 import { NET } from "../../core/net_firebase.js";
+import { bankName } from "../bank/bank_mark.js";
 import { bankSfx, isKeyBeep, keyBeep } from "../../fx/bank_sfx.js";
 import { ADDONS, P, PANELS, markText, miniLayer, netRoom, persist, setAmbOver, setChips } from "../../core/ui_core.js"; import { UI, btn, h, holdFor, icon, motionOff, note, snd, sndFile, wait } from "../../core/ui_dom.js";
 import { ambHeat } from "../../fx/ui_mood.js";
@@ -263,9 +264,9 @@ export function bankBar(C, io) {
   if (!C.bankOpen) {
     const held = C.bank ? C.bank.save + C.bank.terms.reduce((s, x) => s + x.amt, 0) : 0, owed0 = L.list.reduce((s, x) => s + x.owe, 0);
     const goBank = ADDONS.bankHall && ADDONS.bankOpen ? () => { io.leave(); ADDONS.bankHall.open(); } : null;
-    return h("section", { class: "cas-bank slim" + (w.chips < 0 ? " debt" : ""), "aria-label": CAS_TEXT.bankName },
-      h("span", { class: "bk-seal", "aria-hidden": "true" }, "Y"),
-      h("span", { class: "bk-slim-t" }, h("b", null, CAS_TEXT.bankName),
+    return h("section", { class: "cas-bank slim bank-plate" + (w.chips < 0 ? " debt" : ""), "aria-label": CAS_TEXT.bankName },
+      h("i", { class: "bk-mark", "aria-hidden": "true" }),
+      h("span", { class: "bk-slim-t" }, bankName(),
         h("small", null, `存款 ${casNum(held)}・未還 ${casNum(owed0)}${L.left >= L.min && !L.why ? `・可借 ${casNum(L.left)}` : ""}`)),
       btn([h("span", { class: "bk-open-w" }, "展開"), h("span", { class: "bk-open-n" }, h("i", { "aria-hidden": "true" }, "▸"), "銀行")], () => { C.bankOpen = true; io.draw(); }, "small", { "aria-expanded": "false" }),
       goBank ? btn("去銀行", goBank, "small primary") : null);
@@ -281,22 +282,22 @@ export function bankBar(C, io) {
   // 借款、存款兩個頁籤（11-13，Yuga Bot 銀行的活存、定存）
   const bt = C.bankTab !== "loan" && C.bank ? "save" : "loan"; // 存款在左邊、是預設（11-17 翊文）；存款資料還沒來才先顯示借款
   const btab = (id, name) => h("button", { type: "button", role: "tab", class: "bk-tab" + (bt === id ? " on" : ""), "aria-selected": String(bt === id), onClick: () => { C.bankTab = id; io.draw(); } }, name);
-  const head = h("header", { class: "bk-head" },
-    h("span", { class: "bk-seal", "aria-hidden": "true" }, "Y"),
-    h("span", { class: "bk-name" }, h("b", null, CAS_TEXT.bankName), h("small", null, CAS_TEXT.bankBranch)),
+  const id = h("div", { class: "bk-id" }, h("i", { class: "bk-mark", "aria-hidden": "true" }),
+    h("span", { class: "bk-name" }, bankName(), h("small", null, CAS_TEXT.bankBranch)),
     h("span", { class: "bk-state " + (debt ? "bad" : L.list.length ? "open" : "good") }, debt ? "欠款中" : L.list.length ? `借款中 ${L.list.length} 筆` : "信用良好"));
   const fold = h("div", { class: "bk-fold" }, btn([h("span", { class: "cs-wide" }, "收起來"), h("span", { class: "cs-back" }, "‹ 回賭場")], () => { C.bankOpen = false; io.draw(); }, "small cs-backb"), ADDONS.bankHall && ADDONS.bankOpen ? btn("去銀行（完整）", () => { io.leave(); ADDONS.bankHall.open(); }, "small primary") : null);
+  const head = h("header", { class: "bk-head" }, id, fold);
   const tabsRow = C.bank ? h("div", { class: "bk-tabs", role: "tablist", "aria-label": CAS_TEXT.bankName }, btab("save", `${CAS_BANK.tabSave}${C.bank.save + C.bank.terms.reduce((s, x) => s + x.amt, 0) > 0 ? "・" + casNum(C.bank.save + C.bank.terms.reduce((s, x) => s + x.amt, 0)) : ""}`), btab("loan", CAS_BANK.tabLoan)) : null;
-  if (bt === "save") return h("section", { class: "cas-bank", "aria-label": CAS_TEXT.bankName }, head, fold, tabsRow, savePane(C, io, fig, md, off));
+  if (bt === "save") return h("section", { class: "cas-bank", "aria-label": CAS_TEXT.bankName }, head, tabsRow, savePane(C, io, fig, md, off));
   return h("section", { class: "cas-bank" + (debt ? " debt" : ""), "aria-label": CAS_TEXT.bankName },
-    head, fold, tabsRow,
-    h("div", { class: "bk-figs" },
+    head, tabsRow, h("div", { class: "bk-body" },
+    h("div", { class: "bk-card bank-plate" },
       fig("可借金額", casNum(L.left), `信用額度 ${casNum(L.limit)}`),
       fig("未還本息", casNum(owed), L.list.length ? `最近到期 ${md(L.list[0].due)}` : "沒有借款"),
       fig("利率・期限", `${L.pct}%`, `每筆固定・${NUM.casino.loan.repayAfterMin} 分鐘後可還・${L.days} 天內還清`)),
     h("div", { class: "bk-act" },
       why ? h("p", { class: "bk-why" }, why)
-        : [h("span", { class: "bk-act-l" }, "借款金額"), L.left >= L.min ? loanInput(C, L, borrow, off) : null, opts.length ? h("span", { class: "bk-act-b bk-quick" }, h("small", null, "快選："), opts) : null]), // 11-16 翊文：「以手動輸入為主」→ 輸入欄在前、快選在後
+        : [h("span", { class: "bk-act-l" }, "借款金額"), L.left >= L.min ? amtInput(C, "loanAmt", { min: L.min, max: L.left, verb: "借", aria: "自己輸入借款金額", tip: n => `借 ${casNum(n)}，要還 ${casNum(Math.ceil(n * (100 + L.pct) / 100))}` }, borrow, off) : null, opts.length ? h("span", { class: "bk-act-b bk-quick" }, h("small", null, "快選："), opts) : null]), // 11-16 翊文：「以手動輸入為主」→ 輸入欄在前、快選在後
     // 在地下室工作的那位（決定 0064 第二部分）
     w.work ? h("div", { class: "bk-work" }, h("span", null, ADDONS.workLine ? ADDONS.workLine() : ""), ADDONS.workCheer ? btn(CAS_TEXT.workCheer, () => ADDONS.workCheer(), "small", { disabled: off }) : null) : null,
     L.list.length ? h("table", { class: "bk-book" },
@@ -304,7 +305,7 @@ export function bankBar(C, io) {
       h("tbody", null, L.list.map(x => h("tr", { class: x.today ? "today" : "" },
         h("td", null, md(x.day)), h("td", null, casNum(x.amt)), h("td", null, h("b", null, casNum(x.owe))),
         h("td", null, x.today ? "今天" : md(x.due)),
-        h("td", null, x.from && Date.now() < x.from ? h("small", { class: "bk-soon" }, `${new Date(x.from).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Taipei" })} 起可還`) : btn("還款", () => io.act("repay", { id: x.id }, r2 => { io.say(r2.lines); bankSfx("repay", null); }), "small", { disabled: off || playing || w.chips < x.owe ? true : null })))))) : null);
+        h("td", null, x.from && Date.now() < x.from ? h("small", { class: "bk-soon" }, `${new Date(x.from).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Taipei" })} 起可還`) : btn("還款", () => io.act("repay", { id: x.id }, r2 => { io.say(r2.lines); bankSfx("repay", null); }), "small", { disabled: off || playing || w.chips < x.owe ? true : null })))))) : null));
 }
 
 // Yuga Bot 銀行的存款頁（活存、定存）。規則在 shared/bank/core.js，伺服器 act bank（op：put、take、term、break）
@@ -323,8 +324,8 @@ function savePane(C, io, fig, md, off) {
     const amt = C.termAmt, int = Math.floor(amt * k.pct / 100);
     return btn(`存 ${casNum(amt)}・${k.days} 天 ${k.pct}%（+${casNum(int)}）`, () => bank("term", { amt, kind: k.i }), "small", { disabled: off || amt > w.chips || B.terms.length >= B.termMax ? true : null });
   });
-  return h("div", { class: "bk-save" },
-    h("div", { class: "bk-figs" },
+  return h("div", { class: "bk-body bk-save" },
+    h("div", { class: "bk-card bank-plate" },
       fig(CAS_BANK.save, casNum(B.save), `每天 ${B.savePct}%・明天約 +${casNum(B.perDay)}`),
       fig(CAS_BANK.term, casNum(B.terms.reduce((s, x) => s + x.amt, 0)), `${B.terms.length}／${B.termMax} 筆`),
       fig("累計利息", casNum(B.earned), "開戶以來，含定存")),
@@ -335,9 +336,9 @@ function savePane(C, io, fig, md, off) {
     B.save > 0 ? h("div", { class: "bk-act" }, h("span", { class: "bk-act-l" }, "領出來"),
       amtInput(C, "takeAmt", { min: 1, max: B.save, verb: "領", aria: "自己輸入要領的金額", tip: n => `領 ${casNum(n)}，活存剩 ${casNum(B.save - n)}` }, n => bank("take", { amt: n }), off),
       h("span", { class: "bk-act-b bk-quick" }, h("small", null, "快選："), takes)) : null,
-    h("div", { class: "bk-act" }, h("span", { class: "bk-act-l" }, "開定存：先填金額"),
+    h("div", { class: "bk-act term" }, h("span", { class: "bk-act-l" }, "開定存：先填金額"),
       amtInput(C, "termIn", { min: B.termMin, max: Math.min(B.termCap, w.chips), verb: "就這個", aria: "自己輸入定存金額", tip: n => `定存 ${casNum(n)}，下面挑天數` }, n => { C.termAmt = n; io.draw(); }, off),
-      h("span", { class: "bk-act-b bk-quick" }, h("small", null, "快選："), amtBtns), h("span", { class: "bk-act-b" }, kinds)),
+      h("span", { class: "bk-act-b bk-quick" }, h("small", null, "快選："), amtBtns), h("span", { class: "bk-act-b bk-kinds" }, kinds)),
     B.terms.length ? h("table", { class: "bk-book" },
       h("thead", null, h("tr", null, ["期間", "本金", "利息（約）", "到期", ""].map(t => h("th", { scope: "col" }, t)))),
       h("tbody", null, B.terms.map(x => h("tr", null,
@@ -403,27 +404,13 @@ function resultCard(r) {
   return h("div", { class: "cas-result k-" + o.kind, role: "status" }, h("b", null, o.kind === "lose" && o.why === "bust" ? "爆牌，你輸了" : kinds[o.kind] || ""), h("span", null, text),
     r.slips && r.slips.length ? h("small", null, `牌翻回來了：你剛剛有 ${r.slips.length} 張牌看錯了。`) : null);
 }
-// 借款自己輸入（11-15，翊文：「賭場那邊的借款也加手動輸入」；銀行廳那邊是 ui_bank.js 的 typeLoan）：打字時只改旁邊那行「要還多少」，不整塊重畫
-function loanInput(C, L, borrow, off) {
-  const inp = h("input", { class: "t-input cas-bet bk-in", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "16", "aria-label": "自己輸入借款金額", placeholder: `自己輸入（${casNum(L.min)}～${casNum(L.left)}）` });
-  inp.value = C.loanAmt || "";
-  const hint = h("small", { class: "bk-in-hint" });
-  const val = () => Math.floor(Number(String(inp.value).replace(/[,，\s]/g, "")));
-  const ok = n => Number.isFinite(n) && n >= L.min && n <= L.left;
-  const upd = () => { C.loanAmt = inp.value; const n = val(); hint.textContent = !inp.value.trim() ? "" : !ok(n) ? `要在 ${casNum(L.min)}～${casNum(L.left)} 之間` : `借 ${casNum(n)}，要還 ${casNum(Math.ceil(n * (100 + L.pct) / 100))}`; hint.classList.toggle("bad", !!inp.value.trim() && !ok(n)); };
-  const go = () => { const n = val(); if (ok(n)) { C.loanAmt = ""; borrow(n); } else upd(); };
-  inp.addEventListener("input", upd);
-  inp.addEventListener("keydown", e => { if (isKeyBeep(e)) keyBeep(); if (e.key === "Enter") { e.preventDefault(); go(); } });
-  upd();
-  return h("span", { class: "bk-act-in" }, inp, btn("借", go, "small primary", { disabled: off }), hint);
-}
-// 簡易銀行的金額輸入欄（11-16，翊文：「簡單型銀行應該以手動輸入為主，並且要有銀行按鈕的那些音效」）：存、領、定存共用。打字只改旁邊那行，不整塊重畫；按數字「嗶」
+// 簡易銀行的金額輸入欄（11-16，翊文：「簡單型銀行應該以手動輸入為主，並且要有銀行按鈕的那些音效」）：存、領、定存、借款共用。打字只改旁邊那行，不整塊重畫；按數字「嗶」
 // key：C 裡記住打到壹半的字（重畫後還在）；o：{ min, max, verb 按鈕字, aria, tip(n) 旁邊那行 }
 function amtInput(C, key, o, onGo, off) {
   const inp = h("input", { class: "t-input cas-bet bk-in", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "16", "aria-label": o.aria, placeholder: `自己輸入（${casNum(o.min)}～${casNum(o.max)}）` });
   inp.value = C[key] || "";
   const hint = h("small", { class: "bk-in-hint" });
-  const val = () => Math.floor(Number(String(inp.value).replace(/[,，s]/g, "")));
+  const val = () => Math.floor(Number(String(inp.value).replace(/[,，\s]/g, "")));
   const ok = n => Number.isFinite(n) && n >= o.min && n <= o.max;
   const upd = () => { C[key] = inp.value; const n = val(); hint.textContent = !inp.value.trim() ? "" : !ok(n) ? `要在 ${casNum(o.min)}～${casNum(o.max)} 之間` : o.tip(n); hint.classList.toggle("bad", !!inp.value.trim() && !ok(n)); };
   const go = () => { const n = val(); if (ok(n)) { C[key] = ""; onGo(n); } else upd(); };
