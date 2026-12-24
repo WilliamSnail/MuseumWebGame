@@ -5,7 +5,8 @@
 // ================================================================
 import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
 import { FAILED_WORK_TEXT, PERFECT_WORK_TEXT } from "../../../../shared/core/content.js";
-import { CORE_TOTAL, FAILED, RARITY_ORDER, RNG, ROLLED, codexCount, d100Faces, describePepe, fill, finishMake, isFree, isUnlocked, num, pad, pepeKey, pickOne, pushRoll, rarityOfRoll, rarityRank, spendRange, usable } from "../../../../shared/core/logic.js";
+import { LOOK_TOTAL, lookCount } from "../../../../shared/core/codex.js";
+import { FAILED, RARITY_ORDER, RNG, ROLLED, codexCount, d100Faces, describePepe, fill, finishMake, isFree, isUnlocked, num, pad, pepeKey, pickOne, pushRoll, rarityOfRoll, rarityRank, spendRange, usable } from "../../../../shared/core/logic.js";
 import { hasUp, isCapMat } from "../../../../shared/core/logic_base.js";
 import { hatMadeText } from "../../../../shared/social/hatcraft.js";
 import { cellarPickFx, hasTalent, rerollTens, rerollsLeft, skillCheck } from "../../../../shared/core/systems.js";
@@ -210,7 +211,7 @@ SCREENS.reveal = (root, params) => {
     await wait(700);
     const entry = !res.failed && P.pepes[res.key];
     const flavor = res.failed ? pickOne(FAILED_WORK_TEXT) : entry && entry.title ? `名號：「${entry.title}」` : res.perfect ? pickOne(PERFECT_WORK_TEXT) : null;
-    const total = res.failed ? `失敗作 ${Object.keys(P.failed).length} 件` : `圖鑑 ${codexCount(P)}／${num(CORE_TOTAL)}`;
+    const total = res.failed ? `失敗作 ${Object.keys(P.failed).length} 件` : `長相 ${lookCount(P)}／${LOOK_TOTAL}　收藏 ${num(codexCount(P))}`;
     // 同壹隻的每壹級：有了的亮著，沒有的剩影子（不可名狀還沒解鎖就不露面）。只有電腦放得下
     const ranks = res.failed ? null : h("div", { class: "wb-ranks" }, h("h3", null, "這壹隻的每壹級"), h("div", null, RARITY_ORDER.filter(r => r !== "不可名狀" || isUnlocked(P, ROLLED, r)).map(r => {
       const p = Object.assign({}, res.pick, { [ROLLED]: r }), got = !!P.pepes[pepeKey(p)], me = r === res.pick[ROLLED];
