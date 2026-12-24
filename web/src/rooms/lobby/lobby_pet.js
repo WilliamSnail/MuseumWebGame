@@ -24,9 +24,9 @@ export function petSign(map, portrait) {
 // 小框：還沒打就打字，打好了就看那幾句
 export function petCard() {
   const o = openNow(); if (!o) return; const back = document.activeElement, was = document.querySelector(".lbp-veil"); if (was) was.remove();
-  const veil = h("div", { class: "lbp-veil", onClick: e => { if (e.target === veil && petNameOf(P)) close(); } }), close = () => { veil.remove(); const to = back && back.isConnected ? back : document.querySelector(".lbp-sign"); if (to) to.focus(); };
+  const veil = h("div", { class: "lbp-veil", role: "dialog", "aria-modal": "true", onClick: e => { if (e.target === veil && petNameOf(P)) close(); } }), close = () => { veil.remove(); const to = back && back.isConnected ? back : document.querySelector(".lbp-sign"); if (to) to.focus(); };
   veil.addEventListener("keydown", e => { if (e.key === "Escape" && !e.isComposing) { e.stopPropagation(); close(); } });
-  const card = (cls, label, name, worn, ...kids) => { veil.className = "lbp-veil lbp-is-" + cls; veil.replaceChildren(h("div", { class: "lbp-card", role: "dialog", "aria-modal": "true", "aria-label": label }, h("div", { class: "lbp-stage" }, row(5, 2, name, worn)), h("div", { class: "lbp-body" }, ...kids))); };
+  const card = (cls, label, name, worn, ...kids) => { veil.className = "lbp-veil lbp-is-" + cls; veil.setAttribute("aria-label", label); veil.replaceChildren(h("div", { class: "lbp-card" }, h("div", { class: "lbp-stage" }, row(5, 2, name, worn)), h("div", { class: "lbp-body" }, ...kids))); };
   const end = () => { const name = petNameOf(P), shut = h("button", { type: "button", class: "lbp-b", onClick: close }, PET_UI.close); card("end", name, name, true, ...(o.after || []).map(t => h("p", { class: "lbp-say" }, ptNode(t))), h("div", { class: "lbp-bs" }, shut)); shut.focus(); };
   const ask = () => {
     const input = h("input", { type: "text", class: "lbp-in", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": o.btn }), n = h("span", { class: "lbp-n" }), say = h("p", { class: "lbp-msg", role: "status" });
