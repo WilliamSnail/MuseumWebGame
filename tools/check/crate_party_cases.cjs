@@ -325,7 +325,7 @@ CASES.gift = async c => {
 };
 async function missed(c, H, gone, who = 1) { // who：第幾個人離開（0 是隊長）
   const A = c.L[1 - who], B = c.L[who]; await H.fight(c.L); const pid = await A.run("__crate.people.pid"); B.close(); await sleep(gone);
-  const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.n++;
+  const run = JSON.parse((await db("boardRun/" + pid, "GET")).j); run.s.over = "win"; run.s.how = "find"; run.s.there = run.s.players.filter(p => !p.npc && !p.away).map(p => p.id); /* 真的走完時 board.js 會記 */ run.n++;
   await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500);
   console.log("　　重開前隊伍", J(Object.keys(((await db("parties/" + pid, "GET")) || { members: {} }).members)), "走完後隊長那邊", J(await H.see(A)));
   const b = await reenter(c, who, B.u), veil = await b.until(VEIL, 30000); /* 慢的機器木箱頁還在「點燈中」：等 30 秒（12-24） */ await c.shot(b, "m0回來"); await c.shot(A, "m1在場的"); const s = await paid(c.ids[who]);
