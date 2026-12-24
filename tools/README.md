@@ -40,6 +40,7 @@
 | **世界經濟八支**（決定 0086；加 `world:budget` 集團預算總表、`world:sim` 改數字前跑預覽（`--scan` 景氣 −1／0／+1 各跑 30、90 天；也印錢包、NPC 理智）、`world:health` 各集團的健康值和狀態（離緊縮、裁員還差幾週）、`world:news` 世界市場新聞寫進 market（`draft` 從集團換狀態產生草稿）、`world:card` 拚經濟的政策卡寫進 policy（`add／check／list／clear`，排程說明一之十之三）；正式站用固定動作 `world-status`）：`npm run world:check`（名單檢查：單位的樹、兩層加總、股票只掛一處、NPC 的隸屬）；`world:unit -- list --tree／add／set／move`（加、改、掛單位）；`world:npc -- assign／list／orphans`（NPC 的隸屬）；`world:gdp -- --quarter … --yoy … --published …`（台灣 GDP 數字寫進 content/world/economy.json，不倒退、自動推近四季）。都有 `--dry`，寫之前會檢查，只改 repo 的檔案 | 加單位、掛 NPC、更新 GDP 時用；排程更新 GDP 也用 `world:gdp`，不手改 JSON（`tools/content/world/world_*.cjs`、`tools/check/world_*.cjs`） |
 | 開本機測試環境：模擬器、規則、網頁 | `npm run local -- --set 8 --port 5288`（放背景跑；`--stop` 關掉；測試請換到還沒開的 `--set`，不然會測到別的分支） |
 | 測限時活動：把一場移到 90 秒後開始 | `npm run local -- --event-now double11`（測完 `git checkout` 還原，不要 commit） |
+| **每間房整頁重做一次卡多久**：組畫面、排版幾毫秒，收藏 200 隻，手機照慢 4 倍算；`--css` 加一段樣式再量一次 | `npm run cloud -- ui --screens 重畫時間:全部`（工具 `tools/check/redraw_cost.cjs`） |
 | **誰提到它**（反向連結現查，不要手寫在文件裡）：改規則、換決定、搬函式以前，看誰會受影響 | `npm run links -- 檔案｜決定編號｜名字｜NUM.a.b`（`tools/dev/who_links.cjs`）；`npm run tune` 改完會自己印 |
 | **這件事做過沒**：路線圖有沒有很像的一行、最近的日誌有沒有做過（`npm run wt`、`doc:new` 會自己印；日誌做完、那行沒動，合併前擋） | `node tools/dev/road_match.cjs "要做什麼"` |
 | **文件的數字**：寫在 `NUM.名字` 旁邊的數字跟程式一樣、`npm run wt` 的例子收得下 | `node tools/check/doc_nums.cjs` |
@@ -118,7 +119,7 @@
 | 在線狀態實測：另開分頁再關掉、在賭場、登出、最後一個分頁關掉，看隊友的名單對不對（先開模擬器和兩個帳號） | `node tools/check/presence_check.cjs --port 5393 --users 甲,乙` |
 | 地下重造幾個人一起玩：真的開兩個瀏覽器，邀請、準備、進場、打完，比對兩邊狀態一不一樣，順便量別人多久看到、照圖（先開模擬器、備帳號，檔頭有寫） | `node tools/check/crate_party.cjs --port 5507 --users 甲,乙 [--npc 1] [--fake-npc 3] [--case reload（各種狀況，清單在 crate_party_cases.cjs）] [--quit 2] [--idle 1]` |
 | 誰在用電腦：照工作副本列開著幾支程式、記憶體、開多久；`--sweep` 把沒人控制的測試瀏覽器收掉 | `npm run who [-- --sweep]` |
-| 兩個人、好幾個 AI 一起做：要我接手的、誰在做什麼、跟我改到同一個檔的（這台電腦上還沒開 PR 的也看得到）。`--who 賭場` 派工作前先問誰正在改那裡、`--start` 開工先說一聲、`--to Yuga` 交接、`--done` 做完、`--me` 登記署名（`docs/操作/一起開發.md`）。直接跑的最後印「可以派的」：路線圖的 ⬜ 照「誰」分，總 session、整理名下的另外列 | `npm run team [-- --start "主題"]` |
+| 兩個人、好幾個 AI 一起做：開著的 Issue（有沒有人接）、誰在做什麼、跟我改到同一個檔的（這台電腦上還沒開 PR 的也看得到）。`--who 賭場` 派工作前先問誰正在改那裡、`--start` 開工先說一聲、`--to Yuga` 交接、`--done 號碼 "回覆"` 做完（先留言再關）、`--me` 登記署名（`docs/操作/一起開發.md`）。直接跑的最後印「可以派的」：路線圖的 ⬜ 照「誰」分，總 session、整理名下的另外列 | `npm run team [-- --start "主題"]` |
 | 幾支互不相干的檢查同時跑，壞的印出來（上線的快檢查用這支） | `node tools/dev/par.cjs 檔1 檔2 …` |
 | 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。什麼時候要用看 [session分工](../docs/操作/session分工.md) | `tools/dev/heavy.cjs` |
 | 看今天的館訊（館方公告標題）長怎樣 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（只印；每天的館訊是 18:17 跟傍晚行情合成一則，伺服器 `functions/stock/evening_post.js` 發；以前 20:00 的 `discordDigestTick` 11-28 起不做事；GitHub 的 `discord-digest.yml` 只留手動補發） |

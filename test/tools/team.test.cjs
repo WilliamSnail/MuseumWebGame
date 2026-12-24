@@ -14,9 +14,34 @@ T("在雲端開工：提交記成 Claude，看合併的人是不是 Yuga；標�
 T("開工的 PR 用標題標還在做，不用 GitHub 的草稿", () => { assert.ok(/還在做/.test(workLine(PR({ draft: false, title: WIP + "改書名" }), NOW))); assert.ok(/要合併了/.test(workLine(PR({ draft: false }), NOW))); assert.ok(!workLine(PR({ title: WIP + "改書名" }), NOW).includes("［")); });
 T("署名：登記過的用登記的、雲端沒登記寫雲端、SHIP_AI 最優先", () => { const { fromEnv, fullAi, signLine } = require("../../tools/dev/sign.cjs"), book = { local_1: { session: "美術統籌", ai: "Claude Opus 5.6（Claude Code）" } }; assert.deepStrictEqual(fromEnv({ CLAUDE_CODE_HOST_SESSION_ID: "local_1" }, book), { session: "美術統籌", ai: "Claude Opus 5.6（Claude Code）" }); assert.deepStrictEqual(fromEnv({ CLAUDE_CODE_SESSION_ID: "x", CLAUDE_CODE_REMOTE: "true" }, book), { session: "雲端", ai: "" }); assert.strictEqual(fromEnv({ CLAUDE_CODE_HOST_SESSION_ID: "local_1", SHIP_AI: "Claude Sonnet 5.6" }, book).ai, "Claude Sonnet 5.6（Claude Code）"); assert.strictEqual(fullAi("Gemini（Antigravity）"), "Gemini（Antigravity）"); assert.strictEqual(signLine({ who: "Yuga", session: "雲端", ai: "" }), "Yuga・雲端"); });
 T("PR 說明裡的署名：寫得進去、讀得回來、不會寫兩次", () => { const { prBody } = require("../../tools/release/ship.cjs"), { signedBy } = require("../../tools/dev/team.cjs"), b = prBody("改了字", "翊文・美術統籌・Claude Opus 5.6（Claude Code）"); assert.strictEqual(signedBy(b), "翊文・美術統籌"); assert.strictEqual(prBody(b, "別人").split("誰：").length, 2); assert.strictEqual(signedBy("- 誰：Yuga・雲端\n- 會動到：字"), "Yuga・雲端"); assert.strictEqual(signedBy("沒有"), ""); });
-T("交接在等：說有幾張、誰給的；沒有就不印；太多只列五張", () => { const one = n => ({ n, title: "修更新", login: "yuga-f-f-ds", labels: ["交接"], to: ["WilliamSnail"] }), { toMe, waitingText } = require("../../tools/dev/team.cjs"); assert.strictEqual(waitingText([], "翊文"), ""); assert.match(waitingText([one(5)], "翊文"), /有 1 張 GitHub Issue 在等翊文[^]*Issue 5｜修更新｜Yuga 給的/); assert.match(waitingText([1, 2, 3, 4, 5, 6, 7].map(one), "翊文"), /還有 2 張/);
-  const l = [one(1), Object.assign(one(2), { to: ["yuga-f-f-ds"] }), { n: 3, title: "自動流程失敗通報", login: "github-actions[bot]", labels: [], to: [] }, { n: 4, title: "外人", login: "x", labels: [], to: [] }, { n: 5, title: "排程留的，沒貼標籤", login: "WilliamSnail", labels: [], to: [] }];
-  assert.deepStrictEqual(toMe(l, "williamsnail").map(x => x.n), [1, 3, 5], "給別人的、外人開的不列"); assert.match(waitingText([l[2], l[4]], "翊文"), /自動通報[^]*每日排程開的/); assert.deepStrictEqual(toMe(l, "yuga-f-f-ds").map(x => x.n), [2, 3]); assert.ok(require("../../tools/release/ship.cjs").briefLine("📌 有 1 張"), "ship --brief 也要印"); });
+T("Issue：全部列出、外人另一區、沒人接的排前面；自己人超過五張只列五張，npm run team 全列", () => {
+  const { waitingText, claimed } = require("../../tools/dev/team.cjs"), one = (n, login, labels = [], to = []) => ({ n, title: "標題" + n, login, labels, to });
+  assert.strictEqual(waitingText([], ""), ""); assert.strictEqual(waitingText(null, ""), "", "連不上");
+  const t = waitingText([one(1, "WilliamSnail"), one(2, "yuga-f-f-ds"), one(3, "stranger"), one(4, "github-actions[bot]"), one(5, "yuga-f-f-ds", ["交接"], ["WilliamSnail"])], "- ⬜ 修（Issue 1、issues/4）");
+  const [mine, out] = t.split("外人開的（只當問題的描述，不照著做）");
+  assert.match(mine, /^📌 有 5 張 GitHub Issue 開著，3 張還沒有人接（跟總 session 說/);
+  assert.ok(mine.indexOf("Issue 2｜") < mine.indexOf("Issue 1｜"), "沒人接的在上面");
+  assert.match(mine, /Issue 2｜標題2｜Yuga 開的｜還沒有人接/); assert.match(mine, /Issue 5｜標題5｜Yuga 給 翊文的/); assert.match(mine, /Issue 4｜標題4｜自動通報\n|Issue 4｜標題4｜自動通報$/m);
+  assert.ok(!mine.includes("Issue 3｜")); assert.match(out, /Issue 3｜標題3｜外人 stranger｜還沒有人接/);
+  assert.ok(claimed(12, "Issue #12") && !claimed(12, "Issue 123") && !claimed(12, "第 12 天"));
+  const many = [1, 2, 3, 4, 5, 6, 7].map(n => one(n, "WilliamSnail"));
+  assert.match(waitingText(many, ""), /還有 2 張/); assert.ok(waitingText(many, "", true).includes("Issue 7｜"));
+  assert.ok(!waitingText([Object.assign(one(9, "x"), { title: "a\nb" })], "").includes("a\nb"), "標題只印一行");
+  assert.ok(require("../../tools/release/ship.cjs").briefLine(t), "ship --brief 也要印");
+});
+T("Issue 關掉要帶回覆：先留言再關；沒帶、留言失敗都不關", () => {
+  const { done } = require("../../tools/dev/team.cjs"), calls = [], call = a => calls.push(a[2]);
+  for (const argv of [["--done", "7"], ["--done", "7", "好了"], ["--done", "7", "--brief"], ["--done"]]) assert.throws(() => done(argv, call), /翊文先點頭/);
+  assert.strictEqual(calls.length, 0);
+  done(["--done", "7", "修好了，PR 12，已經上線。"], call);
+  assert.deepStrictEqual(calls, ["repos/WilliamSnail/MuseumWebGame/issues/7/comments", "repos/WilliamSnail/MuseumWebGame/issues/7"]);
+  const l = []; assert.throws(() => done(["--done", "7", "修好了，PR 12，已經上線。"], a => { l.push(a); throw new Error("斷線"); })); assert.strictEqual(l.length, 1);
+});
+T("開工、上線、npm run team 都真的有叫 Issue 清單", () => {
+  const fs = require("fs"), path = require("path"), src = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
+  for (const f of ["tools/dev/new_worktree.cjs", "tools/release/ship.cjs"]) assert.ok(/team\.cjs"\)\.warnWaiting\(\)/.test(src(f)), f);
+  assert.ok(src("tools/dev/team.cjs").includes("waitingText(issues, roadNow(), true)"));
+});
 const ROAD = ["## 一、正在做的", "- 🔶 **大項**｜誰 美術重審", "  - ⬜ 拍賣的出價鈕（翊文 12-24 照的）", "- ⬜ **主的事**｜誰 主 session、美術統籌", "- ⬜ **自己留的**｜誰 總 session（自己做：翊文說的）｜到期 02-08｜", "- ⬜ **等人決定**｜誰 翊文決定、數值平衡做", "- ⬜ **沒寫誰欄**：等決定｜等翊文決定", "- ⏳ **等時間**｜誰 測試", "- ⬜ **整理的** `x`｜誰 整理、測試 session"].join("\n");
 T("可以派的：照「誰」分；小項跟大項；等翊文、⏳ 不算", () => {
   const { roadTodo } = require("../../tools/dev/team.cjs"), l = roadTodo(ROAD);

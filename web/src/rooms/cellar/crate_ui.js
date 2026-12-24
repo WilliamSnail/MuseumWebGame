@@ -207,7 +207,7 @@ export async function mountCrate(root, o = {}) {
   function lost() { host.replaceChildren(h("div", { class: "crate-veil" }, h("div", { class: "crate-card" }, h("h2", null, "燈閃了壹下"), h("p", null, people.ready() || (!o.trial && readRun()) ? BD_TEXT.keep.lost : "手機把畫面收走了。再打開就好，這場要重來。"), h("button", { type: "button", class: "crate-go", onClick: async () => { await open(); if (dead) return; const p = people.party; if (p && p.phase === "running" && launch) launch(); /* 壹起走的那場還在走：直接回去，隊友在等 */ else if (p && p.phase === "done") late(people.net().run); /* 燈閃著的時候隊友走完了：該拿的補給你 */ else askKept(); } }, "再打開")))); }
   const show = UI.crateShow; UI.crateShow = ""; // 開發用：#crate:board、#crate:pick
   if (o.pid) people.join(o.pid); if (!o.trial) marksLent();
-  if (import.meta.env.DEV && SCENE_MAPS[show]) { going = Object.assign({}, SCENE_FLOORS[SCENE_MAPS[show].floor], { base: show }); play(); } // 開發用：#crate:b3-long 直接看那張底圖
+  if (import.meta.env.DEV && (SCENE_MAPS[show] || SCENE_POOL[show])) { going = SCENE_POOL[show] || Object.assign({}, SCENE_FLOORS[SCENE_MAPS[show].floor], { base: show }); play(); } // 開發用：#crate:b3-long 直接看那張底圖、#crate:r-1d 直接看那場常設場景
   else if (show === "board") play(); else { await open(); if (!o.pid && !dead) askKept(); const at = { pick: ".crate-crew", ask: ".crate-ask" }[show], b = at && host.querySelector(at); if (b) b.click(); }
   const close = () => { dead = true; if (walk) walk.gone(); people.close(); setCellarSnd(null, "room"); if (board && board.close) board.close(); if (open.free) open.free(); host.remove(); };
   return { close, join: people.join, pid: () => people.pid };
