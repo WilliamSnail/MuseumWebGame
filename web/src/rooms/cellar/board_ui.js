@@ -133,8 +133,8 @@ export async function openCrateBoard(host, o) {
   const mateAt = (px, py) => { const q = view.pick(px, py), u = q && q.cell && !q.near && s.units.find(v => v.kind === "pepe" && v.side === "us" && !v.gone && v.x === q.cell.x && v.y === q.cell.y); return u ? { mate: u } : null; };
   // 這座書架推得倒的每壹邊，壹次只看壹邊（四邊壹起畫，要站的格子和會倒到的疊在壹起，看不出站哪）。壓得到牠的排前面，再來是連著倒的
   const waysOf = lev => { const at = w => (w.cells.find(c => bdFoes(s).some(f => !f.quiet && f.x === c[0] && f.y === c[1])) || [0, 0, -1])[2] * 10 + w.cells[w.cells.length - 1][2]; return bdShelfWays(s, s.machine.at.findIndex(q => bdLeverId(q) === bdLeverId(lev))).sort((a, b) => at(b) - at(a)); };
-  // 「書架」牌子只寫壹塊：點了哪座就哪座，沒點就離選到的那隻最近、還沒倒的（美術統籌 12-25：三塊會蓋到書架頂和數字）
-  const shelfTag = () => { const m = s.machine, l = m.at.filter((p, i) => !m.fell[i]), u = cur(), hot = lines ? lines[0].at : null, far = p => (u ? Math.abs(p[0] - u.x) + Math.abs(p[1] - u.y) : 0); return (hot ? [hot] : l.filter(p => bdLeverId(p) === focus)).concat(l.sort((a, b) => far(a) - far(b))).slice(0, 1); };
+  // 「書架」牌子只寫壹塊：點了哪座、鈕要推哪座就哪座，沒有就離選到的那隻最近、還沒倒的（美術統籌 12-25：三塊會蓋到書架頂和數字）
+  const shelfTag = () => { const m = s.machine, l = m.at.filter((p, i) => !m.fell[i]), u = cur(), x = lines ? null : fallNow(), hot = lines ? lines[0].at : x && x.x != null ? [x.x, x.y] : null, far = p => (u ? Math.abs(p[0] - u.x) + Math.abs(p[1] - u.y) : 0); return (hot ? [hot] : l.filter(p => bdLeverId(p) === focus)).concat(l.sort((a, b) => far(a) - far(b))).slice(0, 1); };
   const cutSay = x => (!x.cuts ? "" : x.hits ? fill(x.now ? X.shelf.cutNow : X.shelf.cut, { n: x.dmg, a: NUM.cellarBoard.machine.pin, m: NUM.cellarBoard.machine.shelf + NUM.cellarBoard.machine.row }) : X.shelf.cutNone); // 單獨推掉這座，本來連得起來的就少了：現在推還是留著，講清楚
   const INTO = () => (isShelf() ? X.shelf.into : X.ui.into); // 撞開會把牠撞到機關底下：下面那行說接著怎麼做
   const isShelf = () => !!s.machine && s.machine.kind === "shelf";

@@ -34,13 +34,14 @@ export async function openHang(how, go) {
   if (how === "down") { m.down = true; s.front = (s.front || []).concat([[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, z]) => [m.at[0] + x, m.at[1] + z])); f.intent = null; f.rooted = true; f.hp = Math.max(1, f.hp - bdMachHit(s)); }
   b.s = s; b.pick(["armed", "down", "far"].includes(how) ? (q || y).id : p.id); // far：選的那隻沒站在拉桿旁邊，影子只有淡淡的金線
 }
-// 排架間：佩佩站在第壹座書架左邊，牠在後面那座會倒到的地方。how：us 你站在會倒到的格子、two 站在兩座中間（換得了哪壹座）、both 旁邊也有牠、fallen 倒完了、water 往水那邊倒完
+// 排架間：佩佩站在第壹座書架左邊，牠在後面那座會倒到的地方。how：us 你站在會倒到的格子、two 站在兩座中間（換得了哪壹座）、both 旁邊也有牠、fallen 倒完了、water 往水那邊倒完、pin 單獨推了壹座，壓住牠，換旁邊那隻推。站法固定用底圖畫的那種（真的玩每天換，machine.more），day 才照今天的
 export async function openShelf(how, go) {
+  if (how !== "day") Object.values(SCENE_MAPS).forEach(m => { if (m.machine) delete m.machine.more; });
   go(); let b = null; for (let i = 0; i < 500; i++) { b = window.__board; if (b && !b.busy && b.s.machine) break; await new Promise(q => setTimeout(q, 200)); } if (!b || !b.s.machine) return;
   const s = structuredClone(b.s), m = s.machine, [f, side] = s.units.filter(u => u.side === "foe"), y = s.units.find(u => u.kind === "you"), [p, q] = s.units.filter(u => u.kind === "pepe"), put = (u, x, z) => { if (u) [u.x, u.y] = [x, z]; };
   const back = m.at.filter(c => m.at.some(d => d[1] === c[1] && d[0] !== c[0])).sort((a, c) => a[0] - c[0]), [A, B] = back, low = m.at.find(c => !back.includes(c)); // 並排的兩座、前面那座
   Object.assign(s, { mode: "turn", round: 3, planned: 1 }); put(f, B[0] + 1, B[1]); f.intent = { k: "line", cells: [[0, 1], [0, 2], [-1, 1]], n: 1, san: 0 };
-  if (how === "two") { put(p, A[0] + 1, A[1]); } else put(p, A[0] - 1, A[1]); if (how === "us") put(y, A[0] + 1, A[1]); if (how === "both") put(side, A[0] - 1, A[1] - 1);
-  let pick = p; if (how === "fallen" || how === "water") { const at = how === "water" ? [low[0] - 1, low[1]] : null, r = how === "water" ? (put(p, ...at), bdAct(s, p.owner, p.id, { k: "machine", x: low[0], y: low[1] })) : bdAct(s, p.owner, p.id, { k: "machine", x: A[0], y: A[1] }); if (!r.ok) console.warn(r.why); pick = q || y; }
+  if (how === "two" || how === "pin") { put(p, A[0] + 1, A[1]); if (how === "pin") put(q, B[0] + 1, B[1] - 1); } else put(p, A[0] - 1, A[1]); if (how === "us") put(y, A[0] + 1, A[1]); if (how === "both") put(side, A[0] - 1, A[1] - 1);
+  let pick = p; if (how === "pin") { const r = bdAct(s, p.owner, p.id, { k: "machine", x: B[0], y: B[1] }); if (!r.ok) console.warn(r.why); pick = q; } if (how === "fallen" || how === "water") { const at = how === "water" ? [low[0] - 1, low[1]] : null, r = how === "water" ? (put(p, ...at), bdAct(s, p.owner, p.id, { k: "machine", x: low[0], y: low[1] })) : bdAct(s, p.owner, p.id, { k: "machine", x: A[0], y: A[1] }); if (!r.ok) console.warn(r.why); pick = q || y; }
   b.s = s; b.pick(pick.id);
 }
