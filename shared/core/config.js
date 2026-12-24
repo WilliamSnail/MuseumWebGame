@@ -487,7 +487,7 @@ export const NUM = {
       keepPct: 0.4, keepMaxPct: 30, // 週一先留要存的：存款的 keepPct%，最多薪水的 keepMaxPct%
       pocketPct: 20, pocketTickets: 7, familyBelow: 8000, familyPct: 3, // 零用：薪水 pocketPct%（至少 pocketTickets 張門票）；這週領不到 familyBelow：門票家裡付、零用只有 familyPct%
       visitPct: 10, visitsMax: 3, // 店裡一次最多花手上的 visitPct%、一天最多 visitsMax 次
-      shopWeekPct: 15, shopSavePct: 0.02, shopSaveCap: 20000000, richWeekPct: 30, richSavePct: 0.065, // 每店每次花：週薪%＋存款%
+      shopWeekPct: 15, shopSavePct: 0.02, shopSaveCap: 20000000, richWeekPct: 30, richSavePct: 0.12, // 每店每次花：週薪%＋存款%
       artMonthPct: 3 /* 買畫：一個月最多從存款拿這麼多 %，其餘集團出 */ }, trade: { on: true, live: true, wealthW: 5, dCap: 0.2, loan: { pct: 3, ratePct: 0.02, repayH: 0.95, finPct: 10 }, goods: [{ from: "g-daily", to: "g-overseas", pct: 20 }, { from: "g-overseas", to: "g-island", pct: 10 }], revPct: 0.5,
       // 集團之間的往來（決定 0127，翊文 11-18：往來要熱絡、×1.5）：flows 每筆「付款方 from 每天付池子的 pct% 給收款方 to」，種類 k 是金流圖的名字；份量用最小二乘法調成每個單位名目上收＝付（test/sim/world/world_trade_sim.cjs --emit），
       //   實付 ＝ 池子 × pct% × 付款方預算倍率（whMult：一般 1～1.1、減薪 0.8、緊縮 0.5、裁員 0.3）×（1 ＋ bK × 景氣）、最多付它現有的。flowDefault：名單上有、表裡沒寫的集團（新增、拆分的）照這個預設付。
@@ -742,7 +742,7 @@ export const NUM = {
       //   ticket 每位散客付的門票（已知世界付，ticketBudgetPct% 博物館資金、其餘修繕基金）；dayCap 全館散客門票壹天上限（要 ≤ 已知世界每天成長的 10%，econ:check）。不留評價、不算館內股人數、不花錢。
       // 散客也逛店（翊文 11-14：「散客去店裡、算進股價」）：跟展廳那幾組「分開」抽（逛店的散客不顯示在展廳，不然看展廳的組別就能猜到哪家店明天的人數）：每家店每天平均 shop.perStore 位散客，
       //   壹組幾位、什麼類型看這家店的個性（學生愛餐車和手作坊、旅行團愛餐車和牌桌、退休長輩愛地下收藏庫…）；每位進店花 shop.spend（餐車牌桌進莊家、其餘進博物館資金），全館壹天 shop.dayCap；算進這家店「昨天不同的人」
-      crowd: { wander: { p: 0.95, from: [0.1, 0.3], len: [0.6, 0.85], rooms: { gallery: 3, origin: 2, codex: 1, fusion: 1, pillow: 1, casino: 0, bank: 1, workshop: 0, commission: 0, office: 1, cellar: 0 } }, shop: { perStore: 72, stay: [60, 240], spend: 1000, dayCap: 750000 }, groupsDay: 300, weekendMult: 1.5, stay: [30, 120], ticket: 500, dayCap: 1200000, weights: [1, 1, 1, 1, 1, 2, 2, 3, 5, 5, 5, 5, 4, 4, 6, 6, 6, 3, 1, 1, 0.5, 0.5, 0.5, 0.5] }, // 停留分鐘（翊文 11-14：「延長停留＋多加 NPC」）；門票旅客、散客都 500（翊文 11-14：「都500，我想要籌碼跟台幣感覺相當，增加散客數量來補足賺錢的部分」「補滿」）：groupsDay 300（每天約 1,500 位散客）；dayCap 120 萬（econ:check：散客門票 ≤ 已知世界每天成長的 25%，決定 0102），約 1,000 位以後的散客不再付錢，門票總收入約原本的七成；weights 是 05:00 起每小時的比重，最後五個是 00:00～04:00（翊文 11-14：「深夜也要有人」，少但不是零）
+      crowd: { wander: { p: 0.95, from: [0.1, 0.3], len: [0.6, 0.85], rooms: { gallery: 3, origin: 2, codex: 1, fusion: 1, pillow: 1, casino: 0, bank: 1, workshop: 0, commission: 0, office: 1, cellar: 0 } }, shop: { perStore: 72, stay: [60, 240], spend: 800, dayCap: 600000 }, groupsDay: 300, weekendMult: 1.5, stay: [30, 120], ticket: 500, dayCap: 1200000, weights: [1, 1, 1, 1, 1, 2, 2, 3, 5, 5, 5, 5, 4, 4, 6, 6, 6, 3, 1, 1, 0.5, 0.5, 0.5, 0.5] }, // 停留分鐘（翊文 11-14：「延長停留＋多加 NPC」）；門票旅客、散客都 500（翊文 11-14：「都500，我想要籌碼跟台幣感覺相當，增加散客數量來補足賺錢的部分」「補滿」）：groupsDay 300（每天約 1,500 位散客）；dayCap 120 萬（econ:check：散客門票 ≤ 已知世界每天成長的 25%，決定 0102），約 1,000 位以後的散客不再付錢，門票總收入約原本的七成；weights 是 05:00 起每小時的比重，最後五個是 00:00～04:00（翊文 11-14：「深夜也要有人」，少但不是零）
       // 即時在場（11-14，shared/npc/spend.js）：到了才付錢；reviewDay 壹位 NPC 壹天在展廳最多留幾則評價、reviewKeep 全館最近的評價留幾則
       reviewDay: 2, reviewKeep: 20 },
     // 展廳參觀者門票（11-14 改版，決定 0079 取代 0073 的分法）：到訪的人（有名字的 NPC、散客，每位）自己付壹張票（npcSpend.ticket／crowd.ticket，已知世界付，到的那刻）；
