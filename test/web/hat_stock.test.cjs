@@ -8,7 +8,7 @@ Promise.all(["web/src/rooms/workshop/workshop_stock.js", "web/src/core/ui_core.j
   const P = C.P, bag = P.story.bag, pick = Object.assign({}, P.wsPick, { 帽子: "皇冠" }), mats = (cloth, clasp) => { bag[H.HAT_MATS.cloth] = cloth; bag[H.HAT_MATS.clasp] = clasp; };
   const hand = (...ds) => { P.hats.list = []; P.limited.stock = {}; ds.forEach(d => H.hatAdd(P, "皇冠", d)); D.UI.wsHat = null; };
   P.insp = 50; if (!P.unlocked.帽子.includes("皇冠")) P.unlocked.帽子.push("皇冠");
-  T("總開關沒開、不用記的帽子：沒有庫存，手作坊照舊", () => { assert.strictEqual(S.makePlan(pick), null); K.NUM.hats.open = true; assert.strictEqual(S.makePlan(Object.assign({}, pick, { 帽子: "棒球帽" })), null); });
+  K.NUM.hats.open = false; T("總開關關著、不用記的帽子：沒有庫存，手作坊照舊", () => { assert.strictEqual(S.makePlan(pick), null); K.NUM.hats.open = true; assert.strictEqual(S.makePlan(Object.assign({}, pick, { 帽子: "棒球帽" })), null); });
   T("手上有：用剩最少但還夠的，寫做完剩多少；挑了就用挑的", () => {
     hand(100, 60, 10); const a = S.makePlan(pick); assert.deepStrictEqual([a.way, a.from, a.to], ["use", 60, 10]);
     D.UI.wsHat = { name: "皇冠", id: P.hats.list[0].id }; const b = S.makePlan(pick); assert.deepStrictEqual([b.from, b.to], [100, 50]);

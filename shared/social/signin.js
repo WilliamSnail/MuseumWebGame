@@ -76,6 +76,8 @@ export function ownsLimited(P, id) {
   return !!limitedBox(P).got[id];
 }
 // 材料剩幾份（自由模式不用材料：當作用不完）
+// 已經有的帽子又拿到：多壹頂（決定 0231，打開以後），不是換成靈感。畫面寫的字也看這個
+export const moreHat = (P, it) => !!it && it.cat === "帽子" && NUM.hats.open && !isFree(P);
 export function stockOf(P, opt) { return isFree(P) ? Infinity : limitedBox(P).stock[opt] || 0; }
 // 做抱枕用掉一份材料（logic.js 的 makePillow 叫）。不是限定的材料就不用。回傳 true＝夠用
 export function isLimitedMat(opt) { return LIMITED_ITEMS.some(x => x.kind === "mat" && x.opt === opt); }
@@ -101,7 +103,7 @@ export function grantLimited(P, id, today, n) {
   }
   const have = it.kind === "part" ? isUnlocked(P, it.cat, it.opt) : !!box.got[id];
   if (have) {
-    if (it.cat === "帽子" && NUM.hats.open && !isFree(P)) { hatAdd(P, it.opt); out.n = 1; return out; }
+    if (moreHat(P, it)) { hatAdd(P, it.opt); out.n = 1; return out; }
     out.dup = true; out.insp = NUM.signin.dupInsp;
     P.insp = (P.insp || 0) + out.insp;
     return out;

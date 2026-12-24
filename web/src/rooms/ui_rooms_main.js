@@ -169,6 +169,8 @@ export async function afterEnter() {
   await dailyRecovery();
   if (PANELS.autoMail) await PANELS.autoMail(); // 館友寄來的信、請你去看展廳：大提示卡，排在公佈欄、簽到卡前面，關了才跳下一張（11-09，ui_visit.js）
   if (UI.screen === "title" || !P) return;
+  if (PANELS.autoHats) await PANELS.autoHats(); // 帽子打開那天的說明卡：舊玩家只跳壹次（12-24，ui_hat_news.js）
+  if (UI.screen === "title" || !P) return;
   if (PANELS.autoBoard) PANELS.autoBoard(); // 公佈欄：有新公告就打開壹次（11-08）
   if (PANELS.autoSignin) PANELS.autoSignin(); // 簽到卡：公佈欄關了才跳；今天簽過就不跳（11-09，ui_signin.js）
   if (tablePid && PANELS.casinoOffer) setTimeout(() => PANELS.casinoOffer(tablePid), 2500); // 公佈欄、簽到卡先跳（它們自己也會等），之後才問要不要回牌桌

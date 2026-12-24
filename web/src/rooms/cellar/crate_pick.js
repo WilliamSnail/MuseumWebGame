@@ -34,7 +34,7 @@ export function openPick(host, o) {
   function stand(i) {
     const x = of(team[i]), on = slot === i; return h("div", { class: "crate-stand" + (on ? " on" : "") + (x ? "" : " empty") },
       h("button", { type: "button", class: "crate-stand-b", "aria-pressed": String(on), "aria-label": x ? `第 ${i + 1} 位：${itemTitle(x.it)}，${x.role.name}，力氣 ${x.u.pw}` : `第 ${i + 1} 位：空的`, onClick: () => { slot = i; look = x ? x.key : null; snd("click"); draw(); } }, x ? [face(x), h("i", { class: "crate-ped", "aria-hidden": "true" }), h("span", { class: "crate-plate crate-stand-t" }, h("b", null, x.call, h("small", null, x.role.name)), pips(x.u.pw)), H && H.say(x.key)] : [h("span", { class: "crate-pf none" }, "＋"), h("i", { class: "crate-ped", "aria-hidden": "true" }), h("span", { class: "crate-plate crate-stand-t" }, h("b", null, "空位"))]),
-      x && H ? H.tag(x.key, { right: true }) : null,
+      x && H ? H.tag(x.key) : null,
       x ? h("button", { type: "button", class: "crate-stand-x", "aria-label": "換下來", onClick: () => { team[i] = null; slot = i; if (look === x.key) look = null; snd("click"); draw(); } }, "✕") : null);
   }
   // 會什麼：名字壹欄、效果壹欄，用幾次的在後面加小標

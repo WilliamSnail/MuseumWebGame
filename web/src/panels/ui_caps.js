@@ -5,7 +5,7 @@
 //  卡片用 ui_party.js 的 noticeCard。館友證那一區在 ui_pass.js，樣式在 css/panels/pass.css。
 // ================================================================
 import { capCheck, capLoss, capStocks } from "../../../shared/social/caps.js";
-import { passCaps } from "../../../shared/social/pass.js";
+import { passCaps } from "../../../shared/social/pass.js"; import { hatCapText } from "../../../shared/social/hatcraft.js"; import { NUM } from "../../../shared/core/config.js";
 import { isFree, todayStr } from "../../../shared/core/logic.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, persist, showEvents } from "../core/ui_core.js"; import { UI, h } from "../core/ui_dom.js";
@@ -43,7 +43,7 @@ function card(all, ctx) {
     sub: h("span", { class: "cap-got" }, list.map(x => h("span", { class: "cap-got-i" },
       h("span", { class: "sg-item-art", html: itemArt(x.id), "aria-hidden": "true" }),
       h("span", { class: "cap-got-t" }, h("b", null, x.name), h("span", null, x.desc), x.fx.length ? h("span", { class: "cap-fx" }, "在地下：" + x.fx.join("；")) : null))),
-      h("span", { class: "cap-one" }, "每頂的材料只夠做壹隻，用完要再拿到才能再做。")),
+      h("span", { class: "cap-one" }, NUM.hats.open ? hatCapText() + "。" : "每頂的材料只夠做壹隻，用完要再拿到才能再做。")),
     actions: [{ label: "去手作坊戴上", primary: true, run: () => useNow(list[0].id) }, { label: "知道了" }],
     ms: 120000, wait: !document.querySelector(".nb-casino"), // 賭場整間是壹個框：在裡面拿到的要當場蓋在上面，不然離開才看得到（12-24）
   });

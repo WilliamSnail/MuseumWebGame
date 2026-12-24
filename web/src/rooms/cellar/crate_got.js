@@ -7,13 +7,14 @@
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { h, note, snd } from "../../core/ui_dom.js";
 import { hatMatIcon, hatWorn } from "../../core/ui_hat.js";
+import { hatMendText } from "../../../../shared/social/hatcraft.js";
 import { itemIcon } from "./board_icons.js";
 
-// 有帽子壞了：接在卡片最上面那句話下面，剛打開就看得到（詳細的在 gotView 最下面）。鴨舌帽不能修，不寫「修好」
+// 有帽子壞了：接在卡片最上面那句話下面，剛打開就看得到（詳細的在 gotView 最下面）。寫出是哪幾頂。鴨舌帽不能修，寫去哪裡看怎麼再拿
 export function brokeSay(worn) {
-  const out = (worn || []).filter(x => x.to <= 0), can = out.filter(x => !x.noFix).length;
+  const out = (worn || []).filter(x => x.to <= 0), can = out.filter(x => !x.noFix), no = out.filter(x => x.noFix), names = l => [...new Set(l.map(x => x.name))].join("、");
   if (!out.length) return null;
-  return h("p", { class: "crate-broke" }, (out.length > 1 ? `壞了 ${out.length} 頂帽子` : `${out[0].name}壞了`) + (!can ? "。" : can < out.length ? "，能修的修好才有本事。" : "，修好才有本事。"));
+  return h("p", { class: "crate-broke" }, can.length ? `${names(can)}壞了，修好才有本事。${hatMendText()}。` : "", no.length ? `${names(no)}壞了，不能修。怎麼再拿，看館友證的背包。` : "");
 }
 // 走壹半就上去的沒有結果卡，磨到的帽子用提示說（用過招就會磨）；沒磨到回空的
 export const leftSay = worn => (worn || []).slice().sort((a, b) => a.to - b.to).map(x => (x.to <= 0 ? `${x.name}壞了` : `${x.name}磨到 ${x.to}%`)).join("，");

@@ -217,7 +217,7 @@ SCREENS.workshop = (root, params) => {
     const has = n => (open ? !!hatStock(n).use : hatMat(n).left > 0);
     caps.sort((a, b) => has(b) - has(a));
     const group = (title, sub, list) => [h("h3", { class: "wb-gt" }, title, h("small", null, sub)), h("div", { class: "wb-cg" }, list.map(n => cardFor(tab, n, big)))];
-    if (hats) cards.replaceChildren(...(caps.length ? group(open ? "做到那件事才有" : "要用材料", open ? "不能修，都壞了才能再拿" : "做壹隻用掉壹份", caps) : []), ...(open ? group("自己造的帽子", `做壹隻磨 ${NUM.hats.make}%，可以修`, rest) : caps.length ? group("隨時能戴", "做幾隻都可以", rest) : [h("div", { class: "wb-cg" }, rest.map(n => cardFor(tab, n, big)))]), ...[ADDONS.hatNote && !free ? ADDONS.hatNote() : null].filter(Boolean)); // 最後壹行是主題展的限定配件（決定 0035）
+    if (hats) cards.replaceChildren(...(caps.length ? group(open ? "做到那件事才有" : "要用材料", open ? "不能修，都壞了才能再拿" : "做壹隻用掉壹份", caps) : []), ...(open ? group("其他帽子", `自己造的做壹隻磨 ${NUM.hats.make}%，可以修；棒球帽不會磨`, rest) : caps.length ? group("隨時能戴", "做幾隻都可以", rest) : [h("div", { class: "wb-cg" }, rest.map(n => cardFor(tab, n, big)))]), ...[ADDONS.hatNote && !free ? ADDONS.hatNote() : null].filter(Boolean)); // 最後壹行是主題展的限定配件（決定 0035）
     else cards.replaceChildren(...rest.map(n => cardFor(tab, n, big)),
       ...(game ? [h("button", { type: "button", class: "wb-c game", title: "拖三個顏料混出目標顏色，越準靈感越多", onClick: () => colorGame(pick.顏色) }, h("span", { class: "wb-a" }, icon("palette")), h("span", { class: "wb-ct" }, h("b", null, "調色小遊戲"), big ? h("small", { class: "wb-say" }, "混出目標顏色，越準靈感越多") : null))] : []));
     afraidBox.replaceChildren(...[afraidBar(tab)].filter(Boolean));

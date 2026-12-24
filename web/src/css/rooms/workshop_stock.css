@@ -25,12 +25,15 @@
 
 /* 抽屜的卡片：角上「3 頂」、圖下面掛吊牌 */
 .wb-left.has { background: #5a3a18; } .wb-c.stock:has(> .wb-left) .wb-a { translate: none; }
-.wb-tag { position: relative; display: block; margin-top: -15px; line-height: 1; } /* 掛在佩佩腳邊，圖才不會被擠小 */ .wb-tag .hattag-in { padding-block: 1px 2px; font-size: var(--type-small); } .wb-fixme { font-size: var(--type-tiny); }
+.wb-tag { position: relative; display: block; margin-top: -15px; line-height: 1; } /* 掛在佩佩腳邊，圖才不會被擠小 */ .wb-tag .hattag-in { padding-block: 1px 2px; font-size: var(--type-small); } .wb-fixme { font-size: var(--type-tiny); } .wb-fixme span { white-space: nowrap; }
 
 /* 「做」：上面大字，下面壹條寫用哪壹頂、做完剩多少 */
 .wb-make .wb-mk2 { font-size: 1.6rem; letter-spacing: .1em; } /* 字級略過：大字 */ 
 .wb-make .wb-mat .hatfromto b, .wb-make .wb-mat .hattag b { margin: 0; font: inherit; letter-spacing: 0; } .wb-mat .hatfromto { color: inherit; font-size: inherit; } .wb-mat .hattag { filter: none; } .wb-mat .hattag-in { padding-block: 1px; font-size: inherit; }
 
-@media (min-width: 900px) { .wb-stock { order: 1; } .wb-again { order: 2; } }
+@media (min-width: 900px) { .wb-stock { order: 1; } .wb-again { order: 2; }
+  /* 電腦的格子只有 104 高：吊牌放左上角、「要修」放它下面，都不佔高度。以前排在名字上面，兩樣都有的那格，圖整個被擠掉 */
+  .wb-c.stock .wb-tag { position: absolute; left: -4px; top: 3px; margin: 0; } .wb-c.stock .wb-tag .hattag-in { padding: 1px 5px 2px 14px; font-size: var(--type-tiny); background-position: -2px 0, 0 0; } .wb-c.stock .wb-tag small { display: none; } /* 「快壞了」說明卡會說，這裡看顏色 */
+  .wb-c.stock .wb-fixme { position: absolute; left: 4px; top: 25px; display: grid; white-space: nowrap; font-size: var(--type-tiny); line-height: 1.2; text-align: left; } }
 @media (max-width: 899px) { .wb-tag .hattag-in { gap: 3px; padding: 1px 5px 2px 14px; font-size: var(--type-tiny); background-position: -2px 0, 0 0; } .wb-tag .hattag small { font-size: var(--type-tiny); } } /* 三排的窄卡片放得下「30% 快壞了」 */
 .wb-lend { display: grid; gap: 6px; } .wb-lend > p { margin: 0; }

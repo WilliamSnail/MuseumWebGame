@@ -12,7 +12,7 @@ let n = 0; const T = (name, f) => { f(); n++; console.log("  ✓ " + name); };
 Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panels/ui_pass_hats.js"), import("../../web/src/rooms/cellar/crate_got.js")]).then(([H, B, C]) => {
   global.document = doc; // 載完再給假的 document，不然別的檔會以為在瀏覽器裡
   T("吊牌：平常、30% 以下、0%，都有數字或字（不只靠顏色）", () => {
-    assert.deepStrictEqual([100, 31, 30, 1, 0].map(H.hatState), ["ok", "ok", "low", "low", "out"]);
+    assert.deepStrictEqual([100, 31, 30, 1, 0].map(H.hatState), ["ok", "ok", "low", "low", "out"]); assert.strictEqual(H.HAT_LOW, require("../../shared/core/config.js").NUM.hats.low, "快壞了的數字只寫在 config");
     assert.strictEqual(H.hatTag(45).text, "45%"); assert.strictEqual(H.hatTag(30).text, "30%快壞了"); assert.strictEqual(H.hatTag(0).text, "壞了");
     assert.strictEqual(H.hatTag(20, { short: true }).at["aria-label"], "耐久度 20%，快壞了", "只寫數字的時候，念出來還是要有快壞了");
   });
@@ -49,10 +49,15 @@ Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panel
     assert.ok(!b.text.includes("在手上") && !b.text.includes(H.HAT_FROM) && b.text.includes("帽布不夠") && b.text.includes("不到 50%"));
   });
   T("結算：沒磨到就不畫；磨到的寫前後", () => { assert.strictEqual(H.hatWorn([]), null); assert.ok(H.hatWorn([{ name: "皇冠", from: 95, to: 85 }]).text.includes("95%→85%")); });
-  T("結算最上面那行：壞壹頂寫名字，兩頂以上寫幾頂；鴨舌帽不寫修好", () => {
-    const x = (name, to, noFix) => ({ name, from: 20, to, noFix }), say = l => { const e = C.brokeSay(l); return e && e.text; };
-    assert.strictEqual(say(undefined), null); assert.strictEqual(say([x("皇冠", 10)]), null); assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 5)]), "巫師帽壞了，修好才有本事。");
-    assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 0)]), "壞了 2 頂帽子，修好才有本事。"); assert.strictEqual(say([x("神山帽", 0, true)]), "神山帽壞了。"); assert.strictEqual(say([x("神山帽", 0, true), x("皇冠", 0)]), "壞了 2 頂帽子，能修的修好才有本事。");
+  T("結算最上面那行：寫出是哪幾頂；鴨舌帽不能修，寫去哪裡看怎麼再拿（手機要捲才看得到下面的清單）", () => {
+    const x = (name, to, noFix) => ({ name, from: 20, to, noFix }), say = l => { const e = C.brokeSay(l); return e && e.text; }, WHERE = "手作坊、選隊員的時候都能修，壹頂帽布 1，補滿。"; // 能修的才說去哪裡修
+    assert.strictEqual(say(undefined), null); assert.strictEqual(say([x("皇冠", 10)]), null); assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 5)]), "巫師帽壞了，修好才有本事。" + WHERE);
+    assert.strictEqual(say([x("巫師帽", 0), x("皇冠", 0)]), "巫師帽、皇冠壞了，修好才有本事。" + WHERE); const CAP = "神山帽壞了，不能修。怎麼再拿，看館友證的背包。"; assert.strictEqual(say([x("神山帽", 0, true)]), CAP);
+    assert.strictEqual(say([x("神山帽", 0, true), x("皇冠", 0)]), "皇冠壞了，修好才有本事。" + WHERE + CAP); assert.strictEqual(say([x("皇冠", 0), x("皇冠", 0)]), "皇冠壞了，修好才有本事。" + WHERE);
+  });
+  T("走壹半就上去：沒有結果卡，用提示說磨到哪頂、壞了哪頂；兩條離開的路都有說", () => {
+    const x = (name, to) => ({ name, from: 20, to }); assert.strictEqual(C.leftSay(undefined), ""); assert.strictEqual(C.leftSay([x("巫師帽", 75)]), "巫師帽磨到 75%"); assert.strictEqual(C.leftSay([x("巫師帽", 10), x("皇冠", 0)]), "皇冠壞了，巫師帽磨到 10%");
+    assert.strictEqual(read("web/src/rooms/cellar/board_ui.js").split('settle("left"); close(); leftNote(got);').length - 1, 2);
   });
   T("走壹半就上去：沒有結果卡，用提示說磨到哪頂、壞了哪頂；兩條離開的路都有說", () => {
     const x = (name, to) => ({ name, from: 20, to }); assert.strictEqual(C.leftSay(undefined), ""); assert.strictEqual(C.leftSay([x("巫師帽", 75)]), "巫師帽磨到 75%"); assert.strictEqual(C.leftSay([x("巫師帽", 10), x("皇冠", 0)]), "皇冠壞了，巫師帽磨到 10%");
@@ -65,13 +70,15 @@ Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panel
     const ui = read("web/src/core/ui_hat.js"); for (const t of ["if (!pick || pick.why || (pick.names && keep == null)) return;", "pick = x; keep = null;", "go.disabled = !pick || wait || !!pick.why"]) assert.ok(ui.includes(t), t);
   });
   T("背包：沒打開什麼都不畫；壞的排前面；多的收起來；修好傳用哪壹種；沒有帽子寫去哪裡造", () => {
-    const o = { redraw() {}, toCraft() {}, toWorn() {} }, rows = [100, 0, 45, 100, 100, 100, 100, 30].map((d, i) => ({ id: i + 1, hat: "皇冠", d, on: null, never: false })), base = { cloth: 2, clasp: 1, make: 50, mend: 1, worn: 0, wornOut: 0 };
+    const o = { redraw() {}, toCraft() {} }, rows = [100, 0, 45, 100, 100, 100, 100, 30].map((d, i) => ({ id: i + 1, hat: "皇冠", d, on: null, never: false })), base = { cloth: 2, clasp: 1, make: 50, mend: 1, worn: 0, wornOut: 0, fix: [], can: true };
     assert.strictEqual(B.hatsPane(undefined, o), null); assert.strictEqual(B.hatsPane(null, o), null);
     let got = null; const p = B.hatsPane({ ...base, rows }, { ...o, onMend: (r, pay) => { got = [r.id, pay]; } });
     assert.strictEqual(p.all("hatrow").length, B.HATS_FOLD); assert.ok(p.all("hatrow")[0].text.includes("壞了") && p.all("ph-more")[0].text === "再看 2 頂"); p.all("hatfix")[0].on.click(); assert.deepStrictEqual(got, [2, "cloth"]);
     const cap = { id: 9, hat: "神山帽", d: 45, on: null, never: true }, caps = B.hatsPane({ ...base, rows: [{ ...cap, id: 8, again: { cloth: 1, ok: true } }, { ...cap, d: 0, last: true }, rows[1]] }, o).all("hatrow");
     assert.ok(caps[0].text.includes("壞了") && caps[1].text.includes(H.HAT_LAST) && caps[2].text.includes("還能做最後壹隻") && !caps[1].all("hatfix").length);
     const none = B.hatsPane({ ...base, cloth: 0, clasp: 0, rows: [] }, o); assert.ok(none.text.includes("手上沒有帽子") && none.text.includes(H.HAT_FROM) && !none.all("hatrow").length && !none.all("ph-more").length);
+    const fresh = B.hatsPane({ ...base, rows: [], can: false }, o).text; assert.ok(fresh.includes("先在手作坊解開壹種") && !none.text.includes("先在手作坊"), "只有棒球帽的人還造不了");
+    const on = (wornOut, fix) => B.hatsPane({ ...base, rows, worn: 5, wornOut, fix }, o).text; assert.ok(on(2, ["皇冠", "毛帽"]).includes("其中 2 頂壞了。皇冠、毛帽：手作坊、選隊員的時候都能修")); assert.ok(on(5, ["皇冠", "毛帽", "巫師帽", "紳士帽"]).includes("巫師帽等 4 種：")); assert.ok(on(1, []).includes("其中 1 頂壞了。") && !on(1, []).includes("都能修"), "壞的是鴨舌帽：不說能修");
   });
   console.log(`hat_ui.test：${n} 過，0 沒過`);
 }).catch(e => { console.error(e); process.exit(1); });

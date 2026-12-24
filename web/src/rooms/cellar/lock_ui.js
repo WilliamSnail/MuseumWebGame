@@ -14,7 +14,7 @@ import { NUM } from "../../../../shared/core/config.js";
 import { ADDONS, P, miniLayer, persist, rerender, updateStatus } from "../../core/ui_core.js";
 import { UI, btn, h, icon, snd } from "../../core/ui_dom.js";
 import { todayStr } from "../../../../shared/core/logic_base.js";
-import { dialSvg, doorSvg } from "./lock_art.js";
+import { dialSvg, doorSvg, faceSvg } from "./lock_art.js";
 
 // 位置 0～3＝上、右、下、左（順時針）
 const FACE = ["看上面", "看右邊", "看下面", "看左邊"];
@@ -34,9 +34,9 @@ const head = (title, chips, done) => h("div", { class: "rl-head" }, h("h2", null
 // ---------- 星盤 ----------
 // after：關起來以後做什麼。從入口開的只重畫牆上那兩樣；開發用的沒有給，整頁重畫
 function openLock(after = rerender) {
-  const v0 = lockView(P);
+  const v0 = lockView(P), at = (v0.st !== "open" && P.cellar.lock.last) || v0.start; // 今天結束了：照停的樣子擺，才跟線索的勾對得上
   // ang：三環累積的角度（不取餘數，3→0 才不會倒轉壹大圈）
-  const st = { pos: v0.start.slice(), ang: v0.start.map(p => p * 90), msg: null, badAt: null, fx: null };
+  const st = { pos: at.slice(), ang: at.map(p => p * 90), msg: null, badAt: null, fx: null };
   const m = miniLayer("星盤鎖", "");
   m.card.classList.add("wide", "rl-modal", "rl-lockm");
   m.layer.addEventListener("click", e => { if (e.target === m.layer) done(); });
@@ -63,38 +63,40 @@ function openLock(after = rerender) {
     const ctrls = h("div", { class: "rl-ctrls" }, [0, 1, 2].map(r => {
       const hinted = v.hint && v.hint.ring === r;
       return h("div", { class: "rl-ctrl" + (hinted ? " hinted" : ""), onMouseenter: () => hot(svg, r, true), onMouseleave: () => hot(svg, r, false), onFocusin: () => hot(svg, r, true), onFocusout: () => hot(svg, r, false) },
-        h("b", { class: "rl-cname" }, RING_NAMES[r]),
+        h("b", { class: "rl-cname" }, h("span", { class: "rl-cface", html: faceSvg(r, st.pos[r], won) }), RING_NAMES[r]),
         h("span", { class: "rl-read rl-read" + r }, h("i", { "aria-hidden": "true" }, ARROW[st.pos[r]]), FACE[st.pos[r]]),
-        h("small", { class: "rl-link" }, hinted ? `提示：要${FACE[v.hint.side]}` : pulled(r).length ? `連著${RING_NAMES[pulled(r)[0]]}` : "只有自己"),
+        h("small", { class: "rl-link" }, hinted ? `提示：要${FACE[v.hint.side]}` : pulled(r).length ? `${RING_NAMES[pulled(r)[0]]}跟著` : "只有自己"),
         h("div", { class: "rl-rot" },
           h("button", { type: "button", class: "rl-rb", disabled: over, "aria-label": `${RING_NAMES[r]}逆時針轉壹格`, onClick: () => turn(r, -1) }, ROT(-1)),
           h("button", { type: "button", class: "rl-rb", disabled: over, "aria-label": `${RING_NAMES[r]}順時針轉壹格`, onClick: () => turn(r, 1) }, ROT(1))));
     }));
     const tryIt = () => {
       const r = tryLock(P, st.pos); persist(); updateStatus();
-      if (r.ok) { snd("submit"); st.badAt = null; st.fx = { kind: "won" }; st.msg = { t: `打開了！靈感 +${r.insp}、紙片 +1（這週 ${r.papers} 張）`, good: true }; }
+      if (r.ok) { snd("submit"); st.badAt = null; st.fx = { kind: "won" }; st.msg = { t: `打開了！靈感 +${r.insp}、銅門紙片 +1（這週 ${r.papers} 張）`, good: true }; }
       else if (r.reason === "wrong") { snd("error"); st.badAt = r.bad; st.fx = { kind: "bad" }; st.msg = { t: `還沒對上：第 ${r.bad + 1} 條線索不符。今天還剩 ${r.left} 次`, bad: true }; }
       else st.msg = { t: "今天不能再試了", bad: true };
       draw();
     };
-    const hint = () => { const r = hintLock(P); persist(); if (r) st.msg = { t: `提示：${RING_NAMES[r.ring]}那隻要${FACE[r.side]}（今天的靈感少壹點，紙片照拿）` }; draw(); };
+    const hint = () => { const r = hintLock(P); persist(); if (r) st.msg = { t: `提示：${RING_NAMES[r.ring]}那隻要${FACE[r.side]}（靈感少壹點，紙片照拿）` }; draw(); };
     const pry = () => { const r = pryLock(P); persist(); updateStatus(); if (r.ok) st.msg = { t: `硬撬開了。靈感 +${r.insp}，沒有紙片`, good: true }; draw(); };
     const clues = h("ol", { class: "rl-clues" }, v.clues.map((c, i) => h("li", { class: st.badAt === i ? "bad" : won ? "ok" : "" },
       h("span", { class: "rl-cn" }, String(i + 1).padStart(2, "0")), h("span", null, clueText(c)),
-      st.badAt === i ? h("em", null, "✗ 這條對不上") : won ? h("em", { class: "g" }, "✓") : null)));
+      st.badAt === i ? h("em", null, "✗", h("i", null, " 不符")) : won ? h("em", { class: "g" }, "✓") : null)));
     const status = won ? "今天打開了" : v.st === "pried" ? "今天是硬撬開的" : `今天還剩 ${v.left} 次`;
     const prize = over ? null : h("div", { class: "rl-prize" }, h("span", { class: "rl-prize-i", "aria-hidden": "true" }, icon("key")),
-      h("div", null, h("b", null, "打開拿"), h("small", null, v.hint ? `靈感 +${NUM.lockDoor.hinted}（用過提示）・紙片 1 張` : `靈感 +${NUM.lockDoor.solve}・紙片 1 張`)),
+      h("div", null, h("b", null, "打開拿"), h("small", null, v.hint ? `靈感 +${NUM.lockDoor.hinted}（用過提示）・銅門紙片 1 張` : `靈感 +${NUM.lockDoor.solve}・銅門紙片 1 張`)),
       h("span", { class: "rl-prize-n" }, `紙片 ${v.papers}／${NUM.lockDoor.papers}`));
-    const idle = over ? "" : "轉到你覺得對的樣子，再按「試著打開」。轉幾下都不算次數。";
+    const idle = over ? "" : "轉到你覺得對的樣子，再按「試著打開」。";
     m.card.replaceChildren(
-      head("星盤鎖", [h("span", { class: "rl-chip st" + (won ? " good" : over ? " done" : "") }, status), h("span", { class: "rl-chip num" }, `這週紙片 ${v.papers}／${NUM.lockDoor.papers}`)], done),
+      head("星盤鎖", [h("span", { class: "rl-chip st" + (won ? " good" : over ? " done" : "") }, status), h("span", { class: "rl-chip num" }, `銅門紙片 ${v.papers}／${NUM.lockDoor.papers}`)], done),
       h("div", { class: "rl-body" },
-        well, ctrls, h("p", { class: "rl-link-m" }, "外圈帶著中圈轉，中圈帶著內圈轉，內圈只有自己"),
+        well, ctrls,
+        // 這兩句壹直留著，不會被操作紀錄蓋掉（紀錄在下面的 banner）
+        h("p", { class: "rl-rule" }, h("span", null, "轉外圈，中圈跟著；轉中圈，內圈跟著；只帶下壹圈。"), over ? null : h("span", null, "轉幾下都不算次數，按「試著打開」才算壹次。")),
         h("div", { class: "rl-side" },
-          h("h3", { class: "rl-cap" }, "四條線索"), clues,
-          v.hint ? h("p", { class: "rl-hint" }, icon("lamp"), `提示：${RING_NAMES[v.hint.ring]}那隻${FACE[v.hint.side]}`) : null,
-          prize, banner(st.msg, idle)),
+          h("h3", { class: "rl-cap" }, "四條線索"), clues),
+        // 用過的提示放在同壹條橫條，不多佔壹列（手機上會把「還沒對上」擠到按鈕後面）；轉鈕的卡片上也有寫
+        prize, banner(st.msg || (v.hint && !over ? { t: `提示：${RING_NAMES[v.hint.ring]}那隻要${FACE[v.hint.side]}` } : null), idle),
         h("div", { class: "rl-acts" },
           over ? null : btn([icon("refresh"), "回到起點"], () => { st.pos = v.start.slice(); st.ang = v.start.map(p => p * 90); st.badAt = null; st.msg = null; draw(); }, "ghost"),
           v.hint == null && !over ? btn([icon("lamp"), "給我提示"], hint, "ghost") : null,

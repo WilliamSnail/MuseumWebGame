@@ -79,6 +79,7 @@ import "../css/rooms/bank/bank_lead.css"; // 切到帶單帳戶（rooms/bank/ban
 import "../css/rooms/bank/bank_hold.css"; // 槓桿留倉（rooms/bank/bank_hold.js）
 import "../css/rooms/bank/bank_fxa.css"; // 外資帳戶（rooms/bank/bank_fxa.js）
 import "../css/rooms/bank/bank_fxm.css"; // 外匯保證金帳戶（rooms/bank/bank_fxm.js）
+import "../css/rooms/bank/bank_mark.css"; // 標誌和金屬卡面（12-24，rooms/bank/bank_mark.js）；要在 bank_home、bank_save 之後
 import "../css/core/onescreen.css"; // 介面重塑：每個廳壹個畫面（11-13，docs/規劃/介面/介面整合規劃.md 第六步）。零件在 public/ui2
 import "../css/rooms/commission.css"; // 委託單和側欄照大小換排法（12-24）；要在 onescreen 之後
 import "../css/core/pickgrid.css"; // 挑收藏的大格子（12-23，core/ui_pickgrid.js）
@@ -114,6 +115,7 @@ import "../rooms/ui_visit.js"; // 參觀館友的展廳、送佩佩、伺服器�
 import "../panels/ui_party.js"; // 邀請、隊伍、一起融合（多人版 M3，11-08）
 import "../rooms/ui_trace.js"; // 留下痕跡（留言牌、影子、幽影，11-09）
 import "../rooms/ui_coop.js"; // 合作地下收藏庫（多人版 M4，11-09）：規則在 shared/coop/core.js（舊的伺服器入口 12-24 收掉了，只剩看舊報告）
+import "../panels/ui_hat_news.js"; // 帽子打開那天的說明卡（12-24，決定 0231）
 import "../panels/ui_signin.js"; // 每日簽到、簽到日曆、節日特展（11-09，決定 0030）
 import "../panels/ui_scene.js"; // 幕（12-18）：規則在 shared/story/scenes.js；ui_story 叫它
 import "../panels/ui_walk.js"; // 黑白格小房間（三步）
