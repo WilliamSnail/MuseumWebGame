@@ -23,6 +23,7 @@ import { closeBoards, overlay } from "../panels/ui_board.js";
 import { RANK, ago, reloadSave } from "../panels/ui_login.js";
 import { cellarFxBox } from "./workshop/workshop_parts.js";
 import { actDone } from "../panels/ui_story.js";
+import { makeNews } from "./visit_news.js";
 
 const md = d => (d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : ""); // "2026-11-09" → "11/9"
 const arrow = () => h("span", { "aria-hidden": "true" }, "→");
@@ -344,29 +345,14 @@ function askGuests(o) {
 export function hallGuestsBox() { askGuests({ seen: true }); return h("div", { class: "xh-pg xh-mates" }, hallGuestsBody()); }
 
 // ---------- 伺服器送來的通知 ----------
-// 離線時累積的舊通知不一則一則跳（進館時 tellNews 一次說），只有剛剛發生的才跳
-const recent = m => told && nowMs() - (m.at || 0) < 30000;
-NET.on("message", m => {
-  if (!m || !UI.net || (m.t !== "mail_new" && m.t !== "hall_news" && m.t !== "hall_call")) return;
-  refreshSoon();
-  if (m.t === "mail_new" && m.kind === "auction" && m.out) { // 被別人超過了（公開喊價，決定 0230）：不等 told（新的大廳不會打開它），只看是不是剛剛的，才來得及再喊
-    if (nowMs() - (m.at || 0) < 30000) { snd("bell"); note(`${m.from}：${m.text}`, "", 20000, { label: "去看拍賣", run: () => { closeBoards(); go("gallery", { tab: "auction" }); } }); }
-    return;
-  }
-  if (!recent(m)) return;
-  if (m.t === "hall_call") { // 有人請我去看他的展廳：跳一則有「去看看」的通知（不在線的，下次進館在大廳那一條看到）
-    if (typeof m.fromId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(m.fromId)) return;
-    snd("bell");
-    note(`${m.from} 請你去看他的展廳。`, "good", 20000, { label: "去看看", run: () => visitFriend({ id: m.fromId, nick: String(m.from || "館友") }) });
-    return;
-  }
-  if (m.t === "mail_new" && m.kind === "advisor") { snd("bell"); note(`${m.from}寄了壹封信給你：${m.text}`, "good", 30000, { label: "去銀行看計畫", run: () => { closeBoards(); go("bank"); } }); return; } // 還款專員（決定 0093 第 3 件）：第壹次欠了不少錢；信也在信箱裡
-  if (m.t === "mail_new" && m.kind === "auction") { snd("bell"); note(`${m.from}：${m.text}`, "good", 20000, { label: "去看信", run: () => PANELS.mail && PANELS.mail() }); return; }
-  if (m.t === "mail_new") { snd("bell"); note(`${m.from} 送你壹隻佩佩：${m.text}。到信箱領。`, "good", 20000, { label: "去看信", run: () => PANELS.mail && PANELS.mail() }); return; } // 已經在線：清楚的通知（有按鈕）加信箱紅點，不跳大卡，免得打斷手上的事
-  if (m.what === "visit") note(`${m.from} 來參觀你的展廳${m.insp ? `：信箱多了壹封謝禮（靈感 +${m.insp}）` : ""}。`);
-  else if (m.what === "like") note(`${m.from} 給你的展廳按了讚。`, "good");
-  else if (m.what === "note") note(`${m.from} 在你的展廳留話：「${m.text}」`, "good");
-});
+// 要不要跳、跳哪一種在 visit_news.js。提示上會換房間的鈕：信箱、公佈欄開著也按得到，先關框再走，不然會蓋在新房間上面
+let since = nowMs();
+const NO_NEWS = ["title", "ending", "darkroom"]; // 不用 HIDE_CHROME：地下也在裡面，在地下收到的要先藏著、出來再看
+NET.on("login", () => { since = nowMs(); });
+const leaveTo = (room, params) => { closeBoards(); go(room, params); };
+export const onNews = makeNews({ now: nowMs, since: () => since, inside: () => canGiftHere() && !NO_NEWS.includes(UI.screen), refresh: refreshSoon, note, bell: () => snd("bell"), card: o => ADDONS.noticeCard(o),
+  toBank: () => leaveTo("bank"), toAuction: () => leaveTo("gallery", { tab: "auction" }), toMail: () => { if (PANELS.mail) PANELS.mail(); }, toHall: visitFriend });
+NET.on("message", m => { if (UI.net) onNews(m); }); // onNews：點擊檢查也直接叫它（tools/check/ui_states.cjs）
 NET.on("logout", () => {
   mailCardShown = false;
   serverMail = [];

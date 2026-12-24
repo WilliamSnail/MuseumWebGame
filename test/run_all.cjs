@@ -228,6 +228,7 @@ const STEPS = [
   ["簽到的印章：獎勵先存好、聲音跟著印子、不能演就直接蓋（12-24）", ["test/web/sign_seal.test.cjs"]],
   ["書的翻頁：不能演也會換字、只換壹次、收乾淨（12-24）", ["test/web/pageturn.test.cjs"]],
   ["展廳主題成立的燈：該演才演、不拖太久、收乾淨（12-24）", ["test/web/hall_lights.test.cjs"]],
+  ["剛送來的通知要不要跳：進館以後剛寄到的會跳、舊的不跳、跟哪一種大廳沒有關係（12-24）", ["test/web/visit_news.test.cjs"]],
   ["拍賣收標的木槌：真的收標句子對得回哪幅畫、歡呼只叫壹次、離開就收（12-24）", ["test/web/auction_hit.test.cjs"]],
   ["說明文字標重點", ["test/web/mark.test.cjs"]],
   ["公告發到 Discord", ["test/discord/discord.test.cjs"]],
