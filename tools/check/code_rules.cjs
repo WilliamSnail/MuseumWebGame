@@ -19,6 +19,7 @@
 //      真的是同一份資料的寫進 WALLET_SHARED 並說原因。
 //  16. 莊家不用 JSON 複製（12-15：基金護欄用 JSON 複製莊家試算，藏起來的即時匯率 _fx 被丟掉，經理人買賣美股壹律「匯率沒有更新」）：
 //      shared/、functions/ 裡 `JSON.parse(JSON.stringify(house…))`、`(h…)` 就報，改用 copyKeepHidden（shared/core/logic_base.js）。
+//  22. 合併留下的衝突記號（12-24）：進 git 的文字檔全部查。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -566,6 +567,18 @@ function checkClash(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 22. 沒有合併留下的衝突記號 ----------
+// 12-24 併 main 有衝突，腳本沒停，記號跟著路線圖提交上去；其他檢查都說過。進 git 的文字檔全部查，要合併用 tools/release/merge_main.cjs。
+const CONFLICT = "^(<<<<<<<|>>>>>>>) ";
+function conflictFiles(cwd = ROOT) { // 讓 git 先挑出有記號的檔：不用把每個檔都讀進來，圖和聲音也會跳過
+  const r = spawnSync("git", ["grep", "-zlIE", "--untracked", "-e", CONFLICT], { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
+  if (r.status !== 0 && r.status !== 1) throw new Error("找衝突記號的 git grep 沒跑成：" + (r.stderr || r.error)); // 1 是沒找到
+  return r.stdout.split("\0").filter(Boolean);
+}
+function checkConflict(files, read = defaultRead) {
+  const re = new RegExp(CONFLICT);
+  return files.flatMap(f => read(f).split("\n").flatMap((l, i) => re.test(l) ? [`${f}:${i + 1}：合併留下的衝突記號「${l.trim().slice(0, 30)}」，兩邊選好再刪掉`] : []));
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -588,6 +601,7 @@ const CHECKS = {
   19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read)] },
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
+  22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -606,4 +620,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
