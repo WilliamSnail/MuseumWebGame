@@ -22,6 +22,9 @@
 //     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／latelead 隊長走完時不在，半分鐘後回來／lategone 離太久才回來
 //   gift 限時活動「壹起下去」走完（決定 0236）：兩張結果卡、籌碼進錢包、換壹份、重進不重複；隊長收掉那場以後，斷線的人還領得到。要在活動的時間裡走：npm run cloud -- mid --screens 活動送的（那台機器會撥時鐘）
 //   parcel／parcellate 寶箱的布包：兩個人都快滿保底，甲開箱、各自拆到自己的、重進不重複；late：乙開完箱就關掉，走完才回來補拿
+//   today    選今天的每日場景壹起下去（要撥到有的那天）
+//   inv-dive 自己走今天的每日場景，走完有海底撈（要撥到有的那天）
+//   nextday  走完時乙不在，過了早上五點才回來：常設的那場，布包照出發那天骰；昨天的每日場景，今天的清單裡沒有，也補得到（12-25）
 const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify, fs2 = require("fs");
@@ -360,6 +363,46 @@ const parcelCase = async (c, H, late) => {
   for (const [i, b] of c.L.entries()) { b.close(); const n = await reenter(c, i, b.u); await n.run("__qa.go('crate')"); await n.until("!!document.querySelector('.crate-seats,.crate-people')", 20000); await sleep(3000); c.line(!(await n.run("!!document.querySelector('.bdl')")) && J(await box(c.ids[i])) === J(got[i]), `${n.u} 重新進來不會再拆、存檔壹樣`); }
 };
 CASES.parcel = (c, H) => parcelCase(c, H); CASES.parcellate = (c, H) => parcelCase(c, H, true);
+// 隔天才回來：乙關掉以後，把伺服器上那場的編號改成昨天晚上十壹點出發（編號最後就是出發的時間），再讓他進來
+CASES.nextday = async (c, H) => {
+  const G = c.G, today = G.todayStr(), Y = G.addDays(today, -1), id = c.ids[1], cellar = async () => ((await doc("saves/" + id)).profiles.challenge || {}).cellar || {}, take = "(()=>{const x=[...document.querySelectorAll('.crate-veil button')].find(k=>k.textContent.trim()==='收下');x&&x.click()})()";
+  const { CELLAR_DATA } = await import(require("url").pathToFileURL(require("path").resolve("functions/shared/cellar_day_data.js")).href), D = CELLAR_DATA.days[Y] || {}, daily = D.scene && D.week + "/" + D.scene.id; // 網頁用的編號前面有週名
+  let B = c.L[1], kept = false; await B.run("(async()=>{const P=__qa.P();(P.cellar=P.cellar||{}).box={dry:50,day:'2026-12-01',wk:'2026-12-01'};(await import('/src/core/ui_core.js')).persistNow()})()"); // 只改 P 再 flush 不會送：沒有排過要存的。要看伺服器上真的有了（12-25）
+  for (let k = 0; k < 30 && !kept; k++) { kept = ((await cellar()).box || {}).dry === 50; if (!kept) await sleep(500); } c.line(kept, "保底擺到快滿，伺服器上存好了"); if (!kept) return;
+  await H.fight(c.L); const pid = await c.L[0].run("__crate.people.pid"); B.close(); await sleep(1500);
+  const run = JSON.parse((await db("boardRun/" + pid, "GET")).j), was = run.s.things.find(t => t.chest); run.s.over = "win"; run.s.how = "find"; run.s.there = c.ids;
+  const back = async (n, change) => { run.id = G.bpRunId(pid, Date.parse(Y + "T23:00:00+08:00") + n); change(); run.n++; await db("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await db(`parties/${pid}/phase`, "PUT", "done"); await sleep(1500); B = await reenter(c, 1, B.u); const seen = await B.until(VEIL + "||!!document.querySelector('.bdl')", 30000); await c.shot(B, "n" + n + "回來"); return seen; };
+  c.line(!!was, "這場有寶箱"); c.line(await back(1, () => Object.assign(was, { chest: "odd", item: null, san: 0, opened: true, seen: true })), "常設的那場：隔天回來看到補發");
+  if (await B.until("!!document.querySelector('.bdl-go')", 15000)) { await B.run("document.querySelector('.bdl-go').click()"); await B.until("!!document.querySelector('.bdl.is-shown')", 30000); await sleep(600); await B.run("document.querySelector('.bdl-go').click()"); await sleep(1500); }
+  let s; for (let k = 0; k < 30; k++) { s = await cellar(); if ((s.paid || []).includes(run.id)) break; await sleep(500); } console.log("　　", J(s.box)); const b = s.box || {};
+  c.line(b.day === Y && b.got === Y && b.odd === Y, `開箱、找到布包都記在出發那天 ${Y}`); c.line(b.open === today && !b.parcel, "布包是今天拆的"); await B.run(take); await sleep(4000); B.close();
+  c.line(!!daily, "昨天有每日場景（npm run cloud -- mid --screens 隔天補拿 會撥到有的那天）"); if (!daily) return;
+  c.line(await back(2, () => { run.scene = daily; run.s.things = run.s.things.filter(t => !t.chest); }), "昨天的每日場景：隔天回來也看到補發");
+  for (let k = 0; k < 30; k++) { s = await cellar(); if ((s.paid || []).includes(run.id)) break; await sleep(500); } console.log("　　", J({ scenes: s.scenes, pay: s.pay, walk: s.walk }));
+  c.line(!!(s.scenes || {})[daily] && s.pay.today !== daily, "記在昨天的那場，今天的那場沒有被當成走過"); await B.run(take); await sleep(4000); B.close();
+  const n = await reenter(c, 1, B.u); await n.run("__qa.go('crate')"); await sleep(5000); const z = await cellar(); c.line(!(await n.run(VEIL)) && J([z.paid, z.scenes, z.box]) === J([s.paid, s.scenes, s.box]), "再進來一次不會再給");
+};
+// 今天的每日場景：兩個人真的進到那壹場（不是悄悄換成別的），海底撈也認得（12-25：伺服器認不得網頁的編號）
+CASES.today = async (c, H) => {
+  const s = await H.same(c.L, "進場"), pid = await c.L[0].run("__crate.people.pid"), run = JSON.parse((await db("boardRun/" + pid, "GET")).j), { CELLAR_DATA } = await import(require("url").pathToFileURL(require("path").resolve("functions/shared/cellar_day_data.js")).href), D = CELLAR_DATA.days[c.G.todayStr()] || {};
+  c.line(!!D.scene && run.scene === D.week + "/" + D.scene.id, "進的是今天的每日場景：" + run.scene); c.line(!!s && !!D.scene && D.scene.put.every(p => s.units.concat(s.things).some(x => x.id === p.id || x.id.startsWith(p.id))), "裡面擺的是那壹場的東西");
+  const r = await c.L[0].run(`__qa.NET.call("casino",{act:"cellarDive",scene:${J(run.scene)}}).then(r=>JSON.stringify(r))`); console.log("　　海底撈", r); c.line(!/不認得/.test(r), "海底撈認得這壹場");
+};
+// 自己走今天的每日場景：每個人各走各的，走完要跟伺服器說、錢包要記到這壹場、撈到的籌碼要真的進錢包。撈到有機率（B1 四成）：都沒撈到就把今天的紀錄清掉再問，問到有為止
+CASES["inv-dive"] = async c => {
+  const { CELLAR_DATA } = await import(require("url").pathToFileURL(require("path").resolve("functions/shared/cellar_day_data.js")).href), D = CELLAR_DATA.days[c.G.todayStr()] || {}, id = D.scene && D.week + "/" + D.scene.id; c.line(!!id, "今天有每日場景"); if (!id) return;
+  const ids = await Promise.all(c.L.map(b => b.run("__qa.me().id"))), wallet = i => doc("casinoWallets/" + ids[i]), put = (p, x) => fetch(fsUrl(p) + "?updateMask.fieldPaths=data", { method: "PATCH", headers: OWNER, body: J({ fields: { data: { stringValue: J(x) } } }) }); let got = 0;
+  await c.L[0].run('__qa.casino({act:"info"}).catch(()=>0)'); const house = (await doc("casinoHouse/main")) || {}; house.sea = 1e7; await put("casinoHouse/main", house);
+  for (const [i, b] of c.L.entries()) {
+    const w0 = await wallet(i), had = w0.chips; delete w0.cellarDive; await put("casinoWallets/" + ids[i], w0); /* 前一種走法撈過的不算 */ c.line(await b.run("(b=>{if(b)b.click();return !!b})(document.querySelector('.crate-place.k-today'))"), `${b.u} 選了今天的每日場景`); await sleep(500); await b.run("document.querySelector('.crate-go').click()"); c.line(await b.until(IN, 40000), `${b.u} 自己下去了`);
+    const s = JSON.parse(await b.run("JSON.stringify(__board.s)") || "null"); c.line(!!s && D.scene.put.every(p => s.units.concat(s.things).some(x => x.id === p.id || x.id.startsWith(p.id))), "進的是那壹場"); await b.run("(()=>{const s=__board.s;s.over='win';s.how='push';__board.finish()})()");
+    c.line(await b.until("!!document.querySelector('.crate-res')", 30000), `${b.u} 看到結果卡`); let w; for (let k = 0; k < 40; k++) { w = await wallet(i); if (((w.cellarDive || {}).ids || []).includes(id)) break; await sleep(500); }
+    c.line(((w.cellarDive || {}).ids || []).includes(id), `${b.u} 走完，伺服器記到撈過這壹場`); await sleep(1500); await c.shot(b, "d1結果"); const n = w.chips - had, card = await b.run("(document.querySelector('.crate-res')||{}).textContent||''"); console.log("　　", b.u, "撈到", n, "錢包", had, "→", w.chips);
+    if (n > 0) { got++; c.line(card.includes(n.toLocaleString("en-US")), `${b.u} 的結果卡寫了 ${n.toLocaleString("en-US")}`); }
+  }
+  const A = c.L[0]; for (let k = 0; k < 20 && !got; k++) { const w = await wallet(0), had = w.chips; delete w.cellarDive; await put("casinoWallets/" + ids[0], w); const r = await A.run(`__qa.casino({act:"cellarDive",scene:${J(id)}}).then(r=>r,e=>({error:e.message}))`); if (r && r.found) { got++; c.line((await wallet(0)).chips - had === r.found, `再問 ${k + 1} 次：撈到 ${r.found}，錢包真的多了`); } else if (!r || !r.ok) { console.log("　　", J(r)); break; } }
+  c.line(got > 0, "每日場景真的撈得到籌碼");
+};
 // 隊長在走完的時候剛好不在，半分鐘後回來：還在隊伍裡，拿得到那一場（以前 10 秒就被移走）
 CASES.latelead = async (c, H) => { const { veil } = await missed(c, H, 28000, 0); c.line(veil, "隊長走完時不在，半分鐘後回來看到補發"); };
 CASES.lategone = async (c, H) => { const { veil, s, run } = await missed(c, H, 80000); console.log("　　離開 80 秒才回來：" + (veil || s.paid.includes(run.id) ? "有補發" : "沒有補發")); };

@@ -42,6 +42,11 @@ T("借佩佩一天一次（決定 0224）：走完才算，沒過的還能再試
   run("win", false, D2); assert.strictEqual(G.crateLent(P, D2), false, "昨天的記號要清掉");
 });
 T("新的還沒走，舊的走過 B3 才有的東西還在", () => { const P = P0(); P.cellar.best = 3; go(P, F[1], {}); assert.strictEqual(P.cellar.best, 3); assert.strictEqual(P.cellar.walk.best, 1); });
+T("昨天的每日場景，過了早上五點才算（壹起下去斷線，12-25）：該給的給壹次；今天的那場照樣拿得到、也不會多拿壹次", () => {
+  const Y = Object.assign(J(F[1]), { id: "y" }), N = Object.assign(J(F[1]), { id: "n" }), end = (P, sc, from) => G.crateSettle(P, sc, res({}), { day: D2, from, when: "today" }), got = o => o.insp.filter(x => x.why === "today").length;
+  for (const first of [true, false]) { const P = P0(); let n = 0; if (first) n += got(end(P, N, D2)); const y = end(P, Y, D); assert.ok(y.today && got(y) === 1, "昨天的補得到"); assert.strictEqual(y.floor, null, "每日場景不算走過那層"); assert.strictEqual(got(end(P, Y, D)), 0, "同壹個場景只給壹次"); n += got(end(P, N, D2)); assert.strictEqual(n, 1, "今天的剛好壹次"); assert.strictEqual(P.cellar.pay.today, "n"); }
+  const Q = P0(); assert.strictEqual(got(go(Q, Y, {}, "today", D)), 1); assert.strictEqual(got(end(Q, Y, D)), 0, "昨天自己走過了，壹起的那場不再給"); assert.strictEqual(got(end(P0(), N, undefined)), 1, "沒寫出發那天的照今天算");
+});
 T("還走不到的那層：今天的場景進得去、有獎勵，但是不算走過那層；常設的跳著走也不算", () => { const P = P0(), o = go(P, Object.assign(J(F[4]), { id: "t4" }), {}, "today"); assert.ok(o.today && sum(o) > 0); assert.strictEqual(P.cellar.best, 0); assert.strictEqual(o.floor, null); const q = go(P, F[3], {}); assert.strictEqual(q.floor, null); assert.strictEqual(P.cellar.best, 0); assert.strictEqual(G.crateWalk(P).best, 0); });
 T("每天拿得到的有上限：今天的場景一天一次；走過的再過最多 againDay 次；換日再來", () => {
   const P = P0(), t = Object.assign(J(F[1]), { id: "tt" }); P.cellar.walk = { best: 1, done: { 1: D } }; const a = go(P, t, {}, "today"); assert.ok(a.insp.some(x => x.why === "today")); assert.strictEqual(a.items.length, 1); const b = go(P, t, {}, "today"); assert.ok(!b.insp.some(x => x.why === "today")); assert.strictEqual(b.items.length, 0);
