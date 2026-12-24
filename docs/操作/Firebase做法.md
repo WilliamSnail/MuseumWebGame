@@ -272,7 +272,7 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:12180 node tools/content/discord/weekly_board.
 
 ### 第三步：在 Discord 玩
 
-- **共用規則**：`playCore(me, email, opts, fn)` 是原本 `play` 的內容；遊戲的 `play(req, …)` 只是 `playCore(me, emailOf(req), …)`。`deal`、`hit`、`stand`、`pack`、`buy`、`econ` 在交易裡做的事是 `actDeal`、`actHitStand`、`actPack`、`actBuy`、`actEcon`，遊戲的 switch 和 Discord 都呼叫它們；實況、斗內是 `liveAct`。
+- **共用規則**：`playCore(me, email, opts, fn)` 是原本 `play` 的內容；遊戲的 `play(req, …)` 只是 `playCore(me, emailOf(req), …)`。`deal`、`hit`、`stand`、`pack`、`buy` 在交易裡做的事是 `actDeal`、`actHitStand`、`actPack`、`actBuy`，拚經濟是 `econCardDo`，遊戲的 switch 和 Discord 都呼叫它們；實況、斗內是 `liveAct`。
 - **3 秒**：每個動作當場做完交易就回，不先回再繼續做。
 - **按鈕**：`custom_id` 是 `bj:hit|stand:{seq}:{Discord ID}`（餐車選單是 `food:{Discord ID}`）。按了之後用 type 7 把原本那則訊息換掉。
 

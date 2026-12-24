@@ -49,7 +49,7 @@ T("多印的幾樣：外匯照最後匯率成交、拍賣收過幾場、拚經�
   assert.ok(/最近 3 場，最舊的是 5 天前；館方 2、旅客 1）：館友買到 1 場、旅客買到 1 場、沒有人喊 1 場/.test(a) && /累計：7 幅/.test(a), a); assert.ok(!/秘密畫名|阿福|uid9|收藏家/.test(a), "印出名字或畫名了"); assert.ok(/收過的：還沒有/.test(auctionLines({}, {}).join("")));
   const e = econCardLines({ day: "2026-12-24", ecd: { day: "2026-12-24", c: [{ n: 4, paid: 5000, p: { habc: [1, 2], hdef: [3, 4] }, ok: 2, bust: 1 }], m: ["us"], fx: ["grant"], t: ["修路"], more: 3, bust: 1, top: 2 }, ecp: { day: "2026-12-24", v: { us: 0.4 }, c: -0.2 }, pol: { fx: "tourism", day: "2026-12-23", name: "開門" }, ecw: { wk: "2026-12-21", n: 9, paid: 700, p: { habc: 1 }, res: { "2026-12-14": "up" } } }).join("\n");
   assert.ok(/追加 3 次、爆掉 1 次、收手最高第 2 關/.test(e) && /第 1 張「修路」（效果 grant，市場 us）：2 人、拚完 4 次、追加成功 2 次、爆掉 1 次、撥款 5,000/.test(e) && /us 0.4；共同因子 -0.2/.test(e) && /「開門」，效果 tourism/.test(e) && /拚完 9 次、撥款 700、1 人；前幾週 2026-12-14 up/.test(e), e);
-  assert.ok(!/habc|hdef/.test(e)); assert.ok(/還沒有紀錄/.test(econCardLines({}).join("")));
+  assert.ok(!/habc|hdef/.test(e)); assert.ok(/還沒有紀錄/.test(econCardLines({}).join(""))); assert.ok(/ecp：現在沒有要推的/.test(econCardLines({}).join("")) && /累積（mk.e，每天退一點）：arts 0.12$/m.test(econCardLines({ mk: { e: { arts: 0.12, tech: 0 } } }).join("\n")), "ecp 用過就清掉，要看累積");
 });
 TB("stock-status 每一支美股都印得到（以前截 300 字）；econ-status 除了 hex 還印拚經濟的卡", async () => {
   const ids = Array.from({ length: 40 }, (_, i) => "ustock" + i), of = n => Object.fromEntries(ids.map(id => [id, n])), snap = o => ({ exists: !!o, data: () => o });
