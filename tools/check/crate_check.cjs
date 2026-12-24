@@ -1,6 +1,7 @@
 // 地下重造（決定 0207）的畫面檢查：真的開瀏覽器走壹遍，量規劃第五節「效能先評估再放」那張表，順便照圖。
 //   先開網頁（npm run dev -- --port 5488），再跑：
 //   node tools/check/crate_check.cjs [--port 5488] [--size 375x740] [--out 資料夾] [--fast 不量進出十次] [--js "走完以後再跑的程式"]
+// 直接跑會排隊（heavy.cjs）
 // 量：停著重畫幾次、壹次重畫叫幾次顯示卡、進出十次以後的形狀和貼圖、慢 4 倍時走路每秒幾格、壹格多大、最小的按鈕、有沒有出錯。
 // 用的是電腦的顯示卡，不是手機：熱不熱、順不順最後還是要真手機試。
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -28,6 +29,7 @@ async function open(url, W, H) {
 }
 module.exports = { open, sleep, CONTRAST };
 async function main() {
+  { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("地下畫面檢查"); }
   const [W, H] = val("--size", "375x740").split("x").map(Number), url = `http://localhost:${val("--port", "5488")}/?x=1#crate`, out = path.resolve(val("--out", path.join(os.tmpdir(), "crate_check"))); fs.mkdirSync(out, { recursive: true });
   const B = await open(url, W, H), bad = [], tag = `${W}x${H}`, say = (name, v, ok, unit = "") => { console.log(`${ok ? "✓" : "✗"} ${name}：${v}${unit}`); if (!ok) bad.push(name); }, info = () => B.run("(()=>{const i=(window.__crate||{}).st||(window.__board||{}).st;return JSON.stringify({f:i.frames,c:i.calls,g:i.ren.info.memory.geometries,t:i.ren.info.memory.textures})})()").then(JSON.parse);
   try {
