@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: 哪一種（reach 點擊、ui 版面、bank 銀行比對、mid 要登入和多人的）
+        description: 哪一種（reach 點擊、ui 版面、bank 銀行比對、mid 要登入和多人的、iphone 用 Mac 開 iPhone 模擬器）
         type: choice
-        options: [reach, ui, bank, mid]
+        options: [reach, ui, bank, mid, iphone]
         default: reach
       screens:
         description: 只看哪些畫面（逗號隔開，不寫就全部）
@@ -46,8 +46,8 @@ jobs:
   run:
     name: ${{ matrix.job.name }}
     needs: plan
-    runs-on: windows-latest
-    timeout-minutes: 28
+    runs-on: ${{ matrix.job.os || 'windows-latest' }}
+    timeout-minutes: ${{ matrix.job.max || 28 }}
     # 不管幾組在量，全部合起來最多 15 台；位子滿了排隊（排隊的不佔機器）。queue: max 才不會把前面排的擠掉
     concurrency:
       group: browser-slot-${{ matrix.job.slot }}
@@ -69,7 +69,8 @@ jobs:
           key: nm-browser-${{ runner.os }}-n22-${{ hashFiles('package-lock.json') }}
       - if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci
-      - run: if (Test-Path C:\Windows\Fonts\msjh.ttc) { '有正黑體' } else { '✗ 沒有正黑體，量到的版面會不準' }
+      - if: runner.os == 'Windows'
+        run: if (Test-Path C:\Windows\Fonts\msjh.ttc) { '有正黑體' } else { '✗ 沒有正黑體，量到的版面會不準' }
       # 要登入、多人的：開 Firebase 模擬器（demo 專案，不用任何金鑰）
       - if: env.KIND == 'mid'
         uses: actions/setup-java@v5
