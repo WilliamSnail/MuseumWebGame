@@ -50,8 +50,8 @@ const up = n => g => { g.font = "bold 30px sans-serif"; g.lineWidth = 8; g.strok
 // 空畫框前面那格：淡淡的框印。不用金色的圈，那個是「推得到」
 const squares = (g, list) => list.forEach(([c, a, w]) => { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(a, a, 128 - a * 2, 128 - a * 2); });
 const frameMark = g => squares(g, [["#120c0a", 8, 10], ["#e8dcc0", 8, 5], ["#120c0a", 25, 8], ["#e8dcc0", 25, 3]]);
-// 壹撞牠就會進去的那格：金色、填壹層很淡的底，看得出是壹塊地，壓在柱子的框上也不會糊在壹起。四個角有斜線，像畫框的接角，跟圓的金圈分得開（美術統籌 12-25）
-const frameLit = g => { g.fillStyle = "rgba(255, 210, 87, .22)"; g.fillRect(8, 8, 112, 112); const miter = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, b]) => { const p = (k, d) => (k ? 128 - d : d); g.moveTo(p(a, 10), p(b, 10)); g.lineTo(p(a, 25), p(b, 25)); }); g.stroke(); }; squares(g, [["#120c0a", 9, 17], ["#120c0a", 25, 9]]); miter("#120c0a", 10); squares(g, [["#ffd257", 9, 9], ["#ffd257", 25, 4]]); miter("#ffd257", 4); };
+// 壹撞牠就會進去的那格：金色、填壹層很淡的底，看得出是壹塊地，壓在柱子的框上也不會糊在壹起。方的，跟圓的金圈分得開；不要加斜線，會像立體的盒子（美術統籌 12-25）
+const frameLit = g => { g.fillStyle = "rgba(255, 210, 87, .22)"; g.fillRect(8, 8, 112, 112); squares(g, [["#120c0a", 9, 17], ["#ffd257", 9, 9], ["#120c0a", 25, 9], ["#ffd257", 25, 4]]); };
 const arrow = dir => g => { g.translate(64, 64); g.rotate(dir * Math.PI / 2); g.beginPath(); g.moveTo(-40, -13); g.lineTo(6, -13); g.lineTo(6, -34); g.lineTo(48, 0); g.lineTo(6, 34); g.lineTo(6, 13); g.lineTo(-40, 13); g.closePath(); g.fillStyle = "#ffd257"; g.strokeStyle = "#241208"; g.lineWidth = 7; g.stroke(); g.fill(); };
 
 export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = null, tint: hue = null }) {
