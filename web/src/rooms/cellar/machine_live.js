@@ -28,7 +28,10 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   // 吊著的框擋到誰：把框的四個角、每壹隻的身體都投到畫面上比。地圖轉過去也對
   const box = [-1, 1].flatMap(x => [-1, 1].map(z => new Vector3(x * 0.96, 1.5, z * 0.96)));
   function peek() { if (!hang || !view.at || s.machine.down || !s.units) return; const g = all[levers.length], c = box.map(v => view.at(0, 0, 0, g.localToWorld(v.clone()))), in1 = (v, i) => v > Math.min(...c.map(q => q[i])) - 6 && v < Math.max(...c.map(q => q[i])) + 6; hang.thin(s.units.some(u => !u.gone && [0.15, 0.55, 0.9].some(h => { const p = view.at(u.x, u.y, h); return in1(p[0], 0) && in1(p[1], 1); }))); }
-  let beat = 0; const look = () => { if (!(beat++ % 12)) peek(); }; if (hang) view.alive.add(look);
+  // 書架擋到誰：站在它後面（畫面上比較遠）、身體落在它的框裡。站在正後面的，手機上只剩壹個頭（延伸劇情世界 12-25）
+  const body = [-1, 1].flatMap(x => [0.05, 1.2].flatMap(h => [-1, 1].map(z => new Vector3(x * 0.46, h, z * 0.3))));
+  function peer() { if (!shelves.length || !view.at || !s.units) return; const us = s.units.filter(u => !u.gone).map(u => ({ y: view.at(u.x, u.y, 0)[1], p: [0.15, 0.45].map(h => view.at(u.x, u.y, h)) })); shelves.forEach((o, i) => { const g = all[i], c = body.map(v => view.at(0, 0, 0, g.localToWorld(v.clone()))), xs = c.map(q => q[0]), ys = c.map(q => q[1]), [x, y] = s.machine.at[i], foot = view.at(x, y, 0)[1]; o.thin(us.some(u => u.y < foot - 4 && u.p.some(p => p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys)))); }); }
+  let beat = 0; const look = () => { if (!(beat++ % 12)) { peek(); peer(); } }; if (hang || shelves.length) view.alive.add(look);
   let near = false, open = false, see = false; const paint = () => hang && hang.warn(see || s.machine.armed ? "red" : near ? "gold" : open ? "dim" : "");
   const spent = m => (m.used || 0) >= (TIMES[K] || 1);
   // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪
@@ -38,7 +41,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   function sync(next) {
     s = next; const m = s.machine; if (busy || !m) return; levers.forEach(l => l.rest(spent(m)));
     if (hang) { hang.rest(!!m.down); paint(); peek(); } if (deck) deck.rest(m.used || 0); carts.forEach(({ g, face }, i) => { const [a, b] = at(...m.now[i]), [x, y] = m.at[i]; if (g.position.x === a && g.position.z === b) return; /* 演完停在這裡：朝哪邊照演的 */ g.position.set(a, 0, b); face(m.now[i][0] === x && m.now[i][1] !== y); }); /* 沒演到的：跟原本的位置同壹欄，就是前後推過來的 */ if (deck) lamps();
-    if (shelves.length) { shelves.forEach((p, i) => { const f = m.fell[i]; p.rest(!!f, f ? f.dir : undefined); }); const now = JSON.stringify(m.fell); if (now !== laid) { books.forEach(b => { all.splice(all.indexOf(b), 1); freeAll(b); }); books = []; m.fell.forEach(f => f && spill(f)); laid = now; } }
+    if (shelves.length) { shelves.forEach((p, i) => { const f = m.fell[i]; p.rest(!!f, f ? f.dir : undefined); }); peer(); const now = JSON.stringify(m.fell); if (now !== laid) { books.forEach(b => { all.splice(all.indexOf(b), 1); freeAll(b); }); books = []; m.fell.forEach(f => f && spill(f)); laid = now; } }
   }
   async function act(e, hit) {
     if (e.k === "pull") { await Promise.all(levers.map(l => l.pull())); if (hang) hang.warn("red"); if (!spent(s.machine)) return Promise.all(levers.map(l => l.back())); }

@@ -5,7 +5,7 @@
 //                   .warn(要不要)  拉了、還沒掉：影子變紅，跟牠要打的紅線不壹樣（虛線的框、沒有斜線）
 //                   .thin(要不要)  後面站著牠或佩佩：框和繩子變淡，看得到是誰
 //                   .rest(掉了沒)  直接擺好；.free() 收掉
-//    playShelf(o)   .fall([左右, 前後], { books, hit })  木楔彈掉，先慢後快倒下去，書撒到後面幾格；fallRow(st, list, dir) 壹座接壹座
+//    playShelf(o)   .fall([左右, 前後], { books, hit })  木楔彈掉，先慢後快倒下去，書撒到後面幾格；fallRow(st, list, dir) 壹座接壹座；.thin(要不要) 後面站著誰就變淡
 //    playCart(o)    .roll([左右, 前後], 幾格, { bump, hit })  直直滑過去，輪子照走的距離轉；撞到東西就停住往前頓壹下。往前後推的先把車身轉過去
 //                   .face(前後嗎)  直接擺成那個方向
 //    playDeck(o)    .turn({ riders, last, hit })  先往回頓壹下，再順時針轉四分之壹圈；上面的跟著轉，臉不轉。貼著地板轉，不浮起來：鋪在地上的布要壹直蓋在上面
@@ -39,6 +39,11 @@ export function playLever({ st, g, snd = () => {} }) {
 }
 
 const HIGH = 6; // 晃的時候，當作綁在這麼高的地方
+// 變淡、變回來：後面站著牠或佩佩，看得到是誰（掛畫間的框、排架間的書架）
+function paler(st, parts, light = 0.58) {
+  const mats = new Map(); parts.forEach(o => o.traverse(q => { if (q.isMesh && !mats.has(q.material)) mats.set(q.material, [q.material.transparent, q.material.depthWrite]); })); let pale = false;
+  return on => { on = !!on; if (on === pale) return; pale = on; mats.forEach(([see, deep], q) => { q.visible = !(on && q.side === BackSide); /* 描的線先藏起來：好幾層疊著就不透了 */ q.transparent = on || see; q.opacity = on ? light : 1; q.depthWrite = !on && deep; q.needsUpdate = true; }); st.kick(); };
+}
 export function playHang({ st, view, g, snd = () => {} }) {
   const m = g.userData.m, { frame, ropes, shade, high } = m; let down = false, red = "";
   const edge = (fill, line) => texOf(canvasOf(256, 256, c => { c.fillStyle = fill; c.fillRect(6, 6, 244, 244); c.lineCap = "round"; [["#1a0505", 16], [line, 9]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.setLineDash(w > 10 ? [] : [22, 17]); c.strokeRect(12, 12, 232, 232); }); })), pics = { red: edge("#c2241a66", "#ff9a5c"), gold: edge("#ffd2571f", "#ffd257") }; // 紅的：要掉了。金的：拉得到，會掉在這裡（dim：用得了，還沒有人站過去）
@@ -47,8 +52,7 @@ export function playHang({ st, view, g, snd = () => {} }) {
   // 吊著的時候很慢地晃，左右不到壹度。影子不動：那是要砸到的地方
   const idle = (t, k) => { if (down || !m.live) return; const a = k * 0.8 * DEG * Math.sin(t * 0.9), b = k * 0.5 * DEG * Math.sin(t * 0.7 + 1); frame.rotation.set(b, 0, a); frame.position.set(a * HIGH, high + 0.075, -b * HIGH); ropes.position.copy(frame.position); ropes.rotation.set(b, 0, a); if (red && red !== "dim") hot.material.opacity = 0.75 + 0.25 * k * Math.sin(t * 5); };
   const rest = on => { down = !!on; red = down ? "" : red; m.live = !down; pose(down ? DROP_SEC : 0); st.kick(); };
-  const mats = new Map(); [frame, ropes].forEach(o => o.traverse(q => { if (q.isMesh && !mats.has(q.material)) mats.set(q.material, [q.material.transparent, q.material.depthWrite]); })); let pale = false;
-  const thin = on => { on = on && !down; if (on === pale) return; pale = on; mats.forEach(([see, deep], q) => { q.visible = !(on && q.side === BackSide); /* 描的線先藏起來：好幾層疊著就不透了 */ q.transparent = on || see; q.opacity = on ? 0.58 : 1; q.depthWrite = !on && deep; q.needsUpdate = true; }); st.kick(); };
+  const pale = paler(st, [frame, ropes]), thin = on => pale(on && !down);
   view.alive.add(idle); rest(false);
   return {
     rest, thin, warn(how) { red = down ? "" : how === true ? "red" : how || ""; hot.visible = !!red; const pic = pics[red === "dim" ? "gold" : red]; if (red && hot.material.map !== pic) { hot.material.map = pic; hot.material.needsUpdate = true; } hot.material.opacity = red === "dim" ? 0.5 : 1; st.kick(); },
@@ -68,15 +72,15 @@ export function playHang({ st, view, g, snd = () => {} }) {
 export const SHELF = { sec: 0.45, late: 0.12, spill: 0.28 }; // 壹座倒下來、下壹座晚多久開始、書撒到下壹格
 export const leanAt = t => clamp(t) ** 2.4; // 先慢後快
 export function playShelf({ st, view, g, snd = () => {} }) {
-  const m = g.userData.m, room = g.parent, chips = m.wedge.children.map(o => ({ o, p: o.position.clone() })); let down = false;
+  const m = g.userData.m, room = g.parent, chips = m.wedge.children.map(o => ({ o, p: o.position.clone() })); let down = false; const pale = paler(st, [g], 0.5), thin = on => pale(on && !down);
   const home = () => chips.forEach(({ o, p }) => { o.position.copy(p); o.rotation.set(0, 0, 0); });
   // 兩塊紅木楔往前面兩邊彈出去，掉到地上就不見
   const kick = () => st.run(0.42, (e, t) => { m.wedge.visible = t < 1; chips.forEach(({ o, p }, i) => { const q = i ? 1 : -1; o.position.set(p.x + q * 0.55 * t, Math.max(0.05, p.y + 1.5 * t - 2.1 * t * t), p.z + 0.5 * t); o.rotation.set(t * 7, 0, -q * t * 9); }); }, linear).then(home);
   return {
-    rest(on, dir) { down = !!on; m.set(down ? 1 : 0, dir); st.kick(); },
+    thin, rest(on, dir) { down = !!on; if (down) pale(false); m.set(down ? 1 : 0, dir); st.kick(); },
     // dir：[左右, 前後]。books：倒出來的書（makeBooks），照遠近排好、已經放在它要去的那格
     async fall(dir, { books = [], hit = () => {} } = {}) {
-      if (down) return; down = true; snd("box-lock"); const out = kick(), [x, z] = dir; books.forEach(b => { b.visible = false; });
+      if (down) return; down = true; pale(false); snd("box-lock"); const out = kick(), [x, z] = dir; books.forEach(b => { b.visible = false; });
       await st.run(SHELF.sec, (e, t) => { const fly = m.wedge.visible; m.set(leanAt(t), dir); m.wedge.visible = fly; }, linear);
       m.set(1, dir); snd("fall"); hit(); const near = g.position.clone().add(new Vector3(x, 0, z)), jobs = [out, view.shake(0.1, 0.28)];
       for (const q of [-1, 0, 1]) jobs.push(view.burst(room.localToWorld(new Vector3(near.x + x * 0.4 + z * q * 0.4, 0.1, near.z + z * 0.4 + x * q * 0.4)), { n: 9, color: q ? "#cdb893" : "#a5713f", up: 1.5, speed: 1.3, size: 0.2, sec: 0.6 }));
