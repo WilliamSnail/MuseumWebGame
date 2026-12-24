@@ -148,6 +148,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     }
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
     if (screen === "jobpick") { P.job = null; P.perk = null; P.flaw = null; go("lobby", {}, { action: false }); setTimeout(() => pickJob(), 200); return; }
+    if (screen === "darkroom") P.dark = true; // 燈真的熄了，門、光圈才在對的位置（12-24）
     applyBodyState();
     if (screen === "title") { setP(null); go("title", {}, { action: false }); return; }
     if (screen === "titlehover") { setP(null); go("title", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".t-actions .btn")].pop().dispatchEvent(new MouseEvent("mouseenter")), 300); return; }

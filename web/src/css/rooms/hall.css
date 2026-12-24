@@ -151,3 +151,4 @@ body[data-screen="hall"] .sy-pill-x { display: none; } @media (max-width: 999px)
   .xh-shelf.more .strip-filters { display: grid; grid-template-columns: 1.25fr repeat(5, minmax(0, 1fr)); flex: 1 1 100%; margin-right: -84px; } .xh-shelf.more .strip-filter { min-width: 0; width: 100%; padding: 0 4px; font-size: var(--type-small); } .xh-shelf.more .strip-count { grid-column: 1 / -1; } .xh-shelf.more .strip-hint { display: none; }
 }
 @media (max-width: 420px) { .xh-tiles button { padding-inline: 6px; gap: 0 4px; } .xh-tiles b { white-space: nowrap; font-size: var(--type-small); letter-spacing: 0; } } /* 「牆上的畫」四個字不折行 */
+@media (max-width: 420px) { .xh-pick:not([hidden]) { flex-wrap: wrap; gap: 4px 6px; padding: 4px 6px 5px; } .xh-pick b { flex: 1 1 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .xh-pick .xh-pb { flex: 1 1 0; justify-content: center; } } /* 名字自己壹行，不擠成四行 */
