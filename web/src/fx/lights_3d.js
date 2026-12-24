@@ -52,8 +52,8 @@ export async function lightsPlay(wall, peds, flagEl, { lamp: click = () => {}, f
     uniforms: { size: { value: new Vector2(W, H) }, L: { value: spots.map(s => new Vector4(s.x, s.y, s.floor, s.half)) }, on: { value: spots.map(() => 0) }, F: { value: new Vector4(fl.x, fl.y, fl.w / 2, fl.h / 2) }, flag: { value: 0 }, dark: { value: 0 }, time: { value: 0 } } });
   const veil = new Mesh(new PlaneGeometry(W, H), sheet); veil.position.set(W / 2, -H / 2, 0); veil.renderOrder = -1; scene.add(veil); const u = sheet.uniforms;
   const dot = dotTex(), lamps = spots.map(s => { const l = lamp(), halo = glow(new PlaneGeometry(1, 1), dot, "#ffdf9a"); l.g.scale.setScalar(s.r); halo.position.set(s.x, -s.y - s.r * 0.1, s.r); scene.add(l.g, halo); return { ...l, halo }; });
-  const rows = new Map(); spots.forEach(s => { const k = Math.round(s.y); rows.set(k, [...(rows.get(k) || []), s]); }); // 展台排成幾排就幾根銅軌
-  const rails = [...rows.values()].map(l => { const r = l[0].r, a = l[0].x - r * 2.2, b = l[l.length - 1].x + r * 2.2, m = new Mesh(new CylinderGeometry(r * 0.13, r * 0.13, b - a, 12), mat("brass")); m.rotation.z = Math.PI / 2; m.position.x = (a + b) / 2; scene.add(m); return { m, y: -l[0].y + Math.cos(TILT) * ROD * r, z: Math.sin(TILT) * ROD * r, s: l[0] }; });
+  const rows = new Map(); spots.forEach(s => { const k = Math.round(s.y); rows.set(k, [...(rows.get(k) || []), s]); }); // 展台排成幾排就幾根銅軌；會壓到大旗的字就不畫（手機）
+  const rails = [...rows.values()].filter(l => Math.abs(l[0].y - Math.cos(TILT) * ROD * l[0].r - fl.y) > fl.h / 2 + 2 || l.every(s => Math.abs(s.x - fl.x) > fl.w / 2)).map(l => { const r = l[0].r, a = l[0].x - r * 2.2, b = l[l.length - 1].x + r * 2.2, m = new Mesh(new CylinderGeometry(r * 0.13, r * 0.13, b - a, 12), mat("brass")); m.rotation.z = Math.PI / 2; m.position.x = (a + b) / 2; scene.add(m); return { m, y: -l[0].y + Math.cos(TILT) * ROD * r, z: Math.sin(TILT) * ROD * r, s: l[0] }; });
   const dots = sparks(DOTS); scene.add(dots.mesh);
   const sec = lightsSec(n), step = lampStep(n), big = DIM + n * step; let lit = 0, rang = false;
   const pose = t => { // t 是第幾秒
