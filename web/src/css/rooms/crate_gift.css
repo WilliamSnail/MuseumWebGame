@@ -1,4 +1,4 @@
-/* 限時活動「壹起下去」送的東西（決定 0235；crate_gift.js）：結果卡上那壹塊、找人出發那頁的壹行 */
+/* 限時活動「壹起下去」送的東西（決定 0236；crate_gift.js）：結果卡上那壹塊、找人出發那頁的壹行 */
 .crate-gift { margin: 10px 0 2px; padding: 8px; border: 2px solid #c79a45; border-radius: 8px; background: #fff6dfb3; color: #3a220e; font-family: var(--crate-sans); }
 .crate-card .crate-gift-who { margin: 0 0 6px; font: 400 var(--type-small)/1.4 var(--crate-sans); text-align: center; overflow-wrap: anywhere; } .crate-gift-who b { margin-right: 6px; color: #7a4d1c; }
 .crate-gift-sum { display: grid; grid-template-columns: 1.6fr 1fr; gap: 6px; } .crate-gift-sum > span { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 2px 6px; border: 1px solid #d8b987; border-radius: 6px; background: #fffaf0; white-space: nowrap; }

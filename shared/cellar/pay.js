@@ -66,7 +66,7 @@ export function crateOwe(P) {
 function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; p.chest = false; p.rest = false; p.item = false; p.lent = false; p.hat = false; } return p; }
 // 造帽子的素材（決定 0231；還沒打開什麼都不給）：mats 是 [{ id, n, why: "win"｜"chest" }]
 const payHat = (P, out, why) => { const g = hatGive(P, why); if (g) out.mats.push(Object.assign(g, { why })); };
-// 限時活動 coopBoost（決定 0235）：活動裡出發、跟真人壹起走完。壹場活動壹個人壹次，拿過的只寫跟誰走完。跟平常「有人壹起」那份分開，白天走過了也有
+// 限時活動 coopBoost（決定 0236）：活動裡出發、跟真人壹起走完。壹場活動壹個人壹次，拿過的只寫跟誰走完。跟平常「有人壹起」那份分開，白天走過了也有
 function payGift(P, ev, r) {
   const B = NUM.events.coopBoost, crew = r.crew || [], G = pyPart(P.cellar, "gift", {}), seen = pyPart(G, "seen", []), out = { crew, again: seen.includes(ev.id), insp: 0, chips: 0, run: r.id || "", until: ev.until || 0 };
   if (out.again) return out; seen.push(ev.id); if (seen.length > 12) seen.splice(0, seen.length - 12);

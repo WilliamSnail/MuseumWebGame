@@ -1,4 +1,4 @@
-// 自己挑幾份東西（決定 0235，shared/cellar/treat.js）、限時活動「壹起下去」給什麼（pay.js 的 payGift）、籌碼（find.js 的 casCoopGift）：不會多拿、不會少拿、滿了不能挑。數字讀 NUM
+// 自己挑幾份東西（決定 0236，shared/cellar/treat.js）、限時活動「壹起下去」給什麼（pay.js 的 payGift）、籌碼（find.js 的 casCoopGift）：不會多拿、不會少拿、滿了不能挑。數字讀 NUM
 const assert = require("assert");
 const G = require("../load_shared.cjs").load(), B = G.NUM.events.coopBoost, KEEP = G.NUM.cellarBoard.item.keep, JS = x => JSON.parse(JSON.stringify(x)), F = G.SCENE_FLOORS;
 let pass = 0, fail = 0;

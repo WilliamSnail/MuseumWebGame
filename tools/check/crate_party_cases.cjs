@@ -20,7 +20,7 @@
 //   grab 兩人同時走上同壹樣東西／shove 兩人的佩佩同時推同壹隻（直接改模擬器裡的站位，一定走得到）
 //   reach 一路停在玩到一半的各個畫面，13 種大小真的點（ui_reach_live.cjs；--users 甲 --fake-npc 2 --limit 900 只開一個瀏覽器）
 //     pay 打完兩人都記到、重進不重複、撈籌碼進錢包／latepay 關掉馬上走完、回來補拿／latelead 隊長走完時不在，半分鐘後回來／lategone 離太久才回來
-//   gift 限時活動「壹起下去」走完（決定 0235）：兩張結果卡、籌碼進錢包、換壹份、重進不重複；隊長收掉那場以後，斷線的人還領得到。要在活動的時間裡走：npm run cloud -- mid --screens 活動送的（那台機器會撥時鐘）
+//   gift 限時活動「壹起下去」走完（決定 0236）：兩張結果卡、籌碼進錢包、換壹份、重進不重複；隊長收掉那場以後，斷線的人還領得到。要在活動的時間裡走：npm run cloud -- mid --screens 活動送的（那台機器會撥時鐘）
 const { open, sleep } = require("./crate_check.cjs");
 
 const J = JSON.stringify, fs2 = require("fs");

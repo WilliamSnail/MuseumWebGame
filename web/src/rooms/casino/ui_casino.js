@@ -891,7 +891,7 @@ ADDONS.cellarDive = scene => {
   try { if (!scene || !P || isFree(P) || !UI.net || !NET.loggedIn) return null; return Promise.resolve(NET.call("casino", { act: "cellarDive", scene: String(scene) })).then(r => { if (!r || !r.ok || !(r.found > 0)) return null; if (typeof r.chips === "number") setChips(r.chips); const l = CAS_FIND_TEXT.dive; return { found: r.found, line: l[(r.t | 0) % l.length] }; }).catch(() => null); }
   catch (e) { return null; }
 };
-// 限時活動「壹起下去」走完的籌碼（決定 0235）：只跟伺服器說是哪壹場，有沒有份它自己查。回 { found }；拿過了回 { found: 0 }；沒連上、伺服器還找不到那壹場回 null（下次再問）
+// 限時活動「壹起下去」走完的籌碼（決定 0236）：只跟伺服器說是哪壹場，有沒有份它自己查。回 { found }；拿過了回 { found: 0 }；沒連上、伺服器還找不到那壹場回 null（下次再問）
 ADDONS.coopGift = run => {
   try { if (!run || !P || isFree(P) || !UI.net || !NET.loggedIn) return null; return Promise.resolve(NET.call("casino", { act: "coopGift", run: String(run) })).then(r => { if (!r || !(r.ok || r.dup)) return null; if (typeof r.chips === "number") setChips(r.chips); return { found: r.found || 0 }; }).catch(() => null); }
   catch (e) { return null; }

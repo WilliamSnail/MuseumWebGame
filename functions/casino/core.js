@@ -662,7 +662,7 @@ export const casino = onCall(async req => {
       const r = casCellarDive(ctx.w, ctx.house, sc, ctx.day, undefined, eventLive(eventsFromWeeks(EVENT_WEEKS), "cellarChips", ctx.t));
       return r.ok ? { ok: true, found: r.found, bonus: r.bonus || 0, t: r.t == null ? null : r.t, chips: ctx.w.chips } : no(r);
     });
-    // 限時活動「壹起下去」的籌碼（決定 0235）：畫面只給場次編號；是不是活動裡出發、兩個以上真人走完、有沒有你，伺服器查那壹隊的紀錄
+    // 限時活動「壹起下去」的籌碼（決定 0236）：畫面只給場次編號；是不是活動裡出發、兩個以上真人走完、有沒有你，伺服器查那壹隊的紀錄
     case "coopGift": {
       const ev = await giftEvent(me.uid, d.run); if (!ev) return no({ reason: "這壹場沒有活動的籌碼" });
       return play(req, me, {}, ctx => { const r = casCoopGift(ctx.w, ctx.house, ev); return r.ok ? { ok: true, found: r.found, chips: ctx.w.chips } : Object.assign(no(r), { dup: !!r.dup }); });

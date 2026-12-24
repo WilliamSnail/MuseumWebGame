@@ -63,7 +63,7 @@ export function casCellarFind(w, house, roomId, day, rnd = RNG, boost = null) {
   w.st.chipsMax = Math.max(cfNum(w.st.chipsMax), w.chips);
   return { ok: true, found, t, bonus };
 }
-// 限時活動「壹起下去」的籌碼（決定 0235）：壹場活動壹個人壹次，莊家出。有沒有走完、是不是活動裡出發，叫的人先查好（functions/coop/gift.js），這裡只管給過了沒
+// 限時活動「壹起下去」的籌碼（決定 0236）：壹場活動壹個人壹次，莊家出。有沒有走完、是不是活動裡出發，叫的人先查好（functions/coop/gift.js），這裡只管給過了沒
 //   ev：那場活動（events.js 整理過的，看 date）。錢包記 w.coopGift ＝ 最後拿過的是哪壹天的活動；活動壹天最多壹場，補領比較舊的不給
 export function casCoopGift(w, house, ev) {
   const n = Math.floor(cfNum((NUM.events.coopBoost || {}).chips)); if (!(n > 0) || !ev || ev.kind !== "coopBoost" || !ev.date) return { ok: false, reason: "沒有這場活動" };

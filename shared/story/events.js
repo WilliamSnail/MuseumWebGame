@@ -5,7 +5,7 @@
 //  活動寫在每週內容裡：content/weeks/<週>/week.json 的 events（格式 content/README.md 第二節）：
 //    { "id": "double11", "kind": "coopBoost", "date": "2026-11-11", "from": "20:00", "to": "23:30", "title": "…", "words": "…" }
 //    時間都是台灣時間；不跨 05:00（一天從 05:00 換日）；date 在這週之內。
-//  種類（EVENT_KINDS）：coopBoost 跟館友一起走完地下，多給籌碼、靈感，再自己挑幾份東西（決定 0235）；trialBoost 試煉房間的技能成長變多。
+//  種類（EVENT_KINDS）：coopBoost 跟館友一起走完地下，多給籌碼、靈感，再自己挑幾份東西（決定 0236）；trialBoost 試煉房間的技能成長變多。
 //    加新種類：EVENT_KINDS 多一列、NUM.events 多數字、用到的地方多一個判斷；tools/content/day/week_check.cjs 自動認得。
 //  誰說了算：
 //    地下（coopBoost）：看出發那一刻，不看走完（翊文 12-24）。時間是伺服器的，寫在這場的編號裡（shared/cellar/board_party.js 的 bpRunAt），走完結算的時候拿來查（web/src/rooms/cellar/crate_ui.js 的 settleOf）。斷線隔天才補算的也對。
@@ -152,7 +152,7 @@ export function eventEffect(ev) {
   if (ev && ev.kind === "cellarChips") return cellarChipsText();
   return "";
 }
-// 壹起下去的活動給什麼（決定 0235）：寫實際的數字，不寫幾倍。帽子還沒打開的時候給舊畫布（shared/cellar/treat.js 的 treatMat）
+// 壹起下去的活動給什麼（決定 0236）：寫實際的數字，不寫幾倍。帽子還沒打開的時候給舊畫布（shared/cellar/treat.js 的 treatMat）
 export function coopBoostText() {
   const c = NUM.events.coopBoost, p = c.picks.filter(n => n > 0), span = (a, b) => (a === b ? String(a) : `${a}～${b}`);
   return `找朋友壹起下去走完：籌碼 ${evNum(c.chips / 10000)} 萬、靈感多 ${span(c.mate, c.mate * c.mateMax)}，再自己挑 ${span(Math.min(...p), Math.max(...p))} 份（${NUM.hats.open ? "帽布" : "舊畫布"}、熱可可…）`;

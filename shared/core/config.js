@@ -437,7 +437,7 @@ export const NUM = {
   },
   // 第 4 版（11-09，決定 0041）：限時活動（規則 shared/story/events.js，內容寫在 content/weeks/<週>/week.json 的 events）。數字都等翊文看
   events: {
-    // 跟館友一起走完地下（翊文 12-24「照這張表做」，決定 0235）。一場活動一個人一次；picks 照走完時有幾個真人（第 0 格沒有用）
+    // 跟館友一起走完地下（翊文 12-24「照這張表做」，決定 0236）。一場活動一個人一次；picks 照走完時有幾個真人（第 0 格沒有用）
     //   chips 籌碼（伺服器給，莊家出）；mate 每多一個人多幾點靈感，最多算 mateMax 個；picks 自己挑幾份；cloth 帽布最多挑幾份；insp 一份靈感幾點。mult、extraTurns 是舊合作的，現在沒有畫面用到
     coopBoost: { chips: 300000, mate: 1, mateMax: 3, picks: [0, 0, 2, 3, 3], cloth: 2, insp: 2, mult: 1.5, extraTurns: 1 },
     casinoBoost: { extraPacks: 1 },          // 賭場：活動時間內，第一次進賭場多 1 包免費大禮包（每場活動每人一次；等翊文）
