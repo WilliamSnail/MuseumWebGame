@@ -216,6 +216,8 @@ function main() {
     if (old.draft && run(gh(), ["pr", "ready", String(n), "--repo", REPO], { ok: true }).status !== 0) { const was = n; api(["-X", "PATCH", `repos/${REPO}/pulls/${n}`, "-f", "state=closed"]); n = api(["-X", "POST", `repos/${REPO}/pulls`, "-f", `title=${o.title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=${prBody(body, signLine({ who: who.who, session, ai }))}`, "--jq", ".number"]).out; console.log(`PR ${was} 是草稿、這裡轉不動，換成 PR ${n}`); sleep(15000); }
   }
 
+  { const t = require("../dev/team.cjs").syncNow(); if (t) console.log(t); } // PR 開了：Issue 狀態對一次（12-24）
+
   // 等 CI：看 PR 最新那個 commit 的 check runs，全部跑完才算；有壹個不是 success／skipped／neutral 就是沒過
   const waitCi = () => {
     say(`等 PR ${n} 的 CI`);
