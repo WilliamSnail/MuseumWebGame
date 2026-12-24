@@ -309,12 +309,27 @@ async function houseLedger(db) {
     const players2 = tot("chips") + tot("bank") + tot("margin") + tot("hold"), bank2 = nz(h.bankroll) + nz(h.budget) + nz(h.sea) + nz(h.museum) + nz(h.gov) + nz(h.world) + nz(h.ext) + nz(h.gb && h.gb.cash);
     console.log(`打牌中（還在牌桌上的錢）：21 點打到一半的注 ${fmt(bj)}（${rs.filter(r => r && r.state === "playing").length} 局）＋ 德州撲克桌上的籌碼 ${fmt(hd)}（${hds.length} 桌）；含打牌中的全館合計：${fmt(bank2 + players2 + bj + hd)}（上面那行不含這兩項，所以有人坐在德州桌上時會比平常少，不是錢不見了）`);
   }
+  await artCounts(db, h);
   rows.forEach((r, i) => {
     console.log(`  #${i + 1}　籌碼 ${fmt(r.chips)}　沒還的借款 ${fmt(r.loan)}　借款額度 ${fmt(r.limit)}` + (r.bank || r.margin || r.hold ? `　存款 ${fmt(r.bank)}　保證金 ${fmt(r.margin)}　買單鎖住 ${fmt(r.hold)}` : ""));
     const m = list(r.mint), b = list(r.burn);
     if (m.length) { console.log("    憑空多的："); m.forEach(l => console.log("  " + l)); }
     if (b.length) { console.log("    消失的："); b.forEach(l => console.log("  " + l)); }
   });
+}
+// 特展的畫的總數（12-24，畫要不要改成壹幅壹主）：只印合計，不印是誰、不印畫名。
+//   重複幾份看莊家 house.art.own；每天買幾幅看存檔的 art.buys（只留 14 天；買了又賣回的也算在裡面，淨額看不到的就是這個）。
+//   存檔壹份壹份讀，整批讀進來會超過記憶體。
+async function artCounts(db, h) {
+  const nz = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0), art = (h && h.art) || {}, copies = Object.values(art.own || {}).map(nz).filter(n => n);
+  console.log(`特展的畫（館方賣出、還在館友手上）：${copies.length} 幅不同的，共 ${copies.reduce((a, b) => a + b, 0)} 份；2 份以上 ${copies.filter(n => n > 1).length} 幅，最多 ${copies.reduce((a, b) => Math.max(a, b), 0)} 份；買進價合計 ${nz(art.paid).toLocaleString("en-US")}`);
+  const days = {};
+  for (const ref of await (async c => (c.listDocuments ? c.listDocuments() : []))(db.collection("saves"))) {
+    const snap = await ref.get(); let P = null;
+    try { P = JSON.parse(snap.data().data); } catch (e) { continue; }
+    for (const [d, n] of Object.entries((P && P.art && P.art.buys) || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && nz(n)) { const x = days[d] || (days[d] = { n: 0, people: 0 }); x.n += nz(n); x.people++; }
+  }
+  console.log("每天跟館方買幾幅（最近 14 天；幾位買）：" + (Object.keys(days).sort().slice(-14).map(d => `${d} ${days[d].n} 幅／${days[d].people} 位`).join("、") || "沒有紀錄"));
 }
 // 只讀：壹位館友的投資（11-17 翊文：「能問一下 玩家 YUGA chu投資了多少嗎」）。照名字（members 的 nick，大小寫、空白不計）找錢包，
 //   用銀行畫面同壹套算法（casStockViewAll、casStockLevView）印持股、成本、市值、帳面賺賠、槓桿部位、掛單、累計賣出賺賠和手續費。
