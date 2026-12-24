@@ -63,6 +63,7 @@ export function hatFix(o) {
     h("b", null, pay === "button" ? "用帽扣" + label : label), h("small", null, have[pay] ? `${nm} ${need}，你有 ${have[pay]}` : `${nm} ${need}，你沒有`));
 }
 const PAY = { cloth: ["帽布", "hatCloth"], button: ["帽扣", "hatButton"] };
+export const HAT_USE_CLASP = "帽布不夠，可以改用帽扣修"; // 手作坊、背包都讀這句，不要另外寫壹種說法
 export const hatNoCloth = () => h("p", { class: "hatnote" }, `帽布不夠。去哪裡拿：${HAT_FROM}。`);
 
 // 壹列壹頂。r：{ name, pct, last（只能再用壹次）, again（不夠做新的，但花幾塊帽布還能做最後壹隻）, who（誰戴著；沒有＝在手上）, noFix（鴨舌帽：怎麼再拿到）, onFix(pay), onOff }
@@ -79,7 +80,7 @@ export function hatRows(rows, o) {
         r.noFix ? h("span", { class: "hatnofix" }, "不能修") : r.pct < 100 ? hatFix({ small: true, cost, pay, cloth: o.cloth, button: o.button, onClick: r.onFix }) : null),
       says.length ? h("small", null, says.join("。")) : null);
   };
-  const short = () => (!fixable || pay !== "cloth" || o.cloth >= cost ? null : o.button >= cost ? h("p", { class: "hatnote" }, "帽布不夠，可以改選帽扣。") : o.bag ? h("p", { class: "hatnote" }, "帽布不夠，現在不能修。") : hatNoCloth()); // 放在清單上面：手機不用捲到底才看到
+  const short = () => (!fixable || pay !== "cloth" || o.cloth >= cost ? null : o.button >= cost ? h("p", { class: "hatnote" }, HAT_USE_CLASP + "。") : o.bag ? h("p", { class: "hatnote" }, "帽布不夠，現在不能修。") : hatNoCloth()); // 放在清單上面：手機不用捲到底才看到
   const draw = () => box.replaceChildren(...[fixable && o.button >= cost ? pays() : null, short(), ...rows.map(row)].filter(Boolean));
   draw(); return box;
 }

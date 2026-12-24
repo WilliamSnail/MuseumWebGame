@@ -31,7 +31,7 @@ Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panel
   T("修理用帽布還是帽扣：平常是帽布；帽布不夠才寫用帽扣修好；列表要自己選，選了才換", () => {
     let paid = []; const on = p => paid.push(p), a = H.hatFix({ cloth: 3, button: 3, onClick: on }), b = H.hatFix({ cloth: 0, button: 2, onClick: on }); a.on.click(); b.on.click();
     assert.deepStrictEqual(paid, ["cloth", "button"]); assert.ok(a.text.includes("帽布 1，你有 3") && b.text.includes("用帽扣修好") && b.text.includes("帽扣 1，你有 2"));
-    const r = H.hatRows([{ name: "皇冠", pct: 40, onFix: on }], { cloth: 0, button: 2, make: 50 }); assert.ok("disabled" in r.all("hatfix")[0].at && r.text.includes("可以改選帽扣") && r.text.includes("不到 50%，不能拿來做新的"));
+    const r = H.hatRows([{ name: "皇冠", pct: 40, onFix: on }], { cloth: 0, button: 2, make: 50 }); assert.ok("disabled" in r.all("hatfix")[0].at && r.text.includes(H.HAT_USE_CLASP) && r.text.includes("不到 50%，不能拿來做新的"));
     r.all("hatpay")[0].kids.filter(k => k.tag === "button")[1].on.click(); const f = r.all("hatfix")[0]; assert.ok(!("disabled" in f.at)); f.on.click(); assert.strictEqual(paid[2], "button");
     assert.strictEqual(H.hatRows([{ name: "皇冠", pct: 40 }], { cloth: 3, button: 0 }).all("hatpay").length, 0, "沒有帽扣就不放開關");
   });
