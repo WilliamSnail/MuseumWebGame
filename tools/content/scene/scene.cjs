@@ -116,7 +116,9 @@ const GATE = { stage: { 1: "early", 2: "mid", 3: "mid", 4: "late", 5: "late" }, 
 function judge(G, sc, runs = GATE.runs) {
   const P = require("./scene_play.cjs"), kinds = [...new Set((sc.ways || []).map(w => w.kind))]; if (!kinds.length) return { bad: [], rows: [] };
   const big = (sc.put || []).some(p => p.foe && !p.extra && (G.BD_FOES[p.foe] || {}).big), T = big ? GATE.big : GATE.small, stage = GATE.stage[sc.floor] || "mid";
-  const rows = kinds.map(k => { const t = P.trial(G, sc, k, stage, runs, 1); return { kind: k, win: t.win, rounds: t.rounds, san: t.san }; }), wins = rows.map(r => r.win).sort((x, y) => y - x), bad = [];
+  // 常設場景（r- 開頭）每天換擺法（scDaily），玩家看到的不是檔案裡寫的位置：分 10 天試（12-24：以前只試寫的那一種，數字跟玩家碰到的不一樣）
+  const days = /^r-/.test(sc.id || "") ? Array.from({ length: 10 }, (_, i) => G.scDaily(sc, G.addDays("2027-01-04", i))) : [sc];
+  const rows = kinds.map(k => { const l = days.map(x => P.trial(G, x, k, stage, Math.ceil(runs / days.length), 1)), avg = f => l.reduce((a, t) => a + t[f], 0) / l.length; return { kind: k, win: avg("win"), rounds: avg("rounds"), san: avg("san") }; }), wins = rows.map(r => r.win).sort((x, y) => y - x), bad = [];
   if (wins.filter(w => w >= T.ok).length < Math.min(GATE.two, kinds.length)) bad.push(`太難：過得了的過法不到 ${GATE.two} 種（${rows.map(r => KIND[r.kind] + Math.round(r.win * 100) + "%").join("、")}）。把 hard 調低，或把東西放近壹點`);
   const push = rows.find(r => r.kind === "push");
   if (big ? kinds.length > 1 && wins[wins.length - 1] >= T.easy : push && push.win >= 0.95 && push.rounds < T.easyRounds) bad.push("太簡單：" + (big ? "每壹種過法幾乎都會過" : "推兩下就安靜了") + "。把 hard 調高，或多放壹隻");
