@@ -81,7 +81,7 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
-| `bank/brush.webp` | 320×120 | 金屬的拉絲：橫的細紋，透明底的白色 | 疊在漸層上（background-blend-mode: soft-light）；要金屬卡面直接加 class bank-plate | css/rooms/bank/bank_mark.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
+| `bank/brush.webp` | 320×120 | 金屬的拉絲：橫的細紋，透明底的白色 | 疊在漸層上（background-blend-mode: soft-light）；要金屬卡面直接加 class bank-plate | css/rooms/bank/bank_mark.css、css/rooms/bank/bank_mini.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
 | `cellar_board/crate-side.webp` | 256×256 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | rooms/cellar/board_view.js | kit/wood-fill 加工（12-22） |
 | `cellar_board/frame-wood.webp` | 256×64 | 木箱側面（直木板，上緣一條橫木和銅釘）、箱子外框木頭（橫的，上下金邊）。左右接得起來 | 木箱、櫃子、台子的側面；外框轉 90 度就是直的 | css/rooms/crate.css、css/rooms/crate_home.css、css/rooms/crate_walk.css | kit/wood-fill 加工（12-22） |
 | `cellar_board/litter-4.webp` | 512×512 | 地下 B4 地上泡過水的紙，去背，2×2 格四種：單張、兩張疊、撕角、摺過 | 散在 B4 棋盤的地上（board_view.js 的 litter） | rooms/cellar/board_view.js | tools/assets/cellar_papers.py 畫的（12-22） |
@@ -112,7 +112,7 @@
 | `badges/badge_board.webp`、`badges/badge_casino.webp`、`badges/badge_cellar.webp`、`badges/badge_codex.webp`、`badges/badge_fusion.webp`、`badges/badge_gallery.webp`、`badges/badge_lobby.webp`、`badges/badge_office.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js | 12-11 加（館友證放九枚廳徽章） |
 | `badges/badge_hall.webp` | 256×256 | 館友證的九枚廳徽章（每個廳一枚） | 館友證、任何要代表一個廳的小章 | panels/ui_pass.js、rooms/hall/hall_visit.js | 12-11 加（館友證放九枚廳徽章） |
 | `bank/door.svg`、`bank/mark.svg`、`bank/word.svg` |  | Yuga Bot 銀行的標誌（金庫門）：mark 整張、icon 縮小用、word 行名、door 卡片上刻的門 | 銀行的標題、等資料的畫面、金屬卡面；公告、宣傳圖也可以用 mark | css/rooms/bank/bank_mark.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
-| `bank/icon.svg` |  | Yuga Bot 銀行的標誌（金庫門）：mark 整張、icon 縮小用、word 行名、door 卡片上刻的門 | 銀行的標題、等資料的畫面、金屬卡面；公告、宣傳圖也可以用 mark | css/rooms/bank/bank_nav.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
+| `bank/icon.svg` |  | Yuga Bot 銀行的標誌（金庫門）：mark 整張、icon 縮小用、word 行名、door 卡片上刻的門 | 銀行的標題、等資料的畫面、金屬卡面；公告、宣傳圖也可以用 mark | css/rooms/bank/bank_mini.css、css/rooms/bank/bank_nav.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
 | `casino/hamachi-mark-tall.webp`、`casino/hamachi-mark.webp` | 1120×860、2048×464 | Hamachi Casino 的金色標誌，透明底（橫的 2048×464；tall 是直的 1120×860） | 公告、宣傳圖、招牌；放深色底，淺色底會看不清楚。遊戲畫面直接用 casino_mark.js 的 markEl 畫，不要讀這張 | （還沒接） | 程式畫的：tools/assets/casino_mark.cjs（12-23），要改改 casino_mark.js |
 | `cellar_board/act-hat.webp` | 448×112 | 帽子給的招的動作圖示。一張 4 格，每格 112：1「放燈」2「再動壹次」3「丟瓜子」4「真的嗎」；跟 act 同一套框，深藍底＝一個人做的 | 戴燈籠帽、蝴蝶結、瓜子項鍊、這是真的嗎帽時的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 美術統籌用 SVG 畫的（12-23） |
 | `cellar_board/act.webp` | 1680×112 | 地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的 | 任何同樣動作的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 3、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；1、5、11、12、13 是 SVG 重畫的（扶起用遊戲裡佩佩的造型）；其他用原圖的手、紙箱和 SVG 拼（12-22） |
