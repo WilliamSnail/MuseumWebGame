@@ -38,6 +38,11 @@ TB("cellar-status：九頂帽子每個身分都看、一人算一次；借佩佩
   const bad = await run(() => lentRead({ getAccessToken: async () => ({ access_token: "k" }) }, async (u, o) => { assert.ok(/\/traces\/lent\.json$/.test(u) && !u.includes("k=") && o.headers.Authorization === "Bearer k"); return { ok: false, status: 401 }; }));
   assert.ok(/借佩佩：讀不到（回 401）/.test(bad), bad); process.exitCode = code;
 });
+T("cellar-status 的帽子：只數帽子的那幾種狀態，壞掉的、沒有欄位的存檔不會出錯", () => {
+  const { hatUseLines } = require("../../tools/fb/cellar_status.cjs"), sv = (hats, bag) => ({ nick: "阿福", profiles: { challenge: { hats, story: { bag } } } });
+  const l = hatUseLines([sv({ v: 1, gift: 2, list: [{ id: 1, hat: "巫師帽", d: 100, on: null }, { id: 2, hat: "巫師帽", d: 50, on: "a|b" }] }, { "hm:帽布": 3 }), sv({ v: 1, list: [{ id: 1, hat: "神山帽", d: 0, on: "c" }, { id: 2, hat: "神山帽", d: 1, on: null, last: 1 }] }, { "hm:帽扣": 1, "hm:帽布": 0 }), sv({ list: "壞" }), {}, null]);
+  assert.deepStrictEqual(l, ["帽子：打開以後進來過 2 人（說明卡還沒看完的 1 人）｜現在記著 4 頂（戴著的 2）", "帽子用過的：2 人、3 頂，壞了的 1 人、1 頂，剩最後一次的 1 頂", "手上的帽布 1 人、3 塊，帽扣 1 人、1 個"]); assert.ok(!/阿福/.test(l.join()));
+});
 T("多印的幾樣：外匯照最後匯率成交、拍賣收過幾場、拚經濟的卡；不印名字、畫名", () => {
   const { auctionLines, chunk, econCardLines, quietLines } = require("../../tools/fb/more_lines.cjs"), day = 86400000, now = 100 * day;
   assert.deepStrictEqual(chunk({ a: 1, b: null, c: { x: 2 } }, 2), ["    a 1　b null", '    c {"x":2}']); assert.deepStrictEqual(chunk(null), ["    （沒有）"]);
