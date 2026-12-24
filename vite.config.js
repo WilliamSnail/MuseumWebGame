@@ -16,6 +16,9 @@ const noticesPlugin = { name: "notices-data", buildStart() { buildNotices(); }, 
 export default defineConfig({
   plugins: [noticesPlugin, webIdlePlugin(here)],
   root: "web",
+  // 套件的暫存放在自己的資料夾。預設在 node_modules/.vite，可是工作副本的 node_modules 都連到 main 同一份：
+  //   vite 開起來看到「不是這個資料夾做的」就整個刪掉重做，別人正在開的頁面就會少檔、整頁白（12-24 量到 1.3 秒）
+  cacheDir: here + ".vite",
   // 設定頁顯示的版本號（version.json，用 npm run version:bump 換）
   define: { __APP_VERSION__: JSON.stringify(version) },
   server: {
