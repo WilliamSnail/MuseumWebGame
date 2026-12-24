@@ -86,3 +86,5 @@
 /* 貨幣對前面的小國旗（bank_fx_flags.js，翊文 12-04） */
 .bank-fx-flags { display: inline-flex; gap: 2px; flex: none; }
 .bank-fx-flag { display: block; width: 22px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+/* 手機：「平倉（下壹分鐘成交）」不折行，旁邊的「改停損停利」就不會跟著變高（12-24） */
+@media (max-width: 760px) and (orientation: portrait) { .bank-onescreen .bank-fx.phone .bank-fx-acts .bank-btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; letter-spacing: 0; white-space: nowrap; font-size: var(--type-small); } }
