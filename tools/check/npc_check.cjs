@@ -73,7 +73,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     if (new Set(a).size !== a.length) E(w, "喜好有重複");
   };
 
-  const ids = new Set(), names = new Set(), perDays = new Map(), PFX = { visitor: "v-", client: "c-", trace: "t-" };
+  const ids = new Set(), names = new Set(), perDays = new Map(), saves = new Map(), PFX = { visitor: "v-", client: "c-", trace: "t-" };
   npcs.forEach((n, i) => {
     const id = isObj(n) && typeof n.id === "string" ? n.id : "", w = `content/npc/${isObj(n) && n.__file || "第 " + (i + 1) + " 筆"}`;
     if (!isObj(n)) { E(w, "要是物件"); return; }
@@ -124,7 +124,10 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       });
       if (Number.isInteger(b.perDay) && Number.isInteger(b.max) && b.max > b.perDay) E(bw, "max（單筆）不能比 perDay（壹天）多");
       if (!trace && Number.isInteger(b.perDay)) { if (perDays.has(b.perDay)) E(bw, `perDay ${b.perDay} 跟「${perDays.get(b.perDay)}」壹樣（每個 NPC 能拿的數目要不壹樣）`); else perDays.set(b.perDay, n.name); }
-      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].includes(k)) E(bw, `不認得「${k}」`); });
+      // 週薪和存款（決定 0240）：來館的人都要寫；存款每個人不壹樣（沒有存款的寫 0）
+      if (!trace) [["week", "每週收入", 200000], ["save", "存款", 300000000]].forEach(([k, label, hi]) => { if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > hi) E(bw, `${k}（${label}）要是 0～${hi} 的整數`); });
+      if (!trace && b.save > 0) { if (saves.has(b.save)) E(bw, `save ${b.save} 跟「${saves.get(b.save)}」壹樣（每個人的存款要不壹樣）`); else saves.set(b.save, n.name); }
+      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].concat(trace ? [] : ["week", "save"]).includes(k)) E(bw, `不認得「${k}」`); });
     }
 
     // 待得久的常客（可以不寫）：daily 每天一定來（route 寫了的地方都去）、mul 每站待的時間乘幾倍
@@ -135,7 +138,10 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else {
         if (typeof s.daily !== "boolean") E(sw, "daily 要是 true 或 false");
         if (!(Number.isFinite(s.mul) && s.mul >= 1 && s.mul <= 3)) E(sw, "mul 要是 1～3 的數字");
-        Object.keys(s).forEach(k => { if (!["daily", "mul"].includes(k)) E(sw, `不認得「${k}」`); });
+        const hours = f => Array.isArray(f) && f.length === 2 && f.every(Number.isInteger) && f[0] >= 5 && f[1] <= 29 && f[0] <= f[1]; // 鐘點；凌晨寫 24～29
+        if (s.from !== undefined && !hours(s.from)) E(sw, "from 要是 [幾點, 幾點]（5～29）");
+        if (s.early !== undefined && !(isObj(s.early) && Number.isInteger(s.early.oneIn) && s.early.oneIn >= 2 && hours(s.early.from))) E(sw, "early 要是 { oneIn: 2 以上, from: [幾點, 幾點] }");
+        Object.keys(s).forEach(k => { if (!["daily", "mul", "from", "early"].includes(k)) E(sw, `不認得「${k}」`); });
       }
     }
 
