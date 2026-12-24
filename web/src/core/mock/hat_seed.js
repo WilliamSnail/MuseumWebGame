@@ -26,12 +26,12 @@ export function seedHats(P, kind) {
   ["紳士帽", "漁夫帽"].forEach(n => { P.hats.list = P.hats.list.filter(x => x.hat !== n || x.on); delete P.limited.stock[n]; }); // 手上沒有的
 }
 
-// #crate:hatpick、:hathome：帶三隻，帽子剩 85%、20%、壞了
-export function seedCrew(P) {
+// #crate:hatpick、:hathome：帶三隻，帽子剩 85%、20%、壞了。:hatpick1、:hathome1：第壹隻戴的是九頂的，剩最後壹次
+export function seedCrew(P, once) {
   seedHats(P);
-  const keys = [["生氣", "紅", "巫師帽", 85], ["傷心", "黑", "巫師帽", 20], ["開心", "綠", "皇冠", 0]].map(([m, c, hat, d]) => {
+  const keys = [["生氣", "紅", once ? capItems()[0].opt : "巫師帽", 85], ["傷心", "黑", "巫師帽", 20], ["開心", "綠", "皇冠", 0]].map(([m, c, hat, d]) => {
     const it = finishMake(P, { 稀有度: "稀有", 心情: m, 顏色: c, 帽子: hat, 姿勢: "站著" }, { natural: 30, hat: hatAdd(P, hat).id }), w = P.hats.list.filter(x => x.on === it.key);
-    w.forEach(x => { x.d = d; }); return it.key;
+    w.forEach(x => { x.d = d; if (once && d === 85) { x.d = 1; x.last = 1; } }); return it.key;
   });
   localStorage.setItem("pm4_crate_team", JSON.stringify(keys));
 }

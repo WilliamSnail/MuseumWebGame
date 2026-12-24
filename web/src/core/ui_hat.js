@@ -12,11 +12,12 @@
 //   openHatSwap({ … })            換帽子的視窗（換帽子不收東西，所以不寫花費）
 //  看樣子：#hats（假資料）。
 // ================================================================
+import { NUM } from "../../../shared/core/config.js";
 import { HAT_MATS } from "../../../shared/social/hatcraft.js";
 import { ART } from "./art.js";
 import { $$, btn, cicon, h, snd } from "./ui_dom.js";
 
-export const HAT_LOW = 30; // 這個以下寫「快壞了」。規則併進來以後改讀 NUM
+export const HAT_LOW = NUM.hats.low; // 這個以下寫「快壞了」
 export const HAT_FROM = "簽到、每日任務、地下收藏庫走贏"; // 帽布去哪裡拿
 export const hatState = pct => (pct <= 0 ? "out" : pct <= HAT_LOW ? "low" : "ok");
 export const hatSay = pct => (pct <= 0 ? "壞了" : `${pct}%${pct <= HAT_LOW ? "，快壞了" : ""}`);

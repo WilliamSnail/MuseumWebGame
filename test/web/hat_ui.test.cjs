@@ -12,7 +12,7 @@ let n = 0; const T = (name, f) => { f(); n++; console.log("  ✓ " + name); };
 Promise.all([import("../../web/src/core/ui_hat.js"), import("../../web/src/panels/ui_pass_hats.js"), import("../../web/src/rooms/cellar/crate_got.js")]).then(([H, B, C]) => {
   global.document = doc; // 載完再給假的 document，不然別的檔會以為在瀏覽器裡
   T("吊牌：平常、30% 以下、0%，都有數字或字（不只靠顏色）", () => {
-    assert.deepStrictEqual([100, 31, 30, 1, 0].map(H.hatState), ["ok", "ok", "low", "low", "out"]);
+    assert.deepStrictEqual([100, 31, 30, 1, 0].map(H.hatState), ["ok", "ok", "low", "low", "out"]); assert.strictEqual(H.HAT_LOW, require("../../shared/core/config.js").NUM.hats.low, "快壞了的數字只寫在 config");
     assert.strictEqual(H.hatTag(45).text, "45%"); assert.strictEqual(H.hatTag(30).text, "30%快壞了"); assert.strictEqual(H.hatTag(0).text, "壞了");
     assert.strictEqual(H.hatTag(20, { short: true }).at["aria-label"], "耐久度 20%，快壞了", "只寫數字的時候，念出來還是要有快壞了");
   });
