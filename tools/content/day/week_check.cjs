@@ -142,8 +142,8 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (hit) E(where, `有禁用字「${hit}」（docs/規劃/劇情/每週劇情.md 第三節）`);
     if (/[A-Za-z]/.test(s.replace(/B\d/g, "").replace(/\d+D\d+/g, ""))) E(where, "不要有英文字母（品牌、別人的作品名；樓層寫 B1 可以）");
     [...s.matchAll(/\[\[(.+?)\|(.+?)\]\]/g)].forEach(m => { if (!G.BOOK_ACTION_IDS.includes(m[2])) E(where, `書裡可以點的字，動作「${m[2]}」不存在（只能用 ${G.BOOK_ACTION_IDS.join("、")}）`); });
-    const braces = s.replace(/\{圖鑑格數\}/g, "");
-    if (/[{}]/.test(braces)) E(where, "大括號只能寫 {圖鑑格數}、{petName}（大小寫要一樣）");
+    const braces = s.replace(/\{(圖鑑格數|組合總數)\}/g, "");
+    if (/[{}]/.test(braces)) E(where, "大括號只能寫 {圖鑑格數}（牆上的）、{組合總數}（相乘的）、{petName}（大小寫要一樣）");
   };
   // 幕（12-18，shared/story/scenes.js；格式 content/README.md「幕」）：那天起照順序演，演完記在自己存檔
   const sceneSeen = {};
