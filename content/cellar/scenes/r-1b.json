@@ -18,17 +18,6 @@
    "hot": true
   },
   {
-   "id": "small",
-   "foe": "f1a",
-   "hard": 1,
-   "at": [
-    1,
-    4
-   ],
-   "name": "掉了漆的圖釘盒",
-   "extra": true
-  },
-  {
    "id": "corner",
    "look": "掉下來的壹角",
    "text": "邊緣是撕的，顏色跟海報對得起來。",

@@ -42,57 +42,75 @@ const GEAR0 = (process.env.GEAR || "").split(",").filter(Boolean);
 const SHOP_BUY = ["apron", "abacus"];
 const baseLocked = P => G.CATS.reduce((n, c) => n + G.PEPE_PARTS.find(p => p.name === c).options.filter(o => !o.forbidden && !o.mutant && !o.mix && !o.gift && !o.limited && !o.key && !P.unlocked[c].includes(o.name)).length, 0);
 const LOCKED0 = baseLocked(G.newProfile("challenge"));
-// 帽子素材（規劃 docs/規劃/玩法/帽子素材和換帽子規劃.md，還沒做進遊戲，數字都在這裡試）：HATS=1 開。固定跑 28 天（不管有沒有解完），印每週做幾隻、造幾頂、修幾次、剩多少素材、卡住幾次。
-//   REUSE=1 拿下來重用（做完把帽子拿下來）；RUNS_DAY 一天下幾場地下；VET=1 開局就解開全部帽子（老玩家，上線時每頂送一頂）
-//   每一項都能改：CLOTH＝一頂要幾塊帽布、CLASP＝帽扣、SUB＝沒帽扣時多扣幾塊帽布抵帽扣、FIX＝修一次幾塊帽布、MAKE_WEAR＝做一隻磨幾 %、BIG／SMALL／PASSIVE＝地下磨幾 %、CHANCE＝磨的機會、
-//   USE＝戴著有招的帽子一場會用到的機會（假設，沒量過）、CHEST＝好寶箱機會、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（signin,task,win,chest,week）、HAT_DOLLS＝一週最多幾隻要用帽子的、NINE＝每週花幾塊帽布在九頂的最後一隻、EXTRA＝帽布每週多給幾塊、NOCLASPFIX=1＝帽扣不能修
-const HATS = !!process.env.HATS, REUSE = !!process.env.REUSE, VET = !!process.env.VET, HDAYS = 28;
+// 帽子素材（決定 0231，規劃 docs/規劃/玩法/帽子素材和換帽子規劃.md）：HATS=1 開。直接把 NUM.hats.open 打開、用 shared/social/hatcraft.js 真的函式
+//   （造、修、解開送一頂、舊玩家送帽、做新的磨耗、簽到給帽布），規則改了這裡跟著變。地下是簡化的：隊伍三頂，照 CREW_HAT 的等級和機率磨。
+//   固定跑 WEEKS 週（預設 4）。REUSE=1 做完把帽子拿下來；RUNS_DAY 一天下幾場地下；VET=1 開局解開全部帽子（舊玩家，打開那天每頂送 START 頂）
+//   可改：START＝打開那天每頂送幾頂、CLOTH／CLASP＝造一頂、SUB＝一個帽扣用幾塊帽布抵、MAKE_WEAR、BIG／SMALL／PASSIVE、CHANCE＝磨的機會、USE＝一場用到招的機會（假設）、
+//   OLD＝舊玩家另外解開過幾種限定帽、CHEST、WIN＝地下走贏的機會、NOSOURCE＝不給的來源（task,win,chest,week；簽到用 SIGNIN=0）、HAT_DOLLS＝一週最多幾隻要用帽子、EXTRA＝帽布每週多給、NINE＝每週花幾塊帽布在九頂
+//   沒算：融合（可以選不用自己的帽子）、送人、中途離開（磨的量不會比走完多）。
+const HATS = !!process.env.HATS, REUSE = !!process.env.REUSE, VET = !!process.env.VET, HDAYS = 7 * (+process.env.WEEKS || 4);
 const num = (k, d) => (process.env[k] != null ? +process.env[k] : d);
-const K = { cloth: num("CLOTH", 2), clasp: num("CLASP", 1), sub: num("SUB", 5), fix: num("FIX", 1), make: num("MAKE_WEAR", 30), big: num("BIG", 20), small: num("SMALL", 10), passive: num("PASSIVE", 4), chance: num("CHANCE", 0.5), use: num("USE", 0.7), chest: num("CHEST", 0.45), win: num("WIN", 1), runs: num("RUNS_DAY", 0) };
+const NH = G.NUM.hats;
+if (HATS) {
+  NH.open = true; NH.start = num("START", NH.start); NH.make = num("MAKE_WEAR", NH.make); NH.claspCloth = num("SUB", NH.claspCloth);
+  NH.cost.base = { cloth: num("CLOTH", NH.cost.base.cloth), clasp: num("CLASP", NH.cost.base.clasp) };
+  Object.assign(NH.wear, { big: num("BIG", NH.wear.big), small: num("SMALL", NH.wear.small), always: num("PASSIVE", NH.wear.always) }); NH.wearOdds = num("CHANCE", NH.wearOdds / 100) * 100;
+}
+const K = { make: num("MAKE_WEAR", NH.make), passive: num("PASSIVE", NH.wear.always), chance: num("CHANCE", NH.wearOdds / 100), use: num("USE", 0.7), chest: num("CHEST", 0.45), win: num("WIN", 1), runs: num("RUNS_DAY", 0) };
 const OFF = (process.env.NOSOURCE || "").split(",");
-const FREE_HATS = ["不戴", "棒球帽"], CHEAP = ["巫師帽", "皇冠"];
-const hatTier = h => { const x = G.CREW_HAT[h] || {}; return x.cap || x.tentacle ? "big" : G.HAT_TRICKS.some(k => x[k]) ? "small" : Object.keys(x).length ? "passive" : null; };
+const hatTier = h => { const x = G.CREW_HAT[h] || {}; return x.cap || x.tentacle ? "big" : G.HAT_TRICKS.some(k => x[k]) ? "small" : Object.keys(x).length ? "always" : null; };
+const zeroWeek = () => ({ made: 0, want: 0, stuck: 0, craft: 0, swap: 0, fix: 0, broke: 0, runs: 0, noTeam: 0 });
 function hatState(rng) {
-  const H = { cloth: 0, clasp: 0, hand: [], gifted: new Set(), team: [], week: [], cur: { made: 0, want: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 } };
-  const give = P => { for (const h of P.unlocked.帽子) if (!FREE_HATS.includes(h) && !H.gifted.has(h) && G.CREW_HAT[h]) { H.gifted.add(h); H.hand.push({ h, d: 100 }); } };
-  // 規則一：帽布或帽扣 1 個都能修。帽布用完才改用帽扣（NOCLASPFIX=1 ＝舊算法，只用帽布）
-  const fix = x => { if (H.cloth >= K.fix) H.cloth -= K.fix; else if (!process.env.NOCLASPFIX && H.clasp >= 1) H.clasp -= 1; else return false; x.d = 100; H.cur.fix++; return true; };
-  // 沒帽扣：原本的帽布照扣，帽扣另外用 SUB 塊抵（2＋5＝7）
-  const craft = h => { const c = K.cloth, k = CHEAP.includes(h) ? 0 : K.clasp; if (H.clasp >= k && H.cloth >= c) { H.cloth -= c; H.clasp -= k; } else if (k && H.cloth >= c + K.sub) H.cloth -= c + K.sub; else return null; H.cur.craft++; return { h, d: 100 }; };
-  // 做一隻：回傳 true＝戴得上（該扣的扣好了）
-  H.wear = (P, h) => {
-    give(P);
-    if (FREE_HATS.includes(h) || !G.CREW_HAT[h]) return true;
-    const cap = num("HAT_DOLLS", 0); if (cap && H.cur.want >= cap) return true; // HAT_DOLLS＝一週最多想做幾隻要用帽子的（0 不限）
+  const H = { team: [], week: [], cur: zeroWeek(), day1: null };
+  const bag = P => G.hatHave(P);
+  const spend = (P, key, n) => { const id = G.HAT_MATS[key]; P.story.bag[id] = Math.max(0, P.story.bag[id] - n); };
+  const fixHand = (P, h) => { const x = G.hatsInHand(P, h)[0]; if (!x) return false; const r = G.mendHats(P, [{ id: x.id }], "cloth").ok || G.mendHats(P, [{ id: x.id }], "clasp").ok; if (r) H.cur.fix++; return r; };
+  const craft = (P, h) => { const c = G.hatNeed(P, h); if (!c || !c.ok) return false; const r = G.craftHat(P, h).ok; if (r) { H.cur.craft++; if (c.swap) H.cur.swap++; } return r; };
+  // 做之前：手上有能用的就好；不然先修、再造。回傳 false ＝ 沒帽可用
+  H.ready = (P, h) => {
+    if (!G.isUsedHat(h)) return true;
+    const cap = num("HAT_DOLLS", 0); if (cap && H.cur.want >= cap) return false;
     H.cur.want++;
-    let i = H.hand.findIndex(x => x.h === h && x.d >= K.make);
-    if (i < 0) { const worn = H.hand.findIndex(x => x.h === h); if (worn >= 0 && fix(H.hand[worn])) i = worn; else { const x = craft(h); if (!x) { H.cur.stuck++; return false; } i = H.hand.push(x) - 1; } }
-    H.hand[i].d -= K.make;
-    if (!REUSE) H.hand.splice(i, 1); // 留在頭上
-    return true;
+    if (G.hatFor(P, h) || (fixHand(P, h) && G.hatFor(P, h)) || craft(P, h)) return true;
+    H.cur.stuck++; return false;
   };
+  // 做完：拿下來重用的人把帽子放回手上
+  H.after = (P, key) => { if (!REUSE || !P.hats) return; const x = P.hats.list.find(y => y.on === key); if (x) { x.on = null; P.limited.stock[x.hat] = (P.limited.stock[x.hat] || 0) + 1; } };
+  const fixTeam = (P, x) => { const b = bag(P); if (b.cloth >= NH.mend) spend(P, "cloth", NH.mend); else if (b.clasp >= NH.mendClasp) spend(P, "clasp", NH.mendClasp); else return false; x.d = 100; H.cur.fix++; return true; };
   H.day = (P, day) => {
-    give(P);
-    const add = (src, key, n) => { if (!OFF.includes(src)) H[key] += n; };
-    add("signin", "cloth", 1); add("task", "cloth", 1);
-    const ex = num("EXTRA", 0); H.cloth += Math.floor((day % 7 + 1) * ex / 7) - Math.floor(day % 7 * ex / 7); // EXTRA＝帽布每週多給幾塊（平均攤在七天）
+    if (day === 0) H.first = { want: H.cur.want, stuck: H.cur.stuck };
+    const give = why => { if (!OFF.includes(why)) G.hatGive(P, why); }; // 簽到的那塊 signIn 自己會給
+    give("task");
+    const ex = num("EXTRA", 0), more = Math.floor((day % 7 + 1) * ex / 7) - Math.floor(day % 7 * ex / 7);
+    if (more) { P.story.bag[G.HAT_MATS.cloth] = (P.story.bag[G.HAT_MATS.cloth] || 0) + more; }
     if (K.runs) {
       let won = false, good = false;
       for (let r = 0; r < K.runs; r++) {
-        while (H.team.length < 3) { const own = [...H.gifted].filter(h => !H.team.some(x => x.h === h)); if (!own.length) break; const h = own[Math.floor(rng() * own.length)]; const i = H.hand.findIndex(x => x.h === h); const x = i >= 0 ? H.hand.splice(i, 1)[0] : craft(h); if (!x) break; H.team.push(x); }
-        H.cur.runs++;
+        while (H.team.length < 3) { // 隊伍缺人：從手上挑一頂戴到佩佩頭上，沒有就造
+          const have = [...new Set((P.hats.list || []).filter(x => x.on === null && x.d > 0 && !H.team.some(t => t.h === x.hat)).map(x => x.hat))];
+          let h = have.length ? have[Math.floor(rng() * have.length)] : null;
+          if (!h) { const can = P.unlocked.帽子.filter(n => G.isUsedHat(n) && G.CREW_HAT[n] && !H.team.some(t => t.h === n) && (G.hatNeed(P, n) || {}).ok); if (!can.length) break; h = can[Math.floor(rng() * can.length)]; if (!craft(P, h)) break; }
+          const i = P.hats.list.findIndex(x => x.on === null && x.hat === h), x = P.hats.list.splice(i, 1)[0]; P.limited.stock[h]--; H.team.push({ h, d: x.d });
+        }
+        H.cur.runs++; if (H.team.length < 3) H.cur.noTeam++;
         for (const x of H.team) {
-          if (x.d <= 0 && !fix(x)) { H.cur.broken++; continue; }
+          if (x.d <= 0 && !fixTeam(P, x)) continue;
           const t = hatTier(x.h); if (!t) continue;
-          const tier = t === "passive" ? "passive" : rng() < K.use ? t : null;
-          if (tier && rng() < K.chance) x.d = Math.max(0, x.d - K[tier]);
+          const lv = t === "always" ? "always" : rng() < K.use ? t : null;
+          if (lv && rng() * 100 < NH.wearOdds) { x.d = Math.max(0, x.d - NH.wear[lv]); if (!x.d) H.cur.broke++; }
         }
         if (rng() < K.win) { won = true; if (rng() < K.chest) good = true; }
       }
-      if (won) add("win", "cloth", 1);
-      if (good) add("chest", "clasp", 1);
+      if (won) give("win");
+      if (good) give("chest");
     }
-    if (day % 7 === 6) { H.cloth = Math.max(0, H.cloth - num("NINE", 0)); add("week", "clasp", 1); H.week.push(Object.assign({}, H.cur, { cloth: H.cloth, clasp: H.clasp })); H.cur = { made: 0, want: 0, craft: 0, fix: 0, stuck: 0, runs: 0, broken: 0 }; }
+    if (day % 7 === 6) {
+      const b = bag(P); if (num("NINE", 0)) spend(P, "cloth", Math.min(b.cloth, num("NINE", 0)));
+      give("week");
+      const hats = P.hats.list.filter(x => x.on === null).concat(H.team), m = bag(P);
+      H.week.push(Object.assign(H.cur, { own: hats.length, ready: hats.filter(x => x.d >= NH.make).length, zero: hats.filter(x => x.d <= 0).length, cloth: m.cloth, clasp: m.clasp }));
+      H.cur = zeroWeek();
+    }
   };
   return H;
 }
@@ -145,7 +163,14 @@ function sim(seed) {
   const showToday = () => { if (!SHOW) return; G.syncShow(P, date).forEach(e => { if (e.type === "showDone") { out.shows++; if (e.tier > out.showBest) out.showBest = e.tier; e.gains.forEach(g => { if (g.kind === "insp") INC.show += g.n; }); } }); P.themeShow.pending.length = 0; };
   const signToday = () => { if (!SIGNIN) return; const r = G.signIn(SV, P, date); if (r.ok) r.gains.forEach(g => { if (g.kind === "insp") INC.sign += g.n; if (g.kind === "item" && g.insp) INC.sign += g.insp; }); };
   const hats = HATS ? hatState(rng) : null;
-  if (hats && VET) { G.CATS.forEach(c => G.partOf(c).options.forEach(o => { if (!(o.forbidden || o.mutant || o.mix || o.gift || o.limited || o.key) && !P.unlocked[c].includes(o.name)) P.unlocked[c].push(o.name); })); P.insp += 0; }
+  if (hats && VET) { // 舊玩家：帽子都解開了，打開那天才送
+    G.CATS.forEach(c => G.partOf(c).options.forEach(o => { if (!(o.forbidden || o.mutant || o.mix || o.gift || o.limited || o.key) && !P.unlocked[c].includes(o.name)) P.unlocked[c].push(o.name); }));
+    // OLD=n：舊玩家另外解開過 n 種限定、突變這類帽子（九頂不算）
+    const more = G.partOf("帽子").options.map(o => o.name).filter(h => G.isUsedHat(h) && !G.isCapMat(h) && h !== "觸手帽" && !P.unlocked.帽子.includes(h));
+    for (let i = 0; i < +(process.env.OLD || 0) && more.length; i++) P.unlocked.帽子.push(more.splice(Math.floor(rng() * more.length), 1)[0]);
+    P.hats = { seq: 0, list: [] }; G.hatLoad(P);
+    hats.day1 = P.hats.list.length;
+  }
   signToday();
   const out = { shows: 0, showBest: 0, t4: null, tAll: null, made: 0, legends: 0, epics: 0, perfects: 0, failed: 0, endings: 0, quirks: 0, minSan: 99, days: 1, unlockAt10: null };
   let visitorClock = 0;
@@ -176,7 +201,7 @@ function sim(seed) {
     showToday(); // 擺好就開始算展期（照稀有度排，湊到兩隻傳說級牆上就是「傳說殿堂」）
   };
   const make = pick => {
-    if (hats && !hats.wear(P, pick.帽子)) pick = Object.assign({}, pick, { 帽子: "棒球帽" });
+    if (hats && !hats.ready(P, pick.帽子)) pick = Object.assign({}, pick, { 帽子: "棒球帽" });
     const s = G.startMake(P, pick);
     if (!s.ok) return null;
     spend(COST.make);
@@ -190,7 +215,7 @@ function sim(seed) {
     if (n === 100) { const p = G.pushRoll(P); natural = p.total; pushed = true; if (G.rarityOfRoll(P, natural, natural).failed) san(G.NUM.pushSan, null); }
     const res = G.finishMake(P, pick, { natural, spent, pushed }); res.events.forEach(e => { if (e.type==="badge") INC.badge += e.insp||0; if (e.type==="insp") INC.badge += e.gain; });
     out.made++;
-    if (hats) hats.cur.made++;
+    if (hats) { hats.cur.made++; hats.after(P, res.key || G.keyOf(res.pick)); }
     if (res.failed) out.failed++;
     else if (res.pick.稀有度 === "傳說級稀有") out.legends++;
     else if (res.pick.稀有度 === "超稀有") out.epics++;
@@ -263,11 +288,10 @@ const runs = Array.from({ length: RUNS }, (_, i) => sim(1000 + i));
 const q = (arr, p) => { const a = arr.filter(x => x != null).sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) * p)] : NaN; };
 const f = n => n.toFixed(1);
 if (HATS) {
-  console.log(`帽子素材（${RUNS} 次平均）：一天 ${SESSION / 60} 分鐘、下 ${K.runs} 場${VET ? "、老玩家" : ""}、${REUSE ? "拿下來重用" : "帽子留在頭上"}　|　第幾週：做幾隻／造幾頂／修幾次／卡住／週末剩帽布、帽扣`);
-  for (let w = 0; w < HDAYS / 7; w++) { const m = k => (runs.reduce((a, r) => a + ((r.hats.week[w] || {})[k] || 0), 0) / RUNS).toFixed(1); console.log(`  第${w + 1}週　做 ${m("made")}　造 ${m("craft")}　修 ${m("fix")}　卡住 ${m("stuck")}　剩布 ${m("cloth")}　扣 ${m("clasp")}${K.runs ? "　壞了沒布修 " + m("broken") : ""}`); }
-  const tot = k => (runs.reduce((a, r) => a + r.hats.week.reduce((t, w) => t + (w[k] || 0), 0), 0) / RUNS).toFixed(1);
-  console.log(`  4 週合計　想戴要用的帽子 ${tot("want")}　戴到 ${(tot("want") - tot("stuck")).toFixed(1)}`);
-  console.log(`  4 週合計　做 ${tot("made")}　卡住 ${tot("stuck")}　壞了沒得修 ${tot("broken")}`);
+  const avg = (w, k) => (runs.reduce((a, r) => a + ((r.hats.week[w] || {})[k] || 0), 0) / RUNS).toFixed(1);
+  console.log(`帽子素材（${RUNS} 次）：一天 ${SESSION / 60} 分鐘、下 ${K.runs} 場${VET ? "、舊玩家每頂送 " + NH.start + "（打開那天手上 " + runs[0].hats.day1 + " 頂；第一天想戴 " + runs[0].hats.first.want + "、沒戴到 " + runs[0].hats.first.stuck + "）" : ""}、${REUSE ? "拿下來重用" : "帽子留在頭上"}${K.win < 1 ? "、走贏 " + K.win * 100 + "%" : ""}`);
+  console.log("  週｜做幾隻｜想戴／沒戴到｜造｜其中帽扣用布抵｜修｜地下磨到 0%｜週末手上帽子（能做的／0%）｜剩帽布／帽扣｜地下湊不滿三頂的場數");
+  for (let w = 0; w < HDAYS / 7; w++) console.log(`  ${w + 1}｜${avg(w, "made")}｜${avg(w, "want")}／${avg(w, "stuck")}｜${avg(w, "craft")}｜${avg(w, "swap")}｜${avg(w, "fix")}｜${avg(w, "broke")}｜${avg(w, "own")}（${avg(w, "ready")}／${avg(w, "zero")}）｜${avg(w, "cloth")}／${avg(w, "clasp")}｜${avg(w, "noTeam")}`);
   process.exit(0);
 }
 const t4 = runs.map(r => r.t4), tAll = runs.map(r => r.tAll), at10 = runs.map(r => r.unlockAt10);
