@@ -18,7 +18,7 @@
 
 | 資料夾 | 放什麼 |
 |---|---|
-| `tools/release/` | 上線和部署：ship、merge_main、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、fn_hash |
+| `tools/release/` | 上線和部署：ship、merge_main、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、art_data（登記過的畫）、fn_hash |
 | `tools/check/` | 檢查和報表：check_imports、repo_rules、test_list（測試檔都要登記進 run_all；開頭說 npm test 會擋的檢查，run_all 要真的跑它）、real_check（用真資料跑伺服器：固定動作 real-check，資料只在 GitHub 那台機器上）、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在）、doc_nums（文件的數字跟程式一樣）、comment_swallow（行尾註解吃掉後面的程式） |
 | `tools/content/` | 每天排程和內容（12-05 起分子資料夾：`day/` 每天排程和內容檢查、`world/` 世界經濟、`discord/` 發文和公告排程、`notice/` 館方公告、`pack/` 打包成 shared 的資料、`stock/` 股價抓取；第一層留 new_doc、regen、file_index、decision_renumber（決定撞號，上線時自動換下一號）、decision_index）：day_*、week_check、choice_check、term_check、tic_check、scene_day、book_web、player_text、weekly_board、notice*、*_pack、new_doc、new_level、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、registry_check（故事設定追蹤表 content/story/registry.json：登記了沒出現、到期沒收、沒登記的 3 位數字；`--report` 印每個設定出現在哪幾天）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
 | `tools/assets/` | 素材：black_to_alpha（黑底轉透明）、build_panel_kits（九宮格）、cellar_layers／cellar_papers（地下地板和紙）、cut_sheet／cut_frames（切圖）、make_tile（無縫磚）、map_assets（地圖）、trailer/audio_mix 和 cdp（預告片）、flat_prompts、svg_preview、sfx_add、lobby_cellar（大廳地圖地下那一格）、got_medals（結果卡的小銅章） |
