@@ -45,6 +45,10 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
   const isoSunday = w => { const m = /^(\d{4})-W(\d{2})$/.exec(String(w || "")); if (!m) return null; const jan4 = Date.UTC(+m[1], 0, 4), dow = (new Date(jan4).getUTCDay() + 6) % 7, mon = jan4 - dow * 86400000 + (+m[2] - 1) * 7 * 86400000; return new Date(mon + 6 * 86400000).toISOString().slice(0, 10); };
   const seasonOf = {}, seasonEnd = {};
   mysteries.forEach(m => { const n = +m.season; if (!(n >= 1)) return; seasonOf[m.id] = n; const d = isoSunday(m.closeBy); if (d && (!seasonEnd[n] || d > seasonEnd[n])) seasonEnd[n] = d; });
+  // 謎收線超過兩週、支線收掉（stop）以後的旅客段不要再綁著它：排程看 ties 寫東西，會去寫已經有答案的事。2026-12-28 起才看，以前的已經播了
+  const tieOver = {};
+  mysteries.forEach(m => { const d = isoSunday(m.closeBy); if (d) tieOver[m.id] = G.addDays(d, 14); });
+  asList(ledger && ledger.sideArcs && ledger.sideArcs.list).forEach(a => { if (a.stop) tieOver[a.id] = "2026-12-27"; });
 
   // 畫面上的字：壹不用一、不能有真人品牌政黨、不能有英文字母（名字例外：劇情角色的名字是帳本的）、不破梗
   const text = (w, s, max, o = {}) => {
@@ -187,6 +191,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       if (s.ties !== undefined) {
         if (!Array.isArray(s.ties) || !s.ties.length) E(sw + ".ties", "要是陣列");
         else s.ties.forEach(t => { if (ledger && !tieIds.has(t)) E(sw + ".ties", `「${t}」不在帳本的 mysteries／sideArcs 裡`); });
+        if (Array.isArray(s.ties) && s.from >= "2026-12-28") s.ties.forEach(t => { if (tieOver[t] && s.from > tieOver[t]) W(sw + ".ties", `「${t}」已經收線，這段 ${s.from} 才播：換成還在走的線，或拿掉 ties（字也看壹下有沒有在重問已經有答案的事）`); });
         if (s.early !== undefined && (typeof s.early !== "string" || !s.early.trim() || [...s.early].length > 60)) E(sw + ".early", "early 要是壹句理由（60 字以內）：說明為什麼要比那季早碰到（排程看過、翊文同意才寫）");
         if (Array.isArray(s.ties) && typeof s.from === "string" && !s.early) s.ties.forEach(t => { const N = seasonOf[t], gate = N >= 2 ? seasonEnd[N - 1] : null; if (gate && s.from <= gate) W(sw + ".ties", `「${t}」是第 ${N} 季的謎，這段從 ${s.from} 就解鎖，比第 ${N - 1} 季收線（${gate}）還早：確定要這麼早碰到嗎？（只寫痕跡、不收；PR 裡說一聲）`); });
       }
