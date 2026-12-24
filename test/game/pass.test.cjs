@@ -290,7 +290,7 @@ T("帽子：關著是 null；打開以後列手上的每壹頂、戴著幾頂、
     P.hats.list.push({ id: ++P.hats.seq, hat: "皇冠", d: 0, on: key("紅") });
     const v = J(G.passView(P, {})).hats; assert.deepStrictEqual([v.cloth, v.clasp, v.make, v.mend], [3, 1, G.NUM.hats.make, G.NUM.hats.mend]);
     assert.deepStrictEqual(v.rows.map(r => [r.id, r.hat, r.d, r.never]), [[b.id, "毛帽", 0, false], [c.id, "神山帽", 40, true], [a.id, "皇冠", 45, false]]);
-    assert.deepStrictEqual(v.rows[1].again, { cloth: G.NUM.hats.lastCloth, ok: true }); assert.deepStrictEqual([v.worn, v.wornOut], [3, 1]);
+    assert.deepStrictEqual(v.rows[1].again, { cloth: G.NUM.hats.lastCloth, ok: true }); assert.deepStrictEqual([v.worn, v.wornOut, v.fix, v.can], [3, 1, ["皇冠"], false]); P.unlocked.帽子.push("皇冠"); assert.strictEqual(G.passView(P, {}).hats.can, true, "解開過能造的");
     assert.ok(G.mendHat(P, b.id).ok); const w = G.passView(P, {}).hats; assert.strictEqual(w.rows.find(r => r.id === b.id).d, 100); assert.strictEqual(w.cloth, 3 - G.NUM.hats.mend);
     assert.strictEqual(G.passView(fresh(G, "free"), {}).hats, null);
   } finally { G.NUM.hats.open = was; }

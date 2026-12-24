@@ -328,7 +328,7 @@ export function openPass(o = {}) {
           : [h("small", { class: "sg-item-desc" }, c.how), capSteps(c)])))),
     h("p", { class: "sp-note" }, NUM.hats.open ? "靠買賣股票，或去地下收藏庫拿，每頂拿法不同。這九頂也會磨損，不能修：手上和頭上的都壞了，才能再拿壹頂。帽子的本事只在地下有用。" : "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份。帽子的本事只在地下有用。"));
   // 帽布、帽扣、手上的帽子（決定 0231）：總開關關著、自由模式時 v.hats 是 null，什麼都不畫
-  const hatsSec = v => hatsPane(v.hats, { redraw: draw, onMend: mendOne, toCraft: leave(() => navTo("workshop")), toWorn: leave(() => go("codex")) });
+  const hatsSec = v => hatsPane(v.hats, { redraw: draw, onMend: mendOne, toCraft: leave(() => navTo("workshop")) });
   const mendOne = (r, pay) => { const x = mendHat(P, r.id, r.on, pay === "button" ? "clasp" : "cloth"); if (!x.ok) { note(x.reason, "bad"); return; } snd("unlock"); note(`${r.hat}修好了`, "good"); persist(); draw(); };
   const decoPane = v => {
     const d = v.deco;

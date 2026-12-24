@@ -19,7 +19,7 @@ const { spawnSync } = require("../../dev/child.cjs");
 const { ticIssues } = require("./tic_check.cjs");
 const { CARRY_FROM, carryOf, carryErrors, prevDay } = require("./carry.cjs");
 const { storyErrors } = require("./brief.cjs");
-const { writeDay, cellarWeekOf, cellarOf, mapJobOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
+const { econArcOf, writeDay, cellarWeekOf, cellarOf, mapJobOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 一項檢查的結果整理：結束碼、警告行、錯誤行（純函式，測試用）
@@ -158,6 +158,7 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   if (day.cellar !== undefined) E.push(`${f}：不要寫 cellar（舊的今日怪物），新的地下遇不到（排程說明 一之八）`);
   if (p.date >= "2026-11-21") [["read", "讀今天的書"], ["show", "看今日特展"]].forEach(([k, what]) => asList(day.daily).some(x => x && x.kind === k) || E.push(`${f}：每日任務少了固定的「${what}」（kind ${k}，決定 0146；view 是常設展，不一樣）`));
   asList(day.daily).filter(x => x && x.kind === "cellar" && (+x.floor || 1) > 1).forEach(x => E.push(`${f}：每日任務「走到 B${x.floor}」改成 floor 1：層數 12-22 大家重新開始，很多人還走不到（B2 以下放每週）`));
+  { const ea = econArcOf(ledger, p.week); if (ea && isObj(wk) && JSON.stringify(wk.econArc) !== JSON.stringify(ea)) E.push(`${p.week}/week.json 的 econArc 要跟帳本 extend.weeks.${p.week}.econArc 一樣`); }
   { const cw = cellarWeekOf(ledger, p.week); if (cw && isObj(wk) && JSON.stringify(wk.cellarWeek) !== JSON.stringify(cw)) E.push(`${p.week}/week.json 的 cellarWeek 要跟帳本 extend.weeks.${p.week}.cellar.week 一樣`); }
   { const c = cellarOf(ledger, p.week, n); // 地下的場景審過才進帳本：要原樣放，沒寫的日子排程不自己寫
     if (c && JSON.stringify(day.cellarScene) !== JSON.stringify(c.scene)) E.push(`${f}：cellarScene 要跟帳本 extend.weeks.${p.week}.cellar.d${n}.scene 一樣（day:new 會放好，不要改字）`);

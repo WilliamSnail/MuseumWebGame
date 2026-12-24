@@ -273,7 +273,7 @@ export const NUM = {
     // npcBuyDay：旅客一天買畫合計最多花多少（架上＋拍賣，不管景氣和外資怎麼乘）。架上先留滿，剩的才是拍賣能用的（casArtNpcAucCap）；來館花錢加這個要在已知世界每天成長的 3 倍以內（翊文 12-24）
     npcBuyDay: 13000000, npcShelfPerDay: 2, npcLateDays: 3, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5,
     // 旅客拿出來拍（第五題）：拿滿幾天、全館一天幾幅、流標後幾天再拿、流標幾次捐回館裡（0＝不捐；沒有錢進出）
-    npcHoldDays: 14, npcListPerDay: 1, npcRelistDays: 14, npcReturnAfter: 2, shelfDays: 7, unit: 1000,
+    npcHoldDays: 14, npcListPerDay: 1, npcRelistDays: 14, npcReturnAfter: 2, shelfDays: 7, newsDays: 14, unit: 1000,
     sellQuotaPct: 5, sellQuotaBase: 5000000, heldPct: 60,
     // 再看收藏的畫（規劃 2.10b，翊文 11-14）：壹幅壹天壹次靈感（跟今日特展同壹件共用）；全部收藏壹天合計 viewInspDay；稀有度（尋常、少見、珍藏、孤品）加的靈感；超過上限只剩文字
     viewInspDay: 6, viewRarityBonus: [0, 0, 1, 2] },

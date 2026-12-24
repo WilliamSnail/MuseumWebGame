@@ -10,11 +10,11 @@ import { hatMatIcon, hatWorn } from "../../core/ui_hat.js";
 import { hatMendText } from "../../../../shared/social/hatcraft.js";
 import { itemIcon } from "./board_icons.js";
 
-// 有帽子壞了：接在卡片最上面那句話下面，剛打開就看得到（詳細的在 gotView 最下面）。鴨舌帽不能修，不寫「修好」
+// 有帽子壞了：接在卡片最上面那句話下面，剛打開就看得到（詳細的在 gotView 最下面）。寫出是哪幾頂。鴨舌帽不能修，寫去哪裡看怎麼再拿
 export function brokeSay(worn) {
-  const out = (worn || []).filter(x => x.to <= 0), can = out.filter(x => !x.noFix).length;
+  const out = (worn || []).filter(x => x.to <= 0), can = out.filter(x => !x.noFix), no = out.filter(x => x.noFix), names = l => [...new Set(l.map(x => x.name))].join("、");
   if (!out.length) return null;
-  return h("p", { class: "crate-broke" }, (out.length > 1 ? `壞了 ${out.length} 頂帽子` : `${out[0].name}壞了`) + (!can ? "。" : `，${can < out.length ? "能修的" : ""}修好才有本事。${hatMendText()}。`));
+  return h("p", { class: "crate-broke" }, can.length ? `${names(can)}壞了，修好才有本事。${hatMendText()}。` : "", no.length ? `${names(no)}壞了，不能修。怎麼再拿，看館友證的背包。` : "");
 }
 const T = BD_TEXT.got, MEDAL = ["insp", "floor", "unlock", "key", "book", "foe", "drop", "hurt", "line"], PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // MEDAL：小銅章一排的順序（圖用 tools/assets/got_medals.cjs 畫）
 export const gotMedal = (k, cls = "medal") => h("i", { class: cls, "aria-hidden": "true", style: { backgroundPosition: 100 * Math.max(0, MEDAL.indexOf(k)) / (MEDAL.length - 1) + "% 0" } });
