@@ -17,6 +17,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const H = require("../dev/heavy.cjs"); H.low(); await H.waitTurn("測試量畫面");
   const rows = [], missed = [], B = await open(`http://localhost:${PORT}/?user=${encodeURIComponent("甲")}`, ...BACK);
   const m = (name, ready) => measure(B, name, rows, { out: OUT, back: BACK, ready });
+  // 電腦把視窗拉窄、拉矮（12-25）：平常那幾種大小只有 820 寬，761～1000 中間會換排法，每種都量、都照
+  const NARROW = ["761x850", "d820", "899x700", "960x700", "820x560", "960x560", "1000x501"], narrow = (name, ready) => measure(B, name + "·窄視窗", rows, { out: OUT, back: BACK, ready, sizes: NARROW, photos: NARROW });
   const ASK = "(()=>{if(!document.querySelector('.crate-asks'))document.querySelector('.crate-ask, .crate-who')?.click()})()";
   const CARD = "document.querySelector('.inv-card.inv-in')?.setAttribute('data-only','1')"; // 邀請卡本來就浮在上面，按掉就好：只量那張卡裡面（跟 ui_states.cjs 的一樣）
   const step = async (label, code, wait = 1200) => { let ok = await B.run(code); for (let i = 0; !ok && i < 16; i++) { await sleep(500); ok = await B.run(code); } /* 慢的機器：資料還在拿，鈕晚幾秒才出來，等 8 秒（12-24） */ if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
@@ -170,7 +172,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
           const old = await B.run(MORE + ".querySelector('b').textContent"), a2 = await one(), Z = await require("../dev/emu/emu_lib.cjs").asUser(SET, "丙"), z = ((await Z.call("art", { act: "bid", id: "h~qa1", amt: 462000, pub: true })).result || {}); if (!z.ok) console.log("　　丙喊不成：" + J(z.reason || z));
           const saw = !!(await seen("丙", "46.2 萬")), a3 = await armed(); await sleep(1000); const a4 = await one(), t1 = await top(); await one().catch(() => 0); const MINE = "([...document.querySelectorAll('.gc-lot')].find(e=>/很長很長的畫名/.test(e.textContent))||document).querySelector('.gc-now.me b')"; await B.until("!!" + MINE, 15000); const me = await B.run("(" + MINE + "||{}).textContent||''");
           check("喊價：按壹下以後別人先喊，再按只是重新問壹次，不照舊的價錢喊（舊 " + old + "，喊出去 " + me + "）", a2 && z.ok && saw && !a3 && a4 && /46\.2 萬/.test(t1) && !!me && me !== old); check("喊價：打到壹半畫面重畫，字、焦點、游標都還在（" + now + "）", got && now === "500000／true／true"); } }
-      if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
+      if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) { await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()"); await narrow("拍賣·拿畫去拍", "(()=>{for(const d of document.querySelectorAll('.gal-sell,.gal-last'))d.open=true})()"); }
     },
     館藏名冊: async () => { // 真的買架上的壹幅（12-24）：丁買了，架上少壹幅、館友的多壹幅，戊看到的名冊寫著丁
       // 用自己的兩個帳號：跟「拍賣」同一台時，戊一天只能買兩幅的次數、丁收藏裡的記號才不會被前面的走法用掉（12-25）
