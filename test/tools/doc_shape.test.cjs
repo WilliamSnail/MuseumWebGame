@@ -12,7 +12,7 @@ T("現況：3～6 行過；太多、太少、沒有這段都擋", () => {
   assert.strictEqual(D.checkStatus("# 現況\n\n- 沒有段\n").length, 1);
 });
 T("未來更新：段落裡每項要有狀態；縮排的子項、引言、段落外的不管", () => {
-  const ok = "# 未來\n\n> - 引言\n- 段落外\n\n## 一\n\n- ⬜ **a**\n  - 子項\n- 🔶 b\n- ⏳ c\n";
+  const ok = "# 未來\n\n> - 引言\n- 段落外\n\n## 一\n\n- ⬜ **a**\n  - 子項\n- 🔶 b\n- ⏳ c｜日期 01-04｜\n";
   assert.deepStrictEqual(D.checkTodo(ok), []);
   const bad = D.checkTodo("## 一\n\n- **沒狀態**\n- ⬜ 有\n");
   assert.strictEqual(bad.length, 1); assert.ok(/:3：/.test(bad[0]), bad[0]);

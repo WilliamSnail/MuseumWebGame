@@ -327,5 +327,15 @@ T("推到外面：拚經濟的推力記進 house.mk.e（每天退 decay）、集
   const item = { tier: "rare", date: D1 }, p0 = G.casArtPrice(item, "x", D2, { mk: { e: {} } }, true), p1 = G.casArtPrice(item, "x", D2, { mk: { e: { arts: 1 } } }, true);
   assert.ok(p1 > p0, "文化藝術推上去，畫價變高");
 });
+T("劇情接口 econArc：照上週結果挑一行；沒紀錄算普通；沒寫就空的；檢查擋壞的", G => {
+  const wk = { econArc: { up: "壹", flat: "貳", down: "參" } };
+  same([G.casEconArc(wk, "up"), G.casEconArc(wk, "down"), G.casEconArc(wk, null), G.casEconArc({}, "up"), G.casEconArc(null, "up")], ["壹", "參", "貳", "", ""]);
+  const { checkContent } = require("../../tools/content/day/week_check.cjs");
+  const errs = econArc => checkContent({ files: { "2026-W47/week.json": { week: "2026-W47", start: "2026-11-16", econArc } } }).errors.map(String).concat([]).filter(x => x.includes("econArc"));
+  assert.strictEqual(errs({ up: "壹", flat: "貳", down: "參" }).length, 0);
+  assert.ok(errs({ up: "壹", flat: "貳" }).length, "少一版要擋");
+  assert.ok(errs({ up: "一點", flat: "貳", down: "參" }).length, "要用壹");
+  assert.ok(errs({ up: "{petName}", flat: "貳", down: "參" }).length, "不能大括號");
+});
 console.log(`拚經濟小遊戲：${pass} 過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

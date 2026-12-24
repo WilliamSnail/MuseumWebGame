@@ -24,7 +24,7 @@
 | `tools/assets/` | 素材：black_to_alpha（黑底轉透明）、build_panel_kits（九宮格）、cellar_layers／cellar_papers（地下地板和紙）、cut_sheet／cut_frames（切圖）、make_tile（無縫磚）、map_assets（地圖）、trailer/audio_mix 和 cdp（預告片）、flat_prompts、svg_preview、sfx_add、lobby_cellar（大廳地圖地下那一格）、got_medals（結果卡的小銅章） |
 | `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：who_runs（誰在用電腦、開著哪些本機網頁；`npm run who -- --close 5497` 關掉自己開的）、web_idle（本機網頁沒人用 30 分鐘自己關、說得出是哪個資料夾開的；vite.config.js 掛著）、team（誰在做什麼、會不會撞檔）、nearby（這台電腦上誰正在改哪裡，team、wt、cloud、ship 會叫）、sign（自動署名：人、session、模型）、heavy（低優先、排隊）、browser_watch（看著測試瀏覽器，開它的程式死了就收掉；child.cjs 會自己開）、perf_idle、wt_clean、main_folder（把主資料夾拉到最新，ship 和 wt 共用）、handoff_tidy、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、owners（這塊是誰負責的；wt 和 log_proof 會問）、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/check/fail_report.cjs` | `npm run fail:check`：每日排程看「自動流程失敗通報」、留言回報（12-06） |
-| `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、cellar_status（新的地下大家走到哪，只印人數）、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段）、fn_watch（伺服器錯誤巡查：部署完和每 15 分鐘看有沒有新的 ERROR，有就寫進 issue「自動流程失敗通報」；fn-watch.yml 叫）、art_backfill（補館藏名冊，fb_task 的 art-backfill 用，不填 write 只看）、auction_unlock（退版前退公開拍賣鎖住的籌碼，fb_task 的 auction-unlock 用，不填 write 只看） |
+| `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、cellar_status（新的地下大家走到哪、九頂帽子和借佩佩各幾人，只印人數）、more_lines（拍賣場數、每一支美股、拚經濟的卡怎麼印）、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段）、fn_watch（伺服器錯誤巡查：部署完和每 15 分鐘看有沒有新的 ERROR，有就寫進 issue「自動流程失敗通報」；fn-watch.yml 叫）、art_backfill（補館藏名冊，fb_task 的 art-backfill 用，不填 write 只看）、auction_unlock（退版前退公開拍賣鎖住的籌碼，fb_task 的 auction-unlock 用，不填 write 只看） |
 
 模擬和回測腳本（*_sim.cjs、*_backtest.cjs）搬到 `test/sim/`。
 
@@ -44,6 +44,7 @@
 | **每間房整頁重做一次卡多久**：組畫面、排版幾毫秒，收藏 200 隻，手機照慢 4 倍算；`--css` 加一段樣式再量一次 | `npm run cloud -- ui --screens 重畫時間:全部`（工具 `tools/check/redraw_cost.cjs`） |
 | **誰提到它**（反向連結現查，不要手寫在文件裡）：改規則、換決定、搬函式以前，看誰會受影響 | `npm run links -- 檔案｜決定編號｜名字｜NUM.a.b`（`tools/dev/who_links.cjs`）；`npm run tune` 改完會自己印 |
 | **這件事做過沒**：路線圖有沒有很像的一行、最近的日誌有沒有做過（`npm run wt`、`doc:new` 會自己印；日誌做完、那行沒動，合併前擋） | `node tools/dev/road_match.cjs "要做什麼"` |
+| **路線圖今天該看哪幾行**：等著的行到期了沒（`npm run team`、`npm run wt`、`ship` 會自己印；沒寫哪天看、一行超過 220 字，`npm test` 擋） | `node tools/dev/road_due.cjs`，看那天的加日期 |
 | **文件的數字**：寫在 `NUM.名字` 旁邊的數字跟程式一樣、`npm run wt` 的例子收得下 | `node tools/check/doc_nums.cjs` |
 | **規劃做到哪**：狀態只寫在規劃開頭一行，索引自動填；寫「還沒做」的要在 `docs/未來更新.md` 找得到（npm test 會擋） | `node tools/content/plan_index.cjs` |
 | 寫日誌、決定：時間、版本、號碼、索引都自動；寫決定要交代 `outdated`（哪些說法不能再出現），操作、規則文件還寫著就擋 | `npm run doc:new -- spec.json`（格式看 `tools/content/new_doc.cjs` 開頭。原因寫 `why`，不加引號；翊文或 Yuga 的原話才放 `said`，會加引號，一字不改） |
