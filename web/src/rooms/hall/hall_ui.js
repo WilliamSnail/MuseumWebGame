@@ -24,7 +24,7 @@ import { NET } from "../../core/net_firebase.js";
 import { ART_HOOKS, artMarketOpen, artShelf, collectOn, onArt } from "../ui_art.js";
 import { crowdText, hallNowBox, hallNowWatch, hallPeople } from "../ui_hallnow.js";
 import { hallGuestsBox, hallGuestsNew, hallGuestsWatch } from "../ui_visit.js";
-import { card, flag, hallPed, hallRow, hallShell, hallTab, hallWall, paper, picture, say, scoreBadge, sheet, shelf, wingTabs } from "./hall_parts.js";
+import { card, flag, hallPed, hallRow, hallShell, hallTab, hallWall, paper, picture, plateText, say, scoreBadge, sheet, shelf, wingTabs } from "./hall_parts.js";
 import { lightsDue, themeTurn } from "./hall_lights.js"; import { friendHall } from "./hall_visit.js";
 
 const same = (a, b) => !!a && !!b && a.kind === b.kind && a.key === b.key;
@@ -167,7 +167,7 @@ let picked = null; // 點到的那壹座："main:2"
 function label(it) {
   const nm = it.kind === "pepe" ? pepeNm(it.key) : null, t = itemTitle(it);
   return { html: itemHTML(it, it.kind === "pepe" ? { fx: true } : {}), name: t, tip: nm && nm.name ? `${nm.name}（${t}）` : t,
-    title: [nm && nm.name ? nm.name : nm && nm.blank ? pnmPlate(it.key, { mini: true }) || t : t, nm && nm.stamp ? pnmStamp() : null],
+    title: [nm && nm.name ? nm.name : (nm && nm.blank && pnmPlate(it.key, { mini: true })) || (it.kind === "pillow" ? t : plateText(t)), nm && nm.stamp ? pnmStamp() : null],
     sub: it.kind === "pillow" ? describePillow(it.key).printed : [rdot(it.kind === "failed" ? FAILED : it.pick[ROLLED]), " ", it.kind === "failed" ? "失敗作" : it.pick[ROLLED]] };
 }
 // wing：main 或 week；slots：那壹邊的展台；drop(i, item)：放上去，不行回傳 false；off(i)：拿下來
