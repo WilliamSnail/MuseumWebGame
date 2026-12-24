@@ -170,4 +170,6 @@
 ## 還沒到時間的地下常設場景
 
 - 寫好、審過的先放帳本 `extend.scenesLater`，不要放進場景檔（玩家會先看到，檢查會擋）。
+- 收線那天的讀懂：帳本 `extend.weeks.<週>.cost.understand` 寫齊（`sanFloor`、`need`、`hint`、`keep` 都可以寫），排程會整條照抄。同一個謎第二次看懂，id 後面加 `-2`。
+- 挑好的珍藏先放帳本 `extend.raresLater`，寫那週的劇本時抄進那天的 `add`；到期清單會提醒。
 - 開始輪流前 7 天，到期清單會列出來。延伸劇情世界跑 `npm run scene -- later --put`，搬完開 PR。每日排程不要自己搬。
