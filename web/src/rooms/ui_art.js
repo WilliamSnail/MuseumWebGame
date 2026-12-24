@@ -106,9 +106,9 @@ export function artShelf() {
     rules: [CAS_ART.sub, CAS_ART.rule.replace("{perDay}", data ? data.perDay : 3).replace("{holdMax}", data ? data.holdMax : 12).replace("{sellPct}", data ? data.sellPct : 80), `看畫：壹幅壹天領壹次靈感，全部收藏壹天最多 ${NUM.art.viewInspDay} 點。可怕的畫每次都要擲理智。`, data && data.risk || CAS_ART.risk],
     aucRules: [CAS_AUC.sub, CAS_AUC.rule.replace("{days}", A.closeDays).replace("{hour}", A.closeHour).replace("{lo}", A.floorPct).replace("{hi}", A.ceilPct).replace("{fee}", A.feePct).replace("{age}", A.minAge), "你也可以拍自己的畫：到「我的收藏」點壹幅，按「拿去拍」。"] };
 }
-// ---------- 拍賣（11-14，shared/casino/auction.js、functions/casino/art.js；翊文：封閉式出價、每幅稀有畫壹場、玩家也能拍自己的畫、只公開得標價） ----------
-// 資料：NET.call("art", { act: "auctions" }) → { ok, chips, auctions }。動作 bid { id, amt }、list { id: 畫的 id, reserve }、cancel { id: 拍賣的 id } → { ok, lines, chips, rev, view }
-// auctions.open[]：{ id, kind, sellerName, work, title, tierName, reserve, ceil, closeAt, bidders, mine, mineSeller, canCancel }；done[]：{ id, sellerName, title, tierName, price（流標是 null）, closedAt }
+// ---------- 拍賣（11-14，shared/casino/auction.js、functions/casino/art.js；決定 0230 起公開喊價：每幅稀有畫壹場、玩家也能拍自己的畫） ----------
+// 資料：NET.call("art", { act: "auctions" }) → { ok, chips, auctions }。動作 bid { id, amt }、list { id: 畫的 id, reserve }、cancel { id: 拍賣的 id } → { ok, lines, chips, rev, view, live }
+// auctions.open[]：{ id, kind, sellerName, work, title, tierName, reserve, ceil, closeAt, bidders, mine, mineSeller, canCancel }，公開喊價的場（pub）再多 { top, topName, topNpc, mineTop, next, full, late, lastAt, cries: [{ name, amt, at, npc, mine }] }（每個是什麼看 casAucView）；done[]：{ id, sellerName, title, tierName, price（流標是 null）, closedAt }
 export const fakeHit = kind => { const x = FAKE_AUC.done.find(d => d.id === (kind === "sold" ? "d3" : "d1")); return { done: [{ ...x, work: "x1" }], notes: [aucFill(kind === "sold" ? CAS_AUC.soldLine : CAS_AUC.wonLine, { title: x.title, n: "61 萬", fee: "3 萬" })] }; }; // 只有看樣子用（#auchit）
 let auc = null, aucMsg = null, aucBusy = false, aucLoading = false, aucFailed = false;
 const aucForm = { bid: {}, listId: "", reserve: "" };
@@ -139,14 +139,32 @@ async function loadAuc() {
     }
   } catch (e) { aucFailed = true; }
   aucLoading = false;
+  if (!fake()) dueTimer();
   redraw();
 }
-// 被別人超過時伺服器會推壹則通知：看過拍賣的就重讀，不用一直問伺服器
-NET.on("message", m => { if (m && m.t === "mail_new" && m.kind === "auction" && auc) loadAuc(); });
+// 拍賣頁開著才聽 auctionLive（伺服器在有人喊、上架、收標時寫壹個時間）：有變就重讀壹次，不用一直問伺服器。離開拍賣頁就不聽了
+let liveOff = null, liveAt = 0, liveTimer = null;
+const aucShown = () => !!document.querySelector(".gal-auction");
+function liveStop() { if (liveOff) { const f = liveOff; liveOff = null; f(); } clearTimeout(liveTimer); liveTimer = null; }
+function liveStart() {
+  if (liveOff || !ready()) return;
+  let first = true;
+  liveOff = NET.watch("auctionLive", v => {
+    const at = (v && v.at) || 0, seen = first || at <= liveAt; first = false; liveAt = Math.max(liveAt, at); // 第壹次是現在的值：剛剛才讀過，不用再讀
+    if (!aucShown()) { liveStop(); return; }
+    if (!seen) loadAuc();
+  });
+}
+// 最近的壹場收標時間到了：重讀壹次（伺服器這時候才收標），開著頁面的人馬上看到結果
+function dueTimer() {
+  clearTimeout(liveTimer); liveTimer = null;
+  const next = auc && auc.open && auc.open.length ? Math.min(...auc.open.map(l => l.closeAt)) - Date.now() : 0;
+  if (next > 0 && next < 3600000) liveTimer = setTimeout(() => { if (aucShown()) loadAuc(); }, next + 1500);
+}
 // 拍賣頁每次重畫都叫一次：清掉舊的區塊，背景問收藏的報價（拿去拍要用）和拍賣目錄
 export function auctionOpen() {
   views.clear(); aucAt = Date.now();
-  quote(); loadAuc();
+  quote(); loadAuc(); liveStart();
 }
 async function aucDo(act, body) {
   if (fake()) { note("示範資料：登入之後才能真的出價。"); return; }
@@ -158,6 +176,8 @@ async function aucDo(act, body) {
     if (r && r.ok) {
       snd("coin");
       if (r.view) auc = r.view;
+      if (r.live) liveAt = Math.max(liveAt, r.live); // 自己這壹下的通知不用再重讀
+      dueTimer();
       if (act === "bid") delete aucForm.bid[body.id];
       aucMsg = { text: (r.lines && r.lines.join("　")) || "", tone: "good" };
       if (typeof r.chips === "number") setChips(r.chips);
@@ -209,7 +229,7 @@ export function auctionPane() {
         h("summary", { class: "gal-h gal-sum" }, "拍我的畫", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         h("p", { class: "gal-hold" }, `還能同時拍 ${A.listLeft} 幅${A.hold ? `・出價鎖住 ${casNum(A.hold)} 籌碼` : ""}`),
         h("div", { class: "gal-sell-row" }, sel, resv, range, btn(`${CAS_AUC.list}（${NUM.auction.closeDays} 天）`, () => aucDo("list", { id: listId, reserve: Number(aucForm.reserve) }), "small gal-btn primary", { disabled: canList ? null : true }))),
-      h("details", { class: "gal-last", open: phone ? null : "" }, h("summary", { class: "gal-h gal-sum" }, "收標結果（只公開得標價）", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
+      h("details", { class: "gal-last", open: phone ? null : "" }, h("summary", { class: "gal-h gal-sum" }, "收標結果", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         A.done && A.done.length ? h("ul", null, A.done.map(x => h("li", null, h("b", null, x.title), h("i", { class: "gal-tier" }, x.tierName), x.price != null ? h("span", { class: "gal-won" }, x.buyerName ? `得標：${x.buyerName}　${casNum(x.price)}` : casNum(x.price), x.npcBuyer ? h("i", { class: "gal-npc" }, "館外收藏") : null) : h("span", { class: "gal-flow" }, "流標"), h("small", null, fmtWhen(x.closedAt).split(" ")[0])))) : h("p", { class: "gal-range" }, "還沒有收標的拍賣。")));
   };
   const rerenderAuc = () => draw();

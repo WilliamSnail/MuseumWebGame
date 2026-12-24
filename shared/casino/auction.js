@@ -10,6 +10,7 @@
 //    拍賣 { id, kind "house"|"player", work 畫的 id, title, tier, date 展出那天, seller 賣家 uid（館方是 null）, reserve 底價,
 //           ceil 出價上限（只有玩家拍的有，館方的是 0）, opens 開始的那天, closeAt 收標的時間（毫秒）,
 //           pub 公開喊價, ref 開拍時的館方價, base 原本的收標時間, top: { u 館友 uid | npc 旅客 id, name, amt, at } | null,
+//           hist: [{ u|npc, name, amt, at }] 喊過的（舊到新，最多 histKeep 筆）, by 賣家的暱稱（館友的畫）,
 //           bids: { uid: { amt, n 第幾個出價, at } }（只有舊的封閉場用） }
 //    結果 { id, kind, work, title, tier, price 得標價（流標是 null）, closedAt }
 //  出價鎖籌碼（跟股票的限價單壹樣）：錢包 w.auc = { hold 鎖住的總和, bids: { 拍賣 id: 金額 } }；錢還是玩家的，記帳算在 bkHeld。
@@ -63,6 +64,8 @@ export const casAucCloseAt = (date, days = NUM.auction.closeDays) => {
 const auWhen = ms => { const t = new Date(ms + 8 * 3600000); return `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}`; };
 
 // ---------- 存的東西 ----------
+// 喊過的壹筆（館友記 uid、旅客記 npc）；uid 只留在伺服器，不給畫面
+const auCryRow = t => Object.assign(typeof t.npc === "string" ? { npc: t.npc } : { u: String(t.u || "") }, { name: String(t.name || "").slice(0, 24), amt: auN(t.amt), at: auN(t.at) });
 // 拍賣文件補欄位、丟壞的
 export function casAucDocFix(d) {
   if (!auBox(d)) d = {};
@@ -71,11 +74,12 @@ export function casAucDocFix(d) {
     const bids = {};
     for (const u of Object.keys(a.bids)) if (u !== "__proto__" && auBox(a.bids[u]) && auN(a.bids[u].amt) > 0) bids[u] = { amt: auN(a.bids[u].amt), n: auN(a.bids[u].n), at: auN(a.bids[u].at) };
     const t = a.top, top = auBox(t) && auN(t.amt) > 0 && (typeof t.u === "string" || typeof t.npc === "string") ? Object.assign(typeof t.u === "string" ? { u: t.u } : { npc: t.npc }, { name: String(t.name || "").slice(0, 24), amt: auN(t.amt), at: auN(t.at) }) : null;
-    const pub = a.pub === true ? { pub: true, ref: auN(a.ref), base: Number.isFinite(+a.base) ? +a.base : +a.closeAt, top } : {};
+    const pub = a.pub === true ? { pub: true, ref: auN(a.ref), base: Number.isFinite(+a.base) ? +a.base : +a.closeAt, top, hist: (Array.isArray(a.hist) ? a.hist : []).filter(x => auBox(x) && auN(x.amt) > 0).map(auCryRow).slice(-NUM.auction.histKeep) } : {};
+    if (typeof a.by === "string" && a.by) pub.by = a.by.slice(0, 24);
     return { ...pub, id: a.id, kind: a.kind === "player" ? "player" : "house", work: a.work, title: String(a.title || "").slice(0, 40), tier: auN(a.tier), date: auDay(a.date) ? a.date : "", seller: typeof a.seller === "string" && a.seller ? a.seller : null,
       reserve: auN(a.reserve), ceil: auN(a.ceil), opens: auDay(a.opens) ? a.opens : "", closeAt: +a.closeAt, bids };
   });
-  d.done = (Array.isArray(d.done) ? d.done : []).filter(x => auBox(x) && typeof x.id === "string").map(x => ({ id: x.id, kind: x.kind === "player" ? "player" : "house", work: String(x.work || ""), title: String(x.title || "").slice(0, 40), tier: auN(x.tier), price: x.price == null ? null : auN(x.price), closedAt: auN(x.closedAt), ...(typeof x.buyer === "string" && x.buyer ? { buyer: x.buyer.slice(0, 24) } : {}), ...(typeof x.who === "string" && x.who ? { who: x.who.slice(0, 24) } : {}) })).slice(-NUM.auction.recent);
+  d.done = (Array.isArray(d.done) ? d.done : []).filter(x => auBox(x) && typeof x.id === "string").map(x => ({ id: x.id, kind: x.kind === "player" ? "player" : "house", work: String(x.work || ""), title: String(x.title || "").slice(0, 40), tier: auN(x.tier), price: x.price == null ? null : auN(x.price), closedAt: auN(x.closedAt), ...(typeof x.buyer === "string" && x.buyer ? { buyer: x.buyer.slice(0, 24) } : {}), ...(typeof x.who === "string" && x.who ? { who: x.who.slice(0, 24) } : {}), ...(typeof x.by === "string" && x.by ? { by: x.by.slice(0, 24) } : {}) })).slice(-NUM.auction.recent);
   return d;
 }
 // 錢包：w.auc
@@ -102,7 +106,7 @@ export function casAucOpenHouse(doc, works, day, nowMs, house) {
     const closeAt = casAucCloseAt(wk.date);
     if (closeAt <= nowMs) continue; // 收標的時間已經過了：不補開（上線前的舊畫、收完的不會再開）
     const reserve = auUnit(casArtPrice({ tier: wk.tier, date: wk.date }, wk.id, wk.date, house || null) * NUM.auction.houseReservePct / 100);
-    doc.open.push({ id, kind: "house", work: wk.id, title: String(wk.title || "").slice(0, 40), tier: auN(wk.tier), date: wk.date, seller: null, reserve, ceil: 0, opens: wk.date, closeAt, bids: {}, pub: true, ref: reserve, base: closeAt, top: null });
+    doc.open.push({ id, kind: "house", work: wk.id, title: String(wk.title || "").slice(0, 40), tier: auN(wk.tier), date: wk.date, seller: null, reserve, ceil: 0, opens: wk.date, closeAt, bids: {}, pub: true, ref: reserve, base: closeAt, top: null, hist: [] });
     n++;
   }
   return n;
@@ -162,6 +166,11 @@ function auRelease(a, prevWallet) {
   if (back) { prevWallet.chips += back; delete L.bids[a.id]; L.hold -= back; }
   return back;
 }
+// 換成新的最高，記進「喊過的」
+function auTop(a, top) { a.top = top; a.hist = (Array.isArray(a.hist) ? a.hist : []).concat(auCryRow(top)).slice(-NUM.auction.histKeep); }
+const auTopName = t => (t.npc ? auFill(CAS_AUC.npcWho, { name: t.name }) : t.name || CAS_AUC.player);
+// 「你被超過了」那句：現在最高的是誰、多少（信、通知、拍賣頁都用這壹句）
+export const casAucOutLine = a => auFill(CAS_AUC.outbid, { title: a.title, who: auTopName(a.top), n: casNum(a.top.amt) });
 function auCry(doc, a, w, uid, amt, day, nowMs, opt) {
   if (a.top && a.top.u === uid) return { ok: false, reason: CAS_AUC.already };
   if (a.ceil > 0 && a.top && a.top.amt >= a.ceil) return { ok: false, reason: auFill(CAS_AUC.ceilFull, { n: casNum(a.ceil) }) };
@@ -174,14 +183,14 @@ function auCry(doc, a, w, uid, amt, day, nowMs, opt) {
   auRelease(a, opt.prevWallet);
   const L = casAucWallet(w);
   w.chips -= amt; L.bids[a.id] = amt; L.hold += amt;
-  a.top = { u: uid, name: String(opt.name || CAS_AUC.player).slice(0, 24), amt, at: nowMs };
+  auTop(a, { u: uid, name: String(opt.name || CAS_AUC.player).slice(0, 24), amt, at: nowMs });
   const extended = auExtend(a, nowMs), lines = [auFill(CAS_AUC.cryOk, { title: a.title, n: casNum(amt) })];
   if (extended) lines.push(auFill(CAS_AUC.extended, { when: auWhen(a.closeAt) }));
-  const out = { ok: true, id: a.id, amt, lines, outbid: prev, outbidLine: prev ? auFill(CAS_AUC.outbid, { title: a.title, who: a.top.name, n: casNum(amt) }) : null, seq: ++doc.seq };
+  const out = { ok: true, id: a.id, amt, lines, outbid: prev, seq: ++doc.seq };
   // 旅客在的話當場回喊（沒有計時器，不能等他「下次」）
   const c = casAucNpcCry(doc, a, opt.house, { npcList: opt.npcList, secret: opt.secret, econ: opt.econ, day, nowMs }, w);
   if (c) out.lines = [auFill(CAS_AUC.countered, { title: a.title, who: c.who, n: casNum(c.amt), mine: casNum(amt) })];
-  if (c && prev) out.outbidLine = auFill(CAS_AUC.outbid, { title: a.title, who: c.who, n: casNum(c.amt) });
+  out.outbidLine = prev ? casAucOutLine(a) : null; // 旅客馬上回喊的話，寫的是旅客
   return out;
 }
 // 這場有哪幾位旅客想要、各自最多出多少、什麼時候到。用祕密當種子，收標前沒有人知道上限
@@ -208,6 +217,8 @@ export function casAucNpcPlan(a, house, ctx) {
   }
   return out;
 }
+// 有沒有哪位旅客可能要喊（只看拍賣文件，不讀莊家）：伺服器先問這個，沒有就不用多讀壹份
+export const casAucNpcMay = (a, ctx) => !!a.pub && ctx.nowMs < a.closeAt && casAucNpcPlan(a, null, ctx).some(p => ctx.nowMs >= p.from && p.limit >= casAucNext(a) && !(a.top && a.top.npc === p.npc.id));
 // 旅客喊壹口（如果有人想、出得起）。myWallet：最高的是館友時，他的錢包（要退錢）。回傳 { who, amt, outbid } 或 null
 export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   const C = NUM.auction;
@@ -228,11 +239,10 @@ export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   if (a.kind === "player" && next > casWorldRoom(house, NUM.casino.world)) return null; // 已知世界吃緊時付不出就不喊
   const npc = cand[0].npc, outbid = a.top && a.top.u ? a.top.u : null;
   auRelease(a, myWallet);
-  const who = auFill(CAS_AUC.npcWho, { name: npc.name });
-  a.top = { npc: npc.id, name: npc.name, amt: next, at: ctx.nowMs };
+  auTop(a, { npc: npc.id, name: npc.name, amt: next, at: ctx.nowMs });
   auExtend(a, ctx.nowMs); // 旅客壓著時間喊，館友也要有時間回
   doc.seq++;
-  return { who, amt: next, outbid };
+  return { who: auTopName(a.top), amt: next, outbid };
 }
 // 收壹場公開喊價的：時間到最高的得標、付自己喊的價
 function auSettlePub(doc, a, ctx) {
@@ -291,7 +301,7 @@ function auSettlePub(doc, a, ctx) {
     if (auHas(sellerA.own, a.work) && sellerA.own[a.work].lock === a.id) delete sellerA.own[a.work].lock;
     touched.add(seller); say(seller, auFill(CAS_AUC.unsoldLine, { title: a.title }));
   }
-  doc.done.push({ id: a.id, kind: a.kind, work: a.work, title: a.title, tier: a.tier, price: sold ? sold.price : null, closedAt: ctx.nowMs, buyer: sold && sold.npc ? sold.npc : undefined, who: sold && sold.winner ? a.top.name : undefined });
+  doc.done.push({ id: a.id, kind: a.kind, work: a.work, title: a.title, tier: a.tier, price: sold ? sold.price : null, closedAt: ctx.nowMs, buyer: sold && sold.npc ? sold.npc : undefined, who: sold && sold.winner ? a.top.name : undefined, by: a.by });
   doc.done = doc.done.slice(-C.recent);
   return { ok: true, sold: !!sold, npc: sold && sold.npc ? sold.npc : null, npcId: sold && sold.npcId ? sold.npcId : null, winner: sold ? sold.winner : null, price: sold ? sold.price : null, fee: sold ? sold.fee : 0, touched: Array.from(touched), notes };
 }
@@ -305,7 +315,8 @@ export function casAucRange(x, id, day, house) {
   const C = NUM.auction, cur = casArtPrice(x, id, day, house);
   return { cur, lo: Math.ceil(cur * C.floorPct / 100 / C.unit) * C.unit, hi: auUnit(Math.min(cur * C.ceilPct / 100, cur + C.premiumDay)) };
 }
-export function casAucList(doc, w, P, uid, house, workId, reserve, day, nowMs) {
+// name：賣家的暱稱（翊文 12-24：名字可以公開）；沒給就寫「館友」
+export function casAucList(doc, w, P, uid, house, workId, reserve, day, nowMs, name = "") {
   const C = NUM.auction, A = casArtFix(P);
   if (!A) return { ok: false, reason: CAS_AUC.nomode };
   const young = auYoung(w, day);
@@ -321,7 +332,7 @@ export function casAucList(doc, w, P, uid, house, workId, reserve, day, nowMs) {
   if (auPremToday(A, day) >= C.premiumDay) return { ok: false, reason: CAS_AUC.premium };
   const closeAt = casAucCloseAt(day);
   const aid = "p~" + (++doc.seq);
-  doc.open.push({ id: aid, kind: "player", work: workId, title: x.title, tier: x.tier, date: x.date, seller: uid, reserve, ceil: R.hi, opens: day, closeAt, bids: {}, pub: true, ref: R.cur, base: closeAt, top: null });
+  doc.open.push({ id: aid, kind: "player", work: workId, title: x.title, tier: x.tier, date: x.date, seller: uid, reserve, ceil: R.hi, opens: day, closeAt, bids: {}, pub: true, ref: R.cur, base: closeAt, top: null, hist: [], ...(name ? { by: String(name).slice(0, 24) } : {}) });
   x.lock = aid;
   return { ok: true, id: aid, lines: [auFill(CAS_AUC.listOk, { title: x.title, n: casNum(reserve), when: auWhen(closeAt) })] };
 }
@@ -468,16 +479,18 @@ export function casAucMails(id, a, notes, day, days, title = CAS_AUC.mailTitle) 
 }
 
 // ---------- 畫面要的（只讀）----------
-// 公開喊價的場給現在最高是誰、多少、下一口至少多少；舊的封閉場照舊不給別人的出價。賣家 uid 不給。w：我的錢包（算我鎖了多少）
+// 公開喊價的場（pub）給：top 現在最高多少、topName 是誰、topNpc 是不是旅客、mineTop 是不是我、next 下壹口最少多少、full 到上限了、
+//   closeAt 收標（會延）、late 已經延過、lastAt 最晚延到幾點、cries 之前誰喊過（新的在前）。舊的封閉場照舊不給別人的出價。uid 都不給。w：我的錢包（算我鎖了多少）
 export function casAucView(doc, w, uid, day, nowMs) {
   const C = NUM.auction, bids = w && auBox(w.auc) && auBox(w.auc.bids) ? w.auc.bids : {};
   const tierName = t => NUM.art.tiers[Math.min(NUM.art.tiers.length - 1, auN(t))].name;
   const open = doc.open.filter(a => nowMs < a.closeAt).sort((p, q) => p.closeAt - q.closeAt || (p.id < q.id ? -1 : 1)).map(a => ({
-    id: a.id, kind: a.kind, sellerName: a.kind === "house" ? CAS_AUC.house : CAS_AUC.player, work: a.work, title: a.title, tier: a.tier, tierName: tierName(a.tier),
+    id: a.id, kind: a.kind, sellerName: a.kind === "house" ? CAS_AUC.house : a.by || CAS_AUC.player, work: a.work, title: a.title, tier: a.tier, tierName: tierName(a.tier),
     reserve: a.reserve, ceil: a.ceil, closeAt: a.closeAt, bidders: Object.keys(a.bids).length,
     mine: auHas(a.bids, uid) ? a.bids[uid].amt : a.top && a.top.u === uid ? a.top.amt : null, mineSeller: a.seller === uid, canCancel: a.seller === uid && Object.keys(a.bids).length === 0 && !a.top,
-    ...(a.pub ? { pub: true, top: a.top ? a.top.amt : null, topName: a.top ? (a.top.npc ? auFill(CAS_AUC.npcWho, { name: a.top.name }) : a.top.name) : null, mineTop: !!(a.top && a.top.u === uid), next: casAucNext(a), full: a.ceil > 0 && !!a.top && a.top.amt >= a.ceil } : {}),
+    ...(a.pub ? { pub: true, top: a.top ? a.top.amt : null, topName: a.top ? auTopName(a.top) : null, topNpc: !!(a.top && a.top.npc), mineTop: !!(a.top && a.top.u === uid), next: casAucNext(a), full: a.ceil > 0 && !!a.top && a.top.amt >= a.ceil,
+      late: a.closeAt > a.base, lastAt: a.base + C.snipeMaxMin * 60000, cries: (a.hist || []).slice().reverse().map(x => ({ name: auTopName(x), amt: x.amt, at: x.at, npc: !!x.npc, mine: !!x.u && x.u === uid })) } : {}),
   }));
-  const done = doc.done.slice().reverse().map(x => ({ id: x.id, kind: x.kind, sellerName: x.kind === "house" ? CAS_AUC.house : CAS_AUC.player, work: x.work, title: x.title, tier: x.tier, tierName: tierName(x.tier), price: x.price, closedAt: x.closedAt, buyerName: x.price == null ? null : x.buyer ? auFill(CAS_AUC.npcWho, { name: x.buyer }) : x.who || CAS_AUC.player, npcBuyer: !!x.buyer })); // buyerName：成交了才有——NPC 買家「館外的收藏家 某某」、玩家壹律匿名「館友」；流標是 null
-  return { notes: w && auBox(w.auc) && Array.isArray(w.auc.notes) ? w.auc.notes.filter(s => typeof s === "string").slice(-5) : [], open, done, hold: Object.values(bids).reduce((s, n) => s + auN(n), 0), listLeft: Math.max(0, C.listPerSeller - doc.open.filter(a => a.seller === uid).length), minAge: C.minAge, feePct: C.feePct, floorPct: C.floorPct, ceilPct: C.ceilPct, premiumDay: C.premiumDay, closeDays: C.closeDays, closeHour: C.closeHour, day };
+  const done = doc.done.slice().reverse().map(x => ({ id: x.id, kind: x.kind, sellerName: x.kind === "house" ? CAS_AUC.house : x.by || CAS_AUC.player, work: x.work, title: x.title, tier: x.tier, tierName: tierName(x.tier), price: x.price, closedAt: x.closedAt, buyerName: x.price == null ? null : x.buyer ? auFill(CAS_AUC.npcWho, { name: x.buyer }) : x.who || CAS_AUC.player, npcBuyer: !!x.buyer })); // buyerName：成交了才有——旅客「館外的收藏家 某某」、館友寫暱稱（舊封閉場收的寫「館友」）；流標是 null
+  return { notes: w && auBox(w.auc) && Array.isArray(w.auc.notes) ? w.auc.notes.filter(s => typeof s === "string").slice(-5) : [], open, done, hold: Object.values(bids).reduce((s, n) => s + auN(n), 0), listLeft: Math.max(0, C.listPerSeller - doc.open.filter(a => a.seller === uid).length), minAge: C.minAge, feePct: C.feePct, floorPct: C.floorPct, ceilPct: C.ceilPct, premiumDay: C.premiumDay, closeDays: C.closeDays, closeHour: C.closeHour, stepPct: C.stepPct, snipeMin: C.snipeMin, snipeMaxMin: C.snipeMaxMin, day };
 }

@@ -103,9 +103,8 @@ export const art = onCall(async req => {
 // ================================================================
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FieldValue } from "firebase-admin/firestore";
-import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucNpcCry, casAucOpenHouse, casAucPeople, casAucSettle, casAucView, casAucWallet, CAS_AUC } from "../shared/casino/auction.js";
-import { casNum } from "../shared/casino/core.js";
-import { inbox } from "../coop/party.js";
+import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucNpcCry, casAucNpcMay, casAucOpenHouse, casAucOutLine, casAucPeople, casAucSettle, casAucView, casAucWallet, CAS_AUC } from "../shared/casino/auction.js";
+import { inbox, rtdb } from "../coop/party.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { worldTick } from "../world/core.js";
 
@@ -166,36 +165,46 @@ async function settleOne(id, t, day) {
   if (done) for (const x of done.mails) { try { await inbox(x.uid, { t: "mail_new", kind: "auction", from: x.mail.from, text: x.mail.note }); } catch (e) { /* 信已經寫了，通知晚點看信箱也看得到 */ } }
   return !!done;
 }
-// 旅客到了、要喊的場（公開喊價）：最高是館友的話，他的鎖要退、要通知他。先在複本上看有沒有，有才開交易
+// 拍賣有變（有人喊、上架、取消、收標）：在 Realtime Database 的 auctionLive 寫壹個時間，開著拍賣頁的人聽到才重讀，不用壹直問伺服器。只有時間，沒有內容
+const live = async () => { const at = now(); try { await rtdb().ref("auctionLive").set({ at }); } catch (e) { console.error("auctionLive：寫不進去", e && e.message); } return at; };
+// 被超過的那位：錢在 casAucBid／casAucNpcCry 裡退好了，這裡把壹句話留在錢包、寄壹封信（同壹口只寄壹次），要在交易裡叫
+function outbidMail(tx, uid, w, a, seq, day) {
+  const text = casAucOutLine(a), mid = ("aucx-" + a.id + "-" + seq).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100), L = casAucWallet(w);
+  L.notes = L.notes.concat(text).slice(-5);
+  for (const x of casAucMails(a.id, a, { [uid]: [text] }, day, MAIL_DAYS, CAS_AUC.outTitle)) tx.set(db().doc(`mail/${uid}/items/${mid}`), Object.assign(JSON.parse(JSON.stringify(x.mail)), { id: mid, fromId: null, createdAt: FieldValue.serverTimestamp() }));
+  return { uid, text };
+}
+const tellOut = async x => { try { await inbox(x.uid, { t: "mail_new", kind: "auction", out: true, from: CAS_AUC.mailFrom, text: x.text }); } catch (e) { /* 信已經寫了 */ } };
+// 旅客到了、要喊的場（公開喊價）：最高是館友的話，他的鎖要退、要通知他。先看拍賣文件有沒有可能，有才讀莊家、開交易。回傳有沒有人喊
 async function npcCryTouch(seen, t, day) {
   const secret = await twSecret(), ctx = { npcList: NPC_LIST, secret, econ: casEconActive(ECON_EVENTS, day), day, nowMs: t };
+  if (!seen.open.some(a => casAucNpcMay(a, ctx))) return false;
   const blank = () => ({ chips: 0, auc: { bids: {}, notes: [] } });
   const probe = casAucDocFix(JSON.parse(JSON.stringify(seen))), ph = casHouseFix(parse(await houseRef().get()), day).house;
   const ids = probe.open.filter(a => casAucNpcCry(probe, a, ph, ctx, blank())).map(a => a.id);
-  if (!ids.length) return;
+  if (!ids.length) return false;
   const told = await db().runTransaction(async tx => {
     const [as, hs] = await Promise.all([tx.get(aucRef()), tx.get(houseRef())]);
     const doc = casAucDocFix(parse(as)), house = casHouseFix(parse(hs), day).house;
     const list = doc.open.filter(a => ids.includes(a.id)), uids = Array.from(new Set(list.map(a => a.top && a.top.u).filter(Boolean)));
     const snaps = await Promise.all(uids.map(u => tx.get(walletRef(u)))), W = {};
     uids.forEach((u, i) => { if (snaps[i].exists) W[u] = casWalletFix(parse(snaps[i]), day); });
-    const out = [], touched = new Set();
+    const out = [];
+    let n = 0;
     for (const a of list) {
       const u = a.top && a.top.u, c = casAucNpcCry(doc, a, house, ctx, u ? W[u] : null);
-      if (c && c.outbid) out.push({ uid: c.outbid, a, text: auFillOutbid(a, c), seq: doc.seq }), touched.add(c.outbid);
+      if (c) n++;
+      if (c && c.outbid) out.push(outbidMail(tx, c.outbid, W[c.outbid], a, doc.seq, day));
     }
-    for (const x of out) {
-      const L = casAucWallet(W[x.uid]); L.notes = L.notes.concat(x.text).slice(-5);
-      const mid = ("aucx-" + x.a.id + "-" + x.seq).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100);
-      for (const m of casAucMails(x.a.id, x.a, { [x.uid]: [x.text] }, day, MAIL_DAYS, CAS_AUC.outTitle)) tx.set(db().doc(`mail/${x.uid}/items/${mid}`), Object.assign(JSON.parse(JSON.stringify(m.mail)), { id: mid, fromId: null, createdAt: FieldValue.serverTimestamp() }));
-    }
-    for (const u of touched) put(tx, walletRef(u), W[u]);
+    if (!n) return null; // 別人先摸到了：什麼都不寫
+    for (const u of new Set(out.map(x => x.uid))) put(tx, walletRef(u), W[u]);
     put(tx, aucRef(), doc);
-    return out.map(x => ({ uid: x.uid, text: x.text }));
+    return out;
   });
-  for (const x of told) { try { await inbox(x.uid, { t: "mail_new", kind: "auction", from: "拍賣行", text: x.text }); } catch (e) { /* 信已經寫了 */ } }
+  if (!told) return false;
+  for (const x of told) await tellOut(x);
+  return true;
 }
-const auFillOutbid = (a, c) => CAS_AUC.outbid.replace("{title}", a.title).replace("{who}", c.who).replace("{n}", casNum(c.amt));
 
 // 摸壹下：補開館方的拍賣、收時間到的。回傳目前的拍賣文件（只讀用）
 export async function auctionTouch() {
@@ -209,9 +218,11 @@ export async function auctionTouch() {
     });
     doc = casAucDocFix(parse(await aucRef().get()));
   }
-  try { await npcCryTouch(doc, t, day); doc = casAucDocFix(parse(await aucRef().get())); } catch (e) { console.error("拍賣：旅客喊價失敗", e && e.message); }
+  let moved = false;
+  try { if (await npcCryTouch(doc, t, day)) { moved = true; doc = casAucDocFix(parse(await aucRef().get())); } } catch (e) { console.error("拍賣：旅客喊價失敗", e && e.message); }
   const due = casAucDue(doc, t);
-  for (const id of due) { try { await settleOne(id, t, day); } catch (e) { console.error("拍賣：收標失敗", id, e && e.message); } }
+  for (const id of due) { try { if (await settleOne(id, t, day)) moved = true; } catch (e) { console.error("拍賣：收標失敗", id, e && e.message); } }
+  if (moved) await live();
   return due.length ? casAucDocFix(parse(await aucRef().get())) : doc;
 }
 
@@ -228,29 +239,26 @@ async function auctionOp(me, d) {
       if (u) { const s = await tx.get(walletRef(u)); if (s.exists) { prevUid = u; prevW = casWalletFix(parse(s), day); } }
       r = casAucBid(doc, w, P, me.uid, String(d.id || ""), d.amt, day, t, { name: me.nick, prevWallet: prevW, npcList: NPC_LIST, secret, house, econ: casEconActive(ECON_EVENTS, day) });
     }
-    else if (op === "list") r = !casArtBookMay(casArtBookFix(parse(bs)), me.uid, workOf(id), day) ? bad(CAS_ART.notOnBook) : casAucList(doc, w, P, me.uid, house, String(d.id || ""), d.reserve, day, t);
+    else if (op === "list") r = !casArtBookMay(casArtBookFix(parse(bs)), me.uid, workOf(id), day) ? bad(CAS_ART.notOnBook) : casAucList(doc, w, P, me.uid, house, String(d.id || ""), d.reserve, day, t, me.nick);
     else if (op === "cancel") r = casAucCancel(doc, P, me.uid, String(d.id || ""));
     else r = bad("沒有這個動作");
     if (!r.ok) return r;
     put(tx, aucRef(), doc);
     if (op === "bid") {
       put(tx, walletRef(me.uid), w);
-      if (prevW && r.outbid === prevUid) { // 通知被超過的人：信一封（同一口只寄一次），錢已經退回他的錢包
-        const note = r.outbidLine, mid = ("aucx-" + r.id + "-" + r.seq).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100);
-        const L = casAucWallet(prevW); L.notes = L.notes.concat(note).slice(-5);
+      if (prevW && r.outbid === prevUid) { // 錢已經退回他的錢包，跟我這壹口同壹個交易寫
+        r.tell = outbidMail(tx, prevUid, prevW, doc.open.find(x => x.id === r.id), r.seq, day);
         put(tx, walletRef(prevUid), prevW);
-        const mails = casAucMails(r.id, doc.open.find(x => x.id === r.id), { [prevUid]: [note] }, day, MAIL_DAYS, CAS_AUC.outTitle);
-        for (const x of mails) tx.set(db().doc(`mail/${prevUid}/items/${mid}`), Object.assign(JSON.parse(JSON.stringify(x.mail)), { id: mid, fromId: null, createdAt: FieldValue.serverTimestamp() }));
-        r.tell = { uid: prevUid, text: note };
       }
     }
     let rev = null;
     if (op !== "bid") rev = saveWrite(tx, me.uid, ss, S);
     return Object.assign({}, r, { rev, chips: w.chips, view: casAucView(doc, w, me.uid, day, t) });
   });
-  if (out && out.tell) { try { await inbox(out.tell.uid, { t: "mail_new", kind: "auction", from: "拍賣行", text: out.tell.text }); } catch (e) { /* 信已經寫了 */ } delete out.tell; }
-  if (out) delete out.outbid; // 別人的 uid 不回給畫面
-  return out;
+  if (!out.ok) return out;
+  if (out.tell) await tellOut(out.tell);
+  for (const k of ["tell", "outbid", "outbidLine", "seq"]) delete out[k]; // 別人的 uid 不回給畫面
+  return Object.assign(out, { live: await live() }); // live：自己這壹下的時間，畫面聽到同壹個就不用再重讀
 }
 
 export const auctionTick = onSchedule({ schedule: "5 * * * *", timeZone: "Asia/Taipei", retryCount: 0, timeoutSeconds: 120 }, async () => {

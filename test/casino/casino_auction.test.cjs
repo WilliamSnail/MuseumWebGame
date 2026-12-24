@@ -17,7 +17,7 @@ const world = (G, n = 3) => {
 const sum = W => W.G.casBookTotal(W.G.casBookSnap(Object.values(W.wallets), W.house, 0, null));
 const open = (W, tier = 2, date = DAY) => { W.G.casAucOpenHouse(W.doc, [{ id: WORK, date, tier, title: "珍藏的畫" }], DAY, T0, W.house); return sealed(W.doc.open[0]); };
 // 上線前就開拍的場（沒有 pub）照舊的封閉式收完；下面到「公開喊價」之前的測試都是測舊場
-const sealed = a => { delete a.pub; delete a.ref; delete a.base; delete a.top; return a; };
+const sealed = a => { for (const k of ["pub", "ref", "base", "top", "hist", "by"]) delete a[k]; return a; };
 const bid = (W, u, amt, now = T0 + 1000) => W.G.casAucBid(W.doc, W.wallets[u], W.saves[u], u, "h~" + WORK, amt, DAY, now);
 const settle = (W, now = T0 + 4 * 86400000) => W.G.casAucSettle(W.doc, "h~" + WORK, { house: W.house, wallets: W.wallets, saves: W.saves, day: "2026-11-19", nowMs: now });
 const own = (W, u) => W.G.casArtFix(W.saves[u]).own;
@@ -268,7 +268,7 @@ T("公開喊價：只鎖最高那位，被超過馬上退；至少多 5%；自�
   assert.strictEqual(x.winner, "u2"); assert.strictEqual(x.price, n);
   assert.strictEqual(W.wallets.u2.chips, 50000000 - n); assert.ok(own(W, "u2")[WORK]); assert.strictEqual(sum(W), s0);
 });
-T("公開喊價：最後 10 分鐘有人喊就延後，最多比原本晚 60 分鐘；沒人喊就流標", G => {
+T("公開喊價：最後 5 分鐘有人喊就延後，最多比原本晚 60 分鐘；沒人喊就流標", G => {
   const W = world(G), a = openPub(W), base = a.closeAt;
   cry(W, "u1", a.reserve, {}, base - 3600000); assert.strictEqual(a.closeAt, base);
   let t = base - 60000, who = 2;
@@ -334,6 +334,66 @@ T("公開喊價：沒有館友喊，旅客到了自己喊底價，收標莊家�
   }
   G.NUM.auction.npcDay = day;
   assert.ok(done);
+});
+
+T("公開喊價上線前就開拍的場：照舊規則收完，誰出多少一個字都不公開；同一份文件裡新開的場是公開喊價", G => {
+  const W = world(G), R = 6000000, close = T0 + 86400000;
+  // 改版前存下來的樣子（沒有 pub、top、hist…），兩個人各鎖了錢
+  W.doc = G.casAucDocFix(JSON.parse(JSON.stringify({ v: 1, seq: 7, done: [{ id: "h~old", kind: "house", work: "old", title: "以前收的", tier: 2, price: 6100000, closedAt: T0 - 1 }], open: [{ id: "h~" + WORK, kind: "house", work: WORK, title: "舊場", tier: 2, date: DAY, seller: null, reserve: R, ceil: 0, opens: DAY, closeAt: close, bids: { u1: { amt: 8123000, n: 6, at: T0 - 9 }, u2: { amt: 7045000, n: 7, at: T0 - 5 } } }] })));
+  for (const [u, n] of [["u1", 8123000], ["u2", 7045000]]) { W.wallets[u].chips -= n; W.wallets[u].auc = { hold: n, bids: { ["h~" + WORK]: n } }; }
+  const s0 = sum(W);
+  assert.strictEqual(G.casAucOpenHouse(W.doc, [{ id: WORK, date: DAY, tier: 2, title: "舊場" }, { id: "new", date: DAY, tier: 2, title: "新場" }], DAY, T0, W.house), 1, "舊場不會重開");
+  const see = u => JSON.parse(JSON.stringify(G.casAucView(W.doc, W.wallets[u], u, DAY, T0 + 1))), v3 = see("u3"), old3 = v3.open.find(x => x.id === "h~" + WORK);
+  assert.ok(!old3.pub && !("top" in old3) && !("topName" in old3) && !("cries" in old3) && old3.bidders === 2 && old3.mine === null);
+  assert.ok(!/8123000|7045000/.test(JSON.stringify(v3)), "沒出價的人看不到金額"); assert.ok(!/8123000/.test(JSON.stringify(see("u2"))), "低的那位看不到高的");
+  assert.strictEqual(v3.open.find(x => x.id === "h~new").pub, true); assert.strictEqual(v3.done[0].buyerName, "館友");
+  assert.strictEqual(G.casAucNpcCry(W.doc, W.doc.open[0], W.house, { npcList: NPCS, secret: "s", nowMs: close - 1 }, W.wallets.u1), null, "旅客不會去舊場喊");
+  const low = G.casAucBid(W.doc, W.wallets.u2, W.saves.u2, "u2", "h~" + WORK, 7100000, DAY, T0 + 2, { name: "乙", prevWallet: null, house: W.house });
+  assert.ok(low.ok, low.reason); assert.ok(!/8123000|812/.test(JSON.stringify(low)), "加價的回覆也不洩漏"); assert.strictEqual(W.wallets.u1.auc.hold, 8123000, "舊場不會退別人的鎖");
+  const r = settle(W, close + 1);
+  assert.strictEqual(r.winner, "u1"); assert.strictEqual(r.price, 7100000, "付第二高的價"); assert.strictEqual(sum(W), s0);
+  assert.strictEqual(W.wallets.u2.chips, 50000000); assert.strictEqual(see("u3").done[0].buyerName, "館友", "舊場的得標人照舊不寫名字");
+});
+T("公開喊價：之前誰喊過（新的在前、最多留幾筆、標出我的、不給 uid）；賣家寫暱稱", G => {
+  const W = world(G); withPainting(W);
+  const r = G.casAucList(W.doc, W.wallets.u1, W.saves.u1, "u1", W.house, WORK, cur(W).lo, DAY, T0, "賣畫的人"); assert.ok(r.ok, r.reason);
+  const a = W.doc.open[0]; let n = 0;
+  while (a.top === null || a.top.amt < a.ceil) { const u = n % 2 ? "u3" : "u2", x = cry(W, u, G.casAucNext(a)); assert.ok(x.ok, x.reason); n++; }
+  W.doc = G.casAucDocFix(JSON.parse(JSON.stringify(W.doc))); // 存進去再讀出來
+  const raw = JSON.stringify(G.casAucView(W.doc, W.wallets.u2, "u2", DAY, T0 + 5000)), v = JSON.parse(raw).open[0];
+  assert.strictEqual(v.sellerName, "賣畫的人"); assert.strictEqual(v.full, true); assert.strictEqual(v.top, a.ceil);
+  assert.strictEqual(v.cries.length, Math.min(n, G.NUM.auction.histKeep)); assert.strictEqual(v.cries[0].amt, v.top); assert.ok(v.cries[0].amt > v.cries[1].amt);
+  assert.ok(v.cries.every(x => x.mine === (x.name === "暱稱u2"))); assert.ok(!/"u[123]"/.test(raw), "不給 uid");
+  psettle(W, a.id); const d = JSON.parse(JSON.stringify(G.casAucView(W.doc, W.wallets.u3, "u3", DAY, T0 + 9e8))).done[0];
+  assert.strictEqual(d.sellerName, "賣畫的人"); assert.ok(/^暱稱u[23]$/.test(d.buyerName));
+});
+T("公開喊價：兩個人看著同一個畫面喊同一口，只有先到的算，後到的不扣錢、告訴他現在至少要多少", G => {
+  const W = world(G), a = openPub(W); cry(W, "u3", a.reserve);
+  const s0 = sum(W), same = G.casAucNext(a), first = cry(W, "u1", same), late = cry(W, "u2", same);
+  assert.ok(first.ok); assert.strictEqual(late.ok, false); assert.ok(late.reason.includes(G.casNum(G.casAucNext(a))), late.reason);
+  assert.strictEqual(W.wallets.u2.chips, 50000000); assert.strictEqual(G.casAucWallet(W.wallets.u2).hold, 0); assert.strictEqual(a.top.u, "u1"); assert.strictEqual(a.hist.length, 2); assert.strictEqual(sum(W), s0);
+});
+T("公開喊價：兩個帳號互相抬價給旅客接手，拿回的錢永遠比架上買的價少；旅客不看上次成交價", G => {
+  G.NUM.auction.npcDay = 1e12; G.NUM.auction.npcJoinPct = 100; G.NUM.auction.npcSecondPct = 100;
+  let sold = 0;
+  for (let i = 0; i < 60; i++) for (const times of [0, 1, 3, 99]) {
+    const W = world(G, 2); withPainting(W); const t = { npcList: NPCS, secret: "pump" + i };
+    const r = G.casAucList(W.doc, W.wallets.u1, W.saves.u1, "u1", W.house, WORK, cur(W).lo, DAY, T0); assert.ok(r.ok, r.reason);
+    const a = W.doc.open[0], c0 = W.wallets.u1.chips + W.wallets.u2.chips, s0 = sum(W); let now = a.base - 3600000 * 20;
+    const plan = JSON.stringify(G.casAucNpcPlan(a, W.house, t)); W.saves.u1.art.own[WORK].paid = 99000000; W.house.art.paid = 99000000; assert.strictEqual(JSON.stringify(G.casAucNpcPlan(a, W.house, t)), plan, "上次付多少不影響旅客");
+    assert.strictEqual(G.casAucNpcMay(a, { ...t, nowMs: now }), JSON.parse(plan).length > 0);
+    G.casAucNpcCry(W.doc, a, W.house, { ...t, nowMs: now }, null);
+    for (let k = 0; k < times && a.top && a.top.npc && a.top.amt < a.ceil; k++) assert.ok(cry(W, "u2", G.casAucNext(a), t, now += 60000).ok);
+    psettle(W, a.id);
+    const still = own(W, "u1")[WORK] || own(W, "u2")[WORK], got = W.wallets.u1.chips + W.wallets.u2.chips - c0;
+    if (!still) { sold++; assert.ok(got <= a.ref * 0.95 + 1, `旅客付的扣掉手續費 ${got}，不能超過現價 ${a.ref} 的 95%`); } else assert.ok(got <= 0, "畫還在自己人手上：只會少掉手續費");
+    assert.strictEqual(sum(W), s0);
+  }
+  assert.ok(sold > 20, "真的有賣給旅客過 " + sold);
+});
+T("公開喊價：被超過的那句話，畫名有怪字也對；旅客馬上回喊時寫的是旅客", G => {
+  const W = world(G), a = openPub(W); a.title = "$& 夜"; cry(W, "u1", a.reserve); const r = cry(W, "u2", G.casAucNext(a));
+  assert.ok(r.outbidLine.startsWith("「$& 夜」暱稱u2喊到"), r.outbidLine); assert.strictEqual(r.outbidLine, G.casAucOutLine(a));
 });
 
 console.log(`拍賣：${pass} 過 ${fail} 敗`);
