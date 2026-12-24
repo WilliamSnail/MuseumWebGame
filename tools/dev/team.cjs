@@ -195,9 +195,10 @@ function noReply(issues, now, skip = [], replied = replied1) { return (issues ||
 const noReplyText = l => (l.length ? `📌 Issue ${l.join("、")} 開超過一天，一句回覆都沒有：總 session 用 npm run team -- --reply 號碼 "做到哪、在等什麼" 先回一句` : "");
 function issueReport(all, apply) {
   git(["fetch", "-q", "origin"], { ok: true });
-  const issues = openIssues(); if (!issues) return all ? "開著的 Issue：連不上 GitHub，看不到" : "";
+  const due = require("./road_due.cjs").nowText(sign.me().session || ""); // 路線圖到期該看的（12-24）
+  const issues = openIssues(); if (!issues) return [due, all ? "開著的 Issue：連不上 GitHub，看不到" : ""].filter(Boolean).join("\n");
   const ctx = context(), done = doneUnreplied(issues, ctx.main);
-  return [waitingText(issues, claimText(ctx, issues), all) || (all ? "開著的 Issue：沒有" : ""), unrepliedText(done), all ? noReplyText(noReply(issues, Date.now(), done)) : "", syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");
+  return [due, waitingText(issues, claimText(ctx, issues), all) || (all ? "開著的 Issue：沒有" : ""), unrepliedText(done), all ? noReplyText(noReply(issues, Date.now(), done)) : "", syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");
 }
 function warnWaiting() { try { return issueReport(false, true); } catch (e) { return ""; } }
 function syncNow() { try { const l = openIssues(); return l ? syncStatus(l, context(), true) : ""; } catch (e) { return ""; } }
