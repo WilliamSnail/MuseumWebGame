@@ -41,7 +41,7 @@ export const BD_TEXT = {
   hits: { pounce: "要撲過來", topple: "要垮下來", line: "要衝過來", ring: "要轉壹圈", stare: "盯著你看", spawn: "要多出壹個", none: "愣住了，這回合不動" },
   // 按下去會怎樣（按鈕的第二行，8 個字以內）
   // 按鈕上的小字最多四個字：360 寬的手機放五個就折行，凸出按鈕（12-23）
-  byHat: { act: "帽子的招", aid: "帽子幫忙", re: "可重擲", left: "剩 {n} 次", out: "用完了", broke: "壞了，沒有本事" }, // 哪些是帽子給的（翊文 12-24）
+  byHat: { act: "帽子的招", aid: "帽子幫忙", re: "重擲", left: "剩 {n} 次", out: "用完了", broke: "壞了，沒有本事" }, // 哪些是帽子給的（翊文 12-24）
   note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", look: "推多 {n}", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "讓隊友做", seeds: "停下來吃", seedsBig: "牠走不動", ask: "重想壹招", use: "牠就安靜", heldBy: "在{t}手上", see: "走近看看", item: "有 {n} 樣" },
   // 看懂牠以後多了什麼（shared/cellar/board.js 的 bdKnowGain）；mad 是擲骰沒過：照樣看懂，只是牠生氣了
   know: { head: "看懂了：{t}", tag: "看懂了", push: "大家推牠，每下多 {n}", shell: "硬殼擋不住了，推多少算多少", veil: "看得到牠下壹招多重", blur: "看得到牠要打哪裡", talk: "可以跟牠說話了，成功 {n}%", mad: "牠發現你在看，下壹招重 1", ok: "沒被牠發現", no: "看懂了，但是被牠發現" },

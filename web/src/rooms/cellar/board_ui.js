@@ -231,7 +231,7 @@ export async function openCrateBoard(host, o) {
     $.hatl.replaceChildren(...l.flatMap(({ u, l }) => [hatMark(), h("b", null, u.look.帽子), ...l.map(t => h("span", { class: t.cost ? "cost" : null }, (t.k === "reroll" && all ? X.byHat.re : t.say) + (t.k === "reroll" ? `（${u.left.reroll > 0 ? fill(X.byHat.left, { n: u.left.reroll }) : X.byHat.out}）` : "")))]));
   }
   const aidOf = x => (x.aid ? h("em", { class: "crate-aid" }, hatMark()) : null); // 只貼記號：鈕上的數字已經是加完的
-  const plusOf = (x, t) => { if (!x.ok || !t) return null; const n = ["push", "big"].includes(x.k) && t.side === "foe" ? (t.known ? NUM.cellarBoard.knownBonus : 0) + (s.rallyN || 0) : 0, p = ["look", "talk"].includes(x.k) ? pl().crib || 0 : 0; return n || p ? h("em", { class: "crate-plus" }, n ? "＋" + n : `＋${p}%`) : null; };
+  const plusOf = (x, t) => { if (!x.ok || !t) return null; const n = ["push", "big"].includes(x.k) && t.side === "foe" ? (t.known ? NUM.cellarBoard.knownBonus : 0) + (s.rallyN || 0) : 0, p = ["look", "talk"].includes(x.k) ? pl().crib || 0 : 0; return n || p ? h("em", { class: "crate-plus" }, n ? "+" + n : `+${p}%`) : null; };
   function actBtn(u, x, i) {
     const far = x.k === "use" && !x.ok && !inHand(u).length ? heldElse(u) : null, hand = far ? far.t : x.ok && (x.k === "give" || x.k === "use") ? inHand(u)[0] : null;
     if (far) x = Object.assign({}, x, { why: fill(X.note.heldBy, { t: nameOf(far.v) }) });
