@@ -68,7 +68,7 @@ function detail(x) {
   m.card.classList.add("gk-card");
   let buy = buyBox(x, m.close); // 背後的畫面會重畫、清掉鈕的更新，所以小卡自己聽：買到了就關上，被買走了就換字
   if (x.where === "shelf") { const off = keepArt(() => { if (!m.layer.isConnected) return off(); if (artBrief().mineIds.includes(x.id)) { off(); m.close(); return; } const b = buyBox(x); buy.replaceWith(b); buy = b; }); }
-  m.card.append(h("div", { class: "gk-big", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" }), buy, mk("gk-card-b", btn("看畫", () => { m.close(); ART_HOOKS.view && ART_HOOKS.view(x.id); }, buy ? "" : "primary"), btn("關上", m.close)),
+  m.card.append(h("div", { class: "gk-big", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" }), ...(buy ? [buy] : []), mk("gk-card-b", btn("看畫", () => { m.close(); ART_HOOKS.view && ART_HOOKS.view(x.id); }, buy ? "" : "primary"), btn("關上", m.close)),
     h("h3", null, "這幅畫的經過"),
     h("ol", { class: "gk-hist" }, h("li", null, h("i", null, md(x.date)), h("span", null, "在畫廊展出")),
       x.unknown ? h("li", null, h("i", null, "以前"), h("span", null, `館方賣出 ${x.unknown} 份，那時候沒有記名字`)) : null,
