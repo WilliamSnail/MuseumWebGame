@@ -54,6 +54,21 @@ function staleProfiles(root, now = Date.now()) {
 function sweepStaleBrowsers(dir) { const l = staleProfiles(dir || require("os").tmpdir()); if (!l.length) return 0; const left = l.filter(p => !dropProfile(p)); if (left.length) { killByPath(left); left.filter(p => !dropProfile(p)).forEach(giveUp); } return l.length; }
 // 開之前先排隊：全部 session 的測試瀏覽器加起來最多 MAX_BR 個（自己已經有一個的不用再排，兩個人連線的測試才不會互相卡住）；開完還要剩 ROOM（一個瀏覽器先算 BR_GB），不然就等。等 30 分鐘還是不行就丟錯，不硬開（12-22，同一台電腦還有別的服務）
 // 照先來後到（12-23）：以前每個人每 2 秒各自看一次有沒有空位，剛好看到的就拿走，銀行比對等了十分鐘一次都沒輪到。現在先在 museum_browser_wait/ 登記，前面有人就等
+// 等記憶體另外算（12-24：兩人實測乾等半小時沒人知道）：每分鐘講一次要多少、剩多少，超過 MEM_MS 就停下來，把這支用的那套模擬器一起收掉。
+const MEM_MS = 10 * 60000, MEM_SAY_MS = 60000;
+// 這支腳本用的是哪套模擬器：看它自己的 --set（沒有就看 --port），而且要是這份工作副本開的。認不出來就不收（主資料夾很多人用，不能亂關）
+function myEmu(argv = process.argv, root = nodePath.join(__dirname, "..", ".."), dir = require("os").tmpdir()) {
+  const val = k => { const i = argv.indexOf(k); return i >= 0 ? String(argv[i + 1]) : null; }, set = val("--set"), port = val("--port");
+  if (!set && !port) return null;
+  let names = []; try { names = fs.readdirSync(dir).filter(n => /^pepe-local-game-\d+\.json$/.test(n)); } catch (e) { return null; }
+  for (const n of names) {
+    let j; try { j = JSON.parse(fs.readFileSync(nodePath.join(dir, n), "utf8")); } catch (e) { continue; }
+    const k = n.match(/\d+/)[0];
+    if ((set ? k === set : String(j.port) === port) && j.owner && nodePath.resolve(j.owner.cwd) === nodePath.resolve(root)) return +k;
+  }
+  return null;
+}
+function stopEmu(set) { cp.spawnSync(process.execPath, [nodePath.join(__dirname, "emu", "local_game.cjs"), "--set", String(set), "--stop"], hide({ stdio: "inherit", timeout: 90000 })); }
 const MAX_BR = 3, GATE_MS = 30 * 60000, BR_GB = 2.5; // BR_GB：12-23 量到三組各 2.0、2.7、3.0 GB；以前只看開之前剩多少，三組一起開就剩 3.6 GB
 function liveProfiles(root) {
   let names = []; try { names = fs.readdirSync(root); } catch (e) { return []; }
@@ -61,13 +76,21 @@ function liveProfiles(root) {
 }
 function browserGate(args, o = {}) {
   const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || (process.env.CI && !o.force)) return 0;
-  const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, begin = Date.now(), line = o.line || nodePath.join(root, "museum_browser_wait"), mineTicket = nodePath.join(line, process.pid + ".json"); let told = 0;
+  const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, begin = Date.now(), line = o.line || nodePath.join(root, "museum_browser_wait"), mineTicket = nodePath.join(line, process.pid + ".json"); let told = 0, lowSince = 0;
+  const say = o.say || (t => console.error(t));
   const leave = () => { try { fs.unlinkSync(mineTicket); } catch (e) { /* 沒登記到，或已經刪了 */ } };
   try { fs.mkdirSync(line, { recursive: true }); fs.writeFileSync(mineTicket, JSON.stringify({ at: begin, where: nodePath.basename(process.cwd()) })); } catch (e) { /* 登記不了就照舊各自看 */ }
   for (;;) {
-    const l = liveProfiles(root).filter(x => x.dir !== prof), mine = l.some(x => x.own === process.pid), ahead = Math.max(0, H.running(line).findIndex(x => x.pid === process.pid)), full = l.length + ahead >= max, low = free() < H.ROOM_GB + BR_GB * (1 + ahead); if (mine || (!full && !low)) break;
+    const l = liveProfiles(root).filter(x => x.dir !== prof), mine = l.some(x => x.own === process.pid), ahead = Math.max(0, H.running(line).findIndex(x => x.pid === process.pid)), full = l.length + ahead >= max, need = H.ROOM_GB + BR_GB * (1 + ahead), low = free() < need; if (mine || (!full && !low)) break;
     if (Date.now() - begin > (o.wait == null ? GATE_MS : o.wait)) { leave(); throw new Error(`等不到空位開測試瀏覽器（現在開著 ${l.length} 個，剩 ${free().toFixed(1)} GB）：先看 npm run who`); }
-    if (!told || Date.now() - told > 30000) { told = Date.now(); (o.say || (t => console.error(t)))(full ? `測試瀏覽器已經開了 ${l.length} 個，前面還有 ${ahead} 個在排，等別人用完…` : `記憶體只剩 ${free().toFixed(1)} GB，等一下再開瀏覽器…`); } H.nap(o.every || 2000);
+    const short = !full && low, mem = () => `要 ${need} GB，現在 ${free().toFixed(1)}`;
+    lowSince = short ? lowSince || Date.now() : 0;
+    if (short && Date.now() - lowSince > (o.memWait == null ? MEM_MS : o.memWait)) {
+      leave(); const mins = Math.round((Date.now() - lowSince) / 60000), set = (o.emu || myEmu)();
+      if (set != null) (o.stopEmu || stopEmu)(set);
+      throw new Error(`等記憶體超過 ${mins} 分鐘（${mem()}），不等了。${set != null ? `第 ${set} 套模擬器收掉了。` : "自己開的模擬器、網頁記得關：npm run who"}`);
+    }
+    if (!told || Date.now() - told > (short ? (o.memSay || MEM_SAY_MS) : 30000)) { told = Date.now(); say(full ? `測試瀏覽器已經開了 ${l.length} 個，前面還有 ${ahead} 個在排，等別人用完…` : `在等記憶體：${mem()}`); } H.nap(o.every || 2000);
   }
   try { fs.writeFileSync(nodePath.join(prof, ".owner"), String(process.pid)); } catch (e) { /* 資料夾還沒建好就算了 */ } leave(); return Date.now() - begin;
 }
@@ -108,6 +131,7 @@ async function cdpPage(prof, o = {}) {
 function runLater(file, args, cwd) { try { cp.spawn(process.execPath, [file, ...args], hide({ cwd, detached: true, stdio: "ignore" })).unref(); } catch (e) { /* 沒跑成，下次再說 */ } }
 
 module.exports = {
+  myEmu,
   runLater,
   cdpMine,
   cdpPage,
