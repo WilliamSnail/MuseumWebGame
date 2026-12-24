@@ -19,8 +19,14 @@ const at = f => import(pathToFileURL(path.join(__dirname, "..", "..", f)).href);
   ok("四面圍起來的洞：只有 ring 有", () => { for (const [k, rows] of Object.entries(M.SHAPES)) assert.equal(E.pitCells(W, H, outOf(rows)).size, k === "ring" ? 6 : 0, k); });
   // 畫出來的面：每一面的四個角都是數字，面往外（看得到的那面朝外，燈才對）
   ok("畫出來的面：四個角的順序跟面朝的方向對得上", () => {
-    for (const rows of Object.values(M.SHAPES)) { const all = [], q = { quad: (m, p, nor, uv, tag, tone) => all.push({ p, nor, uv, tone }) }; E.drawEdge({ W, H, out: outOf(rows), low: () => 0, ox: 0, oz: 0, F: q, TALL: q, MORE: q, MORET: q, paper: () => {} });
+    for (const rows of Object.values(M.SHAPES)) { const all = [], q = { quad: (m, p, nor, uv, tag, tone) => all.push({ p, nor, uv, tone }) }; E.drawEdge({ W, H, out: outOf(rows), low: () => 0, ox: 0, oz: 0, F: q, TALL: q, MORE: q, MORET: q, SIDES: { L: q, R: q }, paper: (a, b, nor, u0, u1, Q) => Q.quad("wall", [[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 1.55, b[1]], [a[0], 1.55, a[1]]], nor, [[u0, 0], [u1, 0], [u1, 1], [u0, 1]], null, 1) });
       assert.ok(all.length > 100); for (const { p, nor, uv, tone } of all) { assert.ok(p.flat().concat(uv.flat(), tone).every(Number.isFinite)); const a = p[1].map((v, i) => v - p[0][i]), b = p[3].map((v, i) => v - p[0][i]), c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; assert.ok(c[0] * nor[0] + c[1] * nor[1] + c[2] * nor[2] > 0, JSON.stringify(p)); } }
+  });
+  // 斜角：兩段高牆中間那截側牆也一樣高，後牆連成一整片（12-24 美術統籌：斜著看一片一片分開站）
+  ok("斜角的後牆：每一階中間都補高，左右分得清楚；長方形、T、twin、ring 沒有", () => {
+    const sides = rows => { const l = E.edgeBands({ W, H, out: outOf(rows) }).list.filter(o => o.side), k = d => new Set(l.filter(o => o.side === d).map(o => Math.floor(o.x0 + 1e-6) + "," + Math.floor(o.z0 + 1e-6))); return [[...k("L")].sort().join(" "), [...k("R")].sort().join(" ")]; };
+    assert.deepEqual(sides(M.SHAPES.stair), ["0,2 1,1 2,0", ""]); assert.deepEqual(sides(M.SHAPES.cut), ["0,1 1,0", "5,0 6,1"]); for (const k of ["rect", "T", "twin", "ring"]) assert.deepEqual(sides(M.SHAPES[k]), ["", ""], k);
+    for (const k of ["stair", "cut", "L", "cross"]) { const { list, at: g } = E.edgeBands({ W, H, out: outOf(M.SHAPES[k]) }), tall = list.filter(o => o.tall), seen = new Set(), q = [tall[0]]; while (q.length) { const o = q.pop(); if (seen.has(o)) continue; seen.add(o); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = g(o.i + a, o.j + b); if (n && n.tall) q.push(n); } } assert.equal(seen.size, tall.length, k + " 的高牆沒有連在一起"); }
   });
   // 場景的格式
   const sc = JSON.parse(require("fs").readFileSync(path.join(__dirname, "../../content/cellar/scenes/r-1a.json"), "utf8")), x = M.makeMaps({ tries: 5, turns: 120, pick: 1, seed: 5, floor: 1, shape: "L" }).out[0], d = M.dress(sc, x), who = { players: [{ id: "a", san: 50, skills: {} }], crew: [], seed: 1 };

@@ -23,7 +23,7 @@ import { cellarAdvance, injureDaysOf } from "../core/systems.js";
 import { UNDERSTAND_TEXT } from "../core/systems_text.js";
 import { bdHurtKeys } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
-import { foeDrop, foeLog } from "./fight.js";
+import { foeDrop, foeLog } from "./foe_log.js";
 import { treatMat, treatOpen, treatSwap } from "./treat.js";
 import { parcelMats, parcelOdd, parcelPaid, parcelSee, parcelTake, parcelWait } from "./parcel.js";
 import { hatboxUse } from "./hatbox.js";
