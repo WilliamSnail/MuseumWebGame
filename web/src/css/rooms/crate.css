@@ -48,6 +48,12 @@
 .crate-labels, .crate-pops { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 /* 滑鼠移到東西上：名字和能做什麼 */
 .crate-tip { position: absolute; z-index: 5; transform: translateX(-50%); pointer-events: none; display: grid; gap: 1px; width: max-content; max-width: min(260px, 80%); padding: 6px 12px; border: 1px solid var(--gold); border-radius: 5px; background: #1a1416f2; box-shadow: 0 3px 10px #000a; text-align: center; } .crate-tip[hidden] { display: none; }
+.crate-spintip, .crate-unspin { position: absolute; left: 50%; top: 10px; z-index: 4; transform: translateX(-50%); margin: 0; font-size: var(--type-body); line-height: 1.35; white-space: nowrap; border-radius: 6px; }
+.crate-spintip { padding: 7px 16px; border: 1px solid var(--gold); background: #1a1416f2; color: #ffe3a0; pointer-events: none; }
+.crate-unspin { left: 14px; transform: none; min-height: 44px; padding: 6px 18px; border: 1px solid var(--gold); background: linear-gradient(#6b4520, #3c2510); color: #ffe9b8; font-weight: 700; cursor: pointer; box-shadow: 0 3px 8px #000a, inset 0 1px 0 #ffe9b855; } .crate-unspin:hover { background: linear-gradient(#83572b, #4c3016); } .crate-unspin span { margin-right: 6px; }
+.crate-label.dim:not(.next, .warn) { opacity: .35; }
+.crate-rl-spin { margin: 6px 0 2px; font-size: var(--type-small); line-height: 1.5; }
+.crate-stage.spinning, .crate-stage.spinning * { cursor: grabbing !important; }
 .crate-tip b { font-size: var(--type-body); line-height: 1.35; color: #ffe3a0; } .crate-tip span { font-size: var(--type-small); line-height: 1.4; color: var(--paper); }
 /* 別人留下來的（crate_marks.js）：場景裡是樓梯口的壹塊木牌；結果卡最下面是遇到的人、招領單、牌子 */
 .crate-label.sign { background: linear-gradient(180deg, #d3b27c, #b08a51); color: #2a1a0c; border-color: #6e5020; font-weight: 700; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }

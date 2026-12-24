@@ -10,6 +10,7 @@ import { NUM, PEPE_PARTS } from "../../../../shared/core/config.js";
 import { DEFAULT_PICK, isUnlocked } from "../../../../shared/core/logic_base.js";
 import { P, itemHTML } from "../../core/ui_core.js";
 import { h, snd } from "../../core/ui_dom.js";
+import { canSpin } from "./board_spin.js";
 import { gotMedal } from "./crate_got.js";
 import { hatMatIcon } from "../../core/ui_hat.js";
 import { HAT_MATS } from "../../../../shared/social/hatcraft.js";
@@ -38,7 +39,7 @@ export function openRules(host, o = {}) {
   const veil = h("div", { class: "crate-veil crate-rl", onClick: e => { if (e.target === veil) close(); } }, h("div", { class: "crate-rl-roll", role: "dialog", "aria-modal": "true", "aria-label": "地下的規矩" },
     h("h2", { class: "crate-plate" }, "地下的規矩"), h("div", { class: "crate-rl-in", tabindex: "0" },
       h("section", { class: "a" }, head("怎麼算過", "三種都算，選壹種就好"), h("ol", null, CELLAR_HOW.ways.map(([k, t, s]) => h("li", null, crateIcon(k), h("b", null, t), h("p", null, s))))),
-      h("div", { class: "l" }, h("section", { class: "b" }, head("動作", "點地上的圓點就走過去"), h("ul", { class: "crate-rl-acts" }, ACTS.map(([k, s]) => h("li", null, crateIcon(k), h("b", null, BD_TEXT.acts[k]), h("span", null, s))))),
+      h("div", { class: "l" }, h("section", { class: "b" }, head("動作", "點地上的圓點就走過去"), h("ul", { class: "crate-rl-acts" }, ACTS.map(([k, s]) => h("li", null, crateIcon(k), h("b", null, BD_TEXT.acts[k]), h("span", null, s)))), canSpin() ? h("p", { class: "crate-rl-spin" }, BD_TEXT.ui.spin + "。佩佩和牠永遠面對你；快按兩下右鍵轉回來。") : null),
       h("section", { class: "c" }, head("地上的記號"), h("ul", { class: "crate-rl-marks" }, MARKS.map(k => { const [t, s] = bdTip(k).split("："); return h("li", null, h("i", { class: "m-" + k, "aria-hidden": "true" }), h("span", null, h("b", null, t.replace("▲ ", () => "")), s)); })))),
       h("section", { class: "d" }, head("佩佩的長相有什麼用", team.length ? "打勾的這次有帶" : ""), parts(team)),
       h("section", { class: "e" }, head("拿得到什麼", NUM.hats.open ? "沒寫的都是靈感" : "都是靈感"), h("ul", null, [[W.first, N.first], [W.way, N.way], [W.today, N.today, "壹天壹次"], [W.again, N.again, `壹天 ${N.againDay} 次`], [W.mate, N.mate, "每多壹個"], [W.chest, NUM.cellarMap.chestInsp, "壹天壹次，另外有壹樣道具"]].map(([t, n, s]) => h("li", null, gotMedal("insp"), h("b", null, "+" + n), h("span", null, t, s ? h("small", null, s) : null))).concat(NUM.hats.open ? [["cloth", "帽布", "第壹次走贏", NUM.hats.give.win], ["clasp", "帽扣", "開到好的寶箱", NUM.hats.give.chest]].map(([k, name, t, n]) => h("li", null, hatMatIcon(HAT_MATS[k]), h("b", null, "+" + n), h("span", null, name, h("small", null, t + "，壹天壹次")))) : [])))),

@@ -2,12 +2,15 @@
 // node test/sim/stock/sim_tw_lev.cjs [資料夾]     資料夾裡要有 <代號>_1m.json、_5m.json、_1d.json（Yahoo chart：<代號>.TW，interval=1m&range=7d、interval=5m&range=60d、interval=1d&range=6mo）
 //   預設資料夾 .claude/scratch/twdata（不進 repo；抓法見 2.8n：query1.finance.yahoo.com/v8/finance/chart/<代號>.TW?interval=..&range=..，User-Agent Mozilla/5.0）
 // 假設：遊戲價 ＝ 倍數 × 真實價、每分鐘更新（設計 a）；所以只用報酬率，倍數不影響。已知世界（池子或 mint/burn）當對手盤：玩家賺的錢從那邊來。
-// 規則照 NUM.casino.stockLev：手續費開平各 0.5%（算部位）、做多利息 0.15%（借的部分）、放空借券 0.3%、保證金剩 50% 強平、一天 3 筆、部位上限 2,000 萬、淨賺上限 1,000 萬。
+// 規則（手續費、利息、借券費、稅、強平線、本金上限、淨賺上限）全部讀 NUM.casino.stockLev（lev_rules.cjs）；不限開單次數，本金全下時同一時間只有一個部位。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_tw_lev"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
 const DIR = process.argv[2] || path.join(__dirname, "..", "..", "..", ".claude", "scratch", "twdata");
 const SYMS = ["2330", "2454", "2317", "2308", "2412"];
-const FEE = 0.005, INTL = 0.0015, BORROW = 0.003, FORCE = 0.5, POS = 20e6, PCAP = 10e6, OPENS = 3;
+const { rules, pickDay } = require("./lev_rules.cjs");
+const R = rules("tw"), FEE = R.fee, INTL = R.interest, BORROW = R.borrow, TAX = R.tax, FORCE = R.FORCE, POS = R.POS, PCAP = R.PCAP, TOP = R.TOP;
+const OPENS = 3; // 只用在 [4b]「一般玩家」：假設一個人一天開 3 筆
+console.log(`規則：手續費開平各 ${FEE * 100}%、做多利息 ${INTL * 100}%、借券 ${BORROW * 100}%、稅 ${TAX * 100}%；本金上限 ${R.MARGIN / 1e8} 億（${R.LEV} 倍部位 ${POS / 1e8} 億）、一天淨賺上限 ${PCAP / 1e4} 萬（信用滿級都 ×${TOP}）`);
 let seed = 20261114; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const pct = (x, d = 2) => (x * 100).toFixed(d) + "%";
 const M = x => (x / 1e4).toFixed(0) + "萬";
@@ -25,6 +28,7 @@ function load(sym, iv) {
 }
 const D1 = {}, D5 = {};
 for (const s of SYMS) { D1[s] = load(s, "1m"); D5[s] = load(s, "5m"); }
+const BOTH = Object.keys(D5[SYMS[0]]).filter(d => SYMS.every(s => D5[s][d])); // 五檔都有完整資料的日子（[4] 要整批一起看）
 const range = o => { const d = Object.keys(o).sort(); return d.length ? `${d[0]}～${d[d.length - 1]}（${d.length} 天）` : "無"; };
 console.log("資料（台北日期，只算連續撮合 09:00～13:24，不完整的日子不算）");
 console.log("  1 分鐘：" + range(D1[SYMS[0]]) + "；5 分鐘：" + range(D5[SYMS[0]]));
@@ -46,7 +50,7 @@ for (const s of SYMS) {
 // ---------- 2 單筆損益 ----------
 // 一筆：在 K 棒 i 開、j 平（或被強平）；dir ±1；L 倍。回傳相對保證金的損益、是否被強平、壞帳（相對保證金）
 function trade(b, i, j, L, dir, useHL) {
-  const notion = L, cost = notion * FEE * 2 + (dir > 0 ? (L - 1) * INTL : notion * BORROW), p0 = b[i].c;
+  const notion = L, cost = notion * R.costOf(L, dir), p0 = b[i].c;
   for (let k = i + 1; k <= j; k++) {
     const adv = useHL ? (dir > 0 ? b[k].l : b[k].h) : b[k].c, pnl = dir * notion * (adv / p0 - 1);
     if (1 + pnl <= FORCE) { const eq = 1 + pnl - cost; return { r: Math.max(eq, 0) - 1, liq: 1, bad: eq < 0 ? -eq : 0 }; }
@@ -84,7 +88,7 @@ for (const [dname, data, hl] of [["5分", D5, false], ["5分高低", D5, true], 
 // ---------- 3 看得到未來 L 分鐘的人 ----------
 // 玩家看真實行情，比遊戲領先 L 分鐘（遊戲價每分鐘才更新、真實是即時的，所以 L 至少約 1）。
 // 進場：預知 |未來 L 分鐘漲跌| 超過門檻 th 才開，順著預知的方向，H 分鐘後平（H＝最短持有；H＝L 就是最快）。
-const costOf = (lev, dir) => 2 * FEE + (dir > 0 ? (lev - 1) / lev * INTL : BORROW);   // 算部位的比例
+const costOf = R.costOf;
 function foresight(data, step, Lmin, H, th, blockMin, lev) {
   const out = [];
   for (const s of SYMS) for (const d of Object.keys(data[s])) {
@@ -93,62 +97,59 @@ function foresight(data, step, Lmin, H, th, blockMin, lev) {
       if ((b[i].m - 540) < blockMin) continue;
       const rL = b[i + kL].c / b[i].c - 1; if (Math.abs(rL) < th) continue;
       const dir = Math.sign(rL), rH = b[i + kH].c / b[i].c - 1;
-      out.push({ day: d, sym: s, i, m: b[i].m, gain: dir * rH - costOf(lev, dir) });
+      out.push({ day: d, sym: s, i, m: b[i].m, len: kH * step, gain: dir * rH - costOf(lev, dir) });
     }
   }
   return out;
 }
-// 一個人一天最多 3 筆：同一檔 15 分鐘內不能再開，每天挑淨報酬最高的（貪心）
-function perDay(opps, ndays, minGap, posLimit, cap) {
+// 不限次數、本金全下：每天挑不重疊、淨賺最高的幾個（貪心），賺到上限為止
+function perDay(opps, ndays, posLimit, cap) {
   const byDay = {}; for (const o of opps) (byDay[o.day] = byDay[o.day] || []).push(o);
   const res = [];
   for (const d of Object.keys(byDay)) {
-    const a = byDay[d].filter(o => o.gain > 0).sort((x, y) => y.gain - x.gain), pick = [];
-    for (const o of a) { if (pick.length >= OPENS) break; if (pick.some(p => p.sym === o.sym && Math.abs(p.m - o.m) < minGap)) continue; pick.push(o); }
-    res.push(Math.min(cap || PCAP, pick.reduce((s, o) => s + o.gain * posLimit, 0)));
+    res.push(Math.min(cap || PCAP, pickDay(byDay[d]).reduce((s, o) => s + o.gain * posLimit, 0)));
   }
-  return { mean: res.reduce((s, x) => s + x, 0) / Math.max(1, ndays), max: Math.max(0, ...res), daysWith: res.filter(x => x > 0).length / Math.max(1, ndays) };
+  return { mean: res.reduce((s, x) => s + x, 0) / Math.max(1, ndays), max: Math.max(0, ...res), daysWith: res.filter(x => x > 0).length / Math.max(1, ndays), daysCap: res.filter(x => x >= (cap || PCAP)).length / Math.max(1, ndays) };
 }
 const ND1 = Object.keys(D1[SYMS[0]]).length, ND5 = Object.keys(D5[SYMS[0]]).length;
 console.log("\n[3] 看得到未來的人（比遊戲領先 L 分鐘）。每個機會＝預知漲跌超過門檻才進，順方向，L 分鐘後平；損益算部位（跟倍數無關，利息用 5× 算，最嚴）");
-console.log("資料   L分  門檻   每天機會數(5檔)  每機會平均淨賺(部位)  部位2,000萬：一人一天(最多3筆)平均賺／最大   有賺的天數比例");
+console.log("資料   L分  門檻   每天機會數(5檔)  每機會平均淨賺(部位)  本金上限全下：一人一天平均賺／最大   碰到淨賺上限的天數");
 for (const [dn, data, step, ND, Ls] of [["1分", D1, 1, ND1, [1, 2, 3]], ["5分", D5, 5, ND5, [5, 10]]]) for (const Lm of Ls) for (const th of [0.0115, 0.015, 0.02]) {
-  const o = foresight(data, step, Lm, Lm, th, 0, 5), pd = perDay(o, ND, 15, POS), pos = o.filter(x => x.gain > 0);
-  console.log(`${dn.padEnd(5)} ${String(Lm).padEnd(4)} ${pct(th, 2).padEnd(6)} ${(pos.length / ND).toFixed(2).padEnd(16)} ${pct(mean(pos.map(x => x.gain)), 2).padEnd(21)} ${(M(pd.mean) + " / " + M(pd.max)).padEnd(38)} ${pct(pd.daysWith, 0)}`);
+  const o = foresight(data, step, Lm, Lm, th, 0, 5), pd = perDay(o, ND, POS), pos = o.filter(x => x.gain > 0);
+  console.log(`${dn.padEnd(5)} ${String(Lm).padEnd(4)} ${pct(th, 2).padEnd(6)} ${(pos.length / ND).toFixed(2).padEnd(16)} ${pct(mean(pos.map(x => x.gain)), 2).padEnd(21)} ${(M(pd.mean) + " / " + M(pd.max)).padEnd(38)} ${pct(pd.daysCap, 0)}`);
 }
 console.log("\n[3b] 領先 2 分鐘（1 分鐘資料），門檻 1.15%：這些機會發生在開盤後第幾分鐘（09:00＝0）");
 { const o = foresight(D1, 1, 2, 2, 0.0115, 0, 5).filter(x => x.gain > 0), b = [[0, 5], [5, 15], [15, 30], [30, 390]];
   console.log("  " + b.map(([a, c]) => `${a}～${c}分：${o.filter(x => x.m - 540 >= a && x.m - 540 < c).length} 次`).join("　") + `（共 ${o.length} 次，${ND1} 天×5 檔）`);
   console.log("  最大 5 個：" + [...o].sort((x, y) => y.gain - x.gain).slice(0, 5).map(x => `${x.day} ${x.sym} 開盤後${x.m - 540}分 +${pct(x.gain)}`).join("；")); }
-console.log("\n[3c] 如果真的要壓住領先的人（參考，翊文已說不用擋）：最短持有 H 分鐘、擋開盤前 B 分鐘（5 倍，部位 2,000 萬）");
+console.log("\n[3c] 如果真的要壓住領先的人（參考，翊文已說不用擋）：最短持有 H 分鐘、擋開盤前 B 分鐘（5 倍，本金上限）");
 console.log("資料   領先  最短持有H  擋開盤B分   每天機會數   每機會平均淨賺   一人一天平均賺");
 for (const [dn, data, step, ND, Lm, th] of [["1分", D1, 1, ND1, 2, 0.0115], ["5分", D5, 5, ND5, 5, 0.0115]]) for (const H of [Lm, 10, 15, 30]) for (const B of [0, 15]) {
-  if (H < Lm) continue; const o = foresight(data, step, Lm, H, th, B, 5), pos = o.filter(x => x.gain > 0), pd = perDay(o, ND, 15, POS);
+  if (H < Lm) continue; const o = foresight(data, step, Lm, H, th, B, 5), pos = o.filter(x => x.gain > 0), pd = perDay(o, ND, POS);
   console.log(`${dn.padEnd(5)} ${String(Lm).padEnd(5)} ${String(H).padEnd(10)} ${String(B).padEnd(10)} ${(pos.length / ND).toFixed(2).padEnd(12)} ${pct(mean(pos.map(x => x.gain)), 2).padEnd(16)} ${M(pd.mean)}`);
 }
 
 // ---------- 4 錢的流量 ----------
-console.log("\n[4a] 事後諸葛的天花板（完全知道整天走勢，一天最多 3 筆、同檔段不重疊，部位 2,000 萬，5 分鐘線）：一人一天最多賺（已套淨賺上限 1,000 萬）");
+console.log("\n[4a] 事後諸葛的天花板（完全知道整天走勢，本金全下、不限次數不重疊，5 分鐘線）：一人一天最多賺（套淨賺上限）");
 { const res = [], raw = [];
-  for (const d of Object.keys(D5[SYMS[0]])) {
-    const segs = []; for (const s of SYMS) { const b = D5[s][d], n = b.length; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const r = b[j].c / b[i].c - 1; segs.push({ s, i, j, g: Math.abs(r) - 2 * FEE - (r > 0 ? 0.0012 : BORROW) }); } }
-    segs.sort((a, b) => b.g - a.g); const pick = []; for (const x of segs) { if (pick.length >= OPENS) break; if (x.g <= 0) break; if (pick.some(p => p.s === x.s && !(x.j <= p.i || x.i >= p.j))) continue; pick.push(x); }
-    const g = pick.reduce((a, x) => a + x.g * POS, 0); raw.push(g); res.push(Math.min(PCAP, g));
+  for (const d of BOTH) {
+    const segs = []; for (const s of SYMS) { const b = D5[s][d], n = b.length; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const r = b[j].c / b[i].c - 1; segs.push({ m: b[i].m, len: (j - i) * 5, gain: Math.abs(r) - costOf(R.LEV, r > 0 ? 1 : -1) }); } }
+    const g = pickDay(segs).reduce((a, x) => a + x.gain * POS, 0); raw.push(g); res.push(Math.min(PCAP, g));
   }
   console.log(`  ${ND5} 天：平均 ${M(mean(res))}、中位 ${M(q(res, 0.5))}、p90 ${M(q(res, 0.9))}、最大 ${M(Math.max(...res))}（未套上限前最大 ${M(Math.max(...raw))}；上限 ${M(PCAP)}）`);
-  const r3 = raw.map(x => Math.min(PCAP * 3, x * 3));
-  console.log(`  信用滿級（部位 6,000 萬、上限 3,000 萬）：平均 ${M(mean(r3))}、p90 ${M(q(r3, 0.9))}、最大 ${M(Math.max(...r3))}`); }
+  const r3 = raw.map(x => Math.min(PCAP * TOP, x * TOP));
+  console.log(`  信用滿級（本金和淨賺上限 ×${TOP}）：平均 ${M(mean(r3))}、p90 ${M(q(r3, 0.9))}、最大 ${M(Math.max(...r3))}`); }
 
-console.log("\n[4b] 一般玩家（沒有未來資訊）整體：N 人，每人每天 3 筆隨機 5×（部位 2,000 萬），90 天總損益（玩家賺為正；中位／最好5%／最差5%）；同一天大家同一個行情（從 5 分鐘線的真實日子取樣）");
-{ const days = Object.keys(D5[SYMS[0]]);
+console.log("\n[4b] 一般玩家（沒有未來資訊）整體：N 人，每人每天 3 筆隨機 5×（本金上限全下），90 天總損益（玩家賺為正；中位／最好5%／最差5%）；同一天大家同一個行情（從 5 分鐘線的真實日子取樣）");
+{ const days = BOTH;
   const ret = N => { const r = []; for (let d = 0; d < 90; d++) { const day = days[Math.floor(rnd() * days.length)]; let tot = 0;
-      for (let p = 0; p < N * OPENS; p++) { const s = SYMS[Math.floor(rnd() * SYMS.length)], b = D5[s][day], n = b.length, i = Math.floor(rnd() * (n - 2)), j = i + 1 + Math.floor(rnd() * (n - 1 - i)); const t = trade(b, i, j, 5, rnd() < 0.5 ? 1 : -1, false); tot += t.r * (POS / 5); } r.push(tot); } return r; };
+      for (let p = 0; p < N * OPENS; p++) { const s = SYMS[Math.floor(rnd() * SYMS.length)], b = D5[s][day], n = b.length, i = Math.floor(rnd() * (n - 2)), j = i + 1 + Math.floor(rnd() * (n - 1 - i)); const t = trade(b, i, j, 5, rnd() < 0.5 ? 1 : -1, false); tot += t.r * R.MARGIN; } r.push(tot); } return r; };
   for (const N of [10, 50]) { const tots = [], dd = []; for (let k = 0; k < 400; k++) { const r = ret(N); tots.push(r.reduce((a, x) => a + x, 0)); dd.push(...r); }
     console.log(`  ${N} 人：${M(q(tots, 0.5))}／${M(q(tots, 0.95))}／${M(q(tots, 0.05))}；單日最好1% ${M(q(dd, 0.99))}、最差1% ${M(q(dd, 0.01))}（負＝玩家虧、已知世界賺）`); } }
 
-console.log("\n[4c] 有「領先 L 分鐘」的玩家（每人每天 3 筆、部位 2,000 萬、5×，沒有任何緩解）：池子被拿走的錢");
+console.log("\n[4c] 有「領先 L 分鐘」的玩家（本金上限全下、5×，沒有任何緩解）：池子被拿走的錢");
 for (const [dn, data, step, ND, Lm] of [["1分資料 領先2分", D1, 1, ND1, 2], ["5分資料 領先5分（很嚴）", D5, 5, ND5, 5]]) {
-  const o = foresight(data, step, Lm, Lm, 0.0115, 0, 5), pd = perDay(o, ND, 15, POS), pc = perDay(o, ND, 15, POS * 3, PCAP * 3);
+  const o = foresight(data, step, Lm, Lm, 0.0115, 0, 5), pd = perDay(o, ND, POS), pc = perDay(o, ND, POS * TOP, PCAP * TOP);
   console.log(`  ${dn}：每人每天平均 ${M(pd.mean)}（滿級 ${M(pc.mean)}）；90 天 1 人 ${M(pd.mean * 90)}、10 人 ${(pd.mean * 900 / 1e8).toFixed(2)} 億、50 人 ${(pd.mean * 4500 / 1e8).toFixed(2)} 億`);
 }
 console.log("\n（說明：1 分鐘資料只有 " + ND1 + " 個交易日，樣本小；5 分鐘資料有 " + ND5 + " 天。結果當成量級，不當精確數字。）");
@@ -186,21 +187,21 @@ for (const s of SYMS) {
     if (first < 0) continue; touchEp++; const dir = b[first].c / pc - 1 > 0 ? 1 : -1;
     if (Math.abs(last / pc - 1) < LIM - 0.01) released++;
     // 反向單：放空漲停（dir=+1 → 空）、做多跌停；在第一次鎖住的那根收盤開，5× 算成本（空 1.3%、多 1.15%）
-    const ent = b[first].c, g = -dir * (last / ent - 1) - (dir > 0 ? 2 * FEE + BORROW : 2 * FEE + 0.0012);
+    const ent = b[first].c, g = -dir * (last / ent - 1) - costOf(R.LEV, -dir);
     (dir > 0 ? out.up : out.down).push(g);
   }
   console.log(`\n[6b] 5 分鐘線 ${Object.keys(D5[SYMS[0]]).length} 天：碰到停板的「檔×天」${touchEp} 個（占全部 ${(touchEp / (SYMS.length * Object.keys(D5[SYMS[0]]).length) * 100).toFixed(1)}%）；停在停板上的 5 分鐘 K 棒占全部 ${pct(lockedBars / totBars, 2)}；碰到停板後收盤離停板超過 1%（鎖了又開）：${released} 個`);
-  console.log(`      在漲停價放空、抱到收盤（成本 5× 空＝部位 1.3%）：${out.up.length} 次，平均 ${out.up.length ? pct(mean(out.up)) : "-"}；在跌停價做多：${out.down.length} 次，平均 ${out.down.length ? pct(mean(out.down)) : "-"}（相對部位；正＝玩家賺）`); }
+  console.log(`      在漲停價放空、抱到收盤（成本照規則）：${out.up.length} 次，平均 ${out.up.length ? pct(mean(out.up)) : "-"}；在跌停價做多：${out.down.length} 次，平均 ${out.down.length ? pct(mean(out.down)) : "-"}（相對部位；正＝玩家賺）`); }
 
 console.log("\n[7a] 收盤集合競價（13:25～13:30）：官方收盤 vs 13:24 最後一個連續價，兩者差（%）");
 { const J = []; for (const s of SYMS) for (const d of Object.keys(D5[s])) { const x = D1d[s][d]; if (!x) continue; const b = D5[s][d], lastc = b[b.length - 1].c; J.push({ d, s, j: x.c / lastc - 1 }); }
   const a = J.map(x => Math.abs(x.j));
-  console.log(`  ${J.length} 個「檔×天」：|差| 平均 ${pct(mean(a), 3)}、中位 ${pct(q(a, 0.5), 3)}、p90 ${pct(q(a, 0.9), 2)}、最大 ${pct(Math.max(...a), 2)}；超過 1.15%（成本）${(a.filter(x => x > 0.0115).length / a.length * 100).toFixed(1)}%、超過 0.5% ${(a.filter(x => x > 0.005).length / a.length * 100).toFixed(1)}%`);
+  console.log(`  ${J.length} 個「檔×天」：|差| 平均 ${pct(mean(a), 3)}、中位 ${pct(q(a, 0.5), 3)}、p90 ${pct(q(a, 0.9), 2)}、最大 ${pct(Math.max(...a), 2)}；超過成本（${pct(costOf(R.LEV, 1), 2)}）${(a.filter(x => x > costOf(R.LEV, 1)).length / a.length * 100).toFixed(1)}%、超過 0.5% ${(a.filter(x => x > 0.005).length / a.length * 100).toFixed(1)}%`);
   console.log("  各檔 |差| 平均：" + SYMS.map(s => s + " " + pct(mean(J.filter(x => x.s === s).map(x => Math.abs(x.j))), 3)).join("　"));
-  // 看得到試算價的人（券商畫面 13:25～13:30 每 5 秒更新試算價）：13:24 開倉（順試算價的方向），13:30 用官方收盤價自動平倉；一人一天最多 3 筆（5 檔最多 3 檔），部位 2,000 萬、5×
+  // 假設值，實際做不到（NUM.casino.stock 的 tw.noOpenIdx：13:25 起不能新開）。看得到試算價的人（券商畫面 13:25～13:30 每 5 秒更新試算價）：13:24 開倉（順試算價的方向），13:30 用官方收盤價自動平倉；本金上限全下、5×，一次一檔（同一個時間點）
   const byDay = {}; for (const x of J) { const g = Math.abs(x.j) - costOf(5, Math.sign(x.j)); if (g > 0) (byDay[x.d] = byDay[x.d] || []).push(g); }
-  const dd = Object.keys(D5[SYMS[0]]), per = dd.map(d => Math.min(PCAP, (byDay[d] || []).sort((x, y) => y - x).slice(0, OPENS).reduce((s, g) => s + g * POS, 0)));
-  console.log(`  看試算價的人 13:24 開倉、官方收盤平倉（每天最多 3 筆，部位 2,000 萬）：每天平均賺 ${M(mean(per))}、最大 ${M(Math.max(...per))}、有賺的天數 ${pct(per.filter(x => x > 0).length / per.length, 0)}；90 天 1 人 ${M(mean(per) * 90)}、10 人 ${(mean(per) * 900 / 1e8).toFixed(2)} 億`);
+  const dd = Object.keys(D5[SYMS[0]]), per = dd.map(d => Math.min(PCAP, (byDay[d] || []).sort((x, y) => y - x).slice(0, 1).reduce((s, g) => s + g * POS, 0)));
+  console.log(`  看試算價的人 13:24 開倉、官方收盤平倉（只是假設：試算價 13:25 才有，遊戲 13:25 起不准開新單；本金上限全下，一天壹次）：每天平均賺 ${M(mean(per))}、最大 ${M(Math.max(...per))}、有賺的天數 ${pct(per.filter(x => x > 0).length / per.length, 0)}；90 天 1 人 ${M(mean(per) * 90)}、10 人 ${(mean(per) * 900 / 1e8).toFixed(2)} 億`);
   // 沒看試算價的人（一般玩家）：13:24 隨便開、吃到集合競價：期望值 ≈ −成本（=和一般 5 分鐘隨機一樣），這裡只算變異：最大單筆損益（5×，相對保證金）
   const worst = Math.max(...a) * 5; console.log(`  一般玩家持有穿過集合競價：單筆最多多損 ${pct(worst, 0)} 的保證金（5×，差距最大那一筆）`); }
 console.log("\n[7b] 開盤：日線官方開盤 vs 前收（跳空，不進當沖損益）、以及 09:00 開盤集合競價後第 1 個連續價（1 分線 09:01 的開盤價）差多少");

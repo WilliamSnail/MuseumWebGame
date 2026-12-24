@@ -195,6 +195,9 @@ function eckPerkText(house, day, i) {
   if (t.perk === "crowd") { const b = casEconBonus(house, day, i); return casFill(P.crowd, { b: (b > 0 ? "+" : "") + b, m: t.crowdMax }); }
   return casFill(P.top, { x: t.topMult, o: +t.topOdds || 0 });
 }
+// 拚經濟的劇情接口：week.json 的 econArc 三版各一行，照上一週的結果挑一版。last：up／flat／down；沒有紀錄（上週沒什麼人拚）算普通。沒寫回空字串
+export const casEconArc = (week, last) => String((week && week.econArc && week.econArc[last || "flat"]) || "");
+
 export function casEconCardView(w, house, day, cards) {
   const C = eckC(), E = NUM.casino.econ, e = casEconFix(w, day), run = eckRun(e), list = Array.isArray(cards) && cards.length ? cards : casEconCards(day, null);
   const mkName = id => { const m = WORLD_MARKETS.find(x => x.id === id); return m ? m.name : ""; };

@@ -41,7 +41,8 @@ function econCardLines(h) {
     out.push(`  ecd ${d.day}：追加 ${nz(d.more)} 次、爆掉 ${nz(d.bust)} 次、收手最高第 ${nz(d.top)} 關`);
     arr(d.c).map(box).forEach((c, i) => out.push(`    第 ${i + 1} 張「${arr(d.t)[i] || "-"}」（效果 ${arr(d.fx)[i] || "沒有"}，市場 ${arr(d.m)[i] || "-"}）：${Object.keys(box(c.p)).length} 人、拚完 ${nz(c.n)} 次、追加成功 ${nz(c.ok)} 次、爆掉 ${nz(c.bust)} 次、撥款 ${fmt(c.paid)}`));
   }
-  out.push(p.day ? `  ecp ${p.day}：${Object.entries(box(p.v)).map(([k, v]) => `${k} ${v}`).join("、") || "沒有推哪個市場"}${p.c != null ? `；共同因子 ${p.c}` : ""}` : "  ecp：還沒有推過");
+  out.push(p.day ? `  ecp ${p.day}：${Object.entries(box(p.v)).map(([k, v]) => `${k} ${v}`).join("、") || "沒有推哪個市場"}${p.c != null ? `；共同因子 ${p.c}` : ""}` : "  ecp：現在沒有要推的（換日時寫、推完就清掉，平常都是空的；有沒有推過看下面的累積）");
+  const e = Object.entries(box(box(h.mk).e)).filter(([, v]) => +v); out.push(`  拚經濟推市場的累積（mk.e，每天退一點）：${e.map(([k, v]) => `${k} ${v}`).join("、") || "都是 0"}`);
   out.push(q.fx || q.name ? `  政策（照 ${q.day || "-"} 的成績）：「${q.name || "-"}」，效果 ${q.fx || "沒有"}` : "  政策：沒有");
   if (w.wk) out.push(`  這週（${w.wk} 起）：拚完 ${nz(w.n)} 次、撥款 ${fmt(w.paid)}、${Object.keys(box(w.p)).length} 人；前幾週 ${Object.entries(box(w.res)).map(([k, v]) => `${k} ${v}`).join("、") || "還沒有"}`);
   return out;

@@ -10,7 +10,7 @@
 //   weekly 5 個空殼、weeklyBonus、ending；新一季頭一週的 summary 第壹行自動寫「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」。要填的寫「待寫」，day:check --strict 會擋。
 //   answer 週日才寫，骨架不放（印提醒）；events／casino／npc／fest／anomaly 是選填，骨架不放（day:plan 會建議）；帳本 unit／unitRole 印提醒。已經有 week.json 不覆蓋。
 const fs = require("fs"), path = require("path");
-const { writeDay, cellarWeekOf, cellarOf, mapJobOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
+const { econArcOf, writeDay, cellarWeekOf, cellarOf, mapJobOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
 const { carryOf } = require("./carry.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
@@ -126,7 +126,7 @@ function weekSkeleton(p, ledger, prevWk) {
     if (l && asList(l.chapters).some(c => c && c.week === p.week)) lines.push({ id: l.id, name: l.name, kind: "season" });
   });
   const bonus = prevWk && isObj(prevWk.weeklyBonus) ? prevWk.weeklyBonus : { insp: 10, items: ["mat:金線"] };
-  const cw = cellarWeekOf(ledger, p.week);
+  const cw = cellarWeekOf(ledger, p.week), ea = econArcOf(ledger, p.week);
   return Object.assign({
     week: p.week, start: p.monday, title: TODO, theme: TODO, holidayWeek: false, question: TODO,
     summary: [open || TODO, TODO],
@@ -140,7 +140,7 @@ function weekSkeleton(p, ledger, prevWk) {
     ],
     weeklyBonus: bonus,
     ending: { need: { read: 6 } },
-  }, cw ? { cellarWeek: cw } : {});
+  }, cw ? { cellarWeek: cw } : {}, ea ? { econArc: ea } : {});
 }
 // 週一建 week.json 時要印的提醒（純函式，測試用）
 function weekNotes(p, ledger) {
@@ -150,6 +150,7 @@ function weekNotes(p, ledger) {
   else L.push("  這週不在帳本 main.seasons 的任何壹季：lines 沒有主線的線，確認是不是備用週或帳本漏了");
   if (p.unit) L.push(`  帳本 weeks.${p.week} 要寫 unit: "${p.unit.id}"、unitRole: "${p.unit.which === 1 ? "beat" : "echo"}"（第 ${p.unit.no} 段的第 ${p.unit.which} 週）${rec ? "" : "（帳本還沒有這週）"}`);
   L.push("  骨架沒放的選填欄位（要的話自己加，day:plan 會建議）：anomaly 本週異狀、events 活動、casino 賭場收藏（要先在 lines 加線）、npc、fest、shop");
+  if (econArcOf(ledger, p.week)) L.push("  econArc（拚經濟頁的三行）帳本寫好、審過，已經放好，不要改字");
   L.push("  answer（疑點簿的答案）週日才寫，現在不用放；--strict 週日會擋沒寫的");
   return L;
 }
