@@ -30,7 +30,7 @@ import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { isUsedHat } from "../../../shared/social/hatcraft.js";
 import { STAR_ASK, codexWall, starRow, wallCard } from "./ui_codex_wall.js";
-import { codexThemeView, themePrize, viewToggle } from "./ui_codex_themes.js";
+import { codexThemeView, viewToggle } from "./ui_codex_themes.js";
 import { themeClaim } from "../../../shared/core/codex_themes.js";
 import { hatSwapButton } from "../panels/ui_hatswap.js"; // 換帽子（決定 0231）
 import { pnmBlock } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
@@ -360,7 +360,7 @@ SCREENS.codex = (root, params) => {
     }
     // 篩選：整條是壹顆銅牌按鈕，寫現在篩了什麼；點開才是整排選項（翊文 11-13：可以展開的東西要看得出能展開）
     const nowFilter = [failed || !filt.star ? null : STAR_ASK.find(x => x[0] === filt.star)[1], ...CATS.map(c => c !== ROLLED && filt[c])].filter(Boolean).join("、") || "全部（沒有篩）";
-    const filterBox = theme ? h("p", { class: "cxt-rule" }, `一頁${themePrize()}・全領拿「策展助理」`) : h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
+    const filterBox = theme ? null : h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
       h("summary", null, h("b", null, "篩選"), h("span", { class: "codex-filter-now" }, nowFilter), h("span", { class: "codex-filter-more" }, "點開 ▾"), h("span", { class: "codex-filter-less" }, "收起來 ▴")), chips);
     root.append(h("div", { class: "onescreen-main" },
       stage,

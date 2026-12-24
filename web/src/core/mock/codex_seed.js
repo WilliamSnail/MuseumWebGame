@@ -9,4 +9,5 @@ export function seedWall(P, kind) {
     if (kind === "new" ? [21, 23, 100].includes(i) : kind === "near" ? i % 47 !== 5 || l.心情 === "傷心" : z % 3 === 0) { put(l, r); if (z % 4 === 0) put(l, 0); if (kind === "near" && z % 2) put(l, 1); }
     if (kind === "near" && i === 2) [0, 1, 2, 3].forEach(k => put(l, k)); // 照相要看得到壹格四顆收齊的
   });
+  if (kind === "near") { const l = looks.find(x => x.心情 === "開心" && x.顏色 === "黃" && x.帽子 === "沒有" && x.姿勢 === "站著"); STARS.slice(1).forEach((q, n) => delete P.pepes[pepeKey(Object.assign({}, DEFAULT_PICK, l, { 稀有度: q }))]); put(l, 0); } // 主題頁照相：只有普通的，要看得到「要稀有」
 }

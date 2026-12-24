@@ -5,12 +5,12 @@
 //  排法照美術統籌：沒湊滿又不用先解開的打開（差最少的在上）；可以領的排最上面；收滿、要先解開的收成一行，點了才打開
 // ================================================================
 import { CODEX_THEMES, themePages } from "../../../shared/core/codex_themes.js";
-import { ROLLED, codexCount, isFree, usable } from "../../../shared/core/logic.js";
+import { ROLLED, isFree, usable } from "../../../shared/core/logic.js";
 import { LOOK_CATS, STARS, lookKey, madeLooks } from "../../../shared/core/codex.js";
 import { NUM } from "../../../shared/core/config.js";
 import { ART } from "../core/art.js";
 import { P, RCOLOR, frogHTML } from "../core/ui_core.js";
-import { $, $$, UI, h } from "../core/ui_dom.js";
+import { $, $$, UI, btn, h } from "../core/ui_dom.js";
 
 export function viewToggle(view, onView) {
   const ready = themePages(P).filter(p => p.full && !p.claimed).length; // 可以領的頁數寫在鈕上，停在「全部」也看得到
@@ -39,14 +39,14 @@ export function codexThemeView({ toggle, show, peek, claim }) {
     const state = p.claimed ? "✓ 領過了" : p.locks.length ? `要先解開：${p.locks.join("、")}` : "";
     const title = [h("b", null, p.name), h("span", { class: "cxt-n" }, `${p.n}／${p.looks.length}`), state ? h("small", { class: "cxt-s" }, state) : null];
     const left = p.looks.filter(l => !l.done); // 只差一兩隻：直接寫缺哪隻，不用一格格點
-    const lack = !fold && left.length > 0 && left.length <= 2 ? `還差：${left.map(l => [l.pick.心情, l.pick.顏色, l.pick.帽子 === "沒有" ? "不戴帽" : l.pick.帽子, l.pick.姿勢].join("・")).join("、")}` : "";
+    const lack = !fold && left.length > 0 && left.length <= 2 ? `還差 ${left.length} 隻：${left.map(l => [l.pick.心情, l.pick.顏色, l.pick.帽子 === "沒有" ? "不戴帽" : l.pick.帽子, l.pick.姿勢].join("・")).join("、")}` : "";
     let box = null;
     const hd = fold ? h("button", { type: "button", class: "cxt-h", "aria-expanded": String(opened), onClick: () => { open[p.id] = !open[p.id]; box.replaceWith(card(p)); } }, title) : h("div", { class: "cxt-h" }, title);
     box = h("div", { class: `cxt-card${ready ? " ready" : ""}${fold ? " fold" : ""}` }, hd,
       opened && p.rare ? h("small", { class: "cxt-s" }, "要稀有以上") : null,
-      lack ? h("small", { class: "cxt-s" }, lack) : null,
       opened ? h("div", { class: "cxt-g", html: p.looks.map(cell).join("") }) : null,
-      ready ? h("button", { type: "button", class: "cxt-claim", onClick: () => claim(p.id) }, `領獎：${themePrize()}`) : null);
+      lack ? h("small", { class: "cxt-s" }, lack) : null,
+      ready ? btn(`領獎：${themePrize()}`, () => claim(p.id), "primary cxt-claim") : null);
     return box;
   };
   const list = h("div", { class: "cxt-list" }, order.map(card));
@@ -58,7 +58,7 @@ export function codexThemeView({ toggle, show, peek, claim }) {
     peek(b, again);
   });
   const el = h("div", { class: "cxw cxt" },
-    h("div", { class: "cxw-n" }, h("div", { class: "cxw-num" }, h("b", null, `主題 ${done}`, h("small", null, `／${CODEX_THEMES.length}`)), h("span", null, `收藏 ${codexCount(P)}`)), toggle), list);
+    h("div", { class: "cxw-n" }, h("div", { class: "cxw-num" }, h("b", null, `主題 ${done}`, h("small", null, `／${CODEX_THEMES.length}`)), h("small", { class: "cxt-rule" }, `一頁${themePrize()}・全領拿「策展助理」`)), toggle), list);
   const start = () => { const f = $(".cxw-c.own", list) || $(".cxw-c", list); if (f) { f.classList.add("sel"); show(shownPick(lookOf(f.dataset.id))); } };
   return { el, start };
 }
