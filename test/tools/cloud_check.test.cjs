@@ -23,11 +23,11 @@ assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id =
   const two = l => l.filter(x => x === 3).length < 2; assert.ok(deal([3, 3, 2, 2, 2], 2, x => x, two).every(two), "不行的放法不換（賭場不要擠在同一台）"); }
 { const { same, heavies } = require("../../tools/check/reach_same.cjs"), l = same([{ id: "甲", size: "p375", ms: 180000, keys: ["買", "賣"] }, { id: "乙", size: "p375", ms: 270000, keys: ["買"] }, { id: "乙", size: "d1707", ms: 270000, keys: ["買"], hit: ["買 ← 圖"] }]);
   assert.deepStrictEqual(l.map(o => [o.id, o.min, o.only, o.like, o.pct, o.bad.length]), [["乙", 3, [], "甲", 1, 1], ["甲", 1, ["賣"], "乙", .5, 0]], "哪幾種樣子重複（reach_same.cjs）：多餘的排前面，只有它抓到的問題要列出來");
-  // 倍數對照：平常的畫面一種 1 分鐘、同桌一種 3 分鐘＝3 倍；同一種樣子量兩遍的只算一次
-  const h = heavies([{ id: "lobby", size: "p375", ms: 180000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }]);
-  assert.deepStrictEqual(h.map(o => [o.name.includes("同桌"), Math.round(o.real), o.n]), [[true, 3, 1], [false, 1, 1]], "表上的倍數跟量到的對照（--heavy）"); }
-{ // 全部量完自己提醒倍數過時：牌桌表上 1.8 倍、量到 3 倍要說；只有一兩種、差不到兩成的不說
-  const { stale } = require("../../tools/check/reach_same.cjs"), { HEAVY } = require("../../tools/check/cloud_check.cjs"), x = HEAVY.find(([re]) => re.test("casino:同桌+下注"))[1], mk = k => ["lobby", "roll", "book", ...["甲", "乙", "丙"].map(n => "casino:同桌+" + n)].map(id => ({ id, size: "p375", ms: 180000 * (/同桌/.test(id) ? x * k : 1) }));
+  // 倍數對照：平常的畫面一種 1 分鐘、抱枕室一種 3 分鐘＝3 倍；同一種樣子量兩遍的只算一次
+  const h = heavies([{ id: "lobby", size: "p375", ms: 180000 }, { id: "pillow+下注", size: "p375", ms: 540000 }, { id: "pillow+下注", size: "p375", ms: 540000 }]);
+  assert.deepStrictEqual(h.map(o => [o.name.includes("pillow"), Math.round(o.real), o.n]), [[true, 3, 1], [false, 1, 1]], "表上的倍數跟量到的對照（--heavy）"); }
+{ // 全部量完自己提醒倍數過時：表上的倍數跟量到的差很多要說；只有一兩種、差不到兩成的不說
+  const { stale } = require("../../tools/check/reach_same.cjs"), { HEAVY } = require("../../tools/check/cloud_check.cjs"), x = HEAVY.find(([re]) => re.test("pillow+下注"))[1], mk = k => ["lobby", "roll", "book", ...["甲", "乙", "丙"].map(n => "pillow+" + n)].map(id => ({ id, size: "p375", ms: 180000 * (/pillow/.test(id) ? x * k : 1) }));
   assert.deepStrictEqual([stale(mk(1.6)).length, stale(mk(.5)).length, stale(mk(1.1)).length, stale(mk(1.6).slice(0, 5)).length], [1, 1, 0, 0], "倍數差兩成以上要提醒"); assert.ok(/還有空位/.test(stale(mk(.5))[0]) && /超過時間/.test(stale(mk(1.6))[0])); }
 { // 同一頁量兩次的不量，接手的那種一定要在，不然就沒人量了
   const has = R.SCREENS.filter(s => !s.named).map(R.keyOf); for (const [a, b] of Object.entries(R.SAME)) { assert.ok(!has.includes(a), a + " 不用再量"); assert.ok(has.includes(b), a + " 靠 " + b + " 量，那個不見了：把 " + a + " 從 SAME 拿掉"); } }

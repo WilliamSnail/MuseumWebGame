@@ -32,7 +32,7 @@ function deal(list, n, w = () => 1, ok = () => true) {
   return out.map(o => o.l.map(z => z.x));
 }
 // 點擊檢查照「幾種樣子」分，不照「幾個畫面」：賭場一個畫面有十七種樣子，算成一個的時候那台每次都超過 20 分鐘被取消，等於沒量（12-24）
-// 重量＝平常畫面的幾倍時間，多留一成。12-24 下午全部跑一次量的：賭場放著不動不再一直畫以後，牌桌從 3.7 倍變 1.6 倍，照早上的表會以為滿了。畫面變快變慢就重量：全部跑一次，node tools/check/reach_same.cjs 資料夾 --heavy
+// 重量＝平常畫面的幾倍時間，多留一成。12-25 快速模式量的：賭場、地下跟平常一樣久了；慢的是換大小量到疑問、每次都要重開的（融合、抱枕、委託、點壹座）。畫面變快變慢就重量：全部跑一次，node tools/check/reach_same.cjs 資料夾 --heavy
 // 看動畫的：名字: [哪支, 照片資料夾, 其他參數]。跟著版面檢查跑，也可以只指名這份。一行一個：寫在同一行，兩邊各加一個就會撞（12-24 一早撞三次）
 const PLAYS = {
   大標誌: ["casino_wait_check.cjs", "mark"],
@@ -47,10 +47,10 @@ const PLAYS = {
   立體動畫: ["fx_shot.cjs", "fx"],
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
 };
-const HEAVY = [[/^(casino:(21點|大禮包)|crate:)/, 1.9], [/^casino:同桌/, 1.8], [/^(casino|codex)/, 1.6], [/^(pass|calendar|workshop|origin:log|hall:(pick|report))/, 1.4]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
-// 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-24 量的是 64；機器有快有慢，同一次裡最慢那台是 74，超過 STOP_MIN 就被停掉，所以照最慢的估）
+const HEAVY = [[/^fusion2:hats/, 3.2], [/^(fusion|pillow|commission)|點壹座$/, 2.2], [/^(crate:board|bank:股票|workshop\+)/, 1.4]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
+// 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-25 改用快速模式：量到 24，每種再多開一次網頁、多一種大小約 38）
 // LONG 21 怎麼來的：LONG × SLOWEST 要在 STOP_MIN 以內。SLOWEST＝全部跑一次，最慢那台「實際 ÷ 它自己的估計」（12-24：21.4 ÷ 19.9 ＝ 1.08，21 × 1.08 ＝ 22.6 分鐘，在 24 以內）。重量以後超過了，就把 LONG 調低到剛好不超過，不要加機器
-const SEC = 77, LONG = 21, SLOWEST = 1.08, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
+const SEC = 48, LONG = 21, SLOWEST = 1.08, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
 // 所有檢查共用 SLOTS 個位子（browser-check.yml 用 slot 排隊）：GitHub 免費帳號同時 20 台，剩下 5 台留給部署和 CI（12-24：部署排在 8 個檢查後面）
 const SLOTS = 15, slotted = (jobs, run) => jobs.map((j, i) => Object.assign({ slot: (run * MAX + i) % SLOTS }, j));
 const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
