@@ -1,4 +1,4 @@
-// Yuga Bot 銀行的標誌和「昱佩藍卡」（12-25，翊文挑的 A「鈔票紋」）：畫成圖，放 web/public/bank/。顏色、線條要改，改這支再跑。圖案和字都是自己用線條拼的，不用字型檔。
+// Yuga Bot 銀行的標誌和「昱佩嵐卡」（12-25，翊文挑的 A「鈔票紋」）：畫成圖，放 web/public/bank/。顏色、線條要改，改這支再跑。圖案和字都是自己用線條拼的，不用字型檔。
 //   node tools/assets/bank_mark.cjs                 寫進 web/public/bank/
 //   node tools/assets/bank_mark.cjs --out 資料夾     先寫到別處看
 // icon.svg 藍底的小標誌（標題旁、小銀行）、word.svg 行名、card-y.svg 卡面上的大 Y、chip.svg 晶片、brush.webp 金屬的拉絲（要開無頭瀏覽器；--no-brush 不畫）；

@@ -1,4 +1,4 @@
-/* Yuga Bot 銀行的標誌和「昱佩藍卡」（12-25，翊文挑的 A「鈔票紋」；rooms/bank/bank_mark.js）。圖由 tools/assets/bank_mark.cjs 畫 */
+/* Yuga Bot 銀行的標誌和「昱佩嵐卡」（12-25，翊文挑的 A「鈔票紋」；rooms/bank/bank_mark.js）。圖由 tools/assets/bank_mark.cjs 畫 */
 /* 行名：yuga bot bank，整個是壹張圖；字大小跟著 font-size */
 .bank-name { flex: none; display: inline-block; width: 7.7em; aspect-ratio: 1307 / 204; vertical-align: middle; background: url("/bank/word.svg") center / 100% 100% no-repeat; }
 /* 標題列：電腦 18，手機跟淨值上下排 */
