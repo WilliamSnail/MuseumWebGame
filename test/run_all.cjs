@@ -255,6 +255,7 @@ const STEPS = [
   ["npm run fb：按固定動作、存結果、跟上次比（11-15）", ["test/tools/fb_run.test.cjs"]],
   ["真資料檢查的小零件、只准連模擬器（12-21）", ["test/tools/real_check.test.cjs"]],
   ["Firebase 的固定動作", ["test/tools/fb_task.test.cjs"]],
+  ["拍賣退版前退鎖住的籌碼（固定動作 auction-unlock，決定 0230）", ["test/tools/auction_unlock.test.cjs"]],
   ["外資帳戶的正式站只讀對帳（fxa-audit，12-05）", ["test/tools/fxa_audit.test.cjs"]],
   ["外匯匯率文件有幾分鐘沒新報價（stock-status 印的那一段，12-07）", ["test/tools/fx_status.test.cjs"]],
   ["函式的叫用次數、執行時間、冷啟動（fn-latency，12-06）", ["test/tools/fn_latency.test.cjs"]],
