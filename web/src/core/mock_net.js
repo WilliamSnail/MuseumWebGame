@@ -21,7 +21,7 @@ import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_
 import { PLAY_ACTS, playMock } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 import { reportMock } from "./mock/report_mock.js";
-import { mailMock } from "./mock/mail_mock.js";
+import { mailMock } from "./mock/mail_mock.js"; import { boardMock, peopleMock } from "./mock/people_mock.js";
 import { holdemAnswer } from "./mock/holdem_mock.js";
 import { tableMockChat, tableMockView } from "./mock/table_mock.js";
 fillGrpHist(FIX);
@@ -140,9 +140,9 @@ export function installMock(opts = {}) {
   const pid = (FIX.responses["casinoHoldem:open"] || {}).pid;
   const me = { id: MOCK_UID, nick: MOCK_NICK, invisible: false, email: "mock@dev.local" };
   const def = (k, get) => Object.defineProperty(NET, k, { get, configurable: true });
-  def("loggedIn", () => true); def("me", () => me); def("state", () => "online"); def("roster", () => []); def("rev", () => 1);
+  def("loggedIn", () => true); def("me", () => me); def("state", () => "online"); const crowd = voteParam("people") ? peopleMock(me) : []; /* ?mock&people=1：館裡有人、榜單有字 */ def("roster", () => crowd); def("rev", () => 1);
   Object.assign(NET, {
-    call: mockCall,
+    call: mockCall, readBoard: async () => (voteParam("people") ? boardMock() : null),
     flush: () => Promise.resolve(),
     saveSoon: () => {}, save: () => Promise.resolve({ conflict: false, rev: 1 }), dropPending: () => {},
     where: () => true, connect: () => {}, disconnect: () => {},
