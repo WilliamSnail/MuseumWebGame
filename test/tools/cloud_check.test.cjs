@@ -23,11 +23,11 @@ assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id =
   const two = l => l.filter(x => x === 3).length < 2; assert.ok(deal([3, 3, 2, 2, 2], 2, x => x, two).every(two), "不行的放法不換（賭場不要擠在同一台）"); }
 { const { same, heavies } = require("../../tools/check/reach_same.cjs"), l = same([{ id: "甲", size: "p375", ms: 180000, keys: ["買", "賣"] }, { id: "乙", size: "p375", ms: 270000, keys: ["買"] }, { id: "乙", size: "d1707", ms: 270000, keys: ["買"], hit: ["買 ← 圖"] }]);
   assert.deepStrictEqual(l.map(o => [o.id, o.min, o.only, o.like, o.pct, o.bad.length]), [["乙", 3, [], "甲", 1, 1], ["甲", 1, ["賣"], "乙", .5, 0]], "哪幾種樣子重複（reach_same.cjs）：多餘的排前面，只有它抓到的問題要列出來");
-  // 倍數對照：平常的畫面一種 1 分鐘、同桌一種 3 分鐘＝3 倍；同一種樣子量兩遍的只算一次
-  const h = heavies([{ id: "lobby", size: "p375", ms: 180000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }]);
-  assert.deepStrictEqual(h.map(o => [o.name.includes("同桌"), Math.round(o.real), o.n]), [[true, 3, 1], [false, 1, 1]], "表上的倍數跟量到的對照（--heavy）"); }
-{ // 全部量完自己提醒倍數過時：牌桌表上 1.8 倍、量到 3 倍要說；只有一兩種、差不到兩成的不說
-  const { stale } = require("../../tools/check/reach_same.cjs"), { HEAVY } = require("../../tools/check/cloud_check.cjs"), x = HEAVY.find(([re]) => re.test("casino:同桌+下注"))[1], mk = k => ["lobby", "roll", "book", ...["甲", "乙", "丙"].map(n => "casino:同桌+" + n)].map(id => ({ id, size: "p375", ms: 180000 * (/同桌/.test(id) ? x * k : 1) }));
+  // 倍數對照：平常的畫面一種 1 分鐘、抱枕室一種 3 分鐘＝3 倍；同一種樣子量兩遍的只算一次
+  const h = heavies([{ id: "lobby", size: "p375", ms: 180000 }, { id: "pillow+下注", size: "p375", ms: 540000 }, { id: "pillow+下注", size: "p375", ms: 540000 }]);
+  assert.deepStrictEqual(h.map(o => [o.name.includes("pillow"), Math.round(o.real), o.n]), [[true, 3, 1], [false, 1, 1]], "表上的倍數跟量到的對照（--heavy）"); }
+{ // 全部量完自己提醒倍數過時：表上的倍數跟量到的差很多要說；只有一兩種、差不到兩成的不說
+  const { stale } = require("../../tools/check/reach_same.cjs"), { HEAVY } = require("../../tools/check/cloud_check.cjs"), x = HEAVY.find(([re]) => re.test("pillow+下注"))[1], mk = k => ["lobby", "roll", "book", ...["甲", "乙", "丙"].map(n => "pillow+" + n)].map(id => ({ id, size: "p375", ms: 180000 * (/pillow/.test(id) ? x * k : 1) }));
   assert.deepStrictEqual([stale(mk(1.6)).length, stale(mk(.5)).length, stale(mk(1.1)).length, stale(mk(1.6).slice(0, 5)).length], [1, 1, 0, 0], "倍數差兩成以上要提醒"); assert.ok(/還有空位/.test(stale(mk(.5))[0]) && /超過時間/.test(stale(mk(1.6))[0])); }
 { // 同一頁量兩次的不量，接手的那種一定要在，不然就沒人量了
   const has = R.SCREENS.filter(s => !s.named).map(R.keyOf); for (const [a, b] of Object.entries(R.SAME)) { assert.ok(!has.includes(a), a + " 不用再量"); assert.ok(has.includes(b), a + " 靠 " + b + " 量，那個不見了：把 " + a + " 從 SAME 拿掉"); } }
@@ -73,5 +73,13 @@ assert.throws(() => plan("別的"), /其中一個/);
   n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error(dark); }, keep), /沒有畫出來/); assert.strictEqual(n, 2, "只重開一次");
   n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error("連不上"); }, keep), /連不上/); assert.strictEqual(n, 1, "別的錯不重開");
   assert.deepStrictEqual([require("../../tools/check/cloud_check.cjs").odd(["reach", "--screens", "crate", "--dry"]), require("../../tools/check/cloud_check.cjs").odd(["ui", "--photos", "x"])], [["--dry"], []], "不認得的選項要擋");
+  assert.deepStrictEqual(R.sameKind(["p360", "t1024", "d820", "t820", "d1366"]), [["p360", "t820"], ["t1024"], ["d820", "d1366"]], "平板橫拿不跟手機共用一個開著的網頁");
+  { // iPhone：挑哪一支、量到的有沒有問題
+    const I = require("../../tools/check/iphone_shot.cjs"), d = (name, udid) => ({ name, udid, isAvailable: true }), got = I.pick({ devices: { "com.apple.CoreSimulator.SimRuntime.iOS-26-2": [d("iPhone 17e", "舊")], "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [d("iPhone 17e", "新"), d("iPhone 17 Pro", "x"), d("iPhone 17 Pro Max", "大")] } });
+    assert.deepStrictEqual(got.map(p => p.udid), ["新", "大"], "挑最新系統的小手機和大手機");
+    const good = { drawn: true, room: "codex", vh: 699, bar: { bottom: 699, miss: [] }, wide: 0, side: 0, back: 0, gl: "GPU", canvas: 0 };
+    assert.deepStrictEqual(I.judge(good), []);
+    for (const [bad, re] of [[{ bar: { bottom: 740, miss: [] } }, /看得到的範圍外面/], [{ bar: { bottom: 699, miss: ["任務"] } }, /按不到：任務/], [{ side: 9 }, /歪了/], [{ back: 40 }, /捲回最上面/], [{ gl: false }, /開不了立體/], [{ room: "title" }, /停在標題/], [{ need3d: true }, /沒有畫出來/], [{ drawn: false, nofile: "館門打不開" }, /館門打不開/]]) assert.ok(I.judge({ ...good, ...bad }).some(x => re.test(x)), String(re));
+  }
   console.log("cloud_check ok");
 })().catch(e => { console.error(e); process.exit(1); });

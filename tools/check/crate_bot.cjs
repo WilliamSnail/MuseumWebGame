@@ -1,9 +1,10 @@
 // 地下收藏庫（單人）的自動玩家：只透過畫面上的隊員卡、點格子、動作鈕、結束回合玩。要先開 dev server。
 //   node tools/check/crate_bot.cjs --port 5173 [--ways push,find,talk] [--times 3] [--flat] [--size 375x740] [--out 資料夾]
-//     [--scene r-1a,b3-long | all]  不寫＝B1 那一場；all＝常設場景（shared/cellar/scene_pool.js）全部。跑壞的最後列出來、回傳 1
+//     [--scene r-1a,b3-long | all | home]  不寫＝B1 那一場；all＝常設場景（shared/cellar/scene_pool.js）全部；home＝木箱頁現在列的每個地方（今天的、小房間、試煉、直接探索），真的從木箱頁點進去。跑壞的最後列出來、回傳 1
+// 沒有怪物的小房間：走到那樣東西旁邊按「看看」，卡片選一項、看結果、按「回到地面」。push、find、talk 在這裡是選第一、二、三項。
 // 每場印出：按了幾下、哪個動作按幾次、卡住幾次、回合、輸贏、理智、血。兩個人以上的用 crate_party.cjs。
 const fs = require("fs"), path = require("path"), os = require("os");
-const { open, sleep } = require("./crate_check.cjs");
+const { open, sleep, roomCard } = require("./crate_check.cjs");
 const heavy = require("../dev/heavy.cjs"); heavy.low(); heavy.waitTurn("地下自動玩家"); // 低優先、跟別的大量計算排隊
 const val = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const PORT = val("--port", "5173"), [W, H] = val("--size", "375x740").split("x").map(Number), OUT = val("--out", path.join(os.tmpdir(), "crate_shots"));
@@ -27,8 +28,8 @@ const press=async k=>{const b=document.querySelector('.crate-acts button.k-'+k+'
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 for(let i=0;i<60&&!over();i++){
  await idle();if(over())break;const turn=S().mode==='turn';if(turn)st.rounds=S().round;
- // 過了但這一場要走去某樣東西才算完（goalAt）
- if(S().settled&&S().goalAt){const g=S().things.find(t=>t.id===S().goalAt);await select('you');await walk('you',q=>Math.abs(dist(q,g)-1)*10);await press('see');continue}
+ // 過了（或本來就沒有怪物）但這一場要走去某樣東西才算完（goalAt）
+ if(S().goalAt&&(S().settled||!main().length)){const g=S().things.find(t=>t.id===S().goalAt);await select('you');await walk('you',q=>Math.abs(dist(q,g)-1)*10);await press('see');continue}
  const need=(S().ways.find(w=>w.kind==='find')||{}).need,tag=S().things.find(t=>t.id===need),crates=R.bdFoes(S()).filter(f=>f.minion||f.id!==boss().id);
  for(const id of R.bdUs(S()).map(u=>u.id)){if(over())break;let u=get(id);if(!u||u.down)continue;await select(id);const b=boss();if(!b||b.quiet)break;
   let target=b,want=1;
@@ -46,18 +47,26 @@ for(let i=0;i<60&&!over();i++){
  if(S().mode==='turn'){const e=$('.crate-end');await click(e);if(e.classList.contains('sure')||/再按|確定/.test(e.textContent))await click(e);await idle()}
  else await walk('you',q=>Math.abs(dist(q,way==='find'&&tag&&!tag.held?tag:boss())-(way==='talk'?3:way==='find'?0:1))*10+i*0);
 }
-await w(600);st.over=S().over;st.how=S().how;st.round=S().round;st.san=S().players[0].san;st.hp=R.bdUs(S()).map(u=>u.hp+(u.down?'倒':''));st.bossHp=boss()&&boss().hp;st.title=$('.crate-card h2')&&$('.crate-card h2').textContent;return st};`;
+await w(600);st.over=S().over;st.how=S().how;st.round=S().round;st.san=S().players[0].san;st.hp=R.bdUs(S()).map(u=>u.hp+(u.down?'倒':''));st.bossHp=boss()&&boss().hp;st.title=$('.crate-card h2')&&$('.crate-card h2').textContent;if(S().things.some(t=>t.id===S().goalAt&&t.room))st.room=true;return st};`;
+const HOME = "!!window.__crate && !__crate.busy && !document.querySelector('.crate-room') && !!document.querySelector('.crate-side .crate-go')", PLACE = "[...document.querySelectorAll('.crate-place')]";
 (async () => {
-  const want = val("--scene", "board"), scenes = want === "all" ? Object.keys((await import("../../shared/cellar/scene_pool.js")).SCENE_POOL) : want.split(","), bad = [];
-  for (const scene of scenes) for (const way of WAYS.split(",")) for (let g = 0; g < TIMES; g++) {
+  const want = val("--scene", "board"), bad = [], url = `http://localhost:${PORT}/?x=1${flat ? "&flat=1" : ""}#crate`; let scenes = want.split(",");
+  if (want === "all") scenes = Object.keys((await import("../../shared/cellar/scene_pool.js")).SCENE_POOL);
+  if (want === "home") { const B = await open(url, W, H); const on = await B.until(HOME, 40000); scenes = JSON.parse(await B.run(`JSON.stringify(${PLACE}.map(x=>x.innerText.replace(/\\s+/g,' ').trim()))`) || "[]"); B.close(); if (!on) throw new Error("木箱頁打不開"); if (!scenes.length) scenes = ["只有一個地方"]; console.log("木箱頁列了：" + scenes.join("、")); }
+  for (const [at, scene] of scenes.entries()) for (const way of WAYS.split(",")) for (let g = 0; g < TIMES; g++) {
     let B; const tag = `${scene} ${way}`;
     try {
-      B = await open(`http://localhost:${PORT}/?x=1${flat ? "&flat=1" : ""}#crate:${scene}`, W, H);
+      B = await open(want === "home" ? url : `${url}:${scene}`, W, H);
+      if (want === "home") { if (!(await B.until(HOME, 40000))) throw new Error("木箱頁打不開 " + B.errs[0]); await B.run(`(x=>x&&x.click())(${PLACE}[${at}])`); await sleep(500); await B.run("document.querySelector('.crate-side .crate-go').click()"); }
       if (!(await B.until("window.__board && !__board.busy", 30000))) throw new Error("進不了場景 " + B.errs[0]);
       await B.run("document.body.classList.add('orient-skip')"); await sleep(300);
       await B.run(BOT + "1");
       const r = await B.run(`__bot('${way}').catch(e=>({err:String(e&&e.stack||e)}))`);
-      await B.shot(path.join(OUT, `bot_${W}_${scene}_${way}${g}${flat}.png`));
+      await B.shot(path.join(OUT, `bot_${W}_${scene.replace(/\s/g, "_")}_${way}${g}${flat}.png`));
+      if (r && r.room && r.over === "win") { // 小房間：卡片選一項、看結果、回到地面
+        await B.until("!!document.querySelector('.crate-room .crate-choice')", 15000); r.room = await roomCard(B, Math.max(0, ["push", "find", "talk"].indexOf(way))); await B.shot(path.join(OUT, `bot_${W}_${scene.replace(/\s/g, "_")}_${way}${g}${flat}_結果.png`));
+        await B.run("(x=>x&&x.click())(document.querySelector('.crate-room .crate-go'))"); r.back = await B.until(HOME, 20000); if (!r.room.ok || !r.back) bad.push(`${tag}：${r.room.ok ? "按了回到地面，沒有回到木箱頁" : "卡片沒有走到結果"}`);
+      }
       if (!r || r.err || !r.over) bad.push(`${tag}：${(r && r.err) || "走了 60 步還沒結束"}`); else if (B.errs.length) bad.push(`${tag}：${B.errs[0].slice(0, 120)}`);
       console.log(tag, `${W}x${H}`, flat || "3d", JSON.stringify(r), B.errs.length ? "錯誤:" + B.errs[0].slice(0, 200) : "");
     } catch (e) { bad.push(`${tag}：${e.message.slice(0, 120)}`); console.log(tag, "壞了", e.message.slice(0, 300)); }

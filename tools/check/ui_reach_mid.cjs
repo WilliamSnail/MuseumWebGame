@@ -22,7 +22,10 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const step = async (label, code, wait = 1200) => { let ok = await B.run(code); for (let i = 0; !ok && i < 16; i++) { await sleep(500); ok = await B.run(code); } /* 慢的機器：資料還在拿，鈕晚幾秒才出來，等 8 秒（12-24） */ if (!ok) { missed.push(label); console.log("　沒走到：" + label); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, `沒走到_${label}.png`)); } await sleep(wait); return ok; };
   // 新帳號第壹次進館會跳「選職業」：不先選掉，它墊在別的畫面底下，量到的全是它（GitHub 上每次都是新帳號）
   const pickJob = async () => { for (let k = 0; k < 5; k++) { if (!(await B.run("(()=>{const m=[...document.querySelectorAll('.job-modal')].find(e=>e.getBoundingClientRect().width>0);if(!m)return false;const l=[...m.querySelectorAll('button')].filter(e=>e.getBoundingClientRect().width>0),o=l.find(x=>/知道了/.test(x.textContent))||l[Math.min(3,l.length-1)];if(!o)return false;o.click();return true})()"))) break; await sleep(900); } await B.run("__qa.NET.flush&&__qa.NET.flush()"); };
-  const fresh = async room => { await leaveParty(); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent("甲")}&r=${Date.now()}` }); await sleep(1500); await B.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await B.run("__qa.enter()"); await sleep(1500); await pickJob(); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
+  // 分頁登入過以後只改 ?user= 換不了人（qa_hooks.js 開頭），換人前清掉分頁的登入
+  let cur = "甲";
+  const login = async who => { if (who !== cur) { await B.run("sessionStorage.clear()"); cur = who; } };
+  const fresh = async (room, who = "甲") => { await leaveParty(); await login(who); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent(who)}&r=${Date.now()}` }); await sleep(1500); await B.until("window.__qa&&__qa.NET.loggedIn", 60000); await sleep(800); await B.run("__qa.enter()"); await sleep(1500); await pickJob(); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
   const vp = async k => { const [w, h, mob] = require("./ui_reach.cjs").SIZES[k]; await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!mob }); await sleep(3500); };
   const sheet = async name => { const S = require("./ui_reach.cjs").SIZES, all = Object.keys(S);
     for (const g of [all.filter(k => S[k][0] < 900), all.filter(k => S[k][0] >= 900)]) { await B.run(tap("好了")); await vp(g[0]); await B.run(ASK); await sleep(1500); await measure(B, name, rows, { out: OUT, back: S[g[0]], sizes: g }); }
@@ -169,33 +172,36 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
           check("喊價：按壹下以後別人先喊，再按只是重新問壹次，不照舊的價錢喊（舊 " + old + "，喊出去 " + me + "）", a2 && z.ok && saw && !a3 && a4 && /46\.2 萬/.test(t1) && !!me && me !== old); check("喊價：打到壹半畫面重畫，字、焦點、游標都還在（" + now + "）", got && now === "500000／true／true"); } }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
-    館藏名冊: async () => { // 真的買架上的壹幅（12-24）：甲買了，架上少壹幅、館友的多壹幅，乙看到的名冊寫著甲
-      const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "乙"), me = await lib.asUser(SET, "甲"), seen = async () => ((await you.call("art", { act: "catalog" })).result || {}).works || [], cash = async () => ((await me.call("art", { act: "quote" })).result || {}).chips;
-      await fresh(""); await B.run("__qa.go('gallery',{tab:'book',cat:'buy'},{action:false})"); await sleep(3000);
+    館藏名冊: async () => { // 真的買架上的壹幅（12-24）：丁買了，架上少壹幅、館友的多壹幅，戊看到的名冊寫著丁
+      // 用自己的兩個帳號：跟「拍賣」同一台時，戊一天只能買兩幅的次數、丁收藏裡的記號才不會被前面的走法用掉（12-25）
+      const made = require("../dev/child.cjs").spawnSync(process.execPath, [path.join(__dirname, "..", "dev", "qa", "qa_user.cjs"), "--set", String(SET), "--nick", "丁,戊", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"], { stdio: "inherit" });
+      if (made.status !== 0) { missed.push("館藏名冊：建不出丁、戊兩個帳號"); return; }
+      const lib = require("../dev/emu/emu_lib.cjs"), you = await lib.asUser(SET, "戊"), me = await lib.asUser(SET, "丁"), seen = async () => ((await you.call("art", { act: "catalog" })).result || {}).works || [], cash = async () => ((await me.call("art", { act: "quote" })).result || {}).chips;
+      await fresh("", "丁"); await B.run("__qa.go('gallery',{tab:'book',cat:'buy'},{action:false})"); await sleep(3000);
       if (!(await B.until("!!document.querySelector('.gk-row')", 60000))) { missed.push("館藏名冊：沒有看到畫"); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "沒走到_館藏名冊.png")); return; }
       await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await known(); await sleep(800); await m("館藏名冊·買得到的");
       const BUY = "[...document.querySelectorAll('.gk-row')].find(r=>[...r.querySelectorAll('.gw-price button')].some(b=>!b.disabled&&/買下/.test(b.textContent)))", title = await B.run(`((${BUY}||document).querySelector('.gk-t b')||{}).textContent||''`);
       const cost = ((await seen()).find(w => w.title === title && w.where === "shelf") || {}).price, before = await cash();
       if (!(await step("買架上的畫", `(()=>{const r=${BUY};if(!r)return false;r.querySelector('.gw-price button').click();return true})()`, 4000))) return;
       check("名冊：買了以後，買得到的裡面沒有這幅了", await B.until(`![...document.querySelectorAll('.gk-row')].some(r=>r.querySelector('.gk-t b').textContent===${J(title)})`, 20000)); await m("館藏名冊·買完");
-      const x = (await seen()).find(w => w.title === title && w.where === "player"); check(`名冊：乙看得到「${title}」在甲手上`, !!x && x.names.some(n => n.name === "甲") && x.history.some(h => h.how === "buy" && h.to === "甲"));
+      const x = (await seen()).find(w => w.title === title && w.where === "player"); check(`名冊：戊看得到「${title}」在丁手上`, !!x && x.names.some(n => n.name === "丁") && x.history.some(h => h.how === "buy" && h.to === "丁"));
       const after = await cash(); check(`名冊：錢扣得對（${before} − ${cost} ＝ ${after}）`, cost > 0 && before - after === cost);
-      await B.run("__qa.go('gallery',{tab:'book',cat:'mem'},{action:false})"); await sleep(2500); check("名冊：館友的裡面有甲", await B.run("[...document.querySelectorAll('.gk-tile b')].some(e=>e.textContent==='甲')")); await m("館藏名冊·館友的");
-      if (await step("點甲", "(()=>{const b=[...document.querySelectorAll('.gk-tile')].find(e=>e.querySelector('b').textContent==='甲');if(!b)return false;b.click();return true})()", 1500)) check("名冊：甲那壹格裡有剛買的畫", await B.run(`[...document.querySelectorAll('.gk-t b')].some(e=>e.textContent===${J(title)})`));
-      // 慢壹步：甲開著小卡，乙先買走，甲才按買下。甲不能扣錢，名冊要寫乙
+      await B.run("__qa.go('gallery',{tab:'book',cat:'mem'},{action:false})"); await sleep(2500); check("名冊：館友的裡面有丁", await B.run("[...document.querySelectorAll('.gk-tile b')].some(e=>e.textContent==='丁')")); await m("館藏名冊·館友的");
+      if (await step("點丁", "(()=>{const b=[...document.querySelectorAll('.gk-tile')].find(e=>e.querySelector('b').textContent==='丁');if(!b)return false;b.click();return true})()", 1500)) check("名冊：丁那壹格裡有剛買的畫", await B.run(`[...document.querySelectorAll('.gk-t b')].some(e=>e.textContent===${J(title)})`));
+      // 慢壹步：丁開著小卡，戊先買走，丁才按買下。丁不能扣錢，名冊要寫戊
       await B.run("__qa.go('gallery',{tab:'book',cat:'buy'},{action:false})"); await sleep(3000); const two = await B.run(`((${BUY}||document).querySelector('.gk-t b')||{}).textContent||''`), w2 = (await seen()).find(w => w.title === two && w.where === "shelf"), c1 = await cash();
       if (!w2 || !(await step("點開那幅", `(()=>{const r=${BUY};if(!r)return false;r.querySelector('.gk-open').click();return true})()`, 1200))) return;
-      const fast = (await you.call("art", { act: "trade", op: "buy", id: w2.id })).result || {}; check("名冊：乙先買到", fast.ok === true); if (!fast.ok) console.log("　　" + fast.reason);
-      await step("甲在小卡按買下", "(()=>{const b=document.querySelector('.gk-card .gw-price button');if(!b||b.disabled)return false;b.click();return true})()", 5000);
-      check("名冊：慢壹步的沒有扣錢", (await cash()) === c1); check("名冊：小卡寫已賣給乙", await B.run("/已賣給 ?乙/.test((document.querySelector('.gk-card')||{}).textContent||'')"));
-      // 我的收藏：看得到經過誰；甲賣回、乙買走以後，「以前是你的」標新，點開看過就拿掉（換頁回來也不會再標）
-      const col = async () => { await fresh(""); await B.run("__qa.go('gallery',{tab:'collect'},{action:false})"); await B.until("!!document.querySelector('.gb-collect.on')", 20000); await sleep(1500); await B.run(`(()=>{const e=[...document.querySelectorAll('.gw .exhibit')].find(e=>(e.textContent||'').includes(${J(title)}));if(e)e.click()})()`); /* 先點真的買到的那幅：測試專用的那幅不在名冊裡，沒有經過 */ await B.until("!!document.querySelector('.gw-from, .gw-past')", 12000); await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(1500); };
+      const fast = (await you.call("art", { act: "trade", op: "buy", id: w2.id })).result || {}; check("名冊：戊先買到", fast.ok === true); if (!fast.ok) console.log("　　" + fast.reason);
+      await step("丁在小卡按買下", "(()=>{const b=document.querySelector('.gk-card .gw-price button');if(!b||b.disabled)return false;b.click();return true})()", 5000);
+      check("名冊：慢壹步的沒有扣錢", (await cash()) === c1); check("名冊：小卡寫已賣給戊", await B.run("/已賣給 ?戊/.test((document.querySelector('.gk-card')||{}).textContent||'')"));
+      // 我的收藏：看得到經過誰；丁賣回、戊買走以後，「以前是你的」標新，點開看過就拿掉（換頁回來也不會再標）
+      const col = async () => { await fresh("", "丁"); await B.run("__qa.go('gallery',{tab:'collect'},{action:false})"); await B.until("!!document.querySelector('.gb-collect.on')", 20000); await sleep(1500); await B.run(`(()=>{const e=[...document.querySelectorAll('.gw .exhibit')].find(e=>(e.textContent||'').includes(${J(title)}));if(e)e.click()})()`); /* 先點真的買到的那幅：測試專用的那幅不在名冊裡，沒有經過 */ await B.until("!!document.querySelector('.gw-from, .gw-past')", 12000); await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(1500); };
       await col(); check("收藏：寫得出經過誰（館方 → 你）", await B.run("/館方 → 你/.test((document.querySelector('.gw-from')||{}).textContent||'')")); check("收藏：自己買的不標新", await B.run("!document.querySelector('.gw .has-fresh')")); await m("我的收藏·經過誰");
-      const s1 = (await me.call("art", { act: "trade", op: "sell", id: x.id })).result || {}, s2 = (await you.call("art", { act: "trade", op: "buy", id: x.id })).result || {}; check("收藏：甲賣回、乙買走", s1.ok === true && s2.ok === true); if (!s1.ok || !s2.ok) { console.log("　　" + (s1.reason || s2.reason)); return; }
+      const s1 = (await me.call("art", { act: "trade", op: "sell", id: x.id })).result || {}, s2 = (await you.call("art", { act: "trade", op: "buy", id: x.id })).result || {}; check("收藏：丁賣回、戊買走", s1.ok === true && s2.ok === true); if (!s1.ok || !s2.ok) { console.log("　　" + (s1.reason || s2.reason)); return; }
       await col(); check("收藏：「以前是你的」標新，看板那張卡也標", await B.run("!!document.querySelector('.gw-past.has-fresh')&&!!document.querySelector('.gb-collect.has-fresh')"));
-      if (!(await step("點以前是你的", "(()=>{const b=document.querySelector('.gw-past');if(!b)return false;b.click();return true})()", 1200))) return; check("收藏：列上寫最後發生什麼事", await B.run("/乙 跟館方買下/.test((document.querySelector('.gk-past')||{}).textContent||'')")); await m("我的收藏·以前是你的", "(()=>{if(!document.querySelector('.gk-past')){const b=document.querySelector('.gw-past');if(b)b.click()}})()");
+      if (!(await step("點以前是你的", "(()=>{const b=document.querySelector('.gw-past');if(!b)return false;b.click();return true})()", 1200))) return; check("收藏：列上寫最後發生什麼事", await B.run("/戊 跟館方買下/.test((document.querySelector('.gk-past')||{}).textContent||'')")); await m("我的收藏·以前是你的", "(()=>{if(!document.querySelector('.gk-past')){const b=document.querySelector('.gw-past');if(b)b.click()}})()");
       await step("點那幅", `(()=>{const b=[...document.querySelectorAll('.gk-past .gk-open')].find(e=>e.querySelector('.gk-t b').textContent.startsWith(${J(title)}));if(!b)return false;b.click();return true})()`, 1200);
-      check("收藏：經過寫著乙買下", await B.run("/乙 跟館方買下/.test((document.querySelector('.gk-card')||{}).textContent||'')")); check("收藏：看過就不標了", await B.run("!document.querySelector('.gw-past.has-fresh')&&!document.querySelector('.gb-collect.has-fresh')")); await sleep(3000);
+      check("收藏：經過寫著戊買下", await B.run("/戊 跟館方買下/.test((document.querySelector('.gk-card')||{}).textContent||'')")); check("收藏：看過就不標了", await B.run("!document.querySelector('.gw-past.has-fresh')&&!document.querySelector('.gb-collect.has-fresh')")); await sleep(3000);
       await col(); check("收藏：重開也不會再標", await B.run("!!document.querySelector('.gw-past')&&!document.querySelector('.gw-past.has-fresh')"));
       await B.run("document.querySelector('.mini-layer')&&document.querySelector('.mini-layer').remove()"); check("名冊：架上那壹列也拿掉了", await B.until(`![...document.querySelectorAll('.gk-row')].some(r=>r.querySelector('.gk-t b').textContent===${J(two)})`, 15000));
     },
@@ -208,7 +214,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       check("選館友的框關掉了", !(await B.run("!!document.querySelector('.nb-layer')")));
       const n = () => B.run("+(((document.querySelector('.pg-card .seg-btn')||{}).textContent||'').match(/\\d+/)||[0])[0]"), was = await n();
       if (!(await step("選壹隻", "(()=>{const b=document.querySelector('.pg-card .strip-item:not(:has(.used))');if(!b)return false;b.click();return true})()", 800))) return;
-      await m("送佩佩·選好了"); const last = await B.run("/最後壹隻/.test((document.querySelector('.gf-sel')||{}).textContent||'')");
+      // 每種大小都重新選一次：「在地下會什麼」收不收起來，是選的那一刻看視窗決定的。電腦大小選好再縮成手機，量到的是手機上不會有的樣子（12-25）
+      await m("送佩佩·選好了", "(()=>{const l=()=>[...document.querySelectorAll('.pg-card .strip-item')],i=l().findIndex(e=>e.classList.contains('on'));if(i<0)throw new Error('沒有選著的');l()[i].click();l()[i].click();if(!document.querySelector('.gf-sel'))throw new Error('重新選沒選到')})()"); const last = await B.run("/最後壹隻/.test((document.querySelector('.gf-sel')||{}).textContent||'')");
       await step("送", tap("送給"), 6000);
       check("寄出去了", await B.run("/寄出去了/.test((document.querySelector('.gf-hint')||{}).textContent||'')"));
       const now = await n(); check(`收藏少了（${was} → ${now}，${last ? "最後壹隻" : "還有同樣的"}）`, last ? now === was - 1 : now === was);
@@ -253,7 +260,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     },
   };
   try {
-    for (const [g, f] of Object.entries(FLOWS)) if (want(g)) { try { await f(); } catch (e) { console.log(g, "出錯", e.message); missed.push(g + "：" + e.message); } }
+    for (const [g, f] of Object.entries(FLOWS)) if (want(g)) { try { await f(); } catch (e) { console.log(g, "出錯", e.message); missed.push(g + "：" + e.message); } await login("甲"); /* 下一組有直接開網址的，換回甲 */ }
   } finally {
     report(rows); console.log("\n沒走到：", missed.join("、") || "無"); console.log("沒過：", failed.join("、") || "無"); if (failed.length || missed.length) process.exitCode = 1; for (const x of missed) console.log("✗ 沒走到：" + x); for (const x of failed) console.log("✗ 沒過：" + x); fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, "rows.json"), J(rows));
     B.close(); setTimeout(() => process.exit(), 400);
