@@ -35,6 +35,16 @@
   .pg-card .strip { flex: none; max-height: none; overflow: visible; }
   .pg-card > .pg-top { position: sticky; top: -10px; z-index: 2; margin: 0 -10px; padding: 8px 10px 6px; background: url(/kit/parch.webp) 0 0 / 256px; box-shadow: 0 4px 8px #0003; }
   .pg-card > .pg-foot { position: sticky; bottom: -10px; z-index: 2; margin: auto -10px -10px; padding: 8px 10px 10px; background: url(/kit/parch.webp) 0 0 / 256px; box-shadow: 0 -4px 8px #0003; }
+
+  /* 銀行（12-24）：黏大頁籤；「首頁｜財報｜經濟」也黏在它下面（翊文 12-20：「手機版要一直看的到這三個選項」），其他頁的小頁籤本來就跟著捲。
+     狀態列的「更多」垂到 --nav-h 下面，頁籤讓到它底下 */
+  .bank-onescreen.onescreen-flow { --flow-top: calc(var(--nav-h) + 8px); }
+  .bank-onescreen.onescreen-flow > .onescreen-main > .bank-stage { display: flex; }
+  .screen.onescreen-room.bank-onescreen.onescreen-flow > .bank-tabs { position: sticky; top: var(--flow-top); z-index: 7; }
+  .screen.onescreen-room.bank-onescreen.onescreen-flow > .bank-tabs.onescreen-stuck::before { content: ""; position: absolute; z-index: -1; inset: -40px -20px -4px; background: #142036; box-shadow: 0 4px 10px #0008; }
+  .screen.onescreen-room.bank-onescreen.bank-lead.onescreen-flow > .bank-tabs.onescreen-stuck::before { background: repeating-linear-gradient(135deg, #5A2F7C 0 18px, #4C276B 18px 36px); border-bottom: 2px solid #FFB454; } /* 基金帳戶：黏住的時候也看得出來 */
+  .bank-onescreen.onescreen-flow .bank-lead-tag { display: block; margin: 0; padding: 4px 10px; border: 1px solid #FFB454; border-radius: 6px; background: #4C276B; text-align: center; font-size: var(--type-small, .8125rem); color: #FFE3B0; } .bank-lead-tag b { margin: 0 3px; }
+  .screen.onescreen-room.bank-onescreen.onescreen-flow .bank-pagehead.phone-only { position: sticky; top: calc(var(--flow-top) + 36px); z-index: 6; } /* 只有首頁那組有 phone-only */
 }
 /* 館友證：高 700 以下，證件跟著捲走，頁籤黏在上面 */
 @media (max-width: 560px) and (min-height: 501px) and (max-height: 700px) and (orientation: portrait) {
