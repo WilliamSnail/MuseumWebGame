@@ -404,3 +404,11 @@
 @media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
   .bank-fx.wide .bank-fx-pair { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "rate chg"; gap: 0 6px; }
 }
+/* 視窗開半邊：錢包那欄放不下三張幣卡並排（字疊在壹起、「換回台幣」按不到），改成壹種錢壹橫列，鈕在右邊；上面三格數字照長短分寬度 */
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 501px) {
+  .bank-fxa-stats { grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: end; } .bank-fxa-stats b { font-size: var(--type-head, 1.05rem); }
+  .bank-fxa.wide .bank-fxa-curs { grid-template-columns: minmax(0, 1fr); }
+  .bank-fxa.wide .bank-fxa-cur { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; } .bank-fxa.wide .bank-fxa-cur > header { grid-column: 1 / -1; }
+  .bank-fxa.wide .bank-fxa-cur header small { order: 0; flex: none; } .bank-fxa.wide .bank-fxa-worth { justify-content: flex-start; }
+  .bank-fxa.wide .bank-fxa-acts { grid-column: 2; grid-row: 2 / span 2; align-self: center; grid-template-columns: auto auto; } .bank-fxa.wide .bank-fxa-acts .bank-btn { padding-left: 12px; padding-right: 12px; }
+}
