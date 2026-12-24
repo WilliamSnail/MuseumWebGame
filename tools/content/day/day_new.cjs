@@ -10,7 +10,7 @@
 //   weekly 5 個空殼、weeklyBonus、ending；新一季頭一週的 summary 第壹行自動寫「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」。要填的寫「待寫」，day:check --strict 會擋。
 //   answer 週日才寫，骨架不放（印提醒）；events／casino／npc／fest／anomaly 是選填，骨架不放（day:plan 會建議）；帳本 unit／unitRole 印提醒。已經有 week.json 不覆蓋。
 const fs = require("fs"), path = require("path");
-const { writeDay, cellarWeekOf, cellarOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
+const { writeDay, cellarWeekOf, cellarOf, mapJobOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
 const { carryOf } = require("./carry.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
@@ -66,6 +66,7 @@ function skeleton(p, wk, ledger) {
   if (!p.market.weekend) d.market = ["海外", "島上", "海外"].map(at => ({ title: `${at}：${TODO}`, line: TODO, tone: "flat", ref: [TODO] }));
   { const c = cellarOf(ledger, p.week, n); // 地下的場景：帳本寫好的原樣帶進來；任務換掉第 4 個空的
     if (c) { d.cellarScene = JSON.parse(JSON.stringify(c.scene)); const i = d.daily.findIndex(x => x.kind === TODO); if (isObj(c.task) && i >= 0) d.daily[i] = Object.assign({ id: d.daily[i].id }, JSON.parse(JSON.stringify(c.task))); } }
+  { const t = mapJobOf(ledger, p.week, n), i = t ? d.daily.findIndex(x => x.kind === TODO) : -1; if (i >= 0) d.daily[i] = Object.assign({ id: d.daily[i].id }, t); } // 館外變了：去地圖上找哪裡變了（12-24）
   if (p.date >= "2026-11-30") d.recap = TODO; // 本週頁的「前情」（翊文 11-29）
   return d;
 }

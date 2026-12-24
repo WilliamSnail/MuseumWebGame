@@ -343,6 +343,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (t.kind === "read" && !ctx.books.has(t.book)) E(where, `book「${t.book}」不是這週${when === "daily" ? "到這天為止" : ""}的書`);
     if (t.kind === "spot" && !ctx.rooms.has(t.room)) E(where, `room「${t.room}」不是這週${when === "daily" ? "到這天為止" : ""}的房間`);
     if (t.kind === "cellar" && !isInt(t.floor, 1, when === "daily" ? 2 : 5)) E(where, `floor 要是 1～${when === "daily" ? 2 : 5}`);
+    if (t.kind === "map") { const day = ctx.day && ctx.day.date; if (!t.says) E(where, "「map」要寫 giver、says：提示就是這個任務"); if (typeof t.at !== "string" || (day ? !G.mapChangedOn(t.at, day) : !G.MAP_SPOTS.some(s => s.id === t.at))) E(where, `at「${t.at}」這天在館外地圖上沒有變（只能指那天換句子的點；帳本大事表有 spot 的那幾件）`); }
     if (t.kind === "fetch") cellarDay.fetchTask(G, t, ctx.day || {}, ctx.wk).bad.forEach(m => E(where, m));
     rewardOk(where + ".reward", t.reward);
     return K.min * (["make", "deliver", "fuse", "pillow", "hug"].includes(t.kind) ? n : t.kind === "cellar" ? (t.floor || 1) : 1);
