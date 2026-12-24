@@ -106,7 +106,7 @@ const WALKS = { // 一行一種：寫在同一行，兩邊各加一種就會撞�
   帽子丙: ["", "caps3", "--hats", "神山帽,深刻反省帽/關不掉帽,不只是帽", "--limit", "800"],
 };
 // 要在某個時間走的：整台機器先撥過去再開模擬器（台北時間）。限時活動看伺服器的時間，挑一場真的排過的活動
-const CLOCKS = { 活動送的: "2026-12-19 20:05", 活動補拿: "2026-12-19 20:05" };
+const CLOCKS = { 活動送的: "2026-12-19 20:05", 活動補拿: "2026-12-19 20:05", 隔天補拿: "2026-12-25 09:00" /* 前壹天有每日場景 */ };
 // 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。撥時鐘要單獨一台（會改整台機器的時間）
 const ALONE = { 假Discord: ["../content/discord/discord_fake.cjs", "discord"], /* 改了 Discord 的指令、按鈕就指名跑 */ 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 帽子兩人: ["hat_party.cjs", "hatparty", "--part", "news,swap,gift,fuse"], 帽子下去: ["hat_party.cjs", "hatdown", "--part", "down"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
 const MID = [

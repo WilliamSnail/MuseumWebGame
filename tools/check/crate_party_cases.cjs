@@ -373,7 +373,7 @@ CASES.nextday = async (c, H) => {
   if (await B.until("!!document.querySelector('.bdl-go')", 15000)) { await B.run("document.querySelector('.bdl-go').click()"); await B.until("!!document.querySelector('.bdl.is-shown')", 30000); await sleep(600); await B.run("document.querySelector('.bdl-go').click()"); await sleep(1500); }
   let s; for (let k = 0; k < 30; k++) { s = await cellar(); if ((s.paid || []).includes(run.id)) break; await sleep(500); } console.log("　　", J(s.box)); const b = s.box || {};
   c.line(b.day === Y && b.got === Y && b.odd === Y, `開箱、找到布包都記在出發那天 ${Y}`); c.line(b.open === today && !b.parcel, "布包是今天拆的"); await B.run(take); await sleep(4000); B.close();
-  if (!daily) { console.log("　　昨天沒有每日場景，後半不走"); return; }
+  c.line(!!daily, "昨天有每日場景（npm run cloud -- mid --screens 隔天補拿 會撥到有的那天）"); if (!daily) return;
   c.line(await back(2, () => { run.scene = daily; run.s.things = run.s.things.filter(t => !t.chest); }), "昨天的每日場景：隔天回來也看到補發");
   for (let k = 0; k < 30; k++) { s = await cellar(); if ((s.paid || []).includes(run.id)) break; await sleep(500); } console.log("　　", J({ scenes: s.scenes, pay: s.pay, walk: s.walk }));
   c.line(!!(s.scenes || {})[daily] && s.pay.today !== daily, "記在昨天的那場，今天的那場沒有被當成走過"); await B.run(take); await sleep(4000); B.close();
