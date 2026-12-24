@@ -27,4 +27,12 @@ T("十頁全領：進賭場拿到稱號「策展助理」，只拿一次", () =>
   assert.ok(!G.casThemeAch(w, P, "2026-12-25").some(a => a.id === "curator_aide"));
   G.themeClaim(P, "open"); assert.ok(G.casThemeAch(w, P, "2026-12-25").some(a => a.id === "curator_aide")); assert.strictEqual(G.casThemeAch(w, P, "2026-12-26").length, 0);
 });
+T("從《圖鑑之外》或換完帽子回來：停在主題頁也先給牆；自己按「主題」照樣過得去", () => {
+  assert.strictEqual(G.codexViewOf("theme", {}), "theme");
+  assert.strictEqual(G.codexViewOf("theme", { beyond: true }), "all");
+  assert.strictEqual(G.codexViewOf("theme", { at: "普通|開心|紅|沒有|站著|沒有|沒有" }), "all");
+  assert.strictEqual(G.codexViewOf(undefined, {}), "all");
+  const params = { tab: "pepe", beyond: true }; delete params.beyond; delete params.at; // 按鈕做的事
+  assert.strictEqual(G.codexViewOf("theme", params), "theme");
+});
 console.log(`圖鑑主題頁：${pass} passed`);

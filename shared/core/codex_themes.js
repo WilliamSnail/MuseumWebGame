@@ -48,3 +48,6 @@ export function themeClaim(P, id) {
   P.insp += NUM.codexTheme.insp;
   return { ok: true, events: [{ type: "codexTheme", id, name: page.name, insp: NUM.codexTheme.insp, cloth: hatCloth(P, NUM.codexTheme.cloth), done: themeDone(P), of: CODEX_THEMES.length }] };
 }
+
+// 進圖鑑先給哪一種：帶著「要看某一格」（《圖鑑之外》的 beyond、換完帽子回來的 at）一律給牆，不然停在主題頁看不到那一格
+export const codexViewOf = (last, params) => (params.beyond || params.at || last !== "theme" ? "all" : "theme");

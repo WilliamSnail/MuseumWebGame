@@ -31,7 +31,7 @@ import { enliven } from "./ui_curio.js";
 import { isUsedHat } from "../../../shared/social/hatcraft.js";
 import { STAR_ASK, codexWall, starRow, wallCard } from "./ui_codex_wall.js";
 import { codexThemeView, viewToggle } from "./ui_codex_themes.js";
-import { themeClaim } from "../../../shared/core/codex_themes.js";
+import { codexViewOf, themeClaim } from "../../../shared/core/codex_themes.js";
 import { hatSwapButton } from "../panels/ui_hatswap.js"; // 換帽子（決定 0231）
 import { pnmBlock } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
 
@@ -335,7 +335,8 @@ SCREENS.codex = (root, params) => {
     // 佩佩：ui_codex_wall.js 的牆。失敗作：小格子（沒有稀有度，壹種長相壹格）
     const stage = h("div", { class: "codex-stage" });
     let wall = null;
-    const theme = !failed && UI.codexView === "theme", toggle = failed ? null : viewToggle(theme ? "theme" : "all", v => { UI.codexView = v; rerender(); });
+    const view = UI.codexView = codexViewOf(UI.codexView, params), theme = !failed && view === "theme";
+    const toggle = failed ? null : viewToggle(theme ? "theme" : "all", v => { UI.codexView = v; delete params.beyond; delete params.at; rerender(); }); // 自己按了就照按的：「要看某一格」的參數拿掉
     if (failed) {
       const own_ = new Set(Object.keys(P.failed).map(fromKey).filter(p => p && !DECO_CATS.some(c => filt[c] && p[c] !== filt[c])).map(coreKey));
       let shown = 0, own = 0, html = "";
