@@ -51,6 +51,9 @@ T("買入：第壹次最少 40 個大盲、最多 min(5,000 萬, 200 個大盲)�
     G.NUM.casino.holdem.seats = 2; assert.ok(G.casHBuyin(t, "B", "乙", 50 * bb, wallet(G, 1e9), ctx).ok); assert.ok(G.casHBuyin(t, "C", "丙", 50 * bb, wallet(G, 1e9), ctx).ok === false, "座位滿了");
   G.NUM.casino.holdem.buyMax = 30 * bb; assert.strictEqual(G.casHBuyLimits(t).max, 30 * bb); // 買入上限（翊文：5,000 萬）
 });
+T("每壹級的小盲都是大盲的壹半：選盲注的畫面只寫大盲，標題寫「小盲是壹半」", G => {
+  for (const [sb, bb] of G.NUM.casino.holdem.levels) assert.strictEqual(sb * 2, bb);
+});
 T("發牌：每人 2 張、盲注、小盲（按鈕）先說話、有效籌碼；總錢不變", G => {
   G0 = G; const { t, ctx, a, b, bb } = setup(G), B = G.NUM.casino.holdem.levels[2];
   assert.strictEqual(t.phase, "play"); assert.strictEqual(t.seats[a].hole.length, 2); assert.strictEqual(t.seats[b].hole.length, 2);

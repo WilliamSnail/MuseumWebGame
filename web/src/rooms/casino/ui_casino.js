@@ -28,7 +28,7 @@ import { tipOn } from "../../core/ui_tip.js";
 import { BJ_PACE, bjPause, cardsFly, flyCards, gameIntro, gameNav, howTo, openSayLog, showInBody } from "./ui_casino_felt.js";
 import { noticeCard } from "../../panels/ui_party.js";
 import { CAS_WK, setWkView, weekCollection } from "./ui_casino_week.js";
-import { loadReport, reportNodes } from "./ui_casino_report.js";
+import { loadReport, reportEl } from "./ui_casino_report.js";
 import { keep, keepKids, swapKids } from "./casino_keep.js";
 import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
@@ -608,7 +608,7 @@ function packsPane() {
 // ---------- 拚經濟（決定 0052；12-18 改成小遊戲「追加預算」，決定 0200） ----------
 // 畫面在 ui_casino_econ.js（ADDONS.casinoEcon）；舊的「按壹下擲壹次」只剩 Discord 用（act econ）
 function econPane() {
-  return ADDONS.casinoEcon ? ADDONS.casinoEcon({ sec, houseLine, reportNodes }) : [sec(CAS_ECON.title, markWait("載入中……"))];
+  return ADDONS.casinoEcon ? ADDONS.casinoEcon({ sec, houseLine, reportEl }) : [sec(CAS_ECON.title, markWait("載入中……"))];
 }
 
 // ---------- 實況和斗內（決定 0053） ----------
