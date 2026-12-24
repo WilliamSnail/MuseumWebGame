@@ -38,8 +38,8 @@ if (require.main === module) {
   const r = scheduleCheck(gather(date, G));
   console.log((r.ok ? "✓ " : "✗ ") + r.reason);
   if (!r.ok && a.includes("--issue")) {
-    const { report } = require("./actions_health.cjs");
-    report(`每日排程檢查 ${date}（tools/check/schedule_health.cjs）：\n\n- ${r.reason}\n\n（修好之後把這則 issue 關掉）`, `每日排程檢查 ${date}`);
+    const { report, SELF_CLOSE } = require("./actions_health.cjs");
+    report(`每日排程檢查 ${date}（tools/check/schedule_health.cjs）：\n\n- ${r.reason}\n\n（${SELF_CLOSE}）`, `每日排程檢查 ${date}`);
   }
   process.exit(r.ok || a.includes("--issue") ? 0 : 1); // --issue：已經通報了，工作流程不用再變紅
 }
