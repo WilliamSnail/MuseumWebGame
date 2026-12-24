@@ -14,7 +14,7 @@ import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { BD_FOES } from "./board_foes.js";
 import { SCENE_MAPS } from "./scene_maps.js";
 import { chestOf, chestPut } from "./chest.js";
-import { bdBlocked, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
+import { bdBlocked, bdCut, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
 
 // 地圖上的東西用哪張圖（put 的 art；沒寫就是壹張紙）。路徑在 web/public/ 底下，都是現成的素材
 export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", key: "cellar/key.webp", lantern: "cellar/lantern.webp", scroll: "cellar/scroll.webp", medal: "cellar/medallion.webp", door: "cellar/door-open.webp", shut: "cellar/door-locked.webp", stand: "cellar/ped-normal.webp", broken: "cellar/ped-broken.webp",
@@ -30,11 +30,11 @@ const cnStr = v => typeof v === "string" && !!v.trim(), cnLen = v => [...String(
 // 底圖和自己寫的合起來
 export function scBase(sc) {
   const b = SCENE_MAPS[sc.base] || {};
-  return { map: sc.map || b.map, high: sc.map ? sc.high || null : sc.high || b.high, lamps: sc.lamps || b.lamps || [], decor: sc.map ? sc.decor || [] : sc.decor || b.decor || [], start: sc.start || b.start, floor: sc.floor || b.floor || 1 };
+  return { map: sc.map || b.map, high: sc.map ? sc.high || null : sc.high || b.high, lamps: sc.lamps || b.lamps || [], decor: sc.map ? sc.decor || [] : sc.decor || b.decor || [], start: sc.start || b.start, floor: sc.floor || b.floor || 1, cut: (sc.map ? sc.cut : sc.cut || b.cut) || [] };
 }
 export function scOpen(sc, o = {}) {
   const b = scBase(sc), foes = (sc.put || []).filter(p => p.foe), things = (sc.put || []).filter(p => !p.foe), needs = new Set((sc.ways || []).filter(w => w.kind === "find" && !w.hide).map(w => w.need));
-  return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, decor: b.decor, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
+  return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, decor: b.decor, cut: b.cut, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
     ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
     foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
     things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`) : {})),
@@ -54,7 +54,7 @@ export function scStray(s, who) {
   for (const [, i] of D.map((d, n) => [r(), n]).sort((a, b) => a[0] - b[0])) {
     const [k, x0, y0] = D[i]; if (!SC_STRAY.includes(k) || !shown(x0, y0) || s.things.some(t => t.art === k)) continue; // 平常看不到的不換：看起來會像多出壹個，不像換了位置（劇情定的）
     const wall = bdTile(s, x0, y0) === "#", to = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((y === 0) === (y0 === 0) && bdTile(s, x, y) === (wall ? "#" : ".") && bdHigh(s, x, y) === bdHigh(s, x0, y0) && far(x, y) <= far(x0, y0) && free(x, y)) to.push([x, y]); // 牆頭上的只換牆頭、地上的只換最裡面那排；只會變近，不會變遠
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((y === 0) === (y0 === 0) && bdTile(s, x, y) === (wall ? "#" : ".") && !bdCut(s, x, y) && bdHigh(s, x, y) === bdHigh(s, x0, y0) && far(x, y) <= far(x0, y0) && free(x, y)) to.push([x, y]); // 牆頭上的只換牆頭、地上的只換最裡面那排；只會變近，不會變遠
     if (to.length) { const [x, y] = to[Math.floor(r() * to.length)]; return { i, x, y }; }
   }
   return null;
@@ -79,6 +79,8 @@ export function scCheck(sc) {
   // 地圖
   if (!Array.isArray(b.map) || b.map.length !== B.h || b.map.some(r => typeof r !== "string" || r.length !== B.w || /[^.~#=%]/.test(r))) { bad.push(`map 要 ${B.h} 排、每排 ${B.w} 個字，只能用 . ~ # = %`); return bad; }
   if (b.high && (b.high.length !== B.h || b.high.some(r => !/^[0-2]+$/.test(r) || r.length !== B.w))) { bad.push(`high 要 ${B.h} 排、每排 ${B.w} 個 0～2`); return bad; }
+  if (!Array.isArray(b.cut) || b.cut.some(c => !Array.isArray(c) || c.length !== 2 || (b.map[c[1]] || "")[c[0]] !== "#")) { bad.push("cut（挖掉的格子）要是 [[欄, 排], …]，那幾格在 map 裡要寫 #"); return bad; }
+  if (b.lamps.concat(b.decor.map(d => [d[1], d[2]])).some(p => bdCut(b, p[0], p[1]))) bad.push("燈、擺設放在挖掉的格子上");
   if (!Array.isArray(b.start)) { bad.push("start（樓梯口）要寫"); return bad; }
   const ids = put.map(p => p.id); if (new Set(ids).size !== ids.length || ids.some(i => !cnStr(i))) bad.push("put 的 id 要寫、不能重複");
   if (put.some(p => !Array.isArray(p.at) || bdTile(b, p.at[0], p.at[1]) === "#")) { bad.push("put 的 at 要在走得到的格子上"); return bad; }
@@ -165,7 +167,7 @@ export function scWeekBase(floor, monday, pick = null) { // pick：週包指定�
 export function scDayMix(base, day) {
   const m = SCENE_MAPS[base], r = mulberry32(hashStr(`mix:${day}:${base}`)), W = NUM.cellarBoard.w, flip = r() < 0.5, fx = p => (flip ? [W - 1 - p[0], p[1]] : p.slice()), mix = a => { const l = a.map(p => p.slice()); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
   const starts = m.starts || [m.start], row = x => (flip ? x.split("").reverse().join("") : x);
-  return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx) };
+  return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx), cut: (m.cut || []).map(fx) };
 }
 // 常設場景今天的擺法：同壹場，樓梯口、左右、怪物和東西的位置每天換（scDayMix），全館同壹天都壹樣。base：擺在哪張底圖（沒寫就是場景自己的）。
 //   換完要過得了 scCheck（走得到、離樓梯口夠遠）；不過就換下壹種擺法，都不行才用原來的。自己畫了地圖的場景不換
@@ -176,7 +178,7 @@ export function scDaily(sc, day, base = sc.base) {
     const m = scDayMix(base, k ? `${day}#${k}` : day), foes = m.foes.slice(), spots = m.puts.concat([m.goal], m.entry), decor = own ? own.map(([k, x, y]) => [k, m.flip ? W - 1 - x : x, y]) : m.decor, used = new Set(own ? decor.map(d => d[1] + "," + d[2]) : []), take = l => { const p = l.find(q => !used.has(q.join())); if (p) used.add(p.join()); return p; };
     const put = [], main = (sc.put || []).filter(p => p.foe && !p.extra), rest = (sc.put || []).filter(p => p.foe && p.extra); let ok = true;
     for (const p of main.concat(rest)) { const at = take(foes); if (!at) ok = false; put.push(Object.assign({}, p, { at })); } for (const p of (sc.put || []).filter(x => !x.foe)) { const at = p.id === sc.goalAt && !used.has(m.goal.join()) ? take([m.goal]) : take(spots); if (!at) ok = false; put.push(Object.assign({}, p, { at })); }
-    if (!ok) continue; const out = Object.assign({}, sc, { base, map: m.map, high: m.high, lamps: m.lamps, decor, start: m.start, put: (sc.put || []).map(p => put.find(q => q.id === p.id)) }); if (!scCheck(out).length) return out;
+    if (!ok) continue; const out = Object.assign({}, sc, { base, map: m.map, high: m.high, lamps: m.lamps, decor, start: m.start, put: (sc.put || []).map(p => put.find(q => q.id === p.id)) }, m.cut.length ? { cut: m.cut } : {}); if (!scCheck(out).length) return out;
   } return sc;
 }
 // 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，就把那層原來的（fallback）擺到那張圖上。day：有給就換成今天的擺法（scDaily）
