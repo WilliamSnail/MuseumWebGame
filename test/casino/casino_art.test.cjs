@@ -148,15 +148,18 @@ T("一幅一主（決定 0229）：兩個人搶同一幅只有一個買到，另
   assert.ok(!G.casArtBuy(y.w, x.house, y.P, work("npcs"), DAY, bk).ok, "旅客買走的館方沒有了");
   assert.strictEqual(G.casArtCatalog([work("npcs")], x.house, bk, null, DAY, 7)[0].where, "npc");
 });
-T("架上價：放著等不會比第一天便宜；收掉的日子照 shelfDays", G => {
-  const C = G.NUM.art, h = fresh(G).house, it = { tier: 0, date: DAY }, first = G.casArtShelfPrice(it, "a", DAY, h);
-  for (let i = 1; i < C.shelfDays; i++) assert.ok(G.casArtShelfPrice(it, "a", add(DAY, i), h) >= first, "第 " + i + " 天");
+T("架上價：七天同一個固定的價，景氣、搶手、藝術市場、漲跌都不動它；平常買了馬上賣回一定虧", G => {
+  const C = G.NUM.art, h = fresh(G).house, it = { tier: 0, date: DAY };
   C.walkSd = 5; C.walkCap = 20; G.casArtSecret("test-secret");
-  let dropped = null; // 找壹幅之後會跌的：架上價要守在第一天
-  for (let n = 0; n < 400 && !dropped; n++) for (let i = 1; i < C.shelfDays && !dropped; i++) if (G.casArtPrice(it, "d" + n, add(DAY, i), null) < G.casArtPrice(it, "d" + n, DAY, null)) dropped = { id: "d" + n, day: add(DAY, i) };
-  assert.ok(dropped, "找不到會跌的畫");
-  assert.strictEqual(G.casArtShelfPrice(it, dropped.id, dropped.day, null), G.casArtShelfPrice(it, dropped.id, DAY, null));
+  const first = G.casArtShelfPrice(it, "a", DAY, h);
+  for (let i = 0; i < C.shelfDays; i++) {
+    h.econ.b = i % 2 ? 1 : -1; h.art = { own: { a: i } }; h.mk = { e: { arts: i % 2 ? 1 : -1 } };
+    assert.strictEqual(G.casArtShelfPrice(it, "a", add(DAY, i), h), first, "第 " + i + " 天");
+  }
   assert.strictEqual(C.shelfDays, 7);
+  C.walkSd = 0; C.hoaxPct = 0; // 只看固定的加成：年資、景氣最差、搶手滿
+  const worst = { econ: { b: -1 }, art: { own: { a: 9999 } } };
+  assert.ok(G.casArtSellPrice(G.casArtPrice(it, "a", add(DAY, C.shelfDays - 1), worst)) <= G.casArtShelfPrice(it, "a", DAY, worst) * 1.02, "藝術市場沒推的時候幾乎賺不到");
 });
 T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒展出的不在清單", G => {
   const s = fresh(G), book = G.casArtBookFix(null);
