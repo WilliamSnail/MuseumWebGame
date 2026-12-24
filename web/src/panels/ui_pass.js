@@ -376,7 +376,9 @@ export function openPass(o = {}) {
         H.log.length ? h("p", { class: "sp-note" }, `最近 ${H.log.length} 位替你帶來 ${H.log.reduce((a, x) => a + x.gain, 0)} 點靈感。每天的靈感有上限。`) : null, goHall)];
   };
   const PANES = { card: overviewPane, pepe: v => [...pepePane(v), badgesSec(v), ...booksPane(v)], hall: hallPane, casino: casinoPane, visitor: visitorPane, deco: decoPane };
+  let drawn = null; // 現在畫著哪壹頁：換頁從開頭看起，同壹頁重畫留在原來的地方
   function draw() {
+    const turned = drawn !== null && drawn !== tab; drawn = tab;
     const vote = ADDONS.votePass ? ADDONS.votePass(() => { if (m.layer.isConnected) draw(); }) : null; // 還沒問到就先不畫，問到了再重畫
     const v = passView(P, { today: todayStr(), vote, capCtx: capsContext(), casinoSt: cas && cas.ok ? cas.st || {} : undefined, signins: SAVE && !isFree(P) ? signinState(SAVE).count : undefined, streak: SAVE && !isFree(P) ? signStreak(SAVE, todayStr()) : undefined });
     const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": "典藏冊" }, PASS_TABS.map(([id, name]) => {
@@ -388,7 +390,7 @@ export function openPass(o = {}) {
     m.surface.replaceChildren(h("div", { class: "ps-layout" },
       h("aside", { class: "ps-side", "aria-label": "館友證" }, certCard(v), h("div", { class: "ps-side-more" }, recordsSec(v), accountSec())),
       h("div", { class: "ps-right" }, tabs, h("div", { class: "sp-body ps-body ps-pane-" + tab }, PANES[tab](v)))));
-    const body = m.surface.querySelector(".ps-body"); if (body) { body.scrollTop = keepY[0]; m.surface.querySelector(".ps-layout").scrollTop = keepY[1]; }
+    const body = m.surface.querySelector(".ps-body"); if (body) { const box = m.surface.querySelector(".ps-layout"), top = body.parentElement.getBoundingClientRect().top - box.getBoundingClientRect().top; body.scrollTop = turned ? 0 : keepY[0]; box.scrollTop = turned ? Math.min(keepY[1], top) : keepY[1]; } // top：頁籤剛好黏住的地方
     const on = tabs.querySelector(".nb-tab.on"); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2; // 手機頁籤可以左右滑：選中的自動捲到中間
     if (focusGear) { focusGear = false; const e = body && body.querySelector(".pv-seats, .shp-list, .pv-gear"); if (e) (e.closest(".sp-sec") || e).scrollIntoView({ block: "start" }); } // 從封面的隨身物點進來：直接捲到裝備那段
   }
