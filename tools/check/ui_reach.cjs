@@ -173,7 +173,7 @@ async function resize(B, size) {
 }
 // 機器慢的時候，立體的偶爾一片黑：整頁重開一次。還是沒有才算沒過；重開過的印出來（print），不藏起來
 async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來/.test(e.message)) throw e; keep(); return Object.assign(await f(), { redo: 1 }); } }
-const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash"].some(k => (r[k] || []).length);
+const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash", "thin"].some(k => (r[k] || []).length);
 // 壹個畫面的好幾種大小：第壹種開網頁，後面的換大小；有問題的重開網頁再量
 async function many(B, base, screen, sizes, wait, push) {
   let first = true;
