@@ -21,6 +21,19 @@ const CASES = {
     const n1 = await c.calls("taskChips"); await sleep(3500); c.say((await c.calls("taskChips")) === n1, "同一天不會一直問");
     await c.E("__short=false"); await c.next(2); c.say(await c.E(`until(()=>!Object.keys(__qa.P().story.chipDue).length,8000)`), "結清了：拿掉，不再問");
   },
+  async 交代人(c) { // 昨天聊夠了、送過了的卡開著沒關，換日以後要能再聊、再送，也要報今天來過
+    await c.open("lobby");
+    await c.E(`(async()=>{const row=o=>({id:'clerk',lv:0,xp:0,next:10,left:10,dayLeft:12,taps:0,gifted:false,visited:false,recent:[],...o});window.__g={taps:8,gifted:true,visited:true};
+      __say['giver:info']=()=>({ok:true,giver:{ok:true,givers:[row(__g)],offers:[],gifts:{used:0,max:3}}});__say['giver:visit']=()=>{__g.visited=true;return {ok:true,giver:{ok:true,id:'clerk',lv:0,up:false}}};
+      const U=await import('/src/core/ui_core.js');U.ADDONS.giverOpen('clerk');return 1})()`);
+    const acts = `[...document.querySelectorAll('.gv-open .gv-acts button')].map(b=>b.textContent+(b.disabled?'×':'')).join(',')`;
+    c.say(await c.E(`until(()=>${acts}==='改天再聊×,送佩佩×',6000)`), "昨天：聊夠了、送過了，都按不了 " + await c.E(acts));
+    const n0 = await c.calls("giver:info"), v0 = await c.calls("giver:visit/clerk"); await c.E("__g={taps:0,gifted:false,visited:false},1"); await c.next();
+    c.say(await c.E(`until(()=>!/×|改天/.test(${acts}),3000)`), "換日以後，兩顆都能按 " + await c.E(acts));
+    c.say(await c.E(`until(()=>__calls.filter(x=>x==='giver:info').length>${n0},8000)`), "自己重問壹次");
+    c.say(await c.E(`until(()=>__calls.filter(x=>x==='giver:visit/clerk').length===${v0}+1,8000)`), "報今天來過，只報壹次");
+    const n1 = await c.calls("giver:info"); await sleep(4000); c.say((await c.calls("giver:info")) === n1 && (await c.calls("giver:visit/clerk")) === v0 + 1, "之後不會壹直問");
+  },
 };
 
 (async () => {
