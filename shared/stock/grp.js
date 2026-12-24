@@ -274,13 +274,15 @@ export function gsMatch(w, house, day, t) {
   for (const no of S.orders.map(x => x.no).sort((a, b) => a - b)) {
     const o = S.orders.find(x => x.no === no), U = o && g.u[o.id]; if (!o) continue;
     const note = line => { S.notes.push(line); S.notes = S.notes.slice(-8); };
-    if (!U || o.day < day) { gsDrop(w, S, o); note(`${gKind[o.kind]}「${gsNameOf(o.id)}」${o.n} 股沒成交，已經過期取消。`); out.cancels++; continue; }
-    const pts = U.tp.slice(o.at + 1).concat(closed ? [] : [U.P]);
+    // 換日以後才回來的：昨天收盤前碰到過就照那個價成交（12-25；以前不看昨天的價，壹律說沒成交）。配股、分割之後股數和價格對不上，照舊取消
+    const late = o.day < day, seen = !!U && late && o.day === U.tpd && !g.ev.some(e => e.id === o.id && e.day > o.day && ["bonus", "split", "spin"].includes(e.kind));
+    if (!U || (late && !seen)) { gsDrop(w, S, o); note(`${gKind[o.kind]}「${gsNameOf(o.id)}」${o.n} 股沒成交，已經過期取消。`); out.cancels++; continue; }
+    const pts = late ? U.tpp.slice(o.at + 1) : U.tp.slice(o.at + 1).concat(closed ? [] : [U.P]);
     const hit = pts.find(p => (o.kind === "sell" ? p >= o.px : p <= o.px)); // 限價買、停損：碰到或低於；限價賣：碰到或高於
-    if (hit === undefined) { if (closed) { gsDrop(w, S, o); note(`${gKind[o.kind]}「${gsNameOf(o.id)}」${o.n} 股今天沒成交，已經取消。`); out.cancels++; } continue; }
+    if (hit === undefined) { if (late || closed) { gsDrop(w, S, o); note(`${gKind[o.kind]}「${gsNameOf(o.id)}」${o.n} 股${late ? "沒成交，已經過期取消" : "今天沒成交，已經取消"}。`); out.cancels++; } continue; }
     const kind = o.kind, n = o.n, id = o.id; gsDrop(w, S, o); // 先退回鎖住的，再照市價單走壹遍，成交價用碰到的價
     const r = kind === "buy" ? gsBuy(w, house, id, n, day, null, hit) : gsSell(w, house, id, n, day, null, hit);
-    if (r.ok) { out.fills++; casTradeMarkOrder(w); note(`${gKind[kind]}「${gsNameOf(id)}」成交：${r.n} 股，價格 ${hit}${r.part > 0 ? "（只賣掉這些）" : ""}。`); } else { out.cancels++; note(`${gKind[kind]}「${gsNameOf(id)}」${n} 股碰到價格了，但成交不了（${r.reason}），已取消。`); }
+    if (r.ok) { out.fills++; casTradeMarkOrder(w); note(`${gKind[kind]}「${gsNameOf(id)}」${late ? "下單那天就成交了" : "成交"}：${r.n} 股，價格 ${hit}${r.part > 0 ? "（只賣掉這些）" : ""}。`); } else { out.cancels++; note(`${gKind[kind]}「${gsNameOf(id)}」${n} 股碰到價格了，但成交不了（${r.reason}），已取消。`); }
   }
   return out;
 }
