@@ -287,7 +287,7 @@ function main() {
 
 // 上線成功後在背景清掉用完的工作副本（11-20 架構整理：堆到 108 個）。不等它、失敗也不管，規則在 tools/dev/wt_clean.cjs
 function cleanWorktrees() {
-  try { require("../dev/child.cjs").spawn(process.execPath, [path.join(__dirname, "..", "dev", "wt_clean.cjs"), "--do", "--quiet"], { cwd: process.cwd(), detached: true, stdio: "ignore" }).unref(); } catch (e) { /* 不影響上線 */ }
+  require("../dev/child.cjs").runLater(path.join(__dirname, "..", "dev", "wt_clean.cjs"), ["--do", "--quiet"], process.cwd());
 }
 
 // 在 worktree 裡上線完：把主資料夾（E:\MuseumWebGame 這種）也拉到最新（翊文 11-20：「上線後自動更新主資料夾」；

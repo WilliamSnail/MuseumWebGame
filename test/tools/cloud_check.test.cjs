@@ -13,8 +13,11 @@ assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R
   { const k = l => new Set(l.map(R.keyOf)), a = k(R.SCREENS.filter(x => x.named)); assert.deepStrictEqual([...k(R.SCREENS.filter(x => !x.named))].filter(x => a.has(x)), [], "同一種樣子，不能一份點名才量、一份平常就量"); }
   for (const id of ["pass:hats", "fusion2:hats", "workshop:hats:皇冠", "workshop:hats0:毛帽", "codex:hats:open", "crate:hatpick", "crate:hatson"]) assert.ok(R.SCREENS.some(x => x.id === id && !x.named), id + " 平常就要量到");
 }
-{ const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); assert.ok(Math.max(...p.map(minutes)) <= LONG && Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）"); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
+{ const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); const slow = Math.max(...p.map(minutes)), avg = p.map(minutes).reduce((a, b) => a + b) / p.length;
+  assert.ok(Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）");
+  assert.ok(slow <= LONG, `最慢的那台估 ${slow.toFixed(1)} 分鐘，超過 ${LONG}（平均 ${avg.toFixed(1)}，開了 ${p.length} 台、最多 ${TOP} 台）：平均也快到上限，就是樣子太多，刪掉不重要的；平均還很低，才是分得不平均`); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
+{ const W = [3, 3, 2, 2, 2], sums = deal(W, 2, x => x).map(l => l.reduce((a, b) => a + b)); assert.deepStrictEqual(sums, [6, 6], "放完要再換：只用「重的先放」會分成 7 和 5（12-24）"); }
 const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機", "立體動畫"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/check/swap_check.cjs"]); assert.ok(plan("ui").some(x => x.name === "畫面交換"));
@@ -27,7 +30,7 @@ assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：
   assert.ok(SLOTS <= 15 && /group: browser-slot-\$\{\{ matrix\.job\.slot \}\}\s+queue: max/.test(read("browser-check.yml").replace(/\r/g, "")), "部署和 CI 要留得到機器");
   assert.ok(/types: \[closed\]/.test(read("browser-cancel.yml")) && /merged/.test(read("browser-cancel.yml"))); }
 assert.ok(plan("reach").length <= TOP, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
-assert.strictEqual(plan("reach", "lobby,signin", "p375").length, 2, "只看幾種樣子就只開幾台"); assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
+{ const p = plan("reach", "lobby,signin", "p375"), n = R.SCREENS.filter(s => ["lobby", "signin"].includes(s.id)).length; assert.deepStrictEqual([got(p).length, p.length, plan("reach", "signin").length], [n, Math.ceil(n / 2), 1], "只看幾種樣子就只開幾台：一台至少兩種"); } assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);
 for (const bad of ["lobby;rm -rf", "$(x)", "a b", "`x`", "a\nb", "a|b", "a>b"]) assert.throws(() => plan("reach", bad), /只能寫名字/, bad);
 assert.deepStrictEqual(got(plan("reach", "bank:外匯:pos?fxa=big")), ["bank:外匯:pos?fxa=big"], "名字裡有 ? 的畫面也要指名得到（12-24：補量時兩個畫面量不到）");

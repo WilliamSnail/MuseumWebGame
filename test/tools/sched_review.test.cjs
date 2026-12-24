@@ -28,6 +28,12 @@ T("收線那週的週日：這週的 understand 要有 u-加謎的 id（館友�
   assert.ok(!has(C.extendIssues({ p: P(6), day: full({ understand: [] }), ledger: led() }), "u-m-count"), "只在週日查");
   assert.ok(!has(C.extendIssues({ p: P(7), day: full(), ledger: led() }), "u-m-count"));
 });
+T("收線的讀懂：第二次看懂的 id 加 -2 也算；帳本寫的 sanFloor、keep 沒照抄會擋", () => {
+  const L = led(), keep = { name: "本子", text: "(翻不開)", on: "always" }, W = L.extend.weeks[P(7).week];
+  W.cost.understand = { id: "u-m-count-2", san: "0/1D6", sanFloor: 1, keep };
+  const run = u => C.extendIssues({ p: P(7), day: full({ understand: [u] }), ledger: L });
+  assert.ok(!has(run({ id: "u-m-count-2", sanFloor: 1, keep }), "u-m-count")); assert.ok(has(run({ id: "u-m-count-2", keep }), "sanFloor: 1")); assert.ok(has(run({ id: "u-m-count-2", sanFloor: 1 }), "keep 要照帳本抄"));
+});
 T("pepe（房間＋NPC 日報）、horror（公佈欄＋任務旁白）：每個認得的地方都要有；不認得的（NPC 日報）略過", () => {
   assert.ok(has(C.extendIssues({ p: P(4), day: full({ adds: [] }), ledger: led() }), "pepe（佩佩）"));
   assert.deepStrictEqual(C.extendIssues({ p: P(4), day: full(), ledger: led() }), []);

@@ -187,7 +187,7 @@ button.crate-foe-n.known { display: flex; max-width: 13em; align-items: center; 
 .crate-grid.warn .hit, .crate-grid.warn .stare { animation: crate-blink .35s 3; } @keyframes crate-blink { 50% { opacity: .4; } }
 
 /* 館裡的提示卡會蓋住按鈕：這壹頁不顯示（ui_party.js 會等出去才算時間）；別人邀請我的還是要看得到，放在最上面 */
-body[data-screen="crate"] .inv-note, body[data-screen="crate"] .inv-out { display: none; } body[data-screen="crate"] .inv-stack { bottom: auto; top: 62px; } body[data-screen="crate"] .fx-toasts { bottom: auto; top: 112px; pointer-events: none; } body[data-screen="crate"]:has(.inv-in:not(.inv-note)) .fx-toasts { top: 260px; } /* 有邀請卡的時候往下讓：不然提示字蓋住「接受」 */ /* 提示字也放上面：下面都是按鈕 */
+body[data-screen="crate"] .inv-note, body[data-screen="crate"] .inv-out { display: none; } body[data-screen="crate"] .inv-stack { bottom: auto; top: 62px; } body[data-screen="crate"] .fx-toasts { bottom: auto; top: 112px; } body[data-screen="crate"] .fx-toast { pointer-events: none; } body[data-screen="crate"] .fx-toast-act { pointer-events: auto; } body[data-screen="crate"]:has(.inv-in:not(.inv-note)) .fx-toasts { top: 260px; } /* 有邀請卡的時候往下讓：不然提示字蓋住「接受」 */ /* 提示字也放上面：下面都是按鈕 */
 /* 進到這裡整頁不捲：不然電腦右邊會留壹條捲軸的縫 */
 html:has(body[data-screen="crate"]) { overflow: hidden; scrollbar-gutter: auto; }
 body[data-screen="crate"] { overflow: hidden; }

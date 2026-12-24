@@ -24,6 +24,7 @@ T("同壹個人的階往回走會擋", () => bad(L => { L.extend.threads.find(x 
 T("週表沒列三個去處會擋", () => bad(L => { L.extend.weeks["2026-W50"].leads = ["只有壹個"]; }, /leads 至少要三個/));
 T("三條線索不足或同一種地方會擋", () => { bad(L => { L.extend.weeks["2026-W49"].clues.splice(1); }, /clues 至少三條/); bad(L => { L.extend.weeks["2026-W49"].clues.forEach(c => { c.where = "書"; }); }, /三種以上/); });
 T("closes 要跟 mysteries 的收線週一致、旁證不能晚於收線週", () => { bad(L => { L.extend.weeks["2026-W49"].closes = ["m-guard"]; }, /不是這週/); bad(L => { L.mysteries.list.find(m => m.id === "m-queue").closeBy = "2026-W49"; }, /晚於 m-queue 的收線週/); });
+T("讀懂的 id 兩週用同一個會擋（看懂過的人不會再看到）", () => bad(L => { L.extend.weeks["2027-W05"].cost.understand.id = L.extend.weeks["2026-W52"].cost.understand.id; }, /用過了/));
 T("掉落 items：5 件都有、沒審過或抄謎底或週對不上會擋", () => { assert.strictEqual(real.extend.items.length, 5); bad(L => { L.extend.items[0].audit.status = "待審"; }, /audit 要是審過/); bad(L => { L.extend.items[0].lore = L.mysteries.list.find(m => m.id === "m-queue").truth.slice(0, 12); }, /破梗/); bad(L => { L.extend.items[0].week = "2026-W52"; }, /drops 要列|晚於/); });
 T("四問：每週 dread、cost、pepe、horror 缺了或空了會擋；cost 要有 san", () => { ["dread", "cost", "pepe", "horror"].forEach(k => bad(L => { delete L.extend.weeks["2026-W51"][k]; }, new RegExp(k + " 要有"))); bad(L => { L.extend.weeks["2026-W49"].horror.what = "空"; }, /horror.what/); bad(L => { L.extend.weeks["2026-W52"].cost.day = "週三"; }, /cost.day/); bad(L => { delete L.extend.weeks["2026-W53"].cost.san; }, /cost.san/); });
 // 還沒排進帳本的週：最後一週再往後一週（寫死的話，每排進一週就會壞一次）

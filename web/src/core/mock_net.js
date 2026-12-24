@@ -21,6 +21,7 @@ import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_
 import { PLAY_ACTS, playMock } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 import { reportMock } from "./mock/report_mock.js";
+import { mailMock } from "./mock/mail_mock.js";
 import { holdemAnswer } from "./mock/holdem_mock.js";
 import { tableMockChat, tableMockView } from "./mock/table_mock.js";
 fillGrpHist(FIX);
@@ -114,6 +115,7 @@ export function mockCall(name, d = {}) {
   const key = mockKey(name, d);
   let r;
   if (d.act && !OV.hung && voteParam("hang") === d.act) { const ms = +voteParam("hangms"); if (!ms) return new Promise(() => {}); return wait(ms).then(() => { OV.hung = true; return mockCall(name, d); }); } // 看「還在等」的畫面：?mock&hang=open（正在入座）、sbInfo（翻開轉盤、本子）、join（同桌入座）。加 &hangms=1500：等 1.5 秒就載好（看標誌淡出）
+  if (name === "socialNews" && voteParam("mail")) return wait(30).then(mailMock); // 信箱有拍賣行、還款專員的信（?mock&mail=1）
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
   if (name === "casino" && d.act === "open" && voteParam("last")) { const go = x => playMock(clone(FIX.responses["casino:open"]), x, voteParam), v = go({ act: "deal", text: "42000" }); return wait(30).then(() => apply(voteParam("last") === "half" ? v : go({ act: "stand", seq: v.round.seq }))); } // 進門前打過壹手：?mock&play=1&last=1 打完了、last=half 打到壹半
   if (name === "casino" && PLAY_ACTS.includes(d.act)) return wait(120).then(() => apply(playMock(clone(FIX.responses["casino:open"]), d, voteParam))); // 21 點、轉盤、大禮包、餐車：真規則、假錢包（?mock&slot=24、?mock&stars=5、?mock&play=1）

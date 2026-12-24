@@ -197,7 +197,8 @@ export function openMailbox() {
       if (m.layer.isConnected) draw();
     }, "primary small") : null);
     const envs = list.length ? list.map(x => {
-      const act = x.claimed ? (x.gift && x.gift.pepe && sv ? sv.useRow(x.gift.pepe, m.close) : null) : h("div", { class: "nb-env-act" }, h("small", null, `還有 ${daysLeft(x, today)} 天`), (() => {
+      const toAuc = !x.claimed && /^aucx?-/.test(x.id) ? btn(["去看拍賣 ", h("span", { "aria-hidden": "true" }, "→")], () => { m.close(); go("gallery", { tab: "auction" }); }, "small") : null; // 拍賣行的信（編號看 functions/casino/art.js）
+      const act = x.claimed ? (x.gift && x.gift.pepe && sv ? sv.useRow(x.gift.pepe, m.close) : null) : h("div", { class: "nb-env-act" }, h("small", null, `還有 ${daysLeft(x, today)} 天`), toAuc, (() => {
         const b = btn("領取", async () => {
           if (x.server) {
             b.disabled = true;
