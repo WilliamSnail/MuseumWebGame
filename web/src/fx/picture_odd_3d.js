@@ -20,19 +20,19 @@ const WATER = HEAD + `void main() {
   c.rgb += vec3(0.75, 0.9, 1.0) * max(light, 0.0) * 0.26; c.rgb *= 1.0 + min(light, 0.0) * 0.3; c.rgb = mix(c.rgb, c.rgb * vec3(0.8, 0.93, 1.0), k * 0.5);
   gl_FragColor = vec4(c.rgb, was.a * show); // 透明不透明照原本那個位置的：不然底下那張會透出來
 }`;
-// 顏料照畫裡那個位置的顏色，壹條壹條往下滴，頭是圓的；底下的畫慢慢跟著垂。五排，上面的蓋住下面的
+// 顏料照畫裡那個位置的顏色，壹條壹條往下滴，頭是圓的；底下的畫慢慢跟著垂。四排，上面的蓋住下面的；不要太密，暗的畫會像在下雨
 const MELT = HEAD + `float rnd(vec2 v) { return fract(sin(dot(v, vec2(91.7, 37.3))) * 43758.5453); }
 void main() {
   float sag = k * (0.05 + 0.035 * sin(p.x * 7.0 + 1.0) + 0.02 * sin(p.x * 13.0)); vec4 was = texture2D(pic, p), c = texture2D(pic, vec2(p.x, min(p.y + sag * (0.3 + 0.7 * p.y), 0.995)));
-  vec3 col = mix(was.rgb, c.rgb, c.a); float N = 8.0, grow = smoothstep(0.0, 0.3, k);
-  for (int i = 0; i < 5; i++) { float r = float(i), off = 0.5 * mod(r, 2.0), base = 0.16 + r * 0.19;
+  vec3 col = mix(was.rgb, c.rgb, c.a); float N = max(3.0, floor(wide * 5.0)), grow = smoothstep(0.0, 0.3, k);
+  for (int i = 0; i < 4; i++) { float r = float(i), off = 0.5 * mod(r, 2.0), base = 0.24 + r * 0.24;
     for (int j = -1; j < 2; j++) {
-      float n = floor(p.x * N + off) + float(j); vec2 id = vec2(n, r); float cx = (n - off + 0.5 + (rnd(id) - 0.5) * 0.7) / N, y0 = base + (rnd(id + 3.1) - 0.5) * 0.15;
-      float len = k * (0.16 + 0.42 * rnd(id + 7.7)), hw = (0.026 + 0.026 * rnd(id + 5.3)) * grow, along = clamp((y0 - p.y) / max(len, 0.001), 0.0, 1.0), w = hw * mix(0.62, 1.0, along * along);
+      float n = floor(p.x * N + off) + float(j); vec2 id = vec2(n, r); if (rnd(id + 9.4) < 0.22) continue; float cx = (n - off + 0.5 + (rnd(id) - 0.5) * 0.7) / N, y0 = base + (rnd(id + 3.1) - 0.5) * 0.15;
+      float len = k * (0.16 + 0.42 * rnd(id + 7.7)), hw = (0.042 + 0.036 * rnd(id + 5.3)) * grow, along = clamp((y0 - p.y) / max(len, 0.001), 0.0, 1.0), w = hw * mix(0.74, 1.0, along * along);
       vec2 d = vec2((p.x - cx) * wide, p.y - clamp(p.y, y0 - len, y0)); float dist = length(d) / w, inside = 1.0 - smoothstep(0.9, 1.0, dist);
       col *= 1.0 - 0.3 * (1.0 - smoothstep(0.9, 1.6, length(d - vec2(0.006, -0.008)) / w)) * (1.0 - inside) * smoothstep(0.0, 0.25, along) * grow;
       if (inside > 0.0) { vec4 ink = texture2D(pic, vec2(clamp(cx + d.x / wide * 0.5, 0.004, 0.996), min(y0 + 0.02, 0.99))); float side = d.x / w, up = d.y / w;
-        vec3 wet = ink.rgb * (1.05 - 0.38 * dist * dist) + vec3(1.0, 0.97, 0.9) * 0.4 * smoothstep(0.42, 0.0, length(vec2(side + 0.35, up * 0.6 + 0.1))) * smoothstep(0.3, 0.8, along);
+        vec3 wet = ink.rgb * (1.05 - 0.38 * dist * dist) + vec3(1.0, 0.97, 0.9) * (0.07 + 0.36 * dot(ink.rgb, vec3(0.3, 0.6, 0.1))) * smoothstep(0.42, 0.0, length(vec2(side + 0.35, up * 0.6 + 0.1))) * smoothstep(0.3, 0.8, along);
         col = mix(col, wet, inside * ink.a * smoothstep(0.0, 0.12, along)); }
     }
   }
