@@ -78,6 +78,7 @@
 | **劇情帳本只看今天用得到的、一次改一個欄位**（帳本 13 萬字，不用整份讀、整份重寫） | `npm run ledger -- today`；`get／keys／set／push <路徑> [值]`（路徑用點，陣列可用 id，例 `foreshadow.f-page.closed`） |
 | **找現成的工具**（寫新的以前一定要先找；從每支的檔頭說明、指令名、這份清單找） | `npm run tool -- 排隊`；`--like 檔案` 看跟哪幾支最像；`--all` 全部列出來（`tools/dev/find_tool.cjs`） |
 | **把畫面照成 PNG**（電腦、手機、好幾種大小一次照完；可以先按幾下再照、照整頁、每種大小量一個數字） | 先開 dev server，再 `npm run shot -- "http://localhost:5287/#lobby"`（預設照規定要看的四種；`--size p375,d1366` 或 `all`、`--out 資料夾`、`--js`、`--measure`、`--full`），用 Read 打開 PNG 看。程式 `tools/dev/shot/shot.cjs`；量底部狀態列放不放得下：`--measure tools/dev/shot/measure_status.js` |
+| **重排畫面以後，對一遍有沒有漏字**（舊的、新的兩個網址，畫面上的字逐條對，列出少了哪些） | `npm run shot:words -- "舊的網址" "新的網址" --in .cas-body --size d1366,p375` |
 | **登入後的畫面照成 PNG**（賭場每一頁、銀行、展廳…；先用 `emu:call` 建帳號、`emu:doc` 給籌碼，最後才照；說明在 `docs/操作/本機模擬器實測.md`） | `node tools/dev/shot/shot_login.cjs --url http://localhost:5393 --user 賭場甲 --room 賭場 --tab 成就 --size 375x740 --out a.png`（`--mode 新參觀者`、`--size 1366x768`） |
 | **平板直拿有沒有換成手機的排法、換不換得回來**（直拿、放大、打字、平板橫著拿、分割畫面、手機、電腦各走一次） | `node tools/check/tablet_view.cjs --url http://localhost:5501`（先開網頁） |
 | **要登入、玩到一半才看得到的畫面，13 種大小真的點**（先開模擬器、備帳號；做法看 `docs/操作/本機模擬器實測.md` 5.5） | `node tools/check/ui_reach_mid.cjs --port 5393 --only 賭場,銀行`；共用的量法在 `ui_reach_live.cjs`；地下走到一半的 `crate_party.cjs --case reach` |

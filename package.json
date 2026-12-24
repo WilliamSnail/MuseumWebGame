@@ -79,6 +79,7 @@
     "tool": "node tools/dev/find_tool.cjs",
     "links": "node tools/dev/who_links.cjs",
     "shot": "node tools/dev/shot/shot.cjs",
+    "shot:words": "node tools/dev/shot/shot_words.cjs",
     "merge:main": "node tools/release/merge_main.cjs",
     "emu:call": "node tools/dev/emu/emu_call.cjs",
     "qa:user": "node tools/dev/qa/qa_user.cjs",
