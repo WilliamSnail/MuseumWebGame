@@ -107,7 +107,7 @@ function collectWall() {
 }
 function auctionWall() {
   const A = artBrief();
-  return wall({ kind: "auction", tag: "拍賣", title: A.auc, intro: "每人寫壹個價，沒有人看得到別人出多少。最高價得標，付第二高的價。", facts: [A.aucSub], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
+  return wall({ kind: "auction", tag: "拍賣", title: A.auc, intro: "公開喊價：看得到現在最高是誰、多少。時間到最高的人得標，付自己喊的價。", facts: [A.aucSub], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
 }
 
 const bookWall = params => wall({ kind: "book", tag: "館藏名冊", title: "每幅畫在誰手上", intro: "展出過的畫都在這裡。點壹幅，看它經過誰。", items: [], pane: h("div", { class: "gw-bk" }, bookPane(params)) });

@@ -1,5 +1,5 @@
 // NPC 買畫（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4）：node test/npc/npc_art.test.cjs（npm test 也會跑）
-// 每場最多壹位 NPC 出價、錢從已知世界的池子來、不超過自己的預算和全館壹天的上限、NPC 沒贏也會把價格抬到他的出價、玩家的畫賣給 NPC 賣家拿到錢、守恆。
+// 舊的封閉場（決定 0230 以前開拍的，照舊規則收完；公開喊價的旅客在 test/casino/casino_auction.test.cjs）：每場最多壹位 NPC 出價、錢從已知世界的池子來、不超過自己的預算和全館壹天的上限、NPC 沒贏也會把價格抬到他的出價、玩家的畫賣給 NPC 賣家拿到錢、守恆。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
@@ -10,6 +10,7 @@ const world = G => {
   const house = G.casHouseFix(G.casHouseNew(), DAY).house, doc = G.casAucDocFix({}), wallets = {}, saves = {};
   for (const u of ["u1", "u2"]) { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = 50000000; G.casBondFix(w, DAY).born = "2026-01-01"; wallets[u] = w; saves[u] = {}; }
   G.casAucOpenHouse(doc, [{ id: WORK, date: DAY, tier: 2, title: "珍藏的畫" }], DAY, T0, house);
+  for (const k of ["pub", "ref", "base", "top", "hist"]) delete doc.open[0][k]; // 舊場沒有這些欄位
   return { house, doc, wallets, saves };
 };
 const sum = (G, W) => { const s = G.casBookSnap(Object.values(W.wallets), W.house, 0, null); return G.casBookTotal(s) - G.casBookMinted(s) + G.casBookBurned(s); };
