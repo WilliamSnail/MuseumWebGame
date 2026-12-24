@@ -12,10 +12,11 @@ export const puffTex = () => texOf(canvasOf(128, 128, g => { const r = g.createR
 export const beamTex = () => texOf(canvasOf(256, 256, g => { const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, "#fff"); v.addColorStop(1, "#fff3"); g.fillStyle = v; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = "destination-in"; const s = g.createLinearGradient(0, 0, 256, 0); s.addColorStop(0, "#0000"); s.addColorStop(0.5, "#000"); s.addColorStop(1, "#0000"); g.fillStyle = s; g.fillRect(0, 0, 256, 256); }));
 export const glow = (geo, map, color) => new Mesh(geo, new MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, depthTest: false, side: DoubleSide, blending: AdditiveBlending }));
 
+export const overlayLights = (ambient = 1.5, sun = 2.6) => { const lamp = new DirectionalLight("#fff6e0", sun); lamp.position.set(-200, 400, 500); return [new AmbientLight("#ffe9cf", ambient), lamp]; }; // 先準備畫法的時候也要放這兩盞：燈的種類不壹樣，編出來的畫法就不壹樣
 export function overlayScene(host, x, y, { ambient = 1.5, sun = 2.6 } = {}) {
   if (host.clientWidth < 40 || host.clientHeight < 40) return null;
   const st = glOverlay(), scene = new Scene(), cam = new PerspectiveCamera(30, 1, 10, 3000);
-  const lamp = new DirectionalLight("#fff6e0", sun); lamp.position.set(-200, 400, 500); scene.add(new AmbientLight("#ffe9cf", ambient), lamp);
+  scene.add(...overlayLights(ambient, sun));
   const view = { draw(ren) { ren.render(scene, cam); } }; let gone = false;
   const me = {
     st, scene, cam, W: 0, H: 0, gone: () => gone,
