@@ -79,7 +79,8 @@ export function goStep(step) {
 
 // ---------- 每次 updateStatus：看有沒有新的書、做完的任務（ui_core 的 HOOKS.status 叫） ----------
 // 第一次（剛進館）不跳提示，只標「新」：新的一天的東西由公佈欄說
-let warm = false, queue = [], ticking = false, askChips = false, owedDay = ""; // askChips：剛進館那次就判做完的，也要去領；owedDay：哪天問過前幾天的
+let warm = false, queue = [], ticking = false, askChips = false, owedDay = "", settling = false, chipWait = null; // askChips：有剛做完的要去領；owedDay：哪天問過之前的；settling：正在問；chipWait：沒問成，等著再試
+const CHIP_AGAIN = 5 * 60000; // 沒問成，隔多久再試
 export function storyTick() {
   if (!on()) { trackBar(); roomTaskBar(); return; }
   voteSync();
@@ -103,7 +104,7 @@ export function storyTick() {
   if (seen.length) { seen.forEach(() => markFresh(P, "origin", FRESH_KEY.understood, UI.screen)); markFreshNav(); cards.push(...seen); persist(); }
   if (warm) sceneTick(STORY_LIB); // 幕（12-18）：那天起進館就演，照順序補演
   const chipDone = ev.some(e => e.type === "storyTask" && STORY_TASKS[e.task.kind] && STORY_TASKS[e.task.kind].chip); if (chipDone && !warm) askChips = true;
-  if (UI.net && NET.loggedIn && (askChips || owedDay !== today)) { const owe = askChips || casTaskAsk(P, today); askChips = false; owedDay = today; if (owe && !(warm && chipDone)) settleChips(true); } // 之前沒領到的（資金不夠、斷線、剛好過五點）：每天問壹次
+  if (UI.net && NET.loggedIn && !settling && !chipWait && !(warm && chipDone) && (askChips || owedDay !== today)) { if (askChips || casTaskAsk(P, today)) settleChips(true); else owedDay = today; } // 之前沒領到的（資金不夠、斷線、剛好過五點）：每天問壹次
   if (warm && chipDone) settleChips(); // 賭場、銀行、餐車、參觀、送佩佩的任務做完了：去領籌碼（伺服器自己再看做過沒有）
   if (ev.length) {
     ev.forEach(e => { if (e.type === "storyBook") markFresh(P, "origin", "story:" + e.book.id, UI.screen); });
@@ -154,20 +155,27 @@ export function actDone(kind, key) {
 ADDONS.petOpen = () => (on() ? petNameOpen(UI.petLib || STORY_LIB, todayStr()) : null); // 大廳門口打字的畫面（rooms/lobby/lobby_pet.js）；UI.petLib 只有看範例的時候有
 ADDONS.actDone = actDone;
 ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館書櫃館藏裡的「幕」（ui_origin.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
-let settling = false;
 // 跟伺服器領籌碼：每日任務（賭場、銀行、餐車、參觀、送佩佩，壹天最多 2 個）和每週積分的籌碼、禮盒。博物館資金出，不夠就先不付，下次再領
+// 沒問成（斷線、存檔沒送到）：不算問過，幾分鐘後再試壹次。正在問的時候又做完壹件：問完再去壹次
 export async function settleChips(quiet) {
-  if (settling || !UI.net || !NET.loggedIn) return;
-  settling = true;
+  if (!UI.net || !NET.loggedIn) return;
+  if (settling) { askChips = true; return; }
+  settling = true; askChips = false; const day = todayStr(); let asked = false;
   try {
-    await NET.flush().catch(() => {}); // 伺服器要先看到存檔裡做完了
+    persist(); // 剛判定做完的，這時還沒放進要送的存檔：不先放，伺服器看到的是舊的
+    const saved = await NET.flush().then(r => !(r && r.conflict) && !NET.unsaved && !UI.saveHold && !UI.needHold, () => false);
     const r = await NET.call("casino", { act: "taskChips" });
     if (r && r.got > 0) { snd("coin"); note(`Yuga Bot 撥給你 ${r.got.toLocaleString("en-US")} 籌碼（每日任務、每週積分）`, "good", 6000); }
     else if (r && r.short && !quiet) note(`博物館資金現在吃緊，籌碼晚點再領。之後進館會自己補：每日任務 ${CAS_TASK_BACK} 天內、每週積分 ${NUM.story.pts.mileWeeks} 週內。`);
-    if (r && r.ok && !r.short) { chipClear(P, todayStr(), r.seen); persist(); }
+    if (saved && r && r.ok && !r.short) { chipClear(P, day, r.seen); persist(); } // 存檔沒送到就不拿掉：伺服器看的是舊的，會把那天整個當成結清
     if (r && typeof r.chips === "number") setChips(r.chips);
-  } catch (e) { /* 下次再領 */ }
-  finally { settling = false; }
+    asked = saved && !!(r && r.ok);
+  } catch (e) { /* 等壹下再試 */ }
+  finally {
+    settling = false; clearTimeout(chipWait); chipWait = null;
+    if (asked) { owedDay = day; if (askChips) setTimeout(storyTick, 0); }
+    else { askChips = true; chipWait = setTimeout(() => { chipWait = null; storyTick(); }, CHIP_AGAIN); }
+  }
 }
 // 「你看懂了」壹張壹張來，按了才換下壹張（翊文 11-09：「看懂會說你看懂了什麼」）。
 // 載入存檔時就會集齊，那時還在標題畫面，要等進到遊戲才跳，不然玩家看不到
