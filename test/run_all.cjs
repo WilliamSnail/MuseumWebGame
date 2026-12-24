@@ -218,6 +218,7 @@ const STEPS = [
   ["畫面交換的動畫：畫放大、飛回牆上，不支援就直接換（12-24）", ["test/web/swap.test.cjs"]],
   ["閃卡：稀有以上才有、壹次亮壹張、手機傾斜（12-24）", ["test/web/foil.test.cjs"]],
   ["拿到徽章、配方、新材料的演出：壹次最多三樣、飛去哪、什麼時候不演、會收（12-24）", ["test/web/got.test.cjs"]],
+  ["下注的籌碼掉下來：停在對的位置、不拖、不穿過去（12-24）", ["test/web/chip_fall.test.cjs"]],
   ["簽到的印章：獎勵先存好、聲音跟著印子、不能演就直接蓋（12-24）", ["test/web/sign_seal.test.cjs"]],
   ["書的翻頁：不能演也會換字、只換壹次、收乾淨（12-24）", ["test/web/pageturn.test.cjs"]],
   ["展廳主題成立的燈：該演才演、不拖太久、收乾淨（12-24）", ["test/web/hall_lights.test.cjs"]],
