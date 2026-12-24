@@ -24,10 +24,16 @@ const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: 
 const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
 // ---------- 銀行 ----------
+const LATER = "12-24 量過都點得到，下一批再放進平常量"; // 這幾種先點名才量
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
 
+// 展廳：點壹座以後多壹列、打開篩選多兩排，都不能蓋到名牌、擠小佩佩（12-24）
+const hallGrow = (id, named) => [
+  { id, as: id + "+點壹座", ...(named ? { named } : {}), js: run(`await tap(".xh-p.full", "有東西的展台");`, ok(`has(".xh-pick:not([hidden])") || has(".mini-layer")`, "換壹件、拿下來的列")) },
+  { id, as: id + "+篩選", ...(named ? { named } : {}), js: run(`const tall = () => Math.min(...[...document.querySelectorAll(".xh-p.full .xh-a")].map(e => e.getBoundingClientRect().height));`, `await until(() => has(".xh-p.full .xh-a"), "展台上的佩佩"); const was = tall();`, `await tap(".xh-sift", "篩選");`, ok(`has(".xh-shelf.more .strip-filter")`, "篩選打開"), `await Z(500); if (tall() < was * .8) throw new Error("打開篩選以後，佩佩被擠小了：" + Math.round(was) + " → " + Math.round(tall()));`) },
+];
 const STATES = [
   TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
   TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
@@ -75,6 +81,18 @@ const STATES = [
   // ---------- 地下 ----------
   { id: "crate:board", as: "crate:board+帽盒", js: run(`await until(() => window.__board && !window.__board.busy, "棋盤");`, `document.querySelector(".crate-hatb").click();`, `await Z(500);`, `document.querySelector(".crate-hats .crate-bagone").click();`, ok(`has(".crate-hats .on")`, "帽盒")) },
   { id: "crate:board", as: "crate:board+結果卡", js: run(`const B = await until(() => window.__board && !window.__board.busy && window.__board, "棋盤");`, `await Z(2500);`, `const s = JSON.parse(JSON.stringify(B.s)); s.over = "win"; s.how = "find"; B.s = s; B.finish();`, ok(`has(".crate-res")`, "結果卡")) },
+  // ---------- 每天都會按的：選單、公佈欄、館友證後面的頁、展廳（12-24，「做了某件事才長出來」的樣子） ----------
+  { id: "lobby", as: "lobby+選單", js: run(`await tap(".menu-btn, .tb-menu", "選單");`, ok(`has("#navDrawer .md-item")`, "選單打開")) },
+  { id: "lobby", as: "lobby+更多", named: LATER, js: run(`if (!has(".st-toggle")) return; await tap(".st-toggle", "更多");`, ok(`has("#status.open")`, "狀態列展開"), `document.querySelector("#status").setAttribute("data-only", "1");`) },
+  { id: "lobby", as: "lobby+公佈欄", named: LATER, js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, ok(`has(".nb-board .nb-slip")`, "公告的清單")) },
+  { id: "lobby", as: "lobby+公佈欄內文", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, `await tap(".nb-board .nb-slip", "壹則公告");`, ok(`has(".nb-board .nb-read:not(.empty)")`, "公告的內文")) },
+  ...["背包", "佩佩與書", "展廳", "賭場", "參觀者"].map(n => ({ id: "pass", as: "pass+" + n, named: LATER, js: run(`await byText(".nb-pass .nb-tab", /^${n}/);`, ok(`has(".nb-pass .nb-tab.on", /^${n}/)`, n + "那頁")) })),
+  ...hallGrow("hall"), ...["silver", "low"].flatMap(c => hallGrow("hall:deco:" + c, "寶箱展台跟平常的展台同壹套樣式，改展廳的版面時點名量")), // 寶箱比較高，牆變矮時容易擠到
+  { id: "hall", as: "hall+拿著壹件", named: LATER, js: run(`const c = await until(() => [...document.querySelectorAll(".xh-shelf .strip-item")].find(e => seen(e) && !e.querySelector(".used, .no")), "沒有展出的收藏"); c.click(); await Z(300);`, ok(`document.body.classList.contains("holding")`, "拿起來"), `await until(() => !document.querySelector(".fx-toast"), "提示走掉");`) },
+  { id: "hall", as: "hall+牆上的畫", named: LATER, js: run(`if (has(".xh-tiles button")) await byText(".xh-tiles button", /牆上的畫|畫和裝飾/); else return;`, ok(`has(".mini-layer")`, "牆上的東西")) },
+  { id: "settings", as: "settings+壹般", named: LATER }, ...["聲音", "存檔", "怎麼玩"].map(n => ({ id: "settings", as: "settings+" + n, ...(n === "聲音" ? {} : { named: LATER }), js: run(`await byText(".set-tabs [role=tab]", /^${n}/);`, ok(`has(".set-tabs .on", /^${n}/)`, n + "那頁")) })),
+  { id: "commission", as: "commission+壹鍵交件", js: run(`await byText("button", /壹鍵交/, "壹鍵交件");`, ok(`has(".ask .ad-list")`, "要交哪幾件"), `document.querySelector(".ask").setAttribute("data-only", "1");`) },
+  { id: "ending:curator", as: "ending+演完", js: run(ok(`has(".end-actions button")`, "結局演完的鈕"), `await Z(800);`) }, { id: "darkroom", js: run(ok(`has(".dark-door")`, "那扇門")) },
   // 圖庫每種心情都有圖（12-24）：手機上下面三列被對準卡蓋住，空的列沒有按鈕所以量不到；放了圖就有「拿掉這張」可以量
   { id: "library", q: "mock", as: "library+每種心情都有圖", js: run(`await until(() => document.querySelector("input[type=file]"), "圖庫");`,
     `const dt = new DataTransfer(); for (const n of ["a", "happy", "sad", "angry", "俄"]) { const c = document.createElement("canvas"); c.width = c.height = 80; c.getContext("2d").fillRect(10, 10, 60, 60); dt.items.add(new File([await new Promise(r => c.toBlob(r, "image/png"))], n + ".png", { type: "image/png" })); }`,
