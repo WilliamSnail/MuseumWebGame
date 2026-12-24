@@ -8,6 +8,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { casArtBuy, casArtSecret, casArtSell, casArtTier, casArtView } from "../shared/casino/art.js";
+import { casArtBookAdd, casArtBookFix, casArtCatalog } from "../shared/casino/art_book.js";
 import { twSecret } from "../stock/tw.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { ECON_EVENTS } from "../shared/npc_data.js";
@@ -40,6 +41,7 @@ export const workOf = (id, lib = ART_WORKS) => {
   return x && typeof x.date === "string" ? { id, date: x.date, tier: casArtTier(x), title: x.title || "", auction: !!x.auction || casArtTier(x) >= NUM.auction.minTier } : null;
 };
 
+export const BOOK_PATH = "casinoArtBook/main"; // 館藏名冊（誰手上、經過誰）
 // 買賣在交易裡做的事
 export const actArt = (ctx, d, lib = ART_WORKS) => {
   const op = String((d && d.op) || "");
@@ -49,7 +51,10 @@ export const actArt = (ctx, d, lib = ART_WORKS) => {
   else r = { ok: false, reason: "沒有這個動作" };
   if (!r.ok) return no(r);
   ctx.saveDirty = true; // P.art 在存檔裡，同一個交易寫
-  return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day) });
+  const book = casArtBookFix(ctx.docs && ctx.docs[BOOK_PATH]);
+  casArtBookAdd(book, String(d.id), { day: ctx.day, how: op, uid: ctx.uid, name: ctx.nick, amt: op === "buy" ? r.price : r.pay });
+  (ctx.extraDocs || (ctx.extraDocs = [])).push([BOOK_PATH, { data: JSON.stringify(book) }]);
+  return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day, book) });
 };
 
 export const art = onCall(async req => {
@@ -57,15 +62,20 @@ export const art = onCall(async req => {
   const d = req.data || {}, act = String(d.act || "");
   if (act === "quote") { // 只讀：不建錢包、不寫東西
     const day = taipeiDay(now());
-    const [ws, hs, ss] = await Promise.all([db().doc(`casinoWallets/${me.uid}`).get(), db().doc("casinoHouse/main").get(), db().doc(`saves/${me.uid}`).get()]);
+    const [ws, hs, ss, bs] = await Promise.all([db().doc(`casinoWallets/${me.uid}`).get(), db().doc("casinoHouse/main").get(), db().doc(`saves/${me.uid}`).get(), db().doc(BOOK_PATH).get()]);
     const S = parse(ss), P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
     const w = casWalletFix(parse(ws), day), house = casHouseFix(parse(hs), day).house;
     casArtSecret(await twSecret()); // 價格含隨機走勢，要用跟交易同一個祕密
-    return { ok: true, chips: w.chips, art: P ? casArtView(w, house, P, shelfWorks(day), day) : null };
+    return { ok: true, chips: w.chips, art: P ? casArtView(w, house, P, shelfWorks(day), day, casArtBookFix(parse(bs))) : null };
+  }
+  if (act === "catalog") { // 館藏名冊（只讀）：展出過的畫、現在在誰手上。還沒展出的不送出去（shelfWorksAll 只給日期到了的）
+    const day = taipeiDay(now());
+    const [hs, bs, as] = await Promise.all([db().doc("casinoHouse/main").get(), db().doc(BOOK_PATH).get(), db().doc("casinoAuction/main").get()]);
+    return { ok: true, works: casArtCatalog(shelfWorksAll(day), casHouseFix(parse(hs), day).house, casArtBookFix(parse(bs)), casAucDocFix(parse(as)), day, NUM.art.shelfDays) };
   }
   if (act === "auctions") return auctionView(me);
   if (act === "bid" || act === "list" || act === "cancel") { const r = await auctionOp(me, d); return r; }
-  if (act === "trade") return playCore(me, "", { save: true }, ctx => actArt(ctx, d));
+  if (act === "trade") return playCore(me, "", { save: true, read: [BOOK_PATH] }, ctx => actArt(ctx, d));
   throw new HttpsError("invalid-argument", "不認得的動作");
 });
 
@@ -113,6 +123,7 @@ async function settleOne(id, t, day) {
     const a = doc.open.find(x => x.id === id);
     if (!a || t < a.closeAt) return null; // 已經被收了（別的請求先到）
     const people = casAucPeople(a);
+    const bs = await tx.get(db().doc(BOOK_PATH));
     const [hs, ...rest] = await Promise.all([tx.get(houseRef()), ...people.map(u => tx.get(walletRef(u))), ...people.map(u => tx.get(saveRef(u)))]);
     const house = casHouseFix(parse(hs), day).house, wallets = {}, saves = {}, saveSnaps = {}, S = {};
     people.forEach((u, i) => {
@@ -122,6 +133,11 @@ async function settleOne(id, t, day) {
     });
     const r = casAucSettle(doc, id, { house, wallets, saves, day, nowMs: t, npcList: NPC_LIST, secret: await twSecret(), econ: casEconActive(ECON_EVENTS, day) });
     if (!r.ok) return null;
+    if (r.sold) { // 名冊：誰拿到、多少錢。館友的暱稱從 members 拿（讀要在寫之前）
+      const ms = r.winner ? await tx.get(db().doc(`members/${r.winner}`)) : null, book = casArtBookFix(parse(bs));
+      casArtBookAdd(book, a.work, r.npc ? { day, how: "npc", name: r.npc, from: a.seller, amt: r.price } : { day, how: "auction", uid: r.winner, name: ms && ms.exists ? ms.data().nick : "", from: a.seller, amt: r.price });
+      put(tx, db().doc(BOOK_PATH), book);
+    }
     for (const u of r.touched) if (wallets[u]) put(tx, walletRef(u), wallets[u]);
     const revs = {}; // 存檔有動的：得標的人（拿到畫）、賣家（畫賣出或解鎖）
     for (const u of [r.winner, a.seller]) if (u && !revs[u] && saveSnaps[u] && saves[u]) revs[u] = saveWrite(tx, u, saveSnaps[u], S[u]);

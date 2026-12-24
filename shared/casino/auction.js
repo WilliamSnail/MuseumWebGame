@@ -236,11 +236,13 @@ export function casAucSettle(doc, id, ctx) {
       const fee = Math.floor(price * C.feePct / 100), x = sellerA.own[a.work];
       casWorldOut(wallets[seller], house, "npcArt", price - fee, NUM.casino.world); casPoolWorldOut(house, "budget", "npcArt", fee); casCount(house, "artFee", fee); casCount(house, "artAuction");
       house.art.paid = Math.max(0, house.art.paid - auN(x.paid)); house.art.own[a.work] = Math.max(0, auN(house.art.own[a.work]) - 1); if (!house.art.own[a.work]) delete house.art.own[a.work]; // 變成館外收藏家的收藏
+      casArtHouse(house); house.art.npc[a.work] = nb.npc.id;
       delete sellerA.own[a.work]; touched.add(seller);
       say(seller, auFill(CAS_AUC.soldLine, { title: a.title, n: casNum(price - fee), fee: casNum(fee) }) + "（買家是館外的收藏家：" + name + "）");
       sold = { price, fee, winner: null, npc: name };
     } else {
       casHouseWorldOut(house, "npcArtBuy", price, NUM.casino.world); casCount(house, "artAuction");
+      casArtHouse(house); house.art.npc[a.work] = nb.npc.id;
       sold = { price, fee: 0, winner: null, npc: name };
     }
     const A = house.art, sp = A.npcPaid && A.npcPaid.day === day ? A.npcPaid : { day, n: 0, by: {} };
@@ -270,6 +272,7 @@ export function casAucSettle(doc, id, ctx) {
         casHouseMove(house, "artAuction", price); casCount(house, "artAuction");
         house.art.paid += price; house.art.own[a.work] = auN(house.art.own[a.work]) + 1;
       }
+      casArtHouse(house); delete house.art.npc[a.work];
       WA.own[a.work] = { tier: a.tier, date: auDay(a.date) ? a.date : day, d: day, paid: price, title: a.title };
       sold = { price, fee, winner: top.u }; touched.add(top.u);
       say(top.u, auFill(CAS_AUC.wonLine, { title: a.title, n: casNum(price) }));

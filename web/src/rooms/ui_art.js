@@ -82,6 +82,7 @@ export function artPriceTag(id) {
     if ((!ready() && !fake()) || !it) { box.replaceChildren(); return; }
     const why = locked ? "拍賣中" : it.owned || it.canBuy ? "" : data && data.left <= 0 ? "今天買滿了" : data && data.chips < it.price ? "籌碼不夠" : "";
     const tag = (word, n, run, off) => btn([h("i", { class: "t" + it.tier }, it.tierName), h("span", null, word), h("b", null, casNum(n))], run, "small", { disabled: busy || off ? true : null, "aria-label": `${word}，${casNum(n)} 籌碼` });
+    if (it.sold) { box.replaceChildren(h("small", null, it.sold)); return; } // 一幅一主（決定 0229）：別人的畫只寫是誰的
     box.replaceChildren(...[it.auction && !it.owned ? btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), "small") : it.owned ? tag("賣回", it.sellPrice, () => trade("sell", id), locked) : tag("買下", it.price, () => trade("buy", id), !it.canBuy), why ? h("small", null, why) : null].filter(Boolean));
   };
   views.add(draw); draw();
