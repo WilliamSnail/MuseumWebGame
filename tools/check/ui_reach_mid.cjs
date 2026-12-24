@@ -46,8 +46,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   const seedLots = async force => {
     const lib = require("../dev/emu/emu_lib.cjs"), u = await lib.asUser(SET, "乙"), open = async () => (((await u.call("art", { act: "auctions" })).result || {}).auctions || {}).open || [];
     if (!force && (await open()).length) return;
-    const now = Date.now(), day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), mk = (i, title, reserve) => ({ id: "h~qa" + i, kind: "house", work: "qa" + i, title, tier: 3, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: now + 2 * 86400e3, bids: {} });
-    const doc = { v: 1, seq: 0, open: [mk(1, "測試：很長很長的畫名歪頭佩佩肖像", 400000), mk(2, "雨夜的窗", 1200000), mk(3, "無名", 350000)], done: [] };
+    const now = Date.now(), day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), mk = (i, title, reserve) => ({ id: "h~qa" + i, kind: "house", work: "qa" + i, title, tier: 3, date: day, seller: null, reserve, ceil: 0, opens: day, closeAt: now + 2 * 86400e3, bids: {} }), pub = (a, cries) => { const hist = cries.map(([name, amt], n) => ({ u: "qa-" + name, name, amt, at: now - (cries.length - n) * 3600e3 })); return { ...a, pub: true, ref: a.reserve, base: a.closeAt, hist, top: hist[hist.length - 1] || null }; }; // 公開喊價（決定 0230）；第三場留舊的封閉場
+    const doc = { v: 1, seq: 0, open: [pub(mk(1, "測試：很長很長的畫名歪頭佩佩肖像", 400000), []), pub(mk(2, "雨夜的窗", 1200000), [["很長很長的暱稱十個字", 1200000], ["小明", 1260000]]), mk(3, "無名", 350000)], done: [] };
     const r = await fetch(`http://127.0.0.1:${lib.ports(SET).fs}/v1/projects/demo-pepe4/databases/(default)/documents/casinoAuction/main`, { method: "PATCH", headers: { Authorization: "Bearer owner", "Content-Type": "application/json" }, body: J({ fields: { data: { stringValue: J(doc) } } }) });
     console.log(`　放了三場假的拍賣（${r.status}）`);
   };
