@@ -176,11 +176,10 @@ function casArtPriceRaw(item, id, day, house, det) {
   const rnd = !det && arDay(item && item.date) && arDay(day) && typeof id === "string" ? arRandom(item, id, day) : 1;
   return Math.max(C.unit, Math.round(base * (1 + (age + mood + demand + arts) / 100) * rnd / C.unit) * C.unit);
 }
-// 架上價：第一天的價和現價比較高的那個（決定 0229：架上照原價放 shelfDays 天，等著通常不會變便宜）。
-// 「第一天的價」用今天的景氣算，跟當天實際的可能差一兩個百分點
+// 架上價：七天都是同一個固定的價＝展出那天的價（不含景氣、藝術市場、搶手），看到多少付多少（決定 0229 第 3 點，翊文 12-24）。
+// 藝術市場被拚經濟推很高時，買了馬上賣回會賺一點：翊文接受（一人一天最多兩幅）
 export function casArtShelfPrice(item, id, day, house) {
-  const now = casArtPrice(item, id, day, house);
-  return item && arDay(item.date) && item.date < day ? Math.max(now, casArtPriceRaw(item, id, item.date, house, false)) : now;
+  return item && arDay(item.date) && item.date <= day ? casArtPriceRaw(item, id, item.date, null, false) : casArtPrice(item, id, day, house);
 }
 // 館方手上還有沒有這幅：有人收藏（house.art.own）或旅客買走（名冊的 npcId）就沒有
 export function casArtTaken(house, book, id) {
