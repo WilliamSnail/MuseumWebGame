@@ -45,8 +45,7 @@ T("每一條路單獨過一次：帳都是平的", G => {
   // 拚經濟：成功、沒撈到（沉海底）、撈到
   for (const rr of [[0.9, 0.1, 0.99], [0.1, 0.99], [0.1, 0]]) { let i = 0; assert.ok(G.casEconPlay(b, W.house, W.day, () => rr[Math.min(i++, rr.length - 1)]).ok); ok(G, W, "拚經濟"); }
   // 地下撿、交委託
-  const room = G.CELLAR[0].rooms[0].id;
-  G.casCellarFind(a, W.house, room, W.day, () => 0.01); ok(G, W, "地下撿");
+  G.casCellarDive(a, W.house, { id: "s1", floor: 4 }, W.day, () => 0.01); ok(G, W, "地下撈");
   G.casJobChips(a, W.house, ["0", "1"], W.day, () => 0.5); ok(G, W, "交委託");
   // 換小獎（唯一的 burn）
   const P = G.newProfile("challenge"); G.ensureDay(P, W.day);
@@ -147,7 +146,6 @@ T("亂數一個月：3 個人每天把每一條路都走一遍，30 天，每一
   const W = world(G, 3);
   G.setRng(G.mulberry32(99));
   const uids = Object.keys(W.wallets);
-  const room = G.CELLAR[0].rooms.map(r => r.id);
   const Ps = {}; uids.forEach(u => { Ps[u] = G.newProfile("challenge"); });
   for (let d = 0; d < 30; d++) {
     W.day = plus(D0, d);
@@ -159,7 +157,7 @@ T("亂數一個月：3 個人每天把每一條路都走一遍，30 天，每一
       ok(G, W, "換日");
       G.casOpenPacks(w, W.house, 2, W.day); ok(G, W, "禮包");
       for (let k = 0; k < 3; k++) { G.casEconPlay(w, W.house, W.day); ok(G, W, "拚經濟"); }
-      G.casCellarFind(w, W.house, room[d % room.length], W.day); ok(G, W, "地下撿");
+      G.casCellarDive(w, W.house, { id: "s" + d, floor: 1 + (d % 5) }, W.day); ok(G, W, "地下撈");
       G.casJobChips(w, W.house, ["0", "1", "2"], W.day); ok(G, W, "委託");
       G.casBuy(w, W.house, 1 + (d % 4), W.day); ok(G, W, "餐車");
       if (d % 3 === 0) { G.casBorrow(w, "max", W.day, false, 0, W.house); ok(G, W, "借"); }

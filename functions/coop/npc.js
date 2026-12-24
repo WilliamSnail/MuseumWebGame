@@ -1,6 +1,6 @@
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 // ================================================================
-//  找 NPC 一起下地下收藏庫（決定 0149）的伺服器端。規則在 shared/npc/coop.js（誰邀得動、機率、禮物錢）和 shared/coop/npc.js（他在趟裡）。
+//  找 NPC 一起下地下收藏庫（決定 0149）的伺服器端。規則在 shared/npc/coop.js（誰邀得動、機率、禮物錢）和 shared/coop/npc.js（他的數字、帶的佩佩）。
 //  放哪裡：NPC 掛在隊伍 /parties/{pid}/npcs（準備區，還不是隊員）；開始時跟著下去（functions/coop/board.js）。
 //  錢：邀請的禮物 gift 籌碼從邀請人的錢包搬到已知世界（casWorldIn，來源 npcGift），答應了才收；NPC 沒有錢包。
 //  一個交易：邀請人的錢包＋莊家文件（NPC 今天陪了幾趟、現在在哪一隊）；隊伍的改動在交易成功之後（失敗就把錢和 NPC 還回去）。
@@ -27,7 +27,7 @@ const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt
 const needLobby = async (me, pid) => {
   const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val());
   if (!p || !p.members || !p.members[me.uid]) throw bad("你不在這個隊伍裡");
-  if ((p.kind !== "cellar" && p.kind !== "board") || p.phase !== "lobby") throw bad("現在不能邀旅客"); // board：重造的地下
+  if (p.kind !== "board" || p.phase !== "lobby") throw bad("現在不能邀旅客"); // board：重造的地下
   return p;
 };
 
