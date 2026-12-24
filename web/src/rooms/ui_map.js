@@ -10,7 +10,7 @@
 // ================================================================
 import { todayStr } from "../../../shared/core/logic.js";
 import { FRESH_KEY, isFresh } from "../../../shared/core/fresh.js";
-import { mapBend, mapMarkKey, mapSpots } from "../../../shared/world/map.js";
+import { mapBend, mapMarkKey, mapPeople, mapSpots } from "../../../shared/world/map.js";
 import { fetchMark } from "../../../shared/story/fetch.js";
 import { giverName, taskCount } from "../../../shared/story/core.js";
 import { MAP_TOWN } from "../../../shared/world/map_data.js";
@@ -59,10 +59,11 @@ const block = (title, ...kids) => h("section", null, h("h4", null, title), ...ki
 // 壹個地方的全部：現在這句、以前的、住的人、在哪裡讀到
 function detail(s) {
   if (!s.lit) return [h("p", { class: "map-hint" }, "這裡有東西，但你還沒有拿到關於這裡的線索。讀讀書、逛逛各個房間，再回來看。")];
+  const here = mapPeople(s.id, todayStr(), null);
   const giver = ADDONS.giverStrip && s.id === "m-mailbox" ? ADDONS.giverStrip(["postman"], "巷口") : ADDONS.giverStrip && s.id === "m-nightmarket" ? ADDONS.giverStrip(["scale"], "夜市口") : null; // 郵差在信箱、阿秤在夜市（11-21）
   return [h("p", { class: "map-line" }, s.line), giver,
     s.old.length ? block("以前寫的", h("ul", { class: "map-old" }, s.old.map(o => h("li", null, h("time", null, md(o.from)), h("span", null, o.line))))) : null,
-    s.npc && s.npc.length ? block("住在這裡的人", h("ul", { class: "map-whos" }, s.npc.map(who))) : null,
+    here.length ? block("平常在這裡的人", h("ul", { class: "map-whos" }, here.map(p => who(p.id)))) : null,
     s.read && s.read.length ? block("在哪裡讀到的", s.read.map(readRow)) : null];
 }
 

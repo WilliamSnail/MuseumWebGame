@@ -6,7 +6,8 @@
 //  每日任務「去地圖上找哪裡變了」（12-24，決定 0228）：任務寫 { kind: "map", at: 點的 id }，那天那個點要剛好換句子。點對了記在 P.story.spots，鍵 mapMarkKey(點, 日期)；找到過的點沒有線索也看得清。
 //  沒寫 need 的點，日期到了就全亮。只看日期和 P.clues，不看哪天打開過：晚進來的玩家，日期都到、線索補讀到就全亮。
 // ================================================================
-import { MAP_BEND, MAP_SPOTS } from "./map_data.js";
+import { npcArcNow, npcById } from "../npc/core.js";
+import { MAP_BEND, MAP_HIDE, MAP_PEOPLE, MAP_SPOTS } from "./map_data.js";
 
 export const MAP_LAYER_NAME = { L1: "城鎮", L3: "已知世界", L2: "別的館", L4: "總帳" };
 export const MAP_LAYER_ORDER = ["L1", "L3", "L2", "L4"]; // 四片透明片疊起來的順序（規劃稿 5.2 的表）
@@ -22,6 +23,20 @@ function mapLineNow(s, today) {
 // 現在看得到的點：[{ ...點, lit, line, old, changed }]，lit＝線索也拿到了；read＝現在這句在哪裡讀到的 [{ kind: book／room／show／market, id, title, date }]；short＝圖上的短名字；place＝"clip" 的不是地方，收進夾頁。spots 不給就用打包好的 MAP_SPOTS
 export function mapSpots(today, P, spots) {
   return (Array.isArray(spots) ? spots : MAP_SPOTS).filter(s => s && typeof s.from === "string" && s.from <= today).map(s => { const r = Object.assign({}, s, { lit: !s.need || mapHeld(P, s.need) || mapFound(P, s.id) }, mapLineNow(s, today)); delete r.more; return r; });
+}
+// 平常在這個地方的旅客（content/map/旅客.json）：[{ id, line }]。line＝現在那句：next 的 step 要他的故事走到那壹段、from 要日期到了，最後面到了的那句算數
+export function mapPeople(spot, today, counters, people = MAP_PEOPLE) {
+  return people.filter(p => p.at === spot).map(p => {
+    const n = npcById(p.id), a = n ? npcArcNow(n, today, counters) : null;
+    const now = (p.next || []).filter(x => (x.step ? !!a && a.step >= x.step : x.from <= today)).pop();
+    return { id: p.id, line: (now || p).line };
+  });
+}
+// 現在在館裡的旅客：rooms 是大廳那份名單（npcPresence 的 rooms：{ 房間: { ids } }）。回傳 { id: 房間 }；沒有人見過的那位不列。打開地圖時看壹次就好，不要自己更新
+export function mapInHouse(rooms, hide = MAP_HIDE) {
+  const out = {};
+  for (const [room, r] of Object.entries(rooms || {})) for (const id of (r && r.ids) || []) if (!hide.includes(id)) out[id] = room;
+  return out;
 }
 // 地圖今天畫到第幾步（0～1，MAP_BEND：[{ from, to }]；還沒開始是 0）
 export function mapBend(today, bends) {

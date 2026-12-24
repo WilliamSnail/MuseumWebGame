@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "說明": "地圖上平常在哪裡找得到旅客。at＝館外.json 的地方；line＝點他看到的那句（30 字內）；next＝之後換的句子：step 是他自己故事的第幾段，from 是日期（日期的由帳本 world.mapPlan.people 放進來，不要先寫）。skip＝沒有固定地方的人；hide＝在館裡的名單也不列。寫完跑 node tools/content/pack/map_pack.cjs",
+  "people": [
+    {
+      "id": "v-auctioneer",
+      "at": "m-hall",
+      "line": "他在擦槌子，今天還沒有人喊。"
+    },
+    {
+      "id": "c-guardday",
+      "at": "m-hall",
+      "line": "白天在休息室補眠，帽子蓋在臉上。"
+    },
+    {
+      "id": "v-lantern",
+      "at": "m-hall",
+      "line": "燈還沒點。他說天黑再說。",
+      "next": [
+        {
+          "step": 2,
+          "line": "今天他多留了壹盞燈。"
+        }
+      ]
+    },
+    {
+      "id": "v-advisor",
+      "at": "m-hall",
+      "line": "小桌上壹本還款計畫，他不催人。"
+    },
+    {
+      "id": "v-planner",
+      "at": "m-hall",
+      "line": "他在摺摺頁，每張都寫著這壹檔。"
+    },
+    {
+      "id": "v-intern",
+      "at": "m-hall",
+      "line": "工作證又掛反了，沒有人跟他說。"
+    },
+    {
+      "id": "c-postman",
+      "at": "m-mailbox",
+      "line": "他在補郵袋的底，這是第四次了。"
+    },
+    {
+      "id": "c-umbrella",
+      "at": "m-alley",
+      "line": "今天沒下雨，他坐在傘架旁邊等。"
+    },
+    {
+      "id": "c-late",
+      "at": "m-alley",
+      "line": "窗簾還拉著，鬧鐘響到第七個。"
+    },
+    {
+      "id": "c-eighth",
+      "at": "m-alley",
+      "line": "他又在走樓梯，說電梯不老實。"
+    },
+    {
+      "id": "c-cat",
+      "at": "m-alley",
+      "line": "牠在屋簷下睡，爪子上有粉筆灰。"
+    },
+    {
+      "id": "c-clerk",
+      "at": "m-alley",
+      "line": "他上大夜班，白天在樓上睡覺。"
+    },
+    {
+      "id": "v-dancer",
+      "at": "m-alley",
+      "line": "他在路燈下練轉圈，鞋底磨得發亮。"
+    },
+    {
+      "id": "c-nightmarket",
+      "at": "m-nightmarket",
+      "line": "她在擺椅子，又多擺了壹張。"
+    },
+    {
+      "id": "v-egg",
+      "at": "m-nightmarket",
+      "line": "滷汁在滾，她說還要再等壹下。"
+    },
+    {
+      "id": "v-noodle",
+      "at": "m-nightmarket",
+      "line": "還沒收攤，鍋裡留著最後壹碗。"
+    },
+    {
+      "id": "v-duck",
+      "at": "m-nightmarket",
+      "line": "他在等餐，還是點同壹份。"
+    },
+    {
+      "id": "v-scale",
+      "at": "m-nightmarket",
+      "line": "他把吊秤擦得很亮，說秤比人老。",
+      "next": [
+        {
+          "step": 2,
+          "line": "他收了壹顆秤不出重量的珠子。"
+        }
+      ]
+    },
+    {
+      "id": "v-mimi",
+      "at": "m-nightmarket",
+      "line": "她在幫忙洗碗，月底才領薪水。"
+    },
+    {
+      "id": "v-taxi",
+      "at": "m-nightmarket",
+      "line": "後座空著，他說留給下壹位客人。",
+      "next": [
+        {
+          "step": 3,
+          "line": "他把車停在館外，熄了火，在等人。"
+        }
+      ]
+    },
+    {
+      "id": "c-tourist",
+      "at": "m-bridgehead",
+      "line": "他把地圖轉了壹圈，又轉回來。"
+    },
+    {
+      "id": "v-fog",
+      "at": "m-bridgehead",
+      "line": "他蹲在橋邊等早上的光，還沒拍。"
+    },
+    {
+      "id": "v-granny",
+      "at": "m-bridgehead",
+      "line": "她在橋邊畫水，說第三次才會對。"
+    },
+    {
+      "id": "v-ferry",
+      "at": "m-sluice",
+      "line": "過橋的人，他都在簿子上畫壹筆。",
+      "next": [
+        {
+          "step": 2,
+          "line": "他翻到簿子第壹頁，看了很久。"
+        }
+      ]
+    },
+    {
+      "id": "v-bell",
+      "at": "m-bell",
+      "line": "她把這條街的人家又數了壹遍。",
+      "next": [
+        {
+          "step": 2,
+          "line": "點名點到第八戶，她的筆停了壹下。"
+        }
+      ]
+    },
+    {
+      "id": "v-carver",
+      "at": "m-carver",
+      "line": "刀在磨，桌上壹塊空白的牌。",
+      "next": [
+        {
+          "step": 3,
+          "line": "刀磨好了，他摸著木頭，還沒有下刀。"
+        }
+      ]
+    },
+    {
+      "id": "c-sculptor",
+      "at": "m-carver",
+      "line": "他來借磨刀石，手有壹點抖。"
+    },
+    {
+      "id": "c-cafe",
+      "at": "m-cafe",
+      "line": "他在拉花，今天也是壹隻佩佩。"
+    },
+    {
+      "id": "v-poet",
+      "at": "m-cafe",
+      "line": "收據背面寫滿了，他再要了壹張。"
+    },
+    {
+      "id": "v-student",
+      "at": "m-cafe",
+      "line": "同壹頁單字，他背了壹個早上。"
+    },
+    {
+      "id": "v-writer",
+      "at": "m-cafe",
+      "line": "稿子開著，第壹行打了又刪。"
+    },
+    {
+      "id": "v-wei",
+      "at": "m-netcafe",
+      "line": "旁邊的位子放著他的外套，幫彬彬留的。"
+    },
+    {
+      "id": "v-bin",
+      "at": "m-netcafe",
+      "line": "他玩同壹關，輸到電腦問他要不要休息。"
+    },
+    {
+      "id": "v-jie",
+      "at": "m-netcafe",
+      "line": "他站在後面講解別人的螢幕，自己那台沒開機。"
+    },
+    {
+      "id": "v-zhou",
+      "at": "m-port",
+      "line": "他在看繩子，說這個結打錯了。"
+    },
+    {
+      "id": "v-xiaoman",
+      "at": "m-port",
+      "line": "她帶學生來畫畫，每個人的綠都不壹樣。"
+    },
+    {
+      "id": "v-yun",
+      "at": "m-port",
+      "line": "孩子把貼紙貼在欄杆上，她在後面撕。"
+    },
+    {
+      "id": "v-bai",
+      "at": "m-oldstreet",
+      "line": "他在曬舊書，書籤夾得比書還厚。"
+    },
+    {
+      "id": "v-ke",
+      "at": "m-oldstreet",
+      "line": "他把書脊對齊，退休了還是會對。"
+    },
+    {
+      "id": "v-fixer",
+      "at": "m-oldstreet",
+      "line": "他耳朵貼著壹只舊錶，叫你小聲。"
+    },
+    {
+      "id": "v-bread",
+      "at": "m-oldstreet",
+      "line": "早班下班了，口袋裡還有壹塊餐包。"
+    },
+    {
+      "id": "v-qian",
+      "at": "m-oldstreet",
+      "line": "她把東西翻到背面，看得比較久。"
+    },
+    {
+      "id": "v-stamp",
+      "at": "m-oldstreet",
+      "line": "鑷子夾著壹枚郵票，他在對光。"
+    },
+    {
+      "id": "c-oldcollector",
+      "at": "m-oldstreet",
+      "line": "他拿放大鏡看門環，看得很滿意。"
+    },
+    {
+      "id": "v-photo",
+      "at": "m-oldstreet",
+      "line": "他在拍老牆，相機包又多了壹格灰。"
+    },
+    {
+      "id": "c-bus",
+      "at": "m-busstop",
+      "line": "他在擦車窗，帽子還是沒有脫。"
+    },
+    {
+      "id": "c-priest",
+      "at": "m-busstop",
+      "line": "他站在站牌旁邊，說自己不是在等車。"
+    },
+    {
+      "id": "c-keeper",
+      "at": "m-busstop",
+      "line": "動物園要再坐三站，他提著壹桶飼料。"
+    },
+    {
+      "id": "c-math",
+      "at": "m-school",
+      "line": "粉筆剩指甲大，他還在用。"
+    },
+    {
+      "id": "c-kinder",
+      "at": "m-school",
+      "line": "她把三枝筆排好，等壹下要檢查佩佩。"
+    },
+    {
+      "id": "v-kid",
+      "at": "m-school",
+      "line": "她趴在桌上縫東西，線打了好幾個結。"
+    },
+    {
+      "id": "c-crier",
+      "at": "m-school",
+      "line": "他在看說明書，看到壹半哭了。"
+    }
+  ],
+  "skip": {
+    "c-black": {
+      "why": "沒有人知道他住哪裡"
+    },
+    "c-first": {
+      "why": "從來沒有人見過",
+      "hide": true
+    }
+  }
+}

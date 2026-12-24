@@ -10,7 +10,6 @@
       "y": 50,
       "icon": "gate",
       "line": "地下的牆，數的人站哪，字就多高。",
-      "npc": [],
       "source": "2026-W47/b24",
       "short": "館"
     },
@@ -23,9 +22,6 @@
       "y": 70,
       "icon": "mailbox",
       "line": "信封每天少壹封，沒人問去了哪。",
-      "npc": [
-        "c-postman"
-      ],
       "source": "2026-W47/b24",
       "short": "信箱"
     },
@@ -38,12 +34,6 @@
       "y": 75.5,
       "icon": "lamp",
       "line": "路燈下有人把街數了又數。",
-      "npc": [
-        "c-umbrella",
-        "c-late",
-        "c-eighth",
-        "c-cat"
-      ],
       "need": "c-stair-map",
       "source": "2026-W47/b24",
       "short": "巷口",
@@ -65,9 +55,6 @@
       "y": 73,
       "icon": "market",
       "line": "燈串下的椅子，總是空著壹張。",
-      "npc": [
-        "c-nightmarket"
-      ],
       "need": "c-stair-map",
       "source": "2026-W47/b24",
       "short": "夜市",
@@ -89,9 +76,6 @@
       "y": 32.6,
       "icon": "bridge",
       "line": "橋頭畫了壹個小正字，才兩畫。",
-      "npc": [
-        "c-tourist"
-      ],
       "need": "c-stair-map-pic",
       "source": "2026-W47/b24",
       "short": "橋頭",
@@ -113,7 +97,6 @@
       "y": 36,
       "icon": "blank",
       "line": "往來單的對方欄，蓋著同壹枚空心的章。",
-      "npc": [],
       "need": "c-hollow-stamp",
       "source": "2026-W48/b25",
       "short": "往來",
@@ -136,7 +119,6 @@
       "y": 10,
       "icon": "blank",
       "line": "霧裡浮著壹枚章，形狀跟往來欄那枚空心的壹樣。",
-      "npc": [],
       "need": "c-borrowed-stamp",
       "source": "2026-W49/b26",
       "short": "霧裡的章",
@@ -159,9 +141,6 @@
       "y": 42,
       "icon": "gate",
       "line": "水閘開到第八格就停，停壹下才肯走。",
-      "npc": [
-        "v-ferry"
-      ],
       "source": "2026-W51",
       "short": "水閘"
     },
@@ -174,7 +153,6 @@
       "y": 3,
       "icon": "blank",
       "line": "撿到壹頁，頁眉的冊號大得像寫錯。",
-      "npc": [],
       "source": "2026-W51",
       "short": "壹頁",
       "place": "clip"
@@ -188,9 +166,6 @@
       "y": 64,
       "icon": "signboard",
       "line": "小鈴自己響了八聲，第九聲沒等到。",
-      "npc": [
-        "v-bell"
-      ],
       "source": "2026-W51",
       "short": "小鈴"
     },
@@ -203,9 +178,6 @@
       "y": 31,
       "icon": "shop",
       "line": "阿鑿刻名牌，刻到名字那格，刀就下不去。",
-      "npc": [
-        "v-carver"
-      ],
       "source": "2026-W51",
       "short": "阿鑿的店"
     },
@@ -218,11 +190,6 @@
       "y": 46,
       "icon": "cup",
       "line": "咖啡店的吊燈，跟館裡壹起晃了八下。",
-      "npc": [
-        "c-cafe",
-        "v-poet",
-        "v-student"
-      ],
       "source": "2026-W51",
       "short": "咖啡店"
     },
@@ -235,9 +202,20 @@
       "y": 87,
       "icon": "blank",
       "line": "島的外面多了壹格，沒有名字。格子裡放著壹個抱枕。",
-      "npc": [],
       "source": "2026-W52",
       "short": "沒有名字"
+    },
+    {
+      "id": "m-netcafe",
+      "name": "網咖",
+      "layer": "L1",
+      "from": "2026-12-25",
+      "x": 67.5,
+      "y": 57,
+      "icon": "netcafe",
+      "line": "門口的招牌只亮壹半，裡面都是鍵盤聲。",
+      "source": "2026-W52/m-netcafe",
+      "short": "網咖"
     }
   ]
 }
