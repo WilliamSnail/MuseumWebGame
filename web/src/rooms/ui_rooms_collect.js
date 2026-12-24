@@ -10,7 +10,7 @@ import { ENDING_CELLAR } from "../../../shared/cellar/text.js";
 import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
-import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, possibilities, quirkName, regularsView, todayStr, usable } from "../../../shared/core/logic.js";
+import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, progressEvents, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, possibilities, quirkName, regularsView, todayStr, usable } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, madeHas, madeKeys, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
 import { LOOK_CATS, LOOK_TOTAL, STARS, lookCount, lookKey, rowsLeft } from "../../../shared/core/codex.js";
 import { hasTalent, skillCheck } from "../../../shared/core/systems.js";
@@ -349,6 +349,7 @@ SCREENS.codex = (root, params) => {
       stage.append(h("p", { class: "sub codex-count" }, `顯示 ${num(shown)} 格，收藏了 ${num(own)} 格`), grid);
     } else {
       root.classList.add("cxw-room");
+      const due = progressEvents(P); if (due.length) { persist(); later(() => showEvents(due), 0); } // 改版前就滿的小頁：進來就發
       wall = codexWall({ params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) /* 手機：再點同一格收起說明牌 */, beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
       stage.append(wall.el);
     }

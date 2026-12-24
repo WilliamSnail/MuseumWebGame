@@ -23,7 +23,7 @@ const stick = () => {
   const tabs = document.querySelector(".onescreen-flow > :is(.big-tabs, .bank-tabs)");
   if (tabs) tabs.classList.toggle("onescreen-stuck", flowOn() && window.scrollY > 0 && tabs.getBoundingClientRect().top <= parseFloat(getComputedStyle(tabs).top) + 1);
 };
-{ const room = document.getElementById("room"); if (room) new MutationObserver(() => requestAnimationFrame(stick)).observe(room, { childList: true }); } // 整頁重做以後頁籤是新的，要重新墊底色，不然後面的字透出來（12-24）
+{ const room = document.getElementById("room"); if (room) { new MutationObserver(() => requestAnimationFrame(stick)).observe(room, { childList: true }); room.addEventListener("animationend", e => { if (e.target.parentNode === room) requestAnimationFrame(stick); }); } } /* 進場動畫在移的時候位置是偏的，播完再看一次 */ // 整頁重做以後頁籤是新的，要重新墊底色，不然後面的字透出來（12-24）
 window.addEventListener("scroll", () => {
   stick();
   if (now && (!now.el.isConnected || Math.abs(window.scrollY - now.y) > 60)) { now.el.classList.remove("cx-peek"); now = null; }
