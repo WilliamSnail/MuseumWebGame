@@ -22,14 +22,14 @@ function touchedBy(doc) {
   }
   return { people: [...people], sellers: [...sellers] };
 }
-// 收掉公開的場、算流標。saves：{ uid: 挑戰模式的存檔 }，book：館藏名冊。回 { lots 幾場, odd 裡面 n~、r~ 幾場, freed 解鎖了誰的畫（一幅一筆）, book 名冊有沒有動 }。純函式（只改傳進來的）
+// 收掉公開的場、算流標。saves：{ uid: 挑戰模式的存檔 }，book：館藏名冊。回 { lots 幾場, odd 裡面 n~、r~ 幾場, mine 館友拿出來拍的幾場, freed 解鎖了誰的畫（一幅一筆）, book 名冊有沒有動 }。純函式（只改傳進來的）
 function closeLots(doc, saves, book, nowMs) {
-  const out = { lots: 0, odd: 0, freed: [], book: false }, gone = openOf(doc).filter(mustClose);
+  const out = { lots: 0, odd: 0, mine: 0, freed: [], book: false }, gone = openOf(doc).filter(mustClose);
   if (!gone.length) return out;
   doc.open = doc.open.filter(a => !gone.includes(a));
   if (!Array.isArray(doc.done)) doc.done = [];
   for (const a of gone) {
-    out.lots++; if (/^[nr]~/.test(a.id)) out.odd++;
+    out.lots++; if (a.seller) out.mine++; if (/^[nr]~/.test(a.id)) out.odd++;
     const P = a.seller && saves[a.seller], x = box(P) && box(P.art) && has(P.art.own, a.work) ? P.art.own[a.work] : null;
     if (box(x) && x.lock === a.id) { delete x.lock; out.freed.push(a.seller); }
     const w = box(book) && has(book.works, a.work) ? book.works[a.work] : null;
@@ -89,7 +89,7 @@ async function auctionUnlock(db, FieldValue, write, log = console.log) {
     if (out.book) put(tx, bs.ref, book);
     put(tx, as.ref, doc); return out;
   });
-  if (c) log(`收掉 ${c.lots} 場、算流標，${c.freed.length} 幅畫解鎖。`);
+  if (c) log(`收掉 ${c.lots} 場、算流標，館友拿出來拍的 ${c.mine} 場，${c.freed.length} 幅畫解鎖。${c.freed.length < c.mine ? "有沒解鎖的：存檔讀不出來，或畫已經不在他那裡。" : ""}`);
   // 二、掃每一個錢包：拍賣文件對不上的都退。一個錢包一個交易，拍賣文件在交易裡重讀（有人同時在喊也不會退錯）
   for (const d of (await db.collection("casinoWallets").get()).docs) {
     if (!locksOf(parse(d)).length) continue;
