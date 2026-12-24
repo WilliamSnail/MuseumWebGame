@@ -5,7 +5,7 @@
 //
 //  九件事（deed）
 //    地下：talk 用說話過了幾種不同的牠｜rest 在燈下休息幾次（chest.js 的 restSit）｜sea 從海底撈到籌碼幾次（crate_ui.js，有沒有撈到伺服器說了算）
-//          odd 打開怪的箱子｜bad 打開壞的箱子（pay.js；有沒有過都算，因為那兩種箱子本來就沒有東西可以帶走）
+//          odd 打開怪的箱子｜bad 打開壞的箱子（pay.js；有沒有過都算，打開就算。怪箱子那塊帽布另外算，要走完才給，parcel.js）
 //    股票：stock 買更多這支股票｜late 買了等它送到｜hold 抱著過幾個晚上
 //    兩邊都行：loss 賣股票賠了錢（平倉、強平也算），或地下有一場沒過（pay.js）
 //
@@ -120,7 +120,7 @@ export function capHow(id, again) {
     case "rest": return `地下過關以後，在燈下坐下來休息，累計 ${C.rest} 次。掉了理智或有人受傷才能坐。`;
     case "sea": return `地下過關以後，從海底撈到籌碼，累計 ${C.sea} 次。`;
     case "loss": return "賣股票賠了錢，或在地下有壹場沒過。";
-    case "odd": return "在地下打開壹個怪怪的寶箱：裡面沒有東西可以拿，也不扣理智。";
+    case "odd": return "在地下打開壹個怪怪的寶箱：不扣理智，你還會忽然看懂牠。";
     case "bad": return "沒有人知道。聽說是從地下的寶箱裡跟上來的。";
     case "stock": return `買進${name}（買壹點點就算）。`;
     case "late": return `買進${name}（買壹點點就算），等它送到。`;
