@@ -234,7 +234,8 @@ function dropMoved(map, removed, readText) {
   }
   return map;
 }
-function addedLines(base) { // 回傳 Map，或 null（找不到基準）。用 -M 認搬家：只搬位置的檔不會整份算新加的行（11-20 shared/ 分資料夾）
+const ADDED = new Map(), addedLines = base => { if (!ADDED.has(base)) ADDED.set(base, readAdded(base)); return ADDED.get(base); }; // 五條規矩都要問，git 只問一次（12-25）
+function readAdded(base) { // 回傳 Map，或 null（找不到基準）。用 -M 認搬家：只搬位置的檔不會整份算新加的行（11-20 shared/ 分資料夾）
   const b = resolveBase(base);
   if (!b) return null;
   const diffText = git(["diff", "-U0", "--no-color", "-M", b]).stdout, map = parseDiff(diffText);
@@ -677,7 +678,7 @@ function runAll(opts = {}) {
 }
 if (require.main === module) {
   const a = process.argv.slice(2), val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const only = val("--only") ? val("--only").split(",").map(Number) : null;
+  const nums = k => (val(k) ? val(k).split(",").map(Number) : null), not = nums("--not"), only = nums("--only") || (not && Object.keys(CHECKS).map(Number).filter(k => !not.includes(k))); // --only 1,3 只跑這幾條；--not 1,3 跑這幾條以外的（快檢查拆成兩份同時跑）
   const bad = runAll({ base: val("--base"), only });
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");

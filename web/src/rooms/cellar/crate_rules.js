@@ -17,7 +17,7 @@ import { HAT_MATS, hatMendText } from "../../../../shared/social/hatcraft.js";
 import { crateIcon, hatMark } from "./board_icons.js";
 
 const ACTS = [["push", "站到牠旁邊推，力氣大推得多"], ["shove", "把牠推退壹格，撞到東西會痛"], ["look", "看牠怕什麼、缺什麼"], ["talk", "看懂了，才問得出口"], ["see", "翻翻旁邊的東西"], ["use", "把牠缺的拿給牠"], ["help", "蹲著不動的隊友站起來"]];
-const MARKS = ["touch", "hit", "stare", "high", "water", "wax", "cloth", "dark", "lamp"];
+const MARKS = ["touch", "hit", "stare", "high", "water", "wax", "cloth", "frame", "dark", "lamp"];
 
 export const rulesHang = onOpen => h("button", { type: "button", class: "crate-rules", "aria-label": "地下的規矩：打開來看", onClick: () => { snd("flip"); onOpen(); } },
   h("b", null, h("span", null, "地下的"), "規矩"), h("span", { class: "crate-rules-in" }, h("small", null, "三種過法，選壹種就好"), CELLAR_HOW.ways.map(([k, t]) => h("span", null, crateIcon(k), t)), h("em", null, "打開來看")));

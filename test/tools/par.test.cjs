@@ -10,5 +10,8 @@ const assert = require("assert"), fs = require("fs"), path = require("path"), { 
   const cli = (...a) => spawnSync(process.execPath, [path.join(__dirname, "../../tools/dev/par.cjs"), ...a], { encoding: "utf8" }), a = cli(ok[0], bad), b = cli(ok[0]);
   assert.strictEqual(a.status, 1); assert(/bad\.cjs 沒過：\r?\n我壞了/.test(a.stdout)); assert.strictEqual(b.status, 0);
   const c = spawnSync(process.execPath, [path.join(__dirname, "../../tools/dev/par.cjs"), "ok1.cjs"], { encoding: "utf8", cwd: d }); assert.strictEqual(c.status, 0, "相對路徑照現在的資料夾找");
+  const arg = w("arg.cjs", "console.log(process.argv.slice(2).join('+'))"), slow = w("slow.cjs", "setTimeout(()=>{},20000)"), T = Date.now();
+  const s = await par([[arg, "--base", "x"], slow, slow], { max: 2, soft: new Set([slow]), softMs: 900 });
+  assert(s[0].text.includes("--base+x"), "可以帶參數"); assert(s[1].late && s[2].late && s[1].code === 0 && !s[0].late, "放得寬的跑太久就停掉，說是沒跑完，不算沒過"); assert(Date.now() - T < 12000, "真的有停");
   console.log("par ok");
 })().catch(e => { console.error(e); process.exit(1); });
