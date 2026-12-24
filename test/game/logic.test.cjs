@@ -163,6 +163,13 @@ T("C 交件：對的給靈感和理智，錯的彈回", () => {
   assert.ok(!G.deliver(P, 0, { kind: "pepe", key: G.pepeKey(right) }).ok);
   assert.strictEqual(P.comments.length, 1);
 });
+T("C 交件：開著過了早上五點，昨天那張不能拿去交今天的同壹格（12-25）", () => {
+  const P = fresh(), old = G.dailyCommissions(P, "2026-11-08")[0], D2 = "2026-11-09"; P.day = { date: D2 };
+  const c = G.dailyCommissions(P, D2)[0], right = Object.assign({ 稀有度: "稀有" }, c.need); G.finishMake(P, right, { natural: 30 });
+  const item = { kind: "pepe", key: G.pepeKey(right) }, r = G.deliver(P, 0, item, old.id);
+  assert.ok(!r.ok && r.turned, "拿昨天的編號來交"); assert.strictEqual(P.done, 0); assert.ok(!c.done, "今天那張沒有被蓋章");
+  assert.ok(G.deliver(P, 0, item, c.id).ok, "今天的編號就交得出去");
+});
 T("C 抱枕委託：要對的抱枕和印的佩佩", () => {
   const P = fresh(); unlockAll(P);
   const p1 = G.COMMISSION_POOL.find(c => c.id === "p1");
