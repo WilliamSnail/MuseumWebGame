@@ -154,11 +154,11 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
         await B.run("__qa.go('lobby')"); await sleep(1500); // 人在大廳，不在拍賣頁
         check("拍賣：人在大廳，被乙超過，跳提示卡", (await yell("h~qa1", 420000)) && !!(await B.until("!!(" + CARD_BTN + ")", 15000))); fs.mkdirSync(OUT, { recursive: true }); await B.shot(path.join(OUT, "看_拍賣·提示卡_d1440.png"));
         check("拍賣：按提示卡的鈕，回到拍賣頁、最高是乙", (await B.run("(()=>{const b=" + CARD_BTN + ";if(!b)return false;b.click();return true})()")) && !!(await seen("乙", "42 萬"))); await m("拍賣·被超過");
-        // 正在打金額，別人壹喊畫面會重畫：打到壹半的字、焦點、游標都要在
+        // 正在打金額，有人喊了畫面會重畫：打到壹半的字、焦點、游標都要在
         const INP = "document.querySelector('.gc-own input[data-lot=\"h~qa1\"]')";
         if (await step("自己打金額", "(()=>{const i=" + INP + ";if(!i)return false;i.closest('details').open=true;i.scrollIntoView({block:'center'});i.focus();i.select();return document.activeElement===i})()", 600)) {
-          await B.send("Input.insertText", { text: "5000" }); await sleep(300); const got = (await yell("h~qa1", 462000)) && !!(await seen("乙", "46.2 萬")); await B.send("Input.insertText", { text: "00" }); await sleep(300);
-          const now = await B.run("(()=>{const i=" + INP + ";return i?i.value+'／'+(document.activeElement===i)+'／'+i.closest('details').open:'沒有這壹格'})()"); check("喊價：打到壹半別人喊了，字、焦點、游標都還在（" + now + "）", got && now === "500000／true／true"); } }
+          await B.send("Input.insertText", { text: "5000" }); await sleep(300); const X = await require("../dev/emu/emu_lib.cjs").asUser(SET, "甲"), got = !!((await X.call("art", { act: "bid", id: "h~qa2", amt: 1390000 })).result || {}).ok && !!(await seen("是你", "139 萬")); // 乙兩場都已經最高，不能再喊；甲用另壹臺喊別幅，這壹頁壹樣整面重畫 await B.send("Input.insertText", { text: "00" }); await sleep(300);
+          const now = await B.run("(()=>{const i=" + INP + ";return i?i.value+'／'+(document.activeElement===i)+'／'+i.closest('details').open:'沒有這壹格'})()"); if (!got) console.log("　　畫面沒有重畫，這壹項不算"); check("喊價：打到壹半畫面重畫，字、焦點、游標都還在（" + now + "）", got && now === "500000／true／true"); } }
       if (await step("選自己的畫", "(()=>{const d=document.querySelector('.gal-sell');if(!d)return false;d.open=true;const s=d.querySelector('select');if(!s||s.options.length<2)return false;s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}));return true})()", 1500)) await m("拍賣·拿畫去拍", "(()=>{const d=document.querySelector('.gal-sell');if(d){d.open=true;d.scrollIntoView({block:'center'})}})()");
     },
     館藏名冊: async () => { // 真的買架上的壹幅（12-24）：甲買了，架上少壹幅、館友的多壹幅，乙看到的名冊寫著甲
