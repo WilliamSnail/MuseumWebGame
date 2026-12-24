@@ -27,8 +27,9 @@ import { NUM } from "../core/config.js";
 import { casCount, casHouseMove, casHouseWorldOut, casPoolGain, casPoolWorldOut, casWorldLow, casWorldOut, casWorldRoom } from "./book.js";
 import { nwUnitOf } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
-import { casArtFix, casArtHouse, casArtPrice } from "./art.js";
-import { casArtNpcAucCap, casArtNpcCan, casArtNpcMax, casArtNpcOffer, casArtNpcPay, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
+import { casArtFix, casArtHouse, casArtPrice, casArtTaken } from "./art.js";
+import { casArtBookMay, casArtBookNpc, casArtBookSold, casArtReopenDay } from "./art_book.js";
+import { casArtNpcAucCap, casArtNpcCan, casArtNpcDayMax, casArtNpcMax, casArtNpcSpend, casArtNpcOffer, casArtNpcPay, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
 import { casBondFix } from "../bank/bond.js";
 import { casNum } from "./core.js";
 
@@ -50,14 +51,14 @@ export const CAS_AUC = {
   bidOk: "「{title}」出價 {n}，鎖住 {lock} 籌碼，收標前不能撤。", raiseOk: "「{title}」的出價加到 {n}。",
   listOk: "「{title}」放上拍賣，底價 {n}，{when}收標。", cancelOk: "「{title}」取消拍賣，畫回到你手上。",
   wonLine: "拍到「{title}」，付 {n}。", lostLine: "「{title}」沒有拍到，鎖住的籌碼退回。", fullLine: "「{title}」你喊得最高，可是收藏架放滿了，這場流標，籌碼退回。", capLine: "「{title}」你喊得最高，可是賣家今天靠拍賣多收的錢到上限了，這場流標，籌碼退回。", lessLine: "賣家今天多收的錢到上限，少付 {n}，退給你了。", soldLine: "「{title}」賣出，{n}（扣掉 {fee} 手續費）進了你的錢包。", unsoldLine: "「{title}」流標，畫回到你手上。",
-  bad: "這場拍賣沒辦法這樣做。", gone: "找不到這場拍賣，可能已經收標了。", closed: "這場拍賣已經收標。", nomode: "要用挑戰模式的參觀者才能拍賣。",
+  bad: "這場拍賣沒辦法這樣做。", gone: "找不到這場拍賣，可能已經收標了。", reload: "拍賣改成公開喊價了，請重新整理這壹頁再喊。", closed: "這場拍賣已經收標。", nomode: "要用挑戰模式的參觀者才能拍賣。",
   young: "帳號要開了 {n} 天以上才能拍賣，還要 {left} 天。", self: "不能對自己的畫出價。", dup: "這幅畫你已經收藏了，不用再拍。", full: "收藏架放滿了（最多 {n} 幅），先賣回壹幅。",
   low: "出價不能低於底價 {n}。", high: "出價最高 {n}（館友拍賣綁在館方價的 {pct}% 以內）。", up: "出價只能往上加，目前是 {n}。", poor: "籌碼不夠，還差 {n}。", crowd: "這場出價的人已經滿了。",
   notOwn: "你沒有收藏這幅畫。", locked: "這幅畫正在拍賣，不能賣回也不能再拍。", listCap: "壹個人最多同時拍 {n} 幅。",
-  priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
+  priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", listNet: "照底價成交，扣掉手續費拿 {net}；直接賣回館方拿 {back}。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
   direct: "這幅是稀有的畫，只在拍賣買得到。", npcWho: "館外的收藏家 {name}",
   cryRule: "要更高，至少比現在多 {step}%。只鎖現在最高那位的籌碼，被超過馬上退。最後 {min} 分鐘有人喊，收標就延到他喊的 {min} 分鐘後，最多晚 {max} 分鐘。",
-  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場只有館友會喊。",
+  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；館友和收藏家拿出來拍的，從開拍那天算，天數壹樣。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場只有館友會喊。沒人要的珍藏、賣回館方的畫，過 {again} 天自動再拍壹場，底價是當天的館方價。",
 };
 
 // 喊價的規則那句（數字讀 NUM）
@@ -123,6 +124,20 @@ export function casAucOpenHouse(doc, works, day, nowMs, house) {
   return n;
 }
 
+// 收回庫房滿 reopenDays 天的再開一場（哪些、哪天看 casArtReopenDay）。底價＝當天的館方價。跟旅客拿出來拍同一個交易、一天看一次。回傳新開了幾場
+export function casAucReopen(doc, house, book, works, day, nowMs) {
+  let n = 0;
+  for (const wk of works) {
+    if (!wk || typeof wk.id !== "string" || !auDay(wk.date) || !auDay(day) || wk.date > day || doc.open.some(a => a.work === wk.id) || casArtTaken(house, book, wk.id)) continue;
+    const opens = casArtReopenDay(wk, book, day);
+    if (!opens || opens > day) continue;
+    const closeAt = casAucCloseAt(opens), reserve = auUnit(casArtPrice({ tier: wk.tier, date: wk.date }, wk.id, day, house));
+    if (closeAt <= nowMs) continue;
+    doc.open.push({ id: "r~" + (++doc.seq), kind: "house", work: wk.id, title: String(wk.title || "").slice(0, 40), tier: auN(wk.tier), date: wk.date, seller: null, reserve, ceil: 0, opens, closeAt, bids: {}, pub: true, ref: reserve, base: closeAt, top: null, hist: [] });
+    n++;
+  }
+  return n;
+}
 // 旅客拿手上的畫出來拍（決定 0229 第五題）：每天第壹次摸到時叫，挑畫和名冊在 art_npc.js。底價＝當天的館方價，沒有上限。回傳新開了幾場
 export function casAucOpenNpc(doc, house, book, works, day, nowMs, list) {
   if (doc.offerDay === day) return 0;
@@ -154,6 +169,7 @@ export function casAucBid(doc, w, P, uid, id, amt, day, nowMs, opt = {}) {
   if (auHas(A.own, a.work)) return { ok: false, reason: CAS_AUC.dup };
   if (Object.keys(A.own).length >= NUM.art.holdMax) return { ok: false, reason: auFill(CAS_AUC.full, { n: NUM.art.holdMax }) };
   amt = Number.isFinite(+amt) ? Math.floor(+amt) : 0;
+  if (a.pub && !opt.pub) return { ok: false, reason: CAS_AUC.reload }; // 改版前就開著的網頁：上面寫的還是舊規則，不能照公開喊價鎖他的錢
   if (a.pub) return auCry(doc, a, w, uid, amt, day, nowMs, opt);
   if (amt < a.reserve) return { ok: false, reason: auFill(CAS_AUC.low, { n: casNum(a.reserve) }) };
   if (a.ceil > 0 && amt > a.ceil) return { ok: false, reason: auFill(CAS_AUC.high, { n: casNum(a.ceil), pct: C.ceilPct }) };
@@ -246,7 +262,7 @@ export const casAucNpcMay = (a, ctx) => !!a.pub && ctx.nowMs < a.closeAt && casA
 // 旅客喊壹口（如果有人想、出得起）。myWallet：最高的是館友時，他的錢包（要退錢）。回傳 { who, amt, outbid } 或 null
 export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   const C = NUM.auction;
-  if (!a.pub || ctx.nowMs >= a.closeAt || !house) return null;
+  if (!a.pub || ctx.nowMs >= a.closeAt || !house || auNpcHas(a, ctx.book)) return null;
   if (a.top && a.top.u && !myWallet) return null;
   if (a.ceil > 0 && a.top && a.top.amt >= a.ceil) return null;
   if (casWorldLow(house, NUM.casino.world)) return null; // 已知世界吃緊：旅客都不喊
@@ -257,12 +273,13 @@ export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   const closes = x => new Date(x.base + 8 * 3600000).toISOString().slice(0, 10);
   const held = doc.open.filter(x => x !== a && x.pub && x.top && x.top.npc && closes(x) === closes(a));
   const paid = house.art && house.art.npcPaid && house.art.npcPaid.day === closes(a) ? auN(house.art.npcPaid.n) : 0; // 同壹天先收掉的也算
+  const byDay = house.art && house.art.npcPaid && house.art.npcPaid.day === closes(a) ? house.art.npcPaid.by || {} : {}; // 每個人那天已經花的（架上、已經收掉的場）
   const sum = paid + held.reduce((s, x) => s + x.top.amt, 0);
   // 他的集團在別場還領先著的（不分哪天收標）：那些錢等於已經答應出去了
   const unitOf = id => { const n = ctx.npcList.find(p => p && p.id === id); return n ? nwUnitOf(house, n) : null; };
   const owed = uid => doc.open.filter(x => x !== a && x.pub && x.top && x.top.npc && unitOf(x.top.npc) === uid).reduce((s, x) => s + x.top.amt, 0);
   const cand = casAucNpcPlan(a, house, ctx).filter(p => ctx.nowMs >= p.from && p.limit >= next && !(a.top && a.top.npc === p.npc.id)
-    && sum + next <= dayCap && held.filter(x => x.top.npc === p.npc.id).reduce((s, x) => s + x.top.amt, 0) + next <= Math.max(auN(p.npc.budget.perDay), casArtNpcMax(p.npc))
+    && sum + next <= dayCap && held.filter(x => x.top.npc === p.npc.id).reduce((s, x) => s + x.top.amt, 0) + auN(byDay[p.npc.id]) + next <= casArtNpcDayMax(p.npc)
     && casArtNpcCan(house, ctx.book, p.npc, next, ctx.day, owed(nwUnitOf(house, p.npc)))).sort((x, y) => y.limit - x.limit);
   if (!cand.length) return null;
   if (a.kind === "player" && next > casWorldRoom(house, NUM.casino.world)) return null; // 已知世界吃緊時付不出就不喊
@@ -273,16 +290,26 @@ export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   doc.seq++;
   return { who: auTopName(a.top), npc: npc.id, amt: next, outbid };
 }
+// 今天收標的場，每位旅客正領先多少：{ 旅客 id: 金額 }。買架上的畫之前要看（casArtNpcBuy）
+export function casAucNpcLead(doc, day) {
+  const out = {};
+  for (const a of doc.open) if (a.pub && a.top && a.top.npc && new Date(a.base + 8 * 3600000).toISOString().slice(0, 10) === day) out[a.top.npc] = auN(out[a.top.npc]) + a.top.amt;
+  return out;
+}
+// 館友的畫收標時還能不能賣：存檔裡有、是這場鎖的，也會核對名冊
+const auSellerOk = (a, sellerA, ctx) => !!(sellerA && ctx.wallets[a.seller] && auHas(sellerA.own, a.work) && sellerA.own[a.work].lock === a.id && casArtBookMay(ctx.book, a.seller, { id: a.work, date: a.date }, ctx.day));
+// 改版前壹幅可能有好幾份：旅客手上已經有的，不再買館友的第二份（壹幅只記得下壹位旅客）
+const auNpcHas = (a, book) => a.kind === "player" && casArtBookNpc(book, a.work);
 // 收壹場公開喊價的：時間到最高的得標、付自己喊的價
 function auSettlePub(doc, a, ctx) {
   const C = NUM.auction, { house, wallets, saves, day } = ctx, notes = {}, touched = new Set(), seller = a.seller;
   const say = (u, s) => { (notes[u] = notes[u] || []).push(s); if (wallets[u]) { const L = casAucWallet(wallets[u]); L.notes = L.notes.concat(s).slice(-5); } };
   const sellerA = seller && saves[seller] ? casArtFix(saves[seller]) : null;
-  const keep = a.kind === "player" ? !!(sellerA && wallets[seller] && auHas(sellerA.own, a.work) && sellerA.own[a.work].lock === a.id) : true;
+  const keep = a.kind === "player" ? auSellerOk(a, sellerA, ctx) : true, again = a.kind === "house" && casArtBookSold(ctx.book, a.work); // again：館方以前賣出過，不算新的消費
   const t = a.top, tw = t && t.u ? wallets[t.u] : null;
   if (tw) { const L = casAucWallet(tw), back = auN(L.bids[a.id]); if (back) { tw.chips += back; delete L.bids[a.id]; L.hold -= back; touched.add(t.u); } if (back !== t.amt) a.top = null; } // 鎖對不上的不信
   let sold = null, back2 = false, price = a.top ? a.top.amt : 0, lost = CAS_AUC.lostLine;
-  if (keep && a.top && a.top.npc) {
+  if (keep && a.top && a.top.npc && !auNpcHas(a, ctx.book)) {
     const n = (Array.isArray(ctx.npcList) ? ctx.npcList : []).find(p => p && p.id === a.top.npc) || { id: a.top.npc }, W = NUM.casino.world; // 名單換掉了：算家計出的
     if (a.kind === "player") {
       if (price <= casWorldRoom(house, NUM.casino.world)) {
@@ -299,7 +326,7 @@ function auSettlePub(doc, a, ctx) {
       casArtNpcPay(house, n, price, day, m => casHouseWorldOut(house, "npcArtBuy", m, W)); casCount(house, "artAuction");
       sold = { price, fee: 0, winner: null, npc: a.top.name, npcId: a.top.npc };
     }
-    if (sold) { const A = house.art, sp = A.npcPaid && A.npcPaid.day === day ? A.npcPaid : { day, n: 0, by: {} }; sp.n += price; sp.by[sold.npcId] = auN(sp.by[sold.npcId]) + price; A.npcPaid = sp; }
+    if (sold) casArtNpcSpend(house, sold.npcId, price, day, true);
   } else if (keep && a.top && tw && saves[a.top.u]) {
     const u = a.top.u, WA = casArtFix(saves[u]);
     let prem = 0, fee = 0;
@@ -332,6 +359,7 @@ function auSettlePub(doc, a, ctx) {
     } else if (price < a.reserve) lost = CAS_AUC.capLine;
     else if (Object.keys(WA.own).length >= NUM.art.holdMax) lost = CAS_AUC.fullLine;
   }
+  if (sold && again) casCount(house, "artAgain", price);
   if (tw && (!sold || sold.winner !== t.u)) say(t.u, auFill(lost, { title: a.title }));
   if (!sold && a.kind === "player" && sellerA) {
     if (auHas(sellerA.own, a.work) && sellerA.own[a.work].lock === a.id) delete sellerA.own[a.work].lock;
@@ -345,6 +373,8 @@ function auSettlePub(doc, a, ctx) {
 
 // ---------- 玩家拿自己的畫來拍、取消 ----------
 export const casAucSellerOpen = (doc, uid) => doc.open.filter(a => a.seller === uid);
+// 他是不是正在拍這壹幅：以拍賣文件為準（掛拍、賣回都看這個）
+export const casAucSelling = (doc, uid, workId) => casAucSellerOpen(doc, uid).some(a => a.work === workId);
 // 這個賣家今天靠拍賣已經收到多少溢價（P.art.prem = { 日期: 溢價 }）
 const auPremToday = (A, day) => (auBox(A.prem) ? auN(A.prem[day]) : 0);
 // 要拍的畫的底價範圍：{ cur 館方現價, lo, hi }（hi 同時是出價上限）
@@ -360,7 +390,7 @@ export function casAucList(doc, w, P, uid, house, workId, reserve, day, nowMs, n
   if (young) return { ok: false, reason: young };
   const x = typeof workId === "string" && auHas(A.own, workId) ? A.own[workId] : null;
   if (!x) return { ok: false, reason: CAS_AUC.notOwn };
-  if (x.lock) return { ok: false, reason: CAS_AUC.locked };
+  if (x.lock || casAucSelling(doc, uid, workId)) return { ok: false, reason: CAS_AUC.locked };
   if (casAucSellerOpen(doc, uid).length >= C.listPerSeller) return { ok: false, reason: auFill(CAS_AUC.listCap, { n: C.listPerSeller }) };
   casArtHouse(house);
   const R = casAucRange(x, workId, day, house);
@@ -413,8 +443,8 @@ export function casAucNpcBid(a, ref, house, ctx) {
   if (a.kind === "player" && amt > casWorldRoom(house, NUM.casino.world)) return null; // 玩家賣給 NPC：已知世界付，吃緊時付不出就不出價
   return { npc, amt };
 }
-// 算壹場。ctx：{ house, wallets: { uid: 錢包 }, saves: { uid: 存檔的 P（挑戰模式的，沒有就沒這個 key） }, day, nowMs, npcList?: NPC 名單, secret?: 伺服器祕密, book: 館藏名冊（旅客的畫壹定要給，會改） }
-// 會改 doc、錢包、P、house，壹次做完：open 搬到 done，鎖退回，得標的付第二高價。
+// 算壹場。ctx：{ house, wallets: { uid: 錢包 }, saves: { uid: 存檔的 P（挑戰模式的，沒有就沒這個 key） }, day, nowMs, npcList?: NPC 名單, secret?: 伺服器祕密, book: 館藏名冊（核對賣家；旅客的畫壹定要給，會改） }
+// 會改 doc、錢包、P、house，壹次做完：open 搬到 done，鎖退回，得標的付自己喊的（舊的封閉場才付第二高價）。
 // 回傳 { ok, sold, winner, price, fee, touched: [要寫回的 uid], notes: { uid: [話] } }
 export function casAucSettle(doc, id, ctx) {
   const i = doc.open.findIndex(x => x.id === id);
@@ -441,11 +471,11 @@ export function casAucSettle(doc, id, ctx) {
     const A = saves[b.u] ? casArtFix(saves[b.u]) : null;
     return A && !auHas(A.own, a.work) && Object.keys(A.own).length < NUM.art.holdMax && wallets[b.u].chips >= b.amt;
   });
-  const keep = a.kind === "player" ? !!(sellerA && wallets[seller] && auHas(sellerA.own, a.work) && sellerA.own[a.work].lock === id) : true; // 賣家的畫不見了：流標
+  const keep = a.kind === "player" ? auSellerOk(a, sellerA, ctx) : true; // 賣家的畫不見了、名冊上不是他的：流標
   let sold = null;
   // NPC 買家：出價比最高的玩家高才得標（同價玩家先），得標的 NPC 付的是已知世界的錢
   const refPx = a.kind === "player" ? (sellerA && auHas(sellerA.own, a.work) ? casArtPrice(sellerA.own[a.work], a.work, day, house) : 0) : a.reserve;
-  const nb = keep ? casAucNpcBid(a, refPx, house, ctx) : null;
+  const nb = keep && !auNpcHas(a, ctx.book) ? casAucNpcBid(a, refPx, house, ctx) : null;
   if (nb && (!ranks.length || nb.amt > ranks[0].amt)) {
     const price = Math.max(a.reserve, ranks.length ? ranks[0].amt : a.reserve), name = nb.npc.name;
     if (a.kind === "player") {
@@ -459,8 +489,7 @@ export function casAucSettle(doc, id, ctx) {
       casHouseWorldOut(house, "npcArtBuy", price, NUM.casino.world); casCount(house, "artAuction");
       sold = { price, fee: 0, winner: null, npc: name };
     }
-    const A = house.art, sp = A.npcPaid && A.npcPaid.day === day ? A.npcPaid : { day, n: 0, by: {} };
-    sp.n += price; sp.by[nb.npc.id] = auN(sp.by[nb.npc.id]) + price; A.npcPaid = sp;
+    casArtNpcSpend(house, nb.npc.id, price, day, true);
   } else if (keep && ranks.length) {
     const top = ranks[0], second = Math.max(ranks.length > 1 ? ranks[1].amt : a.reserve, nb ? nb.amt : 0); // NPC 沒贏也會把價格抬到他的出價
     let price = Math.max(a.reserve, Math.min(top.amt, second)), prem = 0;

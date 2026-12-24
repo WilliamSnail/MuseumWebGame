@@ -21,7 +21,7 @@ import { casFxMood } from "./gdp.js";
 import { wmE } from "../world/core.js";
 import { casNum } from "./core.js";
 import { galleryInsp, hashStr, mulberry32 } from "../core/logic_base.js";
-import { casArtCopies, casArtHolders } from "./art_book.js";
+import { casArtCopies, casArtHolders, casArtBookSold } from "./art_book.js";
 
 const arBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const arN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -227,8 +227,7 @@ export function casArtBuy(w, house, P, work, day, book = null) {
   if (!Number.isFinite(+w.chips) || w.chips < price) return { ok: false, reason: CAS_ART.poor };
   if (house.art.paid + price > Math.max(0, Number.isFinite(+house.bankroll) ? +house.bankroll : 0) * C.heldPct / 100) return { ok: false, reason: CAS_ART.heldFull };
   w.chips -= price; casHouseMove(house, "art", price); house.art.paid += price;
-  const sold = book && book.works && book.works[work.id];
-  if (!(sold && sold.h && sold.h.length)) casCount(house, "artFirst", price); // 館內 GDP 只算第一次賣出
+  if (!casArtBookSold(book, work.id)) casCount(house, "artFirst", price); // 館內 GDP 只算第一次賣出
   if (!arBox(house.art.fast)) house.art.fast = {};
   house.art.fast[work.id] = Math.round(C.demandCapPct * Math.max(0, C.shelfDays - arDiff(work.date, day)) / C.shelfDays * 100) / 100; // 上架當天就賣掉＝滿，放越久越少
   house.art.own[work.id] = arN(house.art.own[work.id]) + 1;

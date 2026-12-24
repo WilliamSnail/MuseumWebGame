@@ -279,9 +279,10 @@ export const NUM = {
   // 藝術市場第二步：畫的拍賣（11-14，shared/casino/auction.js，規劃 2.10b 節；12-24 起公開喊價，決定 0230；每幅稀有畫壹場、玩家可以拍自己的畫）。
   //   minTier：這一級以上（珍藏）的畫只在拍賣買；內容標了 auction 的也是。closeDays／closeHour：展出那天起算幾天後、台灣幾點收標。
   //   houseReservePct：館方拍的底價 ＝ 展出那天的館方價 × 這個 %。
+  //   reopenDays：珍藏流標、館友賣回館方的畫，收回庫房滿幾天自動再開一場，底價是當天的館方價（決定 0229 第 5 條，翊文 12-24）。
   //   玩家的畫：底價在館方現價的 floorPct～ceilPct %（出價上限也是 ceilPct，也不超過現價 ＋ premiumDay）；賣家每天靠拍賣收的溢價（成交價 － 現價）合計 ≤ premiumDay；
   //   帳號要開 minAge 天；成交抽 feePct % 進博物館資金；壹個人同時最多拍 listPerSeller 幅；壹場最多 maxBidders 人出價；recent：畫面留幾場收標的結果；unit：價格進位。
-  auction: { minTier: 2, closeDays: 3, closeHour: 22, houseReservePct: 100, floorPct: 80, ceilPct: 150, premiumDay: 2000000, minAge: 3, feePct: 5, listPerSeller: 2, maxBidders: 40,
+  auction: { minTier: 2, closeDays: 3, closeHour: 22, houseReservePct: 100, reopenDays: 14, floorPct: 80, ceilPct: 150, premiumDay: 2000000, minAge: 3, feePct: 5, listPerSeller: 2, maxBidders: 40,
     // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：出價機率 npcJoinPct%（舊封閉場最多壹位）；最多出到 ＝ 參考價 ×（玩家的畫 0.80～1.00／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
     //   不超過這位 NPC 的單筆上限（casArtNpcMax：收藏家用 NUM.art.npcCollectorMax，其他看 budget）、也不超過他壹天剩下的；缺錢、花太多的集團不喊（casArtNpcCan，跟買架上的畫同壹套）；全館壹天 NPC 買畫總額 ≤ npcDay ×（1 ＋ npcExtPct% × 景氣）；錢從已知世界池子付、付回池子（吃緊時付不出的場不出價）
     // 公開喊價（決定 0230，test/sim/casino/sim_art_cry.cjs）：下壹口至少多 stepPct%；收標前 snipeMin 分鐘內有人喊就延到喊的時間＋snipeMin 分鐘，最多比原本晚 snipeMaxMin 分鐘；histKeep：「之前誰喊過」留幾筆；
@@ -320,6 +321,8 @@ export const NUM = {
     low: 30,                  // 剩這個以下寫「快壞了」
     last: 50,                 // 九頂鴨舌帽剩這個以下（含）、還沒壞：花帽布可以做最後壹隻，做完是「剩最後壹次」（翊文 12-24）
     lastCloth: 1,             // 做最後壹隻要幾塊帽布
+    wear: { big: 20, small: 10, always: 4 }, // 在地下磨掉幾 %：用過大招、用過小招、只有壹直有的本事。哪壹招是哪壹級看 cellar/crew.js 的 HAT_WEAR。壹頂壹場最多磨壹次，照最重的
+    wearOdds: 50,             // 走完壹場，幾 % 的機會真的磨到
   },
   limitedFx: { teamCap: 6, homeSeen: "avatar" }, // 限定帽子的探索加成：全隊強度加起來最多 +teamCap（決定 0085）；館內效果看館友證頭像那隻佩佩戴的帽子
   linesFrom: 4,             // 解鎖幾個選項之後，老主顧（委託人關係線）才開始出現

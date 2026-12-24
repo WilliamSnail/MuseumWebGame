@@ -56,7 +56,7 @@ function exPiece(e, calmCure, ex = exhibitById(e.id) || e) {
 function wall(o) {
   const dots = o.dots ? h("span", { class: "gw-dots", "aria-label": `看過 ${o.dots[0]}／${o.dots[1]}` }, h("b", null, `看過 ${o.dots[0]}／${o.dots[1]}`), Array.from({ length: o.dots[1] }, (_, i) => h("i", { class: i < o.dots[0] ? "on" : "" }))) : null;
   const how = o.how ? h("details", { class: "gw-how" }, h("summary", null, o.how.title, h("i", { "aria-hidden": "true" }, "？")), h("div", { class: "gw-how-in" }, o.how.lines)) : null;
-  return h("section", { class: "gw gw-" + o.kind, "aria-label": o.title },
+  return h("section", { class: "gw gw-" + o.kind, "aria-label": typeof o.title === "string" ? o.title : o.tag },
     h("header", { class: "gw-h" },
       h("div", { class: "gw-t" }, h("small", null, o.tag), h("h2", null, o.title), o.intro ? h("p", null, ptMark(o.intro)) : null),
       h("div", { class: "gw-s" }, dots, ...(o.facts || []).map(f => h("span", null, f)), how)),
@@ -105,9 +105,10 @@ function collectWall() {
     pane: mine.length || D.wait ? null : h("div", { class: "gw-none" }, h("i", { class: "gw-none-f", "aria-hidden": "true" }), btn("去看今日特展", () => go("gallery", { tab: "show" }, { action: false }), "primary"), btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }))) });
   return wallEl;
 }
+// 頁面開著也會變的字（幾幅在拍、還有多久）：有新的場、時間過去就跟著換
+function liveText(get) { const e = document.createTextNode(get()), up = () => { const t = get(); if (e.data !== t) e.data = t; }; onArt(up); const id = setInterval(() => { if (e.isConnected) up(); else clearInterval(id); }, 15000); return e; }
 function auctionWall() {
-  const A = artBrief();
-  return wall({ kind: "auction", tag: "拍賣", title: A.auc, intro: "時間到，最高的人得標，付自己喊的價。", facts: [A.aucSub], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
+  return wall({ kind: "auction", tag: "拍賣", title: liveText(() => artBrief().auc), intro: "時間到，最高的人得標，付自己喊的價。", facts: [liveText(() => artBrief().aucSub)], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
 }
 
 const bookWall = params => wall({ kind: "book", tag: "館藏名冊", title: "每幅畫在誰手上", intro: "展出過的畫都在這裡。點壹幅，看它經過誰。", items: [], pane: h("div", { class: "gw-bk" }, bookPane(params)) });

@@ -254,7 +254,7 @@ export function openParty(pid) {
   };
   const drawResult = (r, meId) => {
     const me = r.a.id === meId ? r.a : r.b, other = r.a.id === meId ? r.b : r.a;
-    const key = r.a.key || r.b.key;
+    const key = me.key || other.key; // 帽子各用各的：兩個人的小孩可能壹個戴、壹個沒戴，看自己那隻
     const muts = r.mutations || [];
     const line = s => s.got ? `拿到了${s.perfect ? "（完美作品！）" : s.failed ? "（失敗作）" : ""}` : "理智用完了，沒拿到";
     const sanLine = s => s.san ? `理智檢定擲 ${s.san.roll}：${s.san.success ? "成功" : "失敗"}，扣 ${s.san.loss}` : "";
@@ -263,6 +263,7 @@ export function openParty(pid) {
       h("h3", { class: "pt-result-t" }, r.title ? `配方「${r.title}」！` : "融合好了"),
       key ? h("div", { class: "pt-pet big", html: itemHTML({ kind: "pepe", key, pick: fromKey(key) }) }) : null,
       key ? h("p", { class: "pt-name big" }, describePepe(fromKey(key)).full) : null,
+      me.noHat ? h("p", { class: "pt-hint" }, `手上沒有「${me.noHat}」，你的這隻沒有戴。`) : null,
       r.roll != null ? h("p", { class: "pt-hint" }, `稀有度的骰子：${r.roll}（兩個人同壹顆）`) : null,
       muts.length ? h("p", { class: "pt-hint" }, `突變：${muts.join("、")}`) : null,
       h("div", { class: "pt-members" },
