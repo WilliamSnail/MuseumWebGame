@@ -36,7 +36,8 @@ const LEVEL = `{ const box = q => [...document.querySelectorAll(".bank-onescreen
     if (bad.length) throw new Error(who + "：最上排沒有對齊（要 " + pill.height + " 高）：" + bad.join("；")); return pill.top; };
   await until(() => box(".bank-lead-bar").length && box(".rn-pill").length, "錢包切換和人數"); const was = level("我的錢包");
   await byText(".bank-lead-side", /基金/, "基金帳戶"); await until(() => box(".bank-lead-bar.on").length, "切到基金帳戶"); await Z(400); const now = level("基金帳戶");
-  if (innerWidth > 1080 && Math.abs(now - was) > 1) throw new Error("切到基金帳戶，最上排跳了 " + (now - was).toFixed(1)); await byText(".bank-lead-side", /錢包/, "我的錢包"); await until(() => !box(".bank-lead-bar.on").length, "切回我的錢包"); }`;
+  if (innerWidth > 1080 && Math.abs(now - was) > 1) throw new Error("切到基金帳戶，最上排跳了 " + (now - was).toFixed(1)); await byText(".bank-lead-side", /錢包/, "我的錢包"); await until(() => !box(".bank-lead-bar.on").length, "切回我的錢包");
+  const nav = box(".bank-tabs")[0][1], body = box(".onescreen-main")[0][1]; if (innerWidth > 760 && innerHeight > 500 && nav.right > body.left + 1) throw new Error("電腦版的選單（首頁、金流、股票）要在左邊，不能跑到上面"); }`; // 翊文 12-25：「電腦版左邊選首頁、金流等等的可以保留回來」
 
 // 展廳：點壹座以後多壹列、打開篩選多兩排，都不能蓋到名牌、擠小佩佩（12-24）
 const hallGrow = (id, named) => [
