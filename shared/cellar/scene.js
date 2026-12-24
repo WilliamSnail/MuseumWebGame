@@ -15,6 +15,7 @@ import { BD_FOES } from "./board_foes.js";
 import { SCENE_MAPS } from "./scene_maps.js";
 import { chestOf, chestPut } from "./chest.js";
 import { bdBlocked, bdCut, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
+import { machErrors, machFlip, machFull } from "./machine.js";
 
 // 地圖上的東西用哪張圖（put 的 art；沒寫就是壹張紙）。路徑在 web/public/ 底下，都是現成的素材
 export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", key: "cellar/key.webp", lantern: "cellar/lantern.webp", scroll: "cellar/scroll.webp", medal: "cellar/medallion.webp", door: "cellar/door-open.webp", shut: "cellar/door-locked.webp", stand: "cellar/ped-normal.webp", broken: "cellar/ped-broken.webp",
@@ -30,11 +31,11 @@ const cnStr = v => typeof v === "string" && !!v.trim(), cnLen = v => [...String(
 // 底圖和自己寫的合起來
 export function scBase(sc) {
   const b = SCENE_MAPS[sc.base] || {};
-  return { map: sc.map || b.map, high: sc.map ? sc.high || null : sc.high || b.high, lamps: sc.lamps || b.lamps || [], decor: sc.map ? sc.decor || [] : sc.decor || b.decor || [], start: sc.start || b.start, floor: sc.floor || b.floor || 1, cut: (sc.map ? sc.cut : sc.cut || b.cut) || [] };
+  return { map: sc.map || b.map, high: sc.map ? sc.high || null : sc.high || b.high, lamps: sc.lamps || b.lamps || [], decor: sc.map ? sc.decor || [] : sc.decor || b.decor || [], start: sc.start || b.start, floor: sc.floor || b.floor || 1, cut: (sc.map ? sc.cut : sc.cut || b.cut) || [], machine: (sc.map ? sc.machine : sc.machine || b.machine) || null };
 }
 export function scOpen(sc, o = {}) {
   const b = scBase(sc), foes = (sc.put || []).filter(p => p.foe), things = (sc.put || []).filter(p => !p.foe), needs = new Set((sc.ways || []).filter(w => w.kind === "find" && !w.hide).map(w => w.need));
-  return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, decor: b.decor, cut: b.cut, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
+  return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, decor: b.decor, cut: b.cut, machine: b.machine, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
     ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
     foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
     things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`) : {})),
@@ -47,7 +48,7 @@ const SC_STRAY = ["umbrella", "bucket", "shoes", "carpet", "sewing"];
 export function scStray(s, who) {
   const p = s.players.find(q => q.id === who) || s.players[0], u = p && s.units.find(q => q.kind === "you" && q.owner === p.id); if (!u || !(p.san < NUM.cellarBoard.stray)) return null;
   const D = s.decor || [], r = mulberry32(hashStr(`stray:${s.id}:${p.id}`)), far = (x, y) => (x - u.x) ** 2 + (y - u.y) ** 2, H = s.map.length, W = s.map[0].length;
-  const full = new Set(D.map(d => [d[1], d[2]]).concat(s.lamps.map(l => [l[0], l[1]])).map(String)), near = new Set(s.things.concat(s.units).filter(q => !q.gone).map(q => q.x + "," + q.y)), has = l => l.some(c => near.has(String(c)));
+  const full = new Set(D.map(d => [d[1], d[2]]).concat(s.lamps.map(l => [l[0], l[1]]), s.machine ? machFull(s.machine) : []).map(String)), near = new Set(s.things.concat(s.units).filter(q => !q.gone).map(q => q.x + "," + q.y)), has = l => l.some(c => near.has(String(c)));
   const back = (x, y) => has([[x, y + 1], [x, y + 2]]); // 躲在人和東西後面：看不到，也疊到牠的名牌（高的擋兩格）
   const free = (x, y) => !full.has(x + "," + y) && !back(x, y) && !has([[x, y], [x, y - 1], [x - 1, y], [x + 1, y], [x - 1, y + 1], [x + 1, y + 1]]); // 不擋後面那格；旁邊的名牌也不疊（手機的字比格子寬）
   const shown = (x, y) => !back(x, y) && !has([[x, y], [x - 1, y + 1], [x + 1, y + 1]]); // 平常看得到：同壹格沒有東西、前面沒有站著牠、手機上沒有被斜前面的名牌蓋住
@@ -86,6 +87,7 @@ export function scCheck(sc) {
   if (put.some(p => !Array.isArray(p.at) || bdTile(b, p.at[0], p.at[1]) === "#")) { bad.push("put 的 at 要在走得到的格子上"); return bad; }
   const foes = put.filter(p => p.foe), things = put.filter(p => !p.foe); foes.forEach(f => { if (!BD_FOES[f.foe]) bad.push(`${f.id}：沒有「${f.foe}」這隻怪物`); if (f.hard != null && ![1, 2, 3].includes(f.hard)) bad.push(`${f.id}：hard 要是 1～3`); });
   if (foes.some(f => !BD_FOES[f.foe])) return bad;
+  if (b.machine) { const l = machErrors(Object.assign({}, b, { foes: foes.map(f => f.at), puts: things.map(t => t.at) })); if (l.length) return bad.concat(l.map(e => e.t)); }
   // 走得到
   const s = scOpen(Object.assign({}, sc, { put: things }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), me = s.units[0], ok = new Set(bdReach(s, me).map(p => p.x + "," + p.y).concat([me.x + "," + me.y])); // 擋路的東西照真的擋；怪物不算（安靜了就過得去）
   if (bdBlocked(s, b.start[0], b.start[1])) bad.push("start 站不上去");
@@ -152,7 +154,7 @@ const GUARD = { 1: "f1a", 2: "f2b", 3: "f3a", 4: "f4b", 5: "f5b" }, GUARD_WAYS =
   { kind: "push", to: "guard", do: "把擋路的推開", ok: "牠退到旁邊，讓出路來。", no: "你們被請回樓梯口。要看的東西還在原來的地方。", then: "stairs" },
   { kind: "talk", to: "guard", skill: "說服", do: "請牠讓開", ok: "牠看了看你，往旁邊挪了壹步。", no: "牠沒有要讓的意思。", then: "san 0/1D2" }];
 export function scRoomScene(room, seedText = "", trial = false) {
-  const list = Object.keys(SCENE_MAPS), same = list.filter(k => SCENE_MAPS[k].floor === room.floor), base = (same.length ? same : list)[hashStr(room.id + seedText) % (same.length || list.length)], m = SCENE_MAPS[base];
+  const list = Object.keys(SCENE_MAPS), same = list.filter(k => SCENE_MAPS[k].floor === room.floor && !SCENE_MAPS[k].machine), base = (same.length ? same : list)[hashStr(room.id + seedText) % (same.length || list.length)], m = SCENE_MAPS[base];
   const put = [{ id: "place", look: room.title, at: m.goal, room: room.id, art: scRoomArt(room.title) }]; if (trial) put.push({ id: "guard", foe: GUARD[room.floor] || GUARD[1], hard: 2, at: m.foes[0], hot: true, name: "擋路的" });
   return { id: `room:${room.id}`, title: room.title, floor: room.floor || 1, base, goalAt: "place", room: room.id, open: room.intro || room.hint || "", end: "", put, ways: trial ? GUARD_WAYS : [], must: [] };
 }
@@ -167,7 +169,7 @@ export function scWeekBase(floor, monday, pick = null) { // pick：週包指定�
 export function scDayMix(base, day) {
   const m = SCENE_MAPS[base], r = mulberry32(hashStr(`mix:${day}:${base}`)), W = NUM.cellarBoard.w, flip = r() < 0.5, fx = p => (flip ? [W - 1 - p[0], p[1]] : p.slice()), mix = a => { const l = a.map(p => p.slice()); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
   const starts = m.starts || [m.start], row = x => (flip ? x.split("").reverse().join("") : x);
-  return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx), cut: (m.cut || []).map(fx) };
+  return { base, flip, map: m.map.map(row), high: m.high.map(row), lamps: m.lamps.map(fx), decor: (m.decor || []).map(d => [d[0]].concat(fx([d[1], d[2]]))), start: fx(starts[Math.floor(r() * starts.length)]), foes: [m.foes[0]].concat(mix(m.foes.slice(1))).map(fx), puts: mix(m.puts).map(fx), goal: fx(m.goal), entry: (m.entry || []).map(fx), cut: (m.cut || []).map(fx), machine: m.machine ? (flip ? machFlip(m.machine, W) : m.machine) : null };
 }
 // 常設場景今天的擺法：同壹場，樓梯口、左右、怪物和東西的位置每天換（scDayMix），全館同壹天都壹樣。base：擺在哪張底圖（沒寫就是場景自己的）。
 //   換完要過得了 scCheck（走得到、離樓梯口夠遠）；不過就換下壹種擺法，都不行才用原來的。自己畫了地圖的場景不換
@@ -178,7 +180,7 @@ export function scDaily(sc, day, base = sc.base) {
     const m = scDayMix(base, k ? `${day}#${k}` : day), foes = m.foes.slice(), spots = m.puts.concat([m.goal], m.entry), decor = own ? own.map(([k, x, y]) => [k, m.flip ? W - 1 - x : x, y]) : m.decor, used = new Set(own ? decor.map(d => d[1] + "," + d[2]) : []), take = l => { const p = l.find(q => !used.has(q.join())); if (p) used.add(p.join()); return p; };
     const put = [], main = (sc.put || []).filter(p => p.foe && !p.extra), rest = (sc.put || []).filter(p => p.foe && p.extra); let ok = true;
     for (const p of main.concat(rest)) { const at = take(foes); if (!at) ok = false; put.push(Object.assign({}, p, { at })); } for (const p of (sc.put || []).filter(x => !x.foe)) { const at = p.id === sc.goalAt && !used.has(m.goal.join()) ? take([m.goal]) : take(spots); if (!at) ok = false; put.push(Object.assign({}, p, { at })); }
-    if (!ok) continue; const out = Object.assign({}, sc, { base, map: m.map, high: m.high, lamps: m.lamps, decor, start: m.start, put: (sc.put || []).map(p => put.find(q => q.id === p.id)) }, m.cut.length ? { cut: m.cut } : {}); if (!scCheck(out).length) return out;
+    if (!ok) continue; const out = Object.assign({}, sc, { base, map: m.map, high: m.high, lamps: m.lamps, decor, start: m.start, put: (sc.put || []).map(p => put.find(q => q.id === p.id)) }, m.cut.length ? { cut: m.cut } : {}, m.machine ? { machine: m.machine } : {}); if (!scCheck(out).length) return out;
   } return sc;
 }
 // 這壹週每層的常設場景：{ 1: 場景, … }。輪到哪張底圖就用寫在那張底圖上的場景；那張還沒有人寫，就把那層原來的（fallback）擺到那張圖上。day：有給就換成今天的擺法（scDaily）
@@ -197,7 +199,7 @@ export function scGates(monday, bases, pool, fallback, day) {
 }
 // 把今天的寶箱擺進常設場景（chest.js）：走得到、離怪物三格以上、不佔這週那樣東西（thing）的位置；擺不下就沒有
 export function scWithChest(sc, day, thing = null) {
-  if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
+  if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], b.machine ? machFull(b.machine).map(String) : [])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
   return Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
 }
 // 每層固定不輪的地方
@@ -212,7 +214,7 @@ export function scWeekThing(week, dayNo) { // 今天那樣東西看到哪壹句�
 }
 // 把這週那樣東西擺進壹個場景（同壹層才擺；沒寫放哪就找壹個空的、燈照得到的格子）
 export function scWithThing(sc, t) {
-  if (!sc || !t || t.floor !== (sc.floor || 1) || (sc.put || []).some(p => p.id === "thing")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join()])), s = scOpen(Object.assign({}, sc, { put: [] }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), foes = (sc.put || []).filter(p => p.foe);
+  if (!sc || !t || t.floor !== (sc.floor || 1) || (sc.put || []).some(p => p.id === "thing")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join()], b.machine ? machFull(b.machine).map(String) : [])), s = scOpen(Object.assign({}, sc, { put: [] }), { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), foes = (sc.put || []).filter(p => p.foe);
   const ok = bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && bdLit(Object.assign({}, s, { units: [] }), p.x, p.y) && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)).sort((a, c) => a.y - c.y || a.x - c.x)[0], at = t.at && !used.has(t.at.join()) ? t.at : ok ? [ok.x, ok.y] : null;
   return at ? Object.assign({}, sc, { put: (sc.put || []).concat({ id: "thing", look: t.look, text: t.text, at, art: t.art || "note" }) }) : sc;
 }

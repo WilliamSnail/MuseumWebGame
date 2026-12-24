@@ -191,6 +191,7 @@ const STEPS = [
   ["交代人資料打包（shared/npc/givers.js 跟上 content/givers）", ["test/tools/givers_pack.test.cjs"]],
   ["地下重造的規則（決定 0207）", ["test/cellar/board.test.cjs"]],
   ["空畫框的作用：躲得住、撞過去那壹招就沒了（12-24）", ["test/cellar/frame.test.cjs"]],
+  ["地下的大機關：什麼時候能拉、掉下來會怎樣、放得對不對（12-25）", ["test/cellar/machine.test.cjs"]],
   ["地下的場地不是長方形：木框沿著邊走、挖掉的格子（12-24）", ["test/cellar/board_edge.test.cjs"]],
   ["選過的事，後面的內容讀得到（照自己選過的換字、檢查，12-22）", ["test/story/choice.test.cjs"]],
   ["每日內容放玩家自己打的短字：只有自己看得到、沒打的看預設（12-24）", ["test/story/pet_name.test.cjs"]],

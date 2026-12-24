@@ -7,6 +7,7 @@ import { OrthographicCamera, Vector3 } from "three";
 import { NUM } from "../../../shared/core/config.js";
 import { bdBlocked, bdNew, bdReach } from "../../../shared/cellar/board.js";
 import { SCENE_ART, scCheck } from "../../../shared/cellar/scene.js";
+import { machErrors } from "../../../shared/cellar/machine.js";
 import { cellAt, DIP, lens, LV, makeTurn, order } from "../../../web/src/rooms/cellar/board_turn.js";
 
 const POINTS = { lamps: "燈", starts: "樓梯口", foes: "放怪物的格子", puts: "放東西的格子", entry: "樓梯口旁邊的格子" }, AWAY = 3;
@@ -38,7 +39,7 @@ export function mapErrors(m) {
   for (const d of m.decor || []) {
     const [k, x, y] = d; if (cut.has(x + "," + y)) no(`擺設「${k}」放在挖掉的格子上`, [x, y]); if (!SCENE_ART[k]) no(`擺設沒有「${k}」這張圖`); if (!inside(x, y)) no(`擺設「${k}」在地圖外面`); else if (m.map[y][x] !== "#" && y !== 0) no(`擺設「${k}」擺在走道中間：只能放在柱子上或最裡面那排`, [x, y]);
   }
-  return bad;
+  return bad.concat(machErrors(m));
 }
 
 // 跟遊戲用同一個鏡頭、同一支找格子的程式，量的是畫面上的位置。deg：轉了幾度；size：畫面多大
@@ -70,10 +71,10 @@ export function tapCheck(m, angles = ANGLES) {
 
 // 用這張底圖的場景（自己畫了地圖的不算）：位置寫死在場景裡，底圖改了就可能走不到
 export function sceneErrors(m, scenes) {
-  return scenes.filter(sc => sc.base === m.id && !sc.map).flatMap(sc => scCheck(Object.assign({ cut: m.cut, high: m.high, lamps: m.lamps, decor: m.decor || [], start: m.start }, sc, { map: m.map, base: undefined })).map(t => ({ t: `場景 ${sc.id}〈${sc.title}〉：${t}` })));
+  return scenes.filter(sc => sc.base === m.id && !sc.map).flatMap(sc => scCheck(Object.assign({ cut: m.cut, machine: m.machine, high: m.high, lamps: m.lamps, decor: m.decor || [], start: m.start }, sc, { map: m.map, base: undefined })).map(t => ({ t: `場景 ${sc.id}〈${sc.title}〉：${t}` })));
 }
 
-const LINES = [["id", "floor", "name", "say", "what"], ["map"], ["cut"], ["high"], ["lamps", "decor", "start", "starts"], ["foes", "puts", "entry", "goal", "fixed"]], MUST = ["id", "floor", "name", "map", "high", "lamps", "start", "starts", "foes", "puts", "entry", "goal"];
+const LINES = [["id", "floor", "name", "say", "what"], ["map"], ["cut"], ["machine"], ["high"], ["lamps", "decor", "start", "starts"], ["foes", "puts", "entry", "goal", "fixed"]], MUST = ["id", "floor", "name", "map", "high", "lamps", "start", "starts", "foes", "puts", "entry", "goal"];
 export function mapText(m) {
   const odd = Object.keys(m).filter(k => !LINES.flat().includes(k)), gone = MUST.filter(k => m[k] === undefined); if (odd.length || gone.length) throw new Error(odd.length ? `不認得的欄位：${odd.join("、")}` : `少了 ${gone.join("、")}`);
   const one = k => `"${k}": ${Array.isArray(m[k]) && typeof m[k][0] === "string" ? `[\n${m[k].map(r => "    " + JSON.stringify(r)).join(",\n")}\n  ]` : JSON.stringify(m[k])}`;

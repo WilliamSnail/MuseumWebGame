@@ -30,7 +30,7 @@ export const BD_TEXT = {
   keep: { head: "那場還沒走完", turn: "「{t}」，走到第 {n} 回合。", walk: "「{t}」，你還在裡面逛。", go: "接著走", up: "先上來", upSay: "蹲下的佩佩要休息，掉的理智照扣。", room: "這間先放著，下次再下來。", over: "你剛剛走完了", see: "看結果", back: "你回到剛剛的地方", lost: "手機把畫面收走了。再打開，就從剛剛那裡接著走。", done: "你上來了", bill: "這場算下來", none: "沒有佩佩要休息，理智也沒掉。", ok: "知道了", gone: "那壹場已經在別的地方走完了。", bad: "那壹場接不回來了，這次不算。", old: "昨天那場沒走完，過了夜就不算了。", hint: "有壹場走到壹半，早上 5 點以前都能接著走。", hintGo: "回去接著走", later: "等等" },
   beenBy: { push: "推過牠", find: "還過東西", talk: "說過話", not: "還沒", more: "換壹種，多 {n} 靈感", all: "三種都走過了" }, // 入口頁：這場的牠你怎麼過的
   you: "你",
-  acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", lamp: "放燈", encore: "再動壹次", seeds: "丟瓜子", ask: "真的嗎", item: "道具" },
+  acts: { walk: "走", push: "推", big: "大力推", shove: "撞開", look: "看懂", talk: "說話", calm: "安撫", cheer: "鼓舞", help: "扶起", give: "遞給", use: "還給牠", see: "看看", rally: "全隊鼓勁", cap: "擋壹下", lamp: "放燈", encore: "再動壹次", seeds: "丟瓜子", ask: "真的嗎", item: "道具", machine: "拉" },
   // 道具（決定 0208）：[名字, 按鈕上的壹句（10 個字以內）, 要點什麼]
   items: { cocoa: ["熱可可", "回 2 點體力", "點要給誰"], crib: ["小抄", "下次成功 +30%", ""], bucket: ["水桶", "那壹格變成水", "點要丟哪壹格"], umbrella: ["舊傘", "擋下壹次", "點要替誰擋"], sewing: ["針線包", "蹲著的站起來", "點要扶誰"], nightlight: ["小夜燈", "放燈，亮處不掉理智", "點要放哪壹格，燈照 {n} 格"],
     glove: ["單隻手套", "拉到你旁邊", "點要拉誰", "{t}要站哪壹格？"], torch: ["手電筒", "牠下回合看影子", "點要照哪壹格"], bell: ["閉館鈴", `全隊再走 ${NUM.cellarBoard.item.bell} 步`, ""] },
@@ -42,13 +42,13 @@ export const BD_TEXT = {
   sayLow: ["牠說牠來擋", "壹起…推誰？", "牠先別動", "我撿到我了", "快扶…我？", "等我們壹下", "結束過了吧", "我剛在那裡"],
   // 旅客聽到短句回什麼（hear 是 board_party.js 決定的；草稿，Yuga 可以改）
   hear: { guard: "好，你小心。", push: "好，我去推。", nopush: "我不想推牠。", hold: "好，我不動。", pick: "好，我不撿。", help: "好，我去扶。", up: "沒有人要扶啊。", wait: "好，我等你。", stuck: "我過不去。", end: "我等你們。", go: "好，我過去。", here: "我就在這裡。", walk: "嗯，我跟著你。", see: "我看到了。", odd: "你剛剛…算了，好。", lost: "你剛剛說了兩次。" },
-  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", locked: "牠動了，不能換了", hatout: "帽子壞了", hatused: "用過招不能換", stuckhat: "這頂關不掉", samehat: "本來就戴著", toomany: "帶太多樣了", onefind: "收著的只能帶壹樣", rung: "這回合搖過了", noroom: "旁邊沒有空格", shaded: "已經有影子了", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
+  why: { soon: "說慢壹點", over: "這場結束了", none: "沒有對象", owner: "這是隊友的", down: "蹲著不動", moved: "走過了", used: "這回合用過", far: "走不到", near: "要站旁邊", high: "太高了", heavy: "太重撞不動", far2: "要隔兩格內", far3: "要隔三格內", closer: "再靠近壹點", trick: "這趟用完了", lit: "這裡很亮了", fed: "牠吃飽了", later: "還用不到", guarded: "已經擋著了", pepe: "佩佩才推得動", you: "你才會", calm: "傷心的才會", cheer: "開心的才會", still: "牠沒有要動", fresh: "牠還沒做事", cheered: "鼓舞過了", fine: "大家都好", known: "看懂了", look: "先看懂牠", deaf: "牠不聽了", empty: "手上沒有", locked: "牠動了，不能換了", hatout: "帽子壞了", hatused: "用過招不能換", stuckhat: "這頂關不掉", samehat: "本來就戴著", toomany: "帶太多樣了", onefind: "收著的只能帶壹樣", rung: "這回合搖過了", pulled: "拉過了", noroom: "旁邊沒有空格", shaded: "已經有影子了", busy: "牠還在鬧", wait: "下回合才行", wild: "先推或安撫牠", mute: "牠不會說話" },
   // 牠下壹招（紅底那壹行）；{n} 打掉幾格體力、{s} 扣幾點理智
   hits: { pounce: "要撲過來", topple: "要垮下來", line: "要衝過來", ring: "要轉壹圈", stare: "盯著你看", spawn: "要多出壹個", none: "愣住了，這回合不動" },
   // 按下去會怎樣（按鈕的第二行，8 個字以內）
   // 按鈕上的小字最多四個字：360 寬的手機放五個就折行，凸出按鈕（12-23）
   byHat: { act: "帽子的招", aid: "帽子幫忙", re: "重擲", left: "剩 {n} 次", out: "用完了", broke: "壞了，沒有本事" }, // 哪些是帽子給的（翊文 12-24）
-  note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", frame: "框住這招", frameOff: "還沒要動手", frameUsed: "這隻用過了", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", look: "推多 {n}", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "讓隊友做", seeds: "停下來吃", seedsBig: "牠走不動", ask: "重想壹招", use: "牠就安靜", heldBy: "在{t}手上", see: "走近看看", item: "有 {n} 樣" },
+  note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", frame: "框住這招", frameOff: "還沒要動手", frameUsed: "這隻用過了", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", look: "推多 {n}", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "讓隊友做", seeds: "停下來吃", seedsBig: "牠走不動", ask: "重想壹招", use: "牠就安靜", heldBy: "在{t}手上", see: "走近看看", item: "有 {n} 樣", machine: "框掉下來" },
   // 看懂牠以後多了什麼（shared/cellar/board.js 的 bdKnowGain）；mad 是擲骰沒過：照樣看懂，只是牠生氣了
   know: { head: "看懂了：{t}", tag: "看懂了", push: "大家推牠，每下多 {n}", shell: "硬殼擋不住了，推多少算多少", veil: "看得到牠下壹招多重", blur: "看得到牠要打哪裡", talk: "可以跟牠說話了，成功 {n}%", mad: "牠發現你在看，下壹招重 1", ok: "沒被牠發現", no: "看懂了，但是被牠發現" },
   // 撞到空畫框前面：滑鼠指著、手機長按「撞開」時，下面那行寫的
