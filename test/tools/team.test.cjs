@@ -40,7 +40,7 @@ T("Issue 關掉要帶回覆：先留言再關；沒帶、留言失敗都不關",
 T("開工、上線、npm run team 都真的有叫 Issue 清單", () => {
   const fs = require("fs"), path = require("path"), src = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
   for (const f of ["tools/dev/new_worktree.cjs", "tools/release/ship.cjs"]) assert.ok(/team\.cjs"\)\.warnWaiting\(\)/.test(src(f)), f);
-  assert.ok(src("tools/dev/team.cjs").includes("waitingText(issues, roadNow(), true)"));
+  assert.ok(src("tools/dev/team.cjs").includes("issueReport(true, true)") && src("tools/release/ship.cjs").includes('team.cjs").syncNow()'));
 });
 const ROAD = ["## 一、正在做的", "- 🔶 **大項**｜誰 美術重審", "  - ⬜ 拍賣的出價鈕（翊文 12-24 照的）", "- ⬜ **主的事**｜誰 主 session、美術統籌", "- ⬜ **自己留的**｜誰 總 session（自己做：翊文說的）｜到期 02-08｜", "- ⬜ **等人決定**｜誰 翊文決定、數值平衡做", "- ⬜ **沒寫誰欄**：等決定｜等翊文決定", "- ⏳ **等時間**｜誰 測試", "- ⬜ **整理的** `x`｜誰 整理、測試 session"].join("\n");
 T("可以派的：照「誰」分；小項跟大項；等翊文、⏳ 不算", () => {
@@ -55,5 +55,34 @@ T("可以派的：總 session、整理另外列；30 分鐘沒動的才標；掃
 T("可以派的：人多事多也不超過 12 行，每行 40 字", () => {
   const { todoText } = require("../../tools/dev/team.cjs"), many = Array.from({ length: 30 }, (_, i) => ({ title: "很長的標題".repeat(12), who: [i < 15 ? "組" + i : "總 session"] })), L = todoText(many, [], [], NOW).split("\n");
   assert.ok(L.length <= 12, L.length + " 行"); assert.ok(L.every(x => [...x].length <= 40)); assert.ok(L.some(x => /還有：組/.test(x)) && L.some(x => /還有 \d+ 件/.test(x)));
+});
+T("Issue 狀態：照進度往前標，不往回、不碰 Draft 和 Not planned，外人的有人接才標，沒變不送", () => {
+  const { statusPlan, syncStatus } = require("../../tools/dev/team.cjs"), one = (n, status, login = "WilliamSnail") => ({ n, status, login, labels: [], node: "N" + n });
+  const lines = ["- 🔶 修（Issue 1）｜誰 測試", "- ⬜ 修（Issue 2）｜誰 測試", "- ⬜ 修（Issue 3）｜等翊文決定", "- ⬜ 修（Issue 8）｜誰 測試"];
+  const pulls = [{ title: "修好", body: "Issue 4", draft: false, login: "yuga-f-f-ds" }, { title: "［還在做］改", body: "說明\nIssue：5", draft: false, login: "WilliamSnail" }, { title: "Issue 7", body: "", draft: false, login: "stranger" }];
+  const issues = [one(1, "Backlog"), one(2, "Backlog"), one(3, "Backlog"), one(4, "In progress"), one(5, "In review"), one(6, ""), one(7, "Backlog"), one(8, "Draft"), one(1, "Not planned"), one(2, "Todo", "stranger")];
+  assert.deepStrictEqual(statusPlan(issues, { lines, pulls }).map(c => c.n + ">" + c.to), ["1>In progress", "2>Todo", "4>In review"]);
+  assert.strictEqual(statusPlan([one(9, "Backlog", "stranger")], { lines: [], pulls: [{ title: "Issue 9", body: "", login: "WilliamSnail" }] }).length, 0, "外人的沒人接不標");
+  const sent = [], call = a => { sent.push(a); return { out: JSON.stringify({ data: { repository: { planningStatuses: { nodes: [{ id: "S1", name: "Todo" }] } } } }) }; };
+  assert.strictEqual(syncStatus([one(2, "Todo")], { lines, pulls }, true, call), ""); assert.strictEqual(sent.length, 0, "沒變不送");
+  assert.match(syncStatus([one(2, "Backlog")], { lines, pulls }, false, call), /還沒改[^]*Issue 2：Backlog → Todo/); assert.strictEqual(sent.length, 0);
+  assert.match(syncStatus([one(2, "Backlog")], { lines, pulls }, true, call), /標好了/); assert.ok(sent[1].includes("i=N2") && sent[1].includes("s=S1"));
+  assert.match(syncStatus([one(2, "Backlog")], { lines, pulls }, true, () => { throw new Error("擋掉"); }), /^提醒：Issue 狀態沒標成/);
+});
+T("順口提到不算：PR 要標題、單獨一行或 fixes；路線圖只看開頭", () => {
+  const { statusPlan, claimed } = require("../../tools/dev/team.cjs"), is = { n: 22, status: "Backlog", login: "WilliamSnail", labels: [], node: "N" };
+  const to = (lines, body, title = "改") => statusPlan([is], { lines, pulls: [{ title, body, draft: false, login: "WilliamSnail" }] }).map(c => c.to)[0];
+  for (const b of ["現在預覽只有一張：Issue 22 Backlog → In progress。", "舉例：`Issue：22`", "<!-- Issue：22 -->", "Issue：220", "fixes #221"]) assert.strictEqual(to([], b), undefined, b);
+  for (const b of ["Issue：22", "- Issue: #5、22", "Closes #22"]) assert.strictEqual(to([], b), "In review", b);
+  assert.strictEqual(to([], "", "修好（Issue 22）"), "In review");
+  assert.strictEqual(to(["- ⬜ **別的事**（翊文 12-24）：跟 Issue 22 有關｜誰 測試"], ""), undefined); assert.strictEqual(to(["- ⬜ **這件事**（Issue 22；翊文「好」）｜誰 測試"], ""), "Todo");
+  assert.ok(!claimed(22, "- ⬜ **別的**：順便看 Issue 22") && claimed(22, "- ⬜ **修**｜Issue 22"));
+});
+T("做好了還沒回覆：路線圖那行刪掉、沒人回才列；--reply 只留言不關", () => {
+  const { doneUnreplied, reply } = require("../../tools/dev/team.cjs"), l = [1, 2, 3, 4].map(n => ({ n }));
+  assert.deepStrictEqual(doneUnreplied(l, "- 🔶 Issue 1", n => (n === 4 ? "" : "2026-12-24T00:00:00Z"), n => n === 3), [2]);
+  const calls = [];
+  assert.throws(() => reply(["--reply", "2", "好"], a => calls.push(a)), /總 session/); assert.strictEqual(calls.length, 0);
+  reply(["--reply", "2", "改好了，PR 12，已經上線。"], a => calls.push(a[2])); assert.deepStrictEqual(calls, ["repos/WilliamSnail/MuseumWebGame/issues/2/comments"]);
 });
 console.log(`兩個人一起做：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
