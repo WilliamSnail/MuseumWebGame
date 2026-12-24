@@ -152,6 +152,8 @@ body[data-screen="gallery"]:has(.gw-hol) .focus-layer { --wall: #4a2a1c; }
 
 /* 出價框：上下小箭頭收掉、兩邊留白少一點，十億的數字才放得下 */
 .gw-auc .gal-bid .gal-in { padding-inline: 6px; appearance: textfield; } .gw-auc .gal-bid .gal-in::-webkit-inner-spin-button { display: none; }
+/* 小手機（360）：框和鈕留在同一排 */
+@media (max-width: 599px) { .gw-auc .gal-bid .gal-in { flex-basis: 80px; width: 80px; padding-inline: 5px; } .gw-auc .gal-bid .gal-btn { padding-inline: 8px; } }
 
 /* ---------- 拍賣，矮的電腦視窗和平板橫拿（12-24）：一幅一列，左邊畫、中間資料、右邊出價。
    大：畫名、出價框、出價鈕｜中：底價、收標時間、幾個人出過價｜小：拍我的畫、收標結果 ---------- */
