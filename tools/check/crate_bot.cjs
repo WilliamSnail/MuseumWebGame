@@ -1,5 +1,6 @@
 // 地下收藏庫（單人）的自動玩家：只透過畫面上的隊員卡、點格子、動作鈕、結束回合玩。要先開 dev server。
 //   node tools/check/crate_bot.cjs --port 5173 [--ways push,find,talk] [--times 3] [--flat] [--size 375x740] [--out 資料夾]
+//     [--scene r-1a,b3-long | all]  不寫＝B1 那一場；all＝常設場景（shared/cellar/scene_pool.js）全部。跑壞的最後列出來、回傳 1
 // 每場印出：按了幾下、哪個動作按幾次、卡住幾次、回合、輸贏、理智、血。兩個人以上的用 crate_party.cjs。
 const fs = require("fs"), path = require("path"), os = require("os");
 const { open, sleep } = require("./crate_check.cjs");
@@ -15,7 +16,8 @@ const B=()=>window.__board,S=()=>B().s,over=()=>!!$('.crate-card')&&!$('.crate-v
 const idle=async()=>{for(let i=0;i<150&&B()&&B().busy;i++)await w(100);if(B()&&B().busy)st.stuck++};
 const click=async el=>{el.click();st.clicks++;await w(60);await idle()};
 const get=id=>S().units.find(u=>u.id===id&&!u.gone);
-const boss=()=>S().units.find(u=>u.id==='boss');
+// 這場要打的那隻：照規則自己的算法（bdMain：順便多出來的、牠生出來的不算），怪叫什麼名字都找得到
+const main=()=>R.bdMain(S()),boss=()=>main().find(f=>!f.gone&&!f.quiet)||main().find(f=>!f.gone)||main()[0];
 const cards=()=>[...document.querySelectorAll('.crate-mate')];
 const select=async id=>{const ids=R.bdUs(S()).map(u=>u.id);const c=cards()[ids.indexOf(id)];if(c)await click(c)};
 const walk=async(id,score)=>{const u=get(id);if(!u||over())return;if(S().mode==='turn'&&u.moved)return;const D=R.bdDanger(S()),cells=R.bdReach(S(),u).concat([{x:u.x,y:u.y,c:0}]);
@@ -25,11 +27,13 @@ const press=async k=>{const b=document.querySelector('.crate-acts button.k-'+k+'
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 for(let i=0;i<60&&!over();i++){
  await idle();if(over())break;const turn=S().mode==='turn';if(turn)st.rounds=S().round;
- const need=(S().ways.find(w=>w.kind==='find')||{}).need,tag=S().things.find(t=>t.id===need),crates=R.bdFoes(S()).filter(f=>f.minion||f.id!=='boss');
+ // 過了但這一場要走去某樣東西才算完（goalAt）
+ if(S().settled&&S().goalAt){const g=S().things.find(t=>t.id===S().goalAt);await select('you');await walk('you',q=>Math.abs(dist(q,g)-1)*10);await press('see');continue}
+ const need=(S().ways.find(w=>w.kind==='find')||{}).need,tag=S().things.find(t=>t.id===need),crates=R.bdFoes(S()).filter(f=>f.minion||f.id!==boss().id);
  for(const id of R.bdUs(S()).map(u=>u.id)){if(over())break;let u=get(id);if(!u||u.down)continue;await select(id);const b=boss();if(!b||b.quiet)break;
   let target=b,want=1;
   if(way==='push'&&id==='you'){want=3}
-  if(way==='find'){const holder=tag&&tag.held;if(!holder){if(id==='p1'){target=tag;want=0}else{want=3}}else if(holder!==id){want=crates.length&&id!=='you'?1:3;if(crates[0]&&id!=='you')target=crates[0]}}
+  if(way==='find'&&tag){const holder=tag&&tag.held;if(!holder){if(id==='p1'){target=tag;want=0}else{want=3}}else if(holder!==id){want=crates.length&&id!=='you'?1:3;if(crates[0]&&id!=='you')target=crates[0]}}
   if(way==='talk'){if(id==='you'){want=b.known?2:3}else if(crates[0]){target=crates[0]}else want=2}
   await walk(id,q=>Math.abs(dist(q,target)-want)*10);u=get(id);if(!u||over())continue;
   await press('help');
@@ -44,18 +48,21 @@ for(let i=0;i<60&&!over();i++){
 }
 await w(600);st.over=S().over;st.how=S().how;st.round=S().round;st.san=S().players[0].san;st.hp=R.bdUs(S()).map(u=>u.hp+(u.down?'倒':''));st.bossHp=boss()&&boss().hp;st.title=$('.crate-card h2')&&$('.crate-card h2').textContent;return st};`;
 (async () => {
-  for (const way of WAYS.split(",")) for (let g = 0; g < TIMES; g++) {
-    let B;
+  const want = val("--scene", "board"), scenes = want === "all" ? Object.keys((await import("../../shared/cellar/scene_pool.js")).SCENE_POOL) : want.split(","), bad = [];
+  for (const scene of scenes) for (const way of WAYS.split(",")) for (let g = 0; g < TIMES; g++) {
+    let B; const tag = `${scene} ${way}`;
     try {
-      B = await open(`http://localhost:${PORT}/?x=1${flat ? "&flat=1" : ""}#crate:board`, W, H);
+      B = await open(`http://localhost:${PORT}/?x=1${flat ? "&flat=1" : ""}#crate:${scene}`, W, H);
       if (!(await B.until("window.__board && !__board.busy", 30000))) throw new Error("進不了場景 " + B.errs[0]);
       await B.run("document.body.classList.add('orient-skip')"); await sleep(300);
       await B.run(BOT + "1");
       const r = await B.run(`__bot('${way}').catch(e=>({err:String(e&&e.stack||e)}))`);
-      await B.shot(path.join(OUT, `bot_${W}_${way}${g}${flat}.png`));
-      console.log(`${W}x${H}`, flat || "3d", JSON.stringify(r), B.errs.length ? "錯誤:" + B.errs[0].slice(0, 200) : "");
-    } catch (e) { console.log(way, "壞了", e.message.slice(0, 300)); }
+      await B.shot(path.join(OUT, `bot_${W}_${scene}_${way}${g}${flat}.png`));
+      if (!r || r.err || !r.over) bad.push(`${tag}：${(r && r.err) || "走了 60 步還沒結束"}`); else if (B.errs.length) bad.push(`${tag}：${B.errs[0].slice(0, 120)}`);
+      console.log(tag, `${W}x${H}`, flat || "3d", JSON.stringify(r), B.errs.length ? "錯誤:" + B.errs[0].slice(0, 200) : "");
+    } catch (e) { bad.push(`${tag}：${e.message.slice(0, 120)}`); console.log(tag, "壞了", e.message.slice(0, 300)); }
     finally { if (B) B.close(); await sleep(500); }
   }
-  process.exit(0);
+  console.log(bad.length ? `✗ ${bad.length} 場跑壞：\n` + bad.join("\n") : `✓ ${scenes.length} 個場景都跑完`);
+  process.exit(bad.length ? 1 : 0);
 })();
