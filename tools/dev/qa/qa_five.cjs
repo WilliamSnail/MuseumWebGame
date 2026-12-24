@@ -1,8 +1,9 @@
 // QA：前一天開始、過了早上五點才結束的（12-25）。時間用假時鐘撥，伺服器的程式在這個行程裡直接叫，資料寫在模擬器。
+// 雲端：npm run cloud -- mid --screens 過五點伺服器　　本機：
 //   npm run local -- --set 8 --port 5398（放背景）→ npm run qa:run -- --set 8 tools/dev/qa/qa_five.cjs
 // 新的一種寫成 CASES 的一格：前一天 04:50 做一半，撥到 05:10 再做完，看有沒有少拿、有沒有卡住、會不會拿兩次。
 const assert = require("assert");
-const D1 = "2026-12-09", D2 = "2026-12-10", D3 = "2026-12-11"; // 星期三、四、五：只看換日，不混到換週
+const D1 = "2027-01-06", D2 = "2027-01-07", D3 = "2027-01-08"; // 星期三、四、五：只看換日，不混到換週。要在 NUM.story.pts.chipFrom 之後
 const ok = (r, what) => { assert.ok(r && r.ok !== false && !r.error, what + "：" + JSON.stringify(r && (r.reason || r.error))); return r; };
 const house = async (q, fields) => { const ref = q.db.doc("casinoHouse/main"), h = JSON.parse((await ref.get()).data().data); if (fields) { Object.assign(h, fields); await ref.update({ data: JSON.stringify(h) }); } return h; };
 
@@ -33,7 +34,7 @@ const CASES = {
 };
 
 module.exports = async q => {
-  let bad = 0;
+  let bad = 0; const t0 = performance.now(); // 不用 Date.now()：裡面撥了假時鐘
   for (const [name, run] of Object.entries(CASES)) { const me = "五點" + name; await q.users(me, { chips: 5000000 }); try { await run(q, me); console.log(`✓ ${name}`); } catch (e) { bad++; console.log(`✗ ${name}：${e.message}`); } }
-  console.log(bad ? `有 ${bad} 種不對` : `${Object.keys(CASES).length} 種都對`); if (bad) process.exit(1);
+  console.log(bad ? `有 ${bad} 種不對` : `✓ 過五點伺服器：${Object.keys(CASES).length} 種都對（${Math.round((performance.now() - t0) / 1000)} 秒）`); if (bad) process.exit(1);
 };
