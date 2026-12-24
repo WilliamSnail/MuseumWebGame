@@ -11,6 +11,7 @@ import { cellarFxShort, cellarPartFx } from "../../../../shared/core/systems.js"
 import { ART } from "../../core/art.js";
 import { ADDONS, P, RCOLOR, SCREENS, costText, freshMark, freshTag, frogHTML, inspHave, persist, placeTarget, quirkMakeBox, rdot, showEvents, updateStatus } from "../../core/ui_core.js";
 import { $, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../../core/ui_dom.js";
+import { armTwice } from "../../core/ui_twice.js";
 import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
 import { enliven } from "../ui_curio.js";
@@ -137,7 +138,8 @@ SCREENS.workshop = (root, params) => {
     if (hm) card.append(h("i", { class: "wb-left" + (left ? "" : " out") }, hatMatShort(hm))); // 剩幾份貼在角上，不用點也看得到
     if (cat === "帽子" && name === (look || pick.帽子)) card.classList.add("look");
     freshMark(card, isFresh(P, "workshop", FRESH_KEY.opt(cat, name))); // 新解開的選項、剛能解鎖的選項：卡片角上「新」（11-08）
-    let armed = false;
+    const arm = on => { card.classList.toggle("armed", on); card.querySelector(".wb-need > span:last-child").textContent = on ? `再按一次：花 ${st.cost} 靈感` : `花 ${st.cost} 靈感解鎖`; }; // 壹檢查略過：舊的字原樣搬來
+    const twice = armTwice(card, { ms: 3000, on: () => arm(true), off: () => arm(false) }); // 變回來只換字，不能整排重畫：改按別張的時候，正在按的那張會被換掉
     const activate = () => {
       if (cat === "帽子" && !open) { snd("click"); showHat(name); return; } // 鎖著的帽子：先看說明，解鎖的鈕在說明裡
       if (open) {
@@ -147,14 +149,13 @@ SCREENS.workshop = (root, params) => {
         select(cat, name);
       } else if (st.state === "buy") {
         if (!st.ok) { snd("error"); note(`靈感不夠：解鎖要 ${st.cost}，你有 ${P.insp}`, "bad"); return; }
-        if (!armed) { armed = true; card.classList.add("armed"); card.querySelector(".wb-need > span:last-child").textContent = `再按一次：花 ${st.cost} 靈感`; later(() => { if (armed) { armed = false; drawCards(); } }, 3000); return; } // 壹檢查略過：舊的字原樣搬來
+        if (!twice.press()) return;
         const r = doUnlock(P, cat, name);
         if (!r.ok) { note(r.reason, "bad"); return; }
         snd("unlock");
         const ev = r.events[0];
         FX.floatText(card, `${num(ev.from)} → ${num(ev.to)}`, "good");
         if (!rolledTab) pick[cat] = name;
-        armed = false;
         drawAll("jump");
         const pn = $(".wb-poss b", foot); if (pn) { pn.textContent = num(ev.from); FX.countTo(pn, ev.to); }
         showEvents(r.events.slice(1));
