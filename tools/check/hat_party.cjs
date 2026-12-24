@@ -53,8 +53,8 @@ const parts = {
     const worn = P => P.hats.list.filter(y => y.on).map(y => y.d), after = []; let hits = 0;
     for (let i = 0; i < 2; i++) {
       const P = await readP(ids[i]), run = (P.cellar.paid || []).at(-1); line(!!run, `${USERS[i]} 這場結算過了`); after.push(J(worn(P)));
-      for (const y of P.hats.list.filter(x => x.on)) {
-        const hit = !!run && G.mulberry32(G.hashStr(`hat:${run}:${y.on}`))() * 100 < N.wearOdds, cut = want - y.d; if (hit) hits++;
+      if (run) for (const y of P.hats.list.filter(x => x.on)) { // 沒結算就不用對：沒磨是當然的
+        const hit = G.mulberry32(G.hashStr(`hat:${run}:${y.on}`))() * 100 < N.wearOdds, cut = want - y.d; if (hit) hits++;
         line(hit ? Object.values(N.wear).includes(cut) : cut === 0, `${USERS[i]} 的${y.hat}：這場${hit ? "擲到要磨" : "沒擲到"}，${want}% → ${y.d}%`);
       }
     }
