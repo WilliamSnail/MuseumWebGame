@@ -16,6 +16,7 @@
 // ================================================================
 import { canGive, giftCount, SOCIAL } from "../../../shared/social/gifts.js";
 import { FAILED, ROLLED, describePepe, fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
+import { madeHas } from "../../../shared/core/logic_base.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, go, holdItem, itemHTML, rdot, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
@@ -129,7 +130,7 @@ export function openGift(friend) {
     const can = sel && canGive(P, sel);
     if (!can || !can.ok) { sel = null; return [h("p", { class: "gf-hint" }, sent ? `寄出去了：${sent}。還要再送的話，再選壹隻。` : "先選壹隻。")]; }
     const lines = [];
-    if (can.last) lines.push("這是你最後壹隻：送出去之後，你的收藏和圖鑑就沒有牠了。");
+    if (can.last) lines.push(sel.kind === "pepe" ? `這是你最後壹隻：送出去之後，收藏裡就沒有牠了。${madeHas(P, sel.key) ? "圖鑑那壹格繼續亮著。" : ""}` : "這是你最後壹隻：送出去之後，你的收藏和圖鑑就沒有牠了。");
     if (can.perfect) lines.push("牠是完美作品：完美會跟著送出去。");
     else if (sel.kind === "pepe" && P.pepes[sel.key] && P.pepes[sel.key].perfect) lines.push("你有好幾隻：送出去的是普通的那隻，完美的留在你這裡。");
     // 11-14：送之前看得到這隻在地下的數值（強度、帽子姿勢的效果；失敗作不能下地下就不放）。矮的、窄的畫面先收著，格子才有地方

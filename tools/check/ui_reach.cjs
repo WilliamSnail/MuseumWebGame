@@ -43,10 +43,11 @@ const EXTRA = [
   { id: "crate", as: "crate+找人", js: tap(".crate-ask") }, { id: "crate", as: "crate+規矩", js: tap(".crate-rules") }, { id: "crate", as: "crate+號碼機", js: tap(".crate-npc") },
   { id: "crate:board", as: "crate:board+換壹隻", js: "(b => b && b.click())([...document.querySelectorAll('.crate-team button, .crate-hand button, .crate-unit')][1])" },
 ];
+const ASKED = new Set(EXTRA.filter(s => s.named).map(s => s.as || s.id)); // 這裡寫了點名才量，版面檢查那份同名的就不要（12-24：地下的帽子八種兩邊都有，每次都量兩遍，白花 17 分鐘）
 // 同一頁量兩次的不量：量到的按鈕、抓到的問題十五種大小完全一樣，右邊那個還多一條檢查（12-24 全部量過一次，reach_same.cjs）
 // 可以刪、這次沒刪的（後面那個是再多按一步，刪了會少量「還沒按」的樣子）：casino:拚經濟、casino:我的、casino:餐車+按了買、casino:同桌+結果、workshop。真的又滿了從這裡開始看
 const SAME = { hall: "hall+名牌", "hall:theme": "hall:theme+名牌", "hall:friend": "hall:friend+名牌", "gallery:auction": "gallery:auction+被超過", "lobby:petask": "lobby:petask+鍵盤" };
-const SCREENS = U.SCREENS.filter(s => !s.needLogin && !/^(vote:|pass:vote|today:vote|lobby:vote|casino:德州)/.test(s.id)).concat(EXTRA, require("./ui_states.cjs").STATES).filter(s => !SAME[s.as || s.id + (s.q ? "?" + s.q : "")]); // 玩到一半的畫面在 ui_states.cjs
+const SCREENS = U.SCREENS.filter(s => !s.needLogin && !ASKED.has(s.id) && !/^(vote:|pass:vote|today:vote|lobby:vote|casino:德州)/.test(s.id)).concat(EXTRA, require("./ui_states.cjs").STATES).filter(s => !SAME[s.as || s.id + (s.q ? "?" + s.q : "")]); // 玩到一半的畫面在 ui_states.cjs
 const keyOf = s => s.as || s.id + (s.q ? "?" + s.q : "");
 
 // 在頁面裡跑：回 { hit, part, lost, tiny, nest, hscroll, n }

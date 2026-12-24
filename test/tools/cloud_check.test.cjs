@@ -5,6 +5,7 @@ const { plan, deal, sum, limit, listOf, minutes, LONG, TOP } = require("../../to
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
 assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R.keyOf).sort(), "點擊檢查的每種樣子都有分到，而且只分到一次");
+{ const all = got(plan("reach")), l = R.SCREENS.filter(s => !s.named).map(R.keyOf); assert.strictEqual(new Set(l).size, l.length, "同一種樣子不要排兩次：會量兩遍，分台只算一遍，那台就超過時間"); assert.deepStrictEqual(R.SCREENS.filter(s => s.named).map(R.keyOf).filter(k => all.includes(k)), [], "寫了點名才量的，全部跑的時候不要量"); }
 { const N = R.SCREENS.filter(s => s.named).map(R.keyOf); if (N.length) assert.deepStrictEqual(got(plan("reach", N.join(","))), N.slice().sort(), "點名才量的（還沒打開的畫面），點名就量得到"); }
 { // 帽子打開那天會忘記拿掉 named：總開關打開了，畫面清單裡就不准還有帽子的 named（12-24）
   const left = (open, l) => (open ? l.filter(x => x.named && /:hat|:worn/.test(x.id)).map(R.keyOf) : []), { NUM } = require("../../shared/core/config.js");
