@@ -121,12 +121,12 @@ export const art = onCall(async req => {
 //  casinoAuction/main（data：JSON 字串，只有 Functions 碰得到；舊封閉場的出價瀏覽器永遠讀不到）
 //  art  act "auctions"（看：開放中的拍賣、最近收標的得標價、我的出價）、"bid"（d.id、d.amt：公開喊價喊壹口；舊場是出價或加價）、
 //       "list"（d.id 畫的 id、d.reserve 底價：把自己的畫拿去拍）、"cancel"（d.id 拍賣 id：沒人出價才能取消）
-//  每個動作都先「摸壹下」拍賣（auctionTouch）：補開館方的拍賣、收掉時間到了的。沒有人在線的時候不會收，下次有人摸到才收（lazy），另外每小時有排程摸壹次。
+//  每個動作都先「摸壹下」拍賣（auctionTouch）：補開館方的拍賣、旅客拿畫出來拍（壹天壹次）、收掉時間到了的。沒有人在線的時候不會收，下次有人摸到才收（lazy），另外每小時有排程摸壹次。
 //  收標壹場壹個交易：拍賣文件、所有出價人的錢包、得標人和賣家的存檔、莊家一起寫，所以重跑不會付兩次。
 // ================================================================
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FieldValue } from "firebase-admin/firestore";
-import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucNpcCry, casAucNpcMay, casAucOpenHouse, casAucOutLine, casAucPeople, casAucSettle, casAucView, casAucWallet, CAS_AUC } from "../shared/casino/auction.js";
+import { casAucMails, casAucBid, casAucCancel, casAucDocFix, casAucDue, casAucList, casAucNpcCry, casAucNpcMay, casAucOpenHouse, casAucOpenNpc, casAucOutLine, casAucPeople, casAucSettle, casAucView, casAucWallet, CAS_AUC } from "../shared/casino/auction.js";
 import { inbox, rtdb } from "../coop/party.js";
 import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { worldTick } from "../world/core.js";
@@ -168,10 +168,12 @@ async function settleOne(id, t, day) {
       const ss = rest[people.length + i];
       if (ss.exists) { saveSnaps[u] = ss; S[u] = parse(ss); const P = profileOf(S[u]); if (P) saves[u] = P; }
     });
-    const r = casAucSettle(doc, id, { house, wallets, saves, day, nowMs: t, npcList: NPC_LIST, secret: await twSecret(), econ: casEconActive(ECON_EVENTS, day) });
+    const book = casArtBookFix(parse(bs)), npcLot = a.kind === "npc";
+    const r = casAucSettle(doc, id, { house, wallets, saves, day, nowMs: t, npcList: NPC_LIST, secret: await twSecret(), econ: casEconActive(ECON_EVENTS, day), book });
     if (!r.ok) return null;
-    if (r.sold) { // 名冊：誰拿到、多少錢。館友的暱稱從 members 拿（讀要在寫之前）
-      const ms = r.winner ? await tx.get(db().doc(`members/${r.winner}`)) : null, book = casArtBookFix(parse(bs));
+    if (npcLot) put(tx, db().doc(BOOK_PATH), book); // 旅客的畫：賣掉、流標都在 casAucSettle 裡記好了
+    else if (r.sold) { // 名冊：誰拿到、多少錢。館友的暱稱從 members 拿（讀要在寫之前）
+      const ms = r.winner ? await tx.get(db().doc(`members/${r.winner}`)) : null;
       casArtBookAdd(book, a.work, r.npc ? { day, how: "npc", name: r.npc, npcId: r.npcId, from: a.seller, amt: r.price } : { day, how: "auction", uid: r.winner, name: ms && ms.exists ? ms.data().nick : "", from: a.seller, amt: r.price });
       put(tx, db().doc(BOOK_PATH), book);
     }
@@ -203,7 +205,9 @@ async function npcCryTouch(seen, t, day) {
   const secret = await twSecret(), ctx = { npcList: NPC_LIST, secret, econ: casEconActive(ECON_EVENTS, day), day, nowMs: t };
   if (!seen.open.some(a => casAucNpcMay(a, ctx))) return false;
   const blank = () => ({ chips: 0, auc: { bids: {}, notes: [] } });
-  const probe = casAucDocFix(JSON.parse(JSON.stringify(seen))), ph = casHouseFix(parse(await houseRef().get()), day).house;
+  const [h0, b0] = await Promise.all([houseRef().get(), db().doc(BOOK_PATH).get()]);
+  const probe = casAucDocFix(JSON.parse(JSON.stringify(seen))), ph = casHouseFix(parse(h0), day).house;
+  ctx.book = casArtBookFix(parse(b0)); // 看他手上有幾幅（只讀）
   const ids = probe.open.filter(a => casAucNpcCry(probe, a, ph, ctx, blank())).map(a => a.id);
   if (!ids.length) return false;
   const told = await db().runTransaction(async tx => {
@@ -229,9 +233,25 @@ async function npcCryTouch(seen, t, day) {
   return true;
 }
 
-// 摸壹下：補開館方的拍賣、收時間到的。回傳目前的拍賣文件（只讀用）
+// 旅客把手上的畫拿出來拍：壹天看壹次（拍賣、莊家、名冊同壹個交易）。回傳有沒有新的場
+async function npcOfferTouch(seen, t, day) {
+  if (seen.offerDay === day) return false;
+  return db().runTransaction(async tx => {
+    const [as, hs, bs] = await Promise.all([tx.get(aucRef()), tx.get(houseRef()), tx.get(db().doc(BOOK_PATH))]);
+    const doc = casAucDocFix(parse(as));
+    if (!hs.exists || doc.offerDay === day) return false;
+    const house = casHouseFix(parse(hs), day).house, book = casArtBookFix(parse(bs));
+    const n = casAucOpenNpc(doc, house, book, shelfWorksAll(day), day, t, NPC_LIST);
+    put(tx, aucRef(), doc); put(tx, houseRef(), house);
+    if (n) put(tx, db().doc(BOOK_PATH), book);
+    return n > 0;
+  });
+}
+
+// 摸壹下：補開館方的拍賣、旅客拿畫出來拍、收時間到的。回傳目前的拍賣文件（只讀用）
 export async function auctionTouch() {
   const t = now(), day = taipeiDay(t);
+  casArtSecret(await twSecret()); // 這裡和收標都會算畫的現價，要跟買賣同壹個祕密
   let doc = casAucDocFix(parse(await aucRef().get()));
   if (needOpen(doc, t, day)) {
     await db().runTransaction(async tx => {
@@ -242,6 +262,7 @@ export async function auctionTouch() {
     doc = casAucDocFix(parse(await aucRef().get()));
   }
   let moved = false;
+  try { if (await npcOfferTouch(doc, t, day)) { moved = true; doc = casAucDocFix(parse(await aucRef().get())); } } catch (e) { console.error("拍賣：旅客拿畫出來拍失敗", e && e.message); }
   try { if (await npcCryTouch(doc, t, day)) { moved = true; doc = casAucDocFix(parse(await aucRef().get())); } } catch (e) { console.error("拍賣：旅客喊價失敗", e && e.message); }
   const due = casAucDue(doc, t);
   for (const id of due) { try { if (await settleOne(id, t, day)) moved = true; } catch (e) { console.error("拍賣：收標失敗", id, e && e.message); } }
@@ -252,6 +273,7 @@ export async function auctionTouch() {
 // 出價、拿去拍、取消：壹個交易（拍賣文件、錢包、存檔、莊家）
 async function auctionOp(me, d) {
   const op = String(d.act), t = now(), day = taipeiDay(t), secret = await twSecret();
+  casArtSecret(secret); // 底價範圍照現價算
   const id = String(d.id || "");
   const out = await db().runTransaction(async tx => {
     const [as, ws, ss, hs, bs] = await Promise.all([tx.get(aucRef()), tx.get(walletRef(me.uid)), tx.get(saveRef(me.uid)), tx.get(houseRef()), tx.get(db().doc(BOOK_PATH))]);
@@ -260,7 +282,7 @@ async function auctionOp(me, d) {
     if (op === "bid") { // 公開喊價：被超過的那位要馬上退錢，先把他的錢包讀進來（讀要在寫之前）
       const a = doc.open.find(x => x.id === String(d.id || "")), u = a && a.top && a.top.u && a.top.u !== me.uid ? a.top.u : null;
       if (u) { const s = await tx.get(walletRef(u)); if (s.exists) { prevUid = u; prevW = casWalletFix(parse(s), day); } }
-      r = casAucBid(doc, w, P, me.uid, String(d.id || ""), d.amt, day, t, { name: me.nick, prevWallet: prevW, npcList: NPC_LIST, secret, house, econ: casEconActive(ECON_EVENTS, day) });
+      r = casAucBid(doc, w, P, me.uid, String(d.id || ""), d.amt, day, t, { name: me.nick, prevWallet: prevW, npcList: NPC_LIST, secret, house, econ: casEconActive(ECON_EVENTS, day), book: casArtBookFix(parse(bs)) });
     }
     else if (op === "list") r = !casArtBookMay(casArtBookFix(parse(bs)), me.uid, workOf(id), day) ? bad(CAS_ART.notOnBook) : casAucList(doc, w, P, me.uid, house, String(d.id || ""), d.reserve, day, t, me.nick);
     else if (op === "cancel") r = casAucCancel(doc, P, me.uid, String(d.id || ""));
@@ -285,6 +307,7 @@ async function auctionOp(me, d) {
 }
 
 export const auctionTick = onSchedule({ schedule: "5 * * * *", timeZone: "Asia/Taipei", retryCount: 0, timeoutSeconds: 120 }, async () => {
+  await npcShelfSafe(); // 沒有人進館的日子，旅客也照樣來帶架上到期的畫
   await auctionTouch();
   try { await worldTick(); } catch (e) { console.error("世界經濟：換日紀錄失敗", e && e.message); } // 世界文件（W2，決定 0086）：每小時看一次，換日第一次才寫；失敗不影響拍賣（排程只有 3 個，併在這裡）
 });
