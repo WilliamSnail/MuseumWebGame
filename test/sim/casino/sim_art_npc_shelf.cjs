@@ -53,3 +53,24 @@ for (const raise of [false, true]) for (const take of [0, 1, 2, 3]) {
   console.log(`${raise ? "調高" : "不調"}｜${take}｜${r.npc}（${r.rare}）｜${r.stored}｜${yi(r.paid)}${extra}`);
 }
 if (LED) console.log("（各塊現在的錢沒算一年的成長和發薪，是偏悲觀的看法）");
+
+// ---- 旅客多久拿出來賣（翊文 12-24：「之後會拿來賣嗎」） ----
+// 規則：旅客手上拿滿 HOLD 天的畫，全館每天拿 1 幅出來拍（放最久的先），拍 3 天；館友買走的機會 q，沒人買就回到旅客手上排隊。
+// 帶走用「調高、一天 2 幅」的結果。
+console.log("\n拿出來拍（全館一天 1 幅）｜拿滿幾天 館友買走機會｜一年拿出來幾次｜平均同時掛著幾幅｜一年買回幾幅｜一位旅客幾天拍一次｜年底旅客手上");
+{
+  const inPerDay = run(2, true).npc / DAYS;
+  for (const hold of [14, 28]) for (const q of [0.1, 0.3]) {
+    const rnd = G.mulberry32(G.hashStr(`resell|${hold}|${q}`));
+    let held = [], open = [], listed = 0, back = 0, openSum = 0, acc = 0;
+    for (let i = 0; i < DAYS; i++) {
+      for (acc += inPerDay; acc >= 1; acc--) held.push(i);
+      for (const a of open.filter(x => x.end <= i)) { if (rnd() < q) back++; else held.push(a.got); }
+      open = open.filter(x => x.end > i);
+      held.sort((a, b) => a - b);
+      if (held.length && i - held[0] >= hold) { open.push({ end: i + 3, got: i }); held.shift(); listed++; }
+      openSum += open.length;
+    }
+    console.log(`　｜${hold} ${q}｜${listed}｜${(openSum / DAYS).toFixed(1)}｜${back}｜${(NPCS.length / (listed / DAYS)).toFixed(0)}｜${held.length + open.length}`);
+  }
+}

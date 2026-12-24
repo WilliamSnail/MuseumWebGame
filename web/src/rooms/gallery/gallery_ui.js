@@ -99,14 +99,14 @@ function collectWall() {
   const D = artShelf(), mine = D.mine, pick = mine.find(x => x.id === UI.params.pick) || mine[0];
   const wallEl = wall({ kind: "collect", tag: "我的收藏", title: mine.length ? `${mine.length} 幅畫` : "還沒有畫", intro: D.say || (mine.length ? "" : D.wait || "在今日特展或拍賣買下的畫，會掛在這面牆上。"),
     facts: [`還可以掛 ${Math.max(0, D.max - mine.length)} 幅`, mine.length ? `現價共 ${D.sum}` : null].filter(Boolean), how: { title: "怎麼運作", lines: D.rules.map(t => h("p", null, t)) },
-    items: mine.map(x => { const el = piece({ pic: "w:" + x.id, cls: "st-frame fr-" + tierFrame(x.tierName), html: ART_HOOKS.art(x.id) || "", title: h("span", { class: "ex-title" }, x.title || x.id), label: x.title, meta: [h("span", { class: "ex-insp out" }, x.lock ? "拍賣中" : `現價 ${x.now}`)], onClick: () => { UI.params.pick = x.id; D.redraw(); } }); el.classList.toggle("on", x === pick); return { el }; }),
+    items: mine.map(x => { const el = piece({ pic: "w:" + x.id, cls: "st-frame fr-" + tierFrame(x.tierName), html: ART_HOOKS.art(x.id) || "", title: h("span", { class: "ex-title" }, x.title || x.id), label: x.title, meta: [h("span", { class: "ex-insp out" }, x.lock ? "拍賣中" : `現價 ${x.now}`), x.copyText ? h("span", { class: "ex-insp out" }, x.copyText) : null], onClick: () => { UI.params.pick = x.id; D.redraw(); } }); el.classList.toggle("on", x === pick); return { el }; }),
     bar: pick ? h("div", { class: "gw-bar" }, h("div", { class: "gw-bar-t" }, h("b", null, pick.title || pick.id), h("span", null, `${pick.tierName}，買進 ${pick.was}，現價 ${pick.now}`), h("small", null, pick.hint || pick.be)), D.acts(pick)) : null,
     pane: mine.length || D.wait ? null : h("div", { class: "gw-none" }, h("i", { class: "gw-none-f", "aria-hidden": "true" }), btn("去看今日特展", () => go("gallery", { tab: "show" }, { action: false }), "primary"), btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }))) });
   return wallEl;
 }
 function auctionWall() {
   const A = artBrief();
-  return wall({ kind: "auction", tag: "拍賣", title: A.auc, intro: "每人寫壹個價，沒有人看得到別人出多少。最高價得標，付第二高的價。", facts: [A.aucSub], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
+  return wall({ kind: "auction", tag: "拍賣", title: A.auc, intro: "公開喊價：看得到現在最高是誰、多少。時間到最高的人得標，付自己喊的價。", facts: [A.aucSub], how: { title: "拍賣規則", lines: artShelf().aucRules.map(t => h("p", null, t)) }, items: [], pane: h("div", { class: "gw-auc" }, auctionPane(), galleryBank()) });
 }
 
 export function galleryRoom(root, params) {

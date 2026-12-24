@@ -70,6 +70,7 @@ async function trade(op, id) {
     } else { snd("error"); msg = { text: (r && r.reason) || CAS_ART.bad, tone: "bad" }; }
   } catch (e) { snd("error"); msg = { text: (e && e.message) || CAS_ART.bad, tone: "bad" }; }
   busy = false;
+  if (msg && msg.tone === "bad") quote(); // 沒成（例如別人剛買走）：重新報價，牆上的鈕才不會還寫「買下」
   if (msg && UI.params && UI.params.tab !== "collect") note(msg.text, msg.tone === "good" ? "good" : ""); // 在特展的牆上買賣：結果用提示說（收藏那面牆會寫在標題下面）
   redraw();
 }
@@ -82,6 +83,7 @@ export function artPriceTag(id) {
     if ((!ready() && !fake()) || !it) { box.replaceChildren(); return; }
     const why = locked ? "拍賣中" : it.owned || it.canBuy ? "" : data && data.left <= 0 ? "今天買滿了" : data && data.chips < it.price ? "籌碼不夠" : "";
     const tag = (word, n, run, off) => btn([h("i", { class: "t" + it.tier }, it.tierName), h("span", null, word), h("b", null, casNum(n))], run, "small", { disabled: busy || off ? true : null, "aria-label": `${word}，${casNum(n)} 籌碼` });
+    if (it.sold) { box.replaceChildren(h("small", null, it.sold)); return; } // 一幅一主（決定 0229）：別人的畫只寫是誰的
     box.replaceChildren(...[it.auction && !it.owned ? btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), "small") : it.owned ? tag("賣回", it.sellPrice, () => trade("sell", id), locked) : tag("買下", it.price, () => trade("buy", id), !it.canBuy), why ? h("small", null, why) : null].filter(Boolean));
   };
   views.add(draw); draw();
@@ -139,6 +141,8 @@ async function loadAuc() {
   aucLoading = false;
   redraw();
 }
+// 被別人超過時伺服器會推壹則通知：看過拍賣的就重讀，不用一直問伺服器
+NET.on("message", m => { if (m && m.t === "mail_new" && m.kind === "auction" && auc) loadAuc(); });
 // 拍賣頁每次重畫都叫一次：清掉舊的區塊，背景問收藏的報價（拿去拍要用）和拍賣目錄
 export function auctionOpen() {
   views.clear(); aucAt = Date.now();
@@ -154,11 +158,12 @@ async function aucDo(act, body) {
     if (r && r.ok) {
       snd("coin");
       if (r.view) auc = r.view;
-      aucMsg = { text: (r.lines && r.lines[0]) || "", tone: "good" };
+      if (act === "bid") delete aucForm.bid[body.id];
+      aucMsg = { text: (r.lines && r.lines.join("　")) || "", tone: "good" };
       if (typeof r.chips === "number") setChips(r.chips);
       if (r.rev && (act === "list" || act === "cancel")) { try { await reloadSave(r.rev); } catch (e) { /* 下次存的時候會再讀 */ } }
       if (act !== "bid") quote(); // 拿去拍、取消會改收藏
-    } else { snd("error"); aucMsg = { text: (r && r.reason) || CAS_AUC.bad, tone: "bad" }; }
+    } else { snd("error"); aucMsg = { text: (r && r.reason) || CAS_AUC.bad, tone: "bad" }; if (act === "bid") loadAuc(); } // 喊不成多半是別人先喊了：重讀現在最高
   } catch (e) { snd("error"); aucMsg = { text: (e && e.message) || CAS_AUC.bad, tone: "bad" }; }
   aucBusy = false;
   redraw();
@@ -171,16 +176,17 @@ export function auctionPane() {
     const A = auc, phone = window.innerWidth < 761 || window.innerHeight < 501; // 手機：拍我的畫、收標結果收起來，點開才看（測試 11-14：表單在很下面要捲很遠）
     const lot = l => {
       const own = !!l.mineSeller, art = ART_HOOKS.art ? ART_HOOKS.art(l.work) : null;
-      const inp = h("input", { type: "number", inputmode: "numeric", class: "gal-in", min: String(l.reserve), step: String(NUM.auction.unit || 1000), value: aucForm.bid[l.id] != null ? String(aucForm.bid[l.id]) : l.mine != null ? String(l.mine) : String(l.reserve), "aria-label": `出價（底價 ${casNum(l.reserve)}）`, onInput: e => { aucForm.bid[l.id] = e.target.value === "" ? null : Number(e.target.value); } });
+      const inp = h("input", { type: "number", inputmode: "numeric", class: "gal-in", min: String(l.reserve), step: String(NUM.auction.unit || 1000), value: aucForm.bid[l.id] != null ? String(aucForm.bid[l.id]) : l.pub ? String(l.next) : l.mine != null ? String(l.mine) : String(l.reserve), "aria-label": `出價（底價 ${casNum(l.reserve)}）`, onInput: e => { aucForm.bid[l.id] = e.target.value === "" ? null : Number(e.target.value); } });
       return h("article", { class: "gal-lot" + (l.mine != null ? " has-bid" : "") + (own ? " mine-seller" : "") },
         h("div", { class: "gal-easel", "aria-hidden": "true" }, h("div", { class: "gal-easel-art", html: art || "" })),
         h("div", { class: "gal-lot-info" },
           h("p", { class: "gal-lot-t" }, h("b", null, l.title), h("i", { class: "gal-tier" }, l.tierName), h("i", { class: "gal-self" }, own ? "你的畫" : l.sellerName)),
           h("p", { class: "gal-lot-m" }, `底價 ${casNum(l.reserve)}${l.ceil > 0 ? `・最高 ${casNum(l.ceil)}` : ""}・${CAS_AUC.ends} ${fmtWhen(l.closeAt)}（${leftText(l.closeAt)}）`),
-          h("p", { class: "gal-lot-m" }, l.bidders ? aucFill(CAS_AUC.bidders, { n: l.bidders }) : CAS_AUC.none),
+          h("p", { class: "gal-lot-m" }, l.pub ? (l.top != null ? aucFill(CAS_AUC.topNow, { who: l.mineTop ? "你" : l.topName, n: casNum(l.top) }) : CAS_AUC.noTop) : l.bidders ? aucFill(CAS_AUC.bidders, { n: l.bidders }) : CAS_AUC.none),
           own ? h("div", { class: "gal-bid" }, l.canCancel ? btn(CAS_AUC.cancel, () => aucDo("cancel", { id: l.id }), "small gal-btn", { disabled: aucBusy ? true : null }) : h("small", { class: "gal-lot-m" }, l.bidders ? CAS_AUC.hasBids : "收標前沒有人出價才能取消。"))
-            : h("div", { class: "gal-bid" }, inp, btn(l.mine != null ? CAS_AUC.raise : CAS_AUC.bid, () => aucDo("bid", { id: l.id, amt: Number(inp.value) }), "small primary gal-btn", { disabled: aucBusy ? true : null }),
-              l.mine != null ? h("small", { class: "gal-sealed" }, `${CAS_AUC.mine} ${casNum(l.mine)}（只有你看得到）`) : null)));
+            : l.pub && (l.mineTop || l.full) ? h("div", { class: "gal-bid" }, h("small", { class: "gal-sealed" }, l.mineTop ? CAS_AUC.youTop : aucFill(CAS_AUC.ceilFull, { n: casNum(l.ceil) })))
+            : h("div", { class: "gal-bid" }, inp, btn(!l.pub && l.mine != null ? CAS_AUC.raise : CAS_AUC.bid, () => aucDo("bid", { id: l.id, amt: Number(inp.value) }), "small primary gal-btn", { disabled: aucBusy ? true : null }),
+              !l.pub && l.mine != null ? h("small", { class: "gal-sealed" }, `${CAS_AUC.mine} ${casNum(l.mine)}（只有你看得到）`) : null)));
     };
     const mine = ((data && data.mine) || []).filter(x => !x.lock);
     const listId = aucForm.listId && mine.some(x => x.id === aucForm.listId) ? aucForm.listId : "";
