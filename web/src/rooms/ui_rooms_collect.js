@@ -19,6 +19,7 @@ import { isLimitedMat, stockOf } from "../../../shared/social/signin.js";
 import { APPLAUSE } from "../../../shared/social/applause.js";
 import { reportClientError } from "../core/error_report.js";
 import { ADDONS, FIT, IMG, P, PANELS, RCOLOR, SAVE, SCREENS, actionTick, closeOnOutside, applyBodyState, applySettings, ask, collectionItems, costText, diceWords, freshMark, freshTag, frogHTML, go, inspHave, itemHTML, itemTitle, miniLayer, miniPill, noteCured, pepePlacard, persist, placard, placeTarget, pt, ptNode, quirkHereBox, quirkLayer, rdot, rerender, sanFlow, saveFit, saveImages, setP, setSave, showEvents, updateStatus, useProfile } from "../core/ui_core.js"; import { $, $$, UI, btn, h, holdFor, icon, later, motionOff, sndFile, note, snd, wait } from "../core/ui_dom.js"; import { collectionStrip, lightAt, trackGaze } from "../core/ui_strip.js";
+import { flowPeek } from "../core/ui_flow.js";
 import { syncStatusHeight } from "../core/ui_status.js";
 import { roomHead, onescreenDrawer } from "../core/ui_room.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
@@ -353,13 +354,8 @@ SCREENS.codex = (root, params) => {
     grid.addEventListener("click", e => { const bb = e.target.closest(".cell-beyond"); if (bb) beyondFlow(bb); });
     if (params.beyond) later(() => { const bb = $(".cell-beyond"); if (bb) { bb.scrollIntoView({ block: "center", behavior: "smooth" }); bb.classList.add("call"); } }, 400);
     grid.addEventListener("click", e => {
-      const b = e.target.closest(".cell"); if (b) { pickCell(b); peek(); }
+      const b = e.target.closest(".cell"); if (b) { pickCell(b); flowPeek(detail, b); }
     });
-    // 矮的手機整頁捲（css/core/onescreen_flow.css）：說明牌已經捲走了，點壹格先貼在頁籤下面，再捲壹段就讓開
-    let peekY = null;
-    const peek = () => { detail.classList.add("cx-peek"); peekY = window.scrollY; };
-    const onScroll = () => { if (!detail.isConnected) { window.removeEventListener("scroll", onScroll); return; } if (peekY != null && Math.abs(window.scrollY - peekY) > 60) { peekY = null; detail.classList.remove("cx-peek"); } };
-    window.addEventListener("scroll", onScroll, { passive: true });
     const pickCell = b => {
       $$(".cell.sel", grid).forEach(x => x.classList.remove("sel")); b.classList.add("sel");
       const pick = codexPick(+b.dataset.i); if (failed) pick[ROLLED] = FAILED;
