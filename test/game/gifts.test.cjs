@@ -148,6 +148,14 @@ T("展台、每週特展上的：只有壹隻不能送；兩隻以上送多的�
 });
 
 // ---------- 送佩佩：拿出來、放進去 ----------
+T("最後壹隻送走，圖鑑那壹格繼續亮（翊文 12-24）；換帽子換來的本來就不亮，不會因為送走變亮；再收到、再做都對", () => {
+  const P = fresh(), a = keyOf(), b = keyOf({ 顏色: colors()[1] }); P.pepes[a] = { n: 2, perfect: false, s: 1 }; P.pepes[b] = { n: 1, perfect: false, s: 2, x: 1 };
+  const n = J(G.codexCount(P)), send = k => assert.ok(G.takeGift(P, { kind: "pepe", key: k }).ok);
+  send(a); assert.ok(!(P.made || {})[a], "還有壹隻，不用記"); send(a); assert.ok(!P.pepes[a]); assert.ok(G.madeHas(P, a)); assert.deepStrictEqual(J(G.codexCount(P)), n, "圖鑑格數沒有少");
+  send(b); assert.ok(!G.madeHas(P, b), "沒有親手做過的，送走也不亮"); assert.deepStrictEqual(J(G.codexCount(P)), n);
+  assert.ok(G.putGift(P, { kind: "pepe", key: a, perfect: false }, DAY).ok); assert.ok(G.madeHas(P, a)); assert.ok(!P.made[a], "收藏裡又有了，記號拿掉"); assert.deepStrictEqual(J(G.codexCount(P)), n);
+  const old = J(fresh()); delete old.made; old.pepes = { [a]: { n: 1, perfect: false, s: 1 } }; assert.ok(G.takeGift(old, { kind: "pepe", key: a }).ok); assert.ok(G.madeHas(old, a), "舊的存檔沒有 made 也不會錯");
+});
 T("拿出來：最後壹隻就整個拿掉；完美作品有兩隻以上時，送普通的那隻", () => {
   const P = fresh();
   const a = keyOf(), b = keyOf({ 顏色: colors()[1] });
