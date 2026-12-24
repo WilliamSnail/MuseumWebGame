@@ -110,7 +110,7 @@ function briefText({ ledger, G, date, p, ticRows = [], reads = {}, due = "" }) {
   if (x) {
     const u = n === 7 && asList(x.closes).length && x.cost && x.cost.understand;
     ["dread", "cost", "pepe", "horror"].forEach(k => { const f = x[k]; if (f && f.day === d && !(k === "cost" && u)) B(`  今天要做到（必寫句裡已經有就不用另外寫；沒有才放在${f.where}）：${f.what}${f.san && !String(f.what).includes(f.san) ? `　理智 ${f.san}` : ""}`); });
-    if (n === 7 && asList(x.closes).length) B(`  今天收線：${x.closes.join("、")}${u ? `。understand 這樣填：id ${u.id}、san ${u.san}、successAside「${u.successAside || ""}」、failAside「${u.failAside || ""}」` : `（understand 的 id 是 u-加謎的 id；旁白、san 看帳本 extend.weeks.${p.week}.cost）`}`);
+    if (n === 7 && asList(x.closes).length) B(`  今天收線：${x.closes.join("、")}${u ? `。understand 這樣填（原樣抄；沒列的欄位照 content/README.md 自己補）：${JSON.stringify(Object.assign({}, u, { note: undefined, more: undefined }))}` : `（understand 的 id 是 u-加謎的 id；旁白、san 看帳本 extend.weeks.${p.week}.cost）`}`);
   }
   const plan = ((ledger.weeks || {})[p.week] || {}).plan, planned = dayLines(plan, n);
   // 季節線的書：週一排在之後的天，今天就不提；沒排或過了還沒放，今天放
