@@ -11,7 +11,7 @@ import { glow, overlayScene, puffTex, sparks } from "./gl_props.js";
 import { c01, makeThing, span } from "./things_3d.js";
 
 export { matsReady as bundleReady };
-export const DROP = 0.62, OPEN = 1.5, OUT = 0.34; // 秒：掉下來、拆開到東西停住（後面接東西自己的動作）、收走
+export const DROP = 0.62, OPEN = 1.5, LEAVE = 0.34; // 秒：掉下來、拆開到東西停住（後面接東西自己的動作）、收走
 const NA = 144, NR = 34, HALF = 1.1, LOW = -0.72, PLEAT = 17, YAW = 0.42; // 布：繞壹圈幾格、從中間到邊幾格、攤開的半邊、底、幾道摺；轉多少（不要剛好壹個角對著人）
 const smooth = t => t * t * (3 - 2 * t);
 
@@ -101,7 +101,7 @@ export function bundleStage(host, id, { x, y, R }) {
     turn(dx) { if (at !== "shown") return; want += dx / (R * 0.9); st.wake(); },
     async leave(to) { // to：飛去哪（像素，跟框同壹個座標）；沒有就往下收
       if (at === "gone") return; at = "gone"; st.live(null); const x0 = item.position.x, y0 = item.position.y, tx = to ? to.x - x : 0, ty = to ? y - to.y : -R * 2.4, low = tilt.position.y;
-      await run(OUT, t => { const k = t * t; item.position.x = x0 + (tx - x0) * k; item.position.y = y0 + (ty - y0) * k + R * 0.5 * hop(t); item.scale.setScalar(size * (1 - 0.9 * k)); spin.rotation.y = rot + t * 5; halo.material.opacity = 0.5 * (1 - t); tilt.position.y = low - R * k; tilt.scale.setScalar(Math.max(0.001, 1 - k)); });
+      await run(LEAVE, t => { const k = t * t; item.position.x = x0 + (tx - x0) * k; item.position.y = y0 + (ty - y0) * k + R * 0.5 * hop(t); item.scale.setScalar(size * (1 - 0.9 * k)); spin.rotation.y = rot + t * 5; halo.material.opacity = 0.5 * (1 - t); tilt.position.y = low - R * k; tilt.scale.setScalar(Math.max(0.001, 1 - k)); });
     },
     end() { st.live(null); at = "gone"; lamp.castShadow = false; S.end(); },
   };

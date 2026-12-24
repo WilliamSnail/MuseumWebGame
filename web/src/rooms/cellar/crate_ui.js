@@ -35,7 +35,7 @@ import { canStartCellar, describePepe, fromKey, nowMs, taipeiDay, todayStr } fro
 import { ADDONS, P, collectionItems, go, itemHTML, itemTitle, lossFlow, persist, setCellarSnd, showEvents } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { swapUnder } from "../../core/quiet_render.js";
-import { CELLAR_ITEMS, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
+import { CELLAR_ITEMS, isFind, pocketAll, pocketAuto } from "../../../../shared/cellar/items.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
 import { openCrateBoard } from "./board_ui.js";
 import { brokeSay, gotMedal, gotView } from "./crate_got.js"; import { giftHome, giftView } from "./crate_gift.js"; import { chestSay, parcelHome, parcelView } from "./crate_parcel.js"; import { parcelGlow } from "../../../../shared/cellar/parcel.js";
@@ -84,8 +84,8 @@ export async function mountCrate(root, o = {}) {
   let going = base, inRoom = null, was = null; /* was：要接著走的那場（crate_keep.js） */ if (!o.trial && P.cellar && P.cellar.run && P.cellar.run.extra) leaveCellar(P); // inRoom：正在走的是劇情的房間或試煉。上次走到卡片就關掉的：還沒選，當沒來過
    if (o.at && o.at.floor >= 1) { sel = o.at.floor - 1; place = Math.max(0, places(floors[sel]).findIndex(p => p.id === o.at.scene)); } else if (day) sel = Math.max(0, floors.findIndex(x => x.n === day.floor)); // 燈停在任務說的那層；沒有就停在今天有新東西的那層
   let team = readTeam().filter(k => all().some(it => it.key === k)); if (!team.length) team = autoTeam(all());
-  // 帶的道具：試玩六種都能帶；正式的看背包。壹趟最多三樣，預設幫你挑好
-  const have = () => (o.trial ? Object.keys(CELLAR_ITEMS).map(id => ({ id, n: 1, tool: !!CELLAR_ITEMS[id].tool, ready: true })) : pocketAll(P, todayStr())), carry = NUM.cellarBoard.item.carry; let bag = o.trial ? ["bucket", "cocoa", "umbrella"] : pocketAuto(P, todayStr());
+  // 帶的道具：試玩六種都能帶（收著的不放，要拿到才看得到）；正式的看背包。壹趟最多三樣，預設幫你挑好
+  const have = () => (o.trial ? Object.keys(CELLAR_ITEMS).filter(id => !isFind(id)).map(id => ({ id, n: 1, tool: !!CELLAR_ITEMS[id].tool, ready: true })) : pocketAll(P, todayStr())), carry = NUM.cellarBoard.item.carry; let bag = o.trial ? ["bucket", "cocoa", "umbrella"] : pocketAuto(P, todayStr());
   const host = h("div", { class: "crate" }); root.append(host); let redraw = null, launch = null, told = "", told2 = "", pickId = ""; // told2：隊長選的地方告訴過伺服器沒；pickId：選的是哪壹個
   // 有人進出、準備好：重畫那壹塊；剛進隊伍的時候，把我帶的先告訴大家
   const people = makePeople({ onChange() { const p = people.party; if (p && p.phase === "lobby" && people.ready() && told !== people.pid + people.quota()) { told = people.pid + people.quota(); people.mineIs(team, bag); } if (!people.ready()) told = ""; else host.querySelectorAll(".crate-kept").forEach(x => x.remove()); if (!board) freeHats(); if (redraw) redraw(); }, onRun() { if (dead || board) return; if (launch) launch(); else play(); }, onLate: late, onOut() { if (!board) return; board.close(); board = null; freeHats(); open(true); } });

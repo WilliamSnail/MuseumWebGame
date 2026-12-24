@@ -169,6 +169,17 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   let lampN = 0; // 小夜燈會多放：只加新的
   function buildLamps() { for (const [x, y, kind] of s.lamps.slice(lampN)) { lampN++; const p = new PointLight(look.lamp, 8, 4.2, 1.5), pic = standee(texOf(art.canvas(kind === "night" ? imNight : imLamp, { edge: 0 })), 0.46, { glow: 0.95 }); p.userData.cell = [x, y, 0.85, 0, 0]; pic.userData.cell = [x, y, 0.62, 0.3, -0.28]; pic.rotation.x = -0.42; [p, pic].forEach(lampPos); pic.castShadow = false; pic.userData.lamp = kind === "night" ? "night" : "lamp"; lampGroup.add(p, pic); } }
 
+  // 手電筒照出來的影子：地上壹圈淡淡的光，中間壹小團，沒有形狀。兩個都透得出木板，太黑會像地板破了壹個洞。牠們挑完招就收掉
+  const shadeG = new Group(); props.add(shadeG);
+  const shadeAt = () => { for (const m of shadeG.children) { const [x, y, up] = m.userData.cell; m.position.copy(spot(x, y, up)); } };
+  function syncShade() {
+    const k = s.shade ? s.shade.x + "," + s.shade.y : ""; if (shadeG.userData.k === k) return; shadeG.userData.k = k; shadeG.children.slice().forEach(freeAll); if (!k) return;
+    const make = (draw, size, up, order) => { /* 都躺在地上 */ const m = new Mesh(plane, new MeshBasicMaterial({ map: texOf(canvasOf(128, 128, draw)), transparent: true, depthWrite: false, side: DoubleSide })); m.scale.set(size[0], size[1], 1); m.rotation.x = -Math.PI / 2; m.renderOrder = order; m.userData.cell = [s.shade.x, s.shade.y, up]; shadeG.add(m); };
+    make(g => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, "#ffdc8c66"); r.addColorStop(0.55, "#ffd07a4d"); r.addColorStop(0.85, "#ffc86a26"); r.addColorStop(1, "#ffc86a00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }, [1.25, 1.25], 0.03, 2);
+    make(g => { [[64, 72, 44], [50, 64, 30], [79, 62, 28], [60, 50, 24]].forEach(([x, y, n]) => { const r = g.createRadialGradient(x, y, 0, x, y, n); r.addColorStop(0, "#2e1a0e80"); r.addColorStop(0.55, "#2e1a0e5c"); r.addColorStop(1, "#2e1a0e00"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }); }, [0.92, 0.92], 0.05, 5); shadeAt();
+  }
+  const unshade = async () => { const l = shadeG.children.slice(); shadeG.userData.k = ""; await st.run(0.4, (e, t) => l.forEach(m => { m.material.opacity = 1 - t; }), linear); l.forEach(freeAll); };
+
   // ---------- 照規則的狀態擺好 ----------
   let ui = { sel: null, focus: null, reach: true, preview: null, aim: null };
   function sync(next) {
@@ -179,7 +190,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     }
     for (const [id, g] of pieces) if (!s.units.some(u => u.id === id)) { freeAll(g); pieces.delete(id); }
     crowd();
-    syncThings(); syncHands(); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
+    syncThings(); syncHands(); syncShade(); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
   }
   // 圖裡真的有畫到的地方：從底下算，最低到最高（0～1）。矮的（趴著的）只有下半張
   const inks = new WeakMap(), ink = map => {
@@ -224,14 +235,14 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       const tell = new Set([...cells.values()].flatMap(o => [...o.by])), only = tell.size > 1 && tell.has(ui.focus) ? ui.focus : null; // 兩隻以上要動手：點了誰就只亮誰的
       cells.forEach((o, k) => { const [x, y] = k.split(",").map(Number), red = o.n > 0 || o.hide; let t = o.hide ? "？" : "−" + (o.n || o.san); const who = s.units.some(v => !v.gone && v.x === x && v.y === y), dim = only && !o.by.has(only); if (who) t = ""; put(x, y, (dim ? "soft" : "hit") + red + t, hatch(t, red), 0.98, 2, q);
         [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([dx, dy, up]) => { const v = cells.get((x + dx) + "," + (y + dy)); if (dim || (v && (v.n > 0 || v.hide) === red)) return; marks.put("rimdark", shade, wx(x) + dx * 0.53, topOf(x, y) + 0.005, wz(y) + dy * 0.53, 1.12, 2, up ? Math.PI / 2 : 0, 0.2); marks.put("rim" + red, edge(red), wx(x) + dx * 0.485, topOf(x, y) + 0.01, wz(y) + dy * 0.485, 1.06, 3, up ? Math.PI / 2 : 0, 0.17); }); }); // 只描整塊的外框：看得出是同壹招打的範圍
-      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
+      if (u && !u.moved && !u.down && ui.reach && !ui.aim) bdReach(s, u).forEach(p => { const dark = !bdLit(s, p.x, p.y) && u.color !== "dark" && !(u.light > 0); const hot = cells.has(p.x + "," + p.y); if (!u.acted && bdTouch(s, u, p.x, p.y)) put(p.x, p.y, "touch" + hot, touch(hot), 0.8, 3); else if (hot) put(p.x, p.y, "risky", risky, 0.94, 3); else if (s.shade && s.shade.x === p.x && s.shade.y === p.y) marks.put("dot" + dark, dot(dark), wx(p.x) + 0.34, topOf(p.x, p.y), wz(p.y) + 0.32, 0.5, 3); /* 影子那格：點縮小移到角落，疊在影子中間會像壹隻眼睛 */ else put(p.x, p.y, "dot" + dark, dot(dark), 0.72, 3); }); marks.fade(id => id.startsWith("dot"), 0.78);
       marks.fade(id => id.startsWith("soft"), 0.3);
     }
-    if (s.mode === "turn") s.units.filter(v => /^(todo|walked|go)$/.test((ui.state || {})[v.id]) && !v.gone && v !== u).forEach(v => { const fresh = ui.state[v.id] === "todo"; put(v.x, v.y, "todo" + fresh, ring(fresh ? "#a6e36e" : "#7cc8ff", 8), 0.92, 3); }); // 還能動的：腳下的圈跟隊員那排的標籤同色，待命綠、走過了藍
+    if (s.mode === "turn" && !ui.aim) s.units.filter(v => /^(todo|walked|go)$/.test((ui.state || {})[v.id]) && !v.gone && v !== u).forEach(v => { const fresh = ui.state[v.id] === "todo"; put(v.x, v.y, "todo" + fresh, ring(fresh ? "#a6e36e" : "#7cc8ff", 8), 0.92, 3); }); // 還能動的：腳下的圈跟隊員那排的標籤同色，待命綠、走過了藍
     if (me && hue) s.units.filter(v => v.side === "us" && v.owner !== me && !v.gone && !v.down).forEach(v => put(v.x, v.y, "who" + hue(v.owner), ring(hue(v.owner), 7), 0.98, 3)); // 別人的：腳下是他的顏色
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
     const f = s.units.find(v => v.id === ui.focus && !v.gone && v.side === "foe"); if (f) put(f.x, f.y, "focus", ring("#ff9a86", 7, [22, 10]), 1.1, 3);
-    (ui.aim || []).forEach(([x, y]) => put(x, y, "aim", ring("#8ff0b8", 9, [18, 12]), 0.96, 4)); // 道具：可以點的地方
+    (ui.aim || []).forEach(([x, y]) => put(x, y, "aim", ring("#a8ffd0", 13, [22, 10]), 1, 4)); // 道具：可以點的地方，慢慢壹亮壹亮（st.live）；這時候不畫「還能動」的綠圈，不然分不出來
     if (pv && pv.arrow) put(pv.arrow.x, pv.arrow.y, "arrow" + pv.arrow.dir, arrow(pv.arrow.dir), 0.9, 4);
   }
 
@@ -245,7 +256,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   let hold = 0, want = null, tween = 0; // hold：正在演（招式、進場），先記著 want，演完再轉
   function setTurn(a) {
     T.set(a); dress(); for (const u of s.units) { const g = pieces.get(u.id); if (g) g.position.copy(spot(u.x, u.y)); }
-    thingAt.forEach(standThing); decor.children.forEach(standAt); lampGroup.children.forEach(lampPos);
+    thingAt.forEach(standThing); decor.children.forEach(standAt); lampGroup.children.forEach(lampPos); shadeAt();
     crowd(); thin(); light(); if (quarter(T.a) !== quart && marking) drawMarks(); else marks.spin(id => id.startsWith("up"), -T.a); fit(...sized); st.kick(); if (on.turn) on.turn(T.a);
   }
   async function turn(a, sec = 0) {
@@ -284,6 +295,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   st.live((t, k) => {
     sway(t, k); // 觸手帽的觸手
     if (seep) thingAt.forEach(g => { if (g.userData.chest) g.userData.chest.breathe(t, k); }); // 縫裡的光
+    if (ui.aim) marks.fade(id => id === "aim", 1 - k * 0.55 * (0.5 - 0.5 * Math.cos(t * 4.4))); // 道具可以點的圈，慢慢壹亮壹亮
     water.time(t); const f = 1 + k * (Math.sin(t * 7.3) * 0.035 + Math.sin(t * 12.7) * 0.025); glow.intensity = 7 * f * Math.max(0.35, 1 + (s.dim || 0) * 0.3); flames.forEach((p, i) => { p.intensity = 8 * (1 + k * Math.sin(t * 6.1 + i * 2) * 0.07); });
     const p = dust.geometry.attributes.position, c = you.target.position; motes.forEach((m, i) => p.setXYZ(i, c.x + m[0] + Math.sin(t * 0.35 * m[4] + m[3]) * 0.4, c.y + 0.1 + ((m[1] + t * 0.05 * m[4]) % 1.9), c.z + m[2] + Math.cos(t * 0.3 * m[4] + m[3]) * 0.3)); p.needsUpdate = true;
     for (const u of s.units) { const g = pieces.get(u.id); if (g && u.side === "foe" && !u.quiet && !u.gone) g.userData.pic.scale.set(g.userData.k * (1 - k * 0.012 * Math.sin(t * 2.6 + u.x)), g.userData.k * (1 + k * 0.022 * Math.sin(t * 2.6 + u.x)), 1); }
@@ -312,7 +324,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     // 寶箱：lid 這次看的是不是還關著的箱子。是的話先記著，蓋子掀起來才叫 then；gold ＝箱底有布包。seep：還沒打開，縫裡就透光
     box: boxOf, lid(ev, then, gold = false) { const e = ev.find(x => x.t === "see"), b = e && boxOf(e.thing); if (!b || b.opened) return false; b.next = { then, gold }; return true; }, shut: () => [...thingAt.values()].some(g => g.userData.chest && g.userData.chest.next), seep(on) { seep = !!on; thingAt.forEach(g => g.userData.chest && g.userData.chest.seep(seep)); st.kick(); },
     hands, hush() { marking = false; marks.clear(); st.kick(); }, add(u) { if (!pieces.has(u.id)) pieces.set(u.id, makePiece(u)); return pieces.get(u.id); },
-    get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps,
+    get s() { return s; }, set(next) { s = next; }, rebuild: build, moreLamps: buildLamps, shade: syncShade, unshade,
     fit(w, h) { st.size(w, h); back.fit(w, h); fit(w, h); }, refit: () => fit(...sized),
     async shake(n = 0.09, sec = 0.26) { await st.run(sec, (e, t) => { shake.set(Math.sin(t * 34) * n * (1 - t), Math.cos(t * 27) * n * 0.6 * (1 - t), 0); fit(...sized); }, linear); shake.set(0, 0, 0); fit(...sized); },
     async push(x, y, to = 1.25, sec = 0.4) { zoomAt = spot(x, y); const from = zoom; await st.run(sec, e => { zoom = from + (to - from) * e; fit(...sized); }); },
