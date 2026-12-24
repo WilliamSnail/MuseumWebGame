@@ -3,6 +3,7 @@ import { LIMITED_ITEMS, NUM } from "../../../../shared/core/config.js";
 import { finishMake } from "../../../../shared/core/logic.js";
 import { HAT_MATS, hatAdd, hatList, hatLoad } from "../../../../shared/social/hatcraft.js";
 import { UI } from "../ui_dom.js";
+import { capItems } from "../../../../shared/social/caps.js";
 import { grantLimited } from "../../../../shared/social/signin.js";
 
 export function seedHats(P, kind) {
@@ -46,4 +47,10 @@ export async function seedCodex(P, kind) {
   if (kind !== "open") UI.codexFilter = { 心情: "開心", 顏色: "綠", 稀有度: "稀有" };
   if (kind === "away" || kind === "swapped") { const r = swapHat(P, at, "棒球帽", {}); if (kind === "swapped") at = r.key; }
   return at;
+}
+
+// #pass:capsall：九頂都拿過。手上剩 100、45、20、壞了…，兩頂戴在頭上（壹頂壞了），最後壹頂送走了
+export function seedCaps(P) {
+  const at = capItems(), D = [100, 45, 20, 0, 0, 85, 100, 100]; P.limited.stock = {}; D.forEach((d, i) => hatAdd(P, at[i].opt, d));
+  [6, 7].forEach(i => { const it = finishMake(P, { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: at[i].opt, 姿勢: "站著" }, { natural: 30, hat: hatList(P, at[i].opt)[0].id }); if (i === 7) P.hats.list.filter(x => x.on === it.key).forEach(x => { x.d = 0; delete x.last; }); });
 }

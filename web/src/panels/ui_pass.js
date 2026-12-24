@@ -10,6 +10,7 @@
 // ================================================================
 import { casNum } from "../../../shared/casino/core.js";
 import { FAILED, ROLLED, describePepe, describePillow, fromKey, isFree, num, parsePillowKey, todayStr } from "../../../shared/core/logic.js";
+import { NUM } from "../../../shared/core/config.js";
 import { PASS_TABS, PASS_TIPS, avatarChoices, passAvatar, passView, setPassAvatar } from "../../../shared/social/pass.js";
 import { signStreak, signinState } from "../../../shared/social/signin.js";
 import { VOTE_SCREEN_TEXT } from "../../../shared/story/vote_text.js";
@@ -27,7 +28,7 @@ import { capsContext, capsTick } from "./ui_caps.js";
 import { bagRows, casePane } from "./ui_story.js";
 import { gearCard } from "./ui_shop.js";
 import { posterWall } from "./ui_themeshow.js";
-import { hatsPane } from "./ui_pass_hats.js"; import { mendHat } from "../../../shared/social/hatcraft.js";
+import { hatsPane } from "./ui_pass_hats.js"; import { hatList, mendHat } from "../../../shared/social/hatcraft.js"; import { capOut } from "../../../shared/social/caps.js"; import { HAT_LAST, hatSay } from "../core/ui_hat.js";
 
 const sec = (title, ...kids) => h("section", { class: "sp-sec" }, title ? h("h3", null, title) : null, ...kids);
 const secT = (title, tip, ...kids) => { const el = sec(title, ...kids); const t = el.querySelector("h3"); if (t && PASS_TIPS[tip]) tipOn(t, PASS_TIPS[tip]); return el; }; // 帶說明牌的區塊（滑鼠移到標題、手機長按）
@@ -313,13 +314,19 @@ export function openPass(o = {}) {
   const capSteps = c => [c.need > 1 && c.n !== null ? h("small", { class: "cap-n" }, `做到 ${c.n}／${c.need}`) : null, c.note ? h("small", { class: "cap-n" }, c.note) : null];
   const capLeftRow = c => c.left > 0 ? [h("small", { class: "cap-n" }, `材料 ${c.left} 份：夠做壹隻`), c.ready ? h("small", { class: "sg-item-desc" }, "下壹份也備好了，用掉就補上。") : h("small", { class: "sg-item-desc" }, `下壹份：${c.how}${c.need > 1 && c.n !== null ? `（${c.n}／${c.need}）` : ""}`), btn("去手作坊戴上", () => useNow(c.id, m.close), "small")]
     : [h("small", { class: "cap-n cap-out" }, `材料用完了。${c.how}，就有下壹份。`), capSteps(c)];
+  // 帽子打開以後（決定 0231）：手上的、頭上的各剩多少；能做就放鈕，不能就說為什麼；都壞了才寫怎麼再拿
+  const capHatRow = c => {
+    const rows = hatList(P, c.opt), hand = rows.filter(x => x.on === null), worn = rows.filter(x => x.on !== null), say = l => l.map(x => (x.last ? HAT_LAST : hatSay(x.d))).join("、"), out = capOut(P, c.opt);
+    return [rows.length ? h("small", { class: "cap-n" + (c.alive ? "" : " cap-out") }, [hand.length ? `手上：${say(hand)}` : "", worn.length ? `戴在頭上：${say(worn)}` : ""].filter(Boolean).join("；")) : null,
+      out ? h("small", { class: "sg-item-desc" }, out + "。") : btn("去手作坊戴上", () => useNow(c.id, m.close), "small"), c.alive ? null : capSteps(c)];
+  };
   const capsSec = v => sec(`鴨舌帽　${v.caps.have}／${v.caps.total}`,
     h("div", { class: "ps-items" }, v.caps.list.map(c => h("div", { class: "sg-item cap-i" + (c.own ? "" : " cap-miss") },
       h("span", { class: "sg-item-art", html: itemArt(c.id), "aria-hidden": "true" }),
       h("div", { class: "sg-item-body" }, h("b", null, c.name),
-        c.own ? [h("small", { class: "sg-item-desc" }, c.desc), c.fx.length ? h("small", { class: "cap-fx" }, "在地下：" + c.fx.join("；")) : null, v.free ? null : capLeftRow(c)]
+        c.own ? [h("small", { class: "sg-item-desc" }, c.desc), c.fx.length ? h("small", { class: "cap-fx" }, "在地下：" + c.fx.join("；")) : null, v.free ? null : NUM.hats.open ? capHatRow(c) : capLeftRow(c)]
           : [h("small", { class: "sg-item-desc" }, c.how), capSteps(c)])))),
-    h("p", { class: "sp-note" }, "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份。帽子的本事只在地下有用。"));
+    h("p", { class: "sp-note" }, NUM.hats.open ? "靠買賣股票，或去地下收藏庫拿，每頂拿法不同。這九頂也會磨損，不能修：手上和頭上的都壞了，才能再拿壹頂。帽子的本事只在地下有用。" : "材料靠買賣股票，或去地下收藏庫拿，每頂拿法不同。做壹隻戴著它的佩佩用掉壹份，用完要再拿到才能再做。每頂手上最多壹份。帽子的本事只在地下有用。"));
   // 帽布、帽扣、手上的帽子（決定 0231）：還沒打開時 v.hats 是空的，什麼都不畫
   const hatsSec = v => hatsPane(v.hats, { redraw: draw, onMend: mendOne, toCraft: leave(() => navTo("workshop")), toWorn: leave(() => go("codex")) });
   const mendOne = (r, pay) => { const x = mendHat(P, r.id, r.on, pay === "button" ? "clasp" : "cloth"); if (!x.ok) { note(x.reason, "bad"); return; } snd("unlock"); note(`${r.hat}修好了`, "good"); persist(); draw(); };

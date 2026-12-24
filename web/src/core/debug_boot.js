@@ -2,7 +2,7 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { homeDemo } from "../rooms/bank/bank_home_demo.js";
 import { STORY_CHAPTERS } from "../../../shared/core/content.js";
-import { RECIPES, CELLAR_FOES } from "../../../shared/core/config.js";
+import { NUM, RECIPES, CELLAR_FOES } from "../../../shared/core/config.js";
 import { BASE_TOTAL, CATS, RNG, SAVE_KEY, codexPick, dailyCommissions, exhibitById, finishMake, mulberry32, newProfile, newSave, nowMs, addDays, partOf, pepeKey, pillowKeyOf, placeInHall, setRng, todayStr, visitorArrive } from "../../../shared/core/logic.js";
 import { assignJob } from "../../../shared/core/legacy.js";
 import { hallSize } from "../../../shared/core/systems.js";
@@ -161,7 +161,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       P.failed = {}; delete P.badges.failed;
       P.unlocked.帽子 = P.unlocked.帽子.filter(h => !capItems().some(c => c.opt === h)); // 上面那輪把全部帽子打開了：這裡要從沒拿到開始
       limitedBox(P).stock = {};
-      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); P.caps = { talk: ["a", "b"], rest: 1, sea: 2, loss: 1, odd: 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
+      if (arg === "capsall") { capItems().forEach((c, i) => { grantLimited(P, c.id, day); if (i % 2 === 0) limitedBox(P).stock[c.opt] = 1; }); if (NUM.hats.open) (await import("./mock/hat_seed.js")).seedCaps(P); P.caps = { talk: ["a", "b"], rest: 1, sea: 2, loss: 1, odd: 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
       else { P.cellar.how = { a: { talk: day }, b: { talk: day } }; P.caps = { talk: [], rest: 2, sea: 1, loss: 0, odd: screen === "capcard" ? 1 : 0, bad: 0, sold: 0, hold: { flashcar: ago(2), islandforge: ago(1) }, base: {} }; }
       go("lobby", {}, { action: false });
       setTimeout(() => { if (screen === "capcard") ADDONS.capsTick({ stocks: { greeneye: 1 } }); else PANELS.pass({ tab: "deco" }); if (screen !== "capcard") setTimeout(() => { const e = document.querySelector(".cap-i"); if (e) e.closest(".sp-sec").scrollIntoView({ block: "start" }); }, 900); }, 300);

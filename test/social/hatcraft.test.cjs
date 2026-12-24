@@ -253,7 +253,7 @@ T("九頂剩最後壹次：剩 1～50% 花帽布 1 還能做最後壹隻；連�
   assert.ok(ON.swapHat(P, ON.pepeKey(pick()), CAP).ok, "可以換給別隻"); assert.ok(ON.hatOf(P, ON.pepeKey(pick({ 帽子: CAP }))).last); assert.ok(ON.hatOf(reload(ON, P), ON.pepeKey(pick({ 帽子: CAP }))).last, "重讀還在");
   ON.hatAdd(P, "皇冠", 49); assert.strictEqual(ON.canMake(P, pick({ 帽子: "皇冠" })).ok, false); assert.strictEqual(ON.hatList(P, "皇冠")[0].again, null);
   const Q = bag(open(ON, fresh(), CAP), 2); [0, 1, 51].forEach(d => ON.hatAdd(Q, CAP, d)); assert.deepStrictEqual(J(ON.hatList(Q, CAP).map(x => [x.d, x.to, !!x.again])), [[51, 1, false], [1, null, true], [0, null, false]]); assert.strictEqual(ON.hatFor(Q, CAP).d, 51, "不用花帽布的先用");
-  P.hats.list = []; P.pepes = {}; P.limited.stock = {}; ON.hatAdd(P, CAP, 0); assert.ok(ON.capOut(P, CAP).includes("壞了")); assert.strictEqual(can().ok, false);
+  P.hats.list = []; P.pepes = {}; P.limited.stock = {}; assert.ok(/手上沒有.*要再拿壹頂/.test(ON.capOut(P, CAP)), "送走了：不說材料用完"); ON.hatAdd(P, CAP, 0); assert.ok(ON.capOut(P, CAP).includes("壞了")); assert.strictEqual(can().ok, false);
 });
 T("九頂剩最後壹次：不算還能用，再做到就多壹頂新的，舊的留著；用出壹招壹定壞", () => {
   const P = bag(open(ON, fresh(), CAP), 1), ctx = { day: DAY, stocks: null, loss: null }, again = () => { P.cellar.how = {}; P.caps.talk = ["a", "b", "c"]; return ON.capCheck(P, ctx).length; };
