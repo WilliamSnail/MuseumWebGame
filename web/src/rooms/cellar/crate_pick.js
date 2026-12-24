@@ -41,16 +41,17 @@ export function openPick(host, o) {
   // 會什麼：名字壹欄、效果壹欄，用幾次的在後面加小標
   const traits = it => h("span", { class: "crate-tr" }, crewTraits(it).flatMap(t => [h("b", { class: t.from === "帽子" ? "byhat" : null }, t.from === "帽子" ? hatMark() : null, t.name), h("span", { class: t.cost ? "cost" : null }, t.say, t.n ? h("i", null, t.n + " 次") : null)]));
   // 中間：點了誰就說誰；沒點就說三隻合起來
+  let told = false; // 道具的說明是不是寫在這塊了。這塊在講別的（看著哪壹隻、帽子壞了），就要寫在道具那排下面
   function about() {
-    const x = of(look); if (x) {
+    told = false; const x = of(look); if (x) {
       const at = team.indexOf(x.key), old = at < 0 ? of(team[slot]) : null, d = at < 0 && old ? crewDiff(old.it, x.it) : null;
       return h("div", { class: "crate-about look" + (crewTraits(x.it).length > 4 ? " many" : "") }, h("div", { class: "crate-about-h" }, h("div", null, h("b", null, itemTitle(x.it)), h("span", { class: "crate-about-s" }, pips(x.u.pw), x.fit ? h("em", null, "★ " + x.fit) : null)), h("button", { type: "button", class: "crate-wear" + (at >= 0 ? " off" : ""), onClick: () => { if (at >= 0) { team[at] = null; slot = at; look = null; snd("click"); draw(); } else wear(x); } }, at >= 0 ? "換下來" : old ? "換上去" : "帶牠")),
         traits(x.it),
         d ? h("p", { class: "crate-diff" }, h("b", null, `換掉${old.call}`), d.power ? h("i", { class: d.power > 0 ? "more" : "less" }, `力氣 ${d.power > 0 ? "＋" : "−"}${Math.abs(d.power)}`) : null, d.minus.length ? h("i", { class: "less" }, "少了" + d.minus.join("、")) : h("i", { class: "more" }, "什麼都沒少")) : null);
     }
    
-    const c = crewCover(team.filter(Boolean).map(k => of(k).u)), one = (ok, icon, t) => h("span", { class: ok ? "" : "no" }, crateIcon(icon), t); return h("div", { class: "crate-about" }, H && H.fix(team.filter(Boolean), k => of(k).call, () => { mended(); cache.clear(); draw(); }), h("div", { class: "crate-cover" }, one(c.power > 0, "push", "力氣 " + c.power), one(c.big, "shove", c.big ? "撞得動大的" : "撞不動大的"), one(c.calm, "calm", c.calm ? "會安撫" : "沒人安撫"), one(c.cheer, "cheer", c.cheer ? "會鼓舞" : "沒人鼓舞")),
-      h("p", { class: "crate-need" }, needs.length ? ["這壹場：", ...needs.map(q => h("i", null, q.t))] : tab === "bag" ? BD_TEXT.ui.bagTip : "點小圖看牠會什麼，再點壹次就換上去"));
+    const fix = H && H.fix(team.filter(Boolean), k => of(k).call, () => { mended(); cache.clear(); draw(); }); told = tab === "bag" && !needs.length && !fix; const c = crewCover(team.filter(Boolean).map(k => of(k).u)), one = (ok, icon, t) => h("span", { class: ok ? "" : "no" }, crateIcon(icon), t); return h("div", { class: "crate-about" }, fix, h("div", { class: "crate-cover" }, one(c.power > 0, "push", "力氣 " + c.power), one(c.big, "shove", c.big ? "撞得動大的" : "撞不動大的"), one(c.calm, "calm", c.calm ? "會安撫" : "沒人安撫"), one(c.cheer, "cheer", c.cheer ? "會鼓舞" : "沒人鼓舞")),
+      h("p", { class: "crate-need" }, needs.length ? ["這壹場：", ...needs.map(q => h("i", null, q.t))] : told ? BD_TEXT.ui.bagTip : "點小圖看牠會什麼，再點壹次就換上去"));
   }
   const inRole = x => !F.role || (F.role === "more" ? !["heavy", "calm", "cheer"].includes(x.u.gift) : x.u.gift === F.role), order = { power: () => 0, fit: (a, b) => (b.fit ? 1 : 0) - (a.fit ? 1 : 0), new: (a, b) => b.age - a.age };
   const shown = () => list.filter(x => inRole(x) && crewMatch(x, F.picks)).sort(order[F.sort] || order.power);
@@ -68,16 +69,16 @@ export function openPick(host, o) {
       h("div", { class: "crate-sheet-go" }, h("button", { type: "button", class: "crate-swap", onClick: () => { F.picks = []; top(); snd("click"); draw(); } }, "清掉"), h("button", { type: "button", class: "crate-go", onClick: () => { sheet = false; snd("submit"); draw(); } }, n1 ? `看這 ${n1} 隻` : "沒有這樣的佩佩"))));
   }
   function draw() {
-    const old = veil.querySelector(".crate-tiles"); if (old) scroll = old.scrollTop; const show = shown(), tabs = [["crew", `佩佩 ${n()}/${slots.length}`]].concat(o.items.length ? [["bag", `道具 ${bag.length}/${o.carry}`]] : []);
+    const old = veil.querySelector(".crate-tiles"); if (old) scroll = old.scrollTop; const show = shown(), mid = about(), tabs = [["crew", `佩佩 ${n()}/${slots.length}`]].concat(o.items.length ? [["bag", `道具 ${bag.length}/${o.carry}`]] : []);
     veil.replaceChildren(h("div", { class: "crate-pick t-" + tab + (F.role && F.role !== "more" ? " oneRole" : "") + (look && !team.includes(look) ? " looking" : ""), role: "dialog", "aria-modal": "true", "aria-label": "帶誰下去" },
       h("div", { class: "crate-pick-l" }, h("div", { class: "crate-pick-top" }, h("h2", { class: "crate-plate" }, "帶誰下去"), h("button", { type: "button", class: "crate-swap", onClick: () => { const l = o.auto(); team = slots.map(i => l[i] || null); slot = Math.max(0, team.indexOf(null)); look = null; snd("submit"); draw(); } }, "幫我挑")),
-        h("div", { class: "crate-stands", style: { "--n": slots.length } }, slots.map(stand)), about()),
+        h("div", { class: "crate-stands", style: { "--n": slots.length } }, slots.map(stand)), mid),
       h("div", { class: "crate-pick-tabs", role: "tablist" }, tabs.map(([k, t]) => h("button", { type: "button", role: "tab", "aria-selected": String(tab === k), class: tab === k ? "on" : "", onClick: () => { tab = k; snd("click"); draw(); } }, t))),
       h("div", { class: "crate-pick-crew" }, h("div", { class: "crate-roles" }, ROLES.filter(([k]) => !k || list.some(x => (k === "more" ? !["heavy", "calm", "cheer"].includes(x.u.gift) : x.u.gift === k))).map(([k, t]) => h("button", { type: "button", class: F.role === k ? "on" : "", "aria-pressed": String(F.role === k), onClick: () => { F.role = k; top(); snd("click"); draw(); } }, t)),
           h("button", { type: "button", class: "crate-filtb" + (F.picks.length ? " on" : ""), "aria-expanded": String(sheet), onClick: () => { sheet = true; snd("flip"); draw(); } }, F.picks.length ? `篩選 ${F.picks.length}` : "篩選")),
         F.picks.length || !show.length ? h("p", { class: "crate-found" }, show.length ? `符合 ${show.length} 隻` : "沒有這樣的佩佩", h("button", { type: "button", onClick: () => { F.picks = []; F.role = ""; top(); snd("click"); draw(); } }, "清掉篩選")) : null,
         h("div", { class: "crate-tiles", onScroll: e => { const g = e.target; if (limit < show.length && g.scrollTop + g.clientHeight > g.scrollHeight - 260) { const from = limit; limit += STEP; const end = g.querySelector(".crate-resting"); shown().slice(from, limit).forEach(x => g.insertBefore(tile(x), end)); } } }, show.slice(0, limit).map(tile), o.resting ? h("p", { class: "crate-resting" }, `${o.resting} 隻受傷了，在休息`) : null)),
-      h("div", { class: "crate-pick-bag" }, h("b", { class: "crate-bag-h" }, `帶的道具 ${bag.length}／${o.carry}`), bagLists(o.items, bagOne), h("p", { class: tip ? "tip" : "" }, tip || (tab === "bag" && !needs.length ? "" : BD_TEXT.ui.bagTip))),
+      h("div", { class: "crate-pick-bag" }, h("b", { class: "crate-bag-h" }, `帶的道具 ${bag.length}／${o.carry}`), bagLists(o.items, bagOne), h("p", { class: tip ? "tip" : "" }, tip || (told ? "" : BD_TEXT.ui.bagTip))),
       h("button", { type: "button", class: "crate-go crate-pick-go" + (n() ? "" : " lock"), onClick: done }, n() ? "就帶這幾隻" : "至少帶壹隻"), sheet ? filterSheet() : null));
     const g = veil.querySelector(".crate-tiles"); if (g) g.scrollTop = scroll;
   }
