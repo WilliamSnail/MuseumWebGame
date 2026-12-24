@@ -309,7 +309,7 @@ export const CAS_BANK = {
   noTerm: "找不到這筆定存。",
   putOk: "存進活存 {n}。活存現在 {save}。",
   takeOk: "從活存領出 {n}。活存還有 {save}。",
-  termOk: "定存 {n}，{days} 天，{due} 換日到期，利息 {int}。",
+  termOk: "定存 {n}，{days} 天，{due} 換日到期，利息約 {int}（到期那天照景氣加減）。",
   breakOk: "解約了，本金 {n} 還你，利息沒有。",
   noteInt: "銀行通知：活存利息 {n} 入帳。",
   noteBack: "銀行通知：{days} 天的定存到期，本金 {amt} 加利息 {int} 放回活存。",
@@ -319,7 +319,7 @@ export const CAS_BANK = {
 // 館債（11-13，shared/bank/bond.js）。草稿，Yuga 可以改；names 每週輪流用（之後可以接週劇情的 bond）
 export const CAS_BOND = {
   title: "館債",
-  sub: "借錢給莊家。每週壹期，下週壹換日還本金加利息；莊家越缺錢利率越高",
+  sub: "借錢給佩佩銀行。每週壹期，下週壹換日還本金加利息；莊家越缺錢利率越高",
   names: ["B1 紙箱整理債", "畫廊燈泡債", "餐車擴建債", "地下排水債", "展台補漆債", "賭場地毯債", "帳本裝訂債", "館長室冷氣債"],
   bad: "金額看不懂。",
   young: "帳號開了 {n} 天以上才能買館債。",
@@ -331,9 +331,9 @@ export const CAS_BOND = {
   buyOk: "買了「{name}」{n}，持有 {days} 天，{due} 換日到期，利息 {int}。",
   noteBack: "館債到期：本金 {amt} 加利息 {int} 還你了。",
   noteEarly: "館債提早贖回：本金 {amt} 加利息 {int} 還你了。", // 簽收窗口內提早拿回（11-14 測試：以前也寫「到期」，會讓人以為搞錯了）
-  noteShort: "館債到期：本金 {amt} 加利息 {int}，莊家和館方的錢不夠，少給的 {short} 寫成債權憑證，莊家回穩後補給你。",
+  noteShort: "館債到期：本金 {amt} 加利息 {int}，佩佩銀行和館方的錢不夠，少給的 {short} 寫成債權憑證，之後補給你。",
   noteIou: "債權憑證補付 {n}，還欠你 {left}。",
-  rule: "不能提早贖回、不能轉讓。利息照持有天數算，越早買越多。莊家還不出來時館方先墊，再不夠就開債權憑證，之後補付。",
+  rule: "不能提早贖回、不能轉讓。利息照持有天數算，越早買越多。佩佩銀行還不出來時館方先墊，再不夠就開債權憑證，之後補付。",
 };
 // 股票（11-14，shared/stock/out.js）。草稿，Yuga 可以改
 export const CAS_STOCK = {

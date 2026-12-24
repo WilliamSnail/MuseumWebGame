@@ -7,6 +7,8 @@ import { NUM } from "../core/config.js";
 import { fxOpenDay } from "./fx.js";
 import { fxqAdd, fxqDayOk, fxqOpenAdd } from "./fx_queue.js";
 import { casFxaOn } from "./fxa_wallet.js";
+import { casFxmOn } from "./fxm_wallet.js";
+import { casMfWaiting } from "../bank/house_fund.js";
 import { stPx } from "./out.js";
 import { US_IDS } from "./tw.js";
 
@@ -22,6 +24,15 @@ const fkUsOrders = s => fkList(s.stk && s.stk.orders).filter(o => o.cur === "USD
 export function casFxaWaiting(w) {
   return casFxaOn() && fkAll(w).some(s => fkTickets(s).length > 0 || fkUsOrders(s).length > 0);
 }
+// 外匯保證金帳戶（決定 0179）有沒有要看的：部位（停損停利、強平、當沖收盤、過夜費）、排隊的單、掛單
+export function casFxmWaiting(w) {
+  return casFxmOn() && fkAll(w).some(s => fkBox(s.fxm) && [s.fxm.pos, s.fxm.q, s.fxm.o].some(x => fkList(x).length > 0));
+}
+// 這個錢包在玩家不上線時要不要定時碰（登記在 levHolds，functions/casino/copy.js 的 holdRun）。新的「要人看」的東西加在這裡
+const fkHold = s => !!(s && s.lev && Array.isArray(s.lev.pos) && s.lev.pos.some(p => p && p.hold));
+export function casHoldNow(w) {
+  return fkAll(w).some(fkHold) || casFxaWaiting(w) || casFxmWaiting(w) || casMfWaiting(w);
+}
 // 處理這個錢包要哪幾天的每分鐘價（today 以前的）：{ fx: [日子], us: [日子] }
 export function casFxaNeedDays(w, today) {
   const fx = new Set(), us = new Set();
@@ -35,6 +46,10 @@ export function casFxaNeedDays(w, today) {
       else if (e.k === "lev" || (e.k === "buy" && !(e.fixPx > 0))) range(us, e.day, e.day);
     }
     for (const o of fkList(s.fxa && s.fxa.o)) if (fxqDayOk(o.day) && fxqDayOk(o.exp)) range(fx, o.day, fxqOpenAdd(o.exp, 3));
+    const M = fkBox(s.fxm) ? s.fxm : {}; // 保證金帳戶：從上次看到的那天走到今天
+    for (const p of fkList(M.pos)) range(fx, (M.at && M.at.d) || p.day, today);
+    for (const e of fkList(M.q)) if (fxqDayOk(e.day)) range(fx, e.day, fxqOpenAdd(e.day, 3));
+    for (const o of fkList(M.o)) if (fxqDayOk(o.day) && fxqDayOk(o.exp)) range(fx, o.day, fxqOpenAdd(o.exp, 3));
     for (const p of fkList(s.lev && s.lev.pos)) {
       if (p.mk !== "us" || !(p.cur === "USD" || p.fxcv)) continue;
       if (p.hold) range(us, p.cd || p.day, today); else range(us, p.day, p.day);

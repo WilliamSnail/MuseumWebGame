@@ -370,7 +370,7 @@ export const NUM = {
     weekTaskBudget: { insp: 60, mood: 20, items: 3, skills: 1 }, // 5 個每週任務＋全做完的那份＋本週異狀的房間
     // 每日任務活躍積分（決定 0146，翊文 11-20）：每個每日任務有積分（STORY_TASKS 的 pts）；壹天最多算 dayCap 分，壹週累計到里程碑領獎。
     // 壹天有 minTasks 個以上每日任務才算新制（舊的 3 個任務的天照舊：全做完多壹份、沒有積分）。from ＝新制開始的日期（排程從這天起每天 6 個任務）。
-    // miles：到 at 分領的東西。stamps 週章、items 物品（"rotate" ＝舊畫布、金線、金箔輪著）、chips 固定籌碼、box ＝禮盒（伺服器抽，從莊家出）。300 分是大獎的壹半、500 分是另壹半（合起來是整份）。
+    // miles：到 at 分領的東西。stamps 週章、items 物品（"rotate" ＝舊畫布、金線、金箔輪著）、chips 固定籌碼、box ＝禮盒（伺服器抽，從博物館資金出）。300 分是大獎的壹半、500 分是另壹半（合起來是整份）。
     // 籌碼都從博物館資金出（taskChips、taskWeek，決定 0146）：基金不夠付就先不付，下次再領。
     pts: {
       dayCap: 120, goal: 500, minTasks: 5, from: "2026-11-21",
@@ -409,7 +409,7 @@ export const NUM = {
     coopBoost: { mult: 1.5, extraTurns: 1 }, // 跟館友一起走完地下，多拿的那份靈感 ×mult（shared/cellar/pay.js）。extraTurns 是舊合作的，現在沒有畫面用到
     casinoBoost: { extraPacks: 1 },          // 賭場：活動時間內，第一次進賭場多 1 包免費大禮包（每場活動每人一次；等翊文）
     trialBoost: { mult: 1.5 },               // 試煉房間：過關的技能成長 ×1.5（一間一週還是只拿一次）
-    cellarChips: { min: 800000, max: 1200000, step: 10000, chance: 0.7 }, // 地下撿籌碼（翊文 11-12：「地下室拿到的籌碼多100萬左右」）：活動時間內撿到的那次，另外多 min～max（伺服器擲）。單人、多人走完房間都算；活動中撿到的機率改成 chance（翊文 11-12：「今天機率升高到70%」），壹天幾次照舊（NUM.casino.cellarFind）
+    cellarChips: { min: 800000, max: 1200000, step: 10000, chance: 0.7 }, // 地下撿籌碼（翊文 11-12：「地下室拿到的籌碼多100萬左右」）：活動時間內撿到的那次，另外多 min～max（伺服器擲）。單人、多人過一場撈到的都算；活動中撈到的機率至少 chance（翊文 11-12：「今天機率升高到70%」），一天幾次照舊（NUM.casino.sea）
     window: { from: "20:00", to: "23:30", since: "2026-11-27" }, // 翊文 11-27「以後限時活動可以改成8點到11:30嗎」：since 那天起每場都是 20:00～23:30（eventProblems 會擋）
     perWeek: 3,             // 一週最多排幾場（週一排程挑 1～2 場，其他給臨時加的）
     earliest: "05:00",      // 活動最早幾點開始（05:00 換日，不跨日）
@@ -724,7 +724,7 @@ export const NUM = {
       //   ticket 每位散客付的門票（已知世界付，ticketBudgetPct% 博物館資金、其餘修繕基金）；dayCap 全館散客門票壹天上限（要 ≤ 已知世界每天成長的 10%，econ:check）。不留評價、不算館內股人數、不花錢。
       // 散客也逛店（翊文 11-14：「散客去店裡、算進股價」）：跟展廳那幾組「分開」抽（逛店的散客不顯示在展廳，不然看展廳的組別就能猜到哪家店明天的人數）：每家店每天平均 shop.perStore 位散客，
       //   壹組幾位、什麼類型看這家店的個性（學生愛餐車和手作坊、旅行團愛餐車和牌桌、退休長輩愛地下收藏庫…）；每位進店花 shop.spend（餐車牌桌進莊家、其餘進博物館資金），全館壹天 shop.dayCap；算進這家店「昨天不同的人」
-      crowd: { wander: { p: 0.95, from: [0.1, 0.3], len: [0.6, 0.85], rooms: { gallery: 3, origin: 2, codex: 1, fusion: 1, pillow: 1, casino: 0, bank: 1, workshop: 0, commission: 0, office: 1, cellar: 0 } }, shop: { perStore: 72, stay: [60, 240], spend: 800, dayCap: 600000 }, groupsDay: 300, weekendMult: 1.5, stay: [30, 120], ticket: 500, dayCap: 1200000, weights: [1, 1, 1, 1, 1, 2, 2, 3, 5, 5, 5, 5, 4, 4, 6, 6, 6, 3, 1, 1, 0.5, 0.5, 0.5, 0.5] }, // 停留分鐘（翊文 11-14：「延長停留＋多加 NPC」）；門票旅客、散客都 500（翊文 11-14：「都500，我想要籌碼跟台幣感覺相當，增加散客數量來補足賺錢的部分」「補滿」）：groupsDay 300（每天約 1,500 位散客）；dayCap 照舊 50 萬（econ:check：散客門票 ≤ 已知世界每天成長的 10%），約 1,000 位以後的散客不再付錢，門票總收入約原本的七成；weights 是 05:00 起每小時的比重，最後五個是 00:00～04:00（翊文 11-14：「深夜也要有人」，少但不是零）
+      crowd: { wander: { p: 0.95, from: [0.1, 0.3], len: [0.6, 0.85], rooms: { gallery: 3, origin: 2, codex: 1, fusion: 1, pillow: 1, casino: 0, bank: 1, workshop: 0, commission: 0, office: 1, cellar: 0 } }, shop: { perStore: 72, stay: [60, 240], spend: 800, dayCap: 600000 }, groupsDay: 300, weekendMult: 1.5, stay: [30, 120], ticket: 500, dayCap: 1200000, weights: [1, 1, 1, 1, 1, 2, 2, 3, 5, 5, 5, 5, 4, 4, 6, 6, 6, 3, 1, 1, 0.5, 0.5, 0.5, 0.5] }, // 停留分鐘（翊文 11-14：「延長停留＋多加 NPC」）；門票旅客、散客都 500（翊文 11-14：「都500，我想要籌碼跟台幣感覺相當，增加散客數量來補足賺錢的部分」「補滿」）：groupsDay 300（每天約 1,500 位散客）；dayCap 120 萬（econ:check：散客門票 ≤ 已知世界每天成長的 25%，決定 0102），約 1,000 位以後的散客不再付錢，門票總收入約原本的七成；weights 是 05:00 起每小時的比重，最後五個是 00:00～04:00（翊文 11-14：「深夜也要有人」，少但不是零）
       // 即時在場（11-14，shared/npc/spend.js）：到了才付錢；reviewDay 壹位 NPC 壹天在展廳最多留幾則評價、reviewKeep 全館最近的評價留幾則
       reviewDay: 2, reviewKeep: 20 },
     // 展廳參觀者門票（11-14 改版，決定 0079 取代 0073 的分法）：到訪的人（有名字的 NPC、散客，每位）自己付壹張票（npcSpend.ticket／crowd.ticket，已知世界付，到的那刻）；
