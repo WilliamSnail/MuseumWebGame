@@ -26,9 +26,9 @@ import { BD_TEXT } from "./board_text.js";
 import { foeDrop, foeLog } from "./fight.js";
 import { hatboxUse } from "./hatbox.js";
 import { CELLAR_ITEMS, pocketAll, pocketGain, pocketPick, pocketSpend } from "./items.js";
-import { storyState } from "../story/state.js";
+import { STORY_ITEMS, storyState } from "../story/state.js";
 import { capNote, capTalk } from "../social/caps.js";
-import { hatRub } from "../social/hatcraft.js";
+import { hatGive, hatRub } from "../social/hatcraft.js";
 import { hatAlways } from "./crew.js";
 import { FOE_TEXT } from "./text.js";
 
@@ -51,7 +51,9 @@ export function crateOwe(P) {
   const n = (w.dark ? w.n : Math.min(w.n, (P.sanity || 0) - 1)) - (+w.back || 0); /* back：坐下來休息已經說好要加回來的（restSit） */ return n > 0 ? { n, src: w.src } : null; // 場上沒熄燈的，隔了一陣子才扣也不會因為這筆熄燈
 }
 // 今天的次數（換日歸零）
-function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; p.chest = false; p.rest = false; p.item = false; p.lent = false; } return p; }
+function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; p.chest = false; p.rest = false; p.item = false; p.lent = false; p.hat = false; } return p; }
+// 造帽子的素材（決定 0231；還沒打開什麼都不給）：mats 是 [{ id, n, why: "win"｜"chest" }]
+const payHat = (P, out, why) => { const g = hatGive(P, why); if (g) out.mats.push(Object.assign(g, { why })); };
 // 今天借過館友的佩佩了嗎（決定 0224）：一天一次，走完才算；沒過的可以帶著牠再試
 export const crateLent = (P, day) => { const p = P && P.cellar && P.cellar.pay; return !!(pyBox(p) && p.date === day && p.lent); };
 // 新的地下走到第幾層，大家從零開始（翊文 12-22：「我們完全重製了，玩家原本的層數可以歸零大家一起來玩，其他解開的不用歸零」，決定 0216）
@@ -79,18 +81,18 @@ function payFound(P, out, r, day) {
 const capChest = (P, r) => { if (r.chest === "odd" || r.chest === "bad") capNote(P, r.chest); };
 function payChest(P, out, r, day) {
   if (out.chest || !r.chest) return; out.chest = r.chest; if (r.chest !== "good" || isFree(P)) return; const pay = payDay(P.cellar, day); if (pay.chest) { out.chestAgain = true; return; }
-  const n = NUM.cellarMap.chestInsp; pay.chest = true; P.insp += n; out.insp.push({ why: "chest", n });
+  const n = NUM.cellarMap.chestInsp; pay.chest = true; P.insp += n; out.insp.push({ why: "chest", n }); payHat(P, out, "chest");
 }
 // 走完又逛了一下（board.js 的 bdRoam）才翻到的，補進同一份結果：寶箱、多掉的理智。其他的走完那一刻都算過了。有新的才回 true。新的另外記在 g.extra（格式跟 g 一樣，crateGot 讀得懂）：第二張結果卡只列這些
 export function crateMore(P, g, r, o) {
-  if (!g || !g.ok || g.dup || !g.win || !r) return false; const n0 = g.insp.length, had = !!g.chest, raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))), more = isFree(P) ? 0 : Math.max(0, raw - (g.raw || 0)); const had2 = g.foundId || g.left; capChest(P, r); payChest(P, g, r, o.day); payFound(P, g, r, o.day); const now2 = g.foundId || g.left; g.raw = Math.max(g.raw || 0, raw);
-  const loss = Math.max(g.sanLoss, Math.min(g.sanLoss + more, P.sanity - 1)), lost = loss > g.sanLoss; const e = g.extra = g.extra || { ok: true, insp: [], items: [], injured: [], foes: [], drops: [], floor: null, sanLoss: 0 }; e.sanLoss += loss - g.sanLoss; e.insp.push(...g.insp.slice(n0)); if (!had && g.chestAgain) e.chestAgain = true; if (now2 !== had2) { if (g.foundId) { e.items.push(g.foundId); e.foundId = g.foundId; } e.left = g.left; e.leftId = g.leftId; }
+  if (!g || !g.ok || g.dup || !g.win || !r) return false; const n0 = g.insp.length, m0 = g.mats.length, had = !!g.chest, raw = Math.max(0, Math.floor((+r.san0 || 0) - (+r.san || 0))), more = isFree(P) ? 0 : Math.max(0, raw - (g.raw || 0)); const had2 = g.foundId || g.left; capChest(P, r); payChest(P, g, r, o.day); payFound(P, g, r, o.day); const now2 = g.foundId || g.left; g.raw = Math.max(g.raw || 0, raw);
+  const loss = Math.max(g.sanLoss, Math.min(g.sanLoss + more, P.sanity - 1)), lost = loss > g.sanLoss; const e = g.extra = g.extra || { ok: true, insp: [], mats: [], items: [], injured: [], foes: [], drops: [], floor: null, sanLoss: 0 }; e.sanLoss += loss - g.sanLoss; e.insp.push(...g.insp.slice(n0)); e.mats.push(...g.mats.slice(m0)); if (!had && g.chestAgain) e.chestAgain = true; if (now2 !== had2) { if (g.foundId) { e.items.push(g.foundId); e.foundId = g.foundId; } e.left = g.left; e.leftId = g.leftId; }
   g.sanLoss = loss; if (lost) { const v = P.visitor || 0, w = P.cellar.owe; P.cellar.owe = Object.assign({ src: g.src, v, dark: false }, pyBox(w) && w.v === v ? w : null, { n: loss }); } /* 那一場本來沒掉理智的，也要記（12-24） */ return lost || g.insp.length > n0 || (!had && !!g.chestAgain) || now2 !== had2;
 }
 
 const PY_MATE_LINES = { 1: ["coop_dust"], 2: ["coop_statue"], 3: ["coop_frame"], 4: ["coop_water"], 5: ["coop_hat", "coop_none"] };
 export function crateSettle(P, sc, r, o) {
-  const out = { ok: true, dup: false, win: false, first: false, today: false, insp: [], items: [], injured: [], foes: [], drops: [], floor: null, events: [], sanLoss: 0, worn: [] };
+  const out = { ok: true, dup: false, win: false, first: false, today: false, insp: [], mats: [], items: [], injured: [], foes: [], drops: [], floor: null, events: [], sanLoss: 0, worn: [] };
   if (!P || !pyBox(P.cellar) || !sc || !r || !o || !o.day) return Object.assign(out, { ok: false }); const c = P.cellar, X = NUM.cellarPay, free = isFree(P), day = o.day, floor = sc.floor || 1;
   out.src = `cellar:${floor}:${sc.id}`; const paid = pyPart(c, "paid", []); if (r.id && paid.includes(r.id)) return Object.assign(out, { dup: true }); if (r.id) { paid.push(r.id); if (paid.length > pyKeep) paid.splice(0, paid.length - pyKeep); }
   const win = out.win = r.over === "win" || (!!r.settled && r.over === "left"), gain = (why, n) => { if (n > 0 && !free) { P.insp += n; out.insp.push({ why, n }); } };
@@ -104,7 +106,7 @@ export function crateSettle(P, sc, r, o) {
   c.coopDeep = { date: day, floor: Math.max(pyBox(c.coopDeep) && c.coopDeep.date === day ? c.coopDeep.floor || 0 : 0, floor) }; if (r.npc) c.coopNpc = { date: day };
   // 做過的事：東西變成什麼樣子，隔天的場景看得到；八週後忘掉
   const marks = pyPart(c, "marks", {}); (r.marks || []).forEach(m => { const [k, v] = String(m).split("="); if (k && v) marks[k] = { v, d: day }; }); Object.keys(marks).forEach(k => { if (!pyBox(marks[k]) || daysBetween(marks[k].d, day) > PY_MARK_DAYS) delete marks[k]; });
-  capChest(P, r); const pay = payDay(c, day); if (win) { payChest(P, out, r, day); payFound(P, out, r, day); if (r.lent) pay.lent = true; } // 寶箱：好的一天算一次，牠安靜了才帶得走
+  capChest(P, r); const pay = payDay(c, day); if (win) { payChest(P, out, r, day); payFound(P, out, r, day); if (r.lent) pay.lent = true; if (!pay.hat) { pay.hat = true; payHat(P, out, "win"); } } // 寶箱：好的一天算一次，牠安靜了才帶得走
   if (!win) { if (!free && r.over && !["left", "gone", "room"].includes(r.over)) { capNote(P, "loss"); } return out; } // 沒過：深刻反省帽（shared/social/caps.js）。自己先上去的、走到試煉房間的（room）不算
   if (r.nap > 0) out.nap = Math.floor(+r.nap);
   const scenes = pyPart(c, "scenes", {}), rec = pyBox(scenes[sc.id]) ? scenes[sc.id] : (scenes[sc.id] = { n: 0, d: day, how: r.how || "" }); out.first = rec.n === 0; rec.n++;
@@ -138,7 +140,7 @@ export function crateGot(g) {
   if (!g || !g.ok || g.dup) return []; const T = BD_TEXT.got, out = [], pay = g.insp.filter(x => x.why !== "dup"), dup = g.insp.find(x => x.why === "dup"), n = pay.reduce((a, x) => a + x.n, 0), fl = g.floor && g.floor.first ? g.floor : null, r = (fl && fl.reward) || {};
   if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "", s: fl.clear || "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
   if (n) out.push({ k: "insp", t: T.insp, n: "+" + n, s: ["first", "way", "today", "again", "mate", "chest", "full"].filter(k => pay.some(x => x.why === k)).map(k => T.why[k]).join("、") });
-  if (g.chestAgain) out.push({ k: "insp", t: T.chestAgain, n: "" });
+  g.mats.forEach(m => out.push({ k: "hat", id: m.id, t: STORY_ITEMS[m.id].name, n: "+" + m.n, s: T.why[m.why] })); if (g.chestAgain) out.push({ k: "insp", t: T.chestAgain, n: "" });
   g.items.forEach(id => out.push({ k: "item", id, t: BD_TEXT.items[id][0], n: "+1", s: id === g.foundId ? T.why.chest : undefined })); if (g.left && T.left[g.left]) out.push({ k: "item", id: g.leftId, t: T.left[g.left], n: "" }); if (g.foes.length) out.push({ k: "foe", t: T.foe, n: "+" + g.foes.length }); g.drops.forEach(id => out.push({ k: "drop", id, t: T.drop, n: "" }));
   const line = g.line && UNDERSTAND_TEXT.find(x => x.id === g.line); if (line) out.push({ k: "line", t: T.line, n: "", s: line.text });
   if (dup) out.push({ k: "drop", t: T.why.dup, n: "+" + dup.n + " " + T.insp });
