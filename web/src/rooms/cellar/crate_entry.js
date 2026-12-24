@@ -8,7 +8,7 @@ import { isOldBuild, reloadApp } from "../../core/ui_update.js";
 import { closeBoards } from "../../panels/ui_board.js";
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
 import { BD_TEXT } from "../../../../shared/cellar/board_text.js";
-import { readRun } from "./crate_keep.js";
+import { leftHats, readRun } from "./crate_keep.js";
 import { claimMyLikes } from "../ui_trace.js";
 
 const leaveCrate = () => go("lobby", {}, { action: false });
@@ -38,7 +38,9 @@ const oweNow = async () => { if (!P || !P.cellar || !P.cellar.owe) return false;
 PANELS.coopResume = async () => { if (await oweNow()) return true; if (await backToParty()) return true; keptHint(); return false; };
 async function backToParty() {
   if (!UI.net || !NET.me || !P || isFree(P)) return false;
-  const pid = await NET.read(`partyOf/${NET.me.id}`), p = typeof pid === "string" && pid ? fixParty(await NET.read(`parties/${pid}`)) : null; if (!p || p.kind !== "board" || !p.members[NET.me.id]) return false;
+  const pid = await NET.read(`partyOf/${NET.me.id}`), p = typeof pid === "string" && pid ? fixParty(await NET.read(`parties/${pid}`)) : null, on = !!p && p.kind === "board" && !!p.members[NET.me.id];
+  if (P.cellar && P.cellar.down && P.cellar.down.length) { const m = await import("../../../../shared/cellar/pay.js").catch(() => null); if (m) leftHats(m.crateLeft(P, on && p.phase !== "lobby" ? pid : "")); } // 網頁關著的時候隊伍散了：用過的帽子照磨，放掉
+  if (!on) return false;
   if (p.phase === "lobby" && Object.keys(p.members).length + Object.keys(p.npcs).length < 2) { NET.call("partyAction", { pid, act: "leave" }).catch(() => {}); return false; } // 只剩自己、還沒開始：不用接回去
   joinCrate(pid); return true;
 }

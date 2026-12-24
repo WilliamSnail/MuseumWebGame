@@ -68,6 +68,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #walk、:2、:3（黑白格小房間三步，圖在 web/public/walk/，git 不收）
     if (screen === "walk") { const W = await import("../panels/ui_walk.js"); UI.walkPreview = true; go("lobby", {}, { action: false }); setTimeout(() => W.openWalk(Math.max(0, (Number(arg) || 1) - 1)), 400); return; }
     if (screen === "crate" && /^hat(pick|home)$/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedCrew(P); if (arg === "hatpick") UI.crateShow = "pick"; go("crate", {}, { action: false }); return; } // #crate:hatpick、:hathome：隊員的帽子有壹頂壞了
+    if (screen === "codex" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"), at = await S.seedCodex(P, extra); go("codex", { at }, { action: false }); if (extra === "open") setTimeout(() => { const b = document.querySelector(".hatswap-open"); if (b) b.click(); }, 600); return; } // #codex:hats（:away、:swapped、:stack、:open）：圖鑑換帽子，寫在 hat_seed.js
     if (screen === "workshop" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedHats(P, arg); if (extra) P.wsPick.帽子 = extra; go("workshop", { tab: "帽子" }, { action: false }); return; } // #workshop:hats（:帽子名）：總開關打開的樣子
     if (screen === "hats") { go("lobby", {}, { action: false }); const D = await import("./mock/hat_demo.js"), L = await import("../../../shared/core/logic.js"); D.showHatDemo(arg, L.allOpts("帽子")); return; } // #hats：帽子的共用零件（ui_hat.js）；#hats:swap 換帽子的視窗、#hats:names 要挑留哪個名字
     if (screen === "scene") {
@@ -124,6 +125,12 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     }
     if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
+    // #fusion2:hats 帽子打開以後，爸媽都戴帽子；:hatson 開關開著；:hatsnone 手上沒有這頂；:party 兩個人壹起融合的框（不用登入）
+    if (screen === "fusion2" && arg) {
+      (await import("./mock/hat_seed.js")).seedHats(P, "hats"); if (arg === "hatsnone") { P.hats.list = P.hats.list.filter(x => x.hat !== "皇冠" || x.on); delete P.limited.stock.皇冠; }
+      const mk = (c, hat) => { const k = pepeKey({ 稀有度: "稀有", 心情: "開心", 顏色: c, 帽子: hat, 姿勢: "站著" }); P.pepes[k] = P.pepes[k] || { n: 1 }; return k; }, a = mk("綠", "皇冠"), b = mk("紅", arg === "hatsnone" ? "棒球帽" : "巫師帽");
+      UI.fuseKeep = arg === "hatson"; UI.fusion = [{ key: a }, { key: b }]; go("fusion", {}, { action: false }); if (arg === "party") (await import("./mock/party_mock.js")).mockParty(a); return;
+    }
     if (screen === "fusion2") { const it = collectionItems("pepe"); UI.fusion = [{ key: it[0].key }, { key: it[1].key }]; go("fusion", {}, { action: false }); return; }
     if (screen === "jobpick") { P.job = null; P.perk = null; P.flaw = null; go("lobby", {}, { action: false }); setTimeout(() => pickJob(), 200); return; }
     applyBodyState();

@@ -2,6 +2,7 @@
 import { LIMITED_ITEMS, NUM } from "../../../../shared/core/config.js";
 import { finishMake } from "../../../../shared/core/logic.js";
 import { HAT_MATS, hatAdd, hatList, hatLoad } from "../../../../shared/social/hatcraft.js";
+import { UI } from "../ui_dom.js";
 import { grantLimited } from "../../../../shared/social/signin.js";
 
 export function seedHats(P, kind) {
@@ -17,6 +18,10 @@ export function seedHats(P, kind) {
   if (kind === "hats2") caps.slice(0, 2).forEach((x, i) => { const own = P.hats.list.filter(y => y.hat === x.opt && !y.on); P.hats.list = P.hats.list.filter(y => !own.slice(1).includes(y)); own[0].d = [45, 1][i]; if (i) own[0].last = 1; P.limited.stock[x.opt] = 1; }); // 九頂：45%、剩最後壹次
   const worn = Object.keys(P.pepes).filter(k => k.includes("|皇冠|")).slice(0, 2);
   worn.forEach((k, i) => { P.hats.list.push({ id: ++P.hats.seq, hat: "皇冠", d: [45, 0][i], on: k }); });
+  if (kind === "hats3") { // 沒有素材、手上沒有皇冠，都戴在頭上：可以拿下來
+    bag[HAT_MATS.cloth] = bag[HAT_MATS.clasp] = 0; P.hats.list = P.hats.list.filter(x => x.hat !== "皇冠"); delete P.limited.stock.皇冠;
+    ["綠", "紅"].forEach((c, i) => { const id = hatAdd(P, "皇冠").id, it = finishMake(P, { 稀有度: "稀有", 心情: "開心", 顏色: c, 帽子: "皇冠", 姿勢: "站著" }, { natural: 30, hat: id }); P.hats.list.filter(x => x.on === it.key).forEach(x => { x.d = [100, 70][i]; }); });
+  }
   ["紳士帽", "漁夫帽"].forEach(n => { P.hats.list = P.hats.list.filter(x => x.hat !== n || x.on); delete P.limited.stock[n]; }); // 手上沒有的
 }
 
@@ -28,4 +33,17 @@ export function seedCrew(P) {
     w.forEach(x => { x.d = d; }); return it.key;
   });
   localStorage.setItem("pm4_crate_team", JSON.stringify(keys));
+}
+
+// #codex:hats：取名旁邊有「換帽子」。#codex:hats:away 做過、後來換走的格子；:swapped 換帽子換來的格子；:stack 有兩隻的；:open 打開視窗（有壹頂不能換）
+export async function seedCodex(P, kind) {
+  seedHats(P);
+  const mk = (m, c, hat, n) => finishMake(P, { 稀有度: "稀有", 心情: m, 顏色: c, 帽子: hat, 姿勢: "站著" }, { natural: 30, hat: n ? hatAdd(P, hat).id : undefined }).key;
+  const { swapHat } = await import("../../../../shared/social/hatswap.js");
+  let at = mk("開心", "綠", "皇冠", 1); P.pepes[at].nm = "小綠";
+  if (kind === "stack") { mk("開心", "綠", "皇冠", 1); }
+  if (kind === "open") { const k = mk("開心", "綠", "棒球帽"); P.injured = Object.assign({}, P.injured, { [k]: "2099-01-01" }); }
+  if (kind !== "open") UI.codexFilter = { 心情: "開心", 顏色: "綠", 稀有度: "稀有" };
+  if (kind === "away" || kind === "swapped") { const r = swapHat(P, at, "棒球帽", {}); if (kind === "swapped") at = r.key; }
+  return at;
 }

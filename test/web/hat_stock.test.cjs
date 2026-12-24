@@ -32,6 +32,11 @@ Promise.all(["web/src/rooms/workshop/workshop_stock.js", "web/src/core/ui_core.j
     mats(0, 3); a = S.makePlan(cp); assert.strictEqual(a.way, "no", "鴨舌帽不能用帽扣修"); assert.strictEqual(a.why, `再做壹隻還差帽布 ${K.NUM.hats.lastCloth}`);
     mats(5, 5); P.hats.list[0].last = 1; P.hats.list[0].d = 1; a = S.makePlan(cp); assert.deepStrictEqual([a.way, a.why], ["no", "剩最後壹次的不能拿來做"]);
   });
+  T("手上沒有、戴在頭上的還能用：先說從頭上拿；受傷的那隻不算", () => {
+    P.hats.list = []; P.limited.stock = {}; D.UI.wsHat = null; mats(0, 0); const id = H.hatAdd(P, pick.帽子).id, on = L.finishMake(P, Object.assign({}, pick, { 顏色: "紅" }), { natural: 20, hat: id }).key;
+    P.hats.list.filter(x => x.on === on).forEach(x => { x.d = 100; }); let a = S.makePlan(pick); assert.strictEqual(a.way, "no"); assert.ok(a.why.includes("頭上"), a.why);
+    P.injured = { [on]: "2099-01-01" }; a = S.makePlan(pick); assert.ok(!a.why.includes("頭上"), a.why); P.injured = {}; delete P.pepes[on]; P.hats.list = [];
+  });
   T("做不了：寫還差幾塊；修比造便宜，就寫修還差的", () => { hand(); mats(0, 0); let a = S.makePlan(pick); assert.strictEqual(a.way, "no"); assert.strictEqual(a.why, `造壹頂還差帽布 ${H.hatNeed(P, "皇冠").cloth}`); hand(20); a = S.makePlan(pick); assert.strictEqual(a.way, "no"); assert.strictEqual(a.why, `修好還差帽布 ${K.NUM.hats.mend}`); });
   console.log(`hat_stock.test：${n} 過，0 沒過`); process.exit(0);
 }).catch(e => { console.error(e); process.exit(1); });

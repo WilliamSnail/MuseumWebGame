@@ -57,6 +57,7 @@ body.nb-open .inv-card.inv-wait { display: none; } /* 不急的提示（noticeCa
 .pt-opt-art { width: 64px; height: 64px; }
 .pt-opt-art svg { width: 100%; height: 100%; }
 .pt-opt-t { font-size: .6875rem; line-height: 1.3; }
+.pt-mine > .hatkeep { margin-top: 10px; }
 .pt-mine-btns { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .pt-warn { color: #FFC9B8; }
 .pt-member.off { opacity: .7; }

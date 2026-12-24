@@ -109,6 +109,28 @@ T("出發記的：隔天就不擋、自己再下去蓋掉上壹場、跟壹起�
   G.hatDown(P, "w", "v0", [a], "2027-01-04"); assert.strictEqual(has(a), 0, "昨天的"); assert.ok(G.hatDown(P, "w", "v0", [a], D), "走過換日：還在走就重新擋"); assert.strictEqual(has(a), 1);
   const F = G.newProfile("free"); F.pepes[a] = { n: 1 }; assert.ok(!G.hatDown(F, "x", "v0", [a], D)); const Q = OFF.newProfile("challenge"); Q.pepes[a] = { n: 1 }; assert.ok(!OFF.hatDown(Q, "x", "v0", [a], D)); assert.ok(!Q.cellar.down); P.cellar.down = "壞的"; assert.strictEqual(has(a), 0); assert.deepStrictEqual(J(G.hatUp(P, "x")), {});
 });
+T("壹起下去沒走完就沒有我了：那格放掉，又能送、能換；還在那壹隊的、自己下去的不動；放掉以後才算的照樣磨", () => {
+  const a = keyOf("三層帽"), b = keyOf("紳士帽"), c = keyOf(CAP), has = k => G.giftUses(P, "pepe", k).cellar, P = own(G, [["三層帽", 95], ["紳士帽", 95]]); G.hatDown(P, "team1234:99", "party", [a], D); G.hatDown(P, "solo", "v0", [b], D);
+  assert.ok(!G.hatFree(P, "team1234"), "還在走"); assert.deepStrictEqual([has(a), has(b)], [1, 1]); assert.ok(G.hatFree(P, ""), "散了"); assert.deepStrictEqual([has(a), has(b)], [0, 1]); assert.ok(G.canGive(P, { kind: "pepe", key: a }).ok); assert.ok(!G.hatFree(P, ""), "放過了就不用再存");
+  G.hatDown(P, "team1234:99", "party", [a], D); assert.ok(G.hatFree(P, "team12"), "換到別隊了，號碼只有前面壹樣也不算"); assert.strictEqual(has(a), 0);
+  const m = mk([unit("p1", CAP)]); G.bdAlarm(m, [], true); u(m, "p1").wore = "big"; m.over = "win"; const L = own(G, [[CAP, 1, true]]); G.hatDown(L, "team1234:7", "party", [c], D); G.hatFree(L, ""); assert.deepStrictEqual(J(settle(L, m, "team1234:7").worn).map(x => x.to), [0]);
+  for (const bad of [undefined, null, "x", {}, [null, 1, "a"], [{ id: null, who: "party" }]]) { const Q = own(G, []); Q.cellar.down = bad; assert.doesNotThrow(() => G.hatFree(Q, "team1234")); } assert.ok(!G.hatFree(null, "")); assert.ok(!G.hatFree({}, ""));
+});
+T("壹起下去走到壹半離開：照用過的招磨，跟走完擲的壹樣；沒用過的不磨、沒有獎勵；同壹場不磨第二次", () => {
+  const a = keyOf("三層帽"), b = keyOf("紳士帽"), c = keyOf(CAP), team = (() => { for (let i = 0; i < 400; i++) { const t = "team" + i; if (G.mulberry32(G.hashStr(`hat:${t}:9:${a}`))() * 100 < H.wearOdds) return t; } })(), id = team + ":9";
+  const s = mk([unit("p1", "三層帽"), unit("p2", "紳士帽"), unit("p3", CAP)]); G.bdAlarm(s, [], true); const hats = () => G.crateMine(s, "me").hats, always = J(hats()), mine = () => own(G, [["三層帽", 95], ["紳士帽", 95], [CAP, 1, true]]), P = mine(), pct = (X, k) => G.hatOf(X, k).d;
+  assert.ok(!always.some(x => x.key === a), "開打了、還沒用招"); assert.ok(G.hatDown(P, id, "party", [a, b, c], D, hats())); assert.ok(!G.hatDown(P, id, "party", [a, b, c], D, hats()), "沒有新的就不用再存"); const insp = P.insp;
+  act(s, "p1", { k: "cap" }); assert.deepStrictEqual(J(hats()).find(x => x.key === a), { key: a, lv: "big" }); assert.ok(G.hatDown(P, id, "party", [a, b, c], D, hats()), "用過招就要存");
+  assert.strictEqual(G.crateLeft(P, team), null, "還在走"); const R = G.fixProfile(J(P), "challenge"), w = J(G.crateLeft(P, "")); assert.deepStrictEqual(w.filter(x => x.name === "三層帽").map(x => [x.from, x.to]), [[95, 95 - H.wear.big]]); assert.deepStrictEqual([G.giftUses(P, "pepe", a).cellar, P.insp, (P.cellar.paid || []).length], [0, insp, 0]);
+  if (!always.some(x => x.key === b)) assert.strictEqual(pct(P, b), 95, "沒用過招的不磨"); assert.deepStrictEqual(J(G.crateLeft(R, "")), w, "存檔再讀回來（網頁關著的時候散掉的）擲的壹樣");
+  assert.strictEqual(G.crateLeft(P, ""), null, "離開兩次"); assert.ok(!G.hatDown(P, id, "party", [a, b, c], D, hats()), "同壹場不再記"); s.over = "win"; s.settled = true; const Q = mine(), full = J(settle(Q, s, id).worn); assert.deepStrictEqual(J(settle(P, s, id).worn), [], "後來又結算到，不磨第二次"); assert.deepStrictEqual(full.find(x => x.name === "三層帽"), w.find(x => x.name === "三層帽"), "跟走完磨的壹樣");
+  assert.ok(G.hatDown(P, team + ":10", "party", [a], D, []), "下壹場照記"); assert.strictEqual(P.cellar.down.length, 1);
+});
+T("壹起下去走到壹半離開：剩最後壹次的出完招就離開也會壞；退回壹步的不算；自己下去的不歸這裡管", () => {
+  const c = keyOf(CAP), L = own(G, [[CAP, 1, true]]); G.hatDown(L, "t:1", "party", [c], D, [{ key: c, lv: "big" }]); assert.deepStrictEqual(J(G.crateLeft(L, "")).map(x => [x.to, x.last]), [[0, true]]);
+  const M = own(G, [[CAP, 1, true]]); G.hatDown(M, "t:1", "party", [c], D, [{ key: c, lv: "big" }]); assert.ok(G.hatDown(M, "t:1", "party", [c], D, [])); assert.deepStrictEqual(J(G.crateLeft(M, "")), []); assert.ok(G.canGive(M, { kind: "pepe", key: c }).ok);
+  const V = own(G, [[CAP, 1, true]]); G.hatDown(V, "solo", "v0", [c], D); assert.strictEqual(G.crateLeft(V, ""), null); assert.ok(!G.hatDown(V, "solo", "v0", [c], D)); for (const bad of [{ id: "t:1", who: "party", use: "x" }, { id: "t:1", who: "party", hats: 3, use: { 沒有的: "big" } }]) { const Q = own(G, []); Q.cellar.down = [bad]; assert.deepStrictEqual(J(G.crateLeft(Q, "")), []); }
+});
 T("試煉和劇情的房間：壞了的帽子加成和代價都停，修好就回來；還沒打開照舊", () => {
   const hats = Object.keys(G.CREW_HAT).filter(h => h !== "沒有"), room = { id: "t", mood: null, color: null }, C = ["橘", "綠", "粉"], ks = l => l.map((h, i) => keyOf(h, { 顏色: C[i] })), world3 = (l, d) => own(G, l.map((h, i) => [h, h === "沒有" || h === "棒球帽" ? null : d, false, { 顏色: C[i] }]));
   const sum = (P, l) => { const t = G.teamItems(P, ks(l)); return J([G.teamPower(P, t, room).total, G.teamPower(P, t, room).notes, G.limitedFx(t)]); }, none = ["沒有", "沒有", "沒有"], zero = sum(world3(none), none); let n = 0;

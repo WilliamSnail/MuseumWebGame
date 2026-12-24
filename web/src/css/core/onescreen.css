@@ -362,6 +362,9 @@
 /* 空的格子要看得到：淺灰剪影在深底上太淡，亮壹點；有的格子本來就是亮的 */
 .codex-onescreen .cx-grid .cell::before { background: rgba(241, 228, 204, .22); }
 .codex-onescreen .cx-grid .cell.own::before { background: var(--c); }
+/* 換帽子換來的：有那壹隻，還沒親手做過。影子半亮，外面虛線框（框畫在格子上：::before 有剪影的遮罩，畫在裡面會被切掉） */
+.codex-onescreen .cx-grid .cell.swapped::before { background: var(--c); opacity: .5; }
+.codex-onescreen .cx-grid .cell.swapped:not(:focus-visible) { outline: 1px dashed #F1E4CC; outline-offset: -1px; }
 /* 側欄：篩選收成壹顆銅牌按鈕，說明牌佔剩下的高度 */
 .codex-onescreen .onescreen-side { grid-template-rows: auto minmax(0, 1fr); }
 .codex-onescreen .onescreen-side .codex-filter { padding: 6px 8px; overflow: auto; max-height: 55%; }

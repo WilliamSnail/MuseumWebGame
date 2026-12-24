@@ -42,7 +42,7 @@
 //      by："cloth" 用帽布（沒寫就是這個）、"clasp" 用帽扣。只扣選的那種，不夠就不修，不會自己換成另壹種
 //  hatsOut(P)                地下用：哪幾個長相戴的帽子都壞了 { 長相: true }（隊員的 out）；還沒打開是空的
 //  hatRub(P, key, lv, roll, id)  走完壹場磨壹次（cellar/pay.js 叫），回結算 got.worn 的壹筆或 null。id：出發的時候記的那頂
-//  hatDown(P, id, who, keys, day)／hatUp(P, id)／hatDownHas(P, key, day)   出發記下帶的是哪幾頂、走完拿回來、這個長相是不是還在下面（送人、換帽子先擋）
+//  hatDown(P, id, who, keys, day, used)／hatUp(P, id)／hatFree(P, pid)／hatDownHas(P, key, day)   出發記下帶的是哪幾頂、走完拿回來、這個長相是不是還在下面（送人、換帽子先擋）
 //  hatAdd／hatUse／hatTake／hatGot／hatShift／hatOpened／hatRefill／hatSpend   給別的規則叫的：多壹頂、做好戴上、送走、收到、換帽子、解開、九頂補滿、剩最後壹次的用掉
 // ================================================================
 import { LIMITED_ITEMS, NUM, PEPE_PARTS } from "../core/config.js";
@@ -292,23 +292,44 @@ export function hatRub(P, key, lv, roll, id) {
   y.d = hatsPct(from - n);
   return Object.assign({ name: y.hat, from, to: y.d }, isCapMat(y.hat) ? { noFix: true } : {});
 }
-// 還沒走完的那幾場帶了哪幾頂：P.cellar.down ＝ [{ id 這場的編號, who 誰的那場（每位參觀者自己下去的各壹格，壹起下去的壹格）, d 哪壹天, hats: { 長相: 帽子的編號 } }]
+// 還沒走完的那幾場帶了哪幾頂：P.cellar.down ＝ [{ id 這場的編號, who 誰的那場（每位參觀者自己下去的各壹格，壹起下去的壹格）, d 哪壹天, hats: { 長相: 帽子的編號 }, use 壹起下去的：用過哪幾招 { 長相: 哪壹級 }, end 沒走完就離開、已經磨過了 }]
 //   走到壹半可以回到館裡，結算以前把佩佩送走、換帽子，就磨不到了（剩最後壹次的可以壹直用）。所以出發就記好，存檔裡有，伺服器也擋得到。壞了的、不用記的不列
-//   只擋當天：那場過了換日本來就不算了。回「有沒有動到存檔」
-export function hatDown(P, id, who, keys, day) {
+//   只擋當天。壹個人的過了換日本來就不算了。有兩個洞知道、不補，都要開兩個分頁或兩台裝置，省到的只有壹次磨損：
+//     壹起下去的走過 05:00 才結算，結算以前在另壹邊送走；另壹邊自己又下去壹場，把這格蓋掉再送走。
+//     要補就得擋更久、多記幾場，萬壹沒放掉，牠會好幾天送不走，那個比較糟。沒送走的照樣會磨（hatRub 沒有編號就看頭上那頂）
+//   回「有沒有動到存檔」
+//   used：到現在用過的 [{ key, lv }]（pay.js 的 crateMine 的 hats）。跟著存檔走，之後離開、斷線、網頁關著，都算得到。沒給就不動
+export function hatDown(P, id, who, keys, day, used) {
   if (hatsOff(P) || !NUM.hats.open || !id || !P.cellar) return false;
   const L = Array.isArray(P.cellar.down) ? P.cellar.down.filter(hatsIsBox) : [], old = L.find(x => x.id === id);
-  if (old) { const same = old.d === day; old.d = day; return !same; }
+  const use = used && used.length ? Object.fromEntries(used.map(x => [x.key, x.lv])) : null;
+  if (old) {
+    if (old.end) return false; // 磨過了：同壹場不再記
+    const same = old.d === day && (!used || JSON.stringify(old.use || null) === JSON.stringify(use)); old.d = day;
+    if (used) { if (use) old.use = use; else delete old.use; } // 退回壹步的話，那招就不算用過
+    return !same;
+  }
   const hats = {};
   (keys || []).forEach(k => { const x = hatsOnHead(P, k)[0]; if (x && x.d > 0) hats[k] = hatFind(P, x.id, k).id; });
   if (!Object.keys(hats).length && !L.some(x => x.who === who)) return false;
-  P.cellar.down = L.filter(x => x.who !== who).concat({ id, who, d: day, hats }).slice(-HAT_DOWN);
+  P.cellar.down = L.filter(x => x.who !== who).concat(Object.assign({ id, who, d: day, hats }, use ? { use } : null)).slice(-HAT_DOWN);
   return true;
 }
+// 走完拿回來 { 長相: 帽子的編號 }；沒記的是空的。沒走完就離開、已經磨過的回 null：不能再磨壹次
 export function hatUp(P, id) {
   const L = P && P.cellar && Array.isArray(P.cellar.down) ? P.cellar.down.filter(hatsIsBox) : [], x = L.find(y => y.id === id);
   if (x) P.cellar.down = L.filter(y => y !== x);
-  return x && hatsIsBox(x.hats) ? x.hats : {};
+  return x && x.end ? null : x && hatsIsBox(x.hats) ? x.hats : {};
+}
+// 壹起下去的那場沒走完就沒有我了（離開、被移出、隊伍解散）：不會再結算，記的那格要放掉，不然牠到換日前都不能送、不能換。
+//   pid 我現在還在走的那壹隊（那場的編號是「隊伍:時間」）；沒有就都放掉。自己下去的不歸這支管。
+//   只管放掉；用過的招要磨，是 pay.js 的 crateLeft 做的（別的地方不要直接叫這支）。用過招的留壹格 end，那場萬壹又結算到，不會磨第二次
+//   沒有要放的回 null；有的回 [{ id 那場, used 用過的 [{ key, lv }], hats }]
+export function hatFree(P, pid) {
+  const L = P && P.cellar && Array.isArray(P.cellar.down) ? P.cellar.down.filter(hatsIsBox) : [], out = L.filter(x => x.who === "party" && !x.end && !(pid && String(x.id).startsWith(pid + ":")));
+  if (!out.length) return null;
+  P.cellar.down = L.map(x => (!out.includes(x) ? x : hatsIsBox(x.use) ? { id: x.id, who: x.who, d: x.d, hats: {}, end: 1 } : null)).filter(Boolean);
+  return out.map(x => ({ id: x.id, used: hatsIsBox(x.use) ? Object.entries(x.use).map(([key, lv]) => ({ key, lv })) : [], hats: hatsIsBox(x.hats) ? x.hats : {} }));
 }
 export const hatDownHas = (P, key, day) => !!(P && P.cellar && Array.isArray(P.cellar.down)) && P.cellar.down.some(x => hatsIsBox(x) && x.d === day && hatsIsBox(x.hats) && Object.prototype.hasOwnProperty.call(x.hats, key));
 // 戴著的每壹頂都壞了的長相（同樣的有兩隻，帶下去的是好的那隻）。以前做的還沒有編號，當 NUM.hats.old
