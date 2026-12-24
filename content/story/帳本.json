@@ -7262,7 +7262,7 @@
       }
     ],
     "mapPlan": {
-      "說明": "館外地圖的計畫（2026-11-16，規劃稿 docs/規劃/劇情/主線拓展規劃稿.md 第貳節）：每個點在哪一段、哪一天亮。只放帳本，不進網頁。真正給網頁讀的是 content/map/館外.json，揭露當天才由排程寫（排程說明 一之四之三），不能先寫後面的。x、y 是百分比（左上 0,0，館在正中間 50,50；夾頁的不用），新的點要放在街上、離別的點 12 以上，拿不準問美術統籌。 12-22：x、y、icon、short（圖上的短名字，4 字內）、place（clip＝不是地方、收進夾頁）只改這裡，map_pack 會抄進 館外.json。bend：地圖畫到第幾步（0～1），那天的檔寫了才抄出去；為什麼變，看 world.truth，畫面不說。",
+      "說明": "館外地圖的計畫（2026-11-16，規劃稿 docs/規劃/劇情/主線拓展規劃稿.md 第貳節）：每個點在哪一段、哪一天亮。只放帳本，不進網頁。真正給網頁讀的是 content/map/館外.json，揭露當天才由排程寫（排程說明 一之四之三），不能先寫後面的。x、y 是百分比（左上 0,0，館在正中間 50,50；夾頁的不用），新的點要放在街上、離別的點 12 以上，拿不準問美術統籌。 12-22：x、y、icon、short（圖上的短名字，4 字內）、place（clip＝不是地方、收進夾頁）只改這裡，map_pack 會抄進 館外.json。bend：地圖畫到第幾步（0～1），那天的檔寫了才抄出去；為什麼變，看 world.truth，畫面不說。 12-25：平常誰在哪裡改寫在 content/map/旅客.json（這裡不再寫 npc）。有 line 的點，寫到那天會自己放上地圖。people：照劇本日期換的句子（id、week、day、line），那天才抄進旅客.json。",
       "list": [
         {
           "id": "m-hall",
@@ -7272,7 +7272,6 @@
           "date": "2026-11-16",
           "x": 50,
           "y": 50,
-          "npc": [],
           "short": "館",
           "icon": "gate"
         },
@@ -7284,9 +7283,6 @@
           "date": "2026-11-16",
           "x": 51,
           "y": 70,
-          "npc": [
-            "c-postman"
-          ],
           "short": "信箱",
           "icon": "mailbox"
         },
@@ -7298,13 +7294,6 @@
           "date": "2026-11-16",
           "x": 37,
           "y": 75.5,
-          "npc": [
-            "c-umbrella",
-            "c-late",
-            "c-eighth",
-            "c-cat",
-            "v-dancer"
-          ],
           "short": "巷口",
           "icon": "lamp"
         },
@@ -7316,14 +7305,6 @@
           "date": "2026-11-16",
           "x": 69,
           "y": 73,
-          "npc": [
-            "c-nightmarket",
-            "v-egg",
-            "v-noodle",
-            "v-duck",
-            "v-taxi",
-            "v-scale"
-          ],
           "short": "夜市",
           "icon": "market"
         },
@@ -7335,14 +7316,6 @@
           "date": "2026-11-16",
           "x": 57,
           "y": 32.6,
-          "npc": [
-            "v-carver",
-            "v-ferry",
-            "v-zhou",
-            "v-fog",
-            "v-granny",
-            "c-tourist"
-          ],
           "short": "橋頭",
           "icon": "bridge"
         },
@@ -7354,7 +7327,6 @@
           "date": "2026-11-23",
           "x": 50,
           "y": 36,
-          "npc": [],
           "short": "往來",
           "icon": "blank",
           "place": "clip"
@@ -7367,9 +7339,6 @@
           "date": "2026-11-30",
           "x": 79.5,
           "y": 42,
-          "npc": [
-            "v-ferry"
-          ],
           "short": "水閘",
           "icon": "gate"
         },
@@ -7381,7 +7350,6 @@
           "date": "2026-11-30",
           "x": 50,
           "y": 10,
-          "npc": [],
           "short": "霧裡的章",
           "icon": "blank",
           "place": "clip"
@@ -7394,7 +7362,6 @@
           "date": "2026-11-30",
           "x": 50,
           "y": 3,
-          "npc": [],
           "short": "壹頁",
           "icon": "blank",
           "place": "clip"
@@ -7407,9 +7374,6 @@
           "date": "2026-12-02",
           "x": 22.5,
           "y": 64,
-          "npc": [
-            "v-bell"
-          ],
           "short": "小鈴",
           "icon": "signboard"
         },
@@ -7421,9 +7385,6 @@
           "date": "2026-12-14",
           "x": 34,
           "y": 31,
-          "npc": [
-            "v-carver"
-          ],
           "short": "阿鑿的店",
           "icon": "shop"
         },
@@ -7435,11 +7396,6 @@
           "date": "2026-12-14",
           "x": 23,
           "y": 46,
-          "npc": [
-            "c-cafe",
-            "v-poet",
-            "v-student"
-          ],
           "short": "咖啡店",
           "icon": "cup"
         },
@@ -7451,7 +7407,6 @@
           "date": "2026-12-21",
           "x": 87.5,
           "y": 87,
-          "npc": [],
           "short": "沒有名字",
           "icon": "blank"
         },
@@ -7463,10 +7418,6 @@
           "date": "2026-12-28",
           "x": 84,
           "y": 61,
-          "npc": [
-            "v-xiaoman",
-            "v-yun"
-          ],
           "icon": "harbour",
           "short": "港"
         },
@@ -7478,34 +7429,46 @@
           "date": "2027-01-04",
           "x": 41,
           "y": 17,
-          "npc": [
-            "v-bai",
-            "v-ke",
-            "v-fixer",
-            "v-bread",
-            "v-qian"
-          ],
           "icon": "shop",
           "short": "舊街"
+        },
+        {
+          "id": "m-netcafe",
+          "name": "網咖",
+          "layer": "L1",
+          "date": "2026-12-25",
+          "x": 65.5,
+          "y": 54,
+          "icon": "netcafe",
+          "short": "網咖",
+          "line": "門口的招牌只亮壹半，裡面都是鍵盤聲。"
+        },
+        {
+          "id": "m-busstop",
+          "name": "公車站",
+          "layer": "L1",
+          "date": "2027-01-15",
+          "x": 53,
+          "y": 88,
+          "icon": "stop",
+          "short": "公車站",
+          "line": "站牌底下靠著壹把傘，在等雨。"
+        },
+        {
+          "id": "m-school",
+          "name": "學校",
+          "layer": "L1",
+          "date": "2027-01-19",
+          "x": 57,
+          "y": 14.5,
+          "icon": "school",
+          "short": "學校",
+          "line": "黑板沒擦，最後壹題還沒有答案。"
         }
       ],
       "archive": {
         "說明": "原本 2027 年第 5～12 段才亮的地點（2b-B：下壹卷再排）",
         "list": [
-          {
-            "id": "m-busstop",
-            "name": "公車站",
-            "layer": "L1",
-            "unit": 5,
-            "date": "2027-01-11",
-            "x": 62,
-            "y": 82,
-            "npc": [
-              "c-bus",
-              "v-lantern",
-              "c-guardday"
-            ]
-          },
           {
             "id": "m-footprints",
             "name": "往外的腳印",
@@ -7528,21 +7491,6 @@
               "c-postman",
               "c-first",
               "v-stamp"
-            ]
-          },
-          {
-            "id": "m-school",
-            "name": "巷尾的學校",
-            "layer": "L1",
-            "unit": 8,
-            "date": "2027-03-01",
-            "x": 12,
-            "y": 84,
-            "npc": [
-              "c-math",
-              "c-kinder",
-              "v-kid",
-              "c-crier"
             ]
           },
           {
@@ -7647,6 +7595,20 @@
           "week": "2027-W10",
           "day": "d3",
           "to": 0.5
+        }
+      ],
+      "people": [
+        {
+          "id": "c-postman",
+          "week": "2027-W04",
+          "day": "d3",
+          "line": "壹張賀年卡，門牌沒有錯，就是送不到。"
+        },
+        {
+          "id": "c-postman",
+          "week": "2027-W05",
+          "day": "d1",
+          "line": "那張賀年卡，沒有再退回來。"
         }
       ]
     },
