@@ -153,7 +153,7 @@
   .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub::after { bottom: auto; top: 100%; border-width: 7px 6px 0; border-color: #FBF5E6 #0000 #0000; } .hd-felt .at-top > .seats-bub::after { left: 14px; }
   .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-bub) :is(.blackjack-spot b, .seats-tag) { visibility: hidden; } /* 說話的那幾秒，他自己下多少、名牌上緣的「客」先收起來，不然會露出半截 */
   /* 攤牌以後說話：左右四位的泡泡蓋在自己的名牌上。往中間放，六人同時說話會蓋到底池、公共牌，還會互疊（12-26） */
-  .hd-felt.hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-bub { left: 0; right: auto; bottom: -3px; min-width: 100%; max-width: 98px; min-height: 44px; padding-inline: 5px; display: grid; align-content: center; } .hd-felt.hd-felt:has(.hd-result) :is(.at-ru, .at-rl) > .seats-bub.seats-bub { left: auto; right: 0; }
+  .hd-felt.hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-bub { left: 0; right: auto; bottom: -3px; min-width: 100%; max-width: 98px; min-height: 44px; padding-inline: 4px; display: grid; align-content: center; } .hd-felt.hd-felt:has(.hd-result) :is(.at-ru, .at-rl) > .seats-bub.seats-bub { left: auto; right: 0; }
   .hd-felt.hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-bub::after { display: none; }
   .hd-felt:has(.hd-result):has(.seats-bub) .seats-btn, .hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-btn { display: none; }
   /* 結算：頭像留著、小壹點，360 寬也寫得下「-1234萬」（名字可以縮，金額不行；12-25） */
