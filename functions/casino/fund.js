@@ -6,8 +6,9 @@ import { casCopyFix, casCopyView } from "../shared/casino/copy.js";
 import { CAS_COPY } from "../shared/casino/copy_text.js";
 import { casSayView } from "../shared/casino/say.js";
 import { casFundLvBusy, casFundLvCancel, casFundLvCfg, casFundLvClose, casFundLvFix, casFundLvOpen, casFundLvRun, casFundLvView } from "../shared/casino/fund_lev.js";
-import { casFundCancel, casFundFix, casFundHeld, casFundMgrTag, casFundMigrate, casFundName, casFundRed, casFundRun, casFundSetStop, casFundShort, casFundSub, casFundView, casFundWaiting } from "../shared/casino/fund.js";
+import { casFundCancel, casFundFix, casFundMgrTag, casFundMigrate, casFundName, casFundRed, casFundRun, casFundSetStop, casFundShort, casFundSub, casFundView, casFundWaiting } from "../shared/casino/fund.js";
 import { no } from "./core.js";
+import { casFundHeld } from "../shared/casino/fund_holders.js";
 
 export const FUND_OPS = ["sub", "red", "cancel", "setStop", "lvOpen", "lvClose", "lvCancel"];
 // 舊的動作名（畫面還沒換、舊分頁）接到基金：follow、add → 申購；redeem → 贖回；stop → 全部贖回；redeemCancel → 取消最後一張贖回單
