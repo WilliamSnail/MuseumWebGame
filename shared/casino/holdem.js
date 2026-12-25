@@ -268,10 +268,10 @@ function hdSettle(t, ctx, now, how) {
   if (how === "showdown") alive.forEach(s => { scores[s.uid] = holdemScore(s.hole.concat(t.board)); });
   // 照投入分層：每壹層的人數 ≥ 2 才是池子；只有 1 個人投入的那壹層是沒人跟的，整層退還
   const levels = [...new Set(dealt.map(s => s.put).filter(x => x > 0))].sort((x, y) => x - y);
-  const pots = []; let prev = 0;
+  const pots = []; let prev = 0, back = null; // back：沒人跟、退回去的那壹層是誰的、多少（只給畫面寫）
   for (const lv of levels) {
     const contrib = dealt.filter(s => s.put > prev).map(s => ({ s, a: Math.min(s.put, lv) - prev })), amt = contrib.reduce((x, c) => x + c.a, 0);
-    if (contrib.length === 1) contrib[0].s.stack += amt;
+    if (contrib.length === 1) { contrib[0].s.stack += amt; back = { uid: contrib[0].s.uid, amt }; }
     else {
       let elig = alive.filter(s => s.put >= lv);
       if (!elig.length) { const top = Math.max(...alive.map(s => s.put)); elig = alive.filter(s => s.put === top); } // 理論上不會發生（沒人夠格分的層給投最多的人）
@@ -314,7 +314,7 @@ function hdSettle(t, ctx, now, how) {
       if (delta[s.uid]) casHouseMove(ctx.house, "npcBj", delta[s.uid]);
     }
   }
-  const res = { hand: t.hand, how, winners: [...new Set(pots.flatMap(p => p.winners))], pot: total, rake, net: delta, board: t.board.slice(), street: t.street, pots: pots.map(p => ({ amount: p.amt, winners: p.winners, elig: p.elig.map(s => s.uid) })) };
+  const res = { hand: t.hand, how, winners: [...new Set(pots.flatMap(p => p.winners))], pot: total, rake, net: delta, board: t.board.slice(), street: t.street, pots: pots.map(p => ({ amount: p.amt, winners: p.winners, elig: p.elig.map(s => s.uid) })), back, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) }; // nicks：全下以後離桌的人，結算還寫得出名字
   if (how === "showdown") { res.cards = {}; res.names = {}; alive.forEach(s => { res.cards[s.uid] = s.hole.slice(); res.names[s.uid] = holdemName(scores[s.uid]); }); }
   t.res = res;
   if (Array.isArray(ctx.hlog)) ctx.hlog.push({ at: now, pid: t.pid, hand: t.hand, lv: t.lv, how, street: t.street, pot: total, rake, net: delta, players: dealt.length, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) });

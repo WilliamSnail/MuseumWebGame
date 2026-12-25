@@ -78,7 +78,7 @@ function eventStrip() {
     box.replaceChildren(h("b", null, b.phase === "live" ? "活動進行中" : "活動預告"),
       h("span", { class: "l2-ev-l" },
         h("span", { class: "l2-ev-t" }, b.phase === "live" ? `${ev.title}・還剩 ${eventLeftText(b.left)}` : `${eventWhen(ev)} ${eventRange(ev)}・${ev.title}`, bars.length > 1 ? h("small", null, `（還有 ${bars.length - 1} 場）`) : null),
-        h("small", { class: "l2-ev-d" }, [eventShort(ev), ev.words].filter(Boolean).join("　"))));
+        h("small", { class: "l2-ev-d" }, eventShort(ev), ev.words ? h("span", { class: "l2-ev-w" }, "　" + ev.words) : null)));
   };
   const timer = every(draw, 1000);
   draw();
