@@ -57,7 +57,7 @@ const roomOf = room => (room === "hall" ? "展廳" : ROOM_NAMES[room] || "別的
 function who(p, inn) {
   const n = NPC_ROSTER.find(x => x.id === p.id), room = inn || (p.home ? "" : house[p.id]);
   if (!n) return h("li", null, h("p", { class: "map-who dim" }, "（還看不清）"));
-  return h("li", null, h("button", { type: "button", class: "map-who" + (room && !inn ? " out" : ""), onClick: () => { snd("click"); openNpcCard(p.id, n.name); } }, npcBust(p.id, n.name, "map-bust"), h("span", null, h("b", null, n.name), h("small", null, inn ? `在${roomOf(room)}。` : room ? `去館裡了，在${roomOf(room)}。` : p.line)), h("i", { "aria-hidden": "true" }, "›")));
+  return h("li", null, h("button", { type: "button", class: "map-who" + (room && !inn ? " out" : ""), onClick: () => { snd("click"); openNpcCard(p.id, n.name); } }, npcBust(p.id, n.name, "map-bust"), h("span", null, h("b", null, n.name, p.talk ? h("em", null, "可以聊聊") : null), h("small", null, inn ? `在${roomOf(room)}。` : room ? `去館裡了，在${roomOf(room)}。` : p.line)), h("i", { "aria-hidden": "true" }, "›")));
 }
 // 這個地方可以聊聊、送佩佩的人：[名冊的 id, 交代人的 id, 卡上寫的地方]（11-21）。名單排最前面，手機不會被收進「還有幾位」
 const TALK = { "m-mailbox": ["c-postman", "postman", "巷口"], "m-nightmarket": ["v-scale", "scale", "夜市口"] };
@@ -72,6 +72,7 @@ const block = (title, ...kids) => h("section", null, h("h4", null, title), ...ki
 // 這個地方的人，分好塊：[[標題, [壹行壹行]]]
 function people(s) {
   const l = mapPeople(s.id, todayStr(), null, UI.mapHour || taipeiHour(nowMs())) /* mapHour：只有測試畫面會給 */, hall = s.id === "m-hall", ids = new Set(l.map(p => p.id)), talk = (TALK[s.id] || [])[0]; l.sort((a, b) => Number(b.id === talk) - Number(a.id === talk));
+  if (talk && ((UI.net && NET.loggedIn) || UI.mapHouse)) l.forEach(p => { p.talk = p.id === talk; }); // 沒登入不能聊，就不寫「可以聊聊」
   if (!hall) return l.length ? [["平常在這裡的人", l.map(p => who(p))]] : [];
   const inn = Object.entries(house).filter(([id]) => !ids.has(id) && NPC_ROSTER.some(n => n.id === id));
   return [["在館裡做事的人", l.map(p => who(Object.assign({ home: true }, p)))], ["現在來館裡的人", inn.map(([id, room]) => who({ id }, room))]].filter(b => b[1].length);
