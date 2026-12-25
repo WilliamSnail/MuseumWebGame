@@ -23,11 +23,12 @@ const leftWork = (S, show) => show.works.filter(w => !S.works[w.id]).length;
 const works = (W, n) => { const d = W && dayOf(W, n); return d && d.show ? { title: d.show.title, intro: d.show.intro, works: W.works.filter(w => w.day === n) } : null; };
 
 // ---------- 牆上的壹件 ----------
-const cover = '<div class="ex-cover" aria-hidden="true"><span>還沒看過</span></div>';
-function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick }) { // pic：看畫時從這壹件放大（core/ui_swap.js）
+const cover = '<div class="ex-cover" aria-hidden="true"><span>點壹下看</span></div>';
+function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick, tier }) { // tier：特展的畫才有，牌子用銅牌掛在框上（gallery_plate.css）。pic：看畫時從這壹件放大（core/ui_swap.js）
   const frame = h("div", { class: "frame " + cls + (unseen ? " covered" : ""), html: html + (unseen ? cover : "") });
-  const cap = h("div", { class: "ex-cap" }, title, ...meta.filter(Boolean));
+  const cap = tier ? h("div", { class: "gp-cap" }, h("span", { class: "gp-name" }, title, tier), h("span", { class: "gp-line" }, ...meta.filter(Boolean))) : h("div", { class: "ex-cap" }, title, ...meta.filter(Boolean));
   const el = h("button", { type: "button", class: "exhibit" + (locked ? " locked" : ""), "data-pic": pic, "aria-label": label }, frame, cap);
+  if (tier && !unseen) frame.append(h("i", { class: "gp-eye", "aria-hidden": "true" }, icon("eye"))); // 看過的畫沒有布，右上角的眼睛說明「按畫框就看畫」
   el.addEventListener("click", onClick);
   return el;
 }
@@ -35,10 +36,10 @@ function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick }) 
 const worst = san => { const m = /^(\d+)D(\d+)$/i.exec(String(san).split("/").pop()); return m ? m[1] * m[2] : Number(String(san).split("/").pop()) || 0; };
 const sanLine = san => san ? h("span", { class: "ex-san", title: `看的時候擲 1～100，擲出 ≤ 你的理智就算成功：${sanWords(san)}` }, `理智最多 −${worst(san)}`) : null;
 const inspLine = ex => { const gi = galleryInsp(ex), n = reviewsLeft(P, ex); return !P.seen[ex.id] ? h("span", { class: "ex-insp" }, `第壹次 +${gi.first} 靈感`) : h("span", { class: "ex-insp" + (n ? "" : " out") }, n ? [`+${gi.review} 靈感`, h("u", null, `・剩 ${n} 次`)] : "今天拿完了"); };
-const storyPiece = (W, w, today) => {
+const storyPiece = (W, w, today, tier) => {
   const seen = !!storyStateOf(P).works[w.id];
-  return piece({ pic: "w:" + w.id, cls: frameCls(w).replace(/^frame /, ""), html: workArt(w), unseen: !seen, title: ptNode(w.title, "ex-title"), label: w.title + (seen ? "" : "（還沒看過）"),
-    meta: [sanLine(w.san), seen ? h("span", { class: "ex-insp out" }, icon("check"), "看過了") : today ? h("span", { class: "ex-insp" }, `第壹次 +${NUM.story.showInsp[w.san ? 1 : 0]} 靈感`) : null],
+  return piece({ tier, pic: "w:" + w.id, cls: frameCls(w).replace(/^frame /, ""), html: workArt(w), unseen: !seen, title: ptNode(w.title, "ex-title"), label: w.title + (seen ? "" : "（還沒看過）"),
+    meta: [sanLine(w.san), seen ? h("span", { class: "ex-insp out" }, icon("check"), "看過了") : today ? h("span", { class: "ex-insp" }, `第壹次 +${NUM.story.showInsp[w.san ? 1 : 0]} 靈感`) : h("span", { class: "ex-insp out" }, "還沒看過")],
     onClick: () => focusWork(W, w) });
 };
 function exPiece(e, calmCure, ex = exhibitById(e.id) || e) {
@@ -134,7 +135,7 @@ export function galleryRoom(root, params) {
     const s = tab === "show" ? show : old, seen = s.works.length - leftWork(S, s);
     body = wall({ kind: tab, tag: tab === "show" ? "今日特展" : `這週${DAY[params.day - 1]}的展`, title: s.title, intro: s.intro, dots: [seen, s.works.length], box: calm ? quirkHereBox("calm") : null,
       facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`, innerWidth < 900 ? null : shelfText(today)].filter(Boolean) : [`${shelfText(addDays(W.start, params.day - 1))}，看了沒有靈感`],
-      items: s.works.map(w => ({ el: storyPiece(W, w, tab === "show"), foot: artPriceTag(w.id) })) });
+      items: s.works.map(w => { const tier = h("i", { class: "gp-tier" }); return { el: storyPiece(W, w, tab === "show", tier), foot: artPriceTag(w.id, tier) }; }) }); // 等級問伺服器才知道：報價來了才寫上銅牌
   } else {
     const g0 = NUM.galleryInsp[0], gN = NUM.galleryInsp[NUM.galleryInsp.length - 1];
     body = wall({ kind: "main", tag: "常設展", title: "館裡的老展品", intro: GALLERY_INTRO, box: calm ? quirkHereBox("calm") : null, facts: [], dots: [EXHIBITS.filter(e => P.seen[e.id]).length, EXHIBITS.length],

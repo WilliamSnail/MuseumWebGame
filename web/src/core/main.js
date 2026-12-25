@@ -94,7 +94,7 @@ import "../css/core/foil.css"; // 閃卡（12-24，core/ui_foil.js）；要在 o
 import "../css/rooms/codex.css"; // 圖鑑室照大小換排法（12-24）；要在 onescreen、foil 之後
 import "../css/rooms/codex_wall.css"; // 圖鑑的牆：壹種長相壹格（12-24，字首 cxw-）；要在 codex.css 之後
 import "../css/rooms/gallery_book.css"; // 館藏名冊（rooms/gallery/gallery_book.js）
-import "../css/rooms/gallery_wall.css"; import "../css/rooms/gallery_bid.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
+import "../css/rooms/gallery_wall.css"; import "../css/rooms/gallery_bid.css"; import "../css/rooms/gallery_plate.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
 import "../css/rooms/hall.css"; // 展廳（12-23，rooms/hall/）
 import "../css/rooms/map.css"; // 館外地圖（11-16，ui_map.js）
 import "../css/panels/npccard.css"; // 旅客卡（11-16，ui_npc_card.js）

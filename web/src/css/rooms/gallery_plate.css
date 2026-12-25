@@ -1,0 +1,52 @@
+/* 畫廊特展的牌子（12-25，翊文選「A」：銅牌、價錢吊牌；看畫鈕拿掉，按畫框就看畫）。前綴 gp-，畫面在 rooms/gallery/gallery_ui.js、rooms/ui_art.js 的 artPriceTag
+   從上到下：畫框 → 掛在框上的銅牌（畫名、等級）→ 壹行小字（靈感、理智）→ 價錢吊牌（整張都能按）。
+   --cap 是畫框下緣到地板的高度，gallery_hang.js 拿來算畫能多大：改了下面任何壹塊的高度，這裡要壹起改。
+   要寫死數字，不能寫 calc()：程式讀到的是算式的字，會當成 0，畫就撐到標題上面。 */
+:is(.gw-show, .gw-day) { --line: 20px; --cap: 104px; --least: 196px; } /* 銅牌露出 28＋4＋小字 20＋4＋吊牌 48 */
+.gp-cap { position: relative; z-index: 2; box-sizing: border-box; display: grid; justify-items: center; gap: 4px; width: 100%; max-width: 280px; margin-top: -24px; color: var(--paper); text-align: center; }
+.gp-name { box-sizing: border-box; display: grid; align-content: center; justify-items: center; min-width: 176px; max-width: 100%; height: 52px; padding: 0 22px; border: 1px solid transparent; border-image: url(/cellar_fight/ui-plate.webp) 26 34 fill / 14px 20px; color: #2A1608; filter: drop-shadow(0 4px 5px #000b); }
+.gal .gp-name .ex-title { font: 700 var(--type-head)/1.2 var(--serif2); letter-spacing: .04em; color: inherit; text-shadow: 0 1px 0 #f7e2a0aa; }
+.gp-tier { font-style: normal; font-size: var(--type-tiny); line-height: 1.2; font-weight: 700; letter-spacing: .3em; text-indent: .3em; color: #6B1827; } .gp-tier:empty { display: none; }
+.gp-line { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 12px; height: var(--line); font-size: var(--type-small); line-height: 1.25; }
+.gal .gp-line > span { margin: 0; padding: 0; border: 0; background: none; color: #FFE39A; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px #000; } .gal .gp-line > .ex-san { color: #FFB9A6; } .gal .gp-line > .out { color: var(--paper-soft); font-weight: 400; } .gal .gp-line .ic, .gal .gp-line .ic svg { width: 12px; height: 12px; }
+/* 看過的畫：框角的小眼睛，看得出按了能看（翊文拿掉看畫鈕，按畫框就看） */
+:is(.gw-show, .gw-day) .frame { position: relative; } .gp-eye { position: absolute; right: calc(8px - var(--edge)); top: calc(8px - var(--edge)); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #F7E2A0, #B48334); box-shadow: 0 0 0 1px #4A2F10, 0 2px 4px #000a; color: #2A1608; } .gp-eye .ic, .gp-eye svg { width: 20px; height: 20px; }
+.gal .exhibit:hover .gp-eye, .gal .exhibit:hover .ex-cover span { background: #A32A3B; color: #FFEEC4; }
+/* ---------- 價錢吊牌：左邊削角、有繩孔 ---------- */
+.gw-price.gp-tag { container-type: inline-size; z-index: 2; width: 100%; max-width: 280px; height: 48px; margin-top: 4px; }
+.gal .gp-b { position: relative; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 48px; min-height: 0; margin: 0; padding: 0 6px 0 34px; border: 0; background: none; box-shadow: none; color: #2A1608; letter-spacing: 0; opacity: 1; filter: drop-shadow(0 3px 4px #000a); }
+.gp-b::before, .gp-b::after { content: ""; position: absolute; z-index: -2; inset: 0; clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 66%, 0 34%); background: #6D4A1C; }
+.gp-b::after { z-index: -1; inset: 1.5px; background: radial-gradient(circle at 15px 50%, #2A170B 4px, #B98A3A 4.5px 6.5px, #0000 7px), linear-gradient(#FBF0D2, #DCC391); }
+.gal .gp-b:hover:not(:disabled) { background: none; color: #2A1608; filter: drop-shadow(0 4px 6px #000c) brightness(1.08); }
+.gp-str { position: absolute; left: 16px; top: -5px; width: 3px; height: 28px; border-radius: 2px; background: linear-gradient(90deg, #8F1F2C, #D2495A, #7A1824); transform: rotate(9deg); }
+.gp-m { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; text-align: left; } .gal .gp-m b { font: 700 var(--type-head)/1 Georgia, var(--serif); color: inherit; }
+.gw-price.gp-tag .gp-b i { display: block; } /* 手機的小鈕會藏等級，這裡的 i 是籌碼圖和繩子 */
+.gp-m > i { flex: none; width: 22px; height: 22px; background: url(/kit/chip-coin.webp) center / contain no-repeat; }
+.gp-do { flex: none; display: grid; place-items: center; box-sizing: border-box; min-width: 76px; height: 36px; padding: 0 12px; border-radius: 4px; background: linear-gradient(#A32A3B, #751A29); box-shadow: inset 0 1px 0 #fff4, inset 0 0 0 1px #4D0F1A; color: #FFEEC4; font-size: var(--type-body); font-style: normal; font-weight: 700; white-space: nowrap; }
+.gp-sell .gp-do { background: linear-gradient(#6B4A24, #43290F); box-shadow: inset 0 1px 0 #fff3, inset 0 0 0 1px #2A170B; }
+.gp-go .gp-do { background: linear-gradient(#F0D995, #C8A25A 48%, #A07C34); box-shadow: inset 0 1px 0 #fff8, inset 0 0 0 1px #6D4A12; color: #2A1608; }
+.gal .gp-b:disabled { filter: drop-shadow(0 2px 3px #000a) saturate(.55) brightness(.86); cursor: default; } .gp-b:disabled .gp-do { background: none; box-shadow: inset 0 0 0 1px #7A5A2C; color: #4A2F14; }
+/* 別人買走的：畫廊用的紅點，不是鈕 */
+.gal small.gp-sold { flex: 1; font-size: var(--type-small); line-height: 1.25; color: #3A2410; text-align: left; } .gp-sold::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #E8606E, #A01F30 70%); }
+/* 吊牌窄（手機、牌子放旁邊）：價錢在上、鈕在下 */
+@container (max-width: 190px) {
+  .gal .gp-b { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: stretch; justify-content: stretch; gap: 2px; padding: 0 4px 0 19px; }
+  .gp-b::before, .gp-b::after { clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 66%, 0 34%); } .gp-b::after { background: radial-gradient(circle at 8px 50%, #2A170B 3px, #B98A3A 3.5px 5px, #0000 5.5px), linear-gradient(#FBF0D2, #DCC391); }
+  .gp-str { left: 8px; height: 26px; width: 2px; }
+  .gp-m { justify-content: center; gap: 4px; line-height: 1.1; font-size: var(--type-small); } .gal .gp-m b { font-size: var(--type-body); } .gp-m > i { width: 16px; height: 16px; }
+  .gp-do { min-width: 0; height: 22px; padding: 0; font-size: var(--type-small); } .gal small.gp-sold { font-size: var(--type-tiny); }
+}
+@media (max-width: 899px) {
+  :is(.gw-show, .gw-day) { --line: 18px; --cap: 110px; --least: 94px; } /* 38＋2＋18＋4＋48 */
+  :is(.gw-show, .gw-day):has(.ex-san) { --line: 32px; --cap: 124px; } /* 有會怕的畫：理智、靈感排兩行，整排壹起留高 */
+  .gp-cap { margin-top: -14px; gap: 2px; } .gp-name { width: 100%; min-width: 0; padding: 0 5px; border-image-width: 9px 12px; }
+  .gal .gp-name .ex-title { font-size: var(--type-small); line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; } .gp-line { font-size: var(--type-tiny); gap: 0 8px; }
+}
+@media (min-width: 900px) and (max-width: 1250px) { /* 窄的電腦：三塊牌子要排得下，不然畫會縮到最小 */
+  :is(.gw-show, .gw-day) { --least: 150px; } .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gp-name .ex-title { font-size: var(--type-body); letter-spacing: 0; }
+  .gp-line { gap: 0 6px; letter-spacing: -.02em; }
+}
+@media (max-width: 899px) { .gp-eye { right: calc(4px - var(--edge)); top: calc(4px - var(--edge)); width: 22px; height: 22px; } .gp-eye .ic, .gp-eye svg { width: 15px; height: 15px; } }
+/* 矮的視窗，牌子放在畫的右邊（gallery_hang.js 的 SIDE） */
+.gw-hang.side .gp-cap { flex: none; width: 134px; margin: 0 0 0 8px; } .gw-hang.side .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gw-hang.side .gp-name .ex-title { font-size: var(--type-body); text-wrap: balance; }
+.gw-hang.side .gp-line { height: auto; min-height: 20px; } .gw-hang.side .gw-p:has(> .gp-tag:not(:empty)) .gp-cap { transform: translateY(-28px); } .gw-hang.side .gw-price.gp-tag { top: calc(50% + 18px); }
