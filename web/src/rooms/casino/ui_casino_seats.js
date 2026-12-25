@@ -33,7 +33,7 @@ export const npcFace = (uid, name) => npcBust((/^(?:n~|npc:)(.+)$/.exec(String(u
 
 // 壹個位子。o：{ spot, uid, you, name, tag, line 名字下面那行（節點）, face, cards 牌（節點，沒有就留空位）, n 幾張, score, state, tone, bet, bub, turn, dim, label }
 // 名字比四個字長：手機的名牌折成兩行小字（seats.css 的 .long），英文、數字算半個字
-const long = name => [...String((name && name.textContent != null ? name.textContent.replace("›", "") : name) || "")].reduce((n, c) => n + (c > "\u00ff" ? 2 : 1), 0) > 8;
+const long = name => [...String((name && name.textContent != null ? name.textContent.split("›").join("") : name) || "")].reduce((n, c) => n + (c > "\u00ff" ? 2 : 1), 0) > 8;
 export function seatEl(o) {
   return h("div", { class: ["seats-seat", "cas-seat", "at-" + o.spot, o.you && "me", o.spot === "top" && o.dealer && "dealer", o.turn && "turn", o.dim && "dim"].filter(Boolean).join(" "), role: "group", "aria-label": o.label || null, dataset: { uid: o.uid || "" } },
     h("div", { class: "seats-cards", style: `--n:${Math.max(2, o.n || 0)}` }, o.cards || h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span"))),
