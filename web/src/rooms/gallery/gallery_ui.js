@@ -25,13 +25,13 @@ const works = (W, n) => { const d = W && dayOf(W, n); return d && d.show ? { tit
 // ---------- 牆上的壹件 ----------
 // 沒看過的蓋著布，布上那塊小牌寫「按了會怎樣」。特展的靈感、理智也寫在布上（12-25 翊文拿掉看畫鈕：按畫框本身就看畫）
 const cover = lines => h("div", { class: "ex-cover", "aria-hidden": "true" }, h("span", null, lines));
-// tier：特展的畫才有，牌子用銅牌掛在框上（gallery_plate.css）。pic：看畫時從這壹件放大（core/ui_swap.js）
-function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick, tier }) {
+// tier：特展和我的收藏才有，牌子用銅牌掛在框上（gallery_plate.css）。look：角落另外有真的鈕（我的收藏），不畫眼睛。tag：銅牌下面的吊牌。pic：看畫時從這壹件放大（core/ui_swap.js）
+function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick, tier, look, tag }) {
   const frame = h("div", { class: "frame " + cls + (unseen ? " covered" : ""), html }), rows = meta.filter(Boolean);
   if (unseen) frame.append(cover([h("b", null, /art-(statue|hidden|russia8)/.test(cls) ? "點壹下看" : "按畫來看"), ...(tier ? rows : [])]));
-  if (tier && !unseen) frame.append(h("span", { class: "gp-eye", "aria-hidden": "true" }, ...rows, icon("eye"))); // 看過的畫沒有布，角落的眼睛說明還能再看；會怕的畫每次看都擲理智，字留著
+  if (tier && !unseen && !look) frame.append(h("span", { class: "gp-eye", "aria-hidden": "true" }, ...rows, icon("eye"))); // 看過的畫沒有布，角落的眼睛說明還能再看；會怕的畫每次看都擲理智，字留著
   const cap = tier ? h("div", { class: "gp-cap" }, h("span", { class: "gp-name" + (String(title.textContent).length > 5 ? " gp-long" : "") }, title, tier)) : h("div", { class: "ex-cap" }, title, ...rows);
-  const el = h("button", { type: "button", class: "exhibit" + (locked ? " locked" : ""), "data-pic": pic, "aria-label": label }, frame, cap);
+  const el = h("button", { type: "button", class: "exhibit" + (locked ? " locked" : ""), "data-pic": pic, "aria-label": label }, frame, cap, tag || null);
   el.addEventListener("click", onClick);
   return el;
 }
@@ -64,11 +64,11 @@ function wall(o) {
     h("header", { class: "gw-h" },
       h("div", { class: "gw-t" }, h("small", null, o.tag), h("h2", null, o.title), o.intro ? h("p", null, ptMark(o.intro)) : null),
       h("div", { class: "gw-s" }, dots, ...(o.facts || []).map(f => h("span", null, f)), how)),
-    o.box || null, o.pane || hang(o.items), o.bar || null);
+    o.box || null, o.pane || hang(o.items, o.keep), o.bar || null);
 }
 
 // 有新消息：右上角掛金色的「新」，點開看過就拿掉（這個館不用紅點，見 ui_core.js 的 freshTag）
-function newsMark(el, on) { if (!on) return el; const t = freshTag("corner"); t.title = "有新消息"; el.classList.add("has-fresh"); el.append(t); el.setAttribute("aria-label", `${el.getAttribute("aria-label") || el.textContent.replace(/新$/, "")}（有新消息）`); return el; }
+function newsMark(el, on, why = "有新消息") { if (!on) return el; const t = freshTag("corner"); t.title = why; el.classList.add("has-fresh"); el.append(t); el.setAttribute("aria-label", `${el.getAttribute("aria-label") || el.textContent.replace(/新$/, "")}（${why}）`); return el; }
 
 // ---------- 看板 ----------
 const pics = ids => ids.slice(0, 4).map(id => ART_HOOKS.art(id)).filter(Boolean);
@@ -93,7 +93,7 @@ function board(cur, W, S, show) {
   }))));
   const list = EXHIBITS.map(e => exhibitById(e.id)), open = list.filter(ex => exhibitOpen(P, ex)), more = isFree(P) ? 0 : open.reduce((a, ex) => a + (P.seen[ex.id] ? galleryInsp(ex).review * reviewsLeft(P, ex) : galleryInsp(ex).first), 0);
   const hol = ADDONS.galleryHoliday ? ADDONS.galleryHoliday() : null;
-  const rest = [hol ? card("hol", "節日特展", hol.name, "只有今天", "/lobby/nav-today.webp") : null,
+  const rest = [hol ? newsMark(card("hol", "節日特展", hol.name, "只有今天", "/lobby/nav-today.webp"), hol.list.some(ex => !P.seen[ex.id]), "還沒看過") : null, // 有壹幅沒看過就掛「新」（12-25 翊文）
     card("main", "常設展", `${list.length} 件`, isFree(P) ? "" : more ? `還有 ${more} 靈感` : "靈感拿完了", "/lobby/room-gallery.webp", open.slice(0, 4).map(ex => ART.exhibit(ex.art))),
     collectOn() ? live(() => { const A = artBrief(); return newsMark(card("collect", "我的收藏", A.mine, A.mineNow, "/lobby/nav-gallery.webp", pics(A.mineIds)), myArt().news); }) : null,
     auctionOn() ? live(() => { const A = artBrief(); return card("auction", "拍賣", A.auc, A.aucLeft, "/ui_skin/ui2-rosette.webp", pics(A.aucIds)); }) : null,
@@ -102,13 +102,24 @@ function board(cur, W, S, show) {
   return h("nav", { class: "gb", "aria-label": "展覽看板" }, ...kids, h("div", { class: "gb-more" }, rest));
 }
 
-// ---------- 我的收藏：買的畫掛在自己的牆上，點壹幅，下面出現經過誰、看畫、拿去拍、賣回 ----------
+// ---------- 我的收藏：買的畫掛在自己的牆上，點壹幅，下面出現經過誰、拿去拍、賣回；再按壹次那幅，或按角落的眼睛，就看畫 ----------
+// 選著的那幅，角落寫「按畫來看」，不然沒人知道要按第二次
+function minePiece(x, on, isNew, D) {
+  const see = () => ART_HOOKS.view && ART_HOOKS.view(x.id), name = x.title || x.id, pic = "w:" + x.id;
+  const take = () => { if (on) { see(); return; } UI.params.pick = x.id; D.redraw(); const e = [...document.querySelectorAll(".gw-collect [data-pic]")].find(k => k.dataset.pic === pic); if (e) e.focus({ preventScroll: true }); }; // 牆會整面重畫：鍵盤要停在同壹幅，再按壹次才看得到畫
+  const el = piece({ pic, cls: "st-frame fr-" + tierFrame(x.tierName), html: ART_HOOKS.art(x.id) || "", look: true, tier: h("i", { class: "gp-tier" }, x.tierName), title: h("span", { class: "ex-title" }, name), meta: [], onClick: take,
+    label: [name, x.tierName, x.lock ? "拍賣中" : `現價 ${x.now}`, on ? "選著，再按壹次看畫" : "按了選這幅"].join("，"),
+    tag: h("span", { class: "gw-price gp-tag" }, h("span", { class: "gp-b gp-now" }, h("i", { class: "gp-str", "aria-hidden": "true" }), x.lock ? null : h("small", null, "現價"), h("b", null, x.lock ? "拍賣中" : x.now))) });
+  el.classList.toggle("on", on);
+  return { el: newsMark(el, isNew), foot: on ? h("span", { class: "gp-look on", "aria-hidden": "true" }, h("span", null, "按畫來看", icon("eye"))) : h("button", { type: "button", class: "gp-look", "aria-label": `看畫：${name}`, title: "看畫", onClick: see }, h("span", null, icon("eye"))) }; // 選著的只是標示，按到它就是按畫
+}
+const MINE_AT = { top: 0 }; // 掛很多幅時牆捲到哪
 function collectWall() {
   const D = artShelf(), B = myArt(), mine = D.mine, pick = mine.find(x => x.id === UI.params.pick) || mine[0], was = pick && B.get(pick.id);
-  const wallEl = wall({ kind: "collect", tag: "我的收藏", title: mine.length ? `${mine.length} 幅畫` : "還沒有畫", intro: D.say || (mine.length ? "" : D.wait || "在今日特展或拍賣買下的畫，會掛在這面牆上。"),
+  const wallEl = wall({ kind: "collect", keep: MINE_AT, tag: "我的收藏", title: mine.length ? `${mine.length} 幅畫` : "還沒有畫", intro: D.say || (mine.length ? "" : D.wait || "在今日特展或拍賣買下的畫，會掛在這面牆上。"),
     facts: [`還可以掛 ${Math.max(0, D.max - mine.length)} 幅`, mine.length ? `現價共 ${D.sum}` : null, B.past.length ? newsMark(h("button", { type: "button", class: "gw-past", onClick: pastCard }, `以前是你的 ${B.past.length} 幅`), B.past.some(x => B.isNew(x.id))) : null].filter(Boolean), how: { title: "怎麼運作", lines: D.rules.map(t => h("p", null, t)) },
-    items: mine.map(x => { const el = piece({ pic: "w:" + x.id, cls: "st-frame fr-" + tierFrame(x.tierName), html: ART_HOOKS.art(x.id) || "", title: h("span", { class: "ex-title" }, x.title || x.id), label: x.title, meta: [h("span", { class: "ex-insp out" }, x.lock ? "拍賣中" : `現價 ${x.now}`), x.copyText ? h("span", { class: "ex-insp out" }, x.copyText) : null], onClick: () => { UI.params.pick = x.id; D.redraw(); } }); el.classList.toggle("on", x === pick); return { el: newsMark(el, B.isNew(x.id)) }; }),
-    bar: pick ? h("div", { class: "gw-bar" }, h("div", { class: "gw-bar-t" }, h("b", null, pick.title || pick.id), h("span", null, `${pick.tierName}，買進 ${pick.was}，現價 ${pick.now}`), h("small", null, pick.hint || pick.be)), was ? newsMark(h("button", { type: "button", class: "gw-from", "aria-label": `${pick.title}經過誰：${pathText(was)}`, onClick: () => detail(was) }, h("small", null, "經過誰"), h("span", null, pathText(was)), h("i", { "aria-hidden": "true" }, "›")), B.isNew(pick.id)) : null, D.acts(pick)) : null,
+    items: mine.map(x => minePiece(x, x === pick, B.isNew(x.id), D)),
+    bar: pick ? h("div", { class: "gw-bar" }, h("div", { class: "gw-bar-t" }, h("b", null, pick.title || pick.id), h("span", null, `${pick.tierName}，買進 ${pick.was}，現價 ${pick.now}`), h("small", null, [pick.copyText, pick.hint || pick.be].filter(Boolean).join("　"))), was ? newsMark(h("button", { type: "button", class: "gw-from", "aria-label": `${pick.title}經過誰：${pathText(was)}`, onClick: () => detail(was) }, h("small", null, "經過誰"), h("span", null, pathText(was)), h("i", { "aria-hidden": "true" }, "›")), B.isNew(pick.id)) : null, D.acts(pick)) : null,
     pane: mine.length || D.wait ? null : h("div", { class: "gw-none" }, h("i", { class: "gw-none-f", "aria-hidden": "true" }), btn("去看今日特展", () => go("gallery", { tab: "show" }, { action: false }), "primary"), btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }))) });
   return wallEl;
 }
@@ -138,7 +149,7 @@ export function galleryRoom(root, params) {
     const s = tab === "show" ? show : old, seen = s.works.length - leftWork(S, s);
     body = wall({ kind: tab, tag: tab === "show" ? "今日特展" : `這週${DAY[params.day - 1]}的展`, title: s.title, intro: s.intro, dots: [seen, s.works.length], box: calm ? quirkHereBox("calm") : null,
       facts: tab === "show" ? [`靈感 ${S.showInsp[today] || 0}／${NUM.story.showInspDay}`, `${hrs} 小時後換展`, innerWidth < 900 ? null : shelfText(today)].filter(Boolean) : [`${shelfText(addDays(W.start, params.day - 1))}，看了沒有靈感`],
-      items: s.works.map(w => { const tier = h("i", { class: "gp-tier" }); return { el: storyPiece(W, w, tab === "show", tier), foot: artPriceTag(w.id, tier) }; }) }); // 等級問伺服器才知道：報價來了才寫上銅牌
+      items: s.works.map(w => { const tier = h("i", { class: "gp-tier" }); return { el: storyPiece(W, w, tab === "show", tier), foot: artPriceTag(w.id, w.title, tier) }; }) }); // 等級問伺服器才知道：報價來了才寫上銅牌
   } else {
     const g0 = NUM.galleryInsp[0], gN = NUM.galleryInsp[NUM.galleryInsp.length - 1];
     body = wall({ kind: "main", tag: "常設展", title: "館裡的老展品", intro: GALLERY_INTRO, box: calm ? quirkHereBox("calm") : null, facts: [], dots: [EXHIBITS.filter(e => P.seen[e.id]).length, EXHIBITS.length],

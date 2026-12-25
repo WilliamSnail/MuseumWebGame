@@ -33,7 +33,10 @@ const FAKE_MINE = [
 ];
 FAKE_MINE[0].lock = "au-demo"; // 示範：第壹幅正在拍賣
 const FAKE = { items: [], mine: FAKE_MINE, left: 3, perDay: 3, holdMax: 12, sellPct: 90, chips: 660790 };
-const fakeItem = id => ({ id, tier: 2, tierName: "珍藏", price: 120000, sellPrice: 108000, owned: false, canBuy: true });
+// 看樣子用（只有開發沒登入時）：網址加 ?art=sold，架上的畫輪流是館友、旅客、名字最長的館友買走的；?art=full，我的收藏掛滿
+const DEMO = DEV ? new URLSearchParams(location.search).get("art") : null, WHO = ["小明", "退休的郵差", "名字很長很長的那壹位館友"], sold = [];
+const fakeItem = id => { if (DEMO === "sold" && !sold.includes(id)) sold.push(id); return Object.assign({ id, tier: 2, tierName: "珍藏", price: 120000, sellPrice: 108000, owned: false, canBuy: true }, DEMO === "sold" ? { canBuy: false, sold: CAS_ART.soldTo.replace("{who}", WHO[sold.indexOf(id) % 3]) } : {}); };
+if (DEMO === "full") for (let i = 3; i < 12; i++) FAKE_MINE.push(Object.assign({}, FAKE_MINE[1 + i % 2], { id: "d" + (i + 1), title: ["夜班的燈", "等湯圓的那壹隻", "棋盤地板"][i % 3] }));
 const kept = new Set(); // 畫面重畫也不清掉的（名冊點開的小卡），用完自己拿掉
 const redraw = () => { views.forEach(f => f()); [...kept].forEach(f => f()); };
 const mk = (cls, ...kids) => h("div", { class: cls }, ...kids);
@@ -78,28 +81,24 @@ async function trade(op, id) {
   redraw();
 }
 
-// 牆上的價錢牌：壹顆鈕就是價錢。還沒買＝買下，買了＝賣回；不能按的寫原因
-// tier：特展的牆才給（銅牌上寫等級的那格），畫成吊牌（gallery_plate.css）；名冊的列照舊是小鈕
-export function artPriceTag(id, tier) {
-  const box = mk(tier ? "gw-price gp-tag" : "gw-price");
+// 吊牌（gallery_plate.css）：左邊寫價錢，右邊那塊寫按了會怎樣，整張都能按
+export const hangTag = (cls, left, word, run, off, label) => btn([h("i", { class: "gp-str", "aria-hidden": "true" }), h("span", { class: "gp-m" }, left), h("em", { class: "gp-do" }, word)], run, "gp-b " + cls, { disabled: off ? true : null, "aria-label": label });
+export const coin = n => [h("i", { "aria-hidden": "true" }), h("b", null, casNum(n))];
+export const aucTag = (of, leave) => hangTag("gp-go", h("b", null, "拍賣品"), "去看拍賣", () => { if (leave) leave(); go("gallery", { tab: "auction" }, { action: false }); }, false, `拍賣品${of}，去看拍賣`);
+const soldWord = CAS_ART.soldTo.split("{who}")[0]; // 「已賣給 」：伺服器給的是整句，名字拆出來自己壹行，長的才放得下
+// 牆上的價錢牌：壹張吊牌就是價錢。還沒買＝買下，買了＝賣回；不能按的寫原因。title：讀螢幕要聽得出是哪壹幅；tier：銅牌上寫等級的那格（問到報價才知道）
+export function artPriceTag(id, title, tier) {
+  const box = mk("gw-price gp-tag"), of = title ? `《${title}》` : "";
   const draw = () => {
     const it = (data && data.items.find(x => x.id === id)) || (fake() ? fakeItem(id) : null), mineIt = data && data.mine && data.mine.find(x => x.id === id), locked = !!(mineIt && mineIt.lock);
     if ((!ready() && !fake()) || !it) { box.replaceChildren(); return; }
     const why = locked ? "拍賣中" : it.owned || it.canBuy ? "" : data && data.left <= 0 ? "今天買滿了" : data && data.chips < it.price ? "籌碼不夠" : "";
-    const tag = (word, n, run, off) => btn([h("i", { class: "t" + it.tier }, it.tierName), h("span", null, word), h("b", null, casNum(n))], run, "small", { disabled: busy || off ? true : null, "aria-label": `${word}，${casNum(n)} 籌碼` });
     const onSale = !!(auc && auc.open.some(l => l.work === id)); // 主人拿出來拍的也給「去看拍賣」
-    if (tier) {
-      tier.textContent = it.tierName;
-      const what = (box.closest(".gw-p") || box).querySelector(".ex-title"), of = what ? `《${what.textContent}》` : ""; // 讀螢幕要聽得出是哪壹幅
-      const hang = (cls, left, word, run, off, label) => btn([h("i", { class: "gp-str", "aria-hidden": "true" }), h("span", { class: "gp-m" }, left), h("em", { class: "gp-do" }, word)], run, "gp-b " + cls, { disabled: busy || off ? true : null, "aria-label": label });
-      const money = (cls, word, n, run, off) => hang(cls, [h("i", { "aria-hidden": "true" }), h("b", null, casNum(n))], why || word, run, off, `${word}${of}，${it.tierName}，${casNum(n)} 籌碼${why ? "，" + why : ""}`);
-      box.replaceChildren(it.sold && !onSale ? h("div", { class: "gp-b" }, h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, it.sold))
-        : (it.auction || onSale) && !it.owned ? hang("gp-go", h("b", null, "拍賣品"), "去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), false, `拍賣品${of}，去看拍賣`)
-        : it.owned ? money("gp-sell", "賣回", it.sellPrice, () => trade("sell", id), locked) : money("", "買下", it.price, () => trade("buy", id), !it.canBuy));
-      return;
-    }
-    if (it.sold && !onSale) { box.replaceChildren(h("small", { class: "gw-sold" }, it.sold)); return; } // 一幅一主（決定 0229）：別人的畫只寫是誰的
-    box.replaceChildren(...[(it.auction || onSale) && !it.owned ? btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), "small") : it.owned ? tag("賣回", it.sellPrice, () => trade("sell", id), locked) : tag("買下", it.price, () => trade("buy", id), !it.canBuy), why ? h("small", null, why) : null].filter(Boolean));
+    if (tier) tier.textContent = it.tierName;
+    const money = (cls, word, n, run, off) => hangTag(cls, coin(n), why || word, run, busy || off, `${word}${of}，${it.tierName}，${casNum(n)} 籌碼${why ? "，" + why : ""}`), who = it.sold && it.sold.startsWith(soldWord) ? it.sold.slice(soldWord.length) : "";
+    box.replaceChildren(it.sold && !onSale ? h("div", { class: "gp-b" }, h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, who ? [h("u", null, soldWord.trim()), h("b", null, who)] : it.sold)) // 一幅一主（決定 0229）：別人的畫只寫是誰的
+      : (it.auction || onSale) && !it.owned ? aucTag(of)
+      : it.owned ? money("gp-sell", "賣回", it.sellPrice, () => trade("sell", id), locked) : money("", "買下", it.price, () => trade("buy", id), !it.canBuy));
   };
   views.add(draw); draw();
   return box;
@@ -113,7 +112,7 @@ export function artBrief() {
 export const galleryBank = () => ADDONS.casinoBankBox ? ADDONS.casinoBankBox() : null; // 簡易銀行：出價前不用離開就能看錢、借、存、提
 export function artShelf() {
   const list = (data && data.mine) || [], A = NUM.auction;
-  const btns = x => mk("gw-bar-b", btn("看畫", () => ART_HOOKS.view && ART_HOOKS.view(x.id), "small primary"),
+  const btns = x => mk("gw-bar-b", // 看畫不在這裡：再按壹次畫，或按畫角落的眼睛（12-25 翊文：按畫框本身就看畫）
     x.lock ? null : btn(CAS_AUC.list, () => { aucForm.listId = x.id; aucForm.reserve = ""; go("gallery", { tab: "auction" }, { action: false }); }, "small"),
     x.lock ? h("span", { class: "gw-lock" }, "拍賣中，不能賣回") : btn([CAS_ART.sell + " ", h("b", null, casNum(x.sellPrice))], () => trade("sell", x.id), "small", { disabled: busy ? true : null }));
   return { redraw, acts: btns, max: data ? data.holdMax : NUM.art.holdMax, wait: failed ? "現在連不上館方的帳，晚點再來。" : data ? "" : "翻帳本中……", say: msg ? msg.text : "", sum: casNum(list.reduce((a, x) => a + (x.price || 0), 0)),
