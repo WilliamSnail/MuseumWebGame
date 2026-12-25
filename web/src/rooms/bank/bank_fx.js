@@ -114,7 +114,9 @@ function ticket(kit, v, F, p, M, wide) { // wide：要壹屏看得到下單鈕�
         M ? ["帳戶可以動的錢", fmt(M.free), "note"] : ["強平匯率（約）", x.e > 0 ? rate(p, x.liq) : "—", "warn"], M ? null : [`匯率${long ? "跌" : "漲"} ${(liqGap * 100).toFixed(1)}% 就剩 ${Math.round(force * 100)}% 保證金`, "", "note"],
         stopPx() ? ["停損匯率（約）", rate(p, stopPx())] : null, takePx() ? ["停利匯率（約）", rate(p, takePx())] : null];
     },
-    goText: m => (!F.open ? "週末休市" : blocked(F, p) ? "暫停中" : !m ? "先填保證金" : order ? `掛單 ${long ? "做多" : "放空"} ${lev}×${hold ? "（留倉）" : ""}` : `${long ? "做多" : "放空"} ${lev}×${hold ? "留倉" : ""}（下壹分鐘成交）`),
+    // 金額寫在鈕上：矮的視窗這顆黏在底部，會蓋住金額那格，按之前要看得到放多少（12-25）
+    goText: m => (!F.open ? "週末休市" : blocked(F, p) ? "暫停中" : !m ? "先填保證金" : `${order ? "掛單" : ""}${long ? "做多" : "放空"} ${lev}×・${wan(m)}籌碼`.replace(/(\d)籌碼$/, "$1 籌碼")),
+    goSub: () => (!F.open || blocked(F, p) ? "" : (hold ? "留倉・" : "") + (order ? "碰到你填的價才成交" : "下壹分鐘成交")),
     onGo: send,
   });
   const levList = (hold && !LEVS.includes(max) ? [max, ...LEVS].sort((a, b) => a - b) : LEVS).map(n => [n, n <= max ? "" : hold && n <= dayMax ? `留倉最多 ${holdMax} 倍` : `信用等級還沒到，現在最多 ${max} 倍`]);

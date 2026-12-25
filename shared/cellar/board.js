@@ -17,7 +17,7 @@ import { BD_FOES } from "./board_foes.js";
 import { BD_TEXT } from "./board_text.js";
 import { CREW_HAT, HAT_ACTS, HAT_TRICKS, SLOW_ROUNDS, crewHat, crewWear, crewWore, hatOut } from "./crew.js";
 import { CELLAR_ITEMS, pocketFew } from "./items.js";
-import { MACH_TIMES, machBy, machCells, machIn, machNew } from "./machine.js";
+import { machBy, machCells, machIn, machLeft, machNew, machTip } from "./machine.js";
 
 export const BD_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const bdB = () => NUM.cellarBoard;
@@ -43,7 +43,7 @@ const bdDie = (s, n) => 1 + Math.floor(bdRnd(s) * n);
 export function bdCopy(s) {
   const flat = o => { const c = { ...o }; if (o.left) c.left = { ...o.left }; if (o.intent) c.intent = { ...o.intent }; if (o.mark) c.mark = { ...o.mark }; return c; }; // 用展開寫法：比 Object.assign 快很多
   const c = { ...s, map: s.map.slice(), units: s.units.map(flat), things: s.things.map(flat), players: s.players.map(p => ({ ...p, bag: p.bag.slice(), used: p.used.slice(), found: (p.found || []).slice() })), lamps: s.lamps.slice(), ways: s.ways.map(flat), shut: { ...s.shut }, marks: s.marks.slice() }; // ways 也要複製：說壞了會把那條路關上，試算不能關到真的
-  if (s.machine) c.machine = { ...s.machine }; return c; // 試算拉壹下，不能拉到真的
+  if (s.machine) { c.machine = { ...s.machine }; if (s.machine.fell) { c.machine.fell = s.machine.fell.slice(); c.high = s.high.slice(); } } return c; // 試算拉壹下、推倒書架，不能動到真的（書倒了地板會墊高，只有這間要複製 high）
 }
 
 // ---------- 開壹場 ----------
@@ -86,7 +86,7 @@ export const bdFrameOn = (s, k, x, y) => BD_FRAMES.includes(k) && bdTile(s, x, y
 
 // ---------- 大機關（位置在 machine.js） ----------
 // 站在這裡拉得到的那幾支。拉完了就沒有
-const bdSpare = s => !!s.machine && !s.settled && s.machine.used < MACH_TIMES[s.machine.kind]; // 還拉得動。牠安靜了就不用拉了
+const bdSpare = s => !!s.machine && !s.settled && machLeft(s.machine); // 還拉得動。牠安靜了就不用拉了
 export const bdLevers = (s, u) => (bdSpare(s) ? machBy(s.machine, u) : []);
 export const bdLeverId = p => "@" + p.join(); // 點了哪支拉桿：bdOptions 的 focus 用，跟點了哪隻壹樣
 const bdArmed = s => (s.machine && s.machine.armed ? s.machine : null);
@@ -99,6 +99,30 @@ function bdDrop(s, ev) {
   const m = bdArmed(s), N = bdB().machine; if (!m) return; m.armed = false; m.down = true; const cells = machCells(m); ev.push({ t: "machine", k: "drop" });
   for (const [x, y] of cells) { const o = bdAt(s, x, y); if (!o || o.quiet) continue; if (o.side === "us") bdHurt(s, o, N.us, "machine", ev); else { o.intent = null; o.mark = null; o.rooted = true; bdHurt(s, o, bdMachHit(s), "machine", ev); } }
   s.front = (s.front || []).concat(cells); bdSettle(s, ev);
+}
+// 書架往外倒：壓到的都疼。先倒的那座壓住牠：這回合大家推牠都多幾點，下回合走不動，招還在。連著倒的，後面那座更重，牠那壹招也沒了（走得動）。兩種各有用處：壓住了大家壹起推，還是壹隻就壓得重、又擋掉那壹招（好不好玩審查 12-25：不然壓得到就推，沒得想）。倒過的格子都墊高壹階，站在那裡的就站到書上（水、蠟、白布被書蓋住，變成普通的地板）。i 第幾座，dir 往哪邊
+const bdFall = (s, i, dir) => machTip(s.machine, i, dir, (x, y) => bdBlocked(s, x, y), (x, y) => bdHigh(s, x, y));
+// 第 i 座推得倒的每壹邊：[{ at 書架在哪, dir, cells: [[x, y, 第幾座倒的]] }]。站得進去的那邊才算；倒過的、牠安靜了的沒有
+export function bdShelfWays(s, i) {
+  const m = s.machine; if (!bdSpare(s) || m.kind !== "shelf" || m.fell[i]) return []; const [x, y] = m.at[i];
+  return BD_DIRS.filter(([a, b]) => !bdBlocked(s, x - a, y - b)).map(dir => ({ at: [x, y], dir, cells: bdFall(s, i, dir).flatMap((f, k) => f.cells.map(([a, b]) => [a, b, k])) })).filter(w => w.cells.length);
+}
+// 牠站在這些格子上，推壹座就會被連著倒的那座壓到（最重、招也沒了）：["x,y"]。程式怎麼玩看這壹份
+export const bdRows = s => new Set(s.machine && s.machine.kind === "shelf" ? s.machine.at.flatMap((p, i) => bdShelfWays(s, i)).flatMap(w => w.cells.filter(c => c[2]).map(c => c[0] + "," + c[1])) : []);
+// 牠在 (x, y)，接著真的有人推得到嗎：回合到了，有壹隻還能動、走得到要站的那格。撞開的鈕寫不寫「撞完能連著倒」看這個（好不好玩審查 12-25：沒人推得到還寫，會白撞）
+//   bdRowWay 回那壹邊（{ at, dir, cells, mate }，畫腳印用），沒有是 null。傳了 who：先找他自己的佩佩站得到的，只有隊友站得到的 mate 是 true。按了結束的人不算，他這回合不會再推
+export function bdRowWay(s, x, y, who = null) {
+  if (s.round < bdB().machine.from || !s.machine || s.machine.kind !== "shelf") return null;
+  const can = bdUs(s).filter(v => !v.down && !v.acted && !(bdPlayer(s, v.owner) || {}).done), ways = s.machine.at.flatMap((p, i) => bdShelfWays(s, i)).filter(w => w.cells.some(c => c[2] && c[0] === x && c[1] === y));
+  const by = us => { const spots = new Set(us.flatMap(v => [v].concat(v.moved ? [] : bdReach(s, v))).map(q => q.x + "," + q.y)); return ways.find(w => spots.has((w.at[0] - w.dir[0]) + "," + (w.at[1] - w.dir[1]))); };
+  const own = ways.length ? by(can.filter(v => who === null || v.owner === who)) : null, w = own || (ways.length && who !== null ? by(can) : null); return w ? Object.assign({ mate: !own }, w) : null;
+}
+export const bdRowBy = (s, x, y) => !!bdRowWay(s, x, y);
+function bdTopple(s, i, dir, by, ev) {
+  const m = s.machine, N = bdB().machine, put = (rows, x, y, ch) => { rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); }, list = bdFall(s, i, dir), cells = list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, k]));
+  ev.push({ t: "machine", k: "tip", by, dir, list: list.map(f => ({ at: f.at, cells: f.cells })) }); list.forEach(f => { m.fell[f.i] = { dir, cells: f.cells }; });
+  cells.forEach(([x, y]) => { put(s.map, x, y, "."); put(s.high, x, y, bdHigh(s, x, y) + 1); });
+  cells.forEach(([x, y, k]) => { const o = bdAt(s, x, y); if (!o || o.quiet) return; if (o.side === "us") { const mate = o.owner !== (bdGet(s, by) || {}).owner; bdHurt(s, o, mate ? Math.min(N.us, o.hp - 1) : N.us, "machine", ev); return; } /* 隊友的不會被壓到蹲下：馬上倒，他來不及躲 */ if (k) { o.intent = null; o.mark = null; } else { o.rooted = true; o.pinned = true; } bdHurt(s, o, N.shelf + k * N.row, "machine", ev); });
 }
 
 // ---------- 光 ----------
@@ -168,7 +192,7 @@ const bdTooHigh = (s, u, f) => { const d = bdHigh(s, u.x, u.y) - bdHigh(s, f.x, 
 const bdHatPush = (s, u) => (u.pink ? Math.max(0, ...bdUp(s).map(v => (v.hat && v.hat.pinkN) || 0)) : 0) + (!u.hat ? 0 : s.round < (u.hat.ready || 0) ? -u.hat.early : u.hat.later || 0);
 export function bdPushDmg(s, u, f, big = false) {
   const B = bdB(), d = BD_FOES[f.foe], tr = d.trait || {};
-  let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus * (u.pose === "climb" ? B.fx.climbPush : 1) : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0) + (bdFlank(s, u, f) ? B.party.flank : 0);
+  let n = u.pw + (u.gift === "heavy" ? B.fx.heavy : 0) + (MOOD_BEATS[u.mood] && MOOD_BEATS[u.mood] === f.mood ? B.moodBonus : 0) + (bdHigh(s, u.x, u.y) > bdHigh(s, f.x, f.y) ? B.highBonus * (u.pose === "climb" ? B.fx.climbPush : 1) : 0) + (f.wet ? 1 : 0) + (f.known ? B.knownBonus : 0) + (f.pinned ? B.machine.pin : 0) /* 剛被書架壓住，這回合推得比較重 */ + (u.color === "warm" && bdByLamp(s, u) ? B.fx.warm : 0) + (s.rallyN || 0) + (bdFlank(s, u, f) ? B.party.flank : 0);
   const near = bdUp(s).filter(v => v !== u && bdDist(u, v) === 1); n += Math.min(B.thumbMax, near.filter(v => v.pose === "thumb").length * B.fx.thumb); n += bdHatPush(s, u);
   const soon = !!u.hat && s.round < (u.hat.ready || 0); // 明年壹定帽：前幾回合還沒做好，推得到 0
   if (big) n *= 2;
@@ -216,7 +240,7 @@ export function bdKnowGain(s, who, f) {
   if (i >= 0) out.push(["talk", bdTalkChance(s, who, Object.assign({}, f, { known: true }), s.ways[i].skill)]); return out;
 }
 // 這隻身上現在還有效的（牠腳邊、隊員小卡、鈕上的 ＋ 都讀這份；過了就自己不見）
-export const bdLasting = u => (u.quiet || u.gone || u.down ? [] : u.side === "foe" ? [u.known && "known", u.calmed && "calm", u.rooted && "rooted"] : [u.guard && "guard"]).filter(Boolean);
+export const bdLasting = u => (u.quiet || u.gone || u.down ? [] : u.side === "foe" ? [u.known && "known", u.calmed && "calm", u.pinned ? "pinned" : u.rooted && "rooted"] : [u.guard && "guard"]).filter(Boolean);
 export const bdLookChance = (s, who) => { const p = bdPlayer(s, who); return Math.max(5, Math.min(95, Math.max(p.skills.偵查 || 0, p.skills.神秘學 || 0) + bdB().lookMod + bdPlus(s, who))); };
 export const bdUseChance = (s, who, w) => { const p = bdPlayer(s, who); return w.skill ? Math.max(5, Math.min(95, (p.skills[w.skill] || 0) + (w.mod || 0) + bdPlus(s, who))) : 100; };
 function bdRoll(s, who, skill, chance, ev) {
@@ -368,7 +392,13 @@ export function bdAct(s, who, id, a) {
     if (!turn) return no(W.later); if (v.guard) return no(W.guarded); spend({ to: v.id }); v.guard = true; return yes();
   }
   if (a.k === "machine") { // 拉拉桿：算這隻這回合做的事。第壹回合還不行，不然開打前先站好，每場都是同壹個開頭
-    const m = s.machine, N = B.machine; if (!m || !m.levers.some(p => p[0] === a.x && p[1] === a.y)) return no(W.none); if (bdDist(u, a) !== 1) return no(W.near); if (m.used >= MACH_TIMES[m.kind]) return no(W.pulled); if (!turn || s.round < N.from) return no(W.later);
+    const m = s.machine, N = B.machine, i = m ? (m.levers || m.at).findIndex(p => p[0] === a.x && p[1] === a.y) : -1; if (i < 0) return no(W.none); if (bdDist(u, a) !== 1) return no(W.near);
+    if (m.kind === "shelf") { // 推倒書架：馬上倒，往你的反方向
+      const dir = [a.x - u.x, a.y - u.y]; if (m.fell[i]) return no(W.toppled); if (!bdSpare(s) || !turn) return no(W.later); if (s.round < N.from) return no(W.nextRound); if (!bdFall(s, i, dir)[0].cells.length) return no(W.notip);
+      main(); m.used++; bdTopple(s, i, dir, u.id, ev);
+      if (bdMain(s).some(v => v.pinned)) bdUp(s).forEach(v => { const o = v.kind === "pepe" && !v.acted && v.owner !== who && bdPlayer(s, v.owner); if (o) o.done = false; }); /* 壓住只有這回合：隊友按過結束、還有佩佩能推的，也算還沒（跟拉桿、搖鈴壹樣） */ return yes();
+    }
+    if (!machLeft(m)) return no(W.pulled); if (!turn) return no(W.later); if (s.round < N.from) return no(W.nextRound);
     main(); m.used++; m.armed = true; ev.push({ t: "machine", k: "pull", by: u.id, at: [a.x, a.y] });
     s.units.forEach(v => { const o = v.side === "us" && v.owner !== who && !v.gone && !v.down && machIn(m, v.x, v.y) && bdPlayer(s, v.owner); if (o) o.done = false; }); /* 影子裡有隊友的：按過結束也算還沒，讓他走得開（跟手套、搖鈴壹樣） */ return yes();
   }
@@ -444,15 +474,21 @@ export function bdOptions(s, who, id, focus = null) {
     if (!hits.length) { const c = bdAct(bdCopy(s), who, id, { k }); return { k, ok: false, why: k === "cap" || !tos.length ? c.why : whys[0] || c.why }; }
     hits.sort((a, b) => (b.v && b.v.id === focus) - (a.v && a.v.id === focus) || (k === "help" || k === "cheer" || k === "encore" ? (b.v.pw || 0) - (a.v.pw || 0) : ((a.v && a.v.minion) ? 1 : 0) - ((b.v && b.v.minion) ? 1 : 0)));
     const { v, c, ev } = hits[0], n = v && c.units.find(x => x.id === v.id), o = { k, ok: true, why: "", to: v ? v.id : null, many: hits.length > 1 };
-    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone, shade: n.gone || !bdShade(s) || machIn(s.machine, v.x, v.y) === machIn(s.machine, n.x, n.y) ? "" : machIn(s.machine, n.x, n.y) ? "in" : "out" });
+    if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone, shade: !n.gone && s.machine && s.machine.kind === "shelf" ? (bdRowBy(c, n.x, n.y) && !bdRowBy(s, v.x, v.y) ? "in" : "") : n.gone || !bdShade(s) || machIn(s.machine, v.x, v.y) === machIn(s.machine, n.x, n.y) ? "" : machIn(s.machine, n.x, n.y) ? "in" : "out" });
     if (k === "talk") o.chance = bdTalkChance(s, who, v, (s.ways[bdWay(s, "talk", v.id)] || {}).skill); if (k === "look") o.chance = bdLookChance(s, who); if (k === "use") { const w = bdUseWays(s, u)[0]; o.way = w.i; o.chance = bdUseChance(s, who, w.w); }
     return o;
   };
   // 「撞開」那壹格也管機關：站在拉桿旁邊就換成拉。旁邊也有牠的時候，點了誰就對誰；沒點，撞得動就先給牠
+  const mach = p => { // 拉這支、推這座會怎樣：壓到牠幾隻、自己人幾隻（mates 別人的）。書架看試算倒到哪幾格（cells：[x, y, 第幾座倒的]），吊桿看影子。幾點、會不會安靜、那壹招還在不在，都說 foe 那隻：先說主要的那隻
+    const m = s.machine, shelf = m.kind === "shelf", c = bdCopy(s), r = bdAct(c, who, id, { k: "machine", x: p[0], y: p[1] }), tip = r.ev.find(e => e.k === "tip") || { list: [] }, cells = shelf ? tip.list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, k])) : machCells(m);
+    const on = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && cells.some(c => c[0] === v.x && c[1] === v.y)), us = on("us").filter(v => !shelf || bdGet(c, v.id).hp < v.hp), foes = on("foe").sort((a, b) => (a.minion ? 1 : 0) - (b.minion ? 1 : 0)), f = foes[0], z = f && bdGet(c, f.id), small = !!f && !bdMain(s).includes(f), n = f && r.ev.find(e => e.t === "hurt" && e.id === f.id), dmg = shelf ? (n ? n.n : 0) : bdMachHit(s);
+    return Object.assign({ k: "machine", ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: foes.length, foe: f ? f.id : null, small, dmg, stops: shelf ? !!f && !!(f.intent || f.mark) && !z.intent && !z.mark : foes.some(v => v.intent), done: shelf ? !!z && z.gone : foes.some(v => v.hp <= dmg), ours: us.length, mates: us.filter(v => v.owner !== who).length, squash: us.map(v => v.id) }, shelf ? { shelf: true, root: !!z && !z.gone && !z.quiet && !!z.rooted && !f.rooted, now: f && !small ? bdRowWay(s, f.x, f.y, who) : null, /* 這回合從別的地方推，就會被連著倒的壓到：是哪壹邊 */ heavy: !!f && cells.some(q => q[2] && q[0] === f.x && q[1] === f.y), /* 壓到牠的是被撞倒的那座 */ drop: us.filter(v => bdGet(c, v.id).down).map(v => v.id), /* 誰會被壓到蹲下 */ cells, row: tip.list.length, cuts: !(f && !small && cells.some(q => q[2] && q[0] === f.x && q[1] === f.y)) && s.round < s.max && bdRows(s).size > bdRows(c).size && !z?.gone, /* 主要的那隻沒有被連著倒的壓到，本來連得起來的卻少了：單獨推，或兩座壹起倒卻壓不重、只壓到小的 */ dir: [p[0] - u.x, p[1] - u.y] } : {});
+  };
   const shove = () => {
-    const a = one("shove"), l = u.side === "us" ? bdLevers(s, u) : []; if (!l.length) return a; const on = l.find(p => bdLeverId(p) === focus), [x, y] = on || l[0], r = bdAct(bdCopy(s), who, id, { k: "machine", x, y });
-    if (!on && (a.ok || (!r.ok && bdFoes(s).some(f => !f.quiet && bdDist(u, f) === 1)))) return a.ok && r.ok ? Object.assign(a, { many: true }) : a;
-    const in4 = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && machIn(s.machine, v.x, v.y)), hit = in4("foe"); return { k: "machine", ok: r.ok, why: r.why, to: null, x, y, many: a.ok, hits: hit.length, stops: hit.some(v => v.intent), done: hit.some(v => v.hp <= bdMachHit(s)), ours: in4("us").length };
+    const a = one("shove"), l = u.side === "us" ? bdLevers(s, u) : []; if (!l.length) return a; const on = l.find(p => bdLeverId(p) === focus), o = on ? mach(on) : l.map(mach).sort((a, b) => b.ok - a.ok || b.hits - a.hits || a.ours - b.ours || b.dmg - a.dmg)[0]; // 兩座書架都在旁邊：先給壓得到牠的，再來是不會壓到你們的、壓得重的
+    if (!on && o.shelf && o.ok && u.bumped && !a.ok) return Object.assign(a, { many: true, alt: o }); // 剛撞完：書架馬上倒、不能復原，不自己換過去，免得連按兩下就倒了。點書架才換
+    if (!on && (a.ok || (!o.ok && bdFoes(s).some(f => !f.quiet && bdDist(u, f) === 1)))) return a.ok && o.ok ? Object.assign(a, { many: true }, o.shelf ? { alt: o } : {}) : a; // alt：點書架會換成的那個，先淡淡畫出會倒到哪
+    o.many = a.ok || (!!o.shelf && l.length > 1); return o;
   };
   const hold = () => { const use = one("use"); if (use.ok) return use; const give = one("give"); if (give.ok) return Object.assign(give, { tip: use.why }); const p = bdPlayer(s, who); // 手上沒有這場的東西：這壹格換成背包裡的道具
     if (u.kind === "you" && p && p.bag.length + (p.found || []).length && !s.things.some(t => t.held === u.id)) { const l = bdItems(s, who, id), hit = l.find(x => x.ok); return { k: "item", ok: !!hit, why: hit ? "" : s.mode === "turn" && u.acted ? BD_TEXT.why.used : BD_TEXT.why.later, n: l.length, to: null }; } return use; };
@@ -531,7 +567,7 @@ function bdFoeTurn(s, ev) {
   bdAuto(s, ev); bdSettle(s, ev); if (s.over || s.settled) return;
   for (const p of s.players) { const n = bdUp(s).filter(u => u.owner === p.id && u.color !== "dark" && !bdLit(s, u.x, u.y)).length; if (n) bdSan(s, p.id, Math.min(B.darkMax, n * B.darkSan), ev, "dark"); if (s.over) return; }
   if (!bdUp(s).length) { bdFail(s, bdWay(s, "push"), s.players[0].id, ev, "down"); return; }
-  s.units.forEach(u => { u.moved = u.acted = u.bumped = u.softed = u.thumbed = u.guard = u.cheered = false; if (u.step) u.step = 0; if (u.went) u.went = false; }); s.rallyN = s.rallyHold || 0; s.rallyHold = 0; s.players.forEach(p => { p.done = false; });
+  s.units.forEach(u => { u.moved = u.acted = u.bumped = u.softed = u.thumbed = u.guard = u.cheered = false; if (u.step) u.step = 0; if (u.went) u.went = false; if (u.pinned) u.pinned = false; }); s.rallyN = s.rallyHold || 0; s.rallyHold = 0; s.players.forEach(p => { p.done = false; });
   s.round++; if (s.round > s.max) { s.round = s.max; bdFail(s, bdWay(s, "push"), s.players[0].id, ev, "away"); return; }
   bdPlan(s, ev);
 }
