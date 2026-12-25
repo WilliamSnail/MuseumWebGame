@@ -25,6 +25,8 @@
 //  26. height、min-height 用 100vh，後面要再寫一句 100svh（12-25，iPhone 會多捲 40px）。
 //  27. 小卡的寬度只給 --card-w，不寫 width: 94vw 這種（12-25，手機上整張偏右）。別的框真的要寫 → 同一行註解「寬度略過：原因」。
 //  28. 同一個物件裡，名字不寫兩次（12-25：新加的提示跟原本的「再擲壹次」都叫 again，後面那個蓋掉前面的，不報錯，卡片寫成別的字，照圖才看到）：shared/、web/src/、functions/。
+//  29. 等存檔要有時限（12-25，存檔卡住二十幾秒，按鈕一直沒反應）：web/src 不寫 NET.flush()，用 NET.saved(ms) 或 needSaved(NET)（web/src/core/save_wait.js）。
+//      沒有人在等的（只是送出去）→ 同一行註解「存檔略過：原因」。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -593,6 +595,18 @@ function checkCardW(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 29. 等存檔要有時限 ----------
+function checkFlush(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/.+\.js$/.test(f)) continue;
+    read(f).split("\n").forEach((l, i) => {
+      const code = l.replace(/\/\/.*$/, "").replace(/\/\*.*?\*\//g, "");
+      if (/\bNET\??\.flush\b(?!\s*=[^=])|\{[^}]*\bflush\b[^}]*\}\s*=\s*NET\b/.test(code) && !/存檔略過：\S/.test(l)) bad.push(`${f}:${i + 1}：NET.flush() 沒有時限，存檔卡住就一直等。伺服器要看存檔的用 await needSaved(NET)，不看的就不用等（寫法在 web/src/core/save_wait.js）；沒有人在等的，同一行註解「存檔略過：原因」`);
+    });
+  }
+  return bad;
+}
 // ---------- 21. 狀態的樣式名字不跟別處撞 ----------
 // 12-24 館外地圖的外框多加一個 " ask"，投票框的 .ask { position: fixed; … } 也套上來，整張地圖跑到旁邊。
 // 加上去的狀態（" xxx"、classList 加的）如果剛好是別處單獨會定位的名字，就換一個有前綴的（例：map-asking）。
@@ -724,6 +738,7 @@ const CHECKS = {
   24: { name: "進了 git 的檔換行是 LF", run: (files, o) => checkEol(o.read === defaultRead ? eolFiles() : []) },
   25: { name: "新加的間距、圓角、按鈕高度用尺度裡的值", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 25 項跳過；CI 會跑）"); return []; } return checkScale(a, oldStyles(o.base), o.read); } },
   28: { name: "同一個物件裡名字不寫兩次（後面的會蓋掉前面的）", run: (files, o) => checkTwice(files, o.read) },
+  29: { name: "等存檔要有時限", run: (files, o) => checkFlush(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -742,4 +757,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkTwice, checkVh, checkCardW, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkTwice, checkVh, checkCardW, checkFlush, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

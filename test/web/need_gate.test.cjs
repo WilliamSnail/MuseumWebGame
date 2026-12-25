@@ -40,7 +40,7 @@ const J = x => JSON.parse(JSON.stringify(x)), ROOT = path.join(__dirname, "..", 
     assert(!needCard({}).save.includes("存好了"), "還沒登入，沒有存過，不能說存好了");
   });
   await t("讀伺服器存檔的每壹處，換上去之前都先問過（漏壹處，舊網頁就會蓋掉新存檔）", () => {
-    const src = fs.readFileSync(path.join(ROOT, "web/src/panels/ui_login.js"), "utf8"), reads = src.split("migrateSave(r.data)").length - 1, gated = src.split("await needGate(r.data); setSave(migrateSave(r.data));").length - 1;
+    const src = fs.readFileSync(path.join(ROOT, "web/src/panels/ui_login.js"), "utf8"), reads = src.split("migrateSave(r.data)").length - 1, gated = (src.match(/await needGate\(r\.data\); (NET\.dropPending\(\); )?setSave\(migrateSave\(r\.data\)\);/g) || []).length;
     assert.strictEqual(reads, 3); assert.strictEqual(gated, reads); const others = require("../../tools/dev/child.cjs").spawnSync("git", ["grep", "-l", "NET.loadSave(", "--", "web/src"], { cwd: ROOT, encoding: "utf8" }).stdout.trim().split("\n"); assert.deepStrictEqual(others, ["web/src/panels/ui_login.js"], "別的檔也讀存檔了：也要先叫 needGate");
   });
   console.log(`舊網頁要重新整理：${n} 過${process.exitCode ? "，有沒過的" : "，0 沒過"}`);

@@ -7,6 +7,7 @@
 import { casNum } from "../../../shared/casino/core.js";
 import { CAS_ART } from "../../../shared/casino/art.js";
 import { NET } from "../core/net_firebase.js";
+import { needSaved, SAVE_LATE } from "../core/save_wait.js";
 import { CAS_AUC, casAucBackReserve, casAucCryRule, casAucListHint } from "../../../shared/casino/auction.js";
 import { NUM } from "../../../shared/core/config.js";
 import { APPLAUSE, aucDealDone } from "../../../shared/social/applause.js";
@@ -62,7 +63,7 @@ async function trade(op, id) {
   if (busy || !ready()) return;
   busy = true; redraw();
   try {
-    if (NET.flush) await NET.flush(); // 先把存檔送上去，伺服器才看得到最新的
+    await needSaved(NET); // 先把存檔送上去，伺服器才看得到最新的
     const r = await NET.call("art", { act: "trade", op, id });
     if (r && r.ok) {
       snd("coin");
@@ -78,14 +79,25 @@ async function trade(op, id) {
 }
 
 // 牆上的價錢牌：壹顆鈕就是價錢。還沒買＝買下，買了＝賣回；不能按的寫原因
-export function artPriceTag(id) {
-  const box = mk("gw-price");
+// tier：特展的牆才給（銅牌上寫等級的那格），畫成吊牌（gallery_plate.css）；名冊的列照舊是小鈕
+export function artPriceTag(id, tier) {
+  const box = mk(tier ? "gw-price gp-tag" : "gw-price");
   const draw = () => {
     const it = (data && data.items.find(x => x.id === id)) || (fake() ? fakeItem(id) : null), mineIt = data && data.mine && data.mine.find(x => x.id === id), locked = !!(mineIt && mineIt.lock);
     if ((!ready() && !fake()) || !it) { box.replaceChildren(); return; }
     const why = locked ? "拍賣中" : it.owned || it.canBuy ? "" : data && data.left <= 0 ? "今天買滿了" : data && data.chips < it.price ? "籌碼不夠" : "";
     const tag = (word, n, run, off) => btn([h("i", { class: "t" + it.tier }, it.tierName), h("span", null, word), h("b", null, casNum(n))], run, "small", { disabled: busy || off ? true : null, "aria-label": `${word}，${casNum(n)} 籌碼` });
     const onSale = !!(auc && auc.open.some(l => l.work === id)); // 主人拿出來拍的也給「去看拍賣」
+    if (tier) {
+      tier.textContent = it.tierName;
+      const what = (box.closest(".gw-p") || box).querySelector(".ex-title"), of = what ? `《${what.textContent}》` : ""; // 讀螢幕要聽得出是哪壹幅
+      const hang = (cls, left, word, run, off, label) => btn([h("i", { class: "gp-str", "aria-hidden": "true" }), h("span", { class: "gp-m" }, left), h("em", { class: "gp-do" }, word)], run, "gp-b " + cls, { disabled: busy || off ? true : null, "aria-label": label });
+      const money = (cls, word, n, run, off) => hang(cls, [h("i", { "aria-hidden": "true" }), h("b", null, casNum(n))], why || word, run, off, `${word}${of}，${it.tierName}，${casNum(n)} 籌碼${why ? "，" + why : ""}`);
+      box.replaceChildren(it.sold && !onSale ? h("div", { class: "gp-b" }, h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, it.sold))
+        : (it.auction || onSale) && !it.owned ? hang("gp-go", h("b", null, "拍賣品"), "去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), false, `拍賣品${of}，去看拍賣`)
+        : it.owned ? money("gp-sell", "賣回", it.sellPrice, () => trade("sell", id), locked) : money("", "買下", it.price, () => trade("buy", id), !it.canBuy));
+      return;
+    }
     if (it.sold && !onSale) { box.replaceChildren(h("small", { class: "gw-sold" }, it.sold)); return; } // 一幅一主（決定 0229）：別人的畫只寫是誰的
     box.replaceChildren(...[(it.auction || onSale) && !it.owned ? btn("去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), "small") : it.owned ? tag("賣回", it.sellPrice, () => trade("sell", id), locked) : tag("買下", it.price, () => trade("buy", id), !it.canBuy), why ? h("small", null, why) : null].filter(Boolean));
   };
@@ -135,7 +147,7 @@ async function loadAuc() {
   if (!ready() || aucLoading) return;
   aucLoading = true;
   try {
-    if (NET.flush) await NET.flush();
+    await needSaved(NET, 3000); // 看清單的時候伺服器會順便收標、改存檔，所以也要先存好
     const r = await NET.call("art", { act: "auctions" });
     aucFailed = false;
     if (r && r.ok) {
@@ -144,7 +156,11 @@ async function loadAuc() {
       const outs = aucForm.out || (aucForm.out = {}), up = auc ? takeOutbid(auc.notes, auc.open, outs) : []; if (aucForm.msg && outs[aucForm.msg.id] && aucForm.msg.of === aucMsg) aucMsg = null;
       if (up.length) aucMsg = { text: up.join("　"), tone: aucDealDone(up) ? "good" : "bad" }; // 收標的結果：伺服器叫過就清掉，這裡要留著給玩家看
     }
-  } catch (e) { aucFailed = true; }
+  } catch (e) {
+    const late = e && e.message === SAVE_LATE;
+    aucFailed = late ? SAVE_LATE : true;
+    if (late) setTimeout(() => { if (aucShown()) loadAuc(); }, 5000); // 還沒存好：過幾秒自己再讀
+  }
   aucLoading = false;
   if (!fake()) dueTimer();
   redraw();
@@ -180,7 +196,7 @@ async function aucDo(act, body) {
   if (aucBusy || !ready()) return;
   aucBusy = true; redraw();
   try {
-    if (NET.flush) await NET.flush(); // 先把存檔送上去，伺服器才看得到最新的
+    await needSaved(NET); // 先把存檔送上去，伺服器才看得到最新的
     const r = await NET.call("art", Object.assign({ act }, body));
     if (r && r.ok) {
       snd(r.countered ? "bell" : "coin"); // 旅客當場喊得更高：不是好消息，不放金幣聲
@@ -202,7 +218,7 @@ export function auctionPane() {
   const box = mk("gal-auction"); let order = [];
   const draw = () => {
     if (!ready() && !fake()) { box.replaceChildren(mk("gal-empty", h("p", null, "登入之後才看得到拍賣。"))); return; }
-    if (!auc) { box.replaceChildren(mk("gal-empty", h("p", null, aucFailed ? "現在連不上拍賣行，晚點再來。" : "翻拍賣目錄中……"))); return; }
+    if (!auc) { box.replaceChildren(mk("gal-empty", h("p", null, aucFailed === SAVE_LATE ? "剛剛玩的還沒存好，過壹下自己再讀。" : aucFailed ? "現在連不上拍賣行，晚點再來。" : "翻拍賣目錄中……"))); return; }
     const typing = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.lot : null; // 別人壹喊就重畫：正在打的那格要留著焦點
     const A = auc, phone = window.innerWidth < 761 || window.innerHeight < 501; // 手機：拍我的畫、收標結果收起來，點開才看（測試 11-14：表單在很下面要捲很遠）
     // 開著的時候順序不動（收標會往後延，照時間排手指下面會變成另外壹幅）；新的放最後

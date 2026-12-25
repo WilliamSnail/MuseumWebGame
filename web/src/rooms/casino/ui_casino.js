@@ -145,7 +145,7 @@ export async function openCasino(o) {
   draw();
   snd("flip");
   try {
-    await NET.flush().catch(() => {});
+    await NET.saved(2000); // 進門會看存檔（心情、這週簽滿了沒），舊壹點沒關係，下次進門會補
     const r = await call("open");
     if (S !== s) return;
     s.oldHand = r.round && r.round.state === "done" ? r.round.id : null; // 進門是新的開始：上次的輸贏不留著（12-23 翊文）。還沒打完的照舊接著打
