@@ -68,8 +68,10 @@ export function makeShelf(seed = 5) { // 兩面都有書。底座留在原地（
   const core = new Mesh(new BoxGeometry(W - 0.13, H - 0.1, D - 0.05), [k.mat("oak"), k.mat("oak"), k.mat("oak"), k.mat("oak"), face, face]); core.position.set(0, H / 2, 0); core.castShadow = true; c.add(core);
   [-1, 1].forEach(x => k.box([0.12, 0.1, D + 0.05], "brass", [x * (W / 2 - 0.03), H - 0.03, 0], c, 0.008)); // 上面兩個角包銅
   const wedge = new Group(); k.g.add(wedge); [-1, 1].forEach(x => k.box([0.2, 0.1, 0.12], "red", [x * 0.27, UP + 0.02, D / 2 + 0.05], wedge)); // 壓著它的兩塊紅木楔：拿掉就會倒
+  // 倒了以後，底座上剩斷掉的木板：壹眼看得出那格還是站不上去
+  const stump = new Group(); k.g.add(stump); k.box([W - 0.04, 0.03, D + 0.06], "iron", [0, UP + 0.01, 0], stump); [[-0.31, 0.4, -0.08, 0.1], [-0.11, 0.22, 0.09, -0.22], [0.08, 0.34, -0.1, 0.16], [0.3, 0.46, 0.06, -0.12]].forEach(([x, h, z, a]) => { k.box([0.15, h, 0.07], "oak", [x, UP + h / 2, z], stump).rotation.z = a; });
   // set(v, [x, z])：0 站著、1 倒平；方向 [1,0] 右、[-1,0] 左、[0,1] 前、[0,-1] 後
-  k.g.userData.m = { wedge, set(v, [x, z] = [1, 0]) { const px = x * W / 2, pz = z * D / 2, lean = 0.07 * (1 - v), a = v * Math.PI / 2; /* 站著的時候都往右歪壹點點 */ b.position.set(px * (1 - v) + x * 0.5 * v, UP * (1 - v) + 0.02 * v, pz * (1 - v) + z * 0.5 * v); c.position.set(-px, 0, -pz); b.rotation.set(z * a, 0, -x * a - lean); if (x) b.position.y -= v * (W - D); /* 橫著倒比較厚，多的沉到地板下，上面剛好高壹階 */ wedge.visible = v < 0.05; } }; k.g.userData.m.set(0); return k.g;
+  k.g.userData.m = { wedge, set(v, [x, z] = [1, 0]) { stump.visible = v > 0.9; const px = x * W / 2, pz = z * D / 2, lean = 0.07 * (1 - v), a = v * Math.PI / 2; /* 站著的時候都往右歪壹點點 */ b.position.set(px * (1 - v) + x * 0.5 * v, UP * (1 - v) + 0.02 * v, pz * (1 - v) + z * 0.5 * v); c.position.set(-px, 0, -pz); b.rotation.set(z * a, 0, -x * a - lean); if (x) b.position.y -= v * (W - D); /* 橫著倒比較厚，多的沉到地板下，上面剛好高壹階 */ wedge.visible = v < 0.05; } }; k.g.userData.m.set(0); return k.g;
 }
 export function makeBooks(seed = 3) { // 倒出來的書：剛好高壹階，上面平的站得上去
   const k = kit(INK, 0.01), r = seeded(seed * 77), C = ["#8a3530", "#36546f", "#58683c", "#b07f36", "#684468", "#9a8865"], cover = C.map(c => new MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.2 })), page = new MeshLambertMaterial({ color: "#efe2c2", emissive: "#6b5f45" });

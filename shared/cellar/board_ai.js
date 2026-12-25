@@ -4,7 +4,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { isFind } from "./items.js";
-import { bdAct, bdAt, bdBulk, bdCopy, bdCover, bdDanger, bdDist, bdEnd, bdFoes, bdGet, bdItems, bdLevers, bdLit, bdMachHit, bdReach, bdSan, bdSlots, bdTalkChance, bdThing, bdUnder, bdUs } from "./board.js";
+import { bdAct, bdAt, bdBulk, bdCopy, bdCover, bdDanger, bdDist, bdEnd, bdFoes, bdGet, bdItems, bdLevers, bdLit, bdMachHit, bdReach, bdRows, bdSan, bdSlots, bdTalkChance, bdThing, bdUnder, bdUs } from "./board.js";
 import { machIn } from "./machine.js";
 
 // 現在這樣有多好：牠越不安穩越好、自己人不要站在會被打的地方；plan 另外加分
@@ -14,6 +14,7 @@ export function aiScore(s, plan, who) {
   let v = 0; const foes = bdFoes(s), boss = foes.find(f => !f.minion && !f.extra) || foes[0], us = bdUs(s), dg = new Map(); bdDanger(s).forEach(d => { const k = d.x + "," + d.y; const o = dg.get(k) || [0, 0]; o[0] += d.n == null ? 1.5 : d.n; o[1] += d.san || 0; dg.set(k, o); });
   foes.forEach(f => { v -= f.hp * (f.minion ? 1.2 : 2.6) + 2; if (f.still) v += 6; });
   if (s.machine && !s.machine.used && s.mode === "turn" && s.round >= NUM.cellarBoard.machine.from) foes.forEach(f => { if (machIn(s.machine, f.x, f.y)) v += 3; }); // 機關還能用：牠在影子裡就有機會
+  if (s.machine && s.machine.kind === "shelf" && s.mode === "turn") { const R = bdRows(s); foes.forEach(f => { if (R.has(f.x + "," + f.y)) v += 2.5; if (f.rooted) v += 2; }); } // 書架：牠站在會被連著壓到的地方
   foes.forEach(f => { if (bdUnder(s, f.x, f.y)) v += Math.min(f.hp, bdMachHit(s)) * (f.minion ? 1.2 : 2.6) + 3; }); // 拉了：等壹下會壓到牠，下回合也走不動
   if (s.mode === "turn") for (const u of us) if (!u.down && (me.npc ? ["cloth"] : ["cloth", "frame"]).includes(bdCover(s, u.x, u.y)) && foes.every(f => bdDist(u, f) > 1)) v += 2;
   for (const u of us) { if (u.down) { v -= 24; continue; } v += u.hp * 5; const d = dg.get(u.x + "," + u.y); if (d) { const n = u.guard ? 0 : Math.min(d[0], u.hp); v -= n * 6 + (n >= u.hp ? 16 : 0) + d[1] * 2; } if (s.mode === "turn" && u.color !== "dark" && !bdLit(s, u.x, u.y)) v -= 1.6; if (boss) v -= bdDist(u, boss) * (u.kind === "you" ? (plan === "talk" ? 2.2 : 0.2) : 0.5); }
@@ -46,7 +47,7 @@ export function aiStep(s, o) {
       if (helper && p && s.things.some(t => t.take && !t.held && !t.gone && t.x === p.x && t.y === p.y)) continue; // 牠缺的東西留給玩家撿
       let c = s; const seq = []; if (p) { c = bdCopy(s); const a = { k: "walk", x: p.x, y: p.y }; if (!bdAct(c, who, u.id, a).ok) continue; seq.push([u.id, a]); keep(c, seq); }
       const cu = bdGet(c, u.id); if (!cu || c.over) continue; const touch = foes.some(f => bdDist(cu, f) === 1), aid = !!(like && like.help) && c.units.some(v => v.side === "us" && v.down && !v.gone && bdDist(cu, v) === 1); // 走到牠旁邊才試近的動作，遠的動作只在原地和牠旁邊試（不然太慢）；有人叫他扶，才會走去蹲著的那隻旁邊試
-      if (!helper && c.machine && foes.some(f => machIn(c.machine, f.x, f.y))) for (const [x, y] of bdLevers(c, cu)) { const a = { k: "machine", x, y }, d = bdCopy(c); if (bdAct(d, who, u.id, a).ok) keep(d, seq.concat([[u.id, a]])); } // 機關：影子裡有牠才拉（真人看得到影子，不會拉空的）；旅客不去用，留給玩家
+      if (!helper && c.machine && (c.machine.kind === "shelf" || foes.some(f => machIn(c.machine, f.x, f.y)))) for (const [x, y] of bdLevers(c, cu)) { const a = { k: "machine", x, y }, d = bdCopy(c), r = bdAct(d, who, u.id, a); if (r.ok && (c.machine.kind !== "shelf" || r.ev.some(e => e.t === "hurt" && foes.some(f => f.id === e.id)))) keep(d, seq.concat([[u.id, a]])); } // 機關：影子裡有牠才拉、壓得到牠才推書架（真人看得到，不會用空的）；旅客不去用，留給玩家
       for (const k of bdSlots(cu).flatMap(x => (x === "hold" ? ["use", "give"] : x === "aid" ? ["help", "use", "give"] : x === "see" || x === "trait" ? [] : [x]))) {
         if (nopush && (k === "push" || k === "big" || k === "shove")) continue; if (p && !touch && !(k === "talk" && foes.some(f => bdDist(cu, f) === 2)) && !(k === "help" && aid)) continue; if ((k === "talk" || k === "look") && (plan === "push" || plan === "find")) continue; if (helper && (k === "talk" || k === "use")) continue; if (k === "use" && (plan === "push" || plan === "talk")) continue; if (k === "give" && plan !== "find" && plan !== "mix") continue;
         const tos = k === "use" || k === "rally" || k === "lamp" ? [undefined] : c.units.filter(v => !v.gone && (["give", "help", "cheer", "encore", "cap"].includes(k) ? v.side === "us" : v.side === "foe")).map(v => v.id);
