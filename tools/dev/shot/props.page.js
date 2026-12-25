@@ -1,5 +1,5 @@
 // props_bake.cjs 在頁面裡跑的那壹段：借遊戲自己的 three.js 和立體材料庫，把每樣東西畫成去背的圖。
-async only => {
+async (only, extra) => {
   const T = await import(/from "([^"]*\/deps\/three\.js[^"]*)"/.exec(await (await fetch("/src/fx/gl_stage.js")).text())[1]), { mat, matsReady, roomLight } = await import("/src/fx/gl_mats.js");
   await matsReady();
   const { Group, Mesh, Shape, Path, ExtrudeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, LatheGeometry, Vector2 } = T;
@@ -21,12 +21,14 @@ async only => {
   const X3 = await import("/src/fx/things_diner.js"), small = make => () => { const g = make(), b = new T.Box3().setFromObject(g), s = b.getSize(new T.Vector3()), m = b.getCenter(new T.Vector3()), tilt = 0.32, see = Math.max(s.x, s.y * Math.cos(tilt) + s.z * Math.sin(tilt)) * 1.06; return { obj: g, layers: { "": g }, w: 192, h: 192, cam: { at: m.toArray(), from: [m.x, m.y + 16 * Math.sin(tilt), m.z + 16 * Math.cos(tilt)], see } }; };
   X3.FOODS.forEach(id => { MAKE["diner/m-" + id] = small(() => X3.makeFood(id)); }); MAKE["diner/m-reader"] = small(() => { const r = X3.makeReader(); r.say("付好了", "", "ok"); r.lamps(4); return r.g; });
 
+  if (extra) { for (const k in MAKE) delete MAKE[k]; Object.assign(MAKE, await extra(T, { mat, add, push, rect, box })); } // --page 另外給的模型：只畫那壹份
+
   // ---------- 照相：左上來的光，畫兩倍大再縮小，邊才不會鋸齒 ----------
   const X = 3, out = {}, canvas = document.createElement("canvas"), ren = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.15; ren.setClearColor(0, 0);
   for (const name in MAKE) {
     if (only && !only.includes(name)) continue;
     const o = MAKE[name](), sc = new T.Scene(), r = o.w / o.h, cam = new T.PerspectiveCamera(20, r, 0.1, 60), sun = new T.DirectionalLight("#fff1d6", 3.4), fill = new T.DirectionalLight("#ffc98a", 1), d = new T.Vector3(...o.cam.from).distanceTo(new T.Vector3(...o.cam.at));
-    sc.environment = roomLight(); sc.environmentIntensity = 0.75; sun.position.set(-4, 7, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; fill.position.set(5, 2, 5); sc.add(sun, fill, new T.HemisphereLight("#fff0d8", "#3a2018", 0.7), o.obj);
+    sc.environment = roomLight(); sc.environmentIntensity = 0.75; sun.position.set(-4, 7, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; fill.position.set(5, 2, 5); if (o.rim) { const back = new T.DirectionalLight("#ffe2b0", o.rim); back.position.set(4, 3, -5); sc.add(back); } sc.add(sun, fill, new T.HemisphereLight("#fff0d8", "#3a2018", 0.7), o.obj);
     cam.fov = (Math.atan(o.cam.see / r / 2 / d) * 360) / Math.PI; cam.position.set(...o.cam.from); cam.lookAt(...o.cam.at); cam.updateProjectionMatrix(); ren.setSize(o.w * X, o.h * X, false);
     for (const k in o.layers) {
       for (const j in o.layers) o.layers[j].visible = j === k; ren.render(sc, cam);

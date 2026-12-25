@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path"), acorn = require("acorn"), es = require("eslint-scope");
 const DIRS = ["tools", "functions", "test"], SKIP = ["node_modules", "shared"]; // functions/shared 是複製的
 const NODE = ["require", "module", "exports", "__dirname", "__filename", "arguments"];
-const PAGE = ["document", "window", "location", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "Image", "FileReader", "OfflineAudioContext", "AudioContext", "localStorage", "sessionStorage", "matchMedia", "innerWidth", "innerHeight", "history", "HTMLElement", "Node", "DOMRect", "MutationObserver", "ResizeObserver", "devicePixelRatio", "scrollTo"];
+const PAGE = ["document", "window", "location", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "Image", "FileReader", "OfflineAudioContext", "AudioContext", "localStorage", "sessionStorage", "matchMedia", "innerWidth", "innerHeight", "history", "HTMLElement", "Node", "DOMRect", "MutationObserver", "ResizeObserver", "devicePixelRatio", "scrollTo", "Path2D"];
 const KNOWN = new Set(Object.getOwnPropertyNames(globalThis).concat(NODE, PAGE));
 const list = (root, d) => (fs.existsSync(path.join(root, d)) ? fs.readdirSync(path.join(root, d), { withFileTypes: true }) : []).flatMap(e => e.isDirectory() ? (SKIP.includes(e.name) ? [] : list(root, d + "/" + e.name)) : /\.(cjs|mjs|js)$/.test(e.name) ? [d + "/" + e.name] : []);
 // 一支檔：[{ name, line }]，同一個名字只報第一次
