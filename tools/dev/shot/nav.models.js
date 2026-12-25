@@ -246,5 +246,60 @@ async (T, { mat, add, push, rect, box }) => {
     return shot(g, { see: 2.3, up: 0.24 });
   }
 
-  return { "nav/lobby": lobby, "nav/today": today, "nav/workshop": workshop, "nav/cellar": cellar, "nav/casino": casino, "nav/pass": pass, "nav/shop": shop, "nav/board": board, "nav/gallery": gallery, "nav/origin": origin, "nav/fusion": fusion, "nav/pillow": pillow, "nav/hall": hall, "nav/codex": codex, "nav/office": office, "nav/bank": bank, "nav/menu": menu };
+  // ---------- 信箱：米色信封，紅蠟印 ----------
+  function mail() {
+    const g = new Group(), paper = paint("#f0dfb8"), fold = paint("#e2cb9a"), wax = paint("#c02f28", { roughness: 0.3 }), brass = mat("brass");
+    add(g, box(1.78, 1.2, 0.18, 0.05), paper, 0, 0, 0);
+    const flap = new Shape(); flap.moveTo(-0.87, 0); flap.lineTo(0.87, 0); flap.lineTo(0.06, -0.66); flap.quadraticCurveTo(0, -0.71, -0.06, -0.66); flap.lineTo(-0.87, 0);
+    add(g, push(flap, 0.04, 0.015), fold, 0, 0.58, 0.1);
+    for (const k of [-1, 1]) add(g, box(1.02, 0.03, 0.02, 0.008), fold, k * 0.45, -0.25, 0.1, 0, 0, k * 0.62);
+    add(g, new CylinderGeometry(0.25, 0.27, 0.1, 40), wax, 0, -0.04, 0.17, H); add(g, new TorusGeometry(0.15, 0.025, 10, 40), wax, 0, -0.04, 0.23);
+    add(g, new SphereGeometry(0.06, 20, 14), brass, 0, -0.04, 0.23);
+    g.rotation.z = 0.07;
+    return shot(g, { see: 2.2, floor: -0.72, up: 0.24 });
+  }
+  // ---------- 背包：棕色皮背包，上面壹個提把、兩條扣帶 ----------
+  function bag() {
+    const g = new Group(), leather = mat("leather", { color: "#a9642f", repeat: [2, 2] }), dark = mat("leather", { color: "#6e3d1c" }), brass = mat("brass");
+    add(g, box(1.46, 1.5, 0.66, 0.3), leather, 0, -0.14, 0);
+    add(g, box(1.52, 0.72, 0.72, 0.24), dark, 0, 0.3, 0.02);
+    add(g, new TorusGeometry(0.3, 0.085, 14, 48, Math.PI), dark, 0, 0.66, 0);
+    add(g, box(1.02, 0.56, 0.2, 0.12), leather, 0, -0.5, 0.34);
+    for (const x of [-0.4, 0.4]) { add(g, box(0.16, 0.66, 0.08, 0.03), leather, x, 0.08, 0.4); add(g, box(0.26, 0.2, 0.1, 0.04), brass, x, -0.14, 0.44); }
+    return shot(g, { see: 2.34, floor: -0.92 });
+  }
+  // ---------- 簽到日曆：桌曆，紅色上緣、兩個銅環、格子裡壹個大勾 ----------
+  function calendar() {
+    const g = new Group(), paper = paint("#f6ead0"), red = paint("#b9322c", { roughness: 0.45 }), ink = paint("#8a7152"), green = paint("#2f9a52"), brass = mat("brass");
+    add(g, box(1.62, 1.56, 0.18, 0.05), paper, 0, -0.12, 0);
+    add(g, box(1.7, 0.44, 0.24, 0.07), red, 0, 0.66, 0);
+    for (const x of [-0.46, 0.46]) add(g, new TorusGeometry(0.15, 0.05, 12, 36), brass, x, 0.88, 0.06, 0, H);
+    for (const y of [0.14, -0.26, -0.66]) for (const x of [-0.5, 0, 0.5]) add(g, box(0.3, 0.24, 0.02, 0.01), ink, x, y, 0.09);
+    add(g, box(0.34, 0.17, 0.1, 0.05), green, -0.06, -0.48, 0.2, 0, 0, -0.75); add(g, box(0.78, 0.17, 0.1, 0.05), green, 0.3, -0.29, 0.2, 0, 0, 0.82);
+    return shot(g, { see: 2.34, floor: -0.93, up: 0.22 });
+  }
+  // ---------- 每週劇情：攤開壹半的捲軸，下面綁紅帶和蠟印 ----------
+  function story() {
+    const g = new Group(), paper = paint("#efdcb0"), edge = paint("#d9bd84"), ink = paint("#6b4f32"), red = paint("#b9322c", { roughness: 0.4 }), brass = mat("brass");
+    add(g, box(1.28, 1.34, 0.08, 0.02), paper, 0, 0, 0);
+    for (const y of [0.74, -0.74]) { add(g, new CylinderGeometry(0.19, 0.19, 1.46, 32), edge, 0, y, 0.04, 0, 0, H); for (const x of [-0.82, 0.82]) add(g, new SphereGeometry(0.14, 24, 16), brass, x, y, 0.04); }
+    for (const [y, w] of [[0.36, 0.92], [0.12, 0.92], [-0.12, 0.66]]) add(g, box(w, 0.07, 0.02, 0.01), ink, (w - 0.92) / 2, y, 0.06);
+    for (const k of [-1, 1]) add(g, box(0.15, 0.5, 0.04, 0.02), red, 0.34 + k * 0.11, -0.58, 0.24, 0, 0, k * 0.28);
+    add(g, new CylinderGeometry(0.19, 0.2, 0.1, 36), red, 0.34, -0.36, 0.24, H);
+    g.rotation.z = -0.08;
+    return shot(g, { see: 2.36, up: 0.2 });
+  }
+  // ---------- 本週榜單：金盃，杯身壹顆紅星 ----------
+  function rank() {
+    const g = new Group(), brass = mat("brass", { color: "#ffe27a", rough: 0.34, emissive: "#8a5a00" }), wood = mat("wood", { color: "#7a4a28" }), red = paint("#c02f28", { roughness: 0.35 });
+    const cup = [[0, 0], [0.2, 0.02], [0.44, 0.24], [0.55, 0.6], [0.6, 0.98], [0.52, 0.98], [0.46, 0.92]].map(([x, y]) => new T.Vector2(x, y));
+    add(g, new T.LatheGeometry(cup, 48), brass, 0, -0.12, 0);
+    for (const k of [-1, 1]) add(g, new TorusGeometry(0.26, 0.065, 12, 40, Math.PI), brass, k * 0.55, 0.48, 0, 0, 0, -k * H);
+    add(g, new CylinderGeometry(0.11, 0.16, 0.36, 24), brass, 0, -0.28, 0);
+    add(g, new CylinderGeometry(0.34, 0.38, 0.14, 40), brass, 0, -0.52, 0); add(g, box(0.92, 0.32, 0.62, 0.05), wood, 0, -0.74, 0);
+    const star = new Shape(); for (let i = 0; i < 10; i++) { const a = H + i * Math.PI / 5, r = i % 2 ? 0.11 : 0.25; star[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
+    add(g, push(star, 0.06, 0.02), red, 0, 0.44, 0.56);
+    return shot(g, { see: 2.34, floor: -0.91 });
+  }
+  return { "nav/lobby": lobby, "nav/today": today, "nav/workshop": workshop, "nav/cellar": cellar, "nav/casino": casino, "nav/pass": pass, "nav/shop": shop, "nav/board": board, "nav/gallery": gallery, "nav/origin": origin, "nav/fusion": fusion, "nav/pillow": pillow, "nav/hall": hall, "nav/codex": codex, "nav/office": office, "nav/bank": bank, "nav/menu": menu, "nav/mail": mail, "nav/bag": bag, "nav/calendar": calendar, "nav/story": story, "nav/rank": rank };
 }

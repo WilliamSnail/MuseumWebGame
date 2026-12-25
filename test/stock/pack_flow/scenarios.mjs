@@ -64,5 +64,6 @@ export async function runScenario(base, sc) {
     if (d.length) return { diffs: d.slice(0, 5), at: n };
     n++;
   }
-  return { diffs: [], touches: n, packedAsString: /"serZ"|"pastZ"/.test(packed.house) };
+  const ns = JSON.parse(packed.house).npcStock;
+  return { diffs: [], touches: n, packedAsString: /"serZ"|"pastZ"/.test(packed.house), npcHeld: Object.values((ns && ns.p) || {}).filter(x => Object.keys(x.own).length).length };
 }

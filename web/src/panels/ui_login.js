@@ -127,11 +127,14 @@ async function enterAccount(me) {
 }
 
 // ---------- 登出、登入過期 ----------
+let outWarned = {}; // 對哪個帳號、什麼時候說過「還沒存好」：半分鐘內再按壹次就真的登出
 export async function logout() {
-  await NET.flush().catch(() => {});
+  const who = NET.me && NET.me.id, again = outWarned.who === who && Date.now() - outWarned.at <= 30000; // 每次都先等存檔；沒存好、而且同一個帳號剛提醒過，才放行
+  if (await NET.saved()) outWarned = {}; else if (!again) { outWarned = { who, at: Date.now() }; note("剛剛玩的還沒存好。現在登出，那一段會不見；真的要登出，再按壹次。", "bad", 7000); return; }
   await NET.logout(); // 會送 logout 事件 → 下面接著做
 }
 NET.on("logout", e => {
+  outWarned = {};
   const was = UI.net;
   UI.net = false;
   setP(null);
@@ -155,7 +158,7 @@ export async function reloadSave(minRev) {
     NET.dropPending(); // 手上還沒送出去的那份是舊的：不丟掉，幾秒後會把伺服器剛寫好的蓋掉（11-09）
     const r = await NET.loadSave();
     const mode = SAVE.current, playing = !!P;
-    await needGate(r.data); setSave(migrateSave(r.data));
+    await needGate(r.data); NET.dropPending(); setSave(migrateSave(r.data)); // 讀的時候又排進去的那份也是舊的
     if (playing && mode && SAVE.profiles[mode]) useProfile(mode); else setP(null);
     if (P && UI.screen !== "title") refreshQuiet(); // 伺服器改了存檔：安靜重畫，不重播進場動畫、不跳回最上面（12-10）
   })().finally(() => { reloading = null; });
@@ -172,7 +175,7 @@ NET.on("conflict", async () => {
   try {
     const r = await NET.loadSave();
     const mode = SAVE.current, playing = !!P;
-    await needGate(r.data); setSave(migrateSave(r.data));
+    await needGate(r.data); NET.dropPending(); setSave(migrateSave(r.data)); // 讀的時候又排進去的那份也是舊的
     if (playing && mode && SAVE.profiles[mode]) useProfile(mode); else setP(null);
     if (UI.saveHold) return; // 合作地下走到一半：是伺服器寫的，不用提示
     note("別的分頁或裝置先存了：換成伺服器上的進度。同壹個帳號開兩個分頁，進度會互相蓋掉。", "bad");
@@ -194,7 +197,7 @@ NET.on("status", s => {
   updateNetMenu();
 });
 NET.on("saveError", e => { if (UI.net && (e.status === 0 || e.status >= 500)) warn(); });
-NET.on("saved", () => { if (warned && NET.state === "online") { warned = false; note("連回來了，進度存好了。", "good"); } });
+NET.on("saved", () => { outWarned = {}; if (warned && NET.state === "online") { warned = false; note("連回來了，進度存好了。", "good"); } });
 
 // ---------- 館友上線的提示（同一個人 30 分鐘一次；「我的帳號」可以關） ----------
 const arriveAt = {};
