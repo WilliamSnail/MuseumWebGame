@@ -18,7 +18,7 @@ import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasPlayKey, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasTop, npcCasUp } from "./npc.js";
-import { npcReplyCands } from "./npc_reply.js";
+import { casCut, npcReplyCands } from "./npc_reply.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
 import { npcCardBand } from "../npc/card.js";
@@ -37,7 +37,7 @@ const npcOf = (ctx, s) => (Array.isArray(ctx.npcList) ? ctx.npcList.find(x => x 
 // 這位 NPC 說壹句（種子含祕密：同壹局同壹種不會每次都壹樣）
 function npcSay(t, ctx, s, kind, tag) {
   const text = (kind === "leave" && npcCasOwnLine(ctx.house, ctx.day, npcOf(ctx, s))) || npcCasLine(npcOf(ctx, s), kind, `${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|${kind}|${tag == null ? s.npc.said : tag}`, s.npc.recent, casTWords(t));
-  if (text && Array.isArray(ctx.says)) { ctx.says.push({ by: s.uid, name: s.nick, npc: true, text }); s.npc.said++; npcHeard(s, text); casTWords(t).push(text); casTReply(t, ctx, s, text); }
+  if (text && Array.isArray(ctx.says)) { casCut(text).forEach(part => ctx.says.push({ by: s.uid, name: s.nick, npc: true, text: part })); s.npc.said++; npcHeard(s, text); casTWords(t).push(text); casTReply(t, ctx, s, text); }
   return text;
 }
 // 結算那壹批說滿了沒（say.table 句）：泡泡壹句壹句冒，太多會蓋掉輸贏
@@ -70,7 +70,7 @@ function casTReply(t, ctx, s, text, depth = 0) {
   const [x, say] = can[Math.floor(rnd() * can.length)], back = npcCasFresh(say.filter(y => casCatchOk(y, casTWords(t))), x.npc.recent, rnd());
   if (!back) return;
   casTWords(t).push(back);
-  ctx.says.push({ by: x.uid, name: x.nick, npc: true, re: true, text: back });
+  casCut(back).forEach(part => ctx.says.push({ by: x.uid, name: x.nick, npc: true, re: true, text: part }));
   t.replied.n++; npcHeard(x, back);
   casTReply(t, ctx, x, back, depth + 1);
 }

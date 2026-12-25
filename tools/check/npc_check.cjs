@@ -154,7 +154,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     // 展廳留言（可以不寫）：每天輪壹句，代替故事線的字。天天來的人壹定要寫，不然每天留同壹句
     if (n.talk !== undefined) {
       if (trace) E(w + ".talk", "劇情角色不留言，不要寫 talk");
-      else if (!Array.isArray(n.talk) || n.talk.length < 6 || n.talk.length > (n.id === "v-jie" ? 30 : 14) || new Set(n.talk).size !== n.talk.length) E(w + ".talk", "要是 6～14 句的陣列，不能重複");
+      else if (!Array.isArray(n.talk) || n.talk.length < 6 || n.talk.length > (n.id === "v-jie" ? 30 : n.id === "v-wei" ? 16 : 14) || new Set(n.talk).size !== n.talk.length) E(w + ".talk", "要是 6～14 句的陣列，不能重複");
       else n.talk.forEach((s, i) => text(`${w}.talk[${i}]`, s, 30));
     } else if (n.stay && n.stay.daily === true) E(w, "天天來的常客要寫 talk（展廳留言 6 句以上，每天輪壹句）");
 
@@ -162,7 +162,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     if (n.casino !== undefined) {
       const cw = w + ".casino", c = n.casino, CATS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave"];
       const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno"], G.NPC_LIVE_KINDS); // NPC_LIVE_KINDS：打牌當中、注意到你（決定 0255），1 句就可以 // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
-      const said = (w, s) => text(w, typeof s === "string" ? s.split("{牌}").join("同花順") : s, G.HD_SAY_LEN); // 泡泡放得下的長度
+      const said = (w, s) => (typeof s === "string" ? s.split("｜") : [s]).forEach(p => text(w, typeof p === "string" ? p.split("{牌}").join("同花順") : p, G.HD_SAY_LEN)); // 泡泡放得下的長度；「｜」分兩個泡泡
       if (trace) E(cw, "劇情角色不去賭場，不要寫 casino");
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
@@ -230,7 +230,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else {
         Object.keys(c).forEach(k => { if (!["role", "from", "lines", "reply", "hear"].includes(k)) E(lw, `不認得「${k}」（只能 role、from、lines、reply、hear）`); });
         if (c.role !== undefined && !["carry", "lead", "calm"].includes(c.role)) E(lw + ".role", "要是 carry（搬運）、lead（帶路）、calm（壯膽）其中壹個，或不寫");
-        if (c.from !== undefined && !/^d{4}-d{2}-d{2}$/.test(String(c.from))) E(lw + ".from", "要是 YYYY-MM-DD");
+        if (c.from !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(c.from))) E(lw + ".from", "要是 YYYY-MM-DD");
         // 旅客回你短句的話（決定 0254）：鍵跟 BD_TEXT.hear 一樣
         if (c.hear !== undefined) Object.entries(isObj(c.hear) ? c.hear : { x: 0 }).forEach(([k, a]) => { if (!["guard", "push", "nopush", "hold", "pick", "help", "up", "wait", "stuck", "end", "go", "here", "walk", "see", "odd", "lost", "praise", "laugh", "fear"].includes(k) || !Array.isArray(a) || !a.length || a.length > 4 || a.some(s => typeof s !== "string" || !s.trim() || [...s].length > 30)) E(`${lw}.hear.${k}`, "要是認得的鍵，1～4 句、每句 30 字內"); });
         // 地下的接話（決定 0247）：聽到 who 的某句裡有 hear，就可能接 say 裡的一句

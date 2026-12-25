@@ -30,12 +30,12 @@
         },
         {
           "at": [
-            "v-bin#2"
+            "v-bin#4"
           ]
         },
         {
           "at": [
-            "v-bin#3"
+            "v-bin#5"
           ]
         }
       ]
@@ -167,6 +167,11 @@
         }
       ],
       "from": "2026-12-26"
-    }
-  ]
+    },
+  {"id":"wei-weima","who":["v-weima","v-wei"],"kind":"朋友","what":"阿嬤唸阿偉打電動，手上提著他的便當。","from":"2026-12-26"},
+  {"id":"weima-jie","who":["v-weima","v-jie"],"kind":"單方面","what":"傑哥講錯的時候，阿嬤順順地頂回去。","from":"2026-12-26"},
+  {"id":"weima-bin","who":["v-weima","v-bin"],"kind":"單方面","what":"阿嬤叫彬彬多吃，不要還沒打就說輸。","from":"2026-12-26"},
+  {"id":"bin-handler","who":["v-bin","t-handler"],"kind":"單方面","what":"他想知道是誰核的。","from":"2026-12-30"},
+  {"id":"weima-handler","who":["v-weima","t-handler"],"kind":"單方面","what":"她嫌簽收做事隨便，還是想謝人家。","from":"2026-12-30"}
+ ]
 }

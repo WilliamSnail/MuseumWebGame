@@ -4,7 +4,7 @@
 //   npm run doc:new -- spec.json
 //   {
 //     "topic": "活動開跑通知", "type": "新功能",            類型：新功能／修正／平衡／內容／文件／伺服器
-//     "scope": ["tools/content/discord/announce.cjs"], "test": "npm test 全過",
+//     "scope": ["tools/content/discord/announce.cjs"], "test": "npm run quick 通過；整套交給 GitHub",   一定要寫，照實寫跑了什麼、沒跑什麼（沒寫就停）
 //     "why": ["為什麼要改"],                              自己寫的原因，不加引號。別的 session 派工的話也寫這裡，用自己的話講
 //     "said": ["原話"],                                   可以不寫。會加引號：只放翊文或 Yuga 的原話，一字不改
 //       （12-24 以前 why 會自動加引號，十幾篇把自己寫的、別的 session 說的放進引號，看起來像翊文說的。舊的 reason 併進 why 了，還寫會擋）
@@ -48,10 +48,11 @@ function nextDecision(names) {
   return String(max + 1).padStart(4, "0");
 }
 const safeName = s => String(s).replace(/[\\/:*?"<>|\s]+/g, "");
-const docLine = d => { const a = arr(d); return !a.length ? [] : /^不用改/.test(a[0]) ? ["文件不用改：" + a.join("、").replace(/^不用改[：:]?\s*/, "")] : ["文件改了：" + a.join("、")]; };
+const docLine = d => { const a = arr(d).map(x => String(x).replace(/^文件改了[：:]\s*/, "")); return !a.length ? [] : /^不用改/.test(a[0]) ? ["文件不用改：" + a.join("、").replace(/^不用改[：:]?\s*/, "")] : ["文件改了：" + a.join("、")]; };
 function logText(s, now, version) {
   if (!TYPES.includes(s.type)) throw new Error(`類型要是 ${TYPES.join("、")}`);
   if (!s.topic) throw new Error("要有 topic");
+  if (!String(s.test || "").trim()) throw new Error('要有 test：照實寫跑了什麼，例如 "npm run quick 通過；整套交給 GitHub"（不再自動填「npm test 全過」，12-26）');
   if (["修正", "伺服器"].includes(s.type) && !s.pit) throw new Error('要有 pit：這次踩到的坑寫進哪份筆記，例如 "docs/規則/介面開發問題筆記.md 第三節"；沒有新的就寫 "沒有新的，原因"。哪種坑寫哪份看 docs/規則/踩過的坑.md 開頭');
   return `---
 日期: ${now}
@@ -61,7 +62,7 @@ ${s.session ? `session: ${s.session}\n` : ""}類型: ${s.type}
 範圍: [${(s.scope || []).join(", ")}]
 PR: 無
 版本: ${version}
-測試: ${s.test || "npm test 全過"}
+測試: ${s.test}
 狀態: 待合併
 相關: [${(s.related || []).join(", ")}]
 ---
@@ -76,7 +77,7 @@ ${list([...arr(s.changed), ...docLine(s.docs)], "（見範圍）")}
 
 ## 怎麼確認的
 
-${list(s.checked, "`npm test` 全過。")}${s.fun ? `\n- 好不好玩：${s.fun}` : ""}
+${list(s.checked, s.test)}${s.fun ? `\n- 好不好玩：${s.fun}` : ""}
 
 ## 還沒做、要注意
 

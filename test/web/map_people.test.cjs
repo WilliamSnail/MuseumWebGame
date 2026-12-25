@@ -14,7 +14,8 @@ T("對的過；漏人、重複、地方不對、太長、用「一」、沒有�
 });
 T("地圖資料不再有第二份名單；每個有人的地方都算得出來", () => {
   assert.ok(G.MAP_SPOTS.every(s => !("npc" in s)));
-  assert.strictEqual(G.mapPeople("m-netcafe", "2026-12-26", null).length, 3);
+  const cafe = G.MAP_PEOPLE.filter(p => p.at === "m-netcafe").length; // 不寫死幾位：加人不會紅
+  assert.ok(cafe >= 3); assert.strictEqual(G.mapPeople("m-netcafe", "2026-12-26", null).length, cafe);
   const all = [...new Set(G.MAP_PEOPLE.map(p => p.at))].flatMap(s => G.mapPeople(s, "2026-12-26", null).map(p => p.id));
   assert.strictEqual(all.length, new Set(all).size); assert.strictEqual(all.length, G.MAP_PEOPLE.length);
 });

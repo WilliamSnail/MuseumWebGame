@@ -65,7 +65,8 @@ export const npcCoopLine = (n, kind, seed) => {
 
 // 答應的機率（%）。gift：這次有沒有送禮
 export function npcCoopChance(n, gift, bonus = 0) { // bonus：旅客好感度的加成（％，npcRelBonus）
-  const C = NUM.casino.coopNpc, route = n && n.route ? cpN(n.route.cellar) : 0;
+  const C = NUM.casino.coopNpc, route = n && n.route ? cpN(n.route.cellar) : 0, S = NUM.casino.npcCas;
+  if (n && S.sure.includes(n.id)) return S.surePct; // 三位常客：跟牌桌同一格（翊文 12-25），不看個性、送禮、好感度
   return Math.max(5, Math.min(95, Math.round(C.baseP + route * C.routeP + (gift ? C.giftP : 0) + (Number(bonus) || 0))));
 }
 // 現在邀得動的 NPC：[{ id, name, role, chance, giftChance, san }]
@@ -115,11 +116,12 @@ export function npcCoopHold(house, day, id, pid, host, nowMs) {
 }
 export function npcCoopCool(house, day, uid, id, nowMs) {
   const C = NUM.casino.coopNpc, c = npcCoopFix(house, day);
+  if (NUM.casino.npcCas.sure.includes(id)) return; // 三位常客被拒絕也可以馬上再邀（翊文 12-25），跟牌桌一樣
   for (const k of Object.keys(c.cool)) if (cpN(c.cool[k]) <= nowMs) delete c.cool[k];
   c.cool[uid + "|" + id] = nowMs + C.coolMs;
   const ks = Object.keys(c.cool); if (ks.length > C.coolKeep) ks.sort((a, b) => c.cool[a] - c.cool[b]).slice(0, ks.length - C.coolKeep).forEach(k => delete c.cool[k]);
 }
-export const npcCoopCoolLeft = (house, day, uid, id, nowMs) => Math.max(0, cpN(cpBox(house.npcCoop) && cpBox(house.npcCoop.cool) ? house.npcCoop.cool[uid + "|" + id] : 0) - nowMs);
+export const npcCoopCoolLeft = (house, day, uid, id, nowMs) => NUM.casino.npcCas.sure.includes(id) ? 0 : Math.max(0, cpN(cpBox(house.npcCoop) && cpBox(house.npcCoop.cool) ? house.npcCoop.cool[uid + "|" + id] : 0) - nowMs);
 // 邀請的禮物：玩家 → 已知世界（NPC 的錢本來就在那裡）。呼叫的人先確認錢包夠；回傳實際收的
 export const npcCoopGift = (w, house) => casWorldIn(w, house, "npcGift", NUM.casino.coopNpc.gift);
 // 這次邀他有沒有帶心意（走贏了他說謝謝那句）：收禮成功時記下，出發時看

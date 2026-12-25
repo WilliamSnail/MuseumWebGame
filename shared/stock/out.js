@@ -34,6 +34,7 @@ import { CAS_STOCK } from "../casino/text.js";
 import { OUT_CATS, OUT_STOCKS } from "./text.js";
 import { casExact, casFill, casNum, casPx } from "../casino/core.js";
 import { outStockWeekend } from "./core.js";
+import { fxStaleText } from "./fx.js";
 import { TW_IDS, US_IDS, mkLen, usEarlyClose, usHoliday, usNextOpen, stockIsTw, stockIsUs, twIdx, usIdx, usOpenMs, usRestAt, usStartIdx, usT } from "./tw.js";
 import { casFxaFix, casFxaOn, casFxaRates, fxaGet, fxaQuietNow, fxaSpend } from "./fxa_wallet.js";
 import { CAS_FXA } from "./fxa_text.js";
@@ -774,7 +775,7 @@ function stUsBuy(w, house, id, req, day, t, opts) {
   const n = byAmt ? 0 : stAmt(req.shares), A = byAmt ? (pay === "usd" ? fxaUsdArg(req.amt) : stAmt(req.amt)) : 0;
   if (!(byAmt ? A > 0 : n > 0) || !(px > 0)) return stUsNo(CAS_STOCK.bad);
   const rate = fxaUsdRate(house);
-  if (!rate) return stUsNo(CAS_FXA.stale);
+  if (!rate) return stUsNo(fxStaleText(day, CAS_FXA.stale, "換匯"));
   if (byAmt) {
     if (pay === "usd" ? A > casFxaFix(w).bal.USD : A > w.chips) return pay === "usd" ? stUsPoor(w) : stUsPoorTwd(w);
     if ((pay === "usd" ? fxaChips(A, rate) : A) < NUM.casino.stock.fracMin) return stUsNo(casFill(CAS_STOCK.frac.min, { n: casNum(NUM.casino.stock.fracMin) }));
@@ -880,7 +881,7 @@ function stUsSell(w, house, id, req, day, t, opts) {
   }
   if (gross <= 0) return stUsNo(CAS_STOCK.frac.tooSmall);
   const rate = fxaUsdRate(house);
-  if (!rate) return stUsNo(CAS_FXA.stale);
+  if (!rate) return stUsNo(fxStaleText(day, CAS_FXA.stale, "換匯"));
   const fee = Math.min(gross, stFee(gross, id)), tax = casStockTax(id, gross, fee), net = gross - fee - tax, value = fxaChips(gross, rate);
   if (!free && stSoldToday(S, day) + value > casSellCap(w)) return stUsNo(casFill(CAS_STOCK.sellDay, { cap: casSellMoney(casSellCap(w)), n: casNum(Math.max(0, casSellCap(w) - stSoldToday(S, day))), up: casSellTip(w) })); // 賣出上限照即時匯率換成籌碼算
   const costOut = u >= all ? stN(S.cost[id]) : Math.floor(stN(S.cost[id]) * u / all), profit = acct ? fxaChips(gross - fee, rate) - costOut : gross - fee - costOut;
@@ -919,7 +920,7 @@ function stUsOrder(w, house, S, o, opts, day) {
     } else {
       const rate = fxaUsdRate(house);
       if (!acct && fxaOwes(w, day)) { S.seq--; return stUsNo(CAS_FXA.owe); }
-      if (!rate) { S.seq--; return stUsNo(CAS_FXA.stale); }
+      if (!rate) { S.seq--; return stUsNo(fxStaleText(day, CAS_FXA.stale, "換匯")); }
       const chips = fxaLockFor(total, rate);
       if (chips > w.chips) { S.seq--; return stUsPoorTwd(w); }
       w.chips -= chips; o.hold = chips; S.hold += chips; lock = casNum(chips) + " 籌碼";
