@@ -131,7 +131,7 @@ export function npcCasLine(n, kind, seed, recent, said = []) {
 export function npcCasSpare(house, n, on = 0) {
   if (!nwSeeded(house, n.id)) return Infinity;
   const p = nwPlan(n);
-  const keep = NUM.casino.npcCas.sure.includes(n.id) ? 0 : Math.floor(p.save * NUM.casino.npcCas.lossKeepPct / 100); // sure 那三位只留壹週生活費
+  const keep = NUM.casino.npcCas.sure.includes(n.id) ? 0 : Math.floor(p.save * NUM.casino.npcCas.lossKeepPct / 100); // sure 那幾位只留壹週生活費
   return Math.max(0, nwBal(house, n.id) + ncN(on) - Math.max(keep, p.week));
 }
 // 這位 NPC 現在在賭場拿得出多少（npcCasSpare，只看他自己的錢；一天輸贏沒有上限，決定 0257）。ok：莊家健康、已知世界不吃緊、他付得起最小注
@@ -207,7 +207,7 @@ export function npcCasAccept(house, day, n, pid, host, nowMs, secret) {
 // 被拒絕：記冷卻（只留最近 coolKeep 筆，過期的清掉）
 export function npcCasCool(house, day, uid, id, nowMs) {
   const C = NUM.casino.npcCas, c = npcCasFix(house, day);
-  if (C.sure.includes(id)) return; // 那三位拒絕了可以馬上再邀
+  if (C.sure.includes(id)) return; // 那幾位拒絕了可以馬上再邀
   for (const k of Object.keys(c.cool)) if (ncN(c.cool[k]) <= nowMs) delete c.cool[k];
   c.cool[uid + "|" + id] = nowMs + C.coolMs;
   const ks = Object.keys(c.cool); if (ks.length > C.coolKeep) ks.sort((a, b) => c.cool[a] - c.cool[b]).slice(0, ks.length - C.coolKeep).forEach(k => delete c.cool[k]);

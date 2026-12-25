@@ -88,11 +88,11 @@ T("三位常客坐不起最小的德州大桌時，換日從出錢的單位補�
   G.nwPayday(h, DAY, PEOPLE); assert.strictEqual(G.nwBal(h, "v-bin"), bin, "同一天不補");
   G.nwPayday(h, "2026-12-29", PEOPLE);
   for (const id of three) assert.ok(G.npcCasSpare(h, who(id)) >= 2 * K.refillBB, id + " 坐得下了");
-  assert.strictEqual(h.npcw.refill.n, 3); assert.ok(pot - G.wuAmounts(h)["u-culture"] >= h.npcw.refill.sum - 2, "從文化部出");
+  assert.strictEqual(h.npcw.refill.n, three.length); assert.ok(pot - G.wuAmounts(h)["u-culture"] >= h.npcw.refill.sum - 2, "從文化部出");
   check(G, h, "補完");
   empty(); const low = G.nwBal(h, "v-bin");
   const poor = PEOPLE.map(n => (n.budget && n.budget.refill ? { ...n, budget: { ...n.budget, save: 1e13 } } : n));
-  G.nwPayday(h, "2026-12-30", poor); assert.ok(G.nwBal(h, "v-bin") < low + 1e12, "那邊錢不夠就不補"); assert.strictEqual(h.npcw.refill.n, 3);
+  G.nwPayday(h, "2026-12-30", poor); assert.ok(G.nwBal(h, "v-bin") < low + 1e12, "那邊錢不夠就不補"); assert.strictEqual(h.npcw.refill.n, three.length);
 });
 T("當天見底就當場補一筆小的，不限次數；別的旅客不補", G => {
   const h = mk(G), K = G.NUM.casino.npcCas, n = who("v-bin");
