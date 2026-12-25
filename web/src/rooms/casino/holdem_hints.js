@@ -70,7 +70,7 @@ export function holdemHint(v, left) {
 // 坐著兩個人以上卻開不了，不是我的問題：說等誰。每個人的籌碼都夠，就是旅客今天的額度用完了（shared/casino/holdem.js 的 casHStart）
 function waitFor(v) {
   const low = v.seats.filter(s => !s.me && s.stack < needChips(v));
-  return low.length ? `等${low.length > 1 ? ` ${low.length} 個人` : seatName(v, low[0].uid)}補籌碼，補好就開下壹手。` : "同桌的旅客今天不能再打了，邀別人來坐。";
+  return low.length ? `等${low.length > 1 ? ` ${low.length} 個人` : seatName(v, low[0].uid)}補籌碼，補好就開下壹手。` : "同桌的旅客沒錢下注了，邀別人來坐。";
 }
 
 // 按了沒送到伺服器（網路斷了、伺服器出錯）：留在同壹頁，寫清楚再按哪壹顆。以前跳回四顆鈕，只閃過壹則提示，沒注意就超時被蓋牌（12-25）
