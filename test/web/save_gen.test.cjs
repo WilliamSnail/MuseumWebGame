@@ -86,7 +86,8 @@ test("離開頁面前會先存（三）：有一份正在送，排在它後面�
 });
 test("離開頁面前會先存（四）：兩個分頁，舊的切到背景不蓋掉新的", async () => {
   await start("甲"); const a = await tab("甲"), b = await tab("甲");
-  use(b.page); b.NET.saveSoon({ s: "old" }); use(a.page); a.NET.saveSoon({ s: "new" }); // 掛鉤在第一次存檔時掛上，所以先換到那一頁 await a.NET.flush(); hide(b.page); await tick(); assert.strictEqual(b.NET.unsaved, false, "舊的那份送過了，撞到版本");
+  // 掛鉤在第一次存檔時掛上，所以先換到那一頁
+  use(b.page); b.NET.saveSoon({ s: "old" }); use(a.page); a.NET.saveSoon({ s: "new" }); await a.NET.flush(); hide(b.page); await tick(); assert.strictEqual(b.NET.unsaved, false, "舊的那份送過了，撞到版本");
   assert.strictEqual(of(idOf("甲")), "new");
   const r = rev("甲"); hide(a.page); await tick(); assert.strictEqual(rev("甲"), r, "沒有新的就不寫");
 });
