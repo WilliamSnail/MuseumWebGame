@@ -132,6 +132,7 @@ export function mockCall(name, d = {}) {
   return wait(30).then(() => apply(r));
 }
 
+const WATCH = {}; // 畫面在看哪些路徑（__mock.push 用）
 export function installMock(opts = {}) {
   if (window.__mock && window.__mock.on) return window.__mock;
   const q = new URLSearchParams(location.search);
@@ -146,13 +147,13 @@ export function installMock(opts = {}) {
     flush: () => (voteParam("stuck") ? new Promise(() => {}) : Promise.resolve()), // ?mock&stuck=1：存檔壹直送不完
     saveSoon: () => {}, save: () => Promise.resolve({ conflict: false, rev: 1 }), dropPending: () => {},
     where: () => true, connect: () => {}, disconnect: () => {},
-    watch: (path, cb) => { if (path === "casinoChat/mock-table") setTimeout(() => cb(tableMockChat(Date.now())), 1500); return () => {}; },
+    watch: (path, cb) => { WATCH[path] = cb; if (path === "casinoChat/mock-table") setTimeout(() => cb(tableMockChat(Date.now())), 1500); return () => {}; },
     // 讀 RTDB：目前只有「我在哪一桌」有東西（德州桌）；其他都沒有
     read: async path => (path === `partyOf/${MOCK_UID}` ? null : path === `parties/${pid}` ? newParty({ pid, kind: "holdem", leader: MOCK_UID, leaderNick: MOCK_NICK, now: Date.now() }) : null),
   });
   UI.net = true; UI.localPlay = false; // debug_boot 的 #畫面 設了 localPlay（不連伺服器）：銀行看它決定要不要跟伺服器拿資料，假的也要拿
   setChips(OV.chips != null ? OV.chips : ((FIX.responses["casino:peek"] || {}).chips || 0));
   if (voteParam("vote")) NET.voteNow = voteNow; // 投票畫面看假的時間（ui_vote.js）
-  window.__mock = { on: true, set(o) { Object.assign(OV, o || {}); if (OV.chips != null) setChips(OV.chips); if (o && ("vote" in o || "votewhy" in o)) { VOTE = null; if (voteParam("vote")) NET.voteNow = voteNow; else delete NET.voteNow; } }, calls: () => Object.keys(FIX.responses) };
+  window.__mock = { on: true, push: (path, x) => { if (WATCH[path]) WATCH[path](x); } /* 假裝伺服器推來新畫面 */, set(o) { Object.assign(OV, o || {}); if (OV.chips != null) setChips(OV.chips); if (o && ("vote" in o || "votewhy" in o)) { VOTE = null; if (voteParam("vote")) NET.voteNow = voteNow; else delete NET.voteNow; } }, calls: () => Object.keys(FIX.responses) };
   return window.__mock;
 }
