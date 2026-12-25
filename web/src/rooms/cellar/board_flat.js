@@ -8,6 +8,8 @@
 import { bdCover, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
 import { SCENE_ART } from "../../../../shared/cellar/scene.js";
 import { h } from "../../core/ui_dom.js";
+import { npcBust } from "../../panels/npc_bust.js";
+import { guestOf } from "./board_guest.js";
 
 const HOLD = ms => new Promise(r => setTimeout(r, ms));
 export function flatStage() {
@@ -18,7 +20,7 @@ export function makeFlatView({ st, s: first, art, on = {}, floor = 1, me = null,
   let s = first, ui = { sel: null, focus: null, reach: true, preview: null }; const H = s.map.length, W = s.map[0].length, grid = h("div", { class: `crate-grid f${floor}`, style: { "--w": W, "--h": H } }), cells = [], faces = new Map(); st.canvas.replaceChildren(grid);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = h("div", { class: "crate-cell" }); cells.push(c); grid.append(c); }
   const cell = (x, y) => cells[y * W + x], pieces = new Map(), frame = u => (faces.has(u.id) ? faces.get(u.id) : u.quiet ? 2 : u.intent && u.intent.cells ? 1 : 0);
-  function pieceOf(u) { return u.kind === "pepe" ? h("span", { class: "crate-fp", html: art.svg(u.id) }) : u.kind === "you" ? h("img", { class: "crate-fp", src: "/cellar/lantern.webp", alt: "" }) : h("span", { class: "crate-fp foe" + (u.big ? " big" : ""), style: { backgroundImage: `url(${art.foeUrl(u.foe)})`, backgroundPosition: frame(u) * 50 + "% 100%" } }); }
+  function pieceOf(u) { return u.kind === "pepe" ? h("span", { class: "crate-fp", html: art.svg(u.id) }) : guestOf(u) ? npcBust(guestOf(u), "", "crate-fp crate-ring") : u.kind === "you" ? h("img", { class: "crate-fp", src: "/cellar/lantern.webp", alt: "" }) : h("span", { class: "crate-fp foe" + (u.big ? " big" : ""), style: { backgroundImage: `url(${art.foeUrl(u.foe)})`, backgroundPosition: frame(u) * 50 + "% 100%" } }); }
   function sync(next) {
     if (next) ui = Object.assign(ui, next); const u = s.units.find(v => v.id === ui.sel && !v.gone), go = new Map(u && s.mode === "turn" && !u.moved && !u.down && ui.reach ? bdReach(s, u).map(p => [p.x + "," + p.y, 1]) : []), hit = new Map(); if (s.mode === "turn" && !s.over) (ui.preview && ui.preview.danger ? ui.preview.danger : bdDanger(s)).forEach(d => { const k = d.x + "," + d.y, o = hit.get(k) || { n: 0, san: 0 }; o.n += d.n || 0; o.san += d.san || 0; o.q = o.q || d.n == null; hit.set(k, o); });
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

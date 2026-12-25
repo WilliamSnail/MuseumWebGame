@@ -1,10 +1,11 @@
 // 地下重造（決定 0207）：場景裡每個人、每隻怪物、每樣東西的圖。先全部載好、畫成紙板，畫面檔只管拿。
-//   怪物壹張三格：0 平常、1 出招、2 安靜了（掛著牌子）。佩佩用遊戲裡的畫法（itemHTML），你是壹盞提燈。
+//   怪物壹張三格：0 平常、1 出招、2 安靜了（掛著牌子）。佩佩用遊戲裡的畫法（itemHTML），你和館友是壹盞提燈，旅客是自己的頭像（board_guest.js）。
 import { SCENE_ART } from "../../../../shared/cellar/scene.js";
 import { itemHTML } from "../../core/ui_core.js";
 import { capName, capSpot, capTex } from "./board_caps.js";
 import { alive, dropHat, hatName, puffHat } from "./board_hats.js";
 import { loadImg, paperCanvas, texOf } from "./gl_kit.js";
+import { guestCanvas, guestOf } from "./board_guest.js";
 
 const FOE = foe => `/cellar_fight/foe-${foe}.webp`;
 export async function makeArt(s, items = {}) { // items：隊員 id → 收藏裡的那隻（itemHTML 吃的格式）
@@ -15,11 +16,12 @@ export async function makeArt(s, items = {}) { // items：隊員 id → 收藏�
   s.units.filter(u => u.kind === "pepe").forEach(u => { dress(u.id, items[u.id] || { kind: "pepe", key: u.key, pick: u.look }); });
   const want = [["you", "/cellar/lantern.webp"], ["note", "/" + SCENE_ART.note]].concat([...foes].map(f => [f, FOE(f)]), Object.entries(body), s.things.map(t => t.art || "note").concat((s.decor || []).map(d => d[0])).map(k => ["art:" + k, "/" + SCENE_ART[k]]));
   await Promise.all(want.map(async ([k, src]) => { img.set(k, await loadImg(src)); }).concat(loadCaps()));
+  const guests = new Map(); await Promise.all([...new Set(s.units.map(guestOf).filter(Boolean))].map(async id => { const c = await guestCanvas(id, img.get("you")); if (c) guests.set(id, c); })); // 旅客的立牌先畫好
   const ver = {}, get = (k, make) => { if (!tex.has(k)) tex.set(k, texOf(make())); return tex.get(k); };
   const frame = u => (frames.has(u.id) ? frames.get(u.id) : u.quiet || u.gone ? 2 : u.intent && u.intent.cells ? 1 : 0); // 亮招的時候就是出招的樣子，看得出誰要動手
   return {
-    face: u => (u.side === "foe" ? u.foe + ":" + frame(u) : u.kind === "you" ? "you" : u.id + (ver[u.id] || "")),
-    tex: u => (u.side === "foe" ? get(u.foe + ":" + frame(u), () => paperCanvas(img.get(u.foe), { i: frame(u), n: 3, size: u.big ? 384 : 256 })) : u.kind === "you" ? get("you", () => paperCanvas(img.get("you"))) : get(u.id + (ver[u.id] || ""), () => paperCanvas(img.get(u.id)))),
+    face: u => (u.side === "foe" ? u.foe + ":" + frame(u) : u.kind === "you" ? (guests.has(guestOf(u)) ? "guest:" + guestOf(u) : "you") : u.id + (ver[u.id] || "")),
+    tex: u => (u.side === "foe" ? get(u.foe + ":" + frame(u), () => paperCanvas(img.get(u.foe), { i: frame(u), n: 3, size: u.big ? 384 : 256 })) : guests.has(guestOf(u)) ? get("guest:" + guestOf(u), () => guests.get(guestOf(u))) : u.kind === "you" ? get("you", () => paperCanvas(img.get("you"))) : get(u.id + (ver[u.id] || ""), () => paperCanvas(img.get(u.id)))),
     thing: t => get("art:" + (t.art || "note"), () => paperCanvas(img.get("art:" + (t.art || "note")), { size: 192, edge: 0.9 })),
     cap: u => { const c = u.kind === "pepe" && caps[u.id]; return c && capT.has(c.name) ? { key: u.id + c.name + (ver[u.id] || ""), tex: capT.get(c.name).tex, geo: capT.get(c.name).body && capT.get(c.name), up: capT.get(c.name).up, turn: capT.get(c.name).turn, alive: alive(c.name), spot: c.spot } : null; },
     async redo(id, it) { dress(id, it); const n = (ver[id] || 0) + 1, [p] = await Promise.all([loadImg(body[id]), loadCaps()]); img.set(id, p); ver[id] = n; }, // 換了帽子（帽盒）：這隻重畫壹張
