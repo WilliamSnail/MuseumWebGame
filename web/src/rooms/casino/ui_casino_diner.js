@@ -78,7 +78,7 @@ function card(it, S, w) {
   return h("li", { class: "dn-card" + (off ? " dn-off" : ""), "data-food": it.id },
     h("img", { class: "dn-pic", src: `/diner/m-${it.id}.webp`, alt: "", loading: "lazy" }),
     h("b", { class: "dn-name" }, it.name),
-    h("span", { class: "dn-fx" }, it.ticket ? h("span", { class: "dn-chip" }, h("i", { class: "dn-ico ticket", "aria-hidden": "true" }), "券，壹定拿到") : casFoodWords(it).map(fxChip)),
+    h("span", { class: "dn-fx" }, it.ticket ? h("span", { class: "dn-chip" }, h("i", { class: "dn-ico ticket", "aria-hidden": "true" }), "壹定拿到") : casFoodWords(it).map(fxChip)),
     it.ticket ? null : h("details", { class: "dn-odds" }, h("summary", null, h("i", { class: "dn-ico ticket", "aria-hidden": "true" }), "有機會抽到券"), h("span", null, `${it.odds}% 機率抽到大禮包券`)),
     h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), casNum(it.price)), b);
 }

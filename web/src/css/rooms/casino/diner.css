@@ -1,10 +1,10 @@
 /* 餐車（12-25 重新設計，翊文選「甲」；ui_casino_diner.js）：上面是檯面，下面是菜單。前綴 dn-
    檯面平面的這層壹定有；立體的（casino_diner_3d.js）載好了蓋在上面（.dn-3d），這裡的棚子、托盤、刷卡機就收起來。
-   --tray、--reader：托盤、刷卡機的中心在檯面寬度的哪裡。立體的也讀這兩個，要搬位置只改這裡。 */
+   --tray、--reader：托盤、刷卡機的中心在檯面寬度的哪裡。跟立體的那層（casino_diner_3d.js 的 lay）對齊，要搬兩邊壹起改。 */
 .dn { display: flex; flex-direction: column; gap: 8px; }
 .dn p { margin: 0; }
 /* ---------- 檯面 ---------- */
-.dn-stage { --tray: 56%; --reader: 80%; position: relative; height: 238px; overflow: hidden; border-radius: 6px; background: linear-gradient(180deg, rgba(10, 5, 2, .5), rgba(10, 5, 2, .15) 60%), url(/kit/wood-fill.webp) 0 0 / 220px; box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .35), 0 3px 6px rgba(0, 0, 0, .5); }
+.dn-stage { --tray: 55%; --reader: 76%; position: relative; height: 238px; overflow: hidden; border-radius: 6px; background: linear-gradient(180deg, rgba(10, 5, 2, .5), rgba(10, 5, 2, .15) 60%), url(/kit/wood-fill.webp) 0 0 / 220px; box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .35), 0 3px 6px rgba(0, 0, 0, .5); }
 .dn-host, .dn-host > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dn-awning { position: absolute; inset: 0 0 auto; height: 48px; background: url(/diner/awning.webp) 0 0 / auto 48px repeat-x; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .5)); }
 .dn-lights { position: absolute; inset: 42px 0 auto; height: 28px; background: url(/diner/lights.webp) 0 0 / auto 28px repeat-x; filter: drop-shadow(0 0 4px rgba(255, 217, 122, .5)); }
@@ -34,7 +34,7 @@
 .dn-group h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(231, 200, 120, .6), transparent); }
 .dn-cards { flex: 1; display: grid; grid-auto-rows: 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; } /* 正餐只有兩樣：兩張拉高，跟旁邊三張壹樣齊 */
 .dn-card { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; grid-template-areas: "pic name price" "pic fx fx" "pic odds buy"; align-content: center; align-items: center; gap: 2px 8px; min-height: 92px; box-sizing: border-box; padding: 6px 10px 6px 8px; border-radius: 6px; background: linear-gradient(180deg, rgba(255, 220, 160, .1), rgba(0, 0, 0, .22)), url(/kit/wood-fill.webp) 0 0 / 220px; box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .38), inset 0 1px 0 rgba(255, 235, 190, .35), 0 3px 5px rgba(0, 0, 0, .5); }
-.dn-g2 .dn-card { grid-template-columns: 52px minmax(0, 1fr) auto; box-shadow: inset 0 0 0 2px #C79A45, inset 0 0 12px rgba(255, 200, 90, .22), 0 3px 5px rgba(0, 0, 0, .5); }
+.dn-g2 .dn-card { grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 6px; box-shadow: inset 0 0 0 2px #C79A45, inset 0 0 12px rgba(255, 200, 90, .22), 0 3px 5px rgba(0, 0, 0, .5); }
 .dn-pic { grid-area: pic; justify-self: center; width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
 .dn-name { grid-area: name; font-size: var(--type-body); line-height: 1.3; color: #FFF3D2; }
 .dn-g2 .dn-name { letter-spacing: 0; white-space: nowrap; } /* 「海軍上將白蘭地」跟價錢同壹行 */
@@ -48,7 +48,7 @@
 .dn-ico { display: inline-block; width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; background: center / contain no-repeat; }
 .dn-ico.mood { background-image: url(/kit/icon-mood.webp); } .dn-ico.san { background-image: url(/kit/icon-san.webp); } .dn-ico.ticket { background-image: url(/kit/ticket.webp); width: 18px; }
 .dn-buy.btn { grid-area: buy; justify-self: end; min-width: 60px; min-height: 36px; padding: 0 10px; white-space: nowrap; }
-.dn-g2 .dn-buy.btn { min-width: 88px; } /* 「確定買？」也放得下，按第壹下鈕不會變寬 */
+.dn-g2 .dn-buy.btn { min-width: 76px; padding: 0 6px; } /* 「確定買？」也放得下，按第壹下鈕不會變寬 */
 /* 第壹下按完：紅色，字要清楚 */
 .dn-buy.btn.dn-sure { text-shadow: none; background: linear-gradient(180deg, #B4313F, #7D1C2C); color: var(--paper, #F3E6C4); border-color: #F0D590; }
 .dn-off > .dn-pic, .dn-off > .dn-name, .dn-off > .dn-fx { opacity: .6; }
@@ -74,9 +74,9 @@
 /* 筆電（1366×650）：檯面矮壹點，菜單第壹屏放得下兩排 */
 @media (min-width: 761px) and (max-height: 760px) {
   .dn { gap: 6px; }
-  .dn-stage { --tray: 63%; --reader: 86%; height: 172px; }
+  .dn-stage { height: 172px; }
   .dn-awning { height: 28px; background-size: auto 28px; } .dn-lights { display: none; }
-  .dn-board { left: 8px; top: 36px; bottom: 8px; width: 47%; border-width: 4px; } .dn-board > div { padding: 2px 8px; }
+  .dn-board { left: 8px; top: 36px; bottom: 8px; border-width: 4px; } .dn-board > div { padding: 2px 8px; }
   .dn-stat, .dn-open, .dn-line { font-size: var(--type-small); }
   .dn-got { top: 36px; max-width: 30%; font-size: .8125rem; } /* 字級略過：13 才放得下整段說明 */
   .dn-tray { width: 104px; } .dn-tray > .dn-food { width: 68px; margin-left: -34px; } .dn-reader { width: 92px; }
@@ -84,9 +84,9 @@
 }
 @media (max-width: 760px) {
   .dn { gap: 8px; }
-  .dn-stage { --tray: 28%; --reader: 74%; height: 150px; }
+  .dn-stage { --tray: 24%; --reader: 60%; height: 150px; }
   .dn-awning { height: 26px; background-size: auto 26px; } .dn-lights { display: none; }
-  .dn-got { top: 34px; max-width: 54%; font-size: .8125rem; padding: 2px 6px; } /* 字級略過：13 才放得下整段說明 */
+  .dn-got { top: 30px; left: 6px; transform: none; max-width: 48%; font-size: .8125rem; padding: 2px 6px; } /* 字級略過：13 才放得下整段說明 */
   .dn-tray { width: 112px; } .dn-tray > .dn-food { width: 68px; margin-left: -34px; } .dn-reader { width: 96px; }
   .dn-info { box-sizing: border-box; min-height: 40px; padding: 0 4px; font-size: .8125rem; line-height: 1.5; color: #EDE6D0; } /* 買完換成收銀說的話：高度先留著，菜單才不會跳 */ /* 字級略過：13 才放得下整段說明 */
   .dn-info .dn-line { display: inline-block; margin-right: 12px; } .dn-info .dn-line ~ .dn-stat { display: inline-block; }
