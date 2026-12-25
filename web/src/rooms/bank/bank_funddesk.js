@@ -5,7 +5,7 @@ import { rerender } from "../../core/ui_core.js"; import { $, UI, btn, h } from 
 import { casFundPendWhy } from "../../../../shared/casino/fund.js";
 import { shell } from "../../core/quiet_patch.js"; import { keepScroll } from "../../core/quiet_render.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
-import { amountPop, askFund, bars, firstSub, holdList, levList, mdText, minFee, minSub, mixBars, nameOf, navLine, ownFund, pct, send, setLead, copyBox, holdersLoad, stopPop, subForm, switchBtn, toggleLead, moneyTone, tradeList, unitText } from "./bank_copy.js";
+import { amountPop, askFund, bars, firstSub, holdList, levList, mdText, minFee, minSub, mixBars, nameOf, navLine, ownFund, pct, send, setLead, copyBox, holdersLoad, stopPop, subForm, switchBtn, toggleLead, npcSwitch, moneyTone, tradeList, unitText } from "./bank_copy.js";
 import { yAxis } from "./bank_chart_y.js";
 import { short } from "./bank_home.js";
 import { isWide } from "./bank_save.js";
@@ -191,6 +191,7 @@ function ownDesk(c, it) {
     h("button", { type: "button", class: "bank-fg-go", onClick: () => { setLead(true); UI.bankTab = "stock"; rerender(); } }, UI.bankLead ? "去股票頁下單 →" : "切到基金帳戶下單 →"),
     h("div", { class: "bank-fg-two three" }, h("button", { type: "button", onClick: put }, "撥錢進去"), h("button", { type: "button", disabled: L.chips > 0 ? null : true, onClick: take }, "拿回現金"), h("button", { type: "button", class: "who", onClick: toWho }, "誰買了 ", who == null ? null : h("b", null, `${who} 人`))),
     h("div", { class: "bank-fg-sw" }, switchBtn(on, () => toggleLead(!on), !on && !can), h("small", null, on ? "館友看得到淨值、持股比例、最近買賣；你別的錢看不到。" : can ? "打開之後館友可以申購。" : `基金帳戶值 ${fmt(cfg.leadMin)} 以上才能打開。`)),
+    on ? npcSwitch(L) : null,
     L.units > 0 ? h("p", { class: "bank-fg-hint" }, `你有 ${unitText(L.own)} 單位，全部 ${unitText(L.units)} 單位${L.minOwn ? `・你至少要留 ${wan(L.minOwn)}` : ""}`) : null,
     sayEditor(L, send), more];
 }
