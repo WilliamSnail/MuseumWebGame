@@ -422,5 +422,11 @@ T("fxqNextAll、fxqLastFresh：沒有新報價的分鐘怎麼算", G => {
   assert.strictEqual(G.fxqNextAll(two, ["a", "b"], "2026-12-04", 0, "2026-12-04", false, Qm).idx, 11);
   assert.strictEqual(G.fxqNextAll(two, ["a", "b"], "2026-12-04", 0, "2026-12-04", false), null);
 });
+T("國外放假那天（NUM.casino.fx.holidays）沒有新報價：改說放假；有報價照常換；平常日子說原本那句", G => {
+  G.NUM.casino.fxa.quietSpread = 0;
+  const N = G.NUM.casino.fx.staleMin, run = day => { const s = world(G, 2, day), ask = m => G.casFxaSwap(s.w, s.house, { from: "TWD", to: "USD", amt: 5000 }, day, s.t(m)); assert.ok(ask(2).ok, "有報價照常換"); for (let m = 3; m <= 3 + N; m++) s.tick(m, null); return ask(3 + N).reason; };
+  for (const day of ["2026-12-25", "2027-01-01"]) assert.strictEqual(run(day), G.CAS_FX.holidayStale.replace("{what}", "換匯"), day);
+  assert.strictEqual(run(D), G.CAS_FXA.stale);
+});
 console.log(`${pass} passed, ${fail} failed（外資帳戶換匯）`);
 process.exit(fail ? 1 : 0);

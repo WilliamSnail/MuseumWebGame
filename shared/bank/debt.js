@@ -6,6 +6,7 @@
 //    不算進壹人壹天的賣出額度（sold）和館內股的全館淨賣出（net）：賣的錢大半馬上還給莊家。
 //  純函式。館外股、館內股都能賣。
 // ================================================================
+import { fxStaleText } from "../stock/fx.js";
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "../casino/core.js";
 import { casLoanFrom, casRepay, casRepayPart } from "./loan.js";
@@ -61,7 +62,7 @@ export function casSellForDebt(w, house, id, shares, day, t) {
   if (isIn) { const pr = casInPrice(house, id, day, t); if (pr.halted) return { ok: false, reason: CAS_DEBT.halt }; px = pr.px; }
   else px = casStockHouseFix(house).px[id];
   const usd = casFxaUsd(id), usPer = usd ? casDebtUsPer(house, id, px) : null; // 美股改用美金：賣掉的美金自動換回籌碼，換到才還（決定 0177）
-  if (usd && usPer === null) return { ok: false, reason: CAS_FXA.stale };
+  if (usd && usPer === null) return { ok: false, reason: fxStaleText(day, CAS_FXA.stale, "換匯") };
   if (usd && casDebtWaiting(w)) return { ok: false, reason: CAS_DEBT.waiting };
   if (usd) { // 換回籌碼現在排得進去嗎（匯率停住、休市就排不進去）：排不進去就不要先把股票賣掉，不然美金留著、債沒還。拿一個丟掉用的空錢包試排
     const p = casFxaQueue({ chips: 0, fxa: { bal: { USD: 1 } } }, house, { kind: "sellBack", from: "USD", to: "TWD", amt: 1 }, day, t == null ? fxaFxNow(house) : t);
