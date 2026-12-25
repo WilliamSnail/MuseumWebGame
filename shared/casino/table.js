@@ -17,7 +17,7 @@ import { casBetCheck, casDealerPlay, casHand, casOutcome, casPayout, casPoint, c
 import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasTop, npcCasUp } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasPlayKey, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasTop, npcCasUp } from "./npc.js";
 import { casCut, npcReplyCands } from "./npc_reply.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
@@ -39,6 +39,13 @@ function npcSay(t, ctx, s, kind, tag) {
   const text = (kind === "leave" && npcCasOwnLine(ctx.house, ctx.day, npcOf(ctx, s))) || npcCasLine(npcOf(ctx, s), kind, `${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|${kind}|${tag == null ? s.npc.said : tag}`, s.npc.recent, casTWords(t));
   if (text && Array.isArray(ctx.says)) { casCut(text).forEach(part => ctx.says.push({ by: s.uid, name: s.nick, npc: true, text: part })); s.npc.said++; npcHeard(s, text); casTWords(t).push(text); casTReply(t, ctx, s, text); }
   return text;
+}
+// 個性使出來的那壹下說壹句（決定 0259，旅客檔 casino.quirk）。只看桌上看得到的
+function casTQuirk(t, ctx, s, kind) {
+  const q = (npcOf(ctx, s).casino || {}).quirk, pool = q && Array.isArray(q[kind]) ? q[kind] : [], r = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|quirk|${kind}`));
+  if (!pool.length || r() * 100 >= NUM.casino.holdem.say.p.quirk || !Array.isArray(ctx.says)) return;
+  const fresh = pool.filter(x => !(s.npc.recent || []).includes(x)), from = fresh.length ? fresh : pool.filter(x => x !== (s.npc.recent || []).slice(-1)[0]), text = (from.length ? from : pool)[Math.floor(r() * (from.length || pool.length))];
+  casCut(text).forEach(part => ctx.says.push({ by: s.uid, name: s.nick, npc: true, text: part })); npcHeard(s, text); casTWords(t).push(text);
 }
 // 結算那壹批說滿了沒（say.table 句）：泡泡壹句壹句冒，太多會蓋掉輸贏
 const casTFull = ctx => ctx.talkFrom != null && ctx.says.length - ctx.talkFrom >= NUM.casino.npcCas.say.table;
@@ -135,9 +142,11 @@ function casTNpcBets(t, ctx, now) {
     const n = npcOf(ctx, s); npcCasTop(ctx.house, n);
     const why = npcCasLeaveWhy(ctx.house, ctx.day, n, s.npc.until, now);
     if (why) { casTNpcGo(t, ctx, s, why); continue; }
-    const bet = npcCasBet(n, ctx.house, ctx.day), got = bet > 0 ? npcCasTake(ctx.house, s.npc.id, bet) : 0;
+    const P = NUM.casino.npcCas.play[s.npc.play], mult = P && P.bet ? (s.npc.tilt && P.bet.tilt) || P.bet.mult || 1 : 1;
+    const bet = npcCasBet(n, ctx.house, ctx.day, mult), got = bet > 0 ? npcCasTake(ctx.house, s.npc.id, bet) : 0;
     if (got <= 0) { casTNpcGo(t, ctx, s, "loss"); continue; }
     Object.assign(s, { bet: got, st: "bet", idle: 0 });
+    if (s.npc.tilt && P && P.bet && P.bet.tilt) casTQuirk(t, ctx, s, "tilt"); // 賭氣加大注的那壹局
     if (s.npc.first) { s.npc.first = false; if (mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|first`))() < 0.5) npcSay(t, ctx, s, "sit"); }
   }
 }
@@ -175,15 +184,21 @@ function casTNextTurn(t, ctx, now, from) {
 }
 // NPC 打這壹手：照他的打法要牌，直到停牌、爆牌、五張過關、二十壹點
 function casTNpcPlay(t, ctx, s) {
-  const up = npcCasUp(t.dealer), style = s.npc.style || npcCasStyle(npcOf(ctx, s));
+  const up = npcCasUp(t.dealer), style = s.npc.style || npcCasStyle(npcOf(ctx, s)), P = NUM.casino.npcCas.play[s.npc.play], seen = {};
+  for (const o of casTSeats(t)) if (o !== s && o.npc && o.npc.play) seen[o.npc.play] = { hit: o.cards.length > 2 }; // 看得到的：他這局要過牌
+  let quirk = "";
   for (let k = 0; k < 6 && s.st === "play"; k++) {
-    if (npcCasHit(style, s.cards, up) && t.deck.length) {
+    const before = casHand(s.cards).total;
+    if (npcCasHit(style, s.cards, up, P, seen) && t.deck.length) {
+      if (before >= 17) quirk = "hit17";
+      else if (P && P.bj && before >= (P.bj.standFrom || 99) && Object.keys(P.bj.follow || {}).some(x => seen[x] && seen[x].hit)) quirk = "follow";
       s.cards.push(t.deck.pop());
       const h = casHand(s.cards);
       if (h.bust) s.st = "done"; else if (h.charlie || h.total === 21) s.st = "stand";
-    } else s.st = "stand";
+    } else { s.st = "stand"; if (P && P.bj && P.bj.wrongStand && before >= 12 && before <= 15) quirk = "stand"; }
   }
   if (s.st === "play") s.st = "stand";
+  if (quirk) casTQuirk(t, ctx, s, quirk);
   t.seq++;
 }
 // 要牌、停牌。seq 要是最新的（連點兩下第二下會被擋）
@@ -236,6 +251,7 @@ export function casTFinish(t, ctx, now) {
   for (const s of bet) {
     const o = casOutcome(s.cards, t.dealer);
     s.out = Object.assign({ kind: o.kind, why: o.why }, casPayout(s.bet, o.kind, s.bonusPct));
+    if (s.npc && s.npc.play && o.kind !== "push") s.npc.tilt = o.kind === "lose" && !s.npc.tilt; // 賭氣只有下壹局，贏了、或賭完壹次就退回平常（決定 0259）
     if (s.npc) { npcCasPay(ctx.house, ctx.day, s.npc.id, s.bet, s.out); nwPoke(ctx.house, ctx.day, s.npc.host, s.npc.id, nwPokeKind(s.out)); continue; } // NPC：賠付回他的存款
     const w = ctx.wallets[s.uid];
     if (w) {
@@ -368,7 +384,7 @@ export function casTNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
     return { ok: true, accepted: false, name: n.name, line };
   }
   const late = !!npcCasLate(ctx.day, npcId), until = npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
-  const s = { uid: "n~" + npcId, nick: n.name, bet: 0, cards: [], st: "idle", san: 99, bonusPct: 0, allin: false, out: null, gone: false, idle: 0, timedOut: false, npc: { id: npcId, style: npcCasStyle(n), host: uid, until, late, said: 0, first: true } };
+  const s = { uid: "n~" + npcId, nick: n.name, bet: 0, cards: [], st: "idle", san: 99, bonusPct: 0, allin: false, out: null, gone: false, idle: 0, timedOut: false, npc: { id: npcId, style: npcCasStyle(n), play: npcCasPlayKey(n), host: uid, until, late, said: 0, first: true } };
   t.seats[s.uid] = s; t.order.push(s.uid); t.seq++;
   if (ctx.wallets && ctx.wallets[uid]) npcRelTravelerAdd(ctx.wallets[uid], npcId, ctx.day, "invite", list); // 邀請被答應：旅客好感度 +1
   if (own && t.ask && t.ask.id === npcId) delete t.ask;
