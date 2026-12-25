@@ -67,10 +67,16 @@ export function npcCasAway(house, nowMs) {
 // NPC 走了（或桌子收了）：從 at 拿掉
 export function npcCasFree(house, id) { if (ncBox(house.npcCas) && ncBox(house.npcCas.at)) delete house.npcCas.at[id]; }
 // 挑壹句台詞：照 NPC 自己的 casino.lines，沒有就預設；種子決定（同壹個種子同壹句）
-export function npcCasLine(n, kind, seed) {
+// 挑壹句：recent 是他最近說過的（舊的在前）。還沒說過的先說；自己的都說過了，拿通用的（spare）墊；再沒有，挑隔最久的那句
+export function npcCasFresh(pool, recent, r, spare = []) {
+  const old = Array.isArray(recent) ? recent : [], unsaid = l => l.filter(x => !old.includes(x)), mine = unsaid(pool), fresh = mine.length ? mine : unsaid(spare);
+  if (fresh.length) return fresh[Math.floor(r * fresh.length)];
+  return pool.length ? pool.reduce((a, b) => (old.lastIndexOf(b) < old.lastIndexOf(a) ? b : a)) : "";
+}
+export function npcCasLine(n, kind, seed, recent) {
   const own = n && ncBox(n.casino) && ncBox(n.casino.lines) && Array.isArray(n.casino.lines[kind]) ? n.casino.lines[kind].filter(s => typeof s === "string" && s.trim()) : [];
-  const arr = own.length ? own : (NPC_ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [];
-  return arr.length ? String(arr[Math.floor(mulberry32(hashStr(String(seed)))() * arr.length)]).slice(0, 30) : "";
+  const common = (NPC_ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [], arr = own.length ? own : common;
+  return String(npcCasFresh(arr, recent, mulberry32(hashStr(String(seed)))(), recent ? common : []) || "").slice(0, 30);
 }
 
 // 這位一天最多輸多少（決定 0243）：有自己存款的，看現在手上的存款加桌上的籌碼、和每週收入；很少的也留得出小注（最多拿手上的一半）。還沒拿到存款的照舊看 perDay

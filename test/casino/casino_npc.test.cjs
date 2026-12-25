@@ -211,7 +211,7 @@ T("同壹個種子同樣的答應結果（可重現）；換館友結果可以�
   const a = G.npcCasRoll(SEC, DAY, "a", "v-bai", "0|1"), a2 = G.npcCasRoll(SEC, DAY, "a", "v-bai", "0|1"); assert.strictEqual(a, a2);
   const xs = new Set(); for (let i = 0; i < 20; i++) xs.add(Math.floor(G.npcCasRoll("s" + i, DAY, "a", "v-bai", "0|1"))); assert.ok(xs.size > 5);
 });
-T("21 點接話：旅客聽到那句會回；壹局最多接壹次、接的那句不再有人接、不佔原本的句數（12-25）", G => {
+T("21 點接話：旅客聽到那句會回；壹局最多接 perRound 次、不佔原本的句數（12-25）", G => {
   const ids = LIST.filter(n => n.casino && n.casino.table !== false).map(n => n.id);
   const list = LIST.map(n => (!n.casino ? n : { ...n, casino: { ...n.casino, lines: Object.fromEntries(G.NPC_CAS_KINDS.map(k => [k, ["喔" + k]])), reply: ids.filter(x => x !== n.id).map(who => ({ who, hear: "喔", say: ["回你"] })) } }));
   G.NUM.casino.npcCas.say.reply.p = 100;
@@ -225,11 +225,25 @@ T("21 點接話：旅客聽到那句會回；壹局最多接壹次、接的那�
     const seen = {}; const step = () => { for (const x of m.ctx.says.splice(0)) { seen[x.re ? "re" : "say"] = (seen[x.re ? "re" : "say"] || 0) + 1; if (x.re) assert.strictEqual(x.text, "回你"); } };
     const now = f.at + r * 30000; if (m.t.phase === "bet") G.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now); step();
     if (m.t.phase === "play" && m.t.turn === "a") G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, now); step();
-    assert.ok((seen.re || 0) <= 1, "壹局最多接壹次"); replies += seen.re || 0;
+    assert.ok((seen.re || 0) <= G.NUM.casino.npcCas.say.reply.perRound, "壹局接太多次"); replies += seen.re || 0;
     for (const s of Object.values(m.t.seats)) if (s.npc) assert.ok(s.npc.said <= G.NUM.casino.npcCas.say.cap + 1, "接話不佔句數");
     G.casTAdvance(m.t, m.ctx, now + 25000); step();
   }
   assert.ok(replies > 0, "有人接");
+});
+T("21 點：說過的先不說（自己的、通用的都說完才輪回隔最久的那句）；說不說都不影響牌和錢（決定 0255）", G => {
+  const seen = []; let last = [];
+  for (let i = 0; i < 6; i++) { const x = G.npcCasFresh(["甲", "乙"], last, 0.3, ["丙", "丁"]); seen.push(x); last = last.concat(x); }
+  assert.strictEqual(new Set(seen.slice(0, 4)).size, 4, "前四句不重複：" + seen); assert.ok(["甲", "乙"].includes(seen[0]) && ["甲", "乙"].includes(seen[1]), "自己的先說");
+  assert.strictEqual(seen[4], seen[0], "都說過了挑隔最久的"); assert.strictEqual(seen[5], seen[1]);
+  const run = pct => {
+    const H = load(), C = H.NUM.casino.npcCas.say; Object.assign(C, { pSelf: pct, pCheer: pct, pTwo: pct }); C.reply.p = pct; H.setRng(H.mulberry32(7));
+    const m = mk(H), at = base(H) + 12 * 3600000, out = []; let now = at;
+    for (const n of H.casTNpcWho({ house: m.house, day: DAY, secret: SEC, npcList: LIST, counters: null }, at).slice(0, 2)) inviteOk(H, m, "a", n.id, at);
+    for (let r = 0; r < 8; r++) { if (m.t.phase === "bet") H.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now); if (m.t.phase === "play" && m.t.turn === "a") H.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, now); out.push(JSON.stringify([m.t.dealer, Object.values(m.t.seats).map(s => [s.uid, s.bet, s.cards, s.out && s.out.kind])])); now += 40000; H.casTAdvance(m.t, m.ctx, now); }
+    return out;
+  };
+  assert.deepStrictEqual(run(0), run(100));
 });
 console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
