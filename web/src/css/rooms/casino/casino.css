@@ -565,4 +565,4 @@ body:has(.nb-casino) .fx-toast:not(:has(.fx-toast-act)) { pointer-events: none; 
   body:has(.nb-casino):not(:has(.nb-table)) .fx-toasts { --toast-room: 86px; bottom: calc(20px + env(safe-area-inset-bottom)); }
   body:has(.nb-casino):not(:has(.nb-table)) .fx-toast:has(.fx-toast-act) { order: 1; }
 }
-.cas-ni-off li { filter: grayscale(1); background: rgba(0, 0, 0, .06); border-style: dashed; } .cas-ni-off li > small { flex: none; max-width: 48%; text-align: right; text-wrap: balance; color: #4A443A; --type-small: .875rem; font-size: var(--type-small); }
+.cas-ni-off li > small span { display: inline-block; } .cas-ni-off li { filter: grayscale(1); background: rgba(0, 0, 0, .06); border-style: dashed; } .cas-ni-off li > small { flex: none; max-width: 48%; text-align: right; text-wrap: balance; color: #4A443A; --type-small: .875rem; font-size: var(--type-small); }
