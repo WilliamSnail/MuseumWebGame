@@ -34,11 +34,21 @@ T("牌力：類別大小、踢腳、A2345 順子、皇家同花順、7 張取最
   const pair = S([[5, 0], [5, 1], [9, 2], [K, 3], [A, 0], [2, 1], [3, 2]]), high = S([[5, 0], [7, 1], [9, 2], [K, 3], [A, 0], [2, 1], [4, 2]]);
   assert.ok(royal > sf && sf > quad && quad > fh && fh > fl && fl > st && st > trips && trips > two && two > pair && pair > high);
   assert.strictEqual(G.holdemName(royal), "同花順"); assert.strictEqual(G.holdemName(high), "高牌");
+  assert.strictEqual(S([[2, 0], [2, 1], [7, 2], [7, 3], [K, 0], [1, 1], [1, 2]]), S([[2, 0], [2, 1], [7, 2], [7, 3], [K, 0], [J, 1], [4, 2]]), "三個對子：第五張是桌上的 K，不是第三個對子");
+  assert.strictEqual(S([[7, 0], [7, 1], [7, 2], [7, 3], [K, 0], [5, 1], [5, 2]]), S([[7, 0], [7, 1], [7, 2], [7, 3], [K, 0], [J, 1], [4, 2]]), "四條再加壹對：第五張也是最大的那張");
   const wheel = S([[A, 0], [1, 1], [2, 2], [3, 3], [4, 0], [K, 1], [9, 2]]), six = S([[1, 0], [2, 1], [3, 2], [4, 3], [5, 0], [K, 1], [9, 2]]);
   assert.strictEqual(G.holdemCat(wheel), 4); assert.ok(six > wheel, "A2345 是最小的順子");
   assert.ok(S([[A, 0], [A, 1], [K, 2], [5, 3], [3, 0], [2, 1], [4, 2]]) > S([[A, 0], [A, 1], [Q, 2], [5, 3], [3, 0], [2, 1], [4, 2]]), "踢腳 K > Q");
   assert.strictEqual(S([[A, 0], [K, 1], [Q, 2], [J, 3], [8, 0], [2, 1], [3, 2]]), S([[A, 1], [K, 2], [Q, 3], [J, 0], [8, 1], [2, 2], [3, 3]]), "同樣的牌型平手");
   assert.ok(S([[A, 0], [A, 1], [K, 2], [K, 3], [Q, 0], [Q, 1], [2, 2]]) < S([[A, 0], [A, 1], [K, 2], [K, 3], [Q, 0], [Q, 1], [A, 2]]), "三對取最好的兩對");
+});
+T("牌力：七張直接算，跟二十壹種五張都試壹次挑最大的，三萬副都壹樣", G => {
+  let seed = 20261225; const rnd = n => (seed = (seed * 48271) % 2147483647) % n;
+  for (let i = 0; i < 30000; i++) {
+    const deck = Array.from({ length: 52 }, (_, k) => k), seven = Array.from({ length: 7 }, () => deck.splice(rnd(deck.length), 1)[0]); let best = -1;
+    for (let a = 0; a < 7; a++) for (let b = a + 1; b < 7; b++) best = Math.max(best, G.holdemScore(seven.filter((_, k) => k !== a && k !== b)));
+    assert.strictEqual(G.holdemScore(seven), best, seven.join());
+  }
 });
 T("買入：第壹次最少 40 個大盲、最多 min(5,000 萬, 200 個大盲)；補籌碼不能超過；打牌中不能補；籌碼從錢包搬到桌上", G => {
   const ctx = mkCtx(G), t = G.casHNew({ pid: "p1", lv: 2, now: NOW }), w = wallet(G, 1e9), bb = 100000, lim = G.casHBuyLimits(t);
