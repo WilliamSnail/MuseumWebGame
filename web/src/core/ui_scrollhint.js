@@ -59,6 +59,8 @@ const watch = el => { if (!el.dataset.sxw) { el.dataset.sxw = "1"; el.addEventLi
 function scan() {
   scanTimer = 0;
   if (document.hidden) return;
+  // 進場動畫跑完再看：抽屜往上滑到一半時整頁比螢幕高，底下沒東西也會跳「往下滑還有」
+  if (document.getAnimations().some(n => n.playState === "running" && n.effect?.target?.classList?.contains("enter") && n.effect.getComputedTiming().endTime !== Infinity)) return later();
   const page = document.scrollingElement, ys = [], xs = [];
   if (page && page.scrollHeight > innerHeight + MORE) ys.push(page);
   for (const el of document.body.querySelectorAll("*")) {
