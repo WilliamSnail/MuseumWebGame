@@ -13,6 +13,7 @@ import { NET } from "../core/net_firebase.js";
 import { tipOn } from "../core/ui_tip.js";
 import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
 import { statBadge } from "../core/ui_stat.js";
+import { npcBust } from "./npc_bust.js";
 
 const clock = ms => { const d = new Date(Number(ms) || 0); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const LIKE_KIND = { place: "愛去", rarity: "愛看", theme: "愛看" };
@@ -42,12 +43,12 @@ function bondRow(b) {
     h("div", { class: "npk-bond-t" }, h("b", null, fill(T.lv)), h("small", null, to == null ? T.full : T.next.replace("{n}", String(Math.max(0, to - xp))))),
     h("div", { class: "npk-meter npk-bondbar", role: "img", "aria-label": `${T.label} ${fill(T.lv)}` }, h("i", { style: { width: pct + "%" } }))));
 }
-function cardBody(c) {
+function cardBody(c, id) {
   const parts = [];
-  const head = h("div", { class: "npk-head" },
+  const head = h("div", { class: "npk-head" }, npcBust(id, c.name, "npc-face"), h("div", null,
     h("h3", null, c.name, h("i", { class: "npk-kind k-" + c.kind }, c.kindLabel || "旅客")),
     c.job ? h("small", null, c.job.title) : null,
-    c.note ? h("p", { class: "npk-note" }, c.note) : null);
+    c.note ? h("p", { class: "npk-note" }, c.note) : null));
   parts.push(head);
   if (c.bond) parts.push(bondRow(c.bond));
   if (c.san) parts.push(row("理智", statBadge(c.san, { hint: true })));
@@ -84,7 +85,7 @@ export async function openNpcCard(id, name) {
   m.card.append(body, h("div", { class: "npk-acts" }, btn("關起來", () => m.close(), "ghost")));
   let c = null, why = "";
   try {
-    if (import.meta.env.DEV && !NET.me) c = FAKE();
+    if (import.meta.env.DEV && !NET.me) c = Object.assign(FAKE(), name ? { name } : {});
     else {
       const r = await NET.call("casino", { act: "npcCard", id });
       if (r && r.ok && r.card) c = r.card; else why = (r && r.reason) || "";
@@ -94,7 +95,7 @@ export async function openNpcCard(id, name) {
   if (!c) { body.replaceChildren(h("p", { class: "npk-dim" }, why || "查不到這個人。")); return; }
   m.card.querySelector("h2").textContent = c.name;
   m.card.querySelector("h2").classList.add("npk-sr"); // 卡裡已經有大標題，這個只留給螢幕報讀
-  body.replaceChildren(...cardBody(c));
+  body.replaceChildren(...cardBody(c, id));
 }
 ADDONS.npcCard = openNpcCard;
 

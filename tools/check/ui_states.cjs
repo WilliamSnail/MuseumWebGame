@@ -29,6 +29,15 @@ const HOLDEM = (mode, as, js, cond, named) => ({ id: "casino:德州", ...(named 
 const SIDE = `await document.fonts.ready; const side = await until(() => document.querySelector(".seats-side:not([hidden])"), "右欄"), rk = side.querySelector(".hd-rk"), pane = side.querySelector(".seats-pane");
   if (rk && innerHeight >= 600 && pane.scrollHeight > pane.clientHeight + 1) throw new Error("牌型表要捲才看得完，多 " + (pane.scrollHeight - pane.clientHeight));
   if (getComputedStyle(side).position === "absolute") { if (side.getBoundingClientRect().bottom > document.querySelector(".hd-felt .seats-rail").getBoundingClientRect().top + 1) throw new Error("右欄壓到倒數和按鍵"); side.setAttribute("data-only", "1"); }`;
+// 動作的回答晚到、不准、離桌以後才到（12-25）：桌上已經往下打又輪到我，鈕要能按；舊的回答不能把新的鎖打開；不准要寫原因；離桌了不能把舊桌子畫回來
+const LATE = `const { NET } = await import("/src/core/net_firebase.js"), { holdemAnswer } = await import("/src/core/mock/holdem_mock.js"), call = NET.call, sent = [], me = NET.me.id;
+  const view = (at, rev) => Object.assign(holdemAnswer("play", { act: "tick" }, me).view, { at, rev, acts: +at.split(".")[1] }), lock = () => [...document.querySelectorAll(".hd-felt .seats-rail button")].find(e => /^跟注/.test(e.textContent)).disabled, must = (v, what) => { if (!v) throw new Error(what); };
+  NET.call = (name, d) => (name === "casinoHoldem" && d.act === "act" ? new Promise(go => sent.push(go)) : call(name, d));
+  const go = () => byText("button", /^跟注/);
+  await go(); must(sent.length === 1 && lock(), "送出去以後要鎖著"); __mock.push("holdemView/mock-pid/" + me, { j: JSON.stringify(view("12.8", 8)) }); await Z(300); must(!lock(), "又輪到我了，鈕還鎖著");
+  await go(); must(sent.length === 2 && lock(), "第二次也要送得出去"); sent[0]({ ok: true, view: view("12.6", 6) }); await Z(300); must(lock(), "舊的回答把新的鎖打開了");
+  sent[1]({ ok: false, reason: "最多加到 40 萬。", view: view("12.8", 8) }); await until(() => has(".hd-hint.warn", /最多加到 40 萬/), "不准的原因"); must(!has(".hd-hint", /沒送出去/), "不准也寫沒送出去");
+  await go(); await byText("button", /^離桌/); await byText("button", /^蓋牌離桌/); await until(() => has("button", /^坐下開桌/), "離桌以後的樣子"); sent[2]({ ok: true, view: view("12.9", 9) }); await Z(500);`;
 // 六個人坐滿、別人都在說話：泡泡不能蓋到公共牌、底池、按鈕、名牌、自己的牌，也不能互相蓋住（12-25）
 const TALK = `const box = e => e.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2, bubs = [...document.querySelectorAll(".seats-bub")], felt = box(document.querySelector(".hd-felt"));
   for (const [q, name] of [[".hd-board > *", "公共牌"], [".hd-pot > span", "底池"], [".hd-felt .seats-rail button", "按鈕"], [".hd-felt .at-me .hd-row", "自己的牌"], [".hd-felt .seats-plate", "名牌"], [".seats-bub", "別的泡泡"]]) for (const x of document.querySelectorAll(q)) for (const b of bubs) if (b !== x && hit(box(b), box(x))) throw new Error("「" + b.textContent + "」蓋到" + name);
@@ -72,6 +81,7 @@ const STATES = [
   HOLDEM("lose", "輸了", [], `has(".hd-pots", /超過你放的/) && ${LINES}`), HOLDEM("six", "六個人攤牌", [], `has(".hd-result") && has(".hd-felt", /阿咪/) && ${LINES}`), HOLDEM("win", "大家都蓋牌", [], `has(".hd-pots", /退你/)`, HD_ASK),
   HOLDEM("play", "牌型表", [`await tap(".hd-rankkey", "牌型的鈕");`, SIDE], `has(".hd-rk .on", /三條/)`), HOLDEM("over", "結算看牌型", [`await tap(".hd-rankkey", "牌型的鈕");`, SIDE], `has(".hd-rk em", /阿福/)`, HD_ASK), HOLDEM("first", "第壹次坐下", [SIDE], `has(".bj-how[open]") && (getComputedStyle(document.querySelector(".seats-side")).position !== "absolute" || has(".hd-got", /去邀人/))`, HD_ASK),
   HOLDEM("zero", "沒放籌碼就蓋牌", [], `has(".hd-result", /沒輸沒贏.*沒放籌碼/) && [...document.querySelectorAll(".hd-pots > span")].every(e => { const a = e.getBoundingClientRect(), b = e.closest(".seats-rail").getBoundingClientRect(); return a.left >= b.left && a.right <= b.right; }) && has(".hd-pots", /給阿福福$/)`, HD_ASK),
+  HOLDEM("play", "回答晚到", [LATE], `has("button", /^坐下開桌/) && !has(".hd-result, .hd-board > *")`, HD_ASK),
   HOLDEM("nosend&stuck=1", "全下沒送出去", [`await byText("button", /^全下/); await byText("button", /^確定全下/);`], `has("button", /^確定全下/) && has(".hd-hint.warn", /沒送出去，再按壹次「確定全下」/)`, HD_ASK), HOLDEM("play&hang=act", "全下還在送", [`await byText("button", /^全下/); await byText("button", /^確定全下/); await until(() => has(".hd-hint", /還在送/), "還在送");`], `document.querySelector(".hd-felt .blackjack-acts .btn").disabled`, HD_ASK),
   HOLDEM("full", "按了加注", [`await byText("button", /^加注/);`], `has(".hd-slide input[type=range]") && has("button", /^加半池/)`), HOLDEM("full", "全下確認", [`await byText("button", /^全下/);`], `has("button", /^確定全下/)`), HOLDEM("play", "離桌確認", [`await byText("button", /^離桌/);`], `has("button", /^蓋牌離桌/)`),
   { id: "casino", q: "mock&table=play&hang=join", as: "casino:同桌+正在入座", js: run(`await byText("button", /開壹桌/);`, ok(`has(".nb-table .cas-wait-mark")`, "大標誌")) },
@@ -127,6 +137,10 @@ const STATES = [
   { id: "lobby", as: "lobby+更多", js: run(`if (!has(".st-toggle")) return; await tap(".st-toggle", "更多");`, ok(`has("#status.open")`, "狀態列展開"), `document.querySelector("#status").setAttribute("data-only", "1");`) },
   { id: "lobby", as: "lobby+公佈欄", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, ok(`has(".nb-board .nb-slip")`, "公告的清單")) },
   { id: "lobby", as: "lobby+公佈欄內文", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, `await tap(".nb-board .nb-slip", "壹則公告");`, ok(`has(".nb-board .nb-read:not(.empty)")`, "公告的內文")) },
+  // 旅客的頭像（12-25）：旅客卡、展廳留言（看全部）、圖書館的留言簿。沒登入就用示範資料
+  { id: "lobby", as: "lobby+旅客卡", js: run(`(await import("/src/panels/ui_npc_card.js")).openNpcCard("c-tourist", "迷路的觀光客");`, ok(`has(".npk-head .npc-face svg")`, "旅客卡的頭像")) },
+  { id: "lobby", as: "lobby+展廳的評價", js: run(`(await import("/src/rooms/ui_hallnow.js")).openAll();`, ok(`has(".hn-layer .hn-rv .npc-face svg")`, "留言前面的頭像")) },
+  { id: "origin:guestbook", as: "origin:guestbook+留言", show: ".hn-gb .hn-list", js: run(ok(`has(".hn-gb .hn-rv .npc-face svg")`, "留言簿的頭像")) },
   ...["背包", "佩佩與書", "展廳", "賭場", "參觀者"].map(n => ({ id: "pass", as: "pass+" + n, js: run(`await byText(".nb-pass .nb-tab", /^${n}/);`, ok(`has(".nb-pass .nb-tab.on", /^${n}/)`, n + "那頁")) })),
   ...hallGrow("hall"), ...["silver", "low"].flatMap(c => hallGrow("hall:deco:" + c, "寶箱展台跟平常的展台同壹套樣式，改展廳的版面時點名量")), // 寶箱比較高，牆變矮時容易擠到
   { id: "hall", as: "hall+拿著壹件", js: run(`const c = await until(() => [...document.querySelectorAll(".xh-shelf .strip-item")].find(e => seen(e) && !e.querySelector(".used, .no")), "沒有展出的收藏"); c.click(); await Z(300);`, ok(`document.body.classList.contains("holding")`, "拿起來"), `await until(() => !document.querySelector(".fx-toast"), "提示走掉");`) },

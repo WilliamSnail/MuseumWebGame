@@ -7,10 +7,13 @@
 .hn-names { margin: 0; font-size: .75rem; line-height: 1.4; overflow-wrap: anywhere; }
 .hn-names b { font-weight: 700; }
 .hn-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.hn-rv { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: baseline; font-size: .78rem; line-height: 1.4; }
-.hn-st { grid-row: 1; color: #E8B93A; letter-spacing: 1px; font-size: .78rem; white-space: nowrap; }
-.hn-tx { grid-row: 1; grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.hn-by { grid-column: 2; font-size: .6875rem; opacity: .75; }
+.hn-rv { --face: 32px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; font-size: var(--type-small); line-height: 1.4; }
+.hn-rv > .npc-face { grid-row: 1 / 3; align-self: start; margin-top: 2px; }
+.hn-meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; }
+.hn-ago { white-space: nowrap; }
+.hn-st { color: #E8B93A; letter-spacing: 1px; font-size: var(--type-small); white-space: nowrap; }
+.hn-tx { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hn-by { min-width: 0; font-size: var(--type-tiny); opacity: .75; }
 .hn-empty { margin: 0; font-size: .75rem; opacity: .8; }
 .hn-more { flex: none; align-self: flex-start; min-height: 30px; padding: 0 12px; font-size: .75rem; }
 .hn-lobby .hn-more { min-height: 28px; padding: 0 10px; }
@@ -29,7 +32,7 @@
 /* 全部的評價（點「看全部」） */
 .mini-card.hn-layer { --card-w: 520px; max-height: min(84svh, 620px); overflow-y: auto; overscroll-behavior: contain; }
 .hn-layer .hn-list { gap: 8px; }
-.hn-layer .hn-rv { font-size: .9375rem; }
+.hn-layer .hn-rv { --face: 40px; font-size: var(--type-body); }
 .hn-layer .hn-st { font-size: .9375rem; color: #B07A10; }
 .hn-layer .hn-by { font-size: .75rem; }
 .hn-layer .hn-names { font-size: .875rem; }
@@ -46,7 +49,7 @@
 .hn-note { margin: 10px 0 2px; font-size: var(--type-small, .75rem); color: var(--ink-soft, #5A4030); line-height: 1.5; }
 .hn-gb-head { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 8px; color: var(--ink-accent, #8E2A24); font-size: var(--type-head, 1.05rem); }
 .hn-gb-head small { color: var(--ink-soft, #5A4030); font-size: var(--type-small, .75rem); }
-.hn-gb .hn-rv { font-size: var(--type-body, .875rem); padding: 8px 4px; border-bottom: 1px dashed rgba(120, 90, 50, .4); }
+.hn-gb .hn-rv { --face: 40px; font-size: var(--type-body, .875rem); padding: 8px 4px; border-bottom: 1px dashed rgba(120, 90, 50, .4); }
 .hn-gb .hn-st { color: #B07A10; font-size: var(--type-body, .875rem); }
 .hn-gb .hn-tx { -webkit-line-clamp: unset; display: block; }
 .hn-gb .hn-by { font-size: var(--type-small, .75rem); }

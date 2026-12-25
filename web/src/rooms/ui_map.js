@@ -11,7 +11,7 @@
 import { nowMs, todayStr } from "../../../shared/core/logic.js";
 import { taipeiHour } from "../../../shared/social/applause.js";
 import { FRESH_KEY, isFresh } from "../../../shared/core/fresh.js";
-import { mapBend, mapInHouse, mapMarkKey, mapPeople, mapSpots } from "../../../shared/world/map.js";
+import { mapBend, mapHallSplit, mapInHouse, mapMarkKey, mapPeople, mapSpots } from "../../../shared/world/map.js";
 import { fetchMark } from "../../../shared/story/fetch.js";
 import { giverName, taskCount } from "../../../shared/story/core.js";
 import { MAP_TOWN } from "../../../shared/world/map_data.js";
@@ -76,11 +76,11 @@ function readRow(r) {
 const block = (title, ...kids) => h("section", null, h("h4", null, title), ...kids);
 // 這個地方的人，分好塊：[[標題, [壹行壹行]]]
 function people(s) {
-  const l = mapPeople(s.id, todayStr(), null, UI.mapHour || taipeiHour(nowMs())) /* mapHour：只有測試畫面會給 */, hall = s.id === "m-hall", ids = new Set(l.map(p => p.id)), talk = (TALK[s.id] || [])[0]; l.sort((a, b) => Number(b.id === talk) - Number(a.id === talk));
+  const l = mapPeople(s.id, todayStr(), null, UI.mapHour || taipeiHour(nowMs())) /* mapHour：只有測試畫面會給 */, talk = (TALK[s.id] || [])[0]; l.sort((a, b) => Number(b.id === talk) - Number(a.id === talk));
   if (talk) l.forEach(p => { p.talk = p.id === talk ? TALK[s.id][1] : null; });
-  if (!hall) return l.length ? [["平常在這裡的人", l.map(p => who(p))]] : [];
-  const inn = Object.entries(house).filter(([id]) => !ids.has(id) && NPC_ROSTER.some(n => n.id === id));
-  return [["在館裡做事的人", l.map(p => who(Object.assign({ home: true }, p)))], ["現在來館裡的人", inn.map(([id, room]) => who({ id }, room))]].filter(b => b[1].length);
+  if (s.id !== "m-hall") return l.length ? [["平常在這裡的人", l.map(p => who(p))]] : [];
+  const { work, inn } = mapHallSplit(l, house), row = p => who(Object.assign({ home: true }, p), p.room);
+  return [["在館裡做事的人", work.map(row)], ["現在來館裡的人", inn.filter(p => NPC_ROSTER.some(n => n.id === p.id)).map(row)]].filter(b => b[1].length);
 }
 // 壹個地方的全部：現在這句、以前的、住的人、在哪裡讀到
 function detail(s, all) {
