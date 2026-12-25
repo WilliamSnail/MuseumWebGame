@@ -7,6 +7,7 @@ import { closeOnOutside, miniLayer, rerender } from "../../core/ui_core.js"; imp
 import { NET } from "../../core/net_firebase.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
 import { fxFlags } from "./bank_fx_flags.js";
+import { fxGameDay, fxStaleText } from "../../../../shared/stock/fx.js";
 import { money } from "./bank_fxa.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { goChips, pickRow, ticketBox } from "./bank_ticket.js";
@@ -62,7 +63,7 @@ function quotes(F, cur, M) {
 }
 
 // ---------- 下單 ----------
-const blocked = (F, p) => (!F.open ? "週末休市，下週一開盤才能下單。" : !(p.px > 0) || p.open === false ? "這一對還沒有報價，等一下。" : p.stale ? "這一對暫時抓不到新價，先不能下單。" : ""); // 壹檢查略過
+const blocked = (F, p) => (!F.open ? "週末休市，下週一開盤才能下單。" : !(p.px > 0) || p.open === false ? "這一對還沒有報價，等一下。" : p.stale ? fxStaleText(fxGameDay(Date.now()), "這一對暫時抓不到新價，先不能下單。", "下單") : ""); // 壹檢查略過
 function ticket(kit, v, F, p, M, wide) { // wide：要壹屏看得到下單鈕（電腦、手機都傳），說明併進標題、兩組切換排壹列
   const G = M || F, act = M ? "fxm" : "fx", f = form(), order = f.mode === "order", long = f.side === "long";
   const dayMax = p.maxLev || (M ? M.maxLev : levNow(F)), holdMax = G.holdLev > 0 ? G.holdLev : 0, hold = holdMax > 0 && !!f.hold; // 留倉最多 holdLev 倍
