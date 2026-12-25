@@ -26,7 +26,7 @@ export function hang(items, keep) {
     const best = (tall ? tries.slice(-1) : tries).map(per => { const L = cut(per); return { L, t: big(L) }; }).sort((a, b) => b.t - a.t)[0];
     // 畫很多、牆很矮：縮到比 --small 還小就看不清楚了，改成固定這麼大，壹排能放幾幅放幾幅，牆自己往下捲（我的收藏掛滿十二幅）
     const small = tall ? 0 : px("--small"), long = small > 0 && n > 3 && best.t < small; box.classList.toggle("long", long);
-    if (long) { best.t = small; best.L = []; let x = W + 1; ps.forEach(p => { const w = Math.max(wide(p, small), least); if (x + gap + w > W) { best.L.push([]); x = -gap; } best.L[best.L.length - 1].push(p); x += gap + w; }); }
+    if (long) { best.t = Math.min(small, Math.max(100, H - cap)); /* 第壹排連吊牌都要看得完 */ best.L = []; let x = W + 1; ps.forEach(p => { const w = Math.max(wide(p, best.t), least); if (x + gap + w > W) { best.L.push([]); x = -gap; } best.L[best.L.length - 1].push(p); x += gap + w; }); }
     const beside = tall || n > 3 ? 0 : big([ps], 0, SIDE), side = beside > best.t * 1.25 ? SIDE : 0, t = Math.floor(side ? beside : best.t);
     if (side) { best.L = [ps]; box.classList.add("side"); }
     box.querySelectorAll(".gw-br").forEach(x => x.remove());
