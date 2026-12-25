@@ -30,8 +30,6 @@ l.crop((340, 100, 414, 186)).save(os.path.join(OUT, "ledger.webp"), quality=85)
 # M-4 圖釘：只留上面
 pins = Image.open(f("M-4_圖釘.webp")).convert("RGB").crop((0, 0, 1024, 410))
 cut(pins, ["pin-lit", "pin-outline", "pin-new"], "pins")
-# M-7 人物剪影章
-sil = Image.open(f("M-7_人物剪影章.webp")).convert("RGB").crop((0, 0, 1024, 405))
 # M-5 地點圖示：先把字塗掉（深色的字換成旁邊的底色）
 ic = Image.open(f("M-5_地點圖示.webp")).convert("RGB"); a = np.asarray(ic).copy()
 def wipe(x0, y0, x1, y1, thr=140):
