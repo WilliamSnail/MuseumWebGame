@@ -46,7 +46,6 @@ function hdPut(t, ctx, s, pool, tag, o) {
   if (!list.length) list = pool.filter(x => x !== mine[mine.length - 1] && !(last && last.text === x));
   if (!list.length) return false;
   const raw = npcCasFresh(list, mine, hdDice(t, ctx, tag + "|line")), text = raw.split("{牌}").join(o.hand || "這手").slice(0, 30);
-  const first = talk.length;
   casCut(text).forEach(part => { t.sayN = (t.sayN | 0) + 1; talk.push(Object.assign({ n: t.sayN, uid: s.uid, nick: s.nick, text: part, hand: t.hand, k: t.acts | 0 }, o.end ? { end: true } : {}, o.re ? { re: true } : {})); });
   if (talk.length > HD_KEEP) talk.splice(0, talk.length - HD_KEEP);
   mine.push(raw); if (mine.length > HD_RECENT) mine.splice(0, mine.length - HD_RECENT);
