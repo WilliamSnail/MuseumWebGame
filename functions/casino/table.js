@@ -13,8 +13,9 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casBonusPct } from "../shared/casino/core.js";
-import { CAS_QUICK, casTAct, casTAdvance, casTAskAnswer, casTBet, casTLeave, casTNew, casTNpcDrop, casTNpcInvite, casTNpcWho, casTSeats, casTSit, casTView } from "../shared/casino/table.js";
+import { CAS_QUICK, casTAct, casTAdvance, casTAskAnswer, casTBet, casTLeave, casTNew, casTNpcDrop, casTNpcInvite, casTNpcWho, casTSeats, casTSit, casTStillWait, casTView } from "../shared/casino/table.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
+import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCounters } from "../shared/npc/core.js";
 import { twSecret } from "../stock/tw.js";
@@ -48,6 +49,8 @@ async function tableTxn(pid, uid, opts, fn) {
       if (!ts.exists && !opts.create) throw bad("這桌已經收了");
       t = ts.exists ? parse(ts) : casTNew({ pid, now: t0 });
       const ids = t.order.filter(id => !(t.seats[id] && t.seats[id].npc)); // NPC 沒有錢包
+      const had = casYield(t).map(q => q.uid); // 排隊等旅客讓位的館友：錢包也要讀寫，畫面也要送（剛取消的那位也是）
+      for (const id of had) if (!ids.includes(id)) ids.push(id);
       if (uid && !ids.includes(uid)) ids.push(uid);
       const [hs, ss, ...ws] = await Promise.all([tx.get(houseRef()), opts.save && uid ? tx.get(saveRef(uid)) : null, ...ids.map(id => tx.get(walletRef(id)))]);
       const wallets = {};
@@ -58,10 +61,11 @@ async function tableTxn(pid, uid, opts, fn) {
       says = [];
       const ctx = { wallets, house, day, secret, npcList: NPC_LIST, counters: npcCounters(house.npcc), says, now: t0 };
       hb = house.bankroll;
+      const pre = opts.first ? opts.first(t, t0) : false; // 不等了、離桌、回報還在等：要在時間往前走之前記下，不然剛好換手會先扣錢坐下
       const moved = casTAdvance(t, ctx, t0);
       const r = fn({ t, ctx, now: t0, P, uid }) || { ok: true };
       ha = house.bankroll;
-      if (r.write === false && !moved && !says.length && ts.exists) { hb = ha = null; return Object.assign({}, r, { wallets }); }
+      if (r.write === false && !pre && !moved && !says.length && ts.exists) { hb = ha = null; return Object.assign({}, r, { wallets }); }
       t.rev = (t.rev || 0) + 1;
       // 每週收藏（決定 0042）：這一步結算了誰，誰的統計就多了；同一個交易裡看每個人有沒有新的收藏品。同桌和單人用同一份規則
       const wkNew = {};
@@ -72,7 +76,7 @@ async function tableTxn(pid, uid, opts, fn) {
       put(tx, tableRef(pid), t);
       put(tx, houseRef(), house);
       for (const id of ids) put(tx, walletRef(id), wallets[id]);
-      return Object.assign({}, r, { wrote: true, wallets, wkNew });
+      return Object.assign({}, r, { wrote: true, wallets, wkNew, had });
     });
     await pushSays(t.pid, says); // NPC 說的話進桌上的聊天（交易成功之後才寫；寫不進去不影響打牌）
     await outHouse({ before: hb, after: ha, t: t0 }); // 同桌沒有「是誰」：只說莊家破產了（沒寫東西的步驟 hb、ha 是 null，不會發）
@@ -80,9 +84,9 @@ async function tableTxn(pid, uid, opts, fn) {
   } finally { setRng(null); }
 }
 // 給每個人看的樣子。兩步差很近時，晚到的舊版不能蓋掉新的
-async function publish(t, wallets, wkNew = null, t0 = now()) {
+async function publish(t, wallets, wkNew = null, had = [], skip = null, t0 = now()) {
   const r = t.rev || 0;
-  await Promise.all(t.order.map(id => {
+  await Promise.all([...new Set([...t.order, ...casYield(t).map(q => q.uid), ...(had || [])])].filter(id => id !== skip).map(id => {
     if (t.seats[id] && (t.seats[id].gone || t.seats[id].npc)) return null; // NPC 沒有畫面要送
     const chips = wallets && wallets[id] ? wallets[id].chips : undefined; // 他自己的籌碼（別人的不給）
     return rtdb().ref(viewPath(t.pid, id)).transaction(cur => (cur && cur.r > r ? undefined : { r, j: JSON.stringify(Object.assign(casTView(t, id, t0), { chips, wkNew: wkNew && wkNew[id] ? wkNew[id] : undefined })) }));
@@ -102,8 +106,8 @@ partyHooks.beforeLeave.push(async (pid, uid) => {
   if (!p || p.kind !== "table") return;
   await rtdb().ref(viewPath(pid, uid)).remove().catch(() => {});
   try {
-    const r = await tableTxn(pid, uid, {}, ({ t, ctx, now: t0 }) => casTLeave(t, uid, ctx, t0));
-    await publish(r.t, r.wallets);
+    const r = await tableTxn(pid, uid, { first: t => casYieldOff(t, uid) }, ({ t, ctx, now: t0 }) => casTLeave(t, uid, ctx, t0));
+    await publish(r.t, r.wallets, null, r.had, uid);
   } catch (e) { if (!(e instanceof HttpsError)) console.error("賭場離桌出錯", e); } // 這桌已經收了：照樣離開隊伍
 });
 async function closeTable(pid) {
@@ -147,7 +151,7 @@ async function pushSays(pid, says) {
   if (!Array.isArray(says) || !says.length) return;
   try {
     const t = now();
-    for (let i = 0; i < says.length; i++) await rtdb().ref(`casinoChat/${pid}`).push({ by: says[i].by, name: says[i].name, npc: true, text: String(says[i].text).slice(0, 60), at: t + i });
+    for (let i = 0; i < says.length; i++) await rtdb().ref(`casinoChat/${pid}`).push({ by: says[i].by, name: says[i].name, npc: true, text: String(says[i].text).slice(0, 60), at: t + i, ...(says[i].re ? { re: true } : null) });
     await trimChat(pid);
   } catch (e) { console.warn("NPC 說話寫不進聊天", e && e.message); }
 }
@@ -168,9 +172,9 @@ export const casinoTable = onCall(async req => {
       await rtdb().ref(`parties/${pid}`).set(newParty({ pid, kind: "table", leader: me.uid, leaderNick: me.nick, now: now() }));
       await rtdb().ref(`partyOf/${me.uid}`).set(pid);
     }
-    const r = await tableTxn(pid, me.uid, { create: true }, ({ t }) => casTSit(t, me.uid, me.nick));
+    const r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx, now: t0 }) => casTSit(t, me.uid, me.nick, ctx, t0));
     if (!r.ok) throw bad(r.reason);
-    await publish(r.t, r.wallets, r.wkNew);
+    await publish(r.t, r.wallets, r.wkNew, r.had);
     return { ok: true, pid, view: viewOf(r, me.uid) };
   }
   const pid = d.pid;
@@ -184,7 +188,10 @@ export const casinoTable = onCall(async req => {
   let r;
   switch (act) {
     // 入座（被邀請、重新整理、斷線回來都走這裡）
-    case "join": r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx }) => { const s = casTSit(t, me.uid, me.nick); if (s.ok) ctx.wallets[me.uid].tablePid = pid; return s; }); break;
+    case "join": r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx, now: t0 }) => { const s = casTSit(t, me.uid, me.nick, ctx, t0); if (s.ok && !s.waiting) ctx.wallets[me.uid].tablePid = pid; return s; }); break; // 排隊中還沒坐下：不記在錢包
+    // 滿桌時在等旅客讓位（決定 0246，shared/casino/seat_yield.js）：unwait ＝ 不等了
+    case "stillWait": r = await tableTxn(pid, me.uid, { first: (t, t0) => casTStillWait(t, me.uid, t0).write !== false }, () => ({ ok: true, write: false })); break;
+    case "unwait": r = await tableTxn(pid, me.uid, { first: t => casYieldOff(t, me.uid) }, () => ({ ok: true, write: false })); break;
     case "bet": r = await tableTxn(pid, me.uid, { save: true }, ({ t, ctx, now: t0, P }) => casTBet(t, me.uid, d.text, { san: P && !isFree(P) ? P.sanity : 99, bonusPct: casBonusPct(P) }, ctx, t0)); break;
     case "hit": case "stand": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casTAct(t, me.uid, act, Number.isInteger(d.seq) ? d.seq : -1, ctx, t0)); break;
     case "tick": r = await tableTxn(pid, me.uid, {}, () => ({ ok: true, write: false })); break;
@@ -196,6 +203,6 @@ export const casinoTable = onCall(async req => {
     case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casTNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought } }) : Object.assign({ write: false }, x); }); break;
     default: throw new HttpsError("invalid-argument", "不認得的動作");
   }
-  if (r.wrote) await publish(r.t, r.wallets, r.wkNew);
+  if (r.wrote) await publish(r.t, r.wallets, r.wkNew, r.had);
   return answer(r, me.uid);
 });

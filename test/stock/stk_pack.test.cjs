@@ -21,11 +21,16 @@ T("來回完全一樣：一整天、兩天、空的、缺幾分鐘、只有部�
     same(trip(h), h);
   }
 });
-T("打包不改到傳進來的莊家；開關關著原樣回傳", () => {
+T("打包不改到傳進來的莊家；開關開著，關掉原樣回傳", () => {
   const h = house({ tw: market(2, 20, []) }), before = JSON.stringify(h);
   const z = on(() => G.casStkPack(h));
   assert.ok(typeof z.stk.tw.serZ === "string" && !("ser" in z.stk.tw)); assert.strictEqual(JSON.stringify(h), before);
-  assert.strictEqual(G.NUM.casino.stock.packHouse, false, "第 1 支開關要關著（打開的那支改這條）"); assert.strictEqual(G.casStkPack(h), h);
+  const s = G.NUM.casino.stock; assert.strictEqual(s.packHouse, true, "開關開著（要退才改回 false）");
+  s.packHouse = false; try { assert.strictEqual(G.casStkPack(h), h); } finally { s.packHouse = true; }
+});
+T("差值超過安全整數的那支照原樣放", () => {
+  const h = house({ tw: { day: "2026-12-17", ser: { a: [-9e13, 9e13] }, past: {} } });
+  assert.deepStrictEqual(copy(JSON.parse(on(() => G.casStkPack(h)).stk.tw.serZ).v.a), [-9e13, 9e13]); same(trip(h), h);
 });
 T("不是整數分的那支照原樣放，不四捨五入", () => {
   const h = house({ tw: { day: "2026-12-17", ser: { a: [1.005, 2], b: [3, 4] }, past: {} } });
@@ -46,14 +51,15 @@ T("stock-reroll 清掉 stk.day 之後第一次讀", () => {
   const h = house({ tw: market(2, 50, []) }), z = copy(on(() => G.casStkPack(h))); delete z.stk.day;
   G.casStkUnpack(z); same(z.stk.tw.ser, h.stk.tw.ser);
 });
-T("高峰大小：台股 15 支一整天、美股 25 支兩整天，打包後小於上限的一半", () => {
-  const h = house({ tw: market(15, 270, ["2026-12-15", "2026-12-16"]), us: market(25, 1435, ["2026-12-16"]) });
+T("高峰大小：台股 16 支三天、美股 32 支兩天，打包後小於上限的一半", () => {
+  const h = house({ tw: market(16, 270, ["2026-12-15", "2026-12-16"]), us: market(32, 1435, ["2026-12-16"]) });
   const fat = JSON.stringify(h).length, slim = JSON.stringify(on(() => G.casStkPack(h))).length;
   assert.ok(slim < 524288 && slim < fat / 2, `胖 ${fat}、打包 ${slim}`);
 });
 T("core.js 讀進來會解開、寫回去會打包（不准刪）", () => {
   const s = fs.readFileSync(path.join(__dirname, "..", "..", "functions", "casino", "core.js"), "utf8");
-  const a = s.indexOf("casStkUnpack(house)"), b = s.indexOf("casStockTwSettle(house, tw, day)");
-  assert.ok(a > 0 && a < b, "解開要在任何掃描以前"); assert.ok(s.includes("put(tx, houseRef(), casStkPack(ctx.house))"));
+  // 比整行開頭：被註解掉要擋得住
+  const a = s.search(/^\s*casStkUnpack\(house\);/m), b = s.indexOf("casStockTwSettle(house, tw, day)");
+  assert.ok(a > 0 && a < b, "解開要在任何掃描以前"); assert.ok(/^\s*put\(tx, houseRef\(\), casStkPack\(ctx\.house\)\);/m.test(s));
 });
 console.log(`${pass} 過、${fail} 沒過`); process.exitCode = fail ? 1 : 0;

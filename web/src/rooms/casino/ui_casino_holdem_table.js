@@ -15,9 +15,11 @@ import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howtoEl } from "./holdem_howto.js";
 import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
+import { queueLine } from "./ui_seat_ask.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { isSplit } from "./holdem_show.js";
+import { yieldWaitText } from "./ui_seat_ask.js";
 
 const C = () => NUM.casino.holdem;
 export const narrow = () => window.innerWidth <= 760; // 手機：位子小，狀態寫進名牌那壹行
@@ -79,8 +81,12 @@ function seatOf(v, s, spot, o) {
 }
 const hollow = spot => h("div", { class: "seats-seat cas-seat hd-empty at-" + spot, dataset: { uid: "e-" + spot } }, h("div", { class: "blackjack-spot" }, h("span", { class: "blackjack-ring" })), h("small", null, "空位"));
 function around(v, me, make, blank) {
-  const at = me ? v.seats.indexOf(me) : -1, others = (at < 0 ? v.seats : v.seats.slice(at + 1).concat(v.seats.slice(0, at))).slice(0, 5), spots = SPOTS[others.length];
-  return ALL.map(p => { const i = spots.indexOf(p); return i < 0 ? blank(p) : make(others[i], p); });
+  const lead = !me && v.wait ? v.seats.find(s => s.uid === v.wait.npc) : null; // 要讓給我的那位畫在下面
+  const at = me ? v.seats.indexOf(me) : -1, others = (at < 0 ? v.seats.filter(s => s !== lead) : v.seats.slice(at + 1).concat(v.seats.slice(0, at))).slice(0, 5), spots = SPOTS[others.length];
+  const seats = ALL.map(p => { const i = spots.indexOf(p); return i < 0 ? blank(p) : make(others[i], p); });
+  const last = lead || (at < 0 && v.seats.length > 5 ? v.seats.find(s => !others.includes(s)) : null);
+  if (last) seats.push(make(last, "me")); // 還沒坐下：要讓位的那位（或六位都有人時的最後一位）畫在下面
+  return seats;
 }
 
 // ---------- 中間：公共牌、底池；結果放在桌緣 ----------
@@ -177,11 +183,13 @@ function setupArea(st, b, chips, act) {
     k = b.max > b.min ? (b.buy - b.min) / (b.max - b.min) : 0, L = C().levels;
   const own = seatEl({ spot: "me", uid: st.myId || "me", you: true, name: "你", line: left == null ? "……" : narrow() ? tiny(left) : casNum(left), label: "你的位子", cards: h("div", { class: "hd-mine" }, b.ok ? heapEl(growHeap(LV_COLOR[b.lv], k)) : null), n: 2, turn: true });
   const seats = b.join ? around(v, me, (s, p) => seatOf(v, Object.assign({}, s, { hole: [], last: null, bet: 0, btn: false }), p, {}), hollow) : ALL.map(hollow);
-  const ask = b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? (me && me.stack > 0 ? `桌上只剩 ${casNum(me.stack)}` : "桌上的籌碼用完了") + (narrow() ? "" : "，再帶壹些？") : "坐下來壹起打", h("small", null, `　可以${st.rebuy ? "再" : ""}帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選賭多大", h("small", null, narrow() ? "輪流先放的籌碼" : "　上排輪流先放（小盲／大盲），下排能帶多少"));
+  const ask = v && v.wait ? null : b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? (me && me.stack > 0 ? `桌上只剩 ${casNum(me.stack)}` : "桌上的籌碼用完了") + (narrow() ? "" : "，再帶壹些？") : "坐下來壹起打", h("small", null, `　可以${st.rebuy ? "再" : ""}帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選賭多大", h("small", null, narrow() ? "輪流先放的籌碼" : "　上排輪流先放（小盲／大盲），下排能帶多少"));
   const lvs = b.join ? [levelEl([v.level.sb, v.level.bb], b.lv, true, false, null)] : L.map((l, i) => levelEl(l, i, i === b.lv && b.ok, chips != null && chips < buyRange(i)[0], () => act.level(i)));
-  return [...seats, own, ask, h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
+  return [...seats, ...(seats.length > ALL.length ? [] : [own]), ...(ask ? [ask] : []), h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
 }
 function setupRail(st, b, chips, act) {
+  const w = st.view && st.view.wait; // 滿桌，在等旅客讓位（決定 0246）
+  if (w) { const off = keys("1fr", key("不等了", "", act.unwait, st.busy, "hd-no hd-one")); off.classList.add("yield-off"); return [h("p", { class: "cas-count" }, yieldWaitText(w)), off]; }
   if (!b.ok) return [h("p", { class: "cas-count" }, "籌碼不夠"), tip(`最少要帶 ${casNum(b.min)}，你有 ${casNum(chips || 0)}。先去賺壹點，或到銀行借。`, true), keys("1fr", key("回賭場", "", act.back, st.busy, "hd-one"))];
   let pill;
   if (st.typing) {
@@ -203,11 +211,11 @@ export function holdemTable(st, o, act) {
 
 // ---------- 右欄「這桌」：還沒開桌是怎麼玩；開桌以後是這手的紀錄和旅客說的話 ----------
 // first：這台機器第壹次坐下，「怎麼玩」先打開。手機把它放最上面，拉出來就看得到
-export function holdemNotes(v, first, cache, ranks) {
-  if (!v) return [h("p", { class: "seats-round" }, "還沒開桌"), howtoEl(cache, true, ranks)];
+export function holdemNotes(v, first, cache, ranks, waiting) {
+  if (!v) return [h("p", { class: "seats-round" }, waiting ? "這桌坐滿了，在等位子" : "還沒開桌"), howtoEl(cache, true, ranks)];
   const at = v.phase === "wait" ? "等人" : v.phase === "over" ? "結算" : STREETS[v.street] || "";
   const log = (v.log || []).map(e => h("p", null, h("b", null, seatName(v, e.uid) || e.nick), " ", lastText(e))), talk = (v.talk || []).map(x => h("p", null, h("b", null, x.nick), "：", x.text));
   const how = howtoEl(cache, first, ranks), top = narrow() || first;
-  return [top ? how : null, h("p", { class: "seats-round" }, h("span", null, v.hand ? `第 ${v.hand} 手・${at}` : at), h("small", null, `盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}`), h("small", null, `${v.seats.length}／${v.seatsMax} 人`)),
+  return [top ? how : null, queueLine(v), h("p", { class: "seats-round" }, h("span", null, v.hand ? `第 ${v.hand} 手・${at}` : at), h("small", null, `盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}`), h("small", null, `${v.seats.length}／${v.seatsMax} 人`)),
     h("div", { class: "cas-say cas-chat hd-log", role: "log", "aria-label": "這手的紀錄" }, log.length ? log : h("p", null, "這手還沒有人動作。")), talk.length ? h("div", { class: "cas-say hd-talk", role: "log", "aria-label": "旅客說的話" }, talk) : null, top ? null : how];
 }

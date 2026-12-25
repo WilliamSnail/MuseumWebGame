@@ -32,9 +32,6 @@
 //                 什麼時候用：借款部分還款、分期上線的那一刻（翊文 11-17：「上線那刻寄給所有還有借款沒還的館友」）。
 //   copy-status   只讀：壹位館友（name 填暱稱）的帶單帳戶和跟單帳戶：撥進、單位、每單位淨值、每天記的淨值、最近的買賣、每筆部位的進場價和時間；跟的那位帶單者的部位也列出來對照（12-04 翊文：「報酬兩邊好像不壹樣」）。不印 uid、email。
 //   player-invest 只讀：壹位館友（name 填暱稱）的持股、成本、市值、帳面賺賠、槓桿部位、掛單、累計賺賠、借款、淨值（11-17）。名字在紀錄裡遮掉。
-//   stock-tw-peg  去證交所抓台股最近壹次收盤（休市時介面回上壹個交易日的），把還沒換過的台股換成「倍數 × 真實價」（shared/stock/out.js 的 casStockPegNow，
-//                 跟換日時壹樣：錢包照比例換股數、市值不變）。只動 casinoHouse/main 的 stk；已經換過的不會再換。
-//                 什麼時候用：台股上線在週末，換日找不到收盤、壹直停在起始價（11-15）。
 //   client-errors 只讀：網頁回報上來的前端錯誤（決定 0125，clientErrors 集合，7 天）。依訊息分組：次數、最後出現、版本、畫面、視窗大小、位置、stack 前 3 行。不印名字、uid、email（寫入時就清過，這裡再遮壹次）。
 //                 什麼時候用：玩家說畫面壞了（11-17 壹鍵交件整塊不見），本機重現不了。
 //   digest-now   寫：今天的 Discord 館訊提早發（翊文 11-22：「今天的discord 更新發布可以提早嗎」）。照以前 20:00 discordDigestTick 的寫法（11-28 起每天的館訊改成 18:17 那則）：
@@ -59,7 +56,7 @@
 const fs = require("fs"), path = require("path");
 const { auctionLines, chunk, econCardLines, houseSizeCheck, quietLines, topupLines } = require("./more_lines.cjs");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -143,36 +140,6 @@ async function worldStatus(db) {
   if (h.npcw) { const bals = Object.values(h.npcw.bal || {}).map(nz); console.log(`NPC 錢包（W6）：${bals.length} 位有錢包、合計 ${fmt(bals.reduce((a, b) => a + b, 0))}　最近一次發薪 ${h.npcw.payWeek || "-"}（那週的星期一）　被裁中 ${Object.keys(h.npcw.lay || {}).length} 位、換過工作 ${Object.keys(h.npcw.job || {}).length} 位`); if (Array.isArray(h.npcw.ev) && h.npcw.ev.length) console.log("最近換工作：" + h.npcw.ev.slice(-6).map(e => `${e.day} ${e.t === "lay" ? "被裁" : "換到"} ${names[e.to] || names[e.from] || ""}`).join("、")); } else console.log("house.npcw 還沒有（第一次發薪才會建）");
   topupLines(h, require("../content/world/world_lib.cjs").readNpcs(), id => { const b = G.npcCardBand(h, id); return b && G.NPC_CARD_WALLET[b][0]; }, id => G.nwBal(h, id)).forEach(l => console.log(l));
   if (h.npcs && h.npcs.byUnit) console.log(`NPC 最近一天（${h.npcs.day || "-"}）各集團出：` + Object.keys(h.npcs.byUnit).map(k => `${names[k] || k} ${fmt(h.npcs.byUnit[k])}`).join("　"));
-}
-
-// 台股手動換真實價（見檔頭 stock-tw-peg）。真實代號只寫在 functions/stock/tw.js，這裡從那個檔讀出來
-async function stockTwPeg(db) {
-  const src = fs.readFileSync(path.join(__dirname, "..", "..", "functions", "stock", "tw.js"), "utf8");
-  const m = /TW_SYMBOLS = (\{[^}]+\})/.exec(src);
-  if (!m) throw new Error("functions/stock/tw.js 裡找不到 TW_SYMBOLS");
-  const syms = JSON.parse(m[1].replace(/(\w+):/g, '"$1":'));
-  const ex = Object.values(syms).map(c => `${c === "4743" ? "otc_" : "tse_"}${c}.tw`).join("|");
-  const r = await fetch(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${encodeURIComponent(ex)}&json=1&delay=0&_=${Date.now()}`, { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://mis.twse.com.tw/stock/fibest.jsp" }, signal: AbortSignal.timeout(10000) });
-  if (!r.ok) throw new Error("證交所回 " + r.status);
-  const j = await r.json(), closes = {};
-  let day = null;
-  for (const it of (j && Array.isArray(j.msgArray) ? j.msgArray : [])) {
-    const id = Object.keys(syms).find(k => syms[k] === it.c), px = parseFloat(it.z) > 0 ? parseFloat(it.z) : parseFloat(it.y);
-    if (id && px > 0) { closes[id] = px; day = day || String(it.d || ""); }
-  }
-  console.log(`證交所：${day || "沒有日期"}，${Object.keys(closes).length} 支有價：` + Object.entries(closes).map(([k, v]) => `${k} ${v}`).join("、"));
-  if (Object.keys(closes).length !== Object.keys(syms).length) { console.log("有幾支抓不到，這次不換（不編價）"); process.exitCode = 1; return; }
-  const { casStockPegNow } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "casino", "stock.js")).href);
-  const ref = db.doc("casinoHouse/main");
-  const done = await db.runTransaction(async tx => {
-    const s = await tx.get(ref);
-    if (!s.exists) return null;
-    const h = JSON.parse(s.data().data || "{}"), out = casStockPegNow(h, closes);
-    if (out.length) tx.set(ref, { data: JSON.stringify(h) }, { merge: true });
-    return out;
-  });
-  if (!done) { console.log("莊家的文件還不存在"); return; }
-  console.log(done.length ? "換好了：" + done.map(x => `${x.id} ${x.from} → ${x.to}`).join("、") + "。錢包下次進賭場照比例換股數。" : "都換過了，不用換");
 }
 
 // 寫：借款新規定的信寄給所有還有借款的館友（見檔頭 advisor-rules-mail）。每個錢包自己一個交易（讀錢包、寫信、記寄過了），重跑不會重寄
@@ -703,7 +670,6 @@ async function main() {
   if (task.action === "house-ledger") { await houseLedger(db); return; }
   if (task.action === "stock-status") { await stockStatus(db); return; }
   if (task.action === "econ-status") { await econStatus(db); return; }
-  if (task.action === "stock-tw-peg") { await stockTwPeg(db); return; }
   if (task.action === "coop-status") { await coopStatus(db); return; }
   if (task.action === "cellar-status") { const C = require("./cellar_status.cjs"); await C.cellarStatus(db, () => C.lentRead(applicationDefault())); return; }
   if (task.action === "house-size") { await houseSize(db); return; }

@@ -676,8 +676,8 @@ export const NUM = {
     //   feePct 手續費（進博物館資金）。停盤：每支只在自己的盤中交易（台股 tw、美股 us，見下面），盤外都停（11-14 規劃 2.8i 起，不再有全館 22:00～05:00 的停盤）
     //   exposePct 全館持股總市值最多是莊家的幾 %、sellDay 壹人壹天賣出上限、netSellPct／netSellFlat 全館壹天淨賣出上限
     //   feeOut（決定 0136、0137）：館外台股（tw）、美股（us）、集團股（grp）的手續費 %（買賣各收）；沒寫的（館內股）用 feePct
-    stock: { packHouse: false, start: 10000, floor: 1, outCap: 10, drag: 0.04, feePct: 0.5, feeOut: { tw: 0.05, us: 0, grp: 0.2 }, taxPct: 0.3, taxUs: 0, fracMin: 100, div: { taxTw: 30.11, taxUs: 30, keep: 45, snapDays: 12 }, // fracMin 照金額買（零碎股）最少幾籌碼（翊文 12-01：1 籌碼買到萬分之一股，市值捨去後一買就是 0）；div 配股息（決定 0112，翊文 11-17）：taxTw 台股股利所得稅率 %（分離 28% ＋ 二代健保 2.11%）、taxUs 美股預扣 %，進政府帳；keep 事件留幾天；snapDays 錢包留幾天的「每天開始時的持股」
-    // packHouse（決定 0251）：莊家文件的每分鐘價打包後再存。要等「讀得懂」的版本上線、部署全綠才打開；打開以後只能退這個開關，不能退解開的程式
+    stock: { packHouse: true, start: 10000, floor: 1, outCap: 10, drag: 0.04, feePct: 0.5, feeOut: { tw: 0.05, us: 0, grp: 0.2 }, taxPct: 0.3, taxUs: 0, fracMin: 100, div: { taxTw: 30.11, taxUs: 30, keep: 45, snapDays: 12 }, // fracMin 照金額買（零碎股）最少幾籌碼（翊文 12-01：1 籌碼買到萬分之一股，市值捨去後一買就是 0）；div 配股息（決定 0112，翊文 11-17）：taxTw 台股股利所得稅率 %（分離 28% ＋ 二代健保 2.11%）、taxUs 美股預扣 %，進政府帳；keep 事件留幾天；snapDays 錢包留幾天的「每天開始時的持股」
+    // packHouse（決定 0251）：莊家文件的每分鐘價打包後再存（12-25 打開）。要退只能把這個改回 false，不能退解開的程式：莊家裡已經是打包的
     // taxPct 證交稅（決定 0111，翊文 11-16：取代資本利得稅 5%）：台股、館內股「賣出」都收賣出金額的 taxPct%，無條件進位、最少 1，進政府帳（搬，不是 burn）；taxUs 美股（0＝不收，貼近真實）；槓桿不收
      
       // sellMultByCredit：壹天賣出上限（sellDay）隨信用等級的倍數 [[等級 ≥, 倍數], …]（決定 0093，翊文 11-15：「賣出上限隨信用等級」；0 級 ×1、2 級 ×2.5、4 級 ×5）。館內股的全館淨賣出上限（netSellPct、netSellFlat）照舊，守住莊家
@@ -774,7 +774,7 @@ export const NUM = {
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
-    npcCas: { on: true, perNpcDay: 3, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, lossSavePct: 2, lossWeekPct: 20, lossFloor: 3000, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, holdFloor: 30000 /* 別桌佔再多，每壹桌開手都還有這麼多 */, holdMs: 300000 /* 佔住的到那手時限後再這麼久就不算 */, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200,
+    npcCas: { on: true, perNpcDay: 3, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, lossSavePct: 2, lossWeekPct: 20, lossFloor: 3000, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, holdFloor: 30000 /* 別桌佔再多，每壹桌開手都還有這麼多 */, holdMs: 300000 /* 佔住的到那手時限後再這麼久就不算 */, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 70 },  cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200,
       // 走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：每 checkMs 看壹次，p 是那種個性的人過來的機會（%，再加交情）；開桌 firstMs 以後才有人來；問過隔 gapMs；
       //   showMs 等館友按多久、byeMs 「先不要」以後他說話多久；同壹位在同壹桌隔 againMs 才再來
       ask: { on: true, checkMs: 60000, firstMs: 45000, p: { careful: 6, basic: 20, bold: 40, wild: 40 }, gapMs: [240000, 480000], showMs: 30000, byeMs: 8000, againMs: 1800000 } },
@@ -802,6 +802,9 @@ export const NUM = {
     titleMax: 12,           // 舊資料裡的紀念品、成就名字最多幾個字
     // 同桌（第二階段）
     seats: 4,               // 一桌最多幾人（跟 PARTY.maxMembers.table 一樣）
+    yieldFreshMs: 45000,     // 真的坐下那一刻，要有這麼新的「還在等」回報；不夠新就先不換（網頁每 20 秒回報一次，藏起來的分頁會慢）
+    yieldSeenMs: 60000,      // 排隊的人這麼久沒回報「還在等」就當他走了（關網頁、斷線），取消、旅客不用走
+    yieldMs: 300000,        // 滿桌時等旅客讓位最多等多久（決定 0246，21 點、德州共用），過了就取消、旅客不用走
     betMs: 30000,           // 下注的時間
     turnMs: 25000,          // 輪到你，要或不要的時間；超過、斷線都當停牌
     resultMs: 10000,        // 看結果的時間，之後自動下一局

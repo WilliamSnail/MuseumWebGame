@@ -25,6 +25,7 @@ const TABLE = (mode, as, cond, js = [], named) => ({ id: "casino", ...(named ? {
 const LINES = `[...document.querySelectorAll(".hd-felt .seats-line")].every(e => { const r = document.createRange(); e.style.textOverflow = "clip"; r.selectNodeContents(e); const w = r.getBoundingClientRect().width; e.style.textOverflow = ""; return w <= e.getBoundingClientRect().width + .05; })`; // scrollWidth 是整數，差不到 1 的看不出來，要量字真的多寬。名牌上的金額被切掉就擋（12-25，手機結算只看得到「-20…」）
 const HOW_ASK = "改到德州右欄的「怎麼玩」時點名量（賭場一台最多四種）";
 const HD_ASK = "改到德州桌上的字、按鍵、結算時點名量（賭場一台最多四種，12-25 位子滿了）。平常量最擠的：坐滿、大盲可以過牌、輸了、六個人攤牌";
+const YIELD = "改到滿桌讓位（決定 0246）的字和鈕時點名量";
 // 右欄的「怎麼玩」：點開五條的最後壹條、捲到底；錢包更新重畫以後，點開的不可以自己收起來、捲到的位置不可以跳掉（12-25）
 const HOW = `{ const s = document.querySelector(".seats-side[hidden]"); if (s) await tap(".seats-talk", "玩法的鈕"); const how = await until(() => document.querySelector(".seats-side .hd-how"), "怎麼玩"); if (!how.open) { await tap(".hd-how > summary", "怎麼玩"); await tap(".hd-how > summary", "怎麼玩"); if (how.open) throw new Error("怎麼玩收不回去"); await tap(".hd-how > summary", "怎麼玩"); } await tap(".hd-how-more:last-child > summary", "最後壹條"); const pane = how.closest(".seats-pane"), box = how.closest(".seats-side"); if (getComputedStyle(box).position === "absolute") box.setAttribute("data-only", "1"); pane.scrollTop = pane.scrollHeight; await Z(100); const at = pane.scrollTop, C = await import("/src/core/ui_core.js"); C.setChips(123456); await Z(900);
   if (!document.querySelector(".hd-how-more:last-child[open]")) throw new Error("重畫以後點開的那條自己收起來了"); if (Math.abs(pane.scrollTop - at) > 2) throw new Error("重畫以後捲到的位置跳掉了：" + at + " 變 " + pane.scrollTop); }`;
@@ -85,6 +86,7 @@ const WAYS = [`const B = () => window.__board; await until(() => B() && !B().bus
 const STATES = [
   TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
   TABLE("ask", "旅客來問", `has(".sa-card button", /^好，請坐/)`, [SA], SA_ASK), TABLE("ask", "旅客來問說先不要", `has(".sa-card")`, SA_NO, SA_ASK), TABLE("ask", "旅客來問請他坐", `has(".seats-plate", /小雨/)`, SA_YES, SA_ASK), TABLE("asksolo", "只有我旅客來問", `has(".sa-card button", /^好，請坐/)`, [SA], SA_ASK),
+  TABLE("yield", "等旅客讓位", `has(".seats-rail button", /^不等了/) && has(".seats-rail", /阿茶打完這手就讓位/)`, [], YIELD),
   TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("big", "最擠", `has(".seats button", /停牌/)`, [], BIG), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
   HOLDEM("open", "還沒開桌", [], `has(".hd-felt button", /^坐下開桌/) && has(".hd-lv.on")`), HOLDEM("open", "自己打數字", [`await tap(".hd-buy", "帶多少的牌子");`], `has(".hd-type")`),
   HOLDEM("wait", "等人", [], `has(".hd-felt button", /邀人/) && has(".hd-clock", /再壹個人/)`), HOLDEM("wait", "邀人小視窗", [`await byText(".hd-felt button", /邀人/);`], `has(".cas-npcinv button", /邀他來打/)`), HOLDEM("join", "被邀請", [], `has(".hd-felt button", /^坐下$/)`),
@@ -98,6 +100,7 @@ const STATES = [
   HOLDEM("three", "三個人", [], `has("button", /^跟注/) && has(".at-lu", /阿福/) && has(".at-ru", /老K/)`, HD_ASK),
   HOLDEM("zero", "沒放籌碼就蓋牌", [], `has(".hd-result", /沒輸沒贏.*沒放籌碼/) && [...document.querySelectorAll(".hd-pots > span")].every(e => { const a = e.getBoundingClientRect(), b = e.closest(".seats-rail").getBoundingClientRect(); return a.left >= b.left && a.right <= b.right; }) && has(".hd-pots", /給阿福福$/)`, HD_ASK),
   HOLDEM("ask", "旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("ask", "旅客來問說先不要", SA_NO, `has(".sa-card")`, SA_ASK), HOLDEM("ask5", "五個人旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("askwait", "等人的時候旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("askplay", "打牌中旅客來問", [SA], `has(".sa-card button", /^好，請坐/) && has("button", /^蓋牌/)`, SA_ASK),
+  HOLDEM("yield", "等旅客讓位", [], `has(".seats-rail button", /^不等了/) && has(".seats-rail", /阿茶打完這手就讓位/)`, YIELD),
   HOLDEM("play", "回答晚到", [LATE], `has("button", /^坐下開桌/) && !has(".hd-result, .hd-board > *")`, HD_ASK),
   HOLDEM("nosend&stuck=1", "全下沒送出去", [`await byText("button", /^全下/); await byText("button", /^確定全下/);`], `has("button", /^確定全下/) && has(".hd-hint.warn", /沒送出去，再按壹次「確定全下」/)`, HD_ASK), HOLDEM("play&hang=act", "全下還在送", [`await byText("button", /^全下/); await byText("button", /^確定全下/); await until(() => has(".hd-hint", /還在送/), "還在送");`], `document.querySelector(".hd-felt .blackjack-acts .btn").disabled`, HD_ASK),
   HOLDEM("full", "按了加注", [`await byText("button", /^加注/);`], `has(".hd-slide input[type=range]") && has("button", /^加半池/)`), HOLDEM("full", "全下確認", [`await byText("button", /^全下/);`], `has("button", /^確定全下/)`), HOLDEM("play", "離桌確認", [`await byText("button", /^離桌/);`], `has("button", /^蓋牌離桌/)`),
