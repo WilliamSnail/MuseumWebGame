@@ -26,6 +26,14 @@ T("旅客 bond：50 位旅客都有稱號和送禮（11-22）；稱號太長、�
   expectErr(c => { get(c, id).bond.gift.love = ["贏了好開心"]; }, /輸贏賺賠/);
   expectErr(c => { delete get(c, id).bond.gift.first; }, /至少壹句/);
 });
+T("德州打牌時說的話（12-25）：可以不寫；寫了要 2～4 句、用「壹」、不破格式；about 的人、時候要認得", () => {
+  const tr = real.npcs.filter(n => n.kind === "visitor"), id = tr[0].id, other = tr[1].id, trace = real.npcs.find(n => n.kind === "trace").id;
+  const c = base(); get(c, id).casino.lines.allin = ["全下。", "推出去。"]; get(c, id).casino.about = [{ who: other, when: "allin", say: ["不要啦。"] }]; assert.deepStrictEqual(run(c).errors, []);
+  const bad = (f, re) => expectErr(x => f(get(x, id).casino), re), about = o => k => { k.about = [Object.assign({ who: other, when: "allin", say: ["不要啦。"] }, o)]; };
+  bad(k => { k.lines.allin = ["只有壹句"]; }, /2～4 句/); bad(k => { k.lines.raise = ["加一點", "再加"]; }, /用「壹」/); bad(k => { k.lines.shout = ["甲", "乙"]; }, /不認得「shout」/);
+  bad(k => { k.lines.call = ["跟，看看。", "我還在。"]; }, /不能寫「跟」/);
+  bad(about({ who: id }), /另外壹位/); bad(about({ who: trace }), /另外壹位/); bad(about({ when: "idle" }), /只能是 allin/); bad(about({ say: [] }), /1～4 句/); bad(about({ say: ["字".repeat(31)] }), /太長/);
+});
 T("數量和種類：委託人 20 位全搬進來、帳本 5 位角色都是劇情角色、旅客至少 8 位", () => {
   const k = x => real.npcs.filter(n => n.kind === x);
   assert.strictEqual(k("client").length, G.CLIENTS.length);

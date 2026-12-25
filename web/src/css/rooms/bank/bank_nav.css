@@ -93,6 +93,7 @@
    併頁那條不再多包一層框（以前框＋底槽＋鈕疊到 56px） */
 .screen.onescreen-room.bank-onescreen > .room-head .btn, .screen.onescreen-room.bank-onescreen > .room-head .btn.rn-pill { box-sizing: border-box; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
 .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { box-sizing: border-box; height: 44px; margin: 0; padding: 1px; flex-wrap: nowrap; }
+.screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) .bank-lead-sw { padding: 0; border: 0; background: none; } /* 框只留外面那壹條：裡面這層再有粗框和內距，就比旁邊的鈕高 8px，上下凸出來（12-25） */
 .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { box-sizing: border-box; height: 40px; min-height: 40px; }
 .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { box-sizing: border-box; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; }
 .bank-pagehead { padding: 0; border: 0; background: none; }
@@ -111,8 +112,8 @@
 @media (max-width: 760px) and (orientation: portrait) {
   .screen.onescreen-room.bank-onescreen > .bank-tabs { height: 32px; overflow: visible; }
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { position: relative; height: 32px; min-height: 32px; border-radius: 7px; }
-  .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { height: 32px; }
-  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { position: relative; height: 28px; min-height: 28px; padding: 0 9px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) { height: 34px; }
+  .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { position: relative; height: 28px; min-height: 28px; padding: 0 9px; } .screen.onescreen-room.bank-onescreen > .bank-lead-bar:not(.on) .bank-lead-side { height: 30px; min-height: 30px; } /* 跟旁邊的鈕一樣 34 高 */
   .screen.onescreen-room.bank-onescreen > .room-head .btn, .screen.onescreen-room.bank-onescreen > .room-head .btn.rn-pill { position: relative; height: 34px; min-height: 34px; }
   .screen.onescreen-room.bank-onescreen .bank-pageseg { height: 36px; }
   .screen.onescreen-room.bank-onescreen .bank-pageseg-b { position: relative; height: 32px; min-height: 32px; }
@@ -215,7 +216,9 @@
   .screen.onescreen-room.bank-onescreen > .bank-lead-bar .bank-lead-side { height: 30px; min-height: 30px; }
   .screen.onescreen-room.bank-onescreen > .bank-tabs .bank-tabbtn { height: 36px; min-height: 36px; }
   .bank-pageseg { height: 36px; } .bank-pageseg-b { height: 32px; min-height: 32px; } .bank-pagehead-t { line-height: 36px; }
+  .screen.onescreen-room.bank-onescreen > .room-head h1::before { width: 34px; height: 34px; } /* 標誌跟同一排的鈕一樣高 */
 }
+@media (min-width: 1181px) and (min-height: 501px) { .screen.onescreen-room.bank-onescreen > .room-head h1 { display: flex; align-items: center; } } /* 行名和「淨值」小牌對同一條中線 */
 
 /* 基金：收起來的小字（頁面本身在 bank_fundpage.css） */
 .bank-fc-more > summary { min-height: 28px; line-height: 28px; font-size: var(--type-small, .75rem); color: #A9B4C8; cursor: pointer; }
@@ -307,10 +310,9 @@
 
 /* 手機直拿照參考圖（翊文 12-10 第二張截圖）：一塊深藍標題區（行名、人數；錢包／基金、規則、理專；六個頁籤）。
    12-11 翊文：「銀行頂部可以就這樣顯示就好了嗎，不用選單那列」：最上面的導覽列不顯示，選單、聲音（設定裡）走底下那排的「選單」。
-   那幾條寫在 css/rooms/lobby.css（只在有底部分頁列的時候拿掉） */
+   那幾條寫在 css/rooms/lobby.css（只在有底部分頁列的時候拿掉）。任務條放哪裡：css/core/status_bar_phone.css */
 @media (max-width: 760px) and (orientation: portrait) {
   body[data-screen="bank"] #room { padding-top: 0; }
-  body[data-screen="bank"] .rtk { top: auto; bottom: calc(var(--status-real, var(--status-h)) + 6px); right: 6px; }
   .screen.onescreen-room.bank-onescreen, .screen.onescreen-room.bank-onescreen.bank-lead { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto; row-gap: 6px; }
   .screen.onescreen-room.bank-onescreen::before { content: ""; display: block; grid-column: 1 / -1; grid-row: 1 / 4; margin: -10px -16px -4px; background: linear-gradient(180deg, #1B283C, #121C2B); border-bottom: 1px solid #8C764D; }
   .screen.onescreen-room.bank-onescreen > .room-head { display: contents; }

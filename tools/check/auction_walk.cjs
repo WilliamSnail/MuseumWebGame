@@ -47,7 +47,7 @@ async function auctionWalk(set, check, log = console.log) {
   check("喊價：開著拍賣頁的人聽得到有變", (await liveAt()) > l0); check("喊價：回覆沒有別人的 uid", !J(both).includes(A.uid) && !J(both).includes(B.uid));
   const s1 = await seeLot(lose, fresh); check(`喊價：另一個看得到現在最高 ${s1.top}、下一口 ${s1.next}`, s1.pub === true && s1.top === reserve && s1.mineTop === false && !!s1.topName && s1.next === reserve * 1.05 && s1.cries.length === 1);
   const over = await bid(lose, fresh, s1.next); check("喊價：加一口，換他最高", over.ok === true); if (!over.ok) { log("　　" + over.reason); return; }
-  check("喊價：被超過的馬上退錢、收到信", (await chips(win)) === w1 && (await mails(win, /有人出更高價.*珍藏的一幅/)) === 1); check("喊價：自己最高不能再加", (await bid(lose, fresh, 9900000)).ok === false);
+  check("喊價：被超過的馬上退錢、收到信", (await chips(win)) === w1 && (await mails(win, /有人出更高價.*珍藏的一幅/)) === 1); check("快收標：壹小時內有人來看拍賣，喊過的那位收到壹封提醒（後來再看不會再寄）；還沒喊過的沒有", (await mails(win, /快收標了.*珍藏的一幅/)) === 1 && (await mails(lose, /快收標了.*珍藏的一幅/)) === 0 && (await data("casinoAuction/main")).open.find(q => q.id === lid(fresh)).soonTold === true); check("喊價：自己最高不能再加", (await bid(lose, fresh, 9900000)).ok === false);
   // 三、最後幾分鐘有人喊：收標延後
   const e0 = (await seeLot(A, ext)).closeAt, ex = await bid(A, ext, reserve), e1 = await seeLot(A, ext); check(`延後：剩兩分鐘時喊，收標晚了 ${((e1.closeAt - e0) / 60000).toFixed(1)} 分鐘`, ex.ok === true && e1.closeAt > e0 + 60000 && e1.late === true && e1.lastAt === late + HOUR); if (e1.lastAt !== late + HOUR) log("　　" + J({ ok: ex.ok, reason: ex.reason, e0, late, closeAt: e1.closeAt, isLate: e1.late, lastAt: e1.lastAt }));
   check("拍賣：還沒收標，錢的總數沒變", (await total()) === t0);
@@ -57,7 +57,7 @@ async function auctionWalk(set, check, log = console.log) {
   const p1 = (done(old)[0] || {}).price, p2 = (done(fresh)[0] || {}).price; check(`收標：舊場乙付第二高的價（${p1}）`, p1 >= 7000000 && p1 < 9000000); check(`收標：公開喊價付自己喊的價（${p2}）`, p2 === s1.next); // 剛好有旅客出價的話，舊場會比 700 萬高一點
   const paid = u => (u === B ? p1 : 0) + (u === lose ? p2 : 0) + (u === A ? reserve : 0); check("收標：甲、乙的錢剛好少了該付的（甲還鎖著會延後的那場）", (await chips(A)) === a0 - paid(A) && (await chips(B)) === b0 - paid(B));
   check("收標：舊場的畫在乙手上，甲沒有", (await has(B, old)) && !(await has(A, old))); check("收標：公開喊價的畫在最後最高的人手上", (await has(lose, fresh)) && !(await has(win, fresh)));
-  const n = [await mails(A, /收標.*舊場/), await mails(B, /收標.*舊場/), await mails(lose, /收標.*珍藏的一幅/), await mails(win, /收標.*珍藏的一幅/)]; check(`收標：信（舊場兩人各一封；公開喊價只寄得標的）${n.join("、")}`, n.join() === "1,1,1,0");
+  const n = [await mails(A, /收標.*舊場/), await mails(B, /收標.*舊場/), await mails(lose, /(?<!快)收標.*珍藏的一幅/), await mails(win, /(?<!快)收標.*珍藏的一幅/)]; /* 不算「快收標了」那封提醒 */ const { casAucIsMail } = await import(require("url").pathToFileURL(require("path").resolve(__dirname, "../../functions/shared/casino/auction.js")).href), got = [].concat(...await Promise.all([A, B].map(u => list(`mail/${u.uid}/items`)))).filter(m => m.from === "拍賣行"); check(`拍賣行寄的 ${got.length} 封信，信箱都認得（有「去看拍賣」的鈕）`, got.length > 3 && got.every(m => casAucIsMail(m.id))); check(`收標：信（舊場兩人各一封；公開喊價只寄得標的）${n.join("、")}`, n.join() === "1,1,1,0");
   const t1 = await total(); check(`拍賣：錢的總數沒變（差 ${t1 - t0}）`, t1 === t0); check("拍賣：收標以後不能再喊", (await bid(A, fresh, 9900000)).ok === false);
 }
 
@@ -154,7 +154,7 @@ async function reopenWalk(set, check) {
 // 會核對名冊的時候，一幅畫從頭走到尾：丙買架上的 → 拿去拍沒人喊、流標 → 再拍一次乙買走 → 乙拿去拍又取消 → 乙賣回館方。每一步都看錢、畫、名冊
 // 跑完名冊留在「會核對」的樣子，後面走畫面的也是這樣量
 async function bookWalk(set, check, log = console.log) {
-  const path = require("path"), { pathToFileURL } = require("url"), { NUM } = await import(pathToFileURL(path.resolve(__dirname, "../../functions/shared/core/config.js")).href), { data, save, A, B, art, total, chips, has } = await kit(set), C = await lib.asUser(set, "丙"), day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), N = "會核對名冊：";
+  const path = require("path"), { pathToFileURL } = require("url"), { NUM } = await import(pathToFileURL(path.resolve(__dirname, "../../functions/shared/core/config.js")).href), { list: rows, data, save, A, B, art, total, chips, has } = await kit(set), C = await lib.asUser(set, "丙"), day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), N = "會核對名冊：";
   const book = async () => Object.assign({ v: 1, works: {} }, await data("casinoArtBook/main")), who = async id => J(Object.keys(((await book()).works[id] || {}).own || {})), auc = async () => Object.assign({ v: 1, seq: 0, open: [], done: [] }, await data("casinoAuction/main"));
   const works = async () => (await art(C, { act: "catalog" })).works || [], copies = async id => (((await data("casinoHouse/main")).art || {}).own || {})[id] || 0, mine = async (u, id) => (((await art(u, { act: "quote" })).art || {}).mine || []).find(q => q.id === id) || {};
   await works(); check(N + "放好", (await save("casinoArtBook/main", Object.assign(await book(), { filled: true }))) && (await save("casinoAuction/main", Object.assign(await auc(), { open: [], offerDay: day })))); // offerDay：今天的旅客和再開一場都看過了，不會插進來
@@ -172,8 +172,9 @@ async function bookWalk(set, check, log = console.log) {
   const l1 = await list(C, "丙拿去拍"); if (!l1) return; const e1 = await over(l1);
   check(N + "沒人喊就流標，畫還是丙的、解鎖了，錢沒動", e1.length === 1 && e1[0].price === null && (await has(C, id)) && !(await mine(C, id)).lock && (await who(id)) === J([C.uid]) && (await chips(C)) === c1);
   // 四、再拍一次，乙喊、收標
+  const news = async () => (await rows(`mail/${C.uid}/items`)).filter(m => /你的畫有人喊價/.test(m.title || "")).length, m0 = await news();
   const l2 = await list(C, "流標以後可以再拍"); if (!l2) return; const b0 = await chips(B), g0 = (await data("casinoHouse/main")).budget || 0, next = (((await art(B, { act: "auctions" })).auctions || {}).open || []).find(q => q.id === l2.id).next, y = await art(B, { act: "bid", id: l2.id, amt: next, pub: true });
-  check(N + `乙喊 ${next}，錢鎖著` + (y.ok ? "" : "：" + y.reason), y.ok === true && (await chips(B)) === b0 - next); if (!y.ok) return;
+  check(N + `乙喊 ${next}，錢鎖著` + (y.ok ? "" : "：" + y.reason), y.ok === true && (await chips(B)) === b0 - next); if (!y.ok) return; check(N + "賣家丙收到信：自己的畫有人喊價；回給乙的沒有丙的 uid", (await news()) === m0 + 1 && !J(y).includes(C.uid));
   const e2 = await over(l2), fee = Math.floor(next * NUM.auction.feePct / 100), g1 = (await data("casinoHouse/main")).budget || 0;
   check(N + `收一次，乙付自己喊的，丙拿到扣掉手續費的，手續費 ${fee} 進博物館資金`, e2.length === 1 && e2[0].price === next && (await chips(B)) === b0 - next && (await chips(C)) === c1 + next - fee && g1 === g0 + fee);
   check(N + "畫和名冊都換成乙，全館還是一份", (await has(B, id)) && !(await has(C, id)) && (await who(id)) === J([B.uid]) && (await copies(id)) === 1); await same("收標以後");

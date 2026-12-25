@@ -3,6 +3,7 @@
 //     [--scene r-1a,b3-long | all | home]  不寫＝B1 那一場；all＝常設場景（shared/cellar/scene_pool.js）全部；home＝木箱頁現在列的每個地方（今天的、小房間、試煉、直接探索），真的從木箱頁點進去。跑壞的最後列出來、回傳 1
 // 沒有怪物的小房間：走到那樣東西旁邊按「看看」，卡片選一項、看結果、按「回到地面」。push、find、talk 在這裡是選第一、二、三項。
 // 每場印出：按了幾下、哪個動作按幾次、卡住幾次、回合、輸贏、理智、血。兩個人以上的用 crate_party.cjs。
+// 它是照固定順序的貪心走法：高台、缺角多的場景常打不過。打不過不代表場景壞了，難度看 tools/content/scene/scene_play.cjs。
 const fs = require("fs"), path = require("path"), os = require("os");
 const { open, sleep, roomCard } = require("./crate_check.cjs");
 const heavy = require("../dev/heavy.cjs"); heavy.low(); heavy.waitTurn("地下自動玩家"); // 低優先、跟別的大量計算排隊
@@ -21,8 +22,12 @@ const get=id=>S().units.find(u=>u.id===id&&!u.gone);
 const main=()=>R.bdMain(S()),boss=()=>main().find(f=>!f.gone&&!f.quiet)||main().find(f=>!f.gone)||main()[0];
 const cards=()=>[...document.querySelectorAll('.crate-mate')];
 const select=async id=>{const ids=R.bdUs(S()).map(u=>u.id);const c=cards()[ids.indexOf(id)];if(c)await click(c)};
-const walk=async(id,score)=>{const u=get(id);if(!u||over())return;if(S().mode==='turn'&&u.moved)return;const D=R.bdDanger(S()),cells=R.bdReach(S(),u).concat([{x:u.x,y:u.y,c:0}]);
- const best=cells.map(q=>[score(q)+D.filter(d=>d.x===q.x&&d.y===q.y).reduce((a,d)=>a+(d.n==null?2:d.n+d.san),0)*(id==='you'?30:6)+q.c*.05,q]).sort((a,b)=>a[0]-b[0])[0][1];
+// 拿著牠缺的東西要送回去：只比直線距離，遇到高台、缺角會在同一邊來回。改比「再走幾步到得了」。
+const turnsTo=(u,q,score)=>{let front=[q];const seen=new Set([q.x+','+q.y]);for(let k=0;k<5;k++){if(front.some(c=>score(c)===0))return k;const next=[];for(const c of front)for(const r of R.bdReach(S(),Object.assign({},u,{x:c.x,y:c.y}))){const key=r.x+','+r.y;if(!seen.has(key)){seen.add(key);next.push(r)}}front=next}return 5};
+const walk=async(id,score,far)=>{const u=get(id);if(!u||over())return;if(S().mode==='turn'&&u.moved)return;const D=R.bdDanger(S()),cells=R.bdReach(S(),u).concat([{x:u.x,y:u.y,c:0}]);
+ // 高的怪物立在前面，後面那格點下去點到的是牠、走不過去：跟真人一樣換別格
+ const clickable=q=>{if(q.x===u.x&&q.y===u.y||!B().view.pick)return true;const [cx,cy]=B().view.at(q.x,q.y,0),p=B().view.pick(cx,cy);return !(p&&p.unit)};
+ const best=cells.filter(clickable).map(q=>[score(q)+(far?turnsTo(u,q,score)*100:0)+D.filter(d=>d.x===q.x&&d.y===q.y).reduce((a,d)=>a+(d.n==null?2:d.n+d.san),0)*(id==='you'?30:6)+q.c*.05,q]).sort((a,b)=>a[0]-b[0])[0][1];
  if(best.x===u.x&&best.y===u.y)return;B().tap(best.x,best.y);st.clicks++;await w(150);await idle();const n=get(id);if(n&&(n.x!==best.x||n.y!==best.y))st.walkFail++};
 const press=async k=>{const b=document.querySelector('.crate-acts button.k-'+k+':not(.no)');if(!b||over())return false;st.acts[k]=(st.acts[k]||0)+1;await click(b);return true};
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -34,13 +39,13 @@ for(let i=0;i<60&&!over();i++){
  for(const id of R.bdUs(S()).map(u=>u.id)){if(over())break;let u=get(id);if(!u||u.down)continue;await select(id);const b=boss();if(!b||b.quiet)break;
   let target=b,want=1;
   if(way==='push'&&id==='you'){want=3}
-  if(way==='find'&&tag){const holder=tag&&tag.held;if(!holder){if(id==='p1'){target=tag;want=0}else{want=3}}else if(holder!==id){want=crates.length&&id!=='you'?1:3;if(crates[0]&&id!=='you')target=crates[0]}}
+  if(way==='find'&&tag){const holder=tag&&tag.held;if(!holder){if(id==='p1'){target=tag;want=0}else{want=3}}else if(holder!==id){want=id!=='you'?1:3;if(crates[0]&&id!=='you')target=crates[0]}}
   if(way==='talk'){if(id==='you'){want=b.known?2:3}else if(crates[0]){target=crates[0]}else want=2}
-  await walk(id,q=>Math.abs(dist(q,target)-want)*10);u=get(id);if(!u||over())continue;
+  await walk(id,q=>Math.abs(dist(q,target)-want)*10,way==='find'&&tag&&tag.held===id);u=get(id);if(!u||over())continue;
   await press('help');
   if(way==='find'&&tag&&tag.held===id){await press('use')}
   if(way==='talk'){if(id==='you'){if(!b.known){R.bdMain(S()).length&&await press('look')}else await press('talk')}else{await press('calm')}}
-  if(id!=='you'&&!(way==='find'&&tag&&tag.held===id)){if(way==='push'){if(!await press('big'))await press('push')}else if(crates.length)await press('push')}
+  if(id!=='you'&&!(way==='find'&&tag&&tag.held===id)){if(way==='push'){if(!await press('big'))await press('push')}else if(crates.length)await press('push');else if(way==='find'){if(!await press('push'))await press('calm')}}
   await press('cheer');if(way==='push')await press('shove');
  }
  if(over())break;
@@ -69,6 +74,7 @@ const HOME = "!!window.__crate && !__crate.busy && !document.querySelector('.cra
       }
       if (!r || r.err || !r.over) bad.push(`${tag}：${(r && r.err) || "走了 60 步還沒結束"}`); else if (B.errs.length) bad.push(`${tag}：${B.errs[0].slice(0, 120)}`);
       console.log(tag, `${W}x${H}`, flat || "3d", JSON.stringify(r), B.errs.length ? "錯誤:" + B.errs[0].slice(0, 200) : "");
+      if (r && r.over && r.over !== "win") console.log("　沒打過：這支是貪心走法，不代表場景壞了（難度看 scene_play.cjs）");
     } catch (e) { bad.push(`${tag}：${e.message.slice(0, 120)}`); console.log(tag, "壞了", e.message.slice(0, 300)); }
     finally { if (B) B.close(); await sleep(500); }
   }

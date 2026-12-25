@@ -41,6 +41,18 @@ T("名單上的常客：都有展廳留言、每天換壹句、連續 6 天不�
   const o = G.NPC_ROSTER.find(n => !n.talk && n.arc.length), d = o.arc[0].from;
   assert.strictEqual(G.npcStoryLine(o.id, d, null).text, o.arc[0].text);
 });
+T("三位常客大多晚上 7 點以後才到，大約七天有一天下午就來；不超過清晨 5 點、待的時間沒被切掉", G => {
+  for (const id of ["v-wei", "v-bin", "v-jie"]) {
+    let late = 0; const days = 300;
+    for (let i = 0; i < days; i++) {
+      const v = G.npcVisitsToday(add("2026-12-28", i), "祕密", NPCS, null).filter(x => x.id === id), first = v[0].start;
+      assert.ok(first >= 480 && v[v.length - 1].end <= 1440, id + " " + first);
+      assert.ok(v.every(x => x.end > x.start));
+      if (first >= 840) late++; else assert.ok(first <= 810, id + " 下午場 " + first);
+    }
+    assert.ok(late / days > 0.78 && late / days < 0.93, id + " 晚上到的比例 " + (late / days).toFixed(2));
+  }
+});
 T("名單上的三位常客：每天都在，展廳去得到，一天平均 5～8 小時", G => {
   for (const id of ["v-wei", "v-bin", "v-jie"]) { let sum = 0; for (let i = 0; i < 60; i++) { const v = G.npcVisitsToday(add("2026-12-25", i), "祕密", NPCS, null).filter(x => x.id === id); assert.ok(v.some(x => x.place === "hall"), id); sum += v.reduce((s, x) => s + x.end - x.start, 0); } const h = sum / 3600; assert.ok(h >= 5 && h <= 8, id + " " + h.toFixed(1)); console.log("  ", id, h.toFixed(1), "小時"); }
 });

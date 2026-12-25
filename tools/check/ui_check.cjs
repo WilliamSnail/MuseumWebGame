@@ -28,6 +28,7 @@ const SCREENS = [
   { id: "origin:weekly", name: "圖書館・書櫃的每週" }, // 11-29：第 8 本被擠到下壹層、手機名牌壓書背，都在這頁
   { id: "origin:map", name: "圖書館・館外地圖" }, // 12-22 重畫
   { id: "origin:map:miss", has: "不是這裡", name: "圖書館・館外地圖，找哪裡變了點錯一個" }, // 12-24
+  { id: "origin:map:who", has: "平常在這裡的人", name: "圖書館・館外地圖，點開館看誰在這裡（人最多）" }, // 12-25
   { id: "workshop", name: "手作坊" },
   { id: "hats:news", name: "帽子打開那天的說明卡" }, { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
   { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
@@ -315,7 +316,7 @@ async function inspect(B, base, scr, size, opts) {
   await B.send("Emulation.setDeviceMetricsOverride", { width: sz.w, height: sz.h, deviceScaleFactor: sz.dpr, mobile: sz.mobile });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: sz.mobile, maxTouchPoints: sz.mobile ? 5 : 0 });
   await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
-  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}` });
+  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}&taskbar${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}` });
   await sleep(opts.wait);
   if (!await waitDrawn(B)) throw new Error("畫面沒有開，還停在開場");
   await B.evaluate("document.body.classList.add('orient-skip')");

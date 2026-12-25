@@ -23,23 +23,44 @@ const TABLE = (mode, as, cond) => ({ id: "casino", q: "mock&table=" + mode, as: 
 
 const HOLDEM = (mode, as, js, cond) => ({ id: "casino:德州", q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
+// 六個人坐滿、別人都在說話：泡泡不能蓋到公共牌、底池、按鈕、名牌、自己的牌，也不能互相蓋住（12-25）
+const TALK = `const box = e => e.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2, bubs = [...document.querySelectorAll(".seats-bub")], felt = box(document.querySelector(".hd-felt"));
+  for (const [q, name] of [[".hd-board > *", "公共牌"], [".hd-pot > span", "底池"], [".hd-felt .seats-rail button", "按鈕"], [".hd-felt .at-me .hd-row", "自己的牌"], [".hd-felt .seats-plate", "名牌"], [".seats-bub", "別的泡泡"]]) for (const x of document.querySelectorAll(q)) for (const b of bubs) if (b !== x && hit(box(b), box(x))) throw new Error("「" + b.textContent + "」蓋到" + name);
+  for (const b of bubs) { const r = box(b); if (r.left < felt.left - 2 || r.right > felt.right + 2 || r.left < 0 || r.right > innerWidth) throw new Error("「" + b.textContent + "」超出桌子"); }`;
+
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const OPEN = p => `(await import("/src/core/ui_core.js")).PANELS.${p}();`; // 選單裡的那幾張：直接打開
 const MODAL = (re, what) => ok(`has(".mini-layer, [aria-modal=true], .nb-layer", ${re})`, what);
 const FUND = [`await byText("button", /佩佩館藏成長基金/);`, `await type(".bk-in, input[inputmode=numeric]", 1000000);`];
 
+// 銀行最上面那排：錢包切換、摘要、人數、規則、理專、回大廳要一樣高、同一條中線；切到基金帳戶也一樣，整排不能往下跳（翊文 12-25：「高度稍微沒有對齊的很好」）
+const LEVEL = `{ const box = q => [...document.querySelectorAll(".bank-onescreen " + q)].map(x => [q, x.getBoundingClientRect()]).filter(x => x[1].width > 4), mid = r => (r.top + r.bottom) / 2;
+  const level = who => { const pill = box(".rn-pill")[0][1], all = [".bank-lead-bar", ".bank-lead-sw", ".bank-lead-sum", ".rn-pill", ".head-tools > *", ".rh-back"].flatMap(box);
+    const bad = all.filter(([q, r]) => r.height > pill.height + 1 || (q !== ".bank-lead-sw" && r.height < pill.height - 1) || all.some(([, o]) => Math.abs(mid(o) - mid(r)) > 1 && Math.abs(mid(o) - mid(r)) < 17)).map(([q, r]) => q + " 高 " + r.height.toFixed(1) + "、中線 " + mid(r).toFixed(1));
+    if (bad.length) throw new Error(who + "：最上排沒有對齊（要 " + pill.height + " 高）：" + bad.join("；")); return pill.top; };
+  await until(() => box(".bank-lead-bar").length && box(".rn-pill").length, "錢包切換和人數"); const was = level("我的錢包");
+  await byText(".bank-lead-side", /基金/, "基金帳戶"); await until(() => box(".bank-lead-bar.on").length, "切到基金帳戶"); await Z(400); const now = level("基金帳戶");
+  if (innerWidth > 1080 && Math.abs(now - was) > 1) throw new Error("切到基金帳戶，最上排跳了 " + (now - was).toFixed(1)); await byText(".bank-lead-side", /錢包/, "我的錢包"); await until(() => !box(".bank-lead-bar.on").length, "切回我的錢包");
+  const nav = box(".bank-tabs")[0][1], body = box(".onescreen-main")[0][1]; if (innerWidth > 760 && innerHeight > 500 && nav.right > body.left + 1) throw new Error("電腦版的選單（首頁、金流、股票）要在左邊，不能跑到上面"); }`; // 翊文 12-25：「電腦版左邊選首頁、金流等等的可以保留回來」
+
 // 展廳：點壹座以後多壹列、打開篩選多兩排，都不能蓋到名牌、擠小佩佩（12-24）
 const hallGrow = (id, named) => [
   { id, as: id + "+點壹座", fresh: true, ...(named ? { named } : {}), js: run(`await tap(".xh-p.full", "有東西的展台");`, ok(`has(".xh-pick:not([hidden])") || has(".mini-layer")`, "換壹件、拿下來的列")) },
   { id, as: id + "+篩選", ...(named ? { named } : {}), js: run(`const tall = () => Math.min(...[...document.querySelectorAll(".xh-p.full .xh-a")].map(e => e.getBoundingClientRect().height));`, `await until(() => has(".xh-p.full .xh-a"), "展台上的佩佩"); const was = tall();`, `await tap(".xh-sift", "篩選");`, ok(`has(".xh-shelf.more .strip-filter")`, "篩選打開"), `await Z(500); if (tall() < was * .8) throw new Error("打開篩選以後，佩佩被擠小了：" + Math.round(was) + " → " + Math.round(tall()));`) },
 ];
+// 地下的「三種過法」：真的走，不塞狀態。step 走壹步（離牠最近的地方；true 只走你），toTurn 走到牠發現你，wide 右邊有沒有直列的清單
+const WAYS_ON = "改到地下最上面那排、第壹次的教學、紙條時點名量";
+const WAYS = [`const B = () => window.__board; await until(() => B() && !B().busy, "棋盤");`, `const open = () => has(".crate-say.ways:not([hidden])"), wide = () => innerWidth >= 900 && innerHeight > 630, idle = () => until(() => !B().busy, "演完");`,
+  `const step = async only => { const s = B().s, f = s.units.find(u => u.side === "foe" && !u.gone), us = s.units.filter(u => u.side === "us" && !u.gone && !u.moved), at = () => JSON.stringify(B().s.units.map(u => [u.x, u.y])), was = at(); const d = (x, y) => Math.abs(x - f.x) + Math.abs(y - f.y), cells = s.map.flatMap((r, y) => [...r].map((_, x) => [x, y])).sort((p, q) => d(...p) - d(...q)); for (const u of only || s.mode === "walk" ? us.filter(u => u.kind === "you") : us) for (const [x, y] of cells) { if (x === u.x && y === u.y) continue; await B().act(u.id, { k: "walk", x, y }); await idle(); if (at() !== was) return true; } return false; };`,
+  `const again = async () => { const old = B(), C = await import("/src/core/ui_core.js"), D = await import("/src/core/ui_dom.js"); D.UI.crateShow = "board"; C.go("crate", {}, { action: false }); await until(() => B() && B() !== old && !B().busy, "重新進場"); }; const toTurn = async () => { for (let i = 0; i < 6 && B().s.mode === "walk"; i++) if (!await step()) break; };`];
 const STATES = [
   TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
   TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
   HOLDEM("open", "還沒開桌", [], `has(".hd-felt button", /^坐下開桌/) && has(".hd-lv.on")`), HOLDEM("open", "自己打數字", [`await tap(".hd-buy", "帶多少的牌子");`], `has(".hd-type")`),
   HOLDEM("wait", "等人", [], `has(".hd-felt button", /邀人/) && has(".hd-clock", /再壹個人/)`), HOLDEM("wait", "邀人小視窗", [`await byText(".hd-felt button", /邀人/);`], `has(".cas-npcinv button", /邀他來打/)`), HOLDEM("join", "被邀請", [], `has(".hd-felt button", /^坐下$/)`),
   HOLDEM("play", "輪到我", [], `has("button", /^蓋牌/) && has("button", /^加注/)`), HOLDEM("full", "坐滿", [], `has("button", /^全下/) && has(".hd-felt", /阿咪/)`), HOLDEM("other", "別人的回合", [], `has(".hd-clock", /老K/) && !has("button", /^蓋牌/)`), HOLDEM("over", "攤牌", [], `has(".hd-result", /三條/)`),
+  HOLDEM("talk", "旅客都在說話", [`await until(() => document.querySelectorAll(".seats-bub").length >= 5, "五個泡泡");`, TALK], `has(".seats-bub")`), HOLDEM("talk1", "壹位旅客說話", [`await until(() => document.querySelectorAll(".seats-bub").length === 1, "壹個泡泡");`, TALK], `has(".seats-bub")`), HOLDEM("overtalk", "攤牌後說話", [`await until(() => has(".seats-bub"), "贏的人說話");`], `has(".hd-result") && has(".seats-bub")`),
   HOLDEM("full", "按了加注", [`await byText("button", /^加注/);`], `has(".hd-slide input[type=range]") && has("button", /^半池/)`), HOLDEM("full", "全下確認", [`await byText("button", /^全下/);`], `has("button", /^確定全下/)`), HOLDEM("play", "離桌確認", [`await byText("button", /^離桌/);`], `has("button", /^蓋牌離桌/)`),
   { id: "casino", q: "mock&table=play&hang=join", as: "casino:同桌+正在入座", js: run(`await byText("button", /開壹桌/);`, ok(`has(".nb-table .cas-wait-mark")`, "大標誌")) },
   { id: "casino", q: PLAY, as: "casino:21點+輪到我", js: run(...DEAL, MINE) },
@@ -62,7 +83,7 @@ const STATES = [
   // ---------- 銀行：確認窗、掛單、申購 ----------
   { id: "bank:股票", q: "mock", as: "bank:股票+買進確認", js: run(`await type(".bank-sv-n", 10);`, `await byText("button", /^▲ 買進/);`, MODAL("/確認買進/", "買進確認窗")) },
   { id: "bank:股票:sell", q: "mock", as: "bank:股票+賣出確認", js: run(`await byText("button", /^賣出 [0-9,.]+ 股$/);`, MODAL("/確認賣出/", "賣出確認窗")) },
-  { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
+  { id: "bank:股票", q: "mock", as: "bank:股票+掛單", js: run(LEVEL, TAB("/^掛單/"), ok(`has("button", /^限價買/)`, "掛單的表單")) },
   { id: "bank:股票", q: "mock", as: "bank:股票+槓桿", js: run(TAB("/^槓桿/"), ok(`has(".bank-segs.side .bank-seg")`, "做多、放空")), show: ".bk-ticket > .bk-go" },
   // 1920 寬時右邊前三塊被撐到跟圖壹樣高，送出鈕掉到畫面外（12-24）：切換鈕那排不能超過 60px
   { id: "bank:股票:us", q: "mock", as: "bank:股票+美股下單", js: run(ok(`has(".bk-ticket > .bk-go", /^買進/)`, "美股的下單框"), `const s = document.querySelector(".bank-segs.kind.bk-kinds"), t = s ? s.getBoundingClientRect().height : 0; if (t > 60) throw new Error("現股、槓桿、掛單那排被撐開：" + Math.round(t) + "px");`), show: ".bk-ticket > .bk-go" },
@@ -80,6 +101,12 @@ const STATES = [
   { id: "lobby", q: "mock", as: "lobby+邀請卡", js: run(`const u = await import("/src/panels/ui_party.js"); u.inviteCard({ t: "invited", iid: "mock-inv", kind: "board", from: { id: "u-fu", nick: "阿福" }, expires: Date.now() + 90000 });`, ok(`has(".inv-card", /阿福/)`, "邀請卡"), `document.querySelector(".inv-card").setAttribute("data-only", "1");`) },
   // ---------- 地下 ----------
   { id: "crate:board", as: "crate:board+帽盒", js: run(`await until(() => window.__board && !window.__board.busy, "棋盤");`, `document.querySelector(".crate-hatb").click();`, `await Z(500);`, `document.querySelector(".crate-hats .crate-bagone").click();`, ok(`has(".crate-hats .on")`, "帽盒")) },
+  { id: "crate:board", as: "crate:board+第壹次的過法", named: WAYS_ON, js: run(...WAYS, `localStorage.removeItem("pm4_crate_tips"); await again(); await toTurn();`, `if (wide()) { if (open() || has(".crate-waysb")) throw new Error("右邊有清單，還放了鈕或紙條"); return; }`, `if (!open()) throw new Error("輪到你了，過法的紙條沒有自己打開：" + B().s.mode);`,
+    `{ const y = B().s.units.find(u => u.kind === "you"), p = B().view.at(y.x, y.y), r = document.querySelector(".crate-say").getBoundingClientRect(); if (p[0] > r.left && p[0] < r.right && p[1] > r.top && p[1] < r.bottom) throw new Error("紙條蓋住你站的地方"); }`, `await step(); if (open()) throw new Error("走了壹步，紙條沒有收");`,
+    `await again();`, `await toTurn(); await Z(500); if (B().s.mode !== "turn" || open()) throw new Error("第二場又自己打開了");`, `document.querySelector(".crate-waysb").click();`, ok("open()", "按鈕再打開")) },
+  { id: "crate:board", as: "crate:board+走不通的過法", named: WAYS_ON, js: run(...WAYS, `await toTurn();`, `const you = () => B().s.units.find(u => u.kind === "you"), foe = () => B().s.units.find(u => u.side === "foe" && !u.gone), near = () => Math.abs(you().x - foe().x) + Math.abs(you().y - foe().y) === 1;`,
+    `const talk = () => B().s.ways.find(w => w.kind === "talk"); for (let n = 0; n < 6 && !talk().shut && !B().s.over && !B().s.settled; n++) { if (!near()) { for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (near()) break; await B().act(you().id, { k: "walk", x: foe().x + x, y: foe().y + y }); await idle(); } if (!near()) await step(true); } if (near()) { if (!foe().known) await B().act(you().id, { k: "look", to: foe().id }); else { for (let r = 0; r < 60; r++) { const c = B().trial(you().id, { k: "talk", to: foe().id }, r); if (c.over || c.settled || (c.units.find(u => u.id === foe().id).heard || 0) !== (foe().heard || 0)) continue; const n = JSON.parse(JSON.stringify(B().s)); n.rng = (n.rng + r) | 0; B().s = n; break; } /* 先在副本上試，挑壹個會說不通的，再真的說 */ const roll = B().act(you().id, { k: "talk", to: foe().id }); for (let q = 0; q < 40 && B().busy; q++) { document.querySelector(".crate-stage").dispatchEvent(new Event("pointerdown")); await Z(200); } await roll; } await idle(); } if (talk().shut) break; await B().endTurn(); await B().endTurn(); await idle(); }`,
+    `if (!talk().shut) throw new Error("走了六回合，說話那條還沒有走不通：" + JSON.stringify([B().s.round, B().s.mode, foe() && foe().known, near()]));`, `if (wide()) return; if (!open()) document.querySelector(".crate-waysb").click();`, ok(`open() && has(".crate-say.ways .crate-knowr.shut") && !has(".crate-res")`, "走不通的那條變淡")) },
   { id: "crate:board", as: "crate:board+結果卡", js: run(`const B = await until(() => window.__board && !window.__board.busy && window.__board, "棋盤");`, `await Z(2500);`, `const s = JSON.parse(JSON.stringify(B.s)); s.over = "win"; s.how = "find"; B.s = s; B.finish();`, ok(`has(".crate-res")`, "結果卡")) },
   // ---------- 每天都會按的：選單、公佈欄、館友證後面的頁、展廳（12-24，「做了某件事才長出來」的樣子） ----------
   { id: "lobby", as: "lobby+選單", js: run(`await tap(".menu-btn, .tb-menu", "選單");`, ok(`has("#navDrawer .md-item")`, "選單打開")) },
