@@ -6,10 +6,12 @@ let pass = 0, fail = 0;
 const T = (name, fn) => { const G = load({ __realMoney: true }); try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } finally { G.setRng(null); } };
 const DAY = "2026-11-21";
 const lcg = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+// 旅客檔（跟伺服器用的壹樣）：瀏覽器的 NPC_ROSTER 不帶 stay，照次數來的人會被當成平常的旅客，別人的行程就變了
+const NPCDIR = require("path").join(__dirname, "..", "..", "content", "npc"), LIST = require("fs").readdirSync(NPCDIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(require("fs").readFileSync(require("path").join(NPCDIR, f), "utf8"))).filter(x => x.kind !== "trace");
 const wallet = (G, chips) => { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = chips; return w; };
 // 桌子（微型桌，大盲 1,000）＋壹位真人 H（買 100 個大盲）＋壹位旅客 c-math 的資料（每天預算 300 萬，所以每天最多輸 24 萬、贏 45 萬）
 function setup(G, { rng = 3, perDay = 3000000, hbb = 100, secret = "s" } = {}) {
-  const house = G.casHouseFix(G.casHouseNew(), DAY).house, list = G.NPC_ROSTER.filter(x => x.kind !== "trace").map(n => Object.assign({}, n, { budget: { perDay } }));
+  const house = G.casHouseFix(G.casHouseNew(), DAY).house, list = LIST.map(n => Object.assign({}, n, { budget: { perDay } }));
   const ctx = { wallets: { H: wallet(G, 1e9) }, house, day: DAY, hlog: [], secret, npcList: list, counters: null, h0: 0 };
   const t = G.casHNew({ pid: "p1", lv: 0, now: 1000 }), bb = G.NUM.casino.holdem.levels[0][1];
   G.setRng(lcg(rng));
