@@ -28,7 +28,7 @@ T("一次性搬出：舊的 u-ext 累計搬到 house.ext；各集團、家計、
   const h = mk(G), w = G.casWalletFix(G.casWalletNew(), "2026-11-16"); delete h.extSplit; h.ext = 0; h.extFix = true;
   const x = G.wuFix(h); x.r["u-ext"] = 0; x.adj["u-ext"] = 757000123; h.world += 757000123; h.led.world = { stockBuy: 800000000, stockSell: -42999877 }; // 舊格式：海外是 wu 的壹個單位、算在 world 裡
   const before = G.wuAmounts(h), world0 = h.world, t0 = tot(G, h, w);
-  G.casHouseFix(h, "2026-11-16");
+  G.NUM.casino.govSweep.on = false; G.casHouseFix(h, "2026-11-16");
   const a1 = G.wuAmounts(h); assert.ok(!("u-ext" in a1)); for (const k of Object.keys(a1)) assert.strictEqual(a1[k], before[k], k); assert.strictEqual(h.ext, 757000123); assert.strictEqual(h.world, world0 - 757000123); assert.strictEqual(sum(a1), h.world); assert.strictEqual(tot(G, h, w), t0);
   assert.strictEqual(h.led.world.extSplit, -757000123); assert.strictEqual(h.led.ext.extSplit, 757000123); assert.strictEqual(h.led.world.stockBuy, 800000000, "舊流水不動");
   G.casHouseFix(h, "2026-11-16"); assert.strictEqual(h.ext, 757000123, "不會搬第二次"); assert.strictEqual(h.world, world0 - 757000123);

@@ -15,7 +15,7 @@ import { casHouseWorldIn, casHouseWorldOut, casWorldLow } from "./book.js";
 import { casBetMax, casHouseLevel, casPayAdd, casPayLeft } from "./wallet.js";
 import { npcDayStartMs, npcVisitsToday } from "../npc/spend.js";
 import { npcLikesNow } from "../npc/core.js";
-import { nwBal, nwEarn, nwPlan, nwSeeded, nwStake } from "../world/core.js";
+import { nwBal, nwEarn, nwMove, nwPlan, nwSeeded, nwStake, wuHave } from "../world/core.js";
 
 const ncN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const ncBox = o => !!o && typeof o === "object" && !Array.isArray(o);
@@ -62,7 +62,7 @@ const myBy = (c, id) => { if (!ncBox(c.by[id])) c.by[id] = { n: 0, net: 0, hands
 export function npcCasAway(house, nowMs) {
   const c = ncBox(house.npcCas) ? house.npcCas : null, out = new Set();
   // 也算下地下的（house.npcCoop.at；直接讀欄位，coop.js 已經 import 這支）：一次只在一個地方
-  for (const x of [c, ncBox(house.npcCoop) ? house.npcCoop : null]) if (x && ncBox(x.at)) for (const id of Object.keys(x.at)) if (ncBox(x.at[id]) && ncN(x.at[id].until) + 600000 > nowMs) out.add(id);
+  for (const x of [c, ncBox(house.npcCoop) ? house.npcCoop : null]) if (x && ncBox(x.at)) for (const id of Object.keys(x.at)) if (ncBox(x.at[id]) && ncN(x.at[id].until) + (x === c && NUM.casino.npcCas.sure.includes(id) ? 0 : 600000) > nowMs) out.add(id);
   return out;
 }
 // NPC 走了（或桌子收了）：從 at 拿掉
@@ -71,17 +71,26 @@ export function npcCasFree(house, id, pid) {
   const at = ncBox(house.npcCas) && ncBox(house.npcCas.at) ? house.npcCas.at : null;
   if (at && !(pid && ncBox(at[id]) && at[id].pid !== pid)) delete at[id];
 }
-// sure 那幾位待到幾點（毫秒）；別人、或今天已經過了那個時間回 0
-export function npcCasLate(day, id, nowMs) {
-  const C = NUM.casino.npcCas, t = C.sure.includes(id) ? Date.parse(`${day}T${C.stayUntil}:00+08:00`) : 0;
-  return t > nowMs ? t : 0;
+// sure 那幾位坐下以後待到換日（05:00）：帶他的館友還在就不因為時間走；別人回 0
+export const npcCasLate = (day, id) => (NUM.casino.npcCas.sure.includes(id) ? npcDayStartMs(day) + 86400000 : 0);
+// sure 那幾位身上見底（不到 refillLow）就當場補：單位（旅客檔 budget.refill）出，補到拿得出 refillTop；單位錢不夠、莊家吃緊就不補。要在他沒有籌碼在桌上的時候叫
+export function npcCasCanTop(house, n) {
+  const C = NUM.casino.npcCas, from = n && n.budget && n.budget.refill;
+  if (!from || !C.sure.includes(n.id) || !nwSeeded(house, n.id) || npcCasSpare(house, n) >= C.refillLow) return false;
+  return casHouseLevel(house) === "ok" && !casWorldLow(house, NUM.casino.world) && wuHave(house, from) >= nwPlan(n).week + C.refillTop - nwBal(house, n.id);
+}
+export function npcCasTop(house, n) {
+  if (!npcCasCanTop(house, n)) return 0;
+  const amt = nwPlan(n).week + NUM.casino.npcCas.refillTop - nwBal(house, n.id);
+  nwMove(house, n.budget.refill, n.id, amt, "npcStipend");
+  return amt;
 }
 // 待很久的旅客：桌子有人在玩就續記他在這桌。回 false ＝ 他已經在別桌了
 export function npcCasKeep(house, day, id, pid, host, nowMs) {
   const c = npcCasFix(house, day), at = c.at[id];
   const dive = ncBox(house.npcCoop) && ncBox(house.npcCoop.at) ? house.npcCoop.at[id] : null;
   if ((ncBox(at) && at.pid !== pid) || (ncBox(dive) && ncN(dive.until) > nowMs)) return false;
-  const until = Math.min(Date.parse(`${day}T${NUM.casino.npcCas.stayUntil}:00+08:00`), nowMs + NUM.casino.npcCas.leaseMs);
+  const until = Math.min(npcCasLate(day, id), nowMs + NUM.casino.npcCas.leaseMs);
   c.at[id] = { pid, host, since: ncBox(at) ? at.since : nowMs, until: Math.max(ncBox(at) ? ncN(at.until) : 0, until) };
   return true;
 }
@@ -96,7 +105,8 @@ export function npcCasLine(n, kind, seed) {
 export function npcCasSpare(house, n, on = 0) {
   if (!nwSeeded(house, n.id)) return Infinity;
   const p = nwPlan(n);
-  return Math.max(0, nwBal(house, n.id) + ncN(on) - Math.max(Math.floor(p.save * NUM.casino.npcCas.lossKeepPct / 100), p.week));
+  const keep = NUM.casino.npcCas.sure.includes(n.id) ? 0 : Math.floor(p.save * NUM.casino.npcCas.lossKeepPct / 100); // sure 那三位只留壹週生活費
+  return Math.max(0, nwBal(house, n.id) + ncN(on) - Math.max(keep, p.week));
 }
 // 這位 NPC 現在在賭場拿得出多少（npcCasSpare，只看他自己的錢；一天輸贏沒有上限，決定 0257）。ok：莊家健康、已知世界不吃緊、他付得起最小注
 export function npcCasRoom(house, day, n, on = 0) {
@@ -120,7 +130,7 @@ export function npcCasInvitable(house, day, nowMs, secret, list, counters) {
     const n = list.find(x => x && x.id === v.id);
     if (!n || n.kind === "trace" || !npcCasTable(n) || (!C.sure.includes(n.id) && myBy(c, n.id).n >= C.perNpcDay)) continue;
     const R = npcCasRoom(house, day, n);
-    if (!R.ok || R.have < NUM.casino.minBet) continue;
+    if (!R.ok && !npcCasCanTop(house, n)) continue;
     seen.add(v.id); out.push({ id: n.id, name: n.name });
   }
   return out;
@@ -140,18 +150,19 @@ export function npcCasAccept(house, day, n, pid, host, nowMs, secret) {
   const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), rnd = mulberry32(hashStr(`${secret}|${day}|${n.id}|${pid}|stay|${by.n}`));
   by.n++;
   const until = nowMs + (C.stay[0] + Math.floor(rnd() * (C.stay[1] - C.stay[0] + 1))) * 60000;
-  const late = npcCasLate(day, n.id, nowMs);
-  c.at[n.id] = { pid, host, since: nowMs, until: late ? Math.max(until, Math.min(late, nowMs + C.leaseMs)) : until };
+  const late = npcCasLate(day, n.id);
+  c.at[n.id] = { pid, host, since: nowMs, until: late ? nowMs + C.leaseMs : until };
   return late ? Math.max(until, late) : until;
 }
 // 被拒絕：記冷卻（只留最近 coolKeep 筆，過期的清掉）
 export function npcCasCool(house, day, uid, id, nowMs) {
   const C = NUM.casino.npcCas, c = npcCasFix(house, day);
+  if (C.sure.includes(id)) return; // 那三位拒絕了可以馬上再邀
   for (const k of Object.keys(c.cool)) if (ncN(c.cool[k]) <= nowMs) delete c.cool[k];
   c.cool[uid + "|" + id] = nowMs + C.coolMs;
   const ks = Object.keys(c.cool); if (ks.length > C.coolKeep) ks.sort((a, b) => c.cool[a] - c.cool[b]).slice(0, ks.length - C.coolKeep).forEach(k => delete c.cool[k]);
 }
-export const npcCasCoolLeft = (house, day, uid, id, nowMs) => Math.max(0, ncN(ncBox(house.npcCas) && ncBox(house.npcCas.cool) ? house.npcCas.cool[uid + "|" + id] : 0) - nowMs);
+export const npcCasCoolLeft = (house, day, uid, id, nowMs) => NUM.casino.npcCas.sure.includes(id) ? 0 : Math.max(0, ncN(ncBox(house.npcCas) && ncBox(house.npcCas.cool) ? house.npcCas.cool[uid + "|" + id] : 0) - nowMs);
 
 // 這壹局的注（0 ＝ 下不了：錢不夠、莊家不健康）。跟玩家壹樣受莊家的最大注、當天賠付上限限制
 export function npcCasBet(n, house, day) {

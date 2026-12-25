@@ -33,7 +33,7 @@
   "budget": {
     "tier": "modest",
     "week": 16000,
-    "save": 6800000,
+    "save": 6800000, "refill": "u-culture",
     "perDay": 440000,
     "max": 280000
   },

@@ -80,4 +80,35 @@ T("旅客卡寫今天買了、賣掉了哪一幅", G => {
   const c = G.npcCardView("c-bus", { day: DAY, nowMs: Date.parse(DAY + "T12:00:00+08:00"), secret: "s", list: PEOPLE, counters: null, house: h });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(c.money.did)), ["今天買了《甲》", "今天賣掉了《乙》"]);
 });
+T("三位常客坐不起最小的德州大桌時，換日從出錢的單位補到名單存款；一天一次；那邊錢不夠就不補（決定 0258）", G => {
+  const h = mk(G), K = G.NUM.casino.npcCas, three = K.sure;
+  assert.deepStrictEqual(PEOPLE.filter(n => n.budget.refill).map(n => n.id).sort(), [...three].sort());
+  const empty = () => three.forEach(id => G.npcCasTake(h, id, G.npcCasSpare(h, who(id))));
+  empty(); const bin = G.nwBal(h, "v-bin"), pot = G.wuAmounts(h)["u-culture"];
+  G.nwPayday(h, DAY, PEOPLE); assert.strictEqual(G.nwBal(h, "v-bin"), bin, "同一天不補");
+  G.nwPayday(h, "2026-12-29", PEOPLE);
+  for (const id of three) assert.ok(G.npcCasSpare(h, who(id)) >= 2 * K.refillBB, id + " 坐得下了");
+  assert.strictEqual(h.npcw.refill.n, 3); assert.ok(pot - G.wuAmounts(h)["u-culture"] >= h.npcw.refill.sum - 2, "從文化部出");
+  check(G, h, "補完");
+  empty(); const low = G.nwBal(h, "v-bin");
+  const poor = PEOPLE.map(n => (n.budget && n.budget.refill ? { ...n, budget: { ...n.budget, save: 1e13 } } : n));
+  G.nwPayday(h, "2026-12-30", poor); assert.ok(G.nwBal(h, "v-bin") < low + 1e12, "那邊錢不夠就不補"); assert.strictEqual(h.npcw.refill.n, 3);
+});
+T("當天見底就當場補一筆小的，不限次數；別的旅客不補", G => {
+  const h = mk(G), K = G.NUM.casino.npcCas, n = who("v-bin");
+  for (let k = 0; k < 3; k++) {
+    G.npcCasTake(h, n.id, G.npcCasSpare(h, n));
+    assert.strictEqual(G.npcCasSpare(h, n), 0); assert.ok(G.npcCasTop(h, n) > 0); assert.strictEqual(G.npcCasSpare(h, n), K.refillTop);
+    assert.strictEqual(G.npcCasTop(h, n), 0, "還有錢不補");
+  }
+  const other = PEOPLE.find(x => x.budget && x.budget.save && !K.sure.includes(x.id));
+  assert.strictEqual(G.npcCasTop(h, { ...other, budget: { ...other.budget, refill: "u-culture" } }), 0);
+  check(G, h, "當場補完");
+});
+T("文化部第二次撥款只撥一次，已知世界總額不變", G => {
+  const h = mk(G), world = h.world, C = G.NUM.casino.govSweep; C.on = true;
+  G.govGrant(h); assert.strictEqual(h.govGrant, C.cultureGrant); assert.ok(h.govGrant2 > 0 && h.govGrant2 <= C.cultureGrant2, "公共機構帳上不夠就搬得出的");
+  const a = G.wuAmounts(h)["u-culture"]; assert.strictEqual(G.govGrant(h), 0); assert.strictEqual(h.world, world); assert.strictEqual(G.wuAmounts(h)["u-culture"], a);
+});
+
 console.log(`npc_own.test：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);
