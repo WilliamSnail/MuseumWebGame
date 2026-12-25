@@ -22,6 +22,7 @@ test("旅客的話照動作的順序冒：第幾個動作就等多久，兩句�
   const { sayTimes, SAY_MS: M } = await mod;
   assert.deepEqual(sayTimes([1], 1000, 0), [1000], "剛剛那個動作：馬上冒"); assert.deepEqual(sayTimes([2, 5], 1000, 0), [1000 + M.act, 1000 + M.act * 4]);
   assert.deepEqual(sayTimes([3, 3], 0, 0), [M.act * 2, M.act * 2 + M.gap], "同壹個動作有兩句：隔開"); assert.deepEqual(sayTimes([0], 1000, 900), [900 + M.gap], "前壹句還沒說完，排在後面");
+  assert.deepEqual(sayTimes([1, 1], 1000, 0, ["a", "b"], {}, [undefined, true]), [1000, 1000 + M.reply], "回話：先那句，隔一下再回");
   assert.equal(sayTimes([40], 0, 0)[0], M.most); { const { sayAfter } = await mod; assert.deepEqual([sayTimes([0], 10900, sayAfter(0, 10000))[0], sayTimes([0], 14000, sayAfter(0, 10000))[0]], [10000 + M.cards, 14000], "攤牌：翻開的牌先看得到，翻夠久了就馬上說"); }
   assert.deepEqual(sayTimes([1, 2, 2], 0, 0, ["a", "a", "b"]), [M.gap, M.gap + M.same, M.gap * 2 + M.same], "同壹個人連兩句：隔久壹點，不會蓋掉前壹句"); assert.deepEqual(sayTimes([1], 5000, 0, ["a"], { a: 4000 }), [4000 + M.same], "他上壹次說的也算");
 });

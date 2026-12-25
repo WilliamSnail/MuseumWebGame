@@ -31,6 +31,9 @@ T("每晚 2～3 位輪流，20:00～23:30 之間在賭場、那天只在賭場�
   const c = Object.values(n); assert.strictEqual(c.length, 9); assert.ok(Math.max(...c) - Math.min(...c) <= 1, c.join(","));
   assert.ok(at.size > 30, "到的時間要散開");
 });
+T("多了這些人，館內股用的到店人數不變", () => {
+  for (const d of DAYS.slice(0, 30)) assert.deepStrictEqual(G.npcShopArrive(d, "s", BASE.concat(NIGHT, SOME), null), G.npcShopArrive(d, "s", BASE, null), d);
+});
 T("一週大約來 perWeek 次", () => {
   let days = 0;
   for (const d of DAYS) days += new Set(G.npcVisitsToday(d, "s", BASE.concat(SOME), null).filter(v => v.id.startsWith("x-")).map(v => v.id)).size;
