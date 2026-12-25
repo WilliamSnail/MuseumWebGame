@@ -136,7 +136,8 @@ async function loadAuc() {
   if (!ready() || aucLoading) return;
   aucLoading = true;
   try {
-    const r = await NET.call("art", { act: "auctions" }); // 只是看，不用等存檔
+    await needSaved(NET, 3000); // 看清單的時候伺服器會順便收標、改存檔，所以也要先存好
+    const r = await NET.call("art", { act: "auctions" });
     aucFailed = false;
     if (r && r.ok) {
       auc = r.auctions || null; if (typeof r.chips === "number") setChips(r.chips);

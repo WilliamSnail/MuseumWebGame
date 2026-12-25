@@ -73,7 +73,7 @@ export function createFirebaseNet(opts = {}) {
     ready = setPersistence(auth, perTab ? browserSessionPersistence : browserLocalPersistence).then(() => new Promise(res => {
       const off = onAuthStateChanged(auth, u => { off(); res(u); });
     }));
-    onAuthStateChanged(auth, u => { if (!u && me) { me = null; stopPresence(); emit("logout", { code: "need_login" }); } });
+    onAuthStateChanged(auth, u => { if (!u && me) { me = null; dropPending(); stopPresence(); emit("logout", { code: "need_login" }); } });
     return ready;
   }
   // 伺服器回傳裡有 letter（剛寄進信箱的信，例如還款專員的信，functions/casino/core.js）：叫 letterHook，畫面馬上提示（11-17 翊文：「介面會提示嗎」）
@@ -87,7 +87,7 @@ export function createFirebaseNet(opts = {}) {
 
   let me = null, rev = 0, state = "idle", roster = [], room = null, wanted = false;
   let statusRaw = null, titles = {}; // 在線名單的原始資料、館友戴的稱號（titles/{uid}，決定 0050）
-  let pending = null, saveTimer = null, chain = Promise.resolve(), sending = 0, missed = false; // sending：正在送的；missed：上壹次沒存成
+  let pending = null, saveTimer = null, chain = Promise.resolve(), sending = 0, missed = false, flushNo = 0; // sending：正在送的；missed：上壹次沒存成；flushNo：第幾份
   const saveDelayMs = opts.saveDelayMs ?? 3000;
   function setState(s, extra = {}) { if (state === s && s !== "retrying") return; state = s; emit("status", { state: s, ...extra }); }
 
@@ -203,13 +203,12 @@ export function createFirebaseNet(opts = {}) {
   function flush() {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     if (!pending) { const busy = sending > 0; return chain.then(r => (busy ? r : undefined), () => {}); } // 正在送的那壹份：結果（撞到別的分頁）也要說
-    const data = pending, who = me && me.id;
+    const data = pending, who = me && me.id, no = ++flushNo;
     pending = null; sending++;
     chain = chain.catch(() => {}).then(() => save(data, who)).then(r => { sending--; missed = false; return r; }, e => { sending--; if (!me || me.id !== who) throw e; missed = true; // 已經登出了：不留著
-      if (e.status === 0 || e.status >= 500) {
-        if (!pending) pending = data;
-        if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; flush().catch(() => {}); }, 10000);
-      } else if (!pending) pending = data; // 沒有權限這壹類：不自己壹直送，下次有人要存的時候再送
+      if (!pending && no === flushNo) pending = data; // 後面已經排了新的，就不把舊的放回去（不然舊的蓋掉新的）
+      // 沒有權限這壹類不自己壹直送，下次有人要存的時候再送
+      if ((e.status === 0 || e.status >= 500) && !saveTimer) saveTimer = setTimeout(() => { saveTimer = null; flush().catch(() => {}); }, 10000);
       emit("saveError", e);
       throw e;
     });

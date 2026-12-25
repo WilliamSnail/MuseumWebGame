@@ -59,7 +59,7 @@ export function giverLoad(force) {
   return info();
 }
 async function ask(data) {
-  try { if (data.op === "gift" || data.op === "taskDone") await needSaved(NET); /* 這兩個伺服器會讀存檔；別的只記在他那邊，不用等 */ const r = await NET.call("casino", Object.assign({ act: "giver" }, data)); return r && r.giver ? Object.assign({}, r.giver, { ok: r.ok, rev: r.rev }) : r; } catch (e) { return { ok: false, reason: (e && e.message) || "沒辦法。" }; }
+  try { if (data.op === "gift") await needSaved(NET); /* 送東西、任務做完伺服器會讀存檔；別的只記在他那邊，不用等 */ if (data.op === "taskDone") await NET.flush(); /* 存檔略過：背景送的，沒有按鈕在等；放棄了熟識度就永遠少了 */ const r = await NET.call("casino", Object.assign({ act: "giver" }, data)); return r && r.giver ? Object.assign({}, r.giver, { ok: r.ok, rev: r.rev }) : r; } catch (e) { return { ok: false, reason: (e && e.message) || "沒辦法。" }; }
 }
 export const giverHeard = (id, ids) => { const l = ids.filter(Boolean); if (l.length && NET.loggedIn) NET.call("casino", { act: "giver", op: "heard", id, ids: l }).catch(() => {}); };
 const visitSent = new Set(); // 今天已經報過「來了」的（哪天/哪位）：伺服器壹天只算壹次，這裡只是少打壹點 API
