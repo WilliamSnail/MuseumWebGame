@@ -17,14 +17,12 @@ const tick = () => new Promise(r => setTimeout(r, 20));
 const of = id => T.docs[id] && JSON.parse(T.docs[id].data).s, idOf = n => "dev-" + Buffer.from(n).toString("hex");
 const elsewhere = (name, s) => { const d = T.docs[idOf(name)]; T.docs[idOf(name)] = { data: JSON.stringify({ s }), rev: (d ? d.rev : 0) + 1 }; };
 // 假的頁面：看得出「切到背景」「關掉」時做了什麼
-const pages = [];
-function fakePage() {
-  const on = {}, page = { on, hidden: false };
-  globalThis.window = { addEventListener: (ev, fn) => (on["w:" + ev] = fn) };
-  globalThis.document = { get hidden() { return page.hidden; }, addEventListener: (ev, fn) => (on[ev] = fn) };
-  pages.push(page); return page;
+function use(page) { // 換成這一頁的 window、document
+  globalThis.window = { addEventListener: (ev, fn) => (page.on["w:" + ev] = fn) };
+  globalThis.document = { get hidden() { return page.hidden; }, addEventListener: (ev, fn) => (page.on[ev] = fn) };
 }
-const hide = p => { p.hidden = true; globalThis.document = { hidden: true }; p.on.visibilitychange(); }, close = p => p.on["w:pagehide"](); // 程式裡讀的是全域的 document，切哪一頁就換成那一頁
+function fakePage() { const page = { on: {}, hidden: false }; use(page); return page; }
+const hide = p => { use(p); p.hidden = true; p.on.visibilitychange(); }, close = p => p.on["w:pagehide"]();
 let make;
 async function start(name) {
   make = make || (await import("../../web/src/core/net_firebase.js")).createFirebaseNet;
@@ -88,7 +86,7 @@ test("離開頁面前會先存（三）：有一份正在送，排在它後面�
 });
 test("離開頁面前會先存（四）：兩個分頁，舊的切到背景不蓋掉新的", async () => {
   await start("甲"); const a = await tab("甲"), b = await tab("甲");
-  b.NET.saveSoon({ s: "old" }); a.NET.saveSoon({ s: "new" }); await a.NET.flush(); hide(b.page); await tick(); assert.strictEqual(b.NET.unsaved, false, "舊的那份送過了，撞到版本");
+  use(b.page); b.NET.saveSoon({ s: "old" }); use(a.page); a.NET.saveSoon({ s: "new" }); // 掛鉤在第一次存檔時掛上，所以先換到那一頁 await a.NET.flush(); hide(b.page); await tick(); assert.strictEqual(b.NET.unsaved, false, "舊的那份送過了，撞到版本");
   assert.strictEqual(of(idOf("甲")), "new");
   const r = rev("甲"); hide(a.page); await tick(); assert.strictEqual(rev("甲"), r, "沒有新的就不寫");
 });
