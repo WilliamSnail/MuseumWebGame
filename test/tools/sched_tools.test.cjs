@@ -459,7 +459,7 @@ T("排程 05:00 前跑，寫的是等一下要打開的那天；05:00 以後跟�
   for (const dir of ["day", "story"].map(x => path.join(__dirname, "..", "..", "tools", "content", x))) fs.readdirSync(dir).filter(n => n.endsWith(".cjs")).forEach(n => assert.ok(!/taipeiDay\(Date\.now\(\)\)|todayStr\(\)/.test(fs.readFileSync(path.join(dir, n), "utf8")), n + "：寫內容的工具用 day_lib 的 writeDay()，不然清晨會寫成前一天"));
 });
 T("issue：抄到還沒上線的必寫句就不開；已經上線的可以寫；帳本讀不到照開", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "issue-guard-"));
+  const root = require("../tmp_dir.cjs").tmpDir("issue-guard-");
   const now = Date.parse("2030-01-08T12:00:00+08:00"); // 2030-W02 d2
   const at = () => ({ root, now }), issue = body => ({ title: "試讀沒過", body }), warns = [];
   IS.guard(issue("隨便寫"), at(), w => warns.push(w));
@@ -475,7 +475,6 @@ T("issue：抄到還沒上線的必寫句就不開；已經上線的可以寫；
   fs.writeFileSync(path.join(root, "content", "story", "帳本.json"), "壞掉的");
   IS.guard(issue("橘色雨傘自己走上二樓"), at(), w => warns.push(w));
   assert.strictEqual(warns.length, 2, "帳本壞掉照開");
-  fs.rmSync(root, { recursive: true, force: true });
 });
 console.log(`${pass} passed, ${fail} failed（每日排程優化）`);
 process.exit(fail ? 1 : 0);
