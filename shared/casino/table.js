@@ -37,16 +37,18 @@ const npcOf = (ctx, s) => (Array.isArray(ctx.npcList) ? ctx.npcList.find(x => x 
 // 這位 NPC 說壹句（種子含祕密：同壹局同壹種不會每次都壹樣）
 function npcSay(t, ctx, s, kind, tag) {
   const text = (kind === "leave" && npcCasOwnLine(ctx.house, ctx.day, npcOf(ctx, s))) || npcCasLine(npcOf(ctx, s), kind, `${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|${kind}|${tag == null ? s.npc.said : tag}`, s.npc.recent);
-  if (text && Array.isArray(ctx.says)) { ctx.says.push({ by: s.uid, name: s.nick, npc: true, text }); s.npc.said++; npcHeard(s, text); if (!ctx.replyLater) casTReply(t, ctx, s, text); }
+  if (text && Array.isArray(ctx.says)) { ctx.says.push({ by: s.uid, name: s.nick, npc: true, text }); s.npc.said++; npcHeard(s, text); casTReply(t, ctx, s, text); }
   return text;
 }
+// 結算那壹批說滿了沒（say.table 句）：泡泡壹句壹句冒，太多會蓋掉輸贏
+const casTFull = ctx => ctx.talkFrom != null && ctx.says.length - ctx.talkFrom >= NUM.casino.npcCas.say.table;
 // 記下他最近說過的（下次先說沒說過的）
 function npcHeard(s, text) { s.npc.recent = (Array.isArray(s.npc.recent) ? s.npc.recent : []).concat(text).slice(-NUM.casino.npcCas.say.recent); }
 // 同桌的旅客聽到那句要不要接：一局最多 reply.perRound 次；接的那句還可以被回一次（一來一回），不佔他原本的說話句數
 function casTReply(t, ctx, s, text, depth = 0) {
   const C = NUM.casino.npcCas.say.reply;
   if (!t.replied || t.replied.rid !== t.rid) t.replied = { rid: t.rid, n: 0 };
-  if (t.replied.n >= C.perRound || depth >= C.depth) return;
+  if (t.replied.n >= C.perRound || depth >= C.depth || casTFull(ctx)) return;
   const can = npcReplyCands(casTSeats(t).filter(x => x.npc && x !== s && !x.gone), s.npc.id, text, ctx.npcList);
   if (!can.length) return;
   const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.rid}|reply|${s.uid}|${text}`));
@@ -236,19 +238,20 @@ export function casTFinish(t, ctx, now) {
   casTNpcSpeak(t, ctx, bet);
   ctAsk(t, ctx, now);
 }
-// 結算後 NPC 說話（壹局最多 say.cap 句，種子決定說幾句、說不說）：先說自己的輸贏，再替別人喝采
+// 結算後 NPC 說話（壹位最多 say.cap 句、全桌最多 say.table 句，種子決定說幾句、說不說）：大家先各說自己的輸贏，有空位才替別人喝采。接話緊跟在他接的那句後面
 function casTNpcSpeak(t, ctx, bet) {
-  const C = NUM.casino.npcCas.say, from = Array.isArray(ctx.says) ? ctx.says.length : 0;
-  ctx.replyLater = true; // 大家都說完才挑人接：先接的話，他後面那句會蓋掉接的
-  for (const s of bet) {
-    if (!s.npc || !t.seats[s.uid] || !s.out) continue;
-    const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|speak`)), cap = Math.min(C.cap, 1 + (rnd() * 100 < C.pTwo ? 1 : 0));
+  const C = NUM.casino.npcCas.say;
+  ctx.talkFrom = Array.isArray(ctx.says) ? ctx.says.length : 0;
+  const who = bet.filter(s => s.npc && t.seats[s.uid] && s.out).map(s => {
+    const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|speak`));
+    return { s, rnd, cap: Math.min(C.cap, 1 + (rnd() * 100 < C.pTwo ? 1 : 0)) };
+  });
+  for (const { s, rnd, cap } of who) {
     const k = s.out.kind, own = k === "blackjack" ? "bj" : k === "win" || k === "charlie" ? "win" : k === "push" ? "push" : s.out.why === "bust" ? "bust" : "lose";
-    if (s.npc.said < cap && rnd() * 100 < C.pSelf) npcSay(t, ctx, s, own);
-    if (s.npc.said < cap && bet.some(x => x.uid !== s.uid && x.out && ["win", "blackjack", "charlie"].includes(x.out.kind)) && rnd() * 100 < C.pCheer) npcSay(t, ctx, s, "cheer");
+    if (!casTFull(ctx) && s.npc.said < cap && rnd() * 100 < C.pSelf) npcSay(t, ctx, s, own);
   }
-  ctx.replyLater = false;
-  for (const y of Array.isArray(ctx.says) ? ctx.says.slice(from) : []) if (t.seats[y.by]) casTReply(t, ctx, t.seats[y.by], y.text);
+  for (const { s, rnd, cap } of who) if (!casTFull(ctx) && s.npc.said < cap && bet.some(x => x.uid !== s.uid && x.out && ["win", "blackjack", "charlie"].includes(x.out.kind)) && rnd() * 100 < C.pCheer) npcSay(t, ctx, s, "cheer");
+  delete ctx.talkFrom;
 }
 // 看結果的時間到了：下一局（走掉的座位拿掉）
 function casTNextRound(t, ctx, now, real = now) {
