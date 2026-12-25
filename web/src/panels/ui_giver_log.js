@@ -13,7 +13,7 @@ import { giverName } from "../../../shared/story/core.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
 import { tipOn } from "../core/ui_tip.js";
-import { GV_LV, giverDayNo, giverFill, giverLoad, giverWatch } from "./ui_giver_talk.js";
+import { GV_LV, giverDayNo, giverFill, giverLoad, giverStory, giverWatch } from "./ui_giver_talk.js";
 import { travelerName, travelerText } from "./ui_traveler_talk.js";
 
 const ORDER = ["yuga", "hall", "postman", "clerk", "scale", "number"];
@@ -35,7 +35,7 @@ export function giverLogText(sid, viewer) {
   else if (path.startsWith("away.")) { text = pick((G.away || {})[path.slice(5)]); tag = "字條"; }
   else if (path.startsWith("gift.")) { text = pick((G.gift || {})[path.slice(5)]); tag = "送禮"; }
   else if (path === "errands") { const e = (G.errands || [])[i]; text = e && e[p[3]] ? giverFill(e[p[3]]) : null; tag = "拜託"; }
-  else if (path === "story") { const s = G.story && G.story.parts && G.story.parts[i]; text = s ? s.join("\n") : null; tag = "小故事"; }
+  else if (path === "story") { text = giverStory(p[0], i); tag = "小故事"; }
   return text ? { text, tag } : null;
 }
 // 這位的本子要列的句子：自己名下的，加上別人名下「串門子」裡有他的（他是 b，旁聽）；照天數排
