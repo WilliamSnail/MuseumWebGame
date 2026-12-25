@@ -161,7 +161,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
-        Object.keys(c).forEach(k => { if (!["style", "lines", "about"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines、about）`); });
+        Object.keys(c).forEach(k => { if (!["style", "lines", "about", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines、about、ownLine）`); });
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
         if (!isObj(c.lines)) E(cw + ".lines", "要是物件");
         else {

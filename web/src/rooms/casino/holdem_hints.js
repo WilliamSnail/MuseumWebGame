@@ -14,10 +14,10 @@ import { isSplit } from "./holdem_show.js";
 
 const C = () => NUM.casino.holdem;
 export const sum = n => casNum(n).replace(/\d$/, "$& "); // 後面還要接字的金額：「38 萬全部」「5,000 全部」
-const short = s => { const a = [...String(s || "")]; return a.length > 6 ? a.slice(0, 6).join("") + "…" : a.join(""); }; // 暱稱太長會把後面的字擠掉
+export const cutNick = s => { const a = [...String(s || "")]; return a.length > 6 ? a.slice(0, 6).join("") + "…" : a.join(""); }; // 暱稱太長會把後面的字擠掉
 const meOf = v => v.seats.find(s => s.me) || null;
 // 這個人叫什麼：我是「你」。結算的時候他可能已經離桌了，名字看 res.nicks
-export function seatName(v, uid) { const s = v.seats.find(x => x.uid === uid); return s ? (s.me ? "你" : short(s.nick)) : short(((v.res && v.res.nicks) || {})[uid]); }
+export function seatName(v, uid) { const s = v.seats.find(x => x.uid === uid); return s ? (s.me ? "你" : cutNick(s.nick)) : cutNick(((v.res && v.res.nicks) || {})[uid]); }
 // 籌碼夠不夠再發牌：伺服器要 2 個大盲（shared/casino/holdem.js 的 casHStart）
 export const needChips = v => 2 * v.level.bb;
 const inHand = (v, me) => v.phase === "play" && me.st !== "idle";
@@ -44,7 +44,7 @@ function whyPay(v, me) {
   if (L.call >= me.stack) return { text: v.curBet - me.bet > L.call ? `要再放 ${sum(v.curBet - me.bet)}，你只剩 ${sum(L.call)}也能跟　輸贏照你放的算` : "跟這壹注要放下全部籌碼" };
   const need = `再放 ${sum(L.call)}才能跟`;
   if (v.street === 0 && v.curBet === v.level.bb) return { text: last.a === "sb" ? `你是小盲，先放了 ${casNum(last.amt)}，${need}` : `大盲是 ${casNum(v.level.bb)}，${need}` };
-  const by = (v.log || []).filter(x => x.street === v.street && (x.a === "raise" || x.a === "allin") && x.amt === v.curBet).pop(), who = by && (seatName(v, by.uid) || short(by.nick));
+  const by = (v.log || []).filter(x => x.street === v.street && (x.a === "raise" || x.a === "allin") && x.amt === v.curBet).pop(), who = by && (seatName(v, by.uid) || cutNick(by.nick));
   return { text: who ? `${who}${by.a === "allin" ? "全下" : "加到"} ${casNum(by.amt)}，${need}` : need };
 }
 export function holdemHint(v, left) {
@@ -59,10 +59,11 @@ export function holdemHint(v, left) {
   } else if (v.phase !== "over") {
     if (tooShort(v)) return pick({ text: me.stack > 0 ? `桌上的籌碼不到 ${casNum(needChips(v))}，再帶壹些才能玩` : "桌上的籌碼用完了，再帶壹些才能玩", rebuy: true });
     if (v.pairLeft != null && v.pairLeft < needChips(v) && (me.sitOut || (v.phase === "wait" && v.seats.length > 1))) return pick("跟同桌某位今天輸贏到上限了，明天再打，或換人坐");
+    if (v.phase === "wait" && v.waitWhy === "busy" && v.seats.length > 1) return pick("有旅客還在別桌打，打完就會自己開始。");
     if (v.phase === "wait") return pick(v.seats.length < 2 ? "按「＋ 邀人」，找館友或館裡的旅客來坐。" : "有人的籌碼不夠開下壹手。");
     if (me.sitOut) return pick("你這手先不玩，等下壹手。");
   }
-  return pick(log.slice(-2).map(e => `${seatName(v, e.uid) || short(e.nick)} ${lastText(e)}`).join("　›　") || (v.phase === "play" ? "發好牌了。" : ""));
+  return pick(log.slice(-2).map(e => `${seatName(v, e.uid) || cutNick(e.nick)} ${lastText(e)}`).join("　›　") || (v.phase === "play" ? "發好牌了。" : ""));
 }
 
 // 現在到哪了。攤牌演到壹半的時候，跟著翻開的張數

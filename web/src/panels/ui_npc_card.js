@@ -20,7 +20,7 @@ const FAKE = () => ({
   id: "fake-a", name: "夜班的畫商", kind: "visitor", kindLabel: "旅客", note: "白天睡覺，晚上才出來看畫。", story: "他說自己在找一幅十年前賣掉的畫，但不肯說是哪一幅。", job: null,
   likes: [{ type: "place", key: "food", label: "餐車" }, { type: "rarity", key: "珍藏", label: "珍藏" }, { type: "theme", key: "x", label: "夜色" }],
   san: { band: "uneasy", label: "不太穩", tone: "warn", hint: "有點睡不好" },
-  money: { tier: "comfortable", tierLabel: "寬裕", perDay: 4200, spentToday: 1500, left: 2700, wallet: { band: "ok", label: "普通", tone: "neutral" }, pay: "每週壹領薪水" },
+  money: { tier: "comfortable", tierLabel: "寬裕", perDay: 4200, spentToday: 1500, left: 2700, wallet: { band: "ok", label: "普通", tone: "neutral" }, pay: "每週壹領薪水", did: ["今天在賭場贏了壹點"] },
   where: { room: "casino", label: "賭場（被館友邀去玩牌）", until: Date.now() + 25 * 60000, at: "casino", invited: true },
   today: [{ place: "hall", room: "hall", label: "展廳", at: Date.now() - 3 * 3600000, until: Date.now() - 2 * 3600000, now: false }, { place: "food", room: "casino", label: "餐車", at: Date.now() - 2 * 3600000, until: Date.now() - 3600000, now: false }, { place: "bj", room: "casino", label: "21 點桌", at: Date.now() - 3600000, until: Date.now() + 25 * 60000, now: true }],
   bond: { lv: 1, xp: 14, next: 30, left: 16 },
@@ -51,16 +51,17 @@ function cardBody(c) {
   if (c.bond) parts.push(bondRow(c.bond));
   if (c.san) parts.push(row("理智", statBadge(c.san, { hint: true })));
   else if (c.mood) parts.push(row("狀態", c.mood));
+  parts.push(row("現在", c.where
+    ? h("span", null, h("b", null, c.where.label), c.where.until ? `，待到 ${clock(c.where.until)}` : "", c.where.invited ? h("i", { class: "npk-inv" }, "被邀請的") : null)
+    : h("span", { class: "npk-dim" }, "今天不在館裡")));
   if (c.money) {
     const m = c.money, pct = m.perDay > 0 ? Math.max(0, Math.min(100, Math.round((m.spentToday / m.perDay) * 100))) : 0;
     parts.push(row("錢",
       h("div", { class: "npk-money" }, m.wallet ? null : h("span", null, m.tierLabel || ""), m.wallet ? statBadge({ label: "存款" + m.wallet.label, tone: m.wallet.tone }) : null, m.pay ? h("span", null, m.pay) : null),
       h("div", { class: "npk-meter", role: "img", "aria-label": `今天花了 ${m.spentToday}，還剩 ${m.left}` }, h("i", { style: { width: pct + "%" } })),
-      h("small", { class: "npk-sub" }, `今天最多花 ${m.perDay}，已花 ${m.spentToday}，還剩 ${m.left}`)));
+      h("small", { class: "npk-sub" }, `今天還能花 ${m.left}（共 ${m.perDay}）`),
+      m.did && m.did.length ? h("div", { class: "npk-did" }, m.did.map(x => h("small", { class: "npk-sub" }, x))) : null));
   }
-  parts.push(row("現在", c.where
-    ? h("span", null, h("b", null, c.where.label), c.where.until ? `，待到 ${clock(c.where.until)}` : "", c.where.invited ? h("i", { class: "npk-inv" }, "被邀請的") : null)
-    : h("span", { class: "npk-dim" }, "今天不在館裡")));
   if (c.today && c.today.length) parts.push(row("今天去過", h("ol", { class: "npk-trail" }, c.today.map(t => h("li", { class: t.now ? "now" : "" }, h("span", { class: "npk-t" }, clock(t.at)), h("span", null, t.label), t.now ? h("i", null, "現在") : null)))));
   if (c.likes && c.likes.length) parts.push(row("喜歡", h("div", { class: "npk-likes" }, c.likes.map(k => h("span", { class: "npk-like k-" + k.type }, h("small", null, LIKE_KIND[k.type] || ""), k.label)))));
   if (c.story || c.arc || (c.arcDone && c.arcDone.length)) {

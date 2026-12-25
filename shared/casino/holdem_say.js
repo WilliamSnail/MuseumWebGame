@@ -7,6 +7,7 @@
 //  t.talk 最近 8 句：{ n 第幾句（壹直加）, uid, nick, text, hand, k 這手第幾個動作的時候說的, end 結算才說的 }。畫面照 k 排時間，跟動作壹起冒（ui_casino_holdem.js 的 speak）。
 //  兩個人互相講（可以不寫）：content/npc/<id>.json 的 casino.about: [{ who 旅客 id, when 他做了什麼, say: [我說的話] }]。寫了的先說，沒有才用 react。
 // ================================================================
+import { npcCasOwnLine } from "./npc.js";
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { CAS_NPC_LINES, npcCasStyle } from "./npc.js";
@@ -107,5 +108,5 @@ export function hdSayEnd(t, ctx, o) {
   if (star) hdOne(t, ctx, list.filter(s => !bye.includes(s.uid) && net(s) <= 0), "cheer", C.p.cheer, end);
 }
 // 坐下答應的那句、離座的招呼：壹定說，不算在句數裡
-export function hdSayLeave(t, ctx, s, end) { hdPut(t, ctx, s, hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end }); }
+export function hdSayLeave(t, ctx, s, end) { const own = npcCasOwnLine(ctx.house, ctx.day, hdWho(ctx, s.npc.id)); hdPut(t, ctx, s, own ? [own] : hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end }); }
 export function hdSayText(t, ctx, s, text) { if (text) hdPut(t, ctx, s, [text], s.uid + "|accept", { free: true }); }

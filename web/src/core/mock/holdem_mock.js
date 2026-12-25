@@ -36,6 +36,7 @@ export function holdemMockView(mode, me, now = Date.now()) {
 // 說明的字每壹種都要有得看：從「輪到我」「攤牌」改幾個欄位
 const HINTS = {
   raised: v => { v.seats[3].timeouts = 0; },
+  busy: v => { v.seats.forEach(x => Object.assign(x, { put: 0, bet: 0, st: "idle", hole: [], last: null, timeouts: 0, say: null })); Object.assign(v, { phase: "wait", waitWhy: "busy", board: [], toAct: null, deadline: null, pot: 0, curBet: 0, log: [], legal: null, res: null }); },
   bb: v => { const [xy, fu, kk, me] = v.seats; Object.assign(v, { street: 0, board: [], curBet: 10000, legal: { check: true, call: 0, minTo: 20000, maxTo: 390000, canRaise: true, fold: true }, log: [{ uid: xy.uid, nick: xy.nick, a: "fold", amt: 0, street: 0 }, { uid: fu.uid, nick: fu.nick, a: "call", amt: 10000, street: 0 }, { uid: kk.uid, nick: kk.nick, a: "call", amt: 10000, street: 0 }] }); Object.assign(fu, { put: 10000, bet: 10000, last: { a: "call", amt: 10000 } }); Object.assign(kk, { put: 10000, bet: 10000, last: { a: "call", amt: 10000 } }); Object.assign(me, { put: 10000, bet: 10000, timeouts: 0, last: { a: "bb", amt: 10000 } }); xy.put = 0; },
   check: v => { v.seats.forEach(s => { s.put -= s.bet; s.bet = 0; s.timeouts = 0; if (s.st === "in") s.last = null; }); Object.assign(v, { curBet: 0, log: v.log.slice(0, 2), legal: { check: true, call: 0, minTo: 10000, maxTo: 380000, canRaise: true, fold: true } }); },
   callall: v => { const me = v.seats[3]; me.stack = 15000; me.timeouts = 0; v.legal = { check: false, call: 15000, minTo: 35000, maxTo: 35000, canRaise: false, fold: true }; },
@@ -58,6 +59,7 @@ function withTalk(v, all) {
 }
 // 還沒開桌：按「坐下開桌」就變成等人
 export function holdemAnswer(mode, d, me) {
+  try { if (mode === "first") localStorage.removeItem("pm-cas-hd-how"); else localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { /* 測試裡沒有 localStorage */ } if (mode === "first") mode = "wait"; // first：這台機器第壹次坐下，「怎麼玩」會自己打開；其他樣子當作看過了
   if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(hintView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode, me), { talk: 3, talk1: 1, overtalk: 2 }[mode]) };
   return d.act === "npcWho" ? { ok: true, who: [{ id: "v-xiaoyu", name: "小雨" }] } : null;
 }
