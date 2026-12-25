@@ -95,6 +95,12 @@ export const bdUnder = (s, x, y) => !!bdArmed(s) && machIn(s.machine, x, y);
 // 框掉下來：裡面的牠不安少幾點、那壹招沒了、下回合走不動；我們在裡面也會疼。不算白布那壹次（不碰 draped）。掉完，那幾格跟空畫框前面壹樣，也不擋路
 //   掛得越久，掉下來越重：早點拉是擋這壹招，等下去壓得重，但是牠不壹定還在影子裡（好不好玩審查 12-25：不然看到就拉，沒得想）
 export const bdMachHit = s => { const N = bdB().machine; return Math.min(N.hangMax, N.hang + N.hangUp * Math.max(0, s.round - N.from)); };
+// 照現在站的位置，等牠們動完，這隻會不會在機關的影子裡：1 會、-1 不會、0 說不準。牠挑誰要擲骰：換幾種骰子都壹樣才說，不能偷看等壹下骰到什麼
+export function bdStays(s, id, tries = 6) {
+  if (!s.machine || s.mode !== "turn" || s.over) return 0; let n = 0;
+  for (let i = 0; i < tries; i++) { const c = bdCopy(s); c.rng = (s.rng + (i + 1) * 0x3C6EF372) | 0; bdFoeTurn(c, []); const f = bdGet(c, id); if (c.over || c.settled || !f || f.gone || f.quiet) return 0; if (machIn(c.machine, f.x, f.y)) n++; else if (n) return 0; if (n && n <= i) return 0; }
+  return n === tries ? 1 : n ? 0 : -1;
+}
 function bdDrop(s, ev) {
   const m = bdArmed(s), N = bdB().machine; if (!m) return; m.armed = false; m.down = true; const cells = machCells(m); ev.push({ t: "machine", k: "drop" });
   for (const [x, y] of cells) { const o = bdAt(s, x, y); if (!o || o.quiet) continue; if (o.side === "us") bdHurt(s, o, N.us, "machine", ev); else { o.intent = null; o.mark = null; o.rooted = true; bdHurt(s, o, bdMachHit(s), "machine", ev); } }
