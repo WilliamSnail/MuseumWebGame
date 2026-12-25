@@ -17,10 +17,11 @@
 //  ctx：{ wallets: { uid: 錢包 }, house, day, hlog（陣列：每手的紀錄，伺服器寫進 casinoHoldemLog） }
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casHouseMove, casCount, casHouseWorldIn, casHouseWorldOut } from "./book.js";
+import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
+import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasInvitable, npcCasLine, npcCasRoll, npcCasRoom, npcCasStyle } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
@@ -37,29 +38,30 @@ const hdAfter = (t, uid) => { const i = t.order.indexOf(uid); return i < 0 ? t.o
 const hdDealt = t => casHSeats(t).filter(s => s.hole.length > 0);
 const hdAlive = t => hdDealt(t).filter(s => s.st === "in" || s.st === "allin");
 // ---------- 旅客 NPC（決定 0150 補充二）：座位多 npc: { id, style, host, until, said 這手說了幾句, recent 最近說過的, bye 打完這手要走 }；uid 是 "npc:<旅客 id>"，沒有錢包 ----------
-// 籌碼從已知世界來（casHouseWorldOut，來源 npcBj，跟 21 點壹樣）：留在桌上、不算「打牌中」（莊家帳上已經有這筆）；每手結算後他的淨輸贏 Δ 讓莊家帳跟著增減（casHouseMove npcBj），離座把剩下的還給已知世界。
+// 籌碼從他自己的存款來（nwStake，來源 npcBj，跟 21 點壹樣）：留在桌上、不算「打牌中」（莊家帳上已經有這筆）；每手結算後他的淨輸贏 Δ 讓莊家帳跟著增減（casHouseMove npcBj），離座把剩下的放回他的存款。
 // 額度：每手最多投入 min(籌碼、他今天還能輸、今天還能贏、全館壹天上限剩下的 ÷ 桌上 NPC 數)，所以他壹天輸不超過 lossPct、贏不超過 winPct、全館不超過 dayCap。真人對 NPC 不記 house.hd.pair（額度已經擋了）。
 const hdIsNpc = s => !!(s && s.npc);
 const hdNpcData = (ctx, id) => (Array.isArray(ctx.npcList) ? ctx.npcList : []).find(x => x && x.id === id) || null;
 const hdPl = (ctx, a, b) => (hdIsNpc(a) || hdIsNpc(b) ? Infinity : casHPairLeft(ctx.house, ctx.day, a.uid, b.uid));
-function hdNpcCap(ctx, s, nNpc) {
+// share：全館還給這位多少。不給＝只看今天已經輸贏的（要不要走、坐不坐得下用這個，不看別桌佔住的）
+function hdNpcCap(ctx, s, nNpc, share) {
   const n = hdNpcData(ctx, s.npc.id), C = NUM.casino.npcCas;
   if (!n || !n.budget) return 0;
-  const R = npcCasRoom(ctx.house, ctx.day, n);
+  const R = npcCasRoom(ctx.house, ctx.day, n, s.stack); // 桌上的籌碼還是他的
   if (!R.ok) return 0;
-  const net = Math.abs(npcCasFix(ctx.house, ctx.day).net);
-  return Math.max(0, Math.min(s.stack, R.lossLeft, R.winLeft, Math.floor(Math.max(0, C.dayCap - net) / Math.max(1, nNpc))));
+  if (share == null) share = Math.floor(Math.max(0, C.dayCap - Math.abs(npcCasFix(ctx.house, ctx.day).net)) / Math.max(1, nNpc));
+  return Math.max(0, Math.min(s.stack, R.lossLeft, R.winLeft, share));
 }
 // 坐下時帶多少：min(今天還能輸、今天還能贏、風格決定的大盲數、買入上限、全館上限剩下的 ÷ 這桌 NPC 數)
 function hdNpcBuy(ctx, n, bb, count) {
   const C = NUM.casino.npcCas, H = NUM.casino.holdem, R = npcCasRoom(ctx.house, ctx.day, n);
   if (!R.ok) return 0;
-  const net = Math.abs(npcCasFix(ctx.house, ctx.day).net), bbs = H.npcBuyBB[npcCasStyle(n)] || H.npcBuyBB.basic;
-  return Math.max(0, Math.min(R.lossLeft, R.winLeft, bbs * bb, H.buyMax, Math.floor(Math.max(0, C.dayCap - net) / Math.max(1, count))));
+  const used = Math.abs(npcCasFix(ctx.house, ctx.day).net), bbs = H.npcBuyBB[npcCasStyle(n)] || H.npcBuyBB.basic;
+  return Math.max(0, Math.min(R.have, R.lossLeft, R.winLeft, bbs * bb, H.buyMax, Math.floor(Math.max(0, C.dayCap - used) / Math.max(1, count))));
 }
 // 錢給座位：NPC 的回已知世界，真人的進錢包。回傳有沒有成功（真人的錢包不在就不動）
 function hdPay(ctx, s, amt) {
-  if (hdIsNpc(s)) { if (amt > 0) casHouseWorldIn(ctx.house, "npcBj", amt); return true; }
+  if (hdIsNpc(s)) { npcCasRefund(ctx.house, s.npc.id, amt); return true; }
   const w = ctx.wallets[s.uid];
   if (!w) return false;
   w.chips += amt;
@@ -79,7 +81,8 @@ function hdNpcRun(t, ctx, now) {
     const s = t.seats[t.toAct];
     if (!s || !hdIsNpc(s)) break;
     const toCall = t.curBet - s.bet, maxTo = s.bet + hdRoom(s), pot = casHSeats(t).reduce((a, x) => a + x.put, 0);
-    const pl = hdNpcPlan(s.npc.style, { hole: s.hole, board: t.board, toCall, pot, bet: s.bet, curBet: t.curBet, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, bb: hdBlinds(t).bb });
+    // 不用再放籌碼就能比牌：直接跟
+    const pl = toCall > 0 && hdRoom(s) === 0 ? { a: "call" } : hdNpcPlan(s.npc.style, { hole: s.hole, board: t.board, toCall, pot, bet: s.bet, curBet: t.curBet, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, bb: hdBlinds(t).bb });
     let r = hdAct(t, s.uid, pl.a, pl.to, ctx, now);
     if (!r.ok) r = hdAct(t, s.uid, toCall > 0 ? "fold" : "check", 0, ctx, now);
     if (!r.ok) break;
@@ -133,6 +136,7 @@ export function casHStart(t, ctx, now) {
   const C = NUM.casino.holdem, B = hdBlinds(t);
   hdNpcSweep(t, ctx, now);
   const seated = casHSeats(t);
+  t.waitWhy = null;
   const stop = why => { t.phase = "wait"; t.deadline = null; t.toAct = null; return { ok: false, why }; };
   if (!C.on || seated.length < 2 || !seated.some(s => !hdIsNpc(s))) return stop("alone");
   let D = seated.filter(s => s.stack >= 2 * B.bb);
@@ -147,10 +151,23 @@ export function casHStart(t, ctx, now) {
     if (D.length < 2) return stop("cap");
   }
   const nNpc = seated.filter(hdIsNpc).length;
-  D = D.filter(s => !hdIsNpc(s) || hdNpcCap(ctx, s, nNpc) >= 2 * B.bb);
-  if (D.length < 2 || !D.some(s => !hdIsNpc(s))) return stop("cap");
+  // 別桌佔住很多時，這桌的保留額分不到每位 2 個大盲：讓幾位這手先不打（人還坐著），其他人照打
+  const open = npcCasOpen(ctx.house, ctx.day, "hd:" + t.pid, now), nIn = D.filter(hdIsNpc).length;
+  const nPlay = open >= Math.floor(Math.max(0, NUM.casino.npcCas.dayCap - Math.abs(npcCasFix(ctx.house, ctx.day).net))) ? nIn : Math.min(nIn, Math.floor(open / (2 * B.bb)));
+  const share = Math.floor(open / Math.max(1, nPlay < nIn ? nPlay : nNpc));
+  // 這手輪到誰照手數轉，先不打的不會固定是同幾位
+  const npcs = D.filter(hdIsNpc), from = npcs.length ? t.hand % npcs.length : 0, play = [];
+  for (const s of npcs.slice(from).concat(npcs.slice(0, from))) if (play.length < nPlay && hdNpcCap(ctx, s, nNpc, share) >= 2 * B.bb) play.push(s);
+  const before = D;
+  D = D.filter(s => !hdIsNpc(s) || play.includes(s));
+  if (D.length < 2 || !D.some(s => !hdIsNpc(s))) {
+    // 只是因為別桌正在打才開不了：畫面寫對原因、過幾秒再試
+    const c = npcCasFix(ctx.house, ctx.day), solo = Math.floor(Math.max(0, NUM.casino.npcCas.dayCap - Math.abs(c.net)) / Math.max(1, nNpc));
+    if (npcCasHeld(c, "hd:" + t.pid, now) > 0 && before.some(s => !hdIsNpc(s)) && before.some(s => hdIsNpc(s) && hdNpcCap(ctx, s, nNpc, solo) >= 2 * B.bb)) t.waitWhy = "busy";
+    return stop("cap");
+  }
   const caps = {};
-  D.forEach(s => { caps[s.uid] = Math.min(s.stack, hdIsNpc(s) ? hdNpcCap(ctx, s, nNpc) : Infinity, ...D.filter(o => o !== s).map(o => hdPl(ctx, s, o))); });
+  D.forEach(s => { caps[s.uid] = Math.min(s.stack, hdIsNpc(s) ? hdNpcCap(ctx, s, nNpc, share) : Infinity, ...D.filter(o => o !== s).map(o => hdPl(ctx, s, o))); });
   const raw = Object.assign({}, caps); // 再壓到「別人最大的 cap」以內：沒人跟得起的部分沒意義
   D.forEach(s => { caps[s.uid] = Math.min(raw[s.uid], Math.max(...D.filter(o => o !== s).map(o => raw[o.uid]))); });
   const deck = casShuffle();
@@ -167,6 +184,7 @@ export function casHStart(t, ctx, now) {
   post(t.seats[sb], B.sb); post(t.seats[bb], B.bb);
   hdMark(t, t.seats[sb], "sb", t.seats[sb].bet, false); hdMark(t, t.seats[bb], "bb", t.seats[bb].bet, false);
   t.deck = deck; t.curBet = B.bb; t.lastRaise = B.bb; t.toAct = first; t.deadline = now + C.turnMs; t.phase = "play"; t.res = null;
+  hdHold(t, ctx);
   hdSayStart(t, ctx);
   hdNpcRun(t, ctx, now);
   return { ok: true };
@@ -201,6 +219,7 @@ function hdAct(t, uid, a, to, ctx, now) {
   if (!me) return { ok: false, reason: "你不在這桌。" };
   if (t.phase !== "play" || me.st !== "in") return { ok: false, reason: "現在沒有在打。" };
   if (t.toAct !== uid) return { ok: false, reason: "還沒輪到你。" };
+  hdRecap(t, ctx, now);
   const toCall = t.curBet - me.bet, room = hdRoom(me), maxTo = me.bet + room;
   const pay = amt => { me.stack -= amt; me.put += amt; me.bet += amt; };
   if (a === "fold") { me.st = "fold"; me.timeouts = 0; hdMark(t, me, "fold", 0); hdSayAct(t, ctx, me, "fold", []); return hdProgress(t, ctx, now); }
@@ -238,6 +257,17 @@ function hdAct(t, uid, a, to, ctx, now) {
 }
 
 // 動作之後：只剩壹個人沒蓋牌就結束；這條街還有人要說話就換他；都說完了就翻牌（或把牌發完、攤牌）
+// 打牌中的旅客最多會輸贏多少，先佔住全館今天的額度；每次換人都更新到期時間
+function hdHold(t, ctx) { npcCasHold(ctx.house, ctx.day, "hd:" + t.pid, casHSeats(t).filter(s => hdIsNpc(s) && s.cap > 0).reduce((a, s) => a + s.cap, 0), t.deadline + NUM.casino.npcCas.holdMs); }
+// 下壹步之前照今天剩下的額度重算旅客這手還能投多少。已經投的不退
+function hdRecap(t, ctx, now) {
+  if (t.phase !== "play") return;
+  const npc = casHSeats(t).filter(s => hdIsNpc(s) && s.st === "in" && s.cap > s.put);
+  if (!npc.length) return;
+  const share = Math.floor(npcCasOpen(ctx.house, ctx.day, "hd:" + t.pid, now) / npc.length);
+  for (const s of npc) s.cap = Math.max(s.put, Math.min(s.cap, share));
+  hdHold(t, ctx);
+}
 function hdProgress(t, ctx, now) {
   const C = NUM.casino.holdem;
   if (hdAlive(t).length <= 1) return hdSettle(t, ctx, now, "fold");
@@ -246,6 +276,7 @@ function hdProgress(t, ctx, now) {
     const ids = pend.map(s => s.uid);
     t.toAct = hdAfter(t, t.toAct).find(u => ids.includes(u));
     t.deadline = now + C.turnMs;
+    hdHold(t, ctx);
     return { ok: true };
   }
   const live = casHSeats(t).filter(s => s.st === "in");
@@ -257,6 +288,7 @@ function hdProgress(t, ctx, now) {
   const ids = live.map(s => s.uid);
   t.toAct = hdAfter(t, t.btn).find(u => ids.includes(u)); // 翻牌後從按鈕左邊第壹個還在的人開始（2 人時就是大盲）
   t.deadline = now + C.turnMs;
+  hdHold(t, ctx);
   hdSayBoard(t, ctx);
   return { ok: true };
 }
@@ -304,6 +336,7 @@ function hdSettle(t, ctx, now, how) {
   npcRelTogether(ctx, dealt); // 旅客的好感度：壹起打滿幾手
   if (rake > 0) { casHouseMove(ctx.house, "bj", rake); casCount(ctx.house, "holdemRake", rake); }
   casCount(ctx.house, "holdemHands");
+  npcCasHold(ctx.house, ctx.day, "hd:" + t.pid, 0);
   const delta = {}; dealt.forEach(s => { delta[s.uid] = s.stack - s.s0; });
   const npcSeats = dealt.filter(hdIsNpc);
   if (npcSeats.length) { // NPC 這手的輸贏：記他今天的、全館的，莊家帳跟著他的籌碼增減（他的籌碼是莊家帳上的外面世界的錢）
@@ -362,9 +395,10 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
 
 // ---------- 邀請旅客 NPC（沿用 21 點 npcCas 的規則，決定 0080、0150 補充二） ----------
 // 現在邀得動誰：[{ id, name }]（在館裡、不在賭場、今天還有額度）。uid 有給：他剛拒絕過這位館友、30 分鐘還沒到的不列出來
-export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這桌的濾掉
+export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這桌的、拿不出 2 個大盲的濾掉
+  const poor = x => { const n = t && (ctx.npcList || []).find(p => p && p.id === x.id); return !!n && npcCasSpare(ctx.house, n) < 2 * hdBlinds(t).bb; };
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
-  return l.filter(x => !(t && t.seats["npc:" + x.id]) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0));
+  return l.filter(x => !(t && t.seats["npc:" + x.id]) && !poor(x) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0));
 }
 // 館友 uid 邀 npcId 坐下。回傳 { ok: false, reason }（邀不了，什麼都沒改）或 { ok: true, accepted, name, line, until?, brought? }（沒答應 line 是他的拒絕台詞，同壹位 30 分鐘內不能再邀）
 export function casHNpcInvite(t, ctx, uid, npcId, now) {
@@ -380,9 +414,10 @@ export function casHNpcInvite(t, ctx, uid, npcId, now) {
   if (npcCasAway(hs, now).has(npcId)) return { ok: false, reason: "他已經跟別人去玩了" };
   const left = npcCasCoolLeft(hs, ctx.day, uid, npcId, now);
   if (left > 0) return { ok: false, reason: `他剛拒絕過你，${Math.ceil(left / 60000)} 分鐘後再邀`, wait: left };
+  if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先不下注，看看就好" };
   if (!casHNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
   const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, nNpc);
-  if (stack0 < 2 * B.bb) return { ok: false, reason: "他今天的額度不夠坐這桌，換小壹點的桌" };
+  if (stack0 < 2 * B.bb) return { ok: false, reason: npcCasSpare(hs, n) < 2 * B.bb ? "這桌下得太大，他不坐" : "他今天的額度不夠坐這桌" + (t.lv > 0 ? "，換小壹點的桌" : "") };
   const w = ctx.wallets && ctx.wallets[uid], bonus = w ? npcRelBonus(w, npcId) : 0;
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, bonus), ask = npcCasAsk(hs, ctx.day, npcId);
   const line = kind => npcCasLine(n, kind, `${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${ask}`);
@@ -390,8 +425,8 @@ export function casHNpcInvite(t, ctx, uid, npcId, now) {
     npcCasCool(hs, ctx.day, uid, npcId, now);
     return { ok: true, accepted: false, name: n.name, line: line("refuse") };
   }
-  const got = casHouseWorldOut(hs, "npcBj", stack0, NUM.casino.world); // 籌碼從已知世界來；到不了 2 個大盲就不坐（還回去）
-  if (got < 2 * B.bb) { if (got > 0) casHouseWorldIn(hs, "npcBj", got); return { ok: false, reason: "他今天不想玩了" }; }
+  const got = nwStake(hs, npcId, stack0, x => casHouseWorldOut(hs, "npcBj", x, NUM.casino.world)); // 籌碼從他的存款來；到不了 2 個大盲就不坐（還回去）
+  if (got < 2 * B.bb) { npcCasRefund(hs, npcId, got); return { ok: false, reason: "他今天不想玩了" }; }
   npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
   const rnd = mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdstay|${ask}`)), until = now + (H.npcStay[0] + Math.floor(rnd() * (H.npcStay[1] - H.npcStay[0] + 1))) * 60000;
   hs.npcCas.at[npcId].until = until;
@@ -417,6 +452,7 @@ export function casHAdvance(t, ctx, now) {
   let moved = false;
   for (let k = 0; k < 40; k++) {
     if (t.phase === "play" && t.deadline != null && now >= t.deadline && t.toAct) {
+      hdRecap(t, ctx, now);
       const uid = t.toAct, me = t.seats[uid], toCall = t.curBet - me.bet, n = me.timeouts + 1;
       casHAct(t, uid, toCall > 0 ? "fold" : "check", 0, ctx, now);
       const tl = Array.isArray(t.log) ? t.log[t.log.length - 1] : null;
@@ -440,7 +476,7 @@ export function casHView(t, uid, now, ctx) {
     level: { lv: Math.max(0, C.levels.findIndex(l => l[1] === B.bb)), sb: B.sb, bb: B.bb, levels: C.levels }, buy: lim, rake: { pct: C.rakePct, capBB: C.rakeCapBB, cap: C.rakeCapBB * B.bb },
     pot: casHSeats(t).reduce((a, s) => a + s.put, 0), toAct: t.toAct, curBet: t.curBet, E: t.E, res: t.res, rev: t.rev,
     seats: casHSeats(t).map(s => ({ uid: s.uid, nick: s.nick, stack: s.stack, put: s.put, bet: s.bet, st: s.st, me: s.uid === uid, btn: t.btn === s.uid, hole: s.uid === uid ? s.hole.slice() : (s.hole.length ? [-1, -1] : []), timeouts: s.timeouts, last: s.last ? Object.assign({}, s.last) : null, leaving: !!s.leaving, npc: hdIsNpc(s), sitOut: t.phase === "play" && s.st === "idle" })),
-    sitting: !!me, seatsMax: C.seats,
+    sitting: !!me, seatsMax: C.seats, waitWhy: t.phase === "wait" ? t.waitWhy || null : null,
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
