@@ -62,7 +62,7 @@ css 規則用上面的全域 class 加後代當開頭，只有這裡寫的才准
 
 ## 三、CSS 前綴
 
-class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很多前綴在 `landscape.css`（停用了，留著不改）、`theme_skin.css`、`ui.css` 也有補樣式。「縮寫」是這次沒改的。
+class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很多前綴在 `landscape.css`（只有手機橫著拿套得到；不再設計，留著不改）、`theme_skin.css`、`ui.css` 也有補樣式。「縮寫」是這次沒改的。
 
 ### 看得懂的（新東西照這樣寫）
 
@@ -211,4 +211,4 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `pnm-` | `pepename.css` | 替佩佩取名（11-19，`ui_pepename.js`）：`pnm-plate`（銅名牌；`blank` 空白名牌、`mini` 展台用、`flip` 翻過來看背面號碼）、`pnm-stamp`（重新取名後的小空心圓章）、`pnm-ask`（取名小視窗）、`pnm-edit`／`pnm-block`／`pnm-btn` |
 | `tkc-` | `tasks.css` | 每日任務的畫面零件（11-20，`ui_tasks.js`）：`tkc-card`（任務卡）、`tkc-av`（交代人頭像）、`tkc-bubble`、`tkc-pts`（積分板）、`tkc-trough`／`tkc-pin`（槽和里程碑釘）、`tkc-burst`（領獎小儀式） |
 | `rtk`、`rtk-` | `story.css` | 房間裡的『這裡有任務』小橫幅（11-20，`ui_story.js` roomTaskBar）：`rtk`（`done` 做完）、`rtk-main`、`rtk-t`（裡面分 `rtk-h` 任務字、`rtk-n` 進度，12-18）、`rtk-go`、`rtk-x` |
-| `dn-` | `diner.css` | 餐車重新設計（11-20，`ui_casino.js` 的 `dinerPane`）：`dn-awning`／`dn-lights`（棚子、掛燈）、`dn-top`／`dn-hello`、`dn-note`（堂主字條）、`dn-group`／`dn-cards`／`dn-card`（`dn-pricey` 貴的、`dn-off` 買不了）、`dn-odds`、`dn-tray`（托盤，`dn-in` 滑入） |
+| `dn-` | `diner.css` | 餐車（12-25 重新設計，`ui_casino_diner.js`）：`dn-stage`（檯面；`--tray`、`--reader` 是平面那層托盤和刷卡機的左右位置，要跟 `casino_diner_3d.js` 的 `lay` 對齊）、`dn-host`（平面的一層，立體的畫布掛這裡；`dn-3d` 立體的好了、`dn-hold` 還在載）、`dn-board`（黑板）、`dn-got`（剛買到什麼）、`dn-info`（手機的說明）、`dn-group`／`dn-cards`／`dn-card`（`dn-off` 買不了）、`dn-buy`（`dn-sure` 變成「確定買？」）、`dn-odds`、`dn-note`（堂主字條） |
