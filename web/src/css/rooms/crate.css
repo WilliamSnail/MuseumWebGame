@@ -288,3 +288,12 @@ body[data-screen="crate"] { overflow: hidden; }
 /* 手機：「暗處」這些牌子掛在畫框的左上角，不蓋到名字和體力 */
 @media (max-width: 899px) { .crate-scene .crate-mate > .crate-sign { right: auto; left: -4px; padding: 0 5px; } }
 @media (min-width: 900px) { .crate-scene .crate-top:has(.crate-waysb:not([hidden])) { column-gap: 6px; padding-right: 12px; } .crate-goal:has(> .crate-waysb:not([hidden])) { gap: 4px; } .crate-waysb { padding: 0 4px; font-size: var(--type-tiny); } .crate-waysb::before { margin-left: 2px; } .crate .crate-stage > .crate-say.ways { left: 16px; right: auto; top: 16px; bottom: auto; margin: 0; max-width: min(320px, calc(100% - 32px)); } } /* 電腦：紙條貼左上角的牆，不蓋到站在下面的自己人；鈕小壹點，理智才留在同壹行 */
+
+/* 打贏以後燈下聊一段：蓋在結算卡上，聊完或跳過就收起來 */
+.crate-talkbox { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: #0008; cursor: pointer; }
+.crate-talkbox > div { width: 100%; max-width: 440px; max-height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 4px; background: var(--parch); color: var(--dark-ink); }
+.crate-talkbox-h { margin: 0; text-align: center; font-weight: 700; }
+.crate-talkbox-l { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.crate-talkbox-l p { margin: 0 0 6px; }
+.crate-talkbox-l b { margin-right: 8px; }
+.crate-talkbox-b { min-height: 44px; border: solid transparent; border-width: 6px 8px; border-image: var(--stone); background: none; color: inherit; font: inherit; cursor: pointer; }
