@@ -21,7 +21,7 @@ import { NET } from "../../core/net_firebase.js";
 import { needSaved } from "../../core/save_wait.js";
 import { bankName } from "../bank/bank_mark.js";
 import { bankSfx, isKeyBeep, keyBeep } from "../../fx/bank_sfx.js";
-import { ADDONS, P, PANELS, miniLayer, netRoom, persist, setAmbOver, setChips } from "../../core/ui_core.js"; import { UI, btn, h, holdFor, icon, motionOff, note, snd, sndFile, wait } from "../../core/ui_dom.js";
+import { ADDONS, P, PANELS, miniLayer, netRoom, persist, persistNow, setAmbOver, setChips } from "../../core/ui_core.js"; import { UI, btn, h, holdFor, icon, motionOff, note, snd, sndFile, wait } from "../../core/ui_dom.js";
 import { ambHeat } from "../../fx/ui_mood.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
@@ -80,6 +80,8 @@ let S = null; // { m, tab, w, round, house, say, busy, shown（莊家翻開幾�
 async function call(act, data) {
   const r = await NET.call("casino", Object.assign({ act }, data || {}));
   if (r && r.ok !== false) { if (act === "deal") actDone("casino"); else if (act === "buy") actDone("food"); } // 每日任務：打壹手、吃壹樣東西（決定 0146）
+  // 這一手還沒打完：剛記的馬上送（不等）。結算那下伺服器可能改存檔。發牌就打完的不送：伺服器剛寫好，照 save_changed 重讀
+  if (act === "deal" && r && r.ok !== false && r.round && r.round.state !== "done") persistNow();
   if (r && r.wallet && typeof r.wallet.chips === "number") { if (S && S.hold) S.hold.next = r.wallet.chips; else setChips(r.wallet.chips); } // 狀態列跟著變（演出中先留著，演完才換：S.hold）
   return r;
 }
