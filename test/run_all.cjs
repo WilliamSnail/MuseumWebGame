@@ -30,6 +30,7 @@ const STEPS = [
   ["每日重要事件清單（只放今天、每種有上限、預告壹則、壞資料不丟錯）", ["test/story/headlines.test.cjs"]],
   ["深夜大廳歌曲字幕：這個時間點顯示哪壹句、內容檔格式", ["test/game/lyrics.test.cjs"]],
   ["交代人壹天兩個任務：挑現在該說哪壹句（giverPick）", ["test/story/giver_pick.test.cjs"]],
+  ["畫廊的牆：掛畫要讀的高度寫死成 px", ["test/web/gallery_wall.test.cjs"]],
   ["新玩家的下一步", ["test/web/guide.test.cjs"]],
   ["公佈欄、信箱", ["test/web/notice.test.cjs"]],
   ["背景資料回來的重畫：不放進場動畫、留住框捲到的位置、好幾次併成壹次（12-10 銀行手機自己重整）", ["test/web/quiet_render.test.cjs"]],
