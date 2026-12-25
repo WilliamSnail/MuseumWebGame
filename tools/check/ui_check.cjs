@@ -304,7 +304,7 @@ async function openBrowser(bars, extra = []) {
 async function openDrawn(B, url, wait, tries = 40, gap = 500) {
   for (let n = 0; n < 2; n++) {
     await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
-    await B.send("Page.navigate", { url: n ? url.replace("uichk=", "again&uichk=") : url }); await sleep(wait);
+    await B.send("Page.navigate", { url: n ? url.replace("uichk=", () => "again&uichk=") : url }); await sleep(wait);
     if (await waitDrawn(B, tries, gap)) return;
   }
   throw new Error("畫面沒有開，還停在開場（重開過一次）");
