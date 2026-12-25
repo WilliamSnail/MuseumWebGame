@@ -6,6 +6,7 @@
 //  句數：壹位旅客壹手最多 perNpc 句、全桌最多 perHand 句（坐下、離座的招呼不算）。全下壹定要說，所以平常的話要先替「還可能全下的人」留位子（hdRoomFor）。
 //  t.talk 最近 8 句：{ n 第幾句（壹直加）, uid, nick, text, hand, k 這手第幾個動作的時候說的, end 結算才說的 }。畫面照 k 排時間，跟動作壹起冒（ui_casino_holdem.js 的 speak）。
 //  兩個人互相講（可以不寫）：content/npc/<id>.json 的 casino.about: [{ who 旅客 id, when 他做了什麼, say: [我說的話] }]。寫了的先說，沒有才用 react。
+//  接話（可以不寫）：casino.reply: [{ who 旅客 id, hear 他那句裡的幾個字, say: [我回的話] }]。同桌還沒蓋牌的人聽到就回壹句（機率、壹手最多幾句在 NUM.casino.holdem.say.reply）；接的那句不會再有人接，句數另外算。
 // ================================================================
 import { npcCasOwnLine } from "./npc.js";
 import { NUM } from "../core/config.js";
@@ -41,8 +42,26 @@ function hdPut(t, ctx, s, pool, tag, o) {
   talk.push(Object.assign({ n: t.sayN, uid: s.uid, nick: s.nick, text, hand: t.hand, k: t.acts | 0 }, o.end ? { end: true } : {}));
   if (talk.length > HD_KEEP) talk.splice(0, talk.length - HD_KEEP);
   mine.push(raw); if (mine.length > HD_RECENT) mine.splice(0, mine.length - HD_RECENT);
+  if (o.re) talk[talk.length - 1].re = true;
   if (!o.free) { s.npc.said = (s.npc.said | 0) + 1; t.said = (t.said | 0) + 1; }
+  if (!o.re) hdReply(t, ctx, s, text, o);
   return true;
+}
+// 聽到那句要不要接。o.skip：打完這手要走的人，不接
+function hdReply(t, ctx, s, text, o) {
+  const C = hdS().reply;
+  if (!s.npc || (t.replied | 0) >= C.perHand) return;
+  const can = [];
+  for (const x of hdNpcs(t)) {
+    if (x === s || x.st === "fold" || (o.skip || []).includes(x.uid)) continue;
+    const n = hdWho(ctx, x.npc.id), list = n && n.casino && Array.isArray(n.casino.reply) ? n.casino.reply : [];
+    const a = list.find(y => y && y.who === s.npc.id && y.hear && text.includes(y.hear));
+    if (a) can.push([x, hdStr(a.say)]);
+  }
+  const tag = `reply|${s.uid}|${t.sayN}`;
+  if (!can.length || hdDice(t, ctx, tag) * 100 >= C.p) return;
+  const [x, say] = hdOf(can, hdDice(t, ctx, tag + "|who"));
+  if (hdPut(t, ctx, x, say, tag, { re: true, free: true, end: o.end })) t.replied = (t.replied | 0) + 1;
 }
 // 還有沒有位子說。big（全下、結算）用到滿；平常的話要替自己和別人「等壹下全下」留壹句
 function hdRoomFor(t, s, big) {
@@ -75,7 +94,7 @@ function hdAbout(t, ctx, s, when, pct, o = {}) {
 // ---------- holdem.js 在這些時候叫 ----------
 // 壹手開始：句數重算，兩手中間的閒聊
 export function hdSayStart(t, ctx) {
-  t.said = 0; t.acts = 0; hdNpcs(t).forEach(s => { s.npc.said = 0; });
+  t.said = 0; t.replied = 0; t.acts = 0; hdNpcs(t).forEach(s => { s.npc.said = 0; });
   hdOne(t, ctx, hdNpcs(t), "idle", hdS().p.idle);
 }
 // 有人坐下（館友或別的旅客）：桌上壹位旅客打招呼
@@ -92,8 +111,8 @@ export function hdSayAct(t, ctx, s, a, next) {
 export function hdSayBoard(t, ctx) { hdOne(t, ctx, hdNpcs(t).filter(s => s.st === "in"), "board", hdS().p.board); }
 // 壹手結束。o：{ how "fold"｜"showdown", net { uid: 輸贏 }, names 攤牌的人的牌型, bb, bye: [打完要走的 uid] }。先說離座的，再贏的，再輸的（輸得多的先說、也比較常說；半路蓋牌的已經說過了，不再說輸），館友贏大的有人喝采
 export function hdSayEnd(t, ctx, o) {
-  const C = hdS(), list = hdNpcs(t), end = { end: true, big: true }, net = s => o.net[s.uid] || 0, bye = o.bye || [];
-  list.filter(s => bye.includes(s.uid)).forEach(s => hdSayLeave(t, ctx, s, true));
+  const C = hdS(), list = hdNpcs(t), bye = o.bye || [], end = { end: true, big: true, skip: bye }, net = s => o.net[s.uid] || 0;
+  list.filter(s => bye.includes(s.uid)).forEach(s => hdSayLeave(t, ctx, s, true, bye));
   const kind = o.how === "showdown" ? "show" : "steal";
   for (const s of list.filter(x => net(x) > 0)) {
     if (!bye.includes(s.uid)) hdTry(t, ctx, s, kind, C.p[kind], Object.assign({ hand: (o.names || {})[s.uid] }, end));
@@ -108,5 +127,5 @@ export function hdSayEnd(t, ctx, o) {
   if (star) hdOne(t, ctx, list.filter(s => !bye.includes(s.uid) && net(s) <= 0), "cheer", C.p.cheer, end);
 }
 // 坐下答應的那句、離座的招呼：壹定說，不算在句數裡
-export function hdSayLeave(t, ctx, s, end) { const own = npcCasOwnLine(ctx.house, ctx.day, hdWho(ctx, s.npc.id)); hdPut(t, ctx, s, own ? [own] : hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end }); }
+export function hdSayLeave(t, ctx, s, end, skip) { const own = npcCasOwnLine(ctx.house, ctx.day, hdWho(ctx, s.npc.id)); hdPut(t, ctx, s, own ? [own] : hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end, skip }); }
 export function hdSayText(t, ctx, s, text) { if (text) hdPut(t, ctx, s, [text], s.uid + "|accept", { free: true }); }
