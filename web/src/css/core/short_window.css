@@ -27,6 +27,7 @@
   :is(.bank-fx, .bank-fxa).wide .btn.bk-go { position: sticky; bottom: calc(var(--status-real, var(--status-h)) + 8px); z-index: 2; box-shadow: var(--stick-shade); }
   .bank-onescreen .bank-fx.wide :is(.bank-segs.side, .bk-sec) { margin-top: 0; } /* 收 20px，黏在底部的送出鈕才不會壓到金額欄的標題 */
   .bank-onescreen :is(.bank-fx, .bank-fxa).wide .btn.bk-go:disabled { opacity: 1; filter: saturate(.45) brightness(.62); } /* 半透明會透出底下的字 */
+  @media (min-width: 1241px) { .bank-fx.wide .bk-sec .bk-chips.five:has(> :nth-child(10)) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } .bank-fx.wide .bk-sec { gap: 4px; } } /* 倍數（10 顆，留倉可能 11 顆）排壹排，再收 42px：上面多了任務提示條（44px），金額欄的標題又被送出鈕蓋住（12-25） */
   .bank-fxm-line { gap: 6px 14px; }
   .bank-fx.wide .bank-fx-pair { column-gap: 5px; padding-inline: 6px; } .bank-fx.wide .bank-fx-name { gap: 3px; letter-spacing: 0; }
   /* 股票：走勢圖排到下單的下面，買進、賣出不用捲就看得到 */
