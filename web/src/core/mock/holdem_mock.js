@@ -1,5 +1,5 @@
 // 德州的假牌局（11-22；12-23 換立體桌時搬來這裡、補到每個樣子都有）：網址 ?mock&holdem=…#casino:德州
-//   說明的字要壹個個看（12-25）：raised 有人加注，bb 我是大盲可以過牌、check 沒人下注、callall 跟注要用光、folded 我蓋牌了、allin 我全下了、short 籌碼不夠下壹手、lose 輸了（邊池超過我放的、金額很長）、win 大家都蓋牌、zero 我沒放籌碼就蓋牌（贏的人名字很長）、nosend 按了送不出去、six 六個人攤牌（每個位子的牌型都看得到）
+//   說明的字要壹個個看（12-25）：raised 有人加注，bb 我是大盲可以過牌、check 沒人下注、callall 跟注要用光、folded 我蓋牌了、allin 我全下了、short 籌碼不夠下壹手、lose 輸了（邊池超過我放的、金額很長）、win 大家都蓋牌、zero 我沒放籌碼就蓋牌（贏的人名字很長）、nosend 按了送不出去（加 &stuck=1：存檔也卡住，動作還是要送得到伺服器）、six 六個人攤牌（每個位子的牌型都看得到）
 //   open 還沒開桌（選盲注）、wait 開好桌等人、join 被邀請來坐、play 輪到我（超時過 1 次）、full 六個人坐滿輪到我（阿茶是畫好頭像的旅客、小雨是還沒畫的）、other 輪到別人、over 攤牌（有邊池、兩位贏家）
 // 形狀照 shared/casino/holdem.js 的 casHView（手寫的，不是錄的）。每次叫 tick 都把倒數重設，畫面停著不會跳走
 import { NUM } from "../../../../shared/core/config.js";
