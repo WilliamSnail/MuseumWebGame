@@ -18,12 +18,13 @@ import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHit, npcCasHold, npcCasInvitable, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
+import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 
 export const CAS_QUICK = ["加油", "好牌", "莊家別爆", "再來壹把", "我不行了", "運氣來了"]; // 快速短句（自由打字另外走 cleanSay）
 
 export function casTNew({ pid, now }) {
-  return { v: 1, pid, rid: `${pid}:0`, round: 0, phase: "bet", deadline: now + NUM.casino.betMs, seq: 0, seats: {}, order: [], dealer: [], deck: [], turn: null };
+  return { v: 1, pid, rid: `${pid}:0`, round: 0, phase: "bet", deadline: now + NUM.casino.betMs, seq: 0, seats: {}, order: [], dealer: [], deck: [], turn: null, askNext: now + NUM.casino.npcCas.ask.firstMs };
 }
 const casTSeatNew = (uid, nick) => ({ uid, nick, bet: 0, cards: [], st: "idle", san: 99, bonusPct: 0, allin: false, out: null, gone: false, idle: 0, timedOut: false });
 export const casTSeats = t => t.order.map(id => t.seats[id]).filter(Boolean);
@@ -59,7 +60,7 @@ export function casTSit(t, uid, nick) {
 // 下注：扣錢包（ctx.wallets[uid]）。人都下好了就馬上發牌。info：{ san, bonusPct }（伺服器從存檔讀的）
 export function casTBet(t, uid, text, info, ctx, now) {
   const s = t.seats[uid], w = ctx.wallets[uid];
-  if (!s || !w) return { ok: false, reason: "你不在這桌" };
+  if (!s || !w) return { ok: false, mine: true, reason: "你不在這桌" };
   if (t.phase !== "bet") return { ok: false, reason: "這局已經開始了，等下一局" };
   if (s.bet > 0) return { ok: false, reason: "你已經下注了" };
   const hs = ctx.house, left = hs ? casPayLeft(hs, ctx.day) : Infinity, top = hs ? Math.min(casBetMax(hs), left === Infinity ? Infinity : Math.floor(left / NUM.casino.risk.betMult)) : Infinity;
@@ -138,7 +139,7 @@ function casTNpcPlay(t, ctx, s) {
 // 要牌、停牌。seq 要是最新的（連點兩下第二下會被擋）
 export function casTAct(t, uid, act, seq, ctx, now) {
   const s = t.seats[uid];
-  if (!s) return { ok: false, reason: "你不在這桌" };
+  if (!s) return { ok: false, mine: true, reason: "你不在這桌" };
   if (t.phase !== "play") return { ok: false, reason: "現在不是打牌的時候" };
   if (t.turn !== uid || s.st !== "play") return { ok: false, reason: "還沒輪到你" };
   if (seq !== t.seq) return { ok: false, reason: "畫面不是最新的，再看壹下" };
@@ -197,6 +198,7 @@ export function casTFinish(t, ctx, now) {
   t.deadline = now + NUM.casino.resultMs;
   t.seq++;
   casTNpcSpeak(t, ctx, bet);
+  ctAsk(t, ctx, now);
 }
 // 結算後 NPC 說話（壹局最多 say.cap 句，種子決定說幾句、說不說）：先說自己的輸贏，再替別人喝采
 function casTNpcSpeak(t, ctx, bet) {
@@ -231,7 +233,7 @@ export function casTNpcDrop(t, ctx) {
 }
 // 照時間往下走：下注時間到就發牌；輪到的人時間到當停牌；看結果的時間到換下一局。回傳有沒有改
 export function casTAdvance(t, ctx, now) {
-  let changed = false;
+  let changed = casAskEnd(t, now);
   for (let n = 0; n < 24; n++) {
     if (now < t.deadline) break;
     // 下一段的時間從「這一段到期的時候」起算（最多晚 3 秒，叫 tick 的人慢了壹點，下一位還是有完整的時間）；
@@ -258,26 +260,30 @@ export function casTNpcWho(ctx, now, uid, t) {
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
   return l.filter(x => !(t && t.seats["n~" + x.id]) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0));
 }
-// 館友 uid 邀 npcId 壹起玩。回傳 { ok: false, reason }（邀不了：不在桌上、沒位子、他不在館裡…，什麼都沒改）
+// 旅客自己走過來問「可以坐嗎？」（決定 0241，seat_ask.js）：這局結算的時候看壹次
+const ctHumans = t => casTSeats(t).filter(s => !s.npc && !s.gone).map(s => s.uid);
+const ctAsk = (t, ctx, now) => casAskTry(t, ctx, now, { humans: ctHumans(t), free: t.order.length < NUM.casino.seats && casTSeats(t).filter(s => s.npc).length < NUM.casino.npcCas.tableMax, who: () => casTNpcWho(ctx, now, null, t) });
+export const casTAskAnswer = (t, ctx, uid, npcId, yes, now) => (ctHumans(t).includes(uid) ? casAskAnswer(t, ctx, uid, ctHumans(t), npcId, yes, now, () => casTNpcInvite(t, ctx, uid, npcId, now, true)) : { ok: false, write: false, reason: "你不在這桌" });
+// 館友 uid 邀 npcId 壹起玩（own：他自己走過來問的，不用再擲他答不答應）。回傳 { ok: false, reason }（邀不了：不在桌上、沒位子、他不在館裡…，什麼都沒改）
 //   或 { ok: true, accepted, name, line }（accepted ＝ 答應了、坐下了；沒答應就是被拒絕，line 是他的拒絕台詞，同壹位 30 分鐘內不能再邀）
-export function casTNpcInvite(t, ctx, uid, npcId, now) {
+export function casTNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.id === npcId && !t.ask.done)) {
   const C = NUM.casino.npcCas, me = t.seats[uid], list = Array.isArray(ctx.npcList) ? ctx.npcList : [], hs = ctx.house, sec = ctx.secret || "";
   if (!C.on) return { ok: false, reason: "邀請客人還沒開放" };
-  if (!me || me.npc || me.gone) return { ok: false, reason: "你不在這桌" };
+  if (!me || me.npc || me.gone) return { ok: false, mine: true, reason: "你不在這桌" };
   if (t.seats["n~" + npcId]) return { ok: false, reason: "他已經在這桌了" };
-  if (casTSeats(t).filter(s => s.npc && s.npc.host === uid).length >= (C.perHost || 1)) return { ok: false, reason: (C.perHost || 1) > 1 ? `你已經帶了 ${C.perHost || 1} 位客人` : "你已經帶了壹位客人" };
+  if (casTSeats(t).filter(s => s.npc && s.npc.host === uid).length >= (C.perHost || 1)) return { ok: false, mine: true, reason: (C.perHost || 1) > 1 ? `你已經帶了 ${C.perHost || 1} 位客人` : "你已經帶了壹位客人" };
   const n = list.find(x => x && x.id === npcId && x.kind !== "trace");
   if (!n) return { ok: false, reason: "他不在館裡" };
   if (casTSeats(t).filter(s => s.npc).length >= C.tableMax) return { ok: false, reason: "這桌的客人夠多了" };
   if (t.order.length >= NUM.casino.seats) return { ok: false, reason: "這桌坐滿了" };
   if (npcCasAway(hs, now).has(npcId)) return { ok: false, reason: "他已經跟別人去玩了" };
   const left = npcCasCoolLeft(hs, ctx.day, uid, npcId, now);
-  if (left > 0) return { ok: false, reason: `他剛拒絕過你，${Math.ceil(left / 60000)} 分鐘後再邀`, wait: left };
+  if (left > 0 && !own) return { ok: false, reason: `他剛拒絕過你，${Math.ceil(left / 60000)} 分鐘後再邀`, wait: left };
   if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先不下注，看看就好" };
   if (!casTNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, ctx.wallets && ctx.wallets[uid] ? npcRelBonus(ctx.wallets[uid], npcId) : 0), ask = npcCasAsk(hs, ctx.day, npcId);
   const seat = (kind, tag) => npcCasLine(n, kind, `${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${tag}`);
-  if (npcCasRoll(sec, ctx.day, uid, npcId, ask) >= p) { // 被拒絕
+  if (!own && npcCasRoll(sec, ctx.day, uid, npcId, ask) >= p) { // 被拒絕
     npcCasCool(hs, ctx.day, uid, npcId, now);
     const line = seat("refuse", ask);
     if (line && Array.isArray(ctx.says)) ctx.says.push({ by: "n~" + npcId, name: n.name, npc: true, text: line });
@@ -287,7 +293,8 @@ export function casTNpcInvite(t, ctx, uid, npcId, now) {
   const s = { uid: "n~" + npcId, nick: n.name, bet: 0, cards: [], st: "idle", san: 99, bonusPct: 0, allin: false, out: null, gone: false, idle: 0, timedOut: false, npc: { id: npcId, style: npcCasStyle(n), host: uid, until, said: 0, first: true } };
   t.seats[s.uid] = s; t.order.push(s.uid); t.seq++;
   if (ctx.wallets && ctx.wallets[uid]) npcRelTravelerAdd(ctx.wallets[uid], npcId, ctx.day, "invite", list); // 邀請被答應：旅客好感度 +1
-  const line = npcSay(t, ctx, s, "accept", "in");
+  if (own && t.ask && t.ask.id === npcId) delete t.ask;
+  const line = npcSay(t, ctx, s, own ? "sit" : "accept", "in"); if (own) s.npc.first = false; // 剛說過「我先看看牌」，下注的時候不要再說壹次
   casTNpcBets(t, ctx, now);
   if (t.phase === "bet" && casTHumanBet(t) && casTSeats(t).every(x => x.bet > 0)) casTDeal(t, ctx, now);
   return { ok: true, accepted: true, name: n.name, line, until, brought: casTSeats(t).filter(x => x.npc && x.npc.host === uid).length };
@@ -306,5 +313,5 @@ export function casTView(t, uid, now) {
   const dealerShown = casShown(t.dealer, `${t.rid}:${uid}:d`, san, real);
   const dealer = t.phase === "result" ? { cards: dealerShown, total: casHand(dealerShown).total, up: casPoint(t.dealer[1]) }
     : t.phase === "play" ? { cards: [-1, dealerShown[1]], total: null, up: casPoint(t.dealer[1]) } : { cards: [], total: null, up: null };
-  return { pid: t.pid, round: t.round, phase: t.phase, deadline: t.deadline, now, seq: t.seq, turn: t.turn, seats, dealer, me: uid, full: t.order.length >= NUM.casino.seats };
+  return { pid: t.pid, round: t.round, phase: t.phase, deadline: t.deadline, now, seq: t.seq, turn: t.turn, seats, dealer, me: uid, full: t.order.length >= NUM.casino.seats, ask: casAskView(t, now, t.order.length >= NUM.casino.seats) };
 }

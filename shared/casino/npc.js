@@ -20,7 +20,7 @@ import { nwBal, nwEarn, nwPlan, nwSeeded, nwStake } from "../world/core.js";
 const ncN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const ncBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 export const NPC_CAS_STYLES = ["careful", "basic", "bold", "wild"];
-export const NPC_CAS_KINDS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave"];
+export const NPC_CAS_KINDS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave", "ask", "askno"]; // ask 走過來問可不可以坐、askno 館友說先不要（seat_ask.js）：可以不寫，沒寫照個性用下面的
 // 沒有 casino 欄位的 NPC 用這些（每句 30 字內；草稿，Yuga 可以改）。bust ＝ 自己爆牌；錢用完、時間到、館友走了都用 leave
 export const CAS_NPC_LINES = {
   accept: ["好啊，我坐壹下。", "來壹桌也行。", "嗯，我陪你玩幾把。"],
@@ -33,6 +33,14 @@ export const CAS_NPC_LINES = {
   push: ["平手，不虧。", "壹樣大呢。", "誰也沒贏。"],
   cheer: ["好牌！", "漂亮。", "你今天有手氣。"],
   leave: ["我差不多了，先走。", "謝謝你邀我，下次見。", "玩夠了，我回去逛逛。"],
+  ask: ["可以坐嗎？", "這裡有人坐嗎？"],
+  askno: ["好，那我再逛逛。", "沒關係，你們玩。"],
+};
+// 走過來問的話照個性不壹樣（每句 10 字內：手機的小卡壹行只放得下這麼多）
+export const NPC_ASK_LINES = {
+  careful: { ask: ["不好意思，可以坐嗎？", "那個……可以坐嗎？"], askno: ["沒關係，打擾了。", "好，我站著看就好。"] },
+  bold: { ask: ["缺人嗎？我坐這裡。", "加我壹個，可以坐嗎？"], askno: ["行，缺人再叫我。", "好，我去別桌看看。"] },
+  wild: { ask: ["有空位！可以坐嗎？", "可以坐嗎？我很會喔。"], askno: ["好喔，那我去繞壹圈。", "沒事，我等等又忘了。"] },
 };
 export const npcCasStyle = n => (n && ncBox(n.casino) && NPC_CAS_STYLES.includes(n.casino.style) ? n.casino.style : "basic");
 
@@ -58,7 +66,7 @@ export function npcCasFree(house, id) { if (ncBox(house.npcCas) && ncBox(house.n
 // 挑壹句台詞：照 NPC 自己的 casino.lines，沒有就預設；種子決定（同壹個種子同壹句）
 export function npcCasLine(n, kind, seed) {
   const own = n && ncBox(n.casino) && ncBox(n.casino.lines) && Array.isArray(n.casino.lines[kind]) ? n.casino.lines[kind].filter(s => typeof s === "string" && s.trim()) : [];
-  const arr = own.length ? own : CAS_NPC_LINES[kind] || [];
+  const arr = own.length ? own : (NPC_ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [];
   return arr.length ? String(arr[Math.floor(mulberry32(hashStr(String(seed)))() * arr.length)]).slice(0, 30) : "";
 }
 
@@ -91,6 +99,11 @@ export function npcCasRoom(house, day, n, on = 0) {
   const have = npcCasSpare(house, n, on), lossLeft = Math.max(0, Math.min(lossCap + by.net, have)), winLeft = Math.max(0, winCap - by.net);
   const global = Math.abs(c.net) < C.dayCap, level = casHouseLevel(house) === "ok" && !casWorldLow(house, NUM.casino.world);
   return { lossLeft, winLeft, have, ok: !!C.on && per > 0 && level && global && lossLeft >= NUM.casino.minBet && winLeft > 0 };
+}
+// 現在人就在賭場的旅客（今天的行程正走到牌桌那壹站）：id 的集合。會自己走過來問的只有這些人（seat_ask.js）
+export function npcCasHere(day, nowMs, secret, list, counters) {
+  const m = (nowMs - npcDayStartMs(day)) / 60000;
+  return new Set(npcVisitsToday(day, secret, list, counters).filter(v => v.place === "bj" && v.start <= m && m < v.end).map(v => v.id));
 }
 // 這位上不上牌桌：檔案寫 casino: { table: false } 的不上（小孩，翊文 12-25：糯糯「不要好了」）。21 點和德州都走 npcCasInvitable，邀請名單看不到、硬邀也邀不動
 export const npcCasTable = n => !(n && ncBox(n.casino) && n.casino.table === false);
