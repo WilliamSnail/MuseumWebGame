@@ -20,22 +20,19 @@ const RING_COLOR = [["#1c3266", "#0a1230"], ["#12503f", "#052219"], ["#7c1220", 
 const faces = new Map(), key = (r, look, glad) => `${r}${look}${glad ? 1 : 0}`;
 const facesReady = () => Promise.all([0, 1, 2].flatMap(r => [0, 1, 2, 3].flatMap(k => [false, true].map(async glad => {
   const id = key(r, k, glad); if (faces.has(id)) return; const im = await loadImg(faceSvg(r, k, glad).replace("<svg ", () => '<svg xmlns="http://www.w3.org/2000/svg" ')); /* 當圖片讀的要寫 xmlns */ if (!im) throw new Error("臉沒讀到");
-  faces.set(id, texOf(canvasOf(192, 192, (c, n) => { const g = c.createRadialGradient(70, 60, 10, 96, 96, 100); g.addColorStop(0, "#b98f45"); g.addColorStop(1, "#5e3f16"); c.fillStyle = g; c.fillRect(0, 0, n, n); c.drawImage(im, 14, 20, 164, 152); })));
+  faces.set(id, texOf(canvasOf(192, 192, (c, n) => { const g = c.createRadialGradient(70, 60, 10, 96, 96, 100); g.addColorStop(0, "#f3d78e"); g.addColorStop(1, "#b98a3a"); c.fillStyle = g; c.fillRect(0, 0, n, n); c.drawImage(im, 5, 12, 182, 168); })));
 }))));
 
-// ---------- 環面：琺瑯底、金線嵌的刻度和星星。gold 那張告訴材質哪裡是金屬 ----------
+// ---------- 環面：琺瑯底、金線嵌的刻痕。gold 那張告訴材質哪裡是金屬 ----------
 function ringFace(r) {
-  const { out, inn } = GEO[r], N = 768, px = N / 2 / out, wide = out - (inn || 0.24), mid = (out + (inn || 0.24)) / 2;
+  const { out, inn } = GEO[r], N = 768, px = N / 2 / out;
   const paint = gold => canvasOf(N, N, c => {
-    const rnd = seeded(31 + r), ink = gold ? "#00ffff" : GOLD; // 金屬在藍色那格，粗糙在綠色那格
+    const ink = gold ? "#00ffff" : GOLD; // 金屬在藍色那格，粗糙在綠色那格
     if (gold) { c.fillStyle = "#00ff00"; c.fillRect(0, 0, N, N); } else { const g = c.createRadialGradient(N * 0.38, N * 0.3, 10, N / 2, N / 2, N * 0.56); g.addColorStop(0, RING_COLOR[r][0]); g.addColorStop(1, RING_COLOR[r][1]); c.fillStyle = g; c.fillRect(0, 0, N, N); }
     c.translate(N / 2, N / 2); c.strokeStyle = c.fillStyle = ink; c.lineCap = "round";
     const circle = (R, w, dash = []) => { c.lineWidth = w; c.setLineDash(dash); c.beginPath(); c.arc(0, 0, R * px, 0, TAU); c.stroke(); c.setLineDash([]); };
     circle(out - 0.075, 2.5); if (inn) circle(inn + 0.07, 2.5);
-    for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, main = i % 12 === 0, long = main ? 0.15 : i % 4 === 0 ? 0.1 : 0.055; c.lineWidth = main ? 8 : 3; c.beginPath(); c.moveTo(Math.sin(a) * (out - 0.045) * px, -Math.cos(a) * (out - 0.045) * px); c.lineTo(Math.sin(a) * (out - 0.045 - long) * px, -Math.cos(a) * (out - 0.045 - long) * px); c.stroke(); }
-    const star = (x, y, s) => { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? s * 0.34 : s; c.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } c.closePath(); c.fill(); };
-    if (inn) for (let g = 0; g < 4; g++) { let was = null; for (let i = 0; i < 4; i++) { // 四組小星座，避開四個正方向（那裡會站人）
-      const a = (g + 0.24 + i * 0.17) * TAU / 4, R = (mid + (rnd() - 0.5) * wide * 0.42) * px, x = Math.sin(a) * R, y = -Math.cos(a) * R; if (was) { c.lineWidth = 1.6; c.globalAlpha = 0.7; c.beginPath(); c.moveTo(...was); c.lineTo(x, y); c.stroke(); c.globalAlpha = 1; } star(x, y, 9 + rnd() * 8); was = [x, y]; } }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; c.lineWidth = 9; c.beginPath(); c.moveTo(Math.sin(a) * (out - 0.05) * px, -Math.cos(a) * (out - 0.05) * px); c.lineTo(Math.sin(a) * (out - 0.18) * px, -Math.cos(a) * (out - 0.18) * px); c.stroke(); } // 只有四個方向的刻痕，跟平面圖壹樣：多畫別的會被當成線索
   });
   const own = t => { t.repeat.set(1 / (out * 2), 1 / (out * 2)); t.offset.set(0.5, 0.5); return t; }; // ExtrudeGeometry 的貼圖座標就是 x、y
   const m = new MeshStandardMaterial({ map: own(texOf(paint(false))), roughness: 0.5, metalness: 1, envMapIntensity: 0.75 }), k = own(texOf(paint(true))); k.colorSpace = ""; m.metalnessMap = m.roughnessMap = k; return m;
@@ -52,29 +49,30 @@ function makeRing(r) {
   const seat = new Group(); seat.position.set(0, tok, top); g.add(seat); put(seat, lathe([[0, 0], [COIN, 0], [COIN, 0.05], [COIN - 0.02, 0.075], [COIN - 0.045, 0.075], [COIN - 0.05, 0.05], [0, 0.05]]), mat("brass"));
   const face = new LatheGeometry([[0, 0.1], [0.07, 0.096], [0.13, 0.082], [0.18, 0.062], [COIN - 0.045, 0.045]].reverse().map(([x, y]) => new Vector2(x, y)), 40); face.rotateX(Math.PI / 2);
   { const p = face.attributes.position, uv = face.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 0.42, 0.5 + p.getY(i) / 0.42); }
-  const skin = new MeshStandardMaterial({ color: "#f4f4f4", roughness: 0.55, envMapIntensity: 0.35 }), coin = put(seat, face, skin);
-  const tip = new Shape(); tip.moveTo(-0.1, 0); tip.lineTo(0.1, 0); tip.lineTo(0, 0.095); tip.closePath(); put(seat, slab(tip, 0.06, 0.012), mat("brass", { color: "#ffe2a0" }), 0, COIN - 0.012, 0.01);
+  const skin = new MeshBasicMaterial({ toneMapped: false }), coin = put(seat, face, skin);
+  const tip = new Shape(); tip.moveTo(-0.1, 0); tip.lineTo(0.1, 0); tip.lineTo(0, 0.095); tip.closePath(); put(seat, slab(tip, 0.06, 0.012), new MeshBasicMaterial({ color: "#fff0b8", toneMapped: false }), 0, COIN - 0.012, 0.01);
   return { g, rim, coin, skin };
 }
 const words = () => texOf(canvasOf(1024, 1024, c => { // 外框上刻的「上右下左」
   c.font = '700 68px "Noto Serif TC", "Source Han Serif TC", serif'; c.textAlign = "center"; c.textBaseline = "middle"; const R = 512 * 1.945 / 2.2;
   [["上", 0, -R], ["右", R, 0], ["下", 0, R], ["左", -R, 0]].forEach(([t, x, y]) => { c.fillStyle = "#fff0c0"; c.fillText(t, 512 + x + 1.5, 514 + y + 1.5); c.fillStyle = "#2a1504"; c.fillText(t, 512 + x, 512 + y); });
+  c.beginPath(); c.moveTo(500, 512 - 412); c.lineTo(524, 512 - 412); c.lineTo(512, 512 - 398); c.closePath(); c.fill(); // 最上面的小三角
 }));
+const lockSign = open => texOf(canvasOf(128, 128, c => { const ink = open ? "#1f5a2c" : "#5b0512"; c.fillStyle = c.strokeStyle = ink; c.lineWidth = 11; c.lineCap = "round"; c.beginPath(); c.roundRect(32, 60, 64, 46, 8); c.fill(); c.beginPath(); if (open) { c.moveTo(44, 60); c.lineTo(44, 40); c.arc(63, 38, 19, Math.PI, -0.35); } else { c.moveTo(44, 60); c.lineTo(44, 40); c.arc(64, 40, 20, Math.PI, 0); c.lineTo(84, 60); } c.stroke(); }));
 const slipTex = () => texOf(canvasOf(128, 160, c => { const r = seeded(5); c.beginPath(); for (let i = 0; i <= 10; i++) c.lineTo(6 + i * 11.6, 6 + r() * 7); for (let i = 0; i <= 12; i++) c.lineTo(122 - r() * 5, 10 + i * 11.6); for (let i = 10; i >= 0; i--) c.lineTo(6 + i * 11.6, 154 - r() * 9); c.closePath(); c.fillStyle = "#f6e9c6"; c.fill(); c.strokeStyle = "#8a7658"; c.lineWidth = 4; [44, 66, 88, 110].forEach((y, i) => { c.beginPath(); c.moveTo(24, y); c.lineTo([104, 88, 98, 70][i], y + 2); c.stroke(); }); }));
 
 function build() {
-  const S = lockStage({ see: [4.6, 4.6], tilt: 0.22, at: 0.02 }), { scene, st } = S, all = new Group(); scene.add(all);
+  const S = lockStage({ see: [4.5, 4.5], tilt: 0.12, at: 0.01 }), { scene, st } = S, all = new Group(); scene.add(all);
   put(scene, new PlaneGeometry(16, 9), stone(), 0, 0, -0.12).castShadow = false; { const uv = scene.children[scene.children.length - 1].geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 16, uv.getY(i) * 9); }
   put(all, new CylinderGeometry(1.8, 1.8, 0.1, 72).rotateX(Math.PI / 2), mat("dark", { color: "#1d120c" }), 0, 0, -0.05);
   put(all, lathe([[2.17, -0.12], [2.17, 0], [2.15, 0.09], [2.1, 0.13], [1.75, 0.13], [1.725, 0.1], [1.725, 0]]), mat("brass", { color: "#ad8036", rough: 0.36 }));
   const label = new Mesh(new PlaneGeometry(4.4, 4.4), new MeshBasicMaterial({ map: words(), transparent: true, depthWrite: false })); label.position.z = 0.134; all.add(label);
-  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; put(all, lathe([[0.05, 0], [0.045, 0.012], [0.03, 0.03], [0, 0.035]]), mat("brass", { color: "#f0cd80" }), Math.sin(a) * 1.94, Math.cos(a) * 1.94, 0.13); }
   // 縫裡的光：平常看不到，打開了才亮
   const shine = [[1.72, 1.22], [1.22, 0.72], [0.76, 0.0]].map(([a, b]) => { const m = new Mesh(band(a, b, 0.004, 0), new MeshBasicMaterial({ color: "#ffd98a", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })); all.add(m); return m; });
   const rings = [0, 1, 2].map(makeRing); rings.forEach(o => all.add(o.g));
-  // 中心的鎖頭：圓頂、鑰匙孔
-  const hub = new Group(), dark = new MeshStandardMaterial({ color: "#1a0d06", roughness: 0.8 }); all.add(hub); put(hub, lathe([[0, 0.12], [0.1, 0.115], [0.165, 0.09], [0.195, 0.05], [0.2, 0], [0.2, -0.3]].reverse()), mat("brass", { color: "#f0c869" }));
-  { const h = new Shape(); h.absarc(0, 0.035, 0.05, -0.35, Math.PI + 0.35); h.lineTo(-0.055, -0.1); h.lineTo(0.055, -0.1); h.closePath(); put(hub, slab(h, 0.02, 0), dark, 0, 0, 0.108).castShadow = false; }
+  // 中心的鎖頭：跟平面圖同壹個記號，鎖著是深紅的，打開了是綠的、鎖環掀開
+  const hub = new Group(), signs = [false, true].map(lockSign), sign = new MeshBasicMaterial({ map: signs[0], transparent: true, toneMapped: false, depthWrite: false }); all.add(hub); put(hub, lathe([[0, 0.1], [0.17, 0.1], [0.19, 0.085], [0.21, 0.05], [0.215, 0], [0.215, -0.3]].reverse()), mat("brass", { color: "#f0c869" }));
+  { const o = new Mesh(new PlaneGeometry(0.36, 0.36), sign); o.position.z = 0.104; hub.add(o); }
   const halo = glow(new PlaneGeometry(1, 1), puffTex(), "#ffc964"), wave = new Mesh(band(1, 0.93, 0.002, 0), new MeshBasicMaterial({ color: "#ffe6a8", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })), dust = sparks(36), slip = new Mesh(new PlaneGeometry(0.62, 0.78), new MeshBasicMaterial({ map: slipTex(), transparent: true, side: 2 }));
   halo.position.z = 0.9; wave.position.z = 0.75; slip.renderOrder = 6; slip.visible = wave.visible = halo.visible = dust.mesh.visible = false; all.add(halo, wave, dust.mesh, slip);
 
@@ -83,10 +81,10 @@ function build() {
     const a = -(ang[r] + push[r]) * RAD, look = ((Math.round(ang[r] / 90) % 4) + 4) % 4; o.g.rotation.z = a; o.coin.rotation.z = -a; o.g.position.z = open * r * 0.2 + open * 0.08;
     const t = faces.get(key(r, look, glad)); if (o.skin.map !== t) { const first = !o.skin.map; o.skin.map = t; if (first) o.skin.needsUpdate = true; } o.rim.emissiveIntensity = Math.max(hotAt[r], open * 0.35);
   });
-  const lift = k => { open = k; hub.position.z = TOP[2] + k * 0.62; hub.rotation.z = -k * Math.PI / 2; shine.forEach((m, i) => { m.visible = k > 0.01; m.material.opacity = 0.75 * k; m.position.z = 0.05 + i * (0.14 + k * 0.18); }); pose(); };
+  const lift = k => { open = k; hub.position.z = TOP[2] + k * 0.62; hub.rotation.z = Math.sin(Math.min(1, k) * Math.PI) * -0.5; sign.map = signs[k > 0.5 ? 1 : 0]; shine.forEach((m, i) => { m.visible = k > 0.01; m.material.opacity = 0.75 * k; m.position.z = 0.05 + i * (0.14 + k * 0.18); }); pose(); };
   const quiet = () => { push.fill(0); hotAt.fill(0); slip.visible = wave.visible = halo.visible = dust.mesh.visible = false; };
   const it = {
-    S, move: el => S.move(el), end: () => S.end(),
+    S, pics: signs, move: el => S.move(el), end: () => S.end(),
     set(a, won) { S.still(); quiet(); a.forEach((v, r) => { ang[r] = v; }); glad = !!won; lift(won ? 1 : 0); st.kick(); },
     // moved：[轉的那環, 被帶的那環]。從現在畫的角度轉過去（連按不會跳）；到了多過去壹點再咬住，被帶的慢半拍
     turn(to, moved) {
@@ -118,7 +116,7 @@ const lost = () => { dial = door = null; };
 export async function locksReady() {
   await Promise.all([matsReady(), facesReady(), document.fonts ? document.fonts.load('700 40px "Noto Serif TC"', "上右下左").catch(() => {}) : null]); doorWarm();
   dial = dial || build(); door = door || makeDoor(); dial.S.onLost = door.S.onLost = lost;
-  await dial.S.warm(faces.values()); await door.S.warm();
+  await dial.S.warm([...faces.values(), ...dial.pics]); await door.S.warm();
 }
 export const dialStage = el => { if (!dial) return null; dial.move(el); return dial; };
 export const doorStage = el => { if (!door) return null; door.move(el); return door; };

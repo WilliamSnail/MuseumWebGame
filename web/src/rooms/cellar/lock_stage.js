@@ -58,7 +58,7 @@ export function lockStage({ see, tilt = 0, at = 0, exposure = 1.1 }) {
     },
     still() { turn++; }, // 直接擺好之前叫：還在演的那段不要再動
     // 演壹段。同時只有壹段算數：後來的開始，前面的就不再動。動畫減量、分頁藏著：直接到最後
-    act(sec, f) { const my = ++turn; if (stillMotion() || document.hidden || !mine()) { f(1); st.kick(); return Promise.resolve(); } return st.run(sec, t => { if (my === turn) f(t); }, linear); },
+    act(sec, f) { const my = ++turn; if (stillMotion() || document.hidden || !mine()) { f(1); st.kick(); return Promise.resolve(); } const from = performance.now(); return st.run(sec, t => { if (my !== turn) return; if (performance.now() - from > sec * 1500 + 300) { turn++; t = 1; } f(t); }, linear); }, // 慢的電腦超時：直接到最後的樣子
   };
   return me;
 }
