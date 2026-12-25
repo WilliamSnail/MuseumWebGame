@@ -27,7 +27,7 @@
     "max": 1100000
   },
   "job": {
-    "unit": "g-daily",
+    "kind": "free",
     "title": "停車場老闆"
   },
   "arc": [

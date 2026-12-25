@@ -143,7 +143,7 @@ export function installMock(opts = {}) {
   def("loggedIn", () => true); def("me", () => me); def("state", () => "online"); const crowd = voteParam("people") ? peopleMock(me) : []; /* ?mock&people=1：館裡有人、榜單有字 */ def("roster", () => crowd); def("rev", () => 1);
   Object.assign(NET, {
     call: mockCall, readBoard: async () => (voteParam("people") ? boardMock() : null),
-    flush: () => Promise.resolve(),
+    flush: () => (voteParam("stuck") ? new Promise(() => {}) : Promise.resolve()), // ?mock&stuck=1：存檔壹直送不完
     saveSoon: () => {}, save: () => Promise.resolve({ conflict: false, rev: 1 }), dropPending: () => {},
     where: () => true, connect: () => {}, disconnect: () => {},
     watch: (path, cb) => { if (path === "casinoChat/mock-table") setTimeout(() => cb(tableMockChat(Date.now())), 1500); return () => {}; },

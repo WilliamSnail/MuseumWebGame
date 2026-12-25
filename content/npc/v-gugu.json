@@ -27,7 +27,7 @@
     "max": 1900000
   },
   "job": {
-    "unit": "g-finance",
+    "kind": "free",
     "title": "董事"
   },
   "arc": [

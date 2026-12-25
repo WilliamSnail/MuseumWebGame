@@ -26,7 +26,8 @@
     "max": 1000000
   },
   "job": {
-    "kind": "free"
+    "kind": "free",
+    "title": "橘子園主人"
   },
   "arc": [
     {
