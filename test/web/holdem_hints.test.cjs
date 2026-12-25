@@ -72,5 +72,5 @@ test("沒送出去：寫再按哪壹顆，跟畫面上的鈕同名；換壹次�
 test("坐著兩個人以上開不了：說等誰補籌碼；都夠就是旅客今天不能再打（12-25 實走：只寫「有人」不知道是誰）", async () => {
   const wait = edit => hint("busy", (v, me) => { v.waitWhy = null; v.seats.forEach(s => { s.stack = 900000; }); edit(v, v.seats.filter(s => s !== me)); });
   assert.equal((await wait((v, o) => { o[0].stack = 8000; o[0].nick = "阿福"; })).text, "等阿福補籌碼，補好就開下壹手。"); assert.equal((await wait((v, o) => { o[0].stack = 0; o[1].stack = 19999; })).text, "等 2 個人補籌碼，補好就開下壹手。");
-  assert.equal((await wait(() => {})).text, "同桌的旅客今天不能再打了，邀別人來坐。"); assert.match((await hint("busy")).text, /別桌/);
+  assert.equal((await wait(() => {})).text, "同桌的旅客沒錢下注了，邀別人來坐。"); assert.match((await hint("busy")).text, /別桌/);
 });

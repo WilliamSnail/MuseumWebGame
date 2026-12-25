@@ -29,7 +29,7 @@ const inviteOk = (G, m, uid, id, at) => {
 };
 const C = G => G.NUM.casino.npcCas;
 
-T("設定：機率、額度、打法的注都在 NUM.casino.npcCas，全館上限 > 0", G => { const c = C(G); assert.ok(c.on && c.perNpcDay > 0 && c.tableMax > 0 && c.dayCap > 0 && c.lossPct > 0 && c.winPct > 0 && c.betMax > 0); assert.ok(["careful", "basic", "bold", "wild"].every(k => c.bet[k] > 0)); });
+T("設定：機率、額度、打法的注都在 NUM.casino.npcCas，一天輸贏沒有上限", G => { const c = C(G); assert.ok(c.on && c.perNpcDay > 0 && c.tableMax > 0 && c.betMax > 0); assert.ok(["careful", "basic", "bold", "wild"].every(k => c.bet[k] > 0)); });
 T("sure 的常客：今天答應滿 perNpcDay 次還邀得到；別人滿了就不在名單上", G => {
   const m = mk(G), { id, at } = findAt(G, m.house), who = () => G.casTNpcWho(m.ctx, at, "a", m.t).some(x => x.id === id);
   G.npcCasFix(m.house, DAY); m.house.npcCas.by[id] = { n: C(G).perNpcDay, net: 0, hands: 0 };
@@ -120,7 +120,7 @@ T("壹位館友最多帶 perHost 位客人（3 位，跟自己剛好坐滿 4 個
   assert.strictEqual(Object.values(m.t.seats).filter(x => x.npc && x.npc.host === "a").length, C(G).perHost);
   const r = G.casTNpcInvite(m.t, m.ctx, "a", F.ids[C(G).perHost], F.at); assert.ok(!r.ok && /已經帶了 3 位/.test(r.reason), JSON.stringify(r));
 });
-T("帶 3 位客人打牌守恆；同壹局好幾位 NPC 的注加起來，最壞的結果也不讓全館淨輸贏超過 dayCap", G => {
+T("帶 3 位客人打牌守恆", G => {
   const m = mk(G, 11, 1), F = findMany(G, m.house, 3); F.ids.forEach(id => inviteOk(G, m, "a", id, F.at));
   const t0 = total(G, m);
   for (let i = 0; i < 30 && Object.values(m.t.seats).some(x => x.npc); i++) {
@@ -130,12 +130,6 @@ T("帶 3 位客人打牌守恆；同壹局好幾位 NPC 的注加起來，最壞
     if (m.t.phase === "result") G.casTAdvance(m.t, m.ctx, m.t.deadline + 1);
   }
   assert.strictEqual(total(G, m), t0, "守恆");
-  // 全館快到上限：這局 3 位的注加起來 ×2 不超過剩下的空間
-  const m2 = mk(G, 13, 1), F2 = findMany(G, m2.house, 3); F2.ids.forEach(id => inviteOk(G, m2, "a", id, F2.at));
-  G.npcCasFix(m2.house, DAY).net = -(C(G).dayCap - 40000);
-  G.casTBet(m2.t, "a", "1000", { san: 99, bonusPct: 0 }, m2.ctx, F2.at);
-  const sum = Object.values(m2.t.seats).reduce((a, x) => a + (x.npc ? x.bet : 0), 0);
-  assert.ok(2 * sum <= 40000, "這局 NPC 注 " + sum);
 });
 T("館友先下注 NPC 才下注：注從已知世界出（世界池減、莊家增），不到最小注或沒額度不下；兩邊都下好馬上發牌；NPC 馬上打完、不等計時", G => {
   const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at); const s = m.t.seats["n~" + f.id], w0 = m.house.world, b0 = m.house.bankroll;
@@ -159,24 +153,10 @@ T("結算守恆：NPC 輸 ＝ 注留在莊家、贏 ＝ 賠付回已知世界；
   assert.ok(rounds >= 1); const by = m.house.npcCas.by[f.id]; assert.ok(by.hands >= 1 && m.house.npcCas.net === by.net);
   assert.ok(!m.wallets["n~" + f.id], "NPC 沒有錢包");
 });
-T("壹位 NPC 壹天最多輸 lossPct、贏 winPct（perDay）：輸夠了或贏夠了說離開台詞走人、離開『在賭場』名單；怎麼打都不超過", G => {
-  for (let seed = 1; seed <= 12; seed++) {
-    const m = mk(G, seed), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at); const n = LIST.find(x => x.id === f.id), cap = Math.floor(n.budget.perDay * C(G).lossPct / 100), win = Math.floor(n.budget.perDay * C(G).winPct / 100);
-    G.setRng(G.mulberry32(seed * 11));
-    for (let i = 0; i < 80 && m.t.seats["n~" + f.id]; i++) {
-      const now = f.at + i * 1000;
-      if (m.t.phase === "bet") { assert.ok(G.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now).ok); }
-      if (m.t.phase === "play" && m.t.turn === "a") G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, now);
-      if (m.t.phase === "result") G.casTAdvance(m.t, m.ctx, m.t.deadline + 1);
-      const by = m.house.npcCas.by[f.id]; assert.ok(by.net >= -cap && by.net <= win + Math.floor(C(G).betMax * 1.5), `輸贏 ${by.net} 超過 −${cap} ～ +${win}`);
-    }
-  }
-});
-T("全館上限 dayCap：淨輸贏到了今天不再邀得動、桌上的也走", G => {
-  const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at); m.house.npcCas.net = -C(G).dayCap;
-  assert.ok(!G.casTNpcWho(m.ctx, f.at).length, "全館到了上限：沒有人邀得動");
-  assert.ok(G.casTBet(m.t, "a", "1000", { san: 99, bonusPct: 0 }, m.ctx, f.at).ok); assert.ok(!m.t.seats["n~" + f.id], "NPC 走了"); assert.ok(!G.npcCasAway(m.house, f.at).has(f.id));
-  assert.ok(m.ctx.says.some(x => x.npc && /./.test(x.text)));
+T("旅客一天、全館一天的輸贏都沒有上限（決定 0257）：今天輸贏很大照樣邀得到、下得了注", G => {
+  const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at); m.house.npcCas.net = -1e9; m.house.npcCas.by[f.id].net = 1e9;
+  assert.ok(G.npcCasRoom(m.house, DAY, LIST.find(x => x.id === f.id)).ok);
+  assert.ok(G.casTBet(m.t, "a", "1000", { san: 99, bonusPct: 0 }, m.ctx, f.at).ok); assert.ok(m.t.seats["n~" + f.id], "沒有走");
 });
 T("莊家不健康（吃緊、破產）或已知世界吃緊：邀不動、不下注；莊家健康才玩", G => {
   const m = mk(G), f = findAt(G, m.house); m.house.bankroll = G.NUM.casino.health.low - 1;
@@ -211,7 +191,7 @@ T("台詞：NPC 自己的 casino.lines 優先、沒有就用預設；每句 30 �
   assert.strictEqual(G.npcCasLine({}, "bj", "k"), G.npcCasLine({}, "bj", "k"));
   G.NPC_CAS_KINDS.forEach(k => { assert.ok(G.CAS_NPC_LINES[k].length >= 2 && G.CAS_NPC_LINES[k].every(s => s.length <= 30), k); });
   const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at);
-  for (let r = 0; r < 20 && m.t.seats["n~" + f.id]; r++) { m.ctx.says.length = 0; const now = f.at + r * 1000; if (m.t.phase === "bet") G.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now); if (m.t.phase === "play" && m.t.turn === "a") G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, now); if (m.t.phase === "result") { assert.ok(m.ctx.says.filter(x => x.by === "n~" + f.id).length <= C(G).say.cap); G.casTAdvance(m.t, m.ctx, m.t.deadline + 1); } }
+  for (let r = 0; r < 20 && m.t.seats["n~" + f.id]; r++) { m.ctx.says.length = 0; const now = f.at + r * 1000; if (m.t.phase === "bet") G.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now); if (m.t.phase === "play" && m.t.turn === "a") G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, now); if (m.t.phase === "result") { assert.ok(m.ctx.says.filter(x => x.by === "n~" + f.id).length <= C(G).say.cap + C(G).say.live.max + 1); G.casTAdvance(m.t, m.ctx, m.t.deadline + 1); } }
 });
 T("打法：careful 比 bold 早停牌；wild 會亂要；都不會一直要到爆（總是會停）；21 點、五張過關不再要", G => {
   const c = (...rs) => rs.map(r => r - 1);
@@ -230,7 +210,7 @@ T("同壹個種子同樣的答應結果（可重現）；換館友結果可以�
   const a = G.npcCasRoll(SEC, DAY, "a", "v-bai", "0|1"), a2 = G.npcCasRoll(SEC, DAY, "a", "v-bai", "0|1"); assert.strictEqual(a, a2);
   const xs = new Set(); for (let i = 0; i < 20; i++) xs.add(Math.floor(G.npcCasRoll("s" + i, DAY, "a", "v-bai", "0|1"))); assert.ok(xs.size > 5);
 });
-T("21 點接話：旅客聽到那句會回；壹局最多接壹次、接的那句不再有人接、不佔原本的句數（12-25）", G => {
+T("21 點接話：旅客聽到那句會回；壹局最多接 perRound 次、不佔原本的句數（12-25）", G => {
   const ids = LIST.filter(n => n.casino && n.casino.table !== false).map(n => n.id);
   const list = LIST.map(n => (!n.casino ? n : { ...n, casino: { ...n.casino, lines: Object.fromEntries(G.NPC_CAS_KINDS.map(k => [k, ["喔" + k]])), reply: ids.filter(x => x !== n.id).map(who => ({ who, hear: "喔", say: ["回你"] })) } }));
   G.NUM.casino.npcCas.say.reply.p = 100;
@@ -244,11 +224,46 @@ T("21 點接話：旅客聽到那句會回；壹局最多接壹次、接的那�
     const seen = {}; const step = () => { for (const x of m.ctx.says.splice(0)) { seen[x.re ? "re" : "say"] = (seen[x.re ? "re" : "say"] || 0) + 1; if (x.re) assert.strictEqual(x.text, "回你"); } };
     const now = f.at + r * 30000; if (m.t.phase === "bet") G.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now); step();
     if (m.t.phase === "play" && m.t.turn === "a") G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, now); step();
-    assert.ok((seen.re || 0) <= 1, "壹局最多接壹次"); replies += seen.re || 0;
+    assert.ok((seen.re || 0) <= G.NUM.casino.npcCas.say.reply.perRound, "壹局接太多次"); replies += seen.re || 0;
     for (const s of Object.values(m.t.seats)) if (s.npc) assert.ok(s.npc.said <= G.NUM.casino.npcCas.say.cap + 1, "接話不佔句數");
     G.casTAdvance(m.t, m.ctx, now + 25000); step();
   }
   assert.ok(replies > 0, "有人接");
+});
+T("21 點：說過的先不說（自己的、通用的都說完才輪回隔最久的那句）；說不說都不影響牌和錢（決定 0255）", G => {
+  const seen = []; let last = [];
+  for (let i = 0; i < 6; i++) { const x = G.npcCasFresh(["甲", "乙"], last, 0.3, ["丙", "丁"]); seen.push(x); last = last.concat(x); }
+  assert.strictEqual(new Set(seen.slice(0, 4)).size, 4, "前四句不重複：" + seen); assert.ok(["甲", "乙"].includes(seen[0]) && ["甲", "乙"].includes(seen[1]), "自己的先說");
+  assert.strictEqual(seen[4], seen[0], "都說過了挑隔最久的"); assert.strictEqual(seen[5], seen[1]);
+  const run = pct => {
+    const H = load(), C = H.NUM.casino.npcCas.say; Object.assign(C, { pSelf: pct, pCheer: pct, pTwo: pct }); C.reply.p = pct; Object.assign(C.live, { youHit: pct, youStand: pct, youBust: pct, dealerHigh: pct }); H.setRng(H.mulberry32(7));
+    const m = mk(H), at = base(H) + 12 * 3600000, out = []; let now = at;
+    for (const n of H.casTNpcWho({ house: m.house, day: DAY, secret: SEC, npcList: LIST, counters: null }, at).slice(0, 2)) inviteOk(H, m, "a", n.id, at);
+    for (let r = 0; r < 8; r++) { if (m.t.phase === "bet") H.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now); if (m.t.phase === "play" && m.t.turn === "a") H.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, now); out.push(JSON.stringify([m.t.dealer, Object.values(m.t.seats).map(s => [s.uid, s.bet, s.cards, s.out && s.out.kind])])); now += 40000; H.casTAdvance(m.t, m.ctx, now); }
+    return out;
+  };
+  assert.deepStrictEqual(run(0), run(100));
+});
+T("21 點打牌當中說話、注意到連贏連輸（決定 0255）：不讀底牌和牌堆；壹局打牌當中最多 live.max 句；連幾局剛好滿了才說壹次，離座歸零", G => {
+  const s = {}; const run = list => list.map(r => G.casStreak(s, r, false));
+  assert.deepStrictEqual([...run([1, 1, 0, 1, 1])], ["", "", "", "winStreak", ""], "平手不中斷、只說壹次"); assert.deepStrictEqual([...run([-1, -1, -1, -1, 1])], ["", "", "loseStreak", "", ""]);
+  assert.strictEqual(G.casStreak({}, 1, true), "bigWin");
+  const C = G.NUM.casino.npcCas.say; Object.assign(C.live, { alone: 1, youHit: 100, youStand: 100, youBust: 100, dealerHigh: 100 });
+  const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at); let now = f.at, live = 0;
+  const words = new Set(["youHit", "youStand", "youBust", "dealerHigh"].flatMap(k => [...G.CAS_NPC_LINES[k], ...((LIST.find(n => n.id === f.id).casino.lines || {})[k] || [])]));
+  for (let r = 0; r < 12 && m.t.seats["n~" + f.id]; r++) {
+    if (m.t.phase === "bet") G.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now);
+    let n = m.ctx.says.splice(0).filter(x => words.has(x.text)).length;
+    for (let g = 0; g < 6 && m.t.phase === "play" && m.t.turn === "a"; g++) { G.casTAct(m.t, "a", g ? "stand" : "hit", m.t.seq, m.ctx, now); n += m.ctx.says.splice(0).filter(x => words.has(x.text)).length; }
+    assert.ok(n <= C.live.max, "打牌當中說了 " + n); live += n; now += 40000; G.casTAdvance(m.t, m.ctx, now); m.ctx.says.length = 0;
+  }
+  assert.ok(live > 0, "有說");
+});
+T("口頭禪同一局全桌最多一次：自己的撞到了拿別句；通用的也撞到才不說（決定 0255）", G => {
+  assert.strictEqual(G.casCatchOk("我超勇的", ["阿偉：超勇吧"]), false); assert.strictEqual(G.casCatchOk("我超勇的", ["好牌"]), true);
+  const n = { id: "x", casino: { lines: { win: ["讓我看看！贏了"] } } };
+  assert.strictEqual(G.npcCasLine(n, "win", "s", [], []), "讓我看看！贏了");
+  assert.ok(G.CAS_NPC_LINES.win.includes(G.npcCasLine(n, "win", "s", [], ["讓我看看！喔"])), "撞到了改說通用的");
 });
 console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
