@@ -75,7 +75,7 @@ async function call(st, data) {
   const job = startSend(st, data.at), slow = data.at ? setTimeout(() => { if (alive(st) && st.job === job) { st.sending = "slow"; draw(); } }, SLOW_MS) : 0;
   draw();
   let r = null, err = null;
-  try { if (data.act === "open" && leaving) await leaving; if (data.act !== "act") await NET.flush().catch(() => {}); /* 打牌的動作不等存檔：伺服器只看錢包和牌桌，存檔卡住的話動作就壹直沒送，等到超時被蓋牌（12-25） */ r = await NET.call("casinoHoldem", data); } catch (e) { err = e; }
+  try { if (data.act === "open" && leaving) await leaving; /* 不等存檔：伺服器只看錢包和牌桌，存檔卡住的話動作就壹直沒送，等到超時被蓋牌（12-25） */ r = await NET.call("casinoHoldem", data); } catch (e) { err = e; }
   clearTimeout(slow);
   const how = alive(st) ? sendBack(st, job) : "gone"; if (how === "gone") return { r, how };
   if (r && (!how || r.gone)) answer(st, r); else if (r && r.view) take(st, r.view); else if (!how) { snd("error"); note((err && err.message) || "沒辦法。", "bad"); }

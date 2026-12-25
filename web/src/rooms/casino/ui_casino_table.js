@@ -352,7 +352,6 @@ function chatForm() {
 async function openNew() {
   if (!UI.net || !NET.loggedIn) { note("要登入才能同桌。", "bad"); return; }
   try {
-    await NET.flush().catch(() => {});
     const r = await NET.call("casinoTable", { act: "open" });
     if (r && r.pid) openTable(r.pid);
   } catch (e) { snd("error"); note((e && e.message) || "開不了桌。", "bad"); }
@@ -402,7 +401,6 @@ async function tablePid() {
   if (T) return T.pid;
   const cs = casinoState(), tp = cs && cs.w && cs.w.tablePid;
   if (tp) return tp;
-  await NET.flush().catch(() => {});
   const r = await NET.call("casinoTable", { act: "open" });
   if (!r || !r.pid) throw new Error((r && r.reason) || "開不了桌。");
   return r.pid;
