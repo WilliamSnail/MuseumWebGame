@@ -26,6 +26,9 @@ test("伺服器還沒回：停著等，不先說付好了、托盤不變；回�
   assert.ok(it.peek().busy && it.peek().card, "卡要停在刷卡機上"); assert.strictEqual(it.peek().on, null); assert.match(spoke(), /請稍候 100/);
   r.ok(true); const [v] = await until(p); assert.strictEqual(v, true); assert.strictEqual(it.peek().on, "chicken"); assert.match(spoke(), /付好了 100/); assert.strictEqual(it.peek().card, false, "付好了以後卡要收走，不能擋到螢幕");
 });
+test("感應的時候卡靠在按鍵上，不蓋到螢幕（電腦、手機都是）", async () => {
+  for (const [w, h] of [[858, 238], [640, 190], [329, 150]]) { const { it } = await open(w, h), r = reply(), p = it.pay("chicken", 100, r.p); let min = 99; for (let i = 0; i < 60; i++) { await pass(0.03); if (it.peek().card) min = Math.min(min, it.peek().gap); } r.ok(true); await until(p); assert.ok(min > -h * 0.02, `${w}×${h}：卡蓋住螢幕 ${-min} 點`); }
+});
 test("失敗、連線斷掉：卡收回去，托盤還是原來那樣", async () => {
   const { it } = await open(); it.show("tea"); for (const bad of [Promise.resolve(false), Promise.reject(new Error("斷線"))]) { const [v] = await until(it.pay("sushi", 50, bad)); assert.strictEqual(v, false); assert.deepStrictEqual([it.peek().on, it.peek().card, it.peek().busy], ["tea", false, false]); assert.doesNotMatch(spoke(), /付好了/); }
 });

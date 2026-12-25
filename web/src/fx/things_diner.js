@@ -1,7 +1,7 @@
 // ================================================================
 //  餐車的東西，立體的（three.js，12-25，翊文挑的「甲」：立體檯面在上、菜單在下）：八樣食物、托盤、刷卡機、昱佩嵐卡、棚子、燈串、牆和檯面。
 //    makeFood(id)  id 跟菜單（CAS_MENU）同壹個；沒有這樣回 null。底是 y＝0、正面朝 +z，大約 1 寬
-//    makeTray()    makeReader() → { g, slot 刷卡的那壹邊, say(上面那行, 下面那行, 顏色), lamps(幾顆亮, 顏色) }
+//    makeTray()    makeReader() → { g, o 斜的那塊機身, say(上面那行, 下面那行, 顏色), lamps(幾顆亮, 顏色) }
 //    makeCard()    卡面用銀行的圖畫（web/public/bank/），先等 cardReady()；標誌改了這裡跟著改
 //    makeStall()   棚子、燈串、牆、檯面，固定 STALL_W 寬，看得到多少由鏡頭決定
 //  誰在用：檯面和刷卡（rooms/casino/casino_diner_3d.js）、菜單的小圖（tools/dev/shot/props.page.js 拍的 web/public/diner/m-*.webp）。
@@ -79,24 +79,23 @@ export function makeTray() {
   [-1, 1].forEach(s => add(g, new TorusGeometry(0.13, 0.022, 10, 24, PI), b, s * 0.75, 0.08, 0, -Q, 0, -s * Q)); return g;
 }
 
-// ---------- 刷卡機：斜斜的機身，螢幕在上、按鍵在下，右邊壹條刷卡的溝 ----------
+// ---------- 刷卡機：斜斜的機身，螢幕在上、按鍵在下。卡是用感應的（翊文 12-25：「刷卡應該用感應的就好了」），靠在按鍵上面，不擋螢幕 ----------
 const TONE = { idle: ["#143246", "#0c202e", "#d9ecf7"], wait: ["#143a55", "#0b2234", "#ffe6a8"], ok: ["#0f4a2f", "#0a2f1f", "#b4ffd0"], no: ["#4a1c1c", "#2c1010", "#ffd0c4"] };
 const FONT = "'Noto Serif TC', serif";
-export const LEAN = -0.5; // 機身往後靠多少；卡貼著溝走，也是這個斜度
+export const LEAN = -0.5; // 機身往後靠多少；卡靠上去也是這個斜度
 export function makeReader() {
   const g = new Group(), o = new Group(), body = std("#333b43", 0.42), W = 0.96, H = 1.2;
   add(o, box(W, H, 0.2, 0.035, 0.1), body, 0, 0, 0); add(o, box(W - 0.08, 0.56, 0.03, 0.008, 0.05), std("#0c1114", 0.2), 0, 0.25, 0.1);
-  add(o, box(0.1, H * 0.94, 0.3, 0.025, 0.03), body, W / 2 + 0.06, 0, 0.02); add(o, box(0.03, H * 0.95, 0.04, 0.004, 0.006), std("#07090b", 0.6), W / 2 + 0.108, 0, 0.09); // 溝
   const cv = document.createElement("canvas"); cv.width = 512; cv.height = 304; const c = cv.getContext("2d"), map = texOf(cv);
   add(o, face(W - 0.14, 0.487, 0.03), new MeshBasicMaterial({ map, toneMapped: false }), 0, 0.25, 0.118);
   const keys = { "#dfe3e6": [], "#c4453f": [], "#d2a838": [], "#2f9a5c": [] }; for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) keys[r === 2 ? ["#c4453f", "#d2a838", "#2f9a5c"][k] : "#dfe3e6"].push([-0.24 + k * 0.24, -0.15 - r * 0.145, 0.11]);
   for (const t in keys) many(o, box(0.18, 0.1, 0.04, 0.01, 0.02), std(t, 0.5), keys[t]);
   const leds = Array.from({ length: 4 }, (_, i) => add(o, box(0.13, 0.032, 0.02, 0.006, 0.01), new MeshBasicMaterial({ color: "#33424a", toneMapped: false }), -0.27 + i * 0.18, 0.558, 0.1));
-  o.rotation.x = LEAN; o.position.set(0, 0.5, 0); g.add(o); add(g, box(0.76, 0.34, 0.5, 0.03, 0.06), std("#1a1f24", 0.5), 0, 0.17, -0.16);
+  o.rotation.x = LEAN; o.position.set(0, 0.57, 0); g.add(o); add(g, box(0.76, 0.4, 0.5, 0.03, 0.06), std("#1a1f24", 0.5), 0, 0.2, -0.16);
   const line = (t, y, px, color, bold) => { do { c.font = `${bold} ${px}px ${FONT}`; px -= 4; } while (c.measureText(t).width > 470 && px > 40); c.fillStyle = color; c.fillText(t, 256, y); };
   let now = "";
   const it = {
-    g, slot: new Vector3(W / 2 + 0.108, 0, 0.09), o,
+    g, o,
     say(top, low = "", tone = "idle") { const key = [top, low, tone].join("|"); if (key === now) return; now = key; const [a, b, ink] = TONE[tone], q = c.createLinearGradient(0, 0, 0, 304); q.addColorStop(0, a); q.addColorStop(1, b); c.fillStyle = q; c.fillRect(0, 0, 512, 304); c.textAlign = "center"; c.textBaseline = "middle"; line(top, low ? 92 : 156, 104, ink, 700); if (low) line(low, 214, 118, "#ffffff", 700); map.needsUpdate = true; },
     lamps(n, color = "#5dff9b") { leds.forEach((l, i) => l.material.color.set(i < n ? color : "#33424a")); },
   };
@@ -120,6 +119,9 @@ export const cardReady = () => asked || (asked = Promise.all([loadImg(BANK("brus
 }));
 export const CARD_W = 0.98;
 export function makeCard() { const g = new Group(), h = CARD_W * 0.63; add(g, box(CARD_W, h, 0.024, 0.005, 0.045), std("#2b3e52", 0.4, { metalness: 0.4 })); add(g, face(CARD_W - 0.004, h - 0.004, 0.046), std("#f4f8ff", 0.7, { map: cardMap, envMapIntensity: 0.25 }), 0, 0, 0.0135); return g; }
+
+// 感應的圈：跟卡壹樣形狀的亮框
+export function makeWave() { const s = rect(1, 0.68, 0.12); s.holes.push(rect(0.95, 0.63, 0.1)); return new Mesh(new ShapeGeometry(s, 12), new MeshBasicMaterial({ color: "#9fe8ff", transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, toneMapped: false })); }
 
 // ---------- 攤子 ----------
 export const STALL_W = 13;
