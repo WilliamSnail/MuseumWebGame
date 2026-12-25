@@ -110,7 +110,7 @@ export function npcCoopAccept(house, day, n, pid, host, nowMs) {
 export function npcCoopHold(house, day, id, pid, host, nowMs) {
   const c = npcCoopFix(house, day), at = c.at[id];
   if (cpBox(at) && at.pid !== pid) return false;
-  c.at[id] = { pid, host: cpBox(at) && at.host ? at.host : host, since: cpBox(at) ? cpN(at.since) : nowMs, until: nowMs + NUM.casino.coopNpc.stayMin * 60000 };
+  c.at[id] = { pid, host: cpBox(at) && at.host ? at.host : host, since: cpBox(at) ? cpN(at.since) : nowMs, until: nowMs + NUM.casino.coopNpc.stayMin * 60000, gift: cpBox(at) && at.gift ? 1 : 0 };
   return true;
 }
 export function npcCoopCool(house, day, uid, id, nowMs) {
@@ -122,6 +122,9 @@ export function npcCoopCool(house, day, uid, id, nowMs) {
 export const npcCoopCoolLeft = (house, day, uid, id, nowMs) => Math.max(0, cpN(cpBox(house.npcCoop) && cpBox(house.npcCoop.cool) ? house.npcCoop.cool[uid + "|" + id] : 0) - nowMs);
 // 邀請的禮物：玩家 → 已知世界（NPC 的錢本來就在那裡）。呼叫的人先確認錢包夠；回傳實際收的
 export const npcCoopGift = (w, house) => casWorldIn(w, house, "npcGift", NUM.casino.coopNpc.gift);
+// 這次邀他有沒有帶心意（走贏了他說謝謝那句）：收禮成功時記下，出發時看
+export function npcCoopGiftMark(house, day, id) { const at = npcCoopFix(house, day).at[id]; if (cpBox(at)) at.gift = 1; }
+export const npcCoopGifted = (house, day, id) => !!(npcCoopFix(house, day).at[id] || {}).gift;
 
 // 趟結束（或這位離隊）：把他在趟裡剩下的理智寫回 house.npcw.san、從隊裡拿掉、記一次「壹起下去」（全館累計，決定 0149）
 export function npcCoopDone(house, day, id, endSan) {

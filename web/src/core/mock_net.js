@@ -117,6 +117,8 @@ export function mockCall(name, d = {}) {
   const key = mockKey(name, d);
   let r;
   if (d.act && !OV.hung && voteParam("hang") === d.act) { const ms = +voteParam("hangms"); if (!ms) return new Promise(() => {}); return wait(ms).then(() => { OV.hung = true; return mockCall(name, d); }); } // 看「還在等」的畫面：?mock&hang=open（正在入座）、sbInfo（翻開轉盤、本子）、join（同桌入座）。加 &hangms=1500：等 1.5 秒就載好（看標誌淡出）
+  if (name === "boardStep" && d.act === "open") return wait(20).then(() => ({ ok: true, pid: "mock-board" }));
+  if (name === "coopNpc" && d.act === "who") return wait(30).then(() => ({ ok: true, list: [{ id: "v-mimi", name: "米米", role: "carry", san: 60, chance: 70, giftChance: 90, cool: 0 }], off: [{ id: "v-poet", name: "阿墨", why: "正在別桌，約 6 分鐘" }, { id: "v-taxi", name: "成哥", why: "今天被邀滿了，明天再來" }, { id: "v-student", name: "小考", why: "累了，明天再來" }] })); // 地下邀旅客的名單，含邀不到的
   if (name === "socialNews" && voteParam("mail")) return wait(30).then(mailMock); // 信箱有拍賣行、還款專員的信（?mock&mail=1）
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
   if (name === "casino" && d.act === "open" && voteParam("last")) { const go = x => playMock(clone(FIX.responses["casino:open"]), x, voteParam), v = go({ act: "deal", text: "42000" }); return wait(30).then(() => apply(voteParam("last") === "half" ? v : go({ act: "stand", seq: v.round.seq }))); } // 進門前打過壹手：?mock&play=1&last=1 打完了、last=half 打到壹半
