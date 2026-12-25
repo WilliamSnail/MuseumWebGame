@@ -154,6 +154,7 @@
 | `cellar_board/prop-nightlight.webp` | 232×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | core/ui_bundle.js、rooms/cellar/board_flat.js、rooms/cellar/board_view.js | SVG 畫的（12-22），沒有生成原圖 |
 | `cellar_board/prop-number-machine.webp` | 162×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | core/ui_bundle.js、rooms/cellar/crate_view.js | SVG 畫的（12-22），沒有生成原圖 |
 | `diner/food-admiral.webp`、`diner/food-chicken.webp`、`diner/food-feast.webp`、`diner/food-juice.webp`、`diner/food-sushi.webp`、`diner/food-tea.webp`、`diner/food-ticket1.webp`、`diner/food-ticket11.webp` | 209×215、210×213、209×213、210×215、212×212 | 餐車品項插畫（烤雞、啤酒、壽司、分享餐、葡萄酒、白蘭地、1 抽券、11 抽券） | 品項卡、獎勵、任務 | （還沒接） | 餐車 D-7 八格＋D-7_beer（11-20） |
+| `diner/m-admiral.webp`、`diner/m-chicken.webp`、`diner/m-feast.webp`、`diner/m-juice.webp`、`diner/m-reader.webp`、`diner/m-sushi.webp`、`diner/m-tea.webp`、`diner/m-ticket1.webp`、`diner/m-ticket11.webp` | 192×192 | 餐車八樣食物和刷卡機的去背小圖（從立體造型拍的，192×192） | 菜單小圖、獎勵、任務 | rooms/casino/ui_casino_diner.js | tools/dev/shot/props_bake.cjs 拍的（12-25），造型在 web/src/fx/things_diner.js |
 | `diner/prop-board.webp` | 240×194 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | （還沒接） | 餐車 D-8（11-20） |
 | `diner/prop-cup.webp`、`diner/prop-tray.webp` | 120×103、240×132 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | rooms/casino/ui_casino_diner.js | 餐車 D-8（11-20） |
 | `diner/prop-note.webp` | 240×308 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | css/rooms/casino/diner.css | 餐車 D-8（11-20） |
@@ -233,9 +234,5 @@
 | `lobby/ring-normal.webp` | 128×128 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/ui（41f45c13） |
 | `lobby/room-gallery.webp` | 96×96 | 大廳零件（卡、分隔線、頭像框…） | 大廳 | rooms/gallery/gallery_ui.js | assets/ui（41f45c13） |
 | `title/bg.webp`、`title/btn-primary.webp`、`title/btn.webp`、`title/card-cur.webp`、`title/card-empty.webp`、`title/card.webp`、`title/divider.webp`、`title/ribbon-last.webp`、`title/stat.webp` | 1024×572、1024×254、364×432、350×390、360×428、461×78、320×80、230×90 | 標題畫面（背景、按鈕、卡、分隔線、緞帶）縮成 webp 的版本 | 標題畫面 | css/core/title.css | assets/title、assets/ui（11-11，41f45c13；assets/title/ 還留切好的單張） |
-
-### 待標註（還沒寫說明；寫在 docs/素材/素材標註.json 的規則裡）
-
-`diner/m-admiral.webp`（猜是：其他）、`diner/m-chicken.webp`（猜是：其他）、`diner/m-feast.webp`（猜是：其他）、`diner/m-juice.webp`（猜是：其他）、`diner/m-reader.webp`（猜是：其他）、`diner/m-sushi.webp`（猜是：其他）、`diner/m-tea.webp`（猜是：其他）、`diner/m-ticket1.webp`（猜是：圖示和印章）、`diner/m-ticket11.webp`（猜是：圖示和印章）
 
 <!-- AUTO:END -->
