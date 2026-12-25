@@ -31,7 +31,8 @@
   "budget": {
     "tier": "drifter",
     "week": 3500,
-    "save": 12000,
+    "save": 1100000,
+    "topup": 1088000,
     "perDay": 65000,
     "max": 30000
   },
@@ -76,6 +77,7 @@
   ],
   "casino": {
     "style": "wild",
+    "holdem": "careful",
     "lines": {
       "accept": [
         "好啊，我今天壹定會贏。",

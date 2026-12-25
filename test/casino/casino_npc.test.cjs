@@ -53,9 +53,9 @@ T("好感度：邀請被答應 +1（旅客 id 在名單裡）、壹天壹次", G
   const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at);
   const e = m.wallets.a.npcRel[f.id]; assert.ok(e && e.xp === 1, JSON.stringify(e));
 });
-T("誰邀得動：在行程窗口裡的、不是劇情角色；不在館裡的不行；邀得動的名單只有 id 和名字", G => {
+T("誰邀得動：在行程窗口裡的、不是劇情角色；不在館裡的不行；邀得動的名單只有 id、名字、寬裕等級（不給存款數字）", G => {
   const m = mk(G), f = findAt(G, m.house), w = G.casTNpcWho(m.ctx, f.at);
-  assert.ok(w.length >= 1 && w.every(x => Object.keys(x).sort().join() === "id,name" && !x.id.startsWith("t-")));
+  assert.ok(w.length >= 1 && w.every(x => Object.keys(x).sort().join() === "id,name,w" && [null, "rich", "well", "ok", "thin"].includes(x.w) && !x.id.startsWith("t-")));
   assert.ok(!G.casTNpcWho(m.ctx, base(G) - 3600000).length, "營業前沒有人");
   const r = G.casTNpcInvite(m.t, m.ctx, "a", "t-guard", f.at); assert.ok(!r.ok);
   const r2 = G.casTNpcInvite(m.t, m.ctx, "a", "不存在", f.at); assert.ok(!r2.ok);

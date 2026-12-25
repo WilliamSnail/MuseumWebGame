@@ -31,7 +31,8 @@
   "budget": {
     "tier": "drifter",
     "week": 5000,
-    "save": 58000,
+    "save": 1480000,
+    "topup": 1422000,
     "perDay": 95000,
     "max": 45000
   },
@@ -76,6 +77,7 @@
   ],
   "casino": {
     "style": "bold",
+    "holdem": "basic",
     "lines": {
       "accept": [
         "等我存個檔。好，走。",

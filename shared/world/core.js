@@ -609,7 +609,7 @@ export function nwFix(house) {
   if (!wuBox(house)) return null;
   const w = wuBox(house.npcw) ? house.npcw : (house.npcw = {});
   w.day = wdDayOk(w.day) ? w.day : null;
-  for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke", "seed", "wk", "art", "off"]) if (!wuBox(w[k])) w[k] = {};
+  for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke", "seed", "wk", "art", "off", "top"]) if (!wuBox(w[k])) w[k] = {};
   w.payWeek = wdDayOk(w.payWeek) ? w.payWeek : null;
   w.sanDay = wdDayOk(w.sanDay) ? w.sanDay : null;
   for (const id of Object.keys(w.bal)) { const n = wdN(w.bal[id]); if (n > 0) w.bal[id] = n; else delete w.bal[id]; }
@@ -730,10 +730,14 @@ export function nwPayday(house, day, list) {
   if (due && house.wh) nwJobs(house, day, people);
   for (const n of people) {
     const u = nwUnitOf(house, n);
+    // 名單調高存款時（budget.topup ＝ 累計調高多少）：已經拿過存款的人補還沒補的差額，w.top 記已經補了多少。公共不夠就下次再補，不記
+    const add = wdN(n.budget.topup) - wdN(w.top[n.id]);
+    if (add > 0 && w.seed[n.id] && add <= Math.max(0, wuAmounts(house)[WU_PUB]) && nwMove(house, WU_PUB, n.id, add, "npcSeed") === add) w.top[n.id] = wdN(n.budget.topup);
     if (!w.seed[n.id]) { // 第一次：舊錢包裡的先還集團，再從公共搬存款（只有壹次）；這週沒有薪水，零用照算
       if (nwPlan(n).save > Math.max(0, wuAmounts(house)[WU_PUB])) continue; // 公共不夠發整筆：這次不發、不記，下次再來
       nwMove(house, u, n.id, -nwBal(house, n.id), "wageBack");
       const save = nwPlan(n).save; if (save > 0) nwMove(house, WU_PUB, n.id, save, "npcSeed");
+      if (n.budget.topup) w.top[n.id] = wdN(n.budget.topup); // 第一次就是照調高後的存款給的，不用補
       w.seed[n.id] = day; nwWeek(house, n, nwWage(house, n, u));
       continue;
     }

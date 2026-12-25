@@ -22,8 +22,8 @@ const viewRect = el => (isPage(el) ? { left: 0, top: 0, width: innerWidth, heigh
 const topDialog = () => { const d = [...document.querySelectorAll("[role=dialog]")].filter(x => x.getClientRects().length); return d[d.length - 1] || null; };
 
 function hidePill(ax) { const had = !!pillFor[ax]; clearInterval(follow); if (pills[ax]) pills[ax].classList.remove("on"); pillFor[ax] = null; clearTimeout(pillTimer[ax]); if (had) later(); } // 收起後再找壹次：上下的收了才輪到左右的
-// 手機：「這裡有任務」那條（#rtk，ui_story.js）浮在框的下緣時，小牌放到它上面，不要蓋住它的字（翊文 12-12 的截圖）
-function hintTop(r) { const t = document.getElementById("rtk"), b = t && !t.hidden ? t.getBoundingClientRect() : null; return b && b.height && b.top > r.top + r.height / 2 && b.top < r.bottom ? b.top : Infinity; }
+// 手機：「這裡有任務」那條（#rtk，ui_story.js）浮在框的下緣時，小牌放到它上面，不要蓋住它的字（翊文 12-12 的截圖）。那條被視窗蓋在後面時不算（12-25：小牌被推到小卡的字中間）
+function hintTop(r) { const t = document.getElementById("rtk"), dlg = topDialog(), b = t && !t.hidden && (!dlg || dlg.contains(t)) ? t.getBoundingClientRect() : null; return b && b.height && b.top > r.top + r.height / 2 && b.top < r.bottom ? b.top : Infinity; }
 // 這個位置下面有沒有能按的東西、要看的結果（小牌自己是 pointer-events: none，不會量到自己）
 const PRESS = "button, a, input, select, summary, [role=button], [role=tab], [role=status]";
 const onPress = (x, y, w, h) => [-1, 0, 1].some(k => [2, h - 2].some(d => { const t = document.elementFromPoint(x + k * (w / 2 - 2), y - d); return t && t.closest(PRESS); }));
