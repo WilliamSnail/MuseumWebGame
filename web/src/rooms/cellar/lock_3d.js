@@ -9,7 +9,8 @@ import { canvasOf, easeOut, loadImg, seeded, texOf } from "../../fx/gl_stage.js"
 import { mat, matsReady } from "../../fx/gl_mats.js";
 import { glow, puffTex, sparks } from "../../fx/gl_props.js";
 import { RING_GEO, faceSvg } from "./lock_art.js";
-import { c01, lockStage, put, slab, soft, span, stone } from "./lock_stage.js";
+import { c01, span } from "../../fx/things_3d.js";
+import { lockStage, put, slab, soft, stone } from "./lock_stage.js";
 import { doorWarm, makeDoor } from "./door_3d.js";
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180, GEO = RING_GEO.map(g => ({ out: g.out / 100, inn: g.inn / 100, tok: g.tok / 100 })), TOP = [0.16, 0.28, 0.4], COIN = 0.245;
@@ -18,7 +19,7 @@ const RING_COLOR = [["#1c3266", "#0a1230"], ["#12503f", "#052219"], ["#7c1220", 
 // ---------- 三隻的臉：沿用平面圖那壹張 ----------
 const faces = new Map(), key = (r, look, glad) => `${r}${look}${glad ? 1 : 0}`;
 const facesReady = () => Promise.all([0, 1, 2].flatMap(r => [0, 1, 2, 3].flatMap(k => [false, true].map(async glad => {
-  const id = key(r, k, glad); if (faces.has(id)) return; const im = await loadImg(faceSvg(r, k, glad).replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" ")); /* 當圖片讀的要寫 xmlns */ if (!im) throw new Error("臉沒讀到");
+  const id = key(r, k, glad); if (faces.has(id)) return; const im = await loadImg(faceSvg(r, k, glad).replace("<svg ", () => '<svg xmlns="http://www.w3.org/2000/svg" ')); /* 當圖片讀的要寫 xmlns */ if (!im) throw new Error("臉沒讀到");
   faces.set(id, texOf(canvasOf(192, 192, (c, n) => { const g = c.createRadialGradient(70, 60, 10, 96, 96, 100); g.addColorStop(0, "#b98f45"); g.addColorStop(1, "#5e3f16"); c.fillStyle = g; c.fillRect(0, 0, n, n); c.drawImage(im, 14, 20, 164, 152); })));
 }))));
 
@@ -117,7 +118,7 @@ const lost = () => { dial = door = null; };
 export async function locksReady() {
   await Promise.all([matsReady(), facesReady(), document.fonts ? document.fonts.load('700 40px "Noto Serif TC"', "上右下左").catch(() => {}) : null]); doorWarm();
   dial = dial || build(); door = door || makeDoor(); dial.S.onLost = door.S.onLost = lost;
-  for (const o of [dial, door]) await o.S.st.ren.compileAsync(o.S.scene, o.S.cam);
+  await dial.S.warm(faces.values()); await door.S.warm();
 }
 export const dialStage = el => { if (!dial) return null; dial.move(el); return dial; };
 export const doorStage = el => { if (!door) return null; door.move(el); return door; };

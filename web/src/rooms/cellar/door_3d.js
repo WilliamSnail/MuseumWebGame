@@ -7,7 +7,8 @@ import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Instan
 import { canvasOf, easeOut, seeded, texOf } from "../../fx/gl_stage.js";
 import { mat } from "../../fx/gl_mats.js";
 import { glow, puffTex, sparks } from "../../fx/gl_props.js";
-import { lockStage, put, slab, soft, span, stone } from "./lock_stage.js";
+import { span } from "../../fx/things_3d.js";
+import { lockStage, put, slab, soft, stone } from "./lock_stage.js";
 
 const HALF = 0.96, LOW = -1.4, HIGH = 1.26, THICK = 0.14, R = 0.57, STEP = Math.PI / 5; // 門板半寬、底、頂、多厚；數字輪的半徑、壹格轉多少
 const arch = (P, h, low, high) => { P.moveTo(-h, low); P.lineTo(h, low); P.lineTo(h, high - h); P.absarc(0, high - h, h, 0, Math.PI, false); P.lineTo(-h, low); return P; };

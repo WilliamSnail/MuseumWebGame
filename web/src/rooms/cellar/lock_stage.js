@@ -9,7 +9,7 @@ import { roomLight } from "../../fx/gl_mats.js";
 import { stillMotion } from "../../core/ui_dom.js";
 
 const FAR = 15;
-export const c01 = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => c01((t - a) / (b - a)), soft = t => t * t * (3 - 2 * t);
+export const soft = t => t * t * (3 - 2 * t);
 export const put = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
 export const slab = (s, d, b = 0.02, seg = 48) => { const e = new ExtrudeGeometry(s, { depth: Math.max(0.001, d - b * 2), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 2, curveSegments: seg }); e.translate(0, 0, b); return e; }; // 背面在 z=0、往外長 d
 
@@ -51,6 +51,11 @@ export function lockStage({ see, tilt = 0, at = 0, exposure = 1.1 }) {
       if (st.canvas.parentNode !== el) el.prepend(st.canvas); el.classList.add("gl"); fit();
     },
     end() { drop(); if (st.view === view) { st.stopJobs(); st.view = null; st.onLost = null; st.canvas.remove(); } },
+    // 先準備好：畫法照真的在畫時的調色編（不壹樣的話等於沒編，第壹次動會頓 0.2 秒）、圖先傳給顯示卡
+    async warm(more = []) {
+      const { ren } = st, old = ren.toneMapping, pics = new Set(more); scene.traverse(o => [].concat(o.material || []).forEach(m => ["map", "bumpMap", "emissiveMap", "metalnessMap"].forEach(k => m[k] && pics.add(m[k]))));
+      ren.toneMapping = ACESFilmicToneMapping; const p = ren.compileAsync(scene, cam); ren.toneMapping = old; await p; pics.forEach(t => ren.initTexture(t));
+    },
     still() { turn++; }, // 直接擺好之前叫：還在演的那段不要再動
     // 演壹段。同時只有壹段算數：後來的開始，前面的就不再動。動畫減量、分頁藏著：直接到最後
     act(sec, f) { const my = ++turn; if (stillMotion() || document.hidden || !mine()) { f(1); st.kick(); return Promise.resolve(); } return st.run(sec, t => { if (my === turn) f(t); }, linear); },
