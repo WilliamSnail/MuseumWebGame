@@ -1,0 +1,61 @@
+// ================================================================
+//  德州右欄的「怎麼玩」（12-25）：四塊，用圖講。怎麼贏、壹手的順序、輪到你選壹個、想知道更多（五條，點了才開）。
+//    howtoEl(cache, open, ranks)   整塊（details.bj-how）。cache 是桌子留著的壹個空物件：同壹張桌子回同壹個節點，
+//                                  重畫的時候點開的那條不會收起來、捲到哪也不會跳。open 換了（坐下、第壹次）才重做
+//  數字壹律讀 NUM，不要寫死。小牌的樣子用牌型表那套（holdem_ranks.js 的 rankCardEl）。樣式在 holdem.css（前綴 hd-how）。
+//  五個選擇的顏色跟桌上的按鍵是同壹份（holdem.css、blackjack.css 的 --key）。
+// ================================================================
+import { CAS_RANKS, CAS_SUITS, casNum } from "../../../../shared/casino/core.js";
+import { NUM } from "../../../../shared/core/config.js";
+import { btn, h, icon } from "../../core/ui_dom.js";
+import { rankCardEl } from "./holdem_ranks.js";
+
+const card = x => CAS_RANKS.indexOf(x.slice(0, -1)) + 13 * CAS_SUITS.indexOf(x.slice(-1));
+// 例子：你的兩張、桌上五張。淡的那兩張沒用到
+export const EXAMPLE = { mine: ["K♠", "K♥"].map(card), board: ["7♣", "K♦", "2♠", "9♥", "9♣"].map(card), unused: [0, 2] };
+const cards = (list, unused = []) => h("span", { class: "hd-rk-ex", "aria-hidden": "true" }, list.map((c, i) => rankCardEl(c, unused.includes(i))));
+const sec = (title, ...kids) => h("section", null, title ? h("h4", null, title) : null, kids);
+
+const goal = ranks => h("section", { class: "hd-how-goal" }, h("h3", null, "五張牌最大的人，贏走底池"),
+  h("div", { class: "hd-how-seven", role: "img", "aria-label": "例子：你的兩張 K，加桌上的 7、K、2、9、9" },
+    h("div", { class: "hd-how-mine" }, cards(EXAMPLE.mine), h("small", null, "你的 2 張")), h("em", null, "＋"),
+    h("div", null, cards(EXAMPLE.board, EXAMPLE.unused), h("small", null, "桌上 5 張，大家共用"))),
+  h("p", { class: "hd-how-hit" }, h("b", null, "葫蘆"), "三張 K ＋ 壹對 9"),
+  h("p", null, "七張裡自動挑最好的五張。"),
+  btn([h("span", null, "哪種牌大？看牌型表 ›"), h("small", null, "也會標出你現在是哪壹種")], ranks, "hd-how-go"));
+
+const STEPS = [["發牌", 0, 2, "你 2 張"], ["翻牌", 0, 3, "桌上 3 張"], ["轉牌", 3, 1, "多 1 張"], ["河牌", 4, 1, "多 1 張"], ["比牌", 0, 0, "看誰大"]]; // 名字、舊的幾張、新的幾張、說明
+const steps = () => sec("壹手的順序",
+  h("ol", { class: "hd-how-steps" }, STEPS.map(([name, old, neu, say]) => h("li", null, h("b", null, name),
+    h("u", { "aria-hidden": "true" }, old + neu ? [...Array(old)].map(() => h("i")).concat([...Array(neu)].map(() => h("i", { class: "n" }))) : h("em", null, "★")),
+    h("span", null, say)))),
+  h("p", null, "2～6 個人壹桌，每壹步都輪流決定。"), h("p", null, "別人都蓋牌，不用比就是你贏。"));
+
+const ACTS = [["stand", "蓋牌", "放棄這手"], ["", "過牌", "不放籌碼，沒人加注才能選"], ["", "跟注", "放到跟別人壹樣多"], ["hd-up", "加注", "放更多，別人要跟"], ["hd-all", "全下", "剩的全部放進去"]];
+const acts = () => {
+  const C = NUM.casino.holdem;
+  return sec("輪到你，選壹個",
+    h("ul", { class: "hd-how-acts" }, ACTS.map(([cls, name, say]) => h("li", null, h("b", { class: cls || null }, name), h("span", null, say)))),
+    h("p", null, h("b", null, `${C.turnMs / 1000} 秒`), "沒選：自動過牌或蓋牌"), h("p", null, h("b", null, `連續 ${C.maxTimeouts} 次`), "沒選：自動離座"));
+};
+
+// 五條：[標題, 內容]
+export const moreRows = () => {
+  const C = NUM.casino.holdem;
+  return [
+    ["大盲、小盲：先放的籌碼", "每手有兩位要先放：大盲放桌上寫的那個數，小盲放壹半，位子輪流換。三個人以上，是 D（莊家牌）左邊的兩位；只有兩個人，D 那位放小盲。"],
+    ["牌型壹樣時怎麼比", "比點數，A 最大，A 2 3 4 5 也算順子，花色不分大小。牌型表上淡的牌是湊滿五張用的，這時候也會拿來比。五張都壹樣大，就平分底池。"],
+    ["有人全下時", "超過他放的那些另外算成邊池，由其他人比。"],
+    ["賭場抽多少", `底池超過 2 個大盲才抽 ${C.rakePct}%，最多 ${C.rakeCapBB} 個大盲，進莊家。`],
+    ["輸贏上限和離桌", `壹天對同壹人淨輸最多 ${casNum(C.pairDay)}，到了那壹手你先不玩。離桌時，桌上剩的籌碼都回錢包。`],
+  ];
+};
+const more = () => sec("想知道更多", moreRows().map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
+
+export function howtoEl(cache, open, ranks) {
+  if (!cache.el || cache.open !== !!open) {
+    cache.open = !!open;
+    cache.el = h("details", { class: "bj-how hd-how", open: open ? true : null }, h("summary", null, icon("scroll"), " 怎麼玩"), goal(ranks), steps(), acts(), more());
+  }
+  return cache.el;
+}

@@ -13,7 +13,7 @@ import { tipOn } from "../../core/ui_tip.js";
 import { npcName } from "../../panels/ui_npc_card.js";
 import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
-import { howTo } from "./ui_casino_felt.js";
+import { howtoEl } from "./holdem_howto.js";
 import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
@@ -201,20 +201,12 @@ export function holdemTable(st, o, act) {
 }
 
 // ---------- 右欄「這桌」：還沒開桌是怎麼玩；開桌以後是這手的紀錄和旅客說的話 ----------
-const rules = () => [
-  "2～6 個人壹桌：每人兩張底牌、桌上五張公共牌（翻牌 3 張、轉牌 1 張、河牌 1 張），用最大的五張比牌型。",
-  "哪種牌大，看「牌型」那頁：從大到小排好，也標出你現在是哪壹種。淡的牌是湊滿五張用的，牌型壹樣時也會拿來比。",
-  "牌型壹樣就比點數，A 最大（A 2 3 4 5 也算順子），花色不分大小。五張都壹樣大，就平分底池。",
-  "每手開始，有兩位要先放籌碼：大盲放桌上寫的那個數，小盲放壹半，位子輪流換。三個人以上是 D（莊家牌）左邊的兩位；只有兩個人，D 那位放小盲。",
-  `輪到你：蓋牌（放棄這手）、過牌（沒人加注時不用放籌碼）、跟注（補到對方的注）、加注、全下。每步 ${C().turnMs / 1000} 秒，時間到自動過牌或蓋牌，連續 ${C().maxTimeouts} 次超時自動離座。`,
-  `底池超過 2 個大盲才抽，抽 ${C().rakePct}%（最多 ${C().rakeCapBB} 個大盲）進莊家。有人全下時，超過他放的那些另外算成邊池，由其他人比。`,
-  `壹天對同壹人淨輸最多 ${casNum(C().pairDay)}，到了那壹手你先不玩。離桌時桌上剩的籌碼都回錢包。`];
 // first：這台機器第壹次坐下，「怎麼玩」先打開。手機把它放最上面，拉出來就看得到
-export function holdemNotes(v, first) {
-  if (!v) return [h("p", { class: "seats-round" }, "還沒開桌"), howTo(rules(), true)];
+export function holdemNotes(v, first, cache, ranks) {
+  if (!v) return [h("p", { class: "seats-round" }, "還沒開桌"), howtoEl(cache, true, ranks)];
   const at = v.phase === "wait" ? "等人" : v.phase === "over" ? "結算" : STREETS[v.street] || "";
   const log = (v.log || []).map(e => h("p", null, h("b", null, seatName(v, e.uid) || e.nick), " ", lastText(e))), talk = (v.talk || []).map(x => h("p", null, h("b", null, x.nick), "：", x.text));
-  const how = howTo(rules(), first), top = narrow() || first;
+  const how = howtoEl(cache, first, ranks), top = narrow() || first;
   return [top ? how : null, h("p", { class: "seats-round" }, h("span", null, v.hand ? `第 ${v.hand} 手・${at}` : at), h("small", null, `盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}`), h("small", null, `${v.seats.length}／${v.seatsMax} 人`)),
     h("div", { class: "cas-say cas-chat hd-log", role: "log", "aria-label": "這手的紀錄" }, log.length ? log : h("p", null, "這手還沒有人動作。")), talk.length ? h("div", { class: "cas-say hd-talk", role: "log", "aria-label": "旅客說的話" }, talk) : null, top ? null : how];
 }
