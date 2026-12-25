@@ -396,7 +396,8 @@ export async function openCrateBoard(host, o) {
   const chat = net ? chatNew(top.id) : null, team = crowd.filter(x => x.npc).map(x => ({ by: x.id, id: x.id.replace(/^npc:/, ""), cellar: (NPC_ROSTER.find(n => n.id === x.id.replace(/^npc:/, "")) || {}).cellar }));
   let chatAt = 0;
   // 結束那張卡上旅客說的：帶過心意又走贏 → 謝謝；你先上去（不是害怕）→ 先走那句
-  const endLine = (id, win) => (win ? bpLine(top, id, "thanks") || bpLine(top, id, "win") : bpLine(top, id, s.over === "left" || s.over === "away" ? "leave" : "lose"));
+  const clearLine = id => { const l = ((((team.find(x => x.by === id) || {}).cellar || {}).lines) || {}).clear; return l && l.length && (s.seed || 0) % 2 ? l[((s.seed || 0) >> 1) % l.length] : ""; }; // 過關：一半講「過關」那類、一半照舊
+  const endLine = (id, win) => (win ? bpLine(top, id, "thanks") || clearLine(id) || bpLine(top, id, "win") : bpLine(top, id, s.over === "left" || s.over === "away" ? "leave" : "lose"));
   // 旅客回你的話：有自己的字（cellar.hear）就用自己的
   const hearBack = (re, n) => { const l = ((((team.find(x => x.by === re.id) || {}).cellar || {}).hear) || {})[re.k]; return l && l.length ? l[n % l.length] : X.hear[re.k]; };
   const chatShow = l => l.forEach(c => { chatAt = Math.max(Date.now() + 700, chatAt + 1600); setTimeout(() => { if (!dead && !s.over) hear(c.by, c.text); }, chatAt - Date.now()); });
