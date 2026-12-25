@@ -60,7 +60,7 @@ function cardBody(c) {
       h("div", { class: "npk-money" }, m.wallet ? null : h("span", null, m.tierLabel || ""), m.wallet ? statBadge({ label: "存款" + m.wallet.label, tone: m.wallet.tone }) : null, m.pay ? h("span", null, m.pay) : null),
       h("div", { class: "npk-meter", role: "img", "aria-label": `今天花了 ${m.spentToday}，還剩 ${m.left}` }, h("i", { style: { width: pct + "%" } })),
       h("small", { class: "npk-sub" }, `今天還能花 ${m.left}（共 ${m.perDay}）`),
-      m.did && m.did.length ? h("div", { class: "npk-did" }, m.did.map(x => h("small", null, x))) : null));
+      m.did && m.did.length ? h("div", { class: "npk-did" }, m.did.map(x => h("small", { class: "npk-sub" }, x))) : null));
   }
   if (c.today && c.today.length) parts.push(row("今天去過", h("ol", { class: "npk-trail" }, c.today.map(t => h("li", { class: t.now ? "now" : "" }, h("span", { class: "npk-t" }, clock(t.at)), h("span", null, t.label), t.now ? h("i", null, "現在") : null)))));
   if (c.likes && c.likes.length) parts.push(row("喜歡", h("div", { class: "npk-likes" }, c.likes.map(k => h("span", { class: "npk-like k-" + k.type }, h("small", null, LIKE_KIND[k.type] || ""), k.label)))));
