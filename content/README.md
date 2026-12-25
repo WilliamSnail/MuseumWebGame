@@ -401,7 +401,7 @@ content/
 ## 十、館內 NPC：`content/npc/`（11-14，翊文：每個 NPC 都有名字、都有故事線）
 
 > 規劃在 `docs/規劃/NPC/館內NPC規劃.md`（步驟 3 的內容那一半）；檢查程式 `tools/check/npc_check.cjs`（`npm test` 和 `week_check` 都會跑）；數字範圍在 `shared/core/config.js` 的 `NUM.npc`。
-> **名單和故事線由每天的排程寫**（`content/schedule/README.md` 一之十一）；程式怎麼用它（行程、館內股人數、拍賣出價、日報新聞句）是另外的 PR，這裡只管內容。
+> **名單和故事線由每天的排程寫**（`content/schedule/README.md` 一之十一）；程式已經接上（行程、花錢、打牌、買畫、拍賣、日報），改這裡會改到玩法和錢。
 
 **一位 NPC 一個檔**：`content/npc/<id>.json`，檔名就是 id。網頁不讀這裡（不打包進網頁）；伺服器靠 `tools/release/copy_shared.cjs` 打包成 `functions/shared/npc_list_data.js` 的 `NPC_LIST`（整份、照 id 排序），跟 `content/weeks` 打包的方式壹樣。
 
@@ -432,14 +432,18 @@ content/
 | `none` | 只給劇情角色（不帶錢） | 0 | 0 |
 
   - `max` ≤ `perDay`，都取壹千的倍數；**每位 NPC 的 `perDay` 不能跟別人壹樣**（翊文：「每個 NPC 根據他是誰，可以拿的數目壹定不壹樣」），檢查會擋。身分決定 tier，tier 之內再挑壹個沒人用過的數字。
-  - `perDay` 是賭場和買畫的額度，不是他的存款。全館一天的 NPC 總額上限由拍賣那一步的程式訂。
+  - `perDay` 是賭場下注大小和買畫的額度，不是他的存款；有存款的旅客，一天能輸多少看手上的存款和週薪（決定 0243）。全館一天的 NPC 總額上限由拍賣那一步的程式訂。
   - **`week` 和 `save`（決定 0240，旅客、委託人都要寫，劇情角色不寫）**：`week` 是每週收入（0～200,000；一般上班 8,000～14,000）；`save` 是第一次拿到的存款（0～3 億；**每個人不能一樣**，只有貓可以是 0）。剛起步幾千到 20 萬、普通 20 萬～250 萬、寬裕 300 萬～2,000 萬、很有錢 5,000 萬以上。旅客在店裡花多少照這兩個算。
   - **`stay`（可以不寫）**：`daily` 每天一定來（要寫 `talk`）、`mul` 每站待的時間乘幾倍（1～3）；`from` 是幾點到 `[幾點, 幾點]`（5～29，凌晨寫 24～29；沒寫＝9～12 點）；`early` 是大約幾天有一天改早一點來 `{ "oneIn": 7, "from": [13, 18] }`。待的時間要在清晨 5 點前放得下。
   - **不是天天來的另外兩種寫法**：`perWeek`（一週大約來幾次，0～7，例如 0.5 ＝ 兩週一次）、`night: true`（輪到的晚上 20:00～23:30 只在賭場，每晚 2～3 位輪流；不用寫 `route.bj`）。這兩種人不佔其他旅客的名額，`daily`、`mul` 可以不寫。
 - **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句、30 字內。
+  - **新旅客還要兩樣**：`content/map/旅客.json` 加一行（平常在哪裡）、`web/src/panels/npc_bust_art.js` 畫頭像。沒畫頭像 `npm test` 會紅。
+  - **小孩不上牌桌**：整個只寫 `casino: { "table": false }`（決定 0242），不寫打法和台詞，也不能排 `night`。
+  - `ownLine: false`（可以不寫）：輸贏大的時候不說通用的那幾句，照自己的 `leave` 台詞（貓這種用）。
   - **德州打牌當中說的話**（12-25，可以不寫，沒寫用 `shared/casino/holdem_lines.js` 的通用台詞）：`lines` 多寫 `allin` 自己全下、`raise` 加注、`fold` 蓋牌、`call` 跟或過牌（兩種都會用到，不能寫「跟」「過牌」，檢查會擋）、`react` 別人全下、`board` 翻出公共牌、`show` 攤牌贏（可以寫 `{牌}`，會換成牌型）、`steal` 大家都蓋牌他贏、`idle` 兩手中間、`greet` 別人剛坐下，打招呼（上面的 `sit` 是自己坐下）。**這些和下面的 `about` 每句最多 14 字**（`{牌}` 算三個字），再長泡泡會蓋到牌。寫了哪一類，那一類就只說自己的（`win`、`lose` 會跟通用的混著說）；常常只有兩個人在打，不要寫「大家」「你們」。**攤牌以前不講自己的牌好不好**：什麼時候說哪句跟底牌沒有關係，寫了會讓人以為是提示。
   - **走過來問「可以坐嗎？」**（決定 0241，可以不寫，沒寫照打法用通用的）：`lines` 多寫 `ask` 來問的話、`askno` 被說「先不要」以後回的話，各 2～4 句，一句最多 14 字。`ask` 要聽得出是在問能不能坐；`askno` 客氣地走開，不能說「等壹下再來」（今天不會再來問同一桌）。
   - **兩個人互相講**（可以不寫）：`"about": [{ "who": "v-xxx", "when": "allin", "say": ["…"] }]`，那位旅客在同一張德州桌、做了那件事時，我說這句。`when` 只能是 `allin raise fold call show steal lose`；同一個人、同一件事寫一條，`say` 1～4 句。
+  - **聽到那句就接話**（可以不寫）：`"reply": [{ "who": "v-xxx", "hear": "很勇喔", "say": ["…"] }]`，同一張德州桌上那位說的話裡有 `hear` 這幾個字，我回一句（`say` 1～4 句，每句最多 14 字；`hear` 要真的在他的 `lines` 或 `about` 裡）。蓋了牌、打完要走的人不接；接的那句不會再有人接。多常接、一手最多幾句在 `NUM.casino.holdem.say.reply`。
 - **`kind: "trace"`（劇情角色）**：對應帳本 `characters` 的壹位（多壹欄 `"ledger": "帳本裡的名字"`），**不露臉、不寫長相、不去哪裡、不帶錢、不算人數、不出價**：`likes: []`、`route: {}`、`budget` 是 `none`、`arc` 可以空的。名字和 `story` 只寫痕跡（字跡、瓜子殼、值班紀錄）。
 - **故事線 `arc`**（每位 1～6 段，劇情角色可以空；排程慢慢補到 3～6 段）：每段
 
@@ -462,7 +466,7 @@ content/
 ```
   - `variants` 的鍵只能是 `steady`／`tired`／`uneasy`／`edge`（跟 `shared/world/stat_view.js` 的 `npcSan` 壹樣）；`steady`、`tired` 要有 `text`（`tired` 可加 `delay`：1 或 2 週）；`uneasy.action` 是 `hold`／`skip`／`alt`（`alt` 要有 `text`）；`edge.action` 只能是 `branch`。**有 `beat` 的步驟只能寫 `steady`、`tired`。**劇情角色（t-）沒有理智，不寫。
   - `branch`（另壹條結局，由排程在觸發那天寫）：`{ "id", "since", "steps": [1～3 段 { step, from, text, news, ties, ending }] }`，`from` 要比 `since` 晚，最後壹段 `ending: true`。
-  - 資料還沒有程式讀：變成什麼分級、什麼時候走哪壹步，是伺服器週結算的事（還沒做）；現在只檢查格式。
+  - 伺服器每週會結算每位旅客的分級（`shared/world/core.js` 的 `nwArcWeek`）。分岔的句子還沒有人寫，畫面也還沒讀；這裡只檢查格式。
 - **檢查程式擋什麼**（`node tools/check/npc_check.cjs`）：欄位和 id 格式、名字和 id 不重複、地點和喜好只能用上面的、預算在那壹級的範圍內而且每位不壹樣、禁用字、**破梗**（`SPOILERS` 固定字句，加上跟帳本 `mysteries` 的 truth／understood 連續 6 個字壹樣就擋）、劇情角色不露臉（`FACE`）、故事線日期往後、`need` 的指標、`ties` 要在帳本裡、20 位委託人壹定都在而且 `note` 照原文、帳本的角色都要有 trace（沒有只警告；帳本角色有 `npc` 欄、指到旅客或委託人的，不用 trace 檔，但 `npc` 要找得到）。
 - **誰認識誰：`content/story/旅客關係.json`**（12-25；看：`npm run npc:web`，一個人：`-- --who 名字`）。旅客的話寫到另一位旅客的名字，就要有一組，沒有會擋。
 ```json
@@ -475,7 +479,7 @@ content/
   - `knows`：那一天以前，他的話裡不能有這些字；還沒定哪天知道，`until` 寫 `null`。
   - `calls`：這一組裡怎麼叫他，只用來數提到幾次。`buy`：`with` 同一天來、`after` 隔天來、`same` 搶同一張、`above` 買更貴一級（程式還沒接）。
   - 名字要整個對上才算；撞到別的意思（例：吃的「魚丸湯」），在最上面的 `words` 寫 `{ "那位的 id": { "not": ["撞到的詞"] } }`。
-- **哪些地方可以用 NPC 的名字**（還沒接）：日報新聞句（`news`）、展廳留言、委託人出現和完成後的話、拍賣結果公告、館內股的「不同的人」。程式接上之前，名單只是內容，遊戲的玩法不變。
+- **NPC 的名字和資料已經接進遊戲**：日報新聞句（`news`）、展廳留言、館內近況、委託人的話、拍賣、牌桌、一起下去。改 `content/npc` 會改到玩家看到的字、行程和錢。
 
 ## 十一、已知世界的單位：`content/world/units/`（11-15，決定 0086，規劃 `docs/規劃/經濟/世界經濟規劃.md`）
 

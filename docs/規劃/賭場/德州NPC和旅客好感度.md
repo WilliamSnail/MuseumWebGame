@@ -3,6 +3,7 @@
 > 狀態：已上線（邀旅客上桌和好感度已做〔決定 0150）
 
 > 翊文 11-21：「可以邀請 NPC，也可以新增好感度」。已做（`shared/casino/holdem_npc.js`）；下面是當時的規劃。承接：決定 0080（21 點邀 NPC，`NUM.casino.npcCas`）、決定 0149（找 NPC 下地下）、決定 0151（交代人熟識度，`w.npcRel`）、`docs/規劃/NPC/交代人互動_數值和存檔.md`。
+> **12-25 起旅客用自己的錢打牌（決定 0243）**：籌碼從自己的存款出，贏的回自己。一天能輸多少看 `shared/casino/npc.js` 的 `npcCasLossCap`（`NUM.casino.npcCas` 的 `lossSavePct`、`lossWeekPct`、`lossFloor`），存款的 `lossKeepPct`%（至少一週收入）不上牌桌。下面照 `perDay` 的 8%／15%，只剩還沒拿到存款的旅客適用。
 > 要翊文決定的題目放第 6 節，每題有建議；沒決定之前，程式照「建議」做。
 
 ## 1. 德州邀 NPC：沿用 21 點那套，只換「怎麼打」和「怎麼記錢」
