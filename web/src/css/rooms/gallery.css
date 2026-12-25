@@ -26,7 +26,8 @@
 .gal-sell, .gal-last { grid-column: 2; padding: 10px; border-radius: 8px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(200, 162, 90, .4); display: grid; gap: 8px; align-content: start; color: var(--paper, #F3E6C4); }
 .gal-h { margin: 0; font-family: var(--serif, Georgia, serif); font-size: var(--type-head, 1.05rem); letter-spacing: .1em; color: var(--paper-gold, #F3DFA6); }
 .gal-sell-row { display: grid; gap: 6px; }
-.gal-quick { display: flex; flex-wrap: wrap; gap: 6px; } .gal-quick > button { flex: 1 1 8em; }
+.gal-quick { display: flex; flex-wrap: wrap; gap: 6px; } .gal-quick > button { flex: 1 1 8em; } .gal-quick > button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #d9a94a; }
+.gal-warn { margin: 0; font-size: var(--type-small, .75rem); font-weight: 700; color: #F2B8A8; } .gw-auc .gal-warn { color: #8a2b22; } .gal-warn:empty { display: none; }
 .gal-last ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--type-small, .75rem); }
 .gal-last li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .gal-last li span { margin-left: auto; font-family: Georgia, serif; font-weight: 700; color: #FFF; }
