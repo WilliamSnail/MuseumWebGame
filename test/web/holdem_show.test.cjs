@@ -38,3 +38,13 @@ test("平分：每個池子都有份才算；只分到邊池、自己壹個人�
   const { isSplit } = await mod, r = (...w) => ({ pots: w.map(winners => ({ amount: 1, winners })) });
   assert.equal(isSplit(r(["a", "b"]), "a"), true); assert.equal(isSplit(r(["a"]), "a"), false); assert.equal(isSplit(r(["a", "b"], ["b"]), "a"), false); assert.equal(isSplit(r(["b", "c"]), "a"), false);
 });
+
+test("手機攤牌以後，左右四位的泡泡最多再留 3 秒（名字和輸贏要看得到）", async () => {
+  const { BUBBLE_MS, SHOWN_SAY_MS, bubbleEnd } = await mod, b = { at: 10000, until: 10000 + BUBBLE_MS };
+  assert.ok(SHOWN_SAY_MS <= 3000, "伺服器只給大約 8 秒看結果，蓋住名牌的泡泡不要改長");
+  assert.equal(bubbleEnd(b, 0, true), b.until, "還沒掀牌：照舊");
+  assert.equal(bubbleEnd(b, 12000, true), 15000, "掀牌前就冒出來的：掀牌後 3 秒收");
+  assert.equal(bubbleEnd(b, 9000, true), 13000, "掀牌後才冒的：冒出來 3 秒收");
+  assert.equal(bubbleEnd(b, 14000, true), b.until, "本來就快收了：不會留比較久");
+  assert.equal(bubbleEnd(b, 12000, false), b.until, "電腦、上面那位：照舊");
+});
