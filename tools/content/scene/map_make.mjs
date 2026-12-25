@@ -103,8 +103,8 @@ export function makeMaps(o = {}) {
 // 把一場場景套上草圖：最前面那隻放 B、第二隻放 b，過法要用的那樣放 1，其他的放 2。字、過法都不動
 export function dress(sc, x) {
   const n = JSON.parse(JSON.stringify(sc)), need = ((n.ways || []).find(w => w.kind === "find") || {}).need, foes = n.put.filter(p => p.foe), things = n.put.filter(p => !p.foe).sort((a, b) => (b.id === need) - (a.id === need));
-  if (foes.length > 3 || things.length > 3) throw new Error("草圖只排得下三隻、三樣東西"); foes.forEach((f, i) => { f.at = x.m.foes[i].slice(); }); things.forEach((t, i) => { t.at = x.m.puts[i].slice(); }); delete n.base;
-  return Object.assign(n, { map: x.m.map, cut: x.m.cut, high: x.m.high, lamps: x.m.lamps, start: x.m.start, decor: [] });
+  if (foes.length > 3 || things.length > 3) throw new Error("草圖只排得下三隻、三樣東西"); foes.forEach((f, i) => { f.at = x.m.foes[i].slice(); }); things.forEach((t, i) => { t.at = x.m.puts[i].slice(); }); delete n.base; delete n.machine;
+  return Object.assign(n, { map: x.m.map, cut: x.m.cut, high: x.m.high, lamps: x.m.lamps, start: x.m.start, decor: [] }, x.m.machine ? { machine: x.m.machine } : {}); // 機關要跟著帶，不然書架只是擋路的柱子
 }
 // 印成看得懂的字：空白是挖掉的，B 牠、b 小的、1 2 東西、S 影子或轉台、L 拉桿、K 書架或推車、@ 樓梯口
 export function show(x) { const c = x.d.g.map((l, y) => l.map((t, X) => (x.d.cut.has(key(X, y)) ? " " : t))), put = (p, t) => { c[p[1]][p[0]] = t; }; (x.d.area || []).forEach(p => put(p, "S")); (x.d.lever || []).forEach(p => put(p, "L")); (x.d.solid || []).forEach(p => put(p, "K")); put(x.d.boss, "B"); put(x.d.side, "b"); x.d.puts.forEach((p, i) => put(p, String(i + 1))); put([3, 7], "@"); return c.map(l => l.join(" ")); }
