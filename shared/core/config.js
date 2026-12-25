@@ -176,7 +176,7 @@ export const NUM = {
     // 幾個人壹起（board_party.js）：hp 多壹個真人，主要那隻的不安多幾成；rounds 每多壹個人（真人或旅客）多幾回合；npcHp 多壹位旅客多幾成、可以是負的（帶旅客不該變難，12-22 用 party_play.cjs 試走看到的）；flank 不同人的隊員都站在牠旁邊，推多幾點（也撞得動大的）；endMs 有人按了結束，其他人還有多久；sayMs 兩句短句之間隔多久；npcLeave 旅客的理智剩多少就先上去
     //   offMs 斷線這麼久，別人就不用等他：他的佩佩先自己動；goneMs 還沒回來才移出隊伍（決定 0036：60 秒）
     party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, askPush: 9, askHelp: 40 },
-    machine: { from: 2, us: 1, hang: 4, hangMax: 8 }, // 大機關（shared/cellar/machine.js）：from 第幾回合起才能拉；us 我們站在裡面少幾點體力；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 1，最多 hangMax（算法 board.js 的 bdMachHit）
+    machine: { from: 2, us: 1, hang: 4, hangMax: 8, shelf: 3, row: 5, reach: 3, pin: 2 }, // 大機關（shared/cellar/machine.js）：from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 1，最多 hangMax（算法 board.js 的 bdMachHit）
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     stray: 40, // 走進來時理智低於這個，scene.js 的 scStray 才有東西
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
