@@ -51,16 +51,17 @@ function cardBody(c) {
   if (c.bond) parts.push(bondRow(c.bond));
   if (c.san) parts.push(row("理智", statBadge(c.san, { hint: true })));
   else if (c.mood) parts.push(row("狀態", c.mood));
-  if (c.money) {
-    const m = c.money, pct = m.perDay > 0 ? Math.max(0, Math.min(100, Math.round((m.spentToday / m.perDay) * 100))) : 0;
-    parts.push(row("錢",
-      h("div", { class: "npk-money" }, m.wallet ? null : h("span", null, m.tierLabel || ""), m.wallet ? statBadge({ label: "存款" + m.wallet.label, tone: m.wallet.tone }) : null, m.pay ? h("span", null, m.pay) : null, ...(m.did || []).map(x => h("span", null, x))),
-      h("div", { class: "npk-meter", role: "img", "aria-label": `今天花了 ${m.spentToday}，還剩 ${m.left}` }, h("i", { style: { width: pct + "%" } })),
-      h("small", { class: "npk-sub" }, `今天最多花 ${m.perDay}，已花 ${m.spentToday}，還剩 ${m.left}`)));
-  }
   parts.push(row("現在", c.where
     ? h("span", null, h("b", null, c.where.label), c.where.until ? `，待到 ${clock(c.where.until)}` : "", c.where.invited ? h("i", { class: "npk-inv" }, "被邀請的") : null)
     : h("span", { class: "npk-dim" }, "今天不在館裡")));
+  if (c.money) {
+    const m = c.money, pct = m.perDay > 0 ? Math.max(0, Math.min(100, Math.round((m.spentToday / m.perDay) * 100))) : 0;
+    parts.push(row("錢",
+      h("div", { class: "npk-money" }, m.wallet ? null : h("span", null, m.tierLabel || ""), m.wallet ? statBadge({ label: "存款" + m.wallet.label, tone: m.wallet.tone }) : null, m.pay ? h("span", null, m.pay) : null),
+      h("div", { class: "npk-meter", role: "img", "aria-label": `今天花了 ${m.spentToday}，還剩 ${m.left}` }, h("i", { style: { width: pct + "%" } })),
+      h("small", { class: "npk-sub" }, `今天還能花 ${m.left}（共 ${m.perDay}）`),
+      m.did && m.did.length ? h("div", { class: "npk-did" }, m.did.map(x => h("small", null, x))) : null));
+  }
   if (c.today && c.today.length) parts.push(row("今天去過", h("ol", { class: "npk-trail" }, c.today.map(t => h("li", { class: t.now ? "now" : "" }, h("span", { class: "npk-t" }, clock(t.at)), h("span", null, t.label), t.now ? h("i", null, "現在") : null)))));
   if (c.likes && c.likes.length) parts.push(row("喜歡", h("div", { class: "npk-likes" }, c.likes.map(k => h("span", { class: "npk-like k-" + k.type }, h("small", null, LIKE_KIND[k.type] || ""), k.label)))));
   if (c.story || c.arc || (c.arcDone && c.arcDone.length)) {
