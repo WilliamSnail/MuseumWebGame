@@ -24,7 +24,8 @@
 //  25. 新加的樣式，間距、圓角、按鈕高度只用尺度裡的值（12-24）：規則在 tools/check/ui_scale.cjs；要保留寫「尺度略過：原因」。
 //  26. height、min-height 用 100vh，後面要再寫一句 100svh（12-25，iPhone 會多捲 40px）。
 //  27. 小卡的寬度只給 --card-w，不寫 width: 94vw 這種（12-25，手機上整張偏右）。別的框真的要寫 → 同一行註解「寬度略過：原因」。
-//  28. 等存檔要有時限（12-25，存檔卡住二十幾秒，按鈕一直沒反應）：web/src 不寫 NET.flush()，用 NET.saved(ms) 或 needSaved(NET)（web/src/core/save_wait.js）。
+//  28. 同一個物件裡，名字不寫兩次（12-25：新加的提示跟原本的「再擲壹次」都叫 again，後面那個蓋掉前面的，不報錯，卡片寫成別的字，照圖才看到）：shared/、web/src/、functions/。
+//  29. 等存檔要有時限（12-25，存檔卡住二十幾秒，按鈕一直沒反應）：web/src 不寫 NET.flush()，用 NET.saved(ms) 或 needSaved(NET)（web/src/core/save_wait.js）。
 //      沒有人在等的（只是送出去）→ 同一行註解「存檔略過：原因」。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
@@ -592,7 +593,7 @@ function checkCardW(files, read = defaultRead) {
   }
   return bad;
 }
-// ---------- 28. 等存檔要有時限 ----------
+// ---------- 29. 等存檔要有時限 ----------
 function checkFlush(files, read = defaultRead) {
   const bad = [];
   for (const f of files) {
@@ -635,6 +636,17 @@ function checkConflict(files, read = defaultRead) {
 }
 // ---------- 24. 進了 git 的檔換行要是 LF（12-24） ----------
 // 一支檔整份變成 CRLF，改幾行看起來像整支重寫，別人併的時候整片衝突。只看 git 裡存的那份（i/），Windows 簽出來是 CRLF 沒關係。
+function checkTwice(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files.filter(x => isJs(x) && /^(shared|web\/src|functions)\//.test(x) && !/node_modules/.test(x))) {
+    const ast = parse(read(f)); if (!ast) continue;
+    walk(ast, n => {
+      if (n.type !== "ObjectExpression") return; const seen = new Map();
+      n.properties.forEach(p => { if (p.type !== "Property" || p.computed || p.kind !== "init") return; const k = String(p.key.type === "Identifier" ? p.key.name : p.key.value); if (seen.has(k)) bad.push(`${f}:${p.loc.start.line} 同一個物件裡有兩個「${k}」（前一個在第 ${seen.get(k)} 行）：後面的會蓋掉前面的，換一個名字，或刪掉不要的那個`); seen.set(k, p.loc.start.line); });
+    });
+  }
+  return bad;
+}
 function eolFiles(cwd = ROOT) {
   const r = spawnSync("git", ["ls-files", "-z", "--eol"], { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
   if (r.status !== 0) throw new Error("看換行的 git ls-files 沒跑成：" + (r.stderr || r.error));
@@ -718,12 +730,13 @@ const CHECKS = {
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
   26: { name: "一個畫面高要連 svh 一起寫", run: (files, o) => checkVh(files, o.read) },
   27: { name: "小卡的寬度只給 --card-w", run: (files, o) => checkCardW(files, o.read) },
-  28: { name: "等存檔要有時限", run: (files, o) => checkFlush(files, o.read) },
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
   23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
   24: { name: "進了 git 的檔換行是 LF", run: (files, o) => checkEol(o.read === defaultRead ? eolFiles() : []) },
   25: { name: "新加的間距、圓角、按鈕高度用尺度裡的值", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 25 項跳過；CI 會跑）"); return []; } return checkScale(a, oldStyles(o.base), o.read); } },
+  28: { name: "同一個物件裡名字不寫兩次（後面的會蓋掉前面的）", run: (files, o) => checkTwice(files, o.read) },
+  29: { name: "等存檔要有時限", run: (files, o) => checkFlush(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -742,4 +755,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkVh, checkCardW, checkFlush, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkTwice, checkVh, checkCardW, checkFlush, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

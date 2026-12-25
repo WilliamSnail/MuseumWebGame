@@ -4,6 +4,12 @@ const R = require("../../tools/check/code_rules.cjs");
 const mk = obj => f => { if (!(f in obj)) throw new Error("沒這個檔 " + f); return obj[f]; };
 const names = Object.keys;
 
+// 28. 同一個物件裡名字不寫兩次
+{
+  const files = { "shared/a.js": "export const X = { ui: { again: \"再擲\", b: 1,\n \"again\": \"再走\" } };", "web/src/b.js": "const k = \"a\"; export const Y = { a: 1, [k]: 2, get c() { return 1; }, set c(v) {}, d: { a: 3 }, ...{ a: 4 } };", "tools/c.cjs": "module.exports = { a: 1, a: 2 };" };
+  const bad = R.checkTwice(names(files), mk(files)); assert.strictEqual(bad.length, 1, bad.join("\n")); assert.ok(/^shared\/a\.js:2 .*again.*第 1 行/.test(bad[0]), bad[0]);
+}
+
 // 1. shared/ 純函式
 {
   const files = { "shared/a.js": "export const x = () => Math.random();\nexport const y = () => new Date();\nexport const z = () => Date.now();\nexport const w = document.title + window.innerWidth + localStorage.getItem('k') + sessionStorage.x;",
@@ -241,7 +247,7 @@ function T9() {
   const src = [".mini-card.a { width: min(460px, 94vw); }", ".mini-card.b { --card-w: 460px; max-width: 94vw; }", ".c { width: min(980px, 96vw); } /* 寬度略過：外層沒有留邊 */", "/* .d { width: 94vw; } */ .e { width: min(300px, calc(100vw - 16px)); }", ".mini-card.f { color: red;", "  width: min(440px, calc(100vw - 32px)); }", ".g { width: 90vw; }"].join("\n");
   assert.deepStrictEqual(R.checkCardW(["web/src/css/a.css"], () => src).map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/css/a.css:6", "web/src/css/a.css:7"]);
 }
-{ // 28. 等存檔要有時限（12-25）
+{ // 29. 等存檔要有時限（12-25）
   const src = ["await NET.flush();", "await NET.saved(2000);", "NET.flush().catch(() => {}); // 存檔略過：只是送出去", "// 以前寫 NET.flush()", "if (a) await NET.flush().catch(() => {}); // 存檔略過："].join("\n");
   assert.deepStrictEqual(R.checkFlush(["web/src/a.js", "tools/b.js"], () => src).map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:5"]);
   for (const s of ["await NET?.flush();", "const { flush } = NET; await flush();", "const f = NET.flush;"]) assert.strictEqual(R.checkFlush(["web/src/a.js"], () => s).length, 1, s);

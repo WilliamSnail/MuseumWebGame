@@ -9,6 +9,7 @@
 //  接話（可以不寫）：casino.reply: [{ who 旅客 id, hear 他那句裡的幾個字, say: [我回的話] }]。同桌還沒蓋牌的人聽到就回壹句（機率、壹手最多幾句在 NUM.casino.holdem.say.reply）；接的那句不會再有人接，句數另外算。
 // ================================================================
 import { npcCasOwnLine } from "./npc.js";
+import { npcReplyCands } from "./npc_reply.js";
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { CAS_NPC_LINES, npcCasStyle } from "./npc.js";
@@ -51,13 +52,7 @@ function hdPut(t, ctx, s, pool, tag, o) {
 function hdReply(t, ctx, s, text, o) {
   const C = hdS().reply;
   if (!s.npc || (t.replied | 0) >= C.perHand) return;
-  const can = [];
-  for (const x of hdNpcs(t)) {
-    if (x === s || x.st === "fold" || (o.skip || []).includes(x.uid)) continue;
-    const n = hdWho(ctx, x.npc.id), list = n && n.casino && Array.isArray(n.casino.reply) ? n.casino.reply : [];
-    const a = list.find(y => y && y.who === s.npc.id && y.hear && text.includes(y.hear));
-    if (a) can.push([x, hdStr(a.say)]);
-  }
+  const can = npcReplyCands(hdNpcs(t).filter(x => x !== s && x.st !== "fold" && !(o.skip || []).includes(x.uid)), s.npc.id, text, ctx.npcList);
   const tag = `reply|${s.uid}|${t.sayN}`;
   if (!can.length || hdDice(t, ctx, tag) * 100 >= C.p) return;
   const [x, say] = hdOf(can, hdDice(t, ctx, tag + "|who"));

@@ -40,6 +40,7 @@ import { CAS_FXA } from "./fxa_text.js";
 import { FXA_FILL, casFxaQueue } from "./fxa.js";
 import { casFxaUsd, fxaIsAcct, fxaOwes, fxaUsdText, fxaUsdArg, fxaMs, fxaFxNow, fxaUsdRate, fxaUsdRateAt, fxaChips, fxaLockFor, fxaFeeToPool, fxaUnswap, fxaUsAt, fxaUsMin } from "./fxa_us.js";
 import { casFxaLatch, casFxaMigHist, casFxaMigHouse, casFxaMigWallet } from "./fxa_mig.js";
+import { casStkUnpack } from "./pack.js";
 import { CAS_FXA_US } from "./fxa_us_text.js";
 
 const stBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -114,6 +115,7 @@ export function casStockFix(w) {
   return S;
 }
 export function casStockHouseFix(house) {
+  casStkUnpack(house); // 打包存的每分鐘價先解開（決定 0251），下面才會補空的欄位
   if (!stBox(house.stk)) house.stk = { day: null, px: {}, prev: {}, held: {}, net: { day: null, n: 0 } };
   const H = house.stk;
   H.day = stDay(H.day) ? H.day : null;
@@ -212,7 +214,7 @@ function stPegDirect(H, id, target, before, mult) {
   H.held[id] = Math.floor(stN(H.held[id]) * before / target);
   return true;
 }
-// 手動換成真實價（11-15，翊文：「台股還停在 10,000 可以我們先手動改一次嗎」；tools/fb/fb_task.cjs 的 stock-tw-peg）：
+// 手動換成真實價（11-15，翊文：「台股還停在 10,000 可以我們先手動改一次嗎」；那個固定動作 12-25 拿掉了，現在只剩測試用它造「換過比例」的莊家）：
 //   closes ＝ { id: 最近壹次收盤的真實價 }。跟換日時壹樣用 stPegDirect（錢包照 peg.ev 換股數、市值不變；已經換過這個倍數的不再換）。回傳 [{ id, from, to }]
 export function casStockPegNow(house, closes) {
   const H = casStockHouseFix(house), C = NUM.casino.stock, out = [];

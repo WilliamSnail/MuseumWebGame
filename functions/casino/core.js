@@ -49,6 +49,7 @@ import { casEconLeft, casEconPlay, casEconView, casPolicyView } from "../shared/
 import { casEconCardView, casEconCards, casEconMore, casEconRes, casEconStart, casEconStop } from "../shared/casino/econ_card.js";
 import { casBondBuy, casBondRedeem, casBondSettle, casBondTakeNotes, casBondView } from "../shared/bank/bond.js";
 import { casLevClose, casLevCreditAdd, casLevOpen, casLevPidNo, casLevSet, casLevSweep, casLevTakeNotes, casStockLevView, casTradeView } from "../shared/stock/lev.js";
+import { casStkPack, casStkUnpack } from "../shared/stock/pack.js";
 import { casArtSecret } from "../shared/casino/art.js";
 import { npcCounters, npcPublic } from "../shared/npc/core.js";
 import { ECON_EVENTS, FEST_DAYS, NPC_DAYS } from "../shared/npc_data.js";
@@ -149,6 +150,7 @@ export async function playCore(me, email, opts, fn) {
       const evPacks = casEventPacks(w, eventsFromWeeks(EVENT_WEEKS), t); // 限時活動（casinoBoost）：伺服器的時間說了算
       if (w.tablePid && !(await tx.get(db().doc(`casinoTables/${w.tablePid}`))).exists) w.tablePid = null; // 那桌已經收了（隊伍解散）：不用再坐著
       const { house, reopen } = casHouseFix(parse(hs), day);
+      casStkUnpack(house); // 打包存的每分鐘價要在任何掃描以前解開（決定 0251），不能刪
       const old = await oldDays(tx, db(), w, day, fxDoc, us); // 排隊單很久沒處理時要的舊日子（決定 0177；平常不多讀）
       casStockUsOld(house, old.us);
       casFxApply(house, old.fxDoc); // 外匯每分鐘的匯率：任何算錢的事以前先掛上（外資帳戶、美股美金要用，決定 0177）；也要在第一次 casLevSweep 之前，不然外匯部位會被當成休市、收盤平倉（12-04 美術統籌實測抓到）
@@ -222,7 +224,7 @@ export async function playCore(me, email, opts, fn) {
       }
       casNetMark(ctx.w, casNetWorth(ctx.w, ctx.house), day, netChg(ctx)); // 今天的淨值（投資首頁，12-20）：寫之前照最後的樣子記
       put(tx, walletRef(me.uid), ctx.w);
-      put(tx, houseRef(), ctx.house);
+      put(tx, houseRef(), casStkPack(ctx.house)); // 每分鐘價打包後再存（決定 0251）
       if (ctx.roundDirty || !rs.exists) { if (ctx.round) put(tx, roundRef(me.uid), ctx.round); }
       let rev = null;
       if (ctx.saveDirty && opts.act && ctx.P && r.ok !== false) storyAct(ctx.P, opts.act, day); // 每日任務「做過了」跟著這份存檔壹起寫（11-23：餐車買完伺服器改存檔，畫面重讀後本機剛記的「吃過了」被蓋掉，任務板領不到）

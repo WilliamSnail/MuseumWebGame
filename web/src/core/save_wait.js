@@ -5,7 +5,7 @@
 //    伺服器會讀、會改我的存檔（送佩佩、領信、出價、簽到加送…）：沒等到就不要叫伺服器，說 SAVE_LATE，請他等壹下再按。照送的話，伺服器看到的是舊的，或是改完跟這邊撞在壹起，剛剛玩的會不見。
 //    伺服器會看，但舊壹點也沒關係（進賭場）：await NET.saved(2000)，不管有沒有等到都往下走。
 //  伺服器根本不看存檔的（邀請、開桌、打牌）就不用等。伺服器哪裡會讀，看 functions/ 裡的 saves/、save: true。
-//  直接寫 await NET.flush() 會被檢查擋下來（tools/check/code_rules.cjs 第 28 項）。
+//  直接寫 await NET.flush() 會被檢查擋下來（tools/check/code_rules.cjs 第 29 項）。
 // ================================================================
 export const SAVE_MS = 5000;
 export const SAVE_LATE = "剛剛玩的還沒存好，等壹下再按。";
