@@ -23,7 +23,8 @@
 //  23. 新加的樣式不多一種差一點點的顏色（12-24）：只看新加的行。全館都沒用過、又跟現成的顏色變數只差一點點就報，會說換成哪個；要保留寫「色碼略過：原因」。
 //  25. 新加的樣式，間距、圓角、按鈕高度只用尺度裡的值（12-24）：規則在 tools/check/ui_scale.cjs；要保留寫「尺度略過：原因」。
 //  26. height、min-height 用 100vh，後面要再寫一句 100svh（12-25，iPhone 會多捲 40px）。
-//  27. 同一個物件裡，名字不寫兩次（12-25：新加的提示跟原本的「再擲壹次」都叫 again，後面那個蓋掉前面的，不報錯，卡片寫成別的字，照圖才看到）：shared/、web/src/、functions/。
+//  27. 小卡的寬度只給 --card-w，不寫 width: 94vw 這種（12-25，手機上整張偏右）。別的框真的要寫 → 同一行註解「寬度略過：原因」。
+//  28. 同一個物件裡，名字不寫兩次（12-25：新加的提示跟原本的「再擲壹次」都叫 again，後面那個蓋掉前面的，不報錯，卡片寫成別的字，照圖才看到）：shared/、web/src/、functions/。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -574,6 +575,22 @@ function checkVh(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 27. 小卡的寬度只寫在共用的 .mini-card ----------
+// 外面那層左右各留 20，360 寬只剩 320 可以用；94vw 是 338，放不下就往右凸，左邊空 20、右邊空 2（12-25 量到 11 種）。
+function checkCardW(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/css\/.+\.css$/.test(f)) continue;
+    const src = read(f), css = src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " ")), lines = src.split("\n");
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const w = /(?:^|[;\s])width:[^;]*?(?:\b9\dvw\b|calc\(100vw)/.exec(m[2]);
+      if (!w || (/calc\(100vw/.test(w[0]) && !/\.mini-card/.test(m[1]))) continue;
+      const n = css.slice(0, m.index + m[1].length + 1 + w.index + w[0].length).split("\n").length;
+      if (!/寬度略過：\S/.test(lines[n - 1])) bad.push(`${f}:${n}：寬度寫了 vw，手機上會偏右。小卡（.mini-card）改成只給 --card-w: 460px；別的框寫 min(460px, 100%)，真的要留就在同一行註解「寬度略過：原因」`);
+    }
+  }
+  return bad;
+}
 // ---------- 21. 狀態的樣式名字不跟別處撞 ----------
 // 12-24 館外地圖的外框多加一個 " ask"，投票框的 .ask { position: fixed; … } 也套上來，整張地圖跑到旁邊。
 // 加上去的狀態（" xxx"、classList 加的）如果剛好是別處單獨會定位的名字，就換一個有前綴的（例：map-asking）。
@@ -698,12 +715,13 @@ const CHECKS = {
   19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read), ...checkMine(files, o.read)] },
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
   26: { name: "一個畫面高要連 svh 一起寫", run: (files, o) => checkVh(files, o.read) },
+  27: { name: "小卡的寬度只給 --card-w", run: (files, o) => checkCardW(files, o.read) },
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
   23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
   24: { name: "進了 git 的檔換行是 LF", run: (files, o) => checkEol(o.read === defaultRead ? eolFiles() : []) },
   25: { name: "新加的間距、圓角、按鈕高度用尺度裡的值", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 25 項跳過；CI 會跑）"); return []; } return checkScale(a, oldStyles(o.base), o.read); } },
-  27: { name: "同一個物件裡名字不寫兩次（後面的會蓋掉前面的）", run: (files, o) => checkTwice(files, o.read) },
+  28: { name: "同一個物件裡名字不寫兩次（後面的會蓋掉前面的）", run: (files, o) => checkTwice(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -722,4 +740,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkTwice, checkVh, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkTwice, checkVh, checkCardW, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

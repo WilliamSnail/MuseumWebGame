@@ -4,14 +4,14 @@
 //    showSteps(翻開幾張)   接下來要翻到第幾張：全下在翻牌圈是 [4, 5]
 //    showView(v, show)     演到壹半的樣子：給畫桌子的程式用，形狀跟伺服器給的壹樣。show：{ board 翻開幾張, up 底牌掀了沒, mine 我的底牌 }
 //    isSplit(結果, 誰)     這手他是平分，不是輸贏
-//    sayTimes([每句是這次的第幾個動作], 現在, 前壹句什麼時候, [每句是誰說的], { 誰: 他前壹句什麼時候 })  旅客的話各在什麼時候冒：跟著那個動作，兩句之間至少隔 SAY_MS.gap，同壹個人的至少隔 SAY_MS.same（太近的話，後壹句會把前壹句蓋掉，來不及讀）
+//    sayTimes([每句是這次的第幾個動作], 現在, 前壹句什麼時候, [每句是誰說的], { 誰: 他前壹句什麼時候 }, [每句是不是在回前壹句])  旅客的話各在什麼時候冒：跟著那個動作，兩句之間至少隔 SAY_MS.gap（回話隔 SAY_MS.reply，看得出是在回那句），同壹個人的至少隔 SAY_MS.same（太近的話，後壹句會把前壹句蓋掉，來不及讀）
 //  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
 // ================================================================
 export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。結算伺服器給 9 秒，全部加起來不能超過壹半多
-export const SAY_MS = { act: 600, gap: 900, same: 2600, most: 4500, cards: 2500 }; // act 壹個動作算多久、gap 兩句之間至少多久、same 同壹個人的兩句至少多久、most 最晚拖多久、cards 底牌翻開多久以後才說話（手機的泡泡放在牌那排，太早會蓋到剛翻開的牌）
-export function sayTimes(list, now, last, who = [], by = {}) {
+export const SAY_MS = { act: 600, gap: 900, reply: 1800, same: 2600, most: 4500, cards: 2500 }; // act 壹個動作算多久、gap 兩句之間至少多久、same 同壹個人的兩句至少多久、most 最晚拖多久、cards 底牌翻開多久以後才說話（手機的泡泡放在牌那排，太早會蓋到剛翻開的牌）
+export function sayTimes(list, now, last, who = [], by = {}, re = []) {
   let at = last; const was = Object.assign({}, by);
-  return list.map((k, i) => { at = Math.max(now + Math.min(SAY_MS.most, Math.max(0, k - 1) * SAY_MS.act), at + SAY_MS.gap, (was[who[i]] ?? -Infinity) + SAY_MS.same); if (who[i]) was[who[i]] = at; return at; });
+  return list.map((k, i) => { at = Math.max(now + Math.min(SAY_MS.most, Math.max(0, k - 1) * SAY_MS.act), at + (re[i] ? SAY_MS.reply : SAY_MS.gap), (was[who[i]] ?? -Infinity) + SAY_MS.same); if (who[i]) was[who[i]] = at; return at; });
 }
 export const sayAfter = (last, up) => Math.max(last, up + SAY_MS.cards - SAY_MS.gap); // 攤牌：下壹句最早從什麼時候算
 export const showSteps = n => [3, 4, 5].filter(k => k > n);

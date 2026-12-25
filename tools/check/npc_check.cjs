@@ -136,12 +136,16 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       if (trace) E(sw, "劇情角色不來館裡，不要寫 stay");
       else if (!isObj(s)) E(sw, "要寫成 { daily, mul }");
       else {
-        if (typeof s.daily !== "boolean") E(sw, "daily 要是 true 或 false");
-        if (!(Number.isFinite(s.mul) && s.mul >= 1 && s.mul <= 3)) E(sw, "mul 要是 1～3 的數字");
+        const extra = s.perWeek !== undefined || s.night !== undefined; // 照次數來的、晚上去賭場的：daily、mul 可以不寫
+        if ((!extra || s.daily !== undefined) && typeof s.daily !== "boolean") E(sw, "daily 要是 true 或 false");
+        if ((!extra || s.mul !== undefined) && !(Number.isFinite(s.mul) && s.mul >= 1 && s.mul <= 3)) E(sw, "mul 要是 1～3 的數字");
+        if (s.perWeek !== undefined && !(Number.isFinite(s.perWeek) && s.perWeek > 0 && s.perWeek <= 7)) E(sw, "perWeek 要是 0～7（一週大約來幾次）");
+        if (s.night !== undefined && typeof s.night !== "boolean") E(sw, "night 要是 true 或 false");
+        if (s.night === true && n.casino && n.casino.table === false) E(sw, "不上牌桌的人不能排晚上的賭場");
         const hours = f => Array.isArray(f) && f.length === 2 && f.every(Number.isInteger) && f[0] >= 5 && f[1] <= 29 && f[0] <= f[1]; // 鐘點；凌晨寫 24～29
         if (s.from !== undefined && !hours(s.from)) E(sw, "from 要是 [幾點, 幾點]（5～29）");
         if (s.early !== undefined && !(isObj(s.early) && Number.isInteger(s.early.oneIn) && s.early.oneIn >= 2 && hours(s.early.from))) E(sw, "early 要是 { oneIn: 2 以上, from: [幾點, 幾點] }");
-        Object.keys(s).forEach(k => { if (!["daily", "mul", "from", "early"].includes(k)) E(sw, `不認得「${k}」`); });
+        Object.keys(s).forEach(k => { if (!["daily", "mul", "from", "early", "perWeek", "night"].includes(k)) E(sw, `不認得「${k}」`); });
       }
     }
 
@@ -161,7 +165,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
-        Object.keys(c).forEach(k => { if (!["style", "lines", "about", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines、about、ownLine）`); });
+        Object.keys(c).forEach(k => { if (!["style", "lines", "about", "reply", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines、about、reply、ownLine）`); });
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
         if (!isObj(c.lines)) E(cw + ".lines", "要是物件");
         else {
@@ -170,6 +174,22 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
             const a = c.lines[k];
             if (!Array.isArray(a) || a.length < 2 || a.length > 4) { E(`${cw}.lines.${k}`, "要是 2～4 句的陣列"); return; }
             a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${cw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); else if (MORE.includes(k)) { said(`${cw}.lines.${k}[${i}]`, s); if (k === "call" && /跟|過牌/.test(s)) E(`${cw}.lines.call[${i}]`, "跟牌、過牌都會說這句，不能寫「跟」「過牌」"); } });
+          });
+        }
+        // 聽到某某那句裡有這幾個字，我回壹句：[{ who 旅客 id, hear, say: [1～4 句] }]
+        if (c.reply !== undefined) {
+          if (!Array.isArray(c.reply) || !c.reply.length) E(cw + ".reply", "要是 [{ who, hear, say }] 的陣列，沒有就不要寫");
+          else c.reply.forEach((x, i) => {
+            const aw = `${cw}.reply[${i}]`;
+            if (!isObj(x)) { E(aw, "要寫成 { who, hear, say }"); return; }
+            Object.keys(x).forEach(k => { if (!["who", "hear", "say"].includes(k)) E(aw, `不認得「${k}」（只能 who、hear、say）`); });
+            const from = npcs.find(y => y && y.id === x.who && y.kind !== "trace"), fc = from && isObj(from.casino) ? from.casino : {};
+            if (x.who === id || !from) E(aw + ".who", `「${x.who}」要是另外壹位旅客或委託人的 id`);
+            const heard = Object.values(isObj(fc.lines) ? fc.lines : {}).concat((Array.isArray(fc.about) ? fc.about : []).map(y => y && y.say)).flat().filter(s => typeof s === "string");
+            if (typeof x.hear !== "string" || !x.hear.trim()) E(aw + ".hear", "要寫他那句裡的幾個字");
+            else if (from && !heard.some(s => s.includes(x.hear))) E(aw + ".hear", `「${x.hear}」在 ${x.who} 的台詞（lines、about）裡找不到，永遠接不到`);
+            if (c.reply.findIndex(y => isObj(y) && y.who === x.who && y.hear === x.hear) !== i) E(aw, "同壹個人、同幾個字寫了兩次，合成壹條");
+            if (!Array.isArray(x.say) || !x.say.length || x.say.length > 4) E(aw + ".say", "要是 1～4 句的陣列"); else x.say.forEach((s, k) => said(`${aw}.say[${k}]`, s));
           });
         }
         // 某某在同壹張德州桌、做了某件事時我說的話：[{ who 旅客 id, when, say: [1～4 句] }]

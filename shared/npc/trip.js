@@ -18,15 +18,34 @@ const ntMul = (counters, day, id) => { const k = counters && counters.mkv; if (!
 // 天天來的常客（名單上 stay.daily）：route 寫了的地方每天都去，不抽；不算進大家的權重和（別人來的機會不變），
 // 也不算進 counts（館內股的人數照舊，不然固定多幾位等於看得準的推力）。
 export const npcDailySet = list => new Set((list || []).filter(n => n && n.stay && n.stay.daily === true).map(n => n.id));
+// 照次數來的人（stay.perWeek、stay.night）：跟常客壹樣不算進權重和、不算進人數，別人的機會不變
+const ntExtra = n => !!(n && n.stay && (n.stay.perWeek > 0 || n.stay.night === true));
+// 不算進人數的人（常客、照次數來的、晚班）：行程的 counts 和逛店到店人數（館內股用的）都用這一份
+export const npcUncounted = list => new Set((list || []).filter(n => n && n.stay && (n.stay.daily === true || ntExtra(n))).map(n => n.id));
+// 今晚輪到哪幾位去賭場：按固定的順序壹天接壹天往下輪（人數在 nightPerDay 裡交替）
+export function npcNightSet(day, secret, list) {
+  const all = (list || []).filter(n => n && n.stay && n.stay.night === true).map(n => n.id).sort((a, b) => hashStr(`${secret}|night|${a}`) - hashStr(`${secret}|night|${b}`) || (a < b ? -1 : 1));
+  if (!all.length) return new Set();
+  const [lo, hi] = NUM.npc.nightPerDay, d = Math.round(Date.parse(day) / 86400000), odd = d % 2, from = Math.floor(d / 2) * (lo + hi) + (odd ? lo : 0);
+  return new Set(Array.from({ length: Math.min(all.length, odd ? hi : lo) }, (_, i) => all[(from + i) % all.length]));
+}
 export function npcTrips(day, secret, list, counters) {
   const C = NUM.casino.stockIn, M = NUM.npc.routeMax || 10, cur = npcCurrent(day, counters, list);
-  const wsum = {}, daily = npcDailySet(list);
-  for (const s of NT_PLACES) wsum[s] = cur.reduce((a, n) => a + (daily.has(n.id) ? 0 : 1) * Math.max(0, Math.min(M, +(n.route || {})[s] || 0)) / M, 0);
+  const wsum = {}, daily = npcDailySet(list), night = npcNightSet(day, secret, list);
+  const extra = new Map((list || []).filter(ntExtra).map(n => [n.id, n.stay])); // npcCurrent 出來的沒有 stay：從名單查
+  for (const s of NT_PLACES) wsum[s] = cur.reduce((a, n) => a + (daily.has(n.id) || extra.has(n.id) ? 0 : 1) * Math.max(0, Math.min(M, +(n.route || {})[s] || 0)) / M, 0);
   const visits = {}, counts = {};
   for (const s of NT_PLACES) counts[s] = 0;
   for (const n of cur) {
     if (daily.has(n.id)) { const all = NT_PLACES.filter(s => +(n.route || {})[s] > 0); if (all.length) visits[n.id] = all; continue; }
+    if (night.has(n.id)) { visits[n.id] = ["bj"]; continue; } // 今晚只在賭場
     const rnd = mulberry32(hashStr(`${secret}|${day}|${n.id}|trip`)), mine = [];
+    if (extra.has(n.id)) { // 今天來不來看 perWeek；來了照 route 挑地方（至少壹處，牌桌照 route 也可以去）
+      const at = NT_PLACES.filter(s => +(n.route || {})[s] > 0);
+      if (!at.length || rnd() * 7 >= (extra.get(n.id).perWeek || 0)) continue;
+      for (const s of at) if (rnd() * M < +n.route[s]) mine.push(s);
+      visits[n.id] = mine.length ? mine : [at.slice().sort((a, b) => n.route[b] - n.route[a])[0]]; continue;
+    }
     for (const s of NT_PLACES) {
       const lam = s === "hall" ? (NUM.casino.npcSpend && NUM.casino.npcSpend.hallLambda) || 0 : C.npcLambda;
       const w = Math.max(0, Math.min(M, +(n.route || {})[s] || 0)) / M, p = wsum[s] > 0 ? Math.min(1, w * lam / wsum[s] * ntMul(counters, day, n.id)) : 0, r = rnd(); // 每家店都抽一次（不管有沒有權重），亂數順序固定
