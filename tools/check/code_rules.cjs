@@ -273,6 +273,8 @@ const NAME_SCOPE = f => /^(shared|web\/src|functions|tools|test)\/.*\.(js|cjs|mj
 // ---------- 6. 錢的漲跌顏色 ----------
 // 「css 檔名|選擇器」→ 原因。不是錢的漲跌（技能、劇情、預告）才准寫死色碼
 const MONEY_ALLOW = {
+  "npccard.css|.npk-stk .up": "旅客卡的「賺了」小牌：只有字、沒有數字，美術統籌定不用紅綠",
+  "npccard.css|.npk-stk .down": "同上（賠了）",
   "theme_skin.css|.cand-sk.up i": "技能成長（融合候選），不是錢",
   "theme_skin.css|.cand-sk.down i": "技能成長（融合候選），不是錢",
   "lobby.css|.hl-i.up": "頭條「即將發生」的斜體，不是漲跌",

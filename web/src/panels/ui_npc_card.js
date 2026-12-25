@@ -22,7 +22,8 @@ const FAKE = () => ({
   id: "fake-a", name: "夜班的畫商", kind: "visitor", kindLabel: "旅客", note: "白天睡覺，晚上才出來看畫。", story: "他說自己在找一幅十年前賣掉的畫，但不肯說是哪一幅。", job: null,
   likes: [{ type: "place", key: "food", label: "餐車" }, { type: "rarity", key: "珍藏", label: "珍藏" }, { type: "theme", key: "x", label: "夜色" }],
   san: { band: "uneasy", label: "不太穩", tone: "warn", hint: "有點睡不好" },
-  money: { tier: "comfortable", tierLabel: "寬裕", perDay: 4200, spentToday: 1500, left: 2700, wallet: { band: "ok", label: "普通", tone: "neutral" }, pay: "每週壹領薪水", did: ["今天在賭場贏了壹點"] },
+  money: { tier: "comfortable", tierLabel: "寬裕", perDay: 4200, spentToday: 1500, left: 2700, wallet: { band: "ok", label: "普通", tone: "neutral" }, pay: "每週壹領薪水", did: ["今天在賭場贏了壹點", "今天賣掉了牌桌股，賺了"] },
+  stocks: [{ name: "餐車股", gain: 1 }, { name: "手作坊股", gain: -1 }],
   where: { room: "casino", label: "賭場（被館友邀去玩牌）", until: Date.now() + 25 * 60000, at: "casino", invited: true },
   today: [{ place: "hall", room: "hall", label: "展廳", at: Date.now() - 3 * 3600000, until: Date.now() - 2 * 3600000, now: false }, { place: "food", room: "casino", label: "餐車", at: Date.now() - 2 * 3600000, until: Date.now() - 3600000, now: false }, { place: "bj", room: "casino", label: "21 點桌", at: Date.now() - 3600000, until: Date.now() + 25 * 60000, now: true }],
   bond: { lv: 1, xp: 14, next: 30, left: 16 },
@@ -64,6 +65,9 @@ function cardBody(c, id) {
       h("small", { class: "npk-sub" }, `今天還能花 ${m.left}（共 ${m.perDay}）`),
       m.did && m.did.length ? h("div", { class: "npk-did" }, m.did.map(x => h("small", { class: "npk-sub" }, x))) : null));
   }
+  if (c.stocks && c.stocks.length) parts.push(row("股票",
+    h("span", null, c.stocks.length > 1 ? "手上有這幾家" : "手上有這壹家"),
+    h("ul", { class: "npk-stk" }, c.stocks.map(x => h("li", null, x.name, h("i", { class: x.gain > 0 ? "up" : x.gain < 0 ? "down" : "flat" }, x.gain > 0 ? "▲ 賺了" : x.gain < 0 ? "▼ 賠了" : "打平"))))));
   if (c.today && c.today.length) parts.push(row("今天去過", h("ol", { class: "npk-trail" }, c.today.map(t => h("li", { class: t.now ? "now" : "" }, h("span", { class: "npk-t" }, clock(t.at)), h("span", null, t.label), t.now ? h("i", null, "現在") : null)))));
   if (c.likes && c.likes.length) parts.push(row("喜歡", h("div", { class: "npk-likes" }, c.likes.map(k => h("span", { class: "npk-like k-" + k.type }, h("small", null, LIKE_KIND[k.type] || ""), k.label)))));
   if (c.story || c.arc || (c.arcDone && c.arcDone.length)) {

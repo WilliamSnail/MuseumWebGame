@@ -54,6 +54,7 @@ T("館方的均價紀錄：跟現在差 3 倍以上的舊價丟掉（不會被�
 const HOLDERS = {
   "stock/out.js": "錢包（w.stk）：換比例 casStockPegSync 照 peg.ev、除權 casStockDivSync；全館持股數 H.held 在 stPegDirect、除權時跟著換",
   "bank/invest.js": "館方兩個池子（house.inv）：ivPegSync 照 peg.ev、ivSplitSync 照除權",
+  "stock/npc_hold.js": "旅客持有的館內股（house.npcStock）：館內五家店沒有換比例、除權",
   "stock/in.js": "館內股（w.stk 的館內那份）：館內五家店沒有換比例、除權",
   "bank/debt.js": "只讀（賣股還債，先 casStockFix、casInFix）",
   "bank/advisor.js": "只讀（還款專員看持股）",
