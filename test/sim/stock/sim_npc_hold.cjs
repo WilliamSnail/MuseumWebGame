@@ -4,7 +4,7 @@
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_npc_hold");
 const { load } = require("../../load_shared.cjs");
 const NPCS = require("../../../tools/content/world/world_lib.cjs").readNpcs().filter(n => n.budget && n.kind !== "trace");
-const SETS = { 現在寫的: {}, 中: { dayCap: 1000000, dayPct: 0.2 }, 大: { dayCap: 3000000, dayPct: 0.4 } };
+const SETS = { 現在寫的: {}, 有錢多買: { dayCap: 1000000 }, 中: { dayCap: 1000000, dayPct: 0.2 }, 大: { dayCap: 3000000, dayPct: 0.4 } };
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10), DAYS = 60, D0 = "2027-01-04", SEEDS = [1, 2, 3, 4];
 function run(set, on, seed, pump) {
   const G = load(), C = G.NUM.casino.stockIn, K = C.mkt, h = G.casHouseFix(G.casHouseNew(), D0).house, ctx = { list: NPCS, counters: null }, sec = "s" + seed;
