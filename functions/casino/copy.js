@@ -24,6 +24,7 @@ import { fxRun, stocksFx } from "../stock/fx.js";
 import { casFxApply, casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/stock/fx_trade.js";
 import { FX_IDS } from "../shared/stock/fx.js";
 import { casMfCancel, casMfRed, casMfSub, casMfView } from "../shared/bank/house_fund.js";
+import { casFundHolders } from "../shared/casino/fund_holders.js";
 import { FUND_OPS, fundAct, fundAlias, fundLeadRow, fundLinkInfo, fundMigrate, fundTick, fundView } from "./fund.js";
 
 const db = () => getFirestore();
@@ -50,6 +51,12 @@ async function leadList() {
   ls.forEach(d => { const x = d.data(); out.push(Object.assign(fundLeadRow(x, day), { uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0, since: x.since || null, nav: (x.nav || []).map(e => [e.d, e.v]),
     spot: Object.entries(x.spot || {}).map(([id, f]) => ({ id, name: NAME[id] || id, f })).sort((a, b) => b.f - a.f), lev: (x.lev || []).map(p => Object.assign({ name: NAME[p.id] || p.id }, p)), tl: (x.tl || []).slice(-20) })); });
   return { list: out.sort((a, b) => (a.nick < b.nick ? -1 : a.nick > b.nick ? 1 : 0)), n }; // 照名字排，不照報酬排（界線：不排行）；n：每位帶單者現在幾人跟（自己的也算得出來）
+}
+// 誰買了 uid 的基金：copyLinks 的 fl 有他的那幾位，一人讀一次錢包（經理人打開名單才讀）
+async function fundBuyers(uid) {
+  const ks = await db().collection("copyLinks").where("fl", "array-contains", uid).get(), day = taipeiDay(now());
+  const got = await Promise.all(ks.docs.filter(d => d.id !== uid).map(async d => { const s = await walletRef(d.id).get(); return s.exists ? { nick: (d.data() || {}).nick || "", w: casWalletFix(parse(s), day) } : null; }));
+  return got.filter(Boolean);
 }
 // 帶單帳戶的下單畫面要的：跟銀行股票頁同一個格式（casStockViewAll ＋ 槓桿那幾欄），只是換成帶單帳戶這個小錢包
 function leadStocks(ctx) {
@@ -99,6 +106,7 @@ export const casinoCopy = onCall(async req => {
   const play = fn => playCore(me, null, {}, fn);
   const play2 = (opts, fn) => playCore(me, null, opts, fn);
   if (op === "list") { const ls = await leadList(), mine = await play(ctx => view(ctx, null, Object.fromEntries(ls.list.map(x => [x.uid, x.nav / 100])))); return Object.assign({}, mine, { leads: ls.list.filter(x => x.uid !== me.uid), me: me.uid, myFollowers: ls.n[me.uid] || 0 }); }
+  if (op === "holders") { const list = await fundBuyers(me.uid); return play(ctx => view(ctx, { holders: casFundHolders(ctx.w, me.uid, list, ctx.house) })); } // 只用登入者自己的 uid，不看請求裡的任何欄位
   if (op === "leadPut" || op === "leadTake" || op === "leadSet") return play(ctx => {
     const r = op === "leadPut" ? casCopyLeadPut(ctx.w, d.amt, ctx.day, ctx.house, ctx.t) : op === "leadTake" ? casCopyLeadTake(ctx.w, d.amt, ctx.day, ctx.house) : casCopyLeadSet(ctx.w, !!d.on, ctx.house, ctx.day);
     return r.ok ? view(ctx, { lines: r.lines }) : no(r);
