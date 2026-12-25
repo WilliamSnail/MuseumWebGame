@@ -431,7 +431,7 @@ export function bdAct(s, who, id, a) {
     const i = bdWay(s, "talk", a.to); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (!bdMain(s).includes(f) || (i < 0 && s.ways.some(w => w.kind === "talk" && !w.shut))) return no(W.mute); if (i < 0) return no(W.deaf); if (!f.known && !bdBest(s, who, "blurt", true)) return no(W.look); if (bdDist(u, f) > B.talkRange) return no(W.far2);
     main(); f.tries++; const p = bdPlayer(s, who), chance = bdTalkChance(s, who, f, s.ways[i].skill); p.sorry = 0; if (!f.known) ev.push({ t: "trick", k: "blurt", id: bdUp(s).find(v => v.owner === who && v.hat && v.hat.blurt).id }); const ok = bdRoll(s, who, s.ways[i].skill || "說服", chance, ev), sorry = ok ? 0 : bdBest(s, who, "sorry", true);
     if (ok) { f.heard = (f.heard || 0) + 1; if (f.heard >= (f.big ? B.talkBig : 1)) bdWin(s, i, ev); else { f.intent = null; ev.push({ t: "heard", id: f.id }); bdHurt(s, f, B.talkSoft, "talk", ev); } }
-    else { if (sorry) { p.sorry = sorry; ev.push({ t: "trick", k: "sorry", id: bdUp(s).find(v => v.owner === who && v.hat && v.hat.sorry).id }); } else f.angry = true; f.bad = (f.bad || 0) + 1; if (!bdBest(s, who, "soft", true)) bdSan(s, who, B.talkSan, ev, "talk"); if (f.bad >= B.talkTries) bdFail(s, i, who, ev); bdAlarm(s, ev); }
+    else { if (sorry) { p.sorry = sorry; ev.push({ t: "trick", k: "sorry", id: bdUp(s).find(v => v.owner === who && v.hat && v.hat.sorry).id }); } else f.angry = true; f.bad = (f.bad || 0) + 1; ev.push({ t: "deaf", id: f.id }); if (!bdBest(s, who, "soft", true)) bdSan(s, who, B.talkSan, ev, "talk"); if (f.bad >= B.talkTries) bdFail(s, i, who, ev); bdAlarm(s, ev); }
     return yes();
   }
   if (a.k === "use") {
@@ -480,6 +480,7 @@ export function bdOptions(s, who, id, focus = null) {
     hits.sort((a, b) => (b.v && b.v.id === focus) - (a.v && a.v.id === focus) || (k === "help" || k === "cheer" || k === "encore" ? (b.v.pw || 0) - (a.v.pw || 0) : ((a.v && a.v.minion) ? 1 : 0) - ((b.v && b.v.minion) ? 1 : 0)));
     const { v, c, ev } = hits[0], n = v && c.units.find(x => x.id === v.id), o = { k, ok: true, why: "", to: v ? v.id : null, many: hits.length > 1 };
     if (v && v.side === "foe" && ["push", "big", "shove"].includes(k)) Object.assign(o, { dmg: v.hp - (n.gone ? 0 : n.hp), wet: !!n.wet && !v.wet, draped: !!n.draped && !v.draped, ...bdSnag(s, v, n, ev.find(e => e.t === "frame" && e.id === v.id)), moved: n.x !== v.x || n.y !== v.y, done: !!n.gone, shade: !n.gone && s.machine && s.machine.kind === "shelf" ? (bdRowBy(c, n.x, n.y) && !bdRowBy(s, v.x, v.y) ? "in" : "") : n.gone || !bdShade(s) || machIn(s.machine, v.x, v.y) === machIn(s.machine, n.x, n.y) ? "" : machIn(s.machine, n.x, n.y) ? "in" : "out" });
+    if (k === "shove" && v) o.mates = s.units.filter(q => q.side === "us" && (c.units.find(x => x.id === q.id) || q).hp < q.hp).length; // 撞出去會連自己人一起疼：鈕上先寫
     if (k === "talk") o.chance = bdTalkChance(s, who, v, (s.ways[bdWay(s, "talk", v.id)] || {}).skill); if (k === "look") o.chance = bdLookChance(s, who); if (k === "use") { const w = bdUseWays(s, u)[0]; o.way = w.i; o.chance = bdUseChance(s, who, w.w); }
     return o;
   };

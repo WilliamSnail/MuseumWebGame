@@ -9,6 +9,7 @@
 import { CAS_RANKS, CAS_SUITS, casNum } from "../../../../shared/casino/core.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
+import { holdemIcon } from "./holdem_icons.js";
 import { rankCardEl } from "./holdem_ranks.js";
 
 const card = x => CAS_RANKS.indexOf(x.slice(0, -1)) + 13 * CAS_SUITS.indexOf(x.slice(-1));
@@ -32,12 +33,14 @@ const steps = () => sec("壹手的順序",
     h("span", null, say)))),
   h("p", null, "2～6 個人壹桌，每壹步都輪流決定。"), h("p", null, "別人都蓋牌，不用比就是你贏。"));
 
-const ACTS = [["stand", "蓋牌", "放棄這手"], ["", "過牌", "不放籌碼，沒人加注才能選"], ["", "跟注", "放到跟別人壹樣多"], ["hd-up", "加注", "放更多，別人要跟"], ["hd-all", "全下", "剩的全部放進去"]];
+const ACTS = [["stand", "fold", "蓋牌", "放棄這手"], ["", "check", "過牌", "不放籌碼，沒人加注才能選"], ["", "call", "跟注", "放到跟別人壹樣多"], ["hd-up", "raise", "加注", "放更多，別人要跟"], ["hd-all", "all", "全下", "剩的全部放進去"]]; // 按鍵顏色、圖示、名字、說明
 const acts = () => {
-  const C = NUM.casino.holdem;
+  const C = NUM.casino.holdem, late = (ic, head, ...rest) => h("div", null, holdemIcon(ic), h("p", null, h("b", null, head), rest));
   return sec("輪到你，選壹個",
-    h("ul", { class: "hd-how-acts" }, ACTS.map(([cls, name, say]) => h("li", null, h("b", { class: cls || null }, name), h("span", null, say)))),
-    h("p", null, h("b", null, `${C.turnMs / 1000} 秒`), "沒選：自動過牌或蓋牌"), h("p", null, h("b", null, `連續 ${C.maxTimeouts} 次`), "沒選：自動離座"));
+    h("ul", { class: "hd-how-acts" }, ACTS.map(([cls, ic, name, say]) => h("li", null, h("i", { class: cls || null }, holdemIcon(ic)), h("div", null, h("b", null, name), h("span", null, say))))),
+    h("div", { class: "hd-how-late" },
+      late("clock", `${C.turnMs / 1000} 秒`, "沒選", h("br"), "自動過牌或蓋牌"),
+      late("leave", `連續 ${C.maxTimeouts} 次`, "沒選", h("br"), "自動離座")));
 };
 
 // 五條：[標題, 內容]
