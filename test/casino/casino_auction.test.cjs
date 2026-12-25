@@ -341,6 +341,11 @@ T("館友的畫：額度只夠一部分就喊付得起的；連下一口都不�
   }
   assert.ok(done > 0);
 });
+T("「不低於賣回」的底價：扣手續費後不少於賣回，再低壹個單位就少於；夾在範圍裡", G => {
+  const fee = G.NUM.auction.feePct, unit = G.NUM.auction.unit, net = r => r - Math.floor(r * fee / 100);
+  for (const back of [1, 999, 406800, 361600, 9999999]) { const r = G.casAucBackReserve(back, 0, 1e12); assert.ok(net(r) >= back && r % unit === 0, back + " " + r); assert.ok(net(r - unit) < back, "不是最低 " + back); }
+  assert.strictEqual(G.casAucBackReserve(100, 5000, 9000), 5000); assert.strictEqual(G.casAucBackReserve(1e9, 5000, 9000), 9000);
+});
 T("上架的現價跟賣回館方用同一個價", G => {
   const W = world(G); withPainting(W);
   assert.strictEqual(cur(W).cur, G.casArtSellBase(W.saves.u1.art.own[WORK], WORK, DAY, W.house));
