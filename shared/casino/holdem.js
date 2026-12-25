@@ -89,6 +89,7 @@ function hdNpcRun(t, ctx, now) {
     for (const o of casHSeats(t)) if (o !== s && hdIsNpc(o) && o.npc.play) seen[o.npc.play] = { in: o.st === "in" || o.st === "allin", allin: o.st === "allin" };
     const raised = (t.log || []).some(x => x.uid === s.uid && x.street === t.street && x.a === "raise");
     const pl = toCall > 0 && hdRoom(s) === 0 ? { a: "call" } : hdNpcPlay(NUM.casino.npcCas.play[s.npc.play], s.npc.style, { seen, raised, tilt: !!s.npc.tilt, hole: s.hole, board: t.board, toCall, pot, bet: s.bet, curBet: t.curBet, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, bb: hdBlinds(t).bb });
+    s.npc.quirk = pl.why || ""; // 這壹下是他的個性使出來的：說那幾句（holdem_say.js）
     let r = hdAct(t, s.uid, pl.a, pl.to, ctx, now);
     if (r.ok && s.npc.tilt && (pl.a === "raise" || pl.a === "allin")) s.npc.tilt = false; // 賭氣只有壹下
     if (!r.ok) r = hdAct(t, s.uid, toCall > 0 ? "fold" : "check", 0, ctx, now);

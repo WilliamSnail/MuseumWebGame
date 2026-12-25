@@ -76,6 +76,14 @@ T("21 點賭氣只有壹下：輸了下壹局加倍，再輸也退回平常；�
   assert.strictEqual(run(false, true), false);
 });
 
+T("個性使出來會開口：21 點傑哥 17 還要；德州阿偉賭氣、縮回去有標記", G => {
+  const DIR = path.join(__dirname, "..", "..", "content", "npc"), who = id => JSON.parse(fs.readFileSync(path.join(DIR, id + ".json"), "utf8"));
+  for (const [id, keys] of [["v-jie", ["hit17", "stand", "river"]], ["v-wei", ["tilt", "back"]], ["v-bin", ["follow"]]]) for (const k of keys) assert.ok(who(id).casino.quirk[k].length, id + " " + k);
+  const P = PLAY(G).wei;
+  assert.strictEqual(G.hdNpcPlay(P, "basic", info({ tilt: true }), dice(0.99)).why, "tilt");
+  assert.strictEqual(G.hdNpcPlay(P, "basic", info({ raised: true }), dice(0)).why, "back");
+});
+
 const manyHands = (G, seed, N) => {
   const DIR = path.join(__dirname, "..", "..", "content", "npc"), LIST = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8"))).filter(x => x.kind !== "trace");
   const DAY = "2026-12-28", IDS = ["v-jie", "v-wei", "v-bin"];

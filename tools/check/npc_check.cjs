@@ -167,7 +167,8 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
-        Object.keys(c).forEach(k => { if (!["play", "style", "holdem", "lines", "about", "reply", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 play、style、holdem、lines、about、reply、ownLine）`); });
+        Object.keys(c).forEach(k => { if (!["play", "style", "holdem", "lines", "about", "reply", "ownLine", "quirk"].includes(k)) E(cw, `不認得「${k}」（只能 play、quirk、style、holdem、lines、about、reply、ownLine）`); });
+        if (c.quirk !== undefined) { if (!isObj(c.quirk)) E(cw + ".quirk", "要是 { hit17、stand、river、tilt、back、follow: [句子] }"); else for (const [k, v] of Object.entries(c.quirk)) { if (!["hit17", "stand", "river", "tilt", "back", "follow"].includes(k) || !Array.isArray(v) || !v.length) E(cw + ".quirk." + k, "只能 hit17、stand、river、tilt、back、follow，每格至少壹句"); else v.forEach((x, i) => text(`${cw}.quirk.${k}[${i}]`, x, G.HD_SAY_LEN)); } }
         if (c.play !== undefined && !G.NUM.casino.npcCas.play[c.play]) E(cw, "play 要是 NUM.casino.npcCas.play 有的名字（自己的打法，決定 0259）");
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
         if (c.holdem !== undefined && !["careful", "basic", "bold", "wild"].includes(c.holdem)) E(cw + ".holdem", "德州打法要是 careful、basic、bold、wild 其中壹個");

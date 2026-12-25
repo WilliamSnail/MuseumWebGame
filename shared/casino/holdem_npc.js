@@ -45,12 +45,12 @@ export function hdNpcPlay(P, style, info, rnd = RNG) {
     const o = seen[r.see];
     if (!o || !o[r.is]) continue;
     if (r.raise) tune = Object.assign(tune, { raise: tune.raise + r.raise, bluff: tune.bluff + r.raise / 2 });
-    if (toCall > 0 && !monster && r.fold != null) return rnd() < r.fold ? { a: "fold", to: 0 } : { a: "call", to: 0 };
+    if (toCall > 0 && !monster && r.fold != null) return rnd() < r.fold ? { a: "fold", to: 0, why: "back" } : { a: "call", to: 0 };
     if (toCall > 0 && !monster && r.call != null) return rnd() < r.call ? { a: "call", to: 0 } : { a: "fold", to: 0 };
   }
   // 賭氣：這手第壹次能加就下很大（最多 tiltBB 個大盲，不因為這樣全下更多）
-  if (info.tilt && canRaise && !info.raised) return maxTo <= minTo ? { a: "allin", to: maxTo } : { a: "raise", to: Math.max(minTo, Math.min(maxTo, bet + toCall + H.tiltBB * bb)) };
-  if (info.raised && toCall > 0 && !monster && rnd() < (H.backdown || 0)) return { a: "fold", to: 0 };
+  if (info.tilt && canRaise && !info.raised) return maxTo <= minTo ? { a: "allin", to: maxTo, why: "tilt" } : { a: "raise", to: Math.max(minTo, Math.min(maxTo, bet + toCall + H.tiltBB * bb)), why: "tilt" };
+  if (info.raised && toCall > 0 && !monster && rnd() < (H.backdown || 0)) return { a: "fold", to: 0, why: "back" };
   const plan = hdNpcPlan(tune, info, rnd);
   if (plan.a === "fold" && lv >= (H.stayMin || 0) && rnd() < ((board.length === 5 ? H.stayRiver : H.stay) || 0)) return { a: "call", to: 0 };
   return plan;

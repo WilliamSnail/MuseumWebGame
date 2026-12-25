@@ -40,6 +40,13 @@ function npcSay(t, ctx, s, kind, tag) {
   if (text && Array.isArray(ctx.says)) { casCut(text).forEach(part => ctx.says.push({ by: s.uid, name: s.nick, npc: true, text: part })); s.npc.said++; npcHeard(s, text); casTWords(t).push(text); casTReply(t, ctx, s, text); }
   return text;
 }
+// 個性使出來的那壹下說壹句（決定 0259，旅客檔 casino.quirk）。只看桌上看得到的
+function casTQuirk(t, ctx, s, kind) {
+  const q = (npcOf(ctx, s).casino || {}).quirk, pool = q && Array.isArray(q[kind]) ? q[kind] : [], r = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|quirk|${kind}`));
+  if (!pool.length || r() * 100 >= NUM.casino.holdem.say.p.quirk || !Array.isArray(ctx.says)) return;
+  const text = pool[Math.floor(r() * pool.length)];
+  casCut(text).forEach(part => ctx.says.push({ by: s.uid, name: s.nick, npc: true, text: part })); npcHeard(s, text); casTWords(t).push(text);
+}
 // 結算那壹批說滿了沒（say.table 句）：泡泡壹句壹句冒，太多會蓋掉輸贏
 const casTFull = ctx => ctx.talkFrom != null && ctx.says.length - ctx.talkFrom >= NUM.casino.npcCas.say.table;
 // 這一局說出口的話（口頭禪一局一次）
@@ -139,6 +146,7 @@ function casTNpcBets(t, ctx, now) {
     const bet = npcCasBet(n, ctx.house, ctx.day, mult), got = bet > 0 ? npcCasTake(ctx.house, s.npc.id, bet) : 0;
     if (got <= 0) { casTNpcGo(t, ctx, s, "loss"); continue; }
     Object.assign(s, { bet: got, st: "bet", idle: 0 });
+    if (s.npc.tilt && P && P.bet && P.bet.tilt) casTQuirk(t, ctx, s, "tilt"); // 賭氣加大注的那壹局
     if (s.npc.first) { s.npc.first = false; if (mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|first`))() < 0.5) npcSay(t, ctx, s, "sit"); }
   }
 }
@@ -178,14 +186,19 @@ function casTNextTurn(t, ctx, now, from) {
 function casTNpcPlay(t, ctx, s) {
   const up = npcCasUp(t.dealer), style = s.npc.style || npcCasStyle(npcOf(ctx, s)), P = NUM.casino.npcCas.play[s.npc.play], seen = {};
   for (const o of casTSeats(t)) if (o !== s && o.npc && o.npc.play) seen[o.npc.play] = { hit: o.cards.length > 2 }; // 看得到的：他這局要過牌
+  let quirk = "";
   for (let k = 0; k < 6 && s.st === "play"; k++) {
+    const before = casHand(s.cards).total;
     if (npcCasHit(style, s.cards, up, P, seen) && t.deck.length) {
+      if (before >= 17) quirk = "hit17";
+      else if (P && P.bj && before >= (P.bj.standFrom || 99) && Object.keys(P.bj.follow || {}).some(x => seen[x] && seen[x].hit)) quirk = "follow";
       s.cards.push(t.deck.pop());
       const h = casHand(s.cards);
       if (h.bust) s.st = "done"; else if (h.charlie || h.total === 21) s.st = "stand";
-    } else s.st = "stand";
+    } else { s.st = "stand"; if (P && P.bj && P.bj.wrongStand && before >= 12 && before <= 15) quirk = "stand"; }
   }
   if (s.st === "play") s.st = "stand";
+  if (quirk) casTQuirk(t, ctx, s, quirk);
   t.seq++;
 }
 // 要牌、停牌。seq 要是最新的（連點兩下第二下會被擋）

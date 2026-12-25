@@ -441,6 +441,7 @@ content/
 - **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`holdem`（可以不寫）是德州另外的打法，沒寫跟 `style` 一樣；存款少的人寫保守一點，不然一把全下就把當天能輸的額度用完、走人。`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句（三位常客的 `win lose cheer` 最多 6 句）、30 字內。
   - **新旅客還要兩樣**：`content/map/旅客.json` 加一行（平常在哪裡）、`web/src/panels/npc_bust_art.js` 畫頭像。沒畫頭像 `npm test` 會紅。
   - **自己的打法 `play`**（決定 0259，可以不寫）：指到 `NUM.casino.npcCas.play` 裡的名字（怎麼下注、怎麼打、看同桌誰怎麼做）。沒寫就照 `style`。`style`、`holdem` 兩格照寫，別的地方在讀。
+  - **打法使出來時說的話 `quirk`**（可以不寫）：`{ hit17, stand, river, tilt, back, follow }`，每格幾句（14 字內）。不能寫成在說自己的牌好不好。
   - **小孩不上牌桌**：整個只寫 `casino: { "table": false }`（決定 0242），不寫打法和台詞，也不能排 `night`。
   - `ownLine: false`（可以不寫）：輸贏大的時候不說通用的那幾句，照自己的 `leave` 台詞（貓這種用）。
   - **德州打牌當中說的話**（12-25，可以不寫，沒寫用 `shared/casino/holdem_lines.js` 的通用台詞）：`lines` 多寫 `allin` 自己全下、`raise` 加注、`fold` 蓋牌、`call` 跟或過牌（兩種都會用到，不能寫「跟」「過牌」，檢查會擋）、`react` 別人全下、`board` 翻出公共牌、`show` 攤牌贏（可以寫 `{牌}`，會換成牌型）、`steal` 大家都蓋牌他贏、`idle` 兩手中間、`greet` 別人剛坐下，打招呼（上面的 `sit` 是自己坐下）。**這些和下面的 `about` 每句最多 14 字**（`{牌}` 算三個字），再長泡泡會蓋到牌。寫了哪一類，那一類就只說自己的（`win`、`lose` 會跟通用的混著說）；常常只有兩個人在打，不要寫「大家」「你們」。**攤牌以前不講自己的牌好不好**：什麼時候說哪句跟底牌沒有關係，寫了會讓人以為是提示。

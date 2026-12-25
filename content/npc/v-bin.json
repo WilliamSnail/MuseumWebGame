@@ -90,6 +90,9 @@
   ],
   "casino": {
     "play": "bin",
+    "quirk": {
+      "follow": ["傑哥要了……我也要。", "跟著傑哥，應該吧。", "他都要了，我也要。"]
+    },
     "style": "wild",
     "holdem": "careful",
     "lines": {
