@@ -113,6 +113,13 @@ export async function openCrateBoard(host, o) {
   // 腳邊的體力：受傷的、選到的、等壹下會被打到的、剛變的才寫，沒事的不寫。名字、看懂了那張接在後面，不疊成兩張
   const seen = hpKeep(() => { if (!dead && !busy) { draw(); labels(); } }), hpOf = u => seen.of(u.id, u.down ? 0 : u.hp, busy);
   const hpLabels = out => { if (busy || s.over) return; bdUs(s).filter(u => !u.gone).forEach(u => { const v = hpOf(u); if (!(u.down || v.n < u.hpMax || v.from != null || (s.mode === "turn" && (u.id === sel || threat(u).hit)))) return; const o = out.find(q => q[1] === u.x && q[2] === u.y && /^(knew|nm)/.test(q[3])), tag = hpTag(u, v); if (o) { o[0] = [tag, h("span", { class: "crate-hp-t" }, o[0])]; o[3] += " hpl"; } else out.push([tag, u.x, u.y, "hpl", -0.06]); }); };
+  // 「對這隻」掛哪裡（美術統籌 12-25）：畫面上牠後面那格有人或東西，掛高會像對他、貼下面會像他的名牌還蓋住牠：改放牠右邊，不行放左邊（小尖角指著牠），兩邊都不行才貼下緣
+  const aimSide = q => {
+    const c = cellW(), [ax, ay] = view.at(q.x, q.y), r = $.stage.getBoundingClientRect(), others = s.units.concat(s.things).filter(o => o !== q && !o.gone && !o.held && !o.low).map(o => view.at(o.x, o.y));
+    if (!others.some(([x, y]) => Math.abs(x - ax) < c * 0.8 && y < ay - 2 && ay - y < c * 2.4)) return "";
+    const free = d => ax - r.left + d * (c / 2 + 76) > 0 && ax - r.left + d * (c / 2 + 76) < r.width && !others.some(([x, y]) => Math.abs(y - ay) < c * 0.6 && d * (x - ax) > 2 && d * (x - ax) < c * 1.6);
+    return free(1) ? "toR" : free(-1) ? "toL" : "low";
+  };
   function labels() {
     if (npc) { const r = $.stage.getBoundingClientRect(), c = cellW(), [x, y] = view.at(npcAt[1], npcAt[2]), w = Math.max(44, c * 0.8), hh = Math.max(48, c * 1.15); npc.el.hidden = !!s.over || busy || s.mode !== "walk"; /* 打起來就讓開：那格也是走得到的 */ npc.put({ left: x - r.left - w / 2, top: Math.max(4, y - r.top - hh * 0.94), width: w, height: hh }); }
     const r = $.stage.getBoundingClientRect(), out = []; if (sign && s.mode === "walk" && !s.over && !busy) out.push([`「${sign.text}」${sign.nick}`, signAt, s.map.length - 1, "sign", 0.32]); // 館友留的牌子：釘在樓梯口旁邊
@@ -126,12 +133,12 @@ export async function openCrateBoard(host, o) {
       s.units.forEach(q => { const l = bdLasting(q); if (l.length) out.push([l.map(k => fill(X.last[k], { n: NUM.cellarBoard.machine.pin })).join("・"), q.x, q.y, "knew" + (q.side === "us" ? " us" : ""), -0.06]); });
       own().forEach(u => { const w = threat(u); if (w.hit) out.push([w.q ? "？" : "−" + w.n, u.x, u.y, "warn", 1.0]); else if (squash.has(u.id)) return; else if (w.san) out.push(["理智 −" + w.san, u.x, u.y, "warn san", 1.0]); }); bdUs(s).filter(u => squash.has(u.id)).forEach(u => { if (u.owner !== ME || !threat(u).hit) out.push(["−" + NUM.cellarBoard.machine.us, u.x, u.y, "warn", 1.0]); });
     }
-    const hit = !busy && aimFoe(); if (hit) { const q = bdGet(s, hit); const [ax, ay] = view.at(q.x, q.y), c = cellW(), behind = s.units.concat(s.things).some(o => o !== q && !o.gone && !o.held && !o.low && (([px, py]) => Math.abs(px - ax) < c * 0.8 && py < ay - 2 && ay - py < c * 2.4)(view.at(o.x, o.y))); out.push([X.ui.aimAt, q.x, q.y, "aimat", behind ? 0.05 : q.big ? 2.2 : 1.6]); } /* 畫面上牠後面那格有人或東西：牌子掛高會頂在他頭上，看起來像對他（美術統籌 12-25）：改貼牠身體下緣 */
+    const hit = !busy && aimFoe(); if (hit) { const q = bdGet(s, hit), side = aimSide(q); out.push([X.ui.aimAt, q.x, q.y, "aimat " + side, side === "low" ? 0.05 : side ? 0.45 : q.big ? 2.2 : 1.6]); }
     if (aim && !busy) aim.tos.map(id => bdGet(s, id)).forEach(u => out.push(["▼", u.x, u.y, "here", u.down ? 0.7 : 1.12])); // 道具要給誰：能點的頭上壹個箭頭，不只靠圈的顏色
     if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([tight(personOf(u.owner)), u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
     if (!s.over && !busy) s.units.filter(u => u.kind === "pepe" && u.side === "us" && !u.gone && !bdLasting(u).length && (items[u.id] || {}).label).forEach(u => out.push([items[u.id].label, u.x, u.y, "nm", -0.06, net ? personOf(u.owner).tint : ""])); // 玩家取過名字的佩佩：腳邊寫名字，自己和壹起下來的人都看得到（翊文 12-24）
     if (pal && !s.over && !s.roam) s.units.filter(u => u.lent && !u.gone).forEach(u => out.push([fill(X.lend.owner, { nick: pal.nick }), u.x, u.y, "who", 1.02, "#7cc4ff"])); // 借來的：頭上寫誰的，長得跟自己的一樣也認得出
-    hpLabels(out); $.labels.classList.toggle("tiny", cellW() < 46); $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? cellW() * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; e.dataset.at = x + "," + y; return e; }));
+    hpLabels(out); $.labels.classList.toggle("tiny", cellW() < 46); $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? cellW() * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; e.dataset.at = x + "," + y; const d = / toR/.test(cls) ? 1 : / toL/.test(cls) ? -1 : 0; if (d) e.style.marginLeft = d * (cellW() / 2 + 6) + "px"; return e; }));
     const mates = view.angle ? bdUs(s).filter(u => !u.gone).map(u => [u.x + "," + u.y, ...view.at(u.x, u.y), view.at(u.x, u.y, 0.75)[1]]) : [], wide = mates.length ? cellW() * 0.25 : 0; // 地圖轉開以後，別的名牌蓋到自己人就變淡，才找得到自己
     const seat = []; // 隊友的名牌疊到別張就往上讓
     for (const e of $.labels.children) {

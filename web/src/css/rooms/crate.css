@@ -196,6 +196,8 @@ button.crate-foe-n.known { display: flex; max-width: 13em; align-items: center; 
 
 /* ---------- 警告 ---------- */
 .crate-label.next { background: #a32a1e; color: #fff; border: 2px solid #fff; border-radius: 12px; font: 700 var(--type-body)/1.2 sans-serif; padding: 1px 9px; } .crate-label.next.san { background: #5b2f9a; } .crate-label.aimat { background: #3a0f08; color: #ffd9cc; border: 2px solid #ff8a6a; border-radius: 6px; font-size: var(--type-small); font-weight: 700; padding: 0 8px; z-index: 2; } /* 推、撞開打的是哪壹隻 */
+.crate-label.aimat.toR { transform: translate(0, -50%); } .crate-label.aimat.toL { transform: translate(-100%, -50%); }
+.crate-label.aimat.toR::before, .crate-label.aimat.toL::before { content: ""; position: absolute; top: 50%; transform: translateY(-50%); border: 6px solid transparent; } .crate-label.aimat.toR::before { right: 100%; border-right-color: #ff8a6a; } .crate-label.aimat.toL::before { left: 100%; border-left-color: #ff8a6a; }
 .crate-label.under { margin-left: -30px; } /* 站在吊著的框底下：往左讓，直的那條繩子接到吊環看得到（美術統籌 12-25） */
 .crate-label.next.drop { background: #2a1705; color: var(--gold-hi, #F3DFA6); border-color: var(--gold); }
 .crate-label.here { background: none; border: 0; padding: 0; color: #a8ffd0; font: 700 26px/1 sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 4px #000; animation: crate-here .55s 9 alternate ease-in-out; z-index: 2; } @keyframes crate-here { to { transform: translate(-50%, calc(-100% - 7px)); } }
