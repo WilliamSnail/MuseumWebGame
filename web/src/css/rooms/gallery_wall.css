@@ -123,7 +123,9 @@
 .gb-th i, .gb-min > i:not(.cov) { display: grid; align-items: center; } .gb-th :is(svg, img), .gb-min :is(svg, img) { width: 100%; height: auto; min-height: 100%; object-fit: cover; }
 
 /* ---------- 房間的底：畫廊自己的牆（翊文 12-23）。深褐的暗花壁紙，上面三盞燈；有正式的背景圖就把最後一層換成那張 ---------- */
-body[data-screen="gallery"] { background: radial-gradient(ellipse 26% 40% at 18% 8%, #ffd99a5c, #0000 72%), radial-gradient(ellipse 30% 44% at 50% 6%, #ffd99a66, #0000 72%), radial-gradient(ellipse 26% 40% at 82% 8%, #ffd99a5c, #0000 72%), linear-gradient(#0000 55%, #0a0504a6), url(/kit/wine.webp) 0 0 / 260px, #33241b; background-blend-mode: normal, normal, normal, normal, luminosity, normal; background-attachment: fixed; }
+/* 整間的背景：翊文生的圖（12-25）。掛畫燈的那條木頭在圖高的 25%，放在畫面上面 140px；圖要蓋滿，所以寬度照視窗高度放大。下面那些漸層和花紋是圖還沒載到時的牆 */
+body[data-screen="gallery"] { --gbg: max(100vw, 150vh); background: url(/gallery/bg.webp) center calc(140px - var(--gbg) * .1875) / var(--gbg) auto no-repeat, radial-gradient(ellipse 26% 40% at 18% 8%, #ffd99a5c, #0000 72%), radial-gradient(ellipse 30% 44% at 50% 6%, #ffd99a66, #0000 72%), radial-gradient(ellipse 26% 40% at 82% 8%, #ffd99a5c, #0000 72%), linear-gradient(#0000 55%, #0a0504a6), url(/kit/wine.webp) 0 0 / 260px, #33241b; background-blend-mode: normal, normal, normal, normal, normal, luminosity, normal; background-attachment: fixed; }
+@media (max-width: 899px) { body[data-screen="gallery"] { background-position: center calc(130px - 37.5vh), 0 0, 0 0, 0 0, 0 0, 0 0; background-size: auto 150vh, auto, auto, auto, auto, 260px; } }
 .gw-hol { --wall: #4a2a1c; }
 .gb:has(.gb-hol) :is(.gb-min, .gb-week > small) { display: none; } /* 節日多壹張卡，海報就不放縮圖，看板才不用捲 */
 .gw-auc .gal-sum span { color: #7a2230; }
