@@ -1,8 +1,10 @@
 // ================================================================
-//  德州的牌型表（12-25）：右欄「牌型」那頁。從大到小十種，壹種壹行，附五張例子，標出我現在是哪壹種。
+//  德州的牌型表（12-25）：右欄「牌型」那頁。從大到小十種，壹種壹行，附五張例子。
+//  有人是這種牌的那行，畫他真的那五張，不畫例子（沒打過的人會把例子 7 7 7 當成自己的牌）。
 //    handRow(牌)       這幾張牌是第幾行（0 最大＝皇家同花順，9 最小＝高牌）。用伺服器比牌的那支算（holdem_eval.js），不另外寫壹份大小
 //    myCards(v)        我看得到的牌：兩張底牌加已經翻開的。蓋牌了、還沒發、攤牌還在演，回 null
-//    rowTags(v)        每壹行要貼誰的名字：打牌的時候只有我；結算以後，翻了牌的都貼，才看得出為什麼贏
+//    bestFive(牌)      從這幾張裡挑出來比的那五張，湊成牌型的排前面
+//    rowTags(v)        每壹行有誰 { 第幾行: [{ name, cards }] }，我排最前面，其他人牌大的在前：打牌的時候只有我；結算以後，翻了牌的都有，才看得出為什麼贏
 //    ranksEl(v)        整頁
 //  例子的牌由測試對過：每壹行真的是那種牌，而且壹行比壹行小（test/web/holdem_ranks.test.cjs）。
 // ================================================================
@@ -32,17 +34,28 @@ export function myCards(v) {
   const hole = v.phase === "play" ? (me.st === "in" || me.st === "allin" ? me.hole : null) : v.phase === "over" && v.res && v.res.cards ? v.res.cards[me.uid] : null;
   return hole && hole.length === 2 && hole.every(c => c >= 0) ? hole.concat(v.board) : null;
 }
+const HIGH = c => (c % 13 + 12) % 13; // A 最大
+export function bestFive(cards) {
+  let best = cards, top = -1;
+  const pick = (from, got) => { if (got.length === 5) { const sc = holdemScore(got); if (sc > top) { top = sc; best = got; } return; } for (let i = from; i <= cards.length - (5 - got.length); i++) pick(i + 1, got.concat(cards[i])); };
+  if (cards.length > 5) pick(0, []);
+  const row = handRow(best), many = c => best.filter(x => x % 13 === c % 13).length;
+  if (row > 1 && row !== 5) return best.slice().sort((x, y) => many(y) - many(x) || HIGH(y) - HIGH(x) || x - y); // 壹樣的排前面
+  const low = best.some(c => c % 13 === 1); // 順子照順序排；A 2 3 4 5 的 A 排最前面
+  return best.slice().sort((x, y) => (low ? x % 13 - y % 13 : HIGH(x) - HIGH(y)));
+}
 export function rowTags(v) {
-  const out = {}, add = (i, name) => (out[i] || (out[i] = [])).push(name), mine = myCards(v); if (mine) add(handRow(mine), v.phase === "over" ? "你" : "你現在");
-  if (v && v.phase === "over" && !v.showing && v.res && v.res.cards) for (const s of v.seats) if (!s.me && v.res.cards[s.uid]) add(handRow(v.res.cards[s.uid].concat(v.board)), seatName(v, s.uid));
+  const out = {}, add = (name, all) => { const i = handRow(all); (out[i] || (out[i] = [])).push({ name, cards: bestFive(all) }); }, mine = myCards(v), cards = v && v.phase === "over" && !v.showing && v.res && v.res.cards;
+  if (mine) add(v.phase === "over" ? "你" : "你現在", mine);
+  if (cards) v.seats.filter(s => !s.me && cards[s.uid]).map(s => [seatName(v, s.uid), cards[s.uid].concat(v.board)]).sort((x, y) => holdemScore(y[1]) - holdemScore(x[1])).forEach(x => add(...x));
   return out;
 }
 const cardEl = (c, dim) => h("i", { class: (Math.floor(c / 13) % 3 ? "red" : "") + (dim ? " dim" : "") }, CAS_RANKS[c % 13], h("small", null, CAS_SUITS[Math.floor(c / 13)]));
 export function ranksEl(v) {
   const tags = rowTags(v), mine = myCards(v), on = mine ? handRow(mine) : -1;
-  return [h("p", { class: "hd-rk-top" }, "從大到小。你的兩張加桌上的，挑五張比"),
+  return [h("p", { class: "hd-rk-top" }, Object.keys(tags).length ? "從大到小。紅字那行是真的牌，其他是例子" : "從大到小。你的兩張加桌上的，挑五張比"),
     h("ol", { class: "hd-rk" }, RANK_ROWS.map((r, i) => h("li", { class: i === on ? "on" : null, "aria-current": i === on ? "true" : null },
-      h("b", null, rowName(i)), h("span", { class: "hd-rk-ex", "aria-hidden": "true" }, r.cards.map((c, k) => cardEl(c, k >= r.key))),
-      h("small", null, tags[i] ? h("em", null, tags[i].join("、")) : null, h("span", { class: "hd-rk-say" }, r.say))))),
+      h("b", null, rowName(i)), h("span", { class: "hd-rk-ex", "aria-hidden": "true" }, (tags[i] ? tags[i][0].cards : r.cards).map((c, k) => cardEl(c, k >= r.key))),
+      h("small", null, tags[i] ? h("em", null, tags[i].map(x => x.name).join("、")) : null, h("span", { class: "hd-rk-say" }, r.say))))),
     h("p", { class: "hd-rk-top" }, "同壹種就比點數，花色不分大小")];
 }

@@ -16,6 +16,16 @@ test("標出我現在的牌：打牌時、只有兩張底牌、結算；蓋牌�
   const { handRow, myCards, rowTags } = await mod, row = async (mode, edit) => { const c = myCards(await view(mode, edit)); return c && handRow(c); };
   assert.equal(await row("play"), 6, "三條 K"); assert.equal(await row("bb"), 8, "翻牌前：壹對 K"); assert.equal(await row("play", (v, me) => { v.board = []; me.hole = [0, 25]; }), 9, "翻牌前不是對子也算得出來");
   assert.equal(await row("folded"), null); assert.equal(await row("wait"), null); assert.equal(await row("short"), null, "這手沒有我"); assert.equal(await row("win"), null, "沒有攤牌");
-  assert.deepEqual(rowTags(await view("play")), { 6: ["你現在"] }); assert.deepEqual(rowTags(await view("lose")), { 5: ["阿福"], 6: ["你"], 8: ["名字很長的館…"] });
+  const names = v => Object.fromEntries(Object.entries(rowTags(v)).map(([k, a]) => [k, a.map(x => x.name)]));
+  assert.deepEqual(names(await view("play")), { 6: ["你現在"] }); assert.deepEqual(names(await view("lose")), { 5: ["阿福"], 6: ["你"], 8: ["名字很長的館…"] }); assert.deepEqual(names(await view("over")), { 6: ["你"], 8: ["阿福", "老K"] }, "同壹種的，牌大的在前");
   const { showView } = await show; assert.deepEqual(rowTags(showView(await view("over"), { from: 3, board: 3, up: true })), {}, "還在演：不先說"); assert.deepEqual(rowTags(null), {});
+});
+test("那壹行畫的是真的牌：從七張裡挑出來比的五張，湊成牌型的在前面", async () => {
+  const { bestFive, handRow, RANK_ROWS } = await mod, { holdemScore } = await ev, { CAS_RANKS, CAS_SUITS } = await import("../../shared/casino/core.js");
+  const to = t => t.split(" ").map(x => CAS_RANKS.indexOf(x.slice(0, -1)) + 13 * CAS_SUITS.indexOf(x.slice(-1))), say = c => CAS_RANKS[c % 13] + CAS_SUITS[Math.floor(c / 13)], best = t => bestFive(to(t)).map(say).join(" ");
+  assert.equal(best("K♠ K♥ 7♣ K♦ 2♠ 9♥"), "K♠ K♥ K♦ 9♥ 7♣"); assert.equal(best("K♠ K♥"), "K♠ K♥"); assert.equal(best("3♠ A♥"), "A♥ 3♠");
+  assert.equal(best("A♠ 9♥ 2♣ 3♦ 4♠ 5♥ K♣"), "A♠ 2♣ 3♦ 4♠ 5♥", "A 當 1"); assert.equal(best("A♠ 10♥ J♣ Q♦ K♠ 2♥ 2♣"), "10♥ J♣ Q♦ K♠ A♠");
+  assert.equal(best("4♣ 4♠ Q♠ Q♥ Q♦ 9♣ 9♠"), "Q♠ Q♥ Q♦ 9♠ 9♣", "葫蘆：兩個壹對挑大的"); assert.equal(best("A♦ J♦ 8♦ 6♦ 2♦ 3♦ K♠"), "3♦ 6♦ 8♦ J♦ A♦".split(" ").reverse().join(" "), "同花：大的在前");
+  let seed = 7; const rnd = n => (seed = (seed * 16807) % 2147483647) % n; // 亂抽五百副：挑出來的五張跟伺服器算的壹樣大，前面幾張就是那種牌
+  for (let i = 0; i < 500; i++) { const deck = [...Array(52).keys()], seven = Array.from({ length: 7 }, () => deck.splice(rnd(deck.length), 1)[0]), five = bestFive(seven), row = handRow(seven); assert.equal(five.length, 5); assert.equal(holdemScore(five), holdemScore(seven)); if (RANK_ROWS[row].key >= 2 && RANK_ROWS[row].key < 5) assert.equal(handRow(five.slice(0, RANK_ROWS[row].key)), row); }
 });
