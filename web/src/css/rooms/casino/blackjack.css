@@ -23,7 +23,7 @@
 .blackjack-slots span + span { margin-left: 8px; }
 .blackjack-score { justify-self: start; min-width: 58px; min-height: 58px; padding: 4px 8px; display: grid; place-content: center; text-align: center; border-radius: 999px; color: #2A1A08; background: radial-gradient(circle at 40% 30%, #FFE9AE, #D2A03C); border: 2px solid #FFF0B8; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
 .blackjack-score b { font-family: Georgia, var(--serif); font-size: 1.625rem; line-height: 1; } /* 字級略過：點數是這張桌子最重要的數字 */
-.blackjack-score small { font-size: var(--type-tiny); line-height: 1.3; font-weight: 700; white-space: nowrap; }
+.blackjack-score small { font-size: var(--type-small); line-height: 1.3; font-weight: 700; white-space: nowrap; }
 .blackjack-score.none { visibility: hidden; }
 .blackjack-score.bust { color: #FFF3CF; background: radial-gradient(circle at 40% 30%, #A8443A, #6B1F1B); }
 /* 莊家的籌碼盤、你的下注圈 */
@@ -53,7 +53,7 @@
 /* 桌緣：下注和打牌換內容、不換高度 */
 .blackjack-rail { flex: none; height: 146px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; padding: 10px 6px 4px; }
 .blackjack-chips { display: flex; justify-content: center; gap: 12px; }
-.blackjack-chip { width: 58px; height: 58px; padding: 0; display: grid; place-items: center; cursor: pointer; font: inherit; font-size: var(--type-small); font-weight: 800; color: #FFF; text-shadow: 0 1px 2px #000, 0 0 3px #000; border: 0; box-shadow: 0 4px 0 rgba(0, 0, 0, .45), 0 6px 9px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .4); }
+.blackjack-chip { width: 58px; height: 58px; padding: 0; display: grid; place-items: center; cursor: pointer; font: inherit; font-size: var(--type-body); font-weight: 800; color: #FFF; text-shadow: 0 1px 2px #000, 0 0 3px #000; border: 0; box-shadow: 0 4px 0 rgba(0, 0, 0, .45), 0 6px 9px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .4); }
 .blackjack-chip:hover:not(:disabled), .blackjack-chip:focus-visible { transform: translateY(-3px); }
 .blackjack-chip:active:not(:disabled) { transform: translateY(2px); }
 .blackjack-chip:disabled { filter: grayscale(.8); opacity: .5; cursor: not-allowed; }
@@ -86,7 +86,7 @@
   .blackjack-rack { width: 50px; } .blackjack-tray small { font-size: var(--type-small); } .blackjack-tray b { font-size: var(--type-head); }
   .blackjack-felt { padding: 6px 14px 10px; gap: 2px; } .blackjack-face { width: 40px; height: 40px; }
   .blackjack-shoe { top: 60px; width: 60px; height: 44px; } .blackjack-shoe i { width: 20px; height: 30px; }
-  .blackjack-rail { height: 116px; gap: 6px; padding-top: 8px; } .blackjack-chip { width: 48px; height: 48px; font-size: var(--type-tiny); } .blackjack-rail .blackjack-tip.limit { display: none; }
+  .blackjack-rail { height: 116px; gap: 6px; padding-top: 8px; } .blackjack-chip { width: 48px; height: 48px; } .blackjack-rail .blackjack-tip.limit { display: none; }
   .blackjack-score { min-width: 48px; min-height: 48px; } .blackjack-score b { font-size: 1.375rem; } .blackjack-pile { width: 32px; height: 32px; } /* 字級略過：點數 */
 }
 /* 筆電和放大過的螢幕（1366×650、1707×850）：桌子寬、不高。籌碼和下注排成壹排，省下的高度給桌面（12-24） */
@@ -112,7 +112,7 @@
   .blackjack-rack { width: 58px; } .blackjack-tray small { font-size: var(--type-small); } .blackjack-tray b { font-size: var(--type-head); } .blackjack-spot b { font-size: var(--type-tiny); } .blackjack-spot small { display: none; }
   .blackjack-pile { width: 32px; height: 32px; }
   .blackjack-shoe, .blackjack-rail .blackjack-tip.limit { display: none; }
-  .blackjack-rail { height: 116px; gap: 8px; padding: 10px 2px 5px; } .blackjack-chips { gap: 7px; } .blackjack-chip { width: 50px; height: 50px; font-size: var(--type-tiny); }
+  .blackjack-rail { height: 116px; gap: 8px; padding: 10px 2px 5px; } .blackjack-chips { gap: 7px; } .blackjack-chip { width: 50px; height: 50px; }
   .blackjack-go .btn, .blackjack-go .bj-amt { min-height: 44px; } .blackjack-go .btn.ghost { padding: 0 10px; }
 }
 /* 矮的手機（360×640） */
