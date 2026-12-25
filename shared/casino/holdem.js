@@ -415,7 +415,7 @@ export function casHNpcOff(ctx, now, uid, t) {
   for (const x of ok) {
     const left = uid ? npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) : 0;
     if (left > 0) off.push({ id: x.id, name: x.name, why: `剛婉拒你，${Math.ceil(left / 60000)} 分鐘後再邀` });
-    else if (!can.has(x.id)) off.push({ id: x.id, name: x.name, why: "這桌下得太大，他不坐" });
+    else if (!can.has(x.id)) off.push({ id: x.id, name: x.name, why: "這桌下得太大，先不坐" });
   }
   return off.filter(x => !(t && t.seats["npc:" + x.id]));
 }
