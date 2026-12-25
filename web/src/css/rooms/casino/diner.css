@@ -4,7 +4,7 @@
 .dn { display: flex; flex-direction: column; gap: 8px; }
 .dn p { margin: 0; }
 /* ---------- 檯面 ---------- */
-.dn-stage { --tray: 55%; --reader: 76%; position: relative; height: 238px; overflow: hidden; border-radius: 6px; background: linear-gradient(180deg, rgba(10, 5, 2, .5), rgba(10, 5, 2, .15) 60%), url(/kit/wood-fill.webp) 0 0 / 220px; box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .35), 0 3px 6px rgba(0, 0, 0, .5); }
+.dn-stage { --tray: 55%; --reader: 83%; position: relative; height: 238px; overflow: hidden; border-radius: 6px; background: linear-gradient(180deg, rgba(10, 5, 2, .5), rgba(10, 5, 2, .15) 60%), url(/kit/wood-fill.webp) 0 0 / 220px; box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .35), 0 3px 6px rgba(0, 0, 0, .5); }
 .dn-host, .dn-host > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dn-awning { position: absolute; inset: 0 0 auto; height: 48px; background: url(/diner/awning.webp) 0 0 / auto 48px repeat-x; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .5)); }
 .dn-lights { position: absolute; inset: 42px 0 auto; height: 28px; background: url(/diner/lights.webp) 0 0 / auto 28px repeat-x; filter: drop-shadow(0 0 4px rgba(255, 217, 122, .5)); }

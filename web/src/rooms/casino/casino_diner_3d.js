@@ -41,12 +41,12 @@ function build() {
   const put = (g, up = 0, s = 1) => { g.visible = s > 0.01; g.position.set(P.tray, 0.1 * P.k + up, 0.1); g.scale.setScalar(1.15 * P.k * Math.max(0.01, s)); g.rotation.set(0, 0.12, 0); };
   const view = { draw(ren) { const old = ren.toneMapping, ex = ren.toneMappingExposure; ren.toneMapping = ACESFilmicToneMapping; ren.toneMappingExposure = 1.1; ren.render(scene, cam); ren.toneMapping = old; ren.toneMappingExposure = ex; } }; // 別張桌子沒有用這個調色，畫完還回去
 
-  // ---------- 照框的大小排：寬的左邊四成是黑板，東西放右邊；手機整排都用 ----------
+  // ---------- 照框的大小排：寬的左邊四成是黑板，東西放右邊；手機最右邊留給「買到什麼」的牌子 ----------
   function lay(W, H) {
     const wide = W / H > 2.7, see = wide ? 2.42 : 2.16, w = see * W / H, x0 = -w / 2 + (wide ? w * 0.41 : 0), fw = w / 2 - x0, k = Math.min(wide ? 1.12 : 1, fw / 4.35);
     cam.fov = Math.atan(see / 2 / FAR) * 360 / Math.PI; cam.aspect = W / H; const cy = wide ? 0.96 : 0.84; cam.position.set(0, cy + FAR * Math.sin(TILT), FAR * Math.cos(TILT)); cam.lookAt(0, cy, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     Object.assign(P, { w: W, h: H, k, tray: x0 + fw * 0.235 });
-    tray.position.set(P.tray, 0, 0.1); tray.scale.setScalar(k); reader.g.position.set(x0 + fw * 0.72, 0, 0.1); reader.g.scale.setScalar(k); reader.g.updateMatrixWorld(true);
+    tray.position.set(P.tray, 0, 0.1); tray.scale.setScalar(k); reader.g.position.set(x0 + fw * (wide ? 0.72 : 0.585), 0, 0.1); reader.g.scale.setScalar(k); reader.g.updateMatrixWorld(true);
     card.scale.setScalar(k * CARD);
     const top = cy + see / 2, s = wide ? 1 : 0.82; stall.roof.position.set(0, top - 0.32 * s + 0.15, 0.85); /* 棚子在食物前面：掉下來的時候從後面出來 */ stall.roof.scale.set(s, s, 1); stall.lights.position.set(0, top - 0.5 * s, 0.3); stall.lights.scale.set(s, s, 1);
     glowT.position.set(P.tray, 0.65, -0.8); glowR.position.set(reader.g.position.x, 0.8, -0.9); sun.position.set(-3 + x0 / 2, 6, 5);
