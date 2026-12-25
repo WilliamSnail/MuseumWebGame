@@ -62,6 +62,7 @@
     "story:board": "node tools/content/story/story_board.cjs",
     "story:whole": "node tools/content/story/whole_read.cjs",
     "story:web": "node tools/content/story/book_web.cjs",
+    "npc:web": "node tools/content/story/npc_web.cjs",
     "notice": "node tools/content/notice/notice.cjs",
     "notices:build": "node tools/content/notice/notices_build.cjs --verbose",
     "notices:migrate": "node tools/content/notice/notices_migrate.cjs",
