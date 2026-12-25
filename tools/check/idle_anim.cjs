@@ -13,7 +13,7 @@ const OTHERS = { 大廳: "#lobby", 畫廊: "#gallery", 圖書館: "#origin", 手
 const HOOK = `window.__running=()=>{const m={};for(const a of document.getAnimations()){const t=a.effect&&a.effect.getComputedTiming();if(a.playState!=='running'||!t||!(t.iterations===Infinity||t.duration>5000))continue;const e=a.effect.target,k=(a.animationName||'程式放的')+'｜'+(e?e.tagName.toLowerCase()+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\\s+/).join('.'):''):'')+(a.effect.pseudoElement||'');m[k]=(m[k]||0)+1}
 for(const s of document.querySelectorAll('svg'))if(s.querySelector('animate,animateMotion,animateTransform')&&!s.animationsPaused()&&s.getClientRects().length)m['SVG 的 animate｜'+(s.getAttribute('class')||'svg')]=1;return Object.entries(m).map(([k,n])=>k+(n>1?' ×'+n:''))};
 window.__solo=n=>{const L=window.__all||(window.__all=document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getComputedTiming();return a.playState==='running'&&t&&(t.iterations===Infinity||t.duration>5000)}));for(const a of L){const on=n==='全部'||(a.animationName||'程式放的')===n;if(on){if(a.effect.getComputedTiming().iterations!==Infinity)a.currentTime=0;a.play()}else a.pause()}return [...new Set(L.map(a=>a.animationName||'程式放的'))]}; /* 只留一種在動 */
-window.__skip=0;const dn=Date.now.bind(Date);Date.now=()=>dn()+window.__skip;
+const dn=Date.now.bind(Date);window.__skip=Math.floor((dn()+288e5)/864e5)*864e5+144e5-dn();Date.now=()=>dn()+window.__skip; /* 時間固定從中午 12 點算起：晚上限時活動開始後，手機大廳用活動那條換掉跑馬燈（lobby_phone.css），照現在幾點量會時好時壞 */
 window.__still=()=>!document.getAnimations().some(a=>a.playState==='running');
 window.__names=()=>document.getAnimations().filter(a=>a.playState==='running').map(a=>a.animationName||'');`;
 let bad = 0;
