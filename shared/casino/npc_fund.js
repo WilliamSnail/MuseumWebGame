@@ -207,12 +207,8 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
   const open = !!wait && wait.need.every(mk => wait.open[mk]) && !casLevExWait(L.lev, house, t);
   const nav0 = casCopyNav(L, house);
   if (!L.npcGate || L.npcGate.day !== day) L.npcGate = { day, cap: Math.floor(casCopyEquity(L, house) * R.outPct / 100), used: 0, in: 0 };
-  if (!L.npcPf || L.npcPf.day !== day) L.npcPf = { day, n: 0 };
   const G = L.npcGate, K = NUM.casino.copy;
-  const perf = (x, value) => { // 超過最高水位的部分抽成，一天有總上限（超過的不補抽）
-    const gain = Math.max(0, value - x.hwm);
-    return Math.max(0, Math.min(Math.floor(gain * K.feePct / 100), R.perfDayCap - L.npcPf.n));
-  };
+  const perf = (x, value) => Math.floor(Math.max(0, value - x.hwm) * K.feePct / 100); // 超過最高水位的部分抽成，跟館友一樣，不設上限
   const keep = [];
   for (const o of q) {
     if (o.k === "sub" && o.day !== day) continue; // 隔天還沒成交的申購作廢（沒扣錢）
@@ -259,7 +255,7 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
     L.chips -= pay; lw.chips += pay; casWorldIn(lw, house, "npcFund", pay);
     nwEarn(house, o.npc, before, nfN(house.world) - before);
     L.units = nfR6(L.units - take); L.ext = nfR6(Math.max(0, L.ext - gone)); G.used += take * nav;
-    casCopyFix(lw).earn += feeNow; L.npcPf.n += feeNow;
+    casCopyFix(lw).earn += feeNow;
     const sign = nfSign(x.put > 0 ? (take * nav) / (x.put * part) - 1 : 0);
     x.units = nfR6(x.units - gone); x.put = Math.floor(x.put * (1 - part)); x.hwm = Math.floor(x.hwm * (1 - part));
     if (x.units > 1e-6) keep.push(o); else delete H[o.npc];
@@ -274,7 +270,7 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
   for (const x of Object.values(H)) {
     if (x.wk === wk || !open) continue;
     const nav = navOut, value = Math.floor(x.units * nav), fee = perf(x, value), uf = nfR6(fee / nav);
-    if (fee > 0) { x.units = nfR6(x.units - uf); L.ext = nfR6(Math.max(0, L.ext - uf)); casCopyFix(lw).earn += fee; L.npcPf.n += fee; paid += fee; }
+    if (fee > 0) { x.units = nfR6(x.units - uf); L.ext = nfR6(Math.max(0, L.ext - uf)); casCopyFix(lw).earn += fee; paid += fee; }
     x.hwm = Math.max(x.hwm, value - fee); x.wk = wk;
   }
   if (paid > 0) { const S = casStockFix(lw); S.notes = S.notes.concat([casFill(CAS_FUND.npcPerf, { n: casNum(paid) })]).slice(-8); }

@@ -149,16 +149,16 @@ T("旅客占九成、同一天全部要走：館友當天拿得到錢", G => {
   for (let i = 1; i < 40 && W.L1.cp.lead.npc; i++) { const d = add(day, i); G.casStockRoll(h, d, {}); open(h, d); G.casNpcFundRun(W.L1, "L1", h, d, at(d, 40)); }
   assert.ok(!W.L1.cp.lead.npc, "旅客沒拿完");
 });
-T("經理人抽成一天有上限；存錢包再讀回來欄位都在", G => {
-  const { h, W } = world(G); eager(G); R(G).idle = 0; R(G).perfDayCap = 500; R(G).take = { careful: 9, basic: 9, bold: 9, wild: 9 };
+T("經理人抽成不設上限；存錢包再讀回來欄位都在", G => {
+  const { h, W } = world(G); eager(G); R(G).idle = 0; R(G).take = { careful: 9, basic: 9, bold: 9, wild: 9 };
   run(G, h, W, 3);
   const L = W.L1.cp.lead, day = add(DAY, 9); G.casStockRoll(h, day, {}); open(h, day);
   L.chips += L.chips; // 淨值翻倍（只有這個測試在意抽成）
   const e0 = W.L1.cp.earn; G.casNpcFundRun(W.L1, "L1", h, day, at(day, 40));
-  assert.ok(W.L1.cp.earn - e0 > 0 && W.L1.cp.earn - e0 <= 500, W.L1.cp.earn - e0);
+  assert.ok(W.L1.cp.earn - e0 > 100000, W.L1.cp.earn - e0);
   G.casNpcFundSet(W.L1, false, day);
   const back = G.casWalletFix(JSON.parse(JSON.stringify(W.L1)), day).cp.lead;
-  assert.ok(back.npc && back.noNpc === true && back.npcOff === day && back.npcPf && back.npcGate);
+  assert.ok(back.npc && back.noNpc === true && back.npcOff === day && back.npcGate);
 });
 T("旅客卡只給基金名字（館友的不寫是誰）和賺賠", G => {
   const { h, W } = world(G); eager(G); R(G).idle = 0; run(G, h, W, 12);
