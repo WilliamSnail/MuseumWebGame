@@ -23,13 +23,27 @@ T("存款高出壹半多的部分才上牌桌：名單存款的六成（至少�
   G.npcCasTake(h, id, G.npcCasSpare(h, n)); const R = G.npcCasRoom(h, DAY, n); assert.strictEqual(R.ok, false); assert.strictEqual(G.npcCasSpare(h, n, 5000), 5000, "桌上的籌碼還是他的");
   check(G, h, "到底了");
 });
-T("全館壹天的上限：別桌開到壹半的先佔住；放掉幾次都壹樣、換日歸零", G => {
-  const h = mk(G), n = who("v-bai"), cap = G.NUM.casino.npcCas.dayCap;
-  assert.ok(G.npcCasBet(n, h, DAY, 0, "bj:a") > 0);
-  G.npcCasHold(h, DAY, "hd:b", cap); assert.strictEqual(G.npcCasBet(n, h, DAY, 0, "bj:a"), 0, "別桌佔滿了");
-  assert.ok(G.npcCasBet(n, h, DAY, 0, "hd:b") > 0, "自己佔的不擋自己");
-  G.npcCasHold(h, DAY, "hd:b", 0); G.npcCasHold(h, DAY, "hd:b", 0); assert.strictEqual(G.npcCasHeld(G.npcCasFix(h, DAY)), 0);
-  G.npcCasHold(h, DAY, "hd:b", cap); assert.strictEqual(G.npcCasHeld(G.npcCasFix(h, "2026-12-29")), 0, "換日");
+// 別桌先佔滿、開著不動
+const full = (G, h, now) => G.npcCasHold(h, DAY, "hd:other", G.NUM.casino.npcCas.dayCap, now + G.NUM.casino.npcCas.holdMs);
+T("別桌佔滿全館額度：我這桌的旅客下得了注、邀得到、不會走；今天真的輸贏到上限才會", G => {
+  const h = mk(G), n = who("v-bai"), now = Date.parse(DAY) + 1000, C = G.NUM.casino.npcCas;
+  full(G, h, now);
+  assert.ok(G.npcCasBet(n, h, DAY, 0, "bj:a", now) > 0, "下得了注");
+  assert.ok(G.npcCasBet(n, h, DAY, C.holdFloor, "bj:a", now) > 0, "同桌別的旅客下了很多，他還是下得了");
+  assert.strictEqual(G.npcCasRoom(h, DAY, n).ok, true, "名單和要不要走只看真的輸贏");
+  G.npcCasFix(h, DAY).net = -C.dayCap; assert.strictEqual(G.npcCasBet(n, h, DAY, 0, "bj:a", now), 0); assert.strictEqual(G.npcCasRoom(h, DAY, n).ok, false);
+});
+T("佔住的會到期：人不見了，幾分鐘後就不算；放掉幾次都壹樣、換日歸零", G => {
+  const h = mk(G), now = Date.parse(DAY) + 1000, C = G.NUM.casino.npcCas, held = at => G.npcCasHeld(G.npcCasFix(h, DAY), null, at);
+  full(G, h, now); assert.strictEqual(held(now), C.dayCap); assert.strictEqual(held(now + 10 * 60000), 0, "十分鐘後");
+  G.npcCasHold(h, DAY, "hd:other", 0); G.npcCasHold(h, DAY, "hd:other", 0); assert.strictEqual(held(now), 0);
+  full(G, h, now); assert.strictEqual(G.npcCasHeld(G.npcCasFix(h, "2026-12-29"), null, now), 0, "換日");
+});
+T("別桌先佔住時，開手最多再多 holdFloor：同時好幾桌也不比以前鬆很多", G => {
+  const h = mk(G), C = G.NUM.casino.npcCas, now = Date.parse(DAY) + 1000;
+  let total = 0;
+  for (let i = 0; i < 16; i++) { const open = G.npcCasOpen(h, DAY, "hd:" + i, now); total += open; G.npcCasHold(h, DAY, "hd:" + i, open, now + 60000); }
+  assert.strictEqual(total, C.dayCap + 15 * C.holdFloor); assert.ok(total <= 1010000);
 });
 T("拍賣規則那句跟旅客喊價對得上：旅客的畫別的旅客也喊", G => {
   const lot = { id: "r1", kind: "npc", npc: "v-bai", pub: 1, ref: 100000, reserve: 100000, base: Date.parse(DAY) + 2 * 864e5, closeAt: Date.parse(DAY) + 2 * 864e5, tier: "rare" };

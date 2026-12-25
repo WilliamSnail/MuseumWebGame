@@ -142,7 +142,7 @@ function anPaySeller(house, w, unit, before, back, day) {
 export function casArtNpcResold(house, book, buyer, sale, list) {
   const w = anBox(book.works[sale.id]) ? book.works[sale.id] : null, price = anN(sale.price);
   if (!w || !w.npcId || !w.sale || !buyer || w.npcId === buyer.id || price < anN(w.sale.price)) return null;
-  if (price > casWorldRoom(house, NUM.casino.world)) return null; // 已知世界付不出整幅就流標（跟館友那條路壹樣）
+  if (price > casWorldRoom(house, NUM.casino.world)) return { short: true }; // 已知世界付不出整幅就流標（跟館友那條路壹樣），不算「沒人要」
   const seller = (Array.isArray(list) ? list : []).find(p => p && p.id === w.npcId), unit = nwUnitOf(house, seller), W = NUM.casino.world;
   const fee = Math.floor(price * NUM.auction.feePct / 100);
   let left = price - fee; // 先拿給賣家的那份，剩下的是手續費
@@ -176,10 +176,10 @@ export function casArtNpcSold(house, book, buyer, sale, list) {
   return { price, fee, unit };
 }
 // 流標：npcRelistDays 天後才能再拿出來。npcReturnAfter > 0 的話，流標那麼多次就捐回館裡（沒有錢進出，名冊留壹筆）
-export function casArtNpcUnsold(book, id, day) {
+export function casArtNpcUnsold(book, id, day, short) { // short：有人要、只是已知世界付不出：不算次數
   const C = NUM.art, w = anBox(book.works[id]) ? book.works[id] : null;
   if (!w || !w.sale) return false;
-  delete w.sale; w.unsold = anN(w.unsold) + 1;
+  delete w.sale; w.unsold = anN(w.unsold) + (short ? 0 : 1);
   w.relist = new Date(Date.parse(day) + C.npcRelistDays * 864e5).toISOString().slice(0, 10);
   if (C.npcReturnAfter > 0 && w.unsold >= C.npcReturnAfter) { casArtBookAdd(book, id, { day, how: "return", name: w.npc }); delete w.relist; delete w.unsold; }
   return true;

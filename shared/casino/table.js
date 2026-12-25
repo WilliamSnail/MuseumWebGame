@@ -47,7 +47,7 @@ function casTNpcGo(t, ctx, s, reason) {
   t.seq++;
 }
 // 這桌旅客還沒結算的注先佔住全館今天的額度（最多輸贏兩倍）；照座位重算，叫幾次都壹樣
-function casTHold(t, ctx) { npcCasHold(ctx.house, ctx.day, "bj:" + t.pid, casTSeats(t).reduce((a, s) => a + (s.npc && s.bet > 0 && s.out == null ? 2 * s.bet : 0), 0)); }
+function casTHold(t, ctx) { npcCasHold(ctx.house, ctx.day, "bj:" + t.pid, casTSeats(t).reduce((a, s) => a + (s.npc && s.bet > 0 && s.out == null ? 2 * s.bet : 0), 0), (t.deadline || 0) + NUM.casino.npcCas.holdMs); }
 
 export function casTSit(t, uid, nick) {
   if (t.seats[uid]) { t.seats[uid].gone = false; t.seats[uid].nick = nick; return { ok: true, again: true }; }
@@ -83,7 +83,7 @@ function casTNpcBets(t, ctx, now) {
     if (!s.npc || s.bet > 0) continue;
     const n = npcOf(ctx, s), why = npcCasLeaveWhy(ctx.house, ctx.day, n, s.npc.until, now);
     if (why) { casTNpcGo(t, ctx, s, why); continue; }
-    const bet = npcCasBet(n, ctx.house, ctx.day, pending, "bj:" + t.pid), got = bet > 0 ? npcCasTake(ctx.house, s.npc.id, bet) : 0;
+    const bet = npcCasBet(n, ctx.house, ctx.day, pending, "bj:" + t.pid, now), got = bet > 0 ? npcCasTake(ctx.house, s.npc.id, bet) : 0;
     if (got <= 0) { casTNpcGo(t, ctx, s, "loss"); continue; }
     pending += got;
     Object.assign(s, { bet: got, st: "bet", idle: 0 });
@@ -116,7 +116,7 @@ function casTNextTurn(t, ctx, now, from) {
   for (let guard = 0; guard < 8; guard++) {
     const next = seats.slice(i + 1).find(s => s.st === "play");
     if (!next) break;
-    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs; return; }
+    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs; casTHold(t, ctx); return; }
     casTNpcPlay(t, ctx, next); // NPC 不等計時：馬上打完
     i = seats.indexOf(next);
   }

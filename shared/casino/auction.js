@@ -325,7 +325,7 @@ function auSettlePub(doc, a, ctx) {
   const keep = a.kind === "player" ? auSellerOk(a, sellerA, ctx) : true, again = a.kind === "house" && casArtBookSold(ctx.book, a.work); // again：館方以前賣出過，不算新的消費
   const t = a.top, tw = t && t.u ? wallets[t.u] : null;
   if (tw) { const L = casAucWallet(tw), back = auN(L.bids[a.id]); if (back) { tw.chips += back; delete L.bids[a.id]; L.hold -= back; touched.add(t.u); } if (back !== t.amt) a.top = null; } // 鎖對不上的不信
-  let sold = null, back2 = false, pw = 0, price = a.top ? a.top.amt : 0, lost = CAS_AUC.lostLine;
+  let sold = null, back2 = false, pw = 0, price = a.top ? a.top.amt : 0, lost = CAS_AUC.lostLine, short = false;
   if (keep && a.top && a.top.npc && !auNpcHas(a, ctx.book)) {
     const n = (Array.isArray(ctx.npcList) ? ctx.npcList : []).find(p => p && p.id === a.top.npc) || { id: a.top.npc }, W = NUM.casino.world; // 名單換掉了：算家計出的
     if (a.kind === "player") {
@@ -341,7 +341,7 @@ function auSettlePub(doc, a, ctx) {
       }
     } else if (a.kind === "npc") {
       const r = ctx.book ? casArtNpcResold(house, ctx.book, n, { id: a.work, price, day, title: a.title, name: a.top.name }, ctx.npcList) : null; // 旅客跟旅客買：錢、名冊都在裡面
-      if (r) sold = { price, fee: r.fee, winner: null, npc: a.top.name, npcId: a.top.npc };
+      if (r && r.short) short = true; else if (r) sold = { price, fee: r.fee, winner: null, npc: a.top.name, npcId: a.top.npc };
     } else {
       pw = casArtNpcPay(house, n, price, day, m => casHouseWorldOut(house, "npcArtBuy", m, W)); casCount(house, "artAuction");
       sold = { price, fee: 0, winner: null, npc: a.top.name, npcId: a.top.npc };
@@ -385,7 +385,7 @@ function auSettlePub(doc, a, ctx) {
     if (auHas(sellerA.own, a.work) && sellerA.own[a.work].lock === a.id) delete sellerA.own[a.work].lock;
     touched.add(seller); say(seller, auFill(CAS_AUC.unsoldLine, { title: a.title }));
   }
-  if (!sold && a.kind === "npc" && ctx.book) back2 = casArtNpcUnsold(ctx.book, a.work, day) && !ctx.book.works[a.work].npcId; // 流標：過陣子再拿出來；流標太多次就捐回館裡
+  if (!sold && a.kind === "npc" && ctx.book) back2 = casArtNpcUnsold(ctx.book, a.work, day, short) && !ctx.book.works[a.work].npcId; // 流標：過陣子再拿出來；流標太多次就捐回館裡
   doc.done.push({ id: a.id, kind: a.kind, work: a.work, title: a.title, tier: a.tier, price: sold ? sold.price : null, closedAt: ctx.nowMs, buyer: sold && sold.npc ? sold.npc : undefined, who: sold && sold.winner ? a.top.name : undefined, by: a.by, ...(back2 ? { back: true } : {}) });
   doc.done = doc.done.slice(-C.recent);
   return { ok: true, sold: !!sold, npc: sold && sold.npc ? sold.npc : null, npcId: sold && sold.npcId ? sold.npcId : null, winner: sold ? sold.winner : null, price: sold ? sold.price : null, fee: sold ? sold.fee : 0, pw, touched: Array.from(touched), notes };
