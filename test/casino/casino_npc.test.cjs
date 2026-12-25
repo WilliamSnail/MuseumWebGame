@@ -30,6 +30,15 @@ const inviteOk = (G, m, uid, id, at) => {
 const C = G => G.NUM.casino.npcCas;
 
 T("設定：機率、額度、打法的注都在 NUM.casino.npcCas，全館上限 > 0", G => { const c = C(G); assert.ok(c.on && c.perNpcDay > 0 && c.tableMax > 0 && c.dayCap > 0 && c.lossPct > 0 && c.winPct > 0 && c.betMax > 0); assert.ok(["careful", "basic", "bold", "wild"].every(k => c.bet[k] > 0)); });
+T("同一位旅客在同一桌只會有一個位子", G => {
+  const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G, 7, 2);
+  inviteOk(G, m, "a", id, at);
+  const n = m.t.order.length; m.house.npcCas = null; // 停留時間的紀錄沒了，人還坐著
+  const r = G.casTNpcInvite(m.t, m.ctx, "b", id, at);
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.reason, "他已經在這桌了"); assert.strictEqual(m.t.order.length, n);
+  assert.strictEqual(m.t.order.filter(u => u === "n~" + id).length, 1);
+  assert.ok(!G.casTNpcWho(m.ctx, at, "b", m.t).some(x => x.id === id), "名單上沒有他");
+});
 T("寫 casino.table: false 的旅客（小孩）不上牌桌：人在館裡也邀不到，硬邀也不行；拿掉那行就邀得到", G => {
   const kids = LIST.filter(n => n.casino && n.casino.table === false).map(n => n.id); assert.ok(kids.includes("v-kid"), "糯糯不上牌桌（翊文 12-25）");
   const open = LIST.map(n => (n.id === "v-kid" ? { ...n, casino: undefined } : n)); let seen = 0;

@@ -253,9 +253,10 @@ export function casTAdvance(t, ctx, now) {
 // ---------- 邀請在場的 NPC（決定 0080） ----------
 // 現在邀得動誰：[{ id, name }]（在館裡、不在賭場、今天還有額度）。不給他在哪家店（各家店現在幾位 NPC 是明天的跳空，不外洩）
 // uid 有給：他剛拒絕過這位館友、30 分鐘還沒到的，不列出來（不然按下去只得到「N 分鐘後再邀」）
-export function casTNpcWho(ctx, now, uid) {
+// 同一位旅客在同一桌只會有一個位子：給了 t 就把已經坐著的濾掉
+export function casTNpcWho(ctx, now, uid, t) {
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
-  return uid ? l.filter(x => !(npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)) : l;
+  return l.filter(x => !(t && t.seats["n~" + x.id]) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0));
 }
 // 館友 uid 邀 npcId 壹起玩。回傳 { ok: false, reason }（邀不了：不在桌上、沒位子、他不在館裡…，什麼都沒改）
 //   或 { ok: true, accepted, name, line }（accepted ＝ 答應了、坐下了；沒答應就是被拒絕，line 是他的拒絕台詞，同壹位 30 分鐘內不能再邀）
@@ -263,6 +264,7 @@ export function casTNpcInvite(t, ctx, uid, npcId, now) {
   const C = NUM.casino.npcCas, me = t.seats[uid], list = Array.isArray(ctx.npcList) ? ctx.npcList : [], hs = ctx.house, sec = ctx.secret || "";
   if (!C.on) return { ok: false, reason: "邀請客人還沒開放" };
   if (!me || me.npc || me.gone) return { ok: false, reason: "你不在這桌" };
+  if (t.seats["n~" + npcId]) return { ok: false, reason: "他已經在這桌了" };
   if (casTSeats(t).filter(s => s.npc && s.npc.host === uid).length >= (C.perHost || 1)) return { ok: false, reason: (C.perHost || 1) > 1 ? `你已經帶了 ${C.perHost || 1} 位客人` : "你已經帶了壹位客人" };
   const n = list.find(x => x && x.id === npcId && x.kind !== "trace");
   if (!n) return { ok: false, reason: "他不在館裡" };
