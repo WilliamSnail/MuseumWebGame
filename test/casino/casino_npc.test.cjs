@@ -206,5 +206,25 @@ T("同壹個種子同樣的答應結果（可重現）；換館友結果可以�
   const a = G.npcCasRoll(SEC, DAY, "a", "v-bai", "0|1"), a2 = G.npcCasRoll(SEC, DAY, "a", "v-bai", "0|1"); assert.strictEqual(a, a2);
   const xs = new Set(); for (let i = 0; i < 20; i++) xs.add(Math.floor(G.npcCasRoll("s" + i, DAY, "a", "v-bai", "0|1"))); assert.ok(xs.size > 5);
 });
+T("21 點接話：旅客聽到那句會回；壹局最多接壹次、接的那句不再有人接、不佔原本的句數（12-25）", G => {
+  const ids = LIST.filter(n => n.casino && n.casino.table !== false).map(n => n.id);
+  const list = LIST.map(n => (!n.casino ? n : { ...n, casino: { ...n.casino, lines: Object.fromEntries(G.NPC_CAS_KINDS.map(k => [k, ["喔" + k]])), reply: ids.filter(x => x !== n.id).map(who => ({ who, hear: "喔", say: ["回你"] })) } }));
+  G.NUM.casino.npcCas.say.reply.p = 100;
+  const m = mk(G); m.ctx.npcList = list;
+  const rich = id => list.some(n => n.id === id && n.casino && n.casino.table !== false && n.budget && n.budget.perDay > 100000);
+  let at = 0, two = [];
+  for (let min = 0; min < 1440 && two.length < 2; min += 5) { at = base(G) + min * 60000; two = G.casTNpcWho({ house: m.house, day: DAY, secret: SEC, npcList: list, counters: null }, at).filter(x => rich(x.id)).slice(0, 2); }
+  two.forEach(x => inviteOk(G, m, "a", x.id, at)); const f = { at };
+  let replies = 0;
+  for (let r = 0; r < 12; r++) {
+    const seen = {}; const step = () => { for (const x of m.ctx.says.splice(0)) { seen[x.re ? "re" : "say"] = (seen[x.re ? "re" : "say"] || 0) + 1; if (x.re) assert.strictEqual(x.text, "回你"); } };
+    const now = f.at + r * 30000; if (m.t.phase === "bet") G.casTBet(m.t, "a", "100", { san: 99, bonusPct: 0 }, m.ctx, now); step();
+    if (m.t.phase === "play" && m.t.turn === "a") G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, now); step();
+    assert.ok((seen.re || 0) <= 1, "壹局最多接壹次"); replies += seen.re || 0;
+    for (const s of Object.values(m.t.seats)) if (s.npc) assert.ok(s.npc.said <= G.NUM.casino.npcCas.say.cap + 1, "接話不佔句數");
+    G.casTAdvance(m.t, m.ctx, now + 25000); step();
+  }
+  assert.ok(replies > 0, "有人接");
+});
 console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

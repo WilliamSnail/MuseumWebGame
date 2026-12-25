@@ -1,0 +1,126 @@
+// ================================================================
+//  賭場的餐車（12-25 重新設計，翊文選「甲」）：上面是檯面（托盤、刷卡機），下面是菜單，壹按就買。
+//  檯面有兩層：平面的（css，壹定有）和立體的（casino_diner_3d.js，有顯示卡才載入，蓋在上面）。
+//  字都不在立體畫面裡：黑板、買到什麼、菜單都是壹般的字。刷卡只是演出，扣的是手上的籌碼，畫面不要寫成從存款扣。
+//  貴的（珍藏品那壹區）第壹下變成「確定買？」，再按才買。價錢、機率、效果都在 shared/casino/，這裡只畫。
+//  登記成 ADDONS.casinoDiner = { pane, note }（ui_casino.js 的餐車頁籤和右欄叫它）。樣子在 css/rooms/casino/diner.css（dn-）
+// ================================================================
+import { CAS_HALL_NOTES, CAS_MENU, CAS_TEXT } from "../../../../shared/casino/text.js";
+import { casFill, casNum } from "../../../../shared/casino/core.js";
+import { casFoodWords } from "../../../../shared/casino/wallet.js";
+import { todayStr } from "../../../../shared/core/logic.js";
+import { ADDONS, markText } from "../../core/ui_core.js";
+import { btn, h, holdFor, icon, note, snd, sndFile } from "../../core/ui_dom.js";
+import { armTwice, disarm } from "../../core/ui_twice.js";
+import { gpuOk } from "../../fx/gl_ok.js";
+import { HOLD_MS, solid3d } from "../../fx/gl_warm.js";
+import { giverTaskLine } from "../../panels/ui_story.js";
+import { giverTap } from "../../panels/ui_tasks.js";
+import { casinoAct, casinoState, wideSide } from "./ui_casino.js";
+
+const PRICEY = 100000, SHOW_MAX = 2500; // 比這個貴的要按兩次；演出最多等這麼久（毫秒），卡住了也不會擋著不能買
+const isPricey = it => !!it.ticket || it.price > PRICEY;
+const GROUPS = [["小點心", it => !isPricey(it) && it.price <= 100], ["正餐", it => !isPricey(it) && it.price > 100], ["珍藏品", isPricey]];
+const phone = () => window.innerWidth <= 760;
+
+// ---------- 檯面 ----------
+const solid = solid3d("餐車", async () => (gpuOk() ? import("./casino_diner_3d.js") : null));
+let T = null; // 這次進賭場的檯面：{ S, ctl 立體的（null＝用平面的）, host, late 等太久了 }
+function stage3d(host) {
+  const S = casinoState();
+  if (!T || T.S !== S) { if (T && T.ctl) T.ctl.end(); T = { S, ctl: null, host, asked: false, late: false }; }
+  const me = T; me.host = host;
+  if (me.ctl) { me.ctl.move(host); host.classList.add("dn-3d"); return; }
+  if (me.late || !gpuOk()) return;
+  host.classList.add("dn-hold"); // 還沒好：先放空的檯子，不要先看到平面的再換掉
+  if (me.asked) return;
+  me.asked = true;
+  setTimeout(() => { if (T === me && !me.ctl) { me.late = true; me.host.classList.remove("dn-hold"); } }, HOLD_MS);
+  solid.ready().then(x => x && T === me && casinoState() === S ? x.dinerStage(me.host) : null).catch(() => null).then(ctl => {
+    if (T !== me || casinoState() !== S) { if (ctl) ctl.end(); return; }
+    me.host.classList.remove("dn-hold");
+    if (!ctl) { me.late = true; return; }
+    me.ctl = ctl; ctl.show(S.dinerLast || null); ctl.move(me.host); me.host.classList.add("dn-3d");
+  });
+}
+// 賭場關掉、換頁籤：立體的收掉，不佔記憶體（下次進來再做壹份）
+export function dinerLeave() { if (T && T.ctl) T.ctl.end(); T = null; }
+
+function stage(S, w) {
+  const got = S.dinerGot, it = got && CAS_MENU.find(x => x.id === got.id);
+  const host = h("div", { class: "dn-host", "aria-hidden": "true" },
+    h("div", { class: "dn-awning" }), h("div", { class: "dn-lights" }), h("div", { class: "dn-counter" }),
+    h("div", { class: "dn-tray" }, h("img", { src: "/diner/prop-tray.webp", alt: "" }), it ? h("img", { class: "dn-food" + (got.fresh ? " dn-in" : ""), src: `/diner/m-${it.id}.webp`, alt: "" }) : null),
+    h("img", { class: "dn-reader", src: "/diner/m-reader.webp", alt: "" }));
+  const say = h("div", { class: "dn-got", role: "status" }, it ? [h("b", null, it.line || it.name), got.words.map(x => fxChip(x))] : null);
+  if (got) got.fresh = false;
+  const el = h("div", { class: "dn-stage", onclick: () => { if (T && T.ctl) T.ctl.skip(); } }, host, phone() ? null : h("div", { class: "dn-board" }, h("div", null, words(S, w, true))), say);
+  stage3d(host);
+  return el;
+}
+// 黑板上的字：平常是說明；買完換成收銀說的話（抽到券沒有、為什麼只加這麼多）
+function words(S, w, wide) {
+  const left = h("p", { class: "dn-stat" }, markText(`今天還能加心情 ${w.foodMoodLeft} 點、理智 ${w.foodSanLeft} 點。`));
+  if (S.dinerLines.length) return [S.dinerLines.map(l => h("p", { class: "dn-line" }, l)), left];
+  const low = wide && (window.innerHeight <= 760 || window.innerWidth <= 1200); // 矮的筆電、窄的視窗：黑板放不下整段，換短的
+  const open = h(wide || !(w.opened > 0) ? "p" : "span", { class: w.opened > 0 ? "dn-open" : "dn-open dn-warn" }, w.opened > 0 ? "今天的大禮包開過了，吃東西有機會抽到券。" : "今天還沒開大禮包：先到「大禮包」開壹包，吃東西才抽得到券、才買得到券。");
+  const rule = [h("p", { class: "dn-say" }, casFill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), "。"), h("p", { class: "dn-stat" }, markText(low ? "吃東西加**心情**，啤酒、白蘭地也加**理智**。" : "吃東西會加**心情**，啤酒和白蘭地還會加**理智**。"))];
+  const short = w.opened > 0 ? open : h("span", { class: "dn-open dn-warn" }, "還沒開大禮包：吃東西抽不到券，也買不到券。"); // 短的壹句：手機（整段收在「說明」裡）、矮的筆電
+  if (wide) return [rule, left, low ? short : open];
+  return h("details", { class: "dn-more" }, h("summary", null, short, h("u", null, "說明")), rule, left, w.opened > 0 ? null : open);
+}
+
+// ---------- 菜單 ----------
+const fxChip = x => h("span", { class: "dn-chip" }, h("i", { class: "dn-ico " + (x.startsWith("理智") ? "san" : "mood"), "aria-hidden": "true" }), markText(x));
+function card(it, S, w) {
+  const lack = w.chips < it.price, locked = it.ticket && !(w.opened > 0), off = lack || locked;
+  const b = btn(lack ? "籌碼不夠" : locked ? "先開大禮包" : "買", () => { if (isPricey(it) ? twice.press() : (disarm(), true)) buy(it); }, "primary small dn-buy", { disabled: off || S.busy ? true : null, "aria-label": off ? null : `買${it.name}` });
+  const twice = armTwice(b, { ms: 3000, on: e => { e.textContent = "確定買？"; e.classList.add("dn-sure"); e.setAttribute("aria-label", `確定買${it.name}？${casNum(it.price)} 籌碼`); }, off: e => { e.textContent = "買"; e.classList.remove("dn-sure"); e.setAttribute("aria-label", `買${it.name}`); } });
+  return h("li", { class: "dn-card" + (off ? " dn-off" : ""), "data-food": it.id },
+    h("img", { class: "dn-pic", src: `/diner/m-${it.id}.webp`, alt: "", loading: "lazy" }),
+    h("b", { class: "dn-name" }, it.name),
+    h("span", { class: "dn-fx" }, it.ticket ? h("span", { class: "dn-chip" }, h("i", { class: "dn-ico ticket", "aria-hidden": "true" }), "壹定拿到") : casFoodWords(it).map(fxChip)),
+    it.ticket ? null : h("details", { class: "dn-odds" }, h("summary", null, h("i", { class: "dn-ico ticket", "aria-hidden": "true" }), "有機會抽到券"), h("span", null, `${it.odds}% 機率抽到大禮包券`)),
+    h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), casNum(it.price)), b);
+}
+async function buy(it) {
+  const S = casinoState(), key = document.activeElement && document.activeElement.matches(".dn-buy:focus-visible");
+  if (!S || S.busy) return;
+  let done; const ok = new Promise(r => { done = r; }), show = T && T.ctl ? T.ctl.pay(it.id, it.price, ok) : null; // 按下去卡就過去；伺服器說好了才亮綠燈
+  await casinoAct("buy", { item: it.n }, async r => {
+    done(true);
+    snd("coin");
+    if (it.icon === "cup") { sndFile("pouring", 0.45); setTimeout(() => sndFile("bubbles", 0.22), 2600); } // 飲料：倒水聲，倒完再冒壹點泡（11-16 翊文，Pixabay「Pouring Water」）
+    if (show) { await Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}); if (T && T.ctl) T.ctl.skip(); } // 很慢的機器演不完：直接跳到最後的樣子，不要牌子寫買到了、檯面還在感應
+    const skip = [casFill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), it.line];
+    S.dinerLast = it.id; S.dinerLines = (r.lines || []).filter(l => !skip.includes(l));
+    S.dinerGot = { id: it.id, fresh: true, words: [r.mood ? `心情 **+${r.mood}**` : "", r.san ? `理智 **+${r.san}**` : ""].filter(Boolean) };
+    if (r.mood) note(`心情 +${r.mood}${r.san ? `，理智 +${r.san}` : ""}`, "good");
+    else if (r.san) note(`理智 +${r.san}`, "good");
+    ADDONS.casinoCelebrate(r.ach);
+  });
+  done(false); // 沒買成：卡收回去（買成了這行沒有作用）
+  if (show) Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}).then(() => { if (T && T.ctl && !(casinoState() || {}).busy) T.ctl.skip(); }); // 收太久也直接收好
+  if (key) { const b = document.querySelector(`.dn-card[data-food="${it.id}"] .dn-buy`); if (b) b.focus({ preventScroll: true }); } // 用鍵盤買的：畫面重畫以後游標還在同壹顆
+}
+
+// ---------- 堂主的字條 ----------
+function hallNote() {
+  const d = todayStr(); let k = 0; for (const c of d) k = (k * 31 + c.charCodeAt(0)) % 9973;
+  const gl = giverTaskLine("hall", "casino"); // 今天有堂主交代的任務：字條寫那壹句（內容檔的台詞）；做完換成回話。沒有才用壹天壹句的老字條
+  const txt = gl ? gl.text : CAS_HALL_NOTES[k % CAS_HALL_NOTES.length];
+  const body = h("div", { class: "dn-note-t" }, h("p", null, txt), giverTap(h("small", null, "——堂"), "hall"), h("img", { class: "dn-cup", src: "/diner/prop-cup.webp", alt: "", title: "多留了壹杯，不說是給誰的" }));
+  const el = h("details", { class: "dn-note" }, h("summary", null, icon("scroll"), h("span", null, "堂主的字條")), body);
+  if (!phone()) el.open = true; // 電腦攤開；手機收成壹個便條，點了才展開
+  const pair = ADDONS.giverPair ? ADDONS.giverPair("餐車") : null; // 堂主和郵差／荷官在餐車串門子（11-22）
+  return pair ? h("div", null, el, pair) : el;
+}
+
+function pane() {
+  const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect);
+  return h("div", { class: "dn" }, stage(S, w),
+    phone() ? h("div", { class: "dn-info" }, words(S, w, false)) : null,
+    h("div", { class: "dn-groups" }, GROUPS.map(([title, test], i) => h("section", { class: "dn-group dn-g" + i }, h("h3", null, title), h("ul", { class: "dn-cards" }, menu.filter(test).map(it => card(it, S, w)))))),
+    wideSide() ? null : hallNote()); // 寬的放右欄（ui_casino.js 的 sideCol）
+}
+ADDONS.casinoDiner = { pane, note: hallNote, leave: dinerLeave };

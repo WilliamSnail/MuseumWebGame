@@ -17,6 +17,9 @@ async (only, extra) => {
   const MAKE = { "workshop/hat-plinth": plinth };
   const X1 = await import("/src/fx/things_chest.js"); ["gold", "silver", "copper"].forEach(k => { MAKE["gallery/chest-" + k] = () => { const o = X1.makePrize("chest-" + k); o.obj.position.set(0, 0, 0); o.still(); return o; }; }); // 寶箱展台：造型在 web/src/fx/things_chest.js
   const X2 = await import("/src/fx/things_codex.js"); X2.DECOS.forEach(id => { MAKE[id.startsWith("mood-") && X2.makeDeco(id).layers[""] ? "gallery/frame-" + id : "gallery/" + id] = () => { const o = X2.makeDeco(id); o.still(); return Object.assign(o, { obj: o.g }); }; }); // 圖鑑的裝飾：造型在 web/src/fx/things_codex.js
+  // 餐車的小圖（菜單用）：造型在 web/src/fx/things_diner.js。照東西多大自己抓遠近
+  const X3 = await import("/src/fx/things_diner.js"), small = make => () => { const g = make(), b = new T.Box3().setFromObject(g), s = b.getSize(new T.Vector3()), m = b.getCenter(new T.Vector3()), tilt = 0.32, see = Math.max(s.x, s.y * Math.cos(tilt) + s.z * Math.sin(tilt)) * 1.06; return { obj: g, layers: { "": g }, w: 192, h: 192, cam: { at: m.toArray(), from: [m.x, m.y + 16 * Math.sin(tilt), m.z + 16 * Math.cos(tilt)], see } }; };
+  X3.FOODS.forEach(id => { MAKE["diner/m-" + id] = small(() => X3.makeFood(id)); }); MAKE["diner/m-reader"] = small(() => { const r = X3.makeReader(); r.say("付好了", "", "ok"); r.lamps(4); return r.g; });
 
   if (extra) { for (const k in MAKE) delete MAKE[k]; Object.assign(MAKE, await extra(T, { mat, add, push, rect, box })); } // --page 另外給的模型：只畫那壹份
 
