@@ -21,7 +21,8 @@ import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasHoldemStyle, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
+import { npcCardBand } from "../npc/card.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
@@ -57,7 +58,7 @@ function hdNpcCap(ctx, s, nNpc, share) {
 function hdNpcBuy(ctx, n, bb, count) {
   const C = NUM.casino.npcCas, H = NUM.casino.holdem, R = npcCasRoom(ctx.house, ctx.day, n);
   if (!R.ok) return 0;
-  const used = Math.abs(npcCasFix(ctx.house, ctx.day).net), bbs = H.npcBuyBB[npcCasStyle(n)] || H.npcBuyBB.basic;
+  const used = Math.abs(npcCasFix(ctx.house, ctx.day).net), bbs = H.npcBuyBB[npcCasHoldemStyle(n)] || H.npcBuyBB.basic;
   return Math.max(0, Math.min(R.have, R.lossLeft, R.winLeft, bbs * bb, H.buyMax, Math.floor(Math.max(0, C.dayCap - used) / Math.max(1, count))));
 }
 // 錢給座位：NPC 的回已知世界，真人的進錢包。回傳有沒有成功（真人的錢包不在就不動）
@@ -400,10 +401,10 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
 
 // ---------- 邀請旅客 NPC（沿用 21 點 npcCas 的規則，決定 0080、0150 補充二） ----------
 // 現在邀得動誰：[{ id, name }]（在館裡、不在賭場、今天還有額度）。uid 有給：他剛拒絕過這位館友、30 分鐘還沒到的不列出來
-export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這桌的、拿不出 2 個大盲的濾掉
-  const poor = x => { const n = t && (ctx.npcList || []).find(p => p && p.id === x.id); return !!n && npcCasSpare(ctx.house, n) < 2 * hdBlinds(t).bb; };
+export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這桌的、今天坐不起這桌的（存款或今天的額度不到 2 個大盲）濾掉
+  const poor = x => { const n = t && (ctx.npcList || []).find(p => p && p.id === x.id); return !!n && hdNpcBuy(ctx, n, hdBlinds(t).bb, casHSeats(t).filter(hdIsNpc).length + 1) < 2 * hdBlinds(t).bb; };
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
-  return l.filter(x => !(t && t.seats["npc:" + x.id]) && !poor(x) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0));
+  return l.filter(x => !(t && t.seats["npc:" + x.id]) && !poor(x) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)).map(x => ({ ...x, w: npcCardBand(ctx.house, x.id) }));
 }
 // 旅客自己走過來問「可以坐嗎？」（決定 0241，seat_ask.js）：兩手之間、等人的時候看壹次。今天的額度坐不了這桌的不會來問，免得按了好又坐不下
 const hdHumans = t => casHSeats(t).filter(s => !hdIsNpc(s) && !s.leaving).map(s => s.uid);
@@ -442,7 +443,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
   const rnd = mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdstay|${ask}`)), until = now + (H.npcStay[0] + Math.floor(rnd() * (H.npcStay[1] - H.npcStay[0] + 1))) * 60000;
   hs.npcCas.at[npcId].until = until;
-  const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasStyle(n), host: uid, until, said: 0, recent: [] } };
+  const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasHoldemStyle(n), host: uid, until, said: 0, recent: [] } };
   t.seats[seat.uid] = seat; t.order.push(seat.uid);
   if (w) npcRelTravelerAdd(w, npcId, ctx.day, "invite", list); // 邀請被答應：旅客好感度 +1
   if (own && t.ask && t.ask.id === npcId) delete t.ask;

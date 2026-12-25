@@ -72,5 +72,5 @@ export function holdemAnswer(mode, d, me) {
   if (/^npcAsk/.test(d.act)) return Object.assign(tableMockAsk(d), { view: askView(mode, me) });
   if (ASKS[mode] && ["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(askView(mode, me)) };
   if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(hintView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode, me), { talk: 3, talk1: 1, overtalk: 2 }[mode]) };
-  return d.act === "npcWho" ? { ok: true, who: [{ id: "v-xiaoyu", name: "小雨" }], askOff: false } : null;
+  return d.act === "npcWho" ? { ok: true, who: [{ id: "v-xiaoyu", name: "小雨", w: "ok" }, { id: "v-bai", name: "白伯", w: "rich" }, { id: "c-first", name: "第一位收藏者（？）", w: "rich" }, { id: "v-qian", name: "錢姐", w: "well" }, { id: "c-crier", name: "愛哭的高中生", w: "thin" }] } : null; // 壹檢查略過：旅客的名字照名單
 }

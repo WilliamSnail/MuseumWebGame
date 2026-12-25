@@ -816,6 +816,8 @@ import { makeAmb } from "./fx_amb.js";
       tinnitus(on) { want.tinnitus = !!on; sync(); },
       dread(level) { const v = level === 'low' || level === 'edge' ? level : null; if (v === want.dread) return; const toEdge = v === 'edge' && want.dread !== 'edge'; want.dread = v; sync(); if (toEdge && unlocked && !(api.settings && api.settings.muted)) { const c = ctx(); if (c) fileOnce(c, bus.heart, 'pulse-rise', 0.5); } }, // 剛掉到 15 以下：升高音壹次
       unease(x) { const v = Math.max(0, Math.min(1, +x || 0)); if (Math.abs(v - want.unease) < 0.02 && (v > 0) === (want.unease > 0)) return; want.unease = v; sync(); },
+      // 先把幾個檔下載、解開；全部到手回 true。要照時間排的聲音（整點鐘聲）先叫這個，不然載得慢的時候幾下會一起響
+      load(ids) { try { const c = isOn('sfx') && ctx(); return c ? Promise.all(ids.map((id) => fileBuf(c, id))).then((l) => l.every(Boolean)) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } },
       file(id, g, opt) { // 播壹次音效檔（id 見 shared/game/sfx_files.js）；g 音量 0～1，預設 0.5，走 sfx 音軌。opt.duck：放的時候背景音樂（房間旋律、鋼琴、恐怖音樂）先讓開
         try {
           if (!isOn('sfx')) return;
@@ -824,7 +826,7 @@ import { makeAmb } from "./fx_amb.js";
             if (!buf || !isOn('sfx')) return;
             const s = c.createBufferSource(), v = c.createGain();
             s.buffer = buf; v.gain.value = g == null ? 0.5 : Math.max(0, Math.min(1, +g));
-            s.connect(v); v.connect(bus.sfx); s.start(); lastSfxAt = now(); if (opt && opt.duck && bus.ambDuck) { const t = c.currentTime, p = bus.ambDuck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.08, t, 0.4); p.setTargetAtTime(1, t + Math.max(1, buf.duration - 2), 1.2); }
+            s.connect(v); v.connect(bus.sfx); s.start(c.currentTime + ((opt && opt.delay) || 0)); /* delay：幾秒後才響，用音訊時鐘排，分頁被放慢也不會擠在一起 */ lastSfxAt = now(); if (opt && opt.duck && bus.ambDuck) { const t = c.currentTime, p = bus.ambDuck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.08, t, 0.4); p.setTargetAtTime(1, t + Math.max(1, buf.duration - 2), 1.2); }
           });
         } catch (e) { /* never throw */ }
       },
