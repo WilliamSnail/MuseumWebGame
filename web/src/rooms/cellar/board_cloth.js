@@ -9,7 +9,7 @@ const NEAR = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
 // 布面：淡淡的皺褶，四邊接得起來
 const topCanvas = () => canvasOf(256, 256, g => {
-  g.fillStyle = "#e9e5da"; g.fillRect(0, 0, 256, 256); g.lineCap = "round";
+  g.fillStyle = "#d8d4c8"; g.fillRect(0, 0, 256, 256); g.lineCap = "round";
   const fold = (x, y, dx, dy, w, c) => { for (const i of [-256, 0, 256]) for (const j of [-256, 0, 256]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x + i, y + j); g.quadraticCurveTo(x + i + dx / 2 - dy / 5, y + j + dy / 2 + dx / 5, x + i + dx, y + j + dy); g.stroke(); } };
   [[20, 30, 90, 50], [150, 10, 60, 80], [60, 150, 100, -30], [180, 130, 50, 70], [30, 220, 70, 20], [200, 220, 80, -60]].forEach(([x, y, dx, dy]) => { fold(x, y, dx, dy, 16, "rgba(130,122,140,.20)"); fold(x, y + 9, dx, dy, 7, "rgba(255,255,250,.75)"); });
 });

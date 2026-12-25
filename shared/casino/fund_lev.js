@@ -131,6 +131,8 @@ export function casFundLvCancel(w, uid, no) {
 
 // ---------- 結算 ----------
 const flPnl = (p, nav) => Math.round((p.side === "long" ? nav - p.entry : p.entry - nav) * p.units);
+// 做高、放空壹筆現在值多少（nav：casCopyLvPx；沒有價就只算保證金）。持有人和經理人看到的是同壹個算法
+export const casFundLvValue = (p, nav) => Math.max(0, p.margin + (nav > 0 ? flPnl(p, nav) : 0));
 function flSettle(w, house, h, p, nav, why, day, t) {
   const T = CAS_FUND, S = casLevFix(w, day), name = casFundShort(h.nick);
   h.pos = h.pos.filter(x => x !== p);
@@ -248,7 +250,7 @@ export function casFundLvView(w) {
   return Object.entries(M).map(([uid, h]) => {
     const nav = h.nav || 0;
     return { uid, nick: h.nick, short: casFundShort(h.nick), nav: Math.round(nav * 1e6) / 1e4,
-      pos: h.pos.map(p => ({ no: p.no, side: p.side, lev: p.lev, margin: p.margin, entry: Math.round(p.entry * 1e6) / 1e4, value: Math.max(0, p.margin + (nav > 0 ? flPnl(p, nav) : 0)), pnl: nav > 0 ? flPnl(p, nav) : 0, liqNav: Math.round((p.entry + (p.side === "long" ? -1 : 1) * (p.margin - p.im * flForce()) / p.units) * 1e6) / 1e4, closing: flClosing(h, p.no) })),
+      pos: h.pos.map(p => ({ no: p.no, side: p.side, lev: p.lev, margin: p.margin, entry: Math.round(p.entry * 1e6) / 1e4, value: casFundLvValue(p, nav), pnl: nav > 0 ? flPnl(p, nav) : 0, liqNav: Math.round((p.entry + (p.side === "long" ? -1 : 1) * (p.margin - p.im * flForce()) / p.units) * 1e6) / 1e4, closing: flClosing(h, p.no) })),
       pend: h.q.map(o => ({ no: o.no, k: o.k, side: o.side, lev: o.lev, margin: o.margin, pid: o.pid, t: o.t, wait: o.wait.slice(), auto: o.auto })) };
   });
 }

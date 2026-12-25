@@ -43,7 +43,7 @@ export function makeLever() { // 放在矮柱子上面，左右扳
   const red = k.mat("red"), rim = arm.children[0].children[0].material, lit = new Color(HOT), off = new Color("#5a4526"); // 扳到底以後把手和外框變暗：用過了
   k.g.userData.m = { set(v) { arm.rotation.z = 0.72 - 1.44 * v; const d = Math.max(0, Math.min(1, (v - 0.7) / 0.3)); red.color.setScalar(1 - 0.6 * d); red.emissiveIntensity = 0.26 * (1 - 0.7 * d); rim.color.lerpColors(lit, off, d); } }; k.g.userData.m.set(0); return k.g;
 }
-export function makeHang(high = 1.42) { // 2×2 的大空畫框，平平地吊在上面。原點在四格的正中間
+export function makeHang(high = 0.72) { // 2×2 的大空畫框，平平地吊在上面。原點在四格的正中間。吊高了，畫面上會往上偏壹整排，套住影子後面那格的牠，看起來像在框裡（好不好玩審查 12-25，原本 1.42）
   const k = kit(HOT, 0.02), f = new Group(), W = 1.92, B = 0.25, rope = new MeshLambertMaterial({ color: "#d8b67c", emissive: "#6b5028" }), ropes = new Group(); k.g.add(f, ropes);
   const bar = (w, h, d, m, off, y, edge) => [-1, 1].forEach(q => { k.box([w, h, d], m, [0, y, q * off], f, edge); const v = k.box([w - d * 2, h, d], m, [q * off, y, 0], f, edge); v.rotation.y = Math.PI / 2; }); // 壹圈四條
   bar(W, 0.12, B, "ebony", (W - B) / 2, 0, 0.02); bar(W - 0.07, 0.08, 0.1, "gilt", (W - 0.17) / 2, 0.075, 0); bar(W - 0.33, 0.045, 0.05, "brass", (W - 0.38) / 2, 0.07, 0); // 深木的底、金的凸條、裡面壹條細銅

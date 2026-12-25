@@ -10,6 +10,12 @@ const lead = (uid, nick, o) => Object.assign({ uid, nick, eq: 5200000, ret30: 0.
 let mySay = { text: "", at: 0, n: 0, log: [] }; // 假的「經理人的話」（照 shared/casino/say.js 的形狀）：op say 寫進這裡，重新整理就沒了
 export function copyMock(FIX, mode, nope, d) {
   if (d.op === "say") { const t = String(d.text || "").replace(/\s+/g, " ").trim(); if (Array.from(t).length > 40) return Object.assign({}, nope, { ok: false, reason: "最多 40 個字。" }); const at = Date.now(); mySay = { text: t, at, n: mySay.n + 1, log: mySay.log.concat([{ at, len: Array.from(t).length }]).slice(-10) }; d = Object.assign({}, d, { op: "lead" }); }
+  if (d.op === "holders") { const none = mode === "none" || mode === "alone", many = mode === "many"; // ?mock&copy=alone 沒人買、many 很多人
+    const rows = none ? [] : [{ nick: "名字很長很長的那壹位館友", kind: "member", value: 1354815, since: "2026-11-12" }, { nick: "阿福", kind: "member", value: 903210, since: "2026-11-20" }, { nick: "小雨", kind: "member", value: 609500, since: "2026-12-03" }, { nick: "老K", kind: "npc", value: 8000, since: "2026-12-24" }];
+    if (mode === "long" && rows.length) rows[0].nick = "這位館友的暱稱長到二十四個字才放得下喔真的很長很長"; // ?mock&copy=long
+    if (many) for (let i = 0; i < 12; i++) rows.push({ nick: "館友" + i, kind: "member", value: 5000 - i, since: "2026-12-24" });
+    const total = 5419260, sum = rows.reduce((a, x) => a + x.value, 0);
+    return { ok: true, holders: { total, own: total - sum, other: 0, rows, lv: none ? [] : [{ nick: "阿福", kind: "member", side: "long", lev: 3, value: 498500 }, { nick: "阿離", kind: "member", side: "short", lev: 2, value: 100000 }] } }; }
   if (d.op !== "list" && d.op !== "lead") return nope; // lead：銀行切到帶單帳戶時拿畫面
   const hallRes = JSON.parse(JSON.stringify(FIX.responses["casino:bankHall"])), S = JSON.parse(JSON.stringify(hallRes.bankHall.stocks));
   const gone = mode === "lvonly", none = mode === "none" || gone; // lvonly：什麼都沒有，只剩壹筆做高，而且對方已經關掉基金
