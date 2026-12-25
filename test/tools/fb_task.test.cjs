@@ -64,7 +64,13 @@ T("多印的幾樣：外匯照最後匯率成交、拍賣收過幾場、拚經�
   assert.strictEqual(houseSizeCheck("x".repeat(500 * 1024).replace(/.*/, '{"a":1}'), full).bad, null);
   assert.ok(/超過八成/.test(houseSizeCheck(JSON.stringify({ a: "x".repeat(900000) }), full).bad), "現在超過八成要通報");
   const big = Object.fromEntries(Array.from({ length: 48 }, (_, i) => ["s" + i, Array(1435).fill(1234.56)])), peak = houseSizeCheck(JSON.stringify({ stk: { us: { ser: dayOf(60), past: { d1: big } } } }), full);
-  assert.ok(/估計高峰.*超過八成/.test(peak.bad), peak.lines.join("／"));
+  assert.ok(/估計高峰.*超過 95%/.test(peak.bad), peak.lines.join("／"));
+  // 高峰在八成和 95% 之間：還沒打包的不通報，打包的要通報
+  const mid = k => Object.fromEntries(Array.from({ length: k }, (_, i) => ["s" + i, Array(1435).fill(1234.56)])), fatMid = houseSizeCheck(JSON.stringify({ stk: { us: { ser: dayOf(60), past: { d1: mid(40) } } } }), full);
+  const zMid = k => JSON.stringify({ d: "d", v: Object.fromEntries(Array.from({ length: k }, (_, i) => ["s" + i, Array(1435).fill("5").join(",")])) }), packedMid = houseSizeCheck(JSON.stringify({ stk: { us: { serZ: zMid(158) } } }), full);
+  const pctOf = r => +/上限的 ([\d.]+)%/.exec(r.lines[1])[1];
+  for (const r of [fatMid, packedMid]) assert.ok(pctOf(r) > 80 && pctOf(r) < 95, "高峰要落在八成和 95% 之間：" + r.lines[1]);
+  assert.strictEqual(fatMid.bad, null); assert.ok(/估計高峰.*超過八成/.test(packedMid.bad), packedMid.lines.join("／"));
   // 打包存的莊家：估計高峰照打包後的大小，不能等於現在的大小
   const zDay = n => Object.fromEntries(Array.from({ length: 20 }, (_, i) => ["s" + i, Array(n).fill("5").join(",")])), zip = (n, past) => JSON.stringify({ stk: { us: { serZ: JSON.stringify({ d: "d", v: zDay(n) }), pastZ: JSON.stringify({ d: "d", v: { d1: zDay(past) } }) } } });
   const zFull = Buffer.byteLength(zip(1435, 1435)), zPeak = +/估計高峰 ([\d.]+) KB/.exec(houseSizeCheck(zip(60, 1435), full).lines[1])[1] * 1024;

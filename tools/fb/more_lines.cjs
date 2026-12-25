@@ -73,8 +73,9 @@ function econCardLines(h) {
 }
 // 每天對帳用：莊家文件（casinoHouse/main）多大了。上限 1 MiB，滿了賭場、銀行都存不進去（決定 0251）。只印大小
 // 對帳的時間不是最大的時候（今天的每分鐘價才放了一小段），所以另外估一個高峰：台股、美股今天的 ser 和前幾天的 past 都當成一整天。
-// 通報：現在超過八成，或估計高峰超過八成。打包存的（serZ、pastZ）也讀得懂：分鐘數照逗號數，大小照打包後的算
-const HOUSE_LIMIT = 1048576, HOUSE_WARN = 0.8;
+// 通報：現在超過八成，或估計高峰超過門檻。打包存的（serZ、pastZ）也讀得懂：分鐘數照逗號數，大小照打包後的算。
+// 高峰門檻：莊家裡已經打包（有 serZ）是八成；還沒打包的估計高峰本來就常超過八成，照舊 95%
+const HOUSE_LIMIT = 1048576, HOUSE_WARN = 0.8, HOUSE_PEAK_FAT = 0.95;
 // full：一整天幾分鐘 { tw, us }
 function housePeakBytes(raw, full) {
   const B = o => Buffer.byteLength(JSON.stringify(o), "utf8"), stk = box(box(JSON.parse(raw || "{}")).stk);
@@ -96,7 +97,9 @@ function housePeakBytes(raw, full) {
 function houseSizeCheck(raw, full) {
   const now = Buffer.byteLength(raw || "", "utf8"), peak = housePeakBytes(raw, full), pct = n => (n / HOUSE_LIMIT * 100).toFixed(1) + "%", kb = n => (n / 1024).toFixed(1) + " KB";
   const lines = [`莊家文件 ${kb(now)}（上限的 ${pct(now)}）`, `估計高峰 ${kb(peak)}（上限的 ${pct(peak)}）`];
-  const bad = now / HOUSE_LIMIT > HOUSE_WARN ? `${lines[0]}，超過八成` : peak / HOUSE_LIMIT > HOUSE_WARN ? `${lines[1]}，超過八成` : null;
+  const stk = box(box(JSON.parse(raw || "{}")).stk), packed = ["tw", "us"].some(mk => typeof box(stk[mk]).serZ === "string");
+  const top = packed ? HOUSE_WARN : HOUSE_PEAK_FAT;
+  const bad = now / HOUSE_LIMIT > HOUSE_WARN ? `${lines[0]}，超過八成` : peak / HOUSE_LIMIT > top ? `${lines[1]}，超過${packed ? "八成" : " 95%"}` : null;
   return { lines, bad };
 }
 module.exports = { houseSizeCheck, chunk, quietLines, auctionLines, econCardLines, topupLines };
