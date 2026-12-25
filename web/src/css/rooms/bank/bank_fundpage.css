@@ -138,7 +138,7 @@
 
 /* 誰買了我的基金（經理人自己看）：美術統籌的草稿。電腦壹人壹行，手機壹人兩層；長暱稱折兩行，不切掉 */
 .bank-fg-two.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bank-fg-two .who b { color: #F3DFA6; }
-.bank-fh { display: grid; min-width: 0; }
+.bank-fh { display: grid; min-width: 0; container-type: inline-size; } /* 卡片窄（手機、820～1024）就壹人兩層，看名單自己的寬度 */
 .bank-fh-cols, .bank-fh li { display: grid; grid-template-columns: minmax(0, 1fr) 84px 92px 104px; align-items: center; gap: 0 12px; }
 .bank-fh-cols { padding: 0 8px 2px; font-size: var(--type-small, .75rem); color: #B9C4D8; }
 .bank-fh-cols > :nth-child(n + 2), .bank-fh .v, .bank-fh .d { text-align: right; }
@@ -161,8 +161,10 @@
 .bank-fh .lv .t { padding: 0 8px; border: 1px solid currentColor; border-radius: 4px; font-size: var(--type-small, .75rem); font-weight: 700; line-height: 1.6; white-space: nowrap; } .bank-fh .t.long { color: #F3DFA6; } .bank-fh .t.short { color: #A9D3FF; }
 .bank-fh p { margin: 8px 0 0; font-size: var(--type-small, .75rem); line-height: 1.6; color: #B9C4D8; }
 @media (max-width: 760px) {
+  .bank-fg-desk.own .bank-fg-tabs.more { gap: 6px; justify-content: space-between; } .bank-fg-desk.own .bank-fg-tabs.more button { padding-inline: 0; white-space: nowrap; }
+}
+@container (max-width: 459px) {
   .bank-fh-cols { display: none; }
-  .bank-fg-desk.own .bank-fg-tabs.more { gap: 12px; justify-content: space-between; }
   .bank-fh li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; min-height: 44px; line-height: 1.4; }
   .bank-fh .n { grid-area: 1 / 1; } .bank-fh .d { grid-area: 2 / 1; text-align: left; } .bank-fh .v { grid-area: 1 / 2; } .bank-fh .p { grid-area: 2 / 2; grid-template-columns: 56px auto; font-size: var(--type-small, .75rem); } .bank-fh .p .of { display: inline; }
   .bank-fh li.sum .p { display: none; } .bank-fh li.sum .d { display: none; }

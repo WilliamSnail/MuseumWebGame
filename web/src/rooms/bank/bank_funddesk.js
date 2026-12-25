@@ -184,7 +184,7 @@ function ownDesk(c, it) {
   holdersLoad();
   const who = R.holders ? R.holders.rows.length : null; // 人數用名單自己的列數：公開的「人持有」含還在排隊的人，兩個數字壹比就猜得到誰在排隊
   const toWho = () => { UI.fundMoreMine = "who"; stay(); const el = document.querySelector(".bank-fg-desk.own .bank-fg-more"); if (el) el.scrollIntoView({ block: "start" }); };
-  const more = tabbed([["who", "誰買了", who || null], ["mix", "持股比例"], ["tl", "最近買賣"], ["view", isWide() ? "館友看到的樣子" : "館友看到的"]], "fundMoreMine", "more", "看什麼", k => (k === "who" ? holderPage(c, L) : k === "tl" ? tradeList(x) : k === "view" ? [profileBox(x, cfg), sayLine(x), mixBars(x), h("p", { class: "bank-fg-hint" }, "館友看得到淨值線、持股比例、最近的買賣；看不到股數和你別的錢。")]
+  const more = tabbed([["who", "誰買了", who || null], ["mix", "持股比例"], ["tl", "最近買賣"], ["view", "館友看到的樣子"]], "fundMoreMine", "more", "看什麼", k => (k === "who" ? holderPage(c, L) : k === "tl" ? tradeList(x) : k === "view" ? [profileBox(x, cfg), sayLine(x), mixBars(x), h("p", { class: "bank-fg-hint" }, "館友看得到淨值線、持股比例、最近的買賣；看不到股數和你別的錢。")]
     : [L.hold.length || L.lev.length ? [holdList(L.hold), levList(L.lev)] : null, h("p", { class: "bank-fg-hint" }, L.hold.length || L.lev.length ? `現金 ${fmt(L.chips)}（${Math.round(x.cash * 100)}%）` : "基金裡還沒有股票，全是現金。")]));
   return [head(c, it, `${L.name || "我管的基金"}${who == null ? "" : `・${fmt(who)} 人持有`}`), chart(it, x),
     stats(cell("基金帳戶值", fit(eq)), cell("我自己的", fit(it.value)), cell("可用現金", fit(L.chips)), cell("收到績效費", fit(R.copy.earn))),
