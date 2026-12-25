@@ -77,7 +77,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
   npcs.forEach((n, i) => {
     const id = isObj(n) && typeof n.id === "string" ? n.id : "", w = `content/npc/${isObj(n) && n.__file || "第 " + (i + 1) + " 筆"}`;
     if (!isObj(n)) { E(w, "要是物件"); return; }
-    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
+    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "food", "auction", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
     if (n.bond != null) { // 旅客好感度的文字（11-22）：稱號、送禮喜好和反應；格式照交代人（content/givers）
       const b = n.bond, bw = w + ".bond", BAD = /[A-Za-z0-9]|贏|輸|賺|賠|籌碼|掏錢/, CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"], RAR = ["普通", "稀有", "超稀有", "傳說級稀有", "不可名狀"];
       if (!isObj(b)) E(bw, "要是物件");
@@ -161,7 +161,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     // 賭場打法和台詞（旅客、委託人才有；劇情角色不放）
     if (n.casino !== undefined) {
       const cw = w + ".casino", c = n.casino, CATS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave"];
-      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno"]); // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
+      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno"], G.NPC_LIVE_KINDS); // NPC_LIVE_KINDS：打牌當中、注意到你（決定 0255），1 句就可以 // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
       const said = (w, s) => text(w, typeof s === "string" ? s.split("{牌}").join("同花順") : s, G.HD_SAY_LEN); // 泡泡放得下的長度
       if (trace) E(cw, "劇情角色不去賭場，不要寫 casino");
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
@@ -177,7 +177,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
             const a = c.lines[k];
             // 三位常客最常說的贏、輸、喝采寫到六句（翊文 12-25：「對話沒有很多」）
             const most = ["v-jie", "v-wei", "v-bin"].includes(n.id) && ["win", "lose", "cheer"].includes(k) ? 6 : 4;
-            if (!Array.isArray(a) || a.length < 2 || a.length > most) { E(`${cw}.lines.${k}`, `要是 2～${most} 句的陣列`); return; }
+            if (!Array.isArray(a) || a.length < (G.NPC_LIVE_KINDS.includes(k) ? 1 : 2) || a.length > most) { E(`${cw}.lines.${k}`, `要是 2～${most} 句的陣列`); return; }
             a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${cw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); else if (MORE.includes(k)) { said(`${cw}.lines.${k}[${i}]`, s); if (k === "call" && /跟|過牌/.test(s)) E(`${cw}.lines.call[${i}]`, "跟牌、過牌都會說這句，不能寫「跟」「過牌」"); if (/^ask/.test(k) && [...s].length > 10) E(`${cw}.lines.${k}[${i}]`, "最多 10 個字：手機的小卡壹行只放得下這麼多，多壹行會蓋到公共牌"); } });
           });
         }
@@ -211,6 +211,13 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
           });
         }
       }
+    }
+    // 餐車、拍賣自己的話（決定 0254 第 3 項）：沒寫的照舊
+    for (const [k, keys] of [["food", ["hi", "buy"]], ["auction", ["counter"]]]) {
+      if (n[k] === undefined) continue;
+      const L = isObj(n[k]) && isObj(n[k].lines) ? n[k].lines : null;
+      if (trace || !L || Object.keys(n[k]).length > 1 || Object.keys(L).some(x => !keys.includes(x))) { E(`${w}.${k}`, `要是 { lines: { ${keys.join("、")} } }，劇情角色不寫`); continue; }
+      keys.forEach(x => { const a = L[x]; if (!Array.isArray(a) || !a.length || a.length > 4) E(`${w}.${k}.lines.${x}`, "要是 1～4 句的陣列"); else a.forEach((s, i) => text(`${w}.${k}.lines.${x}[${i}]`, s, 30)); });
     }
     if (!trace && n.casino === undefined) E(w, "旅客、委託人要有 casino（賭場打法和台詞）");
 

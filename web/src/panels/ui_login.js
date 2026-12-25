@@ -130,6 +130,7 @@ async function enterAccount(me) {
 let outWarned = {}; // 對哪個帳號、什麼時候說過「還沒存好」：半分鐘內再按壹次就真的登出
 export async function logout() {
   const who = NET.me && NET.me.id, again = outWarned.who === who && Date.now() - outWarned.at <= 30000; // 每次都先等存檔；沒存好、而且同一個帳號剛提醒過，才放行
+  if (NET.unsaved) note("正在存……", "", 2000);
   if (await NET.saved()) outWarned = {}; else if (!again) { outWarned = { who, at: Date.now() }; note("剛剛玩的還沒存好。現在登出，那一段會不見；真的要登出，再按壹次。", "bad", 7000); return; }
   await NET.logout(); // 會送 logout 事件 → 下面接著做
 }

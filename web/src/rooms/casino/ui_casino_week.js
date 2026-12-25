@@ -8,6 +8,7 @@
 import { NUM } from "../../../../shared/core/config.js";
 import { casWkBase, casWkCondText, casWkProgress, casWkVisible } from "../../../../shared/casino/week.js";
 import { NET } from "../../core/net_firebase.js";
+import { needSaved } from "../../core/save_wait.js";
 import { PANELS } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 
 // 伺服器最後給的進度（casWkView 的樣子）。at 是拿到的時間（performance.now）
@@ -40,8 +41,12 @@ export function wkNextText(def, view, today) {
 }
 
 // 領集滿的週章（伺服器寫存檔，只領一次；這週，或以前集滿了還沒領的週）。成功回傳伺服器的回答，沒成功回傳 null
+let claiming = false; // 等存檔的時候連點不叫第二次
 export async function claimWeek(label) {
+  if (claiming) return null;
+  claiming = true;
   try {
+    await needSaved(NET); // 伺服器會寫存檔：先存好
     const r = await NET.call("casino", { act: "wkclaim", week: label });
     if (!r || !r.ok) { snd("error"); note((r && r.reason) || "沒辦法。", "bad"); return null; }
     setWkView(r.wk);
@@ -49,6 +54,7 @@ export async function claimWeek(label) {
     note(`領到了：週章 ${r.claimed.stamps} 枚。集滿的小故事放在圖書館書架的「每週劇情」。`, "good");
     return r;
   } catch (e) { snd("error"); note((e && e.message) || "沒辦法。", "bad"); return null; }
+  finally { claiming = false; }
 }
 
 // ---------- 一件收藏品 ----------
