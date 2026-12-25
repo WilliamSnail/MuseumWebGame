@@ -19,7 +19,8 @@ import { NPC_ROSTER } from "../../../../shared/npc/roster.js";
 import { statView } from "../../../../shared/world/stat_view.js";
 import { setCellarSnd } from "../../core/ui_core.js";
 import { h, snd, sndFile } from "../../core/ui_dom.js";
-import { npcShort } from "../../panels/npc_bust.js";
+import { npcBust, npcShort } from "../../panels/npc_bust.js";
+import { bdGuestOf } from "./board_guest.js";
 import { makeArt } from "./board_art.js";
 import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
@@ -152,7 +153,7 @@ export async function openCrateBoard(host, o) {
   }
   // 滑鼠移過去：寫這是什麼、能做什麼（翊文 12-24）。手機沒有滑鼠：點走不到的東西，下面那行會寫同壹句（tap）
   let mouse = null;
-  const mateAt = (px, py) => { const q = view.pick(px, py), u = q && q.cell && !q.near && s.units.find(v => v.kind === "pepe" && v.side === "us" && !v.gone && v.x === q.cell.x && v.y === q.cell.y); return u ? { mate: u } : null; };
+  const mateAt = (px, py) => { const q = view.pick(px, py), u = q && q.cell && !q.near && s.units.find(v => (v.kind === "pepe" || bdGuestOf(v)) && v.side === "us" && !v.gone && v.x === q.cell.x && v.y === q.cell.y); return u ? { mate: u } : null; };
   // 這座書架推得倒的每壹邊，壹次只看壹邊（四邊壹起畫，要站的格子和會倒到的疊在壹起，看不出站哪）。壓得到牠的排前面，再來是連著倒的
   const waysOf = lev => { const at = w => (w.cells.find(c => bdFoes(s).some(f => !f.quiet && f.x === c[0] && f.y === c[1])) || [0, 0, -1])[2] * 10 + w.cells[w.cells.length - 1][2]; return bdShelfWays(s, s.machine.at.findIndex(q => bdLeverId(q) === bdLeverId(lev))).sort((a, b) => at(b) - at(a)); };
   // 推下去會怎樣，壹句話：會壓到蹲下、壓到自己人、連著倒、單獨推的好處和壞處、壓不到
@@ -169,7 +170,7 @@ export async function openCrateBoard(host, o) {
   const shadeAt = (px, py) => { const q = machOn() ? view.pick(px, py) : null; if (q && q.cell && !q.near && !q.unit && fallAt(q.cell)) return { fall: true }; return q && q.cell && !q.near && !q.unit && machIn(s.machine, q.cell.x, q.cell.y) ? { shade: true } : null; };
   const about = q => { const W = X.what; if (q.lever && isShelf()) return machOn() ? bdMachTip("shelf") : [W.shelf[0], W.calmShelf]; if (q.lever) return s.machine.used ? [W.lever[0], W.pulled] : machOn() ? bdMachTip("lever", bdMachHit(s)).map((t, i) => t + (i && net ? W.leverNet : "")) : [W.lever[0], W.calm]; if (q.fall) return bdMachTip("fall"); if (q.shade) return bdMachTip(s.machine.armed ? "armed" : "machine", bdMachHit(s)); if (q.mate) return [nameOf(q.mate), q.mate.lent ? fill(X.lend.owner, { nick: pal ? pal.nick : "" }) : q.mate.owner === ME ? W.mine : ""]; if (q.foe) return [q.foe.name || "牠", q.foe.quiet ? X.ui.quiet : q.foe.minion ? X.ui.minionGo : X.ui.foeGo]; if (q.lamp) return [W.lampName[q.lamp], fill(W.lamp, { n: NUM.cellarBoard.lampLight })]; if (q.decor) return W.decor[q.decor] ? [W.decor[q.decor], q.at && bdFrameOn(s, q.decor, ...q.at) ? W.frame : W.only] : null; const t = q.thing, use = t.take && s.ways.some(w => w.kind === "find" && !w.shut && w.need === t.id) && !s.settled; return [t.name, q.by ? (use ? useSay(t, q.by) : fill(W.hold, { t: nameOf(bdGet(s, q.by)) })) : use ? useSay(t) : s.goalAt === t.id && s.mode === "turn" ? "" : s.mode === "walk" ? W.go : W.see]; };
   function hover() {
-    const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) || mateAt(...mouse) || shadeAt(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(h("b", null, a[0]), a[1] ? h("span", null, a[1]) : null);
+    const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) || mateAt(...mouse) || shadeAt(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(...(bdGuestOf(q.mate) ? [npcBust(bdGuestOf(q.mate), a[0], "crate-ring crate-tipf")] : []), h("b", null, a[0]), a[1] ? h("span", null, a[1]) : null);
     const r = $.stage.getBoundingClientRect(), w = $.tip.offsetWidth / 2 + 4, hh = $.tip.offsetHeight, y = mouse[1] - r.top; $.tip.style.left = Math.max(w, Math.min(r.width - w, mouse[0] - r.left)) + "px"; $.tip.style.top = (y - hh - 14 < 4 ? y + 24 : y - hh - 14) + "px"; // 上面放不下就放在滑鼠下面
   }
   const onMove = e => { if (e.pointerType !== "mouse" || (spin && spin.on)) return; const was = mouse; mouse = [e.clientX, e.clientY]; if (!was || was[0] !== mouse[0] || was[1] !== mouse[1]) hover(); }, offMove = () => { mouse = null; hover(); };
@@ -254,7 +255,7 @@ export async function openCrateBoard(host, o) {
   function mateChip(x) {
     const p = s.players.find(q => q.id === x.id), l = bdUs(s).filter(u => u.owner === x.id), n = l.filter(u => !u.down && !u.acted).length, down = l.some(u => u.down), sv = x.npc && p ? statView("npcSan", null, p.san) : null, low = sv && sv.band !== "steady" ? sv : null; // 旅客的理智只寫分級（決定 0096），穩定就不寫
     const st = !p || p.away || !l.length ? X.ui.gone : low ? low.label : s.mode !== "turn" ? (x.npc ? (crowd.length > 3 ? X.ui.along2 : X.ui.along) : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(crowd.length > 3 ? X.ui.rest2 : X.ui.rest, { n });
-    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : low && p.san < NUM.cellarBoard.party.sayLow ? " low" : ""), style: { "--who": x.tint } }, h("b", null, tight(x)), h("small", null, st), l.length ? hpMini(l) : null);
+    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : low && p.san < NUM.cellarBoard.party.sayLow ? " low" : ""), style: { "--who": x.tint } }, p && p.npc ? npcBust(p.npc, x.name, "crate-ring crate-matef") : null, h("b", null, tight(x)), h("small", null, st), l.length ? hpMini(l) : null);
   }
   const noteOf = (u, x) => {
     const N = X.note, t = x.to ? bdGet(s, x.to) : null; if (x.info) return { say: TRAIT(u) }; if (!x.ok) return { say: x.why };
