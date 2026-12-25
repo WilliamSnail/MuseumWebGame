@@ -5,20 +5,20 @@
 // ================================================================
 import { h } from "../../core/ui_dom.js";
 
-const CHIP = { // top 上面、side 側面、mark 邊紋、line 外框
-  me: { top: "#FFF6DA", side: "#EBCF86", mark: "#A86F14", line: "#4A3208" },
-  them: { top: "#3B5488", side: "#22345A", mark: "#F1E3B8", line: "#080E1E" },
+const CHIP = { // top 上面、side 側面、mark 邊塊、line 外框和中間那條線
+  me: { top: "#E9BC4E", side: "#C8922A", mark: "#FFF6DA", line: "#4A3208" },
+  them: { top: "#3B5488", side: "#22345A", mark: "#E8ECF6", line: "#080E1E" },
 };
 const shade = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="2.8" fill="#000" opacity=".32"/>`;
-// 壹疊籌碼：x 左邊、b 底、n 幾片、w 寬。每片有厚度和邊紋，最上面那片看得到面
+// 壹疊籌碼：x 左邊、b 底、n 幾片、w 寬。每片兩塊白邊（上下片錯開）、中間壹條深線，最上面那片看得到面
 function stack(x, b, n, who, w = 17) {
   const c = CHIP[who], H = 6.6, ry = 2.6, r = w / 2;
   let out = shade(x + r, b + 1.4, r + 1.6);
   for (let i = 0; i < n; i++) {
-    const y = b - H * (i + 1) - 1;
+    const y = b - H * (i + 1) - 1, at = i % 2 ? [.34, .76] : [.14, .56]; // 兩塊白邊的位置，單雙片錯開
     out += `<path d="M${x} ${y}v${H}a${r} ${ry} 0 0 0 ${w} 0v-${H}z" fill="${c.side}" stroke="${c.line}" stroke-width=".8"/>`
-      + `<path d="M${x + w * .16} ${y + 2.2}v${H - .6}M${x + r} ${y + 3}v${H - .5}M${x + w * .84} ${y + 2.2}v${H - .6}" stroke="${c.mark}" stroke-width="2.3"/>`
-      + `<path d="M${x + 1.2} ${y + 2.4}v${H - 1.6}" stroke="#fff" stroke-width=".9" opacity=".45"/><path d="M${x + w - 1.6} ${y + 2.4}v${H - 1.6}" stroke="#000" stroke-width="1.6" opacity=".22"/>`;
+      + at.map(t => `<path d="M${x + w * t} ${y + 2}h2.8v${H - .4}h-2.8z" fill="${c.mark}"/>`).join("")
+      + `<path d="M${x} ${y + H / 2}a${r} ${ry} 0 0 0 ${w} 0" fill="none" stroke="${c.line}" stroke-width="1"/><path d="M${x + w - 1.6} ${y + 2.4}v${H - 1.6}" stroke="#000" stroke-width="1.6" opacity=".22"/>`;
   }
   const top = b - H * n - 1;
   return out + `<ellipse cx="${x + r}" cy="${top}" rx="${r}" ry="${ry}" fill="${c.top}" stroke="${c.line}" stroke-width=".8"/>`
