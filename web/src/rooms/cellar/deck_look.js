@@ -40,8 +40,8 @@ export function makeDeckLook({ view }) {
       return;
     }
     const run = look.moves.map(m => {
-      const g = view.pieces.get(m.id); if (!g) return null; const { pic, k } = g.userData, o = new Mesh(plane, new MeshBasicMaterial({ map: pic.material.map, color: "#d8ecff", transparent: true, depthWrite: false, depthTest: false, side: DoubleSide }));
-      o.scale.copy(pic.scale); o.rotation.x = -0.42; o.renderOrder = 18 + m.to[1]; o.userData.keepMap = true; root.add(o); faded.push([pic.material, pic.material.opacity, pic.material.alphaTest]); pic.material.opacity = 0.13; pic.material.alphaTest = 0.02; const p = view.spot(...m.from); return { o, up: k * 0.46, x: p.x - mid.x, z: p.z - mid.z };
+      const g = view.pieces.get(m.id); if (!g) return null; const { pic, k } = g.userData, o = new Mesh(plane, new MeshBasicMaterial({ map: pic.material.map, transparent: true, depthWrite: false, depthTest: false, side: DoubleSide }));
+      o.material.color.setRGB(1.75, 1.9, 2.1); /* 不吃燈光，自己調亮，帶壹點藍，跟真的人分得開 */ o.scale.copy(pic.scale); o.rotation.x = -0.42; o.renderOrder = 18 + m.to[1]; o.userData.keepMap = true; root.add(o); faded.push([pic.material, pic.material.opacity, pic.material.alphaTest]); pic.material.opacity = 0.13; pic.material.alphaTest = 0.02; const p = view.spot(...m.from); return { o, up: k * 0.46, x: p.x - mid.x, z: p.z - mid.z };
     }).filter(Boolean);
     const put = (turn, dim) => run.forEach(({ o, up, x, z }) => { const cs = Math.cos(turn * Math.PI / 2), sn = Math.sin(turn * Math.PI / 2); o.position.set(mid.x + x * cs - z * sn, mid.y + up, mid.z + x * sn + z * cs + 0.02); o.material.opacity = dim; });
     let from = null; step = t => { if (from === null) from = t; const u = ((t - from) % LOOP) / 0.9, e = Math.min(1, u); put(e * e * (3 - 2 * e), 0.9); }; put(1, 0.9); if (!look.still) view.alive.add(step);

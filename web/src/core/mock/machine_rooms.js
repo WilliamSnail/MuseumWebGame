@@ -35,10 +35,11 @@ export async function openTurn(how, go) {
   const after = bdDanger(c); b.view.sync({ lead: y.id, sel: p.id, reach: false, preview: ghost ? { danger: after } : null, state: {} }); /* 預告的時候，走得到的圈先收起來 */ const look = makeDeckLook({ view: b.view }); look.show({ at, moves, after: after.map(d => [d.x, d.y]), still: navigator.webdriver }, ghost ? "ghost" : "floor");
   const own = after.some(d => { const u = bdAt(c, d.x, d.y); return u && u.side === "foe"; }), hurt = after.some(d => { const u = bdAt(c, d.x, d.y); return u && u.side === "us"; }), hint = document.querySelector(".crate-hint"); if (hint) { hint.textContent = own ? "轉了，牠會打到自己人" : hurt ? "轉了，牠還是打得到你們" : "轉了，牠打不到你們"; hint.classList.add("teach"); }
   // 頭上的牌子：看懂了的收掉；會被自己人打到的那隻寫出來；乙是轉完以後的樣子，原本會疼的改寫沒事
-  const say = document.querySelector(".crate-say"); if (say) say.hidden = true; const near = (e, u) => { const [x, z] = b.view.at(u.x, u.y, 0.3), r = e.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - z); };
-  document.querySelectorAll(".crate-labels .knew").forEach(e => { if (own && near(e, side) < near(e, f)) e.textContent = "轉了會被打到"; else e.style.display = "none"; });
-  if (ghost && !hurt) document.querySelectorAll(".crate-labels .warn").forEach(e => { e.textContent = "沒事"; e.style.background = "#a6e36e"; e.style.color = "#14230a"; });
-  b.st.kick(); window.__turn = { moves, after, look };
+  const say = document.querySelector(".crate-say"); if (say) say.hidden = true; const box = document.querySelector(".crate-labels"), side0 = side.x + "," + side.y, fix = () => box.querySelectorAll(".knew, .warn").forEach(e => {
+    if (e.classList.contains("knew")) { if (own && e.dataset.at === side0) { if (e.textContent !== "轉了會被打到") e.textContent = "轉了會被打到"; } else e.style.display = "none"; }
+    else if (ghost && !hurt && e.dataset.at === p.x + "," + p.y && e.textContent !== "沒事") { e.textContent = "沒事"; e.style.background = "#a6e36e"; e.style.color = "#14230a"; }
+  });
+  if (box) { fix(); new MutationObserver(fix).observe(box, { childList: true }); } b.st.kick(); window.__turn = { moves, after, look };
 }
 // 掛畫間：把場上擺成要看的那壹刻，再讓畫面照著擺。位置都照 s.machine 找，底圖搬了也對
 export async function openHang(how, go) {
