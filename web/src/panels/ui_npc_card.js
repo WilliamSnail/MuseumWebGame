@@ -67,7 +67,7 @@ function cardBody(c, id) {
   }
   if (c.stocks && c.stocks.length) parts.push(row("股票",
     h("span", null, c.stocks.length > 1 ? "手上有這幾家" : "手上有這壹家"),
-    h("ul", { class: "npk-stk" }, c.stocks.map(x => h("li", null, x.name, h("i", { class: x.gain > 0 ? "up" : "down" }, x.gain > 0 ? "▲ 賺了" : x.gain < 0 ? "▼ 賠了" : "打平"))))));
+    h("ul", { class: "npk-stk" }, c.stocks.map(x => h("li", null, x.name, h("i", { class: x.gain > 0 ? "up" : x.gain < 0 ? "down" : "flat" }, x.gain > 0 ? "▲ 賺了" : x.gain < 0 ? "▼ 賠了" : "打平"))))));
   if (c.today && c.today.length) parts.push(row("今天去過", h("ol", { class: "npk-trail" }, c.today.map(t => h("li", { class: t.now ? "now" : "" }, h("span", { class: "npk-t" }, clock(t.at)), h("span", null, t.label), t.now ? h("i", null, "現在") : null)))));
   if (c.likes && c.likes.length) parts.push(row("喜歡", h("div", { class: "npk-likes" }, c.likes.map(k => h("span", { class: "npk-like k-" + k.type }, h("small", null, LIKE_KIND[k.type] || ""), k.label)))));
   if (c.story || c.arc || (c.arcDone && c.arcDone.length)) {

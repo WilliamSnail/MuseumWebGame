@@ -60,6 +60,7 @@ T("從名單拿掉的旅客：賣掉、錢回存款；旅客卡只給店名和�
   assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casNpcHoldCard(h, n.id))), [{ name: "餐車股", gain: 1 }, { name: "牌桌股", gain: 0 }, { name: "手作坊股", gain: -1 }]);
   const b0 = G.nwBal(h, n.id), t0 = total(G, h);
   G.casInAdvance(h, DAY, at(DAY, 74), "s"); G.casNpcHoldStep(h, [], DAY, at(DAY, 74), "s");
+  assert.deepStrictEqual(Array.from(G.casNpcHoldDid(h, n.id, DAY)).sort(), ["今天賣掉了手作坊股，賠了", "今天賣掉了餐車股，賺了", "今天賣掉了牌桌股，打平"].sort());
   assert.ok(!Object.keys(s.p[n.id].own).length && G.nwBal(h, n.id) > b0 && total(G, h) === t0);
 });
 T("四種打法每壹種都有自己的買賣參數", G => {
