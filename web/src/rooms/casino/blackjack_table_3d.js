@@ -177,7 +177,7 @@ function putProps() {
     const b = boxOf(el), hi = Math.min(9, b.h * 0.16), top = LEDGE + hi, p = at(b.cx, b.cy, top), w = b.w * near(p), h = b.h * near(p) / COS, key = new Group(), dim = el.disabled, kind = el.matches(".ghost, .yield-off .btn") ? "#3a241a" : (KEY_COLORS.find(([re]) => re.test(el.textContent)) || [0, "#1f8a52"])[1];
     const plate = (cut, deep, bev, m, z) => { const x = new Mesh(keyShape(w - cut * 2, h - cut * 2, Math.min(h / 2, 12) - cut * 0.6, deep, bev), m); x.position.z = z; x.castShadow = x.receiveShadow = true; key.add(x); };
     plate(2, hi - 2, 2, mat("brass", { rough: 0.34, color: dim ? "#8a7448" : undefined, repeat: [1 / 60, 1 / 60] }), LEDGE); plate(6, 1, 1.6, mat("enamel", { rough: 0.62, color: dim ? "#4a4a44" : kind, repeat: [1 / 200, 1 / 200] }), top - 1.5);
-    if (b.w > 110) { const line = pill(w - 20, h - 20, 7); line.holes.push(pill(w - 23, h - 23, 6)); const thin = new Mesh(new ShapeGeometry(line, 10), gold()); thin.position.z = top + 1.4; key.add(thin); } // 小顆的不畫，會壓到字
+    if (b.w > 110 && !(innerWidth <= 760 && el.closest(".hd-felt"))) { const line = pill(w - 20, h - 20, 7); line.holes.push(pill(w - 23, h - 23, 6)); const thin = new Mesh(new ShapeGeometry(line, 10), gold()); thin.position.z = top + 1.4; key.add(thin); } // 小顆的不畫，會壓到字；德州手機的鍵有圖示和兩行字，寬的也不畫
     key.position.set(p.x, p.y, 0); T.props.add(key); T.tray.push({ el, cap: key, z: 0, r: 12, sink: hi * 0.6 });
   });
   // 空的牌位

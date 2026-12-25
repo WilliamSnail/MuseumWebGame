@@ -61,7 +61,7 @@
 .blackjack-go .bj-amt { --big: 1.25rem; box-sizing: border-box; flex: 0 0 42%; min-width: 0; width: auto; min-height: 46px; padding: 0 4px; font-size: clamp(.75rem, calc((42cqw - 14px) / var(--len, 6) / .7), var(--big)); } /* 字級略過：下注金額，照框寬和位數縮（--len 是幾個字，壹個字約 .7 寬） */
 .blackjack-go .btn { min-height: 46px; } .blackjack-go .bj-deal { flex: 1.2 1 0; min-width: 0; font-size: var(--type-head); }
 .blackjack-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(100%, 460px); }
-.hd-how-acts b { --key: #1F8A52; } .blackjack-acts .btn.stand, .hd-how-acts .stand { --key: #A32430; }
+.hd-how-acts i { --key: #1F8A52; } .blackjack-acts .btn.stand, .hd-how-acts .stand { --key: #A32430; }
 .blackjack-acts .btn { --key: #1F8A52; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 8px; white-space: nowrap; font-size: 1.375rem; font-weight: 800; letter-spacing: .16em; color: #FFF0C8; text-shadow: 0 2px 2px rgba(0, 0, 0, .6); border: 2px solid #E0B75A; border-radius: 12px; background: var(--key); } /* 字級略過：打牌時最重要的兩顆 */
 .blackjack-sign { flex: none; width: 34px; height: 34px; } .blackjack-sign svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .5)); }
 .blackjack-tip { margin: 0; text-align: center; font-size: var(--type-small); line-height: 1.4; color: #EBD9AE; text-shadow: 0 1px 2px #000; }

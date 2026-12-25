@@ -14,6 +14,7 @@ import { npcName } from "../../panels/ui_npc_card.js";
 import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howtoEl } from "./holdem_howto.js";
+import { holdemIcon } from "./holdem_icons.js";
 import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
 import { queueLine } from "./ui_seat_ask.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
@@ -108,7 +109,9 @@ function resultEl(v, me) {
 
 // ---------- 桌緣 ----------
 const KIND = [[/取消|先不要/, "hd-no"], [/蓋牌/, "stand"], [/半池|底池/, "hd-part"], [/加注/, "hd-up"], [/全下/, "hd-all"]]; // 平面桌子的按鍵顏色；立體的在 blackjack_table_3d.js 的 KEY_COLORS，兩邊要壹樣
-const key = (text, small, go, busy, cls = "") => btn([text, small ? h("small", null, small) : null], go, ["big", (KIND.find(([re]) => re.test(text)) || [])[1], cls].filter(Boolean).join(" "), { disabled: busy ? true : null });
+const PIC = [[/取消|先不要|半池|底池/, null], [/蓋牌/, "fold"], [/全下/, "all"], [/加注/, "raise"], [/跟注/, "call"], [/過牌/, "check"]]; // 動作的小圖示；取消、加半池、加底池不放，主次才分得出來
+const pic = text => { const n = (PIC.find(([re]) => re.test(text)) || [])[1]; return n ? holdemIcon(n) : null; };
+const key = (text, small, go, busy, cls = "") => btn([pic(text), text, small ? h("small", null, small) : null], go, ["big", (KIND.find(([re]) => re.test(text)) || [])[1], cls].filter(Boolean).join(" "), { disabled: busy ? true : null });
 const keys = (cols, ...list) => h("div", { class: "blackjack-acts", style: "grid-template-columns:" + cols }, list);
 const tip = (t, warn) => h("p", { class: "seats-tip" + (warn ? " warn" : ""), role: warn ? "alert" : null }, t);
 const parts = t => t.split("　").flatMap((x, i) => [i ? "　" : null, h("span", null, x)]).filter(Boolean); // 兩句的從中間斷行，不斷在句子裡
