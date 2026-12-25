@@ -7,6 +7,10 @@
 
 .mini-card.npk-card { --card-w: 460px; max-height: min(86svh, 680px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; text-align: left; }
 .npk-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* 旅客的頭像（npc_bust.js）：深色底、淡色剪影、細金邊。大小寫 --face，旅客卡和展廳留言都用這個 */
+.npc-face { --bust-bg: #2B120E; flex: none; display: grid; place-items: center; width: var(--face, 32px); height: var(--face, 32px); border-radius: 50%; overflow: hidden; background: var(--bust-bg); box-shadow: 0 0 0 1.5px #C9A55C; color: #F4DFB0; }
+.npc-face > span, .npc-face svg { display: block; width: 100%; height: 100%; } .npc-face b { font: 700 calc(var(--face, 32px) * .5)/1 var(--serif); }
+.npk-head { --face: 64px; display: flex; align-items: flex-start; gap: 12px; } .npk-head > div { flex: 1; min-width: 0; }
 .npk-head h3 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .npk-head small { display: block; opacity: .8; font-size: .8rem; }
 .npk-kind { font-style: normal; font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; opacity: .85; }

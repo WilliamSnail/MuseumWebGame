@@ -1,6 +1,6 @@
 // ================================================================
 //  旅客自己的頭像（12-22 地下先用，12-25 牌桌也用）：線條剪影，壹個人認壹樣東西（老鍾的目鏡、阿茶的燈…），照 content/npc 的 story 畫。
-//    npcBust(id, name, cls)  回傳壹個圓牌；還沒畫的人放壹個字（npcInitial），不放佩佩。cls 是圓牌的樣式：地下 crate-ring、牌桌 seats-face seats-npc，底色寫在 --bust-bg。
+//    npcBust(id, name, cls)  回傳壹個圓牌；還沒畫的人放壹個字（npcInitial），不放佩佩。cls 是圓牌的樣式：地下 crate-ring、牌桌 seats-face seats-npc、小卡和留言 npc-face（大小寫 --face）、底色寫在 --bust-bg。
 //    圖都在 npc_bust_art.js；加人也在那邊加。
 // ================================================================
 import { h } from "../core/ui_dom.js";
