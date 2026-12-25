@@ -30,6 +30,11 @@ const inviteOk = (G, m, uid, id, at) => {
 const C = G => G.NUM.casino.npcCas;
 
 T("設定：機率、額度、打法的注都在 NUM.casino.npcCas，全館上限 > 0", G => { const c = C(G); assert.ok(c.on && c.perNpcDay > 0 && c.tableMax > 0 && c.dayCap > 0 && c.lossPct > 0 && c.winPct > 0 && c.betMax > 0); assert.ok(["careful", "basic", "bold", "wild"].every(k => c.bet[k] > 0)); });
+T("anyTimes 的常客：今天答應滿 perNpcDay 次還邀得到；別人滿了就不在名單上", G => {
+  const m = mk(G), { id, at } = findAt(G, m.house), who = () => G.casTNpcWho(m.ctx, at, "a", m.t).some(x => x.id === id);
+  G.npcCasFix(m.house, DAY); m.house.npcCas.by[id] = { n: C(G).perNpcDay, net: 0, hands: 0 };
+  assert.strictEqual(who(), false); C(G).anyTimes.push(id); assert.strictEqual(who(), true); C(G).anyTimes.pop();
+});
 T("同一位旅客在同一桌只會有一個位子", G => {
   const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G, 7, 2);
   inviteOk(G, m, "a", id, at);

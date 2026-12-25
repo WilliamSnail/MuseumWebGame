@@ -123,7 +123,7 @@ export function npcCasInvitable(house, day, nowMs, secret, list, counters) {
   for (const v of npcVisitsToday(day, secret, list, counters)) {
     if (v.start > m || m >= v.end || seen.has(v.id) || away.has(v.id)) continue;
     const n = list.find(x => x && x.id === v.id);
-    if (!n || n.kind === "trace" || !npcCasTable(n) || myBy(c, n.id).n >= C.perNpcDay) continue;
+    if (!n || n.kind === "trace" || !npcCasTable(n) || (!C.anyTimes.includes(n.id) && myBy(c, n.id).n >= C.perNpcDay)) continue;
     const R = npcCasRoom(house, day, n);
     if (!R.ok || R.have < NUM.casino.minBet) continue;
     seen.add(v.id); out.push({ id: n.id, name: n.name });
