@@ -32,7 +32,7 @@ function twin(body) {
 export function makeDeckLook({ st, view, onStep = () => {} }) {
   const root = new Group(); let on = 0, crew = [], arrows = null, last = [0, 1]; view.props.add(root);
   // 本人多清楚：0 只看得出位子、1 照舊。帽子先藏起來，收掉預告才戴回去
-  const dim = v => crew.forEach(({ pic, hats, op, test }) => { pic.material.opacity = op * (FAINT + (1 - FAINT) * v); pic.material.alphaTest = v === 1 ? test : 0.004; pic.castShadow = v === 1; hats.forEach(o => { o.visible = v === 1; }); });
+  const dim = v => crew.forEach(({ pic, hats, op, test }) => { pic.material.opacity = op * (FAINT + (1 - FAINT) * v); pic.material.alphaTest = v === 1 ? test : 0.004; pic.material.depthWrite = pic.castShadow = v === 1; /* 變淡了就不能再擋住後面的分身 */ hats.forEach(o => { o.visible = v === 1; }); });
   function place(turn, v) {
     last = [turn, v];    const cs = Math.cos(turn * Math.PI / 2), sn = Math.sin(turn * Math.PI / 2);
     crew.forEach(({ t, ring, mid, x, z }) => { t.g.position.set(mid.x + x * cs - z * sn, mid.y, mid.z + x * sn + z * cs); ring.position.copy(t.g.position); ring.position.y += 0.06; t.fade(v); ring.material.opacity = v; });
