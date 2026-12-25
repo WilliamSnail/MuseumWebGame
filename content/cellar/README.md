@@ -66,6 +66,8 @@
 }
 ```
 
+- `rounds`（可以不寫）：這場最多幾回合，沒寫是 `NUM.cellarBoard.rounds`。改了要跑 `npm run scene -- check` 試走。
+
 `mate`：那位旅客一起下去、有人照 `when` 那種做法動手了，他就講那一句，一場一次（`scMate`）。寫 `push` 的那場，他自己也不推。`put` 裡不用寫寶箱：常設場景每天自動多一個（`scWithChest`，好、怪、壞三種，規則在 `shared/cellar/chest.js`）；箱底偶爾有布包，也是自動的（`shared/cellar/parcel.js`，越下面越容易有），場景裡不要寫箱子開到什麼；場景的東西不要叫 `chest`。加新欄位要有一個測試是「照著做一次，字真的出來」：這個欄位 12-23 以前只有格式檢查，畫面沒接，寫好的 15 場沒有人看得到。
 
 - `then`（沒過以後）只有五種：`stairs` 從樓梯口重新走，擋路的不擋了；`follow` 牠跟著你到下一個場景；`san` 擲一次理智；`dark` 燈暗一格；`shut` 一扇門關上。
