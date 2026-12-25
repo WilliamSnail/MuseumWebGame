@@ -27,6 +27,7 @@ T("一回合全隊最多說到上限、一人最多一句；一場裡不說第�
 });
 T("同一場同樣的事，兩邊挑到同一句", () => { assert.deepStrictEqual(play(["v-jie", "v-wei", "v-bin"], 7, 6), play(["v-jie", "v-wei", "v-bin"], 7, 6)); });
 T("每位能下地下的旅客，七種時候都有自己的話，14 字以內", () => { for (const id of TEN) for (const k of G.CHAT_KINDS) { const l = card(id).cellar.lines[k] || []; assert.ok(l.length, id + " 缺 " + k); for (const t of l) assert.ok([...t].length <= 16, id + " " + t); } });
+T("點到別人名字的句子，那個人不在就不說", () => { for (let seed = 1; seed <= 12; seed++) for (const c of play(["v-wei"], seed, 8)) assert.ok(!c.k || !/彬彬|傑哥/.test(c.text), c.text); });
 T("接話：聽到的那句，說的人真的有", () => { for (const id of TEN) for (const r of card(id).cellar.reply || []) assert.ok(Object.values(card(r.who).cellar.lines).flat().some(t => t.includes(r.hear)), id + " 接不到 " + r.who + "「" + r.hear + "」"); });
 T("三位一起下去走五回合，平均 12 句以上；只帶一位 5 句以上", () => {
   const N = process.env.CHAT_COUNT ? 60 : 4, avg = (ids, n) => { let all = 0; for (let seed = 1; seed <= N; seed++) all += play(ids, seed, n).length; return all / N; };
