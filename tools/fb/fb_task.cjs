@@ -57,7 +57,7 @@
 //                下壹步刪掉金鑰、開模擬器、替每個錢包跑銀行廳（現在、隔天換日）。只印通過幾個、哪裡壞（錢包用 #1、#2），不印名字、uid、email、錢包內容。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
-const { auctionLines, chunk, econCardLines, quietLines } = require("./more_lines.cjs");
+const { auctionLines, chunk, econCardLines, quietLines, topupLines } = require("./more_lines.cjs");
 
 const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
 
@@ -141,6 +141,7 @@ async function worldStatus(db) {
   } else console.log("house.wh 還沒有（第一次換日才會建）");
   if (h.npcw && h.npcw.san) { const sv = Object.values(h.npcw.san).map(nz); console.log(`NPC 理智（決定 0090）：不是初始值的 ${sv.length} 位${sv.length ? `，最低 ${Math.min(...sv)}、最高 ${Math.max(...sv)}、低於 30 的 ${sv.filter(x => x < 30).length} 位` : ""}`); }
   if (h.npcw) { const bals = Object.values(h.npcw.bal || {}).map(nz); console.log(`NPC 錢包（W6）：${bals.length} 位有錢包、合計 ${fmt(bals.reduce((a, b) => a + b, 0))}　最近一次發薪 ${h.npcw.payWeek || "-"}（那週的星期一）　被裁中 ${Object.keys(h.npcw.lay || {}).length} 位、換過工作 ${Object.keys(h.npcw.job || {}).length} 位`); if (Array.isArray(h.npcw.ev) && h.npcw.ev.length) console.log("最近換工作：" + h.npcw.ev.slice(-6).map(e => `${e.day} ${e.t === "lay" ? "被裁" : "換到"} ${names[e.to] || names[e.from] || ""}`).join("、")); } else console.log("house.npcw 還沒有（第一次發薪才會建）");
+  topupLines(h, require("../content/world/world_lib.cjs").readNpcs(), id => { const b = G.npcCardBand(h, id); return b && G.NPC_CARD_WALLET[b][0]; }, id => G.nwBal(h, id)).forEach(l => console.log(l));
   if (h.npcs && h.npcs.byUnit) console.log(`NPC 最近一天（${h.npcs.day || "-"}）各集團出：` + Object.keys(h.npcs.byUnit).map(k => `${names[k] || k} ${fmt(h.npcs.byUnit[k])}`).join("　"));
 }
 

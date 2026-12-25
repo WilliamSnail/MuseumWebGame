@@ -17,7 +17,7 @@
 @media (prefers-reduced-motion: reduce) { .seats .sa-card.sa-card.sa-card { animation: none; } }
 /* 手機直拿：德州那格上下只有 100 高（公共牌到自己的牌），要壹行放得下十個字；21 點左邊有別家下的注，窄壹點、可以兩行 */
 @media (max-width: 760px) and (orientation: portrait) {
-  .seats .sa-card.sa-card.sa-card { width: 148px; gap: 2px; } .seats.hd-felt .sa-card.sa-card.sa-card { width: 190px; } .seats.hd-felt .sa-card.sa-card.sa-card:not(.at-top) { margin-bottom: 4px; }
+  .seats .sa-card.sa-card.sa-card { width: 148px; gap: 2px; } .seats.hd-felt .sa-card.sa-card.sa-card { width: 190px; } .seats.hd-felt .sa-card.sa-card.sa-card:not(.at-top) { margin-bottom: 4px; } .seats.hd-felt .sa-card.sa-card .seats-plate { border-block-width: 3px; padding-block: 0; } .seats.hd-felt:has(.sa-card) .hd-pot > .hd-stage { display: none; } /* 小卡掛著的時候，「轉牌・剩 3 人」那行的位置讓給它 */
   .seats .sa-card.sa-card .seats-plate { min-height: 0; } .seats .sa-card.sa-card .seats-name { line-height: 1.15; } .seats .sa-card.sa-card .seats-line { font-size: 14px; /* 字級略過：同上 */ line-height: 1.2; }
   .seats.hd-felt .sa-card.sa-card.sa-card.at-top { gap: 4px; left: 50%; width: min(300px, 100cqw - 16px); translate: -50% 0; } .seats.hd-felt .sa-card.sa-card.at-top .sa-acts { flex: none; width: 140px; gap: 4px; }
 }

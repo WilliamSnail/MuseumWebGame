@@ -319,7 +319,7 @@ const hear = () => T.tray.forEach(({ el }) => { if (heard.has(el)) return; heard
 function lay() {
   const { root } = T, W = root.clientWidth, H = root.clientHeight, f = boxOf(root.querySelector(FELT)), key = [T.many, W, H, f.y, f.h].map(Math.round).join();
   T.W = W; T.H = H; T.D = Math.max(W * 0.78, H) * (W < 500 ? 2.4 : 1.5); T.cam.aspect = W / H; T.cam.fov = 2 * Math.atan(H / 2 / T.D) * 180 / Math.PI; T.cam.near = T.D * 0.2; T.cam.far = T.D * 4; T.cam.updateProjectionMatrix(); if (T.st.w !== W || T.st.h !== H) T.st.size(W, H);
-  const me = root.querySelector(".blackjack-seat.me, .cas-seat.me, .cas-seat.at-me") || [...root.querySelectorAll(".cas-seat")].sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0], big = T.many && me && me.querySelector(".cas-hand > *"), cw = big ? big.offsetWidth : parseFloat(getComputedStyle(root).getPropertyValue("--card-w")) || 70; if (!me) return false; T.unit = near(spotOf(me)); const was = T.cw; T.cw = cw * T.unit;
+  const me = root.querySelector(".blackjack-seat.me, .cas-seat.me, .cas-seat.at-me"), big = T.many && me && me.querySelector(".cas-hand > *"), cw = big ? big.offsetWidth : parseFloat(getComputedStyle(root).getPropertyValue("--card-w")) || 70; if (!me) return false; T.unit = near(spotOf(me)); const was = T.cw; T.cw = cw * T.unit;
   if (key !== T.key) { T.key = key; build(); } putProps(); hear(); if (was && Math.abs(was - T.cw) > 0.5) { T.cards.forEach(l => l.forEach(c => { if (c.job) c.job.finish(); freeAll(c.g); })); T.cards = new Map(); T.names = null; } // 畫面大小變了：牌重做
 }
 export function tableDrawn(root, skip) {
