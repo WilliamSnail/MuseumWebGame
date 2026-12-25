@@ -1,7 +1,7 @@
 // ================================================================
 //  滿桌時旅客讓位給館友（決定 0246，翊文 12-25：「要讓位」）。21 點（table.js）、德州（holdem.js）共用。純函式：只改傳進來的桌子 t 和 o 給的東西。
 //  兩手之間：馬上讓。打到一半：先記下來，這手打完、下壹手開始前旅客走、館友坐下。
-//  記在桌子上：t.yield [{ uid, nick, npc 要走的那個位子, until 等到什麼時候, amount 德州要帶多少 }]，照按的先後排。
+//  記在桌子上：t.yield [{ uid, nick, npc 要走的那個位子, until 等到什麼時候, seen 最後壹次回報「還在等」, amount 德州要帶多少 }]，照按的先後排。
 //    t.gave { n, npc, line, nick, at } 最近壹次讓位（畫面寫那句話）；t.yieldNo { uid: { n, reason, at } } 沒坐成的原因。
 //  排隊的人也算位子：別人、旅客的邀請、「可以坐嗎」都要用 casYieldFull。
 //  錢：排隊不扣錢；真的坐下（o.sit）才扣。
@@ -39,6 +39,7 @@ export function casYieldRun(t, o, ctx, now, kick) {
   if (kick && o.tidy) o.tidy();
   for (const q of casYield(t).slice()) {
     if (t.seats[q.uid]) { syDrop(t, q.uid); moved = true; continue; }
+    if (now - q.seen > NUM.casino.yieldSeenMs) { syDrop(t, q.uid); syNo(t, q.uid, "離開太久了，沒有幫你坐下。", now); moved = true; continue; } // 關網頁、斷線的人不能扣他的籌碼
     if (now >= q.until) { syDrop(t, q.uid); syNo(t, q.uid, "等太久了，這次沒坐成。", now); moved = true; continue; }
     const free = t.order.length < o.seats;
     if (!free && !kick) continue;
@@ -67,7 +68,7 @@ export function casYieldAsk(t, o, ctx, uid, nick, amount, now, kick) {
     if (!(kick && o.tidy)) return full;
     o.tidy(); if (casYieldFull(t, o.seats)) return full;
   }
-  const next = { uid, nick, npc: q ? q.npc : s ? s.uid : null, until: q ? q.until : now + NUM.casino.yieldMs };
+  const next = { uid, nick, npc: q ? q.npc : s ? s.uid : null, until: q ? q.until : now + NUM.casino.yieldMs, seen: now };
   if (amount != null) next.amount = amount;
   const no = o.check(next);
   if (no) { if (q) syDrop(t, uid); return { ok: false, reason: no }; }
@@ -78,6 +79,8 @@ export function casYieldAsk(t, o, ctx, uid, nick, amount, now, kick) {
   const n = (t.yieldNo || {})[uid];
   return n ? { ok: false, reason: n.reason } : full;
 }
+// 排隊的人回報「還在等」
+export function casYieldSeen(t, uid, now) { const q = syFind(t, uid); if (!q) return false; q.seen = now; return true; }
 // 不等了、離桌。回傳本來有沒有在排
 export function casYieldOff(t, uid) { if (!syFind(t, uid)) return false; syDrop(t, uid); return true; }
 // 給畫面的：wait 我在等誰讓、no 我沒坐成的原因、canSit 我現在按坐下有沒有用、gave 剛剛誰讓位

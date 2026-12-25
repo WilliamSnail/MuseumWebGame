@@ -89,7 +89,7 @@ for (const game of ["bj", "hd"]) {
   });
   T(g + "：超過時限就取消，旅客不用走，畫面拿得到原因", G => {
     const m = mk(G, game); playing(G, m); const id = waiters[0]; assert.ok(sit(G, m, id).waiting);
-    const late = m.now + G.NUM.casino.yieldMs + 1; adv(G, m, late);
+    const late = m.now + G.NUM.casino.yieldMs + 1; for (const q of m.t.yield) q.seen = late; /* 人還在，只是等太久 */ adv(G, m, late);
     assert.ok(!m.t.seats[id] && !(m.t.yield || []).length); assert.strictEqual(m.t.gave, undefined); assert.ok(view(G, m, id, late).no.reason); assert.strictEqual(m.wallets[id].chips, 1000000);
   });
   T(g + "：全是館友的桌子照舊坐滿", G => {
@@ -114,6 +114,11 @@ T("21 點：等的時候有位子空出來（館友走了），直接給他，�
   const m = mk(G, "bj", 2, 2); playing(G, m); const before = names(m.t).slice();
   assert.ok(sit(G, m, "c").waiting); leave(G, m, "b");
   assert.ok(m.t.seats.c, "直接坐下"); assert.deepStrictEqual(names(m.t), before); assert.strictEqual(m.t.gave, undefined);
+});
+for (const game of ["bj", "hd"]) T((game === "hd" ? "德州" : "21 點") + "：排隊的人一直沒回報（關網頁、斷線）：取消、不扣錢、旅客不走", G => {
+  const m = mk(G, game); playing(G, m); const id = game === "hd" ? "d" : "b", n = names(m.t).length, chips = m.wallets[id].chips; assert.ok(sit(G, m, id).waiting);
+  adv(G, m, m.now + G.NUM.casino.yieldSeenMs + 1); assert.ok(!(m.t.yield || []).length && !m.t.seats[id]); assert.strictEqual(m.wallets[id].chips, chips); assert.strictEqual(names(m.t).length, n);
+  assert.match(view(G, m, id, m.now + G.NUM.casino.yieldSeenMs + 1).no.reason, /離開太久/);
 });
 T("德州：下一手開始前有旅客自己要走了，給排隊的那個位子，不多趕一位", G => {
   const m = mk(G, "hd"); playing(G, m); assert.ok(sit(G, m, "d").waiting);

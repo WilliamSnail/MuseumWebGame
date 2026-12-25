@@ -19,7 +19,7 @@ import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHit, npcCasHold, npcCasInvitable, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
-import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldView } from "./seat_yield.js";
+import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 
 export const CAS_QUICK = ["加油", "好牌", "莊家別爆", "再來壹把", "我不行了", "運氣來了"]; // 快速短句（自由打字另外走 cleanSay）
@@ -70,6 +70,7 @@ const ctYield = (t, ctx) => ({
   tidy: () => { if (t.phase === "play") return; for (const s of casTSeats(t)) if (s.gone) { delete t.seats[s.uid]; t.order = t.order.filter(x => x !== s.uid); t.seq++; } },
 });
 // 「不等了」
+export const casTStillWait = (t, uid, now) => (casYieldSeen(t, uid, now) ? { ok: true } : { ok: true, write: false });
 export const casTUnwait = (t, uid) => (casYieldOff(t, uid) ? { ok: true } : { ok: true, write: false });
 // 下注：扣錢包（ctx.wallets[uid]）。人都下好了就馬上發牌。info：{ san, bonusPct }（伺服器從存檔讀的）
 export function casTBet(t, uid, text, info, ctx, now) {

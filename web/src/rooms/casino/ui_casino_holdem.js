@@ -151,6 +151,7 @@ function watch(st) {
     const v = st.view, left = leftSec(st);
     paintClock(st.room.rail, seen(st), left);
     if (v.wait && v.now + (Date.now() - st.viewAt) >= v.wait.until && st.waitTick !== v.wait.until) { st.waitTick = v.wait.until; quiet(st, { act: "tick", pid }); } // 等讓位等太久
+    if (v.wait && Date.now() - (st.waitSeen || 0) > 20000) { st.waitSeen = Date.now(); quiet(st, { act: "stillWait", pid }); } // 告訴伺服器我還在等
     if (v.deadline && left <= 0 && st.tickFor !== v.deadline) { st.tickFor = v.deadline; quiet(st, { act: "tick", pid }); }
     // 旅客在等別桌打完：沒有倒數可以等，每 10 秒問壹次（分頁藏著不問）
     if (v.phase === "wait" && v.waitWhy === "busy" && !document.hidden && Date.now() - (st.retryAt || 0) >= 10000) { st.retryAt = Date.now(); quiet(st, { act: "tick", pid }); }

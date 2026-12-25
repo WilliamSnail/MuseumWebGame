@@ -173,6 +173,7 @@ function tickClock() {
   if (el) el.textContent = countText(s.view);
   const key = `${s.view.deadline}:${s.view.seq}`, w = s.view.wait;
   if (w && nowMs() >= w.until && s.waitTick !== w.until) { s.waitTick = w.until; call("tick").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 等讓位等太久：請伺服器取消
+  if (w && Date.now() - (s.waitSeen || 0) > 20000) { s.waitSeen = Date.now(); call("stillWait").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 告訴伺服器我還在等
   if (nowMs() >= s.view.deadline && s.tickKey !== key && !s.busy) {
     s.tickKey = key;
     // 每個人錯開 0–1.5 秒：誰先叫都行，伺服器自己看是不是真的到了

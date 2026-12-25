@@ -23,7 +23,7 @@ import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
-import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldView } from "./seat_yield.js";
+import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
@@ -158,6 +158,7 @@ export function casHBuyin(t, uid, nick, amount, w, ctx, now) {
   return { ok: true, stack: hdSit(t, uid, nick, hdN(amount), w, ctx) };
 }
 // 「不等了」
+export const casHStillWait = (t, uid, now) => (casYieldSeen(t, uid, now) ? { ok: true } : { ok: true, write: false });
 export const casHUnwait = (t, uid) => (casYieldOff(t, uid) ? { ok: true } : { ok: true, write: false });
 
 // ---------- 發牌 ----------

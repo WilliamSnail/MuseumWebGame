@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcWho, casHStart, casHUnwait, casHView } from "../shared/casino/holdem.js";
+import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcWho, casHStart, casHStillWait, casHUnwait, casHView } from "../shared/casino/holdem.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -168,6 +168,7 @@ export const casinoHoldem = onCall(async req => {
       return s;
     }); break;
     // 滿桌時在等旅客讓位（決定 0246，shared/casino/seat_yield.js）：unwait ＝ 不等了
+    case "stillWait": r = await tableTxn(pid, me.uid, {}, ({ t, now: t0 }) => casHStillWait(t, me.uid, t0)); break;
     case "unwait": r = await tableTxn(pid, me.uid, {}, ({ t }) => casHUnwait(t, me.uid)); break;
     case "act": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAct(t, me.uid, String(d.a || ""), d.to, ctx, t0, d.at)); break;
     // 邀請旅客 NPC（決定 0150 補充二）：npcWho ＝ 現在邀得動誰（只讀）；npcInvite ＝ 邀 d.npc 坐下（答應了他就坐進這桌；被拒絕他的拒絕台詞在 invite.line，30 分鐘後才能再邀）

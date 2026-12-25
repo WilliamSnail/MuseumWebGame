@@ -13,7 +13,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casBonusPct } from "../shared/casino/core.js";
-import { CAS_QUICK, casTAct, casTAdvance, casTAskAnswer, casTBet, casTLeave, casTNew, casTNpcDrop, casTNpcInvite, casTNpcWho, casTSeats, casTSit, casTUnwait, casTView } from "../shared/casino/table.js";
+import { CAS_QUICK, casTAct, casTAdvance, casTAskAnswer, casTBet, casTLeave, casTNew, casTNpcDrop, casTNpcInvite, casTNpcWho, casTSeats, casTSit, casTStillWait, casTUnwait, casTView } from "../shared/casino/table.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -189,6 +189,7 @@ export const casinoTable = onCall(async req => {
     // 入座（被邀請、重新整理、斷線回來都走這裡）
     case "join": r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx, now: t0 }) => { const s = casTSit(t, me.uid, me.nick, ctx, t0); if (s.ok) ctx.wallets[me.uid].tablePid = pid; return s; }); break;
     // 滿桌時在等旅客讓位（決定 0246，shared/casino/seat_yield.js）：unwait ＝ 不等了
+    case "stillWait": r = await tableTxn(pid, me.uid, {}, ({ t, now: t0 }) => casTStillWait(t, me.uid, t0)); break;
     case "unwait": r = await tableTxn(pid, me.uid, {}, ({ t }) => casTUnwait(t, me.uid)); break;
     case "bet": r = await tableTxn(pid, me.uid, { save: true }, ({ t, ctx, now: t0, P }) => casTBet(t, me.uid, d.text, { san: P && !isFree(P) ? P.sanity : 99, bonusPct: casBonusPct(P) }, ctx, t0)); break;
     case "hit": case "stand": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casTAct(t, me.uid, act, Number.isInteger(d.seq) ? d.seq : -1, ctx, t0)); break;
