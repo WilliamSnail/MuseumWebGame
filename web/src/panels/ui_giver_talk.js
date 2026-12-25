@@ -98,7 +98,7 @@ export function giverTalk(id) {
   let said = null, busy = false, mention = null, open = false, day = todayStr(); // mention：這句提到的那位（點他的名字展開他的卡）
   const paint = () => {
     if (day !== todayStr()) { day = todayStr(); said = mention = null; } // 昨天說的話收掉
-    const v = view(id), away = giverAway(id), came = `${day}/${id}`, over = chatted(id), off = !giverChat(id);
+    const v = view(id), away = giverAway(id), came = `${day}/${id}`, over = chatted(id);
     if (v && !v.visited && !visitSent.has(came) && NET.loggedIn) { visitSent.add(came); ask({ op: "visit", id }).then(r => { if (r && r.ok) { stat(r); reload(); } }); } // 進他待的地方壹天 +1 熟識度（不在的時段看字條也算）
     const of = offerOf(id), er = of && G.errands && G.errands[of.k];
     const rows = [h("div", { class: "gv-talk-r" },

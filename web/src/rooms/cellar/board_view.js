@@ -21,7 +21,7 @@ import { scStray } from "../../../../shared/cellar/scene.js";
 import { makeWater } from "./board_water.js";
 import { makeWax } from "./board_wax.js";
 import { makeFx } from "./board_fx.js";
-import { ahead, cellAt, DIP, lens, LV, makeTurn, order, quarter, wallK, sideK, wide, wrap } from "./board_turn.js";
+import { ahead, cellAt, DIP, lens, LV, makeTurn, onBody, order, quarter, wallK, sideK, wide, wrap } from "./board_turn.js";
 
 const WALL = 1.25, LOW = 0.42; // LOW：地圖中間的牆只做矮櫃那麼高，不然站在後面的隊員只看得到帽子（12-22 招領走道）
 // 每層的地板、牆、光（美術統籌 12-22 定的）。top：地圖中間的牆，頂面多暗（跟地板要分得開）
@@ -305,7 +305,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     const cell = cellAt(px, py, { list, at, ex, ez, skip: (x, y) => bdTile(s, x, y) === "#" });
     const has = c => s.units.find(v => !v.gone && v.x === c.x && v.y === c.y), info = c => { const o = has(c); return { cell: c, unit: o || null, thing: s.things.find(t => !t.held && !t.gone && !t.low && t.x === c.x && t.y === c.y) || null, can: can.has(c.x + "," + c.y) }; };
     const free = cell && can.has(cell.x + "," + cell.y); if (cell && (has(cell) || info(cell).thing || (s.mode === "turn" && free))) return info(cell);
-    const bodies = s.units.filter(v => !v.gone && !(free && v.side === "us")) /* 走得到的格子贏過隊友的上半身：要換隊員點牠的腳下或下面的卡 */.map(v => { const k = sizeOf(v), [cx, cy] = at(v.x, v.y), tall = k * ch * 1.2; return { v, in: Math.abs(px - cx) <= k * cw * 0.36 + 4 && py <= cy + 6 && py >= cy - tall }; }).filter(b => b.in).sort((a, b) => T.go(b.v.x, b.v.y)[1] - T.go(a.v.x, a.v.y)[1]);
+    const bodies = s.units.filter(v => !v.gone && !(free && v.side === "us")) /* 走得到的格子贏過隊友的上半身：要換隊員點牠的腳下或下面的卡 */.map(v => { const [cx, cy] = at(v.x, v.y); return { v, in: onBody(px - cx, cy - py, sizeOf(v), cw, ch, !!free) }; }).filter(b => b.in).sort((a, b) => T.go(b.v.x, b.v.y)[1] - T.go(a.v.x, a.v.y)[1]);
     if (bodies.length) return info({ x: bodies[0].v.x, y: bodies[0].v.y });
     if (cell) return info(cell);
     let best = null; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (bdBlocked(s, x, y)) continue; const [cx, cy] = at(x, y), d = Math.hypot(px - cx, (py - cy) * 1.2); if (d < 44 && (!best || d < best.d)) best = { d, x, y }; }

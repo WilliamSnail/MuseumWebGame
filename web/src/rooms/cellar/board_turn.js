@@ -36,5 +36,11 @@ export function cellAt(px, py, { list, at, ex, ez, skip }) {
   for (const [x, y] of list) { if (skip(x, y)) continue; const [cx, cy] = at(x, y), dx = px - cx, dy = py - cy; if (Math.abs((dx * ez[1] - dy * ez[0]) / det) <= 0.5 && Math.abs((ex[0] * dy - ex[1] * dx) / det) <= 0.5) return { x, y }; }
   return null;
 }
+// 點在牠的身體上，算不算點到牠。dx、up：離牠腳下往旁邊、往上多遠；k：牠多大；cw、ch：壹格多寬、多高
+//   free：點到的那格走得到。牠只留身體中間那條（格子寬的壹半、到身高的四分之三），兩邊和頭頂讓給後面那格，不然正後面那格整個點不到（12-25 量 82 張圖，34 張有）
+export function onBody(dx, up, k, cw, ch, free) {
+  const tall = k * ch * 1.2; if (up < -6) return false;
+  return free ? Math.abs(dx) <= cw * 0.25 && up <= tall * 0.75 : Math.abs(dx) <= k * cw * 0.36 + 4 && up <= tall;
+}
 // v 在 u 的正前方幾格（從玩家看過去）：0 不是，1 緊貼著，2 隔壹格
 export function ahead(go, u, v) { const [dx, dz] = go(v.x - u.x, v.y - u.y); return Math.abs(dx) > 0.5 || dz < 0.6 ? 0 : dz < 1.5 ? 1 : dz < 2.4 ? 2 : 0; }
