@@ -821,6 +821,7 @@ body[data-screen="bank"] #room { background: none; }
 .bank-onescreen .btn.bk-go { padding-block: 4px; width: 100%; border-radius: 12px; border: 2px solid #FFB7A3; background: linear-gradient(180deg, #D35F47, #A9382A); color: #FFF4EE; font-size: var(--type-head); font-weight: 800; letter-spacing: .1em; }
 .bank-onescreen .btn.bk-go.side-sell { border-color: #B9EDCD; background: linear-gradient(180deg, #46A873, #2A7048); color: #F1FFF6; }
 .bank-onescreen .btn.bk-go:disabled { opacity: .45; }
+.bank-onescreen .btn.bk-go.two { flex-direction: column; gap: 0; line-height: 1.15; } .btn.bk-go > small { font-size: var(--type-small, .75rem); font-weight: 500; line-height: 1.2; letter-spacing: .04em; }
 @media (max-width: 760px) { .bank-segs.kind.bk-kinds .bank-seg { font-size: 1rem; } }
 /* 槓桿、掛單也用下單單（11-27 翊文：「要，一起改」） */
 .bk-label { margin: 2px 0 -4px; font-size: .875rem; font-weight: 700; color: #E9D9A6; }
