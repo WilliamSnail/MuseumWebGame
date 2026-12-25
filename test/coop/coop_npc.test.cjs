@@ -95,6 +95,7 @@ T("審查 2：出發時確認他還留給這一隊——被別隊請走就不行
   const house = mkHouse(G), n = G.NPC_ROSTER.find(x => x.id === "v-ke"), t = 1e12, C = G.NUM.casino.coopNpc;
   G.npcCoopAccept(house, D, n, "pA", "u1", t);
   assert.ok(G.npcCoopHold(house, D, "v-ke", "pA", "u1", t + 3600000), "過期了、但還沒別隊拿走：自己的，重新計時");
+  G.npcCoopGiftMark(house, D, "v-ke"); G.npcCoopHold(house, D, "v-ke", "pA", "u1", t + 3600000); assert.ok(G.npcCoopGifted(house, D, "v-ke"), "帶過心意：重新計時不能弄丟");
   assert.strictEqual(house.npcCoop.at["v-ke"].until, t + 3600000 + C.stayMin * 60000);
   G.npcCoopFree(house, "v-ke"); G.npcCoopAccept(house, D, n, "pB", "u2", t + 4000000);
   assert.ok(!G.npcCoopHold(house, D, "v-ke", "pA", "u1", t + 4000001), "別隊已經請走");
