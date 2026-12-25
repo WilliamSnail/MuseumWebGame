@@ -6,7 +6,7 @@ html.new-lobby-on { scrollbar-gutter: stable; }
 html.new-lobby-on:has(.nav-drawer:not([hidden])) { overflow: hidden; } /* 選單打開時後面的大廳不要跟著捲（兩層捲，12-23） */
 
 /* ---------- 頂欄：每格壹張彩色的圖（翊文 11-11 生的 assets/nav/_sheet-16.jpg；原本的圓形外圈讓圖案太小，拿掉了） ---------- */
-.new-lobby-on #nav .nav-link > .ic, .new-lobby-on #nav .menu-btn > .ic { width: 30px; height: 30px; opacity: 1; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.new-lobby-on #nav .nav-link > .ic, .new-lobby-on #nav .menu-btn > .ic { width: 36px; height: 36px; opacity: 1; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .new-lobby-on #nav .nav-link > .ic svg, .new-lobby-on #nav .menu-btn > .ic svg { display: none; }
 .new-lobby-on #nav .nav-link[data-room="lobby"] > .ic { background-image: url(/lobby/nav-lobby.webp); }
 .new-lobby-on #nav .nav-link[data-room="gallery"] > .ic { background-image: url(/lobby/nav-gallery.webp); }
@@ -29,9 +29,46 @@ html.new-lobby-on:has(.nav-drawer:not([hidden])) { overflow: hidden; } /* 選單
 .new-lobby-on #nav .nav-link > .ic { transition: transform .15s, filter .15s; }
 body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.reduce-motion #nav .nav-link > .ic { transition: none; }
 
+/* 打開的選單清單：有畫圖示的那幾項用跟上排壹樣的圖（12-25）；背包、信箱這些沒有圖的照舊是線條圖示 */
+.new-lobby-on .nav-drawer .md-item[data-room="lobby"] > .ic { background: url(/lobby/nav-lobby.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="lobby"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="gallery"] > .ic { background: url(/lobby/nav-gallery.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="gallery"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="origin"] > .ic { background: url(/lobby/nav-origin.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="origin"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="workshop"] > .ic { background: url(/lobby/nav-workshop.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="workshop"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="fusion"] > .ic { background: url(/lobby/nav-fusion.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="fusion"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="pillow"] > .ic { background: url(/lobby/nav-pillow.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="pillow"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="hall"] > .ic { background: url(/lobby/nav-hall.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="hall"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="codex"] > .ic { background: url(/lobby/nav-codex.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="codex"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="cellar"] > .ic { background: url(/lobby/nav-cellar.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="cellar"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="casino"] > .ic { background: url(/lobby/nav-casino.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="casino"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="bank"] > .ic { background: url(/lobby/nav-bank.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="bank"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="office"] > .ic { background: url(/lobby/nav-office.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="office"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-casino > .ic { background: url(/lobby/nav-casino.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-casino > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-today > .ic { background: url(/lobby/nav-today.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-today > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-account > .ic { background: url(/lobby/nav-pass.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-account > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-board > .ic { background: url(/lobby/nav-board.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-board > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-shop > .ic { background: url(/lobby/nav-shop.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-shop > .ic svg { display: none; }
+
 /* 圖示在上、字在下（加了圓形底座比較寬，橫排放不下全部的房間） */
 @media (min-width: 861px) and (min-height: 501px) {
-  .new-lobby-on #nav .nav-link { flex-direction: column; gap: 1px; padding: 3px 4px; font-size: .72rem; letter-spacing: .04em; line-height: 1.15; }
+  .new-lobby-on #nav .nav-link { flex-direction: column; gap: 0; padding: 1px 4px; font-size: .72rem; letter-spacing: .04em; line-height: 1.15; }
+  .new-lobby-on #nav .nav-link .nav-fresh { top: 2px; left: calc(50% + 12px); } /* 掛在圖示右上角，不蓋主體（12-25） */
 }
 /* ---------- 版面：導覽圖＋右邊壹欄 ---------- */
 /* 大廳的標題留給朗讀，畫面上收起來（高度留給導覽圖） */
