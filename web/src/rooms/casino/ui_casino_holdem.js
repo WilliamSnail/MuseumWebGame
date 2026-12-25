@@ -57,7 +57,7 @@ async function peek(st) { try { const r = await NET.call("casino", { act: "peek"
 // ---------- 跟伺服器說話 ----------
 // 成功回 view 就換；gone（桌子收了）回到還沒開桌的樣子
 function answer(st, r) {
-  if (r && r.gone) { note(r.reason || "那桌已經收了。"); reset(st); } else if (r && r.ok === false) { snd("error"); note(r.reason || "沒辦法。", "bad"); if (r.view) take(st, r.view); } else if (r) { if (r.pid && r.pid !== st.pid) { st.pid = r.pid; watch(st); } if (r.view) take(st, r.view); }
+  if (r && r.gone) { note(r.reason || "那桌已經收了。"); reset(st); } else if (r && r.stale) { note(r.reason); if (r.view) take(st, r.view); } else if (r && r.ok === false) { snd("error"); note(r.reason || "沒辦法。", "bad"); if (r.view) take(st, r.view); } else if (r) { if (r.pid && r.pid !== st.pid) { st.pid = r.pid; watch(st); } if (r.view) take(st, r.view); }
 }
 let leaving = null; // 離桌還在處理：要再開壹桌就先等它，不然會接到正在收的那桌（12-24）
 const stillBusy = st => { if (st.busy) note("上壹個動作還在送，等壹下再按。"); return st.busy; };
@@ -69,14 +69,14 @@ async function call(st, data) {
   st.busy = false; if (alive(st)) draw();
   return r;
 }
-// 送壹個動作。伺服器收了才收起「確定嗎」那頁；沒收到就留在原地，寫「沒送出去，再按壹次」。不自動重送：第壹次可能其實到了，再送會變成下壹輪的動作
+// 送壹個動作。伺服器收了才收起「確定嗎」那頁；沒收到就留在原地，寫「沒送出去，再按壹次」。at 是按的時候看到的第幾手、第幾個動作：第壹次其實有送到的話，伺服器不會再做壹次（shared/casino/holdem.js 的 casHAct）
 async function play(st, a, to) {
   if (stillBusy(st)) return;
   const at = turnSpot(st.view), mode = st.mode, slow = setTimeout(() => { if (alive(st) && st.sending) { st.sending = "slow"; draw(); } }, SLOW_MS);
   st.unsent = null; st.sending = "yes";
-  const r = await call(st, { act: "act", pid: st.pid, a, to });
+  const r = await call(st, { act: "act", pid: st.pid, a, to, at: at || undefined });
   clearTimeout(slow); st.sending = "";
-  if (r && r.ok !== false) { if (st.mode === mode) st.mode = ""; } else if (at && turnSpot(st.view) === at) st.unsent = { at, text: notSent(st.view, a, mode) };
+  if ((r && r.ok !== false) || !at || turnSpot(st.view) !== at) { if (st.mode === mode) st.mode = ""; } else st.unsent = { at, text: notSent(st.view, a, mode) };
   if (!alive(st)) return;
   draw(); if (!r && st.pid) quiet(st, { act: "tick", pid: st.pid }); // 出錯：再問壹次現在的樣子，說不定其實有送到
 }
@@ -91,7 +91,7 @@ function take(st, v) {
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   st.view = v; st.viewAt = Date.now(); st.left = false;
   if (typeof v.chips === "number") setChips(v.chips);
-  if (!prev || prev.hand !== v.hand || prev.street !== v.street || prev.toAct !== v.toAct || prev.phase !== v.phase) { if (st.mode !== "leave" || v.phase !== "play") st.mode = ""; st.raise = 0; }
+  if (!prev || prev.hand !== v.hand || prev.street !== v.street || prev.toAct !== v.toAct || prev.phase !== v.phase || prev.acts !== v.acts) { if (st.mode !== "leave" || v.phase !== "play") st.mode = ""; st.raise = 0; }
   if (v.legal) st.raise = Math.min(v.legal.maxTo, Math.max(v.legal.minTo, st.raise || 0));
   if (st.show && (v.phase !== "over" || v.hand !== st.show.hand)) { st.show = null; st.skip = false; } // 下壹手開始了，不演了
   if (isShowdown(prev, v) && !document.hidden) { runShow(st, prev, v); return; }

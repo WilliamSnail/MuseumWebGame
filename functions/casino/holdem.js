@@ -70,7 +70,7 @@ async function inParty(pid, uid) {
   if (!p || p.kind !== "holdem" || !p.members[uid]) throw bad("你不在這桌的隊伍裡");
   return p;
 }
-const answer = (r, uid) => Object.assign({ ok: r.ok !== false, view: viewFor(r.t, uid, r.ctx) }, r.ok === false ? { reason: r.reason } : {}, r.who ? { who: r.who } : {}, r.invite ? { invite: r.invite } : {});
+const answer = (r, uid) => Object.assign({ ok: r.ok !== false, view: viewFor(r.t, uid, r.ctx) }, r.ok === false ? { reason: r.reason, ...(r.stale ? { stale: true } : {}) } : {}, r.who ? { who: r.who } : {}, r.invite ? { invite: r.invite } : {});
 
 // ---------- 離座的掛鉤（functions/coop/party.js 的 leaveParty 叫） ----------
 partyHooks.beforeLeave.push(async (pid, uid) => {
@@ -163,7 +163,7 @@ export const casinoHoldem = onCall(async req => {
       if (s.ok && t.phase === "wait") casHStart(t, ctx, t0);
       return s;
     }); break;
-    case "act": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAct(t, me.uid, String(d.a || ""), d.to, ctx, t0)); break;
+    case "act": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAct(t, me.uid, String(d.a || ""), d.to, ctx, t0, d.at)); break;
     // 邀請旅客 NPC（決定 0150 補充二）：npcWho ＝ 現在邀得動誰（只讀）；npcInvite ＝ 邀 d.npc 坐下（答應了他就坐進這桌；被拒絕他的拒絕台詞在 invite.line，30 分鐘後才能再邀）
     case "npcWho": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => ({ ok: true, write: false, who: casHNpcWho(ctx, t0, me.uid, t) })); break;
     case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casHNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought } }) : Object.assign({ write: false }, x); }); break;

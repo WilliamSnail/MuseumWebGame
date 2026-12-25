@@ -67,7 +67,7 @@ test("沒送出去：寫再按哪壹顆，跟畫面上的鈕同名；換壹次�
   const { notSent, turnSpot } = await mod, v = await at("play"), all = await at("callall");
   assert.equal(notSent(v, "allin", "allin"), "沒送出去，再按壹次「確定全下」"); assert.equal(notSent(v, "fold", "fold"), "沒送出去，再按壹次「確定蓋牌」"); assert.equal(notSent(v, "fold", ""), "沒送出去，再按壹次「蓋牌」");
   assert.equal(notSent(v, "call", ""), "沒送出去，再按壹次「跟注」"); assert.equal(notSent(all, "call", ""), "沒送出去，再按壹次「全下跟注」"); assert.equal(notSent(v, "raise", "raise"), "沒送出去，再按壹次「加注」");
-  assert.equal(turnSpot(Object.assign({}, v, { now: v.now + 5000 })), turnSpot(v)); assert.notEqual(turnSpot(Object.assign({}, v, { acts: 6 })), turnSpot(v), "又有人加注、輪回我"); assert.equal(turnSpot(await at("other")), "", "沒輪到我"); assert.equal(turnSpot(null), "");
+  assert.equal(turnSpot(Object.assign({}, v, { now: v.now + 5000 })), turnSpot(v)); assert.notEqual(turnSpot(Object.assign({}, v, { at: "12.6" })), turnSpot(v), "又有人加注、輪回我"); assert.equal(turnSpot(await at("other")), "", "沒輪到我"); assert.equal(turnSpot(null), "");
 });
 test("坐著兩個人以上開不了：說等誰補籌碼；都夠就是旅客今天不能再打（12-25 實走：只寫「有人」不知道是誰）", async () => {
   const wait = edit => hint("busy", (v, me) => { v.waitWhy = null; v.seats.forEach(s => { s.stack = 900000; }); edit(v, v.seats.filter(s => s !== me)); });

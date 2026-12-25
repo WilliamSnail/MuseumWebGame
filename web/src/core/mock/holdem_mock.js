@@ -56,7 +56,7 @@ function withTalk(v, all) {
   const who = v.seats.filter((s, i) => (all === 1 ? i === v.seats.length - 1 : all === 2 ? i === 1 : all ? !s.me : s.say)), from = all ? round++ * who.length : 0;
   if (all) v.deadline = v.now + 4500;
   if (all === 2) v.seats.unshift(v.seats.splice(1, 1)[0]); // 阿福換到左上：手機兩邊的泡泡才會放在牌那壹排
-  return Object.assign(v, { acts: 5, talk: who.map((s, i) => ({ n: from + i + 1, uid: s.uid, nick: s.nick, text: all ? SAY[i % SAY.length] : s.say, hand: v.hand, k: 5 })) });
+  return Object.assign(v, { acts: 5, at: v.hand + ".5", talk: who.map((s, i) => ({ n: from + i + 1, uid: s.uid, nick: s.nick, text: all ? SAY[i % SAY.length] : s.say, hand: v.hand, k: 5 })) });
 }
 // 還沒開桌：按「坐下開桌」就變成等人
 export function holdemAnswer(mode, d, me) {

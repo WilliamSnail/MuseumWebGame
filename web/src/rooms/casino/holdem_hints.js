@@ -74,7 +74,7 @@ function waitFor(v) {
 }
 
 // 按了沒送到伺服器（網路斷了、伺服器出錯）：留在同壹頁，寫清楚再按哪壹顆。以前跳回四顆鈕，只閃過壹則提示，沒注意就超時被蓋牌（12-25）
-export const turnSpot = v => (v && v.legal ? [v.hand, v.street, v.acts].join() : "");
+export const turnSpot = v => (v && v.legal && v.at) || ""; // 伺服器給的「第幾手.第幾個動作」
 export function notSent(v, a, mode) {
   const me = meOf(v), name = { allin: "確定全下", raise: "加注", check: "過牌", fold: mode === "fold" ? "確定蓋牌" : "蓋牌", call: me && v.legal && v.legal.call >= me.stack ? "全下跟注" : "跟注" }[a];
   return `沒送出去，再按壹次${name ? `「${name}」` : ""}`;
