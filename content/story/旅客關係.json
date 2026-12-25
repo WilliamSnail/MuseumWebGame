@@ -4,22 +4,139 @@
   "list": [
     {
       "id": "three",
-      "who": ["v-jie", "v-wei", "v-bin"],
+      "who": [
+        "v-jie",
+        "v-wei",
+        "v-bin"
+      ],
       "kind": "朋友",
       "what": "晚上常常壹起來。傑哥負責講，阿偉負責說不要，彬彬負責輸。",
       "from": "2026-12-25"
     },
     {
       "id": "wei-bin",
-      "who": ["v-wei", "v-bin"],
+      "who": [
+        "v-wei",
+        "v-bin"
+      ],
       "kind": "較勁",
       "what": "大學同學，什麼都要比。輸的請飲料，每次都是彬彬請。",
       "from": "2026-12-25",
       "steps": [
-        { "at": ["v-bin#1"] },
-        { "at": ["v-bin#2"] },
-        { "at": ["v-bin#3"] }
+        {
+          "at": [
+            "v-bin#1"
+          ]
+        },
+        {
+          "at": [
+            "v-bin#2"
+          ]
+        },
+        {
+          "at": [
+            "v-bin#3"
+          ]
+        }
       ]
+    },
+    {
+      "id": "orange-parking",
+      "who": [
+        "v-orange",
+        "v-parking"
+      ],
+      "kind": "較勁",
+      "what": "比誰比較省。為了誰先付停車費，在出口站很久。",
+      "steps": [
+        {
+          "at": [
+            "v-orange#1",
+            "v-parking#1"
+          ]
+        },
+        {
+          "at": [
+            "v-orange#2",
+            "v-parking#2"
+          ]
+        },
+        {
+          "at": [
+            "v-orange#3",
+            "v-parking#3"
+          ]
+        }
+      ],
+      "from": "2027-01-04"
+    },
+    {
+      "id": "bao-gugu",
+      "who": [
+        "v-bao",
+        "v-gugu"
+      ],
+      "kind": "家人",
+      "what": "小寶看到就買，姑姑來攔，最後買走的是姑姑。",
+      "steps": [
+        {
+          "at": [
+            "v-bao#1",
+            "v-gugu#1"
+          ]
+        },
+        {
+          "at": [
+            "v-bao#2",
+            "v-gugu#2"
+          ]
+        },
+        {
+          "at": [
+            "v-gugu#3",
+            "v-bao#3"
+          ]
+        }
+      ],
+      "calls": {
+        "v-gugu": [
+          "姑姑"
+        ]
+      },
+      "buy": {
+        "with": "v-bao",
+        "same": "v-bao"
+      },
+      "from": "2027-01-04"
+    },
+    {
+      "id": "jie-luck",
+      "who": [
+        "v-jie",
+        "v-luck"
+      ],
+      "kind": "單方面",
+      "what": "傑哥看得出旺來有錢，理由猜錯了。",
+      "steps": [
+        {
+          "at": [
+            "v-luck#2"
+          ]
+        }
+      ],
+      "knows": [
+        {
+          "who": "v-jie",
+          "what": "旺來中了頭獎",
+          "until": null,
+          "words": [
+            "頭獎",
+            "中獎",
+            "彩券"
+          ]
+        }
+      ],
+      "from": "2027-01-04"
     }
   ]
 }
