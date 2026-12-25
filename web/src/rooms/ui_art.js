@@ -7,7 +7,7 @@
 import { casNum } from "../../../shared/casino/core.js";
 import { CAS_ART } from "../../../shared/casino/art.js";
 import { NET } from "../core/net_firebase.js";
-import { CAS_AUC, casAucCryRule } from "../../../shared/casino/auction.js";
+import { CAS_AUC, casAucBackReserve, casAucCryRule, casAucListHint } from "../../../shared/casino/auction.js";
 import { NUM } from "../../../shared/core/config.js";
 import { APPLAUSE, aucDealDone } from "../../../shared/social/applause.js";
 import { ADDONS, go, setChips } from "../core/ui_core.js"; import { UI, btn, celebrate, h, note, snd, sndFile } from "../core/ui_dom.js";
@@ -26,13 +26,13 @@ export const ART_HOOKS = { view: null, art: null }; // art(畫的 id) → 這幅
 export const collectOn = () => ready() || DEV; // 「我收藏的畫」頁籤
 export const auctionOn = () => ready() || DEV; // 「拍賣」頁籤：登入了才有；開發沒登入用示範資料
 const FAKE_MINE = [
-  { id: "d1", title: "歪頭的佩佩", tierName: "珍藏", paid: 120000, price: 131000, sellPrice: 104800, breakEven: 6 },
-  { id: "d2", title: "窗邊的黃昏", tierName: "稀有", paid: 480000, price: 452000, sellPrice: 361600, breakEven: 0 },
-  { id: "d3", title: "無名的肖像", tierName: "普通", paid: 30000, price: 30500, sellPrice: 24400, breakEven: 2 },
+  { id: "d1", title: "歪頭的佩佩", tierName: "珍藏", paid: 120000, price: 131000, sellPrice: 117900, breakEven: 6 },
+  { id: "d2", title: "窗邊的黃昏", tierName: "稀有", paid: 480000, price: 452000, sellPrice: 406800, breakEven: 0 },
+  { id: "d3", title: "無名的肖像", tierName: "普通", paid: 30000, price: 30500, sellPrice: 27450, breakEven: 2 },
 ];
 FAKE_MINE[0].lock = "au-demo"; // 示範：第壹幅正在拍賣
-const FAKE = { items: [], mine: FAKE_MINE, left: 3, perDay: 3, holdMax: 12, sellPct: 80, chips: 660790 };
-const fakeItem = id => ({ id, tier: 2, tierName: "珍藏", price: 120000, sellPrice: 96000, owned: false, canBuy: true });
+const FAKE = { items: [], mine: FAKE_MINE, left: 3, perDay: 3, holdMax: 12, sellPct: 90, chips: 660790 };
+const fakeItem = id => ({ id, tier: 2, tierName: "珍藏", price: 120000, sellPrice: 108000, owned: false, canBuy: true });
 const kept = new Set(); // 畫面重畫也不清掉的（名冊點開的小卡），用完自己拿掉
 const redraw = () => { views.forEach(f => f()); [...kept].forEach(f => f()); };
 const mk = (cls, ...kids) => h("div", { class: cls }, ...kids);
@@ -227,14 +227,27 @@ export function auctionPane() {
     const pick = mine.find(x => x.id === listId);
     // 範圍要跟伺服器一樣（shared/casino/auction.js 的 casAucRange）：下限進位、上限不超過現價加溢價上限、都照 unit 進位（11-14 測試：畫面寫 200.24 萬，伺服器要 200.3 萬）
     const unit = NUM.auction.unit || 1000, prem = A.premiumDay || NUM.auction.premiumDay;
-    const lo = pick ? Math.ceil(pick.price * (A.floorPct || 80) / 100 / unit) * unit : 0, hi = pick ? Math.floor(Math.min(pick.price * (A.ceilPct || 150) / 100, pick.price + prem) / unit) * unit : 0;
+    const cur = pick ? (pick.base != null ? pick.base : pick.price) : 0; // 伺服器還沒給 base 的舊回應照畫價
+    const lo = pick ? Math.ceil(cur * (A.floorPct || 80) / 100 / unit) * unit : 0, hi = pick ? Math.floor(Math.min(cur * (A.ceilPct || 150) / 100, cur + prem) / unit) * unit : 0;
     const resv = h("input", { type: "number", inputmode: "numeric", class: "gal-in", min: String(lo), step: String(NUM.auction.unit || 1000), placeholder: "底價", value: aucForm.reserve === "" ? "" : String(aucForm.reserve), "aria-label": "底價", onInput: e => { aucForm.reserve = e.target.value === "" ? "" : Number(e.target.value); setRange(); } });
     const range = h("p", { class: "gal-range" });
-    const setRange = () => { range.textContent = pick ? `你用 ${casNum(pick.paid)} 買的，現價 ${casNum(pick.price)}。` + aucFill(CAS_AUC.priceRange, { lo: A.floorPct || 80, hi: A.ceilPct || 150, a: casNum(lo), b: casNum(hi) }) + (aucForm.reserve > 0 ? aucFill(CAS_AUC.listNet, { net: casNum(aucForm.reserve - Math.floor(aucForm.reserve * (A.feePct || NUM.auction.feePct) / 100)), back: casNum(pick.sellPrice) }) : "") : "先選壹幅收藏的畫。"; }; // 底價低的話，賣掉可能比直接賣回拿得少：兩個數字放在壹起（12-24 好不好玩審查）
-    const sel = h("select", { class: "gal-in", "aria-label": "選壹幅自己的畫", onChange: e => { aucForm.listId = e.target.value; const m = mine.find(x => x.id === e.target.value); aucForm.reserve = m ? Math.floor(m.price) : ""; rerenderAuc(); } },
+    const warn = h("p", { class: "gal-warn", role: "status" });
+    let lowBtn = null, backBtn = null, backPx = 0;
+    // 鈕下面那行：成交了會不會比賣回少；哪顆鈕正選著
+    const setWarn = () => {
+      const r = Number(aucForm.reserve), d = pick && r > 0 ? pick.sellPrice - (r - Math.floor(r * (A.feePct || NUM.auction.feePct) / 100)) : 0;
+      warn.textContent = !pick || !(r > 0) ? "" : d > 0 ? aucFill(CAS_AUC.listLess, { d: casNum(d) }) : r > lo ? CAS_AUC.listSafe : "";
+      if (lowBtn) { lowBtn.setAttribute("aria-pressed", String(r === lo)); backBtn.setAttribute("aria-pressed", String(r === backPx)); }
+    };
+    const setRange = () => { setWarn(); range.textContent = !pick ? "先選壹幅收藏的畫。" : (aucForm.reserve > 0 ? aucFill(CAS_AUC.listNet, { net: casNum(aucForm.reserve - Math.floor(aucForm.reserve * (A.feePct || NUM.auction.feePct) / 100)), back: casNum(pick.sellPrice) }) : "") + aucFill(CAS_AUC.listRange, { cur: casNum(cur), a: casNum(lo), b: casNum(hi) }); }; // 底價低的話，賣掉可能比直接賣回拿得少：兩個數字放在壹起（12-24 好不好玩審查）
+    // 兩顆一按就換底價的鈕（預設還是下限）
+    const setRes = v => { aucForm.reserve = v; rerenderAuc(); };
+    if (pick) { backPx = casAucBackReserve(pick.sellPrice, lo, hi, A.feePct || NUM.auction.feePct); lowBtn = btn(aucFill(CAS_AUC.resLow, { c: (A.floorPct || 80) / 10 }), () => setRes(lo), "small gal-btn"); backBtn = btn(CAS_AUC.resBack, () => setRes(backPx), "small gal-btn"); }
+    const quick = pick ? h("div", { class: "gal-quick" }, lowBtn, backBtn) : null;
+    const sel = h("select", { class: "gal-in", "aria-label": "選壹幅自己的畫", onChange: e => { aucForm.listId = e.target.value; aucForm.reserve = ""; rerenderAuc(); } },
       h("option", { value: "" }, mine.length ? "選壹幅自己的畫……" : "沒有可以拍的畫"), mine.map(m => h("option", Object.assign({ value: m.id }, m.id === listId ? { selected: "" } : {}), `${m.title}（${m.tierName}）`)));
+    if (pick && aucForm.reserve === "") { aucForm.reserve = lo; resv.value = String(lo); } // 預設訂現價的下限（8 成，決定 0245），自己可以改
     const canList = !!pick && A.listLeft > 0 && aucForm.reserve !== "" && aucForm.reserve >= lo && aucForm.reserve <= hi && !aucBusy;
-    if (pick && aucForm.reserve === "") { aucForm.reserve = Math.floor(pick.price); resv.value = String(aucForm.reserve); }
     setRange();
     box.replaceChildren(
       aucMsg && aucMsg.text && !onCard ? h("p", { class: "gal-msg " + aucMsg.tone, role: "status" }, aucMsg.text) : null,
@@ -242,7 +255,7 @@ export function auctionPane() {
       h("details", { class: "gal-sell", open: !phone || aucForm.listId ? "" : null },
         h("summary", { class: "gal-h gal-sum" }, "拍我的畫", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         h("p", { class: "gal-hold" }, `還能同時拍 ${A.listLeft} 幅${A.hold ? `・出價鎖住 ${casNum(A.hold)} 籌碼` : ""}`),
-        h("div", { class: "gal-sell-row" }, sel, resv, range, btn(`${CAS_AUC.list}（${NUM.auction.closeDays} 天）`, () => aucDo("list", { id: listId, reserve: Number(aucForm.reserve) }), "small gal-btn primary", { disabled: canList ? null : true }))),
+        h("div", { class: "gal-sell-row" }, sel, resv, quick, warn, pick && casAucListHint(pick.tierName, lo) ? h("p", { class: "gal-range" }, casAucListHint(pick.tierName, lo)) : null, range, btn(`${CAS_AUC.list}（${NUM.auction.closeDays} 天）`, () => aucDo("list", { id: listId, reserve: Number(aucForm.reserve) }), "small gal-btn primary", { disabled: canList ? null : true }))),
       h("details", { class: "gal-last", open: phone ? null : "" }, h("summary", { class: "gal-h gal-sum" }, "收標結果", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         A.done && A.done.length ? h("ul", null, A.done.map(x => h("li", null, h("b", null, x.title), h("i", { class: "gal-tier" }, x.tierName), x.price != null ? h("span", { class: "gal-won" }, x.buyerName ? `得標：${x.buyerName}　${casNum(x.price)}` : casNum(x.price), x.npcBuyer ? h("i", { class: "gal-npc" }, "館外收藏") : null) : h("span", { class: "gal-flow" }, x.back ? "流標，捐回館裡" : "流標"), h("small", null, fmtWhen(x.closedAt).split(" ")[0])))) : h("p", { class: "gal-range" }, "還沒有收標的拍賣。")));
     if (typing) { const e = [...box.querySelectorAll("[data-lot]")].find(x => x.dataset.lot === typing); if (e) { e.focus({ preventScroll: true }); const v = e.value; e.value = ""; e.value = v; } } // 重設壹次值，游標才會回到最後
