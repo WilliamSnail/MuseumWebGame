@@ -90,6 +90,12 @@ function mentionText(text, who, toggle, open) {
   return i < 0 ? [text, " ", link("（看" + (word || "他") + "）")] : [text.slice(0, i), link(word), text.slice(i + word.length)];
 }
 
+// 小故事的第 i 段（0～2）：3 句壹次講完；第 3 段後面接那句括號。交談紀錄畫的是同壹份
+export function giverStory(id, i) {
+  const S = (GIVERS[id] || {}).story, p = S && S.parts && S.parts[i];
+  return p ? p.concat(i === 2 && S.last ? [S.last] : []).map(giverFill).join("\n") : null;
+}
+
 // ---------- 互動卡 ----------
 export function giverTalk(id) {
   const G = GIVERS[id];
@@ -120,12 +126,12 @@ export function giverTalk(id) {
   async function chat() {
     if (busy) return;
     busy = true; paint();
-    const r = await ask({ op: "tap", id });
+    const r = await ask({ op: "tap", id, story: 1 });
     busy = false;
     if (!r || !r.ok) { snd("error"); note((r && r.reason) || "現在聊不了。", "bad"); reload(); return; }
     if (r.over) { said = "改天再聊吧。"; reload(); return; }
     snd("flip");
-    const pick = giverPickLine(id, r.n | 0, r.lv | 0);
+    const told = r.story != null ? giverStory(id, r.story) : null, pick = told ? { text: told, mention: null, sid: `${id}:story:${r.story}` } : giverPickLine(id, r.n | 0, r.lv | 0);
     if (pick) { said = pick.text; mention = pick.mention; open = false; giverHeard(id, [pick.sid]); }
     stat(r); reload();
   }
