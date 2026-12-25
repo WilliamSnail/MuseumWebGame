@@ -35,8 +35,8 @@
   .mini-card.pg-card { overflow: hidden auto; overscroll-behavior: contain; }
   .pg-card > *, .pg-card .strip-wrap { flex: none; }
   .pg-card .strip { flex: none; max-height: none; overflow: visible; }
-  .pg-card > .pg-top { position: sticky; top: -10px; z-index: 2; margin: 0 -10px; padding: 8px 10px 6px; background: #ECDFC3 url(/kit/parch.webp) 0 0 / 256px; box-shadow: 0 4px 8px #0003; }
-  .pg-card > .pg-foot { position: sticky; bottom: -10px; z-index: 2; margin: auto -10px -10px; padding: 8px 10px 10px; background: #ECDFC3 url(/kit/parch.webp) 0 0 / 256px; box-shadow: 0 -4px 8px #0003; }
+  .pg-card > .pg-top { position: sticky; top: -10px; z-index: 2; margin: 0 -10px; padding: 8px 10px 6px; background: var(--parch-2) url(/kit/parch.webp) 0 0 / 256px; box-shadow: 0 4px 8px #0003; }
+  .pg-card > .pg-foot { position: sticky; bottom: -10px; z-index: 2; margin: auto -10px -10px; padding: 8px 10px 10px; background: var(--parch-2) url(/kit/parch.webp) 0 0 / 256px; box-shadow: 0 -4px 8px #0003; }
 
   /* 銀行（12-24）：黏大頁籤；「首頁｜財報｜經濟」也黏在它下面（翊文 12-20：「手機版要一直看的到這三個選項」），其他頁的小頁籤本來就跟著捲。
      進銀行時狀態列收起來（status_bar_phone.css），頁籤黏到最上面；留 6px 給按的範圍 */

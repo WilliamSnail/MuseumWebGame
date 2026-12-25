@@ -228,7 +228,7 @@
     url(/kit/wood-gold-corner-bl.webp) left bottom / 26px 25px no-repeat border-box, url(/kit/wood-gold-corner-br.webp) right bottom / 26px 25px no-repeat border-box,
     url(/kit/wood-gold-edge-h.webp) left 26px top / 43px 14px repeat-x border-box, url(/kit/wood-gold-edge-h.webp) left 26px bottom / 43px 14px repeat-x border-box,
     url(/kit/wood-gold-edge-v.webp) left top 26px / 14px 50px repeat-y border-box, url(/kit/wood-gold-edge-v.webp) right top 26px / 14px 50px repeat-y border-box,
-    #ECDFC3 url(/kit/parch.webp) 0 0 / 256px padding-box; }
+    var(--parch-2) url(/kit/parch.webp) 0 0 / 256px padding-box; }
 .nb-pass .sp-sec h3 { position: absolute; left: 14px; top: -28px; z-index: 1; box-sizing: border-box; max-width: calc(100% - 28px); margin: 0; padding: 0 4px; height: 28px; line-height: 29px; font-size: .9375rem; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* 字級略過：原本的大小 */
   color: #2A1608; text-shadow: 0 1px 0 rgba(255,235,170,.6); border: 0 solid transparent; border-width: 0 20px; border-image: url(/ui_skin/ui2-title.webp) 0 70 fill / 0 20px stretch; }
 .nb-pass .sp-sec > .ps-bar { margin: 4px 0 10px; }
