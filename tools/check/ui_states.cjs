@@ -19,6 +19,7 @@ const MINE = ok(`has("button", /^停牌/)`, "輪到我（停牌鈕）");
 const WHEEL = [`await byText(".bj button", /^轉盤/);`, `await tap(".wh-board .wh-side", "顏色的押法");`, ok(`has(".sb-opt.on")`, "押下去了")];
 const PLAY = "mock&play=1";
 
+const BIG = "改到牌桌的名牌、字、下注圈時點名量（名字六個字以上、金額四位數；賭場一台最多四種）";
 const TABLE = (mode, as, cond, js = [], named) => ({ id: "casino", ...(named ? { named } : {}), q: "mock&table=" + mode, as: "casino:同桌+" + as, js: run(`await byText("button", /開壹桌/);`, ...js, ok(cond, as)) }); // 同桌的假牌局在 mock/table_mock.js
 
 const LINES = `[...document.querySelectorAll(".hd-felt .seats-line")].every(e => { const r = document.createRange(); e.style.textOverflow = "clip"; r.selectNodeContents(e); const w = r.getBoundingClientRect().width; e.style.textOverflow = ""; return w <= e.getBoundingClientRect().width + .05; })`; // scrollWidth 是整數，差不到 1 的看不出來，要量字真的多寬。名牌上的金額被切掉就擋（12-25，手機結算只看得到「-20…」）
@@ -80,7 +81,7 @@ const WAYS = [`const B = () => window.__board; await until(() => B() && !B().bus
 const STATES = [
   TABLE("bet", "下注", `has(".seats button", /^下注/)`), TABLE("solo", "只有我", `has(".seats button", /邀人/)`), TABLE("play", "輪到我", `has(".seats button", /停牌/)`),
   TABLE("ask", "旅客來問", `has(".sa-card button", /^好，請坐/)`, [SA], SA_ASK), TABLE("ask", "旅客來問說先不要", `has(".sa-card")`, SA_NO, SA_ASK), TABLE("ask", "旅客來問請他坐", `has(".seats-plate", /小雨/)`, SA_YES, SA_ASK), TABLE("asksolo", "只有我旅客來問", `has(".sa-card button", /^好，請坐/)`, [SA], SA_ASK),
-  TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
+  TABLE("other", "別人的回合", `has(".seats", /等其他人要牌/)`), TABLE("big", "最擠", `has(".seats button", /停牌/)`, [], BIG), TABLE("over", "結果", `has(".seats-result")`), TABLE("five", "每人五張", `has(".seats-result")`),
   HOLDEM("open", "還沒開桌", [], `has(".hd-felt button", /^坐下開桌/) && has(".hd-lv.on")`), HOLDEM("open", "自己打數字", [`await tap(".hd-buy", "帶多少的牌子");`], `has(".hd-type")`),
   HOLDEM("wait", "等人", [], `has(".hd-felt button", /邀人/) && has(".hd-clock", /再壹個人/)`), HOLDEM("wait", "邀人小視窗", [`await byText(".hd-felt button", /邀人/);`], `has(".cas-npcinv button", /邀他來打/)`), HOLDEM("join", "被邀請", [], `has(".hd-felt button", /^坐下$/)`),
   HOLDEM("play", "輪到我", [], `has("button", /^蓋牌/) && has("button", /^加注/)`), HOLDEM("full", "坐滿", [], `has("button", /^全下/) && has(".hd-felt", /阿咪/) && ${LINES}`), HOLDEM("other", "別人的回合", [], `has(".hd-clock", /老K/) && !has("button", /^蓋牌/)`), HOLDEM("over", "攤牌", [], `has(".hd-result", /三條/) && ${LINES}`),
@@ -89,6 +90,7 @@ const STATES = [
   HOLDEM("folded", "我蓋牌了", [], `has(".hd-hint", /等這手打完/)`, HD_ASK), HOLDEM("allin", "我全下了", [], `has(".hd-hint", /打完就知道/)`, HD_ASK), HOLDEM("short", "籌碼不夠下壹手", [], `has(".hd-hint", /籌碼不到/) && has("button", /再帶籌碼/)`, HD_ASK), HOLDEM("short", "補籌碼", [`await byText("button", /再帶籌碼/);`], `has(".hd-ask", /桌上只剩/)`, HD_ASK),
   HOLDEM("lose", "輸了", [], `has(".hd-pots", /超過你放的/) && ${LINES}`), HOLDEM("six", "六個人攤牌", [], `has(".hd-result") && has(".hd-felt", /阿咪/) && ${LINES}`), HOLDEM("win", "大家都蓋牌", [], `has(".hd-pots", /退你/)`, HD_ASK),
   HOLDEM("play", "牌型表", [`await tap(".hd-rankkey", "牌型的鈕");`, SIDE], `has(".hd-rk .on", /三條/)`), HOLDEM("over", "結算看牌型", [`await tap(".hd-rankkey", "牌型的鈕");`, SIDE], `has(".hd-rk em", /阿福/)`, HD_ASK), HOLDEM("first", "第壹次坐下", [SIDE], `has(".bj-how[open]") && (getComputedStyle(document.querySelector(".seats-side")).position !== "absolute" || has(".hd-got", /去邀人/))`, HD_ASK),
+  HOLDEM("big", "最擠", [], `has("button", /^全下/) && has(".hd-felt", /穿黑衣服的人/) && ${LINES}`, BIG), HOLDEM("three", "三個人", [], `has("button", /^跟注/) && has(".at-lu", /阿福/) && has(".at-ru", /老K/)`, HD_ASK),
   HOLDEM("zero", "沒放籌碼就蓋牌", [], `has(".hd-result", /沒輸沒贏.*沒放籌碼/) && [...document.querySelectorAll(".hd-pots > span")].every(e => { const a = e.getBoundingClientRect(), b = e.closest(".seats-rail").getBoundingClientRect(); return a.left >= b.left && a.right <= b.right; }) && has(".hd-pots", /給阿福福$/)`, HD_ASK),
   HOLDEM("ask", "旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("ask", "旅客來問說先不要", SA_NO, `has(".sa-card")`, SA_ASK), HOLDEM("ask5", "五個人旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("askwait", "等人的時候旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("askplay", "打牌中旅客來問", [SA], `has(".sa-card button", /^好，請坐/) && has("button", /^蓋牌/)`, SA_ASK),
   HOLDEM("play", "回答晚到", [LATE], `has("button", /^坐下開桌/) && !has(".hd-result, .hd-board > *")`, HD_ASK),
