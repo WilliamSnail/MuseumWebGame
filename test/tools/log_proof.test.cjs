@@ -11,7 +11,7 @@ const { leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, PIT_DOCS, NO
   assert.strictEqual(n(A, "小改", { subjects: ['Revert "x"'] }), 0); assert.match(docIssues({ changed: A, logs: [], hints: () => ["docs/a.md:3　句子"] })[0], /docs\/a\.md:3/);
   assert.deepStrictEqual(touchedNames("export function openBox() {}\nexport const other = 1;\nmodule.exports = { shutBox, x: y };", ["+openBox(); shutBox();"]), ["openBox", "shutBox"]);
   const many = pickLines(["a.js", "b.js"], q => [1, 2, 3, 4, 5].map(i => ({ at: q + ".md:" + i, text: "句" })), ["b.js.md"]); assert.strictEqual(many.length, 4, "每個最多三句，改過的文件不列，最後一行講還有多少");
-  const spec = d => logText({ topic: "t", type: "新功能", docs: d }, "2026-12-24 00:00:00", "x"); assert.ok(spec([D]).includes("- 文件改了：" + D)); assert.ok(spec("不用改：查了 a.md，沒講到").includes("- 文件不用改：查了 a.md")); }
+  const spec = d => logText({ topic: "t", type: "新功能", test: "快檢查", docs: d }, "2026-12-24 00:00:00", "x"); assert.ok(spec([D]).includes("- 文件改了：" + D)); assert.ok(spec("不用改：查了 a.md，沒講到").includes("- 文件不用改：查了 a.md")); }
 const css = ["web/src/css/rooms/a.css"], root = path.join(__dirname, "..", ".."), read = f => fs.readFileSync(path.join(root, f), "utf8");
 assert.strictEqual(proofIssues({ changed: css, newLogs: ["改了顏色"] }).length, 1, "改了樣式沒寫檢查要擋");
 assert.strictEqual(proofIssues({ changed: css, newLogs: [] }).length, 1, "沒有日誌也要擋");
@@ -59,4 +59,10 @@ assert.ok(read("AGENTS.md").includes(path.basename(NOTE, ".md")), "AGENTS.md 要
 const note = read(NOTE);
 for (const [w, h] of Object.values(SIZES)) assert.ok(note.includes(`${w}×${h}`), `筆記的尺寸表少了 ${w}×${h}（跟 ui_reach.cjs 的 SIZES 要壹樣）`);
 assert.deepStrictEqual(group([{ id: "a", size: "x", hit: ["b"] }, { id: "a", size: "y", hit: ["b"] }], "hit"), [["a｜b", ["x", "y"]]], "同壹件事只印壹行");
+{ const { testIssues } = require("../../tools/check/log_proof.cjs"), { logText } = require("../../tools/content/new_doc.cjs");
+  const n = (test, chk) => testIssues({ logs: [{ file: "a.md", text: `---\n測試: ${test}\n---\n\n## 怎麼確認的\n\n- ${chk}\n\n## 還沒做\n\n- npm test` }] }).length;
+  assert.strictEqual(n("npm test 全過", "test/a.test.cjs 過、npm run quick"), 1); assert.strictEqual(n("npm test 全過", "`npm test` 全過"), 0); assert.strictEqual(n("npm test 全過", "整套交給 GitHub 跑"), 0); assert.strictEqual(n("npm run quick 通過", "x"), 0);
+  assert.ok(logText({ topic: "x", type: "文件", test: "快檢查", docs: "文件改了：a.md" }, "", "").includes("- 文件改了：a.md"));
+  assert.throws(() => logText({ topic: "x", type: "文件" }, "", ""), /要有 test/, "沒寫 test 就停");
+  assert.ok(logText({ topic: "x", type: "文件", test: "只跑了快檢查" }, "", "").includes("## 怎麼確認的\n\n- 只跑了快檢查")); }
 console.log("log_proof ok");
