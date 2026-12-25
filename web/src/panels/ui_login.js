@@ -127,8 +127,9 @@ async function enterAccount(me) {
 }
 
 // ---------- 登出、登入過期 ----------
+let outWarned = 0; // 什麼時候說過「還沒存好」：半分鐘內再按壹次就真的登出
 export async function logout() {
-  await NET.flush().catch(() => {});
+  if (Date.now() - outWarned > 30000 && !(await NET.saved())) { outWarned = Date.now(); note("剛剛玩的還沒存好，等壹下再登出。真的要現在登出，再按壹次。", "bad", 7000); return; }
   await NET.logout(); // 會送 logout 事件 → 下面接著做
 }
 NET.on("logout", e => {

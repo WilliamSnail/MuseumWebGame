@@ -35,7 +35,7 @@ async function enter(room, mode) {
   return true;
 }
 function as(name) { try { sessionStorage.clear(); } catch (e) { /* 沒關係 */ } location.href = `${location.pathname}?user=${encodeURIComponent(name)}`; }
-async function casino(data) { try { await NET.flush(); } catch (e) { /* 沒存檔要送 */ } const r = await NET.call("casino", data); return r; }
+async function casino(data) { await NET.saved(); const r = await NET.call("casino", data); return r; }
 let REAL = null; // 撥之前的時鐘（登入後是伺服器時間）：撥日期是在它上面加，不會自己呼叫自己
 function date(days) {
   if (!REAL) REAL = NOW_CLOCK || (() => performance.timeOrigin + performance.now());

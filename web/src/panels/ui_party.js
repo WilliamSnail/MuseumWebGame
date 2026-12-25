@@ -13,6 +13,7 @@ import { describePepe, fromKey, isCapMat, isFree, nowMs } from "../../../shared/
 import { canFuseOne, fusionLeft, fusionPrice } from "../../../shared/core/systems.js";
 import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/social/party.js";
 import { NET } from "../core/net_firebase.js";
+import { SAVE_LATE } from "../core/save_wait.js";
 import { visitorName } from "../../../shared/social/visitors.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, collectionItems, go, itemHTML, titleOfId, titleTag, useProfile } from "../core/ui_core.js"; import { UI, btn, h, note, quietNotices, snd } from "../core/ui_dom.js";
 import { closeBoards, overlay } from "./ui_board.js";
@@ -76,7 +77,6 @@ function dropOutgoing(iid) { if (iid && outgoing.delete(iid)) drawInvites(); }
 export async function sendInvite(friend, kind) {
   if (kind !== "table" && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能邀請館友${KIND_TEXT[kind] || ""}。`, "bad"); return; } // table：賭場同桌，只要登入
   try {
-    await NET.flush().catch(() => {});
     const r = await NET.call("invite", { to: friend.id, kind });
     outgoing.set(r.iid, { toNick: r.toNick, expires: r.expires, kind });
     drawInvites();
@@ -134,7 +134,6 @@ export function inviteCard(m) { // export：tools/check/ui_states.cjs 量邀請�
     if (accept && m.kind !== "table" && comeBack()) { back = true; if (P) go("lobby", {}, { action: false }); useProfile("challenge"); go("lobby", {}, { action: false }); } // 先用原本的模式離開：手作坊擲完骰還沒按確認的，離開時會做好，要做進自由模式那一份
     if (accept && m.kind !== "table" && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能${KIND_TEXT[m.kind] || "壹起玩"}（這次先婉拒了）。`, "bad"); accept = false; }
     try {
-      if (accept) await NET.flush().catch(() => {});
       const r = await NET.call("inviteReply", { iid: m.iid, accept });
       if (back && PANELS.dailyRecovery) await PANELS.dailyRecovery(); // 今天第一次進館要擲的心情先擲完；公佈欄、簽到不跳，下次進館再說
       if (accept && r.pid) { closeBoards(); /* 公佈欄開著的話會蓋在上面，看不到已經進隊了（12-24） */ if (PARTY_HOOKS[m.kind]) PARTY_HOOKS[m.kind].open(r.pid); else openParty(r.pid); }
@@ -247,7 +246,7 @@ export function openParty(pid) {
       : h("p", { class: "pt-hint" }, "收藏裡還沒有佩佩：先去手作坊做壹隻。");
     const readyBtn = mine.ready
       ? btn("取消準備", () => act("ready", { ready: false }), "small")
-      : btn("準備好了", async () => { await NET.flush().catch(() => {}); act("ready", { ready: true }); }, "primary small", { disabled: !chosen || !!why });
+      : btn("準備好了", async () => { if (await NET.saved()) act("ready", { ready: true }); else { snd("error"); note(SAVE_LATE, "bad"); } }, "primary small", { disabled: !chosen || !!why });
     return h("div", { class: "pt-mine" },
       h("p", { class: "pt-cost" }, `融合壹次至少 ${price} 靈感（你有 ${P.insp}；兩隻愈稀有愈貴，對方那隻也算）・今天還能融合 ${left} 次`),
       list, chosen && isCapMat((fromKey(chosen) || {}).帽子) ? h("p", { class: "pt-hint" }, "這頂鴨舌帽不會遺傳給小孩。") : null, chosen ? hatKeepRow(partyMembers(party).flatMap(x => x.pick.slice(0, 1)), !!mine.noHat, on => { snd("click"); act("nohat", { on }); }) : null, h("div", { class: "pt-mine-btns" }, why ? h("p", { class: "pt-hint pt-warn" }, why) : null, readyBtn));

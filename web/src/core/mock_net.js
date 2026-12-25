@@ -11,6 +11,7 @@ import { newParty } from "../../../shared/social/party.js";
 import { voteCast, voteHistory, votePhase, voteSettle, voteTimes, voteView } from "../../../shared/story/vote.js";
 import { NetError } from "./net_error.js";
 import { NET } from "./net_firebase.js";
+import { waitSave } from "./save_wait.js";
 import { setChips } from "./ui_core.js"; import { UI } from "./ui_dom.js";
 import FIX from "./mock/fixtures.json";
 import { copyMock } from "./mock/copy_mock.js";
@@ -145,6 +146,7 @@ export function installMock(opts = {}) {
   Object.assign(NET, {
     call: mockCall, readBoard: async () => (voteParam("people") ? boardMock() : null),
     flush: () => (voteParam("stuck") ? new Promise(() => {}) : Promise.resolve()), // ?mock&stuck=1：存檔壹直送不完
+    saved: ms => waitSave(() => NET.flush(), () => false, ms), // 存檔略過：假的，時限在 waitSave
     saveSoon: () => {}, save: () => Promise.resolve({ conflict: false, rev: 1 }), dropPending: () => {},
     where: () => true, connect: () => {}, disconnect: () => {},
     watch: (path, cb) => { WATCH[path] = cb; if (path === "casinoChat/mock-table") setTimeout(() => cb(tableMockChat(Date.now())), 1500); return () => {}; },

@@ -18,6 +18,7 @@ import { connectFirestoreEmulator, doc, getDoc, getFirestore, runTransaction, se
 import { connectDatabaseEmulator, get, getDatabase, onChildAdded, onDisconnect, onValue, ref, remove, serverTimestamp as rtdbNow, set } from "firebase/database";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { setNowClock } from "../../../shared/core/logic.js";
+import { waitSave } from "./save_wait.js";
 import { titlesFromDb } from "../../../shared/core/titles.js";
 import { presenceLost } from "../../../shared/social/party.js";
 import { dcJoinParam, dcStripJoin } from "../../../shared/discord/core.js";
@@ -140,10 +141,10 @@ export function createFirebaseNet(opts = {}) {
     }
   }
   async function logout() {
-    try { await flush(); } catch (e) { /* 存不了也要登出 */ }
-    await goOffline();
+    await waitSave(flush, () => missed, 2000); // 存不了也要登出（還沒存好的，畫面那邊先問過了，ui_login.js）
+    await Promise.race([goOffline(), new Promise(r => setTimeout(r, 2000))]); // 斷線的時候寫不出去會壹直等
     stopPresence();
-    me = null;
+    me = null; dropPending(); // 沒送成的不留著
     try { if (auth) await signOut(auth); } catch (e) { /* 已經登出了 */ }
     emit("logout", { code: "logout" });
   }
@@ -174,13 +175,13 @@ export function createFirebaseNet(opts = {}) {
       return { data: JSON.parse(d.data), rev: d.rev, updatedAt: d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate().toISOString() : null };
     } catch (e) { throw toNetError(e); }
   }
-  async function save(data) {
-    if (!me) throw new NetError(401, "need_login", "要先登入");
+  async function save(data, id = me && me.id) { // id：開始送的那一刻是誰
+    if (!me || me.id !== id) throw new NetError(401, "need_login", "要先登入");
     const str = JSON.stringify(data);
     let out;
     try {
       out = await runTransaction(fs, async tx => {
-        const r = doc(fs, "saves", me.id);
+        const r = doc(fs, "saves", id);
         const cur = await tx.get(r);
         const curRev = cur.exists() ? cur.data().rev : 0;
         if (curRev !== rev) return { conflict: true, rev: curRev };
@@ -188,6 +189,7 @@ export function createFirebaseNet(opts = {}) {
         return { conflict: false, rev: curRev + 1 };
       });
     } catch (e) { throw toNetError(e); }
+    if (!me || me.id !== id) return out; // 已經登出了
     if (out.conflict) { emit("conflict", { rev: out.rev }); return out; }
     rev = out.rev;
     emit("saved", out);
@@ -200,14 +202,14 @@ export function createFirebaseNet(opts = {}) {
   }
   function flush() {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-    if (!pending) return chain.then(() => {}, () => {});
-    const data = pending;
+    if (!pending) { const busy = sending > 0; return chain.then(r => (busy ? r : undefined), () => {}); } // 正在送的那壹份：結果（撞到別的分頁）也要說
+    const data = pending, who = me && me.id;
     pending = null; sending++;
-    chain = chain.catch(() => {}).then(() => save(data)).then(r => { sending--; missed = false; return r; }, e => { sending--; missed = true;
+    chain = chain.catch(() => {}).then(() => save(data, who)).then(r => { sending--; missed = false; return r; }, e => { sending--; if (!me || me.id !== who) throw e; missed = true; // 已經登出了：不留著
       if (e.status === 0 || e.status >= 500) {
         if (!pending) pending = data;
         if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; flush().catch(() => {}); }, 10000);
-      }
+      } else if (!pending) pending = data; // 沒有權限這壹類：不自己壹直送，下次有人要存的時候再送
       emit("saveError", e);
       throw e;
     });
@@ -340,6 +342,7 @@ export function createFirebaseNet(opts = {}) {
     save,
     saveSoon,
     flush,
+    saved: ms => waitSave(flush, () => missed, ms), // 先存檔，最多等幾秒：true 存好了、false 沒等到（save_wait.js）
     dropPending,
     connect,
     disconnect,

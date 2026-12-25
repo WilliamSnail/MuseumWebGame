@@ -7,6 +7,7 @@
 import { casNum } from "../../../shared/casino/core.js";
 import { CAS_ART } from "../../../shared/casino/art.js";
 import { NET } from "../core/net_firebase.js";
+import { needSaved } from "../core/save_wait.js";
 import { CAS_AUC, casAucCryRule } from "../../../shared/casino/auction.js";
 import { NUM } from "../../../shared/core/config.js";
 import { APPLAUSE, aucDealDone } from "../../../shared/social/applause.js";
@@ -62,7 +63,7 @@ async function trade(op, id) {
   if (busy || !ready()) return;
   busy = true; redraw();
   try {
-    if (NET.flush) await NET.flush(); // 先把存檔送上去，伺服器才看得到最新的
+    await needSaved(NET); // 先把存檔送上去，伺服器才看得到最新的
     const r = await NET.call("art", { act: "trade", op, id });
     if (r && r.ok) {
       snd("coin");
@@ -135,8 +136,7 @@ async function loadAuc() {
   if (!ready() || aucLoading) return;
   aucLoading = true;
   try {
-    if (NET.flush) await NET.flush();
-    const r = await NET.call("art", { act: "auctions" });
+    const r = await NET.call("art", { act: "auctions" }); // 只是看，不用等存檔
     aucFailed = false;
     if (r && r.ok) {
       auc = r.auctions || null; if (typeof r.chips === "number") setChips(r.chips);
@@ -180,7 +180,7 @@ async function aucDo(act, body) {
   if (aucBusy || !ready()) return;
   aucBusy = true; redraw();
   try {
-    if (NET.flush) await NET.flush(); // 先把存檔送上去，伺服器才看得到最新的
+    await needSaved(NET); // 先把存檔送上去，伺服器才看得到最新的
     const r = await NET.call("art", Object.assign({ act }, body));
     if (r && r.ok) {
       snd(r.countered ? "bell" : "coin"); // 旅客當場喊得更高：不是好消息，不放金幣聲
