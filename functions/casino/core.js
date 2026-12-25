@@ -90,6 +90,7 @@ import { giftEvent, seaDay } from "../coop/gift.js";
 import { inbox, needMember, newId, now, rtdb, statusOf } from "../coop/party.js";
 import { TW_NAMES, TW_SYMBOLS, stocksTw, twSecret, twStale } from "../stock/tw.js";
 import { US_NAMES, US_SYMBOLS, stocksUs, usStale } from "../stock/us.js";
+import { bothQuotes } from "../stock/quote_read.js";
 import { stocksDiv } from "../stock/div.js";
 import { outDonate, outHouse, outLiveOn } from "../discord/out.js";
 import { markAct, readActDays, readActs } from "./task_act.js";
@@ -131,10 +132,11 @@ async function memberRank(uid) {
 export async function playCore(me, email, opts, fn) {
   const t = now(), day = taipeiDay(t);
   let hb = null, ha = null; // 這個交易前後莊家的錢（Discord 第二步：破產、救回來的事件，交易成功之後才寫 outbox）
-  const tw = await stocksTw(); // 台股盤中（11-14，規劃 2.8d）：伺服器每分鐘排程算好的價，同樣交易外面讀（有快取）
   const divDoc = await stocksDiv(); // 配股息：伺服器每小時抓的除息、配股事件（決定 0112）
   const fxDoc = await stocksFx(); // 外匯每分鐘的匯率（決定 0171）：掛在莊家上、不寫出去
-  const us = await stocksUs(); // 美股盤中（11-14，規劃 2.8i）：同上，美東 09:30～16:00 的價
+  const q = await bothQuotes(stocksTw, stocksUs); // 台股、美股盤中（11-14，規劃 2.8d、2.8i）：伺服器每分鐘排程算好的價，交易外面讀（有快取）
+  if (!q) throw new HttpsError("aborted", "伺服器忙，等壹下再試"); // 讀不到行情：整個動作不做、什麼都不存。要在任何寫入以前
+  const { tw, us } = q;
   const sec = await twSecret(); // 祕密種子（stocksTwSecret/main，玩家讀不到）：館內五家店盤中曲線、畫的隨機走勢和贗品疑雲都用它
   casInSecret(sec); casArtSecret(sec);
   setRng(cryptoRng);

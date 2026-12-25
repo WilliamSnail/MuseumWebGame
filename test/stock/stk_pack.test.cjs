@@ -21,11 +21,12 @@ T("來回完全一樣：一整天、兩天、空的、缺幾分鐘、只有部�
     same(trip(h), h);
   }
 });
-T("打包不改到傳進來的莊家；開關關著原樣回傳", () => {
+T("打包不改到傳進來的莊家；開關開著，關掉原樣回傳", () => {
   const h = house({ tw: market(2, 20, []) }), before = JSON.stringify(h);
   const z = on(() => G.casStkPack(h));
   assert.ok(typeof z.stk.tw.serZ === "string" && !("ser" in z.stk.tw)); assert.strictEqual(JSON.stringify(h), before);
-  assert.strictEqual(G.NUM.casino.stock.packHouse, false, "第 1 支開關要關著（打開的那支改這條）"); assert.strictEqual(G.casStkPack(h), h);
+  const s = G.NUM.casino.stock; assert.strictEqual(s.packHouse, true, "開關開著（要退才改回 false）");
+  s.packHouse = false; try { assert.strictEqual(G.casStkPack(h), h); } finally { s.packHouse = true; }
 });
 T("差值超過安全整數的那支照原樣放", () => {
   const h = house({ tw: { day: "2026-12-17", ser: { a: [-9e13, 9e13] }, past: {} } });
