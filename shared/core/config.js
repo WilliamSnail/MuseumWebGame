@@ -176,7 +176,7 @@ export const NUM = {
     // 幾個人壹起（board_party.js）：hp 多壹個真人，主要那隻的不安多幾成；rounds 每多壹個人（真人或旅客）多幾回合；npcHp 多壹位旅客多幾成、可以是負的（帶旅客不該變難，12-22 用 party_play.cjs 試走看到的）；flank 不同人的隊員都站在牠旁邊，推多幾點（也撞得動大的）；endMs 有人按了結束，其他人還有多久；sayMs 兩句短句之間隔多久；npcLeave 旅客的理智剩多少就先上去
     //   offMs 斷線這麼久，別人就不用等他：他的佩佩先自己動；goneMs 還沒回來才移出隊伍（決定 0036：60 秒）
     party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, askPush: 9, askHelp: 40 },
-    machine: { from: 2, us: 1, hang: 4, hangMax: 8, shelf: 3, row: 5, reach: 3, pin: 2 }, // 大機關（shared/cellar/machine.js）：from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 1，最多 hangMax（算法 board.js 的 bdMachHit）
+    machine: { from: 2, us: 1, hang: 2, hangUp: 4, hangMax: 14, shelf: 3, row: 5, reach: 3, pin: 2 }, // 大機關（shared/cellar/machine.js）：from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 hangUp，最多 hangMax（算法 board.js 的 bdMachHit）
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     stray: 40, // 走進來時理智低於這個，scene.js 的 scStray 才有東西
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
@@ -261,12 +261,14 @@ export const NUM = {
   //   玩家的畫：底價在館方現價的 floorPct～ceilPct %（出價上限也是 ceilPct，也不超過現價 ＋ premiumDay）；賣家每天靠拍賣收的溢價（成交價 － 現價）合計 ≤ premiumDay；
   //   帳號要開 minAge 天；成交抽 feePct % 進博物館資金；壹個人同時最多拍 listPerSeller 幅；壹場最多 maxBidders 人出價；recent：畫面留幾場收標的結果；unit：價格進位。
   auction: { minTier: 2, closeDays: 3, closeHour: 22, houseReservePct: 100, reopenDays: 14, floorPct: 80, ceilPct: 150, premiumDay: 2000000, minAge: 3, feePct: 5, listPerSeller: 2, maxBidders: 40,
-    // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：出價機率 npcJoinPct%（舊封閉場最多壹位）；最多出到 ＝ 參考價 ×（玩家的畫 0.80～1.00／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
+    // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：出價機率 npcJoinPct%（舊封閉場最多壹位）；最多出到 ＝ 參考價 ×（玩家的畫 npcOwnLoPct%～再加 npcOwnSpanPct%；舊封閉場的館友畫仍是 80%～100%／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
     //   不超過這位 NPC 的單筆上限（casArtNpcMax：收藏家用 NUM.art.npcCollectorMax，其他看 budget）、也不超過他壹天剩下的；缺錢、花太多的集團不喊（casArtNpcCan，跟買架上的畫同壹套）；全館壹天 NPC 買畫總額 ≤ npcDay ×（1 ＋ npcExtPct% × 景氣）；錢從已知世界池子付、付回池子（吃緊時付不出的場不出價）
     // 公開喊價（決定 0230，test/sim/casino/sim_art_cry.cjs）：下壹口至少多 stepPct%；收標前 snipeMin 分鐘內有人喊就延到喊的時間＋snipeMin 分鐘，最多比原本晚 snipeMaxMin 分鐘；histKeep：「之前誰喊過」留幾筆；soonMin：收標前幾分鐘內提醒喊過的人和賣家（每小時 05 分看壹次，所以要滿 60）；
     //   壹場最多兩位旅客（第壹位 npcJoinPct%、第二位 npcSecondPct%）；館友喊了旅客當場回喊，旅客對旅客至少隔 npcGapMin 分鐘
     stepPct: 5, snipeMin: 5, snipeMaxMin: 60, histKeep: 12, soonMin: 60, npcSecondPct: 30, npcGapMin: 60,
-    npcJoinPct: 60, npcDay: 8500000, npcExtPct: 20, npcLikePct: 5, recent: 12, unit: 1000 },
+    // 館友的畫（決定 0245）：旅客心裡的價 ＝ 現價 ×（npcOwnLoPct%～＋npcOwnSpanPct%）× 喜好，上限現價 × npcOwnCapPct%；第壹口就喊心裡的價。
+    //   上限要讓扣掉手續費不超過上架時現價（105% × 95% ＝ 99.75%）
+    npcJoinPct: 60, npcDay: 8500000, npcExtPct: 20, npcLikePct: 5, npcOwnLoPct: 95, npcOwnSpanPct: 10, npcOwnCapPct: 105, recent: 12, unit: 1000 },
   eldritchRoll: { base: 2, perMyth: 5, max: 5 }, // 不可名狀：神話到了以後，原本擲出 01～base 就是；每多 perMyth 點神話寬壹格，最寬到 max（翊文 11-13 要放寬；以前只有 01）
   blood: 5,                 // 血統：爸媽每一隻照稀有度給（稀有 5、超稀有 10、傳說 15、不可名狀 20），可以像心情一樣壓低骰子
   fusionRarityCost: [0, 1, 2, 3, 4], // 融合加價：爸媽每一隻照稀有度多收幾靈感（普通、稀有、超稀有、傳說、不可名狀；失敗作不加）
@@ -674,7 +676,8 @@ export const NUM = {
     //   feePct 手續費（進博物館資金）。停盤：每支只在自己的盤中交易（台股 tw、美股 us，見下面），盤外都停（11-14 規劃 2.8i 起，不再有全館 22:00～05:00 的停盤）
     //   exposePct 全館持股總市值最多是莊家的幾 %、sellDay 壹人壹天賣出上限、netSellPct／netSellFlat 全館壹天淨賣出上限
     //   feeOut（決定 0136、0137）：館外台股（tw）、美股（us）、集團股（grp）的手續費 %（買賣各收）；沒寫的（館內股）用 feePct
-    stock: { start: 10000, floor: 1, outCap: 10, drag: 0.04, feePct: 0.5, feeOut: { tw: 0.05, us: 0, grp: 0.2 }, taxPct: 0.3, taxUs: 0, fracMin: 100, div: { taxTw: 30.11, taxUs: 30, keep: 45, snapDays: 12 }, // fracMin 照金額買（零碎股）最少幾籌碼（翊文 12-01：1 籌碼買到萬分之一股，市值捨去後一買就是 0）；div 配股息（決定 0112，翊文 11-17）：taxTw 台股股利所得稅率 %（分離 28% ＋ 二代健保 2.11%）、taxUs 美股預扣 %，進政府帳；keep 事件留幾天；snapDays 錢包留幾天的「每天開始時的持股」
+    stock: { packHouse: false, start: 10000, floor: 1, outCap: 10, drag: 0.04, feePct: 0.5, feeOut: { tw: 0.05, us: 0, grp: 0.2 }, taxPct: 0.3, taxUs: 0, fracMin: 100, div: { taxTw: 30.11, taxUs: 30, keep: 45, snapDays: 12 }, // fracMin 照金額買（零碎股）最少幾籌碼（翊文 12-01：1 籌碼買到萬分之一股，市值捨去後一買就是 0）；div 配股息（決定 0112，翊文 11-17）：taxTw 台股股利所得稅率 %（分離 28% ＋ 二代健保 2.11%）、taxUs 美股預扣 %，進政府帳；keep 事件留幾天；snapDays 錢包留幾天的「每天開始時的持股」
+    // packHouse（決定 0251）：莊家文件的每分鐘價打包後再存。要等「讀得懂」的版本上線、部署全綠才打開；打開以後只能退這個開關，不能退解開的程式
     // taxPct 證交稅（決定 0111，翊文 11-16：取代資本利得稅 5%）：台股、館內股「賣出」都收賣出金額的 taxPct%，無條件進位、最少 1，進政府帳（搬，不是 burn）；taxUs 美股（0＝不收，貼近真實）；槓桿不收
      
       // sellMultByCredit：壹天賣出上限（sellDay）隨信用等級的倍數 [[等級 ≥, 倍數], …]（決定 0093，翊文 11-15：「賣出上限隨信用等級」；0 級 ×1、2 級 ×2.5、4 級 ×5）。館內股的全館淨賣出上限（netSellPct、netSellFlat）照舊，守住莊家

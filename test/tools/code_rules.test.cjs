@@ -4,6 +4,12 @@ const R = require("../../tools/check/code_rules.cjs");
 const mk = obj => f => { if (!(f in obj)) throw new Error("沒這個檔 " + f); return obj[f]; };
 const names = Object.keys;
 
+// 28. 同一個物件裡名字不寫兩次
+{
+  const files = { "shared/a.js": "export const X = { ui: { again: \"再擲\", b: 1,\n \"again\": \"再走\" } };", "web/src/b.js": "const k = \"a\"; export const Y = { a: 1, [k]: 2, get c() { return 1; }, set c(v) {}, d: { a: 3 }, ...{ a: 4 } };", "tools/c.cjs": "module.exports = { a: 1, a: 2 };" };
+  const bad = R.checkTwice(names(files), mk(files)); assert.strictEqual(bad.length, 1, bad.join("\n")); assert.ok(/^shared\/a\.js:2 .*again.*第 1 行/.test(bad[0]), bad[0]);
+}
+
 // 1. shared/ 純函式
 {
   const files = { "shared/a.js": "export const x = () => Math.random();\nexport const y = () => new Date();\nexport const z = () => Date.now();\nexport const w = document.title + window.innerWidth + localStorage.getItem('k') + sessionStorage.x;",
