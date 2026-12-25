@@ -300,6 +300,15 @@ async function openBrowser(bars, extra = []) {
 }
 
 // 等畫面真的開了：debug_boot.js 開好才有這個記號（要是開發版、網址有 #畫面）。12-23 任務板照到開場布幕，還說沒問題；照圖工具也照到還沒換過去的大廳
+// 開一個畫面，等到畫出來。機器忙的時候偶爾整頁沒開起來（12-25，雲端紅過一次，同一版重跑就過）：重開一次，還是沒開才算沒過
+async function openDrawn(B, url, wait, tries = 40, gap = 500) {
+  for (let n = 0; n < 2; n++) {
+    await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
+    await B.send("Page.navigate", { url: n ? url.replace("uichk=", "again&uichk=") : url }); await sleep(wait);
+    if (await waitDrawn(B, tries, gap)) return;
+  }
+  throw new Error("畫面沒有開，還停在開場（重開過一次）");
+}
 async function waitDrawn(B, tries = 40, gap = 500) {
   for (let i = 0; i < tries; i++) { if (await B.evaluate("document.documentElement.dataset.drawn === '1'")) return true; await sleep(gap); }
   return false;
@@ -315,10 +324,7 @@ async function inspect(B, base, scr, size, opts) {
   const sz = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: sz.w, height: sz.h, deviceScaleFactor: sz.dpr, mobile: sz.mobile });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: sz.mobile, maxTouchPoints: sz.mobile ? 5 : 0 });
-  await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
-  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}&taskbar${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}` });
-  await sleep(opts.wait);
-  if (!await waitDrawn(B)) throw new Error("畫面沒有開，還停在開場");
+  await openDrawn(B, `${base}/?uichk=${Date.now()}&taskbar${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}`, opts.wait);
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass)/.test(scr.id)) { await B.evaluate(DISMISS); await sleep(600); await B.evaluate(DISMISS); await sleep(300); } // 假伺服器的賭場、銀行：第壹次進來的說明卡（「知道了」）先關掉，不然蓋住畫面量不到
   await sleep(400);
@@ -421,4 +427,4 @@ function argIssue(args, ids, sizes) {
   const like = x => { const l = ids.filter(i => i.startsWith(x.split(":")[0])); return l.length ? `（有：${l.join("、")}）` : ""; };
   return [...noS.map(x => `沒有「${x}」這個畫面${like(x)}`), ...noZ.map(x => `沒有「${x}」這種大小（有：${sizes.join("、")}）`)].join("\n");
 }
-module.exports = { rightPage, walkOff, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, TALL_MAIN, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
+module.exports = { openDrawn, rightPage, walkOff, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, TALL_MAIN, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
