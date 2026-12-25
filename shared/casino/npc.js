@@ -36,6 +36,9 @@ export const CAS_NPC_LINES = {
 };
 export const npcCasStyle = n => (n && ncBox(n.casino) && NPC_CAS_STYLES.includes(n.casino.style) ? n.casino.style : "basic");
 
+// 德州另外寫打法（casino.holdem，可以不寫）：沒寫跟 21 點一樣
+export const npcCasHoldemStyle = n => (n && ncBox(n.casino) && NPC_CAS_STYLES.includes(n.casino.holdem) ? n.casino.holdem : npcCasStyle(n));
+
 // 今天的記帳（換日清 by、net；at、cool 不清）
 export function npcCasFix(house, day) {
   if (!ncBox(house.npcCas)) house.npcCas = { day, by: {}, net: 0, at: {}, cool: {} };
