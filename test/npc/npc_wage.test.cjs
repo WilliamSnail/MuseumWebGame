@@ -96,6 +96,7 @@ T("調高存款（budget.topup）：拿過的人從公共補壹次、重跑不�
   G.nwPayday(h, SEED, PEOPLE); G.nwSpend(h, "v-wei", 1000); G.nwPayday(h, "2026-11-12", PEOPLE); assert.strictEqual(G.nwBal(h, "v-wei"), 58000 + add - 1000, "不重複補"); check(G, h, "重跑");
   const h2 = mk(G); G.nwPayday(h2, SEED, low); const big = PEOPLE.map(n => (n.id === "v-wei" ? { ...n, budget: { ...n.budget, topup: 1e15 } } : n));
   G.nwPayday(h2, SEED, big); assert.strictEqual(G.nwBal(h2, "v-wei"), 58000, "公共不夠：不補"); G.nwPayday(h2, SEED, PEOPLE); assert.strictEqual(G.nwBal(h2, "v-wei"), 58000 + add, "下次再補"); check(G, h2, "下次");
+  const again = PEOPLE.map(n => (n.id === "v-wei" ? { ...n, budget: { ...n.budget, save: n.budget.save + 500, topup: n.budget.topup + 500 } } : n)), b1 = G.nwBal(h, "v-wei"); G.nwPayday(h, "2026-11-12", again); G.nwPayday(h, "2026-11-12", again); assert.strictEqual(G.nwBal(h, "v-wei"), b1 + 500, "第二次再調高：只補多出來的"); check(G, h, "第二次");
   const h3 = mk(G); G.nwPayday(h3, SEED, PEOPLE); G.nwPayday(h3, SEED, PEOPLE); assert.strictEqual(G.nwBal(h3, "v-wei"), who("v-wei").budget.save, "第壹次拿的不重補");
 });
 console.log(`npc_wage.test：${pass} 過，${fail} 沒過`);
