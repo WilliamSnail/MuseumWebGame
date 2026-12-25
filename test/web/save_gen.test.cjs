@@ -24,7 +24,7 @@ function fakePage() {
   globalThis.document = { get hidden() { return page.hidden; }, addEventListener: (ev, fn) => (on[ev] = fn) };
   pages.push(page); return page;
 }
-const hide = p => { p.hidden = true; if (p.on.visibilitychange) p.on.visibilitychange(); }, close = p => p.on["w:pagehide"](); // 同一個程式裡兩個分頁：掛鉤在第一次存檔時掛到當時那一頁
+const hide = p => { p.hidden = true; globalThis.document = { hidden: true }; p.on.visibilitychange(); }, close = p => p.on["w:pagehide"](); // 程式裡讀的是全域的 document，切哪一頁就換成那一頁
 let make;
 async function start(name) {
   make = make || (await import("../../web/src/core/net_firebase.js")).createFirebaseNet;
@@ -88,8 +88,7 @@ test("離開頁面前會先存（三）：有一份正在送，排在它後面�
 });
 test("離開頁面前會先存（四）：兩個分頁，舊的切到背景不蓋掉新的", async () => {
   await start("甲"); const a = await tab("甲"), b = await tab("甲");
-  globalThis.window = { addEventListener: (ev, fn) => (b.page.on["w:" + ev] = fn) }; globalThis.document = { get hidden() { return b.page.hidden; }, addEventListener: (ev, fn) => (b.page.on[ev] = fn) }; b.NET.saveSoon({ s: "old" });
-  globalThis.window = { addEventListener: (ev, fn) => (a.page.on["w:" + ev] = fn) }; globalThis.document = { get hidden() { return a.page.hidden; }, addEventListener: (ev, fn) => (a.page.on[ev] = fn) }; a.NET.saveSoon({ s: "new" }); await a.NET.flush(); hide(b.page); await tick();
+  b.NET.saveSoon({ s: "old" }); a.NET.saveSoon({ s: "new" }); await a.NET.flush(); hide(b.page); await tick(); assert.strictEqual(b.NET.unsaved, false, "舊的那份送過了，撞到版本");
   assert.strictEqual(of(idOf("甲")), "new");
   const r = rev("甲"); hide(a.page); await tick(); assert.strictEqual(rev("甲"), r, "沒有新的就不寫");
 });
