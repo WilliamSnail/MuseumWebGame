@@ -27,6 +27,9 @@
 /* 牌：多了就疊起來，不換行 */
 .seats-cards { --hand: calc(var(--sw) - 34px); flex: none; max-width: 100%; }
 .at-top .seats-cards, .at-me .seats-cards { --hand: calc(var(--w) * 3); }
+.seats .seats-seat.at-me:not(.me) .seats-cards { --hand: calc(var(--w) * 2); } /* 還沒坐下（在等位子）：下面畫的是別人，牌不放大 */
+.seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-state { position: absolute; z-index: 2; left: 0; right: 0; margin: 0 auto; top: calc(100% + 2px); bottom: auto; } /* 還沒坐下時下面畫的是別人：狀態放在那一列正下方，不被點數圓牌蓋住 */
+.seats.hd-felt .seats-seat.at-me:not(.me) > .seats-state { position: static; order: -2; align-self: center; } /* 德州：緊貼他名牌右邊，才看得出是誰的 */
 .seats .cas-hand { display: flex; flex-wrap: nowrap; justify-content: center; gap: 0; min-height: 0; height: calc(var(--w) * 1.4); }
 .seats .cas-card, .seats .blackjack-slots span { flex: none; width: var(--w); height: calc(var(--w) * 1.4); border-radius: 6px; }
 .seats .cas-card + .cas-card, .seats .blackjack-slots span + span { margin-left: min(4px, calc((var(--hand) - var(--n) * var(--w)) / (var(--n) - 1))); }
@@ -85,7 +88,7 @@
 .seats-rail .cas-count.mine { font-weight: 800; font-size: var(--type-head); color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); }
 .seats-tip { margin: 0 0 auto; text-align: center; font-size: var(--type-body); line-height: 1.5; } .seats-tip.warn { color: #FFD2A6; }
 .seats-rail .blackjack-tip.limit { display: none; }
-.seats-rail .blackjack-acts { width: min(100%, 520px); } .nb-casino .seats-rail .blackjack-acts .btn { min-height: 72px; color: #FFF0C8; } .seats:not(.gl) .seats-rail .blackjack-acts .btn { background: linear-gradient(#FFF3, #0000 45%), var(--key); border-color: #E0B75A; } .seats-rail .blackjack-acts .btn:active:not(:disabled) { transform: translateY(2px); }
+.seats-rail .blackjack-acts { width: min(100%, 520px); } .seats-rail .cas-count.yield-wait { margin: 0; } .nb-casino .seats-rail .blackjack-acts.yield-off { width: min(100%, 360px); } .nb-casino .seats-rail .blackjack-acts.yield-off .btn { --key: #3A241A; min-height: 60px; font-size: var(--type-head); } .nb-casino .seats-rail .blackjack-acts .btn { min-height: 72px; color: #FFF0C8; } .seats:not(.gl) .seats-rail .blackjack-acts .btn { background: linear-gradient(#FFF3, #0000 45%), var(--key); border-color: #E0B75A; } .seats-rail .blackjack-acts .btn:active:not(:disabled) { transform: translateY(2px); } /* 尺度略過：跟德州「不等了」同高 */
 
 /* 右欄：這桌、銀行 */
 .seats-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; } .seats-side[hidden] { display: none; }

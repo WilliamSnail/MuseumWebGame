@@ -7,9 +7,15 @@ const HANDS = { play: { [FU]: [21, 45, 18], [XY]: [9, 33], me: [23, 43] }, five:
 // 旅客來問「可以坐嗎？」（決定 0241）：ask 結算的時候阿茶、老K 在桌上，小雨來問；asksolo 只有我。按了「先不要」他回壹句，按「好，請坐」就坐下
 let asked = "";
 const LAST = { ask: "不好意思，可以坐嗎？", no: "好，那我去繞壹圈喔。" }; // 放最長的，看放不放得下
-export function tableMockAsk(d) { asked = d.act === "npcAskOff" ? (d.off === false ? "" : "off") : d.yes ? "yes" : "no"; return { ok: true, askOff: asked === "off" }; }
+export function tableMockAsk(d) { if (d.act === "unwait") { waited = true; return { ok: true }; } asked = d.act === "npcAskOff" ? (d.off === false ? "" : "off") : d.yes ? "yes" : "no"; return { ok: true, askOff: asked === "off" }; }
 export const mockAsk = (id, name, now) => (asked === "yes" || asked === "off" ? null : { id, name, line: LAST[asked || "ask"], until: now + (asked ? 8000 : 25000), ...(asked ? { done: true } : {}) });
+let waited = false; // 按過「不等了」
 export function tableMockView(mode, me, nick, now = Date.now()) {
+  if (mode === "yield") { // 滿桌在等旅客讓位（決定 0246）：我還沒坐下
+    const v = tableMockView("other", me, nick, now), mi = Object.assign({}, v.seats.find(x => x.uid === KK), { uid: "u-mi", nick: "阿咪" });
+    v.seats = v.seats.filter(x => x.uid !== me).concat(mi);
+    return Object.assign(v, { full: true, ask: null, wait: waited ? null : { name: "阿茶", npc: (v.seats.find(x => x.nick === "阿茶") || {}).uid, until: now + 300000 }, queue: ["阿寶"], canSit: waited });
+  }
   if (mode === "ask" || mode === "asksolo") {
     const v = tableMockView(mode === "ask" ? "over" : "solo", me, nick, now), xy = tableMockView("over", me, nick, now).seats.find(x => x.uid === XY);
     v.seats = v.seats.filter(x => x.uid !== XY); if (asked === "yes") v.seats.push(Object.assign(xy, { bet: 0, st: "idle", cards: [], out: undefined }));
@@ -24,4 +30,4 @@ export function tableMockView(mode, me, nick, now = Date.now()) {
   const dealer = over ? [36, 2, 5, 16, 23] : [-1, 38];
   return { pid: "mock-table", round: 4, phase: bet ? "bet" : over ? "result" : "play", deadline: now + 22000, now, seq: 5, turn, seats, dealer: bet ? { cards: [], total: null, up: null } : { cards: dealer, total: over ? casHand(dealer).total : null, up: over ? 3 : 10 }, me, full: seats.length >= 4, chips: 9960000 };
 }
-export const tableMockChat = now => ({ a: { by: FU, name: "阿茶", text: "手太快。", at: now - 1000, npc: true }, b: { by: XY, name: "小雨", text: "穩穩來，不要急。", at: now - 500, npc: true } });
+export const tableMockChat = now => ({ a: { by: FU, name: "阿茶", text: "手太快。", at: now - 1000, npc: true }, b: { by: XY, name: "小雨", text: "穩穩來，不要急。", at: now - 500, npc: true, re: true } });
