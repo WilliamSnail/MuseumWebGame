@@ -217,7 +217,7 @@ function formatReport(results) {
   const W = results.flatMap(r => r.warnings.map(w => `  警告 ${w}`));
   if (W.length) { L.push(""); L.push("警告（不擋，貼進 PR）："); L.push(...W.slice(0, 30)); if (W.length > 30) L.push(`  …還有 ${W.length - 30} 個`); }
   const E = results.flatMap(r => r.errors.map(e => `  ${r.name}：${e}`));
-  if (E.length) { L.push(""); L.push("沒過的原因："); L.push(...E.slice(0, 30)); }
+  if (E.length) { L.push(""); L.push("沒過的原因："); L.push(...E.slice(0, 30)); if (E.length > 30) L.push(`  …還有 ${E.length - 30} 個`); }
   L.push("");
   L.push(bad.length ? `✗ ${bad.length} 項沒過：照上面改到過，再跑壹次。` : `✓ 全部通過${warn ? `（${warn} 個警告要貼進 PR）` : ""}。接著寫日誌（npm run doc:new）、npm run ship。`);
   return L.join("\n");
