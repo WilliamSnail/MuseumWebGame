@@ -23,7 +23,7 @@ const { load } = require("../load_shared.cjs");
   const holderOf = boss => ({ cp: { u: { [boss]: { units: 1000, put: 1, hwm: 1, since: "2026-12-01", q: [] } } } });
   const wallets = { "casinoWallets/fan": holderOf("me"), "casinoWallets/spy": holderOf("other") };
   const db = { collection: () => ({ where: (k, op, v) => ({ get: async () => ({ docs: Object.entries(links).filter(([, x]) => x[k].includes(v)).map(([id, x]) => ({ id, data: () => x })) }) }) }), doc: p => ({ get: async () => (wallets[p] ? { exists: true, data: () => ({ data: JSON.stringify(wallets[p]) }) } : { exists: false }) }) };
-  const env = { onCall: fn => fn, onSchedule: () => null, getFirestore: () => db, FieldValue: {}, OUT_STOCKS: [], NUM: { casino: { copy: { on: true } } }, CAS_COPY: {}, FUND_OPS: [], taipeiDay: () => "2026-12-25", now: () => 0, casWalletFix: w => w,
+  const env = { onCall: fn => fn, onSchedule: () => null, getFirestore: () => db, FieldValue: {}, OUT_STOCKS: [], NUM: { casino: { copy: { on: true } } }, CAS_COPY: {}, FUND_OPS: [], NPC_LIST: [], taipeiDay: () => "2026-12-25", now: () => 0, casWalletFix: w => w,
     needMember: async req => ({ uid: req.auth.uid, nick: "經理" }), casFundHolders: G.casFundHolders, fundView: () => ({}), casMfView: () => null, casCopyFix: G.casCopyFix, shape: (ctx, x) => x, casCopyTouch: () => {}, casStockViewAll: () => ({}), levStock: () => ({}), casFxView: () => null,
     playCore: async (me, a1, o, fn) => fn({ w: lead(), house: { stock: {} }, uid: me.uid }) };
   const casinoCopy = new Function(...Object.keys(env), src + "\nreturn casinoCopy;")(...Object.values(env));
