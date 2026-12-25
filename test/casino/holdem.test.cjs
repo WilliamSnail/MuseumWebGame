@@ -205,7 +205,7 @@ T("3 人：按鈕、小盲、大盲、翻牌前從大盲的下壹位開始；翻
   for (let i = 0; i < 3; i++) act(G, t, ctx, "check"); assert.strictEqual(t.street, 2);
   for (let i = 0; i < 3; i++) act(G, t, ctx, "check"); assert.strictEqual(t.street, 3);
   for (let i = 0; i < 3; i++) act(G, t, ctx, "check"); assert.strictEqual(t.phase, "over"); assert.strictEqual(total(t, ctx), 3e10);
-  G.casHAdvance(t, ctx, NOW + G.NUM.casino.holdem.resultMs + 1); assert.strictEqual(t.hand, 2); assert.strictEqual(t.btn, "P2"); assert.strictEqual(t.seats.P3.bet, B[0]); assert.strictEqual(t.seats.P1.bet, B[1]); assert.strictEqual(t.toAct, "P2");
+  G.casHAdvance(t, ctx, t.deadline + 1); assert.strictEqual(t.hand, 2); assert.strictEqual(t.btn, "P2"); assert.strictEqual(t.seats.P3.bet, B[0]); assert.strictEqual(t.seats.P1.bet, B[1]); assert.strictEqual(t.toAct, "P2");
 });
 T("3 人：有人加注後，前面過牌的人還要再說話；大盲不用再補就繼續；蓋牌的人不再說話", G => {
   const { t, ctx, bb } = setupN(G, [100, 100, 100]);
@@ -258,13 +258,13 @@ T("中途入座等下壹手：打牌中新來的人沒有底牌、不付盲注�
   assert.strictEqual(t.seats.P3.st, "idle"); assert.strictEqual(t.seats.P3.hole.length, 0); assert.strictEqual(t.seats.P3.put, 0);
   const v = G.casHView(t, "P1", NOW, ctx); assert.ok(v.seats.find(s => s.uid === "P3").sitOut);
   assert.ok(!G.casHAct(t, "P3", "fold", 0, ctx, NOW).ok);
-  act(G, t, ctx, "fold"); assert.strictEqual(t.phase, "over"); G.casHAdvance(t, ctx, NOW + G.NUM.casino.holdem.resultMs + 1);
+  act(G, t, ctx, "fold"); assert.strictEqual(t.phase, "over"); G.casHAdvance(t, ctx, t.deadline + 1);
   assert.strictEqual(t.hand, 2); assert.strictEqual(t.seats.P3.st, "in"); assert.strictEqual(t.seats.P3.hole.length, 2); assert.strictEqual(total(t, ctx), 3e10);
 });
 T("籌碼不到 2 個大盲的人這手不玩（等補籌碼）；剩 1 個人能玩就等人", G => {
   const { t, ctx, bb } = setupN(G, [100, 100, 100]); act(G, t, ctx, "fold"); act(G, t, ctx, "fold");
   t.seats.P3.stack = bb; // 贏了之後……（直接改成不夠）
-  G.casHAdvance(t, ctx, NOW + G.NUM.casino.holdem.resultMs + 1); assert.strictEqual(t.phase, "play"); assert.strictEqual(t.seats.P3.st, "idle"); assert.strictEqual(t.seats.P3.hole.length, 0); assert.strictEqual(t.seats.P3.put, 0);
+  G.casHAdvance(t, ctx, t.deadline + 1); assert.strictEqual(t.phase, "play"); assert.strictEqual(t.seats.P3.st, "idle"); assert.strictEqual(t.seats.P3.hole.length, 0); assert.strictEqual(t.seats.P3.put, 0);
   act(G, t, ctx, "fold"); assert.strictEqual(t.phase, "over");
   t.seats.P2.stack = bb; G.casHAdvance(t, ctx, NOW + 3 * G.NUM.casino.holdem.resultMs); assert.strictEqual(t.phase, "wait", "只剩壹個人夠籌碼：等人");
 });
@@ -287,7 +287,7 @@ T("壹天對同壹人上限（多人）：每人這手最多投入的限制讓�
   rig(t, { P1: [card(A, 0), card(A, 1)], P2: [card(K, 2), card(K, 3)], P3: [card(Q, 0), card(Q, 1)] }, ALLSUITS(2, 5, 8, 3, 9));
   act(G, t, ctx, "allin"); act(G, t, ctx, "allin"); act(G, t, ctx, "call"); assert.strictEqual(t.phase, "over");
   assert.strictEqual(G.casHPairLeft(ctx.house, DAY, "P1", "P2"), 0, "P2 輸給 P1 30，用完了"); assert.strictEqual(G.casHPairLeft(ctx.house, DAY, "P2", "P3"), 30 * bb, "P2、P3 之間沒有輸贏");
-  G.casHAdvance(t, ctx, NOW + G.NUM.casino.holdem.resultMs + 1);
+  G.casHAdvance(t, ctx, t.deadline + 1);
   assert.strictEqual(t.phase, "play"); assert.strictEqual(t.seats.P1.st, "idle", "P1 今天對 P2、P3 都沒額度，這手不玩"); assert.strictEqual(t.seats.P2.st, "in"); assert.strictEqual(t.seats.P3.st, "in");
   for (const [k, p] of Object.entries(ctx.house.hd.pair)) assert.ok(p[0] >= -30 * bb && p[1] >= -30 * bb, k + " " + p);
 });
@@ -345,7 +345,7 @@ T("last 和 log：盲注只記 last；每個動作記進 log（旅客壹樣）�
   for (let i = 0; i < C.logMax + 3; i++) { if (t.phase !== "play") break; const L = G.casHView(t, t.toAct, NOW, ctx).legal; act(G, t, ctx, L.check ? "check" : "call"); }
   assert.ok(t.log.length <= C.logMax && G.casHView(t, "P1", NOW, ctx).log.length <= C.logMax);
   assert.strictEqual(t.phase, "over"); assert.ok(t.log.length > 0, "結算畫面還看得到這手的紀錄");
-  G.casHAdvance(t, ctx, NOW + C.resultMs + C.resultExtraMs + 1); assert.strictEqual(t.hand, 2); assert.strictEqual(t.log.length, 0, "下壹手開始：紀錄清空");
+  G.casHAdvance(t, ctx, t.deadline + 1); assert.strictEqual(t.hand, 2); assert.strictEqual(t.log.length, 0, "下壹手開始：紀錄清空");
   assert.ok(ids.some(u => t.seats[u].last && t.seats[u].last.a === "bb"));
 });
 T("超時：log 和 last 有 to 旗標；全下記 allin；view 每個座位有 timeouts", G => {
@@ -362,12 +362,13 @@ T("同壹個動作送兩次（第壹次其實有到、沒收到回答）：第�
   const third = at(a); assert.ok(G.casHAct(t, a, "fold", 0, ctx, NOW, third).ok); assert.ok(G.casHStart(t, ctx, NOW).ok); same(() => G.casHAct(t, t.toAct, "fold", 0, ctx, NOW, third)); // 下壹手
   assert.ok(G.casHAct(t, t.toAct, "fold", 0, ctx, NOW).ok, "舊網頁沒帶 at：照舊");
 });
-T("結算時間：壹般 resultMs；有邊池或多位贏家多 resultExtraMs（讀 NUM）", G => {
+T("結算時間：大家都蓋牌 resultMs；攤牌 showMs，多翻壹次公共牌加 showCardMs；有邊池或多位贏家多 resultExtraMs（讀 NUM）", G => {
   const C = G.NUM.casino.holdem;
   const s1 = setup(G); G.casHAct(s1.t, s1.a, "fold", 0, s1.ctx, NOW); assert.strictEqual(s1.t.deadline, NOW + C.resultMs);
   const { t, ctx, bb } = setupN(G, [40, 70, 100]);
   rig(t, { P1: [card(A, 0), card(A, 1)], P2: [card(K, 2), card(K, 3)], P3: [card(Q, 0), card(Q, 1)] }, ALLSUITS(2, 5, 8, 3, 9));
-  act(G, t, ctx, "allin"); act(G, t, ctx, "allin"); act(G, t, ctx, "call"); assert.ok(t.res.pots.length > 1); assert.strictEqual(t.deadline, NOW + C.resultMs + C.resultExtraMs);
+  act(G, t, ctx, "allin"); act(G, t, ctx, "allin"); act(G, t, ctx, "call"); assert.ok(t.res.pots.length > 1); assert.strictEqual(t.deadline, NOW + C.showMs + 3 * C.showCardMs + C.resultExtraMs, "翻牌前全下：還要翻三次");
+  { const x = setupN(G, [40, 40]); act(G, x.t, x.ctx, "call"); while (x.t.phase === "play") act(G, x.t, x.ctx, "check"); assert.strictEqual(x.t.res.how, "showdown"); assert.strictEqual(x.t.deadline, NOW + C.showMs + (x.t.res.winners.length > 1 ? C.resultExtraMs : 0), "打到最後才攤牌：公共牌早就翻完了"); }
   assert.ok(C.resultMs >= 9000 && C.resultExtraMs > 0);
 });
 T("牌型描述 holdemDescribe：只用給的牌", G => {

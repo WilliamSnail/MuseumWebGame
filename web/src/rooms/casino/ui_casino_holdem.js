@@ -20,17 +20,18 @@ import { keep, swapKids } from "./casino_keep.js";
 import { needChips, turnSpot } from "./holdem_hints.js";
 import { endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
 import { SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
+import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
 const BUBBLE_MS = 6000, SLOW_MS = 2500;
-// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, job 正在送的那筆（holdem_send.js）, sending（動作在送："yes"，久了 "slow"）, unsent 沒做成 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, skip }
+// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, job 正在送的那筆（holdem_send.js）, sending（動作在送："yes"，久了 "slow"）, unsent 沒做成 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, early 比牌還在亮輸的那五張（第幾手，holdem_compare.js）, skip }
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
 const seatMe = st => (st.view ? st.view.seats.find(s => s.me) : null);
-const seen = st => { const v = st.show ? showView(st.view, st.show) : st.view; return v && Object.assign({}, v, { talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
+const seen = st => { const v = st.show ? showView(st.view, st.show) : st.view, c = v && compareOf(v); return v && Object.assign({}, v, { lit: c ? (st.early === v.hand && c.first) || c.last : null, talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
 const leftSec = st => { const v = st.view; return v && v.deadline ? Math.max(0, Math.ceil((v.deadline - (v.now + (Date.now() - (st.viewAt || Date.now())))) / 1000)) : 0; };
 
 // ---------- 開、關 ----------
@@ -93,7 +94,7 @@ async function play(st, a, to) {
 }
 // 不顯示忙碌的那種：時間到（伺服器自己會推新的 view）、重新拿畫面
 async function quiet(st, data) { const pid = st.pid; try { const r = await NET.call("casinoHoldem", data); if (alive(st) && st.pid === pid && r && (r.view || r.gone)) { answer(st, r); draw(); } } catch (e) { /* 下次再試 */ } }
-function reset(st) { stop(st); endSend(st); Object.assign(st, { unsent: null, pid: null, view: null, mode: "", rebuy: false, bub: {}, heard: null, told: null, sayAt: 0, who: null, tickFor: null, buy: 0, show: null, skip: false }); }
+function reset(st) { stop(st); endSend(st); Object.assign(st, { unsent: null, pid: null, view: null, mode: "", rebuy: false, bub: {}, heard: null, told: null, sayAt: 0, who: null, tickFor: null, buy: 0, show: null, early: null, skip: false }); }
 function take(st, v) {
   const prev = st.view, me = v.seats.find(s => s.me), was = prev && prev.seats.find(s => s.me);
   if (prev && prev.pid === v.pid && (v.rev || 0) < (prev.rev || 0)) return; // 晚到的舊畫面
@@ -120,7 +121,8 @@ async function runShow(st, prev, v) {
   for (const n of showSteps(show.board)) { show.board = n; await step(n === 3 ? SHOW_MS.flop : SHOW_MS.street, "deal"); }
   await step(SHOW_MS.result);
   if (!on()) return;
-  st.sayAt = sayAfter(st.sayAt || 0, st.skip ? Date.now() : up); st.show = null; st.skip = false; sounds(prev, st.view, seatMe(st)); speak(st, st.view, st.view); draw();
+  st.sayAt = sayAfter(st.sayAt || 0, st.skip ? Date.now() : up); st.show = null; st.skip = false; sounds(prev, st.view, seatMe(st)); speak(st, st.view, st.view);
+  st.early = v.hand; draw(); setTimeout(() => { if (alive(st) && st.early === v.hand) { st.early = null; draw(); } }, COMPARE_MS); // 比牌：先亮輸的那五張，再換成贏家的
 }
 // 旅客說話（shared/casino/holdem_say.js）：伺服器壹口氣做完好幾位的動作，話照動作的順序壹句壹句冒（holdem_show.js 的 sayTimes）。before：攤牌還沒演，結算才說的（end）先留著
 function speak(st, prev, v, before) {
@@ -232,7 +234,7 @@ function draw() {
     keep(was[2], st.pid ? btn("離桌", () => leave(), "small seats-leave") : btn("回賭場", backToCasino, "small seats-leave"))];
   if (!was.length || top.some((e, i) => e !== was[i])) st.m.setTop(st.topEls = top);
   if (st.loading && !st.view) { waitIn(st.m.surface, "正在搬椅子……"); return; }
-  const R = st.room || (st.room = seatsRoom(() => { if (H && H.show) H.skip = true; }));
+  const R = st.room || (st.room = seatsRoom(() => { if (H && H.show) H.skip = true; else if (H && H.early != null) { H.early = null; draw(); } }));
   R.table.classList.add("hd-felt");
   if (!R.el.isConnected) st.m.surface.replaceChildren(R.el);
   const [area, rail] = seated ? holdemTable(st, { view: seen(st), left: leftSec(st), invite: inviteInfo(st), ask: free => st.sa.card(free, !st.show) }, DO) : holdemSetup(st, chips, DO);

@@ -1,6 +1,7 @@
 // 德州的假牌局（11-22；12-23 換立體桌時搬來這裡、補到每個樣子都有）：網址 ?mock&holdem=…#casino:德州
 //   說明的字要壹個個看（12-25）：raised 有人加注，bb 我是大盲可以過牌、check 沒人下注、callall 跟注要用光、folded 我蓋牌了、allin 我全下了、short 籌碼不夠下壹手、lose 輸了（邊池超過我放的、金額很長）、win 大家都蓋牌、three 三個人剛放盲注（手機兩邊最擠）、zero 我沒放籌碼就蓋牌（贏的人名字很長）、nosend 按了送不出去（加 &stuck=1：存檔也卡住，動作還是要送得到伺服器）、six 六個人攤牌（每個位子的牌型都看得到）
 //   旅客來問「可以坐嗎？」（決定 0241）：ask 攤牌以後、另外三位在桌上，ask5 坐了五個人，askwait 只有我在等人，askplay 打到壹半輪到我（小卡掛著的時候下壹手開始了）。來問的是阿茶
+//   攤牌的演出和比牌（12-25）：show 我贏、showlose 我輸、showtie 平分（先是輪到別人，兩秒後打完）；tie 直接看平分的結算
 //   yield 坐滿了、我在等旅客讓位（按「不等了」就取消）
 //   open 還沒開桌（選盲注）、wait 開好桌等人、join 被邀請來坐、play 輪到我（超時過 1 次）、full 六個人坐滿輪到我（阿茶是畫好頭像的旅客、小雨是還沒畫的）、other 輪到別人、over 攤牌（有邊池、兩位贏家）
 // 形狀照 shared/casino/holdem.js 的 casHView（手寫的，不是錄的）。每次叫 tick 都把倒數重設，畫面停著不會跳走
@@ -50,6 +51,7 @@ const HINTS = {
   short: v => { const me = v.seats[3]; Object.assign(me, { st: "idle", stack: 8000, put: 0, bet: 0, hole: [], timeouts: 0, sitOut: true, last: null }); const mi = v.seats[4]; Object.assign(mi, { put: 40000, bet: 20000, last: null }); v.toAct = mi.uid; v.legal = null; },
   lose: v => { const [xy, fu, kk, me] = v.seats, r = v.res; Object.assign(r, { winners: [fu.uid], pot: 25183400, rake: 30000, net: { [xy.uid]: -123400, [fu.uid]: 12813400, [kk.uid]: -12340000, [me.uid]: -380000 }, cards: { [me.uid]: [12, 25], [fu.uid]: [5, 20], [kk.uid]: [3, 16] }, names: { [me.uid]: "三條", [fu.uid]: "順子", [kk.uid]: "壹對" }, pots: [{ amount: 1263400, winners: [fu.uid], elig: [me.uid, fu.uid, kk.uid] }, { amount: 23920000, winners: [fu.uid], elig: [fu.uid, kk.uid] }] }); me.stack = 0; fu.stack = 25600000; kk.nick = "名字很長的館友老K"; },
   six: v => { const [xy, fu, kk, me] = v.seats, r = v.res, mi = Object.assign({}, kk, { uid: "u-mi", nick: "阿咪", stack: 1180000 }), ch = Object.assign({}, kk, { uid: "npc:v-lantern", nick: "阿茶", npc: true }); v.seats.push(mi, ch); xy.last = kk.last; xy.say = null; Object.assign(r.net, { [mi.uid]: -200000, [ch.uid]: -200000 }); Object.assign(r.cards, { [xy.uid]: [6, 19], [mi.uid]: [9, 22], [ch.uid]: [10, 23] }); Object.assign(r.names, { [xy.uid]: "壹對", [mi.uid]: "皇家同花順", [ch.uid]: "皇家同花順" }); }, // 最長的牌型名字，看放不放得下
+  tie: v => { const [xy, fu, kk, me] = v.seats, r = v.res; Object.assign(r, { net: { [me.uid]: 37500, [fu.uid]: 37500, [kk.uid]: -50000, [xy.uid]: -50000 }, cards: { [me.uid]: [0, 9], [fu.uid]: [13, 22] }, names: { [me.uid]: "高牌", [fu.uid]: "高牌" }, pots: [{ amount: 500000, winners: [me.uid, fu.uid], elig: [me.uid, fu.uid] }] }); kk.last = { a: "fold", amt: 0 }; }, // 兩個人都是 A 高：平分
   zero: v => { const [xy, fu, kk, me] = v.seats; kk.nick = "阿福福（很長的職稱）"; v.res = { hand: 12, how: "fold", winners: [kk.uid], pot: 12345000, rake: 0, net: { [xy.uid]: 0, [fu.uid]: -5000, [kk.uid]: 5000, [me.uid]: 0 }, board: [], street: 0, pots: [{ amount: 12345000, winners: [kk.uid], elig: [kk.uid] }] }; v.board = []; me.last = { a: "fold", amt: 0 }; }, // 底池故意寫很大，看手機放不放得下
   win: v => { const [xy, fu, kk, me] = v.seats; v.res = { hand: 12, how: "fold", winners: [me.uid], pot: 180000, rake: 9000, net: { [xy.uid]: -50000, [fu.uid]: -60000, [kk.uid]: -10000, [me.uid]: 111000 }, board: v.board, street: 2, pots: [{ amount: 180000, winners: [me.uid], elig: [me.uid] }], back: { uid: me.uid, amt: 230000 } }; v.board = v.board.slice(0, 4); },
 };
@@ -58,7 +60,7 @@ function askView(mode, me) {
   const v = hintView(ASKS[mode], me), now = v.now; v.seats = v.seats.filter(s => s.uid !== "npc:" + CHA);
   return Object.assign(v, { rev: 9, ask: mockAsk(CHA, "阿茶", now) });
 }
-function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : ["lose", "win", "six", "zero"].includes(mode) ? "over" : mode === "short" || mode === "big" ? "full" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
+function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : ["lose", "win", "six", "zero", "tie"].includes(mode) ? "over" : mode === "short" || mode === "big" ? "full" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
 // 旅客說的話：座位上的 say 換成伺服器給的樣子（shared/casino/holdem_say.js 的 t.talk）。?mock&holdem=talk ＝六個人坐滿、別人壹起說話，看泡泡會不會蓋到牌和底池；talk1 只有壹個人說（看得出是誰）；overtalk 攤牌以後贏的人說
 const SAY = ["同花順。我剛剛壹直不敢講。", "算你運氣好。", "剛剛那手，我記在小本子上了。", "喔？終於有人醒了。", "我忘記我坐哪裡了，喔，這裡。"]; // 兩句是最長的 14 字
 let round = 0; // 壹起說話的樣子每 4 秒半再說壹輪（倒數完會再要壹次畫面），泡泡壹直都在，好拍照
@@ -76,7 +78,11 @@ function yieldView(me) {
   delete v.legal;
   return Object.assign(v, { rev: waited ? 3 : 2, sitting: false, toAct: v.seats[0].uid, pot: v.pot - mine.put, wait: waited ? null : { name: "阿茶", npc: (v.seats.find(s => s.nick === "阿茶") || {}).uid, until: v.now + 300000 }, queue: ["阿咪"], canSit: waited });
 }
+// 從打牌演到攤牌：第壹次給「輪到別人」，兩秒後時間到，再問就是打完的樣子
+const SHOWS = { show: "over", showlose: "lose", showtie: "tie" }; let asked = 0;
+function showdownView(mode, me) { const v = hintView(asked++ ? SHOWS[mode] : "other", me); if (asked < 2) v.deadline = v.now + 2000; else { v.rev = 2; v.deadline = v.now + NUM.casino.holdem.showMs; } return v; }
 export function holdemAnswer(mode, d, me) {
+  if (SHOWS[mode] && ["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(showdownView(mode, me)) };
   if (mode === "yield" && ["open", "buyin", "tick", "unwait"].includes(d.act)) { if (d.act === "unwait") waited = true; return { ok: true, pid: "mock-pid", view: yieldView(me) }; }
   try { if (mode === "first") localStorage.removeItem("pm-cas-hd-how"); else localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { /* 測試裡沒有 localStorage */ } if (mode === "first") mode = "wait"; // first：這台機器第壹次坐下，「怎麼玩」會自己打開；其他樣子當作看過了
   if (d.act === "act" && mode === "nosend") throw new Error("（假的）網路斷了");

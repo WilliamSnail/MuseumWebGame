@@ -287,7 +287,7 @@ function hdProgress(t, ctx, now) {
     return { ok: true };
   }
   const live = casHSeats(t).filter(s => s.st === "in");
-  if (t.street >= 3 || live.length <= 1) { while (t.board.length < 5) t.board.push(t.deck.pop()); t.street = 3; return hdSettle(t, ctx, now, "showdown"); }
+  if (t.street >= 3 || live.length <= 1) { const late = hdRunOut(t); return hdSettle(t, ctx, now, "showdown", late); }
   t.street++;
   t.board.push(...(t.street === 1 ? [t.deck.pop(), t.deck.pop(), t.deck.pop()] : [t.deck.pop()]));
   casHSeats(t).forEach(s => { s.bet = 0; s.acted = false; s.last = null; });
@@ -299,8 +299,11 @@ function hdProgress(t, ctx, now) {
   return { ok: true };
 }
 
+// 把剩下的公共牌發完；回傳翻了幾次（翻牌壹次、轉牌壹次、河牌壹次）：畫面要壹次壹次演，看結果的時間照這個加
+function hdRunOut(t) { const late = [0, 3, 4].filter(n => n >= t.board.length).length; while (t.board.length < 5) t.board.push(t.deck.pop()); t.street = 3; return late; }
+
 // ---------- 結算：邊池、抽水、記帳 ----------
-function hdSettle(t, ctx, now, how) {
+function hdSettle(t, ctx, now, how, late = 0) {
   const C = NUM.casino.holdem, B = hdBlinds(t), dealt = hdDealt(t), alive = hdAlive(t);
   const scores = {};
   if (how === "showdown") alive.forEach(s => { scores[s.uid] = holdemScore(s.hole.concat(t.board)); });
@@ -358,7 +361,7 @@ function hdSettle(t, ctx, now, how) {
   if (Array.isArray(ctx.hlog)) ctx.hlog.push({ at: now, pid: t.pid, hand: t.hand, lv: t.lv, how, street: t.street, pot: total, rake, net: delta, players: dealt.length, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) });
   dealt.forEach(s => { s.put = 0; s.bet = 0; s.st = "idle"; s.acted = false; s.hole = []; s.cap = 0; });
   const long = pots.length > 1 || res.winners.length > 1; // 有邊池、多位贏家：多給壹點時間讀
-  t.phase = "over"; t.toAct = null; t.deck = []; t.deadline = now + C.resultMs + (long ? C.resultExtraMs : 0);
+  t.phase = "over"; t.toAct = null; t.deck = []; t.deadline = now + (how === "showdown" ? C.showMs + late * C.showCardMs : C.resultMs) + (long ? C.resultExtraMs : 0); // 攤牌要在桌上比牌，留久壹點；大家都蓋牌的不用拖
   const bye = casHSeats(t).filter(s => hdIsNpc(s) && !s.leaving && hdNpcDone(t, ctx, s, t.deadline)); bye.forEach(s => { s.npc.bye = true; });
   hdSayEnd(t, ctx, { how, net: delta, names: res.names, bb: B.bb, bye: bye.map(s => s.uid) });
   for (const id of t.order.slice()) { // 全下時離座的人：這手贏的錢現在進錢包
@@ -459,7 +462,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
 export function casHClose(t, ctx, now) {
   delete t.yield; // 收桌：排隊的沒扣過錢，直接取消
   for (const id of t.order.slice()) casHLeave(t, id, ctx, now, true);
-  if (t.phase === "play") { while (t.board.length < 5) t.board.push(t.deck.pop()); t.street = 3; hdSettle(t, ctx, now, hdAlive(t).length <= 1 ? "fold" : "showdown"); }
+  if (t.phase === "play") { hdRunOut(t); hdSettle(t, ctx, now, hdAlive(t).length <= 1 ? "fold" : "showdown"); }
   return { ok: true };
 }
 

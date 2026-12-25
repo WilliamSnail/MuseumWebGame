@@ -30,9 +30,9 @@ test("主池、邊池分給不同的人：各自扣掉拿到的", async () => {
   const { showView } = await mod, v = over(); v.res.pots = [{ amount: 150000, winners: ["b"] }, { amount: 50000, winners: ["a"] }]; v.res.rake = 4000; v.seats[0].stack = 49000; v.seats[1].stack = 147000;
   assert.deepEqual(showView(v, { board: 5, up: true }).seats.map(s => s.stack), [0, 0, 50000]);
 });
-test("全部演完不超過結算時間的六成，看得完結果", async () => {
-  const { SHOW_MS: M } = await mod, { NUM } = await import("../../shared/core/config.js"), all = M.pot + M.cards + M.flop + M.street * 2 + M.result;
-  assert.ok(all <= NUM.casino.holdem.resultMs * .6, `${all} 毫秒`);
+test("公布輸贏以後至少還有 12 秒看：打到最後才攤牌、翻牌前就全下都壹樣", async () => {
+  const { SHOW_MS: M } = await mod, { NUM } = await import("../../shared/core/config.js"), C = NUM.casino.holdem, base = M.pot + M.cards + M.result;
+  [[0, 0], [1, M.street], [2, M.street * 2], [3, M.flop + M.street * 2]].forEach(([late, more]) => { const left = C.showMs + late * C.showCardMs - base - more; assert.ok(left >= 12000 && left <= 14000, `多翻 ${late} 次：剩 ${left} 毫秒`); });
 });
 test("平分：每個池子都有份才算；只分到邊池、自己壹個人贏都不算", async () => {
   const { isSplit } = await mod, r = (...w) => ({ pots: w.map(winners => ({ amount: 1, winners })) });

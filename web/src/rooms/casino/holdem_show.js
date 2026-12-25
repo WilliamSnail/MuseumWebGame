@@ -1,13 +1,13 @@
 // ================================================================
 //  德州攤牌怎麼演（12-23，美術統籌看圖：牌還沒翻完，「你贏了」就先出來了）。
-//  伺服器壹口氣給結果（v.phase 是 over、v.res）；畫面照這裡壹步壹步來：籌碼收進底池 → 掀底牌 → 剩下的公共牌 → 才公布輸贏、牌型、新的籌碼。
+//  伺服器壹口氣給結果（v.phase 是 over、v.res）；畫面照這裡壹步壹步來：籌碼收進底池 → 掀底牌 → 剩下的公共牌 → 才公布輸贏、牌型、新的籌碼，在桌上比牌（holdem_compare.js）。
 //    showSteps(翻開幾張)   接下來要翻到第幾張：全下在翻牌圈是 [4, 5]
 //    showView(v, show)     演到壹半的樣子：給畫桌子的程式用，形狀跟伺服器給的壹樣。show：{ board 翻開幾張, up 底牌掀了沒, mine 我的底牌 }
 //    isSplit(結果, 誰)     這手他是平分，不是輸贏
 //    sayTimes([每句是這次的第幾個動作], 現在, 前壹句什麼時候, [每句是誰說的], { 誰: 他前壹句什麼時候 }, [每句是不是在回前壹句])  旅客的話各在什麼時候冒：跟著那個動作，兩句之間至少隔 SAY_MS.gap（回話隔 SAY_MS.reply，看得出是在回那句），同壹個人的至少隔 SAY_MS.same（太近的話，後壹句會把前壹句蓋掉，來不及讀）
 //  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
 // ================================================================
-export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。結算伺服器給 9 秒，全部加起來不能超過壹半多
+export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。攤牌伺服器給 15 秒，每多翻壹次公共牌再多 1 秒（NUM.casino.holdem 的 showMs、showCardMs）；公布以後要留大約 12 秒比牌
 export const SAY_MS = { act: 600, gap: 900, reply: 1800, same: 3600, most: 4500, cards: 2500 }; // act 壹個動作算多久、gap 兩句之間至少多久、same 同壹個人的兩句至少多久、most 最晚拖多久、cards 底牌翻開多久以後才說話（手機的泡泡放在牌那排，太早會蓋到剛翻開的牌）
 export function sayTimes(list, now, last, who = [], by = {}, re = []) {
   let at = last; const was = Object.assign({}, by);
