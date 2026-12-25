@@ -48,8 +48,8 @@
 .map-old li { display: flex; gap: 10px; padding: 3px 0; }
 .map-old time { flex: none; width: 44px; color: #6b4a22; }
 /* 平常在這裡的人：壹位壹行，整行可以按 */
-.map-whos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 212px), 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.map-who { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 0; padding: 4px 8px; border: 1px solid #b89a62; border-radius: 6px; background: #fbf3dc; color: #3a2412; font: inherit; text-align: left; cursor: pointer; touch-action: pan-y; }
+.map-whos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 212px), 1fr)); gap: 4px 6px; margin: 0; padding: 0; list-style: none; } .map-full section:first-of-type > h4 { margin-top: 6px; }
+.map-who { display: flex; align-items: center; gap: 8px; width: 100%; height: 100%; min-height: 46px; margin: 0; padding: 2px 8px; border: 1px solid #b89a62; border-radius: 6px; background: #fbf3dc; color: #3a2412; font: inherit; text-align: left; cursor: pointer; touch-action: pan-y; }
 button.map-who:hover { background: #fff3d2; border-color: #9C2A22; }
 .map-who > span:not(.map-bust) { flex: 1; min-width: 0; } .map-who > span:not(.map-bust) b { display: block; font-size: var(--type-body, .875rem); line-height: 1.3; } .map-who small { display: block; font-size: var(--type-small, .8rem); line-height: 1.35; color: #4f361b; } .map-who > i { flex: none; font: 700 var(--type-head, 1.05rem)/1 sans-serif; color: #8E2A24; }
 .map-who.dim { color: #6b4a22; } .map-who.out { background: #efe3c4; border-style: dashed; } .map-who.out > span:not(.map-bust) b { color: #6b4a22; font-weight: 600; } .map-who.out .map-bust { opacity: .7; }
@@ -84,7 +84,7 @@ button.map-who:hover { background: #fff3d2; border-color: #9C2A22; }
   .map-more { display: block; padding: 0 12px; }
   .map-h img { width: 34px; height: 34px; }
   .map-brief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 1px 0 0; font-size: var(--type-body, .875rem); font-weight: 600; line-height: 1.35; }
-  .map-page { --peek: 118px; } @media (max-height: 690px) { .map-page { --peek: 56px; } } /* 抽屜拉開時上面還露出多少地圖：矮的手機少壹點，四位旅客才放得下 */
+  .map-page { --peek: 118px; } @media (max-height: 690px) { .map-page { --peek: 2px; } } /* 抽屜拉開時上面還露出多少地圖：矮的手機整張蓋住，四位旅客才放得下，按「收起來」就回地圖 */
   .map-page.open .map-side { height: calc(100% - var(--peek)); overflow-y: auto; overscroll-behavior: contain; }
   .map-page.open .map-full { display: block; }
   .map-page:not(.crowd) .over { display: none; } .map-rest { display: flex; } /* 先列四位 */
