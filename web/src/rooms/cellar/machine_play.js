@@ -46,7 +46,7 @@ function paler(st, parts, light = 0.58, line = false) { // line：描的線留�
 }
 export function playHang({ st, view, g, snd = () => {} }) {
   const m = g.userData.m, { frame, ropes, shade, high } = m; let down = false, red = "";
-  const edge = (fill, line) => texOf(canvasOf(256, 256, c => { c.fillStyle = fill; c.fillRect(6, 6, 244, 244); c.lineCap = "round"; [["#1a0505", 16], [line, 9]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.setLineDash(w > 10 ? [] : [22, 17]); c.strokeRect(12, 12, 232, 232); }); })), pics = { red: edge("#c2241a66", "#ff9a5c"), gold: edge("#ffd2571f", "#ffd257") }; // 紅的：要掉了。金的：拉得到，會掉在這裡（dim：用得了，還沒有人站過去）
+  const edge = (fill, line) => texOf(canvasOf(256, 256, c => { c.fillStyle = fill; c.fillRect(6, 6, 244, 244); c.lineCap = "round"; [["#1a0505", 16], [line, 9]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.setLineDash(w > 10 ? [] : [22, 17]); c.strokeRect(12, 12, 232, 232); }); })), pics = { red: edge("#ffd25755", "#ffd257"), gold: edge("#ffd2571f", "#ffd257") }; // red：要掉了，金色填得深（不用紅的：像牠要打那裡，延伸劇情世界 12-25）。gold：拉得到，會掉在這裡（dim：用得了，還沒有人站過去）
   const hot = new Mesh(plane, new MeshBasicMaterial({ map: pics.red, transparent: true, depthWrite: false })); hot.rotation.x = -Math.PI / 2; hot.scale.set(2, 2, 1); hot.position.y = 0.03; hot.renderOrder = 2; hot.visible = false; g.add(hot);
   const pose = s => { const p = hangAt(s); frame.position.set(0, high * p.up + 0.075, 0); frame.rotation.set(p.tilt * 0.6 * DEG, 0, p.tilt * DEG); const go = p.rope * p.rope * 5; ropes.position.set(go * m.lean, high + 0.075 + go, 0); /* 照著繩子斜的方向抽走 */ ropes.rotation.z = 0; ropes.visible = p.rope < 1; shade.visible = !p.down; hot.visible = !!red && !p.down; return p; };
   // 吊著的時候很慢地晃，左右不到壹度。影子不動：那是要砸到的地方

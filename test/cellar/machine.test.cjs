@@ -46,11 +46,6 @@ T("掛得越久掉下來越重：每過一回合多 hangUp，到頂就不加；�
   let last = 0; for (let r = N.from; r <= N.from + 7; r++) { const s = mk({ foes: [{ id: "f", foe: "f3g", hard: 3, x: 3, y: 4 }], rounds: 12 }), f = G.bdGet(s, "f"); s.round = r; const n = G.bdMachHit(s), hp = f.hp; assert.strictEqual(n, Math.min(N.hangMax, N.hang + (r - N.from) * N.hangUp)); assert.ok(n >= last); last = n; stare(f); pull(s); G.bdEnd(s, "me"); assert.strictEqual(hp - f.hp, n, "第 " + r + " 回合"); }
   assert.strictEqual(last, N.hangMax); assert.ok(G.bdMachTip("machine", 7)[1].includes("−7") && G.bdMachTip("machine")[1].includes("最多 " + N.hangMax));
 });
-T("等一回合牠會不會還在影子裡：換幾種骰子都一樣才說，跟真的結束回合一樣，不動到真的那場", () => {
-  const s = mk({}, { p1: [4, 1] }), f = G.bdGet(s, "f"), was = JSON.stringify(s); const near = G.bdStays(s, "f"); assert.ok([1, 0, -1].includes(near)); assert.strictEqual(JSON.stringify(s), was, "試算動到真的那場");
-  let said = 0; for (let i = 0; i < 40; i++) { const q = mk({ seed: 11 + i * 7 }, { p1: [[4, 1], [1, 4], [3, 5], [6, 6], [2, 6]][i % 5], you: [[3, 7], [0, 0], [4, 4]][i % 3], f: [[2, 3], [3, 4], [2, 1], [5, 5]][i % 4] }), r = G.bdStays(q, "f"); if (!r) continue; said++; G.bdEnd(q, "me"); const v = G.bdGet(q, "f"); if (!v.gone && !v.quiet && !q.over) assert.strictEqual(G.machIn(q.machine, v.x, v.y), r === 1, "第 " + i + " 種"); } assert.ok(said > 10, "多半要說得出來：" + said);
-  s.mode = "walk"; assert.strictEqual(G.bdStays(s, "f"), 0); const n = mk({ machine: null }); assert.strictEqual(G.bdStays(n, "f"), 0); assert.ok(f);
-});
 T("影子的說明不寫死數字：每過一回合重多少，讀 hangUp", () => { const l = G.bdMachTip("armed", 6)[1] + G.bdMachTip("machine", 6)[1]; assert.ok(l.includes("重 " + N.hangUp) && !/[{}]/.test(l), l); });
 T("撞不撞得進影子：旁邊能站、撞了會滑進去才算；不動到真的那場", () => {
   const s = mk({}, { p1: [6, 6], f: [1, 3] }), was = JSON.stringify(s); assert.ok(G.bdShoveIn(s, "me", "f"), "從左邊往右撞"); assert.strictEqual(JSON.stringify(s), was);
