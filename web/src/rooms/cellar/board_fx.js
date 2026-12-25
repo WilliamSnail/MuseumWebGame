@@ -97,7 +97,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   }
   // from：剛剛出手的是從哪裡來的，被打到的往反方向退
   async function play(ev, s) {
-    view.set(s); const later = []; let n = 0, from = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
+    view.set(s); const later = []; let n = 0, from = null, chain = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
     for (const e of ev) {
       if (st.wake) st.wake(); if (n++ > 60) break; const g = e.id && piece(e.id);
       if (e.t === "move" && g) { on.snd && on.snd("step"); await slide(e.id, view.spot(e.x, e.y), Math.min(0.42, 0.16 + g.position.distanceTo(view.spot(e.x, e.y)) * 0.06)); if (bdTile(s, e.x, e.y) === "~") { on.snd && on.snd("wade"); later.push(burst(posOf(e.id), { n: 9, color: "#bfeaf7", up: 1.7, speed: 0.9, size: 0.09, sec: 0.45 })); ring(posOf(e.id), 0.55); } }
@@ -108,11 +108,11 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "lure") { pop(e.id, "看著影子", "good"); await HOLD(260); }
       else if (e.t === "shade") { if (!e.seen) { const f = view.s.units.find(u => u.side === "foe" && !u.gone && !u.quiet); if (f) pop(f.id, "沒看到影子", "foe"); } on.snd && on.snd("hush"); await view.unshade(); }
       else if (e.t === "drape" && g) { on.snd && on.snd("hush"); pop(e.id, "蓋住了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
-      else if (e.t === "machine") { if (view.machine) { const m = view.machine.play(e, s); later.push(m.end); await (e.k === "pull" ? m.end : m.hit); if (e.k !== "pull") from = null; } } // 疼、扣不安排在後面，等碰到才演
+      else if (e.t === "machine") { if (view.machine) { if (e.k === "tip") { chain = new Set(e.list.slice(1).flatMap(f => f.cells.map(String))); later.push(lunge(e.by, e.dir[0], e.dir[1], 0.42, 0.26)); await HOLD(110); } const m = view.machine.play(e, s); later.push(m.end); await (e.k === "pull" ? m.end : m.hit); if (e.k !== "pull") from = null; if (e.k === "tip") e.list.flatMap(f => f.cells).forEach(([x, y]) => { const u = s.units.find(v => v.x === x && v.y === y && piece(v.id)); if (u) later.push(slide(u.id, view.spot(x, y), 0.2, 0.3)); }); /* 書倒進來：站在那裡的被頂到書上 */ } } // 疼、扣不安排在後面，等碰到才演
       else if (e.t === "frame" && g) { if (e.off) continue; /* 還沒亮招：什麼都沒發生 */ on.snd && on.snd("hush"); pop(e.id, "框住了", "good"); later.push(sheet("calm", posOf(e.id))); await (e.at ? view.framed(e.at) : HOLD(260)); }
       else if (e.t === "fall") { later.push(burst(posOf(e.id), { n: 20 }), view.shake(0.1, 0.3)); on.snd && on.snd("fall"); }
       else if (e.t === "wet" && g) { on.snd && on.snd("wet"); later.push(burst(posOf(e.id), { n: 26, color: "#bfeaf7", up: 3.4, speed: 1.6, size: 0.12, sec: 0.7 })); g.userData.pic.material.color.set("#9fc4e6"); ring(posOf(e.id), 1); await HOLD(140); }
-      else if (e.t === "hurt") { const us = (s.units.find(u => u.id === e.id) || {}).side === "us"; on.snd && on.snd(us ? "ouch" : "hit"); const k = us && from ? knock(e.id, from) : flinch(e.id, us ? "#ff6a55" : "#ffe3a0"); later.push(k); if (us) await HOLD(110); pop(e.id, "−" + e.n, us ? "us" : "foe"); if (us) view.shake(0.07, 0.24); await HOLD(210); }
+      else if (e.t === "hurt") { const who = s.units.find(u => u.id === e.id) || {}, us = who.side === "us", row = !us && e.why === "machine" && !!chain && chain.has(who.x + "," + who.y); /* 被連著倒的那座壓到：字大壹號、震得重 */ on.snd && on.snd(us ? "ouch" : "hit"); const k = us && from ? knock(e.id, from) : flinch(e.id, us ? "#ff6a55" : "#ffe3a0"); later.push(k); if (us) await HOLD(110); pop(e.id, (row ? "連著倒 −" : "−") + e.n, us ? "us" : row ? "foe row" : "foe"); if (us) view.shake(0.07, 0.24); if (row) later.push(view.shake(0.17, 0.42)); await HOLD(210); }
       else if (e.t === "block") { on.snd && on.snd("block"); pop(e.id, "擋住了", "good"); later.push(sheet("guard", posOf(e.id))); await HOLD(180); }
       else if (e.t === "squat") { pop(e.id, "撐住了", "good"); await HOLD(180); }
       else if (e.t === "calm" && g) { view.face && view.face(e.id, 2); on.snd && on.snd("calm"); pop(e.id, "安靜了", "gold"); later.push(sheet("stamp", posOf(e.id))); await HOLD(420); if (!s.over) { const m = g.userData.pic.material; await st.run(0.45, x => { m.opacity = 1 - x; g.userData.base.scale.setScalar(1 - x * 0.98); }); } }
