@@ -32,6 +32,12 @@ T("晚上換地方：到了那個鐘點才換，清晨五點換日就回來；�
   assert.deepStrictEqual([null, 5, 12, 18, 19, 23, 0, 4].map(at), ["3,0", "3,0", "3,0", "3,0", "0,3", "0,3", "0,3", "0,3"]);
   const j = h => G.mapPeople(h === 20 ? "m-hall" : "m-netcafe", "2026-12-26", null, h).find(p => p.id === "v-jie").line; assert.notStrictEqual(j(20), j(12));
 });
+T("館分兩塊：晚上才來逛的不算在館裡做事的人，不管是誰；名單上的不重複", () => {
+  const at = h => G.mapHallSplit(G.mapPeople("m-hall", "2026-12-26", null, h), { "v-jie": "hall", "v-duck": "casino" }), ids = l => l.map(p => p.id), night = G.MAP_PEOPLE.filter(p => p.night && p.night.at === "m-hall").map(p => p.id);
+  assert.ok(night.includes("v-wei") && night.includes("v-bin") && night.includes("v-jie"));
+  for (const h of [19, 23, 0, 4]) { const r = at(h); assert.ok(r.work.length && !ids(r.work).some(id => night.includes(id)), h + " 點"); assert.strictEqual(J(ids(r.inn)), J([...night, "v-duck"])); assert.ok(r.inn.slice(0, night.length).every(p => p.line)); }
+  assert.strictEqual(J(ids(at(12).work)), J(ids(at(20).work))); assert.strictEqual(J(ids(at(12).inn)), J(["v-jie", "v-duck"]));
+});
 T("現在在館裡：照大廳那份名單；沒有人見過的那位不列；沒登入是空的", () => {
   assert.strictEqual(J(G.mapInHouse({ hall: { ids: ["v-jie", "c-first"] }, casino: { ids: ["v-wei"] }, food: {} })), J({ "v-jie": "hall", "v-wei": "casino" }));
   assert.strictEqual(J(G.mapInHouse(null)), "{}");
