@@ -1,7 +1,7 @@
 // ================================================================
 //  邀請在場的 NPC 壹起去賭場（11-14，決定 0080；翊文：「賭場邀請 NPC 一起來，每個也可以有自己說話」「也可以參與多人賭桌」）
 //  純函式（shared/casino/table.js 的牌桌叫它）：誰邀得動、答不答應、NPC 怎麼下注怎麼打、錢怎麼走、說什麼。
-//  錢：NPC 的注從「已知世界」出（casHouseWorldOut，帳上寫 npcBj，跟 NPC 在牌桌花錢同一條），贏的賠付回已知世界（casHouseWorldIn）。
+//  錢：NPC 的注從他自己的存款出（決定 0243；帳上寫 npcBj），贏的、退的回他的存款；還沒拿到存款的人照舊用已知世界的錢。
 //    下注的當下錢就在莊家帳上、不算「打牌中」，所以玩家那邊的 inplay 要跳過 npc 座位（functions/casino/core.js 的日報）。永遠不印錢、不燒錢，casBookGap 還是 0。
 //  上限：壹位 NPC 壹天最多輸／贏 perDay 的 lossPct／winPct；全館壹天淨輸或淨贏最多 dayCap；莊家不是「健康」（吃緊、破產）、已知世界吃緊都不下注。
 //  館友帶 NPC 沒有任何額外獎勵（不給籌碼、不給靈感）。
@@ -15,6 +15,7 @@ import { casHouseWorldIn, casHouseWorldOut, casWorldLow } from "./book.js";
 import { casBetMax, casHouseLevel, casPayAdd, casPayLeft } from "./wallet.js";
 import { npcDayStartMs, npcVisitsToday } from "../npc/spend.js";
 import { npcLikesNow } from "../npc/core.js";
+import { nwBal, nwEarn, nwPlan, nwSeeded, nwStake } from "../world/core.js";
 
 const ncN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const ncBox = o => !!o && typeof o === "object" && !Array.isArray(o);
@@ -39,7 +40,8 @@ export const npcCasStyle = n => (n && ncBox(n.casino) && NPC_CAS_STYLES.includes
 export function npcCasFix(house, day) {
   if (!ncBox(house.npcCas)) house.npcCas = { day, by: {}, net: 0, at: {}, cool: {} };
   const c = house.npcCas;
-  if (c.day !== day) { c.day = day; c.by = {}; c.net = 0; }
+  if (c.day !== day) { c.day = day; c.by = {}; c.net = 0; c.hold = {}; }
+  if (!ncBox(c.hold)) c.hold = {};
   if (!ncBox(c.by)) c.by = {}; if (!ncBox(c.at)) c.at = {}; if (!ncBox(c.cool)) c.cool = {};
   c.net = Math.trunc(+c.net) || 0;
   return c;
@@ -60,13 +62,35 @@ export function npcCasLine(n, kind, seed) {
   return arr.length ? String(arr[Math.floor(mulberry32(hashStr(String(seed)))() * arr.length)]).slice(0, 30) : "";
 }
 
-// 這位 NPC 今天在賭場還能輸多少、贏多少（照他的 perDay）；ok：莊家健康、已知世界不吃緊、全館淨輸贏沒到上限、他自己沒到上限
-export function npcCasRoom(house, day, n) {
-  const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), per = ncN(n.budget && n.budget.perDay);
-  const lossCap = Math.floor(per * C.lossPct / 100), winCap = Math.floor(per * C.winPct / 100);
-  const lossLeft = Math.max(0, lossCap + by.net), winLeft = Math.max(0, winCap - by.net);
+// 這位一天最多輸多少（決定 0243）：有自己存款的，看現在手上的存款加桌上的籌碼、和每週收入；很少的也留得出小注（最多拿手上的一半）。還沒拿到存款的照舊看 perDay
+export function npcCasLossCap(house, n, on = 0) { // on：他現在在德州桌上的籌碼（還是他的）
+  const C = NUM.casino.npcCas;
+  if (!nwSeeded(house, n.id)) return Math.floor(ncN(n.budget && n.budget.perDay) * C.lossPct / 100);
+  const p = nwPlan(n);
+  const bal = nwBal(house, n.id) + ncN(on); // 看現在手上有多少，不看名單上的存款
+  return Math.max(Math.min(C.lossFloor, Math.floor(bal / 2)), Math.floor(bal * C.lossSavePct / 100 + p.week * C.lossWeekPct / 100));
+}
+// 拿得出來打牌的錢：名單存款的 lossKeepPct%（至少壹週收入）不動；還沒拿到存款的人不設限
+export function npcCasSpare(house, n, on = 0) {
+  if (!nwSeeded(house, n.id)) return Infinity;
+  const p = nwPlan(n);
+  return Math.max(0, nwBal(house, n.id) + ncN(on) - Math.max(Math.floor(p.save * NUM.casino.npcCas.lossKeepPct / 100), p.week));
+}
+// 全館壹天的上限：牌還沒開完的桌子先佔住它最多會輸贏多少（key ＝ 哪壹桌），結算、離座、收桌放掉。重算重放都壹樣。
+// 只影響「開手時能下多少」，不影響誰走、邀得到誰。到期（那手的時限再加 holdMs）就不算
+export const npcCasHeld = (c, except, now) => Object.entries(c.hold || {}).reduce((a, [k, v]) => a + (k === except || !v || (now != null && v.until <= now) ? 0 : ncN(v.n)), 0);
+export function npcCasHold(house, day, key, n, until) { const c = npcCasFix(house, day); if (n > 0) c.hold[key] = { n: Math.floor(n), until: ncN(until) }; else delete c.hold[key]; }
+// 這壹桌開手時全館還給得起多少：上限扣掉今天已經輸贏的和別桌佔住的；別桌佔再多，也留 holdFloor 給這桌（今天真的到上限才是 0）
+export function npcCasOpen(house, day, key, now, pending = 0) {
+  const C = NUM.casino.npcCas, c = npcCasFix(house, day), left = Math.max(0, C.dayCap - Math.abs(c.net));
+  return Math.max(0, left - npcCasHeld(c, key, now) - pending, Math.min(C.holdFloor, left) - pending);
+}
+// 這位 NPC 今天在賭場還能輸多少、贏多少（npcCasLossCap）；ok：莊家健康、已知世界不吃緊、全館淨輸贏沒到上限、他自己沒到上限
+export function npcCasRoom(house, day, n, on = 0) {
+  const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), per = ncN(n.budget && n.budget.perDay), lossCap = npcCasLossCap(house, n, on), winCap = Math.floor(lossCap * C.winPct / C.lossPct);
+  const have = npcCasSpare(house, n, on), lossLeft = Math.max(0, Math.min(lossCap + by.net, have)), winLeft = Math.max(0, winCap - by.net);
   const global = Math.abs(c.net) < C.dayCap, level = casHouseLevel(house) === "ok" && !casWorldLow(house, NUM.casino.world);
-  return { lossLeft, winLeft, ok: !!C.on && per > 0 && level && global && lossLeft >= NUM.casino.minBet && winLeft > 0 };
+  return { lossLeft, winLeft, have, ok: !!C.on && per > 0 && level && global && lossLeft >= NUM.casino.minBet && winLeft > 0 };
 }
 // 這位上不上牌桌：檔案寫 casino: { table: false } 的不上（小孩，翊文 12-25：糯糯「不要好了」）。21 點和德州都走 npcCasInvitable，邀請名單看不到、硬邀也邀不動
 export const npcCasTable = n => !(n && ncBox(n.casino) && n.casino.table === false);
@@ -77,14 +101,16 @@ export function npcCasInvitable(house, day, nowMs, secret, list, counters) {
   for (const v of npcVisitsToday(day, secret, list, counters)) {
     if (v.start > m || m >= v.end || seen.has(v.id) || away.has(v.id)) continue;
     const n = list.find(x => x && x.id === v.id);
-    if (!n || n.kind === "trace" || !npcCasTable(n) || myBy(c, n.id).n >= C.perNpcDay || !npcCasRoom(house, day, n).ok) continue;
+    if (!n || n.kind === "trace" || !npcCasTable(n) || myBy(c, n.id).n >= C.perNpcDay) continue;
+    const R = npcCasRoom(house, day, n);
+    if (!R.ok || R.have < NUM.casino.minBet) continue;
     seen.add(v.id); out.push({ id: n.id, name: n.name });
   }
   return out;
 }
 // 答不答應的機率（%）：baseP，愛玩牌桌（likes 有 bj）再加 likeP，今天剩下的額度越少越不想玩
 export function npcCasChance(house, day, n, counters, bonus = 0) {
-  const C = NUM.casino.npcCas, R = npcCasRoom(house, day, n), per = ncN(n.budget && n.budget.perDay), cap = Math.max(1, Math.floor(per * C.lossPct / 100));
+  const C = NUM.casino.npcCas, R = npcCasRoom(house, day, n), cap = Math.max(1, npcCasLossCap(house, n));
   const like = (npcLikesNow(n, day, counters) || []).includes("bj") ? C.likeP : 0;
   return Math.max(5, Math.min(95, Math.round((C.baseP + like + ncN(bonus)) * (0.3 + 0.7 * Math.min(1, R.lossLeft / cap)))));
 }
@@ -111,30 +137,47 @@ export const npcCasCoolLeft = (house, day, uid, id, nowMs) => Math.max(0, ncN(nc
 
 // 這壹局的注（0 ＝ 下不了：額度用完、莊家不健康）。跟玩家壹樣受莊家的最大注、當天賠付上限限制
 // pending：同壹局其他 NPC 已經下的注（壹桌能坐好幾位客人，決定 0080 修訂）：壹手最多淨輸贏 2 倍注（五張不爆），全部算最壞的情況，這局結算完全館淨輸贏也不超過 dayCap
-export function npcCasBet(n, house, day, pending = 0) {
+export function npcCasBet(n, house, day, pending = 0, key, now) {
   const C = NUM.casino.npcCas, R = npcCasRoom(house, day, n);
   if (!R.ok) return 0;
   const per = ncN(n.budget.perDay), left = casPayLeft(house, day);
   let bet = Math.floor(per * (C.bet[npcCasStyle(n)] || C.bet.basic) / 100 * (0.7 + 0.6 * RNG()));
-  const room = C.dayCap - Math.abs(npcCasFix(house, day).net) - 2 * Math.max(0, ncN(pending));
-  bet = Math.min(bet, C.betMax, casBetMax(house), R.lossLeft, Math.floor(room / 2), left === Infinity ? Infinity : Math.floor(left / NUM.casino.risk.betMult));
+  const held = 2 * Math.max(0, ncN(pending)), open = npcCasOpen(house, day, key, now, held);
+  // 被別桌佔滿時保留額要分給同桌幾位旅客：每位至少拿得到 tableMax 分之壹
+  const room = Math.max(open, Math.min(Math.floor(C.holdFloor / Math.max(1, C.tableMax)), C.dayCap - Math.abs(npcCasFix(house, day).net) - held));
+  bet = Math.min(bet, C.betMax, casBetMax(house), R.lossLeft, R.have, Math.floor(room / 2), left === Infinity ? Infinity : Math.floor(left / NUM.casino.risk.betMult));
   return bet >= NUM.casino.minBet ? bet : 0;
 }
-// 下注：錢從已知世界進莊家帳（到不了這麼多就下少壹點；不到最小注就不下）。回傳真的下了多少
-export function npcCasTake(house, bet) {
-  const got = casHouseWorldOut(house, "npcBj", bet, NUM.casino.world);
-  if (got > 0 && got < NUM.casino.minBet) { casHouseWorldIn(house, "npcBj", got); return 0; }
+// 離桌時自己講今天的輸贏（花的是自己的錢，決定 0243）。沒什麼輸贏回 ""，照原本的離場台詞。14 字內（德州泡泡）
+export const CAS_NPC_OWN_LINES = { won: ["贏的我先收好了。", "今天手氣不錯，先走了。", "夠了夠了，見好就收。"], lost: ["唉，荷包輕了不少。", "這幾天要省著點花了。", "不能再輸了，回家。"] };
+export function npcCasOwnLine(house, day, n) {
+  const id = n && n.id, by = myBy(npcCasFix(house, day), id), net = Math.trunc(+by.net) || 0;
+  if (!nwSeeded(house, id) || Math.abs(net) < npcCasLossCap(house, n) / 4) return ""; // 輸贏夠大才講，平常照他自己的離場台詞
+  if (net < 0 && nwPlan(n).rich) return ""; // 很有錢的輸了不喊省錢
+  if (n.casino && n.casino.ownLine === false) return ""; // 說這種話不像本人的（貓這些）照自己的離場台詞
+  const l = CAS_NPC_OWN_LINES[net > 0 ? "won" : "lost"];
+  return l[hashStr(`${day}|${id}`) % l.length];
+}
+// 下注：錢從他的存款出、進莊家帳（到不了這麼多就下少壹點；不到最小注就不下）。回傳真的下了多少
+export function npcCasTake(house, id, bet) {
+  const got = nwStake(house, id, bet, x => casHouseWorldOut(house, "npcBj", x, NUM.casino.world));
+  if (got > 0 && got < NUM.casino.minBet) { npcCasRefund(house, id, got); return 0; }
   return got;
 }
 // 這壹手結算：賠付回已知世界；記他今天的輸贏、全館的輸贏。out：{ kind, payout, net }（casPayout 的結果）
 export function npcCasPay(house, day, id, bet, out) {
   const c = npcCasFix(house, day), by = myBy(c, id), net = ncN(out.payout) - ncN(bet);
-  if (out.payout > 0) casHouseWorldIn(house, "npcBj", out.payout);
+  if (out.payout > 0) npcCasRefund(house, id, out.payout);
   by.net += net; by.hands++; c.net += net;
   if (net > 0) casPayAdd(house, day, net);
 }
-// 下注前就收了桌（館友走了）：注退回已知世界
-export const npcCasRefund = (house, bet) => { if (bet > 0) casHouseWorldIn(house, "npcBj", bet); };
+// 錢回到他手上（贏的、退的注、下桌剩的籌碼）：有存款的進存款，沒有的回已知世界
+export function npcCasRefund(house, id, bet) {
+  if (!(bet > 0)) return;
+  const before = ncN(house.world);
+  casHouseWorldIn(house, "npcBj", bet);
+  if (nwSeeded(house, id)) nwEarn(house, id, before, ncN(house.world) - before);
+}
 // 該離開了嗎：回傳原因（"stay" 時間到、"loss" 輸夠了或額度用完、"win" 贏夠了、"day" 全館上限、"house" 莊家吃緊）或 null
 export function npcCasLeaveWhy(house, day, n, until, nowMs) {
   if (nowMs >= until) return "stay";

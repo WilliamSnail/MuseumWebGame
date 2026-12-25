@@ -9,8 +9,8 @@ import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casArtHouse, casArtPrice, casArtShelfPrice, casArtTaken } from "./art.js";
 import { casArtBookAdd, casArtBookSold } from "./art_book.js";
-import { casCount, casHouseWorldOut, casPoolGain, casWorldIn, casWorldLow } from "./book.js";
-import { nwArtMoney, nwArtUsed, nwSpend, nwUnitOf, whFix, wuCredit, wuDebit, wuHave } from "../world/core.js";
+import { casCount, casHouseWorldIn, casHouseWorldOut, casPoolGain, casPoolWorldOut, casWorldIn, casWorldLow, casWorldRoom } from "./book.js";
+import { nwArtMoney, nwArtUsed, nwBal, nwMove, nwPlan, nwSeeded, nwSpend, nwUnitOf, whFix, wuCredit, wuDebit, wuHave } from "../world/core.js";
 
 const anBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const anN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -36,6 +36,11 @@ export function casArtNpcSpend(house, id, price, day, auction) {
   const A = casArtHouse(house), s = anBox(A.npcPaid) && A.npcPaid.day === day ? A.npcPaid : { day, n: 0, by: {} };
   if (auction) s.n = anN(s.n) + price;
   s.by[id] = anN(s.by[id]) + price; A.npcPaid = s;
+}
+// 他今天買了、賣掉了哪一幅（旅客卡用，只記畫名）：house.art.npcDid = { day, by: { id: { buy, sell } } }
+export function casArtNpcDid(house, id, key, title, day) {
+  const A = casArtHouse(house), s = anBox(A.npcDid) && A.npcDid.day === day ? A.npcDid : { day, by: {} };
+  s.by[id] = Object.assign({}, s.by[id], { [key]: String(title || "").slice(0, 40) }); A.npcDid = s;
 }
 // 他壹天最多花多少買畫（決定 0230 第 6 條）
 export const casArtNpcDayMax = n => Math.max(anN(n && n.budget && n.budget.perDay), casArtNpcMax(n));
@@ -86,9 +91,9 @@ export function casArtNpcBuy(house, book, works, day, list, secret, lead = {}) {
     let t = rnd() * can.reduce((a, n) => a + +n.route.auction, 0);
     const n = can.find(c => (t -= +c.route.auction) < 0) || can[can.length - 1];
     const wal = casArtNpcPay(house, n, price, day, x2 => casHouseWorldOut(house, "npcArtBuy", x2, W));
-    used.add(n.id); casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false);
+    used.add(n.id); casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false); casArtNpcDid(house, n.id, "buy", x.title, day);
     if (casArtBookSold(book, x.id)) casCount(house, "artAgain", price); // 館內 GDP 只算第一次賣出
-    casArtBookAdd(book, x.id, { day, how: "npc", name: n.name, npcId: n.id, amt: price });
+    casArtBookAdd(book, x.id, { day, how: "npc", name: n.name, npcId: n.id, amt: price, pw: wal });
     out.push({ id: x.id, npc: n.id, price, fromWallet: wal });
   }
   return out;
@@ -107,19 +112,51 @@ export function casArtNpcOffer(house, book, works, day, list) {
   for (const [id, w] of Object.entries(book.works)) {
     if (!anBox(w) || !w.npcId || w.sale || !byId[id] || (w.relist && w.relist > day)) continue;
     const got = w.npcAt || ((w.h || []).filter(h => h.how === "npc" && h.d).pop() || {}).d; // 加欄位以前買的：看最後壹筆經過
-    if (!got || anDiff(got, day) < C.npcHoldDays) continue;
     const n = list.find(p => p && p.id === w.npcId);
-    if (!n) continue;
+    if (!got || !n) continue;
+    // 存款掉到名單上的 npcLowPct% 以下的早一點拿，很有錢的留久一點（決定 0243）
+    const p = nwPlan(n), low = nwSeeded(house, n.id) && nwBal(house, n.id) < p.save * C.npcLowPct / 100;
+    if (anDiff(got, day) < (low ? C.npcHoldLowDays : p.rich ? C.npcHoldRichDays : C.npcHoldDays)) continue;
     const st = H && H.st[nwUnitOf(house, n)];
-    cand.push({ id, npc: n.id, short: !!(st && st.s !== "normal"), at: got });
+    cand.push({ id, npc: n.id, short: !!(st && st.s !== "normal"), low: low ? 0 : p.rich ? 2 : 1, at: got });
   }
-  cand.sort((a, b) => (a.short !== b.short ? (a.short ? -1 : 1) : a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1));
+  cand.sort((a, b) => (a.short !== b.short ? (a.short ? -1 : 1) : a.low !== b.low ? a.low - b.low : a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1));
   for (const c of cand.slice(0, C.npcListPerDay)) {
     const price = casArtPrice(byId[c.id], c.id, day, house);
     book.works[c.id].sale = { day, price };
     out.push({ id: c.id, npc: c.npc, price });
   }
   return out;
+}
+// 賣旅客畫的錢（back，剛加回已知世界）：照當初出錢的比例分（決定 0243），他自己出的那一份回他的存款，其餘回集團。
+// 以前買的沒記 pw，全部回集團。一年上限算淨額
+function anPaySeller(house, w, unit, before, back, day) {
+  wuCredit(house, before, unit, back);
+  const mine = w.paid > 0 && anN(w.pw) > 0 ? Math.floor(back * Math.min(anN(w.pw), w.paid) / w.paid) : 0;
+  const own = mine > 0 ? nwMove(house, unit, w.npcId, mine, "npcArtBack") : 0;
+  const s = casArtNpcState(house, day);
+  s.units[unit] = anN(anN(s.units[unit]) - (back - own));
+}
+// 別的旅客用 price 拍到旅客的畫（決定 0243）：買的人照買畫那一套付（存款先出、不夠集團補），抽 feePct% 進博物館資金，
+// 其餘分給賣的人和他的集團。名冊換人、重新算持有天數和流標次數
+export function casArtNpcResold(house, book, buyer, sale, list) {
+  const w = anBox(book.works[sale.id]) ? book.works[sale.id] : null, price = anN(sale.price);
+  if (!w || !w.npcId || !w.sale || !buyer || w.npcId === buyer.id || price < anN(w.sale.price)) return null;
+  if (price > casWorldRoom(house, NUM.casino.world)) return { short: true }; // 已知世界付不出整幅就流標（跟館友那條路壹樣），不算「沒人要」
+  const seller = (Array.isArray(list) ? list : []).find(p => p && p.id === w.npcId), unit = nwUnitOf(house, seller), W = NUM.casino.world;
+  const fee = Math.floor(price * NUM.auction.feePct / 100);
+  let left = price - fee; // 先拿給賣家的那份，剩下的是手續費
+  const pw = casArtNpcPay(house, buyer, price, sale.day, m => { const p = Math.min(m, left); left -= p; return casHouseWorldOut(house, "npcArtBuy", p, W) + casPoolWorldOut(house, "budget", "npcArt", m - p); });
+  casCount(house, "artFee", fee);
+  const before = anN(house.world);
+  casHouseWorldIn(house, "npcArtSell", price - fee);
+  anPaySeller(house, w, unit, before, anN(house.world) - before, sale.day);
+  casArtNpcDid(house, w.npcId, "sell", sale.title, sale.day); casArtNpcDid(house, buyer.id, "buy", sale.title, sale.day);
+  casCount(house, "artAuction");
+  if (casArtBookSold(book, sale.id)) casCount(house, "artAgain", price); // 館內 GDP 只算第一次賣出
+  delete w.sale; delete w.relist; delete w.unsold;
+  casArtBookAdd(book, sale.id, { day: sale.day, how: "npc", name: buyer.name || sale.name, npcId: buyer.id, amt: price, pw });
+  return { price, fee, pw };
 }
 // 館友用 price 拍到：錢包 → 抽 feePct% 進博物館資金 → 其餘回到已知世界、記給旅客的集團（今年買畫花的也扣回來）。
 // 館方的份數和持有成本在這裡記；呼叫端只要退鎖、查重複和架子上限、把畫寫進 P.art.own（paid＝price）
@@ -130,9 +167,8 @@ export function casArtNpcSold(house, book, buyer, sale, list) {
   const fee = Math.floor(price * NUM.auction.feePct / 100), before = anN(house.world);
   buyer.chips -= fee; casPoolGain(house, "budget", "artFee", fee); casCount(house, "artFee", fee);
   const back = casWorldIn(buyer, house, "npcArtSell", price - fee);
-  wuCredit(house, before, unit, back);
-  const s = casArtNpcState(house, sale.day);
-  s.units[unit] = anN(anN(s.units[unit]) - back); // 一年上限算淨額
+  anPaySeller(house, w, unit, before, back, sale.day);
+  casArtNpcDid(house, w.npcId, "sell", sale.title, sale.day);
   casArtHouse(house); house.art.own[sale.id] = anN(house.art.own[sale.id]) + 1; house.art.paid += price;
   casCount(house, "artAuction");
   delete w.sale; delete w.relist; delete w.unsold; delete w.npcAt;
@@ -140,10 +176,10 @@ export function casArtNpcSold(house, book, buyer, sale, list) {
   return { price, fee, unit };
 }
 // 流標：npcRelistDays 天後才能再拿出來。npcReturnAfter > 0 的話，流標那麼多次就捐回館裡（沒有錢進出，名冊留壹筆）
-export function casArtNpcUnsold(book, id, day) {
+export function casArtNpcUnsold(book, id, day, short) { // short：有人要、只是已知世界付不出：不算次數
   const C = NUM.art, w = anBox(book.works[id]) ? book.works[id] : null;
   if (!w || !w.sale) return false;
-  delete w.sale; w.unsold = anN(w.unsold) + 1;
+  delete w.sale; w.unsold = anN(w.unsold) + (short ? 0 : 1);
   w.relist = new Date(Date.parse(day) + C.npcRelistDays * 864e5).toISOString().slice(0, 10);
   if (C.npcReturnAfter > 0 && w.unsold >= C.npcReturnAfter) { casArtBookAdd(book, id, { day, how: "return", name: w.npc }); delete w.relist; delete w.unsold; }
   return true;

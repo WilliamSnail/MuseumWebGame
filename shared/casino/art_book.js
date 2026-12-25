@@ -32,11 +32,11 @@ export function casArtBookAdd(book, id, e) {
   if (!abkBox(book) || !abkBox(book.works) || typeof id !== "string" || !id || id === "__proto__" || !abkBox(e)) return;
   const w = abkWork(book, id);
   if (e.from) { delete w.own[e.from]; delete w.at[e.from]; }
-  if (e.fromNpc) { delete w.npc; delete w.npcId; } // 只有賣出的那份原本是旅客的才清
+  if (e.fromNpc) { delete w.npc; delete w.npcId; delete w.paid; delete w.pw; } // 只有賣出的那份原本是旅客的才清
   if (e.how === "buy" || e.how === "auction") { if (e.uid) { w.own[e.uid] = abkName(e.name); w.at[e.uid] = String(e.day || ""); } }
   else if (e.how === "sell") { if (e.uid) { delete w.own[e.uid]; delete w.at[e.uid]; } }
-  else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); w.npcAt = String(e.day || ""); }
-  else if (e.how === "return") { delete w.npc; delete w.npcId; delete w.npcAt; }
+  else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); w.npcAt = String(e.day || ""); w.paid = abkN(e.amt); w.pw = Math.min(abkN(e.pw), w.paid); }
+  else if (e.how === "return") { delete w.npc; delete w.npcId; delete w.npcAt; delete w.paid; delete w.pw; }
   else return;
   w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how });
   w.h = w.h.slice(-ABK_KEEP);
