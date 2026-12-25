@@ -16,7 +16,7 @@ import { casHouseWorldOut, casPoolWorldOut, casWorldLow } from "../casino/book.j
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casFxMul, casFxPolicy } from "../casino/gdp.js";
 import { npcStoryLine, npcLikesNow } from "./core.js";
-import { npcDailySet, npcNightSet, npcTrips } from "./trip.js";
+import { npcNightSet, npcTrips, npcUncounted } from "./trip.js";
 import { CAS_MENU } from "../casino/text.js";
 import { WU_HH, WU_WAL, wtLed, whCrowdMood, nwBal, nwBudgetMult, nwDayCap, nwFamilyTicket, nwPayday, nwUsePocket, nwVisitAmt, nwSeeded, nwArcWeek, nwSanDay, nwSpend, nwUnitOf, wuDebit, wuHave } from "../world/core.js";
 import { nwSan } from "../world/base.js";
@@ -153,8 +153,8 @@ export function npcPresence(day, nowMs, secret, list, counters, away, mood = nul
 // 各店「到店的人」（人數，不是在場）：館內股盤中價格跟著它走（casInRampMake）。{ store: [{ at 從 05:00 起第幾分鐘, n }] }，照時間排；NPC 每站 1 位、逛店的散客壹組 n 位
 export function npcShopArrive(day, secret, list, counters) {
   const out = { food: [], bj: [], job: [], cellar: [], craft: [] };
-  const daily = npcDailySet(list); // 天天來的常客不算進逛店人數（館內股用的就是這個）
-  for (const v of npcVisitsToday(day, secret, list, counters)) if (out[v.place] && !daily.has(v.id)) out[v.place].push({ at: v.start, n: 1 });
+  const out2 = npcUncounted(list); // 常客、照次數來的、晚班不算進逛店人數（館內股用的就是這個）
+  for (const v of npcVisitsToday(day, secret, list, counters)) if (out[v.place] && !out2.has(v.id)) out[v.place].push({ at: v.start, n: 1 });
   for (const g of crowdShopToday(day, secret)) if (out[g.store]) out[g.store].push({ at: g.start, n: g.n });
   for (const k of Object.keys(out)) out[k].sort((x, y) => x.at - y.at);
   return out;
