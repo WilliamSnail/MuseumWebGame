@@ -11,7 +11,7 @@
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { npcRelBonus } from "../social/npcrel.js";
-import { npcCasFix, npcCasHere, npcCasLine, npcCasStyle } from "./npc.js";
+import { npcCasCoolLeft, npcCasFix, npcCasHere, npcCasLine, npcCasStyle } from "./npc.js";
 
 const LATE_MS = 3000; // 最後壹秒按的，路上慢壹點也算
 const saBox = o => !!o && typeof o === "object" && !Array.isArray(o);
@@ -38,7 +38,7 @@ export function casAskTry(t, ctx, now, o) {
   if (mine.some(s => s.off)) return false;
   const here = npcCasHere(ctx.day, now, ctx.secret || "", list, ctx.counters || null); if (!here.size) return false;
   const c = npcCasFix(ctx.house, ctx.day), busy = saBox(c.asking) ? c.asking : {}, slot = Math.floor(now / C.checkMs);
-  const can = x => here.has(x.id) && !(busy[x.id] > now) && !mine.some(s => (s.no || []).includes(x.id)) && !(now - ((t.asked || {})[x.id] || 0) < C.againMs);
+  const can = x => here.has(x.id) && !o.humans.some(u => npcCasCoolLeft(ctx.house, ctx.day, u, x.id, now) > 0) /* 剛拒絕過桌上某位的邀請：不會馬上自己走過來 */ && !(busy[x.id] > now) && !mine.some(s => (s.no || []).includes(x.id)) && !(now - ((t.asked || {})[x.id] || 0) < C.againMs);
   const come = o.who().filter(can).sort((a, b) => saDice(t, ctx, a.id, slot + "|order") - saDice(t, ctx, b.id, slot + "|order"))
     .find(x => saDice(t, ctx, x.id, slot) * 100 < (C.p[npcCasStyle(list.find(n => n && n.id === x.id))] || 0) + Math.max(0, ...ws.map(w => npcRelBonus(w, x.id))));
   if (!come) return false;
@@ -56,8 +56,13 @@ export function casAskEnd(t, now) { if (!t.ask || now < t.ask.until + LATE_MS) r
 // 館友 uid 按了。sit()：讓他坐下（那張桌子自己的邀請，不用再問他答不答應），回傳跟邀請壹樣
 export function casAskAnswer(t, ctx, uid, humans, id, yes, now, sit) {
   const a = t.ask;
-  if (!a || a.id !== id || a.done) return { ok: false, write: false, late: true, reason: a && a.id === id ? "他已經走開了。" : "已經有人回答他了。" };
-  if (yes) { const r = sit(); if (r.ok) delete t.ask; return r.ok ? { ok: true, sat: true, name: r.name } : Object.assign({ write: false }, r); }
+  if (!a || a.id !== id || a.done) return { ok: false, write: false, late: true, reason: t.seats["n~" + id] || t.seats["npc:" + id] ? "已經有人請他坐了。" : "他已經走開了。" };
+  if (yes) {
+    const r = sit();
+    if (r.ok) { delete t.ask; return { ok: true, sat: true, name: r.name }; }
+    if (r.mine) return Object.assign({ write: false }, r); // 只是按的人自己的緣故：他還站著，別人可以請
+    delete t.ask; return r; // 他坐不下（被別桌請走、滿了、要走了）：卡收掉，要寫得進去
+  }
   for (const u of humans) { const w = ctx.wallets && ctx.wallets[u]; if (w) { const s = saFix(w, ctx.day); if (!s.no.includes(id)) s.no.push(id); } }
   t.ask = { id, name: a.name, line: saLine(t, ctx, id, "askno", now), until: now + saCfg().byeMs, done: true };
   return { ok: true, sat: false };

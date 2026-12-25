@@ -40,6 +40,7 @@ function openHoldem(pid) {
   const st = H = { m: null, room: null, myId: NET.me ? NET.me.id : null, pid: null, view: null, viewAt: 0, busy: false, loading: true, lv: 0, buy: 0, raise: 0, mode: "", rebuy: false, typing: false, type: null, slide: null, bub: {}, offs: [], clock: null, tickFor: null, who: null, side: "talk", sideOpen: false };
   st.sa = seatAsk({ view: () => (alive(st) ? st.view : null), draw, send: async d => { // 旅客來問「可以坐嗎？」
     const pid = st.pid, r = await NET.call("casinoHoldem", Object.assign({ pid }, d)), here = alive(st) && st.pid === pid;
+    if (here && r && r.askOff != null) st.askOff = !!r.askOff; // 「今天先不要有人來問」：邀人視窗馬上照實寫
     if (here && r && r.gone) { answer(st, r); return { ok: true }; } if (here && r && r.view) take(st, r.view); return r;
   } });
   st.m = seatsFrame("德州", "Hamachi 賭場德州撲克", () => closed(st));

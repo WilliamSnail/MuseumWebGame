@@ -1,6 +1,6 @@
 // 德州的假牌局（11-22；12-23 換立體桌時搬來這裡、補到每個樣子都有）：網址 ?mock&holdem=…#casino:德州
 //   說明的字要壹個個看（12-25）：raised 有人加注，bb 我是大盲可以過牌、check 沒人下注、callall 跟注要用光、folded 我蓋牌了、allin 我全下了、short 籌碼不夠下壹手、lose 輸了（邊池超過我放的、金額很長）、win 大家都蓋牌、zero 我沒放籌碼就蓋牌（贏的人名字很長）、nosend 按了送不出去（加 &stuck=1：存檔也卡住，動作還是要送得到伺服器）、six 六個人攤牌（每個位子的牌型都看得到）
-//   旅客來問「可以坐嗎？」（決定 0241）：ask 攤牌以後、另外三位在桌上，ask5 坐了五個人，askwait 只有我在等人。來問的是阿茶
+//   旅客來問「可以坐嗎？」（決定 0241）：ask 攤牌以後、另外三位在桌上，ask5 坐了五個人，askwait 只有我在等人，askplay 打到壹半輪到我（小卡掛著的時候下壹手開始了）。來問的是阿茶
 //   open 還沒開桌（選盲注）、wait 開好桌等人、join 被邀請來坐、play 輪到我（超時過 1 次）、full 六個人坐滿輪到我（阿茶是畫好頭像的旅客、小雨是還沒畫的）、other 輪到別人、over 攤牌（有邊池、兩位贏家）
 // 形狀照 shared/casino/holdem.js 的 casHView（手寫的，不是錄的）。每次叫 tick 都把倒數重設，畫面停著不會跳走
 import { NUM } from "../../../../shared/core/config.js";
@@ -50,7 +50,7 @@ const HINTS = {
   zero: v => { const [xy, fu, kk, me] = v.seats; kk.nick = "阿福福（很長的職稱）"; v.res = { hand: 12, how: "fold", winners: [kk.uid], pot: 12345000, rake: 0, net: { [xy.uid]: 0, [fu.uid]: -5000, [kk.uid]: 5000, [me.uid]: 0 }, board: [], street: 0, pots: [{ amount: 12345000, winners: [kk.uid], elig: [kk.uid] }] }; v.board = []; me.last = { a: "fold", amt: 0 }; }, // 底池故意寫很大，看手機放不放得下
   win: v => { const [xy, fu, kk, me] = v.seats; v.res = { hand: 12, how: "fold", winners: [me.uid], pot: 180000, rake: 9000, net: { [xy.uid]: -50000, [fu.uid]: -60000, [kk.uid]: -10000, [me.uid]: 111000 }, board: v.board, street: 2, pots: [{ amount: 180000, winners: [me.uid], elig: [me.uid] }], back: { uid: me.uid, amt: 230000 } }; v.board = v.board.slice(0, 4); },
 };
-const ASKS = { ask: "over", ask5: "six", askwait: "wait" }, CHA = "v-lantern";
+const ASKS = { ask: "over", ask5: "six", askwait: "wait", askplay: "play" }, CHA = "v-lantern";
 function askView(mode, me) {
   const v = hintView(ASKS[mode], me), now = v.now; v.seats = v.seats.filter(s => s.uid !== "npc:" + CHA);
   return Object.assign(v, { rev: 9, ask: mockAsk(CHA, "阿茶", now) });

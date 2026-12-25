@@ -63,7 +63,7 @@ export function openTable(pid) {
   s.offs.push(NET.watch(`casinoView/${pid}/${meId}`, v => { if (T === s && v && v.j) onView(JSON.parse(v.j), true); }));
   s.offs.push(NET.watch(`casinoChat/${pid}`, v => { if (T === s) { s.chat = v ? Object.values(v).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-NUM.casino.chatKeep) : []; bubbles(s); drawChat(); } }));
   s.offs.push(NET.on("roster", () => { if (T === s) { watchOff(); draw(); } }));
-  s.sa = seatAsk({ view: () => (T === s ? s.view : null), draw, send: async d => { const r = await NET.call("casinoTable", Object.assign({ pid }, d)); if (T === s && r && r.view) onView(r.view); return r; } }); // 旅客來問「可以坐嗎？」
+  s.sa = seatAsk({ view: () => (T === s ? s.view : null), draw, send: async d => { const r = await NET.call("casinoTable", Object.assign({ pid }, d)); if (T === s && r && r.askOff != null) s.askOff = !!r.askOff; if (T === s && r && r.view) onView(r.view); return r; } }); // 旅客來問「可以坐嗎？」
   s.clock = setInterval(tickClock, 250);
   const fit = () => draw(); window.addEventListener("resize", fit); s.offs.push(() => window.removeEventListener("resize", fit));
   draw();

@@ -416,9 +416,9 @@ export const casHAskAnswer = (t, ctx, uid, npcId, yes, now) => (hdHumans(t).incl
 export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.id === npcId && !t.ask.done)) {
   const C = NUM.casino.npcCas, H = NUM.casino.holdem, me = t.seats[uid], list = Array.isArray(ctx.npcList) ? ctx.npcList : [], hs = ctx.house, sec = ctx.secret || "", B = hdBlinds(t);
   if (!C.on || !H.on) return { ok: false, reason: "邀請客人還沒開放" };
-  if (!me || hdIsNpc(me)) return { ok: false, reason: "你不在這桌" };
+  if (!me || hdIsNpc(me)) return { ok: false, mine: true, reason: "你不在這桌" };
   if (t.seats["npc:" + npcId]) return { ok: false, reason: "他已經在這桌了" };
-  if (casHSeats(t).filter(s => s.npc && s.npc.host === uid).length >= (C.perHost || 1)) return { ok: false, reason: `你已經帶了 ${C.perHost || 1} 位客人` };
+  if (casHSeats(t).filter(s => s.npc && s.npc.host === uid).length >= (C.perHost || 1)) return { ok: false, mine: true, reason: `你已經帶了 ${C.perHost || 1} 位客人` };
   const n = list.find(x => x && x.id === npcId && x.kind !== "trace");
   if (!n) return { ok: false, reason: "他不在館裡" };
   if (casHSeats(t).filter(s => s.npc).length >= C.tableMax) return { ok: false, reason: "這桌的客人夠多了" };

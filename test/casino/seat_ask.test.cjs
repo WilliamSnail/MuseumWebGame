@@ -22,6 +22,23 @@ const come = (G, game, n = 2) => { sure(G); for (const x of atBj(G)) { const m =
 const say = (G, m, game, uid, yes, at = m.at + 5000) => (game === "hd" ? G.casHAskAnswer : G.casTAskAnswer)(m.t, m.ctx, uid, m.t.ask ? m.t.ask.id : m.id, yes, at);
 const seat = (m, id) => m.t.seats["n~" + id] || m.t.seats["npc:" + id];
 
+for (const game of ["bj", "hd"]) {
+  const g = game === "hd" ? "德州" : "21 點";
+  T(g + "：按了好卻坐不下（被別桌請走）：卡收掉、要寫得進去；只是自己帶滿了就留給別人", G => {
+    const m = come(G, game), id = m.id = m.t.ask.id;
+    m.house.npcCas.at = Object.assign({}, m.house.npcCas.at, { [id]: { pid: "別桌", until: m.at + 60 * MIN } }); assert.ok(G.npcCasAway(m.house, m.at + 5000).has(id), "假裝他被別桌請走");
+    const r = say(G, m, game, "a", true); assert.strictEqual(r.ok, false); assert.notStrictEqual(r.write, false); assert.ok(!m.t.ask);
+    const r2 = say(G, m, game, "b", true); assert.strictEqual(r2.reason, "他已經走開了。");
+    const n = come(G, game); n.id = n.t.ask.id; G.NUM.casino.npcCas.perHost = 0.5; n.t.seats["x"] = { uid: "x", npc: { host: "a" }, st: "idle", bet: 0, cards: [], stack: 0, put: 0 }; n.t.order.push("x");
+    const r3 = say(G, n, game, "a", true); delete n.t.seats["x"]; n.t.order.pop(); assert.strictEqual(r3.ok, false); assert.ok(n.t.ask, "自己帶滿了：他還在"); assert.strictEqual(r3.write, false);
+  });
+  T(g + "：剛拒絕過桌上某位邀請的旅客，不會自己走過來", G => {
+    const m = come(G, game), id = m.t.ask.id, at = m.at, again = mk(G, game, 2, at - 10 * MIN);
+    G.casHouseFix(again.house, DAY); again.house.npcCas = Object.assign({}, again.house.npcCas, { day: again.house.npcCas && again.house.npcCas.day || DAY, cool: { ["b|" + id]: at + 30 * MIN } });
+    if (game === "hd") { again.t.phase = "wait"; }
+    ask(G, again, at, game); assert.ok(!again.t.ask || again.t.ask.id !== id);
+  });
+}
 // 晚上去賭場的旅客（stay.night）：機制先上了、旅客檔還沒寫，用假的幾位確認「走過來問」的名單讀得到
 const NIGHT = Array.from({ length: 6 }, (_, i) => ({ id: "x-n" + i, name: "晚客" + i, kind: "visitor", likes: [], route: { hall: 3, auction: 5 }, budget: { tier: "collector", perDay: 2000000, max: 1000000 }, stay: { night: true } }));
 for (const game of ["bj", "hd"]) {

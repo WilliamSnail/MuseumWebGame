@@ -60,7 +60,7 @@ export function casTSit(t, uid, nick) {
 // 下注：扣錢包（ctx.wallets[uid]）。人都下好了就馬上發牌。info：{ san, bonusPct }（伺服器從存檔讀的）
 export function casTBet(t, uid, text, info, ctx, now) {
   const s = t.seats[uid], w = ctx.wallets[uid];
-  if (!s || !w) return { ok: false, reason: "你不在這桌" };
+  if (!s || !w) return { ok: false, mine: true, reason: "你不在這桌" };
   if (t.phase !== "bet") return { ok: false, reason: "這局已經開始了，等下一局" };
   if (s.bet > 0) return { ok: false, reason: "你已經下注了" };
   const hs = ctx.house, left = hs ? casPayLeft(hs, ctx.day) : Infinity, top = hs ? Math.min(casBetMax(hs), left === Infinity ? Infinity : Math.floor(left / NUM.casino.risk.betMult)) : Infinity;
@@ -139,7 +139,7 @@ function casTNpcPlay(t, ctx, s) {
 // 要牌、停牌。seq 要是最新的（連點兩下第二下會被擋）
 export function casTAct(t, uid, act, seq, ctx, now) {
   const s = t.seats[uid];
-  if (!s) return { ok: false, reason: "你不在這桌" };
+  if (!s) return { ok: false, mine: true, reason: "你不在這桌" };
   if (t.phase !== "play") return { ok: false, reason: "現在不是打牌的時候" };
   if (t.turn !== uid || s.st !== "play") return { ok: false, reason: "還沒輪到你" };
   if (seq !== t.seq) return { ok: false, reason: "畫面不是最新的，再看壹下" };
@@ -269,9 +269,9 @@ export const casTAskAnswer = (t, ctx, uid, npcId, yes, now) => (ctHumans(t).incl
 export function casTNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.id === npcId && !t.ask.done)) {
   const C = NUM.casino.npcCas, me = t.seats[uid], list = Array.isArray(ctx.npcList) ? ctx.npcList : [], hs = ctx.house, sec = ctx.secret || "";
   if (!C.on) return { ok: false, reason: "邀請客人還沒開放" };
-  if (!me || me.npc || me.gone) return { ok: false, reason: "你不在這桌" };
+  if (!me || me.npc || me.gone) return { ok: false, mine: true, reason: "你不在這桌" };
   if (t.seats["n~" + npcId]) return { ok: false, reason: "他已經在這桌了" };
-  if (casTSeats(t).filter(s => s.npc && s.npc.host === uid).length >= (C.perHost || 1)) return { ok: false, reason: (C.perHost || 1) > 1 ? `你已經帶了 ${C.perHost || 1} 位客人` : "你已經帶了壹位客人" };
+  if (casTSeats(t).filter(s => s.npc && s.npc.host === uid).length >= (C.perHost || 1)) return { ok: false, mine: true, reason: (C.perHost || 1) > 1 ? `你已經帶了 ${C.perHost || 1} 位客人` : "你已經帶了壹位客人" };
   const n = list.find(x => x && x.id === npcId && x.kind !== "trace");
   if (!n) return { ok: false, reason: "他不在館裡" };
   if (casTSeats(t).filter(s => s.npc).length >= C.tableMax) return { ok: false, reason: "這桌的客人夠多了" };
