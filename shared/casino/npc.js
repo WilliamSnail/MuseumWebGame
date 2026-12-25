@@ -21,6 +21,14 @@ const ncN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const ncBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 export const NPC_CAS_STYLES = ["careful", "basic", "bold", "wild"];
 export const NPC_CAS_KINDS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave", "ask", "askno"]; // ask 走過來問可不可以坐、askno 館友說先不要（seat_ask.js）：可以不寫，沒寫照個性用下面的
+// 打牌當中、注意到你（決定 0255）：可以不寫，沒寫用 CAS_NPC_LINES 那組。you＊ 是館友要牌、停牌、爆掉；dealerHigh 莊家明牌是 A 或 10 點
+export const NPC_LIVE_KINDS = ["youHit", "youStand", "youBust", "dealerHigh", "winStreak", "loseStreak", "bigWin"];
+// 館友在這張桌子這壹次的連贏、連輸（記在座位上，離座就沒了）。res：1 贏、-1 輸、0 不算也不中斷。回要說哪壹種（剛好滿 streak 的那次才說），沒有回 ""
+export function casStreak(seat, res, big) {
+  const s = seat.streak && typeof seat.streak === "object" ? seat.streak : (seat.streak = { w: 0, l: 0 }), n = NUM.casino.npcCas.say.streak;
+  if (res > 0) { s.w++; s.l = 0; } else if (res < 0) { s.l++; s.w = 0; }
+  return big ? "bigWin" : res > 0 && s.w === n ? "winStreak" : res < 0 && s.l === n ? "loseStreak" : "";
+}
 // 沒有 casino 欄位的 NPC 用這些（每句 30 字內；草稿，Yuga 可以改）。bust ＝ 自己爆牌；錢用完、時間到、館友走了都用 leave
 export const CAS_NPC_LINES = {
   accept: ["好啊，我坐壹下。", "來壹桌也行。", "嗯，我陪你玩幾把。"],
@@ -35,6 +43,14 @@ export const CAS_NPC_LINES = {
   leave: ["我差不多了，先走。", "謝謝你邀我，下次見。", "玩夠了，我回去逛逛。"],
   ask: ["可以坐嗎？", "這裡有人坐嗎？"],
   askno: ["好，那我再逛逛。", "沒關係，你們玩。"],
+  // 打牌當中、注意到你（決定 0255，NPC_LIVE_KINDS）
+  youHit: ["又來壹張了。", "我看著呢。"],
+  youStand: ["停住了。", "好，就這樣。"],
+  youBust: ["哎呀，超過了。", "沒事，喝口水。"],
+  dealerHigh: ["莊家那張好大。", "哇，亮那麼大。"],
+  winStreak: ["手氣好旺喔。", "壹連串的好事。"],
+  loseStreak: ["別放心上，坐壹下。", "今天牌比較調皮。"],
+  bigWin: ["哇，好漂亮。", "大家快來看。"],
 };
 // 走過來問的話照個性不壹樣（每句 10 字內：手機的小卡壹行只放得下這麼多）
 export const NPC_ASK_LINES = {
@@ -95,10 +111,20 @@ export function npcCasKeep(house, day, id, pid, host, nowMs) {
   return true;
 }
 // 挑壹句台詞：照 NPC 自己的 casino.lines，沒有就預設；種子決定（同壹個種子同壹句）
-export function npcCasLine(n, kind, seed) {
+// 挑壹句：recent 是他最近說過的（舊的在前）。還沒說過的先說；自己的都說過了，拿通用的（spare）墊；再沒有，挑隔最久的那句
+export function npcCasFresh(pool, recent, r, spare = []) {
+  const old = Array.isArray(recent) ? recent : [], unsaid = l => l.filter(x => !old.includes(x)), mine = unsaid(pool), fresh = mine.length ? mine : unsaid(spare);
+  if (fresh.length) return fresh[Math.floor(r * fresh.length)];
+  return pool.length ? pool.reduce((a, b) => (old.lastIndexOf(b) < old.lastIndexOf(a) ? b : a)) : "";
+}
+// 口頭禪：同一局全桌最多出現一次（決定 0255）。said 是這一局已經說出口的話
+export const CAS_CATCH = ["讓我看看", "真結實啊", "很勇", "超勇", "完全是不懂喔", "轉大人", "我家很大", "就是遜"];
+export const casCatchOk = (text, said) => !CAS_CATCH.some(p => text.includes(p) && said.some(x => x.includes(p)));
+export function npcCasLine(n, kind, seed, recent, said = []) {
   const own = n && ncBox(n.casino) && ncBox(n.casino.lines) && Array.isArray(n.casino.lines[kind]) ? n.casino.lines[kind].filter(s => typeof s === "string" && s.trim()) : [];
-  const arr = own.length ? own : (NPC_ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [];
-  return arr.length ? String(arr[Math.floor(mulberry32(hashStr(String(seed)))() * arr.length)]).slice(0, 30) : "";
+  const common = (NPC_ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [], ok = x => casCatchOk(x, said), mine = own.filter(ok), rest = common.filter(ok);
+  const arr = own.length && mine.length ? mine : rest; // 自己的都撞到口頭禪了，拿通用的
+  return String(npcCasFresh(arr, recent, mulberry32(hashStr(String(seed)))(), recent ? rest : []) || "").slice(0, 30);
 }
 
 // 拿得出來打牌的錢：名單存款的 lossKeepPct%（至少壹週收入）不動；還沒拿到存款的人不設限
