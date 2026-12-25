@@ -33,7 +33,7 @@ T("邀請：答應就坐下（座位 npc、uid npc:<id>、沒有錢包）、籌�
   const { t, ctx, now, bb } = setup(G), w0 = ctx.house.world;
   const { r, seat } = invite(G, t, ctx, now); assert.ok(r.accepted && r.line && r.until > now);
   assert.ok(seat && seat.npc && seat.npc.id === "c-math" && seat.npc.host === "H"); assert.strictEqual(seat.uid, "npc:c-math"); assert.ok(!ctx.wallets["npc:c-math"]);
-  assert.ok(seat.stack >= 2 * bb && seat.stack <= 100 * bb, "最多 100 個大盲：" + seat.stack); assert.strictEqual(ctx.house.world, w0 - seat.stack - seat.put, "從已知世界出（桌上的加盲注）");
+  assert.ok(seat.stack + seat.put >= 80 * bb && seat.stack + seat.put <= 110 * bb, "館友帶 100 個大盲，他帶 80～110：" + seat.stack); assert.strictEqual(ctx.house.world, w0 - seat.stack - seat.put, "從已知世界出（桌上的加盲注）");
   assert.strictEqual(ctx.house.npcCas.by["c-math"].n, 1); assert.ok(ctx.house.npcCas.at["c-math"]); assert.strictEqual(ctx.sum(), ctx.s0, "總錢不變");
   assert.ok(r.until - now >= 15 * 60000 && r.until - now <= 35 * 60000, "坐 15～35 分鐘");
   assert.ok(t.phase === "play" || t.phase === "wait", "壹位真人＋壹位 NPC 就開打");
@@ -63,7 +63,44 @@ T("旅客另外寫德州打法（casino.holdem）：座位和買入照德州的�
   ctx.npcList = ctx.npcList.map(n => (n.id === "c-math" ? { ...n, casino: { ...n.casino, style: "wild", holdem: "careful" } } : n));
   const n = ctx.npcList.find(x => x.id === "c-math"); assert.strictEqual(G.npcCasStyle(n), "wild"); assert.strictEqual(G.npcCasHoldemStyle(n), "careful");
   const { seat } = invite(G, t, ctx, now); assert.strictEqual(seat.npc.style, "careful");
-  assert.ok(seat.stack + seat.put <= G.NUM.casino.holdem.npcBuyBB.careful * bb, "買入照 careful：" + seat.stack);
+  assert.ok(seat.stack + seat.put >= 80 * bb, "館友帶得多，他跟著多帶（不受打法的最少值限制）：" + seat.stack);
+});
+// ---------- 帶上桌的籌碼（決定 0261） ----------
+T("帶多少：館友籌碼的 0.8～1.1 倍；館友帶很少時他帶自己打法的最少數；館友帶很多時到買入上限為止", G => {
+  const bring = (hbb, rng) => { const g = setup(G, { rng, hbb, perDay: 30000000 }), { seat } = invite(G, g.t, g.ctx, g.now); assert.strictEqual(g.ctx.sum(), g.ctx.s0, "總錢不變"); return { x: seat.stack + seat.put, bb: g.bb, style: seat.npc.style }; };
+  const floor = s => G.NUM.casino.holdem.npcBuyBB[s];
+  const mid = bring(150, 3); assert.ok(mid.x >= 120 * mid.bb && mid.x <= 165 * mid.bb, "150 個大盲：" + mid.x);
+  const low = bring(40, 3); assert.ok(low.x >= floor(low.style) * low.bb && low.x <= Math.max(floor(low.style), 44) * low.bb, "館友 40 個大盲：" + low.x);
+  const tiny = bring(40, 3); G.NUM.casino.holdem.npcBuyMatch = [0.1, 0.1]; assert.strictEqual(bring(150, 3).x, floor(tiny.style) * tiny.bb, "再低也有打法的最少數");
+  G.NUM.casino.holdem.npcBuyMatch = [0.8, 1.1];
+  const top = bring(200, 3); assert.ok(top.x >= 160 * top.bb && top.x <= 200 * top.bb, "200 個大盲：" + top.x);
+  G.NUM.casino.holdem.npcBuyMatch = [3, 3]; assert.strictEqual(bring(150, 3).x, 200 * mid.bb, "上限是館友的買入上限");
+});
+T("帶多少：同一個種子帶一樣多", G => {
+  const one = () => { const g = setup(G, { rng: 9, perDay: 30000000 }), { seat } = invite(G, g.t, g.ctx, g.now); return seat.stack + seat.put; };
+  assert.strictEqual(one(), one());
+});
+T("帶多少：看所有坐著的館友的平均；離桌中的、籌碼用完的不算；全下中投進去的算", G => {
+  G.NUM.casino.holdem.npcBuyMatch = [1, 1];
+  const g = setup(G, { perDay: 30000000 }), { t, ctx, now, bb } = g;
+  for (const [id, amt] of [["B", 200], ["C", 180], ["D", 100]]) { ctx.wallets[id] = wallet(G, 1e9); assert.ok(G.casHBuyin(t, id, id, amt * bb, ctx.wallets[id], ctx).ok); }
+  t.seats.C.leaving = true; t.seats.D.stack = 0; t.seats.D.put = 0; t.phase = "wait";
+  t.seats.H.stack = 100 * bb; t.seats.H.put = 0;
+  const x = () => { ctx.house.npcCas = null; delete t.seats["npc:c-math"]; t.order = t.order.filter(u => u !== "npc:c-math"); t.phase = "wait"; const r = G.casHNpcInvite(t, ctx, "H", "c-math", now, true); assert.ok(r.ok && r.accepted, r.reason); const s = t.seats["npc:c-math"]; return s.stack + s.put; };
+  assert.strictEqual(x(), 150 * bb, "H 100、B 200 的平均");
+});
+T("帶多少：全下中的館友，投進底池的也算他的籌碼", G => {
+  G.NUM.casino.holdem.npcBuyMatch = [1, 1];
+  const g = setup(G, { hbb: 150, perDay: 30000000 }), { t, ctx, now, bb } = g;
+  t.phase = "play"; t.seats.H.put = 150 * bb; t.seats.H.stack = 0; t.seats.H.st = "allin";
+  const r = G.casHNpcInvite(t, ctx, "H", "c-math", now, true); assert.ok(r.ok && r.accepted, r.reason); assert.strictEqual(t.seats["npc:c-math"].stack, 150 * bb);
+});
+T("帶多少：旅客身上沒那麼多，就帶他有的，照樣坐下", G => {
+  const g = setup(G, { hbb: 200 }), { t, ctx, now, bb } = g, n = ctx.npcList.find(x => x.id === "c-math");
+  G.whFix(ctx.house); G.nwPayday(ctx.house, DAY, ctx.npcList);
+  const keep = 30 * bb; assert.ok(G.npcCasSpare(ctx.house, n) > keep, "名冊上有錢"); G.npcCasTake(ctx.house, "c-math", Math.max(0, G.npcCasSpare(ctx.house, n) - keep)); ctx.s0 = ctx.sum();
+  const have = G.npcCasSpare(ctx.house, n); assert.ok(have >= 2 * bb && have <= keep, "準備好的錢：" + have);
+  const { seat } = invite(G, t, ctx, now); assert.strictEqual(seat.stack + seat.put, have);
 });
 T("帶不到 2 個大盲的不列在名單上；沒給桌子照列", G => {
   const { t, ctx, now } = setup(G), bb = G.NUM.casino.holdem.levels[0][1];
