@@ -146,7 +146,9 @@ async function loadAuc() {
   if (!ready() || aucLoading) return;
   aucLoading = true;
   try {
+    if (!auc && NET.unsaved) { aucFailed = "saving"; redraw(); } // 還在送存檔：先講在存，不要只寫翻目錄
     await needSaved(NET, 3000); // 看清單的時候伺服器會順便收標、改存檔，所以也要先存好
+    if (aucFailed === "saving") { aucFailed = false; redraw(); }
     const r = await NET.call("art", { act: "auctions" });
     aucFailed = false;
     if (r && r.ok) {
@@ -217,7 +219,7 @@ export function auctionPane() {
   const box = mk("gal-auction"); let order = [];
   const draw = () => {
     if (!ready() && !fake()) { box.replaceChildren(mk("gal-empty", h("p", null, "登入之後才看得到拍賣。"))); return; }
-    if (!auc) { box.replaceChildren(mk("gal-empty", h("p", null, aucFailed === SAVE_LATE ? "剛剛玩的還沒存好，過壹下自己再讀。" : aucFailed ? "現在連不上拍賣行，晚點再來。" : "翻拍賣目錄中……"))); return; }
+    if (!auc) { box.replaceChildren(mk("gal-empty", h("p", null, aucFailed === "saving" ? "正在存……" : aucFailed === SAVE_LATE ? "剛剛玩的還沒存好，過壹下自己再讀。" : aucFailed ? "現在連不上拍賣行，晚點再來。" : "翻拍賣目錄中……"))); return; }
     const typing = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.lot : null; // 別人壹喊就重畫：正在打的那格要留著焦點
     const A = auc, phone = window.innerWidth < 761 || window.innerHeight < 501; // 手機：拍我的畫、收標結果收起來，點開才看（測試 11-14：表單在很下面要捲很遠）
     // 開著的時候順序不動（收標會往後延，照時間排手指下面會變成另外壹幅）；新的放最後

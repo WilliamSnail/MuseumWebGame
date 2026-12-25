@@ -18,6 +18,7 @@ import { yugaLine, yugaMarkSaid } from "../../../../shared/story/core.js";
 import { exchangeUse } from "../../../../shared/core/shop.js";
 import { isFree, todayStr } from "../../../../shared/core/logic.js";
 import { NET } from "../../core/net_firebase.js";
+import { needSaved } from "../../core/save_wait.js";
 import { bankName } from "../bank/bank_mark.js";
 import { bankSfx, isKeyBeep, keyBeep } from "../../fx/bank_sfx.js";
 import { ADDONS, P, PANELS, miniLayer, netRoom, persist, setAmbOver, setChips } from "../../core/ui_core.js"; import { UI, btn, h, holdFor, icon, motionOff, note, snd, sndFile, wait } from "../../core/ui_dom.js";
@@ -103,12 +104,15 @@ function say(lines) {
   S.say = S.say.slice(-20); S.sayLog = log.slice(-20);
 }
 // 一個動作：送給伺服器、等結果。荷官的挑剔（ok: false，gag）也是荷官在說話，不是錯誤
+// 伺服器會讀、會改我存檔的：先存好再叫（save_wait.js），不然它看到舊的，或兩邊撞在一起剛剛玩的會不見
+const NEEDS_SAVE = ["exchange", "title", "hang", "wkclaim", "buy"];
 async function act(name, data, then) {
   const s = S;
   if (!s || s.busy) return null;
   s.busy = true; draw();
   let r = null;
   try {
+    if (NEEDS_SAVE.includes(name)) { await needSaved(NET); if (S !== s) return null; } // 等的時候賭場關掉了：不叫
     r = await call(name, data);
     if (S !== s) return r;
     if (!r.ok) {
