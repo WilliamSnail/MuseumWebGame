@@ -12,7 +12,7 @@
 //    bpSeaDay(run, 編號, 誰, 場景, 今天)  昨天出發、過了五點才走完的：海底撈照哪壹天找場景
 //    bpEvent(活動, 出發, 種類)    這壹場算哪壹場限時活動（看出發的時間）
 //    bpOpen(場景, o)              開場；o：{ id, members: [{ id, name, san, skills, bag, crew }], npcs: [{ npc, name, role, san, skills, crew, lines }], seed }
-//    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick、say { i 第幾句, x, y 指哪壹格 }。回傳 { ok, why, noop }，做了什麼放在 run.log
+//    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick、say { i 第幾句, x, y 指哪壹格 }、chat { c 第幾句心情 }。回傳 { ok, why, noop }，做了什麼放在 run.log
 //  run ＝ { v, id, scene, s 那壹場, n 第幾步, log 最近幾步 [{ n, by, k, ev, side, npc [{ id, ev, ask 照誰說的做 }], ended, nonce, low 說的人理智低, re 旅客回的話 { id, k } }], due 還沒按結束的人剩到幾點, undo, ask 旅客這回合聽到什麼, lines }。整份存成壹段 JSON，每個隊員都看得到（裡面沒有祕密）
 // ================================================================
 import { NUM } from "../core/config.js";
@@ -78,6 +78,11 @@ export function bpStep(run, who, act, data = {}, now = 0) {
     p.said = now; out.i = i; if (at) { out.x = data.x; out.y = data.y; } if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
     if (p.san < NUM.cellarBoard.party.sayLow) out.low = true; const re = bpHear(run, p, i, out); if (re) out.re = re; return done();
   }
+  if (act === "chat") { // 不指揮的短句（決定 0254）。另外一種紀錄：舊網頁看不懂就什麼都不顯示，不會說錯
+    const c = data.c; if (!Number.isInteger(c) || !BD_TEXT.mood[c]) return no(W.none); if (p.said && now - p.said < NUM.cellarBoard.party.sayMs) return no(W.soon);
+    p.said = now; out.c = c; if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
+    const l = bpNpcs(s); if (l.length) out.re = { id: l[run.n % l.length].id, k: BP_MOOD[c >> 1] }; return done();
+  }
   if (act === "undo") { if (!run.undo || run.undo.by !== who) return no(W.later); run.s = JSON.parse(run.undo.s); run.undo = null; run.s.players.forEach(x => { if (x.id === who) x.done = false; }); return done(); } // 復原是想重走：不算按過結束，不然變成「按了，但沒有倒數」
   run.undo = null;
   if (act === "end") {
@@ -101,6 +106,7 @@ export function bpStep(run, who, act, data = {}, now = 0) {
 // 還在場的人沒有一個按著「結束回合」：倒數停掉（走掉的人按過的不算）
 function bpIdle(run) { if (!bpHumans(run.s).some(x => x.done)) run.due = null; }
 // 旅客聽到短句：回一句（輪流回，不要大家一起說），回合制的時候這回合照做。不安的聽不進去
+const BP_MOOD = ["praise", "laugh", "fear"];
 const BP_HEAR = ["guard", "push", "hold", "pick", "help", "wait", "end", "go"];
 function bpHear(run, p, i, at) {
   const s = run.s, l = bpNpcs(s), low = x => x.san < NUM.cellarBoard.party.sayLow; if (!l.length) return null; const x = l[run.n % l.length], turn = s.mode === "turn", k = BP_HEAR[i], down = bdUs(s).filter(u => u.down);

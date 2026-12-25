@@ -7,12 +7,12 @@
 //  純函式，不碰 P、不碰畫面
 // ================================================================
 import { todayOf, weekMonday } from "../story/core.js";
-import { scBases, scGates, scWeekThing, scWithThing } from "./scene.js";
+import { scBases, scDayChest, scGates, scWeekThing, scWithThing } from "./scene.js";
 import { SCENE_POOL } from "./scene_pool.js";
 import { SCENE_DAY, SCENE_FLOORS } from "./scene_try.js";
 
 export function scOfDay(W, date, demo = null) {
-  const D = (W && todayOf(W)) || null, mon = weekMonday(date), thing = W ? scWeekThing(W, W.dayNo) : null, day = (D && D.cellarScene) || demo;
+  const D = (W && todayOf(W)) || null, mon = weekMonday(date), thing = W ? scWeekThing(W, W.dayNo) : null, day = D && D.cellarScene ? scDayChest(D.cellarScene, date) : demo;
   const bases = Object.fromEntries(Object.entries(scBases(mon, W, SCENE_POOL, SCENE_FLOORS, date)).map(([n, sc]) => [n, scWithThing(sc, thing)])), gates = scGates(mon, bases, SCENE_POOL, SCENE_FLOORS, date);
   return { date, W: W || null, D, day, thing, bases, gates, scenes: [day].concat(Object.values(bases), Object.values(gates)).filter(Boolean) };
 }

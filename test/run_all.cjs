@@ -106,6 +106,7 @@ const STEPS = [
   ["class 名字（全域 class 不能當 css 前綴、往 html／body 加 class 要先登記，11-13，docs/規則/class名單.md）", ["test/tools/class_names.test.cjs"]],
   ["館內 GDP 和景氣指數（活動次數、四塊算法、成長率要兩段各 7 天、平滑、人太少不算、日報有景氣一段，11-13）", ["test/casino/casino_gdp.test.cjs"]],
   ["邀請 NPC 去賭場（誰邀得動、答應或拒絕、坐進桌子、注從已知世界出、守恆、輸贏上限、離桌退注、台詞，決定 0080，11-14）", ["test/casino/casino_npc.test.cjs"]],
+  ["三位常客在牌桌一直邀一直玩（拒絕、離桌、換桌、兩桌同時邀、見底再邀，決定 0258）", ["test/casino/three_npc.test.cjs"]],
   ["參觀者門票（第一次只記起點、票價照展廳評分、三份分法、每天上限、守恆，11-13）", ["test/casino/casino_ticket.test.cjs"]],
   ["賭場的記帳（每條會動籌碼的路都要記到帳上、守恆、快照相減，11-13）", ["test/casino/casino_book.test.cjs"]],
   ["莊家文件的每分鐘價打包再解開一模一樣、解開的呼叫不准刪（決定 0251）", ["test/stock/stk_pack.test.cjs"]],
