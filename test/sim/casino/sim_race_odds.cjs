@@ -1,5 +1,5 @@
 // 佩佩賽跑押籌碼：即時賠率算不算得出來、莊家優勢守不守得住、一場多長。規則在 sim_pepe_race.cjs
-//   node test/sim/boardgame/sim_race_odds.cjs [場數=600] [種子=1] [跑道格數=16]
+//   node test/sim/casino/sim_race_odds.cjs [場數=600] [種子=1] [跑道格數=16]
 // 一段：先加油（最多人加油的那隻，這段多跑一格）、丟抱枕 → 算賠率 → 押第一次 → 跑三隻 → 重算賠率 → 押第二次 → 跑兩隻 → 結算
 const { ri, shuffle, copy, move, rank, start, best, L } = require("./sim_pepe_race.cjs");
 const N = +process.argv[2] || 600, EDGE = 0.04, MAXM = 20;

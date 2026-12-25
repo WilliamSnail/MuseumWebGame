@@ -1,5 +1,5 @@
 // 佩佩賽跑的規則模擬（docs/規劃/多人/佩佩賽跑規劃.md）。還沒有正式的規則檔，規則先寫在這裡；之後 shared/ 有了就改讀那份。
-//   node test/sim/boardgame/sim_pepe_race.cjs [場數=4000] [種子=1] [跑道格數=20]
+//   node test/sim/casino/sim_pepe_race.cjs [場數=4000] [種子=1] [跑道格數=20]
 // 印三樣：每一步猜得準不準（拿來定分數）、一場幾段幾步、各種玩法的平均分和拿第一的比例
 const [N = 4000, SEED = 1, L = 20] = process.argv.slice(2).map(Number);
 const PEPES = 5, STEPS = [1, 2, 3];
