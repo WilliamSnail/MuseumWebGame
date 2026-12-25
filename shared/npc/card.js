@@ -5,6 +5,7 @@
 //  只給「已經發生的和現在的」：今天的行程只列已經開始的站（未來的站是今天各店的人數，會洩漏明天館內股的跳空，決定 0094）；理智、錢包只給分級；故事線只給解鎖到的段落。
 //  不碰存檔、不碰錢，只讀。
 // ================================================================
+import { casNpcHoldCard } from "../stock/npc_hold.js";
 import { NUM } from "../core/config.js";
 import { HALL_THEME_TEXT } from "../core/content.js";
 import { npcArcIndex, npcArcNow, npcLikesNow } from "./core.js";
@@ -66,7 +67,7 @@ export function npcCardView(id, live) {
   return {
     id: n.id, name: n.name, kind: n.kind, kindLabel: n.kind === "client" ? "委託人" : "旅客", note: n.note || "", story: n.story || "",
     job: n.job && n.job.title ? { title: n.job.title } : null, likes: npcCardLikes(npcLikesNow(n, L.day, L.counters)),
-    san: sanOut, money, where, today, arc: a ? { step: a.step, text: a.text, news: a.news } : null,
+    san: sanOut, money, stocks: casNpcHoldCard(house, n.id), where, today, arc: a ? { step: a.step, text: a.text, news: a.news } : null,
     arcDone: arcAll.slice(0, Math.max(0, k)).map(x => ({ step: x.step, text: x.text || "" })), mood: sanOut ? sanOut.hint : "",
   };
 }

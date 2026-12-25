@@ -1,5 +1,5 @@
 // ================================================================
-//  有名字的旅客用自己的存款買館內股（決定 0249）。純函式，還沒接伺服器。
+//  有名字的旅客用自己的存款買館內股（決定 0249）。純函式；伺服器在 functions/casino/core.js 每次有人進來時叫。
 //  狀態放 house.npcStock = { day, done: { 旅客: 1 }, p: { 旅客: { own: { 店: [股數, 平均成本] }, pl 已賺賠 } } }。
 //  推價跟館友市價單同壹套（shared/stock/in.js 的 inImpactQuote）：旅客買會推高、賣會壓低，也受漲跌停限制。
 //  錢全是「搬」：買＝存款 → 莊家；賣＝莊家 → 存款。只有存款記在帳上的旅客（nwSeeded）會買。
@@ -9,6 +9,7 @@ import { NUM } from "../core/config.js";
 import { casHouseWorldIn, casHouseWorldOut } from "../casino/book.js";
 import { npcCasStyle } from "../casino/npc.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { IN_STOCKS } from "./in_text.js";
 import { nwBal, nwEarn, nwSeeded, nwStake } from "../world/core.js";
 import { IN_IDS, casInHouseFix, casInIdx, casInMktOn, inImpactApply, inImpactQuote } from "./in.js";
 
@@ -44,6 +45,13 @@ function nhSell(house, H, s, id, store, t) {
   return got;
 }
 
+// 旅客卡要的：手上有哪幾家、這壹家現在是賺是賠（只給字，不給股數和錢，決定 0096）。只讀，不改莊家
+export function casNpcHoldCard(house, id) {
+  const rec = house && house.npcStock && house.npcStock.p && house.npcStock.p[id], P = house && house.sin && house.sin.m && house.sin.m.P;
+  if (!rec || !rec.own || !P) return [];
+  return IN_STOCKS.filter(x => rec.own[x.id]).map(x => { const cost = rec.own[x.id][1], px = +P[x.id] || cost; return { name: x.name, gain: px > cost ? 1 : px < cost ? -1 : 0 }; });
+}
+
 // 照個性挑壹家：大膽追漲得最多的、小心挑比合理價便宜的、其他隨便
 function nhPick(H, style, rnd) {
   const M = H.m, mom = id => { const a = M.ser[id]; return a.length > 8 ? a[a.length - 1] / a[a.length - 9] - 1 : 0; };
@@ -60,6 +68,11 @@ export function casNpcHoldStep(house, list, day, t, secret = "") {
   if (idx === null || H.m.day !== day) return out;
   const s = casNpcHoldFix(house);
   if (s.day !== day) { s.day = day; s.done = {}; }
+  const listed = new Set(list.map(n => n && n.id)); // 從名單拿掉的旅客：手上的照現在的價賣掉，錢回自己的存款
+  for (const id of Object.keys(s.p)) if (!listed.has(id)) for (const store of Object.keys(s.p[id].own)) {
+    const q = s.p[id].own[store][0], amt = nhSell(house, H, s, id, store, t);
+    if (amt > 0) out.push({ npc: id, store, q: -q, amt });
+  }
   for (const n of list) {
     if (!n || !n.budget || n.kind === "trace" || s.done[n.id] || !nwSeeded(house, n.id)) continue;
     const rnd = mulberry32(hashStr(`${secret}|${day}|${n.id}|hold`));

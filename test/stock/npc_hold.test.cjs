@@ -54,5 +54,13 @@ T("店下市了照成本退", G => {
   G.casInAdvance(h, DAY, at(DAY, 74), "s"); G.casNpcHoldStep(h, [n], DAY, at(DAY, 74), "s");
   assert.ok(!s.p[n.id].own.gone && s.p[n.id].pl === 0 && total(G, h) === t0);
 });
+T("從名單拿掉的旅客：賣掉、錢回存款；旅客卡只給店名和賺賠", G => {
+  const h = world(G), n = NPCS.find(x => G.nwSeeded(h, x.id)), s = G.casNpcHoldFix(h), P = G.casInHouseFix(h).m.P;
+  s.p[n.id] = { own: { food: [10, P.food - 50], craft: [10, P.craft + 50] }, pl: 0 };
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casNpcHoldCard(h, n.id))), [{ name: "餐車股", gain: 1 }, { name: "手作坊股", gain: -1 }]);
+  const b0 = G.nwBal(h, n.id), t0 = total(G, h);
+  G.casInAdvance(h, DAY, at(DAY, 74), "s"); G.casNpcHoldStep(h, [], DAY, at(DAY, 74), "s");
+  assert.ok(!Object.keys(s.p[n.id].own).length && G.nwBal(h, n.id) > b0 && total(G, h) === t0);
+});
 console.log(`旅客買館內股：${ok} 過 ${bad} 敗`);
 process.exit(bad ? 1 : 0);
