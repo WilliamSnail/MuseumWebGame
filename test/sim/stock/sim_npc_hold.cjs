@@ -42,6 +42,6 @@ for (const [name, set] of Object.entries(SETS)) {
   const pu = all.flatMap(r => r.pushes), v = pu.map(x => x.v), money = pu.map(x => x.money), res = all.flatMap(r => r.res);
   console.log(`  旅客有下單的那 15 分鐘那壹檔：淨推平均 ${pc(avg(v))}、中位 ${pc(q(v, 0.5))}、最多 ${pc(Math.max(...v))}｜淨額中位 ${n0(q(money, 0.5))}、最多 ${n0(Math.max(...money))}｜一天 ${(pu.length / SEEDS.length / DAYS).toFixed(1)} 次`);
   console.log(`  館友同樣金額（中位／最多）推 ${pc(Math.exp(q(money, 0.5) / all[0].price / all[0].depth) - 1)}／${pc(Math.exp(Math.max(...money) / all[0].price / all[0].depth) - 1)}（同壹套公式）｜均價 ${n0(all[0].price)}｜持股資料最胖 ${Math.max(...all.map(r => r.bytes))} 位元組`);
-  for (const st of ["wild", "basic", "careful"]) { const x = res.filter(r => r.style === st).map(r => r.gain); if (x.length) console.log(`  ${st} ${(x.length / SEEDS.length).toFixed(0)} 位：中位 ${n0(q(x, 0.5))}、10% ${n0(q(x, 0.1))}、90% ${n0(q(x, 0.9))}、最慘 ${n0(q(x, 0))}、賺的占 ${pc(x.filter(a => a > 0).length / x.length)}`); }
+  for (const st of ["careful", "basic", "bold", "wild"]) { const x = res.filter(r => r.style === st).map(r => r.gain); if (x.length) console.log(`  ${st} ${(x.length / SEEDS.length).toFixed(0)} 位：中位 ${n0(q(x, 0.5))}、10% ${n0(q(x, 0.1))}、90% ${n0(q(x, 0.9))}、最慘 ${n0(q(x, 0))}、賺的占 ${pc(x.filter(a => a > 0).length / x.length)}`); }
   for (const size of [500, 2000]) console.log(`  館友早上拉 ${size} 股、下午倒：比沒有旅客時多 ${n0(avg(SEEDS.map(s => run(set, true, s, size).profit - run(set, false, s, size).profit)))}（沒旅客時 ${n0(avg(SEEDS.map(s => run(set, false, s, size).profit)))}；${DAYS} 天合計）`);
 }

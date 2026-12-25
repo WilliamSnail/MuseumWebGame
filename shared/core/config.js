@@ -650,9 +650,10 @@ export const NUM = {
     //   daySd 整天標準差 %、dayCap 夾開盤價 ±%；cap 每人每家最多持有幾股；exposeFloor 莊家接館內股的保底（規劃 2.8e）。手續費、賣出上限、全館淨賣出上限、exposePct 沿用 stock 的。
     // ramp（決定 0094）：盤中價格跟著到店的人數走的比例（1 ＝ 照 k 的斜率全部反映；0 ＝ 關掉，回到以前：人數只在 05:00 的跳空反映）。各房間的即時人數公開之後，看人數卡位賺不到（sim_peek_stock）
     stockIn: {
-      // 有名字的旅客用存款買館內股（決定 0249，shared/stock/npc_hold.js；還沒接伺服器）：存款留 floor；壹次最多花 min(dayCap, 閒錢×dayPct)；
-      //   buy 看盤時下單的機率；take／cut 賺／賠到這個比例就賣；idle 沒事也賣的機率（大膽／普通／小心 ＝ wild／basic／careful）
-      npcHold: { floor: 150000, dayCap: 200000, dayPct: 0.05, buy: { wild: 0.5, basic: 0.3, careful: 0.2 }, take: { wild: 0.08, basic: 0.05, careful: 0.03 }, cut: { wild: -0.25, basic: -0.18, careful: -0.12 }, idle: 0.01 }, ramp: 1, start: 10000, floor: 1, k: 0.03, moodPct: 0.3, noise: 1, jumpCap: 5, minPeople: 5, minDays: 3, avgDays: 7, histDays: 12,
+      // 有名字的旅客用存款買館內股（決定 0249，shared/stock/npc_hold.js）：存款留 floor；壹次最多花 min(dayCap, 閒錢×dayPct)；
+      //   buy 看盤時下單的機率；take／cut 賺／賠到這個比例就賣；idle 沒事也賣的機率；maxStores 手上最多幾家
+      //   四種打法跟賭場同壹個欄位（content/npc 的 casino.style）：careful 小心、basic 普通、bold 大膽、wild 亂來
+      npcHold: { floor: 150000, dayCap: 200000, dayPct: 0.05, buy: { wild: 0.5, bold: 0.4, basic: 0.3, careful: 0.2 }, take: { wild: 0.08, bold: 0.07, basic: 0.05, careful: 0.03 }, cut: { wild: -0.25, bold: -0.22, basic: -0.18, careful: -0.12 }, maxStores: { wild: 5, bold: 4, basic: 3, careful: 2 }, flat: 0.015, idle: 0.01 }, ramp: 1, start: 10000, floor: 1, k: 0.03, moodPct: 0.3, noise: 1, jumpCap: 5, minPeople: 5, minDays: 3, avgDays: 7, histDays: 12,
       // NPC（規劃 2.8k、docs/規劃/NPC/館內NPC規劃.md 步驟 1、2）：每家店每天有 Poisson(npcLambda) 個 NPC 去逛（種子含伺服器祕密），算進昨天「不同的人」；NPC 最多占這家店人數的 npcShareMax%（館友太少就更少）；
       //   劇情日（week.json 的 npc）那天 NPC 多去 round(b × 前 7 個有效日的平均)，b 在 npcBoostMin～npcBoostMax 之間隨機（預期跳空 k×b ＜ 來回成本，預先進場賺不到；b 不能超過 0.33）
       // 突發大事件 C（翊文 11-14：不預告）：每家店每天有 npcBurstPct% 的機率突然多來 round(b × 前 7 個有效日的平均) 位旅客，b 在 npcBurstMin～npcBurstMax；

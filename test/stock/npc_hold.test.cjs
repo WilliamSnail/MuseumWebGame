@@ -56,11 +56,15 @@ T("店下市了照成本退", G => {
 });
 T("從名單拿掉的旅客：賣掉、錢回存款；旅客卡只給店名和賺賠", G => {
   const h = world(G), n = NPCS.find(x => G.nwSeeded(h, x.id)), s = G.casNpcHoldFix(h), P = G.casInHouseFix(h).m.P;
-  s.p[n.id] = { own: { food: [10, P.food - 50], craft: [10, P.craft + 50] }, pl: 0 };
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casNpcHoldCard(h, n.id))), [{ name: "餐車股", gain: 1 }, { name: "手作坊股", gain: -1 }]);
+  s.p[n.id] = { own: { food: [10, P.food * 0.9], craft: [10, P.craft * 1.1], bj: [10, P.bj * 1.005] }, pl: 0 };
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casNpcHoldCard(h, n.id))), [{ name: "餐車股", gain: 1 }, { name: "牌桌股", gain: 0 }, { name: "手作坊股", gain: -1 }]);
   const b0 = G.nwBal(h, n.id), t0 = total(G, h);
   G.casInAdvance(h, DAY, at(DAY, 74), "s"); G.casNpcHoldStep(h, [], DAY, at(DAY, 74), "s");
   assert.ok(!Object.keys(s.p[n.id].own).length && G.nwBal(h, n.id) > b0 && total(G, h) === t0);
+});
+T("四種打法每壹種都有自己的買賣參數", G => {
+  const R = G.NUM.casino.stockIn.npcHold;
+  for (const k of ["buy", "take", "cut", "maxStores"]) assert.deepStrictEqual(Object.keys(R[k]).sort(), Array.from(G.NPC_CAS_STYLES).sort(), k);
 });
 console.log(`旅客買館內股：${ok} 過 ${bad} 敗`);
 process.exit(bad ? 1 : 0);

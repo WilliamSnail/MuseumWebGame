@@ -49,13 +49,13 @@ function nhSell(house, H, s, id, store, t) {
 export function casNpcHoldCard(house, id) {
   const rec = house && house.npcStock && house.npcStock.p && house.npcStock.p[id], P = house && house.sin && house.sin.m && house.sin.m.P;
   if (!rec || !rec.own || !P) return [];
-  return IN_STOCKS.filter(x => rec.own[x.id]).map(x => { const cost = rec.own[x.id][1], px = +P[x.id] || cost; return { name: x.name, gain: px > cost ? 1 : px < cost ? -1 : 0 }; });
+  return IN_STOCKS.filter(x => rec.own[x.id]).map(x => { const cost = rec.own[x.id][1], px = +P[x.id] || cost; const g = px / cost - 1, flat = NUM.casino.stockIn.npcHold.flat; return { name: x.name, gain: g > flat ? 1 : g < -flat ? -1 : 0 }; });
 }
 
-// 照個性挑壹家：大膽追漲得最多的、小心挑比合理價便宜的、其他隨便
+// 照個性挑壹家：大膽、亂來追漲得最多的、小心挑比合理價便宜的、其他隨便
 function nhPick(H, style, rnd) {
   const M = H.m, mom = id => { const a = M.ser[id]; return a.length > 8 ? a[a.length - 1] / a[a.length - 9] - 1 : 0; };
-  if (style === "wild") return IN_IDS.slice().sort((a, b) => mom(b) - mom(a))[0];
+  if (style === "wild" || style === "bold") return IN_IDS.slice().sort((a, b) => mom(b) - mom(a))[0];
   if (style === "careful") return IN_IDS.slice().sort((a, b) => M.P[a] / H.open[a] - M.P[b] / H.open[b])[0];
   return IN_IDS[Math.floor(rnd() * IN_IDS.length)];
 }
@@ -89,7 +89,9 @@ export function casNpcHoldStep(house, list, day, t, secret = "") {
     if (rnd() >= R.buy[style]) continue;
     const spare = nwBal(house, n.id) - R.floor;
     if (spare <= 0) continue;
-    const store = nhPick(H, style, rnd), money = Math.min(R.dayCap, Math.floor(spare * R.dayPct));
+    const store = nhPick(H, style, rnd), held = s.p[n.id] ? s.p[n.id].own : {};
+    if (!held[store] && Object.keys(held).length >= R.maxStores[style]) continue;
+    const money = Math.min(R.dayCap, Math.floor(spare * R.dayPct));
     let q = Math.floor(money / (H.m.P[store] * (1 + K.half)));
     let Q = q >= 1 ? inImpactQuote(H, store, t, q) : null;
     if (Q && !Q.ok) { q = Q.maxN; Q = q >= 1 ? inImpactQuote(H, store, t, q) : null; }
