@@ -111,4 +111,14 @@ T("文化部第二次撥款只撥一次，已知世界總額不變", G => {
   const a = G.wuAmounts(h)["u-culture"]; assert.strictEqual(G.govGrant(h), 0); assert.strictEqual(h.world, world); assert.strictEqual(G.wuAmounts(h)["u-culture"], a);
 });
 
+T("早上補：持股基金算他的錢，錢還在就不補；換日前還在桌上的跳過；投資時留一筆打牌的錢", G => {
+  const h = mk(G), K = G.NUM.casino.npcCas, n = who("v-bin"), take = () => G.npcCasTake(h, n.id, G.npcCasSpare(h, n));
+  take(); h.npcFund = { p: { "v-bin": { mf: { x: [1, n.budget.save] }, cp: {} } } }; const b = G.nwBal(h, n.id);
+  G.nwPayday(h, "2026-12-29", PEOPLE); assert.strictEqual(G.nwBal(h, n.id), b, "投資在外面，不補");
+  assert.ok(G.npcCasTop(h, n) > 0, "手上沒錢還是有一小筆打牌");
+  delete h.npcFund; take(); h.npcCas = { day: DAY, by: {}, at: { "v-bin": { pid: "p", until: Date.parse("2026-12-30T05:00:00+08:00") } } }; const c = G.nwBal(h, n.id);
+  G.nwPayday(h, "2026-12-30", PEOPLE); assert.strictEqual(G.nwBal(h, n.id), c, "還在桌上不補");
+  assert.strictEqual(G.nwPlayKeep(n), n.budget.week + K.playKeep); assert.strictEqual(G.nwPlayKeep({ budget: { week: 1 } }), 0);
+});
+
 console.log(`npc_own.test：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);
