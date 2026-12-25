@@ -5,29 +5,45 @@
 // ================================================================
 import { h } from "../../core/ui_dom.js";
 
-const CHIP = { me: ["#FFF3CF", "#C08A24", "#6B4A12"], them: ["#22335A", "#F3E6BE", "#0B1224"] }; // 面、邊紋、外框
-// 壹疊籌碼：x 左邊、b 底、n 幾片、w 寬
-const stack = (x, b, n, who, w = 17) => Array.from({ length: n }, (_, i) => {
-  const y = b - 7.5 * (i + 1), [face, stripe, line] = CHIP[who];
-  return `<rect x="${x}" y="${y}" width="${w}" height="7.5" rx="2.6" fill="${face}" stroke="${line}" stroke-width="1.2"/><path d="M${x + 4.4} ${y + 1}v5.5M${x + w - 4.4} ${y + 1}v5.5" stroke="${stripe}" stroke-width="2.8"/>`;
-}).join("");
-const back = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-8" y="-11" width="16" height="22" rx="2" fill="#FFF7E0" stroke="#3A0D12" stroke-width=".8"/><rect x="-6" y="-9" width="12" height="18" rx="1" fill="#B5303A"/><path d="M-6 -3L0 -9L6 -3M-6 3L0 -3L6 3M-6 9L0 3L6 9" fill="none" stroke="#F6C9A8" stroke-width="1.2"/></g>`;
-const arrow = d => ["#1c1206", "#FFE27A"].map((c, i) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${i ? 2.6 : 5}" stroke-linecap="round" stroke-linejoin="round"${i ? "" : ' opacity=".55"'}/>`).join("");
-const line = (d, color, w) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const CHIP = { // top 上面、side 側面、mark 邊紋、line 外框
+  me: { top: "#FFF6DA", side: "#EBCF86", mark: "#A86F14", line: "#4A3208" },
+  them: { top: "#3B5488", side: "#22345A", mark: "#F1E3B8", line: "#080E1E" },
+};
+const shade = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="2.8" fill="#000" opacity=".32"/>`;
+// 壹疊籌碼：x 左邊、b 底、n 幾片、w 寬。每片有厚度和邊紋，最上面那片看得到面
+function stack(x, b, n, who, w = 17) {
+  const c = CHIP[who], H = 6.6, ry = 2.6, r = w / 2;
+  let out = shade(x + r, b + 1.4, r + 1.6);
+  for (let i = 0; i < n; i++) {
+    const y = b - H * (i + 1) - 1;
+    out += `<path d="M${x} ${y}v${H}a${r} ${ry} 0 0 0 ${w} 0v-${H}z" fill="${c.side}" stroke="${c.line}" stroke-width=".8"/>`
+      + `<path d="M${x + w * .16} ${y + 2.2}v${H - .6}M${x + r} ${y + 3}v${H - .5}M${x + w * .84} ${y + 2.2}v${H - .6}" stroke="${c.mark}" stroke-width="2.3"/>`
+      + `<path d="M${x + 1.2} ${y + 2.4}v${H - 1.6}" stroke="#fff" stroke-width=".9" opacity=".45"/><path d="M${x + w - 1.6} ${y + 2.4}v${H - 1.6}" stroke="#000" stroke-width="1.6" opacity=".22"/>`;
+  }
+  const top = b - H * n - 1;
+  return out + `<ellipse cx="${x + r}" cy="${top}" rx="${r}" ry="${ry}" fill="${c.top}" stroke="${c.line}" stroke-width=".8"/>`
+    + `<ellipse cx="${x + r}" cy="${top}" rx="${r * .6}" ry="${ry * .58}" fill="none" stroke="${c.mark}" stroke-width=".9" stroke-dasharray="2.2 1.3"/>`;
+}
+// 牌背：陰影、白邊、紅底、金框、中間壹個菱形
+const back = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-7" y="-10" width="16" height="23" rx="2.4" fill="#000" opacity=".35"/><rect x="-8" y="-11.5" width="16" height="23" rx="2.4" fill="#FFF9E8" stroke="#3A0D12" stroke-width=".7"/><rect x="-6.3" y="-9.8" width="12.6" height="19.6" rx="1.5" fill="#A92A36"/><rect x="-5.1" y="-8.6" width="10.2" height="17.2" rx="1" fill="none" stroke="#F2C66A" stroke-width=".7"/><path d="M-5 -3.6L0 -8.5L5 -3.6M-5 3.6L0 8.5L5 3.6" fill="none" stroke="#E9A08A" stroke-width=".8"/><path d="M0 -4.6L3.6 0L0 4.6L-3.6 0Z" fill="#F2C66A"/><path d="M0 -2.2L1.7 0L0 2.2L-1.7 0Z" fill="#A92A36"/></g>`;
+// 實心的金色箭頭
+const gold = d => `<path d="${d}" fill="#FFD85C" stroke="#4A2E05" stroke-width="1.3" stroke-linejoin="round"/>`;
+const line = (d, color, w, more = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${more}/>`;
 
 const BIG = {
-  fold: `<g transform="translate(-3 1) scale(1.18)">${back(15, 20, -22)}${back(26, 20, 6)}</g>` + arrow("M44 13V32M38 26.5L44 32.5L50 26.5"),
-  check: `<ellipse cx="18" cy="30" rx="14" ry="8" fill="#0005" stroke="#FFF3CF" stroke-width="2.4" stroke-dasharray="5 3.6"/>` + arrow("M14 14C22 4 36 5 43 18M45.5 8L43.5 19L33 16"),
-  call: stack(6, 40, 3, "them") + stack(29, 40, 3, "me") + `<path d="M3 12.5H49" stroke="#FFE27A" stroke-width="2.6" stroke-dasharray="6 4"/>`,
-  raise: stack(1, 41, 2, "them") + stack(20, 41, 5, "me") + arrow("M45 34V11M39.5 17L45 11L50.5 17"),
-  all: stack(1, 42, 3, "me", 16) + stack(18, 42, 5, "me", 16) + stack(35, 42, 4, "me", 16),
+  fold: `<g transform="translate(-3 1) scale(1.18)">${back(14.5, 20, -22)}${back(25.5, 19.5, 7)}</g>` + gold("M42 11.5h4.6v13.5h3.9L44.3 34L38.1 25H42Z") + line("M43.6 13.5v11", "#FFF4C2", 1),
+  check: `<ellipse cx="18.5" cy="31" rx="15.5" ry="9" fill="#000" opacity=".24"/><ellipse cx="18.5" cy="31" rx="14" ry="7.8" fill="none" stroke="#FFF3CF" stroke-width="2.2" stroke-dasharray="4.6 3.2"/><ellipse cx="18.5" cy="31" rx="9" ry="4.6" fill="none" stroke="#FFF3CF" stroke-width=".8" opacity=".55"/>`
+    + line("M13 18C18 5.5 35 3.5 42.5 16", "#4A2E05", 5.6) + line("M13 18C18 5.5 35 3.5 42.5 16", "#FFD85C", 3.2) + gold("M48 11.5L45.6 24L35.2 17.8Z"),
+  call: stack(5.5, 40, 3, "them") + stack(29.5, 40, 3, "me") + line("M3 12H49", "#4A2E05", 4.4, ' opacity=".6"') + line("M3 12H49", "#FFD85C", 2.2, ' stroke-dasharray="5 4"') + line("M3 8.8v6.4M49 8.8v6.4", "#FFD85C", 2.2),
+  raise: stack(1, 41, 2, "them") + stack(20, 41, 5, "me") + gold("M42.8 35h4.4V18h3.8L45 8.2L39 18h3.8Z") + line("M44.3 33.5v-15", "#FFF4C2", 1),
+  all: stack(1, 41, 3, "me", 15.5) + stack(35.5, 41, 4, "me", 15.5) + stack(18, 41.5, 5, "me", 16),
 };
 const SMALL = {
-  clock: `<circle cx="14" cy="15" r="10.5" fill="#FFF3CF" stroke="#E0B04C" stroke-width="2.4"/>` + line("M14 8.5V15L18.5 18", "#6B2A12", 2.4) + line("M11 2.2H17", "#E0B04C", 2.6),
-  leave: line("M5 4V24M5 14H14V24", "#E0B04C", 3) + line("M14 8H24M20 4L24.5 8L20 12", "#FFF3CF", 2.4),
+  clock: `<path d="M11.4 1.8h5.2v3.4h-5.2z" fill="#E0B04C" stroke="#4A3208" stroke-width=".7"/><circle cx="14" cy="15.5" r="11" fill="#E0B04C" stroke="#4A3208" stroke-width=".9"/><circle cx="14" cy="15.5" r="8.4" fill="#FFF6DA" stroke="#8A5E12" stroke-width=".6"/>`
+    + line("M14 8.4v1.5M14 21.1v1.5M6.9 15.5h1.5M19.6 15.5h1.5", "#8A5E12", 1) + line("M14 10.8v4.7l3.6 2.4", "#6B2A12", 1.9) + `<circle cx="14" cy="15.5" r="1.3" fill="#6B2A12"/>`,
+  leave: line("M5 3.5v21M5 14h9.5v10.5M9 14v7", "#4A3208", 4.4) + line("M5 3.5v21M5 14h9.5v10.5M9 14v7", "#E0B04C", 2.6) + line("M4 4.5h3M4 8.5h3", "#E0B04C", 1.6) + gold("M13.5 6h6.5V2.6L26.5 8L20 13.4V10h-6.5Z"),
 };
 
-export function holdemIcon(name) {
-  const big = BIG[name];
-  return h("span", { class: "hd-ico hd-ico-" + name, "aria-hidden": "true", html: `<svg viewBox="${big ? "0 0 52 44" : "0 0 28 28"}">${big || SMALL[name]}</svg>` });
-}
+// 圖的 SVG 字串（預覽、測試用）
+export const holdemSvg = name => `<svg viewBox="${BIG[name] ? "0 0 52 44" : "0 0 28 28"}">${BIG[name] || SMALL[name]}</svg>`;
+export const holdemIcon = name => h("span", { class: "hd-ico hd-ico-" + name, "aria-hidden": "true", html: holdemSvg(name) });
