@@ -174,7 +174,7 @@ function putProps() {
   T.tray = [...root.querySelectorAll(".blackjack-chip")].map(el => { const c = +(/\bc(\d)/.exec(el.className) || [0, 0])[1], b = boxOf(el); let r = b.w / 2, p; for (let i = 0; i < 2; i++) { p = at(b.cx, b.cy, LEDGE + r * THICK * 4); r = b.w / 2 * near(p); } const low = stand(stack(c, 3, r, el.disabled), p.x, p.y, LEDGE), cap = stand(stack(c, 1, r * 0.985, el.disabled, true), p.x, p.y, LEDGE + r * THICK * 3); cap.rotation.z = 0.3; T.props.add(low, cap); return { el, cap, z: cap.position.z, r }; });
   // 桌緣的按鍵：黃銅框、琺瑯面、裡面壹圈細銅線。字和圖示還是網頁的，疊在上面
   root.querySelectorAll(KEYS).forEach(el => {
-    const b = boxOf(el), hi = Math.min(9, b.h * 0.16), top = LEDGE + hi, p = at(b.cx, b.cy, top), w = b.w * near(p), h = b.h * near(p) / COS, key = new Group(), dim = el.disabled, kind = el.classList.contains("ghost") ? "#3a241a" : (KEY_COLORS.find(([re]) => re.test(el.textContent)) || [0, "#1f8a52"])[1];
+    const b = boxOf(el), hi = Math.min(9, b.h * 0.16), top = LEDGE + hi, p = at(b.cx, b.cy, top), w = b.w * near(p), h = b.h * near(p) / COS, key = new Group(), dim = el.disabled, kind = el.matches(".ghost, .yield-off .btn") ? "#3a241a" : (KEY_COLORS.find(([re]) => re.test(el.textContent)) || [0, "#1f8a52"])[1];
     const plate = (cut, deep, bev, m, z) => { const x = new Mesh(keyShape(w - cut * 2, h - cut * 2, Math.min(h / 2, 12) - cut * 0.6, deep, bev), m); x.position.z = z; x.castShadow = x.receiveShadow = true; key.add(x); };
     plate(2, hi - 2, 2, mat("brass", { rough: 0.34, color: dim ? "#8a7448" : undefined, repeat: [1 / 60, 1 / 60] }), LEDGE); plate(6, 1, 1.6, mat("enamel", { rough: 0.62, color: dim ? "#4a4a44" : kind, repeat: [1 / 200, 1 / 200] }), top - 1.5);
     if (b.w > 110) { const line = pill(w - 20, h - 20, 7); line.holes.push(pill(w - 23, h - 23, 6)); const thin = new Mesh(new ShapeGeometry(line, 10), gold()); thin.position.z = top + 1.4; key.add(thin); } // 小顆的不畫，會壓到字
@@ -319,7 +319,7 @@ const hear = () => T.tray.forEach(({ el }) => { if (heard.has(el)) return; heard
 function lay() {
   const { root } = T, W = root.clientWidth, H = root.clientHeight, f = boxOf(root.querySelector(FELT)), key = [T.many, W, H, f.y, f.h].map(Math.round).join();
   T.W = W; T.H = H; T.D = Math.max(W * 0.78, H) * (W < 500 ? 2.4 : 1.5); T.cam.aspect = W / H; T.cam.fov = 2 * Math.atan(H / 2 / T.D) * 180 / Math.PI; T.cam.near = T.D * 0.2; T.cam.far = T.D * 4; T.cam.updateProjectionMatrix(); if (T.st.w !== W || T.st.h !== H) T.st.size(W, H);
-  const me = root.querySelector(".blackjack-seat.me, .cas-seat.me"), big = T.many && me && me.querySelector(".cas-hand > *"), cw = big ? big.offsetWidth : parseFloat(getComputedStyle(root).getPropertyValue("--card-w")) || 70; if (!me) return false; T.unit = near(spotOf(me)); const was = T.cw; T.cw = cw * T.unit;
+  const me = root.querySelector(".blackjack-seat.me, .cas-seat.me, .cas-seat.at-me"), big = T.many && me && me.querySelector(".cas-hand > *"), cw = big ? big.offsetWidth : parseFloat(getComputedStyle(root).getPropertyValue("--card-w")) || 70; if (!me) return false; T.unit = near(spotOf(me)); const was = T.cw; T.cw = cw * T.unit;
   if (key !== T.key) { T.key = key; build(); } putProps(); hear(); if (was && Math.abs(was - T.cw) > 0.5) { T.cards.forEach(l => l.forEach(c => { if (c.job) c.job.finish(); freeAll(c.g); })); T.cards = new Map(); T.names = null; } // 畫面大小變了：牌重做
 }
 export function tableDrawn(root, skip) {
