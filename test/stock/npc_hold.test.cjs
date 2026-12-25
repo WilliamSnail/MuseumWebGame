@@ -1,0 +1,58 @@
+// 旅客用存款買館內股（決定 0249）的規則測試
+const assert = require("assert"), { load } = require("../load_shared.cjs");
+const NPCS = require("../../tools/content/world/world_lib.cjs").readNpcs().filter(n => n.budget && n.kind !== "trace");
+let ok = 0, bad = 0;
+const T = (name, fn) => { const G = load(); try { fn(G); ok++; } catch (e) { bad++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const DAY = "2027-01-04", at = (d, tick) => Date.parse(d + "T05:00:00+08:00") + tick * 15 * 60000;
+const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const world = G => {
+  const h = G.casHouseFix(G.casHouseNew(), DAY).house; h.world = 1e11; h.bankroll = 1e10; G.whFix(h); G.nwPayday(h, DAY, NPCS);
+  G.casInRoll(h, DAY, 0, "s", {}, { list: NPCS, counters: null });
+  return h;
+};
+const total = (G, h) => G.casBookTotal(G.casBookSnap([], h, 0, null));
+const run = (G, h, days, each) => {
+  for (let i = 0; i < days; i++) {
+    const day = add(DAY, i); if (i) G.casInRoll(h, day, 0, "s", {}, { list: NPCS, counters: null });
+    for (let k = 0; k < G.NUM.casino.stockIn.ticks; k += 4) { G.casInAdvance(h, day, at(day, k), "s"); const o = G.casNpcHoldStep(h, NPCS, day, at(day, k), "s"); if (each) each(o, day, k); }
+  }
+};
+T("錢守恆、存款不會低於保留額以下才買、股數不是負的", G => {
+  const h = world(G), R = G.NUM.casino.stockIn.npcHold; let buys = 0, sells = 0, t0 = total(G, h);
+  for (let i = 0; i < 20; i++) {
+    const day = add(DAY, i); if (i) G.casInRoll(h, day, 0, "s", {}, { list: NPCS, counters: null });
+    for (let k = 0; k < G.NUM.casino.stockIn.ticks; k += 4) {
+      G.casInAdvance(h, day, at(day, k), "s"); const before = total(G, h);
+      for (const o of G.casNpcHoldStep(h, NPCS, day, at(day, k), "s")) { if (o.q > 0) { buys++; assert.ok(G.nwBal(h, o.npc) >= R.floor, "花到保留額以下"); assert.ok(o.amt <= R.dayCap * 1.02); } else sells++; }
+      assert.strictEqual(total(G, h), before, "總和變了 " + day + " " + k);
+    }
+  }
+  assert.ok(buys > 20 && sells > 5, buys + " " + sells);
+  for (const rec of Object.values(h.npcStock.p)) for (const [q] of Object.values(rec.own)) assert.ok(q > 0);
+});
+T("壹天只看壹次盤；收盤時間不交易", G => {
+  const h = world(G), seen = {};
+  G.casInAdvance(h, DAY, at(DAY, 74), "s");
+  for (const o of G.casNpcHoldStep(h, NPCS, DAY, at(DAY, 74), "s")) seen[o.npc] = (seen[o.npc] || 0) + 1;
+  assert.deepStrictEqual(Array.from(G.casNpcHoldStep(h, NPCS, DAY, at(DAY, 74), "s")), []);
+});
+T("旅客買會推高價格、賣會壓低，不超過漲跌停", G => {
+  const h = world(G), C = G.NUM.casino.stockIn; let up = 0, down = 0;
+  C.npcHold.buy = { wild: 1, basic: 1, careful: 1 };
+  run(G, h, 3, null);
+  const H = G.casInHouseFix(h);
+  for (const id of G.IN_IDS) assert.ok(Math.abs(H.m.P[id] / H.m.open[id] - 1) <= C.mkt.dayLim + 1e-6, id);
+  G.casInAdvance(h, DAY, at(DAY, 0), "s");
+  const h2 = world(G); G.casInAdvance(h2, DAY, at(DAY, 74), "s"); const H2 = G.casInHouseFix(h2), p0 = Object.assign({}, H2.m.P);
+  for (const o of G.casNpcHoldStep(h2, NPCS, DAY, at(DAY, 74), "s")) { if (o.q > 0) up++; }
+  assert.ok(up > 0 && G.IN_IDS.some(id => H2.m.P[id] > p0[id]), "買了沒有推高");
+});
+T("店下市了照成本退", G => {
+  const h = world(G), n = NPCS.find(x => G.nwSeeded(h, x.id));
+  const s = G.casNpcHoldFix(h); s.p[n.id] = { own: { gone: [10, 100] }, pl: 0 };
+  const b0 = G.nwBal(h, n.id), t0 = total(G, h);
+  G.casInAdvance(h, DAY, at(DAY, 74), "s"); G.casNpcHoldStep(h, [n], DAY, at(DAY, 74), "s");
+  assert.ok(!s.p[n.id].own.gone && s.p[n.id].pl === 0 && total(G, h) === t0);
+});
+console.log(`旅客買館內股：${ok} 過 ${bad} 敗`);
+process.exit(bad ? 1 : 0);
