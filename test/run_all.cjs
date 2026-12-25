@@ -121,6 +121,7 @@ const STEPS = [
   ["NPC 經濟接線（行程每天抽去哪幾家、館內股人數用行程加總、全館計數、GDP 的投資看股票淨流入）", ["test/npc/npc_econ.test.cjs"]],
   ["旅客週薪和存款（決定 0240：只給一次、不發兩次、買畫上限、舊資料）", ["test/npc/npc_wage.test.cjs"]],
   ["旅客用自己的錢打牌、賣畫（決定 0243：帶出去帶回來、分帳、拿畫的時間）", ["test/npc/npc_own.test.cjs"]],
+  ["照次數來館、晚上去賭場的旅客（不佔別人的名額、時段、輪流）", ["test/npc/npc_night.test.cjs"]],
   ["NPC 天天來的常客（stay：別人的行程不變、館內股人數不變）", ["test/npc/npc_stay.test.cjs"]],
   ["NPC 買畫（每場最多壹位 NPC 出價、錢從已知世界來、預算和壹天上限、抬高第二價、玩家的畫賣給 NPC、守恆）", ["test/npc/npc_art.test.cjs"]],
   ["NPC 來館花錢（門票不分紅給玩家、店裡花錢進莊家或博物館資金、已知世界付、每人每天和全館每天上限、GDP、日報）", ["test/npc/npc_spend.test.cjs"]],
