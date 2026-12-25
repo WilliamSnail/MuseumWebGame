@@ -462,7 +462,8 @@ content/
 | 地下 | 玩家說短句，旅客回 | 全部人共用 | `BD_TEXT.hear` | `shared/cellar/board_party.js` 的 `bpHear` |
 | 展廳 | 看完留言 | `talk`（天天來的）、`arc` | `VISITOR_COMMENTS` | `shared/npc/core.js` 的 `npcStoryLine` |
 | 送禮 | 喜歡、普通、不喜歡、第一次 | `bond.gift` | — | `shared/social/giver.js` |
-| 拍賣 | 旅客回喊 | 全部人共用 | `CAS_AUC.counter` | `shared/casino/auction.js` |
+| 拍賣 | 旅客回喊 | `auction.lines.counter`（接在金額那句後面） | 只有 `CAS_AUC.counter` | `shared/casino/auction.js` |
+| 餐車 | 打開、買完（要那位現在在餐車） | `food.lines` 的 `hi buy` | 不出現 | `web/src/rooms/casino/ui_casino_diner.js` |
 
 - **`kind: "trace"`（劇情角色）**：對應帳本 `characters` 的壹位（多壹欄 `"ledger": "帳本裡的名字"`），**不露臉、不寫長相、不去哪裡、不帶錢、不算人數、不出價**：`likes: []`、`route: {}`、`budget` 是 `none`、`arc` 可以空的。名字和 `story` 只寫痕跡（字跡、瓜子殼、值班紀錄）。
 - **故事線 `arc`**（每位 1～6 段，劇情角色可以空；排程慢慢補到 3～6 段）：每段

@@ -23,6 +23,7 @@
 .dn-stat, .dn-open, .dn-line { font-size: .8125rem; line-height: 1.5; } /* 字級略過：13 才放得下整段說明 */
 .dn-open { color: #BFE6C8; } .dn-open.dn-warn { color: #F2C98A; }
 .dn-line { color: #FFF3D2; }
+.dn-guest { margin: 0 0 4px; color: #FFD98A; font-size: var(--type-small); line-height: 1.4; } /* 現在在餐車的旅客說的那句 */
 .dn-board .dn-open { display: block; } /* 行高才會照上面的算，不會多出兩三點 */
 /* 剛買到什麼：貼在托盤上方 */
 .dn-got { position: absolute; left: var(--tray); top: 78px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; width: max-content; max-width: 34%; padding: 4px 8px; border-radius: 6px; background: #F0E0B4; color: #3A2410; font-size: var(--type-body); box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
