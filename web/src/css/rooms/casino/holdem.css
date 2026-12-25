@@ -171,7 +171,7 @@
 
 /* 右欄的「怎麼玩」（holdem_howto.js）。字用牌桌那四級（seats.css 的 --type-*） */
 .nb-casino .hd-how { padding: 0; border: 0; background: none; } .nb-casino .hd-how > summary { min-height: 44px; } /* 右欄自己有框，裡面不再套壹層 */ .hd-how section { padding-top: 8px; } .hd-how section + section { margin-top: 8px; border-top: 1px solid rgba(216, 180, 90, .25); }
-.hd-how h3 { margin: 0; letter-spacing: 0; font-family: var(--serif); font-size: var(--type-head); line-height: 1.3; text-align: center; color: #FFE9AE; } .hd-how h4 { margin: 0 0 4px; font-family: var(--serif); font-size: var(--type-body); color: #F0CD7A; }
+.hd-how h3 { margin: 0; letter-spacing: 0; text-wrap: balance; font-family: var(--serif); font-size: var(--type-head); line-height: 1.3; text-align: center; color: #FFE9AE; } .hd-how h4 { margin: 0 0 4px; font-family: var(--serif); font-size: var(--type-body); color: #F0CD7A; }
 .nb-casino .hd-how p { margin: 0; font-size: var(--type-small); line-height: 1.5; color: var(--on-wall); } .hd-how p b { color: #FFE9AE; } .nb-casino .hd-how-goal p { text-align: center; }
 .hd-how-seven { display: flex; justify-content: center; align-items: flex-start; gap: 6px; margin: 8px 0 4px; } .hd-how-seven > em { margin-top: 8px; font-style: normal; color: #F0CD7A; } .hd-how-seven > div { text-align: center; } .hd-how-seven > div > small { display: block; margin-top: 4px; font-size: var(--type-tiny); color: var(--on-wall); }
 .hd-how-seven .hd-rk-ex { justify-content: center; } .hd-how-seven .hd-rk-ex > i { width: 27px; height: 36px; font-size: var(--type-body); } .hd-how-mine .hd-rk-ex > i { box-shadow: 0 0 0 2px #FFD35A; }
