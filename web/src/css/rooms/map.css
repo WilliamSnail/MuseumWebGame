@@ -84,8 +84,9 @@ button.map-who:hover { background: #fff3d2; border-color: #9C2A22; }
   .map-more { display: block; padding: 0 12px; }
   .map-h img { width: 34px; height: 34px; }
   .map-brief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 1px 0 0; font-size: var(--type-body, .875rem); font-weight: 600; line-height: 1.35; }
-  .map-page { --peek: 118px; } @media (max-height: 690px) { .map-page { --peek: 2px; } } /* 抽屜拉開時上面還露出多少地圖：矮的手機整張蓋住，四位旅客才放得下，按「收起來」就回地圖 */
+  .map-page { --peek: 96px; } @media (max-height: 690px) { .map-page { --peek: 2px; } } /* 抽屜拉開時上面還露出多少地圖：矮的手機整張蓋住，四位旅客才放得下，按「收起來」就回地圖 */
   .map-page.open .map-side { height: calc(100% - var(--peek)); overflow-y: auto; overscroll-behavior: contain; }
+  .map-page.open .map-side.sy-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), rgba(0, 0, 0, .12)); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), rgba(0, 0, 0, .12)); } /* 淡出留短壹點（含 12px 的框），第四位才整行看得清楚 */
   .map-page.open .map-full { display: block; }
   .map-page:not(.crowd) .over { display: none; } .map-rest { display: flex; } /* 先列四位 */
   .map-full h4:has(> .map-rest) { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; border: 0; } .map-full h4 { margin-top: 8px; } .map-full .map-line { margin: 0; } .map-whos { gap: 4px; } .map-who { min-height: 46px; padding: 2px 8px; }

@@ -59,6 +59,8 @@ function who(p, inn) {
   if (!n) return h("li", null, h("p", { class: "map-who dim" }, "（還看不清）"));
   return h("li", null, h("button", { type: "button", class: "map-who" + (room && !inn ? " out" : ""), onClick: () => { snd("click"); openNpcCard(p.id, n.name); } }, npcBust(p.id, n.name, "map-bust"), h("span", null, h("b", null, n.name), h("small", null, inn ? `在${roomOf(room)}。` : room ? `去館裡了，在${roomOf(room)}。` : p.line)), h("i", { "aria-hidden": "true" }, "›")));
 }
+// 這個地方可以聊聊、送佩佩的人：[名冊的 id, 交代人的 id, 卡上寫的地方]（11-21）。名單排最前面，手機不會被收進「還有幾位」
+const TALK = { "m-mailbox": ["c-postman", "postman", "巷口"], "m-nightmarket": ["v-scale", "scale", "夜市口"] };
 const SHOW = 4; // 手機的抽屜先列幾位，其他的按「還有幾位」（電腦全部列）
 const crew = l => h("ul", { class: "map-whos" }, l);
 // 在哪裡讀到的：找得到那本書才做成可以按的
@@ -69,7 +71,7 @@ function readRow(r) {
 const block = (title, ...kids) => h("section", null, h("h4", null, title), ...kids);
 // 這個地方的人，分好塊：[[標題, [壹行壹行]]]
 function people(s) {
-  const l = mapPeople(s.id, todayStr(), null, UI.mapHour || taipeiHour(nowMs())) /* mapHour：只有測試畫面會給 */, hall = s.id === "m-hall", ids = new Set(l.map(p => p.id));
+  const l = mapPeople(s.id, todayStr(), null, UI.mapHour || taipeiHour(nowMs())) /* mapHour：只有測試畫面會給 */, hall = s.id === "m-hall", ids = new Set(l.map(p => p.id)), talk = (TALK[s.id] || [])[0]; l.sort((a, b) => Number(b.id === talk) - Number(a.id === talk));
   if (!hall) return l.length ? [["平常在這裡的人", l.map(p => who(p))]] : [];
   const inn = Object.entries(house).filter(([id]) => !ids.has(id) && NPC_ROSTER.some(n => n.id === id));
   return [["在館裡做事的人", l.map(p => who(Object.assign({ home: true }, p)))], ["現在來館裡的人", inn.map(([id, room]) => who({ id }, room))]].filter(b => b[1].length);
@@ -78,7 +80,7 @@ function people(s) {
 function detail(s, all) {
   if (!s.lit) return [h("p", { class: "map-hint" }, "這裡有東西，但你還沒有拿到關於這裡的線索。讀讀書、逛逛各個房間，再回來看。")];
   let n = 0; const here = people(s), sum = here.reduce((a, b) => a + b[1].length, 0);
-  const giver = ADDONS.giverStrip && s.id === "m-mailbox" ? ADDONS.giverStrip(["postman"], "巷口") : ADDONS.giverStrip && s.id === "m-nightmarket" ? ADDONS.giverStrip(["scale"], "夜市口") : null; // 郵差在信箱、阿秤在夜市（11-21）
+  const t = TALK[s.id], giver = t && ADDONS.giverStrip ? ADDONS.giverStrip([t[1]], t[2]) : null;
   return [h("p", { class: "map-line" }, s.line),
     ...here.map(([t, l]) => { const from = n; n += l.length; l.forEach((e, i) => { if (from + i >= SHOW) e.className = "over"; }); const b = block(t, crew(l)); if (from >= SHOW) b.className = "over"; if (!from && sum > SHOW) b.firstChild.append(h("button", { type: "button", class: "map-rest", onClick: all }, `還有 ${sum - SHOW} 位`, h("i", { "aria-hidden": "true" }, "›"))); return b; }), giver,
     s.old.length ? block("以前寫的", h("ul", { class: "map-old" }, s.old.map(o => h("li", null, h("time", null, md(o.from)), h("span", null, o.line))))) : null,
