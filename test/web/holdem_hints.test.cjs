@@ -58,3 +58,19 @@ test("贏家全下以後離桌：名字看 res.nicks；手機的輸贏不留空�
   assert.deepEqual([-12340000, 160000, 123000000, 0].map(netShort), ["-1234萬", "+16萬", "+1.23億", "0"]); assert.deepEqual([-12345678, -123400, 1000000, -9999].map(netShort), ["-1234萬", "-12.3萬", "+100萬", "-9,999"]); const { small } = await mod;
   assert.deepEqual([523400, 12345600, 85500, 1234567890].map(small), ["52.3萬", "1234萬", "8.55萬", "12.3億"]); for (let n = 1; n < 1e10; n = n * 1.37 + 1) assert.ok(small(Math.floor(n)).replace(/[^0-9]/g, "").length <= 4, "最多四個數字：" + n);
 });
+test("沒放籌碼就蓋牌：不寫平分、輸贏；名字裡的職稱先拿掉，不切在括號裡（12-25 實走）", async () => {
+  const { winLine, potLines, cutNick } = await mod, v = await at("zero");
+  assert.equal(winLine(v), "這手沒放籌碼"); assert.deepEqual(potLines(v, true), ["都蓋牌，底池 1234.5 萬給阿福福"]); assert.deepEqual(potLines(v), ["大家都蓋牌，底池 1234.5 萬給阿福福"]);
+  assert.deepEqual(["老K", "阿福（館友）", "阿福福（很長的職稱）", "（只有括號的名字）", "名字很長的館友老K", ""].map(cutNick), ["老K", "阿福（館友）", "阿福福", "（只有括號的…", "名字很長的館…", ""]);
+});
+test("沒送出去：寫再按哪壹顆，跟畫面上的鈕同名；換壹次輪到我就不算同壹次", async () => {
+  const { notSent, turnSpot } = await mod, v = await at("play"), all = await at("callall");
+  assert.equal(notSent(v, "allin", "allin"), "沒送出去，再按壹次「確定全下」"); assert.equal(notSent(v, "fold", "fold"), "沒送出去，再按壹次「確定蓋牌」"); assert.equal(notSent(v, "fold", ""), "沒送出去，再按壹次「蓋牌」");
+  assert.equal(notSent(v, "call", ""), "沒送出去，再按壹次「跟注」"); assert.equal(notSent(all, "call", ""), "沒送出去，再按壹次「全下跟注」"); assert.equal(notSent(v, "raise", "raise"), "沒送出去，再按壹次「加注」");
+  assert.equal(turnSpot(Object.assign({}, v, { now: v.now + 5000 })), turnSpot(v)); assert.notEqual(turnSpot(Object.assign({}, v, { at: "12.6" })), turnSpot(v), "又有人加注、輪回我"); assert.equal(turnSpot(await at("other")), "", "沒輪到我"); assert.equal(turnSpot(null), "");
+});
+test("坐著兩個人以上開不了：說等誰補籌碼；都夠就是旅客今天不能再打（12-25 實走：只寫「有人」不知道是誰）", async () => {
+  const wait = edit => hint("busy", (v, me) => { v.waitWhy = null; v.seats.forEach(s => { s.stack = 900000; }); edit(v, v.seats.filter(s => s !== me)); });
+  assert.equal((await wait((v, o) => { o[0].stack = 8000; o[0].nick = "阿福"; })).text, "等阿福補籌碼，補好就開下壹手。"); assert.equal((await wait((v, o) => { o[0].stack = 0; o[1].stack = 19999; })).text, "等 2 個人補籌碼，補好就開下壹手。");
+  assert.equal((await wait(() => {})).text, "同桌的旅客今天不能再打了，邀別人來坐。"); assert.match((await hint("busy")).text, /別桌/);
+});

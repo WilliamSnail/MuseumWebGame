@@ -15,7 +15,7 @@ import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howTo } from "./ui_casino_felt.js";
 import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
-import { holdemHint, holdemStage, lastText, cutNick, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
+import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { isSplit } from "./holdem_show.js";
 
@@ -35,7 +35,7 @@ export function holdemTurn(v, left) {
   return { text: v.seats.length < 2 ? "再壹個人就開始" : "等下壹手", mine: false, low: false };
 }
 const folded = s => s.st === "fold" || (s.st === "idle" && !!s.last && s.last.a === "fold");
-const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` : "平手");
+const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` : "沒輸沒贏");
 // 倒數旁邊那顆：寫我現在是什麼牌，按了打開牌型表（holdem_ranks.js）。寫「你有」，輪到別人的時候才不會看成別人的牌；整個牌型都在公共牌上，寫「桌上有」（大家都有）
 function ranksKey(v, st, act) {
   const mine = v.phase === "play" ? myCards(v) : null, have = mine ? (onBoard(mine, v.board) ? "桌上有" : "你有") + holdemDescribe(mine) : "", on = st.side === "ranks" && (st.sideOpen || st.wide);
@@ -96,7 +96,7 @@ function potEl(v) {
 function resultEl(v, me) {
   const r = v.phase === "over" ? v.res : null; if (!r) return null;
   const n = me && r.net && me.uid in r.net ? r.net[me.uid] : null, even = n != null && isSplit(r, me.uid);
-  return h("div", { class: "cas-result seats-result hd-result k-" + (even ? "push" : n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" }, h("b", null, n == null ? "這手你沒參加" : even ? "平分" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "平分"),
+  return h("div", { class: "cas-result seats-result hd-result k-" + (even ? "push" : n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" }, h("b", null, n == null ? "這手你沒參加" : even ? "平分" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "沒輸沒贏"),
     h("span", null, winLine(v)));
 }
 
@@ -106,8 +106,8 @@ const key = (text, small, go, busy, cls = "") => btn([text, small ? h("small", n
 const keys = (cols, ...list) => h("div", { class: "blackjack-acts", style: "grid-template-columns:" + cols }, list);
 const tip = (t, warn) => h("p", { class: "seats-tip" + (warn ? " warn" : ""), role: warn ? "alert" : null }, t);
 const parts = t => t.split("　").flatMap((x, i) => [i ? "　" : null, h("span", null, x)]).filter(Boolean); // 兩句的從中間斷行，不斷在句子裡
-const hintOf = (v, left, say) => (say ? timeUp(v, left) || { text: say, warn: false } : holdemHint(v, left));
-const hintEl = (v, left, say = "") => { const x = hintOf(v, left, say), el = tip(parts(x.text), x.warn); el.classList.add("hd-hint"); el.dataset.say = say; return el; }; // say：問「確定嗎」的那句
+const hintOf = (v, left, say, first) => (first ? { text: first, warn: true } : say ? timeUp(v, left) || { text: say, warn: false } : holdemHint(v, left));
+const hintEl = (v, left, say = "", first = "") => { const x = hintOf(v, left, say, first), el = tip(parts(x.text), x.warn); el.classList.add("hd-hint"); el.dataset.say = say; el.dataset.first = first; return el; }; // say：問「確定嗎」的那句；first：沒送出去、還在送，比什麼都先寫
 function clockEl(v, left, more) {
   const t = holdemTurn(v, left);
   return h("p", { class: "cas-count hd-clock" + (t.mine ? " mine" : "") + (t.low ? " low" : ""), role: "timer" }, h("span", { class: "hd-left" }, t.text), more ? h("span", null, "　" + more) : null);
@@ -117,7 +117,7 @@ export function paintClock(root, v, left) {
   const el = root.querySelector(".hd-clock"), t = holdemTurn(v, left); if (!el) return;
   const s = el.querySelector(".hd-left"); if (s && s.textContent !== t.text) s.textContent = t.text;
   el.classList.toggle("low", t.low);
-  const p = root.querySelector(".hd-hint"), x = p && hintOf(v, left, p.dataset.say); if (p && p.textContent !== x.text) { p.replaceChildren(...parts(x.text)); p.classList.toggle("warn", x.warn); } // 剩 10 秒，那行換成時間到會怎樣
+  const p = root.querySelector(".hd-hint"), x = p && hintOf(v, left, p.dataset.say, p.dataset.first); if (p && p.textContent !== x.text) { p.replaceChildren(...parts(x.text)); p.classList.toggle("warn", x.warn); } // 剩 10 秒，那行換成時間到會怎樣
 }
 // 拉桿：st.slide 留著同壹個節點，拉到壹半桌子重畫也不會斷。o：{ id, min, max, step, value, label, on }
 function slideEl(st, o) {
@@ -135,7 +135,8 @@ function slideEl(st, o) {
 }
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 function playRail(st, v, me, o, act) {
-  const L = v.legal, mode = L || st.mode === "leave" ? st.mode : "", clock = more => clockEl(v, o.left, more), now = () => h("div", { class: "hd-now" }, clock(""), ranksKey(v, st, act)), back = () => act.mode("");
+  const L = v.legal, mode = L || st.mode === "leave" ? st.mode : "", clock = more => clockEl(v, o.left, more), now = () => h("div", { class: "hd-now" }, clock(""), ranksKey(v, st, act)), back = () => act.mode(""),
+    first = st.sending === "slow" ? "還在送，網路有點慢" : L && st.unsent && st.unsent.at === turnSpot(v) ? st.unsent.text : "";
   if (mode === "leave") return [clock(""), hintEl(v, o.left, `這手還沒打完。離桌就是蓋牌：放進底池的 ${casNum(me.put)} 拿不回來，手邊的 ${casNum(me.stack)} 回錢包。`), keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("蓋牌離桌", "", () => act.leave(true), st.busy))];
   if (v.showing) return [clock(""), hintEl(v, o.left)];
   if (v.phase !== "play" || !L) {
@@ -144,17 +145,17 @@ function playRail(st, v, me, o, act) {
     return [over && broke ? null : now(), resultEl(v, me), over ? h("p", { class: "seats-tip hd-pots" }, potLines(v, narrow()).map(t => h("span", null, t))) : hintEl(v, o.left, covered ? "看完收起來，就能邀人。" : ""), broke ? keys("1fr", key("再帶籌碼上桌", "", act.rebuy, st.busy, "hd-one")) : null];
   }
   const all = L.maxTo - me.bet; // 全下實際放進去多少（同桌的人都比較少的時候，不會是全部）
-  if (mode === "fold") return [now(), hintEl(v, o.left, "過牌不用放籌碼，還是要蓋牌？"), keys("1fr 1.6fr", key("過牌", "不放籌碼", () => act.send("check"), st.busy), key("確定蓋牌", "放棄這手", () => act.send("fold"), st.busy))];
-  if (mode === "allin") return [clock(`全下 ${casNum(all)}？`), hintEl(v, o.left, all < me.stack ? `輸了這 ${sum(all)}就沒了。同桌的人最多跟到這裡，其他的留著。` : `輸了這 ${sum(all)}就沒了，錢包的不受影響。`), keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("確定全下", casNum(all), () => act.send("allin"), st.busy))];
+  if (mode === "fold") return [now(), hintEl(v, o.left, "過牌不用放籌碼，還是要蓋牌？", first), keys("1fr 1.6fr", key("過牌", "不放籌碼", () => act.send("check"), st.busy), key("確定蓋牌", "放棄這手", () => act.send("fold"), st.busy))];
+  if (mode === "allin") return [clock(`全下 ${casNum(all)}？`), hintEl(v, o.left, all < me.stack ? `輸了這 ${sum(all)}就沒了。同桌的人最多跟到這裡，其他的留著。` : `輸了這 ${sum(all)}就沒了，錢包的不受影響。`, first), keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("確定全下", casNum(all), () => act.send("allin"), st.busy))];
   if (mode === "raise") {
     const at = n => clamp(n, L.minTo, L.maxTo), half = at(v.curBet + Math.floor(v.pot / 2)), pot = at(v.curBet + v.pot);
-    return [clock("加注到 " + casNum(st.raise)), slideEl(st, { id: "raise" + v.hand + v.street, min: L.minTo, max: L.maxTo, step: Math.max(1, Math.floor(v.level.bb / 2)), value: st.raise, label: "加注加到多少", on: act.raise }),
+    return [clock(first || "加注到 " + casNum(st.raise)), slideEl(st, { id: "raise" + v.hand + v.street, min: L.minTo, max: L.maxTo, step: Math.max(1, Math.floor(v.level.bb / 2)), value: st.raise, label: "加注加到多少", on: act.raise }),
       keys("1fr 1fr 1fr 1.6fr", key("取消", "", back, st.busy), key("加半池", casNum(half), () => act.raise(half), st.busy), key("加底池", casNum(pot), () => act.raise(pot), st.busy), key("加注", "再放 " + casNum(st.raise - me.bet), () => (st.raise >= v.legal.maxTo ? act.mode("allin") : act.send("raise", st.raise)), st.busy))];
   }
   const list = [key("蓋牌", "放棄", act.fold, st.busy), L.check ? key("過牌", "不放籌碼", () => act.send("check"), st.busy) : key(L.call >= me.stack ? "全下跟注" : "跟注", casNum(L.call), () => act.send("call"), st.busy)];
   if (L.canRaise && L.minTo < L.maxTo) list.push(key("加注", `到 ${sum(L.minTo)}起`, () => act.mode("raise"), st.busy));
   if (L.canRaise) list.push(key("全下", casNum(all), () => act.mode("allin"), st.busy));
-  return [now(), hintEl(v, o.left), keys(narrow() && list.length === 4 ? (L.check ? ".78fr 1.2fr 1.2fr 1fr" : ".85fr 1fr 1.25fr 1.05fr") : `repeat(${list.length},1fr)`, ...list)];
+  return [now(), hintEl(v, o.left, "", first), keys(narrow() && list.length === 4 ? (L.check ? ".78fr 1.2fr 1.2fr 1fr" : ".85fr 1fr 1.25fr 1.05fr") : `repeat(${list.length},1fr)`, ...list)];
 }
 
 // ---------- 還沒開桌、被邀請來坐（st.view 是那桌的樣子） ----------
