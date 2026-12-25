@@ -12,7 +12,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcWho, casHStart, casHView } from "../shared/casino/holdem.js";
-import { casAskIsOff, casAskOff } from "../shared/casino/seat_ask.js";
+import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCounters } from "../shared/npc/core.js";
 import { twSecret } from "../stock/tw.js";
@@ -71,7 +71,7 @@ async function inParty(pid, uid) {
   if (!p || p.kind !== "holdem" || !p.members[uid]) throw bad("你不在這桌的隊伍裡");
   return p;
 }
-const answer = (r, uid) => Object.assign({ ok: r.ok !== false, view: viewFor(r.t, uid, r.ctx) }, r.ok === false ? { reason: r.reason, ...(r.stale ? { stale: true } : {}) } : {}, r.who ? { who: r.who } : {}, r.askOff != null ? { askOff: r.askOff } : {}, r.invite ? { invite: r.invite } : {});
+const answer = (r, uid) => Object.assign({ ok: r.ok !== false, view: viewFor(r.t, uid, r.ctx) }, r.ok === false ? { reason: r.reason, ...(r.stale ? { stale: true } : {}) } : {}, r.who ? { who: r.who } : {}, r.ask || (r.askOff != null ? { askOff: r.askOff } : {}), r.invite ? { invite: r.invite } : {});
 
 // ---------- 離座的掛鉤（functions/coop/party.js 的 leaveParty 叫） ----------
 partyHooks.beforeLeave.push(async (pid, uid) => {
@@ -166,7 +166,7 @@ export const casinoHoldem = onCall(async req => {
     }); break;
     case "act": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAct(t, me.uid, String(d.a || ""), d.to, ctx, t0, d.at)); break;
     // 邀請旅客 NPC（決定 0150 補充二）：npcWho ＝ 現在邀得動誰（只讀）；npcInvite ＝ 邀 d.npc 坐下（答應了他就坐進這桌；被拒絕他的拒絕台詞在 invite.line，30 分鐘後才能再邀）
-    case "npcWho": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => ({ ok: true, write: false, who: casHNpcWho(ctx, t0, me.uid, t), askOff: casAskIsOff(ctx.wallets[me.uid], ctx.day) })); break;
+    case "npcWho": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => ({ ok: true, write: false, who: casHNpcWho(ctx, t0, me.uid, t), ask: casAskInfo(ctx, me.uid) })); break;
     // 旅客自己走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：npcAsk ＝ 回答他（d.yes 好，請坐）；npcAskOff ＝ 今天先不要有人來問（d.off false 又可以來問）
     case "npcAsk": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAskAnswer(t, ctx, me.uid, String(d.npc || ""), d.yes === true, t0)); break;
     case "npcAskOff": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casAskOff(t, ctx.wallets[me.uid], ctx.day, d.off !== false)); break;
