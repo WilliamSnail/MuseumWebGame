@@ -8,6 +8,7 @@ import { CAS_FXA, CAS_FXA_CURS, CAS_FXA_UI } from "../../../../shared/stock/fxa_
 import { NUM } from "../../../../shared/core/config.js";
 import { goChips, pickRow, ticketBox, unitRow } from "./bank_ticket.js";
 import { fxFlags } from "./bank_fx_flags.js";
+import { fxGameDay, fxStaleText } from "../../../../shared/stock/fx.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
 
 const CUR = Object.fromEntries(CAS_FXA_CURS.map(c => [c.id, c]));
@@ -148,7 +149,7 @@ function spotTicket(kit, v, A) {
   const got = n => estimate(A, from, to, n, at());
   const minOk = n => n * ((A.rates || {})[from] || 0) >= (A.minTwd || 0);
   const quiet = p && !order && p.quiet > 0 ? p.quiet : 0; // 沒有新報價：現在換照最後的匯率、收這個價差；掛單要等新報價
-  const halted = !p ? CAS_FXA.bad : !A.open || p.open === false ? CAS_FXA.halt : p.stale || (order && p.quiet > 0) ? CAS_FXA.stale : "";
+  const halted = !p ? CAS_FXA.bad : !A.open || p.open === false ? CAS_FXA.halt : p.stale || (order && p.quiet > 0) ? fxStaleText(fxGameDay(Date.now()), CAS_FXA.stale, "換匯") : "";
   const why = (n, all) => halted || (A.blocked && to !== "TWD" ? A.blocked : "") ||
     (order && !(at() > 0) ? CAS_FXA.rateBad : order && (down ? at() >= p.rate : at() <= p.rate) ? CAS_FXA.rateSide :
       n > have ? (from === "TWD" ? fill(CAS_FXA.poorTwd, { n: fmt(have) }) : fill(CAS_FXA.poorFx, { cur: nm(from), n: money(from, have) })) :

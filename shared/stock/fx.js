@@ -6,6 +6,7 @@
 //  ser 的位置 ＝ 遊戲日裡第幾分鐘（05:00 是 0）；抓不到的那幾分鐘照前一個價補（沒有變動），stale 標出來。
 //  stale ＝ 這一分鐘沒有新報價；ft ＝ 每一對上一次有新報價是什麼時候（ms）；lag ＝ 沒新報價的那幾對已經幾分鐘了（12-07）。
 import { NUM } from "../core/config.js";
+import { CAS_FX } from "./fx_text.js";
 export const FX_PAIRS = [
   { id: "fx_usdtwd", name: "美元／台幣", base: "USD", quote: "TWD", scale: 1000 },
   { id: "fx_jpytwd", name: "日圓／台幣", base: "JPY", quote: "TWD", scale: 100000 },
@@ -19,6 +20,8 @@ export const FX_KEEP_DAILY = 60; // 日 K 的開高低收留幾個開盤日（�
 const fxDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 // 遊戲日（05:00 換日）和那天的第幾分鐘
 export const fxGameDay = t => new Date(+t + 3 * 3600000).toISOString().slice(0, 10); // 台北 = UTC+8，05:00 換日 → 往前 5 小時 → UTC+3
+// 沒有新報價被擋時說的話：國外放假那幾天（NUM.casino.fx.holidays）改說放假。只換句子，能不能換不看這裡
+export const fxStaleText = (day, normal, what) => ((NUM.casino.fx.holidays || []).includes(String(day).slice(5)) ? CAS_FX.holidayStale.replace("{what}", what || "") : normal);
 export const fxIdx = t => { const ms = (+t + 3 * 3600000) % 86400000; return Math.floor(ms / 60000); };
 // 這個遊戲日開不開（週一到週五）
 export const fxOpenDay = day => { if (!fxDay(day)) return false; const [y, m, d] = day.split("-").map(Number), wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return wd >= 1 && wd <= 5; };
