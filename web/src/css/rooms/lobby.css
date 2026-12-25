@@ -29,6 +29,8 @@ html.new-lobby-on:has(.nav-drawer:not([hidden])) { overflow: hidden; } /* 選單
 .new-lobby-on #nav .nav-link > .ic { transition: transform .15s, filter .15s; }
 body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.reduce-motion #nav .nav-link > .ic { transition: none; }
 
+/* 選單清單：畫的圖示和線條圖示放一樣寬的格子，字從同一條線開始 */
+.new-lobby-on .nav-drawer .md-item > .ic { width: 26px; display: inline-flex; align-items: center; justify-content: center; }
 /* 打開的選單清單：有畫圖示的那幾項用跟上排壹樣的圖（12-25）；背包、信箱這些沒有圖的照舊是線條圖示 */
 .new-lobby-on .nav-drawer .md-item[data-room="lobby"] > .ic { background: url(/lobby/nav-lobby.webp) center/contain no-repeat; width: 26px; height: 26px; }
 .new-lobby-on .nav-drawer .md-item[data-room="lobby"] > .ic svg { display: none; }
@@ -69,6 +71,9 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 @media (min-width: 861px) and (min-height: 501px) {
   .new-lobby-on #nav .nav-link { flex-direction: column; gap: 0; padding: 1px 4px; font-size: .72rem; letter-spacing: .04em; line-height: 1.15; } /* 字級略過：原本就是這個大小，上排十七格要放得下 */
   .new-lobby-on #nav .nav-link .nav-fresh { top: 2px; left: calc(50% + 12px); } /* 掛在圖示右上角，不蓋主體（12-25） */
+  /* 紅點和數字往下收，整顆在畫面裡（12-25） */
+  .new-lobby-on #nav .nav-board.has-seal .nb-seal, .new-lobby-on #nav .nav-board.has-dot .nb-dot { top: 2px; left: calc(50% + 12px); }
+  .new-lobby-on #nav .nav-link > .nt-n, .new-lobby-on #nav .nav-link > .ns-n { top: 1px; }
 }
 /* ---------- 版面：導覽圖＋右邊壹欄 ---------- */
 /* 大廳的標題留給朗讀，畫面上收起來（高度留給導覽圖） */
