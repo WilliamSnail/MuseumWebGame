@@ -27,7 +27,7 @@ import { NUM } from "../core/config.js";
 import { casCount, casHouseMove, casHouseWorldOut, casPoolGain, casPoolWorldOut, casWorldLow, casWorldOut, casWorldRoom } from "./book.js";
 import { nwUnitOf } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
-import { casArtFix, casArtHouse, casArtPrice, casArtTaken } from "./art.js";
+import { casArtFix, casArtHouse, casArtPrice, casArtSellBase, casArtTaken } from "./art.js";
 import { casArtBookMay, casArtBookNpc, casArtBookSold, casArtReopenDay } from "./art_book.js";
 import { casArtNpcAucCap, casArtNpcCan, casArtNpcDayMax, casArtNpcDid, casArtNpcMax, casArtNpcSpend, casArtNpcOffer, casArtNpcPay, casArtNpcResold, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
 import { casBondFix } from "../bank/bond.js";
@@ -57,7 +57,7 @@ export const CAS_AUC = {
   low: "出價不能低於底價 {n}。", high: "出價最高 {n}（館友拍賣綁在館方價的 {pct}% 以內）。", up: "出價只能往上加，目前是 {n}。", poor: "籌碼不夠，還差 {n}。", crowd: "這場出價的人已經滿了。",
   notOwn: "你沒有收藏這幅畫。", locked: "這幅畫正在拍賣，不能賣回也不能再拍。", listCap: "壹個人最多同時拍 {n} 幅。",
   npcHintRich: "{t}太貴，旅客大多買不起。",
-  priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", listNet: "照底價成交，扣掉手續費拿 {net}；直接賣回館方拿 {back}。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
+  priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", listNet: "照底價成交，扣掉手續費拿 {net}；直接賣回館方拿 {back}。沒有人喊更高，才會照底價成交。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
   direct: "這幅是稀有的畫，只在拍賣買得到。", npcWho: "館外的收藏家 {name}",
   cryRule: "要更高，至少比現在多 {step}%。只鎖現在最高那位的籌碼，被超過馬上退。最後 {min} 分鐘有人喊，收標就延到他喊的 {min} 分鐘後，最多晚 {max} 分鐘。",
   rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；館友和收藏家拿出來拍的，從開拍那天算，天數壹樣。旅客喊館友的畫，第壹口就喊他心裡的價，不從底價喊起。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場館友和別的旅客都會喊。沒人要的珍藏、賣回館方的畫，過 {again} 天自動再拍壹場，底價是當天的館方價。",
@@ -296,14 +296,22 @@ export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   // 他的集團在別場還領先著的（不分哪天收標）：那些錢等於已經答應出去了
   const unitOf = id => { const n = ctx.npcList.find(p => p && p.id === id); return n ? nwUnitOf(house, n) : null; };
   const owed = uid => doc.open.filter(x => x !== a && x.pub && x.top && x.top.npc && unitOf(x.top.npc) === uid).reduce((s, x) => s + x.top.amt, 0);
-  // 館友的畫還沒人喊時，旅客第壹口就喊他心裡的價（決定 0245），不從底價喊起；之後照平常的加價
-  const amtOf = p => (a.kind === "player" && !a.top ? Math.max(next, a.ceil > 0 ? Math.min(p.limit, a.ceil) : p.limit) : next);
-  const cand = casAucNpcPlan(a, house, ctx).filter(p => ctx.nowMs >= p.from && p.limit >= next && !(a.top && a.top.npc === p.npc.id)
-    && sum + amtOf(p) <= dayCap && held.filter(x => x.top.npc === p.npc.id).reduce((s, x) => s + x.top.amt, 0) + auN(byDay[p.npc.id]) + amtOf(p) <= casArtNpcDayMax(p.npc)
-    && casArtNpcCan(house, ctx.book, p.npc, amtOf(p), ctx.day, owed(nwUnitOf(house, p.npc)))).sort((x, y) => y.limit - x.limit);
+  // 館友的畫還沒有旅客喊過（館友喊過不算），旅客第壹口就喊他心裡的價（決定 0245）；之後照平常的加價
+  const first = a.kind === "player" && !(a.top && a.top.npc) && !(a.hist || []).some(h => h.npc);
+  const can = (p, x) => sum + x <= dayCap && held.filter(y => y.top.npc === p.npc.id).reduce((s, y) => s + y.top.amt, 0) + auN(byDay[p.npc.id]) + x <= casArtNpcDayMax(p.npc)
+    && casArtNpcCan(house, ctx.book, p.npc, x, ctx.day, owed(nwUnitOf(house, p.npc)))
+    && (a.kind !== "player" || x <= casWorldRoom(house, NUM.casino.world)); // 已知世界吃緊時付不出就不喊
+  // 額度、存款、集團的錢不夠付心裡的價：喊付得起的，不低於下壹口
+  const amtOf = p => {
+    const want = first ? Math.max(next, a.ceil > 0 ? Math.min(p.limit, a.ceil) : p.limit) : next;
+    if (can(p, want)) return want;
+    let lo = next, hi = want;
+    for (let mid = auUnit((lo + hi) / 2); mid > lo && mid < hi; mid = auUnit((lo + hi) / 2)) { if (can(p, mid)) lo = mid; else hi = mid; }
+    return lo;
+  };
+  const cand = casAucNpcPlan(a, house, ctx).filter(p => ctx.nowMs >= p.from && p.limit >= next && !(a.top && a.top.npc === p.npc.id) && can(p, next)).sort((x, y) => y.limit - x.limit);
   if (!cand.length) return null;
   const amt = amtOf(cand[0]);
-  if (a.kind === "player" && amt > casWorldRoom(house, NUM.casino.world)) return null; // 已知世界吃緊時付不出就不喊
   const npc = cand[0].npc, outbid = a.top && a.top.u ? a.top.u : null;
   auRelease(a, myWallet);
   auTop(a, { npc: npc.id, name: npc.name, amt, at: ctx.nowMs });
@@ -405,7 +413,7 @@ export const casAucSelling = (doc, uid, workId) => casAucSellerOpen(doc, uid).so
 const auPremToday = (A, day) => (auBox(A.prem) ? auN(A.prem[day]) : 0);
 // 要拍的畫的底價範圍：{ cur 館方現價, lo, hi }（hi 同時是出價上限）
 export function casAucRange(x, id, day, house) {
-  const C = NUM.auction, cur = casArtPrice(x, id, day, house);
+  const C = NUM.auction, cur = casArtSellBase(x, id, day, house); // 跟賣回館方用同壹個現價
   return { cur, lo: Math.ceil(cur * C.floorPct / 100 / C.unit) * C.unit, hi: auUnit(Math.min(cur * C.ceilPct / 100, cur + C.premiumDay)) };
 }
 // name：賣家的暱稱（翊文 12-24：名字可以公開）；沒給就寫「館友」
