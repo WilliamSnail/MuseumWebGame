@@ -444,6 +444,21 @@ content/
   - **走過來問「可以坐嗎？」**（決定 0241，可以不寫，沒寫照打法用通用的）：`lines` 多寫 `ask` 來問的話、`askno` 被說「先不要」以後回的話，各 2～4 句，一句最多 10 字。`ask` 要聽得出是在問能不能坐；`askno` 客氣地走開，不能說「等壹下再來」（今天不會再來問同一桌）。
   - **兩個人互相講**（可以不寫）：`"about": [{ "who": "v-xxx", "when": "allin", "say": ["…"] }]`，那位旅客在同一張德州桌、做了那件事時，我說這句。`when` 只能是 `allin raise fold call show steal lose`；同一個人、同一件事寫一條，`say` 1～4 句。
   - **聽到那句就接話**（可以不寫）：`"reply": [{ "who": "v-xxx", "hear": "很勇喔", "say": ["…"] }]`，同一張德州桌或 21 點桌上那位說的話裡有 `hear` 這幾個字，我回一句（`say` 1～4 句，每句最多 14 字；`hear` 要真的在他的 `lines` 或 `about` 裡）。蓋了牌、打完要走的人不接；接的那句不會再有人接。多常接、一手最多幾句：德州在 `NUM.casino.holdem.say.reply`；21 點在 `NUM.casino.npcCas.say.reply`，一局最多接一次。蓋了牌那條是德州的。
+- **一起下地下 `cellar`**（可以不寫；寫了才邀得動，決定 0149）：`role` 專長 `carry`｜`lead`｜`calm`，`from` 哪天起邀得到。`lines` 九類，每類 2～4 句、30 字內，不放英文字母和阿拉伯數字，沒寫用 `shared/npc/coop.js` 的 `NPC_COOP_LINES`：`accept refuse` 答不答應、`enter` 進門、`win lose` 結束、`scared` 理智太低先走、`rest` 燈下休息。`thanks`（謝謝）和 `leave`（先上去）寫了，但現在還沒有地方會說。改完跑 `node tools/content/pack/npc_pack.cjs`，網頁的名單才會跟上。
+- **旅客在哪裡會說話**（要加新的時候，先看這張，再回來補一行）：
+
+| 哪裡 | 什麼時候 | 台詞寫在 | 沒寫用 | 規則 |
+|---|---|---|---|---|
+| 21 點 | 坐下、每局結算、離座 | `casino.lines` | `CAS_NPC_LINES` | `shared/casino/table.js`，機率 `NUM.casino.npcCas.say` |
+| 德州 | 每個動作、翻牌、攤牌、兩手中間 | `casino.lines`、`about` | `shared/casino/holdem_lines.js` | `shared/casino/holdem_say.js`，機率 `NUM.casino.holdem.say` |
+| 兩種牌桌 | 聽到別人那句 | `casino.reply` | 不接 | `shared/casino/npc_reply.js` |
+| 牌桌旁邊 | 來問可以坐嗎 | `casino.lines` 的 `ask askno` | 照打法的通用句 | `shared/casino/npc.js` |
+| 地下 | 進門、結束、先走、休息 | `cellar.lines` | `NPC_COOP_LINES` | `shared/npc/coop.js`、`functions/coop/board.js` |
+| 地下 | 玩家說短句，旅客回 | 全部人共用 | `BD_TEXT.hear` | `shared/cellar/board_party.js` 的 `bpHear` |
+| 展廳 | 看完留言 | `talk`（天天來的）、`arc` | `VISITOR_COMMENTS` | `shared/npc/core.js` 的 `npcStoryLine` |
+| 送禮 | 喜歡、普通、不喜歡、第一次 | `bond.gift` | — | `shared/social/giver.js` |
+| 拍賣 | 旅客回喊 | 全部人共用 | `CAS_AUC.counter` | `shared/casino/auction.js` |
+
 - **`kind: "trace"`（劇情角色）**：對應帳本 `characters` 的壹位（多壹欄 `"ledger": "帳本裡的名字"`），**不露臉、不寫長相、不去哪裡、不帶錢、不算人數、不出價**：`likes: []`、`route: {}`、`budget` 是 `none`、`arc` 可以空的。名字和 `story` 只寫痕跡（字跡、瓜子殼、值班紀錄）。
 - **故事線 `arc`**（每位 1～6 段，劇情角色可以空；排程慢慢補到 3～6 段）：每段
 
