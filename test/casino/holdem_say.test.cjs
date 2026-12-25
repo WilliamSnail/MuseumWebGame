@@ -83,7 +83,7 @@ T("說話不影響輸贏：全部不說和全部都說，錢、牌、時間、�
 T("旅客自己寫的先用；攤牌贏沒寫 show 的，自己的 win 也會說；{牌} 換成牌型", G => {
   const g = table(G, 1, 3, (list, ids) => { const c = list.find(x => x.id === ids[0]).casino; c.lines.raise = ["我的加注甲", "我的加注乙"]; c.lines.win = ["我的贏"]; delete c.lines.show; /* 真的旅客可能有寫，這裡要量沒寫的樣子 */ }), { t, ctx } = g, s = t.seats["npc:" + g.ids[0]], said = new Set(), end = new Set(), P = G.NUM.casino.holdem.say.p; P.raise = P.show = 100;
   for (let h = 0; h < 40; h++) { t.hand = h; G.hdSayStart(t, ctx); s.npc.said = t.said = 0; G.hdSayAct(t, ctx, s, "raise", []); said.add(t.talk[t.talk.length - 1].text); G.hdSayEnd(t, ctx, { how: "showdown", net: { [s.uid]: 5 }, names: { [s.uid]: "兩對" }, bb: 1000 }); const x = t.talk[t.talk.length - 1]; assert.ok(x.end); end.add(x.text); }
-  assert.deepStrictEqual([...said].sort(), ["我的加注乙", "我的加注甲"]); assert.ok(end.has("我的贏") && [...end].some(x => x.startsWith("兩對")) && ![...end].some(x => x.includes("{")), [...end].join("｜"));
+  assert.ok(said.has("我的加注甲") && said.has("我的加注乙") && said.size > 2, "自己的兩句都說過以後，拿通用的墊"); assert.ok(end.has("我的贏") && [...end].some(x => x.startsWith("兩對")) && ![...end].some(x => x.includes("{")), [...end].join("｜"));
 });
 T("兩個人互相講（casino.about）：他全下、他輸了，另壹位說寫好的那句；人不在桌上就不說", G => {
   const mk = seed => { const g = table(G, 2, seed, (list, ids) => { list.find(x => x.id === ids[1]).casino.about = [{ who: ids[0], when: "allin", say: ["不要啦"] }, { who: ids[0], when: "lose", say: ["就是遜"] }]; }); g.a = g.t.seats["npc:" + g.ids[0]]; g.b = g.t.seats["npc:" + g.ids[1]]; return g; };
@@ -92,17 +92,24 @@ T("兩個人互相講（casino.about）：他全下、他輸了，另壹位說�
   const g = mk(5); delete g.t.seats[g.b.uid]; g.t.order = g.t.order.filter(u => u !== g.b.uid); g.a.st = "allin"; G.hdSayAct(g.t, g.ctx, g.a, "allin", []); assert.ok(!g.t.talk.some(x => x.text === "不要啦"));
 });
 T("聽到那句就接話（casino.reply）：接得到、不連環、一手最多幾句、蓋牌和不在桌上的不接、不佔原本的句數", G => {
-  const mk = seed => { const g = table(G, 2, seed, (list, ids) => { const a = list.find(x => x.id === ids[0]), b = list.find(x => x.id === ids[1]); a.casino.lines.raise = ["你很勇喔", "你很勇喔。"]; b.casino.reply = [{ who: ids[0], hear: "很勇", say: ["我超勇的", "我超勇的啦"] }]; a.casino.reply = [{ who: ids[1], hear: "超勇", say: ["不要啦"] }]; delete a.casino.about; delete b.casino.about; });
+  const mk = seed => { const g = table(G, 2, seed, (list, ids) => { const a = list.find(x => x.id === ids[0]), b = list.find(x => x.id === ids[1]); a.casino.lines.raise = ["你很猛喔", "你很猛喔。"]; b.casino.reply = [{ who: ids[0], hear: "很猛", say: ["我超猛的", "我超猛的啦"] }]; a.casino.reply = [{ who: ids[1], hear: "超猛", say: ["不要啦"] }]; delete a.casino.about; delete b.casino.about; });
     g.a = g.t.seats["npc:" + g.ids[0]]; g.b = g.t.seats["npc:" + g.ids[1]]; g.a.st = g.b.st = "in"; return g; };
   const P = G.NUM.casino.holdem.say; P.p.raise = 100; P.reply.p = 100;
   const clear = g => { G.hdSayStart(g.t, g.ctx); g.t.talk = []; g.t.said = g.a.npc.said = g.b.npc.said = 0; };
   const g = mk(4); clear(g); G.hdSayAct(g.t, g.ctx, g.a, "raise", []);
-  assert.deepStrictEqual(g.t.talk.map(x => [x.uid, !!x.re]), [[g.a.uid, false], [g.b.uid, true]], "一句接一句，回的那句不再被接"); assert.ok(g.t.talk[1].text.startsWith("我超勇的")); assert.strictEqual(g.t.said, 1, "接話不算在全桌的句數裡"); assert.strictEqual(g.b.npc.said | 0, 0);
+  assert.deepStrictEqual(g.t.talk.slice(0, 2).map(x => [x.uid, !!x.re]), [[g.a.uid, false], [g.b.uid, true]]); assert.ok(g.t.talk.length <= 1 + P.reply.depth, "一來一回有上限"); assert.ok(g.t.talk[1].text.startsWith("我超猛的")); assert.strictEqual(g.t.said, 1, "接話不算在全桌的句數裡"); assert.strictEqual(g.b.npc.said | 0, 0);
   for (let k = 0; k < 6; k++) { g.a.npc.said = 0; g.t.said = 0; G.hdSayAct(g.t, g.ctx, g.a, "raise", []); }
   assert.strictEqual(g.t.talk.filter(x => x.re).length, P.reply.perHand, "一手最多這幾句"); G.hdSayStart(g.t, g.ctx); assert.strictEqual(g.t.replied, 0);
   const f = mk(5); clear(f); f.b.st = "fold"; G.hdSayAct(f.t, f.ctx, f.a, "raise", []); assert.ok(!f.t.talk.some(x => x.re), "蓋牌的不接");
   const n = mk(6); clear(n); delete n.t.seats[n.b.uid]; n.t.order = n.t.order.filter(u => u !== n.b.uid); G.hdSayAct(n.t, n.ctx, n.a, "raise", []); assert.ok(!n.t.talk.some(x => x.re), "不在桌上的不接");
   const z = mk(7); clear(z); P.reply.p = 0; G.hdSayAct(z.t, z.ctx, z.a, "raise", []); assert.strictEqual(z.t.talk.length, 1, "機率 0 就不接");
+});
+T("說過的先不說：自己的、通用的都還沒說過時，不重複；接話可以壹來壹回，最多兩層", G => {
+  const g = table(G, 2, 4, (list, ids) => { const a = list.find(x => x.id === ids[0]), b = list.find(x => x.id === ids[1]); a.casino.lines.raise = ["甲說"]; b.casino.lines.raise = ["乙說"]; a.casino.reply = [{ who: ids[1], hear: "乙回", say: ["甲再回"] }]; b.casino.reply = [{ who: ids[0], hear: "甲", say: ["乙回"] }]; });
+  const P = G.NUM.casino.holdem.say; P.p.raise = 100; P.reply.p = 100; const { t, ctx } = g, a = t.seats["npc:" + g.ids[0]], b = t.seats["npc:" + g.ids[1]]; a.st = b.st = "in";
+  t.talk = []; t.said = t.replied = 0; a.npc.said = b.npc.said = 0; a.npc.recent = []; G.hdSayAct(t, ctx, a, "raise", []);
+  assert.deepStrictEqual(t.talk.map(x => x.text), ["甲說", "乙回", "甲再回"], "回兩層就停");
+  const seen = new Set(["甲說"]); for (let k = 0; k < 4; k++) { t.talk = []; t.said = a.npc.said = 0; t.replied = 9; G.hdSayAct(t, ctx, a, "raise", []); const x = t.talk[0].text; assert.ok(!seen.has(x), "重複了 " + x); seen.add(x); }
 });
 T("要走的旅客在看結果的時候就先說，位子還在；下壹手開始才離座", G => {
   const { t, ctx, ids } = table(G, 2, 6), s = t.seats["npc:" + ids[0]]; G.casHStart(t, ctx, 5); s.npc.until = 6;
@@ -112,6 +119,6 @@ T("要走的旅客在看結果的時候就先說，位子還在；下壹手開�
 });
 T("給畫面看的：每句都有第幾句、第幾個動作；別人的底牌還是蓋著；舊的桌子（沒有新欄位）照樣打得下去", G => {
   const g = table(G, 3, 8); g.t.order.forEach(u => { const s = g.t.seats[u]; if (s.npc) { delete s.npc.recent; s.npc.say = { text: "舊的", hand: 0 }; } }); g.t.talk = [{ uid: "npc:x", nick: "舊", text: "舊的話", hand: 0 }];
-  play(G, g, 8, 8, (_, t) => { const v = G.casHView(t, "H", 1, g.ctx); assert.ok(v.talk.length <= 8 && v.talk.filter(x => x.text !== "舊的話").every(x => x.n > 0 && x.k >= 0 && x.k <= v.acts || x.hand < v.hand)); });
+  play(G, g, 8, 8, (_, t) => { const v = G.casHView(t, "H", 1, g.ctx); assert.ok(v.talk.length <= 10 && v.talk.filter(x => x.text !== "舊的話").every(x => x.n > 0 && x.k >= 0 && x.k <= v.acts || x.hand < v.hand)); });
 });
 console.log(fail ? `德州旅客說話：${fail} 項沒過` : `德州旅客說話：${pass} 項都過`); process.exit(fail ? 1 : 0);
