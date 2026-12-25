@@ -15,6 +15,6 @@ export async function guestCanvas(id, lamp) {
     arch(); g.fillStyle = PAPER; g.fill();
     g.save(); arch(); g.clip(); g.drawImage(face, 8, 40, 212, 212); g.restore();
     arch(); g.lineJoin = "round"; g.strokeStyle = "#1a0b06"; g.lineWidth = 14; g.stroke(); g.strokeStyle = BRASS; g.lineWidth = 8; g.stroke();
-    if (lamp) { const h = 112, w = lamp.width * h / lamp.height; g.shadowColor = "#ffcf6a"; g.shadowBlur = 16; g.drawImage(lamp, 252 - w, 254 - h, w, h); g.shadowBlur = 0; }
+    if (lamp) { const h = 130, w = lamp.width * h / lamp.height; g.shadowColor = "#ffcf6a"; g.shadowBlur = 16; g.drawImage(lamp, 252 - w, 254 - h, w, h); g.shadowBlur = 0; }
   });
 }
