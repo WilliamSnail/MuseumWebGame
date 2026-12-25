@@ -58,22 +58,23 @@
   :is(.gw-show, .gw-day, .gw-collect) { --least: 150px; } .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gp-name .ex-title { font-size: var(--type-body); letter-spacing: 0; }
 }
 @media (max-width: 899px) { .gp-eye { right: calc(4px - var(--edge)); bottom: 6px; height: 22px; padding: 0 4px; gap: 2px; } .gal .gp-eye .ex-san { margin-left: 2px; font-size: var(--type-tiny); letter-spacing: -.04em; } .gp-eye .ic, .gp-eye svg { width: 15px; height: 15px; } }
-@media (max-width: 359px) { :is(.gw-show, .gw-day) { --least: 80px; --gap: 6px; } } /* 最窄的手機：三幅要排得進同壹排 */
+@media (max-width: 359px) { :is(.gw-show, .gw-day, .gw-collect) { --least: 80px; --gap: 6px; } } /* 最窄的手機：三幅要排得進同壹排 */
 /* 矮的視窗，牌子放在畫的右邊（gallery_hang.js 的 SIDE） */
 .gw-hang.side .gp-cap { flex: none; width: 134px; margin: 0 0 0 8px; } .gw-hang.side .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gw-hang.side .gp-name .ex-title { font-size: var(--type-body); text-wrap: balance; }
 .gw-hang.side .gw-p:has(> .gp-tag:not(:empty)) .gp-cap { transform: translateY(-28px); } .gw-hang.side .gw-price.gp-tag { top: calc(50% + 18px); }
 /* ---------- 我的收藏：吊牌只寫現價（不是鈕）；角落的眼睛是真的鈕，選著的那幅寫「按畫來看」 ---------- */
-.gw-collect .gw-p { grid-template-rows: auto; } .gw-collect .exhibit > .fresh-tag.corner { right: calc(50% - var(--fw, 140px) / 2 - 4px); } .gal .gp-now { justify-content: center; } .gp-now small { font-size: var(--type-small); color: #4A2F14; } .gp-now b { font: 700 var(--type-head)/1 Georgia, var(--serif); }
+.gw-collect .gw-p { grid-template-rows: auto; } .gw-collect .exhibit > .fresh-tag.corner { right: calc(50% - var(--fw, 140px) / 2 - 4px); } .gal .gp-now { justify-content: center; } .gp-now small { font-size: var(--type-small); color: #4A2F14; } .gp-now b { font: 700 var(--type-head)/1 Georgia, var(--serif); white-space: nowrap; }
 .gal .exhibit.on .gp-name { filter: drop-shadow(0 0 2px #FFD36B) drop-shadow(0 0 7px #FFD36B); } .gal .exhibit.on .frame { filter: drop-shadow(0 0 3px #FFD36B) drop-shadow(0 0 12px #FFC44Dcc); }
 .gp-look { display: grid; place-items: end; box-sizing: border-box; min-width: 48px; height: 44px; padding: 0 4px 6px 0; border: 0; background: none; cursor: pointer; z-index: 3; }
 .gp-look > span:not(.ic) { display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 28px; padding: 0 4px; border-radius: 999px; background: linear-gradient(#F7E2A0, #C8963F); box-shadow: 0 0 0 1px #4A2F10, 0 2px 4px #000a; color: #2A1608; font: 700 var(--type-small)/1 var(--serif2); white-space: nowrap; }
 .gp-look.on > span:not(.ic) { padding: 0 6px 0 10px; } .gp-look :is(.ic, svg) { width: 20px; height: 20px; } .gp-look:hover > span:not(.ic), .gk-big:hover .gp-look > span:not(.ic) { background: #A32A3B; color: #FFEEC4; }
 .gp-look:focus-visible { outline: 0; } .gp-look:focus-visible > span:not(.ic) { outline: 3px solid #FFE39A; outline-offset: 2px; }
-.gw-collect .gp-look { position: absolute; top: calc(var(--fh, 160px) - var(--edge) - 44px); right: calc(50% - var(--fw, 140px) / 2 + var(--edge) - 4px); }
-@media (max-width: 899px) { .gp-look > span:not(.ic) { height: 24px; } .gp-look.on > span:not(.ic) { padding: 0 4px 0 6px; gap: 2px; font-size: var(--type-tiny); } .gp-look :is(.ic, svg) { width: 16px; height: 16px; } .gw-collect .gp-look { right: calc(50% - var(--fw, 140px) / 2 + var(--edge) - 6px); } }
-.gw-hang.side .gp-look { right: calc(100% - var(--fw, 140px) + var(--edge) - 4px); } .gw-hang.side .exhibit > .fresh-tag.corner { right: calc(100% - var(--fw, 140px) - 4px); } .gw-hang.side .exhibit > .gp-tag { position: absolute; right: 0; width: 134px; margin: 0; } .gw-hang.side .exhibit:has(> .gp-tag) .gp-cap { transform: translateY(-28px); }
+.gp-look.on { pointer-events: none; } .gw-collect .gp-look { position: absolute; top: calc(var(--fh, 160px) - var(--edge) - 44px); right: calc(50% - var(--fw, 140px) / 2); padding-right: var(--edge); } /* 靠著畫框外緣，寬 48：伸到畫的正中間，手機要選畫會按到眼睛（點擊檢查抓到的） */
+@media (max-width: 899px) { .gp-look > span:not(.ic) { height: 24px; } .gp-look.on > span:not(.ic) { padding: 0 4px 0 6px; gap: 2px; font-size: var(--type-tiny); } .gp-look :is(.ic, svg) { width: 16px; height: 16px; } .gw-collect .gp-look { min-width: 44px; } }
+.gw-hang.side .gp-look { right: calc(100% - var(--fw, 140px)); } .gw-hang.side .exhibit > .fresh-tag.corner { right: calc(100% - var(--fw, 140px) - 4px); } .gw-hang.side .exhibit > .gp-tag { position: absolute; right: 0; width: 134px; margin: 0; } .gw-hang.side .exhibit:has(> .gp-tag) .gp-cap { transform: translateY(-28px); }
 /* ---------- 館藏名冊：列的右邊和小卡都掛同壹種吊牌 ---------- */
 .gal .gk-row .gw-price.gp-tag { width: 112px; height: 48px; } .gk-card .gw-price.gp-tag { width: 100%; max-width: 280px; margin: 16px auto 0; }
 .gk-card .gp-b { font-family: inherit; } .gk-big { position: relative; padding: 0; border: 0; background: none; cursor: pointer; } .gk-big > i { display: grid; } .gk-big .gp-look { position: absolute; right: 2px; bottom: 2px; }
 .gk-big:hover > i { filter: brightness(1.08); } .gk-big:focus-visible { outline: 3px solid #8E2A24; outline-offset: 3px; }
 @media (min-width: 900px) { .gk-card .gw-price.gp-tag { margin-left: 0; } }
+@media (max-width: 359px) { .gp-now b { font-size: var(--type-body); } }

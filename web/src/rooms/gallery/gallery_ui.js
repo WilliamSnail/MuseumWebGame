@@ -103,7 +103,7 @@ function board(cur, W, S, show) {
 }
 
 // ---------- 我的收藏：買的畫掛在自己的牆上，點壹幅，下面出現經過誰、拿去拍、賣回；再按壹次那幅，或按角落的眼睛，就看畫 ----------
-// 選著的那幅，角落的鈕寫「按畫來看」，不然沒人知道要按第二次
+// 選著的那幅，角落寫「按畫來看」，不然沒人知道要按第二次
 function minePiece(x, on, isNew, D) {
   const see = () => ART_HOOKS.view && ART_HOOKS.view(x.id), name = x.title || x.id, pic = "w:" + x.id;
   const take = () => { if (on) { see(); return; } UI.params.pick = x.id; D.redraw(); const e = [...document.querySelectorAll(".gw-collect [data-pic]")].find(k => k.dataset.pic === pic); if (e) e.focus({ preventScroll: true }); }; // 牆會整面重畫：鍵盤要停在同壹幅，再按壹次才看得到畫
@@ -111,7 +111,7 @@ function minePiece(x, on, isNew, D) {
     label: [name, x.tierName, x.lock ? "拍賣中" : `現價 ${x.now}`, on ? "選著，再按壹次看畫" : "按了選這幅"].join("，"),
     tag: h("span", { class: "gw-price gp-tag" }, h("span", { class: "gp-b gp-now" }, h("i", { class: "gp-str", "aria-hidden": "true" }), x.lock ? null : h("small", null, "現價"), h("b", null, x.lock ? "拍賣中" : x.now))) });
   el.classList.toggle("on", on);
-  return { el: newsMark(el, isNew), foot: h("button", { type: "button", class: "gp-look" + (on ? " on" : ""), "aria-label": `看畫：${name}`, title: "看畫", onClick: see }, h("span", null, on ? "按畫來看" : null, icon("eye"))) };
+  return { el: newsMark(el, isNew), foot: on ? h("span", { class: "gp-look on", "aria-hidden": "true" }, h("span", null, "按畫來看", icon("eye"))) : h("button", { type: "button", class: "gp-look", "aria-label": `看畫：${name}`, title: "看畫", onClick: see }, h("span", null, icon("eye"))) }; // 選著的只是標示，按到它就是按畫
 }
 const MINE_AT = { top: 0 }; // 掛很多幅時牆捲到哪
 function collectWall() {
