@@ -346,6 +346,18 @@ T("「不低於賣回」的底價：扣手續費後不少於賣回，再低壹�
   for (const back of [1, 999, 406800, 361600, 9999999]) { const r = G.casAucBackReserve(back, 0, 1e12); assert.ok(net(r) >= back && r % unit === 0, back + " " + r); assert.ok(net(r - unit) < back, "不是最低 " + back); }
   assert.strictEqual(G.casAucBackReserve(100, 5000, 9000), 5000); assert.strictEqual(G.casAucBackReserve(1e9, 5000, 9000), 9000);
 });
+T("收標的現價跟上架用同一個價：同一天兩幅，記到的溢價剛好停在上限", G => {
+  const W = world(G), C = G.NUM.auction, W2 = WORK + "-2"; withPainting(W, "u1", 3);
+  W.saves.u1.art.own[W2] = { ...W.saves.u1.art.own[WORK] };
+  const real = G.casArtPrice(W.saves.u1.art.own[WORK], WORK, DAY, W.house);
+  G.casArtHouse(W.house); W.house.art.freeze = { from: DAY, until: "2026-12-31", cache: { [WORK]: Math.round(real * 1.5), [W2]: Math.round(real * 1.5) } };
+  [[WORK, "u2"], [W2, "u3"]].forEach(([id, u]) => {
+    const r = G.casAucList(W.doc, W.wallets.u1, W.saves.u1, "u1", W.house, id, G.casAucRange(W.saves.u1.art.own[id], id, DAY, W.house).lo, DAY, T0); assert.ok(r.ok, r.reason);
+    const x = W.doc.open.find(y => y.id === r.id), b = G.casAucBid(W.doc, W.wallets[u], W.saves[u], u, r.id, x.ceil, DAY, T0 + 1000, { pub: true, house: W.house }); assert.ok(b.ok, b.reason);
+  });
+  for (const id of W.doc.open.map(x => x.id)) assert.ok(G.casAucSettle(W.doc, id, { house: W.house, wallets: W.wallets, saves: W.saves, day: "2026-11-19", nowMs: T0 + 4 * 86400000 }).sold);
+  assert.strictEqual(W.saves.u1.art.prem["2026-11-19"], C.premiumDay);
+});
 T("上架的現價跟賣回館方用同一個價", G => {
   const W = world(G); withPainting(W);
   assert.strictEqual(cur(W).cur, G.casArtSellBase(W.saves.u1.art.own[WORK], WORK, DAY, W.house));

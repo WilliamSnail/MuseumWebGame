@@ -363,7 +363,7 @@ function auSettlePub(doc, a, ctx) {
     const u = a.top.u, WA = casArtFix(saves[u]);
     let prem = 0, fee = 0;
     if (a.kind === "player") { // 賣家每天靠拍賣收的溢價有上限；超過就照上限算（得標的人少付），低過底價就不賣
-      const cur = casArtPrice(sellerA.own[a.work], a.work, day, house), room = Math.max(0, C.premiumDay - auPremToday(sellerA, day));
+      const cur = casArtSellBase(sellerA.own[a.work], a.work, day, house), room = Math.max(0, C.premiumDay - auPremToday(sellerA, day));
       price = Math.min(price, cur + room); prem = Math.max(0, price - cur);
     }
     const fit = price >= a.reserve && !auHas(WA.own, a.work) && Object.keys(WA.own).length < NUM.art.holdMax && tw.chips >= price; // 同時領先好幾場：架子滿了的這場流標
@@ -516,7 +516,7 @@ export function casAucSettle(doc, id, ctx) {
   const keep = a.kind === "player" ? auSellerOk(a, sellerA, ctx) : true; // 賣家的畫不見了、名冊上不是他的：流標
   let sold = null;
   // NPC 買家：出價比最高的玩家高才得標（同價玩家先），得標的 NPC 付的是已知世界的錢
-  const refPx = a.kind === "player" ? (sellerA && auHas(sellerA.own, a.work) ? casArtPrice(sellerA.own[a.work], a.work, day, house) : 0) : a.reserve;
+  const refPx = a.kind === "player" ? (sellerA && auHas(sellerA.own, a.work) ? casArtSellBase(sellerA.own[a.work], a.work, day, house) : 0) : a.reserve;
   const nb = keep && !auNpcHas(a, ctx.book) ? casAucNpcBid(a, refPx, house, ctx) : null;
   if (nb && (!ranks.length || nb.amt > ranks[0].amt)) {
     const price = Math.max(a.reserve, ranks.length ? ranks[0].amt : a.reserve), name = nb.npc.name;
@@ -536,7 +536,7 @@ export function casAucSettle(doc, id, ctx) {
     const top = ranks[0], second = Math.max(ranks.length > 1 ? ranks[1].amt : a.reserve, nb ? nb.amt : 0); // NPC 沒贏也會把價格抬到他的出價
     let price = Math.max(a.reserve, Math.min(top.amt, second)), prem = 0;
     if (a.kind === "player") { // 賣家每天靠拍賣收的溢價有上限；超過就照上限算，低過底價就不賣
-      const cur = casArtPrice(sellerA.own[a.work], a.work, day, house), room = Math.max(0, C.premiumDay - auPremToday(sellerA, day));
+      const cur = casArtSellBase(sellerA.own[a.work], a.work, day, house), room = Math.max(0, C.premiumDay - auPremToday(sellerA, day));
       price = Math.min(price, cur + room); prem = Math.max(0, price - cur);
     }
     if (price >= a.reserve) {
