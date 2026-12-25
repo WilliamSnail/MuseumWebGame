@@ -68,8 +68,13 @@ function chimeCheck() {
   chimeLast = now;
   if (!due || document.hidden) return;
   const n = chimeCount(taipeiHour(now));
-  sndFile("clock-tick", CHIME.tickVol);
-  for (let i = 0; i < n; i++) setTimeout(() => sndFile("clock-strike", CHIME.strikeVol), CHIME.strikeAfterMs + i * CHIME.strikeGapMs); // 不放進 UI.timers：換畫面不能打斷鐘聲
+  if (!FX.sound.load) return;
+  // 兩個檔都到手才開始；每一下用 delay 一次排好（不走計時器：換畫面不會打斷，分頁被放慢也不會幾下一起響）
+  FX.sound.load([CHIME.tick, CHIME.strike]).then(ok => {
+    if (!ok || document.hidden) return;
+    sndFile(CHIME.tick, CHIME.tickVol);
+    for (let i = 0; i < n; i++) sndFile(CHIME.strike, CHIME.strikeVol, { delay: (CHIME.strikeAfterMs + i * CHIME.strikeGapMs) / 1000 });
+  });
 }
 export function startChime() { if (chimeLast != null) return; chimeLast = Date.now(); setInterval(chimeCheck, CHIME.checkMs); }
 // 短慶祝（11-16 翊文：拍賣成交、地下打贏）：壹層不擋操作的粒子。gold ＝金粉紙屑從上面落下＋四邊金光閃壹下（拍賣）；calm ＝柔光點從中間升起散開（打贏，安撫的調性，沒有刀劍和血）。

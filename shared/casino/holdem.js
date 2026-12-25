@@ -22,6 +22,7 @@ import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasHoldemStyle, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
+import { npcCardBand } from "../npc/card.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
@@ -398,10 +399,10 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
 
 // ---------- 邀請旅客 NPC（沿用 21 點 npcCas 的規則，決定 0080、0150 補充二） ----------
 // 現在邀得動誰：[{ id, name }]（在館裡、不在賭場、今天還有額度）。uid 有給：他剛拒絕過這位館友、30 分鐘還沒到的不列出來
-export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這桌的、拿不出 2 個大盲的濾掉
-  const poor = x => { const n = t && (ctx.npcList || []).find(p => p && p.id === x.id); return !!n && npcCasSpare(ctx.house, n) < 2 * hdBlinds(t).bb; };
+export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這桌的、今天坐不起這桌的（存款或今天的額度不到 2 個大盲）濾掉
+  const poor = x => { const n = t && (ctx.npcList || []).find(p => p && p.id === x.id); return !!n && hdNpcBuy(ctx, n, hdBlinds(t).bb, casHSeats(t).filter(hdIsNpc).length + 1) < 2 * hdBlinds(t).bb; };
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
-  return l.filter(x => !(t && t.seats["npc:" + x.id]) && !poor(x) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0));
+  return l.filter(x => !(t && t.seats["npc:" + x.id]) && !poor(x) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)).map(x => ({ ...x, w: npcCardBand(ctx.house, x.id) }));
 }
 // 館友 uid 邀 npcId 坐下。回傳 { ok: false, reason }（邀不了，什麼都沒改）或 { ok: true, accepted, name, line, until?, brought? }（沒答應 line 是他的拒絕台詞，同壹位 30 分鐘內不能再邀）
 export function casHNpcInvite(t, ctx, uid, npcId, now) {
