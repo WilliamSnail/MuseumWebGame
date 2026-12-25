@@ -86,6 +86,7 @@ export const CAS_FUND = {
   leadSubCash: "有人申購你的基金 {n} 籌碼，沒有買股票，留在現金。",
   leadRed: "有人贖回你的基金，系統照比例賣了持股。",
   leadTag: "（最近買賣標「系統」）",
+  npcPerf: "旅客付給你這週的績效費 {n}（用基金單位付）。",
   subDone: "{name} 申購成交：{n} 籌碼，淨值 {nav}，進出費 {fee}，拿到 {units} 單位。",
   subBack: "{name} 的申購退回 {n} 籌碼：{why}。",
   subBackOff: "這檔基金暫停了",

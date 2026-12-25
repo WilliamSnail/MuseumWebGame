@@ -17,7 +17,7 @@ import { stNm } from "./bank_emo.js";
 import { putHall } from "./bank_hall.js";
 import { sayLine } from "./bank_fund_say.js";
 import { fundShort, holdsOf, pendNote, pendOf, profileBox, warnBox, fundWorth } from "./bank_fundinfo.js";
-import { todayStr } from "../../../../shared/core/logic_base.js";
+import { taipeiDay, todayStr } from "../../../../shared/core/logic_base.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const NAMES = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s]));
@@ -105,7 +105,7 @@ export async function send(data, market) {
   } catch (e) { note((e && e.message) || "連不上銀行", "bad"); }
   finally { C.busy = false; }
   if (ok) C.holdersAt = 0; // 撥錢、拿回以後名單要重算
-  if (ok && ["sub", "red", "cancel", "setStop", "lvOpen", "lvClose", "lvCancel", "follow", "add", "stop", "leadSet", "redeem", "redeemCancel"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 持有人數、列表要重拿
+  if (ok && ["sub", "red", "cancel", "setStop", "lvOpen", "lvClose", "lvCancel", "follow", "add", "stop", "leadSet", "npcSet", "redeem", "redeemCancel"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 持有人數、列表要重拿
   return ok;
 }
 const SFX = { mfSub: "put", mfRed: "take", leadPut: "put", sub: "put", follow: "put", add: "put", leadTake: "take", red: "take", redeem: "take" }; // 錢放進去、拿回來的聲音跟存款壹樣
@@ -117,8 +117,8 @@ export const bars = rows => h("ul", { class: "bank-cp-bars" }, rows.map(([name, 
 // 基金的比例：現股照占比，再加現金
 export const mix = x => x.spot.map(s => [nameOf(s.id), s.f]).concat(x.cash > 0.0005 ? [["現金", x.cash]] : []);
 // 開關：兩邊（銀行、館友證）長一樣
-export const switchBtn = (on, onClick, off) => h("button", { type: "button", role: "switch", "aria-checked": String(!!on), class: "bank-cp-switch" + (on ? " on" : ""), disabled: off ? true : null, onClick },
-  h("i", { "aria-hidden": "true" }, h("u")), h("span", null, h("b", null, "開放申購"), h("small", null, on ? "開著" : "關著")));
+export const switchBtn = (on, onClick, off, label = "開放申購") => h("button", { type: "button", role: "switch", "aria-checked": String(!!on), class: "bank-cp-switch" + (on ? " on" : ""), disabled: off ? true : null, onClick },
+  h("i", { "aria-hidden": "true" }, h("u")), h("span", null, h("b", null, label), h("small", null, on ? "開著" : "關著")));
 const badge = n => h("span", { class: "bank-cp-badge" }, `開放申購・${fmt(n)} 人持有`);
 
 // 小視窗：幾行說明＋一顆確認
@@ -133,9 +133,19 @@ export function askFund(title, sub, lines, okText, onOk) {
 // 關掉基金：銀行和館友證用同一個確認
 export function toggleLead(on) {
   if (on) { send({ op: "leadSet", on: true }); return; }
-  const n = box().r.myFollowers || 0;
-  askFund("關掉「開放申購」", n ? `持有你基金的 ${n} 人會自動排贖回。` : "現在沒有人持有你的基金。",
-    [["不收新申購", "馬上生效"], ["持有人", n ? `自動排贖回，開盤成交（${n} 人）` : "沒有"], ["績效費", n ? "贖回時壹起結" : "沒有要結的"], ["你的基金帳戶", "錢和股票都還在"]], "確認關掉", () => send({ op: "leadSet", on: false }));
+  const R = box().r, n = R.myFollowers || 0, m = (R.copy && R.copy.lead && R.copy.lead.npcN) || 0;
+  askFund("關掉「開放申購」", n || m ? `持有你基金的${n ? ` ${n} 人` : ""}${n && m ? "和" : ""}${m ? ` ${m} 位旅客` : ""}會自動排贖回。` : "現在沒有人持有你的基金。",
+    [["不收新申購", "馬上生效"], ["持有人", n || m ? `自動排贖回，開盤成交（${[n ? `${n} 人` : "", m ? `旅客 ${m} 位` : ""].filter(Boolean).join("、")}）` : "沒有"], ["績效費", n || m ? "贖回時壹起結" : "沒有要結的"], m ? ["旅客", `${NUM.casino.copy.npcFund.offDays} 天內不會再來`] : null, ["你的基金帳戶", "錢和股票都還在"]], "確認關掉", () => send({ op: "leadSet", on: false }));
+}
+// 收不收旅客的錢（決定 0250）：預設收
+export function npcSwitch(L) {
+  const on = L.npcOk !== false, days = NUM.casino.copy.npcFund.offDays;
+  const flip = () => (on ? askFund("不收旅客的錢", L.npcN ? `手上有你基金的 ${L.npcN} 位旅客會全部贖回。` : "現在沒有旅客持有你的基金。", [["旅客的贖回", "開盤成交，不收進出費"], ["之後要再收", `${days} 天後旅客才會再來`]], "確認關掉", () => send({ op: "npcSet", on: false })) : send({ op: "npcSet", on: true }));
+  // 哪天起旅客才會來：還沒到開始日，或關掉（停止帶單）不到幾天又打開
+  const start = NUM.casino.copy.npcFund.from, from = [start, L.npcFrom].filter(d => d > taipeiDay(Date.now())).sort().pop();
+  const md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  const text = !on ? "旅客不能申購。" : !from ? "旅客也能申購。" : from >= "9000" ? "旅客暫時不能申購。" : from === start ? `${md(from)} 起旅客才能申購。` : `${md(from)} 起旅客才再來。`;
+  return h("div", { class: "bank-fg-sw" }, switchBtn(on, flip, false, "收旅客的錢"), h("small", null, text));
 }
 // 輸入金額的小視窗（撥進、拿回）
 export function amountPop(kit, title, sub, max, verb, then, quick) {

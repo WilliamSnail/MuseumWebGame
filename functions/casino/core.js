@@ -50,6 +50,7 @@ import { casEconCardView, casEconCards, casEconMore, casEconRes, casEconStart, c
 import { casBondBuy, casBondRedeem, casBondSettle, casBondTakeNotes, casBondView } from "../shared/bank/bond.js";
 import { casLevClose, casLevCreditAdd, casLevOpen, casLevPidNo, casLevSet, casLevSweep, casLevTakeNotes, casStockLevView, casTradeView } from "../shared/stock/lev.js";
 import { casNpcHoldStep } from "../shared/stock/npc_hold.js";
+import { casNpcFundRun, casNpcFundStep } from "../shared/casino/npc_fund.js";
 import { casStkPack, casStkUnpack } from "../shared/stock/pack.js";
 import { casArtSecret } from "../shared/casino/art.js";
 import { npcCounters, npcPublic } from "../shared/npc/core.js";
@@ -179,6 +180,7 @@ export async function playCore(me, email, opts, fn) {
       casEconRun(house, day, ECON_EVENTS); // 劇情經濟事件（館債簽收窗口、畫價凍結、莊家提早還貸款；冪等，shared/world/econ_events.js）
       casNpcLive(house, day, t, sec, NPC_LIST, npcCounters(house.npcc)); casCfMark(w, "visit", day, t); // NPC 今天到了的那幾站：付門票、店裡花錢、展廳評價（惰性結算，冪等，shared/npc/spend.js）
       for (const o of casNpcHoldStep(house, NPC_LIST, day, t, sec)) if (o.err) console.warn("npcStock 跳過", o.npc, o.err); // 有名字的旅客用自己的存款買賣館內股（決定 0249；壹人壹天看壹次，shared/stock/npc_hold.js）
+      for (const o of casNpcFundStep(house, NPC_LIST, day, t, sec)) if (o.err) console.warn("npcFund 跳過", o.npc, o.err); // 旅客用存款買賣基金（決定 0250，shared/casino/npc_fund.js）
       casInvestRun(house, casStockHouseFix(house), day, sec, house.econ && house.econ.b); // 館方投資海外（規劃 2.8f）：換日後第壹次、用今天的價；同壹天只跑壹次
       casStockSetReal(house, tw, us, day, Object.assign({}, TW_SYMBOLS, US_SYMBOLS), Object.assign({}, TW_NAMES, US_NAMES)); // 畫面要的真實代號、已經算進遊戲價的真實價（代號只在伺服器）
       casStockSetDiv(house, divDoc); // 除息、配股事件放進莊家（錢包領息在下面的 PegSync）
@@ -214,6 +216,7 @@ export async function playCore(me, email, opts, fn) {
       if (took) for (const m of took.mails) tx.set(db().doc(`mail/${me.uid}/items/${m.id}`), Object.assign({}, m.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (gift) for (const g of gift.list) tx.set(db().doc(`mail/${me.uid}/items/${g.id}`), Object.assign({}, g.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       for (const d of Object.keys(rvDocs)) tx.set(db().doc("npcReviews/" + d), casReviewsMerge(rvDocs[d], newRv.filter(x => x.day === d), d));
+      if (ctx.w.cp && ctx.w.cp.lead) casNpcFundRun(ctx.w, me.uid, ctx.house, day, ctx.t); // 旅客排的申購、贖回在經理人的錢包被碰到時成交
       if (ctx.w.cp && ctx.w.cp.lead) { casCopyLeadMark(ctx.w, ctx.house, day); casFundNavMark(ctx.w, ctx.house, day, ctx.t); tx.set(db().doc(`copyLeads/${me.uid}`), casCopySnap(ctx.w, ctx.house, me.nick, day)); } // 帶單者的公開快照（跟單排程讀這份，決定 0169）
       { // 有留倉單、或外資帳戶有東西在等行情（決定 0177）的錢包登記在 levHolds（決定 0172）：玩家不上線時，copyTick 每 syncMin 分鐘幫他掃壹次（每分鐘價只留壹兩天，不能等他回來才看強平）
         const holdNow = casHoldNow(ctx.w); // 哪些算：shared/stock/fxa_keep.js
@@ -222,6 +225,7 @@ export async function playCore(me, email, opts, fn) {
       for (const [p, o] of ctx.extraDocs) tx.set(db().doc(p), o);
       for (const a of opts.also || []) if (ctx.others[a.uid] && ctx.othersDirty[a.uid]) { // 基金的帶單者錢包：改了就寫回、換新公開快照（淨值、單位數都變了）
         const ow = ctx.others[a.uid];
+        if (ow.cp && ow.cp.lead) casNpcFundRun(ow, a.uid, ctx.house, day, ctx.t); // 館友的贖回先在上面成交過了，旅客排在後面
         if (ow.cp && ow.cp.lead) { casCopyLeadMark(ow, ctx.house, day); casFundNavMark(ow, ctx.house, day, ctx.t); }
         put(tx, walletRef(a.uid), ow);
         if (ow.cp && ow.cp.lead) { tx.set(db().doc(`copyLeads/${a.uid}`), casCopySnap(ow, ctx.house, a.nick || "", day)); }
