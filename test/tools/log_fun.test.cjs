@@ -27,13 +27,13 @@ T("舊日誌、修正、文件、只改 tools 不擋", () => {
 });
 T("doc:new 的 fun 欄會變成那一行，而且過得了檢查", () => {
   const { logText } = require("../../tools/content/new_doc.cjs");
-  const t = logText({ topic: "x", type: "新功能", scope: ["shared/a.js"], fun: "審查 6 分" }, "2026-12-19 10:00:00", "2026.12.19-1");
+  const t = logText({ topic: "x", type: "新功能", test: "快檢查", scope: ["shared/a.js"], fun: "審查 6 分" }, "2026-12-19 10:00:00", "2026.12.19-1");
   assert.ok(/^- 好不好玩：審查 6 分$/m.test(t));
   const f = path.join(ydir, "12-19_翊文_文.md"); fs.writeFileSync(f, t);
   assert.strictEqual(L.check(f).length, 0, L.check(f).join("\n"));
 });
 T("doc:new 的原因：why 不加引號，said 才加；舊的 reason 要擋、舊的習慣要提醒", () => {
-  const { logText, decisionText, whyHint } = require("../../tools/content/new_doc.cjs"), mk = o => logText(Object.assign({ topic: "x", type: "文件" }, o), "2026-12-24 10:00:00", "1");
+  const { logText, decisionText, whyHint } = require("../../tools/content/new_doc.cjs"), mk = o => logText(Object.assign({ topic: "x", type: "文件", test: "快檢查" }, o), "2026-12-24 10:00:00", "1");
   assert.ok(mk({ why: ["自己的話", "第二段"] }).includes("## 為什麼要改\n\n自己的話\n\n第二段\n\n## 改了什麼"), "why 不能自動加引號");
   assert.ok(mk({ why: "自己的話", said: "原話" }).includes("## 為什麼要改\n\n自己的話\n\n> 「原話」\n\n## 改了什麼"), "said 才加引號");
   assert.throws(() => mk({ why: ["原話"], reason: ["自己的話"] }), /reason 這格沒有了：原因寫 why.*said/);
