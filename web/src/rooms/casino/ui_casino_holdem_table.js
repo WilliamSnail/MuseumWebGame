@@ -189,7 +189,7 @@ function setupArea(st, b, chips, act) {
 }
 function setupRail(st, b, chips, act) {
   const w = st.view && st.view.wait; // 滿桌，在等旅客讓位（決定 0246）
-  if (w) return [h("p", { class: "cas-count" }, yieldWaitText(w)), keys("1fr", key("不等了", "", act.unwait, st.busy, "hd-no hd-one"))];
+  if (w) { const off = keys("1fr", key("不等了", "", act.unwait, st.busy, "hd-no hd-one")); off.classList.add("yield-off"); return [h("p", { class: "cas-count" }, yieldWaitText(w)), off]; }
   if (!b.ok) return [h("p", { class: "cas-count" }, "籌碼不夠"), tip(`最少要帶 ${casNum(b.min)}，你有 ${casNum(chips || 0)}。先去賺壹點，或到銀行借。`, true), keys("1fr", key("回賭場", "", act.back, st.busy, "hd-one"))];
   let pill;
   if (st.typing) {

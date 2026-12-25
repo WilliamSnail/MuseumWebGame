@@ -24,6 +24,7 @@
 /* 牌：多了就疊起來，不換行 */
 .seats-cards { --hand: calc(var(--sw) - 34px); flex: none; max-width: 100%; }
 .at-top .seats-cards, .at-me .seats-cards { --hand: calc(var(--w) * 3); }
+.seats .seats-seat.at-me:not(.me) .seats-cards { --hand: calc(var(--w) * 2); } /* 還沒坐下（在等位子）：下面畫的是別人，牌不放大 */
 .seats .cas-hand { display: flex; flex-wrap: nowrap; justify-content: center; gap: 0; min-height: 0; height: calc(var(--w) * 1.4); }
 .seats .cas-card, .seats .blackjack-slots span { flex: none; width: var(--w); height: calc(var(--w) * 1.4); border-radius: 6px; }
 .seats .cas-card + .cas-card, .seats .blackjack-slots span + span { margin-left: min(4px, calc((var(--hand) - var(--n) * var(--w)) / (var(--n) - 1))); }
