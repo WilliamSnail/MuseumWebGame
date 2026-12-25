@@ -14,8 +14,8 @@ export function casLeadCounts(links) {
   for (const x of links) for (const uid of new Set(Object.keys(x.leads || {}).concat(x.held || []))) n[uid] = (n[uid] || 0) + 1;
   return n;
 }
-// lw：經理人的錢包；uid：經理人；list：[{ nick, w 持有人的錢包, kind }]
-export function casFundHolders(lw, uid, list, house) {
+// lw：經理人的錢包；uid：經理人；list：[{ nick, w 持有人的錢包, kind }]；npcNames：{ 旅客 id: 名字 }（旅客的單位記在帶單帳戶 L.npc，決定 0250）
+export function casFundHolders(lw, uid, list, house, npcNames = {}) {
   const L = casCopyFix(lw).lead;
   if (!L) return { rows: [], lv: [], other: 0, own: 0, total: 0 };
   const nav = casCopyNav(L, house), total = casCopyEquity(L, house), lvPx = casCopyLvPx(L, house), rows = [], bets = [];
@@ -29,6 +29,12 @@ export function casFundHolders(lw, uid, list, house) {
     const value = Math.floor(n * nav);
     units += n; sum += value;
     rows.push(Object.assign({ value, share: L.units > 0 ? n / L.units : 0, since: u.since }, who));
+  }
+  for (const [id, x] of Object.entries(L.npc || {})) {
+    if (!(x.units > EPS)) continue;
+    const value = Math.floor(x.units * nav);
+    units += x.units; sum += value;
+    rows.push({ value, share: L.units > 0 ? x.units / L.units : 0, since: x.since || null, nick: npcNames[id] || "旅客", kind: "npc" });
   }
   rows.sort((a, b) => b.value - a.value); bets.sort((a, b) => b.value - a.value);
   const rest = (L.ext || 0) - units, other = rest > EPS ? Math.floor(rest * nav) : 0; // 名單上找不到的單位（link 還沒寫到）：另外一行，不算進你自己
