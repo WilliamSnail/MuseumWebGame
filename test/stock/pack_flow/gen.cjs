@@ -31,4 +31,5 @@ export async function step({ w, hs, day, t, tw, us, fxDoc, divDoc, sec, hydrate,
   return { house, w };
 }
 `);
+  return pathToFileURL(dir).href + "/";
 };

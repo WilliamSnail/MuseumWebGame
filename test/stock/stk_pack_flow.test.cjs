@@ -6,7 +6,7 @@ const gen = require("./pack_flow/gen.cjs");
   const step = path.join(os.tmpdir(), `pepe_pack_step_${process.pid}.mjs`);
   let pass = 0, fail = 0;
   try {
-    gen(step);
+    process.env.PACK_SHARED = gen(step);
     process.env.PACK_STEP = pathToFileURL(step).href;
     const { SC, setup, runScenario } = await import(pathToFileURL(path.join(__dirname, "pack_flow", "scenarios.mjs")).href);
     const base = await setup("fat");

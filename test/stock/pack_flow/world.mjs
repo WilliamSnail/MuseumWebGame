@@ -1,5 +1,5 @@
 // 假行情、假世界、「碰壹次錢包」。胖的（fat）照原樣存莊家，打包的（pack）存之前打包、讀進來解開。
-const im = f => import(new URL("../../../functions/shared/" + f, import.meta.url).href);
+const im = f => import(process.env.PACK_SHARED + f);
 const { step } = await import(process.env.PACK_STEP);
 export const { NUM } = await im("core/config.js");
 const tw_ = await im("stock/tw.js"), out = await im("stock/out.js"), lev = await im("stock/lev.js"), logic = await im("core/logic.js");
