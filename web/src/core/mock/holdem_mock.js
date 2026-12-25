@@ -1,6 +1,7 @@
 // 德州的假牌局（11-22；12-23 換立體桌時搬來這裡、補到每個樣子都有）：網址 ?mock&holdem=…#casino:德州
 //   說明的字要壹個個看（12-25）：raised 有人加注，bb 我是大盲可以過牌、check 沒人下注、callall 跟注要用光、folded 我蓋牌了、allin 我全下了、short 籌碼不夠下壹手、lose 輸了（邊池超過我放的、金額很長）、win 大家都蓋牌、zero 我沒放籌碼就蓋牌（贏的人名字很長）、nosend 按了送不出去（加 &stuck=1：存檔也卡住，動作還是要送得到伺服器）、six 六個人攤牌（每個位子的牌型都看得到）
 //   旅客來問「可以坐嗎？」（決定 0241）：ask 攤牌以後、另外三位在桌上，ask5 坐了五個人，askwait 只有我在等人，askplay 打到壹半輪到我（小卡掛著的時候下壹手開始了）。來問的是阿茶
+//   yield 坐滿了、我在等旅客讓位（按「不等了」就取消）
 //   open 還沒開桌（選盲注）、wait 開好桌等人、join 被邀請來坐、play 輪到我（超時過 1 次）、full 六個人坐滿輪到我（阿茶是畫好頭像的旅客、小雨是還沒畫的）、other 輪到別人、over 攤牌（有邊池、兩位贏家）
 // 形狀照 shared/casino/holdem.js 的 casHView（手寫的，不是錄的）。每次叫 tick 都把倒數重設，畫面停著不會跳走
 import { NUM } from "../../../../shared/core/config.js";
@@ -66,7 +67,15 @@ function withTalk(v, all) {
   return Object.assign(v, { acts: 5, at: v.hand + ".5", talk: who.map((s, i) => ({ n: from + i + 1, uid: s.uid, nick: s.nick, text: all ? SAY[i % SAY.length] : s.say, hand: v.hand, k: 5 })) });
 }
 // 還沒開桌：按「坐下開桌」就變成等人
+let waited = false; // 按過「不等了」
+function yieldView(me) {
+  const v = holdemMockView("full", me), mine = v.seats.find(s => s.me);
+  v.seats = v.seats.filter(s => !s.me).concat(Object.assign({}, v.seats[0], { uid: "u-bo", nick: "阿寶", btn: false }));
+  delete v.legal;
+  return Object.assign(v, { rev: waited ? 3 : 2, sitting: false, toAct: v.seats[0].uid, pot: v.pot - mine.put, wait: waited ? null : { name: "阿茶", until: v.now + 300000 }, canSit: waited });
+}
 export function holdemAnswer(mode, d, me) {
+  if (mode === "yield" && ["open", "buyin", "tick", "unwait"].includes(d.act)) { if (d.act === "unwait") waited = true; return { ok: true, pid: "mock-pid", view: yieldView(me) }; }
   try { if (mode === "first") localStorage.removeItem("pm-cas-hd-how"); else localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { /* 測試裡沒有 localStorage */ } if (mode === "first") mode = "wait"; // first：這台機器第壹次坐下，「怎麼玩」會自己打開；其他樣子當作看過了
   if (d.act === "act" && mode === "nosend") throw new Error("（假的）網路斷了");
   if (/^npcAsk/.test(d.act)) return Object.assign(tableMockAsk(d), { view: askView(mode, me) });

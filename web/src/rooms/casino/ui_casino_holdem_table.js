@@ -18,6 +18,7 @@ import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { isSplit } from "./holdem_show.js";
+import { waitText } from "./ui_seat_ask.js";
 
 const C = () => NUM.casino.holdem;
 export const narrow = () => window.innerWidth <= 760; // 手機：位子小，狀態寫進名牌那壹行
@@ -182,6 +183,8 @@ function setupArea(st, b, chips, act) {
   return [...seats, own, ask, h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
 }
 function setupRail(st, b, chips, act) {
+  const w = st.view && st.view.wait; // 滿桌，在等旅客讓位（決定 0246）
+  if (w) return [h("p", { class: "cas-count" }, waitText(w)), keys("1fr", key("不等了", "", act.unwait, st.busy, "hd-no hd-one"))];
   if (!b.ok) return [h("p", { class: "cas-count" }, "籌碼不夠"), tip(`最少要帶 ${casNum(b.min)}，你有 ${casNum(chips || 0)}。先去賺壹點，或到銀行借。`, true), keys("1fr", key("回賭場", "", act.back, st.busy, "hd-one"))];
   let pill;
   if (st.typing) {

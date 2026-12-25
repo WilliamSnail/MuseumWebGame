@@ -23,6 +23,7 @@ import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
+import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldView } from "./seat_yield.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
@@ -112,30 +113,59 @@ export function casHPairLeft(house, day, a, b) {
 }
 
 // ---------- 坐下、補籌碼 ----------
-export function casHBuyin(t, uid, nick, amount, w, ctx) {
+// 這筆買入行不行（不管有沒有位子）。回傳原因或 null。排隊的時候查壹次，讓位那壹刻再查壹次
+function hdBuyNo(t, s, amount, w) {
   const C = NUM.casino.holdem, lim = casHBuyLimits(t), n = hdN(amount);
-  if (!C.on) return { ok: false, reason: "德州撲克現在不開。" };
-  if (!w) return { ok: false, reason: "你還沒有錢包。" };
-  if (!(+amount === n) || n < 1) return { ok: false, reason: "買入要壹個整數。" };
+  if (!C.on) return "德州撲克現在不開。";
+  if (!w) return "你還沒有錢包。";
+  if (!(+amount === n) || n < 1) return "買入要壹個整數。";
+  if (s && t.phase === "play" && s.st !== "idle") return "這手打完再補。";
+  if (!s && n < lim.min) return `第壹次最少買 ${lim.min.toLocaleString("en-US")}。`;
+  if ((s ? s.stack : 0) + n > lim.max) return `桌上最多 ${lim.max.toLocaleString("en-US")}。`;
+  if (n > w.chips) return "籌碼不夠。";
+  return null;
+}
+// 坐下（或補籌碼）：錢只在這裡從錢包扣
+function hdSit(t, uid, nick, n, w, ctx) {
   let s = t.seats[uid];
-  if (!s && t.order.length >= C.seats) return { ok: false, reason: "這桌坐滿了。" };
-  if (s && t.phase === "play" && s.st !== "idle") return { ok: false, reason: "這手打完再補。" };
   const have = s ? s.stack : 0;
-  if (!s && n < lim.min) return { ok: false, reason: `第壹次最少買 ${lim.min.toLocaleString("en-US")}。` };
-  if (have + n > lim.max) return { ok: false, reason: `桌上最多 ${lim.max.toLocaleString("en-US")}。` };
-  if (n > w.chips) return { ok: false, reason: "籌碼不夠。" };
   if (!s) { s = { uid, nick, stack: 0, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0 }; t.seats[uid] = s; t.order.push(uid); }
   s.nick = nick; s.timeouts = 0;
   w.chips -= n; s.stack += n;
   if (!have && ctx) hdSaySit(t, ctx, uid);
-  return { ok: true, stack: s.stack };
+  return s.stack;
 }
+// 讓位給館友要用的（seat_yield.js，決定 0246）
+const hdYieldNpcs = t => casHSeats(t).filter(s => hdIsNpc(s) && !s.leaving);
+const hdYield = (t, ctx, now) => ({
+  seats: NUM.casino.holdem.seats,
+  npcs: () => hdYieldNpcs(t),
+  check: q => hdBuyNo(t, null, q.amount, ctx.wallets[q.uid]),
+  sit: q => { hdSit(t, q.uid, q.nick, hdN(q.amount), ctx.wallets[q.uid], ctx); },
+  go: (s, line) => { hdSayText(t, ctx, s, line); casHLeave(t, s.uid, ctx, now, true); },
+});
+export function casHBuyin(t, uid, nick, amount, w, ctx, now) {
+  const s = t.seats[uid];
+  // 坐滿了（排隊的也算）：有旅客就讓位。沒給 ctx、now 的不排
+  if (!s && casYieldFull(t, NUM.casino.holdem.seats)) {
+    if (!ctx) return { ok: false, reason: "這桌坐滿了。" };
+    ctx.wallets[uid] = ctx.wallets[uid] || w;
+    const r = casYieldAsk(t, hdYield(t, ctx, now), ctx, uid, nick, amount, now, t.phase !== "play");
+    return r.seated ? { ok: true, stack: t.seats[uid].stack } : r;
+  }
+  const no = hdBuyNo(t, s, amount, w);
+  if (no) return { ok: false, reason: no };
+  return { ok: true, stack: hdSit(t, uid, nick, hdN(amount), w, ctx) };
+}
+// 「不等了」
+export const casHUnwait = (t, uid) => (casYieldOff(t, uid) ? { ok: true } : { ok: true, write: false });
 
 // ---------- 發牌 ----------
 // 坐著的人裡，籌碼 ≥ 2 個大盲、今天對每個同桌的人還能輸 ≥ 2 個大盲的，有 2 個以上就開壹手。不夠回 { ok: false, why: "alone"｜"short"｜"cap" }
 export function casHStart(t, ctx, now) {
   const C = NUM.casino.holdem, B = hdBlinds(t);
   hdNpcSweep(t, ctx, now);
+  if (t.phase !== "play") casYieldRun(t, hdYield(t, ctx, now), ctx, now, true); // 下壹手開始前：旅客讓位給排隊的館友
   const seated = casHSeats(t);
   t.waitWhy = null;
   const stop = why => { t.phase = "wait"; t.deadline = null; t.toAct = null; return { ok: false, why }; };
@@ -377,6 +407,7 @@ function hdRemove(t, uid) {
 // ---------- 離座（離開隊伍、斷線太久、超時太多） ----------
 // 打牌中離座：還沒蓋牌的＝蓋牌；投進這手底池的錢不能帶走（留在池裡，全下的人照常分），座位留到這手結束，剩下的籌碼先回錢包。沒在打的人直接把桌上的籌碼拿回錢包
 export function casHLeave(t, uid, ctx, now, quiet = false) {
+  casYieldOff(t, uid);
   const s = t.seats[uid];
   if (!s) return { ok: true, none: true };
   if (!hdIsNpc(s) && !ctx.wallets[uid]) return { ok: false, reason: "錢包讀不到。" }; // 錢包壹定要在（呼叫的人讀了）；沒有的話籌碼留在座位上不丟
@@ -394,6 +425,7 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
   }
   const out = s.stack; hdPay(ctx, s, out); hdFreeNpc(ctx, s); hdRemove(t, uid);
   if (t.phase !== "play" && casHSeats(t).length < 2) { t.phase = "wait"; t.deadline = null; t.toAct = null; }
+  if (!quiet) casYieldRun(t, hdYield(t, ctx, now), ctx, now, false); // 空出位子：先給排隊的（真人都走了也還有他）
   if (!quiet && t.order.length && !casHSeats(t).some(x => !hdIsNpc(x))) casHClose(t, ctx, now); // 真人都走了：NPC 不自己打，這手打完（發完牌攤牌）NPC 帶著錢回去
   return { ok: true, cashed: out };
 }
@@ -409,7 +441,7 @@ export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這
 const hdHumans = t => casHSeats(t).filter(s => !hdIsNpc(s) && !s.leaving).map(s => s.uid);
 function hdAsk(t, ctx, now) {
   const bb = hdBlinds(t).bb, nNpc = casHSeats(t).filter(hdIsNpc).length;
-  return casAskTry(t, ctx, now, { humans: hdHumans(t), free: t.order.length < NUM.casino.holdem.seats && nNpc < NUM.casino.npcCas.tableMax, who: () => casHNpcWho(ctx, now, null, t).filter(x => hdNpcBuy(ctx, ctx.npcList.find(n => n && n.id === x.id), bb, nNpc + 1) >= 2 * bb) });
+  return casAskTry(t, ctx, now, { humans: hdHumans(t), free: !casYieldFull(t, NUM.casino.holdem.seats) && nNpc < NUM.casino.npcCas.tableMax, who: () => casHNpcWho(ctx, now, null, t).filter(x => hdNpcBuy(ctx, ctx.npcList.find(n => n && n.id === x.id), bb, nNpc + 1) >= 2 * bb) });
 }
 export const casHAskAnswer = (t, ctx, uid, npcId, yes, now) => (hdHumans(t).includes(uid) ? casAskAnswer(t, ctx, uid, hdHumans(t), npcId, yes, now, () => casHNpcInvite(t, ctx, uid, npcId, now, true)) : { ok: false, write: false, reason: "你不在這桌。" });
 // 館友 uid 邀 npcId 坐下（own：他自己走過來問的，不用再擲他答不答應）。回傳 { ok: false, reason }（邀不了，什麼都沒改）或 { ok: true, accepted, name, line, until?, brought? }（沒答應 line 是他的拒絕台詞，同壹位 30 分鐘內不能再邀）
@@ -422,7 +454,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   const n = list.find(x => x && x.id === npcId && x.kind !== "trace");
   if (!n) return { ok: false, reason: "他不在館裡" };
   if (casHSeats(t).filter(s => s.npc).length >= C.tableMax) return { ok: false, reason: "這桌的客人夠多了" };
-  if (t.order.length >= H.seats) return { ok: false, reason: "這桌坐滿了" };
+  if (casYieldFull(t, H.seats)) return { ok: false, reason: "這桌坐滿了" };
   if (npcCasAway(hs, now).has(npcId)) return { ok: false, reason: "他已經跟別人去玩了" };
   const left = npcCasCoolLeft(hs, ctx.day, uid, npcId, now);
   if (left > 0 && !own) return { ok: false, reason: `他剛拒絕過你，${Math.ceil(left / 60000)} 分鐘後再邀`, wait: left };
@@ -453,6 +485,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
 
 // 桌子要收了（隊伍解散）：每個人都離座；這手還沒打完就把牌發完攤牌（全下的底池要有人分，不能跟著桌子消失），贏的錢進錢包
 export function casHClose(t, ctx, now) {
+  delete t.yield; // 收桌：排隊的沒扣過錢，直接取消
   for (const id of t.order.slice()) casHLeave(t, id, ctx, now, true);
   if (t.phase === "play") { while (t.board.length < 5) t.board.push(t.deck.pop()); t.street = 3; hdSettle(t, ctx, now, hdAlive(t).length <= 1 ? "fold" : "showdown"); }
   return { ok: true };
@@ -463,6 +496,7 @@ export function casHClose(t, ctx, now) {
 export function casHAdvance(t, ctx, now) {
   const C = NUM.casino.holdem;
   let moved = casAskEnd(t, now);
+  if (casYieldRun(t, hdYield(t, ctx, now), ctx, now, t.phase === "wait")) moved = true; // 過期的、空出來的位子
   for (let k = 0; k < 40; k++) {
     if (t.phase === "play" && t.deadline != null && now >= t.deadline && t.toAct) {
       hdRecap(t, ctx, now);
@@ -490,7 +524,7 @@ export function casHView(t, uid, now, ctx) {
     level: { lv: Math.max(0, C.levels.findIndex(l => l[1] === B.bb)), sb: B.sb, bb: B.bb, levels: C.levels }, buy: lim, rake: { pct: C.rakePct, capBB: C.rakeCapBB, cap: C.rakeCapBB * B.bb },
     pot: casHSeats(t).reduce((a, s) => a + s.put, 0), toAct: t.toAct, curBet: t.curBet, E: t.E, res: t.res, rev: t.rev,
     seats: casHSeats(t).map(s => ({ uid: s.uid, nick: s.nick, stack: s.stack, put: s.put, bet: s.bet, st: s.st, me: s.uid === uid, btn: t.btn === s.uid, hole: s.uid === uid ? s.hole.slice() : (s.hole.length ? [-1, -1] : []), timeouts: s.timeouts, last: s.last ? Object.assign({}, s.last) : null, leaving: !!s.leaving, npc: hdIsNpc(s), sitOut: t.phase === "play" && s.st === "idle" })),
-    sitting: !!me, seatsMax: C.seats, waitWhy: t.phase === "wait" ? t.waitWhy || null : null, ask: casAskView(t, now, t.order.length >= C.seats),
+    sitting: !!me, seatsMax: C.seats, waitWhy: t.phase === "wait" ? t.waitWhy || null : null, ask: casAskView(t, now, casYieldFull(t, C.seats)), ...casYieldView(t, uid, now, { seats: C.seats, npcs: () => hdYieldNpcs(t) }),
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));

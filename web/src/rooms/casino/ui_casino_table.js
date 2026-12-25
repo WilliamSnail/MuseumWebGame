@@ -25,7 +25,7 @@ import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
-import { askLine, seatAsk } from "./ui_seat_ask.js";
+import { askLine, seatAsk, waitText, yieldNotes } from "./ui_seat_ask.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
@@ -109,6 +109,7 @@ function onView(v, fromWatch) {
   if (me0 && v.phase === "play" && v.turn === me0.uid && prev && prev.turn !== v.turn) casSfx("turn"); // 輪到我
   s.view = v;
   wkNotes(s, v);
+  yieldNotes(s, v, prev);
   if (v.phase === "result" && s.noted !== v.round + ":" + v.pid) { s.noted = v.round + ":" + v.pid; if (toResult) s.afterStage = () => resultNotes(v); else resultNotes(v); }
   draw();
   if (toResult) stageResult(s, prev0);
@@ -170,7 +171,8 @@ function tickClock() {
   if (!s || !s.view) return;
   const el = s.m.layer.querySelector(".cas-count");
   if (el) el.textContent = countText(s.view);
-  const key = `${s.view.deadline}:${s.view.seq}`;
+  const key = `${s.view.deadline}:${s.view.seq}`, w = s.view.wait;
+  if (w && nowMs() >= w.until && s.waitTick !== w.until) { s.waitTick = w.until; call("tick").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 等讓位等太久：請伺服器取消
   if (nowMs() >= s.view.deadline && s.tickKey !== key && !s.busy) {
     s.tickKey = key;
     // 每個人錯開 0–1.5 秒：誰先叫都行，伺服器自己看是不是真的到了
@@ -267,6 +269,12 @@ function railParts(s, v, me) {
   const say = t => h("p", { class: "seats-tip" }, t), turn = v.phase === "play" && me && v.turn === me.uid && me.st === "play";
   const clock = h("p", { class: "cas-count" + (turn || (v.phase === "bet" && me && !me.bet) ? " mine" : ""), role: "timer" }, countText(v));
   if (s.stage) return [clock, say("點壹下桌子可以跳過")];
+  // 還沒坐下（滿桌）：在等旅客讓位、或可以按坐下
+  if (!me) {
+    const one = (label, act) => h("div", { class: "blackjack-acts", style: "grid-template-columns:1fr" }, btn(label, () => doAct(act), "big", { disabled: s.busy ? true : null }));
+    if (v.wait) return [clock, say(waitText(v.wait)), one("不等了", "unwait")];
+    return v.canSit ? [clock, say("現在可以坐了。"), one("坐下", "join")] : [clock, say("這桌坐滿了，先看看。")];
+  }
   if (v.phase === "bet" && me && !me.bet) return [s.gag ? h("p", { class: "seats-tip warn", role: "alert" }, h("b", null, CAS_TEXT.dealer + "："), s.gag) : clock, ...betRail({ chips: s.chips == null ? NUM.casino.maxBet : s.chips, busy: s.busy, text: s.bet, spot: { set: n => s.room.area.querySelector(".at-me .blackjack-spot").replaceWith(betSpot(n).el) }, verb: "下注", onText: t => { s.bet = t; }, onGo: text => doAct("bet", { text }) })];
   if (turn) return [clock, actKeys(s.busy, () => doAct("hit", { seq: s.view.seq }), () => doAct("stand", { seq: s.view.seq }))];
   if (v.phase === "result" && me && me.out) return [clock, h("p", { class: "seats-tip" }, h("b", null, CAS_TEXT.dealer + "："), dealerLine(me.out))];
