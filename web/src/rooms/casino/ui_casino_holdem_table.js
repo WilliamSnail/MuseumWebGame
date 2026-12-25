@@ -105,7 +105,7 @@ function resultEl(v, me) {
   const r = v.phase === "over" ? v.res : null; if (!r) return null;
   const n = me && r.net && me.uid in r.net ? r.net[me.uid] : null, even = n != null && isSplit(r, me.uid), why = (compareOf(v) || {}).line;
   return h("div", { class: "cas-result seats-result hd-result k-" + (even ? "push" : n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" }, h("b", null, n == null ? "這手你沒參加" : even ? "平分" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "沒輸沒贏"),
-    h("span", null, why ? winLine(v).split("・")[0] : winLine(v)), why ? h("small", { class: "hd-why" }, why) : null);
+    h("span", null, why ? winLine(v).split("・")[0] : winLine(v)), why ? h("small", { class: "hd-why" + (why.length > 17 ? " long" : "") }, why) : null);
 }
 
 // ---------- 桌緣 ----------
