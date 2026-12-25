@@ -40,6 +40,7 @@ const CHECKS = [ // 慢的排前面，才不會最後只剩一支在跑
   { run: ["test/tools/find_tool.test.cjs"], on: /^tools\/|^test\/sim\/|^package\.json$/ },
   { run: ["test/tools/ui_check.test.cjs"], on: also(CODE, /^AGENTS\.md$/) }, // 畫面清單有沒有登記
   { run: ["test/tools/ui_ink.test.cjs"], on: /^tools\/check\/ui_/, part: true }, // 舊問題清單每一件有沒有寫誰在修
+  { run: ["test/npc/npc.test.cjs"], on: /^content\/npc\/|^shared\/npc\// }, // 網頁的旅客名單有沒有跟上
   { run: ["test/tools/tmp_dir.test.cjs"], on: /^test\// },
   { run: ["tools/check/repo_rules.cjs"] }, { run: ["test/tools/indexes.test.cjs"] }, // 檔案表、決定索引
   { run: ["test/tools/plan_index.test.cjs"] }, // 規劃的狀態對得上路線圖
