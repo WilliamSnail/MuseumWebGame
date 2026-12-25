@@ -1,4 +1,4 @@
-// 卡住的舊存檔：登出、同一人重登、換人、伺服器改了存檔之後，都不准再寫上去。真的跑 net_firebase.js，只有 Firebase 是假的。
+// 存檔代數：過期的份不寫。真的跑 net_firebase.js，只有 Firebase 是假的。
 const { test } = require("node:test"), assert = require("node:assert"), { registerHooks } = require("node:module");
 // docs：伺服器上的 saves；hold：下一次存檔交易掛著，gates 裡放行（go(true)＝這次失敗）
 const T = globalThis.__saveGen = { docs: {}, hold: 0, gates: [], user: null, watchers: [], loadFails: false };
@@ -27,26 +27,40 @@ async function start(name) {
 // 一份正在送（卡住）、一份排在後面
 async function stuck(NET, queued = true) { T.hold = 1; NET.saveSoon({ s: "old1" }); NET.flush().catch(() => {}); await tick(); if (queued) { NET.saveSoon({ s: "old2" }); NET.flush().catch(() => {}); } }
 
-for (const fail of [false, true]) test(`登出、別台存了新的、同一人重登：卡住的舊存檔${fail ? "晚一點失敗" : "回來"}也不會蓋掉`, async () => {
+for (const fail of [false, true]) test(`存檔代數：過期的份不寫（一）${fail ? "乙" : "甲"}`, async () => {
   const NET = await start("甲"); await stuck(NET);
   await NET.logout(); elsewhere("甲", "phone"); await NET.login({ name: "甲" }); await NET.loadSave();
   T.gates[0](fail); await tick(); await NET.flush(); await tick();
   assert.strictEqual(of(idOf("甲")), "phone"); assert.strictEqual(NET.unsaved, false);
 });
-test("登出、重登讀不到存檔、舊的那份才失敗、改登別人：不會寫進別人的存檔", async () => {
+test("存檔代數：過期的份不寫（二）", async () => {
   const NET = await start("甲"); await stuck(NET, false);
   await NET.logout(); await NET.login({ name: "甲" }); T.loadFails = true; await assert.rejects(NET.loadSave()); T.gates[0](true); await tick();
   T.loadFails = false; await NET.login({ name: "乙" }); await NET.loadSave(); await NET.flush(); await tick();
   assert.strictEqual(T.docs[idOf("乙")], undefined);
 });
-test("換人以後，新的人的存檔不用等前一位卡住的那次", async () => {
+test("存檔代數：過期的份不寫（三）", async () => {
   const NET = await start("甲"); await stuck(NET, false);
   await NET.logout(); await NET.login({ name: "乙" }); await NET.loadSave(); NET.saveSoon({ s: "yi" }); NET.flush(); await tick();
   assert.strictEqual(of(idOf("乙")), "yi"); assert.strictEqual(NET.unsaved, false); T.gates[0](false); await tick(); assert.strictEqual(of(idOf("乙")), "yi");
 });
-test("伺服器改了存檔、重讀之後：正在送的和排著的舊存檔都不寫", async () => {
+test("存檔代數：過期的份不寫（四）", async () => {
   const NET = await start("甲"); await stuck(NET);
   elsewhere("甲", "server"); NET.dropPending(); await NET.loadSave(); T.gates[0](false); await tick(); await NET.flush(); await tick();
   assert.strictEqual(of(idOf("甲")), "server");
   NET.saveSoon({ s: "new" }); await NET.flush(); assert.strictEqual(of(idOf("甲")), "new", "之後照常存得上去");
+});
+for (const fail of [false, true]) test(`存檔代數：舊的回來不影響新的${fail ? "（失敗）" : ""}`, async () => {
+  const NET = await start("甲"); await stuck(NET, false);
+  NET.dropPending(); T.hold = 1; NET.saveSoon({ s: "new" }); NET.flush().catch(() => {}); await tick();
+  T.gates[0](fail); await tick(); assert.strictEqual(NET.unsaved, true, "新的那份還在送");
+  T.gates[1](false); await tick(); assert.strictEqual(of(idOf("甲")), "new"); assert.strictEqual(NET.unsaved, false);
+});
+test("存檔代數：換人登入時清掉", async () => {
+  const NET = await start("甲"); NET.saveSoon({ s: "jia" }); await NET.login({ name: "乙" });
+  assert.strictEqual(NET.unsaved, false); await NET.loadSave(); await NET.flush(); await tick(); assert.strictEqual(T.docs[idOf("乙")], undefined);
+});
+test("存檔代數：整份換掉之前再清一次（兩處）", () => {
+  const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "web", "src", "panels", "ui_login.js"), "utf8");
+  assert.strictEqual(s.split("NET.dropPending(); setSave(migrateSave(r.data))").length - 1, 2);
 });

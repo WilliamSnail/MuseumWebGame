@@ -18,6 +18,7 @@ test("別的分頁先存了、送不出去、上壹次還欠著：都不算存�
   assert.equal(await waitSave(() => Promise.resolve({ conflict: true, rev: 9 })), false, "別的分頁先存了");
   assert.equal(await waitSave(() => later(5, new Error("斷線"), true)), false, "送不出去");
   assert.equal(await waitSave(() => { throw new Error("壞了"); }), false, "flush 自己就丟錯");
+  assert.equal(await waitSave(() => Promise.resolve({ stale: true })), false, "過期的份");
   assert.equal(await waitSave(() => Promise.resolve(), () => true), false, "這次沒有新的要送，但是上壹次沒送成");
 });
 test("needSaved：沒存好就丟出請他再按的那句，存好了不說話", async () => {

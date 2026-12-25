@@ -11,7 +11,7 @@ const FAKE = {
 };
 registerHooks({ resolve(s, c, next) { return FAKE[s] ? { url: "fake:" + s, shortCircuit: true } : next(s, c); }, load(url, c, next) { return url.startsWith("fake:") ? u(FAKE[url.slice(5)]) : next(url, c); } });
 
-test("登入過期以後換人登入：上一位沒送出的存檔不會送出去；同一位重新登入，那一份也不在了", async () => {
+test("登入過期時，會丟掉還沒送出的存檔", async () => {
   const { createFirebaseNet } = await import("../../web/src/core/net_firebase.js");
   const NET = createFirebaseNet({ target: "emulator", saveDelayMs: 60000 });
   const expire = () => { T.user = null; T.watchers.forEach(f => f(null)); };
