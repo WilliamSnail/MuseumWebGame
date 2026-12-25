@@ -21,7 +21,7 @@ import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHold, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
@@ -81,7 +81,8 @@ function hdNpcRun(t, ctx, now) {
     const s = t.seats[t.toAct];
     if (!s || !hdIsNpc(s)) break;
     const toCall = t.curBet - s.bet, maxTo = s.bet + hdRoom(s), pot = casHSeats(t).reduce((a, x) => a + x.put, 0);
-    const pl = hdNpcPlan(s.npc.style, { hole: s.hole, board: t.board, toCall, pot, bet: s.bet, curBet: t.curBet, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, bb: hdBlinds(t).bb });
+    // 不用再放籌碼就能比牌：直接跟
+    const pl = toCall > 0 && hdRoom(s) === 0 ? { a: "call" } : hdNpcPlan(s.npc.style, { hole: s.hole, board: t.board, toCall, pot, bet: s.bet, curBet: t.curBet, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, bb: hdBlinds(t).bb });
     let r = hdAct(t, s.uid, pl.a, pl.to, ctx, now);
     if (!r.ok) r = hdAct(t, s.uid, toCall > 0 ? "fold" : "check", 0, ctx, now);
     if (!r.ok) break;
@@ -135,6 +136,7 @@ export function casHStart(t, ctx, now) {
   const C = NUM.casino.holdem, B = hdBlinds(t);
   hdNpcSweep(t, ctx, now);
   const seated = casHSeats(t);
+  t.waitWhy = null;
   const stop = why => { t.phase = "wait"; t.deadline = null; t.toAct = null; return { ok: false, why }; };
   if (!C.on || seated.length < 2 || !seated.some(s => !hdIsNpc(s))) return stop("alone");
   let D = seated.filter(s => s.stack >= 2 * B.bb);
@@ -153,9 +155,17 @@ export function casHStart(t, ctx, now) {
   const open = npcCasOpen(ctx.house, ctx.day, "hd:" + t.pid, now), nIn = D.filter(hdIsNpc).length;
   const nPlay = open >= Math.floor(Math.max(0, NUM.casino.npcCas.dayCap - Math.abs(npcCasFix(ctx.house, ctx.day).net))) ? nIn : Math.min(nIn, Math.floor(open / (2 * B.bb)));
   const share = Math.floor(open / Math.max(1, nPlay < nIn ? nPlay : nNpc));
-  let played = 0;
-  D = D.filter(s => !hdIsNpc(s) || (played < nPlay && hdNpcCap(ctx, s, nNpc, share) >= 2 * B.bb && ++played > 0));
-  if (D.length < 2 || !D.some(s => !hdIsNpc(s))) return stop("cap");
+  // 這手輪到誰照手數轉，先不打的不會固定是同幾位
+  const npcs = D.filter(hdIsNpc), from = npcs.length ? t.hand % npcs.length : 0, play = [];
+  for (const s of npcs.slice(from).concat(npcs.slice(0, from))) if (play.length < nPlay && hdNpcCap(ctx, s, nNpc, share) >= 2 * B.bb) play.push(s);
+  const before = D;
+  D = D.filter(s => !hdIsNpc(s) || play.includes(s));
+  if (D.length < 2 || !D.some(s => !hdIsNpc(s))) {
+    // 只是因為別桌正在打才開不了：畫面寫對原因、過幾秒再試
+    const c = npcCasFix(ctx.house, ctx.day), solo = Math.floor(Math.max(0, NUM.casino.npcCas.dayCap - Math.abs(c.net)) / Math.max(1, nNpc));
+    if (npcCasHeld(c, "hd:" + t.pid, now) > 0 && before.some(s => !hdIsNpc(s)) && before.some(s => hdIsNpc(s) && hdNpcCap(ctx, s, nNpc, solo) >= 2 * B.bb)) t.waitWhy = "busy";
+    return stop("cap");
+  }
   const caps = {};
   D.forEach(s => { caps[s.uid] = Math.min(s.stack, hdIsNpc(s) ? hdNpcCap(ctx, s, nNpc, share) : Infinity, ...D.filter(o => o !== s).map(o => hdPl(ctx, s, o))); });
   const raw = Object.assign({}, caps); // 再壓到「別人最大的 cap」以內：沒人跟得起的部分沒意義
@@ -466,7 +476,7 @@ export function casHView(t, uid, now, ctx) {
     level: { lv: Math.max(0, C.levels.findIndex(l => l[1] === B.bb)), sb: B.sb, bb: B.bb, levels: C.levels }, buy: lim, rake: { pct: C.rakePct, capBB: C.rakeCapBB, cap: C.rakeCapBB * B.bb },
     pot: casHSeats(t).reduce((a, s) => a + s.put, 0), toAct: t.toAct, curBet: t.curBet, E: t.E, res: t.res, rev: t.rev,
     seats: casHSeats(t).map(s => ({ uid: s.uid, nick: s.nick, stack: s.stack, put: s.put, bet: s.bet, st: s.st, me: s.uid === uid, btn: t.btn === s.uid, hole: s.uid === uid ? s.hole.slice() : (s.hole.length ? [-1, -1] : []), timeouts: s.timeouts, last: s.last ? Object.assign({}, s.last) : null, leaving: !!s.leaving, npc: hdIsNpc(s), sitOut: t.phase === "play" && s.st === "idle" })),
-    sitting: !!me, seatsMax: C.seats,
+    sitting: !!me, seatsMax: C.seats, waitWhy: t.phase === "wait" ? t.waitWhy || null : null,
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
