@@ -178,7 +178,7 @@ export async function playCore(me, email, opts, fn) {
       casInRoll(house, day, house.econ && house.econ.b, undefined, NPC_DAYS, { list: NPC_LIST, fest: FEST_DAYS, counters: npcCounters(house.npcc) }); // 館內五家店：今天的開盤價（昨天不同的人、景氣、隨機跳空）；同壹天只算壹次（shared/stock/in.js）
       casEconRun(house, day, ECON_EVENTS); // 劇情經濟事件（館債簽收窗口、畫價凍結、莊家提早還貸款；冪等，shared/world/econ_events.js）
       casNpcLive(house, day, t, sec, NPC_LIST, npcCounters(house.npcc)); casCfMark(w, "visit", day, t); // NPC 今天到了的那幾站：付門票、店裡花錢、展廳評價（惰性結算，冪等，shared/npc/spend.js）
-      casNpcHoldStep(house, NPC_LIST, day, t, sec); // 有名字的旅客用自己的存款買賣館內股（決定 0249；壹人壹天看壹次，shared/stock/npc_hold.js）
+      for (const o of casNpcHoldStep(house, NPC_LIST, day, t, sec)) if (o.err) console.warn("npcStock 跳過", o.npc, o.err); // 有名字的旅客用自己的存款買賣館內股（決定 0249；壹人壹天看壹次，shared/stock/npc_hold.js）
       casInvestRun(house, casStockHouseFix(house), day, sec, house.econ && house.econ.b); // 館方投資海外（規劃 2.8f）：換日後第壹次、用今天的價；同壹天只跑壹次
       casStockSetReal(house, tw, us, day, Object.assign({}, TW_SYMBOLS, US_SYMBOLS), Object.assign({}, TW_NAMES, US_NAMES)); // 畫面要的真實代號、已經算進遊戲價的真實價（代號只在伺服器）
       casStockSetDiv(house, divDoc); // 除息、配股事件放進莊家（錢包領息在下面的 PegSync）

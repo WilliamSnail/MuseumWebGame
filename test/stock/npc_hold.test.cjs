@@ -74,5 +74,30 @@ T("今天的買賣寫得出來，隔天就清掉", G => {
   assert.ok(G.casNpcHoldDid(h, o.npc, DAY)[0].startsWith("今天買了"));
   assert.deepStrictEqual(Array.from(G.casNpcHoldDid(h, o.npc, add(DAY, 1))), []);
 });
+T("換日後直接叫 step：先推到現在，不是照開盤價；開盤頭幾格追漲不會固定同壹家", G => {
+  const h = world(G), R = G.NUM.casino.stockIn.npcHold; R.buy = { wild: 1, bold: 1, basic: 1, careful: 1 };
+  const day = add(DAY, 1); G.casInRoll(h, day, 0, "s", {}, { list: NPCS, counters: null });
+  const o = G.casNpcHoldStep(h, NPCS, day, at(day, 40), "s");
+  assert.ok(o.some(x => x.q > 0));
+  assert.ok(G.casInHouseFix(h).m.ser.food.length >= 41, "價沒有推到現在");
+});
+T("壹家超過單格吃得下的量：賣得掉多少賣多少，剩的下次再賣；下市店莊家不夠就留著", G => {
+  const h = world(G), n = NPCS.find(x => G.nwSeeded(h, x.id)), s = G.casNpcHoldFix(h);
+  G.casInAdvance(h, DAY, at(DAY, 40), "s");
+  s.p[n.id] = { own: { food: [1500, G.casInHouseFix(h).m.P.food] }, pl: 0 };
+  const t0 = total(G, h), o = G.casNpcHoldStep(h, [], DAY, at(DAY, 40), "s");
+  const left = s.p[n.id].own.food[0];
+  assert.ok(left > 0 && left < 1500 && o[0].q === -(1500 - left) && total(G, h) === t0, left);
+  assert.ok(G.casNpcHoldDid(h, n.id, DAY)[0].startsWith("今天賣了壹些"));
+  s.p[n.id].own = { gone: [10, 100] }; h.bankroll = 500;
+  G.casNpcHoldStep(h, [], DAY, at(DAY, 40), "s");
+  assert.deepStrictEqual(Array.from(s.p[n.id].own.gone), [10, 100]);
+});
+T("壞掉的記錄不讓整個步驟丟錯", G => {
+  const h = world(G), [a, b, c] = NPCS.filter(x => G.nwSeeded(h, x.id));
+  h.npcStock = { day: DAY, done: {}, p: { [a.id]: null, [b.id]: { own: { food: 5, craft: [1, NaN] } }, [c.id]: { own: null } }, did: { [a.id]: 3 } };
+  G.casNpcHoldStep(h, NPCS, DAY, at(DAY, 74), "s");
+  assert.ok(G.casNpcHoldDid(h, a.id, DAY) && G.casNpcHoldCard(h, b.id));
+});
 console.log(`旅客買館內股：${ok} 過 ${bad} 敗`);
 process.exit(bad ? 1 : 0);
