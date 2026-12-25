@@ -33,13 +33,13 @@ T("別桌佔滿全館額度：我這桌的旅客下得了注、邀得到、不�
   assert.strictEqual(G.npcCasRoom(h, DAY, n).ok, true, "名單和要不要走只看真的輸贏");
   G.npcCasFix(h, DAY).net = -C.dayCap; assert.strictEqual(G.npcCasBet(n, h, DAY, 0, "bj:a", now), 0); assert.strictEqual(G.npcCasRoom(h, DAY, n).ok, false);
 });
-T("佔住的會到期：人不見了，幾分鐘後就不算；放掉幾次都壹樣、換日歸零", G => {
+T("佔住的有時限：過了幾分鐘就不算；放掉幾次都壹樣、換日歸零", G => {
   const h = mk(G), now = Date.parse(DAY) + 1000, C = G.NUM.casino.npcCas, held = at => G.npcCasHeld(G.npcCasFix(h, DAY), null, at);
   full(G, h, now); assert.strictEqual(held(now), C.dayCap); assert.strictEqual(held(now + 10 * 60000), 0, "十分鐘後");
   G.npcCasHold(h, DAY, "hd:other", 0); G.npcCasHold(h, DAY, "hd:other", 0); assert.strictEqual(held(now), 0);
   full(G, h, now); assert.strictEqual(G.npcCasHeld(G.npcCasFix(h, "2026-12-29"), null, now), 0, "換日");
 });
-T("別桌先佔住時，開手最多再多 holdFloor：同時好幾桌也不比以前鬆很多", G => {
+T("別桌先佔住時，每壹桌開手還有 holdFloor", G => {
   const h = mk(G), C = G.NUM.casino.npcCas, now = Date.parse(DAY) + 1000;
   let total = 0;
   for (let i = 0; i < 16; i++) { const open = G.npcCasOpen(h, DAY, "hd:" + i, now); total += open; G.npcCasHold(h, DAY, "hd:" + i, open, now + 60000); }
@@ -61,7 +61,7 @@ T("還沒拿到存款的旅客照舊用已知世界的錢，一天的上限照 p
   assert.strictEqual(G.npcCasLossCap(h, n), Math.floor(n.budget.perDay * G.NUM.casino.npcCas.lossPct / 100));
   assert.strictEqual(G.npcCasTake(h, n.id, 1000), 1000); G.npcCasRefund(h, n.id, 1000); assert.strictEqual(h.world, w0); assert.strictEqual(G.nwBal(h, n.id), 0);
 });
-T("一天輸的上限：除了存款是 0 的，上桌的旅客都坐得上最小的德州桌；全館一天的上限沒動", G => {
+T("一天輸的上限：存款夠多的旅客坐得上最小的德州桌；全館一天的上限沒動", G => {
   const h = mk(G), bb = G.NUM.casino.holdem.levels[0][1];
   for (const n of PEOPLE) { if (!n.budget.save || (n.casino && n.casino.table === false)) continue; if (n.budget.save * 0.4 >= 2 * bb) assert.ok(Math.min(G.npcCasLossCap(h, n), G.npcCasSpare(h, n)) >= 2 * bb, n.id); }
   assert.strictEqual(G.NUM.casino.npcCas.dayCap, 300000);

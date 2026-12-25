@@ -65,7 +65,7 @@ T("別桌佔滿全館額度：這桌照樣邀得到、旅客照打、不會走",
   assert.ok(r && r.accepted, "邀得到"); assert.strictEqual(JSON.stringify({ "hd:other": ctx.house.npcCas.hold["hd:other"] }), keep);
   assert.strictEqual(t.phase, "play", "開得了"); assert.ok(t.seats["npc:c-math"].cap > 0, "下得了注");
 });
-T("打到壹半今天到上限了（人不見又回來）：旅客這手不能再多投", G => {
+T("旅客這手能投的，照今天剩下的額度", G => {
   const { t, ctx, now } = setup(G); invite(G, t, ctx, now); assert.strictEqual(t.phase, "play");
   const s = t.seats["npc:c-math"]; assert.ok(s.cap > s.put);
   G.npcCasFix(ctx.house, DAY).net = -G.NUM.casino.npcCas.dayCap;

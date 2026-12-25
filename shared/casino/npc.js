@@ -62,7 +62,7 @@ export function npcCasLine(n, kind, seed) {
   return arr.length ? String(arr[Math.floor(mulberry32(hashStr(String(seed)))() * arr.length)]).slice(0, 30) : "";
 }
 
-// 這位一天最多輸多少（決定 0243）：有自己存款的，看名單上的存款和每週收入；很少的也留得出小注（最多拿手上的一半）。還沒拿到存款的照舊看 perDay
+// 這位一天最多輸多少（決定 0243）：有自己存款的，看現在手上的存款加桌上的籌碼、和每週收入；很少的也留得出小注（最多拿手上的一半）。還沒拿到存款的照舊看 perDay
 export function npcCasLossCap(house, n, on = 0) { // on：他現在在德州桌上的籌碼（還是他的）
   const C = NUM.casino.npcCas;
   if (!nwSeeded(house, n.id)) return Math.floor(ncN(n.budget && n.budget.perDay) * C.lossPct / 100);
@@ -77,7 +77,7 @@ export function npcCasSpare(house, n, on = 0) {
   return Math.max(0, nwBal(house, n.id) + ncN(on) - Math.max(Math.floor(p.save * NUM.casino.npcCas.lossKeepPct / 100), p.week));
 }
 // 全館壹天的上限：牌還沒開完的桌子先佔住它最多會輸贏多少（key ＝ 哪壹桌），結算、離座、收桌放掉。重算重放都壹樣。
-// 只影響「開手時能下多少」，不影響誰走、邀得到誰。到期（那手的時限再加 holdMs，人不見了）就不算
+// 只影響「開手時能下多少」，不影響誰走、邀得到誰。到期（那手的時限再加 holdMs）就不算
 export const npcCasHeld = (c, except, now) => Object.entries(c.hold || {}).reduce((a, [k, v]) => a + (k === except || !v || (now != null && v.until <= now) ? 0 : ncN(v.n)), 0);
 export function npcCasHold(house, day, key, n, until) { const c = npcCasFix(house, day); if (n > 0) c.hold[key] = { n: Math.floor(n), until: ncN(until) }; else delete c.hold[key]; }
 // 這壹桌開手時全館還給得起多少：上限扣掉今天已經輸贏的和別桌佔住的；別桌佔再多，也留 holdFloor 給這桌（今天真的到上限才是 0）

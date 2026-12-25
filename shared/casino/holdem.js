@@ -249,7 +249,7 @@ function hdAct(t, uid, a, to, ctx, now) {
 // 動作之後：只剩壹個人沒蓋牌就結束；這條街還有人要說話就換他；都說完了就翻牌（或把牌發完、攤牌）
 // 打牌中的旅客最多會輸贏多少，先佔住全館今天的額度；每次換人都更新到期時間
 function hdHold(t, ctx) { npcCasHold(ctx.house, ctx.day, "hd:" + t.pid, casHSeats(t).filter(s => hdIsNpc(s) && s.cap > 0).reduce((a, s) => a + s.cap, 0), t.deadline + NUM.casino.npcCas.holdMs); }
-// 下壹步之前重算旅客還能投多少：人不見了、佔住的到期以後別桌照打照結算，回來打這手不能用當初的大額度。已經投的不退
+// 下壹步之前照今天剩下的額度重算旅客這手還能投多少。已經投的不退
 function hdRecap(t, ctx, now) {
   if (t.phase !== "play") return;
   const npc = casHSeats(t).filter(s => hdIsNpc(s) && s.st === "in" && s.cap > s.put);
