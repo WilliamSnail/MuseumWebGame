@@ -86,6 +86,7 @@ T("離桌自己講輸贏：輸贏夠大才講（14 字內）；小輸小贏、�
   play(1000); assert.strictEqual(G.npcCasOwnLine(h, DAY, n), "", "小輸不講");
   play(Math.ceil(G.npcCasLossCap(h, n) / 4)); assert.ok(G.CAS_NPC_OWN_LINES.lost.includes(G.npcCasOwnLine(h, DAY, n)));
   assert.strictEqual(G.npcCasOwnLine(mk(G, false), DAY, n), "");
+  assert.strictEqual(G.npcCasOwnLine(h, DAY, Object.assign({}, n, { casino: { ownLine: false } })), "");
   for (const l of G.CAS_NPC_OWN_LINES.won.concat(G.CAS_NPC_OWN_LINES.lost)) assert.ok(Array.from(l).length <= 14, l);
 });
 T("旅客卡寫今天買了、賣掉了哪一幅", G => {
