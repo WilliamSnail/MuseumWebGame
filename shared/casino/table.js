@@ -17,7 +17,7 @@ import { casBetCheck, casDealerPlay, casHand, casOutcome, casPayout, casPoint, c
 import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHit, npcCasHold, npcCasInvitable, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHit, npcCasHold, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
 import { npcReplyCands } from "./npc_reply.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
@@ -57,7 +57,7 @@ function casTNpcGo(t, ctx, s, reason) {
   if (reason !== "silent") npcSay(t, ctx, s, "leave", reason);
   delete t.seats[s.uid];
   t.order = t.order.filter(x => x !== s.uid);
-  npcCasFree(ctx.house, s.npc.id);
+  npcCasFree(ctx.house, s.npc.id, t.pid);
   casTHold(t, ctx);
   t.seq++;
 }
@@ -111,6 +111,7 @@ function casTNpcBets(t, ctx, now) {
   let pending = casTSeats(t).reduce((a, s) => a + (s.npc && s.bet > 0 ? s.bet : 0), 0); // 這局已經下好的 NPC 注
   for (const s of casTSeats(t)) {
     if (!s.npc || s.bet > 0) continue;
+    if (s.npc.late && !npcCasKeep(ctx.house, ctx.day, s.npc.id, t.pid, s.npc.host, now)) { casTNpcGo(t, ctx, s, "silent"); continue; }
     const n = npcOf(ctx, s), why = npcCasLeaveWhy(ctx.house, ctx.day, n, s.npc.until, now);
     if (why) { casTNpcGo(t, ctx, s, why); continue; }
     const bet = npcCasBet(n, ctx.house, ctx.day, pending, "bj:" + t.pid, now), got = bet > 0 ? npcCasTake(ctx.house, s.npc.id, bet) : 0;
@@ -326,8 +327,8 @@ export function casTNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
     if (line && Array.isArray(ctx.says)) ctx.says.push({ by: "n~" + npcId, name: n.name, npc: true, text: line });
     return { ok: true, accepted: false, name: n.name, line };
   }
-  const until = npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
-  const s = { uid: "n~" + npcId, nick: n.name, bet: 0, cards: [], st: "idle", san: 99, bonusPct: 0, allin: false, out: null, gone: false, idle: 0, timedOut: false, npc: { id: npcId, style: npcCasStyle(n), host: uid, until, said: 0, first: true } };
+  const late = !!npcCasLate(ctx.day, npcId, now), until = npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
+  const s = { uid: "n~" + npcId, nick: n.name, bet: 0, cards: [], st: "idle", san: 99, bonusPct: 0, allin: false, out: null, gone: false, idle: 0, timedOut: false, npc: { id: npcId, style: npcCasStyle(n), host: uid, until, late, said: 0, first: true } };
   t.seats[s.uid] = s; t.order.push(s.uid); t.seq++;
   if (ctx.wallets && ctx.wallets[uid]) npcRelTravelerAdd(ctx.wallets[uid], npcId, ctx.day, "invite", list); // 邀請被答應：旅客好感度 +1
   if (own && t.ask && t.ask.id === npcId) delete t.ask;

@@ -65,7 +65,24 @@ export function npcCasAway(house, nowMs) {
   return out;
 }
 // NPC 走了（或桌子收了）：從 at 拿掉
-export function npcCasFree(house, id) { if (ncBox(house.npcCas) && ncBox(house.npcCas.at)) delete house.npcCas.at[id]; }
+// pid：只拿掉「還記在這桌」的（他被別桌請走了就不要動）
+export function npcCasFree(house, id, pid) {
+  const at = ncBox(house.npcCas) && ncBox(house.npcCas.at) ? house.npcCas.at : null;
+  if (at && !(pid && ncBox(at[id]) && at[id].pid !== pid)) delete at[id];
+}
+// sure 那幾位待到幾點（毫秒）；別人、或今天已經過了那個時間回 0
+export function npcCasLate(day, id, nowMs) {
+  const C = NUM.casino.npcCas, t = C.sure.includes(id) ? Date.parse(`${day}T${C.stayUntil}:00+08:00`) : 0;
+  return t > nowMs ? t : 0;
+}
+// 待很久的旅客：桌子有人在玩就續記他在這桌。回 false ＝ 他已經在別桌了
+export function npcCasKeep(house, day, id, pid, host, nowMs) {
+  const c = npcCasFix(house, day), at = c.at[id];
+  if (ncBox(at) && at.pid !== pid) return false;
+  const until = Math.min(Date.parse(`${day}T${NUM.casino.npcCas.stayUntil}:00+08:00`), nowMs + NUM.casino.npcCas.leaseMs);
+  c.at[id] = { pid, host, since: ncBox(at) ? at.since : nowMs, until: Math.max(ncBox(at) ? ncN(at.until) : 0, until) };
+  return true;
+}
 // 挑壹句台詞：照 NPC 自己的 casino.lines，沒有就預設；種子決定（同壹個種子同壹句）
 export function npcCasLine(n, kind, seed) {
   const own = n && ncBox(n.casino) && ncBox(n.casino.lines) && Array.isArray(n.casino.lines[kind]) ? n.casino.lines[kind].filter(s => typeof s === "string" && s.trim()) : [];
@@ -117,7 +134,7 @@ export function npcCasInvitable(house, day, nowMs, secret, list, counters) {
   for (const v of npcVisitsToday(day, secret, list, counters)) {
     if (v.start > m || m >= v.end || seen.has(v.id) || away.has(v.id)) continue;
     const n = list.find(x => x && x.id === v.id);
-    if (!n || n.kind === "trace" || !npcCasTable(n) || (!C.anyTimes.includes(n.id) && myBy(c, n.id).n >= C.perNpcDay)) continue;
+    if (!n || n.kind === "trace" || !npcCasTable(n) || (!C.sure.includes(n.id) && myBy(c, n.id).n >= C.perNpcDay)) continue;
     const R = npcCasRoom(house, day, n);
     if (!R.ok || R.have < NUM.casino.minBet) continue;
     seen.add(v.id); out.push({ id: n.id, name: n.name });
@@ -140,8 +157,9 @@ export function npcCasAccept(house, day, n, pid, host, nowMs, secret) {
   const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), rnd = mulberry32(hashStr(`${secret}|${day}|${n.id}|${pid}|stay|${by.n}`));
   by.n++;
   const until = nowMs + (C.stay[0] + Math.floor(rnd() * (C.stay[1] - C.stay[0] + 1))) * 60000;
-  c.at[n.id] = { pid, host, since: nowMs, until };
-  return until;
+  const late = npcCasLate(day, n.id, nowMs);
+  c.at[n.id] = { pid, host, since: nowMs, until: late ? Math.max(until, Math.min(late, nowMs + C.leaseMs)) : until };
+  return late ? Math.max(until, late) : until;
 }
 // 被拒絕：記冷卻（只留最近 coolKeep 筆，過期的清掉）
 export function npcCasCool(house, day, uid, id, nowMs) {
