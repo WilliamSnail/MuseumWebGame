@@ -229,6 +229,7 @@ const STEPS = [
    ["同一件事寫在兩個地方的，兩邊一樣（翊文 12-22）", ["test/tools/links.test.cjs"]],
    ["說明寫了「在地下有效果」的，真的有效果：登記表（翊文 12-22）", ["test/cellar/uses.test.cjs"]],
   ["地下的場景工具：骨架、檢查、照當天劇情（決定 0207）", ["test/tools/scene_tool.test.cjs"]],
+  ["旅客走到牌桌旁問「可以坐嗎？」：人在賭場才來、按好才坐、壹次壹位、先不要就今天不再來（決定 0241，12-25）", ["test/casino/seat_ask.test.cjs"]],
   ["德州撲克邀旅客 NPC（邀請、錢從已知世界來、額度、離座、打法合規、亂打，決定 0150 補充二）", ["test/casino/holdem_npc.test.cjs"]],
   ["交代人熟識度和旅客好感度（門檻、每天上限、只增不減、Lv3 發稱號進稱號系統、旅客答應率加成、不給籌碼，決定 0151、0150 補充二）", ["test/social/npcrel.test.cjs"]],
   ["德州桌上的旅客什麼時候說話（跟底牌沒有關係、壹手最多幾句、不重複、不影響錢、要走先說，12-25）", ["test/casino/holdem_say.test.cjs"]],
