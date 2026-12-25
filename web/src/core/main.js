@@ -50,6 +50,7 @@ import "../css/rooms/crate_pick.css"; // 選隊員
 import "../css/rooms/crate_hat.css"; // 地下的隊員掛吊牌（決定 0231，還沒打開）
 import "../css/rooms/crate_gift.css"; // 壹起下去的活動送的東西（決定 0236）
 import "../css/rooms/crate_parcel.css"; // 寶箱箱底的布包
+import "../css/rooms/crate_hp.css"; // 地下的體力、理智
 import "../css/rooms/crate_walk.css"; // 走進房間的那壹段
 import "../css/rooms/crate_room.css"; // 劇情的房間、試煉的卡片
 import "../css/rooms/lobby_layer.css"; // 大廳細光、圖鈕、疊圖
