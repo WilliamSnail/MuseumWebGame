@@ -20,6 +20,8 @@ const ntMul = (counters, day, id) => { const k = counters && counters.mkv; if (!
 export const npcDailySet = list => new Set((list || []).filter(n => n && n.stay && n.stay.daily === true).map(n => n.id));
 // 照次數來的人（stay.perWeek、stay.night）：跟常客壹樣不算進權重和、不算進人數，別人的機會不變
 const ntExtra = n => !!(n && n.stay && (n.stay.perWeek > 0 || n.stay.night === true));
+// 不算進人數的人（常客、照次數來的、晚班）：行程的 counts 和逛店到店人數（館內股用的）都用這一份
+export const npcUncounted = list => new Set((list || []).filter(n => n && n.stay && (n.stay.daily === true || ntExtra(n))).map(n => n.id));
 // 今晚輪到哪幾位去賭場：按固定的順序壹天接壹天往下輪（人數在 nightPerDay 裡交替）
 export function npcNightSet(day, secret, list) {
   const all = (list || []).filter(n => n && n.stay && n.stay.night === true).map(n => n.id).sort((a, b) => hashStr(`${secret}|night|${a}`) - hashStr(`${secret}|night|${b}`) || (a < b ? -1 : 1));
