@@ -72,7 +72,7 @@ export function playHang({ st, view, g, snd = () => {} }) {
 export const SHELF = { sec: 0.45, late: 0.12, spill: 0.28 }; // 壹座倒下來、下壹座晚多久開始、書撒到下壹格
 export const leanAt = t => clamp(t) ** 2.4; // 先慢後快
 export function playShelf({ st, view, g, snd = () => {} }) {
-  const m = g.userData.m, room = g.parent, chips = m.wedge.children.map(o => ({ o, p: o.position.clone() })); let down = false; const pale = paler(st, [g], 0.5), thin = on => pale(on && !down);
+  const m = g.userData.m, room = g.parent, chips = m.wedge.children.map(o => ({ o, p: o.position.clone() })); let down = false; const pale = paler(st, [g], 0.72) /* 太淡就看不出是書架：書的顏色和外框要留著 */, thin = on => pale(on && !down);
   const home = () => chips.forEach(({ o, p }) => { o.position.copy(p); o.rotation.set(0, 0, 0); });
   // 兩塊紅木楔往前面兩邊彈出去，掉到地上就不見
   const kick = () => st.run(0.42, (e, t) => { m.wedge.visible = t < 1; chips.forEach(({ o, p }, i) => { const q = i ? 1 : -1; o.position.set(p.x + q * 0.55 * t, Math.max(0.05, p.y + 1.5 * t - 2.1 * t * t), p.z + 0.5 * t); o.rotation.set(t * 7, 0, -q * t * 9); }); }, linear).then(home);
