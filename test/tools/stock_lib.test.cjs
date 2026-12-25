@@ -7,7 +7,7 @@ const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log(
 const grid = k => Array.from({ length: 8 }, (_, y) => [...Array(7)].map((_, x) => ((x * 3 + y * 5 + k) % 7 < 2 ? "#" : ".")).join(""));
 const item = (n, over = {}) => {
   const id = "st-000" + n, scene = Object.assign({ id, map: grid(n), machine: { kind: "shelf", at: [[1, 1]] }, put: [{ id: "boss", foe: "f" + n }] }, over.scene);
-  return Object.assign({ id, file: id, kind: "shelf", shape: "s" + n, words: "w" + n, scene, tried: K.stamp(scene) }, over, { scene });
+  return Object.assign({ id, file: id, kind: "shelf", shape: "s" + n, words: "w" + n, scene, tried: K.stamp(scene), read: { score: 8, of: K.stamp(scene) } }, over, { scene });
 };
 const day = (date, x) => ({ date, scene: x.scene });
 
@@ -21,6 +21,23 @@ T("壞的不拿：沒試走、試走後改過、機關還沒上線、id 對不�
   const x = item(1); x.scene.map = grid(3); assert.ok(K.broken(x).includes("改過"));
   assert.ok(K.broken(item(1, { kind: "hang" })).includes("還沒上線"));
   assert.ok(K.broken(item(1, { file: "st-0009" })).includes("檔名"));
+});
+T("沒審過的不拿：沒記號、分數不到 7、審完又改過", () => {
+  for (const read of [undefined, { score: 6, of: item(1).tried }, { score: 9, of: "000000000000" }]) {
+    const x = item(1, { read }); assert.ok(K.unread(x).includes("還沒審過"));
+    assert.strictEqual(K.pick("2027-03-10", [x], []), null);
+    assert.ok(K.dayErrors({ date: "2027-03-10", cellarScene: x.scene }, [x], []).join().includes("還沒審過"));
+  }
+});
+T("整批抽審：6 張平均 7、沒有低於 6 才放行沒記號的", () => {
+  const stock = [1, 2, 3, 4, 5, 6, 7].map(n => item(n, { read: undefined }));
+  const gate = scores => ({ samples: scores.map((score, i) => ({ id: stock[i].id, score, of: stock[i].tried })) });
+  assert.ok(K.gateOpen(gate([7, 7, 7, 8, 6, 7]), stock));
+  assert.ok(!K.gateOpen(gate([9, 9, 9, 9, 9, 5]), stock), "有一張低於 6");
+  assert.ok(!K.gateOpen(gate([7, 7, 6, 7, 6, 7]), stock), "平均不到 7");
+  assert.ok(!K.gateOpen(gate([8, 8, 8, 8, 8]), stock), "不到 6 張");
+  assert.ok(!K.gateOpen({ samples: gate([8, 8, 8, 8, 8, 8]).samples.map(x => ({ ...x, id: stock[0].id })) }, stock), "同一張不能算六次");
+  assert.ok(!K.gateOpen(gate([8, 8, 8, 8, 8, 8]), stock.slice(1)), "抽到的已經不在");
 });
 T("用過的不再拿；同一天重跑拿到同一間", () => {
   const stock = [1, 2, 3].map(n => item(n)), days = [day("2027-01-02", stock[0])];
@@ -55,6 +72,14 @@ T("從資料夾讀庫存和已經寫好的日子；資料夾沒有就是空的",
   put("content/weeks/2027-W09/d1.json", { date: "2027-03-01", cellarScene: x.scene });
   assert.strictEqual(K.broken(K.loadStock(root)[0]), "");
   assert.strictEqual(K.loadDays(root)[0].date, "2027-03-01");
+});
+T("抽審過了，從資料夾讀出來的就放行；檔案自己寫 open 不算", () => {
+  const root = tmpDir("stockgate-"), put = (rel, v) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v)); };
+  const all = [1, 2, 3, 4, 5, 6].map(n => item(n, { read: undefined }));
+  for (const x of all) put(`content/cellar/stock/${x.id}.json`, { id: x.id, kind: x.kind, shape: x.shape, words: x.words, scene: x.scene, tried: x.tried, open: true });
+  assert.ok(K.unread(K.loadStock(root)[0]).includes("還沒審過"));
+  put("content/cellar/stock_gate.json", { samples: all.map(x => ({ id: x.id, score: 8, of: x.tried })) });
+  assert.strictEqual(K.unread(K.loadStock(root)[0]), "");
 });
 T("現在 repo 裡的庫存每一間都能用", () => assert.deepStrictEqual(K.loadStock().map(x => [x.id, K.broken(x)]).filter(x => x[1]), []));
 console.log(`stock_lib: ${pass} passed, ${fail} failed`);

@@ -22,7 +22,7 @@
 //   cellar-status 只讀：新的地下大家走到哪、每一場過了幾次、用哪種過法；九頂鴨舌帽各幾人拿到、借過佩佩的幾人（tools/fb/cellar_status.cjs）。只印人數，不印是誰
 //   house-size    只讀：莊家（casinoHouse/main）和幾份共用文件有多大、莊家裡哪幾塊最大（只印鍵名和位元組，不印內容）；錢包、存檔印最大、平均，和最大那份裡最大的幾塊（11-27）。
 //                 什麼時候用：每次賭場、銀行動作都要整份讀寫莊家，Firestore 壹份最多 1 MB；要知道離上限多遠、哪壹塊在長（11-15 翊文問伺服器負擔）。
-//   world-status  只讀：世界經濟（決定 0086）——world/main（備用池、最近一天）、最近 3 天的 worldDays 紀錄、莊家的 house.wh（各集團的健康值 h、狀態、預算倍率）、帳上各單位現在多少（house.wu）、最近一天 NPC 各集團出多少（house.npcs.byUnit）。
+//   world-status  只讀：世界經濟（決定 0086）——旅客持股和館內股離合理價（0249）、world/main（備用池、最近一天）、最近 3 天的 worldDays 紀錄、莊家的 house.wh（各集團的健康值 h、狀態、預算倍率）、帳上各單位現在多少（house.wu）、最近一天 NPC 各集團出多少（house.npcs.byUnit）。
 //                 什麼時候用：W2 以後確認世界文件有沒有每天寫、W5 以後看哪些集團減薪／緊縮／裁員（管理者看得到每家，財報只給分布）。
 //   fn-errors     只讀：Cloud Functions 最近 36 小時 WARNING 以上、或含「日報」「失敗」「Error」「錯」的紀錄（Cloud Logging），每則只印時間（併在一起的每一則都印）、HTTP 狀態碼、哪個函式、訊息前 300 字；email、uid 樣子的字遮掉。
 //                 什麼時候用：某件事沒發生、不知道哪裡出錯（11-15 當天日報沒產生）。
@@ -116,7 +116,17 @@ async function coopStatus(db) {
   for (const [day, n] of Object.entries(by).sort().reverse()) console.log(`  最後動的日子 ${day}：${n} 趟`);
 }
 
-// 只讀：世界經濟現況（見檔頭 world-status）。不印名字、uid、email
+// 三位常客今天被邀幾次、現在在哪、輸贏到上限沒（決定 0256）。純函式；只講旅客，不印館友
+function sureLines(G, h, npcs, now = Date.now()) {
+  const day = G.taipeiDay(now), of = k => (h[k] && h[k].day === day && h[k].by) || {}, away = k => (h[k] && h[k].at) || {};
+  return ["三位常客（" + day + "）：", ...G.NUM.casino.npcCas.sure.map(id => {
+    const n = npcs.find(x => x && x.id === id); if (!n) return `  ${id}：名單裡沒有`;
+    const R = G.npcCasRoom(Object.assign({}, h, { npcCas: JSON.parse(JSON.stringify(h.npcCas || {})) }), day, n);
+    const at = x => { const a = away(x)[id]; return a && +a.until + 600000 > now; };
+    return `  ${n.name}：牌桌答應 ${(of("npcCas")[id] || {}).n || 0} 次、地下 ${(of("npcCoop")[id] || {}).n || 0} 次　現在${at("npcCas") ? "在牌桌" : at("npcCoop") ? "在地下" : "沒被邀走"}　${R.have < G.NUM.casino.minBet ? "身上不夠下注" : "有錢可下注"}`;
+  })];
+}
+// 只讀：世界經濟現況（見檔頭 world-status）。不印館友的名字、uid、email
 async function worldStatus(db) {
   const nz = v => (Number.isFinite(+v) ? Math.floor(+v) : 0), fmt = n => nz(n).toLocaleString("en-US"), J = s => (s.exists ? JSON.parse(s.data().data || "{}") : null);
   const { load } = require("../../test/load_shared.cjs"), G = load({ __realMoney: true }), names = {}; for (const u of G.WORLD_UNITS) names[u.id] = u.name; names["u-household"] = "家計"; names.pub = "公共";
@@ -137,8 +147,13 @@ async function worldStatus(db) {
     if (Array.isArray(h.wh.ev) && h.wh.ev.length) console.log("最近換過狀態：" + h.wh.ev.slice(-8).map(e => `${e.day} ${names[e.unit] || e.unit}→${S[e.to]}`).join("、"));
   } else console.log("house.wh 還沒有（第一次換日才會建）");
   if (h.npcw && h.npcw.san) { const sv = Object.values(h.npcw.san).map(nz); console.log(`NPC 理智（決定 0090）：不是初始值的 ${sv.length} 位${sv.length ? `，最低 ${Math.min(...sv)}、最高 ${Math.max(...sv)}、低於 30 的 ${sv.filter(x => x < 30).length} 位` : ""}`); }
-  if (h.npcw) { const bals = Object.values(h.npcw.bal || {}).map(nz); console.log(`NPC 錢包（W6）：${bals.length} 位有錢包、合計 ${fmt(bals.reduce((a, b) => a + b, 0))}　最近一次發薪 ${h.npcw.payWeek || "-"}（那週的星期一）　被裁中 ${Object.keys(h.npcw.lay || {}).length} 位、換過工作 ${Object.keys(h.npcw.job || {}).length} 位`); if (Array.isArray(h.npcw.ev) && h.npcw.ev.length) console.log("最近換工作：" + h.npcw.ev.slice(-6).map(e => `${e.day} ${e.t === "lay" ? "被裁" : "換到"} ${names[e.to] || names[e.from] || ""}`).join("、")); } else console.log("house.npcw 還沒有（第一次發薪才會建）");
+  if (h.npcw) { const bals = Object.values(h.npcw.bal || {}).map(nz); console.log(`NPC 錢包（W6）：${bals.length} 位有錢包、合計 ${fmt(bals.reduce((a, b) => a + b, 0))}　最近一次發薪 ${h.npcw.payWeek || "-"}　補發過 ${h.npcw.back || "-"}（那週的星期一）　被裁中 ${Object.keys(h.npcw.lay || {}).length} 位、換過工作 ${Object.keys(h.npcw.job || {}).length} 位`); if (Array.isArray(h.npcw.ev) && h.npcw.ev.length) console.log("最近換工作：" + h.npcw.ev.slice(-6).map(e => `${e.day} ${e.t === "lay" ? "被裁" : "換到"} ${names[e.to] || names[e.from] || ""}`).join("、")); } else console.log("house.npcw 還沒有（第一次發薪才會建）");
+  { const ps = Object.values((h.npcStock && h.npcStock.p) || {}), M = (h.sin && h.sin.m) || {}, open = (h.sin && h.sin.open) || {}, own = {}; let pl = 0, holders = 0;
+    for (const r of ps) { pl += +(r && r.pl) || 0; const l = Object.entries((r && r.own) || {}); if (l.length) holders++; for (const [k, x] of l) own[k] = (own[k] || 0) + nz(x && x[0]); }
+    console.log(`旅客持股（決定 0249）：${holders} 位手上有、已賺賠合計 ${fmt(pl)}　各店股數 ${Object.keys(own).map(k => `${k} ${fmt(own[k])}`).join("、") || "-"}`);
+    console.log("館內股離合理價（" + (M.day || "-") + "）：" + (Object.keys(M.P || {}).map(k => `${k} ${open[k] > 0 ? ((M.P[k] / open[k] - 1) * 100).toFixed(1) : "-"}%`).join("　") || "-")); }
   topupLines(h, require("../content/world/world_lib.cjs").readNpcs(), id => { const b = G.npcCardBand(h, id); return b && G.NPC_CARD_WALLET[b][0]; }, id => G.nwBal(h, id)).forEach(l => console.log(l));
+  sureLines(G, h, require("../content/world/world_lib.cjs").readNpcs()).forEach(l => console.log(l));
   if (h.npcs && h.npcs.byUnit) console.log(`NPC 最近一天（${h.npcs.day || "-"}）各集團出：` + Object.keys(h.npcs.byUnit).map(k => `${names[k] || k} ${fmt(h.npcs.byUnit[k])}`).join("　"));
 }
 
@@ -696,4 +711,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { budgetHistory, ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, stockStatus, econStatus, worldStatus, digestText, digestNow, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };
+module.exports = { budgetHistory, ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, stockStatus, econStatus, worldStatus, sureLines, digestText, digestNow, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };

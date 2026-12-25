@@ -23,6 +23,7 @@ import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_ca
 import { bankPane, emptySeat, hashOf, npcFace, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
+import { sayTimes } from "./holdem_show.js";
 import { small as tiny } from "./holdem_hints.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
@@ -32,7 +33,6 @@ import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
 const BUBBLE_MS = 6000; // 座位頭上的泡泡留幾毫秒
-const REPLY_MS = 1500; // 接話的那句晚一點冒，看得出先後
 let T = null; // { bub, pid, m, view, chips, party, chat, offs, timers, clock, busy, tickKey, said, bet, gone, lastRound }
 
 async function call(act, data) { return NET.call("casinoTable", Object.assign({ pid: T.pid, act }, data || {})); }
@@ -55,7 +55,7 @@ async function doAct(act, data) {
 export function openTable(pid) {
   if (T && T.pid === pid) { if (!T.m.layer.isConnected) mount(); return; }
   if (T) endTable(false);
-  T = { who: null, bub: {}, bubFrom: Date.now() - 4000, pid, m: null, view: null, chips: null, party: null, chat: [], side: "talk", sideOpen: false, unread: 0, room: null, offs: [], timers: {}, clock: null, busy: false, tickKey: "", gone: false, bet: "10000", gag: null, noted: "" };
+  T = { who: null, bub: {}, bubFrom: Date.now() - 4000, bubSeen: {}, sayAt: 0, sayBy: {}, pid, m: null, view: null, chips: null, party: null, chat: [], side: "talk", sideOpen: false, unread: 0, room: null, offs: [], timers: {}, clock: null, busy: false, tickKey: "", gone: false, bet: "10000", gag: null, noted: "" };
   mount();
   const s = T, meId = NET.me && NET.me.id;
   s.offs.push(NET.watch(`parties/${pid}`, v => {
@@ -226,20 +226,24 @@ function inviteInfo(s, v) {
   const why = !none ? "" : handsFull ? `沒有館友在線；你已經帶了 ${mine} 位旅客（最多 ${C.perHost || 1} 位）` : guests ? `沒有館友在線，旅客這桌最多 ${C.tableMax} 位` : "現在沒有館友在線，館裡也沒有旅客能邀（晚點再來看看）";
   return { n: fr + npcN, why };
 }
-// 新來的話（比開桌前幾秒新、比上次記的新）在座位頭上冒泡泡，BUBBLE_MS 後收起來
+// 新來的話（比開桌前幾秒新、比上次記的新）在座位頭上冒泡泡，BUBBLE_MS 後收起來。一次來好幾句的照先後壹句壹句冒（holdem_show.js 的 sayTimes）：接話的晚一點，同壹個人的兩句不互相蓋掉
 function bubbles(s) {
-  let fresh = false;
-  for (const x of s.chat) {
-    const at = Number(x.at) || 0, key = String(x.by || "");
-    if (!key || at <= s.bubFrom || (s.bub[key] && s.bub[key].at >= at)) continue;
-    const wait = x.re ? REPLY_MS : 0;
-    s.bub[key] = { text: String(x.text || ""), at, from: Date.now() + wait, until: Date.now() + wait + BUBBLE_MS, npc: !!x.npc };
-    if (wait) setTimeout(() => { if (T === s) draw(); }, wait + 50);
+  const list = s.chat.filter(x => { const at = Number(x.at) || 0, key = String(x.by || ""); return key && at > s.bubFrom && !((s.bubSeen[key] || 0) >= at); });
+  if (!list.length) return;
+  const at = sayTimes(list.map(() => 0), Date.now(), s.sayAt, list.map(x => String(x.by)), s.sayBy, list.map(x => x.re));
+  s.sayAt = at[at.length - 1];
+  list.forEach((x, i) => {
+    const key = String(x.by), wait = Math.max(0, at[i] - Date.now()), show = () => {
+      if (T !== s) return;
+      s.bub[key] = { text: String(x.text || ""), until: Date.now() + BUBBLE_MS, npc: !!x.npc };
+      setTimeout(() => { if (T === s && s.bub[key] && s.bub[key].until <= Date.now() + 50) { delete s.bub[key]; draw(); } }, BUBBLE_MS + 100);
+      draw();
+    };
+    s.bubSeen[key] = Number(x.at) || 0; s.sayBy[key] = at[i];
     const nm = x.npc && /^n~([vc]-[a-z0-9-]+)/.exec(key); if (nm) travelerHeard(nm[1], x.text, "casino"); // 旅客說的話記進交談紀錄（11-21）
-    fresh = true; if (!NET.me || key !== NET.me.id) s.unread = 1;
-    setTimeout(() => { if (T === s && s.bub[key] && s.bub[key].until <= Date.now() + 50) { delete s.bub[key]; draw(); } }, wait + BUBBLE_MS + 100);
-  }
-  if (fresh) draw();
+    if (!NET.me || key !== NET.me.id) s.unread = 1;
+    if (wait) setTimeout(show, wait); else show();
+  });
 }
 // ---------- 畫面 ----------
 // 莊家的牌：結果演出中先看到翻牌前的樣子，再翻暗牌、壹張壹張補；發牌中只看到發到的
@@ -264,7 +268,7 @@ function seatCard(x, v, spot) {
   const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet, "", window.innerWidth <= 760 ? tiny : casNum);
   return seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
     cards: cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: cards.length, score: pointsOf(st || !x.cards.length ? null : x.total, x.you),
-    state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: bub && bub.until > Date.now() && !(bub.from > Date.now()) ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
+    state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
 }
 function dealerSeat(s, v) {
   const cards = dealerCards(s, v), n = s.stage ? null : v.dealer.total != null ? v.dealer.total : v.dealer.up;
@@ -460,7 +464,7 @@ export async function openNpcInvite(pidGiven) {
       who === null ? h("p", { class: "cas-ni cas-ni-empty" }, "問問看誰在館裡……")
         : roomNow() <= 0 ? h("p", { class: "cas-ni cas-ni-empty" }, mineNow() >= cap ? `你已經帶了 ${mineNow()} 位旅客，最多 ${cap} 位。有人離開再邀。` : "這桌坐滿了。")
         : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, npcWhoName(x), btn(busy === x.id ? "邀請中……" : "邀他去賭場", () => invite(x), "small primary", { disabled: busy ? true : null }))))
-        : h("p", { class: "cas-ni cas-ni-empty" }, failed || "現在沒有人邀得動：旅客在館裡的時間有限，今天答應過 3 次或額度用完的也不會來。晚點再看看。"),
+        : h("p", { class: "cas-ni cas-ni-empty" }, failed || "現在沒有人邀得動：旅客在館裡的時間有限，身上錢不夠的也不會來。晚點再看看。"),
       askLine(askOff, setAsk, askMate),
       h("div", { class: "cas-ni cas-ni-acts" }, mineNow() > 0 ? btn("去牌桌", () => { m.close(); openTable(pid); }, "primary") : null, btn("關起來", () => m.close(), "ghost")));
   };

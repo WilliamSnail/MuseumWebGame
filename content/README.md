@@ -415,7 +415,7 @@ content/
   "likes": ["food", "hall", "尋常"],  // 1～5 個：地點、展廳主題、畫的稀有度（下表）
   "route": { "food": 5, "hall": 3, "job": 2 }, // 一天的行程權重，0～10 的整數，至少壹個大於 0
   "budget": { "tier": "modest", "perDay": 240000, "max": 150000, "week": 10500, "save": 760000 }, // 預算（下表）、每週收入、存款
-  "stay": { "daily": true, "mul": 1.4, "from": [19, 21], "early": { "oneIn": 7, "from": [13, 18] } }, // 可以不寫：天天來的常客（下面）
+  "stay": { "daily": true, "mul": 1.4, "from": [19, 19.5], "until": "23:50", "early": { "oneIn": 7, "from": [13, 18] } }, // 可以不寫：天天來的常客（下面）
   "arc": [ { "step": 1, "from": "2026-11-16", "text": "…", "news": "…" } ] // 故事線 1～6 段（下面）
 }
 ```
@@ -434,16 +434,36 @@ content/
   - `max` ≤ `perDay`，都取壹千的倍數；**每位 NPC 的 `perDay` 不能跟別人壹樣**（翊文：「每個 NPC 根據他是誰，可以拿的數目壹定不壹樣」），檢查會擋。身分決定 tier，tier 之內再挑壹個沒人用過的數字。
   - `perDay` 是賭場下注大小和買畫的額度，不是他的存款；有存款的旅客，一天能輸多少看手上的存款和週薪（決定 0243）。全館一天的 NPC 總額上限由拍賣那一步的程式訂。
   - **`week` 和 `save`（決定 0240，旅客、委託人都要寫，劇情角色不寫）**：`week` 是每週收入（0～200,000；一般上班 8,000～14,000）；`save` 是第一次拿到的存款（0～3 億；**每個人不能一樣**，只有貓可以是 0）。剛起步幾千到 20 萬、普通 20 萬～250 萬、寬裕 300 萬～2,000 萬、很有錢 5,000 萬以上。調高已經上線的人的存款時，另外寫 `topup`（累計調高了多少；以後再調高就把它加大），系統會從公共補那一次；只改 `save` 不會補錢，反而帶不上桌。旅客在店裡花多少照這兩個算。
-  - **`stay`（可以不寫）**：`daily` 每天一定來（要寫 `talk`）、`mul` 每站待的時間乘幾倍（1～3）；`from` 是幾點到 `[幾點, 幾點]`（5～29，凌晨寫 24～29；沒寫＝9～12 點）；`early` 是大約幾天有一天改早一點來 `{ "oneIn": 7, "from": [13, 18] }`。待的時間要在清晨 5 點前放得下。
+  - **`stay`（可以不寫）**：`daily` 每天一定來（要寫 `talk`）、`mul` 每站待的時間乘幾倍（1～3）；`from` 是幾點到 `[幾點, 幾點]`（5～29，可以寫半點 19.5，凌晨寫 24～29；沒寫＝9～12 點；實際會再晚 0～30 分）；`early` 是大約幾天有一天改早一點來 `{ "oneIn": 7, "from": [13, 18] }`；`until` 是最早幾點離開（`"23:50"`；寫了就從到館一路待著，兩站中間不離開）。待的時間要在清晨 5 點前放得下。
   - **不是天天來的另外兩種寫法**：`perWeek`（一週大約來幾次，0～7，例如 0.5 ＝ 兩週一次）、`night: true`（輪到的晚上 20:00～23:30 只在賭場，每晚 2～3 位輪流；不用寫 `route.bj`）。這兩種人不佔其他旅客的名額，`daily`、`mul` 可以不寫。
-- **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`holdem`（可以不寫）是德州另外的打法，沒寫跟 `style` 一樣；存款少的人寫保守一點，不然一把全下就把當天能輸的額度用完、走人。`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句、30 字內。
+- **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`holdem`（可以不寫）是德州另外的打法，沒寫跟 `style` 一樣；存款少的人寫保守一點，不然一把全下就把當天能輸的額度用完、走人。`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句（三位常客的 `win lose cheer` 最多 6 句）、30 字內。
   - **新旅客還要兩樣**：`content/map/旅客.json` 加一行（平常在哪裡）、`web/src/panels/npc_bust_art.js` 畫頭像。沒畫頭像 `npm test` 會紅。
   - **小孩不上牌桌**：整個只寫 `casino: { "table": false }`（決定 0242），不寫打法和台詞，也不能排 `night`。
   - `ownLine: false`（可以不寫）：輸贏大的時候不說通用的那幾句，照自己的 `leave` 台詞（貓這種用）。
   - **德州打牌當中說的話**（12-25，可以不寫，沒寫用 `shared/casino/holdem_lines.js` 的通用台詞）：`lines` 多寫 `allin` 自己全下、`raise` 加注、`fold` 蓋牌、`call` 跟或過牌（兩種都會用到，不能寫「跟」「過牌」，檢查會擋）、`react` 別人全下、`board` 翻出公共牌、`show` 攤牌贏（可以寫 `{牌}`，會換成牌型）、`steal` 大家都蓋牌他贏、`idle` 兩手中間、`greet` 別人剛坐下，打招呼（上面的 `sit` 是自己坐下）。**這些和下面的 `about` 每句最多 14 字**（`{牌}` 算三個字），再長泡泡會蓋到牌。寫了哪一類，那一類就只說自己的（`win`、`lose` 會跟通用的混著說）；常常只有兩個人在打，不要寫「大家」「你們」。**攤牌以前不講自己的牌好不好**：什麼時候說哪句跟底牌沒有關係，寫了會讓人以為是提示。
   - **走過來問「可以坐嗎？」**（決定 0241，可以不寫，沒寫照打法用通用的）：`lines` 多寫 `ask` 來問的話、`askno` 被說「先不要」以後回的話，各 2～4 句，一句最多 10 字。`ask` 要聽得出是在問能不能坐；`askno` 客氣地走開，不能說「等壹下再來」（今天不會再來問同一桌）。
   - **兩個人互相講**（可以不寫）：`"about": [{ "who": "v-xxx", "when": "allin", "say": ["…"] }]`，那位旅客在同一張德州桌、做了那件事時，我說這句。`when` 只能是 `allin raise fold call show steal lose`；同一個人、同一件事寫一條，`say` 1～4 句。
-  - **聽到那句就接話**（可以不寫）：`"reply": [{ "who": "v-xxx", "hear": "很勇喔", "say": ["…"] }]`，同一張德州桌或 21 點桌上那位說的話裡有 `hear` 這幾個字，我回一句（`say` 1～4 句，每句最多 14 字；`hear` 要真的在他的 `lines` 或 `about` 裡）。蓋了牌、打完要走的人不接；接的那句不會再有人接。多常接、一手最多幾句：德州在 `NUM.casino.holdem.say.reply`；21 點在 `NUM.casino.npcCas.say.reply`，一局最多接一次。蓋了牌那條是德州的。
+  - **聽到那句就接話**（可以不寫）：`"reply": [{ "who": "v-xxx", "hear": "很勇喔", "say": ["…"] }]`，同一張德州桌或 21 點桌上那位說的話裡有 `hear` 這幾個字，我回一句（`say` 1～4 句，每句最多 14 字；`hear` 要真的在他的 `lines` 或 `about` 裡）。蓋了牌、打完要走的人不接；多常接、一手最多幾句：德州在 `NUM.casino.holdem.say.reply`；21 點在 `NUM.casino.npcCas.say.reply`。接的那句還可以被回一次（一來一回，要對方也寫了 `hear` 得到那句）。蓋了牌那條是德州的。
+  - **打牌當中、注意到你**（決定 0255，可以不寫，每類 1～4 句、14 字內）：`lines` 多寫 `youHit`、`youStand`、`youBust`（館友要牌、停牌、爆掉）、`dealerHigh`（莊家明牌是 A 或 10 點）、`winStreak`、`loseStreak`（這張桌子連贏、連輸 3 局）、`bigWin`（黑傑克、五張過關；德州是贏 20 個大盲以上）。前四類只有 21 點用。不教打法（不說該要、該停），連輸的句子要溫和，不叫人再玩或加注，不說金額。
+  - **口頭禪一局一次**（決定 0255）：`CAS_CATCH`（`shared/casino/npc.js`）裡的詞，同一局（德州是同一手）全桌最多出現一次；撞到了改說別句。新的口頭禪要加進那張清單。
+  - **說過的先不說**（決定 0255）：每位記得自己最近說過的。自己寫的那種都說過了，先拿通用的墊；通用的也說過了，挑隔最久的那句。要少一點通用的話，就把那種多寫幾句。
+- **一起下地下 `cellar`**（可以不寫；寫了才邀得動，決定 0149）：`role` 專長 `carry`｜`lead`｜`calm`，`from` 哪天起邀得到。`lines` 九類，每類 2～4 句、30 字內，不放英文字母和阿拉伯數字，沒寫用 `shared/npc/coop.js` 的 `NPC_COOP_LINES`：`accept refuse` 答不答應、`enter` 進門、`win lose` 結束、`scared` 理智太低先走、`rest` 燈下休息。`thanks`（謝謝）和 `leave`（先上去）寫了，但現在還沒有地方會說。改完跑 `node tools/content/pack/npc_pack.cjs`，網頁的名單才會跟上。
+- **旅客在哪裡會說話**（要加新的時候，先看這張，再回來補一行）：
+
+| 哪裡 | 什麼時候 | 台詞寫在 | 沒寫用 | 規則 |
+|---|---|---|---|---|
+| 21 點 | 坐下、每局結算、離座 | `casino.lines` | `CAS_NPC_LINES` | `shared/casino/table.js`，機率 `NUM.casino.npcCas.say` |
+| 德州 | 每個動作、翻牌、攤牌、兩手中間 | `casino.lines`、`about` | `shared/casino/holdem_lines.js` | `shared/casino/holdem_say.js`，機率 `NUM.casino.holdem.say` |
+| 兩種牌桌 | 聽到別人那句 | `casino.reply` | 不接 | `shared/casino/npc_reply.js` |
+| 三位常客的句子 | 傑哥、阿偉、彬彬 | 寫完給沒看過的讀者遮住名字猜是誰，每位猜對 85% 以上、好笑 8 分以上才收 | | |
+| 牌桌旁邊 | 來問可以坐嗎 | `casino.lines` 的 `ask askno` | 照打法的通用句 | `shared/casino/npc.js` |
+| 地下 | 進門、結束、先走、休息 | `cellar.lines` | `NPC_COOP_LINES` | `shared/npc/coop.js`、`functions/coop/board.js` |
+| 地下 | 打中、沒成功、被打到、隊友被打到、撿到、推開牠、箱子打開；聽到別人那句 | `cellar.lines` 的 `hit miss hurt mate got push box`（每句 14 字上下）、`cellar.reply` | 不說、不接 | `shared/cellar/chatter.js`（決定 0247），上限 `NUM.cellarBoard.party.chatMax` |
+| 地下 | 玩家說短句，旅客回 | 全部人共用 | `BD_TEXT.hear` | `shared/cellar/board_party.js` 的 `bpHear` |
+| 展廳 | 看完留言 | `talk`（天天來的）、`arc` | `VISITOR_COMMENTS` | `shared/npc/core.js` 的 `npcStoryLine` |
+| 送禮 | 喜歡、普通、不喜歡、第一次 | `bond.gift` | — | `shared/social/giver.js` |
+| 拍賣 | 旅客回喊 | 全部人共用 | `CAS_AUC.counter` | `shared/casino/auction.js` |
+
 - **`kind: "trace"`（劇情角色）**：對應帳本 `characters` 的壹位（多壹欄 `"ledger": "帳本裡的名字"`），**不露臉、不寫長相、不去哪裡、不帶錢、不算人數、不出價**：`likes: []`、`route: {}`、`budget` 是 `none`、`arc` 可以空的。名字和 `story` 只寫痕跡（字跡、瓜子殼、值班紀錄）。
 - **故事線 `arc`**（每位 1～6 段，劇情角色可以空；排程慢慢補到 3～6 段）：每段
 

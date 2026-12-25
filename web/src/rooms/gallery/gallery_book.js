@@ -12,9 +12,9 @@ import { isoMonday, isoWeek } from "../../../../shared/story/core.js";
 import { whName } from "../../../../shared/world/core.js";
 import { NET } from "../../core/net_firebase.js";
 import { P, freshTag, go, miniLayer, persist } from "../../core/ui_core.js";
-import { UI, btn, h } from "../../core/ui_dom.js";
+import { UI, btn, h, icon } from "../../core/ui_dom.js";
 import { allWeeks } from "../../panels/ui_story.js";
-import { ART_HOOKS, artBrief, artPriceTag, artShelf, keepArt, onArt } from "../ui_art.js";
+import { ART_HOOKS, artBrief, artPriceTag, artShelf, aucTag, keepArt, onArt } from "../ui_art.js";
 
 const STEP = 12, KEEP = 60000, KEEP_MINE = 600000; // 每類壹次畫幾幅；名冊多久內不重問；畫廊別的牆只看自己的新消息，十分鐘問壹次就好
 const CATS = [["buy", "現在買得到"], ["mem", "館友的"], ["npc", "旅客的"], ["vault", "館方庫房"]];
@@ -86,8 +86,8 @@ const owners = x => x.names.map(n => (me && n.g === me ? "你" : n.name) + (x.co
 const npcText = x => (x.npc || "館外的收藏家") + (x.npcUnit ? `（${whName(x.npcUnit)}）` : "");
 export const whereText = x => (x.where === "shelf" ? shelfText(x.date) : x.where === "auction" ? "拍賣中" + (x.names.length ? `，${owners(x)}的` : x.npc ? `，${x.npc}的` : "") : x.where === "player" ? `在${owners(x)}手上` : x.where === "npc" ? `在${npcText(x)}手上` : x.back ? `在館方庫房，${md(x.back)} 再拿出來拍` : "在館方庫房，現在不賣");
 
-// 買得到的才有：架上的是「買下 多少錢」，拍賣中的是「去看拍賣」
-const buyBox = (x, leave) => (x.where === "shelf" ? artPriceTag(x.id) : x.where === "auction" ? mk("gw-price", btn("去看拍賣", () => { if (leave) leave(); go("gallery", { tab: "auction" }, { action: false }); }, "small")) : null);
+// 買得到的才有，跟特展牆上同壹種吊牌：架上的是價錢和「買下」，拍賣中的是「去看拍賣」
+const buyBox = (x, leave) => (x.where === "shelf" ? artPriceTag(x.id, x.title) : x.where === "auction" ? mk("gw-price gp-tag", aucTag(`《${x.title}》`, leave)) : null);
 // 壹幅：點左邊看經過；買得到的右邊有鈕
 function row(x, past) { // past：以前是我的那張小卡，不放買的鈕，有新消息標「新」
   const act = past ? null : buyBox(x), n = past && newsOf(x), last = past && x.history[x.history.length - 1];
@@ -103,7 +103,8 @@ export function detail(x) {
   m.card.classList.add("gk-card");
   let buy = buyBox(x, m.close); // 背後的畫面會重畫、清掉鈕的更新，所以小卡自己聽：買到了就關上，被買走了就換字
   if (x.where === "shelf") { const off = keepArt(() => { if (!m.layer.isConnected) return off(); if (artBrief().mineIds.includes(x.id)) { off(); m.close(); return; } const b = buyBox(x); buy.replaceWith(b); buy = b; }); }
-  m.card.append(h("div", { class: "gk-big", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" }), ...(buy ? [buy] : []), mk("gk-card-b", btn("看畫", () => { m.close(); ART_HOOKS.view && ART_HOOKS.view(x.id); }, buy ? "" : "primary"), btn("關上", m.close)),
+  const see = h("button", { type: "button", class: "gk-big", "aria-label": `看畫：${x.title}`, onClick: () => { m.close(); ART_HOOKS.view && ART_HOOKS.view(x.id); } }, h("i", { "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" }), h("span", { class: "gp-look on", "aria-hidden": "true" }, h("span", null, "按畫來看", icon("eye")))); // 按畫本身就看畫（12-25）
+  m.card.append(see, ...(buy ? [buy] : []), mk("gk-card-b", btn("關上", m.close)),
     h("h3", null, "這幅畫的經過"),
     h("ol", { class: "gk-hist" }, h("li", null, h("i", null, md(x.date)), h("span", null, "在畫廊展出")),
       x.unknown ? h("li", null, h("i", null, "以前"), h("span", null, `館方賣出 ${x.unknown} 份，那時候沒有記名字`)) : null,
@@ -115,7 +116,7 @@ export function detail(x) {
 function list(items) {
   const first = innerWidth < 900 ? STEP / 2 : STEP; // 手機先放六幅：底下的看板才不用捲很久
   const ul = h("ul", { class: "gk-list" }), more = btn("", () => add(STEP), "small gk-more"); let n = 0;
-  const add = k => { ul.append(...items.slice(n, n + k).map(row)); n = Math.min(items.length, n + k); const left = items.length - n; more.textContent = left > STEP ? `再看 ${STEP} 幅（還有 ${left} 幅）` : `看剩下的 ${left} 幅`; more.hidden = n >= items.length; };
+  const add = k => { ul.append(...items.slice(n, n + k).map(x => row(x))); n = Math.min(items.length, n + k); const left = items.length - n; more.textContent = left > STEP ? `再看 ${STEP} 幅（還有 ${left} 幅）` : `看剩下的 ${left} 幅`; more.hidden = n >= items.length; };
   add(first); return items.length ? mk("gk-sec", ul, more) : h("p", { class: "gk-none" }, "這裡現在沒有畫。");
 }
 // 照人分：館友看分組代號（同名不會混在壹起），壹幅有好幾份就每個人都算
