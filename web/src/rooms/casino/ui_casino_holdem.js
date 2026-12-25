@@ -19,12 +19,8 @@ import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_se
 import { keep, swapKids } from "./casino_keep.js";
 import { needChips, turnSpot } from "./holdem_hints.js";
 import { endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
-<<<<<<< HEAD
 import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
-import { SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
-=======
-import { BUBBLE_MS, SHOWN_SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
->>>>>>> origin/main
+import { BUBBLE_MS, SAY_MS, SHOWN_SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
 import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
@@ -154,8 +150,8 @@ CHAT_TABLES.push(id => {
     const at = sayTimes([0], Date.now(), st.sayAt || 0, [x.uid], st.sayBy || {})[0];
     text.split("｜").forEach((part, i) => setTimeout(() => {
       if (!alive(st) || st.pid !== pid) return;
-      st.bub[x.uid] = { text: part, until: Date.now() + BUBBLE_MS }; draw();
-      setTimeout(() => { if (alive(st)) draw(); }, BUBBLE_MS + 100);
+      st.bub[x.uid] = { text: part, at: Date.now(), until: Date.now() + BUBBLE_MS }; draw();
+      for (const ms of [SHOWN_SAY_MS, BUBBLE_MS]) setTimeout(() => { if (alive(st)) draw(); }, ms + 100);
     }, at - Date.now() + i * SAY_MS.same));
   };
 });

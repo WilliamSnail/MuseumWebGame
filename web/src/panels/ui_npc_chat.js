@@ -17,7 +17,7 @@ const tableOf = id => CHAT_TABLES.reduce((got, f) => got || f(id), null);
 const dev = () => !!(import.meta.env.DEV && !NET.me);
 const roster = id => NPC_ROSTER.find(x => x.id === id);
 // 挑壹段：{ lines: [{ who, text }], sid }。o：n 今天點第幾下、lv 好感度、table 同桌、others 現在也在館裡、有接話的旅客 id、hr 台灣幾點、low 你理智很低
-export function chatPick(id, o) {
+export function travPick(id, o) {
   const C = (roster(id) || {}).chat;
   if (!C) return null;
   const day = Math.floor((Date.parse(todayStr() + "T00:00:00Z")) / 86400000) || 0, n = o.n | 0, hr = o.hr | 0;
@@ -62,7 +62,7 @@ export function chatBox(id, c, close) {
     if (!r.over) {
       lv = r.lv | 0;
       const table = tableOf(id), hr = (Math.floor(nowMs() / 3600000) + 8) % 24;
-      const pick = chatPick(id, { n: taps, lv, table: !!table, others: c.with || [], hr, low: typeof P.sanity === "number" && P.sanity < LOW_SAN });
+      const pick = travPick(id, { n: taps, lv, table: !!table, others: c.with || [], hr, low: typeof P.sanity === "number" && P.sanity < LOW_SAN });
       if (r.up) note(`${travelerName(id)}更認得你了。`, "good");
       if (pick) {
         heard(id, pick.sid);
