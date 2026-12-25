@@ -42,7 +42,7 @@
 //                列了哪些公告（ids）也寫進那份，並加進 18:17 那則的「發過了」（discordDigest/seen），18:17 不會再列（12-18 翊文「修掉」）。今天沒有公告就不寫。紀錄只印字數和有沒有寫成。
 //   fxa-audit    只讀：外資帳戶（決定 0177）搬家前後對帳（tools/fb/fxa_audit.cjs）。搬家前跑一次，最後一行 FXA_BASE base:… 存起來；
 //                搬家後再跑，名字欄填那串 base:…，會對股數、市值。只印合計和人數，不印名字、uid、email（12-05 翊文：「三件都派」）。
-//   daily-audit  只讀：每天自動對帳（決定 0181，firebase-task.yml 每天台灣 19:50 定時跑；手動也可以按）。做兩件：
+//   daily-audit  只讀：每天自動對帳（含莊家文件大小，超過上限八成就失敗通報；決定 0181、0251；firebase-task.yml 每天台灣 19:50 定時跑；手動也可以按）。做兩件：
 //                fxa-audit 不給基準（只對外幣帳和日報的 gap）、fn-errors 只看最近 24 小時。
 //                失敗（結束碼 1，tools/check/actions_health.cjs 會寫進「自動流程失敗通報」）：外幣帳有建立而且哪種幣差不是 0、日報 gap 不是 0、最近 24 小時有 ERROR 以上的紀錄。
 //                外幣帳還沒建立照實印，不算失敗。只印合計和人數，不印名字、uid、email。
@@ -57,7 +57,7 @@
 //                下壹步刪掉金鑰、開模擬器、替每個錢包跑銀行廳（現在、隔天換日）。只印通過幾個、哪裡壞（錢包用 #1、#2），不印名字、uid、email、錢包內容。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
-const { auctionLines, chunk, econCardLines, quietLines, topupLines } = require("./more_lines.cjs");
+const { auctionLines, chunk, econCardLines, houseSizeCheck, quietLines, topupLines } = require("./more_lines.cjs");
 
 const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
 
@@ -520,6 +520,11 @@ async function dailyAudit(db, cred, projectId) {
   const errs = await fnErrors(cred, projectId, 24);
   if (errs < 0) bad.push("讀不到 Cloud Logging");
   else if (errs > 0) bad.push(`最近 24 小時有 ${errs} 則 ERROR 以上的紀錄`);
+  console.log("\n== 莊家文件大小 ==");
+  const { NUM } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "core", "config.js")).href);
+  const hs = await db.doc("casinoHouse/main").get(), size = houseSizeCheck((hs.exists && hs.data().data) || "", { tw: NUM.casino.stock.tw.len, us: NUM.casino.stock.us.len });
+  size.lines.forEach(l => console.log(l));
+  if (size.bad) bad.push(size.bad);
   console.log("\n== 結果 ==");
   if (!bad.length) { console.log("都對得上"); return; }
   bad.forEach(b => console.log("✗ " + b));
