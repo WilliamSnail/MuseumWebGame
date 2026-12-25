@@ -82,6 +82,14 @@ export async function openCrateBoard(host, o) {
     $.say.classList.add("know"); $.say.children[1].replaceChildren(...bdKnowGain(s, ME, f).map(([k, n]) => h("span", { class: "crate-knowr" }, crateIcon(ic[k]), fill(K[k], { n }))), mad ? h("span", { class: "crate-knowr mad" }, h("i", { class: "crate-ico", "aria-hidden": "true" }, "！"), K.mad) : "", note ? h("span", { class: "crate-know-box" }, note) : "");
   }
   // 這場現在知道的過法：藏著的那種，看過要用的東西才列
+  // 還東西現在還差什麼（試玩 12-25：小卡寫走到旁邊就能還，其實大的要先降不安、拿到的下回合才行）。條件跟 board.js 的 use 同壹套，數字讀規則
+  const useCalmAt = f => (f && (f.big || f.wild) && !f.calmed ? Math.floor(f.hpMax * NUM.cellarBoard.useCalm) : 0);
+  const useSay = (t, by) => {
+    const W = X.what, w = s.ways.find(q => q.kind === "find" && !q.shut && q.need === t.id), f = w && (w.to ? bdGet(s, w.to) : bdMain(s).find(q => !q.gone && !q.quiet)), turn = s.mode === "turn", n = useCalmAt(f), calm = turn && n && f.intent && f.hp > n;
+    if (!by) return !turn ? (n ? W.takeBig : W.take) : calm ? fill(W.takeCalm, { n }) : W.takeTurn;
+    const u = bdGet(s, by), nick = { t: nameOf(u), n }, wait = turn && t.since >= s.round;
+    return fill(!turn || !f ? W.held : calm ? (wait ? W.heldBoth : W.heldCalm) : wait ? W.heldWait : bdDist(u, f) === 1 ? W.heldNow : W.held, nick);
+  };
   const waysNow = () => o.scene.ways.map((w, i) => ({ w, k: w.kind === "find" ? "use" : w.kind, shut: s.ways[i].shut })).filter(({ w, shut }) => !w.hide || (bdThing(s, w.need) || {}).seen || shut);
   // 牠動起來以後，最上面換成牠的下壹步，三種過法收進壹顆鈕：按了打開紙條。第壹次輪到你的時候自己打開壹次，走壹步就收
   const waysOn = () => !$.say.hidden && $.say.classList.contains("ways"), waysUse = () => s.mode === "turn" && !s.over && !s.settled && !s.roam && waysNow().length > 1;
@@ -89,7 +97,7 @@ export async function openCrateBoard(host, o) {
   function waysBtn() { if (waysOn() && waysList()) say(""); /* 開著的時候把視窗拉大，清單出來了 */ $.ways.hidden = !waysUse() || waysList(); $.ways.textContent = fill(X.ways.btn, { n: waysNow().length }); }
   function waysCard() {
     const how = k => CELLAR_HOW.ways.find(x => x[0] === k)[2]; const u = bdGet(s, YOU), r = $.stage.getBoundingClientRect(), low = !u || view.at(u.x, u.y)[1] > r.top + r.height / 2; say(" ", X.ways.head, low); $.say.classList.add("know", "ways"); // 手機：你站在下半邊就貼上緣，站在上半邊就貼下緣，不蓋到你和你旁邊的牠
-    $.say.children[1].replaceChildren(...waysNow().map(({ w, k, shut }) => h("span", { class: "crate-knowr" + (shut ? " shut" : "") }, crateIcon(k), h("span", null, w.do, h("small", null, shut ? X.ways.shut : how(k) + (k === "talk" && bdMain(s).some(f => f.big) ? X.ways.twice : "")))))); waysMark();
+    $.say.children[1].replaceChildren(...waysNow().map(({ w, k, shut }) => h("span", { class: "crate-knowr" + (shut ? " shut" : "") }, crateIcon(k), h("span", null, w.do, h("small", null, shut ? X.ways.shut : how(k) + (k === "talk" && bdMain(s).some(f => f.big) ? X.ways.twice : "") + (k === "use" ? X.ways.useWait + (bdMain(s).map(useCalmAt).find(n => n) ? fill(X.ways.useCalm, { n: bdMain(s).map(useCalmAt).find(n => n) }) : "") : "")))))); waysMark();
   }
   // 開場那張、牠說的話還在，或牠們還在動：不搶，等收掉以後（按 ✕、走下壹步）再打開
   function waysFirst() { if (dead || busy || !waysUse() || waysList() || seenTips.has("ways") || !$.say.hidden) return false; seenTips.add("ways"); saveTips(); waysCard(); return true; }
@@ -150,7 +158,7 @@ export async function openCrateBoard(host, o) {
   const machOn = () => !!s.machine && !s.machine.down && !s.settled && !s.roam && !s.over; // 影子還要不要教：牠安靜了、回頭逛的時候不教
   const fallAt = c => { const p = isShelf() ? fallNow() : null; return !!p && p.cells.some(q => q[0] === c.x && q[1] === c.y); }; // 現在推倒，會倒到這壹格
   const shadeAt = (px, py) => { const q = machOn() ? view.pick(px, py) : null; if (q && q.cell && !q.near && !q.unit && fallAt(q.cell)) return { fall: true }; return q && q.cell && !q.near && !q.unit && machIn(s.machine, q.cell.x, q.cell.y) ? { shade: true } : null; };
-  const about = q => { const W = X.what; if (q.lever && isShelf()) return machOn() ? bdMachTip("shelf") : [W.shelf[0], W.calmShelf]; if (q.lever) return s.machine.used ? [W.lever[0], W.pulled] : machOn() ? bdMachTip("lever", bdMachHit(s)).map((t, i) => t + (i && net ? W.leverNet : "")) : [W.lever[0], W.calm]; if (q.fall) return bdMachTip("fall"); if (q.shade) return bdMachTip(s.machine.armed ? "armed" : "machine", bdMachHit(s)); if (q.mate) return [nameOf(q.mate), q.mate.lent ? fill(X.lend.owner, { nick: pal ? pal.nick : "" }) : q.mate.owner === ME ? W.mine : ""]; if (q.foe) return [q.foe.name || "牠", q.foe.quiet ? X.ui.quiet : q.foe.minion ? X.ui.minionGo : X.ui.foeGo]; if (q.lamp) return [W.lampName[q.lamp], fill(W.lamp, { n: NUM.cellarBoard.lampLight })]; if (q.decor) return W.decor[q.decor] ? [W.decor[q.decor], q.at && bdFrameOn(s, q.decor, ...q.at) ? W.frame : W.only] : null; const t = q.thing, use = t.take && s.ways.some(w => w.kind === "find" && !w.shut && w.need === t.id) && !s.settled; return [t.name, q.by ? fill(use ? W.held : W.hold, { t: nameOf(bdGet(s, q.by)) }) : use ? W.take : s.goalAt === t.id && s.mode === "turn" ? "" : s.mode === "walk" ? W.go : W.see]; };
+  const about = q => { const W = X.what; if (q.lever && isShelf()) return machOn() ? bdMachTip("shelf") : [W.shelf[0], W.calmShelf]; if (q.lever) return s.machine.used ? [W.lever[0], W.pulled] : machOn() ? bdMachTip("lever", bdMachHit(s)).map((t, i) => t + (i && net ? W.leverNet : "")) : [W.lever[0], W.calm]; if (q.fall) return bdMachTip("fall"); if (q.shade) return bdMachTip(s.machine.armed ? "armed" : "machine", bdMachHit(s)); if (q.mate) return [nameOf(q.mate), q.mate.lent ? fill(X.lend.owner, { nick: pal ? pal.nick : "" }) : q.mate.owner === ME ? W.mine : ""]; if (q.foe) return [q.foe.name || "牠", q.foe.quiet ? X.ui.quiet : q.foe.minion ? X.ui.minionGo : X.ui.foeGo]; if (q.lamp) return [W.lampName[q.lamp], fill(W.lamp, { n: NUM.cellarBoard.lampLight })]; if (q.decor) return W.decor[q.decor] ? [W.decor[q.decor], q.at && bdFrameOn(s, q.decor, ...q.at) ? W.frame : W.only] : null; const t = q.thing, use = t.take && s.ways.some(w => w.kind === "find" && !w.shut && w.need === t.id) && !s.settled; return [t.name, q.by ? (use ? useSay(t, q.by) : fill(W.hold, { t: nameOf(bdGet(s, q.by)) })) : use ? useSay(t) : s.goalAt === t.id && s.mode === "turn" ? "" : s.mode === "walk" ? W.go : W.see]; };
   function hover() {
     const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) || mateAt(...mouse) || shadeAt(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(h("b", null, a[0]), a[1] ? h("span", null, a[1]) : null);
     const r = $.stage.getBoundingClientRect(), w = $.tip.offsetWidth / 2 + 4, hh = $.tip.offsetHeight, y = mouse[1] - r.top; $.tip.style.left = Math.max(w, Math.min(r.width - w, mouse[0] - r.left)) + "px"; $.tip.style.top = (y - hh - 14 < 4 ? y + 24 : y - hh - 14) + "px"; // 上面放不下就放在滑鼠下面
@@ -169,7 +177,7 @@ export async function openCrateBoard(host, o) {
   }
   function foeBar() {
     if (s.roam) { roamBar(); return; }
-    const turn = s.mode === "turn", foe = bdGet(s, (preview && preview.foe) || aimFoe() || focus), f = foe && !foe.gone && foe.side === "foe" ? foe : bdMain(s).find(x => !x.gone) || bdFoes(s)[0];
+    const turn = s.mode === "turn", foe = bdGet(s, (preview && preview.foe) || aimFoe(true) || focus), f = foe && !foe.gone && foe.side === "foe" ? foe : bdMain(s).find(x => !x.gone) || bdFoes(s)[0];
     if (!turn) $.foe.replaceChildren(h("div", { class: "crate-ways" }, o.room && (s.settled || !o.scene.ways.length) ? h("p", null, X.room.goto.split("{t}").join(o.scene.title)) : s.settled ? h("p", null, X.ui.settled) : waysNow().map(({ w, k, shut }) => h(innerWidth < 900 ? "button" : "span", { class: "crate-way k-" + w.kind + (shut ? " shut" : ""), type: innerWidth < 900 ? "button" : null, onClick: () => { if (busy || innerWidth >= 900) return; /* 電腦寫整句，不是鈕 */ snd("flip"); if (waysOn()) say(""); else waysCard(); } }, crateIcon(k), h("span", { class: "crate-way-full" }, w.do), h("span", { class: "crate-way-short" }, X.ways.short[k])))));
     else if (f) {
       const drop = !f.quiet && (preview && preview.machine ? machIn(s.machine, f.x, f.y) : bdUnder(s, f.x, f.y)), gone = !!preview && preview.stops && preview.foe === f.id, it = drop || gone ? null : f.intent, p = preview && preview.foe === f.id ? preview.hp : drop ? Math.max(0, f.hp - bdMachHit(s)) : null, next = drop ? X.machine.next : gone ? X.shelf.next : f.quiet ? X.ui.quiet : !it ? X.hits.none : [it.cells ? X.hits[it.k] : "", it.spawn ? X.hits.spawn : ""].filter(Boolean).join("、"), hide = bdDanger(s).some(d => d.by === f.id && d.n == null);
@@ -313,9 +321,9 @@ export async function openCrateBoard(host, o) {
     return { cells, foe: [f.x, f.y], say };
   };
   // 旁邊不只壹隻：「推」「撞開」沒點牠的時候打的是哪壹隻（跟鈕用同壹份 bdOptions）。棋盤上標出來、上面的血條換成牠
-  const aimFoe = () => {
+  const aimFoe = only => {
     const u = s.mode === "turn" && !s.over && !aim ? cur() : null; if (!u || u.owner !== ME || u.down || u.acted) return null;
-    const x = bdOptions(s, ME, u.id, focus).find(q => (q.k === "push" || q.k === "shove") && q.ok && q.many && q.to), f = x && bdGet(s, x.to); return f && f.side === "foe" ? f.id : null;
+    const x = bdOptions(s, ME, u.id, focus).find(q => (q.k === "push" || q.k === "shove") && q.ok && (only || q.many) && q.to), f = x && bdGet(s, x.to); return f && f.side === "foe" ? f.id : null;
   };
   const leverOn = () => !!s.machine && machLeft(s.machine) && s.mode === "turn" && !s.over && s.round >= NUM.cellarBoard.machine.from; // 拉桿現在用得了（站過去就能拉）
   // 拉得到、會壓到牠：現在拉擋得掉什麼，等壹回合重多少。寫在壹起才有得想（好不好玩審查 12-25：看到就拉，沒得想）
