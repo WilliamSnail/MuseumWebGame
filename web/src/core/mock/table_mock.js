@@ -14,7 +14,7 @@ export function tableMockView(mode, me, nick, now = Date.now()) {
   if (mode === "yield") { // 滿桌在等旅客讓位（決定 0246）：我還沒坐下
     const v = tableMockView("other", me, nick, now), mi = Object.assign({}, v.seats.find(x => x.uid === KK), { uid: "u-mi", nick: "阿咪" });
     v.seats = v.seats.filter(x => x.uid !== me).concat(mi);
-    return Object.assign(v, { full: true, ask: null, wait: waited ? null : { name: "阿茶", until: now + 300000 }, canSit: waited });
+    return Object.assign(v, { full: true, ask: null, wait: waited ? null : { name: "阿茶", npc: (v.seats.find(x => x.nick === "阿茶") || {}).uid, until: now + 300000 }, queue: ["阿寶"], canSit: waited });
   }
   if (mode === "ask" || mode === "asksolo") {
     const v = tableMockView(mode === "ask" ? "over" : "solo", me, nick, now), xy = tableMockView("over", me, nick, now).seats.find(x => x.uid === XY);

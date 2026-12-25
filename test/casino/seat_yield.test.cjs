@@ -56,7 +56,8 @@ for (const game of ["bj", "hd"]) {
   const g = game === "hd" ? "德州" : "21 點", waiters = game === "hd" ? ["d", "e"] : ["b", "c"];
   T(g + "：兩手之間兩位館友想坐，讓兩位、先讓坐最久的；旅客說一句、記進 asked、不佔好感度", G => {
     const m = mk(G, game), at = between(G, m), before = names(m.t).slice(), sum = total(m), yields = [];
-    for (const id of waiters) { const r = sit(G, m, id, at); assert.ok(r.ok && !r.waiting, r.reason); assert.ok(m.t.seats[id]); yields.push(m.t.gave.npc); assert.ok(G.CAS_YIELD_LINES.includes(m.t.gave.line)); }
+    for (const id of waiters) { const r = sit(G, m, id, at); assert.ok(r.ok && !r.waiting, r.reason); assert.ok(m.t.seats[id]); yields.push(m.t.gave.at(-1).npc); assert.ok(G.CAS_YIELD_LINES.includes(m.t.gave.at(-1).line)); }
+    assert.strictEqual(view(G, m, "a", at).gave.length, 2, "兩位讓位都看得到");
     assert.ok(yields.every(u => !m.t.seats[u] && m.t.asked[u.replace(/^(n~|npc:)/, "")] === at), "旅客走了、記下什麼時候問過");
     assert.strictEqual(yields[0], before[0], "第一位讓位的是坐最久的"); assert.strictEqual(names(m.t).length, 1);
     assert.strictEqual(m.t.order.length, game === "hd" ? 6 : 4); assert.strictEqual(total(m), sum, "錢不變");

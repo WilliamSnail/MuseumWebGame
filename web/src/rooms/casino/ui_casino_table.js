@@ -25,7 +25,7 @@ import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
-import { askLine, seatAsk, yieldWaitText, yieldNotes } from "./ui_seat_ask.js";
+import { askLine, queueLine, seatAsk, yieldWaitText, yieldNotes } from "./ui_seat_ask.js";
 import { cutNick } from "./holdem_hints.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
@@ -275,7 +275,7 @@ function railParts(s, v, me) {
   if (!me) {
     const one = (label, act) => h("div", { class: "blackjack-acts" + (act === "unwait" ? " yield-off" : ""), style: "grid-template-columns:1fr" }, btn(label, () => doAct(act), "big", { disabled: s.busy ? true : null }));
     if (v.wait) return [clock, h("p", { class: "cas-count yield-wait" }, yieldWaitText(v.wait)), one("不等了", "unwait")];
-    return v.canSit ? [clock, say("現在可以坐了。"), one("坐下", "join")] : [clock, say("這桌坐滿了，先看看。")];
+    return v.canSit ? [clock, say(v.full ? "坐滿了，按坐下有旅客會讓。" : "現在可以坐了。"), one("坐下", "join")] : [clock, say("這桌坐滿了，先看看。")];
   }
   if (v.phase === "bet" && me && !me.bet) return [s.gag ? h("p", { class: "seats-tip warn", role: "alert" }, h("b", null, CAS_TEXT.dealer + "："), s.gag) : clock, ...betRail({ chips: s.chips == null ? NUM.casino.maxBet : s.chips, busy: s.busy, text: s.bet, spot: { set: n => s.room.area.querySelector(".at-me .blackjack-spot").replaceWith(betSpot(n).el) }, verb: "下注", onText: t => { s.bet = t; }, onGo: text => doAct("bet", { text }) })];
   if (turn) return [clock, actKeys(s.busy, () => doAct("hit", { seq: s.view.seq }), () => doAct("stand", { seq: s.view.seq }))];
@@ -294,10 +294,11 @@ function draw() {
   if (!v) { if (s.gone) s.m.surface.replaceChildren(h("p", { class: "nb-empty" }, "這桌收了。")); else waitIn(s.m.surface, "正在入座……"); return; }
   const R = s.room || (s.room = seatsRoom(() => { if (T === s && s.stage) s.skip = true; }));
   if (!R.el.isConnected) s.m.surface.replaceChildren(R.el);
-  const me = v.seats.find(x => x.you), at = v.seats.indexOf(me), others = v.seats.slice(at + 1).concat(v.seats.slice(0, Math.max(0, at))), inv = inviteInfo(s, v), sa = s.sa.card(SPOTS.filter((p, i) => !others[i]), !s.stage);
+  const me = v.seats.find(x => x.you), at = v.seats.indexOf(me), lead = !me && v.wait ? v.seats.find(x => x.uid === v.wait.npc) : null, // 還沒坐下：要讓給我的那位畫在下面
+    others = me ? v.seats.slice(at + 1).concat(v.seats.slice(0, at)) : v.seats.filter(x => x !== lead).concat(lead || []), inv = inviteInfo(s, v), sa = s.sa.card(SPOTS.filter((p, i) => !others[i]), !s.stage);
   const res = v.phase === "result" && me && me.out && !hiding();
   const mid = h("div", { class: "seats-mid" }, res ? h("div", { class: "cas-result seats-result k-" + me.out.kind, role: "status" }, h("b", null, outWord(me)), h("span", null, outMoney(me))) : me && me.warped ? h("p", { class: "cas-warn", role: "note" }, "眼睛有點花……牌好像不太對勁。") : null);
-  R.put(R.area, [dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : sa && sa.spot === p ? sa.el : emptySeat(p, inv.n, inv.why, () => { const w = T && !T.askOff && inviteInfo(T, T.view).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null], [v.round]);
+  R.put(R.area, [...(!me && others[3] ? [seatCard(others[3], v, "me")] : []), dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : sa && sa.spot === p ? sa.el : emptySeat(p, inv.n, inv.why, () => { const w = T && !T.askOff && inviteInfo(T, T.view).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null], [v.round]);
   R.put(R.rail, railParts(s, v, me), [s.chips, v.phase, s.busy]);
   R.table.classList.toggle("staging", !!s.stage);
   R.side.hidden = !wide && !s.sideOpen;
@@ -310,7 +311,8 @@ function draw() {
 function talkPane(s, v) {
   const el = s.talkEl || (s.talkEl = h("div", { class: "seats-pane" }, h("p", { class: "seats-round" }), h("div", { class: "cas-say cas-chat", role: "log", "aria-live": "polite", "aria-label": "桌上說的話" }), chatForm(),
     howTo(["黑傑克（前兩張就 21 點）賠 3：2，五張沒爆賠 2：1，其他贏的賠 1：1。平手退注，21 點平手算莊家贏。莊家 16 點以下要牌。", "壹副牌、壹個莊家，照入座的順序輪流要牌。", "時間到、斷線都當停牌；有人離桌不影響別人。"])));
-  el.firstElementChild.textContent = `第 ${v.round + 1} 局・${v.seats.length}／${NUM.casino.seats} 人`; return el;
+  el.firstElementChild.textContent = `第 ${v.round + 1} 局・${v.seats.length}／${NUM.casino.seats} 人`;
+  const q = queueLine(v); if (s.queueEl) s.queueEl.remove(); s.queueEl = q; if (q) el.firstElementChild.after(q); return el;
 }
 function dealerLine(o) {
   if (o.why === "bust") return CAS_TEXT.bust;

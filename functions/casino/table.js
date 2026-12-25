@@ -13,9 +13,9 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casBonusPct } from "../shared/casino/core.js";
-import { CAS_QUICK, casTAct, casTAdvance, casTAskAnswer, casTBet, casTLeave, casTNew, casTNpcDrop, casTNpcInvite, casTNpcWho, casTSeats, casTSit, casTStillWait, casTUnwait, casTView } from "../shared/casino/table.js";
+import { CAS_QUICK, casTAct, casTAdvance, casTAskAnswer, casTBet, casTLeave, casTNew, casTNpcDrop, casTNpcInvite, casTNpcWho, casTSeats, casTSit, casTStillWait, casTView } from "../shared/casino/table.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
-import { casYield } from "../shared/casino/seat_yield.js";
+import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCounters } from "../shared/npc/core.js";
 import { twSecret } from "../stock/tw.js";
@@ -61,10 +61,11 @@ async function tableTxn(pid, uid, opts, fn) {
       says = [];
       const ctx = { wallets, house, day, secret, npcList: NPC_LIST, counters: npcCounters(house.npcc), says, now: t0 };
       hb = house.bankroll;
+      const pre = opts.first ? opts.first(t, t0) : false; // 不等了、離桌、回報還在等：要在時間往前走之前記下，不然剛好換手會先扣錢坐下
       const moved = casTAdvance(t, ctx, t0);
       const r = fn({ t, ctx, now: t0, P, uid }) || { ok: true };
       ha = house.bankroll;
-      if (r.write === false && !moved && !says.length && ts.exists) { hb = ha = null; return Object.assign({}, r, { wallets }); }
+      if (r.write === false && !pre && !moved && !says.length && ts.exists) { hb = ha = null; return Object.assign({}, r, { wallets }); }
       t.rev = (t.rev || 0) + 1;
       // 每週收藏（決定 0042）：這一步結算了誰，誰的統計就多了；同一個交易裡看每個人有沒有新的收藏品。同桌和單人用同一份規則
       const wkNew = {};
@@ -105,7 +106,7 @@ partyHooks.beforeLeave.push(async (pid, uid) => {
   if (!p || p.kind !== "table") return;
   await rtdb().ref(viewPath(pid, uid)).remove().catch(() => {});
   try {
-    const r = await tableTxn(pid, uid, {}, ({ t, ctx, now: t0 }) => casTLeave(t, uid, ctx, t0));
+    const r = await tableTxn(pid, uid, { first: t => casYieldOff(t, uid) }, ({ t, ctx, now: t0 }) => casTLeave(t, uid, ctx, t0));
     await publish(r.t, r.wallets, null, r.had, uid);
   } catch (e) { if (!(e instanceof HttpsError)) console.error("賭場離桌出錯", e); } // 這桌已經收了：照樣離開隊伍
 });
@@ -187,10 +188,10 @@ export const casinoTable = onCall(async req => {
   let r;
   switch (act) {
     // 入座（被邀請、重新整理、斷線回來都走這裡）
-    case "join": r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx, now: t0 }) => { const s = casTSit(t, me.uid, me.nick, ctx, t0); if (s.ok) ctx.wallets[me.uid].tablePid = pid; return s; }); break;
+    case "join": r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx, now: t0 }) => { const s = casTSit(t, me.uid, me.nick, ctx, t0); if (s.ok && !s.waiting) ctx.wallets[me.uid].tablePid = pid; return s; }); break; // 排隊中還沒坐下：不記在錢包
     // 滿桌時在等旅客讓位（決定 0246，shared/casino/seat_yield.js）：unwait ＝ 不等了
-    case "stillWait": r = await tableTxn(pid, me.uid, {}, ({ t, now: t0 }) => casTStillWait(t, me.uid, t0)); break;
-    case "unwait": r = await tableTxn(pid, me.uid, {}, ({ t }) => casTUnwait(t, me.uid)); break;
+    case "stillWait": r = await tableTxn(pid, me.uid, { first: (t, t0) => casTStillWait(t, me.uid, t0).write !== false }, () => ({ ok: true, write: false })); break;
+    case "unwait": r = await tableTxn(pid, me.uid, { first: t => casYieldOff(t, me.uid) }, () => ({ ok: true, write: false })); break;
     case "bet": r = await tableTxn(pid, me.uid, { save: true }, ({ t, ctx, now: t0, P }) => casTBet(t, me.uid, d.text, { san: P && !isFree(P) ? P.sanity : 99, bonusPct: casBonusPct(P) }, ctx, t0)); break;
     case "hit": case "stand": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casTAct(t, me.uid, act, Number.isInteger(d.seq) ? d.seq : -1, ctx, t0)); break;
     case "tick": r = await tableTxn(pid, me.uid, {}, () => ({ ok: true, write: false })); break;

@@ -11,9 +11,9 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcWho, casHStart, casHStillWait, casHUnwait, casHView } from "../shared/casino/holdem.js";
+import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
-import { casYield } from "../shared/casino/seat_yield.js";
+import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCounters } from "../shared/npc/core.js";
 import { twSecret } from "../stock/tw.js";
@@ -51,9 +51,10 @@ async function tableTxn(pid, uid, opts, fn) {
       ids.forEach((id, i) => { wallets[id] = casWalletFix(parse(ws[i]), day); });
       const { house } = casHouseFix(parse(hs), day);
       const ctx = { wallets, house, day, hlog: [], secret, npcList: NPC_LIST, counters: npcCounters(house.npcc) };
+      const pre = opts.first ? opts.first(t, t0) : false; // 不等了、離桌、回報還在等：要在時間往前走之前記下，不然剛好換手會先扣錢坐下
       const moved = casHAdvance(t, ctx, t0);
       const r = fn({ t, ctx, now: t0 }) || { ok: true };
-      if (r.write === false && !moved && !ctx.hlog.length && ts.exists) return Object.assign({}, r, { t, ctx });
+      if (r.write === false && !pre && !moved && !ctx.hlog.length && ts.exists) return Object.assign({}, r, { t, ctx });
       t.rev = (t.rev || 0) + 1; t.at = t0;
       put(tx, tableRef(pid), t); put(tx, houseRef(), house);
       for (const id of ids) put(tx, walletRef(id), wallets[id]);
@@ -82,7 +83,7 @@ partyHooks.beforeLeave.push(async (pid, uid) => {
   if (!p || p.kind !== "holdem") return;
   await rtdb().ref(viewPath(pid, uid)).remove().catch(() => {});
   try {
-    const r = await tableTxn(pid, uid, {}, ({ t, ctx, now: t0 }) => casHLeave(t, uid, ctx, t0));
+    const r = await tableTxn(pid, uid, { first: t => casYieldOff(t, uid) }, ({ t, ctx, now: t0 }) => casHLeave(t, uid, ctx, t0));
     await publish(r.t, r.ctx, r.had, uid);
   } catch (e) { if (!(e instanceof HttpsError)) console.error("德州離座出錯", e); } // 這桌已經收了：照樣離開隊伍
 });
@@ -134,7 +135,7 @@ async function openTable(me, d) {
 // 人已經不在這桌的隊伍裡，籌碼卻還在桌上：退回錢包。隊伍整個不在了就收桌
 async function unseat(pid, uid, all) {
   if (all) { if ((await tableRef(pid).get()).exists) await closeTable(pid); return; }
-  const r = await tableTxn(pid, uid, {}, ({ t, ctx, now: t0 }) => casHLeave(t, uid, ctx, t0));
+  const r = await tableTxn(pid, uid, { first: t => casYieldOff(t, uid) }, ({ t, ctx, now: t0 }) => casHLeave(t, uid, ctx, t0));
   await publish(r.t, r.ctx, r.had, uid);
   await rtdb().ref(viewPath(pid, uid)).remove().catch(() => {});
 }
@@ -168,8 +169,8 @@ export const casinoHoldem = onCall(async req => {
       return s;
     }); break;
     // 滿桌時在等旅客讓位（決定 0246，shared/casino/seat_yield.js）：unwait ＝ 不等了
-    case "stillWait": r = await tableTxn(pid, me.uid, {}, ({ t, now: t0 }) => casHStillWait(t, me.uid, t0)); break;
-    case "unwait": r = await tableTxn(pid, me.uid, {}, ({ t }) => casHUnwait(t, me.uid)); break;
+    case "stillWait": r = await tableTxn(pid, me.uid, { first: (t, t0) => casHStillWait(t, me.uid, t0).write !== false }, () => ({ ok: true, write: false })); break;
+    case "unwait": r = await tableTxn(pid, me.uid, { first: t => casYieldOff(t, me.uid) }, () => ({ ok: true, write: false })); break;
     case "act": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAct(t, me.uid, String(d.a || ""), d.to, ctx, t0, d.at)); break;
     // 邀請旅客 NPC（決定 0150 補充二）：npcWho ＝ 現在邀得動誰（只讀）；npcInvite ＝ 邀 d.npc 坐下（答應了他就坐進這桌；被拒絕他的拒絕台詞在 invite.line，30 分鐘後才能再邀）
     case "npcWho": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => ({ ok: true, write: false, who: casHNpcWho(ctx, t0, me.uid, t), ask: casAskInfo(ctx, me.uid) })); break;

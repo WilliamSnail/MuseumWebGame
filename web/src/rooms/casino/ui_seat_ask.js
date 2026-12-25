@@ -43,10 +43,13 @@ export function seatAsk(o) {
 // 滿桌讓位（決定 0246，shared/casino/seat_yield.js）：讓位的旅客說的那句、沒坐成的原因，各跳壹次；prev 是上壹次的樣子
 export const yieldWaitText = w => `${w.name}打完這手就讓位`;
 export function yieldNotes(st, v, prev) {
-  const g = v.gave; if (g && st.gaveN !== g.n) { st.gaveN = g.n; note(`${g.nick}讓位給${g.to}：${g.line}`); }
+  const seen = st.gaveSeen || (st.gaveSeen = new Set());
+  for (const g of v.gave || []) if (!seen.has(`${v.pid}:${g.n}`)) { seen.add(`${v.pid}:${g.n}`); note(`${g.nick}讓位給${g.to}：${g.line}`); }
   if (prev && !v.wait) for (const n of v.queue || []) if (!(prev.queue || []).includes(n)) note(`${n}在等位子，打完這手旅客讓他坐。`);
   const x = v.no; if (x && st.noN !== x.n) { st.noN = x.n; snd("error"); note(x.reason, "bad"); }
   if (prev && prev.wait && v.seats.some(s => s.me || s.you)) { snd("coin"); note("輪到你的位子了，坐下了。", "good"); }
 }
+// 桌邊固定寫的那一行：誰在等位子（提示只跳一次，重新整理還看得到）
+export const queueLine = v => (v && v.queue && v.queue.length ? h("p", { class: "seats-tip" }, `在等位子：${v.queue.join("、")}`) : null);
 // 邀人小視窗裡那壹行：今天要不要有旅客自己來問。off 是伺服器說的（null 還不知道就不放）；mate 同桌別人關了；set(off) 去改
 export const askLine = (off, set, mate) => (off == null ? null : h("p", { class: "cas-ni sa-line" }, h("span", null, off ? "今天旅客不會自己來問。" : mate ? "同桌有人今天不想被問，旅客不會自己來。" : "旅客路過，也可能自己來問能不能坐。"), btn(off ? "可以來問" : "今天先不要", () => set(!off), "small ghost")));

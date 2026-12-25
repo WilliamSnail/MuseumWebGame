@@ -72,7 +72,7 @@ function yieldView(me) {
   const v = holdemMockView("full", me), mine = v.seats.find(s => s.me);
   v.seats = v.seats.filter(s => !s.me).concat(Object.assign({}, v.seats[0], { uid: "u-bo", nick: "阿寶", btn: false }));
   delete v.legal;
-  return Object.assign(v, { rev: waited ? 3 : 2, sitting: false, toAct: v.seats[0].uid, pot: v.pot - mine.put, wait: waited ? null : { name: "阿茶", until: v.now + 300000 }, canSit: waited });
+  return Object.assign(v, { rev: waited ? 3 : 2, sitting: false, toAct: v.seats[0].uid, pot: v.pot - mine.put, wait: waited ? null : { name: "阿茶", npc: (v.seats.find(s => s.nick === "阿茶") || {}).uid, until: v.now + 300000 }, queue: ["阿咪"], canSit: waited });
 }
 export function holdemAnswer(mode, d, me) {
   if (mode === "yield" && ["open", "buyin", "tick", "unwait"].includes(d.act)) { if (d.act === "unwait") waited = true; return { ok: true, pid: "mock-pid", view: yieldView(me) }; }
