@@ -17,6 +17,8 @@ import { statView } from "../world/stat_view.js";
 export const NPC_CARD_PLACE = { hall: "展廳", food: "餐車", bj: "21 點桌", job: "委託櫃台", craft: "手作坊", cellar: "地下收藏庫", bank: "銀行", auction: "拍賣廳" };
 export const NPC_CARD_TIER = { collector: "收藏家級", comfortable: "寬裕", modest: "小康", drifter: "四處流浪", none: "沒什麼錢" };
 // 存款只給分級（決定 0096、0240）：[字, 色, 存款至少多少]，從上往下找
+// 寬裕程度的等級（旅客卡、賭場邀請名單共用）：只給等級不給數字（決定 0096）。還沒有存款的 ＝ null
+export const npcCardBand = (house, id) => (nwSeeded(house, id) ? Object.keys(NPC_CARD_WALLET).find(k => nwBal(house, id) >= NPC_CARD_WALLET[k][2]) : null);
 export const NPC_CARD_WALLET = { rich: ["很有錢", "good", 50000000], well: ["寬裕", "good", 3000000], ok: ["普通", "neutral", 150000], thin: ["手頭緊", "warn", 0] };
 export const NPC_CARD_DID = { won: "今天在賭場贏了壹點", lost: "今天在賭場輸了壹點", even: "今天在賭場打了個平手", buy: "今天買了畫", sell: "今天賣掉了畫" };
 export const NPC_CARD_PAY = { job: "每週壹領薪水", other: "每週壹拿生活費", lay: "被裁員，這週沒有薪水" };
@@ -46,7 +48,7 @@ export function npcCardView(id, live) {
     let wallet = null;
     let pay = "";
     if (wal) {
-      const bal = nwBal(house, id), b = Object.keys(NPC_CARD_WALLET).find(k => bal >= NPC_CARD_WALLET[k][2]);
+      const b = npcCardBand(house, id);
       wallet = { band: b, label: NPC_CARD_WALLET[b][0], tone: NPC_CARD_WALLET[b][1] };
       if (n.budget.week !== 0) pay = house.npcw.lay && house.npcw.lay[id] ? NPC_CARD_PAY.lay : n.job && n.job.unit ? NPC_CARD_PAY.job : NPC_CARD_PAY.other;
     }
