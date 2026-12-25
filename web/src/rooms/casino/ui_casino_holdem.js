@@ -17,12 +17,13 @@ import { markWait, waitIn } from "./casino_mark.js";
 import { bjPause, flyCards, gameIntro } from "./ui_casino_felt.js";
 import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
+import { needChips } from "./holdem_hints.js";
 import { SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
 const BUBBLE_MS = 5000;
-// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin leave）, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, skip }
+// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, skip }
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
 const seatMe = st => (st.view ? st.view.seats.find(s => s.me) : null);
@@ -72,7 +73,8 @@ function reset(st) { stop(st); Object.assign(st, { pid: null, view: null, mode: 
 function take(st, v) {
   const prev = st.view, me = v.seats.find(s => s.me), was = prev && prev.seats.find(s => s.me);
   if (prev && prev.pid === v.pid && (v.rev || 0) < (prev.rev || 0)) return; // 晚到的舊畫面
-  if (st.rebuy && me && me.stack > 0) st.rebuy = false; // 再帶籌碼坐下了
+  if (st.rebuy && me && me.stack >= needChips(v)) st.rebuy = false; // 再帶籌碼坐下了
+  if (prev && prev.pid === v.pid) prev.seats.filter(s => s.npc && !v.seats.some(x => x.uid === s.uid)).forEach(s => note(`${s.nick}先走了。`)); // 旅客離座：不然只看到位子空掉
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   st.view = v; st.viewAt = Date.now(); st.left = false;
   if (typeof v.chips === "number") setChips(v.chips);
@@ -84,7 +86,7 @@ function take(st, v) {
 }
 // 攤牌：籌碼收進底池、掀底牌、翻剩下的公共牌，最後才公布。點壹下桌子可以跳過
 async function runShow(st, prev, v) {
-  const mine = prev.seats.find(s => s.me), show = st.show = { hand: v.hand, board: prev.board.length, up: false, mine: mine && mine.hole }, on = () => st.show === show && alive(st);
+  const mine = prev.seats.find(s => s.me), show = st.show = { hand: v.hand, from: prev.board.length, board: prev.board.length, up: false, mine: mine && mine.hole }, on = () => st.show === show && alive(st);
   const step = async (ms, sfx) => { if (!on()) return; if (sfx) casSfx(sfx); draw(); await bjPause(st, () => (on() ? st : null), ms); };
   st.skip = false; speak(st, prev, v, true); // 攤牌以前說的（全下、別人的反應）先冒
   await step(SHOW_MS.pot); show.up = true; const up = Date.now(); await step(SHOW_MS.cards, "dealer");
@@ -173,6 +175,7 @@ const DO = {
   back: backToCasino, leave, invite,
   mode: m => { H.mode = m; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },
   raise: n => { H.raise = n; later(); },
+  fold: () => { if (H.view.legal && H.view.legal.check) DO.mode("fold"); else DO.send("fold"); }, // 可以免費過牌還蓋牌：多半是按錯，先問壹次
   send: (a, to) => { const st = H; st.mode = ""; call(st, { act: "act", pid: st.pid, a, to }); },
   rebuy: () => { H.rebuy = true; H.buy = 0; draw(); },
   level: i => { H.lv = i; H.buy = 0; casSfx("bet"); draw(); },

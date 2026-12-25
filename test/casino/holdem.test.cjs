@@ -225,6 +225,16 @@ T("邊池：最小籌碼的人全下贏了，大池的人互相比；蓋牌的�
   assert.deepStrictEqual(JSON.parse(JSON.stringify(t.res.pots.map(p => p.winners))), [["P1"], ["P2"]], "P1 贏主池（只跟到 40），P2 贏邊池（P3 蓋牌，錢留在池裡）");
   assert.strictEqual(total(t, ctx), 3e10);
 });
+T("結算寫得出退給誰、多少，也留著名字；沒有退的時候是 null", G => {
+  const { t, ctx, bb } = setupN(G, [100, 100, 100]); act(G, t, ctx, "raise", 10 * bb); act(G, t, ctx, "fold"); act(G, t, ctx, "fold");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(t.res.back)), { uid: "P1", amt: 9 * bb }, "加到 10，大盲放了 1：9 沒人跟"); assert.deepStrictEqual(Object.keys(t.res.nicks).sort(), ["P1", "P2", "P3"]);
+  const x = setupN(G, [40, 40]); act(G, x.t, x.ctx, "allin"); act(G, x.t, x.ctx, "call"); assert.strictEqual(x.t.res.back, null);
+});
+T("籌碼剩壹點點、不到兩個大盲：發不到牌，補了就發得到（12-25：以前畫面沒有補的鈕，壹直卡著）", G => {
+  const { t, ctx, a, bb } = setup(G); G.casHAct(t, a, "fold", 0, ctx, NOW); t.seats[a].stack = 2 * bb - 1; t.phase = "wait"; const w = ctx.wallets[a];
+  assert.strictEqual(G.casHStart(t, ctx, NOW).why, "short"); assert.ok(!G.casHBuyin(t, a, "甲", 200 * bb, w, ctx).ok, "上限要扣掉手邊的");
+  assert.ok(G.casHBuyin(t, a, "甲", 200 * bb - t.seats[a].stack, w, ctx).ok); assert.ok(G.casHStart(t, ctx, NOW).ok);
+});
 T("沒人跟的加注退還：翻牌前加注到 10、其他人蓋牌，贏家拿回多投的整層、只抽「有人跟到的」那部分的水", G => {
   const { t, ctx, bb } = setupN(G, [100, 100, 100]), B = G.NUM.casino.holdem.levels[2];
   act(G, t, ctx, "raise", 10 * bb); act(G, t, ctx, "fold"); act(G, t, ctx, "fold");
