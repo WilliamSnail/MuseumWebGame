@@ -43,7 +43,7 @@ T("即時在場：每位 NPC 的幾站排成壹串不重疊、在營業時間內
 });
 T("停留時間在設定的範圍內（展廳 60～180、店 30～120，除非碰到營業時間結束被截短；常客乘 stay.mul）；05:00～23:30 展廳平均 ≥ 2 位（深夜另外看，人少）", G => {
   const SP = G.NUM.casino.npcSpend; let hs = 0, n = 0;
-  for (let d = 0; d < 12; d++) { const V = G.npcVisitsToday(add(D0, d), "t" + d, LIST, null); for (const v of V) { const who = LIST.find(x => x.id === v.id), mul = (who.stay && who.stay.mul) || 1, r = (v.place === "hall" ? SP.hallStay : SP.shopStay).map(x => Math.round(x * mul)), len = v.end - v.start; assert.ok(len <= r[1] && (len >= r[0] || v.end === G.NPC_DAY_MIN), JSON.stringify(v)); } for (let m = 0; m < 1110; m += 10) { hs += V.filter(x => x.place === "hall" && x.start <= m && m < x.end).length; n++; } }
+  for (let d = 0; d < 12; d++) { const V = G.npcVisitsToday(add(D0, d), "t" + d, LIST, null); for (const v of V) { const who = LIST.find(x => x.id === v.id), mul = (who.stay && who.stay.mul) || 1, r = v.place === "bj" && G.npcNightSet(add(D0, d), "t" + d, LIST).has(v.id) ? G.NUM.npc.nightStay : (v.place === "hall" ? SP.hallStay : SP.shopStay).map(x => Math.round(x * mul)), len = v.end - v.start; assert.ok(len <= r[1] && (len >= r[0] || v.end === G.NPC_DAY_MIN), JSON.stringify(v)); } for (let m = 0; m < 1110; m += 10) { hs += V.filter(x => x.place === "hall" && x.start <= m && m < x.end).length; n++; } }
   assert.ok(hs / n >= 2, "展廳平均 " + hs / n);
 });
 T("散客：每天幾組、類型、幾點到由種子決定；週末多、午後晚上多；只付門票（已知世界付，30% 博物館資金、其餘修繕基金）、不留評價、不算館內股人數；每天有上限", G => {
