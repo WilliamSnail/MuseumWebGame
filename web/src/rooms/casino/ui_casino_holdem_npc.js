@@ -9,6 +9,7 @@ import { npcWhoName } from "../../panels/ui_npc_card.js";
 import { sendInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { askLine } from "./ui_seat_ask.js";
+import { casOffList } from "./ui_npc_off.js";
 
 // 在線、還沒坐在這桌的館友
 export const holdemFriends = v => { const at = new Set(v ? v.seats.map(s => s.uid) : []); return (NET.roster || []).filter(p => p && !p.me && (p.status === "online" || p.status === "away") && !at.has(p.id)); };
@@ -18,7 +19,7 @@ export function openHoldemInvite(now, after, gone) {
   const st = now(), m = miniLayer("邀人壹起打德州", "在線的館友會收到邀請；館裡的旅客，答不答應要看他自己，贏的輸的都算他自己的。"), sent = new Set();
   m.card.classList.add("cas-npcinv"); m.layer.classList.add("sp-top");
   closeOnOutside(m);
-  let who = null, said = null, busy = null, failed = "", askOff = null, askMate = false;
+  let who = null, off = [], said = null, busy = null, failed = "", askOff = null, askMate = false;
   const draw = () => {
     if (!m.layer.isConnected) return;
     m.card.querySelectorAll(".cas-ni").forEach(e => e.remove());
@@ -32,6 +33,7 @@ export function openHoldemInvite(now, after, gone) {
       who === null ? h("p", { class: "cas-ni cas-ni-empty" }, "問問看誰在館裡……")
         : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, npcWhoName(x), btn(busy === x.id ? "邀請中……" : "邀他來打", () => invite(x), "small primary", { disabled: busy ? true : null }))))
           : h("p", { class: "cas-ni cas-ni-empty" }, failed || "現在沒有人邀得動：旅客在館裡的時間有限，身上錢不夠的也不會來。晚點再看看。"),
+      casOffList(off),
       askLine(askOff, setAsk, askMate),
       h("div", { class: "cas-ni cas-ni-acts" }, btn("關起來", () => m.close(), "ghost")));
   };
@@ -39,7 +41,7 @@ export function openHoldemInvite(now, after, gone) {
     try {
       const r = await NET.call("casinoHoldem", { act: "npcWho", pid: st.pid });
       if (r && r.gone) { m.close(); gone(r); return; }
-      who = r && r.ok && Array.isArray(r.who) ? r.who : []; if (r && r.ok) { askOff = r.askOff; askMate = !!r.askMate; }
+      who = r && r.ok && Array.isArray(r.who) ? r.who : []; if (r && r.ok) { askOff = r.askOff; askMate = !!r.askMate; off = r.off || []; }
       if (!r || !r.ok) failed = (r && r.reason) || "現在問不到。";
     } catch (e) { who = []; failed = (e && e.message) || "現在問不到。"; }
     draw();

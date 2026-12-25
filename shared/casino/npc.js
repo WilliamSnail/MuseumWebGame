@@ -161,6 +161,30 @@ export function npcCasInvitable(house, day, nowMs, secret, list, counters) {
   }
   return out;
 }
+// 人在（今天的行程正在館裡，或還記在牌桌、地下）但現在邀不到的：[{ id, name, why }]，名單上灰色列出來（決定 0256）。
+// 不上牌桌的、劇情角色不列；莊家吃緊這種整間館的事不逐位寫
+export function npcCasBlocked(house, day, nowMs, secret, list, counters) {
+  const C = NUM.casino.npcCas, m = (nowMs - npcDayStartMs(day)) / 60000, c = npcCasFix(house, day), out = [];
+  const ok = new Set(npcCasInvitable(house, day, nowMs, secret, list, counters).map(x => x.id));
+  const here = new Set(npcVisitsToday(day, secret, list, counters).filter(v => v.start <= m && m < v.end).map(v => v.id));
+  const at = k => (ncBox(house[k]) && ncBox(house[k].at) ? house[k].at : {});
+  for (const n of list) {
+    if (!n || ok.has(n.id) || n.kind === "trace" || !npcCasTable(n)) continue;
+    const bj = at("npcCas")[n.id], dive = at("npcCoop")[n.id], busy = [bj, dive].find(a => ncBox(a) && ncN(a.until) + (a === bj && C.sure.includes(n.id) ? 0 : 600000) > nowMs);
+    if (!busy && !here.has(n.id)) continue;
+    let why = "";
+    if (busy) {
+      const min = Math.ceil((ncN(busy.until) + 600000 - nowMs) / 60000);
+      why = (busy === dive ? "正在地下" : "正在別桌") + (C.sure.includes(n.id) ? "" : `，約 ${min} 分鐘`);
+    } else {
+      const R = npcCasRoom(house, day, n);
+      if (!C.sure.includes(n.id) && myBy(c, n.id).n >= C.perNpcDay) why = "今天被邀滿了，明天再來";
+      else if (R.have < NUM.casino.minBet) why = "最近手頭緊，先不下注";
+    }
+    if (why) out.push({ id: n.id, name: n.name, why });
+  }
+  return out;
+}
 // 答不答應的機率（%）：baseP，愛玩牌桌（likes 有 bj）再加 likeP
 export function npcCasChance(house, day, n, counters, bonus = 0) {
   const C = NUM.casino.npcCas; if (C.sure.includes(n.id)) return C.surePct;
