@@ -53,7 +53,7 @@ export const STORY_TASKS = {
   lesson: { when: "daily", min: 1.5, pts: 20, act: 1 },           // 在委託櫃台上壹堂課
   sign: { when: "daily", min: 0.5, pts: 10, act: 1 },             // 簽到
   board: { when: "daily", min: 0.5, pts: 10, act: 1 },            // 看公佈欄
-  withNpc: { when: "daily", min: 5, pts: 40, act: 1 },           // 帶壹位旅客壹起下地下收藏庫（決定 0149；伺服器開始那趟時寫 P.cellar.coopNpc，syncStory 轉成「做過了」）
+  withNpc: { when: "daily", min: 5, pts: 40, act: 1 },           // 帶壹位旅客壹起下地下收藏庫（決定 0149；走完結算時寫 P.cellar.coopNpc，syncStory 轉成「做過了」）
   readWeek: { when: "weekly", min: 0 }, // 讀這週的書 n 本
   dailyAll: { when: "weekly", min: 0 }, // 每日任務全部做完 n 天
   showDays: { when: "weekly", min: 0 }, // 看完今日特展 n 天
