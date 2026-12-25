@@ -36,6 +36,7 @@ const STEPS = [
   ["背景更新只換有變的地方：資料壹變按鈕全部換新、會捲的外框留著、共用的元素不能被搬走（12-23）", ["test/web/quiet_patch.test.cjs"]],
   ["賭場重畫時留著的那幾塊：按鈕要照現在的狀態開關（開完禮包頁籤按不動，12-23）", ["test/web/casino_keep.test.cjs"]],
   ["牌桌的位子：旅客放自己的頭像、館友放佩佩", ["test/web/casino_seats.test.cjs"]],
+  ["每一位旅客都有自己的頭像，新增的人沒畫會說是誰", ["test/web/npc_bust.test.cjs"]],
   ["多人的立體牌桌：有人離桌要收牌和籌碼、重畫不重做桌子、沒有自己的位子不出錯、平面底色不蓋住立體按鍵、籌碼怎麼動（12-23）", ["test/web/table_3d.test.cjs"]],
   ["德州桌上的說明字：每個狀態都說得出為什麼、要做什麼、要花多少（12-25）", ["test/web/holdem_hints.test.cjs"]],
   ["德州送動作的帳：回答晚到不卡住也不亂解鎖、離桌不畫回舊桌子、不准的寫原因（12-25）", ["test/web/holdem_send.test.cjs"]],

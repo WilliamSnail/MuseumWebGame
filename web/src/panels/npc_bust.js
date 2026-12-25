@@ -1,23 +1,11 @@
 // ================================================================
 //  旅客自己的頭像（12-22 地下先用，12-25 牌桌也用）：線條剪影，壹個人認壹樣東西（老鍾的目鏡、阿茶的燈…），照 content/npc 的 story 畫。
 //    npcBust(id, name, cls)  回傳壹個圓牌；還沒畫的人放壹個字（npcInitial），不放佩佩。cls 是圓牌的樣式：地下 crate-ring、牌桌 seats-face seats-npc，底色寫在 --bust-bg。
-//    加人：BUST 加壹條，48×48，C 是人的顏色、B 是底色。
+//    圖都在 npc_bust_art.js；加人也在那邊加。
 // ================================================================
 import { h } from "../core/ui_dom.js";
+import { BUST } from "./npc_bust_art.js";
 
-const C = "currentColor", B = "var(--bust-bg)", COAT = `<path d="M5 47c1-11 8-16 19-16s18 5 19 16z" fill="${C}"/>`, HEAD = `<circle cx="24" cy="19" r="9" fill="${C}"/>`, L = (d, w = 1.5, c = B) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
-const BUST = {
-  "v-fixer": `${HEAD}<path d="M14.5 16c0-6 4-9 9.5-9s9.5 3 9.5 9c-3-2.5-6-3.4-9.5-3.4s-6.5.9-9.5 3.4z" fill="${C}"/>${COAT}${L("M15 14.5c3-2 6-2.700 9-2.700s6 .7 9 2.700")}<circle cx="28.500" cy="19" r="4.200" fill="${B}"/><circle cx="28.500" cy="19" r="2.300" fill="${C}"/>${L("M19 32l6 7", 1.4)}<circle cx="28" cy="41" r="4.800" fill="${B}"/>${L("M28 38.300V41l2 1.400", 1.3, C)}`, // 修鐘錶：目鏡、懷錶
-  "v-lantern": `<path d="M12 27c-2-14 4-20 12-20s14 6 12 20z" fill="${C}"/><ellipse cx="24" cy="20" rx="7" ry="8.500" fill="${B}"/><ellipse cx="24" cy="21" rx="5.200" ry="6.500" fill="${C}"/>${COAT}${L("M33 27v5", 1.5, C)}<rect x="28.500" y="32" width="10" height="13" rx="2" fill="${B}"/><rect x="30.500" y="34" width="6" height="9" rx="1.500" fill="#FFD257"/>`, // 夜間導覽：連帽外套、小燈
-  "v-noodle": `<circle cx="24" cy="6.500" r="4" fill="${C}"/>${HEAD}${L("M15.500 17c4 0 7-2 8.500-5 1.500 3 4.500 5 8.500 5")}${COAT}${L("M17 32v15M31 32v15M17 38h14")}<path d="M16 39h16c0 5-3 7-8 7s-8-2-8-7z" fill="${C}" stroke="${B}" stroke-width="1.500"/>`, // 麵攤：盤髮、圍裙、壹碗麵
-  "c-guardday": `<path d="M13 15l2-7h18l2 7z" fill="${C}"/>${HEAD}<path d="M12 15.500h24l-2.500 3h-19z" fill="${C}" stroke="${B}" stroke-width="1.200"/><circle cx="24" cy="11.500" r="1.900" fill="${B}"/>${COAT}<path d="M24 34l-4 4 4 9 4-9z" fill="${B}"/>`, // 警衛：帽子、領帶
-  "v-ke": `<path d="M14 22c-2-3-2-7 1-10l3 2v9zM34 22c2-3 2-7-1-10l-3 2v9z" fill="${C}"/>${HEAD}<g fill="none" stroke="${B}" stroke-width="1.500"><circle cx="20" cy="19" r="3.300"/><circle cx="28" cy="19" r="3.300"/><path d="M23.300 19h1.400"/></g>${COAT}<path d="M13 35l11 2.500L35 35v10.500L24 48l-11-2.500z" fill="${B}"/><path d="M14.800 37.300l8.200 1.900v6.600l-8.200-1.900zM33.200 37.300L25 39.200v6.600l8.200-1.900z" fill="${C}"/>`, // 退休館員：圓眼鏡、打開的書
-  "v-stamp": `${HEAD}<path d="M14.500 17c-1-8 4-11 10-11 6 0 10 4 9 11-2-4-5-5-9-5.500-4 .5-8 1.500-10 5.500z" fill="${C}"/>${L("M20 7.500c-2 2-3 3.500-3.500 6", 1.3)}${COAT}${L("M24 47l-6-14M24 47l6-14")}<path d="M29 35h10v11H29z" fill="${B}"/><path d="M31 37h6v7h-6z" fill="${C}"/>${L("M12 46l5-9M15 47l2.500-10", 1.300)}`, // 郵票收藏：西裝、鑷子、壹張郵票
-  "v-ferry": `${HEAD}<path d="M16.500 21c0 8 3.500 12.500 7.500 12.500s7.500-4.500 7.500-12.500c-2 2.500-13 2.500-15 0z" fill="${C}"/>${COAT}<path d="M16.500 22c0 7.500 3.500 11.500 7.500 11.500s7.500-4 7.500-11.500" fill="${C}" stroke="${B}" stroke-width="1.400"/><path d="M6 17.500L24 4l18 13.500c-10 2.700-26 2.700-36 0z" fill="${C}" stroke="${B}" stroke-width="1.400"/>${L("M24 5l-7 13M24 5l7 13", 1.1)}`, // 守橋的老人：斗笠、鬍子
-  "c-oldcollector": `<path d="M16 13V4.500h16V13z" fill="${C}"/>${HEAD}<path d="M11 12.500h26v3H11z" fill="${C}" stroke="${B}" stroke-width="1.100"/><path d="M24 23c-2-1.500-5-1-6.500 1 2.500 1.200 5 1 6.500-.3 1.500 1.300 4 1.500 6.500.3-1.500-2-4.500-2.500-6.500-1z" fill="${B}"/>${COAT}<circle cx="31" cy="38" r="5.600" fill="${B}"/><circle cx="31" cy="38" r="3.600" fill="${C}"/>${L("M27 42l-4 5", 2.200)}`, // 老派收藏家：高帽、鬍子、放大鏡
-  "v-photo": `${HEAD}<path d="M14.500 16.500C14 9.500 18 6.500 24 6.500s10 3 9.500 10c-6-2.300-13-2.300-19 0z" fill="${C}" stroke="${B}" stroke-width="1.200"/>${COAT}${L("M16 33l3 5M32 33l-3 5", 1.4)}<rect x="14" y="36.500" width="20" height="11" rx="2" fill="${B}"/><rect x="15.600" y="38" width="16.800" height="9" rx="1.200" fill="${C}"/><circle cx="24" cy="42.500" r="3.600" fill="${B}"/><circle cx="24" cy="42.500" r="1.700" fill="${C}"/>`, // 攝影師：毛帽、相機
-  "v-poet": `${HEAD}<path d="M13.500 20c-2-3-1-6 1-7 0-4 4-7 7-6 3-2 8-1 9 2 3 0 5 5 3.500 10-2-1-3-3-3.500-5-5 2-11 1-13-1-1 3-2 5-4 7z" fill="${C}"/>${COAT}<path d="M16 30c4 3 12 3 16 0v4.500c-4 2.500-12 2.500-16 0z" fill="${C}" stroke="${B}" stroke-width="1.400"/>${L("M36 30c-5 3-8 8-9 16", 1.500)}<path d="M37 27c1 5-2 9-7 11 0-5 2-9 7-11z" fill="${B}"/>`, // 寫詩的：亂髮、圍巾、羽毛筆
-};
 // 旅客的短名：只留最後那段（博物館的警衛 → 警衛），小牌子才放得下。玩家取的名字不要用這個
 export const npcShort = n => { const t = String(n || "").split("的").pop(); return t.length > 1 ? t : String(n || ""); };
 // 還沒畫的人放哪個字：很多人叫阿○、小○、老○，只放第壹個字會全部壹樣，這三種放第二個字。括號裡的不算
