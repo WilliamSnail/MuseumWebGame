@@ -14,7 +14,6 @@
 - **《有人》**（2027-01-04～03-14，W01～W10）：週表在帳本 `main.core.arc`，大事表在 `main.core.events`（12-22 重排）。
 - **這週**：每週只看 `npm run story:week -- --week <週>` 的本週計畫（故事照 `main.core.arc`、收線照 `extend`）。哪週的劇本寫到哪、誰在寫，看 `docs/未來更新.md`（這裡不抄狀態）。
 - **設定怎麼追**：新的人、物、數字、規矩先登記在 `content/story/registry.json`（檢查 `tools/content/day/registry_check.cjs`）；已定案、不能推翻的句子在 `世界擴展準則.md` 的事實清單。
-- **還等翊文決定**：卷二深層規劃剩下的題、卷一回顧放哪天。
 
 ### 文件哪些現行、哪些是歷史
 
