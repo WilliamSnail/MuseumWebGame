@@ -11,7 +11,7 @@
 /* ---------- 大的畫面（兩個共用） ---------- */
 .rl-modal { --ink: #2E2014; --ink-soft: #5A4030; --ink-accent: #8E2A24; --ink-good: #1F5A2C; --paper: #F3E6C4; --paper-soft: #D8C59A; --paper-gold: #F3DFA6;
   --type-tiny: .6875rem; --type-small: .75rem; --type-body: .875rem; --type-head: 1.05rem;
-  font-variant-numeric: lining-nums; background: linear-gradient(180deg, #F7ECCF, #EEDDB4); width: min(980px, 96vw); max-height: 94vh; overflow: auto; padding: 16px 20px 16px; display: grid; gap: 12px; text-align: left; color: var(--ink); }
+  font-variant-numeric: lining-nums; background: linear-gradient(180deg, #F7ECCF, #EEDDB4); max-height: 94vh; overflow: auto; overscroll-behavior: contain; padding: 16px 20px 16px; display: grid; gap: 12px; text-align: left; color: var(--ink); }
 .rl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid rgba(110,80,32,.22); }
 .rl-head h2 { margin: 0 auto 0 0; font-family: var(--serif); font-size: var(--type-head); letter-spacing: .12em; color: var(--ink-accent) !important; }
 .rl-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 12px; border: 1px solid rgba(110,80,32,.4); border-radius: 999px; background: rgba(255,250,235,.6); font-size: var(--type-small); color: var(--ink); }

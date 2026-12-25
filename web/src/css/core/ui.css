@@ -387,7 +387,8 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 
 /* ----- 小遊戲、問句 ----- */
 .mini-layer { position: fixed; inset: 0; z-index: 80; background: rgba(250,250,247,.82); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 20px; }
-.mini-card { background: #fff; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.12); padding: 28px 30px; width: min(520px, 100%); display: flex; flex-direction: column; gap: 14px; }
+/* 小卡要多寬，只給 --card-w。不要自己寫 width: 94vw：外面那層左右各留 20，會比可用的寬還寬，整張偏右（12-25） */
+.mini-card { background: #fff; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.12); padding: 28px 30px; width: min(var(--card-w, 520px), 100%); display: flex; flex-direction: column; gap: 14px; }
 .mini-card h2 { font-weight: 300; letter-spacing: .2em; margin: 0; }
 .mix-row { display: flex; align-items: center; justify-content: center; gap: 26px; }
 .swatch-big { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: .75rem; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
