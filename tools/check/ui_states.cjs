@@ -93,7 +93,7 @@ const STATES = [
   // 1920 寬時右邊前三塊被撐到跟圖壹樣高，送出鈕掉到畫面外（12-24）：切換鈕那排不能超過 60px
   { id: "bank:股票:us", q: "mock", as: "bank:股票+美股下單", js: run(ok(`has(".bk-ticket > .bk-go", /^買進/)`, "美股的下單框"), `const s = document.querySelector(".bank-segs.kind.bk-kinds"), t = s ? s.getBoundingClientRect().height : 0; if (t > 60) throw new Error("現股、槓桿、掛單那排被撐開：" + Math.round(t) + "px");`), show: ".bk-ticket > .bk-go" },
   // 外資帳戶的現貨換匯：按下去先排隊，之前要過確認窗（12-24 路線圖：玩到一半的畫面還沒有的）
-  { id: "bank:外資帳戶", q: "mock", as: "bank:外資帳戶+換匯確認", js: run(`await type(".bank-fxa-ticket input", 1000000);`, `await byText(".bank-fxa-ticket button", /^換匯（/, "換匯鈕");`, MODAL("/確認換匯/", "換匯確認窗")) },
+  { id: "bank:外資帳戶", q: "mock", as: "bank:外資帳戶+換匯確認", js: run(`await type(".bank-fxa-ticket input", 1000000);`, `await byText(".bank-fxa-ticket button", /籌碼 → /, "換匯鈕");`, MODAL("/確認換匯/", "換匯確認窗")) },
   { id: "bank:基金", q: "mock", as: "bank:基金+申購小視窗", js: run(...FUND, `await byText("button", /^申購 /, "申購 金額");`, MODAL("/確認/", "申購小視窗")) },
   // 基金的單在等除權息資料（12-23，留倉補算）：三個地方都要寫清楚在等什麼
   { id: "bank:基金", q: "mock&copy=ex", as: "bank:基金+等資料清單", js: run(`await until(() => has(".bank-fg-notes"), "要注意的"); if (has(".bank-fg-noteflip")) await tap(".bank-fg-noteflip", "手機點開全部");`, ok(`has(".bank-fg-row", /2 筆等資料・2 筆等開盤/) && has(".bank-fg-notes", /等資料/)`, "清單和要注意的寫等資料")), show: ".bank-fg-notes.open, .bank-fg-row:has(.spark)" },
