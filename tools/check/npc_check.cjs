@@ -136,12 +136,16 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       if (trace) E(sw, "劇情角色不來館裡，不要寫 stay");
       else if (!isObj(s)) E(sw, "要寫成 { daily, mul }");
       else {
-        if (typeof s.daily !== "boolean") E(sw, "daily 要是 true 或 false");
-        if (!(Number.isFinite(s.mul) && s.mul >= 1 && s.mul <= 3)) E(sw, "mul 要是 1～3 的數字");
+        const extra = s.perWeek !== undefined || s.night !== undefined; // 照次數來的、晚上去賭場的：daily、mul 可以不寫
+        if ((!extra || s.daily !== undefined) && typeof s.daily !== "boolean") E(sw, "daily 要是 true 或 false");
+        if ((!extra || s.mul !== undefined) && !(Number.isFinite(s.mul) && s.mul >= 1 && s.mul <= 3)) E(sw, "mul 要是 1～3 的數字");
+        if (s.perWeek !== undefined && !(Number.isFinite(s.perWeek) && s.perWeek > 0 && s.perWeek <= 7)) E(sw, "perWeek 要是 0～7（一週大約來幾次）");
+        if (s.night !== undefined && typeof s.night !== "boolean") E(sw, "night 要是 true 或 false");
+        if (s.night === true && n.casino && n.casino.table === false) E(sw, "不上牌桌的人不能排晚上的賭場");
         const hours = f => Array.isArray(f) && f.length === 2 && f.every(Number.isInteger) && f[0] >= 5 && f[1] <= 29 && f[0] <= f[1]; // 鐘點；凌晨寫 24～29
         if (s.from !== undefined && !hours(s.from)) E(sw, "from 要是 [幾點, 幾點]（5～29）");
         if (s.early !== undefined && !(isObj(s.early) && Number.isInteger(s.early.oneIn) && s.early.oneIn >= 2 && hours(s.early.from))) E(sw, "early 要是 { oneIn: 2 以上, from: [幾點, 幾點] }");
-        Object.keys(s).forEach(k => { if (!["daily", "mul", "from", "early"].includes(k)) E(sw, `不認得「${k}」`); });
+        Object.keys(s).forEach(k => { if (!["daily", "mul", "from", "early", "perWeek", "night"].includes(k)) E(sw, `不認得「${k}」`); });
       }
     }
 
