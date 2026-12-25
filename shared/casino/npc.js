@@ -126,7 +126,8 @@ export function npcCasInvitable(house, day, nowMs, secret, list, counters) {
 }
 // 答不答應的機率（%）：baseP，愛玩牌桌（likes 有 bj）再加 likeP，今天剩下的額度越少越不想玩
 export function npcCasChance(house, day, n, counters, bonus = 0) {
-  const C = NUM.casino.npcCas, R = npcCasRoom(house, day, n), cap = Math.max(1, npcCasLossCap(house, n));
+  const C = NUM.casino.npcCas; if (C.sure.includes(n.id)) return C.surePct;
+  const R = npcCasRoom(house, day, n), cap = Math.max(1, npcCasLossCap(house, n));
   const like = (npcLikesNow(n, day, counters) || []).includes("bj") ? C.likeP : 0;
   return Math.max(5, Math.min(95, Math.round((C.baseP + like + ncN(bonus)) * (0.3 + 0.7 * Math.min(1, R.lossLeft / cap)))));
 }
