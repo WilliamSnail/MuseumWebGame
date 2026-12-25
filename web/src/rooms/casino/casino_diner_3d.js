@@ -20,7 +20,7 @@ import { keyBeep } from "../../fx/bank_sfx.js";
 import { stillMotion } from "../../core/ui_dom.js";
 
 const FAR = 16, TILT = 0.24, SLOW = 1.4, FAST = 0.66; // 鏡頭多遠、往下看多少；當天第壹次、之後，全部演完幾秒（不算等伺服器）
-const SAY = { ask: "請感應", wait: "請稍候", ok: "付好了", no: "沒刷成" };
+const SAY = { ask: "請感應", wait: "請稍候", ok: "付好了", no: "沒付成" };
 const CARD = 0.9, SPOT = -0.335; // 卡縮多少、靠在機身的哪裡（按鍵那壹塊，上面就是螢幕）
 const c01 = v => Math.max(0, Math.min(1, v));
 let me = null, made = null, seenDay = "";

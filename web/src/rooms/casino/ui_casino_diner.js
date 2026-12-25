@@ -91,7 +91,7 @@ async function buy(it) {
     done(true);
     snd("coin");
     if (it.icon === "cup") { sndFile("pouring", 0.45); setTimeout(() => sndFile("bubbles", 0.22), 2600); } // 飲料：倒水聲，倒完再冒壹點泡（11-16 翊文，Pixabay「Pouring Water」）
-    if (show) await Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {});
+    if (show) { await Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}); if (T && T.ctl) T.ctl.skip(); } // 很慢的機器演不完：直接跳到最後的樣子，不要牌子寫買到了、檯面還在感應
     const skip = [casFill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), it.line];
     S.dinerLast = it.id; S.dinerLines = (r.lines || []).filter(l => !skip.includes(l));
     S.dinerGot = { id: it.id, fresh: true, words: [r.mood ? `心情 **+${r.mood}**` : "", r.san ? `理智 **+${r.san}**` : ""].filter(Boolean) };
@@ -100,6 +100,7 @@ async function buy(it) {
     ADDONS.casinoCelebrate(r.ach);
   });
   done(false); // 沒買成：卡收回去（買成了這行沒有作用）
+  if (show) Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}).then(() => { if (T && T.ctl && !(casinoState() || {}).busy) T.ctl.skip(); }); // 收太久也直接收好
   if (key) { const b = document.querySelector(`.dn-card[data-food="${it.id}"] .dn-buy`); if (b) b.focus({ preventScroll: true }); } // 用鍵盤買的：畫面重畫以後游標還在同壹顆
 }
 
