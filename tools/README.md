@@ -221,6 +221,7 @@
 | `npm run story:board` | `node tools/content/story/story_board.cjs`（線的總表：一條線一行，玩家最後看到哪一句、下一次、收線週；`--strict` 在收線週各處對不上時擋，npm test 用；寫週劇本前先跑，12-11） |
 | `npm run story:whole` | `node tools/content/story/whole_read.cjs`（整體審查：把整條劇情從頭印成一份給三位讀者；`-- --record 一般玩家= 克蘇魯和哲理= 故事結構=` 記分數；滿 4 週沒跑，新的一週不能記試讀） |
 | `npm run story:web [-- --week 週]` | 每樣東西被哪幾本書講過、每本書接到哪幾本舊書、哪些書跟別本沒關係（寫書以前先看，12-18） |
+| `npm run npc:web [-- --who 名字]` | 旅客誰認識誰：互相提到幾次、上次動、下一段、多久沒動；`--who` 列出所有提到他的句子（`tools/content/story/npc_web.cjs`，12-25） |
 | `npm run story:flavor` | `node tools/content/story/flavor.cjs`（佩佩克蘇魯的原味量測：每週提到佩佩、迷因的東西、規則字、括號句、句長，跟第 1、2 代比；`--week`、`--asides`、`--text 草稿`；只印警告，12-11） |
 | `npm run story:week` | `node tools/content/story/week_plan.cjs --week 2026-W52`（本週計畫：故事、城裡、週三館藏，從帳本印；day:plan 和 ledger -- today 也會印，12-11） |
 | `npm run day:pr` | `node tools/content/day/day_pr.cjs` |
