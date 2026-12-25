@@ -8,15 +8,17 @@
 import { NUM } from "../core/config.js";
 import { HALL_THEME_TEXT } from "../core/content.js";
 import { npcArcIndex, npcArcNow, npcLikesNow } from "./core.js";
-import { NPC_ROOM, npcDayStartMs, npcVisitsToday } from "./spend.js";
+import { NPC_ROOM, npcDayStartMs, npcTicket, npcVisitsToday } from "./spend.js";
 import { npcCasAway } from "../casino/npc.js";
-import { nwBal, nwBudgetMult, nwUnitOf } from "../world/core.js";
+import { nwBal, nwBudgetMult, nwSeeded, nwTodayLeft, nwUnitOf } from "../world/core.js";
 import { nwSan } from "../world/base.js";
 import { statView } from "../world/stat_view.js";
 
 export const NPC_CARD_PLACE = { hall: "展廳", food: "餐車", bj: "21 點桌", job: "委託櫃台", craft: "手作坊", cellar: "地下收藏庫", bank: "銀行", auction: "拍賣廳" };
 export const NPC_CARD_TIER = { collector: "收藏家級", comfortable: "寬裕", modest: "小康", drifter: "四處流浪", none: "沒什麼錢" };
-export const NPC_CARD_WALLET = { rich: ["寬裕", "good"], ok: ["還行", "neutral"], thin: ["吃緊", "warn"] };
+// 存款只給分級（決定 0096、0240）：[字, 色, 存款至少多少]，從上往下找
+export const NPC_CARD_WALLET = { rich: ["很有錢", "good", 50000000], well: ["寬裕", "good", 3000000], ok: ["普通", "neutral", 150000], thin: ["手頭緊", "warn", 0] };
+export const NPC_CARD_PAY = { job: "每週壹領薪水", other: "每週壹拿生活費", lay: "被裁員，這週沒有薪水" };
 const ncdN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const ncdBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 
@@ -38,10 +40,16 @@ export function npcCardView(id, live) {
   // 錢：壹天最多花（預算 × 集團景氣倍率 × dayPct）、今天已經花了多少（npcLive.byNpc）、錢包的分級（餘額 ÷ 補滿的目標）
   let money = null;
   if (n.budget && n.budget.perDay > 0) {
-    const uid = nwUnitOf(house, n), cap = Math.floor(Math.floor(n.budget.perDay * nwBudgetMult(house, n, uid)) * C.dayPct / 100), live2 = ncdBox(house.npcLive) && house.npcLive.day === L.day ? house.npcLive : null, spent = live2 && ncdBox(live2.byNpc) ? ncdN(live2.byNpc[id]) : 0;
+    const uid = nwUnitOf(house, n), wal = nwSeeded(house, id), old = Math.floor(Math.floor(n.budget.perDay * nwBudgetMult(house, n, uid)) * C.dayPct / 100), live2 = ncdBox(house.npcLive) && house.npcLive.day === L.day ? house.npcLive : null, spent = live2 && ncdBox(live2.byNpc) ? ncdN(live2.byNpc[id]) : 0;
+    const cap = wal ? spent + nwTodayLeft(house, n, spent, npcTicket(house, L.day)) : old; // 有存款的：真的花得到的（零用、一次最多手上的幾 % 都算進去）
     let wallet = null;
-    if (house.npcw && house.npcw.day) { const W = NUM.casino.worldDoc.wallet, target = cap * (W ? W.targetDays : 1), r = target > 0 ? nwBal(house, id) / target : 0, b = r >= 0.8 ? "rich" : r >= 0.4 ? "ok" : "thin"; wallet = { band: b, label: NPC_CARD_WALLET[b][0], tone: NPC_CARD_WALLET[b][1] }; }
-    money = { tier: n.budget.tier || "none", tierLabel: NPC_CARD_TIER[n.budget.tier] || NPC_CARD_TIER.none, perDay: cap, spentToday: Math.min(spent, cap), left: Math.max(0, cap - spent), wallet };
+    let pay = "";
+    if (wal) {
+      const bal = nwBal(house, id), b = Object.keys(NPC_CARD_WALLET).find(k => bal >= NPC_CARD_WALLET[k][2]);
+      wallet = { band: b, label: NPC_CARD_WALLET[b][0], tone: NPC_CARD_WALLET[b][1] };
+      if (n.budget.week !== 0) pay = house.npcw.lay && house.npcw.lay[id] ? NPC_CARD_PAY.lay : n.job && n.job.unit ? NPC_CARD_PAY.job : NPC_CARD_PAY.other;
+    }
+    money = { tier: n.budget.tier || "none", tierLabel: NPC_CARD_TIER[n.budget.tier] || NPC_CARD_TIER.none, perDay: cap, spentToday: Math.min(spent, cap), left: Math.max(0, cap - spent), wallet, pay };
   }
   const k = npcArcIndex(n, L.day, L.counters), arcAll = (Array.isArray(n.arc) ? n.arc.filter(a => a && typeof a === "object") : []).slice().sort((a, b) => (+a.step || 0) - (+b.step || 0));
   const a = npcArcNow(n, L.day, L.counters);

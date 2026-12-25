@@ -591,5 +591,35 @@ T("館方的畫第二次賣出不算新的消費：再開一場賣掉的記在 a
     assert.strictEqual(W.re(d), 1); const a = W.doc.open[0]; assert.ok(cry(W, "u1", a.reserve, {}, at10(d)).ok); const r = W.end(a); assert.ok(r.sold); assert.strictEqual((W.house.act || {}).artAgain || 0, again ? r.price : 0);
   }
 });
+// ---------- 補的兩種通知（12-25） ----------
+const sellLot = G => { const W = world(G); withPainting(W); const r = G.casAucList(W.doc, W.wallets.u1, W.saves.u1, "u1", W.house, WORK, cur(W).cur, DAY, T0, "賣家"); assert.ok(r.ok, r.reason); return { W, a: W.doc.open[0] }; };
+const again = (G, W) => { W.doc = G.casAucDocFix(JSON.parse(JSON.stringify(W.doc))); return W.doc.open[0]; }; // 存起來再讀出來
+T("賣家的通知：第一口要跳，之後只換價；旅客喊的也算；存讀以後還記得跳過了", G => {
+  const { W, a } = sellLot(G); assert.strictEqual(G.casAucSellNews(a), null, "還沒有人喊");
+  const r = cry(W, "u2", a.reserve); assert.ok(r.ok, r.reason); let x = G.casAucSellNews(a);
+  assert.deepStrictEqual([x.uid, x.first], ["u1", true]); assert.ok(x.text.includes("暱稱u2") && x.text.includes(G.casNum(a.reserve)) && !x.text.includes("{"), x.text);
+  const b = again(G, W), n = G.casAucNext(b), y = cry(W, "u3", n); assert.strictEqual(y.outbid, "u2", "被超過的那位照樣有自己的通知"); x = G.casAucSellNews(b);
+  assert.strictEqual(x.first, false); assert.ok(x.text.includes("暱稱u3") && x.text.includes(G.casNum(n)));
+  const Y = sellLot(G); Y.a.top = { npc: "v-a", name: "白先生", amt: Y.a.reserve, at: T0 }; x = G.casAucSellNews(Y.a); assert.strictEqual(x.first, true); assert.ok(x.text.includes("白先生"));
+});
+T("賣家的通知：館方的、旅客拿出來的、改版前的場沒有賣家要通知", G => {
+  const W = world(G), a = openPub(W); cry(W, "u1", a.reserve); assert.strictEqual(G.casAucSellNews(a), null); assert.ok(!a.sellTold);
+  a.kind = "npc"; assert.strictEqual(G.casAucSellNews(a), null); a.kind = "player"; a.seller = "u3"; delete a.pub; assert.strictEqual(G.casAucSellNews(a), null);
+});
+T("快收標的提醒：喊過的人和賣家各一句，最高的那位不一樣；一場只有一次，延長以後也不再提醒", G => {
+  const { W, a } = sellLot(G), H = 3600000; cry(W, "u2", a.reserve); cry(W, "u3", G.casAucNext(a), {}, T0 + 2000);
+  assert.strictEqual(G.casAucSoon(a, a.base - H - 1), null, "還早"); assert.strictEqual(G.casAucSoonMay(a, a.base - H), true);
+  const m = G.casAucSoon(a, a.base - 55 * 60000); assert.deepStrictEqual(Object.keys(m).sort(), ["u1", "u2", "u3"]);
+  for (const t of Object.values(m)) assert.ok(t.includes("55 分鐘") && t.includes(G.casNum(a.top.amt)) && !t.includes("{"), t);
+  assert.ok(m.u3.includes("還是你") && m.u2.includes("暱稱u3") && m.u1.startsWith("你的"));
+  assert.strictEqual(G.casAucSoon(a, a.base - 54 * 60000), null); const b = again(G, W), was = b.closeAt; assert.ok(cry(W, "u2", G.casAucNext(b), {}, b.base - 60000).ok); assert.ok(b.closeAt > was, "延了");
+  assert.strictEqual(G.casAucSoon(b, b.closeAt - 60000), null, "延長以後不再提醒");
+});
+T("快收標的提醒：沒人喊、收標了、改版前的場都不提醒；只有旅客喊過，提醒賣家就好；館方的場沒有賣家", G => {
+  const W = world(G), a = openPub(W), near = a.base - 600000; assert.strictEqual(G.casAucSoon(a, near), null); assert.ok(!a.soonTold); cry(W, "u1", a.reserve);
+  assert.strictEqual(G.casAucSoon(a, a.closeAt), null); delete a.pub; assert.strictEqual(G.casAucSoon(a, near), null); a.pub = true; assert.deepStrictEqual(Object.keys(G.casAucSoon(a, near)), ["u1"]);
+  const Y = sellLot(G); Y.a.top = { npc: "v-a", name: "白先生", amt: Y.a.reserve, at: T0 }; Y.a.hist = [Y.a.top]; assert.deepStrictEqual(Object.keys(G.casAucSoon(Y.a, Y.a.base - 60000)), ["u1"]);
+});
+T("提醒過的記號不給畫面", G => { const { W, a } = sellLot(G); cry(W, "u2", a.reserve); G.casAucSellNews(a); G.casAucSoon(a, a.base - 60000); assert.ok(!/Told/.test(JSON.stringify(G.casAucView(W.doc, W.wallets.u2, "u2", DAY, T0 + 5000)))); });
 console.log(`拍賣：${pass} 過 ${fail} 敗`);
 process.exit(fail ? 1 : 0);

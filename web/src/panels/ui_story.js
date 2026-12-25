@@ -239,34 +239,38 @@ export function giverTaskLine(giver, room) { // room：說話的地方（賭場 
   const g = giverPick(d.daily, giver, t => taskDone(P, t), room, W); if (!g) return null;
   return { text: g.text, done: g.done, name: giverName(giver), id: g.task.id };
 }
+// 檢查用（只在開發版，網址加 ?taskbar）：今天這個廳沒有任務，也出壹條最長的範例。不然要剛好排到那個廳的任務才量得到有沒有蓋住東西
+const RT_ROOMS = ["workshop", "commission", "fusion", "pillow", "gallery", "origin", "cellar", "casino", "bank"]; // shared/story/core.js 的 taskGo 會去的廳
+const rtSample = room => (import.meta.env.DEV && /[?&]taskbar\b/.test(location.search) && RT_ROOMS.includes(room) ? { head: "這裡有任務：範例任務，字寫長壹點看放不放得下", tail: "（0／3）　還有 2 個", gl: "範例的人：這裡是交代人說的話，也寫長壹點" } : null);
 const RT_SKIP = {}; // 關掉的：「房間|狀態」→ 今天的日期
 function roomTaskBar() {
   let el = document.getElementById("rtk");
   const hide = () => { if (el) el.hidden = true; };
   const W = on() ? curWeek() : null, room = UI.screen, d = W ? todayOf(W) : null;
-  if (!W || W.past || !d || !room || room === "lobby" || UI.screen === "title") { hide(); return; }
-  const mine = d.daily.concat(W.weekly).filter(t => { const g = taskGo(t, W); return g && g.room === room; });
+  const fake = rtSample(room);
+  if (!fake && (!W || W.past || !d || !room || room === "lobby" || room === "crate" || UI.screen === "title")) { hide(); return; } // 地下的畫面蓋滿整個視窗，這條在底下看不到也按不到（12-25）
+  const mine = fake ? [] : d.daily.concat(W.weekly).filter(t => { const g = taskGo(t, W); return g && g.room === room; });
   if (UI.params && UI.params.tab === "map") mine.sort((a, b) => Number(b.kind === "map") - Number(a.kind === "map")); // 在地圖頁：先講地圖的那個
   const pend = mine.filter(t => !taskDone(P, t)), got = mine.filter(t => taskDone(P, t) && !((storyState(P).tasks[t.id] || {}).claimed));
-  const state = pend.length ? "todo" : got.length ? "done" : "";
+  const state = fake || pend.length ? "todo" : got.length ? "done" : "";
   const day = todayStr();
   if (!state || RT_SKIP[room + "|" + state] === day) { hide(); return; }
   if (!el) {
     el = h("div", { id: "rtk", class: "rtk", role: "status" });
     document.body.append(el);
   }
-  const t = pend[0] || got[0], n = taskCount(P, W, t), tgt = taskTarget(t, W);
+  const t = pend[0] || got[0] || {}, n = fake ? 0 : taskCount(P, W, t), tgt = fake ? 0 : taskTarget(t, W);
   // 字拆兩段：前段太長時用「…」收，後段（進度、還有幾個）一定排得出來（手機只排一行，12-18）
-  const head = pend.length ? `這裡有任務：${taskText(t, W)}` : `完成 +${taskPts(t) || 0} 分${got.length > 1 ? `（共 ${got.length} 個）` : ""}・到任務板領獎勵`;
-  const tail = pend.length ? `（${n}／${tgt}）${pend.length > 1 ? `　還有 ${pend.length - 1} 個` : ""}` : "";
+  const head = fake ? fake.head : pend.length ? `這裡有任務：${taskText(t, W)}` : `完成 +${taskPts(t) || 0} 分${got.length > 1 ? `（共 ${got.length} 個）` : ""}・到任務板領獎勵`;
+  const tail = fake ? fake.tail : pend.length ? `（${n}／${tgt}）${pend.length > 1 ? `　還有 ${pend.length - 1} 個` : ""}` : "";
   const text = head + tail;
-  const gl = t.giver && t.says && t.giver !== "yuga" ? `${giverName(t.giver)}：${state === "done" && t.done ? t.done : t.says}` : "", gid = gl ? t.giver : ""; // 交代人在這個房間多說壹句（Yuga 的話荷官在賭場自己說）
+  const gl = fake ? fake.gl : t.giver && t.says && t.giver !== "yuga" ? `${giverName(t.giver)}：${state === "done" && t.done ? t.done : t.says}` : "", gid = gl && !fake ? t.giver : ""; // 交代人在這個房間多說壹句（Yuga 的話荷官在賭場自己說）
   const key = state + "|" + text + "|" + gl;
   if (el.dataset.k !== key || el.dataset.room !== room) {
     el.dataset.k = key; el.dataset.room = room;
     el.className = "rtk " + state;
     el.replaceChildren(
-      h("button", { type: "button", class: "rtk-main", onClick: () => PANELS.today && PANELS.today() }, icon(state === "done" ? "check" : "scroll"), h("span", { class: "rtk-col" }, h("span", { class: "rtk-t" }, h("span", { class: "rtk-h" }, head), tail ? h("span", { class: "rtk-n" }, tail) : null), gl ? h("small", { class: "rtk-g" }, giverTap(h("b", null, giverName(gid)), gid), gl.slice(giverName(gid).length)) : null), h("span", { class: "rtk-go", "aria-hidden": "true" }, "任務板 →")),
+      h("button", { type: "button", class: "rtk-main", onClick: () => PANELS.today && PANELS.today() }, icon(state === "done" ? "check" : "scroll"), h("span", { class: "rtk-col" }, h("span", { class: "rtk-t" }, h("span", { class: "rtk-h" }, head), tail ? h("span", { class: "rtk-n" }, tail) : null), gl ? h("small", { class: "rtk-g" }, fake ? gl : giverTap(h("b", null, giverName(gid)), gid), gl.slice(giverName(gid).length)) : null), h("span", { class: "rtk-go", "aria-hidden": "true" }, "任務板 →")),
       h("button", { type: "button", class: "rtk-x", "aria-label": "先關掉這條", title: "先關掉", onClick: () => { RT_SKIP[room + "|" + state] = day; el.hidden = true; } }, icon("close")));
   }
   el.hidden = false;
