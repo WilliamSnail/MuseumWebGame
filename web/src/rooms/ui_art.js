@@ -231,10 +231,10 @@ export function auctionPane() {
     const resv = h("input", { type: "number", inputmode: "numeric", class: "gal-in", min: String(lo), step: String(NUM.auction.unit || 1000), placeholder: "底價", value: aucForm.reserve === "" ? "" : String(aucForm.reserve), "aria-label": "底價", onInput: e => { aucForm.reserve = e.target.value === "" ? "" : Number(e.target.value); setRange(); } });
     const range = h("p", { class: "gal-range" });
     const setRange = () => { range.textContent = pick ? `你用 ${casNum(pick.paid)} 買的，現價 ${casNum(pick.price)}。` + aucFill(CAS_AUC.priceRange, { lo: A.floorPct || 80, hi: A.ceilPct || 150, a: casNum(lo), b: casNum(hi) }) + (aucForm.reserve > 0 ? aucFill(CAS_AUC.listNet, { net: casNum(aucForm.reserve - Math.floor(aucForm.reserve * (A.feePct || NUM.auction.feePct) / 100)), back: casNum(pick.sellPrice) }) : "") : "先選壹幅收藏的畫。"; }; // 底價低的話，賣掉可能比直接賣回拿得少：兩個數字放在壹起（12-24 好不好玩審查）
-    const sel = h("select", { class: "gal-in", "aria-label": "選壹幅自己的畫", onChange: e => { aucForm.listId = e.target.value; const m = mine.find(x => x.id === e.target.value); aucForm.reserve = m ? Math.floor(m.price) : ""; rerenderAuc(); } },
+    const sel = h("select", { class: "gal-in", "aria-label": "選壹幅自己的畫", onChange: e => { aucForm.listId = e.target.value; aucForm.reserve = ""; rerenderAuc(); } },
       h("option", { value: "" }, mine.length ? "選壹幅自己的畫……" : "沒有可以拍的畫"), mine.map(m => h("option", Object.assign({ value: m.id }, m.id === listId ? { selected: "" } : {}), `${m.title}（${m.tierName}）`)));
+    if (pick && aucForm.reserve === "") { aucForm.reserve = lo; resv.value = String(lo); } // 預設訂現價的下限（8 成，決定 0245），自己可以改
     const canList = !!pick && A.listLeft > 0 && aucForm.reserve !== "" && aucForm.reserve >= lo && aucForm.reserve <= hi && !aucBusy;
-    if (pick && aucForm.reserve === "") { aucForm.reserve = Math.floor(pick.price); resv.value = String(aucForm.reserve); }
     setRange();
     box.replaceChildren(
       aucMsg && aucMsg.text && !onCard ? h("p", { class: "gal-msg " + aucMsg.tone, role: "status" }, aucMsg.text) : null,
@@ -242,7 +242,7 @@ export function auctionPane() {
       h("details", { class: "gal-sell", open: !phone || aucForm.listId ? "" : null },
         h("summary", { class: "gal-h gal-sum" }, "拍我的畫", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         h("p", { class: "gal-hold" }, `還能同時拍 ${A.listLeft} 幅${A.hold ? `・出價鎖住 ${casNum(A.hold)} 籌碼` : ""}`),
-        h("div", { class: "gal-sell-row" }, sel, resv, pick ? h("p", { class: "gal-range" }, casAucListHint(pick.tierName, lo)) : null, range, btn(`${CAS_AUC.list}（${NUM.auction.closeDays} 天）`, () => aucDo("list", { id: listId, reserve: Number(aucForm.reserve) }), "small gal-btn primary", { disabled: canList ? null : true }))),
+        h("div", { class: "gal-sell-row" }, sel, resv, pick && casAucListHint(pick.tierName, lo) ? h("p", { class: "gal-range" }, casAucListHint(pick.tierName, lo)) : null, range, btn(`${CAS_AUC.list}（${NUM.auction.closeDays} 天）`, () => aucDo("list", { id: listId, reserve: Number(aucForm.reserve) }), "small gal-btn primary", { disabled: canList ? null : true }))),
       h("details", { class: "gal-last", open: phone ? null : "" }, h("summary", { class: "gal-h gal-sum" }, "收標結果", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         A.done && A.done.length ? h("ul", null, A.done.map(x => h("li", null, h("b", null, x.title), h("i", { class: "gal-tier" }, x.tierName), x.price != null ? h("span", { class: "gal-won" }, x.buyerName ? `得標：${x.buyerName}　${casNum(x.price)}` : casNum(x.price), x.npcBuyer ? h("i", { class: "gal-npc" }, "館外收藏") : null) : h("span", { class: "gal-flow" }, x.back ? "流標，捐回館裡" : "流標"), h("small", null, fmtWhen(x.closedAt).split(" ")[0])))) : h("p", { class: "gal-range" }, "還沒有收標的拍賣。")));
     if (typing) { const e = [...box.querySelectorAll("[data-lot]")].find(x => x.dataset.lot === typing); if (e) { e.focus({ preventScroll: true }); const v = e.value; e.value = ""; e.value = v; } } // 重設壹次值，游標才會回到最後

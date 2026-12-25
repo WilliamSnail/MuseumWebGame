@@ -56,11 +56,11 @@ export const CAS_AUC = {
   young: "帳號要開了 {n} 天以上才能拍賣，還要 {left} 天。", self: "不能對自己的畫出價。", dup: "這幅畫你已經收藏了，不用再拍。", full: "收藏架放滿了（最多 {n} 幅），先賣回壹幅。",
   low: "出價不能低於底價 {n}。", high: "出價最高 {n}（館友拍賣綁在館方價的 {pct}% 以內）。", up: "出價只能往上加，目前是 {n}。", poor: "籌碼不夠，還差 {n}。", crowd: "這場出價的人已經滿了。",
   notOwn: "你沒有收藏這幅畫。", locked: "這幅畫正在拍賣，不能賣回也不能再拍。", listCap: "壹個人最多同時拍 {n} 幅。",
-  npcHint: "想賣給旅客，底價訂現價 {c} 成左右比較有機會。", npcHintRich: "{t}太貴，旅客大多買不起。",
+  npcHintRich: "{t}太貴，旅客大多買不起。",
   priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", listNet: "照底價成交，扣掉手續費拿 {net}；直接賣回館方拿 {back}。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
   direct: "這幅是稀有的畫，只在拍賣買得到。", npcWho: "館外的收藏家 {name}",
   cryRule: "要更高，至少比現在多 {step}%。只鎖現在最高那位的籌碼，被超過馬上退。最後 {min} 分鐘有人喊，收標就延到他喊的 {min} 分鐘後，最多晚 {max} 分鐘。",
-  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；館友和收藏家拿出來拍的，從開拍那天算，天數壹樣。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場館友和別的旅客都會喊。沒人要的珍藏、賣回館方的畫，過 {again} 天自動再拍壹場，底價是當天的館方價。",
+  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；館友和收藏家拿出來拍的，從開拍那天算，天數壹樣。旅客喊館友的畫，第壹口就喊他心裡的價，不從底價喊起。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場館友和別的旅客都會喊。沒人要的珍藏、賣回館方的畫，過 {again} 天自動再拍壹場，底價是當天的館方價。",
 };
 
 // 喊價的規則那句（數字讀 NUM）
@@ -268,8 +268,8 @@ export function casAucNpcPlan(a, house, ctx) {
     for (const n of cand) { r -= n.route.auction; if (r < 0) { npc = n; break; } }
     cand = cand.filter(n => n !== npc);
     const like = (npc.likes || []).includes(tierName) ? 1 + C.npcLikePct / 100 : 1 - C.npcLikePct / 100;
-    let limit = auUnit(a.ref * (a.kind === "player" ? 0.8 + 0.2 * m : 1 + 0.1 * m) * like);
-    if (a.kind === "player") limit = Math.min(limit, auUnit(a.ref)); // 收館友的畫最多出現價：賣給旅客再買回來壹定虧
+    let limit = auUnit(a.ref * (a.kind === "player" ? (C.npcOwnLoPct + C.npcOwnSpanPct * m) / 100 : 1 + 0.1 * m) * like);
+    if (a.kind === "player") limit = Math.min(limit, auUnit(a.ref * C.npcOwnCapPct / 100)); // 收館友的畫有上限：扣掉手續費拿不到超過現價，賣給旅客再買回來壹定虧
     limit = Math.min(limit, casArtNpcMax(npc));
     if (limit >= a.reserve) out.push({ npc, limit, from: Math.floor(opensAt + when * (C.closeDays - 1) * 86400000) });
   }
@@ -296,17 +296,20 @@ export function casAucNpcCry(doc, a, house, ctx, myWallet) {
   // 他的集團在別場還領先著的（不分哪天收標）：那些錢等於已經答應出去了
   const unitOf = id => { const n = ctx.npcList.find(p => p && p.id === id); return n ? nwUnitOf(house, n) : null; };
   const owed = uid => doc.open.filter(x => x !== a && x.pub && x.top && x.top.npc && unitOf(x.top.npc) === uid).reduce((s, x) => s + x.top.amt, 0);
+  // 館友的畫還沒人喊時，旅客第壹口就喊他心裡的價（決定 0245），不從底價喊起；之後照平常的加價
+  const amtOf = p => (a.kind === "player" && !a.top ? Math.max(next, a.ceil > 0 ? Math.min(p.limit, a.ceil) : p.limit) : next);
   const cand = casAucNpcPlan(a, house, ctx).filter(p => ctx.nowMs >= p.from && p.limit >= next && !(a.top && a.top.npc === p.npc.id)
-    && sum + next <= dayCap && held.filter(x => x.top.npc === p.npc.id).reduce((s, x) => s + x.top.amt, 0) + auN(byDay[p.npc.id]) + next <= casArtNpcDayMax(p.npc)
-    && casArtNpcCan(house, ctx.book, p.npc, next, ctx.day, owed(nwUnitOf(house, p.npc)))).sort((x, y) => y.limit - x.limit);
+    && sum + amtOf(p) <= dayCap && held.filter(x => x.top.npc === p.npc.id).reduce((s, x) => s + x.top.amt, 0) + auN(byDay[p.npc.id]) + amtOf(p) <= casArtNpcDayMax(p.npc)
+    && casArtNpcCan(house, ctx.book, p.npc, amtOf(p), ctx.day, owed(nwUnitOf(house, p.npc)))).sort((x, y) => y.limit - x.limit);
   if (!cand.length) return null;
-  if (a.kind === "player" && next > casWorldRoom(house, NUM.casino.world)) return null; // 已知世界吃緊時付不出就不喊
+  const amt = amtOf(cand[0]);
+  if (a.kind === "player" && amt > casWorldRoom(house, NUM.casino.world)) return null; // 已知世界吃緊時付不出就不喊
   const npc = cand[0].npc, outbid = a.top && a.top.u ? a.top.u : null;
   auRelease(a, myWallet);
-  auTop(a, { npc: npc.id, name: npc.name, amt: next, at: ctx.nowMs });
+  auTop(a, { npc: npc.id, name: npc.name, amt, at: ctx.nowMs });
   auExtend(a, ctx.nowMs); // 旅客壓著時間喊，館友也要有時間回
   doc.seq++;
-  return { who: auTopName(a.top), npc: npc.id, amt: next, outbid };
+  return { who: auTopName(a.top), npc: npc.id, amt, outbid };
 }
 // 今天收標的場，每位旅客正領先多少：{ 旅客 id: 金額 }。買架上的畫之前要看（casArtNpcBuy）
 export function casAucNpcLead(doc, day) {
@@ -393,11 +396,8 @@ function auSettlePub(doc, a, ctx) {
 }
 
 // ---------- 玩家拿自己的畫來拍、取消 ----------
-// 上架時底價旁的那壹行：旅客最多喊到收藏家的上限（預算只在伺服器，網頁看不到；沒有旅客出得比它高，測試擋著），
-// 最低底價都超過就改說買不起
-export function casAucListHint(tierName, lo) {
-  return lo > NUM.art.npcCollectorMax ? auFill(CAS_AUC.npcHintRich, { t: tierName }) : auFill(CAS_AUC.npcHint, { c: Math.round(NUM.auction.floorPct / 10) });
-}
+// 上架時：最低底價超過旅客出得起的上限（收藏家上限；預算只在伺服器，測試擋著沒有旅客更高）就提醒，其他回空字串
+export const casAucListHint = (tierName, lo) => (lo > NUM.art.npcCollectorMax ? auFill(CAS_AUC.npcHintRich, { t: tierName }) : "");
 export const casAucSellerOpen = (doc, uid) => doc.open.filter(a => a.seller === uid);
 // 他是不是正在拍這壹幅：以拍賣文件為準（掛拍、賣回都看這個）
 export const casAucSelling = (doc, uid, workId) => casAucSellerOpen(doc, uid).some(a => a.work === workId);

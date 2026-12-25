@@ -291,7 +291,7 @@ T("公開喊價：館友拍的畫喊到上限就停，先到的得標", G => {
   assert.strictEqual(W.wallets.u3.chips, 50000000);
   assert.strictEqual(G.casAucCancel(W.doc, W.saves.u1, "u1", a.id).ok, false, "有人喊了不能取消");
 });
-T("公開喊價：旅客當場回喊、只到自己的上限，被他超過的館友退錢；館友的畫他最多出現價", G => {
+T("公開喊價：旅客當場回喊、只到自己的上限，被他超過的館友退錢；館友的畫他最多出現價的 105%", G => {
   G.NUM.auction.npcDay = 1e9;
   const W = world(G), a = openPub(W), ctx = { npcList: NPCS, secret: "s" };
   const limit = G.casAucNpcPlan(a, W.house, ctx)[0];
@@ -306,7 +306,7 @@ T("公開喊價：旅客當場回喊、只到自己的上限，被他超過的�
   assert.strictEqual(a.top.u, "u1");
   const Y = world(G); withPainting(Y);
   G.casAucList(Y.doc, Y.wallets.u1, Y.saves.u1, "u1", Y.house, WORK, cur(Y).cur, DAY, T0);
-  for (let i = 0; i < 40; i++) for (const p of G.casAucNpcPlan(Y.doc.open[0], Y.house, { npcList: NPCS, secret: "s" + i })) assert.ok(p.limit <= Y.doc.open[0].ref);
+  for (let i = 0; i < 40; i++) for (const p of G.casAucNpcPlan(Y.doc.open[0], Y.house, { npcList: NPCS, secret: "s" + i })) assert.ok(p.limit <= Y.doc.open[0].ref * G.NUM.auction.npcOwnCapPct / 100);
 });
 T("公開喊價：旅客對旅客要隔一陣子；架子滿了的領先者不收畫、退錢", G => {
   G.NUM.auction.npcDay = 1e12; G.NUM.auction.npcJoinPct = 100; G.NUM.auction.npcSecondPct = 100; G.NUM.auction.npcLikePct = -20;
@@ -408,7 +408,7 @@ T("公開喊價：兩個帳號互相抬價給旅客接手，拿回的錢永遠�
     for (let k = 0; k < times && a.top && a.top.npc && a.top.amt < a.ceil; k++) assert.ok(cry(W, "u2", G.casAucNext(a), t, now += 60000).ok);
     psettle(W, a.id);
     const still = own(W, "u1")[WORK] || own(W, "u2")[WORK], got = W.wallets.u1.chips + W.wallets.u2.chips - c0;
-    if (!still) { sold++; assert.ok(got <= a.ref * 0.95 + 1, `旅客付的扣掉手續費 ${got}，不能超過現價 ${a.ref} 的 95%`); } else assert.ok(got <= 0, "畫還在自己人手上：只會少掉手續費");
+    if (!still) { sold++; assert.ok(got <= a.ref, `旅客付的扣掉手續費 ${got}，不能超過上架時現價 ${a.ref}`); } else assert.ok(got <= 0, "畫還在自己人手上：只會少掉手續費");
     assert.strictEqual(sum(W), s0);
   }
   assert.ok(sold > 20, "真的有賣給旅客過 " + sold);
@@ -638,12 +638,27 @@ T("快收標的提醒：沒人喊、收標了、改版前的場都不提醒；�
   const Y = sellLot(G); Y.a.top = { npc: "v-a", name: "白先生", amt: Y.a.reserve, at: T0 }; Y.a.hist = [Y.a.top]; assert.deepStrictEqual(Object.keys(G.casAucSoon(Y.a, Y.a.base - 60000)), ["u1"]);
 });
 T("提醒過的記號不給畫面", G => { const { W, a } = sellLot(G); cry(W, "u2", a.reserve); G.casAucSellNews(a); G.casAucSoon(a, a.base - 60000); assert.ok(!/Told/.test(JSON.stringify(G.casAucView(W.doc, W.wallets.u2, "u2", DAY, T0 + 5000)))); });
-T("上架提示：旅客出得起說訂八成，最低底價超過旅客上限改說買不起；名單上沒有旅客出得比那個上限高", G => {
+T("上架提示：只有最低底價超過旅客上限才提醒買不起；名單上沒有旅客出得比那個上限高", G => {
   const top = G.NUM.art.npcCollectorMax;
-  assert.ok(/8 成左右/.test(G.casAucListHint("珍藏", top)), G.casAucListHint("珍藏", top));
+  assert.strictEqual(G.casAucListHint("珍藏", top), "");
   assert.strictEqual(G.casAucListHint("孤品", top + 1), "孤品太貴，旅客大多買不起。");
   const over = require("../../tools/content/world/world_lib.cjs").readNpcs().filter(n => G.casArtNpcMax(n) > top).map(n => n.id);
   assert.deepStrictEqual(over, [], "有旅客出得比收藏家上限高：改 casAucListHint 的判斷");
+});
+T("館友的畫：底價 8 成、只有壹位旅客，喊的是心裡的價不是底價；拿到手不超過上架時現價；館友喊得更高旅客照規則加或退", G => {
+  G.NUM.auction.npcDay = 1e12; G.NUM.auction.npcJoinPct = 100; G.NUM.auction.npcSecondPct = 0;
+  let n = 0, outbid = 0;
+  for (let i = 0; i < 40; i++) {
+    const W = world(G); withPainting(W); const t = { npcList: NPCS, secret: "own" + i, day: DAY };
+    assert.ok(G.casAucList(W.doc, W.wallets.u1, W.saves.u1, "u1", W.house, WORK, cur(W).lo, DAY, T0).ok);
+    const a = W.doc.open[0], now = a.base - 3600000;
+    if (!G.casAucNpcCry(W.doc, a, W.house, { ...t, nowMs: now }, null)) continue;
+    n++; assert.ok(a.top.amt > a.reserve, "喊在底價"); assert.ok(a.top.amt * (1 - G.NUM.auction.feePct / 100) <= a.ref, "拿到手超過上架時現價");
+    const limit = G.casAucNpcPlan(a, W.house, t)[0].limit, mine = G.casAucNext(a), r = cry(W, "u2", mine, t, now + 60000);
+    assert.ok(r.ok, r.reason);
+    if (a.top.npc) assert.ok(a.top.amt <= limit, "加超過心裡的價"); else { outbid++; assert.ok(a.top.u === "u2"); }
+  }
+  assert.ok(n > 20 && outbid > 0, `${n} ${outbid}`);
 });
 console.log(`拍賣：${pass} 過 ${fail} 敗`);
 process.exit(fail ? 1 : 0);
