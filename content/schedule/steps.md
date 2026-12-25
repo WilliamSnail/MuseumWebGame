@@ -122,7 +122,7 @@
    - 這次加了什麼（週包、這天的書、任務、特展、新的房間）。
    - 靈感來源表（週一）。
    - 檢查程式的警告。
-   - **本機測試怎麼跑（11-16 起）**：這個分支改到的檔案**全部是內容**（`content/`、`docs/維護日誌/`（公告在 `content/notices/`，已包含在 `content/` 裡）、`.claude/`，加上從 content 打包出來的 `shared/npc/roster.js`、`shared/world/map_data.js`）時，ship 會印壹行「這次只改內容……跳過本機的 npm test 和 build」，改跑 `npm run day:check`（要過才繼續）。CI 和合併後的部署照樣跑全套，安全網還在。**只要有任何程式檔（`web/`、`shared/` 其他檔、`functions/`、`tools/`、`test/`、`package.json`）本機只跑快檢查和改到的測試，整套測試和打包交給 CI**；要在本機全跑加 `--full`。排程平常只動內容，所以通常會跳過；真的要改程式的 PR（例如改 `shared/story/holidays.js` 的節日）本機跑快檢查和改到的測試，CI 跑整套。
+   - **本機測試怎麼跑（11-16 起）**：這個分支改到的檔案**全部是內容**（`content/`、`docs/維護日誌/`（公告在 `content/notices/`，已包含在 `content/` 裡）、`.claude/`，加上從 content 打包出來的 `shared/npc/roster.js`、`shared/world/map_data.js`）時，ship 會印壹行「這次只改內容……跳過本機的 npm test 和 build」，改跑 `npm run day:check`（要過才繼續）。CI 和合併後的部署照樣跑全套，安全網還在。**只要有任何程式檔（`web/`、`shared/` 其他檔、`functions/`、`tools/`、`test/`、`package.json`）本機只跑快檢查和改到的測試，整套測試和打包交給 CI**；要在本機全跑加 `--full`。排程平常只動內容，所以通常會跳過。
 4. **測試過就自己合併**（決定 0024、0031；`npm run ship` 會做），合併就會自動部署（幾分鐘）。合併前跟最新的 `main` 壹起測過（內容 PR 由 CI 測）。
 5. 合併後打開正式版看壹下（`pepe-museum.web.app`）：這週的公告、今天的書。看不到就照第四節。
 6. **Discord** 由第 3 點指令的 `--after-deploy` 發（翊文 2026-11-11，部署成功才跑）。今日館訊 08:30 以後才發：清晨叫的這次不會發，定時那條會補。印了 `部署後：…`、沒有 `✗ 部署後的指令失敗了` 就好，不要再手動發。印了 `✗` 才在確認部署成功後手動 `gh workflow run discord-scheduled.yml --ref main`；部署失敗就不要發，在最後的回報寫清楚。
