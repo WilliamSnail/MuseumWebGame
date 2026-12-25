@@ -209,6 +209,7 @@ body.reduce-motion .l2-todo.on::after, body.reduce-motion .l2-room.is-goal::befo
 @media (max-width: 760px) and (orientation: portrait) {
   .l2-strips { grid-template-columns: 1fr; }
   .l2-map.port .l2-tag { font-size: clamp(.62rem, 2.6vw, .82rem); bottom: 6%; padding: 1px 7px 1px 2px; gap: 3px; }
+  .l2-map.port .l2-tag.noic { padding-left: 8px; } /* 沒有小圖的名牌：左右壹樣寬 */
   .l2-map.port .l2-tag img { width: 1.3em; height: 1.3em; }
   .l2-map.port .l2-who i { font-size: .6rem; }
   .l2-map.port .l2-me { top: 30%; font-size: .7rem; }

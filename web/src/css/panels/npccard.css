@@ -5,7 +5,7 @@
 .npk-name-plain { font: inherit; }
 .npk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.mini-card.npk-card { width: min(460px, 94vw); max-height: min(86svh, 680px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.mini-card.npk-card { --card-w: 460px; max-height: min(86svh, 680px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; text-align: left; }
 .npk-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .npk-head h3 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .npk-head small { display: block; opacity: .8; font-size: .8rem; }
@@ -18,6 +18,7 @@
 .npk-meter { height: 8px; border-radius: 4px; background: rgba(120, 90, 50, .25); overflow: hidden; }
 .npk-meter i { display: block; height: 100%; background: #C9962B; }
 .npk-sub { font-size: .76rem; opacity: .85; }
+.npk-did { display: flex; flex-direction: column; line-height: 1.35; opacity: .8; }
 .npk-dim { margin: 0; opacity: .75; }
 .npk-inv { font-style: normal; font-size: .7rem; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(184, 67, 47, .15); color: var(--ink-accent, #B8432F); }
 .npk-trail { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }

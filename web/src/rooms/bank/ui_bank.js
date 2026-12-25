@@ -20,7 +20,7 @@ import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js"; i
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
 import { homeHelp, homePane } from "./bank_home.js"; import { homePhone } from "./bank_home_phone.js"; import { flowPane } from "./bank_flow.js"; import { cashPane } from "./bank_cash.js"; import { stockDesk } from "./bank_stockdesk.js"; import { gstockPane } from "./bank_gstock.js";
-import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { unitTabs, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
+import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { goChips, unitTabs, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp } from "./bank_copy.js"; import { copyPane } from "./bank_fundpage.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
 import { LEAD_OFF, cashTags, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTitle, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
@@ -508,7 +508,8 @@ function levTrade(v, S, cur, act = bankDo) {
       [costName, m ? M.m(costOf(sz.pos, sz.mg)) : "—"], [`${R.fee > 0 ? "手續費 " + pctText(R.fee) : "免手續費"}，${long ? "利息 " + pctText(R.interest) : "借券費 " + pctText(R.borrow)}${R.tax > 0 ? (hold ? "；平倉另扣證交稅 " : "；平倉另扣當沖證交稅 ") + pctText(R.tax) : ""}`, "", "note"],
       hold ? ["每晚過夜費（約）", m ? M.m(perNight(sz)) : "—"] : null,
       ["強制平倉價（約）", M.p(liq), "warn"], [`保證金剩 ${Math.round(L.force * 100)}% 就平倉`, "", "note"], stopP() ? ["停損價", M.p(stopP())] : null, takeP() ? ["停利價", M.p(takeP())] : null]; },
-    goText: () => (why ? "現在不能開" : `${long ? "開多單" : "開空單"} ${lev}×${hold ? "（留倉）" : ""}`), onGo: open });
+    goText: m => (why ? "現在不能開"  : `${long ? "開多單" : "開空單"} ${lev}×${m ? "・" + (M.unit === "籌碼" ? goChips(m) : M.m(m)) : hold ? "（留倉）" : ""}`),
+    goSub: () => (why ? "" : (hold ? "留倉・" : "") + (M.send && M.send.pay === "twd" ? "換好匯才成交，約壹到兩分鐘" : "馬上成交")), onGo: open });
   return [
     seg([["long", "做多"], ["short", "放空"]], f.dir, k => { f.dir = k; rerender(); }, "side"),
     M.row, canHold ? holdPick(seg, hold, x => { f.hold = x; rerender(); }, rates) : null,
@@ -1027,7 +1028,7 @@ function helpSections(v) {
         "莊家：賭場和股票的錢。博物館資金：館方行政、投資、墊款。修繕基金：門票的壹部分。稅收：證交稅、營業稅、娛樂稅，每天搬進公共機構。海底：沉掉的錢。佩佩銀行準備金：見下壹頁。增長：每天成長、擴充，不是從哪個帳搬來的。"],
       ],
       ["集團之間", [
-        "各集團每天互相買賣：日用品採購（付給民生集團）、金融服務費、研究委託、展覽設計委託、稅與規費（付給公共機構）、補助與公共採購、科技服務；家計也買日用品、繳稅、付保險利息，集團付薪水給家計。有名字的旅客每週第壹次有人進館時領薪水，扣掉零用和要存的，剩下的當生活費交回家計；他們的存款就是圖上的「NPC 錢包」，會跟著已知世界壹起變動，買畫會用掉壹些。",
+        "各集團每天互相買賣：日用品採購（付給民生集團）、金融服務費、研究委託、展覽設計委託、稅與規費（付給公共機構）、補助與公共採購、科技服務；家計也買日用品、繳稅、付保險利息，集團付薪水給家計。有名字的旅客每週第壹次有人進館時領薪水，扣掉零用和要存的，剩下的當生活費交回家計；他們的存款就是圖上的「NPC 錢包」，會跟著已知世界壹起變動；買畫、打牌用的是自己的存款，贏的、賣畫分回的也回到自己身上。",
         `往來的量看付款方的狀態和景氣：減薪、緊縮、裁員的集團付得少，景氣好往來變多（景氣每 ±1 變 ${pc(Math.round((TR.bK || 0.5) * 100))}）。`]],
     ] },
     { id: "gbank", name: "佩佩銀行", blocks: [

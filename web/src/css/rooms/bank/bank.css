@@ -438,7 +438,7 @@ body[data-screen="bank"] #room { background: none; }
 /* 規則與小提示（11-14）：標題列右邊的金色按鈕，點開是一張卡，上面一排小頁籤、下面照段落列重點 */
 .bank-helpbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; white-space: nowrap; }
 .bank-help-q { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1D2B45; color: var(--bank-gold-hi, #F0D995); font-weight: 800; font-size: .8125rem; }
-.mini-card.bank-help { width: min(640px, 94vw); max-height: min(86svh, 640px); display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.mini-card.bank-help { --card-w: 640px; max-height: min(86svh, 640px); display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .bank-help .bank-help-tabs { flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .bank-help-chip { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid #A88A52; border-radius: 999px; background: rgba(255, 255, 255, .55); color: var(--parch-ink, #2B1B0C); font: inherit; font-size: var(--type-small, .75rem); font-weight: 700; cursor: pointer; }
 .bank-help-chip.on { background: linear-gradient(180deg, #F0D995, #D6B25E 60%, #B8923E); border-color: #8A6A28; color: #1D2B45; }
@@ -617,7 +617,7 @@ body[data-screen="bank"] #room { background: none; }
 .bank-book-top li { display: flex; justify-content: space-between; gap: 10px; }
 /* 館方投資：投資方式的告示 */
 .bank-howbtn { margin-left: 8px; min-height: 30px; border-color: rgba(214, 178, 94, .85); color: #F6E4B0; }
-.mini-card.bank-how { width: min(480px, 94vw); max-height: min(86svh, 640px); overflow-y: auto; text-align: left; }
+.mini-card.bank-how { --card-w: 480px; max-height: min(86svh, 640px); overflow-y: auto; overscroll-behavior: contain; text-align: left; }
 .bank-how-l { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 8px; line-height: 1.55; font-size: .9rem; }
 .bank-how h4 { margin: 10px 0 4px; }
 .bank-how p { margin: 4px 0; line-height: 1.55; font-size: .9rem; }
@@ -821,7 +821,7 @@ body[data-screen="bank"] #room { background: none; }
 .bank-onescreen .btn.bk-go { padding-block: 4px; width: 100%; border-radius: 12px; border: 2px solid #FFB7A3; background: linear-gradient(180deg, #D35F47, #A9382A); color: #FFF4EE; font-size: var(--type-head); font-weight: 800; letter-spacing: .1em; }
 .bank-onescreen .btn.bk-go.side-sell { border-color: #B9EDCD; background: linear-gradient(180deg, #46A873, #2A7048); color: #F1FFF6; }
 .bank-onescreen .btn.bk-go:disabled { opacity: .45; }
-.bank-onescreen .btn.bk-go.two { flex-direction: column; gap: 0; line-height: 1.15; } .btn.bk-go > small { font-size: var(--type-small, .75rem); font-weight: 500; line-height: 1.2; letter-spacing: .04em; }
+.bank-onescreen .btn.bk-go.two { flex-direction: column; gap: 0; padding-block: 2px; line-height: 1.15; } .btn.bk-go > small { font-size: var(--type-small, .75rem); font-weight: 500; line-height: 1.2; letter-spacing: .04em; }
 @media (max-width: 760px) { .bank-segs.kind.bk-kinds .bank-seg { font-size: 1rem; } }
 /* 槓桿、掛單也用下單單（11-27 翊文：「要，一起改」） */
 .bk-label { margin: 2px 0 -4px; font-size: .875rem; font-weight: 700; color: #E9D9A6; }

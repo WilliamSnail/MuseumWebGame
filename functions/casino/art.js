@@ -176,7 +176,7 @@ async function settleOne(id, t, day) {
     if (npcLot) put(tx, db().doc(BOOK_PATH), book); // 旅客的畫：賣掉、流標都在 casAucSettle 裡記好了
     else if (r.sold) { // 名冊：誰拿到、多少錢。館友的暱稱從 members 拿（讀要在寫之前）
       const ms = r.winner ? await tx.get(db().doc(`members/${r.winner}`)) : null;
-      casArtBookAdd(book, a.work, r.npc ? { day, how: "npc", name: r.npc, npcId: r.npcId, from: a.seller, amt: r.price } : { day, how: "auction", uid: r.winner, name: ms && ms.exists ? ms.data().nick : "", from: a.seller, amt: r.price });
+      casArtBookAdd(book, a.work, r.npc ? { day, how: "npc", name: r.npc, npcId: r.npcId, from: a.seller, amt: r.price, pw: r.pw } : { day, how: "auction", uid: r.winner, name: ms && ms.exists ? ms.data().nick : "", from: a.seller, amt: r.price });
       put(tx, db().doc(BOOK_PATH), book);
     }
     for (const u of r.touched) if (wallets[u]) put(tx, walletRef(u), wallets[u]);

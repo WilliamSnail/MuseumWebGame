@@ -27,7 +27,7 @@
 .hn-hall .hn-st { color: #B07A10; }
 
 /* 全部的評價（點「看全部」） */
-.mini-card.hn-layer { width: min(520px, 94vw); max-height: min(84svh, 620px); overflow-y: auto; }
+.mini-card.hn-layer { --card-w: 520px; max-height: min(84svh, 620px); overflow-y: auto; overscroll-behavior: contain; }
 .hn-layer .hn-list { gap: 8px; }
 .hn-layer .hn-rv { font-size: .9375rem; }
 .hn-layer .hn-st { font-size: .9375rem; color: #B07A10; }
@@ -118,7 +118,7 @@
 .rh-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
 .rn-pill { gap: 4px; min-height: 32px; }
 .rn-pill.empty { opacity: .75; }
-.mini-card.rn-layer { width: min(460px, 94vw); max-height: min(84svh, 600px); overflow-y: auto; }
+.mini-card.rn-layer { --card-w: 460px; max-height: min(84svh, 600px); overflow-y: auto; overscroll-behavior: contain; }
 .rn-sec h3 { margin: 10px 0 2px; font-size: var(--type-body, .875rem); color: var(--ink-accent, #8E2A24); }
 .rn-acts { display: flex; justify-content: flex-end; margin-top: 10px; }
 
@@ -149,7 +149,7 @@
 .hn-inv-menu .btn small { font-size: .75rem; opacity: .85; font-weight: 400; }
 
 /* 點館友名字開的小卡（ui_roomnow.js openMate）：按鈕一顆一行，字不被擠成直排 */
-.mini-card.rn-mate { width: min(360px, 94vw); }
+.mini-card.rn-mate { --card-w: 360px; }
 .rn-mate-h { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; color: var(--ink, #2E2014); }
 .rn-mate-h .nf-dot { flex: none; }
 .rn-mate .rn-acts { flex-direction: column; align-items: stretch; gap: 8px; }

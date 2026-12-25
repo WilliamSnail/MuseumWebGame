@@ -234,7 +234,12 @@ function T9() {
 { // 20. -webkit- 的樣式不寫在標準的後面（12-23 手機的數字條掉到底下）
   const src = { "web/src/css/a.css": [".a { backdrop-filter: none; -webkit-backdrop-filter: none; }", ".b { -webkit-backdrop-filter: none; backdrop-filter: none; }", ".c { backdrop-filter: none; }",
     "/* backdrop-filter: none; -webkit-backdrop-filter: none; */", ".d { mask-image: none;", "  color: red; -webkit-mask-image: none; }", ".e { color: red; } .f { -webkit-color: red; }"].join("\n") };
+  assert.strictEqual(R.checkVh(["web/src/css/a.css"], () => ".a { min-height: 100vh; }\n.b { min-height: 100vh; min-height: 100svh; }\n.c { max-height: 100vh; }\n.d { height: calc(100vh - 2px); min-height: 100svh; }").length, 2, "只寫 100vh 的要報；max-height 不管");
   assert.deepStrictEqual(R.checkPrefix(Object.keys(src), k => src[k]).map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/css/a.css:5"]);
+}
+{ // 27. 小卡的寬度只給 --card-w（12-25 手機上偏右）
+  const src = [".mini-card.a { width: min(460px, 94vw); }", ".mini-card.b { --card-w: 460px; max-width: 94vw; }", ".c { width: min(980px, 96vw); } /* 寬度略過：外層沒有留邊 */", "/* .d { width: 94vw; } */ .e { width: min(300px, calc(100vw - 16px)); }", ".mini-card.f { color: red;", "  width: min(440px, calc(100vw - 32px)); }", ".g { width: 90vw; }"].join("\n");
+  assert.deepStrictEqual(R.checkCardW(["web/src/css/a.css"], () => src).map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/css/a.css:6", "web/src/css/a.css:7"]);
 }
 { // 12. 測試不寫真的 functions/shared/（12-01）
   const src = {

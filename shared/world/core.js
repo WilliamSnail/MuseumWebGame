@@ -680,6 +680,21 @@ export function nwTodayLeft(house, n, spent, ticket) {
   const shop = Math.max(0, Math.min(nwVisitAmt(house, n) * NUM.casino.worldDoc.wallet.visitsMax, nwPocket(house, n) - mine, bal - mine));
   return Math.max(0, Math.min(nwDayCap(n) - spent, tk + shop));
 }
+// 旅客帶上牌桌的錢（決定 0243）：從自己的存款出。move(n)：把 n 從已知世界拿出來，回實際拿了多少。
+// 還沒拿到存款的人照舊（從已知世界出）。回實際拿了多少
+export function nwStake(house, id, n, move) {
+  n = wdN(n); if (nwSeeded(house, id)) n = Math.min(n, nwBal(house, id));
+  if (!n) return 0;
+  const got = move(n);
+  if (got > 0 && nwSeeded(house, id)) nwSpend(house, id, got);
+  return got;
+}
+// 錢回到旅客的存款（下桌、退注、賣畫）。n 剛剛才加進已知世界，before 是加之前的 house.world
+export function nwEarn(house, id, before, n) {
+  const w = nwFix(house), got = w ? wuCredit(house, before, WU_WAL, n) : 0;
+  if (got > 0) w.bal[id] = nwBal(house, id) + got;
+  return got;
+}
 export function nwUsePocket(house, id, n) { const k = house && house.npcw && house.npcw.wk && house.npcw.wk[id]; if (k) k.p = Math.max(0, wdN(k.p) - wdN(n)); }
 // 買畫能從存款拿多少：一個月最多存款的 artMonthPct%（其餘集團出）
 export function nwArtMoney(house, n, day) {

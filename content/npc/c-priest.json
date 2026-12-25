@@ -33,6 +33,7 @@
     }
   ],
   "casino": {
+    "ownLine": false,
     "style": "careful",
     "lines": {
       "accept": [
