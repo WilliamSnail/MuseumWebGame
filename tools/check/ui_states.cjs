@@ -99,6 +99,7 @@ const STATES = [
   HOLDEM("big", "最擠", [], `has("button", /^全下/) && has(".hd-felt", /穿黑衣服的人/) && ${LINES}`, BIG), { ...HOLDEM("first&how=end", "怎麼玩看到底", [SIDE, HOW], `has(".hd-how-more[open]")`, HOW_ASK), show: ".hd-how-acts" }, { ...HOLDEM("play&how=1", "打到壹半看怎麼玩", [HOW], `has(".hd-how-more[open]")`, HOW_ASK), show: ".hd-how-more[open]" },
   HOLDEM("three", "三個人", [], `has("button", /^跟注/) && has(".at-lu", /阿福/) && has(".at-ru", /老K/)`, HD_ASK),
   HOLDEM("zero", "沒放籌碼就蓋牌", [], `has(".hd-result", /沒輸沒贏.*沒放籌碼/) && [...document.querySelectorAll(".hd-pots > span")].every(e => { const a = e.getBoundingClientRect(), b = e.closest(".seats-rail").getBoundingClientRect(); return a.left >= b.left && a.right <= b.right; }) && has(".hd-pots", /給阿福福$/)`, HD_ASK),
+  HOLDEM("check", "沒人下注可以過牌", [], `has("button", /^過牌/) && has("button", /^蓋牌/)`, HD_ASK),
   HOLDEM("ask", "旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("ask", "旅客來問說先不要", SA_NO, `has(".sa-card")`, SA_ASK), HOLDEM("ask5", "五個人旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("askwait", "等人的時候旅客來問", [SA], `has(".sa-card button", /^好，請坐/)`, SA_ASK), HOLDEM("askplay", "打牌中旅客來問", [SA], `has(".sa-card button", /^好，請坐/) && has("button", /^蓋牌/)`, SA_ASK),
   HOLDEM("yield", "等旅客讓位", [], `has(".seats-rail button", /^不等了/) && has(".seats-rail", /阿茶打完這手就讓位/)`, YIELD),
   HOLDEM("play", "回答晚到", [LATE], `has("button", /^坐下開桌/) && !has(".hd-result, .hd-board > *")`, HD_ASK),
