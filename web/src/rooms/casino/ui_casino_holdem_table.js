@@ -91,7 +91,7 @@ function boardEl(v) {
 function potEl(v) {
   const n = v.phase === "over" && v.res ? v.res.pot : v.pot; if (!(n > 0)) return null;
   const inPot = v.phase === "over" ? n : n - v.seats.reduce((a, s) => a + (s.bet || 0), 0); // v.pot 連這輪下注圈裡的都算；籌碼還在圈裡，底池就先不疊
-  return tipOn(h("div", { class: "hd-pot" }, heapEl(heapOf(inPot, 5), "", "pot"), h("span", null, "底池 " + casNum(n >= 1e6 && n < 1e8 ? Math.floor(n / 1e4) * 1e4 : n)), (holdemStage(v, narrow()) || []).filter(Boolean).map(t => h("small", { class: "hd-stage" }, t))), { title: "底池", what: "這壹手大家放進去的籌碼，贏的人全拿（有人全下時會分主池、邊池）。", how: [`每手抽 ${v.rake.pct}%，最多 ${v.rake.capBB} 個大盲（${casNum(v.rake.cap)}），進莊家`, "只有底池超過 2 個大盲才抽"] });
+  return tipOn(h("div", { class: "hd-pot" }, heapEl(heapOf(inPot, 5), "", "pot"), h("span", null, "底池 " + (t => (narrow() ? t.split(" ").join("") : t))(casNum(n >= 1e6 && n < 1e8 ? Math.floor(n / 1e4) * 1e4 : n))), (holdemStage(v, narrow()) || []).filter(Boolean).map(t => h("small", { class: "hd-stage" }, t))), { title: "底池", what: "這壹手大家放進去的籌碼，贏的人全拿（有人全下時會分主池、邊池）。", how: [`每手抽 ${v.rake.pct}%，最多 ${v.rake.capBB} 個大盲（${casNum(v.rake.cap)}），進莊家`, "只有底池超過 2 個大盲才抽"] });
 }
 function resultEl(v, me) {
   const r = v.phase === "over" ? v.res : null; if (!r) return null;

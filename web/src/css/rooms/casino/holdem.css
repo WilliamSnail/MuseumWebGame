@@ -135,7 +135,7 @@
 @media (max-width: 760px) {
   .hd-felt.hd-felt .seats-print { display: block; left: 5%; width: 38%; top: calc((100% - var(--rail)) * .163); } .hd-felt.hd-felt:has(.hd-lvs):not(:has(.hd-ask.join)) .seats-print { left: 0; width: 32%; top: calc((100% - var(--rail)) * .857 - 54px); } .hd-felt .seats-print.tall { display: none; } /* 上面那位跟兩邊的人中間空的那條；往右壹點讓開莊家的牌子 */
   .hd-board { left: 0; right: 0; top: 48.5%; --w: 42px; }
-  .hd-pot { left: calc(50% - 60px); top: 34%; width: 120px; } .hd-pot .hd-stage { justify-self: center; } .hd-pot .hd-stage + .hd-stage { display: none; } /* 只放得下壹行，第二行會壓到公共牌；還要翻幾張看公共牌的空格 */ .hd-felt .hd-pot .seats-heap { width: 66px; height: 38px; }
+  .hd-pot { left: calc(50% - 60px); top: 34%; width: 120px; } .hd-pot .hd-stage { justify-self: center; } .hd-pot .hd-stage + .hd-stage { display: none; } /* 只放得下壹行，第二行會壓到公共牌；還要翻幾張看公共牌的空格 */ .hd-pot > span { font-size: var(--type-small); } /* 四位數的底池不貼到兩邊的名牌 */ .hd-felt .hd-pot .seats-heap { width: 66px; height: 38px; }
   .hd-felt .seats-seat:not(.at-top, .at-me) { --w: 36px; } .hd-felt .seats-seat:not(.at-me) .seats-heap { display: none; } .hd-felt .seats-seat:not(.at-me) .hd-row { min-height: 50px; }
   .hd-felt .at-lu .blackjack-spot, .hd-felt .at-ru .blackjack-spot { top: 6px; } .hd-felt .at-lu .blackjack-spot { left: calc(100% - 4px); } .hd-felt .at-ru .blackjack-spot { right: calc(100% - 4px); } /* 貼著名牌：兩家的下注才不會疊在壹起，看成同壹個數字 */
   .hd-felt .seats-seat:not(.at-top, .at-me):has(> .hd-last) .blackjack-spot b { visibility: hidden; } /* 金色小牌已經寫了「加注到 4 萬」，會蓋到圈下面同壹個數字，只留小牌 */
@@ -146,6 +146,7 @@
   /* 說的話放在名牌上緣外面（牌那一排；蓋牌的人那裡是空的）：手機沒有另外一行狀態，照原本的位置會蓋住名字和「蓋牌」（12-24）。上面那位放名牌下面 */
   .hd-felt .seats-seat:not(.at-me) > .seats-bub { bottom: 54px; max-width: 150px; /* 左右兩位同時說話也不會碰到 */ } .hd-felt .seats-seat.at-top > .seats-bub { bottom: auto; top: calc(100% + 3px); left: 52px; min-width: 0; max-width: none; white-space: nowrap; }
   .hd-felt .seats-seat:not(.at-top, .at-me):has(.seats-name.long) > .seats-bub { bottom: 62px; } /* 名字折兩行的名牌高壹點，泡泡跟著往上 */
+  .hd-felt :is(.at-lu, .at-ru) .seats-plate:has(.seats-name.long) { margin-top: -12px; } /* 上面兩家折兩行的名牌往上長（蓋到自己蓋著的牌沒關係），底邊不動：公共牌要整張看得到 */ .hd-felt :is(.at-lu, .at-ru):has(.seats-name.long) .seats-state.hd-last { top: 17px; }
   .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub::after { bottom: auto; top: 100%; border-width: 7px 6px 0; border-color: #FBF5E6 #0000 #0000; } .hd-felt .at-top > .seats-bub::after { left: 14px; }
   .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-bub) :is(.blackjack-spot b, .seats-tag) { visibility: hidden; } /* 說話的那幾秒，他自己下多少、名牌上緣的「客」先收起來，不然會露出半截 */
   /* 攤牌以後說話：左上、右上兩位翻開的牌往上挪，點數和花色露在泡泡上面；莊家鈕這時候用不到，先收起來（12-25） */
