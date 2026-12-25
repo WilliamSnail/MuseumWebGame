@@ -12,8 +12,9 @@ export const CHIME = {
   checkMs: 15000, // 每 15 秒看壹次時間
   maxGapMs: 60000, // 離上次檢查超過這麼久（電腦睡著、分頁被凍住）不補敲
   tickVol: 0.25, strikeVol: 0.35,
-  strikeAfterMs: 1500, // 滴答之後多久敲第壹下
-  strikeGapMs: 1150, // 每下間隔
+  strikeAfterMs: 2600, // 滴答之後多久敲第壹下（滴答 2.3 秒，不要疊到）
+  strikeGapMs: 2200, // 每下間隔（翊文聽樣本選的；鐘聲一下 3.4 秒，只讓餘音疊到下一下）
+  tick: "clock-ticking", strike: "clock-gong", // 音效檔 id
 };
 export const REPAIR_VOL = 0.4; // 維修音效（repair）音量；各畫面直接 sndFile("repair", 0.4)
 export const hallApplauseDue = (before, after) => before < APPLAUSE.hallScore && after >= APPLAUSE.hallScore;
