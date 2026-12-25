@@ -317,6 +317,7 @@ const STEPS = [
   ["線的收線週沒有打架（content/story/）", ["tools/content/story/story_board.cjs", "--strict"]],
   ["劇本一週最多一種手法（content/story/帳本.json）", ["tools/content/story/device_check.cjs"]],
   ["世界擴展準則的檢查擋得住壞的（定案事實原句、帳本的規則編號、階梯、方向，11-29）", ["test/tools/world_check.test.cjs"]],
+  ["機關房的庫存：拿哪一間、擋沒試走和重複（決定 0248）", ["test/tools/stock_lib.test.cjs"]],
   ["劇情大事表的檢查（週表和劇本同一件事、下一週接得上上一週，12-22）", ["test/tools/event_check.test.cjs"]],
   ["館外地圖的計畫表（加一件、改到別天、寫提示，大事表和週表一起改，12-24）", ["test/tools/map_plan.test.cjs"]],
   ["世界擴展準則（定案事實清單和帳本，docs/規劃/劇情/世界擴展準則.md）", ["tools/content/world/canon_check.cjs"]],
