@@ -79,8 +79,8 @@ function detail(s, all) {
   if (!s.lit) return [h("p", { class: "map-hint" }, "這裡有東西，但你還沒有拿到關於這裡的線索。讀讀書、逛逛各個房間，再回來看。")];
   let n = 0; const here = people(s), sum = here.reduce((a, b) => a + b[1].length, 0);
   const giver = ADDONS.giverStrip && s.id === "m-mailbox" ? ADDONS.giverStrip(["postman"], "巷口") : ADDONS.giverStrip && s.id === "m-nightmarket" ? ADDONS.giverStrip(["scale"], "夜市口") : null; // 郵差在信箱、阿秤在夜市（11-21）
-  return [h("p", { class: "map-line" }, s.line), giver,
-    ...here.map(([t, l]) => { const from = n; n += l.length; l.forEach((e, i) => { if (from + i >= SHOW) e.className = "over"; }); const b = block(t, crew(l)); if (from >= SHOW) b.className = "over"; if (!from && sum > SHOW) b.firstChild.append(h("button", { type: "button", class: "map-rest", onClick: all }, `還有 ${sum - SHOW} 位`, h("i", { "aria-hidden": "true" }, "›"))); return b; }),
+  return [h("p", { class: "map-line" }, s.line),
+    ...here.map(([t, l]) => { const from = n; n += l.length; l.forEach((e, i) => { if (from + i >= SHOW) e.className = "over"; }); const b = block(t, crew(l)); if (from >= SHOW) b.className = "over"; if (!from && sum > SHOW) b.firstChild.append(h("button", { type: "button", class: "map-rest", onClick: all }, `還有 ${sum - SHOW} 位`, h("i", { "aria-hidden": "true" }, "›"))); return b; }), giver,
     s.old.length ? block("以前寫的", h("ul", { class: "map-old" }, s.old.map(o => h("li", null, h("time", null, md(o.from)), h("span", null, o.line))))) : null,
     s.read && s.read.length ? block("在哪裡讀到的", s.read.map(readRow)) : null];
 }
