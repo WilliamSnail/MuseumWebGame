@@ -154,6 +154,7 @@ async function worldStatus(db) {
     console.log("館內股離合理價（" + (M.day || "-") + "）：" + (Object.keys(M.P || {}).map(k => `${k} ${open[k] > 0 ? ((M.P[k] / open[k] - 1) * 100).toFixed(1) : "-"}%`).join("　") || "-")); }
   topupLines(h, require("../content/world/world_lib.cjs").readNpcs(), id => { const b = G.npcCardBand(h, id); return b && G.NPC_CARD_WALLET[b][0]; }, id => G.nwBal(h, id)).forEach(l => console.log(l));
   sureLines(G, h, require("../content/world/world_lib.cjs").readNpcs()).forEach(l => console.log(l));
+  if (h.npcw && h.npcw.refill) console.log("旅客換日補錢（決定 0258）：" + h.npcw.refill.n + " 次、共 " + fmt(h.npcw.refill.sum));
   if (h.npcs && h.npcs.byUnit) console.log(`NPC 最近一天（${h.npcs.day || "-"}）各集團出：` + Object.keys(h.npcs.byUnit).map(k => `${names[k] || k} ${fmt(h.npcs.byUnit[k])}`).join("　"));
 }
 

@@ -32,7 +32,7 @@
   "budget": {
     "tier": "drifter",
     "week": 5000,
-    "save": 1480000,
+    "save": 1480000, "refill": "u-culture",
     "topup": 1422000,
     "perDay": 95000,
     "max": 45000
