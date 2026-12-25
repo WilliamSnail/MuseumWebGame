@@ -172,7 +172,7 @@ function spotTicket(kit, v, A) {
       const amt = n ? exact(n, !!state.all) : 0;
       return [["拿到（約）", amt ? money(to, got(amt)) : "—", "total"], p ? ["價差（算在拿到的量裡）", quiet ? `${quiet}%（平常 ${p.spread}%）` : `${p.spread}%`] : null, [`手上的${nm(from)}`, money(from, have), "note"], capped && cap.limit > 0 ? [CAS_FXA_UI.cap, `${fmt(cap.left)} 籌碼`, "note"] : null];
     },
-    goText: n => (halted ? "現在不能換" : !n ? "先填金額" : `${from === "TWD" ? goChips(n) : `${n.toLocaleString("en-US", { maximumFractionDigits: dec })} ${nm(from)}`} → ${nm(to)}`),
+    goText: n => (halted ? "現在不能換" : !n ? "先填金額" : `${from === "TWD" ? goChips(n) : `${n.toLocaleString("en-US", { maximumFractionDigits: dec })} ${nm(from)}`} → ${to === "TWD" ? "籌碼" : nm(to)}`),
     goSub: () => (halted ? "" : order ? "掛單・碰到你填的價才成交" : "下壹分鐘成交"),
     onGo: send,
   });
