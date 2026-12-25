@@ -58,6 +58,13 @@ T("同一位旅客在同一桌只會有一個位子", G => {
   assert.strictEqual(t.order.filter(u => u === "npc:c-math").length, 1);
   assert.ok(!G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "名單上沒有他");
 });
+T("旅客另外寫德州打法（casino.holdem）：座位和買入照德州的，21 點照原本的", G => {
+  const { t, ctx, now, bb } = setup(G);
+  ctx.npcList = ctx.npcList.map(n => (n.id === "c-math" ? { ...n, casino: { ...n.casino, style: "wild", holdem: "careful" } } : n));
+  const n = ctx.npcList.find(x => x.id === "c-math"); assert.strictEqual(G.npcCasStyle(n), "wild"); assert.strictEqual(G.npcCasHoldemStyle(n), "careful");
+  const { seat } = invite(G, t, ctx, now); assert.strictEqual(seat.npc.style, "careful");
+  assert.ok(seat.stack + seat.put <= G.NUM.casino.holdem.npcBuyBB.careful * bb, "買入照 careful：" + seat.stack);
+});
 T("今天的額度坐不起這桌的不列在名單上；沒給桌子照列", G => {
   const { t, ctx, now } = setup(G), bb = G.NUM.casino.holdem.levels[0][1];
   assert.ok(G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "本來邀得到");

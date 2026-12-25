@@ -54,7 +54,7 @@ function cardBody(c, id) {
   if (c.san) parts.push(row("理智", statBadge(c.san, { hint: true })));
   else if (c.mood) parts.push(row("狀態", c.mood));
   parts.push(row("現在", c.where
-    ? h("span", null, h("b", null, c.where.label), c.where.until ? `，待到 ${clock(c.where.until)}` : "", c.where.invited ? h("i", { class: "npk-inv" }, "被邀請的") : null)
+    ? h("span", null, h("b", null, c.where.label), c.where.until ? `，待到 ${clock(c.where.until)}` : "", c.where.invited ? [" ", h("i", { class: "npk-inv" }, "被邀請的")] : null)
     : h("span", { class: "npk-dim" }, "今天不在館裡")));
   if (c.money) {
     const m = c.money, pct = m.perDay > 0 ? Math.max(0, Math.min(100, Math.round((m.spentToday / m.perDay) * 100))) : 0;
