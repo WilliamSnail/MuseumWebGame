@@ -137,7 +137,7 @@ const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 function playRail(st, v, me, o, act) {
   const L = v.legal, mode = L || st.mode === "leave" ? st.mode : "", clock = more => clockEl(v, o.left, more), now = () => h("div", { class: "hd-now" }, clock(""), ranksKey(v, st, act)), back = () => act.mode(""),
     first = st.sending === "slow" ? "還在送，網路有點慢" : L && st.unsent && st.unsent.at === turnSpot(v) ? st.unsent.text : "";
-  if (mode === "leave") return [clock(""), hintEl(v, o.left, `這手還沒打完。離桌就是蓋牌：放進底池的 ${casNum(me.put)} 拿不回來，手邊的 ${casNum(me.stack)} 回錢包。`), keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("蓋牌離桌", "", () => act.leave(true), st.busy))];
+  if (mode === "leave") return [clock(""), hintEl(v, o.left, `這手還沒打完。離桌就是蓋牌：放進底池的 ${casNum(me.put)} 拿不回來，手邊的 ${casNum(me.stack)} 回錢包。`), keys("1fr 1.6fr", key("先不要", "", back), key("蓋牌離桌", "", () => act.leave(true)))]; // 動作還在送也離得開
   if (v.showing) return [clock(""), hintEl(v, o.left)];
   if (v.phase !== "play" || !L) {
     const broke = tooShort(v), over = v.phase === "over" && v.res, covered = v.phase === "wait" && v.seats.length < 2 && !st.wide && st.sideOpen; // 說明蓋住牌桌，看不到邀人的鈕
