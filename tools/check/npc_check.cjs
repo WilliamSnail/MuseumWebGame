@@ -146,7 +146,8 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
         const hours = f => Array.isArray(f) && f.length === 2 && f.every(Number.isInteger) && f[0] >= 5 && f[1] <= 29 && f[0] <= f[1]; // 鐘點；凌晨寫 24～29
         if (s.from !== undefined && !hours(s.from)) E(sw, "from 要是 [幾點, 幾點]（5～29）");
         if (s.early !== undefined && !(isObj(s.early) && Number.isInteger(s.early.oneIn) && s.early.oneIn >= 2 && hours(s.early.from))) E(sw, "early 要是 { oneIn: 2 以上, from: [幾點, 幾點] }");
-        Object.keys(s).forEach(k => { if (!["daily", "mul", "from", "early", "perWeek", "night"].includes(k)) E(sw, `不認得「${k}」`); });
+        if (s.until !== undefined && !(s.daily === true && typeof s.until === "string" && /^(0[5-9]|1\d|2[0-8]):[0-5]\d$/.test(s.until))) E(sw, "until 是最早幾點離開，寫 \"23:50\" 這樣（05:00～28:59），只有 daily 的常客可以寫");
+        Object.keys(s).forEach(k => { if (!["daily", "mul", "from", "early", "until", "perWeek", "night"].includes(k)) E(sw, `不認得「${k}」`); });
       }
     }
 

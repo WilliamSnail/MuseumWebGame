@@ -56,5 +56,13 @@ T("三位常客大多晚上 7 點以後才到，大約七天有一天下午就�
 T("名單上的三位常客：每天都在，展廳去得到，一天平均 5～8 小時", G => {
   for (const id of ["v-wei", "v-bin", "v-jie"]) { let sum = 0; for (let i = 0; i < 60; i++) { const v = G.npcVisitsToday(add("2026-12-25", i), "祕密", NPCS, null).filter(x => x.id === id); assert.ok(v.some(x => x.place === "hall"), id); sum += v.reduce((s, x) => s + x.end - x.start, 0); } const h = sum / 3600; assert.ok(h >= 5 && h <= 8, id + " " + h.toFixed(1)); console.log("  ", id, h.toFixed(1), "小時"); }
 });
+T("三位常客（stay.until）：到了以後一路都在館裡，待到晚上 11:50 以後；到的時間跟沒寫 until 一樣", G => {
+  const old = NPCS.map(n => (n.stay && n.stay.until ? { ...n, stay: { ...n.stay, until: undefined } } : n)), end = (23 - 5) * 60 + 50;
+  for (let i = 0; i < 200; i++) {
+    const d = add("2026-12-25", i), a = G.npcVisitsToday(d, "祕密", NPCS, null), b = G.npcVisitsToday(d, "祕密", old, null);
+    assert.strictEqual(J(a.map(v => [v.key, v.start])), J(b.map(v => [v.key, v.start])), d);
+    for (const id of ["v-wei", "v-bin", "v-jie"]) { const v = a.filter(x => x.id === id); assert.ok(v[v.length - 1].end >= end, id + " " + d); for (let k = 1; k < v.length; k++) assert.strictEqual(v[k - 1].end, v[k].start, id + " 中間離開了"); }
+  }
+});
 console.log(`npc_stay.test：${pass} 過，${fail} 沒過`);
 if (fail) process.exit(1);

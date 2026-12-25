@@ -64,7 +64,10 @@ export function npcVisitsToday(day, secret, list, counters) {
       const [a, b] = NUM.npc.nightHours.map(h => (h - 5) * 60), [lo, hi] = NUM.npc.nightStay, len = lo + Math.floor(rnd() * (hi - lo + 1)), at = a + Math.floor(rnd() * (b - a - len + 1));
       out.push({ key: id + "|bj", id, name: n.name, place: "bj", start: at, end: at + len }); continue;
     }
+    const from = out.length;
     places.forEach((p, i) => { cur += gaps[i]; out.push({ key: id + "|" + p, id, name: n.name, place: p, start: cur, end: Math.min(DAY_MIN, cur + stay[i]) }); cur += stay[i]; });
+    // stay.until（"23:50"，翊文 12-25「希望他們通常都可以待到 11:50」）：到了以後一路都在館裡（兩站中間不離開），最後一站至少待到這個時間。只改幾點離開，到的時間、花的錢不變
+    if (n.stay && n.stay.until) { const [uh, um] = n.stay.until.split(":").map(Number), mine = out.slice(from); mine.forEach((v, i) => { v.end = i < mine.length - 1 ? mine[i + 1].start : Math.max(v.end, Math.min(DAY_MIN, (uh - 5) * 60 + um)); }); }
   }
   return out.sort((a, b) => a.start - b.start || (a.key < b.key ? -1 : 1));
 }
