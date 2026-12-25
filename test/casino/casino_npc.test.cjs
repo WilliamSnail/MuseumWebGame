@@ -54,17 +54,16 @@ T("寫 casino.table: false 的旅客（小孩）不上牌桌：人在館裡也�
   }
   assert.ok(seen > 0, "沒有那一行的話是邀得到的，才算真的擋住");
 });
-T("sure 的常客：待到 23:50；桌子有人玩就續記在這桌；被別桌記走就不動他的紀錄；別人照舊 8～20 分鐘（0256）", G => {
-  const m = mk(G), { id } = findAt(G, m.house), n = LIST.find(x => x.id === id), at = Date.parse(DAY + "T20:00:00+08:00"), late = Date.parse(DAY + "T23:50:00+08:00"), M = 60000;
+T("sure 的常客：帶他的館友在就待到換日；桌子有人玩就續記在這桌；被別桌記走就不動他的紀錄；別人照舊 8～20 分鐘（0256）", G => {
+  const m = mk(G), { id } = findAt(G, m.house), n = LIST.find(x => x.id === id), at = Date.parse(DAY + "T20:00:00+08:00"), late = G.npcDayStartMs(DAY) + 86400000, M = 60000;
   assert.ok(G.npcCasAccept(m.house, DAY, n, "p1", "a", at, SEC) <= at + C(G).stay[1] * M, "一般旅客照舊");
   C(G).sure.push(id);
   assert.strictEqual(G.npcCasAccept(m.house, DAY, n, "p1", "a", at, SEC), late);
   assert.strictEqual(m.house.npcCas.at[id].until, at + C(G).leaseMs, "沒人碰的桌子不會佔他整晚");
   assert.ok(G.npcCasKeep(m.house, DAY, id, "p1", "a", at + 25 * M)); assert.strictEqual(m.house.npcCas.at[id].until, at + 25 * M + C(G).leaseMs);
-  assert.ok(G.npcCasKeep(m.house, DAY, id, "p1", "a", late - M)); assert.strictEqual(m.house.npcCas.at[id].until, late, "不超過 23:50");
+  assert.ok(G.npcCasKeep(m.house, DAY, id, "p1", "a", late - M)); assert.strictEqual(m.house.npcCas.at[id].until, late, "不超過換日");
   assert.ok(!G.npcCasKeep(m.house, DAY, id, "p2", "b", late - M)); G.npcCasFree(m.house, id, "p2"); assert.strictEqual(m.house.npcCas.at[id].pid, "p1");
   G.npcCasFree(m.house, id, "p1"); assert.ok(!m.house.npcCas.at[id]);
-  assert.ok(G.npcCasAccept(m.house, DAY, n, "p1", "a", late + M, SEC) <= late + M + C(G).stay[1] * M, "過了 23:50 照一般");
 });
 T("在地下的旅客牌桌邀不到；待很晚的在地下就不續記", G => {
   const m = mk(G), { id, at } = findAt(G, m.house);

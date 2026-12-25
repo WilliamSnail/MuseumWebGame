@@ -388,10 +388,17 @@ export function govSweep(house, day) {
   wuCredit(house, before, "g-public", n);
   return n;
 }
-// 政府撥款給文化部（決定 0140，翊文 11-20）：公共機構的帳壹次搬 cultureGrant 給文化部，贈款、不記債；只動帳上分類（adj），house.world 不動。house.govGrant 擋重複；公共機構帳上不夠就搬得出的。回傳搬了多少
+// 政府撥款給文化部（決定 0140，翊文 11-20）：公共機構的帳壹次搬 cultureGrant 給文化部，贈款、不記債；只動帳上分類（adj），house.world 不動。house.govGrant、govGrant2 各擋一次（第二次是 cultureGrant2）；公共機構帳上不夠就搬得出的。回傳搬了多少
 export function govGrant(house) {
-  const S = NUM.casino.govSweep; if (!S || !S.on || !wuBox(house) || house.world == null || house.govGrant || !(S.cultureGrant > 0)) return 0;
-  const n = wtMove(house, "g-public", "u-culture", S.cultureGrant, "tradeGovGrant"); if (n > 0) house.govGrant = n; return n;
+  const S = NUM.casino.govSweep; if (!S || !S.on || !wuBox(house) || house.world == null) return 0;
+  let sum = 0;
+  if (!house.govGrant && S.cultureGrant > 0) { const n = wtMove(house, "g-public", "u-culture", S.cultureGrant, "tradeGovGrant"); if (n > 0) { house.govGrant = n; sum += n; } }
+  // 第二次（決定 0258）：從公共（剩下的那份）撥，只動文化部的 adj；不夠就整筆不做、不記
+  const m = wdN(S.cultureGrant2);
+  if (!house.govGrant2 && m > 0 && wuHave(house, WU_PUB) >= m) {
+    const x = wuFix(house); x.adj["u-culture"] = wdN(x.adj["u-culture"]) + m; wtLed(house, "pubGrant", WU_PUB, "u-culture", m); house.govGrant2 = m; sum += m;
+  }
+  return sum;
 }
 export function gbDaily(house, day) {
   const S = gbSp(), g = gbFix(house); if (!S || !S.on || !g || !wdDayOk(day) || g.day === day) return false;
@@ -718,6 +725,18 @@ function nwWeek(house, n, got) {
   house.npcw.wk[n.id] = { p: pocket, low };
   return Math.max(0, got - pocket - keep);
 }
+// 有存款的旅客投資在外面的（館內股照現價、館方基金照成本、館友基金照最後的值、贖回還沒入帳的）
+export function nwHeld(house, id) {
+  const P = house.sin && house.sin.m && house.sin.m.P || {}, st = house.npcStock && house.npcStock.p && house.npcStock.p[id], fu = house.npcFund && house.npcFund.p && house.npcFund.p[id];
+  let v = 0;
+  for (const [k, x] of Object.entries(st && st.own || {})) v += (+x[0] || 0) * (+P[k] || +x[1] || 0);
+  for (const x of Object.values(fu && fu.mf || {})) v += +x[1] || 0;
+  for (const x of Object.values(fu && fu.cp || {})) v += +x[0] || 0;
+  for (const x of (house.npcFund && house.npcFund.due) || []) if (x.npc === id) v += +x.amt || 0;
+  return Math.max(0, Math.floor(v));
+}
+// 打牌的人（budget.refill）不拿去投資的那一筆：壹週生活費＋playKeep
+export const nwPlayKeep = n => (n && n.budget && n.budget.refill ? nwPlan(n).week + NUM.casino.npcCas.playKeep : 0);
 // 每天第一次叫：沒給過存款的人給壹次（從公共搬）；這個星期還沒發過薪水就發（星期一沒人進館也補得到，不會發兩次）。
 // list ＝ 有 budget 的 NPC 名單（伺服器的 NPC_LIST）。同一天不重複。回傳 true ＝ 這次有做
 export function nwPayday(house, day, list) {
@@ -749,6 +768,16 @@ export function nwPayday(house, day, list) {
     if (due) payOne(n, u);
   }
   if (back) w.back = back;
+  // 旅客檔寫 budget.refill（出錢的單位）的：坐不起 refillBB 大盲的桌就補到名單存款；一天一次，那個單位錢不夠就不補（決定 0258）
+  if (!done) for (const n of people) {
+    const from = n.budget.refill, p = nwPlan(n), bal = nwBal(house, n.id);
+    if (!from || !w.seed[n.id] || bal - p.week >= 2 * NUM.casino.npcCas.refillBB) continue;
+    const at = house.npcCas && house.npcCas.at && house.npcCas.at[n.id];
+    if (at && +at.until > Date.parse(day + "T05:00:00+08:00") - NUM.casino.npcCas.leaseMs) continue; // 換日前還在桌上：籌碼還沒回來，今天不補（見底有當場那筆）
+    const amt = p.save - bal - nwHeld(house, n.id); // 錢還在（投資在外面）就不補
+    if (amt <= 0 || wuHave(house, from) < amt || nwMove(house, from, n.id, amt, "npcStipend") !== amt) continue;
+    const r = w.refill || (w.refill = { n: 0, sum: 0 }); r.n++; r.sum += amt;
+  }
   if (!done && (!w.payWeek || w.payWeek < monday)) w.payWeek = monday;
   return !done;
 }

@@ -38,7 +38,7 @@ export function scOpen(sc, o = {}) {
   return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, decor: b.decor, cut: b.cut, machine: b.machine, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
     ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
     foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
-    things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`) : {})),
+    things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`, t.story ? NUM.cellarMap.dayChestOdds : undefined) : {})),
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
 }
 // 可以動的擺設：只放美術統籌和延伸劇情世界兩邊都說可以的（12-24）。其他的不要加進來：衣帽架、展台、畫框、櫃子、失物箱、號碼機、椅子、燈，有的是線索、有的點得到
@@ -203,6 +203,12 @@ export function scWithChest(sc, day, thing = null) {
   if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], b.machine ? machFull(b.machine, b).map(String) : [])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
   return Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
 }
+// 當天的劇情場景也放一個寶箱（決定 0253）：場景寫 chest: false 的不放；機關房、劇情的房間不放。網頁（scene_day.js）和伺服器（scTogether）都用這支
+// 劇情場景的箱子好的機率比較低（NUM.cellarMap.dayChestOdds）：一天多一個箱子，帽扣一週最多多兩成
+export function scDayChest(sc, day) {
+  if (!sc || sc.chest === false || sc.room || scBase(sc).machine) return sc; const w = scWithChest(sc, day);
+  return Object.assign({}, w, { put: (w.put || []).map(p => (p.id === "chest" ? Object.assign({ story: true }, p) : p)) });
+}
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);
 // ---------- 每週怎麼接劇情（劇情 12-22 定的） ----------
@@ -224,7 +230,7 @@ export function scWithThing(sc, t) {
 //   每日檔的編號，網頁那邊前面多了週名（story/core.js 的 storyWeekAt：2026-W52/s-…），打包的這份沒有：兩種都認，回去的壹律是有週名的，每場只用壹種編號（12-25：12-24 第壹次有每日場景，不能壹起去、也沒有海底撈）
 export function scTogether(id, o) {
   const D = (o.data && o.data.days && o.data.days[o.today]) || null, week = D && o.data.weeks[D.week], thing = week ? scWeekThing({ cellarWeek: week }, D.n) : null, own = (o.more || []).find(x => x && x.id === id); if (own) return own;
-  const full = D && D.scene ? `${D.week}/${D.scene.id}` : ""; if (full && (id === D.scene.id || id === full)) return Object.assign({}, D.scene, { id: full });
+  const full = D && D.scene ? `${D.week}/${D.scene.id}` : ""; if (full && (id === D.scene.id || id === full)) return Object.assign({}, scDayChest(D.scene, o.today), { id: full });
   const base = Object.values(o.bases || {}).find(x => x.id === id); return base ? scWithThing(base, thing) : null;
 }
 // 同壹天只能有壹樣東西有新變化（這週那樣東西、書裡講過的東西都算）。第壹次出現不算變化。days：這週的 dN.json（第 1 天在最前面）

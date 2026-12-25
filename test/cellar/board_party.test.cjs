@@ -83,5 +83,7 @@ T("海底撈照哪壹天：昨天出發、過了五點才走完的照出發那�
   assert.strictEqual(ask(null), null, "沒有紀錄"); assert.strictEqual(ask(run({ id: at("2026-12-24T23:00") })), null, "編號不對"); assert.strictEqual(ask(run(), { uid: "c" }), null, "不在裡面"); assert.strictEqual(ask(run(), { scene: "2026-W52/s-b" }), null, "別的場景"); assert.strictEqual(ask(run({ s: { over: "zero", there: ["a"] } })), null, "沒走完");
   assert.strictEqual(ask(run(), { today: "2026-12-26" }), null, "前天的不認"); const now = at("2026-12-25T05:00"); assert.strictEqual(ask(run({ id: now }), { id: now }), null, "今天出發的照今天"); assert.strictEqual(ask(run(), { id: "亂寫" }), null);
 });
+T("心情短句（決定 0254）：另外一種紀錄，不動場面、不改叫牠做什麼，旅客回稱讚、好笑、害怕其中一類", () => { const r = turn(open([human("a")], [npc("n")])), was = JS([r.s.units, r.s.rng]); ["praise", "praise", "laugh", "laugh", "fear", "fear"].forEach((k, c) => { assert.ok(G.bpStep(r, "a", "chat", { c }, 1e6 + c * 5000).ok); const b = r.log[r.log.length - 1]; assert.strictEqual(b.k, "chat"); assert.strictEqual(b.c, c); assert.deepStrictEqual([b.re.id, b.re.k], ["npc:n", k]); assert.ok(G.BD_TEXT.hear[k]); }); assert.deepStrictEqual(JS([r.s.units, r.s.rng]), was); assert.ok(!r.ask); assert.strictEqual(G.BD_TEXT.mood.length, 6); assert.strictEqual(G.bpStep(r, "a", "chat", { c: 6 }, 9e6).ok, false); assert.strictEqual(G.bpStep(r, "a", "chat", {}, 9e6).ok, false); });
+T("指揮的短句編號不動：看這裡還是最後一句（決定 0254）", () => { assert.strictEqual(G.BD_TEXT.say.length, 8); assert.strictEqual(G.BD_TEXT.say[7], "看這裡"); });
 console.log(`壹起下同壹場：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
