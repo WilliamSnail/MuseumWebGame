@@ -196,7 +196,8 @@ export function holdemSetup(st, chips, act) { const b = buyOf(st, chips); return
 export function holdemTable(st, o, act) {
   const v = o.view, me = v.seats.find(s => s.me), now = Date.now(), bub = s => { const x = st.bub[s.uid]; return x && x.until > now ? x.text : null; };
   const mine = v.legal && st.mode === "raise" ? st.raise : v.legal && st.mode === "allin" ? v.legal.maxTo : me.bet; // 加注的時候，自己面前先看到要放多少
-  const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s) }), p => emptySeat(p, o.invite.n, o.invite.why, act.invite));
+  const used = SPOTS[Math.min(5, v.seats.length - 1)], sa = o.ask(ALL.filter(p => !used.includes(p))); // 旅客來問「可以坐嗎？」，站在其中壹個空位
+  const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s) }), p => (sa && sa.spot === p ? sa.el : emptySeat(p, o.invite.n, o.invite.why, act.invite)));
   return [[...seats, seatOf(v, me, "me", { bet: mine }), boardEl(v), potEl(v)], playRail(st, v, me, o, act)];
 }
 
