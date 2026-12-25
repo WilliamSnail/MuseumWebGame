@@ -58,7 +58,7 @@ function withTalk(v, all) {
 }
 // 還沒開桌：按「坐下開桌」就變成等人
 export function holdemAnswer(mode, d, me) {
-  if (mode === "first") mode = "wait"; else try { localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { /* 測試裡沒有 localStorage */ } // first：這台機器第壹次坐下，「怎麼玩」會自己打開；其他樣子當作看過了
+  try { if (mode === "first") localStorage.removeItem("pm-cas-hd-how"); else localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { /* 測試裡沒有 localStorage */ } if (mode === "first") mode = "wait"; // first：這台機器第壹次坐下，「怎麼玩」會自己打開；其他樣子當作看過了
   if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(hintView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode, me), { talk: 3, talk1: 1, overtalk: 2 }[mode]) };
   return d.act === "npcWho" ? { ok: true, who: [{ id: "v-xiaoyu", name: "小雨" }] } : null;
 }

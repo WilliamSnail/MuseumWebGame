@@ -13,16 +13,16 @@ import { seatName } from "./holdem_hints.js";
 
 // [壹句話, 例子, 前面幾張是重點（其他的是湊滿五張，畫淡壹點）]，從大到小
 export const RANK_ROWS = [
-  ["同花色的 10 到 A", "10♠ J♠ Q♠ K♠ A♠", 5],
-  ["同花色，又連號", "5♥ 6♥ 7♥ 8♥ 9♥", 5],
+  ["最大的同花順", "10♠ J♠ Q♠ K♠ A♠", 5],
+  ["同花又連號", "5♥ 6♥ 7♥ 8♥ 9♥", 5],
   ["四張壹樣", "9♠ 9♥ 9♦ 9♣ K♠", 4],
-  ["三張壹樣，加壹對", "Q♠ Q♥ Q♦ 4♣ 4♠", 5],
+  ["三張加壹對", "Q♠ Q♥ Q♦ 4♣ 4♠", 5],
   ["五張同花色", "A♦ J♦ 8♦ 6♦ 2♦", 5],
   ["五張連號", "4♣ 5♥ 6♠ 7♦ 8♣", 5],
   ["三張壹樣", "7♠ 7♥ 7♦ K♣ 2♠", 3],
   ["兩個壹對", "J♠ J♦ 3♥ 3♣ A♠", 4],
   ["兩張壹樣", "10♥ 10♣ A♦ 6♠ 3♥", 2],
-  ["都沒有，比最大的", "A♣ Q♦ 9♠ 5♥ 3♣", 1],
+  ["比最大那張", "A♣ Q♦ 9♠ 5♥ 3♣", 1],
 ].map(([say, ex, key]) => ({ say, key, cards: ex.split(" ").map(x => CAS_RANKS.indexOf(x.slice(0, -1)) + 13 * CAS_SUITS.indexOf(x.slice(-1))) }));
 export const handRow = cards => { const sc = holdemScore(cards), cat = holdemCat(sc); return cat === 8 && holdemDescribe(cards) === holdemDescribe(RANK_ROWS[0].cards) ? 0 : 9 - cat; };
 export const rowName = i => (i ? HOLDEM_HAND_NAMES[9 - i] : holdemDescribe(RANK_ROWS[0].cards));
@@ -40,9 +40,9 @@ export function rowTags(v) {
 const cardEl = (c, dim) => h("i", { class: (Math.floor(c / 13) % 3 ? "red" : "") + (dim ? " dim" : "") }, CAS_RANKS[c % 13], h("small", null, CAS_SUITS[Math.floor(c / 13)]));
 export function ranksEl(v) {
   const tags = rowTags(v), mine = myCards(v), on = mine ? handRow(mine) : -1;
-  return [h("p", { class: "hd-rk-top" }, "從大到小。你的兩張加桌上的，挑最大的五張來比。"),
+  return [h("p", { class: "hd-rk-top" }, "從大到小。你的兩張加桌上的，挑五張比"),
     h("ol", { class: "hd-rk" }, RANK_ROWS.map((r, i) => h("li", { class: i === on ? "on" : null, "aria-current": i === on ? "true" : null },
       h("b", null, rowName(i)), h("span", { class: "hd-rk-ex", "aria-hidden": "true" }, r.cards.map((c, k) => cardEl(c, k >= r.key))),
-      h("small", null, tags[i] ? h("em", null, tags[i].join("、")) : null, r.say)))),
-    h("p", { class: "hd-rk-top" }, "同壹種牌型，比點數大的。花色不分大小。")];
+      h("small", null, tags[i] ? h("em", null, tags[i].join("、")) : null, h("span", { class: "hd-rk-say" }, r.say))))),
+    h("p", { class: "hd-rk-top" }, "同壹種就比點數，花色不分大小")];
 }
