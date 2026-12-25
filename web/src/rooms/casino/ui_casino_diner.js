@@ -62,7 +62,7 @@ function stage(S, w) {
 function words(S, w, wide) {
   const left = h("p", { class: "dn-stat" }, markText(`今天還能加心情 ${w.foodMoodLeft} 點、理智 ${w.foodSanLeft} 點。`));
   if (S.dinerLines.length) return [S.dinerLines.map(l => h("p", { class: "dn-line" }, l)), left];
-  const low = wide && window.innerHeight <= 760; // 矮的筆電：黑板放不下整段，換短的
+  const low = wide && (window.innerHeight <= 760 || window.innerWidth <= 1200); // 矮的筆電、窄的視窗：黑板放不下整段，換短的
   const open = h(wide || !(w.opened > 0) ? "p" : "span", { class: w.opened > 0 ? "dn-open" : "dn-open dn-warn" }, w.opened > 0 ? "今天的大禮包開過了，吃東西有機會抽到券。" : "今天還沒開大禮包：先到「大禮包」開壹包，吃東西才抽得到券、才買得到券。");
   const rule = [h("p", { class: "dn-say" }, casFill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), "。"), h("p", { class: "dn-stat" }, markText(low ? "吃東西加**心情**，啤酒、白蘭地也加**理智**。" : "吃東西會加**心情**，啤酒和白蘭地還會加**理智**。"))];
   const short = w.opened > 0 ? open : h("span", { class: "dn-open dn-warn" }, "還沒開大禮包：吃東西抽不到券，也買不到券。"); // 短的壹句：手機（整段收在「說明」裡）、矮的筆電
