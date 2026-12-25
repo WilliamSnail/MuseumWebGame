@@ -253,6 +253,7 @@ const STEPS = [
   ["機關房量法工具", ["test/tools/scene_gauge.test.cjs"]],
   ["德州撲克邀旅客 NPC（邀請、錢從已知世界來、額度、離座、打法合規、亂打，決定 0150 補充二）", ["test/casino/holdem_npc.test.cjs"]],
   ["邀旅客的小視窗：灰色原因列有帶出去、拒絕的那一列照伺服器（12-26）", ["test/casino/invite_window.test.cjs"]],
+  ["地下旅客和牠們的回合怎麼停（12-26）", ["test/cellar/board_pace.test.cjs"]],
   ["交代人熟識度和旅客好感度（門檻、每天上限、只增不減、Lv3 發稱號進稱號系統、旅客答應率加成、不給籌碼，決定 0151、0150 補充二）", ["test/social/npcrel.test.cjs"]],
   ["德州桌上的旅客什麼時候說話（跟底牌沒有關係、壹手最多幾句、不重複、不影響錢、要走先說，12-25）", ["test/casino/holdem_say.test.cjs"]],
   ["三位常客和阿嬤各自的打法（固定骰子、沒寫打法的照舊、賭氣只有壹下、籌碼守恆，決定 0259）", ["test/casino/trio_play.test.cjs"]],
