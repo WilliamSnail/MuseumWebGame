@@ -21,7 +21,7 @@ import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasCanTop, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasTop, npcCasStyle } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasCanTop, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasTop, npcCasStyle } from "./npc.js";
 import { npcCardBand } from "../npc/card.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
@@ -410,6 +410,17 @@ export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這
   const poor = x => { const n = t && (ctx.npcList || []).find(p => p && p.id === x.id); return !!n && !npcCasCanTop(ctx.house, n) && hdNpcBuy(ctx, n, hdBlinds(t).bb) < 2 * hdBlinds(t).bb; };
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
   return l.filter(x => !(t && t.seats["npc:" + x.id]) && !poor(x) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)).map(x => ({ ...x, w: npcCardBand(ctx.house, x.id) }));
+}
+// 名單下面灰色的那幾位（決定 0256）：跟 casTNpcOff 一樣，再加「這桌下得太大」
+export function casHNpcOff(ctx, now, uid, t) {
+  const list = Array.isArray(ctx.npcList) ? ctx.npcList : [], ok = casHNpcWho(ctx, now), can = new Set(casHNpcWho(ctx, now, null, t).map(x => x.id));
+  const off = npcCasBlocked(ctx.house, ctx.day, now, ctx.secret || "", list, ctx.counters || null);
+  for (const x of ok) {
+    const left = uid ? npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) : 0;
+    if (left > 0) off.push({ id: x.id, name: x.name, why: `剛婉拒你，${Math.ceil(left / 60000)} 分鐘後再邀` });
+    else if (!can.has(x.id)) off.push({ id: x.id, name: x.name, why: "這桌下得太大，先不坐" });
+  }
+  return off.filter(x => !(t && t.seats["npc:" + x.id]));
 }
 // 旅客自己走過來問「可以坐嗎？」（決定 0241，seat_ask.js）：兩手之間、等人的時候看壹次。今天的額度坐不了這桌的不會來問，免得按了好又坐不下
 const hdHumans = t => casHSeats(t).filter(s => !hdIsNpc(s) && !s.leaving).map(s => s.uid);

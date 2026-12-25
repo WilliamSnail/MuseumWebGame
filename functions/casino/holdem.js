@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
+import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -173,7 +173,7 @@ export const casinoHoldem = onCall(async req => {
     case "unwait": r = await tableTxn(pid, me.uid, { first: t => casYieldOff(t, me.uid) }, () => ({ ok: true, write: false })); break;
     case "act": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAct(t, me.uid, String(d.a || ""), d.to, ctx, t0, d.at)); break;
     // 邀請旅客 NPC（決定 0150 補充二）：npcWho ＝ 現在邀得動誰（只讀）；npcInvite ＝ 邀 d.npc 坐下（答應了他就坐進這桌；被拒絕他的拒絕台詞在 invite.line，30 分鐘後才能再邀）
-    case "npcWho": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => ({ ok: true, write: false, who: casHNpcWho(ctx, t0, me.uid, t), ask: casAskInfo(ctx, me.uid) })); break;
+    case "npcWho": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => ({ ok: true, write: false, who: casHNpcWho(ctx, t0, me.uid, t), off: casHNpcOff(ctx, t0, me.uid, t), ask: casAskInfo(ctx, me.uid) })); break;
     // 旅客自己走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：npcAsk ＝ 回答他（d.yes 好，請坐）；npcAskOff ＝ 今天先不要有人來問（d.off false 又可以來問）
     case "npcAsk": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAskAnswer(t, ctx, me.uid, String(d.npc || ""), d.yes === true, t0)); break;
     case "npcAskOff": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casAskOff(t, ctx.wallets[me.uid], ctx.day, d.off !== false)); break;

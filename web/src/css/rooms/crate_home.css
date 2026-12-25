@@ -78,3 +78,4 @@
 /* 借來的佩佩（決定 0224）：站在位子上，牌子寫「借誰的」；單子裡每隻壹張卡 */
 .crate-lend .crate-asknone { margin-bottom: 5px; } .crate-lend-pic { flex: none; } .crate-lend-pic .crate-pet, .crate-lend-pic .crate-pet svg { width: 50px; height: 50px; } .crate-lend small span { display: block; } .crate-asks .crate-lend > button { width: 100%; margin-top: 6px; }
 @media (max-width: 899px) { .crate-seats:has(.crate-seat.lent) .crate-seat:not(.asked) small { display: none; } }
+.crate-asklist li.off { filter: grayscale(1); opacity: .75; }
