@@ -71,4 +71,10 @@ function econCardLines(h) {
   if (w.wk) out.push(`  這週（${w.wk} 起）：拚完 ${nz(w.n)} 次、撥款 ${fmt(w.paid)}、${Object.keys(box(w.p)).length} 人；前幾週 ${Object.entries(box(w.res)).map(([k, v]) => `${k} ${v}`).join("、") || "還沒有"}`);
   return out;
 }
-module.exports = { chunk, quietLines, auctionLines, econCardLines, topupLines };
+// 每天對帳用：莊家文件（casinoHouse/main）多大了。上限 1 MiB，超過八成就要通報（決定 0251）。只印大小
+const HOUSE_LIMIT = 1048576, HOUSE_WARN = 0.8;
+function houseSizeCheck(bytes) {
+  const pct = bytes / HOUSE_LIMIT, line = `莊家文件 ${(bytes / 1024).toFixed(1)} KB（上限的 ${(pct * 100).toFixed(1)}%）`;
+  return { line, bad: pct > HOUSE_WARN ? `${line}，超過八成` : null };
+}
+module.exports = { houseSizeCheck, chunk, quietLines, auctionLines, econCardLines, topupLines };
