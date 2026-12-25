@@ -317,7 +317,10 @@ export function createFirebaseNet(opts = {}) {
       lastInput = Date.now();
       if (wasAway) { wasAway = false; writeStatus(); }
     }, { passive: true }));
-    window.addEventListener("pagehide", () => { if (pending) { const d = pending; pending = null; save(d).catch(() => {}); } });
+    // 離開頁面前會先存：切到背景（切 app、切分頁、鎖螢幕）和關掉頁面時，手上有還沒送的就馬上送。走 flush() 排隊，不跟正在送的並行
+    const leaving = () => { if (pending) flush().catch(() => {}); }; // 存檔略過：頁面要走了，沒有人在等
+    window.addEventListener("pagehide", leaving);
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.hidden) leaving(); });
   }
 
   return {
