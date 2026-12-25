@@ -44,7 +44,7 @@
 
 ## 週一的清單（週二到週日照上面的指令序列就好）
 
-**壹開始**：沒有 `node_modules` 就先 **`npm ci`**（**不要 `npm install`**：它會改 `package-lock.json`，11-15 被包進 PR；ship 現在會自動還原，但能不改最好）。`git fetch origin`，然後 `npm run day:plan`。它會印出今天是週幾、週包缺什麼、哪些 NPC 該補段、要建立哪些檔、最後要跑的指令（`npm run day:plan -- --week` 看這七天的節日）。**再跑 `npm run fail:check`**：看「自動流程失敗通報」有沒有新的失敗，有就查原因、留言回報（第五節「看自動流程失敗通報」；只查、只回報，不擋今天的劇情）。接著 `npm run ledger -- today`：只印帳本裡今天用得到的（主旨、這季這章、這週 weeks、還沒收的伏筆、提到這週的謎底、選戰線、揭露、季節線），**不用整份讀帳本**（它很大，約 190 KB）；要看別段用 `npm run ledger -- get <路徑>`。`content/schedule/settings.json` 暫停（`pause`、`pauseWeeks`）的話它會寫「暫停」：什麼都不寫，跳到第五節。
+**壹開始**：沒有 `node_modules` 就先 **`npm ci`**（**不要 `npm install`**：它會改 `package-lock.json`，11-15 被包進 PR；ship 現在會自動還原，但能不改最好）。`git fetch origin`，然後 `npm run day:plan`。它會印出今天是週幾、週包缺什麼、哪些 NPC 該補段、要建立哪些檔、最後要跑的指令（`npm run day:plan -- --week` 看這七天的節日）。**再跑 `npm run fail:check`**：看「自動流程失敗通報」有沒有新的失敗，有就查原因、留言回報（第五節「看自動流程失敗通報」；只查、只回報，不擋今天的劇情）。接著 `npm run ledger -- today`：只印帳本裡今天用得到的（主旨、這季這章、這週 weeks、還沒收的伏筆、提到這週的謎底、選戰線、揭露、季節線），**不用整份讀帳本**（它很大）；要看別段用 `npm run ledger -- get <路徑>`。`content/schedule/settings.json` 暫停（`pause`、`pauseWeeks`）的話它會寫「暫停」：什麼都不寫，跳到第五節。
 
 | 順序 | 週一（排這壹週，第壹節） |
 |---|---|
