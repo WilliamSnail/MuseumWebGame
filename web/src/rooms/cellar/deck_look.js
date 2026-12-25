@@ -22,9 +22,9 @@ function sweep(g, from, color) {
 }
 const foot = color => g => [[INK, 22], [color, 12]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); }); // 分身腳下的圈
 // 分身：身體連帽子照抄壹份。材質是自己的，才能單獨變淡；形狀和圖跟本人共用，收掉的時候不能放掉
-function twin(body) {
+function twin(body, glow) {
   const g = new Group(), mats = [], inv = new Matrix4(); body.updateWorldMatrix(true, true); inv.copy(body.matrixWorld).invert();
-  const own = m => { const c = m.clone(); c.transparent = true; if (c.emissiveIntensity != null) c.emissiveIntensity = Math.max(0.85, c.emissiveIntensity); mats.push([c, m.opacity]); return c; };
+  const own = m => { const c = m.clone(); c.transparent = true; if (c.emissiveIntensity != null) c.emissiveIntensity = Math.max(glow, c.emissiveIntensity); mats.push([c, m.opacity]); return c; };
   body.traverse(o => { if (!o.isMesh || !o.visible) return; const m = new Mesh(o.geometry, Array.isArray(o.material) ? o.material.map(own) : own(o.material)); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, o.matrixWorld); m.renderOrder = o.renderOrder + 8; g.add(m); });
   return { g, fade(v) { mats.forEach(([m, was]) => { m.opacity = was * v; }); }, free() { mats.forEach(([m]) => m.dispose()); } };
 }
@@ -45,7 +45,7 @@ export function makeDeckLook({ st, view, onStep = () => {} }) {
     hide(); const me = on, [ax, ay] = look.at, mid = view.spot(ax, ay).add(view.spot(ax + 1, ay + 1)).multiplyScalar(0.5);
     arrows = board(g => look.moves.forEach(m => sweep(g, corner(m.from, look.at), m.side === "foe" ? FOE : US)), 512, 6); arrows.position.copy(mid); arrows.position.y += 0.05; arrows.scale.set(3, 3, 1); root.add(arrows);
     crew = look.moves.flatMap(m => {
-      const g = view.pieces.get(m.id); if (!g) return []; const { body, pic } = g.userData, foe = m.side === "foe", t = twin(body), ring = board(foot(foe ? FOE : US), 128, 7), p = view.spot(...m.from), hats = [];
+      const g = view.pieces.get(m.id); if (!g) return []; const { body, pic } = g.userData, foe = m.side === "foe", t = twin(body, foe ? 0.42 : 0.8), /* 牠多半是白的，太亮會糊成壹片 */ ring = board(foot(foe ? FOE : US), 128, 7), p = view.spot(...m.from), hats = [];
       body.traverse(o => { if (o.isMesh && o.visible && o !== pic) hats.push(o); }); ring.scale.setScalar(foe ? 0.98 : 0.8); root.add(t.g, ring);
       return [{ id: m.id, t, ring, pic, hats, op: pic.material.opacity, test: pic.material.alphaTest, mid, x: p.x - mid.x, z: p.z - mid.z }];
     });
