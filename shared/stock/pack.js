@@ -10,7 +10,7 @@ function pkEnc(a) {
   let last = 0; const out = [];
   for (let i = 0; i < a.length; i++) {
     const c = Math.round(a[i] * 100);
-    if (typeof a[i] !== "number" || !Number.isSafeInteger(c) || c / 100 !== a[i]) return a;
+    if (typeof a[i] !== "number" || !Number.isSafeInteger(c) || !Number.isSafeInteger(c - last) || c / 100 !== a[i]) return a; // 差值超過安全整數的（要很大的價才會）也照原樣
     out.push(i && c === last ? "" : (c - last).toString(36)); last = c;
   }
   return out.join(",");

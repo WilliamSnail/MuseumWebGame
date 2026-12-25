@@ -8,7 +8,7 @@ const TB = (name, fn) => { const prev = later.slice(); later.push(Promise.all(pr
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL " + name + "\n    " + e.message); } };
 
 T("只有固定的動作，其他一律不做", () => {
-  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"]);
+  assert.deepStrictEqual(ACTIONS, ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"]);
   for (const action of ["art-backfill", "auction-unlock"]) assert.deepStrictEqual(["", "write", "寫", "writee"].map(name => parseTask({ action, name }).name), ["", "write", "", ""], action + "：只有剛好填 write 才寫");
   assert.deepStrictEqual(parseTask({ action: "stock-reroll" }), { action: "stock-reroll" }, "重算股價不用 email");
   // 工作流程的下拉選單要跟程式的清單壹樣，不然按得到的動作程式不認得（或反過來）
@@ -64,7 +64,11 @@ T("多印的幾樣：外匯照最後匯率成交、拍賣收過幾場、拚經�
   assert.strictEqual(houseSizeCheck("x".repeat(500 * 1024).replace(/.*/, '{"a":1}'), full).bad, null);
   assert.ok(/超過八成/.test(houseSizeCheck(JSON.stringify({ a: "x".repeat(900000) }), full).bad), "現在超過八成要通報");
   const big = Object.fromEntries(Array.from({ length: 48 }, (_, i) => ["s" + i, Array(1435).fill(1234.56)])), peak = houseSizeCheck(JSON.stringify({ stk: { us: { ser: dayOf(60), past: { d1: big } } } }), full);
-  assert.ok(/估計高峰.*超過 95%/.test(peak.bad), peak.lines.join("／"));
+  assert.ok(/估計高峰.*超過八成/.test(peak.bad), peak.lines.join("／"));
+  // 打包存的莊家：估計高峰照打包後的大小，不能等於現在的大小
+  const zDay = n => Object.fromEntries(Array.from({ length: 20 }, (_, i) => ["s" + i, Array(n).fill("5").join(",")])), zip = (n, past) => JSON.stringify({ stk: { us: { serZ: JSON.stringify({ d: "d", v: zDay(n) }), pastZ: JSON.stringify({ d: "d", v: { d1: zDay(past) } }) } } });
+  const zFull = Buffer.byteLength(zip(1435, 1435)), zPeak = +/估計高峰 ([\d.]+) KB/.exec(houseSizeCheck(zip(60, 1435), full).lines[1])[1] * 1024;
+  assert.ok(Math.abs(zPeak - zFull) < zFull * 0.1, `打包的估 ${zPeak}，兩整天 ${zFull}`);
   const e = econCardLines({ day: "2026-12-24", ecd: { day: "2026-12-24", c: [{ n: 4, paid: 5000, p: { habc: [1, 2], hdef: [3, 4] }, ok: 2, bust: 1 }], m: ["us"], fx: ["grant"], t: ["修路"], more: 3, bust: 1, top: 2 }, ecp: { day: "2026-12-24", v: { us: 0.4 }, c: -0.2 }, pol: { fx: "tourism", day: "2026-12-23", name: "開門" }, ecw: { wk: "2026-12-21", n: 9, paid: 700, p: { habc: 1 }, res: { "2026-12-14": "up" } } }).join("\n");
   assert.ok(/追加 3 次、爆掉 1 次、收手最高第 2 關/.test(e) && /第 1 張「修路」（效果 grant，市場 us）：2 人、拚完 4 次、追加成功 2 次、爆掉 1 次、撥款 5,000/.test(e) && /us 0.4；共同因子 -0.2/.test(e) && /「開門」，效果 tourism/.test(e) && /拚完 9 次、撥款 700、1 人；前幾週 2026-12-14 up/.test(e), e);
   assert.ok(!/habc|hdef/.test(e)); assert.ok(/還沒有紀錄/.test(econCardLines({}).join(""))); assert.ok(/ecp：現在沒有要推的/.test(econCardLines({}).join("")) && /累積（mk.e，每天退一點）：arts 0.12$/m.test(econCardLines({ mk: { e: { arts: 0.12, tech: 0 } } }).join("\n")), "ecp 用過就清掉，要看累積");
