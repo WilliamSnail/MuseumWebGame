@@ -638,5 +638,12 @@ T("快收標的提醒：沒人喊、收標了、改版前的場都不提醒；�
   const Y = sellLot(G); Y.a.top = { npc: "v-a", name: "白先生", amt: Y.a.reserve, at: T0 }; Y.a.hist = [Y.a.top]; assert.deepStrictEqual(Object.keys(G.casAucSoon(Y.a, Y.a.base - 60000)), ["u1"]);
 });
 T("提醒過的記號不給畫面", G => { const { W, a } = sellLot(G); cry(W, "u2", a.reserve); G.casAucSellNews(a); G.casAucSoon(a, a.base - 60000); assert.ok(!/Told/.test(JSON.stringify(G.casAucView(W.doc, W.wallets.u2, "u2", DAY, T0 + 5000)))); });
+T("上架提示：旅客出得起說訂八成，最低底價超過旅客上限改說買不起；名單上沒有旅客出得比那個上限高", G => {
+  const top = G.NUM.art.npcCollectorMax;
+  assert.ok(/8 成左右/.test(G.casAucListHint("珍藏", top)), G.casAucListHint("珍藏", top));
+  assert.strictEqual(G.casAucListHint("孤品", top + 1), "孤品太貴，旅客大多買不起。");
+  const over = require("../../tools/content/world/world_lib.cjs").readNpcs().filter(n => G.casArtNpcMax(n) > top).map(n => n.id);
+  assert.deepStrictEqual(over, [], "有旅客出得比收藏家上限高：改 casAucListHint 的判斷");
+});
 console.log(`拍賣：${pass} 過 ${fail} 敗`);
 process.exit(fail ? 1 : 0);

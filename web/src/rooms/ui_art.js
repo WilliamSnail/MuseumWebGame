@@ -7,7 +7,7 @@
 import { casNum } from "../../../shared/casino/core.js";
 import { CAS_ART } from "../../../shared/casino/art.js";
 import { NET } from "../core/net_firebase.js";
-import { CAS_AUC, casAucCryRule } from "../../../shared/casino/auction.js";
+import { CAS_AUC, casAucCryRule, casAucListHint } from "../../../shared/casino/auction.js";
 import { NUM } from "../../../shared/core/config.js";
 import { APPLAUSE, aucDealDone } from "../../../shared/social/applause.js";
 import { ADDONS, go, setChips } from "../core/ui_core.js"; import { UI, btn, celebrate, h, note, snd, sndFile } from "../core/ui_dom.js";
@@ -242,7 +242,7 @@ export function auctionPane() {
       h("details", { class: "gal-sell", open: !phone || aucForm.listId ? "" : null },
         h("summary", { class: "gal-h gal-sum" }, "拍我的畫", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         h("p", { class: "gal-hold" }, `還能同時拍 ${A.listLeft} 幅${A.hold ? `・出價鎖住 ${casNum(A.hold)} 籌碼` : ""}`),
-        h("div", { class: "gal-sell-row" }, sel, resv, range, btn(`${CAS_AUC.list}（${NUM.auction.closeDays} 天）`, () => aucDo("list", { id: listId, reserve: Number(aucForm.reserve) }), "small gal-btn primary", { disabled: canList ? null : true }))),
+        h("div", { class: "gal-sell-row" }, sel, resv, pick ? h("p", { class: "gal-range" }, casAucListHint(pick.tierName, lo)) : null, range, btn(`${CAS_AUC.list}（${NUM.auction.closeDays} 天）`, () => aucDo("list", { id: listId, reserve: Number(aucForm.reserve) }), "small gal-btn primary", { disabled: canList ? null : true }))),
       h("details", { class: "gal-last", open: phone ? null : "" }, h("summary", { class: "gal-h gal-sum" }, "收標結果", h("span", { class: "gal-open" }, "點開 ▾"), h("span", { class: "gal-close" }, "收起來 ▴")),
         A.done && A.done.length ? h("ul", null, A.done.map(x => h("li", null, h("b", null, x.title), h("i", { class: "gal-tier" }, x.tierName), x.price != null ? h("span", { class: "gal-won" }, x.buyerName ? `得標：${x.buyerName}　${casNum(x.price)}` : casNum(x.price), x.npcBuyer ? h("i", { class: "gal-npc" }, "館外收藏") : null) : h("span", { class: "gal-flow" }, x.back ? "流標，捐回館裡" : "流標"), h("small", null, fmtWhen(x.closedAt).split(" ")[0])))) : h("p", { class: "gal-range" }, "還沒有收標的拍賣。")));
     if (typing) { const e = [...box.querySelectorAll("[data-lot]")].find(x => x.dataset.lot === typing); if (e) { e.focus({ preventScroll: true }); const v = e.value; e.value = ""; e.value = v; } } // 重設壹次值，游標才會回到最後

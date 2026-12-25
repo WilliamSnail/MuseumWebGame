@@ -56,6 +56,7 @@ export const CAS_AUC = {
   young: "帳號要開了 {n} 天以上才能拍賣，還要 {left} 天。", self: "不能對自己的畫出價。", dup: "這幅畫你已經收藏了，不用再拍。", full: "收藏架放滿了（最多 {n} 幅），先賣回壹幅。",
   low: "出價不能低於底價 {n}。", high: "出價最高 {n}（館友拍賣綁在館方價的 {pct}% 以內）。", up: "出價只能往上加，目前是 {n}。", poor: "籌碼不夠，還差 {n}。", crowd: "這場出價的人已經滿了。",
   notOwn: "你沒有收藏這幅畫。", locked: "這幅畫正在拍賣，不能賣回也不能再拍。", listCap: "壹個人最多同時拍 {n} 幅。",
+  npcHint: "想賣給旅客，底價訂現價 {c} 成左右比較有機會。", npcHintRich: "{t}太貴，旅客大多買不起。",
   priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", listNet: "照底價成交，扣掉手續費拿 {net}；直接賣回館方拿 {back}。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
   direct: "這幅是稀有的畫，只在拍賣買得到。", npcWho: "館外的收藏家 {name}",
   cryRule: "要更高，至少比現在多 {step}%。只鎖現在最高那位的籌碼，被超過馬上退。最後 {min} 分鐘有人喊，收標就延到他喊的 {min} 分鐘後，最多晚 {max} 分鐘。",
@@ -392,6 +393,11 @@ function auSettlePub(doc, a, ctx) {
 }
 
 // ---------- 玩家拿自己的畫來拍、取消 ----------
+// 上架時底價旁的那壹行：旅客最多喊到收藏家的上限（預算只在伺服器，網頁看不到；沒有旅客出得比它高，測試擋著），
+// 最低底價都超過就改說買不起
+export function casAucListHint(tierName, lo) {
+  return lo > NUM.art.npcCollectorMax ? auFill(CAS_AUC.npcHintRich, { t: tierName }) : auFill(CAS_AUC.npcHint, { c: Math.round(NUM.auction.floorPct / 10) });
+}
 export const casAucSellerOpen = (doc, uid) => doc.open.filter(a => a.seller === uid);
 // 他是不是正在拍這壹幅：以拍賣文件為準（掛拍、賣回都看這個）
 export const casAucSelling = (doc, uid, workId) => casAucSellerOpen(doc, uid).some(a => a.work === workId);
