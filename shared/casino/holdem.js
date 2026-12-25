@@ -444,7 +444,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先不下注，看看就好" };
   if (!casHNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
   const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb);
-  if (stack0 < 2 * B.bb) return { ok: false, reason: "他身上的錢不夠坐這桌" + (t.lv > 0 ? "，換小一點的桌吧" : "") };
+  if (stack0 < 2 * B.bb) return { ok: false, reason: "他身上的錢不夠坐這桌" + (t.lv > 0 ? "，換小壹點的桌吧" : "") };
   const w = ctx.wallets && ctx.wallets[uid], bonus = w ? npcRelBonus(w, npcId) : 0;
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, bonus), ask = npcCasAsk(hs, ctx.day, npcId);
   const line = kind => npcCasLine(n, kind, `${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${ask}`);

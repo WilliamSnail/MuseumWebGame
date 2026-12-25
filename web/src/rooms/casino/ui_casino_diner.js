@@ -10,7 +10,8 @@ import { casFill, casNum } from "../../../../shared/casino/core.js";
 import { casFoodWords } from "../../../../shared/casino/wallet.js";
 import { todayStr } from "../../../../shared/core/logic.js";
 import { ADDONS, markText } from "../../core/ui_core.js";
-import { btn, h, holdFor, icon, note, snd, sndFile } from "../../core/ui_dom.js";
+import { NPC_ROSTER } from "../../../../shared/npc/roster.js";
+import { UI, btn, h, holdFor, icon, note, snd, sndFile } from "../../core/ui_dom.js";
 import { armTwice, disarm } from "../../core/ui_twice.js";
 import { gpuOk } from "../../fx/gl_ok.js";
 import { HOLD_MS, solid3d } from "../../fx/gl_warm.js";
@@ -59,16 +60,27 @@ function stage(S, w) {
   stage3d(host);
   return el;
 }
+// 現在在餐車的旅客說一句（決定 0254）：誰在餐車看大廳那份（UI.hallIn.diner），不另外問伺服器；沒有人、沒寫台詞就不出現
+function guestSay(S, kind) {
+  const at = (UI.hallIn && UI.hallIn.diner) || [], list = NPC_ROSTER.filter(n => at.includes(n.id) && n.food);
+  if (!list.length) { S.dinerGuest = null; return; }
+  const g = S.dinerGuest, n = list.find(x => g && x.id === g.id) || list[Math.floor(Math.random() * list.length)];
+  if (kind === "hi" && g && g.id === n.id) return; // 同一位不重複打招呼
+  const L = n.food.lines[kind];
+  S.dinerGuest = { id: n.id, text: `${n.name}：「${L[Math.floor(Math.random() * L.length)]}」` };
+}
+const guestLine = S => (S.dinerGuest ? h("p", { class: "dn-guest" }, S.dinerGuest.text) : null);
 // 黑板上的字：平常是說明；買完換成收銀說的話（抽到券沒有、為什麼只加這麼多）
 function words(S, w, wide) {
   const left = h("p", { class: "dn-stat" }, markText(`今天還能加心情 ${w.foodMoodLeft} 點、理智 ${w.foodSanLeft} 點。`));
-  if (S.dinerLines.length) return [S.dinerLines.map(l => h("p", { class: "dn-line" }, l)), left];
+  guestSay(S, "hi");
+  if (S.dinerLines.length) return [S.dinerLines.map(l => h("p", { class: "dn-line" }, l)), guestLine(S), left];
   const low = wide && (window.innerHeight <= 760 || window.innerWidth <= 1200); // 矮的筆電、窄的視窗：黑板放不下整段，換短的
   const open = h(wide || !(w.opened > 0) ? "p" : "span", { class: w.opened > 0 ? "dn-open" : "dn-open dn-warn" }, w.opened > 0 ? "今天的大禮包開過了，吃東西有機會抽到券。" : "今天還沒開大禮包：先到「大禮包」開壹包，吃東西才抽得到券、才買得到券。");
   const rule = [h("p", { class: "dn-say" }, casFill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), "。"), h("p", { class: "dn-stat" }, markText(low ? "吃東西加**心情**，啤酒、白蘭地也加**理智**。" : "吃東西會加**心情**，啤酒和白蘭地還會加**理智**。"))];
   const short = w.opened > 0 ? open : h("span", { class: "dn-open dn-warn" }, "還沒開大禮包：吃東西抽不到券，也買不到券。"); // 短的壹句：手機（整段收在「說明」裡）、矮的筆電
-  if (wide) return [rule, left, low ? short : open];
-  return h("details", { class: "dn-more" }, h("summary", null, short, h("u", null, "說明")), rule, left, w.opened > 0 ? null : open);
+  if (wide) return [guestLine(S), rule, left, low ? short : open];
+  return [guestLine(S), h("details", { class: "dn-more" }, h("summary", null, short, h("u", null, "說明")), rule, left, w.opened > 0 ? null : open)];
 }
 
 // ---------- 菜單 ----------
@@ -95,6 +107,7 @@ async function buy(it) {
     if (show) { await Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}); if (T && T.ctl) T.ctl.skip(); } // 很慢的機器演不完：直接跳到最後的樣子，不要牌子寫買到了、檯面還在感應
     const skip = [casFill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), it.line];
     S.dinerLast = it.id; S.dinerLines = (r.lines || []).filter(l => !skip.includes(l));
+    guestSay(S, "buy");
     S.dinerGot = { id: it.id, fresh: true, words: [r.mood ? `心情 **+${r.mood}**` : "", r.san ? `理智 **+${r.san}**` : ""].filter(Boolean) };
     if (r.mood) note(`心情 +${r.mood}${r.san ? `，理智 +${r.san}` : ""}`, "good");
     else if (r.san) note(`理智 +${r.san}`, "good");

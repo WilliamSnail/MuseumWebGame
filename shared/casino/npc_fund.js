@@ -23,7 +23,7 @@ import { casDaysBetween, casFill, casNum } from "./core.js";
 import { casStockFix } from "../stock/out.js";
 import { CAS_FUND } from "./copy_text.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
-import { nwBal, nwEarn, nwSeeded, nwStake } from "../world/core.js";
+import { nwBal, nwEarn, nwPlayKeep, nwSeeded, nwStake } from "../world/core.js";
 
 const nfC = () => NUM.casino.copy.npcFund;
 const nfBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -118,12 +118,12 @@ function nfOne(house, s, n, day, t, rnd) {
   const mine = s.p[id] || { mf: {}, cp: {} }, waiting = nfQueued(s, id);
   const count = Object.keys(mine.mf).length + new Set(Object.keys(mine.cp).concat(waiting)).size;
   if (count >= R.maxFunds) return !blocked;
-  const spare = nwBal(house, id) - R.floor - nfQueuedAmt(s, id);
+  const spare = nwBal(house, id) - Math.max(R.floor, nwPlayKeep(n)) - nfQueuedAmt(s, id);
   const amt = Math.min(R.dayCap, Math.floor(Math.max(0, spare) * R.dayPct), Math.max(0, spare));
   if (amt < NUM.casino.copy.followMin) return !blocked;
   const tryMember = style === "bold" || style === "wild" || (style === "basic" && coin < 0.5);
   const lead = tryMember ? nfPickLead(s, Object.assign({}, mine.cp, Object.fromEntries(waiting.map(u => [u, 1])))) : null;
-  if (lead) { (s.q[lead] || (s.q[lead] = [])).push({ npc: id, k: "sub", amt, day }); return !blocked; }
+  if (lead) { (s.q[lead] || (s.q[lead] = [])).push({ npc: id, k: "sub", amt, day, keep: nwPlayKeep(n) }); return !blocked; }
   const fid = nfPickMf(house, s, style, mine.mf);
   if (!fid) return !blocked;
   if (!casMfOpen(house, fid, day, t)) return false; // 這檔的市場沒開：同一天晚點再看
@@ -221,7 +221,7 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
     const nav = casCopyNav(L, house), eq = casCopyEquity(L, house), rate = casFundRates(L, house);
     if (!(nav > 0)) { keep.push(o); continue; }
     if (o.k === "sub") {
-      const room = Math.min(R.inDay - G.in, K.fund.navCap - eq, nwBal(house, o.npc) - R.floor);
+      const room = Math.min(R.inDay - G.in, K.fund.navCap - eq, nwBal(house, o.npc) - Math.max(R.floor, o.keep || 0));
       const amt = Math.floor(Math.min(o.amt, room));
       if (amt < K.followMin) continue;
       let got = 0;
