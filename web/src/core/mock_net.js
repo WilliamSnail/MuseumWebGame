@@ -23,7 +23,7 @@ import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 import { reportMock } from "./mock/report_mock.js";
 import { mailMock } from "./mock/mail_mock.js"; import { boardMock, peopleMock } from "./mock/people_mock.js";
 import { holdemAnswer } from "./mock/holdem_mock.js";
-import { tableMockChat, tableMockView } from "./mock/table_mock.js";
+import { tableMockAsk, tableMockChat, tableMockView } from "./mock/table_mock.js";
 fillGrpHist(FIX);
 
 export const MOCK_UID = "mock-me", MOCK_NICK = "測試館友";
@@ -58,6 +58,7 @@ const holdemReply = (mode, d) => holdemAnswer(mode, d, MOCK_UID) || NOPE(mockKey
 function tableAnswer(name, d) {
   const open = FIX.responses[`${name}:open`], mode = voteParam("table");
   if (name === "casinoTable" && mode && ["open", "join", "tick"].includes(d.act)) return { ok: true, pid: "mock-table", view: tableMockView(mode, MOCK_UID, MOCK_NICK) }; // 同桌的假牌局（?mock&table=play…）
+  if (name === "casinoTable" && mode && /^npcAsk/.test(d.act)) return Object.assign(tableMockAsk(d), { view: Object.assign(tableMockView(mode, MOCK_UID, MOCK_NICK), { seq: 9 }) });
   if (!open) return NOPE(mockKey(name, d));
   if (["buyin", "join", "tick", "npcWho"].includes(d.act)) return d.act === "npcWho" ? { ok: true, who: [] } : { ok: true, pid: open.pid, view: clone(open.view) };
   return NOPE(mockKey(name, d));
