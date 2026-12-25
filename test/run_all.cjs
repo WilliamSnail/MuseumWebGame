@@ -105,6 +105,7 @@ const STEPS = [
   ["參觀者門票（第一次只記起點、票價照展廳評分、三份分法、每天上限、守恆，11-13）", ["test/casino/casino_ticket.test.cjs"]],
   ["賭場的記帳（每條會動籌碼的路都要記到帳上、守恆、快照相減，11-13）", ["test/casino/casino_book.test.cjs"]],
   ["莊家文件的每分鐘價打包再解開一模一樣、解開的呼叫不准刪（決定 0251）", ["test/stock/stk_pack.test.cjs"]],
+  ["打包開關打開前：胖的和打包的各跑壹遍結算，逐欄壹樣（14 種時間順序）", ["test/stock/stk_pack_flow.test.cjs"]],
   ["館外股票的每日漲跌（名字表、縮放和上限、休市不動、缺資料用前一天、資料到了沒、抓資料整理，11-13）", ["test/stock/stocks.test.cjs"]],
   ["賭場的拚經濟（成功、失敗、油水的機率邊界、每日上限、換日、莊家和錢包金額、莊家拚回正、文字界線，決定 0052）", ["test/casino/casino_econ.test.cjs"]],
   ["拚經濟小遊戲「追加預算」（卡、守恆、爆掉沒有油水、換日自動收手、明天的政策、推市場景氣、週結果，決定 0200）", ["test/casino/casino_econ_card.test.cjs"]],
