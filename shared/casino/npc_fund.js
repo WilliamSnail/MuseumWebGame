@@ -189,7 +189,13 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
   const H = nfLeadFix(L), closing = !L.on || !!L.noNpc;
   if (!L.on && has) L.npcOff = day; // 停止帶單：跟關掉一樣，之後至少 offDays 天
   // 剛停止帶單：館友的自動贖回單要等排程才排得出來，旅客先等一下（館友先拿）
-  if (!L.on && L.npcStop !== day) { L.npcStop = day; L.mqT = +t; } // 一天只讓一次
+  // 剛從開著變成停止：旅客先等一下。一天最多三次
+  if (L.on) L.npcOn = 1;
+  else if (L.npcOn) {
+    delete L.npcOn;
+    const s = L.npcStop && L.npcStop.day === day ? L.npcStop : (L.npcStop = { day, n: 0 });
+    if (s.n < 3) { s.n++; L.mqT = +t; }
+  }
   let q = queue.slice();
   if (closing) { // 不收了：排的申購取消（沒扣錢），手上的全部排贖回
     q = q.filter(o => o.k === "red");
@@ -244,7 +250,10 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
       pay = Math.floor(take * nav * (1 - outR));
       if (pay > have) { take = nfR6(take * have / pay); pay = Math.floor(take * nav * (1 - outR)); }
     }
-    if (!(pay > 0)) { keep.push(o); continue; }
+    if (!(pay > 0)) { // 值不到 1 籌碼的零頭直接收掉
+      if (nav > 0 && x.units * nav < 2) { L.units = nfR6(L.units - x.units); L.ext = nfR6(Math.max(0, L.ext - x.units)); delete H[o.npc]; } else keep.push(o);
+      continue;
+    }
     const part = take / b, gone = nfR6(x.units * part), feeNow = Math.floor(fee * part);
     const before = nfN(house.world);
     L.chips -= pay; lw.chips += pay; casWorldIn(lw, house, "npcFund", pay);

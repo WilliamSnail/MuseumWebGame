@@ -247,6 +247,8 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
       const hwmPart = U.hwm * X / U.units, gain = Math.max(0, X * nav - hwmPart), fee = Math.floor(gain * K.feePct / 100), uf = fdR6(fee / nav), b = fdR6(X - uf);
       return { fee, uf, b, pay: Math.floor(b * nav * (1 - R.outR)), trade: Math.floor(b * nav * R.outR) };
     };
+    // 值不到 1 籌碼的零頭永遠付不出來，單子不能一直掛著：全部都是零頭就收掉單位，不然只撤單
+    if (nav > 0 && calc(have).pay <= 0) { if (have >= U.units - 1e-6) { L.units = fdR6(L.units - have); L.ext = fdR6(Math.max(0, L.ext - have)); U.units = U.put = U.hwm = 0; } U.q.splice(U.q.indexOf(o), 1); continue; }
     let X = Math.min(have, Math.max(0, (G.cap - G.used) / nav));
     for (let i = 0; i < 6 && X > 0; i++) { const c = calc(X); if (c.pay <= cash) break; X = fdR6(X * Math.max(0.5, cash / Math.max(1, c.pay)) * 0.999); }
     const c = X > 0 ? calc(X) : null;

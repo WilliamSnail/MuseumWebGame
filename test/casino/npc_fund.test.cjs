@@ -113,12 +113,20 @@ T("停止帶單時館友先拿；館友的贖回成交了旅客就不用等", G 
   G.casNpcFundRun(W.L1, "L1", h, day, t + R(G).memberWaitMs);
   assert.ok(Object.keys(W.L1.cp.lead.npc || {}).length < n);
 });
-T("停止帶單的等待一天只算一次", G => {
+T("停止帶單的等待一天最多三次", G => {
   const { h, W } = world(G); eager(G); R(G).idle = 0; run(G, h, W, 3);
   const day = add(DAY, 3); G.casStockRoll(h, day, {}); open(h, day);
   const n = Object.keys(W.L1.cp.lead.npc).length, gap = R(G).memberWaitMs - 60000;
-  for (let i = 0; i < 4; i++) { const t = at(day, 20) + i * gap; assert.ok(G.casCopyLeadSet(W.L1, false, h, day).ok); G.casNpcFundRun(W.L1, "L1", h, day, t); G.casCopyLeadSet(W.L1, true, h, day); G.casNpcFundRun(W.L1, "L1", h, day, t + 1000); }
+  for (let i = 0; i < 6; i++) { const t = at(day, 20) + i * gap; assert.ok(G.casCopyLeadSet(W.L1, false, h, day).ok); G.casNpcFundRun(W.L1, "L1", h, day, t); G.casCopyLeadSet(W.L1, true, h, day); G.casNpcFundRun(W.L1, "L1", h, day, t + 1000); }
   assert.ok(Object.keys(W.L1.cp.lead.npc || {}).length < n);
+});
+T("值不到 1 籌碼的零頭單會收掉，不會一直擋著旅客", G => {
+  const { h, W } = world(G); eager(G); R(G).idle = 0; run(G, h, W, 3);
+  const day = add(DAY, 3); G.casStockRoll(h, day, {}); open(h, day);
+  const L = W.L1.cp.lead, M = G.casWalletFix(G.casWalletNew(), DAY); M.cp = Object.assign(M.cp || {}, { u: { L1: { units: 0.4, put: 1, hwm: 1, q: [{ no: 9, k: "red", units: 0.4, t: 1, wait: [] }] } } }); L.units += 0.4; L.ext += 0.4;
+  
+  G.casFundRun(M, W.L1, "L1", h, day, at(day, 20));
+  assert.ok(!M.cp.u.L1);
 });
 T("旅客占九成、同一天全部要走：館友當天拿得到錢", G => {
   const { h, W } = world(G, ["L1"], 1000000); eager(G); rich(h); R(G).idle = 0; R(G).dayCap = 1000000; R(G).maxFunds = 6; // 一位旅客本來一次最多 20 萬、同一檔只買一次；這裡放大才推得到九成
