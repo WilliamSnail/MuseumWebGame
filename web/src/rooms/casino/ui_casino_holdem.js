@@ -17,14 +17,14 @@ import { markWait, waitIn } from "./casino_mark.js";
 import { bjPause, flyCards, gameIntro } from "./ui_casino_felt.js";
 import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
-import { needChips } from "./holdem_hints.js";
+import { needChips, notSent, turnSpot } from "./holdem_hints.js";
 import { SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
-const BUBBLE_MS = 5000;
-// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, skip }
+const BUBBLE_MS = 5000, SLOW_MS = 2500;
+// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, sending（動作在送："yes"，久了 "slow"）, unsent 沒送出去 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, skip }
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
 const seatMe = st => (st.view ? st.view.seats.find(s => s.me) : null);
@@ -60,13 +60,25 @@ function answer(st, r) {
   if (r && r.gone) { note(r.reason || "那桌已經收了。"); reset(st); } else if (r && r.ok === false) { snd("error"); note(r.reason || "沒辦法。", "bad"); if (r.view) take(st, r.view); } else if (r) { if (r.pid && r.pid !== st.pid) { st.pid = r.pid; watch(st); } if (r.view) take(st, r.view); }
 }
 let leaving = null; // 離桌還在處理：要再開壹桌就先等它，不然會接到正在收的那桌（12-24）
+const stillBusy = st => { if (st.busy) note("上壹個動作還在送，等壹下再按。"); return st.busy; };
 async function call(st, data) {
-  if (st.busy) return null;
+  if (stillBusy(st)) return null;
   st.busy = true; draw();
   let r = null;
-  try { if (data.act === "open" && leaving) await leaving; await NET.flush().catch(() => {}); r = await NET.call("casinoHoldem", data); if (alive(st)) answer(st, r); } catch (e) { snd("error"); note((e && e.message) || "沒辦法。", "bad"); }
+  try { if (data.act === "open" && leaving) await leaving; if (data.act !== "act") await NET.flush().catch(() => {}); /* 打牌的動作不等存檔：伺服器只看錢包和牌桌，存檔卡住的話動作就壹直沒送，等到超時被蓋牌（12-25） */ r = await NET.call("casinoHoldem", data); if (alive(st)) answer(st, r); } catch (e) { snd("error"); note((e && e.message) || "沒辦法。", "bad"); }
   st.busy = false; if (alive(st)) draw();
   return r;
+}
+// 送壹個動作。伺服器收了才收起「確定嗎」那頁；沒收到就留在原地，寫「沒送出去，再按壹次」。不自動重送：第壹次可能其實到了，再送會變成下壹輪的動作
+async function play(st, a, to) {
+  if (stillBusy(st)) return;
+  const at = turnSpot(st.view), mode = st.mode, slow = setTimeout(() => { if (alive(st) && st.sending) { st.sending = "slow"; draw(); } }, SLOW_MS);
+  st.unsent = null; st.sending = "yes";
+  const r = await call(st, { act: "act", pid: st.pid, a, to });
+  clearTimeout(slow); st.sending = "";
+  if (r && r.ok !== false) { if (st.mode === mode) st.mode = ""; } else if (at && turnSpot(st.view) === at) st.unsent = { at, text: notSent(st.view, a, mode) };
+  if (!alive(st)) return;
+  draw(); if (!r && st.pid) quiet(st, { act: "tick", pid: st.pid }); // 出錯：再問壹次現在的樣子，說不定其實有送到
 }
 // 不顯示忙碌的那種：時間到（伺服器自己會推新的 view）、重新拿畫面
 async function quiet(st, data) { try { const r = await NET.call("casinoHoldem", data); if (alive(st) && r && (r.view || r.gone)) { answer(st, r); draw(); } } catch (e) { /* 下次再試 */ } }
@@ -175,10 +187,10 @@ let waiting = 0;
 const later = () => { if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; draw(); }); }; // 拉桿壹拉很多次，壹格畫面只重畫壹次
 const DO = {
   back: backToCasino, leave, invite,
-  mode: m => { H.mode = m; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },
+  mode: m => { H.mode = m; H.unsent = null; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },
   raise: n => { H.raise = n; later(); },
   fold: () => { if (H.view.legal && H.view.legal.check) DO.mode("fold"); else DO.send("fold"); }, // 可以免費過牌還蓋牌：多半是按錯，先問壹次
-  send: (a, to) => { const st = H; st.mode = ""; call(st, { act: "act", pid: st.pid, a, to }); },
+  send: (a, to) => { play(H, a, to); },
   rebuy: () => { H.rebuy = true; H.buy = 0; draw(); },
   level: i => { H.lv = i; H.buy = 0; casSfx("bet"); draw(); },
   buy: n => { H.buy = n; later(); },
