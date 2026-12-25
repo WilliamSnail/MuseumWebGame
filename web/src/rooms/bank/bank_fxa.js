@@ -6,7 +6,7 @@ import { rerender } from "../../core/ui_core.js";
 import { NET } from "../../core/net_firebase.js";
 import { CAS_FXA, CAS_FXA_CURS, CAS_FXA_UI } from "../../../../shared/stock/fxa_text.js";
 import { NUM } from "../../../../shared/core/config.js";
-import { pickRow, ticketBox, unitRow } from "./bank_ticket.js";
+import { goChips, pickRow, ticketBox, unitRow } from "./bank_ticket.js";
 import { fxFlags } from "./bank_fx_flags.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
 
@@ -172,7 +172,8 @@ function spotTicket(kit, v, A) {
       const amt = n ? exact(n, !!state.all) : 0;
       return [["拿到（約）", amt ? money(to, got(amt)) : "—", "total"], p ? ["價差（算在拿到的量裡）", quiet ? `${quiet}%（平常 ${p.spread}%）` : `${p.spread}%`] : null, [`手上的${nm(from)}`, money(from, have), "note"], capped && cap.limit > 0 ? [CAS_FXA_UI.cap, `${fmt(cap.left)} 籌碼`, "note"] : null];
     },
-    goText: n => (halted ? "現在不能換" : !n ? "先填金額" : order ? "掛單換匯" : "換匯（下壹分鐘成交）"),
+    goText: n => (halted ? "現在不能換" : !n ? "先填金額" : `${from === "TWD" ? goChips(n) : `${n.toLocaleString("en-US", { maximumFractionDigits: dec })} ${nm(from)}`} → ${nm(to)}`),
+    goSub: () => (halted ? "" : order ? "掛單・碰到你填的價才成交" : "下壹分鐘成交"),
     onGo: send,
   });
   const atField = order && p ? h("div", { class: "bank-fx-at" }, kit.numField(`${nm(p.base)}／${nm(p.quote)} ${down ? "跌到" : "漲到"}多少就換`, f.at, x => { f.at = x; box.paint(); }, { min: 0, step: Math.pow(10, -rateDp(p.rate)) })) : null;
