@@ -56,6 +56,13 @@ T("同一位旅客在同一桌只會有一個位子", G => {
   assert.strictEqual(t.order.filter(u => u === "npc:c-math").length, 1);
   assert.ok(!G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "名單上沒有他");
 });
+T("今天的額度坐不起這桌的不列在名單上；沒給桌子照列", G => {
+  const { t, ctx, now } = setup(G), bb = G.NUM.casino.holdem.levels[0][1];
+  assert.ok(G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "本來邀得到");
+  G.NUM.casino.npcCas.dayCap = 2 * bb - 1;
+  assert.ok(!G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "額度不到 2 個大盲就不列");
+  assert.ok(G.casHNpcWho(ctx, now, "B").some(x => x.id === "c-math"), "沒給桌子（不知道多大）照列");
+});
 T("別桌佔滿全館額度：這桌照樣邀得到、旅客照打、不會走", G => {
   const { t, ctx, now } = setup(G), C = G.NUM.casino.npcCas;
   G.npcCasHold(ctx.house, DAY, "hd:other", C.dayCap, now + 3600000);

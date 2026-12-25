@@ -409,6 +409,11 @@ body.reduce-motion .cas-bub { animation: none; }
 .cas-npcinv { --card-w: 460px; max-height: min(86svh, 560px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
 .cas-ni-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .cas-ni-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px 10px; border: 1px solid #A88A52; border-radius: 6px; background: rgba(243, 230, 196, .9); color: #2E2014; font-weight: 700; }
+.cas-ni-who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.cas-ni-list li > button { flex: none; white-space: nowrap; }
+.cas-ni-who .npk-name { text-align: left; }
+.cas-ni-w { font-size: var(--type-small); font-weight: 400; white-space: nowrap; }
+.cas-ni-w.good { color: #2F7A34; } .cas-ni-w.neutral { color: #5A5348; } .cas-ni-w.warn { color: #8A5A00; }
 .cas-ni-say { display: grid; gap: 4px; padding: 8px 10px; border-radius: 6px; background: rgba(0, 0, 0, .08); }
 .cas-ni-say.ok b { color: #2E7D46; }
 .cas-ni-say .cas-bub { position: relative; left: auto; right: auto; bottom: auto; }

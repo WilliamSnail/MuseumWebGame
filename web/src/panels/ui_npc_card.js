@@ -8,6 +8,7 @@
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
 import { NPC_BOND_TEXT } from "../../../shared/core/systems_text.js";
+import { NPC_CARD_WALLET } from "../../../shared/npc/card.js";
 import { NET } from "../core/net_firebase.js";
 import { tipOn } from "../core/ui_tip.js";
 import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
@@ -97,6 +98,11 @@ export async function openNpcCard(id, name) {
 }
 ADDONS.npcCard = openNpcCard;
 
+// 邀人清單的一行：名字（能按）＋寬裕程度的詞（伺服器只給等級 x.w）
+export function npcWhoName(x) {
+  const w = NPC_CARD_WALLET[x.w];
+  return h("span", { class: "cas-ni-who" }, npcName(x.id, x.name), w ? h("small", { class: "cas-ni-w " + w[1] }, w[0]) : null);
+}
 // 旅客的名字：虛線底線＋小箭頭，看得出能按。id 空的（劇情角色、沒有 id）就只寫字
 export function npcName(id, name, opts) {
   const nm = String(name || "旅客");
