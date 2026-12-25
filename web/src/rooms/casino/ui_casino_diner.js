@@ -62,7 +62,7 @@ function stage(S, w) {
 function words(S, w, wide) {
   const left = h("p", { class: "dn-stat" }, markText(`今天還能加心情 ${w.foodMoodLeft} 點、理智 ${w.foodSanLeft} 點。`));
   if (S.dinerLines.length) return [S.dinerLines.map(l => h("p", { class: "dn-line" }, l)), left];
-  const low = wide && window.innerHeight <= 760; // 矮的筆電：黑板放不下整段，換短的
+  const low = wide && (window.innerHeight <= 760 || window.innerWidth <= 1200); // 矮的筆電、窄的視窗：黑板放不下整段，換短的
   const open = h(wide || !(w.opened > 0) ? "p" : "span", { class: w.opened > 0 ? "dn-open" : "dn-open dn-warn" }, w.opened > 0 ? "今天的大禮包開過了，吃東西有機會抽到券。" : "今天還沒開大禮包：先到「大禮包」開壹包，吃東西才抽得到券、才買得到券。");
   const rule = [h("p", { class: "dn-say" }, casFill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), "。"), h("p", { class: "dn-stat" }, markText(low ? "吃東西加**心情**，啤酒、白蘭地也加**理智**。" : "吃東西會加**心情**，啤酒和白蘭地還會加**理智**。"))];
   const short = w.opened > 0 ? open : h("span", { class: "dn-open dn-warn" }, "還沒開大禮包：吃東西抽不到券，也買不到券。"); // 短的壹句：手機（整段收在「說明」裡）、矮的筆電
@@ -91,7 +91,7 @@ async function buy(it) {
     done(true);
     snd("coin");
     if (it.icon === "cup") { sndFile("pouring", 0.45); setTimeout(() => sndFile("bubbles", 0.22), 2600); } // 飲料：倒水聲，倒完再冒壹點泡（11-16 翊文，Pixabay「Pouring Water」）
-    if (show) await Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {});
+    if (show) { await Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}); if (T && T.ctl) T.ctl.skip(); } // 很慢的機器演不完：直接跳到最後的樣子，不要牌子寫買到了、檯面還在感應
     const skip = [casFill(CAS_TEXT.dinerHello, { name: CAS_TEXT.dealer }), it.line];
     S.dinerLast = it.id; S.dinerLines = (r.lines || []).filter(l => !skip.includes(l));
     S.dinerGot = { id: it.id, fresh: true, words: [r.mood ? `心情 **+${r.mood}**` : "", r.san ? `理智 **+${r.san}**` : ""].filter(Boolean) };
@@ -100,6 +100,7 @@ async function buy(it) {
     ADDONS.casinoCelebrate(r.ach);
   });
   done(false); // 沒買成：卡收回去（買成了這行沒有作用）
+  if (show) Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}).then(() => { if (T && T.ctl && !(casinoState() || {}).busy) T.ctl.skip(); }); // 收太久也直接收好
   if (key) { const b = document.querySelector(`.dn-card[data-food="${it.id}"] .dn-buy`); if (b) b.focus({ preventScroll: true }); } // 用鍵盤買的：畫面重畫以後游標還在同壹顆
 }
 
