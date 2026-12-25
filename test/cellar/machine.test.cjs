@@ -198,6 +198,6 @@ T("機關房不會自己排到：不進每週的輪替，也不拿來裝以前�
   for (let i = 0; i < 16; i++) { const mon = G.addDays("2026-12-21", i * 7), go = p => JS(G.scGates(mon, G.scBases(mon, null, p, G.SCENE_FLOORS), p, G.SCENE_FLOORS, mon)); assert.deepStrictEqual(go(more), go(pool), "守門那格不會挑到機關房 " + mon); }
 });
 T("程式試走會用機關；旅客不去拉", () => {
-  const go = helper => { const s = mk({}, { you: [6, 6] }); stare(G.bdGet(s, "f")); return G.aiStep(s, { who: "me", plan: "push", helper }); }, used = q => !!q && q.some(x => x[1].k === "machine"); assert.ok(used(go(false))); assert.ok(!used(go(true)));
+  const go = helper => { const s = mk({}, { you: [6, 6] }); s.round = N.from + 3; /* 掛久了才重：剛能拉的時候只扣 2，試走會先推 */ stare(G.bdGet(s, "f")); return G.aiStep(s, { who: "me", plan: "push", helper }); }, used = q => !!q && q.some(x => x[1].k === "machine"); assert.ok(used(go(false))); assert.ok(!used(go(true)));
 });
 console.log(`大機關：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
