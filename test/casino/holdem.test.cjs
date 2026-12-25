@@ -353,6 +353,15 @@ T("超時：log 和 last 有 to 旗標；全下記 allin；view 每個座位有 
   G.casHAdvance(t, ctx, NOW + C.turnMs); assert.strictEqual(t.log[t.log.length - 1].to, true); assert.strictEqual(t.seats[a].last.to, true); assert.strictEqual(t.seats[a].timeouts, 1);
   const s2 = setup(G, { rng: 9 }); G.casHAct(s2.t, s2.a, "allin", 0, s2.ctx, NOW); assert.strictEqual(s2.t.log[0].a, "allin"); assert.ok(s2.t.log[0].amt > 0);
 });
+T("同壹個動作送兩次（第壹次其實有到、沒收到回答）：第二次不做；輪回來、下壹條街、下壹手都算過去了", G => {
+  const { t, ctx, a, b, bb } = setup(G), at = u => G.casHView(t, u, NOW, ctx).at, same = f => { const x = JSON.stringify([t, ctx]), r = f(); assert.ok(!r.ok && r.stale && r.write === false, "第二次要擋"); assert.strictEqual(JSON.stringify([t, ctx]), x, "什麼都不能動"); };
+  const first = at(a); assert.ok(G.casHAct(t, a, "raise", 3 * bb, ctx, NOW, first).ok); same(() => G.casHAct(t, a, "raise", 3 * bb, ctx, NOW, first)); // 還在等對方
+  assert.ok(G.casHAct(t, b, "raise", 9 * bb, ctx, NOW, at(b)).ok); assert.strictEqual(t.toAct, a); same(() => G.casHAct(t, a, "call", 0, ctx, NOW, first)); // 對方再加、輪回來：不能多跟這壹注
+  const second = at(a); assert.ok(G.casHAct(t, a, "call", 0, ctx, NOW, second).ok); assert.strictEqual(t.street, 1);
+  assert.ok(G.casHAct(t, b, "check", 0, ctx, NOW, at(b)).ok); assert.strictEqual(t.toAct, a); same(() => G.casHAct(t, a, "allin", 0, ctx, NOW, second)); // 下壹條街又輪到我
+  const third = at(a); assert.ok(G.casHAct(t, a, "fold", 0, ctx, NOW, third).ok); assert.ok(G.casHStart(t, ctx, NOW).ok); same(() => G.casHAct(t, t.toAct, "fold", 0, ctx, NOW, third)); // 下壹手
+  assert.ok(G.casHAct(t, t.toAct, "fold", 0, ctx, NOW).ok, "舊網頁沒帶 at：照舊");
+});
 T("結算時間：壹般 resultMs；有邊池或多位贏家多 resultExtraMs（讀 NUM）", G => {
   const C = G.NUM.casino.holdem;
   const s1 = setup(G); G.casHAct(s1.t, s1.a, "fold", 0, s1.ctx, NOW); assert.strictEqual(s1.t.deadline, NOW + C.resultMs);
