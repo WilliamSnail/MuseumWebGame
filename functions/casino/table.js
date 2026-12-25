@@ -151,7 +151,7 @@ async function pushSays(pid, says) {
   if (!Array.isArray(says) || !says.length) return;
   try {
     const t = now();
-    for (let i = 0; i < says.length; i++) await rtdb().ref(`casinoChat/${pid}`).push({ by: says[i].by, name: says[i].name, npc: true, text: String(says[i].text).slice(0, 60), at: t + i });
+    for (let i = 0; i < says.length; i++) await rtdb().ref(`casinoChat/${pid}`).push({ by: says[i].by, name: says[i].name, npc: true, text: String(says[i].text).slice(0, 60), at: t + i, ...(says[i].re ? { re: true } : null) });
     await trimChat(pid);
   } catch (e) { console.warn("NPC 說話寫不進聊天", e && e.message); }
 }

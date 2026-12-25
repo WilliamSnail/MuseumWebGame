@@ -32,6 +32,7 @@ import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
 const BUBBLE_MS = 6000; // 座位頭上的泡泡留幾毫秒
+const REPLY_MS = 1500; // 接話的那句晚一點冒，看得出先後
 let T = null; // { bub, pid, m, view, chips, party, chat, offs, timers, clock, busy, tickKey, said, bet, gone, lastRound }
 
 async function call(act, data) { return NET.call("casinoTable", Object.assign({ pid: T.pid, act }, data || {})); }
@@ -231,10 +232,12 @@ function bubbles(s) {
   for (const x of s.chat) {
     const at = Number(x.at) || 0, key = String(x.by || "");
     if (!key || at <= s.bubFrom || (s.bub[key] && s.bub[key].at >= at)) continue;
-    s.bub[key] = { text: String(x.text || ""), at, until: Date.now() + BUBBLE_MS, npc: !!x.npc };
+    const wait = x.re ? REPLY_MS : 0;
+    s.bub[key] = { text: String(x.text || ""), at, from: Date.now() + wait, until: Date.now() + wait + BUBBLE_MS, npc: !!x.npc };
+    if (wait) setTimeout(() => { if (T === s) draw(); }, wait + 50);
     const nm = x.npc && /^n~([vc]-[a-z0-9-]+)/.exec(key); if (nm) travelerHeard(nm[1], x.text, "casino"); // 旅客說的話記進交談紀錄（11-21）
     fresh = true; if (!NET.me || key !== NET.me.id) s.unread = 1;
-    setTimeout(() => { if (T === s && s.bub[key] && s.bub[key].until <= Date.now() + 50) { delete s.bub[key]; draw(); } }, BUBBLE_MS + 100);
+    setTimeout(() => { if (T === s && s.bub[key] && s.bub[key].until <= Date.now() + 50) { delete s.bub[key]; draw(); } }, wait + BUBBLE_MS + 100);
   }
   if (fresh) draw();
 }
@@ -261,7 +264,7 @@ function seatCard(x, v, spot) {
   const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet, "", window.innerWidth <= 760 ? tiny : casNum);
   return seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
     cards: cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: cards.length, score: pointsOf(st || !x.cards.length ? null : x.total, x.you),
-    state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
+    state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: bub && bub.until > Date.now() && !(bub.from > Date.now()) ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
 }
 function dealerSeat(s, v) {
   const cards = dealerCards(s, v), n = s.stage ? null : v.dealer.total != null ? v.dealer.total : v.dealer.up;

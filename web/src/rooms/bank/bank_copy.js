@@ -9,6 +9,7 @@ import { bankSfx } from "../../fx/bank_sfx.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
+import { CAS_FUND } from "../../../../shared/casino/copy_text.js";
 import { casTradeView } from "../../../../shared/stock/lev.js";
 import { OUT_STOCKS } from "../../../../shared/stock/text.js";
 import { fxPair } from "../../../../shared/stock/fx.js";
@@ -59,6 +60,15 @@ export async function load() {
   catch (e) { C.err = (e && e.message) || "連不上銀行"; }
   finally { C.loading = false; C.at = Date.now(); paint(); }
 }
+// 誰買了我的基金（op "holders"）：打開自己的管理頁才讀，20 秒內不重讀
+export async function holdersLoad() {
+  const C = box();
+  if (C.holdersLoading || !loggedIn() || (C.holdersAt && Date.now() - C.holdersAt < 20000)) return;
+  C.holdersLoading = true;
+  try { const r = await NET.call("casinoCopy", { op: "holders" }); C.holdersErr = !r || r.ok === false; if (!C.holdersErr) take(r); }
+  catch (e) { C.holdersErr = true; }
+  finally { C.holdersLoading = false; C.holdersAt = Date.now(); paint(); }
+}
 // 基金帳戶的畫面資料（op "lead"，比 list 輕）：銀行最上面的開關和切過去之後的股票、外匯頁用
 export async function leadLoad() {
   const C = box();
@@ -94,6 +104,7 @@ export async function send(data, market) {
     else { ok = true; take(r); const act = { sub: "sub", mfSub: "sub", red: "red", mfRed: "red", lvOpen: "lv" }[data.op]; if (act && UI.fundAmts) UI.fundAmts[`${data.f ? "mf:" + data.f : data.uid}|${act}`] = 0; /* 送出去了：金額框清掉，不會再按壹次 */ bankSfx(data.op === "trade" ? market || "stock" : "bank", Object.assign({}, data, { op: SFX[data.op] || data.act2 })); (r.lines || []).forEach(t => note(t, "good")); }
   } catch (e) { note((e && e.message) || "連不上銀行", "bad"); }
   finally { C.busy = false; }
+  if (ok) C.holdersAt = 0; // 撥錢、拿回以後名單要重算
   if (ok && ["sub", "red", "cancel", "setStop", "lvOpen", "lvClose", "lvCancel", "follow", "add", "stop", "leadSet", "redeem", "redeemCancel"].includes(data.op)) { C.at = 0; await load(); } else paint(); // 持有人數、列表要重拿
   return ok;
 }
@@ -161,7 +172,7 @@ export function subForm(kit, v, cfg, x, f, amt) { // amt：外面已經填好的
   m.card.append(amtField, h("div", { class: "bank-cp-chips" }, chips.map(([t, n]) => h("button", { type: "button", class: "bank-cp-chip", onClick: () => set(n) }, t))),
     first ? kit.numField("停損", st.stop, y => { st.stop = y === "" ? 0 : Math.floor(y); sync(); }, { min: 0, step: 5, unit: "%" }) : null,
     first ? h("p", { class: "bank-cp-note" }, "你在這檔基金的價值賠掉這麼多 %，就自動排全部贖回。填 0 ＝不設。") : null,
-    h("ul", { class: "bank-cp-rules" }, [`進場要付進出費，至少 ${fee}%（照基金現在的持股算，不會比 ${fee}% 少）。`, "不是馬上成交：要等基金持有的市場開盤，照開盤後的淨值買單位。成交前可以取消。", "買進的價就是成交那刻的淨值，不用另外付差價。"].map(t => h("li", null, t))),
+    h("ul", { class: "bank-cp-rules" }, [CAS_FUND.seen, `進場要付進出費，至少 ${fee}%（照基金現在的持股算，不會比 ${fee}% 少）。`, "不是馬上成交：要等基金持有的市場開盤，照開盤後的淨值買單位。成交前可以取消。", "買進的價就是成交那刻的淨值，不用另外付差價。"].map(t => h("li", null, t))),
     first ? h("div", { class: "bank-fd-ackbox" }, warnBox(cfg), h("label", { class: "bank-fd-ack" }, h("input", { type: "checkbox", onChange: e => { st.ack = !!e.target.checked; sync(); } }), h("span", null, "我已詳閱公開說明書，並了解投資風險"))) : null,
     hint, h("div", { class: "bank-cp-acts" }, go, btn("取消", () => m.close(), "big bank-btn")));
   sync();
@@ -194,7 +205,7 @@ export function ownFund(R) {
   if (!L) return null;
   const part = n => (L.eq > 0 ? n / L.eq : 0), line = navLine(L);
   return { uid: "me", own: true, on: L.on, nick: (NET && NET.me && NET.me.nick) || "我", name: L.name, short: L.short || "我的基金", risk: L.risk, since: L.since, nav: line.length ? line : L.nav, ret30: L.ret30, retAll: L.retAll, dd: L.dd,
-    followers: R.myFollowers || L.holders || 0, cash: part(L.chips), spot: L.hold.map(x => ({ id: x.id, f: part(x.value) })).sort((a, b) => b.f - a.f), lev: L.lev.map(p => Object.assign({}, p, { f: part(p.margin) })), tl: L.tl || [], say: L.say && L.say.text ? L.say : null,
+    followers: R.holders ? R.holders.rows.length : R.myFollowers || L.holders || 0, cash: part(L.chips), spot: L.hold.map(x => ({ id: x.id, f: part(x.value) })).sort((a, b) => b.f - a.f), lev: L.lev.map(p => Object.assign({}, p, { f: part(p.margin) })), tl: L.tl || [], say: L.say && L.say.text ? L.say : null,
     value: L.ownValue != null ? L.ownValue : L.eq, put: L.put || 0 };
 }
 export function navChart(x) {

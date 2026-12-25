@@ -85,11 +85,11 @@ Hosting：放 dist/，網址 專案名.web.app
 | 名字 | 做什麼 | 哪一步 |
 |---|---|---|
 | `join` | 第一次登入：email 在邀請名單上 → 建 `members/{uid}`。網址帶 `?join=碼`（Discord 的 `/pepe-加入`）時多傳 `{ code }`：碼有效就建館友、建 `invites`（`source: "discord"`）、綁定、發獎勵；沒帶碼完全照舊 | M1、決定 0051 |
-| `discordBot` | **不是 callable，是 HTTPS（`onRequest`）**：Discord 的 Interactions Endpoint。驗 ed25519 簽名（`req.rawBody`、`X-Signature-*`），過不了 401；沒設定 503；PING 回 PONG；只收設定的伺服器。八個 `/pepe-…` 指令當場讀寫、回覆（`functions/discord/bot.js`、規則 `shared/discord/core.js`） | 決定 0051 |
+| `discordBot` | **不是 callable，是 HTTPS（`onRequest`）**：Discord 的 Interactions Endpoint。驗 ed25519 簽名（`req.rawBody`、`X-Signature-*`），過不了 401；沒設定 503；PING 回 PONG；只收設定的伺服器。`/pepe-…` 指令當場讀寫、回覆（`functions/discord/bot.js`；清單和規則 `shared/discord/core.js`） | 決定 0051 |
 | `discordLinkCode`、`discordLinkState`、`discordUnlink` | 遊戲裡的「綁定 Discord」：拿 6 位數碼、看狀態（`configured` 是 false 就是還沒開通，畫面不顯示）、解除（`functions/discord/link.js`） | 決定 0051 |
 | `invite`、`inviteReply`、`partyAction` | 邀請、隊伍（準備、挑佩佩、開始、離開）。兩個人一起融合就是 `partyAction` 的 `start`：讀兩份存檔 → `shared/core/systems.js` 的 `fuseTogether` → 兩份都寫回 → 通知 | M3 |
 | `boardStep` | 新的地下一起下去（決定 0211）：開隊、帶的道具、出發、動一步、復原、結束回合、時間到。走到一半的那場放 Realtime Database `/boardRun/{隊伍}`；開始時只讀存檔（`shared/cellar/board_party.js`、`functions/coop/board.js`） | 12-22 上線 |
-| `coopTrace` | 報告掛展廳、貼交誼廳；留言牌、按讚、領讚的靈感、影子、幽影（`shared/coop/trace.js`） | M2、M6 |
+| `coopTrace` | 報告掛展廳；留言牌、按讚、領讚的靈感、影子、幽影（`shared/coop/trace.js`） | M2、M6 |
 | `visitHall`、`hallAct` | 走進館友的展廳（給展廳那一部分、記來訪、寄謝禮）、按讚、留言 | M2 |
 | `sendGift`、`claimMail` | 送佩佩（同一個交易從自己的收藏拿掉、寄進對方的信箱）、領信（同一個交易放進存檔、把信標成領過） | M2 |
 | `hallCall` | 請館友來看我的展廳（11-09，取代分享碼）：沒有獎勵，同一位可以一直請，自己的展廳要開館；寫 `calls`、送 `hall_call` 通知（`shared/social/gifts.js` 的 `checkHallCall`、`shared/social/visit.js` 的 `stepHallCall`） | M2 |
@@ -97,7 +97,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `socialNews` | 我的新消息：還沒領的信、誰來過我的展廳、誰請我去看展廳（`calls`；`seenCalls` 把處理過的標起來） | M2 |
 | `adminCheck` | 我是不是管理員：回傳 `{ admin }`。畫面登入後問一次，決定選單要不要多「管理員」 | 決定 0033 |
 | `adminOverview` | 大家的進度（只讀）：讀 `members`、`saves`、`/status`，用 `shared/game/admin.js` 算成摘要。不是管理員回「沒有權限」。不回傳 email、uid、整份存檔 | 決定 0033 |
-| `casino` | Hamachi 賭場（決定 0040）：`open`（錢包、舊資料有沒有）、`deal`、`hit`、`stand`、`relief`、`pack`、`buy`、`exchange`、`title`、`hang`、`legacy`（認領）、`econ`（拚經濟，決定 0052）、`live`（誰在實況）、`liveOn`、`liveOff`、`donate`（實況和斗內，決定 0053；實況主離線看 `/status`）。規則 `shared/casino*.js` | 決定 0040 |
+| `casino` | Hamachi 賭場（決定 0040）：`open`（錢包、舊資料有沒有）、`deal`、`hit`、`stand`、`relief`、`pack`、`buy`、`exchange`、`title`、`hang`、`legacy`（認領）、`econ`（拚經濟，決定 0052）、`live`（誰在實況）、`liveOn`、`liveOff`、`donate`（實況和斗內，決定 0053；實況主離線看 `/status`）。規則 `shared/casino/` | 決定 0040 |
 | `casinoTable` | 賭場同桌：`open`（開桌）、`join`（入座）、`bet`、`hit`、`stand`、`tick`（時間到往下走）、`say`（短句、打字）。離桌用 `partyAction` 的 `leave`（掛鉤幫他離桌）。規則 `shared/casino/table.js` | 決定 0040 |
 
 - **規則同一份**：部署前把 `shared/` 複製進 `functions/shared/`（`firebase.json` 的 predeploy），Functions import 它。
@@ -143,7 +143,7 @@ npm run dev         # 遊戲（Vite），開發時自動連模擬器
 - PR：只跑測試、打包，**不部署**（只有一個專案，預覽網址會連到正式的資料，決定 0023）。
 - 合併到 `main`：部署到正式專案（Hosting、Functions、資料庫規則）。測試過 AI 就可以自己合併、壞了也可以自己退版（決定 0024）。
 - 部署用的服務帳號金鑰只放 GitHub Secrets；兩邊的 AI 都拿不到。
-- 兩邊的 AI 用 Firebase 官方的 MCP 看模擬器或測試專案（Claude Code：`claude mcp add firebase npx -- -y firebase-tools@latest mcp`；Antigravity：MCP Servers → Firebase）。
+- 兩邊的 AI 只看本機模擬器。Firebase 官方的 MCP 不要連正式專案（Claude Code：`claude mcp add firebase npx -- -y firebase-tools@latest mcp`；Antigravity：MCP Servers → Firebase）。
 
 ### 部署用的服務帳號（翊文做一次，AI 不能做：金鑰是密碼）
 
@@ -167,9 +167,9 @@ npm run dev         # 遊戲（Vite），開發時自動連模擬器
 - [x] Firestore（`(default)`、asia-east1、正式版模式、每日備份 30 天）。
 - [x] Realtime Database（asia-southeast1、鎖定模式）。
 - [ ] 設預算通知（Google Cloud →「預算與快訊」）。
-- [ ] 開 GitHub repo（私人），把一起開發的朋友加進來。
+- [x] 開 GitHub repo（公開），把一起開發的朋友加進來。
 - [ ] 一起開發的朋友：`pepe-museum` 給「檢視者」（Viewer）。
-- [ ] 部署用的服務帳號和金鑰（上面「部署用的服務帳號」那一段）。
+- [x] 部署用的服務帳號和金鑰（上面「部署用的服務帳號」那一段）。
 
 ## 八、管理員（翊文在後台設，決定 0033）
 
@@ -254,7 +254,7 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:12180 node tools/content/discord/weekly_board.
 1. （做好了）Discord 開發者頁面（discord.com/developers/applications → 選 Yuga Bot → General Information）：複製 **Application ID** 和 **Public Key**，給 AI。
 2. （做好了）Discord 軟體 → 使用者設定 → 進階 → 開「開發者模式」→ 對佩佩博物館伺服器按右鍵 → 「複製伺服器 ID」，給 AI。AI 把三個填進 `functions/discord/config.js`、合併部署。
 3. 開發者頁面 → OAuth2 → URL Generator：Scopes 勾 `applications.commands`（加上 `bot` 如果還沒邀請過），用產生的網址重新邀請 bot 進伺服器（已經有 `applications.commands` 就不用）。
-4. GitHub → Actions →「註冊 Discord 斜線指令」→ Run workflow，填 Application ID 和伺服器 ID（`DISCORD_BOT_TOKEN` 用現有的 Secret）。成功後在 Discord 打 `/pepe` 會列出八個指令。
+4. GitHub → Actions →「註冊 Discord 斜線指令」→ Run workflow，填 Application ID 和伺服器 ID（`DISCORD_BOT_TOKEN` 用現有的 Secret）。成功後在 Discord 打 `/pepe` 會列出清單上的指令。
 5. 部署之後，開發者頁面 → General Information →「Interactions Endpoint URL」填 `https://asia-east1-pepe-museum.cloudfunctions.net/discordBot`（部署完以 Firebase 主控台 → Functions 顯示的網址為準）→ Save。Discord 會先送 PING 驗證；**第一次可能因為冷啟動超過 3 秒存不起來，再按一次 Save 就好**。
 6. 在真的頻道試：`/pepe-莊家`、`/pepe-加入`、遊戲裡拿碼再 `/pepe-綁定 碼`；請 AI 或自己看 Firebase 主控台 → Functions → `discordBot` 的紀錄，每個指令有一行「指令名 加毫秒」，那就是正式環境的回應時間。
 

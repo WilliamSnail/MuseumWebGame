@@ -30,4 +30,4 @@ export function tableMockView(mode, me, nick, now = Date.now()) {
   const dealer = over ? [36, 2, 5, 16, 23] : [-1, 38];
   return { pid: "mock-table", round: 4, phase: bet ? "bet" : over ? "result" : "play", deadline: now + 22000, now, seq: 5, turn, seats, dealer: bet ? { cards: [], total: null, up: null } : { cards: dealer, total: over ? casHand(dealer).total : null, up: over ? 3 : 10 }, me, full: seats.length >= 4, chips: 9960000 };
 }
-export const tableMockChat = now => ({ a: { by: FU, name: "阿茶", text: "手太快。", at: now - 1000, npc: true }, b: { by: XY, name: "小雨", text: "穩穩來，不要急。", at: now - 500, npc: true } });
+export const tableMockChat = now => ({ a: { by: FU, name: "阿茶", text: "手太快。", at: now - 1000, npc: true }, b: { by: XY, name: "小雨", text: "穩穩來，不要急。", at: now - 500, npc: true, re: true } });
