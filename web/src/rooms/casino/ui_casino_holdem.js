@@ -117,7 +117,7 @@ function speak(st, prev, v, before) {
   const talk = v.talk || [], pid = st.pid;
   if (st.heard == null) st.heard = st.told = talk.reduce((a, x) => (x.hand === v.hand && x.k === v.acts ? a : Math.max(a, x.n || 0)), 0); // 剛進這桌、重新整理：只冒剛剛說的，以前的留在右欄
   const list = talk.filter(x => x.n > st.heard && !(before && x.end)); if (!list.length) return;
-  const now = Date.now(), acts = !prev ? v.acts : prev.hand === v.hand ? prev.acts : 0, at = sayTimes(list.map(x => (x.hand === v.hand ? x.k - acts : 0)), now, st.sayAt || 0, list.map(x => x.uid), st.sayBy || (st.sayBy = {}));
+  const now = Date.now(), acts = !prev ? v.acts : prev.hand === v.hand ? prev.acts : 0, at = sayTimes(list.map(x => (x.hand === v.hand ? x.k - acts : 0)), now, st.sayAt || 0, list.map(x => x.uid), st.sayBy || (st.sayBy = {}), list.map(x => x.re));
   st.heard = list[list.length - 1].n; st.sayAt = at[at.length - 1]; list.forEach((x, i) => { st.sayBy[x.uid] = at[i]; });
   list.forEach((x, i) => setTimeout(() => {
     if (!alive(st) || st.pid !== pid) return;
