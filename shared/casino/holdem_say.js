@@ -8,7 +8,7 @@
 //  兩個人互相講（可以不寫）：content/npc/<id>.json 的 casino.about: [{ who 旅客 id, when 他做了什麼, say: [我說的話] }]。寫了的先說，沒有才用 react。
 //  接話（可以不寫）：casino.reply: [{ who 旅客 id, hear 他那句裡的幾個字, say: [我回的話] }]。同桌還沒蓋牌的人聽到就回壹句（機率、壹手最多幾句、一來一回幾層在 NUM.casino.holdem.say.reply），句數另外算。
 // ================================================================
-import { npcCasFresh, npcCasOwnLine } from "./npc.js";
+import { casStreak, npcCasFresh, npcCasOwnLine } from "./npc.js";
 import { npcReplyCands } from "./npc_reply.js";
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
@@ -114,6 +114,7 @@ export function hdSayBoard(t, ctx) { hdOne(t, ctx, hdNpcs(t).filter(s => s.st ==
 export function hdSayEnd(t, ctx, o) {
   const C = hdS(), list = hdNpcs(t), bye = o.bye || [], end = { end: true, big: true, skip: bye }, net = s => o.net[s.uid] || 0;
   list.filter(s => bye.includes(s.uid)).forEach(s => hdSayLeave(t, ctx, s, true, bye));
+  hdNotice(t, ctx, o, list.filter(s => !bye.includes(s.uid)), end); // 先說：句數滿了也輪得到
   const kind = o.how === "showdown" ? "show" : "steal";
   for (const s of list.filter(x => net(x) > 0)) {
     if (!bye.includes(s.uid)) hdTry(t, ctx, s, kind, C.p[kind], Object.assign({ hand: (o.names || {})[s.uid] }, end));
@@ -124,8 +125,16 @@ export function hdSayEnd(t, ctx, o) {
     if (!bye.includes(s.uid) && (o.names || {})[s.uid]) hdTry(t, ctx, s, "lose", pct, end);
     hdAbout(t, ctx, s, "lose", pct, end);
   }
-  const star = t.order.map(id => t.seats[id]).find(s => s && !s.npc && net(s) >= C.cheerBB * o.bb);
-  if (star) hdOne(t, ctx, list.filter(s => !bye.includes(s.uid) && net(s) <= 0), "cheer", C.p.cheer, end);
+}
+// 注意到你（決定 0255）：這張桌子連贏、連輸，或贏 cheerBB 個大盲以上，壹位旅客說壹句。半路蓋牌不算輸、不中斷。壹手只挑壹位館友
+function hdNotice(t, ctx, o, list, end) {
+  const C = hdS();
+  let said = false;
+  for (const s of t.order.map(id => t.seats[id])) {
+    if (!s || s.npc || !(s.uid in o.net)) continue;
+    const v = o.net[s.uid], kind = casStreak(s, v > 0 ? 1 : v < 0 && s.st !== "fold" ? -1 : 0, v >= C.cheerBB * o.bb);
+    if (kind && !said) said = hdOne(t, ctx, list, kind, 100, end);
+  }
 }
 // 坐下答應的那句、離座的招呼：壹定說，不算在句數裡
 export function hdSayLeave(t, ctx, s, end, skip) { const own = npcCasOwnLine(ctx.house, ctx.day, hdWho(ctx, s.npc.id)); hdPut(t, ctx, s, own ? [own] : hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end, skip }); }
