@@ -62,12 +62,12 @@
 /* 小尖角指著說話的人的名牌：電腦泡泡在名牌下面，尖角朝上；手機在名牌上面，朝下（上面那位照舊朝上） */
 .hd-felt .seats-bub::after { content: ""; position: absolute; left: 22px; bottom: 100%; border: 6px solid #0000; border-top-width: 0; border-bottom: 7px solid #FBF5E6; } .hd-felt :is(.at-ru, .at-rl) > .seats-bub::after { left: auto; right: 22px; }
 
-/* 右欄：這手的紀錄、旅客說的話 */
 /* 右欄「牌型」（holdem_ranks.js）：壹種壹行，左邊名字和壹句話，右邊五張小牌；.on 是我現在的那壹行 */
 .hd-rk { flex: none; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; } .hd-rk-top { flex: none; margin: 0; font-size: var(--type-small); line-height: 1.4; color: #E7DDBB; }
 .hd-rk li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; } .hd-rk li > b { font-family: var(--serif); font-size: var(--type-body); line-height: 1.25; color: #F8E3A0; } .hd-rk li > small { grid-column: 1; font-size: var(--type-tiny); line-height: 1.25; color: #E7DDBB; }
 .hd-rk li.on { background: linear-gradient(#FFE9AE, #E0B04C); border-color: #FFF0B8; } .hd-rk li.on > :is(b, small) { color: #2A1A08; } .hd-rk em { margin-right: 4px; padding: 0 4px; border-radius: 4px; font-style: normal; font-weight: 700; color: #FFF3CF; background: #7A2418; }
 .hd-rk-ex { grid-column: 2; grid-row: 1 / 3; display: flex; gap: 2px; } .hd-rk-ex > i { width: 22px; height: 28px; display: grid; place-content: center; justify-items: center; border-radius: 4px; font-style: normal; font-weight: 700; font-size: var(--type-small); line-height: 1; color: #1D1712; background: #FBF6E6; } .hd-rk-ex > i.red { color: #B3261E; } .hd-rk-ex > i.dim { opacity: .5; } .hd-rk-ex small { font-size: var(--type-tiny); }
+/* 右欄：這手的紀錄、旅客說的話 */
 .nb-casino .seats-pane .hd-talk { flex: none; min-height: 0; max-height: 110px; } .seats-round > * { display: inline-block; margin-right: 12px; white-space: nowrap; } .seats-round small { font-size: var(--type-small); font-weight: 400; }
 
 @media (min-width: 761px) {
