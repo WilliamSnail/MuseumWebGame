@@ -209,7 +209,10 @@ function hdMark(t, s, a, amt, log = true) {
 // ---------- 做壹個動作 ----------
 // a：fold／check／call／raise（to ＝加到多少，這條街的總投入）／allin
 // 真人（或超時）的動作；做完之後輪到 NPC 就讓他們馬上動作
-export function casHAct(t, uid, a, to, ctx, now) {
+// at：畫面看到的是第幾手、第幾個動作（view 的 at，原樣帶回來）。對不上就不做，只回最新的樣子：第壹次其實送到了、只是沒收到回答，再按壹次不能變成下壹輪的動作（12-25）。沒帶的（還沒重新整理的舊網頁）照舊
+const hdAt = t => `${t.hand}.${t.acts | 0}`;
+export function casHAct(t, uid, a, to, ctx, now, at) {
+  if (typeof at === "string" && at !== hdAt(t)) return { ok: false, stale: true, write: false, reason: "桌上已經往下打了，看壹下再決定。" };
   const r = hdAct(t, uid, a, to, ctx, now);
   if (r.ok) { hdNpcRun(t, ctx, now); if (t.phase === "over") r.finished = true; }
   return r;
@@ -480,7 +483,7 @@ export function casHView(t, uid, now, ctx) {
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
-  v.talk = Array.isArray(t.talk) ? t.talk.map(x => Object.assign({}, x)) : []; v.acts = t.acts | 0; // 旅客說的話，畫面照 k（第幾個動作）排時間冒泡（holdem_say.js）
+  v.talk = Array.isArray(t.talk) ? t.talk.map(x => Object.assign({}, x)) : []; v.acts = t.acts | 0; v.at = hdAt(t); // 旅客說的話，畫面照 k（第幾個動作）排時間冒泡（holdem_say.js）
   v.log = Array.isArray(t.log) ? t.log.slice(-C.logMax).map(x => Object.assign({}, x)) : []; // 這手的動作紀錄（旅客的動作也在裡面，伺服器壹口氣做完、畫面靠它補回去）
   if (me && t.phase === "play" && t.toAct === uid) {
     const toCall = t.curBet - me.bet, room = hdRoom(me), maxTo = me.bet + room;
