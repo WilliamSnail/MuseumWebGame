@@ -17,7 +17,7 @@ import { casBetCheck, casDealerPlay, casHand, casOutcome, casPayout, casPoint, c
 import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHit, npcCasHold, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHit, npcCasHold, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
 import { npcReplyCands } from "./npc_reply.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
@@ -297,6 +297,13 @@ export function casTAdvance(t, ctx, now) {
 export function casTNpcWho(ctx, now, uid, t) {
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
   return l.filter(x => !(t && t.seats["n~" + x.id]) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)).map(x => ({ ...x, w: npcCardBand(ctx.house, x.id) }));
+}
+// 名單下面灰色的那幾位：人在但現在邀不到，why 是原因（決定 0256）。剛婉拒這位館友的也算；已經坐在這桌的不列
+export function casTNpcOff(ctx, now, uid, t) {
+  const list = Array.isArray(ctx.npcList) ? ctx.npcList : [], ok = casTNpcWho(ctx, now);
+  const off = npcCasBlocked(ctx.house, ctx.day, now, ctx.secret || "", list, ctx.counters || null);
+  for (const x of ok) { const left = uid ? npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) : 0; if (left > 0) off.push({ id: x.id, name: x.name, why: `剛婉拒你，${Math.ceil(left / 60000)} 分鐘後再邀` }); }
+  return off.filter(x => !(t && t.seats["n~" + x.id]));
 }
 // 旅客自己走過來問「可以坐嗎？」（決定 0241，seat_ask.js）：這局結算的時候看壹次
 const ctHumans = t => casTSeats(t).filter(s => !s.npc && !s.gone).map(s => s.uid);

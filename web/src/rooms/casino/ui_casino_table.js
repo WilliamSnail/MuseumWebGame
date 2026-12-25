@@ -16,6 +16,7 @@ import { PARTY, cleanSay, fixParty, partyMembers } from "../../../../shared/soci
 import { NET } from "../../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, ask, closeOnOutside, miniLayer, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
 import { npcName, npcWhoName } from "../../panels/ui_npc_card.js";
+import { casOffList } from "./ui_npc_off.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
 import { casinoState, handEl } from "./ui_casino.js";
@@ -416,7 +417,7 @@ export async function openNpcInvite(pidGiven) {
   const sentTo = new Set();
   const C = NUM.casino.npcCas, cap = C.perHost || 1;
   const seatsNow = () => T && T.pid === pid && T.view ? T.view.seats : null; // 牌桌開著：照桌上的樣子算我帶了幾位、還有幾個空位
-  let pid = pidGiven || null, who = null, said = null, busy = null, failed = "", brought = 0, askOff = null, askMate = false;
+  let pid = pidGiven || null, who = null, said = null, busy = null, failed = "", off = [], brought = 0, askOff = null, askMate = false;
   const mineNow = () => { const v = seatsNow(); return v ? Math.max(brought, v.filter(x => x.npc && x.mine).length) : brought; };
   const roomNow = () => { const v = seatsNow(); return v ? Math.min(cap - mineNow(), C.tableMax - v.filter(x => x.npc).length, NUM.casino.seats - v.length) : cap - mineNow(); };
   const load = async () => {
@@ -424,7 +425,7 @@ export async function openNpcInvite(pidGiven) {
       if (!pid) pid = await tablePid();
       let r = await NET.call("casinoTable", { act: "npcWho", pid });
       if (!r || !r.ok) { pid = null; pid = await tablePid(); r = await NET.call("casinoTable", { act: "npcWho", pid }); } // 記著的桌子已經收了：重新開一桌
-      who = r && r.ok && Array.isArray(r.who) ? r.who : []; if (r && r.ok) { askOff = r.askOff; askMate = !!r.askMate; }
+      who = r && r.ok && Array.isArray(r.who) ? r.who : []; if (r && r.ok) { askOff = r.askOff; askMate = !!r.askMate; off = r.off || []; }
       if (!r || !r.ok) failed = (r && r.reason) || "現在問不到。";
     } catch (e) { who = []; failed = (e && e.message) || "現在問不到。"; }
     draw();
@@ -461,7 +462,7 @@ export async function openNpcInvite(pidGiven) {
         : roomNow() <= 0 ? h("p", { class: "cas-ni cas-ni-empty" }, mineNow() >= cap ? `你已經帶了 ${mineNow()} 位旅客，最多 ${cap} 位。有人離開再邀。` : "這桌坐滿了。")
         : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, npcWhoName(x), btn(busy === x.id ? "邀請中……" : "邀他去賭場", () => invite(x), "small primary", { disabled: busy ? true : null }))))
         : h("p", { class: "cas-ni cas-ni-empty" }, failed || "現在沒有人邀得動：旅客在館裡的時間有限，今天輸贏夠了的也不會來。晚點再看看。"),
-      askLine(askOff, setAsk, askMate),
+      casOffList(off), askLine(askOff, setAsk, askMate),
       h("div", { class: "cas-ni cas-ni-acts" }, mineNow() > 0 ? btn("去牌桌", () => { m.close(); openTable(pid); }, "primary") : null, btn("關起來", () => m.close(), "ghost")));
   };
   draw();
