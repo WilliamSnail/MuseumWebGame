@@ -246,10 +246,15 @@ function auCry(doc, a, w, uid, amt, day, nowMs, opt) {
   const out = { ok: true, id: a.id, amt, lines, outbid: prev, seq: ++doc.seq };
   // 旅客在的話當場回喊（沒有計時器，不能等他「下次」）
   const c = casAucNpcCry(doc, a, opt.house, { npcList: opt.npcList, secret: opt.secret, econ: opt.econ, book: opt.book, day, nowMs }, w);
-  if (c) { out.countered = true; lines[0] = auFill(CAS_AUC.counter[hashStr(c.npc) % CAS_AUC.counter.length], { title: a.title, who: c.who, n: casNum(c.amt), mine: casNum(amt) }); }
+  if (c) { out.countered = true; lines[0] = auFill(CAS_AUC.counter[hashStr(c.npc) % CAS_AUC.counter.length], { title: a.title, who: c.who, n: casNum(c.amt), mine: casNum(amt) }) + auOwn(opt.npcList, c); }
   if (a.closeAt > was) lines.push(auFill(CAS_AUC.extended, { when: auWhen(a.closeAt) }));
   out.outbidLine = prev ? casAucOutLine(a) : null; // 旅客馬上回喊的話，寫的是旅客
   return out;
+}
+// 旅客自己的話（content/npc 的 auction.lines.counter）：接在金額那句後面；沒寫就沒有。跟他還肯出多少無關
+function auOwn(list, c) {
+  const n = (list || []).find(x => x && x.id === c.npc), L = n && n.auction && n.auction.lines && n.auction.lines.counter;
+  return L && L.length ? `${c.who}：「${L[hashStr(`${c.npc}|${c.amt}`) % L.length]}」` : "";
 }
 // 這場有哪幾位旅客想要、各自最多出多少、什麼時候到。用祕密當種子，收標前沒有人知道上限
 export function casAucNpcPlan(a, house, ctx) {

@@ -26,3 +26,13 @@ test("needSaved：沒存好就丟出請他再按的那句，存好了不說話",
   await needSaved({ saved: async () => true });
   await assert.rejects(needSaved({ saved: async () => false }), e => e.message === SAVE_LATE && /還沒存好/.test(e.message));
 });
+
+// 伺服器會讀、會改存檔的這幾個地方，叫伺服器以前一定先 needSaved
+test("招領歸還、兌換、稱號、掛收藏、領週章、餐車：叫伺服器以前先存檔", () => {
+  const src = f => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "web", "src", f), "utf8");
+  const casino = src("rooms/casino/ui_casino.js"), need = /const NEEDS_SAVE = \[([^\]]*)\]/.exec(casino)[1];
+  for (const a of ["exchange", "title", "hang", "wkclaim", "buy"]) assert.ok(need.includes(`"${a}"`), a);
+  assert.match(casino, /await needSaved\(NET\);[^\n]*\n\s*r = await call\(name, data\)/);
+  assert.match(src("rooms/casino/ui_casino_week.js"), /await needSaved\(NET\);[^\n]*\n\s*const r = await NET\.call\("casino", \{ act: "wkclaim"/);
+  assert.match(src("panels/ui_lost.js"), /await needSaved\(NET\);[^\n]*\n\s*const r = await NET\.call\("lostReturn"/);
+});
