@@ -55,7 +55,7 @@
   :is(.gw-show, .gw-day) { --least: 150px; } .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gp-name .ex-title { font-size: var(--type-body); letter-spacing: 0; }
 }
 @media (max-width: 899px) { .gp-eye { right: calc(4px - var(--edge)); bottom: 6px; height: 22px; padding: 0 4px; gap: 2px; } .gal .gp-eye .ex-san { margin-left: 2px; font-size: var(--type-tiny); letter-spacing: -.04em; } .gp-eye .ic, .gp-eye svg { width: 15px; height: 15px; } }
-@media (max-width: 359px) { :is(.gw-show, .gw-day) { --least: 80px; --gap: 6px; } } /* 最窄的手機：三幅要排得進同壹排 */
+@media (max-width: 359px) { :is(.gw-show, .gw-day) { --least: 80px; --gap: 6px; } .gp-eye { height: auto; padding: 2px 4px; } .gal .gp-eye .ex-san { max-width: 4.2em; white-space: normal; text-align: center; } } /* 最窄的手機：三幅要排得進同壹排 */
 /* 矮的視窗，牌子放在畫的右邊（gallery_hang.js 的 SIDE） */
 .gw-hang.side .gp-cap { flex: none; width: 134px; margin: 0 0 0 8px; } .gw-hang.side .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gw-hang.side .gp-name .ex-title { font-size: var(--type-body); text-wrap: balance; }
 .gw-hang.side .gw-p:has(> .gp-tag:not(:empty)) .gp-cap { transform: translateY(-28px); } .gw-hang.side .gw-price.gp-tag { top: calc(50% + 18px); }
