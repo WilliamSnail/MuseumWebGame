@@ -396,7 +396,7 @@ npm run world:event -- list --week 2026-W47      # 看這週寫了什麼
 
 ### 一之十之三、拚經濟的政策卡（`policy`，選填，決定 0200）
 
-賭場「大禮包」頁籤的拚經濟，每天 3 張政策卡（穩、中、險）。沒寫就用常備卡。用腳本寫，不手改 JSON：
+賭場「拚經濟」頁籤，每天 3 張政策卡（穩、中、險）。沒寫就用常備卡。用腳本寫，不手改 JSON：
 
 ```
 npm run world:card -- add --week 2026-W52 --day 3 --title 觀光補助加碼 --line 外地來的人變多，館裡跟著撥壹筆 --fx tourism --market tourism
