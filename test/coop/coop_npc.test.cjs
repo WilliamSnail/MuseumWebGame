@@ -91,6 +91,11 @@ T("審查 1、3 備援：出發時人加旅客超過 4，canStartParty 擋下並
   assert.ok(!G.canStartParty(p, "a").ok && /座位/.test(G.canStartParty(p, "a").reason));
   delete p.npcs["v-poet"]; assert.ok(G.canStartParty(p, "a").ok);
 });
+T("三位常客邀去地下大多會答應（翊文 12-25）：跟牌桌同一格，送禮、好感度都不影響；別的旅客照舊", G => {
+  const S = G.NUM.casino.npcCas, C = G.NUM.casino.coopNpc;
+  for (const id of ["v-jie", "v-wei", "v-bin"]) { const n = G.NPC_ROSTER.find(x => x.id === id); assert.strictEqual(G.npcCoopChance(n, false), S.surePct, id); assert.strictEqual(G.npcCoopChance(n, true, -50), S.surePct, id); }
+  const o = G.NPC_ROSTER.find(x => x.id === "v-ke"); assert.strictEqual(G.npcCoopChance(o, false), Math.max(5, Math.min(95, Math.round(C.baseP + (o.route.cellar || 0) * C.routeP))));
+});
 T("審查 2：出發時確認他還留給這一隊——被別隊請走就不行；沒人留（被清掉）就重新留給這一隊", G => {
   const house = mkHouse(G), n = G.NPC_ROSTER.find(x => x.id === "v-ke"), t = 1e12, C = G.NUM.casino.coopNpc;
   G.npcCoopAccept(house, D, n, "pA", "u1", t);

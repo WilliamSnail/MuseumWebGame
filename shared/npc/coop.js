@@ -65,7 +65,8 @@ export const npcCoopLine = (n, kind, seed) => {
 
 // 答應的機率（%）。gift：這次有沒有送禮
 export function npcCoopChance(n, gift, bonus = 0) { // bonus：旅客好感度的加成（％，npcRelBonus）
-  const C = NUM.casino.coopNpc, route = n && n.route ? cpN(n.route.cellar) : 0;
+  const C = NUM.casino.coopNpc, route = n && n.route ? cpN(n.route.cellar) : 0, S = NUM.casino.npcCas;
+  if (n && S.sure.includes(n.id)) return S.surePct; // 三位常客：跟牌桌同一格（翊文 12-25），不看個性、送禮、好感度
   return Math.max(5, Math.min(95, Math.round(C.baseP + route * C.routeP + (gift ? C.giftP : 0) + (Number(bonus) || 0))));
 }
 // 現在邀得動的 NPC：[{ id, name, role, chance, giftChance, san }]
