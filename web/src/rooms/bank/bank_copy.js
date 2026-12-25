@@ -17,7 +17,7 @@ import { stNm } from "./bank_emo.js";
 import { putHall } from "./bank_hall.js";
 import { sayLine } from "./bank_fund_say.js";
 import { fundShort, holdsOf, pendNote, pendOf, profileBox, warnBox, fundWorth } from "./bank_fundinfo.js";
-import { todayStr } from "../../../../shared/core/logic_base.js";
+import { taipeiDay, todayStr } from "../../../../shared/core/logic_base.js";
 
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
 const NAMES = Object.fromEntries(OUT_STOCKS.map(s => [s.id, s]));
@@ -141,7 +141,9 @@ export function toggleLead(on) {
 export function npcSwitch(L) {
   const on = L.npcOk !== false, days = NUM.casino.copy.npcFund.offDays;
   const flip = () => (on ? askFund("不收旅客的錢", L.npcN ? `手上有你基金的 ${L.npcN} 位旅客會全部贖回。` : "現在沒有旅客持有你的基金。", [["旅客的贖回", "開盤成交，不收進出費"], ["之後要再收", `${days} 天後旅客才會再來`]], "確認關掉", () => send({ op: "npcSet", on: false })) : send({ op: "npcSet", on: true }));
-  return h("div", { class: "bank-fg-sw" }, switchBtn(on, flip, false, "收旅客的錢"), h("small", null, on ? "旅客也會用自己的存款申購。" : "旅客不會申購你的基金。"));
+  const from = L.npcFrom > taipeiDay(Date.now()) ? L.npcFrom : null; // 關掉（或停止帶單）不到幾天又打開：旅客還不會來
+  const text = !on ? "旅客不能申購。" : from ? `${+from.slice(5, 7)}/${+from.slice(8)} 起旅客才再來。` : "旅客也能申購。";
+  return h("div", { class: "bank-fg-sw" }, switchBtn(on, flip, false, "收旅客的錢"), h("small", null, text));
 }
 // 輸入金額的小視窗（撥進、拿回）
 export function amountPop(kit, title, sub, max, verb, then, quick) {

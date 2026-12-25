@@ -38,6 +38,7 @@ export function copyMock(FIX, mode, nope, d) {
     lead("u-xy", "小雨", { ret30: 0.012, retAll: 0.012, dd: 0.004, cash: 1, followers: 0, spot: [], tl: [] }), lead("u-long", "名字很長很長的那壹位館友", { followers: 12 })];
   const nameIt = x => Object.assign(x, { say: x.nick === "阿福" ? { text: "這週加碼美股，臺股先放著。", at: Date.parse("2026-12-06T10:30:00+08:00"), n: 3 } : x.nick === "名字很長很長的那壹位館友" ? { text: "<b>不要買</b> https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", at: Date.parse("2026-12-07T09:00:00+08:00"), n: 1 } : null, name: `主動式 ${x.nick} 避險基金`, short: `${x.nick} 基金`, risk: x.lev.length ? 5 : 4, mgrTag: x.nick === "阿福" ? "開館元老" : "館友第 24 天", since: "2026-11-12", nav: navOf(100 * (1 + x.retAll)), spot: x.spot.map(s => Object.assign({ name: s.id }, s)) });
   if (myLead) Object.assign(myLead, { since: "2026-11-12", nav: 112.9, navs: navOf(112.9), name: "主動式 Mock 避險基金", short: "Mock 基金", risk: 5, units: 36000, npcOk: true, npcN: 2, own: 21000, ownValue: 2370900, minOwn: 1000000, holders: 4, say: Object.assign({ max: 40 }, mySay) });
+  if (myLead && mode === "npcwait") myLead.npcFrom = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10); // ?mock&copy=npcwait 關掉不久又打開
   if (myLead && mode === "big") Object.assign(myLead, { eq: 30000000, chips: 12345678, ownValue: 20006668 }); // 帳上好幾千萬：數字格放不放得下
   follows.forEach(f => Object.assign(f, { net: f.eq - (f.owe || 0), redeemMax: f.eq - (f.owe || 0), rd: null }));
   if (follows.length) follows[0].redeemMax = 960000; // 有外匯部位時部分贖回上限比市值小

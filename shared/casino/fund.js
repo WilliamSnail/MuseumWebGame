@@ -9,7 +9,7 @@
 //  績效費：每週結，超過最高水位的部分 feePct%，用單位付（持有人的單位轉給帶單者，不動現金）；贖回當下也結。
 //  錢包的兩邊（持有人、帶單者）在同一個交易裡改。
 import { NUM } from "../core/config.js";
-import { CAS_ELDER_DAY, casDaysBetween, casFill, casNum } from "./core.js";
+import { CAS_ELDER_DAY, casAddDays, casDaysBetween, casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
 import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRAC } from "../stock/out.js";
 import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
@@ -343,7 +343,7 @@ export function casFundView(w, house, navOf) {
   let lead = null;
   if (L) {
     const nav = casCopyNav(L, house), eq = casCopyEquity(L, house), own = Math.max(0, L.units - L.ext);
-    lead = { name: null, nav: Math.round(nav * 1e6) / 1e4, units: fdR6(L.units), own: fdR6(own), ownValue: Math.floor(own * nav), ext: fdR6(L.ext), npcOk: !L.noNpc, npcN: Object.keys(L.npc || {}).length, minOwn: L.ext > 0 ? Math.max(fdC().leadMin, Math.ceil(eq * fdK().ownMinPct / 100)) : 0, risk: casCopyRisk(L), equity: eq };
+    lead = { name: null, nav: Math.round(nav * 1e6) / 1e4, units: fdR6(L.units), own: fdR6(own), ownValue: Math.floor(own * nav), ext: fdR6(L.ext), npcOk: !L.noNpc, npcFrom: L.npcOff ? casAddDays(L.npcOff, NUM.casino.copy.npcFund.offDays) : null, npcN: Object.keys(L.npc || {}).length, minOwn: L.ext > 0 ? Math.max(fdC().leadMin, Math.ceil(eq * fdK().ownMinPct / 100)) : 0, risk: casCopyRisk(L), equity: eq };
   }
   return { holds, fund: casFundCfg(), fundLead: lead };
 }
