@@ -23,8 +23,8 @@ export function seatAsk(o) {
     if (bad) { snd("error"); note(bad, "bad"); }
     o.draw(); return bad ? null : r;
   };
-  const say = yes => { const a = cur(); if (a && !a.done) go(yes ? "yes" : "no", { act: "npcAsk", npc: a.id, yes }).then(r => { if (!r) return; if (yes) snd("coin"); else note("他今天不會再來問這桌。"); }); };
-  const off = () => go("off", { act: "npcAskOff", off: true }).then(r => { if (r) note("今天不會再有旅客來問。想改回來，按空位的「邀人」。"); });
+  const say = yes => { const a = cur(); if (a && !a.done) go(yes ? "yes" : "no", { act: "npcAsk", npc: a.id, yes }).then(r => { if (!r) return; if (yes) snd("coin"); else note("他今天不會再來問你們。"); }); };
+  const off = () => go("off", { act: "npcAskOff", off: true }).then(r => { if (r) note("今天不會再有旅客來問這桌。想改回來，按空位的「邀人」。"); });
   // free：哪幾個位子是空的。回傳 { spot, el }；沒有人來問是 null
   return { card(free, showing = true) {
     const a = showing ? cur() : null, spot = a && ORDER.find(x => free.includes(x));
