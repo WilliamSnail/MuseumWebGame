@@ -40,6 +40,7 @@ import { CAS_FXA } from "./fxa_text.js";
 import { FXA_FILL, casFxaQueue } from "./fxa.js";
 import { casFxaUsd, fxaIsAcct, fxaOwes, fxaUsdText, fxaUsdArg, fxaMs, fxaFxNow, fxaUsdRate, fxaUsdRateAt, fxaChips, fxaLockFor, fxaFeeToPool, fxaUnswap, fxaUsAt, fxaUsMin } from "./fxa_us.js";
 import { casFxaLatch, casFxaMigHist, casFxaMigHouse, casFxaMigWallet } from "./fxa_mig.js";
+import { casStkUnpack } from "./pack.js";
 import { CAS_FXA_US } from "./fxa_us_text.js";
 
 const stBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -114,6 +115,7 @@ export function casStockFix(w) {
   return S;
 }
 export function casStockHouseFix(house) {
+  casStkUnpack(house); // 打包存的每分鐘價先解開（決定 0251），下面才會補空的欄位
   if (!stBox(house.stk)) house.stk = { day: null, px: {}, prev: {}, held: {}, net: { day: null, n: 0 } };
   const H = house.stk;
   H.day = stDay(H.day) ? H.day : null;
