@@ -10,7 +10,7 @@ import { casHouseWorldIn, casHouseWorldOut } from "../casino/book.js";
 import { npcCasStyle } from "../casino/npc.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { IN_STOCKS } from "./in_text.js";
-import { nwBal, nwEarn, nwSeeded, nwStake } from "../world/core.js";
+import { nwBal, nwEarn, nwPlayKeep, nwSeeded, nwStake } from "../world/core.js";
 import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInMktOn, inImpactApply, inImpactQuote } from "./in.js";
 
 const nhBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -76,7 +76,7 @@ function nhOne(house, H, s, n, t, rnd, out) {
     }
   }
   if (rnd() >= R.buy[style]) return;
-  const spare = nwBal(house, n.id) - R.floor;
+  const spare = nwBal(house, n.id) - Math.max(R.floor, nwPlayKeep(n));
   if (spare <= 0) return;
   const store = nhPick(H, style, rnd), held = s.p[n.id] ? s.p[n.id].own : {};
   if (!held[store] && Object.keys(held).length >= R.maxStores[style]) return;
