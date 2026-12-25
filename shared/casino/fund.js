@@ -11,7 +11,7 @@
 import { NUM } from "../core/config.js";
 import { CAS_ELDER_DAY, casDaysBetween, casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
-import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRAC } from "../stock/out.js";
+import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, casStockQuoteGone, stUnits, ST_FRAC } from "../stock/out.js";
 import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
 import { casCopyEquity, casCopyFix, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
@@ -58,7 +58,7 @@ const fdLocked = u => u.q.filter(o => o.k === "red").reduce((a, o) => a + o.unit
 export const casFundWaiting = w => !!(fdBox(w.cp) && fdBox(w.cp.u) && Object.values(w.cp.u).some(u => fdBox(u) && Array.isArray(u.q) && u.q.length > 0));
 
 // ---------- 市場、費率 ----------
-const fdOpen = (house, mk, day) => { const T = house && house.stk && house.stk[mk]; return !!(T && T.day === day && T.st === "open"); };
+const fdOpen = (house, mk, day) => { const T = house && house.stk && house.stk[mk]; return !!(T && T.day === day && T.st === "open") && !casStockQuoteGone(house, mk); };
 // 基金淨值裡各市場占幾成（現股、槓桿單的帳面）
 function fdWeights(L, house) {
   const eq = casCopyEquity(L, house), out = { tw: 0, us: 0 };

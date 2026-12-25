@@ -182,7 +182,10 @@ const TW_CACHE_MS = process.env.FUNCTIONS_EMULATOR === "true" ? 0 : 8 * 1000; //
 export async function stocksTw() {
   if (twCache && Date.now() - twCacheAt < TW_CACHE_MS) return twCache;
   try { const s = await docRef().get(); twCache = s.exists ? s.data() : null; }
-  catch (e) { console.warn("stocksTw 讀不到", e && e.message); }
+  catch (e) { // 讀失敗：一分鐘內讀到過的還能用；不然回 undefined，跟「還沒有這份」的 null 分開（core 這次不結算）
+    console.warn("stocksTw 讀不到", e && e.message);
+    return twCache && Date.now() - twCacheAt < 60000 ? twCache : undefined;
+  }
   twCacheAt = Date.now();
   return twCache;
 }

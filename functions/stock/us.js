@@ -206,7 +206,10 @@ const US_CACHE_MS = process.env.FUNCTIONS_EMULATOR === "true" ? 0 : 8 * 1000; //
 export async function stocksUs() {
   if (usCache && Date.now() - usCacheAt < US_CACHE_MS) return usCache;
   try { const s = await docRef().get(); usCache = s.exists ? s.data() : null; }
-  catch (e) { console.warn("stocksUs 讀不到", e && e.message); }
+  catch (e) { // 讀失敗：一分鐘內讀到過的還能用；不然回 undefined，跟「還沒有這份」的 null 分開（core 這次不結算）
+    console.warn("stocksUs 讀不到", e && e.message);
+    return usCache && Date.now() - usCacheAt < 60000 ? usCache : undefined;
+  }
   usCacheAt = Date.now();
   return usCache;
 }

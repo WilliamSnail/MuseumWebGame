@@ -61,6 +61,9 @@ const ORDER_KINDS = ["buy", "sell", "stop"];
 export const STOCK_IDS = OUT_STOCKS.map(s => s.id);
 const stDef = id => OUT_STOCKS.find(s => s.id === id) || null;
 
+// 行情這次讀不到（讀失敗，不是還沒有這份）：在莊家上掛記號（不會寫進莊家文件）。那個市場這次不動、不算、不能買賣，下次讀到再算
+export function casStockNoQuote(house, noQ) { Object.defineProperty(house, "_noQ", { value: noQ.tw || noQ.us ? noQ : null, enumerable: false, configurable: true, writable: true }); }
+export const casStockQuoteGone = (house, mk) => !!(house && house._noQ && house._noQ[mk]);
 // 這支現在停盤嗎。台股、美股都是：只有自己的盤中、而且今天的第壹個價（真實開盤價）已經抓到才開；house.stk.tw／us 是 casStockIntraApply 算的狀態。
 // 給不出時間（t 是 null，例如掛單成交）不擋；沒算過狀態（測試、舊程式）當作沒開。沒有市場的股票（現在名單裡沒有，只有測試把美股名單清空時會碰到）不擋。
 const stMk = id => (stockIsTw(id) ? "tw" : stockIsUs(id) ? "us" : null);
@@ -68,6 +71,7 @@ export function casStockIdHalt(house, id, day, t) {
   if (t == null || !Number.isFinite(+t)) return false;
   const mk = stMk(id), T = mk && house && house.stk && house.stk[mk];
   if (!mk) return false;
+  if (casStockQuoteGone(house, mk)) return true;
   if (!(T && T.day === day && T.st === "open")) return true;
   if (mk === "us" && usRestAt(day, T.idx)) return true; // 美股中間休息的那壹小時（決定 0187）
   return !!(NUM.casino.stock.direct && T.stale && T.stale[id]); // 直接用真實價：超過 staleMin 分鐘沒有新價，這支暫停（價停在最後一個價）
@@ -164,7 +168,7 @@ export function casStockHouseFix(house) {
 //   之後每天開盤把遊戲價往「倍數 × 真實價」拉回 lamPct% 的差距，壹天最多拉回 casStockPullMax（小於手續費加 drag，所以收盤前看差距也賺不到）。
 export function casStockRoll(house, day, moves, reals) {
   const C = NUM.casino.stock, H = casStockHouseFix(house);
-  if (!stDay(day) || H.day === day) return { done: false, day: H.day, moves: {} };
+  if (!stDay(day) || H.day === day || house._noQ) return { done: false, day: H.day, moves: {} }; // 有行情讀不到：換日延到下壹次
   const used = {};
   for (const id of STOCK_IDS) {
     const m = -C.drag / 100; // 換日不跳：開盤的跳空由開盤時真實的開盤價給，只扣 drag
@@ -302,7 +306,7 @@ export function casStockPegSync(w, house) {
   }
   S.peg = Math.max(S.peg, H.peg.seq);
   casStockDivSync(w, house, S, H);
-  casStockHoldCost(w, house, S, H);
+  if (!house._noQ) casStockHoldCost(w, house, S, H); // 有行情讀不到：持有費照價算，等讀到再收
 }
 // ---------- 配股息（決定 0112） ----------
 // 伺服器把抓到的除息、配股事件放進莊家（functions/stock/div.js 每小時抓 Yahoo，存 stocksDiv/latest；casino.js 每次交易前呼叫這個）。純函式：doc.ev 是 [{ id, kind, ex, amt|r }]
@@ -696,7 +700,7 @@ export function casStockMatch(w, house, day, t) {
   // 成交時 casStockBuy／casStockSell 會再呼叫 casStockFix，把 S.orders 換成新的物件：不能拿壹開始的舊物件，要照單號每次重新找（11-14 測試發現：後面的單退了鎖卻刪不掉，變成幽靈單，下次又成交壹次）
   for (const no of S.orders.map(x => x.no).sort((a, b) => a - b)) {
     const o = S.orders.find(x => x.no === no);
-    if (!o || IN_IDS.includes(o.id)) continue;
+    if (!o || IN_IDS.includes(o.id) || casStockQuoteGone(house, stMk(o.id))) continue;
     // 要檢查的價：下單之後每天的價（不含超過最後有效日的）和現價
     const okPts = [], okAt = []; // okAt：每個價是哪一天第幾分鐘（美股改用美金後，排換匯要用觸發那一刻）
     const add = (p, d, m) => { okPts.push(p); okAt.push({ d, m }); };
@@ -1020,6 +1024,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
   const m = M.idx(t, day);
   if (m == null || !stDay(day)) return T;
   const rolled = H.day === day;
+  if (casStockQuoteGone(house, mk) || (house._noQ && !rolled)) return T; // 讀不到的那邊不動；有壹邊讀不到時換日也延後，另壹邊跟著不動
   const rec = d => (tw && tw.day === d ? tw : tw && tw.days && tw.days[d]) || null; // d 那天的資料：{ openIdx, ser, closed }
   const cur = rolled ? rec(day) : null;
   if (mk === "us") { const f = stFxOf(tw); if (f) H.fx = f; } // 今天的匯率（開盤時抓壹次，整天固定）
