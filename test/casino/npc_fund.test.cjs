@@ -128,6 +128,17 @@ T("值不到 1 籌碼的零頭單會收掉，不會一直擋著旅客", G => {
   G.casFundRun(M, W.L1, "L1", h, day, at(day, 20));
   assert.ok(!M.cp.u.L1);
 });
+T("基金沒現金時，小額贖回單也賣得出股票", G => {
+  const { h, W } = world(G); eager(G); R(G).idle = 0;
+  const L = W.L1.cp.lead;
+  for (const id of ["islandforge", "handbrain", "bigassembly"]) assert.ok(G.casCopyLeadStock(W.L1, h, "buyAmt", { id, amt: Math.floor(L.chips / (id === "bigassembly" ? 1 : 3)) }, DAY, NOON(DAY)).ok);
+  const day = add(DAY, 3); G.casStockRoll(h, day, {}); open(h, day);
+  const nav = G.casCopyNav(L, h), units = 50 / nav, M = G.casWalletFix(G.casWalletNew(), DAY), before = L.chips;
+  M.cp = Object.assign(M.cp || {}, { u: { L1: { units, put: 50, hwm: 50, q: [{ no: 9, k: "red", units, t: 1, wait: [] }] } } }); L.units += units; L.ext += units;
+  L.chips = 0; h.bankroll += before;
+  for (let i = 0; i < 3 && M.cp.u.L1; i++) G.casFundRun(M, W.L1, "L1", h, day, at(day, 20 + i));
+  assert.ok(!M.cp.u.L1, "單子還卡著");
+});
 T("旅客占九成、同一天全部要走：館友當天拿得到錢", G => {
   const { h, W } = world(G, ["L1"], 1000000); eager(G); rich(h); R(G).idle = 0; R(G).dayCap = 1000000; R(G).maxFunds = 6; // 一位旅客本來一次最多 20 萬、同一檔只買一次；這裡放大才推得到九成
   const F = G.casWalletFix(G.casWalletNew(), DAY); F.chips = 1000000; F.bond = { born: "2026-01-01" };

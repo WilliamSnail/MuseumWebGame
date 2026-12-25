@@ -137,6 +137,12 @@ function fdRaise(L, house, need, day, t) {
     const amt = frac >= 1 ? Infinity : Math.floor(v * frac);
     if ((amt === Infinity || amt >= fdC().minTrade) && fdSys(L, "red", () => cySell(L, house, id, amt, day, t)).ok) sold = true;
   }
+  // 要的錢太少、按比例每一支都不到最低交易額：改賣一支的最低交易額，不然這張贖回單永遠付不出來
+  const min = fdC().minTrade;
+  if (!sold) for (const id of STOCK_IDS) {
+    const v = cyStkVal(L, house, id);
+    if (v > 0 && !casStockIdHalt(house, id, day, t) && fdSys(L, "red", () => cySell(L, house, id, v <= min ? Infinity : min, day, t)).ok) return true;
+  }
   return sold;
 }
 
