@@ -92,7 +92,7 @@
 .bank-fg-lvrow { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; } .bank-fg-pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
 .bank-fg-pick button.on { border-color: #F0D995; background: rgba(214, 178, 94, .32); box-shadow: 0 0 0 1px #F0D995; color: #FFF3D0; }
 .bank-fg-pend { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 5px 6px 5px 12px; border: 1px dashed #D6B25E; border-radius: 8px; } .bank-fg-pend > span { display: grid; min-width: 0; } .bank-fg-pend b { font-weight: 700; color: #FFFFFF; } .bank-fg-pend .btn { flex: none; }
-.bank-fg-sw { display: flex; align-items: center; gap: 12px; } .bank-fg-sw > small { flex: 1 1 0; line-height: 1.5; } .bank-fg-sw .bank-cp-switch { flex: none; min-width: 10.5rem; min-height: 46px; border-width: 1px; background: rgba(0, 0, 0, .28); }
+.bank-fg-sw { display: flex; align-items: center; gap: 12px; } .bank-fg-sw > small { flex: 1 1 0; line-height: 1.5; text-wrap: balance; } .bank-fg-sw .bank-cp-switch { flex: none; min-width: 10.5rem; min-height: 46px; border-width: 1px; background: rgba(0, 0, 0, .28); }
 /* 從基金小視窗搬進來的零件（紙底的顏色換成深底） */
 .bank-fg .bank-cp-bars u { background: #D6B25E; } .bank-fg .bank-cp-bars i { background: rgba(0, 0, 0, .35); }
 .bank-fg .bank-cp-tl { max-height: none; } .bank-fg .bank-cp-tl li { border-color: var(--fg-soft); } .bank-fg .bank-cp-tl :is(small, span), .bank-fg .bank-cp-note { color: #C9D1DE; }
