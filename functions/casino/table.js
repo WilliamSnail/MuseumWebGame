@@ -146,7 +146,7 @@ async function trimChat(pid) {
   const old = Object.keys(all).sort((a, b) => (all[a].at || 0) - (all[b].at || 0)).slice(0, Math.max(0, Object.keys(all).length - NUM.casino.chatKeep));
   if (old.length) await rtdb().ref(`casinoChat/${pid}`).update(Object.fromEntries(old.map(k => [k, null])));
 }
-// NPC 說的話（casino_table.js 的 ctx.says）：進桌上的聊天，跟館友說的壹樣，多壹個 npc: true（沒有說話間隔的限制，壹局最多 2 句由規則擋）
+// NPC 說的話（casino_table.js 的 ctx.says）：進桌上的聊天，跟館友說的壹樣，多壹個 npc: true（沒有說話間隔的限制，壹局幾句由規則擋）
 async function pushSays(pid, says) {
   if (!Array.isArray(says) || !says.length) return;
   try {
