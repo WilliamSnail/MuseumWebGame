@@ -21,7 +21,7 @@ import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasHoldemStyle, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
@@ -56,7 +56,7 @@ function hdNpcCap(ctx, s, nNpc, share) {
 function hdNpcBuy(ctx, n, bb, count) {
   const C = NUM.casino.npcCas, H = NUM.casino.holdem, R = npcCasRoom(ctx.house, ctx.day, n);
   if (!R.ok) return 0;
-  const used = Math.abs(npcCasFix(ctx.house, ctx.day).net), bbs = H.npcBuyBB[npcCasStyle(n)] || H.npcBuyBB.basic;
+  const used = Math.abs(npcCasFix(ctx.house, ctx.day).net), bbs = H.npcBuyBB[npcCasHoldemStyle(n)] || H.npcBuyBB.basic;
   return Math.max(0, Math.min(R.have, R.lossLeft, R.winLeft, bbs * bb, H.buyMax, Math.floor(Math.max(0, C.dayCap - used) / Math.max(1, count))));
 }
 // 錢給座位：NPC 的回已知世界，真人的進錢包。回傳有沒有成功（真人的錢包不在就不動）
@@ -433,7 +433,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now) {
   npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
   const rnd = mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdstay|${ask}`)), until = now + (H.npcStay[0] + Math.floor(rnd() * (H.npcStay[1] - H.npcStay[0] + 1))) * 60000;
   hs.npcCas.at[npcId].until = until;
-  const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasStyle(n), host: uid, until, said: 0, recent: [] } };
+  const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasHoldemStyle(n), host: uid, until, said: 0, recent: [] } };
   t.seats[seat.uid] = seat; t.order.push(seat.uid);
   if (w) npcRelTravelerAdd(w, npcId, ctx.day, "invite", list); // 邀請被答應：旅客好感度 +1
   const said = line("accept"); hdSayText(t, ctx, seat, said); hdSaySit(t, ctx, seat.uid);
