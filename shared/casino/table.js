@@ -44,7 +44,7 @@ function npcSay(t, ctx, s, kind, tag) {
 function casTQuirk(t, ctx, s, kind) {
   const q = (npcOf(ctx, s).casino || {}).quirk, pool = q && Array.isArray(q[kind]) ? q[kind] : [], r = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|quirk|${kind}`));
   if (!pool.length || r() * 100 >= NUM.casino.holdem.say.p.quirk || !Array.isArray(ctx.says)) return;
-  const text = pool[Math.floor(r() * pool.length)];
+  const fresh = pool.filter(x => !(s.npc.recent || []).includes(x)), from = fresh.length ? fresh : pool.filter(x => x !== (s.npc.recent || []).slice(-1)[0]), text = (from.length ? from : pool)[Math.floor(r() * (from.length || pool.length))];
   casCut(text).forEach(part => ctx.says.push({ by: s.uid, name: s.nick, npc: true, text: part })); npcHeard(s, text); casTWords(t).push(text);
 }
 // 結算那壹批說滿了沒（say.table 句）：泡泡壹句壹句冒，太多會蓋掉輸贏

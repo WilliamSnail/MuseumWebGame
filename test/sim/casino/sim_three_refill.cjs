@@ -41,7 +41,8 @@ else for (const lv of [0, 1]) {
 function assert(x) { if (!x) throw new Error("sim setup"); }
 // 兩種玩家 × 舊打法／新打法 × 一對一、對三位。normal ＝ 真的那支 hdNpcPlan("basic")；reader ＝ 同一支，加上看懂三個人的習慣
 function trio(N, S) {
-  const IDS = ["v-jie", "v-wei", "v-bin"];
+  const IDS = ["v-jie", "v-wei", "v-bin"], WEIMA = "v-weima";
+  const S0 = +process.env.SEED0 || 1; // 分批跑：SEED0 從第幾個種子開始
   const reader = (G, t, s, info) => {
     const last = [...t.log].reverse().find(x => x.a === "raise" || x.a === "allin"), who = last && last.uid, pre = info.board.length === 0;
     const lv = pre ? G.hdNpcPre(s.hole) : G.hdNpcMade(s.hole, info.board).lv, big = () => ({ a: "raise", to: Math.min(info.maxTo, info.bet + info.toCall + Math.max(info.bb * 4, info.pot)) });
@@ -51,12 +52,14 @@ function trio(N, S) {
     if (jie && (jie.st === "in" || jie.st === "allin") && lv >= (pre ? 3 : 1) && info.maxTo > info.curBet) return big();
     return G.hdNpcPlan("basic", info);
   };
-  for (const [label, ids] of [["對傑哥", [IDS[0]]], ["對阿偉", [IDS[1]]], ["對彬彬", [IDS[2]]], ["對三位", IDS]]) for (const who of ["normal", "reader"]) {
+  const GROUPS = [["對傑哥", [IDS[0]]], ["對阿偉", [IDS[1]]], ["對彬彬", [IDS[2]]], ["對三位", IDS], ["對阿嬤", [WEIMA]], ["傑偉嬤", [IDS[0], IDS[1], WEIMA]], ["傑彬嬤", [IDS[0], IDS[2], WEIMA]], ["偉彬嬤", [IDS[1], IDS[2], WEIMA]]];
+  for (const [label, ids] of GROUPS) for (const who of ["normal", "reader"]) {
     if (process.env.ONLY && !process.env.ONLY.split(",").includes(label)) continue;
     const out = [];
     for (const isNew of process.env.NEWONLY ? [true] : [false, true]) {
       let net = 0, hands = 0, stuck = 0;
-      for (let seed = 1; seed <= S; seed++) {
+      for (let seed = S0; seed < S0 + S; seed++) {
+        const was = { net, hands };
         const G = load({ __realMoney: true }); G.setRng(lcg(seed * 97)); G.NUM.casino.npcCas.surePct = 100;
         if (process.env.PLAY) for (const [k, v] of Object.entries(JSON.parse(process.env.PLAY))) G.NUM.casino.npcCas.play[k] = v; // 調機率時用
         const list = isNew ? LIST : LIST.map(n => (n.casino && n.casino.play ? { ...n, casino: { ...n.casino, play: undefined } } : n));
@@ -81,6 +84,7 @@ function trio(N, S) {
           ctx.says.length = 0; ctx.hlog.length = 0;
         }
         hands += done; net += w.chips + (t.seats.a ? t.seats.a.stack + (t.seats.a.put || 0) : 0) - 1e9;
+        if (process.env.OUT) fs.appendFileSync(process.env.OUT, JSON.stringify({ label, who, isNew, seed, bb100: (net - was.net) / bb / Math.max(1, hands - was.hands) * 100, hands: hands - was.hands }) + "\n");
       }
       out.push({ per100: net / 1000 / Math.max(1, hands) * 100, hour: net / Math.max(1, hands) * 120, hands, stuck });
     }
