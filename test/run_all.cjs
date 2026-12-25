@@ -401,6 +401,7 @@ const STEPS = [
   ["閒置省電：沒操作 REST_MS 之後只停無限循環的動畫（12-21 才登記）", ["test/web/rest.test.cjs"]],
   ["有新版本多快會知道：打開就問、沒問到會再試、睡醒第一下就問", ["test/web/update_watch.test.cjs"]],
   ["餐車的立體檯面：伺服器沒回就等、失敗收卡、跳過、換框、連買不會變多（12-25）", ["test/web/diner_3d.test.cjs"]],
+  ["立體的星盤和銅門：連按停的角度、數字輪跟右邊壹樣、演到壹半重擺會停、開關不會變多（12-25）", ["test/web/lock_3d.test.cjs"]],
   ["舊網頁一定要重新整理：什麼時候蓋住、不鎖死人、卡上照實說存了沒、帽子打開了記號要加（12-24）", ["test/web/need_gate.test.cjs"]],
   ["到期清單、本週計畫、長線藍圖、W52 起沒劇本或沒試讀要擋（12-11；12-21 才登記）", ["test/tools/story_tools.test.cjs"]],
   ["測試檔都要登記進這份（tools/check/test_list.cjs）；一支測試 load() 超過上限算沒過（test/load_shared.cjs，12-21）", ["test/tools/test_list.test.cjs"]],
