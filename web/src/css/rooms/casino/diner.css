@@ -83,6 +83,7 @@
   .dn-tray { width: 104px; } .dn-tray > .dn-food { width: 68px; margin-left: -34px; } .dn-reader { width: 92px; }
   .dn-group h3 { margin-bottom: 4px; }
 }
+@media (min-width: 761px) and (max-width: 1200px) { .dn-got { max-width: 25%; } } /* 窄的視窗：牌子不壓到黑板 */
 @media (max-width: 760px) {
   .dn { gap: 8px; }
   .dn-stage { --tray: 24%; --reader: 60%; height: 150px; }
