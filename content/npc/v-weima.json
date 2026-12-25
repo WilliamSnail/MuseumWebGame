@@ -34,6 +34,7 @@
   "casino": {
     "style": "careful",
     "holdem": "careful",
+    "play": "weima",
     "lines": {
       "accept": [
         "好啦，阿嬤陪你們坐。",

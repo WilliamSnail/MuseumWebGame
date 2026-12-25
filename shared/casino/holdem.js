@@ -20,8 +20,8 @@ import { NUM } from "../core/config.js";
 import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
-import { hdNpcPlan } from "./holdem_npc.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasCanTop, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasTop, npcCasStyle } from "./npc.js";
+import { hdNpcPlay } from "./holdem_npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasCanTop, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasTop, npcCasStyle , npcCasPlayKey } from "./npc.js";
 import { npcCardBand } from "../npc/card.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
@@ -84,8 +84,14 @@ function hdNpcRun(t, ctx, now) {
     if (!s || !hdIsNpc(s)) break;
     const toCall = t.curBet - s.bet, maxTo = s.bet + hdRoom(s), pot = casHSeats(t).reduce((a, x) => a + x.put, 0);
     // 不用再放籌碼就能比牌：直接跟
-    const pl = toCall > 0 && hdRoom(s) === 0 ? { a: "call" } : hdNpcPlan(s.npc.style, { hole: s.hole, board: t.board, toCall, pot, bet: s.bet, curBet: t.curBet, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, bb: hdBlinds(t).bb });
+    // 有自己打法的（決定 0259）：看得到的只有同桌誰還在、誰全下，和自己這條街加過注沒有
+    const seen = {};
+    for (const o of casHSeats(t)) if (o !== s && hdIsNpc(o) && o.npc.play) seen[o.npc.play] = { in: o.st === "in" || o.st === "allin", allin: o.st === "allin" };
+    const raised = (t.log || []).some(x => x.uid === s.uid && x.street === t.street && x.a === "raise");
+    const pl = toCall > 0 && hdRoom(s) === 0 ? { a: "call" } : hdNpcPlay(NUM.casino.npcCas.play[s.npc.play], s.npc.style, { seen, raised, tilt: !!s.npc.tilt, hole: s.hole, board: t.board, toCall, pot, bet: s.bet, curBet: t.curBet, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, bb: hdBlinds(t).bb });
+    s.npc.quirk = pl.why || ""; // 這壹下是他的個性使出來的：說那幾句（holdem_say.js）
     let r = hdAct(t, s.uid, pl.a, pl.to, ctx, now);
+    if (r.ok && s.npc.tilt && (pl.a === "raise" || pl.a === "allin")) s.npc.tilt = false; // 賭氣只有壹下
     if (!r.ok) r = hdAct(t, s.uid, toCall > 0 ? "fold" : "check", 0, ctx, now);
     if (!r.ok) break;
   }
@@ -351,6 +357,12 @@ function hdSettle(t, ctx, now, how, late = 0) {
     const nc = npcCasFix(ctx.house, ctx.day);
     for (const s of npcSeats) {
       const by = nc.by[s.npc.id] || (nc.by[s.npc.id] = { n: 0, net: 0, hands: 0 });
+      const H = (NUM.casino.npcCas.play[s.npc.play] || {}).holdem;
+      if (H && H.tiltAfter) { // 連輸就賭氣（只丟盲注的不算）
+        s.npc.lost = delta[s.uid] < -B.bb ? (s.npc.lost | 0) + 1 : delta[s.uid] > 0 ? 0 : s.npc.lost | 0;
+        s.npc.tilt = s.npc.lost >= H.tiltAfter;
+        if (s.npc.tilt) s.npc.lost = 0;
+      }
       by.net += delta[s.uid]; by.hands = (by.hands | 0) + 1; nc.net += delta[s.uid];
       if (delta[s.uid]) casHouseMove(ctx.house, "npcBj", delta[s.uid]);
     }
@@ -461,7 +473,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
   const rnd = mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdstay|${ask}`)), until = now + (H.npcStay[0] + Math.floor(rnd() * (H.npcStay[1] - H.npcStay[0] + 1))) * 60000;
   if (!late) hs.npcCas.at[npcId].until = until;
-  const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasHoldemStyle(n), host: uid, until: late ? Math.max(late, until) : until, late: !!late, said: 0, recent: [] } };
+  const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasHoldemStyle(n), play: npcCasPlayKey(n), host: uid, until: late ? Math.max(late, until) : until, late: !!late, said: 0, recent: [] } };
   t.seats[seat.uid] = seat; t.order.push(seat.uid);
   if (w) npcRelTravelerAdd(w, npcId, ctx.day, "invite", list); // 邀請被答應：旅客好感度 +1
   if (own && t.ask && t.ask.id === npcId) delete t.ask;
