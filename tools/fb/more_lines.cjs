@@ -31,6 +31,11 @@ function playerLotLines(open, done) {
   }
   return out.length ? ["  館友的畫逐場（收過的沒有記底價和喊過幾口；上架不到 12-24 的是舊的封閉場）：", ...out] : [];
 }
+// 名單調高過存款的旅客（budget.topup）：補了多少（w.top）、錢包現在多少。旅客是遊戲角色，不是玩家
+function topupLines(h) {
+  const w = box(box(h).npcw), top = box(w.top), bal = box(w.bal), ids = Object.keys(top);
+  return [ids.length ? "調高存款後補過差額的旅客：" + ids.map(id => `${id} 累計補 ${fmt(top[id])}、錢包現在 ${fmt(bal[id])}`).join("；") : "調高存款後補過差額的旅客：還沒有（還沒有人進館，或公共的錢不夠）"];
+}
 function auctionLines(d, h, now = Date.now()) {
   const open = arr(box(d).open).map(box), done = arr(box(d).done).map(box), pub = open.filter(a => a.pub === true), KIND = { house: "館方", npc: "旅客", player: "館友" };
   const by = l => Object.entries(KIND).map(([k, t]) => [t, l.filter(a => a.kind === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join("、");
@@ -60,4 +65,4 @@ function econCardLines(h) {
   if (w.wk) out.push(`  這週（${w.wk} 起）：拚完 ${nz(w.n)} 次、撥款 ${fmt(w.paid)}、${Object.keys(box(w.p)).length} 人；前幾週 ${Object.entries(box(w.res)).map(([k, v]) => `${k} ${v}`).join("、") || "還沒有"}`);
   return out;
 }
-module.exports = { chunk, quietLines, auctionLines, econCardLines };
+module.exports = { chunk, quietLines, auctionLines, econCardLines, topupLines };
