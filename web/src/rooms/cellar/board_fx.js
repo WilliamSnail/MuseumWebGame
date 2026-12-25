@@ -100,7 +100,6 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
   async function play(ev, s, gap) {
     view.set(s); const later = []; let n = 0, from = null, chain = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
     for (const e of ev) {
-      (window.__pl = window.__pl || []).push([e.t, performance.now()]);
       if (st.wake) st.wake(); if (e.t === "who") n = 0; /* 整回合接成壹串：六十件的上限每位分開算 */ if (n++ > 60) break; const g = e.id && piece(e.id);
       if (e.t === "who") { const hop = g ? lunge(e.id, 0, -1, 0.16, 0.34) : null; if (gap) await gap(e); await hop; continue; } if (gap) await gap(e); if (st.wake) st.wake();
       if (e.t === "move" && g) { on.snd && on.snd("step"); await slide(e.id, view.spot(e.x, e.y), Math.min(0.42, 0.16 + g.position.distanceTo(view.spot(e.x, e.y)) * 0.06)); if (bdTile(s, e.x, e.y) === "~") { on.snd && on.snd("wade"); later.push(burst(posOf(e.id), { n: 9, color: "#bfeaf7", up: 1.7, speed: 0.9, size: 0.09, sec: 0.45 })); ring(posOf(e.id), 0.55); } }
@@ -154,9 +153,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "dark") { on.banner && on.banner("燈暗了壹點", "bad"); await st.run(0.5, x => view.dimTo(1 - 0.35 * x)); view.light(); }
       else if (e.t === "roll") { const u = e.again && s.units.find(v => v.side === "us" && v.owner === e.who && !v.down && v.hat && v.hat.reroll && v.left.reroll < v.hat.reroll); if (u) { pop(u.id, "再擲壹次", "gold"); await act("reroll", { id: u.id }); } if (on.roll) await on.roll(e); }
     }
-    (window.__pl = window.__pl || []).push(["尾", performance.now()]);
     await Promise.all(later.filter(Boolean)); if (view.unface) view.unface(); view.sync();
-    window.__pl.push(["完", performance.now()]);
   }
 
   // ---------- 骰子 ----------
