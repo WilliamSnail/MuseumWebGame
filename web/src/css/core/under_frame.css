@@ -1,0 +1,41 @@
+/* 圖還沒載完也讀得到字（12-25，美術統籌）：深色字的底只有一張圖的零件，在圖的下面墊一塊跟圖差不多的顏色。
+   - 同一種紙、同一種銅只有一個顏色，寫在下面；圖換了，改這裡。
+   - 墊的那塊要縮在圖的裡面：圖的邊是撕的、釘釘子的，有些地方透明，鋪到邊會露出來。縮多少是用程式比出來的：
+     把下面的顏色改成 transparent，同一個畫面照兩張相減，要一模一樣。
+   - 看哪些字還靠圖：npm run ui:reach -- --no-images
+   - 整張不透明的羊皮紙（kit/parch.webp）不用寫在這裡，直接寫 var(--parch-2) url(/kit/parch.webp)
+   - 整張圖當底的（委託單、老主顧卡）：用 --under-paper-i 排在圖的下面，寫在 onescreen.css 原本那幾條 */
+:root {
+  --under-paper: var(--parch-2); --under-gilt: var(--gold-hi); --under-wood: var(--gold); /* 羊皮紙、亮的黃銅、亮的木頭 */
+  --under-brass: #A38F59; --under-stone: #AB9A80; /* 標題牌的舊銅、石頭鈕（地下的石頭鈕也是這個色） */
+  --under-paper-i: linear-gradient(var(--under-paper), var(--under-paper)); --under-brass-i: linear-gradient(var(--under-brass), var(--under-brass));
+  --under-stone-i: linear-gradient(var(--under-stone), var(--under-stone)); --under-gilt-i: linear-gradient(var(--under-gilt), var(--under-gilt)); --under-wood-i: linear-gradient(var(--under-wood), var(--under-wood));
+}
+
+/* 標題牌、標題旁的說明條 */
+.onescreen-room > .room-head h1, .gal > .room-head h1, .wb > .room-head h1 { background: var(--under-brass-i) center / calc(100% - 24px) calc(100% - 6px) no-repeat padding-box; }
+.nb-pass .sp-sec h3 { background: var(--under-brass-i) center / calc(100% - 4px) calc(100% - 12px) no-repeat padding-box; }
+.nb-pass .ps-card-top { background: var(--under-brass-i) center / calc(100% - 4px) calc(100% - 14px) no-repeat padding-box; }
+.onescreen-room > .room-head .sub { background: var(--under-paper-i) center / calc(100% - 8px) 100% no-repeat padding-box; }
+
+/* 頁籤 */
+.screen.codex-onescreen > .seg.big-tabs .seg-btn { background: var(--under-paper-i) center / calc(100% - 8px) calc(100% - 6px) no-repeat padding-box; }
+@media (min-width: 761px) { .nb-pass .nb-tab { background: var(--under-paper-i) center / calc(100% - 8px) calc(100% - 6px) no-repeat padding-box; } } /* 手機的館友證頁籤是按鈕，自己有底色 */
+.screen.settings-onescreen > .seg.big-tabs .seg-btn { background: var(--under-brass-i) center / calc(100% - 8px) 100% no-repeat padding-box; }
+.screen.settings-onescreen > .seg.big-tabs .seg-btn.on { background: var(--under-gilt-i) center / calc(100% - 8px) 100% no-repeat padding-box; }
+.xh-tab.pick.on { background: var(--under-gilt-i) center / calc(100% - 8px) calc(100% - 4px) no-repeat padding-box; }
+.screen.origin-onescreen > .seg.big-tabs .seg-btn.on:not(.tab-map) { background: var(--under-wood-i) center / calc(100% - 8px) 100% no-repeat padding-box; }
+
+/* 羊皮紙的卡：右欄的卡、書桌那張、館友證、大廳的任務和館友證、地下的規矩 */
+.onescreen-room .onescreen-side :is(.rg-strip, .ad-bar, .onescreen-more, .qk-here, .onescreen-card), .nb-pass .ps-card, .l2-pass { background: var(--under-paper-i) center / calc(100% - 4px) calc(100% - 4px) no-repeat padding-box; }
+.hn-gb-side, .hn-gb-main, .map-side { background: var(--under-paper-i) center / calc(100% - 16px) calc(100% - 16px) no-repeat padding-box; }
+.og-hero { background: var(--under-paper-i) center / calc(100% - 24px) calc(100% - 24px) no-repeat padding-box; }
+.l2-todo { background: var(--under-paper-i) center / calc(100% - 16px) calc(100% - 6px) no-repeat padding-box; }
+.crate-rl-roll { background: var(--under-paper-i) center / calc(100% - 48px) calc(100% - 48px) no-repeat padding-box; }
+/* 900～1259 寬的規矩牌本來就有自己的羊皮紙底（crate_wall.css），不蓋它 */
+@media not all and (min-width: 900px) and (max-width: 1259px) { .crate .crate-rules { background: var(--under-paper-i) center / calc(100% - 6px) calc(100% - 6px) no-repeat padding-box; } }
+@media (min-width: 1100px) and (min-height: 600px) { .l2-h { background: var(--under-paper-i) center / calc(100% - 48px) calc(100% - 8px) no-repeat padding-box; } }
+@media (max-width: 760px) and (orientation: portrait) { .lp-rail :is(.lp-tile, .hn-bar .btn, .l2-pm) { background: var(--under-paper-i) center / calc(100% - 4px) calc(100% - 4px) no-repeat padding-box; } }
+
+/* 石頭鈕：上課、兌換所、篩選、爸媽對照、調色盤 */
+.onescreen-room .onescreen-big, .codex-onescreen .onescreen-side .codex-filter summary, .fusion-onescreen .fusion-palette summary, .fusion-onescreen .fusion-cmp summary { background: var(--under-stone-i) center / 100% 100% no-repeat padding-box; }

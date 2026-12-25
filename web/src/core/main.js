@@ -104,6 +104,7 @@ import "../css/panels/walk.css"; // 黑白格小房間（ui_walk.js）
 import "../css/panels/walk_after.css"; // 小房間推開以後（walk_after.js）
 import "../css/panels/lookup.css"; // 抬頭（ui_lookup.js）
 import "../css/panels/vote.css"; // 全館投票（11-28，ui_vote.js）：要放在 lobby2、today、pass、board 後面
+import "../css/core/under_frame.css"; // 圖還沒載完，框裡先有底色（12-25）。要放在各廳的樣式後面
 import "../css/core/landscape.css"; // 手機橫拿的版面和直拿的提示（決定 0043）。要蓋掉排在它前面的樣式
 
 import "./art.js";
