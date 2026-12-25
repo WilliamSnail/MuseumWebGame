@@ -18,41 +18,41 @@
 @keyframes dnIn { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 /* 黑板：說明，買完換成收銀說的話 */
 .dn-board { position: absolute; left: 16px; top: 66px; bottom: 16px; width: 39%; box-sizing: border-box; border: 6px solid #5A3A1E; border-radius: 4px; background: #20302A url(/diner/board.webp) center / cover no-repeat; box-shadow: inset 0 0 12px rgba(0, 0, 0, .6), 0 3px 6px rgba(0, 0, 0, .5); color: #EDE6D0; }
-.dn-board > div { box-sizing: border-box; height: 100%; padding: 6px 12px; overflow-y: auto; scrollbar-width: thin; }
-.dn-say { color: #F8E3A0; font-weight: 700; font-size: .9375rem; }
-.dn-stat, .dn-open, .dn-line { font-size: .8125rem; line-height: 1.5; }
+.dn-board > div { box-sizing: border-box; height: 100%; padding: 6px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.dn-say { color: #F8E3A0; font-weight: 700; font-size: var(--type-body); }
+.dn-stat, .dn-open, .dn-line { font-size: .8125rem; line-height: 1.5; } /* 字級略過：13 才放得下整段說明 */
 .dn-open { color: #BFE6C8; } .dn-open.dn-warn { color: #F2C98A; }
 .dn-line { color: #FFF3D2; }
 /* 剛買到什麼：貼在托盤上方 */
-.dn-got { position: absolute; left: var(--tray); top: 78px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; width: max-content; max-width: 34%; padding: 4px 8px; border-radius: 6px; background: #F0E0B4; color: #3A2410; font-size: .875rem; box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
+.dn-got { position: absolute; left: var(--tray); top: 78px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; width: max-content; max-width: 34%; padding: 4px 8px; border-radius: 6px; background: #F0E0B4; color: #3A2410; font-size: var(--type-body); box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
 .dn-got:empty { display: none; }
 .dn-got .dn-chip { background: #3A2410; }
 /* ---------- 菜單 ---------- */
 .dn-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dn-group { container-type: inline-size; display: flex; flex-direction: column; }
-.dn-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: .9375rem; line-height: 1.3; letter-spacing: .2em; color: #F8E3A0; }
+.dn-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: var(--type-body); line-height: 1.3; letter-spacing: .2em; color: #F8E3A0; }
 .dn-group h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(231, 200, 120, .6), transparent); }
 .dn-cards { flex: 1; display: grid; grid-auto-rows: 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; } /* 正餐只有兩樣：兩張拉高，跟旁邊三張壹樣齊 */
 .dn-card { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; grid-template-areas: "pic name price" "pic fx fx" "pic odds buy"; align-content: center; align-items: center; gap: 2px 8px; min-height: 92px; box-sizing: border-box; padding: 6px 10px 6px 8px; border-radius: 6px; background: linear-gradient(180deg, rgba(255, 220, 160, .1), rgba(0, 0, 0, .22)), url(/kit/wood-fill.webp) 0 0 / 220px; box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .38), inset 0 1px 0 rgba(255, 235, 190, .35), 0 3px 5px rgba(0, 0, 0, .5); }
 .dn-g2 .dn-card { grid-template-columns: 52px minmax(0, 1fr) auto; box-shadow: inset 0 0 0 2px #C79A45, inset 0 0 12px rgba(255, 200, 90, .22), 0 3px 5px rgba(0, 0, 0, .5); }
 .dn-pic { grid-area: pic; justify-self: center; width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
-.dn-name { grid-area: name; font-size: .9375rem; line-height: 1.3; color: #FFF3D2; }
-.dn-g2 .dn-name { font-size: .875rem; letter-spacing: 0; white-space: nowrap; } /* 「海軍上將白蘭地」跟價錢同壹行 */
+.dn-name { grid-area: name; font-size: var(--type-body); line-height: 1.3; color: #FFF3D2; }
+.dn-g2 .dn-name { letter-spacing: 0; white-space: nowrap; } /* 「海軍上將白蘭地」跟價錢同壹行 */
 .dn-fx { grid-area: fx; display: flex; flex-wrap: wrap; gap: 4px; }
-.dn-chip { padding: 1px 6px; border-radius: 10px; background: rgba(20, 10, 4, .55); border: 1px solid rgba(231, 200, 120, .5); font-size: .75rem; color: #F8E3A0; white-space: nowrap; }
-.dn-odds { grid-area: odds; font-size: .75rem; color: #EADFC6; }
+.dn-chip { padding: 1px 6px; border-radius: 10px; background: rgba(20, 10, 4, .55); border: 1px solid rgba(231, 200, 120, .5); font-size: var(--type-small); color: #F8E3A0; white-space: nowrap; }
+.dn-odds { grid-area: odds; font-size: var(--type-small); color: #EADFC6; }
 .dn-odds > summary, .dn-more > summary { display: inline-flex; align-items: center; min-height: 24px; cursor: pointer; text-decoration: underline dotted; white-space: nowrap; list-style: none; }
 .dn-odds > summary::-webkit-details-marker, .dn-more > summary::-webkit-details-marker { display: none; }
-.dn-price { grid-area: price; justify-self: end; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font: 700 1rem Georgia, var(--serif); color: #F8E3A0; }
+.dn-price { grid-area: price; justify-self: end; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font: 700 var(--type-head) Georgia, var(--serif); color: #F8E3A0; }
 .dn-coin { width: 18px; height: 18px; background: url(/kit/chip-coin.webp) center / contain no-repeat; }
 .dn-ico { display: inline-block; width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; background: center / contain no-repeat; }
 .dn-ico.mood { background-image: url(/kit/icon-mood.webp); } .dn-ico.san { background-image: url(/kit/icon-san.webp); } .dn-ico.ticket { background-image: url(/kit/ticket.webp); width: 18px; }
 .dn-buy.btn { grid-area: buy; justify-self: end; min-width: 60px; min-height: 36px; padding: 0 10px; white-space: nowrap; }
 .dn-g2 .dn-buy.btn { min-width: 88px; } /* 「確定買？」也放得下，按第壹下鈕不會變寬 */
 /* 第壹下按完：紅色，字要清楚 */
-.dn-buy.btn.dn-sure { text-shadow: none; background: linear-gradient(180deg, #B4313F, #7D1C2C); color: #FFF0CC; border-color: #F0D590; }
+.dn-buy.btn.dn-sure { text-shadow: none; background: linear-gradient(180deg, #B4313F, #7D1C2C); color: var(--paper, #F3E6C4); border-color: #F0D590; }
 .dn-off > .dn-pic, .dn-off > .dn-name, .dn-off > .dn-fx { opacity: .6; }
-.dn-off .dn-buy.btn { background: none; border: 1px dashed rgba(231, 200, 120, .6); color: #F2D9A0; box-shadow: none; font-size: .75rem; opacity: 1; padding: 0 6px; }
+.dn-off .dn-buy.btn { background: none; border: 1px dashed rgba(231, 200, 120, .6); color: var(--gold-hi); box-shadow: none; font-size: var(--type-small); opacity: 1; padding: 0 6px; }
 /* 正餐兩張比較高：圖放大，價錢跟鈕同壹排，名字才不會斷成兩行 */
 .dn-g1 .dn-card { grid-template-columns: 88px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "pic fx fx" "pic odds odds" "pic price buy"; }
 .dn-g1 .dn-price { justify-self: start; }
@@ -64,9 +64,9 @@
 /* ---------- 堂主的字條：黃色便條紙，略歪 ---------- */
 .dn-note { position: relative; transform: rotate(1.4deg); background: #EBD58A url(/diner/prop-note.webp) center / cover no-repeat; color: #3A2A10; border-radius: 2px 2px 4px 4px; box-shadow: 0 3px 6px rgba(0, 0, 0, .45); }
 .dn-note::before { content: ""; position: absolute; top: -7px; left: 50%; width: 54px; height: 14px; margin-left: -27px; background: rgba(255, 255, 255, .45); transform: rotate(-2deg); }
-.dn-note > summary { list-style: none; display: flex; align-items: center; gap: 6px; padding: 10px 12px 4px; cursor: pointer; font-weight: 700; font-size: .875rem; min-height: 32px; }
+.dn-note > summary { list-style: none; display: flex; align-items: center; gap: 6px; padding: 10px 12px 4px; cursor: pointer; font-weight: 700; font-size: var(--type-body); min-height: 32px; }
 .dn-note > summary::-webkit-details-marker { display: none; }
-.dn-note-t { position: relative; padding: 0 12px 10px; font-family: "Kaiti TC", "BiauKai", "DFKai-SB", serif; font-size: 1rem; line-height: 1.6; }
+.dn-note-t { position: relative; padding: 0 12px 10px; font-family: "Kaiti TC", "BiauKai", "DFKai-SB", serif; font-size: 1rem; line-height: 1.6; } /* 字級略過：手寫的字條，照舊 */
 .dn-cup { position: absolute; right: 6px; bottom: 2px; width: 44px; height: auto; opacity: .95; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
 .dn-note-t p { margin: 0 0 2px; } .dn-note-t small { display: block; padding-right: 48px; text-align: right; opacity: .7; } .dn-note-t small.gv-tap { padding-right: 56px; }
 .cas-side .dn-note { flex: none; margin: 6px 4px 2px; }
@@ -77,8 +77,8 @@
   .dn-stage { --tray: 63%; --reader: 86%; height: 172px; }
   .dn-awning { height: 28px; background-size: auto 28px; } .dn-lights { display: none; }
   .dn-board { left: 8px; top: 36px; bottom: 8px; width: 47%; border-width: 4px; } .dn-board > div { padding: 2px 8px; }
-  .dn-say { font-size: .875rem; } .dn-stat, .dn-open, .dn-line { font-size: .75rem; }
-  .dn-got { top: 36px; max-width: 30%; font-size: .8125rem; }
+  .dn-stat, .dn-open, .dn-line { font-size: var(--type-small); }
+  .dn-got { top: 36px; max-width: 30%; font-size: .8125rem; } /* 字級略過：13 才放得下整段說明 */
   .dn-tray { width: 104px; } .dn-tray > .dn-food { width: 68px; margin-left: -34px; } .dn-reader { width: 92px; }
   .dn-group h3 { margin-bottom: 4px; }
 }
@@ -86,15 +86,15 @@
   .dn { gap: 8px; }
   .dn-stage { --tray: 28%; --reader: 74%; height: 150px; }
   .dn-awning { height: 26px; background-size: auto 26px; } .dn-lights { display: none; }
-  .dn-got { top: 34px; max-width: 54%; font-size: .8125rem; padding: 2px 6px; }
+  .dn-got { top: 34px; max-width: 54%; font-size: .8125rem; padding: 2px 6px; } /* 字級略過：13 才放得下整段說明 */
   .dn-tray { width: 112px; } .dn-tray > .dn-food { width: 68px; margin-left: -34px; } .dn-reader { width: 96px; }
-  .dn-info { box-sizing: border-box; min-height: 40px; padding: 0 4px; font-size: .8125rem; line-height: 1.5; color: #EDE6D0; } /* 買完換成收銀說的話：高度先留著，菜單才不會跳 */
+  .dn-info { box-sizing: border-box; min-height: 40px; padding: 0 4px; font-size: .8125rem; line-height: 1.5; color: #EDE6D0; } /* 買完換成收銀說的話：高度先留著，菜單才不會跳 */ /* 字級略過：13 才放得下整段說明 */
   .dn-info .dn-line { display: inline-block; margin-right: 12px; } .dn-info .dn-line ~ .dn-stat { display: inline-block; }
   .dn-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; text-decoration: none; white-space: normal; }
   .dn-more u { flex: none; padding: 8px 0 8px 8px; color: #F8E3A0; text-decoration: underline dotted; }
   .dn-more > p { padding-bottom: 4px; }
   .dn-groups { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .dn-group h3 { margin-bottom: 4px; font-size: .875rem; }
+  .dn-group h3 { margin-bottom: 4px; }
   .dn-cards { flex: none; grid-auto-rows: auto; }
   .dn-group .dn-card, .dn-g1 .dn-card { grid-template-columns: 52px minmax(0, 1fr) auto auto; grid-template-areas: "pic name price buy" "pic fx fx buy"; gap: 0 8px; min-height: 64px; padding: 4px 8px 4px 6px; }
   .dn-group .dn-price { justify-self: end; }
