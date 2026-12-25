@@ -231,6 +231,7 @@ const STEPS = [
   ["新的地下：樓梯口的帽盒", ["test/cellar/hatbox.test.cjs", "test/cellar/hat_wear.test.cjs"]],
   ["新的地下一起下去：同時動、倒數、離開、旅客自己動（決定 0211）", ["test/cellar/board_party.test.cjs"]],
   ["地下旅客什麼時候開口：上限、不重複、一場幾句（決定 0247）", ["test/cellar/chatter.test.cjs"]],
+  ["打贏後燈下聊天：人都在才播、今天聽過的先不重複", ["test/cellar/rest_chat.test.cjs"]],
   ["地下的道具：六種真的有用、每日發放、背包不會爆（決定 0208）", ["test/cellar/items.test.cjs"]],
   ["自己挑幾份、活動送的：換幾次都不會多、滿了不能挑、壹場活動壹次、籌碼莊家出（決定 0236）", ["test/cellar/treat.test.cjs"]],
   ["寶箱箱底的布包：壹天壹個骰子、保底、三倍和活動不相乘、過了才拆、壹天拆壹個、不重複、舊存檔", ["test/cellar/parcel.test.cjs"]],

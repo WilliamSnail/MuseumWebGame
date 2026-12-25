@@ -223,7 +223,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
 
     // 一起下地下收藏庫（決定 0149）：有 cellar 欄位的才邀得動。劇情角色絕對不能有；role 是專長；from 是這位開放的日期；lines 是自己的台詞（沒寫用預設）
     if (n.cellar !== undefined) {
-      const lw = w + ".cellar", c = n.cellar, CHAT = ["hit", "miss", "hurt", "mate", "got", "push", "box"], CATS = ["accept", "refuse", "enter", "win", "lose", "scared", "leave", "thanks", "rest"].concat(CHAT);
+      const lw = w + ".cellar", c = n.cellar, CHAT = ["hit", "miss", "hurt", "mate", "got", "push", "box", "art", "mach", "held", "clear"], CATS = ["accept", "refuse", "enter", "win", "lose", "scared", "leave", "thanks", "rest"].concat(CHAT);
       if (trace || String(n.id).startsWith("t-")) E(lw, "劇情角色不陪人下地下，不要寫 cellar");
       else if (!isObj(c)) E(lw, "要寫成 { role, from, lines }");
       else {

@@ -11,7 +11,7 @@
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 
-export const CHAT_KINDS = ["hit", "miss", "hurt", "mate", "got", "push", "box"];
+export const CHAT_KINDS = ["hit", "miss", "hurt", "mate", "got", "push", "box", "art", "mach", "held"];
 const NAMES = { "v-jie": "傑哥", "v-wei": "阿偉", "v-bin": "彬彬" }, PALS = Object.keys(NAMES);
 // 點到別人名字的句子，那個人在隊裡才說
 const chatHere = (team, t) => PALS.every(id => !t.includes(NAMES[id]) || team.some(x => x.id === id));
@@ -28,11 +28,13 @@ export function chatMoments(b, s, npcs) {
   const add = (by, k) => { if (by && npcs.includes(by) && !out.some(q => q.by === by && q.k === k)) out.push({ by, k }); };
   const scan = (ev, actor) => (ev || []).forEach(e => {
     if (e.t === "hurt" && foe(e.id)) add(actor, "hit");
-    else if (e.t === "hurt" || e.t === "down") { const who = mine(e.id); if (who) { add(who, "hurt"); npcs.filter(n => n !== who).forEach(n => add(n, "mate")); } }
+    else if (e.t === "hurt" || e.t === "down") { const who = mine(e.id); if (who) { add(who, "hurt"); if (e.t === "hurt" && !(ev || []).some(x => x.t === "down" && x.id === e.id)) add(who, "held"); npcs.filter(n => n !== who).forEach(n => add(n, "mate")); } }
     else if (e.t === "push" || e.t === "shove") add(mine(e.id) || actor, "push");
     else if ((e.t === "text" && e.k === "no") || (e.t === "roll" && !e.ok)) add(actor, "miss");
     else if (e.t === "got" || e.t === "found") (actor && npcs.includes(actor) ? [actor] : npcs).forEach(n => add(n, "got"));
     else if (e.t === "chest") npcs.forEach(n => add(n, "box"));
+    else if (e.t === "machine") (actor && npcs.includes(actor) ? [actor] : npcs).forEach(n => add(n, "mach"));
+    else if (e.t === "frame" || (e.t === "see" && /畫/.test((s.things.find(v => v.id === e.thing) || {}).name || ""))) (actor && npcs.includes(actor) ? [actor] : npcs).forEach(n => add(n, "art"));
   });
   (b.npc || []).forEach(x => scan(x.ev, x.id)); scan(b.ev, npcs.includes(b.by) ? b.by : null); (b.side || []).forEach(ev => scan(ev, null));
   return out;
