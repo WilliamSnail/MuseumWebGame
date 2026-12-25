@@ -521,8 +521,9 @@ async function dailyAudit(db, cred, projectId) {
   if (errs < 0) bad.push("讀不到 Cloud Logging");
   else if (errs > 0) bad.push(`最近 24 小時有 ${errs} 則 ERROR 以上的紀錄`);
   console.log("\n== 莊家文件大小 ==");
-  const hs = await db.doc("casinoHouse/main").get(), size = houseSizeCheck(Buffer.byteLength((hs.exists && hs.data().data) || "", "utf8"));
-  console.log(size.line);
+  const { NUM } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "core", "config.js")).href);
+  const hs = await db.doc("casinoHouse/main").get(), size = houseSizeCheck((hs.exists && hs.data().data) || "", { tw: NUM.casino.stock.tw.len, us: NUM.casino.stock.us.len });
+  size.lines.forEach(l => console.log(l));
   if (size.bad) bad.push(size.bad);
   console.log("\n== 結果 ==");
   if (!bad.length) { console.log("都對得上"); return; }

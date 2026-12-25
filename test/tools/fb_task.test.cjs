@@ -58,8 +58,13 @@ T("多印的幾樣：外匯照最後匯率成交、拍賣收過幾場、拚經�
   const p = auctionLines({ open: [{ id: "p~2", kind: "player", pub: true, tier: 3, work: "秘密編號", by: "阿福", reserve: 90, ref: 100, opens: "2027-01-01", base: now, hist: [{ npc: "n1", name: "收藏家", amt: 90 }] }], done: [{ kind: "player", tier: 1, title: "秘密畫名", price: null, closedAt: now }] }, {}, now).join("\n");
   assert.ok(/收過：\S+　少見　沒賣掉/.test(p) && /孤品　公開　底價是上架時現價的 90%　旅客喊 1 口、館友喊 0 口/.test(p), p); assert.ok(!/秘密|阿福|收藏家/.test(p), "印出名字或畫名了");
   const { houseSizeCheck } = require("../../tools/fb/more_lines.cjs");
-  assert.strictEqual(houseSizeCheck(500 * 1024).bad, null); assert.strictEqual(houseSizeCheck(1048576 * 0.8).bad, null);
-  assert.ok(/90\.0%）.*超過八成/.test(houseSizeCheck(1048576 * 0.9).bad), "超過八成要通報");
+  const full = { tw: 270, us: 1435 }, dayOf = n => Object.fromEntries(Array.from({ length: 20 }, (_, i) => ["s" + i, Array(n).fill(1234.56)])), house = (us, past, tw) => JSON.stringify({ stk: { us: { ser: dayOf(us), past }, tw: { ser: dayOf(tw || 270), past: { d0: dayOf(270) } } } });
+  const two = Buffer.byteLength(house(1435, { d1: dayOf(1435) })), near = raw => { const k = +/估計高峰 ([\d.]+) KB/.exec(houseSizeCheck(raw, full).lines[1])[1] * 1024; assert.ok(Math.abs(k - two) < two * 0.02, `估 ${k}，兩整天 ${two}`); };
+  near(house(1435, { d1: dayOf(1435) })); near(house(60, { d1: dayOf(1435) })); near(house(60, {})); near(house(30, { d1: dayOf(1255) })); near(house(1435, {}, 5)); // 今天才一小段、昨天休市、昨天是短日
+  assert.strictEqual(houseSizeCheck("x".repeat(500 * 1024).replace(/.*/, '{"a":1}'), full).bad, null);
+  assert.ok(/超過八成/.test(houseSizeCheck(JSON.stringify({ a: "x".repeat(900000) }), full).bad), "現在超過八成要通報");
+  const big = Object.fromEntries(Array.from({ length: 48 }, (_, i) => ["s" + i, Array(1435).fill(1234.56)])), peak = houseSizeCheck(JSON.stringify({ stk: { us: { ser: dayOf(60), past: { d1: big } } } }), full);
+  assert.ok(/估計高峰.*超過 95%/.test(peak.bad), peak.lines.join("／"));
   const e = econCardLines({ day: "2026-12-24", ecd: { day: "2026-12-24", c: [{ n: 4, paid: 5000, p: { habc: [1, 2], hdef: [3, 4] }, ok: 2, bust: 1 }], m: ["us"], fx: ["grant"], t: ["修路"], more: 3, bust: 1, top: 2 }, ecp: { day: "2026-12-24", v: { us: 0.4 }, c: -0.2 }, pol: { fx: "tourism", day: "2026-12-23", name: "開門" }, ecw: { wk: "2026-12-21", n: 9, paid: 700, p: { habc: 1 }, res: { "2026-12-14": "up" } } }).join("\n");
   assert.ok(/追加 3 次、爆掉 1 次、收手最高第 2 關/.test(e) && /第 1 張「修路」（效果 grant，市場 us）：2 人、拚完 4 次、追加成功 2 次、爆掉 1 次、撥款 5,000/.test(e) && /us 0.4；共同因子 -0.2/.test(e) && /「開門」，效果 tourism/.test(e) && /拚完 9 次、撥款 700、1 人；前幾週 2026-12-14 up/.test(e), e);
   assert.ok(!/habc|hdef/.test(e)); assert.ok(/還沒有紀錄/.test(econCardLines({}).join(""))); assert.ok(/ecp：現在沒有要推的/.test(econCardLines({}).join("")) && /累積（mk.e，每天退一點）：arts 0.12$/m.test(econCardLines({ mk: { e: { arts: 0.12, tech: 0 } } }).join("\n")), "ecp 用過就清掉，要看累積");
