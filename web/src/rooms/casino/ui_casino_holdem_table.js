@@ -70,7 +70,7 @@ function seatOf(v, s, spot, o) {
   const state = s.me ? "" : small ? (net != null ? (hand && hand.length > 4 ? [hand.slice(0, -3), h("wbr"), hand.slice(-3)] : hand) : latest ? last : "") : done || last, who = s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick;
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: who, face: s.npc ? npcFace(s.uid, s.nick) : null, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
-    state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
+    state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet, "", small ? tiny : casNum).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家牌：三個人以上，從他左邊開始先放籌碼；只有兩個人，他放小盲" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
   if (net != null && !s.me) el.classList.add("hd-done"); // 手機：頭像小壹點，名牌才寫得下輸贏；牌型放在牌的旁邊
@@ -153,7 +153,7 @@ function playRail(st, v, me, o, act) {
       keys("1fr 1fr 1fr 1.6fr", key("取消", "", back, st.busy), key("加半池", casNum(half), () => act.raise(half), st.busy), key("加底池", casNum(pot), () => act.raise(pot), st.busy), key("加注", "再放 " + casNum(st.raise - me.bet), () => (st.raise >= v.legal.maxTo ? act.mode("allin") : act.send("raise", st.raise)), st.busy))];
   }
   const list = [key("蓋牌", "放棄", act.fold, st.busy), L.check ? key("過牌", "不放籌碼", () => act.send("check"), st.busy) : key(L.call >= me.stack ? "全下跟注" : "跟注", casNum(L.call), () => act.send("call"), st.busy)];
-  if (L.canRaise && L.minTo < L.maxTo) list.push(key("加注", `到 ${sum(L.minTo)}起`, () => act.mode("raise"), st.busy));
+  if (L.canRaise && L.minTo < L.maxTo) list.push(key("加注", `到 ${narrow() ? tiny(L.minTo).replace(/\d$/, "$& ") : sum(L.minTo)}起`, () => act.mode("raise"), st.busy));
   if (L.canRaise) list.push(key("全下", casNum(all), () => act.mode("allin"), st.busy));
   return [now(), hintEl(v, o.left, "", first), keys(narrow() && list.length === 4 ? (L.check ? ".78fr 1.2fr 1.2fr 1fr" : ".85fr 1fr 1.25fr 1.05fr") : `repeat(${list.length},1fr)`, ...list)];
 }
