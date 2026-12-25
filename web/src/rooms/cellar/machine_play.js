@@ -40,9 +40,9 @@ export function playLever({ st, g, snd = () => {} }) {
 
 const HIGH = 6; // 晃的時候，當作綁在這麼高的地方
 // 變淡、變回來：後面站著牠或佩佩，看得到是誰（掛畫間的框、排架間的書架）
-function paler(st, parts, light = 0.58) {
+function paler(st, parts, light = 0.58, line = false) { // line：描的線留著
   const mats = new Map(); parts.forEach(o => o.traverse(q => { if (q.isMesh && !mats.has(q.material)) mats.set(q.material, [q.material.transparent, q.material.depthWrite]); })); let pale = false;
-  return on => { on = !!on; if (on === pale) return; pale = on; mats.forEach(([see, deep], q) => { q.visible = !(on && q.side === BackSide); /* 描的線先藏起來：好幾層疊著就不透了 */ q.transparent = on || see; q.opacity = on ? light : 1; q.depthWrite = !on && deep; q.needsUpdate = true; }); st.kick(); };
+  return on => { on = !!on; if (on === pale) return; pale = on; mats.forEach(([see, deep], q) => { q.visible = line || !(on && q.side === BackSide); /* 描的線先藏起來：好幾層疊著就不透了 */ q.transparent = on || see; q.opacity = on ? light : 1; q.depthWrite = !on && deep; q.needsUpdate = true; }); st.kick(); };
 }
 export function playHang({ st, view, g, snd = () => {} }) {
   const m = g.userData.m, { frame, ropes, shade, high } = m; let down = false, red = "";
@@ -52,7 +52,7 @@ export function playHang({ st, view, g, snd = () => {} }) {
   // 吊著的時候很慢地晃，左右不到壹度。影子不動：那是要砸到的地方
   const idle = (t, k) => { if (down || !m.live) return; const a = k * 0.8 * DEG * Math.sin(t * 0.9), b = k * 0.5 * DEG * Math.sin(t * 0.7 + 1); frame.rotation.set(b, 0, a); frame.position.set(a * HIGH, high + 0.075, -b * HIGH); ropes.position.copy(frame.position); ropes.rotation.set(b, 0, a); if (red && red !== "dim") hot.material.opacity = 0.75 + 0.25 * k * Math.sin(t * 5); };
   const rest = on => { down = !!on; red = down ? "" : red; m.live = !down; pose(down ? DROP_SEC : 0); st.kick(); };
-  const pale = paler(st, [frame, ropes], 0.42), thin = on => { on = !!on && !down; pale(on); [frame, ropes].forEach(o => o.traverse(q => { if (q.isMesh) q.renderOrder = on ? -1 : 0; })); }; // 變淡的時候先畫框、再畫立牌：牠整隻在框和繩子前面（牠是暗色的小畫，隔著壹層就看不到）
+  const pale = paler(st, [frame, ropes], 0.72, true), thin = on => { on = !!on && !down; pale(on); [frame, ropes].forEach(o => o.traverse(q => { if (q.isMesh) q.renderOrder = on ? -1 : 0; })); }; // 變淡的時候先畫框、再畫立牌：牠整隻在框和繩子前面（牠是暗色的小畫，隔著壹層就看不到）
   view.alive.add(idle); rest(false);
   return {
     rest, thin, warn(how) { red = down ? "" : how === true ? "red" : how || ""; hot.visible = !!red; const pic = pics[red === "dim" ? "gold" : red]; if (red && hot.material.map !== pic) { hot.material.map = pic; hot.material.needsUpdate = true; } hot.material.opacity = red === "dim" ? 0.5 : 1; st.kick(); },

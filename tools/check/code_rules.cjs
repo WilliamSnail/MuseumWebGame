@@ -22,6 +22,7 @@
 //  22. 合併留下的衝突記號（12-24）：進 git 的文字檔全部查。
 //  23. 新加的樣式不多一種差一點點的顏色（12-24）：只看新加的行。全館都沒用過、又跟現成的顏色變數只差一點點就報，會說換成哪個；要保留寫「色碼略過：原因」。
 //  25. 新加的樣式，間距、圓角、按鈕高度只用尺度裡的值（12-24）：規則在 tools/check/ui_scale.cjs；要保留寫「尺度略過：原因」。
+//  26. 同一個物件裡，名字不寫兩次（12-25：新加的提示跟原本的「再擲壹次」都叫 again，後面那個蓋掉前面的，不報錯，卡片寫成別的字，照圖才看到）：shared/、web/src/、functions/。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -588,6 +589,17 @@ function checkConflict(files, read = defaultRead) {
 }
 // ---------- 24. 進了 git 的檔換行要是 LF（12-24） ----------
 // 一支檔整份變成 CRLF，改幾行看起來像整支重寫，別人併的時候整片衝突。只看 git 裡存的那份（i/），Windows 簽出來是 CRLF 沒關係。
+function checkTwice(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files.filter(x => isJs(x) && /^(shared|web\/src|functions)\//.test(x) && !/node_modules/.test(x))) {
+    const ast = parse(read(f)); if (!ast) continue;
+    walk(ast, n => {
+      if (n.type !== "ObjectExpression") return; const seen = new Map();
+      n.properties.forEach(p => { if (p.type !== "Property" || p.computed || p.kind !== "init") return; const k = String(p.key.type === "Identifier" ? p.key.name : p.key.value); if (seen.has(k)) bad.push(`${f}:${p.loc.start.line} 同一個物件裡有兩個「${k}」（前一個在第 ${seen.get(k)} 行）：後面的會蓋掉前面的，換一個名字，或刪掉不要的那個`); seen.set(k, p.loc.start.line); });
+    });
+  }
+  return bad;
+}
 function eolFiles(cwd = ROOT) {
   const r = spawnSync("git", ["ls-files", "-z", "--eol"], { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
   if (r.status !== 0) throw new Error("看換行的 git ls-files 沒跑成：" + (r.stderr || r.error));
@@ -674,6 +686,7 @@ const CHECKS = {
   23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
   24: { name: "進了 git 的檔換行是 LF", run: (files, o) => checkEol(o.read === defaultRead ? eolFiles() : []) },
   25: { name: "新加的間距、圓角、按鈕高度用尺度裡的值", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 25 項跳過；CI 會跑）"); return []; } return checkScale(a, oldStyles(o.base), o.read); } },
+  26: { name: "同一個物件裡名字不寫兩次（後面的會蓋掉前面的）", run: (files, o) => checkTwice(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -692,4 +705,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkTwice, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
