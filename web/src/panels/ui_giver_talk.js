@@ -9,6 +9,7 @@
 import { GIVERS } from "../../../shared/npc/givers.js";
 import { nowMs, todayStr } from "../../../shared/core/logic_base.js";
 import { NET } from "../core/net_firebase.js";
+import { needSaved } from "../core/save_wait.js";
 import { ADDONS, P, PANELS } from "../core/ui_core.js"; import { btn, h, note, snd } from "../core/ui_dom.js";
 import { tipOn } from "../core/ui_tip.js";
 
@@ -58,7 +59,10 @@ export function giverLoad(force) {
   return info();
 }
 async function ask(data) {
-  try { await NET.flush().catch(() => {}); const r = await NET.call("casino", Object.assign({ act: "giver" }, data)); return r && r.giver ? Object.assign({}, r.giver, { ok: r.ok, rev: r.rev }) : r; } catch (e) { return { ok: false, reason: (e && e.message) || "沒辦法。" }; }
+  try {
+    if (data.op === "gift") await needSaved(NET); // 送東西、任務做完伺服器會讀存檔；別的只記在他那邊，不用等
+    if (data.op === "taskDone") await NET.flush().catch(() => {}); // 存檔略過：背景送的，沒有按鈕在等；沒送成也照叫伺服器
+    const r = await NET.call("casino", Object.assign({ act: "giver" }, data)); return r && r.giver ? Object.assign({}, r.giver, { ok: r.ok, rev: r.rev }) : r; } catch (e) { return { ok: false, reason: (e && e.message) || "沒辦法。" }; }
 }
 export const giverHeard = (id, ids) => { const l = ids.filter(Boolean); if (l.length && NET.loggedIn) NET.call("casino", { act: "giver", op: "heard", id, ids: l }).catch(() => {}); };
 const visitSent = new Set(); // 今天已經報過「來了」的（哪天/哪位）：伺服器壹天只算壹次，這裡只是少打壹點 API

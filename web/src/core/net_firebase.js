@@ -18,6 +18,7 @@ import { connectFirestoreEmulator, doc, getDoc, getFirestore, runTransaction, se
 import { connectDatabaseEmulator, get, getDatabase, onChildAdded, onDisconnect, onValue, ref, remove, serverTimestamp as rtdbNow, set } from "firebase/database";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { setNowClock } from "../../../shared/core/logic.js";
+import { waitSave } from "./save_wait.js";
 import { titlesFromDb } from "../../../shared/core/titles.js";
 import { presenceLost } from "../../../shared/social/party.js";
 import { dcJoinParam, dcStripJoin } from "../../../shared/discord/core.js";
@@ -72,7 +73,7 @@ export function createFirebaseNet(opts = {}) {
     ready = setPersistence(auth, perTab ? browserSessionPersistence : browserLocalPersistence).then(() => new Promise(res => {
       const off = onAuthStateChanged(auth, u => { off(); res(u); });
     }));
-    onAuthStateChanged(auth, u => { if (!u && me) { me = null; stopPresence(); emit("logout", { code: "need_login" }); } });
+    onAuthStateChanged(auth, u => { if (!u && me) { me = null; dropPending(); stopPresence(); emit("logout", { code: "need_login" }); } });
     return ready;
   }
   // 伺服器回傳裡有 letter（剛寄進信箱的信，例如還款專員的信，functions/casino/core.js）：叫 letterHook，畫面馬上提示（11-17 翊文：「介面會提示嗎」）
@@ -86,7 +87,7 @@ export function createFirebaseNet(opts = {}) {
 
   let me = null, rev = 0, state = "idle", roster = [], room = null, wanted = false;
   let statusRaw = null, titles = {}; // 在線名單的原始資料、館友戴的稱號（titles/{uid}，決定 0050）
-  let pending = null, saveTimer = null, chain = Promise.resolve(), sending = 0, missed = false; // sending：正在送的；missed：上壹次沒存成
+  let pending = null, saveTimer = null, chain = Promise.resolve(), sending = 0, missed = false, flushNo = 0, gen = 0; // sending：正在送的；missed：上壹次沒存成；flushNo：第幾份
   const saveDelayMs = opts.saveDelayMs ?? 3000;
   function setState(s, extra = {}) { if (state === s && s !== "retrying") return; state = s; emit("status", { state: s, ...extra }); }
 
@@ -103,6 +104,7 @@ export function createFirebaseNet(opts = {}) {
     try { r = await call("join", code ? { code } : {}); }
     catch (e) { if (code && e && e.code !== "network") clearJoinCode(); throw e; }
     if (code) clearJoinCode();
+    if (me && me.id !== user.uid) dropPending(); // 沒按登出就換人：上一位沒送出的不留
     me = { id: user.uid, nick: r.nick, invisible: !!r.invisible, email: user.email || "" };
     return me;
   }
@@ -140,10 +142,10 @@ export function createFirebaseNet(opts = {}) {
     }
   }
   async function logout() {
-    try { await flush(); } catch (e) { /* 存不了也要登出 */ }
-    await goOffline();
+    await waitSave(flush, () => missed, 2000); // 存不了也要登出（還沒存好的，畫面那邊先問過了，ui_login.js）
+    await Promise.race([goOffline(), new Promise(r => setTimeout(r, 2000))]); // 斷線的時候寫不出去會壹直等
     stopPresence();
-    me = null;
+    me = null; dropPending(); // 沒送成的不留著
     try { if (auth) await signOut(auth); } catch (e) { /* 已經登出了 */ }
     emit("logout", { code: "logout" });
   }
@@ -174,20 +176,23 @@ export function createFirebaseNet(opts = {}) {
       return { data: JSON.parse(d.data), rev: d.rev, updatedAt: d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate().toISOString() : null };
     } catch (e) { throw toNetError(e); }
   }
-  async function save(data) {
-    if (!me) throw new NetError(401, "need_login", "要先登入");
+  async function save(data, id = me && me.id, g = gen) { // id、g：開始送的那一刻是誰、第幾代
+    if (g !== gen) return { stale: true }; // 之後登出過、或整份換成伺服器的了：舊的這份不送
+    if (!me || me.id !== id) throw new NetError(401, "need_login", "要先登入");
     const str = JSON.stringify(data);
     let out;
     try {
       out = await runTransaction(fs, async tx => {
-        const r = doc(fs, "saves", me.id);
+        const r = doc(fs, "saves", id);
         const cur = await tx.get(r);
+        if (g !== gen) return { stale: true }; // 交易重試也會再走到這裡
         const curRev = cur.exists() ? cur.data().rev : 0;
         if (curRev !== rev) return { conflict: true, rev: curRev };
         tx.set(r, { data: str, rev: curRev + 1, updatedAt: serverTimestamp() });
         return { conflict: false, rev: curRev + 1 };
       });
-    } catch (e) { throw toNetError(e); }
+    } catch (e) { if (g !== gen) return { stale: true }; throw toNetError(e); }
+    if (g !== gen || !me || me.id !== id) return out; // 已經登出了
     if (out.conflict) { emit("conflict", { rev: out.rev }); return out; }
     rev = out.rev;
     emit("saved", out);
@@ -200,14 +205,13 @@ export function createFirebaseNet(opts = {}) {
   }
   function flush() {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-    if (!pending) return chain.then(() => {}, () => {});
-    const data = pending;
+    if (!pending) { const busy = sending > 0; return chain.then(r => (busy ? r : undefined), () => {}); } // 正在送的那壹份：結果（撞到別的分頁）也要說
+    const data = pending, who = me && me.id, no = ++flushNo, g = gen;
     pending = null; sending++;
-    chain = chain.catch(() => {}).then(() => save(data)).then(r => { sending--; missed = false; return r; }, e => { sending--; missed = true;
-      if (e.status === 0 || e.status >= 500) {
-        if (!pending) pending = data;
-        if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; flush().catch(() => {}); }, 10000);
-      }
+    chain = chain.catch(() => {}).then(() => save(data, who, g)).then(r => { if (g !== gen) return r; sending--; missed = false; return r; }, e => { if (g !== gen) throw e; sending--; if (!me || me.id !== who) throw e; missed = true; // 換代了（dropPending 已經歸零）、已經登出了：不留著
+      if (!pending && no === flushNo) pending = data; // 後面已經排了新的，就不把舊的放回去（不然舊的蓋掉新的）
+      // 沒有權限這壹類不自己壹直送，下次有人要存的時候再送
+      if ((e.status === 0 || e.status >= 500) && !saveTimer) saveTimer = setTimeout(() => { saveTimer = null; flush().catch(() => {}); }, 10000);
       emit("saveError", e);
       throw e;
     });
@@ -215,7 +219,9 @@ export function createFirebaseNet(opts = {}) {
   }
   // 丟掉還沒送出去的存檔：伺服器改了我的存檔（例如一起融合），等一下要整份換成伺服器的。
   // 不丟的話，手上那份舊的會在幾秒後照新的 rev 送出去，把伺服器剛寫好的蓋掉。
+  // 登出、登入過期也走這裡。代數加一：正在送的、排著的舊存檔都作廢（它們送之前、寫之前會看代數），新的不用排在卡住的那次後面
   function dropPending() {
+    gen++; chain = Promise.resolve(); sending = 0;
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     pending = null; missed = false;
   }
@@ -340,6 +346,7 @@ export function createFirebaseNet(opts = {}) {
     save,
     saveSoon,
     flush,
+    saved: ms => waitSave(flush, () => missed, ms), // 先存檔，最多等幾秒：true 存好了、false 沒等到（save_wait.js）
     dropPending,
     connect,
     disconnect,
