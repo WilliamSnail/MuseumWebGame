@@ -108,6 +108,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-fxa-` | `bank_fxa.css` | 外資帳戶（`bank_fxa.js`、`bank_usd.js`，決定 0177）：`bank-fxa-total`（總額和上限條）、`bank-fxa-cur`（幣卡）、`bank-fxa-side`（現貨的付出／換成）、`bank-fxa-pay`（美股付法）、`bank-fxa-hint`（外匯頁最上面指到外資帳戶的那一行，樣子用 `bank-fxm-mini`，12-08） |
 | `gal-` | `gallery.css` | 拍賣那一塊（`ui_art.js` 的 `auctionPane`）：`gal-lot`、`gal-easel`、`gal-sell`、`gal-last`。畫廊畫面的根是 `.gal`、`.gal-body`（`gallery_wall.css`） |
 | `gw-` | `gallery_wall.css` | 畫廊的牆（12-23，`rooms/gallery/gallery_ui.js`）：標題、掛畫 `gw-hang`、價錢牌 `gw-price`、收藏的操作列 `gw-bar`、經過誰 `gw-from`、以前是你的 `gw-past`、拍賣 `gw-auc` |
+| `gp-` | `gallery_plate.css` | 特展那面牆的牌子（12-25）：銅牌 `gp-name`、小字 `gp-line`、價錢吊牌 `gp-tag`（鈕 `gp-b`）、看過的畫角落的眼睛 `gp-eye`。畫框本身就是看畫的鈕。改高度要一起改 `--cap`，而且要寫死數字（`gallery_hang.js` 讀不懂 `calc()`） |
 | `gc-` | `gallery_bid.css` | 公開喊價的一場（12-24，`rooms/gallery/auction_lot.js`）：現在最高 `gc-now`、原價 `gc-first`、倒數 `gc-left`、快速加價 `gc-more`、誰喊過 `gc-cries` |
 | `gk-` | `gallery_book.css` | 館藏名冊（12-24，`rooms/gallery/gallery_book.js`）：一列一幅 `gk-row`、分類和人 `gk-tile`、照週收合 `gk-week`、經過誰的小卡 `gk-card`、以前是你的畫 `gk-past` |
 | `gb-` | `gallery_wall.css` | 畫廊的展覽看板（12-23）：海報 `gb-show`、這週的直幅 `gb-d`、三張卡 `gb-c` |
