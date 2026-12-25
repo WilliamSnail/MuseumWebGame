@@ -229,7 +229,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else {
         Object.keys(c).forEach(k => { if (!["role", "from", "lines", "reply", "hear"].includes(k)) E(lw, `不認得「${k}」（只能 role、from、lines、reply、hear）`); });
         if (c.role !== undefined && !["carry", "lead", "calm"].includes(c.role)) E(lw + ".role", "要是 carry（搬運）、lead（帶路）、calm（壯膽）其中壹個，或不寫");
-        if (c.from !== undefined && !/^d{4}-d{2}-d{2}$/.test(String(c.from))) E(lw + ".from", "要是 YYYY-MM-DD");
+        if (c.from !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(c.from))) E(lw + ".from", "要是 YYYY-MM-DD");
         // 旅客回你短句的話（決定 0254）：鍵跟 BD_TEXT.hear 一樣
         if (c.hear !== undefined) Object.entries(isObj(c.hear) ? c.hear : { x: 0 }).forEach(([k, a]) => { if (!["guard", "push", "nopush", "hold", "pick", "help", "up", "wait", "stuck", "end", "go", "here", "walk", "see", "odd", "lost", "praise", "laugh", "fear"].includes(k) || !Array.isArray(a) || !a.length || a.length > 4 || a.some(s => typeof s !== "string" || !s.trim() || [...s].length > 30)) E(`${lw}.hear.${k}`, "要是認得的鍵，1～4 句、每句 30 字內"); });
         // 地下的接話（決定 0247）：聽到 who 的某句裡有 hear，就可能接 say 裡的一句
