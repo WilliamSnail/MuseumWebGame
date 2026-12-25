@@ -167,7 +167,8 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
-        Object.keys(c).forEach(k => { if (!["style", "holdem", "lines", "about", "reply", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 style、holdem、lines、about、reply、ownLine）`); });
+        Object.keys(c).forEach(k => { if (!["play", "style", "holdem", "lines", "about", "reply", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 play、style、holdem、lines、about、reply、ownLine）`); });
+        if (c.play !== undefined && !G.NUM.casino.npcCas.play[c.play]) E(cw, "play 要是 NUM.casino.npcCas.play 有的名字（自己的打法，決定 0259）");
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
         if (c.holdem !== undefined && !["careful", "basic", "bold", "wild"].includes(c.holdem)) E(cw + ".holdem", "德州打法要是 careful、basic、bold、wild 其中壹個");
         if (!isObj(c.lines)) E(cw + ".lines", "要是物件");

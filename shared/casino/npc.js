@@ -215,11 +215,11 @@ export function npcCasCool(house, day, uid, id, nowMs) {
 export const npcCasCoolLeft = (house, day, uid, id, nowMs) => NUM.casino.npcCas.sure.includes(id) ? 0 : Math.max(0, ncN(ncBox(house.npcCas) && ncBox(house.npcCas.cool) ? house.npcCas.cool[uid + "|" + id] : 0) - nowMs);
 
 // 這壹局的注（0 ＝ 下不了：錢不夠、莊家不健康）。跟玩家壹樣受莊家的最大注、當天賠付上限限制
-export function npcCasBet(n, house, day) {
+export function npcCasBet(n, house, day, mult = 1) { // mult：賭氣、本來就下得小的倍數（決定 0259）；上限照舊
   const C = NUM.casino.npcCas, R = npcCasRoom(house, day, n);
   if (!R.ok) return 0;
   const per = ncN(n.budget.perDay), left = casPayLeft(house, day);
-  let bet = Math.floor(per * (C.bet[npcCasStyle(n)] || C.bet.basic) / 100 * (0.7 + 0.6 * RNG()));
+  let bet = Math.floor(per * (C.bet[npcCasStyle(n)] || C.bet.basic) / 100 * (0.7 + 0.6 * RNG()) * mult);
   bet = Math.min(bet, C.betMax, casBetMax(house), R.have, left === Infinity ? Infinity : Math.floor(left / NUM.casino.risk.betMult));
   return bet >= NUM.casino.minBet ? bet : 0;
 }
@@ -261,9 +261,10 @@ export function npcCasLeaveWhy(house, day, n, until, nowMs) {
 }
 
 // 要不要再拿壹張牌。cards：他的牌；up：莊家明牌的點數（casPoint）
-export function npcCasHit(style, cards, up) {
+export function npcCasHit(style, cards, up, P = null, seen = null, rnd = RNG) {
   const h = casHand(cards), t = h.total;
   if (h.bust || h.charlie || t >= 21) return false;
+  if (P && P.bj) return npcCasHitOwn(P.bj, h, npcCasHit(P.bj.base || "basic", cards, up), seen || {}, rnd);
   if (style === "careful") return t <= 11 || (t <= 13 && up >= 7); // 保守：早早停牌，莊家爆了才贏
   if (style === "bold") return t <= 16 || (h.soft && t <= 17); // 大膽：不到 17 就要
   if (style === "wild") return t <= 14 ? RNG() > 0.12 : t <= 17 ? RNG() < 0.3 + (up >= 7 ? 0.2 : 0) : t === 18 && h.soft ? RNG() < 0.4 : false; // 亂來：偶爾亂要、亂停
@@ -271,4 +272,19 @@ export function npcCasHit(style, cards, up) {
   if (h.soft) return t <= 17 || (t === 18 && up >= 9);
   return t <= 11 || (t >= 12 && t <= 16 && up >= 7) || (t === 12 && up <= 3);
 }
+// 有自己打法的（決定 0259）：拿 base（不寫 basic）當底，再照資料打偏
+//   wrongStand：本來要要牌（12～16）反而停的機率；extraHit：本來要停（12～15）卻再要壹張的機率；hit17：硬 17 還要的機率；standFrom／standP：硬牌到這個點數多半就停；follow：{ 打法名: 那個人這局要過牌，自己也跟著要的機率 }
+function npcCasHitOwn(B, h, want, seen, rnd) {
+  const t = h.total;
+  if (t <= 11) return true;
+  let hit = want;
+  if (!h.soft && B.standFrom && t >= B.standFrom && rnd() < B.standP) hit = false;
+  if (!h.soft && hit && t <= 16 && rnd() < (B.wrongStand || 0)) hit = false;
+  else if (!h.soft && !hit && t <= 15 && rnd() < (B.extraHit || 0)) hit = true;
+  if (!h.soft && t === 17 && rnd() < (B.hit17 || 0)) hit = true;
+  if (!hit && t <= 16) for (const [k, p] of Object.entries(B.follow || {})) if (seen[k] && seen[k].hit && rnd() < p) return true;
+  return hit;
+}
+// 旅客的打法資料（casino.play 指到 NUM.casino.npcCas.play；沒寫回 null，照舊）
+export const npcCasPlayKey = n => (n && ncBox(n.casino) && NUM.casino.npcCas.play[n.casino.play] ? n.casino.play : "");
 export const npcCasUp = dealer => (Array.isArray(dealer) && dealer.length > 1 ? casPoint(dealer[1]) : 0);

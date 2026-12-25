@@ -77,6 +77,7 @@
     "傑哥說他家很大。我猜不大。……我應該又錯了。"
   ],
   "casino": {
+    "play": "bin",
     "style": "wild",
     "holdem": "careful",
     "lines": {

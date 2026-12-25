@@ -77,6 +77,7 @@
     "牌子寫不能吃東西。我幫它補充：麵包不算。"
   ],
   "casino": {
+    "play": "jie",
     "style": "bold",
     "lines": {
       "accept": [
