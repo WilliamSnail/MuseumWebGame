@@ -192,6 +192,7 @@ const STEPS = [
   ["帽子要素材、壹頂壹頂記：造、修、做新的會磨、融合、送禮、委託、舊存檔；帽子總數不會憑空變多（決定 0231）", ["test/social/hatcraft.test.cjs"]],
   ["哪裡給帽布、帽扣：簽到、每日和每週任務、地下走贏、好的寶箱；壹天最多幾個（決定 0231）", ["test/social/hat_mats.test.cjs"]],
   ["替佩佩換帽子：名字跟著走、撞到同壹個樣子先挑名字、展台跟著改；圖鑑記做過哪幾格（決定 0231）", ["test/social/hatswap.test.cjs"]],
+  ["現在聊不聊得到他（地圖的「可以聊聊」、卡上的「聊聊」）", ["test/web/giver_chat.test.cjs"]],
   ["交代人互動（閒聊、來訪、臨時拜託、送禮、交談紀錄、Lv3 稱號，決定 0151）", ["test/social/giver.test.cjs"]],
   ["館友證的廳徽章（九枚都有字、從現有紀錄算、大廳和公佈欄另外記、賭場看伺服器、自由模式不顯示、壞資料，12-10）", ["test/social/room_badges.test.cjs"]],
   ["交代人資料打包（shared/npc/givers.js 跟上 content/givers）", ["test/tools/givers_pack.test.cjs"]],
