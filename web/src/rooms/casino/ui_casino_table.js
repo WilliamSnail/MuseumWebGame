@@ -15,7 +15,7 @@ import { nowMs } from "../../../../shared/core/logic.js";
 import { PARTY, cleanSay, fixParty, partyMembers } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, ask, closeOnOutside, miniLayer, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
-import { npcName } from "../../panels/ui_npc_card.js";
+import { npcName, npcWhoName } from "../../panels/ui_npc_card.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
 import { casinoState, handEl } from "./ui_casino.js";
@@ -23,6 +23,7 @@ import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_ca
 import { bankPane, emptySeat, hashOf, npcFace, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
+import { small as tiny } from "./holdem_hints.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
@@ -251,7 +252,7 @@ function seatCard(x, v, spot) {
   const cards = st ? x.cards.filter((c, i) => st.order.slice(0, st.deal).some(o => o[0] === "s" && o[1] === x.uid && o[2] === i)) : x.cards;
   const state = out ? h("span", null, h("span", { class: "seats-long" }, outWord(x), "　"), outMoney(x)) : x.gone ? "離桌了，當停牌" : x.st === "idle" ? (v.phase === "bet" ? "還沒下注" : "旁觀") : x.st === "bet" ? "下好注了" : x.st === "play" ? (v.turn === x.uid ? "要牌中……" : "等輪到") : x.st === "done" ? "爆了" : x.timedOut ? "時間到，停牌" : "停牌";
   const name = x.npc && String(x.uid).startsWith("n~") ? npcName(String(x.uid).slice(2), x.nick) : x.you ? "你" : x.nick;
-  const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet);
+  const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet, "", window.innerWidth <= 760 ? tiny : casNum);
   return seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
     cards: cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: cards.length, score: pointsOf(st || !x.cards.length ? null : x.total, x.you),
     state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
@@ -442,7 +443,7 @@ export async function openNpcInvite(pidGiven) {
       said ? h("div", { class: "cas-ni cas-ni-say" + (said.ok ? " ok" : "") }, h("b", null, said.reason ? "沒邀成" : said.name + (said.ok ? "答應了" : "拒絕了")), h("p", { class: "cas-bub npc" }, said.reason ? said.line : `${said.name}：${said.line}`)) : null,
       who === null ? h("p", { class: "cas-ni cas-ni-empty" }, "問問看誰在館裡……")
         : roomNow() <= 0 ? h("p", { class: "cas-ni cas-ni-empty" }, mineNow() >= cap ? `你已經帶了 ${mineNow()} 位旅客，最多 ${cap} 位。有人離開再邀。` : "這桌坐滿了。")
-        : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, h("span", null, npcName(x.id, x.name)), btn(busy === x.id ? "邀請中……" : "邀他去賭場", () => invite(x), "small primary", { disabled: busy ? true : null }))))
+        : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, npcWhoName(x), btn(busy === x.id ? "邀請中……" : "邀他去賭場", () => invite(x), "small primary", { disabled: busy ? true : null }))))
         : h("p", { class: "cas-ni cas-ni-empty" }, failed || "現在沒有人邀得動：旅客在館裡的時間有限，今天答應過 3 次或額度用完的也不會來。晚點再看看。"),
       h("div", { class: "cas-ni cas-ni-acts" }, mineNow() > 0 ? btn("去牌桌", () => { m.close(); openTable(pid); }, "primary") : null, btn("關起來", () => m.close(), "ghost")));
   };

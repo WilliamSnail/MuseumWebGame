@@ -6,10 +6,12 @@ let pass = 0, fail = 0;
 const T = (name, fn) => { const G = load({ __realMoney: true }); try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } finally { G.setRng(null); } };
 const DAY = "2026-11-21";
 const lcg = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+// 旅客檔（跟伺服器用的壹樣）：瀏覽器的 NPC_ROSTER 不帶 stay，照次數來的人會被當成平常的旅客，別人的行程就變了
+const NPCDIR = require("path").join(__dirname, "..", "..", "content", "npc"), LIST = require("fs").readdirSync(NPCDIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(require("fs").readFileSync(require("path").join(NPCDIR, f), "utf8"))).filter(x => x.kind !== "trace");
 const wallet = (G, chips) => { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = chips; return w; };
 // 桌子（微型桌，大盲 1,000）＋壹位真人 H（買 100 個大盲）＋壹位旅客 c-math 的資料（每天預算 300 萬，所以每天最多輸 24 萬、贏 45 萬）
 function setup(G, { rng = 3, perDay = 3000000, hbb = 100, secret = "s" } = {}) {
-  const house = G.casHouseFix(G.casHouseNew(), DAY).house, list = G.NPC_ROSTER.filter(x => x.kind !== "trace").map(n => Object.assign({}, n, { budget: { perDay } }));
+  const house = G.casHouseFix(G.casHouseNew(), DAY).house, list = LIST.map(n => Object.assign({}, n, { budget: { perDay } }));
   const ctx = { wallets: { H: wallet(G, 1e9) }, house, day: DAY, hlog: [], secret, npcList: list, counters: null, h0: 0 };
   const t = G.casHNew({ pid: "p1", lv: 0, now: 1000 }), bb = G.NUM.casino.holdem.levels[0][1];
   G.setRng(lcg(rng));
@@ -55,6 +57,20 @@ T("同一位旅客在同一桌只會有一個位子", G => {
   assert.strictEqual(r.ok, false); assert.strictEqual(r.reason, "他已經在這桌了"); assert.strictEqual(t.order.length, n); assert.strictEqual(ctx.house.world, world, "沒有多拿籌碼");
   assert.strictEqual(t.order.filter(u => u === "npc:c-math").length, 1);
   assert.ok(!G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "名單上沒有他");
+});
+T("旅客另外寫德州打法（casino.holdem）：座位和買入照德州的，21 點照原本的", G => {
+  const { t, ctx, now, bb } = setup(G);
+  ctx.npcList = ctx.npcList.map(n => (n.id === "c-math" ? { ...n, casino: { ...n.casino, style: "wild", holdem: "careful" } } : n));
+  const n = ctx.npcList.find(x => x.id === "c-math"); assert.strictEqual(G.npcCasStyle(n), "wild"); assert.strictEqual(G.npcCasHoldemStyle(n), "careful");
+  const { seat } = invite(G, t, ctx, now); assert.strictEqual(seat.npc.style, "careful");
+  assert.ok(seat.stack + seat.put <= G.NUM.casino.holdem.npcBuyBB.careful * bb, "買入照 careful：" + seat.stack);
+});
+T("今天的額度坐不起這桌的不列在名單上；沒給桌子照列", G => {
+  const { t, ctx, now } = setup(G), bb = G.NUM.casino.holdem.levels[0][1];
+  assert.ok(G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "本來邀得到");
+  G.NUM.casino.npcCas.dayCap = 2 * bb - 1;
+  assert.ok(!G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "額度不到 2 個大盲就不列");
+  assert.ok(G.casHNpcWho(ctx, now, "B").some(x => x.id === "c-math"), "沒給桌子（不知道多大）照列");
 });
 T("別桌佔滿全館額度：這桌照樣邀得到、旅客照打、不會走", G => {
   const { t, ctx, now } = setup(G), C = G.NUM.casino.npcCas;

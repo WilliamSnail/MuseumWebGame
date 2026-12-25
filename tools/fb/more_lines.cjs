@@ -19,6 +19,25 @@ function chunk(v, n = 8) {
 
 const quietLines = h => { const a = box(box(h).act); return [`外匯沒有新報價、照最後匯率成交的（累計）：${fmt(a.fxaQuietN)} 筆，共 ${fmt(a.fxaQuiet)} 籌碼（fxaQuiet）`]; };
 
+// 館友的畫每場壹行：稀有度、收的日期、結果；開著的多印底價是上架時現價的幾成、旅客和館友各喊幾口。不印畫名、畫的編號、誰
+const AUC_TIER = ["尋常", "少見", "珍藏", "孤品"]; // 跟 NUM.art.tiers 同順序
+const twDay = ms => new Date(ms + 8 * 3600000).toISOString().slice(0, 10);
+function playerLotLines(open, done) {
+  const tier = a => AUC_TIER[nz(a.tier)] || "?", out = [];
+  for (const a of done.filter(x => x.kind === "player")) out.push(`    收過：${twDay(nz(a.closedAt))}　${tier(a)}　${a.price == null ? "沒賣掉" : a.buyer ? "旅客買走" : "館友買走"}`);
+  for (const a of open.filter(x => x.kind === "player")) {
+    const cry = arr(a.hist).map(box), npc = cry.filter(x => x.npc).length, pct = nz(a.ref) ? Math.round(nz(a.reserve) / nz(a.ref) * 100) + "%" : "不知道";
+    out.push(`    開著：${a.opens || "?"} 開、${twDay(nz(a.base || a.closeAt))} 收　${tier(a)}　${a.pub === true ? "公開" : "封閉"}　底價是上架時現價的 ${pct}　旅客喊 ${npc} 口、館友喊 ${cry.length - npc} 口`);
+  }
+  return out.length ? ["  館友的畫逐場（收過的沒有記底價和喊過幾口；上架不到 12-24 的是舊的封閉場）：", ...out] : [];
+}
+// 名單調高過存款的旅客（budget.topup）：累計補了多少（w.top）跟名單上該補的一不一樣、寬裕程度的詞。
+// 不印錢包餘額：GitHub 的紀錄是公開的，旅客的錢玩家只看得到詞（決定 0096）
+function topupLines(h, npcs, band) {
+  const top = box(box(box(h).npcw).top), list = arr(npcs).filter(n => n && n.budget && nz(n.budget.topup) > 0);
+  if (!list.length) return ["調高存款的旅客：名單上沒有"];
+  return ["調高存款的旅客（累計補／名單上該補／寬裕程度）：" + list.map(n => { const got = nz(top[n.id]), want = nz(n.budget.topup); return `${n.name} ${fmt(got)}／${fmt(want)}${got === want ? "（一樣）" : "（不一樣）"}／${band(n.id) || "還沒有錢包"}`; }).join("；")];
+}
 function auctionLines(d, h, now = Date.now()) {
   const open = arr(box(d).open).map(box), done = arr(box(d).done).map(box), pub = open.filter(a => a.pub === true), KIND = { house: "館方", npc: "旅客", player: "館友" };
   const by = l => Object.entries(KIND).map(([k, t]) => [t, l.filter(a => a.kind === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join("、");
@@ -30,6 +49,7 @@ function auctionLines(d, h, now = Date.now()) {
     out.push(`  收過的（只留最近 ${done.length} 場，最舊的是 ${old} 天前；${by(done)}）：館友買到 ${sold.length - npc.length} 場、旅客買到 ${npc.length} 場、沒有人喊 ${done.length - sold.length} 場`);
     out.push("  看不出來的：收過的場有沒有館友喊過、後來輸給旅客；館方的畫那場是公開喊價還是以前的封閉場");
   } else out.push("  收過的：還沒有");
+  out.push(...playerLotLines(open, done));
   out.push(`  拍出去的累計：${fmt(box(box(h).act).artAuction)} 幅（含以前的封閉場）`);
   return out;
 }
@@ -47,4 +67,4 @@ function econCardLines(h) {
   if (w.wk) out.push(`  這週（${w.wk} 起）：拚完 ${nz(w.n)} 次、撥款 ${fmt(w.paid)}、${Object.keys(box(w.p)).length} 人；前幾週 ${Object.entries(box(w.res)).map(([k, v]) => `${k} ${v}`).join("、") || "還沒有"}`);
   return out;
 }
-module.exports = { chunk, quietLines, auctionLines, econCardLines };
+module.exports = { chunk, quietLines, auctionLines, econCardLines, topupLines };
