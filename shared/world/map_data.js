@@ -67,5 +67,10 @@ export const MAP_PEOPLE = [{"id":"v-auctioneer","at":"m-hall","line":"他在擦�
 {"id":"c-math","at":"m-school","line":"粉筆剩指甲大，他還在用。"},
 {"id":"c-kinder","at":"m-school","line":"她把三枝筆排好，等壹下要檢查佩佩。"},
 {"id":"v-kid","at":"m-school","line":"她趴在桌上縫東西，線打了好幾個結。"},
-{"id":"c-crier","at":"m-school","line":"他在看說明書，看到壹半哭了。"}];
+{"id":"c-crier","at":"m-school","line":"他在看說明書，看到壹半哭了。"},
+{"id":"v-orange","at":"m-nightmarket","line":"她在比兩攤的橘子，兩攤都沒有買。"},
+{"id":"v-parking","at":"m-busstop","line":"他在量公車站牌旁邊能不能停車。不能。"},
+{"id":"v-bao","at":"m-cafe","line":"他點了三杯，喝了壹口，在問能不能換。"},
+{"id":"v-gugu","at":"m-port","line":"她在碼頭對帳，鞋跟踩著壹張不讓風吹走。"},
+{"id":"v-luck","at":"m-alley","line":"他坐在路邊吃便宜便當，裡面有兩隻龍蝦。"}];
 export const MAP_HIDE = ["c-first"];
