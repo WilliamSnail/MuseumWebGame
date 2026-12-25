@@ -68,7 +68,7 @@
 | **瀏覽器 console 的 `window.__qa`**（只有開發版）：進房間、換帳號、叫伺服器、撥前端日期 | `await __qa.enter("銀行")`；`__qa.as("聊乙")`；`await __qa.casino({act:"giver",op:"info"})`；`__qa.date(1)`（`web/src/core/qa_hooks.js`） |
 | **德州／牌桌守恆快照**：錢包＋桌上（扣旅客）＋莊家＋已知世界＋預算＋館＋政府，每手對 `--base` 看差是不是 0 | `npm run qa:holdem -- --set 7 --pid <牌桌號碼> --base <第壹次的 total>` |
 | **兩個帳號在網頁上打完一輪德州**，每一步照一張圖（要真的顯示卡，在自己的電腦跑） | `npm run qa:holdem-web -- --set 8 --url http://localhost:5520 --size 1366x650 --out 資料夾` |
-| **德州離桌馬上再開**，桌子會不會是假的（網頁：上一列加 `--reopen`；只測伺服器用這支） | `node tools/dev/qa/qa_holdem_reopen.cjs --set 8` |
+| **德州離桌馬上再開**，桌子會不會是假的（網頁：上一列加 `--reopen`；只測伺服器用這支） | `node tools/dev/qa/qa_holdem_reopen.cjs --set 8`；同一個動作送兩次會不會做兩次：加 `--twice` |
 | **跟單實測**（決定 0169）：假造今天的美股盤中價、叫一次每分鐘的跟單排程 `copyRun`、看帶單和跟單帳戶、查帳（`casBookGap`）。模擬器沒有行情也不跑排程 | `npm run qa:copy -- --set 6 market redclaw=1.2`；`run --full`；`show 帶單甲 跟單乙`；`book --save`／`book` |
 | **外匯實測**（決定 0171）：假造匯率歷史、推進下一分鐘的新價（或這分鐘抓不到）、真的去 CNBC 抓一次、看錢包裡的排隊單／掛單／部位。模擬器不跑抓價排程 | `npm run qa:fx -- --set 6 seed`；`tick USDTWD=32.6`（`--n 3`、`--gap`）；`real`；`show 甲 乙` |
 | **一整串模擬器實測寫成情境檔**：同一個行程裡叫賭場／跟單、備帳號、推匯率和美股行情、跑跟單排程、查帳（比每步一次 `npm run` 快很多）。有假時鐘 `q.clock("2026-12-07 10:00")`，換日、週末、跳空不用等；台股美股假行情 `q.market`、留倉掃描 `q.holdRun()` | `npm run qa:run -- --set 6 .claude/scratch/情境.cjs`（寫法看 `tools/dev/qa/qa_run.cjs` 開頭） |
@@ -221,6 +221,7 @@
 | `npm run story:board` | `node tools/content/story/story_board.cjs`（線的總表：一條線一行，玩家最後看到哪一句、下一次、收線週；`--strict` 在收線週各處對不上時擋，npm test 用；寫週劇本前先跑，12-11） |
 | `npm run story:whole` | `node tools/content/story/whole_read.cjs`（整體審查：把整條劇情從頭印成一份給三位讀者；`-- --record 一般玩家= 克蘇魯和哲理= 故事結構=` 記分數；滿 4 週沒跑，新的一週不能記試讀） |
 | `npm run story:web [-- --week 週]` | 每樣東西被哪幾本書講過、每本書接到哪幾本舊書、哪些書跟別本沒關係（寫書以前先看，12-18） |
+| `npm run npc:web [-- --who 名字]` | 旅客誰認識誰：互相提到幾次、上次動、下一段、多久沒動；`--who` 列出所有提到他的句子（`tools/content/story/npc_web.cjs`，12-25） |
 | `npm run story:flavor` | `node tools/content/story/flavor.cjs`（佩佩克蘇魯的原味量測：每週提到佩佩、迷因的東西、規則字、括號句、句長，跟第 1、2 代比；`--week`、`--asides`、`--text 草稿`；只印警告，12-11） |
 | `npm run story:week` | `node tools/content/story/week_plan.cjs --week 2026-W52`（本週計畫：故事、城裡、週三館藏，從帳本印；day:plan 和 ledger -- today 也會印，12-11） |
 | `npm run day:pr` | `node tools/content/day/day_pr.cjs` |
