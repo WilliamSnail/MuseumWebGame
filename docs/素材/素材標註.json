@@ -2,6 +2,7 @@
   "說明": "素材索引的標註規則（tools/assets/gen_index.cjs 讀）。每條：match＝檔路徑的正規表示式（第一條對到的算）；cat＝用途分類（框和邊條、底和材質、按鈕和標籤、圖示和印章、人物頭像、品項和道具插畫、房間和場景插畫、怪物和特效、地圖零件、其他）；what＝是什麼；use＝還可以用在哪；from＝從哪張原圖切的（原圖已移出 repo，git 版本 41f45c13 以前都找得到：git show 41f45c13:assets/…）。新增素材：照同樣的格式加一條，跑 node tools/assets/gen_index.cjs。",
   "rules": [
     {"match":"public/lookup/","cat":"房間和場景插畫","what":"全畫面的底圖","use":"指定的那個畫面專用，別的地方不要拿來用","from":"12-18 做的"},
+    { "match": "public/gallery/bg\\.", "cat": "房間和場景插畫", "what": "畫廊的背景：深褐暗花壁紙、一條木頭掛畫線和三盞黃銅畫燈、下面是木頭牆裙，左右兩邊酒紅布幕", "use": "畫廊整間的背景", "from": "翊文 12-25 生的圖（指令在介面重塑素材清單.md 的 B-7）" },
     {"match":"public/gallery/frame-(dark|wood|plain)\\.","cat":"框和邊條","what":"畫廊的畫框，三種顏色：dark 黑、wood 木頭、plain 銀白，九宮格，形狀跟 ui2-frame 一樣","use":"今日特展和收藏的畫（gallery_wall.css 的 .fr-dark、.fr-wood、.fr-plain）；金色那個還是 ui_skin/ui2-frame","from":"ui_skin/ui2-frame.webp 換顏色（12-23，程式調的）"},
     { "match": "public/cellar_board/litter-4\\.", "cat": "底和材質", "what": "地下 B4 地上泡過水的紙，去背，2×2 格四種：單張、兩張疊、撕角、摺過", "use": "散在 B4 棋盤的地上（board_view.js 的 litter）", "from": "tools/assets/cellar_papers.py 畫的（12-22）" },
     { "match": "public/cellar_board/place\\.", "cat": "圖示和印章", "what": "小銅章，一張 4 格，每格 96：1 太陽 今天 2 日曆 這週 3 箭靶 試煉 4 腳印 直接探索", "use": "地下入口「去哪裡」的卡；也可以當今天、這週的記號", "from": "tools/assets/got_medals.cjs 畫的（12-22）" },
