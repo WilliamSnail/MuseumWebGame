@@ -89,10 +89,11 @@ export function artPriceTag(id, tier) {
     const onSale = !!(auc && auc.open.some(l => l.work === id)); // 主人拿出來拍的也給「去看拍賣」
     if (tier) {
       tier.textContent = it.tierName;
+      const what = (box.closest(".gw-p") || box).querySelector(".ex-title"), of = what ? `《${what.textContent}》` : ""; // 讀螢幕要聽得出是哪壹幅
       const hang = (cls, left, word, run, off, label) => btn([h("i", { class: "gp-str", "aria-hidden": "true" }), h("span", { class: "gp-m" }, left), h("em", { class: "gp-do" }, word)], run, "gp-b " + cls, { disabled: busy || off ? true : null, "aria-label": label });
-      const money = (cls, word, n, run, off) => hang(cls, [h("i", { "aria-hidden": "true" }), h("b", null, casNum(n))], why || word, run, off, `${word}，${casNum(n)} 籌碼${why ? "，" + why : ""}`);
+      const money = (cls, word, n, run, off) => hang(cls, [h("i", { "aria-hidden": "true" }), h("b", null, casNum(n))], why || word, run, off, `${word}${of}，${it.tierName}，${casNum(n)} 籌碼${why ? "，" + why : ""}`);
       box.replaceChildren(it.sold && !onSale ? h("div", { class: "gp-b" }, h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, it.sold))
-        : (it.auction || onSale) && !it.owned ? hang("gp-go", h("b", null, "拍賣品"), "去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), false, "拍賣品，去看拍賣")
+        : (it.auction || onSale) && !it.owned ? hang("gp-go", h("b", null, "拍賣品"), "去看拍賣", () => go("gallery", { tab: "auction" }, { action: false }), false, `拍賣品${of}，去看拍賣`)
         : it.owned ? money("gp-sell", "賣回", it.sellPrice, () => trade("sell", id), locked) : money("", "買下", it.price, () => trade("buy", id), !it.canBuy));
       return;
     }

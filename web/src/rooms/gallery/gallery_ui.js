@@ -23,12 +23,15 @@ const leftWork = (S, show) => show.works.filter(w => !S.works[w.id]).length;
 const works = (W, n) => { const d = W && dayOf(W, n); return d && d.show ? { title: d.show.title, intro: d.show.intro, works: W.works.filter(w => w.day === n) } : null; };
 
 // ---------- 牆上的壹件 ----------
-const cover = '<div class="ex-cover" aria-hidden="true"><span>點壹下看</span></div>';
-function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick, tier }) { // tier：特展的畫才有，牌子用銅牌掛在框上（gallery_plate.css）。pic：看畫時從這壹件放大（core/ui_swap.js）
-  const frame = h("div", { class: "frame " + cls + (unseen ? " covered" : ""), html: html + (unseen ? cover : "") });
-  const cap = tier ? h("div", { class: "gp-cap" }, h("span", { class: "gp-name" }, title, tier), h("span", { class: "gp-line" }, ...meta.filter(Boolean))) : h("div", { class: "ex-cap" }, title, ...meta.filter(Boolean));
+// 沒看過的蓋著布，布上那塊小牌寫「按了會怎樣」。特展的靈感、理智也寫在布上（12-25 翊文拿掉看畫鈕：按畫框本身就看畫）
+const cover = lines => h("div", { class: "ex-cover", "aria-hidden": "true" }, h("span", null, lines));
+// tier：特展的畫才有，牌子用銅牌掛在框上（gallery_plate.css）。pic：看畫時從這壹件放大（core/ui_swap.js）
+function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick, tier }) {
+  const frame = h("div", { class: "frame " + cls + (unseen ? " covered" : ""), html }), rows = meta.filter(Boolean);
+  if (unseen) frame.append(cover([h("b", null, /art-(statue|hidden|russia8)/.test(cls) ? "點壹下看" : "按畫來看"), ...(tier ? rows : [])]));
+  if (tier && !unseen) frame.append(h("span", { class: "gp-eye", "aria-hidden": "true" }, ...rows, icon("eye"))); // 看過的畫沒有布，角落的眼睛說明還能再看；會怕的畫每次看都擲理智，字留著
+  const cap = tier ? h("div", { class: "gp-cap" }, h("span", { class: "gp-name" }, title, tier)) : h("div", { class: "ex-cap" }, title, ...rows);
   const el = h("button", { type: "button", class: "exhibit" + (locked ? " locked" : ""), "data-pic": pic, "aria-label": label }, frame, cap);
-  if (tier && !unseen) frame.append(h("i", { class: "gp-eye", "aria-hidden": "true" }, icon("eye"))); // 看過的畫沒有布，右上角的眼睛說明「按畫框就看畫」
   el.addEventListener("click", onClick);
   return el;
 }
@@ -37,10 +40,10 @@ const worst = san => { const m = /^(\d+)D(\d+)$/i.exec(String(san).split("/").po
 const sanLine = san => san ? h("span", { class: "ex-san", title: `看的時候擲 1～100，擲出 ≤ 你的理智就算成功：${sanWords(san)}` }, `理智最多 −${worst(san)}`) : null;
 const inspLine = ex => { const gi = galleryInsp(ex), n = reviewsLeft(P, ex); return !P.seen[ex.id] ? h("span", { class: "ex-insp" }, `第壹次 +${gi.first} 靈感`) : h("span", { class: "ex-insp" + (n ? "" : " out") }, n ? [`+${gi.review} 靈感`, h("u", null, `・剩 ${n} 次`)] : "今天拿完了"); };
 const storyPiece = (W, w, today, tier) => {
-  const seen = !!storyStateOf(P).works[w.id];
-  return piece({ tier, pic: "w:" + w.id, cls: frameCls(w).replace(/^frame /, ""), html: workArt(w), unseen: !seen, title: ptNode(w.title, "ex-title"), label: w.title + (seen ? "" : "（還沒看過）"),
-    meta: [sanLine(w.san), seen ? h("span", { class: "ex-insp out" }, icon("check"), "看過了") : today ? h("span", { class: "ex-insp" }, `第壹次 +${NUM.story.showInsp[w.san ? 1 : 0]} 靈感`) : h("span", { class: "ex-insp out" }, "還沒看過")],
-    onClick: () => focusWork(W, w) });
+  const seen = !!storyStateOf(P).works[w.id], insp = today && !seen ? `第壹次 +${NUM.story.showInsp[w.san ? 1 : 0]} 靈感` : null, san = w.san;
+  return piece({ tier, pic: "w:" + w.id, cls: frameCls(w).replace(/^frame /, ""), html: workArt(w), unseen: !seen, title: ptNode(w.title, "ex-title"),
+    label: ["看畫：" + w.title, seen ? "看過了" : "還沒看過", insp, san ? `理智最多 −${worst(san)}` : null].filter(Boolean).join("，"),
+    meta: [insp ? h("span", { class: "ex-insp" }, insp) : null, sanLine(san)], onClick: () => focusWork(W, w) });
 };
 function exPiece(e, calmCure, ex = exhibitById(e.id) || e) {
   const open = exhibitOpen(P, ex), unseen = open && !P.seen[ex.id], spec = open ? sanSpecFor(P, ex) : null, n = open ? viewsToday(P, ex) : 0;
