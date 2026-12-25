@@ -7,7 +7,7 @@ const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log(
 const grid = k => Array.from({ length: 8 }, (_, y) => [...Array(7)].map((_, x) => ((x * 3 + y * 5 + k) % 7 < 2 ? "#" : ".")).join(""));
 const item = (n, over = {}) => {
   const id = "st-000" + n, scene = Object.assign({ id, map: grid(n), machine: { kind: "shelf", at: [[1, 1]] }, put: [{ id: "boss", foe: "f" + n }] }, over.scene);
-  return Object.assign({ id, file: id, kind: "shelf", shape: "s" + n, scene, tried: K.stamp(scene) }, over, { scene });
+  return Object.assign({ id, file: id, kind: "shelf", shape: "s" + n, words: "w" + n, scene, tried: K.stamp(scene) }, over, { scene });
 };
 const day = (date, x) => ({ date, scene: x.scene });
 
@@ -35,6 +35,9 @@ T("跟最近 14 天太像的不拿，隔得夠久可以", () => {
   assert.ok(K.dupe(near, "2027-03-05", days, stock).includes("只差 0 格"));
   assert.strictEqual(K.pick("2027-03-05", stock, days), null);
   assert.ok(K.pick("2027-03-20", stock, days));
+  assert.ok(K.dupe(item(4, { words: "w1" }), "2027-03-05", days, stock.concat(item(4, { words: "w1" }))).includes("同一組字"));
+  const mirror = item(5, { scene: { map: a.scene.map.map(r => [...r].reverse().join("")) } }); assert.ok(K.dupe(mirror, "2027-03-05", days, stock).includes("只差 0 格"), "左右翻過來的算同一張");
+  assert.ok(K.broken(item(1, { words: "" })).includes("words"));
 });
 T("day:check：改過、用過、庫存沒有都擋；劇情場景不管", () => {
   const stock = [item(1), item(2)], ok = { date: "2027-03-05", cellarScene: JSON.parse(JSON.stringify(stock[0].scene)) };
@@ -48,7 +51,7 @@ T("從資料夾讀庫存和已經寫好的日子；資料夾沒有就是空的",
   const root = tmpDir("stock-");
   assert.deepStrictEqual([K.loadStock(root), K.loadDays(root)], [[], []]);
   const put = (rel, v) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v)); };
-  const x = item(1); put("content/cellar/stock/st-0001.json", { id: x.id, kind: x.kind, shape: x.shape, scene: x.scene, tried: x.tried });
+  const x = item(1); put("content/cellar/stock/st-0001.json", { id: x.id, kind: x.kind, shape: x.shape, words: x.words, scene: x.scene, tried: x.tried });
   put("content/weeks/2027-W09/d1.json", { date: "2027-03-01", cellarScene: x.scene });
   assert.strictEqual(K.broken(K.loadStock(root)[0]), "");
   assert.strictEqual(K.loadDays(root)[0].date, "2027-03-01");

@@ -1,6 +1,6 @@
 // ================================================================
 //  機關房的庫存（決定 0248）：程式排好、試走過、審過的地下場景，沒有劇情場景的日子，day:new 拿一間放進那天。
-//  一張一檔 content/cellar/stock/<id>.json：{ id, kind 機關種類, shape 外形代號, scene 整份 cellarScene（id 同檔名）, tried 試走過的指紋 }。
+//  一張一檔 content/cellar/stock/<id>.json：{ id, kind 機關種類, shape 外形代號, words 哪一組字的代號, scene 整份 cellarScene（id 同檔名）, tried 試走過的指紋, nums 可以不寫：試走的過關率、回合（這裡不讀） }。
 //  用過哪天不另外記：掃 content/weeks/*/d?.json 的 cellarScene.id。庫存檔放進去以後不改。
 // ================================================================
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -29,7 +29,9 @@ function loadDays(root = ROOT) {
 const boss = sc => ((sc.put || []).find(p => p.foe && !p.extra) || {}).foe || "";
 const trio = x => (x && x.kind && x.shape ? [x.kind, x.shape, boss(x.scene)].join("／") : "");
 // 同樣大小的兩張地圖差幾格；大小不一樣當作差很多
-const apart = (a, b) => (!a || !b || a.length !== b.length || a[0].length !== b[0].length ? Infinity : a.reduce((n, row, y) => n + [...row].filter((c, x) => c !== b[y][x]).length, 0));
+const diff = (a, b) => (!a || !b || a.length !== b.length || a[0].length !== b[0].length ? Infinity : a.reduce((n, row, y) => n + [...row].filter((c, x) => c !== b[y][x]).length, 0));
+// 左右翻過來也要比：鏡像的房間玩起來是同一間（跟 map_make.mjs 的 unlike 同一個算法）
+const apart = (a, b) => Math.min(diff(a, b), diff(a, b && b.map(row => [...row].reverse().join(""))));
 const daysBetween = (a, b) => Math.abs(Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 86400000;
 // 這一間放在這一天會不會跟最近的重複；會就回一句原因
 function dupe(item, date, days, stock) {
@@ -38,6 +40,7 @@ function dupe(item, date, days, stock) {
     if (d.date === date || daysBetween(d.date, date) > NEAR) continue;
     const other = byId.get(d.scene.id);
     if (other && trio(other) === trio(item)) return `跟 ${d.date} 的外形、機關、牠都一樣`;
+    if (other && other.words === item.words) return `跟 ${d.date} 用同一組字`;
     const n = apart(item.scene.map, d.scene.map); if (n < APART) return `地圖跟 ${d.date} 只差 ${n} 格`;
   }
   return "";
@@ -47,6 +50,7 @@ function broken(item) {
   if (!item.scene || item.id !== item.file || item.scene.id !== item.id) return "id 要跟檔名、場景的 id 一樣";
   if (!KINDS.includes(item.kind) || (item.scene.machine || {}).kind !== item.kind) return `機關「${item.kind}」還沒上線，或跟場景寫的不一樣`;
   if (!Array.isArray(item.scene.map)) return "場景要自己帶地圖";
+  if (!item.shape || !item.words) return "要寫 shape、words（擋重複要用）";
   if (item.tried !== stamp(item.scene)) return "沒試走過，或試走以後改過（用 stock 指令重試）";
   return "";
 }
