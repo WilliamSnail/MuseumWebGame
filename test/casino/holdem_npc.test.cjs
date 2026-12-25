@@ -117,6 +117,11 @@ T("邀請的規矩：不在桌上的人、人不在館裡、桌子滿了、客�
   const g2 = setup(G, { rng: 5 }), a = invite(G, g2.t, g2.ctx, g2.now); assert.ok(!G.casHNpcInvite(g2.t, g2.ctx, "H", "c-math", g2.now).ok, "已經在這桌了"); assert.ok(a.seat);
   const g3 = setup(G, { rng: 6 }); G.NUM.casino.npcCas.tableMax = 0; assert.ok(!G.casHNpcInvite(g3.t, g3.ctx, "H", "c-math", g3.now).ok, "客人夠多了");
 });
+T("彬彬、阿偉、傑哥邀到賭場固定 95%，別的旅客照舊", G => {
+  const { ctx } = setup(G), of = id => G.npcCasChance(ctx.house, DAY, ctx.npcList.find(x => x.id === id), null, 0);
+  for (const id of ["v-bin", "v-wei", "v-jie"]) assert.strictEqual(of(id), 95, id);
+  assert.ok(of("c-math") < 95);
+});
 T("好感度讓邀請比較容易答應：npcCasChance 加 bonus（每級 +5%），總機率照舊夾在 5～95", G => {
   const { ctx } = setup(G), n = ctx.npcList.find(x => x.id === "c-math"), p0 = G.npcCasChance(ctx.house, DAY, n, null, 0), p15 = G.npcCasChance(ctx.house, DAY, n, null, 15);
   assert.ok(p15 > p0 && p15 <= 95 && p0 >= 5, p0 + " → " + p15); assert.ok(G.npcCasChance(ctx.house, DAY, n, null, 999) <= 95);
