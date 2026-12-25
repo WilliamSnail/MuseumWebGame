@@ -77,7 +77,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
   npcs.forEach((n, i) => {
     const id = isObj(n) && typeof n.id === "string" ? n.id : "", w = `content/npc/${isObj(n) && n.__file || "第 " + (i + 1) + " 筆"}`;
     if (!isObj(n)) { E(w, "要是物件"); return; }
-    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "food", "auction", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
+    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "chat", "chatPairs", "food", "auction", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
     if (n.bond != null) { // 旅客好感度的文字（11-22）：稱號、送禮喜好和反應；格式照交代人（content/givers）
       const b = n.bond, bw = w + ".bond", BAD = /[A-Za-z0-9]|贏|輸|賺|賠|籌碼|掏錢/, CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"], RAR = ["普通", "稀有", "超稀有", "傳說級稀有", "不可名狀"];
       if (!isObj(b)) E(bw, "要是物件");
@@ -152,6 +152,23 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     }
 
     // 展廳留言（可以不寫）：每天輪壹句，代替故事線的字。天天來的人壹定要寫，不然每天留同壹句
+    if (n.chat !== undefined) { // 聊聊（決定 0262）：七種話；table 是牌桌版，「｜」分兩個泡泡，每段 14 字以內
+      const MIN = { normal: 6, arrive: 1, leave: 1, annoyed: 1, lowSan: 1, close: 1, table: 3 };
+      if (trace || !isObj(n.chat)) E(w + ".chat", "要是物件，劇情角色不寫");
+      else {
+        Object.keys(n.chat).forEach(k => { if (!MIN[k]) E(w + ".chat", `不認得「${k}」`); });
+        Object.entries(MIN).forEach(([k, min]) => { const a = n.chat[k]; if (!Array.isArray(a) || a.length < min) E(`${w}.chat.${k}`, `要至少 ${min} 句`); else a.forEach((s, i) => { if (k === "table") String(s).split("｜").forEach(x => text(`${w}.chat.${k}[${i}]`, x, 14)); else text(`${w}.chat.${k}[${i}]`, s, 30); }); });
+      }
+    }
+    if (n.chatPairs !== undefined) { // 兩個人接話：{ 另一位的 id: [[他說, 對方說]] }
+      if (!n.chat || !isObj(n.chatPairs)) E(w + ".chatPairs", "要是物件，而且自己要有 chat");
+      else Object.entries(n.chatPairs).forEach(([o, talks]) => {
+        const p = npcs.find(x => isObj(x) && x.id === o);
+        if (o === n.id || !p || !p.chat) E(`${w}.chatPairs.${o}`, "對方要是另壹位有 chat 的旅客");
+        if (!Array.isArray(talks) || !talks.length || talks.some(t => !Array.isArray(t) || t.length !== 2)) E(`${w}.chatPairs.${o}`, "每段是兩句");
+        else talks.forEach((t, i) => t.forEach(s => text(`${w}.chatPairs.${o}[${i}]`, s, 30)));
+      });
+    }
     if (n.talk !== undefined) {
       if (trace) E(w + ".talk", "劇情角色不留言，不要寫 talk");
       else if (!Array.isArray(n.talk) || n.talk.length < 6 || n.talk.length > (n.id === "v-jie" ? 30 : n.id === "v-wei" ? 16 : 14) || new Set(n.talk).size !== n.talk.length) E(w + ".talk", "要是 6～14 句的陣列，不能重複");

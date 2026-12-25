@@ -19,7 +19,8 @@ import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_se
 import { keep, swapKids } from "./casino_keep.js";
 import { needChips, turnSpot } from "./holdem_hints.js";
 import { endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
-import { SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
+import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
+import { SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
 import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
@@ -138,6 +139,22 @@ function speak(st, prev, v, before) {
     setTimeout(() => { if (alive(st)) draw(); }, BUBBLE_MS + 100);
   }, at[i] - now));
 }
+// 聊聊（決定 0262）：同桌的旅客回我的那句（21 點那邊同壹套做法，ui_casino_table.js）
+CHAT_TABLES.push(id => {
+  const st = H;
+  if (!st || !st.view || !alive(st) || !st.view.seats.some(x => x.me)) return null;
+  const x = st.view.seats.find(s => (/^npc:([vc]-[a-z0-9-]+)/.exec(String(s.uid)) || [])[1] === id);
+  if (!x) return null;
+  const pid = st.pid;
+  return text => {
+    const at = sayTimes([0], Date.now(), st.sayAt || 0, [x.uid], st.sayBy || {})[0];
+    text.split("｜").forEach((part, i) => setTimeout(() => {
+      if (!alive(st) || st.pid !== pid) return;
+      st.bub[x.uid] = { text: part, until: Date.now() + BUBBLE_MS }; draw();
+      setTimeout(() => { if (alive(st)) draw(); }, BUBBLE_MS + 100);
+    }, at - Date.now() + i * SAY_MS.same));
+  };
+});
 function sounds(prev, v, me) {
   if (v.res && (!prev || !prev.res || prev.res.hand !== v.res.hand)) { const n = v.res.net && me ? v.res.net[me.uid] : 0; snd(n > 0 ? "coin" : n < 0 ? "error" : "flip"); return; }
   if (!prev || v.phase !== "play") return;
