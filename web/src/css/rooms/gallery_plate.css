@@ -49,7 +49,7 @@
   :is(.gw-show, .gw-day) { --cap: 92px; --least: 94px; } /* 38＋6＋48 */
   .gal :is(.gw-show, .gw-day) .ex-cover { padding-bottom: 16px; } .gal :is(.gw-show, .gw-day) .ex-cover > span { gap: 0; padding: 4px; border-radius: 4px; line-height: 1.2; } .gal :is(.gw-show, .gw-day) .ex-cover b { font-size: var(--type-small); } .gal :is(.gw-show, .gw-day) .ex-cover span span { font-size: var(--type-tiny); white-space: normal; text-wrap: balance; }
   .gw-price.gp-tag { margin-top: 6px; }
-  .gp-cap { margin-top: -14px; } .gp-name { width: 100%; min-width: 0; padding: 0 10px; border-image-width: 9px 12px; }
+  .gp-cap { margin-top: -14px; } .gp-name { width: 100%; min-width: 0; padding: 0 8px; border-image-width: 9px 12px; }
   .gal .gp-name .ex-title { font-size: var(--type-small); line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; } .gp-long { padding: 0 16px; } .gal .gp-long .ex-title { font-size: var(--type-tiny); line-height: 1.1; } /* 長的畫名：字小壹點，折兩行也碰不到金邊 */
   .gp-eye .ex-most { display: none; } /* 手機只寫「理智 −1」，不蓋住畫 */
 }
