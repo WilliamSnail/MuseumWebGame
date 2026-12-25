@@ -24,7 +24,7 @@ import { stage, webglOk } from "./gl_kit.js";
 import { makeBoardView } from "./board_view.js";
 import { openBag } from "./board_bag.js";
 import { hatBox, hatFace, openHats } from "./board_hat.js";
-import { napCap } from "./board_caps.js";
+import { napCap } from "./board_caps.js"; import { hpKeep, hpMini, hpTag } from "./board_hp.js";
 import { crateIcon, hatMark, hitIcon, itemIcon } from "./board_icons.js";
 import { crateMine } from "../../../../shared/cellar/pay.js";
 import { brokeSay, gotView, leftNote } from "./crate_got.js"; import { giftView } from "./crate_gift.js"; import { parcelOpen, parcelView } from "./crate_parcel.js";
@@ -100,6 +100,9 @@ export async function openCrateBoard(host, o) {
   // 逛的時候：東西和怪物旁邊寫名字，知道能點什麼
   let sign = null; const you0 = s.units.find(u => u.id === YOU), signAt = you0 && you0.x > s.map[0].length / 2 ? 1 : s.map[0].length - 2;
   const npcAt = (s.decor || []).find(d => d[0] === CRATE_NPC.art) || null, npc = npcAt ? crateNpc({ img: !!view.flat }) : null; if (npc) $.npcs.append(npc.el); // 底圖上擺著號碼機：點他說說話，不算動作
+  // 腳邊的體力：受傷的、選到的、等壹下會被打到的、剛變的才寫，沒事的不寫。名字、看懂了那張接在後面，不疊成兩張
+  const seen = hpKeep(() => { if (!dead && !busy) { draw(); labels(); } }), hpOf = u => seen.of(u.id, u.down ? 0 : u.hp, busy);
+  const hpLabels = out => { if (busy || s.over) return; bdUs(s).filter(u => !u.gone).forEach(u => { const v = hpOf(u); if (!(u.down || v.n < u.hpMax || v.from != null || (s.mode === "turn" && (u.id === sel || threat(u).hit)))) return; const o = out.find(q => q[1] === u.x && q[2] === u.y && /^(knew|nm)/.test(q[3])), tag = hpTag(u, v); if (o) { o[0] = [tag, h("span", { class: "crate-hp-t" }, o[0])]; o[3] += " hpl"; } else out.push([tag, u.x, u.y, "hpl", -0.06]); }); };
   function labels() {
     if (npc) { const r = $.stage.getBoundingClientRect(), c = cellW(), [x, y] = view.at(npcAt[1], npcAt[2]), w = Math.max(44, c * 0.8), hh = Math.max(48, c * 1.15); npc.el.hidden = !!s.over || busy || s.mode !== "walk"; /* 打起來就讓開：那格也是走得到的 */ npc.put({ left: x - r.left - w / 2, top: Math.max(4, y - r.top - hh * 0.94), width: w, height: hh }); }
     const r = $.stage.getBoundingClientRect(), out = []; if (sign && s.mode === "walk" && !s.over && !busy) out.push([`「${sign.text}」${sign.nick}`, signAt, s.map.length - 1, "sign", 0.32]); // 館友留的牌子：釘在樓梯口旁邊
@@ -116,7 +119,7 @@ export async function openCrateBoard(host, o) {
     if (net && !s.over) bdUs(s).filter(u => u.kind === "you" && u.owner !== ME).forEach(u => out.push([tight(personOf(u.owner)), u.x, u.y, "who", 1.02, personOf(u.owner).tint]));
     if (!s.over && !busy) s.units.filter(u => u.kind === "pepe" && u.side === "us" && !u.gone && !bdLasting(u).length && (items[u.id] || {}).label).forEach(u => out.push([items[u.id].label, u.x, u.y, "nm", -0.06, net ? personOf(u.owner).tint : ""])); // 玩家取過名字的佩佩：腳邊寫名字，自己和壹起下來的人都看得到（翊文 12-24）
     if (pal && !s.over && !s.roam) s.units.filter(u => u.lent && !u.gone).forEach(u => out.push([fill(X.lend.owner, { nick: pal.nick }), u.x, u.y, "who", 1.02, "#7cc4ff"])); // 借來的：頭上寫誰的，長得跟自己的一樣也認得出
-    $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? cellW() * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; e.dataset.at = x + "," + y; return e; }));
+    hpLabels(out); $.labels.classList.toggle("tiny", cellW() < 46); $.labels.replaceChildren(...out.map(([t, x, y, cls, up, color]) => { const [px, py] = view.at(x, y, up), e = h("span", { class: "crate-label " + cls }, t); if (color) e.style.setProperty("--who", color); e.dataset.x = px - r.left + (/warn/.test(cls) ? cellW() * 0.42 : 0); e.style.top = Math.max(26, py - r.top) + "px"; e.dataset.at = x + "," + y; return e; }));
     const mates = view.angle ? bdUs(s).filter(u => !u.gone).map(u => [u.x + "," + u.y, ...view.at(u.x, u.y), view.at(u.x, u.y, 0.75)[1]]) : [], wide = mates.length ? cellW() * 0.25 : 0; // 地圖轉開以後，別的名牌蓋到自己人就變淡，才找得到自己
     const seat = []; // 隊友的名牌疊到別張就往上讓
     for (const e of $.labels.children) {
@@ -164,13 +167,13 @@ export async function openCrateBoard(host, o) {
   const putBack = () => { if (tray || aim) { tray = false; aim = null; refresh(); } };
   function draw() {
     if (dead) return; const u = cur(), turn = s.mode === "turn", me = pl();
-    const last = s.max - s.round + 1; $.round.textContent = turn ? (last <= 2 ? fill(X.ui.last, { n: last }) : fill(X.ui.round, { n: s.round, m: s.max })) : ""; $.round.classList.toggle("hot", turn && last <= 2); $.last.replaceChildren(...[turn && s.rallyN ? fill(X.last.rally, { n: s.rallyN }) : "", turn && me.crib ? fill(X.last.crib, { n: me.crib }) : ""].filter(Boolean).map(t => h("em", null, t))); $.san.classList.toggle("low", me.san <= 10); $.san.replaceChildren(h("i", null, X.ui.san), h("b", null, String(me.san)));
+    const last = s.max - s.round + 1; $.round.textContent = turn ? (last <= 2 ? fill(X.ui.last, { n: last }) : fill(X.ui.round, { n: s.round, m: s.max })) : ""; $.round.classList.toggle("hot", turn && last <= 2); $.last.replaceChildren(...[turn && s.rallyN ? fill(X.last.rally, { n: s.rallyN }) : "", turn && me.crib ? fill(X.last.crib, { n: me.crib }) : ""].filter(Boolean).map(t => h("em", null, t))); $.san.classList.toggle("low", me.san <= 10); { const v = seen.of("san", me.san, busy); $.san.replaceChildren(h("i", null, X.ui.san), h("b", { class: v.from != null ? "moved" : "" }, v.from != null ? `${v.from}→${v.n}` : String(v.n))); }
     $.root.dataset.mode = s.over ? "over" : s.roam ? "roam" : s.settled ? "settled" : s.mode; foeBar(); info(); 
     if (net) $.mates.replaceChildren(...crowd.filter(x => !x.me).map(mateChip)); $.team.style.setProperty("--n", String(Math.max(3, own().length)));
     $.team.replaceChildren(...own().map(x => { const state = stateOf(x), w = threat(x), sign = w.hit ? (w.q ? "？" : "−" + w.n) : w.san ? "理智" : w.dark ? X.ui.dim : ""; return h("button", { type: "button", class: "crate-mate" + (x.id === sel ? " on" : "") + (w.hit ? " hit" : "") + (x.down ? " down st-none" : "") + (state ? " st-" + state : ""), "aria-pressed": String(x.id === sel), "aria-label": `${nameOf(x)}，體力 ${x.hp}／${x.hpMax}` + inHand(x).map(t => "，拿著" + t.name).join("") + (x.down ? "，蹲著不動" : state ? "，" + X.ui[state] : "") + (w.hit ? "，站在會被打到的地方" : w.dark ? "，站在暗處" : ""), onClick: () => { if (busy) return; sel = x.id; preview = null; refresh(); } },
       h("span", { class: "crate-face" }, x.kind === "you" ? h("img", { src: "/cellar/lantern.webp", alt: "" }) : h("span", { html: art.svg(x.id) }), x.lent ? h("i", { class: "crate-lent", title: fill(X.lend.plate, { nick: pal.nick }) }, "借") : null, x.guard ? h("i", { class: "crate-guard", title: X.last.guard }, crateIcon("cap")) : null),
       ...inHand(x).slice(0, 2).map(t => h("i", { class: "crate-hold", title: "拿著" + t.name }, h("img", { src: art.thingUrl(t), alt: "" }))),
-      sign ? h("em", { class: "crate-sign" + (w.hit ? "" : " san") }, sign) : null, h("span", { class: "crate-mate-n" }, nameOf(x)), h("span", { class: "crate-hp" }, ...Array.from({ length: x.hpMax }, (_, i) => h("i", { class: i < x.hp ? "" : "off" }))),
+      sign ? h("em", { class: "crate-sign" + (w.hit ? "" : " san") }, sign) : null, h("span", { class: "crate-mate-n" }, nameOf(x)), hpTag(x, hpOf(x)),
       h("span", { class: "crate-can" }, x.down ? "蹲著" : state ? (state === "fin" ? "✓ " : "") + X.ui[state] : "")); }));
     const os = u && !s.over ? bdOptions(s, ME, u.id, focus) : []; tidy();
     if (s.roam) os.splice(0, os.length, ...os.filter(x => x.ok)); /* 逛的時候：做不了的不擺出來 */ $.acts.classList.toggle("tray", tray); $.acts.classList.toggle("aiming", tray && !!aim); $.acts.replaceChildren(...(tray ? trayBtns() : turn && u && !u.down && (u.acted || u.moved) && !os.some(x => x.ok && x.k !== "see") && waiting().length ? nextBtns(u) : os.map((x, i) => actBtn(u, x, i))));
@@ -218,7 +221,7 @@ export async function openCrateBoard(host, o) {
   function mateChip(x) {
     const p = s.players.find(q => q.id === x.id), l = bdUs(s).filter(u => u.owner === x.id), n = l.filter(u => !u.down && !u.acted).length, down = l.some(u => u.down), sv = x.npc && p ? statView("npcSan", null, p.san) : null, low = sv && sv.band !== "steady" ? sv : null; // 旅客的理智只寫分級（決定 0096），穩定就不寫
     const st = !p || p.away || !l.length ? X.ui.gone : low ? low.label : s.mode !== "turn" ? (x.npc ? (crowd.length > 3 ? X.ui.along2 : X.ui.along) : X.ui.roam) : p.done ? X.ui.fin : x.npc ? (crowd.length > 3 ? X.ui.after2 : X.ui.after) : fill(crowd.length > 3 ? X.ui.rest2 : X.ui.rest, { n });
-    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : low && p.san < NUM.cellarBoard.party.sayLow ? " low" : ""), style: { "--who": x.tint } }, h("b", null, tight(x)), h("small", null, down ? X.ui.squat : st));
+    return h("span", { class: "crate-matec" + (p && p.done ? " fin" : "") + (down ? " hurt" : low && p.san < NUM.cellarBoard.party.sayLow ? " low" : ""), style: { "--who": x.tint } }, h("b", null, tight(x)), h("small", null, st), l.length ? hpMini(l) : null);
   }
   const noteOf = (u, x) => {
     const N = X.note, t = x.to ? bdGet(s, x.to) : null; if (x.info) return { say: TRAIT(u) }; if (!x.ok) return { say: x.why };

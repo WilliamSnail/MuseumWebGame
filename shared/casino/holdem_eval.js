@@ -21,7 +21,7 @@ export function holdemScore(cards) {
   const g = [];
   for (let r = 12; r >= 0; r--) if (cnt[r]) g.push([cnt[r], r]);
   g.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
-  const kick = (skip, n) => g.filter(x => !skip.includes(x[1])).map(x => x[1]).slice(0, n);
+  const kick = (skip, n) => g.map(x => x[1]).filter(r => !skip.includes(r)).sort((a, b) => b - a).slice(0, n); // 剩下的只看點數：湊得出三個對子的時候，第五張可能是單張（12-25 以前拿到第三個對子，平手判成輸）
   if (g[0][0] === 4) return hdEnc(7, [g[0][1]].concat(kick([g[0][1]], 1)));
   if (g[0][0] === 3 && g[1] && g[1][0] >= 2) return hdEnc(6, [g[0][1], g[1][1]]);
   if (fs) return hdEnc(5, fs.slice().sort((a, b) => b - a).slice(0, 5));
