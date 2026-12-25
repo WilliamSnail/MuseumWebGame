@@ -151,7 +151,7 @@ export async function openCrateBoard(host, o) {
   }
   // 滑鼠移過去：寫這是什麼、能做什麼（翊文 12-24）。手機沒有滑鼠：點走不到的東西，下面那行會寫同壹句（tap）
   let mouse = null;
-  const mateAt = (px, py) => { const q = view.pick(px, py), u = q && q.cell && !q.near && s.units.find(v => v.kind === "pepe" && v.side === "us" && !v.gone && v.x === q.cell.x && v.y === q.cell.y); return u ? { mate: u } : null; };
+  const mateAt = (px, py) => { const q = view.pick(px, py), u = q && q.cell && !q.near && s.units.find(v => (v.kind === "pepe" || bdGuestOf(v)) && v.side === "us" && !v.gone && v.x === q.cell.x && v.y === q.cell.y); return u ? { mate: u } : null; };
   // 這座書架推得倒的每壹邊，壹次只看壹邊（四邊壹起畫，要站的格子和會倒到的疊在壹起，看不出站哪）。壓得到牠的排前面，再來是連著倒的
   const waysOf = lev => { const at = w => (w.cells.find(c => bdFoes(s).some(f => !f.quiet && f.x === c[0] && f.y === c[1])) || [0, 0, -1])[2] * 10 + w.cells[w.cells.length - 1][2]; return bdShelfWays(s, s.machine.at.findIndex(q => bdLeverId(q) === bdLeverId(lev))).sort((a, b) => at(b) - at(a)); };
   // 推下去會怎樣，壹句話：會壓到蹲下、壓到自己人、連著倒、單獨推的好處和壞處、壓不到
