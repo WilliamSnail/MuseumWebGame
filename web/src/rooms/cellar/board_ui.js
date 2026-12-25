@@ -15,6 +15,7 @@ import { NUM } from "../../../../shared/core/config.js";
 import { describePepe, fromKey, nowMs } from "../../../../shared/core/logic.js";
 import { bpLine } from "../../../../shared/cellar/board_party.js";
 import { chatMoments, chatNew, chatPick, chatSay } from "../../../../shared/cellar/chatter.js";
+import { makeRest, paceList, paceSteps } from "./board_pace.js";
 import { NPC_ROSTER } from "../../../../shared/npc/roster.js";
 import { statView } from "../../../../shared/world/stat_view.js";
 import { setCellarSnd } from "../../core/ui_core.js";
@@ -353,7 +354,9 @@ export async function openCrateBoard(host, o) {
   // ---------- 做事 ----------
   const shut = () => !!view.shut && view.shut(); // 寶箱正要打開：先不重畫，不然還沒開就看得出好壞
   let talkNo = ""; // 說話沒成：飄字壹下就過，下面那行留到下壹個動作
-  async function run(ev) { talkNo = ev.some(e => e.t === "deaf") ? X.ui.talkNo : ""; keep(); if (ev.ended) { tray = false; aim = null; } busy = true; labels(); if (!shut()) draw(); view.hush(); await view.play(ev, s); // 先演完再擺成最後的樣子：先 sync 的話，還沒演就跳到結果了
+  // 旅客和牠們的回合：停多久（board_pace.js，秒數在 NUM.cellarBoard.party）
+  const rest = makeRest($.stage), pacing = list => { const steps = paceSteps(list), P = NUM.cellarBoard.party; return async e => { if (dead) return; if (e.t === "who") { const x = e.x; banner(fill(x.off ? (x.id === ME ? X.ui.offMe : X.ui.offs) : x.ask === "hold" ? X.ui.holds : x.ask ? X.ui.obeys : X.ui.helps, { t: personOf(x.id).name || "" })); await rest(x.ev.length ? P.paceWho : P.paceHold); /* 聽你的不動：沒有東西要演，停久壹點那句才讀得到 */ } else if (e.t === "foes") await rest(P.paceFoes); else if (steps.has(e)) await rest(P.paceStep); }; };
+  async function run(ev, list) { talkNo = ev.some(e => e.t === "deaf") ? X.ui.talkNo : ""; keep(); if (ev.ended) { tray = false; aim = null; } busy = true; labels(); if (!shut()) draw(); view.hush(); await view.play(list || ev, s, list ? pacing(list) : null); // 先演完再擺成最後的樣子：先 sync 的話，還沒演就跳到結果了
     const t = ev.filter(e => e.t === "text").pop(); if (t && !s.over) say(o.scene.ways[t.way][t.k]); const kn = ev.find(e => e.t === "known"), kf = kn && bdGet(s, kn.id); if (kf && !kf.gone && !kf.quiet && !s.over && (!net || own().some(q => q.id === kn.by))) knowCard(kf, kn.mad, boxNote); boxNote = ""; /* 隊友看懂的不跳卡，免得打斷你；牌子和名字那顆鈕大家都有 */ busy = false; if (dead) return; const u = cur(); if (!u || u.down) sel = (own().find(x => !x.down) || {}).id || sel; else if (s.mode === "turn" && !s.over && u.acted && (u.moved || !threat(u).hit)) { const l = own(), i = l.indexOf(u), n = l.slice(i + 1).concat(l.slice(0, i)).find(x => !x.down && !x.acted && !idle(x)); if (n) sel = n.id; }
     object(ev); if (ev.ended) { const f = waiting()[0]; if (f) sel = f.id; } if (bdGet(s, focus) && bdGet(s, focus).gone) focus = null; if (!s.over && s.machine && s.machine.used === 1 && ev.some(e => e.k === "tip")) teach = fill(X.shelf.after, { a: NUM.cellarBoard.highBonus, b: NUM.cellarBoard.fall }); refresh(); if (s.over) finish(); else if (ev.some(e => e.t === "mode" || e.t === "hit") || (s.mode === "turn" && ev.ended)) view.warn(); }
   // 隊友反對的那句（場景的 mate）：壹場講壹次
@@ -406,8 +409,8 @@ export async function openCrateBoard(host, o) {
   async function show(b) {
     const mine = b.by === ME, p = b.nonce ? pend.find(x => x.nonce === b.nonce) : null, who = personOf(b.by).name || ""; pend = pend.filter(x => x !== p); if (b.k === "say" || b.k === "chat") { if (!said.has(b.nonce)) { hear(b.by, b.k === "chat" ? X.mood[b.c] : (b.low && X.sayLow[b.i]) || X.say[b.i], b.x, b.y, b.low); snd("flip"); } if (b.re && X.hear[b.re.k]) setTimeout(() => { if (!dead && !s.over) hear(b.re.id, hearBack(b.re, b.n)); }, 700); return; } adopt(); const side = (b.side || []).map(ev => (p && p.ok ? ev.filter(e => (bdGet(s, e.id) || {}).owner !== ME) : ev)).filter(l => l.length), also = () => side.map(ev => view.play(ev, s));
     if (b.k === "act") { if (p && p.ok) { await Promise.all(also()); return; } read(b.ev, mine ? "" : who); if (!mine && b.ev.some(e => e.t === "machine" && e.k === "pull")) banner(fill(X.machine.by, { t: who }), "good", 2600); if (mine) { await Promise.all([run(b.ev)].concat(also())); return; } if (!busy) { labels(); if (!shut()) draw(); } await Promise.all([view.play(b.ev, s)].concat(also())); object(b.ev); return; } // 別人動的時候我還是可以動
-    if (mine) busy = false; for (const x of b.npc || []) { busy = true; banner(fill(x.off ? (x.id === ME ? X.ui.offMe : X.ui.offs) : x.ask === "hold" ? X.ui.holds : x.ask ? X.ui.obeys : X.ui.helps, { t: personOf(x.id).name || "" })); view.hush(); draw(); await view.play(x.ev, s); if (!x.ev.length) await new Promise(r => setTimeout(r, 1100)); } // 聽你的不動：沒有東西要演，停一下，那句才讀得到
-    if (b.ended) await run(Object.assign(b.ev, { ended: true })); else if (b.ev.length) await view.play(b.ev, s);
+    if (mine) busy = false; const list = b.npc && b.npc.length ? paceList(b.npc, b.ev, b.ended) : null; // 旅客的和牠們的接成壹串，中間停壹下（真人自己的動作不停）
+    if (b.ended) await run(Object.assign(b.ev, { ended: true }), list); else if (list) { busy = true; view.hush(); draw(); await view.play(list, s, pacing(list)); } else if (b.ev.length) await view.play(b.ev, s);
     if (b.k === "leave" && !mine) { lastTip = fill(X.ui.left1, { t: who }); draw(); lastTip = ""; } if (b.say) say(bpLine(top, b.say.id, b.say.k), personOf(b.say.id).name || "");
   }
   // 進門：旅客一位接一位開口，第一位在大框，後面的冒在頭上
