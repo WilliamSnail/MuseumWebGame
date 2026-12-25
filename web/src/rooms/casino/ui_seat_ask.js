@@ -23,7 +23,7 @@ export function seatAsk(o) {
     if (bad) { snd("error"); note(bad, "bad"); }
     o.draw(); return bad ? null : r;
   };
-  const say = yes => { const a = cur(); if (a && !a.done) go(yes ? "yes" : "no", { act: "npcAsk", npc: a.id, yes }).then(r => { if (r && yes) snd("coin"); }); };
+  const say = yes => { const a = cur(); if (a && !a.done) go(yes ? "yes" : "no", { act: "npcAsk", npc: a.id, yes }).then(r => { if (!r) return; if (yes) snd("coin"); else note("他今天不會再來問這桌。"); }); };
   const off = () => go("off", { act: "npcAskOff", off: true }).then(r => { if (r) note("今天不會再有旅客來問。想改回來，按空位的「邀人」。"); });
   // free：哪幾個位子是空的。回傳 { spot, el }；沒有人來問是 null
   return { card(free, showing = true) {
@@ -40,5 +40,5 @@ export function seatAsk(o) {
       h("div", { class: "sa-acts" }, a.done ? key2("今天先不要有人來問", off, "ghost", "off") : [key2("好，請坐", () => say(true), "primary", "yes"), key2("先不要", () => say(false), "ghost", "no")])) };
   } };
 }
-// 邀人小視窗裡那壹行：今天要不要有旅客自己來問。off 是伺服器說的（null 還不知道就不放）；set(off) 去改
-export const askLine = (off, set) => (off == null ? null : h("p", { class: "cas-ni sa-line" }, h("span", null, off ? "今天旅客不會自己來問。" : "旅客路過，也可能自己來問能不能坐。"), btn(off ? "可以來問" : "今天先不要", () => set(!off), "small ghost")));
+// 邀人小視窗裡那壹行：今天要不要有旅客自己來問。off 是伺服器說的（null 還不知道就不放）；mate 同桌別人關了；set(off) 去改
+export const askLine = (off, set, mate) => (off == null ? null : h("p", { class: "cas-ni sa-line" }, h("span", null, off ? "今天旅客不會自己來問。" : mate ? "同桌有人今天不想被問，旅客不會自己來。" : "旅客路過，也可能自己來問能不能坐。"), btn(off ? "可以來問" : "今天先不要", () => set(!off), "small ghost")));

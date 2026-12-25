@@ -21,6 +21,8 @@ const saDice = (t, ctx, id, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${ct
 function saOf(w, day) { return saBox(w && w.seatAsk) && w.seatAsk.day === day ? w.seatAsk : null; }
 function saFix(w, day) { const s = saOf(w, day); return s || (w.seatAsk = { day, off: false, no: [] }); }
 export const casAskIsOff = (w, day) => !!(saOf(w, day) || {}).off;
+// 邀人小視窗要的：我自己關了沒（askOff）、同桌別的館友關了沒（askMate）。壹個人關，整桌都不會有人來
+export const casAskInfo = (ctx, uid) => ({ askOff: casAskIsOff(ctx.wallets[uid], ctx.day), askMate: Object.keys(ctx.wallets).some(u => u !== uid && casAskIsOff(ctx.wallets[u], ctx.day)) });
 export function casAskOff(t, w, day, off) {
   if (!w) return { ok: false, write: false, reason: "你不在這桌。" };
   saFix(w, day).off = !!off;

@@ -6,7 +6,7 @@ const FU = "n~v-lantern", XY = "n~v-xiaoyu", KK = "u-kk";
 const HANDS = { play: { [FU]: [21, 45, 18], [XY]: [9, 33], me: [23, 43] }, five: { [FU]: [1, 14, 27, 40, 2], [XY]: [15, 2, 28, 41, 16], [KK]: [0, 13, 26, 39, 3], me: [1, 15, 29, 42, 4] } };
 // 旅客來問「可以坐嗎？」（決定 0241）：ask 結算的時候阿茶、老K 在桌上，小雨來問；asksolo 只有我。按了「先不要」他回壹句，按「好，請坐」就坐下
 let asked = "";
-const LAST = { ask: "不好意思，可以坐嗎？", no: "好，缺人的話再叫我。" }; // 放最長的，看放不放得下
+const LAST = { ask: "不好意思，可以坐嗎？", no: "好，那我去繞壹圈喔。" }; // 放最長的，看放不放得下
 export function tableMockAsk(d) { asked = d.act === "npcAskOff" ? (d.off === false ? "" : "off") : d.yes ? "yes" : "no"; return { ok: true, askOff: asked === "off" }; }
 export const mockAsk = (id, name, now) => (asked === "yes" || asked === "off" ? null : { id, name, line: LAST[asked || "ask"], until: now + (asked ? 8000 : 25000), ...(asked ? { done: true } : {}) });
 export function tableMockView(mode, me, nick, now = Date.now()) {
