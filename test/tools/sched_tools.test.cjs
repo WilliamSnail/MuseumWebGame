@@ -458,5 +458,24 @@ T("排程 05:00 前跑，寫的是等一下要打開的那天；05:00 以後跟�
   ["05:00:00", "12:00:00", "23:59:59"].forEach(h => assert.strictEqual(D.writeDay(at("2026-12-28T" + h)), G.taipeiDay(at("2026-12-28T" + h))));
   for (const dir of ["day", "story"].map(x => path.join(__dirname, "..", "..", "tools", "content", x))) fs.readdirSync(dir).filter(n => n.endsWith(".cjs")).forEach(n => assert.ok(!/taipeiDay\(Date\.now\(\)\)|todayStr\(\)/.test(fs.readFileSync(path.join(dir, n), "utf8")), n + "：寫內容的工具用 day_lib 的 writeDay()，不然清晨會寫成前一天"));
 });
+T("issue：抄到還沒上線的必寫句就不開；已經上線的可以寫；帳本讀不到照開", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "issue-guard-"));
+  const now = Date.parse("2030-01-08T12:00:00+08:00"); // 2030-W02 d2
+  const at = () => ({ root, now }), issue = body => ({ title: "試讀沒過", body }), warns = [];
+  IS.guard(issue("隨便寫"), at(), w => warns.push(w));
+  assert.strictEqual(warns.length, 1, "沒有帳本只提醒，不擋");
+  fs.mkdirSync(path.join(root, "content", "story"), { recursive: true });
+  const script = { d1: { must: [{ text: "假的舊句子：藍色茶壺坐在窗邊。" }] }, d2: { must: [{ text: "假的舊句子：紙船漂過走廊。" }] }, d3: { must: [{ text: "假的新句子：橘色雨傘自己走上二樓。" }], add: [{ text: "假的補充：時鐘吞下了壹顆鈕扣。" }] } };
+  fs.writeFileSync(path.join(root, "content", "story", "帳本.json"), JSON.stringify({ extend: { weeks: { "2030-W02": { script } } } }));
+  assert.deepStrictEqual(IS.spoiledDays(issue("讀者說「紙船漂過走廊」看不懂"), at()), [], "今天上線的可以寫");
+  assert.deepStrictEqual(IS.spoiledDays(issue("讀者說橘色雨傘，自己走上二樓接不上"), at()), ["2030-W02 d3"], "一段、標點不同也抓");
+  assert.deepStrictEqual(IS.spoiledDays({ title: "時鐘吞下了壹顆鈕扣", body: "標題抄到" }, at()), ["2030-W02 d3"], "add 和標題也查");
+  assert.deepStrictEqual(IS.spoiledDays(issue("W02 d3 的必寫句接不上，只提到雨傘"), at()), []);
+  assert.throws(() => IS.guard(issue("橘色雨傘自己走上二樓"), at()), e => e.message.includes("2030-W02 d3") && !e.message.includes("雨傘"), "錯誤訊息不能再印原句");
+  fs.writeFileSync(path.join(root, "content", "story", "帳本.json"), "壞掉的");
+  IS.guard(issue("橘色雨傘自己走上二樓"), at(), w => warns.push(w));
+  assert.strictEqual(warns.length, 2, "帳本壞掉照開");
+  fs.rmSync(root, { recursive: true, force: true });
+});
 console.log(`${pass} passed, ${fail} failed（每日排程優化）`);
 process.exit(fail ? 1 : 0);
