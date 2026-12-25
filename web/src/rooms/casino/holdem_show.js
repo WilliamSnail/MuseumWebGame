@@ -7,7 +7,7 @@
 //    sayTimes([每句是這次的第幾個動作], 現在, 前壹句什麼時候, [每句是誰說的], { 誰: 他前壹句什麼時候 }, [每句是不是在回前壹句])  旅客的話各在什麼時候冒：跟著那個動作，兩句之間至少隔 SAY_MS.gap（回話隔 SAY_MS.reply，看得出是在回那句），同壹個人的至少隔 SAY_MS.same（太近的話，後壹句會把前壹句蓋掉，來不及讀）
 //  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
 // ================================================================
-export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。攤牌伺服器給 15 秒，每多翻壹次公共牌再多 1 秒（NUM.casino.holdem 的 showMs、showCardMs）；公布以後要留大約 12 秒比牌
+export const SHOW_MS = { pot: 700, cards: 900, flop: 1100, street: 850, result: 500 }; // 每壹步停多久（毫秒）。攤牌伺服器給 10.5 秒，每多翻壹次公共牌再多 1 秒（NUM.casino.holdem 的 showMs、showCardMs）；公布以後要留 8 秒比牌
 export const SAY_MS = { act: 600, gap: 900, reply: 1800, same: 3600, most: 4500, cards: 2500 }; // act 壹個動作算多久、gap 兩句之間至少多久、same 同壹個人的兩句至少多久、most 最晚拖多久、cards 底牌翻開多久以後才說話（手機的泡泡放在牌那排，太早會蓋到剛翻開的牌）
 export function sayTimes(list, now, last, who = [], by = {}, re = []) {
   let at = last; const was = Object.assign({}, by);

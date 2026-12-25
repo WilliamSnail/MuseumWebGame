@@ -361,7 +361,7 @@ function hdSettle(t, ctx, now, how, late = 0) {
   if (Array.isArray(ctx.hlog)) ctx.hlog.push({ at: now, pid: t.pid, hand: t.hand, lv: t.lv, how, street: t.street, pot: total, rake, net: delta, players: dealt.length, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) });
   dealt.forEach(s => { s.put = 0; s.bet = 0; s.st = "idle"; s.acted = false; s.hole = []; s.cap = 0; });
   const long = pots.length > 1 || res.winners.length > 1; // 有邊池、多位贏家：多給壹點時間讀
-  t.phase = "over"; t.toAct = null; t.deck = []; t.deadline = now + (how === "showdown" ? C.showMs + late * C.showCardMs : C.resultMs) + (long ? C.resultExtraMs : 0); // 攤牌要在桌上比牌，留久壹點；大家都蓋牌的不用拖
+  t.phase = "over"; t.toAct = null; t.deck = []; t.deadline = now + (how === "showdown" ? C.showMs + late * C.showCardMs : C.resultMs + (long ? C.resultExtraMs : 0)); // 攤牌：掀牌、翻牌的時間另外算，公布以後固定留 8 秒比牌
   const bye = casHSeats(t).filter(s => hdIsNpc(s) && !s.leaving && hdNpcDone(t, ctx, s, t.deadline)); bye.forEach(s => { s.npc.bye = true; });
   hdSayEnd(t, ctx, { how, net: delta, names: res.names, bb: B.bb, bye: bye.map(s => s.uid) });
   for (const id of t.order.slice()) { // 全下時離座的人：這手贏的錢現在進錢包

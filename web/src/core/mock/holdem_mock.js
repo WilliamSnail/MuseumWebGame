@@ -61,7 +61,7 @@ function askView(mode, me) {
   return Object.assign(v, { rev: 9, ask: mockAsk(CHA, "阿茶", now) });
 }
 function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : ["lose", "win", "six", "zero", "tie"].includes(mode) ? "over" : mode === "short" || mode === "big" ? "full" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
-// 旅客說的話：座位上的 say 換成伺服器給的樣子（shared/casino/holdem_say.js 的 t.talk）。?mock&holdem=talk ＝六個人坐滿、別人壹起說話，看泡泡會不會蓋到牌和底池；talk1 只有壹個人說（看得出是誰）；overtalk 攤牌以後贏的人說
+// 旅客說的話：座位上的 say 換成伺服器給的樣子（shared/casino/holdem_say.js 的 t.talk）。?mock&holdem=talk ＝六個人坐滿、別人壹起說話，看泡泡會不會蓋到牌和底池；talk1 只有壹個人說（看得出是誰）；overtalk 攤牌以後贏的人說、sixtalk 六個人攤牌以後別人壹起說
 const SAY = ["同花順。我剛剛壹直不敢講。", "算你運氣好。", "剛剛那手，我記在小本子上了。", "喔？終於有人醒了。", "我忘記我坐哪裡了，喔，這裡。"]; // 兩句是最長的 14 字
 let round = 0; // 壹起說話的樣子每 4 秒半再說壹輪（倒數完會再要壹次畫面），泡泡壹直都在，好拍照
 function withTalk(v, all) {
@@ -88,6 +88,6 @@ export function holdemAnswer(mode, d, me) {
   if (d.act === "act" && mode === "nosend") throw new Error("（假的）網路斷了");
   if (/^npcAsk/.test(d.act)) return Object.assign(tableMockAsk(d), { view: askView(mode, me) });
   if (ASKS[mode] && ["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(askView(mode, me)) };
-  if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(hintView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode, me), { talk: 3, talk1: 1, overtalk: 2 }[mode]) };
+  if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(hintView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode === "sixtalk" ? "six" : mode, me), { talk: 3, talk1: 1, overtalk: 2, sixtalk: 3 }[mode]) };
   return d.act === "npcWho" ? { ok: true, who: [{ id: "v-mimi", name: "米米", w: "ok" }, { id: "v-bai", name: "白伯", w: "rich" }, { id: "c-first", name: "第一位收藏者（？）", w: "rich" }, { id: "v-qian", name: "錢姐", w: "well" }, { id: "c-crier", name: "愛哭的高中生", w: "thin" }] } : null; // 壹檢查略過：旅客的名字照名單
 }

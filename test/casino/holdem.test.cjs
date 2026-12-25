@@ -362,13 +362,13 @@ T("同壹個動作送兩次（第壹次其實有到、沒收到回答）：第�
   const third = at(a); assert.ok(G.casHAct(t, a, "fold", 0, ctx, NOW, third).ok); assert.ok(G.casHStart(t, ctx, NOW).ok); same(() => G.casHAct(t, t.toAct, "fold", 0, ctx, NOW, third)); // 下壹手
   assert.ok(G.casHAct(t, t.toAct, "fold", 0, ctx, NOW).ok, "舊網頁沒帶 at：照舊");
 });
-T("結算時間：大家都蓋牌 resultMs；攤牌 showMs，多翻壹次公共牌加 showCardMs；有邊池或多位贏家多 resultExtraMs（讀 NUM）", G => {
+T("結算時間：大家都蓋牌 resultMs；攤牌 showMs，多翻壹次公共牌加 showCardMs（讀 NUM）", G => {
   const C = G.NUM.casino.holdem;
   const s1 = setup(G); G.casHAct(s1.t, s1.a, "fold", 0, s1.ctx, NOW); assert.strictEqual(s1.t.deadline, NOW + C.resultMs);
   const { t, ctx, bb } = setupN(G, [40, 70, 100]);
   rig(t, { P1: [card(A, 0), card(A, 1)], P2: [card(K, 2), card(K, 3)], P3: [card(Q, 0), card(Q, 1)] }, ALLSUITS(2, 5, 8, 3, 9));
-  act(G, t, ctx, "allin"); act(G, t, ctx, "allin"); act(G, t, ctx, "call"); assert.ok(t.res.pots.length > 1); assert.strictEqual(t.deadline, NOW + C.showMs + 3 * C.showCardMs + C.resultExtraMs, "翻牌前全下：還要翻三次");
-  { const x = setupN(G, [40, 40]); act(G, x.t, x.ctx, "call"); while (x.t.phase === "play") act(G, x.t, x.ctx, "check"); assert.strictEqual(x.t.res.how, "showdown"); assert.strictEqual(x.t.deadline, NOW + C.showMs + (x.t.res.winners.length > 1 ? C.resultExtraMs : 0), "打到最後才攤牌：公共牌早就翻完了"); }
+  act(G, t, ctx, "allin"); act(G, t, ctx, "allin"); act(G, t, ctx, "call"); assert.ok(t.res.pots.length > 1); assert.strictEqual(t.deadline, NOW + C.showMs + 3 * C.showCardMs, "翻牌前全下：還要翻三次；有邊池也不另外加");
+  { const x = setupN(G, [40, 40]); act(G, x.t, x.ctx, "call"); while (x.t.phase === "play") act(G, x.t, x.ctx, "check"); assert.strictEqual(x.t.res.how, "showdown"); assert.strictEqual(x.t.deadline, NOW + C.showMs, "打到最後才攤牌：公共牌早就翻完了"); }
   assert.ok(C.resultMs >= 9000 && C.resultExtraMs > 0);
 });
 T("牌型描述 holdemDescribe：只用給的牌", G => {
