@@ -127,7 +127,8 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       // 週薪和存款（決定 0240）：來館的人都要寫；存款每個人不壹樣（沒有存款的寫 0）
       if (!trace) [["week", "每週收入", 200000], ["save", "存款", 300000000]].forEach(([k, label, hi]) => { if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > hi) E(bw, `${k}（${label}）要是 0～${hi} 的整數`); });
       if (!trace && b.save > 0) { if (saves.has(b.save)) E(bw, `save ${b.save} 跟「${saves.get(b.save)}」壹樣（每個人的存款要不壹樣）`); else saves.set(b.save, n.name); }
-      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].concat(trace ? [] : ["week", "save"]).includes(k)) E(bw, `不認得「${k}」`); });
+      if (b.topup !== undefined && !(Number.isInteger(b.topup) && b.topup > 0 && b.topup <= b.save)) E(bw, "topup（存款調高了多少）要是 1～save 的整數");
+      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].concat(trace ? [] : ["week", "save", "topup"]).includes(k)) E(bw, `不認得「${k}」`); });
     }
 
     // 待得久的常客（可以不寫）：daily 每天一定來（route 寫了的地方都去）、mul 每站待的時間乘幾倍
@@ -165,8 +166,9 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
-        Object.keys(c).forEach(k => { if (!["style", "lines", "about", "reply", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines、about、reply、ownLine）`); });
+        Object.keys(c).forEach(k => { if (!["style", "holdem", "lines", "about", "reply", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 style、holdem、lines、about、reply、ownLine）`); });
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
+        if (c.holdem !== undefined && !["careful", "basic", "bold", "wild"].includes(c.holdem)) E(cw + ".holdem", "德州打法要是 careful、basic、bold、wild 其中壹個");
         if (!isObj(c.lines)) E(cw + ".lines", "要是物件");
         else {
           Object.keys(c.lines).forEach(k => { if (!CATS.includes(k) && !MORE.includes(k)) E(cw + ".lines", `不認得「${k}」（只能 ${CATS.concat(MORE).join("、")}）`); });
