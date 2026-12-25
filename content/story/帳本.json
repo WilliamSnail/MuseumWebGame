@@ -10001,7 +10001,8 @@
               },
               "reward": {
                 "insp": 2
-              }
+              },
+              "chest": false
             }
           },
           "d5": {
@@ -10350,7 +10351,8 @@
                   4,
                   1
                 ]
-              ]
+              ],
+              "chest": false
             }
           }
         }
@@ -11090,7 +11092,8 @@
                 1,
                 7
               ],
-              "rounds": 10
+              "rounds": 10,
+              "chest": false
             }
           },
           "d4": {
@@ -11315,7 +11318,8 @@
                 3,
                 7
               ],
-              "rounds": 10
+              "rounds": 10,
+              "chest": false
             },
             "task": {
               "kind": "fetch",
@@ -14316,7 +14320,8 @@
               },
               "reward": {
                 "insp": 2
-              }
+              },
+              "chest": false
             },
             "task": {
               "kind": "fetch",
@@ -15210,7 +15215,8 @@
               },
               "reward": {
                 "insp": 2
-              }
+              },
+              "chest": false
             }
           },
           "d3": {
@@ -15963,7 +15969,8 @@
               },
               "reward": {
                 "insp": 2
-              }
+              },
+              "chest": false
             }
           },
           "d4": {
@@ -16792,7 +16799,8 @@
               },
               "reward": {
                 "insp": 2
-              }
+              },
+              "chest": false
             }
           },
           "d7": {
@@ -18150,7 +18158,8 @@
               },
               "reward": {
                 "insp": 2
-              }
+              },
+              "chest": false
             }
           },
           "d3": {
