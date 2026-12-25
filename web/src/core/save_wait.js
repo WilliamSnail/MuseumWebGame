@@ -13,7 +13,7 @@ export const SAVE_LATE = "剛剛玩的還沒存好，等壹下再按。";
 export function waitSave(flush, missed = () => false, ms = SAVE_MS) {
   return new Promise(done => {
     const t = setTimeout(() => done(false), ms), end = ok => { clearTimeout(t); done(ok); };
-    Promise.resolve().then(flush).then(r => end(!(r && r.conflict) && !missed()), () => end(false));
+    Promise.resolve().then(flush).then(r => end(!(r && (r.conflict || r.stale)) && !missed()), () => end(false));
   });
 }
 // 伺服器要看最新存檔的那些：沒等到就丟出 SAVE_LATE，讓本來的 catch 顯示出來

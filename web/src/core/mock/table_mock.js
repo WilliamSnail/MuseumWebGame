@@ -1,16 +1,26 @@
-// 同桌 21 點的假牌局（12-23）：網址 ?mock&table=bet 下注、play 輪到我、other 輪到別人、over 結果、five 每人五張、solo 只有我（形狀照 shared/casino/table.js 的 casTView，手寫的，不是錄的）。
+// 同桌 21 點的假牌局（12-23）：網址 ?mock&table=bet 下注、play 輪到我、other 輪到別人、over 結果、five 每人五張、big 名字長金額長、solo 只有我（形狀照 shared/casino/table.js 的 casTView，手寫的，不是錄的）。
 // 進去的方法：#casino 按「開壹桌」。每次叫 tick 都把倒數重設，畫面停著不會跳走。要登入兩個人真的打，用模擬器。
 // 三位同桌：阿茶是畫好頭像的旅客、小雨是還沒畫的（放壹個字）、老K 是館友（佩佩）
 import { casHand } from "../../../../shared/casino/core.js";
 const FU = "n~v-lantern", XY = "n~v-xiaoyu", KK = "u-kk";
 const HANDS = { play: { [FU]: [21, 45, 18], [XY]: [9, 33], me: [23, 43] }, five: { [FU]: [1, 14, 27, 40, 2], [XY]: [15, 2, 28, 41, 16], [KK]: [0, 13, 26, 39, 3], me: [1, 15, 29, 42, 4] } };
+// 旅客來問「可以坐嗎？」（決定 0241）：ask 結算的時候阿茶、老K 在桌上，小雨來問；asksolo 只有我。按了「先不要」他回壹句，按「好，請坐」就坐下
+let asked = "";
+const LAST = { ask: "不好意思，可以坐嗎？", no: "好，那我去繞壹圈喔。" }; // 放最長的，看放不放得下
+export function tableMockAsk(d) { asked = d.act === "npcAskOff" ? (d.off === false ? "" : "off") : d.yes ? "yes" : "no"; return { ok: true, askOff: asked === "off" }; }
+export const mockAsk = (id, name, now) => (asked === "yes" || asked === "off" ? null : { id, name, line: LAST[asked || "ask"], until: now + (asked ? 8000 : 25000), ...(asked ? { done: true } : {}) });
 export function tableMockView(mode, me, nick, now = Date.now()) {
+  if (mode === "ask" || mode === "asksolo") {
+    const v = tableMockView(mode === "ask" ? "over" : "solo", me, nick, now), xy = tableMockView("over", me, nick, now).seats.find(x => x.uid === XY);
+    v.seats = v.seats.filter(x => x.uid !== XY); if (asked === "yes") v.seats.push(Object.assign(xy, { bet: 0, st: "idle", cards: [], out: undefined }));
+    return Object.assign(v, { full: false, ask: mockAsk("v-xiaoyu", "小雨", now) });
+  }
   const over = mode === "over" || mode === "five", bet = mode === "bet" || mode === "solo", hands = mode === "five" ? HANDS.five : HANDS.play;
   const seat = (uid, name, amt, o) => { const cards = bet ? [] : hands[uid === me ? "me" : uid] || [42, 30], t = casHand(cards); return Object.assign({ uid, nick: name, npc: uid.startsWith("n~") || undefined, bet: amt, st: bet ? (amt ? "bet" : "idle") : t.bust ? "done" : "stand", gone: false, timedOut: false, you: uid === me, cards, total: t.total, out: null, ach: null, ticket: false, warped: false }, o); };
   const res = (kind, net, why) => (over ? { out: { kind, net, why } } : {});
-  const turn = mode === "play" ? me : mode === "other" ? KK : null;
+  const turn = mode === "play" || mode === "big" ? me : mode === "other" ? KK : null;
   const mine = seat(me, nick, bet ? 0 : 10000, Object.assign(mode === "play" ? { st: "play" } : {}, res("win", 10000, "dealerBust")));
-  const seats = mode === "solo" ? [mine] : [seat(FU, "阿茶", 50000, res("lose", -50000, "bust")), seat(XY, "小雨", 20000, res("push", 0)), mine, seat(KK, "名字很長的館友老K", bet ? 0 : 1250000, Object.assign(bet ? {} : { st: over ? "stand" : "play" }, res("charlie", 2500000)))];
+  const seats = mode === "solo" ? [mine] : mode === "big" ? [seat(FU, "穿黑衣服的人", 12340000, {}), seat(XY, "賣傘的老闆", 13450000, {}), Object.assign(mine, { bet: 9870000, st: "play" }), seat(KK, "名字很長的館友老K", 12500000, { st: "play" })] : [seat(FU, "阿茶", 50000, res("lose", -50000, "bust")), seat(XY, "小雨", 20000, res("push", 0)), mine, seat(KK, "名字很長的館友老K", bet ? 0 : 1250000, Object.assign(bet ? {} : { st: over ? "stand" : "play" }, res("charlie", 2500000)))];
   const dealer = over ? [36, 2, 5, 16, 23] : [-1, 38];
   return { pid: "mock-table", round: 4, phase: bet ? "bet" : over ? "result" : "play", deadline: now + 22000, now, seq: 5, turn, seats, dealer: bet ? { cards: [], total: null, up: null } : { cards: dealer, total: over ? casHand(dealer).total : null, up: over ? 3 : 10 }, me, full: seats.length >= 4, chips: 9960000 };
 }

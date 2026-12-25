@@ -244,6 +244,7 @@ function T9() {
 { // 28. 等存檔要有時限（12-25）
   const src = ["await NET.flush();", "await NET.saved(2000);", "NET.flush().catch(() => {}); // 存檔略過：只是送出去", "// 以前寫 NET.flush()", "if (a) await NET.flush().catch(() => {}); // 存檔略過："].join("\n");
   assert.deepStrictEqual(R.checkFlush(["web/src/a.js", "tools/b.js"], () => src).map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:5"]);
+  for (const s of ["await NET?.flush();", "const { flush } = NET; await flush();", "const f = NET.flush;"]) assert.strictEqual(R.checkFlush(["web/src/a.js"], () => s).length, 1, s);
 }
 { // 12. 測試不寫真的 functions/shared/（12-01）
   const src = {

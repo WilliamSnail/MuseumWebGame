@@ -4,10 +4,11 @@
 //  伺服器 casinoHoldem 的 npcWho、npcInvite。旅客說的話（答應、婉拒、桌上的話）記進交談紀錄的旅客那本（ui_traveler_talk.js）。
 // ================================================================
 import { NET } from "../../core/net_firebase.js";
-import { closeOnOutside, miniLayer } from "../../core/ui_core.js"; import { btn, h, icon, snd } from "../../core/ui_dom.js";
-import { npcName } from "../../panels/ui_npc_card.js";
+import { closeOnOutside, miniLayer } from "../../core/ui_core.js"; import { btn, h, icon, note, snd } from "../../core/ui_dom.js";
+import { npcWhoName } from "../../panels/ui_npc_card.js";
 import { sendInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
+import { askLine } from "./ui_seat_ask.js";
 
 // 在線、還沒坐在這桌的館友
 export const holdemFriends = v => { const at = new Set(v ? v.seats.map(s => s.uid) : []); return (NET.roster || []).filter(p => p && !p.me && (p.status === "online" || p.status === "away") && !at.has(p.id)); };
@@ -17,7 +18,7 @@ export function openHoldemInvite(now, after, gone) {
   const st = now(), m = miniLayer("邀人壹起打德州", "在線的館友會收到邀請；館裡的旅客，答不答應要看他自己，贏的輸的都算他自己的。"), sent = new Set();
   m.card.classList.add("cas-npcinv"); m.layer.classList.add("sp-top");
   closeOnOutside(m);
-  let who = null, said = null, busy = null, failed = "";
+  let who = null, said = null, busy = null, failed = "", askOff = null, askMate = false;
   const draw = () => {
     if (!m.layer.isConnected) return;
     m.card.querySelectorAll(".cas-ni").forEach(e => e.remove());
@@ -29,19 +30,24 @@ export function openHoldemInvite(now, after, gone) {
       h("h4", { class: "cas-ni cas-ni-h" }, h("span", { "aria-hidden": "true" }, "♠"), " 館裡的旅客"),
       said ? h("div", { class: "cas-ni cas-ni-say" + (said.ok ? " ok" : "") }, h("b", null, said.reason ? "沒邀成" : said.name + (said.ok ? "答應了" : "拒絕了")), h("p", { class: "cas-bub npc" }, said.reason ? said.line : `${said.name}：${said.line}`)) : null,
       who === null ? h("p", { class: "cas-ni cas-ni-empty" }, "問問看誰在館裡……")
-        : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, h("span", null, npcName(x.id, x.name)), btn(busy === x.id ? "邀請中……" : "邀他來打", () => invite(x), "small primary", { disabled: busy ? true : null }))))
+        : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, npcWhoName(x), btn(busy === x.id ? "邀請中……" : "邀他來打", () => invite(x), "small primary", { disabled: busy ? true : null }))))
           : h("p", { class: "cas-ni cas-ni-empty" }, failed || "現在沒有人邀得動：旅客在館裡的時間有限，今天答應過幾次或額度用完的也不會來。晚點再看看。"),
+      askLine(askOff, setAsk, askMate),
       h("div", { class: "cas-ni cas-ni-acts" }, btn("關起來", () => m.close(), "ghost")));
   };
   const load = async () => {
     try {
       const r = await NET.call("casinoHoldem", { act: "npcWho", pid: st.pid });
       if (r && r.gone) { m.close(); gone(r); return; }
-      who = r && r.ok && Array.isArray(r.who) ? r.who : [];
+      who = r && r.ok && Array.isArray(r.who) ? r.who : []; if (r && r.ok) { askOff = r.askOff; askMate = !!r.askMate; }
       if (!r || !r.ok) failed = (r && r.reason) || "現在問不到。";
     } catch (e) { who = []; failed = (e && e.message) || "現在問不到。"; }
     draw();
   };
+  async function setAsk(off) {
+    try { const r = await NET.call("casinoHoldem", { act: "npcAskOff", pid: st.pid, off }); if (r && r.gone) { m.close(); gone(r); return; } if (r && r.ok) { askOff = !!r.askOff; after(r.view); } else note((r && r.reason) || "沒改成。", "bad"); } catch (e) { note((e && e.message) || "沒改成。", "bad"); }
+    draw();
+  }
   async function invite(x) {
     if (busy) return;
     busy = x.id; draw();

@@ -127,7 +127,8 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       // 週薪和存款（決定 0240）：來館的人都要寫；存款每個人不壹樣（沒有存款的寫 0）
       if (!trace) [["week", "每週收入", 200000], ["save", "存款", 300000000]].forEach(([k, label, hi]) => { if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > hi) E(bw, `${k}（${label}）要是 0～${hi} 的整數`); });
       if (!trace && b.save > 0) { if (saves.has(b.save)) E(bw, `save ${b.save} 跟「${saves.get(b.save)}」壹樣（每個人的存款要不壹樣）`); else saves.set(b.save, n.name); }
-      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].concat(trace ? [] : ["week", "save"]).includes(k)) E(bw, `不認得「${k}」`); });
+      if (b.topup !== undefined && !(Number.isInteger(b.topup) && b.topup > 0 && b.topup <= b.save)) E(bw, "topup（存款調高了多少）要是 1～save 的整數");
+      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].concat(trace ? [] : ["week", "save", "topup"]).includes(k)) E(bw, `不認得「${k}」`); });
     }
 
     // 待得久的常客（可以不寫）：daily 每天一定來（route 寫了的地方都去）、mul 每站待的時間乘幾倍
@@ -159,21 +160,22 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     // 賭場打法和台詞（旅客、委託人才有；劇情角色不放）
     if (n.casino !== undefined) {
       const cw = w + ".casino", c = n.casino, CATS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave"];
-      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)); // 德州打牌時說的（12-25，shared/casino/holdem_say.js）：可以不寫，沒寫用通用台詞
+      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno"]); // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
       const said = (w, s) => text(w, typeof s === "string" ? s.split("{牌}").join("同花順") : s, G.HD_SAY_LEN); // 泡泡放得下的長度
       if (trace) E(cw, "劇情角色不去賭場，不要寫 casino");
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
-        Object.keys(c).forEach(k => { if (!["style", "lines", "about", "reply", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 style、lines、about、reply、ownLine）`); });
+        Object.keys(c).forEach(k => { if (!["style", "holdem", "lines", "about", "reply", "ownLine"].includes(k)) E(cw, `不認得「${k}」（只能 style、holdem、lines、about、reply、ownLine）`); });
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
+        if (c.holdem !== undefined && !["careful", "basic", "bold", "wild"].includes(c.holdem)) E(cw + ".holdem", "德州打法要是 careful、basic、bold、wild 其中壹個");
         if (!isObj(c.lines)) E(cw + ".lines", "要是物件");
         else {
           Object.keys(c.lines).forEach(k => { if (!CATS.includes(k) && !MORE.includes(k)) E(cw + ".lines", `不認得「${k}」（只能 ${CATS.concat(MORE).join("、")}）`); });
           CATS.concat(MORE.filter(k => c.lines[k] !== undefined)).forEach(k => {
             const a = c.lines[k];
             if (!Array.isArray(a) || a.length < 2 || a.length > 4) { E(`${cw}.lines.${k}`, "要是 2～4 句的陣列"); return; }
-            a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${cw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); else if (MORE.includes(k)) { said(`${cw}.lines.${k}[${i}]`, s); if (k === "call" && /跟|過牌/.test(s)) E(`${cw}.lines.call[${i}]`, "跟牌、過牌都會說這句，不能寫「跟」「過牌」"); } });
+            a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${cw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); else if (MORE.includes(k)) { said(`${cw}.lines.${k}[${i}]`, s); if (k === "call" && /跟|過牌/.test(s)) E(`${cw}.lines.call[${i}]`, "跟牌、過牌都會說這句，不能寫「跟」「過牌」"); if (/^ask/.test(k) && [...s].length > 10) E(`${cw}.lines.${k}[${i}]`, "最多 10 個字：手機的小卡壹行只放得下這麼多，多壹行會蓋到公共牌"); } });
           });
         }
         // 聽到某某那句裡有這幾個字，我回壹句：[{ who 旅客 id, hear, say: [1～4 句] }]
