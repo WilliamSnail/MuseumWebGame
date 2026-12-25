@@ -307,9 +307,9 @@ export async function openCrateBoard(host, o) {
   // 站在拉桿旁邊、影子裡沒有牠：撞得進才叫撞（好不好玩審查 12-25：只寫「框會掉在金線裡」，看不出現在拉會白費）。牠下回合在不在，不替人猜（總 session 12-25：讓人自己看、自己判斷）
   const emptySay = () => (bdMain(s).some(f => !f.gone && !f.quiet && bdShoveIn(s, ME, f.id)) ? X.ui.pullNone : X.ui.pullNoWay);
   // 還沒走到拉桿旁邊、牠在影子裡：說該往哪走
-  const goSay = () => (leverOn() && !isShelf() && bdMain(s).some(f => !f.gone && !f.quiet && machIn(s.machine, f.x, f.y)) ? fill(canPull() ? X.ui.pullGo : X.ui.pullElse, { n: bdMachHit(s) }) : "");
+  const goSay = () => (leverOn() && !isShelf() && bdMain(s).some(f => !f.gone && !f.quiet && machIn(s.machine, f.x, f.y)) ? fill(canPull() ? X.ui.pullGo : own().some(v => v !== cur() && canPull(v)) ? X.ui.pullElse : X.ui.pullFar, { n: bdMachHit(s) }) : "");
   // 選的這隻這回合走不走得到某支拉桿旁邊（走過的、走不到的，叫別隻去）
-  const canPull = () => { const u = cur(); return !!u && !u.moved && !u.acted && bdReach(s, u).some(p => s.machine.levers.some(l => Math.abs(l[0] - p.x) + Math.abs(l[1] - p.y) === 1)); };
+  const canPull = (u = cur()) => { return !!u && u.owner === ME && !u.down && !u.gone && !u.moved && !u.acted && bdReach(s, u).some(p => s.machine.levers.some(l => Math.abs(l[0] - p.x) + Math.abs(l[1] - p.y) === 1)); };
   const pullAt = () => { const u = s.machine && s.mode === "turn" && !s.over && !aim ? cur() : null, x = u && u.owner === ME ? bdOptions(s, ME, u.id, focus).find(o => o.k === "machine") : null; return x && x.ok ? x : null; }; // 「撞開」現在是「拉」：影子亮金框，看得出框會掉在哪
   const fallNow = () => { const p = pullAt(); if (p) return p.shelf ? p : null; const u = isShelf() && s.mode === "turn" && !s.over && !aim ? cur() : null, x = u && u.owner === ME ? bdOptions(s, ME, u.id, focus).find(o => o.alt) : null; return x ? Object.assign({ dim: true }, x.alt) : null; }; // 書架會倒到哪：鈕是「推倒」就照那座；旁邊也有牠、鈕還是「撞開」的，淡淡畫出來，看得出還有書架可以推
   // 指著「拉」「推」時先看結果的那份收起來：真的做了、換回合、重擺，都不能留著（留著會蓋掉牠真正的下壹招）
