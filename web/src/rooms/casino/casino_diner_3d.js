@@ -46,7 +46,7 @@ function build() {
     Object.assign(P, { w: W, h: H, k, tray: x0 + fw * 0.235 });
     tray.position.set(P.tray, 0, 0.1); tray.scale.setScalar(k); reader.g.position.set(x0 + fw * 0.6, 0, 0.1); reader.g.scale.setScalar(k); reader.g.updateMatrixWorld(true);
     P.card.copy(reader.slot).applyMatrix4(reader.o.matrixWorld); P.card.x += 0.44 * k; card.scale.setScalar(k * 0.98); // 卡的左邊壓在溝裡
-    const top = cy + see / 2, s = wide ? 1 : 0.82; stall.roof.position.set(0, top - 0.32 * s, 0.25); stall.roof.scale.set(s, s, 1); stall.lights.position.set(0, top - 0.5 * s, 0.3); stall.lights.scale.set(s, s, 1);
+    const top = cy + see / 2, s = wide ? 1 : 0.82; stall.roof.position.set(0, top - 0.32 * s + 0.15, 0.85); /* 棚子在食物前面：掉下來的時候從後面出來 */ stall.roof.scale.set(s, s, 1); stall.lights.position.set(0, top - 0.5 * s, 0.3); stall.lights.scale.set(s, s, 1);
     glowT.position.set(P.tray, 0.65, -0.8); glowR.position.set(reader.g.position.x, 0.8, -0.9); sun.position.set(-3 + x0 / 2, 6, 5);
     foods.forEach(g => { if (g && g.visible) put(g); }); st.size(W, H);
   }

@@ -119,7 +119,7 @@ export const cardReady = () => asked || (asked = Promise.all([loadImg(BANK("brus
   cardMap = texOf(cv); cardMap.anisotropy = 8; cardMap.userData.keep = true;
 }));
 export const CARD_W = 0.98;
-export function makeCard() { const g = new Group(), h = CARD_W * 0.63; add(g, box(CARD_W, h, 0.024, 0.005, 0.045), std("#2b3e52", 0.4, { metalness: 0.4 })); add(g, face(CARD_W - 0.004, h - 0.004, 0.046), std("#eef3f8", 0.55, { map: cardMap, envMapIntensity: 0.5 }), 0, 0, 0.0135); return g; }
+export function makeCard() { const g = new Group(), h = CARD_W * 0.63; add(g, box(CARD_W, h, 0.024, 0.005, 0.045), std("#2b3e52", 0.4, { metalness: 0.4 })); add(g, face(CARD_W - 0.004, h - 0.004, 0.046), std("#f4f8ff", 0.7, { map: cardMap, envMapIntensity: 0.25 }), 0, 0, 0.0135); return g; }
 
 // ---------- 攤子 ----------
 export const STALL_W = 13;
@@ -129,7 +129,7 @@ function awning(sw) {
   const g = new Group(), n = Math.ceil(STALL_W / sw / 2) * 2 + 1, at = [[], []], cut = new Shape(), r = sw / 2 - 0.002; for (let i = 0; i < n; i++) at[i % 2].push((i - (n - 1) / 2) * sw);
   cut.moveTo(-r, 0); cut.lineTo(-r, -0.06); cut.absarc(0, -0.06, r, PI, PI * 2); cut.lineTo(r, 0);
   ["#f1e4c6", "#8f1f2c"].forEach((t, i) => { const m = std(t, 0.85); many(g, box(sw - 0.004, 0.62, 0.03, 0.004, 0.004), m, at[i].map(x => [x, 0.2, -0.2, -0.95])); many(g, push(cut, 0.03, 0.004), m, at[i].map(x => [x, 0.02, 0.05])); });
-  add(g, cyl(0.03, 0.03, STALL_W, 12), mat("brass"), 0, 0.03, 0.05, 0, 0, Q); return g;
+  add(g, cyl(0.03, 0.03, STALL_W, 12), mat("brass"), 0, 0.03, 0.05, 0, 0, Q); g.traverse(o => { o.castShadow = false; }); return g; // 影子不投下來，不然牆和檯面太暗
 }
 function bulbs(halo) {
   const g = new Group(), n = Math.round(STALL_W / 0.42), wire = [], at = []; for (let i = 0; i <= n * 8; i++) { const t = i / 8; wire.push(new Vector3((t - n / 2) * 0.42, -0.1 * Math.sin(Q * (t % 2)), 0)); if (i % 8 === 0) at.push([wire[i].x, wire[i].y - 0.06, 0.03]); }
