@@ -41,6 +41,10 @@
 
 /* 桌緣：牌子、拉桿、按鍵 */
 .seats-rail .hd-clock.low { color: #FFF3CF; background: #B8402A; border-color: #FFD2C4; }
+.hd-now { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; margin: 0 0 auto; } .seats-rail .hd-now .cas-count { flex: none; margin: 0; }
+/* 倒數旁邊的「你有三條 K」：是壹顆鈕，按了看牌型表。看起來小，按得到的範圍有 44 高 */
+.hd-rankkey { position: relative; flex: 0 1 auto; min-width: 0; height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #E0B75A; border-radius: 6px; font-family: var(--serif); font-size: var(--type-small); font-weight: 700; white-space: nowrap; color: #FFE9AE; background: linear-gradient(#6A4520, #3C2411); box-shadow: 0 2px 0 #1C0F08, inset 0 1px 0 #FFE9AE4D; cursor: pointer; } .hd-rankkey:hover { border-color: #FFF0B8; color: #FFF3CF; } .hd-rankkey:active { transform: translateY(2px); box-shadow: none; } .hd-rankkey > span:last-child { overflow: hidden; text-overflow: ellipsis; } .hd-rankkey .ic, .hd-rankkey .ic svg { width: 14px; height: 14px; } .hd-rankkey::after { content: ""; position: absolute; inset: -8px -2px; }
+.hd-rankkey.on { color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); }
 .seats-rail .hd-buy { position: relative; font-family: var(--serif); cursor: pointer; } .hd-buy::after { content: ""; position: absolute; inset: -9px -12px; } .hd-buy small { margin-left: 10px; font-size: var(--type-small); font-weight: 700; } /* 牌子看起來小，按得到的範圍有 44 高 */
 .seats-rail .hd-type { width: 200px; height: 34px; margin: 0 0 auto; padding: 0 10px; text-align: center; font-size: 1rem; font-weight: 800; } /* 字級略過：小於 16px 手機會自己放大畫面 */
 .hd-slide { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: min(100%, 680px); font-size: var(--type-small); font-weight: 700; color: #FFE9AE; text-shadow: 0 1px 2px #000; }
@@ -59,6 +63,11 @@
 .hd-felt .seats-bub::after { content: ""; position: absolute; left: 22px; bottom: 100%; border: 6px solid #0000; border-top-width: 0; border-bottom: 7px solid #FBF5E6; } .hd-felt :is(.at-ru, .at-rl) > .seats-bub::after { left: auto; right: 22px; }
 
 /* 右欄：這手的紀錄、旅客說的話 */
+/* 右欄「牌型」（holdem_ranks.js）：壹種壹行，左邊名字和壹句話，右邊五張小牌；.on 是我現在的那壹行 */
+.hd-rk { flex: none; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; } .hd-rk-top { flex: none; margin: 0; font-size: var(--type-small); line-height: 1.4; color: #E7DDBB; }
+.hd-rk li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; } .hd-rk li > b { font-family: var(--serif); font-size: var(--type-body); line-height: 1.25; color: #F8E3A0; } .hd-rk li > small { grid-column: 1; font-size: var(--type-tiny); line-height: 1.25; color: #E7DDBB; }
+.hd-rk li.on { background: linear-gradient(#FFE9AE, #E0B04C); border-color: #FFF0B8; } .hd-rk li.on > :is(b, small) { color: #2A1A08; } .hd-rk em { margin-right: 4px; padding: 0 4px; border-radius: 4px; font-style: normal; font-weight: 700; color: #FFF3CF; background: #7A2418; }
+.hd-rk-ex { grid-column: 2; grid-row: 1 / 3; display: flex; gap: 2px; } .hd-rk-ex > i { width: 22px; height: 28px; display: grid; place-content: center; justify-items: center; border-radius: 4px; font-style: normal; font-weight: 700; font-size: var(--type-small); line-height: 1; color: #1D1712; background: #FBF6E6; } .hd-rk-ex > i.red { color: #B3261E; } .hd-rk-ex > i.dim { opacity: .5; } .hd-rk-ex small { font-size: var(--type-tiny); }
 .nb-casino .seats-pane .hd-talk { flex: none; min-height: 0; max-height: 110px; } .seats-round > * { display: inline-block; margin-right: 12px; white-space: nowrap; } .seats-round small { font-size: var(--type-small); font-weight: 400; }
 
 @media (min-width: 761px) {
