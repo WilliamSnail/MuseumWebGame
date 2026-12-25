@@ -489,6 +489,7 @@ export const NUM = {
       // 週薪和存款（決定 0240）：數字寫在每位旅客的 budget.week、budget.save；沒寫的用 defWeek、defSave
       defWeek: 8000, defSave: 100000, richAt: 50000000, // 存款到 richAt 算很有錢：零用不設限、店裡花得多
       keepPct: 0.4, keepMaxPct: 30, // 週一先留要存的：存款的 keepPct%，最多薪水的 keepMaxPct%
+      backWeek: "2026-12-21", // 這一週（星期一）沒發到薪水，補發一次；補過記在 house.npcw.back
       pocketPct: 20, pocketTickets: 7, familyBelow: 8000, familyPct: 3, // 零用：薪水 pocketPct%（至少 pocketTickets 張門票）；這週領不到 familyBelow：門票家裡付、零用只有 familyPct%
       visitPct: 10, visitsMax: 3, // 店裡一次最多花手上的 visitPct%、一天最多 visitsMax 次
       shopWeekPct: 15, shopSavePct: 0.02, shopSaveCap: 20000000, richWeekPct: 30, richSavePct: 0.055, // 每店每次花：週薪%＋存款%

@@ -596,7 +596,7 @@ export function whCard(house, day) {
 
 // ================================================================
 //  W6 NPC 錢包和換工作（決定 0086，規劃 docs/規劃/經濟/世界經濟規劃.md 3.3 階段 B）
-//  house.npcw ＝ { day, payWeek: 發過薪水的那個星期一, seed: { id: 給過存款的日子 }, wk: { id: { p: 這週零用剩多少, low: 門票家裡付 } }, art: { id: { m, n } }, bal: { NPC id: 存款 }, lay: { id: { since } }, job: { id: { unit, since } }, ev: [{ day, npc, from, to, t }] }
+//  house.npcw ＝ { day, payWeek: 發過薪水的那個星期一, back: 補發過的那個星期一（wallet.backWeek）, seed: { id: 給過存款的日子 }, wk: { id: { p: 這週零用剩多少, low: 門票家裡付 } }, art: { id: { m, n } }, bal: { NPC id: 存款 }, lay: { id: { since } }, job: { id: { unit, since } }, ev: [{ day, npc, from, to, t }] }
 //  錢包的錢在帳上是已知世界分類裡的壹個成員「u-wallets」（比例 0，只有 adj），所以總和仍等於 house.world；**沒有憑空多錢**：
 //    週薪和存款（決定 0240）：每人第一次從公共拿到存款；每週第一次有人進館時發薪水（nwPayday，所屬集團出、照集團狀態打折，被裁的沒有），扣掉零用和要存的，其餘當生活費交回家計。
 //    NPC 來館花錢（nwSpend）：門票先付，剩下的零用才在店裡花；錢離開已知世界到館。
@@ -611,6 +611,7 @@ export function nwFix(house) {
   w.day = wdDayOk(w.day) ? w.day : null;
   for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke", "seed", "wk", "art", "off", "top"]) if (!wuBox(w[k])) w[k] = {};
   w.payWeek = wdDayOk(w.payWeek) ? w.payWeek : null;
+  w.back = wdDayOk(w.back) ? w.back : null;
   w.sanDay = wdDayOk(w.sanDay) ? w.sanDay : null;
   for (const id of Object.keys(w.bal)) { const n = wdN(w.bal[id]); if (n > 0) w.bal[id] = n; else delete w.bal[id]; }
   if (!Array.isArray(w.ev)) w.ev = [];
@@ -727,7 +728,10 @@ export function nwPayday(house, day, list) {
   const people = list.filter(n => wuBox(n) && n.kind !== "trace" && n.budget && n.budget.perDay > 0);
   const monday = whAddDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)), due = !done && !!w.payWeek && w.payWeek < monday;
   if (!done) { const on = new Set(people.map(n => n.id)); w.off = {}; for (const id of Object.keys(w.seed)) if (!on.has(id)) w.off[id] = 1; } // 從名單拿掉的：存款不再跟著長
+  // 補發（12-25 翊文「能夠先補一下上這禮拜的嗎」）：存款和週薪在星期五才上線，那一週沒有發薪。backWeek 那週拿到第一次存款的人補一次，整個莊家只做一次（w.back）
+  const back = C.backWeek && w.back !== C.backWeek ? C.backWeek : null, backEnd = back && whAddDays(back, 6);
   if (due && house.wh) nwJobs(house, day, people);
+  const payOne = (n, u) => { const pay = nwWage(house, n, u), got = pay > 0 ? nwMove(house, u, n.id, pay, "wageNpc") : 0, living = nwWeek(house, n, got); if (living > 0) nwMove(house, WU_HH, n.id, -living, "npcLiving"); };
   for (const n of people) {
     const u = nwUnitOf(house, n);
     // 名單調高存款時（budget.topup ＝ 累計調高多少）：已經拿過存款的人補還沒補的差額，w.top 記已經補了多少。公共不夠就下次再補，不記
@@ -741,10 +745,10 @@ export function nwPayday(house, day, list) {
       w.seed[n.id] = day; nwWeek(house, n, nwWage(house, n, u));
       continue;
     }
-    if (!due) continue;
-    const pay = nwWage(house, n, u), got = pay > 0 ? nwMove(house, u, n.id, pay, "wageNpc") : 0, living = nwWeek(house, n, got);
-    if (living > 0) nwMove(house, WU_HH, n.id, -living, "npcLiving");
+    if (back && w.seed[n.id] >= back && w.seed[n.id] <= backEnd) payOne(n, u);
+    if (due) payOne(n, u);
   }
+  if (back) w.back = back;
   if (!done && (!w.payWeek || w.payWeek < monday)) w.payWeek = monday;
   return !done;
 }
