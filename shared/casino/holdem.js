@@ -268,10 +268,10 @@ function hdSettle(t, ctx, now, how) {
   if (how === "showdown") alive.forEach(s => { scores[s.uid] = holdemScore(s.hole.concat(t.board)); });
   // 照投入分層：每壹層的人數 ≥ 2 才是池子；只有 1 個人投入的那壹層是沒人跟的，整層退還
   const levels = [...new Set(dealt.map(s => s.put).filter(x => x > 0))].sort((x, y) => x - y);
-  const pots = []; let prev = 0;
+  const pots = []; let prev = 0, back = null; // back：沒人跟、退回去的那壹層是誰的、多少（只給畫面寫）
   for (const lv of levels) {
     const contrib = dealt.filter(s => s.put > prev).map(s => ({ s, a: Math.min(s.put, lv) - prev })), amt = contrib.reduce((x, c) => x + c.a, 0);
-    if (contrib.length === 1) contrib[0].s.stack += amt;
+    if (contrib.length === 1) { contrib[0].s.stack += amt; back = { uid: contrib[0].s.uid, amt }; }
     else {
       let elig = alive.filter(s => s.put >= lv);
       if (!elig.length) { const top = Math.max(...alive.map(s => s.put)); elig = alive.filter(s => s.put === top); } // 理論上不會發生（沒人夠格分的層給投最多的人）
@@ -314,7 +314,7 @@ function hdSettle(t, ctx, now, how) {
       if (delta[s.uid]) casHouseMove(ctx.house, "npcBj", delta[s.uid]);
     }
   }
-  const res = { hand: t.hand, how, winners: [...new Set(pots.flatMap(p => p.winners))], pot: total, rake, net: delta, board: t.board.slice(), street: t.street, pots: pots.map(p => ({ amount: p.amt, winners: p.winners, elig: p.elig.map(s => s.uid) })) };
+  const res = { hand: t.hand, how, winners: [...new Set(pots.flatMap(p => p.winners))], pot: total, rake, net: delta, board: t.board.slice(), street: t.street, pots: pots.map(p => ({ amount: p.amt, winners: p.winners, elig: p.elig.map(s => s.uid) })), back, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) }; // nicks：全下以後離桌的人，結算還寫得出名字
   if (how === "showdown") { res.cards = {}; res.names = {}; alive.forEach(s => { res.cards[s.uid] = s.hole.slice(); res.names[s.uid] = holdemName(scores[s.uid]); }); }
   t.res = res;
   if (Array.isArray(ctx.hlog)) ctx.hlog.push({ at: now, pid: t.pid, hand: t.hand, lv: t.lv, how, street: t.street, pot: total, rake, net: delta, players: dealt.length, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) });
@@ -362,15 +362,16 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
 
 // ---------- 邀請旅客 NPC（沿用 21 點 npcCas 的規則，決定 0080、0150 補充二） ----------
 // 現在邀得動誰：[{ id, name }]（在館裡、不在賭場、今天還有額度）。uid 有給：他剛拒絕過這位館友、30 分鐘還沒到的不列出來
-export function casHNpcWho(ctx, now, uid) {
+export function casHNpcWho(ctx, now, uid, t) { // 給了 t 就把已經坐在這桌的濾掉
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
-  return uid ? l.filter(x => !(npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)) : l;
+  return l.filter(x => !(t && t.seats["npc:" + x.id]) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0));
 }
 // 館友 uid 邀 npcId 坐下。回傳 { ok: false, reason }（邀不了，什麼都沒改）或 { ok: true, accepted, name, line, until?, brought? }（沒答應 line 是他的拒絕台詞，同壹位 30 分鐘內不能再邀）
 export function casHNpcInvite(t, ctx, uid, npcId, now) {
   const C = NUM.casino.npcCas, H = NUM.casino.holdem, me = t.seats[uid], list = Array.isArray(ctx.npcList) ? ctx.npcList : [], hs = ctx.house, sec = ctx.secret || "", B = hdBlinds(t);
   if (!C.on || !H.on) return { ok: false, reason: "邀請客人還沒開放" };
   if (!me || hdIsNpc(me)) return { ok: false, reason: "你不在這桌" };
+  if (t.seats["npc:" + npcId]) return { ok: false, reason: "他已經在這桌了" };
   if (casHSeats(t).filter(s => s.npc && s.npc.host === uid).length >= (C.perHost || 1)) return { ok: false, reason: `你已經帶了 ${C.perHost || 1} 位客人` };
   const n = list.find(x => x && x.id === npcId && x.kind !== "trace");
   if (!n) return { ok: false, reason: "他不在館裡" };
