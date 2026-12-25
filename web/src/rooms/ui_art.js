@@ -148,6 +148,7 @@ async function loadAuc() {
   try {
     if (!auc && NET.unsaved) { aucFailed = "saving"; redraw(); } // 還在送存檔：先講在存，不要只寫翻目錄
     await needSaved(NET, 3000); // 看清單的時候伺服器會順便收標、改存檔，所以也要先存好
+    if (aucFailed === "saving") { aucFailed = false; redraw(); }
     const r = await NET.call("art", { act: "auctions" });
     aucFailed = false;
     if (r && r.ok) {

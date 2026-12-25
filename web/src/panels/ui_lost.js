@@ -49,6 +49,7 @@ function lostCard(plan) {
     if (plan.busy) return;
     plan.busy = true;
     try {
+      if (NET.unsaved) draw("正在存……");
       await needSaved(NET); // 歸還會改存檔：先存好
       const r = await NET.call("lostReturn", { id: c.id });
       if (!r || !r.ok) { snd("error"); plan.done = true; seen(); draw((r && r.reason) || LOST_TEXT.gone, "bad"); }
@@ -70,7 +71,7 @@ function lostCard(plan) {
     plan.busy = false;
     if (P && P.dark) rerender(); // 理智用完了：交給原本的流程
   }
-  function leave() { plan.done = true; seen(); draw(LOST_TEXT.leaveLine); }
+  function leave() { if (plan.busy) return; plan.done = true; seen(); draw(LOST_TEXT.leaveLine); }
   draw(c.back ? LOST_TEXT.back : null);
   return box;
 }

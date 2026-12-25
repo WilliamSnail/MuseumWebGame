@@ -41,7 +41,10 @@ export function wkNextText(def, view, today) {
 }
 
 // 領集滿的週章（伺服器寫存檔，只領一次；這週，或以前集滿了還沒領的週）。成功回傳伺服器的回答，沒成功回傳 null
+let claiming = false; // 等存檔的時候連點不叫第二次
 export async function claimWeek(label) {
+  if (claiming) return null;
+  claiming = true;
   try {
     await needSaved(NET); // 伺服器會寫存檔：先存好
     const r = await NET.call("casino", { act: "wkclaim", week: label });
@@ -51,6 +54,7 @@ export async function claimWeek(label) {
     note(`領到了：週章 ${r.claimed.stamps} 枚。集滿的小故事放在圖書館書架的「每週劇情」。`, "good");
     return r;
   } catch (e) { snd("error"); note((e && e.message) || "沒辦法。", "bad"); return null; }
+  finally { claiming = false; }
 }
 
 // ---------- 一件收藏品 ----------
