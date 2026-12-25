@@ -156,9 +156,9 @@ function holderPage(c, L) {
   const d = c.R.holders, C = copyBox(), say = (...k) => h("div", { class: "bank-fh" }, ...k);
   if (C.holdersErr && !d) return say(h("p", null, "現在讀不到，等壹下再試。"), btn("再試壹次", () => { C.holdersAt = 0; C.holdersErr = false; holdersLoad(); stay(); }, "bank-btn"));
   if (!d) return say(h("ul", { class: "wait", "aria-label": "名單讀取中" }, [1, 2, 3].map(() => h("li"))));
-  // 百分比四捨五入後要剛好加到 100：零頭算在「你自己」
+  // 每壹行照自己的值算百分比（四捨五入加起來不壹定剛好 100）；太小的寫「不到 1%」
   const raw = n => (d.total > 0 ? (n / d.total) * 100 : 0), others = d.rows.map(x => Math.round(raw(x.value))), rest = d.other > 0 ? Math.round(raw(d.other)) : 0;
-  const mine = Math.max(0, 100 - others.reduce((s, n) => s + n, 0) - rest);
+  const mine = Math.round(raw(d.own));
   const row = (name, date, value, pct, cls) => h("li", { class: cls || null }, h("span", { class: "n" }, name), h("span", { class: "d" }, date ? `${mdText(date)} 起` : ""),
     h("span", { class: "p" }, h("i", { "aria-hidden": "true" }, h("u", { style: { width: Math.min(100, raw(value)) + "%" } })), h("em", null, pct < 1 && value > 0 ? "不到 1%" : [h("span", { class: "of" }, "占 "), pct + "%"])), h("b", { class: "v" }, fmt(value)));
   const shown = UI.fundWhoAll ? d.rows : d.rows.slice(0, TOP);
@@ -182,7 +182,7 @@ function ownDesk(c, it) {
     h("button", { type: "button", class: "bank-fg-go", onClick: put }, "撥錢進基金帳戶")];
   const x = ownFund(R), take = () => amountPop(kit, "從基金帳戶拿回", `只能拿現金，現在 ${fmt(L.chips)}。${L.minOwn ? `你自己至少要留 ${fmt(L.minOwn)}。` : ""}`, L.chips, "拿回", amt => send({ op: "leadTake", amt }), [1000000, 5000000, 10000000]);
   holdersLoad();
-  const who = R.holders ? R.holders.rows.length : null; // 人數用名單自己的列數：公開的「人持有」含還在排隊的人，兩個數字壹比就猜得到誰在排隊
+  const who = R.holders ? R.holders.rows.length : null; // 人數只算已經成交的
   const toWho = () => { UI.fundMoreMine = "who"; stay(); const el = document.querySelector(".bank-fg-desk.own .bank-fg-more"); if (el) el.scrollIntoView({ block: "start" }); };
   const more = tabbed([["who", "誰買了", who || null], ["mix", "持股比例"], ["tl", "最近買賣"], ["view", "館友看到的樣子"]], "fundMoreMine", "more", "看什麼", k => (k === "who" ? holderPage(c, L) : k === "tl" ? tradeList(x) : k === "view" ? [profileBox(x, cfg), sayLine(x), mixBars(x), h("p", { class: "bank-fg-hint" }, "館友看得到淨值線、持股比例、最近的買賣；看不到股數和你別的錢。")]
     : [L.hold.length || L.lev.length ? [holdList(L.hold), levList(L.lev)] : null, h("p", { class: "bank-fg-hint" }, L.hold.length || L.lev.length ? `現金 ${fmt(L.chips)}（${Math.round(x.cash * 100)}%）` : "基金裡還沒有股票，全是現金。")]));

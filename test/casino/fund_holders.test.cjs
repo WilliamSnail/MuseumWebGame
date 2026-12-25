@@ -29,5 +29,14 @@ const { load } = require("../load_shared.cjs");
   const casinoCopy = new Function(...Object.keys(env), src + "\nreturn casinoCopy;")(...Object.values(env));
   const got = await casinoCopy({ auth: { uid: "me" }, data: { op: "holders", uid: "other", lead: "other", me: "other" } });
   assert.deepStrictEqual(got.holders.rows.map(x => x.nick).join(), "我的客人", "帶別人的 uid 進去，拿到的還是自己的名單");
+  // 人數只算手上有單位的；還沒有 held 的舊文件不算基金
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casLeadCounts([{ fl: ["m"], held: ["m"] }, { fl: ["m"], held: [] }, { fl: ["m"] }, { leads: { m: "" }, held: ["m"] }]))), { m: 2 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casFundHeld({ cp: { u: { a: { units: 5, put: 1, hwm: 1, q: [] }, b: { units: 0, q: [{ no: 1, k: "sub", amt: 100, t: 1, wait: [] }] } } } }))), ["a"]);
+  // 除過 fa 的做高放空：現在值跟持有人自己看到的同壹個算法
+  const adj = lead(); G.casCopyFix(adj).lead.fa = 2;
+  const bet = { cp: { lv: lv.lv } }, got2 = G.casFundHolders(adj, "boss", [{ nick: "大", w: bet }], { stock: {} }), P = G.casCopyFix(adj).lead;
+  const pos = G.casFundLvFix(bet).boss.pos[0];
+  assert.strictEqual(got2.lv[0].value, G.casFundLvValue(pos, G.casCopyLvPx(P, { stock: {} })));
+  assert.notStrictEqual(got2.lv[0].value, G.casFundLvValue(pos, G.casCopyNav(P, { stock: {} })), "沒除 fa 就不壹樣");
   console.log("基金持有人名單的測試都過了");
 })().catch(e => { console.error(e); process.exit(1); });

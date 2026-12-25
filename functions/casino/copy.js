@@ -24,7 +24,7 @@ import { fxRun, stocksFx } from "../stock/fx.js";
 import { casFxApply, casFxCancel, casFxClose, casFxOrder, casFxView } from "../shared/stock/fx_trade.js";
 import { FX_IDS } from "../shared/stock/fx.js";
 import { casMfCancel, casMfRed, casMfSub, casMfView } from "../shared/bank/house_fund.js";
-import { casFundHolders } from "../shared/casino/fund_holders.js";
+import { casFundHolders, casLeadCounts } from "../shared/casino/fund_holders.js";
 import { FUND_OPS, fundAct, fundAlias, fundLeadRow, fundLinkInfo, fundMigrate, fundTick, fundView } from "./fund.js";
 
 const db = () => getFirestore();
@@ -40,13 +40,12 @@ function linkDoc(w, nick, old, sigs) {
   const C = casCopyFix(w), leads = {};
   for (const uid of Object.keys(C.f)) leads[uid] = sigs && sigs[uid] != null ? sigs[uid] : old && old.leads && old.leads[uid] != null ? old.leads[uid] : "";
   const fi = fundLinkInfo(w); // 持有的基金（決定 0182）：fl 清單、fq 有單在排隊
-  return Object.assign({ nick: String(nick || ""), leads, at: Date.now() }, casCopyWaiting(w) ? { wait: true } : null, fi.fl.length ? { fl: fi.fl } : null, fi.fq ? { fq: true } : null); // wait：有跟單帳戶在等換匯，排程下一分鐘照做
+  return Object.assign({ nick: String(nick || ""), leads, at: Date.now() }, casCopyWaiting(w) ? { wait: true } : null, fi.fl.length ? { fl: fi.fl, held: fi.held } : null, fi.fq ? { fq: true } : null); // wait：有跟單帳戶在等換匯，排程下一分鐘照做
 }
 // 帶單者列表（公開的快照，只有打開的）：跟的人數從 copyLinks 數
 async function leadList() {
   const [ls, ks] = await Promise.all([db().collection("copyLeads").where("on", "==", true).get(), db().collection("copyLinks").get()]);
-  const n = {};
-  ks.forEach(d => { const x = d.data() || {}; for (const uid of new Set(Object.keys(x.leads || {}).concat(x.fl || []))) n[uid] = (n[uid] || 0) + 1; });
+  const n = casLeadCounts(ks.docs.map(d => d.data() || {}));
   const out = [], day = taipeiDay(now());
   ls.forEach(d => { const x = d.data(); out.push(Object.assign(fundLeadRow(x, day), { uid: d.id, nick: x.nick, eq: x.eq, ret30: x.ret30, retAll: x.retAll, dd: x.dd, cash: x.cash, followers: n[d.id] || 0, since: x.since || null, nav: (x.nav || []).map(e => [e.d, e.v]),
     spot: Object.entries(x.spot || {}).map(([id, f]) => ({ id, name: NAME[id] || id, f })).sort((a, b) => b.f - a.f), lev: (x.lev || []).map(p => Object.assign({ name: NAME[p.id] || p.id }, p)), tl: (x.tl || []).slice(-20) })); });
