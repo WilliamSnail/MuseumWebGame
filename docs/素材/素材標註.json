@@ -69,6 +69,7 @@
     { "match": "public/lobby/(land|port)", "cat": "房間和場景插畫", "what": "大廳導覽圖底圖（橫式／手機直式）", "use": "大廳", "from": "assets/floorplan（41f45c13）" },
     { "match": "public/lobby/seal-", "cat": "圖示和印章", "what": "大廳右欄的小圓章", "use": "週章、委託、靈感、收藏的數字章", "from": "assets/ui 印章（41f45c13）" },
     { "match": "public/lobby/", "cat": "其他", "what": "大廳零件（卡、分隔線、頭像框…）", "use": "大廳", "from": "assets/ui（41f45c13）" },
+    { "match": "public/map/icon-netcafe", "cat": "地圖零件", "what": "館外地圖的地點圖示：網咖", "use": "館外地圖", "from": "tools/assets/map_icon_draw.py（程式畫的）" },
     { "match": "public/map/icon-", "cat": "地圖零件", "what": "館外地圖的地點圖示", "use": "館外地圖", "from": "assets/map/M-5（41f45c13）；tools/assets/map_assets.py" },
     { "match": "public/map/", "cat": "地圖零件", "what": "館外地圖零件：紙底、帳頁行線、紙邊角、圖釘、章、人物剪影、腳印、霧", "use": "館外地圖", "from": "assets/map/M-1～M-9（11-16，41f45c13）；tools/assets/map_assets.py" },
     { "match": "public/ui_skin/ui2-tab-", "cat": "按鈕和標籤", "what": "頁籤牌子（銅牌，選中／沒選）", "use": "每個廳的頁籤", "from": "assets/ui2/P-13_tab-plates（41f45c13）；docs/素材/頁籤牌子素材.md" },
