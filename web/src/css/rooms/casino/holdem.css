@@ -74,7 +74,7 @@
 /* 窄的、矮的：右欄蓋在牌桌上，停在桌緣上面，輪到我的時候倒數和按鍵還看得到、按得到。手機蓋滿整張桌子；電腦的窄視窗靠左邊，公共牌和自己的牌在右邊，還看得到 */
 @media (max-width: 1179px), (max-height: 599px) {
   .hd-felt + .seats-side { bottom: calc(var(--rail) + 4px); height: calc(100% - var(--rail) - 4px); border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, .7); }
-  .hd-rk li { grid-template-columns: calc(5 * var(--type-body) + 5px) minmax(0, 1fr) auto; column-gap: 4px; } .hd-rk em { margin: 0; } .hd-rk-ex { gap: 1px; } .hd-rk-ex > i { width: 19px; height: 24px; } .hd-rk li > small { grid-column: 2; } .hd-rk li:has(em) .hd-rk-say { display: none; } .hd-rk-ex { grid-column: 3; grid-row: 1; }
+  .hd-rk li { grid-template-columns: 80px minmax(0, 1fr) auto; column-gap: 4px; } .hd-rk em { margin: 0; } .hd-rk-ex > i { height: 24px; } .hd-rk li > small { grid-column: 2; } .hd-rk li:has(em) .hd-rk-say { display: none; } .hd-rk-ex { grid-column: 3; grid-row: 1; }
 }
 @media (min-width: 761px) and (max-width: 1179px), (min-width: 761px) and (max-height: 599px) { .hd-felt + .seats-side { right: auto; width: 340px; max-height: 480px; } }
 
