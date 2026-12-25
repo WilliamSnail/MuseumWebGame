@@ -1,5 +1,6 @@
 // 機關房的庫存（tools/content/scene/stock_lib.cjs）：node test/tools/stock_lib.test.cjs（npm test 也會跑）
-const assert = require("assert"), fs = require("fs"), path = require("path"), os = require("os");
+const assert = require("assert"), fs = require("fs"), path = require("path");
+const { tmpDir } = require("../tmp_dir.cjs");
 const K = require("../../tools/content/scene/stock_lib.cjs");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
@@ -44,14 +45,13 @@ T("day:check：改過、用過、庫存沒有都擋；劇情場景不管", () =>
   assert.ok(K.dayErrors(ok, [stock[1]], []).join().includes("沒有"));
 });
 T("從資料夾讀庫存和已經寫好的日子；資料夾沒有就是空的", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "stock-"));
+  const root = tmpDir("stock-");
   assert.deepStrictEqual([K.loadStock(root), K.loadDays(root)], [[], []]);
   const put = (rel, v) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v)); };
   const x = item(1); put("content/cellar/stock/st-0001.json", { id: x.id, kind: x.kind, shape: x.shape, scene: x.scene, tried: x.tried });
   put("content/weeks/2027-W09/d1.json", { date: "2027-03-01", cellarScene: x.scene });
   assert.strictEqual(K.broken(K.loadStock(root)[0]), "");
   assert.strictEqual(K.loadDays(root)[0].date, "2027-03-01");
-  fs.rmSync(root, { recursive: true, force: true });
 });
 T("現在 repo 裡的庫存每一間都能用", () => assert.deepStrictEqual(K.loadStock().map(x => [x.id, K.broken(x)]).filter(x => x[1]), []));
 console.log(`stock_lib: ${pass} passed, ${fail} failed`);
