@@ -17,7 +17,7 @@ import { casBetCheck, casDealerPlay, casHand, casOutcome, casPayout, casPoint, c
 import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasHold, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
 import { npcReplyCands } from "./npc_reply.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
@@ -81,11 +81,9 @@ function casTNpcGo(t, ctx, s, reason) {
   delete t.seats[s.uid];
   t.order = t.order.filter(x => x !== s.uid);
   npcCasFree(ctx.house, s.npc.id, t.pid);
-  casTHold(t, ctx);
   t.seq++;
 }
 // 這桌旅客還沒結算的注先佔住全館今天的額度（最多輸贏兩倍）；照座位重算，叫幾次都壹樣
-function casTHold(t, ctx) { npcCasHold(ctx.house, ctx.day, "bj:" + t.pid, casTSeats(t).reduce((a, s) => a + (s.npc && s.bet > 0 && s.out == null ? 2 * s.bet : 0), 0), (t.deadline || 0) + NUM.casino.npcCas.holdMs); }
 
 export function casTSit(t, uid, nick, ctx, now) {
   if (t.seats[uid]) { t.seats[uid].gone = false; t.seats[uid].nick = nick; return { ok: true, again: true }; }
@@ -131,19 +129,16 @@ export function casTBet(t, uid, text, info, ctx, now) {
 // 有館友下了注，桌上的 NPC 才跟著下（下注階段、還沒下的）：該走的先走（時間到、額度用完），下不了注也走。不發牌（叫的人自己看是不是都下好了）
 function casTNpcBets(t, ctx, now) {
   if (t.phase !== "bet" || !casTHumanBet(t)) return;
-  let pending = casTSeats(t).reduce((a, s) => a + (s.npc && s.bet > 0 ? s.bet : 0), 0); // 這局已經下好的 NPC 注
   for (const s of casTSeats(t)) {
     if (!s.npc || s.bet > 0) continue;
     if (s.npc.late && !npcCasKeep(ctx.house, ctx.day, s.npc.id, t.pid, s.npc.host, now)) { casTNpcGo(t, ctx, s, "silent"); continue; }
     const n = npcOf(ctx, s), why = npcCasLeaveWhy(ctx.house, ctx.day, n, s.npc.until, now);
     if (why) { casTNpcGo(t, ctx, s, why); continue; }
-    const bet = npcCasBet(n, ctx.house, ctx.day, pending, "bj:" + t.pid, now), got = bet > 0 ? npcCasTake(ctx.house, s.npc.id, bet) : 0;
+    const bet = npcCasBet(n, ctx.house, ctx.day), got = bet > 0 ? npcCasTake(ctx.house, s.npc.id, bet) : 0;
     if (got <= 0) { casTNpcGo(t, ctx, s, "loss"); continue; }
-    pending += got;
     Object.assign(s, { bet: got, st: "bet", idle: 0 });
     if (s.npc.first) { s.npc.first = false; if (mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|first`))() < 0.5) npcSay(t, ctx, s, "sit"); }
   }
-  casTHold(t, ctx);
 }
 // 發牌：每位下了注的人兩張、莊家兩張（[0] 底牌、[1] 明牌）。前兩張 21 點的自動停牌
 export function casTDeal(t, ctx, now) {
@@ -171,7 +166,7 @@ function casTNextTurn(t, ctx, now, from) {
   for (let guard = 0; guard < 8; guard++) {
     const next = seats.slice(i + 1).find(s => s.st === "play");
     if (!next) break;
-    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs; casTHold(t, ctx); return; }
+    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs; return; }
     casTNpcPlay(t, ctx, next); // NPC 不等計時：馬上打完
     i = seats.indexOf(next);
   }
@@ -248,7 +243,6 @@ export function casTFinish(t, ctx, now) {
       s.ticket = !!(r.ok && ["win", "blackjack", "charlie"].includes(o.kind) && casWinTicket(w, s.bet));
     }
   }
-  casTHold(t, ctx);
   npcRelTogether(ctx, bet); // 旅客的好感度：壹起打滿幾手
   t.phase = "result";
   t.turn = null;
@@ -299,7 +293,6 @@ function casTNpcSweep(t, ctx) {
   if (t.phase === "play") return;
   for (const s of casTSeats(t)) { const h = s.npc && t.seats[s.npc.host]; if (s.npc && (!h || h.gone)) casTNpcGo(t, ctx, s, "host"); }
   if (t.phase === "bet" && !casTHumanBet(t)) for (const s of casTSeats(t)) if (s.npc && s.bet > 0) { npcCasRefund(ctx.house, s.npc.id, s.bet); Object.assign(s, { bet: 0, st: "idle" }); t.seq++; }
-  casTHold(t, ctx);
 }
 // 桌子收了、隊伍解散：還沒結算的 NPC 注退回已知世界，NPC 全部從「在賭場」名單拿掉（不說話）
 export function casTNpcDrop(t, ctx) {
