@@ -1,9 +1,9 @@
 // 地下棋盤上的旅客（翊文 12-25「可以是他的頭像然後旁邊提一個小燈」）：立牌是他自己的頭像紙板，右下提一盞小燈。
-//   你和館友照舊是提燈。畫面各處要分得出誰是旅客，都問 guestOf；壹起下去的旅客，隊員代號是 npc:名冊代號（board_party.js 的 bpNpcId）。
+//   你和館友照舊是提燈。畫面各處要分得出誰是旅客，都問 bdGuestOf；壹起下去的旅客，隊員代號是 npc:名冊代號（board_party.js 的 bpNpcId）。
 import { BUST } from "../../panels/npc_bust_art.js";
 import { loadImg, canvasOf } from "./gl_kit.js";
 
-export const guestOf = u => { const m = u && u.side === "us" && u.kind === "you" && /^npc:(.+)$/.exec(u.owner || ""); return m && BUST[m[1]] ? m[1] : null; };
+export const bdGuestOf = u => { const m = u && u.side === "us" && u.kind === "you" && /^npc:(.+)$/.exec(u.owner || ""); return m && BUST[m[1]] ? m[1] : null; };
 const INK = "#f6e3b0", PAPER = "#3a1c12", BRASS = "#f0c266";
 export const guestSvg = id => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" color="${INK}">${BUST[id].replace(/var\(--bust-bg\)|var\(--bg\)/g, PAPER)}</svg>`;
 

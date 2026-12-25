@@ -18,7 +18,7 @@ import { statView } from "../../../../shared/world/stat_view.js";
 import { setCellarSnd } from "../../core/ui_core.js";
 import { h, snd, sndFile } from "../../core/ui_dom.js";
 import { npcBust, npcShort } from "../../panels/npc_bust.js";
-import { guestOf } from "./board_guest.js";
+import { bdGuestOf } from "./board_guest.js";
 import { makeArt } from "./board_art.js";
 import { flatStage, makeFlatView } from "./board_flat.js";
 import { stage, webglOk } from "./gl_kit.js";
@@ -168,7 +168,7 @@ export async function openCrateBoard(host, o) {
   const shadeAt = (px, py) => { const q = machOn() ? view.pick(px, py) : null; if (q && q.cell && !q.near && !q.unit && fallAt(q.cell)) return { fall: true }; return q && q.cell && !q.near && !q.unit && machIn(s.machine, q.cell.x, q.cell.y) ? { shade: true } : null; };
   const about = q => { const W = X.what; if (q.lever && isShelf()) return machOn() ? bdMachTip("shelf") : [W.shelf[0], W.calmShelf]; if (q.lever) return s.machine.used ? [W.lever[0], W.pulled] : machOn() ? bdMachTip("lever", bdMachHit(s)).map((t, i) => t + (i && net ? W.leverNet : "")) : [W.lever[0], W.calm]; if (q.fall) return bdMachTip("fall"); if (q.shade) return bdMachTip(s.machine.armed ? "armed" : "machine", bdMachHit(s)); if (q.mate) return [nameOf(q.mate), q.mate.lent ? fill(X.lend.owner, { nick: pal ? pal.nick : "" }) : q.mate.owner === ME ? W.mine : ""]; if (q.foe) return [q.foe.name || "牠", q.foe.quiet ? X.ui.quiet : q.foe.minion ? X.ui.minionGo : X.ui.foeGo]; if (q.lamp) return [W.lampName[q.lamp], fill(W.lamp, { n: NUM.cellarBoard.lampLight })]; if (q.decor) return W.decor[q.decor] ? [W.decor[q.decor], q.at && bdFrameOn(s, q.decor, ...q.at) ? W.frame : W.only] : null; const t = q.thing, use = t.take && s.ways.some(w => w.kind === "find" && !w.shut && w.need === t.id) && !s.settled; return [t.name, q.by ? (use ? useSay(t, q.by) : fill(W.hold, { t: nameOf(bdGet(s, q.by)) })) : use ? useSay(t) : s.goalAt === t.id && s.mode === "turn" ? "" : s.mode === "walk" ? W.go : W.see]; };
   function hover() {
-    const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) || mateAt(...mouse) || shadeAt(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(...(guestOf(q.mate) ? [npcBust(guestOf(q.mate), a[0], "crate-ring crate-tipf")] : []), h("b", null, a[0]), a[1] ? h("span", null, a[1]) : null);
+    const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) || mateAt(...mouse) || shadeAt(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(...(bdGuestOf(q.mate) ? [npcBust(bdGuestOf(q.mate), a[0], "crate-ring crate-tipf")] : []), h("b", null, a[0]), a[1] ? h("span", null, a[1]) : null);
     const r = $.stage.getBoundingClientRect(), w = $.tip.offsetWidth / 2 + 4, hh = $.tip.offsetHeight, y = mouse[1] - r.top; $.tip.style.left = Math.max(w, Math.min(r.width - w, mouse[0] - r.left)) + "px"; $.tip.style.top = (y - hh - 14 < 4 ? y + 24 : y - hh - 14) + "px"; // 上面放不下就放在滑鼠下面
   }
   const onMove = e => { if (e.pointerType !== "mouse" || (spin && spin.on)) return; const was = mouse; mouse = [e.clientX, e.clientY]; if (!was || was[0] !== mouse[0] || was[1] !== mouse[1]) hover(); }, offMove = () => { mouse = null; hover(); };
