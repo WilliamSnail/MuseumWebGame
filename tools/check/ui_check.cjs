@@ -127,7 +127,7 @@ const MEASURE = `(() => {
   const se = document.scrollingElement; out.hscroll = se.scrollWidth > vw + 1; out.scrollW = se.scrollWidth;
   // 2. 按鈕被切
   const MUST = ".bank-code";
-  const btns = all.filter(e => !e.closest("[inert]") && e.matches("button, .btn, [role=button], a.btn, input[type=button], input[type=submit], " + MUST) && shown(e) && !hiddenChain(e) && !e.disabled);
+  const btns = all.filter(e => e.matches("button, .btn, [role=button], a.btn, input[type=button], input[type=submit], " + MUST) && shown(e) && !hiddenChain(e) && !e.disabled);
   for (const b of btns) {
     if (b.closest(".l2-hl, [class*=marquee], [class*=ticker]")) continue; // 跑馬燈裡本來就在移動、會被切
     const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;

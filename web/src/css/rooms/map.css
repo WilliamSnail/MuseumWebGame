@@ -10,6 +10,7 @@
 .map-spot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--lab); font-weight: 700; line-height: 1.2; color: #2c1a0e; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .map-spot img { width: var(--ic); height: var(--ic); object-fit: contain; filter: drop-shadow(0 0 1.5px #f3e4bd) drop-shadow(0 0 1.5px #f3e4bd); }
 .map-spot span { position: relative; text-shadow: 0 0 3px #f6e8c4, 0 0 3px #f6e8c4, 0 0 3px #f6e8c4, 0 1px 2px #f6e8c4; }
+.map-spot.away { visibility: hidden; } /* 抽屜碰到的（ui_map.js 的 cover） */
 .map-spot.dim img { opacity: .62; filter: grayscale(1) drop-shadow(0 0 2px #f6e8c4); }
 .map-spot.clip img { width: calc(var(--ic) * 1.4); height: calc(var(--ic) * .62); }
 .map-spot.hall { width: 19%; height: 19%; border-radius: 50%; justify-content: flex-end; }

@@ -65,7 +65,7 @@ const visitSent = new Set(); // 今天已經報過「來了」的（哪天/哪�
 document.addEventListener("newday", () => { paintAll(); setTimeout(() => { if ([...cards].some(c => c.isConnected)) giverLoad(true); }, 3000); }); // 換日（boot.js 的 tick）：開著的卡先照今天畫，晚三秒再問（伺服器的五點可能慢壹點點）
 const view = id => ((info() || {}).givers || []).find(g => g.id === id);
 const chatted = id => { const v = view(id); return !!v && v.taps >= TAP_MAX; }; // 今天聊夠了
-export const giverChat = id => !!GIVERS[id] && NET.loggedIn && !giverAway(id) && !chatted(id); // 現在按得到「聊聊」（地圖的名單也問這支，ui_map.js）
+export const giverChat = (id, gone) => !!GIVERS[id] && !!NET.loggedIn && !gone && !giverAway(id) && !chatted(id); // 現在按得到「聊聊」（地圖的名單也問這支，ui_map.js；gone＝他去館裡了）
 const offerOf = id => ((info() || {}).offers || []).find(o => o.id === id);
 export const giverOffer = id => { const o = offerOf(id); return !!o && !o.done; }; // 他有臨時拜託還沒做完（房間頂上那顆鈕的小點用）
 

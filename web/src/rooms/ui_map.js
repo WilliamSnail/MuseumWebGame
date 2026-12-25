@@ -19,7 +19,7 @@ import { NPC_ROSTER } from "../../../shared/npc/roster.js";
 import { ADDONS, P, ROOM_NAMES, persist, updateStatus } from "../core/ui_core.js"; import { NET } from "../core/net_firebase.js"; import { UI, h, snd, sndFile } from "../core/ui_dom.js";
 import { curWeek } from "../panels/ui_story.js";
 import { npcBust } from "../panels/npc_bust.js";
-import { giverChat } from "../panels/ui_giver_talk.js"; import { openNpcCard } from "../panels/ui_npc_card.js";
+import { giverChat, giverLoad, giverWatch } from "../panels/ui_giver_talk.js"; import { openNpcCard } from "../panels/ui_npc_card.js";
 
 const IMG = n => `/map/${n}.webp`;
 const ICONS = new Set(["lamp", "umbrella", "shop", "market", "bridge", "gate", "mailbox", "cup", "stop", "school", "signboard", "island", "harbour", "pawn", "netcafe", "blank"]);
@@ -49,15 +49,20 @@ ADDONS.mapOfBook = title => nowSpots().find(s => s.lit && [s].concat(s.old).some
 // 現在在館裡的旅客 { id: 房間 }：打開地圖時跟伺服器問壹次大廳那份名單，開著的時候不再問。沒登入、還沒問到、問不到都是空的，大家照平常那句；問到了，下壹次點地點才用，看到壹半的字不會自己換掉
 let house = {};
 async function askHouse() {
-  house = {}; if (UI.mapHouse) { house = mapInHouse(UI.mapHouse); return; } /* mapHouse：測試畫面的假名單 */ if (!(UI.net && NET.loggedIn)) return;
+  house = {}; if (UI.mapHouse) { house = mapInHouse(UI.mapHouse); return; } /* mapHouse：測試畫面的假名單 */ if (!(UI.net && NET.loggedIn)) return; giverLoad(); /* 今天聊夠了沒，「可以聊聊」要看 */
   try { const r = await NET.call("casino", { act: "hallFeed" }), now = r && r.ok && r.in; if (now) house = mapInHouse(Object.assign({}, now.rooms, { casino: { ids: ((now.casino || {}).ids || []).concat((((now.rooms || {}).casino) || {}).ids || []) } })); } catch (e) { /* 問不到：照平常那句 */ }
 }
 const roomOf = room => (room === "hall" ? "展廳" : ROOM_NAMES[room] || "別的房間");
+// 名字旁邊的「可以聊聊」：卡上按得到「聊聊」才寫。沒登入、不在、今天聊夠了、去館裡了都不寫；聊到壹半聊夠了會自己收掉
+function talkTag(id, room) {
+  const el = h("em", null, "可以聊聊"); el.paint = () => { el.hidden = UI.mapHouse ? !!room : !giverChat(id, !!room); }; el.paint();
+  return giverWatch(el);
+}
 // 壹位旅客壹行，整行可以按，打開他的卡。inn：館那壹格的「現在來館裡的人」，只寫在哪壹間
 function who(p, inn) {
   const n = NPC_ROSTER.find(x => x.id === p.id), room = inn || (p.home ? "" : house[p.id]);
   if (!n) return h("li", null, h("p", { class: "map-who dim" }, "（還看不清）"));
-  return h("li", null, h("button", { type: "button", class: "map-who" + (room && !inn ? " out" : ""), onClick: () => { snd("click"); openNpcCard(p.id, n.name); } }, npcBust(p.id, n.name, "map-bust"), h("span", null, h("b", null, n.name, p.talk && !room ? h("em", null, "可以聊聊") : null), h("small", null, inn ? `在${roomOf(room)}。` : room ? `去館裡了，在${roomOf(room)}。` : p.line)), h("i", { "aria-hidden": "true" }, "›")));
+  return h("li", null, h("button", { type: "button", class: "map-who" + (room && !inn ? " out" : ""), onClick: () => { snd("click"); openNpcCard(p.id, n.name); } }, npcBust(p.id, n.name, "map-bust"), h("span", null, h("b", null, n.name, p.talk ? talkTag(p.talk, room) : null), h("small", null, inn ? `在${roomOf(room)}。` : room ? `去館裡了，在${roomOf(room)}。` : p.line)), h("i", { "aria-hidden": "true" }, "›")));
 }
 // 這個地方可以聊聊、送佩佩的人：[名冊的 id, 交代人的 id, 卡上寫的地方]（11-21）。名單排最前面，手機不會被收進「還有幾位」
 const TALK = { "m-mailbox": ["c-postman", "postman", "巷口"], "m-nightmarket": ["v-scale", "scale", "夜市口"] };
@@ -72,7 +77,7 @@ const block = (title, ...kids) => h("section", null, h("h4", null, title), ...ki
 // 這個地方的人，分好塊：[[標題, [壹行壹行]]]
 function people(s) {
   const l = mapPeople(s.id, todayStr(), null, UI.mapHour || taipeiHour(nowMs())) /* mapHour：只有測試畫面會給 */, hall = s.id === "m-hall", ids = new Set(l.map(p => p.id)), talk = (TALK[s.id] || [])[0]; l.sort((a, b) => Number(b.id === talk) - Number(a.id === talk));
-  if (talk && (giverChat(TALK[s.id][1]) || UI.mapHouse)) l.forEach(p => { p.talk = p.id === talk; }); // 卡上按得到「聊聊」才寫「可以聊聊」：沒登入、不在、今天聊夠了都不寫
+  if (talk) l.forEach(p => { p.talk = p.id === talk ? TALK[s.id][1] : null; });
   if (!hall) return l.length ? [["平常在這裡的人", l.map(p => who(p))]] : [];
   const inn = Object.entries(house).filter(([id]) => !ids.has(id) && NPC_ROSTER.some(n => n.id === id));
   return [["在館裡做事的人", l.map(p => who(Object.assign({ home: true }, p)))], ["現在來館裡的人", inn.map(([id, room]) => who({ id }, room))]].filter(b => b[1].length);
@@ -122,10 +127,10 @@ export function worldMap() {
     return [head, ask ? asks()[0] : null, h("p", { class: "map-brief" + (ask ? " map-off" : "") }, clip && sel === hitKey ? all.find(x => x.id === hit.at).line : clip ? `夾在地圖邊邊的 ${clips.length} 張紙。` : s.lit ? s.line : "這裡有東西，你還沒有線索。"),
       h("div", { class: "map-full" }, sel === hitKey ? sayOf(hit, hit.done) : null, ...(ask ? asks().slice(1) : []), ...(clip ? clips.map(c => h("article", { class: "map-clip" }, h("div", { class: "map-h" }, pic(iconOf(c)), h("h3", null, c.lit ? c.name : "看不清")), ...(c.lit ? detail(c) : [h("p", { class: "map-hint" }, "紙是有的，上面的字還看不懂。")]))) : detail(s, () => { crowd = true; draw(); }))), list()].filter(Boolean);
   }
-  // 抽屜拉上來會蓋住地圖：露出不到八成的地點先不能按、鍵盤也跳過，收起來就恢復
-  const cover = () => { if (!page.isConnected) return; const st = page.querySelector(".map-stage").getBoundingClientRect(), sd = side.getBoundingClientRect(), end = sd.left < st.right - 1 ? Math.min(st.bottom, sd.top) : st.bottom; paper.querySelectorAll(".map-spot").forEach(el => { const r = el.getBoundingClientRect(); el.inert = open && Math.min(r.bottom, end) - Math.max(r.top, st.top) < r.height * .8; }); };
+  // 抽屜拉上來會蓋住地圖：被碰到的地點整顆收起來，不留半顆；抽屜收起來就回來。抽屜改高度沒有用：不管多高，選哪個地點都有別的被切到（12-25 量過）
+  const cover = () => { if (!page.isConnected) return; const st = page.querySelector(".map-stage").getBoundingClientRect(), sd = side.getBoundingClientRect(), end = sd.left < st.right - 1 ? Math.min(st.bottom, sd.top) : st.bottom; paper.querySelectorAll(".map-spot").forEach(el => { const r = el.getBoundingClientRect(); el.classList.toggle("away", open && Math.min(r.bottom, end) - Math.max(r.top, st.top) < r.height - 1); }); };
   function draw() {
-    if (!open) paper.querySelectorAll(".map-spot").forEach(el => { el.inert = false; }); setTimeout(cover, 320); // 等抽屜滑完
+    if (!open) paper.querySelectorAll(".map-spot").forEach(el => el.classList.remove("away")); setTimeout(cover, 320); // 等抽屜滑完
     page.classList.toggle("sel", !!sel); page.classList.toggle("open", open); page.classList.toggle("crowd", crowd);
     side.replaceChildren(...body()); side.scrollTop = 0;
     const s = spots.find(x => x.id === sel); paper.style.setProperty("--at", s ? s.y : sel === "clip" ? 88 : 0); // 抽屜拉上來時，地圖往上移，選到的那個還看得到
