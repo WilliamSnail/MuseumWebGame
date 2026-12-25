@@ -84,6 +84,19 @@ export function npcCoopInvitable(house, day, nowMs, secret, list, counters, uid)
   }
   return out;
 }
+// 人在但現在找不動的（決定 0256）：[{ id, name, why }]
+export function npcCoopBlocked(house, day, nowMs, secret, list, counters) {
+  const C = NUM.casino.coopNpc, m = (nowMs - npcDayStartMs(day)) / 60000, c = npcCoopFix(house, day), out = [];
+  const ok = new Set(npcCoopInvitable(house, day, nowMs, secret, list, counters).map(x => x.id));
+  const here = new Set(npcVisitsToday(day, secret, list, counters).filter(v => v.start <= m && m < v.end).map(v => v.id));
+  const dive = npcCoopAway(house, nowMs), bj = npcCasAway(house, nowMs); // bj 也含地下的
+  for (const n of list) {
+    if (!n || ok.has(n.id) || !npcCoopOk(n, day) || (!here.has(n.id) && !bj.has(n.id))) continue;
+    const why = dive.has(n.id) ? "正在別隊" : bj.has(n.id) ? "正在牌桌" : !NUM.casino.npcCas.sure.includes(n.id) && cpBy(c, n.id).n >= C.perDay ? "今天被邀滿了，明天再來" : nwSan(house, n.id) < C.minSan ? "累了，今天不下去" : "";
+    if (why) out.push({ id: n.id, name: n.name, why });
+  }
+  return out;
+}
 export const npcCoopAsk = (house, day, id) => { const by = cpBy(npcCoopFix(house, day), id), k = cpN(by.ask); by.ask = k + 1; return k; };
 export const npcCoopRoll = (secret, day, uid, id, count) => mulberry32(hashStr(`${secret}|${day}|${uid}|${id}|coopInvite|${count}`))() * 100;
 // 答應了：記下他在這一隊
