@@ -22,8 +22,8 @@ export async function openTurn(how, open) {
     pull(); if (!where) return; const o = rect(), [mx, my] = b.view.at(ax, ay, 0, b.view.spot(ax, ay, 2.1).add(b.view.spot(ax + 1, ay, 2.1)).multiplyScalar(0.5));
     if (!plate.isConnected) $(".crate-stage").append(plate); plate.style.left = mx - o.left + "px"; plate.style.top = my - o.top + "px";
     all(".crate-labels .next", e => { if (e.dataset.at === cell(f)) e.style.display = "none"; }); // 大的 −1 收起來：地上的紅格已經有，留著會夾在兩隻中間，像是別隻要扣
-    all(".crate-labels .knew", e => { const hot = own && e.dataset.at === cell(side); e.hidden = !hot; e.style.display = hot ? "" : "none"; if (hot) write(e, "轉了會被打到"); });
-    all(".crate-labels .hpl", e => { if (moves.some(m => m.from.join() === e.dataset.at)) e.style.display = "none"; }); // 本人變淡了，體力那張也先收
+    all(".crate-labels .knew", e => { const hot = own && e.dataset.at === cell(side); e.hidden = !hot; e.style.display = hot ? "" : "none"; if (hot) { write(e, "轉了打到牠"); e.style.transform = "translate(-22%, -45%)"; } }); // 貼著被打的那隻，往右讓開地上的 −1，不要像在說前面的隊員
+    all(".crate-labels .hpl", e => { if (moves.some(m => m.from.join() === e.dataset.at) || (own && e.dataset.at === side.x + "," + (side.y - 1))) e.style.display = "none"; }); // 本人變淡了，體力那張也先收；站在被打那隻後面壹格的，體力會壓在牠身上，也收
     if (!hurt) { all(".crate-labels .warn", e => { write(e, "沒事"); e.classList.add("safe"); }); all(".crate-mate .crate-sign", e => { e.remove(); }); all(".crate-mate.hit", e => e.classList.remove("hit")); }
     const end = $(".crate-end small"); if (end) { write(end, `轉了：${hurt} 隻會被打到`); end.classList.toggle("hot", hurt > 0); } const hint = $(".crate-hint"); if (hint) { write(hint, line); hint.classList.add("teach"); }
   }
