@@ -66,5 +66,12 @@ T("四種打法每壹種都有自己的買賣參數", G => {
   const R = G.NUM.casino.stockIn.npcHold;
   for (const k of ["buy", "take", "cut", "maxStores"]) assert.deepStrictEqual(Object.keys(R[k]).sort(), Array.from(G.NPC_CAS_STYLES).sort(), k);
 });
+T("今天的買賣寫得出來，隔天就清掉", G => {
+  const h = world(G), R = G.NUM.casino.stockIn.npcHold; R.buy = { wild: 1, bold: 1, basic: 1, careful: 1 };
+  G.casInAdvance(h, DAY, at(DAY, 74), "s");
+  const o = G.casNpcHoldStep(h, NPCS, DAY, at(DAY, 74), "s").find(x => x.q > 0);
+  assert.ok(G.casNpcHoldDid(h, o.npc, DAY)[0].startsWith("今天買了"));
+  assert.deepStrictEqual(Array.from(G.casNpcHoldDid(h, o.npc, add(DAY, 1))), []);
+});
 console.log(`旅客買館內股：${ok} 過 ${bad} 敗`);
 process.exit(bad ? 1 : 0);
