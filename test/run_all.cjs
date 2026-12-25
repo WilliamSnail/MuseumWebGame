@@ -38,6 +38,7 @@ const STEPS = [
   ["牌桌的位子：旅客放自己的頭像、館友放佩佩", ["test/web/casino_seats.test.cjs"]],
   ["多人的立體牌桌：有人離桌要收牌和籌碼、重畫不重做桌子、沒有自己的位子不出錯、平面底色不蓋住立體按鍵、籌碼怎麼動（12-23）", ["test/web/table_3d.test.cjs"]],
   ["德州桌上的說明字：每個狀態都說得出為什麼、要做什麼、要花多少（12-25）", ["test/web/holdem_hints.test.cjs"]],
+  ["德州的牌型表：例子真的是那種牌、從大到小、標出我現在的牌（12-25）", ["test/web/holdem_ranks.test.cjs"]],
   ["德州攤牌的演出：牌還沒翻完，不可以看得出誰贏；平分不寫成輸（12-23）", ["test/web/holdem_show.test.cjs"]],
   ["公告一則一個檔：拆檔遷移（id 和順序不變、可以重跑）、合成、舊陣列偵測、併 main 救援", ["test/tools/notices_split.test.cjs"]],
   ["星盤鎖和銅門：每題答案剛好一個、次數、紙片、開門、補開、舊存檔（12-18）", ["test/cellar/ring_lock.test.cjs"]],
