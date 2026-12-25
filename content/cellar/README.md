@@ -159,8 +159,9 @@
 沒有劇情場景的日子，`day:new` 從庫存拿一間機關房放進當天的 `cellarScene`。拿到的原樣留著，不要改字。
 
 - 一張一檔 `content/cellar/stock/<id>.json`：`{ id, kind, shape, words, scene, tried }`（`words` 是哪一組字的代號；另外可以寫 `nums` 放試走結果）。`id` 是 `st-0001` 這種，跟檔名、`scene.id` 一樣；檔裡不寫哪天用。
+- 沒審過的不拿（決定 0248）。一張自己人審 7 分以上，寫 `read`：`{ "score": 8, "of": 審的時候的 tried }`。或整批抽 6 張審過（平均 7 分以上、沒有一張低於 6），寫在庫存資料夾上一層的 `stock_gate.json`（第一次抽審時才開這個檔）：`{ "samples": [{ "id", "score", "of" }] }`，之後整批都能拿。第一間一定照第一種。
 - `scene` 是整份場景，自己帶 `map`、`cut`、`machine`。`tried` 是試走過的指紋（`tools/content/scene/stock_lib.cjs` 的 `stamp(scene)`），改過場景要重試走。
 - 用過哪天不另外記：看 `content/weeks/*/d?.json` 的 `cellarScene.id`。用過的不再拿。
 - 太像的不拿：最近 14 天裡，外形、機關、守門的牠三樣都一樣、用同一組字，或地圖差不到 9 格（左右翻過來也比）。
-- `day:check` 會擋：沒試走過、改過、機關還沒上線、別天用過、太像。
+- `day:check` 會擋：沒審過、沒試走過、改過、機關還沒上線、別天用過、太像。
 - 剩不到 4 間，`day:new` 會提醒要補。庫存空的就跟以前一樣，走平常的房間。
