@@ -75,6 +75,9 @@ T("害羞的比大膽的少來；交情好的比較常來；小孩、劇情角�
   const shy = rate("careful"), bold = rate("bold"), dear = rate("careful", 3); assert.ok(shy > 0 && shy < 15 && bold > shy * 2, `${shy} ${bold}`); assert.ok(dear > shy, `${dear} ${shy}`); assert.ok(p.careful < p.basic && p.basic < p.bold);
   for (const n of LIST.filter(n => n.kind === "trace" || (n.casino && n.casino.table === false))) for (const d of [DAY, "2026-11-17", "2026-11-18"]) assert.ok(!G.casTNpcWho({ house: G.casHouseFix(G.casHouseNew(), d).house, day: d, secret: SEC, npcList: LIST, counters: null }, G.npcDayStartMs(d) + 400 * MIN).some(y => y.id === n.id));
 });
-T("旅客自己寫的那兩種話不超過 14 個字", G => { for (const n of LIST) for (const k of ["ask", "askno"]) for (const s of (n.casino && n.casino.lines && n.casino.lines[k]) || []) assert.ok(s.length <= 14, n.name + s); });
+T("來問、被說先不要的話都不超過 10 個字（手機的小卡壹行只放得下這麼多）", G => {
+  const own = LIST.map(n => (n.casino && n.casino.lines) || {}), all = [...own, G.CAS_NPC_LINES, ...Object.values(G.NPC_ASK_LINES)].flatMap(l => [...(l.ask || []), ...(l.askno || [])]);
+  assert.ok(all.length > 40, String(all.length)); for (const s of all) assert.ok([...s].length <= 10, s);
+});
 
 console.log(`${pass} 過、${fail} 沒過`); if (fail) process.exitCode = 1;

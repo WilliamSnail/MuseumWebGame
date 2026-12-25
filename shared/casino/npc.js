@@ -36,11 +36,11 @@ export const CAS_NPC_LINES = {
   ask: ["可以坐嗎？", "這裡有人坐嗎？"],
   askno: ["好，那我再逛逛。", "沒關係，你們玩。"],
 };
-// 走過來問的話照個性不壹樣（每句 14 字內，放在位子上的小卡裡）
-const ASK_LINES = {
-  careful: { ask: ["不好意思，可以坐嗎？", "那個……這裡可以坐嗎？"], askno: ["沒關係，打擾了。", "好，我站著看就好。"] },
+// 走過來問的話照個性不壹樣（每句 10 字內：手機的小卡壹行只放得下這麼多）
+export const NPC_ASK_LINES = {
+  careful: { ask: ["不好意思，可以坐嗎？", "那個……可以坐嗎？"], askno: ["沒關係，打擾了。", "好，我站著看就好。"] },
   bold: { ask: ["缺人嗎？我坐這裡。", "加我壹個，可以坐嗎？"], askno: ["行，缺人再叫我。", "好，我去別桌看看。"] },
-  wild: { ask: ["有空位！可以坐嗎？", "我可以坐嗎？我很會喔。"], askno: ["好喔，那我去繞壹圈。", "沒事，我等等又忘了。"] },
+  wild: { ask: ["有空位！可以坐嗎？", "可以坐嗎？我很會喔。"], askno: ["好喔，那我去繞壹圈。", "沒事，我等等又忘了。"] },
 };
 export const npcCasStyle = n => (n && ncBox(n.casino) && NPC_CAS_STYLES.includes(n.casino.style) ? n.casino.style : "basic");
 
@@ -66,7 +66,7 @@ export function npcCasFree(house, id) { if (ncBox(house.npcCas) && ncBox(house.n
 // 挑壹句台詞：照 NPC 自己的 casino.lines，沒有就預設；種子決定（同壹個種子同壹句）
 export function npcCasLine(n, kind, seed) {
   const own = n && ncBox(n.casino) && ncBox(n.casino.lines) && Array.isArray(n.casino.lines[kind]) ? n.casino.lines[kind].filter(s => typeof s === "string" && s.trim()) : [];
-  const arr = own.length ? own : (ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [];
+  const arr = own.length ? own : (NPC_ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [];
   return arr.length ? String(arr[Math.floor(mulberry32(hashStr(String(seed)))() * arr.length)]).slice(0, 30) : "";
 }
 

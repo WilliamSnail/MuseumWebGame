@@ -1,15 +1,21 @@
 /* 旅客來問「可以坐嗎？」的小卡（決定 0241，ui_seat_ask.js；同桌 21 點、德州共用）。前綴 sa-。
-   放在空位上，位子跟 seats.css 的 at-ll、at-rl 壹樣；名牌、泡泡也是那裡的，這裡只管怎麼疊、兩顆鈕。接在 holdem.css 後面。 */
+   放在空位上，位子跟 seats.css 的 at-ll、at-rl 壹樣；名牌也是那裡的，這裡只管怎麼疊、兩顆鈕。接在 holdem.css 後面。
+   他說的話寫在名牌裡（名字下面那行），不另外放泡泡：多壹個泡泡，手機上會蓋到公共牌（12-25 照圖看到）。 */
 .seats .sa-card.sa-card.sa-card { z-index: 5; flex-direction: column; gap: 6px; width: clamp(176px, 22cqw, 216px); animation: sa-in .35s ease-out; }
 .seats .sa-card.sa-card .seats-plate { order: 0; width: 100%; }
-.seats .sa-card.sa-card.sa-card > .seats-bub { position: static; order: 1; width: 100%; max-width: none; min-width: 0; padding: 4px 10px; line-height: 1.4; white-space: normal; text-wrap: balance; } .seats .sa-card.sa-card.sa-card > .seats-bub::after { content: none; }
+.seats .sa-card.sa-card .seats-line { color: #FFF8E1; font-size: 15px; /* 字級略過：牌桌的框裡沒有定義 --type-* */ line-height: 1.25; white-space: normal; text-wrap: balance; }
 .sa-acts { order: 2; display: flex; gap: 6px; width: 100%; }
 .nb-casino .sa-acts .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; letter-spacing: 0; white-space: nowrap; font-size: .9375rem; /* 字級略過：牌桌的框裡沒有定義 --type-* */ }
 .nb-casino .sa-acts .btn.ghost { color: #FFF3CF; border-color: #C9A255; background: #1C0F08E6; }
+/* 只剩最上面那格空著：上面矮，名牌和鈕排成壹橫排 */
+.seats .sa-card.sa-card.sa-card.at-top { flex-direction: row; align-items: center; width: 400px; }
+.seats .sa-card.sa-card.at-top .seats-plate, .seats .sa-card.at-top .sa-acts { flex: 1 1 0; width: auto; min-width: 0; }
 .sa-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 @keyframes sa-in { from { opacity: 0; translate: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { .seats .sa-card.sa-card.sa-card { animation: none; } }
-/* 手機直拿 */
+/* 手機直拿：德州那格上下只有 100 高（公共牌到自己的牌），要壹行放得下十個字；21 點左邊有別家下的注，窄壹點、可以兩行 */
 @media (max-width: 760px) and (orientation: portrait) {
-  .seats .sa-card.sa-card.sa-card { width: 164px; gap: 4px; }
+  .seats .sa-card.sa-card.sa-card { width: 148px; gap: 2px; } .seats.hd-felt .sa-card.sa-card.sa-card { width: 190px; }
+  .seats .sa-card.sa-card .seats-plate { min-height: 0; } .seats .sa-card.sa-card .seats-name { line-height: 1.15; } .seats .sa-card.sa-card .seats-line { font-size: 14px; /* 字級略過：同上 */ line-height: 1.2; }
+  .seats.hd-felt .sa-card.sa-card.sa-card.at-top { gap: 4px; left: 50%; width: min(300px, 100cqw - 16px); translate: -50% 0; } .seats.hd-felt .sa-card.sa-card.at-top .sa-acts { flex: none; width: 140px; gap: 4px; }
 }

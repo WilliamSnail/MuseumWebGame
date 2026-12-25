@@ -36,8 +36,7 @@ export function seatAsk(o) {
     }
     const wait = st.busy ? true : null, key2 = (text, on, cls, me) => btn(st.busy === me ? "……" : text, on, "small " + cls, { disabled: wait });
     return { spot, el: h("div", { class: "seats-seat sa-card at-" + spot, role: "group", "aria-label": a.done ? `${a.name}走開了` : `${a.name}問可不可以坐` },
-      h("div", { class: "seats-plate" }, npcFace("npc:" + a.id, a.name), h("b", { class: "seats-name" }, a.name), h("small", { class: "seats-line" }, a.done ? "走開了" : "想坐下來"), h("i", { class: "seats-tag" }, h("span", { title: "館內的旅客，不是真人" }, "客"))),
-      h("p", { class: "seats-bub", role: "status" }, a.line),
+      h("div", { class: "seats-plate" }, npcFace("npc:" + a.id, a.name), h("b", { class: "seats-name" }, a.name), h("small", { class: "seats-line", role: "status" }, a.line), h("i", { class: "seats-tag" }, h("span", { title: "館內的旅客，不是真人" }, "客"))),
       h("div", { class: "sa-acts" }, a.done ? key2("今天先不要有人來問", off, "ghost", "off") : [key2("好，請坐", () => say(true), "primary", "yes"), key2("先不要", () => say(false), "ghost", "no")])) };
   } };
 }
