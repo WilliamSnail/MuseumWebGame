@@ -50,7 +50,7 @@ export function casYieldRun(t, o, ctx, now, kick) {
       const line = CAS_YIELD_LINES[hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${s.uid}|${now}|yield`) % CAS_YIELD_LINES.length];
       t.asked = Object.assign({}, t.asked, { [s.npc.id]: now }); // 剛讓位：過壹陣子才會再走過來問
       t.gn = (t.gn | 0) + 1;
-      t.gave = { n: t.gn, npc: s.uid, nick: s.nick, line, at: now };
+      t.gave = { n: t.gn, npc: s.uid, nick: s.nick, to: q.nick, line, at: now };
       o.go(s, line);
     }
     o.sit(q); syDrop(t, q.uid); moved = true;
@@ -89,6 +89,7 @@ export function casYieldView(t, uid, now, o) {
   return {
     wait: q && now < q.until ? { name: s ? s.nick : "旅客", until: q.until } : null,
     no: n && now - n.at < SY_NOTE_MS ? { n: n.n, reason: n.reason } : null,
+    queue: casYield(t).filter(x => x.uid !== uid).map(x => x.nick), // 桌上的人看得到誰在等
     canSit: !t.seats[uid] && !q && (!casYieldFull(t, o.seats) || !!syPick(t, o)),
     gave: g && now - g.at < 20000 ? Object.assign({}, g) : null,
   };
