@@ -121,6 +121,11 @@ for (const game of ["bj", "hd"]) T((game === "hd" ? "德州" : "21 點") + "：�
   adv(G, m, m.now + G.NUM.casino.yieldSeenMs + 1); assert.ok(!(m.t.yield || []).length && !m.t.seats[id]); assert.strictEqual(m.wallets[id].chips, chips); assert.strictEqual(names(m.t).length, n);
   assert.match(view(G, m, id, m.now + G.NUM.casino.yieldSeenMs + 1).no.reason, /離開太久/);
 });
+T("21 點：很久沒人叫、一次補好幾局時，回報不夠新的人不會被坐下", G => {
+  const m = mk(G, "bj"); playing(G, m); const id = "b", n = names(m.t).length; assert.ok(sit(G, m, id).waiting);
+  finish(G, m, m.now); const late = m.now + G.NUM.casino.yieldFreshMs + 5000; adv(G, m, late);
+  assert.ok(!m.t.seats[id], "不夠新就先不換"); assert.strictEqual(names(m.t).length, n); assert.strictEqual((m.t.yield || []).length, 1);
+});
 T("德州：下一手開始前有旅客自己要走了，給排隊的那個位子，不多趕一位", G => {
   const m = mk(G, "hd"); playing(G, m); assert.ok(sit(G, m, "d").waiting);
   const target = m.t.yield[0].npc, other = names(m.t).find(u => u !== target);

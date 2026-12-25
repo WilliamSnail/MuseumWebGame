@@ -231,14 +231,14 @@ function casTNpcSpeak(t, ctx, bet) {
   }
 }
 // 看結果的時間到了：下一局（走掉的座位拿掉）
-function casTNextRound(t, ctx, now) {
+function casTNextRound(t, ctx, now, real = now) {
   for (const s of casTSeats(t)) if (s.gone) { delete t.seats[s.uid]; t.order = t.order.filter(x => x !== s.uid); }
   for (const s of casTSeats(t)) { Object.assign(s, { bet: 0, cards: [], st: "idle", out: null, allin: false, timedOut: false, ach: null, ticket: false }); if (s.npc) s.npc.said = 0; }
   t.dealer = []; t.deck = []; t.turn = null;
   t.round++; t.rid = `${t.pid}:${t.round}`;
   t.phase = "bet"; t.deadline = now + NUM.casino.betMs; t.seq++;
   casTNpcSweep(t, ctx); // 帶他來的館友走了、沒有人了，NPC 也走（時間到、額度用完的，等他下注的那刻自己走）
-  casYieldRun(t, ctYield(t, ctx), ctx, now, true); // 下壹局開始前：旅客讓位給排隊的館友
+  casYieldRun(t, ctYield(t, ctx), ctx, real, true); // 下壹局開始前：旅客讓位給排隊的館友。補跑換局時 now 是回推的時間，「回報夠不夠新」要用真正的現在（real）
 }
 // 帶 NPC 來的館友不在座位上（或沒有人了）：NPC 走。只在不是打牌的時候（打牌中不動座位）；下注階段還沒有館友下注，NPC 先下的注退回去
 function casTNpcSweep(t, ctx) {
@@ -267,7 +267,7 @@ export function casTAdvance(t, ctx, now) {
     } else if (t.phase === "play") {
       const s = t.seats[t.turn];
       if (s) { s.timedOut = true; s.st = "stand"; t.seq++; casTNextTurn(t, ctx, base, s.uid); } else casTNextTurn(t, ctx, base, null);
-    } else if (t.phase === "result") casTNextRound(t, ctx, base);
+    } else if (t.phase === "result") casTNextRound(t, ctx, base, now);
     else break;
     changed = true;
   }
