@@ -59,7 +59,7 @@ export const CAS_AUC = {
   priceRange: "底價要在館方價的 {lo}%～{hi}%（{a}～{b}）。", listNet: "照底價成交，扣掉手續費拿 {net}；直接賣回館方拿 {back}。", premium: "你今天靠拍賣收的溢價已經到上限了，明天再來。", hasBids: "已經有人出價了，不能取消。",
   direct: "這幅是稀有的畫，只在拍賣買得到。", npcWho: "館外的收藏家 {name}",
   cryRule: "要更高，至少比現在多 {step}%。只鎖現在最高那位的籌碼，被超過馬上退。最後 {min} 分鐘有人喊，收標就延到他喊的 {min} 分鐘後，最多晚 {max} 分鐘。",
-  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；館友和收藏家拿出來拍的，從開拍那天算，天數壹樣。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場只有館友會喊。沒人要的珍藏、賣回館方的畫，過 {again} 天自動再拍壹場，底價是當天的館方價。",
+  rule: "稀有的畫（珍藏、孤品）展出後 {days} 天、台灣 {hour} 點收標；館友和收藏家拿出來拍的，從開拍那天算，天數壹樣。館友的畫底價要在館方價的 {lo}%～{hi}%，成交抽 {fee}% 進博物館資金；帳號要開 {age} 天以上。館外的收藏家有時也把手上的畫拿出來拍，底價是當天的館方價，那種場館友和別的旅客都會喊。沒人要的珍藏、賣回館方的畫，過 {again} 天自動再拍壹場，底價是當天的館方價。",
 };
 
 // 喊價的規則那句（數字讀 NUM）
@@ -340,7 +340,7 @@ function auSettlePub(doc, a, ctx) {
         sold = { price, fee, winner: null, npc: a.top.name, npcId: a.top.npc };
       }
     } else if (a.kind === "npc") {
-      const r = ctx.book ? casArtNpcResold(house, ctx.book, n, { id: a.work, price, day, title: a.title }, ctx.npcList) : null; // 旅客跟旅客買：錢、名冊都在裡面
+      const r = ctx.book ? casArtNpcResold(house, ctx.book, n, { id: a.work, price, day, title: a.title, name: a.top.name }, ctx.npcList) : null; // 旅客跟旅客買：錢、名冊都在裡面
       if (r) sold = { price, fee: r.fee, winner: null, npc: a.top.name, npcId: a.top.npc };
     } else {
       pw = casArtNpcPay(house, n, price, day, m => casHouseWorldOut(house, "npcArtBuy", m, W)); casCount(house, "artAuction");

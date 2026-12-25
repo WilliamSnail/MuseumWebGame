@@ -9,7 +9,7 @@ import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casArtHouse, casArtPrice, casArtShelfPrice, casArtTaken } from "./art.js";
 import { casArtBookAdd, casArtBookSold } from "./art_book.js";
-import { casCount, casHouseWorldIn, casHouseWorldOut, casPoolGain, casPoolWorldOut, casWorldIn, casWorldLow } from "./book.js";
+import { casCount, casHouseWorldIn, casHouseWorldOut, casPoolGain, casPoolWorldOut, casWorldIn, casWorldLow, casWorldRoom } from "./book.js";
 import { nwArtMoney, nwArtUsed, nwBal, nwMove, nwPlan, nwSeeded, nwSpend, nwUnitOf, whFix, wuCredit, wuDebit, wuHave } from "../world/core.js";
 
 const anBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -142,6 +142,7 @@ function anPaySeller(house, w, unit, before, back, day) {
 export function casArtNpcResold(house, book, buyer, sale, list) {
   const w = anBox(book.works[sale.id]) ? book.works[sale.id] : null, price = anN(sale.price);
   if (!w || !w.npcId || !w.sale || !buyer || w.npcId === buyer.id || price < anN(w.sale.price)) return null;
+  if (price > casWorldRoom(house, NUM.casino.world)) return null; // 已知世界付不出整幅就流標（跟館友那條路壹樣）
   const seller = (Array.isArray(list) ? list : []).find(p => p && p.id === w.npcId), unit = nwUnitOf(house, seller), W = NUM.casino.world;
   const fee = Math.floor(price * NUM.auction.feePct / 100);
   let left = price - fee; // 先拿給賣家的那份，剩下的是手續費
@@ -154,7 +155,7 @@ export function casArtNpcResold(house, book, buyer, sale, list) {
   casCount(house, "artAuction");
   if (casArtBookSold(book, sale.id)) casCount(house, "artAgain", price); // 館內 GDP 只算第一次賣出
   delete w.sale; delete w.relist; delete w.unsold;
-  casArtBookAdd(book, sale.id, { day: sale.day, how: "npc", name: buyer.name, npcId: buyer.id, amt: price, pw });
+  casArtBookAdd(book, sale.id, { day: sale.day, how: "npc", name: buyer.name || sale.name, npcId: buyer.id, amt: price, pw });
   return { price, fee, pw };
 }
 // 館友用 price 拍到：錢包 → 抽 feePct% 進博物館資金 → 其餘回到已知世界、記給旅客的集團（今年買畫花的也扣回來）。

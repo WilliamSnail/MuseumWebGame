@@ -17,6 +17,26 @@ T("21 點：注從存款出，退注、賠付回存款，輸掉的就少了", G 
   G.npcCasTake(h, id, 1000); G.npcCasPay(h, DAY, id, 1000, { payout: 2000 }); assert.strictEqual(G.nwBal(h, id), b0 + 1000); check(G, h, "贏");
   G.npcCasTake(h, id, 1000); G.npcCasPay(h, DAY, id, 1000, { payout: 0 }); assert.strictEqual(G.nwBal(h, id), b0); check(G, h, "輸");
 });
+T("存款高出壹半多的部分才上牌桌：名單存款的六成（至少壹週收入）不動；輸光了那部分就不邀", G => {
+  const h = mk(G), C = G.NUM.casino.npcCas, id = "c-bus", n = who(id), p = G.nwPlan(n), floor = Math.max(Math.floor(p.save * C.lossKeepPct / 100), p.week);
+  assert.strictEqual(G.npcCasSpare(h, n), G.nwBal(h, id) - floor); assert.ok(G.npcCasRoom(h, DAY, n).lossLeft <= G.npcCasSpare(h, n));
+  G.npcCasTake(h, id, G.npcCasSpare(h, n)); const R = G.npcCasRoom(h, DAY, n); assert.strictEqual(R.ok, false); assert.strictEqual(G.npcCasSpare(h, n, 5000), 5000, "桌上的籌碼還是他的");
+  check(G, h, "到底了");
+});
+T("全館壹天的上限：別桌開到壹半的先佔住；放掉幾次都壹樣、換日歸零", G => {
+  const h = mk(G), n = who("v-bai"), cap = G.NUM.casino.npcCas.dayCap;
+  assert.ok(G.npcCasBet(n, h, DAY, 0, "bj:a") > 0);
+  G.npcCasHold(h, DAY, "hd:b", cap); assert.strictEqual(G.npcCasBet(n, h, DAY, 0, "bj:a"), 0, "別桌佔滿了");
+  assert.ok(G.npcCasBet(n, h, DAY, 0, "hd:b") > 0, "自己佔的不擋自己");
+  G.npcCasHold(h, DAY, "hd:b", 0); G.npcCasHold(h, DAY, "hd:b", 0); assert.strictEqual(G.npcCasHeld(G.npcCasFix(h, DAY)), 0);
+  G.npcCasHold(h, DAY, "hd:b", cap); assert.strictEqual(G.npcCasHeld(G.npcCasFix(h, "2026-12-29")), 0, "換日");
+});
+T("拍賣規則那句跟旅客喊價對得上：旅客的畫別的旅客也喊", G => {
+  const lot = { id: "r1", kind: "npc", npc: "v-bai", pub: 1, ref: 100000, reserve: 100000, base: Date.parse(DAY) + 2 * 864e5, closeAt: Date.parse(DAY) + 2 * 864e5, tier: "rare" };
+  let cried = false;
+  for (let i = 0; i < 50 && !cried; i++) cried = G.casAucNpcPlan(lot, null, { npcList: PEOPLE, secret: "s" + i }).some(p => p.npc.id !== "v-bai");
+  assert.ok(cried); assert.ok(!/只有館友會喊/.test(G.CAS_AUC.rule)); assert.ok(/別的旅客都會喊/.test(G.CAS_AUC.rule));
+});
 T("帶不出比存款多的錢；存款是 0 的不上桌", G => {
   const h = mk(G), b = G.nwBal(h, "v-student");
   assert.strictEqual(G.npcCasTake(h, "v-student", b + 5000), b); assert.strictEqual(G.nwBal(h, "v-student"), 0); check(G, h, "全拿");
@@ -29,7 +49,7 @@ T("還沒拿到存款的旅客照舊用已知世界的錢，一天的上限照 p
 });
 T("一天輸的上限：除了存款是 0 的，上桌的旅客都坐得上最小的德州桌；全館一天的上限沒動", G => {
   const h = mk(G), bb = G.NUM.casino.holdem.levels[0][1];
-  for (const n of PEOPLE) { if (!n.budget.save || (n.casino && n.casino.table === false)) continue; assert.ok(Math.min(G.npcCasLossCap(h, n), G.nwBal(h, n.id)) >= 2 * bb, n.id); }
+  for (const n of PEOPLE) { if (!n.budget.save || (n.casino && n.casino.table === false)) continue; if (n.budget.save * 0.4 >= 2 * bb) assert.ok(Math.min(G.npcCasLossCap(h, n), G.npcCasSpare(h, n)) >= 2 * bb, n.id); }
   assert.strictEqual(G.NUM.casino.npcCas.dayCap, 300000);
 });
 const sell = (G, pw, price = 100000) => {

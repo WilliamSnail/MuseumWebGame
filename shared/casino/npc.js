@@ -40,7 +40,8 @@ export const npcCasStyle = n => (n && ncBox(n.casino) && NPC_CAS_STYLES.includes
 export function npcCasFix(house, day) {
   if (!ncBox(house.npcCas)) house.npcCas = { day, by: {}, net: 0, at: {}, cool: {} };
   const c = house.npcCas;
-  if (c.day !== day) { c.day = day; c.by = {}; c.net = 0; }
+  if (c.day !== day) { c.day = day; c.by = {}; c.net = 0; c.hold = {}; }
+  if (!ncBox(c.hold)) c.hold = {};
   if (!ncBox(c.by)) c.by = {}; if (!ncBox(c.at)) c.at = {}; if (!ncBox(c.cool)) c.cool = {};
   c.net = Math.trunc(+c.net) || 0;
   return c;
@@ -62,17 +63,27 @@ export function npcCasLine(n, kind, seed) {
 }
 
 // 這位一天最多輸多少（決定 0243）：有自己存款的，看名單上的存款和每週收入；很少的也坐得上最小的德州桌（最多拿手上的一半）。還沒拿到存款的照舊看 perDay
-export function npcCasLossCap(house, n) {
+export function npcCasLossCap(house, n, on = 0) { // on：他現在在德州桌上的籌碼（還是他的）
   const C = NUM.casino.npcCas;
   if (!nwSeeded(house, n.id)) return Math.floor(ncN(n.budget && n.budget.perDay) * C.lossPct / 100);
   const p = nwPlan(n);
-  return Math.max(Math.min(C.lossFloor, Math.floor(p.save / 2)), Math.floor(p.save * C.lossSavePct / 100 + p.week * C.lossWeekPct / 100));
+  const bal = nwBal(house, n.id) + ncN(on); // 看現在手上有多少，不看名單上的存款
+  return Math.max(Math.min(C.lossFloor, Math.floor(bal / 2)), Math.floor(bal * C.lossSavePct / 100 + p.week * C.lossWeekPct / 100));
 }
+// 拿得出來打牌的錢：名單存款的 lossKeepPct%（至少壹週收入）不動；還沒拿到存款的人不設限
+export function npcCasSpare(house, n, on = 0) {
+  if (!nwSeeded(house, n.id)) return Infinity;
+  const p = nwPlan(n);
+  return Math.max(0, nwBal(house, n.id) + ncN(on) - Math.max(Math.floor(p.save * NUM.casino.npcCas.lossKeepPct / 100), p.week));
+}
+// 全館壹天的上限：牌還沒開完的桌子先佔住它最多會輸贏多少（key ＝ 哪壹桌），結算、離座、收桌放掉。重算重放都壹樣
+export const npcCasHeld = (c, except) => Object.entries(c.hold || {}).reduce((a, [k, v]) => a + (k === except ? 0 : ncN(v)), 0);
+export function npcCasHold(house, day, key, n) { const c = npcCasFix(house, day); if (n > 0) c.hold[key] = Math.floor(n); else delete c.hold[key]; }
 // 這位 NPC 今天在賭場還能輸多少、贏多少（npcCasLossCap）；ok：莊家健康、已知世界不吃緊、全館淨輸贏沒到上限、他自己沒到上限
-export function npcCasRoom(house, day, n) {
-  const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), per = ncN(n.budget && n.budget.perDay), lossCap = npcCasLossCap(house, n), winCap = Math.floor(lossCap * C.winPct / C.lossPct);
-  const lossLeft = Math.max(0, lossCap + by.net), winLeft = Math.max(0, winCap - by.net);
-  const have = nwSeeded(house, n.id) ? nwBal(house, n.id) : Infinity, global = Math.abs(c.net) < C.dayCap, level = casHouseLevel(house) === "ok" && !casWorldLow(house, NUM.casino.world);
+export function npcCasRoom(house, day, n, on = 0) {
+  const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), per = ncN(n.budget && n.budget.perDay), lossCap = npcCasLossCap(house, n, on), winCap = Math.floor(lossCap * C.winPct / C.lossPct);
+  const have = npcCasSpare(house, n, on), lossLeft = Math.max(0, Math.min(lossCap + by.net, have)), winLeft = Math.max(0, winCap - by.net);
+  const global = Math.abs(c.net) < C.dayCap, level = casHouseLevel(house) === "ok" && !casWorldLow(house, NUM.casino.world);
   return { lossLeft, winLeft, have, ok: !!C.on && per > 0 && level && global && lossLeft >= NUM.casino.minBet && winLeft > 0 };
 }
 // 這位上不上牌桌：檔案寫 casino: { table: false } 的不上（小孩，翊文 12-25：糯糯「不要好了」）。21 點和德州都走 npcCasInvitable，邀請名單看不到、硬邀也邀不動
@@ -120,12 +131,12 @@ export const npcCasCoolLeft = (house, day, uid, id, nowMs) => Math.max(0, ncN(nc
 
 // 這壹局的注（0 ＝ 下不了：額度用完、莊家不健康）。跟玩家壹樣受莊家的最大注、當天賠付上限限制
 // pending：同壹局其他 NPC 已經下的注（壹桌能坐好幾位客人，決定 0080 修訂）：壹手最多淨輸贏 2 倍注（五張不爆），全部算最壞的情況，這局結算完全館淨輸贏也不超過 dayCap
-export function npcCasBet(n, house, day, pending = 0) {
+export function npcCasBet(n, house, day, pending = 0, key) {
   const C = NUM.casino.npcCas, R = npcCasRoom(house, day, n);
   if (!R.ok) return 0;
   const per = ncN(n.budget.perDay), left = casPayLeft(house, day);
   let bet = Math.floor(per * (C.bet[npcCasStyle(n)] || C.bet.basic) / 100 * (0.7 + 0.6 * RNG()));
-  const room = C.dayCap - Math.abs(npcCasFix(house, day).net) - 2 * Math.max(0, ncN(pending));
+  const c = npcCasFix(house, day), room = C.dayCap - Math.abs(c.net) - npcCasHeld(c, key) - 2 * Math.max(0, ncN(pending));
   bet = Math.min(bet, C.betMax, casBetMax(house), R.lossLeft, R.have, Math.floor(room / 2), left === Infinity ? Infinity : Math.floor(left / NUM.casino.risk.betMult));
   return bet >= NUM.casino.minBet ? bet : 0;
 }
