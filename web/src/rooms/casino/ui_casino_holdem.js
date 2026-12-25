@@ -191,7 +191,7 @@ const DO = {
 function firstSeat(st) {
   if (st.first != null) return;
   st.first = false; try { if (localStorage.getItem("pm-cas-hd-how")) return; localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { return; }
-  st.first = true; st.side = "talk"; st.sideOpen = true;
+  st.first = st.guide = true; st.side = "talk"; st.sideOpen = true;
 }
 function draw() {
   const st = H;
@@ -210,7 +210,9 @@ function draw() {
   const tabs = sideTabs([["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], st.side, id => { H.side = id; draw(); }, () => { H.sideOpen = false; draw(); });
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
   R.put(notes, st.side === "ranks" ? ranksEl(seated ? seen(st) : null) : holdemNotes(seated ? seen(st) : null, st.first));
-  swapKids(R.side, [keep(R.side.firstElementChild, tabs), st.side === "bank" ? bankPane(st) : notes]);
+  if (wide || !st.sideOpen) st.guide = false; // 收起來過就不再出現
+  const alone = seated && st.view.phase === "wait" && st.view.seats.length < 2, got = st.guide && st.side === "talk" ? btn(alone ? "看懂了，去邀人" : "看懂了", () => { H.sideOpen = false; draw(); }, "primary hd-got") : null; // 自己打開的那次蓋住了邀人的位子，最下面固定壹顆收起來的鈕
+  swapKids(R.side, [keep(R.side.firstElementChild, tabs), st.side === "bank" ? bankPane(st) : notes, got && keep(R.side.querySelector(".hd-got"), got)]);
   const log = notes.querySelector(".hd-log"); if (log) log.scrollTop = log.scrollHeight;
   const page = R.side.hidden ? "" : st.side; if (page !== st.page) { st.page = page; const on = notes.querySelector(".hd-rk .on"); notes.scrollTop = 0; if (on) on.scrollIntoView({ block: "nearest" }); } // 換頁：從最上面看起；牌型表要看得到我現在那壹行
   R.table.dataset.round = st.view ? `${st.view.hand}.${seen(st).street}${st.show ? "+" : ""}` : "0.0"; // 換輪，下注圈裡的才收進底池（casino_chip_moves.js）

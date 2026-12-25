@@ -139,9 +139,9 @@ function playRail(st, v, me, o, act) {
   if (mode === "leave") return [clock(""), hintEl(v, o.left, `這手還沒打完。離桌就是蓋牌：放進底池的 ${casNum(me.put)} 拿不回來，手邊的 ${casNum(me.stack)} 回錢包。`), keys("1fr 1.6fr", key("先不要", "", back, st.busy), key("蓋牌離桌", "", () => act.leave(true), st.busy))];
   if (v.showing) return [clock(""), hintEl(v, o.left)];
   if (v.phase !== "play" || !L) {
-    const broke = tooShort(v), over = v.phase === "over" && v.res, covered = v.phase === "wait" && v.seats.length < 2 && narrow() && st.sideOpen; // 手機的說明蓋住牌桌，看不到邀人的鈕
+    const broke = tooShort(v), over = v.phase === "over" && v.res, covered = v.phase === "wait" && v.seats.length < 2 && !st.wide && st.sideOpen; // 說明蓋住牌桌，看不到邀人的鈕
     // 輸光的那手：倒數先收起來（沒有籌碼，下壹手本來就輪不到他），留位置給「輸給誰」和補籌碼的鈕
-    return [over && broke ? null : now(), resultEl(v, me), over ? h("p", { class: "seats-tip hd-pots" }, potLines(v, narrow()).map(t => h("span", null, t))) : hintEl(v, o.left, covered ? "看完按上面的「收起來」，再按「＋ 邀人」。" : ""), broke ? keys("1fr", key("再帶籌碼上桌", "", act.rebuy, st.busy, "hd-one")) : null];
+    return [over && broke ? null : now(), resultEl(v, me), over ? h("p", { class: "seats-tip hd-pots" }, potLines(v, narrow()).map(t => h("span", null, t))) : hintEl(v, o.left, covered ? "看完收起來，就能邀人。" : ""), broke ? keys("1fr", key("再帶籌碼上桌", "", act.rebuy, st.busy, "hd-one")) : null];
   }
   const all = L.maxTo - me.bet; // 全下實際放進去多少（同桌的人都比較少的時候，不會是全部）
   if (mode === "fold") return [now(), hintEl(v, o.left, "過牌不用放籌碼，還是要蓋牌？"), keys("1fr 1.6fr", key("過牌", "不放籌碼", () => act.send("check"), st.busy), key("確定蓋牌", "放棄這手", () => act.send("fold"), st.busy))];
