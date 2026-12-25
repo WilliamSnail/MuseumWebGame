@@ -72,6 +72,7 @@
   .bank-fg-list > header :is(h3, small) { white-space: nowrap; } .bank-fg-list > header .k2 { width: auto; } /* 清單窄，標題不折成兩行 */
   .bank-fg-tiles .bank-fg-chg { display: none; } /* 四格排成壹行，賺賠的百分比會壓到隔壁格；清單每壹檔都有寫 */
   .bank-stk .bank-sv > .bank-chartbox { order: 1; } .bank-stk .bank-sv > :is(.bank-hint, .bank-stk-notes, .bank-who) { order: 2; } /* 買進、賣出不用捲就看得到，走勢圖接在下面 */
+  .bank-stage .bank-cols:not(.stocks) { grid-template-columns: minmax(0, 1fr); } .bank-cols.report .bank-ph { flex-wrap: wrap; gap: 2px 8px; } /* 左邊有選單、右邊有帳戶，中間只剩 330：財報排兩欄，壹欄剩 160，標題的小字被隔壁蓋住（12-25） */
   .bank-hm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: max-content; } .bank-hm-card { min-height: 262px; } /* 照內容長高：minmax(262px, auto) 會停在 262，頁尾的連結被切掉（12-25） */
   .screen.onescreen-room.bank-onescreen.bank-onescreen > .room-head .bank-hb-t { display: none; } .screen.onescreen-room.bank-onescreen.bank-onescreen > .room-head .head-tools { flex-wrap: nowrap; gap: 6px; }
 }

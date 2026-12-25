@@ -17,8 +17,12 @@
 
 /* 中間：公共牌、底池、結果 */
 .hd-board { position: absolute; left: 33.6%; right: 26.4%; top: min(43%, 54% - 61px); display: flex; justify-content: center; gap: 4px; --w: clamp(38px, min(5.6cqw, 15cqh), 62px); }
-.hd-pot { position: absolute; left: 27.5%; top: 42%; width: 92px; display: grid; justify-items: center; font-size: var(--type-body); font-weight: 800; color: #FFE08A; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.hd-pot { position: absolute; left: 27.5%; top: 42%; width: 92px; display: grid; grid-template-columns: minmax(0, 1fr); /* 不寫的話，字比較長那格會往右長，壓到公共牌 */ justify-items: center; font-size: var(--type-body); font-weight: 800; color: #FFE08A; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .hd-felt .hd-pot .seats-heap { width: 92px; height: 50px; }
+.hd-pot .hd-stage { justify-self: end; /* 右邊就是公共牌：靠右對齊，字長的往左邊長 */ font-size: var(--type-tiny); line-height: 1.3; color: #E9F2DF; } /* 現在到哪了：第幾輪、剩幾個人、還要翻幾張 */
+.hd-felt .hd-pots > span { display: inline-block; margin: 0 6px; white-space: nowrap; } /* 每個池子壹段，不從中間斷行 */
+.hd-felt .hd-hint > span { display: inline-block; } /* 兩句的說明：放不下就整句換行，不從句子中間斷 */
+.hd-felt .seats-rail:has(> .hd-pots + .blackjack-acts) { gap: 2px; } /* 輸光的那手多壹顆補籌碼的鈕：排緊壹點，輸贏的牌子才不會壓到自己的牌 */
 /* 結果放在桌緣（那時候沒有按鍵），不蓋牌 */
 .hd-felt .hd-result { flex: none; width: max-content; max-width: 100%; margin: 0 auto auto; padding: 3px 18px; display: flex; flex-direction: row; align-items: center; gap: 10px; }
 .hd-felt .at-top .blackjack-spot { display: grid; }
@@ -92,7 +96,7 @@
   /* 窄的電腦視窗（820×850）：下面兩位往上移，不被「你」蓋住；底池放公共牌上面 */
   @container (max-width: 860px) and (min-height: 440.1px) {
     .seats.hd-felt .seats-seat.at-ll, .seats.hd-felt .seats-seat.at-rl { bottom: 17%; }
-    .hd-felt .hd-board { left: 0; right: 0; top: 47%; } .hd-felt .hd-pot { left: calc(50% - 46px); top: calc(47% - 76px); }
+    .hd-felt .hd-board { left: 0; right: 0; top: 47%; } .hd-felt .hd-pot { left: calc(50% - 46px); top: calc(47% - 76px); } .hd-felt .hd-pot .hd-stage { justify-self: center; }
     .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub { max-width: 100%; } .hd-felt .seats-seat.at-top > .seats-bub { right: 50%; max-width: 150px; white-space: normal; }
   }
 }
@@ -110,7 +114,7 @@
 @media (max-width: 760px) {
   .hd-felt.hd-felt .seats-print { display: block; left: 5%; width: 38%; top: calc((100% - var(--rail)) * .163); } .hd-felt.hd-felt:has(.hd-lvs):not(:has(.hd-ask.join)) .seats-print { left: 0; width: 32%; top: calc((100% - var(--rail)) * .857 - 54px); } .hd-felt .seats-print.tall { display: none; } /* 上面那位跟兩邊的人中間空的那條；往右壹點讓開莊家的牌子 */
   .hd-board { left: 0; right: 0; top: 48.5%; --w: 42px; }
-  .hd-pot { left: calc(50% - 60px); top: 34%; width: 120px; } .hd-felt .hd-pot .seats-heap { width: 66px; height: 38px; }
+  .hd-pot { left: calc(50% - 60px); top: 34%; width: 120px; } .hd-pot .hd-stage { justify-self: center; } .hd-felt .hd-pot .seats-heap { width: 66px; height: 38px; }
   .hd-felt .seats-seat:not(.at-top, .at-me) { --w: 36px; } .hd-felt .seats-seat:not(.at-me) .seats-heap { display: none; } .hd-felt .seats-seat:not(.at-me) .hd-row { min-height: 50px; }
   .hd-felt .at-lu .blackjack-spot, .hd-felt .at-ru .blackjack-spot { top: 6px; }
   /* 上面那位靠左排：名牌、牌、下注圈，都不壓到中間 */
@@ -122,14 +126,20 @@
   .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub::after { bottom: auto; top: 100%; border-width: 7px 6px 0; border-color: #FBF5E6 #0000 #0000; } .hd-felt .at-top > .seats-bub::after { left: 14px; }
   .hd-felt .seats-seat:not(.at-top, .at-me):has(> .seats-bub) :is(.blackjack-spot b, .seats-tag) { visibility: hidden; } /* 說話的那幾秒，他自己下多少、名牌上緣的「客」先收起來，不然會露出半截 */
   /* 攤牌以後說話：左上、右上兩位翻開的牌往上挪，點數和花色露在泡泡上面；莊家鈕這時候用不到，先收起來（12-25） */
-  .hd-felt:has(.hd-result) :is(.at-lu, .at-ru):has(> .seats-bub) .hd-row { position: relative; top: -27px; } .hd-felt:has(.hd-result):has(.seats-bub) .seats-btn { display: none; }
+  .hd-felt:has(.hd-result) :is(.at-lu, .at-ru):has(> .seats-bub) .hd-row { position: relative; top: -27px; } .hd-felt:has(.hd-result):has(.seats-bub) .seats-btn, .hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-btn { display: none; }
+  /* 結算：頭像留著、小壹點，360 寬也寫得下「-1234萬」（名字可以縮，金額不行；12-25） */
+  .hd-felt .hd-done .seats-face { width: 24px; height: 24px; } .hd-felt .hd-done > .seats-plate { grid-template-columns: 24px minmax(0, 1fr); column-gap: 2px; padding-right: 0; } .hd-felt .hd-done .seats-line { letter-spacing: -.02em; }
   /* 最後動作的那個人：金色小牌貼在他的名牌上緣（其他人的寫在名牌那壹行） */
   .hd-felt .seats-state:not(.hd-last) { display: none; } .hd-felt .seats-state.hd-last { position: absolute; z-index: 2; left: 0; top: 29px; pointer-events: none; /* 蓋到旅客名字鈕的上緣，要按得穿過去 */ padding: 1px 7px; font-weight: 700; color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); border-color: #FFF0B8; } .hd-felt .at-top .seats-state.hd-last { left: 100px; top: calc(100% - 20px); /* 貼在他的牌下緣，跟別的位子壹樣；底下是桌布的標誌 */ } .hd-felt .at-rl .hd-last.hd-last, .hd-felt .at-ru .hd-last.hd-last { left: auto; right: 0; }
+  .hd-felt .seats-rail:has(> .hd-pots) { gap: 4px; } /* 結算有三行的時候，倒數的牌子才不會壓到自己的牌 */
+  /* 結算的牌型：放在牌靠桌子中間的那邊（下注圈這時候收走了），不蓋到剛翻開的牌 */
+  .hd-felt .hd-done .hd-last.hd-last { left: calc(50% + 40px); right: auto; top: -4px; max-width: calc(3em + 18px); white-space: normal; word-break: keep-all; line-height: 1.25; padding: 4px 6px; text-align: center; border-radius: 10px; /* 「皇家同花順」分兩行，兩邊的才不會撞在壹起 */ } .hd-felt .hd-done:is(.at-ru, .at-rl) .hd-last.hd-last { left: auto; right: calc(50% + 40px); } .hd-felt .hd-done:is(.at-ll, .at-rl) .hd-last.hd-last { top: 20px; } .hd-felt .hd-done.at-top .hd-last.hd-last { left: 190px; top: 12px; }
+  .hd-felt .hd-done:is(.at-ll, .at-rl):has(> .seats-bub) .hd-last { visibility: hidden; }
   .hd-felt .at-me .seats-line { display: block; } .hd-felt .at-me .seats-name { grid-row: auto; } .hd-felt .at-me .seats-plate { width: 112px; } .hd-felt .at-me .hd-row .seats-heap { width: 36px; height: 30px; } .hd-felt .at-me > .seats-btn { left: auto; right: 8px; top: 4px; }
-  .hd-ask { top: 29%; } .hd-ask.join { top: 65.5%; line-height: 1.35; } .hd-ask.join small { display: block; } .hd-lvs { left: 8%; right: 8%; top: 38%; height: 27%; } .hd-lv b { min-width: 60px; padding: 2px 6px; } .hd-felt .hd-lv .seats-heap { width: 44px; height: 78px; } .hd-felt .hd-mine .seats-heap { width: 96px; height: 64px; }
+  .hd-ask { top: 29%; } .hd-ask.join { top: calc(65% - 25px); line-height: 1.35; } /* 緊接在盲注的牌子下面（那塊到 65% 為止）、下面兩位的上面：坐滿也不壓到名牌 */ .hd-ask.join small { display: block; } .hd-lvs { left: 8%; right: 8%; top: 38%; height: 27%; } .hd-lv b { min-width: 60px; padding: 2px 6px; } .hd-felt .hd-lv .seats-heap { width: 44px; height: 78px; } .hd-felt .hd-mine .seats-heap { width: 96px; height: 64px; }
   .seats.hd-felt.gl .hd-empty.at-lu, .seats.hd-felt.gl .hd-empty.at-ru { top: 15%; } .hd-felt .hd-empty.at-top { left: calc(50% - 45px); --sw: 90px; } .seats.hd-felt.gl .hd-empty.at-top { left: calc(50% - 45px); }
   .hd-felt .seats-empty.at-top { left: 34%; right: 34%; width: auto; }  .seats.hd-felt.gl .seats-empty.at-top { left: 34%; }
   .hd-slide { gap: 6px; } .hd-felt .seats-rail .blackjack-acts { gap: 6px; } .nb-casino .hd-felt .seats-rail .blackjack-acts .btn { min-height: 56px; font-size: 1rem; } /* 字級略過：四顆壹排，360 寬也放得下 */
 }
 /* 矮的手機（360×640）：公共牌、底池往上壹點，左右兩邊的下注圈才不會被牌蓋住 */
-@media (max-width: 760px) and (max-height: 690px) { .hd-felt .seats-seat > .seats-bub { padding: 1px 8px; line-height: 1.15; } .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub { bottom: 51px; } .hd-felt.hd-felt .seats-print { left: 0; width: 26%; top: calc((100% - var(--rail)) * .857 - 54px); } .hd-felt.hd-felt:has(.hd-ask.join) .seats-print { left: 5%; width: 38%; top: calc((100% - var(--rail)) * .163); } /* 矮的手機上面沒有空的，改放下面兩位的牌子中間；被邀請、還沒坐下的時候那裡有字，上面是空的 */ .hd-ask:not(.join) { top: 30%; } .hd-lvs { top: 34%; } .hd-board { top: 45%; } .hd-pot { top: 30.5%; } .hd-felt:not(.gl) .hd-pot { padding-top: 14px; } .hd-felt .hd-pot .seats-heap { height: 32px; } .hd-felt .at-lu .blackjack-spot, .hd-felt .at-ru .blackjack-spot { top: -10px; } .hd-felt .at-ll .blackjack-spot, .hd-felt .at-rl .blackjack-spot { top: 16px; } }
+@media (max-width: 760px) and (max-height: 690px) { .hd-pot .hd-stage + .hd-stage { display: none; } /* 只放得下壹行；還要翻幾張看公共牌的空格 */ .hd-felt .seats-seat > .seats-bub { padding: 1px 8px; line-height: 1.15; } .hd-felt .seats-seat:not(.at-top, .at-me) > .seats-bub { bottom: 51px; } .hd-felt.hd-felt .seats-print { left: 0; width: 26%; top: calc((100% - var(--rail)) * .857 - 54px); } .hd-felt.hd-felt:has(.hd-ask.join) .seats-print { left: 5%; width: 38%; top: calc((100% - var(--rail)) * .163); } /* 矮的手機上面沒有空的，改放下面兩位的牌子中間；被邀請、還沒坐下的時候那裡有字，上面是空的 */ .hd-ask:not(.join) { top: 30%; } .hd-ask.join { top: 57%; } .hd-lvs { top: 34%; } .hd-felt .hd-done:is(.at-ll, .at-rl) .hd-row { position: relative; top: 14px; } /* 最矮的手機，公共牌會蓋到下面兩位的點數：攤牌時往下挪，花色那角讓名牌蓋住 */ .hd-felt .hd-done:is(.at-ll, .at-rl) .hd-last.hd-last { top: 25px; } .hd-board { top: 45%; } .hd-pot { top: 30.5%; } .hd-felt:not(.gl) .hd-pot { padding-top: 14px; } .hd-felt .hd-pot .seats-heap { height: 32px; } .hd-felt .at-lu .blackjack-spot, .hd-felt .at-ru .blackjack-spot { top: -10px; } .hd-felt .at-ll .blackjack-spot, .hd-felt .at-rl .blackjack-spot { top: 16px; } }
