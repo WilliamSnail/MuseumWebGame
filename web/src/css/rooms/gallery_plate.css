@@ -1,8 +1,8 @@
-/* 畫廊特展的牌子（12-25，翊文選「A」：銅牌、價錢吊牌；看畫鈕拿掉，按畫框就看畫）。前綴 gp-，畫面在 rooms/gallery/gallery_ui.js、rooms/ui_art.js 的 artPriceTag
+/* 畫廊的牌子（12-25，翊文選「A」：銅牌、價錢吊牌；看畫鈕拿掉，按畫框就看畫）。特展、我的收藏、館藏名冊共用。前綴 gp-，畫面在 rooms/gallery/ 的 gallery_ui.js、gallery_book.js 和 rooms/ui_art.js 的 artPriceTag、hangTag
    從上到下：畫框（靈感、理智寫在布上的小牌）→ 掛在框上的銅牌（畫名、等級）→ 價錢吊牌（整張都能按）。
    --cap 是畫框下緣到地板的高度，gallery_hang.js 拿來算畫能多大：改了下面任何壹塊的高度，這裡要壹起改。
    要寫死數字，不能寫 calc()：程式讀到的是算式的字，會當成 0，畫就撐到標題上面。 */
-:is(.gw-show, .gw-day) { --cap: 84px; --least: 196px; } /* 銅牌露出 28＋8＋吊牌 48 */
+:is(.gw-show, .gw-day, .gw-collect) { --cap: 84px; --least: 196px; } /* 銅牌露出 28＋8＋吊牌 48 */
 .gp-cap { position: relative; z-index: 2; box-sizing: border-box; display: grid; justify-items: center; width: 100%; max-width: 280px; margin-top: -24px; color: var(--paper); text-align: center; }
 .gp-name { box-sizing: border-box; display: grid; align-content: center; justify-items: center; min-width: 176px; max-width: 100%; height: 52px; padding: 0 24px; border: 1px solid transparent; border-image: url(/cellar_fight/ui-plate.webp) 26 34 fill / 14px 20px; color: #2A1608; filter: drop-shadow(0 4px 5px #000b); }
 .gal .gp-name .ex-title { font: 700 var(--type-head)/1.2 var(--serif2); letter-spacing: .04em; color: inherit; text-shadow: 0 1px 0 #f7e2a0aa; }
@@ -22,31 +22,32 @@
 .gal .gp-eye .ex-san { margin-left: 4px; font-family: var(--serif2); font-size: var(--type-small); line-height: 1; font-weight: 700; color: inherit; }
 /* ---------- 價錢吊牌：左邊削角、有繩孔 ---------- */
 .gw-price.gp-tag { container-type: inline-size; z-index: 2; width: 100%; max-width: 280px; height: 48px; margin-top: 8px; }
-.gal .gp-b { position: relative; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 48px; min-height: 0; margin: 0; padding: 0 6px 0 34px; border: 0; background: none; box-shadow: none; color: #2A1608; letter-spacing: 0; opacity: 1; filter: drop-shadow(0 3px 4px #000a); }
+:is(.gal, .gk-card) .gp-b { position: relative; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 48px; min-height: 0; margin: 0; padding: 0 6px 0 34px; border: 0; background: none; box-shadow: none; color: #2A1608; letter-spacing: 0; opacity: 1; filter: drop-shadow(0 3px 4px #000a); }
 .gp-b::before, .gp-b::after { content: ""; position: absolute; z-index: -2; inset: 0; clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 66%, 0 34%); background: var(--gold-deep); }
 .gp-b::after { z-index: -1; inset: 1.5px; background: radial-gradient(circle at 15px 50%, #2A170B 4px, #B98A3A 4.5px 6.5px, #0000 7px), linear-gradient(#FBF0D2, #DCC391); }
-.gal .gp-b:hover:not(:disabled) { background: none; color: #2A1608; filter: drop-shadow(0 4px 6px #000c) brightness(1.08); }
+:is(.gal, .gk-card) .gp-b:hover:not(:disabled) { background: none; color: #2A1608; filter: drop-shadow(0 4px 6px #000c) brightness(1.08); }
 .gp-str { position: absolute; left: 16px; top: -5px; width: 3px; height: 28px; border-radius: 2px; background: linear-gradient(90deg, #8F1F2C, #D2495A, #7A1824); transform: rotate(9deg); }
-.gp-m { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; text-align: left; } .gal .gp-m b { font: 700 var(--type-head)/1 Georgia, var(--serif); color: inherit; }
+.gp-m { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; text-align: left; } :is(.gal, .gk-card) .gp-m b { font: 700 var(--type-head)/1 Georgia, var(--serif); color: inherit; }
 .gw-price.gp-tag .gp-b i { display: block; } /* 手機的小鈕會藏等級，這裡的 i 是籌碼圖和繩子 */
 .gp-m > i { flex: none; width: 22px; height: 22px; background: url(/kit/chip-coin.webp) center / contain no-repeat; }
 .gp-do { flex: none; display: grid; place-items: center; box-sizing: border-box; min-width: 76px; height: 36px; padding: 0 12px; border-radius: 4px; background: linear-gradient(#A32A3B, #751A29); box-shadow: inset 0 1px 0 #fff4, inset 0 0 0 1px #4D0F1A; color: #FFEEC4; font-size: var(--type-body); font-style: normal; font-weight: 700; white-space: nowrap; }
 .gp-sell .gp-do { background: linear-gradient(#6B4A24, #43290F); box-shadow: inset 0 1px 0 #fff3, inset 0 0 0 1px #2A170B; }
 .gp-go .gp-do { background: linear-gradient(#F0D995, #C8A25A 48%, #A07C34); box-shadow: inset 0 1px 0 #fff8, inset 0 0 0 1px var(--gold-deep); color: #2A1608; }
-.gal .gp-b:disabled { filter: drop-shadow(0 2px 3px #000a) saturate(.55) brightness(.86); cursor: default; } .gp-b:disabled .gp-do { background: none; box-shadow: inset 0 0 0 1px #7A5A2C; color: #4A2F14; }
+:is(.gal, .gk-card) .gp-b:disabled { filter: drop-shadow(0 2px 3px #000a) saturate(.55) brightness(.86); cursor: default; } .gp-b:disabled .gp-do { background: none; box-shadow: inset 0 0 0 1px #7A5A2C; color: #4A2F14; }
 /* 別人買走的：畫廊用的紅點，不是鈕 */
-.gal small.gp-sold { flex: 1; font-size: var(--type-small); line-height: 1.25; color: #3A2410; text-align: left; } .gp-sold::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #E8606E, #A01F30 70%); }
+:is(.gal, .gk-card) small.gp-sold { flex: 1; font-size: var(--type-small); line-height: 1.25; color: #3A2410; text-align: left; } .gp-sold u::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #E8606E, #A01F30 70%); }
+.gp-sold u { display: block; font-size: var(--type-tiny); line-height: 1.2; text-decoration: none; } .gp-sold b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-family: var(--serif2); font-size: var(--type-body); line-height: 1.15; overflow-wrap: anywhere; } /* 誰買的自己壹行；手機窄，十二個字折兩行 */
 /* 吊牌窄（手機、牌子放旁邊）：價錢在上、鈕在下 */
 @container (max-width: 190px) {
-  .gal .gp-b { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: stretch; justify-content: stretch; gap: 2px; padding: 0 4px 0 16px; }
+  :is(.gal, .gk-card) .gp-b { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: stretch; justify-content: stretch; gap: 2px; padding: 0 4px 0 16px; }
   .gp-b::before, .gp-b::after { clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 66%, 0 34%); } .gp-b::after { background: radial-gradient(circle at 8px 50%, #2A170B 3px, #B98A3A 3.5px 5px, #0000 5.5px), linear-gradient(#FBF0D2, #DCC391); }
   .gp-str { left: 8px; height: 26px; width: 2px; }
-  .gp-m { justify-content: center; gap: 4px; line-height: 1.1; font-size: var(--type-small); } .gal .gp-m b { font-size: var(--type-body); } .gp-m > i { width: 16px; height: 16px; }
-  .gp-do { min-width: 0; height: 22px; padding: 0; font-size: var(--type-small); } .gal small.gp-sold { font-size: var(--type-tiny); }
+  .gp-m { justify-content: center; gap: 4px; line-height: 1.1; font-size: var(--type-small); } :is(.gal, .gk-card) .gp-m b { font-size: var(--type-body); } .gp-m > i { width: 16px; height: 16px; }
+  .gp-sold b { font-size: var(--type-tiny); } .gp-do { min-width: 0; height: 22px; padding: 0; font-size: var(--type-small); } :is(.gal, .gk-card) small.gp-sold { font-size: var(--type-tiny); }
 }
 @media (min-width: 900px) and (max-height: 720px) { .gal :is(.gw-show, .gw-day) .ex-cover { padding-bottom: 28px; } .gal :is(.gw-show, .gw-day) .ex-cover > span { padding: 4px 6px; } .gal :is(.gw-show, .gw-day) .ex-cover span span { font-size: var(--type-tiny); } }
 @media (max-width: 899px) {
-  :is(.gw-show, .gw-day) { --cap: 92px; --least: 94px; } /* 38＋6＋48 */
+  :is(.gw-show, .gw-day, .gw-collect) { --cap: 92px; --least: 94px; } /* 38＋6＋48 */
   .gal :is(.gw-show, .gw-day) .ex-cover { padding-bottom: 16px; } .gal :is(.gw-show, .gw-day) .ex-cover > span { gap: 0; padding: 4px; border-radius: 4px; line-height: 1.2; } .gal :is(.gw-show, .gw-day) .ex-cover b { font-size: var(--type-small); } .gal :is(.gw-show, .gw-day) .ex-cover span span { font-size: var(--type-tiny); white-space: normal; text-wrap: balance; }
   .gw-price.gp-tag { margin-top: 6px; }
   .gp-cap { margin-top: -14px; } .gp-name { width: 100%; min-width: 0; padding: 0 8px; border-image-width: 9px 12px; }
@@ -54,10 +55,25 @@
   .gp-eye .ex-most { display: none; } /* 手機只寫「理智 −1」，不蓋住畫 */
 }
 @media (min-width: 900px) and (max-width: 1250px) { /* 窄的電腦：三塊牌子要排得下，不然畫會縮到最小 */
-  :is(.gw-show, .gw-day) { --least: 150px; } .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gp-name .ex-title { font-size: var(--type-body); letter-spacing: 0; }
+  :is(.gw-show, .gw-day, .gw-collect) { --least: 150px; } .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gp-name .ex-title { font-size: var(--type-body); letter-spacing: 0; }
 }
 @media (max-width: 899px) { .gp-eye { right: calc(4px - var(--edge)); bottom: 6px; height: 22px; padding: 0 4px; gap: 2px; } .gal .gp-eye .ex-san { margin-left: 2px; font-size: var(--type-tiny); letter-spacing: -.04em; } .gp-eye .ic, .gp-eye svg { width: 15px; height: 15px; } }
 @media (max-width: 359px) { :is(.gw-show, .gw-day) { --least: 80px; --gap: 6px; } } /* 最窄的手機：三幅要排得進同壹排 */
 /* 矮的視窗，牌子放在畫的右邊（gallery_hang.js 的 SIDE） */
 .gw-hang.side .gp-cap { flex: none; width: 134px; margin: 0 0 0 8px; } .gw-hang.side .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gw-hang.side .gp-name .ex-title { font-size: var(--type-body); text-wrap: balance; }
 .gw-hang.side .gw-p:has(> .gp-tag:not(:empty)) .gp-cap { transform: translateY(-28px); } .gw-hang.side .gw-price.gp-tag { top: calc(50% + 18px); }
+/* ---------- 我的收藏：吊牌只寫現價（不是鈕）；角落的眼睛是真的鈕，選著的那幅寫「按畫來看」 ---------- */
+.gw-collect .gw-p { grid-template-rows: auto; } .gw-collect .exhibit > .fresh-tag.corner { right: calc(50% - var(--fw, 140px) / 2 - 4px); } .gal .gp-now { justify-content: center; } .gp-now small { font-size: var(--type-small); color: #4A2F14; } .gp-now b { font: 700 var(--type-head)/1 Georgia, var(--serif); }
+.gal .exhibit.on .gp-name { filter: drop-shadow(0 0 2px #FFD36B) drop-shadow(0 0 7px #FFD36B); } .gal .exhibit.on .frame { filter: drop-shadow(0 0 3px #FFD36B) drop-shadow(0 0 12px #FFC44Dcc); }
+.gp-look { display: grid; place-items: end; box-sizing: border-box; min-width: 48px; height: 44px; padding: 0 4px 6px 0; border: 0; background: none; cursor: pointer; z-index: 3; }
+.gp-look > span:not(.ic) { display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 28px; padding: 0 4px; border-radius: 999px; background: linear-gradient(#F7E2A0, #C8963F); box-shadow: 0 0 0 1px #4A2F10, 0 2px 4px #000a; color: #2A1608; font: 700 var(--type-small)/1 var(--serif2); white-space: nowrap; }
+.gp-look.on > span:not(.ic) { padding: 0 6px 0 10px; } .gp-look :is(.ic, svg) { width: 20px; height: 20px; } .gp-look:hover > span:not(.ic), .gk-big:hover .gp-look > span:not(.ic) { background: #A32A3B; color: #FFEEC4; }
+.gp-look:focus-visible { outline: 0; } .gp-look:focus-visible > span:not(.ic) { outline: 3px solid #FFE39A; outline-offset: 2px; }
+.gw-collect .gp-look { position: absolute; top: calc(var(--fh, 160px) - var(--edge) - 44px); right: calc(50% - var(--fw, 140px) / 2 + var(--edge) - 4px); }
+@media (max-width: 899px) { .gp-look > span:not(.ic) { height: 24px; } .gp-look.on > span:not(.ic) { padding: 0 4px 0 6px; gap: 2px; font-size: var(--type-tiny); } .gp-look :is(.ic, svg) { width: 16px; height: 16px; } .gw-collect .gp-look { right: calc(50% - var(--fw, 140px) / 2 + var(--edge) - 6px); } }
+.gw-hang.side .gp-look { right: calc(100% - var(--fw, 140px) + var(--edge) - 4px); } .gw-hang.side .exhibit > .fresh-tag.corner { right: calc(100% - var(--fw, 140px) - 4px); } .gw-hang.side .exhibit > .gp-tag { position: absolute; right: 0; width: 134px; margin: 0; } .gw-hang.side .exhibit:has(> .gp-tag) .gp-cap { transform: translateY(-28px); }
+/* ---------- 館藏名冊：列的右邊和小卡都掛同壹種吊牌 ---------- */
+.gal .gk-row .gw-price.gp-tag { width: 112px; height: 48px; } .gk-card .gw-price.gp-tag { width: 100%; max-width: 280px; margin: 16px auto 0; }
+.gk-card .gp-b { font-family: inherit; } .gk-big { position: relative; padding: 0; border: 0; background: none; cursor: pointer; } .gk-big > i { display: grid; } .gk-big .gp-look { position: absolute; right: 2px; bottom: 2px; }
+.gk-big:hover > i { filter: brightness(1.08); } .gk-big:focus-visible { outline: 3px solid #8E2A24; outline-offset: 3px; }
+@media (min-width: 900px) { .gk-card .gw-price.gp-tag { margin-left: 0; } }
