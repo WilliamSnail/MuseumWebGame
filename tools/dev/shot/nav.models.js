@@ -61,8 +61,8 @@ async (T, { mat, add, push, rect, box }) => {
     add(hammer, box(0.6, 0.3, 0.3, 0.05), mat("brass", { color: "#6c7483", rough: 0.34 }), 0, 0.24, 0);
     for (const x of [-0.3, 0.3]) add(hammer, box(0.06, 0.33, 0.33, 0.02), iron, x, 0.24, 0);
     add(hammer, new CylinderGeometry(0.09, 0.09, 0.14, 20), mat("leather", { color: "#7a2c20" }), 0, -0.8, 0);
-    hammer.scale.setScalar(1.22); hammer.position.set(0.04, 0.72, 0.14); hammer.rotation.z = 0.95; g.add(hammer);
-    return shot(g, { see: 2.46, y: 0.04, floor: -0.97, up: 0.26, side: 0.16, rim: 3.2 });
+    hammer.scale.setScalar(1.34); hammer.position.set(0.3, 1.14, 0.14); hammer.rotation.z = 0.42; g.add(hammer);
+    return shot(g, { see: 2.85, y: 0.3, floor: -0.97, up: 0.26, side: 0.16, rim: 3.2 });
   }
 
   // ---------- 地下：地板上的木頭活板門掀開，下面透出黃光 ----------
@@ -169,7 +169,7 @@ async (T, { mat, add, push, rect, box }) => {
     const g = new Group(), orb = (color, x, y, z) => add(g, new SphereGeometry(0.56, 64, 40), mat("enamel", { color, rough: 0.12 }), x, y, z);
     orb("#c8414a", 0, 0.38, -0.1); orb("#3b6fc4", -0.44, -0.36, 0.1); orb("#d9a62e", 0.44, -0.36, 0.1);
     const s = new Shape(); for (let i = 0; i < 10; i++) { const a = H + i * Math.PI / 5, r = i % 2 ? 0.17 : 0.42; s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
-    add(g, push(s, 0.18, 0.05), mat("brass", { color: "#fff0b8", rough: 0.22 }), 0, -0.1, 0.72);
+    add(g, push(s, 0.18, 0.05), mat("brass", { color: "#ffe680", rough: 0.3, emissive: "#b88400" }), 0, -0.1, 0.72);
     return shot(g, { see: 2.3, floor: -0.93, up: 0.16 });
   }
 
@@ -194,11 +194,11 @@ async (T, { mat, add, push, rect, box }) => {
     const g = new Group(), wood = mat("wood", { color: "#7a4a26", repeat: [3, 1] }), brass = mat("brass");
     add(g, new CylinderGeometry(0.7, 0.8, 0.3, 64), wood, 0, -0.76, 0); add(g, new TorusGeometry(0.71, 0.04, 10, 72), brass, 0, -0.6, 0, H);
     add(g, new CylinderGeometry(0.16, 0.24, 0.26, 32), brass, 0, -0.46, 0);
-    const gem = add(g, new SphereGeometry(0.36, 6, 2), mat("brass", { color: "#ffd25a", rough: 0.12, flatShading: true }), 0, -0.02, 0); gem.scale.set(1, 1.4, 1);
-    const glass = new MeshStandardMaterial({ color: "#d8f0ff", metalness: 0.6, roughness: 0.04, transparent: true, opacity: 0.26, depthWrite: false });
+    const gem = add(g, new SphereGeometry(0.36, 6, 2), mat("brass", { color: "#ffe27a", rough: 0.12, flatShading: true, emissive: "#8a5c00" }), 0, -0.02, 0); gem.scale.set(1, 1.4, 1);
+    const glass = new MeshStandardMaterial({ color: "#eef9ff", emissive: "#6f93a8", metalness: 0.3, roughness: 0.04, transparent: true, opacity: 0.34, depthWrite: false });
     add(g, new CylinderGeometry(0.62, 0.62, 0.92, 64, 1, true), glass, 0, -0.14, 0); add(g, new SphereGeometry(0.62, 64, 32, 0, Math.PI * 2, 0, H), glass, 0, 0.32, 0);
-    const edge = new MeshStandardMaterial({ color: "#eaf6ff", metalness: 0.4, roughness: 0.15 });
-    add(g, new TorusGeometry(0.62, 0.018, 8, 96, Math.PI), edge, 0, 0.32, 0); for (const x of [-0.62, 0.62]) add(g, new CylinderGeometry(0.018, 0.018, 0.92, 8), edge, x, -0.14, 0);
+    const edge = new MeshStandardMaterial({ color: "#ffffff", emissive: "#b8d4e4", roughness: 0.15 });
+    add(g, new TorusGeometry(0.62, 0.04, 10, 96, Math.PI), edge, 0, 0.32, 0); for (const x of [-0.62, 0.62]) add(g, new CylinderGeometry(0.04, 0.04, 0.92, 10), edge, x, -0.14, 0);
     add(g, new CylinderGeometry(0.02, 0.02, 0.56, 8), new MeshBasicMaterial({ color: "#ffffff" }), -0.42, 0.06, 0.45);
     add(g, new SphereGeometry(0.1, 24, 16), brass, 0, 1.0, 0);
     return shot(g, { see: 2.3, y: 0.04, floor: -0.91, up: 0.22 });
@@ -242,7 +242,7 @@ async (T, { mat, add, push, rect, box }) => {
   // ---------- 選單：三條黃銅桿 ----------
   function menu() {
     const g = new Group(), brass = mat("brass", { color: "#e3b04b", rough: 0.3 }), dot = mat("brass", { color: "#8a6420" });
-    for (const y of [0.56, 0, -0.56]) { add(g, box(1.84, 0.34, 0.3, 0.12), brass, 0, y, 0); for (const x of [-0.7, 0.7]) add(g, new SphereGeometry(0.06, 16, 12), dot, x, y, 0.16); }
+    for (const y of [0.56, 0, -0.56]) { add(g, box(1.42, 0.34, 0.3, 0.12), brass, -0.22, y, 0); for (const x of [-0.72, 0.28]) add(g, new SphereGeometry(0.06, 16, 12), dot, x, y, 0.16); }
     return shot(g, { see: 2.3, up: 0.24 });
   }
 
