@@ -128,9 +128,9 @@ export function worldMap() {
       h("div", { class: "map-full" }, sel === hitKey ? sayOf(hit, hit.done) : null, ...(ask ? asks().slice(1) : []), ...(clip ? clips.map(c => h("article", { class: "map-clip" }, h("div", { class: "map-h" }, pic(iconOf(c)), h("h3", null, c.lit ? c.name : "看不清")), ...(c.lit ? detail(c) : [h("p", { class: "map-hint" }, "紙是有的，上面的字還看不懂。")]))) : detail(s, () => { crowd = true; draw(); }))), list()].filter(Boolean);
   }
   // 抽屜拉上來會蓋住地圖：被碰到的地點整顆收起來，不留半顆；抽屜收起來就回來。抽屜改高度沒有用：不管多高，選哪個地點都有別的被切到（12-25 量過）
-  const cover = () => { if (!page.isConnected) return; const st = page.querySelector(".map-stage").getBoundingClientRect(), sd = side.getBoundingClientRect(), end = sd.left < st.right - 1 ? Math.min(st.bottom, sd.top) : st.bottom; paper.querySelectorAll(".map-spot").forEach(el => { const r = el.getBoundingClientRect(); el.classList.toggle("away", open && Math.min(r.bottom, end) - Math.max(r.top, st.top) < r.height - 1); }); };
+  const cover = () => { if (!page.isConnected) return; const st = page.querySelector(".map-stage").getBoundingClientRect(), sd = side.getBoundingClientRect(), end = sd.left < st.right - 1 ? Math.min(st.bottom, sd.top) : st.bottom; paper.querySelectorAll(".map-spot").forEach(el => { const r = el.getBoundingClientRect(); el.classList.toggle("away", open && Math.min(r.bottom, end) - Math.max(r.top, st.top) < r.height - .5); }); };
   function draw() {
-    if (!open) paper.querySelectorAll(".map-spot").forEach(el => el.classList.remove("away")); setTimeout(cover, 320); // 等抽屜滑完
+    if (!open) paper.querySelectorAll(".map-spot").forEach(el => el.classList.remove("away")); setTimeout(cover, 320); // 沒有滑的（減少動態）靠這個；有滑的，滑完再量壹次（下面的 transitionend），慢的手機 320 毫秒還沒滑完
     page.classList.toggle("sel", !!sel); page.classList.toggle("open", open); page.classList.toggle("crowd", crowd);
     side.replaceChildren(...body()); side.scrollTop = 0;
     const s = spots.find(x => x.id === sel); paper.style.setProperty("--at", s ? s.y : sel === "clip" ? 88 : 0); // 抽屜拉上來時，地圖往上移，選到的那個還看得到
@@ -143,7 +143,7 @@ export function worldMap() {
     draw();
   }
   if (sel) seen.add(sel);
-  draw(); new ResizeObserver(cover).observe(page);
+  draw(); new ResizeObserver(cover).observe(page); [paper, side].forEach(el => el.addEventListener("transitionend", e => { if (e.target === el) cover(); }));
   return page;
 }
 ADDONS.worldMap = worldMap;
