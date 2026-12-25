@@ -25,6 +25,7 @@ import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
+import { askLine, seatAsk } from "./ui_seat_ask.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
@@ -62,6 +63,7 @@ export function openTable(pid) {
   s.offs.push(NET.watch(`casinoView/${pid}/${meId}`, v => { if (T === s && v && v.j) onView(JSON.parse(v.j), true); }));
   s.offs.push(NET.watch(`casinoChat/${pid}`, v => { if (T === s) { s.chat = v ? Object.values(v).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-NUM.casino.chatKeep) : []; bubbles(s); drawChat(); } }));
   s.offs.push(NET.on("roster", () => { if (T === s) { watchOff(); draw(); } }));
+  s.sa = seatAsk({ view: () => (T === s ? s.view : null), draw, send: async d => { const r = await NET.call("casinoTable", Object.assign({ pid }, d)); if (T === s && r && r.view) onView(r.view); return r; } }); // 旅客來問「可以坐嗎？」
   s.clock = setInterval(tickClock, 250);
   const fit = () => draw(); window.addEventListener("resize", fit); s.offs.push(() => window.removeEventListener("resize", fit));
   draw();
@@ -202,7 +204,7 @@ async function askPrune(id) {
 // 現在邀得動幾位（伺服器 npcWho 的名單）。失敗就當不知道（按鈕照常能按，按下去由伺服器說原因）
 async function refreshWho(s) {
   clearTimeout(s.whoT);
-  try { const r = await NET.call("casinoTable", { act: "npcWho", pid: s.pid }); if (T === s && r && r.ok && Array.isArray(r.who)) { s.who = r.who.length; draw(); } } catch (e) { /* 當不知道 */ }
+  try { const r = await NET.call("casinoTable", { act: "npcWho", pid: s.pid }); if (T === s && r && r.ok && Array.isArray(r.who)) { s.who = r.who.length; s.askOff = r.askOff; draw(); } } catch (e) { /* 當不知道 */ }
   if (T === s) s.whoT = setTimeout(() => refreshWho(s), 60000);
 }
 // 在線、還沒在這桌的館友（邀館友和邀旅客合成壹顆：翊文 11-14「邀旅客可以跟邀館友和在一起嗎」）
@@ -282,10 +284,10 @@ function draw() {
   if (!v) { if (s.gone) s.m.surface.replaceChildren(h("p", { class: "nb-empty" }, "這桌收了。")); else waitIn(s.m.surface, "正在入座……"); return; }
   const R = s.room || (s.room = seatsRoom(() => { if (T === s && s.stage) s.skip = true; }));
   if (!R.el.isConnected) s.m.surface.replaceChildren(R.el);
-  const me = v.seats.find(x => x.you), at = v.seats.indexOf(me), others = v.seats.slice(at + 1).concat(v.seats.slice(0, Math.max(0, at))), inv = inviteInfo(s, v);
+  const me = v.seats.find(x => x.you), at = v.seats.indexOf(me), others = v.seats.slice(at + 1).concat(v.seats.slice(0, Math.max(0, at))), inv = inviteInfo(s, v), sa = s.sa.card(SPOTS.filter((p, i) => !others[i]), !s.stage);
   const res = v.phase === "result" && me && me.out && !hiding();
   const mid = h("div", { class: "seats-mid" }, res ? h("div", { class: "cas-result seats-result k-" + me.out.kind, role: "status" }, h("b", null, outWord(me)), h("span", null, outMoney(me))) : me && me.warped ? h("p", { class: "cas-warn", role: "note" }, "眼睛有點花……牌好像不太對勁。") : null);
-  R.put(R.area, [dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : emptySeat(p, inv.n, inv.why, () => { const w = T && inviteInfo(T, T.view).why; if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null], [v.round]);
+  R.put(R.area, [dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : sa && sa.spot === p ? sa.el : emptySeat(p, inv.n, inv.why, () => { const w = T && !T.askOff && inviteInfo(T, T.view).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null], [v.round]);
   R.put(R.rail, railParts(s, v, me), [s.chips, v.phase, s.busy]);
   R.table.classList.toggle("staging", !!s.stage);
   R.side.hidden = !wide && !s.sideOpen;
@@ -400,7 +402,7 @@ export async function openNpcInvite(pidGiven) {
   const sentTo = new Set();
   const C = NUM.casino.npcCas, cap = C.perHost || 1;
   const seatsNow = () => T && T.pid === pid && T.view ? T.view.seats : null; // 牌桌開著：照桌上的樣子算我帶了幾位、還有幾個空位
-  let pid = pidGiven || null, who = null, said = null, busy = null, failed = "", brought = 0;
+  let pid = pidGiven || null, who = null, said = null, busy = null, failed = "", brought = 0, askOff = null;
   const mineNow = () => { const v = seatsNow(); return v ? Math.max(brought, v.filter(x => x.npc && x.mine).length) : brought; };
   const roomNow = () => { const v = seatsNow(); return v ? Math.min(cap - mineNow(), C.tableMax - v.filter(x => x.npc).length, NUM.casino.seats - v.length) : cap - mineNow(); };
   const load = async () => {
@@ -408,11 +410,12 @@ export async function openNpcInvite(pidGiven) {
       if (!pid) pid = await tablePid();
       let r = await NET.call("casinoTable", { act: "npcWho", pid });
       if (!r || !r.ok) { pid = null; pid = await tablePid(); r = await NET.call("casinoTable", { act: "npcWho", pid }); } // 記著的桌子已經收了：重新開一桌
-      who = r && r.ok && Array.isArray(r.who) ? r.who : [];
+      who = r && r.ok && Array.isArray(r.who) ? r.who : []; if (r && r.ok) askOff = r.askOff;
       if (!r || !r.ok) failed = (r && r.reason) || "現在問不到。";
     } catch (e) { who = []; failed = (e && e.message) || "現在問不到。"; }
     draw();
   };
+  const setAsk = async off => { try { const r = await NET.call("casinoTable", { act: "npcAskOff", pid, off }); if (r && r.ok) { askOff = !!r.askOff; if (T && T.pid === pid) { T.askOff = askOff; if (r.view) onView(r.view); } } else note((r && r.reason) || "沒改成。", "bad"); } catch (e) { note((e && e.message) || "沒改成。", "bad"); } if (m.layer.isConnected) draw(); };
   const invite = async x => {
     if (busy) return;
     busy = x.id; draw();
@@ -444,6 +447,7 @@ export async function openNpcInvite(pidGiven) {
         : roomNow() <= 0 ? h("p", { class: "cas-ni cas-ni-empty" }, mineNow() >= cap ? `你已經帶了 ${mineNow()} 位旅客，最多 ${cap} 位。有人離開再邀。` : "這桌坐滿了。")
         : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, h("span", null, npcName(x.id, x.name)), btn(busy === x.id ? "邀請中……" : "邀他去賭場", () => invite(x), "small primary", { disabled: busy ? true : null }))))
         : h("p", { class: "cas-ni cas-ni-empty" }, failed || "現在沒有人邀得動：旅客在館裡的時間有限，今天答應過 3 次或額度用完的也不會來。晚點再看看。"),
+      askLine(askOff, setAsk),
       h("div", { class: "cas-ni cas-ni-acts" }, mineNow() > 0 ? btn("去牌桌", () => { m.close(); openTable(pid); }, "primary") : null, btn("關起來", () => m.close(), "ghost")));
   };
   draw();
