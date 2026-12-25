@@ -29,6 +29,7 @@
 .at-top .seats-cards, .at-me .seats-cards { --hand: calc(var(--w) * 3); }
 .seats .seats-seat.at-me:not(.me) .seats-cards { --hand: calc(var(--w) * 2); } /* 還沒坐下（在等位子）：下面畫的是別人，牌不放大 */
 .seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-state { position: absolute; z-index: 2; left: 0; right: 0; margin: 0 auto; top: calc(100% + 2px); bottom: auto; } /* 還沒坐下時下面畫的是別人：狀態放在那一列正下方，不被點數圓牌蓋住 */
+@container (min-width: 941px) { .seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-state { top: auto; bottom: calc(100% + 2px); } } /* 寬桌下面緊接著「輪到誰」那條，放下面會疊在字上：改放那一列上面（檯面空著） */
 .seats.hd-felt .seats-seat.at-me:not(.me) > .seats-state { position: static; order: -2; align-self: center; } /* 德州：緊貼他名牌右邊，才看得出是誰的 */
 .seats .cas-hand { display: flex; flex-wrap: nowrap; justify-content: center; gap: 0; min-height: 0; height: calc(var(--w) * 1.4); }
 .seats .cas-card, .seats .blackjack-slots span { flex: none; width: var(--w); height: calc(var(--w) * 1.4); border-radius: 6px; }
