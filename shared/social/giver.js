@@ -66,7 +66,11 @@ export function giverRun(ctx, d, acts = {}) {
     const t = add("tap", { xp: 0 });
     if (t.why === "src_max") return Object.assign({ ok: true, id, over: true, n: NUM.npcRel.tapMax }, gvViewOf(w, ctx, id));
     const n = npcRelView(w, id, ctx.day).today.tap | 0, r = add("chat");
-    return out(r, { n, annoyed: n >= NUM.npcRel.tapAnnoyed, over: false });
+    const annoyed = n >= NUM.npcRel.tapAnnoyed, e = w.npcRel[id], heard = e.story | 0;
+    // 小故事（決定 0151 第 4 點）：熟到第幾級就開到第幾段，聊聊的時候壹次講壹段、講過不再講。d.story：畫面會講才算（開著舊版網頁的不扣掉）
+    const story = d.story && !annoyed && heard < Math.min(r.lv, 3) && GIVERS[id].story ? heard : null;
+    if (story != null) e.story = heard + 1;
+    return out(r, { n, annoyed, over: false, story });
   }
   if (op === "visit") return out(add("visit"));
   if (op === "taskDone") { // 領了他交代的每日任務的獎勵：+4（壹位壹天壹次）。任務的內容伺服器不知道是誰交代的（在每週的內容裡），所以信客戶端說的人，但今天最多算「今天真的領了幾個任務」那麼多次

@@ -118,4 +118,13 @@ T("旅客的交談本子：旅客 id（v-、c- 開頭）才收、每位最多 20
   let e = null; for (let i = 0; i < 90; i++) e = G.giverLogAdd(e, "v-n" + i, ["s:1"], D1).doc; assert.ok(Object.keys(e.t).length <= 80, "最多 80 本"); assert.ok(e.t["v-n89"]);
   const mixed = G.giverLogAdd(G.giverLogAdd(null, "clerk", ["x:1"], D1).doc, "v-bai", ["y:1"], D1).doc; assert.ok(mixed.g.clerk.length === 1 && mixed.t["v-bai"].length === 1);
 });
+T("小故事：熟到第幾級開到第幾段，壹次壹段、講過不重講；舊版畫面（沒帶 story）不扣", G => {
+  const ctx = mk(G), tap = d => run(G, ctx, Object.assign({ op: "tap", id: "clerk", story: 1 }, d));
+  assert.strictEqual(tap().story, null, "還不認得");
+  lvl(ctx, "clerk", G.NUM.npcRel.giver.lv[1]); ctx.day = D2;
+  assert.strictEqual(tap({ story: 0 }).story, null);
+  assert.deepStrictEqual([tap().story, tap().story], [0, 1]);
+  ctx.day = "2026-11-23"; assert.strictEqual(tap().story, null, "Lv2 只有兩段");
+  ctx.w.npcRel.clerk.xp = G.NUM.npcRel.giver.lv[2]; assert.strictEqual(tap().story, 2); assert.strictEqual(tap().story, null);
+});
 console.log(fail ? `交代人互動：${fail} 項沒過` : `交代人互動：${pass} 項都過`); process.exit(fail ? 1 : 0);
