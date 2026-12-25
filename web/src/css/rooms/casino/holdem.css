@@ -155,6 +155,7 @@
   /* 攤牌以後說話：左右四位的泡泡蓋在自己的名牌上。往中間放，六人同時說話會蓋到底池、公共牌，還會互疊（12-26） */
   .hd-felt.hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-bub { left: 0; right: auto; bottom: -3px; min-width: 100%; max-width: 98px; min-height: 44px; padding-inline: 4px; display: grid; align-content: center; } .hd-felt.hd-felt:has(.hd-result) :is(.at-ru, .at-rl) > .seats-bub.seats-bub { left: auto; right: 0; }
   .hd-felt.hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-bub::after { display: none; }
+  .hd-felt.hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me):has(> .seats-bub) :is(.seats-name, .seats-line) { visibility: hidden; } /* 名牌被泡泡蓋住的那幾秒，字先收起來，不露半截 */
   .hd-felt:has(.hd-result):has(.seats-bub) .seats-btn, .hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-btn { display: none; }
   /* 結算：頭像留著、小壹點，360 寬也寫得下「-1234萬」（名字可以縮，金額不行；12-25） */
   .hd-felt .hd-done .seats-face { width: 24px; height: 24px; } .hd-felt .hd-done > .seats-plate { grid-template-columns: 24px minmax(0, 1fr); column-gap: 2px; padding-right: 0; } .hd-felt .hd-done .seats-line { letter-spacing: -.02em; }
