@@ -1,4 +1,4 @@
-// 上面那排房間圖示的立體小物件樣圖（乙第二版，17 個）：先算給翊文挑，遊戲還沒用。props_bake.cjs --page nav.models.js 畫。
+// 上面那排房間圖示的立體小物件（17 個，翊文 12-25 看過說可以用）。改了造型：props_bake.cjs --page nav.models.js 算圖，再跑 tools/assets/nav_icons.py 放進遊戲。
 //   每樣佔滿格子、外形各自不同（縮到 40 像素要認得出）；光和鏡頭同壹套。
 async (T, { mat, add, push, rect, box }) => {
   const { Group, Mesh, Shape, Path, CylinderGeometry, SphereGeometry, TorusGeometry, CircleGeometry, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, ShadowMaterial, CanvasTexture } = T;
