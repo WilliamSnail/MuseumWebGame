@@ -64,6 +64,8 @@ export const giverHeard = (id, ids) => { const l = ids.filter(Boolean); if (l.le
 const visitSent = new Set(); // 今天已經報過「來了」的（哪天/哪位）：伺服器壹天只算壹次，這裡只是少打壹點 API
 document.addEventListener("newday", () => { paintAll(); setTimeout(() => { if ([...cards].some(c => c.isConnected)) giverLoad(true); }, 3000); }); // 換日（boot.js 的 tick）：開著的卡先照今天畫，晚三秒再問（伺服器的五點可能慢壹點點）
 const view = id => ((info() || {}).givers || []).find(g => g.id === id);
+const chatted = id => { const v = view(id); return !!v && v.taps >= TAP_MAX; }; // 今天聊夠了
+export const giverChat = id => !!GIVERS[id] && NET.loggedIn && !giverAway(id) && !chatted(id); // 現在按得到「聊聊」（地圖的名單也問這支，ui_map.js）
 const offerOf = id => ((info() || {}).offers || []).find(o => o.id === id);
 export const giverOffer = id => { const o = offerOf(id); return !!o && !o.done; }; // 他有臨時拜託還沒做完（房間頂上那顆鈕的小點用）
 
@@ -96,7 +98,7 @@ export function giverTalk(id) {
   let said = null, busy = false, mention = null, open = false, day = todayStr(); // mention：這句提到的那位（點他的名字展開他的卡）
   const paint = () => {
     if (day !== todayStr()) { day = todayStr(); said = mention = null; } // 昨天說的話收掉
-    const v = view(id), away = giverAway(id), came = `${day}/${id}`, over = !!v && v.taps >= TAP_MAX, off = away || over || !NET.loggedIn;
+    const v = view(id), away = giverAway(id), came = `${day}/${id}`, over = chatted(id), off = !giverChat(id);
     if (v && !v.visited && !visitSent.has(came) && NET.loggedIn) { visitSent.add(came); ask({ op: "visit", id }).then(r => { if (r && r.ok) { stat(r); reload(); } }); } // 進他待的地方壹天 +1 熟識度（不在的時段看字條也算）
     const of = offerOf(id), er = of && G.errands && G.errands[of.k];
     const rows = [h("div", { class: "gv-talk-r" },
