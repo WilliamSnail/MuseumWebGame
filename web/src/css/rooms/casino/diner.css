@@ -103,6 +103,7 @@
   .dn-group .dn-price { justify-self: end; }
   .dn-odds { display: none; }
   .dn-buy.btn { min-width: 52px; min-height: 44px; }
-  .dn-g2 .dn-buy.btn { min-width: 84px; } .dn-g2 .dn-name { white-space: normal; } /* 窄的手機：「先開大禮包」的鈕比較寬，名字換行，不疊到價錢 */
+  .dn-g2 .dn-buy.btn { min-width: 84px; } 
+  .dn-group.dn-g2 .dn-card { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "pic name buy" "pic price buy" "pic fx buy"; } .dn-group.dn-g2 .dn-price { justify-self: start; } /* 「先開大禮包」的鈕比較寬，價錢放到品名下面，不疊在壹起 */
   .dn-note { transform: none; margin-top: 8px; }
 }
