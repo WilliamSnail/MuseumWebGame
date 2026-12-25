@@ -1,6 +1,6 @@
 // ================================================================
 //  德州邀人（11-22 邀旅客，數值平衡 PR 956；12-23 館友和旅客合成壹個小視窗，樣子跟同桌 21 點壹套）：
-//    館友：送邀請過去（ui_party.js）；旅客：列出現在邀得動的，按「邀他來打」，答應了就坐進桌子（view.seats[].npc），拒絕就說他的拒絕台詞（30 分鐘內不能再邀）。
+//    館友：送邀請過去（ui_party.js）；旅客：列出現在邀得動的，按「邀他來打」，答應了就坐進桌子（view.seats[].npc），拒絕就說他的拒絕台詞（要等的旅客進下面灰色那幾列；三位常客可以馬上再邀，決定 0258）。
 //  伺服器 casinoHoldem 的 npcWho、npcInvite。旅客說的話（答應、婉拒、桌上的話）記進交談紀錄的旅客那本（ui_traveler_talk.js）。
 // ================================================================
 import { NET } from "../../core/net_firebase.js";
@@ -59,7 +59,8 @@ export function openHoldemInvite(now, after, gone) {
       if (r && r.ok && r.invite) {
         said = { name: r.invite.name || x.name, line: r.invite.line || "", ok: !!r.invite.accepted };
         travelerHeard(x.id, r.invite.line, "casino");
-        who = who.filter(w => w.id !== x.id); // 答應了＝坐下；拒絕＝30 分鐘內不能再邀
+        if (r.invite.accepted) who = who.filter(w => w.id !== x.id); // 答應了＝坐下
+        else await load(); // 拒絕：能不能馬上再邀照伺服器（留在名單上，或進灰色那幾列）
         snd(r.invite.accepted ? "coin" : "error");
         if (r.view && after) after(r.view);
       } else { said = { name: x.name, line: (r && r.reason) || "邀不了。", ok: false, reason: true }; snd("error"); }

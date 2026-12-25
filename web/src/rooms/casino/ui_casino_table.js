@@ -444,7 +444,8 @@ export async function openNpcInvite(pidGiven) {
         said = { name: r.invite.name || x.name, line: r.invite.line || "", ok: !!r.invite.accepted };
         travelerHeard(x.id, r.invite.line, "casino");
         // 答應了：視窗不關，可以接著邀（翊文 11-17：「讓邀請去賭場的旅客不只能帶一個人」，壹位館友最多 perHost 位）；後面的牌桌先開好
-        who = who.filter(w => w.id !== x.id); // 答應了＝去賭場了；拒絕＝30 分鐘內不能再邀
+        if (r.invite.accepted) who = who.filter(w => w.id !== x.id); // 答應了＝去賭場了
+        else await load(); // 拒絕：能不能馬上再邀照伺服器（留在名單上，或進灰色那幾列）
         if (r.invite.accepted) { snd("coin"); brought = Math.max(brought + 1, +r.invite.brought || 0); openTable(pid); if (T && T.pid === pid) refreshWho(T); m.layer.classList.add("sp-top"); }
         else { snd("error"); if (T && T.pid === pid) refreshWho(T); } // 被拒絕：牌桌上「N 位可邀」也跟著少
       } else { said = { name: x.name, line: (r && r.reason) || "邀不了。", ok: false, reason: true }; snd("error"); }

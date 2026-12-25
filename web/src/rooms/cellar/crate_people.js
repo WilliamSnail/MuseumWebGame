@@ -107,7 +107,7 @@ export function makePeople(o) {
   }
   async function askNpc(x, gift) {
     if (busy) return; busy = x.id; drawSheet();
-    try { await open(); const r = await call("coopNpc", { pid, act: "invite", npc: x.id, gift }); said = { id: x.id, name: r.name || x.name, line: r.line || "", ok: !!r.accepted }; travelerHeard(x.id, r.line, "cellar"); if (typeof r.chips === "number") setChips(r.chips); snd(r.accepted ? "submit" : "flip"); who = (who || []).filter(w => w.id !== x.id); } catch (e) { say(e); }
+    try { await open(); const r = await call("coopNpc", { pid, act: "invite", npc: x.id, gift }); said = { id: x.id, name: r.name || x.name, line: r.line || "", ok: !!r.accepted }; travelerHeard(x.id, r.line, "cellar"); if (typeof r.chips === "number") setChips(r.chips); snd(r.accepted ? "submit" : "flip"); if (r.accepted) who = (who || []).filter(w => w.id !== x.id); else await loadWho(); /* 拒絕：能不能馬上再邀照伺服器 */ } catch (e) { say(e); }
     busy = ""; if (box) drawSheet();
   }
   async function sendAway(x) { if (busy) return; busy = x.id; drawSheet(); try { await call("coopNpc", { pid, act: "dismiss", npc: x.npc }); who = null; } catch (e) { say(e); } busy = ""; if (box) { drawSheet(); if (!who) loadWho(); } }
