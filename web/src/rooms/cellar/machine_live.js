@@ -5,10 +5,10 @@
 //      .play(e)   → { hit, end }：hit 是碰到的那壹刻（疼、扣不安等它），end 是整個演完
 //      .ready(on, open) on 現在這隻拉得到：影子亮金線；open 拉桿用得了、但是還沒有人站過去：金線淡淡的
 //      .hint(on)  還沒拉，先看看會壓到哪裡：影子變紅
-//      .levers    [{ g, at: [x, y] }] 拉桿在哪，點得到用的（board_view.js 的 under）
+//      .levers    [{ g, at: [x, y] }] 拉桿、還站著的書架在哪，點得到用的（board_view.js 的 under）
 //      .free()    收掉，形狀和材質都釋放
 //    s.machine（規則寫的）：{ kind: "hang"／"deck", at: [x, y] 左上角, levers } 或 { kind: "shelf"／"cart", at: [[x, y], …] }
-//      used 用過幾次、armed 拉了還沒掉、down 框在地上、fell[i] ＝ null 或 { dir, cells, up }、now[i] 推車現在在哪格
+//      used 用過幾次、armed 拉了還沒掉、down 框在地上、fell[i] ＝ null 或 { dir, cells }、now[i] 推車現在在哪格
 //    兩支拉桿是連著的：拉哪壹支，兩支都會動。還可以再拉的，扳完自己彈回來。
 // ================================================================
 import { Vector3 } from "three";
@@ -28,17 +28,20 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   // 吊著的框擋到誰：把框的四個角、每壹隻的身體都投到畫面上比。地圖轉過去也對
   const box = [-1, 1].flatMap(x => [-1, 1].map(z => new Vector3(x * 0.96, 1.5, z * 0.96)));
   function peek() { if (!hang || !view.at || s.machine.down || !s.units) return; const g = all[levers.length], c = box.map(v => view.at(0, 0, 0, g.localToWorld(v.clone()))), in1 = (v, i) => v > Math.min(...c.map(q => q[i])) - 6 && v < Math.max(...c.map(q => q[i])) + 6; hang.thin(s.units.some(u => !u.gone && [0.15, 0.55, 0.9].some(h => { const p = view.at(u.x, u.y, h); return in1(p[0], 0) && in1(p[1], 1); }))); }
-  let beat = 0; const look = () => { if (!(beat++ % 12)) peek(); }; if (hang) view.alive.add(look);
+  // 書架擋到誰：站在它後面（畫面上比較遠）、身體落在它的框裡。站在正後面的，手機上只剩壹個頭（延伸劇情世界 12-25）
+  const body = [-1, 1].flatMap(x => [0.05, 1.2].flatMap(h => [-1, 1].map(z => new Vector3(x * 0.46, h, z * 0.3))));
+  function peer() { if (!shelves.length || !view.at || !s.units) return; const us = s.units.filter(u => !u.gone).map(u => ({ y: view.at(u.x, u.y, 0)[1], p: [0.15, 0.45].map(h => view.at(u.x, u.y, h)) })); shelves.forEach((o, i) => { const g = all[i], c = body.map(v => view.at(0, 0, 0, g.localToWorld(v.clone()))), xs = c.map(q => q[0]), ys = c.map(q => q[1]), [x, y] = s.machine.at[i], foot = view.at(x, y, 0)[1]; o.thin(us.some(u => u.y < foot - 4 && u.p.some(p => p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys)))); }); }
+  let beat = 0; const look = () => { if (!(beat++ % 12)) { peek(); peer(); } }; if (hang || shelves.length) view.alive.add(look);
   let near = false, open = false, see = false; const paint = () => hang && hang.warn(see || s.machine.armed ? "red" : near ? "gold" : open ? "dim" : "");
   const spent = m => (m.used || 0) >= (TIMES[K] || 1);
-  // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪；有人站著的那格也不鋪（up 是真的變高的）
-  const spill = f => f.cells.slice(1).filter(c => f.up.some(u => same(u, c))).map(([x, y]) => { const b = put(makeBooks(x * 7 + y), x, y); books.push(b); return b; });
+  // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪
+  const spill = f => f.cells.slice(1).map(([x, y]) => { const b = put(makeBooks(x * 7 + y), x, y); books.push(b); return b; });
   // 轉台會把提燈換格。沒演就跳到最新的時候（斷線回來），燈和它的光照 s.lamps 重擺
   const lamps = () => riders((s.lamps || []).map(([x, y], i) => ({ lamp: i, to: [x, y] }))).forEach(o => { const [x, y, up, dx, dz] = o.userData.cell; o.position.copy(view.spot(x, y, up)); o.position.x += dx; o.position.z += dz; });
   function sync(next) {
     s = next; const m = s.machine; if (busy || !m) return; levers.forEach(l => l.rest(spent(m)));
     if (hang) { hang.rest(!!m.down); paint(); peek(); } if (deck) deck.rest(m.used || 0); carts.forEach(({ g, face }, i) => { const [a, b] = at(...m.now[i]), [x, y] = m.at[i]; if (g.position.x === a && g.position.z === b) return; /* 演完停在這裡：朝哪邊照演的 */ g.position.set(a, 0, b); face(m.now[i][0] === x && m.now[i][1] !== y); }); /* 沒演到的：跟原本的位置同壹欄，就是前後推過來的 */ if (deck) lamps();
-    if (shelves.length) { shelves.forEach((p, i) => { const f = m.fell[i]; p.rest(!!f, f ? f.dir : undefined); }); const now = JSON.stringify(m.fell); if (now !== laid) { books.forEach(b => { all.splice(all.indexOf(b), 1); freeAll(b); }); books = []; m.fell.forEach(f => f && spill(f)); laid = now; } }
+    if (shelves.length) { shelves.forEach((p, i) => { const f = m.fell[i]; p.rest(!!f, f ? f.dir : undefined); }); peer(); const now = JSON.stringify(m.fell); if (now !== laid) { books.forEach(b => { all.splice(all.indexOf(b), 1); freeAll(b); }); books = []; m.fell.forEach(f => f && spill(f)); laid = now; } }
   }
   async function act(e, hit) {
     if (e.k === "pull") { await Promise.all(levers.map(l => l.pull())); if (hang) hang.warn("red"); if (!spent(s.machine)) return Promise.all(levers.map(l => l.back())); }
@@ -52,7 +55,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   }
   sync(s);
   return {
-    sync, levers: poles, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
+    sync, get levers() { return shelves.length ? s.machine.at.map((p, i) => ({ at: p, g: all[i] })).filter((p, i) => !s.machine.fell[i]) : poles; }, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
     // next：演完以後的樣子（轉台要知道這是第幾次）
     play(e, next) { if (next) s = next; busy++; let hit; const land = new Promise(r => { hit = r; }), end = act(e, hit).then(() => { busy--; hit(); }, x => { busy--; hit(); throw x; }); return { hit: land, end }; },
     free() { view.alive.delete(look); [hang, ...carts].forEach(p => p && p.free()); all.forEach(freeAll); all.length = books.length = 0; },
