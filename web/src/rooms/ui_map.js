@@ -119,7 +119,10 @@ export function worldMap() {
     return [head, ask ? asks()[0] : null, h("p", { class: "map-brief" + (ask ? " map-off" : "") }, clip && sel === hitKey ? all.find(x => x.id === hit.at).line : clip ? `夾在地圖邊邊的 ${clips.length} 張紙。` : s.lit ? s.line : "這裡有東西，你還沒有線索。"),
       h("div", { class: "map-full" }, sel === hitKey ? sayOf(hit, hit.done) : null, ...(ask ? asks().slice(1) : []), ...(clip ? clips.map(c => h("article", { class: "map-clip" }, h("div", { class: "map-h" }, pic(iconOf(c)), h("h3", null, c.lit ? c.name : "看不清")), ...(c.lit ? detail(c) : [h("p", { class: "map-hint" }, "紙是有的，上面的字還看不懂。")]))) : detail(s, () => { crowd = true; draw(); }))), list()].filter(Boolean);
   }
+  // 抽屜拉上來會蓋住地圖：露出不到 24px 的地點先不能按、鍵盤也跳過，收起來就恢復
+  const cover = () => { if (!page.isConnected) return; const st = page.querySelector(".map-stage").getBoundingClientRect(), sd = side.getBoundingClientRect(), end = sd.left < st.right - 1 ? Math.min(st.bottom, sd.top) : st.bottom; paper.querySelectorAll(".map-spot").forEach(el => { const r = el.getBoundingClientRect(); el.inert = open && Math.min(r.bottom, end) - Math.max(r.top, st.top) < 24; }); };
   function draw() {
+    if (!open) paper.querySelectorAll(".map-spot").forEach(el => { el.inert = false; }); setTimeout(cover, 320); // 等抽屜滑完
     page.classList.toggle("sel", !!sel); page.classList.toggle("open", open); page.classList.toggle("crowd", crowd);
     side.replaceChildren(...body()); side.scrollTop = 0;
     const s = spots.find(x => x.id === sel); paper.style.setProperty("--at", s ? s.y : sel === "clip" ? 88 : 0); // 抽屜拉上來時，地圖往上移，選到的那個還看得到
@@ -132,7 +135,7 @@ export function worldMap() {
     draw();
   }
   if (sel) seen.add(sel);
-  draw();
+  draw(); new ResizeObserver(cover).observe(page);
   return page;
 }
 ADDONS.worldMap = worldMap;
