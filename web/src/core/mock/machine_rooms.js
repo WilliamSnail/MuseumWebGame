@@ -1,10 +1,11 @@
 // 大機關的房間（只有開發版）。openHang：掛畫間（#crate:hang）、openShelf：排架間（#crate:shelf），真的規則；openMachineRoom：還沒做規則的兩間，樣圖用
 //   #crate:b1-lost、:b2-turn 開真的地下畫面，再把機關和擺設放上去。後面加 1 ＝用過以後的樣子（#crate:b1-lost:1）。按了不會動；地圖照 docs/規劃/玩法/地下大機關.md。
 import { Group } from "three";
-import { bdAct, bdMachHit } from "../../../../shared/cellar/board.js";
+import { bdAct, bdAt, bdDanger, bdMachHit, bdTile } from "../../../../shared/cellar/board.js";
 import { SCENE_MAPS } from "../../../../shared/cellar/scene_maps.js";
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
 import * as M from "../../rooms/cellar/board_machine.js";
+import { makeDeckLook } from "../../rooms/cellar/deck_look.js";
 
 // 外形是演算法排、延伸劇情世界挑的：失物間 L、轉台間八角。空白是挖掉的格子（cut）
 const flatHigh = Array(8).fill("0000000"), base = { high: flatHigh, start: [3, 7], entry: [[2, 7], [4, 7], [3, 6]], fixed: true };
@@ -22,7 +23,17 @@ export async function openMachineRoom(id, used, go) {
   const thin = (g, x, y, d) => { g.scale.z = d / 0.84; return put(g, x, y, 0, -0.5 + d / 5, back); }; // 貼牆的擺設壓扁，不凸到格子裡
   if (id === "b1-lost") { put(M.makeCart(), 2, used ? 2 : 4); put(M.makeCart(), used ? 1 : 4, 3); put(M.makeCoil(), 3, 5, LOW); thin(M.makeCubby(2.5), 2.1, 0, 0.32); put(M.makeTrack(3.9), 2, 1.5).rotation.y = Math.PI / 2; put(M.makeTrack(3.9), 1.5, 3).rotation.y = Math.PI; put(M.makePegs(2.3), 5, 3, 0, -0.47, back); }
   if (id === "b2-turn") { put(M.makeLever(), 5, 2, LOW).userData.m.set(on); put(M.makeLever(), 1, 5, LOW).userData.m.set(on); put(M.makeDeck(), 2.5, 3.5).userData.m.set(on); [[1, 1], [5, 1]].forEach(([x, y]) => put(M.makeCurtain(0.84), x, y, 0, -0.44, back)); put(M.makeCurtain(0.84), 2, 0, 0, -0.44, back); thin(M.makeCase(), 4, 0, 0.42); }
-  b.st.kick(); window.__machine = { root, used };
+  b.st.kick(); window.__machine = { root, used }; return b;
+}
+// 轉台間轉之前的預告（樣圖）：how 第壹個字 a 畫在地上、b 先淡淡演壹次；後面有 4 ＝木台上四格都站滿。人是擺的，轉完誰會被打到是照規則的 bdDanger 算的
+export async function openTurn(how, go) {
+  const b = await openMachineRoom("b2-turn", false, go); if (!b) return; const s = structuredClone(b.s), at = [2, 3], ghost = how[0] === "b", full = how.includes("4"), [f, side] = s.units.filter(u => u.side === "foe"), y = s.units.find(u => u.kind === "you"), [p, q] = s.units.filter(u => u.kind === "pepe"), put = (u, x, z) => { if (u) [u.x, u.y] = [x, z]; };
+  Object.assign(s, { mode: "turn", round: 3, planned: 1 }); put(f, 3, 3); put(p, 5, 3); put(side, 5, 4); put(y, 2, 4); put(q, ...(full ? [3, 4] : [1, 4])); if (full) { const r = s.units.find(u => u.kind === "pepe" && u !== p && u !== q); put(r, 2, 3); }
+  f.known = side.known = true; f.intent = { k: "line", cells: [[1, 0], [2, 0]], n: 1, san: 0 }; side.intent = null; b.s = s; b.pick(p.id);
+  const [ax, ay] = at, ring = [[ax, ay], [ax + 1, ay], [ax + 1, ay + 1], [ax, ay + 1]], c = structuredClone(s), moves = ring.flatMap((from, i) => { const u = bdAt(s, ...from); return u ? [{ id: u.id, side: u.side, from, to: ring[(i + 1) % 4] }] : []; });
+  moves.forEach(m => { const u = c.units.find(v => v.id === m.id); put(u, ...m.to); if (u.side === "foe" && bdTile(c, ...m.to) === "%") u.intent = null; });
+  const after = bdDanger(c); if (ghost) { b.view.sync({ lead: y.id, sel: p.id, preview: { danger: after }, state: {} }); } const look = makeDeckLook({ view: b.view }); look.show({ at, moves, after: after.map(d => [d.x, d.y]), still: navigator.webdriver }, ghost ? "ghost" : "floor");
+  const own = after.some(d => { const u = bdAt(c, d.x, d.y); return u && u.side === "foe"; }), hurt = after.some(d => { const u = bdAt(c, d.x, d.y); return u && u.side === "us"; }), hint = document.querySelector(".crate-hint"); if (hint) { hint.textContent = own ? "轉了，牠會打到自己人" : hurt ? "轉了，牠還是打得到你們" : "轉了，牠打不到你們"; hint.classList.add("teach"); } b.st.kick(); window.__turn = { moves, after, look };
 }
 // 掛畫間：把場上擺成要看的那壹刻，再讓畫面照著擺。位置都照 s.machine 找，底圖搬了也對
 export async function openHang(how, go) {
