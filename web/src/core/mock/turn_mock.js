@@ -13,7 +13,7 @@ export async function openTurn(how, open) {
   f.known = side.known = true; f.intent = { k: "line", cells: [[1, 0], [2, 0]], n: 1, san: 0 }; side.intent = null; b.s = s; b.pick(p.id);
   const [ax, ay] = at, ring = [[ax, ay], [ax + 1, ay], [ax + 1, ay + 1], [ax, ay + 1]], c = structuredClone(s), moves = ring.flatMap((from, i) => { const u = bdAt(s, ...from); return u ? [{ id: u.id, side: u.side, from, to: ring[(i + 1) % 4] }] : []; });
   moves.forEach(m => { const u = c.units.find(v => v.id === m.id); put(u, ...m.to); if (u.side === "foe" && bdTile(c, ...m.to) === "%") u.intent = null; });
-  const after = bdDanger(c), hit = new Set(after.map(d => (bdAt(c, d.x, d.y) || {}).id)), own = s.units.some(u => u.side === "foe" && hit.has(u.id)), hurt = bdUs(c).filter(u => hit.has(u.id)).length, line = own ? "轉了，牠會打到自己人" : hurt ? "轉了，牠還是打得到你們" : "轉了，牠打不到你們";
+  const after = bdDanger(c), hit = new Set(after.map(d => (bdAt(c, d.x, d.y) || {}).id)), own = s.units.some(u => u.side === "foe" && hit.has(u.id)), hurt = bdUs(c).filter(u => hit.has(u.id)).length, line = own ? "轉了，牠會打到牠的同伴" : hurt ? "轉了，牠還是打得到你們" : "轉了，牠打不到你們";
   const box = $(".crate-labels"), plate = h("span", { class: "crate-label crate-notyet" }, "還沒轉"); let on = false;
   const rect = () => $(".crate-stage").getBoundingClientRect(), cell = u => u.x + "," + u.y;
   function pull() { const e = $(".crate-act.k-shove"); if (!e || e.dataset.pull) return; e.dataset.pull = "1"; write(e.querySelector("b"), "拉"); write(e.querySelector("small"), "轉木台"); e.querySelector(".crate-ico").replaceWith(crateIcon("machine", "deck")); }
