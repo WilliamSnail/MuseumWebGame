@@ -38,6 +38,7 @@
     }
   ],
   "casino": {
+    "ownLine": false,
     "style": "wild",
     "lines": {
       "accept": [

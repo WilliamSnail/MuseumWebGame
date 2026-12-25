@@ -60,6 +60,7 @@ export function holdemHint(v, left) {
   } else if (v.phase !== "over") {
     if (tooShort(v)) return pick({ text: me.stack > 0 ? `桌上的籌碼不到 ${casNum(needChips(v))}，再帶壹些才能玩` : "桌上的籌碼用完了，再帶壹些才能玩", rebuy: true });
     if (v.pairLeft != null && v.pairLeft < needChips(v) && (me.sitOut || (v.phase === "wait" && v.seats.length > 1))) return pick("跟同桌某位今天輸贏到上限了，明天再打，或換人坐");
+    if (v.phase === "wait" && v.waitWhy === "busy" && v.seats.length > 1) return pick("有旅客還在別桌打，打完就會自己開始。");
     if (v.phase === "wait") return pick(v.seats.length < 2 ? "按「＋ 邀人」，找館友或館裡的旅客來坐。" : "有人的籌碼不夠開下壹手。");
     if (me.sitOut) return pick("你這手先不玩，等下壹手。");
   }
