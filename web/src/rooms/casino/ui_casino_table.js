@@ -25,7 +25,7 @@ import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
-import { askLine, seatAsk, waitText, yieldNotes } from "./ui_seat_ask.js";
+import { askLine, seatAsk, yieldWaitText, yieldNotes } from "./ui_seat_ask.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
@@ -272,7 +272,7 @@ function railParts(s, v, me) {
   // 還沒坐下（滿桌）：在等旅客讓位、或可以按坐下
   if (!me) {
     const one = (label, act) => h("div", { class: "blackjack-acts", style: "grid-template-columns:1fr" }, btn(label, () => doAct(act), "big", { disabled: s.busy ? true : null }));
-    if (v.wait) return [clock, say(waitText(v.wait)), one("不等了", "unwait")];
+    if (v.wait) return [clock, say(yieldWaitText(v.wait)), one("不等了", "unwait")];
     return v.canSit ? [clock, say("現在可以坐了。"), one("坐下", "join")] : [clock, say("這桌坐滿了，先看看。")];
   }
   if (v.phase === "bet" && me && !me.bet) return [s.gag ? h("p", { class: "seats-tip warn", role: "alert" }, h("b", null, CAS_TEXT.dealer + "："), s.gag) : clock, ...betRail({ chips: s.chips == null ? NUM.casino.maxBet : s.chips, busy: s.busy, text: s.bet, spot: { set: n => s.room.area.querySelector(".at-me .blackjack-spot").replaceWith(betSpot(n).el) }, verb: "下注", onText: t => { s.bet = t; }, onGo: text => doAct("bet", { text }) })];

@@ -41,7 +41,7 @@ export function seatAsk(o) {
   } };
 }
 // 滿桌讓位（決定 0246，shared/casino/seat_yield.js）：讓位的旅客說的那句、沒坐成的原因，各跳壹次；prev 是上壹次的樣子
-export const waitText = w => `${w.name}打完這手就讓位`;
+export const yieldWaitText = w => `${w.name}打完這手就讓位`;
 export function yieldNotes(st, v, prev) {
   const g = v.gave; if (g && st.gaveN !== g.n) { st.gaveN = g.n; note(`${g.nick}：${g.line}`); }
   const x = v.no; if (x && st.noN !== x.n) { st.noN = x.n; snd("error"); note(x.reason, "bad"); }
