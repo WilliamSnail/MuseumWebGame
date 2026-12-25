@@ -436,7 +436,7 @@ content/
   - **`week` 和 `save`（決定 0240，旅客、委託人都要寫，劇情角色不寫）**：`week` 是每週收入（0～200,000；一般上班 8,000～14,000）；`save` 是第一次拿到的存款（0～3 億；**每個人不能一樣**，只有貓可以是 0）。剛起步幾千到 20 萬、普通 20 萬～250 萬、寬裕 300 萬～2,000 萬、很有錢 5,000 萬以上。調高已經上線的人的存款時，另外寫 `topup`（累計調高了多少；以後再調高就把它加大），系統會從公共補那一次；只改 `save` 不會補錢，反而帶不上桌。旅客在店裡花多少照這兩個算。
   - **`stay`（可以不寫）**：`daily` 每天一定來（要寫 `talk`）、`mul` 每站待的時間乘幾倍（1～3）；`from` 是幾點到 `[幾點, 幾點]`（5～29，可以寫半點 19.5，凌晨寫 24～29；沒寫＝9～12 點；實際會再晚 0～30 分）；`early` 是大約幾天有一天改早一點來 `{ "oneIn": 7, "from": [13, 18] }`；`until` 是最早幾點離開（`"23:50"`；寫了就從到館一路待著，兩站中間不離開）。待的時間要在清晨 5 點前放得下。
   - **不是天天來的另外兩種寫法**：`perWeek`（一週大約來幾次，0～7，例如 0.5 ＝ 兩週一次）、`night: true`（輪到的晚上 20:00～23:30 只在賭場，每晚 2～3 位輪流；不用寫 `route.bj`）。這兩種人不佔其他旅客的名額，`daily`、`mul` 可以不寫。
-- **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`holdem`（可以不寫）是德州另外的打法，沒寫跟 `style` 一樣；存款少的人寫保守一點，不然一把全下就把當天能輸的額度用完、走人。`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句、30 字內。
+- **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`holdem`（可以不寫）是德州另外的打法，沒寫跟 `style` 一樣；存款少的人寫保守一點，不然一把全下就把當天能輸的額度用完、走人。`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句（三位常客的 `win lose cheer` 最多 6 句）、30 字內。
   - **新旅客還要兩樣**：`content/map/旅客.json` 加一行（平常在哪裡）、`web/src/panels/npc_bust_art.js` 畫頭像。沒畫頭像 `npm test` 會紅。
   - **小孩不上牌桌**：整個只寫 `casino: { "table": false }`（決定 0242），不寫打法和台詞，也不能排 `night`。
   - `ownLine: false`（可以不寫）：輸贏大的時候不說通用的那幾句，照自己的 `leave` 台詞（貓這種用）。
@@ -455,6 +455,7 @@ content/
 | 21 點 | 坐下、每局結算、離座 | `casino.lines` | `CAS_NPC_LINES` | `shared/casino/table.js`，機率 `NUM.casino.npcCas.say` |
 | 德州 | 每個動作、翻牌、攤牌、兩手中間 | `casino.lines`、`about` | `shared/casino/holdem_lines.js` | `shared/casino/holdem_say.js`，機率 `NUM.casino.holdem.say` |
 | 兩種牌桌 | 聽到別人那句 | `casino.reply` | 不接 | `shared/casino/npc_reply.js` |
+| 三位常客的句子 | 傑哥、阿偉、彬彬 | 寫完給沒看過的讀者遮住名字猜是誰，每位猜對 85% 以上、好笑 8 分以上才收 | | |
 | 牌桌旁邊 | 來問可以坐嗎 | `casino.lines` 的 `ask askno` | 照打法的通用句 | `shared/casino/npc.js` |
 | 地下 | 進門、結束、先走、休息 | `cellar.lines` | `NPC_COOP_LINES` | `shared/npc/coop.js`、`functions/coop/board.js` |
 | 地下 | 玩家說短句，旅客回 | 全部人共用 | `BD_TEXT.hear` | `shared/cellar/board_party.js` 的 `bpHear` |

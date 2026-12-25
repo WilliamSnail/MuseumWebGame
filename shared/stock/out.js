@@ -26,7 +26,7 @@
 import { NUM } from "../core/config.js";
 import { casSellCap, casSellMoney, casSellTip, casSellView } from "./credit.js";
 import { casCount, casPoolGain, casWorldIn, casWorldOut } from "../casino/book.js";
-import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
+import { casTradeLog, casTradeMarkOrder, casTradeMergeSys } from "./trade_log.js";
 import { gsFeePct, gsMatch } from "./grp.js";
 import { IN_IDS, casInCostSeed, casInMatch, casInOrder, casInOrderHalt, casInPrice, casInSeen, casInValueApprox, casInView } from "./in.js";
 import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
@@ -825,7 +825,9 @@ FXA_FILL.buy = {
     if (acct) S.fee += fxaChips(fee, rate); else S.feeUsd = (S.feeUsd || 0) + fee;
     stUsLate(w, house, S, H, id, u, nx.day);
     casTradeLog(w, { d: nx.day, t: fxaMs(nx.day, nx.idx), id, m: "o", a: "b", n: u / ST_FRAC, p: px, f: fee, c: "USD", q: q.fixPx > 0, by: q.by });
-    return [casFill(CAS_FXA_US.buyDone, { name: q.name, n: casUnitsText(u), px: fxaUsdText(stCents(px)), chips: casNum(chips), back: casNum(back) })];
+    casTradeMergeSys(w);
+    // 系統替基金買的（有人申購、贖回）不逐筆發提示：那時已經發過一則彙總（fund.js fdLeadTell）
+    return q.by ? [] : [casFill(CAS_FXA_US.buyDone, { name: q.name, n: casUnitsText(u), px: fxaUsdText(stCents(px)), chips: casNum(chips), back: casNum(back) })];
   },
 };
 // 賣到的美金排換匯。at ＝ 下單那一刻（掛單成交是觸發那一刻）
