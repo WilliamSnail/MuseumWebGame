@@ -69,7 +69,7 @@ function forPlan(rows, monday, sunday) {
 }
 function gather(today) {
   const { readNpc } = require("../../check/npc_check.cjs");
-  return { npcs: readNpc().npcs, rel: read(REL), map: read(MAP), today: today || require("../../../test/load_shared.cjs").load().todayStr() };
+  return { npcs: readNpc().npcs, rel: read(REL), map: read(MAP), today: today || require("../day/day_lib.cjs").writeDay() };
 }
 const line = r => { const c = Object.entries(r.count).map(([k, n]) => { const [a, b] = k.split(">").map(id => r.names[r.who.indexOf(id)]); return `${a}→${b} ${n}`; }).join("、"); return `${r.names.join("、")}（${r.kind}）${r.what}\n    提到：${c}\n    上次動 ${r.last || "還沒開始"}${r.idle > 0 ? `（${r.idle} 天前）` : ""}　下一段 ${r.next ? `${r.next.from} ${r.next.ref}` : "還沒排"}`; };
 // 每日內容、書、地圖：提到他的句子
