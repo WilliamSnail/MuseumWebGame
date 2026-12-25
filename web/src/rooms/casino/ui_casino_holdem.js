@@ -34,10 +34,12 @@ const seen = st => { const v = st.show ? showView(st.view, st.show) : st.view; r
 const leftSec = st => { const v = st.view; return v && v.deadline ? Math.max(0, Math.ceil((v.deadline - (v.now + (Date.now() - (st.viewAt || Date.now())))) / 1000)) : 0; };
 
 // ---------- 開、關 ----------
+// 右欄進場先開哪一頁（翊文 12-25）：看過「怎麼玩」的先看牌型表；這台機器還沒坐下過的先看怎麼玩
+const HOW_KEY = "pm-cas-hd-how", howSeen = () => { try { return !!localStorage.getItem(HOW_KEY); } catch (e) { return true; } };
 function openHoldem(pid) {
   if (H && alive(H)) { if (pid && H.pid !== pid) sitAt(H, pid); return; }
   if (!UI.net || !NET.loggedIn) { note("要登入才能打德州。", "bad"); return; }
-  const st = H = { m: null, room: null, myId: NET.me ? NET.me.id : null, pid: null, view: null, viewAt: 0, busy: false, loading: true, lv: 0, buy: 0, raise: 0, mode: "", rebuy: false, typing: false, type: null, slide: null, bub: {}, offs: [], clock: null, tickFor: null, who: null, side: "talk", sideOpen: false };
+  const st = H = { m: null, room: null, myId: NET.me ? NET.me.id : null, pid: null, view: null, viewAt: 0, busy: false, loading: true, lv: 0, buy: 0, raise: 0, mode: "", rebuy: false, typing: false, type: null, slide: null, bub: {}, offs: [], clock: null, tickFor: null, who: null, side: howSeen() ? "ranks" : "talk", sideOpen: false };
   st.sa = seatAsk({ view: () => (alive(st) ? st.view : null), draw, send: async d => { // 旅客來問「可以坐嗎？」
     const pid = st.pid, r = await NET.call("casinoHoldem", Object.assign({ pid }, d)), here = alive(st) && st.pid === pid;
     if (here && r && r.askOff != null) st.askOff = !!r.askOff; // 「今天先不要有人來問」：邀人視窗馬上照實寫
@@ -219,7 +221,7 @@ const DO = {
 // 這台機器第壹次坐下：先把「怎麼玩」打開（手機的右欄平常收著）
 function firstSeat(st) {
   if (st.first != null) return;
-  st.first = false; try { if (localStorage.getItem("pm-cas-hd-how")) return; localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { return; }
+  st.first = false; if (howSeen()) return; try { localStorage.setItem(HOW_KEY, "1"); } catch (e) { return; }
   st.first = st.guide = true; st.side = "talk"; st.sideOpen = true;
 }
 function draw() {
