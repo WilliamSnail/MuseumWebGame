@@ -58,7 +58,7 @@ export const whoText = list => list.map((x, i) => (i ? (x.score === list[i - 1].
 const cardEl = (c, dim) => h("i", { class: (Math.floor(c / 13) % 3 ? "red" : "") + (dim ? " dim" : "") }, CAS_RANKS[c % 13], h("small", null, CAS_SUITS[Math.floor(c / 13)]));
 export function ranksEl(v) {
   const tags = rowTags(v), mine = myCards(v), on = mine ? handRow(mine) : -1;
-  return [h("p", { class: "hd-rk-top" }, Object.keys(tags).length ? "從大到小。紅字那行是真的牌，其他是例子" : "從大到小。你的兩張加桌上的，挑五張比"),
+  return [h("p", { class: "hd-rk-top" }, Object.keys(tags).length ? "從大到小。有標記的那行是真的牌，其他是例子" : "從大到小。你的兩張加桌上的，挑五張比"),
     h("ol", { class: "hd-rk" }, RANK_ROWS.map((r, i) => h("li", { class: i === on ? "on" : null, "aria-current": i === on ? "true" : null },
       h("b", null, rowName(i)), h("span", { class: "hd-rk-ex", "aria-hidden": "true" }, (tags[i] ? tags[i][0].cards : r.cards).map((c, k) => cardEl(c, k >= r.key))),
       h("small", null, tags[i] ? h("em", null, whoText(tags[i])) : null, h("span", { class: "hd-rk-say" }, r.say))))),
