@@ -99,5 +99,20 @@ T("調高存款（budget.topup）：拿過的人從公共補壹次、重跑不�
   const again = PEOPLE.map(n => (n.id === "v-wei" ? { ...n, budget: { ...n.budget, save: n.budget.save + 500, topup: n.budget.topup + 500 } } : n)), b1 = G.nwBal(h, "v-wei"); G.nwPayday(h, "2026-11-12", again); G.nwPayday(h, "2026-11-12", again); assert.strictEqual(G.nwBal(h, "v-wei"), b1 + 500, "第二次再調高：只補多出來的"); check(G, h, "第二次");
   const h3 = mk(G); G.nwPayday(h3, SEED, PEOPLE); G.nwPayday(h3, SEED, PEOPLE); assert.strictEqual(G.nwBal(h3, "v-wei"), who("v-wei").budget.save, "第壹次拿的不重補");
 });
+T("補發：那一週才拿到第一次存款的人補一次薪水，同一天也補得到；只補一次；總和不變；星期一照常發", G => {
+  const C = G.NUM.casino.worldDoc.wallet, FRI = "2026-11-13"; C.backWeek = null;
+  const h = mk(G); G.nwPayday(h, FRI, PEOPLE); const b0 = bal(G, h), w0 = h.world, bus = who("c-bus"), rich = who("v-stamp");
+  G.nwUsePocket(h, "c-bus", 1e9); assert.strictEqual(G.nwPocket(h, bus), 0);
+  C.backWeek = "2026-11-09"; h.npcw.lay["c-cafe"] = { since: FRI }; G.nwPayday(h, FRI, PEOPLE); const b1 = bal(G, h);
+  const gain = n => Math.max(Math.floor(n.budget.week * C.pocketPct / 100), G.NUM.casino.npcSpend.ticket * C.pocketTickets) + Math.min(Math.floor(n.budget.week * C.keepMaxPct / 100), Math.floor(n.budget.save * C.keepPct / 100));
+  assert.strictEqual(b1["c-bus"] - b0["c-bus"], gain(bus)); assert.ok(b1[rich.id] > b0[rich.id]); assert.ok(G.nwPocket(h, bus) >= 3500, "零用補滿"); assert.strictEqual(b1["c-cafe"], b0["c-cafe"], "被裁的沒有");
+  assert.strictEqual(h.world, w0); check(G, h, "補發"); assert.strictEqual(h.npcw.back, "2026-11-09");
+  G.nwPayday(h, FRI, PEOPLE); G.nwPayday(h, "2026-11-14", PEOPLE); assert.deepStrictEqual(bal(G, h), b1, "不補第二次");
+  G.nwPayday(h, MON, PEOPLE); assert.ok(G.nwBal(h, "c-bus") > b1["c-bus"], "星期一照常發"); check(G, h, "星期一");
+  C.backWeek = null; const h2 = mk(G); G.nwPayday(h2, FRI, PEOPLE); const c0 = G.nwBal(h2, "c-bus"); G.nwPayday(h2, "2026-11-14", PEOPLE); C.backWeek = "2026-11-09"; G.nwPayday(h2, MON, PEOPLE);
+  assert.strictEqual(G.nwBal(h2, "c-bus") - c0, gain(bus) * 2, "拖到星期一才有人進館：補發加這週的，各一次"); check(G, h2, "拖到星期一");
+  const h3 = mk(G); G.nwPayday(h3, "2026-11-04", PEOPLE); const d0 = bal(G, h3); G.nwPayday(h3, "2026-11-04", PEOPLE); assert.deepStrictEqual(bal(G, h3), d0, "別週就有存款的不補");
+  const h4 = mk(G); G.nwPayday(h4, FRI, PEOPLE); const e0 = bal(G, h4); G.nwPayday(h4, FRI, PEOPLE); assert.deepStrictEqual(bal(G, h4), e0, "新的莊家：第一次給存款那天不另外補");
+});
 console.log(`npc_wage.test：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
