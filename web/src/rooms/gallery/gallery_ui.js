@@ -30,14 +30,14 @@ function piece({ pic, cls, html, unseen, title, meta, label, locked, onClick, ti
   const frame = h("div", { class: "frame " + cls + (unseen ? " covered" : ""), html }), rows = meta.filter(Boolean);
   if (unseen) frame.append(cover([h("b", null, /art-(statue|hidden|russia8)/.test(cls) ? "點壹下看" : "按畫來看"), ...(tier ? rows : [])]));
   if (tier && !unseen) frame.append(h("span", { class: "gp-eye", "aria-hidden": "true" }, ...rows, icon("eye"))); // 看過的畫沒有布，角落的眼睛說明還能再看；會怕的畫每次看都擲理智，字留著
-  const cap = tier ? h("div", { class: "gp-cap" }, h("span", { class: "gp-name" }, title, tier)) : h("div", { class: "ex-cap" }, title, ...rows);
+  const cap = tier ? h("div", { class: "gp-cap" }, h("span", { class: "gp-name" + (String(title.textContent).length > 5 ? " gp-long" : "") }, title, tier)) : h("div", { class: "ex-cap" }, title, ...rows);
   const el = h("button", { type: "button", class: "exhibit" + (locked ? " locked" : ""), "data-pic": pic, "aria-label": label }, frame, cap);
   el.addEventListener("click", onClick);
   return el;
 }
 // 牌子上只寫最壞會掉多少（「1/1D8」→ 最多 −8）；滑鼠停著看得到完整的擲法
 const worst = san => { const m = /^(\d+)D(\d+)$/i.exec(String(san).split("/").pop()); return m ? m[1] * m[2] : Number(String(san).split("/").pop()) || 0; };
-const sanLine = san => san ? h("span", { class: "ex-san", title: `看的時候擲 1～100，擲出 ≤ 你的理智就算成功：${sanWords(san)}` }, `理智最多 −${worst(san)}`) : null;
+const sanLine = san => san ? h("span", { class: "ex-san", title: `看的時候擲 1～100，擲出 ≤ 你的理智就算成功：${sanWords(san)}` }, "理智", h("i", { class: "ex-most" }, "最多"), ` −${worst(san)}`) : null;
 const inspLine = ex => { const gi = galleryInsp(ex), n = reviewsLeft(P, ex); return !P.seen[ex.id] ? h("span", { class: "ex-insp" }, `第壹次 +${gi.first} 靈感`) : h("span", { class: "ex-insp" + (n ? "" : " out") }, n ? [`+${gi.review} 靈感`, h("u", null, `・剩 ${n} 次`)] : "今天拿完了"); };
 const storyPiece = (W, w, today, tier) => {
   const seen = !!storyStateOf(P).works[w.id], insp = today && !seen ? `第壹次 +${NUM.story.showInsp[w.san ? 1 : 0]} 靈感` : null, san = w.san;
