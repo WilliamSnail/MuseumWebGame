@@ -47,6 +47,15 @@ T("好感度：邀請被答應 +1；壹起打滿 5 手 +2（只給壹次）；�
   }
   assert.ok(hands >= 5, "至少打了 5 手：" + hands); assert.strictEqual(at5, 3, "第 5 手 +2"); assert.strictEqual(ctx.wallets.H.npcRel["c-math"].xp, 3, "之後不重複"); void chips;
 });
+T("同一位旅客在同一桌只會有一個位子", G => {
+  const { t, ctx, now, bb } = setup(G); invite(G, t, ctx, now);
+  ctx.wallets.B = wallet(G, 1e9); assert.ok(G.casHBuyin(t, "B", "乙", 100 * bb, ctx.wallets.B, ctx).ok);
+  const n = t.order.length, world = ctx.house.world; ctx.house.npcCas = null; // 停留時間的紀錄沒了，人還坐著
+  const r = G.casHNpcInvite(t, ctx, "B", "c-math", now);
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.reason, "他已經在這桌了"); assert.strictEqual(t.order.length, n); assert.strictEqual(ctx.house.world, world, "沒有多拿籌碼");
+  assert.strictEqual(t.order.filter(u => u === "npc:c-math").length, 1);
+  assert.ok(!G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "名單上沒有他");
+});
 T("邀請的規矩：不在桌上的人、人不在館裡、桌子滿了、客人太多、已經跟別人去玩都邀不了；被拒絕記冷卻、同壹位 30 分鐘內不能再邀", G => {
   const { t, ctx, now } = setup(G);
   assert.ok(!G.casHNpcInvite(t, ctx, "Z", "c-math", now).ok, "不在這桌"); assert.ok(!G.casHNpcInvite(t, ctx, "H", "nobody", now).ok, "不在館裡");
