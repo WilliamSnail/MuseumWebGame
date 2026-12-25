@@ -122,6 +122,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "known" && g) await studied(e);
       else if (e.t === "hush") { on.snd && on.snd("hush"); await sheet("calm", posOf(e.to)); pop(e.to, "慢下來了", "good"); }
       else if (e.t === "heard") { on.snd && on.snd("hush"); pop(e.id, "牠在聽", "gold"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
+      else if (e.t === "deaf") { on.snd && on.snd("error"); pop(e.id, "沒聽進去", "us"); await HOLD(700); }
       else if (e.t === "cheer") { on.snd && on.snd("cheer"); later.push(lunge(e.id, 0, -1, 0.12, 0.3)); if (who0(e.id).encore) await act("encore", e); else await sheet("brave", posOf(e.to)); pop(e.to, "再來壹次", "good"); }
       else if (e.t === "trick" && e.k === "lamp") { later.push(act("lamp", { id: e.id })); await HOLD(220); await useItem({ item: "nightlight", id: e.id, x: e.x, y: e.y }); }
       else if (e.t === "trick" && e.k === "seeds") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); later.push(act("seeds", e)); await lunge(e.id, dx, dz, 0.3, 0.26); await HOLD(260); pop(e.to, "停下來吃瓜子", "good"); await sheet("calm", posOf(e.to)); }
