@@ -210,6 +210,13 @@ function newCard(zone, el, name) {
 const lean = (zone, i) => Math.sin(i * 2.3 + (zone === "me" ? 1 : 3)) * 0.028; // 人放的牌不會完全正
 function bend(c, amt) { const pos = c.geo.attributes.position; for (let n = 0; n < pos.count; n++) { const x = pos.getX(n) / (T.cw / 2); pos.setZ(n, amt * T.cw * (x * x - 0.33)); } pos.needsUpdate = true; c.geo.computeVertexNormals(); }
 function rest(c) { c.job = null; c.g.visible = true; c.g.scale.setScalar(c.to.s); c.g.position.set(c.to.x, c.to.y, c.to.z); c.g.rotation.set(0, 0, c.to.a); bend(c, 0); }
+// 比牌（德州攤牌）：用到的五張亮金框、抬起來，沒用到的壓暗。網頁那張有 .lit、.off
+const LIFT = 0.16, litOf = el => (el.classList.contains("lit") ? 1 : el.classList.contains("off") ? -1 : 0);
+function light(c, on) {
+  if (c.lit === on) return; c.lit = on; c.front.material.color.setScalar(on < 0 ? 0.46 : 1);
+  if (on > 0 && !c.rim) { c.rim = new Mesh(new PlaneGeometry(T.cw * 1.13, T.cw * (RATIO + 0.13)), new MeshBasicMaterial({ color: "#ffd34d", toneMapped: false })); c.rim.position.z = -0.6; c.g.add(c.rim); }
+  if (c.rim) c.rim.visible = on > 0;
+}
 function dealIn(c, wait) {
   const a = T.from, up = !!c.name; c.g.visible = false; c.g.scale.setScalar(c.to.s);
   c.job = play(FLY, wait, t => { const e = 1 - (1 - t) ** 2.4, z = a.z + (c.to.z - a.z) * e + hop(e) * T.cw * 0.95; c.g.visible = true; c.g.position.set(a.x + (c.to.x - a.x) * e, a.y + (c.to.y - a.y) * e, z); c.g.rotation.set(-0.5 * hop(e), up ? Math.PI * (1 - smooth((t - 0.18) / 0.58)) : 0, c.to.a + (1 - e) * 2.4); bend(c, hop(Math.min(1, t / 0.92)) * 0.22); }, () => rest(c));
@@ -218,7 +225,7 @@ function turnUp(c, el, wait) {
   const old = c.front.material.map; c.front.material.map = faceOf(el); freeMap(old);
   c.g.rotation.y = Math.PI; c.job = play(TURN, wait, t => { c.g.position.set(c.to.x, c.to.y, c.to.z + hop(t) * T.cw * 0.95); c.g.rotation.set(0.3 * hop(t), Math.PI * (1 - smooth((t - 0.1) / 0.74)), c.to.a); bend(c, -hop(Math.min(1, t / 0.88)) * 0.3); }, () => rest(c));
 }
-function slide(c) { const x = c.g.position.x, y = c.g.position.y, a = c.g.rotation.z; c.job = play(0.2, 0, t => { const e = easeOut(t); c.g.position.set(x + (c.to.x - x) * e, y + (c.to.y - y) * e, c.to.z); c.g.rotation.set(0, 0, a + (c.to.a - a) * e); }, () => rest(c)); }
+function slide(c) { const x = c.g.position.x, y = c.g.position.y, z = c.g.position.z, s = c.g.scale.x, a = c.g.rotation.z; c.job = play(0.2, 0, t => { const e = easeOut(t); c.g.position.set(x + (c.to.x - x) * e, y + (c.to.y - y) * e, z + (c.to.z - z) * e); c.g.scale.setScalar(s + (c.to.s - s) * e); c.g.rotation.set(0, 0, a + (c.to.a - a) * e); }, () => rest(c)); }
 function sweep(c, n) { if (c.job) c.job.finish(); const p = c.g.position.clone(), a = c.g.rotation.z, x = T.many ? T.from.x : -T.felt.a * 0.86, y = T.many ? T.from.y : T.felt.top * 0.72; play(0.36, n * 0.03, t => { const e = t * t; c.g.position.set(p.x + (x - p.x) * e, p.y + (y - p.y) * e, p.z + hop(t) * 26); c.g.rotation.z = a + e * 1.6; c.g.scale.setScalar((1 - 0.4 * e) * c.to.s); }, () => freeAll(c.g)); } // 收牌：掃到荷官左手邊；多人的那裡有人坐，收回發牌盒
 
 function putCards(quick, late = 0) { // late：晚幾秒才開始發（先把籌碼收進底池）；回傳發完、掀完要幾秒
@@ -226,8 +233,8 @@ function putCards(quick, late = 0) { // late：晚幾秒才開始發（先把籌
   for (const [zone, list] of now) {
     const old = was.get(zone) || [], used = new Set(), hand = list.hand;
     next.set(zone, compare(old.map(c => c.name), list).map((r, i) => {
-      const el = list[i].el, to = Object.assign(cardSpot(hand, i, list.length), { a: lean(zone, i) }); let c = r.from >= 0 ? old[r.from] : null, moved = false; if (c) { used.add(c); moved = Math.hypot(c.to.x - to.x, c.to.y - to.y) > 0.5; } else c = newCard(zone, el, list[i].name);
-      c.to = to; c.name = list[i].name;
+      const el = list[i].el, to = Object.assign(cardSpot(hand, i, list.length), { a: lean(zone, i) }), lit = litOf(el); if (lit > 0) { to.z += T.cw * LIFT; to.s *= 1.05; } let c = r.from >= 0 ? old[r.from] : null, moved = false; if (c) { used.add(c); moved = Math.hypot(c.to.x - to.x, c.to.y - to.y, c.to.z - to.z) > 0.5; } else c = newCard(zone, el, list[i].name);
+      c.to = to; c.name = list[i].name; light(c, lit);
       if (r.kind === "deal") { if (quick || first) rest(c); else dealIn(c, late + n++ * GAP); } else if (r.kind === "turn") { if (c.job) c.job.finish(); if (quick) { freeMap(c.front.material.map); c.front.material.map = faceOf(el); rest(c); } else turnUp(c, el, late + n++ * GAP); } else if (quick || !c.job) { if (moved && !quick) slide(c); else if (!c.job) rest(c); } // 還在飛的不用管：它自己會落到新的位子
       return c;
     }));

@@ -53,8 +53,9 @@ export function cardEl(c, o = {}) {
   const name = casCardName(c);
   return h("span", { class: "cas-card" + (red ? " red" : "") + (o.cls ? " " + o.cls : ""), "aria-label": name, role: "img" }, h("b", null, name.slice(0, -1)), h("i", { "aria-hidden": "true" }, name.slice(-1)));
 }
+// lit：比牌的時候亮哪幾張（德州攤牌），其他的壓暗
 export function handEl(cards, o = {}) {
-  return h("div", { class: "cas-hand" + (o.warped ? " shaky" : ""), "aria-label": o.label || "牌" }, cards.map((c, i) => cardEl(c, { cls: o.fresh === i ? "fresh" : "" })));
+  return h("div", { class: "cas-hand" + (o.warped ? " shaky" : ""), "aria-label": o.label || "牌" }, cards.map((c, i) => cardEl(c, { cls: o.lit ? (o.lit.includes(c) ? "lit" : "off") : o.fresh === i ? "fresh" : "" })));
 }
 
 // 荷官的任務（giverTaskLine('yuga')）：今天有交代，進牌桌／各遊戲說那句；做完說回話；也進說過的話。同壹句只記壹次

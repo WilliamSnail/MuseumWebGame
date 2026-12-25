@@ -19,6 +19,7 @@ import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
 import { queueLine } from "./ui_seat_ask.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
+import { compareOf } from "./holdem_compare.js";
 import { isSplit } from "./holdem_show.js";
 import { yieldWaitText } from "./ui_seat_ask.js";
 
@@ -72,7 +73,7 @@ function seatOf(v, s, spot, o) {
   const money = "桌上 " + casNum(s.stack), line = small ? (net != null ? netShort(net) : s.sitOut ? "等下壹手" : out ? "蓋牌" : tiny(s.stack)) : casNum(s.stack);
   const state = s.me ? "" : small ? (net != null ? (hand && hand.length > 4 ? [hand.slice(0, -3), h("wbr"), hand.slice(-3)] : hand) : latest ? last : "") : done || last, who = s.npc ? npcName(String(s.uid).replace(/^npc:/, ""), s.nick) : s.me ? "你" : s.nick;
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: who, face: s.npc ? npcFace(s.uid, s.nick) : null, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
-    cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
+    cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌`, lit: v.lit }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet, "", small ? tiny : casNum).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家牌：三個人以上，從他左邊開始先放籌碼；只有兩個人，他放小盲" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
@@ -93,7 +94,7 @@ function around(v, me, make, blank) {
 // ---------- 中間：公共牌、底池；結果放在桌緣 ----------
 function boardEl(v) {
   const left = 5 - v.board.length;
-  return h("div", { class: "hd-board", role: "group", "aria-label": "公共牌" }, v.board.length ? handEl(v.board, { label: "公共牌" }) : null, left > 0 ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, Array.from({ length: left }, () => h("span"))) : null);
+  return h("div", { class: "hd-board", role: "group", "aria-label": "公共牌" }, v.board.length ? handEl(v.board, { label: "公共牌", lit: v.lit }) : null, left > 0 ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, Array.from({ length: left }, () => h("span"))) : null);
 }
 function potEl(v) {
   const n = v.phase === "over" && v.res ? v.res.pot : v.pot; if (!(n > 0)) return null;
@@ -102,9 +103,9 @@ function potEl(v) {
 }
 function resultEl(v, me) {
   const r = v.phase === "over" ? v.res : null; if (!r) return null;
-  const n = me && r.net && me.uid in r.net ? r.net[me.uid] : null, even = n != null && isSplit(r, me.uid);
+  const n = me && r.net && me.uid in r.net ? r.net[me.uid] : null, even = n != null && isSplit(r, me.uid), why = (compareOf(v) || {}).line;
   return h("div", { class: "cas-result seats-result hd-result k-" + (even ? "push" : n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" }, h("b", null, n == null ? "這手你沒參加" : even ? "平分" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "沒輸沒贏"),
-    h("span", null, winLine(v)));
+    h("span", null, why ? winLine(v).split("・")[0] : winLine(v)), why ? h("small", { class: "hd-why" + (why.length > 17 ? " long" : "") }, why) : null);
 }
 
 // ---------- 桌緣 ----------
