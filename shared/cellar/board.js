@@ -94,7 +94,12 @@ const bdArmed = s => (s.machine && s.machine.armed ? s.machine : null);
 export const bdUnder = (s, x, y) => !!bdArmed(s) && machIn(s.machine, x, y);
 // 框掉下來：裡面的牠不安少幾點、那壹招沒了、下回合走不動；我們在裡面也會疼。不算白布那壹次（不碰 draped）。掉完，那幾格跟空畫框前面壹樣，也不擋路
 //   掛得越久，掉下來越重：早點拉是擋這壹招，等下去壓得重，但是牠不壹定還在影子裡（好不好玩審查 12-25：不然看到就拉，沒得想）
-export const bdMachHit = s => { const N = bdB().machine; return Math.min(N.hangMax, N.hang + Math.max(0, s.round - N.from)); };
+export const bdMachHit = s => { const N = bdB().machine; return Math.min(N.hangMax, N.hang + N.hangUp * Math.max(0, s.round - N.from)); };
+// 有沒有哪壹撞能把牠撞進影子：看牠四邊能站人的格子。站不上去的邊（牆、地圖外、有人）不算
+export function bdShoveIn(s, who, id) {
+  const f = bdGet(s, id); if (!s.machine || !f) return false;
+  return BD_DIRS.some(([dx, dy]) => { const x = f.x - dx, y = f.y - dy, c = bdCopy(s), u = bdUs(c).find(v => v.owner === who && v.kind === "pepe" && !v.down && !v.gone); if (!u || bdBlocked(c, x, y) || (bdAt(c, x, y) && bdAt(c, x, y).id !== u.id)) return false; u.x = x; u.y = y; u.moved = u.acted = u.bumped = false; const r = bdAct(c, who, u.id, { k: "shove", to: id }), z = bdGet(c, id); return r.ok && !!z && !z.gone && machIn(c.machine, z.x, z.y); });
+}
 function bdDrop(s, ev) {
   const m = bdArmed(s), N = bdB().machine; if (!m) return; m.armed = false; m.down = true; const cells = machCells(m); ev.push({ t: "machine", k: "drop" });
   for (const [x, y] of cells) { const o = bdAt(s, x, y); if (!o || o.quiet) continue; if (o.side === "us") bdHurt(s, o, N.us, "machine", ev); else { o.intent = null; o.mark = null; o.rooted = true; bdHurt(s, o, bdMachHit(s), "machine", ev); } }
@@ -400,7 +405,7 @@ export function bdAct(s, who, id, a) {
     }
     if (!machLeft(m)) return no(W.pulled); if (!turn) return no(W.later); if (s.round < N.from) return no(W.nextRound);
     main(); m.used++; m.armed = true; ev.push({ t: "machine", k: "pull", by: u.id, at: [a.x, a.y] });
-    s.units.forEach(v => { const o = v.side === "us" && v.owner !== who && !v.gone && !v.down && machIn(m, v.x, v.y) && bdPlayer(s, v.owner); if (o) o.done = false; }); /* 影子裡有隊友的：按過結束也算還沒，讓他走得開（跟手套、搖鈴壹樣） */ return yes();
+    s.units.forEach(v => { const o = v.side === "us" && v.owner !== who && !v.gone && !v.down && machIn(m, v.x, v.y) && bdPlayer(s, v.owner); if (!o) return; o.done = false; if (v.moved) { v.went = true; v.moved = false; } }); /* 影子裡有隊友的：按過結束也算還沒，走過的可以再走壹次，不然別人壹拉他就走不開（總 session 12-25）。拉桿只能拉壹次，所以也只給壹次；自己的不給：自己拉的自己先想好。went：這回合其實走過了，坐著的不會又算「沒走」（跟搖鈴壹樣） */ return yes();
   }
   if (a.k === "push" || a.k === "big") {
     if (u.kind === "you") return no(W.pepe); if (a.k === "big" && !(u.left.tentacle > 0)) return no(W.trick); if (!f || f.side !== "foe" || f.quiet) return no(W.none); if (bdDist(u, f) !== 1) return no(W.near); if (bdTooHigh(s, u, f)) return no(W.high);
@@ -431,7 +436,7 @@ export function bdAct(s, who, id, a) {
   }
   if (a.k === "use") {
     const c = bdUseWays(s, u).find(x => a.way == null || x.i === a.way); if (!c) return no(W.empty); const t = c.w.to ? bdGet(s, c.w.to) : bdMain(s).find(v => !v.gone && !v.quiet); if (!t || t.gone || t.quiet) return no(W.none); if (bdDist(u, t) !== 1) return no(W.near); if (turn && bdThing(s, c.w.need).since >= s.round) return no(W.wait); // 剛拿到、剛接過來的那回合還來不及還
-    if (turn && (t.big || t.wild) && t.intent && !t.calmed && t.hp > t.hpMax * B.useCalm) return no(W.wild); // 大的、難度 3 的（wild）動得太兇，掛不上去：先安撫，或先讓牠不安少壹點
+    if (turn && (t.big || t.wild) && t.intent && !t.calmed && t.hp > t.hpMax * B.useCalm) return no(W.wild.replace("{n}", Math.floor(t.hpMax * B.useCalm))); // 大的、難度 3 的（wild）動得太兇，掛不上去：先安撫，或先讓牠不安少壹點
     main(); const ok = !c.w.skill || bdRoll(s, who, c.w.skill, bdUseChance(s, who, c.w), ev), th = bdThing(s, c.w.need); if (ok) { th.held = null; th.gone = true; ev.push({ t: "used", id: u.id, to: t.id, thing: th.id }); bdWin(s, c.i, ev); } else { if (th.held === u.id) ev.push({ t: "refuse", id: u.id, to: t.id, thing: th.id }); bdFail(s, c.i, who, ev); if (!s.over) { t.angry = true; bdAlarm(s, ev); } }
     return yes();
   }

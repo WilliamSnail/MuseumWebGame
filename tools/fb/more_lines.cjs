@@ -31,6 +31,17 @@ function playerLotLines(open, done) {
   }
   return out.length ? ["  館友的畫逐場（收過的沒有記底價和喊過幾口；上架不到 12-24 的是舊的封閉場）：", ...out] : [];
 }
+// 有名字的旅客（kind 是 visitor）每位壹行：名字｜存款｜寬裕程度，多到少；補過存款的接著寫累計補了多少／名單上該補多少。
+// 翊文 12-25：旅客的數字可以印。只印旅客；館友的錢包不印。遊戲畫面照舊只給詞（決定 0096）
+function topupLines(h, npcs, band, bal) {
+  const top = box(box(box(h).npcw).top), list = arr(npcs).filter(n => n && n.kind === "visitor").map(n => ({ n, money: band(n.id) ? nz(bal(n.id)) : null }));
+  if (!list.length) return ["旅客的存款：名單上沒有旅客"];
+  list.sort((x, y) => (y.money ?? -1) - (x.money ?? -1));
+  return ["旅客的存款（名字｜存款｜寬裕程度｜累計補／名單上該補）：", ...list.map(({ n, money }) => {
+    const got = nz(top[n.id]), want = nz(n.budget && n.budget.topup);
+    return `  ${n.name}｜${money == null ? "還沒有錢包" : `${fmt(money)}｜${band(n.id)}`}${got || want ? `｜補 ${fmt(got)}／${fmt(want)}` : ""}`;
+  })];
+}
 function auctionLines(d, h, now = Date.now()) {
   const open = arr(box(d).open).map(box), done = arr(box(d).done).map(box), pub = open.filter(a => a.pub === true), KIND = { house: "館方", npc: "旅客", player: "館友" };
   const by = l => Object.entries(KIND).map(([k, t]) => [t, l.filter(a => a.kind === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join("、");
@@ -60,4 +71,35 @@ function econCardLines(h) {
   if (w.wk) out.push(`  這週（${w.wk} 起）：拚完 ${nz(w.n)} 次、撥款 ${fmt(w.paid)}、${Object.keys(box(w.p)).length} 人；前幾週 ${Object.entries(box(w.res)).map(([k, v]) => `${k} ${v}`).join("、") || "還沒有"}`);
   return out;
 }
-module.exports = { chunk, quietLines, auctionLines, econCardLines };
+// 每天對帳用：莊家文件（casinoHouse/main）多大了。上限 1 MiB，滿了賭場、銀行都存不進去（決定 0251）。只印大小
+// 對帳的時間不是最大的時候（今天的每分鐘價才放了一小段），所以另外估一個高峰：台股、美股今天的 ser 和前幾天的 past 都當成一整天。
+// 通報：現在超過八成，或估計高峰超過門檻。打包存的（serZ、pastZ）也讀得懂：分鐘數照逗號數，大小照打包後的算。
+// 高峰門檻：莊家裡已經打包（有 serZ）是八成；還沒打包的估計高峰本來就常超過八成，照舊 95%
+const HOUSE_LIMIT = 1048576, HOUSE_WARN = 0.8, HOUSE_PEAK_FAT = 0.95;
+// full：一整天幾分鐘 { tw, us }
+function housePeakBytes(raw, full) {
+  const B = o => Buffer.byteLength(JSON.stringify(o), "utf8"), stk = box(box(JSON.parse(raw || "{}")).stk);
+  const unz = z => (typeof z === "string" ? box(JSON.parse(z).v) : {}); // 打包的那壹格：{ d, v }
+  const count = x => (typeof x === "string" ? (x ? x.split(",").length : 0) : arr(x).length);
+  const mins = d => Math.max(0, ...Object.values(d).map(count));
+  let est = Buffer.byteLength(raw || "", "utf8");
+  for (const mk of ["tw", "us"]) {
+    const T = box(stk[mk]), past = Object.values(Object.keys(box(T.past)).length ? box(T.past) : unz(T.pastZ));
+    const today = Object.keys(box(T.ser)).length ? box(T.ser) : unz(T.serZ), days = [today, ...past.map(box)];
+    const long = days.reduce((a, d) => (mins(d) > mins(a) ? d : a), {});
+    if (!mins(long)) continue;
+    const day = B(long) / mins(long) * full[mk]; // 一整天大概多大：最長那一天的每分鐘平均 × 整天分鐘數
+    const stored = ["ser", "past", "serZ", "pastZ"].reduce((a, k) => a + (T[k] === undefined ? 0 : B(T[k])), 0);
+    est += day * (1 + Math.max(1, past.length)) - stored;
+  }
+  return Math.round(est);
+}
+function houseSizeCheck(raw, full) {
+  const now = Buffer.byteLength(raw || "", "utf8"), peak = housePeakBytes(raw, full), pct = n => (n / HOUSE_LIMIT * 100).toFixed(1) + "%", kb = n => (n / 1024).toFixed(1) + " KB";
+  const lines = [`莊家文件 ${kb(now)}（上限的 ${pct(now)}）`, `估計高峰 ${kb(peak)}（上限的 ${pct(peak)}）`];
+  const stk = box(box(JSON.parse(raw || "{}")).stk), packed = ["tw", "us"].some(mk => typeof box(stk[mk]).serZ === "string");
+  const top = packed ? HOUSE_WARN : HOUSE_PEAK_FAT;
+  const bad = now / HOUSE_LIMIT > HOUSE_WARN ? `${lines[0]}，超過八成` : peak / HOUSE_LIMIT > top ? `${lines[1]}，超過${packed ? "八成" : " 95%"}` : null;
+  return { lines, bad };
+}
+module.exports = { houseSizeCheck, chunk, quietLines, auctionLines, econCardLines, topupLines };

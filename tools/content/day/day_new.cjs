@@ -12,6 +12,7 @@
 const fs = require("fs"), path = require("path");
 const { econArcOf, writeDay, cellarWeekOf, cellarOf, mapJobOf, fixedLines, asList, isObj, isMainBook, CONTENT_PLACEHOLDER: TODO } = require("./day_lib.cjs");
 const { carryOf } = require("./carry.cjs");
+const STOCK = require("../scene/stock_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // svg 不能放註解（week_check 擋 <!），所以 stub 只是壹塊深色；「待寫」的記號放在標題和說明
@@ -45,7 +46,8 @@ function yesterdayHook(ledger, week, prevWeek, n) {
   return prev.pop() || null;
 }
 // 骨架（純函式，測試用）。p：planDay 的結果；wk：這週的 week.json（沒有給 null）；ledger：整份帳本
-function skeleton(p, wk, ledger) {
+// stock：機關房的庫存 { list, days }；帳本沒寫場景的日子拿一間（決定 0248）
+function skeleton(p, wk, ledger, stock) {
   const n = p.weekday, lines = asList(wk && wk.lines), weekLine = (lines.find(l => l && l.kind === "week") || {}).id || TODO;
   const holiday = p.holiday ? (typeof p.holiday === "string" ? p.holiday : p.holiday.name || null) : null;
   const book = (id, extra = {}) => ({ id, line: weekLine, title: TODO, spine: TODO, unlock: { type: "now" }, pages: [TODO, TODO, TODO], ...extra });
@@ -65,7 +67,8 @@ function skeleton(p, wk, ledger) {
   };
   if (!p.market.weekend) d.market = ["海外", "島上", "海外"].map(at => ({ title: `${at}：${TODO}`, line: TODO, tone: "flat", ref: [TODO] }));
   { const c = cellarOf(ledger, p.week, n); // 地下的場景：帳本寫好的原樣帶進來；任務換掉第一個空的
-    if (c) { d.cellarScene = JSON.parse(JSON.stringify(c.scene)); const i = d.daily.findIndex(x => x.kind === TODO); if (isObj(c.task) && i >= 0) d.daily[i] = Object.assign({ id: d.daily[i].id }, JSON.parse(JSON.stringify(c.task))); } }
+    if (c) { d.cellarScene = JSON.parse(JSON.stringify(c.scene)); const i = d.daily.findIndex(x => x.kind === TODO); if (isObj(c.task) && i >= 0) d.daily[i] = Object.assign({ id: d.daily[i].id }, JSON.parse(JSON.stringify(c.task))); }
+    else if (stock) { const x = STOCK.pick(p.date, stock.list, stock.days); if (x) d.cellarScene = JSON.parse(JSON.stringify(x.scene)); } }
   { const t = mapJobOf(ledger, p.week, n), i = t ? d.daily.findIndex(x => x.kind === TODO) : -1; if (i >= 0) d.daily[i] = Object.assign({ id: d.daily[i].id }, t); } // 館外變了：去地圖上找哪裡變了（12-24）
   if (p.date >= "2026-11-30") d.recap = TODO; // 本週頁的「前情」（翊文 11-29）
   return d;
@@ -174,7 +177,8 @@ function main() {
     console.log(`建好了 ${path.relative(ROOT, wf)}`);
     weekNotes(p, ctx.ledger).forEach(x => console.log(x));
   }
-  const skel = skeleton(p, wkNow, ctx.ledger);
+  const stock = { list: STOCK.loadStock(ROOT), days: STOCK.loadDays(ROOT) };
+  const skel = skeleton(p, wkNow, ctx.ledger, existing ? null : stock);
   if (existing) {
     console.log(`\n${p.dayFile} 已經有了：不覆蓋。`);
     const miss = missingNotes(existing, skel), E = strictIssues({ p, day: existing, wk, ledger: ctx.ledger, opts: {}, src: readSrc(p.week) });
@@ -184,6 +188,8 @@ function main() {
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(skel, null, 2) + "\n");
+  if (/^st-/.test((skel.cellarScene || {}).id || "")) console.log(`地下：今天沒有劇情場景，從庫存拿了機關房 ${skel.cellarScene.id}。原樣留著，不要改字。`);
+  { const left = STOCK.unused(stock.list, STOCK.loadDays(ROOT), date).length; if (stock.list.length && left < STOCK.LOW) console.log(`⚠ 機關房庫存只剩 ${left} 間（少於 ${STOCK.LOW}）：開一張 Issue 說要補`); }
   { const M = require("../pack/map_pack.cjs"), added = M.sync(); if (added.length) { M.write(); added.forEach(x => console.log("地圖自動換好了：" + x)); } }
   console.log(`\n建好了 ${p.dayFile}：把每個「${TODO}」換成真的內容（改好才過得了 npm run day:check -- --strict）`);
   const ins = path.join(path.dirname(file), "靈感來源.md");
