@@ -112,6 +112,7 @@ function nfOne(house, s, n, day, t, rnd) {
     const [v, put] = rec.cp[u], g = put > 0 ? v / put - 1 : 0, lazy = rnd() < R.idle;
     if (!queued.has(u) && (g >= R.take[style] || g <= R.cut[style] || lazy)) (s.q[u] || (s.q[u] = [])).push({ npc: id, k: "red", day });
   }
+  if (day < R.from) return !blocked; // 開始日以前（或停下來了）只賣不買
   const want = rnd() < R.buy[style], coin = rnd();
   if (!want || nfQueuedAmt(s, id) > 0) return !blocked; // 今天已經排了一張申購
   const mine = s.p[id] || { mf: {}, cp: {} }, waiting = nfQueued(s, id);
@@ -134,6 +135,9 @@ function nfOne(house, s, n, day, t, rnd) {
 export function casNpcFundStep(house, list, day, t, secret = "") {
   const out = [], R = nfC();
   if (!R || !R.on) return out;
+  // 開始日以前：沒有人買過就什麼都不寫
+  const old = house.npcFund;
+  if (day < R.from && !(old && (Object.keys(old.p || {}).length || (old.due || []).length))) return out;
   const s = casNpcFundFix(house), C = NUM.casino.stockIn;
   if (s.day !== day) {
     s.day = day; s.done = {}; s.did = {};
@@ -173,7 +177,7 @@ function nfInfo(L, nav, day, leadMin) {
 export function casNpcFundSet(lw, allow, day) {
   const L = casCopyFix(lw).lead;
   if (!L) return { ok: false };
-  if (!allow && !L.noNpc) { L.noNpc = true; L.npcOff = day; }
+  if (!allow && !L.noNpc) { L.noNpc = true; if (day >= nfC().from) L.npcOff = day; } // 還沒開始的時候關掉，不用等幾天
   else if (allow) delete L.noNpc;
   return { ok: true };
 }
@@ -183,6 +187,7 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
   if (!R || !R.on) return;
   const L = casCopyFix(lw).lead;
   if (!L) return;
+  if (day < R.from && !casNpcFundHas(lw) && !((house.npcFund && house.npcFund.q && house.npcFund.q[leadUid]) || []).length) return;
   const s = casNpcFundFix(house), has = casNpcFundHas(lw), queue = s.q[leadUid] || [];
   if (!L.on && !has && !queue.length) { delete s.lead[leadUid]; return; }
   casCopyTouch(lw, house, day, t);
@@ -196,7 +201,7 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
     const s = L.npcStop && L.npcStop.day === day ? L.npcStop : (L.npcStop = { day, n: 0 });
     if (s.n < 3) { s.n++; L.mqT = +t; }
   }
-  let q = queue.slice();
+  let q = day < R.from ? queue.filter(o => o.k !== "sub") : queue.slice(); // 停下來的時候，排著的申購也取消（沒扣錢）
   if (closing) { // 不收了：排的申購取消（沒扣錢），手上的全部排贖回
     q = q.filter(o => o.k === "red");
     for (const id of Object.keys(H)) { const o = q.find(x => x.npc === id); if (o) o.free = true; else q.push({ npc: id, k: "red", day, free: true }); }
@@ -287,6 +292,7 @@ export function casNpcFundDue(house, uid, day, on) {
   const s = house && house.npcFund;
   if (!NUM.casino.copy.npcFund.on) return false;
   const i = s && s.lead && s.lead[uid], q = s && s.q && s.q[uid];
+  if (day < NUM.casino.copy.npcFund.from && !(q && q.length) && !Object.values((s && s.p) || {}).some(p => p.cp && p.cp[uid])) return false;
   if (q && q.length) return ((i && i.need) || []).every(mk => house.stk && house.stk[mk] && house.stk[mk].day === day);
   return !!on && !(i && i.day === day);
 }

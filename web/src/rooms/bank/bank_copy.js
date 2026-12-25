@@ -141,8 +141,10 @@ export function toggleLead(on) {
 export function npcSwitch(L) {
   const on = L.npcOk !== false, days = NUM.casino.copy.npcFund.offDays;
   const flip = () => (on ? askFund("不收旅客的錢", L.npcN ? `手上有你基金的 ${L.npcN} 位旅客會全部贖回。` : "現在沒有旅客持有你的基金。", [["旅客的贖回", "開盤成交，不收進出費"], ["之後要再收", `${days} 天後旅客才會再來`]], "確認關掉", () => send({ op: "npcSet", on: false })) : send({ op: "npcSet", on: true }));
-  const from = L.npcFrom > taipeiDay(Date.now()) ? L.npcFrom : null; // 關掉（或停止帶單）不到幾天又打開：旅客還不會來
-  const text = !on ? "旅客不能申購。" : from ? `${+from.slice(5, 7)}/${+from.slice(8)} 起旅客才再來。` : "旅客也能申購。";
+  // 哪天起旅客才會來：還沒到開始日，或關掉（停止帶單）不到幾天又打開
+  const start = NUM.casino.copy.npcFund.from, from = [start, L.npcFrom].filter(d => d > taipeiDay(Date.now())).sort().pop();
+  const md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  const text = !on ? "旅客不能申購。" : !from ? "旅客也能申購。" : from >= "9000" ? "旅客暫時不能申購。" : from === start ? `${md(from)} 起旅客才能申購。` : `${md(from)} 起旅客才再來。`;
   return h("div", { class: "bank-fg-sw" }, switchBtn(on, flip, false, "收旅客的錢"), h("small", null, text));
 }
 // 輸入金額的小視窗（撥進、拿回）

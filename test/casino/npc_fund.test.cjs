@@ -139,6 +139,24 @@ T("基金沒現金時，小額贖回單也賣得出股票", G => {
   for (let i = 0; i < 3 && M.cp.u.L1; i++) G.casFundRun(M, W.L1, "L1", h, day, at(day, 20 + i));
   assert.ok(!M.cp.u.L1, "單子還卡著");
 });
+T("開始日以前帳完全不變；前一天 23:59、當天 04:59 不買，05:00 起才買；停下來不再買、已經買的贖得回", G => {
+  assert.strictEqual(G.NUM.casino.copy.npcFund.from, "2026-12-28");
+  const from = add(DAY, 5); R(G).from = from; R(G).idle = 0; eager(G);
+  const { h, W } = world(G), ms = (d, hm) => Date.parse(d + "T" + hm + ":00+08:00");
+  const step = t => { const day = G.taipeiDay(t); G.casStockRoll(h, day, {}); open(h, day); const a = JSON.stringify([h, W.L1]); G.casNpcFundStep(h, NPCS, day, t, "s"); G.casNpcFundRun(W.L1, "L1", h, day, t + 1000); return a === JSON.stringify([h, W.L1]); };
+  for (let i = 1; i < 5; i++) for (const hm of ["06:00", "12:00", "23:59"]) assert.ok(step(ms(add(DAY, i), hm)), "開始前就動了帳");
+  assert.ok(step(ms(add(from, -1), "23:59")) && step(ms(from, "04:59")), "05:00 前就動了帳");
+  assert.ok(!G.casNpcFundDue(h, "L1", add(from, -1), true));
+  for (const hm of ["05:00", "12:00", "20:00", "23:00"]) step(ms(from, hm));
+  const held = () => Object.values(W.L1.cp.lead.npc || {}).reduce((a, x) => a + x.units, 0);
+  assert.ok(held() > 0 && Object.keys(h.npcFund.p).length, "開始日沒有人買");
+  // 停下來：不再買，已經買的照樣贖得回
+  R(G).from = "9999-01-01"; const before = held(), mf = () => Object.values(h.npcFund.p).reduce((a, p) => a + Object.values(p.mf).reduce((b, v) => b + v[0], 0), 0), mf0 = mf();
+  step(ms(add(from, 1), "12:00")); assert.ok(held() <= before + 1e-6 && mf() <= mf0 + 1e-6, "停了還在買");
+  G.casNpcFundSet(W.L1, false, add(from, 1));
+  for (let i = 1; i < 6; i++) for (const hm of ["12:00", "22:00"]) step(ms(add(from, i), hm));
+  assert.ok(held() < 1e-6, "停下來以後贖不回");
+});
 T("旅客占九成、同一天全部要走：館友當天拿得到錢", G => {
   const { h, W } = world(G, ["L1"], 1000000); eager(G); rich(h); R(G).idle = 0; R(G).dayCap = 1000000; R(G).maxFunds = 6; // 一位旅客本來一次最多 20 萬、同一檔只買一次；這裡放大才推得到九成
   const F = G.casWalletFix(G.casWalletNew(), DAY); F.chips = 1000000; F.bond = { born: "2026-01-01" };

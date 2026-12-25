@@ -6,7 +6,7 @@ module.exports = async q => {
   const tag = String(Math.floor(performance.now())).slice(-4), LEAD = "旅基帶" + tag;
   await q.users(LEAD, { chips: 100000000 });
   const cfg = (await import(pathToFileURL(path.join(__dirname, "..", "..", "..", "functions", "shared", "core", "config.js")).href)).NUM.casino.copy.npcFund;
-  cfg.buy = { careful: 1, basic: 1, bold: 1, wild: 1 }; cfg.maxFunds = 6; // 情境裡要快點買到館友的（第一天館友基金還沒有 14 天紀錄）
+  cfg.buy = { careful: 1, basic: 1, bold: 1, wild: 1 }; cfg.maxFunds = 6; cfg.from = "2000-01-01"; // 情境裡要快點買到館友的（第一天館友基金還沒有 14 天紀錄）
   const ok = (r, what) => { assert.ok(r && r.ok !== false && !r.error, what + "：" + JSON.stringify(r && (r.reason || r.error))); return r; };
   const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
   const D0 = "2027-02-01", L = await q.uid(LEAD);

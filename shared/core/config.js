@@ -631,8 +631,9 @@ export const NUM = {
       // 有名字的旅客用存款買基金（決定 0250，shared/casino/npc_fund.js）。floor、dayCap、dayPct 跟買股票一樣；buy／take／cut／idle 照四種打法
       //   maxFunds 一位最多持有幾檔；readyDays 館友基金淨值線滿幾天才挑；offDays 經理人關掉後至少幾天不能再收
       //   inDay 一檔館友基金一天合計申購上限；outPct 旅客一天最多拿走淨值的 %（旅客在一檔裡占多少不設上限，翊文 12-25）
-      //   績效費不設上限（翊文 12-25）；memberWaitMs 館友排著贖回的這段時間內旅客先不拿
-      npcFund: { on: true, floor: 150000, dayCap: 200000, dayPct: 0.05, buy: { careful: 0.1, basic: 0.15, bold: 0.2, wild: 0.25 }, take: { careful: 0.05, basic: 0.08, bold: 0.12, wild: 0.15 }, cut: { careful: -0.08, basic: -0.12, bold: -0.18, wild: -0.25 }, idle: 0.01, maxFunds: 2, flat: 0.015, navDays: 7, readyDays: 14, offDays: 7, inDay: 500000, outPct: 10, memberWaitMs: 900000 },
+      //   績效費不設上限（翊文 12-25）；
+      //   from 旅客從哪一天（遊戲日，清晨 5 點換日）起才申購。要延後開始或停下來：改成 "9999-01-01"，已經買的照樣贖得回；不要用 on: false（那樣連贖回都停）memberWaitMs 館友排著贖回的這段時間內旅客先不拿
+      npcFund: { on: true, from: "2026-12-28", floor: 150000, dayCap: 200000, dayPct: 0.05, buy: { careful: 0.1, basic: 0.15, bold: 0.2, wild: 0.25 }, take: { careful: 0.05, basic: 0.08, bold: 0.12, wild: 0.15 }, cut: { careful: -0.08, basic: -0.12, bold: -0.18, wild: -0.25 }, idle: 0.01, maxFunds: 2, flat: 0.015, navDays: 7, readyDays: 14, offDays: 7, inDay: 500000, outPct: 10, memberWaitMs: 900000 },
       sayMax: 40, fund: { waitPct: 10, minFeePct: 0.1, gatePct: 25, ownMinPct: 5, navCap: 1000000000, migrate: true, lv: { on: true, max: 3, longPct: 100, minMargin: 10000, maxPos: 4 } }, on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
     // mf 館方基金（12-10 翊文：基金頁照參考圖加四檔館方基金）：淨值照持股的價算（等權重、買進持有、不算匯率），市場開著才成交。inPct 申購費 %（進博物館資金）、outPct 贖回費 %、minAmt 最少申購、cap 壹個人壹檔最多持有（市值）、payDays 贖回幾個遊戲日後入帳
     mf: { on: true, inPct: 0.2, outPct: 0, minAmt: 10000, cap: 500000000, payDays: 1, funds: [{ id: "growth", mk: "us", ids: ["silverapple", "squarewin", "searchshop", "facehall", "boxyard"] }, { id: "leisure", mk: "us", ids: ["popcornhall", "oldgamestore", "treadclub", "bigshipport", "betkingdom"] }, { id: "tech", mk: "us", ids: ["greeneye", "redclaw", "flashcar"] }, { id: "defense", mk: "tw", ids: ["plugstation", "voltgrid", "pillpot", "needlelab", "towerbeam"] }] },
