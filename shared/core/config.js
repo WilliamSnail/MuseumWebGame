@@ -344,6 +344,8 @@ export const NUM = {
     likeThemes: ["legend", "angry", "tears", "russia8", "rainbow", "hats", "pillows", "joy", "flat", "failed"],
     likeRarity: ["尋常", "少見", "珍藏", "孤品"],
     routeMax: 10, likesMax: 5, arcMax: 6,
+    // 晚上去賭場的旅客（stay.night）：每晚輪幾位、幾點到幾點（鐘點，可以寫半點）、待幾分鐘
+    nightPerDay: [2, 3], nightHours: [20, 23.5], nightStay: [60, 180],
     limits: { name: 12, note: 40, story: 60, arcText: 90, arcNews: 36 },
     tiers: {
       none: { label: "不帶錢", perDay: [0, 0], max: [0, 0] },
