@@ -3,7 +3,7 @@
 .crate { --roll: url(/kit/scrollv9.webp) 200 124 180 124 fill; }
 
 /* ---------- 每層：手機層號和狀態排壹列，獎勵掛在右邊 ---------- */
-.crate-tag { flex-flow: row wrap; align-items: center; align-content: flex-start; gap: 0 4px; padding: 3px 5px; } .crate-tag b { font-size: var(--type-body); padding: 0 7px; } .crate-tag.lock b, .crate-tag.lock small { color: #cbb892; }
+.crate-tag { flex-flow: row wrap; align-items: center; align-content: flex-start; gap: 0 4px; padding: 3px 5px; } .crate-tag b { font-size: var(--type-body); padding: 0 7px; } .crate-tag.lock:not(.on) b, .crate-tag.lock small { color: #cbb892; }
 .crate-prize { position: absolute; right: 7%; bottom: 5px; display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 7px; border-radius: 4px; background: #1a1416d9; color: #ffe9b8; font: 700 var(--type-tiny)/1 var(--crate-sans); box-shadow: 0 0 0 1px #a07c4580; } .crate-tag .crate-prize small { padding: 0; background: none; font-weight: 400; color: #e6d2a4; } .crate-prize span { display: flex; align-items: center; gap: 3px; } .crate-prize span u, .crate-prize small u { display: none; text-decoration: none; }
 .crate-tag.lock .crate-prize small { display: none; }
 
