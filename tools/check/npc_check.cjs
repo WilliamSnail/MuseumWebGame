@@ -233,7 +233,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
         // 旅客回你短句的話（決定 0254）：鍵跟 BD_TEXT.hear 一樣
         if (c.hear !== undefined) Object.entries(isObj(c.hear) ? c.hear : { x: 0 }).forEach(([k, a]) => { if (!["guard", "push", "nopush", "hold", "pick", "help", "up", "wait", "stuck", "end", "go", "here", "walk", "see", "odd", "lost", "praise", "laugh", "fear"].includes(k) || !Array.isArray(a) || !a.length || a.length > 4 || a.some(s => typeof s !== "string" || !s.trim() || [...s].length > 30)) E(`${lw}.hear.${k}`, "要是認得的鍵，1～4 句、每句 30 字內"); });
         // 地下的接話（決定 0247）：聽到 who 的某句裡有 hear，就可能接 say 裡的一句
-        if (c.reply !== undefined) (Array.isArray(c.reply) ? c.reply : [null]).forEach((x, j) => { if (!isObj(x) || typeof x.who !== "string" || typeof x.hear !== "string" || !x.hear || !Array.isArray(x.say) || !x.say.length || x.say.some(s => typeof s !== "string" || !s.trim() || [...s].length > 30)) E(`${lw}.reply[${j}]`, "要是 { who, hear, say: [1～30 字] }"); });
+        if (c.reply !== undefined) (Array.isArray(c.reply) ? c.reply : [null]).forEach((x, j) => { if (isObj(x) && c.reply.findIndex(y => isObj(y) && y.who === x.who && y.hear === x.hear) !== j) E(`${lw}.reply[${j}]`, "同壹個人、同幾個字寫了兩次，合成壹條"); if (!isObj(x) || typeof x.who !== "string" || typeof x.hear !== "string" || !x.hear || !Array.isArray(x.say) || !x.say.length || x.say.some(s => typeof s !== "string" || !s.trim() || [...s].length > 30)) E(`${lw}.reply[${j}]`, "要是 { who, hear, say: [1～30 字] }"); });
         if (c.lines !== undefined) {
           if (!isObj(c.lines)) E(lw + ".lines", "要是物件");
           else Object.keys(c.lines).forEach(k => {
