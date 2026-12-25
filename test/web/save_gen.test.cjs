@@ -16,6 +16,13 @@ registerHooks({ resolve(s, c, next) { return FAKE[s] ? { url: "fake:" + s, short
 const tick = () => new Promise(r => setTimeout(r, 20));
 const of = id => T.docs[id] && JSON.parse(T.docs[id].data).s, idOf = n => "dev-" + Buffer.from(n).toString("hex");
 const elsewhere = (name, s) => { const d = T.docs[idOf(name)]; T.docs[idOf(name)] = { data: JSON.stringify({ s }), rev: (d ? d.rev : 0) + 1 }; };
+// 假的頁面：看得出「切到背景」「關掉」時做了什麼
+function use(page) { // 換成這一頁的 window、document
+  globalThis.window = { addEventListener: (ev, fn) => (page.on["w:" + ev] = fn) };
+  globalThis.document = { get hidden() { return page.hidden; }, addEventListener: (ev, fn) => (page.on[ev] = fn) };
+}
+function fakePage() { const page = { on: {}, hidden: false }; use(page); return page; }
+const hide = p => { use(p); p.hidden = true; p.on.visibilitychange(); }, close = p => p.on["w:pagehide"]();
 let make;
 async function start(name) {
   make = make || (await import("../../web/src/core/net_firebase.js")).createFirebaseNet;
@@ -63,4 +70,24 @@ test("存檔代數：換人登入時清掉", async () => {
 test("存檔代數：整份換掉之前再清一次（兩處）", () => {
   const s = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "web", "src", "panels", "ui_login.js"), "utf8");
   assert.strictEqual(s.split("NET.dropPending(); setSave(migrateSave(r.data))").length - 1, 2);
+});
+
+const rev = name => T.docs[idOf(name)].rev;
+async function tab(name) { const page = fakePage(), NET = make({ target: "emulator", saveDelayMs: 60000 }); await NET.login({ name }); await NET.loadSave(); return { NET, page }; }
+for (const [n, go] of [["一", hide], ["二", close]]) test(`離開頁面前會先存（${n}）`, async () => {
+  await start("甲"); const a = await tab("甲"); a.NET.saveSoon({ s: "x" }); go(a.page); await tick();
+  assert.strictEqual(of(idOf("甲")), "x"); assert.strictEqual(a.NET.unsaved, false);
+  const r = rev("甲"); a.page.hidden = false; go(a.page); await tick(); assert.strictEqual(rev("甲"), r, "沒有新的就不寫");
+});
+test("離開頁面前會先存（三）：有一份正在送，排在它後面，不搶", async () => {
+  await start("甲"); const a = await tab("甲"); await stuck(a.NET, false); a.NET.saveSoon({ s: "new" }); close(a.page); await tick();
+  assert.strictEqual(T.docs[idOf("甲")], undefined, "前一份還沒回來"); T.gates[0](false); await tick(); await tick();
+  assert.strictEqual(of(idOf("甲")), "new"); assert.strictEqual(a.NET.unsaved, false);
+});
+test("離開頁面前會先存（四）：兩個分頁，舊的切到背景不蓋掉新的", async () => {
+  await start("甲"); const a = await tab("甲"), b = await tab("甲");
+  // 掛鉤在第一次存檔時掛上，所以先換到那一頁
+  use(b.page); b.NET.saveSoon({ s: "old" }); use(a.page); a.NET.saveSoon({ s: "new" }); await a.NET.flush(); hide(b.page); await tick(); assert.strictEqual(b.NET.unsaved, false, "舊的那份送過了，撞到版本");
+  assert.strictEqual(of(idOf("甲")), "new");
+  const r = rev("甲"); hide(a.page); await tick(); assert.strictEqual(rev("甲"), r, "沒有新的就不寫");
 });
