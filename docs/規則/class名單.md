@@ -134,7 +134,6 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 
 | 前綴 | 主要 css | 畫面、意思 |
 |---|---|---|
-| `fg-` | `fight.css` | 打怪（fight） |
 | `nb-` | `board.css` | 佈告欄（notice board）、登入／簽到彈窗也用 |
 | `fx-` | `fx.css` | 特效、拖放（`fx.js`）；`fx-drop-hover` 等 |
 | `cx-` | `codex.css`、`ui.css`、`coop.css` | 圖鑑的格子和說明牌：`cx-grid`、`cx-detail`（說明牌）、`cx-info`（說明牌的字和鈕）、`cx-peek`（矮手機暫時貼在頁籤下）。舊的地下探險的畫面（單人與合作共用：英雄卡、成員、寵物；已退役） |
@@ -144,7 +143,6 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `st-` | `theme_skin.css`、`ui.css`、電腦版 `status_bar.css`、手機版 `status_bar_phone.css` | 狀態列（status） |
 | `sg-` | `signin.css` | 每日簽到（sign-in） |
 | `sl-` | `casino.css` | 賭場的拉霸（slot） |
-| `rt-` | `route.css` | 舊的地下的地圖選路（route；已退役） |
 | `ts-` | `themeshow.css` | 主題展（theme show） |
 | `vs-` | `visitors.css` | 參觀者卡 |
 | `vw-` | `theme_skin.css` | 歷任參觀者牆（visitor wall） |
@@ -199,7 +197,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `adm-` | `admin.css` | 管理員畫面 |
 | `l2-` | `lobby.css` | 新大廳（lobby 2）。**別拿來當全域 class**，全域的是 `lobby-wide-on` |
 | `t-` | `title.css`、`net.css` | 標題畫面（title） |
-| `k-` | `fight.css`、`casino.css` | 賭場結算的牌型（kind） |
+| `k-` | `casino.css`、`econ.css`、`seats.css`、`coop.css`、`crate.css`、`crate_home.css` | 結果或種類（kind）：賭場結算、拚經濟的結局、地下 |
 | `f-` | `theme_skin.css` | 空白的臉部元件（face） |
 | `or-` | `landscape.css` | 轉橫提示（orient，停用） |
 | `has-` | 多個檔 | 狀態：有某個東西（`has-new`、`has-dot`），加在元件自己身上 |
@@ -211,4 +209,4 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `pnm-` | `pepename.css` | 替佩佩取名（11-19，`ui_pepename.js`）：`pnm-plate`（銅名牌；`blank` 空白名牌、`mini` 展台用、`flip` 翻過來看背面號碼）、`pnm-stamp`（重新取名後的小空心圓章）、`pnm-ask`（取名小視窗）、`pnm-edit`／`pnm-block`／`pnm-btn` |
 | `tkc-` | `tasks.css` | 每日任務的畫面零件（11-20，`ui_tasks.js`）：`tkc-card`（任務卡）、`tkc-av`（交代人頭像）、`tkc-bubble`、`tkc-pts`（積分板）、`tkc-trough`／`tkc-pin`（槽和里程碑釘）、`tkc-burst`（領獎小儀式） |
 | `rtk`、`rtk-` | `story.css` | 房間裡的『這裡有任務』小橫幅（11-20，`ui_story.js` roomTaskBar）：`rtk`（`done` 做完）、`rtk-main`、`rtk-t`（裡面分 `rtk-h` 任務字、`rtk-n` 進度，12-18）、`rtk-go`、`rtk-x` |
-| `dn-` | `diner.css` | 餐車重新設計（11-20，`ui_casino.js` 的 `dinerPane`）：`dn-awning`／`dn-lights`（棚子、掛燈）、`dn-top`／`dn-hello`、`dn-note`（堂主字條）、`dn-group`／`dn-cards`／`dn-card`（`dn-pricey` 貴的、`dn-off` 買不了）、`dn-odds`、`dn-tray`（托盤，`dn-in` 滑入） |
+| `dn-` | `diner.css` | 餐車（12-25 重新設計，`ui_casino_diner.js`）：`dn-stage`（檯面；`--tray`、`--reader` 是平面那層托盤和刷卡機的左右位置，要跟 `casino_diner_3d.js` 的 `lay` 對齊）、`dn-host`（平面的一層，立體的畫布掛這裡；`dn-3d` 立體的好了、`dn-hold` 還在載）、`dn-board`（黑板）、`dn-got`（剛買到什麼）、`dn-info`（手機的說明）、`dn-group`／`dn-cards`／`dn-card`（`dn-off` 買不了）、`dn-buy`（`dn-sure` 變成「確定買？」）、`dn-odds`、`dn-note`（堂主字條） |

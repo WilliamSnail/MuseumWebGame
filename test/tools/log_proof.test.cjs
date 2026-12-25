@@ -41,6 +41,19 @@ assert.strictEqual(toolIssues({ added: ["test/a.test.cjs", "docs/a.md", "tools/R
   assert.strictEqual(n(), 1, "沒動就擋"); assert.strictEqual(n({ roadmap: "## 一\n- ⬜ 別的事" }), 0, "刪掉就過"); assert.strictEqual(n({ roadmap: base.split("  - ⬜ 手機\n").join("") }), 0, "刪了底下的小項也算有動");
   assert.strictEqual(n({ base: "## 一\n- ⬜ 別的事" }), 0, "這個 PR 才加的那行不算"); assert.strictEqual(n({ logs: [{ text: log[0].text + "\n- 路線圖不用寫：還有三步沒做完" }] }), 0, "寫了原因就過");
   assert.strictEqual(n({ logs: [{ text: `## 為什麼要改\n\n修掉\n\n## 改了什麼\n\n${q}` }] }), 0, "只看為什麼要改"); assert.strictEqual(n({ subjects: ['Revert "x"'] }), 0); }
+// 第八條：設定的數字改了，還寫著舊數字的文件要交代；名字只提醒（12-25）
+{ const G = require("../../tools/check/doc_gap.cjs"), { gapIssues, mine } = require("../../tools/check/log_proof.cjs"), M = require("../../tools/dev/road_match.cjs");
+  const was = { shop: { cap: 600000, only: 72 }, bar: { cap: 5 } }, now = { shop: { cap: 900000, only: 90 }, bar: { cap: 5 }, add: 1 }, changed = G.numDiff(was, now), count = G.leaves(was), D = "docs/決定/0102-散客.md", P = "docs/規劃/經濟/錢.md";
+  assert.deepStrictEqual(changed.map(c => c.path), ["NUM.shop.cap", "NUM.shop.only"], "新加的不算");
+  const find = docs => [...G.mentions({ docs, changed, count }).keys()];
+  assert.deepStrictEqual(find({ [D]: "- 狀態：有效\n`shop.cap` 一天上限", [P]: "每家店 `only` 72 個" }), [D, P], "寫到名字的、同一句有舊數字的都要找到");
+  assert.deepStrictEqual(find({ [P]: "吧台的 `cap` 是 600000" }), [], "到處都有的欄位名，要連上一層也在同一句"); assert.deepStrictEqual(find({ [P]: "每家店 `only` 80 個" }), [], "不是舊數字不算");
+  assert.deepStrictEqual(find({ [D]: "- 狀態：有效，`cap` 後來改過\n`shop.cap` 600,000", "docs/維護日誌/2026/a.md": "`shop.cap`", [P]: "> 狀態：已上線\n`shop.cap`" }), [], "狀態行寫過的、日誌、做完的規劃不算");
+  const g = G.mentions({ docs: { [D]: "`shop.cap`" }, changed, count }); assert.strictEqual(G.gaps(g, [], "沒提").length, 1); assert.strictEqual(G.gaps(g, [D], "").length, 0, "改到就過"); assert.strictEqual(G.gaps(g, [], "文件不用改：決定 0102，講的是當時").length, 0, "日誌寫到編號就過"); assert.strictEqual(G.gaps(g, [], "賺了 01025 元").length, 1);
+  assert.match(gapIssues(G.gaps(g, [], "")).bad[0], /0102/); const soft = gapIssues([[P, [{ at: P + ":3", text: "x", why: "openBox", hard: false }]]]); assert.strictEqual(soft.bad.length, 0, "名字不擋"); assert.ok(soft.tips.length);
+  assert.strictEqual(mine("---\nsession: 甲\n---", "- ⬜ x｜誰 甲"), true); assert.strictEqual(mine("---\nsession: 甲\n---", "- ⬜ x｜誰 乙"), false); assert.strictEqual(mine("---\nsession: \n---", "- ⬜ x｜誰 乙"), false);
+  const row = who => `- ⬜ **手機地下最上面那塊收緊**：剛進場｜誰 ${who}`, n = who => leftIssues({ base: row(who), roadmap: row(who), logs: [{ file: "docs/維護日誌/2026/12-25_翊文_手機地下上面收緊.md", text: "---\nsession: 甲\n---" }] }).length;
+  assert.strictEqual(n("甲"), 1, "自己負責的那行，七成像就要收"); assert.strictEqual(n("乙"), 0); assert.ok(M.OWN < M.SURE); }
 // 每個 session 開工都讀 AGENTS.md，所以筆記要寫在裡面；尺寸表和工具要壹樣
 assert.ok(read("AGENTS.md").includes(path.basename(NOTE, ".md")), "AGENTS.md 要指到這份筆記");
 const note = read(NOTE);
