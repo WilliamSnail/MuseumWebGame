@@ -59,6 +59,7 @@
 .hd-felt .seats-tip { font-size: var(--type-small); text-wrap: balance; }
 
 .hd-felt .seats-bub { text-wrap: balance; }
+.hd-felt .seats-seat.hd-waiting .seats-plate { border: 2px dashed #E0B75A; border-image: none; background: rgba(12, 6, 4, .6); box-shadow: none; }
 /* 小尖角指著說話的人的名牌：電腦泡泡在名牌下面，尖角朝上；手機在名牌上面，朝下（上面那位照舊朝上） */
 .hd-felt .seats-bub::after { content: ""; position: absolute; left: 22px; bottom: 100%; border: 6px solid #0000; border-top-width: 0; border-bottom: 7px solid #FBF5E6; } .hd-felt :is(.at-ru, .at-rl) > .seats-bub::after { left: auto; right: 22px; }
 

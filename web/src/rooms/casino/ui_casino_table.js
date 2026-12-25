@@ -26,6 +26,7 @@ import { waitIn } from "./casino_mark.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { askLine, seatAsk, yieldWaitText, yieldNotes } from "./ui_seat_ask.js";
+import { cutNick } from "./holdem_hints.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
@@ -184,7 +185,7 @@ function tickClock() {
 function countText(v) {
   const n = secLeft(v.deadline);
   if (v.phase === "bet") return `下注時間：還有 ${n} 秒`;
-  if (v.phase === "play") { const who = v.seats.find(x => x.uid === v.turn); return who ? `${who.you ? "輪到你" : `輪到 ${who.nick}`}：還有 ${n} 秒` : ""; }
+  if (v.phase === "play") { const who = v.seats.find(x => x.uid === v.turn); return who ? `${who.you ? "輪到你" : `輪到 ${cutNick(who.nick)}`}：還有 ${n} 秒` : ""; }
   return `下壹局：還有 ${n} 秒`;
 }
 const offlineId = id => { if (!NET.roster.length) return false; const s = NET.roster.find(x => x.id === id); return !s || s.status === "offline"; };
@@ -272,8 +273,8 @@ function railParts(s, v, me) {
   if (s.stage) return [clock, say("點壹下桌子可以跳過")];
   // 還沒坐下（滿桌）：在等旅客讓位、或可以按坐下
   if (!me) {
-    const one = (label, act) => h("div", { class: "blackjack-acts", style: "grid-template-columns:1fr" }, btn(label, () => doAct(act), "big", { disabled: s.busy ? true : null }));
-    if (v.wait) return [clock, say(yieldWaitText(v.wait)), one("不等了", "unwait")];
+    const one = (label, act) => h("div", { class: "blackjack-acts" + (act === "unwait" ? " yield-off" : ""), style: "grid-template-columns:1fr" }, btn(label, () => doAct(act), "big", { disabled: s.busy ? true : null }));
+    if (v.wait) return [clock, h("p", { class: "cas-count yield-wait" }, yieldWaitText(v.wait)), one("不等了", "unwait")];
     return v.canSit ? [clock, say("現在可以坐了。"), one("坐下", "join")] : [clock, say("這桌坐滿了，先看看。")];
   }
   if (v.phase === "bet" && me && !me.bet) return [s.gag ? h("p", { class: "seats-tip warn", role: "alert" }, h("b", null, CAS_TEXT.dealer + "："), s.gag) : clock, ...betRail({ chips: s.chips == null ? NUM.casino.maxBet : s.chips, busy: s.busy, text: s.bet, spot: { set: n => s.room.area.querySelector(".at-me .blackjack-spot").replaceWith(betSpot(n).el) }, verb: "下注", onText: t => { s.bet = t; }, onGo: text => doAct("bet", { text }) })];

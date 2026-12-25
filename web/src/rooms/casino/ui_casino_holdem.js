@@ -238,7 +238,7 @@ function draw() {
   R.side.hidden = !wide && !st.sideOpen;
   const tabs = sideTabs([["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], st.side, id => { H.side = id; draw(); }, () => { H.sideOpen = false; draw(); });
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
-  R.put(notes, st.side === "ranks" ? ranksEl(seated ? seen(st) : null) : holdemNotes(seated ? seen(st) : null, st.first));
+  R.put(notes, st.side === "ranks" ? ranksEl(seated ? seen(st) : null) : holdemNotes(seated ? seen(st) : null, st.first, !!(st.view && st.view.wait)));
   if (wide || !st.sideOpen) st.guide = false; // 收起來過就不再出現
   const alone = seated && st.view.phase === "wait" && st.view.seats.length < 2, got = st.guide && st.side === "talk" ? btn(alone ? "看懂了，去邀人" : "看懂了", () => { H.sideOpen = false; draw(); }, "primary hd-got") : null; // 自己打開的那次蓋住了邀人的位子，最下面固定壹顆收起來的鈕
   swapKids(R.side, [keep(R.side.firstElementChild, tabs), st.side === "bank" ? bankPane(st) : notes, got && keep(R.side.querySelector(".hd-got"), got)]);
