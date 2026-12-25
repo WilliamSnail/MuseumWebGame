@@ -786,7 +786,7 @@ export const NUM = {
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
-    //   sure：這幾位邀到賭場固定答應 surePct%（翊文 12-25；不看個性、好感度、今天剩下的額度；次數不限、輸贏上限照舊；地下也不限次數）。
+    //   sure：這幾位邀到賭場固定答應 surePct%（翊文 12-25；不看個性、好感度、今天剩下的額度；次數不限、輸贏上限照舊；地下也不限次數，答應的機率也是 surePct%）。
     //   sure 那幾位（翊文 12-25）：坐下後館友還在就陪到換日；拒絕了可馬上再邀、離桌馬上邀得回來；存款只留壹週生活費。leaseMs：桌子多久沒人碰，就不再算他在那桌
     //   旅客檔寫 budget.refill（出錢單位）的：身上拿不出 refillLow 就當場補到 refillTop；換日坐不起 refillBB 大盲的桌就補到名單存款，持股基金算他的錢；投資時另留 playKeep 打牌（決定 0258）
     npcCas: { on: true, sure: ["v-bin", "v-wei", "v-jie"], surePct: 95, perNpcDay: 3, leaseMs: 1800000, refillLow: 2000, refillTop: 50000, refillBB: 10000, playKeep: 200000, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, ownLinePct: 1, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 85, perRound: 2, depth: 2 }, cap: 2, table: 3, streak: 3, live: { max: 2, alone: 0.5, youHit: 45, youStand: 45, youBust: 80, dealerHigh: 55 }, pTwo: 65, pSelf: 85, pCheer: 55, recent: 20 /* 每位記最近說過幾句 */ }, coolKeep: 200,
