@@ -31,7 +31,7 @@ const SIDE = `await document.fonts.ready; const side = await until(() => documen
   if (getComputedStyle(side).position === "absolute") { if (side.getBoundingClientRect().bottom > document.querySelector(".hd-felt .seats-rail").getBoundingClientRect().top + 1) throw new Error("右欄壓到倒數和按鍵"); side.setAttribute("data-only", "1"); }`;
 // 動作的回答晚到、不准、離桌以後才到（12-25）：桌上已經往下打又輪到我，鈕要能按；舊的回答不能把新的鎖打開；不准要寫原因；離桌了不能把舊桌子畫回來
 const LATE = `const { NET } = await import("/src/core/net_firebase.js"), { holdemAnswer } = await import("/src/core/mock/holdem_mock.js"), call = NET.call, sent = [], me = NET.me.id;
-  const view = (at, rev) => Object.assign(holdemAnswer("play", { act: "tick" }, me).view, { at, rev, acts: +at.split(".")[1] }), lock = () => document.querySelector(".hd-felt .seats-rail button").disabled, must = (v, what) => { if (!v) throw new Error(what); };
+  const view = (at, rev) => Object.assign(holdemAnswer("play", { act: "tick" }, me).view, { at, rev, acts: +at.split(".")[1] }), lock = () => [...document.querySelectorAll(".hd-felt .seats-rail button")].find(e => /^跟注/.test(e.textContent)).disabled, must = (v, what) => { if (!v) throw new Error(what); };
   NET.call = (name, d) => (name === "casinoHoldem" && d.act === "act" ? new Promise(go => sent.push(go)) : call(name, d));
   const go = () => byText("button", /^跟注/);
   await go(); must(sent.length === 1 && lock(), "送出去以後要鎖著"); __mock.push("holdemView/mock-pid/" + me, { j: JSON.stringify(view("12.8", 8)) }); await Z(300); must(!lock(), "又輪到我了，鈕還鎖著");
