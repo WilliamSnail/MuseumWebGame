@@ -92,12 +92,12 @@ T("兩個人互相講（casino.about）：他全下、他輸了，另壹位說�
   const g = mk(5); delete g.t.seats[g.b.uid]; g.t.order = g.t.order.filter(u => u !== g.b.uid); g.a.st = "allin"; G.hdSayAct(g.t, g.ctx, g.a, "allin", []); assert.ok(!g.t.talk.some(x => x.text === "不要啦"));
 });
 T("聽到那句就接話（casino.reply）：接得到、不連環、一手最多幾句、蓋牌和不在桌上的不接、不佔原本的句數", G => {
-  const mk = seed => { const g = table(G, 2, seed, (list, ids) => { const a = list.find(x => x.id === ids[0]), b = list.find(x => x.id === ids[1]); a.casino.lines.raise = ["你很勇喔", "你很勇喔。"]; b.casino.reply = [{ who: ids[0], hear: "很勇", say: ["我超勇的", "我超勇的啦"] }]; a.casino.reply = [{ who: ids[1], hear: "超勇", say: ["不要啦"] }]; delete a.casino.about; delete b.casino.about; });
+  const mk = seed => { const g = table(G, 2, seed, (list, ids) => { const a = list.find(x => x.id === ids[0]), b = list.find(x => x.id === ids[1]); a.casino.lines.raise = ["你很猛喔", "你很猛喔。"]; b.casino.reply = [{ who: ids[0], hear: "很猛", say: ["我超猛的", "我超猛的啦"] }]; a.casino.reply = [{ who: ids[1], hear: "超猛", say: ["不要啦"] }]; delete a.casino.about; delete b.casino.about; });
     g.a = g.t.seats["npc:" + g.ids[0]]; g.b = g.t.seats["npc:" + g.ids[1]]; g.a.st = g.b.st = "in"; return g; };
   const P = G.NUM.casino.holdem.say; P.p.raise = 100; P.reply.p = 100;
   const clear = g => { G.hdSayStart(g.t, g.ctx); g.t.talk = []; g.t.said = g.a.npc.said = g.b.npc.said = 0; };
   const g = mk(4); clear(g); G.hdSayAct(g.t, g.ctx, g.a, "raise", []);
-  assert.deepStrictEqual(g.t.talk.slice(0, 2).map(x => [x.uid, !!x.re]), [[g.a.uid, false], [g.b.uid, true]]); assert.ok(g.t.talk.length <= 1 + P.reply.depth, "一來一回有上限"); assert.ok(g.t.talk[1].text.startsWith("我超勇的")); assert.strictEqual(g.t.said, 1, "接話不算在全桌的句數裡"); assert.strictEqual(g.b.npc.said | 0, 0);
+  assert.deepStrictEqual(g.t.talk.slice(0, 2).map(x => [x.uid, !!x.re]), [[g.a.uid, false], [g.b.uid, true]]); assert.ok(g.t.talk.length <= 1 + P.reply.depth, "一來一回有上限"); assert.ok(g.t.talk[1].text.startsWith("我超猛的")); assert.strictEqual(g.t.said, 1, "接話不算在全桌的句數裡"); assert.strictEqual(g.b.npc.said | 0, 0);
   for (let k = 0; k < 6; k++) { g.a.npc.said = 0; g.t.said = 0; G.hdSayAct(g.t, g.ctx, g.a, "raise", []); }
   assert.strictEqual(g.t.talk.filter(x => x.re).length, P.reply.perHand, "一手最多這幾句"); G.hdSayStart(g.t, g.ctx); assert.strictEqual(g.t.replied, 0);
   const f = mk(5); clear(f); f.b.st = "fold"; G.hdSayAct(f.t, f.ctx, f.a, "raise", []); assert.ok(!f.t.talk.some(x => x.re), "蓋牌的不接");

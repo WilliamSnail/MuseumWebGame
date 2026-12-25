@@ -8,7 +8,7 @@
 //  兩個人互相講（可以不寫）：content/npc/<id>.json 的 casino.about: [{ who 旅客 id, when 他做了什麼, say: [我說的話] }]。寫了的先說，沒有才用 react。
 //  接話（可以不寫）：casino.reply: [{ who 旅客 id, hear 他那句裡的幾個字, say: [我回的話] }]。同桌還沒蓋牌的人聽到就回壹句（機率、壹手最多幾句、一來一回幾層在 NUM.casino.holdem.say.reply），句數另外算。
 // ================================================================
-import { casStreak, npcCasFresh, npcCasOwnLine } from "./npc.js";
+import { casCatchOk, casStreak, npcCasFresh, npcCasOwnLine } from "./npc.js";
 import { npcReplyCands } from "./npc_reply.js";
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
@@ -37,6 +37,9 @@ function hdPool(n, kind) {
 // 記壹句。同壹句不連著出現：桌上最近的、他自己最近說過的先不挑；都說過了，挑他隔最久的那句
 function hdPut(t, ctx, s, pool, tag, o) {
   const talk = Array.isArray(t.talk) ? t.talk : (t.talk = []), mine = Array.isArray(s.npc.recent) ? s.npc.recent : (s.npc.recent = []), last = talk[talk.length - 1];
+  const said = talk.filter(y => y.hand === t.hand).map(y => y.text); // 口頭禪一手一次
+  pool = pool.filter(x => casCatchOk(x, said));
+  if (o.spare) o = Object.assign({}, o, { spare: o.spare.filter(x => casCatchOk(x, said)) });
   const fresh = l => l.filter(x => !mine.includes(x) && !talk.some(y => y.text === x));
   let list = fresh(pool);
   if (!list.length && o.spare) list = fresh(o.spare);

@@ -260,5 +260,11 @@ T("21 點打牌當中說話、注意到連贏連輸（決定 0255）：不讀底
   }
   assert.ok(live > 0, "有說");
 });
+T("口頭禪同一局全桌最多一次：自己的撞到了拿別句；通用的也撞到才不說（決定 0255）", G => {
+  assert.strictEqual(G.casCatchOk("我超勇的", ["阿偉：超勇吧"]), false); assert.strictEqual(G.casCatchOk("我超勇的", ["好牌"]), true);
+  const n = { id: "x", casino: { lines: { win: ["讓我看看！贏了"] } } };
+  assert.strictEqual(G.npcCasLine(n, "win", "s", [], []), "讓我看看！贏了");
+  assert.ok(G.CAS_NPC_LINES.win.includes(G.npcCasLine(n, "win", "s", [], ["讓我看看！喔"])), "撞到了改說通用的");
+});
 console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

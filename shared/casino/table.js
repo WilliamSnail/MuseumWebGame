@@ -17,7 +17,7 @@ import { casBetCheck, casDealerPlay, casHand, casOutcome, casPayout, casPoint, c
 import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasHold, npcCasInvitable, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasHold, npcCasInvitable, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasUp } from "./npc.js";
 import { npcReplyCands } from "./npc_reply.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
@@ -36,12 +36,14 @@ const casTHumanBet = t => casTSeats(t).some(s => !s.npc && s.bet > 0);
 const npcOf = (ctx, s) => (Array.isArray(ctx.npcList) ? ctx.npcList.find(x => x && x.id === s.npc.id) : null) || { id: s.npc.id, name: s.nick };
 // 這位 NPC 說壹句（種子含祕密：同壹局同壹種不會每次都壹樣）
 function npcSay(t, ctx, s, kind, tag) {
-  const text = (kind === "leave" && npcCasOwnLine(ctx.house, ctx.day, npcOf(ctx, s))) || npcCasLine(npcOf(ctx, s), kind, `${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|${kind}|${tag == null ? s.npc.said : tag}`, s.npc.recent);
-  if (text && Array.isArray(ctx.says)) { ctx.says.push({ by: s.uid, name: s.nick, npc: true, text }); s.npc.said++; npcHeard(s, text); casTReply(t, ctx, s, text); }
+  const text = (kind === "leave" && npcCasOwnLine(ctx.house, ctx.day, npcOf(ctx, s))) || npcCasLine(npcOf(ctx, s), kind, `${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|${kind}|${tag == null ? s.npc.said : tag}`, s.npc.recent, casTWords(t));
+  if (text && Array.isArray(ctx.says)) { ctx.says.push({ by: s.uid, name: s.nick, npc: true, text }); s.npc.said++; npcHeard(s, text); casTWords(t).push(text); casTReply(t, ctx, s, text); }
   return text;
 }
 // 結算那壹批說滿了沒（say.table 句）：泡泡壹句壹句冒，太多會蓋掉輸贏
 const casTFull = ctx => ctx.talkFrom != null && ctx.says.length - ctx.talkFrom >= NUM.casino.npcCas.say.table;
+// 這一局說出口的話（口頭禪一局一次）
+function casTWords(t) { if (!t.words || t.words.rid !== t.rid) t.words = { rid: t.rid, list: [] }; return t.words.list; }
 // 記下他最近說過的（下次先說沒說過的）
 function npcHeard(s, text) { s.npc.recent = (Array.isArray(s.npc.recent) ? s.npc.recent : []).concat(text).slice(-NUM.casino.npcCas.say.recent); }
 // 打牌當中（決定 0255）：館友要牌、停牌、爆掉，或莊家亮 A、10 點，同桌壹位旅客可能說壹句。只看桌上看得到的；不佔他結算的句數，壹局全桌最多 say.live.max 句
@@ -65,7 +67,9 @@ function casTReply(t, ctx, s, text, depth = 0) {
   if (!can.length) return;
   const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.rid}|reply|${s.uid}|${text}`));
   if (rnd() * 100 >= C.p) return;
-  const [x, say] = can[Math.floor(rnd() * can.length)], back = npcCasFresh(say, x.npc.recent, rnd());
+  const [x, say] = can[Math.floor(rnd() * can.length)], back = npcCasFresh(say.filter(y => casCatchOk(y, casTWords(t))), x.npc.recent, rnd());
+  if (!back) return;
+  casTWords(t).push(back);
   ctx.says.push({ by: x.uid, name: x.nick, npc: true, re: true, text: back });
   t.replied.n++; npcHeard(x, back);
   casTReply(t, ctx, x, back, depth + 1);

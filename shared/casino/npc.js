@@ -89,10 +89,14 @@ export function npcCasFresh(pool, recent, r, spare = []) {
   if (fresh.length) return fresh[Math.floor(r * fresh.length)];
   return pool.length ? pool.reduce((a, b) => (old.lastIndexOf(b) < old.lastIndexOf(a) ? b : a)) : "";
 }
-export function npcCasLine(n, kind, seed, recent) {
+// 口頭禪：同一局全桌最多出現一次（決定 0255）。said 是這一局已經說出口的話
+export const CAS_CATCH = ["讓我看看", "真結實啊", "很勇", "超勇", "完全是不懂喔", "轉大人", "我家很大", "就是遜"];
+export const casCatchOk = (text, said) => !CAS_CATCH.some(p => text.includes(p) && said.some(x => x.includes(p)));
+export function npcCasLine(n, kind, seed, recent, said = []) {
   const own = n && ncBox(n.casino) && ncBox(n.casino.lines) && Array.isArray(n.casino.lines[kind]) ? n.casino.lines[kind].filter(s => typeof s === "string" && s.trim()) : [];
-  const common = (NPC_ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [], arr = own.length ? own : common;
-  return String(npcCasFresh(arr, recent, mulberry32(hashStr(String(seed)))(), recent ? common : []) || "").slice(0, 30);
+  const common = (NPC_ASK_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [], ok = x => casCatchOk(x, said), mine = own.filter(ok), rest = common.filter(ok);
+  const arr = own.length && mine.length ? mine : rest; // 自己的都撞到口頭禪了，拿通用的
+  return String(npcCasFresh(arr, recent, mulberry32(hashStr(String(seed)))(), recent ? rest : []) || "").slice(0, 30);
 }
 
 // 這位一天最多輸多少（決定 0243）：有自己存款的，看現在手上的存款加桌上的籌碼、和每週收入；很少的也留得出小注（最多拿手上的一半）。還沒拿到存款的照舊看 perDay
