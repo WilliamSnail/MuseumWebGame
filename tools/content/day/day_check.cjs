@@ -20,6 +20,7 @@ const { ticIssues } = require("./tic_check.cjs");
 const { CARRY_FROM, carryOf, carryErrors, prevDay } = require("./carry.cjs");
 const { storyErrors } = require("./brief.cjs");
 const { econArcOf, writeDay, cellarWeekOf, cellarOf, mapJobOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
+const STOCK = require("../scene/stock_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 一項檢查的結果整理：結束碼、警告行、錯誤行（純函式，測試用）
@@ -163,6 +164,7 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   { const c = cellarOf(ledger, p.week, n); // 地下的場景審過才進帳本：要原樣放，沒寫的日子排程不自己寫
     if (c && JSON.stringify(day.cellarScene) !== JSON.stringify(c.scene)) E.push(`${f}：cellarScene 要跟帳本 extend.weeks.${p.week}.cellar.d${n}.scene 一樣（day:new 會放好，不要改字）`);
     if (c && isObj(c.task) && !asList(day.daily).some(x => x && x.kind === "fetch" && x.at === c.task.at)) E.push(`${f}：少了去地下找東西的任務（帳本 cellar.d${n}.task）`); }
+  if (/^st-/.test((day.cellarScene || {}).id || "")) E.push(...STOCK.dayErrors(Object.assign({ date: p.date }, day), STOCK.loadStock(), STOCK.loadDays()).map(x => `${f}：${x}`)); // 庫存的機關房：試走過、沒改過、沒跟最近的重複（決定 0248）
   { const t = mapJobOf(ledger, p.week, n); // 館外變了的日子：帳本寫了提示，就要有「去地圖上找哪裡變了」
     if (t && !asList(day.daily).some(x => x && x.kind === "map" && x.at === t.at && x.says === t.says)) E.push(`${f}：少了去地圖上找哪裡變了的任務，或提示被改過（帳本 main.core.events 那件的 task；day:new 會放好）`); }
   if (!g.clue) E.push(`${f}：今天沒有任何 clue（每天至少壹條，放在書、房間或今日特展）`);
