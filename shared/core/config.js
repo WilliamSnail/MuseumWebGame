@@ -627,7 +627,14 @@ export const NUM = {
     //   byMk.{tw,us}：interestPct 做多借的錢每天的利息 %、borrowPct 放空的借券費 %、taxPct 平倉時課的當沖證交稅 %（台股 0.15，進政府帳；美股 0）
     // copy 跟單（決定 0169、docs/規劃/經濟/跟單規劃.md）：feePct 帶單抽成 %（跟單帳戶創新高之後多賺的部分）、maxFollow 一個人最多跟幾位、leadMin 帶單帳戶至少放多少才能打開、followMin 跟單最少撥多少、
     //   ageDays 帳號要開幾天、minTrade 調整的最小金額（跟照金額買的最少金額一樣）、driftPct 比例差不到幾 % 不調、stopPct 預設停損 %、histDays 帶單帳戶留幾天的市值（算近 30 天報酬、最大回檔）、syncMin 沒有新買賣時幾分鐘檢查一次停損
-    copy: { sayMax: 40, fund: { waitPct: 10, minFeePct: 0.1, gatePct: 25, ownMinPct: 5, navCap: 1000000000, migrate: true, lv: { on: true, max: 3, longPct: 100, minMargin: 10000, maxPos: 4 } }, on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
+    copy: {
+      // 有名字的旅客用存款買基金（決定 0250，shared/casino/npc_fund.js）。floor、dayCap、dayPct 跟買股票一樣；buy／take／cut／idle 照四種打法
+      //   maxFunds 一位最多持有幾檔；readyDays 館友基金淨值線滿幾天才挑；offDays 經理人關掉後至少幾天不能再收
+      //   inDay 一檔館友基金一天合計申購上限；outPct 旅客一天最多拿走淨值的 %（旅客在一檔裡占多少不設上限，翊文 12-25）
+      //   績效費不設上限（翊文 12-25）；
+      //   from 旅客從哪一天（遊戲日，清晨 5 點換日）起才申購。要延後開始或停下來：改成 "9999-01-01"，已經買的照樣贖得回；不要用 on: false（那樣連贖回都停）memberWaitMs 館友排著贖回的這段時間內旅客先不拿
+      npcFund: { on: true, from: "2026-12-28", floor: 150000, dayCap: 200000, dayPct: 0.05, buy: { careful: 0.1, basic: 0.15, bold: 0.2, wild: 0.25 }, take: { careful: 0.05, basic: 0.08, bold: 0.12, wild: 0.15 }, cut: { careful: -0.08, basic: -0.12, bold: -0.18, wild: -0.25 }, idle: 0.01, maxFunds: 2, flat: 0.015, navDays: 7, readyDays: 14, offDays: 7, inDay: 500000, outPct: 10, memberWaitMs: 900000 },
+      sayMax: 40, fund: { waitPct: 10, minFeePct: 0.1, gatePct: 25, ownMinPct: 5, navCap: 1000000000, migrate: true, lv: { on: true, max: 3, longPct: 100, minMargin: 10000, maxPos: 4 } }, on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
     // mf 館方基金（12-10 翊文：基金頁照參考圖加四檔館方基金）：淨值照持股的價算（等權重、買進持有、不算匯率），市場開著才成交。inPct 申購費 %（進博物館資金）、outPct 贖回費 %、minAmt 最少申購、cap 壹個人壹檔最多持有（市值）、payDays 贖回幾個遊戲日後入帳
     mf: { on: true, inPct: 0.2, outPct: 0, minAmt: 10000, cap: 500000000, payDays: 1, funds: [{ id: "growth", mk: "us", ids: ["silverapple", "squarewin", "searchshop", "facehall", "boxyard"] }, { id: "leisure", mk: "us", ids: ["popcornhall", "oldgamestore", "treadclub", "bigshipport", "betkingdom"] }, { id: "tech", mk: "us", ids: ["greeneye", "redclaw", "flashcar"] }, { id: "defense", mk: "tw", ids: ["plugstation", "voltgrid", "pillpot", "needlelab", "towerbeam"] }] },
     // fx 外匯（決定 0171、docs/規劃/經濟/外匯規劃.md）：只開槓桿。levels 信用等級對應最多幾倍（翊文 12-04：0 級 20、3 級 50；翊文 12-11 最高 150，4 級以上往上解鎖，決定 0196）；超過 50 倍只能當天平倉（留倉最多 holdLev）；
@@ -764,7 +771,7 @@ export const NUM = {
     ticket: { perDay: 20, ownerPct: 30, firstPct: 50 },
     tax: { bizPct: 5, entPct: 5 }, // 營業稅（NPC、散客在店裡的花費；牌桌不課）、娛樂稅（NPC、散客的門票）：內含，進政府帳（決定 0111）
     // 邀請在場的 NPC 壹起去賭場（11-14，決定 0080，shared/casino/npc.js、casino_table.js；翊文：「賭場邀請 NPC 一起來」「也可以參與多人賭桌」）：
-    //   perNpcDay 壹位 NPC 壹天最多答應幾次（anyTimes 裡的不限，翊文 12-25；輸贏上限照舊）；tableMax 壹桌最多幾位 NPC；perHost 壹位館友同時最多帶幾位（翊文 11-17：「讓邀請去賭場的旅客不只能帶一個人」「最多 3 位」，壹桌 4 個座位剛好坐滿）；stay 壹次待幾分鐘；coolMs 被拒之後同壹位館友 30 分鐘才能再邀；baseP／likeP 答應的機率 %（愛玩牌桌 likes bj 再加 likeP）；
+    //   perNpcDay 壹位 NPC 壹天最多答應幾次（sure 那三位不限，翊文 12-25；輸贏上限照舊）；tableMax 壹桌最多幾位 NPC；perHost 壹位館友同時最多帶幾位（翊文 11-17：「讓邀請去賭場的旅客不只能帶一個人」「最多 3 位」，壹桌 4 個座位剛好坐滿）；stay 壹次待幾分鐘；coolMs 被拒之後同壹位館友 30 分鐘才能再邀；baseP／likeP 答應的機率 %（愛玩牌桌 likes bj 再加 likeP）；
     //   lossPct／winPct 壹位 NPC 壹天最多輸／贏他 perDay 的幾 %（到了就說離開台詞走人）；dayCap 全館 NPC 壹天在賭場淨輸或淨贏的上限（任壹邊到了，今天不再答應、在桌上的也走）；
     //   bet 每種打法壹注占 perDay 的 %（careful 保守、basic 標準、bold 大膽、wild 亂來），betMax 壹注上限；say 壹局最多說幾句（cap）、說兩句的機率（pTwo）、說自己輸贏的機率（pSelf）、替別人喝采的機率（pCheer）
     // 新牌桌遊戲（決定 0150，翊文 11-21：「照建議做」）：佩佩轉盤、差壹畫，都是對莊家，錢走莊家（來源跟 21 點壹樣記 bj＝牌桌）。
@@ -779,8 +786,9 @@ export const NUM = {
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
-    //   sure：這幾位邀到賭場固定答應 surePct%（翊文 12-25；不看個性、好感度、今天剩下的額度；次數和輸贏上限照舊）
-    npcCas: { on: true, sure: ["v-bin", "v-wei", "v-jie"], surePct: 95, perNpcDay: 3, anyTimes: ["v-bin", "v-wei", "v-jie"], tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, lossSavePct: 2, lossWeekPct: 20, lossFloor: 3000, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, holdFloor: 30000 /* 別桌佔再多，每壹桌開手都還有這麼多 */, holdMs: 300000 /* 佔住的到那手時限後再這麼久就不算 */, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 70 },  cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200,
+    //   sure：這幾位邀到賭場固定答應 surePct%（翊文 12-25；不看個性、好感度、今天剩下的額度；次數不限、輸贏上限照舊；地下也不限次數）。
+    //   stayUntil：sure 那幾位答應牌桌後，帶他的館友還在就待到這個時間；leaseMs：桌子多久沒人碰，就不再算他在那桌（別人可以邀）
+    npcCas: { on: true, sure: ["v-bin", "v-wei", "v-jie"], surePct: 95, perNpcDay: 3, stayUntil: "23:50", leaseMs: 1800000, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, lossSavePct: 2, lossWeekPct: 20, lossFloor: 3000, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, holdFloor: 30000 /* 別桌佔再多，每壹桌開手都還有這麼多 */, holdMs: 300000 /* 佔住的到那手時限後再這麼久就不算 */, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 70 },  cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200,
       // 走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：每 checkMs 看壹次，p 是那種個性的人過來的機會（%，再加交情）；開桌 firstMs 以後才有人來；問過隔 gapMs；
       //   showMs 等館友按多久、byeMs 「先不要」以後他說話多久；同壹位在同壹桌隔 againMs 才再來
       ask: { on: true, checkMs: 60000, firstMs: 45000, p: { careful: 6, basic: 20, bold: 40, wild: 40 }, gapMs: [240000, 480000], showMs: 30000, byeMs: 8000, againMs: 1800000 } },

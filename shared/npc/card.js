@@ -6,6 +6,7 @@
 //  不碰存檔、不碰錢，只讀。
 // ================================================================
 import { casNpcHoldCard, casNpcHoldDid } from "../stock/npc_hold.js";
+import { casNpcFundCard, casNpcFundDid } from "../casino/npc_fund.js";
 import { NUM } from "../core/config.js";
 import { HALL_THEME_TEXT } from "../core/content.js";
 import { npcArcIndex, npcArcNow, npcLikesNow } from "./core.js";
@@ -60,7 +61,7 @@ export function npcCardView(id, live) {
     if (cas && cas.hands > 0) did.push(cas.net > 0 ? NPC_CARD_DID.won : cas.net < 0 ? NPC_CARD_DID.lost : NPC_CARD_DID.even);
     if (art && typeof art.buy === "string") did.push(art.buy ? `今天買了《${art.buy}》` : NPC_CARD_DID.buy);
     if (art && typeof art.sell === "string") did.push(art.sell ? `今天賣掉了《${art.sell}》` : NPC_CARD_DID.sell);
-    did.push(...casNpcHoldDid(house, n.id, L.day));
+    did.push(...casNpcHoldDid(house, n.id, L.day), ...casNpcFundDid(house, n.id, L.day));
     money = { did, tier: n.budget.tier || "none", tierLabel: NPC_CARD_TIER[n.budget.tier] || NPC_CARD_TIER.none, perDay: cap, spentToday: Math.min(spent, cap), left: Math.max(0, cap - spent), wallet, pay };
   }
   const k = npcArcIndex(n, L.day, L.counters), arcAll = (Array.isArray(n.arc) ? n.arc.filter(a => a && typeof a === "object") : []).slice().sort((a, b) => (+a.step || 0) - (+b.step || 0));
@@ -68,7 +69,7 @@ export function npcCardView(id, live) {
   return {
     id: n.id, name: n.name, kind: n.kind, kindLabel: n.kind === "client" ? "委託人" : "旅客", note: n.note || "", story: n.story || "",
     job: n.job && n.job.title ? { title: n.job.title } : null, likes: npcCardLikes(npcLikesNow(n, L.day, L.counters)),
-    san: sanOut, money, stocks: casNpcHoldCard(house, n.id), where, today, arc: a ? { step: a.step, text: a.text, news: a.news } : null,
+    san: sanOut, money, stocks: casNpcHoldCard(house, n.id), funds: casNpcFundCard(house, n.id), where, today, arc: a ? { step: a.step, text: a.text, news: a.news } : null,
     arcDone: arcAll.slice(0, Math.max(0, k)).map(x => ({ step: x.step, text: x.text || "" })), mood: sanOut ? sanOut.hint : "",
   };
 }

@@ -175,7 +175,9 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
           Object.keys(c.lines).forEach(k => { if (!CATS.includes(k) && !MORE.includes(k)) E(cw + ".lines", `不認得「${k}」（只能 ${CATS.concat(MORE).join("、")}）`); });
           CATS.concat(MORE.filter(k => c.lines[k] !== undefined)).forEach(k => {
             const a = c.lines[k];
-            if (!Array.isArray(a) || a.length < 2 || a.length > 4) { E(`${cw}.lines.${k}`, "要是 2～4 句的陣列"); return; }
+            // 三位常客最常說的贏、輸、喝采寫到六句（翊文 12-25：「對話沒有很多」）
+            const most = ["v-jie", "v-wei", "v-bin"].includes(n.id) && ["win", "lose", "cheer"].includes(k) ? 6 : 4;
+            if (!Array.isArray(a) || a.length < 2 || a.length > most) { E(`${cw}.lines.${k}`, `要是 2～${most} 句的陣列`); return; }
             a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${cw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); else if (MORE.includes(k)) { said(`${cw}.lines.${k}[${i}]`, s); if (k === "call" && /跟|過牌/.test(s)) E(`${cw}.lines.call[${i}]`, "跟牌、過牌都會說這句，不能寫「跟」「過牌」"); if (/^ask/.test(k) && [...s].length > 10) E(`${cw}.lines.${k}[${i}]`, "最多 10 個字：手機的小卡壹行只放得下這麼多，多壹行會蓋到公共牌"); } });
           });
         }

@@ -76,7 +76,7 @@ export function npcCoopInvitable(house, day, nowMs, secret, list, counters, uid)
   for (const v of npcVisitsToday(day, secret, list, counters)) {
     if (v.start > m || m >= v.end || seen.has(v.id) || away.has(v.id) || casAway.has(v.id)) continue;
     const n = list.find(x => x && x.id === v.id);
-    if (!n || !npcCoopOk(n, day) || cpBy(c, n.id).n >= C.perDay) continue;
+    if (!n || !npcCoopOk(n, day) || (!NUM.casino.npcCas.sure.includes(n.id) && cpBy(c, n.id).n >= C.perDay)) continue;
     const san = nwSan(house, n.id);
     if (san < C.minSan) continue;
     seen.add(v.id);
