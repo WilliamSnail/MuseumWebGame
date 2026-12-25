@@ -143,7 +143,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
         if (s.perWeek !== undefined && !(Number.isFinite(s.perWeek) && s.perWeek > 0 && s.perWeek <= 7)) E(sw, "perWeek 要是 0～7（一週大約來幾次）");
         if (s.night !== undefined && typeof s.night !== "boolean") E(sw, "night 要是 true 或 false");
         if (s.night === true && n.casino && n.casino.table === false) E(sw, "不上牌桌的人不能排晚上的賭場");
-        const hours = f => Array.isArray(f) && f.length === 2 && f.every(Number.isInteger) && f[0] >= 5 && f[1] <= 29 && f[0] <= f[1]; // 鐘點；凌晨寫 24～29
+        const hours = f => Array.isArray(f) && f.length === 2 && f.every(h => Number.isInteger(h * 2)) && f[0] >= 5 && f[1] <= 29 && f[0] <= f[1]; // 鐘點，可以寫半點（19.5）；凌晨寫 24～29
         if (s.from !== undefined && !hours(s.from)) E(sw, "from 要是 [幾點, 幾點]（5～29）");
         if (s.early !== undefined && !(isObj(s.early) && Number.isInteger(s.early.oneIn) && s.early.oneIn >= 2 && hours(s.early.from))) E(sw, "early 要是 { oneIn: 2 以上, from: [幾點, 幾點] }");
         if (s.until !== undefined && !(s.daily === true && typeof s.until === "string" && /^(0[5-9]|1\d|2[0-8]):[0-5]\d$/.test(s.until))) E(sw, "until 是最早幾點離開，寫 \"23:50\" 這樣（05:00～28:59），只有 daily 的常客可以寫");

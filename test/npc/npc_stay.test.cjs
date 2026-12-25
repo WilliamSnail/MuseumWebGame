@@ -64,5 +64,8 @@ T("三位常客（stay.until）：到了以後一路都在館裡，待到晚上 
     for (const id of ["v-wei", "v-bin", "v-jie"]) { const v = a.filter(x => x.id === id); assert.ok(v[v.length - 1].end >= end, id + " " + d); for (let k = 1; k < v.length; k++) assert.strictEqual(v[k - 1].end, v[k].start, id + " 中間離開了"); }
   }
 });
+T("三位常客：晚上 8 點到 11:50 三位每天都在館裡（翊文 12-25）", G => {
+  for (let i = 0; i < 300; i++) for (const id of ["v-wei", "v-bin", "v-jie"]) { const d = add("2026-12-25", i), v = G.npcVisitsToday(d, "祕密", NPCS, null).filter(x => x.id === id); assert.ok(v[0].start <= (20 - 5) * 60 && v[v.length - 1].end >= (23 - 5) * 60 + 50, id + " " + d + " " + v[0].start); }
+});
 console.log(`npc_stay.test：${pass} 過，${fail} 沒過`);
 if (fail) process.exit(1);
