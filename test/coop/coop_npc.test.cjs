@@ -96,6 +96,11 @@ T("三位常客邀去地下大多會答應（翊文 12-25）：跟牌桌同一�
   for (const id of ["v-jie", "v-wei", "v-bin"]) { const n = G.NPC_ROSTER.find(x => x.id === id); assert.strictEqual(G.npcCoopChance(n, false), S.surePct, id); assert.strictEqual(G.npcCoopChance(n, true, -50), S.surePct, id); }
   const o = G.NPC_ROSTER.find(x => x.id === "v-ke"); assert.strictEqual(G.npcCoopChance(o, false), Math.max(5, Math.min(95, Math.round(C.baseP + (o.route.cellar || 0) * C.routeP))));
 });
+T("三位常客邀下地下被拒絕也能馬上再邀：不記冷卻，以前記著的也不算；別的旅客照舊要等", G => {
+  const house = mkHouse(G), t = 1e12;
+  G.npcCoopCool(house, D, "u1", "v-jie", t); assert.strictEqual(G.npcCoopCoolLeft(house, D, "u1", "v-jie", t + 1), 0); house.npcCoop.cool["u1|v-wei"] = t + 9e9; assert.strictEqual(G.npcCoopCoolLeft(house, D, "u1", "v-wei", t), 0);
+  G.npcCoopCool(house, D, "u1", "v-ke", t); assert.strictEqual(G.npcCoopCoolLeft(house, D, "u1", "v-ke", t), G.NUM.casino.coopNpc.coolMs);
+});
 T("審查 2：出發時確認他還留給這一隊——被別隊請走就不行；沒人留（被清掉）就重新留給這一隊", G => {
   const house = mkHouse(G), n = G.NPC_ROSTER.find(x => x.id === "v-ke"), t = 1e12, C = G.NUM.casino.coopNpc;
   G.npcCoopAccept(house, D, n, "pA", "u1", t);
