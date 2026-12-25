@@ -4,7 +4,7 @@
    要寫死數字，不能寫 calc()：程式讀到的是算式的字，會當成 0，畫就撐到標題上面。 */
 :is(.gw-show, .gw-day) { --line: 20px; --cap: 104px; --least: 196px; } /* 銅牌露出 28＋4＋小字 20＋4＋吊牌 48 */
 .gp-cap { position: relative; z-index: 2; box-sizing: border-box; display: grid; justify-items: center; gap: 4px; width: 100%; max-width: 280px; margin-top: -24px; color: var(--paper); text-align: center; }
-.gp-name { box-sizing: border-box; display: grid; align-content: center; justify-items: center; min-width: 176px; max-width: 100%; height: 52px; padding: 0 22px; border: 1px solid transparent; border-image: url(/cellar_fight/ui-plate.webp) 26 34 fill / 14px 20px; color: #2A1608; filter: drop-shadow(0 4px 5px #000b); }
+.gp-name { box-sizing: border-box; display: grid; align-content: center; justify-items: center; min-width: 176px; max-width: 100%; height: 52px; padding: 0 24px; border: 1px solid transparent; border-image: url(/cellar_fight/ui-plate.webp) 26 34 fill / 14px 20px; color: #2A1608; filter: drop-shadow(0 4px 5px #000b); }
 .gal .gp-name .ex-title { font: 700 var(--type-head)/1.2 var(--serif2); letter-spacing: .04em; color: inherit; text-shadow: 0 1px 0 #f7e2a0aa; }
 .gp-tier { font-style: normal; font-size: var(--type-tiny); line-height: 1.2; font-weight: 700; letter-spacing: .3em; text-indent: .3em; color: #6B1827; } .gp-tier:empty { display: none; }
 .gp-line { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 12px; height: var(--line); font-size: var(--type-small); line-height: 1.25; }
@@ -30,7 +30,7 @@
 .gal small.gp-sold { flex: 1; font-size: var(--type-small); line-height: 1.25; color: #3A2410; text-align: left; } .gp-sold::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #E8606E, #A01F30 70%); }
 /* 吊牌窄（手機、牌子放旁邊）：價錢在上、鈕在下 */
 @container (max-width: 190px) {
-  .gal .gp-b { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: stretch; justify-content: stretch; gap: 2px; padding: 0 4px 0 19px; }
+  .gal .gp-b { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: stretch; justify-content: stretch; gap: 2px; padding: 0 4px 0 16px; }
   .gp-b::before, .gp-b::after { clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 66%, 0 34%); } .gp-b::after { background: radial-gradient(circle at 8px 50%, #2A170B 3px, #B98A3A 3.5px 5px, #0000 5.5px), linear-gradient(#FBF0D2, #DCC391); }
   .gp-str { left: 8px; height: 26px; width: 2px; }
   .gp-m { justify-content: center; gap: 4px; line-height: 1.1; font-size: var(--type-small); } .gal .gp-m b { font-size: var(--type-body); } .gp-m > i { width: 16px; height: 16px; }
@@ -39,7 +39,7 @@
 @media (max-width: 899px) {
   :is(.gw-show, .gw-day) { --line: 18px; --cap: 110px; --least: 94px; } /* 38＋2＋18＋4＋48 */
   :is(.gw-show, .gw-day):has(.ex-san) { --line: 32px; --cap: 124px; } /* 有會怕的畫：理智、靈感排兩行，整排壹起留高 */
-  .gp-cap { margin-top: -14px; gap: 2px; } .gp-name { width: 100%; min-width: 0; padding: 0 5px; border-image-width: 9px 12px; }
+  .gp-cap { margin-top: -14px; gap: 2px; } .gp-name { width: 100%; min-width: 0; padding: 0 4px; border-image-width: 9px 12px; }
   .gal .gp-name .ex-title { font-size: var(--type-small); line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; } .gp-line { font-size: var(--type-tiny); gap: 0 8px; }
 }
 @media (min-width: 900px) and (max-width: 1250px) { /* 窄的電腦：三塊牌子要排得下，不然畫會縮到最小 */
