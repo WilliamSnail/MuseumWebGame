@@ -9,15 +9,25 @@ const { load } = require("../load_shared.cjs");
   const list = [{ nick: "小", w: holder(1000) }, { nick: "大", w: holder(3000, lv) }, { nick: "排隊中", w: holder(0) }];
   const r = JSON.parse(JSON.stringify(casFundHolders(lead(), "boss", list, { stock: {} }))); // vm 裡的陣列原型不同，轉一手再比
   assert.deepStrictEqual(r.rows.map(x => x.nick), ["大", "小"], "照值多少排；只有排隊單的不列");
-  assert.deepStrictEqual(r.rows[0].lv, [{ side: "long", lev: 2 }], "只看成交了的做高放空");
+  assert.strictEqual(r.lv.length, 1, "只看成交了的做高放空，排隊的不算"); assert.strictEqual(r.lv[0].side + r.lv[0].lev + r.lv[0].nick, "long2大"); assert.ok(r.lv[0].value >= 0);
   assert.strictEqual(r.rows.reduce((a, x) => a + x.value, 0) + r.other + r.own, r.total, "合計等於基金的值");
   assert.ok(r.total > 0 && Math.abs(r.rows[0].share - 0.3) < 1e-9);
-  for (const x of r.rows) assert.deepStrictEqual(Object.keys(x).sort(), ["kind", "lv", "nick", "share", "since", "value"], "不帶 uid、錢包其他東西");
+  for (const x of r.rows) assert.deepStrictEqual(Object.keys(x).sort(), ["kind", "nick", "share", "since", "value"], "不帶 uid、錢包其他東西");
   const miss = casFundHolders(lead(), "boss", list.slice(0, 1), { stock: {} });
   assert.ok(miss.other > 0, "名單找不到的單位另外一行，不算成經理人的");
   assert.strictEqual(casFundHolders({}, "boss", list, {}).rows.length, 0, "沒開基金帳戶");
-  // 伺服器只認登入的 uid
-  const src = fs.readFileSync(path.join(__dirname, "../../functions/casino/copy.js"), "utf8"), line = src.split("\n").find(l => l.includes('op === "holders"'));
-  assert.ok(line && line.includes("fundBuyers(me.uid)") && !/d\.uid|d\[/.test(line), "名單只能照登入者的 uid 給");
+  const only = casFundHolders(lead(), "boss", [{ nick: "只做高", w: { cp: { u: {}, lv: lv.lv } } }], { stock: {} }); assert.strictEqual(only.rows.length, 0, "只做高放空的不在持有人裡"); assert.strictEqual(only.lv.length, 1);
+  // 伺服器那支（functions/casino/copy.js）真的呼叫壹次：換上假的資料庫。帶別人的 uid 進去，拿到的還是自己的
+  const src = fs.readFileSync(path.join(__dirname, "../../functions/casino/copy.js"), "utf8").replace(/^import .*$/gm, "").replace(/^export /gm, "");
+  const links = { fan: { nick: "我的客人", fl: ["me"] }, spy: { nick: "別人的客人", fl: ["other"] } };
+  const holderOf = boss => ({ cp: { u: { [boss]: { units: 1000, put: 1, hwm: 1, since: "2026-12-01", q: [] } } } });
+  const wallets = { "casinoWallets/fan": holderOf("me"), "casinoWallets/spy": holderOf("other") };
+  const db = { collection: () => ({ where: (k, op, v) => ({ get: async () => ({ docs: Object.entries(links).filter(([, x]) => x[k].includes(v)).map(([id, x]) => ({ id, data: () => x })) }) }) }), doc: p => ({ get: async () => (wallets[p] ? { exists: true, data: () => ({ data: JSON.stringify(wallets[p]) }) } : { exists: false }) }) };
+  const env = { onCall: fn => fn, onSchedule: () => null, getFirestore: () => db, FieldValue: {}, OUT_STOCKS: [], NUM: { casino: { copy: { on: true } } }, CAS_COPY: {}, FUND_OPS: [], taipeiDay: () => "2026-12-25", now: () => 0, casWalletFix: w => w,
+    needMember: async req => ({ uid: req.auth.uid, nick: "經理" }), casFundHolders: G.casFundHolders, fundView: () => ({}), casMfView: () => null, casCopyFix: G.casCopyFix, shape: (ctx, x) => x, casCopyTouch: () => {}, casStockViewAll: () => ({}), levStock: () => ({}), casFxView: () => null,
+    playCore: async (me, a1, o, fn) => fn({ w: lead(), house: { stock: {} }, uid: me.uid }) };
+  const casinoCopy = new Function(...Object.keys(env), src + "\nreturn casinoCopy;")(...Object.values(env));
+  const got = await casinoCopy({ auth: { uid: "me" }, data: { op: "holders", uid: "other", lead: "other", me: "other" } });
+  assert.deepStrictEqual(got.holders.rows.map(x => x.nick).join(), "我的客人", "帶別人的 uid 進去，拿到的還是自己的名單");
   console.log("基金持有人名單的測試都過了");
 })().catch(e => { console.error(e); process.exit(1); });
