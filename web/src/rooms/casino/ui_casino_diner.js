@@ -52,6 +52,7 @@ function stage(S, w) {
     h("div", { class: "dn-awning" }), h("div", { class: "dn-lights" }), h("div", { class: "dn-counter" }),
     h("div", { class: "dn-tray" }, h("img", { src: "/diner/prop-tray.webp", alt: "" }), it ? h("img", { class: "dn-food" + (got.fresh ? " dn-in" : ""), src: `/diner/m-${it.id}.webp`, alt: "" }) : null),
     h("img", { class: "dn-reader", src: "/diner/m-reader.webp", alt: "" }));
+  host.board = !phone(); // 立體的那層照這個排：有黑板就把托盤和刷卡機放右邊
   const say = h("div", { class: "dn-got", role: "status" }, it ? [h("b", null, it.line || it.name), got.words.map(x => fxChip(x))] : null);
   if (got) got.fresh = false;
   const el = h("div", { class: "dn-stage", onclick: () => { if (T && T.ctl) T.ctl.skip(); } }, host, phone() ? null : h("div", { class: "dn-board" }, h("div", null, words(S, w, true))), say);
