@@ -68,7 +68,7 @@ function wall(o) {
 }
 
 // 有新消息：右上角掛金色的「新」，點開看過就拿掉（這個館不用紅點，見 ui_core.js 的 freshTag）
-function newsMark(el, on) { if (!on) return el; const t = freshTag("corner"); t.title = "有新消息"; el.classList.add("has-fresh"); el.append(t); el.setAttribute("aria-label", `${el.getAttribute("aria-label") || el.textContent.replace(/新$/, "")}（有新消息）`); return el; }
+function newsMark(el, on, why = "有新消息") { if (!on) return el; const t = freshTag("corner"); t.title = why; el.classList.add("has-fresh"); el.append(t); el.setAttribute("aria-label", `${el.getAttribute("aria-label") || el.textContent.replace(/新$/, "")}（${why}）`); return el; }
 
 // ---------- 看板 ----------
 const pics = ids => ids.slice(0, 4).map(id => ART_HOOKS.art(id)).filter(Boolean);
@@ -93,7 +93,7 @@ function board(cur, W, S, show) {
   }))));
   const list = EXHIBITS.map(e => exhibitById(e.id)), open = list.filter(ex => exhibitOpen(P, ex)), more = isFree(P) ? 0 : open.reduce((a, ex) => a + (P.seen[ex.id] ? galleryInsp(ex).review * reviewsLeft(P, ex) : galleryInsp(ex).first), 0);
   const hol = ADDONS.galleryHoliday ? ADDONS.galleryHoliday() : null;
-  const rest = [hol ? card("hol", "節日特展", hol.name, "只有今天", "/lobby/nav-today.webp") : null,
+  const rest = [hol ? newsMark(card("hol", "節日特展", hol.name, "只有今天", "/lobby/nav-today.webp"), hol.list.some(ex => !P.seen[ex.id]), "還沒看過") : null, // 有壹幅沒看過就掛「新」（12-25 翊文）
     card("main", "常設展", `${list.length} 件`, isFree(P) ? "" : more ? `還有 ${more} 靈感` : "靈感拿完了", "/lobby/room-gallery.webp", open.slice(0, 4).map(ex => ART.exhibit(ex.art))),
     collectOn() ? live(() => { const A = artBrief(); return newsMark(card("collect", "我的收藏", A.mine, A.mineNow, "/lobby/nav-gallery.webp", pics(A.mineIds)), myArt().news); }) : null,
     auctionOn() ? live(() => { const A = artBrief(); return card("auction", "拍賣", A.auc, A.aucLeft, "/ui_skin/ui2-rosette.webp", pics(A.aucIds)); }) : null,
