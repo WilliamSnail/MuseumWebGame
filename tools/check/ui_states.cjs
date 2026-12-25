@@ -147,6 +147,10 @@ const STATES = [
   { id: "lobby", as: "lobby+更多", js: run(`if (!has(".st-toggle")) return; await tap(".st-toggle", "更多");`, ok(`has("#status.open")`, "狀態列展開"), `document.querySelector("#status").setAttribute("data-only", "1");`) },
   { id: "lobby", as: "lobby+公佈欄", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, ok(`has(".nb-board .nb-slip")`, "公告的清單")) },
   { id: "lobby", as: "lobby+公佈欄內文", js: run(`(await import("/src/core/ui_core.js")).PANELS.board();`, `await tap(".nb-board .nb-slip", "壹則公告");`, ok(`has(".nb-board .nb-read:not(.empty)")`, "公告的內文")) },
+  // 旅客的頭像（12-25）：旅客卡、展廳留言（看全部）、圖書館的留言簿。沒登入就用示範資料
+  { id: "lobby", as: "lobby+旅客卡", js: run(`(await import("/src/panels/ui_npc_card.js")).openNpcCard("c-tourist", "迷路的觀光客");`, ok(`has(".npk-head .npc-face svg")`, "旅客卡的頭像")) },
+  { id: "lobby", as: "lobby+展廳的評價", js: run(`(await import("/src/rooms/ui_hallnow.js")).openAll();`, ok(`has(".hn-layer .hn-rv .npc-face svg")`, "留言前面的頭像")) },
+  { id: "origin:guestbook", as: "origin:guestbook+留言", show: ".hn-gb .hn-list", js: run(ok(`has(".hn-gb .hn-rv .npc-face svg")`, "留言簿的頭像")) },
   ...["背包", "佩佩與書", "展廳", "賭場", "參觀者"].map(n => ({ id: "pass", as: "pass+" + n, js: run(`await byText(".nb-pass .nb-tab", /^${n}/);`, ok(`has(".nb-pass .nb-tab.on", /^${n}/)`, n + "那頁")) })),
   ...hallGrow("hall"), ...["silver", "low"].flatMap(c => hallGrow("hall:deco:" + c, "寶箱展台跟平常的展台同壹套樣式，改展廳的版面時點名量")), // 寶箱比較高，牆變矮時容易擠到
   { id: "hall", as: "hall+拿著壹件", js: run(`const c = await until(() => [...document.querySelectorAll(".xh-shelf .strip-item")].find(e => seen(e) && !e.querySelector(".used, .no")), "沒有展出的收藏"); c.click(); await Z(300);`, ok(`document.body.classList.contains("holding")`, "拿起來"), `await until(() => !document.querySelector(".fx-toast"), "提示走掉");`) },
