@@ -16,6 +16,7 @@ import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
 import { casCopyEquity, casCopyFix, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
 import { casFxaFix } from "../stock/fxa_wallet.js";
+import { casTradeMergeSys } from "../stock/trade_log.js";
 
 const fdC = () => NUM.casino.copy;
 const fdK = () => NUM.casino.copy.fund;
@@ -94,9 +95,11 @@ function fdSys(L, by, run) {
   const last = () => (Array.isArray(L.tl) ? L.tl[L.tl.length - 1] : null), a = last(), r = run(), b = last();
   if (b && b !== a) b.by = by;
   if (r && r.ok && r.queued) { const q = casFxaFix(L).q; if (q.length) q[q.length - 1].by = by; }
+  casTradeMergeSys(L);
   return r;
 }
 // 告訴經理人（不寫是誰）。同壹分鐘的好幾筆併成壹則，通知只留 8 則，不要把別的擠掉
+export const casFundLeadTell = (lw, L, day, t, add) => fdLeadTell(lw, L, day, t, add); // 旅客那條路也用（npc_fund.js）
 function fdLeadTell(lw, L, day, t, add) {
   const S = casStockFix(lw), m = day + " " + Math.floor((+t || 0) / 60000), old = L.sn && L.sn.m === m && S.notes.includes(L.sn.line) ? L.sn : null;
   const x = { m, sub: (old ? old.sub : 0) + (add.sub || 0), bought: !!(add.bought || (old && old.bought)), kept: !!(add.kept || (old && old.kept)), red: !!(add.red || (old && old.red)) };
@@ -120,6 +123,7 @@ function fdInvest(L, house, net, base, day, t) {
   }
   return out;
 }
+export const casFundInvest = (L, house, net, base, day, t) => fdInvest(L, house, net, base, day, t); // 旅客申購也用（npc_fund.js）
 // 贖回要的現金不夠：照比例賣現股（排著換回籌碼的美股先扣掉）
 function fdRaise(L, house, need, day, t) {
   need -= cyIncoming(L, house);
@@ -135,6 +139,8 @@ function fdRaise(L, house, need, day, t) {
   }
   return sold;
 }
+
+export const casFundRaise = (L, house, need, day, t) => fdRaise(L, house, need, day, t);
 
 // 排隊的單在等什麼（畫面用）：open 開盤、data 除權息資料、soon 快成交了。兩個都在等先說開盤
 export const casFundPendWhy = p => (p.wait && p.wait.length ? "open" : p.ex ? "data" : "soon");
@@ -267,6 +273,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     U.hwm = Math.max(0, value - fee); U.wk = wk;
   }
   U.nav = casCopyNav(L, house);
+  if (U.q.some(o => o.k === "red")) L.mqT = +t || 0;
   if (!(U.units > 0) && !U.q.length) delete hw.cp.u[lUid];
   out.pend = casFundWaiting(hw) && !!hw.cp.u[lUid] && hw.cp.u[lUid].q.length > 0;
   return out;
@@ -328,7 +335,7 @@ export function casFundView(w, house, navOf) {
   let lead = null;
   if (L) {
     const nav = casCopyNav(L, house), eq = casCopyEquity(L, house), own = Math.max(0, L.units - L.ext);
-    lead = { name: null, nav: Math.round(nav * 1e6) / 1e4, units: fdR6(L.units), own: fdR6(own), ownValue: Math.floor(own * nav), ext: fdR6(L.ext), minOwn: L.ext > 0 ? Math.max(fdC().leadMin, Math.ceil(eq * fdK().ownMinPct / 100)) : 0, risk: casCopyRisk(L), equity: eq };
+    lead = { name: null, nav: Math.round(nav * 1e6) / 1e4, units: fdR6(L.units), own: fdR6(own), ownValue: Math.floor(own * nav), ext: fdR6(L.ext), npcOk: !L.noNpc, npcN: Object.keys(L.npc || {}).length, minOwn: L.ext > 0 ? Math.max(fdC().leadMin, Math.ceil(eq * fdK().ownMinPct / 100)) : 0, risk: casCopyRisk(L), equity: eq };
   }
   return { holds, fund: casFundCfg(), fundLead: lead };
 }
