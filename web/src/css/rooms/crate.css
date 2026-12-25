@@ -292,8 +292,12 @@ body[data-screen="crate"] { overflow: hidden; }
 /* 打贏以後燈下聊一段：蓋在結算卡上，聊完或跳過就收起來 */
 .crate-talkbox { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: #0008; cursor: pointer; }
 .crate-talkbox > div { width: 100%; max-width: 440px; max-height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 4px; background: var(--parch); color: var(--dark-ink); }
-.crate-talkbox-h { margin: 0; text-align: center; font-weight: 700; }
+.crate-talkbox-h { margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; }
+.crate-talkbox-h img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 0 6px #ffd257); }
 .crate-talkbox-l { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
-.crate-talkbox-l p { margin: 0 0 6px; }
+.crate-talkbox-l p { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.crate-talkbox-f { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; border: 2px solid var(--who, var(--gold)); background: var(--parch-ink); color: var(--parch); display: flex; align-items: center; justify-content: center; }
+.crate-talkbox-f > span, .crate-talkbox-f svg { display: block; width: 100%; height: 100%; }
+.crate-talkbox-f.none { border-color: transparent; background: none; }
 .crate-talkbox-l b { margin-right: 8px; }
 .crate-talkbox-b { min-height: 44px; border: solid transparent; border-width: 6px 8px; border-image: var(--stone); background: none; color: inherit; font: inherit; cursor: pointer; }
