@@ -5,13 +5,26 @@ const fs = require("fs"), path = require("path");
 const { load } = require("../../../test/load_shared.cjs");
 const P = require("./scene_play.cjs");
 
+// 一場：壓到牠幾次（書架倒下去真的打到）、其中連著倒兩座以上的那幾下
+function one(G, sc, kind, stage, i) {
+  let hits = 0, chain = 0;
+  const W = Object.assign({}, G, { bdAct: (s, ...a) => {
+    const r = G.bdAct(s, ...a);
+    const tip = r.ok && (r.ev || []).find(e => e.t === "machine" && e.k === "tip");
+    if (tip) { const n = r.ev.filter(e => e.t === "hurt" && e.why === "machine" && (G.bdGet(s, e.id) || {}).side === "foe").length; hits += n; if (tip.list.length > 1) chain += n; }
+    return r;
+  } });
+  const s = P.play(W, sc, kind, stage, i, 24, []), win = s.over === "win";
+  return { win: +win, rounds: s.round, san: s.players[0].san0 - s.players[0].san, down: G.bdUs(s).filter(u => u.down).length, machine: (s.used || {}).machine || 0, hits, chain,
+    r1: +(win && s.round <= 1), r2: +(win && s.round <= 2) };
+}
 function gauge(G, sc, stage, runs) {
   const kinds = [...new Set((sc.ways || []).map(w => w.kind))];
   const days = /^r-/.test(sc.id || "") ? Array.from({ length: 10 }, (_, i) => G.scDaily(sc, G.addDays("2027-01-04", i))) : [sc];
   const each = Math.ceil(runs / days.length);
   return kinds.map(kind => {
-    const l = days.map(x => P.trial(G, x, kind, stage, each, 1)), avg = f => l.reduce((a, t) => a + f(t), 0) / l.length;
-    return { kind, win: avg(t => t.win), rounds: avg(t => t.rounds), san: avg(t => t.san), down: avg(t => t.down), machine: avg(t => (t.acts.machine || 0) / each) };
+    const l = days.flatMap(x => Array.from({ length: each }, (_, i) => one(G, x, kind, stage, i))), avg = f => l.reduce((a, t) => a + t[f], 0) / l.length;
+    return { kind, win: avg("win"), rounds: avg("rounds"), san: avg("san"), down: avg("down"), machine: avg("machine"), hits: avg("hits"), chain: avg("chain"), r1: avg("r1"), r2: avg("r2") };
   });
 }
 
@@ -30,7 +43,7 @@ if (require.main === module) {
     for (const stage of stages) {
       const t0 = Date.now(), rows = gauge(G, sc, stage, runs);
       out.push({ file: path.basename(f), stage, runs, machine: machineOf(G, sc), rows });
-      if (!a.includes("--json")) console.log(`${path.basename(f)}　${STAGE[stage] || stage}${machineOf(G, sc) ? "" : "（這張沒有機關）"}　` + rows.map(r => `${NAMES[r.kind] || r.kind} 過${pct(r.win)} ${r.rounds.toFixed(1)}回 推機關${r.machine.toFixed(2)}次 倒${r.down.toFixed(2)}`).join("｜") + `　（${((Date.now() - t0) / 1000).toFixed(0)} 秒）`);
+      if (!a.includes("--json")) console.log(`${path.basename(f)}　${STAGE[stage] || stage}${machineOf(G, sc) ? "" : "（這張沒有機關）"}　` + rows.map(r => `${NAMES[r.kind] || r.kind} 過${pct(r.win)} ${r.rounds.toFixed(1)}回 推機關${r.machine.toFixed(2)}次 壓到牠${r.hits.toFixed(2)}（連倒${r.chain.toFixed(2)}） 1回內贏${pct(r.r1)} 2回內贏${pct(r.r2)} 倒${r.down.toFixed(2)}`).join("｜") + `　（${((Date.now() - t0) / 1000).toFixed(0)} 秒）`);
     }
   }
   if (a.includes("--json")) console.log(JSON.stringify(out));
