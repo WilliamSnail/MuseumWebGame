@@ -271,7 +271,7 @@ export function casArtView(w, house, P, works, day, book = null, uid = "") {
   const mine = Object.keys(own).filter(id => arBox(own[id]) && arDay(own[id].date)).map(id => {
     const x = own[id], price = casArtPrice(x, id, day, house);
     const c = casArtCopies(house, book, id), i = c.uids.indexOf(uid), copyText = c.copies < 2 ? null : i < 0 ? arFill(CAS_ART.copiesAll, { n: c.copies }) : arFill(CAS_ART.copyNo, { no: c.unknown + i + 1, n: c.copies });
-    return { id, copyText, title: String(x.title || ""), tier: arTierOf(x.tier), tierName: tierName(x.tier), paid: arN(x.paid), price, sellPrice: casArtSellPrice(casArtSellBase(x, id, day, house)), lock: typeof x.lock === "string" && x.lock ? x.lock : null, breakEven: casArtBreakEven(x, id, day, house, arN(x.paid)), hint: casArtHoaxTomorrow(x, id, day) ? arFill(CAS_ART.hoaxHint, { title: String(x.title || id) }) : null };
+    return { id, copyText, title: String(x.title || ""), tier: arTierOf(x.tier), tierName: tierName(x.tier), paid: arN(x.paid), price, base: casArtSellBase(x, id, day, house), sellPrice: casArtSellPrice(casArtSellBase(x, id, day, house)), lock: typeof x.lock === "string" && x.lock ? x.lock : null, breakEven: casArtBreakEven(x, id, day, house, arN(x.paid)), hint: casArtHoaxTomorrow(x, id, day) ? arFill(CAS_ART.hoaxHint, { title: String(x.title || id) }) : null };
   });
   return { items, mine, left: Math.max(0, C.perDay - bought), perDay: C.perDay, holdMax: C.holdMax, sellPct: C.sellPct, chips, risk: CAS_ART.risk };
 }

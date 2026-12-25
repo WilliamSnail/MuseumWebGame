@@ -261,12 +261,14 @@ export const NUM = {
   //   玩家的畫：底價在館方現價的 floorPct～ceilPct %（出價上限也是 ceilPct，也不超過現價 ＋ premiumDay）；賣家每天靠拍賣收的溢價（成交價 － 現價）合計 ≤ premiumDay；
   //   帳號要開 minAge 天；成交抽 feePct % 進博物館資金；壹個人同時最多拍 listPerSeller 幅；壹場最多 maxBidders 人出價；recent：畫面留幾場收標的結果；unit：價格進位。
   auction: { minTier: 2, closeDays: 3, closeHour: 22, houseReservePct: 100, reopenDays: 14, floorPct: 80, ceilPct: 150, premiumDay: 2000000, minAge: 3, feePct: 5, listPerSeller: 2, maxBidders: 40,
-    // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：出價機率 npcJoinPct%（舊封閉場最多壹位）；最多出到 ＝ 參考價 ×（玩家的畫 0.80～1.00／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
+    // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：出價機率 npcJoinPct%（舊封閉場最多壹位）；最多出到 ＝ 參考價 ×（玩家的畫 npcOwnLoPct%～再加 npcOwnSpanPct%；舊封閉場的館友畫仍是 80%～100%／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
     //   不超過這位 NPC 的單筆上限（casArtNpcMax：收藏家用 NUM.art.npcCollectorMax，其他看 budget）、也不超過他壹天剩下的；缺錢、花太多的集團不喊（casArtNpcCan，跟買架上的畫同壹套）；全館壹天 NPC 買畫總額 ≤ npcDay ×（1 ＋ npcExtPct% × 景氣）；錢從已知世界池子付、付回池子（吃緊時付不出的場不出價）
     // 公開喊價（決定 0230，test/sim/casino/sim_art_cry.cjs）：下壹口至少多 stepPct%；收標前 snipeMin 分鐘內有人喊就延到喊的時間＋snipeMin 分鐘，最多比原本晚 snipeMaxMin 分鐘；histKeep：「之前誰喊過」留幾筆；soonMin：收標前幾分鐘內提醒喊過的人和賣家（每小時 05 分看壹次，所以要滿 60）；
     //   壹場最多兩位旅客（第壹位 npcJoinPct%、第二位 npcSecondPct%）；館友喊了旅客當場回喊，旅客對旅客至少隔 npcGapMin 分鐘
     stepPct: 5, snipeMin: 5, snipeMaxMin: 60, histKeep: 12, soonMin: 60, npcSecondPct: 30, npcGapMin: 60,
-    npcJoinPct: 60, npcDay: 8500000, npcExtPct: 20, npcLikePct: 5, recent: 12, unit: 1000 },
+    // 館友的畫（決定 0245）：旅客心裡的價 ＝ 現價 ×（npcOwnLoPct%～＋npcOwnSpanPct%）× 喜好，上限現價 × npcOwnCapPct%；第壹口就喊心裡的價。
+    //   上限要讓扣掉手續費不超過上架時現價（105% × 95% ＝ 99.75%）
+    npcJoinPct: 60, npcDay: 8500000, npcExtPct: 20, npcLikePct: 5, npcOwnLoPct: 95, npcOwnSpanPct: 10, npcOwnCapPct: 105, recent: 12, unit: 1000 },
   eldritchRoll: { base: 2, perMyth: 5, max: 5 }, // 不可名狀：神話到了以後，原本擲出 01～base 就是；每多 perMyth 點神話寬壹格，最寬到 max（翊文 11-13 要放寬；以前只有 01）
   blood: 5,                 // 血統：爸媽每一隻照稀有度給（稀有 5、超稀有 10、傳說 15、不可名狀 20），可以像心情一樣壓低骰子
   fusionRarityCost: [0, 1, 2, 3, 4], // 融合加價：爸媽每一隻照稀有度多收幾靈感（普通、稀有、超稀有、傳說、不可名狀；失敗作不加）
@@ -772,7 +774,7 @@ export const NUM = {
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
-    npcCas: { on: true, perNpcDay: 3, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, lossSavePct: 2, lossWeekPct: 20, lossFloor: 3000, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, holdFloor: 30000 /* 別桌佔再多，每壹桌開手都還有這麼多 */, holdMs: 300000 /* 佔住的到那手時限後再這麼久就不算 */, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200,
+    npcCas: { on: true, perNpcDay: 3, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, lossSavePct: 2, lossWeekPct: 20, lossFloor: 3000, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, holdFloor: 30000 /* 別桌佔再多，每壹桌開手都還有這麼多 */, holdMs: 300000 /* 佔住的到那手時限後再這麼久就不算 */, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 70 },  cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200,
       // 走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：每 checkMs 看壹次，p 是那種個性的人過來的機會（%，再加交情）；開桌 firstMs 以後才有人來；問過隔 gapMs；
       //   showMs 等館友按多久、byeMs 「先不要」以後他說話多久；同壹位在同壹桌隔 againMs 才再來
       ask: { on: true, checkMs: 60000, firstMs: 45000, p: { careful: 6, basic: 20, bold: 40, wild: 40 }, gapMs: [240000, 480000], showMs: 30000, byeMs: 8000, againMs: 1800000 } },

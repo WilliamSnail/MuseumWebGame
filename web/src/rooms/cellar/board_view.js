@@ -11,10 +11,11 @@
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, GreaterDepth, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PointLight, Points, PointsMaterial, Scene, SpotLight, Vector3 } from "three";
 import { makeCap } from "./board_caps.js";
 import { makeChest } from "./board_chest.js";
+import { clothMats, layCloth, makeWraps } from "./board_cloth.js";
 import { drawEdge } from "./board_edge.js";
 import { sway } from "./board_hats.js";
 import { bdBlocked, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
-import { canvasOf, clothCanvas, coverBack, dotTex, easeIn, freeAll, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
+import { canvasOf, coverBack, dotTex, easeIn, freeAll, hangCanvas, hop, linear, loadImg, makeDecals, makeFaces, planks, plane, seeded, stage, standee, texOf, tileTex } from "./gl_kit.js";
 import { machGround, machIn } from "../../../../shared/cellar/machine.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { scStray } from "../../../../shared/cellar/scene.js";
@@ -70,7 +71,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 60), world = new Group(), props = new Group(), pieces = new Map(), marks = makeDecals(W * H * 2), now = makeDecals(W * H); scene.add(world, props, marks.group, now.group); const tall = new Group(), alive = new Set(); world.add(tall); // world：跟著地圖轉的都放這裡，座標跟地圖壹樣。tall：靠在後面高牆上的擺設，轉地圖的時候跟著牆壹起變矮。alive：有人在玩的時候每格叫壹次 (秒, 0～1)
   const wx = x => x - (W - 1) / 2, wz = y => y - (H - 1) / 2, T = makeTurn(), turned = (x, h, z) => { const [a, b] = T.go(x, z); return new Vector3(a, h, b); }, topIn = (q, x, y) => bdHigh(q, x, y) * LV - (bdTile(q, x, y) === "~" ? DIP : 0), topOf = (x, y) => topIn(s, x, y), spot = (x, y, dy = 0) => turned(wx(x), topOf(x, y) + dy, wz(y));
   const EDGE = 0.36, LIP = 0.04, wallTop = y => (y === 0 ? WALL : LOW); // 最後面那排是真的牆
-  const own = k => (look.own ? loadImg(`/cellar_board/layer-${look.own}-${k}.webp`) : null), cloth = look.own === 2, [imBack, imBlock, imTop, imCloth, imHang] = await Promise.all([own("back"), own("block"), own("top"), cloth ? loadImg("/cellar_board/sheet-top.webp") : null, cloth ? loadImg("/cellar_board/sheet-hang.webp") : null]), imLitter = look.litter ? await loadImg(look.litter) : null;
+  const own = k => (look.own ? loadImg(`/cellar_board/layer-${look.own}-${k}.webp`) : null), cloth = look.own === 2, [imBack, imBlock, imTop, imHang] = await Promise.all([own("back"), own("block"), own("top"), cloth ? loadImg("/cellar_board/sheet-hang.webp") : null]), imLitter = look.litter ? await loadImg(look.litter) : null;
   const [imFloor, imWall, imLamp, imNight] = await Promise.all([own("floor") || loadImg(`/cellar_fight/${look.floor}.webp`), look.wall ? loadImg(look.wall) : null, loadImg("/cellar/lantern.webp"), loadImg("/cellar_board/prop-nightlight.webp")]), [imSide, imFrame] = await Promise.all([own("side") || loadImg("/cellar_board/crate-side.webp"), loadImg("/cellar_board/frame-wood.webp")]);
 
   // ---------- 燈 ----------
@@ -79,6 +80,9 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
 
   // ---------- 地圖 ----------
   let board = null, tallG = [], sideG = [], moreG = [], drapes = [], papers = null, wax = null; const wet = makeWater(), water = Object.assign({}, wet, { drop: (x, z, big) => wet.drop(...T.back(x, z), big) });
+  const hang = picTex(imHang, 256, 256) || texOf(hangCanvas()), wraps = makeWraps(hang);
+  // 站在一塊布裡面（旁邊還是布）的：垂邊擋不到，身邊圍一圈。暗的格子跟地上的布一樣暗
+  const wrapUp = () => wraps.userData.set(s.units.filter(u => !u.gone && bdTile(s, u.x, u.y) === "%" && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([i, j]) => bdTile(s, u.x + i, u.y + j) === "%")).map(u => ({ pos: spot(u.x, u.y), big: !!u.big, tone: bdLit(s, u.x, u.y) ? look.tone : DARK })));
   function build() {
     const G = machGround(s), topG = (x, y) => topIn(G, x, y); // 地板照書架還沒倒的樣子蓋：倒下來的書自己就有壹階高
     if (board) freeAll(board); if (wax) { wax.free(); scene.remove(wax.group); } wax = makeWax({ s: G, W, H, imFloor, n: look.n || 3, light: !!look.pale, wx, wz, topOf: topG, turn: T.go });
@@ -102,11 +106,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       if (t === "#") { const top = wallTop(y), Q = y ? F : TALL; flat(imTop ? "top" : "wall", x, y, top, imTop ? unit : third(x, y), null, look.top || 1.7, 0.5, Q); if (y) lip(x, y, top, Q); if (stands.has(tag)) flat("foot", x, y, top + 0.008, unit, null, 1, 0.33, Q); around(imBlock && y ? "block" : imBack && !imBlock ? "back" : "wall", x, y, top, null, look.pale ? 0.52 : 0.8, 0.5, y ? 2 : 0, EDGE * 0.8); const b = out(x, y + 1) ? B : topG(x, y + 1); if (out(x, y + 1) || bdTile(G, x, y + 1) !== "#") { if (imBlock && y) F.quad("block", [[wx(x) - 0.5, b, wz(y) + g], [wx(x) + 0.5, b, wz(y) + g], [wx(x) + 0.5, top, wz(y) + g], [wx(x) - 0.5, top, wz(y) + g]], [0, 0, 1], unit, null, 0.95); else if (imBack) Q.quad("back", [[wx(x) - 0.5, b, wz(y) + g], [wx(x) + 0.5, b, wz(y) + g], [wx(x) + 0.5, top, wz(y) + g], [wx(x) - 0.5, top, wz(y) + g]], [0, 0, 1], [[x / W, 0], [(x + 1) / W, 0], [(x + 1) / W, 0.8], [x / W, 0.8]], null, 0.95); else front("wall", x, y, b, top, null, 0.9, Q); if (y) rimF(x, y, top, null, EDGE, 0.5); } const r = side(x, y); if (r < top) { right(imBlock && y ? "block" : imBack && !imBlock ? "back" : "wall", x, y, r, top, null, look.pale ? 0.52 : 0.8, 0.5, Q); if (y) rimR(x, y, top, null, EDGE * 0.8, 0.5); } continue; }
       if (t === "~") { flat("water", x, y, h, [[x, -y - 1], [x + 1, -y - 1], [x + 1, -y], [x, -y]], tag, 1, 0.5); F.quad("side", [[wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h, wz(y) - 0.5], [wx(x) + 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5]], [0, 0, 1], unit, tag, 0.6); if (x && bdTile(G, x - 1, y) !== "~") F.quad("side", [[wx(x) - 0.5, h, wz(y) + 0.5], [wx(x) - 0.5, h, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) - 0.5], [wx(x) - 0.5, h + DIP, wz(y) + 0.5]], [1, 0, 0], unit, tag, 0.5); continue; }
       if (t === "=") { flat("wax", x, y, h, wax.uv(x, y), tag, look.pale ? 0.8 : 1.2, 0.5); flat("gloss", x, y, h + 0.004, wax.uv(x, y), null, 1, 0.5); } else flat("floor", x, y, h, third(x, y), tag, hi === 2 ? 1.22 : hi ? 1.1 : (x + y) % 2 ? 0.93 : 1);
-      if (t === "%") { // 白布：地上壹塊，前面再垂壹片，站進去的人只露出上半身
-        flat("cloth", x, y, h + 0.0187, unit, tag, 1, 0.47); /* 比木台（0.017）高、比地上的記號（0.0203 起）低：點和圈要畫得出來 */ const z = wz(y) + 0.4, l = wx(x) - 0.47, r = wx(x) + 0.47, top = h + 0.36;
-        F.quad("drape", [[l, h, z + 0.05], [r, h, z + 0.05], [r, top, z], [l, top, z]], [0, 0.3, 1], unit, tag, 1);
-        const zb = wz(y) - 0.4, a = l + 0.07, c = r - 0.07, n = wz(y) - 0.47, m = wz(y) + 0.47; DR[0].quad("drape", [[r, h, zb - 0.05], [l, h, zb - 0.05], [l, top, zb], [r, top, zb]], [0, 0.3, -1], unit, tag, 1); DR[1].quad("drape", [[a - 0.05, h, n], [a - 0.05, h, m], [a, top, m], [a, top, n]], [-1, 0.3, 0], unit, tag, 1); DR[2].quad("drape", [[c + 0.05, h, m], [c + 0.05, h, n], [c, top, n], [c, top, m]], [1, 0.3, 0], unit, tag, 1); // 另外三面：對著玩家的才畫
-      }
+      if (t === "%") layCloth({ F, DR, x, y, cx: wx(x), cz: wz(y), h, tag, same: (dx, dy) => !out(x + dx, y + dy) && bdTile(G, x + dx, y + dy) === "%" && topG(x + dx, y + dy) === h }); // 白布：站進去的人只露出上半身
       const b = bottom(x, y); if (b < h) front("side", x, y, b, h, tag, 0.85);
       if (hi && b < h) rimF(x, y, h, tag, 1); // 高處的亮邊
       const r = side(x, y); if (r < h) { right("side", x, y, r, h, tag, 0.7); if (hi) rimR(x, y, h, tag, 0.8); }
@@ -137,7 +137,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     [xl - rim, xr].forEach(x => { wood(wall4(x, zb, x + rim, zb, 0, 1.55), [0, 0, 1], 0.3, 1, 0.7, MORET); }); wood(wall4(xl - rim, zr, xl - rim, zb, 0, 1.55), [-1, 0, 0], 0.2, 1, 0.6, MORET); wood(wall4(xr + rim, zb, xr + rim, zr, 0, 1.55), [1, 0, 0], 0.2, 1, 0.6, MORET);
     }
     const lam = (o, k = {}) => new MeshLambertMaterial(Object.assign({ vertexColors: true, side: DoubleSide }, o, k));
-    const mats = { floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), back: lam({ map: picTex(imBack, 1400, 200) }), block: lam({ map: picTex(imBlock, 256, 108) }), top: lam({ map: picTex(imTop, 256, 256) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: wet.mat, wax: lam({ map: wax ? wax.base : null, depthWrite: false }), gloss: new MeshBasicMaterial({ map: wax ? wax.gloss : null, transparent: true, depthWrite: false, side: DoubleSide }), cloth: lam({ map: picTex(imCloth, 256, 256) || texOf(clothCanvas(false)) }), drape: lam({ map: picTex(imHang, 256, 256) || texOf(clothCanvas(true)), transparent: true, alphaTest: 0.4 }), foot: new MeshBasicMaterial({ map: footTex(), transparent: true, opacity: look.pale ? 0.45 : 0.6, depthWrite: false }), litter: lam({ map: picTex(imLitter, 512, 512), transparent: true, depthWrite: false }), trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) }; board = F.build(mats);
+    const mats = { floor: lam({ map: tileTex(imFloor) }), wall: lam({ map: tileTex(imWall) }), back: lam({ map: picTex(imBack, 1400, 200) }), block: lam({ map: picTex(imBlock, 256, 108) }), top: lam({ map: picTex(imTop, 256, 256) }), side: lam({ map: imSide ? tileTex(imSide) : planks(3, "#7d5636", "#4a2f1e") }), wood: lam({ map: imFrame ? tileTex(imFrame) : planks(8, "#8a5f3b", "#53351f") }), water: wet.mat, wax: lam({ map: wax ? wax.base : null, depthWrite: false }), gloss: new MeshBasicMaterial({ map: wax ? wax.gloss : null, transparent: true, depthWrite: false, side: DoubleSide }), foot: new MeshBasicMaterial({ map: footTex(), transparent: true, opacity: look.pale ? 0.45 : 0.6, depthWrite: false }), litter: lam({ map: picTex(imLitter, 512, 512), transparent: true, depthWrite: false }), trim: new MeshBasicMaterial({ vertexColors: true, color: "#ffe2a4", side: DoubleSide }) }; Object.assign(mats, clothMats(hang)); board = F.build(mats);
     tallG = [TALL.build(mats), MORET.build(mats)]; sideG = [SIDES.L.build(mats), SIDES.R.build(mats)]; moreG = [MORE.build(mats), tallG[1]]; drapes = DR.map(d => d.build(mats)); const all = [board, tallG[0], ...sideG, ...moreG, ...drapes], own1 = all.map(o => o.userData.tint), kids = board.children.slice(); board.add(...all.slice(1)); board.userData.tint = fn => own1.forEach(t => t(fn)); board.userData.drape = kids.find(m => m.material === mats.drape) || null;
     world.add(board); tint(); dress();
     if (wax) { scene.add(wax.group); const flat1 = board.children.concat(tallG[0].children); flat1.forEach(m => { if (m.material === mats.gloss) m.renderOrder = -1; if (m.material === mats.back && imBack) m.userData.wide = true; }); wax.reflect(flat1.filter(m => m.userData.wide), 0.5); }
@@ -214,7 +214,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
       if (!g) { g = makePiece(u); pieces.set(u.id, g); } g.position.copy(spot(u.x, u.y)); pose(g, u); if (u.side === "foe") backlight(g, u);
     }
     for (const [id, g] of pieces) if (!s.units.some(u => u.id === id)) { freeAll(g); pieces.delete(id); }
-    crowd();
+    crowd(); if (!wraps.parent) props.add(wraps); wrapUp();
     syncThings(); syncHands(); syncShade(); if (view.machine) view.machine.sync(s); thin(); if (wax) { const all = []; props.traverse(o => { if (o.isMesh && (o.geometry === plane && o.material.emissiveMap || o.userData.cap3d)) all.push(o); }); wax.reflect(all); } tint(); light(); drawMarks(); st.kick();
   }
   // 圖裡真的有畫到的地方：從底下算，最低到最高（0～1）。矮的（趴著的）只有下半張
@@ -291,7 +291,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   // ---------- 轉地圖 ----------
   let hold = 0, want = null, tween = 0; // hold：正在演（招式、進場），先記著 want，演完再轉
   function setTurn(a) {
-    T.set(a); dress(); for (const u of s.units) { const g = pieces.get(u.id); if (g) g.position.copy(spot(u.x, u.y)); }
+    T.set(a); dress(); wrapUp(); for (const u of s.units) { const g = pieces.get(u.id); if (g) g.position.copy(spot(u.x, u.y)); }
     thingAt.forEach(standThing); decor.children.forEach(standAt); lampGroup.children.forEach(lampPos); shadeAt();
     crowd(); thin(); light(); if (quarter(T.a) !== quart && marking) drawMarks(); else marks.spin(id => id.startsWith("up"), -T.a); fit(...sized); st.kick(); if (on.turn) on.turn(T.a);
   }
