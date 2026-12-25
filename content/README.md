@@ -292,6 +292,8 @@ content/
 
 ### 地下的場景（`dN.json` 的 `cellarScene`、`week.json` 的 `cellarWeek`，決定 0207）
 
+每場劇情場景會自己多放一個寶箱（決定 0253）。這場在講箱子、不想多一個，場景寫 `"chest": false`。機關房本來就不放。
+
 新的地下 12-22 打開了；每天的房間照舊寫 `adds`。劇情 session 寫好、審過的場景放帳本 `extend.weeks.<週>.cellar`，`day:new` 原樣帶進那天的檔和 `week.json`，不要改字。**格式、工具、檢查、每週怎麼接，全部寫在 `content/cellar/README.md`**，這裡不重複。舊的「今日怪物」`cellar` 欄位不要寫，`day:check` 會擋。
 
 ## 五、劇情帳本：`content/story/帳本.json`

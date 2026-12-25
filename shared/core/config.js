@@ -187,7 +187,7 @@ export const NUM = {
   cellarPay: { first: 2, way: 1, today: 4, again: 2, againDay: 3, mate: 2, mateMax: 3 },
   // 寶箱和休息（shared/cellar/chest.js）：restSan 走完休息最多回幾點理智（不超過這場掉的）；chestInsp 寶箱開到好的，靈感幾點；chestSan 開到壞的扣多少理智；
   // chestOdds [好的, 怪的] 的機率，剩下是壞的；chestLow 理智低於這個，寶箱的字換壹種
-  cellarMap: { restSan: 6, chestInsp: 2, chestSan: "1D3", chestOdds: [0.45, 0.3], chestLow: 30 },
+  cellarMap: { restSan: 6, chestInsp: 2, chestSan: "1D3", chestOdds: [0.45, 0.3], dayChestOdds: [0.2, 0.55] /* 當天劇情場景的箱子（決定 0253） */, chestLow: 30 },
   // 寶箱箱底的布包（翊文 12-24「照這張表做」；shared/cellar/parcel.js）：odds B1～B5 壹天找得到的機率（%）；week 這週第壹次開箱那天幾倍、event 活動幾倍（兩個取大的，不相乘）；first／again 第壹個、之後最多第幾個開箱日壹定有
   // order 拆開照這個順序給沒有的，同壹組隨便壹樣；from 那天以前先跳過；spare 都有了改給什麼；oddCloth 怪箱子、eventCloth 活動壹場的帽布；events 哪幾種活動算
   cellarParcel: { odds: [10, 14, 18, 22, 26], week: 3, event: 2, first: 4, again: 7, oddCloth: 1, eventCloth: 3, spare: { cloth: 2, clasp: 1 }, events: ["coopBoost", "cellarChips"],
