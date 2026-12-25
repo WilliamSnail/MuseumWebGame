@@ -31,10 +31,12 @@ function playerLotLines(open, done) {
   }
   return out.length ? ["  館友的畫逐場（收過的沒有記底價和喊過幾口；上架不到 12-24 的是舊的封閉場）：", ...out] : [];
 }
-// 名單調高過存款的旅客（budget.topup）：補了多少（w.top）、錢包現在多少。旅客是遊戲角色，不是玩家
-function topupLines(h) {
-  const w = box(box(h).npcw), top = box(w.top), bal = box(w.bal), ids = Object.keys(top);
-  return [ids.length ? "調高存款後補過差額的旅客：" + ids.map(id => `${id} 累計補 ${fmt(top[id])}、錢包現在 ${fmt(bal[id])}`).join("；") : "調高存款後補過差額的旅客：還沒有（還沒有人進館，或公共的錢不夠）"];
+// 名單調高過存款的旅客（budget.topup）：累計補了多少（w.top）跟名單上該補的一不一樣、寬裕程度的詞。
+// 不印錢包餘額：GitHub 的紀錄是公開的，旅客的錢玩家只看得到詞（決定 0096）
+function topupLines(h, npcs, band) {
+  const top = box(box(box(h).npcw).top), list = arr(npcs).filter(n => n && n.budget && nz(n.budget.topup) > 0);
+  if (!list.length) return ["調高存款的旅客：名單上沒有"];
+  return ["調高存款的旅客（累計補／名單上該補／寬裕程度）：" + list.map(n => { const got = nz(top[n.id]), want = nz(n.budget.topup); return `${n.name} ${fmt(got)}／${fmt(want)}${got === want ? "（一樣）" : "（不一樣）"}／${band(n.id) || "還沒有錢包"}`; }).join("；")];
 }
 function auctionLines(d, h, now = Date.now()) {
   const open = arr(box(d).open).map(box), done = arr(box(d).done).map(box), pub = open.filter(a => a.pub === true), KIND = { house: "館方", npc: "旅客", player: "館友" };
