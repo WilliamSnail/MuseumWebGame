@@ -318,9 +318,9 @@ export function createFirebaseNet(opts = {}) {
       if (wasAway) { wasAway = false; writeStatus(); }
     }, { passive: true }));
     // 離開頁面前會先存：切到背景（切 app、切分頁、鎖螢幕）和關掉頁面時，手上有還沒送的就馬上送。走 flush() 排隊，不跟正在送的並行
-    const leaving = () => { if (pending) flush().catch(() => {}); }; // 存檔略過：頁面要走了，沒有人在等
-    window.addEventListener("pagehide", leaving);
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.hidden) leaving(); });
+    const flushOnLeave = () => { if (pending) flush().catch(() => {}); }; // 存檔略過：頁面要走了，沒有人在等
+    window.addEventListener("pagehide", flushOnLeave);
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.hidden) flushOnLeave(); });
   }
 
   return {
