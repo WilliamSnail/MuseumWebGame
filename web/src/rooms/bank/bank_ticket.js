@@ -5,6 +5,8 @@ import { isKeyBeep, keyBeep } from "../../fx/bank_sfx.js";
 import { btn, h } from "../../core/ui_dom.js";
 
 const fmt = n => Number(n).toLocaleString("en-US");
+// 送出鈕上的籌碼：「10 萬籌碼」「12,345 籌碼」（外匯槓桿、股票槓桿、現貨換匯共用）
+export const goChips = n => (n >= 10000 && n % 10000 === 0 ? `${fmt(n / 10000)} 萬籌碼` : `${fmt(n)} 籌碼`);
 
 // 按股數／按金額（只有館外股：台股、美股）
 export const unitRow = el => h("div", { class: "bank-unit" }, el);

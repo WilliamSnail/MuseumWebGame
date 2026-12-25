@@ -56,6 +56,42 @@ T("同一位旅客在同一桌只會有一個位子", G => {
   assert.strictEqual(t.order.filter(u => u === "npc:c-math").length, 1);
   assert.ok(!G.casHNpcWho(ctx, now, "B", t).some(x => x.id === "c-math"), "名單上沒有他");
 });
+T("別桌佔滿全館額度：這桌照樣邀得到、旅客照打、不會走", G => {
+  const { t, ctx, now } = setup(G), C = G.NUM.casino.npcCas;
+  G.npcCasHold(ctx.house, DAY, "hd:other", C.dayCap, now + 3600000);
+  ctx.house.npcCas = Object.assign(ctx.house.npcCas, {});
+  const keep = JSON.stringify(ctx.house.npcCas.hold);
+  let r = null; for (let k = 0; k < 60 && !(r && r.accepted); k++) { ctx.secret = "s" + k; ctx.house.npcCas.cool = {}; ctx.house.npcCas.by = {}; ctx.house.npcCas.at = {}; r = G.casHNpcInvite(t, ctx, "H", "c-math", now); }
+  assert.ok(r && r.accepted, "邀得到"); assert.strictEqual(JSON.stringify({ "hd:other": ctx.house.npcCas.hold["hd:other"] }), keep);
+  assert.strictEqual(t.phase, "play", "開得了"); assert.ok(t.seats["npc:c-math"].cap > 0, "下得了注");
+});
+T("旅客這手能投的，照今天剩下的額度", G => {
+  const { t, ctx, now } = setup(G); invite(G, t, ctx, now); assert.strictEqual(t.phase, "play");
+  const s = t.seats["npc:c-math"]; assert.ok(s.cap > s.put);
+  G.npcCasFix(ctx.house, DAY).net = -G.NUM.casino.npcCas.dayCap;
+  if (t.toAct === "H") { const leg = G.casHView(t, "H", now, ctx).legal; G.casHAct(t, "H", leg.check ? "check" : "call", 0, ctx, now + 1000); } else G.casHAdvance(t, ctx, t.deadline + 1);
+  assert.ok(t.phase !== "play" || t.seats["npc:c-math"].cap <= t.seats["npc:c-math"].put, "投的上限收到已投的");
+});
+T("不用再放籌碼就能比牌的時候，不會蓋牌", G => {
+  const { t, ctx, now } = setup(G); invite(G, t, ctx, now); assert.strictEqual(t.phase, "play");
+  const s = t.seats["npc:c-math"];
+  assert.strictEqual(t.toAct, "H", "這組種子是館友先動");
+  s.cap = s.put; s.hole = [0, 13 + 5];
+  const put = s.put, L = G.casHView(t, "H", now, ctx).legal;
+  assert.ok(G.casHAct(t, "H", "raise", L.minTo, ctx, now + 1000).ok);
+  const e = t.log.filter(x => x.uid === "npc:c-math").pop();
+  assert.ok(e.a === "allin" && e.amt === put, "跟到底、沒有多投：" + JSON.stringify(e));
+});
+T("只是別桌在打才開不了手：view 寫得出原因，放掉以後就開得了、原因清掉", G => {
+  const { t, ctx, now, bb } = setup(G), C = G.NUM.casino.npcCas; invite(G, t, ctx, now);
+  const keep = C.holdFloor; C.holdFloor = bb;
+  t.phase = "wait";
+  G.npcCasHold(ctx.house, DAY, "hd:other", C.dayCap, now + 3600000);
+  assert.strictEqual(G.casHStart(t, ctx, now).ok, false); assert.strictEqual(G.casHView(t, "H", now, ctx).waitWhy, "busy");
+  G.npcCasHold(ctx.house, DAY, "hd:other", 0);
+  assert.strictEqual(G.casHStart(t, ctx, now).ok, true); assert.strictEqual(G.casHView(t, "H", now, ctx).waitWhy, null);
+  C.holdFloor = keep;
+});
 T("邀請的規矩：不在桌上的人、人不在館裡、桌子滿了、客人太多、已經跟別人去玩都邀不了；被拒絕記冷卻、同壹位 30 分鐘內不能再邀", G => {
   const { t, ctx, now } = setup(G);
   assert.ok(!G.casHNpcInvite(t, ctx, "Z", "c-math", now).ok, "不在這桌"); assert.ok(!G.casHNpcInvite(t, ctx, "H", "nobody", now).ok, "不在館裡");
