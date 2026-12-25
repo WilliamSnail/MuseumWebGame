@@ -113,7 +113,7 @@ export function giverTalk(id) {
       h("span", { class: "gv-acts" },
         btn(over ? "改天再聊" : away ? "看字條" : "聊聊", () => chat(), "small gv-b", { disabled: (over || !NET.loggedIn || busy) ? true : null, title: over ? "今天聊夠了" : "點他說說話" }),
         btn("送佩佩", () => gift(), "small gv-b", { disabled: !NET.loggedIn || busy || (v && v.gifted) ? true : null, title: v && v.gifted ? "今天已經送過他了" : "送他壹隻佩佩" })))];
-    if (said) rows.push(h("p", { class: "gv-say", role: "status" }, mention ? mentionText(said, mention, () => { open = !open; paint(); }, open) : said));
+    if (said) rows.push(h("p", { class: "gv-say", role: "status" }, mention ? mentionText(said, mention, () => { open = !open; paint(); }, open) : said.includes("\n") ? said.split("\n").map(x => h("span", { class: "gv-s" + (x.startsWith("（") ? " aside" : "") }, x)) : said)); // 小故事：壹句壹段，括號那句淡壹點
     if (said && mention && open && ADDONS.giverStrip) { const c = ADDONS.giverStrip([mention]); if (c) rows.push(c); }
     else if (away) rows.push(h("p", { class: "gv-say gv-note", role: "status" }, giverFill(((G.away || {})[giverSlot()] || [""])[0])));
     if (of && er) rows.push(h("div", { class: "gv-ask" + (of.done ? " done" : "") },
