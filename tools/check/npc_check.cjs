@@ -162,8 +162,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     if (n.casino !== undefined) {
       const cw = w + ".casino", c = n.casino, CATS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave"];
       const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno"], G.NPC_LIVE_KINDS); // NPC_LIVE_KINDS：打牌當中、注意到你（決定 0255），1 句就可以 // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
-      const LONG_OK = ["我只是希望你好好用功讀書，不要每天在這邊打牌。"]; // 翊文給的原句，照用
-      const said = (w, s) => LONG_OK.includes(s) || text(w, typeof s === "string" ? s.split("{牌}").join("同花順") : s, G.HD_SAY_LEN); // 泡泡放得下的長度
+      const said = (w, s) => (typeof s === "string" ? s.split("｜") : [s]).forEach(p => text(w, typeof p === "string" ? p.split("{牌}").join("同花順") : p, G.HD_SAY_LEN)); // 泡泡放得下的長度；「｜」分兩個泡泡
       if (trace) E(cw, "劇情角色不去賭場，不要寫 casino");
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }

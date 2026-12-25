@@ -117,6 +117,7 @@ T("要走的旅客在看結果的時候就先說，位子還在；下壹手開�
   const x = t.talk.find(y => y.uid === s.uid && y.end); assert.ok(x && ctx.npcList.find(n => n.id === ids[0]).casino.lines.leave.includes(x.text), "說了要走"); assert.ok(t.seats[s.uid], "位子還在");
   const n = t.talk.length; G.casHAdvance(t, ctx, t.deadline + 1); assert.ok(!t.seats[s.uid], "下壹手走了"); assert.ok(!t.talk.slice(n).some(y => y.uid === s.uid), "不會再說壹次");
 });
+T("台詞裡的「｜」分兩個泡泡，字不變（翊文給阿嬤的長句）", G => { assert.strictEqual(G.casCut("前半，｜後半。").join("/"), "前半，/後半。"); assert.strictEqual(G.casCut("壹句。").join("/"), "壹句。"); });
 T("給畫面看的：每句都有第幾句、第幾個動作；別人的底牌還是蓋著；舊的桌子（沒有新欄位）照樣打得下去", G => {
   const g = table(G, 3, 8); g.t.order.forEach(u => { const s = g.t.seats[u]; if (s.npc) { delete s.npc.recent; s.npc.say = { text: "舊的", hand: 0 }; } }); g.t.talk = [{ uid: "npc:x", nick: "舊", text: "舊的話", hand: 0 }];
   play(G, g, 8, 8, (_, t) => { const v = G.casHView(t, "H", 1, g.ctx); assert.ok(v.talk.length <= 10 && v.talk.filter(x => x.text !== "舊的話").every(x => x.n > 0 && x.k >= 0 && x.k <= v.acts || x.hand < v.hand)); });

@@ -9,7 +9,7 @@
 //  接話（可以不寫）：casino.reply: [{ who 旅客 id, hear 他那句裡的幾個字, say: [我回的話] }]。同桌還沒蓋牌的人聽到就回壹句（機率、壹手最多幾句、一來一回幾層在 NUM.casino.holdem.say.reply），句數另外算。
 // ================================================================
 import { casCatchOk, casStreak, npcCasFresh, npcCasOwnLine } from "./npc.js";
-import { npcReplyCands } from "./npc_reply.js";
+import { casCut, npcReplyCands } from "./npc_reply.js";
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { CAS_NPC_LINES, npcCasStyle } from "./npc.js";
@@ -46,11 +46,10 @@ function hdPut(t, ctx, s, pool, tag, o) {
   if (!list.length) list = pool.filter(x => x !== mine[mine.length - 1] && !(last && last.text === x));
   if (!list.length) return false;
   const raw = npcCasFresh(list, mine, hdDice(t, ctx, tag + "|line")), text = raw.split("{牌}").join(o.hand || "這手").slice(0, 30);
-  t.sayN = (t.sayN | 0) + 1;
-  talk.push(Object.assign({ n: t.sayN, uid: s.uid, nick: s.nick, text, hand: t.hand, k: t.acts | 0 }, o.end ? { end: true } : {}));
+  const first = talk.length;
+  casCut(text).forEach(part => { t.sayN = (t.sayN | 0) + 1; talk.push(Object.assign({ n: t.sayN, uid: s.uid, nick: s.nick, text: part, hand: t.hand, k: t.acts | 0 }, o.end ? { end: true } : {}, o.re ? { re: true } : {})); });
   if (talk.length > HD_KEEP) talk.splice(0, talk.length - HD_KEEP);
   mine.push(raw); if (mine.length > HD_RECENT) mine.splice(0, mine.length - HD_RECENT);
-  if (o.re) talk[talk.length - 1].re = true;
   if (!o.free) { s.npc.said = (s.npc.said | 0) + 1; t.said = (t.said | 0) + 1; }
   if ((o.depth | 0) < hdS().reply.depth) hdReply(t, ctx, s, text, o);
   return true;
