@@ -1,7 +1,8 @@
 // ================================================================
 //  德州右欄的「怎麼玩」（12-25）：四塊，用圖講。怎麼贏、壹手的順序、輪到你選壹個、想知道更多（五條，點了才開）。
 //    howtoEl(cache, open, ranks)   整塊（details.bj-how）。cache 是桌子留著的壹個空物件：同壹張桌子回同壹個節點，
-//                                  重畫的時候點開的那條不會收起來、捲到哪也不會跳。open 換了（坐下、第壹次）才重做
+//                                  重畫的時候點開的那條不會收起來、捲到哪也不會跳。open 換了（坐下、第壹次）才重做。
+//                                  open（自己打開的那種）在手機把標題藏起來；自己點開的要留著標題才收得回去
 //  數字壹律讀 NUM，不要寫死。小牌的樣子用牌型表那套（holdem_ranks.js 的 rankCardEl）。樣式在 holdem.css（前綴 hd-how）。
 //  五個選擇的顏色跟桌上的按鍵是同壹份（holdem.css、blackjack.css 的 --key）。
 // ================================================================
@@ -47,7 +48,7 @@ export const moreRows = () => {
     ["牌型壹樣時怎麼比", "比點數，A 最大，A 2 3 4 5 也算順子，花色不分大小。牌型表上淡的牌是湊滿五張用的，這時候也會拿來比。五張都壹樣大，就平分底池。"],
     ["有人全下時", "超過他放的那些另外算成邊池，由其他人比。"],
     ["賭場抽多少", `底池超過 2 個大盲才抽 ${C.rakePct}%，最多 ${C.rakeCapBB} 個大盲，進莊家。`],
-    ["輸贏上限和離桌", `壹天對同壹人淨輸最多 ${casNum(C.pairDay)}，到了那壹手你先不玩。離桌時，桌上剩的籌碼都回錢包。`],
+    ["輸贏上限和離桌", `壹天對同壹人淨輸最多 ${casNum(C.pairDay)}，到了那壹手你先不玩。離桌時剩的籌碼都回錢包。`],
   ];
 };
 const more = () => sec("想知道更多", moreRows().map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
@@ -55,7 +56,7 @@ const more = () => sec("想知道更多", moreRows().map(([title, say]) => h("de
 export function howtoEl(cache, open, ranks) {
   if (!cache.el || cache.open !== !!open) {
     cache.open = !!open;
-    cache.el = h("details", { class: "bj-how hd-how", open: open ? true : null }, h("summary", null, icon("scroll"), " 怎麼玩"), goal(ranks), steps(), acts(), more());
+    cache.el = h("details", { class: open ? "bj-how hd-how hd-how-auto" : "bj-how hd-how", open: open ? true : null }, h("summary", null, icon("scroll"), " 怎麼玩"), goal(ranks), steps(), acts(), more());
   }
   return cache.el;
 }
