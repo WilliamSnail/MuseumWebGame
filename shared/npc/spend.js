@@ -151,7 +151,7 @@ export function npcPresence(day, nowMs, secret, list, counters, away, mood = nul
   { const rh = put("hall", "crowd", cn); if (rh) for (const x of cg) rh.groups.push({ label: x.label, n: x.n }); }
   for (const x of cg0) { const w = away2(x); if (!w) continue; put(w.room, "crowd", x.n); rooms[w.room].groups.push({ label: x.label, n: x.n, wander: true }); rooms[w.room].wander = (rooms[w.room].wander || 0) + x.n; }
   for (const g of crowdShopToday(day, secret)) if (g.start <= m && m < g.end) { const rs = put(NPC_ROOM[g.store], "crowd", g.n); if (rs) rs.groups.push({ label: g.label, n: g.n }); shops[g.store] += g.n; }
-  return { hall: hall.length, names: hall.map(x => x.name), ids: hall.map(x => x.id), around: new Set(v.map(x => x.id)).size, crowd: { n: cn, groups: cg.map(x => ({ label: x.label, n: x.n })) }, casino: { n: cas.length, names: cas, ids: Array.from(aw) }, rooms, shops };
+  return { hall: hall.length, names: hall.map(x => x.name), ids: hall.map(x => x.id), around: new Set(v.map(x => x.id)).size, crowd: { n: cn, groups: cg.map(x => ({ label: x.label, n: x.n })) }, diner: v.filter(x => x.place === "food").map(x => x.id), /* 現在在餐車的旅客（餐車裡他說一句） */ casino: { n: cas.length, names: cas, ids: Array.from(aw) }, rooms, shops };
 }
 // 各店「到店的人」（人數，不是在場）：館內股盤中價格跟著它走（casInRampMake）。{ store: [{ at 從 05:00 起第幾分鐘, n }] }，照時間排；NPC 每站 1 位、逛店的散客壹組 n 位
 export function npcShopArrive(day, secret, list, counters) {

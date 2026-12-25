@@ -731,5 +731,18 @@ T("館友的畫：底價 8 成、只有壹位旅客，喊的是心裡的價不�
   }
   assert.ok(n > 20 && outbid > 0, `${n} ${outbid}`);
 });
+T("旅客回喊時多說自己的話（auction.lines.counter）：金額那句照舊，沒寫的不多說", G => {
+  const C = G.NUM.auction; C.npcDay = 1e12; C.npcJoinPct = 100; C.npcLikePct = -20;
+  for (const own of [true, false]) {
+    let done = false;
+    for (let k = 0; k < 30 && !done; k++) {
+      const W = world(G), a = openPub(W), who = [{ ...NPCS[0], id: "v-a", ...(own ? { auction: { lines: { counter: ["我自己的話。"] } } } : {}) }], r = cry(W, "u1", a.reserve, { npcList: who, secret: "o" + k }, a.closeAt - 60000);
+      if (!r.countered) continue;
+      done = true; assert.ok(r.lines[0].includes("退回來了") && r.lines[0].includes(G.casNum ? G.casNum(a.top.amt) : ""), r.lines[0]);
+      assert.strictEqual(r.lines[0].endsWith("白先生：「我自己的話。」"), own, r.lines[0]);
+    }
+    assert.ok(done, "沒有回喊");
+  }
+});
 console.log(`拍賣：${pass} 過 ${fail} 敗`);
 process.exit(fail ? 1 : 0);
