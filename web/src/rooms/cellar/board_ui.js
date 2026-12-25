@@ -498,7 +498,7 @@ export async function openCrateBoard(host, o) {
   let talked = false, talkT = 0;
   function restChat() {
     if (dead || $.card.hidden || o.trial || o.room || !o.talk) return; const team_ = crowd.filter(x => x.npc && (pl2 => pl2 && !pl2.away)(s.players.find(p => p.id === x.id))), t = o.talk(team_.map(x => x.id.replace(/^npc:/, "")), s.seed || 0); if (!t) return;
-    const T = X.rest, list = h("div", { class: "crate-talkbox-l", "aria-live": "polite" }), skip = h("button", { type: "button", class: "crate-talkbox-b", onClick: e => { e.stopPropagation(); end(); } }, T.talkSkip), box = h("div", { class: "crate-talkbox", role: "dialog", "aria-label": T.talk, onClick: () => step() }, h("div", null, h("p", { class: "crate-talkbox-h" }, T.talk), list, skip));
+    const T = X.rest, list = h("div", { class: "crate-talkbox-l", "aria-live": "polite" }), skip = h("button", { type: "button", class: "crate-talkbox-b", onClick: e => { e.stopPropagation(); end(); } }, T.talkSkip), box = h("div", { class: "crate-talkbox", role: "dialog", "aria-modal": "true", "aria-label": T.talk, onClick: () => step() }, h("div", null, h("p", { class: "crate-talkbox-h" }, T.talk), list, skip));
     let i = 0; const end = () => { clearTimeout(talkT); box.remove(); }, step = () => { clearTimeout(talkT); if (i >= t.say.length) return; const [id, text] = t.say[i++], who = team_.find(x => x.id.replace(/^npc:/, "") === id); list.append(h("p", null, h("b", null, (who && who.name) || ""), text)); snd("flip"); list.scrollTop = list.scrollHeight; if (i < t.say.length) talkT = setTimeout(step, 1800); else skip.textContent = T.talkDone; };
     $.card.append(box); step(); skip.focus();
   }
