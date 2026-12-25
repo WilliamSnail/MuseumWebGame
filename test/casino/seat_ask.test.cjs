@@ -22,6 +22,20 @@ const come = (G, game, n = 2) => { sure(G); for (const x of atBj(G)) { const m =
 const say = (G, m, game, uid, yes, at = m.at + 5000) => (game === "hd" ? G.casHAskAnswer : G.casTAskAnswer)(m.t, m.ctx, uid, m.t.ask ? m.t.ask.id : m.id, yes, at);
 const seat = (m, id) => m.t.seats["n~" + id] || m.t.seats["npc:" + id];
 
+// 晚上去賭場的旅客（stay.night）：機制先上了、旅客檔還沒寫，用假的幾位確認「走過來問」的名單讀得到
+const NIGHT = Array.from({ length: 6 }, (_, i) => ({ id: "x-n" + i, name: "晚客" + i, kind: "visitor", likes: [], route: { hall: 3, auction: 5 }, budget: { tier: "collector", perDay: 2000000, max: 1000000 }, stay: { night: true } }));
+for (const game of ["bj", "hd"]) {
+  T((game === "hd" ? "德州" : "21 點") + "：晚上去賭場的旅客到了賭場，也會走過來問", G => {
+    sure(G); const tonight = G.npcNightSet(DAY, SEC, NIGHT); let asked = null;
+    for (let h = 20; h <= 23.5 && !asked; h += 0.25) {
+      const at = G.npcDayStartMs(DAY) + (h - 5) * 60 * MIN, here = G.npcCasHere(DAY, at, SEC, NIGHT, null); if (!here.size) continue;
+      const m = mk(G, game, 1, at - 10 * MIN); m.ctx.npcList = NIGHT; if (game === "hd") m.t.phase = "wait";
+      ask(G, m, at, game); if (m.t.ask) asked = m.t.ask.id;
+    }
+    assert.ok(asked && tonight.has(asked), "晚上 8 點到 11 點半有人來問，是今晚輪到的：" + asked);
+  });
+}
+
 for (const game of ["bj", "hd"]) {
   const g = game === "hd" ? "德州" : "21 點";
   T(g + "：來問的人現在就在賭場，邀得動但在別的地方的不會來", G => {
