@@ -388,10 +388,15 @@ export function govSweep(house, day) {
   wuCredit(house, before, "g-public", n);
   return n;
 }
-// 政府撥款給文化部（決定 0140，翊文 11-20）：公共機構的帳壹次搬 cultureGrant 給文化部，贈款、不記債；只動帳上分類（adj），house.world 不動。house.govGrant 擋重複；公共機構帳上不夠就搬得出的。回傳搬了多少
+// 政府撥款給文化部（決定 0140，翊文 11-20）：公共機構的帳壹次搬 cultureGrant 給文化部，贈款、不記債；只動帳上分類（adj），house.world 不動。house.govGrant、govGrant2 各擋一次（第二次是 cultureGrant2）；公共機構帳上不夠就搬得出的。回傳搬了多少
 export function govGrant(house) {
-  const S = NUM.casino.govSweep; if (!S || !S.on || !wuBox(house) || house.world == null || house.govGrant || !(S.cultureGrant > 0)) return 0;
-  const n = wtMove(house, "g-public", "u-culture", S.cultureGrant, "tradeGovGrant"); if (n > 0) house.govGrant = n; return n;
+  const S = NUM.casino.govSweep; if (!S || !S.on || !wuBox(house) || house.world == null) return 0;
+  let sum = 0;
+  for (const [mark, amt] of [["govGrant", S.cultureGrant], ["govGrant2", S.cultureGrant2]]) {
+    if (house[mark] || !(amt > 0)) continue;
+    const n = wtMove(house, "g-public", "u-culture", amt, "tradeGovGrant"); if (n > 0) { house[mark] = n; sum += n; }
+  }
+  return sum;
 }
 export function gbDaily(house, day) {
   const S = gbSp(), g = gbFix(house); if (!S || !S.on || !g || !wdDayOk(day) || g.day === day) return false;
@@ -749,6 +754,14 @@ export function nwPayday(house, day, list) {
     if (due) payOne(n, u);
   }
   if (back) w.back = back;
+  // 旅客檔寫 budget.refill（出錢的單位）的：坐不起 refillBB 大盲的桌就補到名單存款；一天一次，那個單位錢不夠就不補（決定 0258）
+  if (!done) for (const n of people) {
+    const from = n.budget.refill, p = nwPlan(n), bal = nwBal(house, n.id);
+    if (!from || !w.seed[n.id] || bal - p.week >= 2 * NUM.casino.npcCas.refillBB) continue;
+    const amt = p.save - bal;
+    if (amt <= 0 || wuHave(house, from) < amt || nwMove(house, from, n.id, amt, "npcStipend") !== amt) continue;
+    const r = w.refill || (w.refill = { n: 0, sum: 0 }); r.n++; r.sum += amt;
+  }
   if (!done && (!w.payWeek || w.payWeek < monday)) w.payWeek = monday;
   return !done;
 }
