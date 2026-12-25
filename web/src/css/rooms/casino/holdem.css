@@ -27,7 +27,7 @@
 .hd-felt .hd-result { flex: none; width: max-content; max-width: 100%; margin: 0 auto auto; padding: 3px 18px; display: flex; flex-direction: row; align-items: center; gap: 10px; }
 /* 攤牌比牌（holdem_compare.js）：為什麼贏，自己壹行。立體的牌在 blackjack_table_3d.js 的 light，這兩行是開不了立體的時候用的 */
 .hd-felt .hd-result:has(.hd-why) { flex-wrap: wrap; justify-content: center; gap: 0 12px; } .hd-felt .hd-why { flex-basis: 100%; font-size: var(--type-body); font-weight: 700; line-height: 1.3; letter-spacing: 0; text-wrap: balance; color: #FFE9AE; }
-.hd-felt .cas-card.lit { outline: 3px solid #FFD34D; transform: translateY(-4px); } .hd-felt .cas-card.off { filter: brightness(.55); }
+.hd-felt .cas-card.lit { outline: 3px solid #FFD34D; transform: translateY(-4px); } .hd-felt .cas-card.off { filter: brightness(.7); }
 .hd-felt .at-top .blackjack-spot { display: grid; }
 
 /* 還沒開桌：四疊籌碼選盲注 */
@@ -156,6 +156,7 @@
   .hd-felt.hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-bub { left: calc(100% - 12px); right: auto; bottom: 2px; min-width: 0; max-width: 100px; } .hd-felt.hd-felt:has(.hd-result) :is(.at-ru, .at-rl) > .seats-bub.seats-bub { left: auto; right: calc(100% - 2px); } .hd-felt.hd-felt:has(.hd-result) :is(.at-ll, .at-rl) > .seats-bub.seats-bub { bottom: 10px; }
   .hd-felt.hd-felt:has(.hd-result):has(.at-lu > .seats-bub) .at-ru > .seats-bub.seats-bub { bottom: 66px; } .hd-felt.hd-felt:has(.hd-result):has(.at-ll > .seats-bub) .at-rl > .seats-bub.seats-bub { bottom: 56px; } /* 左右兩位同時說話：右邊的疊在上面那層 */
   .hd-felt.hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-bub::after { left: -6px; right: auto; top: auto; bottom: 12px; border-width: 6px 7px 6px 0; border-color: #0000 #FBF5E6; } .hd-felt.hd-felt:has(.hd-result) :is(.at-ru, .at-rl) > .seats-bub.seats-bub::after { left: auto; right: -6px; border-width: 6px 0 6px 7px; }
+  .hd-felt:has(.hd-result):has(:is(.at-lu, .at-ru) > .seats-bub) .hd-pot { visibility: hidden; } /* 泡泡在底池的位置上：錢下面結果那行有寫，說話的幾秒先收起來 */
   .hd-felt:has(.hd-result):has(.seats-bub) .seats-btn, .hd-felt:has(.hd-result) .seats-seat:not(.at-top, .at-me) > .seats-btn { display: none; }
   /* 結算：頭像留著、小壹點，360 寬也寫得下「-1234萬」（名字可以縮，金額不行；12-25） */
   .hd-felt .hd-done .seats-face { width: 24px; height: 24px; } .hd-felt .hd-done > .seats-plate { grid-template-columns: 24px minmax(0, 1fr); column-gap: 2px; padding-right: 0; } .hd-felt .hd-done .seats-line { letter-spacing: -.02em; }
