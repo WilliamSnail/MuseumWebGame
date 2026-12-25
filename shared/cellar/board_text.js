@@ -48,7 +48,7 @@ export const BD_TEXT = {
   // 按下去會怎樣（按鈕的第二行，8 個字以內）
   // 按鈕上的小字最多四個字：360 寬的手機放五個就折行，凸出按鈕（12-23）
   byHat: { act: "帽子的招", aid: "帽子幫忙", re: "重擲", left: "剩 {n} 次", out: "用完了", broke: "壞了，沒有本事" }, // 哪些是帽子給的（翊文 12-24）
-  note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", frame: "框住這招", frameOff: "還沒要動手", frameUsed: "這隻用過了", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", look: "推多 {n}", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "讓隊友做", seeds: "停下來吃", seedsBig: "牠走不動", ask: "重想壹招", use: "牠就安靜", heldBy: "在{t}手上", see: "走近看看", item: "有 {n} 樣", machine: "影子裡沒有牠", machineBoth: "牠 −{n} 你們 −{m}", tipStop: "牠 −{n} 招沒了", tipRoot: "牠 −{n} 推多 {a}", smallHit: "小的 −{n}", smallBoth: "小的 −{n} 你們 −{m}", rowIn: "撞到書架前", shadeIn: "撞進影子", shadeOut: "撞出影子", machineUs: "會壓到你們", tip: "壓不到牠" },
+  note: { push: "不安 −{n}", done: "牠就安靜", wet: "掉水裡 −{n}", drape: "蓋住牠", frame: "框住這招", frameOff: "還沒要動手", frameUsed: "這隻用過了", bump: "撞到 −{n}", slide: "退壹格", chance: "成功 {n}%", look: "推多 {n}", calm: "下招變輕", cheer: "再做壹次", up: "站起來", rally: "推多 {n}", cap: "擋下壹次", capKnock: "擋下推開", lamp: "照亮腳邊", encore: "讓隊友做", seeds: "停下來吃", seedsBig: "牠走不動", ask: "重想壹招", use: "牠就安靜", heldBy: "在{t}手上", see: "走近看看", item: "有 {n} 樣", machine: "影子裡沒有牠", machineBoth: "牠 −{n} 你們 −{m}", tipStop: "牠 −{n} 招沒了", tipRoot: "牠 −{n} 推多 {a}", smallHit: "小的 −{n}", smallBoth: "小的 −{n} 你們 −{m}", rowIn: "撞完能連著倒", shadeIn: "撞進影子", shadeOut: "撞出影子", machineUs: "會壓到你們", tip: "壓不到牠" },
   // 看懂牠以後多了什麼（shared/cellar/board.js 的 bdKnowGain）；mad 是擲骰沒過：照樣看懂，只是牠生氣了
   ways: { btn: "{n} 種過法", head: "怎麼讓牠安靜：選壹種就好", shut: "這條路不行了" }, // 牠動起來以後，最上面那排的鈕和打開的紙條。每種怎麼做讀 CELLAR_HOW
   know: { head: "看懂了：{t}", tag: "看懂了", push: "大家推牠，每下多 {n}", shell: "硬殼擋不住了，推多少算多少", veil: "看得到牠下壹招多重", blur: "看得到牠要打哪裡", talk: "可以跟牠說話了，成功 {n}%", mad: "牠發現你在看，下壹招重 1", ok: "沒被牠發現", no: "看懂了，但是被牠發現" },
@@ -57,7 +57,7 @@ export const BD_TEXT = {
   // 大機關：手指按住、滑鼠指著「拉」的時候，下面那行寫的
   machine: { hit: "框會壓到牠：這招沒了，下回合走不動", us: "你們也在影子裡，拉完先走開", none: "影子裡現在沒有牠，拉了會落空", next: "框要壓到牠，這招出不來" },
   // 書架：指著「推倒」的時候寫的
-  shelf: { hit: "壓住牠：這回合推牠都多 {a}，牠的招還在", row: "連著倒：壓得更重，牠那壹招也沒了", heavy: "連著倒：壓得更重", drop: "{t}會被壓到蹲下", dropSure: "{t}會被壓到蹲下，再按壹次才推", us: "也會壓到你們，每隻體力 −{m}", sure: "會壓到你們，再按壹次才推", mate: "會壓到隊友，再按壹次才推", next: "書架壓到牠，這招出不來", cut: "現在 −{n}、推牠多 {a}；留著連著倒 −{m} 招沒了", cutNow: "站腳印那格推另壹座，連著倒：−{m} 招沒了", cutNone: "壓不到牠，推了就連不起來", after: "書上是高處：往下推多 {a}，把牠撞下來多摔 {b}", into: "撞到那裡，再推書架會連著壓到牠", ways: "站在腳印那格推，就往這邊倒。再點壹次看別邊", way1: "站在腳印那格推，就往這邊倒", none: "壓不到牠；倒過的地方會變高" },
+  shelf: { hit: "壓住牠：這回合大家推多 {a}，牠的招還在", row: "連著倒：壓得更重，牠那壹招也沒了", heavy: "連著倒：壓得更重", drop: "{t}會被壓到蹲下", dropSure: "{t}會被壓到蹲下，再按壹次才推", us: "也會壓到你們，每隻體力 −{m}", sure: "會壓到你們，再按壹次才推", mate: "會壓到隊友，再按壹次才推", next: "書架壓到牠，這招出不來", cut: "現在 −{n}、這回合大家推多 {a}；留著連著倒 −{m} 招沒了", burn: "兩座壹起倒，只有 −{n}，之後連不起來", burnNone: "壓不到牠，推了就少掉兩座", cutNow: "派壹隻去腳印那格推：連著倒 −{m} 招沒了", cutNone: "壓不到牠，推了就連不起來", after: "書上是高處：往下推多 {a}，把牠撞下來多摔 {b}", into: "撞到那裡，再推書架會連著壓到牠", ways: "站在腳印那格推，就往這邊倒。再點壹次看別邊", way1: "站在腳印那格推，就往這邊倒", none: "壓不到牠；倒過的地方會變高" },
   // 做完還有效的（shared/cellar/board.js 的 bdLasting），牠腳邊的牌子
   last: { known: "看懂了", calm: "安撫過", rooted: "走不動", pinned: "壓住了：推多 {n}", guard: "擋著", rally: "全隊推多 {n}", crib: "小抄 ＋{n}%" },
   // 點到地上，告訴你那壹格是什麼（第壹次遇到的時候在旁邊教）

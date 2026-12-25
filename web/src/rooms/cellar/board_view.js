@@ -250,7 +250,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   let quart = 0; const put = (x, y, id, draw, size, order, turn = 0) => marks.put(id, draw, wx(x), topOf(x, y), wz(y), size, order, turn); // quart：上次畫的時候，字轉了幾個直角
   // 書架會倒到哪幾格：填滿、外框描壹圈，連著倒的寫牠的不安少幾點。hot：指著「推倒」；rim：只描框（點的是哪壹座）
   function falls({ cells, dir: [dx, dy], dim, rim }, hot) {
-    const d = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3, on = new Set(cells.map(c => c[0] + "," + c[1])); cells.forEach(([x, y, k]) => { const N = NUM.cellarBoard.machine; if (!rim) put(x, y, "fall" + hot + !!k + d, fallIn(hot, k, d), 0.98, 1); if (!rim && !s.units.some(v => !v.gone && v.x === x && v.y === y)) put(x, y, "falln" + k, fallNum(N.shelf + k * N.row), k ? 0.98 : 0.8, 3, -T.a);
+    const d = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3, on = new Set(cells.map(c => c[0] + "," + c[1])); const got = cells.some(c => s.units.some(v => v.side !== "us" && !v.gone && v.x === c[0] && v.y === c[1])); /* 已經有壹隻會被壓到：別格的數字淡壹點，不然像要加起來 */ cells.forEach(([x, y, k]) => { const N = NUM.cellarBoard.machine; if (!rim) put(x, y, "fall" + hot + !!k + d, fallIn(hot, k, d), 0.98, 1); if (!rim && !s.units.some(v => !v.gone && v.x === x && v.y === y)) put(x, y, "falln" + k, fallNum(N.shelf + k * N.row), (k ? 0.98 : 0.8) * (got ? 0.5 : 1), 3, -T.a);
       [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]].forEach(([a, b, up]) => { if (!on.has(String([x + a, y + b]))) marks.put("fallrim", fallRim, wx(x) + a * 0.485, topOf(x, y) + 0.01, wz(y) + b * 0.485, 1.02, 3, up ? Math.PI / 2 : 0, hot ? 0.12 : 0.085); }); });
     if (dim) marks.fade(id => id.startsWith("fall"), 0.5);
   }
