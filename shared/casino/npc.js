@@ -145,6 +145,7 @@ export const CAS_NPC_OWN_LINES = { won: ["今天贏的，我收走了。", "手�
 export function npcCasOwnLine(house, day, n) {
   const id = n && n.id, by = myBy(npcCasFix(house, day), id), net = Math.trunc(+by.net) || 0;
   if (!nwSeeded(house, id) || Math.abs(net) < npcCasLossCap(house, n) / 4) return ""; // 輸贏夠大才講，平常照他自己的離場台詞
+  if (net < 0 && nwPlan(n).rich) return ""; // 很有錢的輸了不喊省錢
   const l = CAS_NPC_OWN_LINES[net > 0 ? "won" : "lost"];
   return l[hashStr(`${day}|${id}`) % l.length];
 }

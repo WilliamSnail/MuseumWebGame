@@ -383,10 +383,10 @@ export function casHNpcInvite(t, ctx, uid, npcId, now) {
   if (npcCasAway(hs, now).has(npcId)) return { ok: false, reason: "他已經跟別人去玩了" };
   const left = npcCasCoolLeft(hs, ctx.day, uid, npcId, now);
   if (left > 0) return { ok: false, reason: `他剛拒絕過你，${Math.ceil(left / 60000)} 分鐘後再邀`, wait: left };
-  if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說這個月先看看就好" };
+  if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先看看就好" };
   if (!casHNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
   const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, nNpc);
-  if (stack0 < 2 * B.bb) return { ok: false, reason: npcCasSpare(hs, n) < 2 * B.bb ? "他手頭緊，這桌坐不起" : "他今天的額度不夠坐這桌，換小壹點的桌" };
+  if (stack0 < 2 * B.bb) return { ok: false, reason: npcCasSpare(hs, n) < 2 * B.bb ? "這桌太大，他不想坐" : "他今天的額度不夠坐這桌，換小壹點的桌" };
   const w = ctx.wallets && ctx.wallets[uid], bonus = w ? npcRelBonus(w, npcId) : 0;
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, bonus), ask = npcCasAsk(hs, ctx.day, npcId);
   const line = kind => npcCasLine(n, kind, `${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${ask}`);
