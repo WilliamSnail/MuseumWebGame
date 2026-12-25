@@ -55,7 +55,7 @@ export const BD_TEXT = {
   // 撞到空畫框前面：滑鼠指著、手機長按「撞開」時，下面那行寫的
   framed: { on: "撞到空畫框前面，這招被框住，牠不會出手", off: "牠還沒要動手，撞到框前面也沒用", used: "這隻已經用過壹次，再撞到框前面也沒用" },
   // 大機關：手指按住、滑鼠指著「拉」的時候，下面那行寫的
-  machine: { hit: "框會壓到牠：這招沒了，下回合走不動", us: "你們也在影子裡，拉完先走開", none: "影子裡現在沒有牠，拉了會落空", next: "框要壓到牠，這招出不來" },
+  machine: { hit: "框會壓到牠：這招沒了，下回合走不動", us: "你們也在影子裡，拉完先走開", none: "影子裡現在沒有牠，拉了會落空", out: "站在紅影子裡：框要掉下來了，先走開", outFree: "隊友拉了拉桿：影子裡的可以再走壹次", outOther: "{t}在紅影子裡，先走開", next: "框要壓到牠，這招出不來" },
   // 書架：指著「推倒」的時候寫的
   shelf: { hit: "壓住牠：這回合大家推多 {a}，牠的招還在", row: "連著倒：壓得更重，牠那壹招也沒了", heavy: "連著倒：壓得更重", drop: "{t}會被壓到蹲下", dropSure: "{t}會被壓到蹲下，再按壹次才推", us: "也會壓到你們，每隻體力 −{m}", sure: "會壓到你們，再按壹次才推", mate: "會壓到隊友，再按壹次才推", next: "書架壓到牠，這招出不來", cut: "現在推：−{n}。留著連著倒：−{m}、招沒了", burn: "兩座壹起倒，只有 −{n}，之後連不起來", burnSmall: "只壓到小的，推了之後就連不起來", burnNone: "壓不到牠，推了就少掉兩座", cutNow: "派壹隻去腳印那格推：連著倒 −{m} 招沒了", cutMate: "隊友走得到腳印那格：他推會連著倒 −{m}", cutNone: "壓不到牠，推了就連不起來", after: "書上是高處：往下推多 {a}，把牠撞下來多摔 {b}", into: "撞到那裡，再推書架會連著壓到牠", ways: "站在腳印那格推，就往這邊倒。再點壹次看別邊", way1: "站在腳印那格推，就往這邊倒", none: "壓不到牠；倒過的地方會變高" },
   // 做完還有效的（shared/cellar/board.js 的 bdLasting），牠腳邊的牌子
@@ -63,7 +63,7 @@ export const BD_TEXT = {
   // 點到地上，告訴你那壹格是什麼（第壹次遇到的時候在旁邊教）
   // 滑鼠移到東西上寫的（board_ui.js 的 about）。decor 的名字照 SCENE_ART 的圖
   what: { take: "走上去就拿起來，可以還給牠", held: "在{t}手上，走到牠旁邊就能還", hold: "在{t}手上", go: "按壹下，走過去看", see: "站到旁邊按壹下，可以看", only: "擺著的，沒有作用", frame: "站到地上有框印的那格，離兩格以上的牠找不到你，紅線照樣打得到。牠亮了招，把牠撞到那格，那壹招就沒了。每隻壹次", mine: "你的佩佩",
-    lever: ["拉桿", "第 {from} 回合起，站在旁邊，「撞開」會換成「拉」。拉哪壹支都壹樣，只能拉壹次。越晚拉，框掉下來越重"], pulled: "拉過了", calm: "牠安靜了，不用拉了", calmShelf: "牠安靜了，不用推了",
+    lever: ["拉桿", "第 {from} 回合起，站在旁邊，「撞開」會換成「拉」。拉哪壹支都壹樣，只能拉壹次。現在拉，框壓到牠不安 −{n}；每過壹回合多壓 {up}，最多 {max}"], leverNet: "。影子裡的隊友，走過了也可以再走壹次", pulled: "拉過了", calm: "牠安靜了，不用拉了", calmShelf: "牠安靜了，不用推了",
     shelf: ["書架", "第 {from} 回合起，站在旁邊，「撞開」會換成「推倒」。往你的對面倒，最多 {reach} 格，壓到牠不安 −{shelf}，這回合你們推牠都多 {pin}，牠下回合走不動，你們被壓到也會痛。撞到後面那座，那座也會倒：被那座壓到的不安 −{row}，那壹招也沒了。倒過的地方高壹階，站上去往下推，多推 1"], shade: "大畫框的影子",
     lampName: { lamp: "提燈", night: "小夜燈" }, lamp: "照 {n} 格。暗處會掉理智，亮的地方不會", // 場上的燈：擺好的、自己放的
     decor: { hatstand: "衣帽架", umbrella: "雨傘", sewing: "針線盒", bucket: "水桶", shoes: "鞋子", lostbox: "失物箱", machine: "號碼機", stand: "展台", broken: "裂掉的展台", carpet: "捲起來的地毯", oval: "空畫框", wide: "空畫框", tall: "空畫框", archive: "檔案盒", binders: "檔案夾", carton: "紙箱", cabinet: "檔案櫃", chair: "椅子" } },
@@ -95,4 +95,4 @@ export const BD_TEXT = {
 export const bdTip = k => BD_TEXT.tip[k].split("{n}").join(String({ dark: NUM.cellarBoard.darkSan, lamp: NUM.cellarBoard.lampLight }[k]));
 // 大機關的說明（滑鼠移過去、手機點壹下）：[名字, 壹句話]，數字照 NUM
 // n：現在拉會少幾點（board.js 的 bdMachHit）
-export const bdMachTip = (k, n = NUM.cellarBoard.machine.hang) => (k === "lever" || k === "shelf" ? BD_TEXT.what[k] : k === "fall" ? [BD_TEXT.what.shelf[0], BD_TEXT.tile.shelf] : [BD_TEXT.what.shade, BD_TEXT.tile[k]]).map(t => t.split("{n}").join(String(n)).split("{max}").join(String(NUM.cellarBoard.machine.hangMax)).split("{from}").join(String(NUM.cellarBoard.machine.from)).split("{reach}").join(String(NUM.cellarBoard.machine.reach)).split("{shelf}").join(String(NUM.cellarBoard.machine.shelf)).split("{pin}").join(String(NUM.cellarBoard.machine.pin)).split("{row}").join(String(NUM.cellarBoard.machine.shelf + NUM.cellarBoard.machine.row)));
+export const bdMachTip = (k, n = NUM.cellarBoard.machine.hang) => (k === "lever" || k === "shelf" ? BD_TEXT.what[k] : k === "fall" ? [BD_TEXT.what.shelf[0], BD_TEXT.tile.shelf] : [BD_TEXT.what.shade, BD_TEXT.tile[k]]).map(t => t.split("{n}").join(String(n)).split("{up}").join(String(NUM.cellarBoard.machine.hangUp)).split("{max}").join(String(NUM.cellarBoard.machine.hangMax)).split("{from}").join(String(NUM.cellarBoard.machine.from)).split("{reach}").join(String(NUM.cellarBoard.machine.reach)).split("{shelf}").join(String(NUM.cellarBoard.machine.shelf)).split("{pin}").join(String(NUM.cellarBoard.machine.pin)).split("{row}").join(String(NUM.cellarBoard.machine.shelf + NUM.cellarBoard.machine.row)));

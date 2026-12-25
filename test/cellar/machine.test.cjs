@@ -172,6 +172,17 @@ T("隊友按過結束、站在影子裡：別人壹拉，他就算還沒結束�
     const to = G.bdReach(run.s, you("b")).find(p => !G.machIn(run.s.machine, p.x, p.y)); assert.ok(G.bpStep(run, "b", "act", { id: you("b").id, a: { k: "walk", x: to.x, y: to.y } }, 4).ok); assert.ok(G.bpStep(run, "b", "end", {}, 5).ok); assert.ok(run.s.machine.down); assert.ok(!run.log[run.log.length - 1].ev.some(e => e.t === "hurt" && e.id === you("b").id && e.why === "machine")); assert.ok(you("b").hp <= hp);
   }
 });
+T("別人拉了拉桿：影子裡的隊友走過了也可以再走壹次，只有這壹次；自己的、不在影子裡的不給；兩邊算出來的壹樣", () => {
+  const mk2 = () => { const s = mk({ players: [{ id: "me", san: 50, skills: {} }, { id: "you2", san: 50, skills: {} }], crew: [pepe("p1", "me"), pepe("p3", "me"), pepe("p2", "you2"), pepe("p4", "you2")], ways: [{ kind: "push", ok: true, no: true }] }, { p3: [2, 4], p2: [3, 3], p4: [6, 6] }); ["p2", "p3", "p4"].forEach(id => { G.bdGet(s, id).moved = true; }); s.players.forEach(p => { p.done = p.id === "you2"; }); return s; };
+  const s = mk2(), t = JSON.parse(JSON.stringify(s)); pull(s); pull(t); assert.deepStrictEqual(JS(s), JS(t), "同壹步，兩邊壹樣"); const at = id => G.bdGet(s, id);
+  assert.strictEqual(at("p2").moved, false, "這回合剛走進去的：走得出來"); assert.strictEqual(at("p2").went, true, "走過就是走過，坐著的不會多擋"); assert.strictEqual(at("p4").moved, true, "不在影子裡的不給"); assert.strictEqual(at("p3").moved, true, "自己的不給"); assert.strictEqual(s.players[1].done, false);
+  const out = () => G.bdReach(s, at("p2")).find(p => !G.machIn(s.machine, p.x, p.y)), a = out(); assert.ok(act(s, "p2", { k: "walk", x: a.x, y: a.y }, "you2").ok); assert.strictEqual(act(s, "p2", { k: "walk", x: 3, y: 3 }, "you2").ok, false, "只多這壹次");
+  G.bdGet(s, "p1").acted = false; assert.strictEqual(act(s, "p1", { k: "machine", x: L[0], y: L[1] }).ok, false); assert.strictEqual(at("p2").moved, true, "拉不了第二次，也不會再給");
+  const o = mk2(); G.bdGet(o, "p2").moved = false; const n = G.bdMv(o, G.bdGet(o, "p2")); pull(o); assert.deepStrictEqual([G.bdGet(o, "p2").moved, !!G.bdGet(o, "p2").went, G.bdMv(o, G.bdGet(o, "p2"))], [false, false, n], "上壹回合就站在裡面、還沒走的：照舊壹次，步數不變");
+});
+T("拉桿的說明：寫現在壓多重、每回合多多少，數字讀設定", () => {
+  const N = G.NUM.cellarBoard.machine, l = G.bdMachTip("lever", 6)[1]; for (const w of ["−6", "多壓 " + N.hangUp, "最多 " + N.hangMax, "第 " + N.from + " 回合"]) assert.ok(l.includes(w), l);
+});
 T("每壹間機關房：兩個月每天的擺法都過檢查，影子沒有蓋到牠；左右對調的日子，機關也跟著對調", () => {
   const list = Object.values(G.SCENE_POOL).filter(x => G.SCENE_MAPS[x.base] && G.SCENE_MAPS[x.base].machine); assert.ok(list.length);
   for (const sc of list) { const seen = new Set(), m = G.SCENE_MAPS[sc.base]; assert.ok(m.fixed, sc.base + " 要寫 fixed，不然每週開哪間會大亂"); for (let i = 0; i < 60; i++) { const day = G.addDays("2026-12-23", i), x = G.scWithChest(G.scDaily(sc, day), day); assert.notStrictEqual(G.scDaily(sc, day), sc, "退回原來的擺法 " + day); assert.deepStrictEqual(JS(G.scCheck(x)), []); seen.add(x.machine.at.join()); const full = G.machFull(x.machine, x).map(String); x.put.forEach(p => assert.ok(!full.includes(String(p.at)), p.id + " 在機關的格子上 " + day)); (x.machine.levers || x.machine.at).forEach(([a, b]) => assert.strictEqual(x.map[b][a], "#")); } assert.strictEqual(seen.size, 2 * G.machLays(m).length, "每種站法，都有對調、有沒對調"); }
