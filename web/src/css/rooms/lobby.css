@@ -67,7 +67,7 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 
 /* 圖示在上、字在下（加了圓形底座比較寬，橫排放不下全部的房間） */
 @media (min-width: 861px) and (min-height: 501px) {
-  .new-lobby-on #nav .nav-link { flex-direction: column; gap: 0; padding: 1px 4px; font-size: .72rem; letter-spacing: .04em; line-height: 1.15; }
+  .new-lobby-on #nav .nav-link { flex-direction: column; gap: 0; padding: 1px 4px; font-size: .72rem; letter-spacing: .04em; line-height: 1.15; } /* 字級略過：原本就是這個大小，上排十七格要放得下 */
   .new-lobby-on #nav .nav-link .nav-fresh { top: 2px; left: calc(50% + 12px); } /* 掛在圖示右上角，不蓋主體（12-25） */
 }
 /* ---------- 版面：導覽圖＋右邊壹欄 ---------- */
