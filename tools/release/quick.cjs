@@ -70,6 +70,7 @@ async function main(argv) {
   const r = await par([...list, ...VS_MAIN], { cwd: ROOT, soft: new Set(tests), softMs: TEST_MS });
   const bad = r.filter(x => x.code !== 0), late = r.filter(x => x.late).map(x => x.file), sec = Math.round((Date.now() - t) / 1000);
   for (const x of bad) console.log(`✗ ${x.file} 沒過：\n${x.text.trim().split("\n").filter(l => !/^✓/.test(l)).join("\n")}\n`); // 過的那幾行不印
+  for (const x of r) if (x.code === 0 && /log_proof/.test(x.file)) { const w = x.text.split("\n").filter(l => /^⚠/.test(l)); if (w.length) console.log(w.join("\n") + "\n"); } // 提到這次改的東西的句子：不擋，給人看
   if (has("--slow")) r.slice().sort((a, b) => b.ms - a.ms).slice(0, 8).forEach(x => console.log(`　${(x.ms / 1000).toFixed(1)} 秒　${x.file}`));
   if (late.length) console.log(`⚠ ${TEST_MS / 1000} 秒還沒跑完，停掉了，交給 GitHub：${late.join("、")}`);
   notes({ dirty: lines(git(["status", "--porcelain"])).length, behind: +git(["rev-list", "--count", "HEAD..origin/main"]) || 0, dropped: all.length - tests.length }).forEach(x => console.log(x));
