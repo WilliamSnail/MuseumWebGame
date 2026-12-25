@@ -66,6 +66,13 @@ T("sure 的常客：待到 23:50；桌子有人玩就續記在這桌；被別桌
   G.npcCasFree(m.house, id, "p1"); assert.ok(!m.house.npcCas.at[id]);
   assert.ok(G.npcCasAccept(m.house, DAY, n, "p1", "a", late + M, SEC) <= late + M + C(G).stay[1] * M, "過了 23:50 照一般");
 });
+T("在地下的旅客牌桌邀不到；待很晚的在地下就不續記", G => {
+  const m = mk(G), { id, at } = findAt(G, m.house);
+  m.house.npcCoop = { day: DAY, by: {}, cool: {}, at: { [id]: { pid: "c1", host: "z", since: at, until: at + 60000 } } };
+  assert.ok(!G.casTNpcWho(m.ctx, at, "a", m.t).some(x => x.id === id));
+  assert.strictEqual(G.casTNpcInvite(m.t, m.ctx, "a", id, at).ok, false);
+  assert.strictEqual(G.npcCasKeep(m.house, DAY, id, "p1", "a", at), false);
+});
 T("好感度：邀請被答應 +1（旅客 id 在名單裡）、壹天壹次", G => {
   const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at);
   const e = m.wallets.a.npcRel[f.id]; assert.ok(e && e.xp === 1, JSON.stringify(e));

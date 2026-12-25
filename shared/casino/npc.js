@@ -61,7 +61,8 @@ const myBy = (c, id) => { if (!ncBox(c.by[id])) c.by[id] = { n: 0, net: 0, hands
 // 現在在賭場的 NPC（過了停留時間 10 分鐘還沒被清掉的當作走了：桌子很久沒人碰的時候）
 export function npcCasAway(house, nowMs) {
   const c = ncBox(house.npcCas) ? house.npcCas : null, out = new Set();
-  if (c && ncBox(c.at)) for (const id of Object.keys(c.at)) if (ncBox(c.at[id]) && ncN(c.at[id].until) + 600000 > nowMs) out.add(id);
+  // 也算下地下的（house.npcCoop.at；直接讀欄位，coop.js 已經 import 這支）：一次只在一個地方
+  for (const x of [c, ncBox(house.npcCoop) ? house.npcCoop : null]) if (x && ncBox(x.at)) for (const id of Object.keys(x.at)) if (ncBox(x.at[id]) && ncN(x.at[id].until) + 600000 > nowMs) out.add(id);
   return out;
 }
 // NPC 走了（或桌子收了）：從 at 拿掉
@@ -78,7 +79,8 @@ export function npcCasLate(day, id, nowMs) {
 // 待很久的旅客：桌子有人在玩就續記他在這桌。回 false ＝ 他已經在別桌了
 export function npcCasKeep(house, day, id, pid, host, nowMs) {
   const c = npcCasFix(house, day), at = c.at[id];
-  if (ncBox(at) && at.pid !== pid) return false;
+  const dive = ncBox(house.npcCoop) && ncBox(house.npcCoop.at) ? house.npcCoop.at[id] : null;
+  if ((ncBox(at) && at.pid !== pid) || (ncBox(dive) && ncN(dive.until) > nowMs)) return false;
   const until = Math.min(Date.parse(`${day}T${NUM.casino.npcCas.stayUntil}:00+08:00`), nowMs + NUM.casino.npcCas.leaseMs);
   c.at[id] = { pid, host, since: ncBox(at) ? at.since : nowMs, until: Math.max(ncBox(at) ? ncN(at.until) : 0, until) };
   return true;

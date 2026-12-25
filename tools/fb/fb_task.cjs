@@ -122,7 +122,7 @@ function sureLines(G, h, npcs, now = Date.now()) {
   return ["三位常客（" + day + "）：", ...G.NUM.casino.npcCas.sure.map(id => {
     const n = npcs.find(x => x && x.id === id); if (!n) return `  ${id}：名單裡沒有`;
     const R = G.npcCasRoom(Object.assign({}, h, { npcCas: JSON.parse(JSON.stringify(h.npcCas || {})) }), day, n);
-    const at = x => { const a = away(x)[id]; return a && +a.until > now; };
+    const at = x => { const a = away(x)[id]; return a && +a.until + 600000 > now; };
     return `  ${n.name}：牌桌答應 ${(of("npcCas")[id] || {}).n || 0} 次、地下 ${(of("npcCoop")[id] || {}).n || 0} 次　現在${at("npcCas") ? "在牌桌" : at("npcCoop") ? "在地下" : "沒被邀走"}　${R.lossLeft < G.NUM.casino.minBet ? "今天輸到上限" : R.winLeft <= 0 ? "今天贏到上限" : "輸贏沒到上限"}${R.have < G.NUM.casino.minBet ? "　身上不夠下注" : ""}`;
   })];
 }
