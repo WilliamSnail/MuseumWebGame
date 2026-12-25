@@ -16,7 +16,7 @@ import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howTo } from "./ui_casino_felt.js";
 import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
 import { holdemHint, holdemStage, lastText, cutNick, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
-import { myCards } from "./holdem_ranks.js";
+import { myCards, onBoard } from "./holdem_ranks.js";
 import { isSplit } from "./holdem_show.js";
 
 const C = () => NUM.casino.holdem;
@@ -36,10 +36,10 @@ export function holdemTurn(v, left) {
 }
 const folded = s => s.st === "fold" || (s.st === "idle" && !!s.last && s.last.a === "fold");
 const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` : "平手");
-// 倒數旁邊那顆：寫我現在是什麼牌，按了打開牌型表（holdem_ranks.js）。寫「你有」，輪到別人的時候才不會看成別人的牌
+// 倒數旁邊那顆：寫我現在是什麼牌，按了打開牌型表（holdem_ranks.js）。寫「你有」，輪到別人的時候才不會看成別人的牌；整個牌型都在公共牌上，寫「桌上有」（大家都有）
 function ranksKey(v, st, act) {
-  const mine = v.phase === "play" ? myCards(v) : null, on = st.side === "ranks" && (st.sideOpen || st.wide);
-  return h("button", { type: "button", class: "hd-rankkey" + (on ? " on" : ""), "aria-pressed": String(on), "aria-label": (mine ? "你有" + holdemDescribe(mine) + "。" : "") + "看牌型表", onClick: act.ranks }, icon("cards"), h("span", null, mine ? "你有" + holdemDescribe(mine) : "牌型表"));
+  const mine = v.phase === "play" ? myCards(v) : null, have = mine ? (onBoard(mine, v.board) ? "桌上有" : "你有") + holdemDescribe(mine) : "", on = st.side === "ranks" && (st.sideOpen || st.wide);
+  return h("button", { type: "button", class: "hd-rankkey" + (on ? " on" : ""), "aria-pressed": String(on), "aria-label": (have ? have + "。" : "") + "看牌型表", onClick: act.ranks }, icon("cards"), h("span", null, have || "牌型表"));
 }
 
 // ---------- 籌碼堆 ----------
@@ -71,7 +71,7 @@ function seatOf(v, s, spot, o) {
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: who, face: s.npc ? npcFace(s.uid, s.nick) : null, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌` }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
-  if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家鈕：這手從他左邊開始下盲注" }, "D"));
+  if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家牌：三個人以上，從他左邊開始先放籌碼；只有兩個人，他放小盲" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
   if (net != null && !s.me) el.classList.add("hd-done"); // 手機：頭像小壹點，名牌才寫得下輸贏；牌型放在牌的旁邊
   if (latest || net != null) { const x = el.querySelector(".seats-state"); if (x) x.classList.add("hd-last"); }
@@ -202,10 +202,11 @@ export function holdemTable(st, o, act) {
 // ---------- 右欄「這桌」：還沒開桌是怎麼玩；開桌以後是這手的紀錄和旅客說的話 ----------
 const rules = () => [
   "2～6 個人壹桌：每人兩張底牌、桌上五張公共牌（翻牌 3 張、轉牌 1 張、河牌 1 張），用最大的五張比牌型。",
-  "哪種牌大，看「牌型」那頁：從大到小排好，也標出你現在是哪壹種。",
+  "哪種牌大，看「牌型」那頁：從大到小排好，也標出你現在是哪壹種。淡的牌只是湊滿五張。",
+  "牌型壹樣就比點數，A 最大（A 2 3 4 5 也算順子），花色不分大小。五張都壹樣大，就平分底池。",
   "每手開始，有兩位要先放籌碼：大盲放桌上寫的那個數，小盲放壹半，位子輪流換。三個人以上是 D（莊家牌）左邊的兩位；只有兩個人，D 那位放小盲。",
   `輪到你：蓋牌（放棄這手）、過牌（沒人加注時不用放籌碼）、跟注（補到對方的注）、加注、全下。每步 ${C().turnMs / 1000} 秒，時間到自動過牌或蓋牌，連續 ${C().maxTimeouts} 次超時自動離座。`,
-  `底池抽 ${C().rakePct}%（最多 ${C().rakeCapBB} 個大盲）進莊家。有人全下時，超過他放的那些另外算成邊池，由其他人比。`,
+  `底池超過 2 個大盲才抽，抽 ${C().rakePct}%（最多 ${C().rakeCapBB} 個大盲）進莊家。有人全下時，超過他放的那些另外算成邊池，由其他人比。`,
   `壹天對同壹人淨輸最多 ${casNum(C().pairDay)}，到了那壹手你先不玩。離桌時桌上剩的籌碼都回錢包。`];
 // first：這台機器第壹次坐下，「怎麼玩」先打開。手機把它放最上面，拉出來就看得到
 export function holdemNotes(v, first) {

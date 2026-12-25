@@ -88,6 +88,7 @@ function take(st, v) {
 // 攤牌：籌碼收進底池、掀底牌、翻剩下的公共牌，最後才公布。點壹下桌子可以跳過
 async function runShow(st, prev, v) {
   const mine = prev.seats.find(s => s.me), show = st.show = { hand: v.hand, from: prev.board.length, board: prev.board.length, up: false, mine: mine && mine.hole }, on = () => st.show === show && alive(st);
+  if (!st.wide && st.side === "ranks") st.sideOpen = false; // 牌型表蓋著牌桌就看不到翻牌：先收起來
   const step = async (ms, sfx) => { if (!on()) return; if (sfx) casSfx(sfx); draw(); await bjPause(st, () => (on() ? st : null), ms); };
   st.skip = false; speak(st, prev, v, true); // 攤牌以前說的（全下、別人的反應）先冒
   await step(SHOW_MS.pot); show.up = true; const up = Date.now(); await step(SHOW_MS.cards, "dealer");
