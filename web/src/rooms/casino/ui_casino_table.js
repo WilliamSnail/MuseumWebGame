@@ -32,7 +32,7 @@ import { cutNick } from "./holdem_hints.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
-const BUBBLE_MS = 6000; // 座位頭上的泡泡留幾毫秒
+const BUBBLE_MS = 7000; // 座位頭上的泡泡留幾毫秒
 let T = null; // { bub, pid, m, view, chips, party, chat, offs, timers, clock, busy, tickKey, said, bet, gone, lastRound }
 
 async function call(act, data) { return NET.call("casinoTable", Object.assign({ pid: T.pid, act }, data || {})); }

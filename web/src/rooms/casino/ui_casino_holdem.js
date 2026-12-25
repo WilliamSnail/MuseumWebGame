@@ -25,7 +25,7 @@ import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
-const BUBBLE_MS = 5000, SLOW_MS = 2500;
+const BUBBLE_MS = 6000, SLOW_MS = 2500;
 // { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, job 正在送的那筆（holdem_send.js）, sending（動作在送："yes"，久了 "slow"）, unsent 沒做成 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, skip }
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
