@@ -799,7 +799,7 @@ export const NUM = {
         jie: { holdem: { tune: { play: 0, raise: 0.6, bluff: 0.12, shove: 4 }, stay: 0, stayRiver: 0.2 }, bj: { wrongStand: 0.45, hit17: 0.55 } },
         wei: { holdem: { tune: { raise: 0.45, bluff: 0.12 }, backdown: 0.55, tiltAfter: 2, tiltBB: 6, react: [{ see: "jie", is: "allin", fold: 0.7 }, { see: "bin", is: "in", raise: 0.1 }] }, bet: { tilt: 2 } },
         bin: { holdem: { tune: { raise: 0.15, bluff: 0, shove: 9 }, react: [{ see: "jie", is: "allin", call: 0.3 }] }, bj: { standFrom: 12, standP: 0.85, follow: { jie: 0.35 } }, bet: { mult: 0.5 } },
-        weima: { holdem: { stay: 0.15, stayRiver: 0.15, stayMin: 1 }, bj: { base: "careful", wrongStand: 0.1, extraHit: 0.17 } },
+        weima: { holdem: { stay: 0.04, stayRiver: 0.04, stayMin: 1 }, bj: { base: "careful", wrongStand: 0.1, extraHit: 0.17 } },
       },
       // 走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：每 checkMs 看壹次，p 是那種個性的人過來的機會（%，再加交情）；開桌 firstMs 以後才有人來；問過隔 gapMs；
       //   showMs 等館友按多久、byeMs 「先不要」以後他說話多久；同壹位在同壹桌隔 againMs 才再來
