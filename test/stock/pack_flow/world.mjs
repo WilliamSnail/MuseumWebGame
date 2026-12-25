@@ -69,7 +69,7 @@ export async function touch(world, who, t, variant, o = {}) {
   const day = logic.taipeiDay(t);
   logic.setRng(rng(who + t)); const realNow = Date.now; Date.now = () => t;
   try {
-    const tw = o.nullTw ? undefined : docAt("tw", o.twT || t), us = o.nullUs ? undefined : docAt("us", o.usT || t);
+    const tw = o.nullTw ? null : docAt("tw", o.twT || t), us = o.nullUs ? null : docAt("us", o.usT || t);
     const hydrate = variant === "pack" ? h => { pk.casStkUnpack(h); } : null;
     const w = wal.casWalletFix(JSON.parse(world.wallets[who]), day);
     const r = await step({ w, hs: world.house, day, t, tw, us, fxDoc: fxDocAt(t), divDoc: null, sec: "seed", hydrate });

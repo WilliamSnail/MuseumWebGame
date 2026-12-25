@@ -38,7 +38,7 @@ import { casFill, casNum, casPx } from "../casino/core.js";
 import { gbCollect, gbLend, gbSplitOn } from "../world/core.js";
 import { CAS_STOCK_LEV } from "./lev_text.js";
 import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInPrice, casInSecret, casInSeriesR } from "./in.js";
-import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHouseFix, casStockIdHalt, casStockQuoteGone, stBuyCost, stCents, stPx } from "./out.js";
+import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./out.js";
 import { TW_IDS, US_IDS, mkLen, twIdx, usIdx } from "./tw.js";
 import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair, fxStaleLong } from "./fx.js";
 import { IN_STOCKS } from "./in_text.js";
@@ -585,7 +585,6 @@ export function casLevSweep(w, house, day, t, src) {
   lqLate(w, house, S, day, t);
   src = src || casLevSrc(house, day, t);
   for (const pos of S.pos.slice()) {
-    if (casStockQuoteGone(house, pos.mk)) continue; // 行情讀不到：這次不看、不平
     lqFxAt(house, pos);
     if (pos.hold && pos.mk !== "in" && pos.mk !== "grp" && !casStockHouseFix(house).peg.ev.some(e => e.id === pos.id && e.seq > pos.peg)) { lqSweepHold(w, house, S, pos, day, t, src, out); continue; } // 留倉：壹天壹天走（換比例的照舊用最後看到的價平掉）
     // 價位換成真實比例（規劃 2.8h，house.stk.peg.ev）時還有這檔的部位：之後的價是新的比例，不能跟開倉價比。保守做法：用換之前最後看到的價平倉
