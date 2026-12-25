@@ -216,19 +216,21 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
 
     // 一起下地下收藏庫（決定 0149）：有 cellar 欄位的才邀得動。劇情角色絕對不能有；role 是專長；from 是這位開放的日期；lines 是自己的台詞（沒寫用預設）
     if (n.cellar !== undefined) {
-      const lw = w + ".cellar", c = n.cellar, CATS = ["accept", "refuse", "enter", "win", "lose", "scared", "leave", "thanks", "rest"];
+      const lw = w + ".cellar", c = n.cellar, CHAT = ["hit", "miss", "hurt", "mate", "got", "push", "box"], CATS = ["accept", "refuse", "enter", "win", "lose", "scared", "leave", "thanks", "rest"].concat(CHAT);
       if (trace || String(n.id).startsWith("t-")) E(lw, "劇情角色不陪人下地下，不要寫 cellar");
       else if (!isObj(c)) E(lw, "要寫成 { role, from, lines }");
       else {
-        Object.keys(c).forEach(k => { if (!["role", "from", "lines"].includes(k)) E(lw, `不認得「${k}」（只能 role、from、lines）`); });
+        Object.keys(c).forEach(k => { if (!["role", "from", "lines", "reply"].includes(k)) E(lw, `不認得「${k}」（只能 role、from、lines、reply）`); });
         if (c.role !== undefined && !["carry", "lead", "calm"].includes(c.role)) E(lw + ".role", "要是 carry（搬運）、lead（帶路）、calm（壯膽）其中壹個，或不寫");
         if (c.from !== undefined && !/^d{4}-d{2}-d{2}$/.test(String(c.from))) E(lw + ".from", "要是 YYYY-MM-DD");
+        // 地下的接話（決定 0247）：聽到 who 的某句裡有 hear，就可能接 say 裡的一句
+        if (c.reply !== undefined) (Array.isArray(c.reply) ? c.reply : [null]).forEach((x, j) => { if (!isObj(x) || typeof x.who !== "string" || typeof x.hear !== "string" || !x.hear || !Array.isArray(x.say) || !x.say.length || x.say.some(s => typeof s !== "string" || !s.trim() || [...s].length > 30)) E(`${lw}.reply[${j}]`, "要是 { who, hear, say: [1～30 字] }"); });
         if (c.lines !== undefined) {
           if (!isObj(c.lines)) E(lw + ".lines", "要是物件");
           else Object.keys(c.lines).forEach(k => {
             if (!CATS.includes(k)) { E(lw + ".lines", `不認得「${k}」（只能 ${CATS.join("、")}）`); return; }
             const a = c.lines[k];
-            if (!Array.isArray(a) || a.length < 2 || a.length > 4) { E(`${lw}.lines.${k}`, "要是 2～4 句的陣列"); return; }
+            const lo = CHAT.includes(k) ? 1 : 2, hi = CHAT.includes(k) ? 6 : 4; if (!Array.isArray(a) || a.length < lo || a.length > hi) { E(`${lw}.lines.${k}`, `要是 ${lo}～${hi} 句的陣列`); return; }
             a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${lw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); else if (/[A-Za-z0-9]/.test(s)) E(`${lw}.lines.${k}[${i}]`, "遊戲裡不放英文字母和阿拉伯數字（數字用壹貳參）"); });
           });
         }
