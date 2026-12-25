@@ -7,7 +7,8 @@
 //   兩層捲：能上下捲的框裡面還有能上下捲的框（整頁也算壹層）。橫向跑掉：整頁可以左右捲。
 // 邊改邊量用 --fast：壹個畫面只開手機、平板橫拿、電腦各壹次網頁，其他大小直接換；換大小量到有問題的，重開網頁再量壹次才算（翊文 12-23：「有沒有公用工具能加速量大小的」）
 // 雲端全部跑也用 --fast（12-24 比過：抓到的壹樣，每台 21 分鐘變 6～10 分鐘）。點下去那壹刻才決定怎麼排的樣子，在 ui_states.cjs 寫 fresh: true，每種大小都重開
-// 用法：npm run ui:reach [-- --fast --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --shots 資料夾（有問題的一件照一張） --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
+// 用法：npm run ui:reach [-- --fast --no-images --screens bank:股票,lobby --sizes p360,d1366 --jobs 3 --json 檔案 --shots 資料夾（有問題的一件照一張） --url http://localhost:5173]。不在 npm test（要瀏覽器、太慢）。
+// 圖還沒載完時字看不看得到：加 --no-images（圖全部擋掉，只印看不清楚的字，不算過不過；12-25，深色字的底只靠一張圖，圖慢就看不到）
 const fs = require("fs"), path = require("path");
 const U = require("./ui_check.cjs"), { ink } = require("./ui_ink.cjs"), SW = require("./ui_swipe.cjs"), TN = require("./ui_turn.cjs");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -212,9 +213,10 @@ async function main() {
   let srv = null, base = val("--url", null); if (!base) { srv = await U.startServer(await U.freePort()); base = srv.url; }
   else if ((await U.serverIsHere(base)) !== true) throw new Error(`${base} 連不上，或不是這個資料夾開的（量到的會是別份程式）：不用給 --url，讓它自己開`); // 12-23：舊的本機網頁沒關掉，埠還佔著
   let done = false; process.on("exit", () => { if (!done) { console.log("✗ 還沒量完就結束了"); process.exitCode = 1; } });
-  const total = list.length * sizes.length, rows = [], wait = +val("--wait", 600), out = val("--json", null);
-  const run = async () => { const B = await U.openBrowser(true); try { for (let j; (j = jobs.shift());) await many(B, base, j[0], j[1], wait, (z, r) => { rows.push(Object.assign({ id: keyOf(j[0]), size: z }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); }); } finally { B.close(); } };
+  const total = list.length * sizes.length, rows = [], wait = +val("--wait", 600), out = val("--json", null), bare = a.includes("--no-images");
+  const run = async () => { const B = await U.openBrowser(true, bare ? ["--blink-settings=imagesEnabled=false"] : []); try { for (let j; (j = jobs.shift());) await many(B, base, j[0], j[1], wait, (z, r) => { rows.push(Object.assign({ id: keyOf(j[0]), size: z }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); }); } finally { B.close(); } };
   try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
+  if (bare) { done = true; for (const l of unread(rows)) console.log(l); process.exit(rows.length !== total || rows.some(r => r.error) ? 1 : 0); }
   done = true; print(rows); { const s = slow(rows); if (s) console.log(s); } console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
 }
 // 有問題的算哪幾種（太小、兩層捲、字淡在 3 以上只印出來，不算沒過）。舊問題列在 ui_reach_known.json：照樣量、不擋；修好就刪。誰在修另外寫在同一支檔的「誰在修」，一個地方一行：換人只改一行（12-23：以前每一件都寫一次，賭場換人要改 33 行）
@@ -238,6 +240,15 @@ function judgeRows(rows, known = readKnown()) {
 function slow(rows, n = 6) { const m = {}; for (const r of rows) if (r.ms) m[r.id] = (m[r.id] || 0) + r.ms; const l = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n); return l.length ? "最花時間：" + l.map(([id, t]) => `${id} ${Math.round(t / 1000)} 秒`).join("、") : ""; }
 // 同壹件事在好幾個尺寸都有，只印壹行
 function group(rows, k) { const m = new Map(); for (const r of rows) for (const t of r[k] || []) { const key = r.id + "｜" + t; if (!m.has(key)) m.set(key, []); m.get(key).push(r.size); } return [...m]; }
+// --no-images 只印這個：對比不到 3 的、跟底同色看不到的，一個畫面一段
+function unread(rows) {
+  const by = new Map(), put = (r, t, con) => { if (!by.has(r.id)) by.set(r.id, new Map()); const m = by.get(r.id), o = m.get(t) || { con: 99, z: new Set() }; o.con = Math.min(o.con, con); o.z.add(r.size); m.set(t, o); };
+  for (const r of rows) { for (const f of r.faint || []) if (f.con < 3) put(r, f.el, f.con); for (const t of r.hid || []) put(r, t, 1); }
+  const out = ["", `圖擋掉以後看不清楚的字（對比不到 3）：${[...by.values()].reduce((n, m) => n + m.size, 0)} 件`];
+  for (const [id, m] of by) { out.push(id); for (const [t, o] of [...m].sort((a, b) => a[1].con - b[1].con)) out.push(`   ${t} 對比 ${o.con}（${[...o.z].join("、")}）`); }
+  for (const r of rows.filter(x => x.error)) out.push(`   出錯 ${r.id} ${r.size}：${r.error}`);
+  return out;
+}
 function print(rows) {
   const N = { boom: "程式出錯", hit: "點不到", lost: "捲不到", float: "一打開就被浮鈕壓到", cut: "突出去", part: "點不全", hid: "字被蓋住", clash: "字疊字", thin: "字擠成一直排", turn: "換頁沒從頭看", tiny: "太小", nest: "兩層捲", swipefail: "手機滑不動" };
   console.log(`\n量了 ${rows.length} 次、${rows.reduce((n, r) => n + (r.n || 0), 0)} 個能按的東西`);
@@ -255,5 +266,5 @@ function print(rows) {
   if (j.gone.length) console.log(`✓ 這幾件量不到了，修好就從 ui_reach_known.json 刪掉：\n   ${j.gone.join("\n   ")}`);
   console.log(j.fresh.length ? `\n✗ 新的 ${j.fresh.length} 件，要處理：\n   ${j.fresh.map(x => `${x.key.split("｜").slice(0, 2).join("｜")}｜${x.eg}（${x.sizes.join("、")}）`).join("\n   ")}` : "\n沒有新的問題");
 }
-module.exports = { clipOf, soon, sameKind, look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print };
+module.exports = { clipOf, soon, sameKind, look, keyOf, slow, twice, judgeRows, KNOWN, whoFix, STOP, turned, SIZES, SCREENS, SAME, PROBE, group, print, unread };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
