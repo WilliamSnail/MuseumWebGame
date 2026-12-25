@@ -101,6 +101,11 @@ export function bdStays(s, id, tries = 12) {
   for (let i = 0; i < tries; i++) { const c = bdCopy(s); c.rng = (s.rng + (i + 1) * 0x3C6EF372) | 0; bdFoeTurn(c, []); const f = bdGet(c, id); if (c.over || c.settled || !f || f.gone || f.quiet) return 0; if (machIn(c.machine, f.x, f.y)) n++; else if (n) return 0; if (n && n <= i) return 0; }
   return n === tries ? 1 : n ? 0 : -1;
 }
+// 有沒有哪壹撞能把牠撞進影子：看牠四邊能站人的格子。站不上去的邊（牆、地圖外、有人）不算
+export function bdShoveIn(s, who, id) {
+  const f = bdGet(s, id); if (!s.machine || !f) return false;
+  return BD_DIRS.some(([dx, dy]) => { const x = f.x - dx, y = f.y - dy, c = bdCopy(s), u = bdUs(c).find(v => v.owner === who && v.kind === "pepe" && !v.down && !v.gone); if (!u || bdBlocked(c, x, y) || (bdAt(c, x, y) && bdAt(c, x, y).id !== u.id)) return false; u.x = x; u.y = y; u.moved = u.acted = u.bumped = false; const r = bdAct(c, who, u.id, { k: "shove", to: id }), z = bdGet(c, id); return r.ok && !!z && !z.gone && machIn(c.machine, z.x, z.y); });
+}
 function bdDrop(s, ev) {
   const m = bdArmed(s), N = bdB().machine; if (!m) return; m.armed = false; m.down = true; const cells = machCells(m); ev.push({ t: "machine", k: "drop" });
   for (const [x, y] of cells) { const o = bdAt(s, x, y); if (!o || o.quiet) continue; if (o.side === "us") bdHurt(s, o, N.us, "machine", ev); else { o.intent = null; o.mark = null; o.rooted = true; bdHurt(s, o, bdMachHit(s), "machine", ev); } }

@@ -8,7 +8,7 @@
 // ================================================================
 import { BD_TEXT, CELLAR_HOW, bdMachTip, bdTip } from "../../../../shared/cellar/board_text.js";
 import { machIn, machLeft } from "../../../../shared/cellar/machine.js";
-import { bdAct, bdCanHat, bdCanSwap, bdHatPals, bdHatStuck, bdCopy, bdCover, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdFrameOn, bdGet, bdHigh, bdItems, bdKnowGain, bdLasting, bdLeave, bdLeverId, bdLevers, bdLit, bdMachHit, bdMain, bdOptions, bdRallyN, bdReach, bdRoam, bdShelfWays, bdStays, bdTension, bdThing, bdTile, bdTouch, bdUnder, bdUs } from "../../../../shared/cellar/board.js";
+import { bdAct, bdCanHat, bdCanSwap, bdHatPals, bdHatStuck, bdCopy, bdCover, bdDanger, bdDist, bdEnd, bdFlank, bdFoes, bdFollow, bdFrameOn, bdGet, bdHigh, bdItems, bdKnowGain, bdLasting, bdLeave, bdLeverId, bdLevers, bdLit, bdMachHit, bdMain, bdOptions, bdRallyN, bdReach, bdRoam, bdShelfWays, bdShoveIn, bdStays, bdTension, bdThing, bdTile, bdTouch, bdUnder, bdUs } from "../../../../shared/cellar/board.js";
 import { crewCall, crewBoost, crewUnit, crewPartFx, hatOut, hatPassive } from "../../../../shared/cellar/crew.js";
 import { scMate, scOpen } from "../../../../shared/cellar/scene.js";
 import { NUM } from "../../../../shared/core/config.js";
@@ -303,7 +303,7 @@ export async function openCrateBoard(host, o) {
   // 拉得到、會壓到牠：現在拉擋得掉什麼，等壹回合重多少。寫在壹起才有得想（好不好玩審查 12-25：看到就拉，沒得想）
   const hangSay = x => { if (x.small) return X.ui.pullSmall; const N = NUM.cellarBoard.machine, m = Math.min(N.hangMax, x.dmg + N.hangUp); return (x.stops ? X.ui.pullStop : X.ui.pullHit) + (m > x.dmg && s.round < s.max ? fill(X.ui.pullWait, { m }) + [X.ui.waitGone, X.ui.waitMaybe, X.ui.waitStay][bdStays(s, x.foe) + 1] : ""); };
   // 站在拉桿旁邊、影子裡沒有牠：牠等壹下自己會走進來就先不要拉；不會就撞牠進去（好不好玩審查 12-25：只寫「框會掉在金線裡」，看不出現在拉會白費）
-  const emptySay = () => (bdMain(s).some(f => !f.gone && !f.quiet && bdStays(s, f.id) === 1) ? X.ui.pullSoon : X.ui.pullNone);
+  const emptySay = () => (bdMain(s).some(f => !f.gone && !f.quiet && bdStays(s, f.id) === 1) ? X.ui.pullSoon : bdMain(s).some(f => !f.gone && !f.quiet && bdShoveIn(s, ME, f.id)) ? X.ui.pullNone : X.ui.pullNoWay);
   // 還沒走到拉桿旁邊、牠在影子裡：說該往哪走
   const goSay = () => (leverOn() && !isShelf() && bdMain(s).some(f => !f.gone && !f.quiet && machIn(s.machine, f.x, f.y)) ? fill(X.ui.pullGo, { n: bdMachHit(s) }) : "");
   const pullAt = () => { const u = s.machine && s.mode === "turn" && !s.over && !aim ? cur() : null, x = u && u.owner === ME ? bdOptions(s, ME, u.id, focus).find(o => o.k === "machine") : null; return x && x.ok ? x : null; }; // 「撞開」現在是「拉」：影子亮金框，看得出框會掉在哪

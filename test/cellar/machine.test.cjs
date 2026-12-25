@@ -52,6 +52,10 @@ T("等一回合牠會不會還在影子裡：換幾種骰子都一樣才說，�
   s.mode = "walk"; assert.strictEqual(G.bdStays(s, "f"), 0); const n = mk({ machine: null }); assert.strictEqual(G.bdStays(n, "f"), 0); assert.ok(f);
 });
 T("影子的說明不寫死數字：每過一回合重多少，讀 hangUp", () => { const l = G.bdMachTip("armed", 6)[1] + G.bdMachTip("machine", 6)[1]; assert.ok(l.includes("重 " + N.hangUp) && !/[{}]/.test(l), l); });
+T("撞不撞得進影子：旁邊能站、撞了會滑進去才算；不動到真的那場", () => {
+  const s = mk({}, { p1: [6, 6], f: [1, 3] }), was = JSON.stringify(s); assert.ok(G.bdShoveIn(s, "me", "f"), "從左邊往右撞"); assert.strictEqual(JSON.stringify(s), was);
+  const t = mk({}, { p1: [6, 6], f: [2, 0] }); assert.ok(!G.bdShoveIn(t, "me", "f"), "在最上面那排，只能橫著走");
+});
 T("大隻的壹樣；站在外面的不受影響；推到剛好安靜，就不會再被旁邊的打", () => {
   const s = mk({ foes: [{ id: "f", foe: "f3g", hard: 1, x: 3, y: 4 }, { id: "g", foe: "f3b", hard: 1, x: 4, y: 4 }] }), f = G.bdGet(s, "f"), g = G.bdGet(s, "g"), a = f.hp, b = g.hp; assert.ok(f.big); stare(f); pull(s); G.bdEnd(s, "me"); assert.strictEqual(f.hp, a - N.hang); assert.strictEqual(g.hp, b);
   const q = mk({ foes: [{ id: "f", foe: "f3a", hard: 1, x: 2, y: 3 }, { id: "g", foe: "f3b", hard: 1, x: 6, y: 5, extra: true }] }, { you: [6, 4] }); G.bdGet(q, "f").hp = N.hang; G.bdGet(q, "g").intent = { k: "pounce", cells: [[0, -1]], n: 1, san: 0 }; pull(q); const r = G.bdEnd(q, "me"); assert.ok(evs(r.ev, "calm").length); assert.strictEqual(q.over, "win"); assert.strictEqual(G.bdGet(q, "you").hp, B.youHp);
