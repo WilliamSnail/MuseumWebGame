@@ -10,7 +10,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { NUM } from "../shared/core/config.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCounters } from "../shared/npc/core.js";
-import { npcCoopRefund, npcCoopAccept, npcCoopAsk, npcCoopChance, npcCoopCool, npcCoopCoolLeft, npcCoopDone, npcCoopGift, npcCoopGiftMark, npcCoopInfo, npcCoopInvitable, npcCoopLine, npcCoopOk, npcCoopRoll } from "../shared/npc/coop.js";
+import { npcCoopRefund, npcCoopAccept, npcCoopAsk, npcCoopBlocked, npcCoopChance, npcCoopCool, npcCoopCoolLeft, npcCoopDone, npcCoopGift, npcCoopGiftMark, npcCoopInfo, npcCoopInvitable, npcCoopLine, npcCoopOk, npcCoopRoll } from "../shared/npc/coop.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { npcRelBonus, npcRelTravelerAdd } from "../shared/social/npcrel.js";
 import { fixParty, partyNpcAdd, partyNpcRemove } from "../shared/social/party.js";
@@ -36,7 +36,7 @@ async function who(me, pid) {
   await needLobby(me, pid);
   const t = now(), day = taipeiDay(t), secret = await twSecret();
   const { house } = casHouseFix(parse(await houseRef().get()), day);
-  return { ok: true, gift: NUM.casino.coopNpc.gift, max: NUM.casino.coopNpc.maxNpc, list: npcCoopInvitable(house, day, t, secret, NPC_LIST, npcCounters(house.npcc), me.uid) };
+  return { ok: true, gift: NUM.casino.coopNpc.gift, max: NUM.casino.coopNpc.maxNpc, list: npcCoopInvitable(house, day, t, secret, NPC_LIST, npcCounters(house.npcc), me.uid), off: npcCoopBlocked(house, day, t, secret, NPC_LIST, npcCounters(house.npcc)) };
 }
 
 // 邀一位。gift：true ＝送禮物（答應率 +giftP，答應了才收）
