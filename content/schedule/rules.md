@@ -422,7 +422,7 @@ npm run world:card -- clear --week 2026-W52 --day 3   # 寫不滿就整個拿掉
    - 先看 `day:plan` 印的關係，要推就先推超過三週沒動的。**寫到別的旅客的名字，`content/story/旅客關係.json` 要有這一組**；推了一步就在它的 `steps` 加 `{ "at": ["v-xxx#4"] }`。查一個人：`npm run npc:web -- --who 名字`。
    - `ties` 掛到後面季的謎時，`from` 要在前一季的謎都收線之後，不然檢查會警告。確定要早碰到（只寫痕跡、不收），在那一段加 `early`（一句理由，60 字以內，不進遊戲）並在 PR 說明；沒有理由就把 `from` 往後挪。
 2. **補新的 NPC**（缺的時候才補，每週最多新增 2 位，含旅客）。自己想、自己建檔，不用先問翊文：
-   - 露臉的旅客寫 `v-` 檔，要有 `budget`、`route`、`arc`。不露臉的劇情角色寫 `t-` 檔，加帳本 `characters`（`name`、`how`、`from`），`ledger` 欄跟帳本名字一樣。
+   - 露臉的旅客寫 `v-` 檔，要有 `budget`（含週薪和存款）、`casino`、`route`、`arc`，格式看 `content/README.md` 第十節；`content/map/旅客.json` 加一行，`web/src/panels/npc_bust_art.js` 要有他的頭像，沒有 `npm test` 會紅。不露臉的劇情角色寫 `t-` 檔，加帳本 `characters`（`name`、`how`、`from`），`ledger` 欄跟帳本名字一樣。
    - 新的**委託人**排程不加：要改程式的 `CLIENTS`，走一般的 PR。
    - 新劇情角色綁一條子主旨和一個謎或支線（`ties`），立場跟別的角色不一樣；寫進 `main.subthemes.builtCharacters`，日誌寫一行。
    - 旅客少於 25 位才補，要更多由翊文決定。
