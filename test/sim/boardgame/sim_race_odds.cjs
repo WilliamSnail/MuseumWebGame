@@ -6,12 +6,12 @@ const N = +process.argv[2] || 600, EDGE = 0.04, MAXM = 20;
 const PERM = n => n < 2 ? [[...Array(n).keys()]] : PERM(n - 1).flatMap(p => Array.from({ length: n }, (_, i) => [...p.slice(0, i), n - 1, ...p.slice(i)]));
 // 這段第一的機率，全部排出來算（不是抽樣，所以沒有誤差）。順序是跑的時候才抽，沒有人先知道。things 只看不拿掉，跟真的跑一樣：踩到就收掉
 function exact(cells, left, up, things) {
-  const a = [0, 0, 0, 0, 0]; let all = 0;
+  const a = [0, 0, 0, 0, 0], z = [0, 0, 0, 0, 0]; let all = 0;
   const go = (c, rest, w, th) => {
-    if (!rest.length || c[L].length) { a[rank(c)[0]] += w; all += w; return; }
+    if (!rest.length || c[L].length) { const r = rank(c); a[r[0]] += w; z[r[4]] += w; all += w; return; }
     for (let i = 0; i < rest.length; i++) for (let n = 1; n <= 3; n++) { const d = copy(c); let t2 = th; move(d, rest[i], n + (rest[i] === up ? 1 : 0), th, x => { t2 = Object.assign({}, th); for (const k in t2) if (t2[k] === x) delete t2[k]; }); go(d, rest.filter((_, j) => j !== i), w / rest.length / 3, t2); }
   };
-  go(cells, left, 1, things); return a.map(x => x / all);
+  go(cells, left, 1, things); return Object.assign(a.map(x => x / all), { last: z.map(x => x / all) });
 }
 const odds = (p, e = EDGE) => (p > 0 ? Math.min(MAXM, Math.floor((1 - e) / p * 10 + 1e-9) / 10) : 0);
 if (require.main !== module) { module.exports = { exact, odds, EDGE }; return; }
@@ -26,9 +26,10 @@ for (let g = 0; g < N; g++) {
       if (c[L].length) break; const t0 = process.hrtime.bigint(), p = exact(c, left, up, th), d = Number(process.hrtime.bigint() - t0) / 1e6; ms += d; calls++; worst = Math.max(worst, d);
       const m = p.map(x => odds(x)), top = best(p), low = best(p.map(x => (x > 0.02 ? -x : -9))); fav[t] += p[top]; if (m[top] <= 1) sure++;
       bets.push([`第${t + 1}次 押最可能的`, top, m[top], p], [`第${t + 1}次 押最不可能的`, low, m[low]], [`第${t + 1}次 押加油的那隻`, up, m[up]], [`第${t + 1}次 亂押`, ...(x => [x, m[x]])(ri(5))]);
+      const q = p.last, m2 = q.map(x => odds(x)), bot = best(q), rr = ri(5); bets.push([`第${t + 1}次 押墊底最可能的`, bot, m2[bot], null, 4], [`第${t + 1}次 亂押墊底`, rr, m2[rr], null, 4]);
       for (let i = 0; i < k && !c[L].length; i++) { const x = left.splice(ri(left.length), 1)[0]; move(c, x, 1 + ri(3) + (x === up ? 1 : 0), th, y => { for (const q in th) if (th[q] === y) delete th[q]; }); }
     }
-    const w = rank(c)[0]; for (const [k, x, m, q] of bets) { if (!k.endsWith('最可能的') || q == null) continue; q.forEach((v, i) => { const b = Math.min(9, Math.floor(v * 10)), z = cal[b] || (cal[b] = [0, 0, 0]); z[0]++; z[1] += v; z[2] += i === w ? 1 : 0; }); } for (const [k, x, m] of bets) if (m > 1) add(k, x === w, m);
+    const rr = rank(c), w = rr[0]; for (const [k, x, m, q] of bets) { if (!k.endsWith('最可能的') || q == null) continue; q.forEach((v, i) => { const b = Math.min(9, Math.floor(v * 10)), z = cal[b] || (cal[b] = [0, 0, 0]); z[0]++; z[1] += v; z[2] += i === w ? 1 : 0; }); } for (const [k, x, m, , at] of bets) if (m >= 1.1) add(k, x === rr[at || 0], m);
   }
   legs += n; legN.push(n);
 }
