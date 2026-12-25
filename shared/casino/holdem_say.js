@@ -83,7 +83,7 @@ export function hdSaySit(t, ctx, uid) { hdOne(t, ctx, hdNpcs(t).filter(s => s.ui
 // 有人（館友或旅客）做完壹個動作。a：fold／check／call／raise／allin；next：還沒輪到、等壹下要說話的人
 export function hdSayAct(t, ctx, s, a, next) {
   const P = hdS().p, kind = a === "check" ? "call" : a;
-  t.acts = (t.acts | 0) + 1;
+  t.acts = (t.acts | 0) + 1; // 第幾個動作：話照這個排時間；重複送的動作也靠它擋（holdem.js 的 hdAt），每個動作都要加
   if (s.npc) hdTry(t, ctx, s, kind, P[a], { big: kind === "allin" });
   if (a !== "check" && hdAbout(t, ctx, s, kind, P.about)) return; // 過牌不算做了什麼
   if (kind === "allin") hdOne(t, ctx, hdNpcs(t).filter(x => x !== s && next.includes(x.uid)), "react", P.react);
