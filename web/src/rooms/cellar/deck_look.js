@@ -12,11 +12,11 @@ const US = "#ffd257", FOE = "#ff8a70", INK = "#1c0d06", LOOP = 3.2; // LOOP：�
 const board = (draw, px, order) => { const m = new Mesh(plane, new MeshBasicMaterial({ map: texOf(canvasOf(px, px, draw)), transparent: true, depthWrite: false, side: DoubleSide })); m.renderOrder = order; return m; };
 // 在四格的哪個角：順時針 0 左上、1 右上、2 右下、3 左下
 const corner = ([x, y], [ax, ay]) => (y === ay ? (x === ax ? 0 : 1) : x === ax ? 3 : 2);
-// 順時針的弧線箭頭：從這壹格的中間出發，頭伸進下壹格
+// 順時針的弧線箭頭：畫在木台外面那壹圈，站在上面的才不會蓋住它
 function sweep(g, from, color) {
-  const a = (from * 90 - 135) * Math.PI / 180, r = 181, path = () => { g.beginPath(); g.arc(256, 256, r, a + 0.34, a + 1.0); };
-  const head = grow => { const t = a + 1.0, x = 256 + Math.cos(t) * r, y = 256 + Math.sin(t) * r; g.save(); g.translate(x, y); g.rotate(t + Math.PI / 2 + 0.1); g.beginPath(); g.moveTo(-8 - grow, -42 - grow * 1.4); g.lineTo(50 + grow * 1.6, 0); g.lineTo(-8 - grow, 42 + grow * 1.4); g.closePath(); g.fill(); g.restore(); };
-  g.lineCap = "round"; [[INK, 46, 9], [color, 28, 0]].forEach(([c, w, grow]) => { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; path(); g.stroke(); head(grow); });
+  const a = (from * 90 - 135) * Math.PI / 180, r = 214, path = () => { g.beginPath(); g.arc(256, 256, r, a + 0.3, a + 1.08); };
+  const head = grow => { const t = a + 1.08, x = 256 + Math.cos(t) * r, y = 256 + Math.sin(t) * r; g.save(); g.translate(x, y); g.rotate(t + Math.PI / 2 + 0.1); g.beginPath(); g.moveTo(-8 - grow, -34 - grow * 1.3); g.lineTo(42 + grow * 1.6, 0); g.lineTo(-8 - grow, 34 + grow * 1.3); g.closePath(); g.fill(); g.restore(); };
+  g.lineCap = "round"; [[INK, 38, 8], [color, 23, 0]].forEach(([c, w, grow]) => { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; path(); g.stroke(); head(grow); });
 }
 // 圓牌：從那壹隻的圖裡切出頭（去掉空白以後，上面那塊正方形）
 function badge(im, color) {
@@ -30,18 +30,18 @@ const dashed = g => { g.fillStyle = "rgba(255, 90, 60, .2)"; g.fillRect(8, 8, 11
 export function makeDeckLook({ view }) {
   const root = new Group(), faded = []; let step = null; view.props.add(root);
   const flat = (m, p, size, up) => { m.position.copy(p); m.position.y += up; m.rotation.x = -Math.PI / 2; m.scale.set(size, size, 1); root.add(m); return m; };
-  const clear = () => { if (step) view.alive.delete(step); step = null; root.children.slice().forEach(m => { if (m.userData.keepMap) { m.material.dispose(); root.remove(m); } else freeAll(m); }); faded.splice(0).forEach(([m, o]) => { m.opacity = o; }); };
+  const clear = () => { if (step) view.alive.delete(step); step = null; root.children.slice().forEach(m => { if (m.userData.keepMap) { m.material.dispose(); root.remove(m); } else freeAll(m); }); faded.splice(0).forEach(([m, o, a]) => { m.opacity = o; m.alphaTest = a; }); };
   function show(look, style) {
     clear(); const [ax, ay] = look.at, mid = view.spot(ax, ay).add(view.spot(ax + 1, ay + 1)).multiplyScalar(0.5), ghost = style === "ghost";
-    flat(board(g => look.moves.forEach(m => sweep(g, corner(m.from, look.at), m.side === "foe" ? FOE : US)), 512, 4), mid, 2, 0.045);
+    flat(board(g => look.moves.forEach(m => sweep(g, corner(m.from, look.at), m.side === "foe" ? FOE : US)), 512, 6), mid, 3, 0.05);
     if (!ghost) {
       look.after.forEach(([x, y]) => flat(board(dashed, 128, 3), view.spot(x, y), 0.96, 0.04));
-      look.moves.forEach(m => { const g = view.pieces.get(m.id); if (!g) return; const [x, y] = m.to, p = view.spot(x, y), c = board(badge(g.userData.pic.material.map.image, m.side === "foe" ? FOE : US), 256, 20); c.material.depthTest = false; c.position.set(p.x + (x === ax ? -0.47 : 0.47), p.y + 0.24, p.z + (y === ay ? -0.3 : 0.42)); c.rotation.x = -0.72; c.scale.setScalar(0.56); root.add(c); });
+      look.moves.forEach(m => { const g = view.pieces.get(m.id); if (!g) return; const [x, y] = m.to, p = view.spot(x, y), c = board(badge(g.userData.pic.material.map.image, m.side === "foe" ? FOE : US), 256, 20); c.material.depthTest = false; c.position.set(p.x + (x === ax ? -0.62 : 0.62), p.y + 0.24, p.z + (y === ay ? -0.34 : 0.5)); c.rotation.x = -0.72; c.scale.setScalar(0.74); root.add(c); });
       return;
     }
     const run = look.moves.map(m => {
-      const g = view.pieces.get(m.id); if (!g) return null; const { pic, k } = g.userData, o = new Mesh(plane, new MeshBasicMaterial({ map: pic.material.map, transparent: true, depthWrite: false, depthTest: false, side: DoubleSide }));
-      o.scale.copy(pic.scale); o.rotation.x = -0.42; o.renderOrder = 18 + m.to[1]; o.userData.keepMap = true; root.add(o); faded.push([pic.material, pic.material.opacity]); pic.material.opacity = 0.34; const p = view.spot(...m.from); return { o, up: k * 0.46, x: p.x - mid.x, z: p.z - mid.z };
+      const g = view.pieces.get(m.id); if (!g) return null; const { pic, k } = g.userData, o = new Mesh(plane, new MeshBasicMaterial({ map: pic.material.map, color: "#d8ecff", transparent: true, depthWrite: false, depthTest: false, side: DoubleSide }));
+      o.scale.copy(pic.scale); o.rotation.x = -0.42; o.renderOrder = 18 + m.to[1]; o.userData.keepMap = true; root.add(o); faded.push([pic.material, pic.material.opacity, pic.material.alphaTest]); pic.material.opacity = 0.13; pic.material.alphaTest = 0.02; const p = view.spot(...m.from); return { o, up: k * 0.46, x: p.x - mid.x, z: p.z - mid.z };
     }).filter(Boolean);
     const put = (turn, dim) => run.forEach(({ o, up, x, z }) => { const cs = Math.cos(turn * Math.PI / 2), sn = Math.sin(turn * Math.PI / 2); o.position.set(mid.x + x * cs - z * sn, mid.y + up, mid.z + x * sn + z * cs + 0.02); o.material.opacity = dim; });
     let from = null; step = t => { if (from === null) from = t; const u = ((t - from) % LOOP) / 0.9, e = Math.min(1, u); put(e * e * (3 - 2 * e), 0.9); }; put(1, 0.9); if (!look.still) view.alive.add(step);
