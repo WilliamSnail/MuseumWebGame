@@ -599,7 +599,7 @@ function checkFlush(files, read = defaultRead) {
     if (!/^web\/src\/.+\.js$/.test(f)) continue;
     read(f).split("\n").forEach((l, i) => {
       const code = l.replace(/\/\/.*$/, "").replace(/\/\*.*?\*\//g, "");
-      if (/\bNET\??\.flush\b|\{[^}]*\bflush\b[^}]*\}\s*=\s*NET\b/.test(code) && !/存檔略過：\S/.test(l)) bad.push(`${f}:${i + 1}：NET.flush() 沒有時限，存檔卡住就一直等。伺服器要看存檔的用 await needSaved(NET)，不看的就不用等（寫法在 web/src/core/save_wait.js）；沒有人在等的，同一行註解「存檔略過：原因」`);
+      if (/\bNET\??\.flush\b(?!\s*=[^=])|\{[^}]*\bflush\b[^}]*\}\s*=\s*NET\b/.test(code) && !/存檔略過：\S/.test(l)) bad.push(`${f}:${i + 1}：NET.flush() 沒有時限，存檔卡住就一直等。伺服器要看存檔的用 await needSaved(NET)，不看的就不用等（寫法在 web/src/core/save_wait.js）；沒有人在等的，同一行註解「存檔略過：原因」`);
     });
   }
   return bad;
