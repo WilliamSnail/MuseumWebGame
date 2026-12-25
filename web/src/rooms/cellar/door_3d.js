@@ -15,12 +15,11 @@ const arch = (P, h, low, high) => { P.moveTo(-h, low); P.lineTo(h, low); P.lineT
 const hoop = (a, b, d, bevel) => { const s = arch(new Shape(), ...a); s.holes.push(arch(new Path(), ...b)); return slab(s, d, bevel, 32); };
 const rect = (P, x, y, w, h) => { P.moveTo(x - w / 2, y - h / 2); P.lineTo(x + w / 2, y - h / 2); P.lineTo(x + w / 2, y + h / 2); P.lineTo(x - w / 2, y + h / 2); P.closePath(); return P; };
 
-// 銅板：舊的，邊邊有銅綠
+// 銅板：舊的，有深有淺
 const copperTex = () => { const t = texOf(canvasOf(512, 512, (c, n) => {
-  const r = seeded(18), g = c.createLinearGradient(0, 0, n, n); g.addColorStop(0, "#e2a273"); g.addColorStop(0.5, "#c98556"); g.addColorStop(1, "#a2643c"); c.fillStyle = g; c.fillRect(0, 0, n, n);
+  const r = seeded(18), g = c.createLinearGradient(0, 0, n, n); g.addColorStop(0, "#d8a47e"); g.addColorStop(0.5, "#bd8560"); g.addColorStop(1, "#946444"); c.fillStyle = g; c.fillRect(0, 0, n, n);
   const blot = (x, y, s, color, a) => { const q = c.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, color); q.addColorStop(1, color + "00"); c.globalAlpha = a; c.fillStyle = q; c.fillRect(x - s, y - s, s * 2, s * 2); };
   for (let i = 0; i < 90; i++) blot(r() * n, r() * n, 12 + r() * 50, r() < 0.6 ? "#7c4322" : "#f0ae78", 0.12 + r() * 0.16);
-  for (let i = 0; i < 70; i++) { const e = r() < 0.5; blot(e ? (r() < 0.5 ? r() * 46 : n - r() * 46) : r() * n, e ? r() * n : n - r() * 60, 10 + r() * 30, "#5fa08a", 0.12 + r() * 0.24); }
   c.globalAlpha = 1;
 })); t.repeat.set(1 / 2, 1 / 2.8); t.offset.set(0.5, 0.52); return t; };
 const digitTex = () => texOf(canvasOf(128, 1280, (c, w, h) => { // 由下往上 0～9
@@ -46,7 +45,7 @@ export function makeDoor() {
 
   // 門板：轉軸在左邊
   const leaf = new Group(), on = new Group(); leaf.position.set(-HALF, 0, -THICK + 0.03); on.position.x = HALF; leaf.add(on); scene.add(leaf);
-  const plate = mat("brass", { color: "#dcc5b4", rough: 0.42, map: copperTex(), bumpScale: 0.05 }), bronze = mat("brass", { color: "#7a4724", rough: 0.42 }), gold = mat("brass", { color: "#e8bd62" }), F = THICK;
+  const plate = mat("brass", { color: "#d2c2b6", rough: 0.44, map: copperTex(), bumpScale: 0.05 }), bronze = mat("brass", { color: "#7a4724", rough: 0.42 }), gold = mat("brass", { color: "#e8bd62" }), F = THICK;
   put(on, slab(arch(new Shape(), HALF, LOW, HIGH), THICK, 0.02, 32), plate);
   put(on, hoop([HALF - 0.07, LOW + 0.07, HIGH - 0.07], [HALF - 0.115, LOW + 0.115, HIGH - 0.115], 0.03, 0.01), plate, 0, 0, F - 0.005);
   const at = [0.42, -0.94], nail = new InstancedMesh(new SphereGeometry(0.034, 14, 8), mat("brass", { color: "#e6a566" }), 12), spot = new Object3D(); nail.castShadow = true; on.add(nail);

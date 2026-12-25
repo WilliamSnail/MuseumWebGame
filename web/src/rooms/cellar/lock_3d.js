@@ -14,7 +14,8 @@ import { lockStage, put, slab, soft, stone } from "./lock_stage.js";
 import { doorWarm, makeDoor } from "./door_3d.js";
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180, GEO = RING_GEO.map(g => ({ out: g.out / 100, inn: g.inn / 100, tok: g.tok / 100 })), TOP = [0.16, 0.28, 0.4], COIN = 0.245;
-const RING_COLOR = [["#1c3266", "#0a1230"], ["#12503f", "#052219"], ["#7c1220", "#340409"]], GOLD = "#e6bd62";
+// 環的顏色跟站在上面那隻同色（綠、藍、粉紅），才不會搞混
+const RING_COLOR = [["#14583c", "#062a1b"], ["#1b3f8a", "#0a1a44"], ["#7c1220", "#340409"]], GOLD = "#e6bd62";
 
 // ---------- 三隻的臉：沿用平面圖那壹張 ----------
 const faces = new Map(), key = (r, look, glad) => `${r}${look}${glad ? 1 : 0}`;
@@ -54,8 +55,8 @@ function makeRing(r) {
   return { g, rim, coin, skin };
 }
 const words = () => texOf(canvasOf(1024, 1024, c => { // 外框上刻的「上右下左」
-  c.font = '700 68px "Noto Serif TC", "Source Han Serif TC", serif'; c.textAlign = "center"; c.textBaseline = "middle"; const R = 512 * 1.945 / 2.2;
-  [["上", 0, -R], ["右", R, 0], ["下", 0, R], ["左", -R, 0]].forEach(([t, x, y]) => { c.fillStyle = "#fff0c0"; c.fillText(t, 512 + x + 1.5, 514 + y + 1.5); c.fillStyle = "#2a1504"; c.fillText(t, 512 + x, 512 + y); });
+  c.font = '900 90px "Noto Serif TC", "Source Han Serif TC", serif'; c.textAlign = "center"; c.textBaseline = "middle"; const R = 512 * 1.96 / 2.2; c.lineJoin = "round"; c.lineWidth = 12;
+  [["上", 0, -R], ["右", R, 0], ["下", 0, R], ["左", -R, 0]].forEach(([t, x, y]) => { c.strokeStyle = "#ffe9ae"; c.strokeText(t, 512 + x, 512 + y); c.fillStyle = "#2a1504"; c.fillText(t, 512 + x, 512 + y); });
   c.beginPath(); c.moveTo(500, 512 - 412); c.lineTo(524, 512 - 412); c.lineTo(512, 512 - 398); c.closePath(); c.fill(); // 最上面的小三角
 }));
 const lockSign = open => texOf(canvasOf(128, 128, c => { const ink = open ? "#1f5a2c" : "#5b0512"; c.fillStyle = c.strokeStyle = ink; c.lineWidth = 11; c.lineCap = "round"; c.beginPath(); c.roundRect(32, 60, 64, 46, 8); c.fill(); c.beginPath(); if (open) { c.moveTo(44, 60); c.lineTo(44, 40); c.arc(63, 38, 19, Math.PI, -0.35); } else { c.moveTo(44, 60); c.lineTo(44, 40); c.arc(64, 40, 20, Math.PI, 0); c.lineTo(84, 60); } c.stroke(); }));
