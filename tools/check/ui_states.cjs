@@ -26,7 +26,7 @@ const HD_ASK = "改到德州桌上的字、按鍵、結算時點名量（賭場�
 const HOLDEM = (mode, as, js, cond, named) => ({ id: "casino:德州", ...(named ? { named } : {}), q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
 // 德州右欄打開的樣子：牌型表要壹眼看完十種（矮到 599 以下的可以捲）；窄的是從桌緣上面拉出來的那張，不能壓到倒數和按鍵，只量那張裡面（12-25）
-const SIDE = `const side = await until(() => document.querySelector(".seats-side:not([hidden])"), "右欄"), rk = side.querySelector(".hd-rk"), pane = side.querySelector(".seats-pane");
+const SIDE = `await document.fonts.ready; const side = await until(() => document.querySelector(".seats-side:not([hidden])"), "右欄"), rk = side.querySelector(".hd-rk"), pane = side.querySelector(".seats-pane");
   if (rk && innerHeight >= 600 && pane.scrollHeight > pane.clientHeight + 1) throw new Error("牌型表要捲才看得完，多 " + (pane.scrollHeight - pane.clientHeight));
   if (getComputedStyle(side).position === "absolute") { if (side.getBoundingClientRect().bottom > document.querySelector(".hd-felt .seats-rail").getBoundingClientRect().top + 1) throw new Error("右欄壓到倒數和按鍵"); side.setAttribute("data-only", "1"); }`;
 // 六個人坐滿、別人都在說話：泡泡不能蓋到公共牌、底池、按鈕、名牌、自己的牌，也不能互相蓋住（12-25）
