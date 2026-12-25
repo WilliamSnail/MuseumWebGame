@@ -452,6 +452,7 @@ content/
 | 21 點 | 坐下、每局結算、離座 | `casino.lines` | `CAS_NPC_LINES` | `shared/casino/table.js`，機率 `NUM.casino.npcCas.say` |
 | 德州 | 每個動作、翻牌、攤牌、兩手中間 | `casino.lines`、`about` | `shared/casino/holdem_lines.js` | `shared/casino/holdem_say.js`，機率 `NUM.casino.holdem.say` |
 | 兩種牌桌 | 聽到別人那句 | `casino.reply` | 不接 | `shared/casino/npc_reply.js` |
+| 三位常客的句子 | 傑哥、阿偉、彬彬 | 寫完給沒看過的讀者遮住名字猜是誰，每位猜對 85% 以上、好笑 8 分以上才收 | | |
 | 牌桌旁邊 | 來問可以坐嗎 | `casino.lines` 的 `ask askno` | 照打法的通用句 | `shared/casino/npc.js` |
 | 地下 | 進門、結束、先走、休息 | `cellar.lines` | `NPC_COOP_LINES` | `shared/npc/coop.js`、`functions/coop/board.js` |
 | 地下 | 玩家說短句，旅客回 | 全部人共用 | `BD_TEXT.hear` | `shared/cellar/board_party.js` 的 `bpHear` |
