@@ -35,4 +35,5 @@ T("三位一起下去走五回合，平均 12 句以上；只帶一位 5 句以�
   if (process.env.CHAT_COUNT) console.log("三位 5 回合", three.toFixed(1), "走到底", avg(["v-jie", "v-wei", "v-bin"], 12).toFixed(1), "一位", Math.min(...one).toFixed(1), "～", Math.max(...one).toFixed(1));
   assert.ok(three >= 12, "三位 " + three); assert.ok(Math.min(...one) >= 5, "一位 " + Math.min(...one));
 });
+T("看到畫、拉了機關、挨打還站著，也是開口的時機（倒下去的不算撐住）", () => { const s = { units: [{ id: "u1", side: "us", owner: "npc:a" }, { id: "u2", side: "us", owner: "npc:a" }], things: [{ id: "p", name: "壹幅舊畫" }, { id: "q", name: "水桶" }] }, k = ev => G.chatMoments({ ev }, s, ["npc:a"]).map(m => m.k); assert.ok(k([{ t: "see", thing: "p" }]).includes("art")); assert.ok(!k([{ t: "see", thing: "q" }]).includes("art")); assert.ok(k([{ t: "machine" }]).includes("mach")); assert.ok(k([{ t: "hurt", id: "u1" }]).includes("held")); assert.ok(!k([{ t: "hurt", id: "u1" }, { t: "down", id: "u1" }]).includes("held")); });
 console.log(`chatter.test.cjs：${pass} 項過、${fail} 項沒過`); if (fail) process.exit(1);

@@ -18,6 +18,7 @@ function scenes(dir = path.join(ROOT, "content", "cellar", "scenes")) {
 const EARLY = 7, tooEarly = (list, today) => list.filter(s => s.since && Date.parse(s.since) - Date.parse(today) > EARLY * 86400000).map(s => `${s.id} 離開始輪流還有超過 ${EARLY} 天，現在放玩家就看得到：先放帳本 extend.scenesLater（npm run scene -- later）`);
 const poolSource = m => "// tools/content/pack/cellar_pack.cjs 產生的，不要改（改 content/cellar/scenes/*.json，再跑 node tools/content/pack/cellar_pack.cjs）。\nexport const SCENE_POOL = " + JSON.stringify(m) + ";\n";
 const put = (f, s) => { if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s); return f; };
-function write() { put(path.join(ROOT, "shared", "cellar", "scene_pool.js"), poolSource(scenes())); const f = path.join(ROOT, "shared", "cellar", "scene_maps.js"), s = source(maps()); if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s); return f; }
-module.exports = { maps, scenes, source, poolSource, tooEarly, write };
+const talkSource = () => "// tools/content/pack/cellar_pack.cjs 產生的，不要改（改 content/cellar/rest_talk.json，再跑 node tools/content/pack/cellar_pack.cjs）。\nexport const REST_TALK = " + JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, "content", "cellar", "rest_talk.json"), "utf8"))) + ";\n";
+function write() { put(path.join(ROOT, "shared", "cellar", "rest_talk.js"), talkSource()); put(path.join(ROOT, "shared", "cellar", "scene_pool.js"), poolSource(scenes())); const f = path.join(ROOT, "shared", "cellar", "scene_maps.js"), s = source(maps()); if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== s) fs.writeFileSync(f, s); return f; }
+module.exports = { maps, scenes, source, poolSource, talkSource, tooEarly, write };
 if (require.main === module) console.log("寫好了", write());

@@ -52,18 +52,21 @@ function trio(N, S) {
     return G.hdNpcPlan("basic", info);
   };
   for (const [label, ids] of [["對傑哥", [IDS[0]]], ["對阿偉", [IDS[1]]], ["對彬彬", [IDS[2]]], ["對三位", IDS]]) for (const who of ["normal", "reader"]) {
+    if (process.env.ONLY && !process.env.ONLY.split(",").includes(label)) continue;
     const out = [];
-    for (const isNew of [false, true]) {
+    for (const isNew of process.env.NEWONLY ? [true] : [false, true]) {
       let net = 0, hands = 0, stuck = 0;
       for (let seed = 1; seed <= S; seed++) {
         const G = load({ __realMoney: true }); G.setRng(lcg(seed * 97)); G.NUM.casino.npcCas.surePct = 100;
+        if (process.env.PLAY) for (const [k, v] of Object.entries(JSON.parse(process.env.PLAY))) G.NUM.casino.npcCas.play[k] = v; // 調機率時用
         const list = isNew ? LIST : LIST.map(n => (n.casino && n.casino.play ? { ...n, casino: { ...n.casino, play: undefined } } : n));
         const house = G.casHouseFix(G.casHouseNew(), DAY).house; G.whFix(house); G.nwPayday(house, DAY, list);
         const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = 1e9;
         const ctx = { wallets: { a: w }, house, day: DAY, hlog: [], secret: SEC + seed, npcList: list, counters: null, says: [], h0: 0 };
         const vis = G.npcVisitsToday(DAY, ctx.secret, list, null), at0 = G.npcDayStartMs(DAY) + (Math.max(...ids.map(id => vis.find(v => v.id === id).start)) + 1) * 60000;
         const bb = G.NUM.casino.holdem.levels[0][1], t = G.casHNew({ pid: "p", lv: 0, now: at0 }); let now = at0, done = 0;
-        for (let k = 0; k < N * 40 && done < N; k++) {
+        for (let k = 0, idle = 0; k < N * 40 && done < N && idle < 300; k++, idle++) {
+          // 旅客的錢輸光、邀不到人時牌局會停住：停 300 次就收
           if (!t.seats.a || (t.phase !== "play" && t.seats.a.stack < 50 * bb)) { if (t.seats.a) G.casHLeave(t, "a", ctx, now); if (!G.casHBuyin(t, "a", "甲", 100 * bb, w, ctx).ok) break; }
           if (t.phase !== "play") for (const id of ids) if (!t.seats["npc:" + id]) G.casHNpcInvite(t, ctx, "a", id, at0);
           if (t.phase === "play" && t.toAct === "a") {
@@ -74,13 +77,14 @@ function trio(N, S) {
             if (!r.ok) r = G.casHAct(t, "a", toCall > 0 ? "call" : "check", 0, ctx, now);
             if (!r.ok) { G.casHAct(t, "a", "fold", 0, ctx, now); stuck++; }
           }
-          const hand = t.hand; G.casHAdvance(t, ctx, (now += 3000)); if (t.hand !== hand) done++;
+          const hand = t.hand; G.casHAdvance(t, ctx, (now += 3000)); if (t.hand !== hand) { done++; idle = 0; }
           ctx.says.length = 0; ctx.hlog.length = 0;
         }
         hands += done; net += w.chips + (t.seats.a ? t.seats.a.stack + (t.seats.a.put || 0) : 0) - 1e9;
       }
       out.push({ per100: net / 1000 / Math.max(1, hands) * 100, hour: net / Math.max(1, hands) * 120, hands, stuck });
     }
+    if (process.env.NEWONLY) { console.log(`${label}｜${who}｜新 ${out[0].per100.toFixed(0)}`); continue; }
     console.log(`${label}｜${who === "reader" ? "看懂的人" : "普通打法"}｜舊 ${out[0].per100.toFixed(1)} 大盲/百手（每小時 ${Math.round(out[0].hour)}）→ 新 ${out[1].per100.toFixed(1)}（每小時 ${Math.round(out[1].hour)}）｜手數 ${out[0].hands}/${out[1].hands}、卡住 ${out[0].stuck + out[1].stuck}`);
   }
 }

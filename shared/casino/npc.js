@@ -118,7 +118,7 @@ export function npcCasFresh(pool, recent, r, spare = []) {
   return pool.length ? pool.reduce((a, b) => (old.lastIndexOf(b) < old.lastIndexOf(a) ? b : a)) : "";
 }
 // 口頭禪：同一局全桌最多出現一次（決定 0255）。said 是這一局已經說出口的話
-export const CAS_CATCH = ["讓我看看", "真結實啊", "很勇", "超勇", "完全是不懂喔", "轉大人", "我家很大", "就是遜"];
+export const CAS_CATCH = ["讓我看看", "真結實啊", "很勇", "超勇", "完全是不懂喔", "轉大人", "我家很大", "就是遜", "好康", "好好記住", "小心壹點"];
 export const casCatchOk = (text, said) => !CAS_CATCH.some(p => text.includes(p) && said.some(x => x.includes(p)));
 export function npcCasLine(n, kind, seed, recent, said = []) {
   const own = n && ncBox(n.casino) && ncBox(n.casino.lines) && Array.isArray(n.casino.lines[kind]) ? n.casino.lines[kind].filter(s => typeof s === "string" && s.trim()) : [];

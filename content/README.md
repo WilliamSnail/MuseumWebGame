@@ -458,12 +458,14 @@ content/
 | 21 點 | 坐下、每局結算、離座 | `casino.lines` | `CAS_NPC_LINES` | `shared/casino/table.js`，機率 `NUM.casino.npcCas.say` |
 | 德州 | 每個動作、翻牌、攤牌、兩手中間 | `casino.lines`、`about` | `shared/casino/holdem_lines.js` | `shared/casino/holdem_say.js`，機率 `NUM.casino.holdem.say` |
 | 兩種牌桌 | 聽到別人那句 | `casino.reply` | 不接 | `shared/casino/npc_reply.js` |
+| 傑哥的口頭禪 | 傑哥 | 很勇喔、好康的、裝兇叫人保密。好康的只指展廳、房間、箱子、麵包，不跟邀人回家放一起；保密不提學校班級住址，漏氣在同一句；「讓我看看」只對東西說 | | |
 | 三位常客的句子 | 傑哥、阿偉、彬彬 | 寫完給沒看過的讀者遮住名字猜是誰，每位猜對 85% 以上、好笑 8 分以上才收 | | |
 | 牌桌旁邊 | 來問可以坐嗎 | `casino.lines` 的 `ask askno` | 照打法的通用句 | `shared/casino/npc.js` |
 | 地下 | 進門、結束、先走、休息 | `cellar.lines` | `NPC_COOP_LINES` | `shared/npc/coop.js`、`functions/coop/board.js` |
-| 地下 | 打中、沒成功、被打到、隊友被打到、撿到、推開牠、箱子打開；聽到別人那句 | `cellar.lines` 的 `hit miss hurt mate got push box`（每句 14 字上下）、`cellar.reply` | 不說、不接 | `shared/cellar/chatter.js`（決定 0247），上限 `NUM.cellarBoard.party.chatMax` |
+| 地下 | 打中、沒成功、被打到、隊友被打到、撿到、推開牠、箱子打開；聽到別人那句 | `cellar.lines` 的 `hit miss hurt mate got push box art mach held`（每句 14 字上下；`art` 看到畫、`mach` 拉了機關、`held` 挨打還站著；`clear` 是走贏那張卡偶爾換著說）、`cellar.reply` | 不說、不接 | `shared/cellar/chatter.js`（決定 0247），上限 `NUM.cellarBoard.party.chatMax` |
 | 地下 | 玩家說短句（指揮、心情），旅客回 | `cellar.hear`（鍵同 `BD_TEXT.hear`，決定 0254） | `BD_TEXT.hear` | `shared/cellar/board_party.js` 的 `bpHear`、`chat` |
 | 地下 | 帶過心意走贏了；你先上去 | `cellar.lines` 的 `thanks`、`leave` | 走贏／沒過那句 | `functions/coop/board.js`、`board_ui.js` 的 `endLine` |
+| 地下 | 走贏以後燈下聊一段（在隊裡的旅客） | `content/cellar/rest_talk.json` | 沒寫就不聊 | `shared/cellar/rest_chat.js` |
 | 展廳 | 看完留言 | `talk`（天天來的）、`arc` | `VISITOR_COMMENTS` | `shared/npc/core.js` 的 `npcStoryLine` |
 | 送禮 | 喜歡、普通、不喜歡、第一次 | `bond.gift` | — | `shared/social/giver.js` |
 | 拍賣 | 旅客回喊 | `auction.lines.counter`（接在金額那句後面） | 只有 `CAS_AUC.counter` | `shared/casino/auction.js` |
