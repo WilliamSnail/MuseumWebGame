@@ -30,10 +30,10 @@ const inviteOk = (G, m, uid, id, at) => {
 const C = G => G.NUM.casino.npcCas;
 
 T("設定：機率、額度、打法的注都在 NUM.casino.npcCas，全館上限 > 0", G => { const c = C(G); assert.ok(c.on && c.perNpcDay > 0 && c.tableMax > 0 && c.dayCap > 0 && c.lossPct > 0 && c.winPct > 0 && c.betMax > 0); assert.ok(["careful", "basic", "bold", "wild"].every(k => c.bet[k] > 0)); });
-T("anyTimes 的常客：今天答應滿 perNpcDay 次還邀得到；別人滿了就不在名單上", G => {
+T("sure 的常客：今天答應滿 perNpcDay 次還邀得到；別人滿了就不在名單上", G => {
   const m = mk(G), { id, at } = findAt(G, m.house), who = () => G.casTNpcWho(m.ctx, at, "a", m.t).some(x => x.id === id);
   G.npcCasFix(m.house, DAY); m.house.npcCas.by[id] = { n: C(G).perNpcDay, net: 0, hands: 0 };
-  assert.strictEqual(who(), false); C(G).anyTimes.push(id); assert.strictEqual(who(), true); C(G).anyTimes.pop();
+  assert.strictEqual(who(), false); C(G).sure.push(id); assert.strictEqual(who(), true); C(G).sure.pop();
 });
 T("同一位旅客在同一桌只會有一個位子", G => {
   const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G, 7, 2);
@@ -53,6 +53,25 @@ T("寫 casino.table: false 的旅客（小孩）不上牌桌：人在館裡也�
     if (G.casTNpcWho({ ...m.ctx, npcList: open }, at).some(x => x.id === "v-kid")) seen++;
   }
   assert.ok(seen > 0, "沒有那一行的話是邀得到的，才算真的擋住");
+});
+T("sure 的常客：待到 23:50；桌子有人玩就續記在這桌；被別桌記走就不動他的紀錄；別人照舊 8～20 分鐘（0256）", G => {
+  const m = mk(G), { id } = findAt(G, m.house), n = LIST.find(x => x.id === id), at = Date.parse(DAY + "T20:00:00+08:00"), late = Date.parse(DAY + "T23:50:00+08:00"), M = 60000;
+  assert.ok(G.npcCasAccept(m.house, DAY, n, "p1", "a", at, SEC) <= at + C(G).stay[1] * M, "一般旅客照舊");
+  C(G).sure.push(id);
+  assert.strictEqual(G.npcCasAccept(m.house, DAY, n, "p1", "a", at, SEC), late);
+  assert.strictEqual(m.house.npcCas.at[id].until, at + C(G).leaseMs, "沒人碰的桌子不會佔他整晚");
+  assert.ok(G.npcCasKeep(m.house, DAY, id, "p1", "a", at + 25 * M)); assert.strictEqual(m.house.npcCas.at[id].until, at + 25 * M + C(G).leaseMs);
+  assert.ok(G.npcCasKeep(m.house, DAY, id, "p1", "a", late - M)); assert.strictEqual(m.house.npcCas.at[id].until, late, "不超過 23:50");
+  assert.ok(!G.npcCasKeep(m.house, DAY, id, "p2", "b", late - M)); G.npcCasFree(m.house, id, "p2"); assert.strictEqual(m.house.npcCas.at[id].pid, "p1");
+  G.npcCasFree(m.house, id, "p1"); assert.ok(!m.house.npcCas.at[id]);
+  assert.ok(G.npcCasAccept(m.house, DAY, n, "p1", "a", late + M, SEC) <= late + M + C(G).stay[1] * M, "過了 23:50 照一般");
+});
+T("在地下的旅客牌桌邀不到；待很晚的在地下就不續記", G => {
+  const m = mk(G), { id, at } = findAt(G, m.house);
+  m.house.npcCoop = { day: DAY, by: {}, cool: {}, at: { [id]: { pid: "c1", host: "z", since: at, until: at + 60000 } } };
+  assert.ok(!G.casTNpcWho(m.ctx, at, "a", m.t).some(x => x.id === id));
+  assert.strictEqual(G.casTNpcInvite(m.t, m.ctx, "a", id, at).ok, false);
+  assert.strictEqual(G.npcCasKeep(m.house, DAY, id, "p1", "a", at), false);
 });
 T("好感度：邀請被答應 +1（旅客 id 在名單裡）、壹天壹次", G => {
   const m = mk(G), f = findAt(G, m.house); inviteOk(G, m, "a", f.id, f.at);

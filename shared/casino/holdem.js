@@ -21,7 +21,7 @@ import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { hdNpcPlan } from "./holdem_npc.js";
-import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasHoldemStyle, npcCasInvitable, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasAway, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHeld, npcCasHold, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasOpen, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasStyle } from "./npc.js";
 import { npcCardBand } from "../npc/card.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
@@ -70,12 +70,14 @@ function hdPay(ctx, s, amt) {
   w.chips += amt;
   return true;
 }
-const hdFreeNpc = (ctx, s) => { if (hdIsNpc(s)) npcCasFree(ctx.house, s.npc.id); };
+const hdFreeNpc = (ctx, s, pid) => { if (hdIsNpc(s)) npcCasFree(ctx.house, s.npc.id, pid); };
 // 還在座的 NPC：時間到、額度用完（cap 不到 2 個大盲）就離座（兩手之間才走）。壹手結束、看結果的時候先說要走（bye），位子還在，泡泡才有地方掛（12-25）
 const hdNpcDone = (t, ctx, s, at) => at >= s.npc.until || hdNpcCap(ctx, s, casHSeats(t).filter(hdIsNpc).length) < 2 * hdBlinds(t).bb;
 function hdNpcSweep(t, ctx, now) {
   if (t.phase === "play") return;
-  const go = casHSeats(t).filter(s => hdIsNpc(s) && (s.npc.bye || hdNpcDone(t, ctx, s, now)));
+  // 待到很晚的旅客（late）：帶他的館友走了、或他已經在別桌，就走；還在就續記他在這桌
+  const gone = s => s.npc.late && (!t.seats[s.npc.host] || !npcCasKeep(ctx.house, ctx.day, s.npc.id, t.pid, s.npc.host, now));
+  const go = casHSeats(t).filter(s => hdIsNpc(s) && (s.npc.bye || gone(s) || hdNpcDone(t, ctx, s, now)));
   for (const s of go) { if (!s.npc.bye) hdSayLeave(t, ctx, s); casHLeave(t, s.uid, ctx, now, true); }
 }
 // 輪到 NPC 就讓他馬上動作（伺服器做，不等計時），連續做到輪到真人或這手結束
@@ -394,7 +396,7 @@ function hdSettle(t, ctx, now, how) {
   hdSayEnd(t, ctx, { how, net: delta, names: res.names, bb: B.bb, bye: bye.map(s => s.uid) });
   for (const id of t.order.slice()) { // 全下時離座的人：這手贏的錢現在進錢包
     const s = t.seats[id];
-    if (s && s.leaving) { if (hdPay(ctx, s, s.stack)) { hdFreeNpc(ctx, s); hdRemove(t, id); } else s.leaving = false; }
+    if (s && s.leaving) { if (hdPay(ctx, s, s.stack)) { hdFreeNpc(ctx, s, t.pid); hdRemove(t, id); } else s.leaving = false; }
   }
   if (casHSeats(t).length < 2) { t.phase = "wait"; t.deadline = null; }
   hdAsk(t, ctx, now);
@@ -425,7 +427,7 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
       return { ok: true, cashed: out, later: true };
     }
   }
-  const out = s.stack; hdPay(ctx, s, out); hdFreeNpc(ctx, s); hdRemove(t, uid);
+  const out = s.stack; hdPay(ctx, s, out); hdFreeNpc(ctx, s, t.pid); hdRemove(t, uid);
   if (t.phase !== "play" && casHSeats(t).length < 2) { t.phase = "wait"; t.deadline = null; t.toAct = null; }
   if (!quiet) casYieldRun(t, hdYield(t, ctx, now), ctx, now, false); // 空出位子：先給排隊的（真人都走了也還有他）
   if (!quiet && t.order.length && !casHSeats(t).some(x => !hdIsNpc(x))) casHClose(t, ctx, now); // 真人都走了：NPC 不自己打，這手打完（發完牌攤牌）NPC 帶著錢回去
@@ -473,10 +475,11 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   }
   const got = nwStake(hs, npcId, stack0, x => casHouseWorldOut(hs, "npcBj", x, NUM.casino.world)); // 籌碼從他的存款來；到不了 2 個大盲就不坐（還回去）
   if (got < 2 * B.bb) { npcCasRefund(hs, npcId, got); return { ok: false, reason: "他今天不想玩了" }; }
+  const late = npcCasLate(ctx.day, npcId, now);
   npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
   const rnd = mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdstay|${ask}`)), until = now + (H.npcStay[0] + Math.floor(rnd() * (H.npcStay[1] - H.npcStay[0] + 1))) * 60000;
-  hs.npcCas.at[npcId].until = until;
-  const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasHoldemStyle(n), host: uid, until, said: 0, recent: [] } };
+  if (!late) hs.npcCas.at[npcId].until = until;
+  const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasHoldemStyle(n), host: uid, until: late ? Math.max(late, until) : until, late: !!late, said: 0, recent: [] } };
   t.seats[seat.uid] = seat; t.order.push(seat.uid);
   if (w) npcRelTravelerAdd(w, npcId, ctx.day, "invite", list); // 邀請被答應：旅客好感度 +1
   if (own && t.ask && t.ask.id === npcId) delete t.ask;
