@@ -21,7 +21,7 @@ export function travPick(id, o) {
   const C = (roster(id) || {}).chat;
   if (!C) return null;
   const day = Math.floor((Date.parse(todayStr() + "T00:00:00Z")) / 86400000) || 0, n = o.n | 0, hr = o.hr | 0;
-  const one = (kind, sid = kind) => { const a = C[kind] || []; if (!a.length) return null; const i = (day + n + id.length) % a.length; return { lines: [{ who: id, text: a[i] }], sid: `chat.${sid}:${i}` }; };
+  const one = (kind, sid = kind) => { const a = C[kind] || []; if (!a.length) return null; const i = (kind === "normal" ? day * 3 + n + id.length : day + n + id.length) % a.length; // 平常話一天用掉幾句：隔天不重播昨天的 return { lines: [{ who: id, text: a[i] }], sid: `chat.${sid}:${i}` }; };
   if (o.table) return one("table");
   if (n >= NUM.npcRel.tapAnnoyed) return one("annoyed");
   if (o.low && n % 3 === 1) return one("lowSan", "low");
@@ -29,7 +29,7 @@ export function travPick(id, o) {
     const pairs = [];
     for (const a of NPC_ROSTER) for (const b of Object.keys(a.chatPairs || {})) if ((a.id === id && (o.others || []).includes(b)) || (b === id && (o.others || []).includes(a.id))) pairs.push([a.id, b, a.chatPairs[b]]);
     if (pairs.length) {
-      const [a, b, talks] = pairs[(day + n) % pairs.length], i = (day + n) % talks.length;
+      const [a, b, talks] = pairs[day % pairs.length], i = Math.floor(day / pairs.length) % talks.length; // 先換人、輪完一圈再換段，每一段都輪得到
       return { lines: [{ who: a, text: talks[i][0] }, { who: b, text: talks[i][1] }], sid: `chat.pair.${a}.${b}:${i}` };
     }
   }

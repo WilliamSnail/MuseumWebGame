@@ -147,8 +147,9 @@ CHAT_TABLES.push(id => {
   if (!x) return null;
   const pid = st.pid;
   return text => {
-    const at = sayTimes([0], Date.now(), st.sayAt || 0, [x.uid], st.sayBy || {})[0];
-    text.split("｜").forEach((part, i) => setTimeout(() => {
+    const by = st.sayBy || (st.sayBy = {}), at = sayTimes([0], Date.now(), st.sayAt || 0, [x.uid], by)[0], parts = text.split("｜");
+    st.sayAt = by[x.uid] = at + (parts.length - 1) * SAY_MS.same; // 後來的牌局話排在這句後面，不會馬上蓋掉
+    parts.forEach((part, i) => setTimeout(() => {
       if (!alive(st) || st.pid !== pid) return;
       st.bub[x.uid] = { text: part, at: Date.now(), until: Date.now() + BUBBLE_MS }; draw();
       for (const ms of [SHOWN_SAY_MS, BUBBLE_MS]) setTimeout(() => { if (alive(st)) draw(); }, ms + 100);

@@ -255,8 +255,9 @@ CHAT_TABLES.push(id => {
   if (!x) return null;
   const key = String(x.uid);
   return text => {
-    const at = sayTimes([0], Date.now(), s.sayAt || 0, [key], s.sayBy)[0];
-    text.split("｜").forEach((part, i) => setTimeout(() => {
+    const at = sayTimes([0], Date.now(), s.sayAt || 0, [key], s.sayBy)[0], parts = text.split("｜");
+    s.sayAt = s.sayBy[key] = at + (parts.length - 1) * SAY_MS.same; // 後來的牌局話排在這句後面，不會馬上蓋掉
+    parts.forEach((part, i) => setTimeout(() => {
       if (T !== s) return;
       s.bub[key] = { text: part, until: Date.now() + BUBBLE_MS, npc: true };
       setTimeout(() => { if (T === s && s.bub[key] && s.bub[key].until <= Date.now() + 50) { delete s.bub[key]; draw(); } }, BUBBLE_MS + 100);
