@@ -170,7 +170,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       });
     }
     if (n.errands !== undefined) { // 專屬的拜託（決定 0263）：種類同交代人的，多壹種 board（看公佈欄）；花錢的可以附 alt
-      const KINDS = ["visit", "eat", "cellar", "spot", "read", "tell", "board"];
+      const KINDS = ["visit", "eat", "cellar", "read", "tell", "board"]; // 不收 spot：找不同那天不一定跳得出來
       const one = (ew, e, alt) => {
         if (!isObj(e) || !KINDS.includes(e.kind)) return E(ew, `kind 只能是 ${KINDS.join("、")}`);
         text(ew + ".ask", e.ask, 30); text(ew + ".done", e.done, 30);

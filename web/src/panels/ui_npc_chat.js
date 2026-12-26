@@ -85,25 +85,36 @@ const HOW = {
   eat: () => "在餐車買東西吃或喝。",
   tell: to => `打開${travelerName(to)}的卡，按「聊聊」。`,
   cellar: () => "下壹趟地下再回來。",
-  spot: () => "看展品時偶爾會跳出找不同；今天沒跳出來，也可以直接交差。",
   read: () => "到圖書館讀壹頁。",
   board: () => "去看壹下公佈欄。",
 };
-// 旅客卡上的專屬拜託（決定 0263）：今天那件由伺服器跟著卡片給（c.errand）。沒有、或現在不在館裡回 null
+// 讀書、公佈欄、下地下伺服器看不到：畫面記「接下以後有沒有做」，沒做就不送交差
+const SEEN = ["read", "board", "cellar"];
+const stamp = k => { try { return +localStorage.getItem("pm_npc_" + k) || 0; } catch (e) { return 0; } };
+const mark = k => { try { localStorage.setItem("pm_npc_" + k, String(nowMs())); } catch (e) { /* 存不了就算了 */ } };
+document.addEventListener("pm-did", e => mark("did_" + e.detail));
+const didSince = (id, kind) => { const at = stamp("ask_" + id), did = stamp("did_" + kind); return did > 0 && (at ? did >= at : nowMs() - did < 86400000); }; // at 沒有＝在別台接的：今天做過就算
+
+// 旅客卡上的專屬拜託（決定 0263）：今天那件由伺服器跟著卡片給（c.errand）。沒有回 null；他不在的時候，接下了的還留著
 export function errandBox(id, c) {
   const list = (roster(id) || {}).errands, o = c.errand;
-  if (!list || !o || !c.where || c.where.at === "cellar") return null;
+  if (!list || !o) return null;
+  const here = !!c.where && c.where.at !== "cellar";
+  if (!here && !o.accepted && !o.done) return null;
   const er = o.alt && list[o.k] && list[o.k].alt ? list[o.k].alt : list[o.k];
   if (!er) return null;
-  let accepted = !!o.accepted, done = !!o.done, busy = false;
+  let accepted = !!o.accepted, done = !!o.done, busy = false, full = false;
   const box = h("div", { class: "gv-ask npk-ask" });
+  const how = () => (!here ? "他現在不在，晚上再來交。"
+    : (HOW[er.kind] || (() => ""))(er.to) + (er.to && !(c.with || []).includes(er.to) ? `（${travelerName(er.to)}現在不在，大概晚上七點到。）` : "") + `做完熟識度 +${NUM.npcRel.traveler.src.ask.xp}。`);
   const paint = () => {
     box.classList.toggle("done", done);
     box.replaceChildren(h("span", null, h("b", null, "拜託："), done ? er.done : er.ask),
-      done ? null : h("small", { class: "npk-how" }, (HOW[er.kind] || (() => ""))(er.to) + "今晚離開前要交。"),
-      done ? h("small", null, "做完了") : btn(accepted ? "交差" : "接下", () => go(), "small primary", { disabled: busy || !(NET.loggedIn || dev()) ? true : null }));
+      done ? h("small", { class: "npk-how" }, full ? "做完了。今天的好感滿了。" : "做完了") : h("small", { class: "npk-how" }, how()),
+      done ? null : btn(accepted ? "交差" : "接下", () => go(), "small primary", { disabled: busy || !here || !(NET.loggedIn || dev()) ? true : null }));
   };
   async function go() {
+    if (accepted && SEEN.includes(er.kind) && !dev() && !didSince(id, er.kind)) { snd("error"); note("還沒做喔。", "bad"); return; }
     busy = true; paint();
     let r = null;
     if (dev()) r = { ok: true };
@@ -111,8 +122,8 @@ export function errandBox(id, c) {
     busy = false;
     if (!r || !r.ok) { snd("error"); note((r && r.reason) || "還沒做完。", "bad"); paint(); return; }
     heard(id, `errand.${o.k}${o.alt ? "a" : ""}.${accepted ? "done" : "ask"}`);
-    if (accepted) { done = true; snd("coin"); if (r.up) note(`${travelerName(id)}更認得你了。`, "good"); }
-    else { accepted = true; snd("flip"); }
+    if (accepted) { done = true; full = r.gained === 0; snd("coin"); if (r.up) note(`${travelerName(id)}更認得你了。`, "good"); }
+    else { accepted = true; mark("ask_" + id); snd("flip"); }
     paint();
   }
   paint();
