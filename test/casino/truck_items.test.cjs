@@ -10,6 +10,7 @@ let click = 0;
 const buy = (G, x, k, had, day = DAY, req) => G.casTruckBuy(x.w, x.house, k, req || { id: "c" + ++click, day, had }, day);
 
 T("開關關著：菜單沒有、買不了、什麼都沒寫；藥水要兩個開關都開", G => {
+  G.NUM.casino.truck.goods.choco.on = false; // 先全部關著
   const x = setup(G), before = JSON.stringify([x.w, x.house]);
   assert.strictEqual(G.casTruckView(x.w, DAY), null); assert.ok(!buy(G, x, "choco", 0).ok); assert.ok(!buy(G, x, "__proto__", 0).ok); assert.strictEqual(JSON.stringify([x.w, x.house]), before);
   G.NUM.casino.truck.goods.ink.on = true; assert.ok(!buy(G, x, "ink", 0).ok);

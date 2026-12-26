@@ -146,17 +146,19 @@ function tkCard(x, S) {
   const pic = I.icon(); pic.classList.add("dn-pic");
   return h("li", { class: "dn-card dn-tkc" + (why ? " dn-off" : ""), "data-food": "tk-" + x.k }, pic,
     h("b", { class: "dn-name" }, I.name),
-    h("span", { class: "dn-tkd" }, I.say().join("") + "只能在德州的賭神版用。"),
+    h("span", { class: "dn-tkd" }, I.say().join("")),
     h("span", { class: "dn-tkn" }, h("span", null, `今天還可以買 ${left} ${u}`), h("span", null, `你有 ${x.have}`)),
     h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), casNum(x.price)), b);
 }
 function tkSection(S) {
   const list = (S.truck || []).filter(x => itemInfo(x.k)); // 小卡還沒做的那樣不列
-  return list.length ? h("section", { class: "dn-tk" }, h("h3", null, "牌桌用的"), h("ul", { class: "dn-cards" }, list.map(x => tkCard(x, S)))) : null;
+  return list.length ? h("section", { class: "dn-tk" }, h("h3", null, "牌桌用的", h("small", null, "只能在德州的賭神版用")), h("ul", { class: "dn-cards" }, list.map(x => tkCard(x, S)))) : null;
 }
+// 這壹下的代號：回覆掉了重送同壹個，伺服器不會多扣
+const pressId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 function buyItem(x) {
   const id = "tk-" + x.k, S = casinoState();
-  return swipe(id, x.price, "truckItem", { k: x.k, had: x.had }, () => {
+  return swipe(id, x.price, "truckItem", { k: x.k, had: x.had, day: x.day, id: pressId() }, () => {
     const now = (S.truck || []).find(y => y.k === x.k);
     S.dinerLines = []; S.dinerGot = { id, fresh: true, words: now ? [`身上有 ${now.have}`] : [] };
     note(tkThing(id).line, "good");

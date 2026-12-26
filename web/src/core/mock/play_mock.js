@@ -44,10 +44,9 @@ export function playMock(base, d, param) {
 // 餐車賣的牌桌道具（?mock&truck=choco 只有巧克力｜all 加藥水｜no 兩樣都不能買）。買了記著，重新整理就忘了
 const TK = {};
 export function truckMock(flag, chips) {
-  if (!flag) return null;
   return (flag === "choco" ? ["choco"] : ["choco", "ink"]).map(k => {
     const g = NUM.casino.truck.goods[k], had = flag === "no" && k === "choco" ? g.perDay : TK[k] || 0, have = (k === "choco" ? 3 : 0) + (TK[k] || 0);
-    return { k, price: g.price, perDay: g.perDay, had, have, why: had >= g.perDay ? "今天買夠了，明天再來。" : chips < g.price || flag === "no" ? "籌碼不夠。" : "" };
+    return { k, day: todayStr(), price: g.price, perDay: g.perDay, had, have, why: had >= g.perDay ? "今天買夠了，明天再來。" : chips < g.price || flag === "no" ? "籌碼不夠。" : "" };
   });
 }
 export const truckMockBuy = k => { TK[k] = (TK[k] || 0) + 1; };
