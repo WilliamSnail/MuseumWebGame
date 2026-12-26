@@ -67,6 +67,8 @@ Hosting：放 dist/，網址 專案名.web.app
 | `/boardGift/{uid}` | 限時活動「一起下去」走完、那場已經收掉：留場次編號，斷線的人回來還領得到籌碼（決定 0236）；一個人一筆，下一場蓋掉 | 只有 Functions（`functions/coop/gift.js`）；誰都讀不到 |
 | `/boardRun/{pid}` | 新的地下一起下去走到一半的那一場（`{ r 第幾步, j JSON 字串 }`，決定 0211）；隊伍解散就刪 | 只有 Functions（`functions/coop/board.js`）；隊員讀得到 |
 | `/casinoView/{pid}/{uid}` | 賭場同桌給這個人看的樣子（`casTView`，加他自己的籌碼） | 只有 Functions；**只有他自己讀得到** |
+| `/holdemTables/{pid}` | 德州現在開著的桌：大小盲、誰在桌上、幾個空位（決定 0267）。不放籌碼、牌、輸贏；隱身的不列 | 只有 Functions；館友都能讀 |
+| `/holdemAsk/{uid}` | 他正在要求加入哪一桌（一次一桌） | 只有 Functions |
 | `/holdemView/{pid}/{uid}` | 德州撲克給這個人看的樣子（`casHView`，加他自己的籌碼；對方的底牌是 -1） | 只有 Functions；**只有他自己讀得到** |
 | `/casinoChat/{pid}`、`/casinoChatAt/{pid}` | 同桌說的話（最近 30 句，隊伍解散就清）、送太快的擋 | 只有 Functions；聊天隊員讀得到，`ChatAt` 誰都不能讀 |
 | `/coopTalkLog/{這一趟}/{id}`、`/coopReports/{id}` | 舊的合作地下打的字的紀錄（誰、原文、變形後，不記 email）、檢舉。12-24 收掉了，不再寫（管理頁還會讀舊的檢舉）；舊資料留著不刪 | 誰都不能寫；玩家讀不到 |

@@ -200,6 +200,18 @@ export function casRaceRoomStep(state, ctx, uid, nick, d, now) {
   return r;
 }
 
+// 同一個 nonce 重送只算一次，所以帶 nonce 的動作丟了例外可以再做一次：做過了就拿到上次的結果。fatal(e)＝本來就該丟給畫面的
+export async function casRaceTwice(fn, nonce, fatal) {
+  try { return await fn(); } catch (e) { if (!nonce || fatal(e)) throw e; return fn(); }
+}
+
+// 結算畫面要的：你挺的第幾名、你丟東西的那一隻第幾名（東西擺在終點前，一定踩得到）
+export function casRaceEnd(state, uid) {
+  const order = state.run.order, place = p => order.indexOf(p) + 1, v = state.votes[uid];
+  const threw = state.things.filter(t => t.by === uid).map(t => ({ d: t.d, p: t.p, place: place(t.p) }));
+  return { cheer: v ? { p: v.p, place: place(v.p) } : null, threw };
+}
+
 // ---------- 給畫面看的（第六節的兩份） ----------
 // 用這個時間算出來的畫面有沒有落後狀態（落後的不推）
 export function casRaceBehind(state, now) {
@@ -246,6 +258,7 @@ export function casRaceRoomMine(state, house, day, uid, w, P, now) {
   const mine = { race: state.race, cheer: state.votes[uid] ? state.votes[uid].p : null, threw: { pillow: by(1), banana: by(-1) }, bets: mineBets.map(({ k, p, amt, m }) => ({ k, p, amt, m })), max,
     fan: raceFive(p => ({ n: fan.n[p], win: fan.win[p] })),
     net: at.step === "pay" && state.settled && mineBets.length ? casRaceSettle(mineBets, state.run.order).reduce((a, r) => a + r.pay - r.amt, 0) : null, chips: w ? w.chips : 0,
+    end: at.step === "pay" && state.settled ? casRaceEnd(state, uid) : null,
     lastNet: w && w.raceLast && w.raceLast.race < state.race ? { race: w.raceLast.race, net: w.raceLast.net } : null };
   if (P) mine.pillows = casRacePillows(P);
   return mine;
