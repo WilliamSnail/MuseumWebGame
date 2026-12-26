@@ -295,6 +295,7 @@ T("口頭禪同一局全桌最多一次：自己的撞到了拿別句；通用�
     assert.ok(real.casTBet(m.t, "a", "100", { san: 99 }, m.ctx, at).ok);
     if (m.t.phase === "play") assert.ok(real.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, at).ok);
     assert.ok((m.t.slow || []).length >= 1, "旅客輪到、有回停頓");
+    assert.ok(m.ctx.says.every(x => x.end != null), "結算那一步的話都帶第幾局");
     pass++;
   } catch (e) { fail++; console.log("FAIL 真正的模組：旅客輪到\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); }
   finally { G.setRng(null); }

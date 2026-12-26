@@ -286,6 +286,7 @@ export function casTFinish(t, ctx, now) {
   t.deadline = now + NUM.casino.resultMs;
   t.seq++;
   casTNpcSpeak(t, ctx, bet);
+  (ctx.says || []).forEach(x => { if (x.end == null) x.end = t.round; }); // 這一步結算了第幾局：畫面演完那局才放這些話
   ctAsk(t, ctx, now);
 }
 // 結算後 NPC 說話（壹位最多 say.cap 句、全桌最多 say.table 句，種子決定說幾句、說不說）：大家先各說自己的輸贏，有空位才替別人喝采。接話緊跟在他接的那句後面

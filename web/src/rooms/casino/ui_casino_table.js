@@ -25,7 +25,7 @@ import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_ca
 import { bankPane, emptySeat, hashOf, npcFace, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
-import { bjThinkPending, bjThinkView } from "./table_show.js";
+import { bjSayHeld, bjThinkPending, bjThinkView } from "./table_show.js";
 import { SAY_MS, sayTimes } from "./holdem_show.js";
 import { small as tiny } from "./holdem_hints.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
@@ -125,6 +125,7 @@ function onView(v, fromWatch) {
   draw();
   if (toResult) stageResult(s, prev0);
   else if (toPlay) stageDeal(s, v);
+  bubbles(s); drawChat(); // 留著的話：畫面到了就放（還在演的話 sayHeld 會擋住）
 }
 // 旅客壹下壹下：輪到的亮起來、想壹下、做。停多久是伺服器給的。點壹下桌子直接看到最後
 async function runThink(s, prev0, toPlay) {
@@ -146,7 +147,7 @@ async function runThink(s, prev0, toPlay) {
   if (!on()) return;
   s.think = null; s.skip = false; s.shownK = s.view.npcK | 0;
   if (!wasResult && s.view.phase === "result" && s.view.dealer.cards.length) stageResult(s, { dealer: { cards: [-1, s.view.dealer.cards[1]] } });
-  else draw();
+  else { bubbles(s); draw(); }
 }
 // 發牌壹張壹張（你們各壹張、莊家明牌、你們各第二張、莊家暗牌）；演的時候點壹下牌桌可以跳過
 async function stageDeal(s, v) {
@@ -169,14 +170,16 @@ async function stageResult(s, prev) {
   if (T !== s) return;
   s.stage = null; s.skip = false;
   if (s.pendChips != null) { s.chips = s.pendChips; setChips(s.pendChips); s.pendChips = null; }
+  bubbles(s);
   draw();
   if (s.afterStage) { const f = s.afterStage; s.afterStage = null; f(); }
   const me = s.view && s.view.seats.find(x => x.you); // 荷官這手最後說的那句，也記進說過的話
   if (me && me.out) (s.dealerLog || (s.dealerLog = [])).push({ at: Date.now(), who: CAS_TEXT.dealer, text: dealerLine(me.out) });
 }
+const sayHeld = (s, x) => bjSayHeld(x, s.view, !!(s.think || s.stage));
 // 說過的話：荷官每手最後說的、同桌的館友和旅客在桌上說的（時間＋誰）
 function sayEntries(s) {
-  return (s.dealerLog || []).concat((s.chat || []).map(x => ({ at: Number(x.at) || 0, who: String(x.name || "館友"), text: String(x.text || "") }))).sort((a, b) => a.at - b.at);
+  return (s.dealerLog || []).concat((s.chat || []).filter(x => !sayHeld(s, x)).map(x => ({ at: Number(x.at) || 0, who: String(x.name || "館友"), text: String(x.text || "") }))).sort((a, b) => a.at - b.at);
 }
 // 每週收藏（決定 0042）：伺服器在結算的那個交易裡發的，跟著給我的樣子一起來（wkNew.k 是第幾版，同一版只說一次）
 function wkNotes(s, v) {
@@ -258,7 +261,7 @@ function inviteInfo(s, v) {
 }
 // 新來的話（比開桌前幾秒新、比上次記的新）在座位頭上冒泡泡，BUBBLE_MS 後收起來。一次來好幾句的照先後壹句壹句冒（holdem_show.js 的 sayTimes）：接話的晚一點，同壹個人的兩句不互相蓋掉
 function bubbles(s) {
-  const list = s.chat.filter(x => { const at = Number(x.at) || 0, key = String(x.by || ""); return key && at > s.bubFrom && !((s.bubSeen[key] || 0) >= at); });
+  const list = s.chat.filter(x => { const at = Number(x.at) || 0, key = String(x.by || ""); return key && at > s.bubFrom && !((s.bubSeen[key] || 0) >= at) && !sayHeld(s, x); });
   if (!list.length) return;
   const at = sayTimes(list.map(() => 0), Date.now(), s.sayAt, list.map(x => String(x.by)), s.sayBy, list.map(x => x.re));
   s.sayAt = at[at.length - 1];
