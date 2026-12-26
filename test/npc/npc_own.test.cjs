@@ -111,7 +111,9 @@ T("補到錢的那幾句（輸光、又有錢、餐車）有日期開關：那�
     const h = mk(G); G.npcCasTake(h, n.id, G.npcCasSpare(h, n));
     assert.strictEqual(G.npcCasTopNews(h, day, n), say, day); assert.strictEqual(G.npcCasSpare(h, n), K.refillTop, "錢照補");
     assert.strictEqual(G.npcCasRich(h, day).includes(n.id), say);
-    assert.strictEqual(G.npcCasTopNews(h, day, n), false, "沒見底就沒有話");
+    assert.strictEqual(G.npcCasTopNews(h, day, n), say, "還沒講（被拒、坐不下）：下次還講得到");
+    G.npcCasTold(h, day, n.id); assert.strictEqual(G.npcCasTopNews(h, day, n), false, "講過就不再講");
+    assert.strictEqual(G.npcCasRich(h, day).includes(n.id), say, "餐車那組還在");
   }
   for (const id of ["v-jie", "v-wei", "v-bin", "v-weima"]) {
     const p = who(id); assert.ok(p.casino.lines.broke.length >= 3 && p.casino.lines.again.length >= 3, id);
