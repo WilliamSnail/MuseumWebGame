@@ -55,7 +55,7 @@ const redraw = () => casinoRefresh();
 const wins = (id, i) => WHEEL_DEF.outcomes[i].hit(id);
 const light = (st, cls, ids) => { if (st.g) st.g.querySelectorAll(".wh-cell").forEach((c, i) => c.classList.toggle(cls, ids.some(id => wins(id, i)))); };
 // 立體的盤（casino_wheel_3d.js）：停著也是立體的。平面的盤留著、看不見，點格子靠它。還沒好先放同色的木盤（.gl-wait），等太久才給平面的
-const SLOTS3D = WHEEL_SLOTS.map(s => ({ color: COLOR[s.color], mark: MARK[s.rar] }));
+export const SLOTS3D = WHEEL_SLOTS.map(s => ({ color: COLOR[s.color], mark: MARK[s.rar] }));
 const solid = solid3d("轉盤", async () => { if (!gpuOk()) return null; const [x, m] = await Promise.all([import("./casino_wheel_3d.js"), import("../../fx/gl_mats.js")]); await m.matsReady(); return x; }, x => x.wheelWarm(SLOTS3D));
 let since = 0, late = 0;
 function drawn() {

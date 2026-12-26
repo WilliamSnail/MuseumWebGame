@@ -1,6 +1,6 @@
 // ================================================================
 //  賽馬的零件和小東西（three.js，12-26，決定 0265）：race_3d.js 用。彩帶那些照跑道之間隔 GAP 做；第 0 條在最裡面。
-//    floorAt、flat、box、many、weld、carpetOf、checkTex、signTex、artRatio、hangArt   做賽道的零件（race_course.js 用）
+//    floorAt、flat、box、many、onUv、tinted、weld、carpetOf、checkTex、signTex、artRatio、hangArt   做賽道的零件（race_course.js 用）
 //    makeTape()                   衝線的彩帶；.userData.cut(0～1, 哪壹條跑道) 從哪裡斷、斷開多少
 //    makeCushion(圖, 誰丟的, 好了)、makeBanana()   抱枕、香蕉皮
 //    makePodium()                 頒獎台；.userData.names(名次) 換名字、.rise(0～1) 從地上升起來、.spots 五個人站哪 [x, 高, z, 多大]，照名次
@@ -26,6 +26,9 @@ export const signTex = () => texOf(canvasOf(128, 160, (g, w, h) => { g.fillStyle
 // 很多個壹樣的，壹次畫完
 export const many = (geo, m, list, set) => { const o = new InstancedMesh(geo, m, list.length), d = new Object3D(); list.forEach((v, i) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(d, v); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.frustumCulled = false; return o; };
 
+// 只用圖的哪壹格（uv 左下右上）；整塊塗壹個顏色
+export const onUv = (o, [a, b, c, d]) => { const q = o.geometry.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, a + (c - a) * q.getX(i), b + (d - b) * q.getY(i)); return o; };
+export const tinted = (o, color) => { const c = new Color(color), n = o.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); o.geometry.setAttribute("color", new BufferAttribute(a, 3)); return o; };
 // 不會動的東西：同壹種材質的合成壹塊，壹次畫完。只收 g 下面第壹層的；很多個壹樣的（many）和 stay 的不動
 export function weld(g) {
   const sets = new Map(); g.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.stay).forEach(o => { const k = o.material.uuid + o.castShadow; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o); });

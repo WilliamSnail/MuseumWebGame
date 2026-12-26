@@ -18,8 +18,8 @@ const RIM = 150, HUB = 54, OUT = RIM + 5, IN = (RIM + HUB) / 2 + 10; // 盤面�
 const smooth = t => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); }, rad = d => d * Math.PI / 180;
 
 let faceT = null; // 盤面的圖只畫壹次，留著
-const faceTex = slots => { if (faceT) return faceT; faceT = texOf(face(slots)); faceT.userData.keep = true; return faceT; };
-function face(slots) {
+const faceTex = slots => { if (faceT) return faceT; faceT = texOf(wheelFace(slots)); faceT.userData.keep = true; return faceT; };
+export function wheelFace(slots) {
   const N = slots.length, step = Math.PI * 2 / N;
   return canvasOf(1024, 1024, g => {
     const k = 512 / RIM; g.translate(512, 512); g.textAlign = "center"; g.textBaseline = "middle";

@@ -13,7 +13,7 @@ const DOTS = 26, COINS = 16;
 const put = (to, geo, m, x = 0, y = 0, z = 0) => { const o = new Mesh(geo, m); o.position.set(x, y, z); to.add(o); return o; }, c01 = v => Math.max(0, Math.min(1, v));
 
 // 木槌：轉的中心在握把尾端，敲下去的時候槌頭落在木座上。大小以畫的半高當 1
-function gavel() {
+export function gavel() {
   const g = new Group(), wood = mat("wood"), gold = mat("brass"), head = new Group();
   const side = [[0, -0.42], [0.2, -0.42], [0.24, -0.36], [0.24, -0.24], [0.19, -0.2], [0.19, 0.2], [0.24, 0.24], [0.24, 0.36], [0.2, 0.42], [0, 0.42]].map(([x, y]) => new Vector2(x, y));
   put(head, new LatheGeometry(side, 36), wood); [-0.22, 0.22].forEach(y => put(head, new CylinderGeometry(0.215, 0.215, 0.06, 36), gold, 0, y)); head.position.x = -1.25; g.add(head);

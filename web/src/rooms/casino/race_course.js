@@ -5,6 +5,7 @@
 //      .userData.gate(0～1)          閘門開多少
 //      .userData.stage               頒獎的地方 { x, z }：賽道外面另外壹塊，自己有牆
 //      .userData.track               賽道本身
+//      .userData.spots               展品放哪（race_show.js）
 //      .userData.sky                 這壹場的顏色和燈（race_hall.js 的 SKY）
 //  跑道只比佩佩窄壹點點（美術統籌 12-26：太寬的話佩佩看起來很小，橋也會蓋住整群）；高度放大 HIGH 倍，帽子才不會穿過橋。
 //  整條賽道大約 13 次畫完：路面壹張圖、字和箭頭壹張圖、畫壹張圖，其他照材質合起來（weld）。加東西時不要每個都開新的材質。
@@ -15,7 +16,8 @@ import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, texOf } from "../../fx/gl_stage.js";
 import { turnTrack } from "./race_turn.js";
 import { SKY, STONE, TILE, poolMat, skyOf, stoneMat, tileMat } from "./race_hall.js";
-import { FONT, FRAME, LANE, NAME, artRatio, box, carpetOf, checkTex, flat, floorAt, hangArt, many, signTex, weld } from "./race_props.js";
+import { putShow, spotsOf } from "./race_show.js";
+import { FONT, FRAME, LANE, NAME, artRatio, box, carpetOf, checkTex, flat, floorAt, hangArt, many, onUv, signTex, tinted, weld } from "./race_props.js";
 
 export const HIGH = 2; const LANE_W = 0.75; // LANE_W：race_track.js 的跑道間距
 const straight = L => { const cell = 1.6, gap = 0.75, lane = (d, i) => ({ x: d * cell, y: (i - 2) * gap, h: 0, 方向角: 0 }); return { L, cells: new Array(L).fill("flat"), slopes: [], crossings: [], cellLen: cell, closed: false, lane, at: d => lane(d, 2) }; };
@@ -38,8 +40,6 @@ function sheetOf(W, H) {
   const c = canvasOf(W, H, () => {}), g = c.getContext("2d"); let x = 0, y = 0, row = 0;
   return { c, tex: texOf(c), add(w, h, draw) { if (x + w + 4 > W) { x = 0; y += row + 4; row = 0; } const X = x, Y = y; x += w + 4; row = Math.max(row, h); g.save(); g.translate(X, Y); draw(g, w, h); g.restore(); return { x: X, y: Y, w, h, uv: [(X + 1) / W, 1 - (Y + h - 1) / H, (X + w - 1) / W, 1 - (Y + 1) / H] }; } };
 }
-const onUv = (o, [a, b, c, d]) => { const q = o.geometry.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, a + (c - a) * q.getX(i), b + (d - b) * q.getY(i)); return o; };
-const tinted = (o, color) => { const c = new Color(color), n = o.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); o.geometry.setAttribute("color", new BufferAttribute(a, 3)); return o; };
 const ROWS = 8, DECK = 5, GOLD = 6, CHECK = 7; // 路面那張圖從上到下：五條地毯、縫、金線、終點的格子
 
 export function makeCourse(v, { arts, small, ready }) {
@@ -106,18 +106,21 @@ export function makeCourse(v, { arts, small, ready }) {
   // 畫：直的路後面有空地的地方，立壹塊矮矮的展示牆。後面有別段路的不放，不會擋到。全部的畫壹張圖
   const big = small ? 160 : 256, album = sheetOf((big + 4) * 4, (big + 4) * 2), art = new MeshLambertMaterial({ map: album.tex, color: "#c8bcb0" }), page = (arts.length ? arts : [null]).map(() => album.add(big, big, (c, w, h) => { c.fillStyle = "#e9dcc0"; c.fillRect(0, 0, w, h); })); let hung = 0;
   const board = (x, y, z) => { const k = hung++ % page.length, a = arts[k] ? artRatio(arts[k]) : 1, w = arts[k] ? Math.min(1.9, 1.2 * a) : 1.06, h = w / a, color = FRAME[(arts[k] || {}).frame] || FRAME.gold; g.add(cast(tinted(box(2.7, 1.9, 0.12, paint, x, y + 0.95, z), sky.wall)), cast(tinted(box(w + 0.16, h + 0.16, 0.09, paint, x, y + 1.02, z + 0.08), color)), onUv(flat(w, h, art, x, y + 1.02, z + 0.135), page[k].uv), box(2.8, 0.07, 0.2, brass, x, y + 1.92, z)); };
-  let last = -9; for (let d = 1.5; d < L - 1; d += 0.5) { const p = at(d, 2); if (d - last < 2.2 || Math.abs(Math.sin(p.a)) > 0.05 || p.y > 0.05) continue; const z = p.z - 2.9 * LANE_W - 0.7; if (samples.some(([, q]) => Math.abs(q.x - p.x) < 1.35 + 2.9 * LANE_W && q.z < z + 2.7 * LANE_W && q.z > z - 2.9 * LANE_W - 2.4)) continue; board(p.x, 0, z); last = d; }
+  const boards = []; let last = -9; for (let d = 1.5; d < L - 1; d += 0.5) { const p = at(d, 2); if (d - last < 2.2 || Math.abs(Math.sin(p.a)) > 0.05 || p.y > 0.05) continue; const z = p.z - 2.9 * LANE_W - 0.7; if (samples.some(([, q]) => Math.abs(q.x - p.x) < 1.35 + 2.9 * LANE_W && q.z < z + 2.7 * LANE_W && q.z > z - 2.9 * LANE_W - 2.4)) continue; board(p.x, 0, z); boards.push([p.x, z]); last = d; }
   [-6.4, -3.8, 3.8, 6.4].forEach(x => board(S.x + x, 0.15, S.z - 2.3));
   arts.forEach((a, k) => hangArt({ show(map) { if (!g.parent) return; const { x, y, w, h } = page[k]; album.c.getContext("2d").drawImage(map.image, x, y, w, h); album.tex.needsUpdate = true; } }, a, small).then(ready));
 
-  // 燈照在地上的光圈：沿著地上的路壹段壹個；頒獎台前面也有
-  const pools = samples.filter(([, p], i) => i % 7 === 0 && p.y < 0.05).map(([, p]) => [p.x, p.z, 8]).concat([[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]), pool = many(new PlaneGeometry(1, 1), poolMat(time), pools, (o, [x, z, w]) => { o.position.set(x, -0.01, z); o.rotation.x = -Math.PI / 2; o.scale.set(w, w, 1); }); pool.renderOrder = -2; g.add(pool);
+  // 空地上的展品
+  const spots = spotsOf({ track: v.track, samples, boards }); putShow(g, spots, { track: v.track, brass, night: time === "night", small, ready });
+
+  // 燈照在地上的光圈：沿著地上的路壹段壹個；展品和頒獎台前面也有
+  const pools = samples.filter(([, p], i) => i % 7 === 0 && p.y < 0.05).map(([, p]) => [p.x, p.z, 8]).concat(spots.map(q => [q.x, q.z, q.r * 5]), [[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]), pool = many(new PlaneGeometry(1, 1), poolMat(time), pools, (o, [x, z, w]) => { o.position.set(x, -0.01, z); o.rotation.x = -Math.PI / 2; o.scale.set(w, w, 1); }); pool.renderOrder = -2; g.add(pool);
 
   // 起跑的閘門：柱子合進銅的那塊，十扇門壹次畫
   const doors = [], g0 = at(0.2, 2); for (let k = 0; k <= 5; k++) { const q = at(0.2, k - 0.5); g.add(box(0.07, 0.62, 0.07, brass, q.x, q.y + 0.31, q.z)); }
   [0, 1, 2, 3, 4].forEach(p => [-1, 1].forEach(s => { const o = new Object3D(), d = new Object3D(), q = at(0.2, p); o.position.set(q.x, q.y, q.z); o.rotation.y = -g0.a; d.position.set(0, 0.3, s * LANE_W * 0.46); o.add(d); o.updateMatrix(); doors.push([o, d, s]); }));
   const leaf = cast(new InstancedMesh(box(0.04, 0.34, LANE_W * 0.44, brass, 0, 0, 0).geometry, mat("enamel", { color: "#2c6b4a" }), 10)), off = new Matrix4(); leaf.frustumCulled = false; leaf.instanceMatrix.setUsage(DynamicDrawUsage); g.add(leaf); let was = null;
   const gate = k => { if (k === was) return; was = k; doors.forEach(([o, d, s], i) => { d.rotation.y = s * 1.5 * k; o.updateMatrixWorld(true); off.makeTranslation(0, 0, -s * LANE_W * 0.22); leaf.setMatrixAt(i, off.premultiply(d.matrixWorld)); }); leaf.instanceMatrix.needsUpdate = true; }; gate(0);
-  sheet.tex.needsUpdate = album.tex.needsUpdate = true; weld(g); g.userData = { at, track: T, stage: S, cell: T.cellLen, laneW: LANE_W, gate, sky };
+  sheet.tex.needsUpdate = album.tex.needsUpdate = true; weld(g); g.userData = { at, track: T, stage: S, cell: T.cellLen, laneW: LANE_W, gate, sky, spots };
   return g;
 }
