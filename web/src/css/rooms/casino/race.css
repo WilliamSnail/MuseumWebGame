@@ -161,3 +161,4 @@
 }
 .race-frame .rm-chips, .race-frame .rm-roll { display: none; } /* 賭場共用的籌碼裝飾會壓到右欄：只在這個畫面收起來 */
 @media (min-width: 1000px) and (min-height: 760px) { .race-pepe { font-size: var(--type-body); } .race-pepe b, .race-pepe strong { font-size: var(--type-head); } .race[data-step] .race-runs { height: 128px; } .race[data-step="run"] .race-mid { min-height: 340px; } .race[data-step="run"] .race-runs { height: auto; } .race[data-step="pay"] .race-mid { display: none; } }
+.race:has(> .race-over > .race-sheet) > :not(.race-over, .race-side) { visibility: hidden; } /* 能力表整頁蓋住：底下的字收起來 */
