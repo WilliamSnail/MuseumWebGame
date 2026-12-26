@@ -10,11 +10,12 @@ import { CAS_RACE_TEXT } from "../../../../shared/casino/text.js";
 import { nowMs } from "../../../../shared/core/logic_base.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { NET } from "../../core/net_firebase.js";
-import { ADDONS, itemHTML, setChips } from "../../core/ui_core.js";
+import { PANELS, ADDONS, itemHTML, setChips } from "../../core/ui_core.js";
 import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { faceEl, npcFace, seatsFrame } from "./ui_casino_seats.js";
 import { CHIPS } from "./ui_casino_blackjack.js";
+import { gameIntro } from "./ui_casino_felt.js";
 import { safeThings } from "./race_key.js";
 import { nextSay } from "./race_say_queue.js";
 import { RACE_WHO } from "./race_who.js";
@@ -301,7 +302,7 @@ function draw() {
   const st = R;
   if (!st || !st.m || !st.m.layer.isConnected) return;
   const v = st.view, chips = typeof UI.chips === "number" ? UI.chips : null;
-  st.m.setTop([chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips))), btn("回賭場", () => st.m.close(), "small seats-leave")].filter(Boolean));
+  st.m.setTop([chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips))), btn("回賭場", () => { st.m.close(); if (PANELS.casino) PANELS.casino({ tab: "table" }); }, "small seats-leave")].filter(Boolean));
   if (!v || !st.mine) { if (!st.wait) { st.wait = markWait("正在畫跑道……"); st.m.surface.replaceChildren(st.wait); } return; }
   let E = st.el;
   if (!E) {
@@ -328,6 +329,6 @@ function draw() {
 
 // ---------- 入口 ----------
 if ((NUM.casino.race && NUM.casino.race.on) || DEV_ON) {
-  ADDONS.casinoGame({ id: "race", name: "佩佩賽跑", ic: "star", pane: () => { setTimeout(() => openRace(), 0); return markWait("正在畫跑道……"); } });
+  ADDONS.casinoGame({ id: "race", name: "賽跑", ic: "star", pane: () => { setTimeout(async () => { await openRace(); gameIntro("race"); }, 0); return markWait("正在畫跑道……"); } });
   NET.on("logout", () => { if (R) R.m.close(); });
 }
