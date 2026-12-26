@@ -53,7 +53,10 @@ body.reduce-motion .t-login-area, body.reduce-motion .t-login-area .t-actions { 
 .ttl { display: inline-block; box-sizing: border-box; align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle;
   padding: 0 7px; border: 1px solid rgba(156,116,40,.55); border-radius: 999px; background: rgba(156,116,40,.1); color: #6E5020; font-size: .6875rem; font-weight: 400; line-height: 1.55; letter-spacing: .04em; }
 .pt-member .ttl { align-self: center; }
-.nf-card.offline .ttl { color: #5A4A30; border-color: rgba(90,74,48,.5); }
+/* 小卡的金色底下半很深：稱號和「在哪裡」要用深字（翊文 12-26：看不清楚） */
+.nf-where { color: #2A1A0C; }
+.nf-card .ttl { color: #2A1A0C; border-color: rgba(70,46,12,.7); background: rgba(255,246,218,.65); }
+.nf-card.offline .nf-where, .nf-card.offline .ttl { color: #20180C; }
 .lf-ttl, .cas-ttl { color: var(--gold-hi, #F2D58B); border-color: rgba(200,162,90,.5); background: rgba(0,0,0,.22); }
 .lf-ttl { flex: 0 1 auto; min-width: 0; max-width: 8em; }
 .cas-ttl { align-self: center; max-width: 9em; }
