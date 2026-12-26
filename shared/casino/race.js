@@ -107,8 +107,18 @@ export function casRaceBack(run) {
   for (const cell of ["up", "turn"]) (run.gain ? run.gain[cell] : []).forEach((n, p) => { if (n >= 2 && (!best || n > best.n)) best = { p, cell, n }; });
   return best;
 }
-// 抽下一段。live＝跑的時候丟的、這一段開頭落下的 [{ p, d }]。全部到了才寫 order、close、tie
-export function casRaceRunSeg(c, run, live, rnd) {
+// 衝一下（決定 0271）。抽不抽中開跑時就定了（不看誰在什麼時候喊、不能重抽）：回傳五格，中的是 0～1 的數字（之後換成第幾拍），沒中是 null。不給畫面看
+export const casRaceSurgeDraw = (horses, rnd) => [0, 1, 2, 3, 4].map(p => (horses.includes(p) && rnd() < NUM.casino.race.yell.surge.rate ? rnd() : null));
+// 可以衝的最後一拍（不含）
+export const casRaceSurgeEnd = L => Math.floor(casRaceAboutSec(L) * 1000 / NUM.casino.race.beatMs * NUM.casino.race.yell.surge.upTo);
+// 現在抽到第 done 拍了，衝得到的第一拍；剩下不到 span 拍回 null（免得看準關鍵那幾拍才喊）
+export function casRaceSurgeFrom(L, done) {
+  const S = NUM.casino.race.yell.surge, lo = Math.max(done, S.from);
+  return casRaceSurgeEnd(L) - lo >= S.span ? lo : null;
+}
+// 抽下一段。live＝跑的時候丟的、這一段開頭落下的 [{ p, d }]。boost＝衝一下 [五格：第幾拍｜-1｜null]，那一拍多走一格（算在這一拍走幾格裡，畫面照拍數走就對得上）。
+// 全部到了才寫 order、close、tie
+export function casRaceRunSeg(c, run, live, rnd, boost) {
   const lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), cells = casRaceCells(c), { pos, used, fin, beats } = run;
   for (const t of live || []) if (!fin[t.p]) [pos[t.p], used[t.p]] = casRaceLand(pos[t.p], t.d, lanes[t.p], used[t.p]);
   for (let k = 0; k < NUM.casino.race.segBeats && !run.order; k++) {
@@ -118,6 +128,7 @@ export function casRaceRunSeg(c, run, live, rnd) {
       was[p] = { cell: cells[pos[p]], gap: front - pos[p] };
       const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p], cells[pos[p]], casRaceSlow(pos[p], beats.length + 1));
       let x = rnd(), s = 0; while (s < 4 && x >= w[s]) x -= w[s++];
+      if (boost && boost[p] === beats.length) { s += 1; (run.surge || (run.surge = [])).push({ p, beat: beats.length }); }
       row[p] = s;
       [pos[p], used[p]] = casRaceLand(pos[p], s, lanes[p], used[p]);
     }
