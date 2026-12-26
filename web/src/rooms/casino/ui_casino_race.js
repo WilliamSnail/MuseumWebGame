@@ -404,7 +404,7 @@ function detail(st) {
     statRow(pepeOf(p), v), line, h("p", { class: "race-facts" }, aboutPepe(v, m, p).filter(t => !t.startsWith("最近")).join("・")));
 }
 // 兩行的大鈕：第一行做什麼，第二行後果（或為什麼不行）。不行的時候照樣按得到，按了說原因
-const bigBtn = (cls, title, sub, why, go, more = {}) => h("button", Object.assign({ type: "button", class: cls + (why ? " race-off" : ""), "aria-disabled": why ? "true" : null, onClick: () => (why ? note(why, "bad") : go()) }, more), h("b", null, title), h("small", null, why || sub));
+const bigBtn = (cls, title, sub, why, go, more = {}) => h("button", Object.assign({ type: "button", class: cls + (why ? " race-off" : ""), "aria-disabled": why ? "true" : null, onClick: e => (why ? note(why, "bad") : go(e)) }, more), h("b", null, title), h("small", null, why || sub));
 function cheerAct(st) {
   const v = st.view, m = mineNow(st), p = st.sel;
   const count = m.pillows.reduce((n, x) => n + x.n, 0), full = k => p != null && v.things.some(t => t.p === p && t.d === k);
@@ -433,9 +433,9 @@ function betAct(st) {
 // 押：按壹次就先放上去壹枚，壹筆壹筆照順序送；沒押成的拿回來、說原因
 const waiting = st => (st.waiting || []).filter(b => st.view && b.race === st.view.race);
 function placeBet(st, k, p, amt, from) {
-  const mark = { k, p, amt, race: st.view.race };
+  const mark = { k, p, amt, race: st.view.race }, at = from && from.getBoundingClientRect(); // draw() 會換掉這顆鈕，位置先記下來
   (st.waiting || (st.waiting = [])).push(mark); snd("coin"); draw();
-  dropChip(from, () => st.el && st.el.runs.children[p], amt);
+  dropChip(at, () => st.el && st.el.runs.children[p], amt);
   st.chain = (st.chain || Promise.resolve()).then(async () => {
     let r;
     try { r = await NET.call("casinoRace", { race: mark.race, nonce: nonce(), act: "bet", k, p, amt }); }
