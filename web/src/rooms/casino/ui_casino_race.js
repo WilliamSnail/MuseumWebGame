@@ -27,6 +27,7 @@ import { nextSay } from "./race_say_queue.js";
 import { BUBBLE_MS } from "./holdem_show.js"; // 泡泡停多久跟德州一樣
 import { RACE_WHO } from "./race_who.js";
 import { raceIcon } from "./race_icons.js";
+import { hexStats } from "./race_hex.js";
 import { moveDots, trackFacts, trackOf, trackSvg } from "./race_minimap.js";
 import { markWait } from "./casino_mark.js";
 
@@ -297,7 +298,7 @@ async function invite(st) {
   catch (e) { note("沒辦法。", "bad"); st.sheet = null; }
   if (alive(st)) draw();
 }
-const sheetBox = (st, label, ...kids) => h("div", { class: "race-sheet", role: "dialog", "aria-label": label },
+const sheetBox = (st, label, ...kids) => h("div", { class: "race-sheet" + (HEX ? " hex" : ""), role: "dialog", "aria-label": label },
   h("p", { class: "race-sheet-head" }, h("b", null, label), btn("關掉", () => { st.sheet = null; draw(); }, "small")), ...kids);
 function inviteSheet(st) {
   return sheetBox(st, "邀旅客到跑道邊",
@@ -323,7 +324,8 @@ const oddsOf = (o, p) => (o && o[p] ? "×" + o[p] : "－");
 // 押不下去的原因（能押回空字串）
 const betWhy = (st, m, p) => (st.view.full[st.kind][p] ? "全館這隻押滿了" : !st.view.odds[st.kind][p] ? "這隻現在不能押" : st.unit > m.max[st.kind][p] ? "超過這場還能押的量" : st.unit > m.chips ? "籌碼不夠" : "");
 const pips = n => h("span", { class: "race-pips", role: "img", "aria-label": `${n} 點` }, [1, 2, 3, 4, 5].map(i => h("i", { class: i <= n ? "on" : null })));
-const statRow = (a, c) => h("span", { class: "race-stats" }, ABILITY.map(([name, key]) => h("span", { class: statClass(key, c) }, raceIcon(key), h("em", null, name), pips(a[key] || 0), off(key, c.wax) ? h("small", null, "用不到") : null)));
+const HEX = /[?&]hex\b/.test(location.search); // 樣圖開關
+const statRow = (a, c, p, words) => HEX ? hexStats(p, a, k => statClass(k, c), words) : h("span", { class: "race-stats" }, ABILITY.map(([name, key]) => h("span", { class: statClass(key, c) }, raceIcon(key), h("em", null, name), pips(a[key] || 0), off(key, c.wax) ? h("small", null, "用不到") : null)));
 const lastOf = last => (last.length ? last.join("、") : "還沒跑過");
 const thingsOn = (v, p) => [["抱枕", 1], ["香蕉皮", -1]].map(([w, d]) => [w, v.things.filter(t => t.p === p && t.d === d)]).filter(x => x[1].length);
 const byName = (v, t) => (t.by === myId() ? "你" : (v.who.find(w => w.uid === t.by) || { name: "旅客" }).name);
@@ -334,7 +336,7 @@ const myBets = (m, p) => m.bets.filter(b => b.p === p);
 function runner(st, p) {
   const v = st.view, mine = mineNow(st), betting = v.step === "bet", run = v.step === "run";
   const a = pepeOf(p), suit = suits(p, v), bets = myBets(mine, p), on = betting ? st.aim === p : !run && st.sel === p;
-  let cls = "race-pepe" + (on ? " on" : "") + ((run && bets.length) ? " mine" : "");
+  let cls = "race-pepe" + (HEX && !betting && !run ? " hex" : "") + (on ? " on" : "") + ((run && bets.length) ? " mine" : "");
   if (run) {
     const backers = v.who.filter(w => w.bets.some(b => b.p === p)), changed = bets.filter(b => b.m0 !== undefined && odd(b.m0) !== odd(b.m));
     const soon = [...new Set(liveOn(v, p).filter(t => flying(v, t)).map(t => t.d))];
@@ -358,7 +360,7 @@ function runner(st, p) {
     h("span", { class: "race-id" }, h("b", { class: "race-name" }, nameOf(p)), h("small", { class: "race-form" }, formTag(v.pepe[p].form)),
       betting ? h("strong", { class: "race-odd" }, oddsOf(v.odds[st.kind], p), h("s", null, oddsOf(v.was[st.kind], p)))
         : h("strong", { class: "race-odd" }, h("small", { class: "race-about" }, "約"), oddsOf(v.was.first, p), h("span", { class: "race-fans" }, `${v.cheered[p]} 票`, cheerers.slice(0, 2).map(faceOf)))),
-    betting ? null : statRow(a, v),
+    betting ? null : statRow(a, v, p),
     h("span", { class: "race-line" }, CAS_RACE_TEXT.say[p]),
     h("span", { class: "race-tags" }, tags), fitTag(suit)); // 吃香、吃虧自己貼在卡上，不跟別的標籤疊
 }
@@ -388,7 +390,7 @@ function detail(st) {
   if (betting) return h("div", { class: "race-more slim" }, h("b", null, nameOf(p)), formSay(v.pepe[p].form), line, h("small", null, `最近 ${lastOf(v.pepe[p].last)}`));
   const backers = v.who.filter(w => w.cheer === p && !w.away);
   return h("div", { class: "race-more" }, h("p", { class: "race-mt" }, h("b", null, `${nameOf(p)}佩佩`), formSay(v.pepe[p].form), h("span", { class: "race-backers" }, backers.slice(0, 3).map(faceOf), `${v.cheered[p]} 票・最近 ${lastOf(v.pepe[p].last)}`)),
-    statRow(pepeOf(p), v), line, h("p", { class: "race-facts" }, aboutPepe(v, m, p).filter(t => !t.startsWith("最近")).join("・")));
+    statRow(pepeOf(p), v, p), line, h("p", { class: "race-facts" }, aboutPepe(v, m, p).filter(t => !t.startsWith("最近")).join("・")));
 }
 // 兩行的大鈕：第一行做什麼，第二行後果（或為什麼不行）。不行的時候照樣按得到，按了說原因
 const bigBtn = (cls, title, sub, why, go, more = {}) => h("button", Object.assign({ type: "button", class: cls + (why ? " race-off" : ""), "aria-disabled": why ? "true" : null, onClick: () => (why ? note(why, "bad") : go()) }, more), h("b", null, title), h("small", null, why || sub));
@@ -472,14 +474,14 @@ function payAct(st) {
 // 下一場的能力表；結算和跑的時候點開。換步不關，最上面照樣倒數
 function sheet(st) {
   const v = st.view, d = v.next;
-  return h("div", { class: "race-sheet", role: "dialog", "aria-label": "下壹場" },
+  return h("div", { class: "race-sheet" + (HEX ? " hex" : ""), role: "dialog", "aria-label": "下壹場" },
     h("p", { class: "race-sheet-head" }, h("span", { class: "race-now" }, h("b", null, "下壹場的能力"), h("small", null, v.step === "pay" ? [h("span", { class: "race-left", role: "timer" }, `${left(v)} 秒`), "後開始"] : "這場結算完開始")), btn("關掉", () => { st.sheet = null; draw(); }, "small")),
     h("div", { class: "race-sheet-top" }, h("p", { class: "race-sheet-sub" }, `下壹場：${[`${d.L} 格`, roadSay(d), secSay(d), d.wax ? "剛打蠟（滑）" : "乾的"].filter(Boolean).join("・")}。黃底是這場用得到的能力。`),
       trackOf(d) ? h("div", { class: "race-sheet-map" }, trackSvg(trackOf(d))) : null),
     h("ul", null, [0, 1, 2, 3, 4].map(p => {
       const a = pepeOf(p), suit = suits(p, d);
       return h("li", { class: suit > 0 ? "suit" : null }, h("div", { class: "race-who-art" }, pepeArt(p), h("b", null, nameOf(p)), h("small", { class: "race-form" }, formTag(d.pepe[p].form)), fitTag(suit) || h("em", { class: "race-fit none", "aria-hidden": "true" }, "這場吃香")), // 沒標籤的留壹樣高，五張對齊
-        statRow(a, d),
+        statRow(a, d, p, true),
         h("p", { class: "race-note" }, h("span", { class: "race-good" }, "拿手：" + a.good), h("span", { class: "race-last" }, `最近 ${lastOf(d.pepe[p].last)}`)));
     })));
 }
@@ -607,6 +609,7 @@ function draw() {
   const map = mapBox(st);
   swapKids(E.map, map ? [keep(E.map.firstElementChild, map, [v.race, v.step, st.bigMap, v.track])] : []);
   if (v.step === "run") updateDots(st);
+  E.detail.classList.toggle("hex", HEX);
   swapKids(E.detail, picking ? [keep(E.detail.firstElementChild, detail(st), [st.sel, v.race, v.step])].filter(Boolean) : below.map(el => keep(E.detail.firstElementChild, el, [v.race, v.step])));
   const bot = v.step === "cheer" ? cheerAct(st) : v.step === "bet" ? betAct(st) : v.step === "run" ? runAct(st) : v.run ? payAct(st) : null;
   swapKids(E.bot, bot ? [keep(E.bot.firstElementChild, bot, [st.busy, st.sel, st.aim, st.unit, st.kind, st.pick, v.race, v.step, live])] : []);
