@@ -14,6 +14,16 @@ test("輪到我只剩 5 秒、翻了公共牌、蓋牌、打完、換一手：�
   assert.equal(stillDown(5, view({ street: 1 }), 20), false); assert.equal(stillDown(5, view({}, { st: "fold" }), 20), false); assert.equal(stillDown(5, view({ phase: "over" }), 20), false); assert.equal(stillDown(4, view(), 20), false);
   assert.equal(stillDown(5, view({}, { st: "allin" }), 20), true, "全下了還可以慢慢看");
 });
+test("「直接看牌」：預設關、按過就記住、打開當場翻開", async () => {
+  const { seeNow, seeFlip } = await mod, box = {}, was = globalThis.localStorage; Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: { getItem: k => (k in box ? box[k] : null), setItem: (k, v) => { box[k] = String(v); } } });
+  try {
+    const st = { down: 5 }; assert.equal(seeNow(), false, "預設關"); assert.equal(seeFlip(st), true); assert.equal(st.down, null, "正蓋著的馬上翻開"); assert.equal(seeNow(), true); assert.deepEqual(Object.values(box), ["1"], "記在這台裝置");
+    assert.equal((await import("../../web/src/rooms/casino/holdem_squeeze.js?again")).seeNow(), true, "下次進來照舊"); assert.equal(seeFlip(st), false); assert.deepEqual(Object.values(box), ["0"]);
+  } finally { Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: was }); }
+});
+test("傳統版沒有「直接看牌」這顆：只有賭神版才放", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src/rooms/casino/ui_casino_holdem_table.js"), "utf8"); assert.equal(src.split("seeKey(act)").length, 2); assert.match(src, /isGod\(v\) \? seeKey\(act\) : null/);
+});
 test("蓋著的時候，畫面拿不到是什麼牌：牌型表的「你現在」不會先寫", async () => {
   const { hideMine } = await mod, { myCards } = await ranks, v = view();
   assert.deepEqual(hideMine({ down: 5 }, v).seats[0].hole, [-1, -1]); assert.deepEqual(hideMine({ down: 5, sq: {} }, v).seats[0].hole, [], "放大的時候，桌上那兩張不畫"); assert.equal(myCards(hideMine({ down: 5 }, v)), null); assert.ok(myCards(hideMine({ down: null }, v)));

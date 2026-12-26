@@ -28,7 +28,7 @@ import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { bindPick, giftCard, isGod, itemSync, playGotSay } from "./holdem_items_ui.js";
 import { hideSeen, itemFx } from "./holdem_item_fx.js";
-import { dealt, hideMine, lookFirst, openMine, squeezeOff, stillDown, tapOn } from "./holdem_squeeze.js";
+import { dealt, hideMine, lookFirst, openMine, seeFlip, squeezeOff, stillDown, tapOn } from "./holdem_squeeze.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
 const SLOW_MS = 2500;
@@ -258,6 +258,7 @@ const DO = {
   raise: n => { H.raise = n; later(); },
   fold: () => { if (H.view.legal && H.view.legal.check) DO.mode("fold"); else DO.send("fold"); }, // 可以免費過牌還蓋牌：多半是按錯，先問壹次
   send: (a, to) => { if (a !== "check" && a !== "fold" && lookFirst(H)) return; play(H, a, to); },
+  see: () => { note(seeFlip(H) ? "直接看牌：開。發下來就看得到。" : "直接看牌：關。下壹手起先蓋著，自己翻。"); draw(); },
   rebuy: () => { H.rebuy = true; H.buy = 0; draw(); },
   unwait: () => call(H, { act: "unwait", pid: H.pid }),
   level: i => { H.lv = i; H.buy = 0; casSfx("bet"); draw(); },
