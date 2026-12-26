@@ -440,6 +440,8 @@ content/
   - **不是天天來的另外兩種寫法**：`perWeek`（一週大約來幾次，0～7，例如 0.5 ＝ 兩週一次）、`night: true`（輪到的晚上 20:00～23:30 只在賭場，每晚 2～3 位輪流；不用寫 `route.bj`）。這兩種人不佔其他旅客的名額，`daily`、`mul` 可以不寫。
 - **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`holdem`（可以不寫）是德州另外的打法，沒寫跟 `style` 一樣；存款少的人寫保守一點，不然一把全下就把當天能輸的額度用完、走人。`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句（三位常客的 `win lose cheer` 最多 6 句）、30 字內。
   - **新旅客還要兩樣**：`content/map/旅客.json` 加一行（平常在哪裡）、`web/src/panels/npc_bust_art.js` 畫頭像。沒畫頭像 `npm test` 會紅。
+  - **自己的打法 `play`**（決定 0259，可以不寫）：指到 `NUM.casino.npcCas.play` 裡的名字（怎麼下注、怎麼打、看同桌誰怎麼做）。沒寫就照 `style`。`style`、`holdem` 兩格照寫，別的地方在讀。
+  - **打法使出來時說的話 `quirk`**（可以不寫）：`{ hit17, stand, river, tilt, back, follow }`，每格幾句（14 字內）。不能寫成在說自己的牌好不好。
   - **小孩不上牌桌**：整個只寫 `casino: { "table": false }`（決定 0242），不寫打法和台詞，也不能排 `night`。
   - `ownLine: false`（可以不寫）：輸贏大的時候不說通用的那幾句，照自己的 `leave` 台詞（貓這種用）。
   - **德州打牌當中說的話**（12-25，可以不寫，沒寫用 `shared/casino/holdem_lines.js` 的通用台詞）：`lines` 多寫 `allin` 自己全下、`raise` 加注、`fold` 蓋牌、`call` 跟或過牌（兩種都會用到，不能寫「跟」「過牌」，檢查會擋）、`react` 別人全下、`board` 翻出公共牌、`show` 攤牌贏（可以寫 `{牌}`，會換成牌型）、`steal` 大家都蓋牌他贏、`idle` 兩手中間、`greet` 別人剛坐下，打招呼（上面的 `sit` 是自己坐下）。**這些和下面的 `about` 每句最多 14 字**（`{牌}` 算三個字），再長泡泡會蓋到牌。寫了哪一類，那一類就只說自己的（`win`、`lose` 會跟通用的混著說）；常常只有兩個人在打，不要寫「大家」「你們」。**攤牌以前不講自己的牌好不好**：什麼時候說哪句跟底牌沒有關係，寫了會讓人以為是提示。
@@ -466,6 +468,7 @@ content/
 | 地下 | 帶過心意走贏了；你先上去 | `cellar.lines` 的 `thanks`、`leave` | 走贏／沒過那句 | `functions/coop/board.js`、`board_ui.js` 的 `endLine` |
 | 地下 | 走贏以後燈下聊一段（在隊裡的旅客） | `content/cellar/rest_talk.json` | 沒寫就不聊 | `shared/cellar/rest_chat.js` |
 | 展廳 | 看完留言 | `talk`（天天來的）、`arc` | `VISITOR_COMMENTS` | `shared/npc/core.js` 的 `npcStoryLine` |
+| 館內 | 旅客卡、同桌時的「聊聊」（兩位都在館裡會接話） | `chat`（`normal`、`arrive`、`leave`、`annoyed`、`lowSan`、`close`、`table`＝牌桌版，「｜」分兩個泡泡、每段 14 字內）、`chatPairs`（`{ 對方 id: [[他說, 對方說]] }`，寫在其中一位） | 沒寫就沒有按鈕 | `shared/social/giver.js`、`web/src/panels/ui_npc_chat.js` |
 | 送禮 | 喜歡、普通、不喜歡、第一次 | `bond.gift` | — | `shared/social/giver.js` |
 | 拍賣 | 旅客回喊 | `auction.lines.counter`（接在金額那句後面） | 只有 `CAS_AUC.counter` | `shared/casino/auction.js` |
 | 餐車 | 打開、買完（要那位現在在餐車） | `food.lines` 的 `hi buy` | 不出現 | `web/src/rooms/casino/ui_casino_diner.js` |

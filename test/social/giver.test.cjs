@@ -18,6 +18,17 @@ T("閒聊：前 3 次加熟識度（+1）、第 4 次起不耐煩、壹天最多
   assert.ok(r[8].over && r[8].ok); assert.strictEqual(ctx.w.npcRel.clerk.xp, 3);
   ctx.day = D2; assert.strictEqual(run(G, ctx, { op: "tap", id: "clerk" }).n, 1);
 });
+T("旅客的聊聊（決定 0262）：名單寫了 chat 的才行；前 3 次 +1、第 4 下起不耐煩、壹天 8 下；不影響交代人", G => {
+  const ctx = mk(G), r = [];
+  for (let i = 0; i < 9; i++) r.push(run(G, ctx, { op: "tap", id: "v-jie" }));
+  assert.deepStrictEqual(r.map(x => x.gained), [1, 1, 1, 0, 0, 0, 0, 0, undefined]); assert.ok(r[3].annoyed && !r[2].annoyed); assert.ok(r[8].ok && r[8].over);
+  assert.strictEqual(ctx.w.npcRel["v-jie"].xp, 3);
+  const info = run(G, ctx, { op: "info" });
+  assert.strictEqual(info.chats.map(c => c.id).sort().join(), "v-bin,v-jie,v-wei,v-weima"); assert.strictEqual(info.chats.find(c => c.id === "v-jie").taps, 8);
+  assert.ok(!run(G, ctx, { op: "tap", id: "v-nobody" }).ok); assert.ok(!run(G, ctx, { op: "visit", id: "v-jie" }).ok);
+  assert.ok(G.chatPartners("v-wei").includes("v-jie") && G.chatPartners("v-jie").includes("v-wei"), "接話兩邊都查得到");
+  ctx.day = D2; assert.strictEqual(run(G, ctx, { op: "tap", id: "v-jie" }).n, 1);
+});
 T("來訪壹天壹次 +1；不認得的人、不認得的動作被擋；info 不動熟識度", G => {
   const ctx = mk(G); assert.strictEqual(run(G, ctx, { op: "visit", id: "hall" }).gained, 1); assert.strictEqual(run(G, ctx, { op: "visit", id: "hall" }).gained, 0);
   assert.ok(!run(G, ctx, { op: "tap", id: "t-yuga" }).ok); assert.ok(!run(G, ctx, { op: "jump", id: "hall" }).ok);

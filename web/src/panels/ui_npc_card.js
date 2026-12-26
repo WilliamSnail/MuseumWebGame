@@ -14,6 +14,7 @@ import { tipOn } from "../core/ui_tip.js";
 import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
 import { statBadge } from "../core/ui_stat.js";
 import { npcBust } from "./npc_bust.js";
+import { chatBox } from "./ui_npc_chat.js";
 
 const clock = ms => { const d = new Date(Number(ms) || 0); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const LIKE_KIND = { place: "愛去", rarity: "愛看", theme: "愛看" };
@@ -28,7 +29,7 @@ const FAKE = () => ({
   today: [{ place: "hall", room: "hall", label: "展廳", at: Date.now() - 3 * 3600000, until: Date.now() - 2 * 3600000, now: false }, { place: "food", room: "casino", label: "餐車", at: Date.now() - 2 * 3600000, until: Date.now() - 3600000, now: false }, { place: "bj", room: "casino", label: "21 點桌", at: Date.now() - 3600000, until: Date.now() + 25 * 60000, now: true }],
   bond: { lv: 1, xp: 14, next: 30, left: 16 },
   arc: { step: 2, text: "他開始問起館裡有沒有舊的拍賣目錄。", news: "" }, arcDone: [{ step: 1, text: "他第一次走進展廳，站在最角落的畫前很久。" }],
-  mood: "有點睡不好",
+  mood: "有點睡不好", with: ["v-wei"],
 });
 
 function row(label, ...kids) { return h("div", { class: "npk-row" }, h("b", { class: "npk-k" }, label), h("div", { class: "npk-v" }, ...kids)); }
@@ -103,6 +104,8 @@ export async function openNpcCard(id, name) {
   m.card.querySelector("h2").textContent = c.name;
   m.card.querySelector("h2").classList.add("npk-sr"); // 卡裡已經有大標題，這個只留給螢幕報讀
   body.replaceChildren(...cardBody(c, id));
+  const chat = chatBox(id, c, () => m.close()); // 聊聊（決定 0262）：他的話冒在頭像下面
+  if (chat) body.firstChild.after(h("div", { class: "npk-chat" }, chat.button), chat.say); // 鈕放在頭像下面：卡很長，放最底下要捲才看得到
 }
 ADDONS.npcCard = openNpcCard;
 

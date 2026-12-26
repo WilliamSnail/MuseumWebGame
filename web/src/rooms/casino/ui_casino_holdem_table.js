@@ -20,7 +20,7 @@ import { queueLine } from "./ui_seat_ask.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { compareOf } from "./holdem_compare.js";
-import { isSplit } from "./holdem_show.js";
+import { bubbleEnd, isSplit } from "./holdem_show.js";
 import { yieldWaitText } from "./ui_seat_ask.js";
 
 const C = () => NUM.casino.holdem;
@@ -77,6 +77,7 @@ function seatOf(v, s, spot, o) {
     state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet, "", small ? tiny : casNum).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家牌：三個人以上，從他左邊開始先放籌碼；只有兩個人，他放小盲" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
+  if (!s.me && cards && cards.some(c => c >= 0)) el.classList.add("hd-up"); // 有人的牌掀開了：手機左右四位的泡泡改蓋名牌，不蓋牌
   if (net != null && !s.me) el.classList.add("hd-done"); // 手機：頭像小壹點，名牌才寫得下輸贏；牌型放在牌的旁邊
   if (latest || net != null) { const x = el.querySelector(".seats-state"); if (x) x.classList.add("hd-last"); }
   return el;
@@ -206,10 +207,10 @@ function setupRail(st, b, chips, act) {
 // ---------- 整張桌子：回傳 [桌面, 桌緣] ----------
 export function holdemSetup(st, chips, act) { const b = buyOf(st, chips); return [setupArea(st, b, chips, act), setupRail(st, b, chips, act)]; }
 export function holdemTable(st, o, act) {
-  const v = o.view, me = v.seats.find(s => s.me), now = Date.now(), bub = s => { const x = st.bub[s.uid]; return x && x.until > now ? x.text : null; };
+  const v = o.view, me = v.seats.find(s => s.me), now = Date.now(), bub = (s, p) => { const x = st.bub[s.uid]; return x && bubbleEnd(x, st.upAt, narrow() && p !== "top") > now ? x.text : null; };
   const mine = v.legal && st.mode === "raise" ? st.raise : v.legal && st.mode === "allin" ? v.legal.maxTo : me.bet; // 加注的時候，自己面前先看到要放多少
   const used = SPOTS[Math.min(5, v.seats.length - 1)], sa = o.ask(ALL.filter(p => !used.includes(p))); // 旅客來問「可以坐嗎？」，站在其中壹個空位
-  const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s) }), p => (sa && sa.spot === p ? sa.el : emptySeat(p, o.invite.n, o.invite.why, act.invite)));
+  const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s, p) }), p => (sa && sa.spot === p ? sa.el : emptySeat(p, o.invite.n, o.invite.why, act.invite)));
   return [[...seats, seatOf(v, me, "me", { bet: mine }), boardEl(v), potEl(v)], playRail(st, v, me, o, act)];
 }
 

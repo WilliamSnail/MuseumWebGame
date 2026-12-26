@@ -161,7 +161,7 @@ export const NUM = {
     tapMax: 8, tapAnnoyed: 4, // tapMax 要跟 giver.src.tap.max 壹樣
     askP: [30, 35, 40], askMax: 2, giftDay: { giver: 3, traveler: 2 }, recent: 3, react: { like: 5, ok: 3, off: 1 }, logMax: 200, logMaxTraveler: 20, logTravelers: 80, logIds: 10,
     giver: { lv: [10, 40, 100], dayCap: 12, src: { tap: { xp: 0, max: 8 }, chat: { xp: 1, max: 3 }, visit: { xp: 1, max: 1 }, task: { xp: 4, max: 1 }, ask: { xp: 3, max: 1 }, gift: { xp: 3, max: 1 } } },
-    traveler: { lv: [8, 30, 70], dayCap: 8, src: { table: { xp: 2, max: 1 }, cellar: { xp: 4, max: 1 }, invite: { xp: 1, max: 1 }, gift: { xp: 3, max: 1 } } } },
+    traveler: { lv: [8, 30, 70], dayCap: 8, src: { table: { xp: 2, max: 1 }, cellar: { xp: 4, max: 1 }, invite: { xp: 1, max: 1 }, gift: { xp: 3, max: 1 }, tap: { xp: 0, max: 8 }, chat: { xp: 1, max: 3 } } } }, // tap、chat：聊聊（決定 0262），次數跟交代人壹樣
   // 介面的版本（決定 0066，翊文 11-11：「把這個當大版本更新，之後有問題可以回滾」）。
   // newLobby：新的大廳（導覽圖底圖、右欄、圓形圖示）。有問題改成 false 就回到舊的大廳，舊的程式都還在
   //   11-12 翊文說直接打開，不用先自己測（決定 0069）。有問題改回 false 就回到舊的（房間走完直接算這一層走完），舊的程式都還在
@@ -175,7 +175,8 @@ export const NUM = {
     // 長相的本事各加多少（規則 board.js 和說明 crew.js 都讀這裡，改數字說明會跟著變）：heavy 推手、warm 燈邊、thumb 旁邊每隻比讚 → 推多幾點；steady 站穩、sit 坐著 → 少痛幾點；sway 腳快多走幾格；climb 倒立爬幾階；sturdy 很壯、perfect 完美 → 體力多幾點
     // 幾個人壹起（board_party.js）：hp 多壹個真人，主要那隻的不安多幾成；rounds 每多壹個人（真人或旅客）多幾回合；npcHp 多壹位旅客多幾成、可以是負的（帶旅客不該變難，12-22 用 party_play.cjs 試走看到的）；flank 不同人的隊員都站在牠旁邊，推多幾點（也撞得動大的）；endMs 有人按了結束，其他人還有多久；sayMs 兩句短句之間隔多久；npcLeave 旅客的理智剩多少就先上去
     //   offMs 斷線這麼久，別人就不用等他：他的佩佩先自己動；goneMs 還沒回來才移出隊伍（決定 0036：60 秒）
-    party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, askPush: 9, askHelp: 40, chatMax: 3, chatReplyP: 50, chatPalP: 90 },
+    //   paceWho／paceStep／paceFoes／paceHold：演旅客回合時停多久（毫秒，只影響畫面）：換下壹位旅客、他的下壹件事、換牠們、聽你的不動（翊文 12-26 旅客動太快）
+    party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, paceWho: 450, paceStep: 150, paceFoes: 300, paceHold: 1100, askPush: 9, askHelp: 40, chatMax: 3, chatReplyP: 50, chatPalP: 90 },
     machine: { from: 2, us: 1, hang: 2, hangUp: 4, hangMax: 14, shelf: 3, row: 5, reach: 3, pin: 2 }, // 大機關（shared/cellar/machine.js）：from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 hangUp，最多 hangMax（算法 board.js 的 bdMachHit）
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     stray: 40, // 走進來時理智低於這個，scene.js 的 scStray 才有東西
@@ -782,7 +783,7 @@ export const NUM = {
     holdem: { on: true, levels: [[500, 1000], [5000, 10000], [50000, 100000], [500000, 1000000]], npcStay: [15, 35], npcBuyBB: { careful: 40, basic: 60, bold: 100, wild: 100 }, npcBuyMatch: [0.8, 1.1] /* 旅客帶 館友籌碼平均的幾倍；npcBuyBB 是最少（決定 0261） */, buyMinBB: 40, buyMaxBB: 200, buyMax: 50000000, rakePct: 5, rakeCapBB: 3, turnMs: 30000, warnMs: 10000, maxTimeouts: 2, resultMs: 9000, showMs: 10500, showCardMs: 1000, resultExtraMs: 2000, logMax: 8, pairDay: 20000000, seats: 6,
       // 旅客打牌時說話（12-25，shared/casino/holdem_say.js）：p 每種時候說的機率（%；react、board、idle 是全桌擲壹次、壹個人說；about 是旅客寫了「某某做了某事時我說」的；cheer 是館友壹手贏 cheerBB 個大盲以上，壹位旅客喝采）；
       //   lose [輸壹點點, 輸很多, 輸幾個大盲算很多]；perNpc 壹位旅客壹手最多幾句、perHand 全桌壹手最多幾句
-      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60 }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
+      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
@@ -790,6 +791,17 @@ export const NUM = {
     //   sure 那幾位（翊文 12-25）：坐下後館友還在就陪到換日；拒絕了可馬上再邀、離桌馬上邀得回來；存款只留壹週生活費。leaseMs：桌子多久沒人碰，就不再算他在那桌
     //   旅客檔寫 budget.refill（出錢單位）的：身上拿不出 refillLow 就當場補到 refillTop；換日坐不起 refillBB 大盲的桌就補到名單存款，持股基金算他的錢；投資時另留 playKeep 打牌（決定 0258）
     npcCas: { on: true, sure: ["v-bin", "v-wei", "v-jie", "v-weima"], surePct: 95, perNpcDay: 3, leaseMs: 1800000, refillLow: 2000, refillTop: 50000, refillBB: 10000, playKeep: 200000, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, ownLinePct: 1, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 85, perRound: 2, depth: 2 }, cap: 2, table: 3, streak: 3, live: { max: 2, alone: 0.5, youHit: 45, youStand: 45, youBust: 80, dealerHigh: 55 }, pTwo: 65, pSelf: 85, pCheer: 55, recent: 20 /* 每位記最近說過幾句 */ }, coolKeep: 200,
+      // 有自己打法的旅客（決定 0259）：旅客檔 casino.play 指到這裡；沒寫的照 style。全部是機率，同樣情況不會每次一樣
+      //   holdem：tune 改 shared/casino/holdem_npc.js 那幾格；stay／stayRiver 本來要蓋牌卻跟下去的機率（stayMin 至少什麼牌型）；backdown 自己加注又被加就蓋；
+      //     tiltAfter 連輸幾手賭氣、tiltBB 賭氣那壹下加到多少個大盲；react 看同桌誰（play 名）還在 in／全下 allin
+      //   bj：base 底子、wrongStand 該要反而停、extraHit 本來要停又要壹張、hit17 硬 17 還要、standFrom／standP 到幾點多半就停、follow 看他要了牌自己也要
+      //   bet：21 點下注倍數。mult 平常、tilt 剛輸的下壹局（只壹局；單局上限 betMax 照舊）
+      play: {
+        jie: { holdem: { tune: { play: 0, raise: 0.6, bluff: 0.12, shove: 4 }, stay: 0, stayRiver: 0.2 }, bj: { wrongStand: 0.45, hit17: 0.55 } },
+        wei: { holdem: { tune: { raise: 0.45, bluff: 0.12 }, backdown: 0.55, tiltAfter: 2, tiltBB: 6, react: [{ see: "jie", is: "allin", fold: 0.7 }, { see: "bin", is: "in", raise: 0.1 }] }, bet: { tilt: 2 } },
+        bin: { holdem: { tune: { raise: 0.15, bluff: 0, shove: 9 }, react: [{ see: "jie", is: "allin", call: 0.3 }] }, bj: { standFrom: 12, standP: 0.85, follow: { jie: 0.35 } }, bet: { mult: 0.5 } },
+        weima: { holdem: { stay: 0.04, stayRiver: 0.04, stayMin: 1 }, bj: { base: "careful", wrongStand: 0.1, extraHit: 0.17 } },
+      },
       // 走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：每 checkMs 看壹次，p 是那種個性的人過來的機會（%，再加交情）；開桌 firstMs 以後才有人來；問過隔 gapMs；
       //   showMs 等館友按多久、byeMs 「先不要」以後他說話多久；同壹位在同壹桌隔 againMs 才再來
       ask: { on: true, checkMs: 60000, firstMs: 45000, p: { careful: 6, basic: 20, bold: 40, wild: 40 }, gapMs: [240000, 480000], showMs: 30000, byeMs: 8000, againMs: 1800000 } },
