@@ -13,7 +13,7 @@
 .hdq-tap { position: absolute; z-index: 4; padding: 0; border: 2px solid #FFD34D; border-radius: 10px; background: none; box-shadow: 0 0 12px rgba(255, 211, 77, .55); touch-action: none; cursor: pointer; } .hdq-tap:focus-visible { outline: 3px solid #FFF6DC; outline-offset: 2px; }
 .hdq-tap b { position: absolute; left: 50%; bottom: -8px; translate: -50% 0; padding: 0 12px; border-radius: 10px; background: #FFD34D; color: #2A1A08; font: 900 var(--type-small)/24px var(--serif); white-space: nowrap; }
 .hdq-tap small { display: none; } .hdq-tap.tip small { display: block; position: absolute; right: 0; bottom: calc(100% + 6px); padding: 4px 12px; border-radius: 10px; background: rgba(8, 20, 13, .92); color: #FFE7A0; font: 700 var(--type-small)/1.4 var(--serif); white-space: nowrap; }
-@media (max-width: 760px) { .hdq-tap.tip small { bottom: auto; top: -10px; right: 50%; translate: 50% 0; padding: 0 8px; } } /* 壹半疊在牌的上緣：上面那行和「邀人」不擋 */
+@media (max-width: 760px) { .hdq-tap.tip small { bottom: auto; top: -4px; right: 50%; translate: 50% 0; padding: 0 8px; } } /* 疊在牌的上緣：上面那行和「邀人」不擋 */
 /* 立體搓牌（前綴 hdq）：只有兩張牌接得到手指，其他地方照樣能按。touch-action 關掉，拖牌的時候頁面不會跟著捲 */
 .hdq { position: absolute; inset: 0; z-index: 31; pointer-events: none; animation: hdq-in .25s ease-out; transition: opacity .2s; } .hdq.out { opacity: 0; }
 .hdq-pad { position: absolute; padding: 0; border: 0; border-radius: 10px; background: none; pointer-events: auto; touch-action: none; cursor: grab; } .hdq-pad:active { cursor: grabbing; }
