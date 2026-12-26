@@ -13,7 +13,7 @@ import { casHouseMove, casCount } from "./book.js";
 import { casPayAdd } from "./wallet.js";
 import { casInSpent, casInUsed } from "../stock/in.js";
 import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasInvitable, npcCasLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasTop } from "./npc.js";
-import { CAS_RACE_KINDS, casRaceAt, casRaceBack, casRaceTableVer, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRaceNext, casRacePlace, casRaceRunSec, casRaceAboutSec, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
+import { CAS_RACE_KINDS, casRaceAt, casRaceBack, casRaceTableVer, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRaceNext, casRacePlace, casRaceRunSec, casRaceAboutSec, casRaceSurgeDraw, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
 import { casRaceFit, casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_odds.js";
 import { casRaceSay, casRaceSayEnd, casRaceSayRun } from "./race_say.js";
 import { casRaceYell, casRaceYellMine } from "./race_yell.js";
@@ -23,7 +23,7 @@ const RACE_SEEN_MS = 30000, RACE_IDLE_MS = 3000, // 「他還在看」最多這�
   RACE_AWAY_MS = 90000, RACE_NONCES = 20, RACE_COUNTDOWN_MS = 3000, raceFive = f => [0, 1, 2, 3, 4].map(f);
 
 export const casRaceRoomNew = () => ({ v: 1, rev: 0, race: null, cond: null, next: null, frozen: false, votes: {}, things: [], up: null, tie: false, was: null, odds: null, bets: [], run: null, settled: true,
-  last: raceFive(() => []), say: [], sayN: 0, yells: {}, recent: {}, looked: false, npcs: {}, npcDone: [], mem: {}, autoRace: null, who: {}, nonces: {}, lost: { day: null, n: 0 } });
+  last: raceFive(() => []), say: [], sayN: 0, yells: {}, surge: null, recent: {}, looked: false, npcs: {}, npcDone: [], mem: {}, autoRace: null, who: {}, nonces: {}, lost: { day: null, n: 0 } });
 // 現在在看的館友（90 秒內叫過）
 export const casRaceWatching = (state, now) => Object.keys(state.who).filter(uid => now - state.who[uid].seen < RACE_AWAY_MS);
 // 結算要碰到錢包的人（交易裡先讀好）
@@ -69,7 +69,7 @@ function raceRoll(state, at, ctx) {
   if (!kept) Object.assign(state.cond, casRaceFit(state.cond));
   state.next = Object.assign(casRaceCond(ctx.rnd, after), { race: after });
   Object.assign(state.next, casRaceFit(state.next));
-  Object.assign(state, { race, rules: CAS_RACE_RULES, tt: casRaceTableVer(), start: at.start, sec: at.sec, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], yells: {}, looked: false });
+  Object.assign(state, { race, rules: CAS_RACE_RULES, tt: casRaceTableVer(), start: at.start, sec: at.sec, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], yells: {}, surge: null, looked: false });
   state.was = casRaceOdds({ ...state.cond, up: null, things: [] });
 }
 // 算賠率以前做完所有會改變結果的事：加油抽籤、東西落在哪裡
@@ -158,14 +158,19 @@ function raceLive(state, ctx, uid, k, p, npc) {
   state.things.push(thing);
   return { thing };
 }
+// 抽中而且押了那隻的人已經喊過的，才會衝（抽這一段以前喊的才算）
+const raceSurgeReady = state => (state.surge || []).map((beat, p) => (Object.values(state.yells || {}).some(y => (y.on || []).includes(p)) ? beat : null));
 // 把過了截止的段照順序抽出來；all＝結算了，剩下的全部抽完
 function raceRunTo(state, ctx, now, all) {
-  if (!state.run) state.run = casRaceRunNew({ ...state.cond, up: state.up, things: state.things });
+  if (!state.run) {
+    state.run = casRaceRunNew({ ...state.cond, up: state.up, things: state.things });
+    state.surge = casRaceSurgeDraw(state.cond.L, state.bets.filter(b => !b.npc).map(b => b.p), ctx.rnd);
+  }
   const run = state.run, c = { ...state.cond, up: state.up, things: state.things };
   while (!run.order && (all || now >= raceLockAt(state, run.beats.length / NUM.casino.race.segBeats))) {
     const from = run.beats.length, npc = casRaceNpcLive(state, ctx);
     if (npc && !raceLive(state, ctx, npc.uid, npc.k, npc.p, true).reason) casRaceSay(state, ctx, npc.id, npc.k === "pillow" ? "tosspillow" : "tossbanana", from);
-    casRaceRunSeg(c, run, racePending(state), ctx.rnd);
+    casRaceRunSeg(c, run, racePending(state), ctx.rnd, raceSurgeReady(state));
     casRaceSayRun(state, ctx, from);
   }
 }
@@ -378,7 +383,7 @@ export function casRaceRoomView(state, house, day, now) {
     things: state.things.map(t => Object.assign({ p: t.p, at: open ? t.at : null, d: t.d, by: t.by }, t.key ? { key: t.key } : {}, t.beat != null ? { beat: t.beat } : {})),
     who, full: open ? casRaceFull(state.bets, state.odds, cap) : { first: raceFive(() => false), two: raceFive(() => false) },
     run: shown ? { start: raceRunStart(state), beatMs: state.run.beatMs, beats: state.run.beats, seg: NUM.casino.race.segBeats,
-      next: state.run.order ? null : raceLockAt(state, state.run.beats.length / NUM.casino.race.segBeats), order: state.run.order, close: state.run.close, tie: state.run.tie, back: state.run.order ? casRaceBack(state.run) : null } : null,
+      next: state.run.order ? null : raceLockAt(state, state.run.beats.length / NUM.casino.race.segBeats), order: state.run.order, close: state.run.close, tie: state.run.tie, surge: state.run.surge || [], back: state.run.order ? casRaceBack(state.run) : null } : null,
     small: cap.small === true, say: state.say.map(({ n, uid, text, at, part }) => (part === "yell" ? { n, uid, text, at, yell: true } : { n, uid, text, at })) };
 }
 // 賽道給畫面的部分：幾格、種子和版本（畫面自己用 casTrackMake 做出同一條）、誰吃香、跑那一步幾秒

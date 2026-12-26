@@ -1,6 +1,7 @@
 // ================================================================
-//  賽馬：跑的時候喊加油。純函式：只改傳進來的 state（race_room.js 的那一份）。不影響輸贏、賠率、籌碼，也不給獎勵。
+//  賽馬：跑的時候喊加油。純函式：只改傳進來的 state（race_room.js 的那一份）。不改賠率、不收籌碼，也不給獎勵。
 //  只能挑寫好的句子；每人一場最多 NUM.casino.race.yell.perRace 次、兩次中間至少 gapSec 秒。
+//  例外（決定 0271）：喊的是自己押的那隻，記在 yells[uid].on，那隻這場有機會衝一下（race.js 的 casRaceSurgeDraw、race_room.js）。
 //  喊的話放在 state.say（part "yell"，畫面照旅客的泡泡冒），不佔旅客的句數。
 // ================================================================
 import { NUM } from "../core/config.js";
@@ -21,7 +22,8 @@ export function casRaceYell(state, uid, p, i, now) {
   if (!mine.left) return { ok: false, reason: "這場喊夠了。" };
   if (now < mine.next) return { ok: false, reason: "喘口氣，等一下再喊。" };
   const box = state.yells || (state.yells = {});
-  box[uid] = { n: NUM.casino.race.yell.perRace - mine.left + 1, at: now };
+  const on = (box[uid] && box[uid].on) || [];
+  box[uid] = { n: NUM.casino.race.yell.perRace - mine.left + 1, at: now, on: state.bets.some(b => b.uid === uid && b.p === p) && !on.includes(p) ? on.concat(p) : on };
   state.say.push({ n: ++state.sayN, uid, text: casRaceYellText(i, p), at: null, part: "yell", kind: "yell" });
   return { ok: true };
 }

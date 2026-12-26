@@ -322,7 +322,8 @@ function howSheet(st) {
       h("li", null, "每場的賽道不壹樣，有彎道、上坡、下坡和橋。標「吃香」的那隻在這條比平常容易贏，「吃虧」的比較難。"),
       h("li", null, "跑的時候，沒押的人可以丟東西；押了的人不能丟。"),
       h("li", null, "別人丟了東西，賠率會跟著變：那隻變容易贏就賠少壹點，反過來就賠多壹點。"),
-      h("li", null, `跑的時候每個人都能喊加油，壹場 ${C.yell.perRace} 次。喊加油只是喊，不影響輸贏。`)),
+      h("li", null, `跑的時候每個人都能喊加油，壹場 ${C.yell.perRace} 次。`),
+      h("li", null, "押了的人喊自己押的那隻，有時候牠會衝壹下。每場每隻只抽壹次，多喊、多人喊不會比較容易。要在牠衝之前喊過才算，開跑就喊。沒押的人喊只是喊。")),
     h("dl", { class: "race-tips" }, abilityTips().map(([key, tip]) => h("div", null, h("dt", null, raceIcon(key), ABILITY.find(x => x[1] === key)[0]), h("dd", null, tip)))));
 }
 const oddsOf = (o, p) => (o && o[p] ? "×" + o[p] : "－");
@@ -478,10 +479,10 @@ function yell(st, p) {
 function yellBtn(st) {
   const m = mineNow(st), y = m.yell; // 舊伺服器沒有這欄：不畫
   if (!y) return null;
-  const p = m.bets.length ? m.bets[0].p : st.sel, wait = yellWait(y);
+  const p = !m.bets.length ? st.sel : m.bets.some(b => b.p === st.sel) ? st.sel : m.bets[0].p, wait = yellWait(y); // 押好幾隻的：點哪隻喊哪隻
   const why = !y.left ? "這場喊夠了" : p == null ? "先點壹隻" : wait ? `${wait} 秒後` : "";
   return h("button", { type: "button", class: "race-toss yell" + (why ? " off" : ""), "aria-disabled": why ? "true" : null, "aria-label": p == null ? "喊加油" : `喊加油給${nameOf(p)}`, onClick: why ? null : () => yell(st, p) },
-    raceIcon("yell"), h("span", null, h("b", null, "喊加油"), h("small", null, why || (narrow() ? `還剩 ${y.left} 次` : `只是喊，還能喊 ${y.left} 次`))));
+    raceIcon("yell"), h("span", null, h("b", null, "喊加油"), h("small", null, why || (narrow() ? `還剩 ${y.left} 次` : `${m.bets.length ? "" : "只是喊，"}還能喊 ${y.left} 次`))));
 }
 function runAct(st) {
   const m = mineNow(st);
