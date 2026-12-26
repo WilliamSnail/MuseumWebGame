@@ -647,16 +647,17 @@ const liveSig = st => { const v = st.view; return v.step !== "run" || !v.run ? "
 function lookBox(st) {
   const v = st.view, E = st.el, on = v.step === "cheer", phone = narrow();
   E.root.dataset.tab = st.tab || "track";
+  E.root.dataset.hl = on ? st.hl || "" : "";
   const home = on && !phone ? E.root : E.mid;
   if (E.faces.parentNode !== home) {
     home.insertBefore(E.faces, home === E.root ? E.mid : E.stage);
     home.insertBefore(E.say, home === E.root ? E.mid : E.stage);
     E.say.dataset.key = ""; // 換了地方，尖角重量
   }
-  const key = on ? [v.race, v.track, v.L, v.wax, phone, E.root.dataset.tab].join() : "";
+  const key = on ? [v.race, v.track, v.L, v.wax, phone, E.root.dataset.tab, st.hl].join() : "";
   if (E.look.dataset.key === key) return;
   E.look.dataset.key = key;
-  E.look.replaceChildren(...(on ? [raceLook(v, trackOf(v), { phone, tab: E.root.dataset.tab, onTab: k => { st.tab = k; draw(); } })] : []));
+  E.look.replaceChildren(...(on ? [raceLook(v, trackOf(v), { phone, tab: E.root.dataset.tab, onTab: k => { st.tab = k; draw(); }, hl: st.hl, onHl: k => { st.hl = k; draw(); } })] : []));
 }
 function draw() {
   const st = R;

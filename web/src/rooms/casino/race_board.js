@@ -94,7 +94,7 @@ export function boardMap(t, W, H, fs) {
   const path = (a, b) => S.slice(a, b + 1).map((p, i) => (i ? "L" : "M") + f1(p[0]) + " " + f1(p[1])).join("");
   const butt = 'style="stroke-linecap:butt"';
   let g = line(path(0, n), DARK, wide + 5) + line(path(0, n), ROAD, wide);
-  for (const s of F.slopes) g += line(path(s.a, s.b), s.up ? UP : DOWN, wide + 1);
+  for (const s of F.slopes) g += line(path(s.a, s.b), s.up ? UP : DOWN, wide + 1, s.up ? 'class="bd-up"' : "");
   for (const [a, b] of F.bridges) {
     g += line(path(a, b), DARK, wide + 8, butt) + line(path(a, b), "#E9C77B", wide + 3, butt) + line(path(a, b), ROAD, wide - 3);
     for (const s of F.slopes) { const i = Math.max(a, s.a), j = Math.min(b, s.b); if (j > i) g += line(path(i, j), s.up ? UP : DOWN, wide - 3, butt); }
@@ -111,7 +111,7 @@ export function boardMap(t, W, H, fs) {
   // 彎的號碼：最靠近自己那個彎
   F.corners.forEach(([a, b], i) => {
     const at = S[Math.round((a + b) / 2)], p = P.put(`彎${i + 1}`, at, r * 2, r * 2, false);
-    if (p) tags += leader(at, p, r) + circle(p[0], p[1], r, i + 1, fs);
+    if (p) tags += leader(at, p, r) + `<g class="bd-turn">${circle(p[0], p[1], r, i + 1, fs)}</g>`;
   });
   const tag = (name, at, t2, fill, ink) => {
     const tw = textWidth(t2, fs) + fs, p = P.put(name, at, tw, th);

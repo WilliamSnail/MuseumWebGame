@@ -14,12 +14,18 @@ const OWN = {
 };
 const icoOf = k => (OWN[k] ? h("span", { class: "race-ico", html: OWN[k] }) : raceIcon(k));
 
-function tiles(v, t, phone) {
+// 點「上坡」「彎」「打蠟」那格：五隻的爬坡、轉彎、腳步壹起亮，圖上的坡和號碼也亮；再點壹次收掉
+const POINTS = { climb: "climb", turn: "turn", feet: "feet" };
+function tiles(v, t, phone, hl, onHl) {
   const F = boardFacts(t), up = F.slopes.filter(s => s.up).length;
   const list = [["len", "全長", v.L, "格"], ["turn", "彎", t.turns, "個", t.turns >= 8], ["climb", "上坡", up, "段", up > 0],
     ["down", "下坡", F.slopes.length - up, "段"], ["bridge", "橋", F.bridges.length, "座"], ["feet", "地板", v.wax ? "打蠟" : "乾", "", v.wax], v.aboutSec ? ["speed", "約", v.aboutSec, "秒"] : null].filter(Boolean);
-  return h("ul", { class: "race-nums" }, list.map(([k, name, n, unit, lit]) => h("li", { class: lit ? "lit" : null, "aria-label": `${name} ${n}${unit}` },
-    icoOf(k), phone ? null : h("span", null, name), h("b", null, String(n), !phone || k === "len" || k === "speed" ? h("small", null, unit) : null))));
+  return h("ul", { class: "race-nums" }, list.map(([k, name, n, unit, lit]) => {
+    const inner = [icoOf(k), phone ? null : h("span", null, name), h("b", null, String(n), !phone || k === "len" || k === "speed" ? h("small", null, unit) : null)];
+    const label = `${name} ${n}${unit}`, cls = lit ? "lit" : null;
+    return POINTS[k] && lit ? h("li", { class: cls }, h("button", { type: "button", "aria-label": label, "aria-pressed": String(hl === k), onClick: () => onHl(hl === k ? "" : k) }, inner))
+      : h("li", { class: cls, "aria-label": label }, inner);
+  }));
 }
 
 // 圖照框的實際大小畫，字才不會跟著圖縮小
@@ -35,11 +41,11 @@ function chart(cls, t, draw, phone, label) {
   return el;
 }
 
-export function raceLook(v, t, { phone, tab, onTab }) {
+export function raceLook(v, t, { phone, tab, onTab, hl, onHl }) {
   if (!t) return h("div", { class: "race-look" });
   const map = () => chart("race-board-map", t, boardMap, phone, "賽道圖：上面看下去"), route = () => chart("race-board-route", t, boardRoute, phone, "高低圖：從旁邊看");
-  if (!phone) return h("div", { class: "race-look" }, tiles(v, t, false), map(), route());
+  if (!phone) return h("div", { class: "race-look" }, tiles(v, t, false, hl, onHl), map(), route());
   const pick = (k, name) => h("button", { type: "button", class: tab === k ? "on" : null, "aria-pressed": String(tab === k), onClick: () => onTab(k) }, name);
   return h("div", { class: "race-look" }, h("div", { class: "race-tabs", role: "group", "aria-label": "看什麼" }, pick("track", "賽道"), pick("stats", "能力")),
-    tab === "track" ? [map(), route(), tiles(v, t, true)] : null);
+    tab === "track" ? [map(), route(), tiles(v, t, true, hl, onHl)] : null);
 }

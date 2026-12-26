@@ -634,3 +634,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race[data-step="cheer"] .race-pepe.hex > .race-tags { grid-area: 3 / 1 / 4 / 3; }
   .race[data-step="cheer"] .race-pepe.hex .race-id .race-odd { flex-basis: auto; margin-left: auto; font-size: var(--type-body); }
 }
+.race-nums li > button { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
+.race-nums li:has(> button[aria-pressed="true"]) { box-shadow: 0 0 0 2px #FFF3CF; }
+.race[data-hl="climb"] .race-hex-at.c4 .race-hex-badge, .race[data-hl="turn"] .race-hex-at.c5 .race-hex-badge, .race[data-hl="feet"] .race-hex-at.c3 .race-hex-badge { box-shadow: 0 0 0 4px #FF7A1A; }
+.race[data-hl="climb"] .race-board-map .bd-up, .race[data-hl="turn"] .race-board-map .bd-turn { filter: drop-shadow(0 0 4px #FFD34D) drop-shadow(0 0 2px #FFD34D); }
