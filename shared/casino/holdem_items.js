@@ -67,7 +67,8 @@ export function hiGift(w) {
 }
 
 // 寶箱、打牌拿最多能存到幾個：開幕禮還沒領的，扣掉開幕那一份
-export const hiRoom = (h, k) => hiC().cap[k] - (h.gift ? 0 : hiC().gift[k]);
+// 藥水是後來才送的，有沒有領過另外記（inkGift）：還沒補領的也要留位子
+export const hiRoom = (h, k) => hiC().cap[k] - ((k === "ink" ? h.inkGift : h.gift) ? 0 : hiC().gift[k]);
 // 地下寶箱多給的（翊文 12-26）：一天第壹次開箱骰壹次。r 是伺服器給的 0～1，網頁不傳任何結果
 //   回 { got: "choco"|"regret"|"west"|null, again, write }。抽到的那樣滿了，照 choco → regret → west 換下壹樣沒滿的；都滿了不給
 //   開幕禮還沒領的，先把那份的位子留著：不然開幕禮補到上限，寶箱拿的那壹個等於沒拿
