@@ -1,5 +1,5 @@
 // 離開頁面前會先存：關掉時寫一格在本機，下次登入伺服器沒被改過才補。真的跑 net_firebase.js，只有 Firebase、localStorage 是假的。
-const { test } = require("node:test"), assert = require("node:assert"), fs = require("node:fs"), path = require("node:path");
+const { test, afterEach } = require("node:test"), assert = require("node:assert"), fs = require("node:fs"), path = require("node:path");
 // 假的 Firebase、假頁面跟 save_gen.test.cjs 同一套
 const src = fs.readFileSync(path.join(__dirname, "save_gen.test.cjs"), "utf8");
 const harness = src.slice(src.indexOf("const T = globalThis.__saveGen"), src.indexOf("for (const fail of [false, true])"));
@@ -11,8 +11,11 @@ const mem = new Map();
 globalThis.localStorage = { get length() { return mem.size; }, key: i => [...mem.keys()][i] ?? null, getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
 const slots = () => [...mem.keys()].filter(k => k.startsWith("pepeMuseum2.unsent."));
 
+const nets = [];
+afterEach(() => { nets.splice(0).forEach(n => n.dropPending()); }); // 沒送的計時器清掉，不然整支要等它到期才結束
 async function tab(name = "甲") {
   const page = fakePage(), NET = H.make()({ target: "emulator", saveDelayMs: 60000, recoverMs: 100 });
+  nets.push(NET);
   await NET.login({ name }); const r = await NET.loadSave(); const back = await NET.recover();
   return { NET, page, r, back };
 }
