@@ -20,7 +20,7 @@ const ITEMS = {
   ring: { name: "玉尾戒", short: "玉尾戒", icon: () => G(line("M12 9a6 6 0 1 0 0 12a6 6 0 0 0 0-12z"), `<circle cx="12" cy="6" r="3.5" fill="#3FBF7F"/>`), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
   us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", icon: () => G(line("M3 10h7v5H3zM14 10h7v5h-7zM10 11h4M3 10l2-4M21 10l-2-4")), say: () => ["看對手壹張底牌，全桌看得到，被看的人知道。", "看到的不壹定是真的。"], go: "戴上" },
   west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", icon: () => G(line("M4 14c2 4 14 4 16 0c-2-4-14-4-16 0z"), line("M12 3v4M10 5h4")), say: () => ["看對手壹張底牌。", "只有你知道，這手打完才說有人戴過。"], go: "戴上" },
-  swap: { name: "變牌", short: "變牌", icon: () => G(line("M5 4h9v13H5zM10 7h9v13h-9")), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換一張" },
+  swap: { name: "變牌", short: "變牌", icon: () => G(line("M5 4h9v13H5zM10 7h9v13h-9")), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
   regret: { name: "後悔眼鏡", short: "後悔眼鏡", icon: () => G(line("M7 10a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM17 10a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM11 13h2M12 3v4")), say: () => ["蓋牌的那手打完，看沒發出來的公共牌。"], go: "戴上" },
 };
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret"];
