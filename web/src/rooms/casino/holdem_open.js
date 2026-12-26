@@ -31,14 +31,14 @@ function step() {
   if (!a) return;
   if (nowMs() >= a.until) { stopAsk(); note("他們還沒回應，晚點再問。"); }
   // 剛被答應、通知還沒到的時候，重送會回「你已經在這桌了」：不當失敗，等通知
-  else if (nowMs() - a.sent >= RESEND_MS) { a.sent = nowMs(); NET.call("casinoHoldem", { act: "joinAsk", pid: a.pid, leave: a.leave }).then(r => { if (S.ask === a && r && r.ok === false && !/已經在這桌/.test(r.reason || "")) { stopAsk(); note(r.reason || "沒辦法。", "bad"); S.draw(); } }).catch(() => {}); }
+  else if (nowMs() - a.sent >= RESEND_MS) { a.sent = nowMs(); NET.call("casinoHoldem", { act: "joinAsk", pid: a.pid, leave: a.leave, god: true }).then(r => { if (S.ask === a && r && r.ok === false && !/已經在這桌/.test(r.reason || "")) { stopAsk(); note(r.reason || "沒辦法。", "bad"); S.draw(); } }).catch(() => {}); }
   S.draw();
 }
 async function ask(pid, leave = false) {
   if (S.busy || S.ask) return;
   S.busy = true; S.confirm = null; S.draw();
   try {
-    const r = await NET.call("casinoHoldem", Object.assign({ act: "joinAsk", pid }, leave ? { leave: true } : {}));
+    const r = await NET.call("casinoHoldem", Object.assign({ act: "joinAsk", pid, god: true }, leave ? { leave: true } : {}));
     if (r && r.ok) { S.ask = { pid, until: r.until, leave, sent: nowMs() }; S.replyFor = pid; S.timer = setInterval(step, 1000); snd("flip"); }
     else if (r && r.needLeave) S.confirm = { pid, why: r.reason };
     else { snd("error"); note((r && r.reason) || "沒辦法。", "bad"); }
@@ -82,7 +82,7 @@ export function openBlock({ chips }) {
     !list.length ? h("p", { class: "hdo-none" }, "現在沒有人開桌") : h("ul", null, list.map(([pid, t]) => {
       const act = actionFor(pid, t, chips), wide = act && act.classList.contains("hdo-wait");
       return h("li", { class: S.ask && S.ask.pid === pid ? "on" : null },
-        h("p", { class: "hdo-head" }, h("span", null, "輪流先放 ", h("b", null, `${casNum(t.bl[0])}／${casNum(t.bl[1])}`)), h("small", null, !t.open ? "滿了" : t.free > 0 ? `還有 ${t.free} 個位子` : "旅客讓得出位子")),
+        h("p", { class: "hdo-head" }, h("span", null, "輪流先放 ", h("b", null, `${casNum(t.bl[0])}／${casNum(t.bl[1])}`)), t.ed === "god" ? h("em", { class: "hdi-badge" }, "賭神版") : null, h("small", null, (!t.open ? "滿了" : t.free > 0 ? `還有 ${t.free} 個位子` : "旅客讓得出位子") + (t.ed === "god" ? "・對手可以看你壹張牌" : ""))),
         h("div", { class: "hdo-body" },
           h("div", { class: "hdo-who" }, t.seats.map(x => h("span", { class: "hdo-one" + (x.playing ? "" : " out") }, x.npc ? npcFace(x.uid, x.nick) : faceEl(x.uid), h("b", null, x.nick), x.playing ? null : h("small", null, "（這手沒打）")))),
           wide ? null : act),
