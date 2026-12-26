@@ -22,6 +22,7 @@ export function casArtNpcState(house, day) {
   const s = anBox(house.artNpc) ? house.artNpc : (house.artNpc = {});
   if (s.year !== day.slice(0, 4)) { s.year = day.slice(0, 4); s.units = {}; }
   if (!anBox(s.units)) s.units = {};
+  if (!anBox(s.last)) s.last = {}; // budget.shelf 那幾位上次在架上買是哪一天
   return s;
 }
 // 旅客單筆最多出多少：收藏家放大，其他照自己的上限（拍賣喊價也用這個）
@@ -98,13 +99,15 @@ export function casArtNpcBuy(house, book, works, day, list, secret, lead = {}, o
     if (s.done.includes(v.key)) continue;
     s.done.push(v.key);
     const rnd = mulberry32(hashStr(`${secret || ""}|${day}|${v.key}|art`)), hour = Math.floor((v.at - npcDayStartMs(day)) / 3600000), n = v.n;
+    const own = n.budget.shelf; // 自己的架上規矩（杰哥）：只買到第 tier 級，上限不照 max，兩次至少隔 gapDays 天
+    if (own && s.last[n.id] && anDiff(s.last[n.id], day) < own.gapDays) continue;
     if (rnd() * 100 >= C.npcVisitPct || s.n >= C.npcShelfPerDay || s.hours.includes(hour) || casWorldLow(house, W)) continue;
     const can = casArtNpcDue(works, house, book, day).map(x => ({ x, price: casArtShelfPrice(x, x.id, day, house) }))
-      .filter(c => casArtNpcMax(n) >= c.price && anN(lead[n.id]) + c.price <= casArtNpcDayMax(n) && casArtNpcCan(house, book, n, c.price, day));
+      .filter(c => (own ? anN(c.x.tier) <= own.tier : casArtNpcMax(n) >= c.price && anN(lead[n.id]) + c.price <= casArtNpcDayMax(n)) && casArtNpcCan(house, book, n, c.price, day));
     if (!can.length) continue;
     const { x, price } = can[Math.floor(rnd() * can.length)];
     const wal = casArtNpcPay(house, n, price, day, x2 => casHouseWorldOut(house, "npcArtBuy", x2, W));
-    s.n++; s.hours.push(hour); casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false); casArtNpcDid(house, n.id, "buy", x.title, day);
+    s.n++; s.hours.push(hour); if (own) s.last[n.id] = day; casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false); casArtNpcDid(house, n.id, "buy", x.title, day);
     if (casArtBookSold(book, x.id)) casCount(house, "artAgain", price); // 館內 GDP 只算第一次賣出
     casArtBookAdd(book, x.id, { day, how: "npc", name: n.name, npcId: n.id, amt: price, pw: wal, at: v.at });
     out.push({ id: x.id, npc: n.id, price, fromWallet: wal, at: v.at });

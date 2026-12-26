@@ -708,7 +708,9 @@ export function nwUsePocket(house, id, n) { const k = house && house.npcw && hou
 export function nwArtMoney(house, n, day) {
   const C = NUM.casino.worldDoc.wallet, a = house && house.npcw && house.npcw.art && house.npcw.art[n.id];
   const used = a && a.m === String(day).slice(0, 7) ? wdN(a.n) : 0;
-  return Math.min(nwBal(house, n.id), Math.max(0, Math.floor(nwPlan(n).save * C.artMonthPct / 100) - used));
+  // 架上有自己規矩的（budget.shelf，杰哥）：一週生活費和打牌要留的 playKeep 不拿去買畫，才不會買到見底要單位補
+  const keep = n.budget && n.budget.shelf ? nwPlan(n).week + NUM.casino.npcCas.playKeep : 0;
+  return Math.min(Math.max(0, nwBal(house, n.id) - keep), Math.max(0, Math.floor(nwPlan(n).save * C.artMonthPct / 100) - used));
 }
 export function nwArtUsed(house, id, day, n) {
   const w = nwFix(house), m = String(day).slice(0, 7); if (!w || !(n > 0)) return;

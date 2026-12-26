@@ -48,6 +48,21 @@ T("同一小時不連買；太早到的那一趟不算；機會是零就不買�
   G.NUM.art.npcVisitPct = 100; G.NUM.art.npcPerShow = 1; const W = world(G);
   assert.strictEqual(buy(G, W, works(G, 5)).length, 1); assert.strictEqual(buy(G, W, works(G, 5), add(DAY, 1)).length, 0, "隔天也不能再買同一天的展");
 });
+T("杰哥那種（budget.shelf）：買得起尋常、不買少見，兩次至少隔 gapDays 天；存款留夠打牌，賣掉的錢回到出錢的人", G => {
+  const jie = npc("v-jie", "g-arts", { job: { kind: "free" }, budget: { tier: "modest", max: 280000, perDay: 440000, week: 16000, save: 6800000, shelf: { tier: 0, gapDays: 14 } } });
+  assert.strictEqual(buy(G, world(G), works(G, 2, 1), DAY, [jie]).length, 0, "少見不買");
+  const bal = W => G.nwBal(W.house, "v-jie"), setBal = (W, n) => { G.nwFix(W.house); G.wuFix(W.house); G.nwMove(W.house, "pub", "v-jie", n, "npcSeed"); };
+  const keep = 16000 + G.NUM.casino.npcCas.playKeep;
+  const poor = world(G); setBal(poor, keep - 1000); const b0 = bal(poor), p = buy(G, poor, works(G, 2), DAY, [jie]);
+  assert.strictEqual(p.length, 1); assert.strictEqual(p[0].fromWallet, 0); assert.strictEqual(bal(poor), b0, "錢少的時候存款一毛不出");
+  const W = world(G); setBal(W, 5000000); const a = bal(W), r = buy(G, W, works(G, 2), DAY, [jie]);
+  assert.strictEqual(r.length, 1); assert.ok(r[0].fromWallet > 0 && r[0].fromWallet <= 204000); assert.strictEqual(bal(W), a - r[0].fromWallet); assert.ok(bal(W) >= keep);
+  const gap = d => buy(G, W, works(G, 2, 0, add(DAY, d)).map(x => ({ ...x, id: x.id + "-" + d })), add(DAY, d), [jie]).length;
+  assert.strictEqual(gap(13), 0, "還沒隔滿"); assert.strictEqual(gap(14), 1);
+  const d = add(DAY, G.NUM.art.npcHoldDays), w = works(G, 2), o = G.casArtNpcOffer(W.house, W.book, w, d, [jie])[0]; assert.ok(o, "照規則拿出來拍");
+  const before = bal(W), me = { chips: o.price }, sold = G.casArtNpcSold(W.house, W.book, me, { id: o.id, price: o.price, day: d, uid: "u1", name: "小明" }, [jie]);
+  assert.strictEqual(sold.unit, G.wuUnitOf(jie.job)); assert.ok(bal(W) > before, "他自己出的那一份回他的存款");
+});
 T("改版那一天：舊做法今天買過了就不再買", G => {
   const W = world(G); G.casArtNpcState(W.house, DAY).day = DAY;
   assert.strictEqual(buy(G, W, works(G, 5)).length, 0); assert.strictEqual(buy(G, W, works(G, 5), add(DAY, 1)).length, 2);

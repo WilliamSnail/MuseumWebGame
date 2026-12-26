@@ -249,7 +249,7 @@ export const NUM = {
     walkSd: 0.4, walkCap: 20, hoaxPct: 0.1, hoaxMin: 10, hoaxMax: 30, hoaxHintDays: 1, perDay: 2, sellPerDay: 3, holdMax: 20,
     // 旅客帶走架上的畫（決定 0229 第八題，shared/casino/art_npc.js）：全館一天幾幅、過期幾天內還帶、收藏家單筆上限、一位最多拿幾幅、一個集團一年最多花它的錢的幾 %
     // npcBuyDay：旅客一天買畫合計最多花多少（架上＋拍賣，不管景氣和外資怎麼乘）。架上先留滿，剩的才是拍賣能用的（casArtNpcAucCap）；來館花錢加這個要在已知世界每天成長的 3 倍以內（翊文 12-24）
-    npcBuyDay: 13000000, npcShelfPerDay: 2, npcLateDays: 3, npcVisitPct: 70, npcPerShow: 1, npcHours: [9, 25] /* 決定 0269：逛到畫廊那一趟買的機會、同一天的展一共幾幅、幾點到幾點到的才算（25＝隔天 01:00） */, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5,
+    npcBuyDay: 13000000, npcShelfPerDay: 2, npcLateDays: 3, npcVisitPct: 70, npcPerShow: 1, npcHours: [9, 23 + 50 / 60] /* 決定 0269：逛到畫廊那一趟買的機會、同一天的展一共幾幅、幾點到幾點到的才算（到 23:50，深夜不買） */, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5,
     // 旅客拿出來拍（第五題）：拿滿幾天、全館一天幾幅、流標後幾天再拿、流標幾次捐回館裡（0＝不捐；沒有錢進出）
     npcHoldDays: 14, npcHoldLowDays: 7, npcHoldRichDays: 28, npcLowPct: 80, npcListPerDay: 1, npcRelistDays: 14, npcReturnAfter: 2, shelfDays: 7, newsDays: 14, unit: 1000,
     sellQuotaPct: 5, sellQuotaBase: 5000000, heldPct: 60,
