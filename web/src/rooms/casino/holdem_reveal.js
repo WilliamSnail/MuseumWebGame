@@ -1,7 +1,7 @@
 // ================================================================
 //  德州賭神版：戴眼鏡看牌的顯影特效（翊文 12-26：「像黑科技壹樣把對手底牌攤在眼前」）。
 //    revealCards(surface, { kind, from, cards, title, keep, done }) → { stop() }
-//      kind   "west" 隱形的：變暗、掃描線、牌背變透明、壹格壹格顯影；"us" 有框的：畫面有雜訊，閃兩下才清楚
+//      kind   "west" 隱形的：變暗、掃描線、牌背變透明、壹格壹格顯影；"us" 有框的：畫面有雜訊，淡淡閃兩下才清楚
 //      from   對手桌上那幾張蓋著的牌（元件），從那裡飛出來、再縮回去；cards 看到的牌，數量跟 from 壹樣
 //      title  上面那行字；keep 不能變暗的元件（倒數）；done 演完或被跳過時叫壹次
 //  只在用的人自己的網頁叫。別人的畫面、桌上的元件都不動，也沒有聲音，不然會洩底。
@@ -17,7 +17,7 @@ export const LOOK = {
   us: { ms: 1900, dim: 0.34, ray: "#b9d98a", deep: "#1c2414", ink: "#e9f5c8", noise: 1 },
 };
 const COLS = 12, ROWS = 17, RATIO = 1.4, W = 240, H = W * RATIO; // 壹張牌切成幾格；圖先畫成 240 寬
-const clamp = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => clamp((t - a) / (b - a)), ease = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
+const clamp = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => clamp((t - a) / (b - a)), ease = t => t * t * (3 - 2 * t), hump = (t, a, b) => Math.sin(Math.PI * span(t, a, b)), mix = (a, b, t) => a + (b - a) * t;
 
 // 牌面兩張圖：真的顏色，和還在顯影時的單色
 export function faceArt(card, look) {
@@ -62,16 +62,19 @@ export function revealCards(surface, { kind = "west", from, cards, title = "", k
   // 四個角的框
   const frame = (q, k) => { const pad = mix(18, 7, k), L = q.w * 0.16; g.globalAlpha = k; g.strokeStyle = look.ray; g.lineWidth = 2; g.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { const X = a < 0 ? q.x - pad : q.x + q.w + pad, Y = b < 0 ? q.y - pad : q.y + q.h + pad; g.moveTo(X, Y - b * L); g.lineTo(X, Y); g.lineTo(X - a * L, Y); }); g.stroke(); g.globalAlpha = 1; };
 
+  // 縮回去的時候畫壹圈細邊：跟桌上那張牌的邊（.hdi-lit）接得起來
+  const edge = (q, k) => { if (k <= 0) return; g.globalAlpha = k; g.strokeStyle = look.ray; g.lineWidth = 2; g.beginPath(); g.roundRect(q.x - 1, q.y - 1, q.w + 2, q.h + 2, q.w * 0.075 + 1); g.stroke(); g.globalAlpha = 1; };
+
   function draw(t) {
     const out = ease(span(t, 0.87, 1)), fly = ease(span(t, 0.04, 0.24)) * (1 - out), light = span(t, 0, 0.1) * (1 - out), scan = ease(span(t, 0.24, 0.46)), show = span(t, 0.42, 0.68), real = ease(span(t, 0.68, 0.78));
-    const blink = look.noise ? (t > 0.46 && t < 0.52) || (t > 0.6 && t < 0.65) : false, seq = Math.floor(t * 60);
+    const blink = look.noise ? Math.max(hump(t, 0.44, 0.54), hump(t, 0.58, 0.67)) : 0, seq = Math.floor(t * look.ms / 90); // 兩下，慢慢亮慢慢退；雜訊壹秒換十壹次，不會壹直閃眼睛
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, box.width, box.height); g.globalAlpha = light * look.dim; g.fillStyle = kind === "west" ? "#01090c" : "#0b0d06"; g.fillRect(0, 0, box.width, box.height); g.globalAlpha = 1;
     const now = start.map((s, i) => { const e = goal[i]; return { x: mix(s.x, e.x, fly), y: mix(s.y, e.y, fly), w: mix(s.w, e.w, fly), h: mix(s.h, e.h, fly) }; });
     // 從座位投出來的光
     if (fly > 0.05) now.forEach((q, i) => { const s = start[i], up = q.y + q.h / 2 > s.y; const l = g.createLinearGradient(0, s.y, 0, q.y + q.h / 2); l.addColorStop(0, look.ray + "70"); l.addColorStop(1, look.ray + "08"); g.globalAlpha = fly * (look.noise ? 0.3 : 0.6); g.fillStyle = l; g.beginPath(); g.moveTo(s.x, s.y + s.h / 2); g.lineTo(s.x + s.w, s.y + s.h / 2); g.lineTo(q.x + q.w, up ? q.y : q.y + q.h); g.lineTo(q.x, up ? q.y : q.y + q.h); g.fill(); });
     g.globalAlpha = 1;
-    now.forEach((q, i) => { card(i, q, scan, blink ? 0 : show, blink ? 0 : real, look.noise && t < 0.76 ? Math.sin(seq * 7.3) * q.w * 0.025 : 0, 1 - out * 0.45); frame(q, light); });
-    if (dust && t < 0.86) now.forEach(q => { g.save(); g.beginPath(); g.roundRect(q.x, q.y, q.w, q.h, q.w * 0.075); g.clip(); g.globalAlpha = blink ? 0.95 : mix(0.55, 0.12, span(t, 0.5, 0.78)) * span(t, 0.2, 0.3); g.drawImage(dust[seq % 3], q.x, q.y, q.w, q.h); g.globalAlpha = 0.3; g.fillStyle = look.ink; g.fillRect(q.x, q.y + (t * 5 % 1) * q.h, q.w, q.h * 0.05); g.restore(); });
+    now.forEach((q, i) => { card(i, q, scan, show, real * (1 - blink * 0.8), look.noise && t < 0.76 ? Math.sin(seq * 7.3) * q.w * 0.025 : 0, 1 - out * 0.12); frame(q, light); edge(q, out); });
+    if (dust && t < 0.86) now.forEach(q => { g.save(); g.beginPath(); g.roundRect(q.x, q.y, q.w, q.h, q.w * 0.075); g.clip(); g.globalAlpha = Math.max(blink * 0.6, mix(0.5, 0.12, span(t, 0.5, 0.78)) * span(t, 0.2, 0.3)); g.drawImage(dust[seq % 3], q.x, q.y, q.w, q.h); g.globalAlpha = 0.16; g.fillStyle = look.ink; g.fillRect(q.x, q.y + (t * 3 % 1) * q.h, q.w, q.h * 0.05); g.restore(); });
     if (title) { g.globalAlpha = fly; g.font = `700 ${box.width < 700 ? 16 : 20}px ${getComputedStyle(surface).fontFamily}`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = "#02110f"; g.strokeText(title, box.width / 2, top - 18); g.fillStyle = look.ink; g.fillText(title, box.width / 2, top - 18); g.globalAlpha = 1; }
     if (hole) { g.save(); g.globalCompositeOperation = "destination-out"; g.beginPath(); g.roundRect(hole.x - 4, hole.y - 4, hole.w + 8, hole.h + 8, hole.h / 2 + 4); g.fill(); g.restore(); } // 倒數壹直是亮的
   }

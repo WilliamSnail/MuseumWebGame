@@ -136,6 +136,7 @@ async function closeTable(pid) {
       const t = parse(ts), ids = t.order.filter(id => !(t.seats[id] && t.seats[id].npc));
       const [hs, ...ws] = await Promise.all([tx.get(houseRef()), ...ids.map(id => tx.get(walletRef(id)))]);
       const wallets = {}; ids.forEach((id, i) => { wallets[id] = casWalletFix(parse(ws[i]), day); });
+      await twSecret();
       const { house } = casHouseFix(parse(hs), day), ctx = { wallets, house, day, hlog: [], npcList: NPC_LIST };
       setRng(cryptoRng);
       try { casHClose(t, ctx, t0); } finally { setRng(null); }

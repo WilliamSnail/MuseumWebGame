@@ -7,7 +7,7 @@
 //  種子含伺服器祕密（玩家算不出誰哪天去哪），同樣的輸入同樣的輸出。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { npcCurrent } from "./core.js";
 
 const NT_STORES = ["food", "bj", "job", "cellar", "craft"], NT_PLACES = NT_STORES.concat(["hall"]); // 展廳排在最後（抽的順序固定，加進來不改前面五家店的結果）
@@ -24,7 +24,7 @@ const ntExtra = n => !!(n && n.stay && (n.stay.perWeek > 0 || n.stay.night === t
 export const npcUncounted = list => new Set((list || []).filter(n => n && n.stay && (n.stay.daily === true || ntExtra(n))).map(n => n.id));
 // 今晚輪到哪幾位去賭場：按固定的順序壹天接壹天往下輪（人數在 nightPerDay 裡交替）
 export function npcNightSet(day, secret, list) {
-  const all = (list || []).filter(n => n && n.stay && n.stay.night === true).map(n => n.id).sort((a, b) => hashStr(`${secret}|night|${a}`) - hashStr(`${secret}|night|${b}`) || (a < b ? -1 : 1));
+  const all = (list || []).filter(n => n && n.stay && n.stay.night === true).map(n => n.id).sort((a, b) => secretSeed(`${secret}|night|${a}`, day) - secretSeed(`${secret}|night|${b}`, day) || (a < b ? -1 : 1));
   if (!all.length) return new Set();
   const [lo, hi] = NUM.npc.nightPerDay, d = Math.round(Date.parse(day) / 86400000), odd = d % 2, from = Math.floor(d / 2) * (lo + hi) + (odd ? lo : 0);
   return new Set(Array.from({ length: Math.min(all.length, odd ? hi : lo) }, (_, i) => all[(from + i) % all.length]));
@@ -39,7 +39,7 @@ export function npcTrips(day, secret, list, counters) {
   for (const n of cur) {
     if (daily.has(n.id)) { const all = NT_PLACES.filter(s => +(n.route || {})[s] > 0); if (all.length) visits[n.id] = all; continue; }
     if (night.has(n.id)) { visits[n.id] = ["bj"]; continue; } // 今晚只在賭場
-    const rnd = mulberry32(hashStr(`${secret}|${day}|${n.id}|trip`)), mine = [];
+    const rnd = mulberry32(secretSeed(`${secret}|${day}|${n.id}|trip`, day)), mine = [];
     if (extra.has(n.id)) { // 今天來不來看 perWeek；來了照 route 挑地方（至少壹處，牌桌照 route 也可以去）
       const at = NT_PLACES.filter(s => +(n.route || {})[s] > 0);
       if (!at.length || rnd() * 7 >= (extra.get(n.id).perWeek || 0)) continue;

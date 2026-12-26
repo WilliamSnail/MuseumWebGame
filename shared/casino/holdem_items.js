@@ -42,7 +42,7 @@
 //  手數是照「那個人自己打過幾手賭神版」算（記在錢包），換桌、重開桌都不會重置。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { RNG, hashStr, mulberry32 } from "../core/logic_base.js";
+import { RNG, mulberry32, secretSeed } from "../core/logic_base.js";
 
 const hiN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0), hiObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const hiC = () => NUM.casino.holdem.items, hiNpcSeat = s => !!(s && s.npc), hiRank = c => (c % 13 + 12) % 13;
@@ -138,12 +138,12 @@ export function hiPlayLeft(w, day) {
 // 伺服器那一下（functions/casino/holdem.js 的 chestItem 只管讀寫）：w 是 null ＝ 沒進過賭場，不給也不建。骰子用祕密種子，同壹人同壹天固定
 export function hiChestFor(w, uid, day, secret) {
   if (!w) return { got: null, write: false };
-  return hiChest(w, day, mulberry32(hashStr(`${secret}:hchest:${uid}:${day}`))());
+  return hiChest(w, day, mulberry32(secretSeed(`${secret}:hchest:${uid}:${day}`, day))());
 }
 
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };
 const hiOwn = s => (hiObj(s.hi) ? s.hi : (s.hi = {}));
-const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(e); };
+const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(Object.assign(e, { at: t.acts | 0 })); }; // at：第幾個動作之後，畫面照順序演
 // 冷卻：上次用的時候之後，自己又打滿 every 手
 const hiCoolKey = kind => (kind === "swap" ? "swap" : "eye"); // 兩種眼鏡同一個冷卻
 function hiCool(t, s, kind, w) {
@@ -354,6 +354,22 @@ export function hiSettle(t, ctx) {
   }
 }
 
+// 旅客吃巧克力、轉戒指：只是動作，不影響輸贏。要不要只看是誰、要不要跟注、亂數，不看牌。回 "choco"｜"ring"｜null
+export function hiNpcShow(t, uid, ctx) {
+  if (!hiIsGod(t)) return null;
+  const s = t.seats[uid], C = hiC().npc.show, what = C.who[s.npc.id];
+  if (!what || (s.hi && (s.hi.choco || s.hi.ring))) return null;
+  const by = hiBy(t, uid);
+  if (by.show != null && hiN(by.n) - by.show < C.every) return null;
+  const dice = tag => mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${uid}|${tag}`, ctx.day))();
+  const calm = s.npc.id === "v-bin" && t.curBet - s.bet <= 0; // 彬彬緊張（要跟注）才吃
+  if (dice("toy") >= C.p * (calm ? 0.3 : 1)) return null;
+  const k = what[Math.floor(dice("which") * what.length)];
+  by.show = hiN(by.n); hiOwn(s)[k] = true;
+  hiNote(t, { k, uid, nick: s.nick });
+  return k;
+}
+
 // 旅客要不要用（規則先簡單）。回 { k, ... } 或 null
 export function hiNpcTurn(t, uid, ctx, rnd = RNG) {
   if (!hiIsGod(t)) return null;
@@ -388,7 +404,7 @@ export function hiNpcPlan(t, uid, plan, lv, ctx, rnd = RNG) {
   }
   for (const id of t.order) {
     const o = t.seats[id];
-    if (id === uid || !(o.hi && o.hi.ring) || !(o.st === "in" || o.st === "allin")) continue;
+    if (id === uid || hiNpcSeat(o) || !(o.hi && o.hi.ring) || /* 旅客轉的只是動作 */ !(o.st === "in" || o.st === "allin")) continue;
     if (o.bet !== t.curBet || hiAggressor(t) !== id) continue; // 只對他自己下的注有用：不然轉一下、不放籌碼就能清掉人
     const by = hiBy(t, uid), seen = by.ring || (by.ring = {});
     if (seen[id] === t.hand) continue; // 一次轉，一位旅客只想一次

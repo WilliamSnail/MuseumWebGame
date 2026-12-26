@@ -10,7 +10,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { CAS_ART, casArtBuy, casArtSecret, casArtSell, casArtShelfPrice, casArtTier, casArtView } from "../shared/casino/art.js";
 import { casArtNpcBuy } from "../shared/casino/art_npc.js";
 import { casArtBookAdd, casArtBookFix, casArtBookMay, casArtCatalog } from "../shared/casino/art_book.js";
-import { hashStr } from "../shared/core/logic_base.js";
+import { sha256Hex } from "../shared/core/logic_base.js";
 import { npcCounters } from "../shared/npc/core.js";
 import { twSecret } from "../stock/tw.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -67,6 +67,7 @@ export async function artNpcShelf() {
   const t = now(), day = taipeiDay(t);
   const seen = await db().doc("casinoHouse/main").get();
   if (!seen.exists) return;
+  await twSecret();
   const a = casHouseFix(parse(seen), day).house.artNpc;
   if (a && a.day === day && (!Array.isArray(a.done) || t < a.next)) return; // 下一趟還沒到（或改版那一天舊做法已經買過）：不用算
   const secret = await twSecret();
@@ -91,6 +92,7 @@ export const art = onCall(async req => {
     const day = taipeiDay(now());
     const [ws, hs, ss, bs] = await Promise.all([db().doc(`casinoWallets/${me.uid}`).get(), db().doc("casinoHouse/main").get(), db().doc(`saves/${me.uid}`).get(), db().doc(BOOK_PATH).get()]);
     const S = parse(ss), P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
+    await twSecret();
     const w = casWalletFix(parse(ws), day), house = casHouseFix(parse(hs), day).house;
     casArtSecret(await twSecret()); // 價格含隨機走勢，要用跟交易同一個祕密
     return { ok: true, chips: w.chips, art: P ? casArtView(w, house, P, shelfWorks(day), day, casArtBookFix(parse(bs)), me.uid) : null };
@@ -106,7 +108,7 @@ export const art = onCall(async req => {
     for (const w of Object.values(book.works)) { for (const u of Object.keys((w && w.own) || {})) uids.add(u); for (const h of (w && w.h) || []) if (h.u) uids.add(h.u); }
     const nicks = {}; // 名字用現在的暱稱（改名、同名不會分錯人）；分組代號看不出 uid
     for (const m of uids.size ? await db().getAll(...[...uids].map(u => db().doc(`members/${u}`))) : []) if (m.exists) nicks[m.id] = m.data().nick;
-    const salt = await twSecret(), code = u => "g" + hashStr(`${salt}|art|${u}`).toString(36);
+    const salt = await twSecret(), code = u => "g" + sha256Hex(`${salt}|art|${u}`).slice(0, 16);
     const works = casArtCatalog(shelfWorksAll(day), house, book, casAucDocFix(parse(as)), day, NUM.art.shelfDays, (u, old) => ({ name: nicks[u] === undefined ? old : nicks[u], g: code(u) }));
     for (const x of works) {
       if (x.where === "shelf") x.price = casArtShelfPrice(x, x.id, day, house);
@@ -166,6 +168,7 @@ async function settleOne(id, t, day) {
     const people = casAucPeople(a);
     const bs = await tx.get(db().doc(BOOK_PATH));
     const [hs, ...rest] = await Promise.all([tx.get(houseRef()), ...people.map(u => tx.get(walletRef(u))), ...people.map(u => tx.get(saveRef(u)))]);
+    await twSecret();
     const house = casHouseFix(parse(hs), day).house, wallets = {}, saves = {}, saveSnaps = {}, S = {};
     people.forEach((u, i) => {
       if (rest[i].exists) wallets[u] = casWalletFix(parse(rest[i]), day);
@@ -256,6 +259,7 @@ async function npcOfferTouch(seen, t, day) {
     const [as, hs, bs] = await Promise.all([tx.get(aucRef()), tx.get(houseRef()), tx.get(db().doc(BOOK_PATH))]);
     const doc = casAucDocFix(parse(as));
     if (!hs.exists || doc.offerDay === day) return false;
+    await twSecret();
     const house = casHouseFix(parse(hs), day).house, book = casArtBookFix(parse(bs));
     const n = casAucOpenNpc(doc, house, book, shelfWorksAll(day), day, t, NPC_LIST);
     const again = casAucReopen(doc, house, book, shelfWorksAll(day), day, t);

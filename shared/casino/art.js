@@ -20,7 +20,7 @@ import { casCount, casHouseMove } from "./book.js";
 import { casFxMood } from "./gdp.js";
 import { wmE } from "../world/core.js";
 import { casNum } from "./core.js";
-import { galleryInsp, hashStr, mulberry32 } from "../core/logic_base.js";
+import { galleryInsp, mulberry32, secretSeed } from "../core/logic_base.js";
 import { casArtCopies, casArtHolders, casArtBookSold } from "./art_book.js";
 
 const arBox = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -130,7 +130,7 @@ const arGauss = rnd => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Ma
 function arHoax(id, d) {
   const C = NUM.art;
   if (!(C.hoaxPct > 0)) return 0;
-  const rnd = mulberry32(hashStr(`${ART_SECRET}|${id}|${d}|hoax`));
+  const rnd = mulberry32(secretSeed(`${ART_SECRET}|${id}|${d}|hoax`, d));
   return rnd() < C.hoaxPct / 100 ? (C.hoaxMin + rnd() * (C.hoaxMax - C.hoaxMin)) / 100 : 0;
 }
 const arAddDays = (s, n) => new Date(arUTC(s) + n * 86400000).toISOString().slice(0, 10);
@@ -140,7 +140,7 @@ function arRandom(item, id, day) {
   let w = 0, hit = 1;
   for (let i = 1; i <= n; i++) {
     const d = arAddDays(item.date, i);
-    if (C.walkSd > 0) w = Math.max(-C.walkCap / 100, Math.min(C.walkCap / 100, w + C.walkSd / 100 * arGauss(mulberry32(hashStr(`${ART_SECRET}|${id}|${d}|walk`)))));
+    if (C.walkSd > 0) w = Math.max(-C.walkCap / 100, Math.min(C.walkCap / 100, w + C.walkSd / 100 * arGauss(mulberry32(secretSeed(`${ART_SECRET}|${id}|${d}|walk`, d)))));
     hit *= 1 - arHoax(id, d);
   }
   return (1 + w) * hit;

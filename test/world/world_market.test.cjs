@@ -3,7 +3,7 @@ const assert = require("assert"), fs = require("fs"), path = require("path");
 const { load } = require("../load_shared.cjs");
 const MP = require("../../tools/content/pack/market_pack.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load(); G.NUM.casino.grants = []; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const T = (name, fn) => { const G = load(); G.casInSecret("測試用的祕密"); G.NUM.casino.grants = []; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const mk = G => G.casHouseFix(G.casHouseNew(), "2026-11-16").house;
 const px = (G, k) => { const o = {}; for (const s of G.OUT_STOCKS) o[s.id] = 100 * k; return o; };
@@ -12,6 +12,19 @@ T("市場名單 shared/world/markets.js 跟上 content/world/markets（跑 node 
 });
 T("每個單位都在某個市場；沒寫 market 就用 sector；名單裡沒有的當公共", G => {
   for (const u of G.WORLD_UNITS) assert.ok(G.wmDef(G.wmOfUnit(u.id)), u.id); assert.strictEqual(G.wmOfUnit("g-island"), "island"); assert.strictEqual(G.wmOfUnit("g-daily"), "daily"); assert.strictEqual(G.wmOfUnit("不存在"), "public");
+});
+T("祕密沒設到就先不算；設了以後補上", G => {
+  const g = load(); g.NUM.casino.grants = []; const h = mk(g); h.mk = undefined; g.wmFix(h);
+  assert.strictEqual(g.wmTick(h, "2026-11-17", px(g, 1)), false); assert.ok(!h.mk.day);
+  g.casInSecret("甲"); assert.strictEqual(g.wmTick(h, "2026-11-17", px(g, 1)), true); const a = JSON.stringify(h.mk.b);
+  g.casInSecret("乙"); const k = mk(g); g.wmTick(k, "2026-11-17", px(g, 1)); assert.notStrictEqual(JSON.stringify(k.mk.b), a);
+});
+T("伺服器裡會換日的檔都先拿祕密", () => {
+  const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..", "..", "functions");
+  for (const dir of ["casino", "coop", "discord", "world", "stock"]) for (const f of fs.readdirSync(path.join(root, dir))) {
+    const s = fs.readFileSync(path.join(root, dir, f), "utf8"); if (!/casHouseFix\(/.test(s) || f === "bot.js") continue; // bot.js 只讀
+    assert.ok(/twSecret\(\)/.test(s), dir + "/" + f);
+  }
 });
 T("同壹天不重複；同樣的輸入同樣的輸出（雜湊雜訊，不用 RNG）", G => {
   const h = mk(G), h2 = mk(G); assert.strictEqual(G.wmTick(h, "2026-11-17", px(G, 1)), true); assert.strictEqual(G.wmTick(h, "2026-11-17", px(G, 1)), false);
@@ -28,8 +41,8 @@ T("真實股市大跌：接美股的科技、接台股的金融都往下；不�
   const low = h.mk.b.tech; for (let i = 1; i <= 25; i++) G.wmTick(h, add("2026-11-27", i), px(G, 0.93)); assert.ok(h.mk.b.tech > low + 0.1, "回平均");
 });
 T("放大倍數 amp：1.5 比 1 反應大；單日真實漲跌夾在 realCap", G => {
-  const run = amp => { const g = load(); g.NUM.casino.grants = []; g.NUM.casino.worldDoc.market.amp = amp; const h = mk(g); g.wmTick(h, "2026-11-16", px(g, 1)); g.wmTick(h, "2026-11-17", px(g, 0.97)); return h.mk.b.tech; };
-  assert.ok(run(1.5) < run(1), "1.5 倍跌更多"); const g2 = load(); g2.NUM.casino.grants = []; const h = mk(g2); g2.wmTick(h, "2026-11-16", px(g2, 1)); g2.wmTick(h, "2026-11-17", px(g2, 1e-9)); assert.ok(h.mk.b.tech >= -1);
+  const run = amp => { const g = load(); g.casInSecret("測試用的祕密"); g.NUM.casino.grants = []; g.NUM.casino.worldDoc.market.amp = amp; const h = mk(g); g.wmTick(h, "2026-11-16", px(g, 1)); g.wmTick(h, "2026-11-17", px(g, 0.97)); return h.mk.b.tech; };
+  assert.ok(run(1.5) < run(1), "1.5 倍跌更多"); const g2 = load(); g2.casInSecret("測試用的祕密"); g2.NUM.casino.grants = []; const h = mk(g2); g2.wmTick(h, "2026-11-16", px(g2, 1)); g2.wmTick(h, "2026-11-17", px(g2, 1e-9)); assert.ok(h.mk.b.tech >= -1);
 });
 T("來館倍率和花錢倍率：景氣 −1 ＝ 下限 0.6／0.7，+1 ＝ 上限 1.4／1.3；0 ＝ 1；關掉 ＝ 1", G => {
   const h = mk(G); G.wmFix(h); h.mk.b.tech = -1; assert.strictEqual(G.wmVisit(h, "tech"), 0.65); h.mk.b.tech = 1; assert.strictEqual(G.wmVisit(h, "tech"), 1.35); h.mk.b.tech = 0; assert.strictEqual(G.wmVisit(h, "tech"), 1);
