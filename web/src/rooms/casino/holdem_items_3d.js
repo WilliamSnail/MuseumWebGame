@@ -49,7 +49,7 @@ export async function prepSqueeze(cards) {
 }
 
 export function squeeze(el, { cards, done = () => {}, host = el.closest(".nb-surface"), grab = null }) {
-  const none = { stop() {}, open() {} }, list = [...el.querySelectorAll(".cas-card")]; if (!host || !list.length || list.length !== cards.length || document.hidden || !gpuOk()) { done(); return none; }
+  const none = { stop() {}, open() {}, lost: () => true }, list = [...el.querySelectorAll(".cas-card")]; if (!host || !list.length || list.length !== cards.length || document.hidden || !gpuOk()) { done(); return none; }
   const S = overlayScene(host, 0, 0); if (!S) { done(); return none; }
   const box = host.getBoundingClientRect(), W = box.width, rel = x => { const r = x.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, w: r.width }; }, home = list.map(rel), top = x => x && x.getBoundingClientRect(), clock = top(host.querySelector(".hd-clock")), board = top(host.querySelector(".hd-board")), floor = clock ? clock.top - box.top - 6 : box.height * 0.7, say = top(host.querySelector(".seats-area .hdi-hint")), roof = (board ? Math.max(board.bottom, say && say.top > board.top && say.bottom < floor + box.top ? say.bottom : 0) - box.top : 52) + 6;
   const w = Math.min(170, W * 0.33, Math.max(home[0].w * 1.25, (floor - roof) / RATIO)), H = w * RATIO, gap = w * 0.16, wide = w * cards.length + gap * (cards.length - 1), midY = floor - H / 2, left = clamp(home.reduce((a, r) => a + r.x, 0) / home.length - wide / 2, 12, W - wide - 12), goal = cards.map((_, i) => ({ x: left + w / 2 + i * (w + gap), y: midY })); // 在自己的牌那邊放大，不擋名牌
@@ -76,5 +76,5 @@ export function squeeze(el, { cards, done = () => {}, host = el.closest(".nb-sur
   watch.observe(host, { childList: true, subtree: true });
   S.scene.add(...shade, ...sheets.map(s => s.g)); S.show(); host.append(layer); catches.forEach(f => f()); el.style.visibility = "hidden"; document.addEventListener("visibilitychange", end); place(0);
   const shown = S.st.run(0.28, k => { if (!lost()) place(k); }, easeOut).then(() => { if (lost()) end(); });
-  return { stop: end, open };
+  return { stop: end, open, lost };
 }

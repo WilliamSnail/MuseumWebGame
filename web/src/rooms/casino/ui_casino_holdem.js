@@ -28,7 +28,7 @@ import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
 import { hideSeen, itemFx } from "./holdem_item_fx.js";
-import { dealt, hideMine, openMine, squeezeOff, stillDown, tapOn } from "./holdem_squeeze.js";
+import { dealt, hideMine, lookFirst, openMine, squeezeOff, stillDown, tapOn } from "./holdem_squeeze.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
 const SLOW_MS = 2500;
@@ -194,6 +194,7 @@ function watch(st) {
     if (!alive(st) || !st.view || !st.room) return;
     const v = st.view, left = leftSec(st);
     paintClock(st.room.el, seen(st), left);
+    if (st.sq && st.sq.lost()) st.sq.stop(); // 畫布被別的演出拿走：直接翻開
     if (st.down != null && !stillDown(st.down, v, left)) { openMine(st); draw(); }
     if (v.wait && v.now + (Date.now() - st.viewAt) >= v.wait.until && st.waitTick !== v.wait.until) { st.waitTick = v.wait.until; quiet(st, { act: "tick", pid }); } // 等讓位等太久
     if (v.wait && Date.now() - (st.waitSeen || 0) > 20000) { st.waitSeen = Date.now(); quiet(st, { act: "stillWait", pid }); } // 告訴伺服器我還在等
@@ -252,10 +253,10 @@ const DO = {
   use: k => { if (k === "swap") openMine(H, true); if (k === "us" || k === "west" || k === "swap") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
   picked: x => useItem(H, H.pick.k, x),
   edition: ed => { H.ed = ed; try { localStorage.setItem(ED_KEY, ed); } catch (e) { /* 記不住就算了 */ } casSfx("bet"); draw(); },
-  mode: m => { H.mode = m; H.unsent = null; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },
+  mode: m => { if ((m === "raise" || m === "allin") && lookFirst(H)) return; H.mode = m; H.unsent = null; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },
   raise: n => { H.raise = n; later(); },
   fold: () => { if (H.view.legal && H.view.legal.check) DO.mode("fold"); else DO.send("fold"); }, // 可以免費過牌還蓋牌：多半是按錯，先問壹次
-  send: (a, to) => { play(H, a, to); },
+  send: (a, to) => { if (a !== "check" && a !== "fold" && lookFirst(H)) return; play(H, a, to); },
   rebuy: () => { H.rebuy = true; H.buy = 0; draw(); },
   unwait: () => call(H, { act: "unwait", pid: H.pid }),
   level: i => { H.lv = i; H.buy = 0; casSfx("bet"); draw(); },
