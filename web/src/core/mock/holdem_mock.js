@@ -73,7 +73,7 @@ function askView(mode, me) {
 // 按了道具：記下來，之後每次要畫面都帶著（重新整理就忘了）。&foe=ring,us,swap：同時老K 也用了這幾樣；&norest：後悔眼鏡還沒戴（配 holdem=over）
 const tried = [];
 function useMock(d, me) {
-  const foe = (/[?&]foe=([a-z,]+)/.exec(location.search) || [])[1], add = (uid, nick) => k => tried.push(v => v.hi.pub.push({ k, uid, nick, ...(k === "us" ? { to: uid === me ? d.to : "u-fu", toNick: "阿福" } : {}) }));
+  const foe = (/[?&]foe=([a-z,]+)/.exec(location.search) || [])[1], add = (uid, nick) => k => tried.push(v => v.hi.pub.push({ k, uid, nick, ...(k === "us" ? { to: uid === me ? d.to : "u-fu", toNick: uid === me && d.to === "u-kk" ? "老K" : "阿福" } : {}) }));
   if (["choco", "ring", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item);
   if (d.item === "us") tried.push(v => { v.hi.seen = { kind: "us", to: d.to, idx: 1, card: 23 }; }); if (d.item === "west") tried.push(v => { v.hi.seen = { kind: "west", to: d.to, cards: [0, 23] }; });
   if (d.item === "swap") tried.push(v => { v.seats.find(x => x.me).hole[d.idx] = 40; }); if (d.item === "regret") tried.push(v => { v.hi.rest = [30, 44]; });

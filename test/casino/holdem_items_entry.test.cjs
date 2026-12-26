@@ -30,7 +30,7 @@ register("data:text/javascript," + encodeURIComponent(hooks));
     rtdb: { ref: p => ({ get: async () => ({ val: () => (p in live ? live[p] : null) }), remove: async () => { delete live[p]; }, transaction: async fn => { const v = fn(p in live ? live[p] : null); if (v !== undefined) { live[p] = v; wrote.push(p); } } }) },
   };
   const { NUM } = await import(url("shared/core/config.js"));
-  NUM.casino.holdem.items.on = true; NUM.casino.holdem.items.ink.on = true;
+  NUM.casino.holdem.items.on = true; NUM.casino.holdem.items.ink.on = true; NUM.casino.holdem.items.ink.edit = true;
   const H = await import(url("shared/casino/holdem.js")), W = await import(url("shared/casino/wallet.js")), L = await import(url("shared/core/logic.js")), I = await import(url("shared/casino/holdem_items.js"));
   const { casinoHoldem } = await import(url("functions/casino/holdem.js"));
   const day = L.taipeiDay(Date.now()), house = W.casHouseFix(W.casHouseNew(), day).house, ctx = { wallets: {}, house, day, hlog: [] };
@@ -51,5 +51,12 @@ register("data:text/javascript," + encodeURIComponent(hooks));
   wrote.length = 0;
   const again = await call(me, { act: "item", item: "ink", idx: 0, hand: before.hand }); assert.ok(again.ok); assert.deepStrictEqual(wrote, [], "重送不寫");
   const o = await call(other, { act: "tick" }); assert.strictEqual(o.view.hi.marks.length, 0); assert.ok(!("q" in o.view));
+  // 改記號：一樣安靜，只寫桌子和自己的錢包
+  wrote.length = 0;
+  const now = table(), seen = [].concat(now.board, now.seats[me].hole), card = [...Array(52).keys()].find(c => !seen.includes(c));
+  const e = await call(me, { act: "item", item: "relabel", idx: 1, card, hand: now.hand });
+  assert.ok(e.ok, e.reason); assert.strictEqual(e.view.hi.relabel.card, card);
+  assert.deepStrictEqual(wrote.sort(), ["casinoHoldem/p1", "casinoWallets/" + me, "holdemView/p1/" + me]);
+  const p = await call(other, { act: "tick" }); assert.strictEqual(p.view.hi.relabel, undefined); assert.ok(!("q" in p.view));
   console.log("賭神版道具經過伺服器入口：都過");
 })().catch(e => { console.log("FAIL", e.stack.split("\n").slice(0, 8).join("\n")); process.exitCode = 1; });
