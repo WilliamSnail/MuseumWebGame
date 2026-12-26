@@ -18,7 +18,7 @@
 //   { day, openIdx 第壹個價是第幾分鐘抓到的（null＝還沒）, closed 今天不開了, k 已經算到第幾段（橋已建好）,
 //     prevReal { id: 真實前壹收盤 }, R { id: { px 上壹次抓到的真實價, seg 第幾段抓的 } }, A { id: 現在這壹段開頭的錨點 },
 //     ser { id: [rel × 每分鐘] }, lag { id: 落後分鐘 }, stale { id: true＝這壹段沒抓到真實價 }, log [最近幾次], days { 日期: { openIdx, ser } } }
-import { secretKey } from "../core/logic_base.js";
+import { secretRng } from "../core/logic_base.js";
 import { NUM } from "../core/config.js";
 import { OUT_STOCKS } from "./text.js";
 
@@ -145,18 +145,7 @@ export function twXOf(lagMin) {
   return row ? row.x : NUM.casino.stock.twX[NUM.casino.stock.twX.length - 1].x;
 }
 
-// ---------- 亂數：字串 → 32 位元種子 → 0～1 的亂數 ----------
-function twSeed(s) {
-  let h = 2166136261;
-  s = String(s);
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
-  return h >>> 0;
-}
-function twRng(seed) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
+// ---------- 亂數（一塊塊抽：shared/core/logic_base.js 的 secretRng） ----------
 const twNorm = r => { const u = Math.max(1e-12, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const twRound = x => Math.round(x * 100000) / 100000;
 const twClamp = (x, C) => { const b = C.band / 100; return Math.max(1 - b, Math.min(1 + b, x)); };
@@ -216,7 +205,7 @@ function twPad(arr, upto, a) { while (arr.length <= upto) arr.push(a); }
 // 建第 j 段的橋，回傳下壹個錨點。ser 已經補到起點。
 function twBuild(doc, id, j, secret, ret, x, hasReal, C, LEN) {
   const sd15 = (C.sd15[id] || 0.5) / 100;
-  const r = twRng(twSeed(secretKey(`${secret}|${doc.day}|${id}|${j}`, doc.day)));
+  const r = secretRng(`${secret}|${doc.day}|${id}|${j}`);
   const amp = hasReal ? sd15 * Math.sqrt(1 - x * x) : sd15;
   const a = doc.A[id];
   const b = twRound(twClamp(a * (1 + (hasReal ? x * ret : 0) + amp * twNorm(r)), C));
