@@ -273,6 +273,8 @@ T("轉台：轉進白布的牠那壹招沒了；招記的是方向，不跟著�
 T("轉台的預告：只算不改；轉完會多挨打的自己人列出來", () => {
   const s = mkD({ f: [2, 3], you: [3, 4] }), f = G.bdGet(s, "f"); f.intent = { k: "line", cells: [[1, 0]], n: 1, san: 0 }; const was = JSON.stringify(s), L = G.bdTurnLook(s);
   assert.strictEqual(JSON.stringify(s), was); assert.ok(L.moves.some(m => m.id === "f" && m.to.join() === "3,3")); assert.deepStrictEqual(JS(L.red).map(d => [d.x, d.y].join()), ["4,3"]);
+  L.hit.forEach(id => { const m = L.moves.find(o => o.id === id), u = G.bdGet(s, id), [x, y] = m ? m.to : [u.x, u.y]; assert.ok(L.red.some(d => d.x === x && d.y === y && d.by !== id)); }); L.hurt.forEach(id => assert.ok(L.hit.includes(id))); L.safe.forEach(id => assert.ok(!L.hit.includes(id)));
+  const o = mkD({ f: [2, 3], you: [4, 3] }); G.bdGet(o, "f").intent = { k: "line", cells: [[1, 0]], n: 1, san: 0 }; assert.deepStrictEqual(JS(G.bdTurnLook(o).hit), ["you"]); // 站在台子旁邊、轉完會被打到的也要有
 });
 
 T("轉台：被轉到的牠轉暈了，這回合推牠多 1；少壹隻挨打也算好處", () => {
