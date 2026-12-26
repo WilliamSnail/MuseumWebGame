@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casRaceBehind, casRaceIdle, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomStep, casRaceRoomView, casRaceTickQueue, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
+import { casRaceBehind, casRaceIdle, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomStep, casRaceRoomView, casRaceLockTake, casRaceNeed, casRaceTurn, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
 import { casRaceAt } from "../shared/casino/race.js";
 import { casCfMark, casCfStart } from "../shared/casino/cashflow.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
@@ -42,8 +42,8 @@ async function raceTxn(me, d) {
       const rs = await tx.get(raceRef()), state = rs.exists ? parse(rs) : casRaceRoomNew();
       const t0 = now(), day = taipeiDay(t0); // 讀到狀態以後才拿時間：排隊等過、重試都要重看
       if (!me && (state.settled || state.race === casRaceAt(t0).race)) return null;
-      const ids = [...new Set([...casRaceUids(state), ...casRaceWatching(state, t0), ...(me ? [me.uid] : [])])];
-      const [hs, ss, ...ws] = await Promise.all([tx.get(houseRef()), me && (d.act === "look" || d.act === "throw") ? tx.get(saveRef(me.uid)) : null, ...ids.map(id => tx.get(walletRef(id)))]);
+      const ids = casRaceNeed(state, me && me.uid, me && d.act, t0); // 只鎖用得到的錢包；大家的畫面交易完另外讀
+      const [hs, ss, ...ws] = await Promise.all([tx.get(houseRef()), me && d.act === "throw" ? tx.get(saveRef(me.uid)) : null, ...ids.map(id => tx.get(walletRef(id)))]);
       const wallets = {};
       ids.forEach((id, i) => { wallets[id] = casWalletFix(parse(ws[i]), day); casCfStart(wallets[id], day, t0); });
       const { house } = casHouseFix(parse(hs), day);
@@ -64,14 +64,29 @@ async function raceTxn(me, d) {
       let rev = null;
       if (ctx.saveDirty && ss && ss.exists) { rev = ss.data().rev + 1; tx.set(saveRef(me.uid), { data: JSON.stringify(S), rev, updatedAt: FieldValue.serverTimestamp() }); }
       const view = casRaceRoomView(state, house, day, t0);
-      const mine = Object.fromEntries(ids.map(id => [id, casRaceRoomMine(state, house, day, id, wallets[id], me && id === me.uid ? P : null, t0)]));
-      return { r, view, mine, rev, behind: casRaceBehind(state, t0), chips: me ? wallets[me.uid].chips : undefined };
-    });
+      return { r, view, state, house, wallets, day, t0, P, rev, behind: casRaceBehind(state, t0) };
+    }).then(out => (out ? mineFor(out, me, d) : out));
   } finally { setRng(null); }
 }
-// 大家同壹刻催下壹段時不要都進交易搶同壹份（會等鎖等到逾時）：
-//   沒有要做的事（casRaceIdle）就只讀、不進交易、不寫；同壹台伺服器上同時來的催排隊（casRaceTickQueue）。
-const raceTick = casRaceTickQueue();
+// 每個人自己那一份：交易完才讀其他人的錢包（不鎖、不寫）
+async function mineFor({ state, house, wallets, day, t0, P, ...out }, me, d) {
+  const ids = [...new Set([...casRaceUids(state), ...casRaceWatching(state, t0), ...(me ? [me.uid] : [])])], rest = ids.filter(id => !wallets[id]);
+  const [ws, ss] = await Promise.all([Promise.all(rest.map(id => walletRef(id).get())), me && d.act === "look" ? saveRef(me.uid).get() : null]);
+  rest.forEach((id, i) => { wallets[id] = casWalletFix(parse(ws[i]), day); casCfStart(wallets[id], day, t0); });
+  const S = ss && ss.exists ? parse(ss) : null, own = P || (S && S.profiles && S.profiles.challenge) || null;
+  const mine = Object.fromEntries(ids.map(id => [id, casRaceRoomMine(state, house, day, id, wallets[id], me && id === me.uid ? own : null, t0)]));
+  return Object.assign(out, { mine, chips: me ? wallets[me.uid].chips : undefined });
+}
+// 一次只讓一個改場子（casRaceTurn）：好幾個人同時叫都進交易會互相等鎖。沒有要做的催（casRaceIdle）只讀、不進交易、不寫。
+const LOCK = "raceView/lock", nap = () => new Promise(res => setTimeout(res, 100 + Math.random() * 150));
+function raceTurn(me, d, run) {
+  const id = `${now()}-${Math.random().toString(36).slice(2, 10)}`, lock = () => rtdb().ref(LOCK);
+  return casRaceTurn({
+    idle: () => raceRead(me), run, now, sleep: nap,
+    take: async () => { const x = await lock().transaction(cur => casRaceLockTake(cur, id, now())); return x.committed && !!x.snapshot.val() && x.snapshot.val().id === id; },
+    free: () => lock().transaction(cur => (!cur || cur.id === id ? null : undefined)),
+  }, !me || d.act !== "tick");
+}
 async function raceRead(me) {
   const rs = await raceRef().get();
   if (!rs.exists) return null;
@@ -100,7 +115,7 @@ async function publish(out) {
 }
 // 沒有人在看、上一場還沒結算的：結掉（日報對帳以前叫）
 export async function raceSettleStale() {
-  const out = await raceTxn(null, {});
+  const out = await raceTurn(null, {}, () => raceTxn(null, {}));
   if (out && !out.behind) await publish(out);
 }
 
@@ -111,7 +126,8 @@ export const casinoRace = onCall(async req => {
   if (!ACTS.includes(d.act)) throw new HttpsError("invalid-argument", "不認得的動作");
   const nonce = typeof d.nonce === "string" && d.nonce;
   const txn = () => casRaceTwice(() => raceTxn(me, d), nonce, e => e instanceof HttpsError);
-  const out = await (d.act === "tick" ? raceTick(() => raceRead(me), txn) : txn());
+  const out = await raceTurn(me, d, txn);
+  if (!out) return { ok: true }; // 催的人太多、輪不到：不重試，做完的那一個會推給大家
   // 事情已經做完了：推畫面、寄通知失敗只記下來，照樣回結果（下一個人 tick 會補推）
   const quiet = e => console.error("佩佩賽跑推畫面或通知出錯", e);
   if (!out.behind) await publish(out).catch(quiet);

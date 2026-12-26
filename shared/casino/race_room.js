@@ -27,6 +27,11 @@ export const casRaceRoomNew = () => ({ v: 1, rev: 0, race: null, cond: null, nex
 export const casRaceWatching = (state, now) => Object.keys(state.who).filter(uid => now - state.who[uid].seen < RACE_AWAY_MS);
 // 結算要碰到錢包的人（交易裡先讀好）
 export const casRaceUids = state => [...new Set([...state.bets.filter(b => !b.npc).map(b => b.uid), ...Object.keys(state.votes).filter(uid => !state.votes[uid].npc)])];
+// 這一次交易要鎖哪幾個錢包：要結算時（到了結算步、或上一場沒結就換場）的押的和加油的人；押的那個人自己。其他時候不碰錢包
+export function casRaceNeed(state, uid, act, now) {
+  const at = casRaceAt(now), settle = !state.settled && state.race !== null && (at.race > state.race || (at.race === state.race && at.step === "pay"));
+  return [...new Set([...(settle ? casRaceUids(state) : []), ...(uid && act === "bet" ? [uid] : [])])];
+}
 // 還沒結算的館友注（對帳算「桌上的錢」）
 export const casRaceInplay = state => (!state || state.settled ? 0 : state.bets.reduce((a, b) => a + (b.npc ? 0 : b.amt), 0));
 // 跨早上五點的那一場，賠多少算在開場那天
@@ -260,25 +265,28 @@ export function casRaceRoomStep(state, ctx, uid, nick, d, now) {
   return r;
 }
 
-// 同壹台伺服器上同時來的 tick 排隊：read() 回東西（沒事要做）就用它；有人正在交易就等他做完再看壹次，沒事了就不用自己做。
-// 等超過 waitMs 就自己做（別人卡住不能拖著大家）。read 壞掉當成沒讀到。回傳的函式：(read, run) => 結果
-export function casRaceTickQueue(waitMs = 5000) {
-  let busy = null, ran = 0;
-  return async (read, run) => {
-    for (let i = 0; i < 50; i++) {
-      const seen = ran, got = await read().catch(() => null);
-      if (got) return got;
-      if (busy) {
-        let timer;
-        const late = await Promise.race([busy.then(() => false, () => false), new Promise(res => { timer = setTimeout(res, waitMs, true); })]);
-        clearTimeout(timer);
-        if (late) break;
-      } else if (seen === ran) break; // 讀的時候沒有別人做完：輪到自己
+// ---------- 一次只讓一個改場子 ----------
+// 好幾個人、好幾台伺服器同時叫：誰拿到號碼牌（raceView/lock）誰進交易，別的等。伺服器和測試共用這兩支。
+export const RACE_LOCK_MS = 6000; // 號碼牌最久拿多久（拿了的人當掉，別人接手）
+// RTDB 交易用：cur＝現在掛著的牌。別人的還沒過期回 undefined（不改）
+export const casRaceLockTake = (cur, id, now) => (cur && cur.id !== id && now - cur.t < RACE_LOCK_MS ? undefined : { id, t: now });
+// d：idle() 沒事要做就回東西；take() 拿到牌回 true；free() 還牌；run() 進交易；sleep()、now()。
+// must（押、丟、加油、開畫面這些）：等到底，等太久也照做。不是 must（催）：沒事就走；等太久回 null，不做、不重試（別人做完會推給大家）。
+export async function casRaceTurn(d, must, waitMs = 5000) {
+  const end = d.now() + waitMs;
+  for (;;) {
+    if (!must) { const got = await d.idle().catch(() => null); if (got) return got; }
+    const mine = await d.take().catch(() => null);
+    if (mine === null) return d.run(); // 牌子壞了：照舊直接做
+    if (mine) {
+      try {
+        const got = must ? null : await d.idle().catch(() => null); // 拿到牌以前別人可能剛做完
+        return got || (await d.run());
+      } finally { await d.free().catch(() => {}); }
     }
-    const p = run();
-    busy = p;
-    try { return await p; } finally { ran++; if (busy === p) busy = null; }
-  };
+    if (d.now() >= end) return must ? d.run() : null;
+    await d.sleep();
+  }
 }
 // 同一個 nonce 重送只算一次，所以帶 nonce 的動作丟了例外可以再做一次：做過了就拿到上次的結果。fatal(e)＝本來就該丟給畫面的
 export async function casRaceTwice(fn, nonce, fatal) {

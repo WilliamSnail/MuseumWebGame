@@ -328,26 +328,51 @@ T("看馬、押兩步：剛有人補過就不用進交易；過了幾秒、或�
   w.go("a", { act: "tick" }, at(0, 20.1));
   assert.deepStrictEqual([idle(21), idle(23.5), idle(40.1)], [true, false, false]);
 });
-T("十個人同時催：交易壹次只有壹個；第壹個做完就沒事的其餘不用做；第壹個失敗、很慢都不拖垮別人", async () => {
+// 8 個人同時催：每個人可能在不同的伺服器上，只共用一張號碼牌。交易同時兩個就當作「撞到」
+async function herd({ n = 8, idleAfter = true, failFirst = false, slow = 0, waitMs = 5000, must = false, brokenLock = false }) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  async function herd({ idleAfter = true, failFirst = false, slow = 0, waitMs = 5000 }) {
-    const tick = G.casRaceTickQueue(waitMs);
-    let active = 0, max = 0, txns = 0, done = false;
-    const read = async () => (idleAfter && done ? "idle" : null);
-    const run = async () => {
-      const k = ++txns; active++; max = Math.max(max, active);
-      await sleep(k === 1 && slow ? slow : 5); active--;
-      if (failFirst && k === 1) throw new Error("x");
-      done = true; return "own";
+  let card = null, active = 0, max = 0, txns = 0, done = false;
+  const one = i => G.casRaceTurn({
+    now: () => Date.now(), sleep: () => sleep(3),
+    idle: async () => (idleAfter && done ? "idle" : null),
+    take: async () => { await sleep(1); if (brokenLock) throw new Error("x"); const next = G.casRaceLockTake(card, i, Date.now()); if (!next) return false; card = next; return true; },
+    free: async () => { if (card && card.id === i) card = null; },
+    run: async () => { const k = ++txns; active++; max = Math.max(max, active); await sleep(k === 1 && slow ? slow : 5); active--; if (failFirst && k === 1) throw new Error("x"); done = true; return "own"; },
+  }, must, waitMs).catch(() => "err");
+  const out = await Promise.all(Array.from({ length: n }, (_, i) => one("u" + i)));
+  return { out, txns, max, card };
+}
+T("8 個人同時催：一次只有一個進交易，做完沒事的其餘不用做；第一個失敗、很慢都不拖垮別人", async () => {
+  let r = await herd({}); assert.deepStrictEqual([r.txns, r.max, r.card], [1, 1, null]); assert.strictEqual(r.out.filter(x => x === "idle").length, 7);
+  r = await herd({ must: true }); assert.deepStrictEqual([r.txns, r.max], [8, 1], "押、丟每個人都要做到，一個一個來");
+  r = await herd({ failFirst: true }); assert.deepStrictEqual([r.txns, r.max], [2, 1]); assert.strictEqual(r.out.filter(x => x === "err").length, 1); assert.strictEqual(r.card, null, "失敗也要還牌");
+  r = await herd({ slow: 80, waitMs: 20 }); assert.deepStrictEqual([r.txns, r.max], [1, 1], "催的等太久就算了，不搶"); assert.strictEqual(r.out.filter(x => x === null).length, 7);
+  r = await herd({ slow: 80, waitMs: 20, must: true }); assert.strictEqual(r.txns, 8, "押、丟等太久也要做");
+  r = await herd({ brokenLock: true }); assert.ok(r.out.every(x => x !== "err"), "牌子壞了照舊做");
+});
+T("號碼牌：別人的沒過期拿不到，過期接手", () => {
+  assert.deepStrictEqual(plain(G.casRaceLockTake(null, "a", 100)), { id: "a", t: 100 });
+  assert.strictEqual(G.casRaceLockTake({ id: "b", t: 100 }, "a", 100 + G.RACE_LOCK_MS - 1), undefined);
+  assert.strictEqual(G.casRaceLockTake({ id: "b", t: 100 }, "a", 100 + G.RACE_LOCK_MS).id, "a");
+});
+T("只讀用得到的錢包跑一整天，錢跟全部都讀一樣", () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const run = lean => {
+      const w = make({ seed }), step = w.go;
+      for (let k = 0; k < 6; k++) {
+        const s = k * 80;
+        const acts = [["a", 1, { act: "look" }], ["b", 2, { act: "look" }], ["a", 3, { act: "cheer", p: 1 }], ["a", 21, { act: "tick" }], ["b", 25, { act: "bet", k: "two", p: seed % 5, amt: 3000 }], ["a", 30, { act: "bet", k: "first", p: k % 5, amt: 2000 }], ["b", 45, { act: "tick" }], ["b", k % 2 ? 70 : 100, { act: "tick" }]];
+        for (const [u, sec, d] of acts) {
+          const t = at(0, s + sec), need = G.casRaceNeed(w.state, u, d.act, t), all = w.ctx.wallets;
+          if (lean) w.ctx.wallets = Object.fromEntries(need.map(id => [id, all[id]]));
+          step(u, d.act === "bet" ? { ...d, race: w.state.race } : d, t);
+          w.ctx.wallets = all;
+        }
+      }
+      return JSON.stringify([w.ctx.wallets.a.chips, w.ctx.wallets.b.chips, w.ctx.house.bankroll]);
     };
-    const out = await Promise.all(Array.from({ length: 10 }, () => tick(read, run).catch(() => "err")));
-    return { out, txns, max };
+    assert.strictEqual(run(true), run(false), "seed " + seed);
   }
-  let r = await herd({}); assert.deepStrictEqual([r.txns, r.max], [1, 1]); assert.strictEqual(r.out.filter(x => x === "idle").length, 9);
-  r = await herd({ idleAfter: false }); assert.deepStrictEqual([r.txns, r.max], [10, 1], "一直有事要做也要一個一個來");
-  r = await herd({ failFirst: true }); assert.deepStrictEqual([r.txns, r.max], [2, 1]); assert.strictEqual(r.out.filter(x => x === "err").length, 1);
-  r = await herd({ slow: 80, waitMs: 20 }); assert.ok(r.out.every(x => x !== "err") && r.txns >= 2, "卡住的不拖著大家 " + r.txns);
-  const t = G.casRaceTickQueue(); assert.strictEqual(await t(async () => { throw new Error("讀不到"); }, async () => "own"), "own");
 });
 T("跑的時候丟：沒押的人能丟，落在下一段開頭；押的人那一注賠率跟著改，期望不變；重送只算一次、只扣一次", () => {
   let checked = 0;
