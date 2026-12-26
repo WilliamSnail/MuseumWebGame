@@ -3,6 +3,7 @@
 //  伺服器壹口氣給結果（v.phase 是 over、v.res）；畫面照這裡壹步壹步來：籌碼收進底池 → 掀底牌 → 剩下的公共牌 → 才公布輸贏、牌型、新的籌碼，在桌上比牌（holdem_compare.js）。
 //    showSteps(翻開幾張)   接下來要翻到第幾張：全下在翻牌圈是 [4, 5]
 //    showView(v, show)     演到壹半的樣子：給畫桌子的程式用，形狀跟伺服器給的壹樣。show：{ board 翻開幾張, up 底牌掀了沒, mine 我的底牌 }
+//    thinkView(v, 演到第幾個動作)  旅客一位一位動作（翊文 12-27）
 //    isSplit(結果, 誰)     這手他是平分，不是輸贏
 //    sayTimes([每句是這次的第幾個動作], 現在, 前壹句什麼時候, [每句是誰說的], { 誰: 他前壹句什麼時候 }, [每句是不是在回前壹句])  旅客的話各在什麼時候冒：跟著那個動作，兩句之間至少隔 SAY_MS.gap（回話隔 SAY_MS.reply，看得出是在回那句），同壹個人的至少隔 SAY_MS.same（太近的話，後壹句會把前壹句蓋掉，來不及讀）
 //  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
@@ -19,11 +20,32 @@ export const sayAfter = (last, up) => Math.max(last, up + SAY_MS.cards - SAY_MS.
 export const BUBBLE_MS = 6000, SHOWN_SAY_MS = 3000;
 export const bubbleEnd = (b, upAt, side) => (side && upAt ? Math.min(b.until, Math.max(b.at, upAt) + SHOWN_SAY_MS) : b.until);
 export const showSteps = n => [3, 4, 5].filter(k => k > n);
+// 這壹下有誰剛全下（賭神版放信封用）。下盲注就沒籌碼的不算：那是新的壹手
+export const newAllIn = (was, v) => (was && was.pid === v.pid && was.hand === v.hand ? v.seats.filter(s => s.st === "allin" && was.seats.some(o => o.uid === s.uid && o.st === "in")).map(s => s.uid) : []);
 export const isShowdown = (was, v) => !!(was && was.phase === "play" && v.phase === "over" && was.hand === v.hand && v.res && v.res.how === "showdown");
 // 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸
 export const isSplit = (r, uid) => (r.pots || []).length > 0 && r.pots.every(p => p.winners.length > 1 && p.winners.includes(uid));
 // 這個人從底池拿回多少（抽水照每個池子的大小分；除不盡的零頭不管，只差壹兩個籌碼）
 const gainOf = (r, uid) => (r.pots || []).reduce((a, p) => a + (p.winners.includes(uid) ? Math.floor((p.amount - Math.floor((r.rake || 0) * p.amount / r.pot)) / p.winners.length) : 0), 0);
+// 旅客做決定前停一下（翊文 12-27）：伺服器壹口氣做完，紀錄上寫了每壹下停多久（think）、第幾個動作（k）、做之前（pre）和做完（after）的 [籌碼, 這條街放的, 這手放的, 狀態]。
+// thinkView(v, 演到第幾個動作)：下壹位還在想的樣子。公共牌、注、籌碼都退回那個時候；沒有要等的就回原樣
+export const thinkPending = (v, shown) => (v.log || []).filter(x => x.think > 0 && x.k > shown);
+export function thinkView(v, shown) {
+  const log = v.log || [], first = log.findIndex(x => x.think > 0 && x.k > shown);
+  if (first < 0) return v;
+  const next = log[first], street = next.street, over = v.phase === "over";
+  const seats = v.seats.map(s => {
+    const q = log.slice(0, first).reverse().find(x => x.uid === s.uid && x.street === street && x.after), p = log.slice(first).find(x => x.uid === s.uid && x.pre);
+    let stack, bet, put, st, last = null;
+    if (q) { [stack, bet, put, st] = q.after; last = { a: q.a, amt: q.amt }; }
+    else if (p) { [stack, bet, put, st] = p.pre; if (p.street !== street) bet = 0; }
+    else { stack = over && v.res && v.res.pots ? Math.max(0, s.stack - gainOf(v.res, s.uid)) : s.stack; bet = !over && v.street === street ? s.bet : 0; put = s.put; st = s.st; }
+    return Object.assign({}, s, { stack, bet, put, st, last, hole: s.me ? s.hole : st === "fold" || st === "idle" ? [] : [-1, -1] });
+  });
+  const hi = v.hi && Object.assign({}, v.hi, { pub: (v.hi.pub || []).filter(x => !(x.at > shown)), west: false });
+  return Object.assign({}, v, { phase: "play", thinking: true, board: v.board.slice(0, [0, 3, 4, 5][street]), street, res: null, legal: null, deadline: null, toAct: next.uid,
+    pot: seats.reduce((a, s) => a + (s.put || 0), 0), curBet: Math.max(0, ...seats.map(s => s.bet || 0)), seats, log: log.slice(0, first) }, hi ? { hi } : null);
+}
 export function showView(v, show) {
   const r = v.res, cards = r.cards || {};
   return Object.assign({}, v, {

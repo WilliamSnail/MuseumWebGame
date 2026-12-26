@@ -54,3 +54,27 @@ test("座位自己加的 class 不能跟按鍵的 class 重複（holdem.css 用 
   assert.ok(seats.includes("hd-shown") && keys.includes("hd-up"), "抓法壞了：這兩個壹定要抓得到");
   assert.deepEqual(seats.filter(c => keys.includes(c)), []);
 });
+test("旅客一位一位：還在想的時候，公共牌、籌碼、結果都停在那一下之前；演完回原樣", async () => {
+  const { thinkPending, thinkView } = await mod;
+  const v = { phase: "over", hand: 1, street: 3, board: [1, 2, 3, 4, 5], acts: 3, talk: [], res: { how: "fold", pots: [{ amount: 400, winners: ["b"] }], pot: 400, rake: 0 },
+    hi: { pub: [{ k: "ring", uid: "c", at: 2 }], west: true },
+    seats: [seat("a", 900, { put: 100, st: "allin" }), seat("b", 1300, { put: 200, st: "in" }), seat("c", 800, { put: 100, st: "fold" })],
+    log: [{ uid: "a", a: "call", amt: 100, street: 0, after: [900, 100, 100, "in"] },
+      { uid: "b", a: "check", amt: 0, street: 0, after: [900, 100, 100, "in"], k: 2, pre: [900, 100, 100, "in"], think: 1000 },
+      { uid: "c", a: "fold", amt: 0, street: 1, after: [800, 0, 100, "fold"], k: 3, pre: [800, 0, 100, "in"], think: 1200 }] };
+  assert.equal(thinkPending(v, 0).length, 2); assert.equal(thinkPending(v, 2).length, 1);
+  const x = thinkView(v, 0);
+  assert.deepEqual([x.toAct, x.phase, x.board, x.res, x.deadline, x.thinking], ["b", "play", [], null, null, true]);
+  assert.deepEqual(x.seats.map(s => s.st), ["in", "in", "in"]); assert.equal(x.seats[0].bet, 100); assert.equal(x.hi.pub.length, 0); assert.equal(x.hi.west, false);
+  const y = thinkView(v, 2); assert.deepEqual([y.toAct, y.board, y.seats[2].st, y.hi.pub.length], ["c", [1, 2, 3], "in", 1]);
+  assert.equal(thinkView(v, 3), v); assert.equal(v.seats[2].st, "fold", "伺服器給的那份不能被改到");
+});
+test("打牌拿到的動畫要等旅客一位一位演完：兩個「還在演」的判斷都看 think", () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../web/src/rooms/casino/holdem_got.js"), "utf8");
+  assert.equal(src.split("st.show || st.think ||").length - 1, 2);
+});
+test("賭神版的信封：剛全下的才算；新的一手、本來就全下、蓋牌的不算", async () => {
+  const { newAllIn } = await mod, at = (hand, ...st) => ({ pid: "p", hand, seats: st.map((s, i) => ({ uid: "u" + i, st: s })) });
+  assert.deepEqual(newAllIn(at(1, "in", "in", "allin"), at(1, "allin", "in", "allin")), ["u0"]);
+  assert.deepEqual(newAllIn(at(1, "in", "in"), at(2, "allin", "in")), [], "下盲注就沒了"); assert.deepEqual(newAllIn(null, at(1, "allin")), [], "剛坐下不重演"); assert.deepEqual(newAllIn(at(1, "in"), at(1, "fold")), []);
+});

@@ -21,8 +21,8 @@ export function gotItem(st, v, { note, draw, alive }) {
   let quiet = at;
   const look = () => {
     if (!alive()) return;
-    if (st.show || st.early != null || st.giftEl) quiet = Date.now() - GOT_CALM + 400; // 攤牌還在演、比牌還沒換完：完了再停壹下
-    const go = document.hidden ? "text" : gotNow({ over: over(), show: !!(st.show || st.early != null || st.giftEl), calm: Date.now() - quiet, left: left() });
+    if (st.show || st.think || st.early != null || st.giftEl) quiet = Date.now() - GOT_CALM + 400; // 攤牌還在演、比牌還沒換完：完了再停壹下
+    const go = document.hidden ? "text" : gotNow({ over: over(), show: !!(st.show || st.think || st.early != null || st.giftEl), calm: Date.now() - quiet, left: left() });
     if (go === "wait") setTimeout(look, 200); else if (go === "text") text(); else play().catch(text);
   };
   async function play() {
