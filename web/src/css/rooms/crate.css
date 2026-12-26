@@ -57,7 +57,7 @@ button.crate-way { margin: 0; padding: 0; border: 0; background: none; font-fami
 .crate-label.dim:not(.next, .warn) { opacity: .35; }
 .crate-rl-spin { margin: 6px 0 2px; font-size: var(--type-small); line-height: 1.5; }
 .crate-stage.spinning, .crate-stage.spinning * { cursor: grabbing !important; }
-.crate-tip.rows { max-width: min(420px, 90%); text-align: left; gap: 3px; } .crate-tiprows { display: grid; gap: 3px; } .crate-tiprows p { margin: 0; display: grid; grid-template-columns: 20px 4em minmax(0, 1fr); align-items: center; column-gap: 6px; font-size: var(--type-small); line-height: 1.35; color: var(--paper); } .crate-tiprows .crate-ico { width: 20px; height: 20px; } .crate-tiprows b { font-size: inherit; color: #d9c79a; white-space: nowrap; } .crate-tiprows em { font-style: normal; font-weight: 700; color: #ffcf5c; }
+.crate-tip.rows { max-width: min(420px, 90%); text-align: left; gap: 4px; } .crate-tiprows { display: grid; gap: 4px; } .crate-tiprows p { margin: 0; display: grid; grid-template-columns: 20px 4em minmax(0, 1fr); align-items: center; column-gap: 6px; font-size: var(--type-small); line-height: 1.35; color: var(--paper); } .crate-tiprows .crate-ico { width: 20px; height: 20px; } .crate-tiprows b { font-size: inherit; color: var(--paper-soft, #d8c59a); white-space: nowrap; } .crate-tiprows em { font-style: normal; font-weight: 700; color: #ffcf5c; }
 .crate-tip .crate-tipf { justify-self: center; width: 44px; height: 44px; }
 .crate-tip b { font-size: var(--type-body); line-height: 1.35; color: #ffe3a0; } .crate-tip span { font-size: var(--type-small); line-height: 1.4; color: var(--paper); }
 /* 別人留下來的（crate_marks.js）：場景裡是樓梯口的壹塊木牌；結果卡最下面是遇到的人、招領單、牌子 */

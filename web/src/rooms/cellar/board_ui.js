@@ -176,9 +176,13 @@ export async function openCrateBoard(host, o) {
   const about = q => { const W = X.what; if (q.lever && isShelf()) return machOn() ? bdMachTip("shelf", undefined, early()) : [W.shelf[0], W.calmShelf]; if (q.lever) return s.machine.used ? [W.lever[0], W.pulled] : machOn() ? bdMachTip("lever", bdMachHit(s), early()) : [W.lever[0], W.calm]; if (q.fall) return bdMachTip("fall"); if (q.shade) return bdMachTip(s.machine.armed ? "armed" : "machine", bdMachHit(s)); if (q.mate) return [nameOf(q.mate), q.mate.lent ? fill(X.lend.owner, { nick: pal ? pal.nick : "" }) : q.mate.owner === ME ? W.mine : ""]; if (q.foe) return [q.foe.name || "牠", q.foe.quiet ? X.ui.quiet : q.foe.minion ? X.ui.minionGo : X.ui.foeGo]; if (q.lamp) return [W.lampName[q.lamp], fill(W.lamp, { n: NUM.cellarBoard.lampLight })]; if (q.decor) return W.decor[q.decor] ? [W.decor[q.decor], q.at && bdFrameOn(s, q.decor, ...q.at) ? W.frame : W.only] : null; const t = q.thing, use = t.take && s.ways.some(w => w.kind === "find" && !w.shut && w.need === t.id) && !s.settled; return [t.name, q.by ? (use ? useSay(t, q.by) : fill(W.hold, { t: nameOf(bdGet(s, q.by)) })) : use ? useSay(t) : s.goalAt === t.id && s.mode === "turn" ? "" : s.mode === "walk" ? W.go : W.see]; };
   // 說明卡放在滑鼠旁邊，不蓋住正在看的那樣東西；牠在哪一邊就放另一邊
   function beside(r, w, hh) {
-    const x = mouse[0] - r.left, gap = 48, foe = bdFoes(s).filter(f => !f.quiet).map(f => view.at(f.x, f.y)[0]).sort((a, b) => Math.abs(a - mouse[0]) - Math.abs(b - mouse[0]))[0];
-    const fitR = x + gap + 2 * w <= r.width, fitL = x - gap - 2 * w >= 0, right = fitR && (!fitL || !(foe > mouse[0]));
-    $.tip.style.left = Math.max(w, Math.min(r.width - w, x + (right ? 1 : -1) * (gap + w))) + "px"; $.tip.style.top = Math.max(4, Math.min(r.height - hh - 4, mouse[1] - r.top - hh / 2)) + "px";
+    const x = mouse[0] - r.left, y = mouse[1] - r.top, gap = 48, wide = 2 * w - 8, foes = bdFoes(s).filter(f => !f.quiet).map(f => view.at(f.x, f.y)).map(([fx, fy]) => [fx - r.left, fy - r.top]);
+    const clampX = v => Math.max(4, Math.min(r.width - wide - 4, v)), clampY = v => Math.max(4, Math.min(r.height - hh - 4, v)), mid = clampY(y - hh / 2);
+    // 右、左、上、下挑第一個：不蓋到指著的地方，也不蓋到牠（牠的圖往上長，上面多讓一點）
+    const spots = [[x + gap, mid], [x - gap - wide, mid], [clampX(x - wide / 2), y - gap - 24 - hh], [clampX(x - wide / 2), y + gap]].map(([l, t]) => [clampX(l), clampY(t)]);
+    const over = ([l, t], [px, py], side, up, down) => px + side > l && px - side < l + wide && py + down > t && py - up < t + hh, bad = p => (over(p, [x, y], 30, 50, 30) ? 8 : 0) + foes.filter(q => over(p, q, 36, 80, 16)).length;
+    const best = spots.reduce((m, p) => (bad(p) < bad(m) ? p : m));
+    $.tip.style.left = best[0] + wide / 2 + "px"; $.tip.style.top = best[1] + "px";
   }
   function hover() {
     const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) || mateAt(...mouse) || shadeAt(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(...(bdGuestOf(q.mate) ? [npcBust(bdGuestOf(q.mate), a[0], "crate-ring crate-tipf")] : []), h("b", null, a[0]), !a[1] ? null : bdCardRows(a[1]) ? rows(bdCardRows(a[1])) : h("span", null, a[1])); const side = !!(a[1] && bdCardRows(a[1])); $.tip.classList.toggle("rows", side);
