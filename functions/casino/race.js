@@ -34,31 +34,37 @@ const ACTS = ["look", "tick", "leave", "cheer", "throw", "bet", "npcWho", "npcIn
 
 // 一個交易。me＝動作的人（沒有＝只結舊的）；d＝畫面送的
 async function raceTxn(me, d) {
-  const t0 = now(), day = taipeiDay(t0), secret = await twSecret(); // 祕密種子：旅客答不答應、自己來誰都用它
+  const secret = await twSecret(); // 祕密種子：旅客答不答應、自己來誰都用它
   setRng(cryptoRng);
   try {
     return await db().runTransaction(async tx => {
+      const t0 = now(), day = taipeiDay(t0); // 在交易裡面拿時間：重試也要重看
       const rs = await tx.get(raceRef()), state = rs.exists ? parse(rs) : casRaceRoomNew();
       if (!me && (state.settled || state.race === casRaceAt(t0).race)) return null;
       const ids = [...new Set([...casRaceUids(state), ...casRaceWatching(state, t0), ...(me ? [me.uid] : [])])];
-      const [hs, ss, ...ws] = await Promise.all([tx.get(houseRef()), me && d.act !== "leave" ? tx.get(saveRef(me.uid)) : null, ...ids.map(id => tx.get(walletRef(id)))]);
+      const [hs, ss, ...ws] = await Promise.all([tx.get(houseRef()), me && (d.act === "look" || d.act === "throw") ? tx.get(saveRef(me.uid)) : null, ...ids.map(id => tx.get(walletRef(id)))]);
       const wallets = {};
       ids.forEach((id, i) => { wallets[id] = casWalletFix(parse(ws[i]), day); casCfStart(wallets[id], day, t0); });
       const { house } = casHouseFix(parse(hs), day);
       const S = ss && ss.exists ? parse(ss) : null, P = S && S.profiles && S.profiles.challenge ? S.profiles.challenge : null;
       const ctx = { wallets, house, day, secret, npcList: NPC_LIST, counters: npcCounters(house.npcc), rnd: cryptoRng, save: P, saveDirty: false };
+      // 沒有變化就不寫：大家同一秒一起 tick，不能每個人都寫一次
+      const before = { state: JSON.stringify(state), house: JSON.stringify(house), wallets: Object.fromEntries(ids.map(id => [id, JSON.stringify(wallets[id])])) };
       let r = { ok: true };
       if (me) r = casRaceRoomStep(state, ctx, me.uid, me.nick, d, t0);
       else casRaceRoomAdvance(state, ctx, t0);
-      state.rev = (state.rev || 0) + 1;
-      for (const id of ids) { casCfMark(wallets[id], "race", day, t0); casWkSync(wallets[id], wkDefOf(wallets[id]), day); put(tx, walletRef(id), wallets[id]); }
-      put(tx, raceRef(), state);
-      put(tx, houseRef(), house);
+      for (const id of ids) {
+        casCfMark(wallets[id], "race", day, t0); casWkSync(wallets[id], wkDefOf(wallets[id]), day);
+        if (JSON.stringify(wallets[id]) !== before.wallets[id]) put(tx, walletRef(id), wallets[id]);
+      }
+      const changed = JSON.stringify(state) !== before.state;
+      if (changed) { state.rev = (state.rev || 0) + 1; put(tx, raceRef(), state); }
+      if (JSON.stringify(house) !== before.house) put(tx, houseRef(), house);
       let rev = null;
       if (ctx.saveDirty && ss && ss.exists) { rev = ss.data().rev + 1; tx.set(saveRef(me.uid), { data: JSON.stringify(S), rev, updatedAt: FieldValue.serverTimestamp() }); }
       const view = casRaceRoomView(state, house, day, t0);
       const mine = Object.fromEntries(ids.map(id => [id, casRaceRoomMine(state, house, day, id, wallets[id], me && id === me.uid ? P : null, t0)]));
-      return { r, view, mine, rev, chips: me ? wallets[me.uid].chips : undefined };
+      return { r, view, mine, rev, changed, chips: me ? wallets[me.uid].chips : undefined };
     });
   } finally { setRng(null); }
 }
@@ -77,7 +83,7 @@ async function publish(out) {
 // 沒有人在看、上一場還沒結算的：結掉（日報對帳以前叫）
 export async function raceSettleStale() {
   const out = await raceTxn(null, {});
-  if (out) await publish(out);
+  if (out && out.changed) await publish(out);
 }
 
 export const casinoRace = onCall(async req => {
@@ -86,7 +92,7 @@ export const casinoRace = onCall(async req => {
   if (!NUM.casino.race.on) throw bad("佩佩賽跑還沒開。");
   if (!ACTS.includes(d.act)) throw new HttpsError("invalid-argument", "不認得的動作");
   const out = await raceTxn(me, d);
-  await publish(out);
+  if (out.changed || d.act === "look") await publish(out); // look：剛進來的人一定要拿得到畫面
   if (out.rev) await inbox(me.uid, { t: "save_changed", rev: out.rev, why: "casino" });
   const { again, ...r } = out.r;
   return Object.assign({ chips: out.chips }, r);
