@@ -12,7 +12,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casHAct, casHAdvance, casHBuyin, casHClose, casHGiftSeen, casHItem, casHLeave, casHOldPage, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
-import { hiGift } from "../shared/casino/holdem_items.js";
+import { hiChest, hiGift } from "../shared/casino/holdem_items.js";
 import { casHAskBusy, casHAskClaim, casHAskIs, casHViewStale, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
@@ -22,6 +22,7 @@ import { twSecret } from "../stock/tw.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { NUM } from "../shared/core/config.js";
 import { PARTY, fixParty, newParty, partyJoin } from "../shared/social/party.js";
+import { hashStr, mulberry32 } from "../shared/core/logic_base.js";
 import { setRng, taipeiDay } from "../shared/core/logic.js";
 import { bad, changeParty, inbox, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, rtdb, statusOf } from "../coop/party.js";
 import { cryptoRng } from "./core.js";
@@ -33,6 +34,17 @@ const houseRef = () => db().doc("casinoHouse/main");
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
 const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
 const viewPath = (pid, uid) => `holdemView/${pid}/${uid}`;
+
+async function chestItem(uid) {
+  const day = taipeiDay(now()), r = mulberry32(hashStr(`${await twSecret()}:hchest:${uid}:${day}`))();
+  return db().runTransaction(async tx => {
+    const s = await tx.get(walletRef(uid));
+    if (!s.exists) return { ok: true, got: null };
+    const w = casWalletFix(parse(s), day), x = hiChest(w, day, r);
+    if (x.write) put(tx, walletRef(uid), w);
+    return { ok: true, got: x.got, again: !!x.again };
+  });
+}
 
 // 一個交易：讀桌子、座位的錢包（加上 uid 自己的）、莊家 → 補完過期的 → fn → 寫回。fn({ t, ctx, now }) 回傳 { ok, ... }。
 // 不 ok 也會把「補完過期的」寫回去（時間早就過了）；fn 說 write: false 而且沒有補完什麼就不寫
@@ -290,6 +302,8 @@ export const casinoHoldem = onCall(async req => {
     throw bad("上壹桌還在收，等幾秒再按壹次「坐下開桌」。");
   }
   if (act === "republish") return republish(me);
+  // 地下寶箱多給的道具：不用牌桌。一天一次，伺服器用祕密種子骰；沒有賭場錢包的不給也不建
+  if (act === "chest") return chestItem(me.uid);
   const pid = d.pid;
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了牌桌的號碼");
   if (act === "joinAsk") return joinAsk(me, pid, d.leave === true, d.god);

@@ -202,5 +202,32 @@ T("旅客座位問巧克力、戒指、後悔眼鏡：回原因，不丟錯", G 
   const { t, ctx, npc } = ringTable(G);
   for (const k of ["choco", "ring", "regret"]) assert.ok(G.hiWhy(t, npc, k, ctx));
 });
+T("地下寶箱：4 成有東西、一天一次、滿了換下一樣", G => {
+  const C = G.NUM.casino.holdem.items, w = wallet(G, 0);
+  assert.strictEqual(G.hiChest(w, "d1", 0.4).got, null); assert.ok(G.hiChest(w, "d1", 0).again); assert.strictEqual(w.hdi.choco, 0);
+  assert.strictEqual(G.hiChest(w, "d2", 0).got, "choco"); assert.strictEqual(G.hiChest(w, "d2", 0.39).got, "choco"); assert.strictEqual(w.hdi.choco, 1);
+  assert.strictEqual(G.hiChest(w, "d3", 0.21).got, "regret"); assert.strictEqual(G.hiChest(w, "d4", 0.39).got, "west"); assert.strictEqual(G.hiChest(w, "d5", 0.33).got, "regret");
+  w.hdi.west = C.cap.west; assert.strictEqual(G.hiChest(w, "d6", 0.39).got, "choco");
+  w.hdi.choco = C.cap.choco; w.hdi.regret = C.cap.regret; assert.strictEqual(G.hiChest(w, "d7", 0).got, null);
+  C.on = false; const n = wallet(G, 0); assert.strictEqual(G.hiChest(n, "d1", 0).write, false); assert.ok(!(n.hdi && n.hdi.chest));
+});
+T("打牌拿：今天 5 手巧克力、10 手後悔眼鏡、累計 40 手隱形眼鏡；翻牌前蓋的不算", G => {
+  const { t, ctx, a, others: [o] } = setup(G), h = G.hiFix(ctx.wallets[a]);
+  Object.assign(h, { choco: 0, regret: 0, west: 0 });
+  const hand = (day, st, foldAt) => { ctx.day = day; Object.assign(t.seats[a], { st, foldAt }); G.hiPlayed(t, ctx); };
+  hand("d1", "fold", 0); hand("d1", "fold", undefined); assert.ok(!h.play);
+  for (let i = 0; i < 4; i++) hand("d1", "in"); assert.strictEqual(h.choco, 0);
+  hand("d1", "fold", 3); assert.strictEqual(h.choco, 1);
+  for (let i = 0; i < 5; i++) hand("d1", "allin"); assert.strictEqual(h.regret, 1); assert.strictEqual(h.west, 0);
+  for (let i = 0; i < 30; i++) hand("d2", "in"); assert.strictEqual(h.west, 1); assert.strictEqual(h.choco, 2);
+  for (let i = 0; i < 80; i++) hand("d2", "in"); assert.strictEqual(h.west, 1, "一天一個"); assert.strictEqual(h.play.roll, 40);
+  hand("d3", "in"); assert.strictEqual(h.west, 2); assert.strictEqual(h.play.roll, 0);
+  h.west = G.NUM.casino.holdem.items.cap.west; h.play.roll = 39; hand("d4", "in"); assert.strictEqual(h.play.roll, 40); assert.strictEqual(h.west, G.NUM.casino.holdem.items.cap.west);
+});
+T("打牌拿：傳統桌打完一手也算（接在結算上）", G => {
+  const { t, ctx, a } = setup(G); delete t.ed;
+  let n = 0; while (t.phase === "play" && n++ < 20) { const u = t.toAct; G.casHAct(t, u, "call", 0, ctx, 0); if (t.phase === "play" && t.toAct === u) G.casHAct(t, u, "check", 0, ctx, 0); }
+  assert.notStrictEqual(t.phase, "play"); assert.strictEqual(ctx.wallets[a].hdi.play.n, 1);
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

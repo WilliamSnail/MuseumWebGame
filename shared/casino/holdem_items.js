@@ -57,6 +57,43 @@ export function hiGift(w) {
   return got;
 }
 
+// 地下寶箱多給的（翊文 12-26）：一天第壹次開箱骰壹次。r 是伺服器給的 0～1，網頁不傳任何結果
+//   回 { got: "choco"|"regret"|"west"|null, again, write }。抽到的那樣滿了，照 choco → regret → west 換下壹樣沒滿的；都滿了不給
+export function hiChest(w, day, r) {
+  const C = hiC();
+  if (!C.on || !w) return { got: null, write: false };
+  const h = hiFix(w);
+  if (h.chest && h.chest.day === day) return { got: h.chest.got || null, again: true, write: false };
+  const kinds = Object.keys(C.chest.w), sum = kinds.reduce((n, k) => n + C.chest.w[k], 0);
+  let got = null;
+  if (r < C.chest.p) {
+    let x = (r / C.chest.p) * sum, i = 0;
+    while (i < kinds.length - 1 && x >= C.chest.w[kinds[i]]) x -= C.chest.w[kinds[i++]];
+    got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < C.cap[k]) || null;
+  }
+  if (got) h[got]++;
+  h.chest = got ? { day, got } : { day };
+  return { got, write: true };
+}
+
+// 打牌拿（翊文 12-26）：兩種桌都算。一手打完叫壹次。翻牌前就蓋掉的不算（不然一直蓋牌就能刷）
+//   錢包 w.hdi.play { day, n 今天幾手, roll 離下壹個隱形眼鏡累計幾手（跨天）, west 上次拿隱形眼鏡是哪天 }
+//   滿上限的那樣不給；隱形眼鏡一天最多一個，手數停在門檻等下壹次
+export function hiPlayed(t, ctx) {
+  const C = hiC();
+  if (!C.on) return;
+  for (const id of t.order) {
+    const s = t.seats[id], w = ctx.wallets && ctx.wallets[id];
+    if (!w || !s.hole.length || hiNpcSeat(s) || (s.st === "fold" && !(s.foldAt > 0))) continue;
+    const h = hiFix(w), p = hiObj(h.play) ? h.play : (h.play = {});
+    if (p.day !== ctx.day) { p.day = ctx.day; p.n = 0; }
+    p.n = hiN(p.n) + 1;
+    p.roll = Math.min(C.play.west, hiN(p.roll) + 1);
+    for (const k of ["choco", "regret"]) if (p.n === C.play[k] && h[k] < C.cap[k]) h[k]++;
+    if (p.roll >= C.play.west && p.west !== ctx.day && h.west < C.cap.west) { h.west++; p.west = ctx.day; p.roll = 0; }
+  }
+}
+
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };
 const hiOwn = s => (hiObj(s.hi) ? s.hi : (s.hi = {}));
 const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(e); };
@@ -191,7 +228,7 @@ export function hiStart(t, ctx) {
   delete t.hiLast; t.hiPub = [];
   for (const id of t.order) {
     const s = t.seats[id];
-    delete s.hi;
+    delete s.hi; delete s.foldAt;
     if (!hiIsGod(t) || !s.hole.length) continue;
     if (hiNpcSeat(s)) { const by = hiBy(t, id); by.n = hiN(by.n) + 1; }
     else if (ctx.wallets[id]) hiFix(ctx.wallets[id]).n++;
