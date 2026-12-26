@@ -54,6 +54,7 @@ T("ship：commit 和 PR 的署名", () => {
   assert.ok(b.trim().endsWith("https://claude.com/claude-code)"));
   assert.strictEqual(prBody(b).split("Generated with").length, 2, "不會多壹行");
   assert.ok(!b.includes("🤖") && prBody("內容\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)") === b, "結尾不放機器人圖案，自己寫了也拿掉");
+  assert.ok(b.trim().endsWith(JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../../.claude/settings.json"), "utf8")).attribution.pr), "Claude Code 自己開 PR 的結尾要跟 ship 一樣");
 });
 T("merge：清單兩邊都留、其他只留內容；公告檔和不進 git 的總表可以自動處理；不認得的檔不自動解", () => {
   assert.strictEqual(keepBoth("<<<<<<< a\nA\n=======\nB\n>>>>>>> b\n"), "A\nB\n");
