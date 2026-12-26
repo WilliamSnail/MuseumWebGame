@@ -91,6 +91,7 @@ function sync(r) {
   if ("round" in r) S.round = r.round && r.round.state === "done" && r.round.id === S.oldHand ? null : r.round; // 伺服器每次都會帶著最後那壹手；進門前就打完的不擺上桌
   if (r.house) S.house = r.house;
   if (r.wallet && r.bankHall) S.truck = r.truck || null; // 餐車賣的牌桌道具（沒開賣就沒有這一欄）
+  if (r.wallet && r.bankHall) S.rings = r.rings || null; // 餐車賣的戒指、手錶（同上）
   if (r.econ && Number.isFinite(r.econ.left)) S.ec = { left: r.econ.left, perDay: r.econ.perDay }; // 拚經濟今天還剩幾次（伺服器算的）
   if (r.econCard && !r.econRes) S.ecc = r.econCard; // 拚經濟小遊戲的檢視（決定 0200）；動作的結果（開拚、追加、收手）都由 ui_casino_econ.js 演完才換
   if (r.wk) { setWkView(r.wk); S.wk = r.wk; } // 每週收藏的進度（伺服器算的）
@@ -125,7 +126,7 @@ async function act(name, data, then) {
       const why = (r.reason || "沒辦法。") + (casPoorReason(r.reason) && s.w && s.w.canRelief && !(s.round && s.round.state === "playing") ? "。" + CAS_TEXT.reliefPoor : "");
       if (name === "deal" && r.gag) say([why]); else note(why, "bad");
       // 餐車的牌桌道具被拒（別的分頁買過、換日）：重讀壹次，卡片換成最新的數字
-      if (name === "truckItem") { const f = await call("open"); if (S !== s) return r; if (f && f.ok !== false) sync(f); }
+      if (["truckItem", "ringBuy", "ringWear"].includes(name)) { const f = await call("open"); if (S !== s) return r; if (f && f.ok !== false) sync(f); }
       s.busy = false; draw();
       return r;
     }
