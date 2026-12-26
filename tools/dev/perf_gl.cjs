@@ -33,7 +33,7 @@ const HOOK = `(() => { const T = window.__gl = { start: 0, ctx: 0, prog: 0, tex:
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
     await B.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W < 700 ? 2 : 1, mobile: W < 700 });
-    if (C.long) { await B.send("Page.navigate", { url: url.replace("#lobby", "#" + C.hash).replace("&warm", "") }); for (let i = 0; i < 100 && !(await B.evaluate("!!window.__again")); i++) await sleep(200); await B.send("Emulation.setCPUThrottlingRate", { rate: +val("--cpu", 4) }); console.log(`${name}　${W}×${H}　CPU 放慢 ${val("--cpu", 4)} 倍\n` + await B.evaluate(LONG)); return; }
+    if (C.long) { await B.send("Page.navigate", { url: `http://localhost:${val("--port", 5173)}/?mock#${C.hash}` }); for (let i = 0; i < 100 && !(await B.evaluate("!!window.__again")); i++) await sleep(200); await B.send("Emulation.setCPUThrottlingRate", { rate: +val("--cpu", 4) }); console.log(`${name}　${W}×${H}　CPU 放慢 ${val("--cpu", 4)} 倍\n` + await B.evaluate(LONG)); return; }
     await B.send("Page.navigate", { url }); for (let i = 0; i < 100; i++) { await sleep(200); if (await B.evaluate("document.documentElement.dataset.drawn === '1'")) break; }
     await B.send("Emulation.setCPUThrottlingRate", { rate: +val("--cpu", 4) }); await B.evaluate("window.__gl.from = performance.now()");
     if (cold) await sleep(1500); else for (let i = 0; i < 150; i++) { await sleep(200); if (/^(好了|不用)/.test(await B.evaluate(ask)) || i > 40 && !(await B.evaluate(ask))) break; }

@@ -6,7 +6,7 @@
 //      .throwAt(k, at, uid, key) 把 "pillow"／"banana" 丟到第幾格，飛過去落地才 resolve；key 是哪個抱枕，畫成館友自己做的那個
 //      .spot(第幾格, 第幾層)     在框裡的 [x, y]，頭像和泡泡要靠過去用的
 //      .free()                 離開：把畫布還回去
-//  跑到哪、踩到什麼都是伺服器算好的，這裡只演。view 的格式在 docs/規劃/多人/佩佩賽跑規劃.md 第六節；格子 0～L，走到 L 就是衝線。
+//  跑到哪、踩到什麼都是伺服器算好的，這裡只演。view 的格式在佩佩賽跑的規劃第六節（決定 0265）；格子 0～L，走到 L 就是衝線。
 //  佩佩和帽子用地下那壹套（rooms/cellar/board_caps.js、board_hats.js、gl_kit.js），小東西在 race_props.js。畫布跟 21 點、餐車輪流用（glTable）。只能用 import() 載入。
 // ================================================================
 import { DirectionalLight, Group, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from "three";
