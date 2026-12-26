@@ -14,7 +14,7 @@ function find(src) {
   const bad = [], at = i => s.slice(0, i).split("\n").length;
   for (const m of s.matchAll(TPL)) {
     if (![...m[0].matchAll(HOLE)].some(h => IN_HOLE.test(h[1]))) continue;
-    if (!/\b(?:secretKey|secretSeed|sha256Hex)\(\s*$/.test(s.slice(0, m.index))) bad.push(at(m.index));
+    if (!/\b(?:secretKey|secretSeed|secretRng|sha256Hex)\(\s*$/.test(s.slice(0, m.index))) bad.push(at(m.index));
   }
   for (const m of s.matchAll(ALIAS)) if (!new RegExp("^" + NAME + "$").test(m[1])) bad.push(at(m.index));
   for (const m of s.matchAll(PULL)) if (!new RegExp("^" + NAME + "$").test(m[1])) bad.push(at(m.index));

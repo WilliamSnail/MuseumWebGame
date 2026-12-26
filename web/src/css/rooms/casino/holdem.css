@@ -292,7 +292,7 @@
   .nb-casino .hdi-card { min-height: 146px; }
   .hd-felt .seats-area > .hdi-badge { top: 2px; }
 }
-@media (max-width: 760px) { .hd-felt.hdi-on .seats-empty { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; margin-top: 12px; } .hd-felt.hdi-on .seats-empty > b { margin: 0; white-space: nowrap; } } /* 邀人跟「＋」壹排，往下讓開提示那行 */
+@media (max-width: 760px) { .hd-felt.hdi-on .seats-empty { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; margin: 12px 0; padding-block: 0; min-height: 36px; } .hd-felt.hdi-on .seats-empty > b { margin: 0; white-space: nowrap; } } /* 邀人跟「＋」壹排，往下讓開提示那行；框縮到看得到的大小，不伸到自己的牌底下 */
 
 /* ---------- 開桌選玩法：銅框絨布牌子（12-27 翊文選的）。傳統版綠、賭神版酒紅；選中的＝亮金框＋外光＋✓ ---------- */
 .hd-felt:has(.hdi-eds) .hd-empty { display: none; }
