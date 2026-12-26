@@ -9,7 +9,7 @@
 //      .free()            離開：把畫布還回去
 //  上面要讓給頭像和泡泡（寬 540、高 85；手機整排、高 90），結算電腦左右各讓 380、手機讓上面三分之壹（HUD、PAY）
 //  mine 可以不給；有給的話，押的那幾隻頭上有金色的箭頭
-//  誰在第幾秒跑到哪在 race_time.js；走廊、彩帶、抱枕在 race_props.js；五隻長什麼樣在 race_who.js；牆上掛哪幾幅在 shared/story/shown.js。
+//  誰在第幾秒跑到哪在 race_time.js；賽道在 race_course.js；白天、晚上的顏色和燈在 race_hall.js；彩帶、抱枕在 race_props.js；五隻長什麼樣在 race_who.js；牆上掛哪幾幅在 shared/story/shown.js。
 //  佩佩和帽子用地下那壹套（rooms/cellar/board_caps.js、board_hats.js、gl_kit.js）。畫布跟 21 點、餐車輪流用（glTable）。只能用 import() 載入。
 // ================================================================
 import { AdditiveBlending, BackSide, Box3, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3 } from "three";
@@ -22,6 +22,7 @@ import { capName, capSpot, capTex, makeCap } from "../cellar/board_caps.js";
 import { alive, dropHat, hatName, puffHat } from "../cellar/board_hats.js";
 import { paperCanvas, standee, texOf } from "../cellar/gl_kit.js";
 import { FONT, GAP, makeBanana, makeConfetti, makeCushion, makePodium, makeRain, makeTape } from "./race_props.js";
+import { skyOf } from "./race_hall.js";
 import { makeCourse } from "./race_course.js";
 import { makeCheers } from "./race_live.js";
 import { SLOW_SEC, raceJoin, raceTime } from "./race_time.js";
@@ -48,8 +49,8 @@ const wallArts = async () => { try { const [U, S] = await Promise.all([import(".
 export async function makeRace({ host, caps = [], now = () => Date.now(), hold = null }) { // hold：照相用，停在第幾秒
   if (!gpuOk()) return null;
   let actors, arts; try { [actors, arts] = await Promise.all([Promise.all(RACE_WHO.map((w, i) => makeActor(w, allOpts("帽子").includes(caps[i]) ? caps[i] : null, i))), wallArts(), matsReady()]); } catch (e) { return null; }
-  const st = glTable(), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.5, 160), sun = new DirectionalLight("#ffe9c8", 2.2), small = host.clientWidth < 520;
-  scene.environment = roomLight(); scene.environmentIntensity = 0.5; scene.add(new HemisphereLight("#fff1dc", "#5a3a2a", 1.5), sun, sun.target);
+  const st = glTable(), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.5, 160), sun = new DirectionalLight("#ffe9c8", 2.2), air = new HemisphereLight("#fff1dc", "#5a3a2a", 1.5), small = host.clientWidth < 520;
+  scene.environment = roomLight(); scene.environmentIntensity = 0.5; scene.add(air, sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 0.5, far: 40 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
   // 字和頭像壹開始就放好，之後只改字和位置：放進、拿掉元件的話，整頁的樣式會重算，手機每次卡 60～100 毫秒（12-26 量的）
   const say = document.createTextNode(""), sayEl = h("div", { class: "r3-say", "aria-hidden": "true" }, say), out = h("div", { class: "r3-out" }, sayEl), golds = actors.map(() => { const el = h("span", { class: "r3-mark" }); out.append(el); return el; }), names = Array.from({ length: 10 }, () => { const n = document.createTextNode(""), el = h("span", { class: "r3-name" }, n); out.append(el); return { el, n }; }), tags = actors.map(a => { const n = document.createTextNode(""), el = h("span", { class: "r3-far" }, a.face, n); out.append(el); return { el, n, told: "" }; });
@@ -90,7 +91,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   const cached = (name, make) => { const id = [name, st.w, st.h, made].join(); if (!cams.has(id)) { if (cams.size > 12) cams.clear(); cams.set(id, make()); } return cams.get(id); };
   const lens = () => (look.pay > 0.5 ? cached("pay", payLens) : { ...runLens(), x: look.x, y: look.y, z: look.z, down: small ? mix(eyeTop() * 0.12, -4, look.far) : 6, left: small ? mix(12, 30, look.far) : mix(mix(95, -90, look.steep), -60, look.far) }); // 頒獎是另外壹個地方：直接換過去，不慢慢移
   function aim() {
-    const o = lens(), big = look.pay > 0.5 ? 1 : BIG; place(o); sun.target.position.set(o.x, 0, o.z); sun.position.set(o.x - 6, 15, o.z + 6); actors.forEach(a => { a.g.scale.setScalar(big * a.size); a.g.rotation.y = -o.yaw * 0.8; a.lean.rotation.x = -o.el * 0.5; }); marks();
+    const o = lens(), big = look.pay > 0.5 ? 1 : BIG; place(o); sun.target.position.set(o.x, 0, o.z); sun.position.set(o.x - 9, 12, o.z + 5); actors.forEach(a => { a.g.scale.setScalar(big * a.size); a.g.rotation.y = -o.yaw * 0.8; a.lean.rotation.x = -o.el * 0.5; }); marks();
   }
   // 位置都是「第幾格」：看馬站在閘門後面，倒數的時候走進閘門（far 1 → 0）
   const line = (p, far) => (-0.1 - (small ? 0.34 : 0.5) * (4 - p) * far) / CELL, stop = p => L + (2.6 - 0.6 * (4 - p)) / CELL;
@@ -150,8 +151,8 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   function rest(m) { const c = m.userData.c, q = U.at(c.at == null ? (small ? 1.2 + (c.p % 2 * 0.5 + (c.d > 0 ? 0 : 1)) * 0.8 : 1.7 + (c.p % 2 * 2 + (c.d > 0 ? 0 : 1)) * 1.9) / CELL : c.at, c.p); m.visible = c.beat == null; if (m.userData.tag) m.userData.tag.visible = !!v.run; m.position.set(q.x, q.y, q.z - (v.run ? 0.2 : 0)); m.rotation.set(0, 0, 0); m.scale.setScalar(1); }
   function scenery(next, bet) {
     const again = race === next.race && shown != null && next.step === "run"; // 同壹場又多了壹段
-    v = next; const id = [v.L, v.track, v.ver, !!v.wax].join(); if (made !== id) {
-      made = id; L = v.L; cams.clear(); if (hall) freeAll(hall); hall = makeCourse(v, { arts, small, ready: () => { if (mine()) st.kick(); } }); U = hall.userData; CELL = U.cell; scene.add(hall); if (st.ren.compileAsync) st.ren.compileAsync(hall, cam, scene).catch(() => {}); /* 整條先準備好，跑到壹半才第壹次進畫面的東西不會卡 */ if (!tape) { tape = makeTape(); scene.add(tape); } const q = U.at(L, 2); tape.position.set(q.x, q.y, q.z); tape.rotation.y = -q.a; tape.scale.z = U.laneW / GAP;
+    v = next; const id = [v.L, v.track, v.ver, !!v.wax, skyOf(v)].join(); if (made !== id) {
+      made = id; L = v.L; cams.clear(); if (hall) freeAll(hall); hall = makeCourse(v, { arts, small, ready: () => { if (mine()) st.kick(); } }); U = hall.userData; CELL = U.cell; scene.add(hall); { const { sun: s, air: a, env } = U.sky; sun.color.set(s[0]); sun.intensity = s[1]; air.color.set(a[0]); air.groundColor.set(a[1]); air.intensity = a[2]; scene.environmentIntensity = env; } /* 白天、晚上的燈 */ if (st.ren.compileAsync) st.ren.compileAsync(hall, cam, scene).catch(() => {}); /* 整條先準備好，跑到壹半才第壹次進畫面的東西不會卡 */ if (!tape) { tape = makeTape(); scene.add(tape); } const q = U.at(L, 2); tape.position.set(q.x, q.y, q.z); tape.rotation.y = -q.a; tape.scale.z = U.laneW / GAP;
     }
     podium.visible = rain.mesh.visible = v.step === "pay";
     if (race !== v.race) { paid = null; things.forEach(m => freeAll(m)); things.clear(); race = v.race; }

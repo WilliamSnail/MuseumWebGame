@@ -83,3 +83,13 @@ test("跑完到領獎：三種長度都沒有停住超過 1 秒；第四、五�
     assert.ok(most < 1, `${L} 格停住 ${most.toFixed(1)} 秒`); it.free(); await p;
   }
 });
+
+test("白天晚上：看開場那一刻台灣幾點，六點換；同一場從頭到尾一樣", async () => {
+  const { skyOf } = await import("../../web/src/rooms/casino/race_hall.js"), { casRaceAt } = await import("../../shared/casino/race.js"), day = Date.UTC(2026, 11, 26) - 8 * 3600000, sky = ms => skyOf({ until: casRaceAt(ms).until });
+  [[5, "night"], [7, "day"], [17, "day"], [19, "night"], [0, "night"], [23, "night"]].forEach(([hour, want]) => assert.strictEqual(sky(day + hour * 3600000), want, hour + " 點"));
+  // 跨過傍晚六點的那一場：每一步都跟開場一樣
+  const six = casRaceAt(day + 18 * 3600000 - 1000), seen = new Set(); for (let ms = six.start; casRaceAt(ms).race === six.race; ms += 1000) seen.add(sky(ms)); assert.deepStrictEqual([...seen], ["day"]);
+});
+test("賽道合起來畫：整條最多 16 塊，白天晚上一樣多", async () => { // 手機整場最多 110 次，這裡放寬的話展品就沒地方了
+  const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"); for (const [track, L] of [[7, 105], [4, 71], [23, 50]]) { const n = ["day", "night"].map(sky => { let k = 0; makeCourse({ L, track, ver: 1, wax: true, sky }, { arts: [], small: true, ready() {} }).traverse(o => { if (o.isMesh) k++; }); return k; }); assert.strictEqual(n[0], n[1]); assert.ok(n[0] <= 16, `${track} 號 ${n[0]} 塊`); }
+});
