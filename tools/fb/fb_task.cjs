@@ -14,6 +14,7 @@
 //   house-ledger  只讀：莊家、博物館資金、海底、修繕基金現在多少；莊家每個來源累計進出多少；
 //                 每個錢包的籌碼、借款、憑空和消失的來源。不印名字、uid、email，錢包用 #1、#2 代替（照籌碼排）。
 //                 12-24 起多印：外匯沒有新報價、照最後匯率成交了多少（fxaQuiet）；畫廊拍賣開幾場、收過幾場、有沒有人喊過（tools/fb/more_lines.cjs）。
+//                 12-26 起：最近 7 天旅客買到、賣出、捐回幾幅畫，館友買、賣回、得標幾幅（只印幅數和合計金額）。
 //                 什麼時候用：莊家的錢對不上要查錢流去哪（11-14 莊家 −8.3 億）。
 //   stock-status  只讀：台股、美股盤中的伺服器紀錄（有沒有抓到開盤價、錯誤訊息、落後幾分鐘、哪幾支沒新行情），和外匯每分鐘的匯率今天、昨天有幾分鐘沒新報價（12-07）。不讀亂數祕密。
 //   econ-status   只讀：casinoHouse/main 和最新壹份日報 casinoReport/日期 裡「經濟用到的欄位」（白名單：錢、債、已知世界的池子、NPC 花費、館方投資、每個來源的累計），
@@ -54,8 +55,9 @@
 //                下壹步刪掉金鑰、開模擬器、替每個錢包跑銀行廳（現在、隔天換日）。只印通過幾個、哪裡壞（錢包用 #1、#2），不印名字、uid、email、錢包內容。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
-const { auctionLines, chunk, econCardLines, houseSizeCheck, quietLines, topupLines } = require("./more_lines.cjs");
+const { artDayLines, auctionLines, chunk, econCardLines, houseSizeCheck, quietLines, topupLines } = require("./more_lines.cjs");
 
+const AUCTION_KEEP = 12; // 拍賣文件留幾場收過的（NUM.auction.recent；改那個數字這裡跟著改，test/tools/fb_task.test.cjs 會比）
 const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
@@ -300,7 +302,8 @@ async function houseLedger(db) {
   }
   quietLines(h).forEach(l => console.log(l));
   await artCounts(db, h);
-  { const as = await db.doc("casinoAuction/main").get(); auctionLines(as.exists ? JSON.parse(as.data().data || "{}") : {}, h).forEach(l => console.log(l)); }
+  { const [as, bs] = await Promise.all([db.doc("casinoAuction/main").get(), db.doc("casinoArtBook/main").get()]), read = s => (s.exists ? JSON.parse(s.data().data || "{}") : {}), auc = read(as);
+    auctionLines(auc, h).forEach(l => console.log(l)); artDayLines(read(bs), auc, AUCTION_KEEP).forEach(l => console.log(l)); }
   rows.forEach((r, i) => {
     console.log(`  #${i + 1}　籌碼 ${fmt(r.chips)}　沒還的借款 ${fmt(r.loan)}　借款額度 ${fmt(r.limit)}` + (r.bank || r.margin || r.hold ? `　存款 ${fmt(r.bank)}　保證金 ${fmt(r.margin)}　買單鎖住 ${fmt(r.hold)}` : ""));
     const m = list(r.mint), b = list(r.burn);
