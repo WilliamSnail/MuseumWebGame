@@ -6,7 +6,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove } from "./book.js";
-import { hiFix, hiRoom } from "./holdem_items.js";
+import { hiFix, hiRoom, hiWorn } from "./holdem_items.js";
 
 const tkOn = k => { const I = NUM.casino.holdem.items, g = NUM.casino.truck.goods; return !!(I.on && Object.prototype.hasOwnProperty.call(g, k) && g[k].on && (k !== "ink" || I.ink.on)); };
 const tkHad = (h, day, k) => (h.truck && h.truck.day === day && h.truck[k]) || 0; // 今天買了幾個
@@ -23,21 +23,58 @@ export function casTruckView(w, day) {
   const keys = Object.keys(NUM.casino.truck.goods).filter(tkOn);
   if (!keys.length) return null;
   const h = hiFix(w);
-  return keys.map(k => { const g = NUM.casino.truck.goods[k]; return { k, price: g.price, perDay: g.perDay, had: tkHad(h, day, k), have: h[k], why: tkWhy(w, h, day, k) }; });
+  return keys.map(k => { const g = NUM.casino.truck.goods[k]; return { k, day, price: g.price, perDay: g.perDay, had: tkHad(h, day, k), have: h[k], why: tkWhy(w, h, day, k) }; });
 }
-// 買壹個。had 是畫面上看到的「今天買了幾個」：重送（已經記成 had+1）回 again，不多扣；差更多就是畫面舊了
-export function casTruckBuy(w, house, k, had, day) {
+// 買壹個。req：{ id 這壹下按鈕的代號（網頁每按壹次換壹個）, day 畫面上的日子, had 畫面上看到的今天買了幾個 }
+// 同壹個代號再送來（回覆掉了重送）回 again，不多扣。不是同壹下的：日子換了、數目對不上都回沒買到
+export function casTruckBuy(w, house, k, req, day) {
   if (!tkOn(k)) return { ok: false, reason: "現在沒有賣這個。" };
-  const h = hiFix(w), now = tkHad(h, day, k);
-  if (had === now - 1) return { ok: true, again: true, k };
-  if (had !== now) return { ok: false, reason: "畫面不是最新的，再看壹次。" };
+  const h = hiFix(w), id = String((req && req.id) || "").slice(0, 40);
+  if (!id) return { ok: false, reason: "畫面不是最新的，重新整理壹下。" };
+  if (h.truck && (h.truck.ids || []).includes(id)) return { ok: true, again: true, k };
+  if (req.day !== day) return { ok: false, reason: "換日了，沒有扣錢，再看壹次。" };
+  const now = tkHad(h, day, k);
+  if (req.had !== now) return { ok: false, reason: "畫面不是最新的，沒有扣錢，再看壹次。" };
   const why = tkWhy(w, h, day, k);
   if (why) return { ok: false, reason: why };
   const price = NUM.casino.truck.goods[k].price;
   w.chips -= price;
   casHouseMove(house, "truckItem", price);
   h[k]++;
+  const ids = ((h.truck && h.truck.ids) || []).concat(id).slice(-8); // 跨日也留著：重送可能晚到
   if (!h.truck || h.truck.day !== day) h.truck = { day };
   h.truck[k] = now + 1;
+  h.truck.ids = ids;
   return { ok: true, k, price };
+}
+
+// ---------- 戒指、手錶：買壹次永久、可以選戴哪壹只、不能賣回或送（款式表 NUM.casino.rings） ----------
+const rgOn = () => !!(NUM.casino.holdem.items.on && NUM.casino.rings.on);
+const rgOwns = (h, k) => (k === "jade" ? !!h.ring : (h.rings || []).includes(k));
+const rgWhy = (w, h, k) => (rgOwns(h, k) ? "這款你已經有了。" : NUM.casino.rings.list[k].price == null || k === "jade" ? "這款還沒開賣。" : w.chips < NUM.casino.rings.list[k].price ? "籌碼不夠。" : "");
+export function casRingView(w) {
+  if (!rgOn()) return null;
+  const h = hiFix(w), worn = hiWorn(w);
+  return Object.entries(NUM.casino.rings.list).map(([k, g]) => ({ k, name: g.name, watch: !!g.watch, price: g.price, like: g.like || null, secs: g.secs || 0, owned: rgOwns(h, k), worn: k === worn, why: rgOwns(h, k) ? "" : rgWhy(w, h, k) }));
+}
+// id＝這壹下按鈕的代號：回覆掉了重送回 again，不多扣
+export function casRingBuy(w, house, k, id) {
+  if (!rgOn() || !Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k)) return { ok: false, reason: "現在沒有賣這個。" };
+  const h = hiFix(w), key = String(id || "").slice(0, 40);
+  if (!key) return { ok: false, reason: "畫面不是最新的，重新整理壹下。" };
+  if (h.ringBuy === key) return { ok: true, again: true, k };
+  const why = rgWhy(w, h, k);
+  if (why) return { ok: false, reason: why };
+  const price = NUM.casino.rings.list[k].price;
+  w.chips -= price;
+  casHouseMove(house, "truckItem", price);
+  h.rings = (h.rings || []).concat(k); h.wear = k; h.ringBuy = key; // 買了就戴上
+  return { ok: true, k, price };
+}
+export function casRingWear(w, k) {
+  if (!rgOn() || !Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k)) return { ok: false, reason: "現在不能換。" };
+  const h = hiFix(w);
+  if (!rgOwns(h, k)) return { ok: false, reason: "你沒有這款。" };
+  h.wear = k;
+  return { ok: true, k, note: "正在打的這手不變，下壹手才換。" };
 }

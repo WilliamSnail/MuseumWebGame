@@ -8,7 +8,7 @@
 //  記帳 house.npcCoop：{ day, by: { npcId: { n 今天陪了幾趟, ask 被問幾次 } }, at: { npcId: { pid, host, since, until } 現在在隊裡的 }, cool }；house.npcTies：{ npcId: { n 全館累計壹起下去幾趟, d 最後壹天 } }（全館同壹份，不看個別玩家）。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { hashStr, mulberry32, secretSeed } from "../core/logic_base.js";
 import { casWorldIn } from "../casino/book.js";
 import { npcCasAway } from "../casino/npc.js";
 import { npcDayStartMs, npcVisitsToday } from "./spend.js";
@@ -99,7 +99,7 @@ export function npcCoopBlocked(house, day, nowMs, secret, list, counters) {
   return out;
 }
 export const npcCoopAsk = (house, day, id) => { const by = cpBy(npcCoopFix(house, day), id), k = cpN(by.ask); by.ask = k + 1; return k; };
-export const npcCoopRoll = (secret, day, uid, id, count) => mulberry32(hashStr(`${secret}|${day}|${uid}|${id}|coopInvite|${count}`))() * 100;
+export const npcCoopRoll = (secret, day, uid, id, count) => mulberry32(secretSeed(`${secret}|${day}|${uid}|${id}|coopInvite|${count}`, day))() * 100;
 // 答應了：記下他在這一隊
 export function npcCoopAccept(house, day, n, pid, host, nowMs) {
   const C = NUM.casino.coopNpc, c = npcCoopFix(house, day), by = cpBy(c, n.id);
