@@ -9,6 +9,7 @@
 import { NUM } from "../../../../shared/core/config.js";
 import { casNum } from "../../../../shared/casino/core.js";
 import { NET } from "../../core/net_firebase.js";
+import { openBlock, openCount, onJoinReply, watchTables } from "./holdem_open.js";
 import { ADDONS, PANELS, setChips } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
@@ -50,6 +51,7 @@ function openHoldem(pid) {
   st.m = seatsFrame("德州", "Hamachi 賭場德州撲克", () => closed(st));
   const fit = () => draw(); window.addEventListener("resize", fit); st.unfit = () => window.removeEventListener("resize", fit);
   st.offRoster = NET.on("roster", () => { if (alive(st)) draw(); });
+  st.offOpen = watchTables(() => { if (alive(st)) draw(); });
   draw(); snd("flip"); gameIntro("holdem");
   if (typeof UI.chips !== "number") peek(st);
   if (pid) sitAt(st, pid); else resume(st);
@@ -57,7 +59,7 @@ function openHoldem(pid) {
 function closed(st) {
   const sitting = !!seatMe(st) && !st.left;
   if (st.view && st.view.wait && !sitting && NET.loggedIn) NET.call("casinoHoldem", { act: "unwait", pid: st.pid }).catch(() => {}); // 關掉框就不等了：不然人不在，位子讓出來還會扣籌碼
-  stop(st); st.unfit(); if (typeof st.offRoster === "function") st.offRoster();
+  stop(st); st.unfit(); if (typeof st.offRoster === "function") st.offRoster(); if (typeof st.offOpen === "function") st.offOpen();
   if (H === st) H = null;
   if (sitting && NET.loggedIn) note("你還坐在德州桌上，籌碼也在桌上。從賭場的「德州」可以回去。");
 }
@@ -258,11 +260,16 @@ function draw() {
   R.table.classList.add("hd-felt");
   if (!R.el.isConnected) st.m.surface.replaceChildren(R.el);
   const [area, rail] = seated ? holdemTable(st, { view: seen(st), left: leftSec(st), invite: inviteInfo(st), ask: free => st.sa.card(free, !st.show) }, DO) : holdemSetup(st, chips, DO);
-  R.put(R.area, area); R.put(R.rail, rail, [st.busy]);
+  // 還沒坐下、也沒受邀的時候看得到開著的桌：電腦在右欄最上面，手機收成一顆鈕
+  const browsing = !seated && !st.view, pill = browsing && !wide, n = pill ? openCount() : 0;
+  if (!pill) st.openSheet = false;
+  const extra = !pill ? [] : st.openSheet ? [h("div", { class: "hdo-sheet", role: "dialog", "aria-label": "現在開著的桌" }, btn("關掉", () => { H.openSheet = false; draw(); }, "small hdo-close"), openBlock({ chips }))]
+    : [n ? btn(`現在有 ${n} 桌 ›`, () => { H.openSheet = true; draw(); }, "small primary hdo-pill") : h("p", { class: "hdo-pill none" }, "現在沒有人開桌")];
+  R.put(R.area, extra.length ? [...area, ...extra] : area); R.put(R.rail, rail, [st.busy]);
   R.side.hidden = !wide && !st.sideOpen;
   const tabs = sideTabs([["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], st.side, id => { H.side = id; draw(); }, () => { H.sideOpen = false; draw(); });
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
-  R.put(notes, st.side === "ranks" ? ranksEl(seated ? seen(st) : null) : holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait)));
+  R.put(notes, st.side === "ranks" ? ranksEl(seated ? seen(st) : null) : (browsing && wide ? [openBlock({ chips })] : []).concat(holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait))));
   if (wide || !st.sideOpen) st.guide = false; // 收起來過就不再出現
   const alone = seated && st.view.phase === "wait" && st.view.seats.length < 2, got = st.guide && st.side === "talk" ? btn(alone ? "看懂了，去邀人" : "看懂了", () => { H.sideOpen = false; draw(); }, "primary hd-got") : null; // 自己打開的那次蓋住了邀人的位子，最下面固定壹顆收起來的鈕
   swapKids(R.side, [keep(R.side.firstElementChild, tabs), st.side === "bank" ? bankPane(st) : notes, got && keep(R.side.querySelector(".hd-got"), got)]);
@@ -281,6 +288,7 @@ ADDONS.casinoGame({ id: "holdem", name: "德州", ic: "users", pane: () => {
 PARTY_HOOKS.holdem = {
   open: pid => openHoldem(pid),
   isOpen: pid => !!(H && H.pid === pid),
+  joinReply: m => { if (onJoinReply(m)) openHoldem(m.pid); },
   say: m => { if (m.joined) note(`${m.joined} 坐下來了。`, "good"); if (m.left) note(`${m.left} 離桌了。`); },
 };
 NET.on("logout", () => { if (H) H.m.close(); });
