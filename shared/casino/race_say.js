@@ -2,7 +2,7 @@
 //  佩佩賽跑的旅客什麼時候說話、說哪一句（決定 0265）。純函式：只改傳進來的 state（race_room.js 的那一份），規則和錢都不碰。
 //  台詞：旅客自己的 casino.race，沒寫用 race_lines.js（照打法）。接話：casino.reply。機率和句數：NUM.casino.race.say。
 //  一場：開跑前最多 pre 句、跑的時候最多 run 句、全部最多 cap 句；同一句一場只說一次。亂數用祕密種子，不動到決定結果的那一串。
-//  跑的時候的話要等結果抽出來才寫進去（那時畫面本來就看得到名次），at 是第幾拍才冒。
+//  跑的時候的話只照抽出來的那幾拍寫（分段抽，決定 0268），還沒抽的看不出來；at 是第幾拍才冒。
 // ================================================================
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
@@ -54,19 +54,20 @@ export function casRaceSay(state, ctx, id, kind, at = null) {
   if (can.length) { const [who, say] = can[Math.floor(raceSayDice(state, ctx, `${id}|${kind}|re`) * can.length)]; raceSayPut(state, ctx, who.npc.id, kind, say, at); }
   return true;
 }
-// 結果抽出來以後：跑的時候的話。每位看自己挺的那一隻（押的，沒押看加油的）
-export function casRaceSayRun(state, ctx) {
+// 抽出一段以後：那一段（第 from 拍起）跑的時候的話。每位看自己挺的那一隻（押的，沒押看加油的）
+export function casRaceSayRun(state, ctx, from = 0) {
   const run = state.run, L = state.cond.L, lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(state.things, p)), used = [0, 0, 0, 0, 0], at = [];
-  const pos = [0, 1, 2, 3, 4].map(p => (state.up === p ? NUM.casino.race.cheerPlus : 0)), half = run.beats.length / 2;
-  let finish = null;
+  const pos = [0, 1, 2, 3, 4].map(p => (state.up === p ? NUM.casino.race.cheerPlus : 0));
+  let finish = Infinity;
   run.beats.forEach((row, b) => {
     const hit = [0, 0, 0, 0, 0];
     for (let p = 0; p < 5; p++) {
       if (pos[p] >= L) continue;
+      for (const t of state.things) if (t.p === p && t.beat === b) { [pos[p], used[p]] = casRaceLand(pos[p], t.d, lanes[p], used[p]); hit[p] = t.d; }
       const was = used[p];
       [pos[p], used[p]] = casRaceLand(pos[p], row[p], lanes[p], used[p]);
       lanes[p].forEach((t, i) => { if ((used[p] ^ was) >> i & 1) hit[p] = t.d; });
-      if (pos[p] >= L && finish === null) finish = b;
+      if (pos[p] >= L && finish === Infinity) finish = b;
     }
     at.push({ pos: pos.slice(), hit, row });
   });
@@ -74,20 +75,20 @@ export function casRaceSayRun(state, ctx) {
   for (const id of Object.keys(state.npcs)) {
     const uid = "npc:" + id, mine = state.bets.find(x => x.uid === uid) || state.votes[uid];
     if (!mine) continue;
-    const p = mine.p, first = (pri, kind, fn) => { const b = at.findIndex(fn); if (b >= 0) picks.push([pri, b, id, kind]); };
+    const p = mine.p, first = (pri, kind, fn) => { const b = at.findIndex((x, i) => i >= from && fn(x, i)); if (b >= 0) picks.push([pri, b, id, kind]); };
     const others = x => x.pos.filter((_, i) => i !== p);
     first(0, "slip", x => x.hit[p] < 0);
     first(1, "soft", x => x.hit[p] > 0);
-    first(3, "lead", (x, b) => b >= half && b < finish && x.pos[p] > Math.max(...others(x)));
-    first(3, "back", (x, b) => b >= half && b < finish && x.pos[p] < Math.min(...others(x)));
+    first(3, "lead", (x, b) => x.pos[p] >= L / 2 && b < finish && x.pos[p] > Math.max(...others(x)));
+    first(3, "back", (x, b) => Math.max(...x.pos) >= L / 2 && b < finish && x.pos[p] < Math.min(...others(x)));
     first(4, "trip", x => x.row[p] === 0 && x.pos[p] < L);
-    picks.push([5, 0, id, "start"]);
-    if (run.close) picks.push([2, finish, id, "close"]);
+    if (!from) picks.push([5, 0, id, "start"]);
+    if (run.close && finish >= from) picks.push([2, finish, id, "close"]);
   }
   // 先挑要緊的，同一種先後用祕密種子抽；挑完照拍子排（畫面照 n 的順序冒）
   const order = picks.map(x => [x, x[0] + raceSayDice(state, ctx, `${x[2]}|${x[3]}|order`)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-  const before = state.say.length, seen = [];
-  for (const [, b, id, kind] of order) if (!seen.includes(kind) && casRaceSay(state, ctx, id, kind, b)) seen.push(kind);
+  const before = state.say.length, seen = state.say.filter(y => y.part === "run" && y.kind).map(y => y.kind);
+  for (const [, b, id, kind] of order) if (!seen.includes(kind)) { const was = state.say.length; if (casRaceSay(state, ctx, id, kind, b)) { seen.push(kind); state.say[was].kind = kind; } }
   const added = state.say.splice(before).sort((a, b) => a.at - b.at);
   added.forEach((y, i) => { y.n = state.sayN - added.length + 1 + i; });
   state.say.push(...added);

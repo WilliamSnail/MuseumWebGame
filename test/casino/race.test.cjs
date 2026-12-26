@@ -41,14 +41,15 @@ T("丟東西：一人每樣一個、一條跑道每樣一個、旅客抱枕全�
   const r = lcg(7);
   for (let k = 0; k < 500; k++) { const c = cond(r); for (const t of c.things) assert.ok(t.at >= C.itemMin && t.at <= c.L - C.itemTail, "落點 " + t.at + "／" + c.L); for (let p = 0; p < 5; p++) { const l = c.things.filter(t => t.p === p); if (l.length === 2) assert.ok(Math.abs(l[0].at - l[1].at) >= C.gap); } }
 });
-T("跑的結果：用另一種寫法重走一遍，名次、很近、一樣遠都對得上；17 秒內跑完", () => {
+T("跑的結果：用另一種寫法重走一遍，名次、很近、一樣遠都對得上；一場最長也在結算步裡跑完", () => {
   const r = lcg(11);
   for (let k = 0; k < 600; k++) {
     const c = cond(r), R = G.casRaceRun(c, r), w = walk(c, R.beats), key = p => w.fin[p].beat * 6 - w.fin[p].over;
     assert.ok(w.fin.every(Boolean));
     for (let i = 1; i < 5; i++) assert.ok(key(R.order[i - 1]) <= key(R.order[i]), "名次不對");
     const [a, b] = R.order; assert.strictEqual(R.close, w.fin[a].beat === w.fin[b].beat); assert.strictEqual(R.tie, key(a) === key(b));
-    assert.ok(R.beatMs <= C.beatMs && R.beatMs * w.fin[R.order[2]].beat <= C.runMaxSec * 1000);
+    assert.strictEqual(R.beatMs, C.beatMs);
+    assert.ok(3000 + R.beatMs * R.beats.length < (C.stepSec.run + C.stepSec.pay) * 1000, "跑太久 " + R.beats.length);
   }
 });
 T("算的機率跟真的跑出來一樣（五種場，各跑一萬二千次，差不到 2%）", () => {
