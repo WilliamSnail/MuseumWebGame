@@ -120,8 +120,12 @@ function take(st, v) {
   if (prev && prev.pid === v.pid) prev.seats.filter(s => s.npc && !v.seats.some(x => x.uid === s.uid)).forEach(s => { if (!(v.gave || []).some(g => g.npc === s.uid)) note(`${s.nick}先走了。`); }); // 旅客離座：不然只看到位子空掉
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   st.view = v; st.viewAt = Date.now(); st.left = false;
+<<<<<<< HEAD
   if (v.giftNew) showGift(st, v.giftNew);
   itemFx(st, prev, v, () => { if (alive(st)) draw(); });
+=======
+  if (v.giftNew && v.phase !== "play") showGift(st, v.giftNew); // 打到壹半跳出來會蓋住倒數：等這手打完
+>>>>>>> origin/main
   yieldNotes(st, v, prev);
   if (sendPassed(st, v)) endSend(st); // 回答還沒到，桌上已經往下打了：不等它，不然輪到我還鎖著，時間到就被蓋牌（12-25）
   if (typeof v.chips === "number") setChips(v.chips);
@@ -274,6 +278,7 @@ function draw() {
   else if (!st.upAt) { st.upAt = Date.now(); setTimeout(() => { if (alive(st)) draw(); }, SHOWN_SAY_MS + 100); }
   const seated = !!seatMe(st) && !st.rebuy, wide = st.wide = roomy(), chips = typeof UI.chips === "number" ? UI.chips : null; if (seated) firstSeat(st);
   const q = st.view && st.view.join, asking = q && q.uid + ":" + q.until; // 有人要求入桌：窄畫面右欄蓋著桌子就先收起來（只收這一次，自己再打開不管）
+  if (!wide && st.guide && st.view && st.view.legal) st.sideOpen = st.guide = false; // 玩法卡蓋住牌桌、倒數照走：輪到你就收起來
   if (asking && st.knock !== asking) { st.knock = asking; if (!wide) st.sideOpen = st.guide = false; }
   const was = st.topEls || [], top = [keep(was[0], chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips)))), keep(was[1], wide ? null : btn([icon("scroll"), seated ? " 玩法" : " 怎麼玩"], () => { H.sideOpen = !H.sideOpen; if (H.side === "ranks") H.side = "talk"; draw(); }, "small seats-talk")),
     keep(was[2], st.pid ? btn("離桌", () => leave(), "small seats-leave") : btn("回賭場", backToCasino, "small seats-leave"))];

@@ -67,11 +67,12 @@ export function decorSeats(st, v, seats) {
   const seen = hi.seen, o = seen && by.get(seen.to);
   if (o && !(v.res && v.res.cards && v.res.cards[seen.to])) { // 攤牌了就不用：牌本來就開著
     const backs = o.querySelectorAll(".seats-cards .cas-card");
+    let n = 0;
     (seen.cards ? seen.cards.map((c, i) => [c, i]) : [[seen.card, seen.idx]]).forEach(([c, i]) => {
       if (!backs[i]) return;
-      const face = handEl([c]).firstElementChild; face.classList.add("hdi-shown"); face.setAttribute("aria-label", "你看到的牌 " + cardName(c)); backs[i].replaceWith(face);
+      const face = handEl([c]).firstElementChild; face.classList.add("hdi-shown"); face.setAttribute("aria-label", "你看到的牌 " + cardName(c)); backs[i].replaceWith(face); n++;
     });
-    o.append(h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的"));
+    if (n) o.querySelector(".seats-cards").append(h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的"));
   }
   if (st.pick && me) {
     if (st.pick.k === "swap") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "換掉 " + cardName(me.hole[i])); }); }
@@ -94,9 +95,11 @@ export function bindPick(area, state, act) {
 export function tableNotes(v) {
   const hi = isGod(v) && v.hi; if (!hi) return null;
   const me = v.seats.find(s => s.me), look = (hi.pub || []).find(e => e.k === "us" && me && e.to === me.uid && me.hole[e.idx] >= 0);
-  const one = hi.rest && v.phase !== "play" ? h("div", { class: "hdi-rest" }, h("small", null, "沒發出來的"), handEl(hi.rest, { label: "沒發出來的公共牌" }))
-    : hi.west && v.phase !== "play" ? h("p", null, "剛剛有人戴了隱形眼鏡。") : look ? h("p", { class: "warn" }, `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`) : null;
-  return one ? h("div", { class: "hdi-notes", role: "status" }, one) : null;
+  const over = v.phase !== "play", list = [];
+  if (hi.rest && over) list.push(h("div", { class: "hdi-rest" }, h("small", null, "沒發出來的"), handEl(hi.rest, { label: "沒發出來的公共牌" })));
+  if (hi.west && over) list.push(h("p", null, "剛剛有人戴了隱形眼鏡。"));
+  if (!list.length && look) list.push(h("p", { class: "warn" }, `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
+  return list.length ? h("div", { class: "hdi-notes" + (list.length > 1 ? " two" : ""), role: "status" }, list) : null;
 }
 
 // ---------- 開桌選哪一種 ----------
