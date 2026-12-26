@@ -33,7 +33,8 @@ const ABILITY = [["速度", "speed"], ["耐力", "stamina"], ["衝刺", "dash"],
 const pepeOf = p => Object.assign({ good: CAS_RACE_TEXT.good[p] }, NUM.casino.race.pepe[p]);
 const STYLE = { 1: "衝前面", 0: "跟中間", "-1": "放後面" };
 const FORM = ["很好", "普通", "想睡"], FACE = ["good", "normal", "sleepy"];
-const formTag = f => [raceIcon(FACE[f]), FORM[f]];
+const formTag = f => [raceIcon(FACE[f]), h("span", null, FORM[f])]; // 手機卡片上只留圖示，字在下面那塊
+const formSay = f => h("em", { class: "race-formsay f" + f }, formTag(f));
 // 腳步只有剛打蠟的地板才有用：不只換顏色，也寫字
 const off = (key, wax) => key === "feet" && !wax, on = (key, wax) => key === "feet" && wax;
 const statClass = (key, wax) => (off(key, wax) ? "off" : on(key, wax) ? "lit" : null);
@@ -370,9 +371,9 @@ function detail(st) {
   const v = st.view, m = mineNow(st), p = st.sel, betting = v.step === "bet";
   if (p == null) return h("div", { class: "race-more slim" }, h("p", null, betting ? "點上面壹隻選起來" : "點上面壹隻看能力"), h("small", null, lastLine(st, v, m) || (betting ? "" : "賠率押的時候才定")));
   const suit = SUITS[p](v), line = h("p", { class: "race-say1" }, fitTag(suit), CAS_RACE_TEXT.say[p]);
-  if (betting) return h("div", { class: "race-more slim" }, h("b", null, nameOf(p)), line, h("small", null, `最近 ${lastOf(v.pepe[p].last)}`));
+  if (betting) return h("div", { class: "race-more slim" }, h("b", null, nameOf(p)), formSay(v.pepe[p].form), line, h("small", null, `最近 ${lastOf(v.pepe[p].last)}`));
   const backers = v.who.filter(w => w.cheer === p && !w.away);
-  return h("div", { class: "race-more" }, h("p", { class: "race-mt" }, h("b", null, `${nameOf(p)}佩佩`), h("span", { class: "race-backers" }, backers.slice(0, 3).map(faceOf), `${v.cheered[p]} 票・最近 ${lastOf(v.pepe[p].last)}`)),
+  return h("div", { class: "race-more" }, h("p", { class: "race-mt" }, h("b", null, `${nameOf(p)}佩佩`), formSay(v.pepe[p].form), h("span", { class: "race-backers" }, backers.slice(0, 3).map(faceOf), `${v.cheered[p]} 票・最近 ${lastOf(v.pepe[p].last)}`)),
     statRow(pepeOf(p), v.wax), line, h("p", { class: "race-facts" }, aboutPepe(v, m, p).filter(t => !t.startsWith("最近")).join("・")));
 }
 // 兩行的大鈕：第一行做什麼，第二行後果（或為什麼不行）。不行的時候照樣按得到，按了說原因
@@ -388,7 +389,7 @@ function cheerAct(st) {
   const drawer = st.pick && !noPillow; // 跟跑的時候同一個抽屜，往上蓋住，別的不動
   return h("div", { class: "race-card" + (drawer ? " race-has-drawer" : "") },
     bigBtn("race-go", p == null ? "幫牠加油" : cheering ? "收回加油" : `幫${nameOf(p)}加油`, cheering ? `你正在挺${nameOf(p)}` : `最多票的起跑＋${NUM.casino.race.cheerPlus}`, none, () => { snd("coin"); act(st, { act: "cheer", p: cheering ? null : p }); }, { disabled: st.busy ? true : null }),
-    bigBtn("race-sub", "丟抱枕", `多跑壹格（有 ${count}）`, noPillow, () => { st.pick = true; draw(); }),
+    bigBtn("race-sub", "丟抱枕", narrow() ? ["多跑壹格", h("br"), `有 ${count} 個`] : `多跑壹格（有 ${count}）`, noPillow, () => { st.pick = true; draw(); }),
     bigBtn("race-sub", "丟香蕉皮", "少跑壹格", noPeel, () => act(st, { act: "throw", k: "banana", p })),
     drawer ? openDrawer(m.pillows, () => { st.pick = false; draw(); }, x => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }) : null);
 }
