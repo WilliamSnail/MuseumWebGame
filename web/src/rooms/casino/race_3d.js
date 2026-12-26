@@ -47,7 +47,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   scene.environment = roomLight(); scene.environmentIntensity = 0.5; scene.add(new HemisphereLight("#fff1dc", "#5a3a2a", 1.5), sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 6, bottom: -4, near: 0.5, far: 26 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
   // 字和頭像壹開始就放好，之後只改字和位置：放進、拿掉元件的話，整頁的樣式會重算，手機每次卡 60～100 毫秒（12-26 量的）
-  const say = document.createTextNode(""), sayEl = h("div", { class: "r3-say", "aria-hidden": "true" }, say), out = h("div", { class: "r3-out" }, sayEl), names = Array.from({ length: 10 }, () => { const n = document.createTextNode(""), el = h("span", { class: "r3-name" }, n); out.append(el); return { el, n }; }), tags = actors.map(a => { const n = document.createTextNode(""), el = h("span", { class: "r3-far" }, a.face, n); out.append(el); return { el, n, told: "" }; });
+  const say = document.createTextNode(""), sayEl = h("div", { class: "r3-say", "aria-hidden": "true" }, say), out = h("div", { class: "r3-out" }, sayEl), golds = actors.map(() => { const el = h("span", { class: "r3-mark" }); out.append(el); return el; }), names = Array.from({ length: 10 }, () => { const n = document.createTextNode(""), el = h("span", { class: "r3-name" }, n); out.append(el); return { el, n }; }), tags = actors.map(a => { const n = document.createTextNode(""), el = h("span", { class: "r3-far" }, a.face, n); out.append(el); return { el, n, told: "" }; });
   // 想睡的 Z、四格衝刺時後面的風、絆倒的星星：各準備好，用到才看得見
   const zTex = texOf(canvasOf(64, 64, g => { g.font = "900 52px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 8; g.strokeStyle = "#3b4a78"; g.fillStyle = "#e8f0ff"; g.strokeText("Z", 32, 34); g.fillText("Z", 32, 34); })), windTex = texOf(canvasOf(128, 64, g => { [[10, 0.9], [30, 1], [50, 0.7]].forEach(([y, w]) => { const l = g.createLinearGradient(0, 0, 128, 0); l.addColorStop(1 - w, "#ffffff00"); l.addColorStop(1, "#ffffffd0"); g.fillStyle = l; g.fillRect(0, y - 3, 128, 6); }); }));
   const zMat = new MeshBasicMaterial({ map: zTex, transparent: true, depthWrite: false }), windMat = new MeshBasicMaterial({ map: windTex, transparent: true, depthWrite: false, blending: AdditiveBlending });
@@ -91,7 +91,14 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     tags.forEach((t, p) => { const x = put(at[p] * CELL, 0.5, laneZ(p))[0], side = done || !v || !v.run ? -1 : x < 6 ? 0 : x > st.w - 6 ? 1 : -1, y = side < 0 ? 0 : Math.round(Math.max(2, Math.min(st.h - 26, put(look.x + (side - 0.5) * look.W * 0.9, 0.36, laneZ(p))[1] - 12))), where = side < 0 ? "" : [side, y, Math.max(0, Math.min(L, Math.floor(at[p] + 0.01)))].join(); if (t.told === where) return; t.told = where; if (!where) { t.el.style.visibility = "hidden"; return; } t.n.data = where.endsWith(",0") ? "起點" : where.split(",")[2] + " 格"; t.el.style.left = side ? "auto" : "2px"; t.el.style.right = side ? "2px" : "auto"; t.el.style.top = y + "px"; t.el.style.visibility = "visible"; });
   }
   // 看馬的時候，丟進去的東西上面寫是誰丟的；開跑就收起來
-  function label() { const all = v.run ? [] : [...things.values()]; names.forEach(({ el, n }, i) => { const m = all[i], name = m ? who(m.userData.c.by) : ""; if (!name) { el.style.visibility = "hidden"; return; } n.data = name; const [x, y] = put(m.position.x, m.userData.c.d > 0 ? 0.62 : 0.34, laneZ(m.userData.c.p)); el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; el.style.visibility = x < 0 || x > st.w ? "hidden" : "visible"; }); }
+  // 手機每條跑道只寫最後丟的那壹個；會跟別的名字疊在壹起的也不寫
+  function label() {
+    const all = v.run ? [] : [...things.values()].reverse(), lanes = new Set(), done = []; names.forEach(({ el, n }, i) => {
+      const m = all[i], c = m && m.userData.c, name = c ? who(c.by) : ""; let ok = !!name && !(small && lanes.has(c.p)); if (ok) { const [x0, y] = put(m.position.x, c.d > 0 ? 0.62 : 0.34, laneZ(c.p)), w = Math.min(44, [...name].length * 12 + 8), x = Math.min(x0, st.w - w / 2 - 2); ok = x0 > 0 && x0 < st.w && !done.some(([a, b, q]) => Math.abs(a - x) < (w + q) / 2 && Math.abs(b - y) < 16); if (ok) { lanes.add(c.p); done.push([x, y, w]); n.data = name; el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; } } el.style.visibility = ok ? "visible" : "hidden";
+    });
+  }
+  // 「你押的」箭頭：看照片判定的時候整張畫布是黑白的，換成畫布外面的那壹個，才會壹直是金色
+  function gold(photo) { actors.forEach((a, p) => { const el = golds[p]; if (!photo || !a.bet) { el.style.visibility = "hidden"; return; } a.mark.visible = false; scene.updateMatrixWorld(); const { x, y, z } = a.mark.getWorldPosition(new Vector3()), [px, py] = put(x, y, z), k = st.h / lens(look.near).H; el.style.left = Math.round(px) + "px"; el.style.top = Math.round(py) + "px"; el.style.width = Math.round(0.42 * k) + "px"; el.style.height = Math.round(0.36 * k) + "px"; el.style.visibility = "visible"; }); }
   const tell = s => { if (say.data === s) return; say.data = s; sayEl.style.visibility = s ? "visible" : "hidden"; };
 
   // ---------- 擺 ----------
@@ -103,7 +110,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     if (race !== v.race) { things.forEach(m => freeAll(m)); things.clear(); race = v.race; }
     const fresh = [], ids = v.things.map(c => [c.p, c.d, c.key, c.by].join()); [...things.keys()].filter(id => !ids.includes(id)).forEach(id => { freeAll(things.get(id)); things.delete(id); });
     v.things.forEach((c, i) => { let m = things.get(ids[i]); if (!m) { m = lay(c, ids[i]); fresh.push(m); } m.userData.c = c; rest(m); });
-    time = v.run ? raceTime(v) : null; actors.forEach((a, p) => { a.mark.visible = !!(bet && (bet.bets || []).some(b => b.p === p)); }); return fresh;
+    time = v.run ? raceTime(v) : null; actors.forEach((a, p) => { a.bet = a.mark.visible = !!(bet && (bet.bets || []).some(b => b.p === p)); }); gold(false); return fresh;
   }
   const calm = a => { a.body.rotation.set(0, 0, 0); a.body.scale.set(1, 1, 1); a.body.position.set(0, 0, 0); a.g.position.y = 0; a.wind.visible = false; a.zs.forEach(z => { z.visible = false; }); a.paws.forEach(m => { m.visible = false; }); if (a.cap) a.cap.rest(); };
   // 想睡的：手揉眼睛、頭上飄 Z、身體慢慢歪
@@ -137,9 +144,9 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   function draw(T) { shown = T;
     const { end, slow, order, win } = time, back = end + (slow ? SLOW_SEC : 0), one = order[0]; let t = T, photo = false;
     if (slow && T > end && T < back) { const k = (T - end) / SLOW_SEC; t = mix(slow[0], slow[1], Math.min(1, k * 1.25)); if (time.tie && k > 0.58) { t = Math.min(time.cross[order[0]], t); photo = true; } } else if (T >= back) t = end + (T - back) * 0.6;
-    pose(t); st.canvas.style.filter = photo ? "grayscale(1) contrast(1.15)" : ""; follow(leadAt(slow && T > end ? win : t), T < back ? 0 : slow ? 1 : c01((T - back) / 0.7), 1 - sm(span(T, -2.9, -1.5))); done = T >= back;
-    if (T >= back) { const u = T - back, a = actors[one]; actors.forEach((b, p) => { if (p !== one) b.mark.visible = false; b.g.position.x = mix(b.g.position.x, stop(p) + (p === one ? 1.9 : 0), sm(c01(u / 0.9))); }); a.body.position.y = 0.32 * Math.abs(Math.sin(u * 5)) * (1 - c01((u - 1.6) / 0.8) * 0.8); a.body.rotation.z = 0.1 * Math.sin(u * 10); bits.at(a.g.position.x, laneZ(one)); bits.set(u + 0.01); prize(u); } else { const u = T - win; bits.at(L * CELL, laneZ(one)); bits.set(u > 0 && T < end ? u : 0); }
-    tell(T < -2.98 ? "" : T < 0 ? String(Math.ceil(-T)) : T < 0.7 ? "跑！" : photo ? (T > back - 0.5 ? `${actors[one].name}贏了壹點點` : "看照片判定") : slow && T > end && T < back ? "放慢再看壹次" : T >= back ? `第壹名　${actors[one].name}` : ""); aim();
+    actors.forEach((a, p) => { a.mark.visible = a.bet && (T < back || p === one); }); pose(t); st.canvas.style.filter = photo ? "grayscale(1) contrast(1.15)" : ""; follow(leadAt(slow && T > end ? win : t), T < back ? 0 : slow ? 1 : c01((T - back) / 0.7), 1 - sm(span(T, -2.9, -1.5))); done = T >= back;
+    if (T >= back) { const u = T - back, a = actors[one]; actors.forEach((b, p) => { b.g.position.x = mix(b.g.position.x, stop(p) + (p === one ? 1.9 : 0), sm(c01(u / 0.9))); }); a.body.position.y = 0.32 * Math.abs(Math.sin(u * 5)) * (1 - c01((u - 1.6) / 0.8) * 0.8); a.body.rotation.z = 0.1 * Math.sin(u * 10); bits.at(a.g.position.x, laneZ(one)); bits.set(u + 0.01); prize(u); } else { const u = T - win; bits.at(L * CELL, laneZ(one)); bits.set(u > 0 && T < end ? u : 0); }
+    tell(T < -2.98 ? "" : T < 0 ? String(Math.ceil(-T)) : T < 0.7 ? "跑！" : photo ? (T > back - 0.5 ? `${actors[one].name}贏了壹點點` : "看照片判定") : slow && T > end && T < back ? "放慢再看壹次" : T >= back ? `第壹名　${actors[one].name}` : ""); aim(); gold(photo);
   }
   // 丟抱枕給第壹名的人：牠抱著那個抱枕
   function prize(u) { things.forEach(m => { const c = m.userData.c; if (c.d < 0 || c.p !== time.order[0]) return; const a = actors[c.p], k = c01(u / 0.3); m.visible = true; m.scale.setScalar(0.72 * k); m.position.set(a.g.position.x, 0.04 + a.body.position.y, laneZ(c.p) + 0.24); }); }
