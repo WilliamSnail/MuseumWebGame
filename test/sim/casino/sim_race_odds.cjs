@@ -1,39 +1,71 @@
-// 佩佩賽跑押籌碼：即時賠率算不算得出來、莊家優勢守不守得住、一場多長。規則在 sim_pepe_race.cjs
-//   node test/sim/casino/sim_race_odds.cjs [場數=600] [種子=1] [跑道格數=16]
-// 一段：先加油（最多人加油的那隻，這段多跑一格）、丟抱枕 → 算賠率 → 押第一次 → 跑三隻 → 重算賠率 → 押第二次 → 跑兩隻 → 結算
-const { ri, shuffle, copy, move, rank, start, best, L } = require("./sim_pepe_race.cjs");
-const N = +process.argv[2] || 600, EDGE = 0.04, MAXM = 20;
-const PERM = n => n < 2 ? [[...Array(n).keys()]] : PERM(n - 1).flatMap(p => Array.from({ length: n }, (_, i) => [...p.slice(0, i), n - 1, ...p.slice(i)]));
-// 這段第一的機率，全部排出來算（不是抽樣，所以沒有誤差）。順序是跑的時候才抽，沒有人先知道。things 只看不拿掉，跟真的跑一樣：踩到就收掉
-function exact(cells, left, up, things) {
-  const a = [0, 0, 0, 0, 0], z = [0, 0, 0, 0, 0]; let all = 0;
-  const go = (c, rest, w, th) => {
-    if (!rest.length || c[L].length) { const r = rank(c); a[r[0]] += w; z[r[4]] += w; all += w; return; }
-    for (let i = 0; i < rest.length; i++) for (let n = 1; n <= 3; n++) { const d = copy(c); let t2 = th; move(d, rest[i], n + (rest[i] === up ? 1 : 0), th, x => { t2 = Object.assign({}, th); for (const k in t2) if (t2[k] === x) delete t2[k]; }); go(d, rest.filter((_, j) => j !== i), w / rest.length / 3, t2); }
-  };
-  go(cells, left, 1, things); return Object.assign(a.map(x => x / all), { last: z.map(x => x / all) });
+// 佩佩賽跑的賠率模擬（決定 0265，docs/規劃/多人/佩佩賽跑規劃.md 第三節）：五隻各一條跑道、同時跑，每一拍走 0～4 格，照能力、狀態、長度、地板抽。
+// 誰第一、前兩名的機率全部算出來（不是抽樣），再真的跑，看算的對不對、哪種押法會賺、好不好看。
+// 用法：node test/sim/casino/sim_race_odds.cjs [場數 2000] [種子 1]；場數寫 0 ＝ 只列每隻在每種場地會贏的機率（全部算出來）
+const N = +(process.argv[2] || 2000), EDGE = 0.04, TOP = 20, LOW = 1.1, NAME = ["紅", "黃", "綠", "黑", "虹彩"];
+// 能力 1～5：sp 速度、st 耐力、kick 衝刺、foot 腳步；run 跑法 1 衝前面、0 跟中間、-1 放後面；mood 狀態影響幾倍
+const PEPE = [{ sp: 5, st: 2, kick: 2, foot: 2, run: 1 }, { sp: 3, st: 2, kick: 2, foot: 5, run: 0 }, { sp: 3, st: 5, kick: 2, foot: 3, run: 0 }, { sp: 3, st: 2, kick: 5, foot: 3, run: -1 }, { sp: 3, st: 3, kick: 3, foot: 3, run: 0, mood: 2 }];
+const LEN = [20, 28, 36], LENN = ["短", "中", "長"], FLOOR = ["乾的", "剛打蠟"], BASE = [0.10, 0.20, 0.31, 0.25, 0.14];
+const K = { sp: 0.07, st: 0.08, tire: 14, kick: 0.11, kickAt: 10, foot: 0.075, run: 0.10, form: 0.10 };
+let seed = +process.argv[3] || 1;
+const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const ri = n => Math.floor(rnd() * n), T = 60; // 超過 T 拍的機率小到不算
+// 站在第 x 格時，下一拍走 0～4 格的機率。能力只改「比較容易走多格還是少格」；每隻只看自己，所以可以全部算出來
+function stepP(i, x, L, wax, form) {
+  const a = PEPE[i], q = Math.max(0, x) / L;
+  let z = K.sp * (a.sp - 3) + K.form * (1 - form) * (a.mood || 1) + (q < 1 / 3 ? K.run * a.run : q > 2 / 3 ? -K.run * a.run : 0);
+  z += K.st * (a.st - 3) * Math.max(0, x - K.tire) / 10 + (L - x <= K.kickAt ? K.kick * (a.kick - 3) : 0) + (wax ? K.foot * (a.foot - 3) : 0);
+  const w = BASE.map((b, k) => b * Math.exp(z * (k - 2))), s = w[0] + w[1] + w[2] + w[3] + w[4]; return w.map(v => v / s);
 }
-const odds = (p, e = EDGE) => (p > 0 ? Math.min(MAXM, Math.floor((1 - e) / p * 10 + 1e-9) / 10) : 0);
-if (require.main !== module) { module.exports = { exact, odds, EDGE }; return; }
-const ret = {}, add = (k, win, m) => { const r = ret[k] || (ret[k] = [0, 0, 0]); r[0]++; r[1] += win ? m : 0; r[2] += win ? 1 : 0; };
-let legs = 0, ms = 0, calls = 0, worst = 0, fav = [0, 0, 0], sure = 0, legN = [], cal = {};
-for (let g = 0; g < N; g++) {
-  const c = start(); let n = 0;
-  while (!c[L].length) {
-    n++; const up = ri(5), th = {}, free = []; for (let i = 1; i < L; i++) if (!c[i].length) free.push(i); if (free.length) th[free[ri(free.length)]] = { d: 1 }; // 有人加油、丟了一個抱枕
-    let left = [0, 1, 2, 3, 4]; const bets = [];
-    for (const [t, k] of [[0, 3], [1, 2]]) {
-      if (c[L].length) break; const t0 = process.hrtime.bigint(), p = exact(c, left, up, th), d = Number(process.hrtime.bigint() - t0) / 1e6; ms += d; calls++; worst = Math.max(worst, d);
-      const m = p.map(x => odds(x)), top = best(p), low = best(p.map(x => (x > 0.02 ? -x : -9))); fav[t] += p[top]; if (m[top] <= 1) sure++;
-      bets.push([`第${t + 1}次 押最可能的`, top, m[top], p], [`第${t + 1}次 押最不可能的`, low, m[low]], [`第${t + 1}次 押加油的那隻`, up, m[up]], [`第${t + 1}次 亂押`, ...(x => [x, m[x]])(ri(5))]);
-      const q = p.last, m2 = q.map(x => odds(x)), bot = best(q), rr = ri(5); bets.push([`第${t + 1}次 押墊底最可能的`, bot, m2[bot], null, 4], [`第${t + 1}次 亂押墊底`, rr, m2[rr], null, 4]);
-      for (let i = 0; i < k && !c[L].length; i++) { const x = left.splice(ri(left.length), 1)[0]; move(c, x, 1 + ri(3) + (x === up ? 1 : 0), th, y => { for (const q in th) if (th[q] === y) delete th[q]; }); }
-    }
-    const rr = rank(c), w = rr[0]; for (const [k, x, m, q] of bets) { if (!k.endsWith('最可能的') || q == null) continue; q.forEach((v, i) => { const b = Math.min(9, Math.floor(v * 10)), z = cal[b] || (cal[b] = [0, 0, 0]); z[0]++; z[1] += v; z[2] += i === w ? 1 : 0; }); } for (const [k, x, m, , at] of bets) if (m >= 1.1) add(k, x === rr[at || 0], m);
+const table = (i, L, wax, form) => Array.from({ length: L }, (_, x) => stepP(i, x, L, wax, form));
+// 抱枕、香蕉皮在 things 的第 c 格，跨過去就多一格／少一格（只算一次）
+const land = (x, s, things) => { let y = x + s; for (const [c, d] of things) if (x < c && y >= c) y += d; return y; };
+// 每隻的成績：先看第幾拍到，再看衝過頭幾格。數字越小越好
+const keyOf = (t, over) => t * 6 - Math.min(5, over);
+function dist(tb, L, plus, things) {
+  const out = new Float64Array(T * 6 + 6); let at = new Float64Array(L); at[plus] = 1;
+  for (let t = 1; t <= T; t++) { const nx = new Float64Array(L); for (let x = 0; x < L; x++) if (at[x]) for (let s = 0; s < 5; s++) { const y = land(x, s, things), v = at[x] * tb[x][s]; if (y >= L) out[keyOf(t, y - L)] += v; else nx[y] += v; } at = nx; }
+  return out;
+}
+function probs(D) { // 同一拍、衝過頭一樣多 ＝ 平手，抽籤
+  const M = D[0].length, tail = D.map(d => { const a = new Float64Array(M + 1); for (let i = M - 1; i >= 0; i--) a[i] = a[i + 1] + d[i]; return a; });
+  const first = [0, 0, 0, 0, 0], two = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 5; i++) for (let k = 0; k < M; k++) { const me = D[i][k]; if (me < 1e-15) continue;
+    let st = [[1, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; // st[贏我的有幾隻][平手有幾隻]，贏我的兩隻以上就不用算
+    for (let j = 0; j < 5; j++) if (j !== i) { const eq = D[j][k], lo = tail[j][k + 1], hi = Math.max(0, 1 - eq - lo), n = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; for (let a = 0; a < 2; a++) for (let b = 0; b < 5; b++) { const v = st[a][b]; if (!v) continue; n[a][b] += v * lo; if (b < 4) n[a][b + 1] += v * eq; if (!a) n[1][b] += v * hi; } st = n; }
+    for (let b = 0; b < 5; b++) { first[i] += me * st[0][b] / (b + 1); two[i] += me * (st[0][b] * Math.min(1, 2 / (b + 1)) + st[1][b] / (b + 1)); } }
+  return { first, two };
+}
+const odds = p => Math.min(TOP, Math.floor((1 - EDGE) / p * 10) / 10);
+if (!N) { // 每種場地、所有狀態全部算
+  const all = [0, 0, 0, 0, 0]; let lo = 1, hi = 0;
+  for (let l = 0; l < 3; l++) for (let wax = 0; wax < 2; wax++) {
+    const D = [0, 1, 2, 3, 4].map(i => [0, 1, 2].map(f => dist(table(i, LEN[l], wax, f), LEN[l], 0, []))), sum = [0, 0, 0, 0, 0], W = [0.25, 0.5, 0.25];
+    for (let n = 0; n < 243; n++) { const f = [0, 1, 2, 3, 4].map(i => Math.floor(n / 3 ** i) % 3), w = f.reduce((a, x) => a * W[x], 1); probs(f.map((x, i) => D[i][x])).first.forEach((p, i) => { sum[i] += w * p; lo = Math.min(lo, p); hi = Math.max(hi, p); }); }
+    sum.forEach((p, i) => { all[i] += p / 6; }); console.log(`${LENN[l]}（${LEN[l]} 格）${FLOOR[wax]}：` + sum.map((p, i) => `${NAME[i]} ${Math.round(p * 100)}%`).join("、"));
   }
-  legs += n; legN.push(n);
+  console.log("平均：" + all.map((p, i) => `${NAME[i]} ${(p * 100).toFixed(1)}%`).join("、") + `；單場最低 ${(lo * 100).toFixed(0)}%、最高 ${(hi * 100).toFixed(0)}%`); process.exit(0);
 }
-legN.sort((a, b) => a - b);
-console.log(`跑道 ${L} 格：一場 ${(legs / N).toFixed(1)} 段（${legN[Math.floor(N * .05)]}～${legN[Math.floor(N * .95)]}）；算一次賠率平均 ${(ms / calls).toFixed(1)} 毫秒、最慢 ${worst.toFixed(0)}；最可能的那隻：第一次 ${Math.round(fav[0] / legs * 100)}%、第二次 ${Math.round(fav[1] / legs * 100)}%；賠率不到 1.1 不能押的 ${sure} 次`);
-console.log('算的機率對不對（算的／真的）：' + Object.keys(cal).map(b => `${(cal[b][1] / cal[b][0] * 100).toFixed(1)}/${(cal[b][2] / cal[b][0] * 100).toFixed(1)}`).join('｜'));
-for (const k in ret) { const [a, b, w] = ret[k]; console.log(`${k}：押 1 拿回 ${(b / a).toFixed(3)}，中 ${Math.round(w / a * 100)}%（${a} 筆）`); }
+const R = {}, cal = { first: [], two: [] }, add = (k, hit, m) => { if (m < LOW) return; const r = R[k] || (R[k] = [0, 0, 0, 0]); r[0]++; if (hit) { r[1] += m; r[2]++; r[3] += m * m; } };
+let ms = 0, slow = 0, beats = 0, lead = 0, late = 0, close = 0, photo = 0, fav = 0, cheerA = 0, cheerB = 0, oA = 0, oB = 0, no = 0;
+const home = [0, 0, 0, 0, 0];
+for (let g = 0; g < N; g++) {
+  const L = LEN[ri(3)], wax = ri(2), form = Array.from({ length: 5 }, () => [0, 1, 1, 2][ri(4)]), tb = form.map((f, i) => table(i, L, wax, f)), up = ri(5), th = [[], [], [], [], []], plus = i => i === up ? 1 : 0;
+  const was = probs(tb.map(t => dist(t, L, 0, []))), only = probs(tb.map((t, i) => dist(t, L, plus(i), []))); cheerA += was.first[up]; cheerB += only.first[up]; oA += odds(was.first[up]); oB += odds(only.first[up]);
+  if (rnd() < 0.6) th[ri(5)].push([4 + ri(L - 10), 1]); if (rnd() < 0.6) { const j = ri(5), c = 4 + ri(L - 10); if (!th[j].some(x => Math.abs(x[0] - c) < 2)) th[j].push([c, -1]); }
+  const t0 = process.hrtime.bigint(), P = probs(tb.map((t, i) => dist(t, L, plus(i), th[i]))), d = Number(process.hrtime.bigint() - t0) / 1e6; ms += d; slow = Math.max(slow, d);
+  const pos = [0, 1, 2, 3, 4].map(plus), key = [0, 0, 0, 0, 0]; let t = 0, top = -1, at34 = -1, done = false;
+  while (key.some(k => !k)) { t++; for (let i = 0; i < 5; i++) if (!key[i]) { let x = rnd(), k = 0; const p = tb[i][pos[i]]; while (k < 4 && x >= p[k]) x -= p[k++]; pos[i] = land(pos[i], k, th[i]); if (pos[i] >= L) key[i] = keyOf(t, pos[i] - L); }
+    if (done) continue; if (key.some(k => k)) { done = true; beats += t; continue; }
+    const b = pos.indexOf(Math.max(...pos)); if (top < 0) top = b; else if (pos[b] > pos[top]) { lead++; top = b; } if (at34 < 0 && pos[top] >= L * 0.75) at34 = top; }
+  const rk = [0, 1, 2, 3, 4].map(i => [key[i], rnd(), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); home[rk[0]]++;
+  if (at34 >= 0 && rk[0] !== at34) late++; const k0 = key[rk[0]], k1 = key[rk[1]]; if (Math.ceil(k0 / 6) === Math.ceil(k1 / 6)) close++; if (k0 === k1) photo++;
+  for (const [k, hit] of [["first", i => rk[0] === i], ["two", i => rk[0] === i || rk[1] === i]]) {
+    P[k].forEach((p, i) => { const c = cal[k][Math.floor(p * 10)] || (cal[k][Math.floor(p * 10)] = [0, 0, 0]); c[0]++; c[1] += p; if (hit(i)) c[2]++; });
+    const name = k === "first" ? "第一" : "前兩名", hot = P[k].indexOf(Math.max(...P[k])), cold = P[k].indexOf(Math.min(...P[k])), any = ri(5); if (k === "first") fav += P[k][hot]; if (odds(P[k][hot]) < LOW) no++;
+    for (const [w, i] of [["最可能的", hot], ["最不可能的", cold], ["加油的那隻", up], ["亂押", any]]) add(`${name} 押${w}`, hit(i), odds(P[k][i])); }
+}
+const pc = x => Math.round(x / N * 100) + "%";
+console.log(`到第一名衝線 ${(beats / N).toFixed(1)} 拍；換第一名 ${(lead / N).toFixed(1)} 次；跑到四分之三時的第一名最後沒贏 ${pc(late)}；前兩名同一拍衝線 ${pc(close)}、完全平手要抽籤 ${pc(photo)}；最熱門的 ${pc(fav)}；各隻贏 ${home.map((n, i) => NAME[i] + pc(n)).join("、")}；算一次賠率平均 ${(ms / N).toFixed(2)} 毫秒、最慢 ${slow.toFixed(0)}；不能押的 ${no}`);
+console.log(`幫一隻加油：會第一的機率 ${pc(cheerA)} → ${pc(cheerB)}，賠率 ${(oA / N).toFixed(1)} → ${(oB / N).toFixed(1)}`);
+for (const k of ["first", "two"]) console.log(`${k === "first" ? "第一" : "前兩名"}，算的／真的：` + cal[k].filter(Boolean).filter(c => c[0] > 100).map(c => `${(c[1] / c[0] * 100).toFixed(1)}/${(c[2] / c[0] * 100).toFixed(1)}`).join("｜"));
+for (const k of Object.keys(R)) { const [n, s, h, q] = R[k], m = s / n; console.log(`${k}：押 1 拿回 ${m.toFixed(3)}（誤差 ±${(2 * Math.sqrt(Math.max(0, q / n - m * m) / n)).toFixed(3)}），中 ${Math.round(h / n * 100)}%（${n} 筆）`); }
