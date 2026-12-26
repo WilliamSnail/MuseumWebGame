@@ -13,10 +13,10 @@
 }
 
 /* 標題牌、標題旁的說明條 */
-.onescreen-room > .room-head h1, .gal > .room-head h1, .wb > .room-head h1 { background: var(--under-brass-i) center / calc(100% - 24px) calc(100% - 6px) no-repeat padding-box; }
+.onescreen-room:not(.bank-onescreen) > .room-head h1, .gal > .room-head h1, .wb > .room-head h1 { /* 銀行的標題沒有牌子的圖，墊了會露成壹塊 */ background: var(--under-brass-i) center / calc(100% - 24px) calc(100% - 6px) no-repeat padding-box; }
 .nb-pass .sp-sec h3 { background: var(--under-brass-i) center / calc(100% - 4px) calc(100% - 12px) no-repeat padding-box; }
 .nb-pass .ps-card-top { background: var(--under-brass-i) center / calc(100% - 4px) calc(100% - 14px) no-repeat padding-box; }
-.onescreen-room > .room-head .sub { background: var(--under-paper-i) center / calc(100% - 8px) 100% no-repeat padding-box; }
+.onescreen-room:not(.bank-onescreen) > .room-head .sub { background: var(--under-paper-i) center / calc(100% - 8px) 100% no-repeat padding-box; }
 
 /* 頁籤 */
 .screen.codex-onescreen > .seg.big-tabs .seg-btn { background: var(--under-paper-i) center / calc(100% - 8px) calc(100% - 6px) no-repeat padding-box; }
@@ -35,7 +35,10 @@
 /* 900～1259 寬的規矩牌本來就有自己的羊皮紙底（crate_wall.css），不蓋它 */
 @media not all and (min-width: 900px) and (max-width: 1259px) { .crate .crate-rules { background: var(--under-paper-i) center / calc(100% - 6px) calc(100% - 6px) no-repeat padding-box; } }
 @media (min-width: 1100px) and (min-height: 600px) { .l2-h { background: var(--under-paper-i) center / calc(100% - 48px) calc(100% - 8px) no-repeat padding-box; } }
-@media (max-width: 760px) and (orientation: portrait) { .lp-rail :is(.lp-tile, .hn-bar .btn, .l2-pm) { background: var(--under-paper-i) center / calc(100% - 4px) calc(100% - 4px) no-repeat padding-box; } }
+@media (max-width: 760px) and (orientation: portrait) { /* 前面多一個 .lp：lobby_phone.css 排在後面，同分會被它的 background: none 蓋掉 */
+  .lp .lp-rail :is(.lp-tile, .hn-bar .btn, .l2-pm):not(.lp-me) { background: var(--under-paper-i) center / calc(100% - 4px) calc(100% - 4px) no-repeat padding-box; }
+  .lp .lp-rail .lp-me small { background: url(/ui_skin/ui2-tabx-brass-2.webp) center / 100% 100% no-repeat, var(--under-brass-i) center / calc(100% - 8px) calc(100% - 6px) no-repeat; }
+}
 
 /* 石頭鈕：上課、兌換所、篩選、爸媽對照、調色盤 */
 .onescreen-room .onescreen-big, .codex-onescreen .onescreen-side .codex-filter summary, .fusion-onescreen .fusion-palette summary, .fusion-onescreen .fusion-cmp summary { background: var(--under-stone-i) center / 100% 100% no-repeat padding-box; }
