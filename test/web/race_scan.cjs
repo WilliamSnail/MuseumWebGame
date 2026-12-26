@@ -9,7 +9,7 @@ async function scan(seed, L, phone, sec = 0.1) {
   globalThis.innerWidth = phone ? 375 : 1366; F.still = false; F.gpu = true; F.pictures = true; doc.hidden = false; F.jobs = [];
   const it = await X.makeRace({ host: new El("div", w, h), now: () => F.now * 1000 }), start = (F.now + 3) * 1000, run = R.casRaceRun(v, G.mulberry32(seed * 7 + 1)), race = { ...v, step: "run", run: { ...run, start }, until: start + (v.runSec - 3) * 1000 }, t = T.raceTime(race), out = { seed, L, flip: 0, dive: 0, lost: 0, hidden: 0, jump: 0, small: 99, some: 0, sec: t.end };
   // 路面：左右兩邊都要一直往前，往回走就是打折翻面（1 公分以內看不出來）
-  const track = C.trackOf(v), on = C.placeOn(track), edge = (d, i) => { const q = on(d, i); return { x: q.x, y: q.z }; }, pts = []; for (let d = 0; d <= L; d += 0.1) pts.push([edge(d, -0.72), edge(d, 4.72), track.lane(d, 2)]);
+  const track = C.courseTrack(v), on = C.placeOn(track), edge = (d, i) => { const q = on(d, i); return { x: q.x, y: q.z }; }, pts = []; for (let d = 0; d <= L; d += 0.1) pts.push([edge(d, -0.72), edge(d, 4.72), track.lane(d, 2)]);
   for (let i = 1; i < pts.length; i++) { const a = track.lane(i * 0.1 - 0.05, 2).方向角; [0, 1].forEach(k => { const p = pts[i - 1][k], q = pts[i][k]; if ((q.x - p.x) * Math.cos(a) + (q.y - p.y) * Math.sin(a) < -0.01) out.flip++; }); }
   const decks = pts.filter(q => q[2].h > 0.4).map(q => q[2]), bet = { bets: [{ k: "win", p: seed % 5 }] };
   it.set({ ...race, step: "bet", run: null }, bet); it.play(race, bet); let hid = 0, was = null;

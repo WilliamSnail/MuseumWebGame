@@ -23,7 +23,7 @@ import { alive, dropHat, hatName, puffHat } from "../cellar/board_hats.js";
 import { paperCanvas, standee, texOf } from "../cellar/gl_kit.js";
 import { FONT, GAP, makeBanana, makeConfetti, makeCushion, makePodium, makeRain, makeTape } from "./race_props.js";
 import { makeCourse } from "./race_course.js";
-import { makeLive } from "./race_live.js";
+import { makeCheers } from "./race_live.js";
 import { SLOW_SEC, raceJoin, raceTime } from "./race_time.js";
 import { RACE_WHO } from "./race_who.js";
 
@@ -157,7 +157,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     if (race !== v.race) { paid = null; things.forEach(m => freeAll(m)); things.clear(); race = v.race; }
     const fresh = [], ids = v.things.map(c => [c.p, c.d, c.key, c.by, c.beat].join()); [...things.keys()].filter(id => !ids.includes(id)).forEach(id => { freeAll(things.get(id)); things.delete(id); });
     v.things.forEach((c, i) => { let m = things.get(ids[i]); if (!m) { m = lay(c, ids[i]); fresh.push(m); } m.userData.c = c; rest(m); });
-    if (liveOf !== made + v.race) { liveOf = made + v.race; live = makeLive(U.track, v.race || 0); }
+    if (liveOf !== made + v.race) { liveOf = made + v.race; live = makeCheers(U.track, v.race || 0); }
     const was = again && time; time = v.run ? raceTime(v) : null; if (was && time) time = raceJoin(was, time, shown); actors.forEach((a, p) => { a.bet = a.mark.visible = !!(bet && (bet.bets || []).some(b => b.p === p)) }); gold(false); return fresh;
   }
   const calm = a => { a.size = 1; a.mark.scale.setScalar(1); a.g.visible = true; a.rank.visible = false; a.body.rotation.set(0, 0, 0); a.body.scale.set(1, 1, 1); a.body.position.set(0, 0, 0); a.wind.visible = false; a.zs.forEach(z => { z.visible = false; }); a.paws.forEach(m => { m.visible = false; }); if (a.cap) a.cap.rest(); };

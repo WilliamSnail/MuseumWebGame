@@ -1,6 +1,6 @@
 // ================================================================
 //  賽馬的零件和小東西（three.js，12-26，決定 0265）：race_3d.js 用。彩帶那些照跑道之間隔 GAP 做；第 0 條在最裡面。
-//    floorAt、flat、box、many、carpetOf、checkTex、signTex、hang   做賽道的零件（race_course.js 用）
+//    floorAt、flat、box、many、carpetOf、checkTex、signTex、hangArt   做賽道的零件（race_course.js 用）
 //    makeTape()                   衝線的彩帶；.userData.cut(0～1, 哪壹條跑道) 從哪裡斷、斷開多少
 //    makeCushion(圖, 誰丟的, 好了)、makeBanana()   抱枕、香蕉皮
 //    makePodium()                 頒獎台；.userData.names(名次) 換名字、.rise(0～1) 從地上升起來、.spots 五個人站哪 [x, 高, z, 多大]，照名次
@@ -27,7 +27,7 @@ export const signTex = () => texOf(canvasOf(128, 160, (g, w, h) => { g.fillStyle
 export const many = (geo, m, list, set) => { const o = new InstancedMesh(geo, m, list.length), d = new Object3D(); list.forEach((v, i) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(d, v); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.frustumCulled = false; return o; };
 
 // 牆上的畫：圖照原本的長寬放進框裡
-export async function hang(pic, art, small) {
+export async function hangArt(pic, art, small) {
   const tag = (art.svg.match(/<svg[^>]*>/) || [""])[0], b = ((tag.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 1 1").split(/[\s,]+/).map(Number), a = b[2] / b[3] || 1, im = await loadImg(art.svg.replace(/<svg[^>]*>/, t => t.replace(/\s(width|height)="[^"]*"/g, () => "")));
   if (!im) return; const W = a > 1 ? 256 : 256 * a, H = a > 1 ? 256 / a : 256, s = (small ? 160 : 256) / 256; pic.show(texOf(canvasOf(Math.round(W * s), Math.round(H * s), (g, w, h) => { g.fillStyle = "#efe3c8"; g.fillRect(0, 0, w, h); g.drawImage(im, (256 - W) / 2 * (im.width / 256), (256 - H) / 2 * (im.height / 256), W * (im.width / 256), H * (im.height / 256), 0, 0, w, h); })), a);
 }

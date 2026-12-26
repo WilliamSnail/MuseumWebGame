@@ -12,11 +12,11 @@ import { casTrackMake } from "../../../../shared/casino/race_track.js";
 import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, texOf } from "../../fx/gl_stage.js";
 import { turnTrack } from "./race_turn.js";
-import { FONT, FRAME, LANE, NAME, box, carpetOf, checkTex, flat, floorAt, hang, many, signTex } from "./race_props.js";
+import { FONT, FRAME, LANE, NAME, box, carpetOf, checkTex, flat, floorAt, hangArt, many, signTex } from "./race_props.js";
 
 const HIGH = 1.5, LANE_W = 0.75; // LANE_W：race_track.js 的跑道間距
 const straight = L => { const cell = 1.6, gap = 0.75, lane = (d, i) => ({ x: d * cell, y: (i - 2) * gap, h: 0, 方向角: 0 }); return { L, cells: new Array(L).fill("flat"), slopes: [], crossings: [], cellLen: cell, closed: false, lane, at: d => lane(d, 2) }; };
-export const trackOf = v => (v.track === undefined ? straight(v.L) : turnTrack(casTrackMake(v.track, { ver: v.ver, L: v.L })));
+export const courseTrack = v => (v.track === undefined ? straight(v.L) : turnTrack(casTrackMake(v.track, { ver: v.ver, L: v.L })));
 
 // 第 d 格、第 i 條在哪。急彎內側的路邊會超過轉彎的圓心、打折翻面，停在圓心前面壹點點
 // 中線每個位置只算壹次：路面、金線、欄杆問的都是同壹批位置，不記起來的話手機要多卡半秒
@@ -31,7 +31,7 @@ export function placeOn(T) {
 }
 
 export function makeCourse(v, { arts, small, ready }) {
-  const T = trackOf(v), g = new Group(), { L } = T, brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" });
+  const T = courseTrack(v), g = new Group(), { L } = T, brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" });
   const at = placeOn(T), from = T.closed ? 0 : -3.6, to = T.closed ? L : L + 4;
   // 沿著路線鋪壹條帶子：左右各在哪（用跑道算），高多少，貼圖幾格重複壹次，每格什麼顏色
   const strip = (a, b, l, r, up, m, tint, every = 2) => {
@@ -85,7 +85,7 @@ export function makeCourse(v, { arts, small, ready }) {
 
   // 頒獎的地方：賽道下面另外壹塊，後面壹面牆
   const S = { x: cx, z: z1 + 60 }, floor2 = floorAt(40, 16, mat("wood", { color: "#7d5236", rough: 0.6, repeat: [8, 3] }), S.x, -0.02, S.z + 3), wall2 = flat(40, 12, new MeshLambertMaterial({ color: "#a87a58" }), S.x, 5, S.z - 2.4); floor2.receiveShadow = wall2.receiveShadow = true; g.add(floor2, wall2, box(40, 0.3, 0.1, mat("wood", { color: "#8f5a32", repeat: [12, 0.3] }), S.x, 0.15, S.z - 2.3)); [-6.4, -3.8, 3.8, 6.4].forEach(x => board(S.x + x, 0.15, S.z - 2.3));
-  arts.forEach((a, k) => hang(pics[k], a, small).then(ready));
+  arts.forEach((a, k) => hangArt(pics[k], a, small).then(ready));
 
   // 起跑的閘門
   const doors = [], leaf = mat("enamel", { color: "#2c6b4a" }), g0 = at(0.2, 2); for (let k = 0; k <= 5; k++) { const q = at(0.2, k - 0.5); g.add(box(0.07, 0.62, 0.07, brass, q.x, q.y + 0.31, q.z)); }

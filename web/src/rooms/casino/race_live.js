@@ -1,12 +1,12 @@
 // ================================================================
 //  賽馬跑的時候畫面上那壹行短字：換領先、上坡超車、彎道追上、過橋。字在 shared/casino/text.js 的 CAS_RACE_LIVE（文字由延伸劇情世界寫）。race_3d.js 用
-//    makeLive(賽道, 第幾場).say(第幾秒, 五隻各在第幾格)  回壹句或空的。壹句留 SHOW 秒，兩句至少隔 GAP 秒；開頭和最後 LAST 格不說（有「跑！」和衝線）
+//    makeCheers(賽道, 第幾場).say(第幾秒, 五隻各在第幾格)  回壹句或空的。壹句留 SHOW 秒，兩句至少隔 GAP 秒；開頭和最後 LAST 格不說（有「跑！」和衝線）
 //  只看已經演出來的位置，不會先說出還沒發生的事
 // ================================================================
 import { CAS_RACE_LIVE } from "../../../../shared/casino/text.js";
 
 const SHOW = 1.8, GAP = 4, STEP = 0.5, LAST = 6;
-export function makeLive(track, race) {
+export function makeCheers(track, race) {
   const { L, cells } = track, bridges = (track.crossings || []).map(c => c.over); let was = null, wasT = 0, text = "", at = -9, n = 0, lead = null; const told = new Set();
   const rank = xs => [0, 1, 2, 3, 4].sort((a, b) => xs[b] - xs[a] || a - b), cell = x => cells[Math.max(0, Math.min(L - 1, Math.floor(x)))];
   function look(xs) {
