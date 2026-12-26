@@ -201,6 +201,18 @@ T("旅客改名：紀錄裡存的舊名字，顯示時換成名單現在的；�
   assert.strictEqual(JSON.stringify(book), raw);
   assert.strictEqual(G.npcNameNow("npc:" + n.id, "舊"), n.name); assert.strictEqual(G.npcNameNow("n~" + n.id, "舊"), n.name); assert.strictEqual(G.npcNameNow(undefined, "舊"), "舊");
 });
+T("旅客買走的：名冊和報價帶旅客 id，今天買的帶時間；舊紀錄只有現在拿著的那位認得出", G => {
+  const s = fresh(G), book = G.casArtBookFix(null), n = G.NPC_PEOPLE[0], at = Date.parse(DAY + "T06:20:00Z");
+  G.casArtBookAdd(book, "a", { day: DAY, how: "npc", name: n.name, npcId: n.id, amt: 100, at });
+  book.works.a.h[0].at = at; // 時間由旅客買畫那支寫進去
+  G.casArtBookAdd(book, "b", { day: add(DAY, -3), how: "npc", name: n.name, npcId: n.id, amt: 100 });
+  delete book.works.b.h[0].npc;
+  const by = Object.fromEntries(G.casArtCatalog([work("a"), work("b")], s.house, book, null, DAY, 7).map(x => [x.id, x]));
+  assert.strictEqual(by.a.history[0].npcId, n.id); assert.strictEqual(by.b.history[0].npcId, n.id);
+  const it = G.casArtView(s.w, s.house, s.P, [work("a"), work("b")], DAY, book).items;
+  eq(it[0].soldNpc, { id: n.id, name: n.name, at }); eq(it[1].soldNpc, { id: n.id, name: n.name }); assert.ok(it[0].sold.includes(n.name));
+  assert.strictEqual(G.casArtClock(at), "14:20");
+});
 T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒展出的不在清單", G => {
   const s = fresh(G), book = G.casArtBookFix(null);
   assert.ok(G.casArtBuy(s.w, s.house, s.P, work("a"), DAY).ok);

@@ -93,12 +93,11 @@ function board(cur, W, S, show) {
   }))));
   const list = EXHIBITS.map(e => exhibitById(e.id)), open = list.filter(ex => exhibitOpen(P, ex)), more = isFree(P) ? 0 : open.reduce((a, ex) => a + (P.seen[ex.id] ? galleryInsp(ex).review * reviewsLeft(P, ex) : galleryInsp(ex).first), 0);
   const hol = ADDONS.galleryHoliday ? ADDONS.galleryHoliday() : null;
-  const bought = auctionOn() ? bookToday() : 0; // 旅客今天買走的：那幾幅已經不在牆上，看板上講壹聲
   const rest = [hol ? newsMark(card("hol", "節日特展", hol.name, "只有今天", "/lobby/nav-today.webp"), hol.list.some(ex => !P.seen[ex.id]), "還沒看過") : null, // 有壹幅沒看過就掛「新」（12-25 翊文）
     card("main", "常設展", `${list.length} 件`, isFree(P) ? "" : more ? `還有 ${more} 靈感` : "靈感拿完了", "/lobby/room-gallery.webp", open.slice(0, 4).map(ex => ART.exhibit(ex.art))),
     collectOn() ? live(() => { const A = artBrief(); return newsMark(card("collect", "我的收藏", A.mine, A.mineNow, "/lobby/nav-gallery.webp", pics(A.mineIds)), myArt().news); }) : null,
     auctionOn() ? live(() => { const A = artBrief(); return card("auction", "拍賣", A.auc, A.aucLeft, "/ui_skin/ui2-rosette.webp", pics(A.aucIds)); }) : null,
-    auctionOn() ? card("book", "館藏名冊", bought ? "" : bookBrief(), bought ? `旅客今天買走 ${bought} 幅` : "", "/lobby/nav-codex.webp", null, bought ? () => go("gallery", { tab: "book", cat: "npc" }, { action: false }) : undefined) : null,
+    auctionOn() ? live(() => { const bought = bookToday(); /* 旅客今天買走的那幾幅已經不在牆上，看板上講壹聲 */ return card("book", "館藏名冊", bought ? "" : bookBrief(), bought ? `旅客今天買走 ${bought} 幅` : "", "/lobby/nav-codex.webp", null, bought ? () => go("gallery", { tab: "book", cat: "npc" }, { action: false }) : undefined); }) : null,
     auctionOn() ? h("button", { type: "button", class: "gb-bank", onClick: () => go("bank", {}, { action: false }) }, h("img", { src: "/lobby/nav-bank.webp", alt: "" }), h("b", null, "去銀行"), h("small", null, "買畫的錢"), h("span", { "aria-hidden": "true" }, "→")) : null];
   return h("nav", { class: "gb", "aria-label": "展覽看板" }, ...kids, h("div", { class: "gb-more" }, rest));
 }

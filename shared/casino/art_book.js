@@ -39,7 +39,7 @@ export function casArtBookAdd(book, id, e) {
   else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); w.npcAt = String(e.day || ""); w.paid = abkN(e.amt); w.pw = Math.min(abkN(e.pw), w.paid); }
   else if (e.how === "return") { delete w.npc; delete w.npcId; delete w.npcAt; delete w.paid; delete w.pw; }
   else return;
-  w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how });
+  w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how, ...(e.how === "npc" && e.npcId ? { npc: String(e.npcId).slice(0, 40) } : {}) });
   w.h = w.h.slice(-ABK_KEEP);
 }
 // 能不能賣回、掛拍：畫要已經展出，會核對名冊
@@ -92,16 +92,18 @@ export function casArtCatalog(works, house, book, auctionDoc, day, shelfDays, wh
   const nameThen = e => (e.how === "npc" || e.how === "return" ? renamed.get(e.to) || e.to : e.to);
   return (Array.isArray(works) ? works : []).filter(x => abkBox(x) && typeof x.date === "string" && x.date <= day).map(x => {
     const who = casArtHolders(house, book, x.id), w = book && abkBox(book.works) ? book.works[x.id] : null, h = w && Array.isArray(w.h) ? w.h : [];
+    const held = h.slice().reverse().find(e => e.how === "npc"); // 現在拿著的旅客就是最後買走的那壹筆（舊紀錄沒記 id，靠這個認）
     const where = open.has(x.id) ? "auction" : who.copies > 0 ? "player" : who.npc !== null ? "npc" : !x.auction && age(x.date) < shelfDays ? "shelf" : "vault";
     const last = h.slice().reverse().find(e => e.how !== "sell" && e.amt > 0);
     const c = casArtCopies(house, book, x.id), names = c.uids.map((u, i) => ({ ...person(u, w.own[u]), no: c.unknown + i + 1 }));
     const back = where === "vault" ? casArtReopenDay(x, book, day) : null; // 庫房裡哪天再拿出來拍；今天以前的不寫（剛收標，明天起算下一場）
-    return { id: x.id, date: x.date, tier: x.tier, title: x.title || "", where, ...(back && back > day ? { back } : {}), names, copies: c.copies, unknown: who.unknown, npc: who.npc, npcId: who.npcId, last: last ? last.amt : null, history: h.map(e => ({ d: e.d, ...(e.u ? (p => ({ to: p.name, g: p.g }))(person(e.u, e.to)) : { to: nameThen(e) }), amt: e.amt, how: e.how })) };
+    return { id: x.id, date: x.date, tier: x.tier, title: x.title || "", where, ...(back && back > day ? { back } : {}), names, copies: c.copies, unknown: who.unknown, npc: who.npc, npcId: who.npcId, last: last ? last.amt : null, history: h.map(e => { const id = e.npc || (who.npcId && e === held ? who.npcId : null); return { d: e.d, ...(e.u ? (p => ({ to: p.name, g: p.g }))(person(e.u, e.to)) : { to: id ? npcNameNow(id, e.to) : nameThen(e) }), ...(id ? { npcId: id } : {}), ...(e.at ? { at: e.at } : {}), amt: e.amt, how: e.how }; }) };
   }).sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? 1 : -1));
 }
 
 // 旅客買走過哪些（看板和「旅客的」最上面用），新的在前：[{ x 那幅, e 那壹筆 }]。架上帶走和拍賣得標在名冊裡都記 npc，分不出來
-export const casArtNpcBuys = list => (list || []).flatMap(x => x.history.filter(e => e.how === "npc" && e.d).map(e => ({ x, e }))).sort((a, b) => b.e.d.localeCompare(a.e.d));
+export const casArtNpcBuys = list => (list || []).flatMap(x => x.history.filter(e => e.how === "npc" && e.d).map(e => ({ x, e }))).sort((a, b) => b.e.d.localeCompare(a.e.d) || (b.e.at || 0) - (a.e.at || 0));
+export const casArtClock = at => new Date(at + 8 * 3600000).toISOString().slice(11, 16); // 台灣時間幾點幾分
 
 // ---------- 跟我有關的（「我的收藏」用；x 是 casArtCatalog 給的壹幅，me 是自己的分組代號） ----------
 const abkMine = (x, me) => !!me && x.names.some(n => n.g === me);

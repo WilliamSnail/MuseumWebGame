@@ -27,3 +27,4 @@
 /* 以前是你的畫（我的收藏那面牆點開）、有新消息的「新」 */
 .gk-t b .fresh-tag, .gk-hist .fresh-tag { margin-left: 6px; vertical-align: 1px; }
 .mini-card.gk-past { --card-w: 560px; max-width: none; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain; } .gk-past .gk-list { grid-template-columns: minmax(0, 1fr); text-align: left; }
+.gk-row .gk-who { min-height: 44px; min-width: 44px; max-width: 9em; padding: 0 6px; font-weight: 700; overflow-wrap: anywhere; }
