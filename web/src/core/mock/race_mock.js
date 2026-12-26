@@ -35,6 +35,7 @@ function build(step, uid) {
     // &talk=uid,uid：指定誰說（me 是自己），量尖角用
     say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
+  if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
   if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
   return { mode: step, view, mine };
 }
@@ -58,7 +59,8 @@ export function raceAnswer(mode, d, uid) {
   if (d.act === "cheer") { if (mine.cheer != null) v.cheered[mine.cheer] -= 2; if (d.p != null) v.cheered[d.p] += 2; mine.cheer = self.cheer = d.p; }
   if (d.act === "throw" && v.run && /[?&]live\b/.test(location.search)) { // 跑的時候：押了的丟不進去
     if (mine.bets.length) return { ok: false, reason: "你押了，這場不能丟。" };
-    mine.live[d.k] = true; v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key, beat: v.run.beats.length });
+    if (/[?&]deny\b/.test(location.search)) return { ok: false, code: "no", reason: "這隻現在丟不得。" }; // &deny：丟不進去
+    mine.live[d.k] = true; v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key, beat: v.run.beats.length + 2 });
     return { ok: true, beat: v.run.beats.length, chips: mine.chips, view: JSON.parse(JSON.stringify(v)), mine: JSON.parse(JSON.stringify(mine)) };
   }
   if (d.act === "throw") {

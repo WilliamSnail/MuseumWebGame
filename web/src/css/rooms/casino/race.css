@@ -92,6 +92,32 @@ button.race-pepe { cursor: pointer; }
 .race-on .seats-face { width: 20px; height: 20px; }
 .race-on small { font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
 
+/* 跑的時候丟東西：那排高度固定，換樣子跑道不會跳 */
+.race[data-step="run"] .race-card { height: 64px; min-height: 64px; }
+button.race-pepe.on { border-color: #FFD34D; }
+.race-soon { padding: 0 4px; border-radius: 4px; background: #7A6BB0; color: #fff; font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
+.race-soon.slip { background: #E8C33A; color: var(--parch-ink); }
+.race-moved { display: flex; flex-direction: column; align-items: center; min-height: 22px; font-size: var(--type-small); white-space: nowrap; }
+.race-moved s { display: none; font-size: var(--type-tiny); opacity: .65; }
+.race-moved b.down { color: var(--money-down-ink); } .race-moved b.up { color: var(--money-up-ink); }
+.race-tossrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.race-toss { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 2px 8px; border: 2px solid; border-radius: 10px; font: inherit; line-height: 1.2; text-align: left; color: #2A1E16; cursor: pointer; }
+.race-toss > .race-ico { width: 32px; height: 32px; padding: 2px; border-radius: 50%; background: #fff; }
+.race-toss > .race-ico svg { width: 100%; height: 100%; }
+.race-toss b { display: block; font-size: var(--type-body); } .race-toss small { display: block; font-size: var(--type-tiny); }
+.race-toss.pillow { border-color: #F0E8FF; background: linear-gradient(#E3D8FF, #B9A0EE); box-shadow: 0 4px 0 #52408A; }
+.race-toss.banana { border-color: #FFF0B8; background: linear-gradient(#FFE88A, #EDC23A); box-shadow: 0 4px 0 #8A5C12; }
+.race-toss.off, .race-toss.fail { border: 2px dashed #6B5F4A; background: #CFC6B4; box-shadow: none; cursor: default; }
+.race-toss.off { filter: brightness(.85); }
+.race-toss.fly::after { content: ""; position: absolute; left: 0; bottom: 0; height: 6px; width: 100%; background: #52408A; transform-origin: left; animation: race-fly 2s linear 3 forwards; }
+.race-toss.fly.banana::after { background: #8A5C12; }
+@keyframes race-fly { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+body.reduce-motion .race-toss.fly::after { animation: none; }
+.race-lock em.down { color: var(--money-down); font-weight: 800; } .race-lock em.up { color: var(--money-up); font-weight: 800; }
+.race-lock p { display: flex; flex-direction: column; align-items: center; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+
+@media (max-width: 999px) { .race-toss { gap: 4px; padding: 2px 4px; } .race-toss > .race-ico { width: 24px; height: 24px; flex: none; } .race-toss b { font-size: var(--type-small); } }
+
 /* 能力的格子 */
 .race-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
 .race-stats > span { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 4px; white-space: nowrap; }
@@ -137,7 +163,7 @@ button.race-pepe { cursor: pointer; }
 .race-kind button { flex: 1; border: 2px solid #E0B75A80; background: #0F2A1E; }
 .race-kind button.on { border-color: #FFD34D; background: #2C5A45; box-shadow: 0 0 0 2px #FFD34D; }
 .race-kind b { font-size: var(--type-body); } .race-kind small { display: none; }
-.race-lock { align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; border: 2px dashed #F3EBD866; border-radius: 10px; background: #0F2A1E; }
+.race-lock { align-items: center; justify-content: center; gap: 8px; padding: 2px 12px; border: 2px dashed #F3EBD866; border-radius: 10px; background: #0F2A1E; }
 .race-lock b { color: #FFD34D; font-size: var(--type-body); }
 .race-nextline { align-items: center; padding: 4px 8px; border-radius: 10px; background: #0F2A1E; }
 .race-nextline p { flex: 1; display: flex; flex-wrap: wrap; column-gap: 8px; } .race-nextline p b { color: #FFD34D; }
@@ -265,6 +291,9 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-kind small { display: block; font-size: var(--type-tiny); }
   .race-pick { gap: 4px; }
   .race-lock { align-self: center; justify-content: center; }
+  .race-lock p { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 12px; }
+  .race-tossrow { display: flex; justify-content: center; } .race-toss { min-width: 240px; justify-content: flex-start; padding: 2px 16px; }
+  .race-moved { flex-direction: column; margin-left: auto; } .race-moved s { display: inline; margin-right: 4px; } .race-soon { margin-left: 4px; }
   .race-nextline { gap: 12px; padding: 8px 16px; }
 
   .race[data-step="pay"] .race-ontop { display: block; padding: 0; }
