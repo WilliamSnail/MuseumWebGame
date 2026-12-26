@@ -467,7 +467,8 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   const news = npcCasTopNews(hs, ctx.day, n); // 進桌前補到錢：坐下先講輸光、又有錢那兩句
   if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先不下注，看看就好" };
   if (!casHNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
-  const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, t, mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdbuy|${t.hand}|${npcCasAsk(hs, ctx.day, npcId)}`))());
+  const asked = ((npcCasFix(hs, ctx.day).by || {})[npcId] || {}).ask || 0; // 今天第幾次被問：只讀，通過下面的檢查才記（npcCasAsk）
+  const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, t, mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdbuy|${t.hand}|${asked}`))());
   if (stack0 < 2 * B.bb) return { ok: false, reason: "他身上的錢不夠坐這桌" + (t.lv > 0 ? "，換小壹點的桌吧" : "") };
   const w = ctx.wallets && ctx.wallets[uid], bonus = w ? npcRelBonus(w, npcId) : 0;
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, bonus), ask = npcCasAsk(hs, ctx.day, npcId);

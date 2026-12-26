@@ -49,6 +49,14 @@ T("好感度：邀請被答應 +1；壹起打滿 5 手 +2（只給壹次）；�
   }
   assert.ok(hands >= 5, "至少打了 5 手：" + hands); assert.strictEqual(at5, 3, "第 5 手 +2"); assert.strictEqual(ctx.wallets.H.npcRel["c-math"].xp, 3, "之後不重複"); void chips;
 });
+T("邀一次，他今天被問的次數只加一；錢不夠、提早回的不加", G => {
+  const { t, ctx, now } = setup(G), ask = () => ((ctx.house.npcCas.by || {})["c-math"] || {}).ask || 0;
+  assert.ok(G.casHNpcInvite(t, ctx, "H", "c-math", now).ok); assert.strictEqual(ask(), 1);
+  const g = setup(G);
+  G.NUM.casino.holdem.buyMax = 1; // 讓他帶得出的不到 2 個大盲（setup 之後才改，館友已經坐下了）
+  const r = G.casHNpcInvite(g.t, g.ctx, "H", "c-math", g.now);
+  assert.ok(/不夠坐這桌/.test(r.reason), r.reason); assert.strictEqual(((g.ctx.house.npcCas && g.ctx.house.npcCas.by["c-math"]) || {}).ask || 0, 0);
+});
 T("同一位旅客在同一桌只會有一個位子", G => {
   const { t, ctx, now, bb } = setup(G); invite(G, t, ctx, now);
   ctx.wallets.B = wallet(G, 1e9); assert.ok(G.casHBuyin(t, "B", "乙", 100 * bb, ctx.wallets.B, ctx).ok);
