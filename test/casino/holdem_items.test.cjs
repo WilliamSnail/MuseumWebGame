@@ -275,6 +275,24 @@ T("藥水：整桌最多兩個亮著；超過的到下一手才不亮，原主�
   const v = G.hiView(t, a, ctx); assert.strictEqual(v.marks.length, 1, "清單照列"); assert.deepStrictEqual(JS(v.glow), [], "最舊的不亮了");
   t.hand = hand + 11; assert.strictEqual(G.hiView(t, a, ctx).marks.length, 0);
 });
+T("藥水：自己新的蓋掉舊的才寫蓋掉了；被別人擠掉的照舊寫剩幾手", G => {
+  const x = inkTable(G), { t, ctx, a, others: [o, p], hand } = x, over = u => G.hiView(t, u, ctx).marks.map(m => !!m.over);
+  const next = () => { t.hand++; G.hiStart(t, ctx); };
+  t.seats[a].ink = [{ card: 1, hand, n: 1 }]; t.seats[o].ink = [{ card: 2, hand, n: 2 }]; t.seats[p].ink = [{ card: 3, hand, n: 3 }]; next();
+  assert.strictEqual(t.seats[a].ink[0].gone, true); assert.deepStrictEqual(JS(over(a)), [false]); // 別人擠掉的
+  t.seats[a].ink.push({ card: 4, hand: t.hand, n: 4 }, { card: 5, hand: t.hand, n: 5 }); assert.deepStrictEqual(JS(over(a)), [true, false, false]);
+});
+T("藥水：到期給本人一行，只算真的亮給他看過的手數", G => {
+  const x = inkTable(G), { t, ctx, a, others: [o, p], hand } = x, card = t.seats[a].hole[0];
+  G.hiInk(t, a, 0, ctx, hand);
+  const free = [0, 1, 2, 3, 4, 5].filter(c => c !== card);
+  const hands = (n, st) => { for (let i = 0; i < n; i++) { deal(G, x, { [a]: [free[0], free[1]], [o]: [free[2], card], [p]: [free[3], free[4]] }); t.seats[o].st = st; G.hiSeeGlow(t); G.hiSeeGlow(t); } };
+  hands(3, "in"); hands(2, "fold"); hands(5, "in"); assert.ok(!G.hiView(t, a, ctx).inkDone);
+  const next = () => deal(G, x, {});
+  next(); assert.deepStrictEqual(JS(G.hiView(t, a, ctx).inkDone), [{ card, seen: 8 }]);
+  assert.ok(!("inkDone" in G.hiView(t, o, ctx))); assert.ok(!JSON.stringify(G.casHView(t, o, NOW, ctx)).includes("inkDone"));
+  next(); assert.ok(!G.hiView(t, a, ctx).inkDone);
+});
 T("藥水：沒帶在哪一張不算重送", G => {
   const x = inkTable(G), { t, ctx, a, hand } = x;
   const r = G.hiInk(t, a, undefined, ctx, hand); assert.ok(!r.ok && !r.again);
