@@ -1,7 +1,7 @@
 // ================================================================
 //  佩佩賽跑的時間軸（純函式，決定 0265）：伺服器算好的 view.run → 第幾秒，誰在第幾格、出了什麼事。立體跑道（race_3d.js）照它畫。
 //  整場是時間的函式：中途進來、切分頁回來、放慢重看都只是換壹個秒數。
-//    raceTime(view) → { B 壹拍幾秒, x(p, t) 第幾格, speed(p, t) 每秒幾格, beat(p, t) 這壹拍走幾格, hits: [{ p, t, at, d, key, by }], trips: [{ p, t }], cross: [五個衝線的秒數|null], order 還沒全部抽完是 null, lead 最先衝線的|null, end 第三名衝線後, slow 重看從哪到哪|null（重看會來不及在結算前演完就跳過）, waits(t) 牠們到了、還在等名次, tie, total }
+//    raceTime(view) → { B 壹拍幾秒, x(p, t) 第幾格, speed(p, t) 每秒幾格, beat(p, t) 這壹拍走幾格, hits: [{ p, t, at, d, key, by }], trips: [{ p, t }], surges: [{ p, t, by }] 喊加油喊到衝壹下的（決定 0271，多的那壹格已經算在 beats 裡）, cross: [五個衝線的秒數|null], order 還沒全部抽完是 null, lead 最先衝線的|null, end 第三名衝線後, slow 重看從哪到哪|null（重看會來不及在結算前演完就跳過）, waits(t) 牠們到了、還在等名次, tie, total }
 //      跑的時候分段給（決定 0268）：beats 只有前幾拍也能算，還沒給的那幾拍就慢慢停在原地；還沒有名次的時候 end、total 是無限，重看和宣布等有了才演
 //      hits 裡 live 的是跑的時候丟的：那壹拍壹開始就碰到，沒有 at，有 beat
 //    raceJoin(舊的, 新的, t) → 新的，但是第 t 秒從舊的那個位置接過去。新的壹段晚到的時候，才不會跳壹下
@@ -50,7 +50,8 @@ export function raceTime(v) {
   const back = end + (slow ? SLOW_SEC : 0), tail = order ? Math.max(...cross.map(c => c || 0)) - end + 1 : 0, total = Math.max(back + WIN_SEC, Math.min(back + tail, (v.runSec || 35) - COUNT));
   // 等名次：第三名到了以後。看得出要等超過 1.5 秒的，半秒就先寫，才不會閃壹下
   const ripe = came.length > 2 ? cross[came[2]] + 0.35 : Infinity, plan = order ? end : beats.length * B - C.lockSec + 1, waits = t => t < end && t > ripe + (plan - ripe > 1.5 ? 0.5 : 1.5);
-  return { B, L, x, cross, hits, trips, order, lead, end, win, slow, waits, tie: !!v.run.tie, total, speed: (p, t) => (x(p, t + 0.04) - x(p, t - 0.04)) / 0.08, beat: (p, t) => (t < 0 || (cross[p] != null && t > cross[p]) ? null : (beats[Math.floor(t / B)] || [])[p]) };
+  const surges = (v.run.surge || []).filter(s => s.beat < beats.length).map(s => ({ p: s.p, t: s.beat * B, by: s.by || [] }));
+  return { B, L, x, cross, hits, trips, surges, order, lead, end, win, slow, waits, tie: !!v.run.tie, total, speed: (p, t) => (x(p, t + 0.04) - x(p, t - 0.04)) / 0.08, beat: (p, t) => (t < 0 || (cross[p] != null && t > cross[p]) ? null : (beats[Math.floor(t / B)] || [])[p]) };
 }
 
 export function raceJoin(was, next, t) {

@@ -484,6 +484,10 @@ import { makeAmb } from "./fx_amb.js";
         tone(t, { type: 'triangle', f: 420, f2: 190, glide: 0.12, g: 0.05, a: 0.003, d: 0.14 });
         noise(t + 0.1, { type: 'lowpass', f: 500, f2: 150, q: 0.8, g: 0.09, a: 0.002, d: 0.1 });
       },
+      raceDash(t) { // 佩佩賽跑：有人喊到牠衝了一下，咻一聲往上
+        noise(t, { type: 'bandpass', f: 420, f2: 2200, q: 1, g: 0.11, a: 0.05, d: 0.34 });
+        [523.25, 783.99].forEach((f, i) => tone(t + 0.04 + i * 0.09, { type: 'triangle', f, f2: f * 1.12, glide: 0.1, g: 0.06, a: 0.003, d: 0.16 }));
+      },
       raceSoft(t) { // 佩佩賽跑：踩到抱枕，壓下去再彈起來
         noise(t, { type: 'lowpass', f: 500, f2: 160, q: 0.6, g: 0.14, a: 0.01, d: 0.16 });
         tone(t + 0.16, { f: 180, f2: 620, glide: 0.22, g: 0.09, a: 0.01, d: 0.3 });

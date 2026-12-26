@@ -37,6 +37,7 @@ assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/ch
 assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); assert.strictEqual(plan("ui").filter(x => /^立體動畫/.test(x.name)).length, 1, "全部跑的時候只佔壹台");
 assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= 14, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
 assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：併進別組，或放進 ASKED（指名才跑）`); assert.strictEqual(plan("mid", "帽子甲").length, 1, "指名的走法叫得到");
+assert.deepStrictEqual(plan("mid", "腳本:bj_think").map(j => j.script), ["bj_think"], "指名的實測腳本"); assert.throws(() => plan("mid", "腳本:lib"), /walk/, "共用零件不能當腳本跑"); assert.throws(() => plan("mid", "腳本:bj_think,德州"), /混/);
 { const { SLOTS, slotted } = require("../../tools/check/cloud_check.cjs"), read = f => fs.readFileSync(path.join(__dirname, "../../.github/workflows", f), "utf8");
   for (const n of [0, 1, 7, 512]) assert.ok(slotted(plan("reach"), n).every(j => j.slot >= 0 && j.slot < SLOTS));
   assert.strictEqual(new Set(slotted(plan("reach"), 3).map(j => j.slot)).size, plan("reach").length, "單獨跑一組時每台各有位子");

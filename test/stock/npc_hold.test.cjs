@@ -55,8 +55,10 @@ T("店下市了照成本退", G => {
   assert.ok(!s.p[n.id].own.gone && s.p[n.id].pl === 0 && total(G, h) === t0);
 });
 T("從名單拿掉的旅客：賣掉、錢回存款；旅客卡只給店名和賺賠", G => {
-  const h = world(G), n = NPCS.find(x => G.nwSeeded(h, x.id)), s = G.casNpcHoldFix(h), P = G.casInHouseFix(h).m.P;
-  s.p[n.id] = { own: { food: [10, P.food * 0.9], craft: [10, P.craft * 1.1], bj: [10, P.bj * 1.005] }, pl: 0 };
+  const h = world(G), n = NPCS.find(x => G.nwSeeded(h, x.id)), s = G.casNpcHoldFix(h);
+  G.casInAdvance(h, DAY, at(DAY, 74), "s"); // 價先走到賣的時候，才照那時的價擺持股
+  const P = G.casInHouseFix(h).m.P;
+  s.p[n.id] = { own: { food: [10, P.food * 0.9], craft: [10, P.craft * 1.1], bj: [10, P.bj] }, pl: 0 };
   assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casNpcHoldCard(h, n.id))), [{ name: "餐車股", gain: 1 }, { name: "牌桌股", gain: 0 }, { name: "手作坊股", gain: -1 }]);
   const b0 = G.nwBal(h, n.id), t0 = total(G, h);
   G.casInAdvance(h, DAY, at(DAY, 74), "s"); G.casNpcHoldStep(h, [], DAY, at(DAY, 74), "s");

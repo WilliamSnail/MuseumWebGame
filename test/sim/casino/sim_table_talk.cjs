@@ -1,6 +1,6 @@
 // 牌桌旅客說話的量（決定 0255）：node test/sim/casino/sim_table_talk.cjs [bj|hd] [show]
 // 量三種桌（三位常客、另外三位、一位），30 桌、每桌 20 局：每局幾句、沒人說話的局、20 局裡說過的又說、第幾局開始重複。
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../core/load.cjs");
 const DAY = "2026-12-25", J = o => JSON.parse(JSON.stringify(o));
 const lcg = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 const TABLES = [["三位常客", ["杰哥", "阿偉", "彬彬"]], ["其他三位", ["阿茶", "金水嬸", "公車司機"]], ["一位", ["阿茶"]]];
