@@ -21,6 +21,7 @@ import { CHIPS } from "./ui_casino_blackjack.js";
 import { gameIntro } from "./ui_casino_felt.js";
 import { safeThings } from "./race_key.js";
 import { closedDrawer, frontPillow, haveStock, openDrawer, pillowCells } from "./race_drawer.js";
+import { paidChips } from "./race_chips.js";
 import { nextSay } from "./race_say_queue.js";
 import { BUBBLE_MS } from "./holdem_show.js"; // 泡泡停多久跟德州一樣
 import { RACE_WHO } from "./race_who.js";
@@ -132,6 +133,8 @@ function take(st, r) {
     st.view = Object.assign({}, r.view, { things: safeThings(r.view.things) });
     for (const s of r.view.say || []) if (s.n > st.say.seen) { st.say.seen = s.n; for (const text of casCut(s.text)) st.say.queue.push({ ...s, text }); } // 「｜」分開的照德州分兩顆講
   }
+  const paid = paidChips(st.mine, st.view, nowMs(), trackDone(st.view)); // 別人先結算的：籌碼只在自己那份裡
+  if (paid != null && st.paidRace !== st.view.race) { st.paidRace = st.view.race; setChips(paid); } // 一場只照它改一次，之後花掉的不蓋回去
 }
 // 自己那份可能還是上壹場的（兩份分開到）：上壹場押的、加油的、輸贏不能畫在這壹場
 function mineNow(st) {
