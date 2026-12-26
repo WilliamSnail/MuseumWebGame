@@ -56,7 +56,7 @@ export const moreRows = () => {
     ["輸贏上限和離桌", `壹天對同壹人淨輸最多 ${casNum(C.pairDay)}，到了那壹手你先不玩。離桌時剩的籌碼都回錢包。`],
   ];
 };
-const more = () => sec("想知道更多", moreRows().concat(howtoRows()).map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
+const more = () => sec("想知道更多", moreRows().concat(NUM.casino.holdem.items.on ? howtoRows() : []).map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
 
 export function howtoEl(cache, open, ranks) {
   if (!cache.el || cache.open !== !!open) {

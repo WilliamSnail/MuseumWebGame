@@ -191,7 +191,7 @@ function setupArea(st, b, chips, act) {
   const seats = b.join ? around(v, me, (s, p) => seatOf(v, Object.assign({}, s, { hole: [], last: null, bet: 0, btn: false }), p, {}), hollow) : ALL.map(hollow);
   const ask = v && v.wait ? null : b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? (me && me.stack > 0 ? `桌上只剩 ${casNum(me.stack)}` : "桌上的籌碼用完了") + (narrow() ? "" : "，再帶壹些？") : "坐下來壹起打", h("small", null, `　可以${st.rebuy ? "再" : ""}帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選賭多大", h("small", null, narrow() ? "輪流先放的籌碼" : "　上排輪流先放（小盲／大盲），下排能帶多少"));
   const lvs = b.join ? [levelEl([v.level.sb, v.level.bb], b.lv, true, false, null)] : L.map((l, i) => levelEl(l, i, i === b.lv && b.ok, chips != null && chips < buyRange(i)[0], () => act.level(i)));
-  const ed = b.join ? (isGod(v) ? edBadge() : null) : st.rebuy ? null : editionPick(st.ed || "", act.edition);
+  const ed = b.join ? (isGod(v) ? edBadge() : null) : st.rebuy || !C().items.on ? null : editionPick(st.ed || "", act.edition);
   return [...seats, ...(seats.length > ALL.length ? [] : [own]), ...(ask ? [ask] : []), ...(ed ? [ed] : []), h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
 }
 function setupRail(st, b, chips, act) {
