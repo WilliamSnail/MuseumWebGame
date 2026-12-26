@@ -797,17 +797,17 @@ export const NUM = {
     //   resultMs：看結果幾毫秒（大家都蓋牌、沒有比牌）；showMs：攤牌看結果幾毫秒，掀牌約 2 秒，公布輸贏以後留 8 秒（翊文 12-25：「留 8秒 就好」），有邊池也壹樣；showCardMs：全下以後每多翻壹次公共牌再加幾毫秒（翊文 12-25：「等久一點，並且讓牌在場上比較」）；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）
     // 餐車賣的牌桌道具（翊文 12-27；shared/casino/truck_items.js）。on 關著＝菜單上沒有（畫面做好才開）；perDay 壹個人壹天最多買幾個。藥水還要 holdem.items.ink.on
     truck: { goods: { choco: { on: true, price: 500, perDay: 5 }, ink: { on: false, price: 1000000, perDay: 1 } } },
-    // 戒指、手錶（同壹格、同壹個動作；翊文 12-27）。on 關著＝沒賣、戴了也沒有效果。price null＝還沒定價、不賣。like 哪幾位旅客比較會信（"all"＝每位）；
+    // 戒指、手錶（同壹格、同壹個動作；翊文 12-27）。on 關著＝沒賣、戴了也沒有效果。price＝籌碼價（翊文 12-27 看過樣圖和價錢），null＝不賣。like 哪幾位旅客比較會信（"all"＝每位）；
     //   doubt 戴這款時被抓壹次扣多少相信；extra 壹天多幾次有人信；secs 輪到自己多幾秒。玉尾戒是開幕送的，沒有效果
     rings: { on: false, add: 0.15, max: 0.8, list: {
       jade: { name: "玉尾戒", price: 0 },
-      silver: { name: "素銀戒", price: null, like: ["v-bin", "v-weima"] },
-      wood: { name: "木紋戒", price: null, like: ["v-jie", "v-weima"] },
-      seal: { name: "金印戒", price: null, like: ["v-jie", "v-wei", "v-bin"] },
-      ruby: { name: "紅寶石戒", price: null, like: ["v-jie", "v-wei", "v-bin", "v-weima"] },
-      black: { name: "黑石戒", price: null, like: ["v-jie", "v-wei", "v-bin", "v-weima"], doubt: 0.25 },
-      pepe: { name: "佩佩戒", price: null, like: "all", extra: 1 },
-      // 手錶哪壹款配哪個價等翊文看樣圖；要換只改這裡
+      silver: { name: "素銀戒", price: 10000, like: ["v-bin", "v-weima"] },
+      wood: { name: "木紋戒", price: 100000, like: ["v-jie", "v-weima"] },
+      seal: { name: "金印戒", price: 500000, like: ["v-jie", "v-wei", "v-bin"] },
+      ruby: { name: "紅寶石戒", price: 2000000, like: ["v-jie", "v-wei", "v-bin", "v-weima"] },
+      black: { name: "黑石戒", price: 10000000, like: ["v-jie", "v-wei", "v-bin", "v-weima"], doubt: 0.25 },
+      pepe: { name: "佩佩戒", price: 50000000, like: "all", extra: 1 },
+      // 手錶（款式和價照翊文看過的樣圖）
       gold: { name: "薄金圓錶", watch: true, price: 5000000, secs: 2 },
       square: { name: "銀方錶", watch: true, price: 20000000, secs: 3 },
       chain: { name: "橢圓鍊錶", watch: true, price: 60000000, secs: 4 },
