@@ -116,7 +116,7 @@ const STATES = [
   { id: "casino", q: PLAY, as: "casino:21點+結算", js: run(...DEAL, MINE, `await byText("button", /^停牌/);`, ok(`has(".cas-result")`, "21 點結果")) },
   { id: "casino", q: PLAY, as: "casino:我的+打過壹手", js: run(...DEAL, MINE, `await byText("button", /^停牌/);`, `await until(() => has(".cas-result"), "結算");`, `await byText("[role=tab]", /我的/);`, ok(`has(".cas-ach li.got") && has(".cas-meter i")`, "拿到的成就和進度條")) },
   { id: "casino", q: PLAY, as: "casino:轉盤+下注中", js: run(...WHEEL) },
-  { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果"), ok(`has(".wh-board .sb-opt:enabled")`, "轉完還能再押")) },
+  { id: "casino", q: PLAY, as: "casino:轉盤+轉完", js: run(...WHEEL, `await byText(".sb-go button", /^轉/, "轉的鈕");`, `await Z(9000);`, ok(`has(".sb-res")`, "轉盤結果"), ok(`has(".wh-board .sb-opt:enabled")`, "轉完還能再押"), ok(`has(".wh-board .sb-opt.on .sb-amt") && has(".sb-go button:enabled", /^轉/)`, "下注留著、能直接再轉")) },
   { id: "casino", q: PLAY, as: "casino+銀行打開", js: run(`await byText(".cas-bank.slim button", /銀行$|^展開/, "展開銀行");`, ok(`has(".cas-bank:not(.slim) .bk-tab")`, "整塊銀行")) },
   { id: "casino", q: PLAY, as: "casino+我的帳戶打開", js: run(`await until(() => has(".cas-acct-h"), "我的帳戶");`, `if (!has(".bank-acct")) await tap(".cas-acct-h", "我的帳戶");`, ok(`has(".bank-acct p.net")`, "帳戶的明細")) },
   { id: "casino", q: "mock&hang=open", as: "casino+正在入座", js: run(ok(`has(".cas-wait-mark")`, "大標誌")) },
