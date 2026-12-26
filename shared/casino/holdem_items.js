@@ -176,6 +176,8 @@ export function hiSwap(t, uid, idx, ctx, hand) {
   const fakes = hiFakes(t), [card] = t.deck.splice(t.deck.findIndex(c => !fakes.includes(c)), 1);
   s.hole[idx] = card;
   hiMark(t, s, "swap", w);
+  // 看過這個人的：手上的是舊的了（換牌全桌本來就知道，這裡不多洩什麼）
+  for (const id of t.order) { const h = t.seats[id].hi; if (h && h.to === uid) h.old = true; }
   Object.assign(hiOwn(s), { used: "swap", idx, card });
   hiNote(t, { k: "swap", uid, nick: s.nick });
   return { ok: true, card, idx };
@@ -273,7 +275,7 @@ export function hiView(t, uid, ctx) {
   const h = hiFix(w), mine = s.hi || {};
   out.have = { choco: h.choco, regret: h.regret, west: h.west, us: hiUsLeft(t, s, w, ctx.day), ring: !!h.ring };
   out.why = Object.fromEntries(["choco", "ring", "us", "west", "swap", "regret"].map(k => [k, hiWhy(t, uid, k, ctx)]));
-  if (mine.used === "us" || mine.used === "west") out.seen = Object.assign({ kind: mine.used, to: mine.to }, hiSaw(mine));
+  if (mine.used === "us" || mine.used === "west") out.seen = Object.assign({ kind: mine.used, to: mine.to }, hiSaw(mine), mine.old ? { old: true } : null);
   if (L && L.hand === t.hand && (L.used || []).includes(uid)) out.rest = L.rest.slice();
   return out;
 }

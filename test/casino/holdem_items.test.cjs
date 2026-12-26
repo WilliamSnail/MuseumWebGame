@@ -122,6 +122,12 @@ T("隱形眼鏡看兩張：就是對方那兩張；重送回一樣的；只有�
   r.cards[0] = -5; assert.notStrictEqual(t.seats[o].hole[0], -5, "回的是抄本");
   for (const u of [o, p]) assert.ok(!/"cards"|"seen"/.test(JSON.stringify(G.hiView(t, u, ctx))));
 });
+T("看過的人後來換牌：看的人畫面標舊了，別人沒有", G => {
+  const { t, ctx, a, others: [o, p], hand } = setup(G, { n: 3 });
+  G.hiPeek(t, a, "west", o, ctx, hand); assert.ok(!G.hiView(t, a, ctx).seen.old);
+  t.toAct = o; assert.ok(G.hiSwap(t, o, 0, ctx, hand).ok);
+  assert.strictEqual(G.hiView(t, a, ctx).seen.old, true); assert.ok(!/"old"/.test(JSON.stringify(G.hiView(t, p, ctx))));
+});
 T("隱形眼鏡看幾張照設定", G => {
   G.NUM.casino.holdem.items.westCards = 1;
   const { t, ctx, a, others: [o], hand } = setup(G), r = G.hiPeek(t, a, "west", o, ctx, hand, () => 0.9);
