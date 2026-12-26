@@ -3,7 +3,7 @@
 const { load } = require("../../load_shared.cjs");
 const DAY = "2026-12-25", J = o => JSON.parse(JSON.stringify(o));
 const lcg = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-const TABLES = [["三位常客", ["傑哥", "阿偉", "彬彬"]], ["其他三位", ["阿茶", "金水嬸", "公車司機"]], ["一位", ["阿茶"]]];
+const TABLES = [["三位常客", ["杰哥", "阿偉", "彬彬"]], ["其他三位", ["阿茶", "金水嬸", "公車司機"]], ["一位", ["阿茶"]]];
 function base() {
   const G = load({ __realMoney: true });
   Object.assign(G.NUM.casino.npcCas, { dayCap: 1e12 });

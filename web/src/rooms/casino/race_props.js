@@ -4,6 +4,8 @@
 //                                 arts 是牆上的畫 [{ svg, frame }]：先掛空框，圖好了才放進去；打蠟的地板會反光、立壹塊黃牌子
 //    makeTape()                   衝線的彩帶；.userData.cut(0～1, 哪壹條跑道) 從哪裡斷、斷開多少
 //    makeCushion(圖, 誰丟的, 好了)、makeBanana()   抱枕、香蕉皮
+//    makePodium()                 頒獎台；.userData.names(名次) 換名字、.rise(0～1) 從地上升起來、.spots 五個人站哪 [x, 高, z, 多大]，照名次
+//    makeRain(n)                  頒獎的彩帶，從上面撒；.at(x)、.set(秒, 不演)，落地就躺著
 //    makeConfetti(n)              紙片；.at(x, z)、.set(秒)，0 是收起來
 // ================================================================
 import { AdditiveBlending, BoxGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
@@ -32,7 +34,7 @@ async function hang(pic, art, small) {
 }
 
 export function makeHall(L, wax, arts, small, ready) {
-  const g = new Group(), end = L * CELL, x0 = -7, x1 = end + 9, W = x1 - x0, cx = (x0 + x1) / 2, brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" }), long = end + CELL * 1.5, mid = end / 2 - CELL * 0.25, runs = [0, 1, 2, 3, 4];
+  const g = new Group(), end = L * CELL, x0 = -7, x1 = end + 17, W = x1 - x0, cx = (x0 + x1) / 2, brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" }), long = end + CELL * 1.5, mid = end / 2 - CELL * 0.25, runs = [0, 1, 2, 3, 4];
   const wood = floorAt(W, 14, mat("wood", { color: wax ? "#a56a3c" : "#7d5236", rough: wax ? 0.14 : 0.7, repeat: [W / 4, 3.5] }), cx, -0.02, WALL + 7); wood.receiveShadow = true; g.add(wood);
   const red = LANE.map(c => { const t = carpetOf(c); t.repeat.set(long / CELL / 2, 1); t.offset.x = 0.25; return new MeshLambertMaterial({ map: t }); }), check = checkTex(); check.repeat.set(2, 3);
   runs.forEach(p => { const c = floorAt(long, GAP * 0.76, red[p], mid, 0, laneZ(p)); c.receiveShadow = true; g.add(c, floorAt(CELL, GAP * 0.76, new MeshLambertMaterial({ map: check }), end + CELL * 0.5, 0.006, laneZ(p))); });
@@ -45,7 +47,7 @@ export function makeHall(L, wax, arts, small, ready) {
   g.add(many(new CylinderGeometry(0.022, 0.03, 0.3, 8), brass, post, (o, [x, z]) => o.position.set(x, 0.15, z)), many(new SphereGeometry(0.045, 10, 8), brass, post, (o, [x, z]) => o.position.set(x, 0.32, z)), many(new TubeGeometry(new CatmullRomCurve3([[0, 0.27, 0], [step * 0.25, 0.17, 0], [step * 0.5, 0.13, 0], [step * 0.75, 0.17, 0], [step, 0.27, 0]].map(a => new Vector3(...a))), 12, 0.022, 6), rope, sag, (o, [x, z]) => o.position.set(x, 0, z)));
   // 牆、壁燈、畫
   const paper = paperTex(); paper.repeat.set(W * 1.6, 1); const wall = flat(W, 9, new MeshLambertMaterial({ map: paper }), cx, 4.4, WALL); wall.receiveShadow = true; g.add(wall, box(W, 0.26, 0.08, mat("wood", { color: "#8f5a32", repeat: [W / 3, 0.3] }), cx, 0.13, WALL + 0.05), box(W, 0.04, 0.12, brass, cx, 0.28, WALL + 0.06));
-  const shade = new MeshBasicMaterial({ color: "#ffe9bd" }), glow = new MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: AdditiveBlending }), blank = new MeshLambertMaterial({ color: "#e9dcc0" }), spots = []; for (let x = -5; x < end + 7; x += 2.5) spots.push(x);
+  const shade = new MeshBasicMaterial({ color: "#ffe9bd" }), glow = new MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: AdditiveBlending }), blank = new MeshLambertMaterial({ color: "#e9dcc0" }), spots = []; for (let x = -5; x < end + 15; x += 2.5) spots.push(x);
   const pics = arts.map(() => ({ list: [], show(map, a) { if (!g.parent) { map.dispose(); return; } const m = new MeshLambertMaterial({ map, color: "#b8aca0" }); this.list.forEach(([f, p]) => { const w = Math.min(1.7, 1.06 * a), h = w / a; p.material = m; p.scale.set(w / 1.06, h / 1.06, 1); f.scale.set((w + 0.16) / 1.22, (h + 0.16) / 1.22, 1); }); } })), wood3 = {};
   spots.forEach((x, i) => { const k = arts.length ? i % arts.length : -1, fr = k < 0 ? "gold" : arts[k].frame || "gold", f = box(1.22, 1.22, 0.09, wood3[fr] || (wood3[fr] = new MeshLambertMaterial({ color: FRAME[fr] || FRAME.gold })), x, 1.08, WALL + 0.06), p = flat(1.06, 1.06, blank, x, 1.08, WALL + 0.115); g.add(f, p); if (k >= 0) pics[k].list.push([f, p]); });
   g.add(many(new CylinderGeometry(0.08, 0.13, 0.2, 12), shade, spots, (o, x) => o.position.set(x + 1.25, 1.62, WALL + 0.2)), many(new BoxGeometry(0.05, 0.3, 0.1), brass, spots, (o, x) => o.position.set(x + 1.25, 1.42, WALL + 0.1)), many(new PlaneGeometry(1.7, 1.7), glow, spots, (o, x) => o.position.set(x + 1.25, 1.6, WALL + 0.13)));
@@ -86,4 +88,21 @@ export function makeConfetti(n) {
   const l = Array.from({ length: n }, (_, i) => { mesh.setColorAt(i, c.set(["#f3c33d", "#fff3d6", "#4fa86b", "#6aa8d8", "#f08a5a"][i % 5])); return [i % 2 ? 1 : -1, 0.5 + r() * 1.3, 1.6 + r() * 1.5, r() * 9, r() * 0.3, r() * 2 - 1.2]; });
   mesh.frustumCulled = false; mesh.count = 0;
   return { mesh, at(x, z) { from[0] = x; from[1] = z; }, set(s) { mesh.count = s > 0 && s < 3 ? n : 0; if (!mesh.count) return; l.forEach(([way, v, up, w, late, z], i) => { const t = Math.max(0, s - late), air = Math.min(t, 0.5 + t * 0.6); o.position.set(from[0] + way * (0.45 + v * air), Math.max(0.03, 0.3 + up * t - 2.2 * t * t), from[1] - 0.3 + z * Math.min(1, t)); o.rotation.set(w + t * 7, w * 2 + t * 5, w); o.scale.setScalar(t > 0 ? Math.min(1, t * 8) * (1 - Math.max(0, (s - 2.4) / 0.6)) : 0); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; } };
+}
+
+// 頒獎台：第壹名在中間最高，第二名在左、第三名在右；第四、第五名站在兩邊的地上
+export function makePodium() {
+  const g = new Group(), gold = mat("brass"), cloth = mat("velvet", { color: "#a3222f" }), Z = 0.95, steps = [[0, 1.42, 1.02], [-1.3, 1.16, 0.7], [1.3, 1.16, 0.46]], faces = steps.map(([x, w, h], i) => {
+    const o = new Group(), c = canvasOf(Math.round(w * 200), Math.round(h * 200), () => {}), t = texOf(c), body = box(w, h, Z, new MeshLambertMaterial({ color: "#7a4426" }), 0, h / 2, 0), top = box(w + 0.06, 0.07, Z + 0.06, gold, 0, h, 0), rug = box(w - 0.12, 0.03, Z - 0.08, cloth, 0, h + 0.045, 0), front = flat(w - 0.02, h - 0.04, new MeshLambertMaterial({ map: t, emissiveMap: t, emissive: "#ffffff", emissiveIntensity: 0.28 }), 0, h / 2, Z / 2 + 0.006);
+    [body, top, rug].forEach(m => { m.castShadow = m.receiveShadow = true; }); o.add(body, top, rug, front); o.position.x = x; g.add(o); return [c, t, i]; });
+  let told = "";
+  g.userData.names = order => { const key = order.join(); if (key === told) return; told = key; faces.forEach(([c, t, i]) => { const q = c.getContext("2d"), w = c.width, h = c.height, l = q.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "#f6d27a"); l.addColorStop(1, "#c08a30"); q.fillStyle = l; q.fillRect(0, 0, w, h); q.strokeStyle = "#8a5a1c"; q.lineWidth = 5; q.strokeRect(9, 9, w - 18, h - 18); q.fillStyle = "#3a1d0c"; q.textBaseline = "middle"; const n = Math.min(92, h * 0.62), m = n * 0.62, name = NAME[order[i]]; q.font = `900 ${n}px ${FONT}`; const a = n * 0.62, b = m * name.length, x = (w - a - b - 14) / 2; q.textAlign = "left"; q.fillText(String(i + 1), x, h / 2 + 2); q.font = `900 ${m}px ${FONT}`; q.fillText(name, x + a + 14, h / 2 + 4); t.needsUpdate = true; }); };
+  g.userData.rise = k => { g.scale.y = Math.max(0.001, k); }; g.userData.spots = [[0, 1.08, 0.12, 1.5], [-1.3, 0.76, 0.12, 1.12], [1.3, 0.52, 0.12, 1.12], [-2.4, 0, 0.3, 0.92], [2.4, 0, 0.3, 0.92]]; return g;
+}
+
+export function makeRain(n) {
+  const mesh = new InstancedMesh(new PlaneGeometry(0.09, 0.15), new MeshBasicMaterial({ side: DoubleSide }), n), o = new Object3D(), r = seeded(41), c = new Color(); let x0 = 0;
+  const l = Array.from({ length: n }, (_, i) => { mesh.setColorAt(i, c.set(["#f3c33d", "#fff3d6", "#4fa86b", "#6aa8d8", "#f08a5a", "#e58aa0"][i % 6])); return [(r() - 0.5) * 13, -1.9 + r() * 3.6, 4.4 + r() * 1.2, r() * 1.7, 1.45 + r() * 0.55, r() * 9]; }); // 左右、前後、多高、晚幾秒、掉多快、怎麼轉
+  mesh.frustumCulled = false; mesh.count = 0;
+  return { mesh, at(x) { x0 = x; }, set(s, still) { mesh.count = s > 0 ? n : 0; if (!mesh.count) return; l.forEach(([x, z, y, late, v, w], i) => { const t = still ? 99 : s - late, down = y - Math.max(0, t) * v, land = down < 0.02, a = land ? y / v : Math.max(0, t); o.position.set(x0 + x + 0.16 * Math.sin(w + a * 3), land ? 0.02 + i * 0.0002 : down, z); o.rotation.set(land ? -Math.PI / 2 : w + a * 4, land ? 0 : w * 2 + a * 3, w); o.scale.setScalar(t > 0 ? 1 : 0); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; } };
 }
