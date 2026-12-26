@@ -1,6 +1,7 @@
 // ================================================================
 //  德州賭神版的六樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡。
 //    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
+//    makeRub()    兩張牌背（用變牌的動作 holdem_act_3d.js 演的）
 //  不寫字、不畫品牌。兩副眼鏡和手持的那副，光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框。
 //  只能用 import() 載入。材質用 fx/gl_mats.js 那壹套，要先等 matsReady()。
 // ================================================================
@@ -17,6 +18,9 @@ const push = (s, d, b = 0.02) => { const e = new ExtrudeGeometry(s, { depth: Mat
 const box = (w, h, d, b = 0.02, r = 0.03) => push(round(new Shape(), w - 2 * b, h - 2 * b, r), d, b);
 const lens = (color, opacity, more = {}) => new MeshPhysicalMaterial({ color, roughness: 0.05, transparent: true, opacity, side: DoubleSide, depthWrite: false, clearcoat: 1, ...more });
 const gold = () => mat("brass", { color: "#e6b64c", rough: 0.22 });
+
+const CW = 1.08, CH = CW * 1.4;
+function cardAt(g, map, x, y, z, rz) { const c = new Group(), paper = mat("linen", { map: texOf(map), rough: 0.7 }), geo = new ShapeGeometry(round(new Shape(), CW, CH, 0.08), 10), p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / CW + 0.5, p.getY(i) / CH + 0.5); add(c, box(CW, CH, 0.045, 0.012, 0.07), mat("linen", { color: "#f6eeda" })); add(c, geo, paper, 0, 0, 0.0245); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
 
 const MAKE = {
   // 壹排壹排的巧克力，下半截包著金箔和紅紙；右上那塊可以掰下來
@@ -58,7 +62,7 @@ const MAKE = {
   },
   // 壹張蓋著、壹張翻開，金色箭頭繞過去
   swap() {
-    const g = new Group(), w = 1.08, h = w * 1.4, sheet = (map, x, y, z, rz) => { const c = new Group(), paper = mat("linen", { map: texOf(map), rough: 0.7 }), geo = new ShapeGeometry(round(new Shape(), w, h, 0.08), 10), p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); add(c, box(w, h, 0.045, 0.012, 0.07), mat("linen", { color: "#f6eeda" })); add(c, geo, paper, 0, 0, 0.0245); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; };
+    const g = new Group(), sheet = (...a) => cardAt(g, ...a);
     const back = sheet(backArt(), -0.36, 0.1, -0.12, 0.2), front = sheet(faceArt(13, LOOK.west).real, 0.36, -0.08, 0.12, -0.16), metal = mat("brass", { color: "#ffcf4a", rough: 0.2 });
     const path = new CatmullRomCurve3([[-0.72, 0.98, 0.1], [-0.35, 1.22, 0.24], [0.15, 1.27, 0.3], [0.62, 1.16, 0.32], [0.84, 0.98, 0.34]].map(a => new Vector3(...a))); add(g, new TubeGeometry(path, 40, 0.06, 12), metal); add(g, new SphereGeometry(0.06, 14, 10), metal, -0.72, 0.98, 0.1); add(g, new ConeGeometry(0.17, 0.32, 24), metal, 0.94, 0.84, 0.36, 0, 0, -2.6);
     g.rotation.set(-0.08, -0.22, 0); return { g, parts: { back, front } };
@@ -73,3 +77,5 @@ const MAKE = {
 };
 export const ITEM_IDS = Object.keys(MAKE);
 export const makeItem = k => (MAKE[k] ? MAKE[k]() : null);
+// 用變牌的時候演的：兩張都是牌背，長得壹模壹樣
+export function makeRub() { const g = new Group(), cards = [cardAt(g, backArt(), -0.42, 0, -0.04, 0.14), cardAt(g, backArt(), 0.42, 0, 0.04, -0.14)]; g.rotation.x = -0.15; return { g, parts: { cards } }; }
