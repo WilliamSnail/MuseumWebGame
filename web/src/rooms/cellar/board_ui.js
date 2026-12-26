@@ -529,7 +529,7 @@ export async function openCrateBoard(host, o) {
   const left0 = () => s.things.filter(t => !t.seen && !t.held && !t.gone), roamSay = () => { const l = left0(), n = l.filter(t => !t.chest).length, box = l.length > n; return box && n ? fill(X.ui.roamBoth, { n }) : box ? X.ui.roamBox : n ? fill(X.ui.roamN, { n }) : X.ui.roamNone; }; // 還有什麼沒翻到
   function roam() { snd("click"); won = s; s = bdRoam(s); sel = YOU; focus = null; undo = []; shown = false; $.card.hidden = true; $.card.replaceChildren(); busy = false; if (net) drawTalk(); refresh(); banner(X.ui.roamGo); }
   function roamEnd() {
-    keepMore(); const m = more, end = Object.assign(s, { over: "win", how: won.how, way: won.way }); if (m) { got.chips = null; got.lines = m.lines; got.rest = m.rest; got.parcel = m.parcel; }
+    keepMore(); const m = more, end = Object.assign(s, { over: "win", how: won.how, way: won.way }); if (m) { got.chips = m.chips || null; got.lines = m.lines; got.rest = m.rest; got.parcel = m.parcel; }
     if (m && (fresh || m.rest)) { finish(); return; } close(); o.onEnd(res({ over: "win", how: end.how, way: end.way, marks: s.marks, san: pl().san, got }), "crate");
   }
   function finish(left) {

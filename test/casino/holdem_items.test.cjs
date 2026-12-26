@@ -203,7 +203,7 @@ T("旅客座位問巧克力、戒指、後悔眼鏡：回原因，不丟錯", G 
   for (const k of ["choco", "ring", "regret"]) assert.ok(G.hiWhy(t, npc, k, ctx));
 });
 T("地下寶箱：4 成有東西、一天一次、滿了換下一樣", G => {
-  const C = G.NUM.casino.holdem.items, w = wallet(G, 0);
+  const C = G.NUM.casino.holdem.items, w = wallet(G, 0); G.hiFix(w).gift = 1;
   assert.strictEqual(G.hiChest(w, "d1", 0.4).got, null); assert.ok(G.hiChest(w, "d1", 0).again); assert.strictEqual(w.hdi.choco, 0);
   assert.strictEqual(G.hiChest(w, "d2", 0).got, "choco"); assert.strictEqual(G.hiChest(w, "d2", 0.39).got, "choco"); assert.strictEqual(w.hdi.choco, 1);
   assert.strictEqual(G.hiChest(w, "d3", 0.21).got, "regret"); assert.strictEqual(G.hiChest(w, "d4", 0.39).got, "west"); assert.strictEqual(G.hiChest(w, "d5", 0.33).got, "regret");
@@ -228,6 +228,27 @@ T("打牌拿：傳統桌打完一手也算（接在結算上）", G => {
   const { t, ctx, a } = setup(G); delete t.ed;
   let n = 0; while (t.phase === "play" && n++ < 20) { const u = t.toAct; G.casHAct(t, u, "call", 0, ctx, 0); if (t.phase === "play" && t.toAct === u) G.casHAct(t, u, "check", 0, ctx, 0); }
   assert.notStrictEqual(t.phase, "play"); assert.strictEqual(ctx.wallets[a].hdi.play.n, 1);
+});
+T("地下寶箱：存檔讀回來還記得今天骰過；換天才再骰", G => {
+  let w = wallet(G, 0); G.hiFix(w).gift = 1; G.hiChest(w, "2026-12-27", 0);
+  w = G.casWalletFix(JSON.parse(JSON.stringify(w)), "2026-12-27"); G.hiFix(w);
+  assert.ok(G.hiChest(w, "2026-12-27", 0).again); assert.strictEqual(w.hdi.choco, 1);
+  assert.ok(G.hiChest(w, "2026-12-28", 0).write); assert.strictEqual(w.hdi.choco, 2);
+});
+T("地下寶箱：開幕禮還沒領就先拿到的，之後開幕禮照樣領得齊", G => {
+  const C = G.NUM.casino.holdem.items, w = wallet(G, 0);
+  let got = 0; for (let d = 0; d < 20; d++) if (G.hiChest(w, "d" + d, d % 2 ? 0.39 : 0).got) got++;
+  const room = ["choco", "regret", "west"].reduce((n, k) => n + C.cap[k] - C.gift[k], 0);
+  assert.strictEqual(got, room); assert.strictEqual(w.hdi.west, 0);
+  G.hiGift(w); for (const k of ["choco", "regret", "west"]) assert.strictEqual(w.hdi[k], C.cap[k], k);
+});
+T("打牌拿：還差幾手只給本人，拿過的、滿的不算", G => {
+  const { t, ctx, a } = setup(G), h = G.hiFix(ctx.wallets[a]);
+  Object.assign(h, { choco: 0, regret: 0, west: 0, play: { day: ctx.day, n: 5, roll: 12 } });
+  assert.deepStrictEqual(JS(G.casHView(t, a, 0, ctx).play), { choco: null, regret: 5, west: 28 });
+  h.regret = G.NUM.casino.holdem.items.cap.regret; h.play.west = ctx.day;
+  assert.deepStrictEqual(JS(G.casHView(t, a, 0, ctx).play), { choco: null, regret: null, west: null });
+  assert.strictEqual(G.casHView(t, "nobody", 0, ctx).play, undefined);
 });
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
