@@ -6,6 +6,7 @@
 //        指名「大標誌」：賭場等待的大標誌淡出（casino_wait_check.cjs）；「畫面交換」：畫放大的動畫（swap_check.cjs）。也可以加 --photos
 //   npm run cloud -- bank [--screens 一直更新,股票賣]                                    銀行每一顆鈕的比對（patch_same.cjs）＋一直更新的檢查（bank_live.cjs）
 //   npm run cloud -- mid [--screens 賭場,拍賣]                                          要登入、多人的（開模擬器：ui_reach_mid.cjs、crate_party.cjs --case reach）
+//   npm run cloud -- mid --screens 腳本:名字 [--photos 資料夾]                  只跑 tools/check/walk/名字.cjs（兩人真的打一遍）
 //   npm run cloud -- iphone [--screens lobby,codex] [--photos 資料夾]                    iPhone 的 Safari（iphone_shot.cjs，Mac 機器開模擬器；手動按，一次最多一台）
 // 會先把這個分支推上去（要先 commit），按 .github/workflows/browser-check.yml，等它跑完，印合起來的結果。
 // 流程裡用的：plan 分工、run 跑一份（先把網頁開熱）、sum 合起來。
@@ -122,15 +123,24 @@ const MID = [
   ["隊長補拿", "隊友補拿", "自由模式接邀請"],
   ["一起打完"],
 ], ASKED = [["帽子兩人", "帽子離開"], ["帽子下去"], ["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"], ["過五點伺服器"], ["假Discord"], ["活動送的", "活動補拿"], ["寶箱布包", "布包補拿"], ["隔天補拿", "隔天接著走"], ["每日場景", "每日場景自己走"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
+// 一支指定的兩人實測腳本：--screens 腳本:名字（tools/check/walk/名字.cjs；共用零件 walk/lib.cjs）。一支一台機器
+const WALK_DIR = path.join(__dirname, "walk"), isScript = n => n !== "lib" && /^[\p{L}\p{N}_-]+$/u.test(n) && fs.existsSync(path.join(WALK_DIR, n + ".cjs"));
 function midPlan(want) {
+  const script = (want || []).filter(x => x.startsWith("腳本:")).map(x => x.slice(3));
+  if (script.length) {
+    const no = script.filter(n => !isScript(n));
+    if (no.length || script.length !== want.length) throw new Error(`腳本要寫 腳本:名字（tools/check/walk/ 裡的），不能跟別組混著寫：${no.join("、")}`);
+    return script.map(n => ({ name: n, mid: [], script: n }));
+  }
   const all = want ? MID.concat(ASKED) : MID, l = all.map(g => g.filter(x => !want || want.includes(x))).filter(g => g.length);
   const unknown = (want || []).filter(x => !all.flat().includes(x));
   if (unknown.length || !l.length) throw new Error(`沒有這一組：${unknown.join("、")}（有：${all.flat().join("、")}）`);
   return l.map(g => ({ name: g.join("、"), mid: g }));
 }
 async function runMid(job) {
-  const at = CLOCKS[job.mid.find(g => CLOCKS[g])]; if (!at) return midRun(job);
-  const C = require("./clock_walk.cjs"); C.stopSync(); await C.setMachine(require("../dev/qa/qa_clock.cjs").taipeiMs(at)); console.log("時間撥到 " + at);
+  // 實測腳本：旅客半夜不在館裡，一律撥到當天下午（台北）再開，什麼時候送都一樣
+  const at = job.script ? new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10) + " 15:00" : CLOCKS[job.mid.find(g => CLOCKS[g])]; if (!at) return midRun(job);
+  const C = require("./clock_walk.cjs"); C.stopSync(); await C.setMachine(require("../dev/qa/qa_clock.cjs").taipeiMs(at)); console.log(job.script ? "時間撥到當天下午" : "時間撥到 " + at);
   try { return midRun(job); } finally { await C.setMachine(C.realNow()).then(() => console.log("時間撥回來了"), e => console.log("時間沒撥回來：" + e.message)); }
 }
 function midRun(job) {
@@ -141,8 +151,9 @@ function midRun(job) {
   let status = spawnSync(process.execPath, ["tools/dev/emu/local_game.cjs", "--set", SET, "--port", PORT], { cwd: ROOT, stdio: "inherit", timeout: 8 * 60000 }).status;
   console.log(`模擬器開好了沒：${status === 0 ? "好了" : "沒有"}（${sec()} 秒）`);
   if (status !== 0) out.push("✗ 模擬器開不起來");
-  else status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙,丙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
-  if (status === 0) {
+  else if (!job.script) status = node(["tools/dev/qa/qa_user.cjs", "--set", SET, "--nick", "甲,乙,丙", "--pepes", "8", "--chips", "50000000", "--born", "2026-01-01", "--extras"]);
+  if (job.script) { if (status === 0) status = node([`tools/check/walk/${job.script}.cjs`, "--set", SET, "--port", PORT, "--out", path.join(OUT, job.script)], {}, 21); }
+  else if (status === 0) {
     const mine = job.mid.filter(g => g !== "走棋盤" && !WALKS[g] && !ALONE[g]);
     if (mine.length) status = node(["tools/check/ui_reach_mid.cjs", "--set", SET, "--port", PORT, "--only", mine.join(","), "--out", path.join(OUT, "mid")]);
     for (const g of job.mid.filter(x => ALONE[x])) { const [file, dir, ...more] = ALONE[g]; status = node(["tools/check/" + file, ...more, "--set", SET, "--port", PORT, "--out", path.join(OUT, dir)], {}, 21); }
@@ -181,8 +192,10 @@ function sum(kind, dir, want) {
   if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 28 分鐘）。這次的結果不完整，不能算數`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
-  for (const t of kind === "reach" ? bad : txt) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => kind === "iphone" ? l.trim() : /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
-  const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g] || ALONE[g])); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
+  const scripts = txt.filter(t => isScript(t.split("｜")[0].replace(/^# /, ""))); // 實測腳本：印的全部帶回來
+  scripts.forEach(t => out.push(...t.split("\n").filter(l => /^#|^ *\d+ |✗|Error/.test(l))));
+  for (const t of (kind === "reach" ? bad : txt).filter(x => !scripts.includes(x))) { const L = t.split("\n"); out.push(L[0], ...L.slice(1).filter(l => kind === "iphone" ? l.trim() : /^(✗|⚠|跳過|  +\S|\d+ |全部|都過|沒有發現|Error)/.test(l))); }
+  const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g] || ALONE[g] || isScript(g))); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
   if (kind === "reach" && new Set(rows.map(r => r.id)).size >= 100) out.push(...require("./reach_same.cjs").stale(rows)); // 全部量的時候才對（只量幾個畫面，算不出「平常」是幾分鐘）
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;

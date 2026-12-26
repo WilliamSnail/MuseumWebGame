@@ -41,7 +41,7 @@ export function seatEl(o) {
     h("div", { class: "seats-plate" }, o.face || faceEl(o.uid, o.you), h("b", { class: "seats-name" + (o.line ? "" : " alone") + (long(o.name) ? " long" : "") }, o.name), o.line ? h("small", { class: "seats-line" }, o.line) : null, o.tag ? h("i", { class: "seats-tag" }, o.tag) : null),
     o.state ? h("small", { class: "seats-state" + (o.tone ? " k-" + o.tone : "") }, o.state) : null,
     o.bet || null,
-    o.bub ? h("p", { class: "seats-bub", role: "status" }, o.bub) : null);
+    o.bub ? h("p", { class: o.bub === "…" ? "seats-bub is-dots" : "seats-bub", role: "status" }, o.bub) : null);
 }
 // 空位：按了邀人。why 有字就是現在邀不動，按了說原因
 export const emptySeat = (spot, n, why, go) => h("button", { type: "button", class: "seats-seat seats-empty at-" + spot + (why ? " off" : ""), "aria-label": "空位：邀人壹起玩", title: why || "邀在線的館友，或館裡的旅客", onClick: go }, h("i", { "aria-hidden": "true" }, "＋"), h("b", null, "邀人"), h("small", null, n ? `${n} 位可邀` : "空位"));

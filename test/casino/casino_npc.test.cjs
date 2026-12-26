@@ -35,6 +35,17 @@ T("sure 的常客：今天答應滿 perNpcDay 次還邀得到；別人滿了就�
   G.npcCasFix(m.house, DAY); m.house.npcCas.by[id] = { n: C(G).perNpcDay, net: 0, hands: 0 };
   assert.strictEqual(who(), false); C(G).sure.push(id); assert.strictEqual(who(), true); C(G).sure.pop();
 });
+T("旅客做決定前停壹下：紀錄寫停多久、倒數和看結果的時間補回去、最多 8 秒", G => {
+  const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G);
+  inviteOk(G, m, "a", id, at);
+  assert.ok(G.casTBet(m.t, "a", "100", { san: 99 }, m.ctx, at).ok);
+  if (m.t.phase === "play") assert.ok(G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, at).ok);
+  assert.strictEqual(m.t.phase, "result");
+  const slow = m.t.slow || [], sum = slow.reduce((n, x) => n + x.think, 0);
+  assert.ok(slow.length >= 1 && slow[0].uid === Object.values(m.t.seats).find(x => x.npc).uid, "旅客輪到、有回停頓");
+  { assert.ok(sum > 0 && sum <= G.NUM.casino.think.most && slow.every(x => x.n >= 2 && x.total > 0 && x.k > 0)); assert.strictEqual(m.t.deadline, at + G.NUM.casino.resultMs + sum); }
+  const view = G.casTView(m.t, "a", at); assert.strictEqual(view.slow.length, slow.length); assert.strictEqual(view.npcK, m.t.npcK | 0);
+});
 T("同一位旅客在同一桌只會有一個位子", G => {
   const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G, 7, 2);
   inviteOk(G, m, "a", id, at);
@@ -274,5 +285,20 @@ T("口頭禪同一局全桌最多一次：自己的撞到了拿別句；通用�
   assert.strictEqual(G.npcCasLine(n, "win", "s", [], []), "讓我看看！贏了");
   assert.ok(G.CAS_NPC_LINES.win.includes(G.npcCasLine(n, "win", "s", [], ["讓我看看！喔"])), "撞到了改說通用的");
 });
-console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
-process.exit(fail ? 1 : 0);
+// 上面的 load_shared 把 shared/ 串成一份，漏 import 看不出來：旅客輪到這一下用真正的模組走一次（12-27 漏了一行 import，整桌卡死）
+(async () => {
+  const real = await import("../../shared/casino/table.js");
+  const G = load();
+  try {
+    const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G);
+    inviteOk(G, m, "a", id, at);
+    assert.ok(real.casTBet(m.t, "a", "100", { san: 99 }, m.ctx, at).ok);
+    if (m.t.phase === "play") assert.ok(real.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, at).ok);
+    assert.ok((m.t.slow || []).length >= 1, "旅客輪到、有回停頓");
+    assert.ok(m.ctx.says.every(x => x.end != null), "結算那一步的話都帶第幾局");
+    pass++;
+  } catch (e) { fail++; console.log("FAIL 真正的模組：旅客輪到\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); }
+  finally { G.setRng(null); }
+  console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
+  process.exit(fail ? 1 : 0);
+})();

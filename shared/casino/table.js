@@ -14,8 +14,9 @@
 import { NUM } from "../core/config.js";
 import { CAS_TEXT } from "./text.js";
 import { casBetCheck, casDealerPlay, casHand, casOutcome, casPayout, casPoint, casShown, casShuffle } from "./core.js";
+import { srvSecret } from "../core/logic_base.js";
 import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasPlayKey, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasTold, npcCasTopNews, npcCasUp } from "./npc.js";
 import { casCut, npcReplyCands } from "./npc_reply.js";
@@ -36,13 +37,13 @@ const casTHumanBet = t => casTSeats(t).some(s => !s.npc && s.bet > 0);
 const npcOf = (ctx, s) => (Array.isArray(ctx.npcList) ? ctx.npcList.find(x => x && x.id === s.npc.id) : null) || { id: s.npc.id, name: s.nick };
 // 這位 NPC 說壹句（種子含祕密：同壹局同壹種不會每次都壹樣）
 function npcSay(t, ctx, s, kind, tag) {
-  const text = (kind === "leave" && npcCasOwnLine(ctx.house, ctx.day, npcOf(ctx, s))) || npcCasLine(npcOf(ctx, s), kind, `${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|${kind}|${tag == null ? s.npc.said : tag}`, s.npc.recent, casTWords(t));
+  const text = (kind === "leave" && npcCasOwnLine(ctx.house, ctx.day, npcOf(ctx, s))) || npcCasLine(npcOf(ctx, s), kind, secretKey(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|${kind}|${tag == null ? s.npc.said : tag}`, ctx.day), s.npc.recent, casTWords(t));
   if (text && Array.isArray(ctx.says)) { casCut(text).forEach(part => ctx.says.push({ by: s.uid, name: s.nick, npc: true, text: part })); s.npc.said++; npcHeard(s, text); casTWords(t).push(text); casTReply(t, ctx, s, text); }
   return text;
 }
 // 個性使出來的那壹下說壹句（決定 0259，旅客檔 casino.quirk）。只看桌上看得到的
 function casTQuirk(t, ctx, s, kind) {
-  const q = (npcOf(ctx, s).casino || {}).quirk, pool = q && Array.isArray(q[kind]) ? q[kind] : [], r = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|quirk|${kind}`));
+  const q = (npcOf(ctx, s).casino || {}).quirk, pool = q && Array.isArray(q[kind]) ? q[kind] : [], r = mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|quirk|${kind}`, ctx.day));
   if (!pool.length || r() * 100 >= NUM.casino.holdem.say.p.quirk || !Array.isArray(ctx.says)) return;
   const fresh = pool.filter(x => !(s.npc.recent || []).includes(x)), from = fresh.length ? fresh : pool.filter(x => x !== (s.npc.recent || []).slice(-1)[0]), text = (from.length ? from : pool)[Math.floor(r() * (from.length || pool.length))];
   casCut(text).forEach(part => ctx.says.push({ by: s.uid, name: s.nick, npc: true, text: part })); npcHeard(s, text); casTWords(t).push(text);
@@ -60,7 +61,7 @@ function casTLive(t, ctx, kind) {
   const can = casTSeats(t).filter(s => s.npc && !s.gone);
   if (t.live.n >= C.max || !can.length) return;
   const pct = C[kind] * (can.length === 1 ? C.alone : 1); // 只有壹位旅客時少說壹點
-  const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.rid}|live|${kind}|${t.seq}`));
+  const rnd = mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.rid}|live|${kind}|${t.seq}`, ctx.day));
   if (rnd() * 100 >= pct) return;
   const s = can[Math.floor(rnd() * can.length)], said = s.npc.said;
   if (npcSay(t, ctx, s, kind, "live" + t.seq)) { s.npc.said = said; t.live.n++; }
@@ -72,7 +73,7 @@ function casTReply(t, ctx, s, text, depth = 0) {
   if (t.replied.n >= C.perRound || depth >= C.depth || casTFull(ctx)) return;
   const can = npcReplyCands(casTSeats(t).filter(x => x.npc && x !== s && !x.gone), s.npc.id, text, ctx.npcList);
   if (!can.length) return;
-  const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.rid}|reply|${s.uid}|${text}`));
+  const rnd = mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.rid}|reply|${s.uid}|${text}`, ctx.day));
   if (rnd() * 100 >= C.p) return;
   const [x, say] = can[Math.floor(rnd() * can.length)], back = npcCasFresh(say.filter(y => casCatchOk(y, casTWords(t))), x.npc.recent, rnd());
   if (!back) return;
@@ -147,7 +148,7 @@ function casTNpcBets(t, ctx, now) {
     if (got <= 0) { casTNpcGo(t, ctx, s, "loss"); continue; }
     Object.assign(s, { bet: got, st: "bet", idle: 0 });
     if (s.npc.tilt && P && P.bet && P.bet.tilt) casTQuirk(t, ctx, s, "tilt"); // 賭氣加大注的那壹局
-    if (s.npc.first) { s.npc.first = false; if (mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|first`))() < 0.5) npcSay(t, ctx, s, "sit"); }
+    if (s.npc.first) { s.npc.first = false; if (mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|first`, ctx.day))() < 0.5) npcSay(t, ctx, s, "sit"); }
   }
 }
 // 發牌：每位下了注的人兩張、莊家兩張（[0] 底牌、[1] 明牌）。前兩張 21 點的自動停牌
@@ -155,7 +156,9 @@ export function casTDeal(t, ctx, now) {
   const bet = casTBettors(t);
   if (!bet.length) return false;
   t.deck = casShuffle();
+  if (srvSecret()) t.ws = 1; else delete t.ws; // 這一局看牌用哪種抽法（casWarpCard）：打到一半的局不換
   t.dealer = [];
+  t.slow = [];
   for (const s of bet) s.cards = [t.deck.pop()];
   t.dealer.push(t.deck.pop());
   for (const s of bet) { s.cards.push(t.deck.pop()); s.st = casHand(s.cards).total === 21 ? "stand" : "play"; }
@@ -173,14 +176,30 @@ export function casTDeal(t, ctx, now) {
 function casTNextTurn(t, ctx, now, from) {
   const seats = casTSeats(t).filter(s => s.bet > 0);
   let i = from ? seats.findIndex(s => s.uid === from) : -1;
+  const k0 = t.npcK | 0; // 這次旅客做了哪幾下：停多久加回倒數
   for (let guard = 0; guard < 8; guard++) {
     const next = seats.slice(i + 1).find(s => s.st === "play");
     if (!next) break;
-    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs; return; }
+    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs + casTPace(t, k0); return; }
     casTNpcPlay(t, ctx, next); // NPC 不等計時：馬上打完
     i = seats.indexOf(next);
   }
   casTFinish(t, ctx, now);
+  t.deadline += casTPace(t, k0);
+}
+// 旅客做決定前停壹下（翊文 12-27；跟德州壹樣）：t.slow 是這局旅客的每壹下 { k 第幾下, uid, n 做之前幾張, total 做之前幾點, think 停多久 }，畫面照著壹下壹下演。
+// 停多久只看他自己攤在桌上的點數、是誰、亂數；不看牌堆和莊家的底牌
+function casTThink(t, ctx, s) {
+  const C = NUM.casino.think, total = casHand(s.cards).total, k = (t.npcK = (t.npcK | 0) + 1);
+  const [a, b] = total >= C.hardFrom && total <= C.hardTo ? C.hard : C.easy, r = mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|think|${s.uid}|${k}`, ctx.day))();
+  (t.slow || (t.slow = [])).push({ k, uid: s.uid, n: s.cards.length, total, think: Math.round((a + (b - a) * r) * (C.who[s.npc.id] || 1)) });
+}
+// k0 之後那幾下加起來停多久；超過上限就壹起等比例縮短
+function casTPace(t, k0) {
+  const list = (t.slow || []).filter(x => x.k > k0), sum = list.reduce((n, x) => n + x.think, 0), most = NUM.casino.think.most;
+  if (sum <= most) return sum;
+  list.forEach(x => { x.think = Math.floor((x.think * most) / sum); });
+  return list.reduce((n, x) => n + x.think, 0);
 }
 // NPC 打這壹手：照他的打法要牌，直到停牌、爆牌、五張過關、二十壹點
 function casTNpcPlay(t, ctx, s) {
@@ -189,6 +208,7 @@ function casTNpcPlay(t, ctx, s) {
   let quirk = "";
   for (let k = 0; k < 6 && s.st === "play"; k++) {
     const before = casHand(s.cards).total;
+    casTThink(t, ctx, s);
     if (npcCasHit(style, s.cards, up, P, seen) && t.deck.length) {
       if (before >= 17) quirk = "hit17";
       else if (P && P.bj && before >= (P.bj.standFrom || 99) && Object.keys(P.bj.follow || {}).some(x => seen[x] && seen[x].hit)) quirk = "follow";
@@ -266,6 +286,7 @@ export function casTFinish(t, ctx, now) {
   t.deadline = now + NUM.casino.resultMs;
   t.seq++;
   casTNpcSpeak(t, ctx, bet);
+  (ctx.says || []).forEach(x => { if (x.end == null) x.end = t.round; }); // 這一步結算了第幾局：畫面演完那局才放這些話
   ctAsk(t, ctx, now);
 }
 // 結算後 NPC 說話（壹位最多 say.cap 句、全桌最多 say.table 句，種子決定說幾句、說不說）：大家先各說自己的輸贏，有空位才替別人喝采。接話緊跟在他接的那句後面
@@ -273,7 +294,7 @@ function casTNpcSpeak(t, ctx, bet) {
   const C = NUM.casino.npcCas.say;
   ctx.talkFrom = Array.isArray(ctx.says) ? ctx.says.length : 0;
   const who = bet.filter(s => s.npc && t.seats[s.uid] && s.out).map(s => {
-    const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|speak`));
+    const rnd = mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${s.npc.id}|${t.rid}|speak`, ctx.day));
     return { s, rnd, cap: Math.min(C.cap, 1 + (rnd() * 100 < C.pTwo ? 1 : 0)) };
   });
   casTNotice(t, ctx, bet);
@@ -291,7 +312,7 @@ function casTNotice(t, ctx, bet) {
     if (s.npc || !t.seats[s.uid] || !s.out) continue;
     const k = s.out.kind, kind = casStreak(s, k === "lose" ? -1 : k === "push" ? 0 : 1, k === "blackjack" || k === "charlie"), can = casTSeats(t).filter(x => x.npc && !x.gone);
     if (!kind || said || s.gone || !can.length) continue;
-    const x = can[Math.floor(mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.rid}|notice|${s.uid}`))() * can.length)], n = x.npc.said;
+    const x = can[Math.floor(mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.rid}|notice|${s.uid}`, ctx.day))() * can.length)], n = x.npc.said;
     said = !!npcSay(t, ctx, x, kind, "notice"); x.npc.said = n;
   }
 }
@@ -376,7 +397,7 @@ export function casTNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先不下注，看看就好" };
   if (!casTNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, ctx.wallets && ctx.wallets[uid] ? npcRelBonus(ctx.wallets[uid], npcId) : 0), ask = npcCasAsk(hs, ctx.day, npcId);
-  const seat = (kind, tag) => npcCasLine(n, kind, `${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${tag}`);
+  const seat = (kind, tag) => npcCasLine(n, kind, secretKey(`${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${tag}`, ctx.day));
   if (!own && npcCasRoll(sec, ctx.day, uid, npcId, ask) >= p) { // 被拒絕
     npcCasCool(hs, ctx.day, uid, npcId, now);
     const line = seat("refuse", ask);
@@ -401,12 +422,12 @@ export function casTView(t, uid, now) {
   const me = t.seats[uid];
   const san = me ? me.san : 99, real = t.phase === "result";
   const seats = casTSeats(t).map(s => {
-    const cards = casShown(s.cards, `${t.rid}:${uid}:${s.uid}`, san, real);
+    const cards = casShown(s.cards, `${t.rid}:${uid}:${s.uid}`, san, real, t.ws);
     return { uid: s.uid, nick: s.nick, npc: s.npc ? true : undefined, mine: s.npc && s.npc.host === uid ? true : undefined, bet: s.bet, st: s.st, gone: s.gone, timedOut: s.timedOut, you: s.uid === uid, cards, total: casHand(cards).total,
       out: real ? s.out : null, ach: real && s.uid === uid ? s.ach || [] : null, ticket: real && s.uid === uid ? !!s.ticket : false, warped: s.uid === uid && !real && cards.some((c, i) => c !== s.cards[i]) };
   });
-  const dealerShown = casShown(t.dealer, `${t.rid}:${uid}:d`, san, real);
+  const dealerShown = casShown(t.dealer, `${t.rid}:${uid}:d`, san, real, t.ws);
   const dealer = t.phase === "result" ? { cards: dealerShown, total: casHand(dealerShown).total, up: casPoint(t.dealer[1]) }
     : t.phase === "play" ? { cards: [-1, dealerShown[1]], total: null, up: casPoint(t.dealer[1]) } : { cards: [], total: null, up: null };
-  return { pid: t.pid, round: t.round, phase: t.phase, deadline: t.deadline, now, seq: t.seq, turn: t.turn, seats, dealer, me: uid, full: casYieldFull(t, NUM.casino.seats), ask: casAskView(t, now, casYieldFull(t, NUM.casino.seats)), ...casYieldView(t, uid, now, { seats: NUM.casino.seats, npcs: () => casTSeats(t).filter(s => s.npc) }) };
+  return { pid: t.pid, round: t.round, phase: t.phase, deadline: t.deadline, now, seq: t.seq, turn: t.turn, npcK: t.npcK | 0, slow: t.phase === "bet" ? [] : t.slow || [], seats, dealer, me: uid, full: casYieldFull(t, NUM.casino.seats), ask: casAskView(t, now, casYieldFull(t, NUM.casino.seats)), ...casYieldView(t, uid, now, { seats: NUM.casino.seats, npcs: () => casTSeats(t).filter(s => s.npc) }) };
 }

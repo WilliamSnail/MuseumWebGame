@@ -210,4 +210,24 @@ T("已經開著的舊桌（沒有 bl、存舊編號）盲注不變；新桌記�
   const t = G.casHNew({ pid: "n", lv: 2, now: 1 }); assert.deepStrictEqual(JSON.parse(JSON.stringify(t.bl)), [50000, 100000]); G.NUM.casino.holdem.levels.unshift([1, 2]); assert.strictEqual(G.casHBuyLimits(t).min, 40 * 100000, "級距清單改了桌子不變");
   assert.strictEqual(G.casHView(t, "x", 1, null).level.bb, 100000);
 });
+T("旅客做決定前停一下：紀錄寫停多久、館友的倒數補回去、最多 8 秒、不看牌；賭神版吃巧克力轉戒指不影響打法", G => {
+  G.NUM.casino.holdem.items.on = true; G.NUM.casino.holdem.items.npc.show.p = 1; G.NUM.casino.holdem.items.npc.show.every = 0; G.NUM.casino.holdem.items.npc.show.who["c-math"] = ["ring", "choco"];
+  const C = G.NUM.casino.holdem, run = (hole, ed) => {
+    const { t, ctx, now } = setup(G); if (ed) t.ed = ed; invite(G, t, ctx, now);
+    if (t.phase !== "play") G.casHStart(t, ctx, now);
+    let seen = 0;
+    for (let i = 0; i < 300; i++) {
+      if (t.phase !== "play") { G.casHAdvance(t, ctx, now + 2000 * (i + 1) + C.showMs * 3); if (t.phase !== "play") break; continue; }
+      const t0 = now + 2000 * (i + 1), leg = G.casHView(t, "H", t0, ctx).legal; if (!leg) break;
+      const before = (t.log || []).length; assert.ok(G.casHAct(t, "H", leg.check ? "check" : "call", 0, ctx, t0).ok);
+      const slow = (t.log || []).slice(t.log.length >= before ? before : 0).filter(x => x.think);
+      const all = slow.reduce((a, x) => a + x.think, 0); assert.ok(all <= C.think.most, "最多 8 秒：" + all);
+      slow.forEach(x => { assert.ok(x.think > 0 && x.k > 0 && x.pre.length === 4 && x.after.length === 4); seen++; });
+      if (slow.length && t.phase === "play") assert.strictEqual(t.deadline, t0 + C.turnMs + all, "倒數補回去");
+    }
+    return { seen, toys: (t.hiPub || []).filter(x => x.k === "choco" || x.k === "ring") };
+  };
+  const a = run(null, null); assert.ok(a.seen >= 3, "停過幾下：" + a.seen);
+  const g = run(null, "god"); assert.ok(g.seen >= 3 && g.toys.length, "賭神版旅客要有動作");
+});
 console.log(fail ? `德州 NPC：${fail} 項沒過` : `德州 NPC：${pass} 項都過`); process.exit(fail ? 1 : 0);

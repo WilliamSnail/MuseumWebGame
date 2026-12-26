@@ -275,6 +275,24 @@ T("藥水：整桌最多兩個亮著；超過的到下一手才不亮，原主�
   const v = G.hiView(t, a, ctx); assert.strictEqual(v.marks.length, 1, "清單照列"); assert.deepStrictEqual(JS(v.glow), [], "最舊的不亮了");
   t.hand = hand + 11; assert.strictEqual(G.hiView(t, a, ctx).marks.length, 0);
 });
+T("藥水：自己新的蓋掉舊的才寫蓋掉了；被別人擠掉的照舊寫剩幾手", G => {
+  const x = inkTable(G), { t, ctx, a, others: [o, p], hand } = x, over = u => G.hiView(t, u, ctx).marks.map(m => !!m.over);
+  const next = () => { t.hand++; G.hiStart(t, ctx); };
+  t.seats[a].ink = [{ card: 1, hand, n: 1 }]; t.seats[o].ink = [{ card: 2, hand, n: 2 }]; t.seats[p].ink = [{ card: 3, hand, n: 3 }]; next();
+  assert.strictEqual(t.seats[a].ink[0].gone, true); assert.deepStrictEqual(JS(over(a)), [false]); // 別人擠掉的
+  t.seats[a].ink.push({ card: 4, hand: t.hand, n: 4 }, { card: 5, hand: t.hand, n: 5 }); assert.deepStrictEqual(JS(over(a)), [true, false, false]);
+});
+T("藥水：到期給本人一行，只算真的亮給他看過的手數", G => {
+  const x = inkTable(G), { t, ctx, a, others: [o, p], hand } = x, card = t.seats[a].hole[0];
+  G.hiInk(t, a, 0, ctx, hand);
+  const free = [0, 1, 2, 3, 4, 5].filter(c => c !== card);
+  const hands = (n, st) => { for (let i = 0; i < n; i++) { deal(G, x, { [a]: [free[0], free[1]], [o]: [free[2], card], [p]: [free[3], free[4]] }); t.seats[o].st = st; G.hiSeeGlow(t); G.hiSeeGlow(t); } };
+  hands(3, "in"); hands(2, "fold"); hands(5, "in"); assert.ok(!G.hiView(t, a, ctx).inkDone);
+  const next = () => deal(G, x, {});
+  next(); assert.deepStrictEqual(JS(G.hiView(t, a, ctx).inkDone), [{ card, seen: 8 }]);
+  assert.ok(!("inkDone" in G.hiView(t, o, ctx))); assert.ok(!JSON.stringify(G.casHView(t, o, NOW, ctx)).includes("inkDone"));
+  next(); assert.ok(!G.hiView(t, a, ctx).inkDone);
+});
 T("藥水：沒帶在哪一張不算重送", G => {
   const x = inkTable(G), { t, ctx, a, hand } = x;
   const r = G.hiInk(t, a, undefined, ctx, hand); assert.ok(!r.ok && !r.again);
@@ -406,6 +424,41 @@ T("打牌拿：拿不到的那樣桌上不寫（沒領開幕禮的隱形眼鏡�
   const w = wallet(G, 0), C = G.NUM.casino.holdem.items;
   assert.strictEqual(G.hiPlayLeft(w, "d").west, null); assert.strictEqual(G.hiPlayLeft(w, "d").choco, C.play.choco);
   w.hdi.choco = C.cap.choco - C.gift.choco; assert.strictEqual(G.hiPlayLeft(w, "d").choco, null);
+});
+T("戒指款式：在意的旅客比較信；黑石戒被抓忘得快；佩佩戒多壹次；關著就跟玉尾戒壹樣", G => {
+  const plan = { a: "call", to: 0 }, run = (style, { id = "v-bin", r = 0.2, fake = 0, n = 1, on = true } = {}) => {
+    const x = ringTable(G), { t, ctx, a, npc, hand } = x; G.NUM.casino.rings.on = on; t.seats[npc].npc = { id, style: "wild" };
+    ctx.wallets[a].hdi.wear = style; t.seats[a].worn = style; assert.ok(G.hiRing(t, a, ctx, hand).ok); Object.assign(ctx.wallets[a].hdi.read, { n, fake }); bet(t, a, npc);
+    return G.hiNpcPlan(t, npc, plan, 1, ctx, () => r).a;
+  };
+  assert.strictEqual(run("silver"), "fold"); assert.strictEqual(run("silver", { id: "v-jie" }), "call"); assert.strictEqual(run("silver", { on: false }), "call");
+  assert.strictEqual(run("ruby", { fake: 1 }), "call"); assert.strictEqual(run("black", { fake: 1, r: 0.17 }), "fold"); assert.strictEqual(run("ruby", { fake: 1, r: 0.17 }), "call");
+  const per = G.NUM.casino.holdem.items.ringPerDay;
+  assert.strictEqual(run("pepe", { n: per + 1 }), "fold"); assert.strictEqual(run("silver", { n: per + 1 }), "call");
+});
+T("戒指款式：壹手只算壹款（開牌時記下），打到壹半換下壹手才算", G => {
+  G.NUM.casino.rings.on = true;
+  for (const [first, then, secs] of [["gold", "pepe", 2000], ["pepe", "gold", 0]]) {
+    const { t, ctx, a, hand } = ringTable(G), h = ctx.wallets[a].hdi;
+    h.wear = first; G.hiStart(t, ctx); h.wear = then;
+    assert.strictEqual(G.hiExtraMs(t, a, ctx), secs);
+    assert.ok(G.hiRing(t, a, ctx, hand).ok); assert.strictEqual(h.read.extra || 0, first === "pepe" ? 1 : 0);
+    const v = G.hiView(t, a, ctx); assert.deepStrictEqual([v.wear, v.wearNext], [first, then]);
+  }
+});
+T("戴手錶按那壹格：不算轉戒指騙人，旅客不會照它蓋牌，攤牌輸了也不記", G => {
+  G.NUM.casino.rings.on = true;
+  const x = ringTable(G), { t, ctx, a, npc, hand } = x; t.seats[npc].npc = { id: "v-bin", style: "wild" }; t.seats[a].worn = "gold"; ctx.wallets[a].hdi.wear = "gold";
+  assert.ok(G.hiRing(t, a, ctx, hand).ok); bet(t, a, npc);
+  assert.strictEqual(G.hiNpcPlan(t, npc, { a: "call", to: 0 }, 1, ctx, () => 0).a, "call");
+  t.res = { how: "showdown", winners: [npc] }; G.hiSettle(t, ctx); assert.strictEqual(ctx.wallets[a].hdi.read.fake || 0, 0);
+});
+T("換了戒指：上壹手戴的跟這手不壹樣才算；第壹手、換成手錶、開關關著都不算", G => {
+  G.NUM.casino.rings.on = true;
+  const { t, ctx, a } = ringTable(G), h = ctx.wallets[a].hdi, deal = k => { h.wear = k; return G.hiStart(t, ctx); };
+  delete t.seats[a].lastWorn;
+  assert.strictEqual(deal("silver"), null, "第壹手"); assert.strictEqual(deal("silver"), null); assert.strictEqual(deal("ruby"), a); assert.strictEqual(deal("gold"), null, "換成手錶");
+  assert.strictEqual(deal("jade"), a); G.NUM.casino.rings.on = false; assert.strictEqual(deal("ruby"), null); assert.strictEqual(deal("silver"), null);
 });
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

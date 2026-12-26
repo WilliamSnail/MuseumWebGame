@@ -3,7 +3,7 @@
 //  對內投資：名單裡 listed 的集團各發壹支股（id 跟單位壹樣，例如 g-daily）。價格由這個世界的買賣和經濟決定；館外股（台股美股）才是對外投資（記在海外）。
 //    資本額（市值基準）＝ 集團「應有的池子」× capMult；每股起始 p0。基本價 F ＝ 每股淨值（池子 ÷ 股數）× pb × 健康值項 × 市場景氣項（經濟 → 股價）。
 //    館友買賣照館內股 0113 的推價：Pnew ＝ P × exp(q ÷ depth)，半個價差 half，莊家當造市商；每個 15 分鐘價最多動 tickLim%、壹天離開盤價最多 dayLim%（漲跌停）。
-//    每 15 分鐘價往 F 回 revert，加壹點固定的雜湊雜訊（不用 RNG）。惰性補算（跟 wtAdvance、館內股同壹招）：碰到莊家文件時推到現在。
+//    每 15 分鐘價往 F 回 revert，加壹點照設定的波動（sd）。惰性補算（跟 wtAdvance、館內股同壹招）：碰到莊家文件時推到現在。
 //  股價 → 經濟：集團自己的股價漲跌也算進健康值的股價項（shared/world/core.js 的 whIdx，上限照現有 stockW×chgCap）；
 //    增資（吃緊的集團發新股給造市商，錢進集團池子）、庫藏股（集團用池子買回，股數少）、現金股利（每週壹次，成長的壹部分）、股票股利、分割（價格太高）。
 //  錢：全部是搬動。買賣：錢包 ↔ 莊家（來源 gStock，手續費進博物館資金、證交稅進政府帳）；增資／庫藏股：莊家 ↔ 已知世界（gRaise／gBuy）並記到那個集團的池子；股利：已知世界 → 錢包（gDiv）從那個集團出。
@@ -15,9 +15,9 @@ import { NUM } from "../core/config.js";
 import { WORLD_UNITS } from "../world/roster.js";
 import { whName, wmB, wmE, wmEconPct, wtLed, wmOfUnit, wuAmounts, wuCredit, wuDebit, wuFix } from "../world/core.js";
 import { casCount, casHouseCover, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain, casWorldOut } from "../casino/book.js";
-import { casInIdx } from "./in.js";
+import { casInIdx, casInSecret, casInSecretOk } from "./in.js";
 import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
-import { hashStr } from "../core/logic_base.js";
+import { secretRng } from "../core/logic_base.js";
 // 集團股的手續費 %（決定 0137）：feeOut.grp，沒寫就用 feePct
 export const gsFeePct = () => { const O = NUM.casino.stock.feeOut; return O && O.grp != null ? O.grp : NUM.casino.stock.feePct; };
 
@@ -27,7 +27,7 @@ const gDayOk = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
 const gAdd = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const gClamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const gCfg = () => NUM.casino.gstock;
-const gGauss = key => { const u1 = ((hashStr(key + "|a") % 1000000) + 0.5) / 1000000, u2 = ((hashStr(key + "|b") % 1000000) + 0.5) / 1000000; return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };
+const gGauss = key => { const r = secretRng(key), u1 = 1 - r(), u2 = r(); return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };
 export const gsNameOf = id => whName(id) + "股";
 // 發股的單位 id（名單的 listed ＋ 之後分拆出來、house.gs.u 裡已經有的）
 export const gsListed = house => { const ids = WORLD_UNITS.filter(u => u && u.listed).map(u => u.id); if (house && gBox(house.gs) && gBox(house.gs.u)) for (const k of Object.keys(house.gs.u)) if (!ids.includes(k)) ids.push(k); return ids; };
@@ -81,14 +81,16 @@ export function gsAdvance(house, day, t) {
     if (new Date(day + "T00:00:00Z").getUTCDay() === 1) gsWeekly(house, day);
   }
   const target = gSlot(t, C.ticks);
-  for (let k = g.k + 1; k <= target; k++) for (const id of Object.keys(g.u)) gsStep(house, id, day, k);
-  if (target > g.k) g.k = target;
+  if (casInSecretOk()) { // 祕密沒設到就先不推，等下次有設的呼叫補上
+    for (let k = g.k + 1; k <= target; k++) for (const id of Object.keys(g.u)) gsStep(house, id, day, k);
+    if (target > g.k) g.k = target;
+  }
   g.idx = gsIndex(house);
   return true;
 }
 function gsStep(house, id, day, k) {
   const C = gCfg(), U = gsFix(house).u[id], F = gsFair(house, id), prev = U.P;
-  let P = prev + C.revert * (F - prev) + prev * C.sd * gGauss(`${day}|${id}|${k}`);
+  let P = prev + C.revert * (F - prev) + prev * C.sd * gGauss(`${casInSecret()}|${day}|${id}|${k}|grp`);
   P = gClamp(P, prev * (1 - C.tickLim / 100), prev * (1 + C.tickLim / 100)); P = gClamp(P, U.o * (1 - C.dayLim / 100), U.o * (1 + C.dayLim / 100));
   U.P = Math.max(C.floor, P); U.tp[k] = Math.round(U.P * 100) / 100;
 }

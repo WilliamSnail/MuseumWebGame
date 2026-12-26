@@ -11,7 +11,7 @@
 import { casCatchOk, casStreak, npcCasFresh, npcCasOwnLine } from "./npc.js";
 import { casCut, npcReplyCands } from "./npc_reply.js";
 import { NUM } from "../core/config.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { CAS_NPC_LINES, npcCasStyle } from "./npc.js";
 import { HD_LINES } from "./holdem_lines.js";
 import { HD_ITEM_OPEN, HD_ITEM_REPLY } from "./holdem_items_say.js";
@@ -24,7 +24,7 @@ const HD_KEEP = 10, HD_RECENT = 20; // 桌上留幾句、每位旅客記得自�
 const hdS = () => NUM.casino.holdem.say;
 const hdNpcs = t => t.order.map(id => t.seats[id]).filter(s => s && s.npc && !s.leaving);
 const hdWho = (ctx, id) => (Array.isArray(ctx.npcList) ? ctx.npcList : []).find(x => x && x.id === id) || null;
-const hdDice = (t, ctx, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${tag}`))();
+const hdDice = (t, ctx, tag) => mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${tag}`, ctx.day))();
 const hdOf = (list, r) => list[Math.floor(r * list.length)];
 const hdStr = a => (Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()) : []);
 
@@ -71,7 +71,7 @@ function hdReply(t, ctx, s, text, o) {
 // 隱形眼鏡、做記號、後悔眼鏡不叫這裡：當下不能讓別人看出來
 export function hdSayItem(t, ctx, by, scene, end) {
   const open = HD_ITEM_OPEN[scene], can = hdNpcs(t).filter(s => s.uid !== by && open[s.npc.id] && (end || s.st === "in" || s.st === "allin") && hdRoomFor(t, s, !!end));
-  if (!can.length || hdDice(t, ctx, `item|${scene}|${by}`) * 100 >= hdS().p.item) return false;
+  if (!can.length || hdDice(t, ctx, `item|${scene}|${by}`) * 100 >= (hdS().p[scene] ?? hdS().p.item)) return false;
   return hdItemLine(t, ctx, hdOf(can, hdDice(t, ctx, `item|${scene}|${by}|who`)), scene, by ? [by] : [], end);
 }
 function hdItemLine(t, ctx, s, scene, skip, end) {

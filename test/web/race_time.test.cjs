@@ -60,3 +60,7 @@ test("牆上的畫：沒展出的、可怕的不掛；這週的在前，不夠�
   await load(); const w = (id, day, san) => ({ id, day, san }), old = { past: true, works: [w("a1", 1), w("a7", 7)] }, last = { past: true, works: [w("b2", 2), w("b3", 3, "0/1D3")] }, now = { dayNo: 3, works: [w("c1", 1), w("c3", 3), w("c4", 4), w("c2", 2, "1/1D4")] };
   assert.deepStrictEqual(S.shownWorks([old, last, now], 9).map(x => x.id), ["c3", "c1", "b2", "a7", "a1"]); assert.deepStrictEqual(S.shownWorks([old, last, now], 3).map(x => x.id), ["c3", "c1", "b2"]); assert.deepStrictEqual(S.shownWorks([], 3), []);
 });
+test("衝一下：還沒送到畫面的那一拍不先說；時間照拍子算", async () => {
+  await load(); const v = { L: 28, things: [], up: null, run: { beatMs: 850, start: 0, beats: [[2, 2, 2, 2, 2], [3, 2, 2, 2, 2]], surge: [{ p: 0, beat: 1, by: ["a"] }, { p: 1, beat: 5, by: [] }] } }, t = T.raceTime(v);
+  assert.deepStrictEqual(t.surges, [{ p: 0, t: 0.85, by: ["a"] }]); assert.deepStrictEqual(T.raceTime({ ...v, run: { ...v.run, surge: undefined } }).surges, []);
+});

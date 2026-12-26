@@ -1,9 +1,12 @@
 // ================================================================
 //  賽馬跑的時候畫面上那壹行短字：換領先、上坡超車、彎道追上、過橋。字在 shared/casino/text.js 的 CAS_RACE_LIVE（文字由延伸劇情世界寫）。race_3d.js 用
 //    makeCheers(賽道, 第幾場).say(第幾秒, 五隻各在第幾格)  回壹句或空的。壹句留 SHOW 秒，兩句至少隔 GAP 秒；開頭和最後 LAST 格不說（有「跑！」和衝線）
+//    surgeLine(喊的人的名字, 哪壹隻, 最多幾個字)  有人喊到牠衝壹下的那句；名字放不下就不寫名字，不切成像別人的名字
 //  只看已經演出來的位置，不會先說出還沒發生的事
 // ================================================================
 import { CAS_RACE_LIVE } from "../../../../shared/casino/text.js";
+
+export const surgeLine = (names, horse, max = 99) => { const s = `${horse}衝了壹下！`, who = names.filter(Boolean); return [who.slice(0, 2).join("、") + (who.length > 2 ? `等 ${who.length} 人` : ""), who.length > 1 ? `${who[0]}等 ${who.length} 人` : ""].filter(Boolean).map(w => `${w}喊得好，${s}`).find(t => [...t].length <= max) || s; };
 
 const SHOW = 1.8, GAP = 4, STEP = 0.5, LAST = 6;
 export function makeCheers(track, race) {

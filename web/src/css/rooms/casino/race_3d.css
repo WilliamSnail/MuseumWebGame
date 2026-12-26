@@ -4,9 +4,13 @@
 .r3-far { position: absolute; visibility: hidden; display: flex; align-items: center; gap: 2px; padding: 1px 6px 1px 2px; border-radius: 6px; background: #2a1512e6; color: #fff3d6; font-size: var(--type-small); font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: inset 0 0 0 1px #e9c57a; }
 .r3-far canvas { width: 22px; height: 22px; }
 .r3-name { position: absolute; visibility: hidden; transform: translate(-50%, -100%); text-align: center; padding: 0 4px; border-radius: 4px; background: #fff6dc; color: #4a2a14; font: 800 12px/14px sans-serif; white-space: pre; }
-.r3-say { position: absolute; left: 50%; top: 4px; z-index: 1; transform: translateX(-50%); visibility: hidden; padding: 2px 12px; border-radius: 6px; background: #2a1512c8; white-space: nowrap; font: 900 24px/1.2 var(--serif); color: #fff3d6; }
+.r3-say { position: absolute; left: 50%; top: var(--top, 4px); z-index: 1; transform: translateX(-50%); visibility: hidden; padding: 2px 12px; border-radius: 6px; background: #2a1512c8; white-space: nowrap; font: 900 24px/1.2 var(--serif); color: #fff3d6; }
 .r3-mark { position: absolute; visibility: hidden; transform: translate(-50%, -50%); background: #3a1408; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .r3-mark::after { content: ""; position: absolute; inset: 0; background: #ffc928; clip-path: polygon(16% 9%, 84% 9%, 50% 82%); }
+@media (max-width: 700px) { .r3-say.dash { font-size: var(--type-body, 1rem); } } /* 有人名，手機縮小才放得下、少擋壹點臉 */
 /* 電腦：短字放在頭像和小圖中間 */
 @media (min-width: 1000px) { .r3-say { left: 64%; } }
+/* 實況那行：電腦放下緣，不蓋最裡面那隻的臉（最右邊 190 是「誰丟了什麼」）；手機和平板右下有小圖，留在上面、底淡壹點 */
+.r3-say.live { background: #2a151270; text-shadow: 0 1px 2px #2a1512, 0 0 4px #2a1512; }
+@media (min-width: 1000px) { .r3-say.live { left: auto; right: 196px; top: auto; bottom: 8px; transform: none; background: #2a1512c8; } }
 .r3-say.side { left: auto; right: 12px; transform: none; }

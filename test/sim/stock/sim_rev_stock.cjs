@@ -3,7 +3,7 @@
 // 看：跳空的平均、標準差、95 百分位、碰到上限的比例；以及「館友自己砸錢＋多去一次」能把明天的跳空推高多少（要小於來回成本 1.04%）。對照：營收權重 0（只看人數）。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_rev_stock"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../core/load.cjs");
 const LIST = fs.readdirSync(path.join(__dirname, "..", "..", "..", "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "npc", f), "utf8")));
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10), DAYS = 400;
 function run(N, wr, store) {
