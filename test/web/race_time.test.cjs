@@ -12,12 +12,12 @@ test("三百場：衝線的先後跟名次一樣、每拍站的格子跟規則�
   await load(); for (let g = 0; g < 300; g++) { const v = game(), t = T.raceTime(v), o = v.run.order; for (let i = 1; i < 5; i++) assert.ok(t.cross[o[i]] > t.cross[o[i - 1]], "名次不對"); if (v.run.tie) assert.ok(t.cross[o[1]] - t.cross[o[0]] < 0.02, "一樣遠要同時到");
     for (let p = 0; p < 5; p++) { let before = t.x(p, 0); for (let s = 0; s < t.end; s += 0.05) { const x = t.x(p, s); assert.ok(Math.abs(x - before) < 0.9, "跳太遠"); before = x; if (s < t.cross[p]) assert.ok(x < v.L + 1e-6, "還沒到就過線"); } assert.ok(Math.abs(t.x(p, t.cross[p]) - v.L) < 0.01); }
     v.walk.forEach((row, b) => row.forEach((x, p) => { const at = (b + 1) * t.B + 0.43; if (at < v.fin.find(f => f.p === p).b * t.B - t.B && !v.run.beats[b + 1][p]) assert.ok(Math.abs(t.x(p, at) - x) < 0.02 || t.hits.some(h => h.p === p && Math.abs(h.t - at) < 0.9), `第 ${b} 拍 ${p} 在 ${t.x(p, at)}，要在 ${x}`); }));
-    assert.strictEqual(new Set(t.hits.map(h => h.p + ":" + h.at)).size, t.hits.length); assert.ok(t.end + 4 < 45); assert.strictEqual(!!t.slow, v.run.close); }
+    assert.strictEqual(new Set(t.hits.map(h => h.p + ":" + h.at)).size, t.hits.length); assert.ok(t.end + 4 < 45); assert.strictEqual(!!t.slow, v.run.close && t.end + 6 <= 22); }
 });
 test("真的規則跑三百場：衝線的先後、衝很近、看照片，都跟規則給的一樣", async () => {
   await load(); const R = await import("../../shared/casino/race.js"), { NUM } = await import("../../shared/core/config.js");
   for (let g = 0; g < 300; g++) { const { L, up, things } = game(), c = { L, wax: !!rnd(2), up, things, form: [0, 1, 2, 3, 4].map(() => rnd(3)) }, run = R.casRaceRun(c, () => rnd(1e6) / 1e6), t = T.raceTime({ ...c, run: { ...run, start: 0 } }); if (up != null) assert.strictEqual(t.x(up, 0), NUM.casino.race.cheerPlus);
-    for (let i = 1; i < 5; i++) assert.ok(t.cross[run.order[i]] > t.cross[run.order[i - 1]], "名次不對"); const gap = t.cross[run.order[1]] - t.cross[run.order[0]]; assert.strictEqual(gap < 0.01, run.tie); if (run.close) assert.ok(gap < t.B); assert.strictEqual(!!t.slow, run.close || run.tie); }
+    for (let i = 1; i < 5; i++) assert.ok(t.cross[run.order[i]] > t.cross[run.order[i - 1]], "名次不對"); const gap = t.cross[run.order[1]] - t.cross[run.order[0]]; assert.strictEqual(gap < 0.01, run.tie); if (run.close) assert.ok(gap < t.B); assert.strictEqual(!!t.slow, (run.close || run.tie) && t.end + 6 <= 22); }
 });
 // 真的規則分段抽、隨機丟東西。回傳每一段抽好那時候給畫面的樣子（最後一個有名次）
 async function live() {
@@ -41,6 +41,17 @@ test("下一段晚到：停在原地等，接上以後不往回跳、不頓，�
     const a = T.raceTime(views[i]), b = T.raceTime(views[i + 1]), n = views[i].run.beats.length, at = n * a.B + late, j = T.raceJoin(a, b, at), back = new Set(b.hits.filter(h => h.d < 0).map(h => h.p));
     for (let p = 0; p < 5; p++) { assert.ok(Math.abs(a.x(p, at) - j.x(p, at)) < 0.01, "接的那一刻跳了"); let was = j.x(p, at); for (let s = at; s < at + 5; s += 0.05) { const x = j.x(p, s); if (!back.has(p)) assert.ok(x > was - 0.03, `往回跳 ${was}→${x}`); assert.ok(x - was < 1.3, "一下跳太遠 " + (x - was)); was = x; } if (at + 4.9 < b.B * (views[i + 1].run.beats.length + 9)) assert.ok(Math.abs(j.x(p, at + 5) - b.x(p, at + 5)) < 0.05, "沒追上"); }
   } }
+});
+test("等名次：等很久才寫「等名次出來」，一等就等到名次出來；重看來不及在結算前演完就跳過", async () => {
+  await load(); const { NUM } = await import("../../shared/core/config.js"), S = NUM.casino.race.stepSec; let long = 0, skip = 0;
+  for (let g = 0; g < 600; g++) {
+    const { views, run } = await live(), t = T.raceTime(views[views.length - 1]), ripe = [...t.cross].sort((a, b) => a - b)[2] + 0.35, wait = t.end - ripe;
+    for (let s = 0; s < t.total; s += 0.1) { if (t.waits(s)) assert.ok(s > ripe && s < t.end); if (wait > 1.5 && s > ripe + 0.5 && s < t.end) assert.ok(t.waits(s), "沒寫"); if (wait < 1.4) assert.ok(!t.waits(s), "閃一下"); }
+    if (wait > 1.5) long++;
+    if (t.slow) assert.ok(t.total <= S.run - 3 + 1e-9, "重看被結算切掉"); else if (run.close) { skip++; assert.ok(t.total + T.SLOW_SEC > S.run - 3, "來得及卻沒重看"); }
+    const before = T.raceTime(views[views.length - 2] || views[0]); for (const s of [ripe + 3, 30]) if (before.end === Infinity && before.cross.filter(c => c != null).length > 2) assert.ok(before.waits(s), "名次一直沒來，要寫"); // 伺服器晚到
+  }
+  assert.ok(long > 5 && skip > 0, long + "／" + skip);
 });
 test("牆上的畫：沒展出的、可怕的不掛；這週的在前，不夠用以前的補", async () => {
   await load(); const w = (id, day, san) => ({ id, day, san }), old = { past: true, works: [w("a1", 1), w("a7", 7)] }, last = { past: true, works: [w("b2", 2), w("b3", 3, "0/1D3")] }, now = { dayNo: 3, works: [w("c1", 1), w("c3", 3), w("c4", 4), w("c2", 2, "1/1D4")] };

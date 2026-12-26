@@ -1,7 +1,7 @@
 // ================================================================
 //  佩佩賽跑的時間軸（純函式，決定 0265）：伺服器算好的 view.run → 第幾秒，誰在第幾格、出了什麼事。立體跑道（race_3d.js）照它畫。
 //  整場是時間的函式：中途進來、切分頁回來、放慢重看都只是換壹個秒數。
-//    raceTime(view) → { B 壹拍幾秒, x(p, t) 第幾格, speed(p, t) 每秒幾格, beat(p, t) 這壹拍走幾格, hits: [{ p, t, at, d, key, by }], trips: [{ p, t }], cross: [五個衝線的秒數|null], order 還沒全部抽完是 null, lead 最先衝線的|null, end 第三名衝線後, slow 重看從哪到哪|null, tie, total }
+//    raceTime(view) → { B 壹拍幾秒, x(p, t) 第幾格, speed(p, t) 每秒幾格, beat(p, t) 這壹拍走幾格, hits: [{ p, t, at, d, key, by }], trips: [{ p, t }], cross: [五個衝線的秒數|null], order 還沒全部抽完是 null, lead 最先衝線的|null, end 第三名衝線後, slow 重看從哪到哪|null（重看會來不及在結算前演完就跳過）, waits(t) 牠們到了、還在等名次, tie, total }
 //      跑的時候分段給（決定 0268）：beats 只有前幾拍也能算，還沒給的那幾拍就慢慢停在原地；還沒有名次的時候 end、total 是無限，重看和宣布等有了才演
 //      hits 裡 live 的是跑的時候丟的：那壹拍壹開始就碰到，沒有 at，有 beat
 //    raceJoin(舊的, 新的, t) → 新的，但是第 t 秒從舊的那個位置接過去。新的壹段晚到的時候，才不會跳壹下
@@ -12,6 +12,7 @@ import { NUM } from "../../../../shared/core/config.js";
 import { casRaceLand, casRaceLane } from "../../../../shared/casino/race_odds.js";
 
 export const SLOW_SEC = 3.6, WIN_SEC = 2.4;
+const COUNT = 3; // 倒數幾秒（race_room.js 的 RACE_COUNTDOWN_MS）：第壹拍在跑的那壹步開始後這麼久
 const c01 = v => Math.max(0, Math.min(1, v)), sm = t => t * t * (3 - 2 * t);
 
 export function raceTime(v) {
@@ -38,10 +39,12 @@ export function raceTime(v) {
     const t0 = f.b * B, from = along(p, t0) + shift(p, t0), v0 = (L - from) / (tc - t0); return t < tc ? from + v0 * (t - t0) : L + Math.min(6, v0) * 0.5 * (1 - Math.exp(-(t - tc) / 0.5)); // 衝過去以後慢慢停
   };
   // 名次要到最後壹段抽的時候（那壹段開始前 lockSec 秒）才知道，前三名早就到了的話，要等到那時候才能重看；多留壹秒給網路。用算的，每個人看到的才會壹樣
-  const first = [0, 1, 2, 3, 4].filter(p => cross[p] != null).sort((a, b) => cross[a] - cross[b])[0], lead = order ? order[0] : first == null ? null : first, known = v.run.seg ? (Math.ceil(beats.length / v.run.seg) - 1) * v.run.seg * B - C.lockSec + 1 : 0;
-  const end = order ? Math.max((cross[order[2]] == null ? beats.length * B : cross[order[2]]) + 0.35, known) : Infinity, win = lead == null || cross[lead] == null ? end : cross[lead], slow = order && (v.run.close || v.run.tie) ? [win - 0.65, win + 0.25] : null;
+  const came = [0, 1, 2, 3, 4].filter(p => cross[p] != null).sort((a, b) => cross[a] - cross[b]), first = came[0], lead = order ? order[0] : first == null ? null : first, known = v.run.seg ? (Math.ceil(beats.length / v.run.seg) - 1) * v.run.seg * B - C.lockSec + 1 : 0;
+  const end = order ? Math.max((cross[order[2]] == null ? beats.length * B : cross[order[2]]) + 0.35, known) : Infinity, win = lead == null || cross[lead] == null ? end : cross[lead], slow = order && (v.run.close || v.run.tie) && end + SLOW_SEC + WIN_SEC <= C.stepSec.run - COUNT ? [win - 0.65, win + 0.25] : null;
   hits.sort((a, b) => a.t - b.t);
-  return { B, L, x, cross, hits, trips, order, lead, end, win, slow, tie: !!v.run.tie, total: end + (slow ? SLOW_SEC : 0) + WIN_SEC, speed: (p, t) => (x(p, t + 0.04) - x(p, t - 0.04)) / 0.08, beat: (p, t) => (t < 0 || (cross[p] != null && t > cross[p]) ? null : (beats[Math.floor(t / B)] || [])[p]) };
+  // 等名次：第三名到了以後。看得出要等超過 1.5 秒的，半秒就先寫，才不會閃壹下
+  const ripe = came.length > 2 ? cross[came[2]] + 0.35 : Infinity, plan = order ? end : beats.length * B - C.lockSec + 1, waits = t => t < end && t > ripe + (plan - ripe > 1.5 ? 0.5 : 1.5);
+  return { B, L, x, cross, hits, trips, order, lead, end, win, slow, waits, tie: !!v.run.tie, total: end + (slow ? SLOW_SEC : 0) + WIN_SEC, speed: (p, t) => (x(p, t + 0.04) - x(p, t - 0.04)) / 0.08, beat: (p, t) => (t < 0 || (cross[p] != null && t > cross[p]) ? null : (beats[Math.floor(t / B)] || [])[p]) };
 }
 
 export function raceJoin(was, next, t) {
