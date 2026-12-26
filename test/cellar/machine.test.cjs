@@ -83,7 +83,13 @@ T("「拉」寫得出好壞：會讓招沒了、會壓到自己人", () => {
   const s = mk(); stare(G.bdGet(s, "f")); assert.deepStrictEqual([slot(s).stops, slot(s).ours], [true, 0]); G.bdGet(s, "f").intent = null; assert.strictEqual(slot(s).stops, false); assert.strictEqual(slot(s).done, false); G.bdGet(s, "f").hp = N.hang; assert.strictEqual(slot(s).done, true, "拉下去牠就安靜"); assert.strictEqual(slot(mk({}, { you: [3, 3] })).ours, 1);
 });
 T("畫面上的字：數字填好、不說是誰弄的，教的那兩句手機壹行放得下", () => {
-  for (const k of ["lever", "machine", "armed"]) { const l = G.bdMachTip(k); assert.strictEqual(l.length, 2); assert.ok(!/[{}]|undefined/.test(l.join()), l.join()); } assert.ok(G.bdMachTip("machine")[1].includes("−" + N.hang)); assert.ok(G.bdMachTip("lever")[1].includes(`第 ${N.from} 回合`)); ["machine", "armed"].forEach(k => assert.ok([...G.bdTip(k)].length <= 22, k)); Object.values(G.BD_TEXT.machine).forEach(t => assert.ok([...t].length <= 22, t));
+  for (const k of ["lever", "machine", "armed"]) { const l = G.bdMachTip(k); assert.strictEqual(l.length, 2); assert.ok(!/[{}]|undefined/.test(l.join()), l.join()); } assert.ok(G.bdMachTip("machine")[1].includes("−" + N.hang)); assert.ok(G.bdMachTip("lever", N.hang, true)[1].includes(`第 ${N.from} 回合`)); ["machine", "armed"].forEach(k => assert.ok([...G.bdTip(k)].length <= 22, k)); Object.values(G.BD_TEXT.machine).forEach(t => assert.ok([...t].length <= 22, t));
+});
+T("說明卡不長回來：最多三行，一行（標籤加字）最多 20 個字，地板那句最多 22 個字", () => {
+  const cards = [G.BD_TEXT.what.frame.split("\n")];
+  for (const k of ["lever", "shelf", "machine", "armed", "fall"]) for (const early of [false, true]) cards.push(G.bdMachTip(k, G.NUM.cellarBoard.machine.hangMax, early)[1].split("\n"));
+  for (const c of cards) { assert.ok(c.length <= 3, c.join()); for (const l of c) { const [icon, label, text] = l.split("｜"); assert.ok(icon && label && text && [...label + text].length <= 20 && !/[{}]/.test(l), l); } }
+  for (const k of ["water", "wax", "cloth", "frame", "high", "dark", "hit", "stare"]) assert.ok([...G.BD_TEXT.tile[k]].length <= 22, k + G.BD_TEXT.tile[k]);
 });
 T("試算不會動到真的那壹場；整場存成 JSON 再打開，結果壹樣", () => {
   const s = mk(), was = JSON.stringify(s), c = G.bdCopy(s); pull(c); G.bdEnd(c, "me"); assert.strictEqual(JSON.stringify(s), was); G.bdOptions(s, "me", "p1"); assert.strictEqual(JSON.stringify(s), was); pull(s); const back = JS(s); G.bdEnd(s, "me"); G.bdEnd(back, "me"); assert.deepStrictEqual(JS(back), JS(s)); assert.ok(!("machine" in G.bdNew({ map: flat(), start: [3, 7], players: [{ id: "me", san: 50, skills: {} }], crew: [] })), "沒有機關的地方不多這壹欄");
@@ -186,7 +192,8 @@ T("別人拉了拉桿：影子裡的隊友走過了也可以再走壹次，只�
   const o = mk2(); G.bdGet(o, "p2").moved = false; const n = G.bdMv(o, G.bdGet(o, "p2")); pull(o); assert.deepStrictEqual([G.bdGet(o, "p2").moved, !!G.bdGet(o, "p2").went, G.bdMv(o, G.bdGet(o, "p2"))], [false, false, n], "上壹回合就站在裡面、還沒走的：照舊壹次，步數不變");
 });
 T("拉桿的說明：寫現在壓多重、每回合多多少，數字讀設定", () => {
-  const N = G.NUM.cellarBoard.machine, l = G.bdMachTip("lever", 6)[1]; for (const w of ["−6", "多壓 " + N.hangUp, "最多 " + N.hangMax, "第 " + N.from + " 回合"]) assert.ok(l.includes(w), l);
+  const N = G.NUM.cellarBoard.machine, l = G.bdMachTip("lever", 6)[1]; for (const w of ["−6", "體力 −" + N.us]) assert.ok(l.includes(w), l);
+  const early = G.bdMachTip("lever", 6, true)[1]; assert.ok(early.includes("第 " + N.from + " 回合") && !l.includes("回合起"), early);
 });
 T("每壹間機關房：兩個月每天的擺法都過檢查，影子沒有蓋到牠；左右對調的日子，機關也跟著對調", () => {
   const list = Object.values(G.SCENE_POOL).filter(x => G.SCENE_MAPS[x.base] && G.SCENE_MAPS[x.base].machine); assert.ok(list.length);
