@@ -149,6 +149,8 @@ body.reduce-motion .race-say > .race-bub { animation: none; }
 /* 全館的提示條在這個畫面搬到最上面（原本的位置是跑道正中間）；開跑的時候先等著，跑完才跳（fx_misc 的 --toast-hold） */
 body:has(.race-frame) .fx-toasts { top: 8px; bottom: auto; }
 body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
+@media (max-width: 999px) { body:has(.race:not([data-step="pay"])) .fx-toasts { --toast-hold: 1; } } /* 手機搬到最上面會蓋住「回賭場」：結算才出來，點一下就關 */
+.race-coming thead th { vertical-align: top; }
 .race-side { display: none; }
 
 @media (min-width: 1000px) {

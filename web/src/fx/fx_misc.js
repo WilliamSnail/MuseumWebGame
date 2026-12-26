@@ -152,7 +152,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
   function seatToasts(w) {
     const room = parseFloat(getComputedStyle(w).getPropertyValue('--toast-room')) || 0, l = Array.from(w.children).filter((c) => !c.classList.contains('is-out')), was = l.map((c) => c.classList.contains('is-wait'));
     l.forEach((c) => c.classList.remove('is-wait'));
-    if (getComputedStyle(w).getPropertyValue('--toast-hold').trim()) { l.forEach((c) => { c.classList.add('is-wait'); clearTimeout(c._fxT); }); return; } // 這個畫面叫提示先等（賽跑開跑中）
+    if (getComputedStyle(w).getPropertyValue('--toast-hold').trim()) { l.filter((c) => c._key).forEach((c) => { c.classList.add('is-wait'); clearTimeout(c._fxT); }); l.forEach((c, i) => { if (!c._key && was[i]) armToast(c); }); return; } // 這個畫面叫任務、成就的提示先等（賽跑）；押不下去那種照常跳
     fitToasts(l.map((c) => ({ h: c.offsetHeight, act: c._act })), room).forEach((on, i) => { l[i].classList.toggle('is-wait', !on); if (!on) clearTimeout(l[i]._fxT); else if (was[i]) armToast(l[i]); });
   }
   function dismissToast(t) {
