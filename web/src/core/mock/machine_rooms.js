@@ -20,7 +20,7 @@ export async function openMachineRoom(id, used, go) {
   const v = b.view, root = new Group(), back = new Group(), wx = x => x - 3, wz = y => y - 3.5, put = (g, x, y, h = 0, dz = 0, to = root) => { g.position.x += wx(x); g.position.y += h; g.position.z += wz(y) + dz; to.add(g); return g; }, LOW = 0.42, on = used ? 1 : 0; v.world.add(root); v.tall.add(back); // root 跟著地圖轉；back 靠在後牆上，牆變矮就跟著矮
   const thin = (g, x, y, d) => { g.scale.z = d / 0.84; return put(g, x, y, 0, -0.5 + d / 5, back); }; // 貼牆的擺設壓扁，不凸到格子裡
   if (id === "b2-turn") { put(M.makeLever(), 5, 2, LOW).userData.m.set(on); put(M.makeLever(), 1, 5, LOW).userData.m.set(on); put(M.makeDeck(), 2.5, 3.5).userData.m.set(on); [[1, 1], [5, 1]].forEach(([x, y]) => put(M.makeCurtain(0.84), x, y, 0, -0.44, back)); put(M.makeCurtain(0.84), 2, 0, 0, -0.44, back); thin(M.makeCase(), 4, 0, 0.42); }
-  b.st.kick(); window.__machine = { root, used };
+  b.st.kick(); window.__machine = { root, used }; return b;
 }
 // 失物間：佩佩站在左邊那台車的右邊。how：hit 牠在車滑過去的路上、us 你在路上
 export async function openCart(how, go) {
