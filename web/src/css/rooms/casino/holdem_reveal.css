@@ -1,2 +1,9 @@
 /* 德州賭神版的顯影特效（12-26，前綴 hdv）。壹張畫布蓋在桌上，不接點擊，按鍵照樣能按。 */
 .hdv { position: absolute; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; }
+
+/* 立體搓牌（前綴 hdq）：只有兩張牌接得到手指，其他地方照樣能按。touch-action 關掉，拖牌的時候頁面不會跟著捲 */
+.hdq { position: absolute; inset: 0; z-index: 31; pointer-events: none; animation: hdq-in .25s ease-out; transition: opacity .2s; } .hdq.out { opacity: 0; } .hdq p { transition: opacity .2s; } .hdq.used p { opacity: 0; } /* 會了就不用壹直寫 */
+.hdq-pad { position: absolute; padding: 0; border: 0; border-radius: 12px; background: none; pointer-events: auto; touch-action: none; cursor: grab; } .hdq-pad:active { cursor: grabbing; }
+.hdq-pad:focus-visible { outline: 3px solid #FFD34D; outline-offset: 4px; }
+.hdq p { position: absolute; left: 50%; translate: -50% 0; margin: 0; padding: 4px 14px; border-radius: 99px; background: rgba(8, 20, 13, .88); color: #FFE7A0; font-weight: 700; font-size: var(--type-small); white-space: nowrap; }
+@keyframes hdq-in { from { opacity: 0; } }

@@ -5,13 +5,14 @@
 //      from   對手桌上那幾張蓋著的牌（元件），從那裡飛出來、再縮回去；cards 看到的牌，數量跟 from 壹樣
 //      title  上面那行字；keep 不能變暗的元件（倒數）；done 演完或被跳過時叫壹次
 //  只在用的人自己的網頁叫。別人的畫面、桌上的元件都不動，也沒有聲音，不然會洩底。
-//  不等它：倒數照走、按鍵照樣能按，點桌子其他地方就跳過。整段畫在壹張畫布上，演完就拿掉。
+//  不等它：倒數照走、按鍵照樣能按，點桌子其他地方就跳過。整段畫在壹張畫布上，演完就拿掉。只能用 import() 載入（牌背跟立體牌桌同壹張圖）。
 // ================================================================
 import { CAS_RANKS, CAS_SUITS } from "../../../../shared/casino/core.js";
 import { motionOff } from "../../core/ui_dom.js";
 import { canvasOf, seeded } from "../../fx/gl_stage.js";
+import { backArt } from "./blackjack_table_3d.js";
 
-const LOOK = {
+export const LOOK = {
   west: { ms: 2600, dim: 0.72, ray: "#5ff5e6", deep: "#04292c", ink: "#c9fffa", noise: 0 },
   us: { ms: 1900, dim: 0.34, ray: "#b9d98a", deep: "#1c2414", ink: "#e9f5c8", noise: 1 },
 };
@@ -19,7 +20,7 @@ const COLS = 12, ROWS = 17, RATIO = 1.4, W = 240, H = W * RATIO; // 壹張牌切
 const clamp = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => clamp((t - a) / (b - a)), ease = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
 
 // 牌面兩張圖：真的顏色，和還在顯影時的單色
-function faceArt(card, look) {
+export function faceArt(card, look) {
   const suit = Math.floor(card / 13), red = suit === 1 || suit === 2, text = [CAS_RANKS[card % 13], CAS_SUITS[suit]];
   const draw = (paper, ink, glow) => canvasOf(W, H, g => {
     g.beginPath(); g.roundRect(0, 0, W, H, 18); g.clip(); g.fillStyle = paper; g.fillRect(0, 0, W, H); g.fillStyle = ink; g.textBaseline = "alphabetic"; if (glow) { g.shadowColor = ink; g.shadowBlur = 14; }
@@ -27,7 +28,6 @@ function faceArt(card, look) {
   });
   return { real: draw("#fbf7ea", red ? "#b3261e" : "#1b1b1b"), mono: draw(look.deep, look.ink, true) };
 }
-const backArt = () => canvasOf(W, H, g => { g.beginPath(); g.roundRect(0, 0, W, H, 18); g.clip(); g.fillStyle = "#fbf7ea"; g.fillRect(0, 0, W, H); g.fillStyle = "#7a1f28"; g.fillRect(9, 9, W - 18, H - 18); g.strokeStyle = "#5f1520"; g.lineWidth = 9; for (let i = -H; i < W; i += 24) { g.beginPath(); g.moveTo(i, H); g.lineTo(i + H, 0); g.stroke(); } g.strokeStyle = "#fbf7ea"; g.strokeRect(4, 4, W - 8, H - 8); });
 const grain = seed => canvasOf(96, 96, g => { const r = seeded(seed), d = g.createImageData(96, 96); for (let i = 0; i < d.data.length; i += 4) { const v = r() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 120 * r(); } g.putImageData(d, 0, 0); });
 
 export function revealCards(surface, { kind = "west", from, cards, title = "", keep = null, done = () => {} }) {
