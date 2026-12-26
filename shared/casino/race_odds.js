@@ -2,17 +2,31 @@
 //  佩佩賽跑的機率和賠率（純函式，決定 0265，docs/規劃/多人/佩佩賽跑規劃.md 第二、三節）
 //  五隻各一條跑道、同時跑；每一拍走 0～4 格。每隻只看自己，所以「誰第一、前兩名」可以全部算出來（不是抽樣），沒有誤差可以鑽。
 //  真的跑（race.js 的 casRaceRun）跟這裡用同一支 casRaceStepP、casRaceLand，賠率和實際才對得上。
-//  一場的條件 c ＝ { L 長度, wax 打蠟, form [五隻 0 很好｜1 普通｜2 想睡], up 被加油的那隻｜null, things [{ p, at, d 1 抱枕｜-1 香蕉皮 }] }
+//  一場的條件 c ＝ { L 幾格, track 賽道種子, ver 賽道版本（沒有 track＝全平全直）, wax 打蠟, form [五隻 0 很好｜1 普通｜2 想睡], up 被加油的那隻｜null, things [{ p, at, d 1 抱枕｜-1 香蕉皮 }] }
 // ================================================================
 import { NUM } from "../core/config.js";
+import { casTrackMake, CAS_TRACK_VER } from "./race_track.js";
+import { mulberry32 } from "../core/logic_base.js";
 
-const RACE_T = 60; // 超過 RACE_T 拍的機率小到不算
+const RACE_T = 130; // 超過 RACE_T 拍的機率小到不算（最長 105 格、最慢那隻平均 60 拍上下）
+
+// 每一格是什麼：flat、turn、up、down。c.cells 給了就用它（測試、算喜好用的假賽道）
+const trackCache = new Map();
+export function casRaceCells(c) {
+  if (c.cells) return c.cells;
+  if (c.track === undefined) return [];
+  const id = `${c.track}|${c.ver}|${c.L}`;
+  if (!trackCache.has(id)) { if (trackCache.size > 20) trackCache.clear(); trackCache.set(id, casTrackMake(c.track, { ver: c.ver, L: c.L }).cells); }
+  return trackCache.get(id);
+}
 
 // 站在第 x 格時，下一拍走 0～4 格的機率。能力只改「比較容易走多格還是少格」
-export function casRaceStepP(i, x, L, wax, form) {
+export function casRaceStepP(i, x, L, wax, form, cell = "flat") {
   const C = NUM.casino.race, a = C.pepe[i], K = C.k, q = Math.max(0, x) / L;
-  let z = K.speed * (a.speed - 3) + K.form * (1 - form) * (a.mood || 1) + (q < 1 / 3 ? K.style * a.style : q > 2 / 3 ? -K.style * a.style : 0);
-  z += K.stamina * (a.stamina - 3) * Math.max(0, x - K.tireAt) / 10 + (L - x <= K.dashAt ? K.dash * (a.dash - 3) : 0) + (wax ? K.feet * (a.feet - 3) : 0);
+  let z = K.form * (1 - form) * (a.mood || 1) + (q < 1 / 3 ? K.style * a.style : q > 2 / 3 ? -K.style * a.style : 0);
+  z += K.stamina * (a.stamina - 3) * Math.max(0, x - K.tireAt) / 10 + (q >= 1 - K.dashFrac ? K.dash * (a.dash - 3) : 0) + (wax ? K.feet * (a.feet - 3) : 0);
+  z += cell === "up" ? K.climb * (a.climb - 3) - K.upAll : cell === "down" ? K.downAll : cell === "turn" ? K.turn * (a.turn - 3) : K.speed * (a.speed - 3);
+  z *= Math.sqrt(K.ref / L); // 賽道越長拍數越多，同樣的差距累積得越多，所以每一拍小一點
   const w = C.base.map((b, k) => b * Math.exp(z * (k - 2))), s = w.reduce((u, v) => u + v, 0);
   return w.map(v => v / s);
 }
@@ -80,8 +94,9 @@ function raceProbsOf(D) {
 }
 
 // 一場的機率：{ first: [五個], two: [五個] }
+const raceTable = (c, cells, i) => Array.from({ length: c.L }, (_, x) => casRaceStepP(i, x, c.L, c.wax, c.form[i], cells[x]));
 export function casRaceProbs(c) {
-  const D = [0, 1, 2, 3, 4].map(i => raceDist(Array.from({ length: c.L }, (_, x) => casRaceStepP(i, x, c.L, c.wax, c.form[i])), c.L, c.up === i ? NUM.casino.race.cheerPlus : 0, casRaceLane(c.things, i)));
+  const cells = casRaceCells(c), D = [0, 1, 2, 3, 4].map(i => raceDist(raceTable(c, cells, i), c.L, c.up === i ? NUM.casino.race.cheerPlus : 0, casRaceLane(c.things, i)));
   return raceProbsOf(D);
 }
 
@@ -89,14 +104,14 @@ export function casRaceProbs(c) {
 // 已經到的：名次定了（同一拍一樣遠的，抽籤也抽過了）。還沒到的從同一拍起算，一定排在到了的後面。
 export function casRaceProbsAt(c, run, live = []) {
   const done = [0, 1, 2, 3, 4].filter(i => run.fin[i]).sort((a, b) => run.fin[a].key - run.fin[b].key || run.fin[a].draw - run.fin[b].draw);
-  const SHIFT = 5, D = [0, 1, 2, 3, 4].map(i => {
+  const cells = casRaceCells(c), SHIFT = 5, D = [0, 1, 2, 3, 4].map(i => {
     const out = new Float64Array(SHIFT + RACE_T * 6 + 6);
     if (run.fin[i]) { out[done.indexOf(i)] = 1; return out; }
     const lane = casRaceLane(c.things, i);
     let x = run.pos[i], used = run.used[i];
     for (const t of live) if (t.p === i) [x, used] = casRaceLand(x, t.d, lane, used);
     if (x >= c.L) out[SHIFT + casRaceKey(1, x - c.L)] = 1; // 東西就把牠推過終點：下一拍算到
-    else out.set(raceDist(Array.from({ length: c.L }, (_, j) => casRaceStepP(i, j, c.L, c.wax, c.form[i])), c.L, x, lane, used).subarray(0, RACE_T * 6 + 6), SHIFT);
+    else out.set(raceDist(raceTable(c, cells, i), c.L, x, lane, used).subarray(0, RACE_T * 6 + 6), SHIFT);
     return out;
   });
   return raceProbsOf(D);
@@ -110,4 +125,28 @@ export function casRaceMult(p) {
 export function casRaceOdds(c) {
   const P = casRaceProbs(c);
   return { first: P.first.map(casRaceMult), two: P.two.map(casRaceMult) };
+}
+
+// ---------- 畫面要的「最愛最怕」和「這場誰吃香」（決定 0270） ----------
+// 第 p 隻最愛、最怕哪種賽道：{ love, fear }（寫在設定，跟能力放在一起）
+export const casRaceLikes = p => ({ love: NUM.casino.race.pepe[p].love || null, fear: NUM.casino.race.pepe[p].fear || null });
+// 這條賽道哪些特色很明顯
+export function casRaceTraits(c) {
+  const S = NUM.casino.race.see, cells = casRaceCells(c), part = k => cells.filter(x => x === k).length / c.L;
+  return [c.L <= S.shortL && "short", c.L >= S.longL && "long", part("turn") >= S.turn && "turn", part("up") >= S.up && "up", part("flat") >= S.flat && "flat", c.wax ? "wax" : "dry"].filter(Boolean);
+}
+// 五隻「平常」贏幾成：固定四十條賽道平均（伺服器算一次就留著）
+let usualCache = null;
+function usualWin() {
+  if (!usualCache) {
+    const C = NUM.casino.race, sum = [0, 0, 0, 0, 0], N = 40;
+    for (let i = 0; i < N; i++) casRaceProbs({ track: i + 1, ver: CAS_TRACK_VER, L: C.Lmin + Math.floor(mulberry32(i + 1)() * (C.Lmax - C.Lmin + 1)), wax: i % 2 === 0, form: [1, 1, 1, 1, 1] }).first.forEach((v, p) => (sum[p] += v / N));
+    usualCache = sum;
+  }
+  return usualCache;
+}
+// 這一場誰吃香：0～2 隻。勝率（不看狀態、加油、東西）比牠平常高出一截才算；牠怕的東西這條賽道很明顯的不標
+export function casRaceFavored(c) {
+  const now = casRaceProbs({ L: c.L, track: c.track, ver: c.ver, cells: c.cells, wax: c.wax, form: [1, 1, 1, 1, 1], up: null, things: [] }).first, traits = casRaceTraits(c), usual = usualWin();
+  return [0, 1, 2, 3, 4].map(p => [p, now[p] - usual[p]]).filter(([p, d]) => d >= NUM.casino.race.see.fav && !traits.includes(casRaceLikes(p).fear)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
 }

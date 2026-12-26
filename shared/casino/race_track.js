@@ -316,7 +316,7 @@ export function casTrackMake(seed, { ver = CAS_TRACK_VER, L: len } = {}) {
       }
     }
   }
-  for (let t = 0; t < 60; t++) for (const s of TRK_SAFE.filter(s => s.closed === closed).concat(SAFE)) {
+  for (let t = 0; t < 60; t++) for (const s of TRK_SAFE.filter(s => s.closed === closed).concat(TRK_SAFE)) {
     const f = trkFit(r, s.pts, s.closed, L, o, g);
     const track = f && trkBuild(f, s.closed, L, o, g, seed, 0, { ver, fallback: true, wantCross: want });
     if (track) return track;

@@ -40,7 +40,7 @@ export function raceTime(v) {
   };
   // 名次要到最後壹段抽的時候（那壹段開始前 lockSec 秒）才知道，前三名早就到了的話，要等到那時候才能重看；多留壹秒給網路。用算的，每個人看到的才會壹樣
   const came = [0, 1, 2, 3, 4].filter(p => cross[p] != null).sort((a, b) => cross[a] - cross[b]), first = came[0], lead = order ? order[0] : first == null ? null : first, known = v.run.seg ? (Math.ceil(beats.length / v.run.seg) - 1) * v.run.seg * B - C.lockSec + 1 : 0;
-  const end = order ? Math.max((cross[order[2]] == null ? beats.length * B : cross[order[2]]) + 0.35, known) : Infinity, win = lead == null || cross[lead] == null ? end : cross[lead], slow = order && (v.run.close || v.run.tie) && end + SLOW_SEC + WIN_SEC <= C.stepSec.run - COUNT ? [win - 0.65, win + 0.25] : null;
+  const end = order ? Math.max((cross[order[2]] == null ? beats.length * B : cross[order[2]]) + 0.35, known) : Infinity, win = lead == null || cross[lead] == null ? end : cross[lead], slow = order && (v.run.close || v.run.tie) && end + SLOW_SEC + WIN_SEC <= (v.runSec || 35) - COUNT ? [win - 0.65, win + 0.25] : null;
   hits.sort((a, b) => a.t - b.t);
   // 等名次：第三名到了以後。看得出要等超過 1.5 秒的，半秒就先寫，才不會閃壹下
   const ripe = came.length > 2 ? cross[came[2]] + 0.35 : Infinity, plan = order ? end : beats.length * B - C.lockSec + 1, waits = t => t < end && t > ripe + (plan - ripe > 1.5 ? 0.5 : 1.5);

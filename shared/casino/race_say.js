@@ -20,9 +20,9 @@ const RACE_RUN_KINDS = ["start", "lead", "back", "trip", "slip", "soft", "close"
 //   wax 剛打蠟｜dry 沒打蠟｜long 最長的跑道｜short 最短的跑道｜sleepy 有佩佩想睡｜mine-sleepy 我挺的那隻想睡｜mine-good 我挺的那隻狀態很好｜with:旅客id 那位也在跑道邊
 export const RACE_SAY_TAG = /^(wax|dry|long|short|sleepy|mine-sleepy|mine-good|with:[a-z0-9-]+)$/;
 export function casRaceSayTags(state, id) {
-  const c = state.cond || {}, form = c.form || [], len = NUM.casino.race.len, uid = "npc:" + id;
+  const c = state.cond || {}, form = c.form || [], S = NUM.casino.race.see, uid = "npc:" + id;
   const mine = (state.bets || []).find(x => x.uid === uid) || (state.votes || {})[uid];
-  return [c.wax ? "wax" : "dry", c.L === Math.max(...len) && "long", c.L === Math.min(...len) && "short", form.includes(2) && "sleepy",
+  return [c.wax ? "wax" : "dry", c.L >= S.longL && "long", c.L <= S.shortL && "short", form.includes(2) && "sleepy",
     mine && form[mine.p] === 2 && "mine-sleepy", mine && form[mine.p] === 0 && "mine-good", ...Object.keys(state.npcs || {}).filter(x => x !== id).map(x => "with:" + x)].filter(Boolean);
 }
 const raceSayPart = kind => (RACE_RUN_KINDS.includes(kind) ? "run" : RACE_POST_KINDS.includes(kind) ? "post" : "pre");
