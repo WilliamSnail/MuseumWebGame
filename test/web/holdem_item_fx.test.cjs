@@ -1,7 +1,7 @@
 // 德州賭神版的道具演出（web/src/rooms/casino/holdem_item_fx.js）：該演的才演，顯影還沒演完不能先看到牌。
 const { test } = require("node:test"), assert = require("node:assert");
 const mod = import("../../web/src/rooms/casino/holdem_item_fx.js");
-const view = (hi, o) => Object.assign({ pid: "p", hand: 3, hi }, o), ring = { k: "ring", uid: "b" }, choco = { k: "choco", uid: "a" };
+const view = (hi, o) => Object.assign({ pid: "p", hand: 3, seats: [], hi }, o), ring = { k: "ring", uid: "b" }, choco = { k: "choco", uid: "a" };
 test("只演新的：剛坐下、換一手、一樣的樣子再來一次都不演", async () => {
   const { itemNews } = await mod;
   assert.deepEqual(itemNews(view({ pub: [ring] }), view({ pub: [ring, choco] })), { fresh: [choco], seen: null, rest: false });

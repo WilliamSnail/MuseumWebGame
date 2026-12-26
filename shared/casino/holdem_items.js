@@ -7,7 +7,8 @@
 //    t.hiBy    { uid: { us 旅客在這桌的免費那次用掉了, n（旅客打了幾手）, at（旅客上次用的手數）, ring { 誰: 第幾手想過 } } }：跟著桌子，離座再坐還在
 //    t.hiPub   這手全桌看得到的事 [{ k: "choco"|"ring"|"us"|"swap", uid, nick, to, toNick, idx }]（idx＝被看的是第幾張，只給被看的人）
 //    t.hiLast  上一手 { hand, rest（沒發出來的公共牌）, folded [uid], west 有人用了西德款, edited 有人改過記號, fooled [看到假牌的人] }
-//    座位 s.hi 這手的 { used "us"|"west"|"swap", to, card（有框看到的那張）, idx, cards（隱形看到的兩張，照對方手牌順序）, choco, ring, fake, relabel { idx, card, on 原本那張 }, shown [寫的字給人看到的牌] }：裡面有牌，整個 s.hi 不可以直接送網頁
+//    座位 s.hi 這手的 { used "us"|"west"|"swap", to, card（有框看到的那張）, idx, cards（隱形看到的兩張，照對方手牌順序）, choco, ring, style 轉的時候戴的款式, fake, relabel { idx, card, on 原本那張 }, shown [寫的字給人看到的牌] }：裡面有牌，整個 s.hi 不可以直接送網頁
+//    座位 s.worn 這手算哪壹款戒指、手錶（沒寫＝玉尾戒）
 //    座位 s.ink  這個人做的記號 [{ card, hand 做的那手, n 先後, gone 超過整桌上限、不再亮 }]：只放伺服器，不可以送網頁。離桌座位沒了，記號跟著沒
 //    t.inkN     記號的流水號（分先後）
 //    錢包 w.hdi { gift, inkGift 藥水送過了, inkCard 補送的藥水還沒按收下（幾瓶）, n 打過幾手賭神版, ink 藥水, choco, regret, west, us, ring, at { eye 兩種眼鏡合算, swap: 用的時候的 n }, free 免費那次美國款用掉的那一天, read { day, n, fake }, ped 哪一晚跟兜售的人買過, pedK 買哪一樣 }
@@ -41,7 +42,7 @@
 //  手數是照「那個人自己打過幾手賭神版」算（記在錢包），換桌、重開桌都不會重置。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { RNG, hashStr, mulberry32 } from "../core/logic_base.js";
+import { RNG, mulberry32, secretSeed } from "../core/logic_base.js";
 
 const hiN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0), hiObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const hiC = () => NUM.casino.holdem.items, hiNpcSeat = s => !!(s && s.npc), hiRank = c => (c % 13 + 12) % 13;
@@ -66,8 +67,17 @@ export function hiGift(w) {
   return Object.keys(got).length ? got : null;
 }
 
+// 戴著的那壹款（款式表 NUM.casino.rings）。開關關著或沒戴別的＝玉尾戒
+const hiRings = () => NUM.casino.rings;
+export const hiWorn = w => { const R = hiRings(), k = w && w.hdi && w.hdi.wear; return R.on && k && Object.prototype.hasOwnProperty.call(R.list, k) ? k : "jade"; };
+// 這手算哪壹款：開牌時記在座位上（hiStart），整手都讀它。打到壹半換款，下壹手才算
+const hiHandRing = s => (hiRings().on && s && s.worn) || "jade";
+// 輪到他的時候多幾毫秒（手錶）
+export const hiExtraMs = (t, uid, ctx) => (hiIsGod(t) && hiC().on ? (hiRings().list[hiHandRing(t.seats && t.seats[uid])].secs || 0) * 1000 : 0);
+
 // 寶箱、打牌拿最多能存到幾個：開幕禮還沒領的，扣掉開幕那一份
-export const hiRoom = (h, k) => hiC().cap[k] - (h.gift ? 0 : hiC().gift[k]);
+// 藥水是後來才送的，有沒有領過另外記（inkGift）：還沒補領的也要留位子
+export const hiRoom = (h, k) => hiC().cap[k] - ((k === "ink" ? h.inkGift : h.gift) ? 0 : hiC().gift[k]);
 // 地下寶箱多給的（翊文 12-26）：一天第壹次開箱骰壹次。r 是伺服器給的 0～1，網頁不傳任何結果
 //   回 { got: "choco"|"regret"|"west"|null, again, write }。抽到的那樣滿了，照 choco → regret → west 換下壹樣沒滿的；都滿了不給
 //   開幕禮還沒領的，先把那份的位子留著：不然開幕禮補到上限，寶箱拿的那壹個等於沒拿
@@ -76,11 +86,13 @@ export function hiChest(w, day, r) {
   if (!C.on || !w) return { got: null, write: false };
   const h = hiFix(w);
   if (h.chest && h.chest.day === day) return { got: h.chest.got || null, again: true, write: false };
-  const kinds = Object.keys(C.chest.w), sum = kinds.reduce((n, k) => n + C.chest.w[k], 0);
+  // 藥水開著：多壹格，機率一起調高，其他三樣實際的機率不變
+  const ink = C.ink.on, p = ink ? C.chest.ink.p : C.chest.p, W = ink ? Object.assign({}, C.chest.w, { ink: C.chest.ink.w }) : C.chest.w;
+  const kinds = Object.keys(W), sum = kinds.reduce((n, k) => n + W[k], 0);
   let got = null;
-  if (r < C.chest.p) {
-    let x = (r / C.chest.p) * sum, i = 0;
-    while (i < kinds.length - 1 && x >= C.chest.w[kinds[i]]) x -= C.chest.w[kinds[i++]];
+  if (r < p) {
+    let x = (r / p) * sum, i = 0;
+    while (i < kinds.length - 1 && x >= W[kinds[i]]) x -= W[kinds[i++]];
     got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < hiRoom(h, k)) || null;
   }
   if (got) h[got]++;
@@ -89,7 +101,7 @@ export function hiChest(w, day, r) {
 }
 
 // 打牌拿（翊文 12-26）：兩種桌都算。一手打完叫壹次。翻牌前就蓋掉的不算
-//   錢包 w.hdi.play { day, n 今天幾手, roll 離下壹個隱形眼鏡累計幾手（跨天）, west 上次拿隱形眼鏡是哪天 }
+//   錢包 w.hdi.play { day, n 今天幾手, roll 離下壹個隱形眼鏡累計幾手（跨天）, west 上次拿隱形眼鏡是哪天, inkRoll, ink 藥水的同壹套 }
 //   這手拿到的記在座位上（s.playGot），下一手開始清掉。開幕禮還沒領的，先留它的位子（跟寶箱一樣）
 //   滿上限的那樣不給；隱形眼鏡一天最多一個，手數停在門檻等下壹次
 export function hiPlayed(t, ctx) {
@@ -105,6 +117,10 @@ export function hiPlayed(t, ctx) {
     const got = [], give = k => { if (h[k] >= hiRoom(h, k)) return false; h[k]++; got.push(k); return true; };
     for (const k of ["choco", "regret"]) if (p.n === C.play[k]) give(k);
     if (p.roll >= C.play.west && p.west !== ctx.day && give("west")) { p.west = ctx.day; p.roll = 0; }
+    if (C.ink.on) { // 藥水自己壹個手數
+      p.inkRoll = Math.min(C.play.ink, (p.inkRoll == null ? C.play.inkFrom : hiN(p.inkRoll)) + 1);
+      if (p.inkRoll >= C.play.ink && p.ink !== ctx.day && give("ink")) { p.ink = ctx.day; p.inkRoll = 0; }
+    }
     if (got.length) s.playGot = got;
   }
 }
@@ -115,18 +131,19 @@ export function hiPlayLeft(w, day) {
   if (!C.on || !w) return null;
   const h = hiFix(w), p = h.play || {}, n = p.day === day ? hiN(p.n) : 0;
   const today = k => (n < C.play[k] && h[k] < hiRoom(h, k) ? C.play[k] - n : null);
-  return { choco: today("choco"), regret: today("regret"), west: p.west !== day && h.west < hiRoom(h, "west") ? Math.max(1, C.play.west - hiN(p.roll)) : null };
+  const rare = (k, roll) => (p[k] !== day && h[k] < hiRoom(h, k) ? Math.max(1, C.play[k] - roll) : null);
+  return Object.assign({ choco: today("choco"), regret: today("regret"), west: rare("west", hiN(p.roll)) }, C.ink.on ? { ink: rare("ink", p.inkRoll == null ? C.play.inkFrom : hiN(p.inkRoll)) } : null);
 }
 
 // 伺服器那一下（functions/casino/holdem.js 的 chestItem 只管讀寫）：w 是 null ＝ 沒進過賭場，不給也不建。骰子用祕密種子，同壹人同壹天固定
 export function hiChestFor(w, uid, day, secret) {
   if (!w) return { got: null, write: false };
-  return hiChest(w, day, mulberry32(hashStr(`${secret}:hchest:${uid}:${day}`))());
+  return hiChest(w, day, mulberry32(secretSeed(`${secret}:hchest:${uid}:${day}`, day))());
 }
 
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };
 const hiOwn = s => (hiObj(s.hi) ? s.hi : (s.hi = {}));
-const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(e); };
+const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(Object.assign(e, { at: t.acts | 0 })); }; // at：第幾個動作之後，畫面照順序演
 // 冷卻：上次用的時候之後，自己又打滿 every 手
 const hiCoolKey = kind => (kind === "swap" ? "swap" : "eye"); // 兩種眼鏡同一個冷卻
 function hiCool(t, s, kind, w) {
@@ -194,8 +211,11 @@ export function hiRing(t, uid, ctx, hand) {
   if (why) return hiNo(why);
   const s = t.seats[uid], h = hiFix(ctx.wallets[uid]);
   if (!h.read || h.read.day !== ctx.day) h.read = { day: ctx.day, n: 0, fake: 0 };
+  const style = hiHandRing(s), extra = hiRings().list[style].extra || 0;
   h.read.n++; hiOwn(s).ring = true;
-  hiNote(t, { k: "ring", uid, nick: s.nick });
+  if (style !== "jade") hiOwn(s).style = style;
+  if (extra > (h.read.extra || 0)) h.read.extra = extra; // 今天戴著它轉過才算；換來換去不會壹直加
+  hiNote(t, Object.assign({ k: "ring", uid, nick: s.nick }, style !== "jade" ? { style } : null));
   return { ok: true };
 }
 // 還有效的記號 [{ by, card, hand, n }]。離桌中的不算
@@ -308,11 +328,11 @@ export function hiStart(t, ctx) {
   delete t.hiLast; t.hiPub = [];
   for (const id of t.order) {
     const s = t.seats[id];
-    delete s.hi; delete s.foldAt; delete s.playGot;
+    delete s.hi; delete s.foldAt; delete s.playGot; delete s.worn;
     if (s.ink) s.ink = s.ink.filter(m => t.hand - m.hand <= hiInkC().hands);
     if (!hiIsGod(t) || !s.hole.length) continue;
     if (hiNpcSeat(s)) { const by = hiBy(t, id); by.n = hiN(by.n) + 1; }
-    else if (ctx.wallets[id]) hiFix(ctx.wallets[id]).n++;
+    else if (ctx.wallets[id]) { hiFix(ctx.wallets[id]).n++; const k = hiWorn(ctx.wallets[id]); if (k !== "jade") s.worn = k; }
   }
   // 記號超過整桌上限：最舊的從這手起不亮。手打到一半不動
   for (const m of hiMarks(t).sort((a, b) => b.n - a.n).slice(hiInkC().table)) t.seats[m.by].ink.find(x => x.n === m.n).gone = true;
@@ -332,6 +352,22 @@ export function hiSettle(t, ctx) {
     const w = ctx.wallets[s.uid];
     if (w && w.hdi && w.hdi.read) w.hdi.read.fake = hiN(w.hdi.read.fake) + 1;
   }
+}
+
+// 旅客吃巧克力、轉戒指：只是動作，不影響輸贏。要不要只看是誰、要不要跟注、亂數，不看牌。回 "choco"｜"ring"｜null
+export function hiNpcShow(t, uid, ctx) {
+  if (!hiIsGod(t)) return null;
+  const s = t.seats[uid], C = hiC().npc.show, what = C.who[s.npc.id];
+  if (!what || (s.hi && (s.hi.choco || s.hi.ring))) return null;
+  const by = hiBy(t, uid);
+  if (by.show != null && hiN(by.n) - by.show < C.every) return null;
+  const dice = tag => mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${uid}|${tag}`, ctx.day))();
+  const calm = s.npc.id === "v-bin" && t.curBet - s.bet <= 0; // 彬彬緊張（要跟注）才吃
+  if (dice("toy") >= C.p * (calm ? 0.3 : 1)) return null;
+  const k = what[Math.floor(dice("which") * what.length)];
+  by.show = hiN(by.n); hiOwn(s)[k] = true;
+  hiNote(t, { k, uid, nick: s.nick });
+  return k;
 }
 
 // 旅客要不要用（規則先簡單）。回 { k, ... } 或 null
@@ -368,14 +404,17 @@ export function hiNpcPlan(t, uid, plan, lv, ctx, rnd = RNG) {
   }
   for (const id of t.order) {
     const o = t.seats[id];
-    if (id === uid || !(o.hi && o.hi.ring) || !(o.st === "in" || o.st === "allin")) continue;
+    if (id === uid || hiNpcSeat(o) || !(o.hi && o.hi.ring) || /* 旅客轉的只是動作 */ !(o.st === "in" || o.st === "allin")) continue;
     if (o.bet !== t.curBet || hiAggressor(t) !== id) continue; // 只對他自己下的注有用：不然轉一下、不放籌碼就能清掉人
     const by = hiBy(t, uid), seen = by.ring || (by.ring = {});
     if (seen[id] === t.hand) continue; // 一次轉，一位旅客只想一次
     seen[id] = t.hand;
     const read = (ctx.wallets[id] && ctx.wallets[id].hdi && ctx.wallets[id].hdi.read) || {};
-    if (hiN(read.n) > C.ringPerDay) continue; // 今天轉太多次，沒人理了
-    const p = (C.ringBelieve[s.npc.style] ?? C.ringBelieve.basic) * Math.max(0, 1 - hiN(read.fake) * C.ringDoubt);
+    if (hiN(read.n) > C.ringPerDay + hiN(read.extra)) continue; // 今天轉太多次，沒人理了
+    const R = hiRings(), ring = R.list[(R.on && o.hi.style) || "jade"] || R.list.jade, likes = ring.like === "all" || (ring.like || []).includes(s.npc.id);
+    let base = C.ringBelieve[s.npc.style] ?? C.ringBelieve.basic;
+    if (likes) base = Math.max(base, Math.min(R.max, base + R.add));
+    const p = base * Math.max(0, 1 - hiN(read.fake) * (ring.doubt ?? C.ringDoubt));
     if (rnd() < p) return fold;
   }
   return plan;
@@ -391,6 +430,7 @@ export function hiView(t, uid, ctx) {
   if (!s || !w) return out;
   const h = hiFix(w), mine = s.hi || {};
   out.have = { choco: h.choco, regret: h.regret, west: h.west, us: hiUsLeft(t, s, w, ctx.day), ring: !!h.ring };
+    if (hiRings().on) { out.wear = hiHandRing(s); out.wearNext = hiWorn(w); } // 這手戴的、下壹手戴的
   if (hiInkC().on) {
     const mineM = hiMarks(t).filter(m => m.by === uid);
     out.have.ink = h.ink;

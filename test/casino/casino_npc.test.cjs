@@ -41,8 +41,9 @@ T("旅客做決定前停壹下：紀錄寫停多久、倒數和看結果的時�
   assert.ok(G.casTBet(m.t, "a", "100", { san: 99 }, m.ctx, at).ok);
   if (m.t.phase === "play") assert.ok(G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, at).ok);
   assert.strictEqual(m.t.phase, "result");
-  const slow = m.t.slow, sum = slow.reduce((n, x) => n + x.think, 0);
-  if (slow.length) { assert.ok(sum > 0 && sum <= G.NUM.casino.think.most && slow.every(x => x.n >= 2 && x.total > 0 && x.k > 0)); assert.strictEqual(m.t.deadline, at + G.NUM.casino.resultMs + sum); }
+  const slow = m.t.slow || [], sum = slow.reduce((n, x) => n + x.think, 0);
+  assert.ok(slow.length >= 1 && slow[0].uid === Object.values(m.t.seats).find(x => x.npc).uid, "旅客輪到、有回停頓");
+  { assert.ok(sum > 0 && sum <= G.NUM.casino.think.most && slow.every(x => x.n >= 2 && x.total > 0 && x.k > 0)); assert.strictEqual(m.t.deadline, at + G.NUM.casino.resultMs + sum); }
   const view = G.casTView(m.t, "a", at); assert.strictEqual(view.slow.length, slow.length); assert.strictEqual(view.npcK, m.t.npcK | 0);
 });
 T("同一位旅客在同一桌只會有一個位子", G => {

@@ -7,7 +7,7 @@
 //  押的時間過了才抽結果；給畫面的資料在那之前不會有結果。
 // ================================================================
 import { NUM, PILLOW_PARTS } from "../core/config.js";
-import { CATS, allOpts, refPick } from "../core/logic_base.js";
+import { CATS, allOpts, refPick, secretKey } from "../core/logic_base.js";
 import { describePillow, isFree, taipeiDay } from "../core/logic.js";
 import { casHouseMove, casCount } from "./book.js";
 import { casPayAdd } from "./wallet.js";
@@ -273,7 +273,7 @@ function raceAct(state, ctx, uid, nick, d, now) {
     npcCasTop(ctx.house, n);
     if (!npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters).some(x => x.id === id)) return raceNo("他現在不在館裡，或今天不想玩了。");
     const chance = npcCasChance(ctx.house, ctx.day, n, ctx.counters), ask = npcCasAsk(ctx.house, ctx.day, id), accepted = npcCasRoll(ctx.secret, ctx.day, uid, id, ask) < chance;
-    const line = npcCasLine(n, accepted ? "accept" : "refuse", `${ctx.secret}|${ctx.day}|${id}|race|${ask}`);
+    const line = npcCasLine(n, accepted ? "accept" : "refuse", secretKey(`${ctx.secret}|${ctx.day}|${id}|race|${ask}`, ctx.day));
     if (accepted) casRaceNpcSit(state, ctx, n, uid, now);
     else npcCasCool(ctx.house, ctx.day, uid, id, now);
     return { ok: true, invite: { accepted, name: n.name, line } };

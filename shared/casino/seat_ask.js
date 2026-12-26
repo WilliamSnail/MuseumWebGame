@@ -9,14 +9,14 @@
 //  數字：NUM.casino.npcCas.ask。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
 import { npcRelBonus } from "../social/npcrel.js";
 import { npcCasCoolLeft, npcCasFix, npcCasHere, npcCasLine, npcCasStyle } from "./npc.js";
 
 const LATE_MS = 3000; // 最後壹秒按的，路上慢壹點也算
 const saBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 const saCfg = () => NUM.casino.npcCas.ask || {};
-const saDice = (t, ctx, id, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${id}|seatask|${tag}`))();
+const saDice = (t, ctx, id, tag) => mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${id}|seatask|${tag}`, ctx.day))();
 // 今天的紀錄（換日就重來）
 function saOf(w, day) { return saBox(w && w.seatAsk) && w.seatAsk.day === day ? w.seatAsk : null; }
 function saFix(w, day) { const s = saOf(w, day); return s || (w.seatAsk = { day, off: false, no: [] }); }
@@ -49,7 +49,7 @@ export function casAskTry(t, ctx, now, o) {
   return true;
 }
 const saGap = (t, ctx, id, now) => { const [a, b] = saCfg().gapMs; return a + Math.floor(saDice(t, ctx, id, now + "|gap") * (b - a + 1)); };
-const saLine = (t, ctx, id, kind, now) => npcCasLine(ctx.npcList.find(n => n && n.id === id), kind, `${ctx.secret || ""}|${ctx.day}|${t.pid}|${id}|${kind}|${now}`);
+const saLine = (t, ctx, id, kind, now) => npcCasLine(ctx.npcList.find(n => n && n.id === id), kind, secretKey(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${id}|${kind}|${now}`, ctx.day));
 // 時間到了沒人理他：自己走開。回傳有沒有改
 export function casAskEnd(t, now) { if (!t.ask || now < t.ask.until + LATE_MS) return false; delete t.ask; return true; }
 

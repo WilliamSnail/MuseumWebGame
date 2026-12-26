@@ -32,7 +32,7 @@ function mentions({ docs, changed = [], names = [], count = {} }) {
     for (const [f, t] of files) {
       if (!t.includes(leaf)) continue; const L = t.split(/\r?\n/), head = L.find(l => /^(- |> )狀態：/.test(l)) || "";
       if (/^docs\/決定\//.test(f) && (head.includes(leaf) || /看 `NUM`/.test(head))) continue; // 狀態行已經寫了那個名字，或說看 NUM
-      L.forEach((l, i) => { if (!hit.test(l)) return; if (l.includes(full)) add(f, i, l, p, true); else if ((!up || up.test(l)) && typeof was === "number" && Math.abs(was) > 1 && nums(l).some(m => same(m[1], m[2], was))) add(f, i, l, `${p}（以前 ${was}）`, true); });
+      L.forEach((l, i) => { if (!hit.test(l.replace(/npm run/g, ""))) return; if (l.includes(full)) add(f, i, l, p, true); else if ((!up || up.test(l)) && typeof was === "number" && Math.abs(was) > 1 && nums(l).some(m => same(m[1], m[2], was))) add(f, i, l, `${p}（以前 ${was}）`, true); });
     }
   }
   for (const n of names) {
