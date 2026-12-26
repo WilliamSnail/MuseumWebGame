@@ -781,9 +781,10 @@ export const NUM = {
     // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
     race: { on: true, stepSec: { cheer: 20, bet: 20, pay: 15 } /* 跑的那一步照賽道長度算（決定 0270） */, runPerCell: 0.45, runBase: 12, beatMs: 850, segBeats: 4, lockSec: 3, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1,
       Lmin: 50, Lmax: 105 /* 賽道幾格（要跟 race_track.js 一樣） */, formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
-      k: { speed: 0.067, turn: 0.175, climb: 0.15, upAll: 0.1, downAll: 0.30, stamina: 0.025, tireAt: 35, dash: 0.08, dashFrac: 0.3, feet: 0.043, style: 0.045, form: 0.07, ref: 60 /* 能力的影響照 √(ref÷格數) 縮放 */ },
+      k: { speed: 0.067, turn: 0.175, climb: 0.15, upAll: 0.1, downAll: 0.30, stamina: 0.025, tireAt: 35, dash: 0.08, dashFrac: 0.3, feet: 0.043, style: 0.045, form: 0.035, ref: 60 /* 能力的影響照 √(ref÷格數) 縮放 */ },
+      catchUp: { behind: 2, z: 0.5 } /* 追趕：比一般步調慢超過 behind 格，那一拍比較容易走多格 */,
       // 每隻的 love、fear 是最愛、最怕的賽道（short、long、flat、turn、up、wax、dry；test/casino/race.test.cjs 用真賽道的勝率驗）。下面是「哪條賽道算短、彎多…」和「吃香」的門檻：短、長賽道幾格；彎、上坡、直路占幾成算多；勝率差多少才算
-      see: { shortL: 62, longL: 93, turn: 0.21, up: 0.22, flat: 0.64, usual: [0.2076, 0.1975, 0.2251, 0.165, 0.2048] /* 五隻平常贏幾成（test/casino/race.test.cjs 用四十條賽道對） */, fav: 0.04 },
+      see: { shortL: 62, longL: 93, turn: 0.21, up: 0.22, flat: 0.64, usual: [0.1862, 0.1996, 0.2170, 0.1952, 0.2020] /* 五隻平常贏幾成（test/casino/race.test.cjs 用四十條賽道對） */, fav: 0.04 },
       pepe: [{ speed: 5, stamina: 2, dash: 3, feet: 3, climb: 3, turn: 2, style: 1, love: "short", fear: "long" }, { speed: 2, stamina: 3, dash: 3, feet: 5, climb: 2, turn: 4, style: 0, love: "wax", fear: "up" }, { speed: 2, stamina: 4, dash: 2, feet: 3, climb: 5, turn: 3, style: 0, love: "up", fear: "flat" }, { speed: 5, stamina: 3, dash: 4, feet: 3, climb: 2, turn: 1, style: -1, love: "flat", fear: "turn" }, { speed: 3, stamina: 3, dash: 3, feet: 2, climb: 3, turn: 4, style: 0, mood: 2, love: "dry", fear: "wax" }],
       cheerPlus: 1, votes: { human: 2, npc: 1 }, itemMin: 4, itemTail: 10, gap: 2, npcPillows: 1, watchers: 6,
       // 限額：一場館友合計最多淨贏 min(hallWin, 莊家÷15)，一個人 share 成，一個人最多押 maxBet；賽跑今天淨賠到 dayStop 以後，stopped null ＝ 停收，{ one, hall } ＝ 改收小注
