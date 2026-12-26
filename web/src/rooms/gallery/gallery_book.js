@@ -3,7 +3,7 @@
 //  最上面壹排頁籤：四類各幾幅；打開先看現在買得到的（架上、拍賣中）。館友、旅客照人分，庫房照週分。點壹幅看現在在哪、經過誰。
 //  資料：NET.call("art", { act: "catalog" }) → { ok, works }，每幅的欄位看 shared/casino/art_book.js 的 casArtCatalog。買的鈕用 ui_art.js 的 artPriceTag（價錢、能不能買只有那裡算）。
 // ================================================================
-import { casArtNews, casArtPath, casArtWasMine } from "../../../../shared/casino/art_book.js";
+import { casArtNews, casArtNpcBuys, casArtPath, casArtWasMine } from "../../../../shared/casino/art_book.js";
 import { casNum } from "../../../../shared/casino/core.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { FRESH_KEY } from "../../../../shared/core/fresh.js";
@@ -34,14 +34,14 @@ function fakeWorks() {
   const all = allWeeks().flatMap(W => (W.works || []).map(w => ({ w, date: addDays(W.start, (w.day || 1) - 1) }))).filter(x => x.date <= today).sort((a, b) => (a.date < b.date ? 1 : -1));
   const D = n => addDays(today, -n), mine = [ // 我的收藏那三幅，和兩幅以前是我的（名字跟 ui_art.js 的 FAKE_MINE 對得上）
     ["d1", "歪頭的佩佩", 2, [[20, "小華", 1000000, "buy"], [9, "我", 1200000, "auction"]]], ["d2", "窗邊的黃昏", 1, [[16, "我", 480000, "buy"]]], ["d3", "無名的肖像", 0, [[30, "名字很長很長的那位館友", 30000, "buy"], [21, "館外的收藏家", 32000, "npc"], [1, "我", 30000, "auction"]]],
-    ["d8", "夜班的燈", 1, [[25, "我", 900000, "buy"], [2, "小明", 1100000, "auction"]]], ["d9", "空椅子", 0, [[40, "我", 400000, "buy"], [38, "旅客甲", 420000, "npc"]]],
+    ["d8", "夜班的燈", 1, [[25, "我", 900000, "buy"], [2, "小明", 1100000, "auction"]]], ["d9", "空椅子", 0, [[40, "我", 400000, "buy"], [0, "旅客甲", 420000, "npc"]]],
   ].map(([id, title, tier, H]) => { const history = H.map(([n, to, amt, how]) => ({ d: D(n), to, amt, how, ...(how === "npc" ? {} : { g: to === "我" ? "gme" : "g" + to }) })), z = history[history.length - 1]; return { id, title, tier, date: D(H[0][0]), where: z.how === "npc" ? "npc" : "player", names: z.how === "npc" ? [] : [{ name: z.to, g: z.g, no: 1 }], copies: z.how === "npc" ? 0 : 1, unknown: 0, npc: z.how === "npc" ? z.to : null, npcId: z.how === "npc" ? "n1" : null, npcUnit: null, price: null, last: z.amt, history }; });
   return mine.concat(all.map(({ w, date }, i) => {
     const old = (Date.parse(today) - Date.parse(date)) / 86400000, k = i % 9, n = i % 7 === 3 ? 2 : 1;
     const where = k === 4 ? "player" : k === 7 ? "npc" : i === 1 ? "auction" : old < NUM.art.shelfDays ? "shelf" : "vault", nm = who[(i >> 2) % who.length], t = trip[i % 2];
     const names = where === "player" ? Array.from({ length: n }, (_, j) => ({ name: who[((i >> 2) + j) % who.length], g: "g" + ((i >> 2) + j) % who.length, no: j + 1 })) : [];
     return { id: w.id, date, tier: i % 3, title: w.title, where, names, ...(where === "vault" && i % 3 === 2 ? { back: addDays(today, 1 + i % 14) } : {}), copies: names.length, unknown: 0, npc: where === "npc" ? t[0] : null, npcId: where === "npc" ? "n" + (i % 2) : null, npcUnit: null, price: 1200000, last: where === "vault" ? null : 1200000,
-      history: where === "player" ? [{ d: date, to: nm, amt: 1200000, how: "buy" }] : where === "npc" ? [{ d: date, to: nm, amt: 1000000, how: "buy" }, { d: addDays(date, 3), to: t[0], amt: 1350000, how: "npc" }] : [] };
+      history: where === "player" ? [{ d: date, to: nm, amt: 1200000, how: "buy" }] : where === "npc" ? [{ d: date, to: nm, amt: 1000000, how: "buy" }, { d: i === 7 ? today : addDays(date, 3), to: t[0], amt: 1350000, how: "npc" }] : [] };
   }));
 }
 // 正在問的時候又叫：等同壹份；force（剛買賣完）再重問壹次，不能拿到買之前的
@@ -79,6 +79,7 @@ export function pastCard() {
   m.layer.addEventListener("click", e => { if (e.target === m.layer) m.close(); });
 }
 export const bookBrief = () => (works ? `${works.length} 幅` : "查主人");
+export const bookToday = () => casArtNpcBuys(works).filter(r => r.e.d === todayStr()).length; // 旅客今天買走幾幅
 
 const to = p => go("gallery", Object.assign({ tab: "book" }, p), { action: false });
 const thumb = x => h("i", { class: "gk-pic", "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" });
@@ -113,12 +114,14 @@ export function detail(x) {
   if (n) seen(x, n);
 }
 // 壹段畫：先畫 STEP 幅，再按才多畫
-function list(items) {
-  const first = innerWidth < 900 ? STEP / 2 : STEP; // 手機先放六幅：底下的看板才不用捲很久
+function list(items, make = x => row(x), first = innerWidth < 900 ? STEP / 2 : STEP) { // 手機先放六幅：底下的看板才不用捲很久
   const ul = h("ul", { class: "gk-list" }), more = btn("", () => add(STEP), "small gk-more"); let n = 0;
-  const add = k => { ul.append(...items.slice(n, n + k).map(x => row(x))); n = Math.min(items.length, n + k); const left = items.length - n; more.textContent = left > STEP ? `再看 ${STEP} 幅（還有 ${left} 幅）` : `看剩下的 ${left} 幅`; more.hidden = n >= items.length; };
+  const add = k => { ul.append(...items.slice(n, n + k).map(x => make(x))); n = Math.min(items.length, n + k); const left = items.length - n; more.textContent = left > STEP ? `再看 ${STEP} 幅（還有 ${left} 幅）` : `看剩下的 ${left} 幅`; more.hidden = n >= items.length; };
   add(first); return items.length ? mk("gk-sec", ul, more) : h("p", { class: "gk-none" }, "這裡現在沒有畫。");
 }
+// 最近被買走的壹筆
+const bought = ({ x, e }) => h("li", { class: "gk-row" }, h("button", { type: "button", class: "gk-open", "aria-label": `${x.title}，看經過誰`, onClick: () => detail(x) }, thumb(x),
+  h("span", { class: "gk-t" }, h("b", null, x.title), h("small", { class: "gk-where" }, `${e.to || "館外的收藏家"} 買走`), h("small", null, `${e.d === todayStr() ? "今天" : md(e.d)}${e.amt ? `　${casNum(e.amt)}` : ""}`))));
 // 照人分：館友看分組代號（同名不會混在壹起），壹幅有好幾份就每個人都算
 function people(items, cat) {
   const M = new Map(), put = (key, name, sub, x) => { const o = M.get(key) || { key, name, sub, l: [] }; o.l.push(x); M.set(key, o); };
@@ -148,6 +151,8 @@ export function bookPane(params) {
       const P2 = people(pick, cat), one = params.who && P2.find(o => o.key === params.who);
       if (params.who) { box.replaceChildren(tabs, head(one ? `${one.name}　${one.l.length} 幅` : "這裡現在沒有畫"), ...[chips, one ? list(one.l) : null].filter(Boolean)); return; }
       body = [P2.length ? mk("gk-cats who", P2.map(o => tile(o, () => to({ cat, who: o.key })))) : h("p", { class: "gk-none" }, "這裡現在沒有畫。")];
+      const buys = cat === "npc" ? casArtNpcBuys(works).filter(r => tier == null || r.x.tier === tier) : [];
+      if (buys.length) body = [mk("gk-head", h("h3", null, "最近被買走的")), list(buys, bought, innerWidth < 900 ? 3 : 4), mk("gk-head", h("h3", null, "照旅客分")), ...body];
     }
     box.replaceChildren(...[tabs, chips, ...body].filter(Boolean));
   };

@@ -183,6 +183,11 @@ T("架上價：藝術市場推滿時買了馬上賣回會賺，最多大約一�
   assert.ok(best > 1, "推滿時賺得到（知道的）：" + best);
   assert.ok(best <= 1.13, "但最多大約一成；超過代表某個加成調大了，要重問翊文：" + best);
 });
+T("旅客買走的清單：只挑旅客那幾筆、有日期的，新的在前", G => {
+  const list = [{ id: "a", history: [{ d: DAY, to: "甲", how: "npc" }, { d: add(DAY, 1), to: "乙", how: "buy" }] }, { id: "b", history: [{ d: add(DAY, 2), to: "丙", how: "npc" }, { d: "", to: "丁", how: "npc" }] }];
+  eq(G.casArtNpcBuys(list).map(r => r.x.id + r.e.to), ["b丙", "a甲"]);
+  eq(G.casArtNpcBuys(null), []);
+});
 T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒展出的不在清單", G => {
   const s = fresh(G), book = G.casArtBookFix(null);
   assert.ok(G.casArtBuy(s.w, s.house, s.P, work("a"), DAY).ok);

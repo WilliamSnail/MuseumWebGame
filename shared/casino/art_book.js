@@ -96,6 +96,9 @@ export function casArtCatalog(works, house, book, auctionDoc, day, shelfDays, wh
   }).sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? 1 : -1));
 }
 
+// 旅客買走過哪些（看板和「旅客的」最上面用），新的在前：[{ x 那幅, e 那壹筆 }]。架上帶走和拍賣得標在名冊裡都記 npc，分不出來
+export const casArtNpcBuys = list => (list || []).flatMap(x => x.history.filter(e => e.how === "npc" && e.d).map(e => ({ x, e }))).sort((a, b) => b.e.d.localeCompare(a.e.d));
+
 // ---------- 跟我有關的（「我的收藏」用；x 是 casArtCatalog 給的壹幅，me 是自己的分組代號） ----------
 const abkMine = (x, me) => !!me && x.names.some(n => n.g === me);
 // 以前是我的、現在不是
