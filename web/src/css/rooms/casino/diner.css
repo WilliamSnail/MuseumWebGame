@@ -125,5 +125,5 @@
   .dn-card.dn-tkc { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "tkd tkd tkd" "tkn tkn tkn" "price price buy"; gap: 2px 8px; padding: 6px 8px; }
   .dn-tkc .dn-price { justify-self: start; }
   .dn-tkc .dn-buy.btn { min-height: 44px; }
-  .dn-tkc .dn-buy.btn.dn-sure { max-width: 140px; }
+  .dn-tkc .dn-buy.btn.dn-sure { max-width: none; white-space: nowrap; }
 }
