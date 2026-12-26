@@ -76,11 +76,13 @@ export function hiChest(w, day, r) {
   if (!C.on || !w) return { got: null, write: false };
   const h = hiFix(w);
   if (h.chest && h.chest.day === day) return { got: h.chest.got || null, again: true, write: false };
-  const kinds = Object.keys(C.chest.w), sum = kinds.reduce((n, k) => n + C.chest.w[k], 0);
+  // 藥水開著：多壹格，機率一起調高，其他三樣實際的機率不變
+  const ink = C.ink.on, p = ink ? C.chest.ink.p : C.chest.p, W = ink ? Object.assign({}, C.chest.w, { ink: C.chest.ink.w }) : C.chest.w;
+  const kinds = Object.keys(W), sum = kinds.reduce((n, k) => n + W[k], 0);
   let got = null;
-  if (r < C.chest.p) {
-    let x = (r / C.chest.p) * sum, i = 0;
-    while (i < kinds.length - 1 && x >= C.chest.w[kinds[i]]) x -= C.chest.w[kinds[i++]];
+  if (r < p) {
+    let x = (r / p) * sum, i = 0;
+    while (i < kinds.length - 1 && x >= W[kinds[i]]) x -= W[kinds[i++]];
     got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < hiRoom(h, k)) || null;
   }
   if (got) h[got]++;
@@ -89,7 +91,7 @@ export function hiChest(w, day, r) {
 }
 
 // 打牌拿（翊文 12-26）：兩種桌都算。一手打完叫壹次。翻牌前就蓋掉的不算
-//   錢包 w.hdi.play { day, n 今天幾手, roll 離下壹個隱形眼鏡累計幾手（跨天）, west 上次拿隱形眼鏡是哪天 }
+//   錢包 w.hdi.play { day, n 今天幾手, roll 離下壹個隱形眼鏡累計幾手（跨天）, west 上次拿隱形眼鏡是哪天, inkRoll, ink 藥水的同壹套 }
 //   這手拿到的記在座位上（s.playGot），下一手開始清掉。開幕禮還沒領的，先留它的位子（跟寶箱一樣）
 //   滿上限的那樣不給；隱形眼鏡一天最多一個，手數停在門檻等下壹次
 export function hiPlayed(t, ctx) {
@@ -105,6 +107,10 @@ export function hiPlayed(t, ctx) {
     const got = [], give = k => { if (h[k] >= hiRoom(h, k)) return false; h[k]++; got.push(k); return true; };
     for (const k of ["choco", "regret"]) if (p.n === C.play[k]) give(k);
     if (p.roll >= C.play.west && p.west !== ctx.day && give("west")) { p.west = ctx.day; p.roll = 0; }
+    if (C.ink.on) { // 藥水自己壹個手數
+      p.inkRoll = Math.min(C.play.ink, (p.inkRoll == null ? C.play.inkFrom : hiN(p.inkRoll)) + 1);
+      if (p.inkRoll >= C.play.ink && p.ink !== ctx.day && give("ink")) { p.ink = ctx.day; p.inkRoll = 0; }
+    }
     if (got.length) s.playGot = got;
   }
 }
@@ -115,7 +121,8 @@ export function hiPlayLeft(w, day) {
   if (!C.on || !w) return null;
   const h = hiFix(w), p = h.play || {}, n = p.day === day ? hiN(p.n) : 0;
   const today = k => (n < C.play[k] && h[k] < hiRoom(h, k) ? C.play[k] - n : null);
-  return { choco: today("choco"), regret: today("regret"), west: p.west !== day && h.west < hiRoom(h, "west") ? Math.max(1, C.play.west - hiN(p.roll)) : null };
+  const rare = (k, roll) => (p[k] !== day && h[k] < hiRoom(h, k) ? Math.max(1, C.play[k] - roll) : null);
+  return Object.assign({ choco: today("choco"), regret: today("regret"), west: rare("west", hiN(p.roll)) }, C.ink.on ? { ink: rare("ink", p.inkRoll == null ? C.play.inkFrom : hiN(p.inkRoll)) } : null);
 }
 
 // 伺服器那一下（functions/casino/holdem.js 的 chestItem 只管讀寫）：w 是 null ＝ 沒進過賭場，不給也不建。骰子用祕密種子，同壹人同壹天固定
