@@ -70,6 +70,8 @@ document.addEventListener("newday", () => { paintAll(); setTimeout(() => { if ([
 const view = id => ((info() || {}).givers || []).find(g => g.id === id);
 const chatted = id => { const v = view(id); return !!v && v.taps >= TAP_MAX; }; // 今天聊夠了
 export const giverChat = (id, gone) => !!GIVERS[id] && !!NET.loggedIn && !gone && !giverAway(id) && !chatted(id); // 現在按得到「聊聊」（地圖的名單也問這支，ui_map.js；gone＝他去館裡了）
+// 旅客的聊聊（決定 0262）今天還按得到嗎（伺服器的 info 只列有台詞的旅客）；在不在館裡由呼叫的人看
+export const travelerCanChat = id => { const c = ((info() || {}).chats || []).find(x => x.id === id); return !!NET.loggedIn && !!c && c.taps < TAP_MAX; };
 const offerOf = id => ((info() || {}).offers || []).find(o => o.id === id);
 export const giverOffer = id => { const o = offerOf(id); return !!o && !o.done; }; // 他有臨時拜託還沒做完（房間頂上那顆鈕的小點用）
 

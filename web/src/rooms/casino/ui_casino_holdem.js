@@ -19,14 +19,15 @@ import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_se
 import { keep, swapKids } from "./casino_keep.js";
 import { needChips, turnSpot } from "./holdem_hints.js";
 import { endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
-import { SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
+import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
+import { BUBBLE_MS, SAY_MS, SHOWN_SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
 import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
-const BUBBLE_MS = 6000, SLOW_MS = 2500;
+const SLOW_MS = 2500;
 // { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, job 正在送的那筆（holdem_send.js）, sending（動作在送："yes"，久了 "slow"）, unsent 沒做成 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, early 比牌還在亮輸的那五張（第幾手，holdem_compare.js）, skip }
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
@@ -133,11 +134,28 @@ function speak(st, prev, v, before) {
   st.heard = list[list.length - 1].n; st.sayAt = at[at.length - 1]; list.forEach((x, i) => { st.sayBy[x.uid] = at[i]; });
   list.forEach((x, i) => setTimeout(() => {
     if (!alive(st) || st.pid !== pid) return;
-    st.told = Math.max(st.told || 0, x.n); st.bub[x.uid] = { text: x.text, until: Date.now() + BUBBLE_MS }; draw();
+    st.told = Math.max(st.told || 0, x.n); st.bub[x.uid] = { text: x.text, at: Date.now(), until: Date.now() + BUBBLE_MS }; draw();
     const id = /^npc:([vc]-[a-z0-9-]+)/.exec(String(x.uid)); if (id) travelerHeard(id[1], x.text, "casino"); // 旅客說的話記進交談紀錄（11-22）
-    setTimeout(() => { if (alive(st)) draw(); }, BUBBLE_MS + 100);
+    for (const ms of [SHOWN_SAY_MS, BUBBLE_MS]) setTimeout(() => { if (alive(st)) draw(); }, ms + 100);
   }, at[i] - now));
 }
+// 聊聊（決定 0262）：同桌的旅客回我的那句（21 點那邊同壹套做法，ui_casino_table.js）
+CHAT_TABLES.push(id => {
+  const st = H;
+  if (!st || !st.view || !alive(st) || !st.view.seats.some(x => x.me)) return null;
+  const x = st.view.seats.find(s => (/^npc:([vc]-[a-z0-9-]+)/.exec(String(s.uid)) || [])[1] === id);
+  if (!x) return null;
+  const pid = st.pid;
+  return text => {
+    const by = st.sayBy || (st.sayBy = {}), at = sayTimes([0], Date.now(), st.sayAt || 0, [x.uid], by)[0], parts = text.split("｜");
+    st.sayAt = by[x.uid] = at + (parts.length - 1) * SAY_MS.same; // 後來的牌局話排在這句後面，不會馬上蓋掉
+    parts.forEach((part, i) => setTimeout(() => {
+      if (!alive(st) || st.pid !== pid) return;
+      st.bub[x.uid] = { text: part, at: Date.now(), until: Date.now() + BUBBLE_MS }; draw();
+      for (const ms of [SHOWN_SAY_MS, BUBBLE_MS]) setTimeout(() => { if (alive(st)) draw(); }, ms + 100);
+    }, at - Date.now() + i * SAY_MS.same));
+  };
+});
 function sounds(prev, v, me) {
   if (v.res && (!prev || !prev.res || prev.res.hand !== v.res.hand)) { const n = v.res.net && me ? v.res.net[me.uid] : 0; snd(n > 0 ? "coin" : n < 0 ? "error" : "flip"); return; }
   if (!prev || v.phase !== "play") return;
@@ -229,6 +247,8 @@ function firstSeat(st) {
 function draw() {
   const st = H;
   if (!st || !st.m || !st.m.layer.isConnected) return;
+  if (!(st.show ? st.show.up : st.view && st.view.phase === "over")) st.upAt = 0; // 牌掀開的時候（泡泡要提早收）
+  else if (!st.upAt) { st.upAt = Date.now(); setTimeout(() => { if (alive(st)) draw(); }, SHOWN_SAY_MS + 100); }
   const seated = !!seatMe(st) && !st.rebuy, wide = st.wide = roomy(), chips = typeof UI.chips === "number" ? UI.chips : null; if (seated) firstSeat(st);
   const was = st.topEls || [], top = [keep(was[0], chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips)))), keep(was[1], wide ? null : btn([icon("scroll"), seated ? " 玩法" : " 怎麼玩"], () => { H.sideOpen = !H.sideOpen; if (H.side === "ranks") H.side = "talk"; draw(); }, "small seats-talk")),
     keep(was[2], st.pid ? btn("離桌", () => leave(), "small seats-leave") : btn("回賭場", backToCasino, "small seats-leave"))];

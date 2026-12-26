@@ -14,6 +14,10 @@ export function sayTimes(list, now, last, who = [], by = {}, re = []) {
   return list.map((k, i) => { at = Math.max(now + Math.min(SAY_MS.most, Math.max(0, k - 1) * SAY_MS.act), at + (re[i] ? SAY_MS.reply : SAY_MS.gap), (was[who[i]] ?? -Infinity) + SAY_MS.same); if (who[i]) was[who[i]] = at; return at; });
 }
 export const sayAfter = (last, up) => Math.max(last, up + SAY_MS.cards - SAY_MS.gap); // 攤牌：下壹句最早從什麼時候算
+// 旅客的泡泡留多久。手機攤牌以後，左右四位的泡泡蓋在名牌上，只留 SHOWN_SAY_MS：伺服器只給大約 8 秒看誰贏誰輸（12-26）。
+// b：{ at 冒出來的時候, until }；upAt：牌掀開的時候（0＝還沒）；side：手機的左右四位
+export const BUBBLE_MS = 6000, SHOWN_SAY_MS = 3000;
+export const bubbleEnd = (b, upAt, side) => (side && upAt ? Math.min(b.until, Math.max(b.at, upAt) + SHOWN_SAY_MS) : b.until);
 export const showSteps = n => [3, 4, 5].filter(k => k > n);
 export const isShowdown = (was, v) => !!(was && was.phase === "play" && v.phase === "over" && was.hand === v.hand && v.res && v.res.how === "showdown");
 // 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸

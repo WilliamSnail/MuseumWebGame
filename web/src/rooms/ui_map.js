@@ -19,7 +19,7 @@ import { NPC_ROSTER } from "../../../shared/npc/roster.js";
 import { ADDONS, P, ROOM_NAMES, persist, updateStatus } from "../core/ui_core.js"; import { NET } from "../core/net_firebase.js"; import { UI, h, snd, sndFile } from "../core/ui_dom.js";
 import { curWeek } from "../panels/ui_story.js";
 import { npcBust } from "../panels/npc_bust.js";
-import { giverChat, giverLoad, giverWatch } from "../panels/ui_giver_talk.js"; import { openNpcCard } from "../panels/ui_npc_card.js";
+import { giverChat, giverLoad, giverWatch, travelerCanChat } from "../panels/ui_giver_talk.js"; import { openNpcCard } from "../panels/ui_npc_card.js";
 
 const IMG = n => `/map/${n}.webp`;
 const ICONS = new Set(["lamp", "umbrella", "shop", "market", "bridge", "gate", "mailbox", "cup", "stop", "school", "signboard", "island", "harbour", "pawn", "netcafe", "blank"]);
@@ -58,11 +58,16 @@ function talkTag(id, room) {
   const el = h("em", null, "可以聊聊"); el.paint = () => { el.hidden = UI.mapHouse ? !!room : !giverChat(id, !!room); }; el.paint();
   return giverWatch(el);
 }
+// 旅客的「可以聊聊」：人在館裡（不含地下）、今天還沒聊夠才寫
+function travTag(id, room) {
+  const el = h("em", null, "可以聊聊"); el.paint = () => { el.hidden = !(room && room !== "cellar" && travelerCanChat(id)); }; el.paint();
+  return giverWatch(el);
+}
 // 壹位旅客壹行，整行可以按，打開他的卡。inn：館那壹格的「現在來館裡的人」，只寫在哪壹間
 function who(p, inn) {
   const n = NPC_ROSTER.find(x => x.id === p.id), room = inn || (p.home ? "" : house[p.id]);
   if (!n) return h("li", null, h("p", { class: "map-who dim" }, "（還看不清）"));
-  return h("li", null, h("button", { type: "button", class: "map-who" + (room && !inn ? " out" : ""), onClick: () => { snd("click"); openNpcCard(p.id, n.name); } }, npcBust(p.id, n.name, "map-bust"), h("span", null, h("b", null, n.name, p.talk ? talkTag(p.talk, room) : null), h("small", null, inn ? `在${roomOf(room)}。` : room ? `去館裡了，在${roomOf(room)}。` : p.line)), h("i", { "aria-hidden": "true" }, "›")));
+  return h("li", null, h("button", { type: "button", class: "map-who" + (room && !inn ? " out" : ""), onClick: () => { snd("click"); openNpcCard(p.id, n.name); } }, npcBust(p.id, n.name, "map-bust"), h("span", null, h("b", null, n.name, p.talk ? talkTag(p.talk, room) : n.chat ? travTag(p.id, inn || house[p.id]) : null), h("small", null, inn ? `在${roomOf(room)}。` : room ? `去館裡了，在${roomOf(room)}。` : p.line)), h("i", { "aria-hidden": "true" }, "›")));
 }
 // 這個地方可以聊聊、送佩佩的人：[名冊的 id, 交代人的 id, 卡上寫的地方]（11-21）。名單排最前面，手機不會被收進「還有幾位」
 const TALK = { "m-mailbox": ["c-postman", "postman", "巷口"], "m-nightmarket": ["v-scale", "scale", "夜市口"] };
