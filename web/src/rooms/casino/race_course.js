@@ -75,7 +75,7 @@ export function makeCourse(v, { arts, small, ready }) {
     }
   });
   const solid = ({ pos, uv, col, idx }, m) => { const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); geo.setAttribute("color", new BufferAttribute(new Float32Array(col), 3)); geo.setIndex(idx); geo.computeVertexNormals(); const o = new Mesh(geo, m); o.receiveShadow = true; g.add(o); return o; };
-  const roadTex = texOf(canvasOf(128, 128 * ROWS, c => { LANE.forEach((color, p) => c.drawImage(carpetOf(color).image, 0, p * 128)); c.fillStyle = "#4a2418"; c.fillRect(0, DECK * 128, 128, 128); c.fillStyle = "#e0a82e"; c.fillRect(0, GOLD * 128, 128, 128); const k = checkTex().image; for (let i = 0; i < 4; i++) c.drawImage(k, (i % 2) * 64, CHECK * 128 + (i >> 1) * 64, 64, 64); }), true); 
+  const roadTex = texOf(canvasOf(128, 128 * ROWS, c => { LANE.forEach((color, p) => c.drawImage(carpetOf(color).image, 0, p * 128)); c.fillStyle = "#4a2418"; c.fillRect(0, DECK * 128, 128, 128); c.fillStyle = "#e0a82e"; c.fillRect(0, GOLD * 128, 128, 128); const k = checkTex().image; for (let i = 0; i < 4; i++) c.drawImage(k, (i % 2) * 64, CHECK * 128 + (i >> 1) * 64, 64, 64); }), true); roadTex.anisotropy = 2; bricks.map.anisotropy = 1; // 斜著看清楚的程度：每多壹級，沒有顯示卡的機器每壹點要多讀好幾次圖（12-27 量過，從 4 關到 1，路面省約 12%、石牆約 9%）
   solid(road, selfLit(new MeshLambertMaterial({ map: roadTex, vertexColors: true, side: DoubleSide }), sky.track)).renderOrder = 1; // 先畫佩佩和小東西，再畫路、牆，地板最後：被擋住的地方就不用算
 
   // 地板、頒獎的地方（賽道下面另外壹塊，後面壹面石牆）
