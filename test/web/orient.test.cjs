@@ -78,7 +78,6 @@ const blocks = [];
 const ALLOWED = [
   "@media (orientation: portrait) and (max-width: 760px) and (pointer: coarse)",
   "@media (max-height: 500px) and (orientation: landscape)",
-  "@media (prefers-reduced-motion: reduce) and (orientation: portrait)",
 ];
 T("landscape.css 最外層只有：兩個條件的 @media、動畫、和壹條 .orient（預設藏起來）", () => {
   assert.ok(blocks.length > 10);

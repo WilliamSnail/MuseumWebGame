@@ -16,4 +16,3 @@
 @keyframes hdg-dim { from { opacity: 0; } }
 @keyframes hdg-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
 @keyframes hdg-row { from { opacity: 0; transform: translateX(-10px); } }
-@media (prefers-reduced-motion: reduce) { .hdg, .hdg-card, .hdg li { animation: none; } }

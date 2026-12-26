@@ -11,9 +11,9 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
   const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]);
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
-    // GitHub 的機器關掉了系統動畫，瀏覽器會當成「減少動態」：先明講要動畫
+    // 裝置設了「減少動態」也要照演（12-27）：明講開著
     const motion = v => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: v }] });
-    console.log("這台機器原本是減少動態：" + await B.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")); await motion("no-preference");
+    console.log("這台機器原本是減少動態：" + await B.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")); await motion("reduce");
     const size = (w, h, ph) => B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }).then(() => B.send("Emulation.setTouchEmulationEnabled", { enabled: !!ph, maxTouchPoints: ph ? 5 : 0 }));
     // 停格寫在網址裡：開新頁的時候，馬上跑的程式可能還在舊頁
     const go = async (q, id = "casino", hold) => {
@@ -49,7 +49,6 @@ window.until=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){const
     await mid("淡到一半關掉賭場", `document.querySelector('.nb-x').click()`, `!document.querySelector('.cas-wait')&&!document.querySelector('.nb-layer')`);
     await mid("淡到一半出現訊息", `(()=>{const p=document.createElement('p');p.className='nb-empty';p.textContent='連不上賭場。';document.querySelector('.nb-surface').replaceChildren(p)})()`, `!document.querySelector('.cas-wait')`);
     await go("mock&play=1&hang=open"); await E(`until(()=>{const w=document.querySelector('.cas-wait');return w&&getComputedStyle(w).opacity>.99})`); await E(`(()=>{const p=document.createElement('p');p.className='nb-empty';p.textContent='連不上賭場。';document.querySelector('.nb-surface').replaceChildren(p)})()`); await sleep(100); say(await E(`!document.querySelector('.cas-wait')`), "等的時候連不上：直接收掉");
-    await motion("reduce"); await go("mock&play=1&hang=open&hangms=1500"); await E(done); L = await log(); say(!L.out, "減少動態：不演 " + JSON.stringify(L));
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
