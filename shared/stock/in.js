@@ -28,7 +28,7 @@ import { casSellCap, casSellTip, casSellView } from "./credit.js";
 import { casCount, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain } from "../casino/book.js";
 import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
 import { casFill, casNum } from "../casino/core.js";
-import { mulberry32, secretSeed } from "../core/logic_base.js";
+import { mulberry32, secretSeed, srvSecret } from "../core/logic_base.js";
 import { npcTrips } from "../npc/trip.js";
 import { casNpcSpend, crowdShopCounts, npcShopArrive } from "../npc/spend.js";
 import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
@@ -37,7 +37,7 @@ import { CAS_STOCK } from "../casino/text.js";
 // 亂數的祕密：伺服器每次處理前用 casInSecret(...) 設進來（Functions 的 stocksTwSecret/main，玩家讀不到）。沒設的時候（網頁、測試）用壹個固定字串——網頁拿不到真的曲線，只拿到伺服器算好的價
 let SECRET = "in-secret-unset";
 export const casInSecretOk = () => SECRET !== "in-secret-unset"; // 伺服器設過祕密沒有
-export function casInSecret(s) { if (typeof s === "string" && s) SECRET = s; return SECRET; }
+export function casInSecret(s) { if (typeof s === "string" && s) SECRET = srvSecret(s); return SECRET; }
 const inBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const inN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const inDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);

@@ -18,6 +18,7 @@ import { ohlcPrep } from "./archive.js";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { randomBytes } from "node:crypto";
 import { taipeiDay } from "../shared/core/logic.js";
+import { casInSecret } from "../shared/stock/in.js";
 import { outStockWeekend } from "../shared/stock/core.js";
 import { TW_IDS, twApply, twBackfill, twDocNew, twDocRoll, twIdx, twNeed } from "../shared/stock/tw.js";
 import { quoteCache } from "./quote_read.js";
@@ -115,6 +116,9 @@ export async function stockTwBackfill(nowMs, fetchFn, dbx) {
 let secretMem = null;
 // 亂數種子用的伺服器祕密（見檔頭）
 export async function twSecret() {
+  const s = await twSecretRead(); casInSecret(s); return s;
+}
+async function twSecretRead() {
   if (process.env.STOCK_TW_SEED) return String(process.env.STOCK_TW_SEED);
   if (secretMem) return secretMem;
   try {

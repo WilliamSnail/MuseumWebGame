@@ -11,7 +11,7 @@
 //  搬錢（wdSettle）：house.world 和 pool 之間搬，總和不變。預設關閉；要開之前，casBookSnap 必須把 pool 算進總量（否則對帳差不是 0）。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { hashStr } from "../core/logic_base.js";
+import { hashStr, secretRng, srvSecret } from "../core/logic_base.js";
 import { OUT_STOCKS } from "../stock/text.js";
 import { WORLD_UNITS } from "./roster.js";
 import { WORLD_MARKETS } from "./markets.js";
@@ -243,7 +243,7 @@ function whAddDays(day, n) { return new Date(Date.parse(day + "T00:00:00Z") + n 
 // ---------- 景氣分市場（決定 0121）：每個市場自己的景氣指數 b（−1～+1），接真實台股／美股、放大、會回平均 ----------
 // house.mk = { day, c 共同因子, b: { 市場: 數 }, p: { 股票 id: 昨天收盤價 }, f: { NPC id: 今天來館倍率 }, g: 昨天的 f }
 const wmCfg = () => NUM.casino.worldDoc.market;
-const wmGauss = key => { const u1 = ((hashStr(key + "|a") % 1000000) + 0.5) / 1000000, u2 = ((hashStr(key + "|b") % 1000000) + 0.5) / 1000000; return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };
+const wmGauss = key => { const r = secretRng(`${srvSecret()}|${key}|wm`), u1 = 1 - r(), u2 = r(); return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };
 export const wmDef = id => WORLD_MARKETS.find(m => m.id === id) || null;
 // 單位在哪個市場：自己寫的 market，沒有就用 sector；名單裡沒有的當「公共」
 export function wmOfUnit(unitId) { const u = WORLD_UNITS.find(x => x.id === unitId); const id = u && (u.market || u.sector); return wmDef(id) ? id : "public"; }
@@ -271,7 +271,7 @@ function wmReal(m, px, anchor, cats) {
 }
 // 換日呼叫：算每個市場今天的景氣，再算每位 NPC 今天的來館倍率。同壹天不重複；隔幾天沒人來，每天都走壹步（真實漲跌只算最後那天）
 export function wmTick(house, day, px) {
-  const C = wmCfg(), m = wmFix(house); if (!C || !C.on || !m || !wdDayOk(day) || m.day === day) return false;
+  const C = wmCfg(), m = wmFix(house); if (!C || !C.on || !m || !wdDayOk(day) || m.day === day || !srvSecret()) return false; // 祕密沒設到就先不算，下次換日一起補
   const gap = m.day && m.day < day ? Math.max(1, Math.min(14, Math.round((Date.parse(day) - Date.parse(m.day)) / 86400000))) : 1;
   // 上週的景氣（11-20 翊文：「加上跟上週比」）：換週那天，先把更新前的值（上週最後壹天）存成 lw，財報照它比
   { const wd = new Date(day + "T00:00:00Z").getUTCDay(), mon = whAddDays(day, -((wd + 6) % 7)); if (!wuBox(m.lw) || m.lw.wk !== mon) m.lw = { wk: mon, b: m.day ? Object.assign({}, m.b) : null }; }

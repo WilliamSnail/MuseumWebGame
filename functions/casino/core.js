@@ -500,6 +500,7 @@ async function reportSnap(day) {
   const fxDoc = casFxaOn() ? await stocksFx() : null; // 美股改用美金（決定 0177）：淨值裡的美股、外幣照即時匯率算
   return db().runTransaction(async tx => {
     const [hs, ws, rs, ts, hds, race] = await Promise.all([tx.get(houseRef()), tx.get(db().collection("casinoWallets")), tx.get(db().collection("casinoRounds")), tx.get(db().collection("casinoTables")), tx.get(db().collection("casinoHoldem")), tx.get(db().doc("casinoRace/main"))]);
+    await twSecret();
     const house = casHouseFix(parse(hs), null).house;
     if (fxDoc) casFxApply(house, fxDoc);
     const wallets = ws.docs.map(d => casWalletFix(JSON.parse(d.data().data), null));
