@@ -116,7 +116,7 @@
 .dn-tk h3 small { order: 2; font-size: var(--type-small); font-weight: 400; letter-spacing: 0; color: #EADFC6; } /* 整段都是：寫壹次就好 */
 .dn-tk h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(231, 200, 120, .6), transparent); }
 .dn-tk .dn-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-.dn-card.dn-tkc { grid-template-columns: 62px minmax(0, 1fr) auto auto; grid-template-areas: "pic name price buy" "pic tkd price buy" "pic tkn price buy"; gap: 2px 10px; }
+.dn-card.dn-tkc { grid-template-columns: 62px minmax(0, 1fr) auto auto; grid-template-areas: "pic name price buy" "pic tkd price buy" "pic tkn price buy"; gap: 2px 8px; }
 .dn-tkd { grid-area: tkd; font-size: var(--type-small); line-height: 1.5; color: #EADFC6; }
 .dn-tkn { grid-area: tkn; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--type-small); color: #F8E3A0; }
 .dn-tkc .dn-buy.btn { min-width: 76px; }
