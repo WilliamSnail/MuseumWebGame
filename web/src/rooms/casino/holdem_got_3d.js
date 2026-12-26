@@ -27,7 +27,7 @@ export function playGot(host, { kinds, spot, to, land = () => {}, ok = () => tru
     if (late() || !(S = overlayScene(host, 0, 0, LIGHT))) { end(); return; }
     const box = host.getBoundingClientRect(), a = { x: box.width * 0.92, y: box.height * 0.05 }, size = spot.size, gap = size * 0.8, { scene, st } = S;
     scene.environment = roomLight(); scene.environmentIntensity = GLOW;
-    props = made.map(({ k, m }, i) => { settle(k, m); const g = new Group(), ray = RARE.includes(k) ? glow(new PlaneGeometry(4.6, 4.6), puffTex(), "#ffe08a") : null; if (ray) { ray.position.z = -2; ray.renderOrder = -1; g.add(ray); } g.add(m.g); scene.add(g); return { k, m, g, ray, x: spot.x + (i - (made.length - 1) / 2) * gap, y: spot.y, hit: false }; });
+    props = made.map(({ k, m }, i) => { settle(k, m); const g = new Group(), ray = RARE.includes(k) ? glow(new PlaneGeometry(4.6, 4.6), puffTex(), "#ffe08a") : null; if (ray) { ray.position.z = -2; ray.material.depthTest = true; /* 光只在東西後面，不然東西會被洗白 */ ray.renderOrder = -1; g.add(ray); } g.add(m.g); scene.add(g); return { k, m, g, ray, x: spot.x + (i - (made.length - 1) / 2) * gap, y: spot.y, hit: false }; });
     const pose = t => props.forEach(p => {
       const goal = to(p.k), b = goal ? mid(goal, host.getBoundingClientRect()) : { x: p.x, y: p.y }, come = easeOut(span(t, 0, 0.26)), go = soft(span(t, 0.72, 0.97)), big = (0.3 + 0.7 * come) * (1 - 0.78 * go); // 桌子重畫會換元件：每次都重新找
       const x = a.x + (p.x - a.x) * come, y = a.y + (p.y - a.y) * come;
