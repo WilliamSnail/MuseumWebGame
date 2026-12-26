@@ -200,4 +200,37 @@ T("機關房不會自己排到：不進每週的輪替，也不拿來裝以前�
 T("程式試走會用機關；旅客不去拉", () => {
   const go = helper => { const s = mk({}, { you: [6, 6] }); s.round = N.from + 3; /* 掛久了才重：剛能拉的時候只扣 2，試走會先推 */ stare(G.bdGet(s, "f")); return G.aiStep(s, { who: "me", plan: "push", helper }); }, used = q => !!q && q.some(x => x[1].k === "machine"); assert.ok(used(go(false))); assert.ok(!used(go(true)));
 });
+// 推車：一台在 (2,4)。佩佩站它右邊 (3,4) 往左推
+const cart = (at = [[2, 4]]) => ({ kind: "cart", at }), C = [2, 4];
+const mkC = (at = {}, o = {}) => { const s = mk(Object.assign({ map: flat(), machine: cart(o.at), foes: [{ id: "f", foe: "f3a", hard: 3, x: 6, y: 0 }] }, o.more), Object.assign({ p1: [3, 4] }, at)); return s; };
+const now = s => JS(s.machine.now);
+
+T("推車：往推的反方向滑到底，不停死角；車那格走不過去、也可以再推", () => {
+  const s = mkC(); assert.ok(G.bdBlocked(s, ...C)); const ev = pull(s, "p1", C); assert.deepStrictEqual(now(s), [[0, 4]]); assert.deepStrictEqual(JS(evs(ev, "machine")[0].to), [0, 4]); assert.ok(G.bdGet(s, "p1").acted && G.machLeft(s.machine));
+  const c = mkC({ p1: [2, 3] }); pull(c, "p1", C); assert.deepStrictEqual(now(c), [[2, 6]], "(2,7) 是樓梯口，停前一格"); const d = mkC({ p1: [1, 7], you: [0, 0] }, { at: [[2, 7]] }); pull(d, "p1", [2, 7]); assert.deepStrictEqual(now(d), [[5, 7]], "(6,7) 是死角，停前一格");
+});
+T("推車：第 1 回合不能推；隔著推、推不動的邊都不行", () => {
+  const s = mkC(); s.round = N.from - 1; assert.strictEqual(why(s, "p1", C), G.BD_TEXT.why.nextRound);
+  assert.strictEqual(why(mkC({ p1: [5, 4] }), "p1", C), G.BD_TEXT.why.near);
+  assert.strictEqual(why(mkC({ p1: [1, 4] }, { at: [[0, 4]] }), "p1", [0, 4]), G.BD_TEXT.why.noroll);
+});
+T("推車撞到牠：扣 1、推一格，車停在牠本來那格前面；大隻的只扣不動", () => {
+  for (const big of [false, true]) { const s = mkC({ f: [1, 4] }); const z = G.bdGet(s, "f"); z.big = big; const hp = z.hp; pull(s, "p1", C); assert.strictEqual(z.hp, hp - N.cart); assert.deepStrictEqual([z.x, z.y], big ? [1, 4] : [0, 4]); assert.deepStrictEqual(now(s), [C], "牠就在隔壁，車沒動"); }
+  const s = mkC({ f: [0, 4] }); pull(s, "p1", C); assert.deepStrictEqual(now(s), [[1, 4]]);
+});
+T("推車：地上的東西和燈擋住就停在前面，不蓋過去", () => {
+  const s = mkC({}, { more: { things: [{ id: "a", x: 0, y: 4 }] } }); pull(s, "p1", C); assert.deepStrictEqual(now(s), [[1, 4]]);
+  const l = mkC({}, { more: { lamps: [[0, 4]] } }); pull(l, "p1", C); assert.deepStrictEqual(now(l), [[1, 4]]);
+});
+T("推車：不停在會把路封住的地方", () => {
+  const m = flat(); [[0, 3], [0, 5], [1, 5]].forEach(([x, y]) => put(m, x, y, "#")); // (0,4) 只能從 (1,4) 進去
+  const s = mkC({ p1: [1, 3] }, { at: [[1, 2]], more: { map: m } }); s.map = m; G.bdGet(s, "p1").x = 1; G.bdGet(s, "p1").y = 1; pull(s, "p1", [1, 2]); assert.deepStrictEqual(now(s), [[1, 3]], "停在 (1,4) 會把 (0,4) 封住，停前一格");
+});
+T("推車：牠安靜了，車回原位；原位有人就停最近的空格", () => {
+  for (const block of [false, true]) { const s = mkC(); pull(s, "p1", C); const you = G.bdGet(s, "you"); [you.x, you.y] = block ? C : [6, 6]; const q = G.bdGet(s, "p1"); [q.x, q.y] = [5, 1]; const z = G.bdGet(s, "f"); [z.x, z.y] = [5, 0]; z.hp = 1; q.moved = q.acted = q.bumped = false; const r = act(s, "p1", { k: "push", to: "f" }); assert.ok(r.ok, r.why); const p = s.machine.now[0]; if (block) assert.strictEqual(Math.abs(p[0] - C[0]) + Math.abs(p[1] - C[1]), 1, String(p)); else assert.deepStrictEqual(JS(p), C); }
+});
+T("推車：撞開那顆鈕寫會撞到幾隻、自己人幾隻，停哪格", () => {
+  const s = mkC({ f: [0, 4] }); const o = slot(s); assert.ok(o.cart && o.ok); assert.deepStrictEqual(JS(o.stop), [1, 4]); assert.strictEqual(o.hits, 1); assert.strictEqual(o.dmg, N.cart); assert.deepStrictEqual(now(s), [C], "試算不能動到真的");
+});
+
 console.log(`大機關：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
