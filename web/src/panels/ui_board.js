@@ -122,6 +122,7 @@ function sheet(n, today, close) {
 // o.focus：先打開哪一則；o.auto：進館時自己打開的（下面多「今天不再自動打開」）
 export function openBoard(o = {}) {
   if (!SAVE) return;
+  document.dispatchEvent(new CustomEvent("pm-did", { detail: "board" })); // 旅客的拜託要知道接下以後開過公佈欄（ui_npc_chat.js）
   if (ADDONS.actDone) ADDONS.actDone("board"); // 每日任務：看公佈欄（決定 0146）。ui_story.js 登記的，不 import 它（11-20 架構整理：解開 ui_board ⇄ ui_story）
   const today = realTodayStr(), state = noticeState(SAVE), list = boardNotices(P, today);
   const focusN = o.focus ? list.find(n => n.id === o.focus || (n.parts && n.parts.some(x => x.id === o.focus))) : null;
