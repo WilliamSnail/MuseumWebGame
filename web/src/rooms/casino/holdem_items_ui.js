@@ -70,6 +70,16 @@ const under = (tag, card) => requestAnimationFrame(() => {
   const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();
   if (c.width && t.width) tag.style.marginLeft = c.left + c.width / 2 - t.left - t.width / 2 + "px";
 });
+// 蓋在某張牌上的框。畫完才量得到位置，所以等下壹格
+function overCard(card, cls, kid) {
+  requestAnimationFrame(() => {
+    const wrap = card.closest(".seats-cards"); if (!wrap) return;
+    const el = h("span", { class: "hdi-over " + cls, style: `left:0;top:0;width:${card.offsetWidth}px;height:${card.offsetHeight}px` }, kid || null);
+    wrap.append(el); // 先放在原點，量它跟那張牌差多少再挪過去
+    const c = card.getBoundingClientRect(), o = el.getBoundingClientRect();
+    el.style.left = c.left - o.left + "px"; el.style.top = c.top - o.top + "px";
+  });
+}
 export function decorSeats(st, v, seats) {
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
@@ -77,7 +87,7 @@ export function decorSeats(st, v, seats) {
   for (const e of hi.pub || []) {
     const say = e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e), old = tags.get(e.uid);
     if (old) old.append("・" + say); else if (by.get(e.uid)) { const t = h("span", { class: "hdi-tag" }, say); tags.set(e.uid, t); by.get(e.uid).append(t); }
-    if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) c.classList.add("hdi-eyed"); }
+    if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) overCard(c, "hdi-eyed"); }
   }
   const seen = hi.seen, o = seen && by.get(seen.to);
   if (o && !(v.res && v.res.cards && v.res.cards[seen.to])) { // 攤牌了就不用：牌本來就開著
@@ -94,7 +104,7 @@ export function decorSeats(st, v, seats) {
     }
   }
   if (st.pick && me) {
-    if (st.pick.k === "swap") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "換掉 " + cardName(me.hole[i])); }); }
+    if (st.pick.k === "swap") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); overCard(c, "hdi-picking"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "換掉 " + cardName(me.hole[i])); }); }
     else for (const s of v.seats) if (!s.me && (s.st === "in" || s.st === "allin")) { const el = by.get(s.uid); if (el) { el.classList.add("hdi-pick"); el.setAttribute("role", "button"); el.tabIndex = 0; } }
   }
 }
