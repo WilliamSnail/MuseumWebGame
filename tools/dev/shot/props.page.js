@@ -21,6 +21,9 @@ async (only, extra) => {
   const X3 = await import("/src/fx/things_diner.js"), small = make => () => { const g = make(), b = new T.Box3().setFromObject(g), s = b.getSize(new T.Vector3()), m = b.getCenter(new T.Vector3()), tilt = 0.32, see = Math.max(s.x, s.y * Math.cos(tilt) + s.z * Math.sin(tilt)) * 1.06; return { obj: g, layers: { "": g }, w: 192, h: 192, cam: { at: m.toArray(), from: [m.x, m.y + 16 * Math.sin(tilt), m.z + 16 * Math.cos(tilt)], see } }; };
   X3.FOODS.forEach(id => { MAKE["diner/m-" + id] = small(() => X3.makeFood(id)); }); MAKE["diner/m-reader"] = small(() => { const r = X3.makeReader(); r.say("付好了", "", "ok"); r.lamps(4); return r.g; });
 
+  // 德州牌桌道具的小圖：造型在 web/src/rooms/casino/holdem_things_3d.js。離中心最遠的點剛好碰到圖邊：放進圓圈每樣都壹樣滿
+  const X4 = await import("/src/rooms/casino/holdem_things_3d.js"); X4.ITEM_IDS.forEach(id => { MAKE["casino/item-" + id] = () => { const g = X4.makeIcon(id).g, v = new T.Vector3(); g.updateMatrixWorld(true); const m = new T.Box3().setFromObject(g, true).getCenter(new T.Vector3()); let far = 0; g.traverse(o => { const p = o.geometry && o.geometry.attributes.position; if (p) for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); far = Math.max(far, Math.hypot(v.x - m.x, v.y - m.y)); } }); return { obj: g, layers: { "": g }, w: 144, h: 144, cam: { at: m.toArray(), from: [m.x, m.y + 1.2, m.z + 15.9], see: far * 2.06 } }; }; });
+
   if (extra) { for (const k in MAKE) delete MAKE[k]; Object.assign(MAKE, await extra(T, { mat, add, push, rect, box })); } // --page 另外給的模型：只畫那壹份
 
   // ---------- 照相：左上來的光，畫兩倍大再縮小，邊才不會鋸齒 ----------
