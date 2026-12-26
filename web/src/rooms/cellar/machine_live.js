@@ -22,7 +22,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   const K = s.machine.kind, W = s.map[0].length, H = s.map.length, all = [], at = (x, y) => [x - (W - 1) / 2, y - (H - 1) / 2]; let busy = 0, books = [], laid = ""; // laid：現在地上的書是照哪個樣子鋪的；沒變就不重鋪
   const put = (g, x, y, h = 0) => { const [a, b] = at(x, y); g.position.set(a, h, b); view.world.add(g); all.push(g); return g; }, same = (a, b) => a[0] === b[0] && a[1] === b[1], kit = g => ({ st, view, g, snd });
   const poles = (s.machine.levers || []).map(p => ({ at: p, g: put(makeLever(), p[0], p[1], top(p[1])) })), levers = poles.map(({ g }) => playLever(kit(g))), mid = () => [s.machine.at[0] + 0.5, s.machine.at[1] + 0.5];
-  const hang = K === "hang" ? playHang(kit(put(makeHang(), ...mid()))) : null, deck = K === "deck" ? playDeck(kit(put(makeDeck(), ...mid()))) : null, ghost = deck ? makeDeckLook({ st, view }) : null; // 轉之前的預告：淡淡演壹次
+  const hang = K === "hang" ? playHang(kit(put(makeHang(), ...mid()))) : null, deck = K === "deck" ? playDeck(kit(put(makeDeck(), ...mid()))) : null; let ghost = null; // 轉之前的預告：淡淡演壹次（第壹次要看才做）
   const shelves = K === "shelf" ? s.machine.at.map(([x, y], i) => playShelf(kit(put(makeShelf(5 + i * 3), x, y)))) : [], carts = K === "cart" ? s.machine.at.map(([x, y]) => { const g = put(makeCart(), x, y); return { g, ...playCart(kit(g)) }; }) : [];
   // 掛畫間的後牆有壹段矮欄杆：在後面那支拉桿那壹邊，左右對調也跟著。貼著牆壓扁，那幾格走得進去；放進 tall，轉地圖的時候跟著牆壹起變矮
   if (hang) { const g = makeRail(1.5), [lx] = s.machine.levers.slice().sort((a, b) => a[1] - b[1])[0], c = (W - 1) / 2; g.scale.z = 0.26 / 0.84; const [x, z] = at(c + Math.sign(lx - c) * 1.3, 0); g.position.set(x, 0, z - 0.5 + 0.26 / 5); (view.tall || view.world).add(g); all.push(g); }
@@ -56,7 +56,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   }
   sync(s);
   return {
-    sync, look(L) { if (!ghost) return; if (!L) return ghost.hide(); ghost.show({ at: s.machine.at, moves: L.moves.map(m => ({ id: m.id, from: m.from, to: m.to, side: (s.units.find(u => u.id === m.id) || {}).side })).filter(m => m.side) }); }, get levers() { return carts.length ? carts.map((c, i) => ({ at: s.machine.now[i], g: c.g })) : shelves.length ? s.machine.at.map((p, i) => ({ at: p, g: all[i] })).filter((p, i) => !s.machine.fell[i]) : poles; }, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
+    sync, look(L) { if (!deck) return; if (!L) return ghost && ghost.hide(); (ghost = ghost || makeDeckLook({ st, view })).show({ at: s.machine.at, moves: L.moves.map(m => ({ id: m.id, from: m.from, to: m.to, side: (s.units.find(u => u.id === m.id) || {}).side })).filter(m => m.side) }); }, get levers() { return carts.length ? carts.map((c, i) => ({ at: s.machine.now[i], g: c.g })) : shelves.length ? s.machine.at.map((p, i) => ({ at: p, g: all[i] })).filter((p, i) => !s.machine.fell[i]) : poles; }, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
     // next：演完以後的樣子（轉台要知道這是第幾次）
     play(e, next) { if (next) s = next; busy++; let hit; const land = new Promise(r => { hit = r; }), end = act(e, hit).then(() => { busy--; hit(); }, x => { busy--; hit(); throw x; }); return { hit: land, end }; },
     free() { if (ghost) ghost.free(); view.alive.delete(look); [hang, ...carts].forEach(p => p && p.free()); all.forEach(freeAll); all.length = books.length = 0; },

@@ -88,8 +88,8 @@
    "###.#..",
    "###...#",
    "..%#...",
-   "...#.#%",
-   "%%...#%",
+   "...##.%",
+   "%%..#.%",
    ".......",
    "......."
   ],
@@ -156,11 +156,11 @@
    "kind": "shelf",
    "at": [
     [
-     5,
+     4,
      4
     ],
     [
-     5,
+     4,
      5
     ],
     [
@@ -170,46 +170,46 @@
    ]
   }
  },
- "tried": "b2e53b3b3abc",
+ "tried": "9ab0d83d91c5",
  "nums": {
   "mid": [
    {
     "kind": "push",
-    "win": 0.83,
+    "win": 0.73,
     "rounds": 7.7,
-    "machine": 0.8
+    "machine": 1.13
    },
    {
     "kind": "find",
     "win": 1,
-    "rounds": 3.5,
-    "machine": 0.07
+    "rounds": 3.3,
+    "machine": 0.37
    },
    {
     "kind": "talk",
-    "win": 0.9,
-    "rounds": 5,
-    "machine": 0.37
+    "win": 0.93,
+    "rounds": 4.6,
+    "machine": 0.47
    }
   ],
   "early": [
    {
     "kind": "push",
-    "win": 0,
-    "rounds": 9,
-    "machine": 0.77
+    "win": 0.23,
+    "rounds": 8.8,
+    "machine": 1.1
    },
    {
     "kind": "find",
     "win": 1,
-    "rounds": 3.9,
-    "machine": 0.13
+    "rounds": 3.1,
+    "machine": 0.17
    },
    {
     "kind": "talk",
-    "win": 0.77,
-    "rounds": 5.6,
-    "machine": 0.53
+    "win": 1,
+    "rounds": 4.5,
+    "machine": 0.47
    }
   ]
  }
