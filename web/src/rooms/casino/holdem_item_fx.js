@@ -22,7 +22,7 @@ const loadReveal = () => reveal || (reveal = import("./holdem_reveal.js").catch(
 
 export function itemFx(st, prev, v, draw) {
   if (!v.hi || motionOff() || document.hidden) return;
-  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems()).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
+  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems()).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
   if (!sameHand(prev, v) || !prev.hi) return;
   const was = prev.hi, now = v.hi, me = v.seats.find(s => s.me), fresh = (now.pub || []).slice((was.pub || []).length);
   const seen = now.seen && !(was.seen && was.seen.to === now.seen.to && was.seen.kind === now.seen.kind) ? now.seen : null, rest = now.rest && !was.rest;
