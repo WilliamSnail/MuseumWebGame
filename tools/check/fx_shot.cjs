@@ -24,6 +24,8 @@ const HATS = "import('/src/panels/hatswap_3d.js').then(()=>1)", WEAR = n => `(()
 // { 名字: { url 網址後段, sizes, at 照哪幾個毫秒, ready 等到這個才開始, begin 按下去（沒寫就是自己會演）, on 看到哪個畫布就開始照（牌桌是一直在的 .gl-table，沒寫是 .gl-over）, after 演完要對的 } }
 const CASES = {
   展廳亮燈: { url: "mock&notice#hall:light", sizes: [PC, PH, SMALL, BIG], at: [250, 750, 1250, 1750, 2100], after: "!!document.querySelector('.xh-flag.on')" },
+  // 賽馬有人喊到衝一下：#race3d:dash（一隻）、:dash2（兩隻一起）後面加秒數就停在那一秒
+  ...Object.fromEntries([["賽馬衝起步", "dash:4.65"], ["賽馬衝快完", "dash:5.2"], ["賽馬兩隻衝", "dash2:6.4"]].map(([k, at]) => [k, { url: "mock#race3d:" + at, sizes: [PC, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
   換上帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH, SMALL], at: [120, 260, 400, 520, 620, 700, 860, 1150, 1290, 1350], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("巫師帽"), after: WORE },
   拿下帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH], at: [200, 320, 420, 600], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("不戴帽子"), after: WORE },
   圖書館翻頁: { url: "mock#book", sizes: [PC, PH], at: [150, 300, 450], ready: "!!document.querySelector('.book .book-arrow.next')", begin: "document.querySelector('.book-arrow.next').click()", after: "/^2/.test(document.querySelector('.page-n').textContent)" },
@@ -64,6 +66,7 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
         await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); const t0 = Date.now(), tag = `${k}_${n}`;
         await open(c); if (!c.begin) await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`);
         if (c.begin) { if (!(await until(c.ready, 30000))) { say(false, tag + "：畫面沒有出來"); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
+        if (c.still) { await pic(tag); const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
         if (!(await until("__fx.held()", 40000))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
         for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");

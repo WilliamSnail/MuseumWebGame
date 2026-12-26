@@ -9,3 +9,8 @@ test("四十場真的規則：兩句隔 4 秒以上、衝線前 6 格不說、�
   }
   const mean = all.reduce((a, b) => a + b) / all.length; assert.ok(mean >= 1.5 && mean <= 10, "平均 " + mean + " 句：" + all.join()); console.log("每場平均", mean, "句", all.join());
 });
+test("有人喊到牠衝一下：寫誰喊的；名字放不下就不寫，不切名字", async () => {
+  const { surgeLine } = await import("../../web/src/rooms/casino/race_live.js");
+  assert.equal(surgeLine(["阿咪"], "綠"), "阿咪喊得好，綠衝了壹下！"); assert.equal(surgeLine(["阿咪", "小雨", "你"], "黑"), "阿咪、小雨等 3 人喊得好，黑衝了壹下！"); assert.equal(surgeLine([], "黑"), "黑衝了壹下！");
+  assert.equal(surgeLine(["阿咪", "名字很長的館友"], "黑", 16), "阿咪等 2 人喊得好，黑衝了壹下！".length <= 16 ? "阿咪等 2 人喊得好，黑衝了壹下！" : "黑衝了壹下！"); assert.equal(surgeLine(["名字很長的館友"], "黑", 12), "黑衝了壹下！");
+});
