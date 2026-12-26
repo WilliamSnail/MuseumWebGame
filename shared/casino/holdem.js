@@ -30,7 +30,7 @@ import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
 import { hiChoco, hiInk, hiNpcPlan, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
-import { hdSayAct, hdSayBoard, hdSayEnd, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
+import { hdSayAct, hdSayBoard, hdSayEnd, hdSayItem, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
 
 const hdN = v => (Number.isFinite(+v) ? Math.floor(+v) : 0);
 // 盲注記在桌子上（t.bl，開桌那刻的盲注）：以後級距清單改了（11-22 前面加了入門桌，編號後移），已經開著的桌子盲注也不會變。沒有 t.bl 的舊桌（11-22 以前開的）照當時的三級編號
@@ -95,7 +95,8 @@ function hdNpcRun(t, ctx, now) {
   for (let k = 0; k < 80 && t.phase === "play"; k++) {
     const s = t.seats[t.toAct];
     if (!s || !hdIsNpc(s)) break;
-    if (hdGod(t)) hiNpcTurn(t, s.uid, ctx); // 旅客先決定要不要用眼鏡、變牌，用完照新的牌想
+    const used = hdGod(t) && hiNpcTurn(t, s.uid, ctx); // 旅客先決定要不要用眼鏡、變牌，用完照新的牌想
+    if (used) hdSayItem(t, ctx, s.uid, HI_SAY[used.k]);
     const toCall = t.curBet - s.bet, maxTo = s.bet + hdRoom(s), pot = casHSeats(t).reduce((a, x) => a + x.put, 0);
     // 不用再放籌碼就能比牌：直接跟
     // 有自己打法的（決定 0259）：看得到的只有同桌誰還在、誰全下，和自己這條街加過注沒有
@@ -562,6 +563,7 @@ export function casHView(t, uid, now, ctx) {
   return v;
 }
 // ---------- 用道具（賭神版） ----------
+const HI_SAY = { choco: "choco", ring: "ring", us: "usglasses", swap: "swap" }; // 大家看得到的那幾樣，旅客才接話（holdem_say.js）
 // d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret", hand 畫面看到的第幾手, to 看誰, idx 換哪一張 }。
 // quiet：這一下別人的畫面不能有任何變化（西德款、後悔眼鏡），呼叫的人不能推版本號、只寫桌子和自己的錢包
 export function casHItem(t, uid, d, ctx) {
@@ -575,6 +577,7 @@ export function casHItem(t, uid, d, ctx) {
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
           : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
+  if (r.ok && !r.again && HI_SAY[kind]) hdSayItem(t, ctx, uid, HI_SAY[kind]);
   return r.ok && !r.again && (kind === "west" || kind === "regret" || kind === "ink") ? Object.assign(r, { quiet: true }) : r;
 }
 
