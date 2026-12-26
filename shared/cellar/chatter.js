@@ -1,6 +1,6 @@
 // ================================================================
 //  地下的旅客什麼時候開口（決定 0247）。純函式：不寫資料庫、伺服器不用改，網頁拿「這場的編號」當種子挑句子，大家看到的一樣。
-//  ・什麼時候：自己打中 hit、說話或還東西沒成功 miss、自己被打到 hurt、隊友被打到 mate、撿到東西 got、推開牠 push、箱子打開 box。
+//  ・什麼時候：自己打中 hit、說話或還東西沒成功 miss、自己被打到 hurt、隊友被打到 mate、撿到東西 got、推開牠 push、箱子打開 box、看到隊友用帽子的招或換帽子 hat。
 //  ・一個人一回合最多一句，全隊一回合最多 NUM.cellarBoard.party.chatMax 句（接的那句算在裡面，接的那句不會再被接）；一場裡同一句不說第二次。
 //  ・接話：旅客檔 cellar.reply [{ who, hear, say }]，聽到 who 說的話裡有 hear 就可能接。三位常客有兩位以上同隊時接得更勤。
 //    chatNew(種子)                     一場一個
@@ -8,11 +8,12 @@
 //    chatPick(st, 回合, 時機們, team) → [{ by, k, text }]；team：[{ by 玩家代號, id 旅客代號, cellar }]
 //    chatSay(st, 回合, by, 一句, team) → 接在一句現成的台詞（進門那種）後面的接話
 // ================================================================
+import { HAT_ACTS } from "./crew.js";
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 
-export const CHAT_KINDS = ["hit", "miss", "hurt", "mate", "got", "push", "box", "art", "mach", "held"];
-const NAMES = { "v-jie": "傑哥", "v-wei": "阿偉", "v-bin": "彬彬" }, PALS = Object.keys(NAMES);
+export const CHAT_KINDS = ["hit", "miss", "hurt", "mate", "got", "push", "box", "art", "mach", "held", "hat"];
+const NAMES = { "v-jie": "杰哥", "v-wei": "阿偉", "v-bin": "彬彬" }, PALS = Object.keys(NAMES);
 // 點到別人名字的句子，那個人在隊裡才說
 const chatHere = (team, t) => PALS.every(id => !t.includes(NAMES[id]) || team.some(x => x.id === id));
 export const chatNew = seed => ({ seed: String(seed), n: 0, used: {}, r: null, all: 0, who: {} });
@@ -36,6 +37,7 @@ export function chatMoments(b, s, npcs) {
     else if (e.t === "machine") (actor && npcs.includes(actor) ? [actor] : npcs).forEach(n => add(n, "mach"));
     else if (e.t === "frame" || (e.t === "see" && /畫/.test((s.things.find(v => v.id === e.thing) || {}).name || ""))) (actor && npcs.includes(actor) ? [actor] : npcs).forEach(n => add(n, "art"));
   });
+  if (b.a && (b.a.k === "hat" || HAT_ACTS[b.a.k])) npcs.filter(n => n !== b.by).forEach(n => add(n, "hat")); // 隊友的帽子（真人按的那一下）；自己的不講
   (b.npc || []).forEach(x => scan(x.ev, x.id)); scan(b.ev, npcs.includes(b.by) ? b.by : null); (b.side || []).forEach(ev => scan(ev, null));
   return out;
 }

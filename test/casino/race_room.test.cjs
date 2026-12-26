@@ -40,7 +40,7 @@ T("一場走完：加油、押、結算，錢守恆；下一場是公開過的�
   assert.strictEqual(v.run, null); assert.ok(v.who.every(x => x.bets.length === 0 && x.net === null));
   w.go("c", { act: "tick" }, at(0, 41));
   v = G.casRaceRoomView(w.state, w.ctx.house, DAY, at(0, 41));
-  assert.ok(v.run && v.run.order.length === 5); assert.strictEqual(v.run.start, at(0, 43)); assert.strictEqual(w.ctx.wallets.a.chips, 95000, "第 3 步還不進錢包");
+  assert.ok(v.run && v.run.order === null && v.run.close === null, "還沒跑完，不給名次"); assert.strictEqual(v.run.beats.length, C.segBeats, "只有第一段"); assert.strictEqual(v.run.next, Math.round(at(0, 41 + C.segBeats * C.beatMs / 1000))); assert.strictEqual(v.run.start, at(0, 43)); assert.strictEqual(w.ctx.wallets.a.chips, 95000, "第 3 步還不進錢包");
   assert.ok(v.pepe.every(x => x.last.length === 0));
   w.go("c", { act: "tick" }, at(0, 66));
   assert.strictEqual(money(w), before); assert.strictEqual(G.casRaceInplay(w.state), 0);
@@ -93,7 +93,9 @@ T("旅客：有人看才自己來、幫忙加油、押自己的錢、賠回去�
     const before = money(w);
     for (const s of [1, 5, 21, 25, 41, 66]) w.go("a", { act: "tick" }, at(0, s));
     assert.strictEqual(Object.keys(w.state.votes).length, 4);
-    assert.ok(w.state.things.filter(t => t.npc && t.d === 1).length <= C.npcPillows);
+    assert.ok(w.state.things.filter(t => t.npc && t.beat == null && t.d === 1).length <= C.npcPillows);
+    const live = w.state.things.filter(t => t.npc && t.beat != null);
+    assert.ok(live.length <= 1 && live.every(t => !w.state.bets.some(b => b.uid === t.by)), "跑的時候最多一位旅客丟，押了的不丟");
     came++; bets += w.state.bets.filter(b => b.npc).length;
     assert.ok(new Set(w.state.bets.map(b => b.uid)).size === w.state.bets.length, "一位一場押一次");
     assert.strictEqual(money(w), before, "守恆");
@@ -155,10 +157,21 @@ T("旅客說話：全部最多 6 句、開跑前 2 句、跑的時候 3 句；�
   assert.ok(replies > 0, "一次都沒接到話");
   for (const [style, group] of Object.entries(G.RACE_LINES)) for (const k of G.RACE_SAY_KINDS) { assert.ok(group[k] && group[k].length >= 2, style + " " + k); group[k].forEach(x => assert.ok([...x].length <= 14, x)); assert.ok(S.p[k] > 0, k); }
 });
+T("旅客的話照場況挑；不帶條件的句子不講場況", () => {
+  const all = [...Object.values(G.RACE_LINES), ...NPCS.map(n => (n.casino && n.casino.race) || {})];
+  for (const group of all) for (const [k, list] of Object.entries(group)) {
+    const tag = k.split("@")[1]; if (tag !== undefined) { assert.ok(G.RACE_SAY_TAG.test(tag), k); continue; }
+    for (const x of list) assert.ok(!/打蠟|地板亮|想睡\S*[那喔了。]|睜不開|跑道好長|彬彬/.test(x), k + " 要加條件：" + x);
+  }
+  const state = { cond: { L: 36, wax: true, form: [2, 0, 1, 1, 1] }, npcs: { "v-wei": {}, "v-bin": {} }, bets: [], votes: { "npc:v-wei": { p: 0 } } };
+  assert.deepStrictEqual(plain(G.casRaceSayTags(state, "v-wei")), ["wax", "long", "sleepy", "mine-sleepy", "with:v-bin"]);
+  state.cond = { L: 20, wax: false, form: [1, 1, 1, 1, 1] }; state.npcs = { "v-wei": {} };
+  assert.deepStrictEqual(plain(G.casRaceSayTags(state, "v-wei")), ["dry", "short"]);
+});
 T("場次只往前；押的時間過了不收", () => {
   const w = make(); w.go("a", { act: "look" }, at(1, 1)); w.go("a", { act: "tick" }, at(1, 41));
   const race = w.state.race, frozen = plain([w.state.cond, w.state.run, w.state.things, w.state.bets]), p = w.state.odds.two.findIndex(m => m > 0);
-  for (const when of [at(0, 25), at(1, 1), at(1, 25), at(1, 42)]) for (const d of [{ act: "bet", race, k: "two", p, amt: 1000 }, { act: "cheer", race, p: 1 }, { act: "throw", race, k: "banana", p: 1 }]) assert.strictEqual(w.go("a", d, when).ok, false, d.act + " " + when);
+  for (const when of [at(0, 25), at(1, 1), at(1, 25), at(1, 42)]) for (const d of [{ act: "bet", race, k: "two", p, amt: 1000 }, { act: "cheer", race, p: 1 }, { act: "throw", race, k: "banana", p: 1 }].filter(d => !(d.act === "throw" && when === at(1, 42)))) assert.strictEqual(w.go("a", d, when).ok, false, d.act + " " + when);
   assert.strictEqual(w.state.race, race); assert.deepStrictEqual(plain([w.state.cond, w.state.run, w.state.things, w.state.bets]), frozen);
   w.state.run = null; w.state.settled = true; assert.strictEqual(w.go("a", { act: "bet", race, k: "two", p, amt: 1000 }, at(1, 25)).ok, false, "結算過的不收");
 });
@@ -251,5 +264,164 @@ T("旅客說的話也算有變：同一步再 tick 不多不少，往下走只�
   assert.ok(lines > 60, "說太少：" + lines);
 });
 
-for (const [name, fn] of tests) { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } }
-console.log(fail ? `佩佩賽跑那一場：${fail} 項沒過` : `佩佩賽跑那一場：${pass} 項都過`); process.exit(fail ? 1 : 0);
+T("帶 nonce 的動作丟例外就再做一次，拿到同一個結果；沒帶、本來就該丟的不重做", async () => {
+  const w = world(), d = { act: "cheer", race: BASE / 80000, p: 2, nonce: "n1" };
+  let n = 0;
+  const out = await G.casRaceTwice(async () => { const r = w.go("a", d, at(0, 1)); if (!n++) throw new Error("寫完才丟"); return r; }, "n1", () => false);
+  assert.ok(out.ok && out.again && n === 2);
+  for (const [nonce, fatal] of [["", false], ["n1", true]]) { let k = 0; await assert.rejects(G.casRaceTwice(async () => { k++; throw new Error("x"); }, nonce, () => fatal)); assert.strictEqual(k, 1); }
+  const src = require("fs").readFileSync(require("path").join(__dirname, "..", "..", "functions", "casino", "race.js"), "utf8");
+  assert.ok(/publish\(out\)\.catch\(quiet\)/.test(src) && /why: "casino" \}\)\.catch\(quiet\)/.test(src), "做完以後推畫面、寄通知失敗不能讓它變成錯誤");
+});
+
+// ---------- 跑的時候丟東西（決定 0268） ----------
+// 跑到 sec 秒以前的場子：a 押一注，b、c 沒押
+function running(seed = 7, amt = 5000, o = {}) {
+  const w = make({ seed, ...o });
+  w.go("a", { act: "look" }, at(0, 1)); w.go("a", { act: "tick" }, at(0, 21));
+  const p = w.state.odds.first.findIndex(m => m >= 2);
+  assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "first", p, amt }, at(0, 22)).ok);
+  w.race = w.state.race; w.p = p; w.other = (p + 1) % 5;
+  return w;
+}
+// 照現在的狀態算這一注中的機率
+const hitP = w => G.casRaceProbsAt({ ...w.state.cond, up: w.state.up, things: w.state.things }, w.state.run, w.state.things.filter(t => t.beat === w.state.run.beats.length)).first[w.p];
+
+T("跑的時候：分段抽，沒抽到的給畫面的資料裡沒有；晚抽跟準時抽一樣", () => {
+  const A = running(), B = running();
+  for (let s = 40; s < 65; s += 1) A.go("b", { act: "tick" }, at(0, s));
+  B.go("b", { act: "tick" }, at(0, 66)); A.go("b", { act: "tick" }, at(0, 66));
+  assert.deepStrictEqual(plain(A.state.run.beats), plain(B.state.run.beats)); assert.deepStrictEqual(plain(A.state.run.order), plain(B.state.run.order));
+  const w = running(), seg = C.segBeats * C.beatMs / 1000;
+  for (let k = 0; k < 4; k++) {
+    const lock = 41 + k * seg;
+    w.go("b", { act: "tick" }, at(0, lock + 0.05));
+    const v = G.casRaceRoomView(w.state, w.ctx.house, DAY, at(0, lock + 0.05));
+    if (w.state.run.order) break;
+    assert.strictEqual(v.run.beats.length, (k + 1) * C.segBeats); assert.strictEqual(v.run.order, null); assert.strictEqual(v.run.next, Math.round(at(0, lock + seg)));
+  }
+});
+T("跑的時候丟：沒押的人能丟，落在下一段開頭；押的人那一注賠率跟著改，期望不變；重送只算一次、只扣一次", () => {
+  let checked = 0;
+  const key = G.pillowKeyOf({ 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" }, null);
+  for (let seed = 1; seed <= 40; seed++) {
+    const w = running(seed, 1000), P = { pillows: { [key]: 2 }, hall: [], weekly: { slots: [] } };
+    w.ctx.save = P;
+    w.go("b", { act: "tick" }, at(0, 43));
+    const before = hitP(w), bet = w.state.bets[0], m = bet.m;
+    const d = { act: "throw", race: w.race, k: "pillow", p: w.p, key, nonce: "t" }, r = w.go("b", d, at(0, 43.1));
+    if (!r.ok) { assert.strictEqual(r.reason, "這隻現在丟不得。"); assert.strictEqual(P.pillows[key], 2); assert.strictEqual(bet.m, m); continue; }
+    checked++;
+    assert.strictEqual(r.beat, w.state.run.beats.length);
+    assert.ok(Math.abs(hitP(w) * bet.x - before * m) < 1e-9, "沒捨過的賠率，期望不變");
+    assert.ok(hitP(w) * bet.m <= before * m + 0.001 && hitP(w) * (bet.m + 0.1) > before * m - 1e-9, "付錢用的只少掉捨掉的那一點：" + before * m + " → " + hitP(w) * bet.m);
+    assert.ok(Math.abs(bet.m * 10 - Math.round(bet.m * 10)) < 1e-9, "賠率要是一位小數 " + bet.m);
+    assert.ok(bet.m < m, "幫牠，賠率要降"); assert.strictEqual(bet.m0, m); assert.strictEqual(P.pillows[key], 1);
+    assert.deepStrictEqual(w.go("b", d, at(0, 43.2)).beat, r.beat); assert.strictEqual(P.pillows[key], 1);
+    assert.strictEqual(w.state.things.filter(t => t.beat != null).length, 1);
+    assert.strictEqual(w.ctx.house.hold.n, Math.max(0, ...G.casRaceNet(w.state.bets)));
+    assert.strictEqual(w.go("c", { act: "throw", race: w.race, k: "pillow", p: w.p, key }, at(0, 43.3)).reason, "這條跑道剛剛有人丟抱枕了。");
+  }
+  assert.ok(checked > 15, "收下的太少 " + checked);
+});
+T("跑的時候丟不進去：押了的人、跑完了、結算步、上一場、起跑線的香蕉皮", () => {
+  const w = running(), d = { act: "throw", race: w.race, k: "banana", p: w.other };
+  assert.strictEqual(w.go("b", { ...d, p: 0 }, at(0, 40.5)).reason === "牠還在起跑線，踩不到。" || w.state.up === 0, true);
+  assert.strictEqual(w.go("a", d, at(0, 43)).reason, "你押了，這場不能丟。");
+  assert.strictEqual(w.go("b", { ...d, race: w.race - 1 }, at(0, 43)).reason, "這一場已經過了。");
+  w.go("b", { act: "tick" }, at(0, 64.9));
+  assert.ok(w.state.run.order); assert.strictEqual(w.go("b", d, at(0, 64.95)).reason, "來不及丟了。");
+  assert.strictEqual(w.go("b", d, at(0, 66)).code, "late");
+  assert.strictEqual(w.state.things.length, 0);
+});
+T("丟東西的台詞：旅客沒寫那一格就用舊的那一格；寫了就用他的", () => {
+  for (const kind of G.RACE_SAY_LIVE) {
+    assert.ok(C.say.p[kind] > 0 && G.RACE_SAY_KINDS.includes(G.RACE_SAY_BACK[kind]), kind);
+    for (const own of [false, true]) {
+      const n = plain(NPCS[0]); if (own) n.casino.race[kind] = ["丟到了喔", "看我的"]; else delete n.casino.race[kind];
+      const w = make({ npcs: [n] }); w.state.race = 1; w.state.cond = G.casRaceCond(lcg(1)); w.state.npcs[n.id] = { name: n.name };
+      let text = null;
+      for (let k = 1; k < 60 && !text; k++) { w.state.race = k; if (G.casRaceSay(w.state, w.ctx, n.id, kind, 0)) text = w.state.say[0].text; }
+      assert.strictEqual(["丟到了喔", "看我的"].includes(text), own, kind + " " + text);
+    }
+  }
+});
+T("跑到一半的機率跟真的抽出來一樣（含已經到的、還沒落下的東西）", () => {
+  const r = lcg(31);
+  for (let k = 0; k < 6; k++) {
+    const c = { ...G.casRaceCond(r), up: null, things: [] }, run = G.casRaceRunNew(c), N = 8000, got = [0, 0, 0, 0, 0];
+    for (let n = 0; n <= k % 4 && !run.order; n++) G.casRaceRunSeg(c, run, [], r);
+    if (run.order) continue;
+    const live = [{ p: k % 5, d: k % 2 ? 1 : -1, beat: run.beats.length }].filter(t => t.d > 0 || run.pos[t.p] > 0), P = G.casRaceProbsAt(c, run, live);
+    for (let n = 0; n < N; n++) { const x = plain(run); let first = true; while (!x.order) { G.casRaceRunSeg(c, x, first ? live : [], r); first = false; } got[x.order[0]]++; }
+    got.forEach((n, p) => assert.ok(Math.abs(n / N - P.first[p]) < 0.02, `場 ${k} 跑道 ${p}：算 ${P.first[p]}、跑 ${n / N}`));
+  }
+});
+T("改賠率：出範圍就不收；旅客的注照改、不擋", () => {
+  const P = (x, y) => ({ first: [x, y, 0, 0, 0], two: [x, y, 0, 0, 0] }), cap = { one: 100000, hall: 300000 }, bet = (o = {}) => ({ uid: "a", k: "first", p: 0, amt: 1000, m: 2, ...o });
+  const ms = (...a) => plain(G.casRaceReprice(...a)).map(n => n.m);
+  assert.deepStrictEqual(ms([bet()], P(0.4, 0.2), P(0.5, 0.2), cap), [1.6]);
+  assert.deepStrictEqual(ms([bet()], P(0.4, 0.2), P(0.43, 0.2), cap), [1.8], "1.86 往下捨成 1.8，不能進位");
+  assert.deepStrictEqual(ms([bet({ npc: true })], P(0.4, 0.2), P(0.43, 0.2), cap), [1.8], "旅客的也一樣");
+  assert.strictEqual(G.casRaceReprice([bet()], P(0.2, 0.2), P(0.5, 0.2), cap), null, "低於 1 不收");
+  assert.strictEqual(G.casRaceReprice([bet({ m: 15 })], P(0.4, 0.2), P(0.2, 0.2), cap), null, "高過最高倍數不收");
+  assert.strictEqual(G.casRaceReprice([bet({ amt: 60000 })], P(0.4, 0.2), P(0.2, 0.2), cap), null, "超過一人上限不收");
+  assert.strictEqual(G.casRaceReprice([bet()], P(0, 1), P(0.1, 0.9), cap), null, "已經沒機會的注不能被救回來");
+  assert.deepStrictEqual(ms([bet({ npc: true })], P(0.2, 0.2), P(0.5, 0.2), cap), [1]);
+  assert.deepStrictEqual(ms([bet({ m: 3 })], P(0.4, 0.2), P(0.4, 0.3), cap), [3], "跟這一注無關的不動");
+  assert.deepStrictEqual(ms([bet()], P(0.4, 0.2), P(0.4000001, 0.2), cap), [2], "幾乎沒影響的一丟不掉 0.1");
+});
+T("連丟很多次：期望不超過原本，也不比原本少超過一次往下捨的量", () => {
+  const r = lcg(77), cap = { one: 1e12, hall: 1e12 };
+  for (let k = 0; k < 300; k++) {
+    let p = 0.1 + r() / 2; const m = Math.floor(0.96 / p * 10) / 10, start = p * m, bets = [{ uid: "a", k: "first", p: 0, amt: 1000, m }];
+    for (let n = 0; n < 20; n++) {
+      const q = Math.min(0.9, Math.max(0.05, p * (0.8 + r() * 0.4))), next = G.casRaceReprice(bets, { first: [p], two: [p] }, { first: [q], two: [q] }, cap);
+      if (!next) continue;
+      Object.assign(bets[0], next[0]); p = q;
+      assert.ok(p * bets[0].m <= start + 0.001 * p, "超過原本 " + p * bets[0].m + " > " + start);
+      assert.ok(p * (bets[0].m + 0.1) > start - 1e-9, "少太多 " + p * bets[0].m + " < " + start);
+    }
+  }
+});
+T("跑的時候的話：很接近的那句講得出來；丟東西的那句有位子", () => {
+  let close = 0, said = 0, got = 0, spoke = 0;
+  for (let n = 0; n < 200; n++) {
+    const w = make({ npcs: NPCS, seed: n + 1 });
+    for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(n, 0));
+    for (const s of [1, 21, 25, 41]) w.go("a", { act: "tick" }, at(n, s));
+    const thrown = w.state.run && !w.state.run.order && w.go("b", { act: "throw", race: w.state.race, k: "banana", p: w.state.votes["npc:v-jie"].p }, at(n, 43)).ok;
+    for (let s = 44.5; s < 66; s += 3.4) w.go("a", { act: "tick" }, at(n, s));
+    w.go("a", { act: "tick" }, at(n, 66));
+    const run = w.state.say.filter(y => y.part === "run");
+    assert.ok(run.length <= C.say.run);
+    if (w.state.run.close) { close++; if (run.some(y => y.kind === "close")) said++; }
+    if (thrown) { got++; if (run.some(y => G.RACE_SAY_LIVE.includes(y.kind))) spoke++; }
+  }
+  assert.ok(close > 20 && said / close > 0.6, "很接近 " + said + "／" + close);
+  assert.ok(got > 50 && spoke / got > 0.5, "丟東西 " + spoke + "／" + got);
+});
+T("跑的時候亂丟很多場：錢守恆，每一次收下的每一注期望都沒變多", () => {
+  const rnd = lcg(5), pick = n => Math.floor(rnd() * n);
+  let ok = 0, no = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const w = running(seed, 100 + pick(20000), { npcs: NPCS }), before = money(w);
+    for (let s = 40.2; s < 66; s += 1.1) {
+      w.go("c", { act: "tick" }, at(0, s));
+      if (w.state.settled || w.state.run.order) continue;
+      const P0 = hitP(w), mine = w.state.bets.find(b => b.uid === "a"), was = mine.x === undefined ? mine.m : mine.x;
+      const r = w.go(["b", "c"][pick(2)], { act: "throw", race: w.race, k: "banana", p: pick(5) }, at(0, s + 0.01));
+      if (r.ok) { ok++; const a = w.state.bets.find(b => b.uid === "a"), x = a.x === undefined ? a.m : a.x; assert.ok(Math.abs(hitP(w) * x - P0 * was) < 1e-9 && hitP(w) * a.m <= P0 * was + 0.001); } else no++;
+    }
+    w.go("c", { act: "tick" }, at(0, 66));
+    assert.strictEqual(money(w), before, "守恆 " + seed);
+    assert.ok(w.state.bets.every(b => Math.abs(b.m * 10 - Math.round(b.m * 10)) < 1e-9));
+  }
+  assert.ok(ok > 40 && no > 0, ok + "／" + no);
+});
+
+const run = async () => {
+for (const [name, fn] of tests) { try { await fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } }
+console.log(fail ? `佩佩賽跑那一場：${fail} 項沒過` : `佩佩賽跑那一場：${pass} 項都過`);
+};
+run().then(() => process.exit(fail ? 1 : 0));

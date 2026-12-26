@@ -10,7 +10,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casRaceBehind, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomStep, casRaceRoomView, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
+import { casRaceBehind, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomStep, casRaceRoomView, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
 import { casRaceAt } from "../shared/casino/race.js";
 import { casCfMark, casCfStart } from "../shared/casino/cashflow.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
@@ -93,9 +93,12 @@ export const casinoRace = onCall(async req => {
   const d = req.data || {};
   if (!NUM.casino.race.on) throw bad("佩佩賽跑還沒開。");
   if (!ACTS.includes(d.act)) throw new HttpsError("invalid-argument", "不認得的動作");
-  const out = await raceTxn(me, d);
-  if (!out.behind) await publish(out);
-  if (out.rev) await inbox(me.uid, { t: "save_changed", rev: out.rev, why: "casino" });
+  const nonce = typeof d.nonce === "string" && d.nonce;
+  const out = await casRaceTwice(() => raceTxn(me, d), nonce, e => e instanceof HttpsError);
+  // 事情已經做完了：推畫面、寄通知失敗只記下來，照樣回結果（下一個人 tick 會補推）
+  const quiet = e => console.error("佩佩賽跑推畫面或通知出錯", e);
+  if (!out.behind) await publish(out).catch(quiet);
+  if (out.rev) await inbox(me.uid, { t: "save_changed", rev: out.rev, why: "casino" }).catch(quiet);
   const { again, ...r } = out.r;
   return Object.assign({ chips: out.chips }, r);
 });

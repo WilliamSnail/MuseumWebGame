@@ -41,14 +41,15 @@ T("丟東西：一人每樣一個、一條跑道每樣一個、旅客抱枕全�
   const r = lcg(7);
   for (let k = 0; k < 500; k++) { const c = cond(r); for (const t of c.things) assert.ok(t.at >= C.itemMin && t.at <= c.L - C.itemTail, "落點 " + t.at + "／" + c.L); for (let p = 0; p < 5; p++) { const l = c.things.filter(t => t.p === p); if (l.length === 2) assert.ok(Math.abs(l[0].at - l[1].at) >= C.gap); } }
 });
-T("跑的結果：用另一種寫法重走一遍，名次、很近、一樣遠都對得上；17 秒內跑完", () => {
+T("跑的結果：用另一種寫法重走一遍，名次、很近、一樣遠都對得上；一場最長也在結算步裡跑完", () => {
   const r = lcg(11);
   for (let k = 0; k < 600; k++) {
     const c = cond(r), R = G.casRaceRun(c, r), w = walk(c, R.beats), key = p => w.fin[p].beat * 6 - w.fin[p].over;
     assert.ok(w.fin.every(Boolean));
     for (let i = 1; i < 5; i++) assert.ok(key(R.order[i - 1]) <= key(R.order[i]), "名次不對");
     const [a, b] = R.order; assert.strictEqual(R.close, w.fin[a].beat === w.fin[b].beat); assert.strictEqual(R.tie, key(a) === key(b));
-    assert.ok(R.beatMs <= C.beatMs && R.beatMs * w.fin[R.order[2]].beat <= C.runMaxSec * 1000);
+    assert.strictEqual(R.beatMs, C.beatMs);
+    assert.ok(3000 + R.beatMs * R.beats.length < (C.stepSec.run + C.stepSec.pay) * 1000, "跑太久 " + R.beats.length);
   }
 });
 T("算的機率跟真的跑出來一樣（五種場，各跑一萬二千次，差不到 2%）", () => {
@@ -124,6 +125,18 @@ T("立體跑道的時間軸（race_time.js）照規則跑出來的結果畫：�
   }
 });
 
+T("結算寫「你丟的有沒有踩到」（casRaceUsed）：跟另一種寫法走出來的一樣", () => {
+  const r = lcg(61);
+  for (let k = 0; k < 300; k++) {
+    const c = cond(r), R = G.casRaceRun(c, r);
+    for (let p = 0; p < 5; p++) {
+      const lane = G.casRaceLane(c.things, p), used = G.casRaceUsed(R.beats, p, lane, c.up === p ? 1 : 0);
+      let x = c.up === p ? 1 : 0; const left = lane.slice();
+      for (const row of R.beats) { const from = x; x += row[p]; for (const t of left.slice()) if (from < t.at && x >= t.at) { x += t.d; left.splice(left.indexOf(t), 1); } }
+      lane.forEach((t, i) => assert.strictEqual(!!((used >> i) & 1), !left.includes(t), `跑道 ${p} 第 ${i} 樣`));
+    }
+  }
+});
 (async () => {
   for (const [name, fn] of tests) { try { await fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } finally { Object.assign(C, JSON.parse(keep)); } }
   console.log(fail ? `佩佩賽跑：${fail} 項沒過` : `佩佩賽跑：${pass} 項都過`); process.exit(fail ? 1 : 0);

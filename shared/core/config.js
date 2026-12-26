@@ -177,7 +177,7 @@ export const NUM = {
     //   offMs 斷線這麼久，別人就不用等他：他的佩佩先自己動；goneMs 還沒回來才移出隊伍（決定 0036：60 秒）
     //   paceWho／paceStep／paceFoes／paceHold：演旅客回合時停多久（毫秒，只影響畫面）：換下壹位旅客、他的下壹件事、換牠們、聽你的不動（翊文 12-26 旅客動太快）
     party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, paceWho: 450, paceStep: 150, paceFoes: 300, paceHold: 1100, askPush: 9, askHelp: 40, chatMax: 3, chatReplyP: 50, chatPalP: 90 },
-    machine: { from: 2, us: 1, hang: 2, hangUp: 4, hangMax: 14, shelf: 3, row: 5, reach: 3, pin: 2 }, // 大機關（shared/cellar/machine.js）：from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 hangUp，最多 hangMax（算法 board.js 的 bdMachHit）
+    machine: { from: 2, us: 1, hang: 2, hangUp: 4, hangMax: 14, shelf: 3, row: 5, reach: 3, pin: 2, cart: 2, dizzy: 1 }, // 大機關（shared/cellar/machine.js）：cart 推車撞到少幾點；from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 hangUp，最多 hangMax（算法 board.js 的 bdMachHit）
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     stray: 40, // 走進來時理智低於這個，scene.js 的 scStray 才有東西
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
@@ -779,7 +779,7 @@ export const NUM = {
     //   edge：莊家優勢（賠率＝floor((1−優勢)÷中獎機率×10)÷10）；maxWin：任何結果下單轉最多贏多少（所以賠率高的押法能押的少）；maxBets：壹轉最多幾筆押法。
     // 佩佩賽跑（決定 0265，shared/casino/race.js、race_odds.js）：五隻同時跑、全館同一場，照時鐘排。on: false ＝ 還沒開。
     // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
-    race: { on: true, stepSec: { cheer: 20, bet: 20, run: 25, pay: 15 }, beatMs: 850, runMaxSec: 17, edge: 0.04, top: 20, low: 1.1,
+    race: { on: true, stepSec: { cheer: 20, bet: 20, run: 25, pay: 15 }, beatMs: 850, segBeats: 4, lockSec: 2, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1,
       len: [20, 28, 36], formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
       k: { speed: 0.07, stamina: 0.08, tireAt: 14, dash: 0.11, dashAt: 10, feet: 0.075, style: 0.10, form: 0.10 },
       pepe: [{ speed: 5, stamina: 2, dash: 2, feet: 2, style: 1 }, { speed: 3, stamina: 2, dash: 2, feet: 5, style: 0 }, { speed: 3, stamina: 5, dash: 2, feet: 3, style: 0 }, { speed: 3, stamina: 2, dash: 5, feet: 3, style: -1 }, { speed: 3, stamina: 3, dash: 3, feet: 3, style: 0, mood: 2 }],
@@ -787,11 +787,11 @@ export const NUM = {
       // 限額：一場館友合計最多淨贏 min(hallWin, 莊家÷15)，一個人 share 成，一個人最多押 maxBet；賽跑今天淨賠到 dayStop 以後，stopped null ＝ 停收，{ one, hall } ＝ 改收小注
       hallWin: 10000000, share: 0.3, maxBet: 5000000, dayStop: 30000000, stopped: { one: 50000, hall: 200000 },
       // 旅客說話（shared/casino/race_say.js）：一場開跑前最多 pre 句、跑的時候最多 run 句、全部最多 cap 句；p 每種時候想說的機率（%）；otherMin 館友淨贏到這個數旁邊的人才說
-      say: { cap: 6, pre: 2, run: 3, otherMin: 1000000, p: { sit: 80, look: 40, cheer: 50, throw: 90, bet: 40, start: 60, lead: 60, back: 55, trip: 50, slip: 85, soft: 70, close: 90, win: 90, lose: 75, other: 60, leave: 70 } } },
+      say: { cap: 6, pre: 2, run: 3, otherMin: 1000000, p: { sit: 80, look: 40, cheer: 50, throw: 90, bet: 40, tosspillow: 90, tossbanana: 90, gotpillow: 70, gotbanana: 85, start: 60, lead: 60, back: 55, trip: 50, slip: 85, soft: 70, close: 90, win: 90, lose: 75, other: 60, leave: 70 } } },
     // 德州撲克（決定 0150，翊文 11-21）：館友對館友，先做 2 人桌。levels：[小盲, 大盲] 三級；buyMinBB／buyMaxBB：買入最少、最多幾個大盲，buyMax：買入上限（翊文：5,000 萬）；
     //   rakePct／rakeCapBB：抽水 5%、封頂 3 個大盲、每手都抽（底池 ≤ 2 個大盲不抽），進莊家（來源記 bj）；turnMs：每人 30 秒；maxTimeouts：連續超時幾次自動離座；
     //   resultMs：看結果幾毫秒（大家都蓋牌、沒有比牌）；showMs：攤牌看結果幾毫秒，掀牌約 2 秒，公布輸贏以後留 8 秒（翊文 12-25：「留 8秒 就好」），有邊池也壹樣；showCardMs：全下以後每多翻壹次公共牌再加幾毫秒（翊文 12-25：「等久一點，並且讓牌在場上比較」）；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）
-    holdem: { on: true, levels: [[500, 1000], [5000, 10000], [50000, 100000], [500000, 1000000]], npcStay: [15, 35], npcBuyBB: { careful: 40, basic: 60, bold: 100, wild: 100 }, npcBuyMatch: [0.8, 1.1] /* 旅客帶 館友籌碼平均的幾倍；npcBuyBB 是最少（決定 0261） */, buyMinBB: 40, buyMaxBB: 200, buyMax: 50000000, rakePct: 5, rakeCapBB: 3, turnMs: 30000, warnMs: 10000, maxTimeouts: 2, resultMs: 9000, showMs: 10500, showCardMs: 1000, resultExtraMs: 2000, logMax: 8, pairDay: 20000000, seats: 6,
+    holdem: { on: true, levels: [[500, 1000], [5000, 10000], [50000, 100000], [500000, 1000000]], npcStay: [15, 35], npcBuyBB: { careful: 40, basic: 60, bold: 100, wild: 100 }, npcBuyMatch: [0.8, 1.1] /* 旅客帶 館友籌碼平均的幾倍；npcBuyBB 是最少（決定 0261） */, buyMinBB: 40, buyMaxBB: 200, buyMax: 50000000, rakePct: 5, rakeCapBB: 3, turnMs: 30000, warnMs: 10000, maxTimeouts: 2, resultMs: 9000, showMs: 10500, showCardMs: 1000, resultExtraMs: 2000, logMax: 8, pairDay: 20000000, seats: 6, joinMs: 60000, joinCoolMs: 120000, joinCancelMs: 10000, joinSeenMs: 25000 /* 要求加入等多久、被婉拒／取消後隔多久、問的人多久沒再說一聲就作廢（決定 0267） */,
       // 旅客打牌時說話（12-25，shared/casino/holdem_say.js）：p 每種時候說的機率（%；react、board、idle 是全桌擲壹次、壹個人說；about 是旅客寫了「某某做了某事時我說」的；cheer 是館友壹手贏 cheerBB 個大盲以上，壹位旅客喝采）；
       //   lose [輸壹點點, 輸很多, 輸幾個大盲算很多]；perNpc 壹位旅客壹手最多幾句、perHand 全桌壹手最多幾句
       say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },

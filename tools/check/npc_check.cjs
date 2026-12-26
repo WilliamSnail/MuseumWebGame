@@ -197,7 +197,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       else if (c.table !== undefined) { if (c.table !== false || Object.keys(c).length > 1) E(cw, "不上牌桌的旅客（小孩）只寫 { table: false }，不用打法和台詞"); }
       else {
         Object.keys(c).forEach(k => { if (!["play", "style", "holdem", "lines", "about", "reply", "ownLine", "quirk", "race"].includes(k)) E(cw, `不認得「${k}」（只能 play、quirk、style、holdem、lines、about、reply、ownLine、race）`); });
-        if (c.race !== undefined) { if (!isObj(c.race)) E(cw + ".race", "要是 { sit、look…: [句子] }"); else for (const [k, v] of Object.entries(c.race)) { if (!G.RACE_SAY_KINDS.includes(k) || !Array.isArray(v) || v.length < 2) E(cw + ".race." + k, `只能 ${G.RACE_SAY_KINDS.join("、")}，每格至少 2 句`); else v.forEach((x, i) => text(`${cw}.race.${k}[${i}]`, x, G.HD_SAY_LEN)); } }
+        if (c.race !== undefined) { if (!isObj(c.race)) E(cw + ".race", "要是 { sit、look…: [句子] }"); else for (const [k, v] of Object.entries(c.race)) { const [kind, tag, more] = k.split("@"); if (!G.RACE_SAY_KINDS.concat(G.RACE_SAY_LIVE).includes(kind) || more !== undefined || (tag !== undefined && !G.RACE_SAY_TAG.test(tag)) || !Array.isArray(v) || v.length < (tag === undefined ? 2 : 1)) E(cw + ".race." + k, `只能 ${G.RACE_SAY_KINDS.concat(G.RACE_SAY_LIVE).join("、")}（可加 @條件，見 race_say.js），不帶條件的每格至少 2 句`); else v.forEach((x, i) => text(`${cw}.race.${k}[${i}]`, x, G.HD_SAY_LEN)); } }
         if (c.quirk !== undefined) { if (!isObj(c.quirk)) E(cw + ".quirk", "要是 { hit17、stand、river、tilt、back、follow: [句子] }"); else for (const [k, v] of Object.entries(c.quirk)) { if (!["hit17", "stand", "river", "tilt", "back", "follow"].includes(k) || !Array.isArray(v) || !v.length) E(cw + ".quirk." + k, "只能 hit17、stand、river、tilt、back、follow，每格至少壹句"); else v.forEach((x, i) => text(`${cw}.quirk.${k}[${i}]`, x, G.HD_SAY_LEN)); } }
         if (c.play !== undefined && !G.NUM.casino.npcCas.play[c.play]) E(cw, "play 要是 NUM.casino.npcCas.play 有的名字（自己的打法，決定 0259）");
         if (!["careful", "basic", "bold", "wild"].includes(c.style)) E(cw + ".style", "要是 careful、basic、bold、wild 其中壹個");
@@ -208,7 +208,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
           CATS.concat(MORE.filter(k => c.lines[k] !== undefined)).forEach(k => {
             const a = c.lines[k];
             // 三位常客最常說的贏、輸、喝采寫到六句（翊文 12-25：「對話沒有很多」）
-            const most = ["v-jie", "v-wei", "v-bin"].includes(n.id) && ["win", "lose", "cheer"].includes(k) ? 6 : n.id === "v-jie" ? 6 : 4; // 傑哥的口頭禪多（翊文 12-25）
+            const most = ["v-jie", "v-wei", "v-bin"].includes(n.id) && ["win", "lose", "cheer"].includes(k) ? 6 : n.id === "v-jie" ? 6 : 4; // 杰哥的口頭禪多（翊文 12-25）
             if (!Array.isArray(a) || a.length < (G.NPC_LIVE_KINDS.includes(k) ? 1 : 2) || a.length > most) { E(`${cw}.lines.${k}`, `要是 2～${most} 句的陣列`); return; }
             a.forEach((s, i) => { if (typeof s !== "string" || !s.trim() || [...s].length > 30) E(`${cw}.lines.${k}[${i}]`, "每句要是 1～30 字的文字"); else if (MORE.includes(k)) { said(`${cw}.lines.${k}[${i}]`, s); if (k === "call" && /跟|過牌/.test(s)) E(`${cw}.lines.call[${i}]`, "跟牌、過牌都會說這句，不能寫「跟」「過牌」"); if (/^ask/.test(k) && [...s].length > 10) E(`${cw}.lines.${k}[${i}]`, "最多 10 個字：手機的小卡壹行只放得下這麼多，多壹行會蓋到公共牌"); } });
           });
@@ -255,7 +255,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
 
     // 一起下地下收藏庫（決定 0149）：有 cellar 欄位的才邀得動。劇情角色絕對不能有；role 是專長；from 是這位開放的日期；lines 是自己的台詞（沒寫用預設）
     if (n.cellar !== undefined) {
-      const lw = w + ".cellar", c = n.cellar, CHAT = ["hit", "miss", "hurt", "mate", "got", "push", "box", "art", "mach", "held", "clear"], CATS = ["accept", "refuse", "enter", "win", "lose", "scared", "leave", "thanks", "rest"].concat(CHAT);
+      const lw = w + ".cellar", c = n.cellar, CHAT = ["hit", "miss", "hurt", "mate", "got", "push", "box", "art", "mach", "held", "hat", "clear"], CATS = ["accept", "refuse", "enter", "win", "lose", "scared", "leave", "thanks", "rest"].concat(CHAT);
       if (trace || String(n.id).startsWith("t-")) E(lw, "劇情角色不陪人下地下，不要寫 cellar");
       else if (!isObj(c)) E(lw, "要寫成 { role, from, lines }");
       else {

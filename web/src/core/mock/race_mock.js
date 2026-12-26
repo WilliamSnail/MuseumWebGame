@@ -3,7 +3,7 @@
 //  網址 ?mock&race=cheer｜bet｜run｜pay#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
-const NPCS = [["npc:v-jie", "傑哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
+const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
 const BEATS = [[4,3,2,2,3],[4,2,2,1,3],[3,3,3,3,3],[3,3,3,2,2],[2,2,3,2,3],[2,3,3,4,2],[2,3,3,4,3],[1,3,3,4,2],[2,3,3,3,2],[1,3,2,3,2],[1,2,2,3,2]]; // 照結算的名次湊的：黃、黑、綠過終點
 let me = null; // 這個分頁的假場子
@@ -19,19 +19,33 @@ function build(step, uid) {
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {
-    r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: true, next: { L: 36, wax: false, pepe: [{ form: 2, last: [1, 4, 2, 5] }, { form: 1, last: [1, 2, 1, 3] }, { form: 0, last: [3, 4, 3, 5] }, { form: 1, last: [2, 3, 5, 1] }, { form: 1, last: [] }] },
+    r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: !/[?&]dry\b/.test(location.search), // &dry：照乾地板用
+    next: { L: 36, wax: false, pepe: [{ form: 2, last: [1, 4, 2, 5] }, { form: 1, last: [1, 2, 1, 3] }, { form: 0, last: [3, 4, 3, 5] }, { form: 1, last: [2, 3, 5, 1] }, { form: 1, last: [] }] },
     pepe: [{ form: 1, last: [1, 4, 2, 5, 1] }, { form: 0, last: [2, 1, 3, 1, 4] }, { form: 1, last: [4, 3, 5, 2, 3] }, { form: 2, last: [3, 5, 1, 4, 2] }, { form: 1, last: [5, 2, 4, 3, 5] }],
     was: { first: [6.0, 3.4, 5.1, 4.6, 4.9], two: [2.6, 1.5, 2.2, 2.0, 2.1] },
     odds: after ? { first: [6.3, 2.7, 5.4, 6.8, 4.9], two: [2.8, 1.3, 2.3, 2.9, 2.1] } : null,
     cheered: [0, 1, 2, 3, 4].map(p => who.reduce((n, w) => n + (w.cheer === p && (after || w.uid !== uid) ? (w.npc ? 1 : 2) : 0), 0)), up: after ? 1 : null, // 館友壹人兩票、旅客壹票
     tie: false, small: false,
     full: { first: [false, false, false, false, false], two: [false, after, false, false, false] },
-    things: after ? [{ p: 3, at: 12, d: -1, by: uid }, { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
+    things: after ? [{ p: 3, at: 12, d: -1, by: uid }, /[?&]hug\b/.test(location.search) ? { p: 1, at: 8, d: 1, by: "u-mi", key: "cloud" } : { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
+    // &hug：第一名（黃）的跑道上有阿咪的抱枕，看結算那句
     who: who.map(w => Object.assign(w, step === "cheer" && w.uid === uid ? { cheer: null } : null)),
     run: running ? { start: Date.now() - (step === "run" ? 1200 : 26000), beatMs: 850, beats: BEATS, order: [1, 3, 2, 4, 0], close: false, tie: false } : null,
-    say: SAY.map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
+    // &long：照版面用。最左和最右的兩個人說最長的台詞
+    // &talk=uid,uid：指定誰說（me 是自己），量尖角用
+    say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
+  if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
+  if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
   return { mode: step, view, mine };
+}
+// &live：跑的時候丟東西的樣子（決定 0268）。跑的那一步只給抽好的 8 拍、還沒有名次；結算給全部
+function liveRun(v, mine, step, uid) {
+  const done = step === "pay", seg = 4;
+  v.things.push({ p: 1, at: null, d: 1, by: "u-mi", key: "cloud", beat: 4 }, { p: 3, at: null, d: -1, by: "npc:v-weima", beat: 4 });
+  v.who.forEach(w => w.bets.forEach(b => { if (b.p === 1) { b.m0 = b.m; b.m = Math.floor(b.m * 8) / 10; } }));
+  Object.assign(v.run, done ? { seg, next: null } : { seg, beats: BEATS.slice(0, 8), next: v.run.start + 8 * v.run.beatMs - 2000, order: null, close: null, tie: null });
+  mine.live = { pillow: false, banana: false };
 }
 
 // mode：網址的 race=…；d：畫面送的動作。假的伺服器把公開的和自己的兩份一起回（真的走 Realtime Database）
@@ -43,6 +57,12 @@ export function raceAnswer(mode, d, uid) {
   if (!me || me.mode !== step) me = build(step, uid);
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
   if (d.act === "cheer") { if (mine.cheer != null) v.cheered[mine.cheer] -= 2; if (d.p != null) v.cheered[d.p] += 2; mine.cheer = self.cheer = d.p; }
+  if (d.act === "throw" && v.run && /[?&]live\b/.test(location.search)) { // 跑的時候：押了的丟不進去
+    if (mine.bets.length) return { ok: false, reason: "你押了，這場不能丟。" };
+    if (/[?&]deny\b/.test(location.search)) return { ok: false, code: "no", reason: "這隻現在丟不得。" }; // &deny：丟不進去
+    mine.live[d.k] = true; v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key, beat: v.run.beats.length + 2 });
+    return { ok: true, beat: v.run.beats.length, chips: mine.chips, view: JSON.parse(JSON.stringify(v)), mine: JSON.parse(JSON.stringify(mine)) };
+  }
   if (d.act === "throw") {
     mine.threw[d.k] = true; if (d.k === "pillow") { const p = mine.pillows.find(x => x.key === d.key); if (p) p.n--; }
     v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key });

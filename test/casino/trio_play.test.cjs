@@ -23,7 +23,7 @@ T("沒寫打法：德州、21 點都跟以前壹模壹樣", G => {
   assert.strictEqual(G.npcCasPlayKey({ casino: { style: "bold" } }), "");
 });
 
-T("傑哥：到河牌牌不好也愛付錢看牌；21 點 17 還要牌、該要的時候停", G => {
+T("杰哥：到河牌牌不好也愛付錢看牌；21 點 17 還要牌、該要的時候停", G => {
   const P = PLAY(G).jie, a = info();
   assert.strictEqual(G.hdNpcPlan("bold", a, dice(0.99)).a, "fold", "照普通打法這手是蓋牌");
   assert.strictEqual(G.hdNpcPlay(P, "bold", a, dice(0)).a, "call");
@@ -31,7 +31,7 @@ T("傑哥：到河牌牌不好也愛付錢看牌；21 點 17 還要牌、該要�
   assert.strictEqual(G.npcCasHit("bold", [card(10), card(3, 1)], 10, P, null, dice(0)), false, "13 對 10 反而停");
 });
 
-T("阿偉：被加回來多半蓋牌；賭氣時下很大（有上限）；傑哥全下多半蓋牌；彬彬還在更愛加注", G => {
+T("阿偉：被加回來多半蓋牌；賭氣時下很大（有上限）；杰哥全下多半蓋牌；彬彬還在更愛加注", G => {
   const P = PLAY(G).wei, H = P.holdem, a = info();
   assert.strictEqual(G.hdNpcPlay(P, "basic", Object.assign({}, a, { raised: true }), dice(0)).a, "fold");
   const big = G.hdNpcPlay(P, "basic", Object.assign({}, a, { tilt: true }), dice(0.99));
@@ -42,7 +42,7 @@ T("阿偉：被加回來多半蓋牌；賭氣時下很大（有上限）；傑�
   assert.ok(count(withBin) > count(quiet) * 1.1, `彬彬在：${count(withBin)}，不在：${count(quiet)}`);
 });
 
-T("彬彬：不太敢加注；傑哥全下偶爾跟；21 點 12、13 就停、有時跟著傑哥要；注壹直很小", G => {
+T("彬彬：不太敢加注；杰哥全下偶爾跟；21 點 12、13 就停、有時跟著杰哥要；注壹直很小", G => {
   const P = PLAY(G).bin, a = info({ toCall: 0, curBet: 0, hole: [card(1), card(1, 1)] });
   let raises = 0;
   for (let k = 0; k < 1000; k++) if (G.hdNpcPlay(P, "careful", a, G.mulberry32(k + 1)).a === "raise") raises++;
@@ -76,7 +76,7 @@ T("21 點賭氣只有壹下：輸了下壹局加倍，再輸也退回平常；�
   assert.strictEqual(run(false, true), false);
 });
 
-T("個性使出來會開口：21 點傑哥 17 還要；德州阿偉賭氣、縮回去有標記", G => {
+T("個性使出來會開口：21 點杰哥 17 還要；德州阿偉賭氣、縮回去有標記", G => {
   const DIR = path.join(__dirname, "..", "..", "content", "npc"), who = id => JSON.parse(fs.readFileSync(path.join(DIR, id + ".json"), "utf8"));
   for (const [id, keys] of [["v-jie", ["hit17", "stand", "river"]], ["v-wei", ["tilt", "back"]], ["v-bin", ["follow"]]]) for (const k of keys) assert.ok(who(id).casino.quirk[k].length, id + " " + k);
   const P = PLAY(G).wei;

@@ -57,7 +57,7 @@
 | 一張好幾格的綠底素材切成一條（怪物姿勢、特效、圖示） | `~/anaconda3/python.exe tools/assets/cut_frames.py 原圖 輸出.webp --rows 6 [--cell 200]`（`--rows 4,3` 每排幾格；用法在檔案開頭） |
 | **預告片**（翊文 11-22）：照遊戲畫面 → 逐格畫 → 兩種配樂（原創合成、web/public/sfx 素材）合成 mp4，放 `docs/素材/預告片/` | 先開 dev server（port 5391），`node tools/assets/trailer/shots.cjs`；關掉 dev server 再 `node tools/assets/trailer/render.cjs`（`--stills 2,13,54` 只畫幾格看、`--skip-frames` 只重做配樂、`--serve` 自己用瀏覽器看）。分鏡和秒數在 `docs/素材/預告片/分鏡.md` |
 | 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs --src 清單.md --out 網頁.html`（清單可以寫自己的參考圖；沒播的劇情放 `.claude/`）。不寫就是 `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
-| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。GitHub 上併完、沒有人在用的 `claude/` 分支也一起收（12-25）。現在有哪些可以收、哪些放很久沒併（這台電腦的、GitHub 上的）：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove` |
+| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。GitHub 上併完、沒有人在用的 `claude/` 分支也一起收（12-25）。現在有哪些可以收、哪些放很久沒併（這台電腦的、GitHub 上的）：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove`；用完的自動收（`.claude/` 裡的暫存檔先搬到 `to_delete/`） |
 | 整理 session 交接信箱 `.claude/交接/`（不進 git；12-11 翊文：「很亂」） | `npm run handoff:tidy` 列清單，`-- --do` 搬到 `to_delete/交接/`（7 天沒動的；交接資料夾放了 `自動搬.txt` 以後，`npm run wt` 順便搬），`-- --now 名字` 做完馬上搬，`-- --find 名字` 找檔。素材原檔、玩家回報、劇情、repo 或記憶提到的不搬 |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
@@ -125,7 +125,7 @@
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記、改了程式寫「文件改了／不用改」（沒寫會列出提到它的句子）、路線圖同一件事的那行有沒有收（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
 | 換版本號（version.json） | `npm run version:bump` |
 | 在本機重產日誌索引（不進 git，不要手改） | `npm run log:index` |
-| 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做 | `node tools/check/retired.cjs`（npm test 會跑） |
+| 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做。旅客改名時把舊名字加進 `NAMES`（`content/` 和程式裡都擋） | `node tools/check/retired.cjs`（npm test 會跑） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npm run dev -- --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |
 | 地下（單人）自動試玩、亂按切走實測（先開 dev server）。`--scene home` 從木箱頁把列出來的每個地方都走一遍，小房間和試煉也走到「回到地面」 | `node tools/check/crate_bot.cjs --port 5173`、`node tools/check/crate_abuse.cjs --port 5173` |
@@ -161,13 +161,13 @@
 | 腳本 | 做什麼 |
 |---|---|
 | `tools/content/regen.cjs` | 重產會進 git 的索引：`docs/規則/檔案表.md`（`file_index`）、`docs/決定/README.md`（`decision_index`）、`docs/規劃/` 各索引的「狀態」欄（`plan_index`）。ship 跑測試前、併 main 後自己會叫，撞到也自己重產。在 `main` 上部署時表過期（含素材索引）只提醒、不擋（`blocking`，12-24）；表裡不寫「共幾個」，合併才不會撞 |
-| `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節。排程用 `day:new` 自動帶入帳本的場景，寫的人用 `new`／`check`／`look`（格式看 `content/cellar/README.md`） |
+| `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節、`stock` 排機關房庫存（排圖、套字、試走、存起來）。排程用 `day:new` 自動帶入帳本的場景，寫的人用 `new`／`check`／`look`（格式看 `content/cellar/README.md`） |
 | `tools/content/scene/scene_draft.cjs`（`npm run scene:draft`） | 一整週的地下場景草稿：`check` 同時檢查、`pack` 印讀者題本、`shots` 照手機和電腦、`save` 審過以後放進帳本。草稿有謎底，放 `.claude/交接/` |
 | `tools/content/scene/scene_later.cjs`（`npm run scene -- later`） | 寫好、時間還沒到的常設場景（帳本 `extend.scenesLater`）：看哪場到了，`--put` 搬進場景檔、重新打包 |
 | `tools/content/scene/scene_play.cjs` | 上面那支用的自動試走：三種過法各走很多次，看太難、太簡單、只有一種過得了 |
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字；`--hat 神山帽` 讓第一個人戴一頂帽子，跟 `--hat 沒有` 比；`--combo 2+0,2+1` 只跑這幾列 |
 | `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
-| `tools/content/scene/scene_gauge.cjs` | 量機關房：剛起步、中期兩種隊伍各過法的過關率、回合、機關推幾次 |
+| `tools/content/scene/scene_gauge.cjs` | 量機關房：剛起步、中期兩種隊伍各過法的過關率、回合、機關推幾次；`early2` 量第 2 回合就贏的比例 |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
 | `tools/content/day/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
 

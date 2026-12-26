@@ -102,6 +102,19 @@ export function casRaceNpcBet(state, ctx) {
   }
   return out;
 }
+// 跑的時候（決定 0268）：沒押的旅客，一場最多一位丟一樣，在第 2 或第 3 段。幫自己挺的那隻丟抱枕；那隻到了就丟香蕉皮給跑最前面的。
+// 用祕密種子抽，不動到決定結果的那一串。回 { id, uid, k, p } 或 null
+export function casRaceNpcLive(state, ctx) {
+  const C = NUM.casino.race, run = state.run, rnd = mulberry32(hashStr(`${ctx.secret}|${state.race}|racelive`));
+  if (rnd() >= C.npcThrowP || state.things.some(t => t.npc && t.beat != null)) return null;
+  if (run.beats.length !== C.segBeats * (1 + Math.floor(rnd() * 2))) return null;
+  const free = Object.keys(state.npcs).filter(id => !state.bets.some(b => b.uid === casRaceNpcUid(id)));
+  if (!free.length) return null;
+  const id = pick(free, rnd), uid = casRaceNpcUid(id), mine = state.votes[uid], on = [0, 1, 2, 3, 4].filter(p => !run.fin[p]);
+  if (!on.length) return null;
+  if (mine && !run.fin[mine.p]) return { id, uid, k: "pillow", p: mine.p };
+  return { id, uid, k: "banana", p: on.reduce((a, p) => (run.pos[p] > run.pos[a] ? p : a), on[0]) };
+}
 // 這一場結束：阿偉記下自己押（加油）的那隻有沒有輸
 export function casRaceNpcRemember(state, order) {
   const v = state.votes[casRaceNpcUid("v-wei")];
