@@ -162,6 +162,7 @@ export function createFirebaseNet(opts = {}) {
     try { await updateDoc(doc(fs, "members", me.id), upd); } catch (e) { throw toNetError(e); }
     me = { ...me, ...upd };
     writeStatus();
+    if (upd.invisible !== undefined) call("casinoHoldem", { act: "republish" }).catch(e => console.warn("德州公開表沒更新", e)); // 名字要拿掉或放回去
     return me;
   }
 

@@ -96,7 +96,24 @@ T("公開表：舊的不蓋新的；較新的一定寫；收掉的桌寫完要�
   assert.ok(G.casHTableStale({ r: 5 }, 4)); assert.ok(!G.casHTableStale({ r: 5 }, 6)); assert.ok(!G.casHTableStale(null, 1));
   const a = table(G, 2); a.rev = 3; const same = Object.assign(table(G, 2), { rev: 4 }), more = Object.assign(table(G, 3), { rev: 4 });
   assert.strictEqual(G.casHTableAfter(null, a), "remove"); assert.strictEqual(G.casHTableAfter(same, a), "done"); assert.strictEqual(G.casHTableAfter(more, a), "again"); assert.strictEqual(G.casHTableAfter(a, more), "done");
-  assert.ok(!G.casHTableIdle(a, NOW + 1800000)); assert.ok(G.casHTableIdle(a, NOW + 1800001));
+});
+T("自己一個人等很久的桌子還能問；沒有館友在線、桌子沒了才算收了", G => {
+  const t = table(G); assert.ok(!G.casHTableGone(t, true)); assert.ok(ask(G, t, "q", 1e9, NOW + 7200000).ok);
+  assert.ok(G.casHTableGone(t, false)); assert.ok(G.casHTableGone(null, true));
+});
+T("重送不把期限往後推；過期、換桌才重新算；桌上記的跟那一筆一樣", G => {
+  const a = G.casHAskClaim(null, "p", NOW); assert.strictEqual(a.until, NOW + 60000);
+  assert.strictEqual(G.casHAskClaim(a, "p", NOW + 50000).until, a.until); assert.strictEqual(G.casHAskClaim(a, "p", NOW + 60000).until, NOW + 120000); assert.strictEqual(G.casHAskClaim(a, "x", NOW).until, NOW + 60000);
+  const t = table(G); G.casHJoinAsk(t, "q", "問", 1e9, NOW + 40000, false, a.until); assert.strictEqual(t.join.until, a.until);
+});
+T("取消沒收到那一筆就不回成功", G => {
+  assert.ok(G.casHCancelReply(true, false).ok); assert.ok(/已經結束/.test(G.casHCancelReply(false, false).reason)); assert.ok(/已經答應/.test(G.casHCancelReply(false, true).reason));
+});
+T("自己一個人改隱身：公開那一列整個拿掉；客戶端改完會叫伺服器重寫", G => {
+  assert.strictEqual(G.casHPublic(table(G, 1), new Set(["h0"])), null);
+  const fs = require("fs"), path = require("path"), src = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
+  assert.ok(/upd\.invisible !== undefined\) call\("casinoHoldem", \{ act: "republish" \}/.test(src("web/src/core/net_firebase.js")));
+  assert.ok(/act === "republish"\) return republish\(me\)/.test(src("functions/casino/holdem.js")));
 });
 console.log(fail ? `德州開著的桌：${fail} 項沒過` : `德州開著的桌：${pass} 項都過`);
 process.exitCode = fail ? 1 : 0;

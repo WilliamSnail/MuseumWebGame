@@ -29,7 +29,7 @@ export function casHPublic(t, hidden = new Set()) {
 // 公開那份會不會變：座位、盲注、誰籌碼用完、換手（換手時再看一次誰隱身）
 export const casHSig = t => (t ? JSON.stringify([t.bl, t.hand, casYield(t).length, casHSeats(t).map(s => [s.uid, !!s.leaving, s.stack + s.put > 0])]) : "");
 // 問。chips＝問的人錢包裡的籌碼
-export function casHJoinAsk(t, uid, nick, chips, now, leave = false) {
+export function casHJoinAsk(t, uid, nick, chips, now, leave = false, until = 0) {
   const no = reason => ({ ok: false, write: false, reason });
   if (t.seats[uid]) return no("你已經在這桌了。");
   if (!hjHumans(t).length) return no("這桌已經收了。");
@@ -40,7 +40,7 @@ export function casHJoinAsk(t, uid, nick, chips, now, leave = false) {
   if (wait > 0) return no(`剛剛才問過，${wait > 60000 ? Math.ceil(wait / 60000) + " 分鐘" : Math.ceil(wait / 1000) + " 秒"}後再問。`);
   const cur = casHJoinPending(t, now);
   if (cur && cur.uid !== uid) return no("有人正在問這桌，等一下。");
-  t.join = { uid, nick, until: cur ? cur.until : now + NUM.casino.holdem.joinMs, seen: now, leave: !!leave };
+  t.join = { uid, nick, until: cur ? cur.until : until || now + NUM.casino.holdem.joinMs, seen: now, leave: !!leave };
   return { ok: true, until: t.join.until };
 }
 export function casHJoinCancel(t, uid, now) {
@@ -74,6 +74,10 @@ export function casHJoinMoveNo(other, leave, members, member) {
 // 一次只能問一桌：cur 是他現在記著的那一筆。回傳 cur 是不是指著 pid
 export const casHAskIs = (cur, pid) => !!cur && cur.pid === pid;
 export const casHAskBusy = (cur, pid, now) => !!cur && cur.pid !== pid && cur.until > now;
+// 要記下的那一筆：同一桌、還沒過期就沿用原本的 until（重送不會一直往後推）
+export const casHAskClaim = (cur, pid, now) => ({ pid, until: cur && cur.pid === pid && cur.until > now ? cur.until : now + NUM.casino.holdem.joinMs });
+// 取消的回答。had＝有沒有收到那一筆；inHere＝他已經在這桌的隊伍裡
+export const casHCancelReply = (had, inHere) => (had ? { ok: true } : { ok: false, reason: inHere ? "對方已經答應了。" : "這次詢問已經結束。" });
 // 公開表：掛著的比較新才不寫
 export const casHTableStale = (cur, r) => !!cur && cur.r > r;
 // 寫完再看一次桌子：收掉了要刪掉；座位又變了要照新的再寫
@@ -81,8 +85,8 @@ export function casHTableAfter(latest, written) {
   if (!latest) return "remove";
   return (latest.rev || 0) > (written.rev || 0) && casHSig(latest) !== casHSig(written) ? "again" : "done";
 }
-// 太久沒動的桌子不給問
-export const casHTableIdle = (t, now) => now - t.at > NUM.casino.holdem.joinStaleMs;
+// 桌子還能不能問：有館友在線就能（自己一個人等很久也算）
+export const casHTableGone = (t, online) => !t || !online;
 // 桌上的館友畫面要出的小卡
 export function casHJoinView(t, uid, now) {
   const q = casHJoinPending(t, now);

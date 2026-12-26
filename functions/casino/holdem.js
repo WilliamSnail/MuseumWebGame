@@ -12,7 +12,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
-import { casHAskBusy, casHAskIs, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableIdle, casHTableStale } from "../shared/casino/holdem_join.js";
+import { casHAskBusy, casHAskClaim, casHAskIs, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -189,18 +189,18 @@ const humansOnline = async t => (await Promise.all(t.order.filter(id => t.seats[
 // 問的人每隔一陣子再送一次（畫面做）：同一支，until 不變
 async function joinAsk(me, pid, leave) {
   const t = parse(await tableRef(pid).get()), t0 = now();
-  if (!t || casHTableIdle(t, t0) || !(await humansOnline(t))) { await tableView(pid).remove(); return { ok: false, reason: "這桌已經收了。" }; }
+  if (casHTableGone(t, !!t && await humansOnline(t))) { await tableView(pid).remove(); return { ok: false, reason: "這桌已經收了。" }; }
   if ((await rtdb().ref(`partyOf/${me.uid}`).get()).val() === pid) return { ok: false, reason: "你已經在這桌了。" };
   const other = await seatedElsewhere(me.uid, pid);
   if (other && other.busy) return { ok: false, reason: other.busy };
   if (other && !leave) return { ok: false, needLeave: true, reason: other.seat };
-  const claim = await askRef(me.uid).transaction(cur => (casHAskBusy(cur, pid, t0) ? undefined : { pid, until: t0 + NUM.casino.holdem.joinMs }));
+  const claim = await askRef(me.uid).transaction(cur => (casHAskBusy(cur, pid, t0) ? undefined : casHAskClaim(cur, pid, t0)));
   if (!claim.committed) return { ok: false, reason: "你正在問另一桌，先取消那一邊。" };
   const chips = casWalletFix(parse(await walletRef(me.uid).get()), taipeiDay(t0)).chips;
   let r;
   try {
     r = await tableTxn(pid, me.uid, {}, ({ t, now: t1 }) => {
-      const x = casHJoinAsk(t, me.uid, me.nick, chips, t1, leave);
+      const x = casHJoinAsk(t, me.uid, me.nick, chips, t1, leave, claim.snapshot.val().until);
       if (!x.ok && t.join && t.join.uid === me.uid) { delete t.join; x.write = true; } // 重送沒過：上一筆也收掉，不然等於同時問兩桌
       return x;
     });
@@ -211,10 +211,17 @@ async function joinAsk(me, pid, leave) {
 }
 async function joinCancel(me, pid) {
   const had = await takeAsk(me.uid, pid);
-  if (!had && (await rtdb().ref(`partyOf/${me.uid}`).get()).val() === pid) return { ok: false, reason: "對方已經答應了。" };
-  if (!(await tableRef(pid).get()).exists) return { ok: true };
+  const reply = casHCancelReply(had, !had && (await rtdb().ref(`partyOf/${me.uid}`).get()).val() === pid);
+  if (!(await tableRef(pid).get()).exists) return reply;
   const r = await tableTxn(pid, me.uid, {}, ({ t, now: t1 }) => casHJoinCancel(t, me.uid, t1));
   if (r.wrote) await publish(r.t, r.ctx, r.had);
+  return reply;
+}
+// 改了隱身：坐著的那一桌重寫公開表（自己一個人的桌子不會有別的事讓它重寫）
+async function republish(me) {
+  const pid = (await rtdb().ref(`partyOf/${me.uid}`).get()).val();
+  const t = pid ? parse(await tableRef(pid).get()) : null;
+  if (t && t.seats[me.uid]) await publishTable(pid, t);
   return { ok: true };
 }
 // 自己開桌了：先前在問的那一桌作廢
@@ -265,6 +272,7 @@ export const casinoHoldem = onCall(async req => {
     for (let n = 0; n < 2; n++) { const r = await openTable(me, d); if (r) return r; }
     throw bad("上壹桌還在收，等幾秒再按壹次「坐下開桌」。");
   }
+  if (act === "republish") return republish(me);
   const pid = d.pid;
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了牌桌的號碼");
   if (act === "joinAsk") return joinAsk(me, pid, d.leave === true);
