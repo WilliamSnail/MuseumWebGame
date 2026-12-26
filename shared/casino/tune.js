@@ -1,12 +1,13 @@
 // ================================================================
 //  德州賭神版的出場曲（決定 0274）：坐下時全桌聽到自己選的一小段。純函式。
 //  選哪一首記在錢包 w.hdi.tune（沒有這欄＝不放，預設）；只有賭神版的桌子把它寫進座位的樣子。
-//  聲音在 web/src/fx/fx_sound.js（tune_a～tune_d），按鈕在 web/src/rooms/casino/holdem_tune.js。
+//  聲音是 web/public/sfx/ 的檔（file 是 sfx_files.js 的 id；翊文用 Suno 做的，決定 0275），按鈕在 web/src/rooms/casino/holdem_tune.js。
 // ================================================================
 import { NUM } from "../core/config.js";
 import { hiFix } from "./holdem_items.js";
 
-export const HD_TUNES = [{ id: "a", name: "慢步" }, { id: "b", name: "口哨" }, { id: "c", name: "鈴聲" }, { id: "d", name: "低音" }];
+// id 存在錢包裡，換歌不改 id：選過的人不用重選
+export const HD_TUNES = [{ id: "a", name: "亮相", file: "tune-a" }, { id: "b", name: "登場", file: "tune-b" }, { id: "c", name: "壓軸", file: "tune-c" }, { id: "d", name: "滿堂彩", file: "tune-d" }, { id: "e", name: "全開", file: "tune-e" }];
 const tnOk = id => HD_TUNES.some(x => x.id === id);
 const tnOf = w => (w && w.hdi && tnOk(w.hdi.tune) ? w.hdi.tune : "");
 
