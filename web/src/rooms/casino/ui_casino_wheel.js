@@ -105,11 +105,12 @@ export function wheelPane() {
     WHEEL_COLORS.map(c => [at("c:" + c, "wh-side wh-" + c, c), WHEEL_RARITIES.map(r => at("x:" + c + r, "wh-in wh-" + c))]),
     h("div", { class: "wh-more" }, at("n:" + WHEEL_SPECIAL, "wh-虹彩", "特別格", MARK["特別"]), singles.length ? singles.map(x => { const i = +x.id.slice(2); return at(x.id, "wh-" + WHEEL_SLOTS[i].color, `第 ${i + 1} 格`); }) : h("p", null, "押單格：點盤上的格子")));
   light(st, "lit", sbList(st).map(x => x.id)); light(st, "peek", []);
+  // 轉完不清下注：下壹轉可以照押，要重押按「清掉」（Yuga 12-26）
   const go = async () => {
     if (st.busy) return;
     const bets = sbList(st);
     st.busy = true; st.result = null;
-    const r = await casinoAct("wheel", { bets }, async r => { await spinTo(st, r.spin.outcome.slot); st.hitSlot = r.spin.outcome.slot; st.result = r.spin; st.bets = {}; snd(r.spin.net > 0 ? "coin" : "error"); st.busy = false; }); // 忙碌要在這裡先放掉：casinoAct 回來前會重畫壹次，還忙著的話押法會整排鎖住（12-23）
+    const r = await casinoAct("wheel", { bets }, async r => { await spinTo(st, r.spin.outcome.slot); st.hitSlot = r.spin.outcome.slot; st.result = r.spin; snd(r.spin.net > 0 ? "coin" : "error"); st.busy = false; }); // 忙碌要在這裡先放掉：casinoAct 回來前會重畫壹次，還忙著的話押法會整排鎖住（12-23）
     st.busy = false;
     if (!r || !r.ok) redraw(); else sbShowResult(8);
   };
@@ -120,7 +121,7 @@ export function wheelPane() {
       h("p", { class: "wh-say" + (hit ? " hit" : ""), role: "status" }, hit ? `停在第 ${st.result.outcome.slot + 1} 格：${hit.color}・${hit.rar}` : (casinoGiver() || {}).text || "點壹種押法，或直接點盤上的壹格押單格。")),
     sbBar(st, wh, { chips: w ? w.chips : 0, busy, onChange: redraw, go, goText: "轉！" })),
     h("div", { class: "wh-right" }, board, st.result ? sbResult(st.result, wh) : null)),
-    howTo(["左邊是顏色，上面是稀有度。押「紅」是紅色都算中；押中間的格子，顏色和稀有度都要對才算中。", `25 格：4 色 × 6 格，外加 1 個特別格（虹彩，沒押它的全輸）。稀有度：◆＝稀有、◆◆＝超稀有、★＝傳說。`, `每種押法的「×」是贏了拿回幾倍（含本金），旁邊是中獎機率；平均每押 100 拿回 ${100 - Math.round(wh.edge * 100)}。`, `壹轉最多押 ${wh.maxBets} 種；總注最多 ${casNum(wh.top)}；任何結果最多贏 ${casNum(wh.maxWin)}。`]),
+    howTo(["左邊是顏色，上面是稀有度。押「紅」是紅色都算中；押中間的格子，顏色和稀有度都要對才算中。", `25 格：4 色 × 6 格，外加 1 個特別格（虹彩，沒押它的全輸）。稀有度：◆＝稀有、◆◆＝超稀有、★＝傳說。`, `每種押法的「×」是贏了拿回幾倍（含本金），旁邊是中獎機率；平均每押 100 拿回 ${100 - Math.round(wh.edge * 100)}。`, `壹轉最多押 ${wh.maxBets} 種；總注最多 ${casNum(wh.top)}；任何結果最多贏 ${casNum(wh.maxWin)}。`, "轉完下注會留著，可以直接再轉；想重新押就按「清掉」。"]),
   ];
 }
 ADDONS.casinoGame({ id: "wheel", name: "轉盤", ic: "star", pane: wheelPane });
