@@ -27,7 +27,8 @@ function build(step, uid) {
     cheered: [0, 1, 2, 3, 4].map(p => who.reduce((n, w) => n + (w.cheer === p && (after || w.uid !== uid) ? (w.npc ? 1 : 2) : 0), 0)), up: after ? 1 : null, // 館友壹人兩票、旅客壹票
     tie: false, small: false,
     full: { first: [false, false, false, false, false], two: [false, after, false, false, false] },
-    things: after ? [{ p: 3, at: 12, d: -1, by: uid }, { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
+    things: after ? [{ p: 3, at: 12, d: -1, by: uid }, /[?&]hug\b/.test(location.search) ? { p: 1, at: 8, d: 1, by: "u-mi", key: "cloud" } : { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
+    // &hug：第一名（黃）的跑道上有阿咪的抱枕，看結算那句
     who: who.map(w => Object.assign(w, step === "cheer" && w.uid === uid ? { cheer: null } : null)),
     run: running ? { start: Date.now() - (step === "run" ? 1200 : 26000), beatMs: 850, beats: BEATS, order: [1, 3, 2, 4, 0], close: false, tie: false } : null,
     // &long：照版面用。最左和最右的兩個人說最長的台詞

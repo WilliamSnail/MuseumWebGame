@@ -249,7 +249,7 @@ function runner(st, p) {
     h("span", { class: "race-info" }, h("b", null, nameOf(p)), h("small", { class: "race-form" }, formTag(v.pepe[p].form)),
       h("small", { class: "race-good" + (suit ? " suit" : "") }, suit ? "✓" : "", h("span", { class: "race-lbl" }, "拿手", h("span", { class: "race-colon" }, "："), h("br")), a.good.split("：")[0]), // 卡片窄：只寫前半（手機連「拿手」也省，位置給佩佩），整句在能力表
       betting ? [h("s", null, oddsOf(v.was[st.kind], p)), h("strong", null, oddsOf(v.odds[st.kind], p)), mineLine]
-        : [h("strong", null, oddsOf(v.was.first, p)), h("span", { class: "race-fans" }, h("em", null, `${v.cheered[p]} 票`), cheerers.slice(0, 2).map(faceOf))],
+        : [h("strong", null, h("small", { class: "race-about" }, "約"), oddsOf(v.was.first, p)), h("span", { class: "race-fans" }, h("em", null, `${v.cheered[p]} 票`), cheerers.slice(0, 2).map(faceOf))],
       betting && v.full[st.kind][p] ? h("em", null, "滿了") : null,
       betting && v.up === p ? h("em", { class: "race-up" }, `起跑＋${NUM.casino.race.cheerPlus}`, h("br"), h("span", { class: "race-dot" }, "・"), `${v.cheered[p]} 票`) : null,
       thingsOn(v, p).length ? h("span", { class: "race-marks" }, thingsOn(v, p).map(([w, list]) => h("small", { class: w === "皮" ? "slip" : null }, `${w} ${list.length}`))) : null));
@@ -289,7 +289,7 @@ function card(st) {
   const v = st.view, m = mineNow(st), p = st.sel;
   if (p == null) return h("div", { class: "race-card empty" }, h("p", null, "點上面壹隻，看牠的能力表。"), h("p", null, "最多人加油的那隻多壹格：比較會贏，押中就拿得比較少。"), lastLine(st, v, m));
   const full = k => v.things.some(t => t.p === p && t.d === k);
-  if (st.pick) return h("div", { class: "race-card" }, h("p", null, `丟哪個抱枕到${nameOf(p)}佩佩的跑道？丟了就少壹個。`),
+  if (st.pick) return h("div", { class: "race-card" }, h("p", null, `丟哪個抱枕到${nameOf(p)}佩佩的跑道？丟了牠比較會贏、賠率變低，抱枕不會還。`),
     h("div", { class: "race-row" }, m.pillows.filter(x => x.n > 0).map(x => btn(`${x.name}（${x.n}）`, () => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }, "small")), btn("不丟了", () => { st.pick = false; draw(); }, "small")));
   const count = m.pillows.reduce((n, x) => n + x.n, 0);
   const threw = d => v.things.some(t => t.by === myId() && t.d === d); // 抱枕和香蕉皮分開算
@@ -326,12 +326,22 @@ function updateRank(st) {
   // 跑道演到哪，名次就照哪（絆倒、踩到東西只有跑道知道）
   st.track.standing().order.forEach((p, i) => { const li = st.rows[p]; if (li.style.order !== String(i)) li.style.order = String(i); const no = li.firstChild; if (no.textContent !== String(i + 1)) no.textContent = String(i + 1); });
 }
+// 丟在跑道上的那件有沒有被踩到
+function stepped(v, t) {
+  const lane = casRaceLane(v.things, t.p), i = lane.indexOf(t);
+  return i >= 0 && !!((casRaceUsed(v.run.beats, t.p, lane, v.up === t.p ? NUM.casino.race.cheerPlus : 0) >> i) & 1);
+}
+// 第一名踩到誰丟的抱枕：全場都看得到（只是一句話，不給籌碼、不排行）
+function hugLine(v) {
+  const p = v.run.order[0], t = v.things.find(x => x.p === p && x.d > 0 && stepped(v, x));
+  return t ? h("p", { class: "race-hug" }, `${nameOf(p)}抱著${byName(v, t)}的抱枕領獎`) : null;
+}
 // 你挺的、你丟的這場怎樣（沒效果也照實寫）
 function myDoings(st) {
   const v = st.view, o = v.run.order, m = mineNow(st), rank = p => `${nameOf(p)}跑第 ${o.indexOf(p) + 1}`, lines = [];
   if (m.cheer != null) lines.push(`你挺的${rank(m.cheer)}。`);
   for (const t of v.things.filter(t => t.by === myId())) {
-    const lane = casRaceLane(v.things, t.p), i = lane.indexOf(t), hit = i >= 0 && (casRaceUsed(v.run.beats, t.p, lane, v.up === t.p ? NUM.casino.race.cheerPlus : 0) >> i) & 1;
+    const hit = stepped(v, t);
     lines.push(`你丟的${t.d > 0 ? "抱枕" : "香蕉皮"}：${!hit ? "沒踩到，沒有效果" : t.d > 0 ? "踩到了，多跑壹格" : "踩到了，少跑壹格"}（${rank(t.p)}）。`);
   }
   return lines.length ? h("div", { class: "race-doings" }, lines.map(x => h("p", null, x))) : null;
@@ -341,7 +351,7 @@ function result(st) {
   return h("div", { class: "race-end" },
     h("ol", { class: "race-podium" }, [1, 0, 2].map(i => h("li", { class: "n" + (i + 1) }, pepeArt(o[i]), h("b", null, nameOf(o[i])), h("span", null, `第 ${i + 1} 名`)))),
     h("div", { class: "cas-result seats-result k-" + (n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" }, h("b", null, n == null || !m.bets.length ? "這場你沒押" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "不輸不贏"), n ? h("strong", null, (n > 0 ? "+" : "−") + casNum(Math.abs(n))) : null),
-    myDoings(st),
+    h("div", { class: "race-after" }, hugLine(v), myDoings(st)),
     h("table", { class: "race-coming" }, h("caption", { class: "race-next" }, `下壹場：${d.L} 格・${d.wax ? "剛打蠟（滑）" : "乾的"}`), h("thead", null, h("tr", null, h("th", null, ""), h("th", null, "狀態"), ABILITY.map(([name, key]) => h("th", { class: statClass(key, d.wax) }, raceIcon(key), name, off(key, d.wax) ? h("small", null, "用不到") : null)))),
       h("tbody", null, [0, 1, 2, 3, 4].map(p => h("tr", null, h("th", null, nameOf(p)), h("td", { class: "race-form" }, formTag(d.pepe[p].form)), ABILITY.map(x => h("td", { class: statClass(x[1], d.wax) }, pips(pepeOf(p)[x[1]]))))))));
 }
@@ -353,7 +363,7 @@ function sidePane(st) {
   return h("div", { class: "race-all" },
     !shown ? [h("h3", null, "五隻的能力"), h("table", null,
       h("thead", null, h("tr", null, h("th", null, ""), ABILITY.map(([name, key]) => h("th", { class: statClass(key, v.wax) }, raceIcon(key), name)), h("th", null, "狀態"), h("th", null, "賠率"))),
-      [0, 1, 2, 3, 4].map(p => h("tbody", null, h("tr", null, h("th", { rowspan: "2" }, pepeArt(p, "race-mini"), nameOf(p)), ABILITY.map(([, key]) => h("td", { class: statClass(key, v.wax) }, pips(pepeOf(p)[key]))), h("td", { class: "race-form" }, formTag(v.pepe[p].form)), h("td", null, oddsOf((v.odds || v.was).first, p))),
+      [0, 1, 2, 3, 4].map(p => h("tbody", null, h("tr", null, h("th", { rowspan: "2" }, pepeArt(p, "race-mini"), nameOf(p)), ABILITY.map(([, key]) => h("td", { class: statClass(key, v.wax) }, pips(pepeOf(p)[key]))), h("td", { class: "race-form" }, formTag(v.pepe[p].form)), h("td", { class: "race-odd" }, v.odds ? null : h("small", { class: "race-about" }, "約"), oddsOf((v.odds || v.was).first, p))),
         h("tr", null, h("td", { class: "race-note", colspan: "6" }, h("span", null, `${SUITS[p](v) ? "✓" : ""}拿手：${pepeOf(p).good.split("：")[0]}`), h("span", { class: "race-last" }, `最近 ${lastOf(v.pepe[p].last)}`)))))),
     h("dl", { class: "race-tips" }, abilityTips(v.wax).map(([key, tip]) => h("div", { class: statClass(key, v.wax) }, h("dt", null, raceIcon(key), ABILITY.find(x => x[1] === key)[0]), h("dd", null, tip))))] : null,
     v.step === "cheer" || v.step === "bet" ? null : [h("h3", null, v.step === "pay" ? "大家的輸贏" : "大家押了什麼"), list], // 加油看馬的卡片下面有小頭像；押的時候還沒翻開
