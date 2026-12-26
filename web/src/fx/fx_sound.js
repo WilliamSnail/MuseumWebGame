@@ -467,15 +467,17 @@ import { makeAmb } from "./fx_amb.js";
       sparkle(t) { // 閃一下
         [2637, 3136, 4186].forEach((f, i) => tone(t + i * 0.05, { f, g: 0.035, a: 0.002, d: 0.35 }));
       },
-      raceHop(t, i) { // 佩佩賽跑：跳一格，越跳越高一點
-        const f = 300 * 1.06 ** Math.min(6, Number(i) || 0);
-        tone(t, { type: 'triangle', f, f2: f * 1.5, glide: 0.06, g: 0.05, a: 0.003, d: 0.09 });
-        noise(t, { type: 'lowpass', f: 900, f2: 300, q: 0.7, g: 0.06, a: 0.002, d: 0.06 });
+      raceHop(t, i) { // 佩佩賽跑：腳步，四下壹組，第壹下重
+        noise(t, { type: 'lowpass', f: 700, f2: 240, q: 0.7, g: Number(i) ? 0.045 : 0.08, a: 0.002, d: 0.06 });
+        tone(t, { type: 'triangle', f: Number(i) ? 210 : 165, f2: 110, glide: 0.05, g: 0.04, a: 0.002, d: 0.07 });
       },
-      raceStack(t, n) { // 佩佩賽跑：跳到別人頭上，疊越高聲音越高
-        const f = 392 * 1.122 ** Math.min(4, Math.max(0, (Number(n) || 2) - 2));
-        noise(t, { type: 'lowpass', f: 600, f2: 180, q: 0.8, g: 0.12, a: 0.002, d: 0.1 });
-        tone(t, { type: 'triangle', f, f2: f * 0.8, glide: 0.08, g: 0.07, a: 0.003, d: 0.14 }); tone(t + 0.09, { type: 'triangle', f: f * 1.5, g: 0.04, a: 0.003, d: 0.16 });
+      raceGate(t) { // 佩佩賽跑：閘門彈開，鈴響
+        noise(t, { type: 'bandpass', f: 1300, f2: 500, q: 1.2, g: 0.16, a: 0.002, d: 0.1 });
+        for (let i = 0; i < 6; i++) tone(t + 0.04 + i * 0.07, { type: 'square', f: 1318.5, g: 0.016, a: 0.002, d: 0.06 });
+      },
+      raceTrip(t) { // 佩佩賽跑：絆了壹下
+        tone(t, { type: 'triangle', f: 420, f2: 190, glide: 0.12, g: 0.05, a: 0.003, d: 0.14 });
+        noise(t + 0.1, { type: 'lowpass', f: 500, f2: 150, q: 0.8, g: 0.09, a: 0.002, d: 0.1 });
       },
       raceSoft(t) { // 佩佩賽跑：踩到抱枕，壓下去再彈起來
         noise(t, { type: 'lowpass', f: 500, f2: 160, q: 0.6, g: 0.14, a: 0.01, d: 0.16 });
