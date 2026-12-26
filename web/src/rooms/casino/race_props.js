@@ -2,10 +2,11 @@
 //  佩佩賽跑的走廊和小東西（three.js，12-26）：race_3d.js 用。大小：壹格是 1，佩佩高 1。
 //    makeHall(L)     走廊：木地板、地毯跑道（0～L 格，寫號碼）、牆、畫、壁燈、終點的旗子
 //    makeRibbon()    衝線的彩帶；.userData.cut(0～1) 斷開多少
-//    makeCushion()、makeBanana()   抱枕、香蕉皮；.userData.d 是 1、-1，跟規則的 things 壹樣
-//    makeConfetti(n) 紙片；.at(x, y) 從哪裡撒、.set(秒) 撒到第幾秒，0 是收起來
+//    makeCushion(圖, 好了)、makeBanana()   抱枕、香蕉皮；.userData.d 是 1、-1，跟規則的 things 壹樣。圖是館友那個抱枕的 svg，沒給就是粉紅的
+//    makeConfetti(n) 紙片；.at(x) 從哪裡撒（往左右兩邊噴，在佩佩後面）、.set(秒) 撒到第幾秒，0 是收起來
 // ================================================================
 import { AdditiveBlending, BoxGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
+import { loadImg } from "../cellar/gl_kit.js";
 import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, seeded, texOf } from "../../fx/gl_stage.js";
 
@@ -34,24 +35,27 @@ export function makeHall(L) {
   const paper = paperTex(); paper.repeat.set(W * 1.6, 1); const wall = flat(W, 9, new MeshLambertMaterial({ map: paper }), cx, 4.4, WALL); wall.receiveShadow = true;
   g.add(floor, lane, wall, box(W, 0.86, 0.08, wood, cx, 0.4, WALL + 0.05), box(W, 0.07, 0.16, brass, cx, 0.86, WALL + 0.06), box(L + 1, 0.035, 0.05, brass, L / 2, 0, -0.82), box(L + 1, 0.035, 0.05, brass, L / 2, 0, 0.92));
   const arts = [0, 1, 2].map(k => new MeshLambertMaterial({ map: artTex(k), emissive: "#ffffff", emissiveIntensity: 0.05 })), shade = new MeshBasicMaterial({ color: "#ffe9bd" }), glow = new MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: AdditiveBlending });
-  for (let x = -6.6, i = 0; x < L + 8; x += 3.3, i++) { if (Math.abs(x - L) > 1.4) g.add(box(1.72, 1.34, 0.1, brass, x, 2.2, WALL + 0.06), flat(1.5, 1.12, arts[i % 3], x, 2.2, WALL + 0.12)); const lx = x + 1.65, bulb = new Mesh(new CylinderGeometry(0.1, 0.16, 0.24, 14), shade); bulb.position.set(lx, 2.45, WALL + 0.22); g.add(bulb, box(0.06, 0.34, 0.12, brass, lx, 2.2, WALL + 0.1), flat(2.2, 2.2, glow, lx, 2.45, WALL + 0.14)); }
-  g.add(flat(0.95, 1.52, new MeshLambertMaterial({ map: flagTex(), transparent: true, side: DoubleSide }), L, 2.2, WALL + 0.16), box(1.15, 0.06, 0.06, brass, L, 2.98, WALL + 0.16));
+  for (let x = -6.6, i = 0; x < L + 8; x += 3.3, i++) { if (Math.abs(x - L - 1.8) > 1.5) g.add(box(1.72, 1.34, 0.1, brass, x, 2.2, WALL + 0.06), flat(1.5, 1.12, arts[i % 3], x, 2.2, WALL + 0.12)); const lx = x + 1.65; if (Math.abs(lx - L - 1.8) < 0.7) continue; const bulb = new Mesh(new CylinderGeometry(0.1, 0.16, 0.24, 14), shade); bulb.position.set(lx, 2.45, WALL + 0.22); g.add(bulb, box(0.06, 0.34, 0.12, brass, lx, 2.2, WALL + 0.1), flat(2.2, 2.2, glow, lx, 2.45, WALL + 0.14)); }
+  g.add(flat(0.78, 1.25, new MeshLambertMaterial({ map: flagTex(), transparent: true, side: DoubleSide }), L + 1.8, 1.72, WALL + 0.16), box(0.95, 0.06, 0.06, brass, L + 1.8, 2.36, WALL + 0.16)); // 掛在終點右邊：贏的那隻疊再高也不會擋到
   return g;
 }
 
+// 金白相間的彩帶斜斜拉過終點：後面那根在左、前面那根在右邊外面，都不擋佩佩。斷掉以後兩截往左右兩邊飄起來
 export function makeRibbon() {
-  const g = new Group(), brass = mat("brass"), red = new MeshLambertMaterial({ color: "#e8414b", emissive: "#e8414b", emissiveIntensity: 0.3, side: DoubleSide }), R = 0.98;
-  for (const z of [-R, R]) { const p = new Mesh(new CylinderGeometry(0.045, 0.045, 1.15, 14), brass), b = new Mesh(new SphereGeometry(0.09, 16, 12), brass), f = new Mesh(new CylinderGeometry(0.2, 0.24, 0.06, 20), brass); p.position.set(0, 0.57, z); b.position.set(0, 1.18, z); f.position.set(0, 0.03, z); p.castShadow = true; g.add(p, b, f); }
-  // 兩半各自從柱子垂下來：斷開以後往下掉、往前飄
-  const half = [-1, 1].map(s => { const pin = new Group(), m = new Mesh(new PlaneGeometry(R, 0.2, 10, 1), red); m.rotation.y = Math.PI / 2; m.position.z = -s * R / 2; m.castShadow = true; pin.position.set(0, 0.88, s * R); pin.add(m); g.add(pin); return [pin, m, s]; });
-  g.userData.cut = k => half.forEach(([pin, m, s]) => { pin.rotation.x = -s * 1.35 * k; pin.rotation.y = -s * 0.9 * k * (1 - k * 0.6); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.09 * k * Math.sin(p.getX(i) * 9 + k * 5)); p.needsUpdate = true; });
-  return g;
+  const g = new Group(), brass = mat("brass"), A = new Vector3(-0.7, 0.95, -1.02), B = new Vector3(1.0, 0.95, 1.12), long = A.distanceTo(B) / 2, way = Math.atan2(-(B.z - A.z), B.x - A.x);
+  const cloth = texOf(canvasOf(256, 32, (c, w, hi) => { c.fillStyle = "#fffaf0"; c.fillRect(0, 0, w, hi); c.fillStyle = "#f2b632"; for (let x = -32; x < w; x += 64) { c.beginPath(); c.moveTo(x, hi); c.lineTo(x + 32, hi); c.lineTo(x + 56, 0); c.lineTo(x + 24, 0); c.fill(); } })), m0 = new MeshLambertMaterial({ map: cloth, emissiveMap: cloth, emissive: "#ffffff", emissiveIntensity: 0.35, side: DoubleSide });
+  for (const at of [A, B]) { const p = new Mesh(new CylinderGeometry(0.045, 0.045, 1.15, 14), brass), b = new Mesh(new SphereGeometry(0.09, 16, 12), brass), f = new Mesh(new CylinderGeometry(0.2, 0.24, 0.06, 20), brass); p.position.set(at.x, 0.57, at.z); b.position.set(at.x, 1.18, at.z); f.position.set(at.x, 0.03, at.z); p.castShadow = true; g.add(p, b, f); }
+  const half = [[A, way, Math.PI * 0.93], [B, way + Math.PI, 0.08 + Math.PI * 2]].map(([at, from, to]) => { const pin = new Group(), geo = new PlaneGeometry(long, 0.3, 14, 1); geo.translate(long / 2, 0, 0); const m = new Mesh(geo, m0); m.castShadow = true; pin.position.copy(at); pin.rotation.order = "YZX"; pin.add(m); g.add(pin); return [pin, m, from, to]; });
+  g.userData.cut = k => half.forEach(([pin, m, from, to]) => { const e = 1 - (1 - k) ** 2; pin.rotation.y = from + (to - from) * e; pin.rotation.z = 0.75 * Math.sin(k * Math.PI * 0.8) + 0.05 * k; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / long, y0 = i <= 14 ? 0.15 : -0.15; p.setY(i, y0 + 0.16 * k * u * Math.sin(u * 7 - k * 6)); p.setZ(i, 0.12 * k * u * Math.cos(u * 6 - k * 5)); } p.needsUpdate = true; });
+  g.userData.cut(0); return g;
 }
 
-export function makeCushion() {
+export function makeCushion(svg, ready) {
   const g = new Group(), geo = new SphereGeometry(1, 28, 18), p = geo.attributes.position, v = new Vector3(), q = (n, e) => Math.sign(n) * Math.abs(n) ** e;
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const x = q(v.x, 0.42), z = q(v.z, 0.42), fat = 1 - 0.62 * Math.max(Math.abs(x), Math.abs(z)) ** 4; p.setXYZ(i, x * 0.36, 0.13 + q(v.y, 0.8) * 0.13 * fat, z * 0.32); } geo.computeVertexNormals();
-  const m = new Mesh(geo, mat("velvet", { color: "#e58aa0" })), b = new Mesh(new SphereGeometry(0.035, 10, 8), new MeshLambertMaterial({ color: "#fff1d8" })); b.position.y = 0.255; m.castShadow = true; g.add(m, b); g.userData.d = 1; return g;
+  const m = new Mesh(geo, mat("velvet", { color: "#e58aa0" })), b = new Mesh(new SphereGeometry(0.035, 10, 8), new MeshLambertMaterial({ color: "#fff1d8" })); b.position.y = 0.255; m.castShadow = true; g.add(m, b); g.userData.d = 1;
+  if (svg) loadImg(svg).then(im => { if (!im) return; const t = texOf(canvasOf(256, 256, c => c.drawImage(im, 0, 0, 256, 256))), top = new Mesh(new PlaneGeometry(1.05, 1.05), new MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.3, side: DoubleSide, emissiveMap: t, emissive: "#ffffff", emissiveIntensity: 0.3 })); top.rotation.x = -0.62; top.position.set(0, 0.36, -0.04); top.castShadow = true; m.visible = b.visible = false; g.add(top); ready(); }); // 館友自己的抱枕：靠著放，看得到上面印的
+  return g;
 }
 
 export function makeBanana() {
@@ -61,8 +65,8 @@ export function makeBanana() {
 }
 
 export function makeConfetti(n) {
-  const mesh = new InstancedMesh(new PlaneGeometry(0.1, 0.15), new MeshBasicMaterial({ side: DoubleSide }), n), o = new Object3D(), r = seeded(77), c = new Color(), from = { x: 0, y: 0 };
-  const l = Array.from({ length: n }, (_, i) => { mesh.setColorAt(i, c.set(["#e8414b", "#f3c33d", "#4fa86b", "#fff3d6", "#6aa8d8"][i % 5])); return [r() * 6.283, 0.8 + r() * 1.7, 2.6 + r() * 2.4, r() * 9, r() * 0.3]; });
-  mesh.frustumCulled = false; mesh.count = 0;
-  return { mesh, at(x, y) { from.x = x; from.y = y; }, set(s) { mesh.count = s > 0 && s < 3 ? n : 0; if (!mesh.count) return; l.forEach(([a, v, up, w, late], i) => { const t = Math.max(0, s - late * 0.3), air = Math.min(t, 0.5 + t * 0.6), y = from.y + up * t - 2.9 * t * t; o.position.set(from.x + Math.cos(a) * v * air, Math.max(0.03, y), Math.sin(a) * v * air * 0.6); o.rotation.set(w + t * 7, w * 2 + t * 5, w); o.scale.setScalar(t > 0 ? Math.min(1, t * 8) * (1 - Math.max(0, (s - 2.4) / 0.6)) : 0); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; } };
+  const mesh = new InstancedMesh(new PlaneGeometry(0.1, 0.15), new MeshBasicMaterial({ side: DoubleSide }), n), o = new Object3D(), r = seeded(77), c = new Color();
+  const l = Array.from({ length: n }, (_, i) => { mesh.setColorAt(i, c.set(["#f3c33d", "#fff3d6", "#4fa86b", "#6aa8d8", "#f08a5a"][i % 5])); const s = i % 2 ? 1 : -1; return [s, s > 0 ? 0.7 + r() * 0.9 : 0.8 + r() * 1.6, s > 0 ? 1.4 + r() * 0.9 : 2 + r() * 1.7, r() * 9, r() * 0.3, -0.55 - r() * 0.7]; });
+  mesh.frustumCulled = false; mesh.count = 0; let from = 0;
+  return { mesh, at(x) { from = x; }, set(s) { mesh.count = s > 0 && s < 3 ? n : 0; if (!mesh.count) return; l.forEach(([way, v, up, w, late, z], i) => { const t = Math.max(0, s - late), air = Math.min(t, 0.5 + t * 0.6); o.position.set(from + way * (0.55 + v * air), Math.max(0.03, 0.3 + up * t - 2.2 * t * t), z); o.rotation.set(w + t * 7, w * 2 + t * 5, w); o.scale.setScalar(t > 0 ? Math.min(1, t * 8) * (1 - Math.max(0, (s - 2.4) / 0.6)) : 0); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; } };
 }

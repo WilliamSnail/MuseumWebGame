@@ -467,6 +467,36 @@ import { makeAmb } from "./fx_amb.js";
       sparkle(t) { // 閃一下
         [2637, 3136, 4186].forEach((f, i) => tone(t + i * 0.05, { f, g: 0.035, a: 0.002, d: 0.35 }));
       },
+      raceHop(t, i) { // 佩佩賽跑：跳一格，越跳越高一點
+        const f = 300 * 1.06 ** Math.min(6, Number(i) || 0);
+        tone(t, { type: 'triangle', f, f2: f * 1.5, glide: 0.06, g: 0.05, a: 0.003, d: 0.09 });
+        noise(t, { type: 'lowpass', f: 900, f2: 300, q: 0.7, g: 0.06, a: 0.002, d: 0.06 });
+      },
+      raceStack(t, n) { // 佩佩賽跑：跳到別人頭上，疊越高聲音越高
+        const f = 392 * 1.122 ** Math.min(4, Math.max(0, (Number(n) || 2) - 2));
+        noise(t, { type: 'lowpass', f: 600, f2: 180, q: 0.8, g: 0.12, a: 0.002, d: 0.1 });
+        tone(t, { type: 'triangle', f, f2: f * 0.8, glide: 0.08, g: 0.07, a: 0.003, d: 0.14 }); tone(t + 0.09, { type: 'triangle', f: f * 1.5, g: 0.04, a: 0.003, d: 0.16 });
+      },
+      raceSoft(t) { // 佩佩賽跑：踩到抱枕，壓下去再彈起來
+        noise(t, { type: 'lowpass', f: 500, f2: 160, q: 0.6, g: 0.14, a: 0.01, d: 0.16 });
+        tone(t + 0.16, { f: 180, f2: 620, glide: 0.22, g: 0.09, a: 0.01, d: 0.3 });
+      },
+      raceSlip(t) { // 佩佩賽跑：踩到香蕉皮，滑出去，咚一聲
+        tone(t, { type: 'triangle', f: 1150, f2: 300, glide: 0.42, g: 0.06, a: 0.01, d: 0.44 });
+        noise(t, { type: 'bandpass', f: 2400, f2: 700, q: 1.6, g: 0.06, a: 0.01, d: 0.4 });
+        tone(t + 0.5, { f: 130, f2: 70, glide: 0.1, g: 0.14, a: 0.003, d: 0.16 });
+      },
+      raceThrow(t) { // 佩佩賽跑：東西丟過去
+        noise(t, { type: 'bandpass', f: 500, f2: 1500, q: 1.1, g: 0.08, a: 0.12, d: 0.4 });
+        noise(t + 0.62, { type: 'lowpass', f: 500, f2: 200, q: 0.7, g: 0.1, a: 0.002, d: 0.09 });
+      },
+      raceTape(t) { // 佩佩賽跑：彩帶斷掉，三個往上的音
+        noise(t, { type: 'highpass', f: 2500, q: 0.6, g: 0.07, a: 0.002, d: 0.12 });
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(t + 0.1 + i * 0.1, { type: 'triangle', f, g: 0.06, a: 0.004, d: i === 3 ? 0.6 : 0.16 }); tone(t + 0.1 + i * 0.1, { f: f * 2, g: 0.015, a: 0.004, d: 0.2 }); });
+      },
+      raceTick(t, left) { // 佩佩賽跑：最後三秒，最後一聲高一點
+        tone(t, { type: 'triangle', f: Number(left) === 1 ? 880 : 587.33, g: 0.05, a: 0.002, d: 0.1 });
+      },
       puff(t) { // 毛帽的毛球彈一下
         noise(t, { type: 'lowpass', f: 700, f2: 200, q: 0.8, g: 0.1, a: 0.01, d: 0.12 });
         tone(t, { f: 300, f2: 180, glide: 0.1, g: 0.03, a: 0.005, d: 0.1 });
