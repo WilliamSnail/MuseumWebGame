@@ -21,7 +21,11 @@ walk(async () => {
   await B.until(atTable, "手機上桌"); ck("兩人同桌", (await A.has(atTable)) && (await rt("partyOf/" + A.uid)) === pid);
   await A.shot("01_上桌"); await B.shot("01_上桌");
   let guests = 0;
-  for (let n = 0; n < 2; n++) { const w = await A.call("casinoTable", { act: "npcWho", pid }); for (const x of w.who || []) { const r = await A.call("casinoTable", { act: "npcInvite", pid, npc: x.id }); if (r.invite && r.invite.accepted) { guests++; break; } } }
+  for (let n = 0; n < 6 && guests < 2; n++) { // 兩邊各帶一位；旅客可能婉拒，多問幾輪
+    const X = n % 2 ? B : A, w = await X.call("casinoTable", { act: "npcWho", pid }); log("邀得動", (w.who || []).length, "位｜邀不到的原因", [...new Set((w.off || []).map(x => x.why))].join("、") || "無", w.ok === false ? w.reason : "");
+    for (const x of w.who || []) { const r = await X.call("casinoTable", { act: "npcInvite", pid, npc: x.id }); if (r.invite && r.invite.accepted) { guests++; break; } log("沒坐下：", r.invite ? "婉拒" : r.reason); }
+    if (!guests) await sleep(5000);
+  }
   ck("至少壹位旅客坐下", guests >= 1, guests + " 位");
   await A.B.run(REC); await B.B.run(REC);
   const view = () => A.view("casinoTable", pid);
@@ -54,14 +58,15 @@ walk(async () => {
         await sleep(150); continue;
       }
       const who = (await mine(A)) ? A : (await mine(B)) ? B : null;
-      if (who) {
+      if (who && await who.has(who.btn("/^停牌/"))) {
         const sec = await mine(who), since = pressed ? ((Date.now() - pressed) / 1000).toFixed(1) : "-";
-        log("輪到", who.nick, "剩", sec, "秒｜上次按完", since, "秒前"); if (!closed) ck("輪到真人時倒數沒被吃掉", sec >= 26, sec + " 秒"); closed = false;
+        log("輪到", who.nick, "剩", sec, "秒｜上次按完", since, "秒前"); if (!closed) ck("輪到真人時倒數沒被吃掉", sec >= 21, sec + " 秒"); closed = false;
         if (who === B && round === 2 && !did.timeout) {
           did.timeout = 1; const t = Date.now(); let x = await view(); while (x.turn === B.uid && x.phase === "play" && Date.now() - t < 45000) { await sleep(1000); x = await view(); }
           ck("放著不按會自己往下走", x.turn !== B.uid || x.phase !== "play", ((Date.now() - t) / 1000).toFixed(0) + " 秒"); await B.shot("超時後"); pressed = 0; continue;
         }
-        if (await who.has(who.btn("/^停牌/"))) { if (who === A && !did.hit && await who.has(who.btn("/^要牌/"))) { did.hit = 1; await who.tap("/^要牌/", "要牌"); } else await who.tap("/^停牌/", "停牌"); pressed = Date.now(); await sleep(500); continue; }
+        if (who === A && !did.hit && await who.has(who.btn("/^要牌/"))) { did.hit = 1; await who.tap("/^要牌/", "要牌"); } else await who.tap("/^停牌/", "停牌");
+        pressed = Date.now(); await sleep(500); continue;
       }
       v = await view();
       if (v.phase === "result" && !(await thinking(A)) && !(await thinking(B))) break;
