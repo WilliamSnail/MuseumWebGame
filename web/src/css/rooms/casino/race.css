@@ -10,7 +10,7 @@
 .race-headrow .race-steps { grid-column: 1 / -1; display: flex; gap: 4px; }
 .race-steps li { flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; height: 30px; padding: 0 8px; white-space: nowrap; background: #0F2A1E; color: #F3EBD8B0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%); }
 .race-steps li:first-child { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
-.race-steps li.past { background: #2C5A45; }
+.race-steps li.past { background: #2C5A45; color: #FFF6DC; }
 .race-steps li.now { flex: 1.9; background: #FFD34D; color: #2A1E16; font-size: var(--type-body); font-weight: 800; }
 .race-left { font-variant-numeric: tabular-nums; }
 .race-do { font-size: var(--type-body); font-weight: 800; color: #FFF3CF; }
