@@ -122,5 +122,17 @@ T("自己的那一份：最多能押、丟過什麼、抱枕清單", () => {
   assert.ok(m.max.two.some(x => x > 0)); assert.ok(!("pillows" in m));
 });
 
+T("早上五點前押的、過後才結：賠多少算開場那天；旅客放在莊家的注不算進可賠的", () => {
+  const five = Date.parse("2026-12-29T05:00:00+08:00"), n = (five - BASE) / 80000 - 1, w = make({ seed: 3 });
+  w.go("a", { act: "look" }, at(n, 1)); w.go("a", { act: "tick" }, at(n, 21));
+  const p = w.state.odds.two.findIndex(m => m > 0);
+  assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "two", p, amt: 10000 }, at(n, 22)).ok);
+  w.ctx.day = "2026-12-29"; w.go("a", { act: "look" }, at(n + 3, 1));
+  assert.strictEqual(w.state.lost.day, DAY);
+  w.ctx.house.bankroll = 1500000; const open = G.casRaceRoomCap(w.state, w.ctx.house, "2026-12-29").hall;
+  w.state.settled = false; w.state.bets = [{ uid: "npc:v-jie", npc: true, k: "two", p: 0, amt: 30000, m: 2 }];
+  assert.ok(G.casRaceRoomCap(w.state, w.ctx.house, "2026-12-29").hall < open);
+});
+
 for (const [name, fn] of tests) { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } }
 console.log(fail ? `佩佩賽跑那一場：${fail} 項沒過` : `佩佩賽跑那一場：${pass} 項都過`); process.exit(fail ? 1 : 0);

@@ -7,12 +7,12 @@
 //  押的時間過了才抽結果；給畫面的資料在那之前不會有結果。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { describePillow, isFree } from "../core/logic.js";
+import { describePillow, isFree, taipeiDay } from "../core/logic.js";
 import { casHouseMove, casCount } from "./book.js";
 import { casPayAdd } from "./wallet.js";
 import { casInSpent, casInUsed } from "../stock/in.js";
 import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasInvitable, npcCasLine, npcCasPay, npcCasRoll, npcCasTop } from "./npc.js";
-import { CAS_RACE_KINDS, casRaceAt, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRacePlace, casRaceRun, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
+import { CAS_RACE_KINDS, casRaceAt, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceLen, casRaceMax, casRaceNet, casRacePlace, casRaceRun, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
 import { casRaceOdds } from "./race_odds.js";
 import { casRaceNpcBet, casRaceNpcCheer, casRaceNpcDrop, casRaceNpcFull, casRaceNpcRemember, casRaceNpcSit, casRaceNpcTidy, casRaceNpcUid } from "./race_npc.js";
 
@@ -26,9 +26,14 @@ export const casRaceWatching = (state, now) => Object.keys(state.who).filter(uid
 export const casRaceUids = state => [...new Set([...state.bets.filter(b => !b.npc).map(b => b.uid), ...Object.keys(state.votes).filter(uid => !state.votes[uid].npc)])];
 // 還沒結算的館友注（對帳算「桌上的錢」）
 export const casRaceInplay = state => (!state || state.settled ? 0 : state.bets.reduce((a, b) => a + (b.npc ? 0 : b.amt), 0));
+// 跨早上五點的那一場，賠多少算在開場那天
+const raceDay = race => taipeiDay(race * casRaceLen());
 const raceLost = (state, day) => (state.lost.day === day ? state.lost.n : 0);
-// 這一場的限額。自己先留起來的那一份（house.hold）不算在「別人用掉的」裡
-export const casRaceRoomCap = (state, house, day) => casRaceCap(Object.assign({}, house, { hold: null }), day, raceLost(state, day));
+// 這一場的限額。自己先留起來的那一份（house.hold）不算在「別人用掉的」裡；旅客的注已經收在莊家裡、還沒定輸贏，先扣掉
+export function casRaceRoomCap(state, house, day) {
+  const held = state.settled ? 0 : state.bets.reduce((a, b) => a + (b.npc ? b.amt : 0), 0);
+  return casRaceCap(Object.assign({}, house, { hold: null, bankroll: house.bankroll - held }), day, raceLost(state, raceDay(state.race)));
+}
 
 function raceRoll(state, race, ctx) {
   state.cond = state.race === race - 1 && state.next ? state.next : casRaceCond(ctx.rnd);
@@ -61,7 +66,8 @@ function raceSettle(state, ctx) {
   if (won > 0) casPayAdd(ctx.house, ctx.day, won);
   for (const [uid, x] of Object.entries(npcs)) npcCasPay(ctx.house, ctx.day, uid.slice(4), x.bet, { payout: x.payout });
   if (state.bets.length) casCount(ctx.house, "raceRuns");
-  state.lost = { day: ctx.day, n: raceLost(state, ctx.day) + lost };
+  const opened = raceDay(state.race);
+  state.lost = { day: opened, n: raceLost(state, opened) + lost };
   ctx.house.hold = null;
   state.last = state.last.map((l, p) => [order.indexOf(p) + 1, ...l].slice(0, 5));
   for (const [uid, v] of Object.entries(state.votes)) { // 你幫牠加油過幾場、牠贏幾場（只給自己看）
