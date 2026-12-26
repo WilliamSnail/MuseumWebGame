@@ -139,7 +139,7 @@ T("早上五點前押的、過後才結：賠多少算開場那天；旅客放�
   assert.ok(G.casRaceRoomCap(w.state, w.ctx.house, "2026-12-29").hall < open);
 });
 
-T("旅客說話：全部最多 8 句、開跑前 2 句、跑的時候 5 句；不重複、14 字內；跑的時候的話照拍子排；接得到話；通用台詞也放得下", () => {
+T("旅客說話：不超過全部、開跑前、跑的時候的上限；不重複、14 字內；跑的時候的話照拍子排；接得到話；通用台詞也放得下", () => {
   const S = C.say, kinds = {}; let replies = 0, last = 0;
   for (let n = 0; n < 200; n++) {
     const w = make({ npcs: NPCS, seed: n + 1 });
