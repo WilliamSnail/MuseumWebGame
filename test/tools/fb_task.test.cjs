@@ -43,6 +43,20 @@ T("cellar-status 的帽子：只數帽子的那幾種狀態，壞掉的、沒有
   const l = hatUseLines([sv({ v: 1, gift: 2, list: [{ id: 1, hat: "巫師帽", d: 100, on: null }, { id: 2, hat: "巫師帽", d: 50, on: "a|b" }] }, { "hm:帽布": 3 }), sv({ v: 1, list: [{ id: 1, hat: "神山帽", d: 0, on: "c" }, { id: 2, hat: "神山帽", d: 1, on: null, last: 1 }] }, { "hm:帽扣": 1, "hm:帽布": 0 }), sv({ list: "壞" }), {}, null]);
   assert.deepStrictEqual(l, ["帽子：打開以後進來過 2 人（說明卡還沒看完的 1 人）｜現在記著 4 頂（戴著的 2）", "帽子用過的：2 人、3 頂，壞了的 1 人、1 頂，剩最後一次的 1 頂", "手上的帽布 1 人、3 塊，帽扣 1 人、1 個"]); assert.ok(!/阿福/.test(l.join()));
 });
+T("畫的買賣分日：空名冊和今天沒有都印 0；超過 7 天不算；分不出架上拍賣就照實寫；不印名字、畫名", () => {
+  const { artDayLines } = require("../../tools/fb/more_lines.cjs"), now = Date.parse("2026-12-26T12:00:00+08:00");
+  const empty = artDayLines({}, {}, 12, now);
+  assert.strictEqual(empty.length, 9); assert.ok(/12-26（今天）　旅客買到 0 幅（0）：架上 0 幅（0）、拍賣 0 幅（0）｜旅客賣出 0 幅（0）｜捐回 0 幅/.test(empty[1]), empty[1]); assert.ok(/7 天合計　旅客買到 0 幅/.test(empty[8]), empty[8]);
+  const book = { works: { 秘密編號: { npc: "收藏家", h: [{ d: "2026-12-10", how: "npc", amt: 999999, to: "阿福" }, { d: "2026-12-25", how: "npc", amt: 100, to: "收藏家" }, { d: "2026-12-25", how: "npc", amt: 300, to: "收藏家" }, { d: "2026-12-25", how: "buy", amt: 50, u: "uid9", to: "阿福" }, { d: "2026-12-24", how: "return", amt: 0 }, { d: "2026-12-24", how: "sell", amt: 7, u: "uid9" }, { d: "2026-12-24", how: "auction", amt: 9, u: "uid9" }] } } };
+  const auc = { done: [{ kind: "npc", price: 300, buyer: "收藏家", title: "秘密畫名", closedAt: Date.parse("2026-12-25T20:00:00+08:00") }, { kind: "house", price: null, closedAt: Date.parse("2026-12-18T20:00:00+08:00") }] };
+  const l = artDayLines(book, auc, 12, now), all = l.join("\n");
+  assert.ok(/12-25　旅客買到 2 幅（400）：架上 1 幅（100）、拍賣 1 幅（300）｜旅客賣出 1 幅（300）｜捐回 0 幅｜館友跟館方買 1 幅（50）/.test(l[2]), l[2]);
+  assert.ok(/12-24　旅客買到 0 幅.*捐回 1 幅｜.*賣回 1 幅（7）、拍賣得標 1 幅（9）/.test(l[3]), l[3]);
+  assert.ok(/7 天合計　旅客買到 2 幅（400）/.test(l[8]), l[8]); assert.ok(!/999,999|秘密|阿福|收藏家|uid9/.test(all), all);
+  const cut = artDayLines(book, auc, 2, now); assert.ok(/架上 1 幅/.test(cut[2])); assert.ok(/架上和拍賣分不出來/.test(artDayLines(book, { done: auc.done.slice(0, 1) }, 1, now)[2])); // 只留得下那一天的場，不猜
+  const { NUM } = require("../load_shared.cjs").load(), src = require("fs").readFileSync(require("path").join(__dirname, "..", "..", "tools", "fb", "fb_task.cjs"), "utf8");
+  assert.ok(src.includes("AUCTION_KEEP = " + NUM.auction.recent + ";"), "拍賣留幾場改了，house-ledger 要跟著改");
+});
 T("多印的幾樣：外匯照最後匯率成交、拍賣收過幾場、拚經濟的卡；不印名字、畫名", () => {
   const { auctionLines, chunk, econCardLines, quietLines } = require("../../tools/fb/more_lines.cjs"), day = 86400000, now = 100 * day;
   assert.deepStrictEqual(chunk({ a: 1, b: null, c: { x: 2 } }, 2), ["    a 1　b null", '    c {"x":2}']); assert.deepStrictEqual(chunk(null), ["    （沒有）"]);
