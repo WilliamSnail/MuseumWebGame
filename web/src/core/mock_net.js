@@ -23,7 +23,7 @@ import { PLAY_ACTS, playMock } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 import { reportMock } from "./mock/report_mock.js";
 import { mailMock } from "./mock/mail_mock.js"; import { boardMock, peopleMock } from "./mock/people_mock.js";
-import { holdemAnswer } from "./mock/holdem_mock.js";
+import { holdemAnswer, holdemTablesMock } from "./mock/holdem_mock.js";
 import { raceAnswer } from "./mock/race_mock.js";
 import { tableMockAsk, tableMockChat, tableMockView } from "./mock/table_mock.js";
 fillGrpHist(FIX);
@@ -154,7 +154,7 @@ export function installMock(opts = {}) {
     saved: ms => waitSave(() => NET.flush(), () => false, ms), // 存檔略過：假的，時限在 waitSave
     saveSoon: () => {}, save: () => Promise.resolve({ conflict: false, rev: 1 }), dropPending: () => {}, recover: () => Promise.resolve(null),
     where: () => true, connect: () => {}, disconnect: () => {},
-    watch: (path, cb) => { WATCH[path] = cb; if (path === "casinoChat/mock-table") setTimeout(() => cb(tableMockChat(Date.now())), 1500); return () => {}; },
+    watch: (path, cb) => { WATCH[path] = cb; if (path === "casinoChat/mock-table") setTimeout(() => cb(tableMockChat(Date.now())), 1500); if (path === "holdemTables") setTimeout(() => cb(holdemTablesMock(location.search)), 50); return () => {}; },
     // 讀 RTDB：目前只有「我在哪一桌」有東西（德州桌）；其他都沒有
     read: async path => (path === `partyOf/${MOCK_UID}` ? null : path === `parties/${pid}` ? newParty({ pid, kind: "holdem", leader: MOCK_UID, leaderNick: MOCK_NICK, now: Date.now() }) : null),
   });
