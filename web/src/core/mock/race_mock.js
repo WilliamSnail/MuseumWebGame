@@ -5,7 +5,7 @@
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "傑哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
-const BEATS = [[3, 1, 2, 1, 2], [3, 2, 2, 1, 2], [2, 3, 3, 2, 3], [4, 2, 2, 1, 2], [2, 2, 3, 0, 3], [1, 3, 2, 3, 2], [2, 3, 3, 3, 2], [1, 2, 3, 4, 3], [2, 2, 3, 4, 2], [1, 3, 2, 3, 3], [2, 2, 2, 4, 2]];
+const BEATS = [[4,3,2,2,3],[4,2,2,1,3],[3,3,3,3,3],[3,3,3,2,2],[2,2,3,2,3],[2,3,3,4,2],[2,3,3,4,3],[1,3,3,4,2],[2,3,3,3,2],[1,3,2,3,2],[1,2,2,3,2]]; // 照結算的名次湊的：黃、黑、綠過終點
 let me = null; // 這個分頁的假場子
 
 function build(step, uid) {
@@ -35,7 +35,8 @@ function build(step, uid) {
 
 // mode：網址的 race=…；d：畫面送的動作。假的伺服器把公開的和自己的兩份一起回（真的走 Realtime Database）
 export function raceAnswer(mode, d, uid) {
-  if (d.act === "npcWho") return { ok: true, who: [], off: [] };
+  if (d.act === "npcWho") return { ok: true, list: [{ id: "v-poet", name: "阿墨" }, { id: "v-taxi", name: "成哥" }], off: [] };
+  if (d.act === "npcInvite") return { ok: false, reason: "（假的）今天先不來。" };
   if (d.act === "leave") { me = null; return { ok: true }; }
   const step = SECS[mode] ? mode : "cheer";
   if (!me || me.mode !== step) me = build(step, uid);
