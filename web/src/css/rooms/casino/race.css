@@ -131,6 +131,29 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
 @media (max-width: 999px) and (max-height: 690px) { .race[data-step="run"] .race-pepe { height: 116px; } }
 @media (max-width: 999px) { .race-flat { inset: 88px 0 0; } } /* 手機泡泡要讓開第一條跑道 */
 
+/* 丟抱枕的木抽屜（race_drawer.js）：收著跟旁邊的鈕一樣高；拉開往上蓋住卡片下半，跑道不動 */
+.race-pull { display: flex; gap: 4px; min-width: 0; }
+.race-handle { flex: none; display: flex; align-items: flex-end; justify-content: center; width: 72px; min-height: 44px; padding: 0 0 2px; border: 0; background: url(/ui_skin/ui2-handle.webp) center 4px / 100% auto no-repeat; color: #FFF3CF; font: inherit; font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; cursor: pointer; }
+.race-front { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 6px solid transparent; border-image: url(/ui_skin/ui2-drawer.webp) 50 70 fill / 8px 12px stretch; background: none; color: #FFF3CF; font: inherit; line-height: 1.2; text-align: left; cursor: pointer; }
+.race-front > span { display: flex; flex-direction: column; min-width: 0; }
+.race-front b { font-size: var(--type-small); } .race-front small { font-size: var(--type-tiny); }
+.race-pil-art { flex: none; display: block; width: 40px; height: 40px; } .race-pil-art > * { width: 100%; height: 100%; }
+.race-drawer { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 4px; border: 8px solid transparent; border-image: url(/ui_skin/ui2-drawer.webp) 50 70 fill / 10px 14px stretch; color: #FFF3CF; }
+.race-tossrow { position: relative; }
+body:has(.race-cells) .sy-pill-x { display: none; } /* 右邊露半個＋淡出就看得出還有，小牌會蓋住抱枕名字 */
+.race-tossrow > .race-drawer { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; }
+.race-cells { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.race-cell { flex: none; display: grid; justify-items: center; width: 76px; min-height: 44px; padding: 2px; border: 8px solid transparent; border-image: url(/ui_skin/ui2-slot-1.webp) 40 fill / 8px stretch; background: none; color: #FFF3CF; font: inherit; line-height: 1.2; cursor: pointer; }
+.race-cell b { max-width: 100%; overflow: hidden; font-size: var(--type-tiny); white-space: nowrap; text-overflow: ellipsis; } .race-cell small { font-size: var(--type-tiny); font-weight: 800; }
+/* 看馬挑抱枕（手機蓋在能力那塊上）：矮一點，「不丟了」不搶位子 */
+.race .race-picking .race-row.race-drawer { gap: 4px; padding: 0 2px; border-width: 4px 6px; }
+.race .race-picking .race-row > .race-cells { flex: 1 1 0; padding: 0; }
+.race .race-picking .race-row > .race-cells > .race-cell { flex: none; width: 72px; border-width: 4px; padding: 0; }
+.race .race-picking .race-row > .race-drawer > button, .race .race-picking .race-row > button { flex: none; }
+.race-picking .race-pil-art { width: 32px; height: 32px; } .race-picking > p { font-size: var(--type-tiny); }
+@media (min-width: 1000px) { .race-cell { grid-template-columns: 40px auto; grid-template-rows: auto auto; column-gap: 4px; align-items: center; justify-items: start; width: auto; min-width: 150px; } .race-cell .race-pil-art { grid-row: 1 / 3; } .race-pull { min-width: 320px; } .race-front { justify-content: flex-start; padding: 0 12px; } }
+@media (max-width: 999px) { .race-pull { gap: 2px; } .race-handle { width: 44px; } .race-front .race-pil-art { width: 28px; height: 28px; } }
+
 /* 能力的格子 */
 .race-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
 .race-stats > span { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 4px; white-space: nowrap; }

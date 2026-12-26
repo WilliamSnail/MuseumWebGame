@@ -20,6 +20,7 @@ import { faceEl, npcFace, seatsFrame } from "./ui_casino_seats.js";
 import { CHIPS } from "./ui_casino_blackjack.js";
 import { gameIntro } from "./ui_casino_felt.js";
 import { safeThings } from "./race_key.js";
+import { closedDrawer, frontPillow, haveStock, openDrawer, pillowCells } from "./race_drawer.js";
 import { nextSay } from "./race_say_queue.js";
 import { BUBBLE_MS } from "./holdem_show.js"; // 泡泡停多久跟德州一樣
 import { RACE_WHO } from "./race_who.js";
@@ -351,16 +352,17 @@ function detail(st) {
 // 兩行的大鈕：第一行做什麼，第二行後果（或為什麼不行）。不行的時候照樣按得到，按了說原因
 const bigBtn = (cls, title, sub, why, go, more = {}) => h("button", Object.assign({ type: "button", class: cls + (why ? " race-off" : ""), "aria-disabled": why ? "true" : null, onClick: () => (why ? note(why, "bad") : go()) }, more), h("b", null, title), h("small", null, why || sub));
 const pickAsk = p => `丟哪個抱枕到${nameOf(p)}佩佩的跑道？丟了牠比較會贏、賠率變低，抱枕不會還。`;
-const pickRow = (st, p) => h("div", { class: "race-row" }, mineNow(st).pillows.filter(x => x.n > 0).map(x => btn(`${x.name}（${x.n}）`, () => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }, "small")), btn("不丟了", () => { st.pick = false; draw(); }, "small"));
+// 看馬挑抱枕：跟跑的時候同一個抽屜（race_drawer.js）
+const pickRow = (st, p) => h("div", { class: "race-row race-drawer" }, pillowCells(mineNow(st).pillows, x => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }), btn("不丟了", () => { st.pick = false; draw(); }, "small"));
 // 手機：蓋在能力那塊上面，高度不變，跑道才不會被壓扁
-const pickOver = st => h("div", { class: "race-picking" }, h("p", null, pickAsk(st.sel)), pickRow(st, st.sel));
+const pickOver = st => h("div", { class: "race-picking" }, h("p", null, `丟哪個抱枕給${nameOf(st.sel)}佩佩？丟了不會還。`), pickRow(st, st.sel));
 function cheerAct(st) {
   const v = st.view, m = mineNow(st), p = st.sel;
   if (p != null && st.pick && !narrow()) return h("div", { class: "race-card race-pick" }, h("p", null, pickAsk(p)), pickRow(st, p));
   const count = m.pillows.reduce((n, x) => n + x.n, 0), full = k => p != null && v.things.some(t => t.p === p && t.d === k);
   const threw = d => v.things.some(t => t.by === myId() && t.d === d); // 抱枕和香蕉皮分開算
   const none = p == null ? "先點上面壹隻" : "";
-  const noPillow = none || (threw(1) ? "這場丟過了" : !count ? "沒有抱枕，去抱枕部做" : full(1) ? "這條跑道有抱枕了" : "");
+  const noPillow = none || (threw(1) ? "這場丟過了" : !count ? "沒有抱枕了" : full(1) ? "這條跑道有抱枕了" : "");
   const noPeel = none || (threw(-1) ? "這場丟過了" : full(-1) ? "這條跑道有香蕉皮了" : "");
   const cheering = p != null && m.cheer === p;
   return h("div", { class: "race-card" },
@@ -384,7 +386,7 @@ const THING = { 1: "抱枕", "-1": "香蕉皮" }, FAIL_MS = 3000, THREW_MS = 400
 // 跑的時候丟一樣。丟不進去不跳視窗：同一顆鈕換成原因，幾秒後變回來
 async function toss(st, k, p) {
   if (st.busy) return;
-  const m = mineNow(st), stock = m.pillows.filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0]; // 有好幾種抱枕就丟最多的那種
+  const stock = frontPillow(mineNow(st).pillows, st.pillow);
   st.busy = true; draw();
   let r = null;
   try { r = await NET.call("casinoRace", Object.assign({ race: st.view.race, nonce: nonce(), act: "throw", k, p }, k === "pillow" ? { key: stock.key } : null)); }
@@ -409,8 +411,11 @@ function tossBtn(st, k) {
   if (mine || (m.live && m.live[k])) return face("off", `丟過${what}了`, "跑的時候只能丟壹次");
   if (p == null) return face("off", `丟${what}`, "先點上面壹隻");
   if (spots(v, beatNow(v))[p] >= v.L) return face("off", `丟${what}`, `${nameOf(p)}已經到了`);
-  if (k === "pillow" && !count) return face("off", "丟抱枕", "沒有抱枕，去抱枕部做");
-  return face("", `丟${what}給${nameOf(p)}`, k === "pillow" ? "多跑壹格，用掉壹個" : "少跑壹格", () => toss(st, k, p));
+  if (k === "banana") return face("", `丟${what}給${nameOf(p)}`, "少跑壹格", () => toss(st, k, p));
+  if (!count) return face("off", "沒有抱枕了", "去抱枕部做");
+  const shut = () => { st.pick = false; draw(); }, fling = x => { st.pillow = x.key; st.pick = false; toss(st, k, p); };
+  if (st.pick && haveStock(m.pillows).length) return openDrawer(m.pillows, shut, fling);
+  return closedDrawer(frontPillow(m.pillows, st.pillow), nameOf(p), st.busy, () => { st.pick = true; draw(); }, fling);
 }
 function runAct(st) {
   const m = mineNow(st);
