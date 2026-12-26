@@ -38,6 +38,10 @@ const ACT = {
     const down = soft(span(t, 0.12, 0.34)), shut = soft(span(t, 0.32, 0.46)), stamp = span(t, 0.46, 0.56), pat = span(t, 0.6, 0.72); note.position.y = 0.62 * (1 - down); flap.rotation.x = Math.PI * 0.94 * (1 - shut);
     seal.visible = stamp > 0; seal.scale.setScalar(1 + 0.9 * (1 - stamp)); g.rotation.set(-0.12 - 0.42 * soft(pat), 0.28 * (1 - soft(pat)), -0.09); g.position.y = 0.16 * hop(pat); g.scale.setScalar(1 + 0.1 * hop(pat));
   },
+  radio({ parts: { cone, needle, notes } }, g, t) { // 針轉過去、喇叭震兩下，每震壹下冒音符
+    const a = hop(span(t, 0.24, 0.42)), b = hop(span(t, 0.46, 0.64)), beat = a + b; needle.rotation.z = 0.5 - 1 * soft(span(t, 0.1, 0.28)); cone.scale.set(1 + 0.1 * beat, 1 + 0.1 * beat, 1 + 1.6 * beat); g.scale.set(1 + 0.06 * beat, 1 - 0.03 * a + 0.06 * b, 1); g.rotation.z = 0.07 * (a - b);
+    notes.forEach((n, i) => { const k = span(t, [0.28, 0.42, 0.52][i], [0.74, 0.86, 0.92][i]), up = easeOut(k); n.position.set(-0.38 + [-0.75, 0.1, 0.95][i] * up + 0.08 * Math.sin(k * 9 + i), 0.1 + [1, 1.35, 1.05][i] * up, 0.4 + 0.3 * up); n.rotation.z = 0.25 * Math.sin(k * 7 + i * 2); n.scale.setScalar(Math.max(0.0001, 1.15 * Math.min(1, k * 5) * (1 - soft(span(k, 0.75, 1))))); });
+  },
   regret({ parts: { eyes } }, g, t) { // 拿起來看壹眼
     const up = soft(span(t, 0.12, 0.45)), look = hop(span(t, 0.45, 0.85)); g.rotation.set(-0.1 * up, 0.3 * up, 0.5 - 0.5 * up); eyes.forEach(e => { e.material.emissiveIntensity = 0.25 + 1.2 * look; });
   },
@@ -45,7 +49,7 @@ const ACT = {
 const watchOf = k => (k.startsWith("ring-") && isWatch(k.slice(5)) ? k.slice(5) : ""), actOf = k => ACT[k] || (k.startsWith("ring-") ? ACT.ring : null);
 export const settle = (k, m) => { if (ACT[k]) ACT[k](m, new Group(), { us: 1, west: 0.4, letter: 1 }[k] || 0); }; // 零件放回拿著看的樣子：巧克力上次掰掉的那塊要接回去、鏡腳和盒子打開
 export const LIGHT = { ambient: 0.75, sun: 2.4 }, GLOW = 0.75;
-export const ITEM_FIT = { ring: 0.63, choco: 0.51, us: 0.7, swap: 0.73, west: 0.66, letter: 0.66, regret: 0.7 }; // 有的看起來比較大，調成差不多
+export const ITEM_FIT = { ring: 0.63, choco: 0.51, us: 0.7, swap: 0.73, west: 0.66, letter: 0.66, regret: 0.7, radio: 0.62 }; // 有的看起來比較大，調成差不多
 
 // 做好的留著，下次直接用。準備的時候分好幾段，中間讓畫面動，不會頓在那裡
 const kept = new Map(), rest = () => new Promise(ok => setTimeout(ok, 16));
@@ -64,7 +68,7 @@ async function lookAtWatch(S, m, { host, from, mine, box, at }, over) {
   const { scene, st } = S, name = (from.querySelector(".seats-plate") || from).getBoundingClientRect(), p = { l: name.left - box.left, r: name.right - box.left, y: name.top - box.top + name.height * 0.55 };
   // 往桌子中間伸；自己的看哪邊沒有自己的牌
   const cards = mine ? [...from.querySelectorAll(".cas-card")].map(c => c.getBoundingClientRect()) : [], block = cards.length ? { l: Math.min(...cards.map(c => c.left)) - box.left, r: Math.max(...cards.map(c => c.right)) - box.left } : null, mid = (p.l + p.r) / 2;
-  let side = block ? ((block.l + block.r) / 2 > mid ? -1 : 1) : mid < box.width / 2 ? 1 : -1, edge = side > 0 ? p.r - 2 : p.l + 2, room = side > 0 ? box.width - edge - 6 : edge - 6, size = Math.min(150, box.width * 0.3, box.height * 0.26), full = size / 2.3 * (box.width < 700 ? 0.66 : 0.74), s = Math.min(full, Math.max(full * 0.72, room / ARM));
+  let side = block ? ((block.l + block.r) / 2 > mid ? -1 : 1) : mid < box.width / 2 ? 1 : -1, edge = side > 0 ? p.r - 2 : p.l + 2, room = side > 0 ? box.width - edge - 6 : edge - 6, size = Math.min(150, box.width * 0.3, box.height * 0.26), full = size / 2.3 * (box.width < 700 ? (mine ? 0.66 : 0.56) : 0.74), s = Math.min(full, Math.max(full * 0.72, room / ARM));
   const tight = block && ARM * s > room + 4; if (tight) side = 1; // 手機上自己的名牌旁邊沒有位子：改從名牌上方往右伸，走在自己的牌上面
   const back = Math.max(0, ARM * s - room), x0 = tight ? p.l + 6 : edge - side * back, y = tight ? Math.min(name.top, ...cards.map(c => c.top)) - box.top - 0.74 * s : Math.max(HALF * s + 4, Math.min(box.height - HALF * s - 4, p.y)); // 位子不夠：袖口往名牌裡面縮，指尖不會出畫面
   const all = new Group(), dark = new Mesh(new PlaneGeometry(4.4, 3), new MeshBasicMaterial({ map: puffTex(), color: "#000000", transparent: true, opacity: 0, depthWrite: false })); dark.position.set(side * 0.5, 0, -2); dark.renderOrder = -1; all.add(dark, m.g); all.scale.setScalar(s); scene.add(all); scene.environment = roomLight(); scene.environmentIntensity = GLOW;
@@ -88,7 +92,7 @@ export function playItem(host, { k, from, mine = false, done = () => {} }) {
     if (watchOf(k)) { await lookAtWatch(S, m, { host, from, mine, box, at }, () => over); end(); return; }
     const { scene, st } = S, size = Math.min(150, box.width * 0.3, box.height * 0.26), inner = new Group(), all = new Group(), dark = new Mesh(new PlaneGeometry(3.4, 3.4), new MeshBasicMaterial({ map: puffTex(), color: "#000000", transparent: true, opacity: 0, depthWrite: false }));
     scene.environment = roomLight(); scene.environmentIntensity = GLOW; dark.position.set(0.08, -0.2, -2); dark.renderOrder = -1; inner.add(m.g); all.add(dark, inner); scene.add(all);
-    const small = mine && box.width < 700 ? 0.8 : 1, side = mine ? [0.2, 0.22] : k === "letter" ? [0.36, 0.2] : [0, 0], edge = size * ((mine && !k.startsWith("ring-")) || k === "letter" ? 0.26 : 0.4), inside = (v, max) => Math.max(edge, Math.min(max - edge, v)), to = { x: inside(at.x - side[0] * size, box.width), y: inside(at.y - side[1] * size, box.height) }; // 自己的往左上挪，手機再小壹點：看得到剩多少籌碼。別人的信封也往左上挪：看得到是誰全下
+    const small = mine && box.width < 700 ? 0.8 : 1, side = mine ? [0.2, k === "radio" ? 0.32 : 0.22] : k === "letter" || k === "radio" ? [0.36, 0.2] : [0, 0], edge = size * ((mine && k !== "radio" && !k.startsWith("ring-")) || k === "letter" ? 0.26 : 0.4), inside = (v, max) => Math.max(edge, Math.min(max - edge, v)), to = { x: inside(at.x - side[0] * size, box.width), y: inside(at.y - side[1] * size, box.height) }; // 自己的往左上挪，手機再小壹點：看得到剩多少籌碼。別人的信封、收音機也往左上挪：看得到是誰
     const pose = t => { const on = easeOut(span(t, 0, 0.16)) * (1 - soft(span(t, 0.88, 1))); actOf(k)(m, inner, t); all.position.set(at.x + (to.x - at.x) * on, -(at.y + (to.y - at.y) * on), 60); all.scale.setScalar(Math.max(0.001, size / 2.3 * (ITEM_FIT[k] || (k.startsWith("ring-") ? ITEM_FIT.ring : 1)) * small * on)); dark.material.opacity = 0.6 * on; };
     pose(0); S.show(); const look = new MutationObserver(() => { if (!S.gone() && host.isConnected && !st.canvas.isConnected && st.view) S.show(); }); look.observe(host, { childList: true }); // 桌子重畫：畫布放回去
     await st.run(mine && (k === "us" || k === "west") ? QUICK : SEC, t => { if (!over && !S.gone()) pose(t); }, t => t); look.disconnect(); end();
