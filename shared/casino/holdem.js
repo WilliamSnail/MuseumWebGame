@@ -417,7 +417,7 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
   if (!hdIsNpc(s) && !ctx.wallets[uid]) return { ok: false, reason: "錢包讀不到。" }; // 錢包壹定要在（呼叫的人讀了）；沒有的話籌碼留在座位上不丟
   if (t.phase === "play" && s.hole.length) {
     if (s.st === "in") {
-      s.st = "fold";
+      s.st = "fold"; s.foldAt = t.board.length; // 翻牌後才離桌、斷線的，打牌拿照算
       if (t.toAct === uid) hdProgress(t, ctx, now);
       else if (hdAlive(t).length <= 1) hdSettle(t, ctx, now, "fold");
       else if (!hdPending(t).length) hdProgress(t, ctx, now);

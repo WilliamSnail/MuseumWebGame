@@ -287,5 +287,30 @@ T("寶箱那一行：同一場只問一次，後面的結算不會問到第二�
   let n = 0; const ask = G.crateOnce(r => (r.chest ? "問" + ++n : null));
   assert.strictEqual(ask({}), null); assert.strictEqual(ask({ chest: "good" }), "問1"); assert.strictEqual(ask({ chest: "good" }), null); assert.strictEqual(n, 1);
 });
+T("地下寶箱伺服器那一下：沒有錢包不建；同一人同一天固定；重送不多給", G => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../functions/casino/holdem.js"), "utf8");
+  assert.ok(/act === "chest"\) return chestItem\(me\.uid\)/.test(src)); assert.ok(/s\.exists \? casWalletFix/.test(src)); assert.ok(/if \(x\.write\) put\(tx, walletRef\(uid\), w\)/.test(src));
+  assert.strictEqual(G.hiChestFor(null, "u", "2026-12-27", "s").write, false);
+  let hit = 0;
+  for (let i = 0; i < 400; i++) {
+    const w = wallet(G, 0), v = wallet(G, 0); G.hiFix(w).gift = 1; G.hiFix(v).gift = 1;
+    const a = G.hiChestFor(w, "u" + i, "2026-12-27", "s"), b = G.hiChestFor(v, "u" + i, "2026-12-27", "s");
+    assert.strictEqual(a.got, b.got); assert.ok(G.hiChestFor(w, "u" + i, "2026-12-27", "s").again); if (a.got) hit++;
+  }
+  assert.ok(hit > 110 && hit < 210, String(hit));
+});
+T("打牌拿：翻牌前自己蓋的不算，翻牌後才蓋、才離桌的算", G => {
+  let x = setup(G, { n: 3 }); const first = x.a;
+  G.casHAct(x.t, first, "fold", 0, x.ctx, 0); playOut(G, x); assert.strictEqual(nPlay(x, first), 0);
+  x = setup(G, { n: 3 }); const { t, ctx, others: [o] } = x;
+  let n = 0; while (!t.board.length && n++ < 9) { const u = t.toAct; G.casHAct(t, u, "call", 0, ctx, 0); if (t.toAct === u) G.casHAct(t, u, "check", 0, ctx, 0); }
+  assert.ok(t.board.length >= 3 && t.phase === "play"); assert.ok(G.casHLeave(t, o, ctx, 0).ok);
+  playOut(G, x); assert.strictEqual(nPlay(x, o), 1);
+});
+T("打牌拿：拿不到的那樣桌上不寫（沒領開幕禮的隱形眼鏡、存滿的）", G => {
+  const w = wallet(G, 0), C = G.NUM.casino.holdem.items;
+  assert.strictEqual(G.hiPlayLeft(w, "d").west, null); assert.strictEqual(G.hiPlayLeft(w, "d").choco, C.play.choco);
+  w.hdi.choco = C.cap.choco - C.gift.choco; assert.strictEqual(G.hiPlayLeft(w, "d").choco, null);
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
