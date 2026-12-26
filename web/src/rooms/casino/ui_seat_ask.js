@@ -38,7 +38,7 @@ export function seatAsk(o) {
     const answer = yes => go(yes ? "yes" : "no", { act: "joinAnswer", uid: q.uid, yes }).then(r => { if (r && yes) snd("coin"); });
     const key = (text, yes, cls) => btn(st.busy === (yes ? "yes" : "no") ? "……" : text, () => answer(yes), "small " + cls, { disabled: st.busy ? true : null });
     return { spot, el: h("div", { class: "seats-seat sa-card sa-knock at-" + spot + (mini ? " mini" : ""), role: "group", "aria-label": `${q.nick}想坐下來` },
-      h("div", { class: "seats-plate" }, faceEl(q.uid), h("b", { class: "seats-name" }, q.nick), h("small", { class: "seats-line", role: "status" }, mini ? "想加入・" : "想坐下來，可以嗎？", h("span", { class: "sa-secs" }, secs()))),
+      h("div", { class: "seats-plate" }, faceEl(q.uid), h("b", { class: "seats-name" }, q.nick), h("small", { class: "seats-line", role: "status" }, mini ? "剩 " : "想坐下來，可以嗎？", h("span", { class: "sa-secs" }, secs()))),
       h("div", { class: "sa-acts" }, key("好，請坐", true, "primary"), key("先不要", false, "ghost"))) };
   };
   // free：哪幾個位子是空的。回傳 { spot, el }；沒有人來問是 null
