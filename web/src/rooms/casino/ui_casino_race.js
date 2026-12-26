@@ -308,7 +308,7 @@ function howSheet(st) {
       h("li", null, "押第壹名或前兩名，押了不能取消。能力已經算進賠率裡。"),
       h("li", null, "跑的時候，沒押的人可以丟東西；押了的人不能丟。"),
       h("li", null, "別人丟了東西，賠率會跟著變：那隻變容易贏就賠少壹點，反過來就賠多壹點。"),
-      h("li", null, `跑的時候每個人都能喊加油，壹場 ${C.yell.perRace} 次。只是熱鬧，不影響輸贏。`)),
+      h("li", null, `跑的時候每個人都能喊加油，壹場 ${C.yell.perRace} 次。喊加油只是喊，不影響輸贏。`)),
     h("dl", { class: "race-tips" }, abilityTips().map(([key, tip]) => h("div", null, h("dt", null, raceIcon(key), ABILITY.find(x => x[1] === key)[0]), h("dd", null, tip)))));
 }
 const oddsOf = (o, p) => (o && o[p] ? "×" + o[p] : "－");
@@ -444,7 +444,7 @@ function tossBtn(st, k) {
   if (!count) return face("off", "沒有抱枕了", "去抱枕部做");
   const shut = () => { st.pick = false; draw(); }, fling = x => { st.pillow = x.key; st.pick = false; toss(st, k, p); };
   if (st.pick && haveStock(m.pillows).length) return openDrawer(m.pillows, shut, fling);
-  return closedDrawer(frontPillow(m.pillows, st.pillow), nameOf(p), st.busy, () => { st.pick = true; draw(); }, fling);
+  return closedDrawer(frontPillow(m.pillows, st.pillow), nameOf(p), st.busy, () => { st.pick = true; draw(); }, fling, narrow() && !!m.yell);
 }
 // 喊加油（翊文 12-26）：跑的時候押了、沒押都能喊，不影響輸贏。押了的喊給自己那隻，沒押的喊給點起來的那隻
 const yellWait = y => Math.max(0, Math.ceil((y.next - nowMs()) / 1000));
@@ -453,6 +453,7 @@ function yell(st, p) {
   const i = Math.floor(Math.random() * RACE_YELLS.length), y = st.mine.yell;
   st.mine = Object.assign({}, st.mine, { yell: { left: y.left - 1, next: nowMs() + NUM.casino.race.yell.gapSec * 1000 } });
   snd("coin");
+  st.say.until = Math.max(st.say.until, nowMs() + SAY_MS); // 旅客的下壹句等壹下，不然手機上自己的泡泡馬上被蓋掉
   addBub(st, { uid: myId(), text: casRaceYellText(i, p) }); // 自己的泡泡先冒，不等伺服器
   draw();
   NET.call("casinoRace", { act: "yell", race: st.view.race, p, i })
@@ -465,7 +466,7 @@ function yellBtn(st) {
   const p = m.bets.length ? m.bets[0].p : st.sel, wait = yellWait(y);
   const why = !y.left ? "這場喊夠了" : p == null ? "先點壹隻" : wait ? `${wait} 秒後` : "";
   return h("button", { type: "button", class: "race-toss yell" + (why ? " off" : ""), "aria-disabled": why ? "true" : null, "aria-label": p == null ? "喊加油" : `喊加油給${nameOf(p)}`, onClick: why ? null : () => yell(st, p) },
-    raceIcon("yell"), h("span", null, h("b", null, "喊加油"), h("small", null, why || `${narrow() ? "還剩" : "還能喊"} ${y.left} 次`)));
+    raceIcon("yell"), h("span", null, h("b", null, "喊加油"), h("small", null, why || (narrow() ? `還剩 ${y.left} 次` : `只是喊，還能喊 ${y.left} 次`))));
 }
 function runAct(st) {
   const m = mineNow(st);

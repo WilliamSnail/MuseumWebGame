@@ -60,6 +60,7 @@ function build(step, uid) {
     say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
+  if (/[?&]quiet\b/.test(location.search)) view.say = []; // &quiet：沒有旅客講話
   if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
   return { mode: step, view, mine };
 }
