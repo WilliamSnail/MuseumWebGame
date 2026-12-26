@@ -30,7 +30,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
   // 沒登入進去就停：不要對著登入頁往下按、把它當成別的畫面量
   const loggedIn = async who => {
     if (await B.until("window.__qa&&__qa.NET.loggedIn", 60000)) return;
-    const why = await B.run("(async()=>{if(!window.__qa)return '頁面沒載好';const box=(document.querySelector('#tLogin')||{}).textContent||'';console.error(\x27LG \x27+JSON.stringify(window.__lg)+\x27 url \x27+location.href+\x27 ss \x27+Object.keys(sessionStorage).join());let r;try{await __qa.NET.login({name:"+J(who)+"});r='再叫壹次登入成功'}catch(e){r='再叫壹次登入：'+(e.code||'')+' '+e.message}return '畫面寫：'+box.slice(0,80)+'；'+r})()");
+    const why = await B.run("(async()=>{if(!window.__qa)return '頁面沒載好';const box=(document.querySelector('#tLogin')||{}).textContent||'';let r;try{await __qa.NET.login({name:"+J(who)+"});r='再叫壹次登入成功'}catch(e){r='再叫壹次登入：'+(e.code||'')+' '+e.message}return '畫面寫：'+box.slice(0,80)+'；'+r})()");
     for (const e of B.errs.slice(-8)) console.log("　頁面錯誤：" + String(e).slice(0, 300));
     throw new Error(who + " 沒登入進去。" + why);
   };
