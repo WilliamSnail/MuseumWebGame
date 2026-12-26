@@ -178,7 +178,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     // 賭場打法和台詞（旅客、委託人才有；劇情角色不放）
     if (n.casino !== undefined) {
       const cw = w + ".casino", c = n.casino, CATS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave"];
-      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno"], G.NPC_LIVE_KINDS); // NPC_LIVE_KINDS：打牌當中、注意到你（決定 0255），1 句就可以 // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
+      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno", "broke", "again"], G.NPC_LIVE_KINDS); // NPC_LIVE_KINDS：打牌當中、注意到你（決定 0255），1 句就可以 // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
       const said = (w, s) => (typeof s === "string" ? s.split("｜") : [s]).forEach(p => text(w, typeof p === "string" ? p.split("{牌}").join("同花順") : p, G.HD_SAY_LEN)); // 泡泡放得下的長度；「｜」分兩個泡泡
       if (trace) E(cw, "劇情角色不去賭場，不要寫 casino");
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
@@ -235,8 +235,8 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     for (const [k, keys] of [["food", ["hi", "buy"]], ["auction", ["counter"]]]) {
       if (n[k] === undefined) continue;
       const L = isObj(n[k]) && isObj(n[k].lines) ? n[k].lines : null;
-      if (trace || !L || Object.keys(n[k]).length > 1 || Object.keys(L).some(x => !keys.includes(x))) { E(`${w}.${k}`, `要是 { lines: { ${keys.join("、")} } }，劇情角色不寫`); continue; }
-      keys.forEach(x => { const a = L[x]; if (!Array.isArray(a) || !a.length || a.length > (n.id === "v-jie" ? 8 : 4)) E(`${w}.${k}.lines.${x}`, "要是 1～4 句的陣列"); else a.forEach((s, i) => text(`${w}.${k}.lines.${x}[${i}]`, s, 30)); });
+      if (trace || !L || Object.keys(n[k]).length > 1 || Object.keys(L).some(x => !keys.includes(x) && !(k === "food" && x === "rich"))) { E(`${w}.${k}`, `要是 { lines: { ${keys.join("、")} } }，劇情角色不寫`); continue; }
+      keys.concat(k === "food" && L.rich !== undefined ? ["rich"] : []).forEach(x => { const a = L[x]; if (!Array.isArray(a) || !a.length || a.length > (n.id === "v-jie" ? 8 : 4)) E(`${w}.${k}.lines.${x}`, "要是 1～4 句的陣列"); else a.forEach((s, i) => text(`${w}.${k}.lines.${x}[${i}]`, s, 30)); });
     }
     if (!trace && n.casino === undefined) E(w, "旅客、委託人要有 casino（賭場打法和台詞）");
 

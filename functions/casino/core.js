@@ -57,7 +57,7 @@ import { npcCounters, npcPublic } from "../shared/npc/core.js";
 import { ECON_EVENTS, FEST_DAYS, NPC_DAYS } from "../shared/npc_data.js";
 import { casEconActive, casEconRun, casEconUpcoming, casUpcoming } from "../shared/world/econ_events.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
-import { npcCasAway } from "../shared/casino/npc.js";
+import { npcCasAway, npcCasRich } from "../shared/casino/npc.js";
 import { npcCardView } from "../shared/npc/card.js";
 import { npcRelKind, npcRelView } from "../shared/social/npcrel.js";
 import { nwSanPublic, whCard, whCrowdMood, whMoodPublic, wmWriteVisit, wtAdvance, wtCard } from "../shared/world/core.js";
@@ -604,7 +604,7 @@ export const casino = onCall(async req => {
     // 看到了就把 key 夾在下壹次 tickets 回報領分紅。只讀。回 { ok, now（伺服器現在毫秒）, feed: [{ key, kind, at, until, npc?, who?, label?, n }]（at 在現在前 120 秒到後 240 秒之間）, in: 現在展廳的人 }
     case "hallFeed": {
       const t = now(), day = taipeiDay(t), sec = await twSecret(), hs = await houseRef().get(), counters = npcCounters(hs.exists ? parse(hs).npcc : null);
-      return { ok: true, now: t, day, feed: hallFeed(day, sec, NPC_LIST, counters, t - 120000, t + 240000, whCrowdMood(hs.exists ? parse(hs) : null, day)), in: npcPresence(day, t, sec, NPC_LIST, counters, npcCasAway(hs.exists ? parse(hs) : {}, t), whCrowdMood(hs.exists ? parse(hs) : null, day)) };
+      return { ok: true, now: t, day, feed: hallFeed(day, sec, NPC_LIST, counters, t - 120000, t + 240000, whCrowdMood(hs.exists ? parse(hs) : null, day)), in: Object.assign(npcPresence(day, t, sec, NPC_LIST, counters, npcCasAway(hs.exists ? parse(hs) : {}, t), whCrowdMood(hs.exists ? parse(hs) : null, day)), { rich: npcCasRich(hs.exists ? parse(hs) : null, day) }) };
     }
     // 旅客卡（決定 0096）：壹位旅客／委託人現在的狀況（理智分級、錢、在哪、今天已經去過的地方、故事線）。只讀：讀壹次莊家文件，在複本上把今天到了的幾站結到現在（不寫回去）
     case "npcCard": {

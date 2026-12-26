@@ -101,6 +101,13 @@ export function npcCasTop(house, n) {
   nwMove(house, n.budget.refill, n.id, amt, "npcStipend");
   return amt;
 }
+// 補錢，順便回「要不要講那兩句」（輸光、又有錢）：有補到、日子到了才講；記下今天補過誰（餐車那組台詞看這個）
+export function npcCasTopNews(house, day, n) {
+  if (!npcCasTop(house, n) || day < NUM.casino.npcCas.newsFrom) return false;
+  const c = npcCasFix(house, day); if (!ncBox(c.topped)) c.topped = {};
+  c.topped[n.id] = day; return true;
+}
+export const npcCasRich = (house, day) => { const t = ncBox(house && house.npcCas) && ncBox(house.npcCas.topped) ? house.npcCas.topped : {}; return Object.keys(t).filter(id => t[id] === day); };
 // 待很久的旅客：桌子有人在玩就續記他在這桌。回 false ＝ 他已經在別桌了
 export function npcCasKeep(house, day, id, pid, host, nowMs) {
   const c = npcCasFix(house, day), at = c.at[id];
