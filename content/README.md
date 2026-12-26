@@ -460,8 +460,8 @@ content/
 | 21 點 | 坐下、每局結算、離座 | `casino.lines` | `CAS_NPC_LINES` | `shared/casino/table.js`，機率 `NUM.casino.npcCas.say` |
 | 德州 | 每個動作、翻牌、攤牌、兩手中間 | `casino.lines`、`about` | `shared/casino/holdem_lines.js` | `shared/casino/holdem_say.js`，機率 `NUM.casino.holdem.say` |
 | 兩種牌桌 | 聽到別人那句 | `casino.reply` | 不接 | `shared/casino/npc_reply.js` |
-| 傑哥的口頭禪 | 傑哥 | 很勇喔、好康的、裝兇叫人保密。好康的只指展廳、房間、箱子、麵包，不跟邀人回家放一起；保密不提學校班級住址，漏氣在同一句；「讓我看看」只對東西說 | | |
-| 三位常客的句子 | 傑哥、阿偉、彬彬 | 寫完給沒看過的讀者遮住名字猜是誰，每位猜對 85% 以上、好笑 8 分以上才收 | | |
+| 杰哥的口頭禪 | 杰哥 | 很勇喔、好康的、裝兇叫人保密。好康的只指展廳、房間、箱子、麵包，不跟邀人回家放一起；保密不提學校班級住址，漏氣在同一句；「讓我看看」只對東西說 | | |
+| 三位常客的句子 | 杰哥、阿偉、彬彬 | 寫完給沒看過的讀者遮住名字猜是誰，每位猜對 85% 以上、好笑 8 分以上才收 | | |
 | 牌桌旁邊 | 來問可以坐嗎 | `casino.lines` 的 `ask askno` | 照打法的通用句 | `shared/casino/npc.js` |
 | 地下 | 進門、結束、先走、休息 | `cellar.lines` | `NPC_COOP_LINES` | `shared/npc/coop.js`、`functions/coop/board.js` |
 | 地下 | 打中、沒成功、被打到、隊友被打到、撿到、推開牠、箱子打開；聽到別人那句 | `cellar.lines` 的 `hit miss hurt mate got push box art mach held`（每句 14 字上下；`art` 看到畫、`mach` 拉了機關、`held` 挨打還站著、`hat` 看到隊友的帽子（不能說帽子裡面有東西）；`clear` 是走贏那張卡偶爾換著說）、`cellar.reply` | 不說、不接 | `shared/cellar/chatter.js`（決定 0247），上限 `NUM.cellarBoard.party.chatMax` |

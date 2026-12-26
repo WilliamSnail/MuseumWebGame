@@ -13,7 +13,7 @@ import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 
 export const CHAT_KINDS = ["hit", "miss", "hurt", "mate", "got", "push", "box", "art", "mach", "held", "hat"];
-const NAMES = { "v-jie": "傑哥", "v-wei": "阿偉", "v-bin": "彬彬" }, PALS = Object.keys(NAMES);
+const NAMES = { "v-jie": "杰哥", "v-wei": "阿偉", "v-bin": "彬彬" }, PALS = Object.keys(NAMES);
 // 點到別人名字的句子，那個人在隊裡才說
 const chatHere = (team, t) => PALS.every(id => !t.includes(NAMES[id]) || team.some(x => x.id === id));
 export const chatNew = seed => ({ seed: String(seed), n: 0, used: {}, r: null, all: 0, who: {} });
