@@ -572,3 +572,65 @@ body.reduce-motion .race-dot { transition: none; }
   .race-sheet.hex li .race-hex-at.c2, .race-sheet.hex li .race-hex-at.c4 { margin-top: -3px; }
   .race-detail.hex .race-hex-at.c5 em { margin-left: -4px; }
 }
+
+/* ---------- 看馬的大看板（翊文 12-27：手機乙、電腦左圖右卡） ---------- */
+.race-lookbox:empty { display: none; }
+.race-lookbox { min-height: 0; min-width: 0; }
+.race-look { display: flex; flex-direction: column; gap: 4px; height: 100%; min-height: 0; }
+.race-board-map, .race-board-route { min-height: 0; overflow: hidden; border: 2px solid #E0B75A; border-radius: 10px; background: radial-gradient(ellipse at 50% 40%, #2C6A4A, #123022); }
+.race-board-map { flex: 2.4 1 0; }
+.race-board-route { flex: 1 0 84px; max-height: 150px; }
+.race-board-map svg, .race-board-route svg { display: block; font-family: var(--serif); }
+.race ul.race-nums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; flex: none; }
+.race-nums li { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 2px 0; border: 2px solid #B8934E; border-radius: 6px; background: #F3EBD8; color: var(--parch-ink); font-size: var(--type-tiny); line-height: 1.15; white-space: nowrap; }
+.race-nums li.lit { background: #FFD34D; border-color: #8A5C12; }
+.race-nums .race-ico { display: block; width: 18px; height: 18px; } .race-nums .race-ico svg { display: block; width: 100%; height: 100%; }
+.race-nums b { font-size: var(--type-body); font-variant-numeric: lining-nums tabular-nums; }
+.race-nums small { font-size: var(--type-tiny); }
+.race-tabs { display: flex; gap: 4px; flex: none; }
+.race-tabs button { flex: 1; min-height: 34px; border: 2px solid #B8934E; border-radius: 10px; background: #0F2A1E; color: #FFF3CF; font: inherit; font-size: var(--type-body); font-weight: 800; cursor: pointer; }
+.race-tabs button.on { background: #FFD34D; color: #2A1E16; }
+.race[data-step="cheer"] .race-mid { background: none; }
+.race[data-step="cheer"] .race-host { visibility: hidden; }
+.race[data-step="cheer"] .race-plate { display: none; } /* 全長、地板在看板的數字裡 */
+.race[data-step="cheer"] .race-info { display: none; } /* 點到那隻的底細在旁邊那張 */
+@media (max-width: 999px) {
+  .race[data-step="cheer"] .race-mid { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+  .race[data-step="cheer"] .race-top { position: static; }
+  .race[data-step="cheer"] .race-lookbox { flex: 1; }
+  /* 泡泡蓋在頭像那排（寫名字就認得出誰講的），不蓋指示和圖 */
+  .race[data-step="cheer"] .race-say { top: 4px; }
+  .race[data-step="cheer"] .race-say > .race-bub::after { display: none; }
+  .race[data-step="cheer"] .race-bub-who { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-weight: 900; }
+  .race[data-step="cheer"][data-tab="track"] .race-detail { display: none; }
+  .race[data-step="cheer"][data-tab="stats"] .race-mid { flex: none; }
+  .race[data-step="cheer"][data-tab="stats"] .race-detail { flex: 1; min-height: 0; overflow-y: auto; }
+  .race[data-step="cheer"] .race-runs { order: 1; }
+  .race[data-step="cheer"] .race-bottom { order: 2; }
+  .race[data-step="cheer"] .race-detail.hex .race-more { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; min-height: 100%; box-sizing: border-box; text-align: center; }
+  .race[data-step="cheer"] .race-detail.hex .race-more > .race-mt { align-self: stretch; justify-content: center; gap: 8px; }
+  .race[data-step="cheer"] .race-detail.hex .race-more > .race-hex { --r: clamp(34px, 7vh, 64px); --b: 22px; --g: 6px; --w: 34px; }
+}
+@media (min-width: 1000px) {
+  .race[data-step="cheer"] { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .race[data-step="cheer"] > .race-head { grid-area: 1 / 1 / 2 / 3; align-self: center; }
+  .race[data-step="cheer"] > .race-top, .race[data-step="cheer"] > .race-say { grid-area: 1 / 3 / 2 / 5; position: relative; inset: auto; align-self: center; }
+  .race[data-step="cheer"] > .race-say { align-self: start; }
+  .race[data-step="cheer"] > .race-say > .race-bub::after { display: none; }
+  .race[data-step="cheer"] .race-bub-who { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-weight: 900; }
+  .race[data-step="cheer"] > .race-mid { grid-area: 2 / 1 / 4 / 2; }
+  .race[data-step="cheer"] .race-lookbox { position: absolute; inset: 0; }
+  .race[data-step="cheer"] > .race-runs { display: contents; }
+  .race[data-step="cheer"] > .race-detail { display: block; grid-area: 3 / 4 / 4 / 5; min-height: 0; overflow-y: auto; }
+  .race[data-step="cheer"] > .race-bottom { grid-area: 4 / 1 / 5 / 5; }
+  .race[data-step="cheer"] .race-detail.hex .race-more { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 100%; box-sizing: border-box; border: 3px solid #FFD34D; }
+  .race[data-step="cheer"] .race-detail.hex .race-more > .race-hex { display: none; }
+  .race[data-step="cheer"] .race-detail .race-mt { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+  .race[data-step="cheer"] .race-pepe.hex { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0 6px; min-height: 0; padding: 4px 6px; align-items: center; }
+  .race[data-step="cheer"] .race-pepe.hex > .race-art { grid-area: 1 / 1; width: 40px; height: 40px; }
+  .race[data-step="cheer"] .race-pepe.hex > .race-id { grid-area: 1 / 2; }
+  .race[data-step="cheer"] .race-pepe.hex > .race-hex { grid-area: 2 / 1 / 3 / 3; justify-self: center; --r: clamp(34px, 6vh, 68px); --b: 20px; --w: 26px; margin: 0; }
+  .race[data-step="cheer"] .race-pepe.hex > .race-line { display: none; } /* 這句在旁邊那張 */
+  .race[data-step="cheer"] .race-pepe.hex > .race-tags { grid-area: 3 / 1 / 4 / 3; }
+  .race[data-step="cheer"] .race-pepe.hex .race-id .race-odd { flex-basis: auto; margin-left: auto; font-size: var(--type-body); }
+}
