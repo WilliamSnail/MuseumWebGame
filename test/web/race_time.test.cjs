@@ -14,6 +14,11 @@ test("三百場：衝線的先後跟名次一樣、每拍站的格子跟規則�
     v.walk.forEach((row, b) => row.forEach((x, p) => { const at = (b + 1) * t.B + 0.43; if (at < v.fin.find(f => f.p === p).b * t.B - t.B && !v.run.beats[b + 1][p]) assert.ok(Math.abs(t.x(p, at) - x) < 0.02 || t.hits.some(h => h.p === p && Math.abs(h.t - at) < 0.9), `第 ${b} 拍 ${p} 在 ${t.x(p, at)}，要在 ${x}`); }));
     assert.strictEqual(new Set(t.hits.map(h => h.p + ":" + h.at)).size, t.hits.length); assert.ok(t.end + 4 < 45); assert.strictEqual(!!t.slow, v.run.close); }
 });
+test("真的規則跑三百場：衝線的先後、衝很近、看照片，都跟規則給的一樣", async () => {
+  await load(); const R = await import("../../shared/casino/race.js"), { NUM } = await import("../../shared/core/config.js");
+  for (let g = 0; g < 300; g++) { const { L, up, things } = game(), c = { L, wax: !!rnd(2), up, things, form: [0, 1, 2, 3, 4].map(() => rnd(3)) }, run = R.casRaceRun(c, () => rnd(1e6) / 1e6), t = T.raceTime({ ...c, run: { ...run, start: 0 } }); if (up != null) assert.strictEqual(t.x(up, 0), NUM.casino.race.cheerPlus);
+    for (let i = 1; i < 5; i++) assert.ok(t.cross[run.order[i]] > t.cross[run.order[i - 1]], "名次不對"); const gap = t.cross[run.order[1]] - t.cross[run.order[0]]; assert.strictEqual(gap < 0.01, run.tie); if (run.close) assert.ok(gap < t.B); assert.strictEqual(!!t.slow, run.close || run.tie); }
+});
 test("牆上的畫：沒展出的、可怕的不掛；這週的在前，不夠用以前的補", async () => {
   await load(); const w = (id, day, san) => ({ id, day, san }), old = { past: true, works: [w("a1", 1), w("a7", 7)] }, last = { past: true, works: [w("b2", 2), w("b3", 3, "0/1D3")] }, now = { dayNo: 3, works: [w("c1", 1), w("c3", 3), w("c4", 4), w("c2", 2, "1/1D4")] };
   assert.deepStrictEqual(S.shownWorks([old, last, now], 9).map(x => x.id), ["c3", "c1", "b2", "a7", "a1"]); assert.deepStrictEqual(S.shownWorks([old, last, now], 3).map(x => x.id), ["c3", "c1", "b2"]); assert.deepStrictEqual(S.shownWorks([], 3), []);

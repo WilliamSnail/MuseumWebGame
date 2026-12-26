@@ -20,7 +20,7 @@ const ROOT = path.join(__dirname, "..", "..", ".."), WEEKS = path.join(ROOT, "co
 const KIND = { push: "推", find: "還牠缺的", talk: "說話" }, THEN = { stairs: "從樓梯口重新走，擋路的不擋了", follow: "牠跟著你走", san: "擲壹次理智", dark: "燈暗壹格", shut: "這條路關上" };
 
 const fileOf = x => (/^\d{4}-W\d{2}\/d[1-7]$/.test(x) ? path.join(WEEKS, x + ".json") : path.resolve(x));
-function read(x) { const j = JSON.parse(fs.readFileSync(fileOf(x), "utf8")), sc = j.cellarScene || (j.ways || j.put ? j : null); if (!sc) throw new Error("這個檔沒有 cellarScene（地下的場景）"); return sc; }
+function read(x) { const j = JSON.parse(fs.readFileSync(fileOf(x), "utf8")), sc = j.cellarScene || j.scene || (j.ways || j.put ? j : null); if (!sc) throw new Error("這個檔沒有 cellarScene（地下的場景）"); return sc; }
 // 最近幾天用過的底圖（避開）
 function recentBases(n = 14, dir = WEEKS) {
   const out = []; if (!fs.existsSync(dir)) return out;

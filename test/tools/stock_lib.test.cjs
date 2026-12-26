@@ -87,6 +87,7 @@ T("庫存的場景和每一組字，格式都過", () => {
   const words = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "cellar", "stock_words.json"), "utf8"));
   assert.strictEqual(new Set(words.map(w => w.id)).size, words.length, "字組代號重複");
   for (const x of all) assert.strictEqual(G.scCheck(x.scene).join(), "", x.id);
+  for (const x of all) assert.ok(x.shape !== "rect" && x.scene.cut.length, x.id + " 不能是長方形");
   const m = all[0] && all[0].scene; if (!m) return;
   for (const w of words) { const sc = sceneOf(w, m.id); sc.put.forEach((p, i) => { p.at = m.put[i].at; }); assert.strictEqual(G.scCheck(Object.assign(sc, { map: m.map, cut: m.cut, high: m.high, lamps: m.lamps, start: m.start, decor: [], machine: m.machine })).join(), "", w.id); }
 });

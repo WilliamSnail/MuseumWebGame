@@ -48,7 +48,8 @@ async function main(argv) {
   const words = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "cellar", "stock_words.json"), "utf8"));
   const dir = path.join(ROOT, "content", "cellar", "stock"), stock = S.loadStock(ROOT), used = new Set(stock.map(x => x.words));
   let seed = +val("seed", 1), no = stock.reduce((n, x) => Math.max(n, +x.id.slice(3) || 0), 0), made = 0;
-  const shapes = Object.keys(M.SHAPES), all = stock.slice();
+  const shapes = Object.keys(M.SHAPES).filter(s => s !== "rect"), // 機關房不用長方形（翊文 12-26：特別地圖要有不同造型）
+     all = stock.slice();
   for (const [i, w] of words.filter(x => !used.has(x.id)).entries()) {
     if (made >= want) break;
     const id = "st-" + String(no + 1).padStart(4, "0"), why = {};

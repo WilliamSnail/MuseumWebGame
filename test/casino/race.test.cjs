@@ -69,7 +69,7 @@ T("沒有必賺的押法：任何一場，機率 × 賠率 ≤ 1 − 優勢；�
 });
 T("限額：一場館友合計、一個人、一個人最多押；每一種名次都守住；旅客不占館友的額度", () => {
   const r = lcg(41), cap = capOf();
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(cap)), { hall: C.hallWin, one: Math.floor(C.hallWin * C.share), maxBet: C.maxBet, closed: null });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cap)), { hall: C.hallWin, one: Math.floor(C.hallWin * C.share), maxBet: C.maxBet, closed: null, small: false });
   assert.ok(capOf(0, { bankroll: 3000000 }).hall <= 200000, "莊家少的時候跟著變小"); assert.strictEqual(capOf(0, { bankroll: -5 }).hall, 0);
   const spent = capOf(0, { bankroll: 3000000, pay: { day: DAY, n: 1e12 } }); assert.ok(spent.closed && spent.hall === 0, "今天的賠付額度用完就停收");
   for (let k = 0; k < 60; k++) {
@@ -87,11 +87,12 @@ T("限額：一場館友合計、一個人、一個人最多押；每一種名�
     for (const uid of new Set(human.map(b => b.uid))) { const mine = human.filter(b => b.uid === uid); assert.ok(Math.max(...G.casRaceNet(mine)) <= cap.one, "一個人"); assert.ok(mine.reduce((a, b) => a + b.amt, 0) <= cap.maxBet, "最多押"); }
   }
 });
-T("今天賠到 dayStop：沒設 stopped 就停收；設了就改收小注（只改這一格）", () => {
+T("今天賠到 dayStop：改收小注（翊文選的）；stopped 拿掉就是停收", () => {
+  const set = C.stopped; assert.strictEqual(set.one, 50000); assert.strictEqual(set.hall, 200000); C.stopped = null;
   const O = G.casRaceOdds(cond(lcg(1))), p = O.first.findIndex(m => m > 2);
   const off = capOf(C.dayStop); assert.ok(off.closed); assert.strictEqual(G.casRaceMax([], "a", "first", p, O.first[p], off), 0); assert.strictEqual(G.casRaceBetNo([], "a", "first", p, 100, O, off, 1e9).ok, false);
   C.stopped = { one: 50000, hall: 200000 };
-  const small = capOf(C.dayStop); assert.strictEqual(small.closed, null); assert.strictEqual(small.one, 50000); assert.strictEqual(small.hall, 200000);
+  const small = capOf(C.dayStop); assert.strictEqual(small.closed, null); assert.strictEqual(small.small, true); assert.strictEqual(capOf(C.dayStop - 1).small, false); C.stopped = set; assert.strictEqual(small.one, 50000); assert.strictEqual(small.hall, 200000);
   assert.ok(G.casRaceMax([], "a", "first", p, O.first[p], small) * (O.first[p] - 1) <= 50000 + 1);
   assert.strictEqual(capOf(C.dayStop - 1).one, Math.floor(C.hallWin * C.share));
 });
