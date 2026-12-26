@@ -139,7 +139,7 @@ T("早上五點前押的、過後才結：賠多少算開場那天；旅客放�
   assert.ok(G.casRaceRoomCap(w.state, w.ctx.house, "2026-12-29").hall < open);
 });
 
-T("旅客說話：全部最多 8 句、開跑前 2 句、跑的時候 5 句；不重複、14 字內；跑的時候的話照拍子排；接得到話；通用台詞也放得下", () => {
+T("旅客說話：不超過全部、開跑前、跑的時候的上限；不重複、14 字內；跑的時候的話照拍子排；接得到話；通用台詞也放得下", () => {
   const S = C.say, kinds = {}; let replies = 0, last = 0;
   for (let n = 0; n < 200; n++) {
     const w = make({ npcs: NPCS, seed: n + 1 });
@@ -154,6 +154,8 @@ T("旅客說話：全部最多 8 句、開跑前 2 句、跑的時候 5 句；�
     assert.strictEqual(new Set(say.map(y => y.text)).size, say.length, "同一句一場一次");
     for (const y of say) { assert.ok([...y.text].length <= 14, y.text); assert.ok(y.n > last, "n 只會變大"); last = y.n; kinds[y.part] = (kinds[y.part] || 0) + 1; }
     const run = say.filter(y => y.part === "run"); assert.deepStrictEqual(plain(run.map(y => y.at)), plain(run.map(y => y.at).sort((a, b) => a - b)));
+    const calm = run.filter(y => !["close", ...G.RACE_SAY_LIVE].includes(y.kind)); // 畫面 3 秒一句：兩句至少隔 4 拍，才不會講到過去的事
+    assert.ok(calm.every((y, i) => !i || y.at - calm[i - 1].at >= 4), "跑的時候兩句太近 " + calm.map(y => y.at));
     if (NPCS.some(x => (x.casino.reply || []).some(r => say.some((y, i) => y.text === r.hear && say[i + 1] && r.say.includes(say[i + 1].text))))) replies++;
   }
   assert.ok(kinds.pre > 100 && kinds.run > 200 && kinds.post > 100, JSON.stringify(kinds));
