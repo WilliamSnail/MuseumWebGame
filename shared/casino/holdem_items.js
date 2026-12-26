@@ -40,7 +40,7 @@
 //  手數是照「那個人自己打過幾手賭神版」算（記在錢包），換桌、重開桌都不會重置。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { RNG } from "../core/logic_base.js";
+import { RNG, hashStr, mulberry32 } from "../core/logic_base.js";
 
 const hiN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0), hiObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const hiC = () => NUM.casino.holdem.items, hiNpcSeat = s => !!(s && s.npc), hiRank = c => (c % 13 + 12) % 13;
@@ -62,6 +62,64 @@ export function hiGift(w) {
   if (!h.gift) { HI_KINDS.forEach(give); h.gift = 1; h.ring = true; got.ring = 1; }
   if (C.ink.on && !h.inkGift) { give("ink"); h.inkGift = 1; if (h.giftSeen && got.ink) h.inkCard = got.ink; } // inkCard：看過開幕禮的人，另外跳壹張只寫藥水的卡 // 藥水比較晚上架：領過開幕禮的另外補一次
   return Object.keys(got).length ? got : null;
+}
+
+// 寶箱、打牌拿最多能存到幾個：開幕禮還沒領的，扣掉開幕那一份
+const hiRoom = (h, k) => hiC().cap[k] - (h.gift ? 0 : hiC().gift[k]);
+// 地下寶箱多給的（翊文 12-26）：一天第壹次開箱骰壹次。r 是伺服器給的 0～1，網頁不傳任何結果
+//   回 { got: "choco"|"regret"|"west"|null, again, write }。抽到的那樣滿了，照 choco → regret → west 換下壹樣沒滿的；都滿了不給
+//   開幕禮還沒領的，先把那份的位子留著：不然開幕禮補到上限，寶箱拿的那壹個等於沒拿
+export function hiChest(w, day, r) {
+  const C = hiC();
+  if (!C.on || !w) return { got: null, write: false };
+  const h = hiFix(w);
+  if (h.chest && h.chest.day === day) return { got: h.chest.got || null, again: true, write: false };
+  const kinds = Object.keys(C.chest.w), sum = kinds.reduce((n, k) => n + C.chest.w[k], 0);
+  let got = null;
+  if (r < C.chest.p) {
+    let x = (r / C.chest.p) * sum, i = 0;
+    while (i < kinds.length - 1 && x >= C.chest.w[kinds[i]]) x -= C.chest.w[kinds[i++]];
+    got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < hiRoom(h, k)) || null;
+  }
+  if (got) h[got]++;
+  h.chest = got ? { day, got } : { day };
+  return { got, write: true };
+}
+
+// 打牌拿（翊文 12-26）：兩種桌都算。一手打完叫壹次。翻牌前就蓋掉的不算
+//   錢包 w.hdi.play { day, n 今天幾手, roll 離下壹個隱形眼鏡累計幾手（跨天）, west 上次拿隱形眼鏡是哪天 }
+//   這手拿到的記在座位上（s.playGot），下一手開始清掉。開幕禮還沒領的，先留它的位子（跟寶箱一樣）
+//   滿上限的那樣不給；隱形眼鏡一天最多一個，手數停在門檻等下壹次
+export function hiPlayed(t, ctx) {
+  const C = hiC();
+  if (!C.on) return;
+  for (const id of t.order) {
+    const s = t.seats[id], w = ctx.wallets && ctx.wallets[id];
+    if (!w || !s.hole.length || hiNpcSeat(s) || (s.st === "fold" && !(s.foldAt > 0))) continue;
+    const h = hiFix(w), p = hiObj(h.play) ? h.play : (h.play = {});
+    if (p.day !== ctx.day) { p.day = ctx.day; p.n = 0; }
+    p.n = hiN(p.n) + 1;
+    p.roll = Math.min(C.play.west, hiN(p.roll) + 1);
+    const got = [], give = k => { if (h[k] >= hiRoom(h, k)) return false; h[k]++; got.push(k); return true; };
+    for (const k of ["choco", "regret"]) if (p.n === C.play[k]) give(k);
+    if (p.roll >= C.play.west && p.west !== ctx.day && give("west")) { p.west = ctx.day; p.roll = 0; }
+    if (got.length) s.playGot = got;
+  }
+}
+
+// 打牌拿還差幾手，給桌上那壹行用。只給本人；拿不到的那樣（今天拿過了、滿了）是 null
+export function hiPlayLeft(w, day) {
+  const C = hiC();
+  if (!C.on || !w) return null;
+  const h = hiFix(w), p = h.play || {}, n = p.day === day ? hiN(p.n) : 0;
+  const today = k => (n < C.play[k] && h[k] < hiRoom(h, k) ? C.play[k] - n : null);
+  return { choco: today("choco"), regret: today("regret"), west: p.west !== day && h.west < hiRoom(h, "west") ? Math.max(1, C.play.west - hiN(p.roll)) : null };
+}
+
+// 伺服器那一下（functions/casino/holdem.js 的 chestItem 只管讀寫）：w 是 null ＝ 沒進過賭場，不給也不建。骰子用祕密種子，同壹人同壹天固定
+export function hiChestFor(w, uid, day, secret) {
+  if (!w) return { got: null, write: false };
+  return hiChest(w, day, mulberry32(hashStr(`${secret}:hchest:${uid}:${day}`))());
 }
 
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };
@@ -218,7 +276,7 @@ export function hiStart(t, ctx) {
   delete t.hiLast; t.hiPub = [];
   for (const id of t.order) {
     const s = t.seats[id];
-    delete s.hi;
+    delete s.hi; delete s.foldAt; delete s.playGot;
     if (s.ink) s.ink = s.ink.filter(m => t.hand - m.hand <= hiInkC().hands);
     if (!hiIsGod(t) || !s.hole.length) continue;
     if (hiNpcSeat(s)) { const by = hiBy(t, id); by.n = hiN(by.n) + 1; }
