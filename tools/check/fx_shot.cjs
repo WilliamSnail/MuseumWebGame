@@ -27,7 +27,7 @@ const CASES = {
   // 賽馬有人喊到衝一下：#race3d:dash（一隻）、:dash2（兩隻一起）後面加秒數就停在那一秒
   ...Object.fromEntries([["賽馬衝起步", "dash:4.65"], ["賽馬衝快完", "dash:5.2"], ["賽馬兩隻衝", "dash2:6.4"]].map(([k, at]) => [k, { url: "mock#race3d:" + at, sizes: [PC, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
   // 賽馬展廳，白天、晚上：三條賽道的過橋、橋下、上坡、往上跑、衝線，加看馬和頒獎台
-  ...Object.fromEntries([["賽馬展廳白天", "day"], ["賽馬展廳晚上", "night"]].map(([k, sky]) => [k, { url: `mock&sky=${sky}#race3d:cheer`, sizes: [PC, PH], ready: "!!window.__race", begin: "1", still: true,
+  ...Object.fromEntries([["賽馬展廳白天", "day"], ["賽馬展廳晚上", "night"]].map(([k, sky]) => [k, { url: `mock&sky=${sky}#race3d:cheer`, sizes: [PC, SMALL], ready: "!!window.__race", begin: "1", still: true,
     more: [[4, 71, "0,14,30,46,53"], [7, 105, "25,33,50,103"], [11, 58, "9,22,28,34"]].flatMap(([seed, len, at]) => at.split(",").map(n => [`${seed}號_${n}`, `mock&sky=${sky}&seed=${seed}&len=${len}#race3d:at:${n}`])).concat([["頒獎", `mock&sky=${sky}#race3d:pay:9`]]) }])),
   // 隨機賽道的上坡、轉彎、橋下，配最長的那行字：看有沒有蓋到佩佩
   ...Object.fromEntries([["賽馬字上坡", 20], ["賽馬字轉彎", 25], ["賽馬字橋下", 74]].map(([k, at]) => [k, { url: "mock&dash#race3d:at:" + at, sizes: [PC, BIG, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
