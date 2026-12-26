@@ -40,7 +40,7 @@ T("一場走完：加油、押、結算，錢守恆；下一場是公開過的�
   assert.strictEqual(v.run, null); assert.ok(v.who.every(x => x.bets.length === 0 && x.net === null));
   w.go("c", { act: "tick" }, at(0, 41));
   v = G.casRaceRoomView(w.state, w.ctx.house, DAY, at(0, 41));
-  assert.ok(v.run && v.run.order === null && v.run.close === null, "還沒跑完，不給名次"); assert.strictEqual(v.run.beats.length, C.segBeats, "只有第一段"); assert.strictEqual(v.run.next, Math.round(at(0, 41 + C.segBeats * C.beatMs / 1000))); assert.strictEqual(v.run.start, at(0, 43)); assert.strictEqual(w.ctx.wallets.a.chips, 95000, "第 3 步還不進錢包");
+  assert.ok(v.run && v.run.order === null && v.run.close === null, "還沒跑完，不給名次"); assert.strictEqual(v.run.beats.length, C.segBeats, "只有第一段"); assert.strictEqual(v.run.next, Math.round(at(0, 43 - C.lockSec + C.segBeats * C.beatMs / 1000))); assert.strictEqual(v.run.start, at(0, 43)); assert.strictEqual(w.ctx.wallets.a.chips, 95000, "第 3 步還不進錢包");
   assert.ok(v.pepe.every(x => x.last.length === 0));
   w.go("c", { act: "tick" }, at(0, 66));
   assert.strictEqual(money(w), before); assert.strictEqual(G.casRaceInplay(w.state), 0);
@@ -294,7 +294,7 @@ T("跑的時候：分段抽，沒抽到的給畫面的資料裡沒有；晚抽�
   assert.deepStrictEqual(plain(A.state.run.beats), plain(B.state.run.beats)); assert.deepStrictEqual(plain(A.state.run.order), plain(B.state.run.order));
   const w = running(), seg = C.segBeats * C.beatMs / 1000;
   for (let k = 0; k < 4; k++) {
-    const lock = 41 + k * seg;
+    const lock = 43 - C.lockSec + k * seg; // 43＝第一拍開播的秒數
     w.go("b", { act: "tick" }, at(0, lock + 0.05));
     const v = G.casRaceRoomView(w.state, w.ctx.house, DAY, at(0, lock + 0.05));
     if (w.state.run.order) break;
@@ -326,7 +326,8 @@ T("跑的時候丟：沒押的人能丟，落在下一段開頭；押的人那�
 });
 T("跑的時候丟不進去：押了的人、跑完了、結算步、上一場、起跑線的香蕉皮", () => {
   const w = running(), d = { act: "throw", race: w.race, k: "banana", p: w.other };
-  assert.strictEqual(w.go("b", { ...d, p: 0 }, at(0, 40.5)).reason === "牠還在起跑線，踩不到。" || w.state.up === 0, true);
+  w.go("b", { act: "tick" }, at(0, 40.5)); w.state.run.pos[0] = 0;
+  assert.strictEqual(w.go("b", { ...d, p: 0 }, at(0, 40.5)).reason, "牠還在起跑線，踩不到。");
   assert.strictEqual(w.go("a", d, at(0, 43)).reason, "你押了，這場不能丟。");
   assert.strictEqual(w.go("b", { ...d, race: w.race - 1 }, at(0, 43)).reason, "這一場已經過了。");
   w.go("b", { act: "tick" }, at(0, 64.9));
