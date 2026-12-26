@@ -14,7 +14,7 @@ import { tipOn } from "../core/ui_tip.js";
 import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
 import { statBadge } from "../core/ui_stat.js";
 import { npcBust } from "./npc_bust.js";
-import { chatBox } from "./ui_npc_chat.js";
+import { chatBox, errandBox } from "./ui_npc_chat.js";
 
 const clock = ms => { const d = new Date(Number(ms) || 0); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const LIKE_KIND = { place: "愛去", rarity: "愛看", theme: "愛看" };
@@ -29,7 +29,7 @@ const FAKE = () => ({
   today: [{ place: "hall", room: "hall", label: "展廳", at: Date.now() - 3 * 3600000, until: Date.now() - 2 * 3600000, now: false }, { place: "food", room: "casino", label: "餐車", at: Date.now() - 2 * 3600000, until: Date.now() - 3600000, now: false }, { place: "bj", room: "casino", label: "21 點桌", at: Date.now() - 3600000, until: Date.now() + 25 * 60000, now: true }],
   bond: { lv: 1, xp: 14, next: 30, left: 16 },
   arc: { step: 2, text: "他開始問起館裡有沒有舊的拍賣目錄。", news: "" }, arcDone: [{ step: 1, text: "他第一次走進展廳，站在最角落的畫前很久。" }],
-  mood: "有點睡不好", with: ["v-wei"],
+  mood: "有點睡不好", with: ["v-wei"], errand: { k: 0 },
 });
 
 function row(label, ...kids) { return h("div", { class: "npk-row" }, h("b", { class: "npk-k" }, label), h("div", { class: "npk-v" }, ...kids)); }
@@ -104,11 +104,14 @@ export async function openNpcCard(id, name) {
   m.card.querySelector("h2").textContent = c.name;
   m.card.querySelector("h2").classList.add("npk-sr"); // 卡裡已經有大標題，這個只留給螢幕報讀
   body.replaceChildren(...cardBody(c, id));
-  const chat = chatBox(id, c, () => m.close(), r => { // 聊完熟識度條重畫
+  const rel = r => { // 聊完、交差完熟識度條重畫
     const row = body.querySelector(".npk-bond");
     if (row && r.xp != null) row.replaceWith(bondRow({ lv: r.lv, xp: r.xp, next: NUM.npcRel.traveler.lv[r.lv] ?? null }));
-  }); // 聊聊（決定 0262）：他的話冒在頭像下面
+  };
+  const chat = chatBox(id, c, () => m.close(), rel); // 聊聊（決定 0262）：他的話冒在頭像下面
   if (chat) body.firstChild.after(h("div", { class: "npk-chat" }, chat.button), chat.say); // 鈕放在頭像下面：卡很長，放最底下要捲才看得到
+  const errand = errandBox(id, c, rel); // 專屬的拜託（決定 0263）：接在聊聊和他說的話後面
+  if (errand) (chat ? chat.say : body.firstChild).after(errand);
 }
 ADDONS.npcCard = openNpcCard;
 
