@@ -23,11 +23,17 @@ export function casRaceNpcSit(state, ctx, n, host, now) {
   const until = npcCasAccept(ctx.house, ctx.day, n, RACE_PID, host, now, ctx.secret);
   state.npcs[n.id] = { name: n.name, host: host || null, until };
 }
+// 座位續期：還很久的不重寫（不然每個人 tick 一次就寫一次莊家）
+function raceNpcKeep(ctx, id, host, now) {
+  const at = ((ctx.house.npcCas || {}).at || {})[id], dive = ((ctx.house.npcCoop || {}).at || {})[id];
+  if (at && at.pid === RACE_PID && at.until - now > NUM.casino.npcCas.leaseMs / 2 && !(dive && dive.until > now)) return true;
+  return npcCasKeep(ctx.house, ctx.day, id, RACE_PID, host, now);
+}
 // 走掉：時間到、拿不出錢；沒有館友在看就全部走
 export function casRaceNpcTidy(state, ctx, now, watched) {
   for (const [id, s] of Object.entries(state.npcs)) {
     const n = person(ctx, id), late = npcCasLate(ctx.day, id);
-    const gone = !watched || !n || (!late && now >= s.until) || !!npcCasLeaveWhy(ctx.house, ctx.day, n, late ? Math.max(s.until, late) : s.until, now) || !npcCasKeep(ctx.house, ctx.day, id, RACE_PID, s.host, now);
+    const gone = !watched || !n || (!late && now >= s.until) || !!npcCasLeaveWhy(ctx.house, ctx.day, n, late ? Math.max(s.until, late) : s.until, now) || !raceNpcKeep(ctx, id, s.host, now);
     if (!gone || state.bets.some(b => b.uid === casRaceNpcUid(id) && !state.settled)) continue; // 押了還沒結算的，結算完再走
     npcCasFree(ctx.house, id, RACE_PID); delete state.npcs[id];
   }
@@ -65,7 +71,8 @@ export function casRaceNpcBet(state, ctx) {
   const out = [];
   for (const [id, s] of Object.entries(state.npcs)) {
     const uid = casRaceNpcUid(id), n = person(ctx, id);
-    if (!n || state.npcDone.includes(id)) continue;
+    const seat = ((ctx.house.npcCas || {}).at || {})[id];
+    if (!n || state.npcDone.includes(id) || (seat && seat.pid !== RACE_PID)) continue; // 被別桌請走的不在這邊再押
     state.npcDone.push(id);
     if (id === "v-weima" && ctx.rnd() >= 0.3) continue; // 阿嬤常常不押
     const vote = state.votes[uid] ? state.votes[uid].p : Math.floor(ctx.rnd() * 5), style = npcCasStyle(n);
