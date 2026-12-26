@@ -273,7 +273,8 @@ T("結算那一步自己那份有：你挺的第幾、你丟的那一隻第幾",
   assert.strictEqual(G.casRaceEnd(w.state, "b").cheer, null);
 });
 
-(async () => {
+const run = async () => {
 for (const [name, fn] of tests) { try { await fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } }
-console.log(fail ? `佩佩賽跑那一場：${fail} 項沒過` : `佩佩賽跑那一場：${pass} 項都過`); process.exit(fail ? 1 : 0);
-})();
+console.log(fail ? `佩佩賽跑那一場：${fail} 項沒過` : `佩佩賽跑那一場：${pass} 項都過`);
+};
+run().then(() => process.exit(fail ? 1 : 0));
