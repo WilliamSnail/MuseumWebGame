@@ -34,7 +34,8 @@ walk(async () => {
   const inked = X => X.B.run(`document.querySelectorAll(".hdi-inked").length`);
   const clean = async (name, o) => { // 別人那邊：收到的資料和畫面都不能有記號的痕跡
     const p = await pushed(B), h = p.hi || {}, c = (await view(B)).hi || {};
-    ck(name + "：別人收到的資料沒有記號", !(h.glow || []).length && !(c.glow || []).length && (h.marks || []).length === (o || 0) && (c.marks || []).length === (o || 0) && !/"inkN"|"ink":\[|記號/.test(JSON.stringify(p.seats || [])));
+    ck(name + "：別人收到的資料沒有記號", !(h.glow || []).length && !(c.glow || []).length && (h.marks || []).length === (o || 0) && (c.marks || []).length === (o || 0) && !/"inkN"|"ink":\[|記號/.test(JSON.stringify(p.seats || [])),
+      `推送 glow ${(h.glow || []).length} marks ${(h.marks || []).length}｜回應 glow ${(c.glow || []).length} marks ${(c.marks || []).length}｜座位裡像記號的 ${(JSON.stringify(p.seats || []).match(/"inkN"|"ink":\[|.{0,12}記號.{0,6}/g) || []).join("；") || "無"}`);
     ck(name + "：別人的畫面沒有記號的框", (await inked(B)) === 0);
   };
 
