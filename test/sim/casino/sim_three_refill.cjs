@@ -52,7 +52,7 @@ function trio(N, S) {
     if (jie && (jie.st === "in" || jie.st === "allin") && lv >= (pre ? 3 : 1) && info.maxTo > info.curBet) return big();
     return G.hdNpcPlan("basic", info);
   };
-  const GROUPS = [["對傑哥", [IDS[0]]], ["對阿偉", [IDS[1]]], ["對彬彬", [IDS[2]]], ["對三位", IDS], ["對阿嬤", [WEIMA]], ["傑偉嬤", [IDS[0], IDS[1], WEIMA]], ["傑彬嬤", [IDS[0], IDS[2], WEIMA]], ["偉彬嬤", [IDS[1], IDS[2], WEIMA]]];
+  const GROUPS = [["對杰哥", [IDS[0]]], ["對阿偉", [IDS[1]]], ["對彬彬", [IDS[2]]], ["對三位", IDS], ["對阿嬤", [WEIMA]], ["杰偉嬤", [IDS[0], IDS[1], WEIMA]], ["杰彬嬤", [IDS[0], IDS[2], WEIMA]], ["偉彬嬤", [IDS[1], IDS[2], WEIMA]]];
   for (const [label, ids] of GROUPS) for (const who of ["normal", "reader"]) {
     if (process.env.ONLY && !process.env.ONLY.split(",").includes(label)) continue;
     const out = [];
