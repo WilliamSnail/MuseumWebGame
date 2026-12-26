@@ -179,9 +179,10 @@ export async function openCrateBoard(host, o) {
     const x = mouse[0] - r.left, y = mouse[1] - r.top, gap = 48, wide = 2 * w - 8, foes = bdFoes(s).filter(f => !f.quiet).map(f => view.at(f.x, f.y)).map(([fx, fy]) => [fx - r.left, fy - r.top]);
     const hitCells = touched().map(c => view.at(c[0], c[1])).map(([px, py]) => [px - r.left, py - r.top]); // 會被波及的格子：框的影子、書架倒下的地方、空畫框前面
     const clampX = v => Math.max(4, Math.min(r.width - wide - 4, v)), clampY = v => Math.max(4, Math.min(r.height - hh - 4, v)), mid = clampY(y - hh / 2);
-    // 右、左、上、下挑一個：最不蓋到指著的東西、牠（牠的圖往上長，上面多讓一點）和會被波及的格子
-    const spots = [[x + gap, mid], [x - gap - wide, mid], [clampX(x - wide / 2), y - gap - 24 - hh], [clampX(x - wide / 2), y + gap]].map(([l, t]) => [clampX(l), clampY(t)]);
-    const over = ([l, t], [px, py], side, up, down) => px + side > l && px - side < l + wide && py + down > t && py - up < t + hh, bad = p => (over(p, [x, y], 30, 50, 30) ? 8 : 0) + foes.filter(q => over(p, q, 36, 80, 16)).length * 4 + hitCells.filter(q => over(p, q, 16, 16, 16)).length;
+    const at = u => { const [px, py] = view.at(u.x, u.y); return [px - r.left, py - r.top]; }, us = s.units.filter(u => u.side === "us" && !u.gone), mine = us.filter(u => u.id === sel).map(at), mates = us.filter(u => u.id !== sel).map(at);
+    // 挑一個位置：最不蓋到指著的東西、牠、正在行動的那隻（圖往上長，上面多讓一點），再來是別的自己人和會被波及的格子。四邊都不行再試斜角
+    const spots = [[x + gap, mid], [x - gap - wide, mid], [clampX(x - wide / 2), y - gap - 24 - hh], [clampX(x - wide / 2), y + gap], [x + gap, y - gap - hh], [x - gap - wide, y - gap - hh], [x + gap, y + gap], [x - gap - wide, y + gap]].map(([l, t]) => [clampX(l), clampY(t)]);
+    const over = ([l, t], [px, py], side, up, down) => px + side > l && px - side < l + wide && py + down > t && py - up < t + hh, count = (p, l, side, up, down) => l.filter(q => over(p, q, side, up, down)).length, bad = p => (over(p, [x, y], 30, 50, 30) ? 64 : 0) + count(p, foes, 36, 80, 16) * 24 + count(p, mine, 30, 70, 14) * 24 + count(p, mates, 26, 60, 12) * 6 + count(p, hitCells, 16, 16, 16);
     const best = spots.reduce((m, p) => (bad(p) < bad(m) ? p : m));
     $.tip.style.left = best[0] + wide / 2 + "px"; $.tip.style.top = best[1] + "px";
   }
