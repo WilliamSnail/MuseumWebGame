@@ -9,6 +9,7 @@
 // 只算玩家看得到的字：帳本的 truth、understood、audit、note… 這些欄位不算。
 "use strict";
 const fs = require("fs"), path = require("path");
+const { noGrid } = require("../day/day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 迷因的東西：手作坊的選項、稀有度、第 1 代的展品。改這張表就改了量法，改了要寫進日誌
@@ -24,7 +25,7 @@ const SKIP_KEY = /^(truth|understood|audit|note|why|answer|secret|src|id|type|ne
 function strings(x, key = "", out = []) {
   if (typeof x === "string") { if (/[\u4e00-\u9fff]/.test(x) && !SKIP_KEY.test(key)) out.push(x); }
   else if (Array.isArray(x)) x.forEach(v => strings(v, key, out));
-  else if (x && typeof x === "object") for (const k of Object.keys(x)) if (!SKIP_KEY.test(k)) strings(x[k], k, out);
+  else if (x && typeof x === "object") for (const k of Object.keys(x)) if (!SKIP_KEY.test(k)) strings(k === "cellarScene" ? noGrid(x[k]) : x[k], k, out);
   return out;
 }
 function lines(list) { return list.flatMap(s => String(s).split("\n")).map(s => s.trim()).filter(Boolean); }
@@ -50,7 +51,7 @@ const BODY_SKIP = /^(title|name|label|ask|from|who|hint)$/i;
 const bodyStrings = (x, key = "", out = []) => {
   if (typeof x === "string") { if (!BODY_SKIP.test(key)) strings(x, key, out); }
   else if (Array.isArray(x)) x.forEach(v => bodyStrings(v, key, out));
-  else if (x && typeof x === "object") for (const k of Object.keys(x)) if (!BODY_SKIP.test(k) && !SKIP_KEY.test(k)) bodyStrings(x[k], k, out);
+  else if (x && typeof x === "object") for (const k of Object.keys(x)) if (!BODY_SKIP.test(k) && !SKIP_KEY.test(k)) bodyStrings(k === "cellarScene" ? noGrid(x[k]) : x[k], k, out);
   return out;
 };
 // 一週的警告

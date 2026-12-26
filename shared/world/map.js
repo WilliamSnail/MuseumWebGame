@@ -24,16 +24,21 @@ function mapLineNow(s, today) {
 export function mapSpots(today, P, spots) {
   return (Array.isArray(spots) ? spots : MAP_SPOTS).filter(s => s && typeof s.from === "string" && s.from <= today).map(s => { const r = Object.assign({}, s, { lit: !s.need || mapHeld(P, s.need) || mapFound(P, s.id) }, mapLineNow(s, today)); delete r.more; return r; });
 }
-// 平常在這個地方的旅客（content/map/旅客.json）：[{ id, line }]。line＝現在那句：next 的 step 要他的故事走到那壹段、from 要日期到了，最後面到了的那句算數
+// 平常在這個地方的旅客（content/map/旅客.json）：[{ id, line, at }]。at＝他平常的地方（晚上換地方的人跟現在這裡不同）。line＝現在那句：next 的 step 要他的故事走到那壹段、from 要日期到了，最後面到了的那句算數
 // hour：台北現在幾點（taipeiHour）。有 night 的人，那個鐘點到清晨五點換日之前改在 night.at；沒給 hour 就當白天
 const mapLate = (p, hour) => !!p.night && Number.isInteger(hour) && (hour >= p.night.from || hour < 5);
 export function mapPeople(spot, today, counters, hour = null, people = MAP_PEOPLE) {
   return people.filter(p => (mapLate(p, hour) ? p.night.at : p.at) === spot).map(p => {
-    if (mapLate(p, hour)) return { id: p.id, line: p.night.line };
+    if (mapLate(p, hour)) return { id: p.id, line: p.night.line, at: p.at };
     const n = npcById(p.id), a = n ? npcArcNow(n, today, counters) : null;
     const now = (p.next || []).filter(x => (x.step ? !!a && a.step >= x.step : x.from <= today)).pop();
-    return { id: p.id, line: (now || p).line };
+    return { id: p.id, line: (now || p).line, at: p.at };
   });
+}
+// 館那壹格分兩塊：work＝平常就在館裡做事的；inn＝現在來館裡的（晚上固定會來的有自己那句 line；從大廳名單知道的有 room）。here＝mapPeople("m-hall", …)，house＝mapInHouse(…)
+export function mapHallSplit(here, house) {
+  const ids = new Set(here.map(p => p.id));
+  return { work: here.filter(p => p.at === "m-hall"), inn: here.filter(p => p.at !== "m-hall").concat(Object.entries(house || {}).filter(([id]) => !ids.has(id)).map(([id, room]) => ({ id, room }))) };
 }
 // 現在在館裡的旅客：rooms 是大廳那份名單（npcPresence 的 rooms：{ 房間: { ids } }）。回傳 { id: 房間 }；沒有人見過的那位不列。打開地圖時看壹次就好，不要自己更新
 export function mapInHouse(rooms, hide = MAP_HIDE) {

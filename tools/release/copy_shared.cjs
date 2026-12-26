@@ -4,12 +4,9 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 require("../content/notice/notices_build.cjs").write(); // 公告資料（shared/game/notices_data.js，不進 git）要先產生，下面才複製得到
-require("../content/pack/world_pack.cjs").write(); require("../content/pack/market_pack.cjs").write();
-require("../content/pack/world_events_pack.cjs").write(); // 排程填的世界事件（shared/world/events.js，決定 0092） // 世界單位名單（shared/world/roster.js，W3）先跟上 content/world/units/
-require("../content/pack/map_pack.cjs").write(); // 館外地圖的點（shared/world/map_data.js）
-require("../content/pack/npc_pack.cjs").write(); // 館內 NPC 名單（shared/npc/roster.js）先跟上 content/npc/
-require("../content/pack/cellar_pack.cjs").write(); // 地下常設房（shared/cellar/scene_maps.js）先跟上 content/cellar/maps/
-require("../content/pack/givers_pack.cjs").write(); // 交代人互動資料（shared/npc/givers.js）先跟上 content/givers/
+// 從 content/ 打包、會進 repo 的名單先跟上：旅客 shared/npc/roster.js、交代人 shared/npc/givers.js、單位 shared/world/roster.js、世界事件 shared/world/events.js、館外地圖 shared/world/map_data.js、地下常設房 shared/cellar/scene_maps.js
+// 測試用（COPY_SHARED_TO）時不寫：以前測試跑到一半會把過期的名單補成新的，「沒跟上」的檢查就看不到（12-25 旅客的新台詞網頁沒跟上，CI 卻過了）
+if (!process.env.COPY_SHARED_TO) for (const p of ["world", "market", "world_events", "map", "npc", "cellar", "givers"]) require(`../content/pack/${p}_pack.cjs`).write();
 const from = path.join(ROOT, "shared"), to = process.env.COPY_SHARED_TO || path.join(ROOT, "functions", "shared"); // COPY_SHARED_TO：測試用，複製到自己的暫存資料夾，不動真的 functions/shared/（11-21）
 fs.mkdirSync(to, { recursive: true });
 // 複製前先清空：shared/ 搬家、改名之後，舊檔留在這裡會讓 fn_hash 測試誤紅、函式包多帶舊檔（11-20）。下面產生的檔（*_data.js、README.md）每次都會重寫，所以全清沒關係；資料夾本身留著（模擬器可能正看著它）

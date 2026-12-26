@@ -23,6 +23,7 @@
   "W.tablePid": "現在坐的牌桌（內部，離桌就清）"
  },
  "hideLists": {
+    "CAS_RACE_TEXT": "佩佩賽跑能力表的說明字（決定 0265），不是收集品",
   "CELLAR_POWER": "打怪的數值，不是玩家拿得到的",
   "UNDERSTAND_FALLBACK": "看懂的事的備用文字",
   "CAS_TAKE": "賭場台詞",

@@ -33,8 +33,30 @@ export function hdNpcMade(hole, board) {
   return { lv: Math.max(lv, draw ? 1 : 0), draw };
 }
 // info：{ hole, board, toCall, pot, bet（這條街自己已投入）, curBet, minTo, maxTo, bb }；style：HD_NPC_STYLE 的 key；rnd：亂數函式（預設 RNG）
+// 有自己打法的旅客（決定 0259，NUM.casino.npcCas.play）：tune 改上面那幾格，react 看同桌誰還在、誰全下；info 多 seen { 打法名: { in, allin } }、
+//   raised（這手自己加過注、現在又被加）、tilt（賭氣中）。只看自己的牌、公共牌、桌上看得到的動作。
+export function hdNpcPlay(P, style, info, rnd = RNG) {
+  const H = P && P.holdem;
+  if (!H) return hdNpcPlan(style, info, rnd);
+  const { hole, board, toCall, pot, bet, curBet, minTo, maxTo, bb } = info, pre = board.length === 0, lv = pre ? hdNpcPre(hole) : hdNpcMade(hole, board).lv;
+  const seen = info.seen || {}, monster = lv >= (pre ? 4 : 3), canRaise = maxTo > curBet;
+  let tune = Object.assign({}, HD_NPC_STYLE[style] || HD_NPC_STYLE.basic, H.tune);
+  for (const r of H.react || []) {
+    const o = seen[r.see];
+    if (!o || !o[r.is]) continue;
+    if (r.raise) tune = Object.assign(tune, { raise: tune.raise + r.raise, bluff: tune.bluff + r.raise / 2 });
+    if (toCall > 0 && !monster && r.fold != null) return rnd() < r.fold ? { a: "fold", to: 0, why: "back" } : { a: "call", to: 0 };
+    if (toCall > 0 && !monster && r.call != null) return rnd() < r.call ? { a: "call", to: 0 } : { a: "fold", to: 0 };
+  }
+  // 賭氣：這手第壹次能加就下很大（最多 tiltBB 個大盲，不因為這樣全下更多）
+  if (info.tilt && canRaise && !info.raised) return maxTo <= minTo ? { a: "allin", to: maxTo, why: "tilt" } : { a: "raise", to: Math.max(minTo, Math.min(maxTo, bet + toCall + H.tiltBB * bb)), why: "tilt" };
+  if (info.raised && toCall > 0 && !monster && rnd() < (H.backdown || 0)) return { a: "fold", to: 0, why: "back" };
+  const plan = hdNpcPlan(tune, info, rnd);
+  if (plan.a === "fold" && lv >= (H.stayMin || 0) && rnd() < ((board.length === 5 ? H.stayRiver : H.stay) || 0)) return { a: "call", to: 0 };
+  return plan;
+}
 export function hdNpcPlan(style, info, rnd = RNG) {
-  const S = HD_NPC_STYLE[style] || HD_NPC_STYLE.basic, { hole, board, toCall, pot, minTo, maxTo, bb } = info, pre = board.length === 0;
+  const S = typeof style === "object" && style ? style : HD_NPC_STYLE[style] || HD_NPC_STYLE.basic, { hole, board, toCall, pot, minTo, maxTo, bb } = info, pre = board.length === 0;
   const lv = pre ? hdNpcPre(hole) : hdNpcMade(hole, board).lv, strong = pre ? lv : lv + (lv >= 3 ? 1 : 0); // 翻牌後三條以上算進攻等級再高壹點
   const canRaise = maxTo > info.curBet, sized = f => Math.max(minTo, Math.min(maxTo, info.bet + toCall + Math.floor(Math.max(bb, pot) * f)));
   const raise = (f) => (maxTo <= minTo || f > 1.2 ? { a: "allin", to: maxTo } : { a: "raise", to: sized(f) });

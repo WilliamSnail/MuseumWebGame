@@ -9,13 +9,14 @@
 //  績效費：每週結，超過最高水位的部分 feePct%，用單位付（持有人的單位轉給帶單者，不動現金）；贖回當下也結。
 //  錢包的兩邊（持有人、帶單者）在同一個交易裡改。
 import { NUM } from "../core/config.js";
-import { CAS_ELDER_DAY, casDaysBetween, casFill, casNum } from "./core.js";
+import { CAS_ELDER_DAY, casAddDays, casDaysBetween, casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
 import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRAC } from "../stock/out.js";
 import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
 import { casCopyEquity, casCopyFix, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
 import { casFxaFix } from "../stock/fxa_wallet.js";
+import { casTradeMergeSys } from "../stock/trade_log.js";
 
 const fdC = () => NUM.casino.copy;
 const fdK = () => NUM.casino.copy.fund;
@@ -94,9 +95,11 @@ function fdSys(L, by, run) {
   const last = () => (Array.isArray(L.tl) ? L.tl[L.tl.length - 1] : null), a = last(), r = run(), b = last();
   if (b && b !== a) b.by = by;
   if (r && r.ok && r.queued) { const q = casFxaFix(L).q; if (q.length) q[q.length - 1].by = by; }
+  casTradeMergeSys(L);
   return r;
 }
 // 告訴經理人（不寫是誰）。同壹分鐘的好幾筆併成壹則，通知只留 8 則，不要把別的擠掉
+export const casFundLeadTell = (lw, L, day, t, add) => fdLeadTell(lw, L, day, t, add); // 旅客那條路也用（npc_fund.js）
 function fdLeadTell(lw, L, day, t, add) {
   const S = casStockFix(lw), m = day + " " + Math.floor((+t || 0) / 60000), old = L.sn && L.sn.m === m && S.notes.includes(L.sn.line) ? L.sn : null;
   const x = { m, sub: (old ? old.sub : 0) + (add.sub || 0), bought: !!(add.bought || (old && old.bought)), kept: !!(add.kept || (old && old.kept)), red: !!(add.red || (old && old.red)) };
@@ -120,6 +123,7 @@ function fdInvest(L, house, net, base, day, t) {
   }
   return out;
 }
+export const casFundInvest = (L, house, net, base, day, t) => fdInvest(L, house, net, base, day, t); // 旅客申購也用（npc_fund.js）
 // 贖回要的現金不夠：照比例賣現股（排著換回籌碼的美股先扣掉）
 function fdRaise(L, house, need, day, t) {
   need -= cyIncoming(L, house);
@@ -133,8 +137,16 @@ function fdRaise(L, house, need, day, t) {
     const amt = frac >= 1 ? Infinity : Math.floor(v * frac);
     if ((amt === Infinity || amt >= fdC().minTrade) && fdSys(L, "red", () => cySell(L, house, id, amt, day, t)).ok) sold = true;
   }
+  // 要的錢太少、按比例每一支都不到最低交易額：改賣一支的最低交易額，不然這張贖回單永遠付不出來
+  const min = fdC().minTrade;
+  if (!sold) for (const id of STOCK_IDS) {
+    const v = cyStkVal(L, house, id);
+    if (v > 0 && !casStockIdHalt(house, id, day, t) && fdSys(L, "red", () => cySell(L, house, id, v <= min ? Infinity : min, day, t)).ok) return true;
+  }
   return sold;
 }
+
+export const casFundRaise = (L, house, need, day, t) => fdRaise(L, house, need, day, t);
 
 // 排隊的單在等什麼（畫面用）：open 開盤、data 除權息資料、soon 快成交了。兩個都在等先說開盤
 export const casFundPendWhy = p => (p.wait && p.wait.length ? "open" : p.ex ? "data" : "soon");
@@ -241,6 +253,8 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
       const hwmPart = U.hwm * X / U.units, gain = Math.max(0, X * nav - hwmPart), fee = Math.floor(gain * K.feePct / 100), uf = fdR6(fee / nav), b = fdR6(X - uf);
       return { fee, uf, b, pay: Math.floor(b * nav * (1 - R.outR)), trade: Math.floor(b * nav * R.outR) };
     };
+    // 值不到 1 籌碼的零頭永遠付不出來，單子不能一直掛著：全部都是零頭就收掉單位，不然只撤單
+    if (nav > 0 && calc(have).pay <= 0) { if (have >= U.units - 1e-6) { L.units = fdR6(L.units - have); L.ext = fdR6(Math.max(0, L.ext - have)); U.units = U.put = U.hwm = 0; } U.q.splice(U.q.indexOf(o), 1); continue; }
     let X = Math.min(have, Math.max(0, (G.cap - G.used) / nav));
     for (let i = 0; i < 6 && X > 0; i++) { const c = calc(X); if (c.pay <= cash) break; X = fdR6(X * Math.max(0.5, cash / Math.max(1, c.pay)) * 0.999); }
     const c = X > 0 ? calc(X) : null;
@@ -267,6 +281,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     U.hwm = Math.max(0, value - fee); U.wk = wk;
   }
   U.nav = casCopyNav(L, house);
+  if (U.q.some(o => o.k === "red")) L.mqT = +t || 0;
   if (!(U.units > 0) && !U.q.length) delete hw.cp.u[lUid];
   out.pend = casFundWaiting(hw) && !!hw.cp.u[lUid] && hw.cp.u[lUid].q.length > 0;
   return out;
@@ -328,7 +343,7 @@ export function casFundView(w, house, navOf) {
   let lead = null;
   if (L) {
     const nav = casCopyNav(L, house), eq = casCopyEquity(L, house), own = Math.max(0, L.units - L.ext);
-    lead = { name: null, nav: Math.round(nav * 1e6) / 1e4, units: fdR6(L.units), own: fdR6(own), ownValue: Math.floor(own * nav), ext: fdR6(L.ext), minOwn: L.ext > 0 ? Math.max(fdC().leadMin, Math.ceil(eq * fdK().ownMinPct / 100)) : 0, risk: casCopyRisk(L), equity: eq };
+    lead = { name: null, nav: Math.round(nav * 1e6) / 1e4, units: fdR6(L.units), own: fdR6(own), ownValue: Math.floor(own * nav), ext: fdR6(L.ext), npcOk: !L.noNpc, npcFrom: L.npcOff ? casAddDays(L.npcOff, NUM.casino.copy.npcFund.offDays) : null, npcN: Object.keys(L.npc || {}).length, minOwn: L.ext > 0 ? Math.max(fdC().leadMin, Math.ceil(eq * fdK().ownMinPct / 100)) : 0, risk: casCopyRisk(L), equity: eq };
   }
   return { holds, fund: casFundCfg(), fundLead: lead };
 }

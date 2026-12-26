@@ -164,7 +164,8 @@ export async function settleChips(quiet) {
   settling = true; askChips = false; const day = todayStr(); let asked = false;
   try {
     const held = chipHeld(); persist(); // 剛判定做完的，這時還沒放進要送的存檔：不先放，伺服器看到的是舊的
-    const saved = await NET.flush().then(r => !(r && r.conflict) && !held && !chipHeld(), () => false); // 只看這壹次送到了沒。不要看 NET.unsaved：等的時候 storyTick 又會存壹次，看它就永遠算沒送到（12-25）
+    if (!(await NET.saved())) throw new Error("存檔還沒送到"); // 等壹下再試
+    const saved = !held && !chipHeld(); // 只看這壹次送到了沒。不要看 NET.unsaved：等的時候 storyTick 又會存壹次，看它就永遠算沒送到（12-25）
     const r = await NET.call("casino", { act: "taskChips" });
     if (r && r.got > 0) { snd("coin"); note(`Yuga Bot 撥給你 ${r.got.toLocaleString("en-US")} 籌碼（每日任務、每週積分）`, "good", 6000); }
     else if (r && r.short && !quiet) note(`博物館資金現在吃緊，籌碼晚點再領。之後進館會自己補：每日任務 ${CAS_TASK_BACK} 天內、每週積分 ${NUM.story.pts.mileWeeks} 週內。`);
@@ -568,6 +569,7 @@ ADDONS.freshExtra = () => {
 const hiddenBook = (w, b) => !!(b.unlock && b.unlock.type === "scene") && bookState(P, w, b) === "locked";
 export const shownBooks = w => w.books.filter(b => !hiddenBook(w, b));
 export function openStoryBook(w, b, reader) {
+  document.dispatchEvent(new CustomEvent("pm-did", { detail: "read" }));
   const l = lineById(w, b.line);
   if (l && l.kind === "main" && b.big) sndFile("impact-boom", 0.55); // 大揭曉的那本（書上寫 big: true）先轟壹聲（11-16 翊文）
   if (l && l.kind === "main") sndFile(["film-reveal", "film-inspiring", "film-sad"][[...b.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 3], 0.45, { duck: true }); // 背景音樂先讓開（11-22）；主線劇情揭露：三首輪流（沒有情緒資料，用書 id 固定分配）（翊文 11-15、11-16）

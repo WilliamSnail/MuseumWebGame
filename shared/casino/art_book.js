@@ -8,6 +8,7 @@
 //  純函式：只改傳進來的 book。
 // ================================================================
 import { NUM } from "../core/config.js";
+import { npcNameNow } from "../npc/core.js";
 
 const abkBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const abkN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -38,7 +39,7 @@ export function casArtBookAdd(book, id, e) {
   else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); w.npcAt = String(e.day || ""); w.paid = abkN(e.amt); w.pw = Math.min(abkN(e.pw), w.paid); }
   else if (e.how === "return") { delete w.npc; delete w.npcId; delete w.npcAt; delete w.paid; delete w.pw; }
   else return;
-  w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how });
+  w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how, ...(e.how === "npc" && e.npcId ? { npc: String(e.npcId).slice(0, 40) } : {}), ...(e.at ? { at: abkN(e.at) } : {}) }); // npc：哪位旅客（改名、開旅客卡認得出）。at：幾點買的（毫秒，旅客在畫廊買的才有，決定 0269）
   w.h = w.h.slice(-ABK_KEEP);
 }
 // 能不能賣回、掛拍：畫要已經展出，會核對名冊
@@ -64,7 +65,7 @@ export function casArtHolders(house, book, id) {
   const art = house && abkBox(house.art) ? house.art : {}, copies = abkN(art.own && art.own[id]);
   const w = book && abkBox(book.works) && abkBox(book.works[id]) ? book.works[id] : {};
   const names = abkBox(w.own) ? Object.values(w.own).slice(0, copies).map(n => n || "館友") : [];
-  const npcId = typeof w.npcId === "string" && w.npcId ? w.npcId : null, npc = npcId ? String(w.npc || "") : null;
+  const npcId = typeof w.npcId === "string" && w.npcId ? w.npcId : null, npc = npcId ? String(npcNameNow(npcId, w.npc) || "") : null;
   return { names, unknown: Math.max(0, copies - names.length), npc, npcId, copies };
 }
 // 收回庫房的畫哪天再拿出來拍（決定 0229 第 5 條；翊文 12-24：「可以，滿 14 天自動再開一場」）。只有兩種：
@@ -86,15 +87,28 @@ export function casArtCatalog(works, house, book, auctionDoc, day, shelfDays, wh
   const person = (uid, nick) => { const p = who2(uid, nick) || {}; return { name: p.name || nick || "館友", g: p.g || null }; };
   const open = new Set((auctionDoc && Array.isArray(auctionDoc.open) ? auctionDoc.open : []).map(a => a.work));
   const age = d => Math.round((Date.parse(day) - Date.parse(d)) / 86400000);
+  // 經過裡旅客那幾筆只存了名字：名冊裡還有那位旅客拿著的畫，就認得出是誰，換成現在的名字；認不出的照存的寫
+  const renamed = new Map(Object.values(book && abkBox(book.works) ? book.works : {}).filter(w => abkBox(w) && w.npcId && w.npc).map(w => [w.npc, npcNameNow(w.npcId, w.npc)]));
+  const nameThen = e => (e.how === "npc" || e.how === "return" ? renamed.get(e.to) || e.to : e.to);
   return (Array.isArray(works) ? works : []).filter(x => abkBox(x) && typeof x.date === "string" && x.date <= day).map(x => {
     const who = casArtHolders(house, book, x.id), w = book && abkBox(book.works) ? book.works[x.id] : null, h = w && Array.isArray(w.h) ? w.h : [];
+    const held = h.slice().reverse().find(e => e.how === "npc"); // 現在拿著的旅客就是最後買走的那壹筆（舊紀錄沒記 id，靠這個認）
     const where = open.has(x.id) ? "auction" : who.copies > 0 ? "player" : who.npc !== null ? "npc" : !x.auction && age(x.date) < shelfDays ? "shelf" : "vault";
     const last = h.slice().reverse().find(e => e.how !== "sell" && e.amt > 0);
     const c = casArtCopies(house, book, x.id), names = c.uids.map((u, i) => ({ ...person(u, w.own[u]), no: c.unknown + i + 1 }));
     const back = where === "vault" ? casArtReopenDay(x, book, day) : null; // 庫房裡哪天再拿出來拍；今天以前的不寫（剛收標，明天起算下一場）
-    return { id: x.id, date: x.date, tier: x.tier, title: x.title || "", where, ...(back && back > day ? { back } : {}), names, copies: c.copies, unknown: who.unknown, npc: who.npc, npcId: who.npcId, last: last ? last.amt : null, history: h.map(e => ({ d: e.d, ...(e.u ? (p => ({ to: p.name, g: p.g }))(person(e.u, e.to)) : { to: e.to }), amt: e.amt, how: e.how })) };
+    return { id: x.id, date: x.date, tier: x.tier, title: x.title || "", where, ...(back && back > day ? { back } : {}), names, copies: c.copies, unknown: who.unknown, npc: who.npc, npcId: who.npcId, last: last ? last.amt : null, history: h.map(e => { const id = e.npc || (who.npcId && e === held ? who.npcId : null); return { d: e.d, ...(e.u ? (p => ({ to: p.name, g: p.g }))(person(e.u, e.to)) : { to: id ? npcNameNow(id, e.to) : nameThen(e) }), ...(id ? { npcId: id } : {}), ...(e.at ? { at: e.at } : {}), amt: e.amt, how: e.how }; }) };
   }).sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? 1 : -1));
 }
+
+// 旅客買走過哪些（看板和「旅客的」最上面用），新的在前：[{ x 那幅, e 那壹筆 }]。架上帶走和拍賣得標在名冊裡都記 npc，分不出來
+export const casArtNpcBuys = list => (list || []).flatMap(x => x.history.filter(e => e.how === "npc" && e.d).map(e => ({ x, e }))).sort((a, b) => b.e.d.localeCompare(a.e.d) || (b.e.at || 0) - (a.e.at || 0));
+// 這位旅客現在手上的畫，新買的在前（旅客卡用）。拿出去拍、還沒收標的也算他的
+export function casArtNpcOwns(list, id) {
+  const got = x => x.history.filter(e => e.how === "npc").pop() || {};
+  return (list || []).filter(x => id && x.npcId === id).sort((a, b) => String(got(b).d || "").localeCompare(String(got(a).d || "")) || (got(b).at || 0) - (got(a).at || 0));
+}
+export const casArtClock = at => new Date(at + 8 * 3600000).toISOString().slice(11, 16); // 台灣時間幾點幾分
 
 // ---------- 跟我有關的（「我的收藏」用；x 是 casArtCatalog 給的壹幅，me 是自己的分組代號） ----------
 const abkMine = (x, me) => !!me && x.names.some(n => n.g === me);

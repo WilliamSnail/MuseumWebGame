@@ -21,6 +21,7 @@ import { outStockWeekend } from "../shared/stock/core.js";
 import { US_IDS, mkLen, twBackfill, usApply, usDocNew, usDocRoll, usIdx, usNeed, usNyDay, usOpenMs, usParseChart, usParseCnbcQuote, usParseNasdaq, usPreMerge, usStartIdx, usT, usTradeDay } from "../shared/stock/tw.js";
 import { twSecret } from "./tw.js";
 import { keepUsDay, ohlcPrep } from "./archive.js";
+import { quoteCache } from "./quote_read.js";
 
 const db = () => getFirestore();
 const docRef = () => db().doc("stocksUs/latest");
@@ -200,16 +201,9 @@ export const stockUsTick = onSchedule({ schedule: "* * * * 0-5", timeZone: "Amer
 });
 
 // ---------- 給 functions/casino/core.js 讀 ----------
-// 今天的資料放在記憶體 US_CACHE_MS 毫秒（錨點每 15 分鐘才變，價是用時間算的，不必每次都讀）。讀不到就用舊的，沒有就當沒資料（美股不開）
-let usCache = null, usCacheAt = 0;
+// 今天的資料放在記憶體 US_CACHE_MS 毫秒（錨點每 15 分鐘才變，價是用時間算的，不必每次都讀）。讀失敗看 quote_read.js
 const US_CACHE_MS = process.env.FUNCTIONS_EMULATOR === "true" ? 0 : 8 * 1000; // 模擬器裡不快取：實測改完假行情不用等 // 直接用真實價：價每分鐘變，快取壹下下就好
-export async function stocksUs() {
-  if (usCache && Date.now() - usCacheAt < US_CACHE_MS) return usCache;
-  try { const s = await docRef().get(); usCache = s.exists ? s.data() : null; }
-  catch (e) { console.warn("stocksUs 讀不到", e && e.message); }
-  usCacheAt = Date.now();
-  return usCache;
-}
+export const stocksUs = quoteCache(async () => { const s = await docRef().get(); return s.exists ? s.data() : null; }, { ttl: US_CACHE_MS, name: "stocksUs" });
 // 今天哪幾支美股「沒有新行情」（這壹段沒抓到真實價）：畫面標出來。還沒開盤、或今天不開的不算
 export function usStale(us, day) {
   if (!us || us.day !== day || us.openIdx == null) return [];

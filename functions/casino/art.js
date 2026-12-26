@@ -11,6 +11,7 @@ import { CAS_ART, casArtBuy, casArtSecret, casArtSell, casArtShelfPrice, casArtT
 import { casArtNpcBuy } from "../shared/casino/art_npc.js";
 import { casArtBookAdd, casArtBookFix, casArtBookMay, casArtCatalog } from "../shared/casino/art_book.js";
 import { hashStr } from "../shared/core/logic_base.js";
+import { npcCounters } from "../shared/npc/core.js";
 import { twSecret } from "../stock/tw.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { ECON_EVENTS } from "../shared/npc_data.js";
@@ -61,19 +62,20 @@ export const actArt = (ctx, d, lib = ART_WORKS) => {
   return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day, book, ctx.uid) });
 };
 
-// 旅客帶走架上到期的畫：每天第一次有人摸到的時候做一次（莊家和名冊同一個交易）
+// 旅客逛到畫廊買畫（決定 0269）：下一趟到了才補算（莊家和名冊同一個交易）。每小時的排程和有人開畫廊時叫
 export async function artNpcShelf() {
   const t = now(), day = taipeiDay(t);
-  const seen = await db().doc("casinoHouse/main").get(), a = seen.exists ? casHouseFix(parse(seen), day).house.artNpc : null;
-  if (a && a.day === day) return;
+  const seen = await db().doc("casinoHouse/main").get();
+  if (!seen.exists) return;
+  const a = casHouseFix(parse(seen), day).house.artNpc;
+  if (a && a.day === day && (!Array.isArray(a.done) || t < a.next)) return; // 下一趟還沒到（或改版那一天舊做法已經買過）：不用算
   const secret = await twSecret();
   casArtSecret(secret);
   await db().runTransaction(async tx => {
     const [hs, bs, as] = await Promise.all([tx.get(db().doc("casinoHouse/main")), tx.get(db().doc(BOOK_PATH)), tx.get(db().doc(AUC_PATH))]);
     if (!hs.exists) return;
-    const house = casHouseFix(parse(hs), day).house, book = casArtBookFix(parse(bs)), had = house.artNpc && house.artNpc.day;
-    if (had === day) return;
-    const bought = casArtNpcBuy(house, book, shelfWorksAll(day), day, NPC_LIST, secret, casAucNpcLead(casAucDocFix(parse(as)), day));
+    const house = casHouseFix(parse(hs), day).house, book = casArtBookFix(parse(bs));
+    const bought = casArtNpcBuy(house, book, shelfWorksAll(day), day, NPC_LIST, secret, casAucNpcLead(casAucDocFix(parse(as)), day), { now: t, counters: npcCounters(house.npcc) });
     const put2 = (ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
     put2(db().doc("casinoHouse/main"), house);
     if (bought.length) put2(db().doc(BOOK_PATH), book);

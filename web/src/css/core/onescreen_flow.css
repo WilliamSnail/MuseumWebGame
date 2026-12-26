@@ -4,6 +4,10 @@
    點現在的頁籤回最上面、貼著的說明牌：core/ui_flow.js（條件跟這裡的 @media 壹樣，要改兩邊壹起改）。
    平板、電腦、橫拿照舊壹個畫面看完。
    ================================================================ */
+/* 手機的網址列收起來以後也填滿：100svh 是網址列露出來時的高度，--view-h 是現在真的看得到的（core/ui_orient.js 的 watchViewHeight）。
+   只給內容是清單的廳；圖跟著高度放大縮小的（抱枕、地下、起源的地圖）不算。以前只有銀行有（12-25） */
+.screen.onescreen-room:not(.pillow-onescreen, .cellar-onescreen, .og-on-map) { --room-h: max(100svh, var(--view-h, 0px)); }
+
 @media (max-width: 560px) and (min-height: 501px) and (orientation: portrait) {
   .screen.onescreen-room.onescreen-flow { height: auto; min-height: calc(var(--room-h, 100svh) - var(--nav-h) - var(--status-real, var(--status-h)) - 20px); }
   .screen.onescreen-room.onescreen-flow > .onescreen-main { flex: none; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: visible; }

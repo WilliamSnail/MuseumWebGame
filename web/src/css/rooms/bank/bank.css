@@ -9,7 +9,6 @@
 .bank-book, .bank-tk, .bank-row { --money-up: var(--money-up-ink); --money-down: var(--money-down-ink); }
 /* 房間的底：深藍，不用大廳的紫紅花紋 */
 .bank-onescreen { background: none; }
-.screen.onescreen-room.bank-onescreen { --room-h: max(100svh, var(--view-h, 0px)); } /* 手機的網址列收起來以後也填滿：見 core/ui_orient.js 的 watchViewHeight */
 /* 背景圖上面疊景氣的光（12-07）：畫在背景裡，永遠在面板和按鈕後面，切頁籤重畫也不會閃。
    翊文 12-07：「現在有一個不景氣的藍藍的蓋在上面，可以改蓋在下面不要遮住介面按鈕等等的嗎」「好景氣的濾鏡也調一下」「我們館規則不是紅色上漲，綠色下跌嗎」。
    變數由 web/src/fx/ui_mood.js 寫在 body 上（沒有就是 0）：--rm-warm 景氣好、--rm-cold 景氣差、--rm-dim 暗、--rm-up 多數行情漲、--rm-down 多數行情跌。

@@ -64,7 +64,7 @@ export const CAS_ART = {
   be: "再放 {n} 天，賣回才回本",
   beDone: "現在賣回已經拿得回買進價",
   empty: "還沒收藏任何畫。",
-  rule: "壹天最多買 {perDay} 幅，最多收藏 {holdMax} 幅，壹幅畫只賣給壹個人，先買先得。賣回只拿現價的 {sellPct}%，架上 {shelfDays} 天都是同壹個價，大約放壹兩個禮拜回本；回本之後漲得很慢，不是賺錢的東西。",
+  rule: "壹天最多買 {perDay} 幅，最多收藏 {holdMax} 幅，壹幅畫只賣給壹個人，先買先得；旅客逛到畫廊也會買。賣回只拿現價的 {sellPct}%，架上 {shelfDays} 天都是同壹個價，大約放壹兩個禮拜回本；回本之後漲得很慢，不是賺錢的東西。",
 };
 
 // 稀有度 0～3。內容可以直接寫 rarity（0～3）；沒寫的話：金色畫框、有理智檢定、藏著線索，有任何壹個就是「少見」（1），都沒有是「尋常」（0）。
@@ -209,6 +209,13 @@ function arSoldTo(house, book, id) {
   const h = casArtHolders(house, book, id), names = h.names.concat(h.unknown ? [CAS_ART.member] : []);
   return arFill(CAS_ART.soldTo, { who: names.length ? names.join("、") : h.npc || CAS_ART.npcName });
 }
+// 旅客拿著的：另外給是哪壹位（網頁要能按名字開旅客卡），今天買的帶時間。句子還是照舊給，舊網頁看得懂
+function arSoldNpc(house, book, id, day) {
+  const h = casArtHolders(house, book, id);
+  if (h.names.length || h.unknown || !h.npcId) return null;
+  const e = ((book.works[id] || {}).h || []).filter(x => x.how === "npc").pop();
+  return { id: h.npcId, name: h.npc || CAS_ART.npcName, ...(e && e.d === day && e.at ? { at: e.at } : {}) };
+}
 // 買。work：{ id, date, tier, title }（伺服器從登記的畫裡查，不信瀏覽器）
 export function casArtBuy(w, house, P, work, day, book = null) {
   const C = NUM.art, A = casArtFix(P);
@@ -266,12 +273,12 @@ export function casArtView(w, house, P, works, day, book = null, uid = "") {
   const tierName = t => C.tiers[arTierOf(t)].name;
   const items = (Array.isArray(works) ? works : []).filter(x => arBox(x) && typeof x.id === "string" && arDay(x.date)).map(x => {
     const price = casArtShelfPrice(x, x.id, day, house), mine = arBox(own[x.id]), taken = !mine && casArtTaken(house, book, x.id);
-    return { id: x.id, tier: arTierOf(x.tier), tierName: tierName(x.tier), price, owned: mine, sellPrice: mine ? casArtSellPrice(casArtSellBase(own[x.id], x.id, day, house)) : 0, canBuy: !mine && !taken && !x.auction && bought < C.perDay && chips >= price, auction: !!x.auction, sold: taken ? arSoldTo(house, book, x.id) : null };
+    return { id: x.id, tier: arTierOf(x.tier), tierName: tierName(x.tier), price, owned: mine, sellPrice: mine ? casArtSellPrice(casArtSellBase(own[x.id], x.id, day, house)) : 0, canBuy: !mine && !taken && !x.auction && bought < C.perDay && chips >= price, auction: !!x.auction, sold: taken ? arSoldTo(house, book, x.id) : null, ...(taken && arSoldNpc(house, book, x.id, day) ? { soldNpc: arSoldNpc(house, book, x.id, day) } : {}) };
   });
   const mine = Object.keys(own).filter(id => arBox(own[id]) && arDay(own[id].date)).map(id => {
     const x = own[id], price = casArtPrice(x, id, day, house);
     const c = casArtCopies(house, book, id), i = c.uids.indexOf(uid), copyText = c.copies < 2 ? null : i < 0 ? arFill(CAS_ART.copiesAll, { n: c.copies }) : arFill(CAS_ART.copyNo, { no: c.unknown + i + 1, n: c.copies });
-    return { id, copyText, title: String(x.title || ""), tier: arTierOf(x.tier), tierName: tierName(x.tier), paid: arN(x.paid), price, sellPrice: casArtSellPrice(casArtSellBase(x, id, day, house)), lock: typeof x.lock === "string" && x.lock ? x.lock : null, breakEven: casArtBreakEven(x, id, day, house, arN(x.paid)), hint: casArtHoaxTomorrow(x, id, day) ? arFill(CAS_ART.hoaxHint, { title: String(x.title || id) }) : null };
+    return { id, copyText, title: String(x.title || ""), tier: arTierOf(x.tier), tierName: tierName(x.tier), paid: arN(x.paid), price, base: casArtSellBase(x, id, day, house), sellPrice: casArtSellPrice(casArtSellBase(x, id, day, house)), lock: typeof x.lock === "string" && x.lock ? x.lock : null, breakEven: casArtBreakEven(x, id, day, house, arN(x.paid)), hint: casArtHoaxTomorrow(x, id, day) ? arFill(CAS_ART.hoaxHint, { title: String(x.title || id) }) : null };
   });
   return { items, mine, left: Math.max(0, C.perDay - bought), perDay: C.perDay, holdMax: C.holdMax, sellPct: C.sellPct, chips, risk: CAS_ART.risk };
 }

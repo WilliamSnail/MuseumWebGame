@@ -5,6 +5,7 @@ export const CAS_FX = {
   bad: "看不懂要下什麼單。",
   halt: "外匯現在休市（週六、週日休息）。",
   stale: "這對貨幣這幾分鐘沒有新的報價，先暫停下單。",
+  holidayStale: "今天國外放假，匯率很少更新，先暫停{what}。下個交易日再試。", // NUM.casino.fx.holidays 那幾天、而且沒有新報價才說
   levBad: "倍數要在 1 到 {max} 倍之間（照你的信用等級）。",
   minMargin: "保證金最少 {n} 籌碼。",
   poor: "籌碼不夠，最多 {n}。",

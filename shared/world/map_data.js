@@ -50,6 +50,7 @@ export const MAP_PEOPLE = [{"id":"v-auctioneer","at":"m-hall","line":"他在擦�
 {"id":"v-wei","at":"m-netcafe","line":"旁邊的位子放著他的外套，幫彬彬留的。","night":{"from":19,"at":"m-hall","line":"他看完壹幅畫，才把遊戲機拿出來。"}},
 {"id":"v-bin","at":"m-netcafe","line":"他玩同壹關，輸到電腦問他要不要休息。","night":{"from":19,"at":"m-hall","line":"他說要分頭逛，沒多久就在餐車前面碰到阿偉。"}},
 {"id":"v-jie","at":"m-netcafe","line":"他站在後面講解別人的螢幕，自己那台沒開機。","night":{"from":19,"at":"m-hall","line":"他從網咖過來，換成講解牆上的畫。"}},
+{"id":"v-weima","at":"m-netcafe","line":"她提著便當在門口看，裡面那個還沒出來。","night":{"from":19,"at":"m-hall","line":"她邊看畫邊回頭，怕有人便當沒吃。"}},
 {"id":"v-zhou","at":"m-port","line":"他在看繩子，說這個結打錯了。"},
 {"id":"v-xiaoman","at":"m-port","line":"她帶學生來畫畫，每個人的綠都不壹樣。"},
 {"id":"v-yun","at":"m-port","line":"孩子把貼紙貼在欄杆上，她在後面撕。"},
@@ -67,5 +68,10 @@ export const MAP_PEOPLE = [{"id":"v-auctioneer","at":"m-hall","line":"他在擦�
 {"id":"c-math","at":"m-school","line":"粉筆剩指甲大，他還在用。"},
 {"id":"c-kinder","at":"m-school","line":"她把三枝筆排好，等壹下要檢查佩佩。"},
 {"id":"v-kid","at":"m-school","line":"她趴在桌上縫東西，線打了好幾個結。"},
-{"id":"c-crier","at":"m-school","line":"他在看說明書，看到壹半哭了。"}];
+{"id":"c-crier","at":"m-school","line":"他在看說明書，看到壹半哭了。"},
+{"id":"v-orange","at":"m-nightmarket","line":"她在比兩攤的橘子，兩攤都沒有買。"},
+{"id":"v-parking","at":"m-busstop","line":"他在量公車站牌旁邊能不能停車。不能。"},
+{"id":"v-bao","at":"m-cafe","line":"他點了三杯，喝了壹口，在問能不能換。"},
+{"id":"v-gugu","at":"m-port","line":"她在碼頭對帳，鞋跟踩著壹張不讓風吹走。"},
+{"id":"v-luck","at":"m-alley","line":"他坐在路邊吃便宜便當，裡面有兩隻龍蝦。"}];
 export const MAP_HIDE = ["c-first"];

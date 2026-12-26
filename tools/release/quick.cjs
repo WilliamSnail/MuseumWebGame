@@ -40,6 +40,7 @@ const CHECKS = [ // 慢的排前面，才不會最後只剩一支在跑
   { run: ["test/tools/find_tool.test.cjs"], on: /^tools\/|^test\/sim\/|^package\.json$/ },
   { run: ["test/tools/ui_check.test.cjs"], on: also(CODE, /^AGENTS\.md$/) }, // 畫面清單有沒有登記
   { run: ["test/tools/ui_ink.test.cjs"], on: /^tools\/check\/ui_/, part: true }, // 舊問題清單每一件有沒有寫誰在修
+  { run: ["test/npc/npc.test.cjs"], on: /^content\/npc\/|^shared\/npc\// }, // 網頁的旅客名單有沒有跟上
   { run: ["test/tools/tmp_dir.test.cjs"], on: /^test\// },
   { run: ["tools/check/repo_rules.cjs"] }, { run: ["test/tools/indexes.test.cjs"] }, // 檔案表、決定索引
   { run: ["test/tools/plan_index.test.cjs"] }, // 規劃的狀態對得上路線圖
@@ -70,6 +71,7 @@ async function main(argv) {
   const r = await par([...list, ...VS_MAIN], { cwd: ROOT, soft: new Set(tests), softMs: TEST_MS });
   const bad = r.filter(x => x.code !== 0), late = r.filter(x => x.late).map(x => x.file), sec = Math.round((Date.now() - t) / 1000);
   for (const x of bad) console.log(`✗ ${x.file} 沒過：\n${x.text.trim().split("\n").filter(l => !/^✓/.test(l)).join("\n")}\n`); // 過的那幾行不印
+  for (const x of r) if (x.code === 0 && /log_proof/.test(x.file)) { const w = x.text.split("\n").filter(l => /^⚠/.test(l)); if (w.length) console.log(w.join("\n") + "\n"); } // 提到這次改的東西的句子：不擋，給人看
   if (has("--slow")) r.slice().sort((a, b) => b.ms - a.ms).slice(0, 8).forEach(x => console.log(`　${(x.ms / 1000).toFixed(1)} 秒　${x.file}`));
   if (late.length) console.log(`⚠ ${TEST_MS / 1000} 秒還沒跑完，停掉了，交給 GitHub：${late.join("、")}`);
   notes({ dirty: lines(git(["status", "--porcelain"])).length, behind: +git(["rev-list", "--count", "HEAD..origin/main"]) || 0, dropped: all.length - tests.length }).forEach(x => console.log(x));

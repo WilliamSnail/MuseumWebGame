@@ -12,6 +12,9 @@
 // 七、改了程式（shared/、web/src/、functions/、tools/；測試、內容、產生的檔不算），日誌要有壹行「文件改了：哪幾份」（這個 PR 真的改到）
 //   或「文件不用改：查了哪幾份、原因」（12-24 翊文：「整個開發文件要一起更新維護」。以前只擋數字、名字、路徑，行為改了說明沒改沒有人管）
 //   沒寫的時候用 who_links 列出規則、操作文件裡提到這次改的檔和匯出名字的句子。只改樣式不算（第壹、三條在管）
+// 八、改了設定的數字，還寫著舊數字的每一份文件（決定、規劃也算）都要改到，或在日誌寫到它的名字（12-25 翊文：「流程有什麼問題讓改了之後沒改開發文件也解決一下」；
+//   第七條寫到一份就過，別份沒人看）。改到的名字、改到的文件裡還寫「還沒」的句子只提醒。找法在 tools/check/doc_gap.cjs
+// 九、日誌的「測試」寫 npm test 全過，「怎麼確認的」要寫整套是在哪跑的（12-26：以前沒寫 test 會自動填這句，一週 32 篇裡 8 篇底下沒寫跑過整套）
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROAD = "docs/未來更新.md";
@@ -21,6 +24,11 @@ function proofIssues({ changed, newLogs }) {
   const css = changed.filter(f => /^web\/src\/css\/.+\.css$/.test(f));
   if (!css.length || newLogs.some(s => /ui:reach|cloud -- reach/.test(s) || s.includes(SKIP))) return [];
   return [`改了樣式（${css.slice(0, 4).join("、")}${css.length > 4 ? ` 等 ${css.length} 支` : ""}），這次的日誌沒有寫點擊檢查的結果。先讀 ${NOTE}，再跑 npm run cloud -- reach --screens 改到的畫面（在 GitHub 上跑），把量了什麼、結果寫進日誌；真的不用跑就寫「${SKIP}：原因」`];
+}
+const ALL = /npm (run )?test[` ]*全過/, RAN = /npm (run )?test(?![\w/:])|整套|全套|GitHub.{0,10}(test|測試)/;
+function testIssues({ logs }) {
+  return logs.filter(({ text }) => ALL.test((/^測試: *(.*)$/m.exec(text) || [])[1] || "") && !RAN.test((text.split("## 怎麼確認的")[1] || "").split("\n## ")[0]))
+    .map(({ file }) => `${file.split("/").pop()}：測試寫「npm test 全過」，「怎麼確認的」卻沒寫跑過整套。照實改（例如「npm run quick 通過；整套交給 GitHub」），真的跑了就在「怎麼確認的」寫`);
 }
 const LOOKED = /找過(的)?工具/;
 function toolIssues({ added, newLogs, alike = () => [] }) {
@@ -61,6 +69,8 @@ function roadIssues({ changed, touched, logs, roadmap = "", branch = "", subject
 // 日誌「為什麼要改」引的那句話，路線圖有一行也引了，可是這個 PR 連那一行和底下的小項都沒動：多半是做完忘了刪（12-24：日報排版上線了，那行還掛著，因為沒寫分支名字）
 // 回頭試過 12-22～12-24 的 295 篇日誌：只中 3 篇，1 篇真的忘了刪。等著的（⏳）12-24 晚上也管：再試 425 個 PR，會中的 3 次都是「九頂鴨舌帽」這種短標題，所以 ⏳ 的題目要夠長才比
 const deep = l => /^\s*/.exec(l)[0].length;
+// 那一行就是寫日誌的這個 session 負責的：七成像就算同一件（回頭試 12-22～12-25 的 118 篇，七到九成只中一篇，是真的忘了刪）
+const mine = (log, row) => { const s = (/^session:\s*(\S.*?)\s*$/m.exec(log) || [])[1]; return !!s && (row.split("｜誰 ")[1] || "").includes(s); };
 const M = require("../dev/road_match.cjs");
 function leftIssues({ base = "", roadmap = "", logs, subjects = [] }) {
   if (subjects.some(s => /^Revert "/.test(s))) return [];
@@ -70,7 +80,7 @@ function leftIssues({ base = "", roadmap = "", logs, subjects = [] }) {
     if (NOROAD.test(text.replace(/<!--[\s\S]*?-->/g, ""))) continue;
     const topic = M.titleOf(file);
     const why = (text.split("## 為什麼要改")[1] || "").split("\n## ")[0], said = [...why.matchAll(/「([^「」]{10,})」/g)].map(m => m[1]);
-    rows.forEach((l, i) => { const same = /⬜|🔶|⏳/.test(l) && (said.some(q => l.includes(q)) ? "引同一句話" : topic && (!/⏳/.test(l) || M.pairs(M.headOf(l)).size >= M.LONG) && M.score(topic, M.headOf(l)) >= M.SURE ? "的題目一樣" : ""); if (same && old.has(block(rows, i))) bad.push(`${ROAD} 有一行跟這篇日誌${same}，這個 PR 沒有動它：「${l.trim().slice(0, 60)}」。做完就刪掉；做了一部分就改寫成剩下的；真的不用動，日誌寫「路線圖不用寫：原因」`); });
+    rows.forEach((l, i) => { const same = /⬜|🔶|⏳/.test(l) && (said.some(q => l.includes(q)) ? "引同一句話" : topic && (!/⏳/.test(l) || M.pairs(M.headOf(l)).size >= M.LONG) && M.score(topic, M.headOf(l)) >= (mine(text, l) ? M.OWN : M.SURE) ? "的題目一樣" : ""); if (same && old.has(block(rows, i))) bad.push(`${ROAD} 有一行跟這篇日誌${same}，這個 PR 沒有動它：「${l.trim().slice(0, 60)}」。做完就刪掉；做了一部分就改寫成剩下的；真的不用動，日誌寫「路線圖不用寫：原因」`); });
   }
   return [...new Set(bad)];
 }
@@ -114,7 +124,12 @@ function pickLines(queries, find, skip = [], each = 3, max = 10, loud = 15) {
   if (more.length) out.push(`還有很多沒列：${more.join("、")}。全部看 npm run links -- 名字 --all`);
   return out;
 }
-function main(argv) {
+// 第八條要擋的字、只提醒的字
+function gapIssues(list) {
+  const G = require("./doc_gap.cjs"), must = G.hard(list), soft = list.map(([f, r]) => [f, r.filter(x => !x.hard)]).filter(([, r]) => r.length);
+  return { bad: must.length ? [`改了設定的數字，這 ${must.length} 份文件還寫著舊的、這個 PR 沒改到、日誌也沒提到。改掉（決定只改狀態行：哪一點後來改了），或在日誌寫「文件不用改：查了 某某.md，原因」：\n${G.lines(must).map(l => "    " + l).join("\n")}`] : [], tips: soft.length ? [`這些句子提到這次改的東西，看一眼有沒有過期：`, ...G.lines(soft, 1, 8).map(l => "  " + l)] : [] };
+}
+async function main(argv) {
   const bi = argv.indexOf("--base");
   if (bi < 0) { console.log("點擊檢查：要給 --base 分支"); return 0; }
   const { execFileSync } = require("../dev/child.cjs");
@@ -123,7 +138,7 @@ function main(argv) {
   const T = require("../dev/find_tool.cjs"); let list = null; const alike = f => { list = list || T.rows(); const me = list.find(r => r.file === f); return me ? T.like(list, me.head, f).map(r => r.file) : []; };
   const roadmap = fs.readFileSync(path.join(ROOT, ROAD), "utf8"), subjects = git(["log", "--no-merges", "--format=%s", `${argv[bi + 1]}..HEAD`]), from = git(["merge-base", argv[bi + 1], "HEAD"])[0];
   const before = String(execFileSync("git", ["show", `${from}:${ROAD}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }));
-  const bad = [...ownerIssues({ base: before, roadmap, subjects }), ...leftIssues({ base: before, roadmap, logs: files, subjects }), ...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files }),
+  const bad = [...ownerIssues({ base: before, roadmap, subjects }), ...leftIssues({ base: before, roadmap, logs: files, subjects }), ...testIssues({ logs: files }), ...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files }),
     ...roadIssues({ changed: diff("ACMRD"), touched: git(["log", "--name-only", "--format=", `${argv[bi + 1]}..HEAD`]), subjects, logs: files, roadmap, branch: process.env.GITHUB_HEAD_REF || git(["rev-parse", "--abbrev-ref", "HEAD"])[0], isContent: require("../release/changed_files.cjs").isContentFile })];
   const hints = (code, docs) => {
     const L = require("../dev/who_links.cjs"), all = L.load(), find = q => L.who(q, all).filter(g => g.name.startsWith("規則")).flatMap(g => g.rows);
@@ -131,9 +146,14 @@ function main(argv) {
     return pickLines([...new Set(names), ...code], find, docs);
   };
   bad.push(...docIssues({ changed: diff("ACMRD"), logs: files, subjects, isContent: require("../release/changed_files.cjs").isContentFile, hints }));
+  if (!subjects.some(s => /^Revert "/.test(s))) {
+    const g = gapIssues(await require("./doc_gap.cjs").check(argv[bi + 1], "HEAD", logs.join("\n"))); bad.push(...g.bad);
+    const notYet = diff("ACM").filter(f => /^docs\/規劃\/.+\.md$/.test(f)).flatMap(f => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => ({ l: l.trim(), at: `${f}:${i + 1}` })).filter(x => /還沒(做|量|接|開|寫|有)|做好再|下一步/.test(x.l) && !/^>? ?狀態：/.test(x.l)).slice(0, 4).map(x => `  ${x.at}　${x.l.slice(0, 80)}`));
+    [...g.tips, ...(notYet.length ? ["這次改到的規劃裡，還有寫「還沒」的句子，做完的一起改掉：", ...notYet.slice(0, 8)] : [])].forEach(l => console.log("⚠ " + l));
+  }
   bad.forEach(b => console.log("✗ " + b));
   if (!bad.length) console.log("日誌要交代的：都有寫");
   return bad.length ? 1 : 0;
 }
-module.exports = { docIssues, touchedNames, pickLines, leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, ownerIssues, PIT_DOCS, SKIP, NOTE };
-if (require.main === module) process.exit(main(process.argv.slice(2)));
+module.exports = { testIssues, docIssues, gapIssues, mine, touchedNames, pickLines, leftIssues, proofIssues, toolIssues, pitIssues, roadIssues, ownerIssues, PIT_DOCS, SKIP, NOTE };
+if (require.main === module) main(process.argv.slice(2)).then(c => { process.exitCode = c; }, e => { console.error(e); process.exitCode = 1; });

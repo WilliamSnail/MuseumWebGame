@@ -22,6 +22,7 @@ test("旅客的話照動作的順序冒：第幾個動作就等多久，兩句�
   const { sayTimes, SAY_MS: M } = await mod;
   assert.deepEqual(sayTimes([1], 1000, 0), [1000], "剛剛那個動作：馬上冒"); assert.deepEqual(sayTimes([2, 5], 1000, 0), [1000 + M.act, 1000 + M.act * 4]);
   assert.deepEqual(sayTimes([3, 3], 0, 0), [M.act * 2, M.act * 2 + M.gap], "同壹個動作有兩句：隔開"); assert.deepEqual(sayTimes([0], 1000, 900), [900 + M.gap], "前壹句還沒說完，排在後面");
+  assert.deepEqual(sayTimes([1, 1], 1000, 0, ["a", "b"], {}, [undefined, true]), [1000, 1000 + M.reply], "回話：先那句，隔一下再回");
   assert.equal(sayTimes([40], 0, 0)[0], M.most); { const { sayAfter } = await mod; assert.deepEqual([sayTimes([0], 10900, sayAfter(0, 10000))[0], sayTimes([0], 14000, sayAfter(0, 10000))[0]], [10000 + M.cards, 14000], "攤牌：翻開的牌先看得到，翻夠久了就馬上說"); }
   assert.deepEqual(sayTimes([1, 2, 2], 0, 0, ["a", "a", "b"]), [M.gap, M.gap + M.same, M.gap * 2 + M.same], "同壹個人連兩句：隔久壹點，不會蓋掉前壹句"); assert.deepEqual(sayTimes([1], 5000, 0, ["a"], { a: 4000 }), [4000 + M.same], "他上壹次說的也算");
 });
@@ -29,11 +30,27 @@ test("主池、邊池分給不同的人：各自扣掉拿到的", async () => {
   const { showView } = await mod, v = over(); v.res.pots = [{ amount: 150000, winners: ["b"] }, { amount: 50000, winners: ["a"] }]; v.res.rake = 4000; v.seats[0].stack = 49000; v.seats[1].stack = 147000;
   assert.deepEqual(showView(v, { board: 5, up: true }).seats.map(s => s.stack), [0, 0, 50000]);
 });
-test("全部演完不超過結算時間的六成，看得完結果", async () => {
-  const { SHOW_MS: M } = await mod, { NUM } = await import("../../shared/core/config.js"), all = M.pot + M.cards + M.flop + M.street * 2 + M.result;
-  assert.ok(all <= NUM.casino.holdem.resultMs * .6, `${all} 毫秒`);
+test("公布輸贏以後留 8 秒看：打到最後才攤牌、翻牌前就全下都壹樣", async () => {
+  const { SHOW_MS: M } = await mod, { NUM } = await import("../../shared/core/config.js"), C = NUM.casino.holdem, base = M.pot + M.cards + M.result;
+  [[0, 0], [1, M.street], [2, M.street * 2], [3, M.flop + M.street * 2]].forEach(([late, more]) => { const left = C.showMs + late * C.showCardMs - base - more; assert.ok(left >= 8000 && left <= 9000, `多翻 ${late} 次：剩 ${left} 毫秒`); });
 });
 test("平分：每個池子都有份才算；只分到邊池、自己壹個人贏都不算", async () => {
   const { isSplit } = await mod, r = (...w) => ({ pots: w.map(winners => ({ amount: 1, winners })) });
   assert.equal(isSplit(r(["a", "b"]), "a"), true); assert.equal(isSplit(r(["a"]), "a"), false); assert.equal(isSplit(r(["a", "b"], ["b"]), "a"), false); assert.equal(isSplit(r(["b", "c"]), "a"), false);
+});
+
+test("手機攤牌以後，左右四位的泡泡最多再留 3 秒（名字和輸贏要看得到）", async () => {
+  const { BUBBLE_MS, SHOWN_SAY_MS, bubbleEnd } = await mod, b = { at: 10000, until: 10000 + BUBBLE_MS };
+  assert.ok(SHOWN_SAY_MS <= 3000, "伺服器只給大約 8 秒看結果，蓋住名牌的泡泡不要改長");
+  assert.equal(bubbleEnd(b, 0, true), b.until, "還沒掀牌：照舊");
+  assert.equal(bubbleEnd(b, 12000, true), 15000, "掀牌前就冒出來的：掀牌後 3 秒收");
+  assert.equal(bubbleEnd(b, 9000, true), 13000, "掀牌後才冒的：冒出來 3 秒收");
+  assert.equal(bubbleEnd(b, 14000, true), b.until, "本來就快收了：不會留比較久");
+  assert.equal(bubbleEnd(b, 12000, false), b.until, "電腦、上面那位：照舊");
+});
+test("座位自己加的 class 不能跟按鍵的 class 重複（holdem.css 用 :has(.那個) 認攤牌）", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src/rooms/casino/ui_casino_holdem_table.js"), "utf8");
+  const seats = [...src.matchAll(/el\.classList\.add\("([\w-]+)"\)/g)].map(m => m[1]), keys = [...src.match(/^const KIND = .*$/m)[0].matchAll(/\/, "([\w-]+)"\]/g)].map(m => m[1]);
+  assert.ok(seats.includes("hd-shown") && keys.includes("hd-up"), "抓法壞了：這兩個壹定要抓得到");
+  assert.deepEqual(seats.filter(c => keys.includes(c)), []);
 });

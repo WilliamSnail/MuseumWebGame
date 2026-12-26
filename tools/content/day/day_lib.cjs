@@ -50,6 +50,8 @@ const choiceNote = sc => {
 };
 // 帳本寫好、審過的地下場景（extend.weeks.<週>.cellar.dN：{ scene, task }；沒寫給 null）。放在 script 外面：地下是另外審的，改它不用把整週劇本重讀
 const cellarOf = (ledger, week, n) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], c = x && x.cellar && x.cellar["d" + n]; return isObj(c) && isObj(c.scene) ? c : null; };
+// 地下場景自帶的地圖（map、high 是一列一列的格子）不是玩家看到的字：追蹤表和原味收字以前先拿掉（不然 "0000000" 被當成劇情數字、一列算一句）
+const noGrid = sc => (isObj(sc) ? Object.fromEntries(Object.entries(sc).filter(([k]) => k !== "map" && k !== "high")) : sc);
 // 這週地下的主場、慢慢變的那樣東西：帳本 cellar.week，週一原樣放進 week.json 的 cellarWeek
 const cellarWeekOf = (ledger, week) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week], w = x && x.cellar && x.cellar.week; return isObj(w) ? w : null; };
 // 排程要寫哪一天：看台灣的日曆日期，不看遊戲的 05:00 換日（翊文 12-23：「能讓排程在5點前做好」）。
@@ -59,4 +61,4 @@ const writeDay = (now = Date.now()) => new Date(now + 8 * 3600000).toISOString()
 const mapJobOf = (ledger, week, n) => { const e = asList(ledger && ledger.main && ledger.main.core && ledger.main.core.events).find(x => isObj(x) && x.spot && isObj(x.task) && x.week === week && (x.day || "d1") === "d" + n); return e ? Object.assign({ kind: "map", at: e.spot, reward: { mood: 1 } }, JSON.parse(JSON.stringify(e.task))) : null; };
 // 拚經濟頁的三行：帳本 extend.weeks.<週>.econArc（審過的），週一原樣放進 week.json 的 econArc
 const econArcOf = (ledger, week) => { const x = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week]; return x && isObj(x.econArc) ? x.econArc : null; };
-module.exports = { econArcOf, mapJobOf, writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };
+module.exports = { noGrid, econArcOf, mapJobOf, writeDay, cellarWeekOf, cellarOf, dayLines, fixedLines, choiceNote, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER };

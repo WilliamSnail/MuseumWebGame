@@ -32,11 +32,13 @@ export const faceEl = (uid, you) => h("span", { class: "seats-face", "aria-hidde
 export const npcFace = (uid, name) => npcBust((/^(?:n~|npc:)(.+)$/.exec(String(uid)) || [])[1], name, "seats-face seats-npc");
 
 // 壹個位子。o：{ spot, uid, you, name, tag, line 名字下面那行（節點）, face, cards 牌（節點，沒有就留空位）, n 幾張, score, state, tone, bet, bub, turn, dim, label }
+// 名字比四個字長：手機的名牌折成兩行小字（seats.css 的 .long），英文、數字算半個字
+const long = name => [...String((name && name.textContent != null ? name.textContent.split("›").join("") : name) || "")].reduce((n, c) => n + (c > "\u00ff" ? 2 : 1), 0) > 8;
 export function seatEl(o) {
   return h("div", { class: ["seats-seat", "cas-seat", "at-" + o.spot, o.you && "me", o.spot === "top" && o.dealer && "dealer", o.turn && "turn", o.dim && "dim"].filter(Boolean).join(" "), role: "group", "aria-label": o.label || null, dataset: { uid: o.uid || "" } },
     h("div", { class: "seats-cards", style: `--n:${Math.max(2, o.n || 0)}` }, o.cards || h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span"))),
     o.score || null,
-    h("div", { class: "seats-plate" }, o.face || faceEl(o.uid, o.you), h("b", { class: "seats-name" + (o.line ? "" : " alone") }, o.name), o.line ? h("small", { class: "seats-line" }, o.line) : null, o.tag ? h("i", { class: "seats-tag" }, o.tag) : null),
+    h("div", { class: "seats-plate" }, o.face || faceEl(o.uid, o.you), h("b", { class: "seats-name" + (o.line ? "" : " alone") + (long(o.name) ? " long" : "") }, o.name), o.line ? h("small", { class: "seats-line" }, o.line) : null, o.tag ? h("i", { class: "seats-tag" }, o.tag) : null),
     o.state ? h("small", { class: "seats-state" + (o.tone ? " k-" + o.tone : "") }, o.state) : null,
     o.bet || null,
     o.bub ? h("p", { class: "seats-bub", role: "status" }, o.bub) : null);

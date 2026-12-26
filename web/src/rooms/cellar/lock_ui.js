@@ -15,6 +15,17 @@ import { ADDONS, P, miniLayer, persist, rerender, updateStatus } from "../../cor
 import { UI, btn, h, icon, onNewDay, snd } from "../../core/ui_dom.js";
 import { todayStr } from "../../../../shared/core/logic_base.js";
 import { dialSvg, doorSvg, faceSvg } from "./lock_art.js";
+import { gpuOk } from "../../fx/gl_ok.js"; import { HOLD_MS } from "../../fx/gl_warm.js";
+
+// ---------- 立體的（lock_3d.js、door_3d.js；12-25）：牆上看得到這兩樣就先載，點開就是立體的 ----------
+let solid = null, asking = null;
+const solidSoon = () => (!gpuOk() ? Promise.resolve(null) : asking || (asking = import("./lock_3d.js").then(async m => { await m.locksReady(); return (solid = m); }).catch(() => { asking = null; return null; })));
+// 儀器的框：載好了直接放立體的；還沒好先只放深色底座（不先給平面的，會閃壹下），等太久才給平面的。kind：dialStage｜doorStage
+function instrument(kind, redraw) {
+  let flat = !gpuOk(), stage = null;
+  if (!flat && !solid) { const give = setTimeout(() => { flat = true; redraw(); }, HOLD_MS); solidSoon().then(m => { clearTimeout(give); if (flat) return; flat = !m; redraw(); }); }
+  return { put(well) { if (flat) return null; if (!solid) { well.classList.add("wait"); return null; } const s = solid[kind](well); if (!s) { solid = asking = null; flat = true; } return (stage = s); }, end() { flat = true; if (stage) stage.end(); stage = null; } };
+}
 
 // 位置 0～3＝上、右、下、左（順時針）
 const FACE = ["看上面", "看右邊", "看下面", "看左邊"];
@@ -43,8 +54,9 @@ function openLock(after = rerender) {
   const m = miniLayer("星盤鎖", "");
   m.card.classList.add("wide", "rl-modal", "rl-lockm");
   m.layer.addEventListener("click", e => { if (e.target === m.layer) done(); });
-  const done = () => { m.close(); after(); };
-  const hot = (svg, r, on) => { [r, ...pulled(r)].forEach((x, k) => { const g = svg.querySelector(`.rl-g${x}`); if (g) g.classList.toggle(k ? "pull" : "hot", on); }); };
+  const box = instrument("dialStage", () => { if (m.layer.isConnected) draw(); });
+  const done = () => { box.end(); m.close(); after(); };
+  const hot = (svg, r, on, gl) => { if (gl) { gl.hot(r, on, pulled(r)); return; } [r, ...pulled(r)].forEach((x, k) => { const g = svg.querySelector(`.rl-g${x}`); if (g) g.classList.toggle(k ? "pull" : "hot", on); }); };
   const draw = () => {
     turned(); const v = lockView(P), over = v.st !== "open", won = v.st === "solved";
     const well = svgBox(dialSvg(st.ang, { solved: won }), "rl-well" + (won ? " won" : ""));
@@ -52,7 +64,8 @@ function openLock(after = rerender) {
     well.setAttribute("role", "img");
     well.setAttribute("aria-label", "星盤：" + [0, 1, 2].map(r => `${RING_NAMES[r]}${FACE[st.pos[r]]}`).join("，"));
     const tag = h("span", { class: "rl-tag", "aria-hidden": "true" });
-    well.append(tag);
+    well.append(tag); const fx = st.fx, gl = box.put(well); st.fx = null;
+    if (gl && !(fx && fx.kind === "turn")) gl.set(st.ang, won); // 轉的那次從現在畫的角度接著轉，不先擺好
     const turn = (r, dir) => {
       if (over) return; if (turned()) { draw(); return; }
       const before = st.ang.slice();
@@ -65,7 +78,7 @@ function openLock(after = rerender) {
     };
     const ctrls = h("div", { class: "rl-ctrls" }, [0, 1, 2].map(r => {
       const hinted = v.hint && v.hint.ring === r;
-      return h("div", { class: "rl-ctrl" + (hinted ? " hinted" : ""), onMouseenter: () => hot(svg, r, true), onMouseleave: () => hot(svg, r, false), onFocusin: () => hot(svg, r, true), onFocusout: () => hot(svg, r, false) },
+      return h("div", { class: "rl-ctrl" + (hinted ? " hinted" : ""), onMouseenter: () => hot(svg, r, true, gl), onMouseleave: () => hot(svg, r, false, gl), onFocusin: () => hot(svg, r, true, gl), onFocusout: () => hot(svg, r, false, gl) },
         h("b", { class: "rl-cname" }, h("span", { class: "rl-cface", html: faceSvg(r, st.pos[r], won) }), RING_NAMES[r]),
         h("span", { class: "rl-read rl-read" + r }, h("i", { "aria-hidden": "true" }, ARROW[st.pos[r]]), FACE[st.pos[r]]),
         h("small", { class: "rl-link" }, hinted ? `提示：要${FACE[v.hint.side]}` : pulled(r).length ? `${RING_NAMES[pulled(r)[0]]}跟著` : "只有自己"),
@@ -106,8 +119,8 @@ function openLock(after = rerender) {
           v.hint == null && !over ? btn([icon("lamp"), "給我提示"], hint, "ghost") : null,
           v.canPry ? btn("硬撬", pry, "ghost") : null,
           btn(over ? "關起來" : [icon("unlock"), "試著打開"], over ? done : tryIt, "primary big rl-go", { disabled: !over && v.left === 0 }))));
-    const fx = st.fx; st.fx = null;
     if (!fx) return;
+    if (gl) { if (fx.kind === "turn") gl.turn(st.ang, [fx.r, ...pulled(fx.r)]); else if (fx.kind === "bad") gl.bad(); else gl.won(); if (fx.kind !== "turn") return; }
     if (fx.kind === "turn") {
       // 轉的那環和被帶的那環，從舊角度滑到新角度；被帶的閃金光、冒「跟著轉」，它那張卡的方向字也閃壹下
       [fx.r, ...pulled(fx.r)].forEach((x, k) => {
@@ -138,14 +151,16 @@ function openDoor(after = rerender) {
   const m = miniLayer("銅門", "");
   m.card.classList.add("wide", "rl-modal", "rd-modal");
   m.layer.addEventListener("click", e => { if (e.target === m.layer) done(); });
-  const done = () => { m.close(); after(); };
+  const box = instrument("doorStage", () => { if (m.layer.isConnected) { if (!st.fx && !st.got) st.fx = { kind: "pin" }; draw(); } });
+  const done = () => { box.end(); m.close(); after(); };
   const draw = () => {
     const v = doorView(P), t = v.target, dark = v.have === 0 && !st.got;
     const state = st.got ? "open" : dark ? "dark" : "locked";
-    const well = svgBox(doorSvg({ notes: [0, 1, 2].map(i => !!(v.notes[i] && v.notes[i].text) || !!st.got), digits: st.digits, state }), "rl-well rd-well " + state);
+    const look = { notes: [0, 1, 2].map(i => !!(v.notes[i] && v.notes[i].text) || !!st.got), digits: st.digits, state }, well = svgBox(doorSvg(look), "rl-well rd-well " + state);
     well.setAttribute("role", "img");
     well.setAttribute("aria-label", st.got ? "銅門開了" : dark ? "暗的銅門，轉不動" : `銅門，這壹邊有門把；數字窗是 ${st.digits.join("、")}`);
-    const svg = well.firstChild;
+    const svg = well.firstChild, fx = st.fx, gl = box.put(well); st.fx = null;
+    if (gl && !(fx && fx.kind === "roll")) gl.set(look);
     const spin = (i, d) => { st.digits[i] = (st.digits[i] + d + 10) % 10; st.fx = { kind: "roll", i, d }; snd("click"); draw(); };
     const rows = h("div", { class: "rd-rows" }, [0, 1, 2].map(i => {
       const n = v.notes[i], has = !!(n && n.text);
@@ -180,8 +195,8 @@ function openDoor(after = rerender) {
       h("div", { class: "rl-body rd-body" }, well,
         h("div", { class: "rl-side" }, st.got ? null : [h("h3", { class: "rl-cap" }, "三張紙片・三個轉盤"), rows], banner(st.msg, st.got ? "" : why), result, opened),
         h("div", { class: "rl-acts" }, st.got ? [v.ready ? btn("回到門前", () => { st.got = null; st.msg = null; draw(); }, "ghost") : null, btn("關起來", done, "primary big rl-go")] : [btn("關起來", done, "ghost"), btn([icon("key"), "轉開"], open, "primary big rl-go", { disabled: !v.ready })])));
-    const fx = st.fx; st.fx = null;
     if (!fx) return;
+    if (gl) { if (fx.kind === "pin") gl.pin([0, 1, 2]); else if (fx.kind === "bad") gl.bad(); else if (fx.kind === "open") { gl.open(); play(m.card.querySelector(".rd-item"), [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 1500, fill: "backwards" }); } else { gl.roll(fx.i, st.digits[fx.i], fx.d); play(m.card.querySelector(`.rd-n${fx.i}`), [{ opacity: 0, transform: fx.d > 0 ? "translateY(-12px)" : "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 200 }); } return; }
     if (fx.kind === "pin") {
       // 打開銅門時，拿到的紙片壹張壹張貼上門
       svg.querySelectorAll(".rd-pin").forEach((g, k) => play(g, [{ opacity: 0, transform: "translateY(-18px) rotate(-10deg)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 150 + k * 140, fill: "backwards", easing: "cubic-bezier(.3,1.4,.5,1)" }));
@@ -211,6 +226,7 @@ let drawWall = null; // 牆上現在這壹份怎麼重畫。大的畫面開著�
 document.addEventListener("newday", () => { if (drawWall) drawWall(); }); // 開著過了早上五點：牆上的「還能試幾次」換成今天的
 export function lockWall() {
   if (!lockShown()) return null;
+  solidSoon();
   const box = h("div", { class: "crate-lock", role: "group", "aria-label": "星盤鎖和銅門" });
   const one = (cls, art, name, say, on, open) => h("button", { type: "button", class: "crate-lock-b " + cls + (on ? " can" : ""), onClick: () => { snd("click"); open(() => drawWall && drawWall()); } }, art, h("span", null, h("b", null, name), h("small", null, say)));
   const draw = () => {

@@ -65,7 +65,8 @@ export const npcCoopLine = (n, kind, seed) => {
 
 // 答應的機率（%）。gift：這次有沒有送禮
 export function npcCoopChance(n, gift, bonus = 0) { // bonus：旅客好感度的加成（％，npcRelBonus）
-  const C = NUM.casino.coopNpc, route = n && n.route ? cpN(n.route.cellar) : 0;
+  const C = NUM.casino.coopNpc, route = n && n.route ? cpN(n.route.cellar) : 0, S = NUM.casino.npcCas;
+  if (n && S.sure.includes(n.id)) return S.surePct; // 三位常客：跟牌桌同一格（翊文 12-25），不看個性、送禮、好感度
   return Math.max(5, Math.min(95, Math.round(C.baseP + route * C.routeP + (gift ? C.giftP : 0) + (Number(bonus) || 0))));
 }
 // 現在邀得動的 NPC：[{ id, name, role, chance, giftChance, san }]
@@ -76,11 +77,24 @@ export function npcCoopInvitable(house, day, nowMs, secret, list, counters, uid)
   for (const v of npcVisitsToday(day, secret, list, counters)) {
     if (v.start > m || m >= v.end || seen.has(v.id) || away.has(v.id) || casAway.has(v.id)) continue;
     const n = list.find(x => x && x.id === v.id);
-    if (!n || !npcCoopOk(n, day) || cpBy(c, n.id).n >= C.perDay) continue;
+    if (!n || !npcCoopOk(n, day) || (!NUM.casino.npcCas.sure.includes(n.id) && cpBy(c, n.id).n >= C.perDay)) continue;
     const san = nwSan(house, n.id);
     if (san < C.minSan) continue;
     seen.add(v.id);
     out.push({ id: n.id, name: n.name, role: npcCoopInfo(n).role, chance: npcCoopChance(n, false), giftChance: npcCoopChance(n, true), san, cool: uid ? npcCoopCoolLeft(house, day, uid, n.id, nowMs) : 0 });
+  }
+  return out;
+}
+// 人在但現在找不動的（決定 0256）：[{ id, name, why }]
+export function npcCoopBlocked(house, day, nowMs, secret, list, counters) {
+  const C = NUM.casino.coopNpc, m = (nowMs - npcDayStartMs(day)) / 60000, c = npcCoopFix(house, day), out = [];
+  const ok = new Set(npcCoopInvitable(house, day, nowMs, secret, list, counters).map(x => x.id));
+  const here = new Set(npcVisitsToday(day, secret, list, counters).filter(v => v.start <= m && m < v.end).map(v => v.id));
+  const dive = npcCoopAway(house, nowMs), bj = npcCasAway(house, nowMs); // bj 也含地下的
+  for (const n of list) {
+    if (!n || ok.has(n.id) || !npcCoopOk(n, day) || (!here.has(n.id) && !bj.has(n.id))) continue;
+    const why = dive.has(n.id) ? "正在別隊" : bj.has(n.id) ? "正在牌桌" : !NUM.casino.npcCas.sure.includes(n.id) && cpBy(c, n.id).n >= C.perDay ? "今天被邀滿了，明天再來" : nwSan(house, n.id) < C.minSan ? "累了，今天不下去" : "";
+    if (why) out.push({ id: n.id, name: n.name, why });
   }
   return out;
 }
@@ -97,18 +111,22 @@ export function npcCoopAccept(house, day, n, pid, host, nowMs) {
 export function npcCoopHold(house, day, id, pid, host, nowMs) {
   const c = npcCoopFix(house, day), at = c.at[id];
   if (cpBox(at) && at.pid !== pid) return false;
-  c.at[id] = { pid, host: cpBox(at) && at.host ? at.host : host, since: cpBox(at) ? cpN(at.since) : nowMs, until: nowMs + NUM.casino.coopNpc.stayMin * 60000 };
+  c.at[id] = { pid, host: cpBox(at) && at.host ? at.host : host, since: cpBox(at) ? cpN(at.since) : nowMs, until: nowMs + NUM.casino.coopNpc.stayMin * 60000, gift: cpBox(at) && at.gift ? 1 : 0 };
   return true;
 }
 export function npcCoopCool(house, day, uid, id, nowMs) {
   const C = NUM.casino.coopNpc, c = npcCoopFix(house, day);
+  if (NUM.casino.npcCas.sure.includes(id)) return; // 三位常客被拒絕也可以馬上再邀（翊文 12-25），跟牌桌一樣
   for (const k of Object.keys(c.cool)) if (cpN(c.cool[k]) <= nowMs) delete c.cool[k];
   c.cool[uid + "|" + id] = nowMs + C.coolMs;
   const ks = Object.keys(c.cool); if (ks.length > C.coolKeep) ks.sort((a, b) => c.cool[a] - c.cool[b]).slice(0, ks.length - C.coolKeep).forEach(k => delete c.cool[k]);
 }
-export const npcCoopCoolLeft = (house, day, uid, id, nowMs) => Math.max(0, cpN(cpBox(house.npcCoop) && cpBox(house.npcCoop.cool) ? house.npcCoop.cool[uid + "|" + id] : 0) - nowMs);
+export const npcCoopCoolLeft = (house, day, uid, id, nowMs) => NUM.casino.npcCas.sure.includes(id) ? 0 : Math.max(0, cpN(cpBox(house.npcCoop) && cpBox(house.npcCoop.cool) ? house.npcCoop.cool[uid + "|" + id] : 0) - nowMs);
 // 邀請的禮物：玩家 → 已知世界（NPC 的錢本來就在那裡）。呼叫的人先確認錢包夠；回傳實際收的
 export const npcCoopGift = (w, house) => casWorldIn(w, house, "npcGift", NUM.casino.coopNpc.gift);
+// 這次邀他有沒有帶心意（走贏了他說謝謝那句）：收禮成功時記下，出發時看
+export function npcCoopGiftMark(house, day, id) { const at = npcCoopFix(house, day).at[id]; if (cpBox(at)) at.gift = 1; }
+export const npcCoopGifted = (house, day, id) => !!(npcCoopFix(house, day).at[id] || {}).gift;
 
 // 趟結束（或這位離隊）：把他在趟裡剩下的理智寫回 house.npcw.san、從隊裡拿掉、記一次「壹起下去」（全館累計，決定 0149）
 export function npcCoopDone(house, day, id, endSan) {

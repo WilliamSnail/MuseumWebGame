@@ -113,6 +113,7 @@ content/
   "date": "2026-11-16",          // 正式週要寫：週一往後 day-1 天。備用週不寫
   "holiday": null,               // 節日的接口：寫節日的名字（之後接簽到分支的 holidayOf）
   "board": "失物招領箱出現在 B1；書架多了 2 本書。", // 公佈欄那則公告多的一行（44 字以內；遊戲會在前面加「第 N 天：」）
+  "boardSee": ["add:房間id"],  // 公佈欄照句子順序一句一個：玩家在哪裡看得到（tools/content/day/board_see.cjs）
   "boardImg": "museum_floorplan",  // 選填：公佈欄這週的公告附壹張圖（整週都在、點了放大）。只能寫 shared/story/core.js 的 BOARD_IMAGES 裡有的名字
   "books": [                     // 1–2 本
     { "id": "1a", "line": "lost", "title": "招領箱", "spine": "招領箱", "unlock": { "type": "now" },
@@ -145,7 +146,7 @@ content/
 - **每天至少一本書**在這週的 `week` 或 `floor` 線上（接著昨天往下）。
 - **線索和看懂**（選填，舊內容照常；規則 `shared/story/clues.js`，排程怎麼用 `content/schedule/README.md` 一之四）：
   - `"clue": "c-xxx"`：加在**書**、**房間**（`adds[]`）、**今日特展的畫**（`show.works[]`）上。id 是 `c-` 開頭、小寫英文、數字、`-`，壹條線索壹個 id、壹個地方。玩家把書讀完、找到房間、看過那幅畫，遊戲就悄悄記下（`P.clues`），沒有任何提示。每日任務、賭場（`casino`）、公佈欄、每週任務旁白**還不能**放 `clue`（遊戲不會算，檢查程式會擋）。備用週、備用的一天也不能。
-  - `"understand": [{ "id": "u-xxx", "need": ["c-a", "c-b"], "from": "招領箱的帳", "text": "他沒有離開。……", "hint": "還有壹條在地下 B3", "layer": "物", "where": "招領箱" }]`（`layer` 必填：物、人、規矩、你，11-22；`where`、`who` 可以不寫；要有理智代價就加 `"san": "0/1D4"`、`"successAside": "(…)"`、`"failAside": "(…)"`：第一次讀懂才擲，成功不扣，失敗最多扣 6；檢查擋格式；加 `"sanFloor": 1` 是最多扣到剩 1 點，理智已經 0 或黯淡的人不擲、照樣看懂，12-18）：一組線索集齊就跳「你看懂了：text」，記進圖書館的《看懂的事》（不扣理智、不發作，給 `NUM.story.understandInsp` 靈感，一件一次）。`need` 可以放更早幾天、更早幾週的線索，不能放還沒出現的（`npm test` 擋）；`text` 80 字以內、不用寫「你看懂了：」、不放數字；2026-W52 起要寫 `see`：這句翻的是這週到今天為止看得到的哪一句（照原字抄至少四個字，`npm test` 會擋；劇本 `must` 的讀懂也一樣）；`from` 24 字以內；`hint` 40 字以內、必填，拿到一部分線索、還沒集齊時會看到「有件事快看懂了：還差 N 條」加這句；一條都沒拿到就不顯示。一天最多 2 件。
+  - `"understand": [{ "id": "u-xxx", "need": ["c-a", "c-b"], "from": "招領箱的帳", "text": "他沒有離開。……", "hint": "還有壹條在地下 B3", "layer": "物", "where": "招領箱" }]`（`layer` 必填：物、人、規矩、你，11-22；`where`、`who` 可以不寫；要有理智代價就加 `"san": "0/1D4"`、`"successAside": "(…)"`、`"failAside": "(…)"`：第一次讀懂才擲，成功不扣，失敗最多扣 10（`NUM.story.understandSanMax`）；檢查擋格式；加 `"sanFloor": 1` 是最多扣到剩 1 點，理智已經 0 或黯淡的人不擲、照樣看懂，12-18）：一組線索集齊就跳「你看懂了：text」，記進圖書館的《看懂的事》（不扣理智、不發作，給 `NUM.story.understandInsp` 靈感，一件一次）。`need` 可以放更早幾天、更早幾週的線索，不能放還沒出現的（`npm test` 擋）；`text` 80 字以內、不用寫「你看懂了：」、不放數字；2026-W52 起要寫 `see`：這句翻的是這週到今天為止看得到的哪一句（照原字抄至少四個字，`npm test` 會擋；劇本 `must` 的讀懂也一樣）；`from` 24 字以內；`hint` 40 字以內、必填，拿到一部分線索、還沒集齊時會看到「有件事快看懂了：還差 N 條」加這句；一條都沒拿到就不顯示。一天最多 2 件。
   - **劇情遺物 `keep`**（選填，11-28）：讀懂那壹刻放壹件東西進玩家的口袋，`"keep": { "name": "摺得很小的空白票", "text": "打開來，上面什麼都沒寫。", "on": "fail" }`。`name` 12 字、`text` 60 字以內；`on` 不寫或 `fail`＝擲理智失敗才拿（這時要有 `san`），`always`＝讀懂就拿。讀懂的卡片寫「你身上多了：name」，《看懂的事》最下面「口袋裡的」列出來。只能看，不影響數值。
   - **收尾的選擇 `choice`**（選填，12-11）：讀懂以後讓玩家二選一，`"choice": { "ask": "展櫃外那一件，要登記嗎？", "yes": { "label": "登記", "after": "…" }, "no": { "label": "不登記", "after": "…" } }`。`ask` 40 字、`label` 6 字、`after` 60 字以內。選一次不能改，只記在自己存檔（`P.choices`）、不公布；讀懂那張卡關掉沒選的話，《看懂的事》裡還能選。
   - 玩家拿不到的線索（過了那週還沒找到的房間、沒看的畫）不卡：遊戲只要求還拿得到的。書永遠補讀得到。
@@ -292,6 +293,8 @@ content/
 
 ### 地下的場景（`dN.json` 的 `cellarScene`、`week.json` 的 `cellarWeek`，決定 0207）
 
+每場劇情場景會自己多放一個寶箱（決定 0253）。這場在講箱子、不想多一個，場景寫 `"chest": false`。機關房本來就不放。
+
 新的地下 12-22 打開了；每天的房間照舊寫 `adds`。劇情 session 寫好、審過的場景放帳本 `extend.weeks.<週>.cellar`，`day:new` 原樣帶進那天的檔和 `week.json`，不要改字。**格式、工具、檢查、每週怎麼接，全部寫在 `content/cellar/README.md`**，這裡不重複。舊的「今日怪物」`cellar` 欄位不要寫，`day:check` 會擋。
 
 ## 五、劇情帳本：`content/story/帳本.json`
@@ -401,7 +404,7 @@ content/
 ## 十、館內 NPC：`content/npc/`（11-14，翊文：每個 NPC 都有名字、都有故事線）
 
 > 規劃在 `docs/規劃/NPC/館內NPC規劃.md`（步驟 3 的內容那一半）；檢查程式 `tools/check/npc_check.cjs`（`npm test` 和 `week_check` 都會跑）；數字範圍在 `shared/core/config.js` 的 `NUM.npc`。
-> **名單和故事線由每天的排程寫**（`content/schedule/README.md` 一之十一）；程式怎麼用它（行程、館內股人數、拍賣出價、日報新聞句）是另外的 PR，這裡只管內容。
+> **名單和故事線由每天的排程寫**（`content/schedule/README.md` 一之十一）；程式已經接上（行程、花錢、打牌、買畫、拍賣、日報），改這裡會改到玩法和錢。
 
 **一位 NPC 一個檔**：`content/npc/<id>.json`，檔名就是 id。網頁不讀這裡（不打包進網頁）；伺服器靠 `tools/release/copy_shared.cjs` 打包成 `functions/shared/npc_list_data.js` 的 `NPC_LIST`（整份、照 id 排序），跟 `content/weeks` 打包的方式壹樣。
 
@@ -415,7 +418,7 @@ content/
   "likes": ["food", "hall", "尋常"],  // 1～5 個：地點、展廳主題、畫的稀有度（下表）
   "route": { "food": 5, "hall": 3, "job": 2 }, // 一天的行程權重，0～10 的整數，至少壹個大於 0
   "budget": { "tier": "modest", "perDay": 240000, "max": 150000, "week": 10500, "save": 760000 }, // 預算（下表）、每週收入、存款
-  "stay": { "daily": true, "mul": 1.4, "from": [19, 21], "early": { "oneIn": 7, "from": [13, 18] } }, // 可以不寫：天天來的常客（下面）
+  "stay": { "daily": true, "mul": 1.4, "from": [19, 19.5], "until": "23:50", "early": { "oneIn": 7, "from": [13, 18] } }, // 可以不寫：天天來的常客（下面）
   "arc": [ { "step": 1, "from": "2026-11-16", "text": "…", "news": "…" } ] // 故事線 1～6 段（下面）
 }
 ```
@@ -432,12 +435,46 @@ content/
 | `none` | 只給劇情角色（不帶錢） | 0 | 0 |
 
   - `max` ≤ `perDay`，都取壹千的倍數；**每位 NPC 的 `perDay` 不能跟別人壹樣**（翊文：「每個 NPC 根據他是誰，可以拿的數目壹定不壹樣」），檢查會擋。身分決定 tier，tier 之內再挑壹個沒人用過的數字。
-  - `perDay` 是賭場和買畫的額度，不是他的存款。全館一天的 NPC 總額上限由拍賣那一步的程式訂。
-  - **`week` 和 `save`（決定 0240，旅客、委託人都要寫，劇情角色不寫）**：`week` 是每週收入（0～200,000；一般上班 8,000～14,000）；`save` 是第一次拿到的存款（0～3 億；**每個人不能一樣**，只有貓可以是 0）。剛起步幾千到 20 萬、普通 20 萬～250 萬、寬裕 300 萬～2,000 萬、很有錢 5,000 萬以上。旅客在店裡花多少照這兩個算。
-  - **`stay`（可以不寫）**：`daily` 每天一定來（要寫 `talk`）、`mul` 每站待的時間乘幾倍（1～3）；`from` 是幾點到 `[幾點, 幾點]`（5～29，凌晨寫 24～29；沒寫＝9～12 點）；`early` 是大約幾天有一天改早一點來 `{ "oneIn": 7, "from": [13, 18] }`。待的時間要在清晨 5 點前放得下。
-- **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句、30 字內。
+  - `perDay` 是賭場下注大小和買畫的額度，不是他的存款；有存款的旅客，一天能輸多少看手上的存款和週薪（決定 0243）。全館一天的 NPC 總額上限由拍賣那一步的程式訂。
+  - **`week` 和 `save`（決定 0240，旅客、委託人都要寫，劇情角色不寫）**：`week` 是每週收入（0～200,000；一般上班 8,000～14,000）；`save` 是第一次拿到的存款（0～3 億；**每個人不能一樣**，只有貓可以是 0）。剛起步幾千到 20 萬、普通 20 萬～250 萬、寬裕 300 萬～2,000 萬、很有錢 5,000 萬以上。調高已經上線的人的存款時，另外寫 `topup`（累計調高了多少；以後再調高就把它加大），系統會從公共補那一次；只改 `save` 不會補錢，反而帶不上桌。旅客在店裡花多少照這兩個算。
+  - **`stay`（可以不寫）**：`daily` 每天一定來（要寫 `talk`）、`mul` 每站待的時間乘幾倍（1～3）；`from` 是幾點到 `[幾點, 幾點]`（5～29，可以寫半點 19.5，凌晨寫 24～29；沒寫＝9～12 點；實際會再晚 0～30 分）；`early` 是大約幾天有一天改早一點來 `{ "oneIn": 7, "from": [13, 18] }`；`until` 是最早幾點離開（`"23:50"`；寫了就從到館一路待著，兩站中間不離開）。待的時間要在清晨 5 點前放得下。
+  - **不是天天來的另外兩種寫法**：`perWeek`（一週大約來幾次，0～7，例如 0.5 ＝ 兩週一次）、`night: true`（輪到的晚上 20:00～23:30 只在賭場，每晚 2～3 位輪流；不用寫 `route.bj`）。這兩種人不佔其他旅客的名額，`daily`、`mul` 可以不寫。
+- **賭場打法和台詞 `casino`**（旅客、委託人都要寫）：`style` 是 `careful`｜`basic`｜`bold`｜`wild`；`holdem`（可以不寫）是德州另外的打法，沒寫跟 `style` 一樣；存款少的人寫保守一點，不然一把全下就把當天能輸的額度用完、走人。`lines` 十類必寫（`accept refuse sit win lose bust bj push cheer leave`），每類 2～4 句（三位常客的 `win lose cheer` 最多 6 句）、30 字內。
+  - **新旅客還要兩樣**：`content/map/旅客.json` 加一行（平常在哪裡）、`web/src/panels/npc_bust_art.js` 畫頭像。沒畫頭像 `npm test` 會紅。
+  - **自己的打法 `play`**（決定 0259，可以不寫）：指到 `NUM.casino.npcCas.play` 裡的名字（怎麼下注、怎麼打、看同桌誰怎麼做）。沒寫就照 `style`。`style`、`holdem` 兩格照寫，別的地方在讀。
+  - **打法使出來時說的話 `quirk`**（可以不寫）：`{ hit17, stand, river, tilt, back, follow }`，每格幾句（14 字內）。不能寫成在說自己的牌好不好。
+  - **小孩不上牌桌**：整個只寫 `casino: { "table": false }`（決定 0242），不寫打法和台詞，也不能排 `night`。
+  - `ownLine: false`（可以不寫）：輸贏大的時候不說通用的那幾句，照自己的 `leave` 台詞（貓這種用）。
   - **德州打牌當中說的話**（12-25，可以不寫，沒寫用 `shared/casino/holdem_lines.js` 的通用台詞）：`lines` 多寫 `allin` 自己全下、`raise` 加注、`fold` 蓋牌、`call` 跟或過牌（兩種都會用到，不能寫「跟」「過牌」，檢查會擋）、`react` 別人全下、`board` 翻出公共牌、`show` 攤牌贏（可以寫 `{牌}`，會換成牌型）、`steal` 大家都蓋牌他贏、`idle` 兩手中間、`greet` 別人剛坐下，打招呼（上面的 `sit` 是自己坐下）。**這些和下面的 `about` 每句最多 14 字**（`{牌}` 算三個字），再長泡泡會蓋到牌。寫了哪一類，那一類就只說自己的（`win`、`lose` 會跟通用的混著說）；常常只有兩個人在打，不要寫「大家」「你們」。**攤牌以前不講自己的牌好不好**：什麼時候說哪句跟底牌沒有關係，寫了會讓人以為是提示。
+  - **走過來問「可以坐嗎？」**（決定 0241，可以不寫，沒寫照打法用通用的）：`lines` 多寫 `ask` 來問的話、`askno` 被說「先不要」以後回的話，各 2～4 句，一句最多 10 字。`ask` 要聽得出是在問能不能坐；`askno` 客氣地走開，不能說「等壹下再來」（今天不會再來問同一桌）。
   - **兩個人互相講**（可以不寫）：`"about": [{ "who": "v-xxx", "when": "allin", "say": ["…"] }]`，那位旅客在同一張德州桌、做了那件事時，我說這句。`when` 只能是 `allin raise fold call show steal lose`；同一個人、同一件事寫一條，`say` 1～4 句。
+  - **聽到那句就接話**（可以不寫）：`"reply": [{ "who": "v-xxx", "hear": "很勇喔", "say": ["…"] }]`，同一張德州桌或 21 點桌上那位說的話裡有 `hear` 這幾個字，我回一句（`say` 1～4 句，每句最多 14 字；`hear` 要真的在他的 `lines` 或 `about` 裡）。蓋了牌、打完要走的人不接；多常接、一手最多幾句：德州在 `NUM.casino.holdem.say.reply`；21 點在 `NUM.casino.npcCas.say.reply`。接的那句還可以被回一次（一來一回，要對方也寫了 `hear` 得到那句）。蓋了牌那條是德州的。
+  - **打牌當中、注意到你**（決定 0255，可以不寫，每類 1～4 句、14 字內）：`lines` 多寫 `youHit`、`youStand`、`youBust`（館友要牌、停牌、爆掉）、`dealerHigh`（莊家明牌是 A 或 10 點）、`winStreak`、`loseStreak`（這張桌子連贏、連輸 3 局）、`bigWin`（黑傑克、五張過關；德州是贏 20 個大盲以上）。前四類只有 21 點用。不教打法（不說該要、該停），連輸的句子要溫和，不叫人再玩或加注，不說金額。
+  - **口頭禪一局一次**（決定 0255）：`CAS_CATCH`（`shared/casino/npc.js`）裡的詞，同一局（德州是同一手）全桌最多出現一次；撞到了改說別句。新的口頭禪要加進那張清單。
+  - **說過的先不說**（決定 0255）：每位記得自己最近說過的。自己寫的那種都說過了，先拿通用的墊；通用的也說過了，挑隔最久的那句。要少一點通用的話，就把那種多寫幾句。
+- **一起下地下 `cellar`**（可以不寫；寫了才邀得動，決定 0149）：`role` 專長 `carry`｜`lead`｜`calm`，`from` 哪天起邀得到。`lines` 九類，每類 2～4 句、30 字內，不放英文字母和阿拉伯數字，沒寫用 `shared/npc/coop.js` 的 `NPC_COOP_LINES`：`accept refuse` 答不答應、`enter` 進門、`win lose` 結束、`scared` 理智太低先走、`rest` 燈下休息。`thanks` 帶過心意又走贏了才說，`leave` 是你先上去時說。改完跑 `node tools/content/pack/npc_pack.cjs`，網頁的名單才會跟上。
+- **旅客在哪裡會說話**（要加新的時候，先看這張，再回來補一行）：
+
+| 哪裡 | 什麼時候 | 台詞寫在 | 沒寫用 | 規則 |
+|---|---|---|---|---|
+| 21 點 | 坐下、每局結算、離座 | `casino.lines` | `CAS_NPC_LINES` | `shared/casino/table.js`，機率 `NUM.casino.npcCas.say` |
+| 德州 | 每個動作、翻牌、攤牌、兩手中間 | `casino.lines`、`about` | `shared/casino/holdem_lines.js` | `shared/casino/holdem_say.js`，機率 `NUM.casino.holdem.say` |
+| 兩種牌桌 | 聽到別人那句 | `casino.reply` | 不接 | `shared/casino/npc_reply.js` |
+| 杰哥的口頭禪 | 杰哥 | 很勇喔、好康的、裝兇叫人保密。好康的只指展廳、房間、箱子、麵包，不跟邀人回家放一起；保密不提學校班級住址，漏氣在同一句；「讓我看看」只對東西說 | | |
+| 三位常客的句子 | 杰哥、阿偉、彬彬 | 寫完給沒看過的讀者遮住名字猜是誰，每位猜對 85% 以上、好笑 8 分以上才收 | | |
+| 牌桌旁邊 | 來問可以坐嗎 | `casino.lines` 的 `ask askno` | 照打法的通用句 | `shared/casino/npc.js` |
+| 地下 | 進門、結束、先走、休息 | `cellar.lines` | `NPC_COOP_LINES` | `shared/npc/coop.js`、`functions/coop/board.js` |
+| 地下 | 打中、沒成功、被打到、隊友被打到、撿到、推開牠、箱子打開；聽到別人那句 | `cellar.lines` 的 `hit miss hurt mate got push box art mach held`（每句 14 字上下；`art` 看到畫、`mach` 拉了機關、`held` 挨打還站著、`hat` 看到隊友的帽子（不能說帽子裡面有東西）；`clear` 是走贏那張卡偶爾換著說）、`cellar.reply` | 不說、不接 | `shared/cellar/chatter.js`（決定 0247），上限 `NUM.cellarBoard.party.chatMax` |
+| 地下 | 玩家說短句（指揮、心情），旅客回 | `cellar.hear`（鍵同 `BD_TEXT.hear`，決定 0254） | `BD_TEXT.hear` | `shared/cellar/board_party.js` 的 `bpHear`、`chat` |
+| 地下 | 帶過心意走贏了；你先上去 | `cellar.lines` 的 `thanks`、`leave` | 走贏／沒過那句 | `functions/coop/board.js`、`board_ui.js` 的 `endLine` |
+| 地下 | 走贏以後燈下聊一段（在隊裡的旅客） | `content/cellar/rest_talk.json` | 沒寫就不聊 | `shared/cellar/rest_chat.js` |
+| 展廳 | 看完留言 | `talk`（天天來的）、`arc` | `VISITOR_COMMENTS` | `shared/npc/core.js` 的 `npcStoryLine` |
+| 館內 | 旅客卡、同桌時的「聊聊」（兩位都在館裡會接話） | `chat`（`normal`、`arrive`、`leave`、`annoyed`、`lowSan`、`close`、`table`＝牌桌版，「｜」分兩個泡泡、每段 14 字內）、`chatPairs`（`{ 對方 id: [[他說, 對方說]] }`，寫在其中一位） | 沒寫就沒有按鈕 | `shared/social/giver.js`、`web/src/panels/ui_npc_chat.js` |
+| 館內 | 旅客卡的專屬拜託 | `errands`（`kind`、`ask`、`done`、傳話多 `to`；花籌碼的 `eat` 附 `alt`） | 沒寫就沒有拜託 | `shared/social/giver.js` 的 `travelerOffers` |
+| 送禮 | 喜歡、普通、不喜歡、第一次 | `bond.gift` | — | `shared/social/giver.js` |
+| 拍賣 | 旅客回喊 | `auction.lines.counter`（接在金額那句後面） | 只有 `CAS_AUC.counter` | `shared/casino/auction.js` |
+| 餐車 | 打開、買完（要那位現在在餐車） | `food.lines` 的 `hi buy` | 不出現 | `web/src/rooms/casino/ui_casino_diner.js` |
+
 - **`kind: "trace"`（劇情角色）**：對應帳本 `characters` 的壹位（多壹欄 `"ledger": "帳本裡的名字"`），**不露臉、不寫長相、不去哪裡、不帶錢、不算人數、不出價**：`likes: []`、`route: {}`、`budget` 是 `none`、`arc` 可以空的。名字和 `story` 只寫痕跡（字跡、瓜子殼、值班紀錄）。
 - **故事線 `arc`**（每位 1～6 段，劇情角色可以空；排程慢慢補到 3～6 段）：每段
 
@@ -460,7 +497,7 @@ content/
 ```
   - `variants` 的鍵只能是 `steady`／`tired`／`uneasy`／`edge`（跟 `shared/world/stat_view.js` 的 `npcSan` 壹樣）；`steady`、`tired` 要有 `text`（`tired` 可加 `delay`：1 或 2 週）；`uneasy.action` 是 `hold`／`skip`／`alt`（`alt` 要有 `text`）；`edge.action` 只能是 `branch`。**有 `beat` 的步驟只能寫 `steady`、`tired`。**劇情角色（t-）沒有理智，不寫。
   - `branch`（另壹條結局，由排程在觸發那天寫）：`{ "id", "since", "steps": [1～3 段 { step, from, text, news, ties, ending }] }`，`from` 要比 `since` 晚，最後壹段 `ending: true`。
-  - 資料還沒有程式讀：變成什麼分級、什麼時候走哪壹步，是伺服器週結算的事（還沒做）；現在只檢查格式。
+  - 伺服器每週會結算每位旅客的分級（`shared/world/core.js` 的 `nwArcWeek`）。分岔的句子還沒有人寫，畫面也還沒讀；這裡只檢查格式。
 - **檢查程式擋什麼**（`node tools/check/npc_check.cjs`）：欄位和 id 格式、名字和 id 不重複、地點和喜好只能用上面的、預算在那壹級的範圍內而且每位不壹樣、禁用字、**破梗**（`SPOILERS` 固定字句，加上跟帳本 `mysteries` 的 truth／understood 連續 6 個字壹樣就擋）、劇情角色不露臉（`FACE`）、故事線日期往後、`need` 的指標、`ties` 要在帳本裡、20 位委託人壹定都在而且 `note` 照原文、帳本的角色都要有 trace（沒有只警告；帳本角色有 `npc` 欄、指到旅客或委託人的，不用 trace 檔，但 `npc` 要找得到）。
 - **誰認識誰：`content/story/旅客關係.json`**（12-25；看：`npm run npc:web`，一個人：`-- --who 名字`）。旅客的話寫到另一位旅客的名字，就要有一組，沒有會擋。
 ```json
@@ -473,7 +510,7 @@ content/
   - `knows`：那一天以前，他的話裡不能有這些字；還沒定哪天知道，`until` 寫 `null`。
   - `calls`：這一組裡怎麼叫他，只用來數提到幾次。`buy`：`with` 同一天來、`after` 隔天來、`same` 搶同一張、`above` 買更貴一級（程式還沒接）。
   - 名字要整個對上才算；撞到別的意思（例：吃的「魚丸湯」），在最上面的 `words` 寫 `{ "那位的 id": { "not": ["撞到的詞"] } }`。
-- **哪些地方可以用 NPC 的名字**（還沒接）：日報新聞句（`news`）、展廳留言、委託人出現和完成後的話、拍賣結果公告、館內股的「不同的人」。程式接上之前，名單只是內容，遊戲的玩法不變。
+- **NPC 的名字和資料已經接進遊戲**：日報新聞句（`news`）、展廳留言、館內近況、委託人的話、拍賣、牌桌、一起下去。改 `content/npc` 會改到玩家看到的字、行程和錢。
 
 ## 十一、已知世界的單位：`content/world/units/`（11-15，決定 0086，規劃 `docs/規劃/經濟/世界經濟規劃.md`）
 

@@ -25,5 +25,5 @@
 - 新種類 `withNpc`「帶壹位旅客壹起下地下收藏庫」（40 分），圖示先用 `stairs`（`web/src/panels/ui_tasks.js`），點了跳 `cellar`。
 
 ## 還沒接（畫面不用等）
-- NPC 說的話（進房、過關、離隊）：資料在 `content/npc/<id>.json` 的 `cellar.lines`，沒寫用 `NPC_COOP_LINES` 預設；伺服器還沒送進聊天，畫面先留位置。
+- NPC 說的話（進房、過關、離隊）：資料在 `content/npc/<id>.json` 的 `cellar.lines`，沒寫用 `NPC_COOP_LINES` 預設；開場時跟著隊伍一起送，畫面已經接好（`functions/coop/board.js`、`board_ui.js`）。九類的說明在 `content/README.md`。
 - 要看這個功能：`NUM.casino.coopNpc.on` 現在是 true，但沒有入口，玩家看不到；畫面上線時再加館方公告。

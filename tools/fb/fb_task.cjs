@@ -14,6 +14,7 @@
 //   house-ledger  只讀：莊家、博物館資金、海底、修繕基金現在多少；莊家每個來源累計進出多少；
 //                 每個錢包的籌碼、借款、憑空和消失的來源。不印名字、uid、email，錢包用 #1、#2 代替（照籌碼排）。
 //                 12-24 起多印：外匯沒有新報價、照最後匯率成交了多少（fxaQuiet）；畫廊拍賣開幾場、收過幾場、有沒有人喊過（tools/fb/more_lines.cjs）。
+//                 12-26 起：最近 7 天旅客買到、賣出、捐回幾幅畫，館友買、賣回、得標幾幅（只印幅數和合計金額）。
 //                 什麼時候用：莊家的錢對不上要查錢流去哪（11-14 莊家 −8.3 億）。
 //   stock-status  只讀：台股、美股盤中的伺服器紀錄（有沒有抓到開盤價、錯誤訊息、落後幾分鐘、哪幾支沒新行情），和外匯每分鐘的匯率今天、昨天有幾分鐘沒新報價（12-07）。不讀亂數祕密。
 //   econ-status   只讀：casinoHouse/main 和最新壹份日報 casinoReport/日期 裡「經濟用到的欄位」（白名單：錢、債、已知世界的池子、NPC 花費、館方投資、每個來源的累計），
@@ -22,9 +23,9 @@
 //   cellar-status 只讀：新的地下大家走到哪、每一場過了幾次、用哪種過法；九頂鴨舌帽各幾人拿到、借過佩佩的幾人（tools/fb/cellar_status.cjs）。只印人數，不印是誰
 //   house-size    只讀：莊家（casinoHouse/main）和幾份共用文件有多大、莊家裡哪幾塊最大（只印鍵名和位元組，不印內容）；錢包、存檔印最大、平均，和最大那份裡最大的幾塊（11-27）。
 //                 什麼時候用：每次賭場、銀行動作都要整份讀寫莊家，Firestore 壹份最多 1 MB；要知道離上限多遠、哪壹塊在長（11-15 翊文問伺服器負擔）。
-//   world-status  只讀：世界經濟（決定 0086）——world/main（備用池、最近一天）、最近 3 天的 worldDays 紀錄、莊家的 house.wh（各集團的健康值 h、狀態、預算倍率）、帳上各單位現在多少（house.wu）、最近一天 NPC 各集團出多少（house.npcs.byUnit）。
+//   world-status  只讀：世界經濟（決定 0086）——旅客持股和館內股離合理價（0249）、world/main（備用池、最近一天）、最近 3 天的 worldDays 紀錄、莊家的 house.wh（各集團的健康值 h、狀態、預算倍率）、帳上各單位現在多少（house.wu）、最近一天 NPC 各集團出多少（house.npcs.byUnit）。
 //                 什麼時候用：W2 以後確認世界文件有沒有每天寫、W5 以後看哪些集團減薪／緊縮／裁員（管理者看得到每家，財報只給分布）。
-//   fn-errors     只讀：Cloud Functions 最近 36 小時 WARNING 以上、或含「日報」「失敗」「Error」「錯」的紀錄（Cloud Logging），每則只印時間、哪個函式、訊息前 300 字；email、uid 樣子的字遮掉。
+//   fn-errors     只讀：Cloud Functions 最近 36 小時 WARNING 以上、或含「日報」「失敗」「Error」「錯」的紀錄（Cloud Logging），每則只印時間（併在一起的每一則都印）、HTTP 狀態碼、哪個函式、訊息前 300 字；email、uid 樣子的字遮掉。
 //                 什麼時候用：某件事沒發生、不知道哪裡出錯（11-15 當天日報沒產生）。
 //   invest-status 只讀：館方投資兩個池子的持股、成本、停損、每天記的價，和股價換比例的紀錄（11-17）。
 //   advisor-rules-mail  寫：把還款專員「借款新規定」的信（shared/bank/advisor.js 的 casAdvisorRulesLetter，決定 0114）寄給所有「還有借款沒還」而且還沒收過的館友：
@@ -32,9 +33,6 @@
 //                 什麼時候用：借款部分還款、分期上線的那一刻（翊文 11-17：「上線那刻寄給所有還有借款沒還的館友」）。
 //   copy-status   只讀：壹位館友（name 填暱稱）的帶單帳戶和跟單帳戶：撥進、單位、每單位淨值、每天記的淨值、最近的買賣、每筆部位的進場價和時間；跟的那位帶單者的部位也列出來對照（12-04 翊文：「報酬兩邊好像不壹樣」）。不印 uid、email。
 //   player-invest 只讀：壹位館友（name 填暱稱）的持股、成本、市值、帳面賺賠、槓桿部位、掛單、累計賺賠、借款、淨值（11-17）。名字在紀錄裡遮掉。
-//   stock-tw-peg  去證交所抓台股最近壹次收盤（休市時介面回上壹個交易日的），把還沒換過的台股換成「倍數 × 真實價」（shared/stock/out.js 的 casStockPegNow，
-//                 跟換日時壹樣：錢包照比例換股數、市值不變）。只動 casinoHouse/main 的 stk；已經換過的不會再換。
-//                 什麼時候用：台股上線在週末，換日找不到收盤、壹直停在起始價（11-15）。
 //   client-errors 只讀：網頁回報上來的前端錯誤（決定 0125，clientErrors 集合，7 天）。依訊息分組：次數、最後出現、版本、畫面、視窗大小、位置、stack 前 3 行。不印名字、uid、email（寫入時就清過，這裡再遮壹次）。
 //                 什麼時候用：玩家說畫面壞了（11-17 壹鍵交件整塊不見），本機重現不了。
 //   digest-now   寫：今天的 Discord 館訊提早發（翊文 11-22：「今天的discord 更新發布可以提早嗎」）。照以前 20:00 discordDigestTick 的寫法（11-28 起每天的館訊改成 18:17 那則）：
@@ -42,7 +40,7 @@
 //                列了哪些公告（ids）也寫進那份，並加進 18:17 那則的「發過了」（discordDigest/seen），18:17 不會再列（12-18 翊文「修掉」）。今天沒有公告就不寫。紀錄只印字數和有沒有寫成。
 //   fxa-audit    只讀：外資帳戶（決定 0177）搬家前後對帳（tools/fb/fxa_audit.cjs）。搬家前跑一次，最後一行 FXA_BASE base:… 存起來；
 //                搬家後再跑，名字欄填那串 base:…，會對股數、市值。只印合計和人數，不印名字、uid、email（12-05 翊文：「三件都派」）。
-//   daily-audit  只讀：每天自動對帳（決定 0181，firebase-task.yml 每天台灣 19:50 定時跑；手動也可以按）。做兩件：
+//   daily-audit  只讀：每天自動對帳（含莊家文件大小，超過上限八成就失敗通報；決定 0181、0251；firebase-task.yml 每天台灣 19:50 定時跑；手動也可以按）。做兩件：
 //                fxa-audit 不給基準（只對外幣帳和日報的 gap）、fn-errors 只看最近 24 小時。
 //                失敗（結束碼 1，tools/check/actions_health.cjs 會寫進「自動流程失敗通報」）：外幣帳有建立而且哪種幣差不是 0、日報 gap 不是 0、最近 24 小時有 ERROR 以上的紀錄。
 //                外幣帳還沒建立照實印，不算失敗。只印合計和人數，不印名字、uid、email。
@@ -57,9 +55,10 @@
 //                下壹步刪掉金鑰、開模擬器、替每個錢包跑銀行廳（現在、隔天換日）。只印通過幾個、哪裡壞（錢包用 #1、#2），不印名字、uid、email、錢包內容。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
-const { auctionLines, chunk, econCardLines, quietLines } = require("./more_lines.cjs");
+const { artDayLines, auctionLines, chunk, econCardLines, houseSizeCheck, quietLines, topupLines } = require("./more_lines.cjs");
 
-const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "stock-tw-peg", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
+const AUCTION_KEEP = 12; // 拍賣文件留幾場收過的（NUM.auction.recent；改那個數字這裡跟著改，test/tools/fb_task.test.cjs 會比）
+const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
 
 // 只讀：函式的錯誤紀錄（見檔頭 fn-errors）。用同壹把金鑰拿 token 呼叫 Cloud Logging 的 entries:list
 async function fnErrors(cred, projectId, hours = 36) {
@@ -72,7 +71,7 @@ async function fnErrors(cred, projectId, hours = 36) {
   if (!r.ok) { console.log("讀不到紀錄：" + r.status + " " + (await r.text()).slice(0, 300)); process.exitCode = 1; return -1; }
   const j = await r.json(), list = j.entries || [];
   console.log(`最近 ${hours} 小時 WARNING 以上或含關鍵字：${list.length} 則（最新在上面）`);
-  for (const v of require("./fn_watch.cjs").groupEntries(list)) console.log(`${v.t.slice(0, 19)}Z ${v.sev} ${v.fn}${v.n > 1 ? `（同樣 ${v.n} 則）` : ""}：${v.msg}`); // 遮 email、uid 和併同樣的，跟伺服器錯誤巡查共用
+  const W = require("./fn_watch.cjs"); for (const g of W.groupEntries(list)) console.log(W.groupLine(g)); // 遮 email、uid、併同樣的、印狀態碼和時間，跟伺服器錯誤巡查共用
   return errorCount(list);
 }
 // ERROR 以上（ERROR、CRITICAL、ALERT、EMERGENCY）幾則；daily-audit 用這個判斷失敗（純函式）
@@ -119,7 +118,17 @@ async function coopStatus(db) {
   for (const [day, n] of Object.entries(by).sort().reverse()) console.log(`  最後動的日子 ${day}：${n} 趟`);
 }
 
-// 只讀：世界經濟現況（見檔頭 world-status）。不印名字、uid、email
+// 三位常客今天被邀幾次、現在在哪、輸贏到上限沒（決定 0256）。純函式；只講旅客，不印館友
+function sureLines(G, h, npcs, now = Date.now()) {
+  const day = G.taipeiDay(now), of = k => (h[k] && h[k].day === day && h[k].by) || {}, away = k => (h[k] && h[k].at) || {};
+  return ["三位常客（" + day + "）：", ...G.NUM.casino.npcCas.sure.map(id => {
+    const n = npcs.find(x => x && x.id === id); if (!n) return `  ${id}：名單裡沒有`;
+    const R = G.npcCasRoom(Object.assign({}, h, { npcCas: JSON.parse(JSON.stringify(h.npcCas || {})) }), day, n);
+    const at = x => { const a = away(x)[id]; return a && +a.until + 600000 > now; };
+    return `  ${n.name}：牌桌答應 ${(of("npcCas")[id] || {}).n || 0} 次、地下 ${(of("npcCoop")[id] || {}).n || 0} 次　現在${at("npcCas") ? "在牌桌" : at("npcCoop") ? "在地下" : "沒被邀走"}　${R.have < G.NUM.casino.minBet ? "身上不夠下注" : "有錢可下注"}`;
+  })];
+}
+// 只讀：世界經濟現況（見檔頭 world-status）。不印館友的名字、uid、email
 async function worldStatus(db) {
   const nz = v => (Number.isFinite(+v) ? Math.floor(+v) : 0), fmt = n => nz(n).toLocaleString("en-US"), J = s => (s.exists ? JSON.parse(s.data().data || "{}") : null);
   const { load } = require("../../test/load_shared.cjs"), G = load({ __realMoney: true }), names = {}; for (const u of G.WORLD_UNITS) names[u.id] = u.name; names["u-household"] = "家計"; names.pub = "公共";
@@ -140,38 +149,15 @@ async function worldStatus(db) {
     if (Array.isArray(h.wh.ev) && h.wh.ev.length) console.log("最近換過狀態：" + h.wh.ev.slice(-8).map(e => `${e.day} ${names[e.unit] || e.unit}→${S[e.to]}`).join("、"));
   } else console.log("house.wh 還沒有（第一次換日才會建）");
   if (h.npcw && h.npcw.san) { const sv = Object.values(h.npcw.san).map(nz); console.log(`NPC 理智（決定 0090）：不是初始值的 ${sv.length} 位${sv.length ? `，最低 ${Math.min(...sv)}、最高 ${Math.max(...sv)}、低於 30 的 ${sv.filter(x => x < 30).length} 位` : ""}`); }
-  if (h.npcw) { const bals = Object.values(h.npcw.bal || {}).map(nz); console.log(`NPC 錢包（W6）：${bals.length} 位有錢包、合計 ${fmt(bals.reduce((a, b) => a + b, 0))}　最近一次發薪 ${h.npcw.payWeek || "-"}（那週的星期一）　被裁中 ${Object.keys(h.npcw.lay || {}).length} 位、換過工作 ${Object.keys(h.npcw.job || {}).length} 位`); if (Array.isArray(h.npcw.ev) && h.npcw.ev.length) console.log("最近換工作：" + h.npcw.ev.slice(-6).map(e => `${e.day} ${e.t === "lay" ? "被裁" : "換到"} ${names[e.to] || names[e.from] || ""}`).join("、")); } else console.log("house.npcw 還沒有（第一次發薪才會建）");
+  if (h.npcw) { const bals = Object.values(h.npcw.bal || {}).map(nz); console.log(`NPC 錢包（W6）：${bals.length} 位有錢包、合計 ${fmt(bals.reduce((a, b) => a + b, 0))}　最近一次發薪 ${h.npcw.payWeek || "-"}　補發過 ${h.npcw.back || "-"}（那週的星期一）　被裁中 ${Object.keys(h.npcw.lay || {}).length} 位、換過工作 ${Object.keys(h.npcw.job || {}).length} 位`); if (Array.isArray(h.npcw.ev) && h.npcw.ev.length) console.log("最近換工作：" + h.npcw.ev.slice(-6).map(e => `${e.day} ${e.t === "lay" ? "被裁" : "換到"} ${names[e.to] || names[e.from] || ""}`).join("、")); } else console.log("house.npcw 還沒有（第一次發薪才會建）");
+  { const ps = Object.values((h.npcStock && h.npcStock.p) || {}), M = (h.sin && h.sin.m) || {}, open = (h.sin && h.sin.open) || {}, own = {}; let pl = 0, holders = 0;
+    for (const r of ps) { pl += +(r && r.pl) || 0; const l = Object.entries((r && r.own) || {}); if (l.length) holders++; for (const [k, x] of l) own[k] = (own[k] || 0) + nz(x && x[0]); }
+    console.log(`旅客持股（決定 0249）：${holders} 位手上有、已賺賠合計 ${fmt(pl)}　各店股數 ${Object.keys(own).map(k => `${k} ${fmt(own[k])}`).join("、") || "-"}`);
+    console.log("館內股離合理價（" + (M.day || "-") + "）：" + (Object.keys(M.P || {}).map(k => `${k} ${open[k] > 0 ? ((M.P[k] / open[k] - 1) * 100).toFixed(1) : "-"}%`).join("　") || "-")); }
+  topupLines(h, require("../content/world/world_lib.cjs").readNpcs(), id => { const b = G.npcCardBand(h, id); return b && G.NPC_CARD_WALLET[b][0]; }, id => G.nwBal(h, id)).forEach(l => console.log(l));
+  sureLines(G, h, require("../content/world/world_lib.cjs").readNpcs()).forEach(l => console.log(l));
+  if (h.npcw && h.npcw.refill) console.log("旅客換日補錢（決定 0258）：" + h.npcw.refill.n + " 次、共 " + fmt(h.npcw.refill.sum));
   if (h.npcs && h.npcs.byUnit) console.log(`NPC 最近一天（${h.npcs.day || "-"}）各集團出：` + Object.keys(h.npcs.byUnit).map(k => `${names[k] || k} ${fmt(h.npcs.byUnit[k])}`).join("　"));
-}
-
-// 台股手動換真實價（見檔頭 stock-tw-peg）。真實代號只寫在 functions/stock/tw.js，這裡從那個檔讀出來
-async function stockTwPeg(db) {
-  const src = fs.readFileSync(path.join(__dirname, "..", "..", "functions", "stock", "tw.js"), "utf8");
-  const m = /TW_SYMBOLS = (\{[^}]+\})/.exec(src);
-  if (!m) throw new Error("functions/stock/tw.js 裡找不到 TW_SYMBOLS");
-  const syms = JSON.parse(m[1].replace(/(\w+):/g, '"$1":'));
-  const ex = Object.values(syms).map(c => `${c === "4743" ? "otc_" : "tse_"}${c}.tw`).join("|");
-  const r = await fetch(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${encodeURIComponent(ex)}&json=1&delay=0&_=${Date.now()}`, { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://mis.twse.com.tw/stock/fibest.jsp" }, signal: AbortSignal.timeout(10000) });
-  if (!r.ok) throw new Error("證交所回 " + r.status);
-  const j = await r.json(), closes = {};
-  let day = null;
-  for (const it of (j && Array.isArray(j.msgArray) ? j.msgArray : [])) {
-    const id = Object.keys(syms).find(k => syms[k] === it.c), px = parseFloat(it.z) > 0 ? parseFloat(it.z) : parseFloat(it.y);
-    if (id && px > 0) { closes[id] = px; day = day || String(it.d || ""); }
-  }
-  console.log(`證交所：${day || "沒有日期"}，${Object.keys(closes).length} 支有價：` + Object.entries(closes).map(([k, v]) => `${k} ${v}`).join("、"));
-  if (Object.keys(closes).length !== Object.keys(syms).length) { console.log("有幾支抓不到，這次不換（不編價）"); process.exitCode = 1; return; }
-  const { casStockPegNow } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "casino", "stock.js")).href);
-  const ref = db.doc("casinoHouse/main");
-  const done = await db.runTransaction(async tx => {
-    const s = await tx.get(ref);
-    if (!s.exists) return null;
-    const h = JSON.parse(s.data().data || "{}"), out = casStockPegNow(h, closes);
-    if (out.length) tx.set(ref, { data: JSON.stringify(h) }, { merge: true });
-    return out;
-  });
-  if (!done) { console.log("莊家的文件還不存在"); return; }
-  console.log(done.length ? "換好了：" + done.map(x => `${x.id} ${x.from} → ${x.to}`).join("、") + "。錢包下次進賭場照比例換股數。" : "都換過了，不用換");
 }
 
 // 寫：借款新規定的信寄給所有還有借款的館友（見檔頭 advisor-rules-mail）。每個錢包自己一個交易（讀錢包、寫信、記寄過了），重跑不會重寄
@@ -316,7 +302,8 @@ async function houseLedger(db) {
   }
   quietLines(h).forEach(l => console.log(l));
   await artCounts(db, h);
-  { const as = await db.doc("casinoAuction/main").get(); auctionLines(as.exists ? JSON.parse(as.data().data || "{}") : {}, h).forEach(l => console.log(l)); }
+  { const [as, bs] = await Promise.all([db.doc("casinoAuction/main").get(), db.doc("casinoArtBook/main").get()]), read = s => (s.exists ? JSON.parse(s.data().data || "{}") : {}), auc = read(as);
+    auctionLines(auc, h).forEach(l => console.log(l)); artDayLines(read(bs), auc, AUCTION_KEEP).forEach(l => console.log(l)); }
   rows.forEach((r, i) => {
     console.log(`  #${i + 1}　籌碼 ${fmt(r.chips)}　沒還的借款 ${fmt(r.loan)}　借款額度 ${fmt(r.limit)}` + (r.bank || r.margin || r.hold ? `　存款 ${fmt(r.bank)}　保證金 ${fmt(r.margin)}　買單鎖住 ${fmt(r.hold)}` : ""));
     const m = list(r.mint), b = list(r.burn);
@@ -519,6 +506,11 @@ async function dailyAudit(db, cred, projectId) {
   const errs = await fnErrors(cred, projectId, 24);
   if (errs < 0) bad.push("讀不到 Cloud Logging");
   else if (errs > 0) bad.push(`最近 24 小時有 ${errs} 則 ERROR 以上的紀錄`);
+  console.log("\n== 莊家文件大小 ==");
+  const { NUM } = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "shared", "core", "config.js")).href);
+  const hs = await db.doc("casinoHouse/main").get(), size = houseSizeCheck((hs.exists && hs.data().data) || "", { tw: NUM.casino.stock.tw.len, us: NUM.casino.stock.us.len });
+  size.lines.forEach(l => console.log(l));
+  if (size.bad) bad.push(size.bad);
   console.log("\n== 結果 ==");
   if (!bad.length) { console.log("都對得上"); return; }
   bad.forEach(b => console.log("✗ " + b));
@@ -697,7 +689,6 @@ async function main() {
   if (task.action === "house-ledger") { await houseLedger(db); return; }
   if (task.action === "stock-status") { await stockStatus(db); return; }
   if (task.action === "econ-status") { await econStatus(db); return; }
-  if (task.action === "stock-tw-peg") { await stockTwPeg(db); return; }
   if (task.action === "coop-status") { await coopStatus(db); return; }
   if (task.action === "cellar-status") { const C = require("./cellar_status.cjs"); await C.cellarStatus(db, () => C.lentRead(applicationDefault())); return; }
   if (task.action === "house-size") { await houseSize(db); return; }
@@ -724,4 +715,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error("沒做成：" + String(e.message || e).split("\n")[0].slice(0, 300)); process.exit(1); });
-module.exports = { budgetHistory, ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, stockStatus, econStatus, worldStatus, digestText, digestNow, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };
+module.exports = { budgetHistory, ACTIONS, fundSayClear, parseTask, planTask, econPick, econCrc, houseLedger, stockStatus, econStatus, worldStatus, sureLines, digestText, digestNow, findMembers, fxaAudit, dailyAudit, eventInputs, errorCount };

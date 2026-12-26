@@ -37,7 +37,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     const lib = require("../dev/emu/emu_lib.cjs"), un = async p => { const r = await p; return r.result || { ok: false, reason: (r.error || {}).message || JSON.stringify(r).slice(0, 120) }; }, [A, Y] = [await lib.asUser(SET, "甲"), await lib.asUser(SET, "乙")];
     const db = (at, method = "GET", body) => fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/${at}.json?ns=demo-pepe4`, { method, headers: { Authorization: "Bearer owner" }, body: body && JSON.stringify(body) }).then(r => r.json());
     for (const u of [A, Y]) { const old = await db("partyOf/" + u.uid); if (old) await u.call("partyAction", { pid: old.pid || old, act: "leave" }); }
-    await db("status/" + Y.uid, "PUT", { nick: "乙", state: "online", room: "casino", at: Date.now() });
+    for (const [u, nick] of [[A, "甲"], [Y, "乙"]]) await db("status/" + u.uid, "PUT", { nick, state: "online", room: "casino", at: Date.now() }); // 只跑這一組時甲沒進過館，接受邀請會回「甲 已經離線了」
     const open = await un(A.call("casinoHoldem", { act: "open", lv: 0, buy: 100000 })), inv = open.pid ? await un(A.call("invite", { to: Y.uid, kind: "holdem" })) : {}, yes = inv.iid ? await un(Y.call("inviteReply", { iid: inv.iid, accept: true })) : {}, look = yes.pid ? await un(Y.call("casinoHoldem", { act: "buyin", pid: yes.pid })) : { ok: false, reason: "沒走到：" + JSON.stringify([open.reason, inv, yes]).slice(0, 200) };
     check("德州：剛接受邀請，看得到桌子、沒有紅字", look.ok === true && !!look.view); if (look.ok !== true) console.log("　　" + look.reason);
     const sat = yes.pid ? await un(Y.call("casinoHoldem", { act: "buyin", pid: yes.pid, buy: 100000 })) : {}; check("德州：說好帶多少就坐得下", sat.ok === true); if (sat.ok !== true) console.log("　　" + sat.reason);
@@ -81,8 +81,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
       await holdemJoin();
-      for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"]]) {
-        await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.run("document.body.classList.add('orient-skip')"); await m(name);
+      for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"], ["open&tables=three", "德州·開著的桌"], ["play&knock", "德州·有人想坐"], ["full&knock", "德州·滿桌有人想坐"]]) {
+        await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.until("!document.querySelector('.cas-wait')", 30000); await B.run("document.body.classList.add('orient-skip')"); if (k.includes("tables")) await B.run(tap("現在有")); await m(name);
         if (k === "full" && (await step("德州加注", tap("加注"), 1200))) await m("德州·加注");
       }
     },
@@ -197,7 +197,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await step("丁在小卡按買下", "(()=>{const b=document.querySelector('.gk-card .gw-price button');if(!b||b.disabled)return false;b.click();return true})()", 5000);
       check("名冊：慢壹步的沒有扣錢", (await cash()) === c1); check("名冊：小卡寫已賣給戊", await B.run("/已賣給 ?戊/.test((document.querySelector('.gk-card')||{}).textContent||'')"));
       // 我的收藏：看得到經過誰；丁賣回、戊買走以後，「以前是你的」標新，點開看過就拿掉（換頁回來也不會再標）
-      const col = async () => { await fresh("", "丁"); await B.run("__qa.go('gallery',{tab:'collect'},{action:false})"); await B.until("!!document.querySelector('.gb-collect.on')", 20000); await sleep(1500); await B.run(`(()=>{const e=[...document.querySelectorAll('.gw .exhibit')].find(e=>(e.textContent||'').includes(${J(title)}));if(e)e.click()})()`); /* 先點真的買到的那幅：測試專用的那幅不在名冊裡，沒有經過 */ await B.until("!!document.querySelector('.gw-from, .gw-past')", 12000); await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(1500); };
+      const col = async () => { await fresh("", "丁"); await B.run("__qa.go('gallery',{tab:'collect'},{action:false})"); await B.until("!!document.querySelector('.gb-collect.on')", 20000); await sleep(1500); await B.run(`(()=>{const e=[...document.querySelectorAll('.gw .exhibit')].find(e=>(e.textContent||'').includes(${J(title)}));if(e&&!e.classList.contains('on'))e.click()})()`); /* 已經選著的再按壹次會打開看畫 */ /* 先點真的買到的那幅：測試專用的那幅不在名冊裡，沒有經過 */ await B.until("!!document.querySelector('.gw-from, .gw-past')", 12000); await B.run("[...document.querySelectorAll('.nb-x, .mini-x')].filter(e=>e.getBoundingClientRect().width).forEach(e=>e.click())"); await sleep(1500); };
       await col(); check("收藏：寫得出經過誰（館方 → 你）", await B.run("/館方 → 你/.test((document.querySelector('.gw-from')||{}).textContent||'')")); check("收藏：自己買的不標新", await B.run("!document.querySelector('.gw .has-fresh')")); await m("我的收藏·經過誰");
       const s1 = (await me.call("art", { act: "trade", op: "sell", id: x.id })).result || {}, s2 = (await you.call("art", { act: "trade", op: "buy", id: x.id })).result || {}; check("收藏：丁賣回、戊買走", s1.ok === true && s2.ok === true); if (!s1.ok || !s2.ok) { console.log("　　" + (s1.reason || s2.reason)); return; }
       await col(); check("收藏：「以前是你的」標新，看板那張卡也標", await B.run("!!document.querySelector('.gw-past.has-fresh')&&!!document.querySelector('.gb-collect.has-fresh')"));
@@ -257,7 +257,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       const leave = async name => { await B.run(tap("回賭場")); await sleep(1500); await B.run("[...document.querySelectorAll('.nb-x')].filter(e=>e.getBoundingClientRect().width>0).reverse().forEach(e=>e.click())"); await sleep(2000); check(name + "：改完大小離得開賭場", !(await has(".nb-casino"))); };
       await enter(); if ((await step("21 點下注", type("input[aria-label='下注的籌碼']", 1000), 500)) && (await step("發牌", tap("發牌"), 3500))) { await known(); await grow("21點打到一半", ".nb-casino .blackjack"); check("21點：改完大小，停牌按得到", await B.run(tap("停牌"))); check("21點：改完大小，這一手走得完", await B.until("!!document.querySelector('#casBet, input[aria-label=\"下注的籌碼\"]')", 20000)); await leave("21點"); }
       await enter("轉盤"); await grow("轉盤", ".nb-casino .cas-body"); await leave("轉盤");
-      await enter("差壹畫"); await grow("差壹畫", ".nb-casino .cas-body"); await leave("差壹畫");
+      if (!require("../../test/load_shared.cjs").load().NUM.casino.race.on) { await enter("差壹畫"); await grow("差壹畫", ".nb-casino .cas-body"); await leave("差壹畫"); } // 開關打開就換成佩佩賽跑了
       await enter("德州"); if (await step("德州·坐下", tap("坐下", ".nb-casino"), 4000)) { await known(); await grow("德州坐著等人", ".nb-casino .seats-leave"); if (await step("德州·離桌", press(".seats-leave"), 3000)) { await B.run(tap("離桌")); await sleep(1500); check("德州：改完大小離得了桌", !(await B.run("[...document.querySelectorAll('.seats-leave')].some(e=>e.textContent.trim()==='離桌')"))); } } await leave("德州");
     },
   };

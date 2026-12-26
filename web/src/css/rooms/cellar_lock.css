@@ -41,6 +41,9 @@
   box-shadow: inset 0 2px 0 rgba(253,231,168,.18), inset 0 8px 24px rgba(0,0,0,.55), 0 4px 12px rgba(46,32,20,.35); }
 .rl-svg { display: block; width: 100%; max-width: 376px; aspect-ratio: 1; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
 
+/* 立體的（12-25）：畫布蓋滿底座，平面圖留著撐大小、不顯示；還在載入時只看到深色底座 */
+.rl-well.gl > svg, .rl-well.wait > svg { visibility: hidden; }
+
 /* 星盤：環、圓章、刻痕（SVG 的字級是 viewBox 的單位，不是頁面字級） */
 .rl-g { transform-box: view-box; transform-origin: 200px 200px; }
 .rl-up { transform-box: fill-box; transform-origin: center; }

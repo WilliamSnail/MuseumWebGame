@@ -22,6 +22,7 @@ import { hallDeco } from "../../panels/ui_signin.js";
 import { wornDeco } from "../../../../shared/social/signin.js";
 import { posterWall } from "../../panels/ui_themeshow.js";
 import { NET } from "../../core/net_firebase.js";
+import { needSaved } from "../../core/save_wait.js";
 import { ART_HOOKS, artMarketOpen, artShelf, collectOn, onArt } from "../ui_art.js";
 import { crowdText, hallNowBox, hallNowWatch, hallPeople } from "../ui_hallnow.js";
 import { hallGuestsBox, hallGuestsNew, hallGuestsWatch } from "../ui_visit.js";
@@ -125,7 +126,7 @@ const artPic = x => picture({ frame: wornDeco(P, "art"), title: x.title || x.id,
 // 探險報告掛上、換壹張、拿下來。存檔由伺服器改，改完它通知這邊重新讀、重畫
 async function hangReport(id) {
   try {
-    await NET.flush().catch(() => {});
+    await needSaved(NET);
     await NET.call("coopTrace", { act: "hang", id });
     note(id ? "掛到展廳了。" : "從展廳拿下來了。", "good"); snd("submit");
   } catch (e) { snd("error"); note(e.message || "沒辦法。", "bad"); }

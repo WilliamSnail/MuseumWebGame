@@ -46,6 +46,7 @@
 | **誰提到它**（反向連結現查，不要手寫在文件裡）：改規則、換決定、搬函式以前，看誰會受影響 | `npm run links -- 檔案｜決定編號｜名字｜NUM.a.b`（`tools/dev/who_links.cjs`）；`npm run tune` 改完會自己印 |
 | **這件事做過沒**：路線圖有沒有很像的一行、最近的日誌有沒有做過（`npm run wt`、`doc:new` 會自己印；日誌做完、那行沒動，合併前擋） | `node tools/dev/road_match.cjs "要做什麼"` |
 | **路線圖今天該看哪幾行**：等著的行到期了沒（`npm run team`、`npm run wt`、`ship` 會自己印；沒寫哪天看、一行超過 220 字，`npm test` 擋） | `node tools/dev/road_due.cjs`，看那天的加日期 |
+| **改了程式，哪幾份文件還寫著舊的**：設定改了數字、匯出名字改了，列出提到它、這個分支沒改也沒交代的句子（數字的合併前擋，名字的只提醒）。對文件從 `--since 日期` 開始 | `node tools/check/doc_gap.cjs` |
 | **文件的數字**：寫在 `NUM.名字` 旁邊的數字跟程式一樣、`npm run wt` 的例子收得下 | `node tools/check/doc_nums.cjs` |
 | **規劃做到哪**：狀態只寫在規劃開頭一行，索引自動填；寫「還沒做」的要在 `docs/未來更新.md` 找得到（npm test 會擋） | `node tools/content/plan_index.cjs` |
 | 寫日誌、決定：時間、版本、號碼、索引都自動；寫決定要交代 `outdated`（哪些說法不能再出現），操作、規則文件還寫著就擋 | `npm run doc:new -- spec.json`（格式看 `tools/content/new_doc.cjs` 開頭。原因寫 `why`，不加引號；翊文或 Yuga 的原話才放 `said`，會加引號，一字不改） |
@@ -56,7 +57,7 @@
 | 一張好幾格的綠底素材切成一條（怪物姿勢、特效、圖示） | `~/anaconda3/python.exe tools/assets/cut_frames.py 原圖 輸出.webp --rows 6 [--cell 200]`（`--rows 4,3` 每排幾格；用法在檔案開頭） |
 | **預告片**（翊文 11-22）：照遊戲畫面 → 逐格畫 → 兩種配樂（原創合成、web/public/sfx 素材）合成 mp4，放 `docs/素材/預告片/` | 先開 dev server（port 5391），`node tools/assets/trailer/shots.cjs`；關掉 dev server 再 `node tools/assets/trailer/render.cjs`（`--stills 2,13,54` 只畫幾格看、`--skip-frames` 只重做配樂、`--serve` 自己用瀏覽器看）。分鏡和秒數在 `docs/素材/預告片/分鏡.md` |
 | 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs --src 清單.md --out 網頁.html`（清單可以寫自己的參考圖；沒播的劇情放 `.claude/`）。不寫就是 `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
-| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。GitHub 上併完、沒有人在用的 `claude/` 分支也一起收（12-25）。現在有哪些可以收、哪些放很久沒併（這台電腦的、GitHub 上的）：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove` |
+| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。GitHub 上併完、沒有人在用的 `claude/` 分支也一起收（12-25）。現在有哪些可以收、哪些放很久沒併（這台電腦的、GitHub 上的）：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove`；用完的自動收（`.claude/` 裡的暫存檔先搬到 `to_delete/`） |
 | 整理 session 交接信箱 `.claude/交接/`（不進 git；12-11 翊文：「很亂」） | `npm run handoff:tidy` 列清單，`-- --do` 搬到 `to_delete/交接/`（7 天沒動的；交接資料夾放了 `自動搬.txt` 以後，`npm run wt` 順便搬），`-- --now 名字` 做完馬上搬，`-- --find 名字` 找檔。素材原檔、玩家回報、劇情、repo 或記憶提到的不搬 |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
@@ -79,7 +80,7 @@
 | 把 `/pepe-…` 指令註冊到 Discord 伺服器 | `node tools/content/discord/discord_commands.cjs --print`（只印）；真的註冊要 `DISCORD_BOT_TOKEN`、`DISCORD_APPLICATION_ID`、`DISCORD_GUILD_ID`，或在 GitHub 按「註冊 Discord 斜線指令」（`discord-commands.yml`，只能手動） |
 | **找現成的圖**（翊文 12-22）：搜圖裡看得到什麼；或做一頁看得到圖的圖庫 | `npm run asset -- 傘`、`npm run asset -- --page`（find_asset.cjs）→ `.claude/素材圖庫.html` |
 | **用眼睛看今天新畫的 `svg`**：一天或整週的畫排成一張 PNG（太暗、跑版、看不出是什麼，這裡看得出來），再用 Read 打開看 | `npm run svg -- content/weeks/2026-W46/d2.json`（給資料夾就是整週；`--out x.png`；無頭 Chrome 截不到或找不到時改用 Playwright，`SVG_PW=1` 直接走 Playwright；都沒有才只印 HTML） |
-| **劇情帳本只看今天用得到的、一次改一個欄位**（帳本 13 萬字，不用整份讀、整份重寫） | `npm run ledger -- today`；`get／keys／set／push <路徑> [值]`（路徑用點，陣列可用 id，例 `foreshadow.f-page.closed`） |
+| **劇情帳本只看今天用得到的、一次改一個欄位**（帳本 很大，不用整份讀、整份重寫） | `npm run ledger -- today`；`get／keys／set／push <路徑> [值]`（路徑用點，陣列可用 id，例 `foreshadow.f-page.closed`） |
 | **找現成的工具**（寫新的以前一定要先找；從每支的檔頭說明、指令名、這份清單找） | `npm run tool -- 排隊`；`--like 檔案` 看跟哪幾支最像；`--all` 全部列出來（`tools/dev/find_tool.cjs`） |
 | **把畫面照成 PNG**（電腦、手機、好幾種大小一次照完；可以先按幾下再照、照整頁、每種大小量一個數字） | 先開 dev server，再 `npm run shot -- "http://localhost:5287/#lobby"`（預設照規定要看的四種；`--size p375,d1366` 或 `all`、`--out 資料夾`、`--js`、`--measure`、`--full`），用 Read 打開 PNG 看。程式 `tools/dev/shot/shot.cjs`；量底部狀態列放不放得下：`--measure tools/dev/shot/measure_status.js` |
 | **重排畫面以後，對一遍有沒有漏字**（舊的、新的兩個網址，畫面上的字逐條對，列出少了哪些） | `npm run shot:words -- "舊的網址" "新的網址" --in .cas-body --size d1366,p375` |
@@ -88,7 +89,8 @@
 | **要登入、玩到一半才看得到的畫面，`ui_reach.cjs` 的 `SIZES` 每種大小真的點**（先開模擬器、備帳號；做法看 `docs/操作/本機模擬器實測.md` 5.5） | `node tools/check/ui_reach_mid.cjs --port 5393 --only 賭場,銀行`；共用的量法在 `ui_reach_live.cjs`；地下走到一半的 `crate_party.cjs --case reach` |
 | 畫的買賣走一遍：館方拍賣從出價到收標、架上搶同一幅、旅客喊價和拿出來拍、滿 14 天再開一場、會核對名冊時買到賣回；看錢的總數、畫、名冊、信（只叫模擬器的伺服器，不開瀏覽器） | `node tools/check/auction_walk.cjs --set 7`；雲端：`npm run cloud -- mid --screens 拍賣` |
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒、顯示卡用掉幾 %；改前改後比效能）。自己的工具要量顯示卡，用 `tools/dev/gpu_use.cjs` 的 `meter` | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
-| 量立體的牌桌、骰子、手作坊的帽子打開時，平面的會不會先閃一下、時間花在哪 | `node tools/dev/perf_gl.cjs 21點`（或 `骰子`、`自動骰`、`帽子`；`--cold` 是一進館就打開） |
+| 量立體的牌桌、骰子、手作坊的帽子打開時，平面的會不會先閃一下、時間花在哪 | `node tools/dev/perf_gl.cjs 21點`（或 `賽跑`：連跑 60 秒看順不順、`骰子`、`自動骰`、`帽子`；`--cold` 是一進館就打開） |
+| 量賽馬跑的時候卡不卡，分開寫「掉幀」和「停著等伺服器」 | `node tools/dev/perf_race.cjs --lag 0.2,1.5,3 --list`（假伺服器回得慢幾秒；`perf_race` 一次約 40 秒） |
 | **單人 21 點連按「要牌」會不會卡**：最慢的幾格在忙什麼（哪個函式、顯示卡在做什麼）。用假牌局，每次發一樣的牌 | `npm run qa:bj-lag -- --url http://localhost:5520`（`--size 375x740 --slow 4` 像手機、`--cold` 一進遊戲就衝進賭場、`--gpu` 看顯示卡） |
 | 布包和裡面東西的小圖，照立體的樣子拍（改了造型就重拍；先開 dev server） | `node tools/dev/shot/things_shot.cjs 5399` |
 | 立體的小東西算成去背的圖（例如展廳的寶箱展台；加一樣東西寫在 props.page.js） | `npm run dev` 開著，`node tools/dev/shot/props_bake.cjs 埠` |
@@ -124,7 +126,7 @@
 | 日誌有沒有交代：改了樣式寫點擊檢查的結果、加了新工具寫找過什麼、修了東西寫坑記在哪份筆記、改了程式寫「文件改了／不用改」（沒寫會列出提到它的句子）、路線圖同一件事的那行有沒有收（CI 和 ship 會擋） | `node tools/check/log_proof.cjs --base origin/main` |
 | 換版本號（version.json） | `npm run version:bump` |
 | 在本機重產日誌索引（不進 git，不要手改） | `npm run log:index` |
-| 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做 | `node tools/check/retired.cjs`（npm test 會跑） |
+| 換掉舊的玩法以後，舊程式還留著會漏接：標 `// @retired 名字 到期 年-月-日 原因` … `// @retired-end`，檢查擋四種（功能只剩舊的在用、活的還在叫舊的、玩家看得到的字還是舊說法 `WORDS`、開關打開了說明還寫玩家看不到 `FLAGS`）。換掉一套玩法時，標退役、加 `WORDS`、加 `FLAGS` 三件一起做。旅客改名時把舊名字加進 `NAMES`（`content/` 和程式裡都擋） | `node tools/check/retired.cjs`（npm test 會跑） |
 | 地下重造的畫面檢查：真的走一遍，量停著重畫幾次、顯示卡叫幾次、進出十次記憶體、慢 4 倍時每秒幾格、按鈕大小、字的對比，順便照圖（先開 `npm run dev -- --port 5488`） | `node tools/check/crate_check.cjs`（`--size 1440x960`、`--fast`） |
 | `tools/check/crate_film.cjs` | 把地下的一段動畫錄成影片或抽格，自己檢查用（要 ffmpeg）；翊文自己在遊戲裡看，不用傳給他。 |
 | 地下（單人）自動試玩、亂按切走實測（先開 dev server）。`--scene home` 從木箱頁把列出來的每個地方都走一遍，小房間和試煉也走到「回到地面」 | `node tools/check/crate_bot.cjs --port 5173`、`node tools/check/crate_abuse.cjs --port 5173` |
@@ -160,12 +162,13 @@
 | 腳本 | 做什麼 |
 |---|---|
 | `tools/content/regen.cjs` | 重產會進 git 的索引：`docs/規則/檔案表.md`（`file_index`）、`docs/決定/README.md`（`decision_index`）、`docs/規劃/` 各索引的「狀態」欄（`plan_index`）。ship 跑測試前、併 main 後自己會叫，撞到也自己重產。在 `main` 上部署時表過期（含素材索引）只提醒、不擋（`blocking`，12-24）；表裡不寫「共幾個」，合併才不會撞 |
-| `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節。排程用 `day:new` 自動帶入帳本的場景，寫的人用 `new`／`check`／`look`（格式看 `content/cellar/README.md`） |
+| `tools/content/scene/scene.cjs`（`npm run scene`） | 地下重造的場景（決定 0207）：`rooms` 列常設房、`new --day` 照那天的劇情產生骨架、`look` 畫成字圖、`check` 檢查加試走、`play` 試走細節、`stock` 排機關房庫存（排圖、套字、試走、存起來）。排程用 `day:new` 自動帶入帳本的場景，寫的人用 `new`／`check`／`look`（格式看 `content/cellar/README.md`） |
 | `tools/content/scene/scene_draft.cjs`（`npm run scene:draft`） | 一整週的地下場景草稿：`check` 同時檢查、`pack` 印讀者題本、`shots` 照手機和電腦、`save` 審過以後放進帳本。草稿有謎底，放 `.claude/交接/` |
 | `tools/content/scene/scene_later.cjs`（`npm run scene -- later`） | 寫好、時間還沒到的常設場景（帳本 `extend.scenesLater`）：看哪場到了，`--put` 搬進場景檔、重新打包 |
 | `tools/content/scene/scene_play.cjs` | 上面那支用的自動試走：三種過法各走很多次，看太難、太簡單、只有一種過得了 |
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字；`--hat 神山帽` 讓第一個人戴一頂帽子，跟 `--hat 沒有` 比；`--combo 2+0,2+1` 只跑這幾列 |
 | `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
+| `tools/content/scene/scene_gauge.cjs` | 量機關房：剛起步、中期兩種隊伍各過法的過關率、回合、機關推幾次；`early2` 量第 2 回合就贏的比例 |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
 | `tools/content/day/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
 
@@ -175,6 +178,7 @@
 |---|---|
 | `tools/assets/origin_art.cjs` | 畫圖書館六種書封面和「地圖」頁籤：顏色和紋章在 `web/src/rooms/origin/origin_art.js`，用無頭瀏覽器轉成 webp。裡面的 `svgToWebp(清單, 資料夾, 品質)` 可以給別的工具用。 |
 | `tools/assets/hat_sheet.cjs` | 帽子總覽圖：每頂 × 每種姿勢，加兩排館友證小圖大小的，照成一張 PNG；新帽子畫好先看這張。預設照做到一件事就送的那幾頂，也可以指定帽子名或 `--all`，`--out` 指定存哪。 |
+| `tools/assets/nav_icons.py` | 房間圖示：`nav.models.js` 算好的大圖縮成 96px 寫進 `web/public/lobby/nav-*.webp`（用法看檔頭） |
 | `tools/assets/casino_mark.cjs` | 把 Hamachi Casino 的標誌存成透明底的 webp（橫、直各一張），放 `web/public/casino/`。畫法只有一份，在 `web/src/rooms/casino/casino_mark.js`，改了再跑這支。 |
 | `tools/assets/bank_mark.cjs` | 畫 Yuga Bot 銀行的標誌和「昱佩嵐卡」（小標誌、行名、卡上的大 Y、晶片、拉絲），放 `web/public/bank/`；大廳的兩個銀行小圖示也是它畫的。要改顏色、線條就改這支再跑；`--no-brush` 不開瀏覽器。 |
 | `tools/assets/gen_index.cjs` | 素材索引的清單部分：掃 web/public 和 web/src/assets 的圖，照用途分類，寫進 docs/素材/README.md 的 AUTO 區。 |
@@ -222,6 +226,7 @@
 | `npm run story:whole` | `node tools/content/story/whole_read.cjs`（整體審查：把整條劇情從頭印成一份給三位讀者；`-- --record 一般玩家= 克蘇魯和哲理= 故事結構=` 記分數；滿 4 週沒跑，新的一週不能記試讀） |
 | `npm run story:web [-- --week 週]` | 每樣東西被哪幾本書講過、每本書接到哪幾本舊書、哪些書跟別本沒關係（寫書以前先看，12-18） |
 | `npm run npc:web [-- --who 名字]` | 旅客誰認識誰：互相提到幾次、上次動、下一段、多久沒動；`--who` 列出所有提到他的句子（`tools/content/story/npc_web.cjs`，12-25） |
+| `node tools/content/npc/holdem_talk.cjs v-wei,v-bin [--find 就是遜]` | 幾位旅客同桌打德州，每 20 手各句話、口頭禪大約出現幾次；寫台詞時看會不會太多、哪句一直重播（12-25） |
 | `npm run story:flavor` | `node tools/content/story/flavor.cjs`（佩佩克蘇魯的原味量測：每週提到佩佩、迷因的東西、規則字、括號句、句長，跟第 1、2 代比；`--week`、`--asides`、`--text 草稿`；只印警告，12-11） |
 | `npm run story:week` | `node tools/content/story/week_plan.cjs --week 2026-W52`（本週計畫：故事、城裡、週三館藏，從帳本印；day:plan 和 ledger -- today 也會印，12-11） |
 | `npm run day:pr` | `node tools/content/day/day_pr.cjs` |

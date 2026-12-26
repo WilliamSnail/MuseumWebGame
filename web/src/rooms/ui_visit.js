@@ -11,7 +11,7 @@
 //  - 選館友（11-09，翊文：「這些分享不需要用分享碼了，直接可以選擇館友才對」）：PANELS.pickFriend({ title, hint, onPick })。
 //    展廳的「看館友的展廳」「請館友來看」、本週特展的「跟館友比比看」、館長室的「送館友」都用它（取代分享碼、特展碼、交換碼）。
 //    請館友來看（hallCall）：沒有獎勵；線上的人馬上跳一則有「去看看」的通知，不在線的人下次進館在大廳那一條看到（socialNews 的 calls）。
-//  伺服器改了我的存檔（送佩佩、領信）：先 NET.flush()，回來 reloadSave()（docs/規劃/多人/多人實作.md 原則 3）。
+//  伺服器改了我的存檔（送佩佩、領信）：先 needSaved(NET)（save_wait.js），回來 reloadSave()（docs/規劃/多人/多人實作.md 原則 3）。
 //  玩家打的字（暱稱、留言）只當資料：一律用 h() 的文字，不用 html。
 // ================================================================
 import { casAucIsMail } from "../../../shared/casino/auction.js";
@@ -19,6 +19,7 @@ import { canGive, giftCount, SOCIAL } from "../../../shared/social/gifts.js";
 import { FAILED, ROLLED, describePepe, fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
 import { madeHas } from "../../../shared/core/logic_base.js";
 import { NET } from "../core/net_firebase.js";
+import { needSaved } from "../core/save_wait.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, go, holdItem, itemHTML, rdot, roomLabel, showEvents, titleTag, updateBoardBadges, updateStatus } from "../core/ui_core.js"; import { $, $$, UI, btn, h, icon, note, snd, wait, sndFile } from "../core/ui_dom.js";
 import { pickGrid } from "../core/ui_pickgrid.js";
 import { closeBoards, overlay } from "../panels/ui_board.js";
@@ -110,7 +111,7 @@ export function openGift(friend) {
     busy = true;
     m.refresh();
     try {
-      await NET.flush().catch(() => {});
+      await needSaved(NET);
       const item = { kind: sel.kind, key: sel.key }, r = friend.via ? await friend.via(item) : await NET.call("sendGift", { to: friend.id, item }); // via：送交代人（ui_giver_talk.js）走自己的伺服器動作
       await reloadSave(r.rev); // 伺服器已經從我的收藏拿掉了
       sent = String(r.text || "").replace(/。+$/, "");
@@ -211,7 +212,7 @@ function refreshSoon() {
 async function claimServer(ids) {
   if (!canGiftHere()) { snd("error"); note("自由模式收不了佩佩：回挑戰模式再領。", "bad"); return null; }
   try {
-    await NET.flush().catch(() => {});
+    await needSaved(NET);
     const r = await NET.call("claimMail", { ids });
     if (r.done.length) await reloadSave(r.rev);
     const gone = new Set(r.done.map(x => x.id).concat(r.skipped.map(x => x.id))); // 領不了的（已經領過、過期）也不用再列

@@ -22,7 +22,7 @@ export function lvForm(o) {
   const go = h("button", { type: "button", class: "bank-fg-go", onClick: () => {
     if (why()) return;
     const d = { op: "lvOpen", uid: o.uid, side: st.side, lev: st.lev, margin: amt };
-    o.ask(`${sideName(st.side)} ${o.name}`, "用保證金賭這檔基金的淨值漲跌，不是申購。", [["保證金", fmt(amt)], ["倍數", `${st.lev} 倍`], ["成交", "開盤後照那時的淨值"], ["強制平倉", `保證金剩開倉時的 ${C.forcePct}% 以下`]], `確認${sideName(st.side)}`, () => o.send(d));
+    o.ask(`${sideName(st.side)} ${o.name}`, "用保證金賭這檔基金的淨值漲跌，不是申購。", [["保證金", fmt(amt)], ["倍數", `${st.lev} 倍`], ["成交", "開盤後照那時的淨值"], ["強制平倉", `保證金剩開倉時的 ${C.forcePct}% 以下`], ["經理人看得到", "你的暱稱、方向和倍數"]], `確認${sideName(st.side)}`, () => o.send(d));
   } });
   const sync = () => { const w = why(); go.disabled = !!w; go.textContent = `${sideName(st.side)} ${st.lev} 倍${w ? "" : `・${fmt(amt)}`}`; hint.textContent = w || `等開盤成交。淨值${st.side === "long" ? "漲就賺，跌" : "跌就賺，漲"}就賠，賺賠都是 ${st.lev} 倍。`; };
   const pick = (key, list, label) => {

@@ -96,10 +96,12 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
     if (pic) { const p = pic.getWorldPosition(new Vector3()), q = y && piece(y.id) ? posOf(y.id) : p.clone(); view.props.add(pic); pic.position.copy(p); q.y += 0.45; await st.run(0.36, (k, x) => { pic.position.lerpVectors(p, q, x); pic.position.y += hop(x) * 0.4; pic.scale.setScalar(0.52 - 0.3 * x); }, linear); freeAll(pic); if (y) catchIt(y.id); }
   }
   // from：剛剛出手的是從哪裡來的，被打到的往反方向退
-  async function play(ev, s) {
+  // gap(e)：每個事件前面問壹次要不要停（board_pace.js）。{ t: "who" } 是換壹位旅客：他的棋子跳壹下
+  async function play(ev, s, gap) {
     view.set(s); const later = []; let n = 0, from = null, chain = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
     for (const e of ev) {
-      if (st.wake) st.wake(); if (n++ > 60) break; const g = e.id && piece(e.id);
+      if (st.wake) st.wake(); if (e.t === "who") n = 0; /* 整回合接成壹串：六十件的上限每位分開算 */ if (n++ > 60) break; const g = e.id && piece(e.id);
+      if (e.t === "who") { const hop = g ? lunge(e.id, 0, -1, 0.16, 0.34) : null; if (gap) await gap(e); await hop; continue; } if (gap) await gap(e); if (st.wake) st.wake();
       if (e.t === "move" && g) { on.snd && on.snd("step"); await slide(e.id, view.spot(e.x, e.y), Math.min(0.42, 0.16 + g.position.distanceTo(view.spot(e.x, e.y)) * 0.06)); if (bdTile(s, e.x, e.y) === "~") { on.snd && on.snd("wade"); later.push(burst(posOf(e.id), { n: 9, color: "#bfeaf7", up: 1.7, speed: 0.9, size: 0.09, sec: 0.45 })); ring(posOf(e.id), 0.55); } }
       else if (e.t === "mode" && e.mode === "turn") { on.banner && on.banner(e.byUs ? "先動手，牠還沒反應過來" : "牠發現你們了", "turn"); view.shake(0.06, 0.3); await HOLD(520); }
       else if (e.t === "push" || e.t === "shove") { const [dx, dz] = dir(e.id, e.to); on.snd && on.snd(e.t); const who = s.units.find(u => u.id === e.id); if (e.big) later.push(act("big", { id: e.id, to: e.to })); if (who && who.hat && who.hat.later && s.round >= who.hat.ready) later.push(act("ready", { id: e.id })); /* 明年壹定帽：真的推多了才演 */ later.push(lunge(e.id, dx, dz, e.big ? 0.55 : 0.38, 0.24)); await HOLD(95); later.push(sheet("push", posOf(e.to), e.big ? 1.35 : 1)); if (e.t === "shove") later.push(burst(posOf(e.to), { n: 10 })); }
@@ -107,6 +109,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "slide" && g) await slide(e.id, view.spot(e.x, e.y), 0.24, 0.05);
       else if (e.t === "lure") { pop(e.id, "看著影子", "good"); await HOLD(260); }
       else if (e.t === "shade") { if (!e.seen) { const f = view.s.units.find(u => u.side === "foe" && !u.gone && !u.quiet); if (f) pop(f.id, "沒看到影子", "foe"); } on.snd && on.snd("hush"); await view.unshade(); }
+      else if (e.t === "dizzy" && g) { pop(e.id, "轉暈了", "good"); } else if (e.t === "jam" && g) { on.snd && on.snd("hush"); pop(e.id, "擋下來了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
       else if (e.t === "drape" && g) { on.snd && on.snd("hush"); pop(e.id, "蓋住了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
       else if (e.t === "machine") { if (view.machine) { if (e.k === "tip") { chain = new Set(e.list.slice(1).flatMap(f => f.cells.map(String))); later.push(lunge(e.by, e.dir[0], e.dir[1], 0.42, 0.26)); await HOLD(110); } const m = view.machine.play(e, s); later.push(m.end); await (e.k === "pull" ? m.end : m.hit); if (e.k !== "pull") from = null; if (e.k === "tip") e.list.flatMap(f => f.cells).forEach(([x, y]) => { const u = s.units.find(v => v.x === x && v.y === y && piece(v.id)); if (u) later.push(slide(u.id, view.spot(x, y), 0.2, 0.3)); }); /* 書倒進來：站在那裡的被頂到書上 */ } } // 疼、扣不安排在後面，等碰到才演
       else if (e.t === "frame" && g) { if (e.off) continue; /* 還沒亮招：什麼都沒發生 */ on.snd && on.snd("hush"); pop(e.id, "框住了", "good"); later.push(sheet("calm", posOf(e.id))); await (e.at ? view.framed(e.at) : HOLD(260)); }
@@ -122,6 +125,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "known" && g) await studied(e);
       else if (e.t === "hush") { on.snd && on.snd("hush"); await sheet("calm", posOf(e.to)); pop(e.to, "慢下來了", "good"); }
       else if (e.t === "heard") { on.snd && on.snd("hush"); pop(e.id, "牠在聽", "gold"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
+      else if (e.t === "deaf") { on.snd && on.snd("error"); pop(e.id, "沒聽進去", "us"); await HOLD(700); }
       else if (e.t === "cheer") { on.snd && on.snd("cheer"); later.push(lunge(e.id, 0, -1, 0.12, 0.3)); if (who0(e.id).encore) await act("encore", e); else await sheet("brave", posOf(e.to)); pop(e.to, "再來壹次", "good"); }
       else if (e.t === "trick" && e.k === "lamp") { later.push(act("lamp", { id: e.id })); await HOLD(220); await useItem({ item: "nightlight", id: e.id, x: e.x, y: e.y }); }
       else if (e.t === "trick" && e.k === "seeds") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); later.push(act("seeds", e)); await lunge(e.id, dx, dz, 0.3, 0.26); await HOLD(260); pop(e.to, "停下來吃瓜子", "good"); await sheet("calm", posOf(e.to)); }

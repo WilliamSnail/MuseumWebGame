@@ -8,6 +8,8 @@
 import { bdCover, bdDanger, bdHigh, bdLit, bdReach, bdTile, bdTouch } from "../../../../shared/cellar/board.js";
 import { SCENE_ART } from "../../../../shared/cellar/scene.js";
 import { h } from "../../core/ui_dom.js";
+import { npcBust } from "../../panels/npc_bust.js";
+import { bdGuestOf } from "./board_guest.js";
 
 const HOLD = ms => new Promise(r => setTimeout(r, ms));
 export function flatStage() {
@@ -18,7 +20,7 @@ export function makeFlatView({ st, s: first, art, on = {}, floor = 1, me = null,
   let s = first, ui = { sel: null, focus: null, reach: true, preview: null }; const H = s.map.length, W = s.map[0].length, grid = h("div", { class: `crate-grid f${floor}`, style: { "--w": W, "--h": H } }), cells = [], faces = new Map(); st.canvas.replaceChildren(grid);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = h("div", { class: "crate-cell" }); cells.push(c); grid.append(c); }
   const cell = (x, y) => cells[y * W + x], pieces = new Map(), frame = u => (faces.has(u.id) ? faces.get(u.id) : u.quiet ? 2 : u.intent && u.intent.cells ? 1 : 0);
-  function pieceOf(u) { return u.kind === "pepe" ? h("span", { class: "crate-fp", html: art.svg(u.id) }) : u.kind === "you" ? h("img", { class: "crate-fp", src: "/cellar/lantern.webp", alt: "" }) : h("span", { class: "crate-fp foe" + (u.big ? " big" : ""), style: { backgroundImage: `url(${art.foeUrl(u.foe)})`, backgroundPosition: frame(u) * 50 + "% 100%" } }); }
+  function pieceOf(u) { return u.kind === "pepe" ? h("span", { class: "crate-fp", html: art.svg(u.id) }) : bdGuestOf(u) ? npcBust(bdGuestOf(u), "", "crate-fp crate-ring") : u.kind === "you" ? h("img", { class: "crate-fp", src: "/cellar/lantern.webp", alt: "" }) : h("span", { class: "crate-fp foe" + (u.big ? " big" : ""), style: { backgroundImage: `url(${art.foeUrl(u.foe)})`, backgroundPosition: frame(u) * 50 + "% 100%" } }); }
   function sync(next) {
     if (next) ui = Object.assign(ui, next); const u = s.units.find(v => v.id === ui.sel && !v.gone), go = new Map(u && s.mode === "turn" && !u.moved && !u.down && ui.reach ? bdReach(s, u).map(p => [p.x + "," + p.y, 1]) : []), hit = new Map(); if (s.mode === "turn" && !s.over) (ui.preview && ui.preview.danger ? ui.preview.danger : bdDanger(s)).forEach(d => { const k = d.x + "," + d.y, o = hit.get(k) || { n: 0, san: 0 }; o.n += d.n || 0; o.san += d.san || 0; o.q = o.q || d.n == null; hit.set(k, o); });
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -29,9 +31,9 @@ export function makeFlatView({ st, s: first, art, on = {}, floor = 1, me = null,
     pieces.clear(); s.units.filter(v => !v.gone).forEach(v => pieces.set(v.id, { x: v.x, y: v.y, userData: { pic: { material: {} } } }));
   }
   const at = (x, y, up = 0) => { const r = cell(x, y).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * (0.5 - up * 0.6)]; }, where = id => { const u = s.units.find(v => v.id === id); return u ? at(u.x, u.y, 0.8) : [0, 0]; }, pop = (id, t, c) => on.pop && on.pop(t, where(id), c);
-  const SAY = { calm: ["安靜了", "gold"], known: ["看懂了", "gold"], hush: ["慢下來了", "good"], heard: ["牠在聽", "gold"], block: ["擋住了", "good"], drape: ["蓋住了", "good"], frame: ["框住了", "good"], squat: ["撐住了", "good"], down: ["蹲著不動了", "us"], got: ["拿到了", "gold"], drop: ["掉在地上", "us"], up: ["站起來了", "good"], item: ["用掉了", "gold"], spawn: ["又多了壹個", "foe"], mark: ["被記了壹筆", "san"], lure: ["看著影子", "good"] };
-  async function play(ev, next) {
-    s = next; for (const e of ev.slice(0, 60)) { if (on.snd) on.snd({ hurt: "hit", push: "push", shove: "shove", wet: "wet", fall: "fall", calm: "calm", known: "see", hit: "swing", got: "got", san: "san", down: "down", up: "up" }[e.t] || "");
+  const SAY = { calm: ["安靜了", "gold"], known: ["看懂了", "gold"], hush: ["慢下來了", "good"], heard: ["牠在聽", "gold"], deaf: ["沒聽進去", "us"], block: ["擋住了", "good"], drape: ["蓋住了", "good"], frame: ["框住了", "good"], squat: ["撐住了", "good"], down: ["蹲著不動了", "us"], got: ["拿到了", "gold"], drop: ["掉在地上", "us"], up: ["站起來了", "good"], item: ["用掉了", "gold"], spawn: ["又多了壹個", "foe"], mark: ["被記了壹筆", "san"], lure: ["看著影子", "good"] };
+  async function play(ev, next, gap) {
+    s = next; for (const e of ev.slice(0, gap ? 200 : 60)) { if (gap) await gap(e); if (on.snd) on.snd({ hurt: "hit", push: "push", shove: "shove", wet: "wet", fall: "fall", calm: "calm", known: "see", hit: "swing", got: "got", san: "san", down: "down", up: "up" }[e.t] || "");
       if (e.t === "roll" && on.roll) await on.roll(e); else if (e.t === "mode" && e.mode === "turn") { if (on.banner) on.banner(e.byUs ? "先動手，牠還沒反應過來" : "牠發現你們了", "turn"); await HOLD(500); } else if (e.t === "hurt") { pop(e.id, "−" + e.n, (s.units.find(u => u.id === e.id) || {}).side === "us" ? "us" : "foe"); await HOLD(220); } else if (e.t === "san") { if (on.san) on.san(e); pop("you", "理智 −" + e.n, "san"); await HOLD(260); } else if (SAY[e.t] && !e.off) { pop(e.to || e.id, ...SAY[e.t]); await HOLD(200); } }
     faces.clear(); sync();
   }

@@ -74,6 +74,7 @@ T("擋：tier 不存在", () => expectErr(c => { get(c, "v-duck").budget.tier = 
 T("擋：單筆比壹天還多", () => expectErr(c => { const b = get(c, "v-mimi").budget; b.max = 150000; b.perDay = 70000; }, /max.*範圍|不能比 perDay/));
 T("擋：兩位預算壹樣", () => expectErr(c => { get(c, "v-duck").budget.perDay = get(c, "v-mimi").budget.perDay; }, /壹樣（每個 NPC/));
 T("擋：預算不是壹千的倍數", () => expectErr(c => { get(c, "v-duck").budget.perDay = 110500; }, /壹千的倍數/));
+T("擋：shelf 格式（架上買畫自己的規矩）", () => { for (const bad of [{ tier: 2, gapDays: 14 }, { tier: 0, gapDays: 0 }, { tier: 0.5, gapDays: 14 }, { tier: 0 }, { tier: 0, gapDays: 14, x: 1 }, 1]) expectErr(c => { get(c, "v-jie").budget.shelf = bad; }, /shelf 要是/); });
 T("擋：劇情角色帶錢", () => expectErr(c => { Object.assign(get(c, "t-guard").budget, { tier: "drifter", perDay: 30000, max: 10000 }); }, /劇情角色只能是 none/));
 T("擋：旅客用 none", () => expectErr(c => { get(c, "v-duck").budget = { tier: "none", perDay: 0, max: 0 }; }, /none 只給劇情角色/));
 T("擋：劇情角色有去的地方", () => expectErr(c => { get(c, "t-guard").route = { hall: 3 }; }, /劇情角色不去哪裡/));

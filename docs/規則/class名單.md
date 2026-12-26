@@ -62,7 +62,7 @@ css 規則用上面的全域 class 加後代當開頭，只有這裡寫的才准
 
 ## 三、CSS 前綴
 
-class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很多前綴在 `landscape.css`（停用了，留著不改）、`theme_skin.css`、`ui.css` 也有補樣式。「縮寫」是這次沒改的。
+class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很多前綴在 `landscape.css`（只有手機橫著拿套得到；不再設計，留著不改）、`theme_skin.css`、`ui.css` 也有補樣式。「縮寫」是這次沒改的。
 
 ### 看得懂的（新東西照這樣寫）
 
@@ -108,6 +108,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `bank-fxa-` | `bank_fxa.css` | 外資帳戶（`bank_fxa.js`、`bank_usd.js`，決定 0177）：`bank-fxa-total`（總額和上限條）、`bank-fxa-cur`（幣卡）、`bank-fxa-side`（現貨的付出／換成）、`bank-fxa-pay`（美股付法）、`bank-fxa-hint`（外匯頁最上面指到外資帳戶的那一行，樣子用 `bank-fxm-mini`，12-08） |
 | `gal-` | `gallery.css` | 拍賣那一塊（`ui_art.js` 的 `auctionPane`）：`gal-lot`、`gal-easel`、`gal-sell`、`gal-last`。畫廊畫面的根是 `.gal`、`.gal-body`（`gallery_wall.css`） |
 | `gw-` | `gallery_wall.css` | 畫廊的牆（12-23，`rooms/gallery/gallery_ui.js`）：標題、掛畫 `gw-hang`、價錢牌 `gw-price`、收藏的操作列 `gw-bar`、經過誰 `gw-from`、以前是你的 `gw-past`、拍賣 `gw-auc` |
+| `gp-` | `gallery_plate.css` | 畫廊的牌子（12-25），特展、我的收藏、館藏名冊共用：銅牌 `gp-name`、價錢吊牌 `gp-tag`（鈕 `gp-b`）、看過的畫右下角的眼睛 `gp-eye`（靈感、理智寫在布上的小牌，看過的理智寫在眼睛旁邊）。`gp-look` 是「按畫來看」的小牌：我的收藏裡是真的鈕，名冊小卡裡只是記號。畫框本身就是看畫的鈕。改高度要一起改 `--cap`，而且要寫死數字（`gallery_hang.js` 讀不懂 `calc()`） |
 | `gc-` | `gallery_bid.css` | 公開喊價的一場（12-24，`rooms/gallery/auction_lot.js`）：現在最高 `gc-now`、原價 `gc-first`、倒數 `gc-left`、快速加價 `gc-more`、誰喊過 `gc-cries` |
 | `gk-` | `gallery_book.css` | 館藏名冊（12-24，`rooms/gallery/gallery_book.js`）：一列一幅 `gk-row`、分類和人 `gk-tile`、照週收合 `gk-week`、經過誰的小卡 `gk-card`、以前是你的畫 `gk-past` |
 | `gb-` | `gallery_wall.css` | 畫廊的展覽看板（12-23）：海報 `gb-show`、這週的直幅 `gb-d`、三張卡 `gb-c` |
@@ -134,7 +135,6 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 
 | 前綴 | 主要 css | 畫面、意思 |
 |---|---|---|
-| `fg-` | `fight.css` | 打怪（fight） |
 | `nb-` | `board.css` | 佈告欄（notice board）、登入／簽到彈窗也用 |
 | `fx-` | `fx.css` | 特效、拖放（`fx.js`）；`fx-drop-hover` 等 |
 | `cx-` | `codex.css`、`ui.css`、`coop.css` | 圖鑑的格子和說明牌：`cx-grid`、`cx-detail`（說明牌）、`cx-info`（說明牌的字和鈕）、`cx-peek`（矮手機暫時貼在頁籤下）。舊的地下探險的畫面（單人與合作共用：英雄卡、成員、寵物；已退役） |
@@ -144,7 +144,6 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `st-` | `theme_skin.css`、`ui.css`、電腦版 `status_bar.css`、手機版 `status_bar_phone.css` | 狀態列（status） |
 | `sg-` | `signin.css` | 每日簽到（sign-in） |
 | `sl-` | `casino.css` | 賭場的拉霸（slot） |
-| `rt-` | `route.css` | 舊的地下的地圖選路（route；已退役） |
 | `ts-` | `themeshow.css` | 主題展（theme show） |
 | `vs-` | `visitors.css` | 參觀者卡 |
 | `vw-` | `theme_skin.css` | 歷任參觀者牆（visitor wall） |
@@ -199,7 +198,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `adm-` | `admin.css` | 管理員畫面 |
 | `l2-` | `lobby.css` | 新大廳（lobby 2）。**別拿來當全域 class**，全域的是 `lobby-wide-on` |
 | `t-` | `title.css`、`net.css` | 標題畫面（title） |
-| `k-` | `fight.css`、`casino.css` | 賭場結算的牌型（kind） |
+| `k-` | `casino.css`、`econ.css`、`seats.css`、`coop.css`、`crate.css`、`crate_home.css` | 結果或種類（kind）：賭場結算、拚經濟的結局、地下 |
 | `f-` | `theme_skin.css` | 空白的臉部元件（face） |
 | `or-` | `landscape.css` | 轉橫提示（orient，停用） |
 | `has-` | 多個檔 | 狀態：有某個東西（`has-new`、`has-dot`），加在元件自己身上 |
@@ -211,4 +210,4 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `pnm-` | `pepename.css` | 替佩佩取名（11-19，`ui_pepename.js`）：`pnm-plate`（銅名牌；`blank` 空白名牌、`mini` 展台用、`flip` 翻過來看背面號碼）、`pnm-stamp`（重新取名後的小空心圓章）、`pnm-ask`（取名小視窗）、`pnm-edit`／`pnm-block`／`pnm-btn` |
 | `tkc-` | `tasks.css` | 每日任務的畫面零件（11-20，`ui_tasks.js`）：`tkc-card`（任務卡）、`tkc-av`（交代人頭像）、`tkc-bubble`、`tkc-pts`（積分板）、`tkc-trough`／`tkc-pin`（槽和里程碑釘）、`tkc-burst`（領獎小儀式） |
 | `rtk`、`rtk-` | `story.css` | 房間裡的『這裡有任務』小橫幅（11-20，`ui_story.js` roomTaskBar）：`rtk`（`done` 做完）、`rtk-main`、`rtk-t`（裡面分 `rtk-h` 任務字、`rtk-n` 進度，12-18）、`rtk-go`、`rtk-x` |
-| `dn-` | `diner.css` | 餐車重新設計（11-20，`ui_casino.js` 的 `dinerPane`）：`dn-awning`／`dn-lights`（棚子、掛燈）、`dn-top`／`dn-hello`、`dn-note`（堂主字條）、`dn-group`／`dn-cards`／`dn-card`（`dn-pricey` 貴的、`dn-off` 買不了）、`dn-odds`、`dn-tray`（托盤，`dn-in` 滑入） |
+| `dn-` | `diner.css` | 餐車（12-25 重新設計，`ui_casino_diner.js`）：`dn-stage`（檯面；`--tray`、`--reader` 是平面那層托盤和刷卡機的左右位置，要跟 `casino_diner_3d.js` 的 `lay` 對齊）、`dn-host`（平面的一層，立體的畫布掛這裡；`dn-3d` 立體的好了、`dn-hold` 還在載）、`dn-board`（黑板）、`dn-got`（剛買到什麼）、`dn-info`（手機的說明）、`dn-group`／`dn-cards`／`dn-card`（`dn-off` 買不了）、`dn-buy`（`dn-sure` 變成「確定買？」）、`dn-odds`、`dn-note`（堂主字條） |

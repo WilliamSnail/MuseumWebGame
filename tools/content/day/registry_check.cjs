@@ -7,7 +7,7 @@
 //   4. W49 起內容裡有 3 位數以上的數字，沒登記在任何設定的字裡（數字要追蹤）。
 // 警告（只印出來）：只出現壹天的設定、收線那週沒有出現、離收線不到兩週卻壹直沒再出現。--report 印整張表。
 const fs = require("fs"), path = require("path");
-const { writeDay, fixedLines } = require("./day_lib.cjs");
+const { writeDay, fixedLines, noGrid } = require("./day_lib.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const REG = path.join(ROOT, "content", "story", "registry.json");
 const LEDGER = path.join(ROOT, "content", "story", "帳本.json");
@@ -23,7 +23,7 @@ const squash = s => String(s).replace(/\s+/g, "");
 // 日期和 id（像 line 的 "season-2026-winter"）不是玩家看到的字，不算進去（12-07：季節線的 id 被當成數字 2026）
 function readDays(weeksDir, ledger) {
   const out = {};
-  const strs = (o, acc) => { if (typeof o === "string") { if (!o.includes("<") && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(o) && !/^[a-z][a-z0-9_-]*$/.test(o)) acc.push(o); } else if (o && typeof o === "object") Object.values(o).forEach(x => strs(x, acc)); return acc; };
+  const strs = (o, acc) => { if (typeof o === "string") { if (!o.includes("<") && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(o) && !/^[a-z][a-z0-9_-]*$/.test(o)) acc.push(o); } else if (o && typeof o === "object") Object.entries(o).forEach(([k, x]) => strs(k === "cellarScene" ? noGrid(x) : x, acc)); return acc; };
   if (weeksDir && fs.existsSync(weeksDir)) {
     for (const w of fs.readdirSync(weeksDir).filter(x => /^\d{4}-W\d{2}$/.test(x)).sort()) {
       for (let d = 1; d <= 7; d++) {

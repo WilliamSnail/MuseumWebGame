@@ -18,8 +18,21 @@ const ROOT = path.join(__dirname, "..", ".."), HOOK = /\b(ADDONS|PANELS)\.([A-Za
 
 const WORDS = [
   { re: /心情相剋|第壹次打贏|打贏了才|帶\s*[3三]\s*隻佩佩|姿勢是站位/, why: "舊的地下玩法（決定 0207）。新的說明只寫在 shared/cellar/board_text.js 的 CELLAR_HOW，佩佩會什麼讀 crew.js 的 crewPartFx" },
+  { re: /差[壹一]畫/, why: "換成佩佩賽跑了（決定 0265）" },
 ];
+// 改掉的旅客名字：遊戲內容和程式裡（連 JSON、註解、公告）都不准再寫。每日排程照著舊的寫會被擋在這裡
+const NAMES = [
+  { re: /傑哥|阿傑/, why: "他改名叫杰哥、阿杰（翊文 12-26）" },
+];
+const NAMED = /^(content|web\/src|shared|functions)\/.*\.(json|js|cjs|md)$/;
+// 公告那一句「傑哥改名叫杰哥」本身要寫舊名字，放過；畫面假資料裡的假館友 "阿傑" 不是他
+function checkNames(files) {
+  const bad = [];
+  for (const [f, t] of Object.entries(files)) if (NAMED.test(f)) t.split("\n").forEach((l, i) => { if (!l.includes("改名叫杰哥")) for (const n of NAMES) { const m = n.re.exec(f.startsWith("web/src/core/mock/") ? l.replace(/"阿傑"/g, "") : l); if (m) bad.push(`${f}:${i + 1}：「${m[0]}」：${n.why}`); } });
+  return bad;
+}
 const FLAGS = [
+  { name: "佩佩賽跑", on: NUM => NUM.casino.race.on, re: /賽跑(還沒上線|還沒開放|尚未開放|沒上線以前)/ },
 ];
 const SYNC = /(要|得|記得)(跟著|[壹一]起)改|抄[壹一]份|兩邊都要改|這裡也要改|那邊也要改/, GUARD = /test\/|tools\/check\/|npm test/;
 const DOC_SKIP = /維護日誌|docs\/素材\/README|docs\/決定\/|docs\/規劃\/舊的\/|未來更新\.md|content\/(weeks|notices|story)\/|tools\/check\/retired|test\//; // 歷史、待辦（還沒做的事本來就寫在那）
@@ -66,10 +79,10 @@ function readAll(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) readAll(p, out); else if (e.name.endsWith(".js")) out[path.relative(ROOT, p).split(path.sep).join("/")] = fs.readFileSync(p, "utf8"); }
   return out;
 }
-module.exports = { check, readAll, readDocs, checkWords, oldWords, GUIDE, GUIDE_SKIP, WORDS, FLAGS };
+module.exports = { check, checkNames, NAMED, readAll, readDocs, checkWords, oldWords, GUIDE, GUIDE_SKIP, WORDS, FLAGS };
 if (require.main === module) {
   const { spawnSync } = require("../dev/child.cjs"), { load } = require("../../test/load_shared.cjs"), NUM = load().NUM;
   const list = spawnSync("git", ["-c", "core.quotepath=off", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).stdout.split("\0").filter(f => f && fs.existsSync(path.join(ROOT, f)));
-  const r = check(readAll(), new Date().toISOString().slice(0, 10), { docs: readDocs(list), flags: FLAGS.filter(g => g.on(NUM)) }); r.bad.push(...checkWords(readDocs(list), oldWords())); r.warn.forEach(x => console.log("提醒：" + x)); r.bad.forEach(x => console.log("✗ " + x));
+  const r = check(readAll(), new Date().toISOString().slice(0, 10), { docs: readDocs(list), flags: FLAGS.filter(g => g.on(NUM)) }); r.bad.push(...checkWords(readDocs(list), oldWords()), ...checkNames(Object.fromEntries(list.filter(f => NAMED.test(f)).map(f => [f, fs.readFileSync(path.join(ROOT, f), "utf8")])))); r.warn.forEach(x => console.log("提醒：" + x)); r.bad.forEach(x => console.log("✗ " + x));
   console.log(r.bad.length ? `退役的程式：${r.bad.length} 條線沒接好` : `退役的程式：${r.zones} 段，跟活的程式都對得上`); process.exit(r.bad.length ? 1 : 0);
 }

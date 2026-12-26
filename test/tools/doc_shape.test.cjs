@@ -17,6 +17,12 @@ T("未來更新：段落裡每項要有狀態；縮排的子項、引言、段�
   const bad = D.checkTodo("## 一\n\n- **沒狀態**\n- ⬜ 有\n");
   assert.strictEqual(bad.length, 1); assert.ok(/:3：/.test(bad[0]), bad[0]);
 });
+T("未來更新：寫還差、剩下面幾件的，底下要真的有那幾項", () => {
+  const n = t => D.parentIssues(t).length;
+  assert.strictEqual(n("- 🔶 **a**：好了。還差｜誰 甲\n- ⬜ b"), 1, "小項刪光了"); assert.strictEqual(n("- 🔶 **a**：好了。還差｜誰 甲\n  - ⬜ b"), 0);
+  assert.strictEqual(n("- 🔶 **a**：剩下面兩件｜誰 甲\n  - ⬜ b"), 1, "件數對不上"); assert.strictEqual(n("- 🔶 **a**：剩下面兩件｜誰 甲\n  - ⬜ b\n    - ⬜ b1\n  - ⬜ c"), 0);
+  assert.strictEqual(n("- 🔶 **a**：還差每天的檔｜誰 甲"), 0, "後面有寫差什麼的不管");
+});
 T("AGENTS.md：上限以內過，多一個字擋（中文一個字算一個）", () => {
   assert.deepStrictEqual(D.checkAgents("壹".repeat(D.AGENTS_MAX)), []);
   assert.strictEqual(D.checkAgents("壹".repeat(D.AGENTS_MAX + 1)).length, 1);

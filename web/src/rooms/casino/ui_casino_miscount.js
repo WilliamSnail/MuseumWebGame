@@ -1,9 +1,11 @@
+// @retired 差壹畫 到期 2027-03-31 佩佩賽跑打開以後換掉（決定 0265）；開關關掉要退得回來
 // ================================================================
 //  差壹畫的畫面（決定 0150，翊文 11-21；規則 shared/casino/miscount.js，伺服器 casino act miscount）
 //  荷官在紙上畫「正」字，數到壹個數；你押「剛好」「多壹畫」「少壹畫」，也可以押出錯在第幾畫。結果（kind、at、n）由伺服器擲，畫面只演出來。
 //  不放謎底：台詞用 MISCOUNT_LINES 的草稿（氣氛：帳對不上），不解釋為什麼差壹畫。動畫是壹次性的（壹畫壹畫出現，沒有無限循環）。
 //  登記成賭場牌桌頁籤的遊戲（ADDONS.casinoGame）。
 // ================================================================
+import { NUM } from "../../../../shared/core/config.js";
 import { casNum } from "../../../../shared/casino/core.js";
 import { MISCOUNT_LINES, MISCOUNT_STROKES } from "../../../../shared/casino/miscount.js";
 import { ADDONS } from "../../core/ui_core.js"; import { h, snd, wait } from "../../core/ui_dom.js";
@@ -93,4 +95,4 @@ export function miscountPane() {
     howTo([`荷官畫壹疊正字（5 到 20 畫），你猜數完「剛好」「多壹畫」還是「少壹畫」。剛好最常見，所以賠得少；多、少賠得多。`, `也可以押出錯在第幾畫（1～5）：猜中拿 ${(byId("at:1") || {}).mult || 12} 倍。平均每押 100 拿回 ${100 - Math.round(mc.edge * 100)}。`, `壹轉最多押 ${mc.maxBets} 種；總注最多 ${casNum(mc.top)}。`]),
   ];
 }
-ADDONS.casinoGame({ id: "miscount", name: "差壹畫", ic: "scroll", pane: miscountPane });
+if (!NUM.casino.race.on) ADDONS.casinoGame({ id: "miscount", name: "差壹畫", ic: "scroll", pane: miscountPane });

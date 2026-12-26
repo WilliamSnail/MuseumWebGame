@@ -5,7 +5,7 @@
 //  外匯每分鐘的價不存在莊家文件：伺服器每次把 stocksFx/latest 用 casFxApply 掛在 house._fx（不會被 JSON 寫出去）。
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "../casino/core.js";
-import { FX_IDS, FX_PAIRS, fxDailyCandles, fxOpenDay, fxPair, fxPrevClose } from "./fx.js";
+import { FX_IDS, FX_PAIRS, fxDailyCandles, fxOpenDay, fxPair, fxPrevClose, fxStaleText } from "./fx.js";
 import { casLevFix, casLevFxCap, casLevGapWhy, casLevLevel, casLevLiqPx, casLevMaxLev, casLevOpen, casLevPnl, casLevSrc, casLevSweep } from "./lev.js";
 import { CAS_FX } from "./fx_text.js";
 import { fxqAdd, fxqDayOk, fxqNext, fxqOpenAdd } from "./fx_queue.js";
@@ -48,7 +48,7 @@ function fqCheck(w, house, A, day, t, src) {
   if (A.side !== "long" && A.side !== "short") return T.bad;
   const nw = src.now(A.id);
   if (!fxOpenDay(day) || !nw || !nw.open) return T.halt;
-  if (nw.stale) return T.stale;
+  if (nw.stale) return fxStaleText(day, T.stale, "下單");
   const max = casLevMaxLev("fx", casLevLevel(w)), lev = Math.floor(+A.lev);
   if (!(lev >= 1) || lev > max) return casFill(T.levBad, { max });
   if (A.hold && casLevGapWhy(w)) return casLevGapWhy(w); // 排隊的時候就擋，不要等成交那分鐘才失敗

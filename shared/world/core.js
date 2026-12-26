@@ -388,10 +388,17 @@ export function govSweep(house, day) {
   wuCredit(house, before, "g-public", n);
   return n;
 }
-// 政府撥款給文化部（決定 0140，翊文 11-20）：公共機構的帳壹次搬 cultureGrant 給文化部，贈款、不記債；只動帳上分類（adj），house.world 不動。house.govGrant 擋重複；公共機構帳上不夠就搬得出的。回傳搬了多少
+// 政府撥款給文化部（決定 0140，翊文 11-20）：公共機構的帳壹次搬 cultureGrant 給文化部，贈款、不記債；只動帳上分類（adj），house.world 不動。house.govGrant、govGrant2 各擋一次（第二次是 cultureGrant2）；公共機構帳上不夠就搬得出的。回傳搬了多少
 export function govGrant(house) {
-  const S = NUM.casino.govSweep; if (!S || !S.on || !wuBox(house) || house.world == null || house.govGrant || !(S.cultureGrant > 0)) return 0;
-  const n = wtMove(house, "g-public", "u-culture", S.cultureGrant, "tradeGovGrant"); if (n > 0) house.govGrant = n; return n;
+  const S = NUM.casino.govSweep; if (!S || !S.on || !wuBox(house) || house.world == null) return 0;
+  let sum = 0;
+  if (!house.govGrant && S.cultureGrant > 0) { const n = wtMove(house, "g-public", "u-culture", S.cultureGrant, "tradeGovGrant"); if (n > 0) { house.govGrant = n; sum += n; } }
+  // 第二次（決定 0258）：從公共（剩下的那份）撥，只動文化部的 adj；不夠就整筆不做、不記
+  const m = wdN(S.cultureGrant2);
+  if (!house.govGrant2 && m > 0 && wuHave(house, WU_PUB) >= m) {
+    const x = wuFix(house); x.adj["u-culture"] = wdN(x.adj["u-culture"]) + m; wtLed(house, "pubGrant", WU_PUB, "u-culture", m); house.govGrant2 = m; sum += m;
+  }
+  return sum;
 }
 export function gbDaily(house, day) {
   const S = gbSp(), g = gbFix(house); if (!S || !S.on || !g || !wdDayOk(day) || g.day === day) return false;
@@ -596,7 +603,7 @@ export function whCard(house, day) {
 
 // ================================================================
 //  W6 NPC 錢包和換工作（決定 0086，規劃 docs/規劃/經濟/世界經濟規劃.md 3.3 階段 B）
-//  house.npcw ＝ { day, payWeek: 發過薪水的那個星期一, seed: { id: 給過存款的日子 }, wk: { id: { p: 這週零用剩多少, low: 門票家裡付 } }, art: { id: { m, n } }, bal: { NPC id: 存款 }, lay: { id: { since } }, job: { id: { unit, since } }, ev: [{ day, npc, from, to, t }] }
+//  house.npcw ＝ { day, payWeek: 發過薪水的那個星期一, back: 補發過的那個星期一（wallet.backWeek）, seed: { id: 給過存款的日子 }, wk: { id: { p: 這週零用剩多少, low: 門票家裡付 } }, art: { id: { m, n } }, bal: { NPC id: 存款 }, lay: { id: { since } }, job: { id: { unit, since } }, ev: [{ day, npc, from, to, t }] }
 //  錢包的錢在帳上是已知世界分類裡的壹個成員「u-wallets」（比例 0，只有 adj），所以總和仍等於 house.world；**沒有憑空多錢**：
 //    週薪和存款（決定 0240）：每人第一次從公共拿到存款；每週第一次有人進館時發薪水（nwPayday，所屬集團出、照集團狀態打折，被裁的沒有），扣掉零用和要存的，其餘當生活費交回家計。
 //    NPC 來館花錢（nwSpend）：門票先付，剩下的零用才在店裡花；錢離開已知世界到館。
@@ -609,8 +616,9 @@ export function nwFix(house) {
   if (!wuBox(house)) return null;
   const w = wuBox(house.npcw) ? house.npcw : (house.npcw = {});
   w.day = wdDayOk(w.day) ? w.day : null;
-  for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke", "seed", "wk", "art", "off"]) if (!wuBox(w[k])) w[k] = {};
+  for (const k of ["bal", "lay", "job", "san", "hist", "arc", "poke", "seed", "wk", "art", "off", "top"]) if (!wuBox(w[k])) w[k] = {};
   w.payWeek = wdDayOk(w.payWeek) ? w.payWeek : null;
+  w.back = wdDayOk(w.back) ? w.back : null;
   w.sanDay = wdDayOk(w.sanDay) ? w.sanDay : null;
   for (const id of Object.keys(w.bal)) { const n = wdN(w.bal[id]); if (n > 0) w.bal[id] = n; else delete w.bal[id]; }
   if (!Array.isArray(w.ev)) w.ev = [];
@@ -700,7 +708,9 @@ export function nwUsePocket(house, id, n) { const k = house && house.npcw && hou
 export function nwArtMoney(house, n, day) {
   const C = NUM.casino.worldDoc.wallet, a = house && house.npcw && house.npcw.art && house.npcw.art[n.id];
   const used = a && a.m === String(day).slice(0, 7) ? wdN(a.n) : 0;
-  return Math.min(nwBal(house, n.id), Math.max(0, Math.floor(nwPlan(n).save * C.artMonthPct / 100) - used));
+  // 架上有自己規矩的（budget.shelf，杰哥）：一週生活費和打牌要留的 playKeep 不拿去買畫，才不會買到見底要單位補
+  const keep = n.budget && n.budget.shelf ? nwPlan(n).week + NUM.casino.npcCas.playKeep : 0;
+  return Math.min(Math.max(0, nwBal(house, n.id) - keep), Math.max(0, Math.floor(nwPlan(n).save * C.artMonthPct / 100) - used));
 }
 export function nwArtUsed(house, id, day, n) {
   const w = nwFix(house), m = String(day).slice(0, 7); if (!w || !(n > 0)) return;
@@ -717,6 +727,18 @@ function nwWeek(house, n, got) {
   house.npcw.wk[n.id] = { p: pocket, low };
   return Math.max(0, got - pocket - keep);
 }
+// 有存款的旅客投資在外面的（館內股照現價、館方基金照成本、館友基金照最後的值、贖回還沒入帳的）
+export function nwHeld(house, id) {
+  const P = house.sin && house.sin.m && house.sin.m.P || {}, st = house.npcStock && house.npcStock.p && house.npcStock.p[id], fu = house.npcFund && house.npcFund.p && house.npcFund.p[id];
+  let v = 0;
+  for (const [k, x] of Object.entries(st && st.own || {})) v += (+x[0] || 0) * (+P[k] || +x[1] || 0);
+  for (const x of Object.values(fu && fu.mf || {})) v += +x[1] || 0;
+  for (const x of Object.values(fu && fu.cp || {})) v += +x[0] || 0;
+  for (const x of (house.npcFund && house.npcFund.due) || []) if (x.npc === id) v += +x.amt || 0;
+  return Math.max(0, Math.floor(v));
+}
+// 打牌的人（budget.refill）不拿去投資的那一筆：壹週生活費＋playKeep
+export const nwPlayKeep = n => (n && n.budget && n.budget.refill ? nwPlan(n).week + NUM.casino.npcCas.playKeep : 0);
 // 每天第一次叫：沒給過存款的人給壹次（從公共搬）；這個星期還沒發過薪水就發（星期一沒人進館也補得到，不會發兩次）。
 // list ＝ 有 budget 的 NPC 名單（伺服器的 NPC_LIST）。同一天不重複。回傳 true ＝ 這次有做
 export function nwPayday(house, day, list) {
@@ -727,19 +749,36 @@ export function nwPayday(house, day, list) {
   const people = list.filter(n => wuBox(n) && n.kind !== "trace" && n.budget && n.budget.perDay > 0);
   const monday = whAddDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)), due = !done && !!w.payWeek && w.payWeek < monday;
   if (!done) { const on = new Set(people.map(n => n.id)); w.off = {}; for (const id of Object.keys(w.seed)) if (!on.has(id)) w.off[id] = 1; } // 從名單拿掉的：存款不再跟著長
+  // 補發（12-25 翊文「能夠先補一下上這禮拜的嗎」）：存款和週薪在星期五才上線，那一週沒有發薪。backWeek 那週拿到第一次存款的人補一次，整個莊家只做一次（w.back）
+  const back = C.backWeek && w.back !== C.backWeek ? C.backWeek : null, backEnd = back && whAddDays(back, 6);
   if (due && house.wh) nwJobs(house, day, people);
+  const payOne = (n, u) => { const pay = nwWage(house, n, u), got = pay > 0 ? nwMove(house, u, n.id, pay, "wageNpc") : 0, living = nwWeek(house, n, got); if (living > 0) nwMove(house, WU_HH, n.id, -living, "npcLiving"); };
   for (const n of people) {
     const u = nwUnitOf(house, n);
+    // 名單調高存款時（budget.topup ＝ 累計調高多少）：已經拿過存款的人補還沒補的差額，w.top 記已經補了多少。公共不夠就下次再補，不記
+    const add = wdN(n.budget.topup) - wdN(w.top[n.id]);
+    if (add > 0 && w.seed[n.id] && add <= Math.max(0, wuAmounts(house)[WU_PUB]) && nwMove(house, WU_PUB, n.id, add, "npcSeed") === add) w.top[n.id] = wdN(n.budget.topup);
     if (!w.seed[n.id]) { // 第一次：舊錢包裡的先還集團，再從公共搬存款（只有壹次）；這週沒有薪水，零用照算
       if (nwPlan(n).save > Math.max(0, wuAmounts(house)[WU_PUB])) continue; // 公共不夠發整筆：這次不發、不記，下次再來
       nwMove(house, u, n.id, -nwBal(house, n.id), "wageBack");
       const save = nwPlan(n).save; if (save > 0) nwMove(house, WU_PUB, n.id, save, "npcSeed");
+      if (n.budget.topup) w.top[n.id] = wdN(n.budget.topup); // 第一次就是照調高後的存款給的，不用補
       w.seed[n.id] = day; nwWeek(house, n, nwWage(house, n, u));
       continue;
     }
-    if (!due) continue;
-    const pay = nwWage(house, n, u), got = pay > 0 ? nwMove(house, u, n.id, pay, "wageNpc") : 0, living = nwWeek(house, n, got);
-    if (living > 0) nwMove(house, WU_HH, n.id, -living, "npcLiving");
+    if (back && w.seed[n.id] >= back && w.seed[n.id] <= backEnd) payOne(n, u);
+    if (due) payOne(n, u);
+  }
+  if (back) w.back = back;
+  // 旅客檔寫 budget.refill（出錢的單位）的：坐不起 refillBB 大盲的桌就補到名單存款；一天一次，那個單位錢不夠就不補（決定 0258）
+  if (!done) for (const n of people) {
+    const from = n.budget.refill, p = nwPlan(n), bal = nwBal(house, n.id);
+    if (!from || !w.seed[n.id] || bal - p.week >= 2 * NUM.casino.npcCas.refillBB) continue;
+    const at = house.npcCas && house.npcCas.at && house.npcCas.at[n.id];
+    if (at && +at.until > Date.parse(day + "T05:00:00+08:00") - NUM.casino.npcCas.leaseMs) continue; // 換日前還在桌上：籌碼還沒回來，今天不補（見底有當場那筆）
+    const amt = p.save - bal - nwHeld(house, n.id); // 錢還在（投資在外面）就不補
+    if (amt <= 0 || wuHave(house, from) < amt || nwMove(house, from, n.id, amt, "npcStipend") !== amt) continue;
+    const r = w.refill || (w.refill = { n: 0, sum: 0 }); r.n++; r.sum += amt;
   }
   if (!done && (!w.payWeek || w.payWeek < monday)) w.payWeek = monday;
   return !done;

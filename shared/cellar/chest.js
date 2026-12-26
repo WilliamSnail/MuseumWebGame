@@ -30,8 +30,8 @@ export const CHEST_TEXT = {
   },
 };
 // 這場的箱子裡是什麼：{ chest: good｜odd｜bad, text, dim 理智低的時候看到的, san 壞的扣多少, item 好的裡面有哪壹樣道具 }。seed ＝ 日期＋場景＋誰（scene.js 的 scOpen）
-export function chestOf(seed) {
-  const M = NUM.cellarMap, r = mulberry32(hashStr(`chest:${seed}`)), x = r(), kind = x < M.chestOdds[0] ? "good" : x < M.chestOdds[0] + M.chestOdds[1] ? "odd" : "bad", T = CHEST_TEXT[kind], one = l => l[Math.floor(r() * l.length)];
+export function chestOf(seed, odds = NUM.cellarMap.chestOdds) {
+  const M = NUM.cellarMap, r = mulberry32(hashStr(`chest:${seed}`)), x = r(), kind = x < odds[0] ? "good" : x < odds[0] + odds[1] ? "odd" : "bad", T = CHEST_TEXT[kind], one = l => l[Math.floor(r() * l.length)];
   return { chest: kind, text: one(T.ok), dim: one(T.low), item: kind === "good" ? pocketPick(hashStr(`chestitem:${seed}`)) : null, san: kind === "bad" ? 1 + Math.floor(r() * +M.chestSan.split("D")[1]) : 0 };
 }
 // cells ＝ 走得到的空格 [{ x, y }]（scene.js 算好）

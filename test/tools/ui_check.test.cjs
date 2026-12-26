@@ -109,5 +109,10 @@ assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach
     await R.look(late, "d1920"); assert.deepStrictEqual(late.log, ["看過場", "看過場", "看過場", "等畫面穩定", "量"], "收掉、再等穩定，才量");
     await assert.rejects(U.walkOff(async () => true, 5, 1), /過場等了 .* 秒還沒收/, "等不到要丟錯，不能當成過");
   }
+  { // 整頁偶爾沒開起來：重開一次就好的算過，兩次都沒開才丟錯
+    const page = failFirst => { let opens = 0; return { opens: () => opens, send: async (m, p) => { if (p.url !== "about:blank") opens++; }, evaluate: async () => opens > failFirst }; };
+    const ok = page(1); await U.openDrawn(ok, "http://x/?uichk=1#a", 1, 2, 1); assert.strictEqual(ok.opens(), 2, "第壹次沒開要重開");
+    const bad = page(9); await assert.rejects(U.openDrawn(bad, "http://x/?uichk=1#a", 1, 2, 1), /畫面沒有開/); assert.strictEqual(bad.opens(), 2, "最多重開一次");
+  }
   console.log("ui:check 的測試都過了");
 })().catch(err => { console.error(err); process.exit(1); });

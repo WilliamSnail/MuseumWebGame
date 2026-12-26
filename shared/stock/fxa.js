@@ -12,7 +12,7 @@ import { NUM } from "../core/config.js";
 import { casCount, casWorldIn, casWorldOut } from "../casino/book.js";
 import { casFill, casNum } from "../casino/core.js";
 import { casCreditLevel } from "./credit.js";
-import { fxGameDay, fxIdx, fxOpenDay, fxStaleLong } from "./fx.js";
+import { fxGameDay, fxIdx, fxOpenDay, fxStaleLong, fxStaleText } from "./fx.js";
 import { fxqAdd, fxqDayOk, fxqLegs, fxqNextAll, fxqOpenAdd, fxqTwd } from "./fx_queue.js";
 import { CAS_FXA, CAS_FXA_PAIRS } from "./fxa_text.js";
 import { FXA_IDS, casFxaFix, casFxaOn, casFxaRates, casFxaTwd, fxaDef, fxaGet, fxaMajor, fxaMinor, fxaOwned, fxaQuietCfg, fxaQuietNow, fxaQuietSoon, fxaScale, fxaSpend, fxmBalOf } from "./fxa_wallet.js";
@@ -67,9 +67,9 @@ const fxaSoonText = pct => casFill(CAS_FXA.quietSoon, { min: String(+NUM.casino.
 function fxaMarket(house, legs, day, t, quiet) {
   if (!fxqDayOk(day) || !fxOpenDay(day)) return { why: CAS_FXA.halt };
   const D = house && house._fx, T = D && D.days && D.days[day];
-  if (!T || !T.ser || legs.some(id => !Array.isArray(T.ser[id]) || !T.ser[id].length || (fxStaleLong(D, id) && !(quiet > 0)))) return { why: CAS_FXA.stale }; // 超過 NUM.casino.fx.staleMin 分鐘沒有新報價才擋（12-07）；成交只用新價
+  if (!T || !T.ser || legs.some(id => !Array.isArray(T.ser[id]) || !T.ser[id].length || (fxStaleLong(D, id) && !(quiet > 0)))) return { why: fxStaleText(day, CAS_FXA.stale, "換匯") }; // 超過 NUM.casino.fx.staleMin 分鐘沒有新報價才擋（12-07）；成交只用新價
   const m = fxaMinute(D, legs, day, t), maxLag = +NUM.casino.stockLev.maxLagMin || 0;
-  if (maxLag > 0 && m.now - m.last > maxLag) return { why: CAS_FXA.stale };
+  if (maxLag > 0 && m.now - m.last > maxLag) return { why: fxStaleText(day, CAS_FXA.stale, "換匯") };
   const px = {}; for (const id of legs) px[id] = T.ser[id][T.ser[id].length - 1];
   return { idx: m.idx, px, quiet: quiet > 0 ? quiet : 0 };
 }

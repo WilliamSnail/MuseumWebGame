@@ -281,14 +281,14 @@ export function casInAdvance(house, day, t, secret = SECRET) {
   for (const id of IN_IDS) while (M.ser[id].length <= target) inTickStep(house, H, id, H.day, M.ser[id].length, secret);
 }
 // 館友市價買賣的價格衝擊：q（買 ＋、賣 −）股。回傳 { ok, px 成交價（含半個價差、衝擊的一半）, maxN 超過漲跌停時最多還能買賣幾股, k, Pnew }；成功要再呼叫 inImpactApply
-function inImpactQuote(H, id, t, q) {
+export function inImpactQuote(H, id, t, q) {
   const C = NUM.casino.stockIn, K = C.mkt, M = H.m, idx = casInIdx(t), k = Math.max(0, Math.min(idx === null ? 0 : idx, M.ser[id].length - 1)), P = M.P[id];
   const base = k > 0 ? M.ser[id][k - 1] : M.open[id], lo = Math.max(base * (1 - K.tickLim), M.open[id] * (1 - K.dayLim)), hi = Math.min(base * (1 + K.tickLim), M.open[id] * (1 + K.dayLim));
   const Pn = P * Math.exp(q / K.depth);
   if (Pn > hi + 1e-9 || Pn < lo - 1e-9) { const lim = q > 0 ? hi : lo, maxN = Math.max(0, Math.floor(K.depth * Math.abs(Math.log(lim / P)) + 1e-9)); return { ok: false, maxN, k, Pnew: Pn }; }
   return { ok: true, px: Math.max(C.floor, Math.round(P * Math.exp(q / (2 * K.depth)) * (q > 0 ? 1 + K.half : 1 - K.half))), maxN: 0, k, Pnew: Pn };
 }
-function inImpactApply(H, id, q, quote) {
+export function inImpactApply(H, id, q, quote) {
   const C = NUM.casino.stockIn, M = H.m;
   M.P[id] = Math.max(C.floor, quote.Pnew); M.ser[id][quote.k] = Math.max(C.floor, Math.round(M.P[id])); M.inv[id] -= q; M.vol[id] += Math.abs(q);
 }

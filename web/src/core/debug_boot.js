@@ -72,6 +72,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     if (screen === "codex" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"), at = await S.seedCodex(P, extra); go("codex", { at }, { action: false }); if (extra === "open") setTimeout(() => { const b = document.querySelector(".hatswap-open"); if (b) b.click(); }, 600); return; } // #codex:hats（:away、:swapped、:stack、:open）：圖鑑換帽子，寫在 hat_seed.js
     if (screen === "workshop" && /^hats/.test(arg || "")) { const S = await import("./mock/hat_seed.js"); S.seedHats(P, arg); if (extra) P.wsPick.帽子 = extra; go("workshop", { tab: "帽子" }, { action: false }); return; } // #workshop:hats（:帽子名）：總開關打開的樣子
     if (screen === "hats" && /^news/.test(arg || "")) { const H = await import("../../../shared/social/hatcraft.js"), L = await import("../../../shared/core/logic.js"), all = L.allOpts("帽子"); P.unlocked.帽子 = arg === "news" ? all : ["沒有", "棒球帽", "毛帽", "皇冠"]; delete P.hats; P.limited.stock = {}; H.hatLoad(P); go("lobby", {}, { action: false }); setTimeout(() => PANELS.hatNews(), 300); return; } // #hats:news 打開那天的說明卡，全部解開；:newsfew 只解開兩頂
+    if (screen === "race3d") { go("lobby", {}, { action: false }); (await import("./mock/race3d_mock.js")).openRace3d(arg, extra); return; } // #race3d、:stack、:finish、:play：佩佩賽跑的立體跑道，只看跑道
     if (screen === "hats") { go("lobby", {}, { action: false }); const D = await import("./mock/hat_demo.js"), L = await import("../../../shared/core/logic.js"); D.showHatDemo(arg, L.allOpts("帽子")); return; } // #hats：帽子的共用零件（ui_hat.js）；#hats:swap 換帽子的視窗、#hats:names 要挑留哪個名字
     if (screen === "scene") {
       const S = await import("../panels/ui_scene.js"), C = await import("../../../shared/story/core.js"), B = await import("../../../shared/core/logic_base.js"), Q = await import("../../../shared/story/scenes.js"), t = todayStr(), wk = C.isoWeek(t), mon = C.weekMonday(t);
@@ -171,10 +172,11 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       UI.crateLend = { 1: { wisps: { a: w("小花", ks[0], 0), b: w("八個字的館友名", ks[1], 1) } }, 2: { wisps: { a: w("小花", ks[2], 2), b: w("八個字的館友名", ks[3], 3) } } };
       UI.crateLoan = arg !== "lend"; UI.crateShow = { lend: "ask", lentgo: "board" }[arg] || ""; go("crate", {}, { action: false }); return;
     }
-    // #crate:hang 掛畫間：佩佩站在拉桿旁邊、牠在影子裡；後面加 :armed 拉了還沒掉、:down 掉下來以後、:both 旁邊也有牠（鈕可以換）、:us 你站在影子裡、:far 選的那隻沒站在拉桿旁邊
+    // #crate:hang 掛畫間：佩佩站在拉桿旁邊、牠在影子裡；後面加 :armed 拉了還沒掉、:down 掉下來以後、:both 旁邊也有牠（鈕可以換）、:us 你站在影子裡、:out 隊友拉了，影子裡的你可以再走壹次、:far 選的那隻沒站在拉桿旁邊、:empty 影子裡沒有牠
     // #crate:shelf 排架間：佩佩站在書架旁邊；後面加 :us 你站在會倒到的地方、:two 站在兩座中間、:both 旁邊也有牠、:fallen 倒完了、:water 往水那邊倒完、:pin 單獨推了壹座壓住牠、:day 照今天的站法
-    // #crate:b1-lost、:b2-turn 還沒做規則的大機關房間（樣圖）；後面加 :1 是用過以後
-    if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (arg === "hang") { await R.openHang(extra, () => { UI.crateShow = "r-3h"; go("crate", {}, { action: false }); }); return; } if (arg === "shelf") { await R.openShelf(extra, () => { UI.crateShow = "r-4j"; go("crate", {}, { action: false }); }); return; } if (R.isMachineRoom(arg)) { await R.openMachineRoom(arg, !!extra, () => { UI.crateShow = arg; go("crate", {}, { action: false }); }); return; } }
+    // #crate:cart 失物間：佩佩站在推車旁邊；後面加 :hit 牠在路上、:us 你在路上
+    // #crate:deck 轉台間；:look 轉之前的預告、:full 木台四格站滿（:lookfull 兩個都要）
+    if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (arg === "hang") { await R.openHang(extra, () => { UI.crateShow = "r-3h"; go("crate", {}, { action: false }); }); return; } if (arg === "cart") { await R.openCart(extra, () => { UI.crateShow = "r-1h"; go("crate", {}, { action: false }); }); return; } if (arg === "shelf") { await R.openShelf(extra, () => { UI.crateShow = "r-4j"; go("crate", {}, { action: false }); }); return; } if (arg === "deck") { await R.openDeck(extra || "", () => { UI.crateShow = "r-2h"; go("crate", {}, { action: false }); }); return; } }
     if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
     // #fusion2:hats 帽子打開以後，爸媽都戴帽子；:hatson 開關開著；:hatsnone 手上沒有這頂；:party 兩個人壹起融合的框（不用登入）
@@ -200,7 +202,11 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #pass:blank → 館友證「佩佩與書」那頁，已經讀懂 u-m-count（看多出來的那壹格空白，W48 d7）
     if (screen === "pass" && arg === "blank") { P.understood = Object.assign({}, P.understood, { [PASS_BLANK_AFTER]: todayStr() }); go("lobby", {}, { action: false }); setTimeout(() => PANELS.pass({ tab: "pepe" }), 300); return; }
     // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／full／other／over／wait／join；沒帶 holdem 或 holdem=open 就是還沒開桌）
-    const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 差壹畫: "miscount" }[arg];
+    const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 賽跑: "race", 賽馬: "race" }[arg]
+// @retired 差壹畫 到期 2027-03-31 換成佩佩賽跑了（決定 0265）
+      || { 差壹畫: "miscount" }[arg]
+// @retired-end
+    ;
     if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=(?!open)/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
     if (screen === "pass" && /^hats/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); go("lobby", {}, { action: false }); setTimeout(() => { D.hatsFake(P, arg); PANELS.pass({ tab: "deco" }); setTimeout(() => { const e = document.querySelector(".ph-sec"); if (e) e.scrollIntoView({ block: "start" }); }, 900); }, 300); return; }
     // #pass:caps → 背包頁的九頂帽子做到一半；#pass:capsall → 都拿到，壹半的材料用掉了；#capcard → 大廳跳拿到帽子的卡（網址要加 ?notice；不用 #pass 開頭：照圖工具會替那些畫面按掉卡片）

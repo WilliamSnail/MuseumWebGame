@@ -54,6 +54,23 @@ T("讀每天的檔：日期和 id 不算內容的字（季節線 id 裡的 2026 
   const out = R.readDays(dir, null)["2026-W50 d1"];
   assert.ok(out.includes("4729") && !out.includes("2026"), out);
 });
+// 帶自己地圖的地下場景放進一天的檔：格子不算字，場景裡真的寫的字照查（新外形才不會再漏）
+T("地下場景的 map、high 不當成劇情數字、不算一句；場景裡的字照查", () => {
+  const fs = require("fs"), path = require("path"), { tmpDir } = require("../tmp_dir.cjs"), F = require("../../tools/content/story/flavor.cjs");
+  const ledger = require("../../content/story/帳本.json"), scenes = [];
+  Object.values(ledger.extend.weeks).forEach(w => Object.values((w && w.cellar) || {}).forEach(c => { if (c && c.scene) scenes.push(c.scene); }));
+  const fake = { id: "st-0001", map: ["#..~=%.", "......."], high: ["0000000", "1000001"], open: "地上有壹條新的刮痕。", put: [] };
+  const read = day => { const dir = tmpDir("reg-"); fs.mkdirSync(path.join(dir, "2027-W20")); fs.writeFileSync(path.join(dir, "2027-W20", "d1.json"), JSON.stringify(day)); return R.readDays(dir, {})["2027-W20 d1"]; };
+  for (const sc of scenes.concat(fake)) {
+    const text = read({ cellarScene: sc });
+    assert.ok(!/[0#.]{5,}/.test(text), sc.id + "：格子被收進去了");
+    assert.strictEqual(F.strings({ cellarScene: sc }).filter(x => /^[#.~=%0-9]+$/.test(x)).length, 0, sc.id);
+  }
+  assert.strictEqual(F.strings({ cellarScene: Object.assign({}, fake, { map: ["牆牆牆"] }) }).join(), fake.open, "地圖的列不算一句");
+  const nums = text => run([row()], "2026-W49", Object.assign({}, days, { "2027-W20 d1": text })).errors.filter(x => x.includes("數字"));
+  assert.deepStrictEqual(nums(read({ cellarScene: fake })), []);
+  has(nums(read({ cellarScene: Object.assign({}, fake, { open: "門牌寫著編號 7316。" }) })), "7316");
+});
 T("現在的 repo 過得了，而且設定不少", () => { const r = R.checkAll(); assert.deepStrictEqual(r.errors, []); assert.ok(r.rows.length >= 30, "只有 " + r.rows.length); });
 
 console.log(`${pass} passed, ${fail} failed（設定追蹤表）`);

@@ -118,7 +118,7 @@ function makeupRow(today, go) {
 async function weekChips() {
   if (!UI.net || !NET.loggedIn) return;
   try {
-    await NET.flush().catch(() => {}); // 伺服器要先看到存檔裡這週簽滿了
+    if (!(await NET.saved())) { note("這週全簽到加送的籌碼還沒領到：剛剛簽的還沒存好。下次進賭場會補給你。", "", 7000); return; } // 伺服器要先看到存檔裡這週簽滿了
     const r = await NET.call("casino", { act: "signWeek" });
     if (r && r.n) { note(`這週全簽到！Yuga Bot 加送你 ${casNum(r.got)} 籌碼。`, "good", 7000); snd("coin"); if (typeof r.chips === "number") setChips(r.chips); }
   } catch (e) { /* 下次進賭場會補發 */ }
@@ -127,8 +127,7 @@ async function weekChips() {
 export function doMakeup(date) {
   const r = signMakeup(SAVE, P, date, realTodayStr(), storyState(P));
   if (!r.ok) { snd("error"); note(r.reason, "bad"); return null; }
-  if (r.weekly) weekChips();
-  persistNow(); updateStatus(); updateBoardBadges();
+  persistNow(); if (r.weekly) weekChips(); updateStatus(); updateBoardBadges();
   const got = r.gains.map(g => g.kind === "insp" ? `靈感 +${g.n}` : g.kind === "mood" ? `心情 +${g.n}` : g.kind === "pocket" ? pocketName(g.id) : g.why === "week" ? `這週全簽到：${limitedInfo(g.id).name}` : "").filter(Boolean).join("、");
   note(`補簽了 ${dayLabel(date)}（花了 ${r.cost} 枚週章）${got ? "：" + got : ""}`, "good", 6000);
   if (r.events && r.events.length) setTimeout(() => showEvents(r.events), 600);
@@ -221,11 +220,10 @@ export function openSignin(o = {}) {
   };
   const doSign = () => {
     turned(); const r = signIn(SAVE, P, today);
-    if (r.ok && r.weekly) weekChips();
     if (!r.ok) { if (!r.already) { snd("error"); note(r.reason, "bad"); } draw(); return; }
     actDone("sign"); // 每日任務：簽到（決定 0146）
     result = r;
-    persistNow(); updateStatus(); updateBoardBadges();
+    persistNow(); if (r.weekly) weekChips(); updateStatus(); updateBoardBadges();
     draw();
     sealDown(m.surface.querySelector(".sg-stamp"), () => { snd("stamp"); if (r.weekly || r.holiday) setTimeout(() => snd("bell"), 420); });
     if (r.events && r.events.length) setTimeout(() => showEvents(r.events), 600);

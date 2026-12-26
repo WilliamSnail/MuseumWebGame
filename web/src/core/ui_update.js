@@ -28,7 +28,7 @@ export async function reloadApp(e) {
   if (e && e.currentTarget) e.currentTarget.disabled = true;
   try {
     persist();
-    if (UI.net && NET.flush) await Promise.race([NET.flush(), new Promise(r => setTimeout(r, 3000))]);
+    if (UI.net) await NET.saved(3000);
   } catch (err) { /* 存不了也照樣重新整理：存檔本來就隨時在存 */ }
   location.reload();
 }
@@ -46,7 +46,7 @@ function show() {
 const memo = reloadMemo(() => sessionStorage, NUM.need);
 let cover = null, passUntil = 0, coming = false, inside = []; // inside：等這張卡的人（正在讀存檔的那幾處），按「先進去」才往下走
 const left = () => (!UI.net ? "none" : UI.needHold ? "other" : NET.unsaved ? "yes" : "no");
-async function saveNow(ms) { persist(); if (UI.net && NET.flush) await Promise.race([NET.flush().catch(() => {}), new Promise(r => setTimeout(r, ms))]); }
+async function saveNow(ms) { persist(); if (UI.net) await NET.saved(ms); }
 async function must() {
   if (cover || coming || Date.now() < passUntil) return;
   coming = true; try { await saveNow(3000); } catch (e) { /* 存不了也要蓋，卡上會說 */ } coming = false; openCover();

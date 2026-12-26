@@ -40,7 +40,7 @@ import { CAS_STOCK_LEV } from "./lev_text.js";
 import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInPrice, casInSecret, casInSeriesR } from "./in.js";
 import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./out.js";
 import { TW_IDS, US_IDS, mkLen, twIdx, usIdx } from "./tw.js";
-import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair, fxStaleLong } from "./fx.js";
+import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair, fxStaleLong, fxStaleText } from "./fx.js";
 import { IN_STOCKS } from "./in_text.js";
 import { OUT_STOCKS } from "./text.js";
 import { casFxaFix, casFxaOn, fxaGet, fxaSpend } from "./fxa_wallet.js";
@@ -351,7 +351,7 @@ export function casLevOpen(w, house, args, day, t, src) {
   const usd = casFxaUsd(id), acct = usd && fxaIsAcct(w), own = usd && !acct; // 美股改用美金（決定 0177）：自己的是美金槓桿；帳戶裡的保證金是籌碼，cv ＝ 即時匯率
   const cv = mk === "fx" ? +nw.cv : acct ? fxaUsdRate(house) || 0 : 1;
   if (mk === "fx" && !(cv > 0)) return { ok: false, reason: T.halt };
-  if (acct && !(cv > 0)) return { ok: false, reason: CAS_FXA.stale };
+  if (acct && !(cv > 0)) return { ok: false, reason: fxStaleText(day, CAS_FXA.stale, "換匯") };
   if (!own) {
     if (!(qty > 0) && A.margin != null) qty = casLevSizeOf(A.margin, lev, px, cv).qty;
     if (!Number.isFinite(qty) || qty <= 0) return { ok: false, reason: T.qtyBad };
@@ -889,7 +889,7 @@ function lqOpenUsd(w, house, S, A, o, day, t) {
   const T = CAS_STOCK_LEV, { id, side, lev, hold, px, chk } = o, pay = A.pay;
   if (pay !== "usd" && pay !== "twd") return { ok: false, reason: CAS_FXA.payBad };
   const rate = fxaUsdRate(house);
-  if (!rate) return { ok: false, reason: CAS_FXA.stale };
+  if (!rate) return { ok: false, reason: fxStaleText(day, CAS_FXA.stale, "換匯") };
   const level = casLevLevel(w), limit = casLevPosLimit(level), used = lqOpenPos(S, false, w), F = casFxaFix(w);
   const over = add => ({ ok: false, reason: casFill(T.posLimit, { limit: casNum(limit), level, used: casNum(used), add: casNum(add) }) });
   let qty = Math.floor(+A.qty), m = 0;

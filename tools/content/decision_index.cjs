@@ -32,7 +32,8 @@ function read(dir = DIR) {
   });
 }
 const groupOf = d => (GROUPS.find(([, re]) => re.test(d.title)) || ["其他"])[0];
-const short = s => (s.length > 40 ? s.slice(0, 40) + "…" : s);
+// 只被改掉一部分的：索引只寫被改掉的那幾點，「其他照舊」後面不寫；放寬到 90 字，才看得到是被哪一篇（12-25）
+const short = s => { const t = s.replace(/；其他(照舊|已決定)[\s\S]*$/, ""); return t.length > 90 ? t.slice(0, 90) + "…" : t; };
 function render(list) {
   const by = new Map([...GROUPS.map(g => [g[0], []]), ["其他", []]]);
   list.forEach(d => by.get(groupOf(d)).push(d));

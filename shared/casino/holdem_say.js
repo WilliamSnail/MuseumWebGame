@@ -6,8 +6,10 @@
 //  句數：壹位旅客壹手最多 perNpc 句、全桌最多 perHand 句（坐下、離座的招呼不算）。全下壹定要說，所以平常的話要先替「還可能全下的人」留位子（hdRoomFor）。
 //  t.talk 最近 8 句：{ n 第幾句（壹直加）, uid, nick, text, hand, k 這手第幾個動作的時候說的, end 結算才說的 }。畫面照 k 排時間，跟動作壹起冒（ui_casino_holdem.js 的 speak）。
 //  兩個人互相講（可以不寫）：content/npc/<id>.json 的 casino.about: [{ who 旅客 id, when 他做了什麼, say: [我說的話] }]。寫了的先說，沒有才用 react。
+//  接話（可以不寫）：casino.reply: [{ who 旅客 id, hear 他那句裡的幾個字, say: [我回的話] }]。同桌還沒蓋牌的人聽到就回壹句（機率、壹手最多幾句、一來一回幾層在 NUM.casino.holdem.say.reply），句數另外算。
 // ================================================================
-import { npcCasOwnLine } from "./npc.js";
+import { casCatchOk, casStreak, npcCasFresh, npcCasOwnLine } from "./npc.js";
+import { casCut, npcReplyCands } from "./npc_reply.js";
 import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { CAS_NPC_LINES, npcCasStyle } from "./npc.js";
@@ -16,7 +18,7 @@ import { HD_LINES } from "./holdem_lines.js";
 export const HD_SAY_KINDS = ["allin", "raise", "fold", "call", "react", "board", "show", "steal", "lose", "idle", "greet"];
 export const HD_SAY_LEN = 14; // 壹句最多幾個字（「{牌}」算三個）：泡泡最多兩行，再長會蓋到名牌和公共牌。npc_check、測試都看這個
 export const HD_SAY_WHEN = ["allin", "raise", "fold", "call", "show", "steal", "lose"]; // about 的 when 可以寫這些
-const HD_KEEP = 8, HD_RECENT = 6; // 桌上留幾句、每位旅客記得自己最近說過幾句
+const HD_KEEP = 10, HD_RECENT = 20; // 桌上留幾句、每位旅客記得自己最近說過幾句
 const hdS = () => NUM.casino.holdem.say;
 const hdNpcs = t => t.order.map(id => t.seats[id]).filter(s => s && s.npc && !s.leaving);
 const hdWho = (ctx, id) => (Array.isArray(ctx.npcList) ? ctx.npcList : []).find(x => x && x.id === id) || null;
@@ -24,25 +26,43 @@ const hdDice = (t, ctx, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${ctx.da
 const hdOf = (list, r) => list[Math.floor(r * list.length)];
 const hdStr = a => (Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()) : []);
 
+// 通用的那幾句（照打法）：自己寫的最近都說過了才拿來墊
+const hdSpare = (n, kind) => (HD_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || [];
 // 這種時候他有哪些話可以說：自己寫的先用。輸、攤牌贏（沒寫 show 的）：自己的 lose、win 只有兩三句，跟通用的混著挑，才不會壹直重複
 function hdPool(n, kind) {
   const L = (n && n.casino && n.casino.lines) || {}, own = hdStr(L[kind]);
   if (own.length && kind !== "lose") return own;
-  return (kind === "show" ? hdStr(L.win) : own).concat((HD_LINES[npcCasStyle(n)] || {})[kind] || CAS_NPC_LINES[kind] || []);
+  return (kind === "show" ? hdStr(L.win) : own).concat(hdSpare(n, kind));
 }
-// 記壹句。同壹句不連著出現：桌上最近的、他自己最近說過的先不挑；都說過了，只避開最後那句
+// 記壹句。同壹句不連著出現：桌上最近的、他自己最近說過的先不挑；都說過了，挑他隔最久的那句
 function hdPut(t, ctx, s, pool, tag, o) {
   const talk = Array.isArray(t.talk) ? t.talk : (t.talk = []), mine = Array.isArray(s.npc.recent) ? s.npc.recent : (s.npc.recent = []), last = talk[talk.length - 1];
-  let list = pool.filter(x => !mine.includes(x) && !talk.some(y => y.text === x));
+  const said = talk.filter(y => y.hand === t.hand).map(y => y.text); // 口頭禪一手一次
+  pool = pool.filter(x => casCatchOk(x, said));
+  if (o.spare) o = Object.assign({}, o, { spare: o.spare.filter(x => casCatchOk(x, said)) });
+  const fresh = l => l.filter(x => !mine.includes(x) && !talk.some(y => y.text === x));
+  let list = fresh(pool);
+  if (!list.length && o.spare) list = fresh(o.spare);
   if (!list.length) list = pool.filter(x => x !== mine[mine.length - 1] && !(last && last.text === x));
   if (!list.length) return false;
-  const raw = hdOf(list, hdDice(t, ctx, tag + "|line")), text = raw.split("{牌}").join(o.hand || "這手").slice(0, 30);
-  t.sayN = (t.sayN | 0) + 1;
-  talk.push(Object.assign({ n: t.sayN, uid: s.uid, nick: s.nick, text, hand: t.hand, k: t.acts | 0 }, o.end ? { end: true } : {}));
+  const raw = npcCasFresh(list, mine, hdDice(t, ctx, tag + "|line")), text = raw.split("{牌}").join(o.hand || "這手").slice(0, 30);
+  casCut(text).forEach(part => { t.sayN = (t.sayN | 0) + 1; talk.push(Object.assign({ n: t.sayN, uid: s.uid, nick: s.nick, text: part, hand: t.hand, k: t.acts | 0 }, o.end ? { end: true } : {}, o.re ? { re: true } : {})); });
   if (talk.length > HD_KEEP) talk.splice(0, talk.length - HD_KEEP);
   mine.push(raw); if (mine.length > HD_RECENT) mine.splice(0, mine.length - HD_RECENT);
   if (!o.free) { s.npc.said = (s.npc.said | 0) + 1; t.said = (t.said | 0) + 1; }
+  if ((o.depth | 0) < hdS().reply.depth) hdReply(t, ctx, s, text, o);
   return true;
+}
+// 聽到那句要不要接。o.skip：打完這手要走的人，不接
+function hdReply(t, ctx, s, text, o) {
+  const C = hdS().reply;
+  if (!s.npc || (t.replied | 0) >= C.perHand) return;
+  const can = npcReplyCands(hdNpcs(t).filter(x => x !== s && x.st !== "fold" && !(o.skip || []).includes(x.uid)), s.npc.id, text, ctx.npcList);
+  const tag = `reply|${s.uid}|${t.sayN}`;
+  if (!can.length || hdDice(t, ctx, tag) * 100 >= C.p) return;
+  const [x, say] = hdOf(can, hdDice(t, ctx, tag + "|who"));
+  t.replied = (t.replied | 0) + 1; // 先記再接：接的那句還會被回，一手的次數要算得到
+  if (!hdPut(t, ctx, x, say, tag, { re: true, free: true, end: o.end, skip: o.skip, depth: (o.depth | 0) + 1 })) t.replied--;
 }
 // 還有沒有位子說。big（全下、結算）用到滿；平常的話要替自己和別人「等壹下全下」留壹句
 function hdRoomFor(t, s, big) {
@@ -54,7 +74,8 @@ function hdRoomFor(t, s, big) {
 function hdTry(t, ctx, s, kind, pct, o = {}) {
   const tag = s.uid + "|" + kind;
   if (!hdRoomFor(t, s, o.big) || hdDice(t, ctx, tag) * 100 >= pct) return false;
-  return hdPut(t, ctx, s, o.pool || hdPool(hdWho(ctx, s.npc.id), kind), tag, o);
+  const n = hdWho(ctx, s.npc.id);
+  return hdPut(t, ctx, s, o.pool || hdPool(n, kind), tag, o.pool ? o : Object.assign({ spare: hdSpare(n, kind) }, o));
 }
 // 全桌只有壹個人說：先擲要不要，再挑是誰
 function hdOne(t, ctx, list, kind, pct, o = {}) {
@@ -75,7 +96,7 @@ function hdAbout(t, ctx, s, when, pct, o = {}) {
 // ---------- holdem.js 在這些時候叫 ----------
 // 壹手開始：句數重算，兩手中間的閒聊
 export function hdSayStart(t, ctx) {
-  t.said = 0; t.acts = 0; hdNpcs(t).forEach(s => { s.npc.said = 0; });
+  t.said = 0; t.replied = 0; t.acts = 0; hdNpcs(t).forEach(s => { s.npc.said = 0; });
   hdOne(t, ctx, hdNpcs(t), "idle", hdS().p.idle);
 }
 // 有人坐下（館友或別的旅客）：桌上壹位旅客打招呼
@@ -84,16 +105,26 @@ export function hdSaySit(t, ctx, uid) { hdOne(t, ctx, hdNpcs(t).filter(s => s.ui
 export function hdSayAct(t, ctx, s, a, next) {
   const P = hdS().p, kind = a === "check" ? "call" : a;
   t.acts = (t.acts | 0) + 1; // 第幾個動作：話照這個排時間；重複送的動作也靠它擋（holdem.js 的 hdAt），每個動作都要加
+  if (s.npc && hdQuirk(t, ctx, s, a)) return;
   if (s.npc) hdTry(t, ctx, s, kind, P[a], { big: kind === "allin" });
   if (a !== "check" && hdAbout(t, ctx, s, kind, P.about)) return; // 過牌不算做了什麼
   if (kind === "allin") hdOne(t, ctx, hdNpcs(t).filter(x => x !== s && next.includes(x.uid)), "react", P.react);
+}
+// 個性使出來的那壹下（決定 0259，旅客檔 casino.quirk）：賭氣、縮回去（holdem.js 記在 s.npc.quirk）、河牌跟注（river）。只看他做了什麼，不看牌
+function hdQuirk(t, ctx, s, a) {
+  const why = s.npc.quirk || (a === "call" && t.board.length === 5 ? "river" : "");
+  s.npc.quirk = "";
+  if (!why) return false;
+  const n = hdWho(ctx, s.npc.id), pool = hdStr(n && n.casino && n.casino.quirk && n.casino.quirk[why]);
+  return !!pool.length && hdTry(t, ctx, s, "quirk|" + why, hdS().p.quirk, { pool, big: why !== "river" });
 }
 // 翻出公共牌（三張、第四張、第五張）
 export function hdSayBoard(t, ctx) { hdOne(t, ctx, hdNpcs(t).filter(s => s.st === "in"), "board", hdS().p.board); }
 // 壹手結束。o：{ how "fold"｜"showdown", net { uid: 輸贏 }, names 攤牌的人的牌型, bb, bye: [打完要走的 uid] }。先說離座的，再贏的，再輸的（輸得多的先說、也比較常說；半路蓋牌的已經說過了，不再說輸），館友贏大的有人喝采
 export function hdSayEnd(t, ctx, o) {
-  const C = hdS(), list = hdNpcs(t), end = { end: true, big: true }, net = s => o.net[s.uid] || 0, bye = o.bye || [];
-  list.filter(s => bye.includes(s.uid)).forEach(s => hdSayLeave(t, ctx, s, true));
+  const C = hdS(), list = hdNpcs(t), bye = o.bye || [], end = { end: true, big: true, skip: bye }, net = s => o.net[s.uid] || 0;
+  list.filter(s => bye.includes(s.uid)).forEach(s => hdSayLeave(t, ctx, s, true, bye));
+  hdNotice(t, ctx, o, list.filter(s => !bye.includes(s.uid)), end); // 先說：句數滿了也輪得到
   const kind = o.how === "showdown" ? "show" : "steal";
   for (const s of list.filter(x => net(x) > 0)) {
     if (!bye.includes(s.uid)) hdTry(t, ctx, s, kind, C.p[kind], Object.assign({ hand: (o.names || {})[s.uid] }, end));
@@ -104,9 +135,17 @@ export function hdSayEnd(t, ctx, o) {
     if (!bye.includes(s.uid) && (o.names || {})[s.uid]) hdTry(t, ctx, s, "lose", pct, end);
     hdAbout(t, ctx, s, "lose", pct, end);
   }
-  const star = t.order.map(id => t.seats[id]).find(s => s && !s.npc && net(s) >= C.cheerBB * o.bb);
-  if (star) hdOne(t, ctx, list.filter(s => !bye.includes(s.uid) && net(s) <= 0), "cheer", C.p.cheer, end);
+}
+// 注意到你（決定 0255）：這張桌子連贏、連輸，或贏 cheerBB 個大盲以上，壹位旅客說壹句。半路蓋牌不算輸、不中斷。壹手只挑壹位館友
+function hdNotice(t, ctx, o, list, end) {
+  const C = hdS();
+  let said = false;
+  for (const s of t.order.map(id => t.seats[id])) {
+    if (!s || s.npc || !(s.uid in o.net)) continue;
+    const v = o.net[s.uid], kind = casStreak(s, v > 0 ? 1 : v < 0 && s.st !== "fold" ? -1 : 0, v >= C.cheerBB * o.bb);
+    if (kind && !said) said = hdOne(t, ctx, list, kind, 100, end);
+  }
 }
 // 坐下答應的那句、離座的招呼：壹定說，不算在句數裡
-export function hdSayLeave(t, ctx, s, end) { const own = npcCasOwnLine(ctx.house, ctx.day, hdWho(ctx, s.npc.id)); hdPut(t, ctx, s, own ? [own] : hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end }); }
+export function hdSayLeave(t, ctx, s, end, skip) { const own = npcCasOwnLine(ctx.house, ctx.day, hdWho(ctx, s.npc.id)); hdPut(t, ctx, s, own ? [own] : hdPool(hdWho(ctx, s.npc.id), "leave"), s.uid + "|leave", { free: true, end, skip }); }
 export function hdSayText(t, ctx, s, text) { if (text) hdPut(t, ctx, s, [text], s.uid + "|accept", { free: true }); }

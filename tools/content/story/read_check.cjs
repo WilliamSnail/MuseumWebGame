@@ -435,14 +435,32 @@ function scriptRecord(week, file, round, pairs) {
   return { errors: scriptReadErrors(s), apply: writeDraft(week, file, s) };
 }
 
-module.exports = { DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, DEPTH_FROM, DEPTH_Q, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, bookPacketText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
+// 出題本時先看別的檢查過了沒（12-25：第 3 輪都過了，才發現有一項別的檢查沒過，改字又要重讀一輪）。只留試讀以外的原因
+function otherFails(report) {
+  const at = report.indexOf("沒過的原因：");
+  if (at < 0) return [];
+  return report.slice(at).split("\n").slice(1).map(x => x.trim()).filter(x => x && !/^[✓✗]/.test(x) && !x.startsWith("禁書、看懂、劇本的試讀"));
+}
+function warnBeforeRead(key) {
+  const { week, day } = dayKey(key), G = loadGame(), date = dateOf(G.isoMonday, week, day);
+  const r = require("../../dev/child.cjs").spawnSync(process.execPath, [path.join(__dirname, "..", "day", "day_check.cjs"), "--strict", "--date", date], { cwd: ROOT, encoding: "utf8", timeout: 60000 });
+  if (r.error || r.status === null) return ["別的檢查跑不完，自己跑一次 npm run day:check -- --strict"];
+  const bad = otherFails(r.stdout || "");
+  return bad.length || r.status === 0 || /沒過的原因：/.test(r.stdout || "") ? bad : ["別的檢查跑到一半壞了，自己跑一次 npm run day:check -- --strict"];
+}
+
+module.exports = { otherFails, DAY_FLOOR_ROUND, DAY_FLOOR, DAY_FLOOR_SLACK, GAME_WORDS, gameWord, gameWordsAll, DAY_V2, DAY_READERS_V2, DAY_UNKNOWN_MAX, DAY_ODD_MAX, DAY_BRIEF, dayBriefText, dayReadersFor, selfcheckErrors, TEMPLATE_FROM, DEPTH_FROM, DEPTH_Q, aiShell, approve, FROM, READERS, SCRIPT_READERS, PLAIN_READER, PLAIN_FROM, readersFor, MIN_ROUNDS, DAY_READERS, DAY_FROM, PEPE_FROM, MYTHOS_NAMES, pepeErrors, pepeDays, READER_BRIEF, briefText, bookPacketText, dayRowsOf, dayHash, dayReadErrors, ACTIONS, newBooks, hashOf, scriptHash, scriptReadErrors, checkBooks, checkWeeks, checkScript, checkAll };
 if (require.main === module) {
   const argv = process.argv.slice(2), mode = argv[0];
   if (mode === "--packet") console.log("題本：" + packet(argv.slice(1)));
   else if (mode === "--script") { const r = scriptPacket(argv[1], argv[2]); r.out.forEach(f => console.log("題本：" + f)); r.problems.forEach(x => console.log("  ✗ " + x)); process.exit(r.problems.length ? 1 : 0); }
   else if (mode === "--script-record") { const r = scriptRecord(weekOf(argv[1]), argv[1], argv[2], argv.slice(3)); r.errors.forEach(x => console.log("  ✗ " + x)); console.log("寫回草稿；進帳本：npm run ledger -- apply " + r.apply); }
   else if (mode === "--approve") console.log("記好了：" + approve(argv[1], argv[2]));
-  else if (mode === "--day") dayPacket(argv[1]).forEach(f => console.log("題本：" + f));
+  else if (mode === "--day") {
+    dayPacket(argv[1]).forEach(f => console.log("題本：" + f));
+    const w = warnBeforeRead(argv[1]);
+    console.log(w.length ? `⚠ 先別派讀者：別的檢查還沒過，改了字又要重讀。改到過、再出一次題本：\n` + w.map(x => "  " + x).join("\n") : "✓ 別的檢查都過了，可以派讀者");
+  }
   else if (mode === "--day-record") { const r = dayRecord(argv[1], argv.slice(2)); console.log("記好了：" + argv[1] + (r.unknown.length || r.game.length ? `（不懂 ${r.unknown.length} 個：${r.unknown.join("、") || "無"}；遊戲本身的字不算：${r.game.join("、") || "無"}）` : "")); }
   else if (mode === "--record") { record(argv[1], argv[2], argv.slice(3)); console.log("記好了：" + argv[1]); }
   else { const e = checkAll(); e.forEach(x => console.log("  ✗ " + x)); console.log(e.length ? `禁書和看懂：${e.length} 項沒過` : "禁書和看懂：都過了"); process.exit(e.length ? 1 : 0); }

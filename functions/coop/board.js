@@ -22,7 +22,7 @@ import { NUM, SKILLS } from "../shared/core/config.js";
 import { skillOf } from "../shared/core/legacy.js";
 import { ensureDay, fromKey, hashStr, pepeNameClean, taipeiDay } from "../shared/core/logic.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
-import { npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
+import { npcCoopGifted, npcCoopHold, npcCoopInfo, npcCoopLine } from "../shared/npc/coop.js";
 import { canStartParty, fixParty, newParty, partyBack, partyBag, partyMembers, partyPlace, pruneProblem } from "../shared/social/party.js";
 import { nwSan } from "../shared/world/base.js";
 import { coopNpcEnd } from "./npc.js";
@@ -93,7 +93,7 @@ async function holdNpcs(me, pid, ids, today, t) {
     return ids.map(nid => {
       const n = NPC_LIST.find(x => x && x.id === nid); if (!n) throw bad("有位旅客找不到了");
       const info = npcCoopInfo(n), san = nwSan(house, nid), key = coopNpcKey(nid);
-      return { npc: nid, name: info.name, role: info.role, san, skills: skillsOf(coopNpcP(info, 1, san, today, [])), crew: [crewUnit({ key, pick: fromKey(key) })], lines: Object.fromEntries(["enter", "win", "lose", "scared", "leave", "rest"].map(k => [k, npcCoopLine(n, k, `${pid}|${t}|${nid}|${k}`)])) };
+      return { npc: nid, name: info.name, role: info.role, san, skills: skillsOf(coopNpcP(info, 1, san, today, [])), crew: [crewUnit({ key, pick: fromKey(key) })], lines: Object.fromEntries(["enter", "win", "lose", "scared", "leave", "rest"].concat(npcCoopGifted(house, today, nid) ? ["thanks"] : []).map(k => [k, npcCoopLine(n, k, `${pid}|${t}|${nid}|${k}`)])) };
     });
   });
 }
@@ -126,6 +126,6 @@ export const boardStep = onCall(async req => {
   if (act === "start") return start(me, pid);
   if (act === "again") { await pruneGone(me, pid); await changeParty(pid, p => (p.kind === "board" ? partyBack(p, me.uid) : { ok: false, reason: "這不是地下的隊伍" })); await dropRun(pid); return { ok: true }; }
   if (act === "tick") return step(pid, me.uid, act, { off: await offOf(pid, me.uid) });
-  if (["act", "end", "undo", "say"].includes(act)) return step(pid, me.uid, act, data);
+  if (["act", "end", "undo", "say", "chat"].includes(act)) return step(pid, me.uid, act, data);
   throw new HttpsError("invalid-argument", "不認得的動作");
 });

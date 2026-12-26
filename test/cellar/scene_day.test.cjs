@@ -24,6 +24,11 @@ T("跨過早上五點（12-25）：照出發那天找，昨天的每日場景、
     for (const sc of X.scenes) { const mine = J(G.scFind(X, sc.id)); delete mine.local; delete mine.day; assert.deepStrictEqual(mine, J(G.scTogether(sc.id, Object.assign({ bases, more }, o))), d + " " + sc.id); } if (d < mon) gone = Object.values(X.bases).filter(sc => !G.scFind(A, sc.id)).length; }
   assert.ok(gone > 0, "星期壹換了常設場景：照今天找，上禮拜的找不到"); assert.strictEqual(G.scFind(A, "沒有這場"), null);
 });
+T("當天的劇情場景也有一個寶箱（決定 0253）：好的機率比常設的低；寫 chest: false 的、機關房不放", G => {
+  const base = J(G.SCENE_FLOORS[1]); base.put = base.put.filter(p => p.id !== "chest"); const has = sc => (G.scDayChest(sc, "2026-11-17").put || []).filter(p => p.id === "chest");
+  assert.strictEqual(has(base).length, 1); assert.strictEqual(has(base)[0].story, true); assert.strictEqual(has(Object.assign({}, base, { chest: false })).length, 0); const m = Object.values(G.SCENE_POOL).concat(Object.values(G.SCENE_FLOORS)).find(x => G.scBase(x).machine); assert.strictEqual(G.scDayChest(m, "2026-11-17"), m);
+  const n = [0, 0]; for (let i = 0; i < 2000; i++) { n[0] += G.chestOf(i).chest === "good"; n[1] += G.chestOf(i, G.NUM.cellarMap.dayChestOdds).chest === "good"; } assert.ok(Math.abs(n[1] / 2000 - G.NUM.cellarMap.dayChestOdds[0]) < 0.04 && n[1] < n[0]);
+});
 T("每層壹場示範：格式過、在對的層、名字不重複、三種過法", G => { const l = Object.entries(G.SCENE_FLOORS); assert.strictEqual(l.length, 5); assert.strictEqual(new Set(l.map(([, x]) => x.id)).size, 5); for (const [n, x] of l) { assert.deepStrictEqual(J(G.scCheck(x)), [], x.id); assert.strictEqual(x.floor, +n); assert.deepStrictEqual(J(x.ways.map(w => w.kind)), ["push", "find", "talk"]); } });
 T("每週輪流：輪到哪張底圖就開寫在那張上的場景；沒有人寫就用原來的；劇本指定的主場優先；壹張好幾場照週數輪", G => {
   const F = G.SCENE_FLOORS, mk = (id, base) => Object.assign(J(F[1]), { id, base }), pool = { a: mk("a", "b1-aisle"), b: mk("b", "b1-pipes"), c: mk("c", "b1-pipes") }, at = (m, w, p) => G.scBases(m, w, p || pool, F), mondays = ["2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"];
@@ -87,7 +92,7 @@ async function realDays() {
   for (const w of fs.readdirSync(weeks).filter(n => /^\d{4}-W\d{2}$/.test(n))) for (const f of fs.readdirSync(path.join(weeks, w)).filter(n => /^(week|d[1-7])\.json$/.test(n))) { const j = files[`${w}/${f}`] = JSON.parse(fs.readFileSync(path.join(weeks, w, f), "utf8")); if (j.cellarScene) dates.push(j.date); }
   const lib = G.storyLibrary(files); assert.ok(dates.length, "內容裡至少有壹天有每日場景，不然這條什麼都沒測到");
   for (const d of dates) {
-    const web = J(G.todayOf(G.storyWeek(lib, d, P)).cellarScene), got = sceneOf(web.id, d); assert.ok(got, `${d}：伺服器不認得網頁的編號 ${web.id}`); delete web.local; delete web.day; assert.deepStrictEqual(J(got), web, d + "：兩邊的場景要壹模壹樣"); assert.strictEqual(sceneOf(web.id, G.addDays(d, 1)), null, d + "：隔天就開不了");
+    const web = J(G.scOfDay(G.storyWeek(lib, d, P), d).day), got = sceneOf(web.id, d); assert.ok(got, `${d}：伺服器不認得網頁的編號 ${web.id}`); delete web.local; delete web.day; assert.deepStrictEqual(J(got), web, d + "：兩邊的場景要壹模壹樣"); assert.strictEqual(sceneOf(web.id, G.addDays(d, 1)), null, d + "：隔天就開不了");
   }
 }
 realDays().then(() => { pass++; }, e => { fail++; console.log("FAIL 真的每日場景，伺服器都認得", "\n   ", e.stack.split("\n").slice(0, 3).join("\n    ")); }).then(() => { console.log(`地下跟著劇情：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); });

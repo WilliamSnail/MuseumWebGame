@@ -14,6 +14,7 @@ import { CAS_ADVISOR } from "../../../shared/bank/advisor.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { freeSlots, visitorName, workCandidates, workingVisitor } from "../../../shared/social/visitors.js";
 import { NET } from "../core/net_firebase.js";
+import { SAVE_LATE, needSaved } from "../core/save_wait.js";
 import { ADDONS, SAVE, miniLayer, persist, rerender } from "../core/ui_core.js"; import { UI, btn, h, note, snd } from "../core/ui_dom.js";
 import { reloadSave, refreshLogin } from "../panels/ui_login.js";
 import { addVisitorFlow } from "./ui_rooms_main.js";
@@ -45,7 +46,7 @@ export async function workPeek(r) {
   if ((r.work && r.work.done) || (!r.work && workingVisitor(P0))) {
     busy = true;
     try {
-      await NET.flush().catch(() => {});
+      await needSaved(NET);
       const x = await call("workEnd");
       if (x.ok) { UI.work = null; await afterSave(x); if (x.back && x.lines) { note(x.lines[0], "good"); snd("coin"); } }
     } catch (e) { /* 下次再試 */ }
@@ -93,7 +94,7 @@ async function send(vid) {
   if (busy) return;
   busy = true;
   try {
-    await NET.flush().catch(() => {});
+    await needSaved(NET);
     let r = await call("workStart", { vid });
     if (!r.ok && r.needNew) {
       // 現在這位是唯壹能上場的：先請壹位新的進來（取名字、擲心情、選職業），再送他下去
@@ -103,7 +104,7 @@ async function send(vid) {
       if (layer) { layer.close(); layer = null; }
       await addVisitorFlow(open[0]);
       persist();
-      await NET.flush().catch(() => {});
+      if (!(await NET.saved())) { note(SAVE_LATE, "bad"); busy = false; workCheck(true); return; } // 視窗已經關了：再跳出來讓他按
       if (C().vid === vid) { busy = false; workCheck(true); return; } // 取名字按了「算了」：還是同壹位，視窗再跳出來
       r = await call("workStart", { vid });
     }
@@ -127,7 +128,7 @@ export function workCheerLayer() {
     if (busy) return;
     busy = true;
     try {
-      await NET.flush().catch(() => {});
+      await needSaved(NET);
       const r = await call("workCheer", { n });
       if (!r.ok) { note(r.reason || "沒辦法", "bad"); snd("error"); }
       else { UI.work = r.wallet ? r.wallet.work : UI.work; m.close(); await afterSave(r); note(r.lines[0], "good"); snd("coin"); }

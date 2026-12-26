@@ -14,6 +14,7 @@ import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { UI, btn, every, h } from "../core/ui_dom.js";
 import { crowdMoodLine, npcSanBadge } from "../core/ui_stat.js";
+import { npcBust } from "../panels/npc_bust.js";
 import { npcName } from "../panels/ui_npc_card.js";
 
 const REFRESH_MS = 90000; // 1～2 分鐘壹次（伺服器的建議）；回到畫面時 readCasino 本來就會叫
@@ -25,10 +26,11 @@ const agoText = at => {
   return `${Math.floor(s / 86400)} 天前`;
 };
 const starText = n => { const k = Math.max(0, Math.min(5, Math.round(Number(n) || 0))); return "★".repeat(k) + "☆".repeat(5 - k); };
-const reviewItem = r => h("li", { class: "hn-rv" },
-  h("span", { class: "hn-st", role: "img", "aria-label": `${Math.round(Number(r.stars) || 0)} 顆星` }, starText(r.stars)),
+// 壹則留言：頭像佔左邊兩排，右邊上面是話、下面是星星和名字（窄的地方名字整段換到下壹行）。badge：要不要放他的理智小牌（留言簿是以前的事，不放）
+const reviewItem = (r, badge = true) => h("li", { class: "hn-rv" }, npcBust(r.npc, r.who, "npc-face"),
   h("span", { class: "hn-tx" }, String(r.text || "")),
-  h("small", { class: "hn-by" }, r.npc ? npcName(r.npc, String(r.who || "旅客")) : String(r.who || "旅客"), `・${agoText(r.at)}`, npcSanBadge(r.npc, { calm: true, num: false })));
+  h("div", { class: "hn-meta" }, h("span", { class: "hn-st", role: "img", "aria-label": `${Math.round(Number(r.stars) || 0)} 顆星` }, starText(r.stars)),
+  h("small", { class: "hn-by" }, r.npc ? npcName(r.npc, String(r.who || "旅客")) : String(r.who || "旅客"), h("span", { class: "hn-ago" }, `・${agoText(r.at)}`), badge ? npcSanBadge(r.npc, { calm: true, num: false }) : null)));
 
 // 開發的時候沒登入：用示範資料把畫面畫出來（玩家看不到）
 const fake = () => import.meta.env.DEV && !NET.me;
@@ -37,7 +39,7 @@ const FAKE_POLICY = { name: "兩岸服務業、貨品貿易協定", effect: "門
 const policyData = () => (UI.policy !== undefined ? UI.policy : fake() ? FAKE_POLICY : null);
 // 「2026-11-15」→「11/15」
 const mdText = d => { const m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(d || "")); return m ? `${+m[2]}/${+m[3]}` : ""; };
-const FAKE_RV = () => [{ who: "夜班的畫商", text: "牆上的畫掛得很正，燈也剛好。下次想看看更暗的那一幅。", stars: 4, at: Date.now() - 3 * 60000, day: 1 }, { who: "戴帽子的旅客", text: "走進來就安靜了。", stars: 5, at: Date.now() - 41 * 60000, day: 1 }, { who: "撐傘的人", text: "有點冷。", stars: 2, at: Date.now() - 3 * 3600000, day: 1 }];
+const FAKE_RV = () => [{ npc: "c-nightmarket", who: "夜市的阿姨", text: "牆上的畫掛得很正，燈也剛好。下次想看看更暗的那一幅。", stars: 4, at: Date.now() - 3 * 60000, day: 1 }, { npc: "c-tourist", who: "迷路的觀光客", text: "走進來就安靜了。", stars: 5, at: Date.now() - 41 * 60000, day: 1 }, { npc: "c-umbrella", who: "賣傘的老闆", text: "有點冷。", stars: 2, at: Date.now() - 3 * 3600000, day: 1 }];
 if (import.meta.env.DEV && UI.npcSan === undefined) UI.npcSan = { "fake-a": [34, "uneasy"], "fake-b": [58, "tired"] };
 if (import.meta.env.DEV && UI.crowdMood === undefined) UI.crowdMood = [72, "warm"];
 const nowData = () => (UI.hallNow !== undefined ? UI.hallNow : fake() ? FAKE_NOW : null);
@@ -107,7 +109,7 @@ export function openAll() {
     c.crowd.groups.length ? h("p", { class: "hn-names" }, h("b", null, "散客："), crowdSummary(c.crowd.groups).join("、")) : null,
     c.mates.length ? h("p", { class: "hn-names" }, h("b", null, "館友："), c.mates.map(x => x.nick).join("、")) : null,
     inviteBtn(c, () => m.close()),
-    list.length ? h("ul", { class: "hn-list" }, list.map(reviewItem)) : h("p", { class: "hn-empty" }, "還沒有評價。旅客走進展廳的時候，會留一句話。"),
+    list.length ? h("ul", { class: "hn-list" }, list.map(x => reviewItem(x))) : h("p", { class: "hn-empty" }, "還沒有評價。旅客走進展廳的時候，會留壹句話。"),
     h("div", { class: "hn-acts" }, btn("知道了", () => m.close(), "primary")));
   closeOnOutside(m);
 }
@@ -152,7 +154,7 @@ export function hallNowBox(mode) {
       c.casino.length ? h("p", { class: "hn-names hn-casino" }, h("b", null, "在賭場："), c.casino.slice(0, 3).join("、"), c.casino.length > 3 ? `…等 ${c.casino.length} 位` : "") : null,
       inviteBtn(c),
       lobby ? null : h("div", { class: "hn-h hn-h2" }, "最近的評價"),
-      list.length ? h("ul", { class: "hn-list" }, list.map(reviewItem)) : h("p", { class: "hn-empty" }, all ? "還沒有評價。" : "還沒有讀到。"),
+      list.length ? h("ul", { class: "hn-list" }, list.map(x => reviewItem(x))) : h("p", { class: "hn-empty" }, all ? "還沒有評價。" : "還沒有讀到。"),
       pol ? h("p", { class: "hn-policy", title: `${pol.name}：${pol.effect}` }, h("b", null, "本日政策"), ` ${pol.effect}${mdText(pol.until) ? `・到 ${mdText(pol.until)}` : ""}・${pol.name}`) : null,
       lobby ? null : more);
   };
@@ -171,7 +173,7 @@ NET.on && NET.on("roster", () => { if (ADDONS.hallNowDraw) ADDONS.hallNowDraw();
 // 按日期前後翻（prevDay／nextDay）、可以只看一位旅客；沒登入的開發環境用示範資料
 async function loadReviews(gb) {
   if (fake()) {
-    const all = FAKE_RV().map(x => Object.assign({ day: "2026-11-14", npc: x.who }, x)).filter(x => !gb.who || x.who === ((NPC_ROSTER.find(n => n.id === gb.who) || {}).name || gb.who));
+    const all = FAKE_RV().map(x => Object.assign({ day: "2026-11-14" }, x)).filter(x => !gb.who || x.who === ((NPC_ROSTER.find(n => n.id === gb.who) || {}).name || gb.who));
     return { ok: true, day: all.length ? "2026-11-14" : null, items: all, total: all.length, prevDay: null, nextDay: null };
   }
   const q = { act: "reviews", limit: 50 };
@@ -214,11 +216,8 @@ function guestbook() {
         h("div", { class: "hn-gb-head" }, h("b", null, "旅客留言簿"), h("small", null, d ? `${d.day || ""}　共 ${Number(d.total) || items.length} 則` : "")),
         gb.busy && !d ? h("p", { class: "hn-empty" }, "翻留言簿中……")
           : gb.failed ? h("p", { class: "hn-empty" }, "現在讀不到留言簿，晚點再來。")
-          : items.length ? h("ul", { class: "hn-list hn-gb-list" }, items.map(x => h("li", { class: "hn-rv" },
-            h("span", { class: "hn-st", role: "img", "aria-label": `${Math.round(Number(x.stars) || 0)} 顆星` }, starText(x.stars)),
-            h("span", { class: "hn-tx" }, String(x.text || "")),
-            h("small", { class: "hn-by" }, x.npc ? npcName(x.npc, String(x.who || "旅客")) : String(x.who || "旅客"), `・${agoText(x.at)}`))))
-          : h("p", { class: "hn-empty" }, "還沒有旅客留言。旅客走進展廳的時候，會留一句話。")));
+          : items.length ? h("ul", { class: "hn-list hn-gb-list" }, items.map(x => reviewItem(x, false)))
+          : h("p", { class: "hn-empty" }, "還沒有旅客留言。旅客走進展廳的時候，會留壹句話。")));
   };
   ADDONS.hallNowDraw = () => { if (root.isConnected && !gb.data) fetchIt(); };
   draw();

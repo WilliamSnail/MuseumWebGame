@@ -3,7 +3,7 @@
 //  舊的外匯單（w.lev.pos 裡 mk "fx"，壹筆壹筆各算）照舊走 fx_trade.js 到結束；帶單、跟單的小錢包也還是照舊（只用籌碼）。
 import { NUM } from "../core/config.js";
 import { casFill, casNum } from "../casino/core.js";
-import { FX_IDS, FX_PAIRS, fxOpenDay, fxPair, fxPrevClose, fxStaleLong } from "./fx.js";
+import { FX_IDS, FX_PAIRS, fxOpenDay, fxPair, fxPrevClose, fxStaleLong, fxStaleText } from "./fx.js";
 import { fxqDayOk, fxqLegs, fxqOpenAdd } from "./fx_queue.js";
 import { casLevFix, casLevGapWhy, casLevLevel, casLevMaxLev } from "./lev.js";
 import { casFxaBlocked, fxaCap } from "./fxa.js";
@@ -33,7 +33,7 @@ function fmCheck(w, house, A, day) {
   if (!FX_IDS.includes(A.id) || (A.side !== "long" && A.side !== "short")) return { why: T.bad };
   const nw = fxmNow(house, day, A.id);
   if (!fxqDayOk(day) || !nw.open) return { why: T.halt };
-  if (nw.stale) return { why: T.stale };
+  if (nw.stale) return { why: fxStaleText(day, T.stale, "下單") };
   const lev = Math.floor(+A.lev), max = casLevMaxLev("fx", casLevLevel(w));
   if (!(lev >= 1) || lev > max) return { why: casFill(T.levBad, { max }) };
   if (A.hold && casLevGapWhy(w)) return { why: casLevGapWhy(w) };
@@ -42,7 +42,7 @@ function fmCheck(w, house, A, day) {
   const m = fxmN(A.margin);
   if (m < C.minMargin) return { why: casFill(T.minMargin, { n: casNum(C.minMargin) }) };
   const F = casFxmFix(w), st = fmState(F, house), need = m + Math.ceil(m * lev * (+(C.spread || {})[A.id] || 0) / 100);
-  if (st.r.stale && (st.r.stale.USD || st.r.stale.JPY || st.r.stale.EUR) && (F.bal.USD > 0 || F.bal.JPY > 0 || F.bal.EUR > 0)) return { why: T.stale };
+  if (st.r.stale && (st.r.stale.USD || st.r.stale.JPY || st.r.stale.EUR) && (F.bal.USD > 0 || F.bal.JPY > 0 || F.bal.EUR > 0)) return { why: fxStaleText(day, T.stale) };
   if (st.free < need) return { why: casFill(T.poor, { free: casNum(Math.max(0, st.free)), need: casNum(need) }) };
   const S = casLevFix(w, day), limit = Math.floor(C.posLimit * (100 + NUM.casino.stockLev.stepPct * casLevLevel(w)) / 100), used = st.im + S.pos.filter(p => p.mk === "fx").reduce((a, p) => a + p.margin, 0);
   if (used + m > limit) return { why: casFill(T.posLimit, { limit: casNum(limit), used: casNum(used) }) };
@@ -70,7 +70,7 @@ export function casFxmXfer(w, house, args, day, t) {
     return { ok: true, lines: [casFill(T.xferIn, { cur: name, n: fmt(n) })] };
   }
   const st = fmState(F, house), have = Math.max(0, F.bal[cur] - fxmReserved(F)[cur]), unit = cur === "TWD" ? 1 : (st.r[cur] || 0) * fxmHc() / fxmScale(cur);
-  if (cur !== "TWD" && (!(unit > 0) || st.r.stale[cur])) return { ok: false, reason: T.stale };
+  if (cur !== "TWD" && (!(unit > 0) || st.r.stale[cur])) return { ok: false, reason: fxStaleText(day, T.stale) };
   const byFree = unit > 0 ? Math.floor(Math.max(0, st.free) / unit + 1e-6) : 0, most = Math.min(have, byFree);
   n = A.amt === "max" ? most : cur === "TWD" ? Math.floor(fmNum(A.amt)) : fxaMinor(cur, fmNum(A.amt));
   if (!(n > 0)) return { ok: false, reason: A.amt === "max" && have > 0 ? casFill(T.xferFree, { n: casNum(Math.max(0, st.free)) }) : T.amtBad };
@@ -91,7 +91,7 @@ export function casFxmSwap(w, house, args, day, t) {
   if (from === to) return { ok: false, reason: T.swapSame };
   const legs = fxqLegs(from, to), Td = D && D.days && D.days[day];
   if (!fxqDayOk(day) || !fxOpenDay(day) || !Td) return { ok: false, reason: T.halt };
-  if (legs.some(id => !fxmSerOf(D, day, id) || !fxmSerOf(D, day, id).length || fxStaleLong(D, id))) return { ok: false, reason: T.stale };
+  if (legs.some(id => !fxmSerOf(D, day, id) || !fxmSerOf(D, day, id).length || fxStaleLong(D, id))) return { ok: false, reason: fxStaleText(day, T.stale, "換匯") };
   const have = Math.max(0, F.bal[from] - fxmReserved(F)[from]), r = fxmRates(house);
   let n = A.amt === "max" ? have : from === "TWD" ? Math.floor(fmNum(A.amt)) : fxaMinor(from, fmNum(A.amt));
   if (!(n > 0)) return { ok: false, reason: T.amtBad };

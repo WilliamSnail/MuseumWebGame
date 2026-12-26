@@ -152,7 +152,7 @@ export function persist() {
 // 馬上存，不等 saveSoon 的幾秒：抽到的東西（小優點、小缺點）不能因為馬上重新整理就重抽（決定 0028）
 export function persistNow() {
   persist();
-  if (UI.net && NET.flush) NET.flush().catch(() => {});
+  if (UI.net && NET.flush) NET.flush().catch(() => {}); // 存檔略過：只是送出去，沒有人在等
 }
 // 告訴伺服器「我在哪個房間」：房間代號照 server/protocol.md（小寫英文開頭，最多 32 字）
 export function netRoom(name) {

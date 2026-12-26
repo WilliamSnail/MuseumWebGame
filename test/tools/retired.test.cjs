@@ -18,4 +18,9 @@ T("文件裡的舊說法：照著做的文件擋；寫明不做、寫新決定�
   assert.strictEqual(n({ "docs/操作/a.md": "直拿和橫拿都要看" }), 1); assert.strictEqual(n({ "docs/操作/a.md": "手機橫拿不做了\n橫拿看決定 0218" }), 0); assert.strictEqual(n({ "docs/規劃/a.md": "橫拿", "docs/維護日誌/2026/a.md": "橫拿" }), 0);
   oldWords().forEach(x => { new RegExp(x.word); assert.ok(/^\d{4}$/.test(x.decision) && x.why, JSON.stringify(x)); });
 });
+T("改掉的旅客名字：內容和程式擋，歷史日誌、測試不擋（12-26）", () => {
+  const { checkNames } = require("../../tools/check/retired.cjs"), n = f => checkNames(f).length;
+  assert.strictEqual(n({ "content/npc/a.json": "\"傑哥\"", "shared/a.js": "// 阿傑" }), 2);
+  assert.strictEqual(n({ "content/npc/a.json": "黑傑克、杰哥", "docs/維護日誌/a.md": "傑哥", "test/a.cjs": "阿傑" }), 0);
+});
 console.log(`退役的程式：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

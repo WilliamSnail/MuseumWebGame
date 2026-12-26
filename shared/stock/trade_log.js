@@ -17,3 +17,15 @@ export function casTradeLog(w, rec) {
 export function casTradeMarkOrder(w) {
   if (w && Array.isArray(w.tl) && w.tl.length) w.tl[w.tl.length - 1].q = 1;
 }
+// 同一天、同一支、同方向的系統單併成一筆（股數相加、價取平均）：旅客和館友申購多的時候，經理人自己下的單才不會從「最近買賣」被洗掉
+export function casTradeMergeSys(L) {
+  const l = Array.isArray(L.tl) ? L.tl : [], x = l[l.length - 1];
+  if (!x || !x.by) return;
+  const i = l.findIndex(o => o !== x && o.by === x.by && o.d === x.d && o.id === x.id && o.a === x.a && o.m === x.m && o.c === x.c);
+  if (i < 0) return;
+  const o = l[i], n = (+o.n || 0) + (+x.n || 0);
+  if (n > 0) x.p = Math.round(((+o.p || 0) * (+o.n || 0) + (+x.p || 0) * (+x.n || 0)) / n * 1e4) / 1e4;
+  x.n = Math.round(n * 1e4) / 1e4;
+  for (const k of ["f", "x", "g"]) if (o[k] || x[k]) x[k] = (+o[k] || 0) + (+x[k] || 0);
+  l.splice(i, 1);
+}

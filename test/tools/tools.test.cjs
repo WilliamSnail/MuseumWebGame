@@ -53,6 +53,8 @@ T("ship：commit 和 PR 的署名", () => {
   const b = prBody("內容");
   assert.ok(b.trim().endsWith("https://claude.com/claude-code)"));
   assert.strictEqual(prBody(b).split("Generated with").length, 2, "不會多壹行");
+  assert.ok(!b.includes("🤖") && prBody("內容\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)") === b, "結尾不放機器人圖案，自己寫了也拿掉");
+  assert.ok(b.trim().endsWith(JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../../.claude/settings.json"), "utf8")).attribution.pr), "Claude Code 自己開 PR 的結尾要跟 ship 一樣");
 });
 T("merge：清單兩邊都留、其他只留內容；公告檔和不進 git 的總表可以自動處理；不認得的檔不自動解", () => {
   assert.strictEqual(keepBoth("<<<<<<< a\nA\n=======\nB\n>>>>>>> b\n"), "A\nB\n");
@@ -83,11 +85,11 @@ T("只改 functions/、tools/ 的 PR 也要日誌（12-24）", () => {
   for (const f of ["docs/現況.md", "content/weeks/a.json", "test/a.test.cjs"]) assert.ok(!isCodeChange(f), f);
 });
 T("doc：日誌的格式過得了 log_check 要的欄位；類型亂寫就停", () => {
-  const t = logText({ topic: "主題", type: "修正", scope: ["a.js"], said: ["原話"], related: [], pit: "docs/規則/踩過的坑.md「測試」" }, "2026-11-09 16:00:00", "2026.11.08-1");
+  const t = logText({ topic: "主題", type: "修正", test: "快檢查", scope: ["a.js"], said: ["原話"], related: [], pit: "docs/規則/踩過的坑.md「測試」" }, "2026-11-09 16:00:00", "2026.11.08-1");
   for (const k of ["日期: 2026-11-09 16:00:00", "作者: 翊文", "AI: ", "類型: 修正", "範圍: [a.js]", "PR: 無", "版本: 2026.11.08-1", "測試: ", "狀態: 待合併", "相關: []", "## 為什麼要改", "> 「原話」", "## 改了什麼", "## 怎麼確認的", "## 還沒做、要注意", "## 給下一個人"]) assert.ok(t.includes(k), k);
   assert.throws(() => logText({ topic: "x", type: "亂寫" }, "", ""), /類型/);
   assert.throws(() => logText({ type: "修正" }, "", ""), /topic/);
-  assert.ok(t.includes("- 坑寫在：docs/規則/踩過的坑.md「測試」")); assert.throws(() => logText({ topic: "x", type: "修正" }, "", ""), /要有 pit/, "修正沒寫坑記在哪就停"); // 12-23
+  assert.ok(t.includes("- 坑寫在：docs/規則/踩過的坑.md「測試」")); assert.throws(() => logText({ topic: "x", type: "修正", test: "快檢查" }, "", ""), /要有 pit/, "修正沒寫坑記在哪就停"); // 12-23
 });
 T("doc：決定的格式", () => {
   const t = decisionText({ title: "標題", said: ["原話"], body: "## 決定\n\n1. 這樣", outdated: [] }, "0045", "2026-11-09 16:00:00");

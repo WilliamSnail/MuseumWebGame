@@ -12,28 +12,29 @@
 //    兩支拉桿是連著的：拉哪壹支，兩支都會動。還可以再拉的，扳完自己彈回來。
 // ================================================================
 import { Vector3 } from "three";
+import { MACH_TIMES } from "../../../../shared/cellar/machine.js";
+import { makeDeckLook } from "./deck_look.js";
 import { makeBooks, makeCart, makeDeck, makeHang, makeLever, makeRail, makeShelf } from "./board_machine.js";
 import { freeAll } from "./gl_kit.js";
 import { fallRow, playCart, playDeck, playHang, playLever, playShelf } from "./machine_play.js";
 
-const TIMES = { hang: 1, deck: 2 }; // 拉桿總共拉得動幾次
 export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }) {
   const K = s.machine.kind, W = s.map[0].length, H = s.map.length, all = [], at = (x, y) => [x - (W - 1) / 2, y - (H - 1) / 2]; let busy = 0, books = [], laid = ""; // laid：現在地上的書是照哪個樣子鋪的；沒變就不重鋪
   const put = (g, x, y, h = 0) => { const [a, b] = at(x, y); g.position.set(a, h, b); view.world.add(g); all.push(g); return g; }, same = (a, b) => a[0] === b[0] && a[1] === b[1], kit = g => ({ st, view, g, snd });
   const poles = (s.machine.levers || []).map(p => ({ at: p, g: put(makeLever(), p[0], p[1], top(p[1])) })), levers = poles.map(({ g }) => playLever(kit(g))), mid = () => [s.machine.at[0] + 0.5, s.machine.at[1] + 0.5];
-  const hang = K === "hang" ? playHang(kit(put(makeHang(), ...mid()))) : null, deck = K === "deck" ? playDeck(kit(put(makeDeck(), ...mid()))) : null;
+  const hang = K === "hang" ? playHang(kit(put(makeHang(), ...mid()))) : null, deck = K === "deck" ? playDeck(kit(put(makeDeck(), ...mid()))) : null; let ghost = null; // 轉之前的預告：淡淡演壹次（第壹次要看才做）
   const shelves = K === "shelf" ? s.machine.at.map(([x, y], i) => playShelf(kit(put(makeShelf(5 + i * 3), x, y)))) : [], carts = K === "cart" ? s.machine.at.map(([x, y]) => { const g = put(makeCart(), x, y); return { g, ...playCart(kit(g)) }; }) : [];
   // 掛畫間的後牆有壹段矮欄杆：在後面那支拉桿那壹邊，左右對調也跟著。貼著牆壓扁，那幾格走得進去；放進 tall，轉地圖的時候跟著牆壹起變矮
   if (hang) { const g = makeRail(1.5), [lx] = s.machine.levers.slice().sort((a, b) => a[1] - b[1])[0], c = (W - 1) / 2; g.scale.z = 0.26 / 0.84; const [x, z] = at(c + Math.sign(lx - c) * 1.3, 0); g.position.set(x, 0, z - 0.5 + 0.26 / 5); (view.tall || view.world).add(g); all.push(g); }
   // 吊著的框擋到誰：把框的四個角、每壹隻的身體都投到畫面上比。地圖轉過去也對
-  const box = [-1, 1].flatMap(x => [-1, 1].map(z => new Vector3(x * 0.96, 1.5, z * 0.96)));
-  function peek() { if (!hang || !view.at || s.machine.down || !s.units) return; const g = all[levers.length], c = box.map(v => view.at(0, 0, 0, g.localToWorld(v.clone()))), in1 = (v, i) => v > Math.min(...c.map(q => q[i])) - 6 && v < Math.max(...c.map(q => q[i])) + 6; hang.thin(s.units.some(u => !u.gone && [0.15, 0.55, 0.9].some(h => { const p = view.at(u.x, u.y, h); return in1(p[0], 0) && in1(p[1], 1); }))); }
+  const box = [-1, 1].flatMap(x => [-1, 1].map(z => new Vector3(x * 0.96, 0, z * 0.96)));
+  function peek() { if (!hang || !view.at || s.machine.down || !s.units) return; const g = all[levers.length], c = box.map(v => view.at(0, 0, 0, g.localToWorld(v.clone().setY(g.userData.m.high + 0.08)))), in1 = (v, i) => v > Math.min(...c.map(q => q[i])) - 6 && v < Math.max(...c.map(q => q[i])) + 6; hang.thin(s.units.some(u => !u.gone && [0.15, 0.55, 0.9].some(h => { const p = view.at(u.x, u.y, h); return in1(p[0], 0) && in1(p[1], 1); }))); }
   // 書架擋到誰：站在它後面（畫面上比較遠）、身體落在它的框裡。站在正後面的，手機上只剩壹個頭（延伸劇情世界 12-25）
   const body = [-1, 1].flatMap(x => [0.05, 1.2].flatMap(h => [-1, 1].map(z => new Vector3(x * 0.46, h, z * 0.3))));
   function peer() { if (!shelves.length || !view.at || !s.units) return; const us = s.units.filter(u => !u.gone).map(u => ({ y: view.at(u.x, u.y, 0)[1], p: [0.15, 0.45].map(h => view.at(u.x, u.y, h)) })); shelves.forEach((o, i) => { const g = all[i], c = body.map(v => view.at(0, 0, 0, g.localToWorld(v.clone()))), xs = c.map(q => q[0]), ys = c.map(q => q[1]), [x, y] = s.machine.at[i], foot = view.at(x, y, 0)[1]; o.thin(us.some(u => u.y < foot - 4 && u.p.some(p => p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys)))); }); }
   let beat = 0; const look = () => { if (!(beat++ % 12)) { peek(); peer(); } }; if (hang || shelves.length) view.alive.add(look);
   let near = false, open = false, see = false; const paint = () => hang && hang.warn(see || s.machine.armed ? "red" : near ? "gold" : open ? "dim" : "");
-  const spent = m => (m.used || 0) >= (TIMES[K] || 1);
+  const spent = m => (m.used || 0) >= (MACH_TIMES[K] || 1);
   // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪
   const spill = f => f.cells.slice(1).map(([x, y]) => { const b = put(makeBooks(x * 7 + y), x, y); books.push(b); return b; });
   // 轉台會把提燈換格。沒演就跳到最新的時候（斷線回來），燈和它的光照 s.lamps 重擺
@@ -55,9 +56,9 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   }
   sync(s);
   return {
-    sync, get levers() { return shelves.length ? s.machine.at.map((p, i) => ({ at: p, g: all[i] })).filter((p, i) => !s.machine.fell[i]) : poles; }, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
+    sync, look(L) { if (!deck) return; if (!L) return ghost && ghost.hide(); (ghost = ghost || makeDeckLook({ st, view })).show({ at: s.machine.at, hit: L.hit, moves: L.moves.map(m => ({ id: m.id, from: m.from, to: m.to, side: (s.units.find(u => u.id === m.id) || {}).side })).filter(m => m.side) }); }, get levers() { return carts.length ? carts.map((c, i) => ({ at: s.machine.now[i], g: c.g })) : shelves.length ? s.machine.at.map((p, i) => ({ at: p, g: all[i] })).filter((p, i) => !s.machine.fell[i]) : poles; }, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
     // next：演完以後的樣子（轉台要知道這是第幾次）
     play(e, next) { if (next) s = next; busy++; let hit; const land = new Promise(r => { hit = r; }), end = act(e, hit).then(() => { busy--; hit(); }, x => { busy--; hit(); throw x; }); return { hit: land, end }; },
-    free() { view.alive.delete(look); [hang, ...carts].forEach(p => p && p.free()); all.forEach(freeAll); all.length = books.length = 0; },
+    free() { if (ghost) ghost.free(); view.alive.delete(look); [hang, ...carts].forEach(p => p && p.free()); all.forEach(freeAll); all.length = books.length = 0; },
   };
 }

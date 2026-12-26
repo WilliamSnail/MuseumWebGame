@@ -43,7 +43,7 @@ async function loadVisit(f, params) {
   st.loading = true;
   st.err = null;
   try {
-    await NET.flush().catch(() => {}); // 跟館友學可能改到我的存檔：先把我的送上去
+    if (!(await NET.saved())) throw new Error("剛剛玩的還沒存好，等壹下再試。"); // 跟館友學可能改到我的存檔：先把我的送上去
     const r = await NET.call("visitHall", { owner: f.id });
     st.data = r;
     if (r.rev) await reloadSave(r.rev);

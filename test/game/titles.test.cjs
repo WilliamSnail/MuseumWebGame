@@ -173,12 +173,17 @@ T("規則：titles 只有館友讀得到、誰都不能從瀏覽器寫", G => {
   assert.strictEqual(t["$uid"]["$other"][".validate"], false, "不接受多的欄位");
   assert.ok(/length <= 12/.test(t["$uid"][".validate"]) && /length <= 40/.test(t["$uid"][".validate"]), "字數有上限");
 });
+T("規則：佩佩賽跑那兩份只有伺服器寫得動；公開的館友讀得到，自己的只有本人讀得到", G => {
+  assert.strictEqual(rules.raceView.now[".write"], false); assert.strictEqual(rules.raceView.u.$uid[".write"], false);
+  assert.strictEqual(rules.raceView.now[".read"], "auth != null && root.child('members').child(auth.uid).exists()");
+  assert.strictEqual(rules.raceView.u.$uid[".read"], "auth != null && auth.uid === $uid");
+});
 T("規則：status 沒有開 title 欄位（在線狀態還是只能寫原本那幾個）", G => {
   assert.deepStrictEqual(Object.keys(rules.status["$uid"]).filter(k => !k.startsWith(".")).sort(), ["$other", "at", "nick", "room", "state"]);
   assert.strictEqual(rules.status["$uid"]["$other"][".validate"], false);
 });
 T("規則：其他地方沒被放寬（頂層的鍵、根目錄還是不能讀寫、members 還是讀不到）", G => {
-  assert.deepStrictEqual(Object.keys(rules).sort(), [".read", ".write", "auctionLive", "boardRun", "casinoChat", "casinoLive", "casinoView", "coopReports", "coopTalkLog", "holdemView", "inbox", "invites", "lostFound", "members", "partyOf", "parties", "status", "titles", "traces", "workers"].sort());
+  assert.deepStrictEqual(Object.keys(rules).sort(), [".read", ".write", "auctionLive", "boardRun", "casinoChat", "casinoLive", "casinoView", "coopReports", "coopTalkLog", "holdemTables", "holdemView", "inbox", "invites", "lostFound", "members", "partyOf", "parties", "raceView", "status", "titles", "traces", "workers"].sort());
   assert.strictEqual(rules.lostFound[".write"], false, "招領單只有伺服器寫得動（ui_lost.js、functions/social/lostfound.js）");
   const run = rules.boardRun; assert.deepStrictEqual(Object.keys(run), ["$pid"]); assert.strictEqual(run.$pid[".write"], false, "新的地下走到壹半的那場只有伺服器寫得動（functions/coop/board.js）"); assert.strictEqual(run.$pid[".read"], "auth != null && root.child('parties').child($pid).child('members').child(auth.uid).exists()", "只有同壹隊的人讀得到");
   assert.strictEqual(rules[".read"], false);

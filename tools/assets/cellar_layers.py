@@ -124,11 +124,9 @@ def b4():
     for y in range(0, 512, 128): a[y:y + 8] *= .3; a[y + 8:y + 14] *= 1.3; a[y + 116:y + 128] *= .6
     a[300:] *= [.62, .72, .72]; a[290:300] *= .5; a[:14] *= 1.35; im = I(a); d = ImageDraw.Draw(im); [d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=(40, 32, 26)) for x in (50, 462) for y in (66, 194, 322, 450)]; save(wobble(im, 3, 30, 6).resize((256, 256), L), "layer-4-side")
 
-# ---------- 白布（B2 躲進去的格子）：上面一塊、前面垂一片 ----------
+# ---------- 白布（B2 躲進去的格子）：垂下來的那一片（上面那塊在 board_cloth.js 畫） ----------
 def cloth():
-    n = 512; y, x = np.mgrid[0:n, 0:n] / n; w = noise(n, n, 70, 70, 31) * .5
-    f = np.sin((x * 3.1 + y * 1.7 + w * 1.3) * 6.28) * .5 + np.sin((x * 1.3 - y * 2.6 + w * 1.8) * 6.28) * .5; s = np.clip(np.gradient(f, axis=1) * 22 + np.gradient(f, axis=0) * 12, -1, 1)
-    im = I(np.array([226, 221, 208]) * (1 + .15 * s + .04 * stain(n, n, 2))[..., None]); d = ImageDraw.Draw(im); [d.line(z, fill=(112, 106, 112), width=6) for z in ((70, 40, 190, 210), (450, 70, 330, 190), (90, 470, 210, 330), (440, 440, 340, 340))]; d.rectangle((0, 0, 511, 511), outline=(104, 98, 106), width=10); save(wobble(im, 9, 34, 3).resize((256, 256), L), "sheet-top")
+    n = 512; y, x = np.mgrid[0:n, 0:n] / n
     f = np.sin((x * 4 + np.sin(y * 3) * .06) * 6.28); hem = (.86 + .07 * np.cos((x * 4 + .1) * 6.28)); a = np.array([214, 208, 197]) * (1 + .2 * f * (.35 + .65 * y) - .1 * y)[..., None]; a[:26] = [240, 236, 226]; edge = np.abs(y - hem) < .022; a[edge] = [96, 90, 98]; line = (np.abs(np.sin((x * 4 + np.sin(y * 3) * .06) * 3.14159 + .9)) < .07) & (y > .2); a[line] = a[line] * .62; al = N.gaussian_filter((y < hem + .02) * 255., 1.5)
     Image.fromarray(np.dstack([np.clip(a, 0, 255), al]).astype("uint8")).resize((256, 256), L).save(os.path.join(OUT, "sheet-hang.webp"), quality=84, method=6)
 

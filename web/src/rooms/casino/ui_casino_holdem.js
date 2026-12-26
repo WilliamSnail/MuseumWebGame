@@ -9,6 +9,7 @@
 import { NUM } from "../../../../shared/core/config.js";
 import { casNum } from "../../../../shared/casino/core.js";
 import { NET } from "../../core/net_firebase.js";
+import { dropAsk, leaveAsk, onJoinReply, openBlock, openCount, watchTables } from "./holdem_open.js";
 import { ADDONS, PANELS, setChips } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
@@ -17,35 +18,48 @@ import { markWait, waitIn } from "./casino_mark.js";
 import { bjPause, flyCards, gameIntro } from "./ui_casino_felt.js";
 import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
-import { needChips, notSent, turnSpot } from "./holdem_hints.js";
-import { SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
+import { needChips, turnSpot } from "./holdem_hints.js";
+import { endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
+import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
+import { BUBBLE_MS, SAY_MS, SHOWN_SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView } from "./holdem_show.js";
+import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
+import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
-const BUBBLE_MS = 5000, SLOW_MS = 2500;
-// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, sending（動作在送："yes"，久了 "slow"）, unsent 沒送出去 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, skip }
+const SLOW_MS = 2500;
+// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, job 正在送的那筆（holdem_send.js）, sending（動作在送："yes"，久了 "slow"）, unsent 沒做成 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, early 比牌還在亮輸的那五張（第幾手，holdem_compare.js）, skip }
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
 const seatMe = st => (st.view ? st.view.seats.find(s => s.me) : null);
-const seen = st => { const v = st.show ? showView(st.view, st.show) : st.view; return v && Object.assign({}, v, { talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
+const seen = st => { const v = st.show ? showView(st.view, st.show) : st.view, c = v && compareOf(v); return v && Object.assign({}, v, { lit: c ? (st.early === v.hand && c.first) || c.last : null, talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
 const leftSec = st => { const v = st.view; return v && v.deadline ? Math.max(0, Math.ceil((v.deadline - (v.now + (Date.now() - (st.viewAt || Date.now())))) / 1000)) : 0; };
 
 // ---------- 開、關 ----------
+// 右欄進場先開哪一頁（翊文 12-25）：看過「怎麼玩」的先看牌型表；這台機器還沒坐下過的先看怎麼玩
+const HOW_KEY = "pm-cas-hd-how", howSeen = () => { try { return !!localStorage.getItem(HOW_KEY); } catch (e) { return true; } };
 function openHoldem(pid) {
   if (H && alive(H)) { if (pid && H.pid !== pid) sitAt(H, pid); return; }
   if (!UI.net || !NET.loggedIn) { note("要登入才能打德州。", "bad"); return; }
-  const st = H = { m: null, room: null, myId: NET.me ? NET.me.id : null, pid: null, view: null, viewAt: 0, busy: false, loading: true, lv: 0, buy: 0, raise: 0, mode: "", rebuy: false, typing: false, type: null, slide: null, bub: {}, offs: [], clock: null, tickFor: null, who: null, side: "talk", sideOpen: false };
+  const st = H = { m: null, room: null, myId: NET.me ? NET.me.id : null, pid: null, view: null, viewAt: 0, busy: false, loading: true, lv: 0, buy: 0, raise: 0, mode: "", rebuy: false, typing: false, type: null, slide: null, bub: {}, offs: [], clock: null, tickFor: null, who: null, side: howSeen() ? "ranks" : "talk", sideOpen: false };
+  st.sa = seatAsk({ view: () => (alive(st) ? st.view : null), draw, send: async d => { // 旅客來問「可以坐嗎？」
+    const pid = st.pid, r = await NET.call("casinoHoldem", Object.assign({ pid }, d)), here = alive(st) && st.pid === pid;
+    if (here && r && r.askOff != null) st.askOff = !!r.askOff; // 「今天先不要有人來問」：邀人視窗馬上照實寫
+    if (here && r && r.gone) { answer(st, r); return { ok: true }; } if (here && r && r.view) take(st, r.view); return r;
+  } });
   st.m = seatsFrame("德州", "Hamachi 賭場德州撲克", () => closed(st));
   const fit = () => draw(); window.addEventListener("resize", fit); st.unfit = () => window.removeEventListener("resize", fit);
   st.offRoster = NET.on("roster", () => { if (alive(st)) draw(); });
+  st.offOpen = watchTables(() => { if (alive(st)) draw(); });
   draw(); snd("flip"); gameIntro("holdem");
   if (typeof UI.chips !== "number") peek(st);
   if (pid) sitAt(st, pid); else resume(st);
 }
 function closed(st) {
   const sitting = !!seatMe(st) && !st.left;
-  stop(st); st.unfit(); if (typeof st.offRoster === "function") st.offRoster();
+  if (st.view && st.view.wait && !sitting && NET.loggedIn) NET.call("casinoHoldem", { act: "unwait", pid: st.pid }).catch(() => {}); // 關掉框就不等了：不然人不在，位子讓出來還會扣籌碼
+  leaveAsk(); stop(st); st.unfit(); if (typeof st.offRoster === "function") st.offRoster(); if (typeof st.offOpen === "function") st.offOpen();
   if (H === st) H = null;
   if (sitting && NET.loggedIn) note("你還坐在德州桌上，籌碼也在桌上。從賭場的「德州」可以回去。");
 }
@@ -61,35 +75,38 @@ function answer(st, r) {
 }
 let leaving = null; // 離桌還在處理：要再開壹桌就先等它，不然會接到正在收的那桌（12-24）
 const stillBusy = st => { if (st.busy) note("上壹個動作還在送，等壹下再按。"); return st.busy; };
+// 回傳 { r 回答（出錯是 null）, how }。how 不是空的，就是這筆已經不用管了（holdem_send.js 的 sendBack）
 async function call(st, data) {
-  if (stillBusy(st)) return null;
-  st.busy = true; draw();
-  let r = null;
-  try { if (data.act === "open" && leaving) await leaving; if (data.act !== "act") await NET.flush().catch(() => {}); /* 打牌的動作不等存檔：伺服器只看錢包和牌桌，存檔卡住的話動作就壹直沒送，等到超時被蓋牌（12-25） */ r = await NET.call("casinoHoldem", data); if (alive(st)) answer(st, r); } catch (e) { snd("error"); note((e && e.message) || "沒辦法。", "bad"); }
-  st.busy = false; if (alive(st)) draw();
-  return r;
+  if (stillBusy(st)) return { r: null, how: "busy" };
+  const job = startSend(st, data.at), slow = data.at ? setTimeout(() => { if (alive(st) && st.job === job) { st.sending = "slow"; draw(); } }, SLOW_MS) : 0;
+  draw();
+  let r = null, err = null;
+  try { if (data.act === "open" && leaving) await leaving; /* 不等存檔：伺服器只看錢包和牌桌，存檔卡住的話動作就壹直沒送，等到超時被蓋牌（12-25） */ r = await NET.call("casinoHoldem", data); } catch (e) { err = e; }
+  clearTimeout(slow);
+  const how = alive(st) ? sendBack(st, job) : "gone"; if (how === "gone") return { r, how };
+  if (r && (!how || r.gone)) answer(st, r); else if (r && r.view) take(st, r.view); else if (!how) { snd("error"); note((err && err.message) || "沒辦法。", "bad"); }
+  draw(); return { r, how };
 }
 // 送壹個動作。伺服器收了才收起「確定嗎」那頁；沒收到就留在原地，寫「沒送出去，再按壹次」。at 是按的時候看到的第幾手、第幾個動作：第壹次其實有送到的話，伺服器不會再做壹次（shared/casino/holdem.js 的 casHAct）
 async function play(st, a, to) {
   if (stillBusy(st)) return;
-  const at = turnSpot(st.view), mode = st.mode, slow = setTimeout(() => { if (alive(st) && st.sending) { st.sending = "slow"; draw(); } }, SLOW_MS);
-  st.unsent = null; st.sending = "yes";
-  const r = await call(st, { act: "act", pid: st.pid, a, to, at: at || undefined });
-  clearTimeout(slow); st.sending = "";
-  if ((r && r.ok !== false) || !at || turnSpot(st.view) !== at) { if (st.mode === mode) st.mode = ""; } else st.unsent = { at, text: notSent(st.view, a, mode) };
-  if (!alive(st)) return;
+  const at = turnSpot(st.view), mode = st.mode; st.unsent = null;
+  const { r, how } = await call(st, { act: "act", pid: st.pid, a, to, at: at || undefined }); if (how || !st.view) return;
+  st.unsent = unsentOf(st.view, at, a, mode, r); if (!st.unsent && st.mode === mode) st.mode = "";
   draw(); if (!r && st.pid) quiet(st, { act: "tick", pid: st.pid }); // 出錯：再問壹次現在的樣子，說不定其實有送到
 }
 // 不顯示忙碌的那種：時間到（伺服器自己會推新的 view）、重新拿畫面
-async function quiet(st, data) { try { const r = await NET.call("casinoHoldem", data); if (alive(st) && r && (r.view || r.gone)) { answer(st, r); draw(); } } catch (e) { /* 下次再試 */ } }
-function reset(st) { stop(st); Object.assign(st, { pid: null, view: null, mode: "", rebuy: false, bub: {}, heard: null, told: null, sayAt: 0, who: null, tickFor: null, buy: 0, show: null, skip: false }); }
+async function quiet(st, data) { const pid = st.pid; try { const r = await NET.call("casinoHoldem", data); if (alive(st) && st.pid === pid && r && (r.view || r.gone)) { answer(st, r); draw(); } } catch (e) { /* 下次再試 */ } }
+function reset(st) { stop(st); endSend(st); Object.assign(st, { unsent: null, pid: null, view: null, mode: "", rebuy: false, bub: {}, heard: null, told: null, sayAt: 0, who: null, tickFor: null, buy: 0, show: null, early: null, skip: false }); }
 function take(st, v) {
   const prev = st.view, me = v.seats.find(s => s.me), was = prev && prev.seats.find(s => s.me);
   if (prev && prev.pid === v.pid && (v.rev || 0) < (prev.rev || 0)) return; // 晚到的舊畫面
   if (st.rebuy && me && me.stack >= needChips(v)) st.rebuy = false; // 再帶籌碼坐下了
-  if (prev && prev.pid === v.pid) prev.seats.filter(s => s.npc && !v.seats.some(x => x.uid === s.uid)).forEach(s => note(`${s.nick}先走了。`)); // 旅客離座：不然只看到位子空掉
+  if (prev && prev.pid === v.pid) prev.seats.filter(s => s.npc && !v.seats.some(x => x.uid === s.uid)).forEach(s => { if (!(v.gave || []).some(g => g.npc === s.uid)) note(`${s.nick}先走了。`); }); // 旅客離座：不然只看到位子空掉
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   st.view = v; st.viewAt = Date.now(); st.left = false;
+  yieldNotes(st, v, prev);
+  if (sendPassed(st, v)) endSend(st); // 回答還沒到，桌上已經往下打了：不等它，不然輪到我還鎖著，時間到就被蓋牌（12-25）
   if (typeof v.chips === "number") setChips(v.chips);
   if (!prev || prev.hand !== v.hand || prev.street !== v.street || prev.toAct !== v.toAct || prev.phase !== v.phase || prev.acts !== v.acts) { if (st.mode !== "leave" || v.phase !== "play") st.mode = ""; st.raise = 0; }
   if (v.legal) st.raise = Math.min(v.legal.maxTo, Math.max(v.legal.minTo, st.raise || 0));
@@ -107,22 +124,40 @@ async function runShow(st, prev, v) {
   for (const n of showSteps(show.board)) { show.board = n; await step(n === 3 ? SHOW_MS.flop : SHOW_MS.street, "deal"); }
   await step(SHOW_MS.result);
   if (!on()) return;
-  st.sayAt = sayAfter(st.sayAt || 0, st.skip ? Date.now() : up); st.show = null; st.skip = false; sounds(prev, st.view, seatMe(st)); speak(st, st.view, st.view); draw();
+  st.sayAt = sayAfter(st.sayAt || 0, st.skip ? Date.now() : up); st.show = null; st.skip = false; sounds(prev, st.view, seatMe(st)); speak(st, st.view, st.view);
+  st.early = v.hand; draw(); setTimeout(() => { if (alive(st) && st.early === v.hand) { st.early = null; draw(); } }, COMPARE_MS); // 比牌：先亮輸的那五張，再換成贏家的
 }
 // 旅客說話（shared/casino/holdem_say.js）：伺服器壹口氣做完好幾位的動作，話照動作的順序壹句壹句冒（holdem_show.js 的 sayTimes）。before：攤牌還沒演，結算才說的（end）先留著
 function speak(st, prev, v, before) {
   const talk = v.talk || [], pid = st.pid;
   if (st.heard == null) st.heard = st.told = talk.reduce((a, x) => (x.hand === v.hand && x.k === v.acts ? a : Math.max(a, x.n || 0)), 0); // 剛進這桌、重新整理：只冒剛剛說的，以前的留在右欄
   const list = talk.filter(x => x.n > st.heard && !(before && x.end)); if (!list.length) return;
-  const now = Date.now(), acts = !prev ? v.acts : prev.hand === v.hand ? prev.acts : 0, at = sayTimes(list.map(x => (x.hand === v.hand ? x.k - acts : 0)), now, st.sayAt || 0, list.map(x => x.uid), st.sayBy || (st.sayBy = {}));
+  const now = Date.now(), acts = !prev ? v.acts : prev.hand === v.hand ? prev.acts : 0, at = sayTimes(list.map(x => (x.hand === v.hand ? x.k - acts : 0)), now, st.sayAt || 0, list.map(x => x.uid), st.sayBy || (st.sayBy = {}), list.map(x => x.re));
   st.heard = list[list.length - 1].n; st.sayAt = at[at.length - 1]; list.forEach((x, i) => { st.sayBy[x.uid] = at[i]; });
   list.forEach((x, i) => setTimeout(() => {
     if (!alive(st) || st.pid !== pid) return;
-    st.told = Math.max(st.told || 0, x.n); st.bub[x.uid] = { text: x.text, until: Date.now() + BUBBLE_MS }; draw();
+    st.told = Math.max(st.told || 0, x.n); st.bub[x.uid] = { text: x.text, at: Date.now(), until: Date.now() + BUBBLE_MS }; draw();
     const id = /^npc:([vc]-[a-z0-9-]+)/.exec(String(x.uid)); if (id) travelerHeard(id[1], x.text, "casino"); // 旅客說的話記進交談紀錄（11-22）
-    setTimeout(() => { if (alive(st)) draw(); }, BUBBLE_MS + 100);
+    for (const ms of [SHOWN_SAY_MS, BUBBLE_MS]) setTimeout(() => { if (alive(st)) draw(); }, ms + 100);
   }, at[i] - now));
 }
+// 聊聊（決定 0262）：同桌的旅客回我的那句（21 點那邊同壹套做法，ui_casino_table.js）
+CHAT_TABLES.push(id => {
+  const st = H;
+  if (!st || !st.view || !alive(st) || !st.view.seats.some(x => x.me)) return null;
+  const x = st.view.seats.find(s => (/^npc:([vc]-[a-z0-9-]+)/.exec(String(s.uid)) || [])[1] === id);
+  if (!x) return null;
+  const pid = st.pid;
+  return text => {
+    const by = st.sayBy || (st.sayBy = {}), at = sayTimes([0], Date.now(), st.sayAt || 0, [x.uid], by)[0], parts = text.split("｜");
+    st.sayAt = by[x.uid] = at + (parts.length - 1) * SAY_MS.same; // 後來的牌局話排在這句後面，不會馬上蓋掉
+    parts.forEach((part, i) => setTimeout(() => {
+      if (!alive(st) || st.pid !== pid) return;
+      st.bub[x.uid] = { text: part, at: Date.now(), until: Date.now() + BUBBLE_MS }; draw();
+      for (const ms of [SHOWN_SAY_MS, BUBBLE_MS]) setTimeout(() => { if (alive(st)) draw(); }, ms + 100);
+    }, at - Date.now() + i * SAY_MS.same));
+  };
+});
 function sounds(prev, v, me) {
   if (v.res && (!prev || !prev.res || prev.res.hand !== v.res.hand)) { const n = v.res.net && me ? v.res.net[me.uid] : 0; snd(n > 0 ? "coin" : n < 0 ? "error" : "flip"); return; }
   if (!prev || v.phase !== "play") return;
@@ -139,6 +174,8 @@ function watch(st) {
     if (!alive(st) || !st.view || !st.room) return;
     const v = st.view, left = leftSec(st);
     paintClock(st.room.rail, seen(st), left);
+    if (v.wait && v.now + (Date.now() - st.viewAt) >= v.wait.until && st.waitTick !== v.wait.until) { st.waitTick = v.wait.until; quiet(st, { act: "tick", pid }); } // 等讓位等太久
+    if (v.wait && Date.now() - (st.waitSeen || 0) > 20000) { st.waitSeen = Date.now(); quiet(st, { act: "stillWait", pid }); } // 告訴伺服器我還在等
     if (v.deadline && left <= 0 && st.tickFor !== v.deadline) { st.tickFor = v.deadline; quiet(st, { act: "tick", pid }); }
     // 旅客在等別桌打完：沒有倒數可以等，每 10 秒問壹次（分頁藏著不問）
     if (v.phase === "wait" && v.waitWhy === "busy" && !document.hidden && Date.now() - (st.retryAt || 0) >= 10000) { st.retryAt = Date.now(); quiet(st, { act: "tick", pid }); }
@@ -170,7 +207,7 @@ async function leave(sure) {
 // ---------- 邀人 ----------
 async function askWho(st) {
   clearTimeout(st.whoT); const pid = st.pid;
-  try { const r = await NET.call("casinoHoldem", { act: "npcWho", pid }); if (alive(st) && st.pid === pid && r && (r.gone || (r.ok && Array.isArray(r.who)))) { if (r.gone) answer(st, r); else st.who = r.who.length; draw(); } } catch (e) { /* 當不知道 */ }
+  try { const r = await NET.call("casinoHoldem", { act: "npcWho", pid }); if (alive(st) && st.pid === pid && r && (r.gone || (r.ok && Array.isArray(r.who)))) { if (r.gone) answer(st, r); else { st.who = r.who.length; st.askOff = r.askOff; } draw(); } } catch (e) { /* 當不知道 */ }
   if (alive(st) && st.pid === pid) st.whoT = setTimeout(() => askWho(st), 60000);
 }
 function inviteInfo(st) {
@@ -179,8 +216,9 @@ function inviteInfo(st) {
 }
 function invite() {
   const st = H; if (!st || !st.pid) return;
-  const w = inviteInfo(st).why; if (w) { note(w); return; }
-  openHoldemInvite(() => (alive(st) ? st : null), v => { if (!alive(st)) return; if (v) take(st, v); draw(); askWho(st); }, r => { if (alive(st)) { answer(st, r); draw(); } });
+  const w = !st.askOff && inviteInfo(st).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) { note(w); return; }
+  const pid = st.pid, here = () => alive(st) && st.pid === pid; // 離桌、換桌以後才回來的，不可以把舊的桌子又畫回來
+  openHoldemInvite(() => (alive(st) ? st : null), v => { if (!here()) return; if (v) take(st, v); draw(); askWho(st); }, r => { if (here()) { answer(st, r); draw(); } });
 }
 
 // ---------- 畫面 ----------
@@ -194,41 +232,56 @@ const DO = {
   fold: () => { if (H.view.legal && H.view.legal.check) DO.mode("fold"); else DO.send("fold"); }, // 可以免費過牌還蓋牌：多半是按錯，先問壹次
   send: (a, to) => { play(H, a, to); },
   rebuy: () => { H.rebuy = true; H.buy = 0; draw(); },
+  unwait: () => call(H, { act: "unwait", pid: H.pid }),
   level: i => { H.lv = i; H.buy = 0; casSfx("bet"); draw(); },
   buy: n => { H.buy = n; later(); },
   type: () => { H.typing = true; draw(); if (H.type) { H.type.focus(); H.type.select(); } },
   typed: n => { H.typing = false; if (n > 0) { H.buy = n; const b = buyOf(H, UI.chips); if (b.buy !== n) note(`可以帶 ${casNum(b.min)} 到 ${casNum(b.top)}。`); H.buy = b.buy; } draw(); },
   ranks: () => { const st = H, on = st.side === "ranks" && (st.sideOpen || st.wide); st.side = on ? "talk" : "ranks"; st.sideOpen = !on; draw(); }, // 倒數旁邊的「牌型」：再按壹次收起來
-  sit: () => { const st = H, b = buyOf(st, UI.chips); call(st, b.join ? { act: "buyin", pid: st.pid, buy: b.buy } : { act: "open", lv: b.lv, buy: b.buy }); },
+  sit: () => { const st = H, b = buyOf(st, UI.chips); if (!b.join) dropAsk(); call(st, b.join ? { act: "buyin", pid: st.pid, buy: b.buy } : { act: "open", lv: b.lv, buy: b.buy }); },
 };
 // 這台機器第壹次坐下：先把「怎麼玩」打開（手機的右欄平常收著）
 function firstSeat(st) {
   if (st.first != null) return;
-  st.first = false; try { if (localStorage.getItem("pm-cas-hd-how")) return; localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { return; }
+  st.first = false; if (howSeen()) return; try { localStorage.setItem(HOW_KEY, "1"); } catch (e) { return; }
   st.first = st.guide = true; st.side = "talk"; st.sideOpen = true;
 }
 function draw() {
   const st = H;
   if (!st || !st.m || !st.m.layer.isConnected) return;
+  if (!(st.show ? st.show.up : st.view && st.view.phase === "over")) st.upAt = 0; // 牌掀開的時候（泡泡要提早收）
+  else if (!st.upAt) { st.upAt = Date.now(); setTimeout(() => { if (alive(st)) draw(); }, SHOWN_SAY_MS + 100); }
   const seated = !!seatMe(st) && !st.rebuy, wide = st.wide = roomy(), chips = typeof UI.chips === "number" ? UI.chips : null; if (seated) firstSeat(st);
+  const q = st.view && st.view.join, asking = q && q.uid + ":" + q.until; // 有人要求入桌：窄畫面右欄蓋著桌子就先收起來（只收這一次，自己再打開不管）
+  if (asking && st.knock !== asking) { st.knock = asking; if (!wide) st.sideOpen = st.guide = false; }
   const was = st.topEls || [], top = [keep(was[0], chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips)))), keep(was[1], wide ? null : btn([icon("scroll"), seated ? " 玩法" : " 怎麼玩"], () => { H.sideOpen = !H.sideOpen; if (H.side === "ranks") H.side = "talk"; draw(); }, "small seats-talk")),
     keep(was[2], st.pid ? btn("離桌", () => leave(), "small seats-leave") : btn("回賭場", backToCasino, "small seats-leave"))];
   if (!was.length || top.some((e, i) => e !== was[i])) st.m.setTop(st.topEls = top);
   if (st.loading && !st.view) { waitIn(st.m.surface, "正在搬椅子……"); return; }
-  const R = st.room || (st.room = seatsRoom(() => { if (H && H.show) H.skip = true; }));
+  const R = st.room || (st.room = seatsRoom(() => { if (H && H.show) H.skip = true; else if (H && H.early != null) { H.early = null; draw(); } }));
   R.table.classList.add("hd-felt");
   if (!R.el.isConnected) st.m.surface.replaceChildren(R.el);
-  const [area, rail] = seated ? holdemTable(st, { view: seen(st), left: leftSec(st), invite: inviteInfo(st) }, DO) : holdemSetup(st, chips, DO);
-  R.put(R.area, area); R.put(R.rail, rail, [st.busy]);
+  const [area, rail] = seated ? holdemTable(st, { view: seen(st), left: leftSec(st), invite: inviteInfo(st), ask: free => st.sa.card(free, !st.show) }, DO) : holdemSetup(st, chips, DO);
+  // 還沒坐下、也沒受邀的時候看得到開著的桌：電腦在右欄最上面，手機收成一顆鈕
+  const browsing = !seated && !st.view, pill = browsing && !wide, n = pill ? openCount() : 0;
+  if (!pill) st.openSheet = false;
+  const extra = !pill ? [] : st.openSheet ? [h("div", { class: "hdo-sheet", role: "dialog", "aria-label": "現在開著的桌" }, btn("關掉", () => { H.openSheet = false; draw(); }, "small hdo-close"), openBlock({ chips }))]
+    : [n ? btn(`現在有 ${n} 桌 ›`, () => { H.openSheet = true; draw(); }, "small primary hdo-pill") : h("p", { class: "hdo-pill none" }, "現在沒有人開桌")];
+  R.put(R.area, extra.length ? [...area, ...extra] : area); R.put(R.rail, rail, [st.busy]);
   R.side.hidden = !wide && !st.sideOpen;
-  const tabs = sideTabs([["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], st.side, id => { H.side = id; draw(); }, () => { H.sideOpen = false; draw(); });
+  // 電腦：有人開桌就多一個頁籤放第一個，還沒自己換過頁的時候先開它
+  const open = browsing && wide ? openCount() : 0, side = open && !st.picked ? "open" : st.side === "open" && !open ? "talk" : st.side;
+  const tabs = sideTabs([...(open ? [["open", `有 ${open} 桌`, "users"]] : []), ["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], side, id => { H.side = id; H.picked = true; draw(); }, () => { H.sideOpen = false; draw(); });
+  tabs.classList.toggle("hdo-four", !!open);
+  const talk = () => { const list = holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait)); // 看得到開著的桌的時候不再寫「還沒開桌」，兩句重複
+    return browsing && wide ? [open ? null : h("p", { class: "hdo-none" }, "現在沒有人開桌"), ...list.slice(1)] : list; };
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
-  R.put(notes, st.side === "ranks" ? ranksEl(seated ? seen(st) : null) : holdemNotes(seated ? seen(st) : null, st.first));
+  R.put(notes, side === "ranks" ? ranksEl(seated ? seen(st) : null) : side === "open" ? [openBlock({ chips })] : talk());
   if (wide || !st.sideOpen) st.guide = false; // 收起來過就不再出現
-  const alone = seated && st.view.phase === "wait" && st.view.seats.length < 2, got = st.guide && st.side === "talk" ? btn(alone ? "看懂了，去邀人" : "看懂了", () => { H.sideOpen = false; draw(); }, "primary hd-got") : null; // 自己打開的那次蓋住了邀人的位子，最下面固定壹顆收起來的鈕
-  swapKids(R.side, [keep(R.side.firstElementChild, tabs), st.side === "bank" ? bankPane(st) : notes, got && keep(R.side.querySelector(".hd-got"), got)]);
+  const alone = seated && st.view.phase === "wait" && st.view.seats.length < 2, got = st.guide && side === "talk" ? btn(alone ? "看懂了，去邀人" : "看懂了", () => { H.sideOpen = false; draw(); }, "primary hd-got") : null; // 自己打開的那次蓋住了邀人的位子，最下面固定壹顆收起來的鈕
+  swapKids(R.side, [keep(R.side.firstElementChild, tabs), side === "bank" ? bankPane(st) : notes, got && keep(R.side.querySelector(".hd-got"), got)]);
   const log = notes.querySelector(".hd-log"); if (log) log.scrollTop = log.scrollHeight;
-  const page = R.side.hidden ? "" : st.side; if (page !== st.page) { st.page = page; const on = notes.querySelector(".hd-rk .on"); notes.scrollTop = 0; if (on) on.scrollIntoView({ block: "nearest" }); } // 換頁：從最上面看起；牌型表要看得到我現在那壹行
+  const page = R.side.hidden ? "" : side; if (page !== st.page) { st.page = page; const on = notes.querySelector(".hd-rk .on"); notes.scrollTop = 0; if (on) on.scrollIntoView({ block: "nearest" }); } // 換頁：從最上面看起；牌型表要看得到我現在那壹行
   R.table.dataset.round = st.view ? `${st.view.hand}.${seen(st).street}${st.show ? "+" : ""}` : "0.0"; // 換輪，下注圈裡的才收進底池（casino_chip_moves.js）
   flyCards(R.table, st.skip);
 }
@@ -242,6 +295,7 @@ ADDONS.casinoGame({ id: "holdem", name: "德州", ic: "users", pane: () => {
 PARTY_HOOKS.holdem = {
   open: pid => openHoldem(pid),
   isOpen: pid => !!(H && H.pid === pid),
+  joinReply: m => { if (onJoinReply(m)) openHoldem(m.pid); },
   say: m => { if (m.joined) note(`${m.joined} 坐下來了。`, "good"); if (m.left) note(`${m.left} 離桌了。`); },
 };
 NET.on("logout", () => { if (H) H.m.close(); });
