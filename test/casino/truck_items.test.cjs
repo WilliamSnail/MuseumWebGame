@@ -10,6 +10,7 @@ let click = 0;
 const buy = (G, x, k, had, day = DAY, req) => G.casTruckBuy(x.w, x.house, k, req || { id: "c" + ++click, day, had }, day);
 
 T("開關關著：菜單沒有、買不了、什麼都沒寫；藥水要兩個開關都開", G => {
+  G.NUM.casino.truck.goods.choco.on = false; // 先全部關著
   const x = setup(G), before = JSON.stringify([x.w, x.house]);
   assert.strictEqual(G.casTruckView(x.w, DAY), null); assert.ok(!buy(G, x, "choco", 0).ok); assert.ok(!buy(G, x, "__proto__", 0).ok); assert.strictEqual(JSON.stringify([x.w, x.house]), before);
   G.NUM.casino.truck.goods.ink.on = true; assert.ok(!buy(G, x, "ink", 0).ok);
@@ -54,5 +55,12 @@ T("寶箱：藥水關著照舊；開著多壹格，其他三樣實際機率不�
   const off = rate(); assert.ok(!off.ink); C.ink.on = true; const on = rate();
   for (const k of ["choco", "regret", "west"]) assert.ok(Math.abs(on[k] - off[k]) <= 10, k + " " + off[k] + "→" + on[k]);
   assert.ok(on.ink > 0);
+});
+T("放不下分兩種：位子留給沒領的開幕禮／真的滿了", G => {
+  open(G); const cap = G.NUM.casino.holdem.items.cap.choco, gift = G.NUM.casino.holdem.items.gift.choco, why = x => G.casTruckView(x.w, DAY).find(i => i.k === "choco").why;
+  const x = setup(G), h = G.hiFix(x.w); h.gift = 0; h.choco = cap - gift;
+  assert.strictEqual(why(x), "先坐壹次賭神版領開幕禮，再來買。"); assert.strictEqual(buy(G, x, "choco", 0).reason, why(x));
+  h.gift = 1; assert.strictEqual(why(x), ""); h.choco = cap; assert.strictEqual(why(x), "身上放不下了。");
+  h.gift = 0; assert.strictEqual(why(x), "身上放不下了。");
 });
 console.log(fail ? "餐車道具：" + fail + " 項沒過" : "餐車道具：" + pass + " 項都過"); if (fail) process.exitCode = 1;
