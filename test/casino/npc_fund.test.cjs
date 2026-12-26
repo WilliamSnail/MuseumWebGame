@@ -182,7 +182,7 @@ T("經理人抽成不設上限；存錢包再讀回來欄位都在", G => {
   const { h, W } = world(G); eager(G); R(G).idle = 0; R(G).take = { careful: 9, basic: 9, bold: 9, wild: 9 };
   run(G, h, W, 3);
   const L = W.L1.cp.lead, day = add(DAY, 9); G.casStockRoll(h, day, {}); open(h, day);
-  L.chips += L.chips; // 淨值翻倍（只有這個測試在意抽成）
+  L.chips += L.chips * 3; // 淨值變四倍（只有這個測試在意抽成）
   const e0 = W.L1.cp.earn; G.casNpcFundRun(W.L1, "L1", h, day, at(day, 40));
   assert.ok(W.L1.cp.earn - e0 > 100000, W.L1.cp.earn - e0);
   G.casNpcFundSet(W.L1, false, day);
@@ -201,6 +201,21 @@ T("壞掉的記錄不讓整個步驟丟錯", G => {
   h.npcFund = { day: DAY, done: {}, p: { [id]: null }, q: { x: 3 }, due: [1], lead: 5, nav: null };
   G.casNpcFundStep(h, NPCS, DAY, at(DAY, 74), "s");
   assert.ok(G.casNpcFundCard(h, id).length >= 0);
+});
+T("一天看三次：段落裡各一刻；漏掉的不補；重叫不多看；舊記號讀得懂（決定 0264）", G => {
+  const { h } = world(G); eager(G); const L = G.casNpcFundLooks, ids = NPCS.map(n => n.id);
+  for (const id of ids) assert.deepStrictEqual([-1, 23, 47, 74].map(k => L("s", DAY, id, k)), [0, 1, 2, 3], id);
+  G.casNpcFundStep(h, NPCS, DAY, at(DAY, 74), "s");
+  assert.ok(Object.values(h.npcFund.done).every(v => v === 3), "晚上才有人進來：只看一次、前兩次不補");
+  const once = JSON.stringify(h); G.casNpcFundStep(h, NPCS, DAY, at(DAY, 74), "s"); assert.strictEqual(JSON.stringify(h), once, "重叫一次什麼都不變");
+  const b = world(G).h; G.casNpcFundStep(b, NPCS, DAY, at(DAY, 23), "s"); const id = Object.keys(b.npcFund.done)[0];
+  b.npcFund.done[id] = 1; const spent = b.npcFund.spent[id]; G.casNpcFundStep(b, NPCS, DAY, at(DAY, 23), "s"); assert.strictEqual(b.npcFund.spent[id], spent, "舊的 1 ＝ 看過第一次");
+});
+T("同一檔一天只動一次；一天合計不超過 dayMax", G => {
+  const { h, W } = world(G); eager(G); rich(h); R(G).idle = 0; R(G).take = { careful: 0, basic: 0, bold: 0, wild: 0 }; R(G).cut = { careful: 9, basic: 9, bold: 9, wild: 9 }; R(G).maxFunds = 9;
+  const seen = {};
+  run(G, h, W, 4, day => { for (const [id, l] of Object.entries(h.npcFund.did)) assert.ok(l.filter(x => x[0]).length === new Set(l.filter(x => x[0]).map(x => x[0])).size, "同一天同一檔兩次 " + id); for (const [id, v] of Object.entries(h.npcFund.spent)) { assert.ok(v <= R(G).dayMax, id + " " + v); seen[day] = Math.max(seen[day] || 0, v); } });
+  assert.ok(Math.max(...Object.values(seen)) > R(G).dayCap, "一天看三次，合計會超過一次的上限");
 });
 console.log(`旅客買基金：${ok} 過 ${bad} 敗`);
 process.exit(bad ? 1 : 0);
