@@ -329,3 +329,4 @@
   .nb-frame:has(button.hdo-pill) .hd-felt.hd-felt:has(.hdi-eds) .hd-ask { top: 154px; }
   .nb-frame:has(button.hdo-pill) .hd-felt.hd-felt:has(.hdi-eds) .hd-lvs { top: 172px; }
 }
+.hdi-bar > .hdi-play { position: absolute; top: -20px; left: 0; right: 0; width: max-content; margin: 0 auto; padding: 0 8px; border-radius: 10px; font: 700 var(--type-tiny)/1.5 var(--serif); white-space: nowrap; color: #FFE7A0; background: rgba(12, 24, 16, .9); pointer-events: none; }

@@ -67,8 +67,10 @@ const PUB = { choco: () => "吃巧克力", ring: () => "轉戒指", us: e => `�
 export function decorSeats(st, v, seats) {
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
+  const tags = new Map(); // 同壹個人同壹手做了兩件事，寫在同壹個標籤裡，不然會疊在壹起只看得到後面那個
   for (const e of hi.pub || []) {
-    const el = by.get(e.uid); if (el) el.append(h("span", { class: "hdi-tag" }, e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e)));
+    const say = e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e), old = tags.get(e.uid);
+    if (old) old.append("・" + say); else if (by.get(e.uid)) { const t = h("span", { class: "hdi-tag" }, say); tags.set(e.uid, t); by.get(e.uid).append(t); }
     if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) c.classList.add("hdi-eyed"); }
   }
   const seen = hi.seen, o = seen && by.get(seen.to);
