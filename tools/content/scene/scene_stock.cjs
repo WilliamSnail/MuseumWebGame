@@ -7,9 +7,10 @@ const fs = require("fs"), path = require("path"), { pathToFileURL } = require("u
 const { load } = require("../../../test/load_shared.cjs");
 const S = require("./stock_lib.cjs");
 const { judge } = require("./scene.cjs");
-const { gauge } = require("./scene_gauge.cjs");
+const { gauge, early2 } = require("./scene_gauge.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const RUNS = 30, USE = 0.3, ROUNDS = [3, 9], EARLY = 0.75, APART = 9, PER_WORDS = 14;
+const R2_RUNS = 200, R2_MAX = 0.3; // 第 2 回合就贏的：任何一組超過就不收
 
 // 一組字套成一場場景（位置由 dress 換掉，這裡的 at 只是佔位）
 function sceneOf(w, id) {
@@ -36,6 +37,8 @@ function test(G, sc) {
   if (rounds < ROUNDS[0] || rounds > ROUNDS[1]) return { why: `回合數 ${rounds.toFixed(1)}` };
   const early = gauge(G, sc, "early", RUNS);
   if (early.filter(r => r.win >= EARLY).length < 2) return { why: "剛起步過不了" };
+  const fast = early2(G, sc, R2_RUNS).filter(r => r.rate > R2_MAX).sort((a, b) => b.rate - a.rate)[0];
+  if (fast) return { why: `第 2 回合就贏太多：${fast.kind} ${fast.stage}${fast.noise ? "" : "（很會算）"} ${Math.round(fast.rate * 100)}%` };
   const short = l => l.map(r => ({ kind: r.kind, win: +r.win.toFixed(2), rounds: +r.rounds.toFixed(1), machine: +r.machine.toFixed(2) }));
   return { nums: { mid: short(mid), early: short(early) } };
 }

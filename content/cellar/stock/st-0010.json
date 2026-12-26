@@ -38,8 +38,8 @@
     "look": "舊衣夾",
     "text": "夾子的彈簧還很緊。上面寫著「晾」。",
     "at": [
-     2,
-     3
+     0,
+     0
     ],
     "art": "plank"
    },
@@ -86,7 +86,7 @@
   "map": [
    "%...###",
    "%%.%###",
-   "...%#.#",
+   "..#%..#",
    "%#....%",
    "...#.#.",
    "##..##.",
@@ -164,7 +164,7 @@
    "kind": "shelf",
    "at": [
     [
-     4,
+     2,
      2
     ],
     [
@@ -178,26 +178,26 @@
    ]
   }
  },
- "tried": "3a6807496ffe",
+ "tried": "40100a127e44",
  "nums": {
   "mid": [
    {
     "kind": "push",
     "win": 0.4,
-    "rounds": 8.4,
-    "machine": 1.1
+    "rounds": 8.6,
+    "machine": 1.57
    },
    {
     "kind": "find",
-    "win": 1,
-    "rounds": 4.9,
-    "machine": 0.57
+    "win": 0.9,
+    "rounds": 5.8,
+    "machine": 1.33
    },
    {
     "kind": "talk",
-    "win": 0.87,
-    "rounds": 6.1,
-    "machine": 0.97
+    "win": 0.9,
+    "rounds": 5.3,
+    "machine": 1.17
    }
   ],
   "early": [
@@ -205,19 +205,19 @@
     "kind": "push",
     "win": 0.03,
     "rounds": 9,
-    "machine": 1.27
+    "machine": 2.07
    },
    {
     "kind": "find",
-    "win": 0.9,
-    "rounds": 4.6,
-    "machine": 0.57
+    "win": 0.87,
+    "rounds": 5.9,
+    "machine": 1.33
    },
    {
     "kind": "talk",
     "win": 0.77,
-    "rounds": 6,
-    "machine": 0.9
+    "rounds": 7,
+    "machine": 1.6
    }
   ]
  }
