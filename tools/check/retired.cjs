@@ -24,10 +24,10 @@ const NAMES = [
   { re: /傑哥|阿傑/, why: "他改名叫杰哥、阿杰（翊文 12-26）" },
 ];
 const NAMED = /^(content|web\/src|shared|functions)\/.*\.(json|js|cjs|md)$/;
-// 公告那一句「傑哥改名叫杰哥」本身要寫舊名字，放過
+// 公告那一句「傑哥改名叫杰哥」本身要寫舊名字，放過；畫面假資料裡的假館友 "阿傑" 不是他
 function checkNames(files) {
   const bad = [];
-  for (const [f, t] of Object.entries(files)) if (NAMED.test(f)) t.split("\n").forEach((l, i) => { if (!l.includes("改名叫杰哥")) for (const n of NAMES) { const m = n.re.exec(l); if (m) bad.push(`${f}:${i + 1}：「${m[0]}」：${n.why}`); } });
+  for (const [f, t] of Object.entries(files)) if (NAMED.test(f)) t.split("\n").forEach((l, i) => { if (!l.includes("改名叫杰哥")) for (const n of NAMES) { const m = n.re.exec(f.startsWith("web/src/core/mock/") ? l.replace(/"阿傑"/g, "") : l); if (m) bad.push(`${f}:${i + 1}：「${m[0]}」：${n.why}`); } });
   return bad;
 }
 const FLAGS = [
