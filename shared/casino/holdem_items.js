@@ -74,6 +74,8 @@ const hiRings = () => NUM.casino.rings;
 export const hiWorn = w => { const R = hiRings(), k = w && w.hdi && w.hdi.wear; return R.on && k && Object.prototype.hasOwnProperty.call(R.list, k) ? k : "jade"; };
 // 這手算哪壹款：開牌時記在座位上（hiStart），整手都讀它。打到壹半換款，下壹手才算
 const hiHandRing = s => (hiRings().on && s && s.worn) || "jade";
+// 手錶跟戒指同壹格、同壹下，但抬手看錶不是轉戒指：旅客不會照它想、也不算被抓到騙
+export const hiIsWatch = style => !!(hiRings().on && style && (hiRings().list[style] || {}).watch);
 // 輪到他的時候多幾毫秒（手錶）
 export const hiExtraMs = (t, uid, ctx) => (hiIsGod(t) && hiC().on ? (hiRings().list[hiHandRing(t.seats && t.seats[uid])].secs || 0) * 1000 : 0);
 
@@ -328,6 +330,7 @@ export function hiRegret(t, uid, ctx, hand) {
 
 export function hiStart(t, ctx) {
   delete t.hiLast; t.hiPub = [];
+  let changed = null; // 這手換了戒指的第壹位館友（旅客看到會說）。剛坐下、第壹手不算
   for (const id of t.order) {
     const s = t.seats[id];
     delete s.hi; delete s.foldAt; delete s.playGot; delete s.worn; delete s.inkDone;
@@ -336,10 +339,16 @@ export function hiStart(t, ctx) {
     if (s.ink) s.ink = s.ink.filter(m => t.hand - m.hand <= hiInkC().hands);
     if (!hiIsGod(t) || !s.hole.length) continue;
     if (hiNpcSeat(s)) { const by = hiBy(t, id); by.n = hiN(by.n) + 1; }
-    else if (ctx.wallets[id]) { hiFix(ctx.wallets[id]).n++; const k = hiWorn(ctx.wallets[id]); if (k !== "jade") s.worn = k; }
+    else if (ctx.wallets[id]) {
+      hiFix(ctx.wallets[id]).n++; const k = hiWorn(ctx.wallets[id]); if (k !== "jade") s.worn = k;
+      if (!hiRings().on) continue;
+      if (!changed && s.lastWorn && s.lastWorn !== k && !hiIsWatch(k)) changed = id;
+      s.lastWorn = k;
+    }
   }
   // 記號超過整桌上限：最舊的從這手起不亮。手打到一半不動
   for (const m of hiMarks(t).sort((a, b) => b.n - a.n).slice(hiInkC().table)) t.seats[m.by].ink.find(x => x.n === m.n).gone = true;
+  return changed;
 }
 // 做記號的人的畫面這時候亮著哪幾個：一個記號一手只算一次。只在「這個樣子會送出去」的地方叫（發牌、動作之後，旅客都走完了）
 export function hiSeeGlow(t) {
@@ -361,7 +370,7 @@ export function hiSettle(t, ctx) {
   // 轉過戒指、又攤了牌的：贏了是真的，輸了是騙人，旅客今天記得
   if (!t.res || t.res.how !== "showdown") return;
   for (const s of dealt) {
-    if (!(s.hi && s.hi.ring) || s.st === "fold" || t.res.winners.includes(s.uid)) continue;
+    if (!(s.hi && s.hi.ring) || hiIsWatch(s.hi.style) || s.st === "fold" || t.res.winners.includes(s.uid)) continue;
     const w = ctx.wallets[s.uid];
     if (w && w.hdi && w.hdi.read) w.hdi.read.fake = hiN(w.hdi.read.fake) + 1;
   }
@@ -417,7 +426,7 @@ export function hiNpcPlan(t, uid, plan, lv, ctx, rnd = RNG) {
   }
   for (const id of t.order) {
     const o = t.seats[id];
-    if (id === uid || hiNpcSeat(o) || !(o.hi && o.hi.ring) || /* 旅客轉的只是動作 */ !(o.st === "in" || o.st === "allin")) continue;
+    if (id === uid || hiNpcSeat(o) || !(o.hi && o.hi.ring) || hiIsWatch(o.hi.style) || /* 旅客轉的只是動作 */ !(o.st === "in" || o.st === "allin")) continue;
     if (o.bet !== t.curBet || hiAggressor(t) !== id) continue; // 只對他自己下的注有用：不然轉一下、不放籌碼就能清掉人
     const by = hiBy(t, uid), seen = by.ring || (by.ring = {});
     if (seen[id] === t.hand) continue; // 一次轉，一位旅客只想一次

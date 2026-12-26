@@ -28,7 +28,7 @@ import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYield
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
-import { hiChoco, hiExtraMs, hiInk, hiNpcPlan, hiNpcShow, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRelabel, hiRing, hiSeeGlow, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
+import { hiChoco, hiExtraMs, hiInk, hiIsWatch, hiNpcPlan, hiNpcShow, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRelabel, hiRing, hiSeeGlow, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
 import { casTuneView } from "./tune.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayItem, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
@@ -241,9 +241,10 @@ export function casHStart(t, ctx, now) {
   post(t.seats[sb], B.sb); post(t.seats[bb], B.bb);
   hdMark(t, t.seats[sb], "sb", t.seats[sb].bet, false); hdMark(t, t.seats[bb], "bb", t.seats[bb].bet, false);
   t.deck = deck; t.curBet = B.bb; t.lastRaise = B.bb; t.toAct = first; t.deadline = now + C.turnMs; t.phase = "play"; t.res = null;
-  hiStart(t, ctx); // 上一手的道具紀錄清掉，賭神版記手數
+  const newRing = hiStart(t, ctx); // 上一手的道具紀錄清掉，賭神版記手數
   t.deadline += hiExtraMs(t, t.toAct, ctx);
   hdSayStart(t, ctx);
+  if (newRing) hdSayItem(t, ctx, newRing, "newring");
   hdNpcRun(t, ctx, now);
   hiSeeGlow(t);
   return { ok: true };
@@ -597,7 +598,7 @@ export function casHItem(t, uid, d, ctx) {
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
           : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : kind === "relabel" ? hiRelabel(t, uid, d.idx, d.card, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
-  if (r.ok && !r.again && HI_SAY[kind]) hdSayItem(t, ctx, uid, HI_SAY[kind]);
+  if (r.ok && !r.again && HI_SAY[kind]) hdSayItem(t, ctx, uid, kind === "ring" && hiIsWatch((t.seats[uid].hi || {}).style) ? "watch" : HI_SAY[kind]);
   return r.ok && !r.again && (kind === "west" || kind === "regret" || kind === "ink" || kind === "relabel") ? Object.assign(r, { quiet: true }) : r;
 }
 
