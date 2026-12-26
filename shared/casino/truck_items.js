@@ -6,7 +6,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove } from "./book.js";
-import { hiFix, hiRoom } from "./holdem_items.js";
+import { hiFix, hiRoom, hiWorn } from "./holdem_items.js";
 
 const tkOn = k => { const I = NUM.casino.holdem.items, g = NUM.casino.truck.goods; return !!(I.on && Object.prototype.hasOwnProperty.call(g, k) && g[k].on && (k !== "ink" || I.ink.on)); };
 const tkHad = (h, day, k) => (h.truck && h.truck.day === day && h.truck[k]) || 0; // 今天買了幾個
@@ -46,4 +46,35 @@ export function casTruckBuy(w, house, k, req, day) {
   h.truck[k] = now + 1;
   h.truck.ids = ids;
   return { ok: true, k, price };
+}
+
+// ---------- 戒指、手錶：買壹次永久、可以選戴哪壹只、不能賣回或送（款式表 NUM.casino.rings） ----------
+const rgOn = () => !!(NUM.casino.holdem.items.on && NUM.casino.rings.on);
+const rgOwns = (h, k) => (k === "jade" ? !!h.ring : (h.rings || []).includes(k));
+const rgWhy = (w, h, k) => (rgOwns(h, k) ? "這款你已經有了。" : NUM.casino.rings.list[k].price == null || k === "jade" ? "這款還沒開賣。" : w.chips < NUM.casino.rings.list[k].price ? "籌碼不夠。" : "");
+export function casRingView(w) {
+  if (!rgOn()) return null;
+  const h = hiFix(w), worn = hiWorn(w);
+  return Object.entries(NUM.casino.rings.list).map(([k, g]) => ({ k, name: g.name, watch: !!g.watch, price: g.price, like: g.like || null, secs: g.secs || 0, owned: rgOwns(h, k), worn: k === worn, why: rgOwns(h, k) ? "" : rgWhy(w, h, k) }));
+}
+// id＝這壹下按鈕的代號：回覆掉了重送回 again，不多扣
+export function casRingBuy(w, house, k, id) {
+  if (!rgOn() || !Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k)) return { ok: false, reason: "現在沒有賣這個。" };
+  const h = hiFix(w), key = String(id || "").slice(0, 40);
+  if (!key) return { ok: false, reason: "畫面不是最新的，重新整理壹下。" };
+  if (h.ringBuy === key) return { ok: true, again: true, k };
+  const why = rgWhy(w, h, k);
+  if (why) return { ok: false, reason: why };
+  const price = NUM.casino.rings.list[k].price;
+  w.chips -= price;
+  casHouseMove(house, "truckItem", price);
+  h.rings = (h.rings || []).concat(k); h.wear = k; h.ringBuy = key; // 買了就戴上
+  return { ok: true, k, price };
+}
+export function casRingWear(w, k) {
+  if (!rgOn() || !Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k)) return { ok: false, reason: "現在不能換。" };
+  const h = hiFix(w);
+  if (!rgOwns(h, k)) return { ok: false, reason: "你沒有這款。" };
+  h.wear = k;
+  return { ok: true, k, note: "正在打的這手不變，下壹手才換。" };
 }

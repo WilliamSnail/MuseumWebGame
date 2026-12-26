@@ -1,12 +1,13 @@
 // ================================================================
 //  德州賭神版：桌上多了什麼道具的事，就演什麼（翊文 12-26）。three.js 要演的時候才下載。
 //    itemPic(k)／itemTurn(k)  桌邊的小圖、小卡裡慢慢轉的（都是從立體造型拍好的圖：tools/dev/shot/props.page.js）
-//    itemFx(st, prev, v, draw)  ui_casino_holdem.js 每次收到新的樣子叫壹次：全桌看得到的（hi.pub）在那個人的座位前演；自己戴眼鏡看到的牌（hi.seen）演顯影
+//    itemFx(st, prev, v, draw)  ui_casino_holdem.js 每次收到新的樣子叫壹次：全桌看得到的（hi.pub）在那個人的座位前演；自己戴眼鏡看到的牌（hi.seen）演顯影；有人全下放壹個信封
 //    hideSeen(st, v)  顯影還沒演完：先不把看到的牌翻出來，不然特效還沒開始就看到答案
 //  不能洩底：別人用隱形眼鏡，伺服器這手打完才說；這裡也只有 seen、rest 是自己的時候才演隱形和後悔的動作。
 //  剛坐下、重新整理：以前的事不重演。動不了（減少動態、沒有顯示卡、下載失敗）：直接看結果。
 // ================================================================
 import { h, motionOff } from "../../core/ui_dom.js";
+import { newAllIn } from "./holdem_show.js";
 
 const url = name => `${import.meta.env.BASE_URL}casino/${name}.webp`;
 export const itemPic = k => () => h("img", { class: "hdi-pic", src: url("item-" + k), alt: "", width: 72, height: 72, draggable: "false" });
@@ -25,6 +26,7 @@ export function itemNews(prev, v) {
   if (!sameHand(prev, v) || !prev.hi || !v.hi) return null;
   const was = prev.hi, now = v.hi, fresh = (now.pub || []).slice((was.pub || []).length);
   const seen = now.seen && !(was.seen && was.seen.to === now.seen.to && was.seen.kind === now.seen.kind) ? now.seen : null, rest = !!now.rest && !was.rest;
+  fresh.push(...newAllIn(prev, v).map(uid => ({ k: "letter", uid }))); // 全下：放壹個信封。只是動作，籌碼照樣推出去
   return fresh.length || seen || rest ? { fresh, seen, rest } : null;
 }
 export function itemFx(st, prev, v, draw) {
