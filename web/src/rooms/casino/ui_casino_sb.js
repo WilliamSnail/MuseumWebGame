@@ -72,10 +72,11 @@ export function sbBar(st, info, o) {
     return b;
   }));
   return h("div", { class: "sb-bar" },
-    h("p", { class: "sb-sum" }, n ? `押了 ${n} 種，共 ` : "還沒押。", n ? h("b", null, casNum(total)) : null, h("small", null, "　每次加：")),
+    // 不能轉的原因寫在這行：矮的視窗會把 .cas-hint 藏起來；下注轉完會留著，輸到籌碼不夠時要看得到為什麼（12-26）
+    why && n ? h("p", { class: "sb-sum", role: "status" }, h("b", null, why), `（共 ${casNum(total)}）`)
+      : h("p", { class: "sb-sum" }, n ? `押了 ${n} 種，共 ` : "還沒押。", n ? h("b", null, casNum(total)) : null, h("small", null, "　每次加：")),
     units,
-    h("div", { class: "sb-go" }, btn("清掉", () => { st.bets = {}; o.onChange(); }, "small ghost", { disabled: !n || o.busy ? true : null }), btn(o.goText, o.go, "primary big", { disabled: why || o.busy ? true : null, title: why || "" })),
-    why && n ? h("p", { class: "cas-hint" }, why) : null);
+    h("div", { class: "sb-go" }, btn("清掉", () => { st.bets = {}; o.onChange(); }, "small ghost", { disabled: !n || o.busy ? true : null }), btn(o.goText, o.go, "primary big", { disabled: why || o.busy ? true : null, title: why || "" })));
 }
 // 結果：每筆押法中不中、拿多少；總共賺賠多少
 export function sbResult(spin, info) {
