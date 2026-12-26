@@ -53,6 +53,7 @@ const STEPS = [
   ["德州的牌型表：例子真的是那種牌、從大到小、標出我現在的牌（12-25）", ["test/web/holdem_ranks.test.cjs"]],
   ["德州攤牌的演出：牌還沒翻完，不可以看得出誰贏；平分不寫成輸（12-23）", ["test/web/holdem_show.test.cjs"]],
   ["佩佩賽跑旅客的話到那一拍才說（12-26）", ["test/web/race_say_queue.test.cjs"]],
+  ["賽馬催伺服器：同時最多一個在路上、輪流問（12-26）", ["test/web/race_ask.test.cjs"]],
   ["佩佩賽跑的抱枕花色認得才畫（12-26）", ["test/web/race_key.test.cjs"]],
   ["賽馬別人先結算時，贏的籌碼在結算就更新（12-26）", ["test/web/race_chips.test.cjs"]],
   ["佩佩賽跑的名次欄讀跑道現在的位置（12-26）", ["test/web/race_rank.test.cjs"]],

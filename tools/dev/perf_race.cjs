@@ -4,13 +4,13 @@
 const { openBrowser } = require("../check/ui_check.cjs");
 const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, sleep = t => new Promise(r => setTimeout(r, t)), [W, H] = val("--size", "360x640").split("x").map(Number);
 // 每一格記 [現在, 演到第幾秒, 五隻的位置]
-const REC = `(() => { const R = window.__rec = []; new PerformanceObserver(l => l.getEntries().forEach(e => (window.__long = window.__long || []).push([e.startTime, e.duration]))).observe({ type: "longtask" }); const go = now => { const q = window.__race3d; if (q) { const p = q.peek(); R.push([now, p.t, ...p.at]); } requestAnimationFrame(go); }; requestAnimationFrame(go); })()`;
+const REC = `(() => { const R = window.__rec = []; new PerformanceObserver(l => l.getEntries().forEach(e => (window.__long = window.__long || []).push([e.startTime, e.duration]))).observe({ type: "longtask" }); const go = now => { const q = window.__race3d; if (q) { const p = q.peek(); R.push([now, p.t, ...p.at]); (window.__body = window.__body || []).push([now, p.step, p.t, ...p.body]); } requestAnimationFrame(go); }; requestAnimationFrame(go); })()`;
 (async () => {
   for (const lag of val("--lag", "0.2,0.8,1.5,3").split(",").map(Number)) {
     const B = await openBrowser(true); try {
       await B.send("Page.addScriptToEvaluateOnNewDocument", { source: REC }); await B.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W < 700 ? 2 : 1, mobile: W < 700 });
       await B.send("Emulation.setCPUThrottlingRate", { rate: +val("--cpu", 4) });
-      await B.send("Page.navigate", { url: `http://localhost:${val("--port", 5173)}/?mock&race=flow&lag=${lag}&late=${val("--late", 0)}#casino:賽跑` }); await sleep(36000);
+      await B.send("Page.navigate", { url: `http://localhost:${val("--port", 5173)}/?mock&race=flow&lag=${lag}&late=${val("--late", 0)}#casino:賽跑` }); await sleep(+val("--sec", 36) * 1000);
       const { rec, long } = await B.evaluate("({ rec: window.__rec, long: window.__long || [] })"), run = rec.filter((r, i) => i && r[1] != null && r[1] < 60 && r[1] > -2.9);
       if (run.length < 50) { console.log(`回得慢 ${lag} 秒：沒有跑起來（${run.length} 格）`); continue; }
       const slow = [], stop = [], sum = r => r.slice(2).reduce((x, y) => x + y, 0) / 5; let from = null, back = 0;
@@ -19,8 +19,12 @@ const REC = `(() => { const R = window.__rec = []; new PerformanceObserver(l => 
         const v = (sum(run[i]) - sum(run[i - 1])) / Math.max(1, gap) * 1000, race = T > 0.4 && sum(run[i]) < 25; // 剛起跑、快到終點的不算
         if (race && v < 0.6) from = from == null ? T : from; else if (from != null) { if (T - from > 0.12) stop.push([from, T - from]); from = null; }
       }
+      // 佩佩（位置、身體）最久多久沒動：開跑到結算那壹步的前 5 秒。跑完停住就是量這個
+      const body = await B.evaluate("window.__body || []"), pay = (body.find(b => b[1] === "pay") || [Infinity])[0], go = body.filter(b => b[2] != null && b[2] > 0.5 && b[0] < pay + 5000); let last = 0, most = [0, 0];
+      for (let i = 1; i < go.length; i++) if (go[i].slice(3).some((x, k) => Math.abs(x - go[last][k + 3]) > 0.003)) { if (go[i][0] - go[last][0] > most[0]) most = [go[i][0] - go[last][0], go[last][2]]; last = i; } else if (i === go.length - 1 && go[i][0] - go[last][0] > most[0]) most = [go[i][0] - go[last][0], go[last][2]];
+      const near = body.filter(b => Math.abs(b[0] - pay) < 1500), jolt = Math.max(0, ...near.slice(1).map((b, i) => b[0] - near[i][0]));
       const f = l => l.map(([t, d]) => `${t.toFixed(1)} 秒→${d < 20 ? d.toFixed(2) + " 秒" : d.toFixed(0) + " 毫秒"}`).join("、") || "沒有", rows = slow.filter(x => x[0] < 14);
-      console.log(`回得慢 ${lag} 秒：停住 ${stop.length} 次，共 ${stop.reduce((s, x) => s + x[1], 0).toFixed(2)} 秒｜隔超過 50 毫秒的 ${rows.length} 格，最久 ${Math.max(0, ...rows.map(x => x[1])).toFixed(0)} 毫秒｜長工作最久 ${Math.max(0, ...long.filter(l => l[0] > run[0][0]).map(l => l[1])).toFixed(0)} 毫秒`);
+      console.log(`回得慢 ${lag} 秒：停住 ${stop.length} 次，共 ${stop.reduce((s, x) => s + x[1], 0).toFixed(2)} 秒｜隔超過 50 毫秒的 ${rows.length} 格，最久 ${Math.max(0, ...rows.map(x => x[1])).toFixed(0)} 毫秒｜長工作最久 ${Math.max(0, ...long.filter(l => l[0] > run[0][0]).map(l => l[1])).toFixed(0)} 毫秒｜最久沒動 ${(most[0] / 1000).toFixed(1)} 秒（從第 ${most[1].toFixed(1)} 秒）｜換到結算前後最長壹格 ${jolt.toFixed(0)} 毫秒`);
       if (a.includes("--list")) console.log("　停住：" + f(stop) + "\n　掉幀：" + f(rows));
     } finally { B.close(); }
   }
