@@ -109,7 +109,7 @@ function raceLive(state, ctx, uid, k, p, npc) {
     const c = { ...state.cond, up: state.up, things: state.things };
     const m = casRaceReprice(state.bets, casRaceProbsAt(c, run, pending), casRaceProbsAt(c, run, pending.concat(thing)), casRaceRoomCap(state, ctx.house, ctx.day));
     if (!m) return { reason: "這隻現在丟不得。" };
-    state.bets.forEach((b, i) => { if (m[i] !== b.m) { if (b.m0 === undefined) b.m0 = b.m; b.m = m[i]; } });
+    state.bets.forEach((b, i) => { const n = m[i]; if (n.m !== b.m) { if (b.m0 === undefined) b.m0 = b.m; b.m = n.m; } if (n.x !== b.m || b.x !== undefined) b.x = n.x; });
     const human = state.bets.filter(b => !b.npc);
     if (human.length) ctx.house.hold = { day: ctx.house.hold ? ctx.house.hold.day : ctx.day, n: Math.max(0, ...casRaceNet(human)) };
   }

@@ -29,9 +29,12 @@ const raceSayPart = kind => (RACE_RUN_KINDS.includes(kind) ? "run" : RACE_POST_K
 const raceSayWho = (ctx, id) => (ctx.npcList || []).find(n => n && n.id === id) || null;
 const raceSayDice = (state, ctx, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${state.race}|${tag}`))();
 const raceSayStr = a => (Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()) : []);
+// 跑的時候的名額裡，替「丟東西」和「很接近」各留一句；名次出來那一段，沒用到的才放給別的
+const RACE_KEPT = [RACE_SAY_LIVE, ["close"]];
 function raceSayRoom(state, kind) {
-  const C = NUM.casino.race.say, part = raceSayPart(kind);
-  return state.say.length < C.cap && (part === "post" || state.say.filter(y => y.part === part).length < C[part]);
+  const C = NUM.casino.race.say, part = raceSayPart(kind), used = state.say.filter(y => y.part === part);
+  const kept = part !== "run" || (state.run && state.run.order) ? 0 : RACE_KEPT.filter(g => !g.includes(kind) && !used.some(y => g.includes(y.kind))).length;
+  return state.say.length < C.cap && (part === "post" || used.length < C[part] - kept);
 }
 // 放一句進去。pool 裡這一場說過的不挑
 // tagged：合現在場況的那幾句；有沒說過的就常常先挑它。最近說過什麼全場共用一份（照打法的通用句好幾位都會說）
@@ -41,7 +44,7 @@ function raceSayPut(state, ctx, id, kind, pool, at, tagged = []) {
   const list = hot.length && raceSayDice(state, ctx, `${id}|${kind}|tag`) < RACE_TAGGED ? hot : pool.concat(tagged).filter(ok);
   if (!list.length || !raceSayRoom(state, kind)) return null;
   const text = npcCasFresh(list, recent, raceSayDice(state, ctx, `${id}|${kind}|line`));
-  state.say.push({ n: ++state.sayN, uid: "npc:" + id, text, at, part: raceSayPart(kind) });
+  state.say.push({ n: ++state.sayN, uid: "npc:" + id, text, at, part: raceSayPart(kind), kind });
   recent.push(text); if (recent.length > RACE_RECENT) recent.splice(0, recent.length - RACE_RECENT);
   return text;
 }
@@ -89,12 +92,12 @@ export function casRaceSayRun(state, ctx, from = 0) {
     first(3, "back", (x, b) => Math.max(...x.pos) >= L / 2 && b < finish && x.pos[p] < Math.min(...others(x)));
     first(4, "trip", x => x.row[p] === 0 && x.pos[p] < L);
     if (!from) picks.push([5, 0, id, "start"]);
-    if (run.close && finish >= from) picks.push([2, finish, id, "close"]);
+    if (run.order && run.close) picks.push([2, Math.max(finish, from), id, "close"]); // 全部到了才知道很不很接近
   }
   // 先挑要緊的，同一種先後用祕密種子抽；挑完照拍子排（畫面照 n 的順序冒）
   const order = picks.map(x => [x, x[0] + raceSayDice(state, ctx, `${x[2]}|${x[3]}|order`)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-  const before = state.say.length, seen = state.say.filter(y => y.part === "run" && y.kind).map(y => y.kind);
-  for (const [, b, id, kind] of order) if (!seen.includes(kind)) { const was = state.say.length; if (casRaceSay(state, ctx, id, kind, b)) { seen.push(kind); state.say[was].kind = kind; } }
+  const before = state.say.length, seen = state.say.filter(y => y.part === "run").map(y => y.kind);
+  for (const [, b, id, kind] of order) if (!seen.includes(kind) && casRaceSay(state, ctx, id, kind, b)) seen.push(kind);
   const added = state.say.splice(before).sort((a, b) => a.at - b.at);
   added.forEach((y, i) => { y.n = state.sayN - added.length + 1 + i; });
   state.say.push(...added);

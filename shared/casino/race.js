@@ -95,17 +95,20 @@ export function casRaceRun(c, rnd) {
 
 // 丟了就改賠率（決定 0268）：每一注 m' ＝ m × P ÷ P'，期望不變。before、after ＝ { first, two } 丟之前、之後的機率。
 // 館友的注只要有一筆出範圍（小於 1、大於 top、或淨贏超過上限）就回 null＝這樣東西不收。旅客的注照改、不擋，夾在 1～top。
-// 回傳照 bets 順序的新賠率，往下捨一位小數（casSbPay 只算到一位、用四捨五入，不先捨掉的話會多付）
+// 回傳照 bets 順序的 { m, x }：x 是沒捨過的賠率（注上另存，下一次從它乘，連丟才不會越捨越少）；
+// m 是 x 往下捨一位小數，畫面、付錢、算上限用它（casSbPay 只算到一位、用四捨五入，不先捨掉的話會多付）。+0.01 是不讓幾乎沒影響的一丟掉 0.1
 export function casRaceReprice(bets, before, after, cap) {
   const top = NUM.casino.race.top, next = [];
   for (const b of bets) {
     const P = before[b.k][b.p], Q = after[b.k][b.p];
-    let m = Math.abs(P - Q) < 1e-12 ? b.m : Q > 0 ? b.m * P / Q : Infinity;
-    if (b.npc) m = Math.max(1, Math.min(top, m));
-    else if (!(m >= 1 - 1e-9 && m <= top + 1e-9)) return null;
-    next.push(Math.abs(P - Q) < 1e-12 ? b.m : Math.max(1, Math.floor(Math.min(top, m) * 10 + 1e-9) / 10));
+    const was = b.x === undefined ? b.m : b.x;
+    if (Math.abs(P - Q) < 1e-12) { next.push({ m: b.m, x: was }); continue; }
+    let x = Q > 0 ? was * P / Q : Infinity;
+    if (b.npc) x = Math.max(1, Math.min(top, x));
+    else if (!(x >= 1 - 1e-9 && x <= top + 1e-9)) return null;
+    next.push({ m: Math.floor(Math.max(1, Math.min(top, x)) * 10 + 0.01) / 10, x });
   }
-  const human = list => list.filter(b => !b.npc), now = human(bets), then = human(bets.map((b, i) => ({ ...b, m: next[i] })));
+  const human = list => list.filter(b => !b.npc), now = human(bets), then = human(bets.map((b, i) => ({ ...b, m: next[i].m })));
   // 上限：不能超過；上限後來變小、本來就超過的，不能再變多
   const over = (a, z, limit) => Math.max(0, ...casRaceNet(z)) > Math.max(limit, 0, ...casRaceNet(a));
   if (over(now, then, cap.hall)) return null;
