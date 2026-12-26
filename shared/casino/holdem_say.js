@@ -71,7 +71,7 @@ function hdReply(t, ctx, s, text, o) {
 // 隱形眼鏡、做記號、後悔眼鏡不叫這裡：當下不能讓別人看出來
 export function hdSayItem(t, ctx, by, scene, end) {
   const open = HD_ITEM_OPEN[scene], can = hdNpcs(t).filter(s => s.uid !== by && open[s.npc.id] && (end || s.st === "in" || s.st === "allin") && hdRoomFor(t, s, !!end));
-  if (!can.length || hdDice(t, ctx, `item|${scene}|${by}`) * 100 >= hdS().p.item) return false;
+  if (!can.length || hdDice(t, ctx, `item|${scene}|${by}`) * 100 >= (hdS().p[scene] ?? hdS().p.item)) return false;
   return hdItemLine(t, ctx, hdOf(can, hdDice(t, ctx, `item|${scene}|${by}|who`)), scene, by ? [by] : [], end);
 }
 function hdItemLine(t, ctx, s, scene, skip, end) {
