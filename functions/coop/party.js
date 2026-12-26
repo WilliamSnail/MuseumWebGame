@@ -15,7 +15,9 @@ import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
 import { NUM } from "../shared/core/config.js";
 import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
-import { hashStr, migrateSave, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
+import { migrateSave, setDayClock, setRng } from "../shared/core/logic.js";
+import { secretRng } from "../shared/core/logic_base.js";
+import { twSecret } from "../stock/tw.js";
 import { fuseTogether } from "../shared/core/systems.js";
 
 // 一起下地下（functions/coop/board.js）、找旅客（npc.js）、賭場同桌（functions/casino/table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
@@ -254,7 +256,7 @@ async function startParty(me, pid) {
       const PA = SA.profiles && SA.profiles.challenge, PB = SB.profiles && SB.profiles.challenge;
       if (!PA || !PB) throw bad("兩個人都要在挑戰模式有參觀者");
       // 骰子：同一隊、同一次開始，種子一樣（交易重跑也算出同一隻）；中間不 await
-      setRng(mulberry32(hashStr(`${pid}:${party.at}`)));
+      setRng(secretRng(`${secret}|${pid}|${party.at}|fuse`));
       setDayClock(() => (PA.day && PA.day.date) || null);
       let r;
       try { r = fuseTogether(PA, { kind: "pepe", key: a.pick[0] }, PB, { kind: "pepe", key: b.pick[0] }, { a: { noHat: !!a.noHat }, b: { noHat: !!b.noHat } }); }

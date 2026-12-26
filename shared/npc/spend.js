@@ -13,7 +13,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseWorldOut, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { mulberry32, secretSeed } from "../core/logic_base.js";
+import { mulberry32, secretRng, secretSeed } from "../core/logic_base.js";
 import { casFxMul, casFxPolicy } from "../casino/gdp.js";
 import { npcStoryLine, npcLikesNow } from "./core.js";
 import { npcNightSet, npcTrips, npcUncounted } from "./trip.js";
@@ -78,10 +78,12 @@ export function crowdKindWeights(mood) {
   const C = NUM.casino.worldDoc.crowd, m = Number.isFinite(+mood) && mood !== null ? +mood : null, t = m === null ? null : m >= C.high ? C.mult.high : m <= C.low ? C.mult.low : null;
   return CROWD_KINDS.map(k => (t && t[k.label] > 0 ? t[k.label] : 1));
 }
+// 散客的時刻表：這天起用一塊塊抽的亂數；之前的日子照舊（已經排好、看得到的名單不變）
+export const CROWD_RNG_FROM = "2026-12-29";
 export function crowdVisitsToday(day, secret, mood = null) {
   const C = NUM.casino.npcSpend.crowd, out = [];
   if (!C || !(C.groupsDay > 0)) return out;
-  const KW = crowdKindWeights(mood), KT = KW.reduce((a, b) => a + b, 0), wd = new Date(day + "T00:00:00Z").getUTCDay(), rnd = mulberry32(secretSeed(`${secret}|${day}|crowd`, day));
+  const KW = crowdKindWeights(mood), KT = KW.reduce((a, b) => a + b, 0), wd = new Date(day + "T00:00:00Z").getUTCDay(), rnd = day >= CROWD_RNG_FROM ? secretRng(`${secret}|${day}|crowd`) : mulberry32(secretSeed(`${secret}|${day}|crowd`, day));
   const MK = NUM.casino.worldDoc.market, mf = MK && MK.on && Number.isFinite(+mood) && mood !== null ? Math.max(0.6, Math.min(1.4, 1 + MK.moodK / 100 * (+mood - 50) / 50)) : 1; // 決定 0121：展廳氣氛好、散客組數多（±moodK%）
   const g = Math.max(0, Math.round(C.groupsDay * (wd === 0 || wd === 6 ? C.weekendMult : 1) * (0.8 + 0.4 * rnd()) * mf)), W = C.weights, tot = W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < g; i++) {
@@ -114,7 +116,7 @@ export function crowdShopToday(day, secret) {
   if (!S || !(S.perStore > 0)) return out;
   for (const store of Object.keys(CROWD_PREF)) {
     const W = CROWD_PREF[store], tot = W.reduce((a, b) => a + b, 0), avg = W.reduce((a, w, i) => a + w * (CROWD_KINDS[i].n[0] + CROWD_KINDS[i].n[1]) / 2, 0) / tot;
-    const rnd = mulberry32(secretSeed(`${secret}|${day}|${store}|cshop`, day)), g = crowdPois(rnd, S.perStore / avg);
+    const rnd = day >= CROWD_RNG_FROM ? secretRng(`${secret}|${day}|${store}|cshop`) : mulberry32(secretSeed(`${secret}|${day}|${store}|cshop`, day)), g = crowdPois(rnd, S.perStore / avg);
     for (let i = 0; i < g; i++) {
       let r = rnd() * tot, k = 0; for (; k < W.length - 1; k++) { r -= W[k]; if (r < 0) break; }
       const kd = CROWD_KINDS[k], n = kd.n[0] + Math.floor(rnd() * (kd.n[1] - kd.n[0] + 1)), stay = S.stay[0] + Math.floor(rnd() * (S.stay[1] - S.stay[0] + 1));
