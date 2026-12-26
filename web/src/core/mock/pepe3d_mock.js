@@ -25,8 +25,9 @@ export async function openPepe3d(what = "pair") {
   const six = ["run", "run", "run", "slip", "hug", "jump"], more = [{}, { up: 0.32, fast: 0.6 }, { turn: 1 }, {}, {}, {}];
   whos.forEach((_, i) => troop.put(i, what === "pair" ? 0.75 : (i - (whos.length - 1) / 2) * 1.35, 0, 0, what === "acts" ? 0.75 + yaw : yaw));
   if (what === "acts") { const c = makeCushion("", ""); c.scale.setScalar(105); troop.hold[4].add(c); }
+  if (q.get("act") === "hug") whos.forEach((_, i) => { const c = makeCushion("", ""); c.scale.setScalar(105); troop.hold[i].add(c); });
   const draw = t => whos.forEach((_, i) => { const n = what === "acts" ? six[i] : what === "five" ? q.get("act") || "run" : q.get("act") || "stand"; troop.act(i, n, n === "slip" ? t % 1.7 : t + i * 0.13, what === "acts" ? more[i] : {}); });
   host.append(st.canvas); st.stopJobs(); st.view = { draw: r => r.render(sc, cam) }; st.size(innerWidth, innerHeight); let hold = q.has("t") ? Number(q.get("t")) : null; const t0 = performance.now();
-  const go = () => { draw(hold == null ? (performance.now() - t0) / 1000 : hold); st.kick(); requestAnimationFrame(go); }; go();
+  let last = null; const go = () => { requestAnimationFrame(go); if (hold != null && last === hold) return; last = hold; /* 停住的只畫壹次，照相才不會慢 */ draw(hold == null ? (performance.now() - t0) / 1000 : hold); st.kick(); }; go();
   window.__pepe = { at: t => { hold = t; }, info: () => ({ calls: st.calls, tris: troop.tris }) };
 }

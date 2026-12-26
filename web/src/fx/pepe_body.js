@@ -42,13 +42,13 @@ function shapeOf([color, mood], base, out, cap) {
   const round = (x, y, rx, ry) => t => [x + Math.cos(t * Math.PI * 2) * rx, y + Math.sin(t * Math.PI * 2) * ry];
   ball(0, B.y, 0, B.rx, B.ry, B.rz, suit ? (x, y) => new Color(y > 88 ? skin : SUIT) : body, BODY, { edge: 2.4, seg: 24 });
   if (!suit) patch(round(0, B.y - 14, B.rx * 0.6, B.ry * 0.55), color === "虹彩" ? "#FFF7EF" : "#F6F1D6", 0.8, 24, 5);
-  if (suit) { patch(t => [[-9, 66], [9, 66], [0, 50]][Math.floor(t * 3) % 3].map((v, k) => v + ([[9, 66], [0, 50], [-9, 66]][Math.floor(t * 3) % 3][k] - v) * (t * 3 % 1)), STRIPE, 2.2, 18, 3); ball(0, 38, 43, 1, 16, 2, tint("#AEB6CE"), BODY, { seg: 6 }); } // 運動服的領口和拉鍊
+  if (suit) { patch(t => [[-9, 71], [9, 71], [0, 55]][Math.floor(t * 3) % 3].map((v, k) => v + ([[9, 71], [0, 55], [-9, 71]][Math.floor(t * 3) % 3][k] - v) * (t * 3 % 1)), STRIPE, 2.2, 18, 3); ball(0, 38, 43, 1, 16, 2, tint("#AEB6CE"), BODY, { seg: 6 }); } // 運動服的領口和拉鍊
   // 眼睛：綠色的鼓包、眼白、瞳孔、亮點。眼白往前上方凸，從上面看也看得到
   const angry = mood === "生氣" || suit;
   for (const s of [-1, 1]) {
     ball(s * 25, 117, 12, 18, 18, 18, body, BODY, { edge: 2.2 }); ball(s * 25.5, 119, 21, 12, 12, 11.5, tint("#ffffff"), BODY, { edge: 1.4 });
     const low = suit ? 4 : 0; ball(s * 25, 124 - low, 31 + low * 0.4, 5, 5, 2.8, tint("#1D1D1B"), BODY, { seg: 10 }); ball(s * 25 + 1.8, 126.4 - low, 32.6 + low * 0.4, 1.6, 1.6, 1, tint("#ffffff"), BODY, { seg: 5 });
-    if (suit) ball(s * 25.5, 119, 21, 13.4, 13.4, 14.4, tint("#5B5B57"), BODY, { seg: 20, lid: [0, 0.9, -0.44, 0.02] }); // 半閉的眼皮，臉往上抬也蓋住上半
+    if (suit) ball(s * 25.5, 119, 21, 13.4, 13.4, 14.4, tint("#5B5B57"), BODY, { seg: 20, lid: [0, 0.9, -0.44, -0.2] }); // 半閉的眼皮，臉往上抬也蓋住上半
     if (!suit) patch(round(s * 38, 92, 6.5, 4), color === "紅" ? "#D9473A" : "#F0A08C", 0.7, 14, 2);
     if (suit) ball(s * 25, s > 0 ? 137 : 133, 25, 11, 2.4, 4, tint(dark), BODY, { seg: 10, rot: s > 0 ? 0.3 : -0.05 }); // 壹邊眉毛挑高
     else if (angry) ball(s * 24, 131, 27, 12.5, 3.2, 4.5, tint(dark), BODY, { seg: 10, rot: s * 0.46 });
