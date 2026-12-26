@@ -301,3 +301,6 @@ body[data-screen="crate"] { overflow: hidden; }
 .crate-talkbox-f.none { border-color: transparent; background: none; }
 .crate-talkbox-l b { margin-right: 8px; }
 .crate-talkbox-b { min-height: 44px; border: solid transparent; border-width: 6px 8px; border-image: var(--stone); background: none; color: inherit; font: inherit; cursor: pointer; }
+
+/* 書架在選往哪邊倒：提示紙先收起來，往裡面那條才看得到（美術統籌 12-26） */
+.crate-stage.picking .crate-say { display: none; }
