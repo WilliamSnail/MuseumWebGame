@@ -40,7 +40,7 @@ export function playChip(v) {
   const p = v.play, next = p && PLAYS.filter(k => p[k] != null).sort((a, b) => p[a] - p[b])[0];
   return next ? h("span", { class: "hdi-play" }, `再打 ${p[next]} 手拿${ITEMS[next].short}`) : null;
 }
-export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：${v.playGot.map(k => ITEMS[k].short).join("、")}。賭神版的桌子可以用。` : "");
+export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：${v.playGot.map(k => (ITEMS[k] ? ITEMS[k].short : "隱形藥水")/* 藥水的小卡還沒做 */).join("、")}。賭神版的桌子可以用。` : "");
 
 // ---------- 桌邊那一排和小卡 ----------
 function cardEl(st, hi, act) {
@@ -65,12 +65,29 @@ export function itemBar(st, v, act) {
 
 // ---------- 桌上：看到的牌、誰做了什麼、選看誰 ----------
 const PUB = { choco: () => "吃巧克力", ring: () => "轉戒指", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
+// 畫完才量得到位置
+const under = (tag, card) => requestAnimationFrame(() => {
+  const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();
+  if (c.width && t.width) tag.style.marginLeft = c.left + c.width / 2 - t.left - t.width / 2 + "px";
+});
+// 蓋在某張牌上的框。畫完才量得到位置，所以等下壹格
+function overCard(card, cls, kid) {
+  requestAnimationFrame(() => {
+    const wrap = card.closest(".seats-cards"); if (!wrap) return;
+    const el = h("span", { class: "hdi-over " + cls, style: `left:0;top:0;width:${card.offsetWidth}px;height:${card.offsetHeight}px` }, kid || null);
+    wrap.append(el); // 先放在原點，量它跟那張牌差多少再挪過去
+    const c = card.getBoundingClientRect(), o = el.getBoundingClientRect();
+    el.style.left = c.left - o.left + "px"; el.style.top = c.top - o.top + "px";
+  });
+}
 export function decorSeats(st, v, seats) {
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
+  const tags = new Map(); // 同壹個人同壹手做了兩件事，寫在同壹個標籤裡，不然會疊在壹起只看得到後面那個
   for (const e of hi.pub || []) {
-    const el = by.get(e.uid); if (el) el.append(h("span", { class: "hdi-tag" }, e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e)));
-    if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) c.classList.add("hdi-eyed"); }
+    const say = e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e), old = tags.get(e.uid);
+    if (old) old.append("・" + say); else if (by.get(e.uid)) { const t = h("span", { class: "hdi-tag" }, say); tags.set(e.uid, t); by.get(e.uid).append(t); }
+    if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) overCard(c, "hdi-eyed"); }
   }
   const seen = hi.seen, o = seen && by.get(seen.to);
   if (o && !(v.res && v.res.cards && v.res.cards[seen.to])) { // 攤牌了就不用：牌本來就開著
@@ -80,10 +97,14 @@ export function decorSeats(st, v, seats) {
       if (!backs[i]) return;
       const face = handEl([c]).firstElementChild; face.classList.add("hdi-shown"); face.setAttribute("aria-label", "你看到的牌 " + cardName(c)); backs[i].replaceWith(face); n++;
     });
-    if (n) o.querySelector(".seats-cards").append(h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的"));
+    if (n) {
+      const tag = h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的");
+      o.querySelector(".seats-cards").append(tag);
+      if (!seen.cards && backs[seen.idx]) under(tag, o.querySelectorAll(".seats-cards .cas-card")[seen.idx]); // 只看壹張：字放在翻開的那張正下方
+    }
   }
   if (st.pick && me) {
-    if (st.pick.k === "swap") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "換掉 " + cardName(me.hole[i])); }); }
+    if (st.pick.k === "swap") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); overCard(c, "hdi-picking"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "換掉 " + cardName(me.hole[i])); }); }
     else for (const s of v.seats) if (!s.me && (s.st === "in" || s.st === "allin")) { const el = by.get(s.uid); if (el) { el.classList.add("hdi-pick"); el.setAttribute("role", "button"); el.tabIndex = 0; } }
   }
 }
@@ -113,8 +134,10 @@ export function tableNotes(v) {
 // ---------- 開桌選哪一種 ----------
 export function editionPick(ed, choose) {
   if (!(NUM.casino.holdem.items || {}).on) return null; // 總開關關著只開得了傳統版
-  const one = (k, name, say) => h("button", { type: "button", class: "hdi-ed" + (ed === k ? " on" : ""), "aria-pressed": String(ed === k), onClick: () => choose(k) }, h("b", null, (ed === k ? "✓ " : "") + name), h("small", null, say));
-  return h("div", { class: "hdi-eds", role: "group", "aria-label": "桌子的種類" }, one("", "傳統版", "沒有道具"), one("god", "賭神版", "對手能看你的牌"));
+  const one = (k, name, say) => h("button", { type: "button", class: "hdi-ed" + (ed === k ? " on" : ""), "aria-pressed": String(ed === k), onClick: () => choose(k) },
+    h("i", { class: "hdi-ed-pic", "aria-hidden": "true" }, h("img", { src: `${import.meta.env.BASE_URL}casino/holdem_pick_${k || "trad"}.webp`, alt: "" })),
+    h("span", { class: "hdi-ed-t" }, h("b", null, name), h("small", null, say.map(x => h("span", null, x)))), h("em", { class: "hdi-ed-ok", "aria-hidden": "true" }, "✓"));
+  return h("div", { class: "hdi-eds", role: "group", "aria-label": "桌子的種類" }, h("p", { class: "hdi-eds-h", "aria-hidden": "true" }, "選玩法"), one("", "傳統版", ["沒有道具"]), one("god", "賭神版", ["對手能看", "你的牌"]));
 }
 export const edBadge = warn => h("span", { class: "hdi-badge" }, warn ? "賭神版：對手可以看你的牌" : "賭神版"); // warn：坐下以前就要知道
 
