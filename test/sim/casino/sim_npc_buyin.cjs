@@ -4,7 +4,7 @@
 // TOP=400000 node …：只量大盲 1 萬的桌，「輸光補 5 萬」和「補到 TOP」並排（旅客不到 2 個大盲就補），兩邊都是新的帶法。
 // 印：館友淨輸贏平均、同種子前後差、最多、文化部當場補、館友和旅客多久輸光一次、旅客帶的不到館友六成的次數；最後列各級桌實際帶得出多少。
 const fs = require("fs"), path = require("path");
-const { load } = require("../load.cjs");
+const { load } = require("../core/load.cjs");
 const SESSIONS = +process.argv[2] || 200, HANDS = 360, IDS = ["v-jie", "v-wei", "v-bin"], DAY = "2026-12-28";
 const DIR = path.join(__dirname, "..", "..", "..", "content", "npc"), LIST = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")));
 const fmt = n => Math.round(n).toLocaleString();

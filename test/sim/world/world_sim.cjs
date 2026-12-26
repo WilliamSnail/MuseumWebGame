@@ -62,7 +62,7 @@ function scan(load, npcs, set = [], extra = null) {
 module.exports = { sim, scan };
 if (require.main === module) {
   try {
-    const o = parse(process.argv.slice(2)), { load } = require("../load.cjs"), G = load({ __realMoney: true }), npcs = L.readNpcs();
+    const o = parse(process.argv.slice(2)), { load } = require("../core/load.cjs"), G = load({ __realMoney: true }), npcs = L.readNpcs();
     if (o.scan !== undefined) { // 景氣 −1／0／+1 各跑 30、90 天
       const rows = scan(() => load({ __realMoney: true }), npcs, o.set); console.log("天數　景氣　NPC 每天花　一般／減薪／緊縮／裁員　最低倍率　守恆和不破產");
       rows.forEach(x => console.log(`${x.days}　${x.b}　${fmt(x.perDay)}　${x.states.normal}／${x.states.cut}／${x.states.squeeze}／${x.states.layoff}　×${x.minMult.toFixed(2)}　${x.ok ? "✓" : "✗"}`));

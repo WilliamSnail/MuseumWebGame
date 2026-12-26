@@ -2,7 +2,7 @@
 // 看：展廳平均幾位、0 人的時間比例（全天、晚上 18:00～23:30）、館裡平均幾位；每家店每天平均幾位 NPC（館內股的 λ）；每天帶進館多少；評價幾則。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_presence"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
-const { load } = require("../load.cjs");
+const { load } = require("../core/load.cjs");
 const G = load(); G.NUM.casino.grants = [];
 const LIST = fs.readdirSync(path.join(__dirname, "..", "..", "..", "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "npc", f), "utf8")));
 const want = +process.argv[2] || 30, vis = LIST.filter(n => n.kind === "visitor");

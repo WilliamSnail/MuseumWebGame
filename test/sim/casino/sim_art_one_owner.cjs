@@ -5,7 +5,7 @@
 // 比現在：現在每人最多每天買 NUM.art.perDay 幅、定價、同一幅大家都能買。
 "use strict";
 const fs = require("fs"), path = require("path");
-const { load } = require("../load.cjs");
+const { load } = require("../core/load.cjs");
 
 const DIR = path.join(__dirname, "..", "..", "..", "content", "npc");
 const NPCS = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")));

@@ -1,6 +1,6 @@
 // 旅客一天看幾次基金（決定 0264）：現在（一次）、甲（三次）、乙（三次＋比較常挑館友基金）比一比。node test/sim/casino/npc_fund_looks_sim.cjs [天數=30] [次數=4]
 // 三位經理人各開一檔（2,000 萬、500 萬、100 萬），錢都拿去買股票，一檔一天漲跌自己抽。每 45 分鐘有人進來一次。
-const { load } = require("../load.cjs");
+const { load } = require("../core/load.cjs");
 const NPCS = require("../../../tools/content/world/world_lib.cjs").readNpcs().filter(n => n.budget && n.kind !== "trace");
 const DAYS = +process.argv[2] || 30, RUNS = +process.argv[3] || 4, DAY = "2027-01-04", PUT = [20000000, 5000000, 1000000];
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);

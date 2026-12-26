@@ -202,7 +202,7 @@ function twHours(spread) {
 
 // 期望值和一天最多
 function money() {
-  const { load } = require("../load.cjs");
+  const { load } = require("../core/load.cjs");
   const G = load({ __realMoney: true }), L = G.NUM.casino.stockLev, M = n => (n / 1e8 >= 1 ? (n / 1e8).toFixed(1) + " 億" : Math.round(n / 1e4).toLocaleString("en-US") + " 萬");
   console.log("\n== 6 期望值（猜不出方向的人，平均就是賠價差）==");
   console.log("貨幣對     一邊價差  來回（20 倍／50 倍，保證金 %）  一天做 5 趟 50 倍");
@@ -216,7 +216,7 @@ function money() {
 
 // 用真的規則（shared/stock/fx_trade.js）重現洞。不需要抓資料
 function holes() {
-  const { load } = require("../load.cjs");
+  const { load } = require("../core/load.cjs");
   const D = "2026-12-04", at = m => Date.UTC(2026, 11, 3, 22, m); // 台北 12-04 06:00 起第 m 分鐘
   const run = fn => { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.fxm.closeOld = false; return fn(G); }; // 走舊的主錢包路徑（12-06 closeOld 打開後主錢包不能開新單，這支就跑不動了；帶單、跟單的小錢包還在用同一套規則）
   const world = (G, upto = 2) => {

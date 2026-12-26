@@ -2,7 +2,7 @@
 // 誰第一、前兩名的機率全部算出來（不是抽樣），再真的跑，看算的對不對、哪種押法會賺、好不好看。
 // 用法：node test/sim/casino/sim_race_odds.cjs [場數 2000] [種子 1]；場數寫 0 ＝ 只列每隻在每種場地會贏的機率（全部算出來）
 // 機率、賠率、走一拍、踩東西都讀規則那幾支（shared/casino/race_odds.js、race.js），這裡不另外抄
-const { load } = require("../load.cjs");
+const { load } = require("../core/load.cjs");
 const G = load(), C = G.NUM.casino.race;
 const N = +(process.argv[2] || 2000), LOW = C.low, NAME = ["紅", "黃", "綠", "黑", "虹彩"];
 const LEN = [50, 75, 105], LENN = ["短", "中", "長"], FLOOR = ["乾的", "剛打蠟"];

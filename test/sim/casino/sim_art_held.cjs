@@ -2,7 +2,7 @@
 // 一般的畫走真的 casArtBuy／casArtSell；稀有的畫照拍賣得標的記法（底價加進 house.art.paid），得標的人一直留著（最壞情形）。
 // 假設：莊家的錢＝NUM.casino.houseStart（不變動）；3 個人常買，每人 6 天買 1 幅尋常或少見、放 30 天賣回（穩定下來約占莊家 26%，跟 12-24 正式站的估計接近）。
 "use strict";
-const { load } = require("../load.cjs");
+const { load } = require("../core/load.cjs");
 
 const DAYS = 180, PLAYERS = 3, EVERY = 6, HOLD = 30;
 const add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);

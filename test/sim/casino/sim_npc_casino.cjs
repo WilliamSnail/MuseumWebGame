@@ -1,7 +1,7 @@
 // 旅客上牌桌的模擬（決定 0080、0240、0257）：node test/sim/casino/sim_npc_casino.cjs [天數 30] [每晚幾桌 5]
 // 每天先發薪，幾位館友各開壹桌、整晚押最大注、邀得到誰就邀誰。看莊家會不會破產、錢對不對得起來、旅客還剩多少
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_npc_casino");
-const { load } = require("../load.cjs"), L = require("../../../tools/content/world/world_lib.cjs");
+const { load } = require("../core/load.cjs"), L = require("../../../tools/content/world/world_lib.cjs");
 const days = +process.argv[2] || 30, P = +process.argv[3] || 5;
 const G = load({ __realMoney: true }); G.NUM.casino.grants = []; G.NUM.casino.govSweep.on = false; G.NUM.casino.worldDoc.market.on = false; G.NUM.casino.worldDoc.trade.on = false;
 const LIST = L.readNpcs(), add = (s, n) => new Date(Date.parse(s + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10), fmt = n => Math.round(n).toLocaleString();
