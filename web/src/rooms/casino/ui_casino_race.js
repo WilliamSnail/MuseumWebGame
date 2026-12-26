@@ -13,7 +13,6 @@ import { keep, swapKids } from "./casino_keep.js";
 import { faceEl, npcFace, seatsFrame } from "./ui_casino_seats.js";
 import { CHIPS } from "./ui_casino_blackjack.js";
 import { RACE_WHO } from "./race_who.js";
-import { rankOf, trackAt } from "./race_rank.js";
 import { markWait } from "./casino_mark.js";
 
 // 能力讀 NUM.casino.race.pepe；規則還沒進來以前用規劃第二節的表（進來以後這份拿掉）
@@ -70,7 +69,7 @@ function flatRace({ host }) {
       items.replaceChildren(...v.things.filter(t => t.p === p).map(t => h("span", { class: "race-thing" + (t.d < 0 ? " slip" : ""), style: `left:${t.at == null ? 50 : t.at / v.L * 100}%`, title: t.d > 0 ? "抱枕：踩到多跑壹格" : "香蕉皮：踩到少壹格" }, t.d > 0 ? "枕" : "皮", h("small", null, "・" + (t.by === myId() ? "你" : (v.who.find(w => w.uid === t.by) || { name: "旅客" }).name)))));
     });
   };
-  return { set, play: async v => set(v), at: () => now, free: () => el.remove() };
+  return { set, play: async v => set(v), standing: () => ({ order: now.map((x, p) => [x, p]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[1]) }), free: () => el.remove() };
 }
 
 // ---------- 場子 ----------
@@ -239,7 +238,9 @@ function ranking(st) {
   return h("ol", { class: "race-rank", "aria-label": "現在的名次" }, rows);
 }
 function updateRank(st) {
-  rankOf(trackAt(st.track) || spots(st.view, beatNow(st.view))).forEach((p, i) => { const li = st.rows[p]; if (li.style.order !== String(i)) li.style.order = String(i); const no = li.firstChild; if (no.textContent !== String(i + 1)) no.textContent = String(i + 1); });
+  if (!st.track) return; // 跑道還沒載好，先照原本的排法
+  // 跑道演到哪，名次就照哪（絆倒、踩到東西只有跑道知道）
+  st.track.standing().order.forEach((p, i) => { const li = st.rows[p]; if (li.style.order !== String(i)) li.style.order = String(i); const no = li.firstChild; if (no.textContent !== String(i + 1)) no.textContent = String(i + 1); });
 }
 function result(st) {
   const v = st.view, o = v.run.order, n = st.mine.net, d = v.next;
