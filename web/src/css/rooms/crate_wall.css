@@ -15,7 +15,7 @@
 .crate-sum { display: flex; align-items: center; justify-content: center; gap: 4px 9px; margin: 0 0 8px; font-size: var(--type-tiny); line-height: 1; color: var(--dim); white-space: nowrap; } .crate-sum b { font-size: var(--type-body); color: #ffe39a; } .crate-sum span { display: inline-flex; align-items: center; gap: 3px; } .crate-sum .crate-ico { width: 20px; height: 20px; border-radius: 4px; } .crate-sum .has { color: var(--cream); } .crate-sum .miss { color: #ffb3a4; } .crate-sum .miss .crate-ico { filter: grayscale(1) brightness(.6); }
 
 @media (max-width: 899px) {
-  .crate-seats:not(:has(.crate-seat:nth-child(2):not(.empty))) small { display: none; } .crate-side .crate-crew-one:not(.item) { width: 48px; height: 48px; } .crate-side .crate-crew-one:not(.item) svg { width: 39px; height: 39px; }
+  .crate-seats.alone .crate-seat.crate-seat small { display: none; } .crate-side .crate-crew-one:not(.item) { width: 48px; height: 48px; } .crate-side .crate-crew-one:not(.item) svg { width: 39px; height: 39px; }
   /* 標題列（翊文 12-22：「這個要完整重新編排一次吧」）：壹排四樣，同高同中線。左右的小鈕都是圖在上、字在下 */
   .crate-name { min-height: 58px; gap: 7px; padding: 4px 7px 10px; justify-content: space-between; } .crate-name h1 { flex: 1; min-width: 0; height: 44px; padding: 0; border-width: 0 8px; border-image-width: 14px 20px; display: grid; place-items: center; background: linear-gradient(#c4963f, #c4963f) center / calc(100% - 22px) calc(100% - 14px) no-repeat; font-size: 22px; letter-spacing: 1px; white-space: nowrap; } /* 字級略過：招牌和大標題 */
   .crate-name .crate-exit, .crate .crate-here .rn-pill { flex: none; position: relative; width: 48px; height: 44px; min-width: 0; min-height: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 1px solid var(--brass); border-radius: 6px; background: #140d0ce6; box-shadow: none; color: var(--cream); font: 400 var(--type-tiny)/1.15 var(--crate-sans); letter-spacing: 0; } .crate-exit > span:first-child { font-size: 19px; line-height: 17px; } .crate-exit u { display: none; } .crate .crate-here .rn-pill svg { width: 18px; height: 18px; } .crate-here .rn-t, .crate-here .rn-avs { display: none; } /* 字級略過：招牌和大標題 */
@@ -44,7 +44,7 @@
 /* ---------- 放不下的時候（12-23）：先換排法，再收字，圖示和數字都留著 ---------- */
 /* 電腦：量的是那壹層扣掉邊的高和寬。矮了，層號和狀態排成壹列；窄了，還沒到的先收「第壹次走完」，再收獎勵的名字 */
 @container crate-floor (max-height: 98px) { .crate-tag small { grid-area: 1 / 2; align-self: center; } }
-@container crate-floor (max-width: 420px) { .crate-tag.lock .crate-prize small, .crate-tag .crate-prize:has(> span:nth-of-type(3)) small { display: none; } .crate-tag .crate-prize { right: 72px; } }
+@container crate-floor (max-width: 420px) { .crate-tag.lock .crate-prize small, .crate-tag .crate-prize.many small { display: none; } .crate-tag .crate-prize { right: 72px; } }
 @container crate-floor (max-width: 350px) { .crate-tag .crate-prize small { display: none; } }
 @container crate-floor (max-width: 270px) { .crate-tag.lock > small { display: none; } } /* 最窄：獎勵會蓋到「還沒到」。虛線框就是還沒到，字收起來 */
 @container crate-floor (max-width: 310px) { .crate-tag .crate-prize span u { display: none; } .crate-tag .crate-prize { right: 42px; gap: 8px; padding: 0 9px; } }
