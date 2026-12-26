@@ -55,7 +55,7 @@ async function screen(nick, W, Ht) {
     await me.until(`window.__qa`, "登入好了", 120000);
     for (let k = 0; k < 8 && !(await me.has(`document.querySelector(".nb-casino")`)); k++) { await B.run(`__qa.enter('賭場', ${me.btn("/^繼續參觀/")} ? '繼續參觀' : '自由模式')`); await sleep(3000); }
     await sleep(1500); await me.clear(4);
-    if (tab) { await me.tap(`/^${tab}/`, tab); await sleep(3000); await me.clear(3); }
+    if (tab) { await me.press(`[...document.querySelectorAll(".nb-casino button")].find(b => b.offsetParent && !b.disabled && /^${tab}/.test(b.textContent.trim()))`, tab); /* 只找賭場裡的：後面的大廳也有同名的鈕 */ await sleep(3000); await me.clear(3); }
   };
   return me;
 }
