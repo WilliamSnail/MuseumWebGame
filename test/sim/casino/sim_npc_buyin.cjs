@@ -1,5 +1,7 @@
 // 旅客帶上桌的籌碼改之前、之後（決定 0261）：同一批種子，一個館友跟三位常客打德州 360 手（三小時），旅客不在就邀。
 // node test/sim/casino/sim_npc_buyin.cjs [場數 200]。改之前＝npcBuyMatch 設成 [0, 0]（只帶打法的最少數）。
+// 第二個參數＝只跑館友帶幾個大盲的那一種（拆開同時跑用）。
+// TOP=400000 node …：只量大盲 1 萬的桌，「輸光補 5 萬」和「補到 TOP」並排（旅客不到 2 個大盲就補），兩邊都是新的帶法。
 // 印：館友淨輸贏平均、同種子前後差、最多、文化部當場補、館友和旅客多久輸光一次、旅客帶的不到館友六成的次數；最後列各級桌實際帶得出多少。
 const fs = require("fs"), path = require("path");
 const { load } = require("../../load_shared.cjs");
@@ -12,11 +14,13 @@ function fresh(G, seed) {
   const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = 1e10;
   return { house, w, ctx: { wallets: { a: w }, house, day: DAY, hlog: [], secret: "s" + seed, npcList: LIST, counters: null, says: [], h0: 0 } };
 }
-for (const lv of [0, 1]) for (const buy of [60, 100, 200]) {
+const TOP = +process.env.TOP || 0; // 有設：比補錢額，不比帶法
+for (const lv of TOP ? [1] : [0, 1]) for (const buy of process.argv[3] ? [+process.argv[3]] : [60, 100, 200]) {
   const before = [];
   for (const isNew of [false, true]) {
     const G = load({ __realMoney: true });
-    if (!isNew) G.NUM.casino.holdem.npcBuyMatch = [0, 0];
+    if (!isNew && !TOP) G.NUM.casino.holdem.npcBuyMatch = [0, 0];
+    if (isNew && TOP) Object.assign(G.NUM.casino.npcCas, { refillTop: TOP, refillLow: 2 * G.NUM.casino.holdem.levels[lv][1] });
     const units = [...new Set(LIST.filter(n => IDS.includes(n.id)).map(n => n.budget.refill).filter(Boolean))];
     const bb = G.NUM.casino.holdem.levels[lv][1], gains = [], tops = [];
     let played = 0, myBust = 0, npcBust = 0, brought = 0, short = 0;
@@ -54,11 +58,12 @@ for (const lv of [0, 1]) for (const buy of [60, 100, 200]) {
     }
     if (!isNew) before.push(...gains);
     const sorted = [...gains].sort((a, b) => a - b), every = n => (n ? `每 ${fmt(played / n)} 手一次` : "沒有");
-    console.log(`大盲 ${fmt(bb)}｜館友帶 ${buy}｜改${isNew ? "後" : "前"}｜${SESSIONS} 場、平均 ${fmt(played / SESSIONS)} 手｜每小時 ${fmt(mean(gains) / played * SESSIONS * 120)}｜三小時平均 ${fmt(mean(gains))} ±${fmt(se2(gains))}、最多 ${fmt(sorted.at(-1))}｜補錢平均 ${fmt(mean(tops))}、最多 ${fmt(Math.max(...tops))}｜館友輸光 ${every(myBust)}、旅客（三位合計）${every(npcBust)}｜旅客帶不到館友六成 ${fmt(100 * short / Math.max(1, brought))}%（${fmt(brought)} 次）`
+    console.log(`大盲 ${fmt(bb)}｜館友帶 ${buy}｜${TOP ? (isNew ? "補到 " + fmt(TOP) : "補 5 萬") : isNew ? "改後" : "改前"}｜${SESSIONS} 場、平均 ${fmt(played / SESSIONS)} 手｜每小時 ${fmt(mean(gains) / played * SESSIONS * 120)}｜三小時平均 ${fmt(mean(gains))} ±${fmt(se2(gains))}、最多 ${fmt(sorted.at(-1))}｜補錢平均 ${fmt(mean(tops))}、最多 ${fmt(Math.max(...tops))}｜館友輸光 ${every(myBust)}、旅客（三位合計）${every(npcBust)}｜旅客帶不到館友六成 ${fmt(100 * short / Math.max(1, brought))}%（${fmt(brought)} 次）`
       + (isNew ? `｜同種子 後−前 ${fmt(mean(gains.map((g, i) => g - before[i])))} ±${fmt(se2(gains.map((g, i) => g - before[i])))}` : ""));
   }
 }
 // 實際帶得出多少：早上發完收入、館友帶 200 個大盲時；以及輸光當場補完以後
+if (TOP) process.exit(0);
 const G = load({ __realMoney: true }), who = [...IDS, "v-weima"];
 for (const [lv, [, bb]] of G.NUM.casino.holdem.levels.entries()) for (const id of who) {
   const n = LIST.find(x => x.id === id), want = 200 * bb, bring = house => Math.min(want, G.npcCasSpare(house, n), G.NUM.casino.holdem.buyMax);
