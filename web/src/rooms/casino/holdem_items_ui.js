@@ -14,6 +14,7 @@ export const isGod = v => !!v && v.ed === "god";
 const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
 const secs = () => Math.round(((NUM.casino.holdem.items || {}).chocoMs || 15000) / 1000);
 const G = body => () => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = body; return s; };
+const inkN = () => (NUM.casino.holdem.items || {}).ink || {};
 const westN = () => ((NUM.casino.holdem.items || {}).westCards > 1 ? "兩" : "壹"); // 隱形眼鏡看幾張：跟著規則走
 // 名字、短名、彩色小圖、小卡上的說明（手機要兩行放得下）、按鈕上的字
 const ITEMS = {
@@ -23,8 +24,9 @@ const ITEMS = {
   west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: G('<ellipse cx="12" cy="15" rx="9" ry="5" fill="#BFE6FA" stroke="#2F6C99" stroke-width="1.6"/><path d="M12 2l1.2 3 3 1.2-3 1.2L12 10.4l-1.2-3-3-1.2 3-1.2z" fill="#FFD34D"/>'), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
   swap: { name: "變牌", short: "變牌", icon: G('<rect x="3" y="6" width="10" height="14" rx="2" fill="#F3E9CF" stroke="#2A1E16" stroke-width="1.4"/><rect x="11" y="3" width="10" height="14" rx="2" fill="#8E2A2A" stroke="#F3E9CF" stroke-width="1.4"/>'), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
   regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: G('<circle cx="10" cy="10" r="6.5" fill="#D8C7F0" stroke="#4B3A70" stroke-width="2"/><path d="M15 15l6 6" stroke="#D8C7F0" stroke-width="3" stroke-linecap="round"/>'), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
+  ink: { name: "隱形藥水", short: "隱形藥水", tiny: "藥水", unit: "瓶", gift: "在自己的牌上做記號，只有你看得到。", icon: G('<path d="M10 3h4v5l4 5v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6l4-5z" fill="#CFF5EE" stroke="#1F6F66" stroke-width="1.6"/><path d="M7 14h10v5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" fill="#3FD6C0"/><rect x="9" y="1.5" width="6" height="3" rx="1" fill="#B08D4A"/>'), say: () => ["在自己的壹張底牌做記號。", `之後 ${inkN().hands} 手，只有你看得到。`], go: "做記號" },
 };
-const ORDER = ["choco", "ring", "us", "west", "swap", "regret"];
+const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink"];
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
 
 // 換手、換人、不能用了：打開著的小卡和選到一半的收起來
@@ -46,18 +48,19 @@ export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：
 function cardEl(st, hi, act) {
   const k = st.item, it = ITEMS[k], n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
   return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },
-    h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, [it.sub, n == null ? "" : `剩 ${n} 次`].filter(Boolean).join("・"))),
+    h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, [it.sub, n == null ? "" : `剩 ${n} ${it.unit || "次"}`].filter(Boolean).join("・"))),
     h("div", { class: "hdi-say" }, it.say().map(t => h("span", null, t))),
+    k === "ink" && (hi.marks || []).length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), hi.marks.map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.left > 0 ? `剩 ${m.left} 手` : "這手最後"))) : null,
     why ? h("p", { class: "hdi-why" }, why) : null,
     h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy ? true : null })));
 }
-const pickSay = p => (p.k === "swap" ? "點你要換的那張牌" : "點壹位對手，看他的牌");
+const pickSay = p => (p.k === "swap" ? "點你要換的那張牌" : p.k === "ink" ? "點你要做記號的那張牌" : "點壹位對手，看他的牌");
 export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
   if (st.pick) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick)), btn("先不要", () => act.item(null), "small"));
-  return h("div", { class: "hdi-bar", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, hi, act) : null, ORDER.map(k => {
+  return h("div", { class: "hdi-bar", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, hi, act) : null, ORDER.filter(k => k !== "ink" || "ink" in hi.why).map(k => { // 藥水：開關關著的時候伺服器不給 why.ink，就不畫
     const it = ITEMS[k], n = haveOf(hi, k), why = hi.why[k];
-    return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} 次`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) }, // 後悔眼鏡只有看結果那幾秒能用：按壹下就用
+    return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) }, // 後悔眼鏡只有看結果那幾秒能用：按壹下就用
       h("i", null, it.icon(), n == null ? null : h("em", null, String(n))), h("span", null, it.tiny && window.innerWidth <= 760 ? it.tiny : it.short));
   }));
 }
@@ -81,8 +84,13 @@ export function decorSeats(st, v, seats) {
     });
     if (n) o.querySelector(".seats-cards").append(h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的"));
   }
+  // 我做過記號的牌在別人手上：牌背上亮著、寫是哪壹張。只有我的畫面有
+  for (const g of hi.glow || []) {
+    const el = by.get(g.uid), c = el && el.querySelectorAll(".seats-cards .cas-card")[g.idx];
+    if (c) { c.classList.add("hdi-inked"); c.setAttribute("aria-label", "你做過記號的牌 " + cardName(g.card)); c.append(h("span", { class: "hdi-inkn" }, cardName(g.card))); }
+  }
   if (st.pick && me) {
-    if (st.pick.k === "swap") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "換掉 " + cardName(me.hole[i])); }); }
+    if (st.pick.k === "swap" || st.pick.k === "ink") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", (st.pick.k === "ink" ? "做記號 " : "換掉 ") + cardName(me.hole[i])); }); }
     else for (const s of v.seats) if (!s.me && (s.st === "in" || s.st === "allin")) { const el = by.get(s.uid); if (el) { el.classList.add("hdi-pick"); el.setAttribute("role", "button"); el.tabIndex = 0; } }
   }
 }
@@ -92,7 +100,7 @@ export function bindPick(area, state, act) {
   area.dataset.hdi = "1";
   const go = e => {
     const st = state(); if (!st || !st.pick) return;
-    if (st.pick.k === "swap") { const c = e.target.closest(".cas-card[data-pick]"); if (c) { e.stopPropagation(); act.picked({ idx: Number(c.dataset.pick) }); } }
+    if (st.pick.k === "swap" || st.pick.k === "ink") { const c = e.target.closest(".cas-card[data-pick]"); if (c) { e.stopPropagation(); act.picked({ idx: Number(c.dataset.pick) }); } }
     else { const s = e.target.closest(".seats-seat.hdi-pick"); if (s) { e.stopPropagation(); act.picked({ to: s.dataset.uid }); } }
   };
   area.addEventListener("click", go, true);
@@ -118,5 +126,6 @@ export function editionPick(ed, choose) {
 export const edBadge = warn => h("span", { class: "hdi-badge" }, warn ? "賭神版：對手可以看你的牌" : "賭神版"); // warn：坐下以前就要知道
 
 // ---------- 開幕禮 ----------
-export const giftCard = (got, close) => holdemGiftCard(ORDER.filter(k => got[k]).map(k => ({ ...ITEMS[k], k, n: got[k] })), close);
+export const giftCard = (got, close) => holdemGiftCard(ORDER.filter(k => got[k]).map(k => ({ ...ITEMS[k], k, n: got[k] })), close,
+  Object.keys(got).join() === "ink" ? { title: "新道具", say: "賭神版多了壹樣，送你" } : null); // 只有藥水：以前領過開幕禮的人補送
 

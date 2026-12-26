@@ -301,3 +301,8 @@
   .hd-felt .seats-area > .hdi-badge { top: 2px; }
 }
 @media (max-width: 760px) { .hd-felt.hdi-on .seats-empty { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; margin-top: 12px; } .hd-felt.hdi-on .seats-empty > b { margin: 0; white-space: nowrap; } } /* 邀人跟「＋」壹排，往下讓開提示那行 */
+/* 隱形藥水：記號只有自己看得到 */
+.hd-felt .seats-cards .cas-card.hdi-inked { position: relative; box-shadow: 0 0 0 2px #7DF5DF, 0 0 10px 4px rgba(125, 245, 223, .75); }
+.hdi-inkn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 2; padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; }
+.hdi-marks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin: 0; font-size: var(--type-tiny); }
+.hdi-marks span { padding: 0 6px; border-radius: 6px; white-space: nowrap; background: rgba(0, 0, 0, .3); } .hdi-marks b { margin-right: 4px; font-size: var(--type-small); } .hdi-marks b.red { color: #FF9C8A; }

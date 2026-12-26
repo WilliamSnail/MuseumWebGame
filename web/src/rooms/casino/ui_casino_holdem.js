@@ -244,7 +244,7 @@ const later = () => { if (!waiting) waiting = requestAnimationFrame(() => { wait
 const DO = {
   back: backToCasino, leave, invite,
   item: k => { H.item = k; H.pick = null; H.itemHand = H.view && H.view.hand; H.mode = ""; draw(); },
-  use: k => { if (k === "us" || k === "west" || k === "swap") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
+  use: k => { if (k === "us" || k === "west" || k === "swap" || k === "ink") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
   picked: x => useItem(H, H.pick.k, x),
   edition: ed => { H.ed = ed; try { localStorage.setItem(ED_KEY, ed); } catch (e) { /* 記不住就算了 */ } casSfx("bet"); draw(); },
   mode: m => { H.mode = m; H.unsent = null; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },

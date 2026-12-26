@@ -83,6 +83,8 @@ function godView(v) {
   v.hi = { pub: [], west: false, have: { choco: 3, regret: 3, west: 3, us: 3, ring: true }, why };
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
   if (/[?&]west\b/.test(q)) v.hi.seen = { kind: "west", to: "u-fu", cards: [11, 24], card: 11, idx: 0 };
+  if (/[?&]ink\b/.test(q)) { v.hi.have.ink = 4; v.hi.why.ink = v.phase === "play" ? "" : "輪到你的時候才能用。"; v.hi.marks = [{ card: 11, left: 7 }, { card: 24, left: 2 }]; v.hi.glow = [{ uid: "u-kk", idx: 1, card: 24 }]; }
+  if (/[?&]inkgift\b/.test(q)) v.giftNew = { ink: 6 };
   if (over) v.hi.rest = [30, 44];
   return v;
 }
