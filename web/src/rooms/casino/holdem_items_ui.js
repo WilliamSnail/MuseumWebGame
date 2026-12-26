@@ -8,7 +8,7 @@ import { CAS_RANKS, CAS_SUITS } from "../../../../shared/casino/core.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { btn, h } from "../../core/ui_dom.js";
 import { handEl } from "./ui_casino.js";
-import { giftCard as giftView } from "./holdem_gift.js";
+import { holdemGiftCard } from "./holdem_gift.js";
 
 export const isGod = v => !!v && v.ed === "god";
 const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
@@ -107,5 +107,5 @@ export function editionPick(ed, choose) {
 export const edBadge = warn => h("span", { class: "hdi-badge" }, warn ? "賭神版：對手可以看你的牌" : "賭神版"); // warn：坐下以前就要知道
 
 // ---------- 開幕禮 ----------
-export const giftCard = (got, close) => giftView(ORDER.filter(k => got[k]).map(k => ({ ...ITEMS[k], k, n: got[k] })), close);
+export const giftCard = (got, close) => holdemGiftCard(ORDER.filter(k => got[k]).map(k => ({ ...ITEMS[k], k, n: got[k] })), close);
 
