@@ -180,9 +180,10 @@ const left = v => Math.max(0, Math.ceil((v.until - nowMs()) / 1000)); // 時間�
 const PING_MS = 30000, SPREAD_MS = 1500, RETRY_MS = 1500, STALE_MS = 10000;
 // 只換字、不換元素：多壹個少壹個元素，全站的 :has() 樣式都要重查壹遍，手機會頓壹下
 function setText(el, text) { const t = el.firstChild; if (t && t.nodeType === 3 && !t.nextSibling) { if (t.nodeValue !== text) t.nodeValue = text; } else el.textContent = text; }
-// 時間到了催壹次（大家錯開 0～0.4 秒）；已經換了就不用催；沒回來隔 1.5 秒再催
-function askAt(st, at, same) {
-  setTimeout(() => { if (!alive(st) || !same()) return; ping(st); askAt(st, nowMs() + RETRY_MS, same); }, Math.max(0, at - nowMs()) + Math.random() * 400);
+// 時間到了催壹次（大家錯開 0～0.4 秒）；已經換了就不用催。沒回來越隔越久再催，最多 6 次：伺服器慢的時候不能全館壹直狂問。之後靠 PING_MS 那個
+const retryWait = n => RETRY_MS * 2 ** Math.min(n, 3) * (1 + Math.random() * 0.3), RETRY_MAX = 6;
+function askAt(st, at, same, n = 0) {
+  setTimeout(() => { if (!alive(st) || !same()) return; ping(st); if (n + 1 < RETRY_MAX) askAt(st, nowMs() + retryWait(n), same, n + 1); }, Math.max(0, at - nowMs()) + Math.random() * 400);
 }
 function tick(st) {
   if (!alive(st)) return;
@@ -210,8 +211,8 @@ function tick(st) {
     askAt(st, v.until, () => mine() && st.view.step === "bet");
     if (COUNT > C.lockSec) askAt(st, v.until + (COUNT - C.lockSec) * 1000, () => mine() && (st.view.step === "bet" || (st.view.step === "run" && !st.view.run.beats.length))); // 第壹段什麼時候抽是算得出來的，不等「換到跑」那份回來才問
   }
-  if (!n && v.step !== "bet" && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; }
-  if (!n && v.step !== "bet" && nowMs() >= st.retry) { st.retry = nowMs() + RETRY_MS; ping(st); }
+  if (!n && v.step !== "bet" && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; st.tries = 0; }
+  if (!n && v.step !== "bet" && nowMs() >= st.retry && st.tries < RETRY_MAX) { st.retry = nowMs() + retryWait(st.tries++); ping(st); }
   else if (!document.hidden && nowMs() - st.pinged >= PING_MS) ping(st);
 }
 // ---------- 台詞泡泡（長相用德州的 .seats-bub；從說的人頭像冒出來） ----------
