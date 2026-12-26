@@ -9,7 +9,7 @@ import { casCut } from "../../../../shared/casino/npc_reply.js";
 import { casRaceLand, casRaceLane, casRaceUsed } from "../../../../shared/casino/race_odds.js";
 import { raceTime } from "./race_time.js";
 import { CAS_RACE_TEXT } from "../../../../shared/casino/text.js";
-import { nowMs } from "../../../../shared/core/logic_base.js";
+import { nowMs, parsePillowKey } from "../../../../shared/core/logic_base.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { NET } from "../../core/net_firebase.js";
 import { reseatToasts } from "../../fx/fx_misc.js";
@@ -272,7 +272,9 @@ function howSheet(st) {
       h("li", null, "五隻比誰快，先衝線的贏。全館看的是同壹場。"),
       h("li", null, `加油最多的那隻起跑＋${C.cheerPlus}（館友算 ${C.votes.human} 票、旅客算 ${C.votes.npc} 票）。牠比較會贏，押中就拿得比較少。`),
       h("li", null, "抱枕：踩到的多跑壹格。香蕉皮：踩到的少壹格。"),
-      h("li", null, "押第壹名或前兩名，押了不能取消。")),
+      h("li", null, "押第壹名或前兩名，押了不能取消。能力已經算進賠率裡。"),
+      h("li", null, "跑的時候，沒押的人可以丟東西；押了的人不能丟。"),
+      h("li", null, "別人丟了東西，賠率會跟著變：那隻變容易贏就賠少壹點，反過來就賠多壹點。")),
     h("dl", { class: "race-tips" }, abilityTips().map(([key, tip]) => h("div", null, h("dt", null, raceIcon(key), ABILITY.find(x => x[1] === key)[0]), h("dd", null, tip)))));
 }
 const oddsOf = (o, p) => (o && o[p] ? "×" + o[p] : "－");
@@ -290,12 +292,13 @@ const myBets = (m, p) => m.bets.filter(b => b.p === p);
 function runner(st, p) {
   const v = st.view, mine = mineNow(st), betting = v.step === "bet", run = v.step === "run";
   const a = pepeOf(p), suit = SUITS[p](v), bets = myBets(mine, p), on = betting ? st.aim === p : !run && st.sel === p;
-  const cls = "race-pepe" + (on ? " on" : "") + ((run && bets.length) ? " mine" : "");
+  let cls = "race-pepe" + (on ? " on" : "") + ((run && bets.length) ? " mine" : "");
   if (run) {
     const backers = v.who.filter(w => w.bets.some(b => b.p === p)), changed = bets.filter(b => b.m0 !== undefined && odd(b.m0) !== odd(b.m));
     const soon = [...new Set(liveOn(v, p).filter(t => flying(v, t)).map(t => t.d))];
+    if (soon.length) cls += " soon";
     const inner = [h("span", { class: "race-rk" }), pepeArt(p), h("b", { class: "race-name" }, nameOf(p)),
-      soon.map(d => h("em", { class: "race-soon" + (d < 0 ? " slip" : "") }, `${THING[d]}快到`)),
+      soon.map(d => h("em", { class: "race-soon" + (d < 0 ? " slip" : "") }, raceIcon(d > 0 ? "pillow" : "banana"), d > 0 ? "枕快到" : "皮快到")), // 卡片窄：寫短的，前面放小圖示
       changed.length ? h("span", { class: "race-moved" }, changed.map(b => h("span", null, h("s", null, "×" + odd(b.m0)), h("b", { class: odd(b.m) > odd(b.m0) ? "up" : "down" }, "×" + odd(b.m), odd(b.m) > odd(b.m0) ? "▲" : "▼"))))
         : h("span", { class: "race-on" }, backers.slice(0, 3).map(faceOf), bets.length ? h("small", null, "你押的") : null)];
     return mine.bets.length ? h("div", { class: cls }, inner)
@@ -378,10 +381,14 @@ function betAct(st) {
 const betName = b => `${nameOf(b.p)}${KIND[b.k]}`, betText = b => `${betName(b)} ${casNum(b.amt)}`;
 const odd = m => Math.floor(m * 10 + 1e-6) / 10; // 畫面取一位往下捨，跟結算一樣
 const THING = { 1: "抱枕", "-1": "香蕉皮" }, FAIL_MS = 3000, THREW_MS = 4000;
+// 跑的時候要丟哪個抱枕：自己挑過的；沒挑過只拿沒印花的（有印花的不能被不小心丟掉），沒有就回空、要先挑
+const printed = key => !!parsePillowKey(key).print;
+const pillowName = x => x.name + (printed(x.key) ? "（有印花）" : "");
+const chosenPillow = st => { const have = mineNow(st).pillows.filter(x => x.n > 0); return have.find(x => x.key === st.pillow) || have.filter(x => !printed(x.key)).sort((a, b) => b.n - a.n)[0] || null; };
 // 跑的時候丟一樣。丟不進去不跳視窗：同一顆鈕換成原因，幾秒後變回來
 async function toss(st, k, p) {
   if (st.busy) return;
-  const m = mineNow(st), stock = m.pillows.filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0]; // 有好幾種抱枕就丟最多的那種
+  const stock = chosenPillow(st);
   st.busy = true; draw();
   let r = null;
   try { r = await NET.call("casinoRace", Object.assign({ race: st.view.race, nonce: nonce(), act: "throw", k, p }, k === "pillow" ? { key: stock.key } : null)); }
@@ -407,11 +414,19 @@ function tossBtn(st, k) {
   if (p == null) return face("off", `丟${what}`, "先點上面壹隻");
   if (spots(v, beatNow(v))[p] >= v.L) return face("off", `丟${what}`, `${nameOf(p)}已經到了`);
   if (k === "pillow" && !count) return face("off", "丟抱枕", "沒有抱枕，去抱枕部做");
-  return face("", `丟${what}給${nameOf(p)}`, k === "pillow" ? "多跑壹格，用掉壹個" : "少跑壹格", () => toss(st, k, p));
+  if (k === "banana") return face("", `丟${what}給${nameOf(p)}`, "少跑壹格", () => toss(st, k, p));
+  const x = chosenPillow(st);
+  return x ? face("", `丟抱枕給${nameOf(p)}`, `用掉壹個${pillowName(x)}`, () => toss(st, k, p)) : face("", `丟抱枕給${nameOf(p)}`, "先挑要丟哪壹個", () => { st.pick = true; draw(); });
 }
 function runAct(st) {
   const m = mineNow(st);
-  if (!m.bets.length) return h("div", { class: "race-card race-tossrow" }, tossBtn(st, "pillow"), tossBtn(st, "banana"));
+  if (!m.bets.length) {
+    // 挑抱枕：只換要丟的那個，不直接丟
+    if (st.pick) return h("div", { class: "race-card race-tossrow picking" }, m.pillows.filter(x => x.n > 0).map(x => btn(`${pillowName(x)} ${x.n} 個`, () => { st.pillow = x.key; st.pick = false; draw(); }, "small")), btn("不丟了", () => { st.pick = false; draw(); }, "small"));
+    const thrown = st.view.things.some(t => t.by === myId() && t.d > 0 && t.beat != null);
+    const swap = !thrown && !(m.live && m.live.pillow) && m.pillows.filter(x => x.n > 0).length > 1 && chosenPillow(st);
+    return h("div", { class: "race-card race-tossrow" }, tossBtn(st, "pillow"), swap ? h("button", { type: "button", class: "race-swap", onClick: () => { st.pick = true; draw(); } }, "換壹個") : null, tossBtn(st, "banana"));
+  }
   return h("div", { class: "race-card race-lock" }, h("p", null, h("b", null, "你押了，這場不能丟"), m.bets.map(b => {
     const was = b.m0 === undefined ? null : odd(b.m0), now = odd(b.m), moved = was != null && was !== now;
     return h("span", null, `${betText(b)}：`, moved ? [`×${was} → `, h("em", { class: now > was ? "up" : "down" }, `×${now} ${now > was ? "▲ 變高了" : "▼ 變低了"}`)] : `×${now}`);

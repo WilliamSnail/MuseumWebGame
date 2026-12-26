@@ -101,7 +101,8 @@ button.race-pepe { cursor: pointer; }
 /* 跑的時候丟東西：那排高度固定，換樣子跑道不會跳 */
 .race[data-step="run"] .race-card { height: 64px; min-height: 64px; }
 button.race-pepe.on { border-color: #FFD34D; }
-.race-soon { padding: 0 4px; border-radius: 4px; background: #7A6BB0; color: #fff; font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
+.race-soon { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; border-radius: 4px; background: #7A6BB0; color: #fff; font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
+.race-soon .race-ico { width: 12px; height: 12px; flex: none; }
 .race-soon.slip { background: #E8C33A; color: var(--parch-ink); }
 .race-moved { display: flex; flex-direction: column; align-items: center; min-height: 22px; font-size: var(--type-small); white-space: nowrap; }
 .race-moved s { display: none; font-size: var(--type-tiny); opacity: .65; }
@@ -128,6 +129,13 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
 @media (max-width: 999px) { .race[data-step="run"] .race-pepe { height: 124px; } }
 @media (max-width: 999px) and (max-height: 690px) { .race[data-step="run"] .race-pepe { height: 116px; } }
 @media (max-width: 999px) { .race-flat { inset: 88px 0 0; } } /* 手機泡泡要讓開第一條跑道 */
+
+/* 跑的時候換抱枕：小鈕夾在兩顆中間；挑的時候整排換成清單，高度不變 */
+.race-swap { flex: none; align-self: center; min-height: 44px; padding: 0 8px; border: 2px solid #E0B75A; border-radius: 10px; background: #0F2A1E; color: #FFF3CF; font: inherit; font-size: var(--type-tiny); cursor: pointer; }
+.race-tossrow:has(> .race-swap) { display: flex; }
+.race-tossrow:has(> .race-swap) > .race-toss { flex: 1 1 0; }
+.race .race-tossrow.picking { display: flex; justify-content: safe center; align-items: center; gap: 4px; overflow-x: auto; overscroll-behavior: contain; }
+.race .race-tossrow.picking > button { flex: none; margin: 0; padding: 4px 8px; }
 
 /* 能力的格子 */
 .race-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
@@ -313,6 +321,7 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-lock p { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 12px; }
   .race-tossrow { display: flex; justify-content: center; } .race-toss { min-width: 240px; justify-content: flex-start; padding: 2px 16px; }
   .race-moved { flex-direction: column; margin-left: auto; } .race-moved s { display: inline; margin-right: 4px; } .race-soon { margin-left: 4px; }
+  .race-pepe.soon .race-moved s { display: none; } /* 快到的時候先收舊賠率，不然新的被切掉 */
   .race-nextline { gap: 12px; padding: 8px 16px; }
 
   .race[data-step="pay"] .race-ontop { display: block; padding: 0; }
