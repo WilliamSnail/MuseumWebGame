@@ -105,7 +105,7 @@ function mineNow(st) {
 // 聽伺服器的兩份
 function listen(st) {
   if (!NET.me) return;
-  const on = (path, key) => st.offs.push(NET.watch(path, x => { if (!alive(st) || !x || !x.j) return; take(st, { [key]: JSON.parse(x.j) }); draw(); }));
+  const on = (path, key) => st.offs.push(NET.watch(path, x => { if (!alive(st) || !x || !x.j) return; const d = JSON.parse(x.j); if (key === "view" && d.until < nowMs() - RETRY_MS) return; /* 沒人玩的時候留在那裡的舊場子：等新的 */ take(st, { [key]: d }); draw(); }));
   on("raceView/now", "view");
   on(`raceView/u/${NET.me.id}`, "mine");
 }
@@ -137,7 +137,9 @@ function onTrack(st, how, v) {
 const left = v => Math.max(0, Math.ceil((v.until - nowMs()) / 1000)); // 時間都用伺服器的
 const PING_MS = 30000, RETRY_MS = 3000; // 伺服器 90 秒沒聽到就當走了；這壹步到了還沒換，隔 3 秒再叫
 function tick(st) {
-  if (!alive(st) || !st.view) return;
+  if (!alive(st)) return;
+  if (!st.offs.length) listen(st); // 開畫面時還沒登入好的話，登入好了再聽
+  if (!st.view) return;
   const v = st.view, n = left(v);
   for (const el of st.m.surface.querySelectorAll(".race-left")) el.textContent = `${n} 秒`;
   const say = st.say;
