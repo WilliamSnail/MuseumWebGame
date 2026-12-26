@@ -219,7 +219,7 @@ export function casPayCap(h) {
 export function casPayLeft(h, day) {
   const cap = casPayCap(h);
   if (cap == null) return Infinity;
-  return Math.max(0, cap - (h.pay && h.pay.day === day ? h.pay.n : 0));
+  return Math.max(0, cap - (h.pay && h.pay.day === day ? h.pay.n : 0) - (h.hold && h.hold.day === day ? h.hold.n : 0)); // hold：佩佩賽跑沒結算的注先留起來的（決定 0265）
 }
 export function casPayAdd(h, day, n) {
   n = Math.floor(casNz(n));

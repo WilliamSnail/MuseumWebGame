@@ -118,6 +118,18 @@
         }
       }
     },
+    "raceView": {
+      "now": {
+        ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+        ".write": false
+      },
+      "u": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        }
+      }
+    },
     "holdemView": {
       "$pid": {
         "$uid": {
