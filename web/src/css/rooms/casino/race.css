@@ -1,10 +1,18 @@
 /* 佩佩賽跑（決定 0265，ui_casino_race.js）。前綴 race-。
    手機直拿壹屏：這壹步 → 大家 → 壹句台詞 → 跑道 → 五隻 → 下面壹塊（能力表／押／結算）。寬的電腦右邊多壹欄。 */
-.race { display: flex; flex-direction: column; gap: 6px; height: 100%; min-height: 0; padding: 8px; color: #F3EBD8; background: #16392A; }
+.race { position: relative; display: flex; flex-direction: column; gap: 6px; height: 100%; min-height: 0; padding: 8px; color: #F3EBD8; background: #16392A; }
 .race-head { text-align: center; }
 .race-head p { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; margin: 0; }
 .race-head p b { font-size: var(--type-head); color: #FFD34D; }
 .race-head small { display: block; line-height: 1.3; font-size: var(--type-small); }
+.race-head .race-open { position: absolute; right: 8px; top: 8px; }
+.race-head p { padding: 0 76px 0 4px; }
+.race-over { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.race-sheet { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px; background: #0F2A1E; pointer-events: auto; font-size: var(--type-small); }
+.race-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; } .race-sheet-head b { font-size: var(--type-head); color: #FFD34D; }
+.race-sheet table { width: 100%; border-collapse: collapse; text-align: center; } .race-sheet th, .race-sheet td { padding: 2px; }
+.race-sheet tbody { border-top: 1px solid #F3EBD844; } .race-sheet tbody th .race-art { display: block; width: 36px; height: 36px; margin: 0 auto; }
+.race-sheet .race-note { padding-bottom: 6px; font-size: var(--type-tiny); }
 .race-left { font-variant-numeric: tabular-nums; min-width: 3em; text-align: left; }
 
 /* 大家：壹排頭像，名字折兩行；下面固定壹行台詞 */
@@ -15,7 +23,7 @@
 .race-say { min-height: 1.4em; margin: 0; text-align: center; font-size: var(--type-small); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 跑道 */
-.race-mid { display: flex; gap: 6px; flex: 1 1 0; min-height: 150px; }
+.race-mid { display: flex; gap: 6px; flex: 1 1 0; min-height: 120px; }
 .race-host { position: relative; flex: 1; min-width: 0; }
 .race-flat { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 2px; }
 .race-lane { flex: 1; min-height: 0; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: 6px; background: #8E2F35; }
@@ -25,6 +33,8 @@
 .race-runner .race-art { display: block; width: 100%; height: 100%; }
 .race-flag { flex: none; width: 8px; height: 100%; background: repeating-conic-gradient(#fff 0 25%, var(--parch-ink) 0 50%) 0 0 / 8px 8px; }
 .race-thing { position: absolute; top: 50%; transform: translate(-50%, -50%); padding: 2px 4px; border-radius: 4px; background: #7D5BA6; color: #fff; font-size: var(--type-tiny); line-height: 1; }
+.race-thing small { font-size: inherit; white-space: nowrap; }
+.race[data-step="run"] .race-thing small { display: none; } /* 跑的時候跑道窄：只留字，不寫是誰 */
 .race-thing.slip { background: #E8C33A; color: var(--parch-ink); }
 .race-art :is(svg, img) { width: 100%; height: 100%; object-fit: contain; }
 
@@ -46,13 +56,12 @@
 .race-pepe s { opacity: .65; }
 .race-pepe i { font-style: normal; font-weight: 800; color: #7A1F28; }
 .race-pepe em { font-style: normal; font-weight: 800; }
-.race-pepe .race-good { white-space: nowrap; overflow: hidden; max-width: 100%; }
 .race-pepe.on, .race-pepe.mine { border-color: #FFD34D; box-shadow: 0 0 0 2px #FFD34D; }
 .race-pepe[aria-disabled="true"] { opacity: .55; }
 
 /* 下面壹塊：高度固定，換隻看的時候上面不跳 */
 .race-bottom:empty { display: none; }
-.race-card { display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 124px; text-align: center; font-size: var(--type-small); }
+.race-card { display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 140px; text-align: center; font-size: var(--type-small); }
 .race-card p { margin: 0; line-height: 1.3; }
 .race-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
 .race-stats p { display: flex; justify-content: center; align-items: center; gap: 6px; }
@@ -61,7 +70,7 @@
 .race-pips i.on { background: #FFD34D; }
 .race-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .race-row .race-off { opacity: .55; }
-.race-bet { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 124px; justify-content: center; }
+.race-bet { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 140px; justify-content: center; }
 .race-kind { display: flex; gap: 8px; }
 .race-kind .nb-tab { min-width: 96px; min-height: 36px; }
 .race .c0 { --chip: #B32D2D; } .race .c1 { --chip: #2B5FA8; } .race .c2 { --chip: #2E7D4A; } .race .c3 { --chip: #26221F; } /* 跟 seats.css 的籌碼同色 */
@@ -82,11 +91,11 @@
   .race { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; column-gap: 12px; padding: 8px 16px; }
   .race > * { grid-column: 1; }
   .race > .race-side { display: block; grid-column: 2; grid-row: 1 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; border-radius: 10px; background: #0F2A1E; font-size: var(--type-small); }
+  .race-head .race-open { right: 356px; }
   .race-mid { min-height: 0; }
   .race-who { width: 72px; font-size: var(--type-small); }
   .race-who .seats-face { width: 40px; height: 40px; }
   .race-runs { gap: 12px; }
-  .race-pepe .race-good { overflow: visible; }
   .race-side h3 { margin: 8px 0; color: #FFD34D; font-size: var(--type-body); } .race-side h3:first-child { margin-top: 0; }
   .race-side p { margin: 0 0 2px; } .race-side ul { margin: 0; padding-left: 16px; line-height: 1.35; }
   .race-side table { width: 100%; border-collapse: collapse; text-align: center; } .race-side th, .race-side td { padding: 2px; border-bottom: 1px solid #F3EBD833; }

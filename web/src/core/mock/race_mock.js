@@ -2,7 +2,7 @@
 //  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
 //  網址 ?mock&race=cheer｜bet｜run｜pay#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
-const SECS = { cheer: 25, bet: 25, run: 25, pay: 15 };
+const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "傑哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
 const BEATS = [[3, 1, 2, 1, 2], [3, 2, 2, 1, 2], [2, 3, 3, 2, 3], [4, 2, 2, 1, 2], [2, 2, 3, 0, 3], [1, 3, 2, 3, 2], [2, 3, 3, 3, 2], [1, 2, 3, 4, 3], [2, 2, 3, 4, 2], [1, 3, 2, 3, 3], [2, 2, 2, 4, 2]];
@@ -15,18 +15,19 @@ function build(step, uid) {
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
   const mine = { race: 41, cheer: after ? 1 : null, threw: after ? "banana" : null, pillows: [{ key: "cloud", name: "雲朵抱枕", n: 2 }, { key: "frog", name: "青蛙抱枕", n: 1 }],
-    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000 };
+    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000 };
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {
-    r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: true, next: { L: 36, wax: false },
+    r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: true, next: { L: 36, wax: false, pepe: [{ form: 2, last: [1, 4, 2, 5] }, { form: 1, last: [1, 2, 1, 3] }, { form: 0, last: [3, 4, 3, 5] }, { form: 1, last: [2, 3, 5, 1] }, { form: 1, last: [] }] },
     pepe: [{ form: 1, last: [1, 4, 2, 5, 1] }, { form: 0, last: [2, 1, 3, 1, 4] }, { form: 1, last: [4, 3, 5, 2, 3] }, { form: 2, last: [3, 5, 1, 4, 2] }, { form: 1, last: [5, 2, 4, 3, 5] }],
     was: { first: [6.0, 3.4, 5.1, 4.6, 4.9], two: [2.6, 1.5, 2.2, 2.0, 2.1] },
     odds: after ? { first: [6.3, 2.7, 5.4, 6.8, 4.9], two: [2.8, 1.3, 2.3, 2.9, 2.1] } : null,
-    cheered: after ? [1, 2, 1, 0, 1] : [1, 1, 1, 0, 1], up: after ? 1 : null, tie: false,
+    cheered: after ? [2, 3, 1, 0, 1] : [1, 1, 1, 0, 1], up: after ? 1 : null, tie: false,
+    full: { first: [false, false, false, false, false], two: [false, after, false, false, false] },
     things: after ? [{ p: 3, at: 12, d: -1, by: uid }, { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
     who: who.map(w => Object.assign(w, step === "cheer" && w.uid === uid ? { cheer: null } : null)),
-    run: running ? { start: Date.now() - (step === "run" ? 11000 : 26000), beats: BEATS, order: [1, 3, 2, 4, 0], photo: false } : null,
+    run: running ? { start: Date.now() - (step === "run" ? 4500 : 26000), beatMs: 850, beats: BEATS, order: [1, 3, 2, 4, 0], close: false, tie: false } : null,
     say: SAY.map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
   return { mode: step, view, mine };
@@ -39,7 +40,7 @@ export function raceAnswer(mode, d, uid) {
   const step = SECS[mode] ? mode : "cheer";
   if (!me || me.mode !== step) me = build(step, uid);
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
-  if (d.act === "cheer") { mine.cheer = self.cheer = d.p; }
+  if (d.act === "cheer") { if (mine.cheer != null) v.cheered[mine.cheer] -= 2; if (d.p != null) v.cheered[d.p] += 2; mine.cheer = self.cheer = d.p; }
   if (d.act === "throw") {
     mine.threw = d.k; if (d.k === "pillow") { const p = mine.pillows.find(x => x.key === d.key); if (p) p.n--; }
     v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key });
