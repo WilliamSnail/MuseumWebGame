@@ -1,0 +1,113 @@
+// ================================================================
+//  完全立體的佩佩（試作，翊文 12-26：「完全立體的佩佩嗎，這樣可以有真的跑步動畫」）。還沒有正式的畫面用。
+//  不用模型檔：身體、眼睛、手腳的大小位置照 core/art.js「站著」那組數字捏，跟紙板的是同壹隻。
+//    makeTroop(whos, hats)   whos [[顏色, 心情], …]，hats [puffHat 做好的帽子和戴的位置 { hat, spot } 或 null, …]
+//      .group                放進場景。全部的身體是壹個網格、全部的帽子是另壹個，所以幾隻都只畫兩次（加影子四次）
+//      .put(i, x, y, z, yaw, size)   站哪、臉朝哪（0 朝 +z）
+//      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, trip 絆到往前倒 }
+//      .free()
+//  壹隻八根骨頭：整隻、身體（臉和帽子跟著）、兩手、兩腿、兩腳掌。每個點只跟壹根骨頭。
+// ================================================================
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Matrix4, MeshLambertMaterial, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace } from "three";
+import { ART } from "../core/art.js";
+
+const U = 1.24 / 200, FLOOR = 189, BONES = 8, [ROOT, BODY, ARM_L, ARM_R, LEG_L, LEG_R, FOOT_L, FOOT_R] = [0, 1, 2, 3, 4, 5, 6, 7]; // 原圖 200 格＝紙板的 1.24
+const B = { y: FLOOR - 112, rx: 54, ry: 50, rz: 45 }, REST = { [BODY]: [0, 32, 0], [ARM_L]: [-47, 86, 6], [ARM_R]: [47, 86, 6], [LEG_L]: [-20, 38, 0], [LEG_R]: [20, 38, 0], [FOOT_L]: [-21, 9, 0], [FOOT_R]: [21, 9, 0] };
+const SKIN = { 紅: ["#E8735F", "#A9473A"], 綠: ["#7DC35B", "#3F8F4A"], 黃: ["#F2CF4E", "#AD891C"], 黑: ["#4B4B48", "#1D1D1B"], 虹彩: ["#C9CCE0", "#62708F"] }, SUIT = "#262C40", STRIPE = "#F4F2EC";
+const RAINBOW = [[0, "#F6C2D6"], [0.45, "#A9DDD5"], [0.75, "#CFE3B4"], [1, "#F2D894"]];
+const face = (x, y) => B.rz * Math.sqrt(Math.max(0, 1 - (x / B.rx) ** 2 - ((y - B.y) / B.ry) ** 2)); // 身體正面那壹點有多凸
+const rainbow = (x, y) => { const t = Math.max(0, Math.min(1, ((x + 56) / 116 + (133 - y) / 128) / 2)), i = Math.max(1, RAINBOW.findIndex(s => t <= s[0])), [a, c] = RAINBOW[i - 1], [b, d] = RAINBOW[i]; return new Color(c).lerp(new Color(d), (t - a) / (b - a)); };
+
+// 壹隻的點：全部丟進 out
+function shapeOf([color, mood], base, out) {
+  const [skin, dark] = SKIN[color] || SKIN.綠, suit = mood === "俄國8+9", tint = c => { const k = new Color(c); return () => k; }, body = color === "虹彩" ? rainbow : tint(skin), limb = suit ? tint(SUIT) : body;
+  const add = (p, n, c, bone) => { out.pos.push(...p); out.nor.push(...n); out.col.push(c.r, c.g, c.b); out.bone.push(base + bone, 0, 0, 0); out.wei.push(1, 0, 0, 0); return out.pos.length / 3 - 1; };
+  // 橢圓球；edge 是外框胖多少：整顆胖壹圈、面朝裡，從外面只看得到邊
+  const ball = (x, y, z, rx, ry, rz, col, bone, { edge = 0, seg = 14, rot = 0 } = {}) => {
+    const g = new SphereGeometry(1, seg, Math.ceil(seg * 0.7)), P = g.getAttribute("position"), I = g.getIndex(), c = Math.cos(rot), s = Math.sin(rot);
+    for (const e of edge ? [0, edge] : [0]) {
+      const at = []; for (let i = 0; i < P.count; i++) { const [a, b, d] = [P.getX(i), P.getY(i), P.getZ(i)]; let nx = a / rx, ny = b / ry, nz = d / rz; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; const px = a * rx + nx * e, py = b * ry + ny * e; const w = [x + px * c - py * s, y + px * s + py * c, z + d * rz + nz * e]; at.push(add(w, [nx * c - ny * s, nx * s + ny * c, nz], e ? new Color(dark) : col(w[0], w[1]), bone)); }
+      for (let i = 0; i < I.count; i += 3) { const [p, q, r] = [at[I.getX(i)], at[I.getX(i + 1)], at[I.getX(i + 2)]]; out.idx.push(...(e ? [p, r, q] : [p, q, r])); }
+    }
+    g.dispose();
+  };
+  // 貼在身體正面的壹片：path(0～1) 是邊的 [x, y]，壹圈壹圈往中心縮，跟著身體彎
+  const patch = (path, col, lift, n = 28, rings = 5) => {
+    const pts = Array.from({ length: n }, (_, i) => path(i / n)); if (pts.reduce((a, p, i) => { const q = pts[(i + 1) % n]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) < 0) pts.reverse(); /* 繞反了就翻過來，不然面朝裡看不到 */ const cx = pts.reduce((a, p) => a + p[0], 0) / n, cy = pts.reduce((a, p) => a + p[1], 0) / n, c = new Color(col);
+    const at = (r, i) => { const x = cx + (pts[i][0] - cx) * r, y = cy + (pts[i][1] - cy) * r, z = face(x, y), k = [x / B.rx ** 2, (y - B.y) / B.ry ** 2, z / B.rz ** 2], l = Math.hypot(...k); return add([x + k[0] / l * lift, y + k[1] / l * lift, z + k[2] / l * lift], k.map(v => v / l), c, BODY); };
+    const row = Array.from({ length: rings + 1 }, (_, r) => pts.map((_, i) => at(r / rings, i)));
+    for (let r = 0; r < rings; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, q = [row[r][i], row[r][j], row[r + 1][i], row[r + 1][j]]; out.idx.push(q[0], q[2], q[1], q[1], q[2], q[3]); }
+  };
+  const round = (x, y, rx, ry) => t => [x + Math.cos(t * Math.PI * 2) * rx, y + Math.sin(t * Math.PI * 2) * ry];
+  ball(0, B.y, 0, B.rx, B.ry, B.rz, suit ? (x, y) => new Color(y > 88 ? skin : SUIT) : body, BODY, { edge: 2.4, seg: 24 });
+  if (!suit) patch(round(0, B.y - 14, B.rx * 0.6, B.ry * 0.55), color === "虹彩" ? "#FFF7EF" : "#F6F1D6", 0.8, 24, 5);
+  // 眼睛：綠色的鼓包、眼白、瞳孔、亮點。眼白往前上方凸，從上面看也看得到
+  const angry = mood === "生氣" || suit;
+  for (const s of [-1, 1]) {
+    ball(s * 25, 117, 12, 18, 18, 18, body, BODY, { edge: 2.2 }); ball(s * 25.5, 119, 21, 12, 12, 11.5, tint("#ffffff"), BODY, { edge: 1.4 });
+    ball(s * 25, 124, 31, 5, 5, 2.8, tint("#1D1D1B"), BODY, { seg: 10 }); ball(s * 25 + 1.8, 126.4, 32.6, 1.6, 1.6, 1, tint("#ffffff"), BODY, { seg: 5 });
+    if (!suit) patch(round(s * 38, 92, 6.5, 4), color === "紅" ? "#D9473A" : "#F0A08C", 0.7, 14, 2);
+    if (angry) ball(s * 24, 131, 24, 11, 2.2, 4, tint(dark), BODY, { seg: 10, rot: s * 0.42 });
+    // 手和腿比原圖長壹點點，跑起來才看得到
+    ball(s * 53, 68, 7, 9.5, 20, 9.5, limb, s < 0 ? ARM_L : ARM_R, { edge: 2, seg: 10, rot: s * 0.22 }); ball(s * 57, 52, 8, 8.6, 8.6, 8.6, body, s < 0 ? ARM_L : ARM_R, { edge: 2, seg: 10 });
+    ball(s * 20, 24, 0, 10, 17, 10.5, limb, s < 0 ? LEG_L : LEG_R, { edge: 2, seg: 10 }); ball(s * 21, 7, 7, 11.5, 6.6, 17, body, s < 0 ? FOOT_L : FOOT_R, { edge: 2, seg: 10 });
+    if (suit) for (const d of [-2.6, 2.6]) { ball(s * 62 + d * 0.3, 70, 8 + d, 1.4, 15, 1.3, tint(STRIPE), s < 0 ? ARM_L : ARM_R, { seg: 8, rot: s * 0.22 }); ball(s * 29.6, 24, d, 1.2, 13, 1.3, tint(STRIPE), s < 0 ? LEG_L : LEG_R, { seg: 8 }); }
+  }
+  const curve = (w, up, down) => t => (t < 0.5 ? [-w + 4 * w * t, up] : (k => [w - 2 * w * k, up - down * 4 * k * (1 - k)])((t - 0.5) * 2));
+  if (angry) patch(t => { const a = t * Math.PI * 2; return [Math.cos(a) * 15, 79 + Math.sin(a) * 2.4 - 5 * Math.cos(a) ** 2]; }, dark, 1, 24, 2);
+  else { patch(curve(18.5, 86, 14.5), dark, 1.2); patch(curve(15.5, 84.2, 10.6), "#8C2F39", 1.8); patch(round(0, 76.6, 7, 3), "#E8848C", 2.4, 16, 2); }
+}
+
+const ease = t => t * t * (3 - 2 * t), c01 = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => ease(c01((t - a) / (b - a))), TAU = Math.PI * 2;
+// 動作：b 是八根骨頭（已經歸位），t 秒。往前是 +z，rotation.x 正的是往前倒
+export const ACTS = {
+  stand(b, t) { const k = Math.sin(t * 2.4); b[BODY].scale.set(1 - k * 0.012, 1 + k * 0.02, 1 - k * 0.012); b[ARM_L].rotation.z = -0.08 - k * 0.04; b[ARM_R].rotation.z = 0.08 + k * 0.04; },
+  // 壹秒幾步照跑多快；腳著地的那壹下身體壓低，騰空的時候拉高
+  run(b, t, { fast = 1, up = 0, turn = 0, step = null } = {}) { // step：跨了幾步（照跑的距離給，腳才不會滑）
+    const a = (step == null ? t * (1.7 + 0.9 * fast) : step) * TAU, s = Math.sin(a), air = Math.abs(Math.cos(a)), big = 0.72 + 0.3 * fast - Math.max(0, up) * 0.35;
+    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast)) * U; b[ROOT].rotation.x = -up; b[ROOT].rotation.z = turn * 0.3;
+    b[BODY].rotation.set(0.1 + 0.08 * fast + Math.max(0, up) * 1.1 + Math.min(0, up) * 0.5, -s * 0.16, s * 0.07); b[BODY].scale.set(1.035 - air * 0.05, 0.955 + air * 0.07, 1.035 - air * 0.05);
+    [[LEG_L, FOOT_L, s, Math.cos(a)], [LEG_R, FOOT_R, -s, -Math.cos(a)]].forEach(([leg, foot, q, v]) => { b[leg].rotation.x = -q * big - 0.1; const lift = Math.max(0, v); b[leg].position.y += lift * 7; b[leg].scale.y = 1 - lift * 0.22; b[foot].rotation.x = q < 0 ? -q * 0.75 : -q * 0.4; }); // 往前盪的那隻抬高、縮壹點，後面那隻腳尖點地
+    b[ARM_L].rotation.set(s * 1.15 - 0.35, 0, -0.34); b[ARM_R].rotation.set(-s * 1.15 - 0.35, 0, 0.34);
+  },
+  // 踩到香蕉皮：腳往前飛、人往後仰、屁股著地彈壹下、爬起來。1.3 秒
+  slip(b, t) {
+    const fall = span(t, 0, 0.3), up = span(t, 0.85, 1.3), k = fall * (1 - up), hit = c01((t - 0.36) / 0.3), fly = Math.sin(Math.PI * c01(t / 0.36));
+    b[ROOT].position.y += (fly * 26 - 20 * k * span(t, 0.2, 0.36) + 7 * Math.sin(Math.PI * hit) * (hit < 1 ? 1 : 0)) * U; b[ROOT].rotation.x = -0.62 * k; b[BODY].rotation.x = -0.1 * k; b[BODY].scale.y = 1 - 0.13 * Math.sin(Math.PI * c01((t - 0.34) / 0.16));
+    const w = Math.sin(t * 26) * 0.3 * k; [[LEG_L, w], [LEG_R, -w]].forEach(([l, d]) => { b[l].rotation.x = -1.15 * k + d; }); b[ARM_L].rotation.set(-0.5 * k, 0, -1.7 * k + w); b[ARM_R].rotation.set(-0.5 * k, 0, 1.7 * k + w);
+  },
+  // 兩手往前抱住（抱枕由外面放在 .hold）：邊跑邊抱
+  hug(b, t, more) { ACTS.run(b, t, more); b[ARM_L].rotation.set(-1.45, 0.62, 0.1); b[ARM_R].rotation.set(-1.45, -0.62, -0.1); },
+  // 頒獎：蹲、跳、落地壓扁，壹下 0.9 秒
+  jump(b, t) {
+    const q = (t % 0.9) / 0.9, down = span(q, 0, 0.18) * (1 - span(q, 0.18, 0.3)), air = c01((q - 0.22) / 0.52), y = 4 * air * (1 - air), land = Math.sin(Math.PI * c01((q - 0.74) / 0.26)), flat = 1 - 0.16 * down - 0.13 * land + 0.07 * y;
+    b[ROOT].position.y += y * 62 * U; b[BODY].scale.set(1 / Math.sqrt(flat), flat, 1 / Math.sqrt(flat)); b[BODY].position.y -= (down + land) * 6; const w = 0.4 + 2.2 * Math.max(y, 0.25 * (1 - down));
+    b[ARM_L].rotation.set(-0.2, 0, -w); b[ARM_R].rotation.set(-0.2, 0, w); b[LEG_L].rotation.set(0.5 * y, 0, -0.3 * y); b[LEG_R].rotation.set(0.5 * y, 0, 0.3 * y); b[FOOT_L].rotation.x = b[FOOT_R].rotation.x = 0.7 * y;
+  },
+};
+
+const glow = (m, k, map) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", () => `totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => "pepe" + k + !!map; return m; };
+export function makeTroop(whos, hats = []) {
+  const group = new Group(), bones = [], sets = [], geo = { pos: [], nor: [], col: [], bone: [], wei: [], idx: [] };
+  whos.forEach((w, i) => {
+    const b = Array.from({ length: BONES }, () => new Bone()); b[ROOT].add(b[BODY], b[LEG_L], b[LEG_R]); b[BODY].add(b[ARM_L], b[ARM_R]); b[LEG_L].add(b[FOOT_L]); b[LEG_R].add(b[FOOT_R]);
+    const up = { [ARM_L]: BODY, [ARM_R]: BODY, [FOOT_L]: LEG_L, [FOOT_R]: LEG_R }, home = b.map((_, k) => { const r = REST[k] || [0, 0, 0], q = REST[up[k]] || [0, 0, 0]; return r.map((v, j) => v - q[j]); });
+    b.forEach((x, k) => x.position.set(...home[k])); b[ROOT].updateMatrixWorld(true); bones.push(...b); sets.push({ b, home, at: [0, 0, 0, 0, 1] }); shapeOf(w, i * BONES, geo);
+  });
+  const skel = new Skeleton(bones), build = (d, mat) => { const g = new BufferGeometry(); [["position", d.pos, 3], ["normal", d.nor, 3], ["skinWeight", d.wei, 4]].concat(d.col.length ? [["color", d.col, 3]] : [], d.uv ? [["uv", d.uv, 2]] : []).forEach(([n, a, s]) => g.setAttribute(n, new BufferAttribute(new Float32Array(a), s))); g.setAttribute("skinIndex", new BufferAttribute(new Uint16Array(d.bone), 4)); g.setIndex(d.idx); const m = new SkinnedMesh(g, mat); m.bindMode = "detached"; m.bind(skel, new Matrix4()); m.frustumCulled = false; m.castShadow = true; group.add(m); return m; };
+  const body = build(geo, glow(new MeshLambertMaterial({ vertexColors: true }), 0.38));
+  // 帽子：幾頂的圖排成壹張，形狀接在各自的身體上。前後鼓厚壹點，才像戴在圓的頭上
+  let cap = null; const on = hats.map((h, i) => h && [h, i]).filter(Boolean);
+  if (on.length) {
+    const S = 304, cv = document.createElement("canvas"); cv.width = S * on.length; cv.height = S; const d = { pos: [], nor: [], col: [], bone: [], wei: [], idx: [], uv: [] };
+    on.forEach(([{ hat, spot }, i], n) => { cv.getContext("2d").drawImage(hat.tex.image, n * S, 0, S, S); const g = hat.body, mid = 100 - 24, inn = v => (Math.abs(v) < 0.01 ? 7 : Math.abs(v) < 12 ? 4 : 0) / 152, P = g.getAttribute("position"), N = g.getAttribute("normal"), T = g.getAttribute("uv"), C = g.getAttribute("color"), base = d.pos.length / 3, s = spot.s; for (let k = 0; k < P.count; k++) { d.pos.push(P.getX(k) * s + spot.x - 100, P.getY(k) * s + FLOOR - spot.y + (spot.lift || 0), P.getZ(k) * s * 1.25 + 2); d.nor.push(N.getX(k), N.getY(k), N.getZ(k)); d.col.push(...Array(3).fill(Math.max(0.94, C.getX(k)))); { const u = T.getX(k), v = T.getY(k), a = mid / 152 - u, b = 0.62 - v, l = Math.hypot(a, b) || 1, m = inn(P.getZ(k)); d.uv.push((u + a / l * m + n) / on.length, v + b / l * m); } /* 邊上的點往裡面取色：原圖的外框線不要拉長蓋滿側面 */  d.bone.push(i * BONES + BODY, 0, 0, 0); d.wei.push(1, 0, 0, 0); } for (const v of g.getIndex().array) d.idx.push(base + v); });
+    const tex = new CanvasTexture(cv); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4; cap = build(d, glow(new MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.4 }), 0.38, true));
+  }
+  sets.forEach(s => group.add(s.b[ROOT]));
+  const hold = whos.map((_, i) => { const g = new Group(); g.position.set(0, 26, 60); sets[i].b[BODY].add(g); return g; }); // 抱著的東西放這裡（單位是原圖的格）
+  return { group, hold, tris: (geo.idx.length + (cap ? cap.geometry.getIndex().count : 0)) / 3,
+    put(i, x, y, z, yaw = 0, size = 1) { sets[i].at = [x, y, z, yaw, size]; },
+    act(i, name, t, more) { const { b, home, at } = sets[i]; b.forEach((x, k) => { x.position.set(...home[k]); x.rotation.set(0, 0, 0); x.scale.set(1, 1, 1); }); b[ROOT].position.set(at[0], at[1], at[2]); b[ROOT].rotation.order = "YXZ"; (ACTS[name] || ACTS.stand)(b, t, more); if (more && more.look) b[BODY].rotation.y += more.look; if (more && more.trip) { b[ROOT].rotation.x += more.trip; } b[ROOT].rotation.y += at[3]; b[ROOT].scale.setScalar(U * at[4]); },
+    free() { skel.dispose(); [body, cap].forEach(m => { if (!m) return; m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); } };
+}
+export const hatSpotOf = pick => ART.hatSpot(pick, {});
