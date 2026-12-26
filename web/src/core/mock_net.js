@@ -152,7 +152,7 @@ export function installMock(opts = {}) {
     call: mockCall, readBoard: async () => (voteParam("people") ? boardMock() : null),
     flush: () => (voteParam("stuck") ? new Promise(() => {}) : Promise.resolve()), // ?mock&stuck=1：存檔壹直送不完
     saved: ms => waitSave(() => NET.flush(), () => false, ms), // 存檔略過：假的，時限在 waitSave
-    saveSoon: () => {}, save: () => Promise.resolve({ conflict: false, rev: 1 }), dropPending: () => {},
+    saveSoon: () => {}, save: () => Promise.resolve({ conflict: false, rev: 1 }), dropPending: () => {}, recover: () => Promise.resolve(null),
     where: () => true, connect: () => {}, disconnect: () => {},
     watch: (path, cb) => { WATCH[path] = cb; if (path === "casinoChat/mock-table") setTimeout(() => cb(tableMockChat(Date.now())), 1500); return () => {}; },
     // 讀 RTDB：目前只有「我在哪一桌」有東西（德州桌）；其他都沒有
