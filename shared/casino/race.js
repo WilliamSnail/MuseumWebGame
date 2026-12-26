@@ -59,15 +59,17 @@ export function casRacePlace(L, things, rnd) {
   return out;
 }
 
-// 跑一場（押的時間過了以後才叫）。c ＝ { L, wax, form, up, things（有 at） }
-// 回傳 { beats [[五個這一拍走幾格]], order [第一到第五的跑道], close 前兩名同一拍衝線, tie 前兩名一樣遠（用抽的）, beatMs }
-export function casRaceRun(c, rnd) {
-  const C = NUM.casino.race, lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), used = [0, 0, 0, 0, 0];
-  const pos = [0, 1, 2, 3, 4].map(p => (c.up === p ? C.cheerPlus : 0)), fin = [null, null, null, null, null], beats = [];
-  while (fin.some(f => !f)) {
+// 跑分段抽（決定 0268：跑的時候還能丟東西，還沒抽的結果不存在）。c ＝ { L, wax, form, up, things（有 at） }
+export const casRaceRunNew = c => ({ pos: [0, 1, 2, 3, 4].map(p => (c.up === p ? NUM.casino.race.cheerPlus : 0)), used: [0, 0, 0, 0, 0], fin: [null, null, null, null, null],
+  beats: [], beatMs: NUM.casino.race.beatMs, order: null, close: null, tie: null });
+// 抽下一段。live＝跑的時候丟的、這一段開頭落下的 [{ p, d }]。全部到了才寫 order、close、tie
+export function casRaceRunSeg(c, run, live, rnd) {
+  const lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), { pos, used, fin, beats } = run;
+  for (const t of live || []) if (!fin[t.p]) [pos[t.p], used[t.p]] = casRaceLand(pos[t.p], t.d, lanes[t.p], used[t.p]);
+  for (let k = 0; k < NUM.casino.race.segBeats && !run.order; k++) {
     const row = [0, 0, 0, 0, 0];
     for (let p = 0; p < 5; p++) {
-      if (fin[p]) continue;
+      if (fin[p] || pos[p] >= c.L) continue; // 被抱枕推過終點的不用走
       const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p]);
       let x = rnd(), s = 0; while (s < 4 && x >= w[s]) x -= w[s++];
       row[p] = s;
@@ -75,10 +77,43 @@ export function casRaceRun(c, rnd) {
     }
     beats.push(row);
     for (let p = 0; p < 5; p++) if (!fin[p] && pos[p] >= c.L) fin[p] = { beat: beats.length, key: casRaceKey(beats.length, pos[p] - c.L), draw: rnd() };
+    if (fin.every(Boolean)) {
+      run.order = [0, 1, 2, 3, 4].sort((a, b) => fin[a].key - fin[b].key || fin[a].draw - fin[b].draw);
+      const [a, b] = run.order;
+      run.close = fin[a].beat === fin[b].beat; run.tie = fin[a].key === fin[b].key;
+    }
   }
-  const order = [0, 1, 2, 3, 4].sort((a, b) => fin[a].key - fin[b].key || fin[a].draw - fin[b].draw);
-  const [a, b] = order, third = fin[order[2]].beat;
-  return { beats, order, close: fin[a].beat === fin[b].beat, tie: fin[a].key === fin[b].key, beatMs: Math.min(C.beatMs, Math.floor(C.runMaxSec * 1000 / third)) };
+  return run;
+}
+// 沒有人丟、一次跑完（測試、模擬用）：跟分段抽是同一串亂數
+// 回傳 { beats [[五個這一拍走幾格]], order [第一到第五的跑道], close 前兩名同一拍衝線, tie 前兩名一樣遠（用抽的）, beatMs }
+export function casRaceRun(c, rnd) {
+  const run = casRaceRunNew(c);
+  while (!run.order) casRaceRunSeg(c, run, [], rnd);
+  return { beats: run.beats, order: run.order, close: run.close, tie: run.tie, beatMs: run.beatMs };
+}
+
+// 丟了就改賠率（決定 0268）：每一注 m' ＝ m × P ÷ P'，期望不變。before、after ＝ { first, two } 丟之前、之後的機率。
+// 館友的注只要有一筆出範圍（小於 1、大於 top、或淨贏超過上限）就回 null＝這樣東西不收。旅客的注照改、不擋，夾在 1～top。
+// 回傳照 bets 順序的 { m, x }：x 是沒捨過的賠率（注上另存，下一次從它乘，連丟才不會越捨越少）；
+// m 是 x 往下捨一位小數，畫面、付錢、算上限用它（casSbPay 只算到一位、用四捨五入，不先捨掉的話會多付）。+0.01 是不讓幾乎沒影響的一丟掉 0.1
+export function casRaceReprice(bets, before, after, cap) {
+  const top = NUM.casino.race.top, next = [];
+  for (const b of bets) {
+    const P = before[b.k][b.p], Q = after[b.k][b.p];
+    const was = b.x === undefined ? b.m : b.x;
+    if (Math.abs(P - Q) < 1e-12) { next.push({ m: b.m, x: was }); continue; }
+    let x = Q > 0 ? was * P / Q : Infinity;
+    if (b.npc) x = Math.max(1, Math.min(top, x));
+    else if (!(x >= 1 - 1e-9 && x <= top + 1e-9)) return null;
+    next.push({ m: Math.floor(Math.max(1, Math.min(top, x)) * 10 + 0.01) / 10, x });
+  }
+  const human = list => list.filter(b => !b.npc), now = human(bets), then = human(bets.map((b, i) => ({ ...b, m: next[i].m })));
+  // 上限：不能超過；上限後來變小、本來就超過的，不能再變多
+  const over = (a, z, limit) => Math.max(0, ...casRaceNet(z)) > Math.max(limit, 0, ...casRaceNet(a));
+  if (over(now, then, cap.hall)) return null;
+  for (const uid of new Set(now.map(b => b.uid))) if (over(now.filter(b => b.uid === uid), then.filter(b => b.uid === uid), cap.one)) return null;
+  return next;
 }
 
 // ---------- 限額 ----------

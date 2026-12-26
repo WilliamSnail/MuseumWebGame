@@ -35,7 +35,16 @@ function build(step, uid) {
     // &talk=uid,uid：指定誰說（me 是自己），量尖角用
     say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
+  if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
   return { mode: step, view, mine };
+}
+// &live：跑的時候丟東西的樣子（決定 0268）。跑的那一步只給抽好的 8 拍、還沒有名次；結算給全部
+function liveRun(v, mine, step, uid) {
+  const done = step === "pay", seg = 4;
+  v.things.push({ p: 1, at: null, d: 1, by: "u-mi", key: "cloud", beat: 4 }, { p: 3, at: null, d: -1, by: "npc:v-weima", beat: 4 });
+  v.who.forEach(w => w.bets.forEach(b => { if (b.p === 1) { b.m0 = b.m; b.m = Math.floor(b.m * 8) / 10; } }));
+  Object.assign(v.run, done ? { seg, next: null } : { seg, beats: BEATS.slice(0, 8), next: v.run.start + 8 * v.run.beatMs - 2000, order: null, close: null, tie: null });
+  mine.live = { pillow: false, banana: false };
 }
 
 // mode：網址的 race=…；d：畫面送的動作。假的伺服器把公開的和自己的兩份一起回（真的走 Realtime Database）
@@ -47,6 +56,11 @@ export function raceAnswer(mode, d, uid) {
   if (!me || me.mode !== step) me = build(step, uid);
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
   if (d.act === "cheer") { if (mine.cheer != null) v.cheered[mine.cheer] -= 2; if (d.p != null) v.cheered[d.p] += 2; mine.cheer = self.cheer = d.p; }
+  if (d.act === "throw" && v.run && /[?&]live\b/.test(location.search)) { // 跑的時候：押了的丟不進去
+    if (mine.bets.length) return { ok: false, reason: "你押了，這場不能丟。" };
+    mine.live[d.k] = true; v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key, beat: v.run.beats.length });
+    return { ok: true, beat: v.run.beats.length, chips: mine.chips, view: JSON.parse(JSON.stringify(v)), mine: JSON.parse(JSON.stringify(mine)) };
+  }
   if (d.act === "throw") {
     mine.threw[d.k] = true; if (d.k === "pillow") { const p = mine.pillows.find(x => x.key === d.key); if (p) p.n--; }
     v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key });
