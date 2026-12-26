@@ -30,9 +30,11 @@ export function tunePicker(view, redraw) {
     } catch (e) { note("沒送出去，再按壹次。", "bad"); }
   };
   const chip = (on, label, go) => h("button", { type: "button", class: "bk-chip" + (on ? " on" : ""), "aria-pressed": String(on), onClick: go }, label);
+  // 「聽別人的」是開關，不是曲子：用「直接看牌」那種小圓燈，放標題右邊
+  const flip = () => { try { localStorage.setItem(HEAR_KEY, hears() ? "off" : "on"); } catch (e) { /* 存不了就這次算了 */ } redraw(); };
+  const hear = h("button", { type: "button", class: "hd-rankkey hdq-see hd-tune-hear" + (hears() ? " on" : ""), "aria-pressed": String(hears()), onClick: flip }, h("i", { "aria-hidden": "true" }), h("span", null, "聽別人的"));
   return h("div", { class: "hd-tune" },
-    h("h4", null, "出場曲"),
-    h("p", null, "下次坐下時，全桌聽到約三秒。"),
-    h("div", { class: "hd-tune-row hd-tune-list" }, [{ id: "", name: "不放" }, ...HD_TUNES].map(x => chip(mine === x.id, x.name, () => { if (x.id) snd("tune_" + x.id); pick(x.id); }))),
-    h("div", { class: "hd-tune-row" }, chip(hears(), hears() ? "聽別人的：開" : "聽別人的：關", () => { try { localStorage.setItem(HEAR_KEY, hears() ? "off" : "on"); } catch (e) { /* 存不了就這次算了 */ } redraw(); })));
+    h("div", { class: "hd-tune-head" }, h("h4", null, "出場曲"), hear),
+    h("p", null, "點壹首先聽聽看。下次坐下時，全桌聽到約三秒。"),
+    h("div", { class: "hd-tune-row hd-tune-list" }, [{ id: "", name: "不放" }, ...HD_TUNES].map(x => chip(mine === x.id, x.name, () => { if (x.id) snd("tune_" + x.id); pick(x.id); }))));
 }
