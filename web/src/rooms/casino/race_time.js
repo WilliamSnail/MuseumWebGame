@@ -47,7 +47,7 @@ export function raceTime(v) {
   const end = order ? Math.max((cross[order[2]] == null ? beats.length * B : cross[order[2]]) + 0.35, known) : Infinity, win = lead == null || cross[lead] == null ? end : cross[lead], slow = order && (v.run.close || v.run.tie) && end + SLOW_SEC + WIN_SEC <= (v.runSec || 35) - COUNT ? [win - 0.65, win + 0.25] : null;
   hits.sort((a, b) => a.t - b.t);
   // 宣布第壹名的時候，後面兩隻要跑完（等牠們，但不等到結算以後）
-  const back = end + (slow ? SLOW_SEC : 0), tail = order ? Math.max(...cross.map(c => c || 0)) - end + 1 : 0, total = Math.max(back + WIN_SEC, Math.min(back + tail, C.stepSec.run - COUNT));
+  const back = end + (slow ? SLOW_SEC : 0), tail = order ? Math.max(...cross.map(c => c || 0)) - end + 1 : 0, total = Math.max(back + WIN_SEC, Math.min(back + tail, (v.runSec || 35) - COUNT));
   // 等名次：第三名到了以後。看得出要等超過 1.5 秒的，半秒就先寫，才不會閃壹下
   const ripe = came.length > 2 ? cross[came[2]] + 0.35 : Infinity, plan = order ? end : beats.length * B - C.lockSec + 1, waits = t => t < end && t > ripe + (plan - ripe > 1.5 ? 0.5 : 1.5);
   return { B, L, x, cross, hits, trips, order, lead, end, win, slow, waits, tie: !!v.run.tie, total, speed: (p, t) => (x(p, t + 0.04) - x(p, t - 0.04)) / 0.08, beat: (p, t) => (t < 0 || (cross[p] != null && t > cross[p]) ? null : (beats[Math.floor(t / B)] || [])[p]) };
