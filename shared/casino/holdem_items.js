@@ -8,7 +8,7 @@
 //    t.hiPub   這手全桌看得到的事 [{ k: "choco"|"ring"|"us"|"swap", uid, nick, to, toNick, idx }]（idx＝被看的是第幾張，只給被看的人）
 //    t.hiLast  上一手 { hand, rest（沒發出來的公共牌）, folded [uid], west 有人用了西德款 }
 //    座位 s.hi 這手的 { used "us"|"west"|"swap", to, card（看到的）, idx, choco, ring, fake }：裡面有牌，整個 s.hi 不可以直接送網頁
-//    錢包 w.hdi { gift, n 打過幾手賭神版, choco, regret, west, us, ring, at { us, west, swap: 用的時候的 n }, free 免費那次美國款用掉的那一天, read { day, n, fake } }
+//    錢包 w.hdi { gift, n 打過幾手賭神版, choco, regret, west, us, ring, at { eye 兩種眼鏡合算, swap: 用的時候的 n }, free 免費那次美國款用掉的那一天, read { day, n, fake } }
 //
 //  【什麼時候叫】
 //    hiGift(w)                 進德州（開桌、坐下）時叫。回送了什麼；送過回 null。要跳「開幕禮」卡就看回傳
@@ -29,12 +29,13 @@
 //  【不能漏】西德款用了以後，不要加 t.acts、t.log，不要重設 deadline，別人的畫面不能有任何變化（這手結束才說有人用過）。
 //    伺服器照樣寫桌子和錢包，但是只把新的樣子送給用的那一位（別人收到「什麼都沒變」的更新，看得出有人用了）。
 //  美國款的免費那次：館友一天一次（開新桌不會再給），旅客一桌一次。
-//  每 NUM…every 手一次，是照「那個人自己打過幾手賭神版」算（記在錢包），換桌、重開桌都不會重置。
+//  每 NUM…every 手一次：兩種眼鏡合起來算一次，變牌自己算。有人全下以後，眼鏡和變牌都不能用。
+//  手數是照「那個人自己打過幾手賭神版」算（記在錢包），換桌、重開桌都不會重置。
 // ================================================================
 import { NUM } from "../core/config.js";
 import { RNG } from "../core/logic_base.js";
 
-const hiN = v => Math.max(0, Math.floor(+v) || 0), hiObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+const hiN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0), hiObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const hiC = () => NUM.casino.holdem.items, hiNpcSeat = s => !!(s && s.npc), hiRank = c => (c % 13 + 12) % 13;
 export const HI_KINDS = ["choco", "regret", "west", "us"];
 export const hiIsGod = t => !!t && t.ed === "god";
@@ -60,15 +61,16 @@ const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); r
 const hiOwn = s => (hiObj(s.hi) ? s.hi : (s.hi = {}));
 const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(e); };
 // 冷卻：上次用的時候之後，自己又打滿 every 手
+const hiCoolKey = kind => (kind === "swap" ? "swap" : "eye"); // 兩種眼鏡同一個冷卻
 function hiCool(t, s, kind, w) {
   const rec = hiNpcSeat(s) ? (t.hiBy && t.hiBy[s.uid]) || {} : hiFix(w);
-  const at = rec.at && rec.at[kind];
+  const at = rec.at && rec.at[hiCoolKey(kind)];
   return at == null ? 0 : Math.max(0, hiC().every - (hiN(rec.n) - at));
 }
 function hiMark(t, s, kind, w) {
   const rec = hiNpcSeat(s) ? hiBy(t, s.uid) : hiFix(w);
   if (!hiObj(rec.at)) rec.at = {};
-  rec.at[kind] = hiN(rec.n);
+  rec.at[hiCoolKey(kind)] = hiN(rec.n);
 }
 const hiUsFree = (t, s, w, day) => (hiNpcSeat(s) ? !(t.hiBy && t.hiBy[s.uid] && t.hiBy[s.uid].us) : hiFix(w).free !== day);
 const hiUsLeft = (t, s, w, day) => (hiUsFree(t, s, w, day) ? 1 : 0) + (hiNpcSeat(s) ? 0 : hiFix(w).us);
@@ -79,6 +81,7 @@ export function hiWhy(t, uid, kind, ctx) {
   const s = t.seats[uid], w = ctx.wallets && ctx.wallets[uid];
   if (!s) return "你不在這桌。";
   if (!hiNpcSeat(s) && !w) return "錢包讀不到。";
+  if (hiNpcSeat(s) && (kind === "choco" || kind === "ring" || kind === "regret")) return "旅客不用這個。";
   if (kind === "regret") {
     const L = t.hiLast;
     if (!L || L.hand !== t.hand || t.phase === "play") return "這手打完才能用。";
@@ -91,6 +94,7 @@ export function hiWhy(t, uid, kind, ctx) {
   if (kind === "choco") return h.choco ? "這手吃過了。" : hiFix(w).choco > 0 ? "" : "巧克力吃完了。";
   if (kind === "ring") return h.ring ? "這手轉過了。" : hiFix(w).ring ? "" : "你沒有戒指。";
   if (h.used) return "這手已經用過眼鏡或變牌。";
+  if (t.order.some(id => t.seats[id].st === "allin")) return "有人全下了，不能用。";
   if (kind === "swap" && t.board.length >= 5) return "公共牌發完了，不能變。";
   if (kind === "us" && hiUsLeft(t, s, w, ctx.day) <= 0) return "沒有眼鏡了。";
   if (kind === "west" && (hiNpcSeat(s) || hiFix(w).west <= 0)) return "沒有隱形眼鏡了。";
@@ -125,9 +129,11 @@ export function hiRing(t, uid, ctx, hand) {
   hiNote(t, { k: "ring", uid, nick: s.nick });
   return { ok: true };
 }
+// 這手已經給出去的假牌：不能再當別人的假牌，也不能被變牌拿走
+const hiFakes = t => t.order.flatMap(id => (t.seats[id].hi && t.seats[id].hi.fake) || []).filter(c => c != null);
 // 一張假牌：不是桌面的、不是看的人的、不是對方真的那兩張、之後也不會發到公共牌
 function hiFake(t, rnd) {
-  const pool = t.deck.slice(0, t.deck.length - (5 - t.board.length));
+  const used = hiFakes(t), pool = t.deck.slice(0, t.deck.length - (5 - t.board.length)).filter(c => !used.includes(c));
   return pool[Math.floor(rnd() * pool.length)];
 }
 export function hiPeek(t, uid, kind, to, ctx, hand, rnd = RNG) {
@@ -162,7 +168,8 @@ export function hiSwap(t, uid, idx, ctx, hand) {
   const why = hiWhy(t, uid, "swap", ctx);
   if (why) return hiNo(why);
   const s = t.seats[uid], w = ctx.wallets && ctx.wallets[uid];
-  const card = t.deck.shift(); // 從牌堆底拿：公共牌是從另一頭發的，順序不變。換掉的不回牌堆
+  // 從牌堆底拿：公共牌是從另一頭發的，順序不變。換掉的不回牌堆。跳過給出去的假牌
+  const fakes = hiFakes(t), [card] = t.deck.splice(t.deck.findIndex(c => !fakes.includes(c)), 1);
   s.hole[idx] = card;
   hiMark(t, s, "swap", w);
   Object.assign(hiOwn(s), { used: "swap", idx, card });
@@ -220,8 +227,12 @@ export function hiNpcTurn(t, uid, ctx, rnd = RNG) {
   }
   return null;
 }
-// 這條街最後下注、加注的人（盲注不算）
-const hiAggressor = t => { const l = (t.log || []).filter(x => x.street === t.street && (x.a === "raise" || x.a === "allin")); return l.length ? l[l.length - 1].uid : null; };
+// 這條街把注抬到現在這麼高的人（盲注不算；跟注型的全下排在他後面，不算）
+const hiAggressor = t => {
+  if (t.street === 0 && t.bl && t.curBet <= t.bl[1]) return null;
+  const x = (t.log || []).find(x => x.street === t.street && (x.a === "raise" || x.a === "allin") && x.amt === t.curBet);
+  return x ? x.uid : null;
+};
 // 旅客照看到的那張、和別人轉的戒指，決定要不要改成蓋牌。大牌不蓋
 export function hiNpcPlan(t, uid, plan, lv, ctx, rnd = RNG) {
   if (!hiIsGod(t) || plan.a === "fold" || plan.a === "check") return plan;
