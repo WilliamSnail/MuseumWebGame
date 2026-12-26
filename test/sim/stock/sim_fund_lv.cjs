@@ -3,7 +3,7 @@
 //  另外算兩個漏洞：①靠一直申贖抬淨值幫做高的人賺；②經理人把基金交易掉、同夥放空（兩個人合起來不能賺）。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_fund_lv"); // 低優先、跟別的大量計算排隊
 const path = require("path");
-const { load } = require(path.join(__dirname, "../../load_shared.cjs"));
+const { load } = require(path.join(__dirname, "../core/load.cjs"));
 const N = +process.argv[2] || 10, STEPS = +process.argv[3] || 120;
 const A = "greeneye", D0 = "2026-11-30";
 let seed = 7;

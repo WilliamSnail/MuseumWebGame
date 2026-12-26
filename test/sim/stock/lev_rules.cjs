@@ -1,5 +1,5 @@
 // 槓桿模擬（sim_us_lev、sim_tw_lev）用的規則：全部讀遊戲的 NUM.casino.stockLev，不在模擬裡另外寫數字
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../core/load.cjs");
 const G = load(), C = G.NUM.casino.stockLev;
 const LEV = 5; // 模擬用最高倍
 // mk："tw" 或 "us"。notion 是部位 ÷ 本金（＝倍數）；利息只算借來的部分（做多），放空算整個部位

@@ -3,7 +3,7 @@
 // 表的份量用最小二乘法調成「每個單位名目上收＝付」（單位不會被掏空或暴漲），再用真的換日（成長、健康值、狀態、借款利息…）跑 N 天，
 // 付款額 ＝ 付款方池子 × pct% × 它的預算倍率（whMult：一般 1～1.1、減薪 0.8、緊縮 0.5、裁員 0.3）×（1 ＋ 0.5 × 景氣 b），最多付到它現有的。
 // 景氣 −1／0／+1 各跑壹遍；--off ＝ 只有現在的兩條貨款（對照）。不碰正式站。
-const LS = require("../../load_shared.cjs"), vm = require("vm"), fs = require("fs"), path = require("path"), L = require("../../../tools/content/world/world_lib.cjs");
+const LS = require("../core/load.cjs"), vm = require("vm"), fs = require("fs"), path = require("path"), L = require("../../../tools/content/world/world_lib.cjs");
 // 載入 shared/，再把 wtWealth 換成「帳上的錢加上在銀行的存款」的版本（存款也是集團的資產，不然存進去健康值會掉；正式做時改 shared/world/core.js 的 wtWealth，原型用這個 hook）
 const HOOK = "wtWealth = function (house, id) { const T = wtCfg(); if (!T || !T.on) return 0; const x = wuFix(house), base = wtBase(house, id); if (!x || !(base > 0)) return 0; const rec = id === WT_FIN && wuBox(house.wh) && wuBox(house.wh.loan) ? Object.values(house.wh.loan).reduce((a, L) => a + wdN(L && L.amt), 0) : 0; const dep = house.__gb && house.__gb.dep ? wdN(house.__gb.dep[id]) : 0; return whClamp((wdN(x.adj[id]) + rec + dep) / base, -T.dCap, T.dCap) * T.wealthW; };";
 function load(extra) {
@@ -11,7 +11,7 @@ function load(extra) {
   const rd = f => fs.readFileSync(path.join(LS.DIR, f), "utf8"), src = LS.ORDER.map(f => LS.strip(rd(f))).join("\n;\n"), names = [...new Set(LS.ORDER.flatMap(f => LS.exportsOf(rd(f))))];
   vm.runInContext(src + "\n;globalThis.__G = {\n" + names.map(n => "get " + n + "() { return " + n + "; }").join(",\n") + "\n};", ctx, { filename: "shared（接起來）.js" });
   vm.runInContext(HOOK, ctx);
-  return ctx.__G;
+  return LS.ready(ctx.__G);
 }
 const DAYS = +process.argv[2] || 90, OFF = process.argv.includes("--off"), BANK = process.argv.includes("--bank"), SC = +(process.argv[process.argv.indexOf("--scale") + 1]) || 1, BIG = process.argv.includes("--big"), fmt = n => Math.round(n).toLocaleString("en-US");
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);

@@ -1,5 +1,5 @@
 // 各房間現在有幾位 NPC＋散客的分布（決定 0095，用來訂大廳熱絡門檻 RM.roomLv）：node test/sim/npc/sim_rooms.cjs [天數]
-const fs = require("fs"), path = require("path"), { load } = require("../../load_shared.cjs");
+const fs = require("fs"), path = require("path"), { load } = require("../core/load.cjs");
 const LIST = fs.readdirSync(path.join(__dirname, "..", "..", "..", "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "npc", f), "utf8")));
 const G = load({ __realMoney: true }); if (process.argv[3] !== undefined) G.NUM.casino.npcSpend.crowd.wander.p = +process.argv[3]; // 第 3 個參數：順路逛的機率（0 ＝ 以前的樣子）
 const DAYS = +process.argv[2] || 14, add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
