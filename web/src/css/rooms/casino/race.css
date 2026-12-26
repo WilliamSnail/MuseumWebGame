@@ -98,6 +98,8 @@ button.race-pepe { cursor: pointer; }
 .race-on .seats-face { width: 20px; height: 20px; }
 .race-on small { font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
 
+@media (max-width: 999px) { .race-flat { inset: 88px 0 0; } } /* 手機泡泡要讓開第一條跑道 */
+
 /* 能力的格子 */
 .race-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
 .race-stats > span { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 4px; white-space: nowrap; }
