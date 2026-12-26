@@ -30,10 +30,10 @@ const houseRef = () => db().doc("casinoHouse/main");
 const saveRef = uid => db().doc(`saves/${uid}`);
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
 const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
-const ACTS = ["look", "tick", "leave", "cheer", "throw", "bet", "npcWho", "npcInvite"];
+const ACTS = ["look", "tick", "leave", "cheer", "throw", "yell", "bet", "npcWho", "npcInvite"];
 
 // 一個交易。me＝動作的人（沒有＝只結舊的）；d＝畫面送的
-async function raceTxn(me, d) {
+async function raceTxn(me, d, opts) {
   const secret = await twSecret(); // 祕密種子：旅客答不答應、自己來誰都用它
   setRng(cryptoRng);
   try {
@@ -65,7 +65,7 @@ async function raceTxn(me, d) {
       const view = casRaceRoomView(state, house, day, t0);
       const mine = Object.fromEntries(ids.map(id => [id, casRaceRoomMine(state, house, day, id, wallets[id], me && id === me.uid ? P : null, t0)]));
       return { r, view, mine, rev, behind: casRaceBehind(state, t0), chips: me ? wallets[me.uid].chips : undefined };
-    });
+    }, opts);
   } finally { setRng(null); }
 }
 // 給畫面的兩份。晚到的舊版不蓋掉新的，一樣的不重寫；別人的那一份沒帶抱枕清單，留著原本的。
@@ -94,7 +94,10 @@ export const casinoRace = onCall(async req => {
   if (!NUM.casino.race.on) throw bad("賽馬還沒開。");
   if (!ACTS.includes(d.act)) throw new HttpsError("invalid-argument", "不認得的動作");
   const nonce = typeof d.nonce === "string" && d.nonce;
-  const out = await casRaceTwice(() => raceTxn(me, d), nonce, e => e instanceof HttpsError);
+  // 喊加油不值得搶：交易只試一次，撞到別人（ABORTED）就算了，畫面不跳錯誤
+  const run = d.act === "yell" ? () => raceTxn(me, d, { maxAttempts: 1 }) : () => casRaceTwice(() => raceTxn(me, d), nonce, e => e instanceof HttpsError);
+  let out;
+  try { out = await run(); } catch (e) { if (d.act !== "yell" || e.code !== 10) throw e; console.warn("喊加油撞到別人，丟掉"); return { ok: true, dropped: true }; }
   // 事情已經做完了：推畫面、寄通知失敗只記下來，照樣回結果（下一個人 tick 會補推）
   const quiet = e => console.error("佩佩賽跑推畫面或通知出錯", e);
   if (!out.behind) await publish(out).catch(quiet);
