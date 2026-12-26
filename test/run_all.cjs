@@ -49,6 +49,7 @@ const STEPS = [
   ["德州：開著的桌、要求加入（決定 0267）", ["test/casino/holdem_join.test.cjs"]],
   ["德州賭神版的牌桌道具（決定 0272：次數、看牌不外洩、牌不重複、重送不多扣）", ["test/casino/holdem_items.test.cjs"]],
   ["德州賭神版接上牌桌（別人的畫面拿不到、開關、牌不重複，決定 0272）", ["test/casino/holdem_items_table.test.cjs"]],
+  ["德州賭神版道具經過伺服器入口（安靜的動作只寫自己、只推給自己，決定 0272）", ["test/casino/holdem_items_entry.test.cjs"]],
   ["存檔代數：過期的份不寫", ["test/web/save_gen.test.cjs"]],
   ["離開頁面前會先存", ["test/web/save_stash.test.cjs"]],
   ["德州的怎麼玩：例子是葫蘆、數字讀 NUM、舊的規則都還在（12-25）", ["test/web/holdem_howto.test.cjs"]],
