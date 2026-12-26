@@ -32,6 +32,7 @@ import "../css/rooms/casino/race.css"; // 佩佩賽跑（決定 0265，前綴 ra
 import "../css/rooms/casino/race_3d.css"; // 佩佩賽跑的立體跑道（12-26，前綴 r3-）
 import "../css/rooms/casino/holdem.css"; // 德州的立體桌（12-23，接在 seats.css 後面；前綴 hd-）
 import "../css/rooms/casino/holdem_open.css"; // 德州開著的桌（決定 0267，前綴 hdo-）
+import "../css/rooms/casino/holdem_gift.css"; // 德州賭神版的開幕禮卡（前綴 hdg-）
 import "../css/rooms/casino/seat_ask.css"; // 旅客來問「可以坐嗎？」的小卡（決定 0241，前綴 sa-，接在 holdem.css 後面）
 import "../css/rooms/casino/blackjack.css"; // 21 點的牌桌（12-23 整個重造，前綴 blackjack-）
 import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
