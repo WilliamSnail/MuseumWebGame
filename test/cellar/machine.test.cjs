@@ -269,4 +269,9 @@ T("轉台的預告：只算不改；轉完會多挨打的自己人列出來", ()
   assert.strictEqual(JSON.stringify(s), was); assert.ok(L.moves.some(m => m.id === "f" && m.to.join() === "3,3")); assert.deepStrictEqual(JS(L.red).map(d => [d.x, d.y].join()), ["4,3"]);
 });
 
+T("轉台：被轉到的牠轉暈了，這回合推牠多 1；少壹隻挨打也算好處", () => {
+  const s = mkD({ f: [3, 3] }), f = G.bdGet(s, "f"); f.intent = null; pull(s, "p1", DL); assert.ok(f.dizzy && G.bdLasting(f).includes("dizzy"));
+  const q = mkD({ f: [3, 3] }); G.bdGet(q, "f").intent = null; assert.ok(G.bdTurnLook(q).dizzy);
+});
+
 console.log(`大機關：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
