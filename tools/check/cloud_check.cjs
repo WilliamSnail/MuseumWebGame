@@ -74,7 +74,7 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
   const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => (want ? want.includes(k) : !k.includes(":"))).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
   let n = Math.min(most, max - mark.length), parts = rest.length ? deal(rest, n, heavy, roomy) : [];
-  while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG)) parts = deal(rest, ++n, heavy, roomy);
+  while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG || !roomy(l))) /* 賭場的樣子多到每台放不下 4 種也要多開 */ parts = deal(rest, ++n, heavy, roomy);
   return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--fast", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
 // 要登入、多人的：一台機器一份，每份自己開一套模擬器。走棋盤和 WALKS 裡的＝crate_party 那支，其他是 ui_reach_mid 的組名。
