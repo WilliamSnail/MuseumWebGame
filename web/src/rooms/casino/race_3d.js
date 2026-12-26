@@ -81,7 +81,8 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   // 電腦的框矮，往上、往下跑的時候再拉遠壹點，才看得到前後幾隻；佩佩至少是橫著跑的八成大
   // near：手機要把你押的那隻也放進來的時候，跟第壹名差幾格（0～4）；裝不下就拉遠壹點，最小 36 點
   const FIT = () => { const u = look.near * CELL; return Math.max(36, Math.min(57, mix((st.w - 60) * 0.9 / Math.max(0.1, u), (st.h - eyeTop() - 44) / (u * Math.sin(EL) / 0.9 + 1), look.steep))); };
-  const HIGH = () => (small ? FIT() : mix(st.h / 4.6, st.h / 5.7, look.steep)), runLens = () => ({ el: EL, yaw: YAW, H: st.h * 0.9 * BIG / HIGH() });
+  // 看馬：五條跑道（從上到下三單位）都要在頭像下面
+  const HIGH = () => (small ? Math.min(FIT(), mix(57, Math.max(36, (st.h - eyeTop() - 14) / (3 * Math.sin(EL) / 0.9 + 1)), look.far * (1 - look.steep))) : mix(st.h / 4.6, st.h / 5.7, look.steep)), runLens = () => ({ el: EL, yaw: YAW, H: st.h * 0.9 * BIG / HIGH() });
   // 頒獎台：台子和第壹名的帽子（還有箭頭）都在，兩邊讓給牌子
   function payLens() {
     const { x, z, wide, high } = stand(), w = wide / 2; return fitCam({ el: 0.2, yaw: 0.05, pts: () => [[x - w, 0, z + 0.9, 0], [x + w, 0, z + 0.9, 0], [x, high, z + 0.2, small ? st.h / 3 + 6 : 20]], l: small ? 6 : Math.min(PAY, st.w * 0.31), b: 14, up: 0.25 });
@@ -101,14 +102,14 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     const gap = own == null || !small ? 0 : Math.max(0, lead - own); look.near = Math.min(gap, 4) * (1 - sm(c01((gap - 4) / 1.5))) * (1 - far) * (1 - sm(won)); const near = look.near / 4;
     look.far = far; look.pay = 0;
     // steep：路有多直（往上往下跑）。只看第壹名那附近，不能用上壹格的結果算，不然轉彎時鏡頭會來回抖
-    let turn = 0; for (let k = -3; k <= 3; k++) turn += Math.abs(Math.sin(U.at(Math.max(-3, mix(mix(lead - 1, -0.7, far), L + 0.4, sm(won)) + k * 1.2), 2).a)) / 7; look.steep = sm(c01(turn));
-    const back = Math.min(small ? Math.max(2.4, look.near) : mix(9, 3.6, look.steep), Math.max(0.4, lead - last)), mid = mix(mix(lead + mix(0.8, 0, near) - back / 2, -0.7, far), L + 0.4, sm(won)); let x = 0, y = 0, z = 0; for (let k = -3; k <= 3; k++) { const q = U.at(Math.max(-3, mid + k * 0.45), 2); x += q.x / 7; y += q.y / 7; z += q.z / 7; }
+    let turn = 0; for (let k = -3; k <= 3; k++) turn += Math.abs(Math.sin(U.at(Math.max(-3, mix(mix(lead - 1, -0.7, far), L + (small ? 1.6 : 0.8), sm(won)) + k * 1.2), 2).a)) / 7; look.steep = sm(c01(turn));
+    const back = Math.min(small ? Math.max(2.4, look.near) : mix(9, 3.6, look.steep), Math.max(0.4, lead - last)), mid = mix(mix(lead + mix(0.8, 0, near) - back / 2, -0.7, far), L + (small ? 1.6 : 0.8), sm(won)); let x = 0, y = 0, z = 0; for (let k = -3; k <= 3; k++) { const q = U.at(Math.max(-3, mid + k * 0.45), 2); x += q.x / 7; y += q.y / 7; z += q.z / 7; }
     y += 0.4;
     // 急彎的時候路會繞回來：第壹名（那壹格的中間）不能太靠邊，上面還要讓開頭像
     // room：離邊還有幾單位，扣掉最外側那條離中間的壹條半
     const q = U.at(mix(Math.min(lead, L + 0.4), mid, Math.max(far, sm(won))), 2), H = runLens().H, W = H * st.w / st.h, k = st.h / H, dz = H / 2 / Math.sin(EL), room = (px, wide) => Math.max(0, px / k - 1.5 * Math.abs(wide)), dx = Math.min(W * (small ? mix(0.2, 0.3, near) : 0.3), room(st.w / 2 - 42, Math.sin(q.a))); x = Math.max(q.x - dx, Math.min(q.x + dx, x));
     if (small) { // 用畫面上的點算：第壹名的頭在頭像、泡泡和那行短字下面，腳在框裡
-      const foot = z0 => st.h / 2 + eyeTop() * 0.12 + ((q.z - z0) * Math.sin(EL) - (q.y - y) * Math.cos(EL)) * k, top = eyeTop() + mix(34, 14, near) + HIGH(), low = Math.max(top, st.h - 34), now = foot(z), to = Math.max(top, Math.min(low, now)); z -= (to - now) / k / Math.sin(EL);
+      const foot = z0 => st.h / 2 + eyeTop() * 0.12 + ((q.z - z0) * Math.sin(EL) - (q.y - y) * Math.cos(EL)) * k, top = eyeTop() + mix(mix(34, 14, near), 6 + k * Math.sin(EL) * (1.5 * Math.abs(Math.cos(q.a)) + Math.abs(Math.sin(q.a))), far) + HIGH(), low = Math.max(top, st.h - 34), now = foot(z), to = Math.max(top, Math.min(low, now)); z -= (to - now) / k / Math.sin(EL);
     } else { const lift = (q.y - y) * Math.cos(EL) / Math.sin(EL), up = Math.min(dz * 0.42, room((st.h / 2 - HIGH() - 26) / Math.sin(EL), Math.cos(q.a))), down = Math.min(dz * 0.3, room((st.h / 2 - 26) / Math.sin(EL), Math.cos(q.a))); z = Math.max(q.z - lift - down, Math.min(q.z - lift + up, z)); }
     look.x = x; look.y = y; look.z = z;
   }
@@ -146,7 +147,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   // ---------- 擺 ----------
   const who = uid => ((v.who || []).find(w => w.uid === uid) || {}).name || "";
   function lay(c, id) { const m = c.d > 0 ? makeCushion(c.key && itemHTML({ kind: "pillow", key: c.key }), who(c.by), () => st.kick()) : makeBanana(); scene.add(m); m.userData.c = c; things.set(id, m); return m; }
-  function rest(m) { const c = m.userData.c, q = U.at(c.at == null ? (1.7 + (c.p % 2 * 2 + (c.d > 0 ? 0 : 1)) * (small ? 0.85 : 1.9)) / CELL : c.at, c.p); m.visible = c.beat == null; if (m.userData.tag) m.userData.tag.visible = !!v.run; m.position.set(q.x, q.y, q.z - (v.run ? 0.2 : 0)); m.rotation.set(0, 0, 0); m.scale.setScalar(1); }
+  function rest(m) { const c = m.userData.c, q = U.at(c.at == null ? (small ? 1.2 + (c.p % 2 * 0.5 + (c.d > 0 ? 0 : 1)) * 0.8 : 1.7 + (c.p % 2 * 2 + (c.d > 0 ? 0 : 1)) * 1.9) / CELL : c.at, c.p); m.visible = c.beat == null; if (m.userData.tag) m.userData.tag.visible = !!v.run; m.position.set(q.x, q.y, q.z - (v.run ? 0.2 : 0)); m.rotation.set(0, 0, 0); m.scale.setScalar(1); }
   function scenery(next, bet) {
     const again = race === next.race && shown != null && next.step === "run"; // 同壹場又多了壹段
     v = next; const id = [v.L, v.track, v.ver, !!v.wax].join(); if (made !== id) {
