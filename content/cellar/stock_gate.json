@@ -1,0 +1,34 @@
+{
+ "samples": [
+  {
+   "id": "st-0002",
+   "score": 8,
+   "of": "2c8381211d38"
+  },
+  {
+   "id": "st-0003",
+   "score": 7,
+   "of": "ccd468aac2fb"
+  },
+  {
+   "id": "st-0004",
+   "score": 8,
+   "of": "91e5ff16242e"
+  },
+  {
+   "id": "st-0008",
+   "score": 7,
+   "of": "980745ec9faf"
+  },
+  {
+   "id": "st-0009",
+   "score": 8,
+   "of": "b2e53b3b3abc"
+  },
+  {
+   "id": "st-0010",
+   "score": 7,
+   "of": "0e7539ff0a0b"
+  }
+ ]
+}
