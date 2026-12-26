@@ -18,8 +18,10 @@ const ROOT = path.join(__dirname, "..", ".."), HOOK = /\b(ADDONS|PANELS)\.([A-Za
 
 const WORDS = [
   { re: /心情相剋|第壹次打贏|打贏了才|帶\s*[3三]\s*隻佩佩|姿勢是站位/, why: "舊的地下玩法（決定 0207）。新的說明只寫在 shared/cellar/board_text.js 的 CELLAR_HOW，佩佩會什麼讀 crew.js 的 crewPartFx" },
+  { re: /差[壹一]畫/, why: "換成佩佩賽跑了（決定 0265）" },
 ];
 const FLAGS = [
+  { name: "佩佩賽跑", on: NUM => NUM.casino.race.on, re: /賽跑(還沒上線|還沒開放|尚未開放|沒上線以前)/ },
 ];
 const SYNC = /(要|得|記得)(跟著|[壹一]起)改|抄[壹一]份|兩邊都要改|這裡也要改|那邊也要改/, GUARD = /test\/|tools\/check\/|npm test/;
 const DOC_SKIP = /維護日誌|docs\/素材\/README|docs\/決定\/|docs\/規劃\/舊的\/|未來更新\.md|content\/(weeks|notices|story)\/|tools\/check\/retired|test\//; // 歷史、待辦（還沒做的事本來就寫在那）

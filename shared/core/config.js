@@ -779,7 +779,7 @@ export const NUM = {
     //   edge：莊家優勢（賠率＝floor((1−優勢)÷中獎機率×10)÷10）；maxWin：任何結果下單轉最多贏多少（所以賠率高的押法能押的少）；maxBets：壹轉最多幾筆押法。
     // 佩佩賽跑（決定 0265，shared/casino/race.js、race_odds.js）：五隻同時跑、全館同一場，照時鐘排。on: false ＝ 還沒開。
     // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
-    race: { on: false, stepSec: { cheer: 20, bet: 20, run: 25, pay: 15 }, beatMs: 850, runMaxSec: 17, edge: 0.04, top: 20, low: 1.1,
+    race: { on: true, stepSec: { cheer: 20, bet: 20, run: 25, pay: 15 }, beatMs: 850, runMaxSec: 17, edge: 0.04, top: 20, low: 1.1,
       len: [20, 28, 36], formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
       k: { speed: 0.07, stamina: 0.08, tireAt: 14, dash: 0.11, dashAt: 10, feet: 0.075, style: 0.10, form: 0.10 },
       pepe: [{ speed: 5, stamina: 2, dash: 2, feet: 2, style: 1 }, { speed: 3, stamina: 2, dash: 2, feet: 5, style: 0 }, { speed: 3, stamina: 5, dash: 2, feet: 3, style: 0 }, { speed: 3, stamina: 2, dash: 5, feet: 3, style: -1 }, { speed: 3, stamina: 3, dash: 3, feet: 3, style: 0, mood: 2 }],

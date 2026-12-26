@@ -201,7 +201,11 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     // #pass:blank → 館友證「佩佩與書」那頁，已經讀懂 u-m-count（看多出來的那壹格空白，W48 d7）
     if (screen === "pass" && arg === "blank") { P.understood = Object.assign({}, P.understood, { [PASS_BLANK_AFTER]: todayStr() }); go("lobby", {}, { action: false }); setTimeout(() => PANELS.pass({ tab: "pepe" }), 300); return; }
     // #casino:德州 → 直接進德州（假伺服器 ?mock&holdem=play／full／other／over／wait／join；沒帶 holdem 或 holdem=open 就是還沒開桌）
-    const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 差壹畫: "miscount", 賽跑: "race" }[arg];
+    const CAS_GAME = { 德州: "holdem", holdem: "holdem", 轉盤: "wheel", 賽跑: "race" }[arg]
+// @retired 差壹畫 到期 2027-03-31 換成佩佩賽跑了（決定 0265）
+      || { 差壹畫: "miscount" }[arg]
+// @retired-end
+    ;
     if (screen === "casino" && CAS_GAME) { go("lobby", {}, { action: false }); setTimeout(async () => { const P0 = await import("../panels/ui_party.js"), C0 = await import("../rooms/casino/ui_casino.js"); if (/[?&]holdem=(?!open)/.test(location.search)) { P0.PARTY_HOOKS.holdem.open("mock-pid"); return; } if (PANELS.casino) PANELS.casino({ tab: "table" }); setTimeout(() => { const cs = C0.casinoState(); if (cs) { cs.game = CAS_GAME; C0.casinoRefresh(); } }, 500); }, 300); return; }
     if (screen === "pass" && /^hats/.test(arg || "")) { const D = await import("./mock/hat_demo.js"); go("lobby", {}, { action: false }); setTimeout(() => { D.hatsFake(P, arg); PANELS.pass({ tab: "deco" }); setTimeout(() => { const e = document.querySelector(".ph-sec"); if (e) e.scrollIntoView({ block: "start" }); }, 900); }, 300); return; }
     // #pass:caps → 背包頁的九頂帽子做到一半；#pass:capsall → 都拿到，壹半的材料用掉了；#capcard → 大廳跳拿到帽子的卡（網址要加 ?notice；不用 #pass 開頭：照圖工具會替那些畫面按掉卡片）
