@@ -30,11 +30,15 @@ export function seatAsk(o) {
     const q = v && v.join;
     if (!q || q.until <= nowMs()) return null;
     const spot = ORDER.find(x => free.includes(x)) || "top", me = v.seats.find(s => s.me), mini = me && v.toAct === me.uid; // 輪到自己的時候縮小
-    if (st.heard !== `join:${q.uid}:${q.until}`) { st.heard = `join:${q.uid}:${q.until}`; snd("flip"); clearTimeout(st.timer); st.timer = setTimeout(() => o.draw(), q.until - nowMs() + 50); }
+    const secs = () => `${Math.max(0, Math.ceil((q.until - nowMs()) / 1000))} 秒`;
+    if (st.heard !== `join:${q.uid}:${q.until}`) {
+      st.heard = `join:${q.uid}:${q.until}`; snd("flip"); clearTimeout(st.timer); st.timer = setTimeout(() => o.draw(), q.until - nowMs() + 50);
+      clearInterval(st.tick); st.tick = setInterval(() => { if (nowMs() >= q.until) clearInterval(st.tick); for (const e of document.querySelectorAll(".sa-secs")) e.textContent = secs(); }, 1000);
+    }
     const answer = yes => go(yes ? "yes" : "no", { act: "joinAnswer", uid: q.uid, yes }).then(r => { if (r && yes) snd("coin"); });
     const key = (text, yes, cls) => btn(st.busy === (yes ? "yes" : "no") ? "……" : text, () => answer(yes), "small " + cls, { disabled: st.busy ? true : null });
     return { spot, el: h("div", { class: "seats-seat sa-card sa-knock at-" + spot + (mini ? " mini" : ""), role: "group", "aria-label": `${q.nick}想坐下來` },
-      h("div", { class: "seats-plate" }, faceEl(q.uid), h("b", { class: "seats-name" }, q.nick), h("small", { class: "seats-line", role: "status" }, "想坐下來，可以嗎？")),
+      h("div", { class: "seats-plate" }, faceEl(q.uid), h("b", { class: "seats-name" }, q.nick), h("small", { class: "seats-line", role: "status" }, mini ? "想加入・" : "想坐下來，可以嗎？", h("span", { class: "sa-secs" }, secs()))),
       h("div", { class: "sa-acts" }, key("好，請坐", true, "primary"), key("先不要", false, "ghost"))) };
   };
   // free：哪幾個位子是空的。回傳 { spot, el }；沒有人來問是 null

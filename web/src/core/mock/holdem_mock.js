@@ -59,9 +59,10 @@ const HINTS = {
 // 開著的桌的假資料：?mock&tables=none｜one｜three&holdem=open
 export function holdemTablesMock(search) {
   const n = (/[?&]tables=(\w+)/.exec(search) || [])[1], seat = (uid, nick, npc, playing = true) => ({ uid, nick, npc, playing });
-  const at = Date.now(), a = { bl: [100, 200], min: 4000, free: 3, open: true, at, seats: [seat("u-mi", "阿咪", false), seat("u-fu", "阿福", false), seat("npc:v-wei", "阿偉", true)] };
-  const b = { bl: [1000, 2000], min: 40000, free: 0, open: false, at, seats: [seat("u-kk", "名字很長的館友老K", false), seat("u-ch", "阿茶", false), seat("u-xy", "小雨", false), seat("u-dd", "大華", false), seat("u-ee", "美美", false), seat("u-ff", "阿傑", false, false)] };
-  const c = { bl: [50000, 100000], min: 2000000000, free: 4, open: true, at, seats: [seat("u-rich", "有錢人", false), seat("npc:v-bin", "彬彬", true)] };
+  const at = Date.now(), lv = i => { const [sb, bb] = NUM.casino.holdem.levels[i]; return { bl: [sb, bb], min: bb * NUM.casino.holdem.buyMinBB }; };
+  const a = { ...lv(0), free: 3, open: true, at, seats: [seat("u-mi", "阿咪", false), seat("u-fu", "阿福", false), seat("npc:v-wei", "阿偉", true)] };
+  const b = { ...lv(1), free: 0, open: false, at, seats: [seat("u-kk", "名字很長的館友老K", false), seat("u-ch", "阿茶", false), seat("u-xy", "小雨", false), seat("u-dd", "大華", false), seat("u-ee", "美美", false), seat("u-ff", "阿傑", false, false)] };
+  const c = { ...lv(3), free: 4, open: true, at, seats: [seat("u-rich", "有錢人", false), seat("npc:v-bin", "彬彬", true)] };
   return n === "one" ? { "p-a": a } : n === "three" ? { "p-a": a, "p-b": b, "p-c": c } : {};
 }
 const ASKS = { ask: "over", ask5: "six", askwait: "wait", askplay: "play" }, CHA = "v-lantern";
@@ -94,7 +95,7 @@ function showdownView(mode, me) { const v = hintView(asked++ ? SHOWS[mode] : "ot
 const joinReply = d => (d.act === "joinAsk" ? { ok: true, until: Date.now() + 60000 } : d.act === "joinCancel" || d.act === "joinAnswer" ? { ok: true } : null);
 export function holdemAnswer(mode, d, me) {
   const r = answerFor(mode, d, me); // &knock：桌上有館友想坐下來
-  if (r && r.view && typeof location !== "undefined" && /[?&]knock\b/.test(location.search)) r.view = Object.assign({}, r.view, { join: { uid: "u-new", nick: "阿咪", until: Date.now() + 55000 } });
+  if (r && r.view && typeof location !== "undefined" && /[?&]knock\b/.test(location.search)) r.view = Object.assign({}, r.view, { join: { uid: "u-mi", nick: "阿咪", until: Date.now() + 55000 } });
   return r;
 }
 function answerFor(mode, d, me) {

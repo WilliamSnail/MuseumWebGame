@@ -10,8 +10,10 @@
 .nb-casino .sa-acts .btn.ghost { color: #FFE9AE; border-color: #E0B75A; background: linear-gradient(#6A4520, #3C2411); box-shadow: 0 2px 0 #1C0F08, inset 0 1px 0 #FFE9AE4D; } .nb-casino .sa-acts .btn.ghost:hover { border-color: #FFE9AE; }
 .nb-casino .sa-acts .btn.ghost:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 1px 0 #FFE9AE4D; }
 /* 館友要求加入、又輪到自己：縮小，不搶牌和按鈕 */
-.seats .sa-card.sa-knock.mini .seats-face { display: none; }
-.seats .sa-card.sa-card.sa-card.sa-knock.mini { gap: 2px; width: 168px; }
+.seats .sa-card.sa-knock.mini .seats-face { width: 24px; height: 24px; }
+.seats .sa-card.sa-card.sa-card.sa-knock.mini { gap: 2px; width: 160px; } .seats .sa-card.sa-knock.mini .seats-plate { min-height: 0; padding-block: 2px; }
+.sa-knock:not(.mini) .sa-secs { display: block; }
+.seats .sa-card.sa-card.sa-knock.mini .seats-line { white-space: nowrap; }
 /* 只剩最上面那格空著：上面矮，名牌和鈕排成壹橫排 */
 .seats .sa-card.sa-card.sa-card.at-top { flex-direction: row; align-items: center; width: 384px; }
 .seats .sa-card.sa-card.at-top .seats-plate, .seats .sa-card.at-top .sa-acts { flex: 1 1 0; width: auto; min-width: 0; }

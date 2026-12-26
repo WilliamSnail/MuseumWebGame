@@ -64,17 +64,24 @@ function actionFor(pid, t, chips) {
   const a = S.ask;
   if (a && a.pid === pid) return h("div", { class: "hdo-wait" }, h("p", { role: "status" }, "等他們回答 ", h("b", null, `${Math.max(0, Math.ceil((a.until - nowMs()) / 1000))} 秒`)), btn("取消", cancel, "small"));
   if (S.confirm && S.confirm.pid === pid) return h("div", { class: "hdo-wait" }, h("p", null, S.confirm.why), btn("離開再問", () => ask(pid, true), "small primary"), btn("不要了", () => { S.confirm = null; S.draw(); }, "small"));
+  if (!t.open) return null; // 滿了：右上角寫了，不再放一顆灰鈕
   const short = chips != null && chips < t.min;
-  const label = !t.open ? "滿了" : short ? `最少要帶 ${casNum(t.min)}` : "想加入";
-  return btn(label, () => ask(pid), "small hdo-go" + (!t.open || short || a ? "" : " primary"), { disabled: !t.open || short || a || S.busy ? true : null });
+  return btn(short ? `最少要帶 ${casNum(t.min)}` : "想加入", () => ask(pid), "small hdo-go" + (short || a ? "" : " primary"), { disabled: short || a || S.busy ? true : null });
 }
+// 排法：可以加入的在前面，籌碼不夠的第二，滿的最後
+const rank = (t, chips) => (!t.open ? 2 : chips != null && chips < t.min ? 1 : 0);
 // o：chips 錢包的籌碼（還不知道是 null）
 export function openBlock({ chips }) {
-  const list = tables();
+  const list = tables().sort((a, b) => rank(a[1], chips) - rank(b[1], chips));
   return h("section", { class: "hdo", "aria-label": "現在開著的桌" },
     h("h3", null, "現在開著的桌"),
-    !list.length ? h("p", { class: "hdo-none" }, "現在沒有人開桌") : h("ul", null, list.map(([pid, t]) => h("li", { class: S.ask && S.ask.pid === pid ? "on" : null },
-      h("p", { class: "hdo-head" }, h("b", null, `盲注 ${casNum(t.bl[0])}／${casNum(t.bl[1])}`), h("small", null, t.free > 0 ? `還有 ${t.free} 個位子` : t.open ? "旅客讓得出位子" : "沒位子")),
-      h("div", { class: "hdo-who" }, t.seats.map(s => h("span", { class: "hdo-one" + (s.playing ? "" : " out") }, s.npc ? npcFace(s.uid, s.nick) : faceEl(s.uid), h("b", null, s.nick)))),
-      actionFor(pid, t, chips)))));
+    !list.length ? h("p", { class: "hdo-none" }, "現在沒有人開桌") : h("ul", null, list.map(([pid, t]) => {
+      const act = actionFor(pid, t, chips), wide = act && act.classList.contains("hdo-wait");
+      return h("li", { class: S.ask && S.ask.pid === pid ? "on" : null },
+        h("p", { class: "hdo-head" }, h("span", null, "輪流先放 ", h("b", null, `${casNum(t.bl[0])}／${casNum(t.bl[1])}`)), h("small", null, !t.open ? "滿了" : t.free > 0 ? `還有 ${t.free} 個位子` : "旅客讓得出位子")),
+        h("div", { class: "hdo-body" },
+          h("div", { class: "hdo-who" }, t.seats.map(x => h("span", { class: "hdo-one" + (x.playing ? "" : " out") }, x.npc ? npcFace(x.uid, x.nick) : faceEl(x.uid), h("b", null, x.nick), x.playing ? null : h("small", null, "（沒籌碼了）")))),
+          wide ? null : act),
+        wide ? act : null);
+    })));
 }

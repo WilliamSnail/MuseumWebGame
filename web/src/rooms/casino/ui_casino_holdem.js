@@ -267,14 +267,19 @@ function draw() {
     : [n ? btn(`現在有 ${n} 桌 ›`, () => { H.openSheet = true; draw(); }, "small primary hdo-pill") : h("p", { class: "hdo-pill none" }, "現在沒有人開桌")];
   R.put(R.area, extra.length ? [...area, ...extra] : area); R.put(R.rail, rail, [st.busy]);
   R.side.hidden = !wide && !st.sideOpen;
-  const tabs = sideTabs([["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], st.side, id => { H.side = id; draw(); }, () => { H.sideOpen = false; draw(); });
+  // 電腦：有人開桌就多一個頁籤放第一個，還沒自己換過頁的時候先開它
+  const open = browsing && wide ? openCount() : 0, side = open && !st.picked ? "open" : st.side === "open" && !open ? "talk" : st.side;
+  const tabs = sideTabs([...(open ? [["open", `有 ${open} 桌`, "users"]] : []), ["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], side, id => { H.side = id; H.picked = true; draw(); }, () => { H.sideOpen = false; draw(); });
+  tabs.classList.toggle("hdo-four", !!open);
+  const talk = () => { const list = holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait)); // 看得到開著的桌的時候不再寫「還沒開桌」，兩句重複
+    return browsing && wide ? [open ? null : h("p", { class: "hdo-none" }, "現在沒有人開桌"), ...list.slice(1)] : list; };
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
-  R.put(notes, st.side === "ranks" ? ranksEl(seated ? seen(st) : null) : (browsing && wide ? [openBlock({ chips })] : []).concat(holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait))));
+  R.put(notes, side === "ranks" ? ranksEl(seated ? seen(st) : null) : side === "open" ? [openBlock({ chips })] : talk());
   if (wide || !st.sideOpen) st.guide = false; // 收起來過就不再出現
-  const alone = seated && st.view.phase === "wait" && st.view.seats.length < 2, got = st.guide && st.side === "talk" ? btn(alone ? "看懂了，去邀人" : "看懂了", () => { H.sideOpen = false; draw(); }, "primary hd-got") : null; // 自己打開的那次蓋住了邀人的位子，最下面固定壹顆收起來的鈕
-  swapKids(R.side, [keep(R.side.firstElementChild, tabs), st.side === "bank" ? bankPane(st) : notes, got && keep(R.side.querySelector(".hd-got"), got)]);
+  const alone = seated && st.view.phase === "wait" && st.view.seats.length < 2, got = st.guide && side === "talk" ? btn(alone ? "看懂了，去邀人" : "看懂了", () => { H.sideOpen = false; draw(); }, "primary hd-got") : null; // 自己打開的那次蓋住了邀人的位子，最下面固定壹顆收起來的鈕
+  swapKids(R.side, [keep(R.side.firstElementChild, tabs), side === "bank" ? bankPane(st) : notes, got && keep(R.side.querySelector(".hd-got"), got)]);
   const log = notes.querySelector(".hd-log"); if (log) log.scrollTop = log.scrollHeight;
-  const page = R.side.hidden ? "" : st.side; if (page !== st.page) { st.page = page; const on = notes.querySelector(".hd-rk .on"); notes.scrollTop = 0; if (on) on.scrollIntoView({ block: "nearest" }); } // 換頁：從最上面看起；牌型表要看得到我現在那壹行
+  const page = R.side.hidden ? "" : side; if (page !== st.page) { st.page = page; const on = notes.querySelector(".hd-rk .on"); notes.scrollTop = 0; if (on) on.scrollIntoView({ block: "nearest" }); } // 換頁：從最上面看起；牌型表要看得到我現在那壹行
   R.table.dataset.round = st.view ? `${st.view.hand}.${seen(st).street}${st.show ? "+" : ""}` : "0.0"; // 換輪，下注圈裡的才收進底池（casino_chip_moves.js）
   flyCards(R.table, st.skip);
 }
