@@ -8,8 +8,10 @@
 .r3-mark { position: absolute; visibility: hidden; transform: translate(-50%, -50%); background: #3a1408; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .r3-mark::after { content: ""; position: absolute; inset: 0; background: #ffc928; clip-path: polygon(16% 9%, 84% 9%, 50% 82%); }
 /* 小圖：電腦放右上，手機放右下 */
-.r3-map { position: absolute; right: 6px; bottom: 6px; width: 96px; height: 72px; padding: 4px; border-radius: 6px; background: #1d3b2e; box-shadow: inset 0 0 0 1px #e9c57a; }
+.r3-map { position: absolute; right: 6px; bottom: 6px; padding: 2px; transition: opacity 0.2s; border-radius: 6px; background: #1d3b2e; box-shadow: inset 0 0 0 1px #e9c57a; }
 .r3-map[data-on="false"] { visibility: hidden; }
-.r3-map svg { display: block; width: 100%; height: 100%; }
+.r3-map svg { display: block; width: 100%; height: 100%; overflow: hidden; }
 .r3-map .me { stroke: #ffd34d; }
-@media (min-width: 1000px) { .r3-map { bottom: auto; right: 8px; top: 8px; width: 170px; height: 120px; } }
+@media (min-width: 1000px) { .r3-map { bottom: auto; right: 8px; top: 8px; } .r3-say { left: 64%; } }
+.r3-map.dim { opacity: 0.35; }
+.r3-say.side { left: auto; right: 12px; transform: none; }

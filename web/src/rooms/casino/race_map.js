@@ -6,7 +6,7 @@ const f = n => n.toFixed(2);
 export function trackMap(t, dots = []) {
   const pts = [];
   for (let i = 0; i <= t.L * 3; i++) { const d = Math.min(t.L - 1e-6, i / 3), q = t.lane(d, 2); pts.push({ x: q.x, y: q.y, h: q.h, c: t.cells[Math.floor(d)] }); }
-  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs) - 2.5, y0 = Math.min(...ys) - 2.5, w = Math.max(...xs) - x0 + 2.5, h = Math.max(...ys) - y0 + 2.5;
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs) - 2.1, y0 = Math.min(...ys) - 2.1, w = Math.max(...xs) - x0 + 2.1, h = Math.max(...ys) - y0 + 2.1;
   const seg = (a, b, col, wd) => `<path d="M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" fill="none"/>`;
   // 地面先畫；橋整段一起畫：先整條金邊、再整條路面（一格一格畫金邊會互相蓋成一整條金色）
   const color = c => (c === "up" ? "#FF9C6A" : c === "down" ? "#6E2430" : "#C8545C");
