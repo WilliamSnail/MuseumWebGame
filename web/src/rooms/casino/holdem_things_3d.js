@@ -1,6 +1,7 @@
 // ================================================================
 //  德州賭神版的六樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡。
 //    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
+//    makeIcon(k)  縮成桌邊小圖用的角度：眼鏡轉正、鏡腳和手把收短。拍成 web/public/casino/item-*.webp（tools/dev/shot/props.page.js），造型改了要重拍
 //    makeRub()    兩張牌背（用變牌的動作 holdem_act_3d.js 演的）
 //  不寫字、不畫品牌。兩副眼鏡和手持的那副，光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框。
 //  只能用 import() 載入。材質用 fx/gl_mats.js 那壹套，要先等 matsReady()。
@@ -54,10 +55,10 @@ const MAKE = {
   },
   // 打開的小盒子，深色絨布上兩片發青光的鏡片
   west() {
-    const g = new Group(), lid = new Group(), shell = mat("enamel", { color: "#17493a", rough: 0.24 }), metal = gold(), cloth = mat("velvet", { color: "#141a22" }), W = 2, D = 1.15;
+    const g = new Group(), lid = new Group(), shell = mat("enamel", { color: "#2b8062", rough: 0.24 }), metal = gold(), cloth = mat("velvet", { color: "#141a22" }), inside = mat("velvet", { color: "#e4d3a4" }), W = 2, D = 1.15;
     const flat = (geo, m, y, to = g) => add(to, geo, m, 0, y, 0, -Q); flat(box(W, D, 0.34, 0.05, 0.2), shell, 0); flat(box(W + 0.03, D + 0.03, 0.05, 0.02, 0.21), metal, 0.17); flat(box(W - 0.16, D - 0.16, 0.03, 0.01, 0.16), cloth, 0.19);
     const discs = [-0.46, 0.46].map(x => { const d = new Group(); d.position.set(x, 0.21, 0); add(d, new TorusGeometry(0.38, 0.035, 12, 56), metal, 0, 0, 0, Q); add(d, new CircleGeometry(0.36, 48), new MeshStandardMaterial({ color: "#062a2e", roughness: 0.4 }), 0, 0.005, 0, -Q); const one = add(d, new SphereGeometry(0.42, 40, 14, 0, PI * 2, 0, 0.92), lens("#4fe6da", 0.5, { emissive: "#0fb3a8", emissiveIntensity: 0.7 }), 0, -0.17); add(d, new TorusGeometry(0.325, 0.018, 8, 56), new MeshStandardMaterial({ color: "#2fd8cb", emissive: "#1fd0c2", emissiveIntensity: 0.8 }), 0, 0.085, 0, Q); g.add(d); return one; });
-    lid.position.set(0, 0.2, -D / 2); const top = new Group(); top.position.set(0, 0.03, D / 2); lid.add(top); flat(box(W, D, 0.16, 0.05, 0.2), shell, 0.06, top); flat(box(W - 0.14, D - 0.14, 0.03, 0.01, 0.16), cloth, -0.03, top); flat(box(W + 0.03, D + 0.03, 0.04, 0.015, 0.21), metal, -0.01, top); lid.rotation.x = -1.85; g.add(lid);
+    lid.position.set(0, 0.2, -D / 2); const top = new Group(); top.position.set(0, 0.03, D / 2); lid.add(top); flat(box(W, D, 0.16, 0.05, 0.2), shell, 0.06, top); flat(box(W - 0.14, D - 0.14, 0.03, 0.01, 0.16), inside, -0.03, top); flat(box(W + 0.03, D + 0.03, 0.04, 0.015, 0.21), metal, -0.01, top); lid.rotation.x = -1.85; g.add(lid);
     [-0.6, 0.6].forEach(x => add(g, new CylinderGeometry(0.05, 0.05, 0.3, 14), metal, x, 0.2, -D / 2 - 0.02, 0, 0, Q)); g.rotation.set(0.3, -0.32, 0); g.position.y = -0.3; const all = new Group(); all.add(g); return { g: all, parts: { lid, discs } };
   },
   // 壹張蓋著、壹張翻開，金色箭頭繞過去
@@ -77,5 +78,12 @@ const MAKE = {
 };
 export const ITEM_IDS = Object.keys(MAKE);
 export const makeItem = k => (MAKE[k] ? MAKE[k]() : null);
+const POSE = {
+  us({ g, parts }) { g.rotation.set(0.16, -0.26, 0); parts.arms.forEach(a => { a.scale.z = 0.4; }); g.scale.y = 1.2; },
+  regret({ g, parts }) { g.rotation.set(0.05, -0.12, 0.32); parts.grip.scale.y = 0.5; parts.grip.position.set(0.66, -0.06, 0); parts.grip.rotation.z = 0.1; },
+  west({ g, parts }) { g.children[0].rotation.set(0.62, -0.22, 0); parts.lid.rotation.x = -1.7; },
+  ring({ parts }) { parts.spin.rotation.set(0.5, -0.4, 0.1); },
+};
+export function makeIcon(k) { const m = makeItem(k); if (m && POSE[k]) POSE[k](m); return m; }
 // 用變牌的時候演的：兩張都是牌背，長得壹模壹樣
 export function makeRub() { const g = new Group(), cards = [cardAt(g, backArt(), -0.42, 0, -0.04, 0.14), cardAt(g, backArt(), 0.42, 0, 0.04, -0.14)]; g.rotation.x = -0.15; return { g, parts: { cards } }; }
