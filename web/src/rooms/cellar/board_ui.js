@@ -127,7 +127,8 @@ export async function openCrateBoard(host, o) {
   // 轉之前的預告：只寫看得出「轉完會怎樣」的幾張
   function deckLabels(out) {
     const L = preview.deck, U = X.ui, [ax, ay] = s.machine.at; out.push([U.deckNotYet, ax + 0.5, ay - 1, "crate-notyet", 0.05]);
-    L.moves.forEach(m => { if (m.lamp != null) return out.push([U.deckLamp, m.to[0], m.to[1], "knew", 0.1]); const q = bdGet(s, m.id); if (!q) return out.push([U.deckThing, m.to[0], m.to[1], "knew", 0.1]); if (q.side === "foe" && L.red.some(d => d.x === m.to[0] && d.y === m.to[1] && d.by !== q.id && d.n > 0)) out.push([U.deckFoe, m.to[0], m.to[1], "knew", 1.3]); });
+    L.moves.forEach(m => { if (m.lamp != null) return out.push([U.deckLamp, m.to[0], m.to[1], "knew", 0.1]); const q = bdGet(s, m.id); if (!q) return out.push([U.deckThing, m.to[0], m.to[1], "knew", 0.1]); });
+    L.hit.forEach(id => { const q = bdGet(s, id), m = L.moves.find(o => o.id === id); if (q && q.side === "foe") out.push([U.deckFoe, ...(m ? m.to : [q.x, q.y]), "knew", 1.3]); }); // 站在台子旁邊、沒跟著轉的也要寫
     L.hurt.forEach(id => { const q = bdGet(s, id), m = L.moves.find(o => o.id === id); if (q) out.push([U.deckUs, ...(m ? m.to : [q.x, q.y]), "warn", 1.0]); });
   }
   function labels() {

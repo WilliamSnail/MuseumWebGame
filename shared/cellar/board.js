@@ -111,7 +111,7 @@ function bdTurnDo(s, by, ev) {
   turned.moved.forEach(f => { if (f.side !== "foe" || f.quiet) return; f.dizzy = true; ev.push({ t: "dizzy", id: f.id }); const hide = bdCover(s, f.x, f.y); if (hide === "cloth") bdDrape(s, f, ev); else if (hide) bdFramed(s, f, ev); if (bdTile(s, f.x, f.y) === "~") bdSoak(s, f, ev); });
   return turned;
 }
-// 轉之前的預告，只算、不改 s。moves 每壹樣從哪到哪（into：cloth 被布蓋住、wet 泡到水）、red 轉完會打到哪幾格（跟 bdDanger 壹樣）、safe 轉了就沒事的自己人、hurt 轉了才會被打到的、gain 最值得先講的那件（own 打到牠的同伴、safe 打不到你們、cloth 蓋住牠、null）
+// 轉之前的預告，只算、不改 s。moves 每壹樣從哪到哪（into：cloth 被布蓋住、wet 泡到水）、red 轉完會打到哪幾格（跟 bdDanger 壹樣）、hit 轉完會被打到的每壹隻（自己人和牠都算，畫亮邊用）、safe 轉了就沒事的自己人、hurt 轉了才會被打到的、gain 最值得先講的那件（own 打到牠的同伴、safe 打不到你們、cloth 蓋住牠、null）
 export function bdTurnLook(s, puller = null) {
   const c = bdCopy(s), ev = [], turned = bdTurnDo(c, "", ev), before = bdDanger(s), red = bdDanger(c);
   const into = o => (o.id && ev.some(e => e.id === o.id && e.t === "drape") ? "cloth" : o.id && ev.some(e => e.id === o.id && e.t === "wet") ? "wet" : null);
@@ -121,7 +121,7 @@ export function bdTurnLook(s, puller = null) {
   const gain = friendly ? "own" : safe.length && !ours.some(u => now.has(u.id)) ? "safe" : safe.length > hurt.length ? "fewer" : cloth ? "cloth" : null;
   const spun = turned.moved.filter(f => f.side === "foe" && !f.quiet && !f.gone); // 轉暈只有這回合：拉的那隻以外，要有還沒做事的佩佩轉完推得到牠才算好處
   const dizzy = spun.some(f => bdUs(c).some(v => v.kind === "pepe" && v.id !== puller && !v.acted && !v.down && (bdDist(v, f) === 1 || (!v.moved && bdReach(c, v).some(p => bdDist(p, f) === 1)))));
-  return { moves: turned.who.map(o => Object.assign({}, o, { into: into(o) })), red, safe, hurt, gain, dizzy };
+  return { moves: turned.who.map(o => Object.assign({}, o, { into: into(o) })), red, hit: [...now], safe, hurt, gain, dizzy };
 }
 
 // 有沒有哪壹撞能把牠撞進影子：看牠四邊能站人的格子。站不上去的邊（牆、地圖外、有人）不算
