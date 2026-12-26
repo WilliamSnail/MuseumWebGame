@@ -29,6 +29,8 @@ const ICONS = {
     + `<path d="M4 8.5c2.2-.8 4.3-.3 5.3.9l2.2-2c1.5-.9 3 0 3.6 1.3 1.6 3.3 5 3.6 8 4.8 1.6.7 2.1 2 1.9 4H3.6c-.9-3-.6-6.6.4-9z" fill="#D8453A" stroke="#3C0E0A" stroke-width="1.2" stroke-linejoin="round"/>`
     + `<path d="M3.400 17h21.700c0 1.600-.800 2.500-2.400 2.500H5.600c-1.4 0-2.200-.900-2.200-2.500z" fill="#FFF8E6" stroke="#3C0E0A" stroke-width="1"/>`
     + line("M12.5 10.2l2.6 1.4M11.3 12l2.8 1.4", "#FFF8E6", 1.2) + line("M5 10.500c1.5-.4 2.8 0 3.6.8", "#FF9C8C", 1.1),
+  // 喊加油的大聲公
+  yell: `<path d="M3 11h5l10-6v18l-10-6H3z" fill="#D8453A" stroke="#3C0E0A" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 17.5l2 7h4l-2-6" fill="#FFF8E6" stroke="#3C0E0A" stroke-width="1.2" stroke-linejoin="round"/>` + line("M21.5 10c2 2.4 2 5.6 0 8M24.5 7c3.4 4 3.4 10 0 14", "#8A5C12", 1.8),
   // 跑的時候丟的兩樣
   pillow: `<path d="M3.500 7c4 1.6 6.500 2 10.500 2s6.500-.4 10.500-2c-1.400 3-1.800 4.6-1.800 7s.4 4.600 1.800 7.600c-4-1.600-6.500-2-10.500-2s-6.500.4-10.500 2c1.400-3 1.800-5.200 1.800-7.600S4.900 10 3.500 7z" fill="#B9A0EE" stroke="#2E1F55" stroke-width="1.3" stroke-linejoin="round"/><circle cx="14" cy="14" r="1.8" fill="#2E1F55"/>` + line("M8 11.500c2 .6 3.500.7 5 .7", "#fff", 1.3, ' opacity=".7"'),
   banana: `<path d="M14 3.500c1.800 3 2.200 6 1.600 8.500 3.600 1 7.4 4.600 9.400 11-3.600-2.400-6.400-3.6-9-3.800l-2 5.300-2-5.300c-2.600.2-5.400 1.400-9 3.800 2-6.400 5.8-10 9.400-11-.6-2.500-.2-5.5 1.6-8.500z" fill="#FFD34D" stroke="#4A3208" stroke-width="1.3" stroke-linejoin="round"/>` + line("M14 12.500v7", "#8A5E12", 1.2),
