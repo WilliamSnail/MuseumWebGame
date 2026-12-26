@@ -58,7 +58,7 @@ function cardEl(st, hi, act) {
   const k = st.item, it = infoOf(hi, k), n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
   return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },
     itemTurn(k === "ring" ? ringKey(hi.wear) : k),
-    h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`)),
+    h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
     why ? h("p", { class: "hdi-why" }, why) : null,
     h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy ? true : null })));
@@ -127,7 +127,18 @@ export function decorSeats(st, v, seats) {
   }
 }
 // 整張桌子只掛一次：在桌上選的那一下
+// 小卡開著：點它和道具鈕以外的地方就收起來。那一下不傳給底下（免得順手離桌、邀人），下注的鈕照常按得到。Esc 也收
+let outside = null;
+function closeOutside(e) {
+  const o = outside, st = o && o.area.isConnected && o.state(); if (!st || (!st.item && !st.pick)) return;
+  if (e.type === "keydown") { if (e.key === "Escape") o.act.item(null); return; }
+  if (!st.item || !document.querySelector(".hdi-card") || e.target.closest(".hdi-card, .hdi-item")) return;
+  if (!e.target.closest(".blackjack-acts button")) { e.preventDefault(); e.stopPropagation(); }
+  o.act.item(null);
+}
 export function bindPick(area, state, act) {
+  if (!outside && typeof document !== "undefined") { document.addEventListener("click", closeOutside, true); document.addEventListener("keydown", closeOutside); }
+  outside = { area, state, act };
   if (area.dataset.hdi) return;
   area.dataset.hdi = "1";
   const go = e => {
