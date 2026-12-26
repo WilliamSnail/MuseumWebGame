@@ -25,8 +25,9 @@
 .race-host { position: absolute; inset: 0; }
 .race-top { position: absolute; left: 4px; right: 4px; top: 4px; z-index: 2; pointer-events: none; }
 .race-faces { display: flex; justify-content: space-between; align-items: flex-start; gap: 2px; }
-.race-who { display: flex; flex-direction: column; align-items: center; width: 44px; min-height: 46px; padding: 2px; border-radius: 6px; background: #1D1210C9; font-size: var(--type-tiny); line-height: 1.15; text-align: center; }
+.race-who { display: flex; flex-direction: column; align-items: center; min-width: 36px; white-space: nowrap; min-height: 46px; padding: 2px; border-radius: 6px; background: #1D1210C9; font-size: var(--type-tiny); line-height: 1.15; text-align: center; }
 .race-who .seats-face { width: 26px; height: 26px; }
+.race-who b { max-width: 6em; overflow: hidden; text-overflow: ellipsis; }
 .race-who.me b { color: #FFD34D; }
 .race-rest { display: flex; flex-direction: column; align-self: center; padding: 2px 4px; border-radius: 6px; background: #1D1210C9; font-size: var(--type-tiny); white-space: nowrap; }
 .race-invite { width: 44px; min-height: 46px; flex: none; padding: 0; border: 2px dashed #E0B75A; border-radius: 6px; background: #1D1210C9; color: #FFF3CF; font: inherit; font-size: var(--type-tiny); cursor: pointer; pointer-events: auto; }
@@ -37,6 +38,11 @@ body.reduce-motion .race-say > .race-bub { animation: none; }
 .race-bub-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .race-ontop { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .race-info { display: none; }
+@media (max-width: 999px) { .race-say > .race-bub { width: max-content; text-wrap: balance; } } /* 手機壹次壹顆：寬度照字數 */
+.race-detail { position: relative; }
+.race-picking { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 4px 8px; border-radius: 10px; background: #F3EBD8; color: #2A1E16; text-align: center; }
+.race-picking .race-row { flex-wrap: nowrap; align-items: stretch; gap: 4px; } .race-picking .race-row > * { flex: 1 1 0; min-width: 0; margin: 0; padding: 4px 2px; white-space: normal; }
+.race .race-picking .race-row > button { border: 2px solid #E0B75A; border-radius: 10px; background: #0F2A1E; color: #FFF3CF; opacity: 1; filter: none; }
 .race-threw { position: absolute; left: 4px; bottom: 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .race-threw p { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: 99px; background: #1D1210D9; font-size: var(--type-tiny); }
 .race-threw .seats-face { width: 24px; height: 24px; }
@@ -169,6 +175,13 @@ button.race-pepe { cursor: pointer; }
 .race-all li.race-saying { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-height: 30px; border: 0; }
 .race-saying > span:not(.seats-face) { padding: 2px 8px; border-radius: 10px; background: #FFFBEF; color: #2A1E16; }
 
+/* 手機的結算：大家的輸贏在跑道下面；「你贏了」壓扁，留在鏡頭空出來的上面三分之一，不蓋第壹名 */
+@media (max-width: 999px) {
+  .race-won { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 8px; padding: 2px 8px; line-height: 1.25; }
+  .race-won strong { font-size: var(--type-head); }
+  .race[data-step="pay"] .race-detail .race-all { max-height: 168px; }
+}
+
 /* 整頁蓋住的：下一場、邀人、怎麼玩 */
 .race-over { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .race:has(> .race-over > .race-sheet) > :not(.race-over) { visibility: hidden; }
@@ -219,12 +232,13 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-top { left: 12px; top: 8px; right: auto; }
   .race-faces { justify-content: flex-start; gap: 4px; }
   .race-who { flex-direction: row; gap: 6px; width: auto; min-height: 0; padding: 2px 8px 2px 2px; border-radius: 99px; white-space: nowrap; }
-  .race-who b br { display: none; }
   .race-who .seats-face { width: 30px; height: 30px; }
   .race-invite { width: auto; min-height: 36px; padding: 0 12px; border-radius: 99px; }
   .race-say { left: 12px; right: 12px; top: 40px; }
-  .race-info { position: absolute; right: 12px; top: 80px; display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 12px; max-width: 70%; padding: 4px 12px; border-radius: 6px; background: #1D1210D9; }
+  .race-do { flex: none; }
+  .race-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: center; column-gap: 12px; max-height: 40px; overflow: hidden; font-size: var(--type-tiny); }
   .race-info b { color: #FFD34D; }
+  .race-plate { margin-left: auto; }
   .race-info span:empty { display: none; }
   .race-threw { left: auto; right: 12px; bottom: 8px; align-items: flex-end; } .race-threw p { font-size: var(--type-small); }
   .race-flat { inset: 50px 0 0; }
