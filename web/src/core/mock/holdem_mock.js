@@ -70,7 +70,7 @@ function askView(mode, me) {
   const v = hintView(ASKS[mode], me), now = v.now; v.seats = v.seats.filter(s => s.uid !== "npc:" + CHA);
   return Object.assign(v, { rev: 9, ask: mockAsk(CHA, "阿茶", now) });
 }
-// 賭神版的假資料：網址加 &god（&seen＝用過有框眼鏡、有人看了我、有人戴過隱形的；&used＝道具大多用過了）
+// 賭神版的假資料：網址加 &god（&seen＝用過有框眼鏡、有人看了我、有人戴過隱形的；&used＝道具大多用過了；&west＝隱形眼鏡看到對手兩張）
 function godView(v) {
   const q = typeof location === "undefined" ? "" : location.search;
   if (!/[?&]god\b/.test(q)) return v;
@@ -82,6 +82,7 @@ function godView(v) {
   if (/[?&]gift\b/.test(q)) v.giftNew = { choco: 6, regret: 6, west: 6, us: 6, ring: 1 };
   v.hi = { pub: [], west: false, have: { choco: 3, regret: 3, west: 3, us: 3, ring: true }, why };
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
+  if (/[?&]west\b/.test(q)) v.hi.seen = { kind: "west", to: "u-fu", cards: [11, 24], card: 11, idx: 0 };
   if (over) v.hi.rest = [30, 44];
   return v;
 }

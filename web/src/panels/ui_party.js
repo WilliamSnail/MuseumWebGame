@@ -123,7 +123,7 @@ export function inviteCard(m) { // export：tools/check/ui_states.cjs 量邀請�
     m.kind === "fusion" ? h("p", { class: "inv-sub" }, "兩個人各放壹隻佩佩，做出來的那隻兩個人都拿到；各扣各的靈感和融合次數。") : null,
     m.kind === "board" ? h("p", { class: "inv-sub" }, "同壹張地圖，各動各的燈和佩佩。理智各扣各的。") : null,
     m.kind === "table" ? h("p", { class: "inv-sub" }, "Hamachi 賭場：同壹張桌、同壹副牌，各下各的注，輪流要牌。") : null,
-    m.ed === "god" ? h("p", { class: "inv-sub" }, "這桌是賭神版：對手可以看你壹張牌。") : null,
+    m.ed === "god" ? h("p", { class: "inv-sub" }, "這桌是賭神版：對手可以看你的牌。") : null,
     m.kind !== "table" && comeBack() ? h("p", { class: "inv-sub" }, `接受就換回「${visitorName(comeBack())}」。`) : null,
     h("div", { class: "inv-btns" }, btn("接受", () => reply(true), "primary small"), btn("婉拒", () => reply(false), "small"),
       h("span", { class: "inv-left", dataset: { exp: String(m.expires) } }, `還有 ${secLeft(m.expires)} 秒`)),
