@@ -175,7 +175,7 @@ function tick(st) {
 // ---------- 台詞泡泡（長相用德州的 .seats-bub；從說的人頭像冒出來） ----------
 function addBub(st, s) {
   const w = st.view.who.find(x => x.uid === s.uid), name = w ? w.name : "旅客";
-  const el = h("p", { class: "seats-bub race-bub" }, h("span", { class: "race-bub-who" }, name + "說："), s.text); // 名字只念給讀螢幕的人聽：尖角已經指著他
+  const el = h("p", { class: "seats-bub race-bub", "data-uid": s.uid }, h("span", { class: "race-bub-who" }, name + "說："), s.text); // 名字只念給讀螢幕的人聽：尖角已經指著他
   st.say.live = st.say.live.filter(b => b.uid !== s.uid).concat({ uid: s.uid, until: nowMs() + BUBBLE_MS, el }).slice(-2);
 }
 function showBubs(st) {
@@ -195,7 +195,7 @@ function placeBubs(st) {
   list.forEach(q => fit(q, max));
   const [l, r] = list;
   if (r && l.left + l.w + BUB_GAP > r.left) {
-    const mid = Math.max(l.x + 17, Math.min(r.x - 17, W / 2)), room = [mid - BUB_GAP / 2, W - mid - BUB_GAP / 2];
+    const mid = Math.max(l.x + 18, Math.min(r.x - 18, W / 2)), room = [mid - BUB_GAP / 2, W - mid - BUB_GAP / 2];
     if (Math.min(...room) < BUB_MIN) { st.say.live.shift().el.remove(); placeBubs(st); return; }
     fit(l, Math.min(max, room[0])); fit(r, Math.min(max, room[1]));
     l.left = Math.max(0, Math.min(l.left, mid - BUB_GAP / 2 - l.w)); r.left = Math.min(W - r.w, Math.max(r.left, mid + BUB_GAP / 2));
