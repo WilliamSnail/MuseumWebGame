@@ -27,3 +27,4 @@
 /* 打牌拿到道具：立體的在桌子中間轉，字在它下面（holdem_got.js）。點哪裡都能跳過，所以不擋按鍵 */
 .hdi-got { position: absolute; z-index: 60; translate: -50% 0; margin: 0; padding: 2px 12px; border-radius: 10px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; pointer-events: none; color: #FFE7A0; background: rgba(12, 24, 16, .94); border: 1px solid #E0B84C; }
 .gl-over.hdi-top { z-index: 59; } .hdi-got b { font: 700 var(--type-body)/1.6 var(--serif); } .hdi-got small { font: 700 var(--type-small)/1.5 var(--serif); color: #FFF6DC; }
+@media (max-width: 760px) { .hdi-got { flex-direction: column; align-items: center; gap: 0; } } /* 兩行：不蓋到左右兩個人的名牌 */
