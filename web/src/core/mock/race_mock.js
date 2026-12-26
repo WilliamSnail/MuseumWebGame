@@ -14,8 +14,8 @@ function build(step, uid) {
     ...NPCS.map(([id, name], i) => ({ uid: id, name, npc: true, cheer: [1, 0, 1, 4][i], bets: i === 3 ? [] : [{ k: i % 2 ? "two" : "first", p: [2, 0, 3][i], amt: [10000, 20000, 1000][i], m: [3.9, 1.4, 2.2][i] }], net: [-10000, -20000, -1000, 0][i] }))];
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
-  const mine = { race: 41, cheer: after ? 1 : null, threw: after ? "banana" : null, pillows: [{ key: "cloud", name: "雲朵抱枕", n: 2 }, { key: "frog", name: "青蛙抱枕", n: 1 }],
-    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000 };
+  const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: [{ key: "cloud", name: "雲朵抱枕", n: 2 }, { key: "frog", name: "青蛙抱枕", n: 1 }],
+    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {
@@ -23,7 +23,8 @@ function build(step, uid) {
     pepe: [{ form: 1, last: [1, 4, 2, 5, 1] }, { form: 0, last: [2, 1, 3, 1, 4] }, { form: 1, last: [4, 3, 5, 2, 3] }, { form: 2, last: [3, 5, 1, 4, 2] }, { form: 1, last: [5, 2, 4, 3, 5] }],
     was: { first: [6.0, 3.4, 5.1, 4.6, 4.9], two: [2.6, 1.5, 2.2, 2.0, 2.1] },
     odds: after ? { first: [6.3, 2.7, 5.4, 6.8, 4.9], two: [2.8, 1.3, 2.3, 2.9, 2.1] } : null,
-    cheered: [0, 1, 2, 3, 4].map(p => who.reduce((n, w) => n + (w.cheer === p && (after || w.uid !== uid) ? (w.npc ? 1 : 2) : 0), 0)), up: after ? 1 : null, // 館友壹人兩票、旅客壹票 tie: false,
+    cheered: [0, 1, 2, 3, 4].map(p => who.reduce((n, w) => n + (w.cheer === p && (after || w.uid !== uid) ? (w.npc ? 1 : 2) : 0), 0)), up: after ? 1 : null, // 館友壹人兩票、旅客壹票
+    tie: false, small: false,
     full: { first: [false, false, false, false, false], two: [false, after, false, false, false] },
     things: after ? [{ p: 3, at: 12, d: -1, by: uid }, { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
     who: who.map(w => Object.assign(w, step === "cheer" && w.uid === uid ? { cheer: null } : null)),
@@ -43,7 +44,7 @@ export function raceAnswer(mode, d, uid) {
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
   if (d.act === "cheer") { if (mine.cheer != null) v.cheered[mine.cheer] -= 2; if (d.p != null) v.cheered[d.p] += 2; mine.cheer = self.cheer = d.p; }
   if (d.act === "throw") {
-    mine.threw = d.k; if (d.k === "pillow") { const p = mine.pillows.find(x => x.key === d.key); if (p) p.n--; }
+    mine.threw[d.k] = true; if (d.k === "pillow") { const p = mine.pillows.find(x => x.key === d.key); if (p) p.n--; }
     v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key });
   }
   if (d.act === "bet") {

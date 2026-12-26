@@ -8,6 +8,7 @@ import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { npcCasAccept, npcCasBet, npcCasFree, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasStyle, npcCasTake, npcCasTop } from "./npc.js";
 import { casRaceThrowNo } from "./race.js";
+import { casRaceSay } from "./race_say.js";
 
 export const RACE_PID = "race"; // 旅客在哪一桌（house.npcCas.at 的 pid）
 export const casRaceNpcUid = id => "npc:" + id;
@@ -22,13 +23,21 @@ export function casRaceNpcSit(state, ctx, n, host, now) {
   npcCasTop(ctx.house, n); // 四位常客身上見底就先補（跟牌桌一樣）
   const until = npcCasAccept(ctx.house, ctx.day, n, RACE_PID, host, now, ctx.secret);
   state.npcs[n.id] = { name: n.name, host: host || null, until };
+  casRaceSay(state, ctx, n.id, "sit");
+}
+// 座位續期：還很久的不重寫（不然每個人 tick 一次就寫一次莊家）
+function raceNpcKeep(ctx, id, host, now) {
+  const at = ((ctx.house.npcCas || {}).at || {})[id], dive = ((ctx.house.npcCoop || {}).at || {})[id];
+  if (at && at.pid === RACE_PID && at.until - now > NUM.casino.npcCas.leaseMs / 2 && !(dive && dive.until > now)) return true;
+  return npcCasKeep(ctx.house, ctx.day, id, RACE_PID, host, now);
 }
 // 走掉：時間到、拿不出錢；沒有館友在看就全部走
 export function casRaceNpcTidy(state, ctx, now, watched) {
   for (const [id, s] of Object.entries(state.npcs)) {
     const n = person(ctx, id), late = npcCasLate(ctx.day, id);
-    const gone = !watched || !n || (!late && now >= s.until) || !!npcCasLeaveWhy(ctx.house, ctx.day, n, late ? Math.max(s.until, late) : s.until, now) || !npcCasKeep(ctx.house, ctx.day, id, RACE_PID, s.host, now);
+    const gone = !watched || !n || (!late && now >= s.until) || !!npcCasLeaveWhy(ctx.house, ctx.day, n, late ? Math.max(s.until, late) : s.until, now) || !raceNpcKeep(ctx, id, s.host, now);
     if (!gone || state.bets.some(b => b.uid === casRaceNpcUid(id) && !state.settled)) continue; // 押了還沒結算的，結算完再走
+    if (watched) casRaceSay(state, ctx, id, "leave");
     npcCasFree(ctx.house, id, RACE_PID); delete state.npcs[id];
   }
 }
@@ -45,6 +54,9 @@ export function casRaceNpcDrop(state, ctx, now) {
 
 // 第 1 步：每位加一次油；阿嬤看到想睡的丟抱枕（旅客的抱枕全部加起來最多一個，casRaceThrowNo 擋）
 export function casRaceNpcCheer(state, ctx) {
+  // 一場有一位看能力表講兩句
+  const here = Object.keys(state.npcs);
+  if (here.length && !state.looked) { state.looked = true; casRaceSay(state, ctx, here[Math.floor(mulberry32(hashStr(`${ctx.secret}|${state.race}|look`))() * here.length)], "look"); }
   for (const [id, s] of Object.entries(state.npcs)) {
     const uid = casRaceNpcUid(id);
     if (state.votes[uid]) continue;
@@ -56,7 +68,8 @@ export function casRaceNpcCheer(state, ctx) {
     else p = npcCasStyle(person(ctx, id)) === "careful" ? best(state.was.two, -1) : any();
     if (p < 0) p = any();
     state.votes[uid] = { p, npc: true, name: s.name };
-    if (id === "v-weima" && zz.length && !casRaceThrowNo(state.things, uid, "pillow", p, true)) state.things.push({ p, at: null, d: 1, by: uid, npc: true });
+    if (id === "v-weima" && zz.length && !casRaceThrowNo(state.things, uid, "pillow", p, true)) { state.things.push({ p, at: null, d: 1, by: uid, npc: true }); casRaceSay(state, ctx, id, "throw"); }
+    else casRaceSay(state, ctx, id, "cheer");
   }
 }
 
@@ -65,7 +78,8 @@ export function casRaceNpcBet(state, ctx) {
   const out = [];
   for (const [id, s] of Object.entries(state.npcs)) {
     const uid = casRaceNpcUid(id), n = person(ctx, id);
-    if (!n || state.npcDone.includes(id)) continue;
+    const seat = ((ctx.house.npcCas || {}).at || {})[id];
+    if (!n || state.npcDone.includes(id) || (seat && seat.pid !== RACE_PID)) continue; // 被別桌請走的不在這邊再押
     state.npcDone.push(id);
     if (id === "v-weima" && ctx.rnd() >= 0.3) continue; // 阿嬤常常不押
     const vote = state.votes[uid] ? state.votes[uid].p : Math.floor(ctx.rnd() * 5), style = npcCasStyle(n);
@@ -84,6 +98,7 @@ export function casRaceNpcBet(state, ctx) {
     if (!amt) continue;
     const bet = { uid, name: s.name, npc: true, k, p, amt, m: state.odds[k][p] };
     state.bets.push(bet); out.push(bet);
+    casRaceSay(state, ctx, id, "bet");
   }
   return out;
 }

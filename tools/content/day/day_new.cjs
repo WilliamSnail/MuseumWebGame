@@ -65,6 +65,7 @@ function skeleton(p, wk, ledger, stock) {
     show: { title: TODO, intro: TODO, works: [work(n, 0, "wood"), work(n, 1, "gold"), work(n, 2, "plain")] },
     adds: roomStub(ledger, p.week, n, weekLine),
   };
+  if (p.date >= "2026-12-26") d.boardSee = [TODO]; // 公佈欄每一句在哪裡看得到（board_see.cjs）
   if (!p.market.weekend) d.market = ["海外", "島上", "海外"].map(at => ({ title: `${at}：${TODO}`, line: TODO, tone: "flat", ref: [TODO] }));
   { const c = cellarOf(ledger, p.week, n); // 地下的場景：帳本寫好的原樣帶進來；任務換掉第一個空的
     if (c) { d.cellarScene = JSON.parse(JSON.stringify(c.scene)); const i = d.daily.findIndex(x => x.kind === TODO); if (isObj(c.task) && i >= 0) d.daily[i] = Object.assign({ id: d.daily[i].id }, JSON.parse(JSON.stringify(c.task))); }
