@@ -520,3 +520,22 @@ body.reduce-motion .race-dot { transition: none; }
   .race-sheet.hex li .race-hex { --r: 17px; --g: 4px; --w: 4px; }
   .race .race-sheet.hex ul:not(.race-how) li { column-gap: 10px; }
 }
+/* 名字放圓牌下會互相蓋到的兩個地方：手機能力表改放旁邊、電腦看馬的票數讓開「爬坡」 */
+@media (min-width: 1000px) {
+  .race-pepe.hex > .race-votes { flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; }
+  .race-pepe.hex > .race-votes .seats-face { width: 16px; height: 16px; }
+}
+@media (max-width: 999px) {
+  .race-sheet.hex li .race-hex { --w: 26px; }
+  .race-sheet.hex li .race-hex-at.c1 em, .race-sheet.hex li .race-hex-at.c2 em { left: calc(100% + 3px); right: auto; top: 50%; translate: 0 -50%; }
+  .race-sheet.hex li .race-hex-at.c4 em, .race-sheet.hex li .race-hex-at.c5 em { left: auto; right: calc(100% + 3px); top: 50%; translate: 0 -50%; }
+  .race .race-sheet.hex ul:not(.race-how) li { padding-block: 2px; column-gap: 8px; }
+  .race-sheet.hex li .race-who-art .race-art { width: 36px; height: 36px; }
+}
+/* 手機能力表五隻要壹屏：高度是左邊佩佩那欄在撐 */
+@media (max-width: 999px) {
+  .race-sheet.hex li .race-who-art { gap: 0; line-height: 1.15; }
+  .race-sheet.hex li .race-who-art .race-art { width: 30px; height: 30px; }
+  .race-sheet.hex li .race-hex { --r: 16px; }
+}
+@media (max-width: 999px) { .race-sheet.hex li .race-hex.a { --f: 1.1; } } /* 小的不畫木框，不用留框的位置 */
