@@ -20,7 +20,7 @@
 .race-flat { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 2px; }
 .race-lane { flex: 1; min-height: 0; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: 6px; background: #8E2F35; }
 .race-lane > b { width: 2.2em; flex: none; font-size: var(--type-tiny); }
-.race-road { position: relative; flex: 1; height: 100%; margin: 0 16px 0 14px; }
+.race-road { position: relative; flex: 1; height: 100%; margin: 0 16px 0 12px; }
 .race-runner { position: absolute; top: 0; bottom: 0; width: 34px; margin-left: -17px; transition: left 1.6s linear; }
 .race-runner .race-art { display: block; width: 100%; height: 100%; }
 .race-flag { flex: none; width: 8px; height: 100%; background: repeating-conic-gradient(#fff 0 25%, var(--parch-ink) 0 50%) 0 0 / 8px 8px; }
