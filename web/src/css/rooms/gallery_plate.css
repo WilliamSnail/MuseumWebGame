@@ -78,3 +78,9 @@
 .gk-big:hover > i { filter: brightness(1.08); } .gk-big:focus-visible { outline: 3px solid #8E2A24; outline-offset: 3px; }
 @media (min-width: 900px) { .gk-card .gw-price.gp-tag { margin-left: 0; } }
 @media (max-width: 359px) { .gp-now b { font-size: var(--type-body); } }
+/* 旅客買走的：整張吊牌是壹顆鈕（開旅客卡）。兩行：賣給旅客幾點／名字，名字照可以按的樣子畫虛線 */
+.gp-b.gp-npc { cursor: pointer; white-space: normal; text-shadow: none; }
+:is(.gal, .gk-card) .gp-npc small.gp-sold :is(u, b, b span) { color: #3A2410; text-shadow: none; }
+.gp-npc .gp-sold u { white-space: nowrap; } .gp-npc .gp-sold u::before { display: none; }
+.gp-npc .gp-sold b { display: flex; align-items: baseline; gap: 2px; min-width: 0; } .gp-npc .gp-who { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:is(.gal, .gk-card) .gp-npc .gp-sold b i { font-style: normal; color: #A01F30; }
