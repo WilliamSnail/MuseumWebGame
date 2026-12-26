@@ -5,12 +5,13 @@
 // ================================================================
 import { btn, h } from "../../core/ui_dom.js";
 
-const many = ({ k, n }) => (k === "ring" ? "壹枚" : `${n} 次`);
+const many = ({ k, n }) => (k === "ring" ? "壹枚" : `${n} ${k === "ink" ? "瓶" : "次"}`);
 
-export function holdemGiftCard(list, close) {
+export function holdemGiftCard(list, close, head) {
+  const { title = "開幕禮", say = "" } = head || {};
   const ok = btn("收下", close, "primary");
   const rows = list.map((it, i) => h("li", { style: `--i:${i}` }, h("i", null, it.icon()), h("span", null, h("b", null, it.name), h("small", null, it.gift || it.say()[0])), h("em", null, many(it))));
-  const el = h("div", { class: "hdg", role: "dialog", "aria-modal": "true", "aria-label": "開幕禮" }, h("div", { class: "hdg-card" }, h("h3", null, "開幕禮"), h("p", null, "賭神版開張，這些送你"), h("ul", null, rows), h("p", { class: "hdg-where" }, "開賭神版的桌就能用"), ok));
+  const el = h("div", { class: "hdg", role: "dialog", "aria-modal": "true", "aria-label": title }, h("div", { class: "hdg-card" }, h("h3", null, title), h("p", null, say || "賭神版開張，這些送你"), h("ul", null, rows), h("p", { class: "hdg-where" }, "開賭神版的桌就能用"), ok));
   requestAnimationFrame(() => ok.isConnected && ok.focus({ preventScroll: true }));
   return el;
 }
