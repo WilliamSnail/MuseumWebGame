@@ -364,6 +364,13 @@ T("別版收的注要退：只讀用得到的錢包也退得到；少讀了整�
   const x = set(); x.ctx.wallets = { b: x.ctx.wallets.b };
   assert.throws(() => x.go("b", { act: "tick" }, at(0, 24)), /少了錢包/);
 });
+T("只動場子的那條路：不用錢包和莊家，場子不往前走；別版的場子不動", () => {
+  const w = make({ seed: 2 }); w.go("a", { act: "look" }, at(0, 1));
+  const before = plain([w.state.race, w.state.frozen, w.state.bets, w.state.run]);
+  G.casRaceRoomLight(w.state, "b", "乙", { act: "yell", race: w.state.race, p: 0, i: 0 }, at(0, 41));
+  assert.strictEqual(w.state.who.b.name, "乙"); assert.deepStrictEqual(plain([w.state.race, w.state.frozen, w.state.bets, w.state.run]), before);
+  w.state.rules = 99; assert.strictEqual(G.casRaceRoomLight(w.state, "c", "丙", { act: "yell" }, at(0, 42)).ok, false); assert.ok(!w.state.who.c);
+});
 T("只讀用得到的錢包跑一整天，錢跟全部都讀一樣", () => {
   for (let seed = 1; seed <= 12; seed++) {
     const run = lean => {

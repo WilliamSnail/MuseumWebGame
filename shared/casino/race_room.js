@@ -213,7 +213,7 @@ const raceNo = (reason, code) => (code ? { ok: false, reason, code } : { ok: fal
 const raceLate = why => why === "來不及丟了。" || why === "這一場已經過了。";
 const raceStepNo = (state, d, at, step) => (d.race !== state.race || at.race !== state.race ? "這一場已經過了。" : at.step !== step ? (step === "cheer" ? "現在不能加油、丟東西了。" : "現在不是押的時間。") : null);
 function raceAct(state, ctx, uid, nick, d, now) {
-  const at = casRaceAt(now), w = ctx.wallets[uid], act = String(d.act || "");
+  const at = casRaceAt(now), w = ctx && ctx.wallets[uid], act = String(d.act || ""); // ctx 沒有＝casRaceRoomLight
   if (act === "leave") { delete state.who[uid]; return { ok: true }; }
   if (act === "look" || act === "tick") return { ok: true };
   if (act === "cheer") {
@@ -282,6 +282,16 @@ export function casRaceRoomStep(state, ctx, uid, nick, d, now) {
   const r = raceAct(state, ctx, uid, nick, d, now);
   if (nonce && ["cheer", "throw", "bet", "npcInvite"].includes(d.act)) state.nonces[uid] = seen.concat({ id: nonce, r }).slice(-RACE_NONCES);
   return r;
+}
+
+// 只動場子的動作（喊加油這種）：不需要任何人的錢包和莊家，交易只讀、只寫場子。
+// 列在這裡的動作，raceAct 那一段只能用 state、at。場子不往前走（往下走是催的事）。
+export const RACE_LIGHT = ["yell"];
+export function casRaceRoomLight(state, uid, nick, d, now) {
+  if (state.race == null || (state.rules || 1) !== CAS_RACE_RULES) return { ok: false, reason: "這一場已經過了。" };
+  const was = state.who[uid];
+  if (!was || now - was.seen >= RACE_SEEN_MS || was.name !== nick) state.who[uid] = { name: nick, seen: now };
+  return raceAct(state, null, uid, nick, d, now);
 }
 
 // ---------- 一次只讓一個改場子 ----------

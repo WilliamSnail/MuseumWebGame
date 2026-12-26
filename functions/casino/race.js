@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casRaceBehind, casRaceIdle, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomStep, casRaceRoomView, casRaceLockTake, casRaceNeed, casRaceTurn, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
+import { casRaceBehind, casRaceIdle, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomLight, casRaceRoomStep, RACE_LIGHT, casRaceRoomView, casRaceLockTake, casRaceNeed, casRaceTurn, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
 import { casRaceAt } from "../shared/casino/race.js";
 import { casCfMark, casCfStart } from "../shared/casino/cashflow.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
@@ -68,6 +68,23 @@ async function raceTxn(me, d) {
     }).then(out => (out ? mineFor(out, me, d) : out));
   } finally { setRng(null); }
 }
+// 只動場子的動作（RACE_LIGHT）：交易只讀寫場子、只試一次；撞到別人回 null。莊家和自己的錢包交易完才讀，給畫面用
+async function raceLight(me, d) {
+  let out;
+  try {
+    out = await db().runTransaction(async tx => {
+      const rs = await tx.get(raceRef()), state = rs.exists ? parse(rs) : casRaceRoomNew(), t0 = now();
+      const r = casRaceRoomLight(state, me.uid, me.nick, d, t0);
+      if (r.ok !== false) { state.rev = (state.rev || 0) + 1; put(tx, raceRef(), state); }
+      return { r, state, t0 };
+    }, { maxAttempts: 1 });
+  } catch (e) { if (e.code !== 10) throw e; return null; } // 10＝ABORTED
+  const { r, state, t0 } = out, day = taipeiDay(t0);
+  const [hs, ws] = await Promise.all([houseRef().get(), walletRef(me.uid).get()]);
+  const { house } = casHouseFix(parse(hs), day), w = casWalletFix(parse(ws), day);
+  casCfStart(w, day, t0);
+  return { r, view: casRaceRoomView(state, house, day, t0), mine: { [me.uid]: casRaceRoomMine(state, house, day, me.uid, w, null, t0) }, rev: null, behind: casRaceBehind(state, t0), chips: w.chips };
+}
 // 每個人自己那一份：交易完才讀其他人的錢包（不鎖、不寫）
 async function mineFor({ state, house, wallets, day, t0, P, ...out }, me, d) {
   const ids = [...new Set([...casRaceUids(state), ...casRaceWatching(state, t0), ...(me ? [me.uid] : [])])], rest = ids.filter(id => !wallets[id]);
@@ -79,13 +96,13 @@ async function mineFor({ state, house, wallets, day, t0, P, ...out }, me, d) {
 }
 // 一次只讓一個改場子（casRaceTurn）：好幾個人同時叫都進交易會互相等鎖。沒有要做的催（casRaceIdle）只讀、不進交易、不寫。
 const LOCK = "raceView/lock", nap = () => new Promise(res => setTimeout(res, 100 + Math.random() * 150));
-function raceTurn(me, d, run) {
+function raceTurn(me, d, run, waitMs) {
   const id = `${now()}-${Math.random().toString(36).slice(2, 10)}`, lock = () => rtdb().ref(LOCK);
   return casRaceTurn({
-    idle: () => raceRead(me), run, now, sleep: nap,
+    idle: waitMs ? async () => null : () => raceRead(me), run, now, sleep: nap,
     take: async () => { const x = await lock().transaction(cur => casRaceLockTake(cur, id, now())); return x.committed && !!x.snapshot.val() && x.snapshot.val().id === id; },
     free: () => lock().transaction(cur => (!cur || cur.id === id ? null : undefined)),
-  }, !me || d.act !== "tick");
+  }, !me || (d.act !== "tick" && !RACE_LIGHT.includes(d.act)), waitMs);
 }
 async function raceRead(me) {
   const rs = await raceRef().get();
@@ -126,8 +143,9 @@ export const casinoRace = onCall(async req => {
   if (!ACTS.includes(d.act)) throw new HttpsError("invalid-argument", "不認得的動作");
   const nonce = typeof d.nonce === "string" && d.nonce;
   const txn = () => casRaceTwice(() => raceTxn(me, d), nonce, e => e instanceof HttpsError);
-  const out = await raceTurn(me, d, txn);
-  if (!out) return { ok: true }; // 催的人太多、輪不到：不重試，做完的那一個會推給大家
+  const light = RACE_LIGHT.includes(d.act); // 不值得搶：等一下下，輪不到就丟掉
+  const out = light ? await raceTurn(me, d, () => raceLight(me, d), 1500) : await raceTurn(me, d, txn);
+  if (!out) return light ? { ok: true, dropped: true } : { ok: true }; // 催的輪不到：不重試，做完的那一個會推給大家
   // 事情已經做完了：推畫面、寄通知失敗只記下來，照樣回結果（下一個人 tick 會補推）
   const quiet = e => console.error("佩佩賽跑推畫面或通知出錯", e);
   if (!out.behind) await publish(out).catch(quiet);
