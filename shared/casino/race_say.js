@@ -67,10 +67,16 @@ export function casRaceSay(state, ctx, id, kind, at = null) {
   const tagged = casRaceSayTags(state, id).flatMap(tag => raceSayStr(from[`${key}@${tag}`]));
   const text = raceSayPut(state, ctx, id, kind, raceSayStr(from[key]), at, tagged);
   if (!text) return false;
-  const can = npcReplyCands(Object.keys(state.npcs).filter(x => x !== id).map(x => ({ npc: { id: x } })), id, text, ctx.npcList);
-  if (can.length) { const [who, say] = can[Math.floor(raceSayDice(state, ctx, `${id}|${kind}|re`) * can.length)]; // 接話排在下一個空拍；跑完了才排得到的就不接
-    const next = at === null ? null : at + RACE_GAP;
-    if (next === null || !state.run || next < state.run.beats.length) raceSayPut(state, ctx, who.npc.id, kind, say, next); }
+  // 接話：最多接 C.depth 層（他講、你回、他再回）。排在下一個空拍；跑完了才排得到的就不接
+  for (let d = 0, last = id, line = text, next = at; d < C.depth; d++) {
+    const can = npcReplyCands(Object.keys(state.npcs).filter(x => x !== last).map(x => ({ npc: { id: x } })), last, line, ctx.npcList);
+    next = next === null ? null : next + RACE_GAP;
+    if (!can.length || (next !== null && state.run && next >= state.run.beats.length)) break;
+    const [who, say] = can[Math.floor(raceSayDice(state, ctx, `${id}|${kind}|re${d}`) * can.length)];
+    line = raceSayPut(state, ctx, who.npc.id, kind, say, next);
+    if (!line) break;
+    last = who.npc.id;
+  }
   return true;
 }
 // 抽出一段以後：那一段（第 from 拍起）跑的時候的話。每位看自己挺的那一隻（押的，沒押看加油的）
