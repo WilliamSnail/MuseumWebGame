@@ -12,7 +12,10 @@ import { RACE_LINES } from "./race_lines.js";
 import { casRaceLand, casRaceLane } from "./race_odds.js";
 
 export const RACE_SAY_KINDS = ["sit", "look", "cheer", "throw", "bet", "start", "lead", "back", "trip", "slip", "soft", "close", "win", "lose", "other", "leave"];
-const RACE_RUN_KINDS = ["start", "lead", "back", "trip", "slip", "soft", "close"], RACE_POST_KINDS = ["win", "lose", "other"], RACE_RECENT = 80, RACE_TAGGED = 0.6;
+// 跑的時候丟東西的場合（決定 0268）：丟的旅客說的、自己挺的那隻被丟到時說的。可以不寫，沒寫就用右邊那一格
+export const RACE_SAY_BACK = { tosspillow: "throw", tossbanana: "throw", gotpillow: "soft", gotbanana: "slip" };
+export const RACE_SAY_LIVE = Object.keys(RACE_SAY_BACK);
+const RACE_RUN_KINDS = ["start", "lead", "back", "trip", "slip", "soft", "close", ...RACE_SAY_LIVE], RACE_POST_KINDS = ["win", "lose", "other"], RACE_RECENT = 80, RACE_TAGGED = 0.6;
 // 台詞的格子可以加條件，寫成「格子@條件」：那個條件成立才挑得到。條件：
 //   wax 剛打蠟｜dry 沒打蠟｜long 最長的跑道｜short 最短的跑道｜sleepy 有佩佩想睡｜mine-sleepy 我挺的那隻想睡｜mine-good 我挺的那隻狀態很好｜with:旅客id 那位也在跑道邊
 export const RACE_SAY_TAG = /^(wax|dry|long|short|sleepy|mine-sleepy|mine-good|with:[a-z0-9-]+)$/;
@@ -46,9 +49,10 @@ function raceSayPut(state, ctx, id, kind, pool, at, tagged = []) {
 export function casRaceSay(state, ctx, id, kind, at = null) {
   const n = raceSayWho(ctx, id), C = NUM.casino.race.say;
   if (!n || !raceSayRoom(state, kind) || raceSayDice(state, ctx, `${id}|${kind}|p`) * 100 >= C.p[kind]) return false;
-  const mine = (n.casino && n.casino.race) || {}, style = RACE_LINES[npcCasStyle(n)] || RACE_LINES.basic, from = raceSayStr(mine[kind]).length ? mine : style;
-  const tagged = casRaceSayTags(state, id).flatMap(tag => raceSayStr(from[`${kind}@${tag}`]));
-  const text = raceSayPut(state, ctx, id, kind, raceSayStr(from[kind]), at, tagged);
+  const mine = (n.casino && n.casino.race) || {}, style = RACE_LINES[npcCasStyle(n)] || RACE_LINES.basic;
+  const key = raceSayStr(mine[kind]).length || raceSayStr(style[kind]).length ? kind : RACE_SAY_BACK[kind] || kind, from = raceSayStr(mine[key]).length ? mine : style;
+  const tagged = casRaceSayTags(state, id).flatMap(tag => raceSayStr(from[`${key}@${tag}`]));
+  const text = raceSayPut(state, ctx, id, kind, raceSayStr(from[key]), at, tagged);
   if (!text) return false;
   const can = npcReplyCands(Object.keys(state.npcs).filter(x => x !== id).map(x => ({ npc: { id: x } })), id, text, ctx.npcList);
   if (can.length) { const [who, say] = can[Math.floor(raceSayDice(state, ctx, `${id}|${kind}|re`) * can.length)]; raceSayPut(state, ctx, who.npc.id, kind, say, at); }
@@ -60,16 +64,16 @@ export function casRaceSayRun(state, ctx, from = 0) {
   const pos = [0, 1, 2, 3, 4].map(p => (state.up === p ? NUM.casino.race.cheerPlus : 0));
   let finish = Infinity;
   run.beats.forEach((row, b) => {
-    const hit = [0, 0, 0, 0, 0];
+    const hit = [0, 0, 0, 0, 0], got = [0, 0, 0, 0, 0]; // hit＝踩到擺好的；got＝跑的時候被丟到
     for (let p = 0; p < 5; p++) {
       if (pos[p] >= L) continue;
-      for (const t of state.things) if (t.p === p && t.beat === b) { [pos[p], used[p]] = casRaceLand(pos[p], t.d, lanes[p], used[p]); hit[p] = t.d; }
+      for (const t of state.things) if (t.p === p && t.beat === b) { [pos[p], used[p]] = casRaceLand(pos[p], t.d, lanes[p], used[p]); got[p] = t.d; }
       const was = used[p];
       [pos[p], used[p]] = casRaceLand(pos[p], row[p], lanes[p], used[p]);
       lanes[p].forEach((t, i) => { if ((used[p] ^ was) >> i & 1) hit[p] = t.d; });
       if (pos[p] >= L && finish === Infinity) finish = b;
     }
-    at.push({ pos: pos.slice(), hit, row });
+    at.push({ pos: pos.slice(), hit, got, row });
   });
   const picks = []; // [優先順序, 第幾拍, 誰, 哪一格]
   for (const id of Object.keys(state.npcs)) {
@@ -77,6 +81,8 @@ export function casRaceSayRun(state, ctx, from = 0) {
     if (!mine) continue;
     const p = mine.p, first = (pri, kind, fn) => { const b = at.findIndex((x, i) => i >= from && fn(x, i)); if (b >= 0) picks.push([pri, b, id, kind]); };
     const others = x => x.pos.filter((_, i) => i !== p);
+    first(0, "gotbanana", x => x.got[p] < 0);
+    first(1, "gotpillow", x => x.got[p] > 0);
     first(0, "slip", x => x.hit[p] < 0);
     first(1, "soft", x => x.hit[p] > 0);
     first(3, "lead", (x, b) => x.pos[p] >= L / 2 && b < finish && x.pos[p] > Math.max(...others(x)));

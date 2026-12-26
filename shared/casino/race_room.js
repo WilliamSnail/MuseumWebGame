@@ -123,7 +123,7 @@ function raceRunTo(state, ctx, now, all) {
   const run = state.run, c = { ...state.cond, up: state.up, things: state.things };
   while (!run.order && (all || now >= raceLockAt(state.race, run.beats.length / NUM.casino.race.segBeats))) {
     const from = run.beats.length, npc = casRaceNpcLive(state, ctx);
-    if (npc && !raceLive(state, ctx, npc.uid, npc.k, npc.p, true).reason) casRaceSay(state, ctx, npc.id, "throw", from);
+    if (npc && !raceLive(state, ctx, npc.uid, npc.k, npc.p, true).reason) casRaceSay(state, ctx, npc.id, npc.k === "pillow" ? "tosspillow" : "tossbanana", from);
     casRaceRunSeg(c, run, racePending(state), ctx.rnd);
     casRaceSayRun(state, ctx, from);
   }
@@ -169,7 +169,9 @@ export function casRacePillows(P) {
 }
 
 // ---------- 動作 ----------
-const raceNo = reason => ({ ok: false, reason });
+const raceNo = (reason, code) => (code ? { ok: false, reason, code } : { ok: false, reason });
+// 跑的時候丟不進去分兩種（畫面用）：late＝來不及了；no＝這樣丟不得。哪一種抱枕都沒扣
+const raceLate = why => why === "來不及丟了。" || why === "這一場已經過了。";
 const raceStepNo = (state, d, at, step) => (d.race !== state.race || at.race !== state.race ? "這一場已經過了。" : at.step !== step ? (step === "cheer" ? "現在不能加油、丟東西了。" : "現在不是押的時間。") : null);
 function raceAct(state, ctx, uid, nick, d, now) {
   const at = casRaceAt(now), w = ctx.wallets[uid], act = String(d.act || "");
@@ -186,11 +188,11 @@ function raceAct(state, ctx, uid, nick, d, now) {
   if (act === "throw") {
     const live = at.step === "run", why = live || at.step === "pay" ? (d.race !== state.race || at.race !== state.race ? "這一場已經過了。" : live ? null : "來不及丟了。")
       : raceStepNo(state, d, at, "cheer") || (state.frozen ? "現在不能丟了。" : casRaceThrowNo(state.things, uid, d.k, d.p, false));
-    if (why) return raceNo(why);
+    if (why) return raceNo(why, raceLate(why) ? "late" : undefined);
     const pillow = d.k === "pillow", P = ctx.save;
     if (pillow && !casRacePillows(P).some(x => x.key === d.key)) return raceNo("沒有這個抱枕可以丟。去抱枕部做一個。");
     let thing;
-    if (live) { const r = raceLive(state, ctx, uid, d.k, d.p, false); if (r.reason) return raceNo(r.reason); thing = r.thing; }
+    if (live) { const r = raceLive(state, ctx, uid, d.k, d.p, false); if (r.reason) return raceNo(r.reason, raceLate(r.reason) ? "late" : "no"); thing = r.thing; }
     else state.things.push(thing = { p: d.p, at: null, d: pillow ? 1 : -1, by: uid });
     if (pillow) { // 收下了才扣，同一個交易
       P.pillows[d.key] -= 1; if (!(P.pillows[d.key] > 0)) delete P.pillows[d.key];

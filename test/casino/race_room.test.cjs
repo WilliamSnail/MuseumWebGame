@@ -329,8 +329,20 @@ T("跑的時候丟不進去：押了的人、跑完了、結算步、上一場�
   assert.strictEqual(w.go("b", { ...d, race: w.race - 1 }, at(0, 43)).reason, "這一場已經過了。");
   w.go("b", { act: "tick" }, at(0, 64.9));
   assert.ok(w.state.run.order); assert.strictEqual(w.go("b", d, at(0, 64.95)).reason, "來不及丟了。");
-  assert.strictEqual(w.go("b", d, at(0, 66)).reason, "來不及丟了。");
+  assert.strictEqual(w.go("b", d, at(0, 66)).code, "late");
   assert.strictEqual(w.state.things.length, 0);
+});
+T("丟東西的台詞：旅客沒寫那一格就用舊的那一格；寫了就用他的", () => {
+  for (const kind of G.RACE_SAY_LIVE) {
+    assert.ok(C.say.p[kind] > 0 && G.RACE_SAY_KINDS.includes(G.RACE_SAY_BACK[kind]), kind);
+    for (const own of [false, true]) {
+      const n = plain(NPCS[0]); if (own) n.casino.race[kind] = ["丟到了喔", "看我的"]; else delete n.casino.race[kind];
+      const w = make({ npcs: [n] }); w.state.race = 1; w.state.cond = G.casRaceCond(lcg(1)); w.state.npcs[n.id] = { name: n.name };
+      let text = null;
+      for (let k = 1; k < 60 && !text; k++) { w.state.race = k; if (G.casRaceSay(w.state, w.ctx, n.id, kind, 0)) text = w.state.say[0].text; }
+      assert.strictEqual(["丟到了喔", "看我的"].includes(text), own, kind + " " + text);
+    }
+  }
 });
 T("跑到一半的機率跟真的抽出來一樣（含已經到的、還沒落下的東西）", () => {
   const r = lcg(31);
