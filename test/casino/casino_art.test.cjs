@@ -204,7 +204,6 @@ T("旅客改名：紀錄裡存的舊名字，顯示時換成名單現在的；�
 T("旅客買走的：名冊和報價帶旅客 id，今天買的帶時間；舊紀錄只有現在拿著的那位認得出", G => {
   const s = fresh(G), book = G.casArtBookFix(null), n = G.NPC_PEOPLE[0], at = Date.parse(DAY + "T06:20:00Z");
   G.casArtBookAdd(book, "a", { day: DAY, how: "npc", name: n.name, npcId: n.id, amt: 100, at });
-  book.works.a.h[0].at = at; // 時間由旅客買畫那支寫進去
   G.casArtBookAdd(book, "b", { day: add(DAY, -3), how: "npc", name: n.name, npcId: n.id, amt: 100 });
   delete book.works.b.h[0].npc;
   const by = Object.fromEntries(G.casArtCatalog([work("a"), work("b")], s.house, book, null, DAY, 7).map(x => [x.id, x]));

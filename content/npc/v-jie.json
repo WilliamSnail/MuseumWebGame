@@ -36,7 +36,11 @@
     "save": 6800000,
     "refill": "u-culture",
     "perDay": 440000,
-    "max": 280000
+    "max": 280000,
+    "shelf": {
+      "tier": 0,
+      "gapDays": 14
+    }
   },
   "job": {
     "kind": "free"

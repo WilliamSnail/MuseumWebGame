@@ -39,9 +39,12 @@ export function npcCardView(id, live) {
   const san = statView("npcSan", id, house), sanOut = san ? { band: san.band, label: san.label, tone: san.tone, hint: san.hint } : null;
   // 今天的行程：只列已經開始的站（含現在這一站）
   const visits = npcVisitsToday(L.day, L.secret, list, L.counters).filter(v => v.id === id && v.start <= m);
-  const today = visits.map(v => ({ place: v.place, room: NPC_ROOM[v.place] || null, label: NPC_CARD_PLACE[v.place] || v.place, at: npcDayStartMs(L.day) + v.start * 60000, until: npcDayStartMs(L.day) + v.end * 60000, now: !away && m < v.end }));
+  // 逛展廳那一趟在畫廊買了畫的（house.artNpc.got），寫成畫廊
+  const art = L.house && L.house.artNpc, got = art && art.day === L.day && Array.isArray(art.got) ? art.got : [];
+  const spot = v => (got.includes(v.key) ? { room: "gallery", label: "畫廊" } : { room: NPC_ROOM[v.place] || null, label: NPC_CARD_PLACE[v.place] || v.place });
+  const today = visits.map(v => ({ place: v.place, ...spot(v), at: npcDayStartMs(L.day) + v.start * 60000, until: npcDayStartMs(L.day) + v.end * 60000, now: !away && m < v.end }));
   const cur = away ? null : visits.find(v => m < v.end) || null;
-  const where = away ? { room: "casino", label: "賭場（被館友邀去玩牌）", until: ncdN(at && at.until), at: "casino", invited: true } : cur ? { room: NPC_ROOM[cur.place] || null, label: NPC_CARD_PLACE[cur.place] || cur.place, until: npcDayStartMs(L.day) + cur.end * 60000, at: cur.place, invited: false } : null;
+  const where = away ? { room: "casino", label: "賭場（被館友邀去玩牌）", until: ncdN(at && at.until), at: "casino", invited: true } : cur ? { ...spot(cur), until: npcDayStartMs(L.day) + cur.end * 60000, at: cur.place, invited: false } : null;
   // 錢：壹天最多花（預算 × 集團景氣倍率 × dayPct）、今天已經花了多少（npcLive.byNpc）、錢包的分級（餘額 ÷ 補滿的目標）
   let money = null;
   if (n.budget && n.budget.perDay > 0) {

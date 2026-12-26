@@ -249,7 +249,7 @@ export const NUM = {
     walkSd: 0.4, walkCap: 20, hoaxPct: 0.1, hoaxMin: 10, hoaxMax: 30, hoaxHintDays: 1, perDay: 2, sellPerDay: 3, holdMax: 20,
     // 旅客帶走架上的畫（決定 0229 第八題，shared/casino/art_npc.js）：全館一天幾幅、過期幾天內還帶、收藏家單筆上限、一位最多拿幾幅、一個集團一年最多花它的錢的幾 %
     // npcBuyDay：旅客一天買畫合計最多花多少（架上＋拍賣，不管景氣和外資怎麼乘）。架上先留滿，剩的才是拍賣能用的（casArtNpcAucCap）；來館花錢加這個要在已知世界每天成長的 3 倍以內（翊文 12-24）
-    npcBuyDay: 13000000, npcShelfPerDay: 2, npcLateDays: 3, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5,
+    npcBuyDay: 13000000, npcShelfPerDay: 2, npcLateDays: 3, npcVisitPct: 85, npcPerShow: 1, npcGapDays: 3, npcHours: [9, 23 + 50 / 60] /* 決定 0269：逛到畫廊那一趟買的機會、同一天的展一共幾幅、幾點到幾點到的才算（到 23:50，深夜不買） */, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5,
     // 旅客拿出來拍（第五題）：拿滿幾天、全館一天幾幅、流標後幾天再拿、流標幾次捐回館裡（0＝不捐；沒有錢進出）
     npcHoldDays: 14, npcHoldLowDays: 7, npcHoldRichDays: 28, npcLowPct: 80, npcListPerDay: 1, npcRelistDays: 14, npcReturnAfter: 2, shelfDays: 7, newsDays: 14, unit: 1000,
     sellQuotaPct: 5, sellQuotaBase: 5000000, heldPct: 60,
@@ -779,7 +779,7 @@ export const NUM = {
     //   edge：莊家優勢（賠率＝floor((1−優勢)÷中獎機率×10)÷10）；maxWin：任何結果下單轉最多贏多少（所以賠率高的押法能押的少）；maxBets：壹轉最多幾筆押法。
     // 佩佩賽跑（決定 0265，shared/casino/race.js、race_odds.js）：五隻同時跑、全館同一場，照時鐘排。on: false ＝ 還沒開。
     // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
-    race: { on: false, stepSec: { cheer: 20, bet: 20, run: 25, pay: 15 }, beatMs: 850, segBeats: 4, lockSec: 2, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1,
+    race: { on: true, stepSec: { cheer: 20, bet: 20, run: 25, pay: 15 }, beatMs: 850, segBeats: 4, lockSec: 3, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1,
       len: [20, 28, 36], formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
       k: { speed: 0.07, stamina: 0.08, tireAt: 14, dash: 0.11, dashAt: 10, feet: 0.075, style: 0.10, form: 0.10 },
       pepe: [{ speed: 5, stamina: 2, dash: 2, feet: 2, style: 1 }, { speed: 3, stamina: 2, dash: 2, feet: 5, style: 0 }, { speed: 3, stamina: 5, dash: 2, feet: 3, style: 0 }, { speed: 3, stamina: 2, dash: 5, feet: 3, style: -1 }, { speed: 3, stamina: 3, dash: 3, feet: 3, style: 0, mood: 2 }],
