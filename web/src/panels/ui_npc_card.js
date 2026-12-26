@@ -105,10 +105,9 @@ export async function openNpcCard(id, name) {
   m.card.querySelector("h2").classList.add("npk-sr"); // 卡裡已經有大標題，這個只留給螢幕報讀
   body.replaceChildren(...cardBody(c, id));
   const chat = chatBox(id, c, () => m.close()); // 聊聊（決定 0262）：他的話冒在頭像下面
-  if (chat) body.firstChild.after(chat.say, h("div", { class: "npk-chat" }, chat.button)); // 鈕放在頭像下面：卡很長，放最底下要捲才看得到
-  const errand = errandBox(id, c); // 專屬的拜託（決定 0263）：接在聊聊下面
-  if (errand) body.firstChild.after(errand);
-  if (chat && errand) body.querySelector(".npk-chat").after(errand);
+  if (chat) body.firstChild.after(h("div", { class: "npk-chat" }, chat.button), chat.say); // 鈕放在頭像下面：卡很長，放最底下要捲才看得到
+  const errand = errandBox(id, c); // 專屬的拜託（決定 0263）：接在聊聊和他說的話後面
+  if (errand) (chat ? chat.say : body.firstChild).after(errand);
 }
 ADDONS.npcCard = openNpcCard;
 

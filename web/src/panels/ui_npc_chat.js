@@ -70,7 +70,7 @@ export function chatBox(id, c, close) {
         if (table) { close(); table(pick.lines[0].text); return; }
         snd("flip");
         say.hidden = false;
-        say.replaceChildren(...pick.lines.map(l => h("p", null, l.who !== id ? h("b", null, travelerName(l.who) + "：") : null, l.text.split("｜").join(""))));
+        say.replaceChildren(...pick.lines.map(l => h("p", null, h("b", null, travelerName(l.who) + "："), l.text.split("｜").join(""))));
       }
     }
     paint();
@@ -79,6 +79,16 @@ export function chatBox(id, c, close) {
   return { button, say };
 }
 
+// 每種拜託怎麼做（台詞看不出來，另外寫一行；好玩審查）
+const HOW = {
+  visit: () => "到別的館友開著的展廳參觀壹下。",
+  eat: () => "在餐車買東西吃或喝。",
+  tell: to => `打開${travelerName(to)}的卡，按「聊聊」。`,
+  cellar: () => "下壹趟地下再回來。",
+  spot: () => "看展品時偶爾會跳出找不同；今天沒跳出來，也可以直接交差。",
+  read: () => "到圖書館讀壹頁。",
+  board: () => "去看壹下公佈欄。",
+};
 // 旅客卡上的專屬拜託（決定 0263）：今天那件由伺服器跟著卡片給（c.errand）。沒有、或現在不在館裡回 null
 export function errandBox(id, c) {
   const list = (roster(id) || {}).errands, o = c.errand;
@@ -90,7 +100,8 @@ export function errandBox(id, c) {
   const paint = () => {
     box.classList.toggle("done", done);
     box.replaceChildren(h("span", null, h("b", null, "拜託："), done ? er.done : er.ask),
-      done ? h("small", null, "做完了") : btn(accepted ? "做完了" : "接下", () => go(), "small primary", { disabled: busy || !(NET.loggedIn || dev()) ? true : null }));
+      done ? null : h("small", { class: "npk-how" }, (HOW[er.kind] || (() => ""))(er.to) + "他今晚離開前要交。"),
+      done ? h("small", null, "做完了") : btn(accepted ? "交差" : "接下", () => go(), "small primary", { disabled: busy || !(NET.loggedIn || dev()) ? true : null }));
   };
   async function go() {
     busy = true; paint();
