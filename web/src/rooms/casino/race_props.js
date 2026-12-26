@@ -35,9 +35,9 @@ export const tinted = (o, color) => { const c = new Color(color), n = o.geometry
 export function weld(g) {
   const sets = new Map(); g.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.stay).forEach(o => { const k = o.material.uuid + o.castShadow; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o); });
   for (const list of sets.values()) {
-    if (list.length < 2) continue; const kinds = ["position", "normal", "uv", ...(list[0].material.vertexColors ? ["color"] : [])], data = Object.fromEntries(kinds.map(k => [k, []])), idx = []; let from = 0;
+    if (list.length < 2) continue; const kinds = ["position", "normal", "uv", ...(list[0].geometry.attributes.uv1 ? ["uv1"] : []), ...(list[0].material.vertexColors ? ["color"] : [])], data = Object.fromEntries(kinds.map(k => [k, []])), idx = []; let from = 0;
     list.forEach(o => { o.updateMatrix(); const q = o.geometry, n = q.attributes.position.count; q.applyMatrix4(o.matrix); kinds.forEach(k => { const a = q.attributes[k].array; for (let i = 0; i < a.length; i++) data[k].push(a[i]); }); const ix = q.index.array; for (let i = 0; i < ix.length; i++) idx.push(ix[i] + from); from += n; q.dispose(); g.remove(o); });
-    const geo = new BufferGeometry(); kinds.forEach(k => geo.setAttribute(k, new BufferAttribute(new Float32Array(data[k]), k === "uv" ? 2 : 3))); geo.setIndex(idx); const o = new Mesh(geo, list[0].material); o.castShadow = list[0].castShadow; o.receiveShadow = list[0].receiveShadow; o.renderOrder = list[0].renderOrder; g.add(o);
+    const geo = new BufferGeometry(); kinds.forEach(k => geo.setAttribute(k, new BufferAttribute(new Float32Array(data[k]), k.startsWith("uv") ? 2 : 3))); geo.setIndex(idx); const o = new Mesh(geo, list[0].material); o.castShadow = list[0].castShadow; o.receiveShadow = list[0].receiveShadow; o.renderOrder = list[0].renderOrder; g.add(o);
   }
 }
 
