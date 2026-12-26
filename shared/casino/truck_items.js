@@ -76,5 +76,5 @@ export function casRingWear(w, k) {
   const h = hiFix(w);
   if (!rgOwns(h, k)) return { ok: false, reason: "你沒有這款。" };
   h.wear = k;
-  return { ok: true, k };
+  return { ok: true, k, note: "正在打的這手不變，下壹手才換。" };
 }

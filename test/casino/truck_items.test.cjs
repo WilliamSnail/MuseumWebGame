@@ -46,8 +46,8 @@ T("戒指手錶：開關關著沒有；沒定價不賣；買壹次永久、重�
   assert.ok(G.casRingBuy(x.w, x.house, "gold", "b").ok); assert.strictEqual(x.w.hdi.wear, "gold"); assert.strictEqual(x.w.chips + x.house.bankroll, sum);
   assert.ok(G.casRingBuy(x.w, x.house, "gold", "b").again); assert.ok(!G.casRingBuy(x.w, x.house, "gold", "c").ok); assert.strictEqual(x.w.chips, 3e8 - R.list.gold.price);
   assert.ok(!G.casRingWear(x.w, "gear").ok); x.w.hdi.ring = true; assert.ok(G.casRingWear(x.w, "jade").ok); assert.strictEqual(G.hiWorn(x.w), "jade");
-  G.casRingWear(x.w, "gold"); const t = { ed: "god" }, ctx = { wallets: { u: x.w } };
-  assert.strictEqual(G.hiExtraMs(t, "u", ctx), 2000); assert.strictEqual(G.hiExtraMs({}, "u", ctx), 0); R.on = false; assert.strictEqual(G.hiExtraMs(t, "u", ctx), 0);
+  G.casRingWear(x.w, "gold"); const t = { ed: "god", seats: { u: { worn: "gold" } } }, ctx = { wallets: { u: x.w } };
+  assert.strictEqual(G.hiExtraMs(t, "u", ctx), 2000); assert.strictEqual(G.hiExtraMs({}, "u", ctx), 0); G.casRingWear(x.w, "jade"); assert.strictEqual(G.hiExtraMs(t, "u", ctx), 2000, "打到壹半換款，這手還是算錶"); R.on = false; assert.strictEqual(G.hiExtraMs(t, "u", ctx), 0);
 });
 T("寶箱：藥水關著照舊；開著多壹格，其他三樣實際機率不變", G => {
   const C = G.NUM.casino.holdem.items, rate = () => { const n = {}; for (let i = 0; i < 10000; i++) { const x = setup(G), r = G.hiChest(x.w, DAY, (i + 0.5) / 10000); if (r.got) n[r.got] = (n[r.got] || 0) + 1; } return n; };
