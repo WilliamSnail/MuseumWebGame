@@ -16,7 +16,7 @@ const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
 const secs = () => Math.round(((NUM.casino.holdem.items || {}).chocoMs || 15000) / 1000);
 const westN = () => ((NUM.casino.holdem.items || {}).westCards > 1 ? "兩" : "壹"); // 隱形眼鏡看幾張：跟著規則走
 // 名字、短名、立體小圖、小卡上的說明（手機要兩行放得下）、按鈕上的字
-const ITEMS = {
+export const ITEMS = {
   choco: { name: "巧克力", short: "巧克力", icon: itemPic("choco"), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
   ring: { name: "玉尾戒", short: "玉尾戒", icon: itemPic("ring"), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
   us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", tiny: "有框", icon: itemPic("us"), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
@@ -57,7 +57,7 @@ export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
   if (st.pick) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick)), btn("先不要", () => act.item(null), "small"));
   return h("div", { class: "hdi-bar", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, hi, act) : null, ORDER.map(k => {
-    const it = ITEMS[k], n = haveOf(hi, k), why = hi.why[k];
+    const it = ITEMS[k], all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = hi.why[k]; // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
     return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} 次`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) }, // 後悔眼鏡只有看結果那幾秒能用：按壹下就用
       h("i", null, it.icon(), n == null ? null : h("em", null, String(n))), h("span", null, it.tiny && window.innerWidth <= 1300 ? it.tiny : it.short));
   }));
