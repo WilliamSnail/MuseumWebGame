@@ -1,7 +1,7 @@
 // ================================================================
 //  佩佩賽跑的畫面（決定 0265；畫面和資料格式照佩佩賽跑規劃第五、六節）。全館同壹場：點頁籤就進來。
 //  伺服器給什麼就畫什麼，這裡不算賠率、不抽結果。四步：看馬 cheer → 押 bet → 跑 run → 結算 pay。
-//  立體跑道在 race_3d.js（立體動畫）：await makeRace({ host, caps }) → { set(view), play(view), free() }；回 null 就用下面的平面跑道。
+//  立體跑道在 race_3d.js（立體動畫）：await makeRace({ host, caps, now }) → { set(view, mine), play(view, mine), free() }；回 null 就用下面的平面跑道。
 //  NUM.casino.race.on 沒開以前不出現在賭場；開發版網址帶 ?mock&race=… 才看得到。
 // ================================================================
 import { casNum } from "../../../../shared/casino/core.js";
@@ -28,7 +28,7 @@ const shortName = n => (n === "阿偉的阿嬤" ? ["阿偉的", h("br"), "阿嬤
 const UNITS = [100, 1000, 10000, 100000];
 const STEPS = { cheer: ["看馬", "點壹隻看能力，幫牠加油或丟東西"], bet: ["押籌碼", "點壹隻就押；不能取消，可再加"], run: ["開跑", "跑的時候不能押"], pay: ["結算", "下壹場快開始了"] };
 const SAY_MS = 3000, FACES = 6, TRAVELERS = 6; // 跑道邊最多站 6 位旅客（全館共用）
-const THREE = import.meta.glob("./race_3d.js"); // 還沒有那支檔的時候是空的
+const THREE = import.meta.glob("./race_3d.js"); // 只能用 import() 載入
 const DEV_ON = import.meta.env.DEV && /[?&]race=/.test(location.search);
 
 const nameOf = p => RACE_WHO[p][3];
