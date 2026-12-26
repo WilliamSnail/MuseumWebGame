@@ -34,6 +34,7 @@ import "../css/rooms/casino/holdem.css"; // 德州的立體桌（12-23，接在 
 import "../css/rooms/casino/holdem_open.css"; // 德州開著的桌（決定 0267，前綴 hdo-）
 import "../css/rooms/casino/holdem_gift.css"; // 德州賭神版的開幕禮卡（前綴 hdg-）
 import "../css/rooms/casino/holdem_reveal.css"; // 德州賭神版的顯影特效、立體搓牌、立體道具小圖（前綴 hdv、hdq；接在 holdem.css 後面）
+import "../css/rooms/casino/holdem_tune.css"; // 德州賭神版的出場曲選曲列（決定 0274，前綴 hd-tune）
 import "../css/rooms/casino/seat_ask.css"; // 旅客來問「可以坐嗎？」的小卡（決定 0241，前綴 sa-，接在 holdem.css 後面）
 import "../css/rooms/casino/blackjack.css"; // 21 點的牌桌（12-23 整個重造，前綴 blackjack-）
 import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
@@ -157,6 +158,7 @@ import "../fx/ui_sanfx.js"; // 理智 55 以下逐漸多的怪事（11-22）
 import "../fx/ui_lyrics.js"; // 深夜大廳歌曲的字幕（11-21）
 import "../rooms/casino/ui_casino_live.js"; // 實況和斗內：聽 casinoLive、跳感謝、大廳的「正在實況」（決定 0053）
 import "../rooms/casino/ui_casino.js";
+import "../rooms/casino/holdem_tune.js"; // 德州賭神版的出場曲（決定 0274）
 import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、賽馬、轉盤（翊文 12-26）
 import "../rooms/casino/ui_casino_race.js"; // 賽馬（程式裡叫 race，決定 0265；NUM.casino.race.on 沒開以前不出現）
 import "../rooms/casino/ui_casino_wheel.js"; // 佩佩轉盤（決定 0150，牌桌頁籤的遊戲；要放在 ui_casino.js 後面）

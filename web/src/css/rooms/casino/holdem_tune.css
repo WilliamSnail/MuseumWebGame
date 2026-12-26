@@ -1,0 +1,7 @@
+/* 德州賭神版的出場曲選曲列（holdem_tune.js，決定 0274）。按鈕用銀行那套 bk-chip，這裡只排版 */
+.hd-tune { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(214, 178, 94, .4); text-align: center; }
+.hd-tune h4 { margin: 0 0 4px; }
+.hd-tune p { margin: 0 0 8px; opacity: .85; }
+.hd-tune-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.hd-tune-list { display: grid; grid-template-columns: repeat(3, 1fr); }
+.hd-tune .bk-chip { padding: 0 12px; }

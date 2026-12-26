@@ -13,6 +13,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casHAct, casHAdvance, casHBuyin, casHClose, casHGiftSeen, casHItem, casHLeave, casHOldPage, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
 import { hiChestFor, hiGift } from "../shared/casino/holdem_items.js";
+import { casTuneSet } from "../shared/casino/tune.js";
 import { casHAskBusy, casHAskClaim, casHAskIs, casHViewStale, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
@@ -34,6 +35,16 @@ const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
 const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
 const viewPath = (pid, uid) => `holdemView/${pid}/${uid}`;
 
+async function tuneSet(uid, id) {
+  const day = taipeiDay(now());
+  return db().runTransaction(async tx => {
+    const s = await tx.get(walletRef(uid));
+    if (!s.exists) return { ok: false, reason: "先進賭場壹次。" };
+    const w = casWalletFix(parse(s), day), x = casTuneSet(w, id);
+    if (x.write) put(tx, walletRef(uid), w);
+    return x.ok ? { ok: true, tune: x.tune } : { ok: false, reason: x.reason };
+  });
+}
 async function chestItem(uid) {
   const day = taipeiDay(now()), secret = await twSecret();
   return db().runTransaction(async tx => {
@@ -303,6 +314,7 @@ export const casinoHoldem = onCall(async req => {
   if (act === "republish") return republish(me);
   // 地下寶箱多給的道具：不用牌桌。一天一次，伺服器用祕密種子骰；沒有賭場錢包的不給也不建
   if (act === "chest") return chestItem(me.uid);
+  if (act === "tune") return tuneSet(me.uid, String(d.id || "")); // 賭神版的出場曲（決定 0274）：只改自己的錢包，不用牌桌
   const pid = d.pid;
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了牌桌的號碼");
   if (act === "joinAsk") return joinAsk(me, pid, d.leave === true, d.god);

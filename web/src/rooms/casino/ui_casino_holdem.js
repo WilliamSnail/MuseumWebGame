@@ -28,6 +28,7 @@ import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
 import { gotPrep, gotItem } from "./holdem_got.js";
+import { tuneArrive, tunePicker } from "./holdem_tune.js";
 import { hideSeen, itemFx } from "./holdem_item_fx.js";
 import { dealt, hideMine, lookFirst, openMine, seeFlip, squeezeOff, stillDown, tapOn } from "./holdem_squeeze.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
@@ -123,6 +124,7 @@ function take(st, v) {
   if (prev && prev.pid === v.pid) prev.seats.filter(s => s.npc && !v.seats.some(x => x.uid === s.uid)).forEach(s => { if (!(v.gave || []).some(g => g.npc === s.uid)) note(`${s.nick}先走了。`); }); // 旅客離座：不然只看到位子空掉
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   const gotAt = `${v.pid}.${v.hand}`; if (v.playGot && v.playGot.length && st.gotAt !== gotAt) { st.gotAt = gotAt; gotItem(st, v, { note, draw, alive: () => alive(st) }); } else gotPrep(v);
+  tuneArrive(prev, v, st.justSat); if (me) st.justSat = false; // 出場曲（決定 0274）
   st.view = v; st.viewAt = Date.now(); st.left = false;
   if (v.giftNew && v.phase !== "play") showGift(st, v.giftNew); // 打到壹半跳出來會蓋住倒數：等這手打完
   dealt(st, prev, v);
@@ -236,7 +238,7 @@ function watch(st) {
   askWho(st);
 }
 // 進壹張桌子（接受邀請）：先拿那桌的樣子，還沒坐下就選要帶多少
-async function sitAt(st, pid) { reset(st); st.pid = pid; st.loading = true; draw(); watch(st); await quiet(st, { act: "buyin", pid }); st.loading = false; if (alive(st)) draw(); }
+async function sitAt(st, pid) { reset(st); st.justSat = true; st.pid = pid; st.loading = true; draw(); watch(st); await quiet(st, { act: "buyin", pid }); st.loading = false; if (alive(st)) draw(); }
 // 重新整理、斷線回來：還在德州隊伍裡就接回去
 async function resume(st) {
   try {
@@ -296,7 +298,7 @@ const DO = {
   type: () => { H.typing = true; draw(); if (H.type) { H.type.focus(); H.type.select(); } },
   typed: n => { H.typing = false; if (n > 0) { H.buy = n; const b = buyOf(H, UI.chips); if (b.buy !== n) note(`可以帶 ${casNum(b.min)} 到 ${casNum(b.top)}。`); H.buy = b.buy; } draw(); },
   ranks: () => { const st = H, on = st.side === "ranks" && (st.sideOpen || st.wide); st.side = on ? "talk" : "ranks"; st.sideOpen = !on; draw(); }, // 倒數旁邊的「牌型」：再按壹次收起來
-  sit: () => { const st = H, b = buyOf(st, UI.chips); if (!b.join) dropAsk(); call(st, b.join ? { act: "buyin", pid: st.pid, buy: b.buy } : { act: "open", lv: b.lv, buy: b.buy, ed: st.ed || undefined }); },
+  sit: () => { const st = H, b = buyOf(st, UI.chips); if (!b.join) dropAsk(); st.justSat = true; call(st, b.join ? { act: "buyin", pid: st.pid, buy: b.buy } : { act: "open", lv: b.lv, buy: b.buy, ed: st.ed || undefined }); },
 };
 // 這台機器第壹次坐下：先把「怎麼玩」打開（手機的右欄平常收著）
 function firstSeat(st) {
@@ -336,8 +338,9 @@ function draw() {
   const open = browsing && wide ? openCount() : 0, side = open && !st.picked ? "open" : st.side === "open" && !open ? "talk" : st.side;
   const tabs = sideTabs([...(open ? [["open", `有 ${open} 桌`, "users"]] : []), ["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], side, id => { H.side = id; H.picked = true; draw(); }, () => { H.sideOpen = false; draw(); });
   tabs.classList.toggle("hdo-four", !!open);
+  const tune = () => ((st.view ? isGod(st.view) : st.ed === "god") ? [tunePicker(st.view, draw)] : []); // 賭神版才有出場曲（決定 0274）
   const talk = () => { const list = holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait)); // 看得到開著的桌的時候不再寫「還沒開桌」，兩句重複
-    return browsing && wide ? [open ? null : h("p", { class: "hdo-none" }, "現在沒有人開桌"), ...list.slice(1)] : list; };
+    const shown = browsing && wide ? [open ? null : h("p", { class: "hdo-none" }, "現在沒有人開桌"), ...list.slice(1)] : list; return seated ? [...shown, ...tune()] : [...tune(), ...shown]; };
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
   R.put(notes, side === "ranks" ? ranksEl(seated ? seen(st) : null) : side === "open" ? [openBlock({ chips })] : talk());
   if (wide || !st.sideOpen) st.guide = false; // 收起來過就不再出現
