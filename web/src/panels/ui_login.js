@@ -105,9 +105,14 @@ async function doLogin(cred, err) {
 
 // ---------- 登入之後：讀伺服器的存檔（沒有就問要不要把這台電腦的搬上去）、連上館友名單 ----------
 async function enterAccount(me) {
-  const r = await NET.loadSave();
-  if (r.data) { await needGate(r.data); setSave(migrateSave(r.data)); } // 存檔是更新的網頁存的：先請人重新整理
-  else {
+  let r = await NET.loadSave();
+  if (r.data) {
+    await needGate(r.data); // 存檔是更新的網頁存的：先請人重新整理
+    let back = await NET.recover(); // 上次離開時沒送到的那份
+    if (back === "conflict") { r = await NET.loadSave(); back = await NET.recover(); }
+    if (back && back !== "conflict") setSave(migrateSave(back));
+    else { await needGate(r.data); setSave(migrateSave(r.data)); }
+  } else {
     const local = readJSON(SAVE_KEY);
     const has = !!(local && local.profiles && (local.profiles.challenge || local.profiles.free));
     let movedTo = null;
