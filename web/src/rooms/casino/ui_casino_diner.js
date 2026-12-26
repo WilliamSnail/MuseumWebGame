@@ -22,7 +22,7 @@ import { itemPic, ringKey } from "./holdem_item_fx.js";
 import { HOLD_MS, solid3d } from "../../fx/gl_warm.js";
 import { giverTaskLine } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
-import { casinoAct, casinoState, wideSide } from "./ui_casino.js";
+import { casinoAct, casinoRefresh, casinoState, wideSide } from "./ui_casino.js";
 
 const PRICEY = 100000, SHOW_MAX = 2500; // 比這個貴的要按兩次；演出最多等這麼久（毫秒），卡住了也不會擋著不能買
 const isPricey = it => !!it.ticket || it.price > PRICEY;
@@ -169,7 +169,7 @@ function buyItem(x) {
 }
 
 // ---------- 戒指、手錶（NUM.casino.rings；伺服器給的 S.rings） ----------
-const SURE = 10000000; // 這個價錢起按買要再問壹次
+const SURE = 1000000; // 這個價錢起按買要再問壹次（不能賣回，手機滑的時候容易誤按）
 const bigMoney = n => (n >= 100000000 && n % 10000000 === 0 ? `${n / 100000000} 億` : n % 10000 === 0 ? `${casNum(n / 10000)} 萬` : casNum(n));
 const rgPic = k => itemPic(ringKey(k))();
 const who = id => ((NPC_ROSTER.find(n => n.id === id) || {}).name || "").replace(/^.+的/, ""); // 「阿偉的阿嬤」寫「阿嬤」
@@ -208,7 +208,7 @@ function rgSection(S) {
   if (!list.some(x => x.k !== "jade")) return null;
   const group = (title, rows) => (rows.length ? [h("h4", null, title), h("ul", { class: "dn-cards" + (rows[0].watch ? " dn-watches" : "") }, rows.map(x => rgCard(x, S)))] : null);
   return h("section", { class: "dn-tk dn-rgs" }, h("h3", null, "戒指、手錶", h("small", null, "德州的賭神版戴")),
-    h("p", { class: "dn-rule" }, "買壹次永久，戴在手上別人看得到。壹手只算壹款。不能賣回，也不能送。"),
+    h("p", { class: "dn-rule" }, "買壹次永久，戴在手上別人看得到。壹手只算壹款。不能賣回，也不能送。轉戒指的時候，卡片上寫的旅客比較會信。"),
     group("戒指", list.filter(x => !x.watch)), group("手錶", list.filter(x => x.watch)));
 }
 function buyRing(x) {
@@ -235,13 +235,19 @@ function hallNote() {
   return pair ? h("div", null, el, pair) : el;
 }
 
+// 戒指手錶開賣以後分三頁（不然手機要滑過十幾張卡）；沒開賣照舊壹頁到底。選的那頁記在 S.dinerTab，買完、換戴後留在原頁
+function dinerTabs(S, list, cur) {
+  return h("div", { class: "dn-tabs", role: "tablist", "aria-label": "餐車賣的東西" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", class: "dn-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onclick: () => { if (S.dinerTab === id) return; disarm(); S.dinerTab = id; casinoRefresh(); } }, name)));
+}
 function pane() {
-  const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect);
-  return h("div", { class: "dn" }, stage(S, w),
+  const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect), tk = tkSection(S), rg = rgSection(S);
+  const tabs = rg ? [["food", "吃的"], tk && ["truck", "牌桌用的"], ["rings", "戒指手錶"]].filter(Boolean) : null;
+  const cur = tabs && tabs.some(t => t[0] === S.dinerTab) ? S.dinerTab : "food", show = id => !tabs || cur === id;
+  return h("div", { class: "dn" }, tabs ? dinerTabs(S, tabs, cur) : null, stage(S, w),
     phone() ? h("div", { class: "dn-info" }, words(S, w, false)) : null,
-    h("div", { class: "dn-groups" }, GROUPS.map(([title, test], i) => h("section", { class: "dn-group dn-g" + i }, h("h3", null, title), h("ul", { class: "dn-cards" }, menu.filter(test).map(it => card(it, S, w)))))),
-    tkSection(S),
-    rgSection(S),
+    show("food") ? h("div", { class: "dn-groups" }, GROUPS.map(([title, test], i) => h("section", { class: "dn-group dn-g" + i }, h("h3", null, title), h("ul", { class: "dn-cards" }, menu.filter(test).map(it => card(it, S, w)))))) : null,
+    show("truck") ? tk : null,
+    show("rings") ? rg : null,
     wideSide() ? null : hallNote()); // 寬的放右欄（ui_casino.js 的 sideCol）
 }
 ADDONS.casinoDiner = { pane, note: hallNote, leave: dinerLeave };
