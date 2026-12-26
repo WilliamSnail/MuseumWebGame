@@ -54,3 +54,8 @@ test("座位自己加的 class 不能跟按鍵的 class 重複（holdem.css 用 
   assert.ok(seats.includes("hd-shown") && keys.includes("hd-up"), "抓法壞了：這兩個壹定要抓得到");
   assert.deepEqual(seats.filter(c => keys.includes(c)), []);
 });
+test("賭神版的信封：剛全下的才算；新的一手、本來就全下、蓋牌的不算", async () => {
+  const { newAllIn } = await mod, at = (hand, ...st) => ({ pid: "p", hand, seats: st.map((s, i) => ({ uid: "u" + i, st: s })) });
+  assert.deepEqual(newAllIn(at(1, "in", "in", "allin"), at(1, "allin", "in", "allin")), ["u0"]);
+  assert.deepEqual(newAllIn(at(1, "in", "in"), at(2, "allin", "in")), [], "下盲注就沒了"); assert.deepEqual(newAllIn(null, at(1, "allin")), [], "剛坐下不重演"); assert.deepEqual(newAllIn(at(1, "in"), at(1, "fold")), []);
+});

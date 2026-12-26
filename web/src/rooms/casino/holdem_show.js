@@ -19,6 +19,8 @@ export const sayAfter = (last, up) => Math.max(last, up + SAY_MS.cards - SAY_MS.
 export const BUBBLE_MS = 6000, SHOWN_SAY_MS = 3000;
 export const bubbleEnd = (b, upAt, side) => (side && upAt ? Math.min(b.until, Math.max(b.at, upAt) + SHOWN_SAY_MS) : b.until);
 export const showSteps = n => [3, 4, 5].filter(k => k > n);
+// 這壹下有誰剛全下（賭神版放信封用）。下盲注就沒籌碼的不算：那是新的壹手
+export const newAllIn = (was, v) => (was && was.pid === v.pid && was.hand === v.hand ? v.seats.filter(s => s.st === "allin" && was.seats.some(o => o.uid === s.uid && o.st === "in")).map(s => s.uid) : []);
 export const isShowdown = (was, v) => !!(was && was.phase === "play" && v.phase === "over" && was.hand === v.hand && v.res && v.res.how === "showdown");
 // 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸
 export const isSplit = (r, uid) => (r.pots || []).length > 0 && r.pots.every(p => p.winners.length > 1 && p.winners.includes(uid));
