@@ -17,7 +17,7 @@ import { BD_FOES } from "./board_foes.js";
 import { BD_TEXT } from "./board_text.js";
 import { CREW_HAT, HAT_ACTS, HAT_TRICKS, SLOW_ROUNDS, crewHat, crewWear, crewWore, hatOut } from "./crew.js";
 import { CELLAR_ITEMS, pocketFew } from "./items.js";
-import { machBy, machCells, machIn, machLeft, machNew, machOn, machRoll, machTip } from "./machine.js";
+import { MACH_TIMES, machBy, machCells, machIn, machLeft, machNew, machOn, machRoll, machTip } from "./machine.js";
 
 export const BD_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const bdB = () => NUM.cellarBoard;
@@ -96,6 +96,32 @@ export const bdUnder = (s, x, y) => !!bdArmed(s) && machIn(s.machine, x, y);
 // 框掉下來：裡面的牠不安少幾點、那壹招沒了、下回合走不動；我們在裡面也會疼。不算白布那壹次（不碰 draped）。掉完，那幾格跟空畫框前面壹樣，也不擋路
 //   掛得越久，掉下來越重：早點拉是擋這壹招，等下去壓得重，但是牠不壹定還在影子裡（好不好玩審查 12-25：不然看到就拉，沒得想）
 export const bdMachHit = s => { const N = bdB().machine; return Math.min(N.hangMax, N.hang + N.hangUp * Math.max(0, s.round - N.from)); };
+// ---------- 轉台 ----------
+// 木台上的人、牠、地上的東西和提燈順時針轉壹格；地形不轉，招記的是相對方向，所以自然不變。轉進白布的牠算撞進去，轉到水上的算泡到水
+const bdDeck = m => { const [x, y] = m.at; return [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]; }; // 順時針
+function bdSpin(s, ev) {
+  const ring = bdDeck(s.machine), next = (x, y) => { const i = ring.findIndex(p => p[0] === x && p[1] === y); return i < 0 ? null : ring[(i + 1) % 4]; }, who = [];
+  const units = s.units.filter(u => !u.gone && next(u.x, u.y)).map(u => [u, next(u.x, u.y)]), things = s.things.filter(t => !t.held && !t.gone && next(t.x, t.y)).map(t => [t, next(t.x, t.y)]);
+  units.concat(things).forEach(([o, to]) => { who.push({ id: o.id, from: [o.x, o.y], to }); [o.x, o.y] = to; });
+  s.lamps = s.lamps.map((l, i) => { const to = next(l[0], l[1]); if (!to) return l; who.push({ lamp: i, from: [l[0], l[1]], to }); return [to[0], to[1]].concat(l.slice(2)); });
+  return { who, moved: units.map(([u]) => u), ev };
+}
+function bdTurnDo(s, by, ev) {
+  const m = s.machine, turned = bdSpin(s, ev); ev.push({ t: "machine", k: "turn", by, who: turned.who, last: m.used >= MACH_TIMES.deck });
+  turned.moved.forEach(f => { if (f.side !== "foe" || f.quiet) return; const hide = bdCover(s, f.x, f.y); if (hide === "cloth") bdDrape(s, f, ev); else if (hide) bdFramed(s, f, ev); if (bdTile(s, f.x, f.y) === "~") bdSoak(s, f, ev); });
+  return turned;
+}
+// 轉之前的預告，只算、不改 s。moves 每壹樣從哪到哪（into：cloth 被布蓋住、wet 泡到水）、red 轉完會打到哪幾格（跟 bdDanger 壹樣）、safe 轉了就沒事的自己人、hurt 轉了才會被打到的、gain 最值得先講的那件（own 打到牠的同伴、safe 打不到你們、cloth 蓋住牠、null）
+export function bdTurnLook(s) {
+  const c = bdCopy(s), ev = [], turned = bdTurnDo(c, "", ev), before = bdDanger(s), red = bdDanger(c);
+  const into = o => (o.id && ev.some(e => e.id === o.id && e.t === "drape") ? "cloth" : o.id && ev.some(e => e.id === o.id && e.t === "wet") ? "wet" : null);
+  const hit = (q, l) => { const set = new Set(); l.forEach(d => { const o = bdAt(q, d.x, d.y); if (o && o.id !== d.by && (d.n == null || d.n > 0 || d.san > 0)) set.add(o.id); }); return set; }, was = hit(s, before), now = hit(c, red);
+  const ours = bdUs(s).filter(u => !u.down), safe = ours.filter(u => was.has(u.id) && !now.has(u.id)).map(u => u.id), hurt = ours.filter(u => !was.has(u.id) && now.has(u.id)).map(u => u.id);
+  const friendly = bdFoes(c).some(f => !f.gone && !f.quiet && now.has(f.id) && !was.has(f.id)), cloth = ev.some(e => e.t === "drape");
+  const gain = friendly ? "own" : safe.length && !ours.some(u => now.has(u.id)) ? "safe" : cloth ? "cloth" : null;
+  return { moves: turned.who.map(o => Object.assign({}, o, { into: into(o) })), red, safe, hurt, gain };
+}
+
 // 有沒有哪壹撞能把牠撞進影子：看牠四邊能站人的格子。站不上去的邊（牆、地圖外、有人）不算
 export function bdShoveIn(s, who, id) {
   const f = bdGet(s, id); if (!s.machine || !f) return false;
@@ -460,6 +486,10 @@ export function bdAct(s, who, id, a) {
       main(); m.used++; bdCartGo(s, i, dir, way, u.id, ev); return yes();
     }
     if (!machLeft(m)) return no(W.pulled); if (!turn) return no(W.later); if (s.round < N.from) return no(W.nextRound);
+    if (m.kind === "deck") { // 轉台：拉了馬上轉。隊友本來沒事、轉完會被打到的，按過結束也算還沒、走過的可以再走壹次（跟拉桿壹樣）
+      main(); m.used++; ev.push({ t: "machine", k: "pull", by: u.id, at: [a.x, a.y] }); const look = bdTurnLook(s); bdTurnDo(s, u.id, ev);
+      s.units.forEach(v => { const o = v.side === "us" && v.owner !== who && !v.gone && !v.down && look.hurt.includes(v.id) && bdPlayer(s, v.owner); if (!o) return; o.done = false; if (v.moved) { v.went = true; v.moved = false; } }); return yes();
+    }
     main(); m.used++; m.armed = true; ev.push({ t: "machine", k: "pull", by: u.id, at: [a.x, a.y] });
     s.units.forEach(v => { const o = v.side === "us" && v.owner !== who && !v.gone && !v.down && machIn(m, v.x, v.y) && bdPlayer(s, v.owner); if (!o) return; o.done = false; if (v.moved) { v.went = true; v.moved = false; } }); /* 影子裡有隊友的：按過結束也算還沒，走過的可以再走壹次，不然別人壹拉他就走不開（總 session 12-25）。拉桿只能拉壹次，所以也只給壹次；自己的不給：自己拉的自己先想好。went：這回合其實走過了，坐著的不會又算「沒走」（跟搖鈴壹樣） */ return yes();
   }
@@ -542,7 +572,11 @@ export function bdOptions(s, who, id, focus = null) {
   };
   // 「撞開」那壹格也管機關：站在拉桿旁邊就換成拉。旁邊也有牠的時候，點了誰就對誰；沒點，撞得動就先給牠
   const mach = p => { // 拉這支、推這座會怎樣：壓到牠幾隻、自己人幾隻（mates 別人的）。書架看試算倒到哪幾格（cells：[x, y, 第幾座倒的]），吊桿看影子。幾點、會不會安靜、那壹招還在不在，都說 foe 那隻：先說主要的那隻
-    const m = s.machine; if (m.kind === "cart") { // 推車：試算一次，看停哪格、撞到誰
+    const m = s.machine; if (m.kind === "deck") { // 轉台：照預告說話。hits 有好處、ours 會多挨打的自己人
+      const r = bdAct(bdCopy(s), who, id, { k: "machine", x: p[0], y: p[1] }), look = bdTurnLook(s), f = bdMain(s).find(v => !v.gone) || null;
+      return { k: "machine", deck: true, gain: look.gain, ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: look.gain ? 1 : 0, ours: look.hurt.length, foe: f ? f.id : null, small: false, dmg: 0 };
+    }
+    if (m.kind === "cart") { // 推車：試算一次，看停哪格、撞到誰
       const c = bdCopy(s), r = bdAct(c, who, id, { k: "machine", x: p[0], y: p[1] }), roll = r.ev.find(e => e.k === "roll"), hurt = s.units.filter(v => !v.gone && !v.down && r.ev.some(e => e.t === "hurt" && e.id === v.id)), foes = hurt.filter(v => v.side === "foe"), us = hurt.filter(v => v.side === "us"), f = foes[0];
       return { k: "machine", cart: true, ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, stop: roll ? roll.to : null, hits: foes.length, foe: f ? f.id : null, small: !!f && !bdMain(s).includes(f), dmg: f ? r.ev.find(e => e.t === "hurt" && e.id === f.id).n : 0, stops: !!f && r.ev.some(e => e.t === "jam" && e.id === f.id), done: !!f && !!bdGet(c, f.id).gone, ours: us.length, mates: us.filter(v => v.owner !== who).length, squash: us.map(v => v.id), dir: [p[0] - u.x, p[1] - u.y] };
     }
