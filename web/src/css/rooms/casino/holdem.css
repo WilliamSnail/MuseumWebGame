@@ -202,3 +202,90 @@
 .hd-how-late { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .hd-how-late > div { display: flex; align-items: center; gap: 4px; padding: 6px 4px; border-radius: 6px; background: rgba(0, 0, 0, .3); } .hd-how-late .hd-ico { flex: none; width: 18px; height: 18px; } .nb-casino .hd-how .hd-how-late p { font-size: var(--type-tiny); white-space: nowrap; }
 .hd-how-more { border-top: 1px solid rgba(216, 180, 90, .14); } .hd-how-more > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; font-size: var(--type-small); }
 .hd-how-more > summary::-webkit-details-marker { display: none; } .hd-how-more > summary::after { content: "＋"; color: #F0CD7A; } .hd-how-more[open] > summary::after { content: "－"; } .nb-casino .hd-how .hd-how-more p { padding-bottom: 8px; }
+
+/* ---------- 賭神版（前綴 hdi-；holdem_items_ui.js）。深綠底、金色細邊、名字黃、說明白、黃鈕（翊文 12-26） ---------- */
+.hdi-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); font-style: normal; white-space: nowrap; color: #FFE7A0; background: #5A1520; border: 1px solid #E0B84C; }
+.hd-felt .seats-area > .hdi-badge { position: absolute; left: 10px; top: 8px; z-index: 3; }
+.hdi-bar { position: relative; z-index: 6; display: flex; justify-content: center; gap: 2px; }
+.hdi-bar.pick { align-items: center; gap: 8px; min-height: 56px; padding: 0 12px; border-radius: 10px; background: #14301F; border: 1px solid #E0B84C; color: #FFE7A0; }
+.hdi-item { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 56px; min-height: 56px; padding: 0 1px; border: 0; background: none; color: #FFF6DC; cursor: pointer; font: 700 var(--type-tiny)/1.2 var(--serif); white-space: nowrap; }
+.hdi-item i { position: relative; display: grid; place-content: center; width: 40px; height: 40px; border-radius: 50%; background: #14402A; border: 2px solid #E0B84C; }
+.hdi-item i svg { width: 22px; height: 22px; }
+.hdi-item em { position: absolute; right: -6px; bottom: -3px; min-width: 18px; border-radius: 10px; font: 800 var(--type-tiny)/18px var(--serif); font-style: normal; color: #2A1A08; background: #FFD34D; }
+.hdi-item span { padding: 0 4px; border-radius: 4px; background: rgba(12, 24, 16, .82); }
+.hdi-item.on i { box-shadow: 0 0 0 3px #FFD34D; }
+.hdi-item.off i { opacity: .45; border-color: #8A8272; } .hdi-item.off span { color: #CFC6B0; }
+.hdi-card { position: absolute; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; width: min(344px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 10px; text-align: left; background: #14301F; border: 1px solid #E0B84C; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
+.hdi-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; margin: 0 0 4px; } .hdi-head b { color: #FFD34D; } .hdi-head small { color: #CFE3D5; }
+.hdi-say { display: flex; flex-direction: column; font-size: var(--type-small); line-height: 1.5; }
+.hdi-why { margin: 6px 0 0; color: #FFB4A0; font-size: var(--type-small); }
+.hdi-go { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+.hdi-go .btn { min-height: 44px; min-width: 88px; }
+.hdi-tag { position: absolute; left: 50%; top: -12px; translate: -50% 0; z-index: 4; padding: 0 8px; border-radius: 10px; font: 700 var(--type-tiny)/1.6 var(--serif); white-space: nowrap; color: #FFE7A0; background: #14301F; border: 1px solid #E0B84C; pointer-events: none; }
+.hd-felt .cas-card.hdi-eyed { outline: 3px solid #FF5A4D; outline-offset: 1px; }
+.hd-felt .seats-seat.hdi-pick { cursor: pointer; z-index: 6; outline: 3px dashed #FFD34D; outline-offset: 4px; border-radius: 10px; }
+.hd-felt .cas-card.hdi-pick { cursor: pointer; outline: 3px dashed #FFD34D; outline-offset: 2px; translate: 0 -8px; }
+.hdi-rest { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; border: 2px dashed #CFC6B0; background: rgba(12, 24, 16, .9); color: #FFF6DC; --w: 30px; }
+.hdi-eds { position: absolute; left: 50%; top: 12%; translate: -50% 0; z-index: 5; display: flex; gap: 8px; }
+.hdi-ed { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 132px; min-height: 52px; padding: 6px 8px; border-radius: 10px; cursor: pointer; color: #FFF6DC; background: #14301F; border: 1px solid #8A7A4A; }
+.hdi-ed small { white-space: nowrap; color: #CFE3D5; }
+.hdi-ed.on { border: 2px solid #FFD34D; background: #3A1A20; } .hdi-ed.on b { color: #FFD34D; }
+/* 電腦：道具跟倒數同壹排，靠左 */
+@media (min-width: 761px) { .hd-felt.hdi-on .seats-rail > .hdi-bar { position: absolute; left: 10px; top: 0; } .hd-felt.hdi-on .hd-now { padding-left: 250px; } .hdi-card { left: 0; translate: 0 0; } .hdi-bar.pick { min-height: 48px; } }
+/* 手機：道具自己壹排，跟四顆鍵隔 12；那兩行提示搬到桌布上 */
+@media (max-width: 760px) {
+  .hdi-bar { width: 100%; gap: 0; margin-bottom: 6px; } .hdi-item { flex: 1; min-width: 0; }
+  .hd-felt .seats-area > .hdi-hint { position: absolute; left: 24%; right: 24%; top: 58%; margin: 0; text-align: center; font-size: var(--type-small); line-height: 1.4; pointer-events: none; }
+}
+@media (min-width: 761px) { .hd-felt.hdi-on .seats-rail > .hdi-bar { top: -12px; } .hd-felt.hdi-on .hdi-item i { width: 36px; height: 36px; } .hd-felt.hdi-on .hdi-item { min-height: 52px; } }
+@media (max-width: 760px) {
+  .seats-room:has(> .hd-felt.hdi-on) { --rail: 206px; }
+  .hdi-card { bottom: calc(100% + 92px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; padding: 8px 8px; }
+  .hdi-head, .hdi-why { grid-column: 1 / -1; } .hdi-head { margin: 0 0 2px; } .hdi-go { flex-direction: column-reverse; gap: 8px; margin: 0; } .nb-casino .hdi-go .btn { min-width: 72px; min-height: 44px; }
+}
+.hd-felt .seats-seat.hdi-pick { outline: 0; }
+.hd-felt .hdi-pick .seats-plate { outline: 3px dashed #FFD34D; outline-offset: 4px; }
+@media (max-width: 760px) {
+}
+.hd-felt :is(.hdi-seen, .hdi-rest) .cas-hand { opacity: 1 !important; animation: none; } /* 桌上發牌的動畫先藏新牌，這兩處不走那套 */
+.hd-felt .hdi-pick .seats-plate, .hd-felt .seats-plate:has(> .hdi-seen) { position: relative; }
+@media (min-width: 761px) { .hdi-eds { top: 2px; } .hdi-ed { flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; min-height: 36px; padding: 4px 12px; white-space: nowrap; } } /* 矮壹行：下面的盲注鈕不能被壓到 */
+
+/* ---------- 賭神版第二輪排版（12-26 晚，總 session 和美術統籌看照片後） ---------- */
+.nb-casino .hdi-go .btn { border-radius: 10px; border: 1px solid #E0B84C; background: transparent; color: #FFF6DC; box-shadow: none; }
+.nb-casino .hdi-go .btn.primary { background: #FFD34D; color: #2A1A08; }
+.hdi-item.off.regret i::after { content: ""; position: absolute; right: -4px; top: 0; width: 12px; height: 8px; border-radius: 2px; background: #CFC6B0; } /* 現在不能用：掛壹個小鎖，名字照寫 */
+.hdi-item.off.regret i::before { content: ""; position: absolute; right: -2px; top: -6px; width: 4px; height: 6px; border: 2px solid #CFC6B0; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.hdi-item.off.regret i { opacity: 1; } .hdi-item.off.regret i svg { opacity: .45; }
+.hdi-item.regret:not(.off) i { box-shadow: 0 0 0 3px #FFD34D, 0 0 12px 4px rgba(255, 211, 77, .8); animation: hdi-glow .6s ease-in-out 6 alternate; } /* 只有幾秒能按：要一眼看到 */
+@keyframes hdi-glow { to { box-shadow: 0 0 0 4px #FFF0A8, 0 0 18px 8px rgba(255, 211, 77, .9); } }
+.hd-felt .seats-seat > .hdi-seen { position: absolute; left: 50%; top: calc(100% - 4px); translate: -50% 0; z-index: 4; padding: 0 6px; border-radius: 4px; font: 700 var(--type-tiny)/1.5 var(--serif); white-space: nowrap; color: #FFE7A0; background: rgba(12, 24, 16, .92); pointer-events: none; }
+.hd-felt .cas-card.hdi-shown { outline: 2px solid #FFD34D; }
+.hdi-notes { position: absolute; left: 0; right: 0; top: calc(min(43%, 54% - 61px) + 64px); z-index: 4; display: flex; justify-content: center; pointer-events: none; }
+.hdi-notes p { white-space: nowrap; }
+@media (max-width: 760px) {
+  .hdi-card { left: 0; right: 0; width: auto; translate: none; bottom: calc(100% + 112px); grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 8px 12px; }
+  .hdi-go { flex-direction: row; gap: 6px; } .nb-casino .hdi-go .btn { min-width: 60px; min-height: 44px; padding-inline: 8px; }
+  .hdi-head { flex-wrap: nowrap; } .hdi-head b, .hdi-head small { white-space: nowrap; }
+  .hd-felt .seats-area > .hdi-badge { left: 0; top: -4px; padding: 0 6px; font-size: var(--type-tiny); }
+  /* 公共牌小壹號、往下挪，上半不被兩邊的名牌蓋；底下依序是兩行提示、壹句道具訊息 */
+  .hd-felt.hdi-on .hd-board { top: 51.5%; --w: 38px; }
+  .hd-felt.hdi-on .hd-stage { display: none; }
+  .hd-felt.hdi-on .seats-empty { opacity: .9; } .hd-felt.hdi-on .seats-empty > :not(:first-child) { display: none; } .hd-felt.hdi-on .seats-empty { background: none; border-color: transparent; } /* 空位只留「＋」，中間讓給字 */
+  .hd-felt .seats-area > .hdi-hint { left: 4%; right: 4%; top: calc(51.5% + 57px); line-height: 1.2; font-size: var(--type-tiny); }
+  .hdi-notes { top: calc(51.5% + 90px); }
+  .hdi-notes p { font-size: var(--type-tiny); }
+  .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 57px); }
+}
+@media (max-width: 760px) and (min-height: 700px) { .hd-felt .seats-area > .hdi-hint { font-size: var(--type-small); top: calc(51.5% + 62px); } .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
+.hdi-notes p { margin: 0; padding: 0 8px; border-radius: 10px; font: 700 var(--type-small)/1.5 var(--serif); color: #FFE7A0; background: rgba(12, 24, 16, .92); }
+.hdi-notes p.warn { color: #FFD0C6; box-shadow: 0 0 0 1px #FF5A4D; }
+.hdi-rest { padding-block: 2px; }
+@media (max-width: 760px) { .hdi-notes { top: calc(51.5% + 71px); } .hdi-notes p { font-size: var(--type-tiny); } .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 46px); } }
+@media (max-width: 760px) and (min-height: 700px) { .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
+@media (min-width: 761px) { .hdi-notes { top: 2px; left: 84px; right: auto; } } /* 電腦：道具那壹句放左上角「賭神版」旁邊，不蓋牌和下注的字 */
+.hd-felt .hdi-bar .btn:not(.primary) { border: 1px solid #E0B84C; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #FFF6DC; } .hd-felt .hdi-bar .btn { text-shadow: none; } /* 「先不要」要看得出是鈕 */
+.hd-felt .seats-seat > .hdi-seen { z-index: 6; }
+.hd-felt .seats-seat.at-me .cas-hand > .cas-card.hdi-pick { outline: 3px dashed #FFD34D; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(12, 24, 16, .85); cursor: pointer; } /* 變牌：看得出要點哪張 */
+.hd-felt .seats-seat > .hdi-seen { left: 36%; }
+.hd-felt:has(> .seats-area .hdi-eds) .hd-empty:is(.at-top, .at-lu, .at-ru) { visibility: hidden; } /* 開桌選版本的兩張卡蓋在上排，空位不畫 */
