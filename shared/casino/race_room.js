@@ -12,7 +12,7 @@ import { describePillow, isFree, taipeiDay } from "../core/logic.js";
 import { casHouseMove, casCount } from "./book.js";
 import { casPayAdd } from "./wallet.js";
 import { casInSpent, casInUsed } from "../stock/in.js";
-import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasInvitable, npcCasLine, npcCasPay, npcCasRoll, npcCasTop } from "./npc.js";
+import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasInvitable, npcCasLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasTop } from "./npc.js";
 import { CAS_RACE_KINDS, casRaceAt, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceLen, casRaceMax, casRaceNet, casRacePlace, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
 import { casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_odds.js";
 import { casRaceSay, casRaceSayEnd, casRaceSayRun } from "./race_say.js";
@@ -30,18 +30,30 @@ export const casRaceUids = state => [...new Set([...state.bets.filter(b => !b.np
 // 還沒結算的館友注（對帳算「桌上的錢」）
 export const casRaceInplay = state => (!state || state.settled ? 0 : state.bets.reduce((a, b) => a + (b.npc ? 0 : b.amt), 0));
 // 跨早上五點的那一場，賠多少算在開場那天
-const raceDay = race => taipeiDay(race * casRaceLen());
+// 那一場記了幾點開始就用它（退版時看到的是別的算法的號碼）
+const raceDay = state => taipeiDay(state.start !== undefined ? state.start : state.race * casRaceLen());
+// 場上的注是哪一版規則收的（能力、機率的算法）。改算法就加一：沒結算的注不能拿另一套抽，整場退回（上線、退版兩邊都是）
+export const CAS_RACE_RULES = 1;
+function raceRefund(state, ctx) {
+  for (const b of state.bets) {
+    const w = b.npc ? null : ctx.wallets[b.uid];
+    if (b.npc) npcCasRefund(ctx.house, b.uid.slice(4), b.amt);
+    else if (w) w.chips += b.amt;
+  }
+  ctx.house.hold = null;
+  Object.assign(state, { bets: [], run: null, settled: true });
+}
 const raceLost = (state, day) => (state.lost.day === day ? state.lost.n : 0);
 // 這一場的限額。自己先留起來的那一份（house.hold）不算在「別人用掉的」裡；旅客的注已經收在莊家裡、還沒定輸贏，先扣掉
 export function casRaceRoomCap(state, house, day) {
   const held = state.settled ? 0 : state.bets.reduce((a, b) => a + (b.npc ? b.amt : 0), 0);
-  return casRaceCap(Object.assign({}, house, { hold: null, bankroll: house.bankroll - held }), day, raceLost(state, raceDay(state.race)));
+  return casRaceCap(Object.assign({}, house, { hold: null, bankroll: house.bankroll - held }), day, raceLost(state, raceDay(state)));
 }
 
 function raceRoll(state, race, ctx) {
   state.cond = state.race === race - 1 && state.next ? state.next : casRaceCond(ctx.rnd);
   state.next = casRaceCond(ctx.rnd);
-  Object.assign(state, { race, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], looked: false });
+  Object.assign(state, { race, rules: CAS_RACE_RULES, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], looked: false });
   state.was = casRaceOdds({ ...state.cond, up: null, things: [] });
 }
 // 算賠率以前做完所有會改變結果的事：加油抽籤、東西落在哪裡
@@ -70,7 +82,7 @@ function raceSettle(state, ctx) {
   if (won > 0) casPayAdd(ctx.house, ctx.day, won);
   for (const [uid, x] of Object.entries(npcs)) npcCasPay(ctx.house, ctx.day, uid.slice(4), x.bet, { payout: x.payout });
   if (state.bets.length) casCount(ctx.house, "raceRuns");
-  const opened = raceDay(state.race);
+  const opened = raceDay(state);
   state.lost = { day: opened, n: raceLost(state, opened) + lost };
   ctx.house.hold = null;
   state.last = state.last.map((l, p) => [order.indexOf(p) + 1, ...l].slice(0, 5));
@@ -139,9 +151,11 @@ function raceCatchUp(state, ctx, step, now) {
 // 照時鐘補完。回傳有沒有改到
 export function casRaceRoomAdvance(state, ctx, now) {
   const at = casRaceAt(now);
-  if (state.race != null && at.race < state.race) return false; // 場次只往前
+  const other = state.race != null && (state.rules || 1) !== CAS_RACE_RULES;
+  if (!other && state.race != null && at.race < state.race) return false; // 場次只往前
   const before = JSON.stringify([state.race, state.frozen, state.run && state.run.beats.length, state.settled, Object.keys(state.npcs), Object.keys(state.votes).length, state.bets.length]);
-  if (state.race !== at.race) {
+  if (other) { if (!state.settled) raceRefund(state, ctx); state.next = null; }
+  if (other || state.race !== at.race) {
     if (state.race != null && !state.settled) raceCatchUp(state, ctx, "pay", now); // 上一場沒有人碰：先結掉（只結一次）
     raceRoll(state, at.race, ctx);
   }
