@@ -433,6 +433,8 @@ body.reduce-motion .cas-bub { animation: none; }
 .cas-side > .cas-mp .cas-note, .cas-side > .cas-mp .cas-hint { display: none; }
 .cas-side > .cas-mp { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 .cas-side > .cas-mp .cas-acts { margin: 0; }
+/* 「開壹桌」是牌桌頁籤唯壹能跟人玩的入口：實心金色（翊文 12-26：透明底看不出是功能） */
+.cas-side > .cas-mp .cas-acts .btn { border: 1px solid #F3DFA6; border-radius: 6px; background: linear-gradient(#F5E2AE, #CBA353); box-shadow: 0 2px 0 #6E5320; color: #2A1A0C; font-weight: 700; }
 @media (min-width: 1000px) and (min-height: 600px) {
   .cas-side { display: flex; flex-direction: column; gap: 12px; flex: 0 0 clamp(260px, 26vw, 320px); align-self: flex-start; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; margin: 6px 0 0; min-height: 0; }
   .cas-side > .cas-bank { margin: 0; max-height: none; }
