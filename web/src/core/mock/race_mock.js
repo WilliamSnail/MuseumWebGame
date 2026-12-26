@@ -39,7 +39,7 @@ function build(step, uid) {
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
   const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: stockMock(),
-    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
+    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], yell: /[?&]cool\b/.test(location.search) ? { left: 2, next: Date.now() + 5000 } : { left: NUM.casino.race.yell.perRace, next: 0 }, max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {
@@ -60,6 +60,7 @@ function build(step, uid) {
     say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
+  if (/[?&]quiet\b/.test(location.search)) view.say = []; // &quiet：沒有旅客講話
   if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
   return { mode: step, view, mine };
 }
@@ -81,6 +82,7 @@ export function raceAnswer(mode, d, uid) {
   const step = SECS[mode] ? mode : "cheer";
   if (!me || me.mode !== step) me = build(step, uid);
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
+  if (d.act === "yell") { mine.yell = { left: mine.yell.left - 1, next: Date.now() + NUM.casino.race.yell.gapSec * 1000 }; return { ok: true, chips: mine.chips }; }
   if (d.act === "cheer") { if (mine.cheer != null) v.cheered[mine.cheer] -= 2; if (d.p != null) v.cheered[d.p] += 2; mine.cheer = self.cheer = d.p; }
   if (d.act === "throw" && v.run && /[?&]live\b/.test(location.search)) { // 跑的時候：押了的丟不進去
     if (mine.bets.length) return { ok: false, reason: "你押了，這場不能丟。" };

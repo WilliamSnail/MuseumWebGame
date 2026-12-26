@@ -34,12 +34,12 @@ const RACE_KEPT = [RACE_SAY_LIVE, ["close"]];
 function raceSayRoom(state, kind) {
   const C = NUM.casino.race.say, part = raceSayPart(kind), used = state.say.filter(y => y.part === part);
   const kept = part !== "run" || (state.run && state.run.order) ? 0 : RACE_KEPT.filter(g => !g.includes(kind) && !used.some(y => g.includes(y.kind))).length;
-  return state.say.length < C.cap && (part === "post" || used.length < C[part] - kept);
+  return state.say.filter(y => y.part !== "yell").length < C.cap && (part === "post" || used.length < C[part] - kept);
 }
 // 放一句進去。pool 裡這一場說過的不挑
 // tagged：合現在場況的那幾句；有沒說過的就常常先挑它。最近說過什麼全場共用一份（照打法的通用句好幾位都會說）
 function raceSayPut(state, ctx, id, kind, pool, at, tagged = []) {
-  const said = state.say.map(y => y.text), recent = state.recent._all || (state.recent._all = []);
+  const said = state.say.filter(y => y.part !== "yell").map(y => y.text), recent = state.recent._all || (state.recent._all = []);
   const ok = x => !said.includes(x) && casCatchOk(x, said), hot = tagged.filter(x => ok(x) && !recent.includes(x));
   const list = hot.length && raceSayDice(state, ctx, `${id}|${kind}|tag`) < RACE_TAGGED ? hot : pool.concat(tagged).filter(ok);
   if (!list.length || !raceSayRoom(state, kind)) return null;
