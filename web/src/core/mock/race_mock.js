@@ -15,7 +15,7 @@ function build(step, uid) {
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
   const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: [{ key: "cloud", name: "雲朵抱枕", n: 2 }, { key: "frog", name: "青蛙抱枕", n: 1 }],
-    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000 };
+    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {

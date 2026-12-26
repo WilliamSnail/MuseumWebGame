@@ -53,11 +53,20 @@ function hdNpcCap(ctx, s) {
   if (!R.ok) return 0;
   return Math.max(0, Math.min(s.stack, R.have));
 }
-// 坐下時帶多少：min(他拿得出的錢、風格決定的大盲數、買入上限)
-function hdNpcBuy(ctx, n, bb) {
-  const H = NUM.casino.holdem, R = npcCasRoom(ctx.house, ctx.day, n);
+// 坐下時想帶多少（決定 0261）：桌上館友現在籌碼的平均 × 0.8～1.1（r 是 0～1 的骰子），最少是風格決定的大盲數、最多是館友自己的買入上限。
+// 離桌中、籌碼用完的館友不算。沒給桌子或骰子就是最少那個數
+function hdNpcWant(n, bb, t, r) {
+  const H = NUM.casino.holdem, floor = (H.npcBuyBB[npcCasHoldemStyle(n)] || H.npcBuyBB.basic) * bb;
+  const have = t ? casHSeats(t).filter(s => !hdIsNpc(s) && !s.leaving).map(s => s.stack + (t.phase === "play" ? s.put : 0)).filter(x => x > 0) : [];
+  if (!have.length) return floor;
+  const [lo, hi] = H.npcBuyMatch, avg = have.reduce((a, x) => a + x, 0) / have.length;
+  return Math.max(floor, Math.min(casHBuyLimits(t).max, Math.round(avg * (lo + (hi - lo) * r))));
+}
+// 坐下時實際帶多少：想帶的、他拿得出的錢、買入上限，三個取最小
+function hdNpcBuy(ctx, n, bb, t, r = 0) {
+  const R = npcCasRoom(ctx.house, ctx.day, n);
   if (!R.ok) return 0;
-  return Math.max(0, Math.min(R.have, (H.npcBuyBB[npcCasHoldemStyle(n)] || H.npcBuyBB.basic) * bb, H.buyMax));
+  return Math.max(0, Math.min(R.have, hdNpcWant(n, bb, t, r), NUM.casino.holdem.buyMax));
 }
 // 錢給座位：NPC 的回已知世界，真人的進錢包。回傳有沒有成功（真人的錢包不在就不動）
 function hdPay(ctx, s, amt) {
@@ -458,7 +467,8 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   const news = npcCasTopNews(hs, ctx.day, n); // 進桌前補到錢：坐下先講輸光、又有錢那兩句
   if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先不下注，看看就好" };
   if (!casHNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
-  const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb);
+  const asked = ((npcCasFix(hs, ctx.day).by || {})[npcId] || {}).ask || 0; // 今天第幾次被問：只讀，通過下面的檢查才記（npcCasAsk）
+  const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, t, mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdbuy|${t.hand}|${asked}`))());
   if (stack0 < 2 * B.bb) return { ok: false, reason: "他身上的錢不夠坐這桌" + (t.lv > 0 ? "，換小壹點的桌吧" : "") };
   const w = ctx.wallets && ctx.wallets[uid], bonus = w ? npcRelBonus(w, npcId) : 0;
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, bonus), ask = npcCasAsk(hs, ctx.day, npcId);
