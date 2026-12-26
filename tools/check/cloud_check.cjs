@@ -138,8 +138,9 @@ function midPlan(want) {
   return l.map(g => ({ name: g.join("、"), mid: g }));
 }
 async function runMid(job) {
-  const at = CLOCKS[job.mid.find(g => CLOCKS[g])]; if (!at) return midRun(job);
-  const C = require("./clock_walk.cjs"); C.stopSync(); await C.setMachine(require("../dev/qa/qa_clock.cjs").taipeiMs(at)); console.log("時間撥到 " + at);
+  // 實測腳本：旅客半夜不在館裡，一律撥到當天下午（台北）再開，什麼時候送都一樣
+  const at = job.script ? new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10) + " 15:00" : CLOCKS[job.mid.find(g => CLOCKS[g])]; if (!at) return midRun(job);
+  const C = require("./clock_walk.cjs"); C.stopSync(); await C.setMachine(require("../dev/qa/qa_clock.cjs").taipeiMs(at)); console.log(job.script ? "時間撥到當天下午" : "時間撥到 " + at);
   try { return midRun(job); } finally { await C.setMachine(C.realNow()).then(() => console.log("時間撥回來了"), e => console.log("時間沒撥回來：" + e.message)); }
 }
 function midRun(job) {

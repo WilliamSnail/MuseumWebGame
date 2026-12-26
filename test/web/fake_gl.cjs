@@ -1,7 +1,7 @@
 // 立體畫面的測試共用：網頁元件和顯示卡是假的，時間自己往前推；three.js 和要測的那支程式是真的跑（餐車、星盤鎖和銅門）
 const { registerHooks } = require("node:module");
 class El {
-  constructor(tag, w = 0, h = 0) { Object.assign(this, { nodeType: 1, style: {}, tag, clientWidth: w, clientHeight: h, kids: [], parentNode: null, cls: new Set(), said: [] }); }
+  constructor(tag, w = 0, h = 0) { Object.assign(this, { nodeType: 1, style: { setProperty(k, v) { this[k] = v; } }, tag, clientWidth: w, clientHeight: h, kids: [], parentNode: null, cls: new Set(), said: [] }); }
   get classList() { return { add: c => this.cls.add(c), remove: c => this.cls.delete(c), contains: c => this.cls.has(c), toggle: (c, on = !this.cls.has(c)) => { on ? this.cls.add(c) : this.cls.delete(c); return on; } }; } get isConnected() { return !!this.parentNode; }
   prepend(...l) { l.reverse().forEach(x => { x.remove(); x.parentNode = this; this.kids.unshift(x); }); } append(...l) { l.forEach(x => { if (x && x.remove) { x.remove(); x.parentNode = this; } this.kids.push(x); }); } replaceChildren(...l) { this.kids = []; this.append(...l); } setAttribute(k, v) { this[k === "class" ? "className" : k] = v; } remove() { if (this.parentNode) this.parentNode.kids = this.parentNode.kids.filter(x => x !== this); this.parentNode = null; }
   getContext() { const el = this; return new Proxy({}, { get: (_, k) => k === "fillText" ? t => el.said.push(t) : k === "fillRect" ? () => { el.said = []; } : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : k === "getImageData" ? (x, y, w, hi) => ({ data: new Uint8ClampedArray(w * hi * 4).fill(255) }) : k === "measureText" ? () => ({ width: 10 }) : () => {}, set: () => true }); }

@@ -26,7 +26,7 @@ import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
-import { bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
+import { inkDoneSay, bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
 import { gotPrep, gotItem } from "./holdem_got.js";
 import { tuneArrive, tunePicker } from "./holdem_tune.js";
 import { hideSeen, itemFx } from "./holdem_item_fx.js";
@@ -125,6 +125,7 @@ function take(st, v) {
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   const gotAt = `${v.pid}.${v.hand}`; if (v.playGot && v.playGot.length && st.gotAt !== gotAt) { st.gotAt = gotAt; gotItem(st, v, { note, draw, alive: () => alive(st) }); } else gotPrep(v);
   tuneArrive(prev, v, st.justSat); if (me) st.justSat = false; // 出場曲（決定 0274）
+  if (v.hi && v.hi.inkDone && st.inkDoneAt !== gotAt) { st.inkDoneAt = gotAt; note(inkDoneSay(v)); }
   st.view = v; st.viewAt = Date.now(); st.left = false;
   if (v.giftNew && v.phase !== "play") showGift(st, v.giftNew); // 打到壹半跳出來會蓋住倒數：等這手打完
   dealt(st, prev, v);
