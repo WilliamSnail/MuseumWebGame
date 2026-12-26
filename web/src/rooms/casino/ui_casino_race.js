@@ -185,6 +185,8 @@ function tick(st) {
     if (st.flat && wait >= 1 && wait <= 3 && st.counted !== wait) { st.counted = wait; snd("raceTick", wait); }
     if (st.flat && st.track) onTrack(st, "set", v);
     updateRank(st);
+    // 下一段到時間了催一次（錯開 0～0.4 秒），沒收到下一段跑道就停著等
+    if (v.run.next && st.asked !== v.run.next) { st.asked = v.run.next; setTimeout(() => { if (alive(st)) ping(st); }, Math.max(0, v.run.next - nowMs()) + Math.random() * 400); }
   }
   if (!n && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; }
   if (!n && nowMs() >= st.retry) { st.retry = nowMs() + RETRY_MS; ping(st); }
@@ -467,7 +469,7 @@ function draw() {
   swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, v.race, v.step])] : []);
   swapKids(E.faces, paying ? [] : [keep(E.faces.firstElementChild, faces(st))]);
   if (paying) swapKids(E.say, []);
-  if (st.track) { if (v.step !== "run") onTrack(st, "set", v); else if (st.ran !== v.race) { st.ran = v.race; onTrack(st, "play", v); } }
+  if (st.track) { if (v.step !== "run") onTrack(st, "set", v); else { const ran = [v.race, v.run && v.run.beats.length, v.things.length, !!(v.run && v.run.order)].join(); if (st.ran !== ran) { st.ran = ran; onTrack(st, "play", v); } } } // 跑的結果分段來：多一段、多丟一樣、名次出來都再叫一次
   // 跑道上面蓋的字：看馬和押是點到那隻的底細，跑是誰丟了什麼，結算是輸贏
   const onStage = paying ? payStage(st) : picking ? [] : [threwLine(v)];
   const below = paying && narrow() ? onStage.splice(-1) : [];
