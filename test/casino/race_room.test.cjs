@@ -358,6 +358,29 @@ T("跑到一半的機率跟真的抽出來一樣（含已經到的、還沒落�
     got.forEach((n, p) => assert.ok(Math.abs(n / N - P.first[p]) < 0.02, `場 ${k} 跑道 ${p}：算 ${P.first[p]}、跑 ${n / N}`));
   }
 });
+T("別版規則收的注（上線、退版那一刻）：沒結算的整場退回，不抽；今天賠多少不歸零", () => {
+  const w = make({ npcs: NPCS, seed: 3 });
+  for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(0, 0));
+  w.go("a", { act: "tick" }, at(0, 21));
+  const chips = () => w.ctx.wallets.a.chips, before = chips(), world = JSON.stringify(w.ctx.house.npcCas);
+  assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "first", p: 0, amt: 1000 }, at(0, 25)).ok);
+  assert.ok(chips() < before);
+  w.state.rules = 99; w.state.race += 5e6; w.state.start = at(0, 0); w.state.lost = { day: DAY, n: 12345 };
+  w.go("a", { act: "tick" }, at(0, 26));
+  assert.strictEqual(chips(), before, "館友退回");
+  assert.strictEqual(w.ctx.house.hold, null); assert.strictEqual(w.state.rules, G.CAS_RACE_RULES);
+  assert.strictEqual(w.state.race, G.casRaceAt(at(0, 26)).race); assert.deepStrictEqual(w.state.lost, { day: DAY, n: 12345 });
+  assert.ok(!w.state.bets.some(b => !b.npc));
+  assert.strictEqual((G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 27)).lastNet || {}).back, true, "看得到退注那句");
+  assert.strictEqual(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 26) + 700000).lastNet, null, "十分鐘以後不再提");
+  // 換版那場記的開始時間不能黏著：隔天結算的要算隔天、歸零
+  w.state.start = at(0, 0); w.state.sec = {}; w.state.rules = 99;
+  const later = 86400000 / 80000; // 隔天同一個時間是第幾場
+  w.go("a", { act: "tick" }, at(later, 1));
+  assert.strictEqual(w.state.start, undefined);
+  w.go("a", { act: "tick" }, at(later, 21)); w.go("a", { act: "tick" }, at(later, 70));
+  assert.ok(w.state.settled); assert.strictEqual(w.state.lost.day, G.taipeiDay(at(later, 0))); assert.ok(w.state.lost.day !== DAY); assert.strictEqual(w.state.lost.n, 0);
+});
 T("改賠率：出範圍就不收；旅客的注照改、不擋", () => {
   const P = (x, y) => ({ first: [x, y, 0, 0, 0], two: [x, y, 0, 0, 0] }), cap = { one: 100000, hall: 300000 }, bet = (o = {}) => ({ uid: "a", k: "first", p: 0, amt: 1000, m: 2, ...o });
   const ms = (...a) => plain(G.casRaceReprice(...a)).map(n => n.m);
