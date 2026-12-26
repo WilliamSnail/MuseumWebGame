@@ -19,7 +19,7 @@
 import { NUM } from "../core/config.js";
 import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
 import { hdNpcPlay } from "./holdem_npc.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasCanTop, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasTold, npcCasTopNews, npcCasStyle , npcCasPlayKey } from "./npc.js";
 import { npcCardBand } from "../npc/card.js";
@@ -28,7 +28,7 @@ import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYield
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
-import { hiChoco, hiInk, hiNpcPlan, hiNpcShow, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
+import { hiChoco, hiExtraMs, hiInk, hiNpcPlan, hiNpcShow, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRelabel, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayItem, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
 
@@ -241,6 +241,7 @@ export function casHStart(t, ctx, now) {
   hdMark(t, t.seats[sb], "sb", t.seats[sb].bet, false); hdMark(t, t.seats[bb], "bb", t.seats[bb].bet, false);
   t.deck = deck; t.curBet = B.bb; t.lastRaise = B.bb; t.toAct = first; t.deadline = now + C.turnMs; t.phase = "play"; t.res = null;
   hiStart(t, ctx); // 上一手的道具紀錄清掉，賭神版記手數
+  t.deadline += hiExtraMs(t, t.toAct, ctx);
   hdSayStart(t, ctx);
   hdNpcRun(t, ctx, now);
   return { ok: true };
@@ -322,7 +323,7 @@ function hdProgress(t, ctx, now) {
   if (pend.length) {
     const ids = pend.map(s => s.uid);
     t.toAct = hdAfter(t, t.toAct).find(u => ids.includes(u));
-    t.deadline = now + C.turnMs;
+    t.deadline = now + C.turnMs + hiExtraMs(t, t.toAct, ctx);
     return { ok: true };
   }
   const live = casHSeats(t).filter(s => s.st === "in");
@@ -333,7 +334,7 @@ function hdProgress(t, ctx, now) {
   t.curBet = 0; t.lastRaise = hdBlinds(t).bb;
   const ids = live.map(s => s.uid);
   t.toAct = hdAfter(t, t.btn).find(u => ids.includes(u)); // 翻牌後從按鈕左邊第壹個還在的人開始（2 人時就是大盲）
-  t.deadline = now + C.turnMs;
+  t.deadline = now + C.turnMs + hiExtraMs(t, t.toAct, ctx);
   hdSayBoard(t, ctx);
   return { ok: true };
 }
@@ -494,11 +495,11 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   if (npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先不下注，看看就好" };
   if (!casHNpcWho(ctx, now).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
   const asked = ((npcCasFix(hs, ctx.day).by || {})[npcId] || {}).ask || 0; // 今天第幾次被問：只讀，通過下面的檢查才記（npcCasAsk）
-  const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, t, mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdbuy|${t.hand}|${asked}`))());
+  const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, t, mulberry32(secretSeed(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdbuy|${t.hand}|${asked}`, ctx.day))());
   if (stack0 < 2 * B.bb) return { ok: false, reason: "他身上的錢不夠坐這桌" + (t.lv > 0 ? "，換小壹點的桌吧" : "") };
   const w = ctx.wallets && ctx.wallets[uid], bonus = w ? npcRelBonus(w, npcId) : 0;
   const p = npcCasChance(hs, ctx.day, n, ctx.counters || null, bonus), ask = npcCasAsk(hs, ctx.day, npcId);
-  const line = kind => npcCasLine(n, kind, `${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${ask}`);
+  const line = kind => npcCasLine(n, kind, secretKey(`${sec}|${ctx.day}|${npcId}|${t.pid}|${kind}|${ask}`, ctx.day));
   if (!own && npcCasRoll(sec, ctx.day, uid, npcId, ask) >= p) { // 被拒絕
     npcCasCool(hs, ctx.day, uid, npcId, now);
     return { ok: true, accepted: false, name: n.name, line: line("refuse") };
@@ -507,7 +508,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   if (got < 2 * B.bb) { npcCasRefund(hs, npcId, got); return { ok: false, reason: "他今天不想玩了" }; }
   const late = npcCasLate(ctx.day, npcId);
   npcCasAccept(hs, ctx.day, n, t.pid, uid, now, sec);
-  const rnd = mulberry32(hashStr(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdstay|${ask}`)), until = now + (H.npcStay[0] + Math.floor(rnd() * (H.npcStay[1] - H.npcStay[0] + 1))) * 60000;
+  const rnd = mulberry32(secretSeed(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdstay|${ask}`, ctx.day)), until = now + (H.npcStay[0] + Math.floor(rnd() * (H.npcStay[1] - H.npcStay[0] + 1))) * 60000;
   if (!late) hs.npcCas.at[npcId].until = until;
   const seat = { uid: "npc:" + npcId, nick: n.name, stack: got, put: 0, bet: 0, cap: 0, st: "idle", acted: false, hole: [], s0: 0, timeouts: 0, npc: { id: npcId, style: npcCasHoldemStyle(n), play: npcCasPlayKey(n), host: uid, until: late ? Math.max(late, until) : until, late: !!late, said: 0, recent: [] } };
   t.seats[seat.uid] = seat; t.order.push(seat.uid);
@@ -580,11 +581,11 @@ export function casHView(t, uid, now, ctx) {
 }
 // ---------- 用道具（賭神版） ----------
 const HI_SAY = { choco: "choco", ring: "ring", us: "usglasses", swap: "swap" }; // 大家看得到的那幾樣，旅客才接話（holdem_say.js）
-// d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret", hand 畫面看到的第幾手, to 看誰, idx 換哪一張 }。
-// quiet：這一下別人的畫面不能有任何變化（西德款、後悔眼鏡），呼叫的人不能推版本號、只寫桌子和自己的錢包
+// d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret", hand 畫面看到的第幾手, to 看誰, idx 換哪一張, card 改記號寫成哪一張 }。
+// quiet：這一下別人的畫面不能有任何變化（西德款、後悔眼鏡、藥水），呼叫的人不能推版本號、只寫桌子和自己的錢包
 export function casHItem(t, uid, d, ctx) {
   const plain = v => v === undefined || typeof v === "string" || typeof v === "number"; // 網頁送怪東西（物件、陣列）一律拒絕，不讓它丟錯
-  if (!d || ![d.item, d.hand, d.to, d.idx].every(plain)) return { ok: false, write: false, reason: "看不懂這個動作。" };
+  if (!d || ![d.item, d.hand, d.to, d.idx, d.card].every(plain)) return { ok: false, write: false, reason: "看不懂這個動作。" };
   if (!hdGod(t)) return { ok: false, write: false, reason: "傳統版沒有道具。" };
   if (!ctx.wallets[uid] || !t.seats[uid]) return { ok: false, write: false, reason: "你不在這桌。" };
   const hand = Number(d.hand), kind = String(d.item || "");
@@ -592,9 +593,9 @@ export function casHItem(t, uid, d, ctx) {
     : kind === "ring" ? hiRing(t, uid, ctx, hand)
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
-          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
+          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : kind === "relabel" ? hiRelabel(t, uid, d.idx, d.card, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
   if (r.ok && !r.again && HI_SAY[kind]) hdSayItem(t, ctx, uid, HI_SAY[kind]);
-  return r.ok && !r.again && (kind === "west" || kind === "regret" || kind === "ink") ? Object.assign(r, { quiet: true }) : r;
+  return r.ok && !r.again && (kind === "west" || kind === "regret" || kind === "ink" || kind === "relabel") ? Object.assign(r, { quiet: true }) : r;
 }
 
 // 沒重新整理的舊網頁看不懂賭神版（不會帶 god），不能讓他坐進去、被看了牌還不知道。回原因；不用擋回 null

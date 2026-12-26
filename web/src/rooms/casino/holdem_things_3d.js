@@ -1,5 +1,5 @@
 // ================================================================
-//  德州賭神版的六樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡。
+//  德州賭神版的七樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡、隱形藥水。
 //    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
 //    makeIcon(k)  縮成桌邊小圖用的角度：眼鏡轉正、鏡腳和手把收短。拍成 web/public/casino/item-*.webp（tools/dev/shot/props.page.js），造型改了要重拍
 //    makeRub()    兩張牌背（用變牌的動作 holdem_act_3d.js 演的）
@@ -74,6 +74,16 @@ const MAKE = {
     const bridge = new CatmullRomCurve3([[-0.12, 0.47, 0], [0, 0.58, 0.05], [0.12, 0.47, 0]].map(a => new Vector3(...a))); add(g, new TubeGeometry(bridge, 20, 0.05, 10), metal);
     const grip = new Group(); grip.position.set(0.82, 0.08, 0); grip.rotation.z = 0.5; add(grip, new SphereGeometry(0.1, 20, 14), metal); add(grip, new CylinderGeometry(0.055, 0.07, 0.3, 20), metal, 0, -0.18); add(grip, new CylinderGeometry(0.1, 0.075, 0.95, 28), mat("dark", { color: "#5b2c1c" }), 0, -0.78); [-0.33, -1.25].forEach(y => add(grip, new TorusGeometry(0.095, 0.03, 10, 32), metal, 0, y, 0, Q)); add(grip, new TorusGeometry(0.09, 0.028, 10, 28), metal, 0, -1.38); g.add(grip);
     g.rotation.set(0.1, -0.3, 0.1); return { g, parts: { eyes, grip } };
+  },
+  // 深色的扁方小瓶：瓶口金環、軟木塞，正面壹顆金色水滴（不寫字）。上面沒裝滿，看得出是液體
+  ink() {
+    const g = new Group(), metal = gold(), glass = lens("#8fa0d8", 0.38), ink = new MeshPhysicalMaterial({ color: "#15123a", roughness: 0.2, clearcoat: 0.8, emissive: "#1d1760", emissiveIntensity: 0.22 }), cork = mat("wood", { color: "#c69a62", repeat: [0.5, 0.5] });
+    add(g, box(1.34, 1.06, 0.62, 0.09, 0.2), ink, 0, -0.42); add(g, box(1.5, 1.5, 0.78, 0.1, 0.26), glass, 0, -0.28);
+    add(g, new CylinderGeometry(0.3, 0.36, 0.34, 40), glass, 0, 0.6); add(g, new TorusGeometry(0.33, 0.07, 14, 48), metal, 0, 0.5, 0, Q); add(g, new TorusGeometry(0.33, 0.05, 14, 48), metal, 0, 0.78, 0, Q);
+    add(g, new CylinderGeometry(0.29, 0.24, 0.42, 32), cork, 0, 0.98);
+    const d = new Shape(); d.moveTo(0, 0.42); d.bezierCurveTo(0.05, 0.22, 0.27, 0.06, 0.27, -0.12); d.absarc(0, -0.12, 0.27, 0, PI, true); d.bezierCurveTo(-0.27, 0.06, -0.05, 0.22, 0, 0.42); add(g, push(d, 0.09, 0.03), new MeshStandardMaterial({ color: "#e8b94e", metalness: 0.35, roughness: 0.35, emissive: "#8a5a10", emissiveIntensity: 0.5 }), 0, -0.36, 0.42); // 平平的壹片：全金屬會照到暗的地方變黑
+    const glare = add(g, new PlaneGeometry(0.07, 0.8), new MeshStandardMaterial({ color: "#fff", emissive: "#fff", emissiveIntensity: 0.6, transparent: true, opacity: 0.5, depthWrite: false }), -0.56, -0.2, 0.41); glare.rotation.z = -0.04;
+    g.rotation.set(0.16, -0.42, -0.1); return { g, parts: {} };
   },
 };
 export const ITEM_IDS = Object.keys(MAKE);

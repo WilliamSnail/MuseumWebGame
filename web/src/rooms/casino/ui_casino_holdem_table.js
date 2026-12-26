@@ -20,6 +20,7 @@ import { queueLine } from "./ui_seat_ask.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { compareOf } from "./holdem_compare.js";
+import { seeNow } from "./holdem_squeeze.js";
 import { decorSeats, edBadge, editionPick, isGod, itemBar, tableNotes, playChip } from "./holdem_items_ui.js";
 import { bubbleEnd, isSplit } from "./holdem_show.js";
 import { yieldWaitText } from "./ui_seat_ask.js";
@@ -40,12 +41,14 @@ export function holdemTurn(v, left) {
   if (v.phase === "over" && v.deadline) return { text: `下壹手 ${left} 秒後開始`, mine: false, low: false };
   return { text: v.seats.length < 2 ? "再壹個人就開始" : "等下壹手", mine: false, low: false };
 }
+// 賭神版：發下來直接看得到，還是先蓋著自己翻（holdem_squeeze.js）。隨時可以切
+const seeKey = act => { const on = seeNow(); return h("button", { type: "button", class: "hd-rankkey hdq-see" + (on ? " on" : ""), "aria-pressed": String(on), "aria-label": "直接看牌", onClick: act.see }, h("i", { "aria-hidden": "true" }), h("span", null, narrow() ? "直接看" : "直接看牌")); };
 const folded = s => s.st === "fold" || (s.st === "idle" && !!s.last && s.last.a === "fold");
 const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` : "沒輸沒贏");
 // 倒數旁邊那顆：寫我現在是什麼牌，按了打開牌型表（holdem_ranks.js）。寫「你有」，輪到別人的時候才不會看成別人的牌；整個牌型都在公共牌上，寫「桌上有」（大家都有）
 function ranksKey(v, st, act) {
   const mine = v.phase === "play" ? myCards(v) : null, have = mine ? (onBoard(mine, v.board) ? "桌上有" : "你有") + holdemDescribe(mine) : "", on = st.side === "ranks" && (st.sideOpen || st.wide);
-  return h("button", { type: "button", class: "hd-rankkey" + (on ? " on" : ""), "aria-pressed": String(on), "aria-label": (have ? have + "。" : "") + "看牌型表", onClick: act.ranks }, icon("cards"), h("span", null, have || "牌型表"));
+  return h("button", { type: "button", class: "hd-rankkey" + (on ? " on" : "") + (have.length > 8 ? " long" : ""), "aria-pressed": String(on), "aria-label": (have ? have + "。" : "") + "看牌型表", onClick: act.ranks }, icon("cards"), h("span", null, have || "牌型表"));
 }
 
 // ---------- 籌碼堆 ----------
@@ -148,7 +151,7 @@ function slideEl(st, o) {
 }
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 function playRail(st, v, me, o, act) {
-  const L = v.legal, mode = L || st.mode === "leave" ? st.mode : "", clock = more => clockEl(v, o.left, more), now = () => h("div", { class: "hd-now" }, clock(""), ranksKey(v, st, act)), back = () => act.mode(""),
+  const L = v.legal, mode = L || st.mode === "leave" ? st.mode : "", clock = more => clockEl(v, o.left, more), now = () => h("div", { class: "hd-now" }, clock(""), ranksKey(v, st, act), isGod(v) ? seeKey(act) : null), back = () => act.mode(""),
     first = st.sending === "slow" ? "還在送，網路有點慢" : L && st.unsent && st.unsent.at === turnSpot(v) ? st.unsent.text : "";
   if (mode === "leave") return [clock(""), hintEl(v, o.left, `這手還沒打完。離桌就是蓋牌：放進底池的 ${casNum(me.put)} 拿不回來，手邊的 ${casNum(me.stack)} 回錢包。`), keys("1fr 1.6fr", key("先不要", "", back), key("蓋牌離桌", "", () => act.leave(true)))]; // 動作還在送也離得開
   if (v.showing) return [clock(""), hintEl(v, o.left)];
@@ -220,6 +223,7 @@ export function holdemTable(st, o, act) {
   decorSeats(st, v, all);
   const bar = itemBar(st, v, act), at = rail.findIndex(n => n && n.classList.contains("blackjack-acts")), hint = narrow() ? rail.findIndex(n => n && n.classList.contains("hd-hint")) : -1;
   if (bar) rail.splice(at < 0 ? rail.length : at, 0, bar);
+  if (bar && chip && narrow()) { area.splice(area.indexOf(chip), 1); bar.prepend(chip); } // 手機桌布上沒空位（右上角會壓到標籤）：放道具列上面那條縫
   if (hint >= 0) { rail[hint].classList.add("hdi-hint"); area.push(...rail.splice(hint, 1)); } // 手機：那兩行搬到公共牌下面的空桌布，位置讓給道具
   return [[...area, edBadge(), tableNotes(v)], rail];
 }

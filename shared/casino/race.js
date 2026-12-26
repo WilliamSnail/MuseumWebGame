@@ -45,6 +45,8 @@ function casRaceDayPlan(day) {
   dayCache = { key, list };
   return list;
 }
+// 這一場是哪一個遊戲日。場次從台灣早上八點起算，跟 UTC 日期一樣
+export const casRaceDate = race => new Date(Math.floor(race / RACE_PER_DAY) * RACE_DAY).toISOString().slice(0, 10);
 // 下一場的號碼
 export function casRaceNext(race) {
   const day = Math.floor(race / RACE_PER_DAY), last = casRaceDayPlan(day).length - 1;

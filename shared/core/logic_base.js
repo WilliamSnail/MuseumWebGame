@@ -31,6 +31,35 @@ export function copyKeepHidden(o) {
   if (o && typeof o === "object" && c && typeof c === "object") for (const k of Object.getOwnPropertyNames(o)) if (!Object.prototype.propertyIsEnumerable.call(o, k)) Object.defineProperty(c, k, { value: o[k], enumerable: false, configurable: true, writable: true });
   return c;
 }
+// 伺服器的亂數種子共用的一支。day：這筆亂數屬於哪一個遊戲日
+export const SECRET_SEED_FROM = "2026-12-28";
+const shaK = [], shaH = [];
+for (let n = 2; shaK.length < 64; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; } if (!p) continue; if (shaH.length < 8) shaH.push((Math.sqrt(n) % 1) * 4294967296 >>> 0); shaK.push((Math.cbrt(n) % 1) * 4294967296 >>> 0); }
+export function sha256Hex(text) {
+  const s = unescape(encodeURIComponent(String(text))), len = s.length, words = new Array((((len + 8) >> 6) + 1) * 16).fill(0);
+  for (let i = 0; i < len; i++) words[i >> 2] |= s.charCodeAt(i) << (24 - (i % 4) * 8);
+  words[len >> 2] |= 0x80 << (24 - (len % 4) * 8); words[words.length - 2] = Math.floor(len / 0x20000000); words[words.length - 1] = (len * 8) | 0;
+  const H = shaH.slice(), w = new Array(64), rot = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < words.length; o += 16) {
+    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[o + i] : (w[i - 16] + (rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >>> 10))) | 0;
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + shaK[i] + w[i]) | 0, t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; });
+  }
+  return H.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+const shaSeen = new Map(); // 算過的記著
+export function secretKey(text, day) {
+  const s = String(text);
+  if (!(String(day || "") >= SECRET_SEED_FROM)) return s;
+  let v = shaSeen.get(s);
+  if (v === undefined) { if (shaSeen.size > 20000) shaSeen.clear(); shaSeen.set(s, (v = sha256Hex(s))); }
+  return v;
+}
+export const secretSeed = (text, day) => { const k = secretKey(text, day); return k === String(text) ? hashStr(k) : parseInt(k.slice(0, 8), 16); };
 export const hashStr = t => [...String(t)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
 export const num = n => Number(n).toLocaleString("en-US");
 export const pad = (n, w = 4) => String(n).padStart(w, "0");
