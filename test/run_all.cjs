@@ -46,6 +46,7 @@ const STEPS = [
   ["德州送動作的帳：回答晚到不卡住也不亂解鎖、離桌不畫回舊桌子、不准的寫原因（12-25）", ["test/web/holdem_send.test.cjs"]],
   ["按了以後先存檔：最多等幾秒，沒存好不能當成存好了（12-25）", ["test/web/save_wait.test.cjs"]],
   ["登入過期時，丟掉還沒送出的存檔（12-25）", ["test/web/save_expired.test.cjs"]],
+  ["德州：開著的桌、要求加入（決定 0267）", ["test/casino/holdem_join.test.cjs"]],
   ["存檔代數：過期的份不寫", ["test/web/save_gen.test.cjs"]],
   ["德州的怎麼玩：例子是葫蘆、數字讀 NUM、舊的規則都還在（12-25）", ["test/web/holdem_howto.test.cjs"]],
   ["德州的牌型表：例子真的是那種牌、從大到小、標出我現在的牌（12-25）", ["test/web/holdem_ranks.test.cjs"]],
