@@ -16,6 +16,8 @@ import { NPC_ROSTER } from "./roster.js";
 export const NPC_PEOPLE = NPC_ROSTER; // 旅客和委託人（網頁看得到的）
 export const npcById = (id, list = NPC_PEOPLE) => list.find(n => n.id === id) || null;
 export const npcByName = (name, list = NPC_PEOPLE) => list.find(n => n.name === name) || null;
+// 紀錄裡存的旅客名字會過期（改名）。有 id 就顯示名單現在的名字，查不到才用存的那個。id 可以是 "npc:…"、"n~…"（桌上的座位）。只用在顯示，不改存的資料
+export const npcNameNow = (id, stored, list = NPC_PEOPLE) => (npcById(String(id || "").replace(/^(npc:|n~)/, ""), list) || {}).name || stored;
 const arcList = n => (n && Array.isArray(n.arc) ? n.arc.filter(a => a && typeof a === "object").slice().sort((a, b) => (+a.step || 0) - (+b.step || 0)) : []);
 
 // 這壹項全館進度夠不夠：need { metric, n }。counters 沒給＝只看日期，一律算夠
