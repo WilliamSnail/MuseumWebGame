@@ -715,7 +715,7 @@ export const casino = onCall(async req => {
     case "hit":
     case "stand": return play(req, me, { save: true }, ctx => actHitStand(act, ctx, d));
     case "relief": return play(req, me, {}, actRelief);
-    case "truckItem": return play(req, me, {}, ctx => { const r = casTruckBuy(ctx.w, ctx.house, String(d.k || ""), d.had | 0, ctx.day); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 在餐車買牌桌道具
+    case "truckItem": return play(req, me, {}, ctx => { const r = casTruckBuy(ctx.w, ctx.house, String(d.k || ""), { id: d.id, day: String(d.day || ""), had: d.had | 0 }, ctx.day); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 在餐車買牌桌道具
     case "peddler": return play(req, me, {}, ctx => { const r = casPedBuy(ctx.w, ctx.house, String(d.k || ""), ctx.day, ctx.t, ctx.secret); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 跟兜售的人買眼鏡（決定 0274）
     case "bank": { const r = await play(req, me, {}, ctx => actBank(ctx, d)); if (r && r.ok !== false && String(d.op || "") === "put") await markAct(me.uid, "bank", taipeiDay(now())); return r; } // Yuga Bot 銀行：活存、定存（每日任務「存壹筆」只算存活存，決定 0146）（11-13）
     case "bankHall": return play(req, me, {}, ctx => shape(ctx));
