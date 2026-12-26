@@ -10,8 +10,8 @@ const plain = x => JSON.parse(JSON.stringify(x));
 const DAY = "2026-12-28", NOON = G.casRaceAt(Date.parse(DAY + "T12:00:00+08:00")), BASE = G.casRaceAt(NOON.until - 1 + 200000).start, RACE0 = G.casRaceAt(BASE).race;
 // 第 n 場開始（每場長短不一樣，一場一場往後找）
 const starts = new Map([[0, BASE]]), startOf = n => { if (!starts.has(n)) { const a = G.casRaceAt(startOf(n - 1)); starts.set(n, a.start + (a.sec.cheer + a.sec.bet + a.sec.run + a.sec.pay) * 1000); } return starts.get(n); };
-// sec：0～20 看馬、20～40 押、40～75 跑；75 以上＝結算步開始後 sec−75 秒（90＝下一場開始）
-const at = (n, sec) => startOf(n) + (sec < 75 ? sec : 40 + G.casRaceAt(startOf(n)).sec.run + sec - 75) * 1000;
+// sec 照「看馬 20 秒」的格子寫：0～20 看馬、20～40 押、40～75 跑；看馬真正多出來的秒數 at() 加在押和以後。75 以上＝結算步開始後 sec−75 秒（90＝下一場開始）
+const MORE = C.stepSec.cheer - 20, at = (n, sec) => startOf(n) + (sec < 20 ? sec : sec < 75 ? sec + MORE : 40 + MORE + G.casRaceAt(startOf(n)).sec.run + sec - 75) * 1000;
 const lcg = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
 const NPCS = ["v-jie", "v-wei", "v-bin", "v-weima"].map(id => require("../../content/npc/" + id + ".json"));
 function world(o = {}) {
@@ -193,12 +193,12 @@ T("改秒數以後（時間表重排、號碼對不起來）：照常結掉、�
     for (const add of [7, -7]) {
       C.runBase = was;
       const w = make({ seed: 4 }), before = money(w), noon = G.casRaceAt(at(0, 0));
-      w.go("a", { act: "look" }, noon.start + 1000); w.go("a", { act: "tick" }, noon.start + 21000);
+      w.go("a", { act: "look" }, noon.start + 1000); w.go("a", { act: "tick" }, noon.start + (C.stepSec.cheer + 1) * 1000);
       const p = w.state.odds.two.findIndex(m => m > 0);
-      assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "two", p, amt: 10000 }, noon.start + 22000).ok);
+      assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "two", p, amt: 10000 }, noon.start + (C.stepSec.cheer + 2) * 1000).ok);
       const old = w.state.race;
       C.runBase = was + add;
-      const now = noon.start + 24000, r = w.go("b", { act: "look" }, now);
+      const now = noon.start + (C.stepSec.cheer + 4) * 1000, r = w.go("b", { act: "look" }, now);
       assert.ok(r.ok !== false); assert.strictEqual(w.state.race, G.casRaceAt(now).race, "號碼差 " + (old - G.casRaceAt(now).race));
       assert.strictEqual(w.state.tt, G.casRaceTableVer()); assert.strictEqual(G.casRaceInplay(w.state), 0, "舊場結掉了");
       assert.ok(Math.abs(money(w) - before) < 1e-6, "錢守恆 " + (money(w) - before));
@@ -471,9 +471,9 @@ T("說沒事的 tick 真的什麼都不改；有段到期、換步、太久沒�
 });
 T("看馬、押兩步：剛有人補過就不用進交易；過了幾秒、或這壹步還沒開好要進", () => {
   const w = make({ seed: 3 });
-  w.go("a", { act: "look" }, at(0, 1));
+  w.go("a", { act: "look" }, at(0, 3));
   const name = w.state.who.a.name, idle = s => G.casRaceIdle(w.state, "a", name, at(0, s));
-  assert.deepStrictEqual([idle(1.5), idle(4.5), idle(20.1)], [true, false, false]);
+  assert.deepStrictEqual([idle(3.5), idle(6.5), idle(20.1)], [true, false, false]);
   w.go("a", { act: "tick" }, at(0, 20.1));
   assert.deepStrictEqual([idle(21), idle(23.5), idle(40.1)], [true, false, false]);
 });
@@ -653,7 +653,7 @@ T("別版規則收的注（上線、退版那一刻）：沒結算的整場退�
   const next = G.casRaceAt(at(0, 0) + 86400000).start + 1000; // 隔天同一個時間那一場
   w.go("a", { act: "tick" }, next);
   assert.strictEqual(w.state.start, G.casRaceAt(next).start);
-  w.go("a", { act: "tick" }, w.state.start + 21000); w.go("a", { act: "tick" }, w.state.start + (40 + w.state.sec.run + 1) * 1000);
+  w.go("a", { act: "tick" }, w.state.start + (w.state.sec.cheer + 1) * 1000); w.go("a", { act: "tick" }, w.state.start + (w.state.sec.cheer + w.state.sec.bet + w.state.sec.run + 1) * 1000);
   assert.ok(w.state.settled); assert.strictEqual(w.state.lost.day, G.taipeiDay(w.state.start)); assert.ok(w.state.lost.day !== DAY); assert.strictEqual(w.state.lost.n, 0);
 });
 T("改賠率：出範圍就不收；旅客的注照改、不擋", () => {
