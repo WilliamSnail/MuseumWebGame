@@ -1,0 +1,43 @@
+// ================================================================
+//  餐車賣的牌桌道具（翊文 12-27；決定 0272）。純函式：只改傳進來的 w（錢包）和 house（莊家）。
+//  扣手上的籌碼，錢進莊家、自己的來源（truckItem），不算餐車的營收、不進體力那套。每天都有，跟晚上兜售眼鏡的人是兩回事。
+//  賣什麼、多少錢、一天幾個：NUM.casino.truck.goods（各有自己的開關）。藥水還要道具那邊的藥水開關也開著。
+//  今天買了幾個記在 w.hdi.truck { day, 哪一樣: 幾個 }。
+// ================================================================
+import { NUM } from "../core/config.js";
+import { casHouseMove } from "./book.js";
+import { hiFix, hiRoom } from "./holdem_items.js";
+
+const tkOn = k => { const I = NUM.casino.holdem.items, g = NUM.casino.truck.goods; return !!(I.on && Object.prototype.hasOwnProperty.call(g, k) && g[k].on && (k !== "ink" || I.ink.on)); };
+const tkHad = (h, day, k) => (h.truck && h.truck.day === day && h.truck[k]) || 0; // 今天買了幾個
+// 這一樣為什麼不能買（""＝可以）
+function tkWhy(w, h, day, k) {
+  const g = NUM.casino.truck.goods[k];
+  if (tkHad(h, day, k) >= g.perDay) return "今天買夠了，明天再來。";
+  if (h[k] >= hiRoom(h, k)) return "身上放不下了。";
+  if (w.chips < g.price) return "籌碼不夠。";
+  return "";
+}
+// 給畫面的：一樣都沒開回 null
+export function casTruckView(w, day) {
+  const keys = Object.keys(NUM.casino.truck.goods).filter(tkOn);
+  if (!keys.length) return null;
+  const h = hiFix(w);
+  return keys.map(k => { const g = NUM.casino.truck.goods[k]; return { k, price: g.price, perDay: g.perDay, had: tkHad(h, day, k), have: h[k], why: tkWhy(w, h, day, k) }; });
+}
+// 買壹個。had 是畫面上看到的「今天買了幾個」：重送（已經記成 had+1）回 again，不多扣；差更多就是畫面舊了
+export function casTruckBuy(w, house, k, had, day) {
+  if (!tkOn(k)) return { ok: false, reason: "現在沒有賣這個。" };
+  const h = hiFix(w), now = tkHad(h, day, k);
+  if (had === now - 1) return { ok: true, again: true, k };
+  if (had !== now) return { ok: false, reason: "畫面不是最新的，再看壹次。" };
+  const why = tkWhy(w, h, day, k);
+  if (why) return { ok: false, reason: why };
+  const price = NUM.casino.truck.goods[k].price;
+  w.chips -= price;
+  casHouseMove(house, "truckItem", price);
+  h[k]++;
+  if (!h.truck || h.truck.day !== day) h.truck = { day };
+  h.truck[k] = now + 1;
+  return { ok: true, k, price };
+}
