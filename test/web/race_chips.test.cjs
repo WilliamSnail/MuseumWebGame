@@ -13,3 +13,9 @@ test("結算那步、跑道演完、自己那份結算過才動籌碼", async ()
   assert.strictEqual(paidChips(null, view, 2000, 0), null);
   assert.match(fs.readFileSync(path.join(__dirname, "../../web/src/rooms/casino/ui_casino_race.js"), "utf8"), /paidChips\(st\.mine, st\.view, nowMs\(\), trackDone\(st\.view\)\)/);
 });
+test("押：先記下鈕的位置，再重畫，籌碼才飛得出去", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../../web/src/rooms/casino/ui_casino_race.js"), "utf8");
+  assert.match(src, /onClick: e => \(why \? note\(why, "bad"\) : go\(e\)\)/, "bigBtn 要把點擊傳給 go，不然不知道是哪顆鈕");
+  const put = src.slice(src.indexOf("function placeBet("), src.indexOf("dropChip(at"));
+  assert.ok(put.includes("getBoundingClientRect()") && put.indexOf("getBoundingClientRect()") < put.indexOf("draw()"), "draw() 會換掉鈕，位置要在前面記");
+});
