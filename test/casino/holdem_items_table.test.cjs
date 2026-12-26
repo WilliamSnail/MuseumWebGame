@@ -34,6 +34,35 @@ T("開關和版本：關著開不出賭神版；傳統版和舊桌用道具一�
   assert.ok(!use(G, g, g.a, { item: "choco" }).ok, "開關關掉，已經開的桌也當傳統版");
   assert.strictEqual(G.casHView(g.t, g.a, NOW, g.ctx).hi, undefined);
 });
+T("隱形藥水：別人的整包畫面一個字都沒變、掛安靜旗號、記號不外流；關著用不了、開幕禮不提", G => {
+  const off = setup(G); assert.ok(!use(G, off, off.a, { item: "ink", idx: 0 }).ok);
+  assert.ok(!("ink" in G.casHView(off.t, off.a, NOW, off.ctx).giftNew), "關著的時候開幕禮沒有藥水");
+  G.NUM.casino.holdem.items.ink.on = true;
+  const s = setup(G), before = [seen(G, s, s.b), seen(G, s, s.c)], keep = [s.t.acts | 0, s.t.deadline, JSON.stringify(s.t.log), s.t.rev];
+  assert.ok(G.casHView(s.t, s.a, NOW, s.ctx).giftNew.ink > 0);
+  const r = use(G, s, s.a, { item: "ink", idx: 1 }); assert.ok(r.ok && r.quiet, r.reason);
+  assert.deepStrictEqual([s.t.acts | 0, s.t.deadline, JSON.stringify(s.t.log), s.t.rev], keep);
+  assert.deepStrictEqual([seen(G, s, s.b), seen(G, s, s.c)], before);
+  const hi = G.casHView(s.t, s.a, NOW, s.ctx).hi; assert.strictEqual(hi.marks.length, 1); assert.strictEqual(hi.marks[0].card, s.t.seats[s.a].hole[1]); assert.ok(hi.why.ink);
+  const again = use(G, s, s.a, { item: "ink", idx: 1 }); assert.ok(again.ok && again.write === false && !again.quiet);
+  assert.ok(!JSON.stringify(G.casHPublic(s.t)).includes("ink"));
+});
+T("補送藥水：看過開幕禮的人另外跳壹張只有藥水的卡，按收下就沒了", G => {
+  const s = setup(G), w = s.ctx.wallets[s.a];
+  G.casHGiftSeen(s.t, s.a, s.ctx); G.NUM.casino.holdem.items.ink.on = true;
+  assert.ok(G.hiGift(w).ink > 0);
+  assert.deepStrictEqual(Object.keys(G.casHView(s.t, s.a, NOW, s.ctx).giftNew), ["ink"]);
+  assert.strictEqual(G.casHGiftSeen(s.t, s.a, s.ctx).quiet, true); assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).giftNew, undefined);
+});
+T("藥水：離桌、收桌、重坐以後記號不跟著", G => {
+  G.NUM.casino.holdem.items.ink.on = true;
+  const s = setup(G); assert.ok(use(G, s, s.a, { item: "ink", idx: 0 }).ok);
+  for (let i = 0; i < 5 && s.t.phase === "play"; i++) assert.ok(G.casHAct(s.t, s.t.toAct, "fold", 0, s.ctx, NOW).ok);
+  assert.ok(G.casHLeave(s.t, s.a, s.ctx, NOW).ok); assert.strictEqual(s.t.seats[s.a], undefined);
+  assert.ok(G.casHBuyin(s.t, s.a, "甲", s.bb * 100, s.ctx.wallets[s.a], s.ctx, NOW).ok);
+  assert.deepStrictEqual(Array.from(G.casHView(s.t, s.a, NOW, s.ctx).hi.marks), []);
+  G.casHClose(s.t, s.ctx); assert.deepStrictEqual(Array.from(s.t.order), []);
+});
 T("美國款：看到的那張只在用的人畫面裡；被看的人只知道第幾張", G => {
   const s = setup(G), r = use(G, s, s.a, { item: "us", to: s.b });
   assert.ok(r.ok && !r.quiet);

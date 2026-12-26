@@ -14,10 +14,12 @@ import { NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { CAS_NPC_LINES, npcCasStyle } from "./npc.js";
 import { HD_LINES } from "./holdem_lines.js";
+import { HD_ITEM_OPEN, HD_ITEM_REPLY } from "./holdem_items_say.js";
 
 export const HD_SAY_KINDS = ["allin", "raise", "fold", "call", "react", "board", "show", "steal", "lose", "idle", "greet"];
 export const HD_SAY_LEN = 14; // 壹句最多幾個字（「{牌}」算三個）：泡泡最多兩行，再長會蓋到名牌和公共牌。npc_check、測試都看這個
 export const HD_SAY_WHEN = ["allin", "raise", "fold", "call", "show", "steal", "lose"]; // about 的 when 可以寫這些
+const HD_ITEM_CAST = Object.entries(HD_ITEM_REPLY).map(([id, reply]) => ({ id, casino: { reply } }));
 const HD_KEEP = 10, HD_RECENT = 20; // 桌上留幾句、每位旅客記得自己最近說過幾句
 const hdS = () => NUM.casino.holdem.say;
 const hdNpcs = t => t.order.map(id => t.seats[id]).filter(s => s && s.npc && !s.leaving);
@@ -57,13 +59,34 @@ function hdPut(t, ctx, s, pool, tag, o) {
 function hdReply(t, ctx, s, text, o) {
   const C = hdS().reply;
   if (!s.npc || (t.replied | 0) >= C.perHand) return;
-  const can = npcReplyCands(hdNpcs(t).filter(x => x !== s && x.st !== "fold" && !(o.skip || []).includes(x.uid)), s.npc.id, text, ctx.npcList);
+  const near = hdNpcs(t).filter(x => x !== s && x.st !== "fold" && !(o.skip || []).includes(x.uid));
+  const item = npcReplyCands(near, s.npc.id, text, HD_ITEM_CAST), can = item.length ? item : npcReplyCands(near, s.npc.id, text, ctx.npcList); // 道具那幾句有自己的接話
   const tag = `reply|${s.uid}|${t.sayN}`;
   if (!can.length || hdDice(t, ctx, tag) * 100 >= C.p) return;
   const [x, say] = hdOf(can, hdDice(t, ctx, tag + "|who"));
   t.replied = (t.replied | 0) + 1; // 先記再接：接的那句還會被回，一手的次數要算得到
   if (!hdPut(t, ctx, x, say, tag, { re: true, free: true, end: o.end, skip: o.skip, depth: (o.depth | 0) + 1 })) t.replied--;
 }
+// 有人用了大家看得到的道具、或那手結束公布。scene：holdem_items_say.js 的場合；by 用的人（他自己不講、不接）。
+// 隱形眼鏡、做記號、後悔眼鏡不叫這裡：當下不能讓別人看出來
+export function hdSayItem(t, ctx, by, scene, end) {
+  const open = HD_ITEM_OPEN[scene], can = hdNpcs(t).filter(s => s.uid !== by && open[s.npc.id] && (end || s.st === "in" || s.st === "allin") && hdRoomFor(t, s, !!end));
+  if (!can.length || hdDice(t, ctx, `item|${scene}|${by}`) * 100 >= hdS().p.item) return false;
+  return hdItemLine(t, ctx, hdOf(can, hdDice(t, ctx, `item|${scene}|${by}|who`)), scene, by ? [by] : [], end);
+}
+function hdItemLine(t, ctx, s, scene, skip, end) {
+  const heard = (t.talk || []).filter(y => y.hand === t.hand).map(y => y.text); // 同壹句壹手只說壹次
+  const pool = (HD_ITEM_OPEN[scene][s.npc.id] || []).filter(x => !casCut(x).some(part => heard.includes(part)));
+  return !!pool.length && hdPut(t, ctx, s, pool, `item|${scene}|${s.uid}`, { end: !!end, skip });
+}
+// 那手結束：有人用過隱形眼鏡（公布了）；看到假的那位旅客自己發現
+function hdItemEnd(t, ctx, bye) {
+  const L = t.hiLast;
+  if (!L || L.hand !== t.hand) return;
+  for (const s of hdNpcs(t)) if ((L.fooled || []).includes(s.uid) && !bye.includes(s.uid) && hdRoomFor(t, s, true)) hdItemLine(t, ctx, s, "fake", bye, true);
+  if (L.west) hdSayItem(t, ctx, "", "dereveal", true);
+}
+
 // 還有沒有位子說。big（全下、結算）用到滿；平常的話要替自己和別人「等壹下全下」留壹句
 function hdRoomFor(t, s, big) {
   const C = hdS(), said = (s.npc.said | 0) + 1, all = (t.said | 0) + 1;
@@ -125,6 +148,7 @@ export function hdSayEnd(t, ctx, o) {
   const C = hdS(), list = hdNpcs(t), bye = o.bye || [], end = { end: true, big: true, skip: bye }, net = s => o.net[s.uid] || 0;
   list.filter(s => bye.includes(s.uid)).forEach(s => hdSayLeave(t, ctx, s, true, bye));
   hdNotice(t, ctx, o, list.filter(s => !bye.includes(s.uid)), end); // 先說：句數滿了也輪得到
+  hdItemEnd(t, ctx, bye);
   const kind = o.how === "showdown" ? "show" : "steal";
   for (const s of list.filter(x => net(x) > 0)) {
     if (!bye.includes(s.uid)) hdTry(t, ctx, s, kind, C.p[kind], Object.assign({ hand: (o.names || {})[s.uid] }, end));

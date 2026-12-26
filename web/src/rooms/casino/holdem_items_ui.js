@@ -9,20 +9,20 @@ import { NUM } from "../../../../shared/core/config.js";
 import { btn, h } from "../../core/ui_dom.js";
 import { handEl } from "./ui_casino.js";
 import { holdemGiftCard } from "./holdem_gift.js";
+import { itemPic, itemTurn } from "./holdem_item_fx.js";
 
 export const isGod = v => !!v && v.ed === "god";
 const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
 const secs = () => Math.round(((NUM.casino.holdem.items || {}).chocoMs || 15000) / 1000);
-const G = body => () => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = body; return s; };
 const westN = () => ((NUM.casino.holdem.items || {}).westCards > 1 ? "兩" : "壹"); // 隱形眼鏡看幾張：跟著規則走
-// 名字、短名、彩色小圖、小卡上的說明（手機要兩行放得下）、按鈕上的字
+// 名字、短名、立體小圖、小卡上的說明（手機要兩行放得下）、按鈕上的字
 const ITEMS = {
-  choco: { name: "巧克力", short: "巧克力", icon: G('<rect x="5" y="3" width="14" height="18" rx="2" fill="#7A4524" stroke="#3A1E0C" stroke-width="1.5"/><path d="M12 3v18M5 9h14M5 15h14" stroke="#3A1E0C" stroke-width="1.2"/><path d="M5 17l14-3v7H5z" fill="#D9B23C" stroke="#3A1E0C" stroke-width="1.2"/>'), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
-  ring: { name: "玉尾戒", short: "玉尾戒", icon: G('<circle cx="12" cy="14" r="7" fill="none" stroke="#FFD34D" stroke-width="3.4"/><ellipse cx="12" cy="6.5" rx="5" ry="4" fill="#3FAE78" stroke="#E9FFF3" stroke-width="1"/>'), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
-  us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", tiny: "有框", icon: G('<circle cx="6.5" cy="13" r="4.6" fill="#9FD4F0" stroke="#F3E9CF" stroke-width="2"/><circle cx="17.5" cy="13" r="4.6" fill="#9FD4F0" stroke="#F3E9CF" stroke-width="2"/><path d="M11 12q1-2 2 0M2 12l-1-4M22 12l1-4" fill="none" stroke="#F3E9CF" stroke-width="2"/>'), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
-  west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: G('<ellipse cx="12" cy="15" rx="9" ry="5" fill="#BFE6FA" stroke="#2F6C99" stroke-width="1.6"/><path d="M12 2l1.2 3 3 1.2-3 1.2L12 10.4l-1.2-3-3-1.2 3-1.2z" fill="#FFD34D"/>'), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
-  swap: { name: "變牌", short: "變牌", icon: G('<rect x="3" y="6" width="10" height="14" rx="2" fill="#F3E9CF" stroke="#2A1E16" stroke-width="1.4"/><rect x="11" y="3" width="10" height="14" rx="2" fill="#8E2A2A" stroke="#F3E9CF" stroke-width="1.4"/>'), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
-  regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: G('<circle cx="10" cy="10" r="6.5" fill="#D8C7F0" stroke="#4B3A70" stroke-width="2"/><path d="M15 15l6 6" stroke="#D8C7F0" stroke-width="3" stroke-linecap="round"/>'), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
+  choco: { name: "巧克力", short: "巧克力", icon: itemPic("choco"), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
+  ring: { name: "玉尾戒", short: "玉尾戒", icon: itemPic("ring"), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
+  us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", tiny: "有框", icon: itemPic("us"), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
+  west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: itemPic("west"), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
+  swap: { name: "變牌", short: "變牌", icon: itemPic("swap"), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
+  regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: itemPic("regret"), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
 };
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret"];
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
@@ -46,6 +46,7 @@ export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：
 function cardEl(st, hi, act) {
   const k = st.item, it = ITEMS[k], n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
   return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },
+    itemTurn(k),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, [it.sub, n == null ? "" : `剩 ${n} 次`].filter(Boolean).join("・"))),
     h("div", { class: "hdi-say" }, it.say().map(t => h("span", null, t))),
     why ? h("p", { class: "hdi-why" }, why) : null,

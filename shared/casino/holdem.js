@@ -28,9 +28,9 @@ import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYield
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
-import { hiChoco, hiNpcPlan, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
+import { hiChoco, hiInk, hiNpcPlan, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
-import { hdSayAct, hdSayBoard, hdSayEnd, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
+import { hdSayAct, hdSayBoard, hdSayEnd, hdSayItem, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
 
 const hdN = v => (Number.isFinite(+v) ? Math.floor(+v) : 0);
 // 盲注記在桌子上（t.bl，開桌那刻的盲注）：以後級距清單改了（11-22 前面加了入門桌，編號後移），已經開著的桌子盲注也不會變。沒有 t.bl 的舊桌（11-22 以前開的）照當時的三級編號
@@ -95,7 +95,8 @@ function hdNpcRun(t, ctx, now) {
   for (let k = 0; k < 80 && t.phase === "play"; k++) {
     const s = t.seats[t.toAct];
     if (!s || !hdIsNpc(s)) break;
-    if (hdGod(t)) hiNpcTurn(t, s.uid, ctx); // 旅客先決定要不要用眼鏡、變牌，用完照新的牌想
+    const used = hdGod(t) && hiNpcTurn(t, s.uid, ctx); // 旅客先決定要不要用眼鏡、變牌，用完照新的牌想
+    if (used) hdSayItem(t, ctx, s.uid, HI_SAY[used.k]);
     const toCall = t.curBet - s.bet, maxTo = s.bet + hdRoom(s), pot = casHSeats(t).reduce((a, x) => a + x.put, 0);
     // 不用再放籌碼就能比牌：直接跟
     // 有自己打法的（決定 0259）：看得到的只有同桌誰還在、誰全下，和自己這條街加過注沒有
@@ -546,7 +547,8 @@ export function casHView(t, uid, now, ctx) {
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   const gw = ctx && ctx.wallets[uid], I = NUM.casino.holdem.items;
-  if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) v.giftNew = Object.assign({}, I.gift, { ring: 1 });
+  if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) { v.giftNew = Object.assign({}, I.gift, { ring: 1 }); if (!I.ink.on) delete v.giftNew.ink; }
+  else if (I.on && I.ink.on && gw && gw.hdi && gw.hdi.inkCard) v.giftNew = { ink: gw.hdi.inkCard }; // 補送的藥水：只列藥水
   v.ed = hdGod(t) ? "god" : "trad";
   if (t.q && t.q[uid]) v.q = t.q[uid]; // 他自己做過幾次安靜的動作：版本號一樣時，數字小的是舊畫面
   if (t.seats[uid] && ctx && ctx.wallets && ctx.wallets[uid]) { const left = hiPlayLeft(ctx.wallets[uid], ctx.day); if (left) v.play = left; if (me.playGot) v.playGot = me.playGot.slice(); } // 打牌拿還差幾手，兩種桌都給，只給本人
@@ -561,6 +563,7 @@ export function casHView(t, uid, now, ctx) {
   return v;
 }
 // ---------- 用道具（賭神版） ----------
+const HI_SAY = { choco: "choco", ring: "ring", us: "usglasses", swap: "swap" }; // 大家看得到的那幾樣，旅客才接話（holdem_say.js）
 // d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret", hand 畫面看到的第幾手, to 看誰, idx 換哪一張 }。
 // quiet：這一下別人的畫面不能有任何變化（西德款、後悔眼鏡），呼叫的人不能推版本號、只寫桌子和自己的錢包
 export function casHItem(t, uid, d, ctx) {
@@ -573,8 +576,9 @@ export function casHItem(t, uid, d, ctx) {
     : kind === "ring" ? hiRing(t, uid, ctx, hand)
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
-          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
-  return r.ok && !r.again && (kind === "west" || kind === "regret") ? Object.assign(r, { quiet: true }) : r;
+          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
+  if (r.ok && !r.again && HI_SAY[kind]) hdSayItem(t, ctx, uid, HI_SAY[kind]);
+  return r.ok && !r.again && (kind === "west" || kind === "regret" || kind === "ink") ? Object.assign(r, { quiet: true }) : r;
 }
 
 // 沒重新整理的舊網頁看不懂賭神版（不會帶 god），不能讓他坐進去、被看了牌還不知道。回原因；不用擋回 null
@@ -582,8 +586,8 @@ export const casHOldPage = (t, god) => (t && hdGod(t) && god !== true ? "這桌�
 // 開幕禮的卡：按了「收下」才算看過（回應掉了、重新整理都還看得到）
 export function casHGiftSeen(t, uid, ctx) {
   const h = ctx.wallets[uid] && ctx.wallets[uid].hdi;
-  if (!NUM.casino.holdem.items.on || !h || !h.gift || h.giftSeen) return { ok: true, write: false };
-  h.giftSeen = 1;
+  if (!NUM.casino.holdem.items.on || !h || !h.gift || (h.giftSeen && !h.inkCard)) return { ok: true, write: false };
+  h.giftSeen = 1; delete h.inkCard;
   return { ok: true, quiet: true };
 }
 

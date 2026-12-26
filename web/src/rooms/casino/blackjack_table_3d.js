@@ -28,11 +28,12 @@ let T = null; // 現在這張桌子的場景
 const rugTex = () => { const t = texOf(canvasOf(128, 128, g => { g.fillStyle = "#2a0f12"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#4a1d1c"; g.lineWidth = 3; g.beginPath(); g.moveTo(64, 6); g.lineTo(122, 64); g.lineTo(64, 122); g.lineTo(6, 64); g.closePath(); g.stroke(); g.fillStyle = "#5a2a1f"; g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); }), true); t.repeat.set(12, 12); return t; };
 // 牌背：酒紅底、菱格、中間壹顆徽章（圖只畫壹次）
 let backPic = null;
-const backTex = () => texOf(backPic || (backPic = canvasOf(240, 336, g => {
+export const backArt = () => backPic || (backPic = canvasOf(240, 336, g => {
   g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.clip(); g.fillStyle = "#fbf7ea"; g.fillRect(0, 0, 240, 336); g.save(); g.beginPath(); g.roundRect(14, 14, 212, 308, 10); g.clip(); g.fillStyle = "#7a1f28"; g.fillRect(0, 0, 240, 336);
   g.strokeStyle = "#c98a5a66"; g.lineWidth = 2; for (let i = -336; i < 576; i += 24) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 336, 336); g.moveTo(i + 336, 0); g.lineTo(i, 336); g.stroke(); } g.fillStyle = "#e9c87766"; for (let y = 0; y <= 336; y += 24) for (let x = 0; x <= 240; x += 24) { g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); } g.restore();
   g.strokeStyle = "#e9c877"; g.lineWidth = 3; g.beginPath(); g.roundRect(22, 22, 196, 292, 7); g.stroke(); g.fillStyle = "#5c141c"; g.beginPath(); g.ellipse(120, 168, 48, 60, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#e9c877"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 64px Georgia, serif"; g.fillText("H", 120, 172);
-})));
+}));
+const backTex = () => texOf(backArt());
 const slotTex = () => texOf(canvasOf(160, 224, g => { g.strokeStyle = "#fff3cf80"; g.lineWidth = 4; g.setLineDash([14, 10]); g.beginPath(); g.roundRect(5, 5, 150, 214, 14); g.stroke(); g.fillStyle = "#00000018"; g.fill(); }));
 const faceTex = (rank, suit, red, font) => texOf(canvasOf(240, 336, g => {
   g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.clip(); g.fillStyle = "#fbf7ea"; g.fillRect(0, 0, 240, 336); g.strokeStyle = "#c9bfa2"; g.lineWidth = 5; g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.stroke();
