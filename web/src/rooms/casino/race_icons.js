@@ -34,6 +34,9 @@ const ICONS = {
   // 跑的時候丟的兩樣
   pillow: `<path d="M3.500 7c4 1.6 6.500 2 10.500 2s6.500-.4 10.500-2c-1.400 3-1.800 4.6-1.800 7s.4 4.600 1.800 7.600c-4-1.600-6.500-2-10.500-2s-6.500.4-10.500 2c1.400-3 1.800-5.200 1.800-7.600S4.900 10 3.500 7z" fill="#B9A0EE" stroke="#2E1F55" stroke-width="1.3" stroke-linejoin="round"/><circle cx="14" cy="14" r="1.8" fill="#2E1F55"/>` + line("M8 11.500c2 .6 3.500.7 5 .7", "#fff", 1.3, ' opacity=".7"'),
   banana: `<path d="M14 3.500c1.800 3 2.200 6 1.600 8.500 3.600 1 7.4 4.600 9.400 11-3.600-2.400-6.400-3.6-9-3.800l-2 5.300-2-5.300c-2.600.2-5.400 1.400-9 3.800 2-6.400 5.8-10 9.400-11-.6-2.500-.2-5.5 1.6-8.500z" fill="#FFD34D" stroke="#4A3208" stroke-width="1.3" stroke-linejoin="round"/>` + line("M14 12.500v7", "#8A5E12", 1.2),
+  // 爬坡：斜坡加往上的箭頭。轉彎：直角彎的藍箭頭
+  climb: `<path d="M2 25L26 25L26 9z" fill="#A8632F" stroke="#3C1E0C" stroke-width="1.4" stroke-linejoin="round"/>` + line("M4 16L15 7M9.5 3.5h10v10", "#22150A", 5) + line("M4 16L15 7M9.5 3.5h10v10", "#FFD85C", 2.4),
+  turn: line("M7 26V13q0-5 5-5h7", "#1B3550", 8) + `<path d="M17 1l10 7-10 7z" fill="#5FB8F0" stroke="#1B3550" stroke-width="1.6" stroke-linejoin="round"/>` + line("M7 26V13q0-5 5-5h7", "#5FB8F0", 4.5),
   // 三種狀態不畫臉：綠色的臉排在紅佩佩、黃佩佩旁邊，會被看成綠佩佩
   good: `<path d="M14 2l3.5 7.6 8.3.9-6.2 5.6 1.7 8.2L14 20.1l-7.3 4.2 1.7-8.2-6.2-5.6 8.3-.9z" fill="#FFD34D" stroke="#4A2E05" stroke-width="1.3" stroke-linejoin="round"/>` + line("M9.5 11.8l3-.5 1.3-3", "#FFF4C2", 1.4),
   normal: `<rect x="3" y="11" width="22" height="7" rx="3.5" fill="#B9BEC6" stroke="#2F343C" stroke-width="1.3"/>` + line("M7 13.3h9", "#fff", 1.2, ' opacity=".7"'),
