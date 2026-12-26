@@ -145,8 +145,8 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   }
   // 「你押的」箭頭：看照片判定的時候整張畫布是黑白的，換成畫布外面的那壹個，才會壹直是金色
   function gold(photo) { actors.forEach((a, p) => { const el = golds[p]; if (!photo || !a.bet) { el.style.visibility = "hidden"; return; } a.mark.visible = false; scene.updateMatrixWorld(); const { x, y, z } = a.mark.getWorldPosition(new Vector3()), [px, py] = put(x, y, z), k = st.h / lens().H; el.style.left = Math.round(px) + "px"; el.style.top = Math.round(py) + "px"; el.style.width = Math.round(0.42 * k) + "px"; el.style.height = Math.round(0.36 * k) + "px"; el.style.visibility = "visible"; }); }
-  const tell = (s, live = false) => { const low = live && innerWidth >= 1000; // 實況那行：電腦放右下的木地板，不蓋最裡面那隻的臉；手機和平板右下有小圖，留在上面、底淡壹點
-    if (sayEl.classList.contains("low") !== low) sayEl.classList.toggle("low", low); if (sayEl.classList.contains("pale") !== (live && !low)) sayEl.classList.toggle("pale", live && !low);  if (!stage && !look.pay && sayEl.classList.contains("side")) sayEl.classList.remove("side"); const top = (low ? Math.round(st.h) - 36 : small ? Math.round(eyeTop()) + 2 : 4) + "px"; if (sayEl.style.top !== top) sayEl.style.top = top; if (say.data === s) return; say.data = s; sayEl.classList.toggle("dash", s.endsWith("衝了壹下！")); sayEl.style.visibility = s ? "visible" : "hidden"; };
+  let sayTop = ""; const tell = (s, live = false) => { if (sayEl.classList.contains("live") !== live) sayEl.classList.toggle("live", live); // 實況那行放哪看 race_3d.css
+    if (!stage && !look.pay && sayEl.classList.contains("side")) sayEl.classList.remove("side"); const top = (small ? Math.round(eyeTop()) + 2 : 4) + "px"; if (sayTop !== top) sayEl.style.setProperty("--top", sayTop = top); if (say.data === s) return; say.data = s; sayEl.classList.toggle("dash", s.endsWith("衝了壹下！")); sayEl.style.visibility = s ? "visible" : "hidden"; };
 
   // ---------- 擺 ----------
   const who = uid => ((v.who || []).find(w => w.uid === uid) || {}).name || "";
