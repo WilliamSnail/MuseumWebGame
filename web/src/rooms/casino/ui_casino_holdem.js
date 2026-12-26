@@ -27,6 +27,7 @@ import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
+import { hideSeen, itemFx } from "./holdem_item_fx.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
 const SLOW_MS = 2500;
@@ -34,7 +35,7 @@ const SLOW_MS = 2500;
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
 const seatMe = st => (st.view ? st.view.seats.find(s => s.me) : null);
-const seen = st => { const v = st.show ? showView(st.view, st.show) : st.view, c = v && compareOf(v); return v && Object.assign({}, v, { lit: c ? (st.early === v.hand && c.first) || c.last : null, talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
+const seen = st => { const v = hideSeen(st, st.show ? showView(st.view, st.show) : st.view), c = v && compareOf(v); return v && Object.assign({}, v, { lit: c ? (st.early === v.hand && c.first) || c.last : null, talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
 const leftSec = st => { const v = st.view; return v && v.deadline ? Math.max(0, Math.ceil((v.deadline - (v.now + (Date.now() - (st.viewAt || Date.now())))) / 1000)) : 0; };
 
 // ---------- 開、關 ----------
@@ -120,6 +121,7 @@ function take(st, v) {
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   st.view = v; st.viewAt = Date.now(); st.left = false;
   if (v.giftNew) showGift(st, v.giftNew);
+  itemFx(st, prev, v, () => { if (alive(st)) draw(); });
   yieldNotes(st, v, prev);
   if (sendPassed(st, v)) endSend(st); // 回答還沒到，桌上已經往下打了：不等它，不然輪到我還鎖著，時間到就被蓋牌（12-25）
   if (typeof v.chips === "number") setChips(v.chips);

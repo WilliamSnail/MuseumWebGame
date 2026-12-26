@@ -5,7 +5,7 @@
 //      from   對手桌上那幾張蓋著的牌（元件），從那裡飛出來、再縮回去；cards 看到的牌，數量跟 from 壹樣
 //      title  上面那行字；keep 不能變暗的元件（倒數）；done 演完或被跳過時叫壹次
 //  只在用的人自己的網頁叫。別人的畫面、桌上的元件都不動，也沒有聲音，不然會洩底。
-//  不等它：倒數照走、按鍵照樣能按，點桌子其他地方就跳過。整段畫在壹張畫布上，演完就拿掉。只能用 import() 載入（牌背跟立體牌桌同壹張圖）。
+//  不等它：倒數照走。演的時候點哪裡都只是跳過，不會按到底下的「蓋牌」「全下」（翊文 12-26）；跳過以後馬上就能按。整段畫在壹張畫布上，演完就拿掉。只能用 import() 載入（牌背跟立體牌桌同壹張圖）。
 // ================================================================
 import { CAS_RANKS, CAS_SUITS } from "../../../../shared/casino/core.js";
 import { motionOff } from "../../core/ui_dom.js";
@@ -75,9 +75,10 @@ export function revealCards(surface, { kind = "west", from, cards, title = "", k
     if (title) { g.globalAlpha = fly; g.font = `700 ${box.width < 700 ? 16 : 20}px ${getComputedStyle(surface).fontFamily}`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = "#02110f"; g.strokeText(title, box.width / 2, top - 18); g.fillStyle = look.ink; g.fillText(title, box.width / 2, top - 18); g.globalAlpha = 1; }
     if (hole) { g.save(); g.globalCompositeOperation = "destination-out"; g.beginPath(); g.roundRect(hole.x - 4, hole.y - 4, hole.w + 8, hole.h + 8, hole.h / 2 + 4); g.fill(); g.restore(); } // 倒數壹直是亮的
   }
-  const end = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); document.removeEventListener("pointerdown", skip, true); document.removeEventListener("visibilitychange", end); cv.remove(); done(); };
-  const skip = () => end(), t0 = Date.now();
+  const end = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", end); cv.remove(); done(); };
+  const t0 = Date.now();
   const tick = () => { if (ended) return; const t = (Date.now() - t0) / look.ms; if (t >= 1 || !cv.isConnected) { end(); return; } draw(Math.max(0, t)); raf = requestAnimationFrame(tick); };
-  document.addEventListener("pointerdown", skip, true); document.addEventListener("visibilitychange", end); tick();
+  // 等整下按完（click）才收掉。手指壹碰就收的話，手機會把那壹下算給底下的按鈕
+  cv.addEventListener("click", e => { e.stopPropagation(); end(); }); document.addEventListener("visibilitychange", end); tick();
   return { stop: end };
 }

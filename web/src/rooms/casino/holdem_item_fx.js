@@ -1,0 +1,47 @@
+// ================================================================
+//  德州賭神版：桌上多了什麼道具的事，就演什麼（翊文 12-26）。three.js 要演的時候才下載。
+//    itemPic(k)／itemTurn(k)  桌邊的小圖、小卡裡慢慢轉的（都是從立體造型拍好的圖：tools/dev/shot/props.page.js）
+//    itemFx(st, prev, v, draw)  ui_casino_holdem.js 每次收到新的樣子叫壹次：全桌看得到的（hi.pub）在那個人的座位前演；自己戴眼鏡看到的牌（hi.seen）演顯影
+//    hideSeen(st, v)  顯影還沒演完：先不把看到的牌翻出來，不然特效還沒開始就看到答案
+//  不能洩底：別人用隱形眼鏡，伺服器這手打完才說；這裡也只有 seen、rest 是自己的時候才演隱形和後悔的動作。
+//  剛坐下、重新整理：以前的事不重演。動不了（減少動態、沒有顯示卡、下載失敗）：直接看結果。
+// ================================================================
+import { h, motionOff } from "../../core/ui_dom.js";
+
+const url = name => `${import.meta.env.BASE_URL}casino/${name}.webp`;
+export const itemPic = k => () => h("img", { class: "hdi-pic", src: url("item-" + k), alt: "", width: 72, height: 72, draggable: "false" });
+export const itemTurn = k => h("i", { class: "hdi-turn", "aria-hidden": "true", style: `background-image:url(${url("turn-" + k)})` });
+
+const SHORT = 8; // 剩不到幾秒：眼鏡只演顯影，不演拿出來那壹段
+const sameHand = (a, b) => !!a && !!b && a.pid === b.pid && a.hand === b.hand;
+export const hideSeen = (st, v) => (v && v.hi && v.hi.seen && st.fxHide === v.hand ? Object.assign({}, v, { hi: Object.assign({}, v.hi, { seen: null }) }) : v);
+
+let act = null, reveal = null; // 載入壹次就留著
+const loadAct = () => act || (act = import("./holdem_act_3d.js").catch(e => { act = null; throw e; }));
+const loadReveal = () => reveal || (reveal = import("./holdem_reveal.js").catch(e => { reveal = null; throw e; }));
+
+export function itemFx(st, prev, v, draw) {
+  if (!v.hi || motionOff() || document.hidden) return;
+  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems()).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
+  if (!sameHand(prev, v) || !prev.hi) return;
+  const was = prev.hi, now = v.hi, me = v.seats.find(s => s.me), fresh = (now.pub || []).slice((was.pub || []).length);
+  const seen = now.seen && !(was.seen && was.seen.to === now.seen.to && was.seen.kind === now.seen.kind) ? now.seen : null, rest = now.rest && !was.rest;
+  if (!fresh.length && !seen && !rest) return;
+  if (seen) st.fxHide = v.hand;
+  const seat = uid => [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === uid);
+  const left = () => (v.deadline ? (v.deadline - v.now - (Date.now() - st.viewAt)) / 1000 : 99);
+  const show = (k, uid) => loadAct().then(m => new Promise(done => { const from = st.m.layer.isConnected && seat(uid); if (from) m.playItem(st.m.surface, { k, from, mine: !!me && uid === me.uid, done }); else done(); }));
+  requestAnimationFrame(async () => { // 等桌子先畫好
+    try {
+      const jobs = fresh.filter(e => !(seen && me && e.uid === me.uid && e.k === "us")).map(e => show(e.k, e.uid)); if (rest && me) jobs.push(show("regret", me.uid));
+      jobs.forEach(j => j.catch(() => { /* 演不了就不演 */ }));
+      if (seen && me) { const eyes = loadReveal(); if (left() > SHORT) await show(seen.kind, me.uid).catch(() => {}); await look(st, v, seen, await eyes); }
+    } catch (e) { /* 下載失敗：直接看結果 */ } finally { if (seen && st.fxHide === v.hand) { st.fxHide = null; if (st.m.layer.isConnected) draw(); } }
+  });
+}
+// 自己看到的那張（隱形的是兩張）：從對手蓋著的牌飛出來
+const look = (st, v, seen, { revealCards }) => new Promise(done => {
+  const o = [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === seen.to), backs = o ? [...o.querySelectorAll(".seats-cards .cas-card")] : [], who = v.seats.find(s => s.uid === seen.to);
+  const cards = seen.cards || [seen.card], from = seen.cards ? backs.slice(0, cards.length) : [backs[seen.idx]]; if (!st.view || st.view.hand !== v.hand || from.length !== cards.length || from.some(x => !x)) { done(); return; }
+  revealCards(st.m.surface, { kind: seen.kind, from, cards, title: `${who ? who.nick : "對手"} 的底牌`, keep: st.m.surface.querySelector(".hd-clock"), done });
+});

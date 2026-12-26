@@ -1,5 +1,13 @@
-/* 德州賭神版的顯影特效（12-26，前綴 hdv）。壹張畫布蓋在桌上，不接點擊，按鍵照樣能按。 */
-.hdv { position: absolute; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; }
+/* 德州賭神版的顯影特效（12-26，前綴 hdv）。壹張畫布蓋在桌上：演的時候點哪裡都是跳過，不會按到底下的鈕。 */
+.hdv { position: absolute; inset: 0; z-index: 30; width: 100%; height: 100%; cursor: pointer; }
+
+/* 立體的道具小圖：桌邊、開幕禮、小卡（12-26） */
+.hdi-pic { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.hdi-item i > .hdi-pic, .hdg li i > .hdi-pic { width: 34px; height: 34px; }
+.hdi-turn { float: left; width: 72px; height: 72px; margin: 0 12px 0 0; background: 0 0 / 3200% 100% no-repeat; animation: hdi-turn 3.2s steps(32, jump-none) infinite alternate; }
+@keyframes hdi-turn { to { background-position: 100% 0; } }
+@media (max-width: 760px) { .hdi-card:has(> .hdi-turn) { grid-template-columns: auto minmax(0, 1fr) auto; } .hdi-turn { grid-row: 1 / span 3; align-self: center; width: 60px; height: 60px; margin: 0; } .hdi-card > .hdi-turn ~ :is(.hdi-head, .hdi-why) { grid-column: 2 / -1; } }
+@media (prefers-reduced-motion: reduce) { .hdi-turn { animation: none; background-position: 48.4% 0; } }
 
 /* 立體搓牌（前綴 hdq）：只有兩張牌接得到手指，其他地方照樣能按。touch-action 關掉，拖牌的時候頁面不會跟著捲 */
 .hdq { position: absolute; inset: 0; z-index: 31; pointer-events: none; animation: hdq-in .25s ease-out; transition: opacity .2s; } .hdq.out { opacity: 0; } .hdq p { transition: opacity .2s; } .hdq.used p { opacity: 0; } /* 會了就不用壹直寫 */

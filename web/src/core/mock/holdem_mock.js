@@ -70,6 +70,15 @@ function askView(mode, me) {
   const v = hintView(ASKS[mode], me), now = v.now; v.seats = v.seats.filter(s => s.uid !== "npc:" + CHA);
   return Object.assign(v, { rev: 9, ask: mockAsk(CHA, "阿茶", now) });
 }
+// 按了道具：記下來，之後每次要畫面都帶著（重新整理就忘了）。&foe=ring,us,swap：同時老K 也用了這幾樣；&norest：後悔眼鏡還沒戴（配 holdem=over）
+const tried = [];
+function useMock(d, me) {
+  const foe = (/[?&]foe=([a-z,]+)/.exec(location.search) || [])[1], add = (uid, nick) => k => tried.push(v => v.hi.pub.push({ k, uid, nick, ...(k === "us" ? { to: uid === me ? d.to : "u-fu", toNick: "阿福" } : {}) }));
+  if (["choco", "ring", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item);
+  if (d.item === "us") tried.push(v => { v.hi.seen = { kind: "us", to: d.to, idx: 1, card: 23 }; }); if (d.item === "west") tried.push(v => { v.hi.seen = { kind: "west", to: d.to, cards: [0, 23] }; });
+  if (d.item === "swap") tried.push(v => { v.seats.find(x => x.me).hole[d.idx] = 40; }); if (d.item === "regret") tried.push(v => { v.hi.rest = [30, 44]; });
+  if (foe) foe.split(",").forEach(add("u-kk", "老K"));
+}
 // 賭神版的假資料：網址加 &god（&seen＝用過有框眼鏡、有人看了我、有人戴過隱形的；&used＝道具大多用過了）
 function godView(v) {
   const q = typeof location === "undefined" ? "" : location.search;
@@ -81,7 +90,8 @@ function godView(v) {
   if (/[?&]gift\b/.test(q)) v.giftNew = { choco: 6, regret: 6, west: 6, us: 6, ring: 1 };
   v.hi = { pub: [], west: false, have: { choco: 3, regret: 3, west: 3, us: 3, ring: true }, why };
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
-  if (over) v.hi.rest = [30, 44];
+  if (over && !/[?&]norest\b/.test(q)) v.hi.rest = [30, 44];
+  if (v.hand === 12) for (const f of tried) f(v);
   return v;
 }
 function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : ["lose", "loselong", "win", "six", "zero", "tie"].includes(mode) ? "over" : mode === "short" || mode === "big" ? "full" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
@@ -121,6 +131,7 @@ function answerFor(mode, d, me) {
   if (d.act === "act" && mode === "nosend") throw new Error("（假的）網路斷了");
   if (/^npcAsk/.test(d.act)) return Object.assign(tableMockAsk(d), { view: askView(mode, me) });
   if (ASKS[mode] && ["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(askView(mode, me)) };
+  if (d.act === "item") { useMock(d, me); d = { act: "tick" }; }
   if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: godView(withTalk(hintView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode === "sixtalk" ? "six" : mode, me), { talk: 3, talk1: 1, overtalk: 2, sixtalk: 3 }[mode])) };
   if (d.act === "item") return { ok: true, view: godView(withTalk(hintView("play", me))) };
   if (d.act === "npcInvite") return { ok: true, invite: { accepted: false, name: "米米", line: "今天手氣不好，先不打。" } }; // 壹檢查略過：旅客的名字照名單
