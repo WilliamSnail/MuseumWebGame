@@ -35,3 +35,9 @@ test("名次：跟畫面上的位置一樣，放慢重看不倒退，最後跟�
   for (let k = 0; k < 90; k++) { await pass(0.2); const s = it.standing(), n = s.home.filter(Boolean).length, sec = F.now - v.run.start / 1000; assert.ok(n >= home, "衝線的變少了"); home = n; assert.deepStrictEqual([...s.order].sort(), [0, 1, 2, 3, 4]); if (sec > 0.5 && sec < t.end - 0.1) { it.peek().at.forEach((x, i) => assert.strictEqual(s.at[i], Math.min(v.L, Math.floor(x + 0.01)))); s.order.slice(1).forEach((q, i) => assert.ok(s.at[s.order[i]] >= s.at[q])); } if (sec > t.end + 0.1) { slow++; assert.deepStrictEqual(s.order, v.run.order); } }
   assert.ok(home >= 3 && slow > 10); await until(p); it.free();
 });
+test("手機看馬：東西丟滿也不會有名字疊在一起，一條最多一個；看照片的時候箭頭不跟著變黑白", async () => {
+  const outs = (host, cls) => host.kids.find(k => k.className === "r3-out").kids.filter(e => e.className === cls && e.style.visibility === "visible"), full = [0, 1, 2, 3, 4].flatMap(p => [1, -1].map(d => ({ p, at: null, d, by: "a" + (p + d + 1) }))), who = [0, 1, 2, 3, 4, 5, 6].map(i => ({ uid: "a" + i, name: "名字很長的人" + i }));
+  for (const [w, h] of [[328, 140], [328, 160], [875, 180]]) { const { it, host } = await open(w, h); it.set(V("cheer", { things: full, who })); const l = outs(host, "r3-name").map(e => [parseInt(e.style.left), parseInt(e.style.top)]); assert.ok(l.length >= 3 && l.length <= (w < 520 ? 5 : 10), w + " 寫了 " + l.length); l.forEach((a, i) => l.slice(i + 1).forEach(b => assert.ok(Math.abs(a[0] - b[0]) >= 43 || Math.abs(a[1] - b[1]) >= 15, "疊在一起"))); it.free(); }
+  const { it, host } = await open(), v = V("run"); v.run.tie = true; const p = it.play(v, { bets: [{ k: "two", p: 0 }, { k: "two", p: 1 }] }), t = T.raceTime(v); let saw = 0;
+  while (F.now - v.run.start / 1000 < t.total) { await pass(0.1); const gray = /grayscale/.test(it.canvas.style.filter), n = outs(host, "r3-mark").length; assert.strictEqual(n, gray ? 2 : 0); if (gray) saw++; } assert.ok(saw > 3); await until(p); it.free();
+});
