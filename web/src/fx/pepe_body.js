@@ -10,7 +10,7 @@
 //      .free()
 //  壹隻八根骨頭：整隻、身體（臉和帽子跟著）、兩手、兩腿、兩腳掌。每個點只跟壹根骨頭。
 // ================================================================
-import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Matrix4, MeshLambertMaterial, Skeleton, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace } from "three";
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, FrontSide, Group, Matrix4, MeshLambertMaterial, Skeleton, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace } from "three";
 import { ART } from "../core/art.js";
 
 const U = 1.24 / 200, FLOOR = 189, BONES = 8, [ROOT, BODY, ARM_L, ARM_R, LEG_L, LEG_R, FOOT_L, FOOT_R] = [0, 1, 2, 3, 4, 5, 6, 7]; // 原圖 200 格＝紙板的 1.24
@@ -131,7 +131,7 @@ export function makeTroop(whos, hats = []) {
   });
   const skel = new Skeleton(bones); sets.forEach(s => { s.home[BODY][1] += TALL; }); // 身體照原圖的高度捏好，再整個墊高
   const build = (d, mat, i) => { const g = new BufferGeometry(); [["position", d.pos, 3], ["normal", d.nor, 3], ["skinWeight", d.wei, 4]].concat(d.col.length ? [["color", d.col, 3]] : [], d.uv ? [["uv", d.uv, 2]] : []).forEach(([n, a, s]) => g.setAttribute(n, new BufferAttribute(new Float32Array(a), s))); g.setAttribute("skinIndex", new BufferAttribute(new Uint16Array(d.bone), 4)); g.setIndex(d.idx); const m = new SkinnedMesh(g, mat); m.bindMode = "detached"; m.bind(skel, new Matrix4()); m.boundingSphere = ball[i]; /* 站到哪跟著改（act），不用每次重算 */ m.castShadow = true; if (d.big) { m.onBeforeShadow = () => g.setDrawRange(0, d.big); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } group.add(m); return m; };
-  const skinMat = glow(new MeshLambertMaterial({ vertexColors: true }), 0.38), all = geos.map((g, i) => build(g, skinMat, i));
+  const skinMat = glow(new MeshLambertMaterial({ vertexColors: true, shadowSide: FrontSide /* 沒有外框線擋著，記背光那面的話影子中間會破洞 */ }), 0.38), all = geos.map((g, i) => build(g, skinMat, i));
   // 圖鼓起來的帽子：形狀接在身體上。前後鼓厚壹點，才像戴在圓的頭上
   const on = hats.map((h, i) => h && !h.round && [h, i]).filter(Boolean);
   on.forEach(one => {
