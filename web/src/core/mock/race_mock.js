@@ -19,14 +19,16 @@ function build(step, uid) {
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {
-    r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: true, next: { L: 36, wax: false, pepe: [{ form: 2, last: [1, 4, 2, 5] }, { form: 1, last: [1, 2, 1, 3] }, { form: 0, last: [3, 4, 3, 5] }, { form: 1, last: [2, 3, 5, 1] }, { form: 1, last: [] }] },
+    r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: !/[?&]dry\b/.test(location.search), // &dry：照乾地板用
+    next: { L: 36, wax: false, pepe: [{ form: 2, last: [1, 4, 2, 5] }, { form: 1, last: [1, 2, 1, 3] }, { form: 0, last: [3, 4, 3, 5] }, { form: 1, last: [2, 3, 5, 1] }, { form: 1, last: [] }] },
     pepe: [{ form: 1, last: [1, 4, 2, 5, 1] }, { form: 0, last: [2, 1, 3, 1, 4] }, { form: 1, last: [4, 3, 5, 2, 3] }, { form: 2, last: [3, 5, 1, 4, 2] }, { form: 1, last: [5, 2, 4, 3, 5] }],
     was: { first: [6.0, 3.4, 5.1, 4.6, 4.9], two: [2.6, 1.5, 2.2, 2.0, 2.1] },
     odds: after ? { first: [6.3, 2.7, 5.4, 6.8, 4.9], two: [2.8, 1.3, 2.3, 2.9, 2.1] } : null,
     cheered: [0, 1, 2, 3, 4].map(p => who.reduce((n, w) => n + (w.cheer === p && (after || w.uid !== uid) ? (w.npc ? 1 : 2) : 0), 0)), up: after ? 1 : null, // 館友壹人兩票、旅客壹票
     tie: false, small: false,
     full: { first: [false, false, false, false, false], two: [false, after, false, false, false] },
-    things: after ? [{ p: 3, at: 12, d: -1, by: uid }, { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
+    things: after ? [{ p: 3, at: 12, d: -1, by: uid }, /[?&]hug\b/.test(location.search) ? { p: 1, at: 8, d: 1, by: "u-mi", key: "cloud" } : { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
+    // &hug：第一名（黃）的跑道上有阿咪的抱枕，看結算那句
     who: who.map(w => Object.assign(w, step === "cheer" && w.uid === uid ? { cheer: null } : null)),
     run: running ? { start: Date.now() - (step === "run" ? 1200 : 26000), beatMs: 850, beats: BEATS, order: [1, 3, 2, 4, 0], close: false, tie: false } : null,
     // &long：照版面用。最左和最右的兩個人說最長的台詞
