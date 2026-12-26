@@ -153,6 +153,7 @@ T("書架每天站哪幾格會換：每壹種都放得對；沒寫 more 的照�
 T("站在同一格可以選往對面、左、右，不能往自己；沒帶方向照舊往對面（決定 0266）", () => {
   const mkD = () => shelf({}, { p1: [1, 3], f: [0, 0] }), s = mkD(), o = slot(s); assert.deepStrictEqual(JS(o.ways.map(w => String(w.dir)).sort()), ["-1,0", "0,-1", "0,1", "1,0"].filter(d => d !== "-1,0").sort());
   for (const way of [0, 1, 2, 3]) { const c = mkD(), r = G.bdAct(c, "me", "p1", { k: "machine", x: 2, y: 3, way }); const d = [[1, 0], [-1, 0], [0, 1], [0, -1]][way]; assert.strictEqual(r.ok, d[0] !== -1, "方向 " + way); if (r.ok) assert.deepStrictEqual(JS(r.ev.find(e => e.k === "tip").dir), d); }
+  for (const way of ["1", "length", 4, -1, null]) { const c = mkD(), r = G.bdAct(c, "me", "p1", { k: "machine", x: 2, y: 3, way }); assert.strictEqual(r.ok, false, String(way)); assert.ok(!c.machine.fell[0], "不能倒下去"); }
   const old = mkD(), r = G.bdAct(old, "me", "p1", { k: "machine", x: 2, y: 3 }); assert.deepStrictEqual(JS(r.ev.find(e => e.k === "tip").dir), [1, 0]);
 });
 T("先倒的那座壓住牠：招還在招還在、下回合走不動；連著倒的反過來。鈕寫得出來。隊友的不會被壓到蹲下", () => {

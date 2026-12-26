@@ -402,7 +402,7 @@ export function bdAct(s, who, id, a) {
   if (a.k === "machine") { // 拉拉桿：算這隻這回合做的事。第壹回合還不行，不然開打前先站好，每場都是同壹個開頭
     const m = s.machine, N = B.machine, i = m ? (m.levers || m.at).findIndex(p => p[0] === a.x && p[1] === a.y) : -1; if (i < 0) return no(W.none); if (bdDist(u, a) !== 1) return no(W.near);
     if (m.kind === "shelf") { // 推倒書架：馬上倒，往你的反方向
-      if (m.fell[i]) return no(W.toppled); if (!bdSpare(s) || !turn) return no(W.later); if (s.round < N.from) return no(W.nextRound); const dir = a.way === undefined ? [a.x - u.x, a.y - u.y] : BD_DIRS[a.way]; /* 沒帶方向的舊畫面：照舊往對面 */ if (!dir || (dir[0] === u.x - a.x && dir[1] === u.y - a.y) || !bdFall(s, i, dir)[0].cells.length) return no(W.notip);
+      if (m.fell[i]) return no(W.toppled); if (!bdSpare(s) || !turn) return no(W.later); if (s.round < N.from) return no(W.nextRound); const dir = a.way === undefined ? [a.x - u.x, a.y - u.y] : [0, 1, 2, 3].includes(a.way) ? BD_DIRS[a.way] : null; /* 沒帶方向的舊畫面：照舊往對面 */ if (!dir || (dir[0] === u.x - a.x && dir[1] === u.y - a.y) || !bdFall(s, i, dir)[0].cells.length) return no(W.notip);
       main(); m.used++; bdTopple(s, i, dir, u.id, ev);
       if (bdMain(s).some(v => v.pinned)) bdUp(s).forEach(v => { const o = v.kind === "pepe" && !v.acted && v.owner !== who && bdPlayer(s, v.owner); if (o) o.done = false; }); /* 壓住只有這回合：隊友按過結束、還有佩佩能推的，也算還沒（跟拉桿、搖鈴壹樣） */ return yes();
     }
