@@ -90,8 +90,8 @@ export const coin = n => [h("i", { "aria-hidden": "true" }), h("b", null, casNum
 export const aucTag = (of, leave) => hangTag("gp-go", h("b", null, "拍賣品"), "去看拍賣", () => { if (leave) leave(); go("gallery", { tab: "auction" }, { action: false }); }, false, `拍賣品${of}，去看拍賣`);
 const soldWord = CAS_ART.soldTo.split("{who}")[0]; // 「已賣給 」：伺服器給的是整句，名字拆出來自己壹行，長的才放得下
 // 旅客買走的：寫明是旅客、今天買的加幾點，名字按了開旅客卡
-const npcSold = n => btn([h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, h("u", null, n.at ? `賣給旅客 ${casArtClock(n.at)}` : "已賣給旅客"), h("b", null, h("span", { class: "gp-who" }, n.name), h("i", { "aria-hidden": "true" }, "›")))],
-  () => openNpcCard(n.id, n.name), "gp-b gp-npc", { "aria-label": `已賣給旅客 ${n.name}，看他的狀況` });
+const npcSold = n => btn([h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, h("u", null, n.at ? `旅客 ${casArtClock(n.at)}` : "旅客買走"), h("b", null, h("span", { class: "gp-who" }, n.name), h("i", { "aria-hidden": "true" }, "›")))],
+  () => openNpcCard(n.id, n.name), "gp-b gp-npc", { title: n.name, "aria-label": `已賣給旅客 ${n.name}，看他的狀況` });
 // 旅客白天隨時會買走：畫廊開著、看得到的時候，每兩分鐘重新報價
 let quoteTimer = 0;
 const watchQuote = () => { if (!quoteTimer) quoteTimer = setInterval(() => { if (!document.querySelector(".gal")) { clearInterval(quoteTimer); quoteTimer = 0; } else if (!document.hidden) quote(); }, 120000); };
@@ -106,7 +106,7 @@ export function artPriceTag(id, title, tier) {
     if (tier) tier.textContent = it.tierName;
     const money = (cls, word, n, run, off) => hangTag(cls, coin(n), why || word, run, busy || off, `${word}${of}，${it.tierName}，${casNum(n)} 籌碼${why ? "，" + why : ""}`), who = it.sold && it.sold.startsWith(soldWord) ? it.sold.slice(soldWord.length) : "";
     if (it.sold && !onSale && it.soldNpc) { box.replaceChildren(npcSold(it.soldNpc)); return; }
-    box.replaceChildren(it.sold && !onSale ? h("div", { class: "gp-b" }, h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, who ? [h("u", null, soldWord.trim()), h("b", null, who)] : it.sold)) // 一幅一主（決定 0229）：別人的畫只寫是誰的
+    box.replaceChildren(it.sold && !onSale ? h("div", { class: "gp-b" }, h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, who ? [h("u", null, soldWord.trim()), h("b", { title: who }, who)] : it.sold)) // 一幅一主（決定 0229）：別人的畫只寫是誰的
       : (it.auction || onSale) && !it.owned ? aucTag(of)
       : it.owned ? money("gp-sell", "賣回", it.sellPrice, () => trade("sell", id), locked) : money("", "買下", it.price, () => trade("buy", id), !it.canBuy));
   };
