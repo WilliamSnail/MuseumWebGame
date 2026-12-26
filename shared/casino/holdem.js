@@ -28,6 +28,8 @@ import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYield
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
+import { hdItemNewHand, hdItemRingFold, hdItemSettle, hdItemView } from "./holdem_item.js";
+import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
 
 const hdN = v => (Number.isFinite(+v) ? Math.floor(+v) : 0);
@@ -99,7 +101,9 @@ function hdNpcRun(t, ctx, now) {
     const raised = (t.log || []).some(x => x.uid === s.uid && x.street === t.street && x.a === "raise");
     const pl = toCall > 0 && hdRoom(s) === 0 ? { a: "call" } : hdNpcPlay(NUM.casino.npcCas.play[s.npc.play], s.npc.style, { seen, raised, tilt: !!s.npc.tilt, hole: s.hole, board: t.board, toCall, pot, bet: s.bet, curBet: t.curBet, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, bb: hdBlinds(t).bb });
     s.npc.quirk = pl.why || ""; // 這壹下是他的個性使出來的：說那幾句（holdem_say.js）
-    let r = hdAct(t, s.uid, pl.a, pl.to, ctx, now);
+    const lv = t.board.length ? hdNpcMade(s.hole, t.board).lv : hdNpcPre(s.hole);
+    const act = hdItemRingFold(t, s, ctx, pl, lv >= (t.board.length ? 3 : 4)); // 有人轉了戒指（決定 0272）
+    let r = hdAct(t, s.uid, act.a, act.to, ctx, now);
     if (r.ok && s.npc.tilt && (pl.a === "raise" || pl.a === "allin")) s.npc.tilt = false; // 賭氣只有壹下
     if (!r.ok) r = hdAct(t, s.uid, toCall > 0 ? "fold" : "check", 0, ctx, now);
     if (!r.ok) break;
@@ -210,6 +214,7 @@ export function casHStart(t, ctx, now) {
   t.hand++; t.btn = btn; t.street = 0; t.board = [];
   seated.forEach(s => { s.hole = []; s.put = 0; s.bet = 0; s.st = "idle"; s.acted = false; s.cap = 0; s.s0 = s.stack; s.last = null; });
   t.log = [];
+  hdItemNewHand(t);
   D.forEach(s => { s.st = "in"; s.cap = caps[s.uid]; });
   t.E = Math.max(...D.map(s => s.cap));
   for (const id of t.order) { const s = t.seats[id]; if (s.st === "in") s.hole = [deck.pop(), deck.pop()]; }
@@ -379,6 +384,7 @@ function hdSettle(t, ctx, now, how, late = 0) {
   const res = { hand: t.hand, how, winners: [...new Set(pots.flatMap(p => p.winners))], pot: total, rake, net: delta, board: t.board.slice(), street: t.street, pots: pots.map(p => ({ amount: p.amt, winners: p.winners, elig: p.elig.map(s => s.uid) })), back, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) }; // nicks：全下以後離桌的人，結算還寫得出名字
   if (how === "showdown") { res.cards = {}; res.names = {}; alive.forEach(s => { res.cards[s.uid] = s.hole.slice(); res.names[s.uid] = holdemName(scores[s.uid]); }); }
   t.res = res;
+  hdItemSettle(t, ctx, dealt, how); // 牌桌道具（決定 0272）：要在收牌、清牌堆之前
   if (Array.isArray(ctx.hlog)) ctx.hlog.push({ at: now, pid: t.pid, hand: t.hand, lv: t.lv, how, street: t.street, pot: total, rake, net: delta, players: dealt.length, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) });
   dealt.forEach(s => { s.put = 0; s.bet = 0; s.st = "idle"; s.acted = false; s.hole = []; s.cap = 0; });
   const long = pots.length > 1 || res.winners.length > 1; // 有邊池、多位贏家：多給壹點時間讀
@@ -536,6 +542,9 @@ export function casHView(t, uid, now, ctx) {
     sitting: !!me, seatsMax: C.seats, waitWhy: t.phase === "wait" ? t.waitWhy || null : null, ask: casAskView(t, now, casYieldFull(t, C.seats)), ...casYieldView(t, uid, now, { seats: C.seats, npcs: () => hdYieldNpcs(t) }),
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
+  if (Array.isArray(t.fx)) v.fx = t.fx.map(x => Object.assign({}, x)); // 這手誰用了道具（全桌看得到）
+  const items = ctx && me ? hdItemView(t, uid, ctx.wallets[uid], ctx.day) : null;
+  if (items) v.items = items;
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
   v.talk = Array.isArray(t.talk) ? t.talk.map(x => Object.assign({}, x)) : []; v.acts = t.acts | 0; v.at = hdAt(t); // 旅客說的話，畫面照 k（第幾個動作）排時間冒泡（holdem_say.js）
   v.log = Array.isArray(t.log) ? t.log.slice(-C.logMax).map(x => Object.assign({}, x)) : []; // 這手的動作紀錄（旅客的動作也在裡面，伺服器壹口氣做完、畫面靠它補回去）
@@ -545,6 +554,7 @@ export function casHView(t, uid, now, ctx) {
   }
   return v;
 }
+export { casHItem } from "./holdem_item.js";
 // 有沒有人坐著（桌子可以收了）
 export const casHEmpty = t => t.order.length === 0;
 // 全館日報要算的「打牌中」：桌上的籌碼（沒投入的加投入的）
