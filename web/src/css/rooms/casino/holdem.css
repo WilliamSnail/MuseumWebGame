@@ -353,3 +353,4 @@
 .hdi-inkn { padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; }
 .hdi-marks { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px; margin: 0; font-size: var(--type-tiny); }
 .hdi-marks span { padding: 0 6px; border-radius: 6px; white-space: nowrap; background: rgba(0, 0, 0, .3); } .hdi-marks b { margin-right: 4px; font-size: var(--type-small); } .hdi-marks b.red { color: #FF9C8A; }
+@media (max-width: 760px) { .hd-felt:has(.hd-result) .hdi-bar > .hdi-play { display: none; } } /* 結果出來時那行會蓋住邊池的字 */
