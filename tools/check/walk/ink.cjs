@@ -26,11 +26,11 @@ walk(async () => {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
       const v = await view(A); if (ok(v)) return v;
-      if (v.turn === A.uid) await act(A); else if (v.turn === B.uid) await act(B); else await sleep(800);
+      if (v.toAct === A.uid) await act(A); else if (v.toAct === B.uid) await act(B); else await sleep(800);
     }
     throw new Error("走不到：" + what);
   };
-  const myTurn = v => v.phase === "play" && v.turn === A.uid && v.seats.filter(s => s.st === "in").length >= 2;
+  const myTurn = v => v.phase === "play" && v.toAct === A.uid && v.seats.filter(s => s.st === "in").length >= 2;
   const inked = X => X.B.run(`document.querySelectorAll(".hdi-inked").length`);
   const clean = async (name, o) => { // 別人那邊：收到的資料和畫面都不能有記號的痕跡
     const p = await pushed(B), h = p.hi || {}, c = (await view(B)).hi || {};
