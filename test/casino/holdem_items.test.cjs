@@ -202,5 +202,14 @@ T("旅客座位問巧克力、戒指、後悔眼鏡：回原因，不丟錯", G 
   const { t, ctx, npc } = ringTable(G);
   for (const k of ["choco", "ring", "regret"]) assert.ok(G.hiWhy(t, npc, k, ctx));
 });
+T("地下寶箱：4 成有東西、一天一次、滿了換下一樣", G => {
+  const C = G.NUM.casino.holdem.items, w = wallet(G, 0);
+  assert.strictEqual(G.hiChest(w, "d1", 0.4).got, null); assert.ok(G.hiChest(w, "d1", 0).again); assert.strictEqual(w.hdi.choco, 0);
+  assert.strictEqual(G.hiChest(w, "d2", 0).got, "choco"); assert.strictEqual(G.hiChest(w, "d2", 0.39).got, "choco"); assert.strictEqual(w.hdi.choco, 1);
+  assert.strictEqual(G.hiChest(w, "d3", 0.21).got, "regret"); assert.strictEqual(G.hiChest(w, "d4", 0.39).got, "west"); assert.strictEqual(G.hiChest(w, "d5", 0.33).got, "regret");
+  w.hdi.west = C.cap.west; assert.strictEqual(G.hiChest(w, "d6", 0.39).got, "choco");
+  w.hdi.choco = C.cap.choco; w.hdi.regret = C.cap.regret; assert.strictEqual(G.hiChest(w, "d7", 0).got, null);
+  C.on = false; const n = wallet(G, 0); assert.strictEqual(G.hiChest(n, "d1", 0).write, false); assert.ok(!(n.hdi && n.hdi.chest));
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

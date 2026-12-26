@@ -57,6 +57,25 @@ export function hiGift(w) {
   return got;
 }
 
+// 地下寶箱多給的（翊文 12-26）：一天第壹次開箱骰壹次。r 是伺服器給的 0～1，網頁不傳任何結果
+//   回 { got: "choco"|"regret"|"west"|null, again, write }。抽到的那樣滿了，照 choco → regret → west 換下壹樣沒滿的；都滿了不給
+export function hiChest(w, day, r) {
+  const C = hiC();
+  if (!C.on || !w) return { got: null, write: false };
+  const h = hiFix(w);
+  if (h.chest && h.chest.day === day) return { got: h.chest.got || null, again: true, write: false };
+  const kinds = Object.keys(C.chest.w), sum = kinds.reduce((n, k) => n + C.chest.w[k], 0);
+  let got = null;
+  if (r < C.chest.p) {
+    let x = (r / C.chest.p) * sum, i = 0;
+    while (i < kinds.length - 1 && x >= C.chest.w[kinds[i]]) x -= C.chest.w[kinds[i++]];
+    got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < C.cap[k]) || null;
+  }
+  if (got) h[got]++;
+  h.chest = got ? { day, got } : { day };
+  return { got, write: true };
+}
+
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };
 const hiOwn = s => (hiObj(s.hi) ? s.hi : (s.hi = {}));
 const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(e); };
