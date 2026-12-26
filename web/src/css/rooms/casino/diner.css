@@ -135,6 +135,7 @@
 .dn-rule { font-size: var(--type-small); line-height: 1.5; color: #EADFC6; }
 .dn-rgs h4 { margin: 8px 0 4px; font-size: var(--type-small); letter-spacing: .2em; color: #F8E3A0; }
 .dn-rgs .dn-cards { flex: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.dn-rgs .dn-watches { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 四只排兩排，不要剩壹只孤零零 */
 .dn-card.dn-rg { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "pic tkd tkd" "price price buy"; gap: 2px 8px; }
 .dn-rg > .dn-tkd { align-self: start; }
 .dn-rg > .dn-price { justify-self: start; align-self: center; }
@@ -146,7 +147,7 @@
 .dn-worn { grid-area: buy; justify-self: end; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; font-size: var(--type-body); font-weight: 700; color: #F8E3A0; white-space: nowrap; }
 .dn-worn::before { content: "✓"; }
 @media (max-width: 760px) {
-  .dn-rgs .dn-cards { grid-template-columns: minmax(0, 1fr); }
+  .dn-rgs .dn-cards, .dn-rgs .dn-watches { grid-template-columns: minmax(0, 1fr); }
   .dn-card.dn-rg { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 6px 8px; }
   .dn-rg .dn-buy.btn { min-height: 44px; }
   .dn-worn { min-height: 44px; }

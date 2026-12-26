@@ -204,7 +204,7 @@ function rgCard(x, S) {
 function rgSection(S) {
   const list = (S.rings || []).filter(x => x.owned || (x.price != null && x.k !== "jade")); // 還沒定價的、沒領到的玉尾戒不列
   if (!list.some(x => x.k !== "jade")) return null;
-  const group = (title, rows) => (rows.length ? [h("h4", null, title), h("ul", { class: "dn-cards" }, rows.map(x => rgCard(x, S)))] : null);
+  const group = (title, rows) => (rows.length ? [h("h4", null, title), h("ul", { class: "dn-cards" + (rows[0].watch ? " dn-watches" : "") }, rows.map(x => rgCard(x, S)))] : null);
   return h("section", { class: "dn-tk dn-rgs" }, h("h3", null, "戒指、手錶", h("small", null, "德州的賭神版戴")),
     h("p", { class: "dn-rule" }, "買壹次永久，戴在手上別人看得到。壹手只算壹款。不能賣回，也不能送。"),
     group("戒指", list.filter(x => !x.watch)), group("手錶", list.filter(x => x.watch)));
