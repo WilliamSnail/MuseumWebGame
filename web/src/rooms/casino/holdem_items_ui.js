@@ -19,8 +19,8 @@ const westN = () => ((NUM.casino.holdem.items || {}).westCards > 1 ? "兩" : "�
 export const ITEMS = {
   choco: { name: "巧克力", short: "巧克力", icon: itemPic("choco"), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
   ring: { name: "玉尾戒", short: "玉尾戒", icon: itemPic("ring"), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
-  us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", tiny: "有框", icon: itemPic("us"), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
-  west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: itemPic("west"), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
+  us: { name: "有框佩晶體顯影眼鏡", sub: "漂亮國過時款", short: "有框眼鏡", tiny: "有框", icon: itemPic("us"), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
+  west: { name: "隱形佩晶體顯影眼鏡", sub: "德國佩卡最新款", short: "隱形眼鏡", tiny: "隱形", icon: itemPic("west"), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
   swap: { name: "變牌", short: "變牌", icon: itemPic("swap"), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
   regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: itemPic("regret"), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
 };

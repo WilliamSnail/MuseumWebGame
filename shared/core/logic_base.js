@@ -61,6 +61,9 @@ export function secretKey(text, day) {
 }
 export const secretSeed = (text, day) => { const k = secretKey(text, day); return k === String(text) ? hashStr(k) : parseInt(k.slice(0, 8), 16); };
 // 一串亂數（0～1）：一塊塊抽
+// 伺服器祕密的壹份，給不能 import shared/stock/in.js 的檔用；只由 casInSecret 寫
+let SRV_SECRET = "";
+export function srvSecret(s) { if (s) SRV_SECRET = s; return SRV_SECRET; }
 export function secretRng(text) {
   let n = 0, h = "", i = 8;
   return () => { if (i === 8) { h = sha256Hex(`${text}|${n++}`); i = 0; } return parseInt(h.slice(i * 8, ++i * 8), 16) / 4294967296; };

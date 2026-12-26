@@ -99,6 +99,7 @@ async function invite(me, pid, npcId, gift) {
 // 把他放回去：不再留給任何隊，今天陪的趟數退壹（邀請沒成）
 async function npcRelease(npcId, day) {
   await db().runTransaction(async tx => {
+    await twSecret();
     const { house } = casHouseFix(parse(await tx.get(houseRef())), day);
     npcCoopRefund(house, day, npcId);
     put(tx, houseRef(), house);
@@ -107,6 +108,7 @@ async function npcRelease(npcId, day) {
 // 隊伍解散了（沒開始、或趟被清掉）：留給這一隊的旅客都放走，不用等停留時間到
 export async function coopNpcRelease(pid) {
   await db().runTransaction(async tx => {
+    await twSecret();
     const day = taipeiDay(now()), { house } = casHouseFix(parse(await tx.get(houseRef())), day);
     const c = house.npcCoop;
     if (!c || !c.at) return;
@@ -123,6 +125,7 @@ async function dismiss(me, pid, npcId) {
   await changeParty(pid, q => partyNpcRemove(q, npcId));
   await db().runTransaction(async tx => {
     const hs = await tx.get(houseRef()), day = taipeiDay(now());
+    await twSecret();
     const { house } = casHouseFix(parse(hs), day);
     npcCoopRefund(house, day, npcId, pid); // 沒出發就請走：趟數退壹，禮物不退
     put(tx, houseRef(), house);
@@ -148,6 +151,7 @@ export async function coopNpcEnd(run) {
   const humans = run.over === "done" ? [...new Set((run.members || []).filter(m => !m.npc && !m.guard && typeof m.id === "string").map(m => m.id))] : []; // 壹次完整走完（到 B5 出口）才記旅客的好感度
   await db().runTransaction(async tx => {
     const [hs, ...ws] = await Promise.all([tx.get(houseRef()), ...humans.map(id => tx.get(walletRef(id)))]);
+    await twSecret();
     const { house } = casHouseFix(parse(hs), day), wallets = ws.map(s => (s.exists ? casWalletFix(parse(s), day) : null));
     npcs.forEach(m => npcCoopDone(house, day, m.npc, m.san));
     put(tx, houseRef(), house);

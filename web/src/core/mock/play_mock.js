@@ -3,6 +3,7 @@
 // 網址 ?mock&hand=0,4,12,21（21 點照順序發這幾張：你、莊家、你、莊家……；0～51，除以 13 的餘數 0 是 A）
 // 網址 ?mock&slot=24（轉盤壹定停第幾格，0 開始）、?mock&stars=5（大禮包壹定開到幾星，只改畫面看到的）、
 //   ?mock&play=1（21 點的牌固定：你 10、6，莊家明牌 9，要牌拿 2；量版面用，tools/check/ui_states.cjs）
+import { casInSecret } from "../../../../shared/stock/in.js";
 import { casBuy, casHouseFix, casHouseNew, casOpenPacks, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletNew, casWalletView } from "../../../../shared/casino/wallet.js";
 import { casRoundView } from "../../../../shared/casino/core.js";
 import { CAS_PACKS } from "../../../../shared/casino/text.js";
@@ -17,6 +18,7 @@ const DECK = [20, 30, 40, 1, 8, 5, 6, 9];
 let M = null;
 function box(chips) {
   if (M) return M;
+  casInSecret("本機測試用");
   const day = todayStr(), w = casWalletFix(casWalletNew(), day), house = casHouseFix(casHouseNew(), day).house;
   w.chips = chips; w.tickets = 10; M = { w, house, day, round: null, P: null, id: 0 }; return M;
 }
