@@ -35,7 +35,7 @@ async function checkServer() {
       if (me) await enterAccount(me);
       else if (UI.netInfo.auth === "access") await doLogin({}); // B：Cloudflare Access 已經登入過，不用登入畫面
       else if (UI.netInfo.auth === "dev" && devName()) await doLogin({ name: devName() }); // 開發：網址帶 ?user= 直接登入
-    } catch (e) { /* 留在登入畫面 */ }
+    } catch (e) { if (DEV) console.error("自動登入沒成功", e.code || "", e.message); /* 留在登入畫面 */ }
   }
   refreshLogin();
 }
@@ -97,6 +97,7 @@ async function doLogin(cred, err) {
     await enterAccount(me);
     snd("bell");
   } catch (e) {
+    if (DEV) console.error("登入沒成功", e.code || "", e.message); // 開發時：檢查工具看得到原因
     if (err) err.textContent = e.code === "not_ready" ? "這種登入還沒做好。" : (e.message || "登入失敗了。");
     snd("error");
   }
