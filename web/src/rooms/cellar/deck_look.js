@@ -21,7 +21,7 @@ function sweep(g, from, color) {
   g.lineCap = "round"; [[INK, 38, 8], [color, 23, 0]].forEach(([c, w, grow]) => { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; g.beginPath(); g.arc(256, 256, r, a + 0.3, end); g.stroke(); head(grow); });
 }
 const foot = color => g => [[INK, 22], [color, 12]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); }); // 分身腳下的圈
-// 分身：身體連帽子照抄壹份。材質是自己的，才能單獨變淡；形狀和圖跟本人共用，收掉的時候不能放掉
+// 分身：身體連帽子另外做壹個。材質是自己的，才能單獨變淡；形狀和圖跟本人共用，收掉的時候不能放掉
 function twin(body, glow) {
   const g = new Group(), mats = [], inv = new Matrix4(); body.updateWorldMatrix(true, true); inv.copy(body.matrixWorld).invert();
   const own = m => { const c = m.clone(); c.transparent = true; if (c.emissiveIntensity != null) c.emissiveIntensity = Math.max(glow, c.emissiveIntensity); mats.push([c, m.opacity]); return c; };
