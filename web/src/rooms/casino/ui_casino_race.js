@@ -7,7 +7,7 @@
 import { casNum } from "../../../../shared/casino/core.js";
 import { casCut } from "../../../../shared/casino/npc_reply.js";
 import { casRaceLand, casRaceLane, casRaceUsed } from "../../../../shared/casino/race_odds.js";
-import { raceTime } from "./race_time.js";
+import { COUNT, raceTime } from "./race_time.js";
 import { CAS_RACE_TEXT } from "../../../../shared/casino/text.js";
 import { nowMs } from "../../../../shared/core/logic_base.js";
 import { NUM } from "../../../../shared/core/config.js";
@@ -20,6 +20,7 @@ import { faceEl, npcFace, seatsFrame } from "./ui_casino_seats.js";
 import { CHIPS } from "./ui_casino_blackjack.js";
 import { gameIntro } from "./ui_casino_felt.js";
 import { safeThings } from "./race_key.js";
+import { closedDrawer, frontPillow, haveStock, openDrawer, pillowCells } from "./race_drawer.js";
 import { paidChips } from "./race_chips.js";
 import { nextSay } from "./race_say_queue.js";
 import { BUBBLE_MS } from "./holdem_show.js"; // 泡泡停多久跟德州一樣
@@ -121,12 +122,14 @@ function held(st, r) {
   setTimeout(() => { const x = st.held; st.held = null; st.view = null; if (alive(st) && x) { take(st, x); draw(); } }, wait);
   return true;
 }
+// 兩條路來的，慢的那份可能是舊的：跑到後面了不能退回前面壹段
+const older = (was, v) => !!(was && was.race === v.race && was.step === "run" && was.run && (v.step === "bet" || v.step === "cheer" || (v.step === "run" && v.run && v.run.beats.length < was.run.beats.length)));
 function take(st, r) {
   if (held(st, r)) return;
   if (typeof r.chips === "number") setChips(r.chips);
   if (r.mine) st.mine = r.mine;
   if (r.mine && r.mine.bets && r.mine.bets.length) (st.played || (st.played = new Set())).add(r.mine.race);
-  if (r.view) {
+  if (r.view && !older(st.view, r.view)) {
     if (st.view && (st.view.race !== r.view.race || st.view.step !== r.view.step)) { st.pick = false; st.aim = null; st.toss = {}; if (st.view.race !== r.view.race) st.say.queue = st.say.live = []; if (st.sheet === "invite" || (st.sheet === "next" && st.view.race !== r.view.race)) st.sheet = null; st.sel = st.view.race !== r.view.race ? null : st.sel; }
     st.view = Object.assign({}, r.view, { things: safeThings(r.view.things) });
     for (const s of r.view.say || []) if (s.n > st.say.seen) { st.say.seen = s.n; for (const text of casCut(s.text)) st.say.queue.push({ ...s, text }); } // 「｜」分開的照德州分兩顆講
@@ -175,12 +178,19 @@ function onTrack(st, how, v) {
 const left = v => Math.max(0, Math.ceil((v.until - nowMs()) / 1000)); // 時間都用伺服器的
 // 伺服器壹分鐘沒聽到就當走了。這壹步到了：每個人錯開 0～1.5 秒再催（公開那份先換了就不用催）；催了還沒換，隔 1.5 秒再催
 const PING_MS = 30000, SPREAD_MS = 1500, RETRY_MS = 1500, STALE_MS = 10000;
+// 只換字、不換元素：多壹個少壹個元素，全站的 :has() 樣式都要重查壹遍，手機會頓壹下
+function setText(el, text) { const t = el.firstChild; if (t && t.nodeType === 3 && !t.nextSibling) { if (t.nodeValue !== text) t.nodeValue = text; } else el.textContent = text; }
+// 時間到了催壹次（大家錯開 0～0.4 秒）；已經換了就不用催。沒回來越隔越久再催，最多 6 次：伺服器慢的時候不能全館壹直狂問。之後靠 PING_MS 那個
+const retryWait = n => RETRY_MS * 2 ** Math.min(n, 3) * (1 + Math.random() * 0.3), RETRY_MAX = 6;
+function askAt(st, at, same, n = 0) {
+  setTimeout(() => { if (!alive(st) || !same()) return; ping(st); if (n + 1 < RETRY_MAX) askAt(st, nowMs() + retryWait(n), same, n + 1); }, Math.max(0, at - nowMs()) + Math.random() * 400);
+}
 function tick(st) {
   if (!alive(st)) return;
   if (!st.offs.length) listen(st); // 開畫面時還沒登入好的話，登入好了再聽
   if (!st.view) return;
   const v = st.view, n = left(v);
-  for (const el of st.m.surface.querySelectorAll(".race-left")) el.textContent = `${n} 秒`;
+  for (const el of st.m.surface.querySelectorAll(".race-left")) setText(el, `${n} 秒`);
   const say = st.say;
   if (nowMs() >= say.until && say.queue.length) { const s = nextSay(say.queue, v.run, nowMs()); say.until = s ? nowMs() + SAY_MS : 0; if (s) addBub(st, s); }
   if (v.step === "pay") fillSaying(st); else showBubs(st);
@@ -191,11 +201,18 @@ function tick(st) {
     updateRank(st);
     const sig = liveSig(st) + runDo(st);
     if (sig !== st.sig) { st.sig = sig; draw(); }
-    // 下一段到時間了催一次（錯開 0～0.4 秒），沒收到下一段跑道就停著等
-    if (v.run.next && st.asked !== v.run.next) { st.asked = v.run.next; setTimeout(() => { if (alive(st)) ping(st); }, Math.max(0, v.run.next - nowMs()) + Math.random() * 400); }
+    // 下一段到時間了就催；沒收到以前，跑道自己慢下來等
+    const next = v.run.next;
+    if (next && st.asked !== next && !(st.soon === v.race && !v.run.beats.length)) { st.asked = next; askAt(st, next, () => st.view && st.view.step === "run" && st.view.run && st.view.run.next === next); }
   }
-  if (!n && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; }
-  if (!n && nowMs() >= st.retry) { st.retry = nowMs() + RETRY_MS; ping(st); }
+  // 押完要馬上換到跑：晚知道的話，第壹眼就已經跑到壹半
+  if (v.step === "bet" && v.until - nowMs() < 1000 && st.soon !== v.race) { st.soon = v.race; 
+    const mine = () => st.view && st.view.race === v.race, C = NUM.casino.race;
+    askAt(st, v.until, () => mine() && st.view.step === "bet");
+    if (COUNT > C.lockSec) askAt(st, v.until + (COUNT - C.lockSec) * 1000, () => mine() && (st.view.step === "bet" || (st.view.step === "run" && !st.view.run.beats.length))); // 第壹段什麼時候抽是算得出來的，不等「換到跑」那份回來才問
+  }
+  if (!n && v.step !== "bet" && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; st.tries = 0; }
+  if (!n && v.step !== "bet" && nowMs() >= st.retry && st.tries < RETRY_MAX) { st.retry = nowMs() + retryWait(st.tries++); ping(st); }
   else if (!document.hidden && nowMs() - st.pinged >= PING_MS) ping(st);
 }
 // ---------- 台詞泡泡（長相用德州的 .seats-bub；從說的人頭像冒出來） ----------
@@ -212,7 +229,8 @@ function showBubs(st) {
   if (narrow()) st.say.live = st.say.live.slice(-1); // 手機放兩顆會蓋住佩佩：輪流講
   for (const el of [...layer.children]) if (!st.say.live.some(b => b.el === el)) el.remove();
   for (const b of st.say.live) if (b.el.parentNode !== layer) layer.append(b.el);
-  placeBubs(st);
+  // 沒有泡泡、位置也沒變就不量：量壹次就要把整頁的樣式算完
+  const key = st.say.live.map(b => b.uid + b.text).join() + window.innerWidth + st.view.step; if (st.say.live.length && layer.dataset.key !== key) placeBubs(st); layer.dataset.key = key;
 }
 // 尖角指著說的人，不出框；兩顆不能疊，放不下（兩個人站太近又靠邊）舊的那顆先收
 function placeBubs(st) {
@@ -239,11 +257,17 @@ function runDo(st) {
   const t = v.things.find(t => t.by === myId() && flying(v, t));
   return t ? `${THING[t.d]}等壹下就到` : "挑壹隻，丟東西給牠";
 }
+// 抽屜拉開時，標題那行先把後果講清楚（丟以前要知道；不另外佔位子）。沒拉開回空字串
+function pickSay(st) {
+  const v = st.view, p = st.sel, cheer = v.step === "cheer";
+  if (!st.pick || p == null || !(cheer || v.step === "run") || !haveStock(mineNow(st).pillows).length || v.things.some(t => t.d === 1 && (t.by === myId() || (cheer && t.p === p)))) return "";
+  return narrow() ? `丟哪個給${nameOf(p)}？不會還` : `丟哪個抱枕給${nameOf(p)}？牠多跑壹格、賠率變低，抱枕不會還`;
+}
 function headRow(st) {
   const v = st.view, at = Object.keys(STEPS).indexOf(v.step);
   return h("div", { class: "race-headrow" },
     h("ol", { class: "race-steps", "aria-label": "這壹場走到哪" }, Object.values(STEPS).map(([name], i) => h("li", { class: i === at ? "now" : i < at ? "past" : null, "aria-current": i === at ? "step" : null }, `${i + 1} ${name}`, i === at ? h("span", { class: "race-left", role: "timer" }, `${left(v)} 秒`) : null))),
-    h("p", { class: "race-do" }, v.step === "pay" && v.run ? `${nameOf(v.run.order[0])}佩佩第壹名！` : v.step === "run" ? runDo(st) : STEPS[v.step][1], v.small && (v.step === "cheer" || v.step === "bet") ? h("small", null, "現在是小注") : null),
+    h("p", { class: "race-do" }, v.step === "pay" && v.run ? `${nameOf(v.run.order[0])}佩佩第壹名！` : pickSay(st) || (v.step === "run" ? runDo(st) : STEPS[v.step][1]), v.small && (v.step === "cheer" || v.step === "bet") ? h("small", null, "現在是小注") : null),
     v.step === "cheer" || v.step === "bet" ? infoLine(st) : null,
     h("p", { class: "race-plate" }, h("b", null, `${v.L} 格`), h("b", { class: v.wax ? "wax" : null }, v.wax ? [raceIcon("feet"), "打蠟（滑）"] : "乾的")));
 }
@@ -352,23 +376,20 @@ function detail(st) {
 }
 // 兩行的大鈕：第一行做什麼，第二行後果（或為什麼不行）。不行的時候照樣按得到，按了說原因
 const bigBtn = (cls, title, sub, why, go, more = {}) => h("button", Object.assign({ type: "button", class: cls + (why ? " race-off" : ""), "aria-disabled": why ? "true" : null, onClick: () => (why ? note(why, "bad") : go()) }, more), h("b", null, title), h("small", null, why || sub));
-const pickAsk = p => `丟哪個抱枕到${nameOf(p)}佩佩的跑道？丟了牠比較會贏、賠率變低，抱枕不會還。`;
-const pickRow = (st, p) => h("div", { class: "race-row" }, mineNow(st).pillows.filter(x => x.n > 0).map(x => btn(`${x.name}（${x.n}）`, () => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }, "small")), btn("不丟了", () => { st.pick = false; draw(); }, "small"));
-// 手機：蓋在能力那塊上面，高度不變，跑道才不會被壓扁
-const pickOver = st => h("div", { class: "race-picking" }, h("p", null, pickAsk(st.sel)), pickRow(st, st.sel));
 function cheerAct(st) {
   const v = st.view, m = mineNow(st), p = st.sel;
-  if (p != null && st.pick && !narrow()) return h("div", { class: "race-card race-pick" }, h("p", null, pickAsk(p)), pickRow(st, p));
   const count = m.pillows.reduce((n, x) => n + x.n, 0), full = k => p != null && v.things.some(t => t.p === p && t.d === k);
   const threw = d => v.things.some(t => t.by === myId() && t.d === d); // 抱枕和香蕉皮分開算
   const none = p == null ? "先點上面壹隻" : "";
-  const noPillow = none || (threw(1) ? "這場丟過了" : !count ? "沒有抱枕，去抱枕部做" : full(1) ? "這條跑道有抱枕了" : "");
+  const noPillow = none || (threw(1) ? "這場丟過了" : !count ? "沒有抱枕了" : full(1) ? "這條跑道有抱枕了" : "");
   const noPeel = none || (threw(-1) ? "這場丟過了" : full(-1) ? "這條跑道有香蕉皮了" : "");
   const cheering = p != null && m.cheer === p;
-  return h("div", { class: "race-card" },
+  const drawer = st.pick && !noPillow; // 跟跑的時候同一個抽屜，往上蓋住，別的不動
+  return h("div", { class: "race-card" + (drawer ? " race-has-drawer" : "") },
     bigBtn("race-go", p == null ? "幫牠加油" : cheering ? "收回加油" : `幫${nameOf(p)}加油`, cheering ? `你正在挺${nameOf(p)}` : `最多票的起跑＋${NUM.casino.race.cheerPlus}`, none, () => { snd("coin"); act(st, { act: "cheer", p: cheering ? null : p }); }, { disabled: st.busy ? true : null }),
-    bigBtn("race-sub", "丟抱枕", `多跑壹格，用掉壹個（有 ${count}）`, noPillow, () => { st.pick = true; draw(); }),
-    bigBtn("race-sub", "丟香蕉皮", "少跑壹格", noPeel, () => act(st, { act: "throw", k: "banana", p })));
+    bigBtn("race-sub", "丟抱枕", `多跑壹格（有 ${count}）`, noPillow, () => { st.pick = true; draw(); }),
+    bigBtn("race-sub", "丟香蕉皮", "少跑壹格", noPeel, () => act(st, { act: "throw", k: "banana", p })),
+    drawer ? openDrawer(m.pillows, () => { st.pick = false; draw(); }, x => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }) : null);
 }
 function betAct(st) {
   const m = mineNow(st), aim = st.aim, whys = [0, 1, 2, 3, 4].map(p => betWhy(st, m, p));
@@ -386,7 +407,7 @@ const THING = { 1: "抱枕", "-1": "香蕉皮" }, FAIL_MS = 3000, THREW_MS = 400
 // 跑的時候丟一樣。丟不進去不跳視窗：同一顆鈕換成原因，幾秒後變回來
 async function toss(st, k, p) {
   if (st.busy) return;
-  const m = mineNow(st), stock = m.pillows.filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0]; // 有好幾種抱枕就丟最多的那種
+  const stock = frontPillow(mineNow(st).pillows, st.pillow);
   st.busy = true; draw();
   let r = null;
   try { r = await NET.call("casinoRace", Object.assign({ race: st.view.race, nonce: nonce(), act: "throw", k, p }, k === "pillow" ? { key: stock.key } : null)); }
@@ -411,8 +432,11 @@ function tossBtn(st, k) {
   if (mine || (m.live && m.live[k])) return face("off", `丟過${what}了`, "跑的時候只能丟壹次");
   if (p == null) return face("off", `丟${what}`, "先點上面壹隻");
   if (spots(v, beatNow(v))[p] >= v.L) return face("off", `丟${what}`, `${nameOf(p)}已經到了`);
-  if (k === "pillow" && !count) return face("off", "丟抱枕", "沒有抱枕，去抱枕部做");
-  return face("", `丟${what}給${nameOf(p)}`, k === "pillow" ? "多跑壹格，用掉壹個" : "少跑壹格", () => toss(st, k, p));
+  if (k === "banana") return face("", `丟${what}給${nameOf(p)}`, "少跑壹格", () => toss(st, k, p));
+  if (!count) return face("off", "沒有抱枕了", "去抱枕部做");
+  const shut = () => { st.pick = false; draw(); }, fling = x => { st.pillow = x.key; st.pick = false; toss(st, k, p); };
+  if (st.pick && haveStock(m.pillows).length) return openDrawer(m.pillows, shut, fling);
+  return closedDrawer(frontPillow(m.pillows, st.pillow), nameOf(p), st.busy, () => { st.pick = true; draw(); }, fling);
 }
 function runAct(st) {
   const m = mineNow(st);
@@ -444,7 +468,7 @@ function sheet(st) {
 function updateRank(st) {
   if (!st.track) return; // 跑道還沒載好
   // 跑道演到哪，名次就照哪（絆倒、踩到東西只有跑道知道）。卡片不換位置，只換號碼
-  st.track.standing().order.forEach((p, i) => { const no = st.el.runs.children[p] && st.el.runs.children[p].querySelector(".race-rk"); if (no && no.textContent !== String(i + 1)) { no.textContent = String(i + 1); no.dataset.no = i + 1; } });
+  st.track.standing().order.forEach((p, i) => { const no = st.el.runs.children[p] && st.el.runs.children[p].querySelector(".race-rk"); if (no && no.dataset.no !== String(i + 1)) no.dataset.no = i + 1; }); // 字寫在 css 的 attr()，不動元素
 }
 // 跑的時候跑道角落：誰丟了什麼給誰
 // 手機只留最新壹條、過幾秒收掉（兩條會蓋住最下面那隻佩佩）
@@ -529,11 +553,11 @@ function draw() {
   }
   if (!E.root.isConnected) st.m.surface.replaceChildren(E.root);
   E.root.dataset.step = v.step;
-  E.root.classList.toggle("is-flat", !!st.flat);
+  E.root.classList.toggle("is-flat", !!st.flat); E.root.classList.toggle("has-sheet", !!st.sheet);
   if (st.toastStep !== v.step) { st.toastStep = v.step; reseatToasts(); } // 開跑時提示先等著，跑完才出來
   const picking = v.step === "cheer" || v.step === "bet", paying = v.step === "pay" && !!v.run;
   const live = liveSig(st);
-  swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", st.sel, v.things.length, mineNow(st).cheer])]);
+  swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", pickSay(st), st.sel, v.things.length, mineNow(st).cheer])]);
   swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, v.race, v.step])] : []);
   swapKids(E.faces, paying ? [] : [keep(E.faces.firstElementChild, faces(st))]);
   if (paying) swapKids(E.say, []);
@@ -544,8 +568,7 @@ function draw() {
   swapKids(E.stage, onStage.filter(Boolean).map((el, i) => keep(E.stage.children[i], el, [v.race, v.step])));
   swapKids(E.runs, v.step === "pay" ? [] : [0, 1, 2, 3, 4].map(p => keep(E.runs.children[p], runner(st, p), [st.kind, st.unit, st.busy, st.aim, st.sel, v.race, v.step, mineNow(st).chips, live])));
   if (v.step === "run") updateRank(st);
-  const over = v.step === "cheer" && st.pick && st.sel != null && narrow();
-  swapKids(E.detail, picking ? [keep(E.detail.firstElementChild, detail(st), [st.sel, v.race, v.step]), over ? keep(E.detail.children[1], pickOver(st), [st.sel, v.race]) : null].filter(Boolean) : below.map(el => keep(E.detail.firstElementChild, el, [v.race, v.step])));
+  swapKids(E.detail, picking ? [keep(E.detail.firstElementChild, detail(st), [st.sel, v.race, v.step])].filter(Boolean) : below.map(el => keep(E.detail.firstElementChild, el, [v.race, v.step])));
   const bot = v.step === "cheer" ? cheerAct(st) : v.step === "bet" ? betAct(st) : v.step === "run" ? runAct(st) : v.run ? payAct(st) : null;
   swapKids(E.bot, bot ? [keep(E.bot.firstElementChild, bot, [st.busy, st.sel, st.aim, st.unit, st.kind, st.pick, v.race, v.step, live])] : []);
   if (paying) fillSaying(st); else showBubs(st);

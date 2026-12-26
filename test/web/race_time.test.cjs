@@ -36,11 +36,12 @@ test("分段給和一次全給：走到的位置一樣，踩到的、名次跟�
   }
   assert.ok(hit > 200);
 });
-test("下一段晚到：停在原地等，接上以後不往回跳、不頓，追得上", async () => {
-  await load(); for (let g = 0; g < 60; g++) { const { views } = await live(); for (let i = 0; i + 1 < views.length; i++) for (const late of [-0.4, 0.3, 2.5]) {
+test("下一段晚到：自己慢慢往前走著等，不過線、不碰還沒踩到的東西；接上以後不往回跳，追得上", async () => {
+  await load(); let walk = 0, still = 0; for (let g = 0; g < 60; g++) { const { views } = await live(); for (let i = 0; i + 1 < views.length; i++) for (const late of [-0.4, 0.3, 2.5]) {
     const a = T.raceTime(views[i]), b = T.raceTime(views[i + 1]), n = views[i].run.beats.length, at = n * a.B + late, j = T.raceJoin(a, b, at), back = new Set(b.hits.filter(h => h.d < 0).map(h => h.p));
-    for (let p = 0; p < 5; p++) { assert.ok(Math.abs(a.x(p, at) - j.x(p, at)) < 0.01, "接的那一刻跳了"); let was = j.x(p, at); for (let s = at; s < at + 5; s += 0.05) { const x = j.x(p, s); if (!back.has(p)) assert.ok(x > was - 0.03, `往回跳 ${was}→${x}`); assert.ok(x - was < 1.3, "一下跳太遠 " + (x - was)); was = x; } if (at + 4.9 < b.B * (views[i + 1].run.beats.length + 9)) assert.ok(Math.abs(j.x(p, at + 5) - b.x(p, at + 5)) < 0.05, "沒追上"); }
-  } }
+    for (let p = 0; p < 5; p++) { assert.ok(Math.abs(a.x(p, at) - j.x(p, at)) < 0.01, "接的那一刻跳了"); let was = j.x(p, at); for (let s = at; s < at + 5; s += 0.05) { const x = j.x(p, s); if (!back.has(p)) assert.ok(x > was - 0.03, `往回跳 ${was}→${x}`); assert.ok(x - was < 1.3, "一下跳太遠 " + (x - was)); was = x; } if (at + 4.9 < b.B * (views[i + 1].run.beats.length + 9)) { const over = j.x(p, at + 5) - b.x(p, at + 5); assert.ok(over > -0.05 && over < (a.x(p, at) > b.x(p, at) ? 2.5 : 0.05), "沒追上 " + over); }
+      const end = n * a.B, step = views[i].run.beats[n - 1][p]; if (a.cross[p] == null) { const go = a.x(p, end + 0.5) - a.x(p, end); walk += step > 0 && go > 0.2; still += step > 0; for (let s = end + 0.5; s < end + 20; s += 0.5) { assert.ok(a.x(p, s) < a.L - 0.9, "等的時候過線"); assert.ok(a.x(p, s + 0.5) >= a.x(p, s) - 1e-9); } } }
+  } } assert.ok(walk > still * 0.6, `還是停在原地 ${walk}／${still}`);
 });
 test("等名次：等很久才寫「等名次出來」，一等就等到名次出來；重看來不及在結算前演完就跳過", async () => {
   await load(); let long = 0, skip = 0;
