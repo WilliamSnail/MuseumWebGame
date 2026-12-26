@@ -94,6 +94,14 @@ export async function withdrawBoardInvites(uid) {
   for (const [id, iv] of Object.entries(mine)) if (iv.kind === "board" && iv.state === "open") { up[`invites/${id}/state`] = "left"; up[`sent/${uid}/${id}/state`] = "left"; }
   if (Object.keys(up).length) await rtdb().ref().update(up);
 }
+// 開關關著不多讀；讀不到當傳統版，不能卡住邀請（坐下時 casinoHoldem 還會再擋一次舊網頁）
+async function holdemGod(pid) {
+  if (!NUM.casino.holdem.items.on) return false;
+  try {
+    const s = await getFirestore().doc(`casinoHoldem/${pid}`).get();
+    return s.exists && JSON.parse(s.data().data).ed === "god";
+  } catch (e) { console.error("德州讀不到版本", pid, e); return false; }
+}
 export const invite = onCall(async req => {
   const me = await needMember(req);
   const { to, kind } = req.data || {};
@@ -116,7 +124,10 @@ export const invite = onCall(async req => {
   const iid = newId();
   const inv = newInvite({ iid, kind, from: me.uid, fromNick: me.nick, to, toNick: them.nick, now: t, pid: led ? led.pid : null });
   await rtdb().ref().update({ [`invites/${iid}`]: inv, [`sent/${me.uid}/${iid}`]: { to, kind, expires: inv.expires, state: "open" } });
-  await inbox(to, { t: "invited", iid, kind, from: { id: me.uid, nick: me.nick }, expires: inv.expires });
+  // 德州的邀請卡要看得出是傳統版還是賭神版（決定 0272）
+  const god = kind === "holdem" && led && await holdemGod(led.pid);
+  const ed = kind === "holdem" && led && NUM.casino.holdem.items.on ? { ed: god ? "god" : "trad" } : {};
+  await inbox(to, { ...ed, t: "invited", iid, kind, from: { id: me.uid, nick: me.nick }, expires: inv.expires });
   return { iid, expires: inv.expires, toNick: them.nick };
 });
 
@@ -136,6 +147,11 @@ export const inviteReply = onCall(async req => {
   if (isOffline(await statusOf(inv.from))) {
     await closeInvite();
     throw bad(`${inv.fromNick} 已經離線了`);
+  }
+  // 沒重新整理的舊網頁不能接受賭神版的邀請（決定 0272）：邀請留著，重新整理以後再按一次
+  if (inv.kind === "holdem" && req.data.god !== true) {
+    const at = await ledParty(inv.from, "holdem");
+    if (at && await holdemGod(at.pid)) throw bad("這桌是賭神版，請重新整理網頁再接受。");
   }
   // 加進哪一隊：邀請時記下的那一隊；不行的話，邀請的人現在當隊長的那一隊（他同時邀了好幾個人）；都沒有就開一隊新的
   let party = inv.pid ? fixParty((await rtdb().ref(`parties/${inv.pid}`).get()).val()) : null;
