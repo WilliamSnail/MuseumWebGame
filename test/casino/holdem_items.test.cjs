@@ -62,7 +62,7 @@ T("一手只能用一樣；每種自己打滿 10 手才能再用，換桌不重�
   const fresh = setup(G, { gift: false }), w = ctx.wallets[a]; // 新開一桌，拿同一個錢包
   fresh.ctx.wallets[fresh.a] = w;
   assert.match(G.hiWhy(fresh.t, fresh.a, "us", fresh.ctx), /再打 \d+ 手/);
-  w.hdi.n = w.hdi.at.us + 10;
+  w.hdi.n = w.hdi.at.eye + 10;
   assert.strictEqual(G.hiWhy(fresh.t, fresh.a, "us", fresh.ctx), "");
 });
 T("西德款：別人看不出來；用美國款看他的人看到假的，假牌不跟桌面、自己的牌、他的真牌重複，也不會發出來", G => {
@@ -125,7 +125,7 @@ function ringTable(G) {
   return Object.assign(x, { npc });
 }
 // A 在這條街下了注
-const bet = (t, a, npc) => { t.curBet = t.seats[npc].bet + 1000; t.seats[a].bet = t.curBet; t.log = [{ uid: a, a: "raise", street: t.street }]; };
+const bet = (t, a, npc) => { t.curBet = t.seats[npc].bet + 1000; t.seats[a].bet = t.curBet; t.log = [{ uid: a, a: "raise", amt: t.curBet, street: t.street }]; };
 T("戒指：旅客有的信有的不信；大牌不蓋；一次轉只想一次", G => {
   const { t, ctx, a, npc, hand } = ringTable(G), plan = { a: "call", to: 0 };
   assert.ok(G.hiRing(t, a, ctx, hand).ok); t.curBet = t.seats[npc].bet + 1000;
@@ -166,6 +166,41 @@ T("看到的樣子：別人的底牌、牌堆、假牌都不在裡面", G => {
     assert.ok(!/"deck"|"fake"|"hole"/.test(v), v);
     if (u !== a) assert.ok(!/"card"|"seen"/.test(v), v);
   }
+});
+T("假牌不會被變牌拿走、兩張假牌也不一樣", G => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const { t, ctx, a, others, hand } = setup(G, { n: 3, seed }), [o, p] = others;
+    assert.ok(G.hiPeek(t, a, "west", o, ctx, hand).ok);
+    t.toAct = o;
+    const at = t.deck.slice(0, t.deck.length - 5).indexOf(t.deck[0]); // 讓假牌剛好抽到牌堆底那張
+    const fake = G.hiPeek(t, o, "us", a, ctx, hand, () => at / (t.deck.length - 5)).card;
+    assert.strictEqual(fake, t.deck[0]);
+    t.toAct = p;
+    const got = G.hiSwap(t, p, 0, ctx, hand);
+    assert.ok(got.ok && got.card !== fake && t.deck.includes(fake)); noDup(t);
+  }
+});
+T("兩種眼鏡合起來每 10 手一次，變牌自己算", G => {
+  const { t, ctx, a, others, hand } = setup(G);
+  assert.ok(G.hiPeek(t, a, "west", others[0], ctx, hand).ok);
+  G.hiStart(t, ctx); t.toAct = a;
+  assert.match(G.hiWhy(t, a, "us", ctx), /再打 \d+ 手/); assert.match(G.hiWhy(t, a, "west", ctx), /再打 \d+ 手/);
+  assert.strictEqual(G.hiWhy(t, a, "swap", ctx), "");
+});
+T("有人全下以後，眼鏡和變牌都不能用", G => {
+  const { t, ctx, a, others, hand } = setup(G, { n: 3 });
+  t.seats[others[1]].st = "allin";
+  for (const r of [G.hiPeek(t, a, "us", others[0], ctx, hand), G.hiPeek(t, a, "west", others[0], ctx, hand), G.hiSwap(t, a, 0, ctx, hand)]) assert.ok(!r.ok);
+});
+T("戒指：跟注型的全下不算他自己下的注", G => {
+  const { t, ctx, a, npc, hand } = ringTable(G), plan = { a: "call", to: 0 };
+  assert.ok(G.hiRing(t, a, ctx, hand).ok);
+  bet(t, a, npc); t.log = [{ uid: "B", a: "raise", amt: t.curBet, street: t.street }, { uid: a, a: "allin", amt: t.curBet, street: t.street }];
+  assert.strictEqual(G.hiNpcPlan(t, npc, plan, 1, ctx, () => 0).a, "call");
+});
+T("旅客座位問巧克力、戒指、後悔眼鏡：回原因，不丟錯", G => {
+  const { t, ctx, npc } = ringTable(G);
+  for (const k of ["choco", "ring", "regret"]) assert.ok(G.hiWhy(t, npc, k, ctx));
 });
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
