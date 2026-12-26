@@ -27,7 +27,7 @@ const { mergeMain: mergeFromMain } = require("./merge_main.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
 const REPO = "WilliamSnail/MuseumWebGame";
-const FOOTER = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
+const FOOTER = "Generated with [Claude Code](https://claude.com/claude-code)";
 
 function parseArgs(argv) {
   const out = { flags: new Set() };
@@ -47,7 +47,7 @@ const { fullAi, me: signMe, signLine } = require("../dev/sign.cjs");
 const commitText = (msg, ai = "", session = "") => `${String(msg).trim()}\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>${session ? `\nsession: ${session}` : ""}\nAI: ${fullAi(ai) || "（沒寫）"}\n`;
 // 這次新加的日誌寫的是哪個模型：日誌是做事的 AI 自己寫的，最準（12-22：以前固定寫 Opus 5.5，模型早就換了）
 const aiOfLogs = files => files.filter(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f)).map(f => { try { return (/^AI: (.+)$/m.exec(fs.readFileSync(path.join(ROOT, f), "utf8")) || [])[1]; } catch (e) { return ""; } }).filter(Boolean).pop() || "";
-const prBody = (body, sign = "") => { let b = String(body || "").trim(); if (sign && !/^(- )?誰：/m.test(b)) b = b.includes(FOOTER) ? b.split(FOOTER).join(`誰：${sign}\n\n${FOOTER}`) : `${b}\n\n誰：${sign}`; return b.includes(FOOTER) ? b + "\n" : `${b}\n\n${FOOTER}\n`; };
+const prBody = (body, sign = "") => { let b = String(body || "").replace(/🤖\s*(?=\[?Generated with)/gu, "").trim(); if (sign && !/^(- )?誰：/m.test(b)) b = b.includes(FOOTER) ? b.split(FOOTER).join(`誰：${sign}\n\n${FOOTER}`) : `${b}\n\n誰：${sign}`; return b.includes(FOOTER) ? b + "\n" : `${b}\n\n${FOOTER}\n`; };
 // main 不能直接動
 const branchOk = b => !!b && b !== "main" && b !== "master";
 const titleOk = t => [...String(t || "").trim()].length >= 4; // 擋掉 --title x 這種占位的
