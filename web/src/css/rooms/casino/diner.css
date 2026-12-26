@@ -132,8 +132,8 @@
 }
 
 /* ---------- 第二層的小頁籤（戒指手錶開賣才有）：矮、圓角、不用木框，跟上面那排大頁籤分得出來 ---------- */
-.dn-tabs { display: flex; gap: 4px; padding: 2px; border-radius: 16px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .35); }
-.dn-tab { flex: 1; min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: none; color: #EADFC6; font: inherit; font-size: var(--type-small); cursor: pointer; }
+.dn-tabs { display: flex; gap: 4px; padding: 2px; border-radius: 10px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .35); }
+.dn-tab { flex: 1; min-height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #EADFC6; font: inherit; font-size: var(--type-small); cursor: pointer; }
 .dn-tab.on { background: #F0E0B4; color: #3A2410; font-weight: 700; }
 @media (max-width: 760px) { .dn-tab { min-height: 40px; } }
 
