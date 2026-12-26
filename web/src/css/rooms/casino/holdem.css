@@ -359,3 +359,6 @@
 /* 小卡右上角的 ✕：框起來才看得出能按 */
 .hdi-head { min-height: 32px; padding-right: 48px; align-items: center; }
 .hdi-x { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; padding: 0; border: 1px solid #E0B84C; border-radius: 10px; background: rgba(0, 0, 0, .3); color: #FFF6DC; font: 700 var(--type-body)/1 var(--serif); cursor: pointer; }
+/* 名牌上他戴著的戒指、手錶：貼在頭像右下角，名字、籌碼、蓋牌的字都不蓋 */
+.hd-worn { grid-row: 1 / 3; grid-column: 1; align-self: end; justify-self: end; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; margin: 0 -3px -2px 0; border-radius: 50%; background: #14402A; box-shadow: 0 0 0 1px #E0B84C; pointer-events: none; } .hd-worn img { width: 18px; height: 18px; }
+@media (max-width: 760px) { .hd-worn { width: 18px; height: 18px; } .hd-worn img { width: 16px; height: 16px; } }
