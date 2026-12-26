@@ -1,0 +1,93 @@
+// ================================================================
+//  佩佩賽跑的旅客什麼時候說話、說哪一句（決定 0265）。純函式：只改傳進來的 state（race_room.js 的那一份），規則和錢都不碰。
+//  台詞：旅客自己的 casino.race，沒寫用 race_lines.js（照打法）。接話：casino.reply。機率和句數：NUM.casino.race.say。
+//  一場：開跑前最多 pre 句、跑的時候最多 run 句、全部最多 cap 句；同一句一場只說一次。亂數用祕密種子，不動到決定結果的那一串。
+//  跑的時候的話要等結果抽出來才寫進去（那時畫面本來就看得到名次），at 是第幾拍才冒。
+// ================================================================
+import { NUM } from "../core/config.js";
+import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { casCatchOk, npcCasFresh, npcCasStyle } from "./npc.js";
+import { npcReplyCands } from "./npc_reply.js";
+import { RACE_LINES } from "./race_lines.js";
+import { casRaceLand, casRaceLane } from "./race_odds.js";
+
+export const RACE_SAY_KINDS = ["sit", "look", "cheer", "throw", "bet", "start", "lead", "back", "trip", "slip", "soft", "close", "win", "lose", "other", "leave"];
+const RACE_RUN_KINDS = ["start", "lead", "back", "trip", "slip", "soft", "close"], RACE_POST_KINDS = ["win", "lose", "other"], RACE_RECENT = 20;
+const raceSayPart = kind => (RACE_RUN_KINDS.includes(kind) ? "run" : RACE_POST_KINDS.includes(kind) ? "post" : "pre");
+const raceSayWho = (ctx, id) => (ctx.npcList || []).find(n => n && n.id === id) || null;
+const raceSayDice = (state, ctx, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${state.race}|${tag}`))();
+const raceSayStr = a => (Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()) : []);
+function raceSayRoom(state, kind) {
+  const C = NUM.casino.race.say, part = raceSayPart(kind);
+  return state.say.length < C.cap && (part === "post" || state.say.filter(y => y.part === part).length < C[part]);
+}
+// 放一句進去。pool 裡這一場說過的不挑
+function raceSayPut(state, ctx, id, kind, pool, at) {
+  const said = state.say.map(y => y.text), recent = state.recent[id] || (state.recent[id] = []);
+  const list = pool.filter(x => !said.includes(x) && casCatchOk(x, said));
+  if (!list.length || !raceSayRoom(state, kind)) return null;
+  const text = npcCasFresh(list, recent, raceSayDice(state, ctx, `${id}|${kind}|line`));
+  state.say.push({ n: ++state.sayN, uid: "npc:" + id, text, at, part: raceSayPart(kind) });
+  recent.push(text); if (recent.length > RACE_RECENT) recent.splice(0, recent.length - RACE_RECENT);
+  return text;
+}
+// 這位在這種時候想說一句（照機率）。說了以後，跑道邊聽得懂的人回一句
+export function casRaceSay(state, ctx, id, kind, at = null) {
+  const n = raceSayWho(ctx, id), C = NUM.casino.race.say;
+  if (!n || !raceSayRoom(state, kind) || raceSayDice(state, ctx, `${id}|${kind}|p`) * 100 >= C.p[kind]) return false;
+  const own = raceSayStr(n.casino && n.casino.race && n.casino.race[kind]);
+  const text = raceSayPut(state, ctx, id, kind, own.length ? own : (RACE_LINES[npcCasStyle(n)] || RACE_LINES.basic)[kind] || [], at);
+  if (!text) return false;
+  const can = npcReplyCands(Object.keys(state.npcs).filter(x => x !== id).map(x => ({ npc: { id: x } })), id, text, ctx.npcList);
+  if (can.length) { const [who, say] = can[Math.floor(raceSayDice(state, ctx, `${id}|${kind}|re`) * can.length)]; raceSayPut(state, ctx, who.npc.id, kind, say, at); }
+  return true;
+}
+// 結果抽出來以後：跑的時候的話。每位看自己挺的那一隻（押的，沒押看加油的）
+export function casRaceSayRun(state, ctx) {
+  const run = state.run, L = state.cond.L, lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(state.things, p)), used = [0, 0, 0, 0, 0], at = [];
+  const pos = [0, 1, 2, 3, 4].map(p => (state.up === p ? NUM.casino.race.cheerPlus : 0)), half = run.beats.length / 2;
+  let finish = null;
+  run.beats.forEach((row, b) => {
+    const hit = [0, 0, 0, 0, 0];
+    for (let p = 0; p < 5; p++) {
+      if (pos[p] >= L) continue;
+      const was = used[p];
+      [pos[p], used[p]] = casRaceLand(pos[p], row[p], lanes[p], used[p]);
+      lanes[p].forEach((t, i) => { if ((used[p] ^ was) >> i & 1) hit[p] = t.d; });
+      if (pos[p] >= L && finish === null) finish = b;
+    }
+    at.push({ pos: pos.slice(), hit, row });
+  });
+  const picks = []; // [優先順序, 第幾拍, 誰, 哪一格]
+  for (const id of Object.keys(state.npcs)) {
+    const uid = "npc:" + id, mine = state.bets.find(x => x.uid === uid) || state.votes[uid];
+    if (!mine) continue;
+    const p = mine.p, first = (pri, kind, fn) => { const b = at.findIndex(fn); if (b >= 0) picks.push([pri, b, id, kind]); };
+    const others = x => x.pos.filter((_, i) => i !== p);
+    first(0, "slip", x => x.hit[p] < 0);
+    first(1, "soft", x => x.hit[p] > 0);
+    first(3, "lead", (x, b) => b >= half && b < finish && x.pos[p] > Math.max(...others(x)));
+    first(3, "back", (x, b) => b >= half && b < finish && x.pos[p] < Math.min(...others(x)));
+    first(4, "trip", x => x.row[p] === 0 && x.pos[p] < L);
+    picks.push([5, 0, id, "start"]);
+    if (run.close) picks.push([2, finish, id, "close"]);
+  }
+  // 先挑要緊的，同一種先後用祕密種子抽；挑完照拍子排（畫面照 n 的順序冒）
+  const order = picks.map(x => [x, x[0] + raceSayDice(state, ctx, `${x[2]}|${x[3]}|order`)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const before = state.say.length, seen = [];
+  for (const [, b, id, kind] of order) if (!seen.includes(kind) && casRaceSay(state, ctx, id, kind, b)) seen.push(kind);
+  const added = state.say.splice(before).sort((a, b) => a.at - b.at);
+  added.forEach((y, i) => { y.n = state.sayN - added.length + 1 + i; });
+  state.say.push(...added);
+}
+// 結算以後：旅客自己押的輸贏；有館友贏很多，旁邊的人說一句
+export function casRaceSayEnd(state, ctx, rows) {
+  const net = {};
+  for (const r of rows) net[r.uid] = (net[r.uid] || 0) + r.pay - r.amt;
+  const big = rows.some(r => !r.npc && net[r.uid] >= NUM.casino.race.say.otherMin);
+  for (const id of Object.keys(state.npcs)) {
+    const n = net["npc:" + id];
+    if (n !== undefined) casRaceSay(state, ctx, id, n > 0 ? "win" : "lose");
+    if (big && !(n > 0)) casRaceSay(state, ctx, id, "other");
+  }
+}
