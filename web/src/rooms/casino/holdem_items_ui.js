@@ -104,8 +104,10 @@ export function tableNotes(v) {
 // ---------- 開桌選哪一種 ----------
 export function editionPick(ed, choose) {
   if (!(NUM.casino.holdem.items || {}).on) return null; // 總開關關著只開得了傳統版
-  const one = (k, name, say) => h("button", { type: "button", class: "hdi-ed" + (ed === k ? " on" : ""), "aria-pressed": String(ed === k), onClick: () => choose(k) }, h("b", null, (ed === k ? "✓ " : "") + name), h("small", null, say));
-  return h("div", { class: "hdi-eds", role: "group", "aria-label": "桌子的種類" }, one("", "傳統版", "沒有道具"), one("god", "賭神版", "對手能看你的牌"));
+  const one = (k, name, say) => h("button", { type: "button", class: "hdi-ed" + (ed === k ? " on" : ""), "aria-pressed": String(ed === k), onClick: () => choose(k) },
+    h("i", { class: "hdi-ed-pic", "aria-hidden": "true" }, h("img", { src: `${import.meta.env.BASE_URL}casino/holdem_pick_${k || "trad"}.webp`, alt: "" })),
+    h("span", { class: "hdi-ed-t" }, h("b", null, name), h("small", null, say.map(x => h("span", null, x)))), h("em", { class: "hdi-ed-ok", "aria-hidden": "true" }, "✓"));
+  return h("div", { class: "hdi-eds", role: "group", "aria-label": "桌子的種類" }, h("p", { class: "hdi-eds-h", "aria-hidden": "true" }, "選玩法"), one("", "傳統版", ["沒有道具"]), one("god", "賭神版", ["對手能看", "你的牌"]));
 }
 export const edBadge = warn => h("span", { class: "hdi-badge" }, warn ? "賭神版：對手可以看你的牌" : "賭神版"); // warn：坐下以前就要知道
 
