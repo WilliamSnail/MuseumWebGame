@@ -13,7 +13,7 @@ import { casHouseMove, casCount } from "./book.js";
 import { casPayAdd } from "./wallet.js";
 import { casInSpent, casInUsed } from "../stock/in.js";
 import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasInvitable, npcCasLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasTop } from "./npc.js";
-import { CAS_RACE_KINDS, casRaceAt, casRaceBack, casRaceTableVer, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRaceNext, casRacePlace, casRaceRunSec, casRaceAboutSec, casRaceSurgeDraw, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
+import { CAS_RACE_KINDS, casRaceAt, casRaceBack, casRaceTableVer, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRaceNext, casRacePlace, casRaceRunSec, casRaceAboutSec, casRaceSurgeDraw, casRaceSurgeEnd, casRaceSurgeFrom, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
 import { casRaceFit, casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_odds.js";
 import { casRaceSay, casRaceSayEnd, casRaceSayRun } from "./race_say.js";
 import { casRaceYell, casRaceYellMine } from "./race_yell.js";
@@ -23,7 +23,7 @@ const RACE_SEEN_MS = 30000, RACE_IDLE_MS = 3000, // 「他還在看」最多這�
   RACE_AWAY_MS = 90000, RACE_NONCES = 20, RACE_COUNTDOWN_MS = 3000, raceFive = f => [0, 1, 2, 3, 4].map(f);
 
 export const casRaceRoomNew = () => ({ v: 1, rev: 0, race: null, cond: null, next: null, frozen: false, votes: {}, things: [], up: null, tie: false, was: null, odds: null, bets: [], run: null, settled: true,
-  last: raceFive(() => []), say: [], sayN: 0, yells: {}, surge: null, recent: {}, looked: false, npcs: {}, npcDone: [], mem: {}, autoRace: null, who: {}, nonces: {}, lost: { day: null, n: 0 } });
+  last: raceFive(() => []), say: [], sayN: 0, yells: {}, surge: null, surgeAt: null, recent: {}, looked: false, npcs: {}, npcDone: [], mem: {}, autoRace: null, who: {}, nonces: {}, lost: { day: null, n: 0 } });
 // 現在在看的館友（90 秒內叫過）
 export const casRaceWatching = (state, now) => Object.keys(state.who).filter(uid => now - state.who[uid].seen < RACE_AWAY_MS);
 // 結算要碰到錢包的人（交易裡先讀好）
@@ -69,7 +69,7 @@ function raceRoll(state, at, ctx) {
   if (!kept) Object.assign(state.cond, casRaceFit(state.cond));
   state.next = Object.assign(casRaceCond(ctx.rnd, after), { race: after });
   Object.assign(state.next, casRaceFit(state.next));
-  Object.assign(state, { race, rules: CAS_RACE_RULES, tt: casRaceTableVer(), start: at.start, sec: at.sec, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], yells: {}, surge: null, looked: false });
+  Object.assign(state, { race, rules: CAS_RACE_RULES, tt: casRaceTableVer(), start: at.start, sec: at.sec, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], yells: {}, surge: null, surgeAt: null, looked: false });
   state.was = casRaceOdds({ ...state.cond, up: null, things: [] });
 }
 // 算賠率以前做完所有會改變結果的事：加油抽籤、東西落在哪裡
@@ -158,19 +158,37 @@ function raceLive(state, ctx, uid, k, p, npc) {
   state.things.push(thing);
   return { thing };
 }
-// 抽中而且押了那隻的人已經喊過的，才會衝（抽這一段以前喊的才算）
-const raceSurgeReady = state => (state.surge || []).map((beat, p) => (Object.values(state.yells || {}).some(y => (y.on || []).includes(p)) ? beat : null));
+// 喊過自己押的 p 的館友
+const raceYellers = (state, p) => Object.keys(state.yells || {}).filter(uid => (state.yells[uid].on || []).includes(p));
+// 有人喊了：抽這一段以前把拍子定下來（在還沒送到畫面的拍子裡挑）。只定一次；沒中、來不及是 -1
+function raceSurgePlace(state) {
+  const at = state.surgeAt, L = state.cond.L;
+  if (!state.surge || !at) return;
+  for (let p = 0; p < 5; p++) {
+    if (at[p] !== null || !raceYellers(state, p).length) continue;
+    const lo = casRaceSurgeFrom(L, state.run.beats.length), u = state.surge[p];
+    at[p] = u === null || lo === null ? -1 : lo + Math.floor(u * (casRaceSurgeEnd(L) - lo));
+  }
+}
+// 喊了還有機會衝的：自己押的、還沒有人替牠喊過、路還夠長。不看抽中沒有（不能洩漏）
+function raceSurgeCan(state, uid) {
+  if ((state.run && state.run.order) || casRaceSurgeFrom(state.cond.L, state.run ? state.run.beats.length : 0) === null) return [];
+  return [...new Set(state.bets.filter(b => b.uid === uid).map(b => b.p))].filter(p => !raceYellers(state, p).length);
+}
 // 把過了截止的段照順序抽出來；all＝結算了，剩下的全部抽完
 function raceRunTo(state, ctx, now, all) {
   if (!state.run) {
     state.run = casRaceRunNew({ ...state.cond, up: state.up, things: state.things });
-    state.surge = casRaceSurgeDraw(state.cond.L, state.bets.filter(b => !b.npc).map(b => b.p), ctx.rnd);
+    state.surge = casRaceSurgeDraw(state.bets.filter(b => !b.npc).map(b => b.p), ctx.rnd);
+    state.surgeAt = [null, null, null, null, null];
   }
   const run = state.run, c = { ...state.cond, up: state.up, things: state.things };
   while (!run.order && (all || now >= raceLockAt(state, run.beats.length / NUM.casino.race.segBeats))) {
     const from = run.beats.length, npc = casRaceNpcLive(state, ctx);
     if (npc && !raceLive(state, ctx, npc.uid, npc.k, npc.p, true).reason) casRaceSay(state, ctx, npc.id, npc.k === "pillow" ? "tosspillow" : "tossbanana", from);
-    casRaceRunSeg(c, run, racePending(state), ctx.rnd, raceSurgeReady(state));
+    raceSurgePlace(state);
+    casRaceRunSeg(c, run, racePending(state), ctx.rnd, state.surgeAt);
+    for (const s of run.surge || []) s.by = raceYellers(state, s.p);
     casRaceSayRun(state, ctx, from);
   }
 }
@@ -406,6 +424,7 @@ export function casRaceRoomMine(state, house, day, uid, w, P, now) {
     net: at.step === "pay" && state.settled && mineBets.length ? casRaceSettle(mineBets, state.run.order).reduce((a, r) => a + r.pay - r.amt, 0) : null, chips: w ? w.chips : 0,
     lastNet: w && w.raceLast && (w.raceLast.back ? now - w.raceLast.back < RACE_BACK_MS : w.raceLast.race !== state.race) ? Object.assign({ race: w.raceLast.race, net: w.raceLast.net }, w.raceLast.back ? { back: true } : null) : null };
   mine.yell = casRaceYellMine(state, uid);
+  if (at.step === "run" && state.cond && state.race === at.race) mine.yell.can = raceSurgeCan(state, uid);
   if (P) mine.pillows = casRacePillows(P);
   return mine;
 }
