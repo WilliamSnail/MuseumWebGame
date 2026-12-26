@@ -1,6 +1,7 @@
 // ================================================================
 //  地下的大機關（規劃 docs/規劃/玩法/地下大機關.md）：在地圖的哪幾格、左右對調、放得對不對。純函式，只算位置；拉了會怎樣寫在 board.js
 //    底圖的欄位 machine：吊桿 { kind: "hang", at: [欄, 排] 影子 2×2 的左上角, levers: [[欄, 排], …] 拉桿掛在哪幾根柱子上 }
+//                        轉台 { kind: "deck", at, levers } 寫法跟吊桿壹樣；at 是木台 2×2 的左上角，那四格可以鋪布
 //                        書架 { kind: "shelf", at: [[欄, 排], …] 每座站在哪格（地圖那格寫 #）, more: 另外幾種站法 [[[欄, 排], …], …]，每天抽壹種 }
 //    場上的 s.machine：上面那些，再加 used 用過幾次；吊桿 armed 拉了還沒掉、down 掉下來了；書架 fell[i] ＝ null 還站著，或 { dir 往哪邊, cells 倒在哪幾格（都墊高壹階）}
 //    machNew(底圖的)      開場的樣子
@@ -17,7 +18,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 
-export const MACH_TIMES = { hang: 1, shelf: 1, cart: Infinity }; // 認得的機關，壹場用得了幾次（書架是每座，推車不限）
+export const MACH_TIMES = { hang: 1, deck: 2, shelf: 1, cart: Infinity }; // 認得的機關，壹場用得了幾次（書架是每座，推車不限）
 const same = (a, b) => a[0] === b[0] && a[1] === b[1], pair = p => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger);
 export const machNew = o => (o.kind === "cart" ? { kind: o.kind, at: o.at.map(p => p.slice()), now: o.at.map(p => p.slice()), used: 0 } : o.kind === "shelf" ? { kind: o.kind, at: o.at.map(p => p.slice()), used: 0, fell: o.at.map(() => null) } : { kind: o.kind, at: o.at.slice(), levers: o.levers.map(p => p.slice()), used: 0, armed: false, down: false });
 export const machCells = ({ at: [x, y] }) => [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
@@ -72,7 +73,7 @@ export function machErrors(b) {
   }
   if (!pair(m.at) || !Array.isArray(m.levers) || !m.levers.length || !m.levers.every(pair)) return [{ t: "machine 要寫 at: [欄, 排]、levers: [[欄, 排], …]" }];
   const cells = machCells(m), high = p => +(((b.high || [])[p[1]] || "")[p[0]] || 0);
-  cells.forEach(p => { if (tile(...p) !== ".") no(`機關的影子 ${p} 要在普通的地板上`, p); else if (high(p) !== high(m.at)) no(`機關的影子 ${p} 高低要壹樣`, p); });
+  cells.forEach(p => { if (tile(...p) !== "." && !(m.kind === "deck" && tile(...p) === "%")) no(`機關的影子 ${p} 要在普通的地板上`, p); else if (high(p) !== high(m.at)) no(`機關的影子 ${p} 高低要壹樣`, p); });
   m.levers.forEach(p => { if (tile(...p) !== "#" || cut.includes(String(p))) no(`拉桿 ${p} 要掛在柱子上`, p); else if (!DIRS.some(d => tile(p[0] + d[0], p[1] + d[1]) !== "#")) no(`拉桿 ${p} 旁邊沒有地方站`, p); });
   on(b.foes, cells, p => `機關的影子蓋到牠開場的位置 ${p}`); on([b.start, b.goal].filter(Boolean).concat(b.starts || [], b.entry || [], b.puts || []), cells, p => `機關的影子蓋到樓梯口、東西的位置 ${p}`);
   on(props, machFull(m), p => `燈、擺設放在機關的格子上 ${p}`);

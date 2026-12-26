@@ -257,4 +257,27 @@ T("推車：撞開那顆鈕寫會撞到幾隻、自己人幾隻，停哪格", ()
   const s = mkC({ f: [0, 4] }); const o = slot(s); assert.ok(o.cart && o.ok); assert.deepStrictEqual(JS(o.stop), [1, 4]); assert.strictEqual(o.hits, 1); assert.strictEqual(o.dmg, N.cart); assert.deepStrictEqual(now(s), [C], "試算不能動到真的");
 });
 
+// ---------- 轉台 ----------
+const deck = () => ({ kind: "deck", at: [2, 3], levers: [[1, 5], [5, 1]] }), DL = [5, 1];
+const mkD = (at = {}) => mk({ map: put(map(), 2, 3, "%"), machine: deck() }, Object.assign({ p1: [5, 2] }, at));
+T("轉台：順時針轉壹格，人和牠壹起換，最多兩次", () => {
+  const s = mkD({ f: [3, 3] }), f = G.bdGet(s, "f"); s.lamps = [[2, 4]]; const ev = pull(s, "p1", DL);
+  assert.deepStrictEqual([f.x, f.y], [3, 4]); assert.deepStrictEqual(JS(s.lamps), [[2, 3]], "提燈跟著換格"); assert.strictEqual(s.machine.used, 1);
+  const turn = ev.find(e => e.k === "turn"); assert.ok(!turn.last && turn.who.some(w => w.id === "f") && turn.who.some(w => w.lamp === 0));
+});
+T("轉台：轉進白布的牠那壹招沒了；招記的是方向，不跟著轉", () => {
+  const s = mkD({ f: [2, 4] }), f = G.bdGet(s, "f"); f.intent = { k: "line", cells: [[1, 0]], n: 1, san: 0 }; const ev = pull(s, "p1", DL);
+  assert.deepStrictEqual([f.x, f.y], [2, 3]); assert.strictEqual(f.intent, null); assert.ok(ev.some(e => e.t === "drape"));
+  const t = mkD({ f: [2, 3] }), g = G.bdGet(t, "f"); g.intent = { k: "line", cells: [[1, 0]], n: 1, san: 0 }; pull(t, "p1", DL); assert.deepStrictEqual(JS(g.intent.cells), [[1, 0]]);
+});
+T("轉台的預告：只算不改；轉完會多挨打的自己人列出來", () => {
+  const s = mkD({ f: [2, 3], you: [3, 4] }), f = G.bdGet(s, "f"); f.intent = { k: "line", cells: [[1, 0]], n: 1, san: 0 }; const was = JSON.stringify(s), L = G.bdTurnLook(s);
+  assert.strictEqual(JSON.stringify(s), was); assert.ok(L.moves.some(m => m.id === "f" && m.to.join() === "3,3")); assert.deepStrictEqual(JS(L.red).map(d => [d.x, d.y].join()), ["4,3"]);
+});
+
+T("轉台：被轉到的牠轉暈了，這回合推牠多 1；少壹隻挨打也算好處", () => {
+  const s = mkD({ f: [3, 3] }), f = G.bdGet(s, "f"); f.intent = null; pull(s, "p1", DL); assert.ok(f.dizzy && G.bdLasting(f).includes("dizzy"));
+  const q = mkD({ f: [3, 3] }); G.bdGet(q, "f").intent = null; assert.ok(G.bdTurnLook(q).dizzy);
+});
+
 console.log(`大機關：${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
