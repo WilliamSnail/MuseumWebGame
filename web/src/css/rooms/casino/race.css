@@ -578,7 +578,7 @@ body.reduce-motion .race-dot { transition: none; }
 .race-look { display: flex; flex-direction: column; gap: 4px; height: 100%; min-height: 0; }
 .race-board-map, .race-board-route { min-height: 0; overflow: hidden; border: 2px solid #E0B75A; border-radius: 10px; background: radial-gradient(ellipse at 50% 40%, #2C6A4A, #123022); }
 .race-board-map { flex: 1 1 0; }
-.race-board-route { flex: 0 0 clamp(76px, 15vh, 140px); }
+.race-board-route { flex: 0 0 clamp(76px, 13vh, 140px); }
 .race-board-map svg, .race-board-route svg { display: block; font-family: var(--serif); }
 .race ul.race-nums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; flex: none; }
 .race-nums li { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 2px 0; border: 2px solid #B8934E; border-radius: 6px; background: #F3EBD8; color: var(--parch-ink); font-size: var(--type-tiny); line-height: 1.15; white-space: nowrap; }
@@ -626,13 +626,8 @@ body.reduce-motion .race-dot { transition: none; }
   .race[data-step="cheer"] > .race-runs { display: contents; }
   .race[data-step="cheer"] > .race-detail { display: block; grid-area: 4 / 4 / 5 / 5; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .race[data-step="cheer"] > .race-bottom { grid-area: 5 / 1 / 6 / 5; }
-  .race[data-step="cheer"] .race-pepe.hex .race-fans .seats-face { position: static; width: 16px; height: 16px; }
-  .race[data-step="cheer"] .race-nums li { flex-direction: row; gap: 4px; }
-  .race[data-step="cheer"] .race-nums li > button { flex-direction: row; justify-content: center; gap: 4px; }
   .race[data-step="cheer"] .race-nums li span:not(.race-ico) { display: none; }
-}
-@media (min-width: 1500px) {
-  .race[data-step="cheer"] .race-nums li span:not(.race-ico) { display: inline; }
+  .race[data-step="cheer"] .race-pepe.hex .race-fans .seats-face { position: static; width: 16px; height: 16px; }
   .race[data-step="cheer"] .race-detail.hex .race-more { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 100%; box-sizing: border-box; border: 3px solid #FFD34D; }
   .race[data-step="cheer"] .race-detail.hex .race-more > .race-hex { display: none; }
   .race[data-step="cheer"] .race-detail .race-mt { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
@@ -648,3 +643,15 @@ body.reduce-motion .race-dot { transition: none; }
 .race-nums li:has(> button[aria-pressed="true"]) { box-shadow: 0 0 0 2px #FFF3CF; }
 .race[data-hl="climb"] .race-hex-at.c4 .race-hex-badge, .race[data-hl="turn"] .race-hex-at.c5 .race-hex-badge, .race[data-hl="feet"] .race-hex-at.c3 .race-hex-badge { box-shadow: 0 0 0 4px #FF7A1A; }
 .race[data-hl="climb"] .race-board-map .bd-up, .race[data-hl="turn"] .race-board-map .bd-turn { filter: drop-shadow(0 0 4px #FFD34D) drop-shadow(0 0 2px #FFD34D); }
+/* 寬的電腦：七個數字壹排寫得下名字 */
+@media (min-width: 1500px) {
+  .race[data-step="cheer"] .race-nums li, .race[data-step="cheer"] .race-nums li > button { flex-direction: row; justify-content: center; gap: 4px; }
+  .race[data-step="cheer"] .race-nums li span:not(.race-ico) { display: inline; }
+}
+/* 窄的電腦和橫的平板：頭像那排只剩半邊，做小壹點才寫得下名字 */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .race[data-step="cheer"] .race-faces { gap: 2px; }
+  .race[data-step="cheer"] .race-who { gap: 2px; padding: 2px 4px 2px 2px; }
+  .race[data-step="cheer"] .race-who .seats-face { width: 20px; height: 20px; }
+  .race[data-step="cheer"] .race-invite { padding: 0 8px; }
+}
