@@ -96,5 +96,9 @@ export const SFX_FILES = {
   "board-found": { name: "Suspense Music Cinematic（0:39 那段）（截 40～80.6 秒）", by: "OceanFrameMusic", url: "https://pixabay.com/music/suspense-suspense-music-cinematic-511173/", hq: true, use: "地下小地圖第二段：牠發現你們了" },
   "board-tense": { name: "Suspense Music Cinematic（1:18 那段）（截 79.6～144.1 秒）", by: "OceanFrameMusic", url: "https://pixabay.com/music/suspense-suspense-music-cinematic-511173/", hq: true, use: "地下小地圖第三段：打到一半、有人蹲下" },
   "board-last": { name: "Suspense Music Cinematic（2:49 那段）（截 170.9～235.3 秒）", by: "OceanFrameMusic", url: "https://pixabay.com/music/suspense-suspense-music-cinematic-511173/", hq: true, use: "地下小地圖第四段：最後關頭" },
+  "tune-a": { name: "出場曲「亮相」", by: "翊文（Suno 生成）", url: "", own: true, hq: true, use: "德州賭神版的出場曲（決定 0275）" },
+  "tune-b": { name: "出場曲「登場」", by: "翊文（Suno 生成）", url: "", own: true, hq: true, use: "德州賭神版的出場曲（決定 0275）" },
+  "tune-c": { name: "出場曲「壓軸」", by: "翊文（Suno 生成）", url: "", own: true, hq: true, use: "德州賭神版的出場曲（決定 0275）" },
+  "tune-d": { name: "出場曲「滿堂彩」", by: "翊文（Suno 生成）", url: "", own: true, hq: true, use: "德州賭神版的出場曲（決定 0275）" },
 };
 export const SFX_LICENSE = "Pixabay Content License";
