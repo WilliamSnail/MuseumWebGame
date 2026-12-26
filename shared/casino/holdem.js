@@ -28,7 +28,7 @@ import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYield
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
-import { hiChoco, hiNpcPlan, hiNpcTurn, hiPeek, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
+import { hiChoco, hiInk, hiNpcPlan, hiNpcTurn, hiPeek, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
 
@@ -545,7 +545,7 @@ export function casHView(t, uid, now, ctx) {
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   const gw = ctx && ctx.wallets[uid], I = NUM.casino.holdem.items;
-  if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) v.giftNew = Object.assign({}, I.gift, { ring: 1 });
+  if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) { v.giftNew = Object.assign({}, I.gift, { ring: 1 }); if (!I.ink.on) delete v.giftNew.ink; }
   v.ed = hdGod(t) ? "god" : "trad";
   if (t.q && t.q[uid]) v.q = t.q[uid]; // 他自己做過幾次安靜的動作：版本號一樣時，數字小的是舊畫面
   if (hdGod(t) && ctx) v.hi = hiView(t, uid, ctx); // 只給這一個人看的：別人的牌、假牌、沒發出來的公共牌不在裡面
@@ -571,8 +571,8 @@ export function casHItem(t, uid, d, ctx) {
     : kind === "ring" ? hiRing(t, uid, ctx, hand)
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
-          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
-  return r.ok && !r.again && (kind === "west" || kind === "regret") ? Object.assign(r, { quiet: true }) : r;
+          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
+  return r.ok && !r.again && (kind === "west" || kind === "regret" || kind === "ink") ? Object.assign(r, { quiet: true }) : r;
 }
 
 // 沒重新整理的舊網頁看不懂賭神版（不會帶 god），不能讓他坐進去、被看了牌還不知道。回原因；不用擋回 null

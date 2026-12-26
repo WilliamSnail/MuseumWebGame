@@ -34,6 +34,19 @@ T("開關和版本：關著開不出賭神版；傳統版和舊桌用道具一�
   assert.ok(!use(G, g, g.a, { item: "choco" }).ok, "開關關掉，已經開的桌也當傳統版");
   assert.strictEqual(G.casHView(g.t, g.a, NOW, g.ctx).hi, undefined);
 });
+T("隱形藥水：別人的整包畫面一個字都沒變、掛安靜旗號、記號不外流；關著用不了、開幕禮不提", G => {
+  const off = setup(G); assert.ok(!use(G, off, off.a, { item: "ink", idx: 0 }).ok);
+  assert.ok(!("ink" in G.casHView(off.t, off.a, NOW, off.ctx).giftNew), "關著的時候開幕禮沒有藥水");
+  G.NUM.casino.holdem.items.ink.on = true;
+  const s = setup(G), before = [seen(G, s, s.b), seen(G, s, s.c)], keep = [s.t.acts | 0, s.t.deadline, JSON.stringify(s.t.log), s.t.rev];
+  assert.ok(G.casHView(s.t, s.a, NOW, s.ctx).giftNew.ink > 0);
+  const r = use(G, s, s.a, { item: "ink", idx: 1 }); assert.ok(r.ok && r.quiet, r.reason);
+  assert.deepStrictEqual([s.t.acts | 0, s.t.deadline, JSON.stringify(s.t.log), s.t.rev], keep);
+  assert.deepStrictEqual([seen(G, s, s.b), seen(G, s, s.c)], before);
+  const hi = G.casHView(s.t, s.a, NOW, s.ctx).hi; assert.strictEqual(hi.marks.length, 1); assert.strictEqual(hi.marks[0].card, s.t.seats[s.a].hole[1]); assert.ok(hi.why.ink);
+  const again = use(G, s, s.a, { item: "ink", idx: 1 }); assert.ok(again.ok && again.write === false && !again.quiet);
+  assert.ok(!JSON.stringify(G.casHPublic(s.t)).includes("ink"));
+});
 T("美國款：看到的那張只在用的人畫面裡；被看的人只知道第幾張", G => {
   const s = setup(G), r = use(G, s, s.a, { item: "us", to: s.b });
   assert.ok(r.ok && !r.quiet);
