@@ -1,0 +1,143 @@
+// ================================================================
+//  佩佩賽跑的規則（純函式，決定 0265，docs/規劃/多人/佩佩賽跑規劃.md）。還沒開（NUM.casino.race.on）。
+//  時間、這一場的條件、加油和丟東西、跑的結果、下注限額和結算。機率和賠率在 race_odds.js。
+//  全館同一個時間只有一場：第幾場、現在哪一步都照時鐘算。亂數由呼叫的人給（rnd：0～1），伺服器用 cryptoRng。
+//  注的格式 bets：[{ uid, k: "first"|"two", p 哪一隻, amt, m 賠率, npc }]。「誰第一 × 誰第二」20 種都看過，限額照最壞的那種。
+// ================================================================
+import { NUM } from "../core/config.js";
+import { casRaceKey, casRaceLand, casRaceLane, casRaceStepP } from "./race_odds.js";
+import { casSbPay, casSbTop } from "./side_bets.js";
+import { casPayLeft } from "./wallet.js";
+
+export const CAS_RACE_STEPS = ["cheer", "bet", "run", "pay"];
+export const CAS_RACE_KINDS = ["first", "two"];
+const raceRi = (rnd, n) => Math.floor(rnd() * n);
+export const casRaceLen = () => CAS_RACE_STEPS.reduce((a, s) => a + NUM.casino.race.stepSec[s], 0) * 1000;
+
+// 現在是第幾場、哪一步：{ race, step, start 這一場開始, until 這一步結束 }（毫秒）
+export function casRaceAt(now) {
+  const len = casRaceLen(), race = Math.floor(now / len), start = race * len;
+  let end = start;
+  for (const step of CAS_RACE_STEPS) { end += NUM.casino.race.stepSec[step] * 1000; if (now < end) return { race, step, start, until: end }; }
+  return { race, step: "pay", start, until: end };
+}
+
+// 這一場的長度、地板、五隻的狀態（下一場的在這一場開始時就抽好、公開）
+export function casRaceCond(rnd) {
+  const C = NUM.casino.race, sum = C.formW.reduce((a, b) => a + b, 0);
+  const form = () => { let x = rnd() * sum, f = 0; while (f < C.formW.length - 1 && x >= C.formW[f]) x -= C.formW[f++]; return f; };
+  return { L: C.len[raceRi(rnd, C.len.length)], wax: rnd() < 0.5, form: [0, 1, 2, 3, 4].map(form) };
+}
+
+// 加油：votes [{ p, npc }]。館友一人兩票、旅客一票；最多票的那隻起跑多一格，同票抽一隻。回傳 { cheered: [五個票數], up, tie }
+export function casRaceUp(votes, rnd) {
+  const C = NUM.casino.race, cheered = [0, 0, 0, 0, 0];
+  for (const v of votes || []) if (v.p >= 0 && v.p < 5) cheered[v.p] += v.npc ? C.votes.npc : C.votes.human;
+  const top = Math.max(...cheered), best = [0, 1, 2, 3, 4].filter(i => cheered[i] === top);
+  return { cheered, up: top ? best[raceRi(rnd, best.length)] : null, tie: top > 0 && best.length > 1 };
+}
+
+// 能不能丟（抱枕、香蕉皮）：一人一場每樣一個；一條跑道每樣一個，先到的算；旅客的抱枕全部加起來最多一個。回傳原因或 null
+export function casRaceThrowNo(things, uid, k, p, npc) {
+  if (k !== "pillow" && k !== "banana") return "沒有這樣東西。";
+  if (!Number.isInteger(p) || p < 0 || p > 4) return "沒有這條跑道。";
+  const d = k === "pillow" ? 1 : -1;
+  if ((things || []).some(t => t.by === uid && t.d === d)) return k === "pillow" ? "這一場你丟過抱枕了。" : "這一場你丟過香蕉皮了。";
+  if ((things || []).some(t => t.p === p && t.d === d)) return k === "pillow" ? "這條跑道已經有抱枕了。" : "這條跑道已經有香蕉皮了。";
+  if (k === "pillow" && npc && (things || []).filter(t => t.d === 1 && t.npc).length >= NUM.casino.race.npcPillows) return "旅客的抱枕丟過了。";
+  return null;
+}
+
+// 落在第幾格（算賠率以前抽好）：第 itemMin 格到終點前 itemTail 格，同一條跑道的兩樣至少隔 gap 格。回傳填了 at 的新陣列
+export function casRacePlace(L, things, rnd) {
+  const C = NUM.casino.race, out = [];
+  for (const t of things || []) {
+    const free = [];
+    for (let c = C.itemMin; c <= L - C.itemTail; c++) if (!out.some(o => o.p === t.p && Math.abs(o.at - c) < C.gap)) free.push(c);
+    out.push({ ...t, at: free[raceRi(rnd, free.length)] });
+  }
+  return out;
+}
+
+// 跑一場（押的時間過了以後才叫）。c ＝ { L, wax, form, up, things（有 at） }
+// 回傳 { beats [[五個這一拍走幾格]], order [第一到第五的跑道], close 前兩名同一拍衝線, tie 前兩名一樣遠（用抽的）, beatMs }
+export function casRaceRun(c, rnd) {
+  const C = NUM.casino.race, lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), used = [0, 0, 0, 0, 0];
+  const pos = [0, 1, 2, 3, 4].map(p => (c.up === p ? C.cheerPlus : 0)), fin = [null, null, null, null, null], beats = [];
+  while (fin.some(f => !f)) {
+    const row = [0, 0, 0, 0, 0];
+    for (let p = 0; p < 5; p++) {
+      if (fin[p]) continue;
+      const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p]);
+      let x = rnd(), s = 0; while (s < 4 && x >= w[s]) x -= w[s++];
+      row[p] = s;
+      [pos[p], used[p]] = casRaceLand(pos[p], s, lanes[p], used[p]);
+    }
+    beats.push(row);
+    for (let p = 0; p < 5; p++) if (!fin[p] && pos[p] >= c.L) fin[p] = { beat: beats.length, key: casRaceKey(beats.length, pos[p] - c.L), draw: rnd() };
+  }
+  const order = [0, 1, 2, 3, 4].sort((a, b) => fin[a].key - fin[b].key || fin[a].draw - fin[b].draw);
+  const [a, b] = order, third = fin[order[2]].beat;
+  return { beats, order, close: fin[a].beat === fin[b].beat, tie: fin[a].key === fin[b].key, beatMs: Math.min(C.beatMs, Math.floor(C.runMaxSec * 1000 / third)) };
+}
+
+// ---------- 限額 ----------
+// 這一筆在「第一是 i、第二是 j」時中不中
+const raceHit = (b, i, j) => (b.k === "first" ? b.p === i : b.p === i || b.p === j);
+const RACE_OUT = []; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (i !== j) RACE_OUT.push([i, j]);
+// 20 種結果下，這些注各淨贏多少（拿回減押的）
+export const casRaceNet = bets => RACE_OUT.map(([i, j]) => bets.reduce((a, b) => a + (raceHit(b, i, j) ? casSbPay(b.amt, b.m) : 0) - b.amt, 0));
+
+// 這一場最多能贏多少（唯一的入口）。house、day 跟轉盤一樣：莊家吃緊時一起變小；lost 賽跑今天淨賠了多少（館友＋旅客）。
+// 回傳 { hall 館友合計, one 一個人, maxBet 一個人最多押, closed 原因｜null, small 現在是不是改收小注 }。
+// 今天賠到 dayStop 以後：NUM.casino.race.stopped 是 null 就停收；寫了 { one, hall } 就改收小注
+export function casRaceCap(house, day, lost) {
+  const C = NUM.casino.race, shut = { hall: 0, one: 0, maxBet: 0, closed: "今天莊家賠不動了，明天再來。" };
+  if (!house || !Number.isFinite(house.bankroll) || !Number.isFinite(lost)) return shut; // 數字壞掉就不收，不能變成「沒有上限」
+  const left = casPayLeft(house, day), base = Math.max(0, Math.min(C.hallWin, Math.floor(house.bankroll / 15), left));
+  let hall = base, one = Math.floor(base * C.share), closed = null, small = false;
+  if (lost >= C.dayStop) {
+    if (C.stopped) { hall = Math.min(hall, C.stopped.hall); one = Math.min(one, C.stopped.one); small = true; }
+    else { hall = 0; one = 0; closed = "今天莊家賠不動了。"; }
+  }
+  if (!Number.isFinite(hall) || !Number.isFinite(one)) return shut;
+  if (!closed && left <= 0) closed = shut.closed;
+  return { hall, one, maxBet: Math.min(C.maxBet, casSbTop(house, day)), closed, small };
+}
+
+// uid 在這一隻、這種押法上還能押多少（bets 是這一場已經收的全部）。旅客的注不占館友的額度
+export function casRaceMax(bets, uid, k, p, m, cap) {
+  if (cap.closed || !(m > 1)) return 0;
+  const mine = bets.filter(b => b.uid === uid), human = bets.filter(b => !b.npc), me = casRaceNet(mine), all = casRaceNet(human);
+  let max = cap.maxBet - mine.reduce((a, b) => a + b.amt, 0);
+  RACE_OUT.forEach(([i, j], o) => {
+    if (!raceHit({ k, p }, i, j)) return;
+    const room = Math.min(cap.one - me[o], cap.hall - all[o]);
+    let amt = Math.max(0, Math.floor(room / (m - 1)));
+    while (amt > 0 && casSbPay(amt, m) - amt > room) amt--;
+    max = Math.min(max, amt);
+  });
+  return Math.max(0, max);
+}
+// 全館的額度滿了沒：一個沒押過的人連最少注都押不進去（公開那份的 full）
+export const casRaceFull = (bets, odds, cap) => Object.fromEntries(CAS_RACE_KINDS.map(k => [k, odds[k].map((m, p) => m > 1 && casRaceMax(bets, "", k, p, m, cap) < NUM.casino.minBet)]));
+
+// 收不收這一筆。回傳 { ok: true, amt, m } 或 { ok: false, reason }
+export function casRaceBetNo(bets, uid, k, p, amt, odds, cap, chips) {
+  const no = reason => ({ ok: false, reason });
+  if (!CAS_RACE_KINDS.includes(k) || !Number.isInteger(p) || p < 0 || p > 4) return no("押法不對。");
+  if (cap.closed) return no(cap.closed);
+  const m = odds[k][p];
+  if (!m) return no("這隻現在不能押：賠率太低。");
+  if (!Number.isInteger(amt) || amt < NUM.casino.minBet) return no(`最少押 ${NUM.casino.minBet}。`);
+  if (!(amt <= chips)) return no("籌碼不夠。"); // 籌碼不是數字也不收
+  const max = casRaceMax(bets, uid, k, p, m, cap);
+  if (amt > max) return no(max < NUM.casino.minBet ? "這一場的額度滿了。" : `這隻現在最多押 ${max.toLocaleString("en-US")}。`);
+  return { ok: true, amt, m };
+}
+
+// 結算：order 是名次。回傳每一筆 { ...bet, hit, pay }（pay 含本金，沒中 0）
+export function casRaceSettle(bets, order) {
+  const [i, j] = order;
+  return bets.map(b => { const h = raceHit(b, i, j); return { ...b, hit: h, pay: h ? casSbPay(b.amt, b.m) : 0 }; });
+}

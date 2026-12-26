@@ -161,7 +161,7 @@ export const NUM = {
     tapMax: 8, tapAnnoyed: 4, // tapMax 要跟 giver.src.tap.max 壹樣
     askP: [30, 35, 40], askMax: 2, giftDay: { giver: 3, traveler: 2 }, recent: 3, react: { like: 5, ok: 3, off: 1 }, logMax: 200, logMaxTraveler: 20, logTravelers: 80, logIds: 10,
     giver: { lv: [10, 40, 100], dayCap: 12, src: { tap: { xp: 0, max: 8 }, chat: { xp: 1, max: 3 }, visit: { xp: 1, max: 1 }, task: { xp: 4, max: 1 }, ask: { xp: 3, max: 1 }, gift: { xp: 3, max: 1 } } },
-    traveler: { lv: [8, 30, 70], dayCap: 8, src: { table: { xp: 2, max: 1 }, cellar: { xp: 4, max: 1 }, invite: { xp: 1, max: 1 }, gift: { xp: 3, max: 1 }, tap: { xp: 0, max: 8 }, chat: { xp: 1, max: 3 } } } }, // tap、chat：聊聊（決定 0262），次數跟交代人壹樣
+    traveler: { lv: [8, 30, 70], dayCap: 8, src: { table: { xp: 2, max: 1 }, cellar: { xp: 4, max: 1 }, invite: { xp: 1, max: 1 }, gift: { xp: 3, max: 1 }, tap: { xp: 0, max: 8 }, chat: { xp: 1, max: 3 }, ask: { xp: 3, max: 1 } } } }, // tap、chat：聊聊（決定 0262），次數跟交代人壹樣；ask：專屬的拜託（決定 0263），出現率和上限用上面的 askP、askMax
   // 介面的版本（決定 0066，翊文 11-11：「把這個當大版本更新，之後有問題可以回滾」）。
   // newLobby：新的大廳（導覽圖底圖、右欄、圓形圖示）。有問題改成 false 就回到舊的大廳，舊的程式都還在
   //   11-12 翊文說直接打開，不用先自己測（決定 0069）。有問題改回 false 就回到舊的（房間走完直接算這一層走完），舊的程式都還在
@@ -634,7 +634,7 @@ export const NUM = {
       //   inDay 一檔館友基金一天合計申購上限；outPct 旅客一天最多拿走淨值的 %（旅客在一檔裡占多少不設上限，翊文 12-25）
       //   績效費不設上限（翊文 12-25）；
       //   from 旅客從哪一天（遊戲日，清晨 5 點換日）起才申購。要延後開始或停下來：改成 "9999-01-01"，已經買的照樣贖得回；不要用 on: false（那樣連贖回都停）memberWaitMs 館友排著贖回的這段時間內旅客先不拿
-      npcFund: { on: true, from: "2026-12-28", floor: 150000, dayCap: 200000, dayPct: 0.05, buy: { careful: 0.1, basic: 0.15, bold: 0.2, wild: 0.25 }, take: { careful: 0.05, basic: 0.08, bold: 0.12, wild: 0.15 }, cut: { careful: -0.08, basic: -0.12, bold: -0.18, wild: -0.25 }, idle: 0.01, maxFunds: 2, flat: 0.015, navDays: 7, readyDays: 14, offDays: 7, inDay: 500000, outPct: 10, memberWaitMs: 900000 },
+      npcFund: { on: true, from: "2026-12-28", looks: [[0, 24], [24, 48], [48, 74]] /* 一天看幾次盤（決定 0264）：每段挑一刻，單位是股票的 15 分鐘格，0＝05:00 */, member: { careful: 0, basic: 0.5, bold: 1, wild: 1 } /* 要買時挑館友基金的機會 */, floor: 150000, dayMax: 600000 /* 一天合計；dayCap 是一次最多。現在三次 × dayCap 剛好等於它、擋不到，是以後多看幾次時的保險 */, dayCap: 200000, dayPct: 0.05, buy: { careful: 0.1, basic: 0.15, bold: 0.2, wild: 0.25 }, take: { careful: 0.05, basic: 0.08, bold: 0.12, wild: 0.15 }, cut: { careful: -0.08, basic: -0.12, bold: -0.18, wild: -0.25 }, idle: 0.01, maxFunds: 2, flat: 0.015, navDays: 7, readyDays: 14, offDays: 7, inDay: 500000, outPct: 10, memberWaitMs: 900000 },
       sayMax: 40, fund: { waitPct: 10, minFeePct: 0.1, gatePct: 25, ownMinPct: 5, navCap: 1000000000, migrate: true, lv: { on: true, max: 3, longPct: 100, minMargin: 10000, maxPos: 4 } }, on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
     // mf 館方基金（12-10 翊文：基金頁照參考圖加四檔館方基金）：淨值照持股的價算（等權重、買進持有、不算匯率），市場開著才成交。inPct 申購費 %（進博物館資金）、outPct 贖回費 %、minAmt 最少申購、cap 壹個人壹檔最多持有（市值）、payDays 贖回幾個遊戲日後入帳
     mf: { on: true, inPct: 0.2, outPct: 0, minAmt: 10000, cap: 500000000, payDays: 1, funds: [{ id: "growth", mk: "us", ids: ["silverapple", "squarewin", "searchshop", "facehall", "boxyard"] }, { id: "leisure", mk: "us", ids: ["popcornhall", "oldgamestore", "treadclub", "bigshipport", "betkingdom"] }, { id: "tech", mk: "us", ids: ["greeneye", "redclaw", "flashcar"] }, { id: "defense", mk: "tw", ids: ["plugstation", "voltgrid", "pillpot", "needlelab", "towerbeam"] }] },
@@ -777,6 +777,15 @@ export const NUM = {
     //   bet 每種打法壹注占 perDay 的 %（careful 保守、basic 標準、bold 大膽、wild 亂來），betMax 壹注上限；say 壹局最多說幾句（cap）、說兩句的機率（pTwo）、說自己輸贏的機率（pSelf）、替別人喝采的機率（pCheer）
     // 新牌桌遊戲（決定 0150，翊文 11-21：「照建議做」）：佩佩轉盤、差壹畫，都是對莊家，錢走莊家（來源跟 21 點壹樣記 bj＝牌桌）。
     //   edge：莊家優勢（賠率＝floor((1−優勢)÷中獎機率×10)÷10）；maxWin：任何結果下單轉最多贏多少（所以賠率高的押法能押的少）；maxBets：壹轉最多幾筆押法。
+    // 佩佩賽跑（決定 0265，shared/casino/race.js、race_odds.js）：五隻同時跑、全館同一場，照時鐘排。on: false ＝ 還沒開。
+    // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
+    race: { on: false, stepSec: { cheer: 20, bet: 20, run: 25, pay: 15 }, beatMs: 850, runMaxSec: 17, edge: 0.04, top: 20, low: 1.1,
+      len: [20, 28, 36], formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
+      k: { speed: 0.07, stamina: 0.08, tireAt: 14, dash: 0.11, dashAt: 10, feet: 0.075, style: 0.10, form: 0.10 },
+      pepe: [{ speed: 5, stamina: 2, dash: 2, feet: 2, style: 1 }, { speed: 3, stamina: 2, dash: 2, feet: 5, style: 0 }, { speed: 3, stamina: 5, dash: 2, feet: 3, style: 0 }, { speed: 3, stamina: 2, dash: 5, feet: 3, style: -1 }, { speed: 3, stamina: 3, dash: 3, feet: 3, style: 0, mood: 2 }],
+      cheerPlus: 1, votes: { human: 2, npc: 1 }, itemMin: 4, itemTail: 7, gap: 2, npcPillows: 1, watchers: 6,
+      // 限額：一場館友合計最多淨贏 min(hallWin, 莊家÷15)，一個人 share 成，一個人最多押 maxBet；賽跑今天淨賠到 dayStop 以後，stopped null ＝ 停收，{ one, hall } ＝ 改收小注
+      hallWin: 10000000, share: 0.3, maxBet: 5000000, dayStop: 30000000, stopped: { one: 50000, hall: 200000 } },
     // 德州撲克（決定 0150，翊文 11-21）：館友對館友，先做 2 人桌。levels：[小盲, 大盲] 三級；buyMinBB／buyMaxBB：買入最少、最多幾個大盲，buyMax：買入上限（翊文：5,000 萬）；
     //   rakePct／rakeCapBB：抽水 5%、封頂 3 個大盲、每手都抽（底池 ≤ 2 個大盲不抽），進莊家（來源記 bj）；turnMs：每人 30 秒；maxTimeouts：連續超時幾次自動離座；
     //   resultMs：看結果幾毫秒（大家都蓋牌、沒有比牌）；showMs：攤牌看結果幾毫秒，掀牌約 2 秒，公布輸贏以後留 8 秒（翊文 12-25：「留 8秒 就好」），有邊池也壹樣；showCardMs：全下以後每多翻壹次公共牌再加幾毫秒（翊文 12-25：「等久一點，並且讓牌在場上比較」）；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）
@@ -790,7 +799,8 @@ export const NUM = {
     //   sure：這幾位邀到賭場固定答應 surePct%（翊文 12-25；不看個性、好感度、今天剩下的額度；次數不限、輸贏上限照舊；地下也不限次數，答應的機率也是 surePct%）。
     //   sure 那幾位（翊文 12-25）：坐下後館友還在就陪到換日；拒絕了可馬上再邀、離桌馬上邀得回來；存款只留壹週生活費。leaseMs：桌子多久沒人碰，就不再算他在那桌
     //   旅客檔寫 budget.refill（出錢單位）的：身上拿不出 refillLow 就當場補到 refillTop；換日坐不起 refillBB 大盲的桌就補到名單存款，持股基金算他的錢；投資時另留 playKeep 打牌（決定 0258）
-    npcCas: { on: true, sure: ["v-bin", "v-wei", "v-jie", "v-weima"], surePct: 95, perNpcDay: 3, leaseMs: 1800000, refillLow: 2000, refillTop: 50000, refillBB: 10000, playKeep: 200000, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, ownLinePct: 1, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 85, perRound: 2, depth: 2 }, cap: 2, table: 3, streak: 3, live: { max: 2, alone: 0.5, youHit: 45, youStand: 45, youBust: 80, dealerHigh: 55 }, pTwo: 65, pSelf: 85, pCheer: 55, recent: 20 /* 每位記最近說過幾句 */ }, coolKeep: 200,
+    // newsFrom：常客補到錢的那幾句（輸光、又有錢、餐車那組）從這天（台灣早上 5 點換日）起才說
+    npcCas: { on: true, sure: ["v-bin", "v-wei", "v-jie", "v-weima"], surePct: 95, perNpcDay: 3, leaseMs: 1800000, refillLow: 2000, newsFrom: "2026-12-30", refillTop: 50000, refillBB: 10000, playKeep: 200000, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, ownLinePct: 1, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 85, perRound: 2, depth: 2 }, cap: 2, table: 3, streak: 3, live: { max: 2, alone: 0.5, youHit: 45, youStand: 45, youBust: 80, dealerHigh: 55 }, pTwo: 65, pSelf: 85, pCheer: 55, recent: 20 /* 每位記最近說過幾句 */ }, coolKeep: 200,
       // 有自己打法的旅客（決定 0259）：旅客檔 casino.play 指到這裡；沒寫的照 style。全部是機率，同樣情況不會每次一樣
       //   holdem：tune 改 shared/casino/holdem_npc.js 那幾格；stay／stayRiver 本來要蓋牌卻跟下去的機率（stayMin 至少什麼牌型）；backdown 自己加注又被加就蓋；
       //     tiltAfter 連輸幾手賭氣、tiltBB 賭氣那壹下加到多少個大盲；react 看同桌誰（play 名）還在 in／全下 allin

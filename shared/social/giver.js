@@ -10,6 +10,7 @@ import { describePepe, fromKey, hashStr, mulberry32, normKey } from "../core/log
 import { giftCount, takeGift } from "./gifts.js";
 import { storyState } from "../story/state.js";
 import { NPC_ROSTER } from "../npc/roster.js";
+import { CAS_MENU } from "../casino/text.js";
 import { NPC_REL_GIVERS, npcRelAdd, npcRelFix, npcRelTravelerAdd, npcRelView } from "./npcrel.js";
 
 // 可以聊聊的旅客（決定 0262）：名單檔寫了 chat 的就算
@@ -27,7 +28,7 @@ function gvTap(w, id, day, add) {
 export const GIVER_TITLES = { yuga: "牌桌的熟面孔", hall: "餐車的常客", postman: "收信人", clerk: "大夜班的幫手", scale: "秤得出的人", number: "聽得懂叫號的人" };
 const GV_GIFT_CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"]; // 喜好只認這五個欄位（content/givers 的 gift.likes／dislikes）
 const GV_EVIDENCE = { visit: "visit", eat: "food" }; // 拜託的動作種類 → 伺服器看得到的證據（taskAct）；其他種類只有熟識度 +3，不給任何東西，所以信客戶端的
-export const GIVER_LOG_ID = /^[a-z0-9:.\-]{1,60}$/;
+export const GIVER_LOG_ID = /^[a-zA-Z0-9:.\-]{1,60}$/; // 要收大寫：交代人理智低那幾句是 chat.lowSan
 const gvBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 const gvNo = reason => ({ ok: false, reason });
 const gvDayNo = day => Math.max(0, Math.floor((Date.parse(day + "T00:00:00Z") - Date.parse("2026-01-01T00:00:00Z")) / 86400000)) || 0;
@@ -47,19 +48,42 @@ export function giverReact(id, item) {
   return hit(g.likes) ? "like" : hit(g.dislikes) ? "off" : "ok";
 }
 // 今天出現的臨時拜託：Lv1 起、壹位壹天 askP% 的機會（用 hash 決定，同壹天重整畫面結果壹樣），六位合計最多 askMax 件；接下的永遠算（排在前面）。回傳 [{ id, k, kind, to }]
-export function giverOffers(w, day, uid) {
+const offersOf = (w, day, uid, list) => { // list：[[id, 他的拜託清單]]；交代人、旅客共用，兩邊各自算上限
   const C = NUM.npcRel, rows = [];
-  for (const id of NPC_REL_GIVERS) {
-    const G = GIVERS[id], errands = G && Array.isArray(G.errands) ? G.errands : [];
+  for (const [id, errands] of list) {
     if (!errands.length) continue;
     const v = npcRelView(w, id, day), asked = gvBox(v.today.errand) ? v.today.errand : null;
     const roll = mulberry32(hashStr(`${uid}|${day}|${id}|ask`))() * 100;
     if (!asked && (v.lv < 1 || roll >= C.askP[v.lv - 1])) continue;
     const k = asked ? asked.k : Math.floor(mulberry32(hashStr(`${uid}|${day}|${id}|errand`))() * errands.length);
-    rows.push({ id, k, kind: errands[k] ? errands[k].kind : null, to: errands[k] && errands[k].to ? errands[k].to : null, accepted: !!asked, done: !!(asked && asked.done), roll });
+    const broke = asked ? !!asked.alt : !!(errands[k] && errands[k].alt && (w.chips | 0) < MEAL_MIN), er = errandAt(errands, k, broke); // 籌碼不夠吃東西的：換不花錢的那件（接下以後不再換）
+    rows.push(Object.assign({ id, k, kind: er ? er.kind : null, to: er && er.to ? er.to : null, accepted: !!asked, done: !!(asked && asked.done), roll }, broke ? { alt: true } : {}));
   }
   rows.sort((a, b) => (b.accepted - a.accepted) || a.roll - b.roll);
   return rows.slice(0, Math.max(C.askMax, rows.filter(r => r.accepted).length)).map(({ roll, ...r }) => r);
+};
+export const giverOffers = (w, day, uid) => offersOf(w, day, uid, NPC_REL_GIVERS.map(id => [id, (GIVERS[id] && GIVERS[id].errands) || []]));
+// 旅客專屬的拜託（決定 0263）：名單檔寫了 errands 的旅客；人每天來的那幾位
+export const travelerOffers = (w, day, uid) => offersOf(w, day, uid, NPC_ROSTER.filter(n => n.errands).map(n => [n.id, n.errands]));
+const errandAt = (errands, k, alt) => { const e = errands[k]; return e && alt && e.alt ? e.alt : e || null; };
+const MEAL_MIN = Math.min(...CAS_MENU.filter(x => x.price > 0 && !x.ticket).map(x => x.price));
+// 接下、交差（交代人、旅客共用）。o：{ offer 今天那件或沒有, errands, add }
+function gvAsk(w, ctx, id, o) {
+  if (!o.offer) return gvNo("他今天沒有拜託你的事。");
+  const e = w.npcRel[id] || (w.npcRel[id] = { xp: 0, lv: 0, day: ctx.day, today: { xp: 0 } });
+  if (e.day !== ctx.day) { e.day = ctx.day; e.today = { xp: 0 }; }
+  if (!gvBox(e.today.errand)) e.today.errand = Object.assign({ k: o.offer.k, done: 0 }, o.offer.alt ? { alt: 1 } : {});
+  return { ok: true, id, k: e.today.errand.k, kind: o.offer.kind, to: o.offer.to, done: !!e.today.errand.done, alt: !!e.today.errand.alt };
+}
+function gvAskDone(w, ctx, id, o, acts) { // 有伺服器看得到的證據的種類要有證據；傳話要今天跟對方聊過
+  const a = npcRelView(w, id, ctx.day).today.errand;
+  if (!gvBox(a)) return gvNo("他今天沒有拜託你的事。");
+  if (a.done) return gvNo("這件事你做完了。");
+  const er = errandAt(o.errands, a.k, a.alt), need = er && GV_EVIDENCE[er.kind];
+  if (need && !acts[need]) return gvNo("伺服器還沒看到你做這件事。");
+  if (er && er.kind === "tell" && !(npcRelView(w, er.to, ctx.day).today.chat | 0)) return gvNo("還沒去找他說話。");
+  const r = o.add("ask"); w.npcRel[id].today.errand.done = 1;
+  return { ok: true, id, xp: r.xp, lv: r.lv, up: !!r.up, title: r.title || null, gained: r.gained | 0, kind: er ? er.kind : null };
 }
 function gvViewOf(w, ctx, id) {
   const v = npcRelView(w, id, ctx.day), h = ctx.house && gvBox(ctx.house.givers) && gvBox(ctx.house.givers[id]) ? ctx.house.givers[id] : null;
@@ -77,6 +101,9 @@ export function giverRun(ctx, d, acts = {}) {
     if (!c) return { ok: true, id, over: true, n: NUM.npcRel.tapMax };
     return { ok: true, id, over: false, n: c.n, annoyed: c.annoyed, xp: c.r.xp, lv: c.r.lv, up: !!c.r.up, title: c.r.title || null, gained: c.r.gained | 0 };
   }
+  const trav = (op === "ask" || op === "askDone") && NPC_ROSTER.find(x => x.id === id && x.errands);
+  if (trav && op === "ask") return gvAsk(w, ctx, id, { offer: travelerOffers(w, ctx.day, ctx.uid).find(x => x.id === id) });
+  if (trav) return gvAskDone(w, ctx, id, { errands: trav.errands, add: (src, o) => npcRelTravelerAdd(w, id, ctx.day, src, NPC_ROSTER, o) }, acts);
   if (!NPC_REL_GIVERS.includes(id) || !GIVERS[id]) return gvNo("沒有這位交代人。");
   const gt = GIVERS[id].title, add = (src, o) => npcRelAdd(w, id, ctx.day, src, Object.assign({ title: gt && gt.name ? gt.name : GIVER_TITLES[id], titleId: gt && gt.id }, o)); // 稱號名字和 id 以 content/givers 的 title 為準，沒寫就用 GIVER_TITLES
   const out = (r, extra) => Object.assign({ ok: true, id, xp: r.xp, lv: r.lv, up: !!r.up, title: r.title || null, gained: r.gained | 0 }, extra);
@@ -97,24 +124,8 @@ export function giverRun(ctx, d, acts = {}) {
     const r = add("task"); if (r.why === "src_max") return gvNo("今天算過了。");
     nd.td++; return out(r);
   }
-  if (op === "ask") { // 接下今天的臨時拜託
-    const o = giverOffers(w, ctx.day, ctx.uid).find(x => x.id === id);
-    if (!o) return gvNo("他今天沒有拜託你的事。");
-    const e = w.npcRel[id] || (w.npcRel[id] = { xp: 0, lv: 0, day: ctx.day, today: { xp: 0 } });
-    if (e.day !== ctx.day) { e.day = ctx.day; e.today = { xp: 0 }; }
-    if (!gvBox(e.today.errand)) e.today.errand = { k: o.k, done: 0 };
-    return Object.assign({ ok: true, id, k: e.today.errand.k, kind: o.kind, to: o.to, done: !!e.today.errand.done });
-  }
-  if (op === "askDone") { // 做完回報：有伺服器看得到的證據的種類要有證據；傳話要今天跟對方聊過
-    const v = npcRelView(w, id, ctx.day), a = v.today.errand;
-    if (!gvBox(a)) return gvNo("他今天沒有拜託你的事。");
-    if (a.done) return gvNo("這件事你做完了。");
-    const er = GIVERS[id].errands[a.k], need = er && GV_EVIDENCE[er.kind];
-    if (need && !acts[need]) return gvNo("伺服器還沒看到你做這件事。");
-    if (er && er.kind === "tell" && !(npcRelView(w, er.to, ctx.day).today.chat | 0)) return gvNo("還沒去找他說話。");
-    const r = add("ask"); w.npcRel[id].today.errand.done = 1;
-    return out(r, { kind: er ? er.kind : null });
-  }
+  if (op === "ask") return gvAsk(w, ctx, id, { offer: giverOffers(w, ctx.day, ctx.uid).find(x => x.id === id) });
+  if (op === "askDone") return gvAskDone(w, ctx, id, { errands: GIVERS[id].errands || [], add }, acts);
   if (op === "gift") { // 送他壹隻佩佩（從存檔拿走，不退還）
     const item = gvBox(d.item) ? { kind: String(d.item.kind || ""), key: String(d.item.key || "") } : null, nd = gvDay(w, ctx.day);
     if (!item || !["pepe", "failed"].includes(item.kind)) return gvNo("只能送佩佩或失敗作。");

@@ -105,6 +105,21 @@ T("當天見底就當場補一筆小的，不限次數；別的旅客不補", G 
   assert.strictEqual(G.npcCasTop(h, { ...other, budget: { ...other.budget, refill: "u-culture" } }), 0);
   check(G, h, "當場補完");
 });
+T("補到錢的那幾句（輸光、又有錢、餐車）有日期開關：那天以前照補、不出聲也不記", G => {
+  const K = G.NUM.casino.npcCas, n = who("v-bin"), before = new Date(Date.parse(K.newsFrom + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+  for (const [day, say] of [[before, false], [K.newsFrom, true]]) {
+    const h = mk(G); G.npcCasTake(h, n.id, G.npcCasSpare(h, n));
+    assert.strictEqual(G.npcCasTopNews(h, day, n), say, day); assert.strictEqual(G.npcCasSpare(h, n), K.refillTop, "錢照補");
+    assert.strictEqual(G.npcCasRich(h, day).includes(n.id), say);
+    assert.strictEqual(G.npcCasTopNews(h, day, n), say, "還沒講（被拒、坐不下）：下次還講得到");
+    G.npcCasTold(h, day, n.id); assert.strictEqual(G.npcCasTopNews(h, day, n), false, "講過就不再講");
+    assert.strictEqual(G.npcCasRich(h, day).includes(n.id), say, "餐車那組還在");
+  }
+  for (const id of ["v-jie", "v-wei", "v-bin", "v-weima"]) {
+    const p = who(id); assert.ok(p.casino.lines.broke.length >= 3 && p.casino.lines.again.length >= 3, id);
+    for (const r of p.casino.reply || []) if (/阿嬤匯的|借他們放|好可怕|不要花光/.test(r.hear)) assert.ok(who(r.who).casino.lines.again.includes(r.hear), id + " " + r.hear);
+  }
+});
 T("文化部第二次撥款只撥一次，已知世界總額不變", G => {
   const h = mk(G), world = h.world, C = G.NUM.casino.govSweep; C.on = true;
   G.govGrant(h); assert.strictEqual(h.govGrant, C.cultureGrant); assert.ok(h.govGrant2 > 0 && h.govGrant2 <= C.cultureGrant2, "公共機構帳上不夠就搬得出的");

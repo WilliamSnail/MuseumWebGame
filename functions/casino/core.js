@@ -34,6 +34,7 @@ import { casWkSync, casWkView } from "../shared/casino/week.js";
 import { casPassView } from "../shared/casino/pass_view.js";
 import { casWheelInfo, casWheelSpin } from "../shared/casino/wheel.js";
 import { casHInplay } from "../shared/casino/holdem.js";
+import { casRaceInplay } from "../shared/casino/race_room.js";
 import { casMiscountInfo, casMiscountSpin } from "../shared/casino/miscount.js";
 import { titlePublish } from "../shared/core/titles.js";
 import { casCellarDive, casCoopGift } from "../shared/casino/find.js";
@@ -57,7 +58,7 @@ import { npcCounters, npcPublic } from "../shared/npc/core.js";
 import { ECON_EVENTS, FEST_DAYS, NPC_DAYS } from "../shared/npc_data.js";
 import { casEconActive, casEconRun, casEconUpcoming, casUpcoming } from "../shared/world/econ_events.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
-import { npcCasAway } from "../shared/casino/npc.js";
+import { npcCasAway, npcCasRich } from "../shared/casino/npc.js";
 import { npcCardView } from "../shared/npc/card.js";
 import { npcRelKind, npcRelView } from "../shared/social/npcrel.js";
 import { nwSanPublic, whCard, whCrowdMood, whMoodPublic, wmWriteVisit, wtAdvance, wtCard } from "../shared/world/core.js";
@@ -96,7 +97,7 @@ import { bothQuotes } from "../stock/quote_read.js";
 import { stocksDiv } from "../stock/div.js";
 import { outDonate, outHouse, outLiveOn } from "../discord/out.js";
 import { markAct, readActDays, readActs } from "./task_act.js";
-import { chatPartners, giverLogAdd, giverLogFix, giverRun } from "../shared/social/giver.js";
+import { chatPartners, giverLogAdd, giverLogFix, giverRun, travelerOffers } from "../shared/social/giver.js";
 // 今天的政策卡：排程寫在 dN.json 的 policy（決定 0200，copy_shared 打包進 DAY_DATA）；沒寫或不合格就用常備卡（casEconCards 自己退回）
 const dayCards = day => casEconCards(day, DAY_DATA[day] && DAY_DATA[day].policy);
 
@@ -494,7 +495,7 @@ export const actBuy = (ctx, d) => {
 async function reportSnap(day) {
   const fxDoc = casFxaOn() ? await stocksFx() : null; // 美股改用美金（決定 0177）：淨值裡的美股、外幣照即時匯率算
   return db().runTransaction(async tx => {
-    const [hs, ws, rs, ts, hds] = await Promise.all([tx.get(houseRef()), tx.get(db().collection("casinoWallets")), tx.get(db().collection("casinoRounds")), tx.get(db().collection("casinoTables")), tx.get(db().collection("casinoHoldem"))]);
+    const [hs, ws, rs, ts, hds, race] = await Promise.all([tx.get(houseRef()), tx.get(db().collection("casinoWallets")), tx.get(db().collection("casinoRounds")), tx.get(db().collection("casinoTables")), tx.get(db().collection("casinoHoldem")), tx.get(db().doc("casinoRace/main"))]);
     const house = casHouseFix(parse(hs), null).house;
     if (fxDoc) casFxApply(house, fxDoc);
     const wallets = ws.docs.map(d => casWalletFix(JSON.parse(d.data().data), null));
@@ -502,6 +503,7 @@ async function reportSnap(day) {
     rs.docs.forEach(d => { const r = JSON.parse(d.data().data); if (r && r.state === "playing") inplay += Math.floor(+r.bet) || 0; });
     ts.docs.forEach(d => { const t = JSON.parse(d.data().data); Object.values((t && t.seats) || {}).forEach(s => { if (s && !s.npc && s.bet > 0 && s.out == null) inplay += Math.floor(+s.bet) || 0; }); });
     hds.docs.forEach(d => { inplay += casHInplay(JSON.parse(d.data().data)); }); // 德州撲克桌上的籌碼（沒投入的加投入的，決定 0150）
+    inplay += casRaceInplay(race.exists ? JSON.parse(race.data().data) : null); // 佩佩賽跑還沒結算的館友注（決定 0265）
     const snap = casBookSnap(wallets, house, inplay, day);
     if (house.pool && house.pool.uid) { snap.poolNws = {}; for (const u of Object.keys(house.pool.who || { [house.pool.uid]: 1 })) { const pd = ws.docs.find(d => d.id === u); if (pd) snap.poolNws[u] = casNetWorth(casWalletFix(JSON.parse(pd.data().data), null), house); } } // 決定 0132：池子水位要的淨值（只有伺服器的日報看到）
     // 館內 GDP 用：還沒結帳的旅客花費，在複本上結到今天算出來（casGdpPend）
@@ -561,6 +563,7 @@ export async function casReport() {
   const t = now(), day = taipeiDay(t), ref = db().doc(`casinoReport/${day}`);
   let s = await ref.get();
   if (!s.exists) {
+    await (await import("./race.js")).raceSettleStale().catch(e => console.warn("賽跑舊場結不掉", e && e.message)); // 佩佩賽跑沒人看的舊場先結掉（決定 0265）
     const snap = await reportSnap(day);
     const prevQ = await db().collection("casinoReport").where("day", "<", day).orderBy("day", "desc").limit(14).get();
     const olds = prevQ.docs.map(d => JSON.parse(d.data().data)).reverse(); // 由舊到新（最多 14 份，算景氣指數的成長率用）
@@ -604,7 +607,7 @@ export const casino = onCall(async req => {
     // 看到了就把 key 夾在下壹次 tickets 回報領分紅。只讀。回 { ok, now（伺服器現在毫秒）, feed: [{ key, kind, at, until, npc?, who?, label?, n }]（at 在現在前 120 秒到後 240 秒之間）, in: 現在展廳的人 }
     case "hallFeed": {
       const t = now(), day = taipeiDay(t), sec = await twSecret(), hs = await houseRef().get(), counters = npcCounters(hs.exists ? parse(hs).npcc : null);
-      return { ok: true, now: t, day, feed: hallFeed(day, sec, NPC_LIST, counters, t - 120000, t + 240000, whCrowdMood(hs.exists ? parse(hs) : null, day)), in: npcPresence(day, t, sec, NPC_LIST, counters, npcCasAway(hs.exists ? parse(hs) : {}, t), whCrowdMood(hs.exists ? parse(hs) : null, day)) };
+      return { ok: true, now: t, day, feed: hallFeed(day, sec, NPC_LIST, counters, t - 120000, t + 240000, whCrowdMood(hs.exists ? parse(hs) : null, day)), in: Object.assign(npcPresence(day, t, sec, NPC_LIST, counters, npcCasAway(hs.exists ? parse(hs) : {}, t), whCrowdMood(hs.exists ? parse(hs) : null, day)), { rich: npcCasRich(hs.exists ? parse(hs) : null, day) }) };
     }
     // 旅客卡（決定 0096）：壹位旅客／委託人現在的狀況（理智分級、錢、在哪、今天已經去過的地方、故事線）。只讀：讀壹次莊家文件，在複本上把今天到了的幾站結到現在（不寫回去）
     case "npcCard": {
@@ -615,7 +618,8 @@ export const casino = onCall(async req => {
       if (h) { house.reviews = []; casNpcLive(house, day, t, sec, NPC_LIST, counters); } // 今天到了的幾站（byNpc）結到現在；不寫回去
       const card = npcCardView(id, { day, nowMs: t, secret: sec, list: NPC_LIST, counters, house });
       // 好感度（旅客才有；只讀玩家自己的錢包，沒錢包就是 0）：給畫面畫等級和進度條
-      if (card && npcRelKind(id) === "traveler") { const ws2 = await walletRef(me.uid).get(), v = npcRelView(ws2.exists ? casWalletFix(parse(ws2), day) : null, id, day); card.bond = { lv: v.lv, xp: v.xp, next: v.next, left: v.left }; card.taps = v.today.tap | 0; }
+      if (card && npcRelKind(id) === "traveler") { const ws2 = await walletRef(me.uid).get(), v = npcRelView(ws2.exists ? casWalletFix(parse(ws2), day) : null, id, day); card.bond = { lv: v.lv, xp: v.xp, next: v.next, left: v.left }; card.taps = v.today.tap | 0;
+        if (ws2.exists) card.errand = travelerOffers(casWalletFix(parse(ws2), day), day, me.uid).find(x => x.id === id) || null; }
       // 聊聊的兩個人接話（決定 0262）：跟他有接話的旅客裡，現在也在館裡的
       if (card && card.where) card.with = chatPartners(id).filter(o => { const c = npcCardView(o, { day, nowMs: t, secret: sec, list: NPC_LIST, counters, house }); return !!(c && c.where && c.where.at !== "cellar"); });
       return { ok: true, card };

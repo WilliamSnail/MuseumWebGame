@@ -1,5 +1,5 @@
 // ================================================================
-//  旅客的聊聊（決定 0262）：挑哪壹句、問伺服器、旅客卡上的泡泡。台詞在 content/npc 的 chat、chatPairs（打包進 shared/npc/roster.js）。
+//  旅客的聊聊（決定 0262）和專屬的拜託（0263，errandBox）：挑哪壹句、問伺服器、旅客卡上的泡泡。台詞在 content/npc 的 chat、chatPairs（打包進 shared/npc/roster.js）。
 //  次數和好感度由伺服器記（casino act giver op tap，shared/social/giver.js），規矩跟交代人壹樣。
 //  同桌（德州、21 點）：牌桌把自己放進 CHAT_TABLES，那句從他座位的泡泡冒出來，卡收起來；這時只用牌桌版的句子。
 // ================================================================
@@ -42,7 +42,7 @@ export function travPick(id, o) {
 const heard = (id, sid) => { if (NET.loggedIn) NET.call("casino", { act: "giver", op: "heard", id, ids: [sid] }).catch(() => {}); };
 
 // 旅客卡上的聊聊：回 { button, say }；這位沒有台詞、或現在不在館裡（也包含下地下了）回 null
-export function chatBox(id, c, close) {
+export function chatBox(id, c, close, onRel) { // onRel(伺服器回的)：卡上的熟識度條跟著更新
   if (!(roster(id) || {}).chat || !c.where || c.where.at === "cellar") return null;
   let taps = c.taps | 0, lv = (c.bond || {}).lv | 0, busy = false;
   const say = h("div", { class: "npk-say", role: "status", hidden: true });
@@ -62,6 +62,7 @@ export function chatBox(id, c, close) {
     taps = r.n | 0;
     if (!r.over) {
       lv = r.lv | 0;
+      if (onRel) onRel(r);
       const table = tableOf(id), hr = (Math.floor(nowMs() / 3600000) + 8) % 24;
       const pick = travPick(id, { n: taps, lv, table: !!table, others: c.with || [], hr, low: typeof P.sanity === "number" && P.sanity < LOW_SAN });
       if (r.up) note(`${travelerName(id)}更認得你了。`, "good");
@@ -77,4 +78,58 @@ export function chatBox(id, c, close) {
   }
   paint();
   return { button, say };
+}
+
+// 每種拜託怎麼做（台詞看不出來，另外寫一行；好玩審查）
+const HOW = {
+  visit: () => "到別的館友開著的展廳參觀壹下。",
+  eat: () => "在餐車買東西吃或喝。",
+  tell: to => `打開${travelerName(to)}的卡，按「聊聊」。`,
+  cellar: () => "下壹趟地下再回來。",
+  read: () => "到圖書館讀壹頁。",
+  board: () => "去看壹下公佈欄。",
+};
+// 讀書、公佈欄、下地下伺服器看不到：畫面記「接下以後有沒有做」，沒做就不送交差
+const SEEN = ["read", "board", "cellar"];
+// 記號分帳號：同壹台電腦換人登入，不算到別人的
+const key = k => `pm_npc_${(NET.me && NET.me.id) || ""}_${k}`;
+const stamp = k => { try { return +localStorage.getItem(key(k)) || 0; } catch (e) { return 0; } };
+const mark = k => { try { localStorage.setItem(key(k), String(nowMs())); } catch (e) { /* 存不了就算了 */ } };
+document.addEventListener("pm-did", e => mark("did_" + e.detail));
+const didSince = (id, kind) => { const at = stamp("ask_" + id), did = stamp("did_" + kind); return did > 0 && (at ? did >= at : nowMs() - did < 86400000); }; // at 沒有＝在別台接的：今天做過就算
+
+// 旅客卡上的專屬拜託（決定 0263）：今天那件由伺服器跟著卡片給（c.errand）。沒有回 null；他不在的時候，接下了的還留著
+export function errandBox(id, c, onRel) {
+  const list = (roster(id) || {}).errands, o = c.errand;
+  if (!list || !o) return null;
+  const here = !!c.where && c.where.at !== "cellar";
+  if (!here && !o.accepted && !o.done) return null;
+  const er = o.alt && list[o.k] && list[o.k].alt ? list[o.k].alt : list[o.k];
+  if (!er) return null;
+  let accepted = !!o.accepted, done = !!o.done, busy = false, full = false;
+  const box = h("div", { class: "gv-ask npk-ask" });
+  const how = () => (!here ? "他現在不在，晚上再來交。"
+    : (HOW[er.kind] || (() => ""))(er.to) + (er.to && !(c.with || []).includes(er.to) ? `（${travelerName(er.to)}現在不在，大概晚上七點到。）` : "") + `做完熟識度 +${NUM.npcRel.traveler.src.ask.xp}。`);
+  const paint = () => {
+    box.classList.toggle("done", done);
+    box.replaceChildren(h("span", null, h("b", null, "拜託："), done ? er.done : er.ask),
+      done ? h("small", { class: "npk-how" }, full ? "做完了。今天的好感滿了。" : "做完了") : h("small", { class: "npk-how" }, how()),
+      done ? null : btn(accepted ? "交差" : "接下", () => go(), "small primary", { disabled: busy || !here || !(NET.loggedIn || dev()) ? true : null }));
+  };
+  async function go() {
+    if (accepted && SEEN.includes(er.kind) && !dev() && !didSince(id, er.kind)) { snd("error"); note("還沒做喔。", "bad"); return; }
+    busy = true; paint();
+    let r = null;
+    if (dev()) r = { ok: true };
+    else try { const x = await (accepted ? NET.call("casino", { act: "giver", op: "askDone", id }) : NET.call("casino", { act: "giver", op: "ask", id })); r = x && x.giver ? x.giver : x; } catch (e) { r = { ok: false, reason: e && e.message }; }
+    busy = false;
+    if (!r || !r.ok) { snd("error"); note((r && r.reason) || "還沒做完。", "bad"); paint(); return; }
+    heard(id, `errand.${o.k}${o.alt ? "a" : ""}.${accepted ? "done" : "ask"}`);
+    if (accepted && onRel) onRel(r);
+    if (accepted) { done = true; full = r.gained === 0; snd("coin"); if (r.up) note(`${travelerName(id)}更認得你了。`, "good"); }
+    else { accepted = true; mark("ask_" + id); snd("flip"); }
+    paint();
+  }
+  paint();
+  return box;
 }

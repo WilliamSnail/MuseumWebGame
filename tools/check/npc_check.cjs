@@ -77,7 +77,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
   npcs.forEach((n, i) => {
     const id = isObj(n) && typeof n.id === "string" ? n.id : "", w = `content/npc/${isObj(n) && n.__file || "第 " + (i + 1) + " 筆"}`;
     if (!isObj(n)) { E(w, "要是物件"); return; }
-    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "chat", "chatPairs", "food", "auction", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
+    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "chat", "chatPairs", "errands", "food", "auction", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
     if (n.bond != null) { // 旅客好感度的文字（11-22）：稱號、送禮喜好和反應；格式照交代人（content/givers）
       const b = n.bond, bw = w + ".bond", BAD = /[A-Za-z0-9]|贏|輸|賺|賠|籌碼|掏錢/, CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"], RAR = ["普通", "稀有", "超稀有", "傳說級稀有", "不可名狀"];
       if (!isObj(b)) E(bw, "要是物件");
@@ -169,6 +169,18 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
         else talks.forEach((t, i) => t.forEach(s => text(`${w}.chatPairs.${o}[${i}]`, s, 30)));
       });
     }
+    if (n.errands !== undefined) { // 專屬的拜託（決定 0263）：種類同交代人的，多壹種 board（看公佈欄）；花錢的可以附 alt
+      const KINDS = ["visit", "eat", "cellar", "read", "tell", "board"]; // 不收 spot：找不同那天不一定跳得出來
+      const one = (ew, e, alt) => {
+        if (!isObj(e) || !KINDS.includes(e.kind)) return E(ew, `kind 只能是 ${KINDS.join("、")}`);
+        text(ew + ".ask", e.ask, 30); text(ew + ".done", e.done, 30);
+        if (e.kind === "tell") { const p = npcs.find(x => isObj(x) && x.id === e.to); if (e.to === n.id || !p || !p.chat) E(ew, "tell 要有 to，是另壹位可以聊聊的旅客"); } else if (e.to !== undefined) E(ew, "只有 tell 可以有 to");
+        if (e.alt !== undefined) { if (alt || e.kind !== "eat") E(ew, "只有要花籌碼的（eat）附 alt"); else one(ew + ".alt", e.alt, true); }
+        else if (e.kind === "eat" && !alt) E(ew, "eat 要附 alt（籌碼不夠時換不花錢的）");
+      };
+      if (trace || !Array.isArray(n.errands) || n.errands.length < 3 || n.errands.length > 9) E(w + ".errands", "要是 3～9 件的陣列，劇情角色不寫");
+      else n.errands.forEach((e, i) => one(`${w}.errands[${i}]`, e));
+    }
     if (n.talk !== undefined) {
       if (trace) E(w + ".talk", "劇情角色不留言，不要寫 talk");
       else if (!Array.isArray(n.talk) || n.talk.length < 6 || n.talk.length > (n.id === "v-jie" ? 30 : n.id === "v-wei" ? 16 : 14) || new Set(n.talk).size !== n.talk.length) E(w + ".talk", "要是 6～14 句的陣列，不能重複");
@@ -178,7 +190,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     // 賭場打法和台詞（旅客、委託人才有；劇情角色不放）
     if (n.casino !== undefined) {
       const cw = w + ".casino", c = n.casino, CATS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave"];
-      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno"], G.NPC_LIVE_KINDS); // NPC_LIVE_KINDS：打牌當中、注意到你（決定 0255），1 句就可以 // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
+      const MORE = G.HD_SAY_KINDS.filter(k => !CATS.includes(k)).concat(["ask", "askno", "broke", "again"], G.NPC_LIVE_KINDS); // NPC_LIVE_KINDS：打牌當中、注意到你（決定 0255），1 句就可以 // 德州打牌時說的（12-25，shared/casino/holdem_say.js）、走過來問「可以坐嗎？」和被說先不要（決定 0241）：可以不寫，沒寫用通用台詞
       const said = (w, s) => (typeof s === "string" ? s.split("｜") : [s]).forEach(p => text(w, typeof p === "string" ? p.split("{牌}").join("同花順") : p, G.HD_SAY_LEN)); // 泡泡放得下的長度；「｜」分兩個泡泡
       if (trace) E(cw, "劇情角色不去賭場，不要寫 casino");
       else if (!isObj(c)) E(cw, "要寫成 { style, lines }");
@@ -235,8 +247,8 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     for (const [k, keys] of [["food", ["hi", "buy"]], ["auction", ["counter"]]]) {
       if (n[k] === undefined) continue;
       const L = isObj(n[k]) && isObj(n[k].lines) ? n[k].lines : null;
-      if (trace || !L || Object.keys(n[k]).length > 1 || Object.keys(L).some(x => !keys.includes(x))) { E(`${w}.${k}`, `要是 { lines: { ${keys.join("、")} } }，劇情角色不寫`); continue; }
-      keys.forEach(x => { const a = L[x]; if (!Array.isArray(a) || !a.length || a.length > (n.id === "v-jie" ? 8 : 4)) E(`${w}.${k}.lines.${x}`, "要是 1～4 句的陣列"); else a.forEach((s, i) => text(`${w}.${k}.lines.${x}[${i}]`, s, 30)); });
+      if (trace || !L || Object.keys(n[k]).length > 1 || Object.keys(L).some(x => !keys.includes(x) && !(k === "food" && x === "rich"))) { E(`${w}.${k}`, `要是 { lines: { ${keys.join("、")} } }，劇情角色不寫`); continue; }
+      keys.concat(k === "food" && L.rich !== undefined ? ["rich"] : []).forEach(x => { const a = L[x]; if (!Array.isArray(a) || !a.length || a.length > (n.id === "v-jie" ? 8 : 4)) E(`${w}.${k}.lines.${x}`, "要是 1～4 句的陣列"); else a.forEach((s, i) => text(`${w}.${k}.lines.${x}[${i}]`, s, 30)); });
     }
     if (!trace && n.casino === undefined) E(w, "旅客、委託人要有 casino（賭場打法和台詞）");
 

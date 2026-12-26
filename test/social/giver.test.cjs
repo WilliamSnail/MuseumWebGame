@@ -29,6 +29,30 @@ T("旅客的聊聊（決定 0262）：名單寫了 chat 的才行；前 3 次 +1
   assert.ok(G.chatPartners("v-wei").includes("v-jie") && G.chatPartners("v-jie").includes("v-wei"), "接話兩邊都查得到");
   ctx.day = D2; assert.strictEqual(run(G, ctx, { op: "tap", id: "v-jie" }).n, 1);
 });
+T("交談紀錄收得下大寫的句子 id（理智低那幾句是 chat.lowSan）", G => {
+  assert.strictEqual(G.giverLogAdd(G.giverLogNew(), "clerk", ["clerk:chat.lowSan:0"], D1).added, 1);
+});
+T("旅客專屬的拜託（決定 0263）：Lv1 起、四位合計 ≤ 2、籌碼不夠換不花錢的、傳話要今天聊過、做完 +3", G => {
+  const ctx = mk(G), IDS = ["v-jie", "v-wei", "v-bin", "v-weima"];
+  assert.strictEqual(G.travelerOffers(ctx.w, D1, "U1").length, 0, "Lv0 不出");
+  for (const id of IDS) lvl(ctx, id, 8);
+  ctx.w.chips = 1000000;
+  let max = 0, eat = null, tell = null;
+  for (let i = 0; i < 300; i++) {
+    const o = G.travelerOffers(ctx.w, D1, "U" + i); max = Math.max(max, o.length);
+    eat = eat || (o.find(x => x.kind === "eat") && { uid: "U" + i, o: o.find(x => x.kind === "eat") });
+    tell = tell || (o.find(x => x.kind === "tell") && { uid: "U" + i, o: o.find(x => x.kind === "tell") });
+  }
+  assert.ok(max === 2 && eat && tell);
+  ctx.w.chips = 0; assert.ok(G.travelerOffers(ctx.w, D1, eat.uid).find(x => x.id === eat.o.id).alt, "沒籌碼出 alt"); ctx.w.chips = 1000000;
+  ctx.uid = tell.uid; const id = tell.o.id, before = G.npcRelView(ctx.w, id, D1).xp;
+  assert.ok(!run(G, ctx, { op: "askDone", id }).ok, "沒接不能交");
+  assert.ok(run(G, ctx, { op: "ask", id }).ok);
+  assert.ok(!run(G, ctx, { op: "askDone", id }, {}).ok, "還沒去找他說話");
+  assert.ok(run(G, ctx, { op: "tap", id: tell.o.to }).ok);
+  const r = run(G, ctx, { op: "askDone", id }, {}); assert.ok(r.ok && r.gained === 3); assert.strictEqual(G.npcRelView(ctx.w, id, D1).xp, before + 3);
+  assert.ok(!run(G, ctx, { op: "askDone", id }, {}).ok, "不能重複");
+});
 T("來訪壹天壹次 +1；不認得的人、不認得的動作被擋；info 不動熟識度", G => {
   const ctx = mk(G); assert.strictEqual(run(G, ctx, { op: "visit", id: "hall" }).gained, 1); assert.strictEqual(run(G, ctx, { op: "visit", id: "hall" }).gained, 0);
   assert.ok(!run(G, ctx, { op: "tap", id: "t-yuga" }).ok); assert.ok(!run(G, ctx, { op: "jump", id: "hall" }).ok);
