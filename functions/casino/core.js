@@ -96,7 +96,7 @@ import { bothQuotes } from "../stock/quote_read.js";
 import { stocksDiv } from "../stock/div.js";
 import { outDonate, outHouse, outLiveOn } from "../discord/out.js";
 import { markAct, readActDays, readActs } from "./task_act.js";
-import { chatPartners, giverLogAdd, giverLogFix, giverRun } from "../shared/social/giver.js";
+import { chatPartners, giverLogAdd, giverLogFix, giverRun, travelerOffers } from "../shared/social/giver.js";
 // 今天的政策卡：排程寫在 dN.json 的 policy（決定 0200，copy_shared 打包進 DAY_DATA）；沒寫或不合格就用常備卡（casEconCards 自己退回）
 const dayCards = day => casEconCards(day, DAY_DATA[day] && DAY_DATA[day].policy);
 
@@ -615,7 +615,8 @@ export const casino = onCall(async req => {
       if (h) { house.reviews = []; casNpcLive(house, day, t, sec, NPC_LIST, counters); } // 今天到了的幾站（byNpc）結到現在；不寫回去
       const card = npcCardView(id, { day, nowMs: t, secret: sec, list: NPC_LIST, counters, house });
       // 好感度（旅客才有；只讀玩家自己的錢包，沒錢包就是 0）：給畫面畫等級和進度條
-      if (card && npcRelKind(id) === "traveler") { const ws2 = await walletRef(me.uid).get(), v = npcRelView(ws2.exists ? casWalletFix(parse(ws2), day) : null, id, day); card.bond = { lv: v.lv, xp: v.xp, next: v.next, left: v.left }; card.taps = v.today.tap | 0; }
+      if (card && npcRelKind(id) === "traveler") { const ws2 = await walletRef(me.uid).get(), v = npcRelView(ws2.exists ? casWalletFix(parse(ws2), day) : null, id, day); card.bond = { lv: v.lv, xp: v.xp, next: v.next, left: v.left }; card.taps = v.today.tap | 0;
+        if (ws2.exists) card.errand = travelerOffers(casWalletFix(parse(ws2), day), day, me.uid).find(x => x.id === id) || null; }
       // 聊聊的兩個人接話（決定 0262）：跟他有接話的旅客裡，現在也在館裡的
       if (card && card.where) card.with = chatPartners(id).filter(o => { const c = npcCardView(o, { day, nowMs: t, secret: sec, list: NPC_LIST, counters, house }); return !!(c && c.where && c.where.at !== "cellar"); });
       return { ok: true, card };

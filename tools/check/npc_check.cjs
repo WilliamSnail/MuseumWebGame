@@ -77,7 +77,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
   npcs.forEach((n, i) => {
     const id = isObj(n) && typeof n.id === "string" ? n.id : "", w = `content/npc/${isObj(n) && n.__file || "第 " + (i + 1) + " 筆"}`;
     if (!isObj(n)) { E(w, "要是物件"); return; }
-    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "chat", "chatPairs", "food", "auction", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
+    const allowed = ["id", "name", "kind", "note", "ledger", "story", "likes", "route", "budget", "job", "arc", "branch", "casino", "cellar", "bond", "stay", "talk", "chat", "chatPairs", "errands", "food", "auction", "__file"]; // job：隸屬哪個單位（內容由 tools/check/world_check.cjs 檢查，決定 0086）
     if (n.bond != null) { // 旅客好感度的文字（11-22）：稱號、送禮喜好和反應；格式照交代人（content/givers）
       const b = n.bond, bw = w + ".bond", BAD = /[A-Za-z0-9]|贏|輸|賺|賠|籌碼|掏錢/, CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"], RAR = ["普通", "稀有", "超稀有", "傳說級稀有", "不可名狀"];
       if (!isObj(b)) E(bw, "要是物件");
@@ -168,6 +168,18 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
         if (!Array.isArray(talks) || !talks.length || talks.some(t => !Array.isArray(t) || t.length !== 2)) E(`${w}.chatPairs.${o}`, "每段是兩句");
         else talks.forEach((t, i) => t.forEach(s => text(`${w}.chatPairs.${o}[${i}]`, s, 30)));
       });
+    }
+    if (n.errands !== undefined) { // 專屬的拜託（決定 0263）：種類同交代人的，多壹種 board（看公佈欄）；花錢的可以附 alt
+      const KINDS = ["visit", "eat", "cellar", "read", "tell", "board"]; // 不收 spot：找不同那天不一定跳得出來
+      const one = (ew, e, alt) => {
+        if (!isObj(e) || !KINDS.includes(e.kind)) return E(ew, `kind 只能是 ${KINDS.join("、")}`);
+        text(ew + ".ask", e.ask, 30); text(ew + ".done", e.done, 30);
+        if (e.kind === "tell") { const p = npcs.find(x => isObj(x) && x.id === e.to); if (e.to === n.id || !p || !p.chat) E(ew, "tell 要有 to，是另壹位可以聊聊的旅客"); } else if (e.to !== undefined) E(ew, "只有 tell 可以有 to");
+        if (e.alt !== undefined) { if (alt || e.kind !== "eat") E(ew, "只有要花籌碼的（eat）附 alt"); else one(ew + ".alt", e.alt, true); }
+        else if (e.kind === "eat" && !alt) E(ew, "eat 要附 alt（籌碼不夠時換不花錢的）");
+      };
+      if (trace || !Array.isArray(n.errands) || n.errands.length < 3 || n.errands.length > 9) E(w + ".errands", "要是 3～9 件的陣列，劇情角色不寫");
+      else n.errands.forEach((e, i) => one(`${w}.errands[${i}]`, e));
     }
     if (n.talk !== undefined) {
       if (trace) E(w + ".talk", "劇情角色不留言，不要寫 talk");
