@@ -17,13 +17,14 @@ function stepP(i, x, L, wax, form) {
   const w = BASE.map((b, k) => b * Math.exp(z * (k - 2))), s = w[0] + w[1] + w[2] + w[3] + w[4]; return w.map(v => v / s);
 }
 const table = (i, L, wax, form) => Array.from({ length: L }, (_, x) => stepP(i, x, L, wax, form));
-// 抱枕、香蕉皮在 things 的第 c 格，跨過去就多一格／少一格（只算一次）
-const land = (x, s, things) => { let y = x + s; for (const [c, d] of things) if (x < c && y >= c) y += d; return y; };
+// 抱枕、香蕉皮在第 c 格，跨過去就多一格／少一格。照格子由小到大處理，每樣只算一次（used 是用過哪幾樣），不然退回去會再滑一次
+function land(x, s, things, used) { let y = x + s, u = used; things.forEach(([c, d], i) => { if (!(u >> i & 1) && x < c && y >= c) { y += d; u |= 1 << i; } }); return [y, u]; }
 // 每隻的成績：先看第幾拍到，再看衝過頭幾格。數字越小越好
 const keyOf = (t, over) => t * 6 - Math.min(5, over);
 function dist(tb, L, plus, things) {
-  const out = new Float64Array(T * 6 + 6); let at = new Float64Array(L); at[plus] = 1;
-  for (let t = 1; t <= T; t++) { const nx = new Float64Array(L); for (let x = 0; x < L; x++) if (at[x]) for (let s = 0; s < 5; s++) { const y = land(x, s, things), v = at[x] * tb[x][s]; if (y >= L) out[keyOf(t, y - L)] += v; else nx[y] += v; } at = nx; }
+  const M = 1 << things.length, out = new Float64Array(T * 6 + 6), to = new Int16Array(L * M * 5); let at = new Float64Array(L * M); at[plus * M] = 1; // 站在哪一格 × 踩過哪幾樣
+  for (let x = 0; x < L; x++) for (let u = 0; u < M; u++) for (let s = 0; s < 5; s++) { const [y, w] = land(x, s, things, u); to[(x * M + u) * 5 + s] = y >= L ? -1 - (y - L) : y * M + w; }
+  for (let t = 1, rest = 1; t <= T && rest > 1e-12; t++) { const nx = new Float64Array(L * M); rest = 0; for (let i = 0; i < L * M; i++) { const q = at[i]; if (!q) continue; const p = tb[Math.floor(i / M)]; for (let s = 0; s < 5; s++) { const n = to[i * 5 + s], v = q * p[s]; if (n < 0) out[keyOf(t, -1 - n)] += v; else { nx[n] += v; rest += v; } } } at = nx; }
   return out;
 }
 function probs(D) { // 同一拍、衝過頭一樣多 ＝ 平手，抽籤
@@ -51,10 +52,11 @@ const home = [0, 0, 0, 0, 0];
 for (let g = 0; g < N; g++) {
   const L = LEN[ri(3)], wax = ri(2), form = Array.from({ length: 5 }, () => [0, 1, 1, 2][ri(4)]), tb = form.map((f, i) => table(i, L, wax, f)), up = ri(5), th = [[], [], [], [], []], plus = i => i === up ? 1 : 0;
   const was = probs(tb.map(t => dist(t, L, 0, []))), only = probs(tb.map((t, i) => dist(t, L, plus(i), []))); cheerA += was.first[up]; cheerB += only.first[up]; oA += odds(was.first[up]); oB += odds(only.first[up]);
-  if (rnd() < 0.6) th[ri(5)].push([4 + ri(L - 10), 1]); if (rnd() < 0.6) { const j = ri(5), c = 4 + ri(L - 10); if (!th[j].some(x => Math.abs(x[0] - c) < 2)) th[j].push([c, -1]); }
+  if (rnd() < 0.6) th[ri(5)].push([4 + ri(L - 10), 1]); if (rnd() < 0.6) { const j = ri(5), c = 4 + ri(L - 10); if (!th[j].some(x => Math.abs(x[0] - c) < 2)) th[j].push([c, -1]); } th.forEach(a => a.sort((p, q) => p[0] - q[0]));
   const t0 = process.hrtime.bigint(), P = probs(tb.map((t, i) => dist(t, L, plus(i), th[i]))), d = Number(process.hrtime.bigint() - t0) / 1e6; ms += d; slow = Math.max(slow, d);
+  const left = th.map(a => a.map(x => x.slice())); // 真的跑用另一種寫法：踩到就從跑道上拿掉，才對得出算法有沒有錯
   const pos = [0, 1, 2, 3, 4].map(plus), key = [0, 0, 0, 0, 0]; let t = 0, top = -1, at34 = -1, done = false;
-  while (key.some(k => !k)) { t++; for (let i = 0; i < 5; i++) if (!key[i]) { let x = rnd(), k = 0; const p = tb[i][pos[i]]; while (k < 4 && x >= p[k]) x -= p[k++]; pos[i] = land(pos[i], k, th[i]); if (pos[i] >= L) key[i] = keyOf(t, pos[i] - L); }
+  while (key.some(k => !k)) { t++; for (let i = 0; i < 5; i++) if (!key[i]) { let x = rnd(), k = 0; const p = tb[i][pos[i]]; while (k < 4 && x >= p[k]) x -= p[k++]; const from = pos[i]; pos[i] += k; while (left[i].length && from < left[i][0][0] && pos[i] >= left[i][0][0]) pos[i] += left[i].shift()[1]; if (pos[i] >= L) key[i] = keyOf(t, pos[i] - L); }
     if (done) continue; if (key.some(k => k)) { done = true; beats += t; continue; }
     const b = pos.indexOf(Math.max(...pos)); if (top < 0) top = b; else if (pos[b] > pos[top]) { lead++; top = b; } if (at34 < 0 && pos[top] >= L * 0.75) at34 = top; }
   const rk = [0, 1, 2, 3, 4].map(i => [key[i], rnd(), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); home[rk[0]]++;
@@ -62,7 +64,7 @@ for (let g = 0; g < N; g++) {
   for (const [k, hit] of [["first", i => rk[0] === i], ["two", i => rk[0] === i || rk[1] === i]]) {
     P[k].forEach((p, i) => { const c = cal[k][Math.floor(p * 10)] || (cal[k][Math.floor(p * 10)] = [0, 0, 0]); c[0]++; c[1] += p; if (hit(i)) c[2]++; });
     const name = k === "first" ? "第一" : "前兩名", hot = P[k].indexOf(Math.max(...P[k])), cold = P[k].indexOf(Math.min(...P[k])), any = ri(5); if (k === "first") fav += P[k][hot]; if (odds(P[k][hot]) < LOW) no++;
-    for (const [w, i] of [["最可能的", hot], ["最不可能的", cold], ["加油的那隻", up], ["亂押", any]]) add(`${name} 押${w}`, hit(i), odds(P[k][i])); }
+    for (const [w, i] of [["最可能的", hot], ["最不可能的", cold], ["加油的那隻", up], ["亂押", any], ["有香蕉皮的", th.findIndex(a => a.some(x => x[1] < 0))], ["有抱枕的", th.findIndex(a => a.some(x => x[1] > 0))]]) if (i >= 0) add(`${name} 押${w}`, hit(i), odds(P[k][i])); }
 }
 const pc = x => Math.round(x / N * 100) + "%";
 console.log(`到第一名衝線 ${(beats / N).toFixed(1)} 拍；換第一名 ${(lead / N).toFixed(1)} 次；跑到四分之三時的第一名最後沒贏 ${pc(late)}；前兩名同一拍衝線 ${pc(close)}、完全平手要抽籤 ${pc(photo)}；最熱門的 ${pc(fav)}；各隻贏 ${home.map((n, i) => NAME[i] + pc(n)).join("、")}；算一次賠率平均 ${(ms / N).toFixed(2)} 毫秒、最慢 ${slow.toFixed(0)}；不能押的 ${no}`);
