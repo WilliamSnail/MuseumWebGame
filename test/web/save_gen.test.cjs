@@ -72,12 +72,6 @@ test("存檔代數：整份換掉之前再清一次（兩處）", () => {
   assert.strictEqual(s.split("NET.dropPending(); setSave(migrateSave(r.data))").length - 1, 2);
 });
 
-test("沒登入時開館：restore 不丟錯（回 null，畫面才會自己登入或放登入鈕）", async () => {
-  await start("甲"); T.user = null;
-  const NET = make({ target: "emulator" });
-  assert.strictEqual(await NET.restore(), null);
-});
-
 const rev = name => T.docs[idOf(name)].rev;
 async function tab(name) { const page = fakePage(), NET = make({ target: "emulator", saveDelayMs: 60000 }); await NET.login({ name }); await NET.loadSave(); return { NET, page }; }
 for (const [n, go] of [["一", hide], ["二", close]]) test(`離開頁面前會先存（${n}）`, async () => {

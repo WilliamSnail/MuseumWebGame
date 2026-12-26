@@ -57,7 +57,6 @@ export function createFirebaseNet(opts = {}) {
   const emit = (type, payload) => { for (const fn of listeners.get(type) || []) { try { fn(payload); } catch (e) { console.error(`net_firebase.js 的 ${type} 處理函式出錯`, e); } } };
 
   let app = null, auth = null, fs = null, rtdb = null, fns = null, ready = null;
-  const perTab = typeof location !== "undefined" && /[?&]user=/.test(location.search || ""); // ?user=（開發）：一個分頁一個帳號
   function boot() {
     if (ready) return ready;
     if (!config) { ready = Promise.reject(new NetError(0, "no_config", `還沒有設定 Firebase 專案（${target}），看 web/src/core/firebase_config.js`)); ready.catch(() => {}); return ready; }
@@ -72,6 +71,7 @@ export function createFirebaseNet(opts = {}) {
       connectDatabaseEmulator(rtdb, "127.0.0.1", EMULATOR_PORTS.database);
       connectFunctionsEmulator(fns, "127.0.0.1", EMULATOR_PORTS.functions);
     }
+    const perTab = typeof location !== "undefined" && /[?&]user=/.test(location.search || "");
     ready = setPersistence(auth, perTab ? browserSessionPersistence : browserLocalPersistence).then(() => new Promise(res => {
       const off = onAuthStateChanged(auth, u => { off(); res(u); });
     }));
@@ -148,7 +148,7 @@ export function createFirebaseNet(opts = {}) {
   async function restore() {
     let u;
     try { u = await boot(); } catch (e) { throw toNetError(e); }
-    if (!u) { if (!perTab) stash.clearOthers(null); return null; } // 登出、過期了：照規矩丟掉（?user= 一個分頁一個帳號，不互清）
+    if (!u) return null; // 沒登入：本機沒送成的先留著（不知道等一下是誰），同一個人回來才補；換人登入時清掉（joinAs）
     try { return await joinAs(u); }
     catch (e) {
       const err = toNetError(e);
