@@ -3,6 +3,7 @@
 //    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
 //    makeIcon(k)  縮成桌邊小圖用的角度：眼鏡轉正、鏡腳和手把收短。拍成 web/public/casino/item-*.webp（tools/dev/shot/props.page.js），造型改了要重拍
 //    makeItem("letter")  全下時放的信封。不是道具，沒有小圖
+//    makeItem("ring-款式")  六款戒指、四款手錶（holdem_rings_3d.js）；watchArm(款式) 抬手看錶的那隻手
 //    makeRub()    兩張牌背（用變牌的動作 holdem_act_3d.js 演的）
 //  不寫字、不畫品牌。兩副眼鏡和手持的那副，光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框。
 //  只能用 import() 載入。材質用 fx/gl_mats.js 那壹套，要先等 matsReady()。
@@ -12,6 +13,7 @@ import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, seeded, texOf } from "../../fx/gl_stage.js";
 import { backArt } from "./blackjack_table_3d.js";
 import { LOOK, faceArt } from "./holdem_reveal.js";
+import { makeArm, ringMakers } from "./holdem_rings_3d.js";
 
 const PI = Math.PI, Q = PI / 2;
 const add = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = !m.transparent; g.add(o); return o; };
@@ -100,6 +102,9 @@ const MAKE = {
     g.rotation.set(0.16, -0.42, -0.1); return { g, parts: {} };
   },
 };
+const KIT = { add, box, push, round };
+Object.assign(MAKE, ringMakers(KIT));
+export const watchArm = k => makeArm(k, KIT);
 export const ITEM_IDS = Object.keys(MAKE).filter(k => k !== "letter");
 export const makeItem = k => (MAKE[k] ? MAKE[k]() : null);
 const POSE = {
