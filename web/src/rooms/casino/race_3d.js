@@ -60,9 +60,9 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   // 頭上的名次：方向壹直變，光看位置看不出誰在前面
   const rankMats = [["#ffd34d", "#2a1e16"], ["#d5dae0", "#2a1e16"], ["#c98a54", "#2a1e16"], ["#57625c", "#ffffff"], ["#57625c", "#ffffff"]].map(([bg, fg], i) => new MeshBasicMaterial({ transparent: true, depthTest: false, map: texOf(canvasOf(64, 64, g => { g.fillStyle = "#2a1408"; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill(); g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `900 40px ${FONT}`; g.fillText(String(i + 1), 32, 35); })) }));
   actors.forEach(a => { a.rank = new Mesh(new PlaneGeometry(0.46, 0.46), rankMats[0]); a.rank.visible = false; a.rank.renderOrder = 5; a.rank.position.set(-0.42, K * 0.86, 0.12); a.g.add(a.rank); });
-  // 有人喊到牠衝壹下：頭上的「衝！」，腳後面的灰塵（決定 0271）
+  // 有人喊到牠衝壹下：前面的「衝！」（不放頭上：會擋到裡面那條的臉），腳後面的灰塵（決定 0271）
   const dashMat = new MeshBasicMaterial({ transparent: true, depthTest: false, map: texOf(canvasOf(192, 160, g => { g.translate(96, 80); g.beginPath(); for (let i = 0; i < 24; i++) { const r = i % 2 ? 0.76 : 1, a = i / 24 * Math.PI * 2; g.lineTo(Math.cos(a) * 90 * r, Math.sin(a) * 74 * r); } g.closePath(); g.lineJoin = "round"; g.lineWidth = 10; g.strokeStyle = "#5a1408"; g.stroke(); g.fillStyle = "#ffd34d"; g.fill(); g.font = `900 76px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.strokeStyle = "#fff6dc"; g.lineWidth = 9; g.strokeText("衝！", 14, 4); g.fillStyle = "#b3261e"; g.fillText("衝！", 14, 4); })) });
-  actors.forEach(a => { a.dash = new Mesh(new PlaneGeometry(1.02, 0.85), dashMat); a.dash.visible = false; a.dash.renderOrder = 6; a.g.add(a.dash); }); const dust = makeDust(40); scene.add(dust.mesh);
+  actors.forEach(a => { a.dash = new Mesh(new PlaneGeometry(0.9, 0.75), dashMat); a.dash.visible = false; a.dash.renderOrder = 6; a.g.add(a.dash); }); const dust = makeDust(40); scene.add(dust.mesh);
   let L = 0, live = null, liveOf = "", made = "", hall = null, U = null, CELL = 1.6, tape = null, paid = null, race = null, v = null, time = null, turn = 0, gone = false, heard = -9; const things = new Map(), bits = makeConfetti(80), podium = makePodium(), rain = makeRain(110), at = [0, 0, 0, 0, 0]; podium.visible = false; scene.add(bits.mesh, podium, rain.mesh);
   const view = { draw(ren) { ren.render(scene, cam); } }, mine = () => !gone && st.view === view && !st.lost;
 
@@ -145,7 +145,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   }
   // 「你押的」箭頭：看照片判定的時候整張畫布是黑白的，換成畫布外面的那壹個，才會壹直是金色
   function gold(photo) { actors.forEach((a, p) => { const el = golds[p]; if (!photo || !a.bet) { el.style.visibility = "hidden"; return; } a.mark.visible = false; scene.updateMatrixWorld(); const { x, y, z } = a.mark.getWorldPosition(new Vector3()), [px, py] = put(x, y, z), k = st.h / lens().H; el.style.left = Math.round(px) + "px"; el.style.top = Math.round(py) + "px"; el.style.width = Math.round(0.42 * k) + "px"; el.style.height = Math.round(0.36 * k) + "px"; el.style.visibility = "visible"; }); }
-  const tell = s => { if (!stage && !look.pay && sayEl.classList.contains("side")) sayEl.classList.remove("side"); const top = (small ? Math.round(eyeTop()) + 2 : 4) + "px"; if (sayEl.style.top !== top) sayEl.style.top = top; if (say.data === s) return; say.data = s; sayEl.style.visibility = s ? "visible" : "hidden"; };
+  const tell = s => { if (!stage && !look.pay && sayEl.classList.contains("side")) sayEl.classList.remove("side"); const top = (small ? Math.round(eyeTop()) + 2 : 4) + "px"; if (sayEl.style.top !== top) sayEl.style.top = top; if (say.data === s) return; say.data = s; sayEl.classList.toggle("dash", s.endsWith("衝了壹下！")); sayEl.style.visibility = s ? "visible" : "hidden"; };
 
   // ---------- 擺 ----------
   const who = uid => ((v.who || []).find(w => w.uid === uid) || {}).name || "";
@@ -186,7 +186,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     puffs(t); hall.userData.gate(sm(c01(t / 0.3))); const cut = t - time.win; tape.userData.cut(cut > 0 ? c01(cut / 0.55) : 0, time.lead == null ? 2 : time.lead, cut > 1.1);
   }
   function puffs(t) {
-    let n = 0; for (const s of time.surges) { const u = t - s.t, a = actors[s.p]; if (u < 0 || u > DASH) continue; const pop = c01(u / 0.16), off = c01((u - DASH + 0.2) / 0.2); a.dash.visible = true; a.dash.position.set(0.5, K + 0.42 + 0.1 * u, 0.14); a.dash.scale.setScalar((pop < 1 ? 1.25 * sm(pop) : 1 + 0.25 * (1 - c01((u - 0.16) / 0.12))) * (1 - off) + 0.001); a.dash.rotation.z = 0.08 + 0.05 * Math.sin(u * 22) * (1 - c01(u / 0.6));
+    let n = 0; for (const s of time.surges) { const u = t - s.t, a = actors[s.p]; if (u < 0 || u > DASH) continue; const pop = c01(u / 0.16), off = c01((u - DASH + 0.2) / 0.2); a.dash.visible = true; a.dash.position.set(0.86 * (a.way < 0 ? -1 : 1), K * 0.72 + 0.08 * u, 0.14); a.dash.scale.setScalar((pop < 1 ? 1.25 * sm(pop) : 1 + 0.25 * (1 - c01((u - 0.16) / 0.12))) * (1 - off) + 0.001); a.dash.rotation.z = 0.08 + 0.05 * Math.sin(u * 22) * (1 - c01(u / 0.6));
       for (let k = 0; k < 12 && n < dust.n; k++) { const at = k * 0.07, life = (u - at) / 0.62; if (life <= 0 || life >= 1) continue; const q = U.at(time.x(s.p, s.t + at), s.p); dust.put(n++, q, life, Math.cos(q.a)); } }
     dust.rest(n);
   }
@@ -211,7 +211,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     return { at: far.map(x => Math.floor(x + 0.01)), pos: far, home, order };
   }
   const ranks = () => { const o = asked && performance.now() - askedAt < 1500 ? asked : standing().order; o.forEach((p, i) => { actors[p].no = i; actors[p].rank.material = rankMats[i]; }); };
-  const shout = t => { const s = time.surges.filter(q => t >= q.t && t < q.t + 1.8).pop(); return s ? surgeLine(s.by.map(who), actors[s.p].name, small ? Math.floor((st.w - 40) / 24) : 24) : ""; };
+  const shout = t => { const now = time.surges.filter(q => t >= q.t && t < q.t + 1.8), n = now.length; return !n ? "" : surgeLine(n > 1 ? [] : now[0].by.map(who), now.map(q => actors[q.p].name).join("、") + (n > 1 ? "都" : ""), small ? Math.floor((st.w - 40) / 16) : 24); };
   const confetti = q => { bits.at(q.x, q.z); bits.mesh.position.y = q.y; };
   function draw(T) { shown = T;
     const { end, slow, order, win } = time, back = end + (slow ? SLOW_SEC : 0), one = time.lead; let t = T, photo = false;
