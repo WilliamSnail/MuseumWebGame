@@ -5,6 +5,7 @@
 //  chunk(v, n)        很長的 { 代號: 數字 } 印成好幾行，每行 n 個，後面的才不會被截掉（stock-status：每一支美股）
 //  quietLines(h)      house-ledger：外匯沒有新報價、照最後匯率成交了多少（莊家 act.fxaQuiet、fxaQuietN，shared/stock/fxa.js）
 //  auctionLines(d, h) house-ledger：畫廊拍賣現在開幾場、最近收過幾場、有沒有人喊過（d ＝ casinoAuction/main，shared/casino/auction.js）
+//  artDayLines(b, a)  house-ledger：最近 7 天畫的買賣幾幅（b ＝ 館藏名冊 casinoArtBook/main，a ＝ casinoAuction/main）。只印幅數和合計金額
 //  econCardLines(h)   econ-status：拚經濟今天每張卡（ecd）、推世界市場多少（ecp）、今天的政策（pol）、這週（ecw）（shared/casino/econ_card.js）
 // ================================================================
 const box = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), arr = v => (Array.isArray(v) ? v : []);
@@ -58,6 +59,28 @@ function auctionLines(d, h, now = Date.now()) {
   return out;
 }
 
+// 畫的買賣分日（館藏名冊每幅的經過 h：{ d, how, amt }，shared/casino/art_book.js）。
+//   架上和拍賣名冊分不出來，看拍賣文件收過的場（只留最近 keep 場）：那一天的場都還在，架上＝旅客合計－拍賣；不在了就只寫合計，不猜。
+//   旅客賣出也看拍賣文件（旅客的畫那一場有成交）。日子照早上五點換日
+const gameDay = ms => new Date(ms + 3 * 3600000).toISOString().slice(0, 10);
+const ART_KEEP = 12; // 名冊每幅留幾筆（art_book.js 的 ABK_KEEP）
+function artDayLines(book, auc, keep, now = Date.now(), days = 7) {
+  const hs = Object.values(box(box(book).works)).flatMap(w => arr(box(w).h).map(box)), done = arr(box(auc).done).map(box);
+  const at = done.map(x => nz(x.closedAt)).filter(x => x > 0), oldest = at.length ? gameDay(Math.min(...at)) : null;
+  const zero = () => ({ n: 0, amt: 0 }), add = (t, amt) => { t.n++; t.amt += nz(amt); }, money = t => `${t.n} 幅（${fmt(t.amt)}）`;
+  const row = (day, total) => {
+    const hit = d => (total ? total.includes(d) : d === day), s = { npc: zero(), ret: zero(), buy: zero(), sell: zero(), won: zero(), lot: zero(), out: zero() };
+    for (const e of hs) if (hit(e.d)) { const k = { npc: "npc", return: "ret", buy: "buy", sell: "sell", auction: "won" }[e.how]; if (k) add(s[k], e.amt); }
+    for (const x of done) if (x.price != null && hit(gameDay(nz(x.closedAt)))) { if (x.buyer) add(s.lot, x.price); if (x.kind === "npc") add(s.out, x.price); }
+    const all = done.length < keep || (oldest !== null && oldest < (total ? total[total.length - 1] : day)); // 那幾天收過的場都還在
+    const split = all && s.lot.n <= s.npc.n ? `架上 ${money({ n: s.npc.n - s.lot.n, amt: Math.max(0, s.npc.amt - s.lot.amt) })}、拍賣 ${money(s.lot)}` : "架上和拍賣分不出來";
+    return `旅客買到 ${money(s.npc)}：${split}｜旅客賣出 ${all ? money(s.out) : "看不出來"}｜捐回 ${s.ret.n} 幅｜館友跟館方買 ${money(s.buy)}、賣回 ${money(s.sell)}、拍賣得標 ${money(s.won)}`;
+  };
+  const list = Array.from({ length: days }, (_, i) => gameDay(now - i * 86400000));
+  return [`畫的買賣（館藏名冊，最近 ${days} 天；早上五點換日；每幅只留最後 ${ART_KEEP} 筆經過，更早的數不到）`,
+    ...list.map((d, i) => `  ${d.slice(5)}${i ? "" : "（今天）"}　${row(d)}`), `  ${days} 天合計　${row(null, list)}`];
+}
+
 function econCardLines(h) {
   h = box(h); const d = box(h.ecd), p = box(h.ecp), q = box(h.pol), w = box(h.ecw), out = [`拚經濟（莊家記的日子 ${h.day || "-"}）`];
   if (!d.day) out.push("  ecd：還沒有紀錄");
@@ -102,4 +125,4 @@ function houseSizeCheck(raw, full) {
   const bad = now / HOUSE_LIMIT > HOUSE_WARN ? `${lines[0]}，超過八成` : peak / HOUSE_LIMIT > top ? `${lines[1]}，超過${packed ? "八成" : " 95%"}` : null;
   return { lines, bad };
 }
-module.exports = { houseSizeCheck, chunk, quietLines, auctionLines, econCardLines, topupLines };
+module.exports = { houseSizeCheck, chunk, quietLines, auctionLines, artDayLines, econCardLines, topupLines };
