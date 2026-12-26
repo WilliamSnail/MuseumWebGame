@@ -4,21 +4,41 @@ const PICK = { 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" };
 const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }));
 // ================================================================
 //  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
-//  網址 ?mock&race=cheer｜bet｜run｜pay#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
+//  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
+import { NUM } from "../../../../shared/core/config.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
 const BEATS = [[4,3,2,2,3],[4,2,2,1,3],[3,3,3,3,3],[3,3,3,2,2],[2,2,3,2,3],[2,3,3,4,2],[2,3,3,4,3],[1,3,3,4,2],[2,3,3,3,2],[1,3,2,3,2],[1,2,2,3,2]]; // 照結算的名次湊的：黃、黑、綠過終點
 let me = null; // 這個分頁的假場子
+// race=flow：照時間走的壹場，押 6 秒 → 跑（分段抽，過了時間又有人問才抽）→ 結算，量卡不卡用。
+//   &lag=秒 伺服器回得多慢；&late=毫秒 伺服器的鐘比這台慢多少
+const arg = k => +(new RegExp("[?&]" + k + "=([\\d.]+)").exec(location.search) || [])[1] || 0;
+export const raceLag = () => arg("lag") * 1000;
+function flow(uid) {
+  const now = Date.now() - arg("late"), F = me && me.t0 ? me : (me = { t0: now, n: 0, step: "bet" }), bet = F.t0 + 6000, start = bet + 3000;
+  if (F.step === "bet" && now >= bet) F.step = "run"; if (F.step === "run" && now >= bet + 25000) F.step = "pay";
+  if (F.step !== "bet") while (F.n < 12 && (F.step === "pay" || now >= start + F.n * 850 - NUM.casino.race.lockSec * 1000)) F.n += 4;
+  const { view: v, mine } = build(F.step, uid), all = F.n >= 12; mine.bets = []; v.who[0].bets = []; v.until = F.step === "bet" ? bet : bet + (F.step === "run" ? 25000 : 40000);
+  if (v.run) Object.assign(v.run, { start, seg: 4, beats: BEATS.slice(0, F.n), next: all ? null : start + F.n * 850 - NUM.casino.race.lockSec * 1000 }, all ? {} : { order: null, close: null, tie: null });
+  return { view: v, mine };
+}
 
+// &pillows=0／3／12：抽屜照空的、三種、很多種
+function stockMock() {
+  const n = (location.search.match(/[?&]pillows=(\d+)/) || [])[1], mats = ["棉布", "絨毛", "桃皮絨"], fills = ["扁扁的", "剛剛好", "軟綿綿", "澎到爆"];
+  const base = [{ key: CLOUD, name: "雲朵抱枕", n: 2 }, { key: FROG, name: "青蛙抱枕", n: 1 }, { key: pillowKeyOf({ 尺寸: "標準", 材質: "棉布", 填充: "剛剛好" }, ""), name: "棉布抱枕", n: 4 }];
+  if (n === undefined) return base.slice(0, 2);
+  return Array.from({ length: +n }, (_, i) => base[i] || { key: pillowKeyOf({ 尺寸: i % 2 ? "小抱枕" : "標準", 材質: mats[i % 3], 填充: fills[i % 4] }, "x" + i), name: mats[i % 3] + "抱枕", n: 1 + (i % 3) });
+}
 function build(step, uid) {
   const after = step !== "cheer", running = step === "run" || step === "pay";
   const who = [{ uid, name: "你", npc: false, cheer: step === "cheer" ? null : 1, bets: [], net: null }, { uid: "u-mi", name: "阿咪", npc: false, cheer: 0, bets: [{ k: "two", p: 0, amt: 5000, m: 1.3 }], net: -5000 },
     ...NPCS.map(([id, name], i) => ({ uid: id, name, npc: true, cheer: [1, 0, 1, 4][i], bets: i === 3 ? [] : [{ k: i % 2 ? "two" : "first", p: [2, 0, 3][i], amt: [10000, 20000, 1000][i], m: [3.9, 1.4, 2.2][i] }], net: [-10000, -20000, -1000, 0][i] }))];
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
-  const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: [{ key: CLOUD, name: "雲朵抱枕", n: 2 }, { key: FROG, name: "青蛙抱枕", n: 1 }],
+  const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: stockMock(),
     bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
@@ -57,6 +77,7 @@ export function raceAnswer(mode, d, uid) {
   if (d.act === "npcWho") return { ok: true, list: [{ id: "v-poet", name: "阿墨" }, { id: "v-taxi", name: "成哥" }], off: [] };
   if (d.act === "npcInvite") return { ok: false, reason: "（假的）今天先不來。" };
   if (d.act === "leave") { me = null; return { ok: true }; }
+  if (mode === "flow") { const { view, mine } = flow(uid); return { ok: true, chips: mine.chips, view, mine }; }
   const step = SECS[mode] ? mode : "cheer";
   if (!me || me.mode !== step) me = build(step, uid);
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
