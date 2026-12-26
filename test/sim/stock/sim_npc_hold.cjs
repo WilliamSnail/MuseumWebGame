@@ -2,7 +2,7 @@
 //   node test/sim/stock/sim_npc_hold.cjs [組名]
 // 看：每天漲跌、離合理價多遠、旅客下單那 15 分鐘那壹檔淨推多少、各個性賺賠、館友「拉高倒掉」有沒有比沒旅客時好賺。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_npc_hold");
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../core/load.cjs");
 const NPCS = require("../../../tools/content/world/world_lib.cjs").readNpcs().filter(n => n.budget && n.kind !== "trace");
 const SETS = { 現在寫的: {}, 有錢多買: { dayCap: 1000000 }, 中: { dayCap: 1000000, dayPct: 0.2 }, 大: { dayCap: 3000000, dayPct: 0.4 } };
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10), DAYS = 60, D0 = "2027-01-04", SEEDS = [1, 2, 3, 4];

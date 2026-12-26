@@ -4,11 +4,13 @@
 //    makeTape()                   衝線的彩帶；.userData.cut(0～1, 哪壹條跑道) 從哪裡斷、斷開多少
 //    makeCushion(圖, 誰丟的, 好了)、makeBanana()   抱枕、香蕉皮
 //    makePodium()                 頒獎台；.userData.names(名次) 換名字、.rise(0～1) 從地上升起來、.spots 五個人站哪 [x, 高, z, 多大]，照名次
+//    makeDust(n)                  衝壹下時腳後面的灰塵；.put、.rest
 //    makeRain(n)                  頒獎的彩帶，從上面撒；.at(x)、.set(秒, 不演)，落地就躺著
 //    makeConfetti(n)              紙片；.at(x, z)、.set(秒)，0 是收起來
 // ================================================================
 import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
 import { mat } from "../../fx/gl_mats.js";
+import { puffTex } from "../../fx/gl_props.js";
 import { canvasOf, loadImg, seeded, texOf } from "../../fx/gl_stage.js";
 
 export const GAP = 1.05, laneZ = p => (p - 2) * GAP;
@@ -88,6 +90,11 @@ export function makePodium() {
   g.userData.rise = k => { g.scale.y = Math.max(0.001, k); }; g.userData.spots = [[0, 1.08, 0.12, 1.5], [-1.3, 0.76, 0.12, 1.12], [1.3, 0.52, 0.12, 1.12], [-2.4, 0, 0.3, 0.92], [2.4, 0, 0.3, 0.92]]; return g;
 }
 
+// 衝壹下的灰塵：從腳後面壹團壹團冒出來，變大、飄高、散掉。put(第幾團, 位置, 冒出來多久 0～1, 往哪邊)；用不到的叫 rest(從第幾團)
+export function makeDust(n) {
+  const mesh = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: puffTex(), color: "#f3e3c0", transparent: true, depthWrite: false }), n), d = new Object3D(); mesh.frustumCulled = false; mesh.visible = false;
+  return { mesh, n, put(i, { x, y, z }, u, back) { const w = Math.sin(i * 7.3), k = 1 - (1 - u) ** 2; d.position.set(x - back * (0.3 + 0.35 * k) + 0.12 * w, y + 0.12 + 0.34 * k + 0.06 * w, z + 0.08 + 0.1 * Math.cos(i * 4.1)); d.scale.setScalar((0.35 + 0.65 * k) * (1 - Math.max(0, u - 0.55) / 0.45) * (0.85 + 0.25 * w)); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); }, rest(i) { mesh.count = i; mesh.visible = i > 0; mesh.instanceMatrix.needsUpdate = true; } };
+}
 export function makeRain(n) {
   const mesh = new InstancedMesh(new PlaneGeometry(0.09, 0.15), new MeshBasicMaterial({ side: DoubleSide }), n), o = new Object3D(), r = seeded(41), c = new Color(); let x0 = 0;
   const l = Array.from({ length: n }, (_, i) => { mesh.setColorAt(i, c.set(["#f3c33d", "#fff3d6", "#4fa86b", "#6aa8d8", "#f08a5a", "#e58aa0"][i % 6])); return [(r() - 0.5) * 13, -1.9 + r() * 3.6, 4.4 + r() * 1.2, r() * 1.7, 1.45 + r() * 0.55, r() * 9]; }); // 左右、前後、多高、晚幾秒、掉多快、怎麼轉

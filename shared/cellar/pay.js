@@ -127,6 +127,8 @@ export function crateMore(P, g, r, o) {
 }
 
 const PY_MATE_LINES = { 1: ["coop_dust"], 2: ["coop_statue"], 3: ["coop_frame"], 4: ["coop_water"], 5: ["coop_hat", "coop_none"] };
+// 同壹場只問壹次（回 null 的不算問過）：結果卡那壹行只出現壹次，後面再結算不會問到「今天拿過了」又把它蓋掉
+export const crateOnce = ask => { let done = false; return x => { if (done) return null; const p = ask(x); if (p) done = true; return p; }; };
 export function crateSettle(P, sc, r, o) {
   const out = { ok: true, dup: false, win: false, first: false, today: false, insp: [], mats: [], items: [], injured: [], foes: [], drops: [], floor: null, events: [], sanLoss: 0, worn: [], gift: null };
   if (!P || !pyBox(P.cellar) || !sc || !r || !o || !o.day) return Object.assign(out, { ok: false }); const c = P.cellar, X = NUM.cellarPay, free = isFree(P), day = o.day, floor = sc.floor || 1;

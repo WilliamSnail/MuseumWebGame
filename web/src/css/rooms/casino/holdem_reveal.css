@@ -1,0 +1,34 @@
+/* 德州賭神版的顯影特效（12-26，前綴 hdv）。壹張畫布蓋在桌上：演的時候點哪裡都是跳過，不會按到底下的鈕。 */
+.hdv { position: absolute; inset: 0; z-index: 30; width: 100%; height: 100%; cursor: pointer; }
+
+/* 立體的道具小圖：桌邊、開幕禮、小卡（12-26） */
+.hdi-pic { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.hdi-item i > .hdi-pic, .hdg li i > .hdi-pic { width: 34px; height: 34px; }
+.hdi-turn { float: left; width: 72px; height: 72px; margin: 0 12px 0 0; background: 0 0 / 3200% 100% no-repeat; animation: hdi-spin 3.2s steps(32, jump-none) 12 alternate; }
+@keyframes hdi-spin { to { background-position: 100% 0; } }
+@media (max-width: 760px) { .nb-casino .hdi-card { grid-template-columns: auto minmax(0, 1fr); } .hdi-turn { grid-row: 1 / span 3; align-self: center; width: 64px; height: 64px; margin: 0; } .hdi-card > :is(.hdi-head, .hdi-say, .hdi-why) { grid-column: 2; } .nb-casino .hdi-card > .hdi-go { grid-column: 1 / -1; flex-direction: row; margin-top: 4px; } }
+@media (prefers-reduced-motion: reduce) { .hdi-turn { animation: none; background-position: 48.4% 0; } }
+
+/* 自己先蓋著的兩張（hdq-tap）：金邊加「翻開」，看得出能按。那句說明只有前三手 */
+.hdq-tap { position: absolute; z-index: 4; padding: 0; border: 2px solid #FFD34D; border-radius: 10px; background: none; box-shadow: 0 0 12px rgba(255, 211, 77, .55); touch-action: none; cursor: pointer; } .hdq-tap:focus-visible { outline: 3px solid #FFF6DC; outline-offset: 2px; }
+.hdq-tap b { position: absolute; left: 50%; bottom: -8px; translate: -50% 0; padding: 0 12px; border-radius: 10px; background: #FFD34D; color: #2A1A08; font: 900 var(--type-small)/24px var(--serif); white-space: nowrap; }
+.hdq-tap small { display: none; pointer-events: none; } .hdq-tap.tip small { display: block; position: absolute; right: 0; bottom: calc(100% + 6px); padding: 4px 12px; border-radius: 10px; background: rgba(8, 20, 13, .92); color: #FFE7A0; font: 700 var(--type-small)/1.4 var(--serif); white-space: nowrap; }
+@media (max-width: 760px) { .hdq-tap.tip small { bottom: auto; top: -4px; right: 50%; translate: 50% 0; padding: 0 8px; } } /* 疊在牌的上緣：上面那行和「邀人」不擋 */
+/* 倒數旁邊的「直接看牌」：圓燈亮＝開。手機那排窄，三顆擠壹排 */
+.hdq-see { flex: none; font-size: var(--type-small); } .hdq-see i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #E0B75A; box-sizing: border-box; } .hdq-see.on i { border-color: var(--ink-good, #1f5a2c); background: #2F9E57; box-shadow: 0 0 4px #7BE0A0; }
+/* 中間的寬度：左邊壹排道具、右邊倒數和兩顆鈕剛好放得下，字和間距小壹點 */
+@media (min-width: 761px) and (max-width: 1300px) { .nb-casino .hd-felt.hdi-on .hd-now { gap: 4px; padding-left: 304px; justify-content: flex-end; } .hd-felt.hdi-on .seats-rail > .hdi-bar { left: 4px; gap: 0; } .hd-felt.hdi-on .hdi-item { min-width: 48px; } .nb-casino .hdi-on .hd-now .cas-count { padding-inline: 8px; font-size: var(--type-body); } .hdi-on .hd-now .hd-rankkey { padding-inline: 6px; } .hdi-on .hd-now .hd-rankkey .ic { display: none; } .hdi-on .hd-now .hd-rankkey.long { font-size: var(--type-small); } }
+@media (max-width: 760px) { .nb-casino .hdi-on .hd-now { gap: 4px; max-width: none; margin-inline: -8px; } .nb-casino .hdi-on .hd-now .cas-count { padding-inline: 8px; } .hdi-on .hd-now .hd-rankkey { padding-inline: 6px; } .hdi-on .hd-now .hd-rankkey .ic { display: none; } .hdi-on .hd-now .hd-rankkey.long { font-size: var(--type-small); } }
+/* 立體搓牌（前綴 hdq）：只有兩張牌接得到手指，其他地方照樣能按。touch-action 關掉，拖牌的時候頁面不會跟著捲 */
+.hdq { position: absolute; inset: 0; z-index: 31; pointer-events: none; animation: hdq-in .25s ease-out; transition: opacity .2s; } .hdq.out { opacity: 0; }
+.hdq-pad { position: absolute; padding: 0; border: 0; border-radius: 10px; background: none; pointer-events: auto; touch-action: none; cursor: grab; } .hdq-pad:active { cursor: grabbing; }
+.hdq-pad:focus-visible { outline: 3px solid #FFD34D; outline-offset: 4px; }
+@keyframes hdq-in { from { opacity: 0; } }
+/* 打牌拿到道具：立體的在桌子中間轉，字在它下面（holdem_got.js）。點哪裡都能跳過，所以不擋按鍵 */
+.hdi-got { position: absolute; z-index: 60; translate: -50% 0; margin: 0; padding: 2px 12px; border-radius: 10px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; pointer-events: none; color: #FFE7A0; background: rgba(12, 24, 16, .94); border: 1px solid #E0B84C; }
+.gl-over.hdi-top { z-index: 59; } .hdi-got b { font: 700 var(--type-body)/1.6 var(--serif); } .hdi-got small { font: 700 var(--type-small)/1.5 var(--serif); color: #FFF6DC; }
+@media (max-width: 760px) { .hdi-got { flex-direction: column; align-items: center; gap: 0; } } /* 兩行：不蓋到左右兩個人的名牌 */
+/* 看到的牌：壹圈細邊（立體牌桌自己畫，見 blackjack_table_3d.js 的 RIM；這裡給平面的用），顏色跟顯影時的光壹樣（holdem_reveal.js 的 LOOK.ray）。外面再壹圈深的，在牌紙和綠桌布上都看得到 */
+.hd-felt .cas-card.hdi-shown { outline: 0; } .hdi-lit { box-shadow: 0 0 0 2px #5FF5E6, 0 0 0 3px #04292C, 0 0 8px 3px rgba(95, 245, 230, .55); } .hdi-lit.us { box-shadow: 0 0 0 2px #D3EE9C, 0 0 0 3px #1C2414, 0 0 8px 3px rgba(211, 238, 156, .5); }
+.hd-felt .seats-cards > .hdi-seen { z-index: 10; } /* 字要在那圈邊的上面 */
+.gl .hdi-lit { display: none; }

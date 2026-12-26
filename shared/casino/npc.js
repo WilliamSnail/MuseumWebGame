@@ -9,7 +9,7 @@
 //  打法（content/npc/<id>.json 的 casino.style）：careful 保守、basic 標準、bold 大膽、wild 亂來；沒寫的當 basic。台詞 casino.lines 沒寫的用下面的預設。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { RNG, hashStr, mulberry32 } from "../core/logic_base.js";
+import { RNG, hashStr, mulberry32, secretSeed } from "../core/logic_base.js";
 import { casHand, casPoint } from "./core.js";
 import { casHouseWorldIn, casHouseWorldOut, casWorldLow } from "./book.js";
 import { casBetMax, casHouseLevel, casPayAdd, casPayLeft } from "./wallet.js";
@@ -205,10 +205,10 @@ export function npcCasChance(house, day, n, counters, bonus = 0) {
 // 被邀壹次就記壹次（答應或拒絕都算）：每次擲骰的種子不同，同壹位館友隔 30 分鐘再邀會重擲、不會永遠同壹個結果。回傳這次是第幾次（從 0 起）
 export function npcCasAsk(house, day, id) { const by = myBy(npcCasFix(house, day), id), k = ncN(by.ask); by.ask = k + 1; return k; }
 // 擲壹次：種子含伺服器祕密、館友、這位 NPC 今天被問第幾次（count）
-export const npcCasRoll = (secret, day, uid, id, count) => mulberry32(hashStr(`${secret}|${day}|${uid}|${id}|invite|${count}`))() * 100;
+export const npcCasRoll = (secret, day, uid, id, count) => mulberry32(secretSeed(`${secret}|${day}|${uid}|${id}|invite|${count}`, day))() * 100;
 // 答應了：記下他在這桌
 export function npcCasAccept(house, day, n, pid, host, nowMs, secret) {
-  const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), rnd = mulberry32(hashStr(`${secret}|${day}|${n.id}|${pid}|stay|${by.n}`));
+  const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), rnd = mulberry32(secretSeed(`${secret}|${day}|${n.id}|${pid}|stay|${by.n}`, day));
   by.n++;
   const until = nowMs + (C.stay[0] + Math.floor(rnd() * (C.stay[1] - C.stay[0] + 1))) * 60000;
   const late = npcCasLate(day, n.id);

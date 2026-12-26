@@ -43,6 +43,7 @@ function build(step, uid) {
   if (step !== "pay") who.forEach(w => { w.net = null; });
   const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: stockMock(),
     bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], yell: /[?&]cool\b/.test(location.search) ? { left: 2, next: Date.now() + 5000 } : { left: NUM.casino.race.yell.perRace, next: 0 }, max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
+  if (running && /[?&]many\b/.test(location.search)) mine.bets = [...[1, 2, 3, 4, 5, 6].map(n => ({ k: "first", p: 1, amt: 2500, m: 2.7, m0: n < 4 ? 3.4 : 2.9 })), { k: "first", p: 2, amt: 1000, m: 4.6, m0: 4.6 }]; // &many：同壹隻分 6 次押
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {
@@ -110,6 +111,7 @@ export function raceAnswer(mode, d, uid) {
     v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key });
   }
   if (d.act === "bet") {
+    if (/[?&]deny\b/.test(location.search)) return { ok: false, reason: "這壹場的額度滿了。" }; // &deny：押不成
     if (mine.chips < d.amt) return { ok: false, reason: "籌碼不夠。" };
     mine.chips -= d.amt; mine.bets.push({ k: d.k, p: d.p, amt: d.amt, m: v.odds[d.k][d.p] });
   }

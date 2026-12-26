@@ -296,6 +296,7 @@ export function casEconStop(w, house, day, uid, rnd = RNG) {
 export function casEconDaily(house, day) {
   const C = eckC(); if (!C || !C.on || !eckDayOk(day)) return null;
   const out = { pol: null, push: null, week: null }, P = C.push;
+  const held = eckBox(house.ecp) && eckBox(house.ecp.v) ? house.ecp : null; // 上次沒被算掉的推力：併進今天的，不丟掉
   const d = house.ecd, B = eckBand(d && d.day), old = B !== C.week, mid = old ? (B.good + B.bad) / 2 : P.mid, half = old ? (B.good - B.bad) / 2 : P.half;
   if (eckBox(d) && eckDayOk(d.day) && d.day < day && Array.isArray(d.c)) {
     let best = -1;
@@ -311,15 +312,19 @@ export function casEconDaily(house, day) {
       v[mk] = (v[mk] || 0) + P.max * s * Math.min(1, ppl.length / P.full);
     });
     for (const k of Object.keys(v)) v[k] = Math.round(eckClamp(v[k], -P.max, P.max) * 1000) / 1000;
-    if (Object.keys(v).some(k => v[k] !== 0)) { house.ecp = { day, v }; out.push = v; }
+    if (Object.keys(v).some(k => v[k] !== 0)) {
+      const all = Object.assign({}, v); if (held) for (const k of Object.keys(held.v)) all[k] = (all[k] || 0) + held.v[k];
+      house.ecp = held && held.c ? { day, v: all, c: held.c } : { day, v: all }; out.push = v;
+    }
   }
+  if (held && eckBox(house.ecp)) house.ecp.day = day; // wmTick 只認今天的
   eckDayFix(house, day);
   const W = eckWeekFix(house, day), wk = casEconMonday(day);
   if (W.wk !== wk) {
     const res = casEconWeekRes(W);
     W.res[W.wk] = res;
     const keep = Object.keys(W.res).sort().slice(-C.week.keep); for (const k of Object.keys(W.res)) if (!keep.includes(k)) delete W.res[k];
-    if (res !== "flat") { if (!eckBox(house.ecp) || house.ecp.day !== day) house.ecp = { day, v: {} }; house.ecp.c = res === "up" ? C.week.cPush : -C.week.cPush; }
+    if (res !== "flat") { if (!eckBox(house.ecp)) house.ecp = { day, v: {} }; house.ecp.day = day; house.ecp.c = res === "up" ? C.week.cPush : -C.week.cPush; }
     out.week = { wk: W.wk, res, n: W.n, people: Object.keys(W.p).length };
     house.ecw = { wk, n: 0, paid: 0, p: {}, res: W.res };
   }

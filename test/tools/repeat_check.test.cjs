@@ -23,6 +23,10 @@ T("固定的開頭不算", () => {
   const w = Object.fromEntries([1, 2, 3, 4, 5].map(i => [`d${i}`, { log: `${R.FRAMES[0]}：第${i}晚很安靜` }]));
   assert.deepStrictEqual(R.repeatsInWeek(w), []);
 });
+T("劇本必寫句不算", () => {
+  const w = week(R.MAX_DAYS + 1), fixed = Object.fromEntries(Object.keys(w).map(d => [d, [line + "。"]]));
+  assert.deepStrictEqual(R.repeatsInWeek(w, fixed), []);
+});
 T("現在的 repo：新週沒有違規", () => {
   const { errors } = R.checkAll();
   assert.deepStrictEqual(errors, []);
