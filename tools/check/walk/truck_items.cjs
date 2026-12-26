@@ -8,7 +8,8 @@ walk(async () => {
   const buy = async (X, food = "tk-choco") => { await X.B.run(`document.querySelector('.dn-card[data-food="${food}"]')?.scrollIntoView({ block: "center" })`); await sleep(600); await X.press(`document.querySelector('.dn-card[data-food="${food}"] .dn-buy')`, "買"); };
   const settle = () => sleep(5000);
   const snap = async () => { const x = await A.wallet(); return { chips: x.chips, choco: (x.hdi || {}).choco || 0, had: ((x.hdi || {}).truck || {}).choco || 0, day: ((x.hdi || {}).truck || {}).day || "" }; };
-  const truck = X => X.casino("餐車");
+  const tab = (X, name) => X.B.run(`[...document.querySelectorAll(".dn-tab")].find(b => b.textContent === "${name}")?.click()`); // 戒指手錶開賣以後分頁，沒開賣沒有頁籤
+  const truck = async X => { await X.casino("餐車"); await tab(X, "牌桌用的"); await sleep(600); };
 
   await A.setWallet(x => { x.hdi = { gift: true }; }); // 開幕禮當作領過了：沒領的人身上會先留位子，今天買不到第五塊
   await truck(A); const s0 = await snap(); let c = await card(A); await A.shot("01_餐車");
@@ -40,7 +41,7 @@ walk(async () => {
   const u1 = await snap(); ck("同一瞬間送三次只成一次", u1.had === 5 && u0.chips - u1.chips === 500);
 
   // 原本的吃的
-  await truck(A); const f0 = await snap();
+  await truck(A); await tab(A, "吃的"); await sleep(600); const f0 = await snap();
   const food = await A.B.run(`(() => { const c = [...document.querySelectorAll(".dn-card:not(.dn-tkc)")].find(c => { const b = c.querySelector(".dn-buy"); return b && !b.disabled; }); return c && c.dataset.food; })()`);
   await buy(A, food); await sleep(400); await A.shot("09_吃的_刷卡1"); await sleep(900); await A.shot("10_吃的_刷卡2"); await settle(); await A.shot("11_吃的_買完");
   const f1 = await snap(), tray = await A.has(`[...document.querySelectorAll(".dn-tray img.dn-food")].some(i => i.src.includes("m-${food}") && i.naturalWidth > 0)`);

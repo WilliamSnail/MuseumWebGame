@@ -9,7 +9,7 @@ import { NUM } from "../core/config.js";
 import { hiFix } from "./holdem_items.js";
 
 // id 存在錢包裡，換歌不改 id：選過的人不用重選
-export const HD_TUNES = [{ id: "a", name: "亮相", file: "tune-a" }, { id: "b", name: "登場", file: "tune-b" }, { id: "c", name: "壓軸", file: "tune-c" }, { id: "d", name: "滿堂彩", file: "tune-d" }, { id: "e", name: "全開", file: "tune-e" }];
+export const HD_TUNES = [{ id: "a", name: "亮相", file: "tune-a" }, { id: "b", name: "登場", file: "tune-b" }, { id: "c", name: "壓軸", file: "tune-c" }, { id: "d", name: "滿堂彩", file: "tune-d" }, { id: "e", name: "全開", file: "tune-e" }, { id: "f", name: "駕到", file: "tune-f" }, { id: "g", name: "風雲", file: "tune-g" }, { id: "h", name: "闊步", file: "tune-h" }];
 const tnOk = id => HD_TUNES.some(x => x.id === id);
 const tnOf = w => (w && w.hdi && tnOk(w.hdi.tune) ? w.hdi.tune : "");
 
@@ -47,7 +47,7 @@ export function casRadioPlay(t, uid, d, ctx, now) {
   if (!tune) return no("先選一首。");
   if (id) hiFix(w).radio = id;
   (s.hi && typeof s.hi === "object" ? s.hi : (s.hi = {})).radio = tune;
-  t.hiRadio = { until: now + NUM.casino.holdem.items.radioMs };
+  t.hiRadio = { until: now + NUM.casino.holdem.items.tuneMs };
   (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push({ k: "radio", uid, nick: s.nick, tune, at: t.acts | 0 });
   return { ok: true, tune };
 }
