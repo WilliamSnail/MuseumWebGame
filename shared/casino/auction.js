@@ -32,6 +32,7 @@ import { casArtBookMay, casArtBookNpc, casArtBookSold, casArtReopenDay } from ".
 import { casArtNpcAucCap, casArtNpcCan, casArtNpcDayMax, casArtNpcDid, casArtNpcMax, casArtNpcSpend, casArtNpcOffer, casArtNpcPay, casArtNpcResold, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
 import { casBondFix } from "../bank/bond.js";
 import { casNum } from "./core.js";
+import { npcNameNow } from "../npc/core.js";
 
 const auBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const auN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -76,7 +77,7 @@ const auWhen = ms => { const t = new Date(ms + 8 * 3600000); return `${t.getUTCM
 
 // ---------- 存的東西 ----------
 const auKind = k => (k === "player" || k === "npc" ? k : "house");
-const auSeller = a => (a.kind === "house" ? CAS_AUC.house : a.kind === "npc" ? auFill(CAS_AUC.npcWho, { name: a.by || "" }) : a.by || CAS_AUC.player);
+const auSeller = a => (a.kind === "house" ? CAS_AUC.house : a.kind === "npc" ? auFill(CAS_AUC.npcWho, { name: npcNameNow(a.npc, a.by) || "" }) : a.by || CAS_AUC.player);
 // 喊過的壹筆（館友記 uid、旅客記 npc）；uid 只留在伺服器，不給畫面
 const auCryRow = t => Object.assign(typeof t.npc === "string" ? { npc: t.npc } : { u: String(t.u || "") }, { name: String(t.name || "").slice(0, 24), amt: auN(t.amt), at: auN(t.at) });
 // 拍賣文件補欄位、丟壞的
@@ -209,7 +210,7 @@ function auRelease(a, prevWallet) {
 }
 // 換成新的最高，記進「喊過的」
 function auTop(a, top) { a.top = top; a.hist = (Array.isArray(a.hist) ? a.hist : []).concat(auCryRow(top)).slice(-NUM.auction.histKeep); }
-const auTopName = t => (t.npc ? auFill(CAS_AUC.npcWho, { name: t.name }) : t.name || CAS_AUC.player);
+const auTopName = t => (t.npc ? auFill(CAS_AUC.npcWho, { name: npcNameNow(t.npc, t.name) }) : t.name || CAS_AUC.player);
 // 「你被超過了」那句：現在最高的是誰、多少（信、通知、拍賣頁都用這壹句）
 export const casAucOutLine = a => auFill(CAS_AUC.outbid, { title: a.title, who: auTopName(a.top), n: casNum(a.top.amt) });
 // 賣家要知道的那句：自己的畫有人喊價（旅客喊的也算）。first：這場第壹次，要馬上跳；之後只換信裡的價（每壹口都跳會吵）。跳過沒有記在這場上，會改 a

@@ -183,6 +183,19 @@ T("架上價：藝術市場推滿時買了馬上賣回會賺，最多大約一�
   assert.ok(best > 1, "推滿時賺得到（知道的）：" + best);
   assert.ok(best <= 1.13, "但最多大約一成；超過代表某個加成調大了，要重問翊文：" + best);
 });
+T("旅客改名：紀錄裡存的舊名字，顯示時換成名單現在的；認不出是誰的照存的寫；不改名冊", G => {
+  const s = fresh(G), book = G.casArtBookFix(null), n = G.NPC_PEOPLE[0];
+  G.casArtBookAdd(book, "a", { day: DAY, how: "npc", name: "舊名字", npcId: n.id, amt: 100 });
+  G.casArtBookAdd(book, "b", { day: DAY, how: "npc", name: "舊名字", npcId: n.id, amt: 100 });
+  G.casArtBookAdd(book, "b", { day: DAY, how: "return", name: "舊名字" });
+  G.casArtBookAdd(book, "c", { day: DAY, how: "npc", name: "查不到的人", npcId: "v-nobody", amt: 100 });
+  const raw = JSON.stringify(book), by = Object.fromEntries(G.casArtCatalog([work("a"), work("b"), work("c")], s.house, book, null, DAY, 7).map(x => [x.id, x]));
+  assert.strictEqual(by.a.npc, n.name); assert.strictEqual(by.a.history[0].to, n.name);
+  assert.strictEqual(by.b.history.map(e => e.to).join(), n.name + "," + n.name, "捐回去的那幅也認得出（同壹位還拿著別幅）");
+  assert.strictEqual(by.c.npc, "查不到的人"); assert.strictEqual(by.c.history[0].to, "查不到的人");
+  assert.strictEqual(JSON.stringify(book), raw);
+  assert.strictEqual(G.npcNameNow("npc:" + n.id, "舊"), n.name); assert.strictEqual(G.npcNameNow("n~" + n.id, "舊"), n.name); assert.strictEqual(G.npcNameNow(undefined, "舊"), "舊");
+});
 T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒展出的不在清單", G => {
   const s = fresh(G), book = G.casArtBookFix(null);
   assert.ok(G.casArtBuy(s.w, s.house, s.P, work("a"), DAY).ok);
