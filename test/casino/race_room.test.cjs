@@ -251,5 +251,29 @@ T("旅客說的話也算有變：同一步再 tick 不多不少，往下走只�
   assert.ok(lines > 60, "說太少：" + lines);
 });
 
-for (const [name, fn] of tests) { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } }
+T("帶 nonce 的動作丟例外就再做一次，拿到同一個結果；沒帶、本來就該丟的不重做", async () => {
+  const w = world(), d = { act: "cheer", race: BASE / 80000, p: 2, nonce: "n1" };
+  let n = 0;
+  const out = await G.casRaceTwice(async () => { const r = w.go("a", d, at(0, 1)); if (!n++) throw new Error("寫完才丟"); return r; }, "n1", () => false);
+  assert.ok(out.ok && out.again && n === 2);
+  for (const [nonce, fatal] of [["", false], ["n1", true]]) { let k = 0; await assert.rejects(G.casRaceTwice(async () => { k++; throw new Error("x"); }, nonce, () => fatal)); assert.strictEqual(k, 1); }
+  const src = require("fs").readFileSync(require("path").join(__dirname, "..", "..", "functions", "casino", "race.js"), "utf8");
+  assert.ok(/publish\(out\)\.catch\(quiet\)/.test(src) && /why: "casino" \}\)\.catch\(quiet\)/.test(src), "做完以後推畫面、寄通知失敗不能讓它變成錯誤");
+});
+
+T("結算那一步自己那份有：你挺的第幾、你丟的那一隻第幾", () => {
+  const w = world(), race = BASE / 80000;
+  w.go("a", { act: "cheer", race, p: 2 }, at(0, 1)); assert.ok(w.go("a", { act: "throw", race, k: "banana", p: 3 }, at(0, 2)).ok);
+  w.go("a", { act: "tick" }, at(0, 41));
+  assert.strictEqual(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 41)).end, null, "還沒結算不給");
+  w.go("a", { act: "tick" }, at(0, 66));
+  const end = G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 66)).end, order = w.state.run.order;
+  assert.strictEqual(end.cheer.place, order.indexOf(2) + 1);
+  assert.deepStrictEqual(plain(end.threw), [{ d: -1, p: 3, place: order.indexOf(3) + 1 }]);
+  assert.strictEqual(G.casRaceEnd(w.state, "b").cheer, null);
+});
+
+(async () => {
+for (const [name, fn] of tests) { try { await fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } }
 console.log(fail ? `佩佩賽跑那一場：${fail} 項沒過` : `佩佩賽跑那一場：${pass} 項都過`); process.exit(fail ? 1 : 0);
+})();
