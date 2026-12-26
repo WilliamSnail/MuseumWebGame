@@ -34,6 +34,14 @@ export function itemSync(st, v) {
   if (!hi || !hi.why || st.itemHand !== v.hand || (st.pick && hi.why[k])) { st.item = null; st.pick = null; }
 }
 
+// ---------- 打牌拿（兩種桌都有） ----------
+const PLAYS = ["choco", "regret", "west"];
+export function playChip(v) {
+  const p = v.play, next = p && PLAYS.filter(k => p[k] != null).sort((a, b) => p[a] - p[b])[0];
+  return next ? h("span", { class: "hdi-play" }, `再打 ${p[next]} 手拿${ITEMS[next].short}`) : null;
+}
+export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：${v.playGot.map(k => ITEMS[k].short).join("、")}。賭神版的桌子可以用。` : "");
+
 // ---------- 桌邊那一排和小卡 ----------
 function cardEl(st, hi, act) {
   const k = st.item, it = ITEMS[k], n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
