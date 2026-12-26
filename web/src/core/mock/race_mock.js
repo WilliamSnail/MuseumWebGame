@@ -6,6 +6,7 @@ const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ �
 //  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
 //  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
+import { NUM } from "../../../../shared/core/config.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
@@ -18,9 +19,9 @@ export const raceLag = () => arg("lag") * 1000;
 function flow(uid) {
   const now = Date.now() - arg("late"), F = me && me.t0 ? me : (me = { t0: now, n: 0, step: "bet" }), bet = F.t0 + 6000, start = bet + 3000;
   if (F.step === "bet" && now >= bet) F.step = "run"; if (F.step === "run" && now >= bet + 25000) F.step = "pay";
-  if (F.step !== "bet") while (F.n < 12 && (F.step === "pay" || now >= start + F.n * 850 - 2000)) F.n += 4;
+  if (F.step !== "bet") while (F.n < 12 && (F.step === "pay" || now >= start + F.n * 850 - NUM.casino.race.lockSec * 1000)) F.n += 4;
   const { view: v, mine } = build(F.step, uid), all = F.n >= 12; mine.bets = []; v.who[0].bets = []; v.until = F.step === "bet" ? bet : bet + (F.step === "run" ? 25000 : 40000);
-  if (v.run) Object.assign(v.run, { start, seg: 4, beats: BEATS.slice(0, F.n), next: all ? null : start + F.n * 850 - 2000 }, all ? {} : { order: null, close: null, tie: null });
+  if (v.run) Object.assign(v.run, { start, seg: 4, beats: BEATS.slice(0, F.n), next: all ? null : start + F.n * 850 - NUM.casino.race.lockSec * 1000 }, all ? {} : { order: null, close: null, tie: null });
   return { view: v, mine };
 }
 

@@ -208,7 +208,7 @@ function tick(st) {
   if (v.step === "bet" && v.until - nowMs() < 1000 && st.soon !== v.race) { st.soon = v.race; 
     const mine = () => st.view && st.view.race === v.race, C = NUM.casino.race;
     askAt(st, v.until, () => mine() && st.view.step === "bet");
-    askAt(st, v.until + (COUNT - C.lockSec) * 1000, () => mine() && (st.view.step === "bet" || (st.view.step === "run" && !st.view.run.beats.length))); // 第壹段什麼時候抽是算得出來的，不等「換到跑」那份回來才問
+    if (COUNT > C.lockSec) askAt(st, v.until + (COUNT - C.lockSec) * 1000, () => mine() && (st.view.step === "bet" || (st.view.step === "run" && !st.view.run.beats.length))); // 第壹段什麼時候抽是算得出來的，不等「換到跑」那份回來才問
   }
   if (!n && v.step !== "bet" && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; }
   if (!n && v.step !== "bet" && nowMs() >= st.retry) { st.retry = nowMs() + RETRY_MS; ping(st); }
