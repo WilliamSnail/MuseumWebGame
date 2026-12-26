@@ -334,7 +334,7 @@ T("喊加油：只有跑的那步、只能挑寫好的句子、一場三次隔�
   assert.strictEqual(yell({ i: 6 }, 44).ok, false); assert.strictEqual(yell({ i: "0" }, 44).ok, false); assert.strictEqual(yell({ p: 5 }, 44).ok, false); assert.strictEqual(yell({ race: race - 1 }, 44).ok, false);
   assert.ok(yell({}, 44).ok); assert.ok(w.state.say[w.state.say.length - 1].text.startsWith("綠佩佩"));
   assert.strictEqual(yell({}, 48).ok, false, "隔不到五秒"); assert.ok(yell({}, 49).ok);
-  assert.deepStrictEqual(plain(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 49)).yell), { left: 1, next: at(0, 54), can: [] });
+  assert.deepStrictEqual(plain(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 49)).yell), { left: 1, next: at(0, 54), can: [], done: [], by: {} });
   w.go("a", { act: "tick" }, at(1, 1)); assert.strictEqual(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(1, 1)).yell.left, 3, "下一場重算");
 });
 // 衝一下（決定 0271）：a 押第壹名，跑的時候誰喊、喊哪隻
@@ -370,6 +370,18 @@ T("衝一下：押了那隻的人喊過才衝、多喊多人喊也只衝壹次�
   assert.ok(run.surge[0].beat >= NUM.casino.race.yell.surge.from && run.surge[0].beat < end);
   assert.deepStrictEqual(plain(run.surge[0].by), ["a"], "誰喊出來的");
   one.w.go("a", { act: "tick" }, at(1, 1)); assert.strictEqual(one.w.state.surge, null, "下一場清掉");
+});
+T("衝一下：鈕知道自己喊過了、別人先喊了", () => {
+  const w = make({ seed: 7 });
+  w.go("a", { act: "look" }, at(0, 1)); w.go("b", { act: "look" }, at(0, 2)); w.go("a", { act: "tick" }, at(0, 21));
+  const p = w.state.odds.first.findIndex(m => m >= 2), race = w.state.race;
+  for (const u of ["a", "b"]) assert.ok(w.go(u, { act: "bet", race, k: "first", p, amt: 1000 }, at(0, 22)).ok);
+  w.go("a", { act: "tick" }, at(0, 40.1));
+  assert.ok(w.go("a", { act: "yell", race, p, i: 0 }, at(0, 40.3)).ok);
+  const mine = u => plain(G.casRaceRoomMine(w.state, w.ctx.house, DAY, u, w.ctx.wallets[u], null, at(0, 40.5)).yell);
+  assert.deepStrictEqual([mine("a").can, mine("a").done, mine("a").by], [[], [p], {}]);
+  assert.deepStrictEqual([mine("b").done, Object.keys(mine("b").by)], [[], [String(p)]]);
+  assert.ok(mine("b").by[p], "寫得出名字");
 });
 T("衝一下的機率：抽中與否開跑時就定了，每場每隻一次；最短的賽道也有得衝", () => {
   const S = NUM.casino.race.yell.surge, rnd = G.mulberry32(3), n = 20000; let hit = 0;

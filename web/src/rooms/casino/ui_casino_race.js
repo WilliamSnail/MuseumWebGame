@@ -325,7 +325,7 @@ function howSheet(st) {
       h("li", null, "跑的時候，沒押的人可以丟東西；押了的人不能丟。"),
       h("li", null, "別人丟了東西，賠率會跟著變：那隻變容易贏就賠少壹點，反過來就賠多壹點。"),
       h("li", null, `跑的時候每個人都能喊加油，壹場 ${C.yell.perRace} 次。`),
-      h("li", null, "押了的人喊自己押的那隻，有時候牠會衝壹下。每場每隻只抽壹次，多喊、多人喊不會比較容易。早點喊，跑到後段才喊就只是喊。沒押的人喊只是喊。")),
+      h("li", null, "押了的人喊自己押的那隻，有時候牠會衝壹下。每場每隻只抽壹次，多喊、多人喊不會比較容易。一開跑就喊最好，跑到後段才喊就只是喊。沒押的人喊只是喊。")),
     h("dl", { class: "race-tips" }, abilityTips().map(([key, tip]) => h("div", null, h("dt", null, raceIcon(key), ABILITY.find(x => x[1] === key)[0]), h("dd", null, tip)))));
 }
 const oddsOf = (o, p) => (o && o[p] ? "×" + o[p] : "－");
@@ -496,7 +496,8 @@ const yellWait = y => Math.max(0, Math.ceil((y.next - nowMs()) / 1000));
 const yellSig = st => { const y = st.view && st.view.step === "run" && mineNow(st).yell; return y ? `${y.left}:${yellWait(y)}` : ""; };
 function yell(st, p) {
   const i = Math.floor(Math.random() * RACE_YELLS.length), y = st.mine.yell;
-  st.mine = Object.assign({}, st.mine, { yell: { left: y.left - 1, next: nowMs() + NUM.casino.race.yell.gapSec * 1000 } });
+  const mine = y.can && y.can.includes(p) ? { can: y.can.filter(x => x !== p), done: (y.done || []).concat(p) } : {}; // 不等伺服器就寫「喊到了」
+  st.mine = Object.assign({}, st.mine, { yell: Object.assign({}, y, mine, { left: y.left - 1, next: nowMs() + NUM.casino.race.yell.gapSec * 1000 }) });
   snd("coin");
   st.say.until = Math.max(st.say.until, nowMs() + SAY_MS); // 旅客的下壹句等壹下，不然手機上自己的泡泡馬上被蓋掉
   addBub(st, { uid: myId(), text: casRaceYellText(i, p) }); // 自己的泡泡先冒，不等伺服器
@@ -506,13 +507,21 @@ function yell(st, p) {
     .catch(() => {}); // 喊丟了就算了
   send(true);
 }
+// 鈕下面那行：這聲有沒有用。手機字少
+function yellNote(y, p, bet) {
+  const rest = narrow() ? `剩 ${y.left}` : `還能喊 ${y.left} 次`, say = s => (narrow() ? `${s}・${rest}` : `${s}，${rest}`);
+  if (bet && (!y.can || y.can.includes(p))) return narrow() ? `還剩 ${y.left} 次` : rest;
+  if (bet && y.done && y.done.includes(p)) return say("喊到了");
+  if (bet && y.by && y.by[p]) return say(narrow() ? "有人喊了" : `${y.by[p]}喊過了`);
+  return say("只是喊");
+}
 function yellBtn(st) {
   const m = mineNow(st), y = m.yell; // 舊伺服器沒有這欄：不畫
   if (!y) return null;
   const p = !m.bets.length ? st.sel : m.bets.some(b => b.p === st.sel) ? st.sel : m.bets[0].p, wait = yellWait(y); // 押好幾隻的：點哪隻喊哪隻
   const why = !y.left ? "這場喊夠了" : p == null ? "先點壹隻" : wait ? `${wait} 秒後` : "";
   return h("button", { type: "button", class: "race-toss yell" + (why ? " off" : ""), "aria-disabled": why ? "true" : null, "aria-label": p == null ? "喊加油" : `喊加油給${nameOf(p)}`, onClick: why ? null : () => yell(st, p) },
-    raceIcon("yell"), h("span", null, h("b", null, "喊加油"), h("small", null, why || (narrow() ? `還剩 ${y.left} 次` : `${m.bets.length && (!y.can || y.can.includes(p)) ? "" : "只是喊，"}還能喊 ${y.left} 次`))));
+    raceIcon("yell"), h("span", null, h("b", null, "喊加油"), h("small", null, why || yellNote(y, p, m.bets.length))));
 }
 function runAct(st) {
   const m = mineNow(st);

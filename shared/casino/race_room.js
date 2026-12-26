@@ -175,6 +175,16 @@ function raceSurgeCan(state, uid) {
   if ((state.run && state.run.order) || casRaceSurgeFrom(state.cond.L, state.run ? state.run.beats.length : 0) === null) return [];
   return [...new Set(state.bets.filter(b => b.uid === uid).map(b => b.p))].filter(p => !raceYellers(state, p).length);
 }
+// 鈕上要講清楚：done＝我自己喊過（算數了）的馬；by＝我押的馬被別人先喊了 { 馬: 那個人的名字 }
+function raceYelled(state, uid) {
+  const done = ((state.yells || {})[uid] || {}).on || [], by = {};
+  for (const b of state.bets) {
+    if (b.uid !== uid || done.includes(b.p)) continue;
+    const first = raceYellers(state, b.p).find(u => u !== uid), who = first && state.bets.find(x => x.uid === first);
+    if (who) by[b.p] = who.name;
+  }
+  return { done: done.slice(), by };
+}
 // 把過了截止的段照順序抽出來；all＝結算了，剩下的全部抽完
 function raceRunTo(state, ctx, now, all) {
   if (!state.run) {
@@ -188,7 +198,7 @@ function raceRunTo(state, ctx, now, all) {
     if (npc && !raceLive(state, ctx, npc.uid, npc.k, npc.p, true).reason) casRaceSay(state, ctx, npc.id, npc.k === "pillow" ? "tosspillow" : "tossbanana", from);
     raceSurgePlace(state);
     casRaceRunSeg(c, run, racePending(state), ctx.rnd, state.surgeAt);
-    for (const s of run.surge || []) s.by = raceYellers(state, s.p);
+    for (const s of run.surge || []) if (!s.by) s.by = raceYellers(state, s.p); // 只記衝的那一刻喊過的人
     casRaceSayRun(state, ctx, from);
   }
 }
@@ -424,7 +434,7 @@ export function casRaceRoomMine(state, house, day, uid, w, P, now) {
     net: at.step === "pay" && state.settled && mineBets.length ? casRaceSettle(mineBets, state.run.order).reduce((a, r) => a + r.pay - r.amt, 0) : null, chips: w ? w.chips : 0,
     lastNet: w && w.raceLast && (w.raceLast.back ? now - w.raceLast.back < RACE_BACK_MS : w.raceLast.race !== state.race) ? Object.assign({ race: w.raceLast.race, net: w.raceLast.net }, w.raceLast.back ? { back: true } : null) : null };
   mine.yell = casRaceYellMine(state, uid);
-  if (at.step === "run" && state.cond && state.race === at.race) mine.yell.can = raceSurgeCan(state, uid);
+  if (at.step === "run" && state.cond && state.race === at.race) Object.assign(mine.yell, { can: raceSurgeCan(state, uid) }, raceYelled(state, uid));
   if (P) mine.pillows = casRacePillows(P);
   return mine;
 }
