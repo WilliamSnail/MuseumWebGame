@@ -35,9 +35,10 @@ T("傳統版、道具總開關關著：畫面沒有任何出場曲的欄位", G 
   }
   G.NUM.casino.holdem.items.on = false; assert.ok(!G.casTuneSet(wallet(G), "a").ok);
 });
-T("每一首都有聲音", () => {
-  const src = require("fs").readFileSync(require("path").join(__dirname, "../../web/src/fx/fx_sound.js"), "utf8");
-  for (const x of ["a", "b", "c", "d"]) assert.ok(src.includes(`tune_${x}(t)`), x);
+T("每一首都有聲音檔，單檔 150 KB 以內", G => {
+  const fs = require("fs"), path = require("path");
+  for (const x of G.HD_TUNES) assert.ok(fs.statSync(path.join(__dirname, "../../web/public/sfx", x.file + ".mp3")).size <= 150 * 1024, x.name);
+  assert.strictEqual(G.HD_TUNES.map(x => x.id).join(), "a,b,c,d,e", "id 存在錢包裡，不能改");
 });
 console.log(`tune: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
