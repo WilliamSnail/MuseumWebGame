@@ -485,6 +485,20 @@ T("跑到一半的機率跟真的抽出來一樣（含已經到的、還沒落�
     got.forEach((n, p) => assert.ok(Math.abs(n / N - P.first[p]) < 0.02, `場 ${k} 跑道 ${p}：算 ${P.first[p]}、跑 ${n / N}`));
   }
 });
+T("只改秒數（沒加規則版本）：換版那一下只給 casRaceNeed 列的錢包也結得掉，不能卡住", () => {
+  const w = make({ seed: 4 }), all = w.ctx.wallets;
+  w.go("a", { act: "look" }, at(0, 1)); w.go("a", { act: "tick" }, at(0, 21));
+  assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "two", p: w.state.odds.two.findIndex(m => m > 0), amt: 1000 }, at(0, 23)).ok);
+  const old = C.runBase, t = at(0, 25);
+  try {
+    C.runBase = old + 4;
+    const need = G.casRaceNeed(w.state, "b", "tick", t);
+    assert.ok(need.includes("a"), "押的人要列出來");
+    w.ctx.wallets = Object.fromEntries(need.map(u => [u, all[u]]));
+    w.go("b", { act: "tick" }, t);
+    assert.ok(w.state.tt === G.casRaceTableVer() && !w.state.bets.some(b => !b.npc), "舊場結掉、換到新表");
+  } finally { C.runBase = old; }
+});
 T("別版規則收的注（上線、退版那一刻）：沒結算的整場退回，不抽；今天賠多少不歸零", () => {
   const w = make({ npcs: NPCS, seed: 3 });
   for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(0, 0));

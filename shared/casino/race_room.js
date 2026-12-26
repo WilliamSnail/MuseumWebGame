@@ -27,10 +27,10 @@ export const casRaceRoomNew = () => ({ v: 1, rev: 0, race: null, cond: null, nex
 export const casRaceWatching = (state, now) => Object.keys(state.who).filter(uid => now - state.who[uid].seen < RACE_AWAY_MS);
 // 結算要碰到錢包的人（交易裡先讀好）
 export const casRaceUids = state => [...new Set([...state.bets.filter(b => !b.npc).map(b => b.uid), ...Object.keys(state.votes).filter(uid => !state.votes[uid].npc)])];
-// 這一次交易要鎖哪幾個錢包：要結算時（到了結算步、或上一場沒結就換場）的押的和加油的人；押的那個人自己。其他時候不碰錢包
+// 這一次交易要鎖哪幾個錢包：要結算時（到了結算步、秒數表換版、或上一場沒結就換場）的押的和加油的人；押的那個人自己。其他時候不碰錢包
 export function casRaceNeed(state, uid, act, now) {
   const at = casRaceAt(now), old = state.race != null && (state.rules || 1) !== CAS_RACE_RULES; // 別版規則收的注要整場退回，也要錢包
-  const settle = !state.settled && state.race != null && (old || at.race > state.race || (at.race === state.race && at.step === "pay"));
+  const settle = !state.settled && state.race != null && (old || state.tt !== casRaceTableVer() || at.race > state.race || (at.race === state.race && at.step === "pay"));
   return [...new Set([...(settle ? casRaceUids(state) : []), ...(uid && act === "bet" ? [uid] : [])])];
 }
 // 還沒結算的館友注（對帳算「桌上的錢」）
