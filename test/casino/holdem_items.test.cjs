@@ -283,5 +283,9 @@ T("打牌拿：跨日打到一半的那手，只算在打完那天、只算一�
   assert.deepStrictEqual(JS(G.casHView(t, a, 0, ctx).playGot), ["choco"]); assert.strictEqual(G.casHView(t, o, 0, ctx).playGot, undefined);
   G.hiStart(t, ctx); assert.strictEqual(G.casHView(t, a, 0, ctx).playGot, undefined);
 });
+T("寶箱那一行：同一場只問一次，後面的結算不會問到第二次", G => {
+  let n = 0; const ask = G.crateOnce(r => (r.chest ? "問" + ++n : null));
+  assert.strictEqual(ask({}), null); assert.strictEqual(ask({ chest: "good" }), "問1"); assert.strictEqual(ask({ chest: "good" }), null); assert.strictEqual(n, 1);
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

@@ -23,7 +23,7 @@ import { restTalk } from "../../../../shared/cellar/rest_chat.js";
 import { gainSan } from "../../../../shared/core/logic_base.js";
 import { capNote } from "../../../../shared/social/caps.js";
 import { hatDown, hatUp } from "../../../../shared/social/hatcraft.js";
-import { crateAgain, crateGift, crateGiftOwe, crateGiftPaid, crateGiftSwap, crateGot, crateLeft, crateMarks, crateMine, crateMore, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
+import { crateAgain, crateGift, crateGiftOwe, crateGiftPaid, crateGiftSwap, crateGot, crateLeft, crateMarks, crateMine, crateMore, crateOnce, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
 import { treatHave, treatWhy } from "../../../../shared/cellar/treat.js";
 import { hatboxOf, hatboxUse } from "../../../../shared/cellar/hatbox.js";
 import { bpDay, bpEvent } from "../../../../shared/cellar/board_party.js";
@@ -186,13 +186,14 @@ export async function mountCrate(root, o = {}) {
   const me = () => (NET.me && NET.me.id) || "", boxEv = (sc, id) => { if (import.meta.env.DEV && window.__boxEv) return window.__boxEv; /* #crate:parcel 的假資料 */ const e = bpEvent(allEvents(), String(id), NUM.cellarParcel.events); return e ? { id: e.id, date: e.date, sure: !String(id).startsWith(sc.id + ":") } : null; };
   const chestOn = (sc, id) => (kind, roam, again) => { const put = (sc.put || []).find(p => p.chest); if (o.trial || sc.room || !put) return null; const t = chestSay(P, { day: put.chest, floor: sc.floor || 1, who: me(), ev: (boxEv(sc, id) || {}).id, kind, roam, again }); persist(); return t; };
   // 開到寶箱的那場，問伺服器德州道具有沒有多壹個（一天一次，伺服器決定）。拿不到、連不上就什麼都不說
-  const deckOf = (sc, r) => (o.trial || sc.room || !r.chest || isFree(P) || !NET.loggedIn ? null : Promise.resolve(NET.call("casinoHoldem", { act: "chest" })).then(x => (x && x.ok && !x.again && x.got) || null).catch(() => null));
-  const extras = (sea, deck) => (sea || deck ? Promise.all([sea, deck]).then(([s, d]) => (s || d ? Object.assign({ found: 0 }, s, { deck: d }) : null)) : null);
+  const deckOf = (sc, r) => (o.trial || sc.room || !r.chest || isFree(P) || !NET.loggedIn ? null : Promise.resolve(NET.call("casinoHoldem", { act: "chest" })).then(x => (x && x.ok && !x.again && x.got ? { deck: x.got } : null)).catch(() => null));
+  const extras = (...list) => (list.some(Boolean) ? list.filter(Boolean) : null); // 結果卡晚到的那幾行：各自到各自出
   const whenOf = (sc, X) => (X.day && sc.id === X.day.id ? "today" : "base"); // 那天的每日場景，還是常設的
   const settleOf = (sc, id, X = here) => r => { if (demo()) r.crew = demo().crew;
     const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), from: X.date, when: whenOf(sc, X), boost: tonight(String(id)), trial: !!o.trial, ev: boxEv(sc, id), who: me() });
+    const deck = crateOnce(x => deckOf(sc, x));
     const seenKeys = z => (z.seen || []).map(x => (x === "thing" ? fetchKey(X.W ? X.W.label : "", x) : fetchKey(sc.id, x))); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
-    return { g, lines: crateGot(g), worn: g.worn, parcel: g.parcel, gift: giftOf(g), chips: extras(!o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id, id)) : null, deckOf(sc, r)), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr(), sc, trial: !!o.trial, when: whenOf(sc, X), ev: boxEv(sc, id), who: me() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, chips: x ? extras(null, deckOf(sc, r)) : null, lines: crateGot(g.extra), parcel: (g.extra || {}).parcel, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
+    return { g, lines: crateGot(g), worn: g.worn, parcel: g.parcel, gift: giftOf(g), chips: extras(!o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id, id)) : null, deck(r)), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr(), sc, trial: !!o.trial, when: whenOf(sc, X), ev: boxEv(sc, id), who: me() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, chips: x ? extras(deck(r)) : null, lines: crateGot(g.extra), parcel: (g.extra || {}).parcel, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
   };
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
