@@ -4,6 +4,7 @@
 //      .set(view, mine)   直接擺好：看馬、押的時候在閘門後面；結算的時候停在終點
 //      .play(view, mine)  照 view.run 演完才 resolve：倒數、開閘、跑、衝線、（很近就）放慢重看、第壹名高興。中途叫就從現在那壹秒開始
 //      .spot(第幾隻)      那隻頭上在框裡的 [x, y]，泡泡要靠過去用的
+//      .standing()        畫面上現在的名次 { at: 五隻各在第幾格, home: 五隻衝線了沒, order: 第壹名到第五名是第幾隻 }；放慢重看的時候不倒退，還沒跑是起點
 //      .free()            離開：把畫布還回去
 //  mine 可以不給；有給的話，押的那幾隻頭上有金色的箭頭
 //  誰在第幾秒跑到哪在 race_time.js；走廊、彩帶、抱枕在 race_props.js；五隻長什麼樣在 race_who.js；牆上掛哪幾幅在 shared/story/shown.js。
@@ -57,22 +58,32 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   // ---------- 鏡頭 ----------
   // look：看哪裡（x）、拉多近（near，0～1）。五條跑道從最裡面的帽子到最前面的腳都要在畫面裡，寬度夠了就多拍牆
   const look = { x: 1, near: 0, far: 1, W: 6 }; let done = false; // far：1 是看馬（鏡頭低壹點、拍整條跑道），done：宣布第壹名以後，小頭像不用再出現
-  // 照框的長寬算：el 往下看幾度、need 五條都看得到至少要多高、H 實際拍多高
-  function lens(near) {
-    const far = look.far, asp = st.w / st.h, el = mix(mix(0.6, 0.47, c01((asp - 0.9) / 1.2)), 0.36, far), s = Math.sin(el), c = Math.cos(el), low = (GAP * 2.5 + 0.36) * s + 0.1 + 0.08 * far, need = low + 2 * GAP * s + 1.12 * c + mix(0.52, 0.28, far), H0 = Math.max(need, Math.min(st.h / PX, mix(5.4, L * CELL + 4, far) / asp)), H = mix(H0, Math.max(need, H0 * 0.8), near), W = H * asp;
-    return { asp, s, c, el, low, need, H, W, yaw: 0.24 * mix(Math.min(1, 7 / W), Math.min(0.5, (6 / W) ** 2), far) };
+  // 往下看 el 的時候：low 中線到最下緣要多高，need 五條都看得到至少要多高；big：佩佩放大幾倍
+  const room = (el, far, big) => { const s = Math.sin(el), c = Math.cos(el), low = (GAP * 2.5 + 0.36) * s + 0.1 + 0.2 * far; return { s, c, low, need: low + 2 * GAP * s + 1.12 * big * c + mix(0.52, 0.28, far) }; };
+  // 跑的時候：框是直的就再往下看、靠近壹點，牆最多占上面三分之壹
+  function runLens(near) {
+    const asp = st.w / st.h, el = mix(0.82, 0.47, c01((asp - 0.5) / 1.6)), { s, low, need } = room(el, 0, 1), wall = (low + (2 * GAP + 1.05) * s - 0.22 * need) / 0.45, H0 = Math.max(need, Math.min(st.h / PX, 5.4 / asp, wall)); return { el, big: 1, whole: false, yaw: 0.24 * Math.min(1, 7 / (H0 * asp)), H: mix(H0, Math.max(need, H0 * mix(0.9, 0.8, c01(asp - 0.5))), near) };
   }
+  // 看馬、押的時候：寬的框拍整條跑道，太小就把佩佩放大壹點（到 36 點）；手機放不下，只拍起跑這邊
+  function lookLens() {
+    const asp = st.w / st.h, all = (L * CELL + 4.6) / asp, big = Math.max(1, 36.5 * all / (0.9 * st.h)); let el = 0.36; if (big > 1.35) return { el, big: 1, whole: false, yaw: 0.05, H: Math.max(room(el, 1, 1).need, st.h / PX) };
+    while (el < 0.8 && room(el + 0.02, 1, big).need < all * 0.8) el += 0.02; return { el, big, whole: true, yaw: 0.02, H: Math.max(room(el, 1, big).need, all) };
+  }
+  function lens(near) { const far = look.far, a = far < 1 ? runLens(near) : null, b = far > 0 ? lookLens() : null, m = k => (!a ? b[k] : !b ? a[k] : mix(a[k], b[k], far)), el = m("el"), big = m("big"), H = m("H"); return { asp: st.w / st.h, el, big, H, W: H * st.w / st.h, yaw: m("yaw"), whole: !!(b && b.whole), ...room(el, far, big) }; }
   function aim() {
-    const { asp, s, c, el, low, need, H, W, yaw } = lens(look.near), half = Math.min(Math.tan(FOV * Math.PI / 360), 0.3 / asp), mid = H / 2 - low - (H - need) * 0.22, d = H / 2 / half, y = mid / c, x = look.x; // half：框越寬鏡頭越長，兩邊才不會歪
+    const { asp, s, c, el, low, need, H, W, yaw, big } = lens(look.near), half = Math.min(Math.tan(FOV * Math.PI / 360), 0.3 / asp), mid = H / 2 - low - (H - need) * (asp < 1 ? 0.38 : 0.22), d = H / 2 / half, y = mid / c, x = look.x; // half：框越寬鏡頭越長，兩邊才不會歪
     look.W = W; cam.fov = Math.atan(half) * 360 / Math.PI; cam.aspect = asp; cam.near = d * 0.3; cam.far = d * 3 + 30; cam.position.set(x - Math.sin(yaw) * c * d, y + s * d, Math.cos(yaw) * c * d); cam.lookAt(x, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    sun.target.position.set(x, 0, 0); sun.position.set(x - 4, 9, 6); actors.forEach(a => { a.g.rotation.y = -yaw * 0.8; a.lean.rotation.x = -el * 0.45; }); marks();
+    sun.target.position.set(x, 0, 0); sun.position.set(x - 4, 9, 6); actors.forEach(a => { a.g.scale.setScalar(big); a.g.rotation.y = -yaw * 0.8; a.lean.rotation.x = -el * 0.45; }); marks();
   }
   // 看馬：五隻斜斜排開，臉才不會被前面的帽子擋到；倒數的時候走進閘門（far 1 → 0）
   const line = (p, far) => -0.08 - 0.56 * (4 - p) * far;
   // 跑完也壹樣斜斜停開；第壹名再往前站
   const stop = p => L * CELL + 2.4 - 0.55 * (4 - p);
   // 跟著第壹名；快到終點就靠近。won：0～1，跑完慢慢移到大家停的地方
-  function follow(lead, won, far = 0) { const end = L * CELL; look.far = far; look.near = won ? 1 : sm(span(lead, end - 4.5, end - 0.5)); const W = lens(look.near).W, x = Math.max(W / 2 - 1.4 - 1.6 * far, Math.min(end + 1.6 - W * 0.4, lead - W * 0.2)); look.x = W > end + 3 + 1.6 * far ? end / 2 + 0.2 - 0.8 * far : x; if (won) look.x = mix(look.x, (stop(0) + Math.max(stop(4), stop(time.order[0]) + 1.9)) / 2, sm(won)); }
+  function follow(lead, won, far = 0) { // 重看完是換壹個鏡頭，直接到位，不然手機上會追不到牠們
+    const end = L * CELL; look.far = far; look.near = won ? (st.w < st.h ? 1 - sm(won) : 1) : sm(span(lead, end - 4.5, end - 0.5)); const { W, whole } = lens(look.near), run = W > end + 3 ? end / 2 + 0.2 : Math.max(W / 2 - 1.4, Math.min(end + 1.6 - W * 0.4, lead - W * 0.2));
+    look.x = mix(run, whole ? end / 2 - 0.8 : W / 2 - 3, far); if (won) look.x = mix(look.x, (stop(0) + Math.max(stop(4), stop(time.order[0]) + 1.9)) / 2, sm(won));
+  }
   const eyeAt = new Vector3();
   const put = (x, y, z) => { eyeAt.set(x, y, z).project(cam); return [(eyeAt.x + 1) / 2 * st.w, (1 - eyeAt.y) / 2 * st.h]; };
   // 跑出畫面的：小頭像排在牠自己那條跑道的邊上
@@ -98,7 +109,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   // 想睡的：手揉眼睛、頭上飄 Z、身體慢慢歪
   function sleepy(a, t, much = 1) { if (much <= 0) return; a.body.rotation.z += 0.07 * Math.sin(t * 1.6) * much; a.paws.forEach(m => { m.visible = much > 0.5 && (Math.floor(t / 1.4) % 2 ? 1 : -1) === m.userData.s; m.position.set(m.userData.s * (0.15 + 0.03 * Math.sin(t * 9)), K * 0.6 + 0.03 * Math.cos(t * 9), 0.1); }); a.zs.forEach((z, k) => { const u = (t * 0.45 + k * 0.5) % 1; z.visible = much > 0.5; z.position.set(0.3 + 0.22 * u, 0.95 + 0.4 * u, 0.08); z.scale.setScalar(0.6 + 0.6 * u); }); }
   // 還沒跑：站在閘門後面
-  function wait(t) { actors.forEach((a, p) => { calm(a); at[p] = 0; a.g.position.x = line(p, 1); const f = (v.pepe[p] || {}).form; if (f === 2) sleepy(a, t); else a.body.position.y = (f === 0 ? 0.09 : 0.03) * Math.abs(Math.sin(t * (f === 0 ? 5 : 3) + p)); }); hall.userData.gate(0); tape.userData.cut(0, 2); bits.set(0); }
+  function wait(t) { shown = null; actors.forEach((a, p) => { calm(a); at[p] = 0; a.g.position.x = line(p, 1); const f = (v.pepe[p] || {}).form; if (f === 2) sleepy(a, t); else a.body.position.y = (f === 0 ? 0.09 : 0.03) * Math.abs(Math.sin(t * (f === 0 ? 5 : 3) + p)); }); hall.userData.gate(0); tape.userData.cut(0, 2); bits.set(0); }
 
   // ---------- 跑：第 T 秒長什麼樣 ----------
   function pose(t) { // t：閘門打開以後第幾秒
@@ -116,10 +127,17 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     hall.userData.gate(sm(c01(t / 0.3))); const cut = t - time.win; tape.userData.cut(cut > 0 ? c01(cut / 0.55) : 0, time.order[0], cut > 1.1);
   }
   const leadAt = t => { let n = 0; for (let k = -3; k <= 1; k++) n += Math.max(0, ...[0, 1, 2, 3, 4].map(p => time.x(p, Math.max(0, t + k * 0.16)))); return n / 5 * CELL; }; // 前後幾格的平均，鏡頭才不會壹頓壹頓
-  function draw(T) {
+  let shown = null; // 現在畫的是第幾秒，沒在跑是 null
+  // 名次欄用的：放慢重看、跑完都是原本的名次。同壹格的，照編號排
+  function standing() {
+    const ids = [0, 1, 2, 3, 4]; if (shown == null || !time) return { at: ids.map(() => 0), home: ids.map(() => false), order: ids };
+    const t = Math.max(0, Math.min(shown, time.end)), home = ids.map(p => time.cross[p] != null && t >= time.cross[p]), far = ids.map(p => Math.min(L, time.x(p, t))), order = shown >= time.end ? time.order.slice() : ids.sort((a, b) => home[b] - home[a] || (home[a] ? time.cross[a] - time.cross[b] : far[b] - far[a]) || a - b);
+    return { at: far.map(x => Math.floor(x + 0.01)), home, order };
+  }
+  function draw(T) { shown = T;
     const { end, slow, order, win } = time, back = end + (slow ? SLOW_SEC : 0), one = order[0]; let t = T, photo = false;
     if (slow && T > end && T < back) { const k = (T - end) / SLOW_SEC; t = mix(slow[0], slow[1], Math.min(1, k * 1.25)); if (time.tie && k > 0.58) { t = Math.min(time.cross[order[0]], t); photo = true; } } else if (T >= back) t = end + (T - back) * 0.6;
-    pose(t); st.canvas.style.filter = photo ? "grayscale(1) contrast(1.15)" : ""; follow(leadAt(slow && T > end ? win : t), T >= back ? c01((T - back) / 0.7) : 0, 1 - sm(span(T, -2.9, -1.5))); done = T >= back;
+    pose(t); st.canvas.style.filter = photo ? "grayscale(1) contrast(1.15)" : ""; follow(leadAt(slow && T > end ? win : t), T < back ? 0 : slow ? 1 : c01((T - back) / 0.7), 1 - sm(span(T, -2.9, -1.5))); done = T >= back;
     if (T >= back) { const u = T - back, a = actors[one]; actors.forEach((b, p) => { if (p !== one) b.mark.visible = false; b.g.position.x = mix(b.g.position.x, stop(p) + (p === one ? 1.9 : 0), sm(c01(u / 0.9))); }); a.body.position.y = 0.32 * Math.abs(Math.sin(u * 5)) * (1 - c01((u - 1.6) / 0.8) * 0.8); a.body.rotation.z = 0.1 * Math.sin(u * 10); bits.at(a.g.position.x, laneZ(one)); bits.set(u + 0.01); prize(u); } else { const u = T - win; bits.at(L * CELL, laneZ(one)); bits.set(u > 0 && T < end ? u : 0); }
     tell(T < -2.98 ? "" : T < 0 ? String(Math.ceil(-T)) : T < 0.7 ? "跑！" : photo ? (T > back - 0.5 ? `${actors[one].name}贏了壹點點` : "看照片判定") : slow && T > end && T < back ? "放慢再看壹次" : T >= back ? `第壹名　${actors[one].name}` : ""); aim();
   }
@@ -150,5 +168,5 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   const fit = () => { const w = host.clientWidth, high = host.clientHeight; if (!w || !high || !mine()) return; if (st.w !== w || st.h !== high) st.size(w, high); if (v && !v.run) follow(0, false, 1); else if (v && time && v.step === "pay") draw(time.total); else if (hold != null && time) draw(hold); if (v && v.step === "pay") tell(""); aim(); if (v) label(); st.kick(); }, eye = new ResizeObserver(fit);
   function free() { if (gone) return; const had = st.view === view; gone = true; turn++; eye.disconnect(); host.classList.remove("gl"); out.remove(); st.canvas.style.filter = ""; if (had) { st.stopJobs(); st.view = null; st.onLost = null; st.canvas.remove(); } actors.forEach(a => a.free()); things.forEach(m => freeAll(m)); [hall, tape, bits.mesh].forEach(o => o && freeAll(o)); [zTex, windTex].forEach(t => t.dispose()); sun.dispose(); }
   st.stopJobs(); st.view = view; st.onLost = free; host.prepend(st.canvas, out); host.classList.add("gl"); eye.observe(host); fit();
-  return { set, play, free, canvas: st.canvas, spot: p => put(actors[p].g.position.x, 1.1, laneZ(p)), peek: () => ({ at: at.slice(), high: 0.9 * st.h / lens(look.near).H, wide: look.W, things: [...things.values()].filter(m => m.visible).length, say: say.data, calls: st.ren.info.render && st.ren.info.render.calls, arts: arts.length }) };
+  return { set, play, standing, free, canvas: st.canvas, spot: p => put(actors[p].g.position.x, 1.1, laneZ(p)), peek: () => ({ at: at.slice(), high: 0.9 * lens(look.near).big * st.h / lens(look.near).H, ends: [put(actors[0].g.position.x - 0.4, 0, laneZ(0))[0], put(L * CELL + 0.6, 0, laneZ(4))[0]], wall: put(look.x, 0, laneZ(0) - 1.05)[1], wide: look.W, things: [...things.values()].filter(m => m.visible).length, say: say.data, calls: st.ren.info.render && st.ren.info.render.calls, arts: arts.length }) };
 }
