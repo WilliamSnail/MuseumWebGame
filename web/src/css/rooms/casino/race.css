@@ -522,8 +522,9 @@ body.reduce-motion .race-dot { transition: none; }
 }
 /* 名字放圓牌下會互相蓋到的兩個地方：手機能力表改放旁邊、電腦看馬的票數讓開「爬坡」 */
 @media (min-width: 1000px) {
-  .race-pepe.hex > .race-votes { flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; }
-  .race-pepe.hex > .race-votes .seats-face { width: 16px; height: 16px; }
+  .race-pepe.hex { position: relative; }
+  .race-pepe.hex .race-fans .seats-face { position: absolute; left: 6px; top: 24px; width: 18px; height: 18px; margin: 0; } /* 票數旁邊放不下：頭像放佩佩左邊 */
+  .race-pepe.hex .race-fans .seats-face + .seats-face { top: 46px; }
 }
 @media (max-width: 999px) {
   .race-sheet.hex li .race-hex { --w: 26px; }
