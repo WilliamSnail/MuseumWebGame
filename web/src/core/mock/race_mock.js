@@ -59,6 +59,11 @@ function build(step, uid) {
     // &talk=uid,uid：指定誰說（me 是自己），量尖角用
     say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
+  if (/[?&]track\b/.test(location.search)) { // &track：隨機賽道、吃香吃虧、結算追回幾格
+    Object.assign(view, { L: 105, track: 7, ver: 1, fav: [1, 2], bad: [3] });
+    Object.assign(view.next, { L: 75, track: 11, ver: 1, fav: [0], bad: [2, 4] });
+    if (view.run && view.run.order) view.run.back = { p: 2, cell: "up", n: 3 };
+  }
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
   if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
   return { mode: step, view, mine };

@@ -1,0 +1,55 @@
+// ================================================================
+//  賽馬的鳥瞰小圖（翊文 12-26）：上面看下去的整條賽道，起點、終點、方向、上下坡、橋，加五隻現在在哪。
+//  形狀用規則那支 casTrackMake 做（同一個種子、同一版就是同一條），這裡只畫，不算誰快。
+// ================================================================
+import { casTrackMake } from "../../../../shared/casino/race_track.js";
+import { h } from "../../core/ui_dom.js";
+
+const PEPE = ["#E8604C", "#F2C230", "#6CC24A", "#2B2B33", "#BFE8E0"];
+const cache = new Map();
+export function trackOf(c) {
+  if (!c || c.track === undefined) return null; // 舊伺服器沒有賽道：不畫
+  const id = `${c.track}|${c.ver}|${c.L}`;
+  if (!cache.has(id)) { if (cache.size > 6) cache.clear(); cache.set(id, casTrackMake(c.track, { ver: c.ver, L: c.L })); }
+  return cache.get(id);
+}
+// 幾個彎、幾段上坡、幾段下坡
+export const trackFacts = t => ({ turns: t.turns, up: t.slopes.filter(x => x.dir > 0).length, down: t.slopes.filter(x => x.dir < 0).length });
+
+const num = n => Math.round(n * 100) / 100;
+function svgOf(t) {
+  const steps = [];
+  for (let d = 0; d < t.L; d++) {
+    const pts = [0, 0.34, 0.67, 1].map(k => t.at(d + k));
+    steps.push({ kind: t.cells[d], h: (pts[0].h + pts[3].h) / 2, pts });
+  }
+  const all = steps.flatMap(s => s.pts), xs = all.map(p => p.x), ys = all.map(p => p.y);
+  const w = Math.max(...xs) - Math.min(...xs), ht = Math.max(...ys) - Math.min(...ys), unit = Math.max(w, ht) / 100;
+  const pad = 6 * unit, box = [Math.min(...xs) - pad, Math.min(...ys) - pad, w + 2 * pad, ht + 2 * pad];
+  const path = pts => pts.map((p, i) => `${i ? "L" : "M"}${num(p.x)} ${num(p.y)}`).join("");
+  const line = (d, color, wide) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${num(wide * unit)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const color = { up: "#FF9A3C", down: "#7FC4F2" };
+  // 低的先畫、高的後畫：橋就蓋在下面那條上面（先畫壹圈深色邊）
+  const road = steps.slice().sort((a, b) => a.h - b.h).map(s => line(path(s.pts), "#0B1F15", 7.4) + line(path(s.pts), color[s.kind] || "#F3EBD8", 4.6)).join("");
+  const arrow = d => { const p = t.at(d), deg = num(p.方向角 * 180 / Math.PI); return `<path d="M-2.2 -3L3 0L-2.2 3Z" fill="#0B1F15" transform="translate(${num(p.x)} ${num(p.y)}) rotate(${deg}) scale(${num(unit)})"/>`; };
+  const flag = (d, fill, checker) => {
+    const p = t.at(d), deg = num(p.方向角 * 180 / Math.PI);
+    const bits = checker ? [0, 1, 2, 3].map(i => `<rect x="${i % 2 ? 0 : -3}" y="${-8 + i * 4}" width="3" height="4" fill="#0B1F15"/>`).join("") : "";
+    return `<g transform="translate(${num(p.x)} ${num(p.y)}) rotate(${deg}) scale(${num(unit)})"><rect x="-3" y="-8" width="6" height="16" fill="${fill}" stroke="#0B1F15" stroke-width="1"/>${bits}</g>`;
+  };
+  const dots = PEPE.map((c, p) => `<circle class="race-dot" data-p="${p}" r="${num(4.2 * unit)}" fill="${c}" stroke="#fff" stroke-width="${num(1.4 * unit)}"/>`).join("");
+  return { unit, html: `<svg viewBox="${box.map(num).join(" ")}" aria-hidden="true">${road}${[0.2, 0.5, 0.8].map(k => arrow(t.L * k)).join("")}${flag(0, "#2F9E5B")}${flag(t.L, "#fff", true)}<g class="race-dots">${dots}</g></svg>` };
+}
+export function trackSvg(t) {
+  const s = svgOf(t), el = h("span", { class: "race-mapart", html: s.html });
+  el.unit = s.unit;
+  return el;
+}
+// at：五隻各在第幾格。五個點左右錯開一點，疊在一起也數得出來
+export function moveDots(el, t, at) {
+  const u = el.unit;
+  el.querySelectorAll(".race-dot").forEach((dot, p) => {
+    const q = t.at(Math.min(t.L, at[p])), off = (p - 2) * 3 * u;
+    dot.style.transform = `translate(${num(q.x - Math.sin(q.方向角) * off)}px, ${num(q.y + Math.cos(q.方向角) * off)}px)`;
+  });
+}
