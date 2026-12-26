@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casHAct, casHAdvance, casHBuyin, casHClose, casHItem, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
+import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
 import { casHAskBusy, casHAskClaim, casHAskIs, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
@@ -303,8 +303,6 @@ export const casinoHoldem = onCall(async req => {
     case "npcAsk": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAskAnswer(t, ctx, me.uid, String(d.npc || ""), d.yes === true, t0)); break;
     case "npcAskOff": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casAskOff(t, ctx.wallets[me.uid], ctx.day, d.off !== false)); break;
     case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casHNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought } }) : Object.assign({ write: false }, x); }); break;
-    // 牌桌道具（決定 0272）：d.item ＝ "choco"｜"ring"｜"glasses"，d.at ＝ 畫面看到的那一手。跟著這桌原本的交易寫，不另外讀寫
-    case "item": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHItem(t, me.uid, String(d.item || ""), ctx, t0, d.at)); break;
     case "tick": r = await tableTxn(pid, me.uid, {}, () => ({ ok: true, write: false })); break;
     default: throw new HttpsError("invalid-argument", "不認得的動作");
   }
