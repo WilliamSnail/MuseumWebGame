@@ -103,6 +103,11 @@ export function casArtCatalog(works, house, book, auctionDoc, day, shelfDays, wh
 
 // 旅客買走過哪些（看板和「旅客的」最上面用），新的在前：[{ x 那幅, e 那壹筆 }]。架上帶走和拍賣得標在名冊裡都記 npc，分不出來
 export const casArtNpcBuys = list => (list || []).flatMap(x => x.history.filter(e => e.how === "npc" && e.d).map(e => ({ x, e }))).sort((a, b) => b.e.d.localeCompare(a.e.d) || (b.e.at || 0) - (a.e.at || 0));
+// 這位旅客現在手上的畫，新買的在前（旅客卡用）。拿出去拍、還沒收標的也算他的
+export function casArtNpcOwns(list, id) {
+  const got = x => x.history.filter(e => e.how === "npc").pop() || {};
+  return (list || []).filter(x => id && x.npcId === id).sort((a, b) => String(got(b).d || "").localeCompare(String(got(a).d || "")) || (got(b).at || 0) - (got(a).at || 0));
+}
 export const casArtClock = at => new Date(at + 8 * 3600000).toISOString().slice(11, 16); // 台灣時間幾點幾分
 
 // ---------- 跟我有關的（「我的收藏」用；x 是 casArtCatalog 給的壹幅，me 是自己的分組代號） ----------

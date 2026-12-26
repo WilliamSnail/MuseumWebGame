@@ -82,6 +82,8 @@ button.race-pepe { cursor: pointer; }
 .race-tags:empty { display: none; }
 .race-tags em, .race-say1 em { padding: 0 4px; border-radius: 4px; font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
 .race-fit { background: #1F6B45; color: #fff; }
+.race-formsay { display: inline-flex; align-items: center; gap: 2px; font-size: var(--type-tiny); font-style: normal; font-weight: 800; white-space: nowrap; } .race-formsay .race-ico { width: 14px; height: 14px; }
+.race-formsay.f0 { padding: 0 4px; border-radius: 4px; background: #FFD34D; } .race-formsay.f2 { padding: 0 4px; border-radius: 4px; background: #3E4C7A; color: #fff; }
 .race-wide { display: none; }
 .race-up { background: #FFD34D; color: var(--parch-ink); }
 .race-thrown { background: #7A6BB0; color: #fff; }
@@ -90,7 +92,7 @@ button.race-pepe { cursor: pointer; }
 /* 跑：名次和誰押了牠 */
 .race-rk { display: grid; place-items: center; position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: #57625C; color: #fff; font-weight: 800; }
 .race-rk[data-no="1"] { background: #FFD34D; color: #2A1E16; } .race-rk[data-no="2"] { background: #D5DAE0; color: #2A1E16; } .race-rk[data-no="3"] { background: #C98A54; color: #2A1E16; }
-.race-rk:empty { visibility: hidden; }
+.race-rk::before { content: attr(data-no); } .race-rk:not([data-no]) { visibility: hidden; }
 .race-on { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 2px; min-height: 22px; }
 .race-on .seats-face { width: 20px; height: 20px; }
 .race-on small { font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
@@ -124,8 +126,25 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
 @media (max-width: 999px) { .race-toss { gap: 4px; padding: 2px 4px; } .race-toss > .race-ico { width: 24px; height: 24px; flex: none; } .race-toss b { font-size: var(--type-small); } }
 
 /* 手機跑的那步：卡片高度固定，「抱枕快到」、新賠率出來時不能把卡片撐高、跑道縮掉 */
-@media (max-width: 999px) { .race[data-step="run"] .race-pepe { height: 124px; } }
-@media (max-width: 999px) and (max-height: 690px) { .race[data-step="run"] .race-pepe { height: 116px; } }
+/* 跑的時候也壓矮（翊文 12-26）：高度固定，「快到」和新賠率出來時不把卡片撐高、跑道不縮 */
+@media (max-width: 999px) {
+  .race[data-step="run"] .race-pepe { height: 84px; justify-content: flex-start; padding: 2px 0; line-height: 1.15; }
+  .race[data-step="run"] .race-pepe > .race-art { width: 40px; height: 40px; }
+  .race[data-step="run"] .race-rk { width: 20px; height: 20px; font-size: var(--type-tiny); }
+  .race[data-step="run"] .race-soons { display: flex; flex-direction: column; align-items: center; gap: 1px; position: absolute; left: -2px; right: -2px; bottom: 100%; z-index: 1; } /* 整個掛在卡片上面：不佔行、不蓋臉、不切到名次 */
+  .race[data-step="run"] .race-moved { min-height: 20px; font-size: var(--type-tiny); }
+}
+/* 手機看馬、押：五張卡壓矮（翊文 12-26「高度太高了」），省下的給跑道。名字和狀態圖示同一行，標籤掛右上角不佔行 */
+@media (max-width: 999px) {
+  .race:not([data-step="run"]) .race-pepe { justify-content: flex-start; padding: 2px 0; }
+  .race:not([data-step="run"]) .race-pepe > .race-art { width: 40px; height: 40px; }
+  .race:not([data-step="run"]) .race-id { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 2px; line-height: 1.15; }
+  .race-pepe .race-form > span:not(.race-ico) { display: none; }
+  .race:not([data-step="run"]) .race-odd { flex-basis: 100%; justify-content: center; }
+  .race:not([data-step="run"]) .race-tags { position: absolute; right: -3px; bottom: calc(100% - 10px); z-index: 1; align-items: flex-end; gap: 1px; pointer-events: none; }
+  .race:not([data-step="run"]) .race-tags .race-fit:not(:only-child) { display: none; } /* 有別的標籤就不放：下面那塊已經寫「用得到」，疊兩個會蓋到跑道 */
+  .race:not([data-step="run"]) .race-tags em { padding: 0 2px; box-shadow: 0 0 0 1px #F3EBD8; font-size: 10px; /* 字級略過：掛角的小標籤 */ line-height: 1.4; }
+}
 @media (max-width: 999px) { .race-flat { inset: 88px 0 0; } } /* 手機泡泡要讓開第一條跑道 */
 
 /* 丟抱枕的木抽屜（race_drawer.js）：收著跟旁邊的鈕一樣高；拉開往上蓋住卡片下半，跑道不動 */
@@ -231,7 +250,7 @@ body:has(.race-cells) .sy-pill-x { display: none; } /* 右邊露半個＋淡出�
 
 /* 整頁蓋住的：下一場、邀人、怎麼玩 */
 .race-over { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-.race:has(> .race-over > .race-sheet) > :not(.race-over) { visibility: hidden; }
+.race.has-sheet > :not(.race-over) { visibility: hidden; }
 .race-sheet { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px; background: #0F2A1E; pointer-events: auto; }
 .race-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .race-sheet-head b { font-size: var(--type-head); color: #FFD34D; }
 .race-sheet-head .race-left { margin-left: 8px; }
@@ -305,9 +324,8 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-pepe .race-stats .race-pips { gap: 1px; } .race-pepe .race-stats .race-pips i { width: 8px; }
   .race-pepe .race-stats small { display: none; } /* 乾地板：腳步那格變淡就好，字在手機和「怎麼玩」 */
   .race-line { display: block; }
-  .race-tags { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 4px; min-height: 0; }
-  .race-tags .race-fit { position: absolute; right: -4px; top: -10px; padding: 1px 8px; box-shadow: 0 0 0 2px #F3EBD8; }
-  .race-tags:has(> .race-fit:only-child) { position: static; display: contents; }
+  .race-tags { position: absolute; right: -4px; top: -10px; flex-direction: row; justify-content: flex-end; gap: 4px; } /* 標籤掛右上角，不佔壹行 */
+  .race-tags em { box-shadow: 0 0 0 2px #F3EBD8; }
   .race-wide { display: inline; }
   .race[data-step="run"] .race-pepe { display: flex; flex-direction: row; align-items: center; padding: 4px 12px; }
   .race[data-step="run"] .race-pepe > .race-art { width: 48px; height: 48px; }
