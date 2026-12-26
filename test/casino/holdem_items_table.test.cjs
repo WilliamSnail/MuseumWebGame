@@ -195,6 +195,16 @@ T("改記號：有人全下不能改；寫的是看的人做過記號的牌，�
   t.seats[b].ink = [{ card: marked, hand: t.hand, n: 1 }]; t.toAct = b;
   const got = use(G, s, b, { item: "west", to: s.a }); assert.ok(got.ok, got.reason); assert.notStrictEqual(got.cards[0], marked);
 });
+T("改記號：寫完把那張換掉，就不再給寫的字、打完也不說有人改過", G => {
+  G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
+  const s = setup(G), t = s.t, card = t.deck[0];
+  assert.ok(use(G, s, s.a, { item: "relabel", idx: 0, card }).ok);
+  assert.ok(G.casHView(t, s.a, NOW, s.ctx).hi.relabel);
+  assert.ok(use(G, s, s.a, { item: "swap", idx: 0 }).ok);
+  assert.strictEqual(G.casHView(t, s.a, NOW, s.ctx).hi.relabel, undefined);
+  for (let i = 0; i < 9 && t.phase === "play"; i++) assert.ok(G.casHAct(t, t.toAct, "fold", 0, s.ctx, NOW).ok);
+  assert.strictEqual(G.casHView(t, s.b, NOW, s.ctx).hi.edited, false);
+});
 T("改記號：寫的牌跟看的人手上撞到，看到的是另一張；做過記號的人看到真的", G => {
   G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
   for (const mine of [false, true]) {
