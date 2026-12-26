@@ -354,24 +354,20 @@ function detail(st) {
 }
 // 兩行的大鈕：第一行做什麼，第二行後果（或為什麼不行）。不行的時候照樣按得到，按了說原因
 const bigBtn = (cls, title, sub, why, go, more = {}) => h("button", Object.assign({ type: "button", class: cls + (why ? " race-off" : ""), "aria-disabled": why ? "true" : null, onClick: () => (why ? note(why, "bad") : go()) }, more), h("b", null, title), h("small", null, why || sub));
-const pickAsk = p => `丟哪個抱枕到${nameOf(p)}佩佩的跑道？丟了牠比較會贏、賠率變低，抱枕不會還。`;
-// 看馬挑抱枕：跟跑的時候同一個抽屜（race_drawer.js）
-const pickRow = (st, p) => h("div", { class: "race-row race-drawer" }, pillowCells(mineNow(st).pillows, x => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }), btn("不丟了", () => { st.pick = false; draw(); }, "small"));
-// 手機：蓋在能力那塊上面，高度不變，跑道才不會被壓扁
-const pickOver = st => h("div", { class: "race-picking" }, h("p", null, `丟哪個抱枕給${nameOf(st.sel)}佩佩？丟了不會還。`), pickRow(st, st.sel));
 function cheerAct(st) {
   const v = st.view, m = mineNow(st), p = st.sel;
-  if (p != null && st.pick && !narrow()) return h("div", { class: "race-card race-pick" }, h("p", null, pickAsk(p)), pickRow(st, p));
   const count = m.pillows.reduce((n, x) => n + x.n, 0), full = k => p != null && v.things.some(t => t.p === p && t.d === k);
   const threw = d => v.things.some(t => t.by === myId() && t.d === d); // 抱枕和香蕉皮分開算
   const none = p == null ? "先點上面壹隻" : "";
   const noPillow = none || (threw(1) ? "這場丟過了" : !count ? "沒有抱枕了" : full(1) ? "這條跑道有抱枕了" : "");
   const noPeel = none || (threw(-1) ? "這場丟過了" : full(-1) ? "這條跑道有香蕉皮了" : "");
   const cheering = p != null && m.cheer === p;
-  return h("div", { class: "race-card" },
+  const drawer = st.pick && !noPillow; // 跟跑的時候同一個抽屜，往上蓋住，別的不動
+  return h("div", { class: "race-card" + (drawer ? " race-has-drawer" : "") },
     bigBtn("race-go", p == null ? "幫牠加油" : cheering ? "收回加油" : `幫${nameOf(p)}加油`, cheering ? `你正在挺${nameOf(p)}` : `最多票的起跑＋${NUM.casino.race.cheerPlus}`, none, () => { snd("coin"); act(st, { act: "cheer", p: cheering ? null : p }); }, { disabled: st.busy ? true : null }),
-    bigBtn("race-sub", "丟抱枕", `多跑壹格，用掉壹個（有 ${count}）`, noPillow, () => { st.pick = true; draw(); }),
-    bigBtn("race-sub", "丟香蕉皮", "少跑壹格", noPeel, () => act(st, { act: "throw", k: "banana", p })));
+    bigBtn("race-sub", "丟抱枕", `多跑壹格（有 ${count}）`, noPillow, () => { st.pick = true; draw(); }),
+    bigBtn("race-sub", "丟香蕉皮", "少跑壹格", noPeel, () => act(st, { act: "throw", k: "banana", p })),
+    drawer ? openDrawer(m.pillows, () => { st.pick = false; draw(); }, x => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }) : null);
 }
 function betAct(st) {
   const m = mineNow(st), aim = st.aim, whys = [0, 1, 2, 3, 4].map(p => betWhy(st, m, p));
@@ -550,8 +546,7 @@ function draw() {
   swapKids(E.stage, onStage.filter(Boolean).map((el, i) => keep(E.stage.children[i], el, [v.race, v.step])));
   swapKids(E.runs, v.step === "pay" ? [] : [0, 1, 2, 3, 4].map(p => keep(E.runs.children[p], runner(st, p), [st.kind, st.unit, st.busy, st.aim, st.sel, v.race, v.step, mineNow(st).chips, live])));
   if (v.step === "run") updateRank(st);
-  const over = v.step === "cheer" && st.pick && st.sel != null && narrow();
-  swapKids(E.detail, picking ? [keep(E.detail.firstElementChild, detail(st), [st.sel, v.race, v.step]), over ? keep(E.detail.children[1], pickOver(st), [st.sel, v.race]) : null].filter(Boolean) : below.map(el => keep(E.detail.firstElementChild, el, [v.race, v.step])));
+  swapKids(E.detail, picking ? [keep(E.detail.firstElementChild, detail(st), [st.sel, v.race, v.step])].filter(Boolean) : below.map(el => keep(E.detail.firstElementChild, el, [v.race, v.step])));
   const bot = v.step === "cheer" ? cheerAct(st) : v.step === "bet" ? betAct(st) : v.step === "run" ? runAct(st) : v.run ? payAct(st) : null;
   swapKids(E.bot, bot ? [keep(E.bot.firstElementChild, bot, [st.busy, st.sel, st.aim, st.unit, st.kind, st.pick, v.race, v.step, live])] : []);
   if (paying) fillSaying(st); else showBubs(st);
