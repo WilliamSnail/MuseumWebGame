@@ -30,7 +30,15 @@ function svgOf(t) {
   const line = (d, color, wide) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${num(wide * unit)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const color = { up: "#FF9A3C", down: "#7FC4F2" };
   // 低的先畫、高的後畫：橋就蓋在下面那條上面（先畫壹圈深色邊）
-  const road = steps.slice().sort((a, b) => a.h - b.h).map(s => line(path(s.pts), "#0B1F15", 7.4) + line(path(s.pts), color[s.kind] || "#F3EBD8", 4.6)).join("");
+  // 同色、同高低的連續幾格併成壹筆（壹格壹筆會看成壹串珠子）
+  const runs = [];
+  for (const s of steps) {
+    const fill = color[s.kind] || "#F3EBD8", high = s.h > 0.4, last = runs[runs.length - 1];
+    if (last && last.fill === fill && last.high === high) last.pts.push(...s.pts.slice(1));
+    else runs.push({ fill, high, pts: s.pts.slice() });
+  }
+  const layer = high => { const own = runs.filter(r => r.high === high); return own.map(r => line(path(r.pts), "#0B1F15", 7.4)).join("") + own.map(r => line(path(r.pts), r.fill, 4.6)).join(""); };
+  const road = layer(false) + layer(true);
   const arrow = d => { const p = t.at(d), deg = num(p.方向角 * 180 / Math.PI); return `<path d="M-2.2 -3L3 0L-2.2 3Z" fill="#0B1F15" transform="translate(${num(p.x)} ${num(p.y)}) rotate(${deg}) scale(${num(unit)})"/>`; };
   const flag = (d, fill, checker) => {
     const p = t.at(d), deg = num(p.方向角 * 180 / Math.PI);

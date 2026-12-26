@@ -347,7 +347,7 @@ function runner(st, p) {
   }
   const why = betting ? betWhy(st, mine, p) : "", cheerers = v.who.filter(w => w.cheer === p && !w.away);
   const label = `${nameOf(p)}佩佩，狀態${FORM[v.pepe[p].form]}，拿手${a.good}` + (betting ? `，押${KIND[st.kind]}賠 ${v.odds[st.kind][p]} 倍` + (why ? "，" + why : "") : `，大概賠 ${v.was.first[p]} 倍`);
-  const tags = [fitTag(suit),
+  const tags = [
     betting && v.up === p ? h("em", { class: "race-up" }, `起跑＋${NUM.casino.race.cheerPlus}`) : null,
     thingsOn(v, p).map(([w, list]) => h("em", { class: "race-thrown" + (w === "香蕉皮" ? " slip" : "") }, `${w} ${list.length}`)),
     betting && v.full[st.kind][p] ? h("em", { class: "race-fullup" }, "滿了") : null,
@@ -359,7 +359,7 @@ function runner(st, p) {
         : h("strong", { class: "race-odd" }, h("small", { class: "race-about" }, "約"), oddsOf(v.was.first, p), h("span", { class: "race-fans" }, `${v.cheered[p]} 票`, cheerers.slice(0, 2).map(faceOf)))),
     betting ? null : statRow(a, v),
     h("span", { class: "race-line" }, CAS_RACE_TEXT.say[p]),
-    h("span", { class: "race-tags" }, tags));
+    h("span", { class: "race-tags" }, tags), fitTag(suit)); // 吃香、吃虧自己貼在卡上，不跟別的標籤疊
 }
 // 點到的那一隻的底細：跑法、最近名次、你挺牠幾場贏幾場、丟在牠跑道上的
 const aboutPepe = (v, m, p) => {
