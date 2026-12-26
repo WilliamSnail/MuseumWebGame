@@ -59,7 +59,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   const look = { x: 1, near: 0, W: 6 };
   // 照框的長寬算：el 往下看幾度、need 五條都看得到至少要多高、H 實際拍多高
   function lens(near) {
-    const asp = st.w / st.h, el = mix(0.6, 0.47, c01((asp - 0.9) / 1.2)), s = Math.sin(el), c = Math.cos(el), low = (GAP * 2.5 + 0.36) * s + 0.1, need = low + 2 * GAP * s + 1.12 * c + 0.34, H0 = Math.max(need, Math.min(st.h / PX, 5.4 / asp)), H = mix(H0, Math.max(need, H0 * 0.8), near);
+    const asp = st.w / st.h, el = mix(0.6, 0.47, c01((asp - 0.9) / 1.2)), s = Math.sin(el), c = Math.cos(el), low = (GAP * 2.5 + 0.36) * s + 0.1, need = low + 2 * GAP * s + 1.12 * c + 0.28, H0 = Math.max(need, Math.min(st.h / PX, 5.4 / asp)), H = mix(H0, Math.max(need, H0 * 0.8), near);
     return { asp, s, c, el, low, need, H, W: H * asp };
   }
   function aim() {
