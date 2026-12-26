@@ -46,7 +46,7 @@ function scanKeys() { // 掃 shared/ 的記帳呼叫，拿到每個來源代號
 }
 
 function run() {
-  const G = load(); G.NUM.casino.bankSplit.on = true; // 決定 0130：佩佩銀行跟賭場分開（借款、館債、存款利息、莊家水位上繳、盈餘分配都走 gb）
+  const G = load(); G.casInSecret("檢查用的祕密"); G.NUM.casino.bankSplit.on = true; // 決定 0130：佩佩銀行跟賭場分開（借款、館債、存款利息、莊家水位上繳、盈餘分配都走 gb）
   const probs = [], info = [], seen = {}, P = (where, msg) => probs.push(`${where}：${msg}`);
   const sgn = n => (n > 0 ? "＋" : n < 0 ? "－" : "0") + Math.abs(n).toLocaleString("en-US");
   const LIST = fs.readdirSync(path.join(ROOT, "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(ROOT, "content", "npc", f), "utf8")));
