@@ -3,7 +3,6 @@
 //  HD_ITEM_OPEN[場合][旅客 id]：他先開口的話。HD_ITEM_REPLY[旅客 id]：聽到誰的哪句、回什麼（跟 casino.reply 同壹種寫法，用 npcReplyCands 挑）。
 //  場合：ring 轉玉尾戒｜choco 吃巧克力｜usglasses 戴美國款眼鏡｜swap 變牌｜dereveal 那手結束公布有人用過西德款｜fake 那手結束發現自己看到的是假牌。
 //  dereveal、fake 只能在那手結束公布以後說。同壹句壹手只說壹次。「｜」分兩個泡泡。
-//  HD_ITEM_SELLER：晚上兜售眼鏡的人（沒名字）。
 // ================================================================
 export const HD_ITEM_OPEN = {
   ring: {
@@ -106,4 +105,3 @@ export const HD_ITEM_REPLY = {
     { who: "v-wei", hear: "這什麼爛道具，延遲喔！", say: ["延遲？你起床才延遲壹小時。"] },
   ],
 };
-export const HD_ITEM_SELLER = ["要不要看得清楚壹點的？","這副舊壹點，框很有面子。","次數有限，看壞不修。","晚上光線差，戴了剛好。","隱形的那款，打開看不到才對。","今晚帶得少，改天不壹定來。","戴了還輸，不要回來找我。"];

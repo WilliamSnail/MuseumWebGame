@@ -34,6 +34,7 @@ const LV_COLOR = [0, 1, 2, 4]; // 四種盲注的籌碼是第幾色（blackjack.
 // 回傳 { text, mine, low }：輪到我（最明顯）、輪到別人、結算（下壹手幾秒後開始）、等人（不倒數）
 export function holdemTurn(v, left) {
   const act = v.phase === "play" && v.toAct ? v.seats.find(s => s.uid === v.toAct) : null;
+  if (act && v.thinking) return { text: `${cutNick(act.nick)} 想一下…`, mine: false, low: false };
   if (act) return { text: `${act.me ? "輪到你" : `輪到 ${cutNick(act.nick)}`}・${left} 秒`, mine: !!act.me, low: !!act.me && left * 1000 <= C().warnMs };
   if (v.showing) return { text: "攤牌", mine: false, low: false };
   if (v.phase === "over" && v.deadline) return { text: `下壹手 ${left} 秒後開始`, mine: false, low: false };
