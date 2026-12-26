@@ -51,7 +51,8 @@ walk(async () => {
           if (p) { await B.touch(p); await sleep(500); ck("手機點桌子可以跳過", !(await thinking(B))); await B.shot("跳過後"); }
         }
         if (round === 5 && !did.close) {
-          did.close = 1; closed = true; await B.B.goto("about:blank"); await sleep(8000); await B.casino();
+          did.close = 1; closed = true; await B.B.send("Page.navigate", { url: "about:blank" }); // 等於關掉網頁（goto 只准開 localhost）
+          await sleep(8000); await B.casino();
           if (!(await B.has(atTable)) && await B.has(B.btn("/回到牌桌/"))) await B.tap("/回到牌桌/", "回到牌桌");
           await B.until(atTable, "回到牌桌"); await B.B.run(REC); await sleep(800); await B.shot("回來後"); ck("關掉網頁再回來沒卡住", true);
         }
