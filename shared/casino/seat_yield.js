@@ -9,7 +9,7 @@
 //  數字：NUM.casino.yieldMs。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { hashStr } from "../core/logic_base.js";
+import { secretSeed } from "../core/logic_base.js";
 
 export const CAS_YIELD_LINES = ["你坐吧，我去走走。", "位子讓你。", "我坐夠了，換你。"]; // 每句最多 10 個字（草稿，Yuga 可以改）
 const SY_NOTE_MS = 60000; // 「沒坐成」的原因留多久
@@ -49,7 +49,7 @@ export function casYieldRun(t, o, ctx, now, kick) {
     const s = free ? null : o.npcs().find(x => x.uid === q.npc) || null, no = !free && !s ? "這桌坐滿了。" : o.check(q);
     if (no) { syDrop(t, q.uid); syNo(t, q.uid, no, now); moved = true; continue; } // 坐不了：旅客不用走
     if (s) {
-      const line = CAS_YIELD_LINES[hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${s.uid}|${now}|yield`) % CAS_YIELD_LINES.length];
+      const line = CAS_YIELD_LINES[secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${s.uid}|${now}|yield`, ctx.day) % CAS_YIELD_LINES.length];
       t.asked = Object.assign({}, t.asked, { [s.npc.id]: now }); // 剛讓位：過壹陣子才會再走過來問
       t.gn = (t.gn | 0) + 1;
       t.gave = syGave(t, now).concat({ n: t.gn, npc: s.uid, nick: s.nick, to: q.nick, line, at: now });

@@ -16,7 +16,7 @@ import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoo
 import { casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
 import { casFxaOn, casFxaRates } from "../stock/fxa_wallet.js";
 import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { OUT_STOCKS } from "../stock/text.js";
 
 const ivBox = o => !!o && typeof o === "object" && !Array.isArray(o);
@@ -183,7 +183,7 @@ export function casInvestRun(house, stkH, day, secret, b) {
     const alloc = {};
     if (C.mode === "chase") { // 舊的：七成追最近漲最多的、兩成平均、壹成隨機
       const ranked = IV_IDS.map(id => ({ id, r: ivRet(stkH, day, id, stkH.px[id]) })).sort((a, z) => z.r - a.r || (a.id < z.id ? -1 : 1));
-      const rnd = mulberry32(hashStr(`${secret}|${day}|${pool}|invest`)), pick = IV_IDS[Math.floor(rnd() * IV_IDS.length)];
+      const rnd = mulberry32(secretSeed(`${secret}|${day}|${pool}|invest`, day)), pick = IV_IDS[Math.floor(rnd() * IV_IDS.length)];
       ranked.slice(0, C.topN).forEach(x => { alloc[x.id] = (alloc[x.id] || 0) + spend * C.topPct / 100 / C.topN; });
       IV_IDS.forEach(id => { alloc[id] = (alloc[id] || 0) + spend * C.evenPct / 100 / IV_IDS.length; });
       alloc[pick] = (alloc[pick] || 0) + spend * C.randPct / 100;

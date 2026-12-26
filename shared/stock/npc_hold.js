@@ -8,7 +8,7 @@
 import { NUM } from "../core/config.js";
 import { casHouseWorldIn, casHouseWorldOut } from "../casino/book.js";
 import { npcCasStyle } from "../casino/npc.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { IN_STOCKS } from "./in_text.js";
 import { nwBal, nwEarn, nwPlayKeep, nwSeeded, nwStake } from "../world/core.js";
 import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInMktOn, inImpactApply, inImpactQuote } from "./in.js";
@@ -117,7 +117,7 @@ export function casNpcHoldStep(house, list, day, t, secret = "") {
   } catch (e) { skip(id, e); }
   for (const n of list) {
     if (!n || !n.budget || n.kind === "trace" || s.done[n.id] || !nwSeeded(house, n.id)) continue;
-    const rnd = mulberry32(hashStr(`${secret}|${day}|${n.id}|hold`));
+    const rnd = mulberry32(secretSeed(`${secret}|${day}|${n.id}|hold`, day));
     if (idx < Math.floor(rnd() * C.ticks)) continue;
     s.done[n.id] = 1;
     try { nhOne(house, H, s, n, t, rnd, out); } catch (e) { skip(n.id, e); }
