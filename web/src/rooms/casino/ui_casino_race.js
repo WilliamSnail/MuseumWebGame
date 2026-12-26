@@ -131,6 +131,8 @@ function take(st, r) {
   if (typeof r.chips === "number") setChips(r.chips);
   if (r.mine) st.mine = r.mine;
   if (r.mine && r.mine.bets && r.mine.bets.length) (st.played || (st.played = new Set())).add(r.mine.race);
+  const back = r.mine && r.mine.lastNet && r.mine.lastNet.back ? r.mine.lastNet.race : null;
+  if (back != null && st.toldBack !== back) { st.toldBack = back; note("換新版，這場的注退回了。", "good"); }
   if (r.view && !older(st.view, r.view)) {
     if (st.view && (st.view.race !== r.view.race || st.view.step !== r.view.step)) { st.pick = false; st.aim = null; st.toss = {}; if (st.view.race !== r.view.race) st.say.queue = st.say.live = []; if (st.sheet === "invite" || (st.sheet === "next" && st.view.race !== r.view.race)) st.sheet = null; st.sel = st.view.race !== r.view.race ? null : st.sel; }
     st.view = Object.assign({}, r.view, { things: safeThings(r.view.things) });
@@ -357,7 +359,7 @@ const aboutPepe = (v, m, p) => {
 // 只寫這次進來以後押過的：剛進賭場要重新開始，不提上次的輸贏
 function lastLine(st, v, m) {
   const l = m.lastNet;
-  if (!l || l.race >= v.race || !(st.played && st.played.has(l.race))) return null;
+  if (!l || l.back || l.race >= v.race || !(st.played && st.played.has(l.race))) return null;
   return `${l.race === v.race - 1 ? "上壹場" : "上次押的那場"}：${l.net > 0 ? "贏了 " + casNum(l.net) : l.net < 0 ? "輸了 " + casNum(-l.net) : "不輸不贏"}`;
 }
 // 電腦寬：標題那排，指示和幾格中間（蓋在跑道上會壓到終點線和牆）
