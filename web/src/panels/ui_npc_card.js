@@ -73,6 +73,7 @@ function cardBody(c, id) {
     h("ul", { class: "npk-stk" }, list.map(x => h("li", null, x.name, h("i", { class: x.gain > 0 ? "up" : x.gain < 0 ? "down" : "flat" }, x.gain > 0 ? "▲ 賺了" : x.gain < 0 ? "▼ 賠了" : "打平")))))); };
   holds("股票", c.stocks, "手上有這壹家", "手上有這幾家");
   holds("基金", c.funds, "手上有這壹檔", "手上有這幾檔");
+  parts.push(h("div", { class: "npk-row npk-art", hidden: true })); // 他手上的畫：名冊問到才出現（gallery_book.js 填）
   if (c.today && c.today.length) parts.push(row("今天去過", h("ol", { class: "npk-trail" }, c.today.map(t => h("li", { class: t.now ? "now" : "" }, h("span", { class: "npk-t" }, clock(t.at)), h("span", null, t.label), t.now ? h("i", null, "現在") : null)))));
   if (c.likes && c.likes.length) parts.push(row("喜歡", h("div", { class: "npk-likes" }, c.likes.map(k => h("span", { class: "npk-like k-" + k.type }, h("small", null, LIKE_KIND[k.type] || ""), k.label)))));
   if (c.story || c.arc || (c.arcDone && c.arcDone.length)) {
@@ -105,6 +106,7 @@ export async function openNpcCard(id, name) {
   m.card.querySelector("h2").textContent = c.name;
   m.card.querySelector("h2").classList.add("npk-sr"); // 卡裡已經有大標題，這個只留給螢幕報讀
   body.replaceChildren(...cardBody(c, id));
+  if (ADDONS.npcArt) ADDONS.npcArt(id, body.querySelector(".npk-art"), () => m.close()).catch(() => {}); // 名冊問不到就不放那壹列
   const rel = r => { // 聊完、交差完熟識度條重畫
     const row = body.querySelector(".npk-bond");
     if (row && r.xp != null) row.replaceWith(bondRow({ lv: r.lv, xp: r.xp, next: NUM.npcRel.traveler.lv[r.lv] ?? null }));
