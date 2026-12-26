@@ -115,16 +115,29 @@ T("西德款用過：手打完才說有人用了，不說是誰、看了誰", G 
 T("隱形眼鏡看兩張：就是對方那兩張；重送回一樣的；只有用的人看得到", G => {
   const { t, ctx, a, others, hand } = setup(G, { n: 3 }), [o, p] = others;
   const r = G.hiPeek(t, a, "west", o, ctx, hand);
-  assert.ok(r.ok); assert.deepStrictEqual(JS(r.cards), JS(t.seats[o].hole)); assert.strictEqual(r.card, undefined);
+  assert.strictEqual(r.idx, 0);
+  assert.ok(r.ok); assert.deepStrictEqual(JS(r.cards), JS(t.seats[o].hole)); assert.strictEqual(r.card, r.cards[0]);
   const again = G.hiPeek(t, a, "west", o, ctx, hand); assert.ok(again.again); assert.deepStrictEqual(JS(again.cards), JS(r.cards));
-  assert.deepStrictEqual(JS(G.hiView(t, a, ctx).seen), { kind: "west", to: o, cards: JS(r.cards) });
+  assert.deepStrictEqual(JS(G.hiView(t, a, ctx).seen), { kind: "west", to: o, cards: JS(r.cards), card: r.cards[0], idx: 0 });
   r.cards[0] = -5; assert.notStrictEqual(t.seats[o].hole[0], -5, "回的是抄本");
   for (const u of [o, p]) assert.ok(!/"cards"|"seen"/.test(JSON.stringify(G.hiView(t, u, ctx))));
+});
+T("看過的人後來換牌：看的人畫面標舊了，別人沒有", G => {
+  const { t, ctx, a, others: [o, p], hand } = setup(G, { n: 3 });
+  G.hiPeek(t, a, "west", o, ctx, hand); assert.ok(!G.hiView(t, a, ctx).seen.old);
+  t.toAct = o; assert.ok(G.hiSwap(t, o, 0, ctx, hand).ok);
+  assert.strictEqual(G.hiView(t, a, ctx).seen.old, true); assert.ok(!/"old"/.test(JSON.stringify(G.hiView(t, p, ctx))));
 });
 T("隱形眼鏡看幾張照設定", G => {
   G.NUM.casino.holdem.items.westCards = 1;
   const { t, ctx, a, others: [o], hand } = setup(G), r = G.hiPeek(t, a, "west", o, ctx, hand, () => 0.9);
-  assert.deepStrictEqual(JS(r.cards), [t.seats[o].hole[1]]);
+  assert.strictEqual(r.card, t.seats[o].hole[1]); assert.strictEqual(r.idx, 1);
+});
+T("舊格式的座位資料（隱形只有 card、idx）照樣看得到、不出錯", G => {
+  const { t, ctx, a, others: [o], hand } = setup(G);
+  t.seats[a].hi = { used: "west", to: o, card: 11, idx: 1 };
+  assert.deepStrictEqual(JS(G.hiView(t, a, ctx).seen), { kind: "west", to: o, card: 11, idx: 1 });
+  const r = G.hiPeek(t, a, "west", o, ctx, hand); assert.ok(r.again); assert.strictEqual(r.card, 11);
 });
 T("下一手開始：上一手的東西清掉，手數加一", G => {
   const { t, ctx, a } = setup(G);
