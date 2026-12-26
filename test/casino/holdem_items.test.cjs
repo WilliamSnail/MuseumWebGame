@@ -250,5 +250,38 @@ T("打牌拿：還差幾手只給本人，拿過的、滿的不算", G => {
   assert.deepStrictEqual(JS(G.casHView(t, a, 0, ctx).play), { choco: null, regret: null, west: null });
   assert.strictEqual(G.casHView(t, "nobody", 0, ctx).play, undefined);
 });
+// 打牌拿的邊角：超時、離桌、沒領開幕禮、跨日
+function playOut(G, x) { const { t, ctx } = x; let n = 0; while (t.phase === "play" && n++ < 40) { const u = t.toAct; G.casHAct(t, u, "call", 0, ctx, 0); if (t.phase === "play" && t.toAct === u) G.casHAct(t, u, "check", 0, ctx, 0); } }
+const nPlay = (x, u) => ((x.ctx.wallets[u].hdi.play || {}).n || 0);
+T("打牌拿：翻牌前超時自動蓋的不算", G => {
+  const x = setup(G), { t, ctx, a, others: [o] } = x;
+  G.casHAdvance(t, ctx, t.deadline);
+  assert.notStrictEqual(t.phase, "play"); assert.strictEqual(nPlay(x, a), 0); assert.strictEqual(nPlay(x, o), 1);
+});
+T("打牌拿：翻牌前中途離桌的不算，留下的算一次，不丟錯", G => {
+  for (const who of [0, 1]) {
+    const x = setup(G, { n: 3 }), { t, ctx, a, others } = x, u = who ? others[0] : a;
+    assert.ok(G.casHLeave(t, u, ctx, 0).ok); assert.strictEqual(nPlay(x, u), 0);
+    playOut(G, x);
+    assert.strictEqual(nPlay(x, u), 0); for (const id of others.concat(a).filter(i => i !== u)) assert.strictEqual(nPlay(x, id), 1, id);
+  }
+});
+T("打牌拿：沒領開幕禮就打滿 5 手，之後開幕禮照樣領得齊", G => {
+  const x = setup(G, { ed: null, gift: false }), { t, ctx, a } = x, C = G.NUM.casino.holdem.items;
+  for (let i = 0; i < 60; i++) G.hiPlayed(t, ctx);
+  const h = ctx.wallets[a].hdi;
+  assert.strictEqual(h.west, 0); assert.strictEqual(h.choco, 1);
+  G.hiGift(ctx.wallets[a]);
+  assert.strictEqual(h.choco, C.gift.choco + 1); assert.strictEqual(h.regret, C.gift.regret + 1); assert.strictEqual(h.west, C.gift.west);
+});
+T("打牌拿：跨日打到一半的那手，只算在打完那天、只算一次；拿到的只有本人看得到", G => {
+  const x = setup(G), { t, ctx, a, others: [o] } = x, h = G.hiFix(ctx.wallets[a]);
+  Object.assign(h, { choco: 0, play: { day: "2026-12-27", n: 4, roll: 4 } });
+  ctx.day = "2026-12-28"; playOut(G, x);
+  assert.strictEqual(h.play.day, "2026-12-28"); assert.strictEqual(h.play.n, 1); assert.strictEqual(h.choco, 0);
+  h.play.n = 4; Object.assign(t.seats[a], { hole: [1, 2], st: "in" }); G.hiPlayed(t, ctx); assert.strictEqual(h.choco, 1);
+  assert.deepStrictEqual(JS(G.casHView(t, a, 0, ctx).playGot), ["choco"]); assert.strictEqual(G.casHView(t, o, 0, ctx).playGot, undefined);
+  G.hiStart(t, ctx); assert.strictEqual(G.casHView(t, a, 0, ctx).playGot, undefined);
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

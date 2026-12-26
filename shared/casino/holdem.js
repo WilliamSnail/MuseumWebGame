@@ -549,7 +549,7 @@ export function casHView(t, uid, now, ctx) {
   if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) v.giftNew = Object.assign({}, I.gift, { ring: 1 });
   v.ed = hdGod(t) ? "god" : "trad";
   if (t.q && t.q[uid]) v.q = t.q[uid]; // 他自己做過幾次安靜的動作：版本號一樣時，數字小的是舊畫面
-  if (t.seats[uid] && ctx && ctx.wallets && ctx.wallets[uid]) { const left = hiPlayLeft(ctx.wallets[uid], ctx.day); if (left) v.play = left; } // 打牌拿還差幾手，兩種桌都給，只給本人
+  if (t.seats[uid] && ctx && ctx.wallets && ctx.wallets[uid]) { const left = hiPlayLeft(ctx.wallets[uid], ctx.day); if (left) v.play = left; if (me.playGot) v.playGot = me.playGot.slice(); } // 打牌拿還差幾手，兩種桌都給，只給本人
   if (hdGod(t) && ctx) v.hi = hiView(t, uid, ctx); // 只給這一個人看的：別人的牌、假牌、沒發出來的公共牌不在裡面
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
   v.talk = Array.isArray(t.talk) ? t.talk.map(x => Object.assign({}, x)) : []; v.acts = t.acts | 0; v.at = hdAt(t); // 旅客說的話，畫面照 k（第幾個動作）排時間冒泡（holdem_say.js）

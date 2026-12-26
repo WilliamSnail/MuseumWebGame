@@ -206,6 +206,7 @@
 /* ---------- 賭神版（前綴 hdi-；holdem_items_ui.js）。深綠底、金色細邊、名字黃、說明白、黃鈕（翊文 12-26） ---------- */
 .hdi-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); font-style: normal; white-space: nowrap; color: #FFE7A0; background: #5A1520; border: 1px solid #E0B84C; }
 .hd-felt .seats-area > .hdi-badge { position: absolute; left: 10px; top: 8px; z-index: 3; }
+.hd-felt .seats-area > .hdi-play { position: absolute; right: 8px; top: 8px; z-index: 3; padding: 0 8px; border-radius: 10px; font: 700 var(--type-tiny)/1.7 var(--serif); white-space: nowrap; color: #FFE7A0; background: rgba(12, 24, 16, .85); pointer-events: none; }
 .hdi-bar { position: relative; z-index: 6; display: flex; justify-content: center; gap: 2px; }
 .hdi-bar.pick { align-items: center; gap: 8px; min-height: 56px; padding: 0 12px; border-radius: 10px; background: #14301F; border: 1px solid #E0B84C; color: #FFE7A0; }
 .hdi-item { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 56px; min-height: 56px; padding: 0 1px; border: 0; background: none; color: #FFF6DC; cursor: pointer; font: 700 var(--type-tiny)/1.2 var(--serif); white-space: nowrap; }

@@ -57,6 +57,8 @@ export function hiGift(w) {
   return got;
 }
 
+// 寶箱、打牌拿最多能存到幾個：開幕禮還沒領的，扣掉開幕那一份
+const hiRoom = (h, k) => hiC().cap[k] - (h.gift ? 0 : hiC().gift[k]);
 // 地下寶箱多給的（翊文 12-26）：一天第壹次開箱骰壹次。r 是伺服器給的 0～1，網頁不傳任何結果
 //   回 { got: "choco"|"regret"|"west"|null, again, write }。抽到的那樣滿了，照 choco → regret → west 換下壹樣沒滿的；都滿了不給
 //   開幕禮還沒領的，先把那份的位子留著：不然開幕禮補到上限，寶箱拿的那壹個等於沒拿
@@ -70,7 +72,7 @@ export function hiChest(w, day, r) {
   if (r < C.chest.p) {
     let x = (r / C.chest.p) * sum, i = 0;
     while (i < kinds.length - 1 && x >= C.chest.w[kinds[i]]) x -= C.chest.w[kinds[i++]];
-    got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < C.cap[k] - (h.gift ? 0 : C.gift[k])) || null;
+    got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < hiRoom(h, k)) || null;
   }
   if (got) h[got]++;
   h.chest = got ? { day, got } : { day };
@@ -79,6 +81,7 @@ export function hiChest(w, day, r) {
 
 // 打牌拿（翊文 12-26）：兩種桌都算。一手打完叫壹次。翻牌前就蓋掉的不算（不然一直蓋牌就能刷）
 //   錢包 w.hdi.play { day, n 今天幾手, roll 離下壹個隱形眼鏡累計幾手（跨天）, west 上次拿隱形眼鏡是哪天 }
+//   這手拿到的記在座位上（s.playGot），下一手開始清掉。開幕禮還沒領的，先留它的位子（跟寶箱一樣）
 //   滿上限的那樣不給；隱形眼鏡一天最多一個，手數停在門檻等下壹次
 export function hiPlayed(t, ctx) {
   const C = hiC();
@@ -90,8 +93,10 @@ export function hiPlayed(t, ctx) {
     if (p.day !== ctx.day) { p.day = ctx.day; p.n = 0; }
     p.n = hiN(p.n) + 1;
     p.roll = Math.min(C.play.west, hiN(p.roll) + 1);
-    for (const k of ["choco", "regret"]) if (p.n === C.play[k] && h[k] < C.cap[k]) h[k]++;
-    if (p.roll >= C.play.west && p.west !== ctx.day && h.west < C.cap.west) { h.west++; p.west = ctx.day; p.roll = 0; }
+    const got = [], give = k => { if (h[k] >= hiRoom(h, k)) return false; h[k]++; got.push(k); return true; };
+    for (const k of ["choco", "regret"]) if (p.n === C.play[k]) give(k);
+    if (p.roll >= C.play.west && p.west !== ctx.day && give("west")) { p.west = ctx.day; p.roll = 0; }
+    if (got.length) s.playGot = got;
   }
 }
 
@@ -100,8 +105,8 @@ export function hiPlayLeft(w, day) {
   const C = hiC();
   if (!C.on || !w) return null;
   const h = hiFix(w), p = h.play || {}, n = p.day === day ? hiN(p.n) : 0;
-  const today = k => (n < C.play[k] && h[k] < C.cap[k] ? C.play[k] - n : null);
-  return { choco: today("choco"), regret: today("regret"), west: p.west !== day && h.west < C.cap.west ? Math.max(1, C.play.west - hiN(p.roll)) : null };
+  const today = k => (n < C.play[k] && h[k] < hiRoom(h, k) ? C.play[k] - n : null);
+  return { choco: today("choco"), regret: today("regret"), west: p.west !== day && h.west < hiRoom(h, "west") ? Math.max(1, C.play.west - hiN(p.roll)) : null };
 }
 
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };
@@ -238,7 +243,7 @@ export function hiStart(t, ctx) {
   delete t.hiLast; t.hiPub = [];
   for (const id of t.order) {
     const s = t.seats[id];
-    delete s.hi; delete s.foldAt;
+    delete s.hi; delete s.foldAt; delete s.playGot;
     if (!hiIsGod(t) || !s.hole.length) continue;
     if (hiNpcSeat(s)) { const by = hiBy(t, id); by.n = hiN(by.n) + 1; }
     else if (ctx.wallets[id]) hiFix(ctx.wallets[id]).n++;
