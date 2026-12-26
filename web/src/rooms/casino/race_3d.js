@@ -121,9 +121,10 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   // 跑出畫面的：小頭像排在牠自己那條跑道的邊上
   // 跑出畫面的：頭像＋第幾名＋往哪邊，貼在那個方向的邊上；躲開頭像、小圖、「誰丟的」、還看得到的佩佩
   const TAG = [70, 26], hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const liveLow = () => sayEl.classList.contains("live") && globalThis.innerWidth >= 1000; // 跟 race_3d.css 的 .r3-say.live 同壹個寬度
   function marks() {
     const on = !done && v && v.run && !look.pay, spots2 = actors.map(a => put(a.g.position.x, a.g.position.y + 0.5, a.g.position.z)), top = eyeTop(), lid = x => (small || x < HUD[0] ? top : 2), out = spots2.map(([x, y]) => x < 4 || x > st.w - 4 || y < lid(x) || y > st.h + 4);
-    const busy = [[0, 0, small ? st.w : HUD[0], top], ...(say.data ? [small ? [40, top, st.w - 40, top + 36] : [st.w * 0.64 - 130, 0, st.w * 0.64 + 130, 40]] : []), MAP(), ...(small ? [] : [[st.w - 190, st.h - 76, st.w, st.h]]), ...spots2.filter((_, p) => !out[p]).map(([x, y]) => [x - 34, y - 34, x + 26, y + 30])];
+    const busy = [[0, 0, small ? st.w : HUD[0], top], ...(say.data ? [liveLow() ? [st.w - 220 - [...say.data].length * 24, st.h - 44, st.w - 190, st.h] : small ? [40, top, st.w - 40, top + 36] : [st.w * 0.64 - 130, 0, st.w * 0.64 + 130, 40]] : []), MAP(), ...(small ? [] : [[st.w - 190, st.h - 76, st.w, st.h]]), ...spots2.filter((_, p) => !out[p]).map(([x, y]) => [x - 34, y - 34, x + 26, y + 30])];
     tags.forEach((t, p) => { let where = ""; if (on && out[p]) {
       const [x, y] = spots2[p], cx = st.w / 2, cy = (top + st.h) / 2, way = Math.round(Math.atan2(y - cy, x - cx) / (Math.PI / 4)) + 4, bx = Math.max(2, Math.min(st.w - TAG[0] - 2, x - TAG[0] / 2)), by = Math.max(2, Math.min(st.h - TAG[1] - 2, y - TAG[1] / 2)), side = x < 4 || x > st.w - 4; let box = null;
       for (let k = 0; k < 24 && !box; k++) { const go = Math.ceil(k / 2) * 14 * (k % 2 ? 1 : -1), l = side ? bx : bx + go * 2.6, u = side ? by + go : by, b = [l, u, l + TAG[0], u + TAG[1]]; if (l >= 2 && u >= 2 && b[2] <= st.w - 1 && b[3] <= st.h - 1 && !busy.some(q => hit(b, q))) box = b; }
