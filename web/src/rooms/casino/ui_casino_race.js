@@ -654,10 +654,10 @@ function lookBox(st) {
     home.insertBefore(E.say, home === E.root ? E.mid : E.stage);
     E.say.dataset.key = ""; // 換了地方，尖角重量
   }
-  const key = on ? [v.race, v.track, v.L, v.wax, phone, E.root.dataset.tab, st.hl].join() : "";
+  const key = on ? [v.race, v.track, v.L, v.wax, phone, E.root.dataset.tab, st.hl, pickSay(st)].join() : "";
   if (E.look.dataset.key === key) return;
   E.look.dataset.key = key;
-  E.look.replaceChildren(...(on ? [raceLook(v, trackOf(v), { phone, tab: E.root.dataset.tab, onTab: k => { st.tab = k; draw(); }, hl: st.hl, onHl: k => { st.hl = k; draw(); } })] : []));
+  E.look.replaceChildren(...(on ? [raceLook(v, trackOf(v), { phone, tab: E.root.dataset.tab, onTab: k => { st.tab = k; draw(); }, say: [pickSay(st) || STEPS.cheer[1], v.small ? h("small", null, "現在是小注") : null], hl: st.hl, onHl: k => { st.hl = k; draw(); } })] : []));
 }
 function draw() {
   const st = R;

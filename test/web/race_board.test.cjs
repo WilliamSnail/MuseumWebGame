@@ -5,7 +5,7 @@ const assert = require("node:assert");
   const { casTrackMake } = await import("../../shared/casino/race_track.js");
   const { boardMap, boardRoute, boardFacts } = await import("../../web/src/rooms/casino/race_board.js");
   // [名字, 圖的寬, 賽道圖高, 高低圖高, 最小的字]。照手機 360×640、375×740 和電腦 1366×650、1707×850 量到的框
-  const SIZES = [["p360", 320, 150, 92, 12], ["p375", 335, 220, 112, 12], ["p412", 372, 300, 130, 12], ["d1366", 610, 250, 110, 13], ["d1707", 760, 390, 150, 14]];
+  const SIZES = [["p360", 306, 170, 92, 12], ["p375", 321, 250, 106, 12], ["p412", 360, 330, 130, 12], ["d1366", 398, 260, 92, 13], ["d1707", 500, 420, 125, 14]];
   const bad = [];
   for (let seed = 1; seed <= Number(process.env.SEEDS || 200); seed++) {
     const t = casTrackMake(seed, { ver: 1 }), F = boardFacts(t);

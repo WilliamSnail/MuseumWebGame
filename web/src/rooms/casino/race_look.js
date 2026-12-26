@@ -41,11 +41,11 @@ function chart(cls, t, draw, phone, label) {
   return el;
 }
 
-export function raceLook(v, t, { phone, tab, onTab, hl, onHl }) {
+export function raceLook(v, t, { phone, tab, onTab, hl, onHl, say }) {
   if (!t) return h("div", { class: "race-look" });
   const map = () => chart("race-board-map", t, boardMap, phone, "賽道圖：上面看下去"), route = () => chart("race-board-route", t, boardRoute, phone, "高低圖：從旁邊看");
   if (!phone) return h("div", { class: "race-look" }, tiles(v, t, false, hl, onHl), map(), route());
   const pick = (k, name) => h("button", { type: "button", class: tab === k ? "on" : null, "aria-pressed": String(tab === k), onClick: () => onTab(k) }, name);
-  return h("div", { class: "race-look" }, h("div", { class: "race-tabs", role: "group", "aria-label": "看什麼" }, pick("track", "賽道"), pick("stats", "能力")),
+  return h("div", { class: "race-look" }, h("div", { class: "race-tabs", role: "group", "aria-label": "看什麼" }, h("p", { class: "race-lookdo" }, say), pick("track", "賽道"), pick("stats", "能力")),
     tab === "track" ? [map(), route(), tiles(v, t, true, hl, onHl)] : null);
 }

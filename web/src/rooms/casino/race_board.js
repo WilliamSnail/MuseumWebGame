@@ -86,11 +86,15 @@ const leader = (at, p, gap) => (Math.hypot(p[0] - at[0], p[1] - at[1]) > gap ? l
 
 export function boardMap(t, W, H, fs) {
   const F = boardFacts(t), r = Math.round(fs * 0.75), th = Math.round(fs * 1.5), wide = Math.max(8, Math.round(fs * 0.7));
-  const xs = F.pts.map(p => p[0]), ys = F.pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1;
-  // 四邊留放字牌的空；圖比較扁的時候左右可以拉寬壹點，字牌才有地方
-  const padX = fs * 2.4, padY = fs * 2;
-  const ky = Math.min((W - 2 * padX) / w, (H - 2 * padY) / h), kx = Math.min(ky * 1.3, (W - 2 * padX) / w), ox = (W - w * kx) / 2, oy = (H - h * ky) / 2;
-  const S = F.pts.map(p => [ox + (p[0] - x0) * kx, oy + (p[1] - y0) * ky]), n = S.length - 1;
+  // 四邊留壹點放字牌的空。框是扁的、賽道是高的（或反過來）就整條轉 90 度，圖才大
+  const padX = fs * 1.8, padY = fs * 1.2;
+  const span = list => Math.max(...list) - Math.min(...list) || 1;
+  const fit = q => Math.min((W - 2 * padX) / span(q.map(p => p[0])), (H - 2 * padY) / span(q.map(p => p[1])));
+  const turned = F.pts.map(p => [p[1], -p[0]]), Q = fit(turned) > fit(F.pts) * 1.15 ? turned : F.pts;
+  const x0 = Math.min(...Q.map(p => p[0])), y0 = Math.min(...Q.map(p => p[1])), w = span(Q.map(p => p[0])), h = span(Q.map(p => p[1]));
+  // 比較寬鬆的那個方向可以再拉開壹些，字牌才有地方
+  const k = fit(Q), ky = Math.min(k * 1.35, (H - 2 * padY) / h), kx = Math.min(k * 1.35, (W - 2 * padX) / w), ox = (W - w * kx) / 2, oy = (H - h * ky) / 2;
+  const S = Q.map(p => [ox + (p[0] - x0) * kx, oy + (p[1] - y0) * ky]), n = S.length - 1;
   const path = (a, b) => S.slice(a, b + 1).map((p, i) => (i ? "L" : "M") + f1(p[0]) + " " + f1(p[1])).join("");
   const butt = 'style="stroke-linecap:butt"';
   let g = line(path(0, n), DARK, wide + 5) + line(path(0, n), ROAD, wide);
