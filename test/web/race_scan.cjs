@@ -3,11 +3,11 @@
 const { El, F, breathe, doc, stage } = require("./fake_gl.cjs"); globalThis.document = doc;
 const step = async sec => { F.now += sec; for (const j of [...F.jobs]) { j.t = Math.min(1, j.t + sec / j.sec); j.fn(j.t, j.t); if (j.t >= 1) { F.jobs = F.jobs.filter(x => x !== j); j.done(); } } await breathe(); };
 let M; const load = async () => (M = M || { X: await import("../../web/src/rooms/casino/race_3d.js"), C: await import("../../web/src/rooms/casino/race_course.js"), R: await import("../../shared/casino/race.js"), K: await import("../../shared/casino/race_track.js"), G: await import("../../shared/core/logic.js"), V: (await import("three")).Vector3, T: await import("../../web/src/rooms/casino/race_time.js") });
-const GAP = 0.75, HIGH = 1.5, SIDE = 2.72 * GAP;
+const GAP = 0.75, SIDE = 2.72 * GAP;
 async function scan(seed, L, phone, sec = 0.1) {
   const { X, C, R, K, G, T, V } = await load(), v = { race: seed, L, track: seed, ver: K.CAS_TRACK_VER, wax: false, up: null, who: [], things: [], fav: [], form: [1, 1, 1, 1, 1], pepe: [1, 1, 1, 1, 1].map(form => ({ form })), runSec: R.casRaceRunSec(L) }, [w, h] = phone ? [310, 344] : [1234, 306];
   globalThis.innerWidth = phone ? 375 : 1366; F.still = false; F.gpu = true; F.pictures = true; doc.hidden = false; F.jobs = [];
-  const it = await X.makeRace({ host: new El("div", w, h), now: () => F.now * 1000 }), start = (F.now + 3) * 1000, run = R.casRaceRun(v, G.mulberry32(seed * 7 + 1)), race = { ...v, step: "run", run: { ...run, start }, until: start + (v.runSec - 3) * 1000 }, t = T.raceTime(race), out = { seed, L, flip: 0, dive: 0, lost: 0, hidden: 0, jump: 0, small: 99, some: 0, sec: t.end };
+  const it = await X.makeRace({ host: new El("div", w, h), now: () => F.now * 1000 }), start = (F.now + 3) * 1000, run = R.casRaceRun(v, G.mulberry32(seed * 7 + 1)), race = { ...v, step: "run", run: { ...run, start }, until: start + (v.runSec - 3) * 1000 }, t = T.raceTime(race), { HIGH } = C, out = { seed, L, flip: 0, dive: 0, lost: 0, hidden: 0, jump: 0, small: 99, some: 0, sec: t.end };
   // 路面：左右兩邊都要一直往前，往回走就是打折翻面（1 公分以內看不出來）
   const track = C.courseTrack(v), on = C.placeOn(track), edge = (d, i) => { const q = on(d, i); return { x: q.x, y: q.z }; }, pts = []; for (let d = 0; d <= L; d += 0.1) pts.push([edge(d, -0.72), edge(d, 4.72), track.lane(d, 2)]);
   for (let i = 1; i < pts.length; i++) { const a = track.lane(i * 0.1 - 0.05, 2).方向角; [0, 1].forEach(k => { const p = pts[i - 1][k], q = pts[i][k]; if ((q.x - p.x) * Math.cos(a) + (q.y - p.y) * Math.sin(a) < -0.01) out.flip++; }); }

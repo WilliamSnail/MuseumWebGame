@@ -3,6 +3,7 @@
 //    itemPic(k)／itemTurn(k)  桌邊的小圖、小卡裡慢慢轉的（都是從立體造型拍好的圖：tools/dev/shot/props.page.js）
 //    itemFx(st, prev, v, draw)  ui_casino_holdem.js 每次收到新的樣子叫壹次：全桌看得到的（hi.pub）在那個人的座位前演；自己戴眼鏡看到的牌（hi.seen）演顯影；有人全下放壹個信封
 //    hideSeen(st, v)  顯影還沒演完：先不把看到的牌翻出來，不然特效還沒開始就看到答案
+//    ringKey(款式)  戴著的那壹款叫什麼：玉尾戒 "ring"，其他 "ring-款式"。itemPic、itemTurn、演出都用這個名字
 //  不能洩底：別人用隱形眼鏡，伺服器這手打完才說；這裡也只有 seen、rest 是自己的時候才演隱形和後悔的動作。
 //  剛坐下、重新整理：以前的事不重演。動不了（減少動態、沒有顯示卡、下載失敗）：直接看結果。
 // ================================================================
@@ -12,6 +13,8 @@ import { newAllIn } from "./holdem_show.js";
 const url = name => `${import.meta.env.BASE_URL}casino/${name}.webp`;
 export const itemPic = k => () => h("img", { class: "hdi-pic", src: url("item-" + k), alt: "", width: 72, height: 72, draggable: "false" });
 export const itemTurn = k => h("i", { class: "hdi-turn", "aria-hidden": "true", style: `background-image:url(${url("turn-" + k)})` });
+
+export const ringKey = style => (style && style !== "jade" ? "ring-" + style : "ring");
 
 const SHORT = 5; // 剩不到幾秒：自己的動作和顯影都不演，直接給結果。別人的照演
 const sameHand = (a, b) => !!a && !!b && a.pid === b.pid && a.hand === b.hand;
@@ -31,7 +34,7 @@ export function itemNews(prev, v) {
 }
 export function itemFx(st, prev, v, draw) {
   if (!v.hi || motionOff() || document.hidden) return;
-  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems()).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
+  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems([...(v.hi.wear ? [ringKey(v.hi.wear)] : []), ...(v.radio ? ["radio"] : [])])).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
   const news = itemNews(prev, v), me = v.seats.find(s => s.me); if (!news) return;
   const seat = uid => [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === uid);
   const rush = !!v.deadline && v.deadline - v.now < SHORT * 1000, { fresh, seen, rest } = { ...news, ...(rush ? { fresh: news.fresh.filter(e => !me || e.uid !== me.uid), seen: null, rest: false } : {}) };
@@ -39,7 +42,7 @@ export function itemFx(st, prev, v, draw) {
   const show = (k, uid) => loadAct().then(m => new Promise(done => { const from = st.m.layer.isConnected && seat(uid); if (from) m.playItem(st.m.surface, { k, from, mine: !!me && uid === me.uid, done }); else done(); }));
   requestAnimationFrame(async () => { // 等桌子先畫好
     try {
-      const jobs = fresh.filter(e => !(seen && me && e.uid === me.uid && e.k === "us")).map(e => show(e.k, e.uid)); if (rest && me) jobs.push(show("regret", me.uid));
+      const jobs = fresh.filter(e => !(seen && me && e.uid === me.uid && e.k === "us")).map(e => show(e.k === "ring" ? ringKey(e.style) : e.k, e.uid)); if (rest && me) jobs.push(show("regret", me.uid));
       jobs.forEach(j => j.catch(() => { /* 演不了就不演 */ }));
       if (seen && me) { const eyes = loadReveal(); await show(seen.kind, me.uid).catch(() => {}); await look(st, v, seen, await eyes); }
     } catch (e) { /* 下載失敗：直接看結果 */ } finally { if (seen && st.fxHide === v.hand) { st.fxHide = null; if (st.m.layer.isConnected) draw(); } }

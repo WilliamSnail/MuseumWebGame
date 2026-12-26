@@ -39,16 +39,21 @@ T("領過開幕禮、藥水還沒補領的：買和掉落都留著那幾瓶的�
   x.w.hdi.ink = C.cap.ink - C.gift.ink; assert.ok(!buy(G, x, "ink", 0).ok);
   assert.strictEqual(G.hiGift(x.w).ink, C.gift.ink); assert.strictEqual(x.w.hdi.ink, C.cap.ink);
 });
-T("戒指手錶：開關關著沒有；沒定價不賣；買壹次永久、重送不多扣、戴上、只能戴自己有的", G => {
+T("戒指手錶：開關關著沒有；沒定價的不賣；買壹次永久、重送不多扣、戴上、只能戴自己有的", G => {
   const x = setup(G, 3e8), R = G.NUM.casino.rings;
   assert.strictEqual(G.casRingView(x.w), null); assert.ok(!G.casRingBuy(x.w, x.house, "gold", "a").ok); assert.strictEqual(G.hiWorn(x.w), "jade");
-  R.on = true; assert.ok(/還沒開賣/.test(G.casRingBuy(x.w, x.house, "silver", "a").reason));
+  R.on = true; R.list.silver.price = null; assert.ok(/還沒開賣/.test(G.casRingBuy(x.w, x.house, "silver", "a").reason)); R.list.silver.price = 10000;
   const sum = x.w.chips + x.house.bankroll;
   assert.ok(G.casRingBuy(x.w, x.house, "gold", "b").ok); assert.strictEqual(x.w.hdi.wear, "gold"); assert.strictEqual(x.w.chips + x.house.bankroll, sum);
   assert.ok(G.casRingBuy(x.w, x.house, "gold", "b").again); assert.ok(!G.casRingBuy(x.w, x.house, "gold", "c").ok); assert.strictEqual(x.w.chips, 3e8 - R.list.gold.price);
   assert.ok(!G.casRingWear(x.w, "gear").ok); x.w.hdi.ring = true; assert.ok(G.casRingWear(x.w, "jade").ok); assert.strictEqual(G.hiWorn(x.w), "jade");
   G.casRingWear(x.w, "gold"); const t = { ed: "god", seats: { u: { worn: "gold" } } }, ctx = { wallets: { u: x.w } };
   assert.strictEqual(G.hiExtraMs(t, "u", ctx), 2000); assert.strictEqual(G.hiExtraMs({}, "u", ctx), 0); G.casRingWear(x.w, "jade"); assert.strictEqual(G.hiExtraMs(t, "u", ctx), 2000, "打到壹半換款，這手還是算錶"); R.on = false; assert.strictEqual(G.hiExtraMs(t, "u", ctx), 0);
+});
+T("戒指手錶：十款都定了價、戒指和手錶越貴的排越後面", G => {
+  const list = Object.entries(G.NUM.casino.rings.list).filter(([k]) => k !== "jade");
+  assert.strictEqual(list.length, 10);
+  for (const watch of [false, true]) { const p = list.filter(([, g]) => !!g.watch === watch).map(([, g]) => g.price); assert.ok(p.every((v, i) => Number.isInteger(v) && v > 0 && (!i || v > p[i - 1])), String(p)); }
 });
 T("寶箱：藥水關著照舊；開著多壹格，其他三樣實際機率不變", G => {
   const C = G.NUM.casino.holdem.items, rate = () => { const n = {}; for (let i = 0; i < 10000; i++) { const x = setup(G), r = G.hiChest(x.w, DAY, (i + 0.5) / 10000); if (r.got) n[r.got] = (n[r.got] || 0) + 1; } return n; };
