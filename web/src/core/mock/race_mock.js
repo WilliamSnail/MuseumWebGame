@@ -10,8 +10,8 @@ let me = null; // 這個分頁的假場子
 
 function build(step, uid) {
   const after = step !== "cheer", running = step === "run" || step === "pay";
-  const who = [{ uid, name: "你", npc: false, cheer: null, bets: [], net: null }, { uid: "u-mi", name: "阿咪", npc: false, cheer: 0, bets: [{ k: "two", p: 0, amt: 5000, m: 1.3 }], net: 1500 },
-    ...NPCS.map(([id, name], i) => ({ uid: id, name, npc: true, cheer: [1, 0, 2, 4][i], bets: i === 3 ? [] : [{ k: i % 2 ? "two" : "first", p: [2, 0, 3][i], amt: [10000, 20000, 1000][i], m: [3.9, 1.4, 2.2][i] }], net: [-10000, 8000, -1000, 0][i] }))];
+  const who = [{ uid, name: "你", npc: false, cheer: step === "cheer" ? null : 1, bets: [], net: null }, { uid: "u-mi", name: "阿咪", npc: false, cheer: 0, bets: [{ k: "two", p: 0, amt: 5000, m: 1.3 }], net: 1500 },
+    ...NPCS.map(([id, name], i) => ({ uid: id, name, npc: true, cheer: [1, 0, 1, 4][i], bets: i === 3 ? [] : [{ k: i % 2 ? "two" : "first", p: [2, 0, 3][i], amt: [10000, 20000, 1000][i], m: [3.9, 1.4, 2.2][i] }], net: [-10000, 8000, -1000, 0][i] }))];
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
   const mine = { race: 41, cheer: after ? 1 : null, threw: after ? "banana" : null, pillows: [{ key: "cloud", name: "雲朵抱枕", n: 2 }, { key: "frog", name: "青蛙抱枕", n: 1 }],
@@ -23,7 +23,7 @@ function build(step, uid) {
     pepe: [{ form: 1, last: [1, 4, 2, 5, 1] }, { form: 0, last: [2, 1, 3, 1, 4] }, { form: 1, last: [4, 3, 5, 2, 3] }, { form: 2, last: [3, 5, 1, 4, 2] }, { form: 1, last: [5, 2, 4, 3, 5] }],
     was: { first: [6.0, 3.4, 5.1, 4.6, 4.9], two: [2.6, 1.5, 2.2, 2.0, 2.1] },
     odds: after ? { first: [6.3, 2.7, 5.4, 6.8, 4.9], two: [2.8, 1.3, 2.3, 2.9, 2.1] } : null,
-    cheered: after ? [2, 3, 1, 0, 1] : [1, 1, 1, 0, 1], up: after ? 1 : null, tie: false,
+    cheered: [0, 1, 2, 3, 4].map(p => who.reduce((n, w) => n + (w.cheer === p && (after || w.uid !== uid) ? (w.npc ? 1 : 2) : 0), 0)), up: after ? 1 : null, // 館友壹人兩票、旅客壹票 tie: false,
     full: { first: [false, false, false, false, false], two: [false, after, false, false, false] },
     things: after ? [{ p: 3, at: 12, d: -1, by: uid }, { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
     who: who.map(w => Object.assign(w, step === "cheer" && w.uid === uid ? { cheer: null } : null)),
