@@ -129,7 +129,7 @@ let outside = null;
 function closeOutside(e) {
   const o = outside, st = o && o.area.isConnected && o.state(); if (!st || (!st.item && !st.pick)) return;
   if (e.type === "keydown") { if (e.key === "Escape") o.act.item(null); return; }
-  if (!st.item || !o.area.querySelector(".hdi-card") || e.target.closest(".hdi-card, .hdi-item")) return;
+  if (!st.item || !document.querySelector(".hdi-card") || e.target.closest(".hdi-card, .hdi-item")) return;
   if (!e.target.closest(".blackjack-acts button")) { e.preventDefault(); e.stopPropagation(); }
   o.act.item(null);
 }
