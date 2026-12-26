@@ -34,6 +34,10 @@ const raceSayStr = a => (Array.isArray(a) ? a.filter(x => typeof x === "string" 
 const RACE_REGULARS = ["v-jie", "v-wei", "v-bin", "v-weima"];
 // 跑的時候的名額裡，替「丟東西」和「很接近」各留一句；名次出來那一段，沒用到的才放給別的
 const RACE_KEPT = [RACE_SAY_LIVE, ["close"]];
+// 畫面每 3 秒才冒得出一句、遲到太久就丟掉：跑的時候兩句至少隔這麼多拍，擠不下的不說，才不會講到過去的事。
+// 「很接近」和丟東西那幾句不受限（它們只有那一下能說）；別的句子要讓開它們
+const RACE_GAP = 4, RACE_NOW = ["close", ...RACE_SAY_LIVE];
+const raceSayBusy = (state, kind, at) => at !== null && !RACE_NOW.includes(kind) && state.say.some(y => y.part === "run" && Math.abs(y.at - at) < RACE_GAP);
 // at 不是 null＝跑的時候冒的（跑的時候喊的加油也算跑的名額）
 function raceSayRoom(state, kind, at = null) {
   const C = NUM.casino.race.say, part = at === null ? raceSayPart(kind) : "run", used = state.say.filter(y => y.part === part);
@@ -47,7 +51,7 @@ function raceSayPut(state, ctx, id, kind, pool, at, tagged = []) {
   const said = state.say.filter(y => y.part !== "yell").map(y => y.text), recent = state.recent._all || (state.recent._all = []);
   const ok = x => !said.includes(x) && casCatchOk(x, said), hot = tagged.filter(x => ok(x) && !recent.includes(x));
   const list = hot.length && raceSayDice(state, ctx, `${id}|${kind}|tag`) < RACE_TAGGED ? hot : pool.concat(tagged).filter(ok);
-  if (!list.length || !raceSayRoom(state, kind, at)) return null;
+  if (!list.length || !raceSayRoom(state, kind, at) || raceSayBusy(state, kind, at)) return null;
   const text = npcCasFresh(list, recent, raceSayDice(state, ctx, `${id}|${kind}|line`));
   state.say.push({ n: ++state.sayN, uid: "npc:" + id, text, at, part: at === null ? raceSayPart(kind) : "run", kind });
   recent.push(text); if (recent.length > RACE_RECENT) recent.splice(0, recent.length - RACE_RECENT);
@@ -63,7 +67,9 @@ export function casRaceSay(state, ctx, id, kind, at = null) {
   const text = raceSayPut(state, ctx, id, kind, raceSayStr(from[key]), at, tagged);
   if (!text) return false;
   const can = npcReplyCands(Object.keys(state.npcs).filter(x => x !== id).map(x => ({ npc: { id: x } })), id, text, ctx.npcList);
-  if (can.length) { const [who, say] = can[Math.floor(raceSayDice(state, ctx, `${id}|${kind}|re`) * can.length)]; raceSayPut(state, ctx, who.npc.id, kind, say, at); }
+  if (can.length) { const [who, say] = can[Math.floor(raceSayDice(state, ctx, `${id}|${kind}|re`) * can.length)]; // 接話排在下一個空拍；跑完了才排得到的就不接
+    const next = at === null ? null : at + RACE_GAP;
+    if (next === null || !state.run || next < state.run.beats.length) raceSayPut(state, ctx, who.npc.id, kind, say, next); }
   return true;
 }
 // 抽出一段以後：那一段（第 from 拍起）跑的時候的話。每位看自己挺的那一隻（押的，沒押看加油的）
