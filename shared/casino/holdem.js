@@ -545,6 +545,7 @@ export function casHView(t, uid, now, ctx) {
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   v.ed = hdGod(t) ? "god" : "trad";
+  if (t.q && t.q[uid]) v.q = t.q[uid]; // 他自己做過幾次安靜的動作：版本號一樣時，數字小的是舊畫面
   if (hdGod(t) && ctx) v.hi = hiView(t, uid, ctx); // 只給這一個人看的：別人的牌、假牌、沒發出來的公共牌不在裡面
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
   v.talk = Array.isArray(t.talk) ? t.talk.map(x => Object.assign({}, x)) : []; v.acts = t.acts | 0; v.at = hdAt(t); // 旅客說的話，畫面照 k（第幾個動作）排時間冒泡（holdem_say.js）
@@ -561,7 +562,7 @@ export function casHView(t, uid, now, ctx) {
 export function casHItem(t, uid, d, ctx) {
   if (!hdGod(t)) return { ok: false, write: false, reason: "傳統版沒有道具。" };
   if (!ctx.wallets[uid] || !t.seats[uid]) return { ok: false, write: false, reason: "你不在這桌。" };
-  const hand = d.hand, kind = String(d.item || "");
+  const hand = Number(d.hand), kind = String(d.item || "");
   const r = kind === "choco" ? hiChoco(t, uid, ctx, hand)
     : kind === "ring" ? hiRing(t, uid, ctx, hand)
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)

@@ -13,7 +13,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casHAct, casHAdvance, casHBuyin, casHClose, casHItem, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
 import { hiGift } from "../shared/casino/holdem_items.js";
-import { casHAskBusy, casHAskClaim, casHAskIs, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
+import { casHAskBusy, casHAskClaim, casHAskIs, casHViewStale, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -60,6 +60,7 @@ async function tableTxn(pid, uid, opts, fn) {
       if (r.write === false && !pre && !moved && !ctx.hlog.length && ts.exists) return Object.assign({}, r, { t, ctx });
       // 安靜的動作（決定 0272）：版本號、最後動作時間不動，別人的錢包也不寫，看資料看不出有人用過。同一次交易時間有往下走就照平常寫
       if (r.quiet && !pre && !moved && !ctx.hlog.length) {
+        t.q = Object.assign({}, t.q, { [uid]: ((t.q || {})[uid] || 0) + 1 }); // 每個人各算各的，別人看不到
         put(tx, tableRef(pid), t); put(tx, walletRef(uid), wallets[uid]);
         return Object.assign({}, r, { t, ctx, wrote: true, only: uid });
       }
@@ -91,7 +92,7 @@ const viewFor = (t, uid, ctx) => Object.assign(casHView(t, uid, now(), ctx), cas
 // 給每個人看的樣子。兩步差很近時，晚到的舊版不能蓋掉新的
 async function publish(t, ctx, had = [], skip = null, only = null) {
   const r = t.rev || 0, ids = only ? [only] : [...new Set([...t.order, ...casYield(t).map(q => q.uid), ...(had || [])])];
-  await Promise.all(ids.filter(id => id !== skip && !(t.seats[id] && (t.seats[id].leaving || t.seats[id].npc))).map(id => rtdb().ref(viewPath(t.pid, id)).transaction(cur => (cur && cur.r > r ? undefined : { r, j: JSON.stringify(viewFor(t, id, ctx)) }))));
+  await Promise.all(ids.filter(id => id !== skip && !(t.seats[id] && (t.seats[id].leaving || t.seats[id].npc))).map(id => { const q = (t.q || {})[id] || 0; return rtdb().ref(viewPath(t.pid, id)).transaction(cur => (casHViewStale(cur, r, q) ? undefined : { r, ...(q ? { q } : {}), j: JSON.stringify(viewFor(t, id, ctx)) })); }));
 }
 async function inParty(pid, uid) {
   const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val());

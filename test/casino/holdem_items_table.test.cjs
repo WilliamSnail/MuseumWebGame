@@ -50,6 +50,16 @@ T("西德款：用了以後別人的整包畫面一個字都沒變、不推版�
   assert.strictEqual(G.casHView(s.t, s.b, NOW, s.ctx).hi.west, false);
   G.casHClose(s.t, s.ctx, NOW);
 });
+T("晚到的舊推送：版本號一樣、安靜動作比較少的不能蓋掉本人看到的牌", G => {
+  assert.strictEqual(G.casHViewStale({ r: 5, q: 1 }, 5, 0), true);
+  assert.strictEqual(G.casHViewStale({ r: 5 }, 5, 1), false);
+  assert.strictEqual(G.casHViewStale({ r: 5, q: 1 }, 6, 0), false);
+  assert.strictEqual(G.casHViewStale({ r: 6 }, 5, 3), true);
+  assert.strictEqual(G.casHViewStale(null, 0), false);
+  const s = setup(G); s.t.q = { [s.a]: 2 };
+  assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).q, 2); assert.strictEqual(G.casHView(s.t, s.b, NOW, s.ctx).q, undefined, "別人看不到");
+  assert.ok(G.casHItem(s.t, s.a, { item: "choco", hand: String(s.t.hand) }, s.ctx).ok, "hand 傳字串也認得");
+});
 T("戴西德款的人被美國款看到假牌：回傳長得跟真的一樣，不是他的牌、不在桌面、不是看的人的牌", G => {
   for (let rng = 1; rng <= 30; rng++) {
     const s = setup(G, { rng });
