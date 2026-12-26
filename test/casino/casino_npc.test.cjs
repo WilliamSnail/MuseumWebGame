@@ -285,5 +285,19 @@ T("口頭禪同一局全桌最多一次：自己的撞到了拿別句；通用�
   assert.strictEqual(G.npcCasLine(n, "win", "s", [], []), "讓我看看！贏了");
   assert.ok(G.CAS_NPC_LINES.win.includes(G.npcCasLine(n, "win", "s", [], ["讓我看看！喔"])), "撞到了改說通用的");
 });
-console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
-process.exit(fail ? 1 : 0);
+// 上面的 load_shared 把 shared/ 串成一份，漏 import 看不出來：旅客輪到這一下用真正的模組走一次（12-27 漏了一行 import，整桌卡死）
+(async () => {
+  const real = await import("../../shared/casino/table.js");
+  const G = load();
+  try {
+    const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G);
+    inviteOk(G, m, "a", id, at);
+    assert.ok(real.casTBet(m.t, "a", "100", { san: 99 }, m.ctx, at).ok);
+    if (m.t.phase === "play") assert.ok(real.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, at).ok);
+    assert.ok((m.t.slow || []).length >= 1, "旅客輪到、有回停頓");
+    pass++;
+  } catch (e) { fail++; console.log("FAIL 真正的模組：旅客輪到\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); }
+  finally { G.setRng(null); }
+  console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
+  process.exit(fail ? 1 : 0);
+})();
