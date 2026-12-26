@@ -9,7 +9,7 @@
 import { NUM } from "../../../../shared/core/config.js";
 import { casNum } from "../../../../shared/casino/core.js";
 import { NET } from "../../core/net_firebase.js";
-import { openBlock, openCount, onJoinReply, watchTables } from "./holdem_open.js";
+import { dropAsk, leaveAsk, onJoinReply, openBlock, openCount, watchTables } from "./holdem_open.js";
 import { ADDONS, PANELS, setChips } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 import { PARTY_HOOKS } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
@@ -59,7 +59,7 @@ function openHoldem(pid) {
 function closed(st) {
   const sitting = !!seatMe(st) && !st.left;
   if (st.view && st.view.wait && !sitting && NET.loggedIn) NET.call("casinoHoldem", { act: "unwait", pid: st.pid }).catch(() => {}); // 關掉框就不等了：不然人不在，位子讓出來還會扣籌碼
-  stop(st); st.unfit(); if (typeof st.offRoster === "function") st.offRoster(); if (typeof st.offOpen === "function") st.offOpen();
+  leaveAsk(); stop(st); st.unfit(); if (typeof st.offRoster === "function") st.offRoster(); if (typeof st.offOpen === "function") st.offOpen();
   if (H === st) H = null;
   if (sitting && NET.loggedIn) note("你還坐在德州桌上，籌碼也在桌上。從賭場的「德州」可以回去。");
 }
@@ -238,7 +238,7 @@ const DO = {
   type: () => { H.typing = true; draw(); if (H.type) { H.type.focus(); H.type.select(); } },
   typed: n => { H.typing = false; if (n > 0) { H.buy = n; const b = buyOf(H, UI.chips); if (b.buy !== n) note(`可以帶 ${casNum(b.min)} 到 ${casNum(b.top)}。`); H.buy = b.buy; } draw(); },
   ranks: () => { const st = H, on = st.side === "ranks" && (st.sideOpen || st.wide); st.side = on ? "talk" : "ranks"; st.sideOpen = !on; draw(); }, // 倒數旁邊的「牌型」：再按壹次收起來
-  sit: () => { const st = H, b = buyOf(st, UI.chips); call(st, b.join ? { act: "buyin", pid: st.pid, buy: b.buy } : { act: "open", lv: b.lv, buy: b.buy }); },
+  sit: () => { const st = H, b = buyOf(st, UI.chips); if (!b.join) dropAsk(); call(st, b.join ? { act: "buyin", pid: st.pid, buy: b.buy } : { act: "open", lv: b.lv, buy: b.buy }); },
 };
 // 這台機器第壹次坐下：先把「怎麼玩」打開（手機的右欄平常收著）
 function firstSeat(st) {

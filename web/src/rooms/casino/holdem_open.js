@@ -11,7 +11,7 @@ import { btn, h, note, snd } from "../../core/ui_dom.js";
 import { faceEl, npcFace } from "./ui_casino_seats.js";
 
 const RESEND_MS = 10000;
-const S = { list: {}, ask: null /* { pid, until, leave, sent } */, confirm: null /* { pid, why } */, busy: false, timer: 0, draw: () => {} };
+const S = { list: {}, ask: null /* { pid, until, leave, sent } */, confirm: null /* { pid, why } */, busy: false, timer: 0, replyFor: null /* 還在聽哪一桌的回答：停止重送以後也要聽得到 */, draw: () => {} };
 
 // 開始聽公開那份；回傳停止的函式
 export function watchTables(draw) {
@@ -30,7 +30,8 @@ function step() {
   const a = S.ask;
   if (!a) return;
   if (nowMs() >= a.until) { stopAsk(); note("他們還沒回應，晚點再問。"); }
-  else if (nowMs() - a.sent >= RESEND_MS) { a.sent = nowMs(); NET.call("casinoHoldem", { act: "joinAsk", pid: a.pid, leave: a.leave }).then(r => { if (S.ask === a && r && r.ok === false) { stopAsk(); note(r.reason || "沒辦法。", "bad"); S.draw(); } }).catch(() => {}); }
+  // 剛被答應、通知還沒到的時候，重送會回「你已經在這桌了」：不當失敗，等通知
+  else if (nowMs() - a.sent >= RESEND_MS) { a.sent = nowMs(); NET.call("casinoHoldem", { act: "joinAsk", pid: a.pid, leave: a.leave }).then(r => { if (S.ask === a && r && r.ok === false && !/已經在這桌/.test(r.reason || "")) { stopAsk(); note(r.reason || "沒辦法。", "bad"); S.draw(); } }).catch(() => {}); }
   S.draw();
 }
 async function ask(pid, leave = false) {
@@ -38,7 +39,7 @@ async function ask(pid, leave = false) {
   S.busy = true; S.confirm = null; S.draw();
   try {
     const r = await NET.call("casinoHoldem", Object.assign({ act: "joinAsk", pid }, leave ? { leave: true } : {}));
-    if (r && r.ok) { S.ask = { pid, until: r.until, leave, sent: nowMs() }; S.timer = setInterval(step, 1000); snd("flip"); }
+    if (r && r.ok) { S.ask = { pid, until: r.until, leave, sent: nowMs() }; S.replyFor = pid; S.timer = setInterval(step, 1000); snd("flip"); }
     else if (r && r.needLeave) S.confirm = { pid, why: r.reason };
     else { snd("error"); note((r && r.reason) || "沒辦法。", "bad"); }
   } catch (e) { snd("error"); note((e && e.message) || "沒辦法。", "bad"); }
@@ -48,12 +49,15 @@ async function cancel() {
   const a = S.ask;
   if (!a) return;
   stopAsk(); S.draw();
-  try { const r = await NET.call("casinoHoldem", { act: "joinCancel", pid: a.pid }); if (r && r.ok === false) note(r.reason || "沒辦法。"); } catch (e) { /* 沒送到：過一下自己作廢 */ }
+  try { const r = await NET.call("casinoHoldem", { act: "joinCancel", pid: a.pid }); if (r && r.ok === false) note(r.reason || "沒辦法。"); else S.replyFor = null; } catch (e) { /* 沒送到：過一下自己作廢 */ }
 }
+// 走開（關掉德州）就不問了；自己坐下開桌也是（伺服器那邊同時作廢）
+export function leaveAsk() { S.confirm = null; if (S.ask) cancel(); }
+export function dropAsk() { stopAsk(); S.confirm = null; S.replyFor = null; }
 // 桌上的回答（inbox 的 holdemJoin）。同意了回 true，呼叫的人帶他去坐下
 export function onJoinReply(m) {
-  if (!S.ask || S.ask.pid !== m.pid) return false;
-  stopAsk();
+  if (S.replyFor !== m.pid) return false;
+  stopAsk(); S.replyFor = null;
   if (m.ok) { snd("coin"); note(m.by ? `${m.by}讓你坐下了。` : "他們讓你坐下了。", "good"); }
   else note(m.reason || "這次他們先不讓人加入，晚點再問。");
   S.draw();
