@@ -3,7 +3,6 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { h } from "../../core/ui_dom.js";
 
 const STACK = 6; // 疊到 6 枚為止，數字照加
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // stake：stakeOf 給的那幾列
 export function stakeEl(stake, KIND) {
@@ -16,7 +15,7 @@ export function stakeEl(stake, KIND) {
 
 // from：按下去的鈕；card()：落在哪張卡（中間可能重畫過，落地的時候才找）
 export function dropChip(from, card, text) {
-  if (!from || !from.getBoundingClientRect || still()) return;
+  if (!from || !from.getBoundingClientRect) return;
   const a = from.getBoundingClientRect(), to = card();
   if (!to) return;
   const b = to.getBoundingClientRect(), chip = h("i", { class: "race-flychip", "aria-hidden": "true" });

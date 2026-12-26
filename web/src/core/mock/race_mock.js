@@ -111,6 +111,7 @@ export function raceAnswer(mode, d, uid) {
     v.things.push({ p: d.p, at: null, d: d.k === "banana" ? -1 : 1, by: uid, key: d.key });
   }
   if (d.act === "bet") {
+    if (/[?&]deny\b/.test(location.search)) return { ok: false, reason: "這一場的額度滿了。" }; // &deny：押不成
     if (mine.chips < d.amt) return { ok: false, reason: "籌碼不夠。" };
     mine.chips -= d.amt; mine.bets.push({ k: d.k, p: d.p, amt: d.amt, m: v.odds[d.k][d.p] });
   }
