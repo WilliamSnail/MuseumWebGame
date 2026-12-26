@@ -5,7 +5,7 @@
 const L = 16;
 const SECS = { cheer: 8, bet1: 12, run1: 6, bet2: 10, run2: 5, pay: 4, rest: 8 };
 const names = [["u-mi", "阿咪", false], ["npc:v-jet", "傑哥", true], ["npc:v-wei", "阿偉", true], ["npc:v-binbin", "彬彬", true], ["npc:v-amah", "阿偉的阿嬤", true]];
-const SAY = ["我跟你說，看腳就知道。", "不要啦，跑快一點啦！", "對不起，我幫你加油了。", "牠背那麼多，好可憐。"];
+const SAY = ["我跟你說，看腳就知道。", "不要啦，跑快壹點啦！", "對不起，我幫你加油了。", "牠背那麼多，好可憐。"];
 let me = null; // 這個分頁的假桌子
 
 const state = (step, uid) => {
