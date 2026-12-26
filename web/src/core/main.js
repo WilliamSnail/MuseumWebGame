@@ -154,9 +154,9 @@ import "../fx/ui_sanfx.js"; // 理智 55 以下逐漸多的怪事（11-22）
 import "../fx/ui_lyrics.js"; // 深夜大廳歌曲的字幕（11-21）
 import "../rooms/casino/ui_casino_live.js"; // 實況和斗內：聽 casinoLive、跳感謝、大廳的「正在實況」（決定 0053）
 import "../rooms/casino/ui_casino.js";
-import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、轉盤、差壹畫（翊文 11-21）
+import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、賽馬、轉盤（翊文 12-26）
+import "../rooms/casino/ui_casino_race.js"; // 賽馬（程式裡叫 race，決定 0265；NUM.casino.race.on 沒開以前不出現）
 import "../rooms/casino/ui_casino_wheel.js"; // 佩佩轉盤（決定 0150，牌桌頁籤的遊戲；要放在 ui_casino.js 後面）
-import "../rooms/casino/ui_casino_race.js"; // 佩佩賽跑（決定 0265；NUM.casino.race.on 沒開以前不出現）
 import "../rooms/casino/ui_casino_diner.js"; // 餐車（12-25 重新設計；要放在 ui_casino.js 後面）
 import "../rooms/casino/ui_casino_econ.js"; // 拚經濟小遊戲「追加預算」（決定 0200；要放在 ui_casino.js 後面）
 import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino/，伺服器在 functions/casino/core.js
