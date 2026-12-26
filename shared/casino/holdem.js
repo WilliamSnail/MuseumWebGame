@@ -28,7 +28,7 @@ import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYield
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
-import { hiChoco, hiNpcPlan, hiNpcTurn, hiPeek, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
+import { hiChoco, hiInk, hiNpcPlan, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
 
@@ -263,7 +263,7 @@ function hdAct(t, uid, a, to, ctx, now) {
   if (t.toAct !== uid) return { ok: false, reason: "還沒輪到你。" };
   const toCall = t.curBet - me.bet, room = hdRoom(me), maxTo = me.bet + room;
   const pay = amt => { me.stack -= amt; me.put += amt; me.bet += amt; };
-  if (a === "fold") { me.st = "fold"; me.timeouts = 0; hdMark(t, me, "fold", 0); hdSayAct(t, ctx, me, "fold", []); return hdProgress(t, ctx, now); }
+  if (a === "fold") { me.st = "fold"; me.foldAt = t.board.length; me.timeouts = 0; hdMark(t, me, "fold", 0); hdSayAct(t, ctx, me, "fold", []); return hdProgress(t, ctx, now); }
   let reopened = false, paid = 0;
   if (a === "check") {
     if (toCall > 0) return { ok: false, reason: "要跟注或蓋牌。" };
@@ -387,6 +387,7 @@ function hdSettle(t, ctx, now, how, late = 0) {
   if (how === "showdown") { res.cards = {}; res.names = {}; alive.forEach(s => { res.cards[s.uid] = s.hole.slice(); res.names[s.uid] = holdemName(scores[s.uid]); }); }
   t.res = res;
   if (hdGod(t)) hiSettle(t, ctx); // 要在收牌、清牌堆之前
+  hiPlayed(t, ctx); // 打牌拿道具：兩種桌都算
   if (Array.isArray(ctx.hlog)) ctx.hlog.push({ at: now, pid: t.pid, hand: t.hand, lv: t.lv, how, street: t.street, pot: total, rake, net: delta, players: dealt.length, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) });
   dealt.forEach(s => { s.put = 0; s.bet = 0; s.st = "idle"; s.acted = false; s.hole = []; s.cap = 0; });
   const long = pots.length > 1 || res.winners.length > 1; // 有邊池、多位贏家：多給壹點時間讀
@@ -416,7 +417,7 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
   if (!hdIsNpc(s) && !ctx.wallets[uid]) return { ok: false, reason: "錢包讀不到。" }; // 錢包壹定要在（呼叫的人讀了）；沒有的話籌碼留在座位上不丟
   if (t.phase === "play" && s.hole.length) {
     if (s.st === "in") {
-      s.st = "fold";
+      s.st = "fold"; s.foldAt = t.board.length; // 翻牌後才離桌、斷線的，打牌拿照算
       if (t.toAct === uid) hdProgress(t, ctx, now);
       else if (hdAlive(t).length <= 1) hdSettle(t, ctx, now, "fold");
       else if (!hdPending(t).length) hdProgress(t, ctx, now);
@@ -545,9 +546,11 @@ export function casHView(t, uid, now, ctx) {
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   const gw = ctx && ctx.wallets[uid], I = NUM.casino.holdem.items;
-  if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) v.giftNew = Object.assign({}, I.gift, { ring: 1 });
+  if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) { v.giftNew = Object.assign({}, I.gift, { ring: 1 }); if (!I.ink.on) delete v.giftNew.ink; }
+  else if (I.on && I.ink.on && gw && gw.hdi && gw.hdi.inkCard) v.giftNew = { ink: gw.hdi.inkCard }; // 補送的藥水：只列藥水
   v.ed = hdGod(t) ? "god" : "trad";
   if (t.q && t.q[uid]) v.q = t.q[uid]; // 他自己做過幾次安靜的動作：版本號一樣時，數字小的是舊畫面
+  if (t.seats[uid] && ctx && ctx.wallets && ctx.wallets[uid]) { const left = hiPlayLeft(ctx.wallets[uid], ctx.day); if (left) v.play = left; if (me.playGot) v.playGot = me.playGot.slice(); } // 打牌拿還差幾手，兩種桌都給，只給本人
   if (hdGod(t) && ctx) v.hi = hiView(t, uid, ctx); // 只給這一個人看的：別人的牌、假牌、沒發出來的公共牌不在裡面
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
   v.talk = Array.isArray(t.talk) ? t.talk.map(x => Object.assign({}, x)) : []; v.acts = t.acts | 0; v.at = hdAt(t); // 旅客說的話，畫面照 k（第幾個動作）排時間冒泡（holdem_say.js）
@@ -571,8 +574,8 @@ export function casHItem(t, uid, d, ctx) {
     : kind === "ring" ? hiRing(t, uid, ctx, hand)
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
-          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
-  return r.ok && !r.again && (kind === "west" || kind === "regret") ? Object.assign(r, { quiet: true }) : r;
+          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
+  return r.ok && !r.again && (kind === "west" || kind === "regret" || kind === "ink") ? Object.assign(r, { quiet: true }) : r;
 }
 
 // 沒重新整理的舊網頁看不懂賭神版（不會帶 god），不能讓他坐進去、被看了牌還不知道。回原因；不用擋回 null
@@ -580,8 +583,8 @@ export const casHOldPage = (t, god) => (t && hdGod(t) && god !== true ? "這桌�
 // 開幕禮的卡：按了「收下」才算看過（回應掉了、重新整理都還看得到）
 export function casHGiftSeen(t, uid, ctx) {
   const h = ctx.wallets[uid] && ctx.wallets[uid].hdi;
-  if (!NUM.casino.holdem.items.on || !h || !h.gift || h.giftSeen) return { ok: true, write: false };
-  h.giftSeen = 1;
+  if (!NUM.casino.holdem.items.on || !h || !h.gift || (h.giftSeen && !h.inkCard)) return { ok: true, write: false };
+  h.giftSeen = 1; delete h.inkCard;
   return { ok: true, quiet: true };
 }
 
