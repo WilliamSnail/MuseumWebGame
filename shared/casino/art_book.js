@@ -38,7 +38,7 @@ export function casArtBookAdd(book, id, e) {
   else if (e.how === "npc") { w.npc = abkName(e.name); w.npcId = String(e.npcId || "?").slice(0, 40); w.npcAt = String(e.day || ""); w.paid = abkN(e.amt); w.pw = Math.min(abkN(e.pw), w.paid); }
   else if (e.how === "return") { delete w.npc; delete w.npcId; delete w.npcAt; delete w.paid; delete w.pw; }
   else return;
-  w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how });
+  w.h.push({ d: String(e.day || ""), to: abkName(e.name), ...(e.uid ? { u: String(e.uid) } : {}), amt: abkN(e.amt), how: e.how, ...(e.at ? { at: abkN(e.at) } : {}) }); // at：幾點買的（毫秒，旅客在畫廊買的才有，決定 0269）
   w.h = w.h.slice(-ABK_KEEP);
 }
 // 能不能賣回、掛拍：畫要已經展出，會核對名冊
