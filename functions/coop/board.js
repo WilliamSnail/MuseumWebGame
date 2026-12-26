@@ -6,6 +6,7 @@
 //  每壹步是 /boardRun 上的壹個交易：兩個人同時按也照順序算。骰子的種子在場景裡，交易重跑結果壹樣。
 //  這裡只讀存檔（帶的佩佩是不是真的有、有沒有受傷），不寫。獎勵、受傷、理智由每個人自己的畫面照結果算（shared/cellar/pay.js 的 crateSettle，同壹場只算壹次），跟單人壹樣。
 // ================================================================
+import { twSecret } from "../stock/tw.js";
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -87,6 +88,7 @@ async function start(me, pid) {
 async function holdNpcs(me, pid, ids, today, t) {
   const db = getFirestore(), ref = db.doc("casinoHouse/main");
   return db.runTransaction(async tx => {
+    await twSecret();
     const hs = await tx.get(ref), { house } = casHouseFix(hs.exists ? JSON.parse(hs.data().data) : null, today), lost = ids.filter(n => !npcCoopHold(house, today, n, pid, me.uid, t));
     if (lost.length) { const er = bad("有位旅客已經被別隊請走了，再邀壹位吧"); er.npcLost = lost; throw er; }
     tx.set(ref, { data: JSON.stringify(house), updatedAt: FieldValue.serverTimestamp() });

@@ -84,6 +84,7 @@ async function raceLight(me, d) {
   // 已經收了：後面讀不到就不推，下一個人催會推到
   const got = await Promise.all([houseRef().get(), walletRef(me.uid).get()]).catch(quietRead);
   if (!got) return { r };
+  await twSecret();
   const { house } = casHouseFix(parse(got[0]), day), w = casWalletFix(parse(got[1]), day);
   casCfStart(w, day, t0);
   return { r, view: casRaceRoomView(state, house, day, t0), mine: { [me.uid]: casRaceRoomMine(state, house, day, me.uid, w, null, t0) }, rev: null, behind: casRaceBehind(state, t0), lags: casRaceLags(state, t0), chips: w.chips };
@@ -116,6 +117,7 @@ async function raceRead(me) {
   if (!casRaceIdle(state, me.uid, me.nick, t0)) return null;
   const rev = path => rtdb().ref(path).get().then(x => x.val() || 0, () => 0); // 讀不到當成沒推過
   const [hs, ws, pub, own] = await Promise.all([houseRef().get(), walletRef(me.uid).get(), rev("raceView/now/r"), rev(`raceView/u/${me.uid}/r`)]);
+  await twSecret();
   const { house } = casHouseFix(parse(hs), day), wallet = casWalletFix(parse(ws), day);
   const view = casRaceRoomView(state, house, day, t0), mine = casRaceRoomMine(state, house, day, me.uid, wallet, null, t0);
   // 公開那份或自己那份上壹次沒推成功的，這裡補上
