@@ -36,8 +36,11 @@ const RANKS = `if (!document.querySelector(".seats-side:not([hidden]) .hd-rk")) 
 const RACE_ON = require("../../test/load_shared.cjs").load().NUM.casino.race.on; // 開關一開，賽跑平常就量、差壹畫改成點名才量
 const RACE = RACE_ON ? undefined : "賽跑的開關沒開（NUM.casino.race.on），玩家看不到";
 const MISCOUNT = RACE_ON ? "換成佩佩賽跑了（退役，開關關掉才看得到）" : undefined;
+const RINGS = require("../../test/load_shared.cjs").load().NUM.casino.rings.on ? undefined : "戒指手錶的開關沒開（NUM.casino.rings.on），玩家看不到";
 const HOLDEM = (mode, as, js, cond, named) => ({ id: "casino:德州", ...(named ? { named } : {}), q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
+const FITS = `(()=>{const c=document.querySelector(".hdi-card");if(!c)return false;const r=c.getBoundingClientRect(),b=[...c.querySelectorAll(".hdi-go button")].find(x=>x.textContent==="先不要"),q=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&b.contains(document.elementFromPoint(q.x+q.width/2,q.y+q.height/2))&&!!c.querySelector(".hdi-x")})()`; // 整張在畫面裡、「先不要」沒被切掉或蓋住
+const CARD = [`await tap(".hdi-item.west", "隱形眼鏡"); (await until(() => document.querySelector(".hdi-card"), "小卡")).dataset.only = "1";`];
 // 德州右欄打開的樣子：牌型表要壹眼看完十種（矮到 599 以下的可以捲）；窄的是從桌緣上面拉出來的那張，不能壓到倒數和按鍵，只量那張裡面（12-25）
 const SIDE = `await document.fonts.ready; const side = await until(() => document.querySelector(".seats-side:not([hidden])"), "右欄"), rk = side.querySelector(".hd-rk"), pane = side.querySelector(".seats-pane");
   if (rk && innerHeight >= 600 && pane.scrollHeight > pane.clientHeight + 1) throw new Error("牌型表要捲才看得完，多 " + (pane.scrollHeight - pane.clientHeight));
@@ -113,6 +116,8 @@ const STATES = [
   HOLDEM("play&god", "打開直接看牌", [NEXT, `await tap(".hdq-see", "直接看牌"); await Z(900);`], `!has(".hdq-tap") && has(".hdq-see.on") && has(".hd-rankkey", /你有/)`, GOD_ASK),
   HOLDEM("play&god", "牌還蓋著就按跟注", [NEXT, `await byText("button", /^跟注/); await Z(900);`], `!has(".hdq-tap") && has("button", /^跟注/) && has(".hd-rankkey", /你有/) && !has(".hd-hint", /沒送出去/)`, GOD_ASK),
   HOLDEM("play&god", "賭神版的道具小卡", [`await tap(".hdi-item.west", "隱形眼鏡"); (await until(() => document.querySelector(".hdi-card"), "小卡")).dataset.only = "1";`], `has(".hdi-card .hdi-turn") && has(".hdi-go button", /^戴上/) && document.querySelectorAll(".hdi-item .hdi-pic").length === 6`, GOD_ASK), HOLDEM("over&god&gift", "賭神版的開幕禮", [], `has(".hdg button", /^收下/) && document.querySelectorAll(".hdg .hdi-pic").length === 5`, GOD_ASK),
+  ...[["wait&god", "等人時的道具小卡"], ["other&god", "別人回合的道具小卡"], ["over&god", "結果出來的道具小卡"]].map(([m, as]) => HOLDEM(m, "賭神版" + as, CARD, FITS, GOD_ASK)),
+  HOLDEM("wait&god", "小卡點外面收起", [...CARD, `document.querySelector(".hd-felt").click(); await Z(300);`], `!has(".hdi-card")`, GOD_ASK),
   HOLDEM("play", "回答晚到", [LATE], `has("button", /^坐下開桌/) && !has(".hd-result, .hd-board > *")`, HD_ASK),
   HOLDEM("nosend&stuck=1", "全下沒送出去", [`await byText("button", /^全下/); await byText("button", /^確定全下/);`], `has("button", /^確定全下/) && has(".hd-hint.warn", /沒送出去，再按壹次「確定全下」/)`, HD_ASK), HOLDEM("play&hang=act", "全下還在送", [`await byText("button", /^全下/); await byText("button", /^確定全下/); await until(() => has(".hd-hint", /還在送/), "還在送");`], `document.querySelector(".hd-felt .blackjack-acts .btn").disabled`, HD_ASK),
   HOLDEM("full", "按了加注", [`await byText("button", /^加注/);`], `has(".hd-slide input[type=range]") && has("button", /^加半池/)`), HOLDEM("full", "全下確認", [`await byText("button", /^全下/);`], `has("button", /^確定全下/)`), HOLDEM("play", "離桌確認", [`await byText("button", /^離桌/);`], `has("button", /^蓋牌離桌/)`),
@@ -133,6 +138,10 @@ const STATES = [
   { id: "casino:賽跑", named: RACE, q: "mock&race=bet", as: "casino:賽跑+押", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".blackjack-chip")`, "押")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=run", as: "casino:賽跑+開跑", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".race-rk")`, "開跑")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+結算", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), ok(`has(".race-podium")`, "結算")) },
+  { id: "casino:餐車", named: RINGS, show: ".dn-rgs h4", q: "mock&rings=on", as: "casino:餐車+戒指手錶", js: run(`await byText(".dn-tabs button", /戒指手錶/);`, ok(`has(".dn-rg")`, "戒指那一區")) },
+  { id: "casino:餐車", named: RINGS, show: ".dn-card[data-food='tk-ring-gear']", q: "mock&rings=on", as: "casino:餐車+手錶那幾張", js: run(`await byText(".dn-tabs button", /戒指手錶/);`, ok(`has(".dn-rg")`, "戒指那一區")) },
+  { id: "casino:餐車", named: RINGS, show: ".dn-card[data-food='tk-ring-seal']", q: "mock&rings=rich", as: "casino:餐車+戒指換戴", js: run(`await byText(".dn-tabs button", /戒指手錶/);`, `await tap(".dn-card[data-food='tk-ring-seal'] .dn-buy", "買金印戒");`, ok(`has(".dn-card[data-food='tk-ring-seal'].dn-on") && has(".dn-card[data-food='tk-ring-silver'] .dn-buy")`, "買了就戴上、舊的變換戴")) },
+  { id: "casino:餐車", named: RINGS, show: ".dn-card[data-food='tk-ring-black']", q: "mock&rings=rich", as: "casino:餐車+戒指再問一次", js: run(`await byText(".dn-tabs button", /戒指手錶/);`, `{ const st = window.setTimeout; window.setTimeout = (f, ms, ...r) => ms === 3000 ? 0 : st(f, ms, ...r); try { await tap(".dn-card[data-food='tk-ring-black'] .dn-buy", "黑石戒"); } finally { window.setTimeout = st; } }` /* 三秒會收掉：拍照、量按鈕要停在確認的樣子 */, ok(`has(".dn-rg .dn-sure")`, "確定？不能賣回")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+能力表", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), `await byText(".race-nextline button", /看能力/);`, ok(`has(".race-sheet li")`, "能力表")) },
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:餐車", q: PLAY + "&notice", as: "casino:餐車+買完的提示", js: run(`await Z(1500); [...document.querySelectorAll(".inv-card button")].filter(e => e.textContent.trim() === "知道了").forEach(e => e.click());`, `await byText("button", /^買/);`, ok(`has(".fx-toast.is-in")`, "提示條出來了"),
