@@ -32,6 +32,8 @@ const CASES = {
   下注籌碼: { url: "mock#casino", sizes: [PC, PH], at: [120, 260, 380, 460, 560, 900], on: ".gl-table", ready: "!!document.querySelector('.gl .blackjack-chip.c1:not([disabled])')", begin: "document.querySelector('.blackjack-chip.c1').click()", after: "!!document.querySelector('.blackjack-disc')" },
   德州下注: { url: "mock&holdem=play#casino:德州", sizes: [PC, PH], at: [160, 320, 460, 640, 1000], on: ".gl-table", ready: "!!document.querySelector('.gl.seats')&&[...document.querySelectorAll('.seats-rail button')].some(b=>/^加注/.test(b.textContent)&&!b.disabled)", begin: "[...document.querySelectorAll('.seats-rail button')].find(b=>/^加注/.test(b.textContent)).click()", after: "!!document.querySelector('.me .blackjack-disc')" },
   全下籌碼: { url: "mock#casino", sizes: [PC, PH, SMALL], load: BIGBET, at: [160, 320, 460, 640, 1200], on: ".gl-table", ready: "!!document.querySelector('.gl .blackjack-chip.c1:not([disabled])')", begin: "[...document.querySelectorAll('.blackjack-chip')].find(b=>b.textContent==='全下').click()", after: "document.querySelectorAll('.blackjack-disc').length>1&&" + WHOLE },
+  全下信封: { url: "mock&holdem=play&god&foe=allin#casino:德州", sizes: [PC, SMALL], at: [1500, 1900, 2300, 2700, 3100, 3500, 3900, 4300], ready: "!!document.querySelector('.hdi-item.choco')", load: "document.querySelector('.hdi-item.choco').click(),new Promise(r=>setTimeout(r,600)).then(()=>1)", begin: "document.querySelector('.hdi-go .btn.primary').click()" }, // 我先吃巧克力，接著老K 全下
+  打牌拿到傳統版: { url: "mock&holdem=over&got=choco,west#casino:德州", sizes: [SMALL], at: [300, 700, 1200], on: ".hdi-got" },
   怪畫水波: { url: "mock#gallery", sizes: [PC, PH], at: [500, 1000, 1700, 2600, 3800], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('water')),1", after: ODD_RULE },
   怪畫溶解: { url: "mock#gallery", sizes: [PC, PH], at: [900, 1600, 2400, 3300, 4400], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('melt')),1", after: "!document.querySelector('.sf-odd')" },
 };
@@ -60,7 +62,7 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
       const c = CASES[k]; await motion("no-preference");
       for (const [n, w, h, ph] of c.sizes) {
         await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); const t0 = Date.now(), tag = `${k}_${n}`;
-        await open(c); if (!c.begin) await E("__fx.arm();1");
+        await open(c); if (!c.begin) await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`);
         if (c.begin) { if (!(await until(c.ready, 30000))) { say(false, tag + "：畫面沒有出來"); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
         if (!(await until("__fx.held()", 40000))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
