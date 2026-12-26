@@ -5,8 +5,9 @@
 //  四位常客在的時候先輪到他們（機率乘 boost、跑的時候排前面）。跑的時候每壹段最多挑壹句閒話，沒事可說就有人喊加油，才不會冷場。
 //  跑的時候的話只照抽出來的那幾拍寫（分段抽，決定 0268），還沒抽的看不出來；at 是第幾拍才冒。
 // ================================================================
+import { casRaceDate } from "./race.js";
 import { NUM } from "../core/config.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { casCatchOk, npcCasFresh, npcCasStyle } from "./npc.js";
 import { npcReplyCands } from "./npc_reply.js";
 import { RACE_LINES } from "./race_lines.js";
@@ -28,7 +29,7 @@ export function casRaceSayTags(state, id) {
 }
 const raceSayPart = kind => (RACE_RUN_KINDS.includes(kind) ? "run" : RACE_POST_KINDS.includes(kind) ? "post" : "pre");
 const raceSayWho = (ctx, id) => (ctx.npcList || []).find(n => n && n.id === id) || null;
-const raceSayDice = (state, ctx, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${state.race}|${tag}`))();
+const raceSayDice = (state, ctx, tag) => mulberry32(secretSeed(`${ctx.secret || ""}|${state.race}|${tag}`, casRaceDate(state.race)))();
 const raceSayStr = a => (Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()) : []);
 // 四位常客
 const RACE_REGULARS = ["v-jie", "v-wei", "v-bin", "v-weima"];

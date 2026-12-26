@@ -4,8 +4,9 @@
 //  跑道邊最多 NUM.casino.race.watchers 位，全館共用；沒有人邀、又有館友在看的時候，會自己來一兩位。
 //  state 是 race_room.js 的那一份；ctx ＝ { house, day, secret, npcList, counters, rnd }。
 // ================================================================
+import { casRaceDate } from "./race.js";
 import { NUM } from "../core/config.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { npcCasAccept, npcCasBet, npcCasFree, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasStyle, npcCasTake, npcCasTop } from "./npc.js";
 import { casRaceThrowNo } from "./race.js";
 import { casRaceSay } from "./race_say.js";
@@ -45,7 +46,7 @@ export function casRaceNpcTidy(state, ctx, now, watched) {
 export function casRaceNpcDrop(state, ctx, now) {
   if (Object.keys(state.npcs).length || state.autoRace === state.race) return;
   state.autoRace = state.race;
-  const rnd = mulberry32(hashStr(`${ctx.secret}|${state.race}|racedrop`)), free = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters);
+  const rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|racedrop`, casRaceDate(state.race))), free = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters);
   for (let k = 1 + Math.floor(rnd() * 2); k > 0 && free.length; k--) {
     const [x] = free.splice(Math.floor(rnd() * free.length), 1), n = person(ctx, x.id);
     if (n) casRaceNpcSit(state, ctx, n, null, now);
@@ -58,7 +59,7 @@ export function casRaceNpcCheer(state, ctx) {
   const here = Object.keys(state.npcs);
   if (here.length && !state.looked) { // 兩位看能力表（同壹位抽到兩次就壹位）
     state.looked = true;
-    const rnd = mulberry32(hashStr(`${ctx.secret}|${state.race}|look`)), left = here.slice();
+    const rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|look`, casRaceDate(state.race))), left = here.slice();
     for (let k = 0; k < 2 && left.length; k++) casRaceSay(state, ctx, left.splice(Math.floor(rnd() * left.length), 1)[0], "look");
   }
   for (const [id, s] of Object.entries(state.npcs)) {
@@ -109,7 +110,7 @@ export function casRaceNpcBet(state, ctx) {
 // 跑的時候（決定 0268）：沒押的旅客，一場最多一位丟一樣，在第 2 或第 3 段。幫自己挺的那隻丟抱枕；那隻到了就丟香蕉皮給跑最前面的。
 // 用祕密種子抽，不動到決定結果的那一串。回 { id, uid, k, p } 或 null
 export function casRaceNpcLive(state, ctx) {
-  const C = NUM.casino.race, run = state.run, rnd = mulberry32(hashStr(`${ctx.secret}|${state.race}|racelive`));
+  const C = NUM.casino.race, run = state.run, rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|racelive`, casRaceDate(state.race)));
   if (rnd() >= C.npcThrowP || state.things.some(t => t.npc && t.beat != null)) return null;
   if (run.beats.length !== C.segBeats * (1 + Math.floor(rnd() * 2))) return null;
   const free = Object.keys(state.npcs).filter(id => !state.bets.some(b => b.uid === casRaceNpcUid(id)));
