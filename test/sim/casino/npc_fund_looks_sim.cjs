@@ -15,20 +15,25 @@ function one(seed, cfg) {
   const W = PUT.map((put, i) => { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = 1e8; w.bond = { born: "2026-01-01" }; G.casCopyLeadPut(w, put, DAY, h, at(DAY, 28)); G.casCopyLeadSet(w, true, h, DAY); w.cp.lead.hist = Array.from({ length: 16 }, (_, k) => [add(DAY, k - 16), 1]); return ["L" + i, w]; });
   const total = () => G.casBookTotal(G.casBookSnap(W.map(x => x[1]), h, 0, null));
   const st = { n: 0, amt: 0, out: 0, mf: 0, mfOut: 0, share: PUT.map(() => 0), held: PUT.map(() => 0), perf: 0, leaks: 0, ms: 0, max: 0, calls: 0, both: 0 };
+  let prev = {};
   for (let i = 0; i < DAYS; i++) {
     const day = add(DAY, i);
     if (i) { const m = {}; for (const id of G.STOCK_IDS) m[id] = gauss() * 0.02; G.casStockRoll(h, day, m); for (const id of G.STOCK_IDS) h.stk.px[id] = Math.max(0.01, h.stk.px[id] * (1 + m[id])); }
     open(h, day); G.nwPayday(h, day, NPCS);
     for (const [k, [, w]] of W.entries()) { const L = w.cp.lead; if (L.chips > 10000) G.casCopyLeadStock(w, h, "buyAmt", { id: ["islandforge", "handbrain", "bigassembly"][(i + k) % 3], amt: Math.floor(L.chips) }, day, at(day, 0)); }
-    const seen = {};
+    const dirs = {};
     for (let tick = 2; tick < 75; tick += 3) {
       const t = at(day, tick), before = total(), a = process.hrtime.bigint();
       G.casNpcFundStep(h, NPCS, day, t, "s" + seed);
       const ms = Number(process.hrtime.bigint() - a) / 1e6; st.ms += ms; st.max = Math.max(st.max, ms); st.calls++;
       for (const [u, w] of W) G.casNpcFundRun(w, u, h, day, t + 1000);
+      // 看旅客投入金額的增減（館友基金在 did 裡沒有名字）
+      const now = Object.fromEntries(Object.entries(h.npcFund.p).flatMap(([id, r]) => ["mf", "cp"].flatMap(k => Object.entries(r[k]).map(([f, x]) => [id + k + f, x[1]]))));
+      for (const key of new Set(Object.keys(prev).concat(Object.keys(now)))) { const d = (now[key] || 0) - (prev[key] || 0); if (!d) continue; const a = dirs[key] || (dirs[key] = {}); if ((d > 0 && (a.up || a.down)) || (d < 0 && a.up)) st.both++; a[d > 0 ? "up" : "down"] = 1; }
+      prev = now;
       if (Math.abs(total() - before) > 0.5) st.leaks++;
     }
-    for (const [id, l] of Object.entries(h.npcFund.did)) for (const [fid, side] of l) { if (!fid) side > 0 ? st.n++ : st.out++; else side > 0 ? st.mf++ : st.mfOut++; const key = id + fid; if (fid && seen[key] && seen[key] !== side) st.both++; seen[key] = side; }
+    for (const [id, l] of Object.entries(h.npcFund.did)) for (const [fid, side] of l) { if (!fid) side > 0 ? st.n++ : st.out++; else side > 0 ? st.mf++ : st.mfOut++; }
     for (const [k, [, w]] of W.entries()) {
       const L = w.cp.lead, held = Object.values(L.npc || {}).reduce((a, x) => a + x.units, 0);
       if (L.npcGate && L.npcGate.day === day) st.amt += L.npcGate.in;
