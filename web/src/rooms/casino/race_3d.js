@@ -3,7 +3,7 @@
 //    await makeRace({ host 放畫布的框, caps 五隻戴的帽子, now 現在幾毫秒（伺服器的時間） })   沒有顯示卡、載不好回 null，畫面檔就用平面的
 //      .set(view, mine)   直接擺好：看馬、押的時候在閘門後面；結算（step 是 pay）站上頒獎台、撒彩帶，彩帶落完就停
 //      .play(view, mine)  照 view.run 演完才 resolve：倒數、開閘、跑、衝線、（很近就）放慢重看、第壹名高興。中途叫就從現在那壹秒開始
-//                         跑的時候資料是分段來的：每多壹段、有人丟東西就再叫壹次，會從現在那壹秒接著演。名次還沒出來就不會 resolve
+//                         跑的時候資料是分段來的：每多壹段、有人丟東西就再叫壹次，會從現在那壹秒接著演。再叫的時候前壹次馬上 resolve；最後那次等名次出來、整場演完才 resolve
 //      .spot(第幾隻)      那隻頭上在框裡的 [x, y]，泡泡要靠過去用的
 //      .standing()        畫面上現在的名次 { at: 五隻各在第幾格, home: 五隻衝線了沒, order: 第壹名到第五名是第幾隻 }；放慢重看的時候不倒退，還沒跑是起點
 //      .free()            離開：把畫布還回去
@@ -214,10 +214,10 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     if (fresh.length) snd("raceThrow"); if (stillMotion() || document.hidden || hold != null || !mine()) return; st.run(4, (_, t) => { if (my === turn) idle(t * 4); }, linear);
   }
   async function play(next, bet) {
-    const my = ++turn, on = race === next.race && shown != null; scenery(next, bet); if (!time) return; label(); tossed = 1; const T = () => (hold != null ? hold : (now() - v.run.start) / 1000), last = time.total; if (!on) heard = T();
+    const my = ++turn, on = race === next.race && shown != null; scenery(next, bet); if (!time) return; label(); tossed = 1; const T = () => (hold != null ? hold : (now() - v.run.start) / 1000), last = time.total, still = Number.isFinite(last) ? last : v.run.beats.length * time.B; if (!on) heard = T();
     const step = () => { if (my !== turn || !mine()) return; const t = Math.max(-3.2, Math.min(last, T())); draw(t); hear(t); };
     if (hold != null) { step(); st.kick(); return new Promise(() => {}); }
-    while (my === turn && !gone && T() < last) { if (stillMotion() || document.hidden || !mine()) { if (mine()) { draw(stillMotion() ? last : Math.min(last, T())); st.kick(); } if (stillMotion() || !mine()) return; await new Promise(r => setTimeout(r, 400)); } else await st.run(Math.max(0.05, Math.min(1, last - T())), step, linear); }
+    while (my === turn && !gone && T() < last) { if (stillMotion() || document.hidden || !mine()) { if (mine()) { draw(stillMotion() ? still : Math.min(last, T())); st.kick(); } if (stillMotion() || !mine()) return; await new Promise(r => setTimeout(r, 400)); } else await st.run(Math.max(0.05, Math.min(1, last - T())), step, linear); }
     if (my === turn && mine()) { draw(last); st.kick(); }
   }
 

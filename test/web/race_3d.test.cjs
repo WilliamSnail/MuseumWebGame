@@ -62,3 +62,8 @@ test("跑的時候分段給：從第一段演到頒獎，中間不停、不壞�
   await go(4); it.play(part(8, toss.slice(0, 1))); await go(3.4); it.play(part(12, toss)); await go(1.7); assert.ok(names > 20, "沒看到誰丟的"); assert.ok(it.standing().order.length === 5); await go(2); assert.strictEqual(it.peek().say, "", "名次還沒出來就宣布了");
   const p = it.play(part(99, toss)); await until(p, 30); assert.match(it.peek().say, /第壹名/); it.set({ ...part(99, toss), step: "pay" }); await pass(8); assert.strictEqual(F.jobs.length, 0); assert.deepStrictEqual(seen(), []); assert.ok(F.now * 1000 > start); it.free();
 });
+test("動畫減量又分段給：名次還沒出來，停在抽好的最後一拍，不壞、不宣布", async () => {
+  const { it } = await open(), v = V("run"), T0 = T.raceTime(v), part = n => ({ ...v, run: { ...v.run, seg: 4, beats: BEATS.slice(0, n), order: null, close: null, tie: null } }); F.still = true; it.set(V("bet"));
+  for (const n of [0, 4, 8]) { await until(it.play(part(n))); it.peek().at.forEach((x, p) => assert.ok(Math.abs(x - T0.x(p, n * T0.B)) < 1, `${n} 拍 ${p} 在 ${x}`)); assert.strictEqual(it.peek().say, n ? "" : "跑！"); }
+  await until(it.play(v)); assert.match(it.peek().say, /第壹名/); F.still = false; it.free();
+});
