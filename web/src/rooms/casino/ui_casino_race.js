@@ -15,6 +15,7 @@ import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { faceEl, npcFace, seatsFrame } from "./ui_casino_seats.js";
 import { CHIPS } from "./ui_casino_blackjack.js";
+import { safeThings } from "./race_key.js";
 import { RACE_WHO } from "./race_who.js";
 import { markWait } from "./casino_mark.js";
 
@@ -92,7 +93,7 @@ function take(st, r) {
   if (r.mine) st.mine = r.mine;
   if (r.view) {
     if (st.view && (st.view.race !== r.view.race || st.view.step !== r.view.step)) { st.pick = false; if (st.sheet === "invite" || (st.sheet === "next" && st.view.race !== r.view.race)) st.sheet = st.sheet === "next" ? "now" : null; }
-    st.view = r.view;
+    st.view = Object.assign({}, r.view, { things: safeThings(r.view.things) });
     for (const s of r.view.say || []) if (s.n > st.say.seen) { st.say.seen = s.n; st.say.queue.push(s); }
   }
 }
@@ -105,7 +106,7 @@ function mineNow(st) {
 // 聽伺服器的兩份
 function listen(st) {
   if (!NET.me) return;
-  const on = (path, key) => st.offs.push(NET.watch(path, x => { if (!alive(st) || !x || !x.j) return; const d = JSON.parse(x.j); if (key === "view" && d.until < nowMs() - RETRY_MS) return; /* 沒人玩的時候留在那裡的舊場子：等新的 */ take(st, { [key]: d }); draw(); }));
+  const on = (path, key) => st.offs.push(NET.watch(path, x => { if (!alive(st) || !x || !x.j) return; const d = JSON.parse(x.j); if (key === "view" && d.until < nowMs() - STALE_MS) return; /* 沒人玩的時候留在那裡的舊場子：等新的 */ take(st, { [key]: d }); draw(); }));
   on("raceView/now", "view");
   on(`raceView/u/${NET.me.id}`, "mine");
 }
@@ -117,7 +118,7 @@ async function ping(st) {
 }
 async function openRace() {
   if (R && alive(R)) return;
-  const st = R = { m: null, view: null, mine: null, busy: false, unit: UNITS[1], sel: null, kind: "first", pick: false, sheet: null, track: null, host: h("div", { class: "race-host" }), say: { seen: 0, queue: [], now: null, until: 0 }, clock: 0, offs: [], pinged: 0, retry: 0 };
+  const st = R = { m: null, view: null, mine: null, busy: false, unit: UNITS[1], sel: null, kind: "first", pick: false, sheet: null, track: null, host: h("div", { class: "race-host" }), say: { seen: 0, queue: [], now: null, until: 0 }, clock: 0, offs: [], pinged: 0, due: "", retry: 0 };
   st.m = seatsFrame("佩佩賽跑", "Hamachi 賭場佩佩賽跑", () => { clearInterval(st.clock); st.offs.forEach(off => off()); if (st.track) st.track.free(); if (R === st) R = null; NET.call("casinoRace", { act: "leave", nonce: nonce() }).catch(() => {}); });
   st.m.layer.querySelector(".nb-frame").classList.add("race-frame");
   st.clock = setInterval(() => tick(st), 500);
@@ -135,7 +136,8 @@ function onTrack(st, how, v) {
   try { const r = st.track[how](v, mineNow(st)); if (r && r.catch) r.catch(fail); } catch (e) { fail(); }
 }
 const left = v => Math.max(0, Math.ceil((v.until - nowMs()) / 1000)); // 時間都用伺服器的
-const PING_MS = 30000, RETRY_MS = 3000; // 伺服器 90 秒沒聽到就當走了；這壹步到了還沒換，隔 3 秒再叫
+// 伺服器壹分鐘沒聽到就當走了。這壹步到了：每個人錯開 0～1.5 秒再催（公開那份先換了就不用催）；催了還沒換，隔 1.5 秒再催
+const PING_MS = 30000, SPREAD_MS = 1500, RETRY_MS = 1500, STALE_MS = 10000;
 function tick(st) {
   if (!alive(st)) return;
   if (!st.offs.length) listen(st); // 開畫面時還沒登入好的話，登入好了再聽
@@ -150,6 +152,7 @@ function tick(st) {
     if (st.flat && st.track) onTrack(st, "set", v);
     if (st.rankEl) updateRank(st);
   }
+  if (!n && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; }
   if (!n && nowMs() >= st.retry) { st.retry = nowMs() + RETRY_MS; ping(st); }
   else if (!document.hidden && nowMs() - st.pinged >= PING_MS) ping(st);
 }
@@ -227,9 +230,15 @@ function sheet(st) {
         h("p", { class: "race-note" }, h("span", { class: "race-good" + (suit ? " suit" : "") }, (suit ? "✓" : "") + "拿手：" + a.good), `・最近名次：${lastOf(d.pepe[p].last)}`));
     })));
 }
+// 上次押的那壹場（不壹定是上壹場：中間沒押、走開過都有可能）
+function lastLine(v, m) {
+  const l = m.lastNet;
+  if (!l || l.race >= v.race) return null;
+  return h("p", { class: "race-why" }, `${l.race === v.race - 1 ? "上壹場" : "上次押的那場"}：${l.net > 0 ? "贏了 " + casNum(l.net) : l.net < 0 ? "輸了 " + casNum(-l.net) : "不輸不贏"}`);
+}
 function card(st) {
   const v = st.view, m = mineNow(st), p = st.sel;
-  if (p == null) return h("div", { class: "race-card empty" }, h("p", null, "點上面壹隻，看牠的能力表。"), h("p", null, "最多人加油的那隻多壹格：比較會贏，押中就拿得比較少。"));
+  if (p == null) return h("div", { class: "race-card empty" }, h("p", null, "點上面壹隻，看牠的能力表。"), h("p", null, "最多人加油的那隻多壹格：比較會贏，押中就拿得比較少。"), lastLine(v, m));
   const full = k => v.things.some(t => t.p === p && t.d === k);
   if (st.pick) return h("div", { class: "race-card" }, h("p", null, `丟哪個抱枕到${nameOf(p)}佩佩的跑道？丟了就少壹個。`),
     h("div", { class: "race-row" }, m.pillows.filter(x => x.n > 0).map(x => btn(`${x.name}（${x.n}）`, () => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }, "small")), btn("不丟了", () => { st.pick = false; draw(); }, "small")));
