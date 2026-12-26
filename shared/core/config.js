@@ -814,7 +814,7 @@ export const NUM = {
       gear: { name: "齒輪錶", watch: true, price: 200000000, secs: 5 },
     } },
     // 晚上到賭場兜售眼鏡的人（決定 0274；shared/casino/peddler.js）。on 關著＝沒有這個人。p 哪一晚會來的機率；from～to 台北幾點到幾點（跨午夜）；goods 兩樣各給幾次、多少錢（usd 美金照當晚匯率，chips 籌碼）
-    peddler: { on: false, p: 0.3, from: 20, to: 2, goods: { west: { usd: 110000, n: 3 }, us: { chips: 2000000, n: 5 } } },
+    peddler: { on: false, p: 0.3, pity: 7, /* 連 pity−1 晚沒來，下一晚一定來 */ from: 20, to: 2, goods: { west: { usd: 110000, n: 3 }, us: { chips: 2000000, n: 5 } } },
     holdem: { on: true, levels: [[500, 1000], [5000, 10000], [50000, 100000], [500000, 1000000]], npcStay: [15, 35], npcBuyBB: { careful: 40, basic: 60, bold: 100, wild: 100 }, npcBuyMatch: [0.8, 1.1] /* 旅客帶 館友籌碼平均的幾倍；npcBuyBB 是最少（決定 0261） */, buyMinBB: 40, buyMaxBB: 200, buyMax: 50000000, rakePct: 5, rakeCapBB: 3, turnMs: 30000, warnMs: 10000, maxTimeouts: 2, resultMs: 9000, showMs: 10500, showCardMs: 1000, resultExtraMs: 2000, logMax: 8, pairDay: 20000000, seats: 6, joinMs: 60000, joinCoolMs: 120000, joinCancelMs: 10000, joinSeenMs: 25000 /* 要求加入等多久、被婉拒／取消後隔多久、問的人多久沒再說一聲就作廢（決定 0267） */,
       // 賭神版道具（決定 0272，shared/casino/holdem_items.js）：every 眼鏡和變牌自己每打幾手才能再用；cap 最多存幾個、gift 開幕送幾個；chocoMs 巧克力多給多久；
       // ringPerDay 一天前幾次轉戒指旅客才理、ringBelieve 各風格信的機率、ringDoubt 攤牌抓到騙一次扣掉幾成；npc 旅客用眼鏡、變牌、被看到的牌嚇退的機率

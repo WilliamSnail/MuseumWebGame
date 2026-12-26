@@ -26,8 +26,21 @@ T("只在晚上八點到兩點；道具總開關關著也沒有", G => {
 });
 T("哪一晚來由祕密種子決定，照機率，全館一樣", G => {
   G.NUM.casino.peddler.on = true; let n = 0;
-  for (let i = 0; i < 1000; i++) { const d = "d" + i, a = G.casPedHere(d, NIGHT, "s"); assert.strictEqual(G.casPedHere(d, LATE, "s"), a); if (a) n++; }
-  assert.ok(n > 1000 * G.NUM.casino.peddler.p - 70 && n < 1000 * G.NUM.casino.peddler.p + 70, String(n));
+  for (let i = 0; i < 1000; i++) { const d = G.addDays("2027-01-04", i), a = G.casPedHere(d, NIGHT, "s"); assert.strictEqual(G.casPedHere(d, LATE, "s"), a); if (a) n++; }
+  assert.ok(n > 1000 * G.NUM.casino.peddler.p - 30 && n < 1000 * (G.NUM.casino.peddler.p + 0.1), String(n)); // 有保底，比機率高一點
+});
+T("連著沒來有保底：最多隔 pity 晚一定來，半夜和晚上一樣", G => {
+  G.NUM.casino.peddler.on = true;
+  for (const p of [0, G.NUM.casino.peddler.p]) {
+    G.NUM.casino.peddler.p = p; let gap = 0, most = 0, n = 0;
+    for (let i = 0; i < 2000; i++) { const d = G.addDays("2027-01-04", i); if (G.casPedHere(d, NIGHT, "s")) { gap = 0; n++; } else most = Math.max(most, ++gap); }
+    assert.ok(most <= G.NUM.casino.peddler.pity - 1, p + " " + most);
+    if (p) assert.ok(n / 2000 > p && n / 2000 < p + 0.08, String(n / 2000));
+  }
+});
+T("走了以後重送買成的那一筆：回買過了，不多扣", G => {
+  const x = setup(G); assert.ok(buy(G, x, "us").ok); const chips = x.w.chips;
+  const r = buy(G, x, "us", Date.parse("2026-12-28T03:00:00+08:00")); assert.ok(r.ok && r.again, r.reason); assert.strictEqual(x.w.chips, chips);
 });
 T("價錢：美金那樣照當晚第一次看到的匯率，一晚不變", G => {
   const x = setup(G), C = G.NUM.casino.peddler.goods;
@@ -48,7 +61,7 @@ T("一晚最多一副；換一晚可以再買", G => {
   assert.ok(buy(G, x, "west", NIGHT, "2026-12-28").ok);
 });
 T("放不下、籌碼不夠、沒領開幕禮、沒這樣東西：都不扣錢", G => {
-  for (const [opt, k, re, tweak] of [[{}, "us", /放不下/, w => (w.hdi.us = G.NUM.casino.holdem.items.cap.us - 1)], [{ chips: 100 }, "us", /籌碼不夠/], [{ gift: false }, "us", /坐下壹次/], [{}, "ink", /沒有這樣/], [{}, "toString", /沒有這樣/]]) {
+  for (const [opt, k, re, tweak] of [[{}, "us", /放不下/, w => (w.hdi.us = G.NUM.casino.holdem.items.cap.us - 1)], [{ chips: 100 }, "us", /籌碼不夠/], [{ gift: false }, "us", /領了開幕禮/], [{}, "ink", /沒有這樣/], [{}, "toString", /沒有這樣/]]) {
     const x = setup(G, opt); if (tweak) tweak(x.w);
     const before = JSON.stringify([x.w.chips, x.w.hdi, x.house.bankroll]);
     assert.match(buy(G, x, k).reason, re); assert.strictEqual(JSON.stringify([x.w.chips, x.w.hdi, x.house.bankroll]), before);
