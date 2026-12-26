@@ -45,4 +45,5 @@ export async function openShelf(how, go) {
   if (how === "two" || how === "pin") { put(p, A[0] + 1, A[1]); if (how === "pin") put(q, B[0] + 1, B[1] - 1); } else put(p, A[0] - 1, A[1]); if (how === "us") put(y, A[0] + 1, A[1]); if (how === "both") put(side, A[0] - 1, A[1] - 1);
   let pick = p; if (how === "pin") { const r = bdAct(s, p.owner, p.id, { k: "machine", x: B[0], y: B[1] }); if (!r.ok) console.warn(r.why); pick = q; } if (how === "fallen" || how === "water") { const at = how === "water" ? [low[0] - 1, low[1]] : null, r = how === "water" ? (put(p, ...at), bdAct(s, p.owner, p.id, { k: "machine", x: low[0], y: low[1] })) : bdAct(s, p.owner, p.id, { k: "machine", x: A[0], y: A[1] }); if (!r.ok) console.warn(r.why); pick = q || y; }
   b.s = s; b.pick(pick.id);
+  if (how === "ways") { await new Promise(q => setTimeout(q, 300)); const k = document.querySelector(".crate-act.k-machine"); if (k) k.click(); }
 }

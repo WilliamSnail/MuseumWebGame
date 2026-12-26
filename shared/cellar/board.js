@@ -107,10 +107,13 @@ function bdDrop(s, ev) {
 }
 // 書架往外倒：壓到的都疼。先倒的那座壓住牠：這回合大家推牠都多幾點，下回合走不動，招還在。連著倒的，後面那座更重，牠那壹招也沒了（走得動）。兩種各有用處：壓住了大家壹起推，還是壹隻就壓得重、又擋掉那壹招（好不好玩審查 12-25：不然壓得到就推，沒得想）。倒過的格子都墊高壹階，站在那裡的就站到書上（水、蠟、白布被書蓋住，變成普通的地板）。i 第幾座，dir 往哪邊
 const bdFall = (s, i, dir) => machTip(s.machine, i, dir, (x, y) => bdBlocked(s, x, y), (x, y) => bdHigh(s, x, y));
-// 第 i 座推得倒的每壹邊：[{ at 書架在哪, dir, cells: [[x, y, 第幾座倒的]] }]。站得進去的那邊才算；倒過的、牠安靜了的沒有
+// 站在 (ux, uy) 推 (x, y) 那座，能往哪幾邊倒（決定 0266）：往對面、左、右，不能往自己。回 BD_DIRS 的編號，至少倒得了一格的才列
+export const bdTipWays = (s, i, ux, uy) => { const [x, y] = s.machine.at[i]; return BD_DIRS.map((d, k) => k).filter(k => { const [a, b] = BD_DIRS[k]; return !(a === ux - x && b === uy - y) && bdFall(s, i, BD_DIRS[k])[0].cells.length > 0; }); };
+// 第 i 座推得倒的每壹邊：[{ at 書架在哪, dir, stand 站哪格推得出這壹邊, from 站得出的每壹格, cells: [[x, y, 第幾座倒的]] }]。倒過的、牠安靜了的沒有。stand 先挑對面那格
 export function bdShelfWays(s, i) {
   const m = s.machine; if (!bdSpare(s) || m.kind !== "shelf" || m.fell[i]) return []; const [x, y] = m.at[i];
-  return BD_DIRS.filter(([a, b]) => !bdBlocked(s, x - a, y - b)).map(dir => ({ at: [x, y], dir, cells: bdFall(s, i, dir).flatMap((f, k) => f.cells.map(([a, b]) => [a, b, k])) })).filter(w => w.cells.length);
+  return BD_DIRS.map(dir => { const back = [x - dir[0], y - dir[1]], from = BD_DIRS.map(([a, b]) => [x + a, y + b]).filter(([a, b]) => !(a - x === dir[0] && b - y === dir[1]) && !bdBlocked(s, a, b)).sort((p, q) => (q[0] === back[0] && q[1] === back[1]) - (p[0] === back[0] && p[1] === back[1])); // 往那邊倒，不能站在那邊
+    return { at: [x, y], dir, from, stand: from[0], cells: bdFall(s, i, dir).flatMap((f, k) => f.cells.map(([a, b]) => [a, b, k])) }; }).filter(w => w.from.length && w.cells.length);
 }
 // 牠站在這些格子上，推壹座就會被連著倒的那座壓到（最重、招也沒了）：["x,y"]。程式怎麼玩看這壹份
 export const bdRows = s => new Set(s.machine && s.machine.kind === "shelf" ? s.machine.at.flatMap((p, i) => bdShelfWays(s, i)).flatMap(w => w.cells.filter(c => c[2]).map(c => c[0] + "," + c[1])) : []);
@@ -119,7 +122,7 @@ export const bdRows = s => new Set(s.machine && s.machine.kind === "shelf" ? s.m
 export function bdRowWay(s, x, y, who = null) {
   if (s.round < bdB().machine.from || !s.machine || s.machine.kind !== "shelf") return null;
   const can = bdUs(s).filter(v => !v.down && !v.acted && !(bdPlayer(s, v.owner) || {}).done), ways = s.machine.at.flatMap((p, i) => bdShelfWays(s, i)).filter(w => w.cells.some(c => c[2] && c[0] === x && c[1] === y));
-  const by = us => { const spots = new Set(us.flatMap(v => [v].concat(v.moved ? [] : bdReach(s, v))).map(q => q.x + "," + q.y)); return ways.find(w => spots.has((w.at[0] - w.dir[0]) + "," + (w.at[1] - w.dir[1]))); };
+  const by = us => { const spots = new Set(us.flatMap(v => [v].concat(v.moved ? [] : bdReach(s, v))).map(q => q.x + "," + q.y)); for (const w of ways) { const p = w.from.find(q => spots.has(q.join())); if (p) return Object.assign({}, w, { stand: p }); } return null; };
   const own = ways.length ? by(can.filter(v => who === null || v.owner === who)) : null, w = own || (ways.length && who !== null ? by(can) : null); return w ? Object.assign({ mate: !own }, w) : null;
 }
 export const bdRowBy = (s, x, y) => !!bdRowWay(s, x, y);
@@ -399,7 +402,7 @@ export function bdAct(s, who, id, a) {
   if (a.k === "machine") { // 拉拉桿：算這隻這回合做的事。第壹回合還不行，不然開打前先站好，每場都是同壹個開頭
     const m = s.machine, N = B.machine, i = m ? (m.levers || m.at).findIndex(p => p[0] === a.x && p[1] === a.y) : -1; if (i < 0) return no(W.none); if (bdDist(u, a) !== 1) return no(W.near);
     if (m.kind === "shelf") { // 推倒書架：馬上倒，往你的反方向
-      const dir = [a.x - u.x, a.y - u.y]; if (m.fell[i]) return no(W.toppled); if (!bdSpare(s) || !turn) return no(W.later); if (s.round < N.from) return no(W.nextRound); if (!bdFall(s, i, dir)[0].cells.length) return no(W.notip);
+      if (m.fell[i]) return no(W.toppled); if (!bdSpare(s) || !turn) return no(W.later); if (s.round < N.from) return no(W.nextRound); const dir = a.way === undefined ? [a.x - u.x, a.y - u.y] : BD_DIRS[a.way]; /* 沒帶方向的舊畫面：照舊往對面 */ if (!dir || (dir[0] === u.x - a.x && dir[1] === u.y - a.y) || !bdFall(s, i, dir)[0].cells.length) return no(W.notip);
       main(); m.used++; bdTopple(s, i, dir, u.id, ev);
       if (bdMain(s).some(v => v.pinned)) bdUp(s).forEach(v => { const o = v.kind === "pepe" && !v.acted && v.owner !== who && bdPlayer(s, v.owner); if (o) o.done = false; }); /* 壓住只有這回合：隊友按過結束、還有佩佩能推的，也算還沒（跟拉桿、搖鈴壹樣） */ return yes();
     }
@@ -485,10 +488,14 @@ export function bdOptions(s, who, id, focus = null) {
     return o;
   };
   // 「撞開」那壹格也管機關：站在拉桿旁邊就換成拉。旁邊也有牠的時候，點了誰就對誰；沒點，撞得動就先給牠
-  const mach = p => { // 拉這支、推這座會怎樣：壓到牠幾隻、自己人幾隻（mates 別人的）。書架看試算倒到哪幾格（cells：[x, y, 第幾座倒的]），吊桿看影子。幾點、會不會安靜、那壹招還在不在，都說 foe 那隻：先說主要的那隻
-    const m = s.machine, shelf = m.kind === "shelf", c = bdCopy(s), r = bdAct(c, who, id, { k: "machine", x: p[0], y: p[1] }), tip = r.ev.find(e => e.k === "tip") || { list: [] }, cells = shelf ? tip.list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, k])) : machCells(m);
+  const mach = p => { const m = s.machine; if (m.kind !== "shelf") return machOne(p);
+    const i = m.at.findIndex(q => q[0] === p[0] && q[1] === p[1]), away = BD_DIRS.findIndex(([a, b]) => a === p[0] - u.x && b === p[1] - u.y), ways = i < 0 || m.fell[i] ? [] : bdTipWays(s, i, u.x, u.y).map(k => machOne(p, k)).filter(o => o.ok); if (!ways.length) return machOne(p);
+    const best = ways.slice().sort((a, b) => b.hits - a.hits || a.ours - b.ours || b.dmg - a.dmg || (b.way === away) - (a.way === away))[0]; return Object.assign({}, best, { ways });
+  };
+  const machOne = (p, way) => { // 拉這支、推這座會怎樣：壓到牠幾隻、自己人幾隻（mates 別人的）。書架看試算倒到哪幾格（cells：[x, y, 第幾座倒的]），吊桿看影子。幾點、會不會安靜、那壹招還在不在，都說 foe 那隻：先說主要的那隻
+    const m = s.machine, shelf = m.kind === "shelf", c = bdCopy(s), r = bdAct(c, who, id, { k: "machine", x: p[0], y: p[1], way }), tip = r.ev.find(e => e.k === "tip") || { list: [] }, cells = shelf ? tip.list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, k])) : machCells(m);
     const on = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && cells.some(c => c[0] === v.x && c[1] === v.y)), us = on("us").filter(v => !shelf || bdGet(c, v.id).hp < v.hp), foes = on("foe").sort((a, b) => (a.minion ? 1 : 0) - (b.minion ? 1 : 0)), f = foes[0], z = f && bdGet(c, f.id), small = !!f && !bdMain(s).includes(f), n = f && r.ev.find(e => e.t === "hurt" && e.id === f.id), dmg = shelf ? (n ? n.n : 0) : bdMachHit(s);
-    return Object.assign({ k: "machine", ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: foes.length, foe: f ? f.id : null, small, dmg, stops: shelf ? !!f && !!(f.intent || f.mark) && !z.intent && !z.mark : foes.some(v => v.intent), done: shelf ? !!z && z.gone : foes.some(v => v.hp <= dmg), ours: us.length, mates: us.filter(v => v.owner !== who).length, squash: us.map(v => v.id) }, shelf ? { shelf: true, root: !!z && !z.gone && !z.quiet && !!z.rooted && !f.rooted, now: f && !small ? bdRowWay(s, f.x, f.y, who) : null, /* 這回合從別的地方推，就會被連著倒的壓到：是哪壹邊 */ heavy: !!f && cells.some(q => q[2] && q[0] === f.x && q[1] === f.y), /* 壓到牠的是被撞倒的那座 */ drop: us.filter(v => bdGet(c, v.id).down).map(v => v.id), /* 誰會被壓到蹲下 */ cells, row: tip.list.length, cuts: !(f && !small && cells.some(q => q[2] && q[0] === f.x && q[1] === f.y)) && s.round < s.max && bdRows(s).size > bdRows(c).size && !z?.gone, /* 主要的那隻沒有被連著倒的壓到，本來連得起來的卻少了：單獨推，或兩座壹起倒卻壓不重、只壓到小的 */ dir: [p[0] - u.x, p[1] - u.y] } : {});
+    return Object.assign({ k: "machine", ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, hits: foes.length, foe: f ? f.id : null, small, dmg, stops: shelf ? !!f && !!(f.intent || f.mark) && !z.intent && !z.mark : foes.some(v => v.intent), done: shelf ? !!z && z.gone : foes.some(v => v.hp <= dmg), ours: us.length, mates: us.filter(v => v.owner !== who).length, squash: us.map(v => v.id) }, shelf ? { shelf: true, root: !!z && !z.gone && !z.quiet && !!z.rooted && !f.rooted, now: f && !small ? bdRowWay(s, f.x, f.y, who) : null, /* 這回合從別的地方推，就會被連著倒的壓到：是哪壹邊 */ heavy: !!f && cells.some(q => q[2] && q[0] === f.x && q[1] === f.y), /* 壓到牠的是被撞倒的那座 */ drop: us.filter(v => bdGet(c, v.id).down).map(v => v.id), /* 誰會被壓到蹲下 */ way, cells, row: tip.list.length, cuts: !(f && !small && cells.some(q => q[2] && q[0] === f.x && q[1] === f.y)) && s.round < s.max && bdRows(s).size > bdRows(c).size && !z?.gone, /* 主要的那隻沒有被連著倒的壓到，本來連得起來的卻少了：單獨推，或兩座壹起倒卻壓不重、只壓到小的 */ dir: way === undefined ? [p[0] - u.x, p[1] - u.y] : BD_DIRS[way] } : {});
   };
   const shove = () => {
     const a = one("shove"), l = u.side === "us" ? bdLevers(s, u) : []; if (!l.length) return a; const on = l.find(p => bdLeverId(p) === focus), o = on ? mach(on) : l.map(mach).sort((a, b) => b.ok - a.ok || b.hits - a.hits || a.ours - b.ours || b.dmg - a.dmg)[0]; // 兩座書架都在旁邊：先給壓得到牠的，再來是不會壓到你們的、壓得重的

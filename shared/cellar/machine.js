@@ -40,7 +40,7 @@ export function machGround(s) {
   m.at.forEach(p => put(map, p, ".")); m.fell.forEach(f => f && f.cells.forEach(p => put(high, p, +high[p[1]][p[0]] - 1))); return { ...s, map, high };
 }
 // 底圖上，書架往四邊倒會動到的每壹格（算的時候當作都還站著）
-const tips = (m, b) => { const tile = (x, y) => (b.map[y] || "")[x] || "#", high = (x, y) => +(((b.high || [])[y] || "")[x] || 0), stand = { at: m.at }; return m.at.map((p, i) => DIRS.filter(d => tile(p[0] - d[0], p[1] - d[1]) !== "#").map(d => machTip(stand, i, d, (x, y) => tile(x, y) === "#", high)).filter(l => l[0].cells.length)); };
+const tips = (m, b) => { const tile = (x, y) => (b.map[y] || "")[x] || "#", high = (x, y) => +(((b.high || [])[y] || "")[x] || 0), stand = { at: m.at }; return m.at.map((p, i) => DIRS.filter(d => DIRS.some(n => !(n[0] === d[0] && n[1] === d[1]) && tile(p[0] + n[0], p[1] + n[1]) !== "#")).map(d => machTip(stand, i, d, (x, y) => tile(x, y) === "#", high)).filter(l => l[0].cells.length)); };
 const uniq = l => [...new Map(l.map(c => [String(c), c])).values()];
 export const machFull = (m, b) => (m.kind === "shelf" ? uniq(m.at.concat(tips(m, b).flat(2).flatMap(f => f.cells))) : machCells(m).concat(m.levers));
 export const machFlip = (m, W) => Object.assign({}, m, m.kind === "shelf" ? { at: m.at.map(p => [W - 1 - p[0], p[1]]) } : { at: [W - 2 - m.at[0], m.at[1]], levers: m.levers.map(p => [W - 1 - p[0], p[1]]) });

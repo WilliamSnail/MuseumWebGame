@@ -208,7 +208,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
   const unshade = async () => { const l = shadeG.children.slice(); shadeG.userData.k = ""; await st.run(0.4, (e, t) => l.forEach(m => { m.material.opacity = 1 - t; }), linear); l.forEach(freeAll); };
 
   // ---------- 照規則的狀態擺好 ----------
-  let ui = { sel: null, focus: null, reach: true, preview: null, aim: null };
+  let ui = { sel: null, focus: null, reach: true, preview: null, aim: null, pick: null };
   function sync(next) {
     if (next) ui = Object.assign(ui, next);
     for (const u of s.units) {
@@ -266,7 +266,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     const gold = new Set(), fell = s.machine && s.machine.down && s.machine.at, fronts = () => { if (fell) { marks.put("big", frameBig, wx(fell[0] + 0.5), topOf(...fell), wz(fell[1] + 0.5), 1.62, 1); marks.fade(id => id === "big", 0.5); } (s.front || []).forEach(([x, y]) => { if (ui.snag && ui.snag[0] === x && ui.snag[1] === y) { marks.put("snag", frameLit, wx(x), topOf(x, y), wz(y), 1, 5, 0, 1, true); return; } if (fell && machIn(s.machine, x, y)) return; const hid = bdTile(s, x, y + 1) === "#" && !gold.has(x + "," + y); marks.put("front", frameMark, wx(x), topOf(x, y), wz(y) - (hid ? 0.17 : 0), 0.97, 1, 0, hid ? 0.64 : 1); }); marks.fade(id => id === "front", 0.65); };
     s.things.filter(t => !t.held && !t.gone && !t.low && !t.seen).forEach(t => put(t.x, t.y, "thing", ring("#eadfc4", 6, [16, 12]), 0.84, 1)); // 還沒看過的東西：虛線圈
     if (s.over) { fronts(); return; }
-    const pv = ui.preview, nums = new Set((ui.aim ? [] : [ui.fall].concat(ui.ways || [])).flatMap(w => (w ? w.cells.map(c => c[0] + "," + c[1]).concat(w.cuts && w.now ? [(w.now.at[0] - w.now.dir[0]) + "," + (w.now.at[1] - w.now.dir[1])] : []).concat(w.at ? [(w.at[0] - w.dir[0]) + "," + (w.at[1] - w.dir[1])] : []) : []))); // nums：書架會倒到、寫著數字的格子，和畫了腳印的那格
+    const pv = ui.preview, nums = new Set((ui.aim ? [] : [ui.fall].concat(ui.ways || [], ui.pick || [])).flatMap(w => (w ? w.cells.map(c => c[0] + "," + c[1]).concat(w.cuts && w.now ? [w.now.stand.join()] : []).concat(w.stand ? [w.stand.join()] : []) : []))); // nums：書架會倒到、寫著數字的格子，和畫了腳印的那格
     if (s.mode === "turn") {
       const cells = new Map(), press = new Map(); (pv && pv.danger ? pv.danger : bdDanger(s)).forEach(d => { if (d.machine) { press.set(d.x + "," + d.y, d.n); return; } /* 大畫框的影子自己會變紅，不再疊紅線，只寫站在裡面少幾點 */ const k = d.x + "," + d.y, o = cells.get(k) || { n: 0, san: 0, hide: false, by: new Set() }; o.by.add(d.by); if (d.n == null) o.hide = true; else { o.n += d.n; o.san += d.san || 0; } cells.set(k, o); });
       const tell = new Set([...cells.values()].flatMap(o => [...o.by])), only = tell.size > 1 && tell.has(ui.focus) ? ui.focus : null; // 兩隻以上要動手：點了誰就只亮誰的
@@ -277,7 +277,8 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     }
     // 牠占的那格框起來；旁邊站得到的格亮青框（這回合走得到的最明顯）。跟走路的圓點、金圈分得開
     if (s.mode === "turn" && ui.beside && !ui.aim) { put(ui.beside.foe[0], ui.beside.foe[1], "mine", besideFoe, 1.04, 4); ui.beside.cells.forEach(([x, y, ok]) => put(x, y, "beside" + ok, beside(ok), 0.98, 4)); }
-    fronts(); const step = (w, hot) => { const p = [w.at[0] - w.dir[0], w.at[1] - w.dir[1]]; falls({ cells: [p], dir: [0, 0], rim: true }, hot); put(...p, "foot", foot, 0.9, 4, -T.a); }; if (ui.fall && !ui.aim) { falls(ui.fall, !!(pv && pv.machine)); if (ui.fall.cuts && ui.fall.now) step(ui.fall.now, false); /* 這回合站那格推就連得起來：下面那行說的腳印 */ } if (ui.ways && !ui.aim) ui.ways.forEach(w => { falls(w, true); step(w, true); });
+    fronts(); const step = (w, hot) => { const p = w.stand || [w.at[0] - w.dir[0], w.at[1] - w.dir[1]]; falls({ cells: [p], dir: [0, 0], rim: true }, hot); put(...p, "foot", foot, 0.9, 4, -T.a); }; if (ui.fall && !ui.aim) { falls(ui.fall, !!(pv && pv.machine)); if (ui.fall.cuts && ui.fall.now) step(ui.fall.now, false); /* 這回合站那格推就連得起來：下面那行說的腳印 */ } if (ui.ways && !ui.aim) ui.ways.forEach(w => { falls(w, true); step(w, true); });
+    (ui.pick || []).forEach(w => { const [dx, dy] = w.dir, d = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3; falls(w, true); marks.put("pick" + d, arrow(d), wx(w.x + dx * 0.68), topOf(w.x + dx, w.y + dy) + 0.02, wz(w.y + dy * 0.68), 0.74, 5); }); // 按了「推倒」：每壹邊壹支金色箭頭，點哪邊就往哪邊倒
     if (s.mode === "turn" && !ui.aim) s.units.filter(v => /^(todo|walked|go)$/.test((ui.state || {})[v.id]) && !v.gone && v !== u).forEach(v => { const fresh = ui.state[v.id] === "todo"; put(v.x, v.y, "todo" + fresh, ring(fresh ? "#a6e36e" : "#7cc8ff", 8), 0.92, 3); }); // 還能動的：腳下的圈跟隊員那排的標籤同色，待命綠、走過了藍
     if (me && hue) s.units.filter(v => v.side === "us" && v.owner !== me && !v.gone && !v.down).forEach(v => put(v.x, v.y, "who" + hue(v.owner), ring(hue(v.owner), 7), 0.98, 3)); // 別人的：腳下是他的顏色
     if (u) put(u.x, u.y, "sel", ring("#ffd257", 9), 1.02, 3);
