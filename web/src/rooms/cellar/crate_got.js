@@ -9,6 +9,7 @@ import { h, note, snd } from "../../core/ui_dom.js";
 import { hatMatIcon, hatWorn } from "../../core/ui_hat.js";
 import { hatMendText } from "../../../../shared/social/hatcraft.js";
 import { itemIcon } from "./board_icons.js";
+import { holdemItemIcon } from "../casino/holdem_items_ui.js";
 
 // 有帽子壞了：接在卡片最上面那句話下面，剛打開就看得到（詳細的在 gotView 最下面）。寫出是哪幾頂。鴨舌帽不能修，寫去哪裡看怎麼再拿
 export function brokeSay(worn) {
@@ -21,11 +22,11 @@ export const leftSay = worn => (worn || []).slice().sort((a, b) => a.to - b.to).
 export const leftNote = got => { const l = (got && got.worn) || [], g = (got && got.g) || {}, w = leftSay(l), t = [w && w + "。", BD_TEXT.parcel[g.held], g.missed && `${BD_TEXT.got.missed}，${BD_TEXT.got.missedS}。`].filter(Boolean).join(""); if (t) note(t, l.some(x => x.to <= 0) ? "bad" : ""); };
 const T = BD_TEXT.got, MEDAL = ["insp", "floor", "unlock", "key", "book", "foe", "drop", "hurt", "line"], PIC = { chips: "/kit/chip-coin.webp", san: "/kit/icon-san.webp" }; // MEDAL：小銅章一排的順序（圖用 tools/assets/got_medals.cjs 畫）
 export const gotMedal = (k, cls = "medal") => h("i", { class: cls, "aria-hidden": "true", style: { backgroundPosition: 100 * Math.max(0, MEDAL.indexOf(k)) / (MEDAL.length - 1) + "% 0" } });
-const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "item" ? itemIcon(x.id) : x.k === "hat" ? hatMatIcon(x.id, "crate-got-i") : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : gotMedal(x.k, "crate-got-i medal"), h("span", { class: "crate-got-t" }, h("b", null, x.tag ? h("i", { class: "crate-ev" }, x.tag) : null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
+const row = x => h("li", { class: "crate-got-r k-" + x.k + (x.bad ? " bad" : "") }, x.k === "deck" ? h("i", { class: "crate-got-i deck", "aria-hidden": "true" }, holdemItemIcon(x.id)) : x.k === "item" ? itemIcon(x.id) : x.k === "hat" ? hatMatIcon(x.id, "crate-got-i") : PIC[x.k] ? h("img", { class: "crate-got-i", src: PIC[x.k], alt: "" }) : gotMedal(x.k, "crate-got-i medal"), h("span", { class: "crate-got-t" }, h("b", null, x.tag ? h("i", { class: "crate-ev" }, x.tag) : null, x.t), x.s ? h("small", null, x.s) : null), x.n ? h("strong", null, x.n) : null);
 const HEAD = o => o.head || (o.win === false ? (o.trial ? T.trialLose : T.lose) : o.trial ? T.trial : T.head);
 export function gotView(lines, o = {}) {
   const list = h("ul", { class: "crate-got-l" }, lines.map(row)), box = h("section", { class: "crate-got" + (o.trial ? " trial" : ""), "aria-label": HEAD(o) }, h("h3", null, HEAD(o)), lines.length ? list : h("p", { class: "crate-got-0" }, T.none), o.trial && o.win ? h("p", { class: "crate-got-0" }, T.chipsMaybe) : null, o.win === false ? h("p", { class: "crate-got-0" }, T.loseTip) : null, hatWorn((o.worn || []).slice().sort((a, b) => a.to - b.to)));
   if (o.late) box.hidden = true; // 只剩晚到的那幾行：到了才畫，沒拿到就整塊不出現
-  [].concat(o.chips || []).forEach(p => Promise.resolve(p).then(r => { if (!r || !(r.found > 0 || r.deck) || (!box.isConnected && !o.late)) return; const e = row(r.deck ? { k: "line", t: T.deckName[r.deck] || r.deck, n: "+1", s: T.deck } : { k: "chips", t: T.chips, n: "+" + r.found.toLocaleString("en-US"), s: r.line || "" }); if (!list.isConnected) { const z = box.querySelector(".crate-got-0"); if (z) z.replaceWith(list); } const bad = list.querySelector(".bad"); if (bad) bad.before(e); else list.append(e); box.hidden = false; snd("coin"); }).catch(() => {}));
+  [].concat(o.chips || []).forEach(p => Promise.resolve(p).then(r => { if (!r || !(r.found > 0 || r.deck) || (!box.isConnected && !o.late)) return; const e = row(r.deck ? { k: "deck", id: r.deck, t: T.deckName[r.deck] || r.deck, n: "+1", s: T.deck } : { k: "chips", t: T.chips, n: "+" + r.found.toLocaleString("en-US"), s: r.line || "" }); if (!list.isConnected) { const z = box.querySelector(".crate-got-0"); if (z) z.replaceWith(list); } const bad = list.querySelector(".bad"); if (bad) bad.before(e); else list.append(e); box.hidden = false; snd("coin"); }).catch(() => {}));
   return box;
 }
