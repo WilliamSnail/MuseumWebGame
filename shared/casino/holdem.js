@@ -19,7 +19,7 @@
 import { NUM } from "../core/config.js";
 import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
-import { mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
+import { hashStr, mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
 import { hdNpcPlay } from "./holdem_npc.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasCanTop, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasTold, npcCasTopNews, npcCasStyle , npcCasPlayKey } from "./npc.js";
 import { npcCardBand } from "../npc/card.js";

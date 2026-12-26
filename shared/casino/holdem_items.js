@@ -361,7 +361,7 @@ export function hiNpcShow(t, uid, ctx) {
   if (!what || (s.hi && (s.hi.choco || s.hi.ring))) return null;
   const by = hiBy(t, uid);
   if (by.show != null && hiN(by.n) - by.show < C.every) return null;
-  const dice = tag => mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${uid}|${tag}`))();
+  const dice = tag => mulberry32(secretSeed(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${uid}|${tag}`, ctx.day))();
   const calm = s.npc.id === "v-bin" && t.curBet - s.bet <= 0; // 彬彬緊張（要跟注）才吃
   if (dice("toy") >= C.p * (calm ? 0.3 : 1)) return null;
   const k = what[Math.floor(dice("which") * what.length)];
