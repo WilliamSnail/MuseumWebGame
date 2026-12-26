@@ -401,6 +401,11 @@ body.reduce-motion .race-dot { transition: none; }
 @media (max-width: 999px) {
   .race-map { top: auto; bottom: 4px; padding: 2px 4px; gap: 0; font-size: var(--type-tiny); } /* 右下角：跑的那群在左上 */
   .race[data-step="run"] .race-map:not(.big) .race-mapfacts { display: none; }
+  /* 看馬、押：右下只放圖，字拆到左下，五隻佩佩都露出來（翊文 12-26） */
+  .race:not([data-step="run"]) .race-map:not(.big) { left: 4px; flex-direction: row-reverse; justify-content: space-between; align-items: flex-end; padding: 0; border: 0; background: none; pointer-events: none; }
+  .race:not([data-step="run"]) .race-map:not(.big) > * { padding: 2px 4px; border: 2px solid #E0B75A; border-radius: 10px; background: #0F2A1E; pointer-events: auto; }
+  .race:not([data-step="run"]) .race-map:not(.big) .race-mapart { box-sizing: content-box; width: 80px; height: 56px; }
+  .race:not([data-step="run"]) .race-map:not(.big) .race-mapfacts { align-items: flex-start; }
   .race[data-step="run"] .race-threw { right: 108px; } /* 讓開右下角的小圖 */
   .race-map:not(.big) .race-mapart { width: 100px; height: 60px; }
   .race[data-step="run"] .race-map:not(.big) .race-mapart { width: 84px; height: 64px; }

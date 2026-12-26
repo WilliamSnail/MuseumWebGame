@@ -55,7 +55,7 @@ const abilityTips = () => {
 const suits = (p, d) => ((d.fav || []).includes(p) ? 1 : (d.bad || []).includes(p) ? -1 : 0);
 // 「6 彎・上坡 2」；舊伺服器沒有賽道就回空字串
 const roadSay = c => { const t = trackOf(c); if (!t) return ""; const f = trackFacts(t); return `${f.turns} 彎・上坡 ${f.up}・下坡 ${f.down}`; };
-const secSay = c => (c.runSec ? `約 ${c.runSec} 秒` : ""); // 這壹場大概跑多久：開跑前就要說
+const secSay = c => (c.aboutSec ? `約 ${c.aboutSec} 秒` : ""); // runSec 是整個「跑」那步，不能拿來說 // 這壹場大概跑多久：開跑前就要說
 const UNITS = [100, 1000, 10000, 100000];
 const STEPS = { cheer: ["看馬", "挑壹隻，幫牠加油"], bet: ["押", "選壹隻，再按「押」"], run: ["跑", "開跑了，看誰先衝線"], pay: ["結算", "下壹場快開始了"] };
 const SAY_MS = 3000, BUB_GAP = 6, BUB_MIN = 130, BUB_MAX = 220, KIND = { first: "第壹", two: "前兩名" }, FACES = 6, TRAVELERS = 6; // 跑道邊最多站 6 位旅客（全館共用）
@@ -310,7 +310,7 @@ function howSheet(st) {
   return sheetBox(st, "怎麼玩",
     h("ul", { class: "race-how" },
       h("li", null, "五隻比誰快，先衝線的贏。全館看的是同壹場。"),
-      h("li", null, "落後太多的會跑得比較拚，領先的照自己的腳步跑。"),
+      h("li", null, "落後太多的會跑得比較拚，領先的照自己的腳步跑。賠率已經算進去。"),
       h("li", null, `加油最多的那隻起跑＋${C.cheerPlus}（館友算 ${C.votes.human} 票、旅客算 ${C.votes.npc} 票）。牠比較會贏，押中就拿得比較少。`),
       h("li", null, "抱枕：踩到的多跑壹格。香蕉皮：踩到的少壹格。"),
       h("li", null, "押第壹名或前兩名，押了不能取消。能力已經算進賠率裡。"),

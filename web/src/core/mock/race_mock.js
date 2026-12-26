@@ -2,11 +2,13 @@ import { pepeKey, pillowKeyOf } from "../../../../shared/core/logic.js";
 // 抱枕要用真的編號，立體跑道才畫得出來；青蛙那個有印花
 const PICK = { 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" };
 const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }));
-// =========================================================//  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
+// ================================================================
+//  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
 //  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
-// =========================================================import { NUM } from "../../../../shared/core/config.js";
+// ================================================================
+import { NUM } from "../../../../shared/core/config.js";
+import { casRaceAboutSec, casRaceRunSec } from "../../../../shared/casino/race.js";
 import { trackMock } from "./race_track_mock.js";
-import { casRaceRunSec } from "../../../../shared/casino/race.js";
 import { casRaceFit } from "../../../../shared/casino/race_odds.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
@@ -62,7 +64,7 @@ function build(step, uid) {
   };
   if (/[?&]track\b/.test(location.search)) { // &track：隨機賽道、吃香吃虧、結算追回幾格
     // 吃香吃虧、秒數照規則那支算，不自己編
-    for (const [c, set] of [[view, { L: 105, track: 7, ver: 1 }], [view.next, { L: 75, track: 11, ver: 1 }]]) Object.assign(c, set, casRaceFit({ ...set, wax: c.wax }), { runSec: casRaceRunSec(set.L) });
+    for (const [c, set] of [[view, { L: 105, track: 7, ver: 1 }], [view.next, { L: 75, track: 11, ver: 1 }]]) Object.assign(c, set, casRaceFit({ ...set, wax: c.wax }), { runSec: casRaceRunSec(set.L), aboutSec: casRaceAboutSec(set.L) });
     if (view.run && view.run.order) view.run.back = { p: 2, cell: "up", n: 3 };
   }
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的

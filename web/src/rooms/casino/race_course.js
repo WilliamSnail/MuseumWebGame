@@ -57,10 +57,11 @@ export function makeCourse(v, { arts, small, ready }) {
 
   // 地上的箭頭：平的淡淡的，每 4 格壹個；上坡、下坡每格壹條橫過五條跑道的
   const arrow = (color, w) => new MeshBasicMaterial({ map: texOf(canvasOf(64, 128, c => { c.strokeStyle = color; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(18, 14); c.lineTo(46, 64); c.lineTo(18, 114); c.stroke(); })), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: DoubleSide });
-  const lie = (d, i, w, h, m, up = 0.02) => { const p = at(d, i), q = at(d + 0.2, i), o = new Mesh(new PlaneGeometry(w, h), m); o.rotation.order = "YZX"; o.rotation.set(-Math.PI / 2, 0, 0); const s = new Group(); s.add(o); s.position.set(p.x, p.y + up, p.z); s.rotation.order = "YZX"; s.rotation.y = -p.a; s.rotation.z = Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z)); g.add(s); return s; };
+  // 同壹種箭頭合成壹次畫（分開畫的話，坡長的賽道光箭頭就要多畫壹百多次）
+  const lie = (list, w, h, m) => { if (!list.length) return; const o = many(new PlaneGeometry(w, h), m, list, (q, [d, i]) => { const p = at(d, i), n = at(d + 0.2, i); q.rotation.set(-Math.PI / 2, -p.a, Math.atan2(n.y - p.y, Math.hypot(n.x - p.x, n.z - p.z)), "YZX"); q.position.set(p.x, p.y + 0.02, p.z); }); g.add(o); };
   const soft = arrow("#fff3cfb0", 10), upM = arrow("#ffffff", 13), downM = arrow("#8fe0ff", 13);
-  for (let d = 4; d < L - 2; d += 5) if (!["up", "down"].includes(cellAt(d))) [2].forEach(i => lie(d + 0.5, i, 0.5, 0.9, soft));
-  T.slopes.forEach(s => { for (let k = 0; k < s.cells; k++) [0, 1, 2, 3, 4].forEach(i => lie(s.from + k + 0.5, i, 0.5, 0.6, s.dir > 0 ? upM : downM)); });
+  const calm = []; for (let d = 4; d < L - 2; d += 5) if (!["up", "down"].includes(cellAt(d))) calm.push([d + 0.5, 2]); lie(calm, 0.5, 0.9, soft);
+  [[1, upM], [-1, downM]].forEach(([dir, m]) => lie(T.slopes.filter(s => (s.dir > 0 ? 1 : -1) === dir).flatMap(s => Array.from({ length: s.cells * 5 }, (_, n) => [s.from + Math.floor(n / 5) + 0.5, n % 5])), 0.5, 0.6, m));
 
   // 字：起點的名字、格子號碼、上坡下坡的牌子。字壹直是正的，不跟著路轉
   const words = (text, w, h, fg, bg) => new MeshLambertMaterial({ map: texOf(canvasOf(w, h, c => { if (bg) { c.fillStyle = bg; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 14); c.fill(); c.strokeStyle = "#ffe9bd"; c.lineWidth = 5; c.stroke(); } c.fillStyle = fg; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `900 ${Math.round(h * 0.62)}px ${FONT}`; c.fillText(text, w / 2, h / 2 + 3); })), transparent: true, side: DoubleSide, emissive: "#ffffff", emissiveIntensity: 0.12 });
