@@ -537,9 +537,9 @@ body.reduce-motion .race-dot { transition: none; }
 }
 @media (max-width: 999px) {
   .race-detail.hex .race-more > .race-hex { --r: 23px; --g: 5px; --w: 6px; }
-  .race-detail.hex .race-more { column-gap: 10px; }
+  .race-detail.hex .race-more { column-gap: 8px; }
   .race-sheet.hex li .race-hex { --r: 17px; --g: 4px; --w: 4px; }
-  .race .race-sheet.hex ul:not(.race-how) li { column-gap: 10px; }
+  .race .race-sheet.hex ul:not(.race-how) li { column-gap: 8px; }
 }
 /* 名字放圓牌下會互相蓋到的兩個地方：手機能力表改放旁邊、電腦看馬的票數讓開「爬坡」 */
 @media (min-width: 1000px) {
@@ -566,7 +566,7 @@ body.reduce-motion .race-dot { transition: none; }
 @media (max-width: 999px) {
   .race-sheet.hex li .race-hex { --w: 34px; }
   .race-sheet.hex li .race-hex-at.c1 em, .race-sheet.hex li .race-hex-at.c2 em { left: calc(100% + 9px); }
-  .race-sheet.hex li .race-hex-at.c1, .race-sheet.hex li .race-hex-at.c2 { margin-left: 3px; }
+  .race-sheet.hex li .race-hex-at.c1, .race-sheet.hex li .race-hex-at.c2 { margin-left: 4px; }
   .race-sheet.hex li .race-hex-at.c4, .race-sheet.hex li .race-hex-at.c5 { margin-left: -3px; }
   .race-sheet.hex li .race-hex-at.c2, .race-sheet.hex li .race-hex-at.c4 { margin-top: -3px; }
   .race-detail.hex .race-hex-at.c5 em { margin-left: -4px; }
@@ -587,7 +587,7 @@ body.reduce-motion .race-dot { transition: none; }
 .race-nums b { font-size: var(--type-body); font-variant-numeric: lining-nums tabular-nums; }
 .race-nums small { font-size: var(--type-tiny); }
 .race-tabs { display: flex; gap: 4px; flex: none; }
-.race-tabs button { flex: 1; min-height: 34px; border: 2px solid #B8934E; border-radius: 10px; background: #0F2A1E; color: #FFF3CF; font: inherit; font-size: var(--type-body); font-weight: 800; cursor: pointer; }
+.race-tabs button { flex: 1; min-height: 36px; border: 2px solid #B8934E; border-radius: 10px; background: #0F2A1E; color: #FFF3CF; font: inherit; font-size: var(--type-body); font-weight: 800; cursor: pointer; }
 .race-tabs button.on { background: #FFD34D; color: #2A1E16; }
 .race[data-step="cheer"] .race-mid { background: none; }
 .race[data-step="cheer"] .race-host { visibility: hidden; }
