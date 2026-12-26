@@ -121,9 +121,10 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   // 跑出畫面的：小頭像排在牠自己那條跑道的邊上
   // 跑出畫面的：頭像＋第幾名＋往哪邊，貼在那個方向的邊上；躲開頭像、小圖、「誰丟的」、還看得到的佩佩
   const TAG = [70, 26], hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const liveLow = () => sayEl.classList.contains("live") && globalThis.innerWidth >= 1000; // 跟 race_3d.css 的 .r3-say.live 同壹個寬度
   function marks() {
     const on = !done && v && v.run && !look.pay, spots2 = actors.map(a => put(a.g.position.x, a.g.position.y + 0.5, a.g.position.z)), top = eyeTop(), lid = x => (small || x < HUD[0] ? top : 2), out = spots2.map(([x, y]) => x < 4 || x > st.w - 4 || y < lid(x) || y > st.h + 4);
-    const busy = [[0, 0, small ? st.w : HUD[0], top], ...(say.data ? [small ? [40, top, st.w - 40, top + 36] : [st.w * 0.64 - 130, 0, st.w * 0.64 + 130, 40]] : []), MAP(), ...(small ? [] : [[st.w - 190, st.h - 76, st.w, st.h]]), ...spots2.filter((_, p) => !out[p]).map(([x, y]) => [x - 34, y - 34, x + 26, y + 30])];
+    const busy = [[0, 0, small ? st.w : HUD[0], top], ...(say.data ? [liveLow() ? [st.w - 220 - [...say.data].length * 24, st.h - 44, st.w - 190, st.h] : small ? [40, top, st.w - 40, top + 36] : [st.w * 0.64 - 130, 0, st.w * 0.64 + 130, 40]] : []), MAP(), ...(small ? [] : [[st.w - 190, st.h - 76, st.w, st.h]]), ...spots2.filter((_, p) => !out[p]).map(([x, y]) => [x - 34, y - 34, x + 26, y + 30])];
     tags.forEach((t, p) => { let where = ""; if (on && out[p]) {
       const [x, y] = spots2[p], cx = st.w / 2, cy = (top + st.h) / 2, way = Math.round(Math.atan2(y - cy, x - cx) / (Math.PI / 4)) + 4, bx = Math.max(2, Math.min(st.w - TAG[0] - 2, x - TAG[0] / 2)), by = Math.max(2, Math.min(st.h - TAG[1] - 2, y - TAG[1] / 2)), side = x < 4 || x > st.w - 4; let box = null;
       for (let k = 0; k < 24 && !box; k++) { const go = Math.ceil(k / 2) * 14 * (k % 2 ? 1 : -1), l = side ? bx : bx + go * 2.6, u = side ? by + go : by, b = [l, u, l + TAG[0], u + TAG[1]]; if (l >= 2 && u >= 2 && b[2] <= st.w - 1 && b[3] <= st.h - 1 && !busy.some(q => hit(b, q))) box = b; }
@@ -145,7 +146,8 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   }
   // 「你押的」箭頭：看照片判定的時候整張畫布是黑白的，換成畫布外面的那壹個，才會壹直是金色
   function gold(photo) { actors.forEach((a, p) => { const el = golds[p]; if (!photo || !a.bet) { el.style.visibility = "hidden"; return; } a.mark.visible = false; scene.updateMatrixWorld(); const { x, y, z } = a.mark.getWorldPosition(new Vector3()), [px, py] = put(x, y, z), k = st.h / lens().H; el.style.left = Math.round(px) + "px"; el.style.top = Math.round(py) + "px"; el.style.width = Math.round(0.42 * k) + "px"; el.style.height = Math.round(0.36 * k) + "px"; el.style.visibility = "visible"; }); }
-  const tell = s => { if (!stage && !look.pay && sayEl.classList.contains("side")) sayEl.classList.remove("side"); const top = (small ? Math.round(eyeTop()) + 2 : 4) + "px"; if (sayEl.style.top !== top) sayEl.style.top = top; if (say.data === s) return; say.data = s; sayEl.classList.toggle("dash", s.endsWith("衝了壹下！")); sayEl.style.visibility = s ? "visible" : "hidden"; };
+  let sayTop = ""; const tell = (s, live = false) => { if (sayEl.classList.contains("live") !== live) sayEl.classList.toggle("live", live); // 實況那行放哪看 race_3d.css
+    if (!stage && !look.pay && sayEl.classList.contains("side")) sayEl.classList.remove("side"); const top = (small ? Math.round(eyeTop()) + 2 : 4) + "px"; if (sayTop !== top) sayEl.style.setProperty("--top", sayTop = top); if (say.data === s) return; say.data = s; sayEl.classList.toggle("dash", s.endsWith("衝了壹下！")); sayEl.style.visibility = s ? "visible" : "hidden"; };
 
   // ---------- 擺 ----------
   const who = uid => ((v.who || []).find(w => w.uid === uid) || {}).name || "";
@@ -218,7 +220,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     if (slow && T > end && T < back) { const k = (T - end) / SLOW_SEC; t = mix(slow[0], slow[1], Math.min(1, k * 1.25)); if (time.tie && k > 0.58) { t = Math.min(time.cross[order[0]], t); photo = true; } } else if (T >= back) t = end + (T - back);
     flying.length = 0; actors.forEach((a, p) => { a.mark.visible = a.bet && (T < back || p === one); }); pose(t); st.canvas.style.filter = photo ? "grayscale(1) contrast(1.15)" : ""; const seen = slow && T > end ? win : t; follow(packAt(seen, true), packAt(seen, false), T < back ? 0 : slow ? 1 : c01((T - back) / 0.7), 1 - sm(span(T, -2.9, -1.5)), ownAt(seen)); done = T >= back;
     if (T >= back) { const u = T - back, a = actors[one]; actors.forEach((b, p) => { seat(b, p, mix(b.d, stop(p) + (p === one ? 1.9 / CELL : 0), sm(c01((t - Math.max(end, time.cross[p])) / 0.9)))); }); /* 第四、五名還在跑，到了才停 */ a.body.position.y = 0.32 * Math.abs(Math.sin(u * 5)) * (1 - c01((u - 1.6) / 0.8) * 0.8); a.body.rotation.z = 0.1 * Math.sin(u * 10); confetti(a.g.position); bits.set(u + 0.01); prize(u); } else { const u = T - win; confetti(U.at(L, one == null ? 2 : one)); bits.set(u > 0 && T < end ? u : 0); }
-    if (!stage) tell(T < -2.98 ? "" : T < 0 ? String(Math.ceil(-T)) : T < 0.7 ? "跑！" : time.waits(T) ? "等名次出來" : photo ? (T > back - 0.5 ? `${actors[one].name}贏了壹點點` : "看照片判定") : slow && T > end && T < back ? "放慢再看壹次" : T >= back ? `第壹名　${actors[one].name}` : T < end ? shout(t) || live.say(t, at) : ""); actors.forEach(a => { a.rank.visible = !stage && t > 0.3 && T < back; }); ranks(); aim(); tossNames(); gold(photo);
+    const running = T >= 0.7 && T < end && !time.waits(T); if (!stage) tell(T < -2.98 ? "" : T < 0 ? String(Math.ceil(-T)) : T < 0.7 ? "跑！" : time.waits(T) ? "等名次出來" : photo ? (T > back - 0.5 ? `${actors[one].name}贏了壹點點` : "看照片判定") : slow && T > end && T < back ? "放慢再看壹次" : T >= back ? `第壹名　${actors[one].name}` : T < end ? shout(t) || live.say(t, at) : "", running); actors.forEach(a => { a.rank.visible = !stage && t > 0.3 && T < back; }); ranks(); aim(); tossNames(); gold(photo);
   }
   // ---------- 頒獎：第 u 秒，go 是走上台走到哪（0～1） ----------
   let stage = false; // 台上的時候，跑道的字不寫

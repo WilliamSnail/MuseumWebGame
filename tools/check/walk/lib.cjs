@@ -70,4 +70,4 @@ function walk(fn) {
     process.exit(bad ? 1 : 0);
   })();
 }
-module.exports = { walk, screen, rt, log, ck, sleep, BASE, OUT };
+module.exports = { walk, screen, doc, save, rt, log, ck, sleep, BASE, OUT };
