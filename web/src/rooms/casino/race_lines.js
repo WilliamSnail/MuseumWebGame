@@ -43,6 +43,6 @@ export const capLines = (lines, max = RACE_LINES_MAX) => lines.filter(Boolean).s
 export function stakeOf(bets, waiting, p) {
   return ["first", "two"].map(k => {
     const list = [...bets, ...waiting].filter(b => b.p === p && b.k === k);
-    return { k, n: list.length, amt: list.reduce((a, b) => a + b.amt, 0) };
+    return { k, n: list.length, amt: list.reduce((a, b) => a + b.amt, 0), units: list.map(b => b.amt) };
   }).filter(x => x.n);
 }

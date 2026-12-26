@@ -107,6 +107,8 @@ button.race-pepe.on { border-color: #FFD34D; }
 .race-soon.slip { background: #E8C33A; color: var(--parch-ink); }
 .race-moved { display: flex; flex-direction: column; align-items: center; min-height: 22px; font-size: var(--type-small); white-space: nowrap; }
 .race-moved s { display: none; font-size: var(--type-tiny); opacity: .65; }
+.race-moved .seats-face { width: 14px; height: 14px; flex: none; }
+.race-moved:has(.seats-face) { flex-direction: row; justify-content: center; align-items: center; gap: 0; letter-spacing: -.04em; }
 .race-moved b.down { color: var(--money-down-ink); } .race-moved b.up { color: var(--money-up-ink); }
 .race-tossrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .race-toss { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 2px 8px; border: 2px solid; border-radius: 10px; font: inherit; line-height: 1.2; text-align: left; color: #2A1E16; cursor: pointer; }
@@ -471,9 +473,8 @@ body.reduce-motion .race-dot { transition: none; }
 .race-stack i { width: 16px; height: 7px; border-radius: 4px; border-width: 1px; margin-top: -1px; }
 .race-flychip { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
 .race-plus { position: fixed; z-index: 60; pointer-events: none; font-size: var(--type-body); font-weight: 900; color: #FFD34D; text-shadow: 0 0 3px #2A1E16, 0 1px 0 #2A1E16; white-space: nowrap; }
-@media (max-width: 999px) { .race-stake .race-wide { display: none; } .race-stack { right: 1px; top: 18px; } .race-stack i { width: 11px; } .race-stake-row { gap: 2px; } .race-stake-row b { font-size: var(--type-tiny); } }
+/* 手機卡片窄：籌碼不疊在佩佩上，「共多少」「幾次」分兩行 */
+@media (max-width: 999px) { .race-stack { display: none; } .race-stake { max-width: 100%; } .race-stake-row { flex-direction: column; gap: 0; } .race-stake-row b { font-size: var(--type-tiny); } .race-stake-row em { padding: 0; min-width: 0; background: none; color: inherit; } }
 
 /* 手機的賽馬：邀請、通知卡改放在步驟和倒數下面（跑道上半部），不蓋步驟、小圖和五張佩佩卡 */
 @media (max-width: 999px) { body:has(.race) .inv-stack { top: calc(env(safe-area-inset-top) + 118px); bottom: auto; } }
-/* 手機卡片窄：次數的小圓圈放到籌碼上面，下面只寫「共多少」 */
-@media (max-width: 999px) { .race-stake-row em { position: absolute; right: 1px; top: 3px; line-height: 16px; } .race-stake-row + .race-stake-row em { top: 34px; } }

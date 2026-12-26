@@ -21,7 +21,7 @@ const assert = require("assert");
   assert.strictEqual(L.capLines(["1", "2", "3", null, "4", "5"]).length, 5);
   assert.deepStrictEqual(L.capLines(["1", "2", "3", "4", "5", "6", "7"]), ["1", "2", "3", "4", "5"]);
   const bet = { k: "first", p: 1, amt: 5000 };
-  assert.deepStrictEqual(L.stakeOf([bet], [bet, bet], 1), [{ k: "first", n: 3, amt: 15000 }], "按 3 次（兩次還沒回）也要算 3 次");
+  assert.deepStrictEqual(L.stakeOf([bet], [bet, bet], 1), [{ k: "first", n: 3, amt: 15000, units: [5000, 5000, 5000] }], "按 3 次（兩次還沒回）也要算 3 次");
   assert.deepStrictEqual(L.stakeOf([bet, { ...bet, k: "two" }], [], 1).map(x => x.k), ["first", "two"], "兩種押法分開");
   console.log("race_lines ok");
 })().catch(e => { console.error(e); process.exit(1); });

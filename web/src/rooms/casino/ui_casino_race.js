@@ -352,7 +352,7 @@ function runner(st, p) {
     if (soon.length) cls += " soon";
     const inner = [h("span", { class: "race-rk" }), pepeArt(p), h("b", { class: "race-name" }, nameOf(p)),
       soon.length ? h("span", { class: "race-soons" }, soon.map(d => h("em", { class: "race-soon" + (d < 0 ? " slip" : "") }, raceIcon(d > 0 ? "pillow" : "banana"), d > 0 ? "枕快到" : "皮快到"))) : null, // 卡片窄：寫短的，前面放小圖示
-      changed.length ? h("span", { class: "race-moved" }, changed.map(g => h("span", null, g.was === null ? null : h("s", null, "×" + g.was), h("b", { class: odd(g.m) > (g.was ?? odd(g.list[0].m0)) ? "up" : "down" }, "×" + odd(g.m), odd(g.m) > (g.was ?? odd(g.list[0].m0)) ? "▲" : "▼"))))
+      changed.length ? h("span", { class: "race-moved" }, backers.filter(w => w.uid === myId()).map(backerFace), changed.map(g => h("span", null, g.was === null ? null : h("s", null, "×" + g.was), h("b", { class: odd(g.m) > (g.was ?? odd(g.list[0].m0)) ? "up" : "down" }, "×" + odd(g.m), odd(g.m) > (g.was ?? odd(g.list[0].m0)) ? "▲" : "▼"))))
         : h("span", { class: "race-on" }, meFirst(backers).slice(0, 3).map(backerFace), bets.length ? h("small", null, "你押的") : null)];
     return mine.bets.length ? h("div", { class: cls }, inner)
       : h("button", { type: "button", class: cls + (st.sel === p ? " on" : ""), "aria-pressed": String(st.sel === p), "aria-label": `${nameOf(p)}佩佩，丟東西給牠`, onClick: () => { st.sel = p; st.toss = {}; draw(); } }, inner);
@@ -434,16 +434,23 @@ const waiting = st => (st.waiting || []).filter(b => st.view && b.race === st.vi
 function placeBet(st, k, p, amt, from) {
   const mark = { k, p, amt, race: st.view.race };
   (st.waiting || (st.waiting = [])).push(mark); snd("coin"); draw();
-  dropChip(from, () => st.el && st.el.runs.children[p], casNum(amt));
+  dropChip(from, () => st.el && st.el.runs.children[p], amt);
   st.chain = (st.chain || Promise.resolve()).then(async () => {
     let r;
     try { r = await NET.call("casinoRace", { race: mark.race, nonce: nonce(), act: "bet", k, p, amt }); }
     catch (e) { r = { ok: false, reason: (e && e.message) || "沒辦法。" }; }
     if (!alive(st)) return;
     st.waiting.splice(st.waiting.indexOf(mark), 1);
-    if (!r || r.ok === false) { snd("error"); note(`${casNum(amt)} 沒押成：${(r && r.reason) || "沒辦法。"}`, "bad"); } else take(st, r);
+    if (!r || r.ok === false) betFailed(st, amt, (r && r.reason) || "沒辦法。"); else take(st, r);
     draw();
   });
+}
+// 沒押成：跟邀請卡同壹個地方的壹張卡；同樣的金額、原因合成壹張（×2）
+function betFailed(st, amt, reason) {
+  const key = `${amt}|${reason}`, old = st.fail;
+  const n = old && old.key === key ? old.n + 1 : 1;
+  if (old) old.close();
+  st.fail = { key, n, close: ADDONS.noticeCard({ text: `${casNum(amt)} 沒押成${n > 1 ? ` ×${n}` : ""}`, sub: reason, ms: 6000, onClose: () => { st.fail = null; } }) };
 }
 const betName = b => `${nameOf(b.p)}${KIND[b.k]}`, betText = b => `${betName(b)} ${casNum(b.amt)}`;
 const odd = m => Math.floor(m * 10 + 1e-6) / 10; // 畫面取一位往下捨，跟結算一樣
