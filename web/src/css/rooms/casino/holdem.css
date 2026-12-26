@@ -265,7 +265,7 @@
 @media (max-width: 760px) {
   .hdi-card { left: 0; right: 0; width: auto; translate: none; bottom: calc(100% + 112px); grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 8px 12px; }
   .hdi-go { flex-direction: row; gap: 6px; } .nb-casino .hdi-go .btn { min-width: 60px; min-height: 44px; padding-inline: 8px; }
-  .hdi-head { flex-wrap: nowrap; } .hdi-head b, .hdi-head small { white-space: nowrap; }
+  .hdi-head b, .hdi-head small { white-space: nowrap; }
   .hd-felt .seats-area > .hdi-badge { left: 0; top: -4px; padding: 0 6px; font-size: var(--type-tiny); }
   /* 公共牌小壹號、往下挪，上半不被兩邊的名牌蓋；底下依序是兩行提示、壹句道具訊息 */
   .hd-felt.hdi-on .hd-board { top: 51.5%; --w: 38px; }
@@ -296,13 +296,15 @@
 @media (min-width: 761px) { .hd-felt:has(.hdi-eds) .hd-ask:not(.join) { top: max(min(22%, 25.6% - 20px), 48px); } }
 @media (max-width: 760px) {
   /* 小卡蓋在道具列和下面的鍵上：決定要不要用的時候，自己的牌、公共牌、倒數都看得到 */
-  .hdi-card { top: 0; bottom: auto; z-index: 8; min-height: 100%; align-content: center; box-sizing: border-box; }
+  .hdi-card { top: -24px; bottom: auto; z-index: 8; min-height: 100%; align-content: center; box-sizing: border-box; }
   .nb-casino .hdi-card { min-height: 146px; }
   .hd-felt .seats-area > .hdi-badge { top: 2px; }
 }
 @media (max-width: 760px) { .hd-felt.hdi-on .seats-empty { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; margin-top: 12px; } .hd-felt.hdi-on .seats-empty > b { margin: 0; white-space: nowrap; } } /* 邀人跟「＋」壹排，往下讓開提示那行 */
 /* 隱形藥水：記號只有自己看得到 */
-.hd-felt .seats-cards .cas-card.hdi-inked { position: relative; box-shadow: 0 0 0 2px #7DF5DF, 0 0 10px 4px rgba(125, 245, 223, .75); }
-.hdi-inkn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 2; padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; }
-.hdi-marks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin: 0; font-size: var(--type-tiny); }
+.hdi-over { position: absolute; z-index: 9; border-radius: 6px; pointer-events: none; }
+.hdi-over.hdi-inked { display: grid; justify-items: center; align-content: start; box-shadow: 0 0 0 2px #7DF5DF, 0 0 10px 4px rgba(125, 245, 223, .75); }
+.hdi-over.hdi-eyed { outline: 3px solid #FF5A4D; outline-offset: 1px; } .hdi-over.hdi-picking::after { content: ""; position: absolute; inset: 16px -2px -2px; border: 3px dashed #FFD34D; border-radius: 6px; }
+.hdi-inkn { padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; }
+.hdi-marks { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px; margin: 0; font-size: var(--type-tiny); }
 .hdi-marks span { padding: 0 6px; border-radius: 6px; white-space: nowrap; background: rgba(0, 0, 0, .3); } .hdi-marks b { margin-right: 4px; font-size: var(--type-small); } .hdi-marks b.red { color: #FF9C8A; }

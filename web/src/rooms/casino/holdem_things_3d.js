@@ -1,0 +1,89 @@
+// ================================================================
+//  德州賭神版的六樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡。
+//    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
+//    makeIcon(k)  縮成桌邊小圖用的角度：眼鏡轉正、鏡腳和手把收短。拍成 web/public/casino/item-*.webp（tools/dev/shot/props.page.js），造型改了要重拍
+//    makeRub()    兩張牌背（用變牌的動作 holdem_act_3d.js 演的）
+//  不寫字、不畫品牌。兩副眼鏡和手持的那副，光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框。
+//  只能用 import() 載入。材質用 fx/gl_mats.js 那壹套，要先等 matsReady()。
+// ================================================================
+import { CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { mat } from "../../fx/gl_mats.js";
+import { canvasOf, seeded, texOf } from "../../fx/gl_stage.js";
+import { backArt } from "./blackjack_table_3d.js";
+import { LOOK, faceArt } from "./holdem_reveal.js";
+
+const PI = Math.PI, Q = PI / 2;
+const add = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = !m.transparent; g.add(o); return o; };
+const round = (s, w, h, r, x = 0, y = 0) => { const a = w / 2, b = h / 2; s.moveTo(x - a + r, y - b); s.lineTo(x + a - r, y - b); s.absarc(x + a - r, y - b + r, r, -Q, 0); s.lineTo(x + a, y + b - r); s.absarc(x + a - r, y + b - r, r, 0, Q); s.lineTo(x - a + r, y + b); s.absarc(x - a + r, y + b - r, r, Q, PI); s.lineTo(x - a, y - b + r); s.absarc(x - a + r, y - b + r, r, PI, PI * 1.5); return s; };
+const push = (s, d, b = 0.02) => { const e = new ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * b), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 4, curveSegments: 20 }); e.translate(0, 0, -(d - 2 * b) / 2); return e; };
+const box = (w, h, d, b = 0.02, r = 0.03) => push(round(new Shape(), w - 2 * b, h - 2 * b, r), d, b);
+const lens = (color, opacity, more = {}) => new MeshPhysicalMaterial({ color, roughness: 0.05, transparent: true, opacity, side: DoubleSide, depthWrite: false, clearcoat: 1, ...more });
+const gold = () => mat("brass", { color: "#e6b64c", rough: 0.22 });
+
+const CW = 1.08, CH = CW * 1.4;
+function cardAt(g, map, x, y, z, rz) { const c = new Group(), paper = mat("linen", { map: texOf(map), rough: 0.7 }), geo = new ShapeGeometry(round(new Shape(), CW, CH, 0.08), 10), p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / CW + 0.5, p.getY(i) / CH + 0.5); add(c, box(CW, CH, 0.045, 0.012, 0.07), mat("linen", { color: "#f6eeda" })); add(c, geo, paper, 0, 0, 0.0245); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
+
+const MAKE = {
+  // 壹排壹排的巧克力，下半截包著金箔和紅紙；右上那塊可以掰下來
+  choco() {
+    const g = new Group(), dark = new MeshPhysicalMaterial({ color: "#5a2c16", roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.4 }), foil = mat("brass", { color: "#f0cf7a", rough: 0.3 }), paper = mat("linen", { color: "#a3222f", rough: 0.55 }), C = 0.46, bite = new Group();
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) { const at = y === 4 && x === 2 ? bite : g, X = (x - 1) * C, Y = (y - 2) * C; add(at, box(C - 0.005, C - 0.005, 0.15, 0.02, 0.02), dark, X, Y); const top = add(at, new CylinderGeometry(C * 0.4, C * 0.6, 0.1, 4, 1), dark, X, Y, 0.115, Q, Q / 2, 0, 0); top.rotation.set(Q, PI / 4, 0); }
+    g.add(bite);
+    // 金箔撕開的邊：高高低低
+    const r = seeded(4), s = new Shape(), W = C * 3 + 0.1, top = -0.02; s.moveTo(-W / 2, -1.24); s.lineTo(W / 2, -1.24); for (let i = 0; i <= 14; i++) s.lineTo(W / 2 - W * i / 14, top + (i % 2 ? 0.12 : 0) + r() * 0.1); add(g, push(s, 0.38, 0.015), foil);
+    add(g, box(W + 0.05, 0.98, 0.42, 0.03, 0.04), paper, 0, -0.79); add(g, box(W + 0.06, 0.05, 0.43, 0.01, 0.01), gold(), 0, -0.42); add(g, box(W + 0.06, 0.05, 0.43, 0.01, 0.01), gold(), 0, -1.14);
+    const oval = add(g, new CylinderGeometry(0.24, 0.24, 0.03, 40), gold(), 0, -0.78, 0.215, Q); oval.scale.x = 1.5; const red = add(g, new CylinderGeometry(0.19, 0.19, 0.035, 40), paper, 0, -0.78, 0.22, Q); red.scale.x = 1.55;
+    g.rotation.set(-0.12, -0.35, -0.2); return { g, parts: { bite } };
+  },
+  // 金戒台、壹大顆玉。玉裡面有深淺的紋，光滑但不刺眼
+  ring() {
+    const g = new Group(), spin = new Group(), r = seeded(8), vein = texOf(canvasOf(256, 256, c => { c.fillStyle = "#1f7d4e"; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, q = 24 + r() * 60, l = c.createRadialGradient(x, y, 1, x, y, q); l.addColorStop(0, ["#6cc08e66", "#0d4f3066", "#a6dcb044"][i % 3]); l.addColorStop(1, "#1f7d4e00"); c.fillStyle = l; c.fillRect(0, 0, 256, 256); } }));
+    const jade = new MeshPhysicalMaterial({ map: vein, roughness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.15, emissive: "#0f5a36", emissiveIntensity: 0.25 }), metal = gold();
+    const band = add(spin, new TorusGeometry(0.74, 0.12, 24, 72), metal, 0, -0.28); band.scale.z = 1.5;
+    const seat = add(spin, new CylinderGeometry(0.56, 0.34, 0.24, 56), metal, 0, 0.56); seat.scale.z = 0.8; const rim = add(spin, new TorusGeometry(0.57, 0.06, 14, 64), metal, 0, 0.68, 0, Q); rim.scale.y = 0.8;
+    const stone = add(spin, new SphereGeometry(0.54, 48, 24, 0, PI * 2, 0, Q), jade, 0, 0.68); stone.scale.set(1, 0.78, 0.8);
+    for (let i = 0; i < 6; i++) { const a = i * PI / 3 + PI / 6; add(spin, new SphereGeometry(0.07, 14, 10), metal, Math.cos(a) * 0.56, 0.74, Math.sin(a) * 0.45); }
+    spin.rotation.set(0.42, -0.45, 0.12); g.add(spin); return { g, parts: { spin } };
+  },
+  // 過時款：又厚又方的框
+  us() {
+    const g = new Group(), body = new MeshPhysicalMaterial({ color: "#8a4a22", roughness: 0.25, clearcoat: 0.8 }), glass = lens("#c6dc9a", 0.42), metal = gold(), arms = [];
+    [-0.56, 0.56].forEach(x => { const s = round(new Shape(), 1, 0.84, 0.2); s.holes.push(round(new Path(), 0.78, 0.6, 0.14)); add(g, push(s, 0.16, 0.03), body, x); add(g, new ShapeGeometry(round(new Shape(), 0.8, 0.62, 0.14)), glass, x, 0, 0.02); const glare = add(g, new PlaneGeometry(0.07, 0.5), new MeshStandardMaterial({ color: "#ffffff", transparent: true, opacity: 0.5, depthWrite: false }), x - 0.12, 0, 0.05, 0, 0, -0.5); glare.renderOrder = 3; });
+    add(g, box(0.34, 0.16, 0.2, 0.04, 0.03), body, 0, 0.14);
+    [-1, 1].forEach(k => { const arm = new Group(); arm.position.set(k * 1.02, 0.2, -0.04); add(arm, box(0.1, 0.2, 1.1, 0.03, 0.03), body, 0, 0, -0.56); const tip = add(arm, box(0.1, 0.18, 0.5, 0.03, 0.03), body, 0, -0.13, -1.2); tip.rotation.x = -0.6; add(arm, new SphereGeometry(0.045, 12, 8), metal, -k * 0.04, 0.02, 0.11); add(arm, new SphereGeometry(0.045, 12, 8), metal, -k * 0.04, 0.12, 0.11); g.add(arm); arms.push(arm); });
+    g.rotation.set(0.28, -0.5, 0.04); return { g, parts: { arms } };
+  },
+  // 打開的小盒子，深色絨布上兩片發青光的鏡片
+  west() {
+    const g = new Group(), lid = new Group(), shell = mat("enamel", { color: "#2b8062", rough: 0.24 }), metal = gold(), cloth = mat("velvet", { color: "#141a22" }), inside = mat("velvet", { color: "#e4d3a4" }), W = 2, D = 1.15;
+    const flat = (geo, m, y, to = g) => add(to, geo, m, 0, y, 0, -Q); flat(box(W, D, 0.34, 0.05, 0.2), shell, 0); flat(box(W + 0.03, D + 0.03, 0.05, 0.02, 0.21), metal, 0.17); flat(box(W - 0.16, D - 0.16, 0.03, 0.01, 0.16), cloth, 0.19);
+    const discs = [-0.46, 0.46].map(x => { const d = new Group(); d.position.set(x, 0.21, 0); add(d, new TorusGeometry(0.38, 0.035, 12, 56), metal, 0, 0, 0, Q); add(d, new CircleGeometry(0.36, 48), new MeshStandardMaterial({ color: "#062a2e", roughness: 0.4 }), 0, 0.005, 0, -Q); const one = add(d, new SphereGeometry(0.42, 40, 14, 0, PI * 2, 0, 0.92), lens("#4fe6da", 0.5, { emissive: "#0fb3a8", emissiveIntensity: 0.7 }), 0, -0.17); add(d, new TorusGeometry(0.325, 0.018, 8, 56), new MeshStandardMaterial({ color: "#2fd8cb", emissive: "#1fd0c2", emissiveIntensity: 0.8 }), 0, 0.085, 0, Q); g.add(d); return one; });
+    lid.position.set(0, 0.2, -D / 2); const top = new Group(); top.position.set(0, 0.03, D / 2); lid.add(top); flat(box(W, D, 0.16, 0.05, 0.2), shell, 0.06, top); flat(box(W - 0.14, D - 0.14, 0.03, 0.01, 0.16), inside, -0.03, top); flat(box(W + 0.03, D + 0.03, 0.04, 0.015, 0.21), metal, -0.01, top); lid.rotation.x = -1.85; g.add(lid);
+    [-0.6, 0.6].forEach(x => add(g, new CylinderGeometry(0.05, 0.05, 0.3, 14), metal, x, 0.2, -D / 2 - 0.02, 0, 0, Q)); g.rotation.set(0.3, -0.32, 0); g.position.y = -0.3; const all = new Group(); all.add(g); return { g: all, parts: { lid, discs } };
+  },
+  // 壹張蓋著、壹張翻開，金色箭頭繞過去
+  swap() {
+    const g = new Group(), sheet = (...a) => cardAt(g, ...a);
+    const back = sheet(backArt(), -0.36, 0.1, -0.12, 0.2), front = sheet(faceArt(13, LOOK.west).real, 0.36, -0.08, 0.12, -0.16), metal = mat("brass", { color: "#ffcf4a", rough: 0.2 });
+    const path = new CatmullRomCurve3([[-0.72, 0.98, 0.1], [-0.35, 1.22, 0.24], [0.15, 1.27, 0.3], [0.62, 1.16, 0.32], [0.84, 0.98, 0.34]].map(a => new Vector3(...a))); add(g, new TubeGeometry(path, 40, 0.06, 12), metal); add(g, new SphereGeometry(0.06, 14, 10), metal, -0.72, 0.98, 0.1); add(g, new ConeGeometry(0.17, 0.32, 24), metal, 0.94, 0.84, 0.36, 0, 0, -2.6);
+    g.rotation.set(-0.08, -0.22, 0); return { g, parts: { back, front } };
+  },
+  // 有握把的圓框，拿起來看壹眼的那種
+  regret() {
+    const g = new Group(), metal = gold(), amber = lens("#e59a3a", 0.5, { emissive: "#8a4a10", emissiveIntensity: 0.25 }), eyes = [-0.5, 0.5].map(x => { add(g, new TorusGeometry(0.42, 0.065, 16, 64), metal, x, 0.35); add(g, new TorusGeometry(0.36, 0.02, 8, 64), mat("dark"), x, 0.35, 0.03); const o = add(g, new SphereGeometry(0.9, 40, 12, 0, PI * 2, 0, 0.47), amber, x, 0.35, -0.76, Q); const glare = add(g, new PlaneGeometry(0.06, 0.4), new MeshStandardMaterial({ color: "#fff6dc", transparent: true, opacity: 0.6, depthWrite: false }), x - 0.13, 0.42, 0.16, 0, 0, -0.6); glare.renderOrder = 3; return o; });
+    const bridge = new CatmullRomCurve3([[-0.12, 0.47, 0], [0, 0.58, 0.05], [0.12, 0.47, 0]].map(a => new Vector3(...a))); add(g, new TubeGeometry(bridge, 20, 0.05, 10), metal);
+    const grip = new Group(); grip.position.set(0.82, 0.08, 0); grip.rotation.z = 0.5; add(grip, new SphereGeometry(0.1, 20, 14), metal); add(grip, new CylinderGeometry(0.055, 0.07, 0.3, 20), metal, 0, -0.18); add(grip, new CylinderGeometry(0.1, 0.075, 0.95, 28), mat("dark", { color: "#5b2c1c" }), 0, -0.78); [-0.33, -1.25].forEach(y => add(grip, new TorusGeometry(0.095, 0.03, 10, 32), metal, 0, y, 0, Q)); add(grip, new TorusGeometry(0.09, 0.028, 10, 28), metal, 0, -1.38); g.add(grip);
+    g.rotation.set(0.1, -0.3, 0.1); return { g, parts: { eyes, grip } };
+  },
+};
+export const ITEM_IDS = Object.keys(MAKE);
+export const makeItem = k => (MAKE[k] ? MAKE[k]() : null);
+const POSE = {
+  us({ g, parts }) { g.rotation.set(0.16, -0.26, 0); parts.arms.forEach(a => { a.scale.z = 0.4; }); g.scale.y = 1.2; },
+  regret({ g, parts }) { g.rotation.set(0.05, -0.12, 0.32); parts.grip.scale.y = 0.5; parts.grip.position.set(0.66, -0.06, 0); parts.grip.rotation.z = 0.1; },
+  west({ g, parts }) { g.children[0].rotation.set(0.62, -0.22, 0); parts.lid.rotation.x = -1.7; },
+  ring({ parts }) { parts.spin.rotation.set(0.5, -0.4, 0.1); },
+};
+export function makeIcon(k) { const m = makeItem(k); if (m && POSE[k]) POSE[k](m); return m; }
+// 用變牌的時候演的：兩張都是牌背，長得壹模壹樣
+export function makeRub() { const g = new Group(), cards = [cardAt(g, backArt(), -0.42, 0, -0.04, 0.14), cardAt(g, backArt(), 0.42, 0, 0.04, -0.14)]; g.rotation.x = -0.15; return { g, parts: { cards } }; }

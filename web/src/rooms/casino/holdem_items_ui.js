@@ -9,22 +9,24 @@ import { NUM } from "../../../../shared/core/config.js";
 import { btn, h } from "../../core/ui_dom.js";
 import { handEl } from "./ui_casino.js";
 import { holdemGiftCard } from "./holdem_gift.js";
+import { itemPic, itemTurn } from "./holdem_item_fx.js";
 
 export const isGod = v => !!v && v.ed === "god";
 const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
 const secs = () => Math.round(((NUM.casino.holdem.items || {}).chocoMs || 15000) / 1000);
-const G = body => () => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = body; return s; };
 const inkN = () => (NUM.casino.holdem.items || {}).ink || {};
+// 藥水還沒有立體小圖，先用平面的
+const inkPic = () => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "hdi-pic"); s.innerHTML = '<path d="M10 3h4v5l4 5v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6l4-5z" fill="#CFF5EE" stroke="#1F6F66" stroke-width="1.6"/><path d="M7 14h10v5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" fill="#3FD6C0"/><rect x="9" y="1.5" width="6" height="3" rx="1" fill="#B08D4A"/>'; return s; };
 const westN = () => ((NUM.casino.holdem.items || {}).westCards > 1 ? "兩" : "壹"); // 隱形眼鏡看幾張：跟著規則走
-// 名字、短名、彩色小圖、小卡上的說明（手機要兩行放得下）、按鈕上的字
+// 名字、短名、立體小圖、小卡上的說明（手機要兩行放得下）、按鈕上的字
 const ITEMS = {
-  choco: { name: "巧克力", short: "巧克力", icon: G('<rect x="5" y="3" width="14" height="18" rx="2" fill="#7A4524" stroke="#3A1E0C" stroke-width="1.5"/><path d="M12 3v18M5 9h14M5 15h14" stroke="#3A1E0C" stroke-width="1.2"/><path d="M5 17l14-3v7H5z" fill="#D9B23C" stroke="#3A1E0C" stroke-width="1.2"/>'), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
-  ring: { name: "玉尾戒", short: "玉尾戒", icon: G('<circle cx="12" cy="14" r="7" fill="none" stroke="#FFD34D" stroke-width="3.4"/><ellipse cx="12" cy="6.5" rx="5" ry="4" fill="#3FAE78" stroke="#E9FFF3" stroke-width="1"/>'), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
-  us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", tiny: "有框", icon: G('<circle cx="6.5" cy="13" r="4.6" fill="#9FD4F0" stroke="#F3E9CF" stroke-width="2"/><circle cx="17.5" cy="13" r="4.6" fill="#9FD4F0" stroke="#F3E9CF" stroke-width="2"/><path d="M11 12q1-2 2 0M2 12l-1-4M22 12l1-4" fill="none" stroke="#F3E9CF" stroke-width="2"/>'), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
-  west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: G('<ellipse cx="12" cy="15" rx="9" ry="5" fill="#BFE6FA" stroke="#2F6C99" stroke-width="1.6"/><path d="M12 2l1.2 3 3 1.2-3 1.2L12 10.4l-1.2-3-3-1.2 3-1.2z" fill="#FFD34D"/>'), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
-  swap: { name: "變牌", short: "變牌", icon: G('<rect x="3" y="6" width="10" height="14" rx="2" fill="#F3E9CF" stroke="#2A1E16" stroke-width="1.4"/><rect x="11" y="3" width="10" height="14" rx="2" fill="#8E2A2A" stroke="#F3E9CF" stroke-width="1.4"/>'), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
-  regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: G('<circle cx="10" cy="10" r="6.5" fill="#D8C7F0" stroke="#4B3A70" stroke-width="2"/><path d="M15 15l6 6" stroke="#D8C7F0" stroke-width="3" stroke-linecap="round"/>'), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
-  ink: { name: "隱形藥水", short: "隱形藥水", tiny: "藥水", unit: "瓶", gift: "在自己的牌上做記號，只有你看得到。", icon: G('<path d="M10 3h4v5l4 5v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6l4-5z" fill="#CFF5EE" stroke="#1F6F66" stroke-width="1.6"/><path d="M7 14h10v5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" fill="#3FD6C0"/><rect x="9" y="1.5" width="6" height="3" rx="1" fill="#B08D4A"/>'), say: () => ["在自己的壹張底牌做記號。", `之後 ${inkN().hands} 手，只有你看得到。`], go: "做記號" },
+  choco: { name: "巧克力", short: "巧克力", icon: itemPic("choco"), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
+  ring: { name: "玉尾戒", short: "玉尾戒", icon: itemPic("ring"), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
+  us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", tiny: "有框", icon: itemPic("us"), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
+  west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: itemPic("west"), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
+  swap: { name: "變牌", short: "變牌", icon: itemPic("swap"), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
+  regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: itemPic("regret"), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
+  ink: { name: "隱形藥水", short: "隱形藥水", tiny: "藥水", unit: "瓶", gift: "在自己的牌上做記號，只有你看得到。", icon: inkPic, say: () => ["在自己的壹張底牌做記號。", `之後 ${inkN().hands} 手，只有你看得到。`], go: "做記號" },
 };
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink"];
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
@@ -45,12 +47,14 @@ export function playChip(v) {
 export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：${v.playGot.map(k => ITEMS[k].short).join("、")}。賭神版的桌子可以用。` : "");
 
 // ---------- 桌邊那一排和小卡 ----------
+// 我的記號：最新的三張，多的只寫還有幾張（小卡不能越長越高）
+const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
 function cardEl(st, hi, act) {
   const k = st.item, it = ITEMS[k], n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
   return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },
+    k === "ink" ? null : itemTurn(k),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, [it.sub, n == null ? "" : `剩 ${n} ${it.unit || "次"}`].filter(Boolean).join("・"))),
-    h("div", { class: "hdi-say" }, it.say().map(t => h("span", null, t))),
-    k === "ink" && (hi.marks || []).length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), hi.marks.map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.left > 0 ? `剩 ${m.left} 手` : "這手最後"))) : null,
+    h("div", { class: "hdi-say" }, it.say().map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
     why ? h("p", { class: "hdi-why" }, why) : null,
     h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy ? true : null })));
 }
@@ -66,13 +70,23 @@ export function itemBar(st, v, act) {
 }
 
 // ---------- 桌上：看到的牌、誰做了什麼、選看誰 ----------
+// 蓋在某張牌上的框。畫完才量得到位置，所以等下壹格
+function overCard(card, cls, kid) {
+  requestAnimationFrame(() => {
+    const wrap = card.closest(".seats-cards"); if (!wrap) return;
+    const el = h("span", { class: "hdi-over " + cls, style: `left:0;top:0;width:${card.offsetWidth}px;height:${card.offsetHeight}px` }, kid || null);
+    wrap.append(el); // 先放在原點，量它跟那張牌差多少再挪過去
+    const c = card.getBoundingClientRect(), o = el.getBoundingClientRect();
+    el.style.left = c.left - o.left + "px"; el.style.top = c.top - o.top + "px";
+  });
+}
 const PUB = { choco: () => "吃巧克力", ring: () => "轉戒指", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
 export function decorSeats(st, v, seats) {
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
   for (const e of hi.pub || []) {
     const el = by.get(e.uid); if (el) el.append(h("span", { class: "hdi-tag" }, e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e)));
-    if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) c.classList.add("hdi-eyed"); }
+    if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) overCard(c, "hdi-eyed"); }
   }
   const seen = hi.seen, o = seen && by.get(seen.to);
   if (o && !(v.res && v.res.cards && v.res.cards[seen.to])) { // 攤牌了就不用：牌本來就開著
@@ -87,10 +101,10 @@ export function decorSeats(st, v, seats) {
   // 我做過記號的牌在別人手上：牌背上亮著、寫是哪壹張。只有我的畫面有
   for (const g of hi.glow || []) {
     const el = by.get(g.uid), c = el && el.querySelectorAll(".seats-cards .cas-card")[g.idx];
-    if (c) { c.classList.add("hdi-inked"); c.setAttribute("aria-label", "你做過記號的牌 " + cardName(g.card)); c.append(h("span", { class: "hdi-inkn" }, cardName(g.card))); }
+    if (c) overCard(c, "hdi-inked", h("span", { class: "hdi-inkn", role: "img", "aria-label": "你做過記號的牌 " + cardName(g.card) }, cardName(g.card)));
   }
   if (st.pick && me) {
-    if (st.pick.k === "swap" || st.pick.k === "ink") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", (st.pick.k === "ink" ? "做記號 " : "換掉 ") + cardName(me.hole[i])); }); }
+    if (st.pick.k === "swap" || st.pick.k === "ink") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); overCard(c, "hdi-picking"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", (st.pick.k === "ink" ? "做記號 " : "換掉 ") + cardName(me.hole[i])); }); }
     else for (const s of v.seats) if (!s.me && (s.st === "in" || s.st === "allin")) { const el = by.get(s.uid); if (el) { el.classList.add("hdi-pick"); el.setAttribute("role", "button"); el.tabIndex = 0; } }
   }
 }
