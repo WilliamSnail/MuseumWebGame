@@ -22,7 +22,7 @@ const noDup = t => { const all = t.deck.concat(t.board, ...t.order.map(u => t.se
 
 T("開幕送禮只給一次，每種放得下", G => {
   const w = wallet(G, 0), got = G.hiGift(w), C = G.NUM.casino.holdem.items;
-  assert.deepStrictEqual(JS(got), Object.assign({}, C.gift, { ring: 1 }));
+  const { ink, ...first } = C.gift; assert.deepStrictEqual(JS(got), Object.assign(first, { ring: 1 }));
   assert.strictEqual(G.hiGift(w), null); assert.strictEqual(w.hdi.choco, C.gift.choco); assert.ok(w.hdi.ring);
   for (const k of G.HI_KINDS) assert.ok(C.cap[k] >= C.gift[k], k);
 });
@@ -112,6 +112,15 @@ T("西德款用過：手打完才說有人用了，不說是誰、看了誰", G 
   assert.strictEqual(G.hiView(t, others[0], ctx).west, true);
   assert.ok(!JSON.stringify(G.hiView(t, others[0], ctx)).includes('"to"'));
 });
+T("隱形眼鏡看兩張：就是對方那兩張；重送回一樣的；只有用的人看得到", G => {
+  const { t, ctx, a, others, hand } = setup(G, { n: 3 }), [o, p] = others;
+  const r = G.hiPeek(t, a, "west", o, ctx, hand);
+  assert.ok(r.ok); assert.deepStrictEqual(JS(r.cards), JS(t.seats[o].hole)); assert.strictEqual(r.card, undefined);
+  const again = G.hiPeek(t, a, "west", o, ctx, hand); assert.ok(again.again); assert.deepStrictEqual(JS(again.cards), JS(r.cards));
+  assert.deepStrictEqual(JS(G.hiView(t, a, ctx).seen), { kind: "west", to: o, cards: JS(r.cards) });
+  r.cards[0] = -5; assert.notStrictEqual(t.seats[o].hole[0], -5, "回的是抄本");
+  for (const u of [o, p]) assert.ok(!/"cards"|"seen"/.test(JSON.stringify(G.hiView(t, u, ctx))));
+});
 T("下一手開始：上一手的東西清掉，手數加一", G => {
   const { t, ctx, a } = setup(G);
   G.hiChoco(t, a, ctx, t.hand); const n = ctx.wallets[a].hdi.n;
@@ -164,7 +173,7 @@ T("看到的樣子：別人的底牌、牌堆、假牌都不在裡面", G => {
   for (const u of t.order) {
     const v = JSON.stringify(G.hiView(t, u, ctx));
     assert.ok(!/"deck"|"fake"|"hole"/.test(v), v);
-    if (u !== a) assert.ok(!/"card"|"seen"/.test(v), v);
+    if (u !== a) assert.ok(!/"cards?"|"seen"/.test(v), v);
   }
 });
 T("假牌不會被變牌拿走、兩張假牌也不一樣", G => {
@@ -201,6 +210,59 @@ T("戒指：跟注型的全下不算他自己下的注", G => {
 T("旅客座位問巧克力、戒指、後悔眼鏡：回原因，不丟錯", G => {
   const { t, ctx, npc } = ringTable(G);
   for (const k of ["choco", "ring", "regret"]) assert.ok(G.hiWhy(t, npc, k, ctx));
+});
+// ---------- 隱形藥水（做記號） ----------
+function inkTable(G, seed = 7) { G.NUM.casino.holdem.items.ink.on = true; return setup(G, { n: 3, seed }); }
+// 換一手：同一批人，照指定的手牌發
+function deal(G, x, holes) {
+  const { t, ctx } = x; t.hand++; G.hiStart(t, ctx);
+  t.order.forEach(u => { if (holes[u]) t.seats[u].hole = holes[u].slice(); t.seats[u].st = "in"; });
+  const out = Object.values(holes).flat(); t.deck = t.deck.concat(t.board).filter(c => !out.includes(c)); t.board = []; t.phase = "play"; t.log = [];
+}
+T("藥水：沒開放不能用、也不送；開放以後領過開幕禮的補送一次", G => {
+  const w = wallet(G, 0); assert.strictEqual(G.hiGift(w).ink, undefined); assert.strictEqual(w.hdi.ink, 0);
+  const x = setup(G); assert.match(G.hiWhy(x.t, x.a, "ink", x.ctx), /還沒開放/);
+  G.NUM.casino.holdem.items.ink.on = true;
+  assert.deepStrictEqual(JS(G.hiGift(w)), { ink: G.NUM.casino.holdem.items.gift.ink }); assert.strictEqual(G.hiGift(w), null);
+});
+T("藥水：做了記號別人的畫面和桌上紀錄一個字都沒變；重送不多扣", G => {
+  const x = inkTable(G), { t, ctx, a, others, hand } = x, see = () => others.map(u => JSON.stringify(G.hiView(t, u, ctx))), before = see(), keep = JSON.stringify([t.acts, t.log, t.deadline, t.hiPub]);
+  const n = ctx.wallets[a].hdi.ink;
+  assert.ok(G.hiInk(t, a, 0, ctx, hand).ok); assert.ok(G.hiInk(t, a, 0, ctx, hand).again); assert.ok(!G.hiInk(t, a, 1, ctx, hand).ok);
+  assert.strictEqual(ctx.wallets[a].hdi.ink, n - 1);
+  assert.deepStrictEqual(see(), before); assert.strictEqual(JSON.stringify([t.acts, t.log, t.deadline, t.hiPub]), keep);
+});
+T("藥水：那張牌到別人手上只有做記號的人看得到；蓋掉、過了 10 手、離桌就沒了", G => {
+  const x = inkTable(G), { t, ctx, a, others: [o, p], hand } = x, card = t.seats[a].hole[0];
+  G.hiInk(t, a, 0, ctx, hand);
+  const rest = [0, 1, 2, 3, 4, 5].filter(c => c !== card);
+  deal(G, x, { [a]: [rest[0], rest[1]], [o]: [rest[2], card], [p]: [rest[3], rest[4]] });
+  assert.deepStrictEqual(JS(G.hiView(t, a, ctx).glow), [{ uid: o, idx: 1, card }]);
+  assert.deepStrictEqual(JS(G.hiView(t, o, ctx).glow), []); assert.deepStrictEqual(JS(G.hiView(t, p, ctx).glow), []);
+  assert.ok(!JSON.stringify(G.hiView(t, o, ctx)).includes('"ink":[{'));
+  t.seats[o].st = "fold"; assert.deepStrictEqual(JS(G.hiView(t, a, ctx).glow), []); t.seats[o].st = "in";
+  t.hand = hand + 10; assert.strictEqual(G.hiView(t, a, ctx).glow.length, 1); assert.strictEqual(G.hiView(t, a, ctx).marks[0].left, 0);
+  t.hand++; assert.strictEqual(G.hiView(t, a, ctx).glow.length, 0); G.hiStart(t, ctx); assert.strictEqual(t.seats[a].ink.length, 0);
+  t.hand = hand; t.seats[a].ink = [{ card, hand, n: 1 }]; t.seats[a].leaving = true; assert.strictEqual(G.hiView(t, a, ctx).marks.length, 0);
+});
+T("藥水：整桌最多兩個，多的把最舊的悄悄拿掉", G => {
+  const x = inkTable(G), { t, ctx, hand } = x;
+  for (const u of t.order) { t.toAct = u; assert.ok(G.hiInk(t, u, 0, ctx, hand).ok, u); }
+  assert.deepStrictEqual(JS(t.order.map(u => t.seats[u].ink.length)), [0, 1, 1]);
+});
+T("藥水跟隱形眼鏡的假牌：記號優先；假牌不挑做過記號的牌", G => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const x = inkTable(G, seed), { t, ctx, a, others: [o, p], hand } = x, card = t.seats[a].hole[0];
+    G.hiInk(t, a, 0, ctx, hand);
+    const rest = [0, 1, 2, 3, 4, 5].filter(c => c !== card);
+    deal(G, x, { [a]: [rest[0], rest[1]], [o]: [card, card === rest[2] ? rest[5] : rest[2]], [p]: [rest[3], rest[4]] });
+    ctx.wallets[o].hdi.at = {}; ctx.wallets[a].hdi.at = {};
+    t.toAct = o; assert.ok(G.hiPeek(t, o, "west", a, ctx, t.hand).ok);
+    t.toAct = a; assert.strictEqual(G.hiPeek(t, a, "us", o, ctx, t.hand, () => 0).card, card, "做過記號的那張看到真的");
+    // 別人看 o 拿到的假牌，不能是做過記號的那張
+    t.toAct = p; const at = t.deck.indexOf(card);
+    assert.strictEqual(at, -1); const r = G.hiPeek(t, p, "us", o, ctx, t.hand, lcg(seed)); assert.ok(r.ok && !t.seats[a].ink.some(m => m.card === r.card));
+  }
 });
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
