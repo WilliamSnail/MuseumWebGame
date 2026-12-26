@@ -72,10 +72,11 @@
 | `ui_skin/ui2-slot-1.webp` | 230×236 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/panels/pass.css、css/rooms/casino/race.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-slot-2.webp` | 230×236 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/rooms/crate_home.css、css/rooms/crate_pick.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-tabx-brass-1.webp`、`ui_skin/ui2-tabx-leather-1.webp` | 476×82、477×81 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
-| `ui_skin/ui2-tabx-brass-2.webp`、`ui_skin/ui2-tabx-wood-1.webp` | 478×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/casino/seats.css、css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-tabx-brass-2.webp` | 478×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/core/under_frame.css、css/rooms/casino/seats.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-tabx-leather-2.webp`、`ui_skin/ui2-tabx-slate-1.webp`、`ui_skin/ui2-tabx-slate-2.webp`、`ui_skin/ui2-tabx-velvet-2.webp`、`ui_skin/ui2-tabx-wood-2.webp` | 477×81、478×82、476×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-tabx-parchment-1.webp`、`ui_skin/ui2-tabx-parchment-2.webp` | 476×90、483×90 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/panels/pass.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-tabx-velvet-1.webp` | 476×81 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/casino/seats.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
+| `ui_skin/ui2-tabx-wood-1.webp` | 478×82 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/tabx.css、css/rooms/casino/seats.css、css/rooms/hall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-task-card.webp` | 199×270 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-title.webp` | 500×116 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/core/onescreen.css、css/panels/pass.css、css/rooms/gallery_wall.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
 | `ui_skin/ui2-velvet.webp` | 244×121 | 介面重塑的共通零件（框、條、徽章、印章…） | 各廳 | css/rooms/gallery_wall.css、css/rooms/lobby_phone.css | assets/ui2/P-1～P-13（11-13，41f45c13） |
@@ -97,7 +98,7 @@
 | `diner/counter.webp` | 256×256 | 餐車的木檯面（有接縫，改用 kit/wood-fill 鋪）／黑板 | 木質底、黑板說明板 | （還沒接） | 餐車 D-3（11-20） |
 | `gl/brush.webp`、`gl/fiber-suits.webp`、`gl/fiber-tone.webp`、`gl/fiber.webp`、`gl/glaze.webp`、`gl/grain.webp`、`gl/hide-tone.webp`、`gl/hide.webp`、`gl/pile-tone.webp`、`gl/pile.webp`、`gl/room.png`、`gl/speck.webp`、`gl/weave.webp` | 256×256、512×512、768×248、128×128 | 立體畫面的材質（花紋、凹凸、顏色、反光） | three.js 的立體物件，從 gl_mats.js 叫名字用；平面的介面不要直接拿 | （還沒接） | 程式畫的：tools/dev/shot/mats_bake.cjs（12-23），要改改那支重跑 |
 | `kit/parch-torn-edge.webp` | 321×120 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | （還沒接） | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
-| `kit/parch.webp` | 512×512 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | css/core/onescreen_flow.css、css/core/pickgrid.css、css/panels/pass.css | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
+| `kit/parch.webp` | 512×512 | 羊皮紙底／撕邊紙 | 紙質的卡、便箋、書頁 | css/core/onescreen_flow.css、css/core/pickgrid.css、css/core/under_frame.css | assets/panel-kit/parch-raw、parch-edge-raw（41f45c13） |
 | `kit/wine.webp` | 512×512 | 酒紅絨面牌 | 標題、緞帶底 | css/rooms/gallery_wall.css、css/rooms/hall.css、css/rooms/lobby.css | assets/panel-kit/wine-raw（41f45c13） |
 
 ### 按鈕和標籤
@@ -117,6 +118,7 @@
 | `bank/card-y.svg`、`bank/chip.svg`、`bank/word.svg` |  | Yuga Bot 銀行的標誌（一組線圍成圓，中間是 Y）和昱佩嵐卡：icon 藍底小標誌、word 行名、card-y 卡上的大 Y、chip 晶片 | 銀行的標題、小銀行、金屬卡面；公告、宣傳圖也可以用 icon | css/rooms/bank/bank_mark.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
 | `bank/icon.svg` |  | Yuga Bot 銀行的標誌（一組線圍成圓，中間是 Y）和昱佩嵐卡：icon 藍底小標誌、word 行名、card-y 卡上的大 Y、chip 晶片 | 銀行的標題、小銀行、金屬卡面；公告、宣傳圖也可以用 icon | css/rooms/bank/bank_mini.css、css/rooms/bank/bank_nav.css | 程式畫的：tools/assets/bank_mark.cjs（12-24），要改改那支重跑 |
 | `casino/hamachi-mark-tall.webp`、`casino/hamachi-mark.webp` | 1120×860、2048×464 | Hamachi Casino 的金色標誌，透明底（橫的 2048×464；tall 是直的 1120×860） | 公告、宣傳圖、招牌；放深色底，淺色底會看不清楚。遊戲畫面直接用 casino_mark.js 的 markEl 畫，不要讀這張 | （還沒接） | 程式畫的：tools/assets/casino_mark.cjs（12-23），要改改 casino_mark.js |
+| `casino/holdem_pick_god.webp`、`casino/holdem_pick_trad.webp` | 440×343、440×351 | 德州開桌選玩法兩張牌子裡的小圖，透明底（trad：牌和籌碼；god：牌、眼鏡、戒指） | 只給德州開桌那兩張牌子；電腦手機共用 | （還沒接） | 美術統籌用程式畫的東西拍的（12-27） |
 | `cellar_board/act-hat.webp` | 448×112 | 帽子給的招的動作圖示。一張 4 格，每格 112：1「放燈」2「再動壹次」3「丟瓜子」4「真的嗎」；跟 act 同一套框，深藍底＝一個人做的 | 戴燈籠帽、蝴蝶結、瓜子項鍊、這是真的嗎帽時的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 美術統籌用 SVG 畫的（12-23） |
 | `cellar_board/act-machine.webp` | 448×112 | 大機關的動作圖示。一張 4 格，每格 112：1 拉吊桿 2 推倒書架 3 推推車 4 拉轉台；跟 act 同一套框 | 地下機關房，站在拉桿、書架、推車旁邊時的按鈕（board_icons.js 的 crateIcon）；24px 看得出來 | rooms/cellar/board_icons.js | 美術統籌用 SVG 畫的（12-25） |
 | `cellar_board/act.webp` | 1680×112 | 地下格子盤的動作圖示。一張 15 格，每格 112：1 推 2 大力推 3 看懂 4 說話 5 安撫 6 鼓舞 7 撞開 8 全隊鼓勁 9 擋一下 10 看看 11 遞給 12 還給牠 13 扶起 14 走 15 結束回合；深藍底＝一個人做的，酒紅底＝全隊的 | 任何同樣動作的按鈕；24px 看得出來 | rooms/cellar/board_icons.js | 3、9、14 是 cellar_fight/act 的原圖，6、8 是 act-team；1、5、11、12、13 是 SVG 重畫的（扶起用遊戲裡佩佩的造型）；其他用原圖的手、紙箱和 SVG 拼（12-22） |
@@ -147,6 +149,8 @@
 
 | 檔（web/public 底下） | 尺寸 | 是什麼 | 可以用在 | 現在哪些畫面用 | 從哪切的 |
 |---|---|---|---|---|---|
+| `casino/item-choco.webp`、`casino/item-ink.webp`、`casino/item-regret.webp`、`casino/item-ring.webp`、`casino/item-swap.webp`、`casino/item-us.webp`、`casino/item-west.webp` | 144×144 | 德州賭神版七樣道具的去背小圖（從立體造型拍的，144×144） | 桌邊圖示、開幕禮、獎勵 | （還沒接） | tools/dev/shot/props_bake.cjs 拍的（12-26），造型在 web/src/rooms/casino/holdem_things_3d.js |
+| `casino/turn-choco.webp`、`casino/turn-ink.webp`、`casino/turn-regret.webp`、`casino/turn-ring.webp`、`casino/turn-swap.webp`、`casino/turn-us.webp`、`casino/turn-west.webp` | 3840×120 | 德州賭神版七樣道具慢慢轉的長條圖（一張 32 格，每格 120×120，從左轉到右） | 道具小卡（樣式 hdi-turn，來回播） | （還沒接） | tools/dev/shot/props_bake.cjs 拍的（12-26），造型在 web/src/rooms/casino/holdem_things_3d.js |
 | `cellar_board/prop-archive-box.webp`、`cellar_board/prop-binders.webp`、`cellar_board/prop-cabinet.webp`、`cellar_board/prop-carpet-roll.webp`、`cellar_board/prop-carton.webp`、`cellar_board/prop-frame-oval.webp`、`cellar_board/prop-frame-tall.webp`、`cellar_board/prop-frame-wide.webp` | 256×145、256×151、203×256、256×132、256×208、183×256、169×256、256×243 | B2～B4 的小擺設：捲起來的地毯、空畫框三種（橢圓、橫的、直的）、檔案櫃、檔案盒、資料夾、紙箱。去背 | 地圖的 decor、put，見 shared/cellar/scene.js 的 SCENE_ART | core/ui_bundle.js | tools/assets/cellar_layers.py 做的（12-22） |
 | `cellar_board/prop-bell.webp`、`cellar_board/prop-bucket.webp`、`cellar_board/prop-chair.webp`、`cellar_board/prop-chest.webp`、`cellar_board/prop-cocoa.webp`、`cellar_board/prop-crib.webp`、`cellar_board/prop-glove.webp`、`cellar_board/prop-lost-box.webp`、`cellar_board/prop-sewing-kit.webp`、`cellar_board/prop-shoes.webp`、`cellar_board/prop-torch.webp`、`cellar_board/prop-umbrella.webp` | 256×256、187×256、189×256、256×226、222×256、256×253、256×213、227×256、256×186、115×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | core/ui_bundle.js | SVG 畫的（12-22），沒有生成原圖 |
 | `cellar_board/prop-bundle.webp` | 256×256 | B1 的小擺設：椅子、舊傘、號碼機、水桶、針線包、招領箱、鞋、衣帽架、小夜燈、熱可可、小抄。去背，長邊 256，光從左上 | 地下的場景擺設、道具圖 | core/ui_bundle.js、rooms/cellar/crate_rules.js | SVG 畫的（12-22），沒有生成原圖 |

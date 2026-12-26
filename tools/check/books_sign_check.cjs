@@ -15,7 +15,7 @@ const { load } = require(path.join(ROOT, "test", "load_shared.cjs"));
 // 符號表：來源 → 在這個帳應該是 ＋ 還是 －（0＝兩個方向都可能，例如賭桌輸贏）。k 是帳上的來源代號。
 const SIGN = {
   bankroll: { bondMove: -1, hdepIn: -1, hdepOut: 1, hdepInt: 1, gbSweepH: 1, cultureRepay: -1, worldRepay: -1, grant: 1, worldLoan: 1, budgetLoan: 1, budgetFix: 1, budgetRepay: -1, budgetRefill: -1, houseInvestBuy: -1, houseInvestSell: 1, houseInvFix: 1, investFee: -1, reset: 1,
-    npcFood: 1, npcBj: 0, npcArtBuy: 1, pack: -1, job: -1, find: -1, coopGift: -1, loan: -1, loanBack: 1, food: 1, econWin: 1, econLoot: -1, econSea: -1, bankInt: -1,
+    npcFood: 1, npcBj: 0, npcArtBuy: 1, pack: -1, job: -1, find: -1, coopGift: -1, loan: -1, loanBack: 1, food: 1, peddler: 1, truckItem: 1, econWin: 1, econLoot: -1, econSea: -1, bankInt: -1,
     bj: 0, art: 0, artAuction: 0, bond: 0, stockIn: 0, stockLev: 0, gLev: 0, tax: -1, inMarket: 0, npcStock: 0, npcMf: 0, npcMfIn: -1, npcMfOut: 1, npcMfFee: -1, gStock: 0, gRaise: -1, gBuy: 1 },
   budget: { mfFee: 1, taskChips: -1, taskWeek: -1, gbSweepB: 1, ticketBudget: 1, npcTicketBudget: 1, npcCrowdBudget: 1, npcJob: 1, npcCellar: 1, npcCraft: 1, npcArt: 1, budgetInvestBuy: -1, budgetInvestSell: 1, budgetInvFix: 1, investFee: 1, budgetLoan: -1, budgetFix: -1, budgetRepay: 1, budgetRefill: 1, econWin: -1, stockFee: 1, fxaFee: 1, artFee: 1, groupIntDep: -1, groupIntLoan: 1, groupBankLoan: -1, groupBankRepay: 1, groupBankInt: 1 },
   gov: { stockTax: 1, fxaTax: 1, bizTax: 1, entTax: 1, divTax: 1, govSweep: -1 },
@@ -46,7 +46,7 @@ function scanKeys() { // 掃 shared/ 的記帳呼叫，拿到每個來源代號
 }
 
 function run() {
-  const G = load(); G.NUM.casino.bankSplit.on = true; // 決定 0130：佩佩銀行跟賭場分開（借款、館債、存款利息、莊家水位上繳、盈餘分配都走 gb）
+  const G = load(); G.casInSecret("檢查用的祕密"); G.NUM.casino.bankSplit.on = true; // 決定 0130：佩佩銀行跟賭場分開（借款、館債、存款利息、莊家水位上繳、盈餘分配都走 gb）
   const probs = [], info = [], seen = {}, P = (where, msg) => probs.push(`${where}：${msg}`);
   const sgn = n => (n > 0 ? "＋" : n < 0 ? "－" : "0") + Math.abs(n).toLocaleString("en-US");
   const LIST = fs.readdirSync(path.join(ROOT, "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(ROOT, "content", "npc", f), "utf8")));

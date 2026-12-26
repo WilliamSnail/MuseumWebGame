@@ -2,7 +2,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load({ __realMoney: true }); G.NUM.casino.grants = []; G.NUM.casino.world.expand = 0; G.NUM.casino.world.growYoy = false; G.NUM.casino.houseLoan.fix.on = false; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const T = (name, fn) => { const G = load({ __realMoney: true }); G.casInSecret("測試用的祕密"); G.NUM.casino.grants = []; G.NUM.casino.world.expand = 0; G.NUM.casino.world.growYoy = false; G.NUM.casino.houseLoan.fix.on = false; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const D = "2026-11-16", NOON = Date.parse(D + "T12:00:00+08:00"), at = (day, k) => Date.parse(day + "T05:00:00+08:00") + k * 900000 + 1000;
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 const setup = G => { const h = G.casHouseFix(G.casHouseNew(), D).house; h.bankroll = 2e9; G.gsAdvance(h, D, NOON); const w = G.casWalletFix(G.casWalletNew(), D); w.chips = 5e9; return { h, w }; };
@@ -10,6 +10,15 @@ const total = (G, w, h) => G.casBookTotal(G.casBookSnap([w], h, 0, D));
 T("上市：名單 listed 的集團各發壹支；資本額 ＝ 池子 × capMult、每股起始 p0；指數有值", G => {
   const { h } = setup(G); const ids = G.gsListed(h); assert.strictEqual(ids.length, 6); assert.ok(!ids.includes("g-public") && !ids.includes("u-culture"));
   for (const id of ids) { const U = h.gs.u[id]; assert.ok(U.S > 0 && Math.abs(U.P - G.NUM.casino.gstock.p0) < 10, id); } assert.ok(G.gsIndex(h) > 90 && G.gsIndex(h) < 112);
+});
+T("祕密沒設到就不推新的段；設了以後補上；走過的段一格不變", G => {
+  const h = G.casHouseFix(G.casHouseNew(), D).house; h.bankroll = 2e9;
+  const H = load({ __realMoney: true }), k = H.casHouseFix(H.casHouseNew(), D).house; k.bankroll = 2e9; H.gsAdvance(k, D, NOON);
+  assert.strictEqual(k.gs.k, -1); assert.ok(!k.gs.u["g-daily"].tp.length); assert.strictEqual(k.gs.u["g-daily"].P, H.NUM.casino.gstock.p0);
+  G.gsAdvance(h, D, at(D, 10)); const was = JSON.stringify(h.gs.u["g-daily"].tp); G.gsAdvance(h, D, at(D, 20));
+  assert.strictEqual(JSON.stringify(h.gs.u["g-daily"].tp.slice(0, 11)), was); assert.strictEqual(h.gs.u["g-daily"].tp.length, 21);
+  G.casInSecret("另壹個祕密"); const other = G.casHouseFix(G.casHouseNew(), D).house; other.bankroll = 2e9; G.gsAdvance(other, D, at(D, 20));
+  assert.notStrictEqual(JSON.stringify(other.gs.u["g-daily"].tp), JSON.stringify(h.gs.u["g-daily"].tp));
 });
 T("補算：同樣的輸入同樣的輸出；沒給時間不走價", G => {
   const a = setup(G), b = setup(G); assert.strictEqual(JSON.stringify(a.h.gs.u), JSON.stringify(b.h.gs.u));

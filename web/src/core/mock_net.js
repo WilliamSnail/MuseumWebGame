@@ -19,7 +19,7 @@ import { cashMock } from "./mock/cash_mock.js";
 import { fxmMock } from "./mock/fxm_mock.js";
 import { fillGrpHist, stockHistMock } from "./mock/stock_hist_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
-import { PLAY_ACTS, playMock } from "./mock/play_mock.js";
+import { PLAY_ACTS, playMock, truckMock, truckMockBuy } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 import { reportMock } from "./mock/report_mock.js";
 import { mailMock } from "./mock/mail_mock.js"; import { boardMock, peopleMock } from "./mock/people_mock.js";
@@ -38,6 +38,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 function apply(r) {
   if (!r || typeof r !== "object") return r;
   if (r.bankHall && r.bankHall.cashflow === undefined) r.bankHall.cashflow = cashMock(voteParam("cash"));
+  if (r.bankHall) r.truck = truckMock(voteParam("truck") || "choco", (r.wallet || {}).chips || 0);
   if (r.bankHall && !r.bankHall.fx) r.bankHall.fx = fxMock(voteParam("fx")); // 外匯：錄下來的回應還沒有這塊（?mock&fx=closed|stale|empty|off）
   if (r.bankHall && r.bankHall.fxm === undefined) r.bankHall.fxm = fxmMock(voteParam("fxm")); // 外匯保證金帳戶（決定 0179）：?mock&fxm=warn|empty|off
   const S = r.bankHall && r.bankHall.stocks;
@@ -123,6 +124,7 @@ export function mockCall(name, d = {}) {
   if (name === "socialNews" && voteParam("mail")) return wait(30).then(mailMock); // 信箱有拍賣行、還款專員的信（?mock&mail=1）
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
   if (name === "casino" && d.act === "open" && voteParam("last")) { const go = x => playMock(clone(FIX.responses["casino:open"]), x, voteParam), v = go({ act: "deal", text: "42000" }); return wait(30).then(() => apply(voteParam("last") === "half" ? v : go({ act: "stand", seq: v.round.seq }))); } // 進門前打過壹手：?mock&play=1&last=1 打完了、last=half 打到壹半
+  if (name === "casino" && d.act === "truckItem") return wait(300).then(() => { truckMockBuy(d.k); return apply(clone(FIX.responses["casino:open"])); });
   if (name === "casino" && PLAY_ACTS.includes(d.act)) return wait(120).then(() => apply(playMock(clone(FIX.responses["casino:open"]), d, voteParam))); // 21 點、轉盤、大禮包、餐車：真規則、假錢包（?mock&slot=24、?mock&stars=5、?mock&play=1）
   if (name === "casino" && d.act === "econCard") return wait(80).then(() => apply(econMock(voteParam("econ"), d))); // 拚經濟小遊戲：真規則、假錢包
   if (name === "casino" && d.act === "report") return wait(40).then(() => reportMock(voteParam("rpt"))); // 日報：假的帳、真規則（?mock&rpt=first|old）

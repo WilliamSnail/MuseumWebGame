@@ -3,7 +3,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn, off) => { const G = load(); G.NUM.casino.grants = []; G.NUM.casino.fxa.on = !off; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } };
+const T = (name, fn, off) => { const G = load(); G.casInSecret("測試用的祕密"); G.NUM.casino.grants = []; G.NUM.casino.fxa.on = !off; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 5).join("\n    ")); } };
 const D = "2026-12-04", D2 = "2026-12-05"; // 週五
 const ID = "greeneye", RATE = 32;
 

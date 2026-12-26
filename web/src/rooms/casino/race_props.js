@@ -1,14 +1,16 @@
 // ================================================================
 //  賽馬的零件和小東西（three.js，12-26，決定 0265）：race_3d.js 用。彩帶那些照跑道之間隔 GAP 做；第 0 條在最裡面。
-//    floorAt、flat、box、many、carpetOf、checkTex、signTex、hangArt   做賽道的零件（race_course.js 用）
+//    floorAt、flat、box、many、onUv、tinted、weld、carpetOf、checkTex、signTex、artRatio、hangArt   做賽道的零件（race_course.js 用）
 //    makeTape()                   衝線的彩帶；.userData.cut(0～1, 哪壹條跑道) 從哪裡斷、斷開多少
 //    makeCushion(圖, 誰丟的, 好了)、makeBanana()   抱枕、香蕉皮
 //    makePodium()                 頒獎台；.userData.names(名次) 換名字、.rise(0～1) 從地上升起來、.spots 五個人站哪 [x, 高, z, 多大]，照名次
+//    makeDust(n)                  衝壹下時腳後面的灰塵；.put、.rest
 //    makeRain(n)                  頒獎的彩帶，從上面撒；.at(x)、.set(秒, 不演)，落地就躺著
 //    makeConfetti(n)              紙片；.at(x, z)、.set(秒)，0 是收起來
 // ================================================================
-import { BoxGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
 import { mat } from "../../fx/gl_mats.js";
+import { puffTex } from "../../fx/gl_props.js";
 import { canvasOf, loadImg, seeded, texOf } from "../../fx/gl_stage.js";
 
 export const GAP = 1.05, laneZ = p => (p - 2) * GAP;
@@ -26,9 +28,23 @@ export const signTex = () => texOf(canvasOf(128, 160, (g, w, h) => { g.fillStyle
 // 很多個壹樣的，壹次畫完
 export const many = (geo, m, list, set) => { const o = new InstancedMesh(geo, m, list.length), d = new Object3D(); list.forEach((v, i) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(d, v); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.frustumCulled = false; return o; };
 
+// 只用圖的哪壹格（uv 左下右上）；整塊塗壹個顏色
+export const onUv = (o, [a, b, c, d]) => { const q = o.geometry.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, a + (c - a) * q.getX(i), b + (d - b) * q.getY(i)); return o; };
+export const tinted = (o, color) => { const c = new Color(color), n = o.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); o.geometry.setAttribute("color", new BufferAttribute(a, 3)); return o; };
+// 不會動的東西：同壹種材質的合成壹塊，壹次畫完。只收 g 下面第壹層的；很多個壹樣的（many）和 stay 的不動
+export function weld(g) {
+  const sets = new Map(); g.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.stay).forEach(o => { const k = o.material.uuid + o.castShadow; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o); });
+  for (const list of sets.values()) {
+    if (list.length < 2) continue; const kinds = ["position", "normal", "uv", ...(list[0].material.vertexColors ? ["color"] : [])], data = Object.fromEntries(kinds.map(k => [k, []])), idx = []; let from = 0;
+    list.forEach(o => { o.updateMatrix(); const q = o.geometry, n = q.attributes.position.count; q.applyMatrix4(o.matrix); kinds.forEach(k => { const a = q.attributes[k].array; for (let i = 0; i < a.length; i++) data[k].push(a[i]); }); const ix = q.index.array; for (let i = 0; i < ix.length; i++) idx.push(ix[i] + from); from += n; q.dispose(); g.remove(o); });
+    const geo = new BufferGeometry(); kinds.forEach(k => geo.setAttribute(k, new BufferAttribute(new Float32Array(data[k]), k === "uv" ? 2 : 3))); geo.setIndex(idx); const o = new Mesh(geo, list[0].material); o.castShadow = list[0].castShadow; o.receiveShadow = list[0].receiveShadow; o.renderOrder = list[0].renderOrder; g.add(o);
+  }
+}
+
 // 牆上的畫：圖照原本的長寬放進框裡
+export const artRatio = art => { const b = ((art.svg.match(/<svg[^>]*viewBox="([^"]+)"/) || [])[1] || "0 0 1 1").split(/[\s,]+/).map(Number); return b[2] / b[3] || 1; };
 export async function hangArt(pic, art, small) {
-  const tag = (art.svg.match(/<svg[^>]*>/) || [""])[0], b = ((tag.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 1 1").split(/[\s,]+/).map(Number), a = b[2] / b[3] || 1, im = await loadImg(art.svg.replace(/<svg[^>]*>/, t => t.replace(/\s(width|height)="[^"]*"/g, () => "")));
+  const a = artRatio(art), im = await loadImg(art.svg.replace(/<svg[^>]*>/, t => t.replace(/\s(width|height)="[^"]*"/g, () => "")));
   if (!im) return; const W = a > 1 ? 256 : 256 * a, H = a > 1 ? 256 / a : 256, s = (small ? 160 : 256) / 256; pic.show(texOf(canvasOf(Math.round(W * s), Math.round(H * s), (g, w, h) => { g.fillStyle = "#efe3c8"; g.fillRect(0, 0, w, h); g.drawImage(im, (256 - W) / 2 * (im.width / 256), (256 - H) / 2 * (im.height / 256), W * (im.width / 256), H * (im.height / 256), 0, 0, w, h); })), a);
 }
 
@@ -74,6 +90,11 @@ export function makePodium() {
   g.userData.rise = k => { g.scale.y = Math.max(0.001, k); }; g.userData.spots = [[0, 1.08, 0.12, 1.5], [-1.3, 0.76, 0.12, 1.12], [1.3, 0.52, 0.12, 1.12], [-2.4, 0, 0.3, 0.92], [2.4, 0, 0.3, 0.92]]; return g;
 }
 
+// 衝壹下的灰塵：從腳後面壹團壹團冒出來，變大、飄高、散掉。put(第幾團, 位置, 冒出來多久 0～1, 往哪邊)；用不到的叫 rest(從第幾團)
+export function makeDust(n) {
+  const mesh = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: puffTex(), color: "#f3e3c0", transparent: true, depthWrite: false }), n), d = new Object3D(); mesh.frustumCulled = false; mesh.visible = false;
+  return { mesh, n, put(i, { x, y, z }, u, back) { const w = Math.sin(i * 7.3), k = 1 - (1 - u) ** 2; d.position.set(x - back * (0.3 + 0.35 * k) + 0.12 * w, y + 0.12 + 0.34 * k + 0.06 * w, z + 0.08 + 0.1 * Math.cos(i * 4.1)); d.scale.setScalar((0.35 + 0.65 * k) * (1 - Math.max(0, u - 0.55) / 0.45) * (0.85 + 0.25 * w)); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); }, rest(i) { mesh.count = i; mesh.visible = i > 0; mesh.instanceMatrix.needsUpdate = true; } };
+}
 export function makeRain(n) {
   const mesh = new InstancedMesh(new PlaneGeometry(0.09, 0.15), new MeshBasicMaterial({ side: DoubleSide }), n), o = new Object3D(), r = seeded(41), c = new Color(); let x0 = 0;
   const l = Array.from({ length: n }, (_, i) => { mesh.setColorAt(i, c.set(["#f3c33d", "#fff3d6", "#4fa86b", "#6aa8d8", "#f08a5a", "#e58aa0"][i % 6])); return [(r() - 0.5) * 13, -1.9 + r() * 3.6, 4.4 + r() * 1.2, r() * 1.7, 1.45 + r() * 0.55, r() * 9]; }); // 左右、前後、多高、晚幾秒、掉多快、怎麼轉
