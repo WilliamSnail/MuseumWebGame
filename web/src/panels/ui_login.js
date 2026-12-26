@@ -26,17 +26,21 @@ export async function netBoot() {
   await checkServer();
 }
 async function checkServer() {
+  (window.__lg||(window.__lg=[])).push("check "+location.search);
   UI.netInfo = "checking";
   refreshLogin();
   try { UI.netInfo = await NET.info(); } catch (e) { UI.netInfo = null; }
   if (UI.netInfo) {
     try {
+      window.__lg.push("info "+UI.netInfo.auth+" name "+devName());
       const me = await NET.restore();
+      window.__lg.push("restore "+!!me+" name "+devName());
       if (me) await enterAccount(me);
       else if (UI.netInfo.auth === "access") await doLogin({}); // B：Cloudflare Access 已經登入過，不用登入畫面
       else if (UI.netInfo.auth === "dev" && devName()) await doLogin({ name: devName() }); // 開發：網址帶 ?user= 直接登入
     } catch (e) { if (DEV) console.error("自動登入沒成功", e.code || "", e.message); /* 留在登入畫面 */ }
   }
+  window.__lg.push("done "+JSON.stringify(UI.netInfo&&UI.netInfo.auth));
   refreshLogin();
 }
 
