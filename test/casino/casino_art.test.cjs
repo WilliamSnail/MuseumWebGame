@@ -212,6 +212,12 @@ T("旅客買走的：名冊和報價帶旅客 id，今天買的帶時間；舊�
   eq(it[0].soldNpc, { id: n.id, name: n.name, at }); eq(it[1].soldNpc, { id: n.id, name: n.name }); assert.ok(it[0].sold.includes(n.name));
   assert.strictEqual(G.casArtClock(at), "14:20");
 });
+T("旅客卡的收藏：只有他現在拿著的，新買的在前，拿去拍的也算", G => {
+  const h = (d, at) => [{ d, how: "npc", at }];
+  const list = [{ id: "old", npcId: "v", history: h(DAY) }, { id: "new", npcId: "v", where: "auction", history: h(add(DAY, 1)) }, { id: "late", npcId: "v", history: h(add(DAY, 1), 9) }, { id: "other", npcId: "w", history: h(DAY) }, { id: "sold", npcId: null, history: h(DAY) }];
+  eq(G.casArtNpcOwns(list, "v").map(x => x.id), ["late", "new", "old"]);
+  eq(G.casArtNpcOwns(list, null), []);
+});
 T("名冊和清單：誰手上、經過誰；沒記名字的寫未知；還沒展出的不在清單", G => {
   const s = fresh(G), book = G.casArtBookFix(null);
   assert.ok(G.casArtBuy(s.w, s.house, s.P, work("a"), DAY).ok);

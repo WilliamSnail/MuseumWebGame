@@ -5,8 +5,7 @@
 //  一場的條件 c ＝ { L 幾格, track 賽道種子, ver 賽道版本（沒有 track＝全平全直）, wax 打蠟, form [五隻 0 很好｜1 普通｜2 想睡], up 被加油的那隻｜null, things [{ p, at, d 1 抱枕｜-1 香蕉皮 }] }
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casTrackMake, CAS_TRACK_VER } from "./race_track.js";
-import { mulberry32 } from "../core/logic_base.js";
+import { casTrackMake } from "./race_track.js";
 
 const RACE_T = 130; // 超過 RACE_T 拍的機率小到不算（最長 105 格、最慢那隻平均 60 拍上下）
 
@@ -135,18 +134,10 @@ export function casRaceTraits(c) {
   const S = NUM.casino.race.see, cells = casRaceCells(c), part = k => cells.filter(x => x === k).length / c.L;
   return [c.L <= S.shortL && "short", c.L >= S.longL && "long", part("turn") >= S.turn && "turn", part("up") >= S.up && "up", part("flat") >= S.flat && "flat", c.wax ? "wax" : "dry"].filter(Boolean);
 }
-// 五隻「平常」贏幾成：固定四十條賽道平均（伺服器算一次就留著）
-let usualCache = null;
-function usualWin() {
-  if (!usualCache) {
-    const C = NUM.casino.race, sum = [0, 0, 0, 0, 0], N = 40;
-    for (let i = 0; i < N; i++) casRaceProbs({ track: i + 1, ver: CAS_TRACK_VER, L: C.Lmin + Math.floor(mulberry32(i + 1)() * (C.Lmax - C.Lmin + 1)), wax: i % 2 === 0, form: [1, 1, 1, 1, 1] }).first.forEach((v, p) => (sum[p] += v / N));
-    usualCache = sum;
-  }
-  return usualCache;
-}
-// 這一場誰吃香：0～2 隻。勝率（不看狀態、加油、東西）比牠平常高出一截才算；牠怕的東西這條賽道很明顯的不標
-export function casRaceFavored(c) {
-  const now = casRaceProbs({ L: c.L, track: c.track, ver: c.ver, cells: c.cells, wax: c.wax, form: [1, 1, 1, 1, 1], up: null, things: [] }).first, traits = casRaceTraits(c), usual = usualWin();
-  return [0, 1, 2, 3, 4].map(p => [p, now[p] - usual[p]]).filter(([p, d]) => d >= NUM.casino.race.see.fav && !traits.includes(casRaceLikes(p).fear)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+// 這一場誰吃香、誰吃虧：各 0～2 隻，看勝率（不看狀態、加油、東西）比牠平常高出、低了多少。
+// 吃香：牠怕的東西這條賽道很明顯的不標
+export function casRaceFit(c) {
+  const now = casRaceProbs({ L: c.L, track: c.track, ver: c.ver, cells: c.cells, wax: c.wax, form: [1, 1, 1, 1, 1], up: null, things: [] }).first, traits = casRaceTraits(c), usual = NUM.casino.race.see.usual, min = NUM.casino.race.see.fav;
+  const list = (sign, ok) => [0, 1, 2, 3, 4].map(p => [p, (now[p] - usual[p]) * sign]).filter(([p, d]) => d >= min && ok(p)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+  return { fav: list(1, p => !traits.includes(casRaceLikes(p).fear)), bad: list(-1, () => true) };
 }
