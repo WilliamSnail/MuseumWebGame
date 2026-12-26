@@ -37,8 +37,10 @@ async function screen(nick, W, Ht) {
   // 真的按：量位置、看那一點上面是不是它、再點
   me.press = async (expr, what, ms) => {
     await me.until(expr, what, ms);
-    const p = await B.run(`(() => { const e = ${expr}; let r = e.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) { e.scrollIntoView({ block: "center" }); r = e.getBoundingClientRect(); } const x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y); return { x, y, hit: !!top && (top === e || e.contains(top)) }; })()`);
-    if (!p.hit) ck(`${nick} 按得到「${what}」`, false);
+    const where = () => B.run(`(() => { const e = ${expr}; if (!e) return { hit: false, over: "不見了" }; let r = e.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) { e.scrollIntoView({ block: "center" }); r = e.getBoundingClientRect(); } const x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y); return { x, y, hit: !!top && (top === e || e.contains(top)), over: top ? top.tagName + "." + String(top.className).slice(0, 60) : "" }; })()`);
+    let p = await where();
+    for (let i = 0; !p.hit && i < 16; i++) { await sleep(500); p = await where(); } // 進場動畫、跳出來的小卡還蓋著：等一下
+    if (!p.hit) { ck(`${nick} 按得到「${what}」`, false, "蓋住的是 " + p.over); await me.shot("蓋住_" + what); }
     await me.touch(p); await sleep(500); return p;
   };
   me.btn = re => `[...document.querySelectorAll("button")].find(b => b.offsetParent && !b.disabled && ${re}.test(b.textContent.trim()))`;
