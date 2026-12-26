@@ -22,6 +22,7 @@ import { gameIntro } from "./ui_casino_felt.js";
 import { safeThings } from "./race_key.js";
 import { closedDrawer, frontPillow, haveStock, openDrawer, pillowCells } from "./race_drawer.js";
 import { paidChips } from "./race_chips.js";
+import { askTurn, makeAsk } from "./race_ask.js";
 import { nextSay } from "./race_say_queue.js";
 import { BUBBLE_MS } from "./holdem_show.js"; // 泡泡停多久跟德州一樣
 import { RACE_WHO } from "./race_who.js";
@@ -162,7 +163,8 @@ async function ping(st) {
 }
 async function openRace() {
   if (R && alive(R)) return;
-  const st = R = { m: null, view: null, mine: null, busy: false, unit: UNITS[1], sel: null, kind: "first", pick: false, sheet: null, track: null, host: h("div", { class: "race-host" }), say: { seen: 0, queue: [], live: [], until: 0 }, aim: null, clock: 0, offs: [], pinged: 0, due: "", retry: 0 };
+  const st = R = { m: null, view: null, mine: null, busy: false, unit: UNITS[1], sel: null, kind: "first", pick: false, sheet: null, track: null, host: h("div", { class: "race-host" }), say: { seen: 0, queue: [], live: [], until: 0 }, aim: null, clock: 0, offs: [], pinged: 0, due: "" };
+  st.ask = makeAsk({ send: () => ping(st), now: nowMs, alive: () => alive(st) });
   st.m = seatsFrame("賽馬", "Hamachi 賭場賽馬", () => { clearInterval(st.clock); st.offs.forEach(off => off()); if (st.track) st.track.free(); if (R === st) R = null; setTimeout(reseatToasts, 400); NET.call("casinoRace", { act: "leave", nonce: nonce() }).catch(() => {}); });
   st.m.layer.querySelector(".nb-frame").classList.add("race-frame");
   st.clock = setInterval(() => tick(st), 500);
@@ -180,15 +182,12 @@ function onTrack(st, how, v) {
   try { const r = st.track[how](v, mineNow(st)); if (r && r.catch) r.catch(fail); } catch (e) { fail(); }
 }
 const left = v => Math.max(0, Math.ceil((v.until - nowMs()) / 1000)); // 時間都用伺服器的
-// 伺服器壹分鐘沒聽到就當走了。這壹步到了：每個人錯開 0～1.5 秒再催（公開那份先換了就不用催）；催了還沒換，隔 1.5 秒再催
-const PING_MS = 30000, SPREAD_MS = 1500, RETRY_MS = 1500, STALE_MS = 10000;
+// 伺服器壹分鐘沒聽到就當走了
+const PING_MS = 30000, STALE_MS = 10000;
 // 只換字、不換元素：多壹個少壹個元素，全站的 :has() 樣式都要重查壹遍，手機會頓壹下
 function setText(el, text) { const t = el.firstChild; if (t && t.nodeType === 3 && !t.nextSibling) { if (t.nodeValue !== text) t.nodeValue = text; } else el.textContent = text; }
-// 時間到了催壹次（大家錯開 0～0.4 秒）；已經換了就不用催。沒回來越隔越久再催，最多 6 次：伺服器慢的時候不能全館壹直狂問。之後靠 PING_MS 那個
-const retryWait = n => RETRY_MS * 2 ** Math.min(n, 3) * (1 + Math.random() * 0.3), RETRY_MAX = 6;
-function askAt(st, at, same, n = 0) {
-  setTimeout(() => { if (!alive(st) || !same()) return; ping(st); if (n + 1 < RETRY_MAX) askAt(st, nowMs() + retryWait(n), same, n + 1); }, Math.max(0, at - nowMs()) + Math.random() * 400);
-}
+// 時間到了催壹次；已經換了就不用催。同時最多壹個在路上、大家輪流問（race_ask.js）
+const askAt = (st, at, same) => st.ask.when(at, () => !!st.view && same(), askTurn(st.view.who, myId()));
 function tick(st) {
   if (!alive(st)) return;
   if (!st.offs.length) listen(st); // 開畫面時還沒登入好的話，登入好了再聽
@@ -207,7 +206,7 @@ function tick(st) {
     if (sig !== st.sig) { st.sig = sig; draw(); }
     // 下一段到時間了就催；沒收到以前，跑道自己慢下來等
     const next = v.run.next;
-    if (next && st.asked !== next && !(st.soon === v.race && !v.run.beats.length)) { st.asked = next; askAt(st, next, () => st.view && st.view.step === "run" && st.view.run && st.view.run.next === next); }
+    if (next && st.asked !== next && !(COUNT > NUM.casino.race.lockSec && st.soon === v.race && !v.run.beats.length)) { st.asked = next; askAt(st, next, () => st.view && st.view.step === "run" && st.view.run && st.view.run.next === next); }
   }
   // 押完要馬上換到跑：晚知道的話，第壹眼就已經跑到壹半
   if (v.step === "bet" && v.until - nowMs() < 1000 && st.soon !== v.race) { st.soon = v.race; 
@@ -215,9 +214,8 @@ function tick(st) {
     askAt(st, v.until, () => mine() && st.view.step === "bet");
     if (COUNT > C.lockSec) askAt(st, v.until + (COUNT - C.lockSec) * 1000, () => mine() && (st.view.step === "bet" || (st.view.step === "run" && !st.view.run.beats.length))); // 第壹段什麼時候抽是算得出來的，不等「換到跑」那份回來才問
   }
-  if (!n && v.step !== "bet" && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; st.tries = 0; }
-  if (!n && v.step !== "bet" && nowMs() >= st.retry && st.tries < RETRY_MAX) { st.retry = nowMs() + retryWait(st.tries++); ping(st); }
-  else if (!document.hidden && nowMs() - st.pinged >= PING_MS) ping(st);
+  if (!n && v.step !== "bet" && st.due !== v.step + v.race) { st.due = v.step + v.race; askAt(st, v.until, () => st.view.step + st.view.race === v.step + v.race); }
+  if (!document.hidden && nowMs() - st.pinged >= PING_MS) st.ask.go();
 }
 // ---------- 台詞泡泡（長相用德州的 .seats-bub；從說的人頭像冒出來） ----------
 function addBub(st, s) {
@@ -257,6 +255,7 @@ function placeBubs(st) {
 // 12-26 照「甲」排（翊文選的）：四步進度條 → 跑道（字蓋在上面）→ 五張卡 → 一排動作。卡片四步都不換位置。
 function runDo(st) {
   const v = st.view, m = mineNow(st);
+  if (v.run && v.run.order && nowMs() > trackDone(v)) return "都跑完了，等壹下領獎";
   if (m.bets.length) return STEPS.run[1];
   const t = v.things.find(t => t.by === myId() && flying(v, t));
   return t ? `${THING[t.d]}等壹下就到` : "挑壹隻，丟東西給牠";
@@ -434,6 +433,7 @@ function tossBtn(st, k) {
   if (fail && fail.until > nowMs()) return face("fail", fail.title, fail.sub);
   if (mine && flying(v, mine)) return face("fly", `${what}飛過去了`, `等壹下就到${nameOf(mine.p)}那裡`);
   if (mine || (m.live && m.live[k])) return face("off", `丟過${what}了`, "跑的時候只能丟壹次");
+  if (v.run && v.run.order && nowMs() > trackDone(v)) return face("off", `丟${what}`, "這場跑完了");
   if (p == null) return face("off", `丟${what}`, "先點上面壹隻");
   if (spots(v, beatNow(v))[p] >= v.L) return face("off", `丟${what}`, `${nameOf(p)}已經到了`);
   if (k === "banana") return face("", `丟${what}給${nameOf(p)}`, "少跑壹格", () => toss(st, k, p));
