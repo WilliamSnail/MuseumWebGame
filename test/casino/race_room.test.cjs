@@ -162,6 +162,20 @@ T("旅客說話：不超過全部、開跑前、跑的時候的上限；不重�
   assert.ok(replies > 0, "一次都沒接到話");
   for (const [style, group] of Object.entries(G.RACE_LINES)) for (const k of G.RACE_SAY_KINDS) { assert.ok(group[k] && group[k].length >= 2, style + " " + k); group[k].forEach(x => assert.ok([...x].length <= 14, x)); assert.ok(S.p[k] > 0, k); }
 });
+T("杰哥「我家有好康的」：馬上講出是什麼普通東西；不帶房間、過夜、教你那些；阿偉不回「不要啦」；一場最多壹次", () => {
+  const jie = NPCS[0].casino, brag = [...Object.values(jie.race).flat(), ...Object.values(jie.lines).flat()].filter(x => x.includes("我家有好康"));
+  assert.ok(brag.length >= 4, "句子太少 " + brag.length);
+  for (const x of brag) {
+    assert.ok(/^我家有好康的！.*(麵包|電風扇|錄影帶|電視)/.test(x), "好康的是什麼要馬上講：" + x);
+    for (const n of NPCS) for (const r of n.casino.reply || []) if (r.who === "v-jie" && x.includes(r.hear)) for (const s of r.say) assert.ok(!/房|過夜|睡|酒|教你|轉大人|只有你|秘密|網咖|不要啦/.test(x + s), x + " → " + s);
+  }
+  for (let n = 0; n < 200; n++) {
+    const w = make({ npcs: NPCS, seed: n + 1 });
+    for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(n, 0));
+    for (const s of [1, 21, 25, 41, 76]) w.go("a", { act: "tick" }, at(n, s));
+    assert.ok(w.state.say.filter(y => y.text.includes("好康")).length <= 1, "一場兩次好康");
+  }
+});
 T("旅客的話照場況挑；不帶條件的句子不講場況", () => {
   const all = [...Object.values(G.RACE_LINES), ...NPCS.map(n => (n.casino && n.casino.race) || {})];
   for (const group of all) for (const [k, list] of Object.entries(group)) {
