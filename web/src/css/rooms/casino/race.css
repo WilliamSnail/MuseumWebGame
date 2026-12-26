@@ -96,6 +96,7 @@ button.race-pepe { cursor: pointer; }
 .race-on { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 2px; min-height: 22px; }
 .race-on .seats-face { width: 20px; height: 20px; }
 .race-on small { font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
+@media (max-width: 999px) { .race[data-step="run"] .race-on small { display: none; } } /* 手機卡片矮，「你押的」會被切；金框已經看得出來 */
 
 /* 跑的時候丟東西：那排高度固定，換樣子跑道不會跳 */
 .race[data-step="run"] .race-card { height: 64px; min-height: 64px; }
