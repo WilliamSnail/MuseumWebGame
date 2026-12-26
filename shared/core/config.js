@@ -779,15 +779,15 @@ export const NUM = {
     //   edge：莊家優勢（賠率＝floor((1−優勢)÷中獎機率×10)÷10）；maxWin：任何結果下單轉最多贏多少（所以賠率高的押法能押的少）；maxBets：壹轉最多幾筆押法。
     // 佩佩賽跑（決定 0265，shared/casino/race.js、race_odds.js）：五隻同時跑、全館同一場，照時鐘排。on: false ＝ 還沒開。
     // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
-    race: { on: true, stepSec: { cheer: 20, bet: 20, run: 25, pay: 15 }, beatMs: 850, segBeats: 4, lockSec: 2, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1,
-      len: [20, 28, 36], formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
-      k: { speed: 0.07, stamina: 0.08, tireAt: 14, dash: 0.11, dashAt: 10, feet: 0.075, style: 0.10, form: 0.10 },
+    race: { on: true, stepSec: { cheer: 20, bet: 20, run: 35, pay: 15 }, beatMs: 850, segBeats: 4, lockSec: 2, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1,
+      len: [46, 50, 54], formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
+      k: { speed: 0.05, stamina: 0.035, tireAt: 25, dash: 0.085, dashAt: 17, feet: 0.055, style: 0.075, form: 0.07 },
       pepe: [{ speed: 5, stamina: 2, dash: 2, feet: 2, style: 1 }, { speed: 3, stamina: 2, dash: 2, feet: 5, style: 0 }, { speed: 3, stamina: 5, dash: 2, feet: 3, style: 0 }, { speed: 3, stamina: 2, dash: 5, feet: 3, style: -1 }, { speed: 3, stamina: 3, dash: 3, feet: 3, style: 0, mood: 2 }],
-      cheerPlus: 1, votes: { human: 2, npc: 1 }, itemMin: 4, itemTail: 7, gap: 2, npcPillows: 1, watchers: 6,
+      cheerPlus: 1, votes: { human: 2, npc: 1 }, itemMin: 4, itemTail: 10, gap: 2, npcPillows: 1, watchers: 6,
       // 限額：一場館友合計最多淨贏 min(hallWin, 莊家÷15)，一個人 share 成，一個人最多押 maxBet；賽跑今天淨賠到 dayStop 以後，stopped null ＝ 停收，{ one, hall } ＝ 改收小注
       hallWin: 10000000, share: 0.3, maxBet: 5000000, dayStop: 30000000, stopped: { one: 50000, hall: 200000 },
       // 旅客說話（shared/casino/race_say.js）：一場開跑前最多 pre 句、跑的時候最多 run 句、全部最多 cap 句；p 每種時候想說的機率（%）；otherMin 館友淨贏到這個數旁邊的人才說
-      say: { cap: 6, pre: 2, run: 3, otherMin: 1000000, p: { sit: 80, look: 40, cheer: 50, throw: 90, bet: 40, tosspillow: 90, tossbanana: 90, gotpillow: 70, gotbanana: 85, start: 60, lead: 60, back: 55, trip: 50, slip: 85, soft: 70, close: 90, win: 90, lose: 75, other: 60, leave: 70 } } },
+      say: { cap: 8, pre: 2, run: 5, otherMin: 1000000, p: { sit: 80, look: 40, cheer: 50, throw: 90, bet: 40, tosspillow: 90, tossbanana: 90, gotpillow: 70, gotbanana: 85, start: 60, lead: 60, back: 55, trip: 50, slip: 85, soft: 70, close: 90, win: 90, lose: 75, other: 60, leave: 70 } } },
     // 德州撲克（決定 0150，翊文 11-21）：館友對館友，先做 2 人桌。levels：[小盲, 大盲] 三級；buyMinBB／buyMaxBB：買入最少、最多幾個大盲，buyMax：買入上限（翊文：5,000 萬）；
     //   rakePct／rakeCapBB：抽水 5%、封頂 3 個大盲、每手都抽（底池 ≤ 2 個大盲不抽），進莊家（來源記 bj）；turnMs：每人 30 秒；maxTimeouts：連續超時幾次自動離座；
     //   resultMs：看結果幾毫秒（大家都蓋牌、沒有比牌）；showMs：攤牌看結果幾毫秒，掀牌約 2 秒，公布輸贏以後留 8 秒（翊文 12-25：「留 8秒 就好」），有邊池也壹樣；showCardMs：全下以後每多翻壹次公共牌再加幾毫秒（翊文 12-25：「等久一點，並且讓牌在場上比較」）；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）

@@ -22,11 +22,11 @@ function walk(c, beats) {
   return { rows, fin };
 }
 
-T("時間：80 秒一場，看馬 20、押 20、跑 25、結算 15", () => {
-  const at = ms => G.casRaceAt(80000 * 1000 + ms);
-  assert.strictEqual(G.casRaceLen(), 80000);
-  assert.deepStrictEqual([0, 19999, 20000, 39999, 40000, 64999, 65000, 79999].map(ms => at(ms).step), ["cheer", "cheer", "bet", "bet", "run", "run", "pay", "pay"]);
-  assert.strictEqual(at(5).race, 1000); assert.strictEqual(at(80000).race, 1001); assert.strictEqual(at(21000).until - at(21000).start, 40000);
+T("時間：90 秒一場，看馬 20、押 20、跑 35、結算 15", () => {
+  const at = ms => G.casRaceAt(90000 * 1000 + ms);
+  assert.strictEqual(G.casRaceLen(), 90000);
+  assert.deepStrictEqual([0, 19999, 20000, 39999, 40000, 74999, 75000, 89999].map(ms => at(ms).step), ["cheer", "cheer", "bet", "bet", "run", "run", "pay", "pay"]);
+  assert.strictEqual(at(5).race, 1000); assert.strictEqual(at(90000).race, 1001); assert.strictEqual(at(21000).until - at(21000).start, 40000);
 });
 T("加油：館友兩票、旅客一票；同票抽一隻；沒人加油就沒有", () => {
   const r = lcg(3);
