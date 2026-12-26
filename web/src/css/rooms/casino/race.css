@@ -493,7 +493,6 @@ body.reduce-motion .race-dot { transition: none; }
 .race-hex-at em { position: absolute; top: 50%; translate: 0 -50%; left: calc(100% + 7px); font-style: normal; font-weight: 800; white-space: nowrap; }
 .race-hex-at.c4 em, .race-hex-at.c5 em { left: auto; right: calc(100% + 3px); }
 .race-hex.a .race-hex-badge { background: #1C4630; box-shadow: inset 0 0 0 1px #C9A34E; }
-.race-hex.b .race-hex-badge { background: #DCC7A2; box-shadow: inset 0 0 0 1px #8A6238; }
 .race-hex .race-hex-at.lit .race-hex-badge { background: #FFD34D; box-shadow: inset 0 0 0 1px #8A5C12, 0 0 0 1px #FFF0B8; }
 .race-hex-at.off .race-hex-badge, .race-hex-at.off em { opacity: .55; }
 /* 剛點的那隻：形狀從中間長出來壹次（翊文 12-26） */
@@ -604,7 +603,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race[data-step="cheer"] .race-bub-who { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-weight: 900; }
   .race[data-step="cheer"][data-tab="track"] .race-detail { display: none; }
   .race[data-step="cheer"][data-tab="stats"] .race-mid { flex: none; }
-  .race[data-step="cheer"][data-tab="stats"] .race-detail { flex: 1; min-height: 0; overflow-y: auto; }
+  .race[data-step="cheer"][data-tab="stats"] .race-detail { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .race[data-step="cheer"] .race-runs { order: 1; }
   .race[data-step="cheer"] .race-bottom { order: 2; }
   .race[data-step="cheer"] .race-detail.hex .race-more { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; min-height: 100%; box-sizing: border-box; text-align: center; }
@@ -621,7 +620,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race[data-step="cheer"] > .race-mid { grid-area: 2 / 1 / 4 / 2; }
   .race[data-step="cheer"] .race-lookbox { position: absolute; inset: 0; }
   .race[data-step="cheer"] > .race-runs { display: contents; }
-  .race[data-step="cheer"] > .race-detail { display: block; grid-area: 3 / 4 / 4 / 5; min-height: 0; overflow-y: auto; }
+  .race[data-step="cheer"] > .race-detail { display: block; grid-area: 3 / 4 / 4 / 5; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .race[data-step="cheer"] > .race-bottom { grid-area: 4 / 1 / 5 / 5; }
   .race[data-step="cheer"] .race-detail.hex .race-more { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 100%; box-sizing: border-box; border: 3px solid #FFD34D; }
   .race[data-step="cheer"] .race-detail.hex .race-more > .race-hex { display: none; }
