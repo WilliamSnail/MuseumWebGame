@@ -90,6 +90,7 @@
 | 畫的買賣走一遍：館方拍賣從出價到收標、架上搶同一幅、旅客喊價和拿出來拍、滿 14 天再開一場、會核對名冊時買到賣回；看錢的總數、畫、名冊、信（只叫模擬器的伺服器，不開瀏覽器） | `node tools/check/auction_walk.cjs --set 7`；雲端：`npm run cloud -- mid --screens 拍賣` |
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒、顯示卡用掉幾 %；改前改後比效能）。自己的工具要量顯示卡，用 `tools/dev/gpu_use.cjs` 的 `meter` | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
 | 量立體的牌桌、骰子、手作坊的帽子打開時，平面的會不會先閃一下、時間花在哪 | `node tools/dev/perf_gl.cjs 21點`（或 `賽跑`：連跑 60 秒看順不順、`骰子`、`自動骰`、`帽子`；`--cold` 是一進館就打開） |
+| 量賽馬跑的時候卡不卡，分開寫「掉幀」和「停著等伺服器」 | `node tools/dev/perf_race.cjs --lag 0.2,1.5,3 --list`（假伺服器回得慢幾秒；`perf_race` 一次約 40 秒） |
 | **單人 21 點連按「要牌」會不會卡**：最慢的幾格在忙什麼（哪個函式、顯示卡在做什麼）。用假牌局，每次發一樣的牌 | `npm run qa:bj-lag -- --url http://localhost:5520`（`--size 375x740 --slow 4` 像手機、`--cold` 一進遊戲就衝進賭場、`--gpu` 看顯示卡） |
 | 布包和裡面東西的小圖，照立體的樣子拍（改了造型就重拍；先開 dev server） | `node tools/dev/shot/things_shot.cjs 5399` |
 | 立體的小東西算成去背的圖（例如展廳的寶箱展台；加一樣東西寫在 props.page.js） | `npm run dev` 開著，`node tools/dev/shot/props_bake.cjs 埠` |
