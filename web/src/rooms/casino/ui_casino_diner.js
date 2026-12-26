@@ -66,7 +66,8 @@ function guestSay(S, kind) {
   if (!list.length) { S.dinerGuest = null; return; }
   const g = S.dinerGuest, n = list.find(x => g && x.id === g.id) || list[Math.floor(Math.random() * list.length)];
   if (kind === "hi" && g && g.id === n.id) return; // 同一位不重複打招呼
-  const L = n.food.lines[kind];
+  const rich = kind === "hi" && ((UI.hallIn && UI.hallIn.rich) || []).includes(n.id) && n.food.lines.rich; // 今天剛補到錢：打招呼換那一組
+  const L = rich || n.food.lines[kind];
   S.dinerGuest = { id: n.id, text: `${n.name}：「${L[Math.floor(Math.random() * L.length)]}」` };
 }
 const guestLine = S => (S.dinerGuest ? h("p", { class: "dn-guest" }, S.dinerGuest.text) : null);

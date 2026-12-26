@@ -28,7 +28,7 @@ function gvTap(w, id, day, add) {
 export const GIVER_TITLES = { yuga: "牌桌的熟面孔", hall: "餐車的常客", postman: "收信人", clerk: "大夜班的幫手", scale: "秤得出的人", number: "聽得懂叫號的人" };
 const GV_GIFT_CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"]; // 喜好只認這五個欄位（content/givers 的 gift.likes／dislikes）
 const GV_EVIDENCE = { visit: "visit", eat: "food" }; // 拜託的動作種類 → 伺服器看得到的證據（taskAct）；其他種類只有熟識度 +3，不給任何東西，所以信客戶端的
-export const GIVER_LOG_ID = /^[a-z0-9:.\-]{1,60}$/;
+export const GIVER_LOG_ID = /^[a-zA-Z0-9:.\-]{1,60}$/; // 要收大寫：交代人理智低那幾句是 chat.lowSan
 const gvBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 const gvNo = reason => ({ ok: false, reason });
 const gvDayNo = day => Math.max(0, Math.floor((Date.parse(day + "T00:00:00Z") - Date.parse("2026-01-01T00:00:00Z")) / 86400000)) || 0;

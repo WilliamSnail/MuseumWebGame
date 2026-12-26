@@ -16,6 +16,7 @@ function one(seed, opt) {
   G.casStockRoll(h, DAY, {}); open(h, DAY);
   const mk = () => { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = 1e8; w.bond = { born: "2026-01-01" }; return w; };
   const lw = mk(), helper = mk(), lw2 = opt.pair ? mk() : null;
+  if (process.env.MEMBER) G.NUM.casino.copy.npcFund.member = JSON.parse(process.env.MEMBER); // 量乙案用
   if (!opt.travelers) G.NUM.casino.copy.npcFund.on = false;
   if (opt.rich) Object.assign(G.NUM.casino.copy.npcFund, { dayCap: 1000000, maxFunds: 6 }); // 旅客占很高的情況：正常數值推不到九成，放大旅客的存款和一次買的量
   const noon = at(DAY, 28);
