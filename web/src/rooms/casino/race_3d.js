@@ -3,6 +3,7 @@
 //    await makeRace({ host 放畫布的框, caps 五隻戴的帽子 })   沒有顯示卡、載不好回 null，畫面檔就用平面的
 //      .set(view)              直接擺好，不演
 //      .play(view)             照 view.runs 壹隻壹隻演，演完才 resolve；最後壹定跟 view.cells 壹樣
+//      .cheer(view)            加油完：被加油的那隻（view.up）跳壹下；同票（view.tie）先在票最多的幾隻之間輪流跳，停在抽到的那隻。壹秒內
 //      .throwAt(k, at, uid, key) 把 "pillow"／"banana" 丟到第幾格，飛過去落地才 resolve；key 是哪個抱枕，畫成館友自己做的那個
 //      .spot(第幾格, 第幾層)     在框裡的 [x, y]，頭像和泡泡要靠過去用的
 //      .free()                 離開：把畫布還回去
@@ -113,6 +114,12 @@ export async function makeRace({ host, caps = [], hold = 0 }) { // hold：照相
     else { const a = { ...look }, b = all(); await run(my, 0.35, t => glide(a, b, t)); }
     if (my === turn) set(v);
   }
+  async function cheer(v) {
+    const my = turn, n = v.cheered || [], top = Math.max(...n), tied = n.map((x, id) => (x === top ? id : -1)).filter(id => id >= 0 && id !== v.up); if (v.up == null) return;
+    const jump = (id, high, sec) => { const c = cells.find(l => l.includes(id)) || [id], up = c.slice(c.indexOf(id)); return run(my, sec, t => { up.forEach(q => { actors[q].body.position.y = high * hop(t); }); press(id, -0.6 * high * hop(t)); if (t >= 1) up.forEach(q => calm(actors[q])); }); }; // 頭上有人就壹起頂起來
+    if (v.tie && tied.length) { const l = [...tied, v.up]; for (let i = 0, all = l.length * Math.max(1, Math.floor(5 / l.length)); i < all - 1 && my === turn; i++) { snd("raceHop", i); await jump(l[i % l.length], 0.16, 0.11); } }
+    if (my !== turn) return; snd("raceStack", 3); await jump(v.up, 0.5, 0.4);
+  }
   async function throwAt(k, at, uid, key) {
     const m = lay({ at, d: k === "pillow" ? 1 : -1, key }), my = turn, side = String(uid || "").split("").reduce((n, c) => n + c.charCodeAt(0), 0) % 2 ? 1 : -1, x0 = look.x + side * 3.2; snd("raceThrow");
     await run(my, 0.62, t => { m.position.set(mix(x0, at, t), mix(1.6, 0, easeIn(t)) + 1.1 * hop(t), mix(4.2, 0, t)); m.rotation.set(t * 6.283, t * 6.283 * side, 0); });
@@ -123,5 +130,5 @@ export async function makeRace({ host, caps = [], hold = 0 }) { // hold：照相
   const fit = () => { const w = host.clientWidth, high = host.clientHeight; if (!w || !high || !mine()) return; if (st.w !== w || st.h !== high) { st.size(w, high); if (L) Object.assign(look, all()); } aim(); st.kick(); }, eye = new ResizeObserver(fit);
   function free() { if (gone) return; const had = st.view === view; gone = true; turn++; eye.disconnect(); host.classList.remove("gl"); out.remove(); if (had) { st.stopJobs(); st.view = null; st.onLost = null; st.canvas.remove(); } actors.forEach(a => a.free()); things.forEach(m => freeAll(m)); [hall, ribbon, bits.mesh].forEach(o => o && freeAll(o)); sun.dispose(); }
   st.stopJobs(); st.view = view; st.onLost = free; host.prepend(st.canvas, out); host.classList.add("gl"); eye.observe(host); fit();
-  return { set, play, throwAt, free, canvas: st.canvas, spot(i, n = 0) { const v = new Vector3(i, n * UP + K * 0.8, 0).project(cam); return [(v.x + 1) / 2 * st.w, (1 - v.y) / 2 * st.h]; }, peek: () => ({ look: { ...look }, high: st.h / (2 * cam.position.distanceTo(new Vector3(look.x, cam.position.y - HIGH * cam.position.z, 0)) * Math.tan(FOV * Math.PI / 360)) * UP, cells: cells.map(c => c.slice()), at: actors.map(a => a.g.position.toArray()), things: [...things.keys()], clock, calls: st.calls, mem: { ...st.ren.info.memory } }) };
+  return { set, play, cheer, throwAt, free, canvas: st.canvas, spot(i, n = 0) { const v = new Vector3(i, n * UP + K * 0.8, 0).project(cam); return [(v.x + 1) / 2 * st.w, (1 - v.y) / 2 * st.h]; }, peek: () => ({ look: { ...look }, high: st.h / (2 * cam.position.distanceTo(new Vector3(look.x, cam.position.y - HIGH * cam.position.z, 0)) * Math.tan(FOV * Math.PI / 360)) * UP, cells: cells.map(c => c.slice()), at: actors.map(a => a.g.position.toArray()), things: [...things.keys()], clock, calls: st.calls, mem: { ...st.ren.info.memory } }) };
 }

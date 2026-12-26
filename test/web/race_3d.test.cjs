@@ -21,3 +21,7 @@ test("丟東西：落在那一格；跑很多場東西不會越來越多", async
   const { it } = await open(); it.set(V({ 1: [0, 1, 2, 3, 4] })); await until(it.throwAt("banana", 7, "a")); assert.deepStrictEqual(it.peek().things, [7]);
   const go = async () => { it.set(A); await until(it.play(B)); it.set(V({ 14: [0], 15: [1, 2, 3, 4] })); await until(it.play(V({ 14: [0], 16: [1, 2, 3, 4] }, [], [R(1, 15, 16, [2, 3, 4])]))); await pass(4); }; await go(); const n = count(); for (let i = 0; i < 5; i++) await go(); assert.strictEqual(count(), n); assert.strictEqual(F.jobs.length, 0, "停著不能還在畫"); it.free();
 });
+test("加油：同票先輪流跳，停在抽到的那隻，一秒內，演完位置不變", async () => {
+  const { it } = await open(); for (const [n, up, tie] of [[[2, 2, 0, 0, 0], 1, true], [[1, 1, 1, 1, 1], 0, true], [[0, 0, 3, 1, 0], 2, false], [undefined, 4, true]]) { it.set(A); const sec = await until(it.cheer({ ...A, cheered: n, up, tie })); assert.ok(sec > 0.3 && sec < 1, "演了 " + sec); same(it, A); }
+  it.set(A); assert.ok(await until(it.cheer({ ...A, up: null })) < 0.1); const p = it.cheer({ ...A, cheered: [2, 2, 0, 0, 0], up: 1, tie: true }); await pass(0.2); it.set(B); await until(p); same(it, B); it.free();
+});
