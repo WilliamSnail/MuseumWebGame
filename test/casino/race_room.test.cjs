@@ -317,7 +317,37 @@ T("說沒事的 tick 真的什麼都不改；有段到期、換步、太久沒�
   assert.strictEqual(G.casRaceIdle(w.state, "a", name, at(0, 43.1)), true);
   assert.strictEqual(G.casRaceIdle(w.state, "a", name, at(0, next)), false, "下一段到期");
   assert.strictEqual(G.casRaceIdle(w.state, "b", name, at(0, 43.1)), false, "還沒記過的人");
-  assert.strictEqual(G.casRaceIdle(w.state, "a", name, at(0, 75)), false, "太久沒叫");
+  w.state.who.a.seen = at(0, 13);
+  assert.strictEqual(G.casRaceIdle(w.state, "a", name, at(0, 43.1)), false, "太久沒叫");
+});
+T("看馬、押兩步：剛有人補過就不用進交易；過了幾秒、或這壹步還沒開好要進", () => {
+  const w = make({ seed: 3 });
+  w.go("a", { act: "look" }, at(0, 1));
+  const name = w.state.who.a.name, idle = s => G.casRaceIdle(w.state, "a", name, at(0, s));
+  assert.deepStrictEqual([idle(1.5), idle(4.5), idle(20.1)], [true, false, false]);
+  w.go("a", { act: "tick" }, at(0, 20.1));
+  assert.deepStrictEqual([idle(21), idle(23.5), idle(40.1)], [true, false, false]);
+});
+T("十個人同時催：交易壹次只有壹個；第壹個做完就沒事的其餘不用做；第壹個失敗、很慢都不拖垮別人", async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function herd({ idleAfter = true, failFirst = false, slow = 0, waitMs = 5000 }) {
+    const tick = G.casRaceTickQueue(waitMs);
+    let active = 0, max = 0, txns = 0, done = false;
+    const read = async () => (idleAfter && done ? "idle" : null);
+    const run = async () => {
+      const k = ++txns; active++; max = Math.max(max, active);
+      await sleep(k === 1 && slow ? slow : 5); active--;
+      if (failFirst && k === 1) throw new Error("x");
+      done = true; return "own";
+    };
+    const out = await Promise.all(Array.from({ length: 10 }, () => tick(read, run).catch(() => "err")));
+    return { out, txns, max };
+  }
+  let r = await herd({}); assert.deepStrictEqual([r.txns, r.max], [1, 1]); assert.strictEqual(r.out.filter(x => x === "idle").length, 9);
+  r = await herd({ idleAfter: false }); assert.deepStrictEqual([r.txns, r.max], [10, 1], "一直有事要做也要一個一個來");
+  r = await herd({ failFirst: true }); assert.deepStrictEqual([r.txns, r.max], [2, 1]); assert.strictEqual(r.out.filter(x => x === "err").length, 1);
+  r = await herd({ slow: 80, waitMs: 20 }); assert.ok(r.out.every(x => x !== "err") && r.txns >= 2, "卡住的不拖著大家 " + r.txns);
+  const t = G.casRaceTickQueue(); assert.strictEqual(await t(async () => { throw new Error("讀不到"); }, async () => "own"), "own");
 });
 T("跑的時候丟：沒押的人能丟，落在下一段開頭；押的人那一注賠率跟著改，期望不變；重送只算一次、只扣一次", () => {
   let checked = 0;

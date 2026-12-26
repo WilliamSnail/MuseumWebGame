@@ -18,7 +18,7 @@ import { casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_od
 import { casRaceSay, casRaceSayEnd, casRaceSayRun } from "./race_say.js";
 import { casRaceNpcBet, casRaceNpcCheer, casRaceNpcDrop, casRaceNpcFull, casRaceNpcLive, casRaceNpcRemember, casRaceNpcSit, casRaceNpcTidy, casRaceNpcUid } from "./race_npc.js";
 
-const RACE_SEEN_MS = 30000, // 「他還在看」最多這麼久記一次
+const RACE_SEEN_MS = 30000, RACE_IDLE_MS = 3000, // 「他還在看」最多這麼久記一次
   RACE_AWAY_MS = 90000, RACE_NONCES = 20, RACE_COUNTDOWN_MS = 3000, raceFive = f => [0, 1, 2, 3, 4].map(f);
 
 export const casRaceRoomNew = () => ({ v: 1, rev: 0, race: null, cond: null, next: null, frozen: false, votes: {}, things: [], up: null, tie: false, was: null, odds: null, bets: [], run: null, settled: true,
@@ -87,12 +87,17 @@ function raceSettle(state, ctx) {
 // ---------- 跑的時候丟東西（決定 0268） ----------
 // 第 k 段什麼時候抽（也是丟進第 k 段的截止）：那一段開播前 lockSec 秒
 const raceLockAt = (race, k) => { const C = NUM.casino.race; return raceRunStart(race) + k * C.segBeats * C.beatMs - C.lockSec * 1000; };
-// 這壹次 tick 會不會什麼都不改：跑和結算那兩步，沒有到期的段、自己「在看」的記號還新。伺服器用它決定要不要進交易（大家同壹刻催，不必都搶同壹份）
+// 這壹次 tick 不用進交易：自己「在看」的記號還新，而且——看馬、押：這壹步已經開好（押：賠率出來了），${RACE_IDLE_MS / 1000} 秒內剛有人照時鐘補過（旅客的事最多晚這幾秒）；
+// 跑：沒有到期的段；結算：結完了。伺服器用它決定要不要進交易（大家同壹刻催，不必都搶同壹份）
 export function casRaceIdle(state, uid, nick, now) {
   const at = casRaceAt(now), me = state.who && state.who[uid], run = state.run;
   if (at.race !== state.race || !me || me.name !== nick || now - me.seen >= RACE_SEEN_MS) return false;
   if (at.step === "pay") return !!state.settled;
-  if (at.step !== "run" || !state.frozen || !run) return false;
+  if (at.step === "cheer" || at.step === "bet") {
+    const ran = state.ran;
+    return state.frozen === (at.step === "bet") && !run && !!ran && ran.step === at.step && now - ran.at >= 0 && now - ran.at < RACE_IDLE_MS;
+  }
+  if (!state.frozen || !run) return false;
   return !!run.order || now < raceLockAt(state.race, run.beats.length / NUM.casino.race.segBeats);
 }
 // 收下了、下一段開頭才落下的
@@ -153,6 +158,8 @@ export function casRaceRoomAdvance(state, ctx, now) {
     if (state.race != null && !state.settled) raceCatchUp(state, ctx, "pay", now); // 上一場沒有人碰：先結掉（只結一次）
     raceRoll(state, at.race, ctx);
   }
+  // 看馬、押兩步記壹下「剛補過」（casRaceIdle 用）；還新的不重寫
+  if (((at.step === "cheer" && !state.frozen) || (at.step === "bet" && !state.run && !state.settled)) && !(state.ran && state.ran.step === at.step && now - state.ran.at < RACE_IDLE_MS)) state.ran = { step: at.step, at: now };
   const watching = casRaceWatching(state, now).length > 0;
   if (at.step === "cheer" && !state.frozen) { casRaceNpcTidy(state, ctx, now, watching); if (watching) { casRaceNpcDrop(state, ctx, now); casRaceNpcCheer(state, ctx); } }
   raceCatchUp(state, ctx, at.step, now);
@@ -253,6 +260,26 @@ export function casRaceRoomStep(state, ctx, uid, nick, d, now) {
   return r;
 }
 
+// 同壹台伺服器上同時來的 tick 排隊：read() 回東西（沒事要做）就用它；有人正在交易就等他做完再看壹次，沒事了就不用自己做。
+// 等超過 waitMs 就自己做（別人卡住不能拖著大家）。read 壞掉當成沒讀到。回傳的函式：(read, run) => 結果
+export function casRaceTickQueue(waitMs = 5000) {
+  let busy = null, ran = 0;
+  return async (read, run) => {
+    for (let i = 0; i < 50; i++) {
+      const seen = ran, got = await read().catch(() => null);
+      if (got) return got;
+      if (busy) {
+        let timer;
+        const late = await Promise.race([busy.then(() => false, () => false), new Promise(res => { timer = setTimeout(res, waitMs, true); })]);
+        clearTimeout(timer);
+        if (late) break;
+      } else if (seen === ran) break; // 讀的時候沒有別人做完：輪到自己
+    }
+    const p = run();
+    busy = p;
+    try { return await p; } finally { ran++; if (busy === p) busy = null; }
+  };
+}
 // 同一個 nonce 重送只算一次，所以帶 nonce 的動作丟了例外可以再做一次：做過了就拿到上次的結果。fatal(e)＝本來就該丟給畫面的
 export async function casRaceTwice(fn, nonce, fatal) {
   try { return await fn(); } catch (e) { if (!nonce || fatal(e)) throw e; return fn(); }
