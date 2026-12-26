@@ -25,6 +25,7 @@ import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_ca
 import { bankPane, emptySeat, hashOf, npcFace, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
+import { thinkPending, thinkView } from "./table_show.js";
 import { SAY_MS, sayTimes } from "./holdem_show.js";
 import { small as tiny } from "./holdem_hints.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
@@ -112,13 +113,40 @@ function onView(v, fromWatch) {
   else if (prev && v.phase === "play" && prev.phase === "play" && v.dealer && prev.dealer && v.dealer.cards.length > prev.dealer.cards.length) casSfx("dealer");
   if (prev && me0 && pme && !pme.bet && me0.bet) casSfx("bet"); // 我下注了
   if (me0 && v.phase === "play" && v.turn === me0.uid && prev && prev.turn !== v.turn) casSfx("turn"); // 輪到我
+  // 旅客的動作壹下壹下演：剛進來、重新整理、分頁藏著就直接看現在
+  if (!prev || prev.pid !== v.pid || document.hidden) s.shownK = v.npcK | 0;
   s.view = v;
   wkNotes(s, v);
   yieldNotes(s, v, prev);
   if (v.phase === "result" && s.noted !== v.round + ":" + v.pid) { s.noted = v.round + ":" + v.pid; if (toResult) s.afterStage = () => resultNotes(v); else resultNotes(v); }
+  if (s.think) { draw(); return; } // 正在演：迴圈自己會讀到新的
+  if (thinkPending(v, s.shownK).length) { runThink(s, prev0, toPlay); return; }
+  s.shownK = v.npcK | 0;
   draw();
   if (toResult) stageResult(s, prev0);
   else if (toPlay) stageDeal(s, v);
+}
+// 旅客壹下壹下：輪到的亮起來、想壹下、做。停多久是伺服器給的。點壹下桌子直接看到最後
+async function runThink(s, prev0, toPlay) {
+  const run = s.think = {}, on = () => T === s && s.think === run;
+  const wasResult = !!prev0 && prev0.phase === "result";
+  if (toPlay) await stageDeal(s, thinkView(s.view, s.shownK));
+  s.skip = false;
+  while (on()) {
+    const next = thinkPending(s.view, s.shownK)[0];
+    if (!next) break;
+    const dots = s.bub[next.uid] && s.bub[next.uid].until > Date.now() ? null : (s.bub[next.uid] = { text: "…", until: Date.now() + next.think });
+    draw(); await bjPause(s, () => (on() ? s : null), next.think);
+    if (!on()) return;
+    if (dots && s.bub[next.uid] === dots) delete s.bub[next.uid];
+    s.shownK = next.k;
+    const after = thinkPending(s.view, s.shownK)[0];
+    if (!s.skip && after && after.uid === next.uid) casSfx("hit"); // 他要了壹張
+  }
+  if (!on()) return;
+  s.think = null; s.skip = false; s.shownK = s.view.npcK | 0;
+  if (!wasResult && s.view.phase === "result" && s.view.dealer.cards.length) stageResult(s, { dealer: { cards: [-1, s.view.dealer.cards[1]] } });
+  else draw();
 }
 // 發牌壹張壹張（你們各壹張、莊家明牌、你們各第二張、莊家暗牌）；演的時候點壹下牌桌可以跳過
 async function stageDeal(s, v) {
@@ -189,7 +217,7 @@ function tickClock() {
 function countText(v) {
   const n = secLeft(v.deadline);
   if (v.phase === "bet") return `下注時間：還有 ${n} 秒`;
-  if (v.phase === "play") { const who = v.seats.find(x => x.uid === v.turn); return who ? `${who.you ? "輪到你" : `輪到 ${cutNick(who.nick)}`}：還有 ${n} 秒` : ""; }
+  if (v.phase === "play") { const who = v.seats.find(x => x.uid === v.turn); if (v.thinking) return who ? `${cutNick(who.nick)} 想壹下…` : ""; return who ? `${who.you ? "輪到你" : `輪到 ${cutNick(who.nick)}`}：還有 ${n} 秒` : ""; }
   return `下壹局：還有 ${n} 秒`;
 }
 const offlineId = id => { if (!NET.roster.length) return false; const s = NET.roster.find(x => x.id === id); return !s || s.status === "offline"; };
@@ -299,7 +327,7 @@ function dealerSeat(s, v) {
 function railParts(s, v, me) {
   const say = t => h("p", { class: "seats-tip" }, t), turn = v.phase === "play" && me && v.turn === me.uid && me.st === "play";
   const clock = h("p", { class: "cas-count" + (turn || (v.phase === "bet" && me && !me.bet) ? " mine" : ""), role: "timer" }, countText(v));
-  if (s.stage) return [clock, say("點壹下桌子可以跳過")];
+  if (s.stage || v.thinking) return [clock, say("點壹下桌子可以跳過")];
   // 還沒坐下（滿桌）：在等旅客讓位、或可以按坐下
   if (!me) {
     const one = (label, act) => h("div", { class: "blackjack-acts" + (act === "unwait" ? " yield-off" : ""), style: "grid-template-columns:1fr" }, btn(label, () => doAct(act), "big", { disabled: s.busy ? true : null }));
@@ -314,14 +342,14 @@ function railParts(s, v, me) {
 function draw() {
   const s = T;
   if (!s || !s.m.layer.isConnected) return;
-  const v = s.view, wide = roomy();
+  const v = s.think ? thinkView(s.view, s.shownK) : s.view, wide = roomy();
   if (wide || s.sideOpen) s.unread = 0;
   const chips = s.chips != null ? h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(s.chips))) : null;
   const talk = wide ? null : btn([icon("mail"), " 說話", s.unread ? h("i", { class: "seats-dot", "aria-label": "有新的話" }) : null], () => { s.sideOpen = !s.sideOpen; draw(); }, "small seats-talk");
   const was = s.topEls || [], top = [keep(was[0], chips), keep(was[1], talk), was[2] || btn("離桌", () => s.m.close(), "small seats-leave")];
   if (!was.length || top.some((e, i) => e !== was[i])) s.m.setTop(s.topEls = top);
   if (!v) { if (s.gone) s.m.surface.replaceChildren(h("p", { class: "nb-empty" }, "這桌收了。")); else waitIn(s.m.surface, "正在入座……"); return; }
-  const R = s.room || (s.room = seatsRoom(() => { if (T === s && s.stage) s.skip = true; }));
+  const R = s.room || (s.room = seatsRoom(() => { if (T === s && (s.stage || s.think)) s.skip = true; }));
   if (!R.el.isConnected) s.m.surface.replaceChildren(R.el);
   const me = v.seats.find(x => x.you), at = v.seats.indexOf(me), lead = !me && v.wait ? v.seats.find(x => x.uid === v.wait.npc) : null, // 還沒坐下：要讓給我的那位畫在下面
     others = me ? v.seats.slice(at + 1).concat(v.seats.slice(0, at)) : v.seats.filter(x => x !== lead), low = me ? null : lead || others.pop(), inv /* 沒坐下：下面固定畫壹位（立體桌要照下面那個位子量大小） */ = inviteInfo(s, v), sa = s.sa.card(SPOTS.filter((p, i) => !others[i]), !s.stage);

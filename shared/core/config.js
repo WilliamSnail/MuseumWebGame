@@ -855,6 +855,8 @@ export const NUM = {
     yieldMs: 300000,        // 滿桌時等旅客讓位最多等多久（決定 0246，21 點、德州共用），過了就取消、旅客不用走
     betMs: 30000,           // 下注的時間
     turnMs: 25000,          // 輪到你，要或不要的時間；超過、斷線都當停牌
+    // 21 點旅客做決定前停多久（毫秒，翊文 12-27）：easy 平常、hard 自己手上 hardFrom～hardTo 點（難決定）、who 照人快慢、most 壹次最多停多久（超過等比例縮短）
+    think: { easy: [800, 1500], hard: [1400, 2500], hardFrom: 12, hardTo: 16, who: { "v-wei": 0.75, "v-bin": 1.3, "v-jie": 1.15 }, most: 8000 },
     resultMs: 13000,        // 看結果的時間，之後自動下一局
     sayGapMs: 1500,         // 說話至少隔多久
     chatKeep: 30,           // 聊天留最近幾句

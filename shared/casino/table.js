@@ -156,6 +156,7 @@ export function casTDeal(t, ctx, now) {
   if (!bet.length) return false;
   t.deck = casShuffle();
   t.dealer = [];
+  t.slow = [];
   for (const s of bet) s.cards = [t.deck.pop()];
   t.dealer.push(t.deck.pop());
   for (const s of bet) { s.cards.push(t.deck.pop()); s.st = casHand(s.cards).total === 21 ? "stand" : "play"; }
@@ -173,14 +174,30 @@ export function casTDeal(t, ctx, now) {
 function casTNextTurn(t, ctx, now, from) {
   const seats = casTSeats(t).filter(s => s.bet > 0);
   let i = from ? seats.findIndex(s => s.uid === from) : -1;
+  const k0 = t.npcK | 0; // 這次旅客做了哪幾下：停多久加回倒數
   for (let guard = 0; guard < 8; guard++) {
     const next = seats.slice(i + 1).find(s => s.st === "play");
     if (!next) break;
-    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs; return; }
+    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs + casTPace(t, k0); return; }
     casTNpcPlay(t, ctx, next); // NPC 不等計時：馬上打完
     i = seats.indexOf(next);
   }
   casTFinish(t, ctx, now);
+  t.deadline += casTPace(t, k0);
+}
+// 旅客做決定前停壹下（翊文 12-27；跟德州壹樣）：t.slow 是這局旅客的每壹下 { k 第幾下, uid, n 做之前幾張, total 做之前幾點, think 停多久 }，畫面照著壹下壹下演。
+// 停多久只看他自己攤在桌上的點數、是誰、亂數；不看牌堆和莊家的底牌
+function casTThink(t, ctx, s) {
+  const C = NUM.casino.think, total = casHand(s.cards).total, k = (t.npcK = (t.npcK | 0) + 1);
+  const [a, b] = total >= C.hardFrom && total <= C.hardTo ? C.hard : C.easy, r = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|think|${s.uid}|${k}`))();
+  (t.slow || (t.slow = [])).push({ k, uid: s.uid, n: s.cards.length, total, think: Math.round((a + (b - a) * r) * (C.who[s.npc.id] || 1)) });
+}
+// k0 之後那幾下加起來停多久；超過上限就壹起等比例縮短
+function casTPace(t, k0) {
+  const list = (t.slow || []).filter(x => x.k > k0), sum = list.reduce((n, x) => n + x.think, 0), most = NUM.casino.think.most;
+  if (sum <= most) return sum;
+  list.forEach(x => { x.think = Math.floor((x.think * most) / sum); });
+  return list.reduce((n, x) => n + x.think, 0);
 }
 // NPC 打這壹手：照他的打法要牌，直到停牌、爆牌、五張過關、二十壹點
 function casTNpcPlay(t, ctx, s) {
@@ -189,6 +206,7 @@ function casTNpcPlay(t, ctx, s) {
   let quirk = "";
   for (let k = 0; k < 6 && s.st === "play"; k++) {
     const before = casHand(s.cards).total;
+    casTThink(t, ctx, s);
     if (npcCasHit(style, s.cards, up, P, seen) && t.deck.length) {
       if (before >= 17) quirk = "hit17";
       else if (P && P.bj && before >= (P.bj.standFrom || 99) && Object.keys(P.bj.follow || {}).some(x => seen[x] && seen[x].hit)) quirk = "follow";
@@ -408,5 +426,5 @@ export function casTView(t, uid, now) {
   const dealerShown = casShown(t.dealer, `${t.rid}:${uid}:d`, san, real);
   const dealer = t.phase === "result" ? { cards: dealerShown, total: casHand(dealerShown).total, up: casPoint(t.dealer[1]) }
     : t.phase === "play" ? { cards: [-1, dealerShown[1]], total: null, up: casPoint(t.dealer[1]) } : { cards: [], total: null, up: null };
-  return { pid: t.pid, round: t.round, phase: t.phase, deadline: t.deadline, now, seq: t.seq, turn: t.turn, seats, dealer, me: uid, full: casYieldFull(t, NUM.casino.seats), ask: casAskView(t, now, casYieldFull(t, NUM.casino.seats)), ...casYieldView(t, uid, now, { seats: NUM.casino.seats, npcs: () => casTSeats(t).filter(s => s.npc) }) };
+  return { pid: t.pid, round: t.round, phase: t.phase, deadline: t.deadline, now, seq: t.seq, turn: t.turn, npcK: t.npcK | 0, slow: t.phase === "bet" ? [] : t.slow || [], seats, dealer, me: uid, full: casYieldFull(t, NUM.casino.seats), ask: casAskView(t, now, casYieldFull(t, NUM.casino.seats)), ...casYieldView(t, uid, now, { seats: NUM.casino.seats, npcs: () => casTSeats(t).filter(s => s.npc) }) };
 }

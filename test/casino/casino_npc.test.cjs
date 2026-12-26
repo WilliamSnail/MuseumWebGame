@@ -35,6 +35,16 @@ T("sure 的常客：今天答應滿 perNpcDay 次還邀得到；別人滿了就�
   G.npcCasFix(m.house, DAY); m.house.npcCas.by[id] = { n: C(G).perNpcDay, net: 0, hands: 0 };
   assert.strictEqual(who(), false); C(G).sure.push(id); assert.strictEqual(who(), true); C(G).sure.pop();
 });
+T("旅客做決定前停壹下：紀錄寫停多久、倒數和看結果的時間補回去、最多 8 秒", G => {
+  const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G);
+  inviteOk(G, m, "a", id, at);
+  assert.ok(G.casTBet(m.t, "a", "100", { san: 99 }, m.ctx, at).ok);
+  if (m.t.phase === "play") assert.ok(G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, at).ok);
+  assert.strictEqual(m.t.phase, "result");
+  const slow = m.t.slow, sum = slow.reduce((n, x) => n + x.think, 0);
+  if (slow.length) { assert.ok(sum > 0 && sum <= G.NUM.casino.think.most && slow.every(x => x.n >= 2 && x.total > 0 && x.k > 0)); assert.strictEqual(m.t.deadline, at + G.NUM.casino.resultMs + sum); }
+  const view = G.casTView(m.t, "a", at); assert.strictEqual(view.slow.length, slow.length); assert.strictEqual(view.npcK, m.t.npcK | 0);
+});
 T("同一位旅客在同一桌只會有一個位子", G => {
   const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G, 7, 2);
   inviteOk(G, m, "a", id, at);
