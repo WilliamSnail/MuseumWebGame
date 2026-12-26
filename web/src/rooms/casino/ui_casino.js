@@ -90,6 +90,7 @@ function sync(r) {
   if (r.wallet) { S.w = r.wallet; if (ADDONS.workPeek) ADDONS.workPeek(r.wallet); } // 欠款要送人下去、還清了回來（決定 0064，ui_work.js）
   if ("round" in r) S.round = r.round && r.round.state === "done" && r.round.id === S.oldHand ? null : r.round; // 伺服器每次都會帶著最後那壹手；進門前就打完的不擺上桌
   if (r.house) S.house = r.house;
+  if (r.wallet && r.bankHall) S.truck = r.truck || null; // 餐車賣的牌桌道具（沒開賣就沒有這一欄）
   if (r.econ && Number.isFinite(r.econ.left)) S.ec = { left: r.econ.left, perDay: r.econ.perDay }; // 拚經濟今天還剩幾次（伺服器算的）
   if (r.econCard && !r.econRes) S.ecc = r.econCard; // 拚經濟小遊戲的檢視（決定 0200）；動作的結果（開拚、追加、收手）都由 ui_casino_econ.js 演完才換
   if (r.wk) { setWkView(r.wk); S.wk = r.wk; } // 每週收藏的進度（伺服器算的）
