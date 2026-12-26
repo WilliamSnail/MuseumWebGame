@@ -10,8 +10,8 @@ let me = null; // 這個分頁的假場子
 
 function build(step, uid) {
   const after = step !== "cheer", running = step === "run" || step === "pay";
-  const who = [{ uid, name: "你", npc: false, cheer: step === "cheer" ? null : 1, bets: [], net: null }, { uid: "u-mi", name: "阿咪", npc: false, cheer: 0, bets: [{ k: "two", p: 0, amt: 5000, m: 1.3 }], net: 1500 },
-    ...NPCS.map(([id, name], i) => ({ uid: id, name, npc: true, cheer: [1, 0, 1, 4][i], bets: i === 3 ? [] : [{ k: i % 2 ? "two" : "first", p: [2, 0, 3][i], amt: [10000, 20000, 1000][i], m: [3.9, 1.4, 2.2][i] }], net: [-10000, 8000, -1000, 0][i] }))];
+  const who = [{ uid, name: "你", npc: false, cheer: step === "cheer" ? null : 1, bets: [], net: null }, { uid: "u-mi", name: "阿咪", npc: false, cheer: 0, bets: [{ k: "two", p: 0, amt: 5000, m: 1.3 }], net: -5000 },
+    ...NPCS.map(([id, name], i) => ({ uid: id, name, npc: true, cheer: [1, 0, 1, 4][i], bets: i === 3 ? [] : [{ k: i % 2 ? "two" : "first", p: [2, 0, 3][i], amt: [10000, 20000, 1000][i], m: [3.9, 1.4, 2.2][i] }], net: [-10000, -20000, -1000, 0][i] }))];
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
   const mine = { race: 41, cheer: after ? 1 : null, threw: after ? "banana" : null, pillows: [{ key: "cloud", name: "雲朵抱枕", n: 2 }, { key: "frog", name: "青蛙抱枕", n: 1 }],

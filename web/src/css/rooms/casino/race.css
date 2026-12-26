@@ -68,15 +68,15 @@
 /* 下面壹排五隻 */
 .race-runs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .race-runs:empty { display: none; }
-.race-pepe { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; padding: 2px; border: 2px solid transparent; border-radius: 10px; background: #F3EBD8; color: var(--parch-ink); font: inherit; font-size: var(--type-tiny); line-height: 1.2; cursor: pointer; }
-.race-pepe > .race-art { width: 100%; max-width: 64px; flex: 1 1 0; min-height: 30px; max-height: 64px; }
+.race-pepe { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; min-height: 0; overflow: hidden; padding: 2px 0; border: 2px solid transparent; border-radius: 10px; background: #F3EBD8; color: var(--parch-ink); font: inherit; font-size: var(--type-tiny); line-height: 1.2; cursor: pointer; }
+.race-pepe > .race-art { width: 100%; max-width: 48px; height: 48px; flex: 0 1 48px; min-height: 0; }
 .race-info { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
 .race-pepe b { font-size: var(--type-small); }
 .race-pepe strong { font-size: var(--type-body); }
 .race-pepe s { opacity: .65; }
 .race-pepe i { display: flex; flex-direction: column; font-style: normal; font-weight: 800; color: #7A1F28; white-space: nowrap; }
 .race-pepe em { font-style: normal; font-weight: 800; }
-.race-good { text-align: center; } .race-good.suit { font-weight: 800; }
+.race-good { text-align: center; white-space: nowrap; } .race-good.suit { font-weight: 800; }
 .race-fans { display: flex; justify-content: center; gap: 2px; min-height: 14px; flex: none; align-items: center; white-space: nowrap; } .race-fans .seats-face { width: 14px; height: 14px; } .race-info { flex: none; }
 .race-pepe.on, .race-pepe.mine { border-color: #FFD34D; box-shadow: 0 0 0 2px #FFD34D; }
 .race-pepe[aria-disabled="true"] { opacity: .55; }
@@ -107,7 +107,7 @@
 .race-podium li { display: flex; flex-direction: column; align-items: center; width: 84px; }
 .race-podium .race-art { width: 40px; height: 40px; }
 .race-podium li > span:last-child { align-self: stretch; border-radius: 4px 4px 0 0; background: #E0B75A; color: var(--parch-ink); font-weight: 800; }
-.race-podium .n1 .race-art { width: 52px; height: 52px; } .race-podium .n1 > span:last-child { height: 30px; } .race-podium .n2 > span:last-child { height: 22px; } .race-podium .n3 > span:last-child { height: 18px; }
+.race-podium .n1 .race-art { width: 52px; height: 52px; } .race-podium .n1 > span:last-child { height: 30px; } .race-podium .n2 > span:last-child { height: 26px; } .race-podium .n3 > span:last-child { height: 22px; line-height: 22px; }
 .race-coming { width: 100%; max-width: 420px; border-collapse: collapse; text-align: center; font-size: var(--type-tiny); } .race-coming th, .race-coming td { padding: 2px; }
 .race-coming .race-pips i, .race-side .race-pips i { width: 7px; height: 7px; } .race-coming .race-pips, .race-side .race-pips { gap: 1px; }
 .race-end .seats-result { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 4px 24px; }
@@ -122,21 +122,24 @@
   .race > .race-side { display: block; grid-column: 2; grid-row: 1 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; border-radius: 10px; background: #0F2A1E; font-size: var(--type-small); }
   .race > .race-over { grid-column: 1; grid-row: 1 / -1; }
   .race-head { text-align: center; } .race-head .race-open { right: 376px; } .race-head p { flex-direction: row; justify-content: center; align-items: baseline; gap: 12px; font-size: var(--type-body); }
-  .race .race-kindbar .race-kind .nb-tab.nb-tab { height: 32px; min-height: 0; padding-block: 0; line-height: 1; }
+  .race .race-kindbar .race-kind .nb-tab.nb-tab { height: 40px; min-height: 0; padding-block: 0; line-height: 1; }
   .race .blackjack-chips .blackjack-chip { width: 44px; height: 44px; }
   .race-head p, .race-head small { line-height: 1.2; }
   .race-side table { line-height: 1.2; } .race-side th, .race-side td { padding: 0 2px; } .race-side h3 { margin: 4px 0; }
   .race:is([data-step="cheer"], [data-step="bet"]) .race-open { display: none; } /* 右欄就有能力表 */
-  .race-crowd { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  .race-who small { display: none; } /* 輸贏右欄有，頭像下面只給手機 */
+  .race > .race-kindbar { grid-row: 7; justify-self: center; align-self: center; margin-right: 440px; }
   .race-side .race-note { text-align: left; }
   .race[data-step] .race-mid { flex: none; height: 180px; }
   .race[data-step="run"] .race-mid { height: auto; min-height: 180px; }
   .race-who .seats-face { width: 32px; height: 32px; } .race-say { margin: 0; }
   .race[data-step="pay"] .race-mid { display: none; }
-  .race[data-step] .race-runs { height: 112px; }
+  .race[data-step] .race-runs { height: 106px; }
   .race[data-step="run"] .race-runs { height: auto; }
   .race[data-step="pay"] .race-end { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 32px; }
-  .race-end .race-podium { grid-column: 1; grid-row: 1; } .race-end .seats-result { grid-column: 1; grid-row: 2; justify-self: center; } .race-end .race-next { grid-column: 2; grid-row: 1; align-self: end; } .race-end .race-coming { grid-column: 2; grid-row: 2; width: 360px; }
+  .race-end .race-podium { grid-column: 1; grid-row: 2; align-self: stretch; } .race-end .seats-result { grid-column: 1; grid-row: 3; justify-self: center; }
+  .race-end .race-podium li { width: 112px; justify-content: flex-end; } .race-end .race-podium .race-art { width: 72px; height: 72px; } .race-end .race-podium .n1 .race-art { width: 96px; height: 96px; }
+  .race-end .race-podium .n1 > span:last-child { height: 56px; } .race-end .race-podium .n2 > span:last-child { height: 44px; } .race-end .race-podium .n3 > span:last-child { height: 34px; } .race-end .race-next { grid-column: 2; grid-row: 1; align-self: end; } .race-end .race-coming { grid-column: 2; grid-row: 2; width: 360px; }
   .race-who { width: 88px; font-size: var(--type-small); } .race-who b { min-height: 0; } .race-who b br { display: none; }
   .race-runs { gap: 12px; }
   .race-pepe { flex-direction: row; gap: 8px; padding: 2px 8px; font-size: var(--type-small); line-height: 1.15; }
