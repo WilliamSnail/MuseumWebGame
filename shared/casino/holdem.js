@@ -29,6 +29,7 @@ import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
 import { hiChoco, hiInk, hiNpcPlan, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
+import { casTuneView } from "./tune.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
 
@@ -550,6 +551,7 @@ export function casHView(t, uid, now, ctx) {
   else if (I.on && I.ink.on && gw && gw.hdi && gw.hdi.inkCard) v.giftNew = { ink: gw.hdi.inkCard }; // 補送的藥水：只列藥水
   v.ed = hdGod(t) ? "god" : "trad";
   if (t.q && t.q[uid]) v.q = t.q[uid]; // 他自己做過幾次安靜的動作：版本號一樣時，數字小的是舊畫面
+  casTuneView(v, t, uid, ctx); // 賭神版的出場曲（決定 0274）
   if (t.seats[uid] && ctx && ctx.wallets && ctx.wallets[uid]) { const left = hiPlayLeft(ctx.wallets[uid], ctx.day); if (left) v.play = left; if (me.playGot) v.playGot = me.playGot.slice(); } // 打牌拿還差幾手，兩種桌都給，只給本人
   if (hdGod(t) && ctx) v.hi = hiView(t, uid, ctx); // 只給這一個人看的：別人的牌、假牌、沒發出來的公共牌不在裡面
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
