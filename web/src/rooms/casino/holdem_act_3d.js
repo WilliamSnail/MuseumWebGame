@@ -3,7 +3,7 @@
 //    大小和位置（翊文 12-26 交代的美術統籌看過）：停在那個人的名牌上，不往桌子中間掉，不蓋到公共牌、自己的牌和籌碼
 //    playItem(host, { k, from, mine, done })  host 牌桌的框（.nb-surface）；k 哪壹樣；from 那個人的座位；mine 是不是自己用的。回 { stop() }
 //      戒指 k 是 "ring-款式"。手錶是抬手看錶：袖子從名牌邊伸出來、停壹下、收回去，演 LOOK_SEC 秒。手往桌子中間伸；自己的往沒有牌的那邊伸，不蓋到牌
-//    prepItems([還要準備的])  賭神版的桌子打開以後叫壹次：趁空檔把每壹樣都準備好（包括全下的信封 letter），第壹次用才不會頓壹下
+//    prepItems([還要準備的：戴著的戒指、開了才有的收音機])  賭神版的桌子打開以後叫壹次：趁空檔把每壹樣都準備好（包括全下的信封 letter），第壹次用才不會頓壹下
 //  不能洩底，這裡先擋：隱形眼鏡、後悔眼鏡只演給自己看，不是自己用的直接 done()，什麼都不畫。
 //    有框眼鏡不管看到的是不是真的，都是同壹段；變牌只有兩張牌背搓壹下，左右壹樣，看不出換哪壹張。所以真假、換哪張都不要傳進來。
 //  不擋按鍵、不擋倒數。畫布正在演別的（發牌、搓牌、顯影）就等，等太久就不演了。沒有顯示卡：直接 done()。只能用 import() 載入。
@@ -60,7 +60,7 @@ async function make(k) {
   m.g.traverse(o => { if (o.material) [o.material.map, o.material.bumpMap].forEach(t => t && maps.add(t)); }); for (const t of maps) { ren.initTexture(t); await rest(); }
   scene.remove(m.g); return m;
 }
-export async function prepItems(more = []) { if (gpuOk()) for (const k of [...Object.keys(ACT), ...more.filter(x => !ACT[x])]) { try { await ready(k); } catch (e) { return; } await new Promise(ok => setTimeout(ok, 250)); } }
+export async function prepItems(more = []) { if (gpuOk()) for (const k of new Set([...Object.keys(ACT).filter(x => x !== "radio"), ...more])) { try { await ready(k); } catch (e) { return; } await new Promise(ok => setTimeout(ok, 250)); } }
 
 // 抬手看錶。平的那壹面朝鏡頭，袖口貼著名牌的邊切掉，像從名牌後面伸出來
 const ARM = 3.2, HALF = 1; // 從切掉的地方到指尖、手的上下壹半，都是造型的單位
