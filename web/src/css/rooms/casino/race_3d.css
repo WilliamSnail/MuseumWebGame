@@ -10,4 +10,6 @@
 @media (max-width: 700px) { .r3-say.dash { font-size: var(--type-body, 1rem); } } /* 有人名，手機縮小才放得下、少擋壹點臉 */
 /* 電腦：短字放在頭像和小圖中間 */
 @media (min-width: 1000px) { .r3-say { left: 64%; } }
+.r3-say.low { left: auto; right: 12px; transform: none; }
+.r3-say.pale { background: #2a151270; text-shadow: 0 1px 2px #2a1512, 0 0 4px #2a1512; }
 .r3-say.side { left: auto; right: 12px; transform: none; }

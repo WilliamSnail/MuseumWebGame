@@ -26,6 +26,8 @@ const CASES = {
   展廳亮燈: { url: "mock&notice#hall:light", sizes: [PC, PH, SMALL, BIG], at: [250, 750, 1250, 1750, 2100], after: "!!document.querySelector('.xh-flag.on')" },
   // 賽馬有人喊到衝一下：#race3d:dash（一隻）、:dash2（兩隻一起）後面加秒數就停在那一秒
   ...Object.fromEntries([["賽馬衝起步", "dash:4.65"], ["賽馬衝快完", "dash:5.2"], ["賽馬兩隻衝", "dash2:6.4"]].map(([k, at]) => [k, { url: "mock#race3d:" + at, sizes: [PC, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
+  // 隨機賽道的上坡、轉彎、橋下，配最長的那行字：看有沒有蓋到佩佩
+  ...Object.fromEntries([["賽馬字上坡", 20], ["賽馬字轉彎", 25], ["賽馬字橋下", 74]].map(([k, at]) => [k, { url: "mock&dash#race3d:at:" + at, sizes: [PC, BIG, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
   換上帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH, SMALL], at: [120, 260, 400, 520, 620, 700, 860, 1150, 1290, 1350], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("巫師帽"), after: WORE },
   拿下帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH], at: [200, 320, 420, 600], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("不戴帽子"), after: WORE },
   圖書館翻頁: { url: "mock#book", sizes: [PC, PH], at: [150, 300, 450], ready: "!!document.querySelector('.book .book-arrow.next')", begin: "document.querySelector('.book-arrow.next').click()", after: "/^2/.test(document.querySelector('.page-n').textContent)" },
