@@ -196,6 +196,17 @@ export function casRaceRoomStep(state, ctx, uid, nick, d, now) {
 }
 
 // ---------- 給畫面看的（第六節的兩份） ----------
+// 用這個時間算出來的畫面有沒有落後狀態（落後的不推）
+export function casRaceBehind(state, now) {
+  const at = casRaceAt(now), early = at.step === "cheer" || at.step === "bet";
+  return at.race < state.race || (at.race === state.race && ((state.frozen && at.step === "cheer") || (!!state.run && early) || (state.settled && at.step !== "pay")));
+}
+// 公開那份要不要跳過：現在掛著的比較新，或一模一樣
+export function casRacePubSkip(cur, view) {
+  if (!cur || cur.r < view.r) return false;
+  if (cur.r > view.r) return true;
+  return JSON.parse(cur.j).until > view.until || cur.j === JSON.stringify(view);
+}
 export function casRaceRoomView(state, house, day, now) {
   const at = casRaceAt(now), open = state.frozen && at.step !== "cheer", shown = !!state.run && (at.step === "run" || at.step === "pay"), paid = at.step === "pay" && state.settled;
   const pepe = form => raceFive(p => ({ form: form[p], last: state.last[p] }));

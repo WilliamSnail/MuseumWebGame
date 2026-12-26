@@ -71,7 +71,8 @@ export function casRaceNpcBet(state, ctx) {
   const out = [];
   for (const [id, s] of Object.entries(state.npcs)) {
     const uid = casRaceNpcUid(id), n = person(ctx, id);
-    if (!n || state.npcDone.includes(id)) continue;
+    const seat = ((ctx.house.npcCas || {}).at || {})[id];
+    if (!n || state.npcDone.includes(id) || (seat && seat.pid !== RACE_PID)) continue; // 被別桌請走的不在這邊再押
     state.npcDone.push(id);
     if (id === "v-weima" && ctx.rnd() >= 0.3) continue; // 阿嬤常常不押
     const vote = state.votes[uid] ? state.votes[uid].p : Math.floor(ctx.rnd() * 5), style = npcCasStyle(n);

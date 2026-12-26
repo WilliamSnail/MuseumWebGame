@@ -181,5 +181,32 @@ T("三個館友加四位旅客隨機玩很多場：錢守恆（含桌上的）�
   assert.strictEqual(G.casPayLeft(h, "2027-01-05"), G.casPayLeft(Object.assign({}, h, { hold: null }), "2027-01-05"), "隔天失效");
 });
 
+T("舊時間算出來的畫面不推：押的最後一刻、這一場的最後一刻，晚到都蓋不掉新的", () => {
+  for (const [late, fresh] of [[39.99, 40.01], [79.99, 80.01]]) {
+    const w = make({ seed: 5 });
+    w.go("a", { act: "look" }, at(0, 1)); w.go("a", { act: "tick" }, at(0, 21));
+    if (late > 40) w.go("a", { act: "tick" }, at(0, 66));
+    w.go("a", { act: "tick" }, at(0, fresh));
+    w.state.rev = 7;
+    const now = G.casRaceRoomView(w.state, w.ctx.house, DAY, at(0, fresh)), cur = { r: 7, j: JSON.stringify(now) };
+    for (const d of [{ act: "look" }, { act: "bet", race: BASE / 80000, k: "two", p: 0, amt: 1000 }]) {
+      const before = JSON.stringify(w.state), r = w.go("a", d, at(0, late));
+      assert.strictEqual(r.ok, d.act === "look"); assert.strictEqual(JSON.stringify(w.state), before);
+      assert.ok(G.casRaceBehind(w.state, at(0, late)), "晚到的算落後");
+      assert.ok(G.casRacePubSkip(cur, G.casRaceRoomView(w.state, w.ctx.house, DAY, at(0, late))), "公開那份不能被蓋回去");
+    }
+    assert.ok(!G.casRaceBehind(w.state, at(0, fresh)));
+    assert.ok(G.casRacePubSkip(cur, now), "一樣的不重寫"); assert.ok(!G.casRacePubSkip({ r: 6, j: cur.j }, now), "上次沒推成功的補推"); assert.ok(!G.casRacePubSkip(null, now));
+  }
+});
+T("被別桌請走的旅客不在賽跑這邊再押", () => {
+  const w = make({ npcs: NPCS, seed: 6 });
+  for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(0, 0));
+  w.go("a", { act: "tick" }, at(0, 1));
+  w.ctx.house.npcCas.at["v-jie"].pid = "other";
+  w.go("a", { act: "tick" }, at(0, 21));
+  assert.ok(!w.state.bets.some(b => b.uid === "npc:v-jie")); assert.ok(w.state.bets.some(b => b.uid === "npc:v-wei"));
+});
+
 for (const [name, fn] of tests) { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } }
 console.log(fail ? `佩佩賽跑那一場：${fail} 項沒過` : `佩佩賽跑那一場：${pass} 項都過`); process.exit(fail ? 1 : 0);
