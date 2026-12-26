@@ -6,7 +6,7 @@ const bad = [];
 for (const f of cp.execSync("git ls-files --cached --others --exclude-standard shared functions", { cwd: ROOT }).toString().split("\n")) {
   if (!f.endsWith(".js") || f.startsWith("functions/shared/")) continue;
   fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => {
-    if (!/^\s*\/\//.test(line) && SEC.test(line) && !/secretKey\(|secretSeed\(|sha256Hex\(/.test(line)) bad.push(`${f}:${i + 1}`);
+    if (!/^\s*\/\//.test(line) && SEC.test(line) && !/secretKey\(|secretSeed\(|sha256Hex\(|secretRng\(/.test(line)) bad.push(`${f}:${i + 1}`);
   });
 }
 if (bad.length) { console.log("✗ 祕密要走 secretSeed：\n  " + bad.join("\n  ")); process.exit(1); }

@@ -115,7 +115,7 @@ T("twDocRoll：隔天收進 days（只留 keep 天），今天的不動", G => {
 });
 
 // ---------- 遊戲這邊 ----------
-const TW = G => runDay(G, "祕密", { gap: 0.02 });
+const TW = G => runDay(G, "祕密2", { gap: 0.02 });
 T("狀態：開盤前 pre、沒第壹個價 pending、超過 09:30 closed、抓到後 open、13:30 closed；週末 closed", G => {
   const house = house0(G, D), doc = TW(G), none = G.twDocNew(D);
   const st = (tw, h, m) => G.casStockTwApply(house, tw, D, at(D, h, m)).st;
