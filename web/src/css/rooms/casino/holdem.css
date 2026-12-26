@@ -356,3 +356,11 @@
 .hdi-marks { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px; margin: 0; font-size: var(--type-tiny); }
 .hdi-marks span { padding: 0 6px; border-radius: 6px; white-space: nowrap; background: rgba(0, 0, 0, .3); } .hdi-marks b { margin-right: 4px; font-size: var(--type-small); } .hdi-marks b.red { color: #FF9C8A; }
 @media (max-width: 760px) { .hd-felt:has(.hd-result) .hdi-bar > .hdi-play { display: none; } } /* 結果出來時那行會蓋住邊池的字 */
+/* 改記號：選花色和數字的小框（跟道具小卡同壹個框） */
+.hdi-suits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .hdi-ranks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.hdi-suit, .hdi-rank { min-height: 44px; padding: 0; border-radius: 6px; border: 1px solid #E0B84C; background: #FFF9EA; color: #1F1A14; font: 800 var(--type-body)/1 var(--serif); cursor: pointer; } .hdi-suit.red { color: #B8402A; }
+.hdi-suit.on, .hdi-rank.on { background: #FFD34D; box-shadow: 0 0 0 2px #fff; } .hdi-rank:disabled { opacity: .35; cursor: default; }
+.hdi-warn { margin: 8px 0 0; font-size: var(--type-small); line-height: 1.5; color: #FFE7A0; }
+.hdi-card.hdi-write .hdi-head, .hdi-card.hdi-write .hdi-warn { grid-column: 1 / -1; } .hdi-card.hdi-write { display: block; text-align: left; } .hdi-write .hdi-go { flex-direction: row; justify-content: flex-end; margin-top: 8px; }
+.hdi-wrotet { padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #fff; background: #7A2E8E; }
+.hdi-wrote { display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }

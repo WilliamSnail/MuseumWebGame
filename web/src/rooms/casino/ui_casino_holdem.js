@@ -282,8 +282,10 @@ const later = () => { if (!waiting) waiting = requestAnimationFrame(() => { wait
 const DO = {
   back: backToCasino, leave, invite,
   item: k => { H.item = k; H.pick = null; H.itemHand = H.view && H.view.hand; H.mode = ""; draw(); },
-  use: k => { if (k === "swap" || k === "ink") openMine(H, true); if (k === "us" || k === "west" || k === "swap" || k === "ink") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
-  picked: x => useItem(H, H.pick.k, x),
+  use: k => { const mine = k === "swap" || k === "ink" || k === "relabel"; if (mine) openMine(H, true); if (mine || k === "us" || k === "west") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
+  picked: x => { if (H.pick.k !== "relabel") return useItem(H, H.pick.k, x); H.pick = { k: "relabel", idx: x.idx }; draw(); },
+  suit: i => { H.pick = Object.assign({}, H.pick, { suit: i, card: null }); draw(); }, card: c => { H.pick = Object.assign({}, H.pick, { card: c }); draw(); },
+  write: () => { const p = H.pick; if (p && p.card != null) { snd("pick"); useItem(H, "relabel", { idx: p.idx, card: p.card }); } },
   edition: ed => { H.ed = ed; try { localStorage.setItem(ED_KEY, ed); } catch (e) { /* 記不住就算了 */ } casSfx("bet"); draw(); },
   mode: m => { if ((m === "raise" || m === "allin") && lookFirst(H)) return; H.mode = m; H.unsent = null; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },
   raise: n => { H.raise = n; later(); },
