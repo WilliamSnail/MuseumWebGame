@@ -20,13 +20,18 @@ let act = null, reveal = null; // 載入壹次就留著
 const loadAct = () => act || (act = import("./holdem_act_3d.js").catch(e => { act = null; throw e; }));
 const loadReveal = () => reveal || (reveal = import("./holdem_reveal.js").catch(e => { reveal = null; throw e; }));
 
+// 比上壹個樣子多了什麼：fresh 全桌看得到的、seen 我剛看到的牌、rest 我剛戴後悔眼鏡。沒有要演的回 null
+export function itemNews(prev, v) {
+  if (!sameHand(prev, v) || !prev.hi || !v.hi) return null;
+  const was = prev.hi, now = v.hi, fresh = (now.pub || []).slice((was.pub || []).length);
+  const seen = now.seen && !(was.seen && was.seen.to === now.seen.to && was.seen.kind === now.seen.kind) ? now.seen : null, rest = !!now.rest && !was.rest;
+  return fresh.length || seen || rest ? { fresh, seen, rest } : null;
+}
 export function itemFx(st, prev, v, draw) {
   if (!v.hi || motionOff() || document.hidden) return;
   if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems()).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
-  if (!sameHand(prev, v) || !prev.hi) return;
-  const was = prev.hi, now = v.hi, me = v.seats.find(s => s.me), fresh = (now.pub || []).slice((was.pub || []).length);
-  const seen = now.seen && !(was.seen && was.seen.to === now.seen.to && was.seen.kind === now.seen.kind) ? now.seen : null, rest = now.rest && !was.rest;
-  if (!fresh.length && !seen && !rest) return;
+  const news = itemNews(prev, v), me = v.seats.find(s => s.me); if (!news) return;
+  const { fresh, seen, rest } = news;
   if (seen) st.fxHide = v.hand;
   const seat = uid => [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === uid);
   const left = () => (v.deadline ? (v.deadline - v.now - (Date.now() - st.viewAt)) / 1000 : 99);
