@@ -249,7 +249,7 @@
 }
 .hd-felt :is(.hdi-seen, .hdi-rest) .cas-hand { opacity: 1 !important; animation: none; } /* 桌上發牌的動畫先藏新牌，這兩處不走那套 */
 .hd-felt .hdi-pick .seats-plate, .hd-felt .seats-plate:has(> .hdi-seen) { position: relative; }
-@media (min-width: 761px) { .hdi-eds { top: 3%; } .hdi-ed { min-height: 46px; padding-block: 4px; } }
+@media (min-width: 761px) { .hdi-eds { top: 2px; } .hdi-ed { flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; min-height: 36px; padding: 4px 12px; white-space: nowrap; } } /* 矮壹行：下面的盲注鈕不能被壓到 */
 
 /* ---------- 賭神版第二輪排版（12-26 晚，總 session 和美術統籌看照片後） ---------- */
 .nb-casino .hdi-go .btn { border-radius: 10px; border: 1px solid #E0B84C; background: transparent; color: #FFF6DC; box-shadow: none; }
@@ -283,4 +283,9 @@
 .hdi-rest { padding-block: 2px; }
 @media (max-width: 760px) { .hdi-notes { top: calc(51.5% + 71px); } .hdi-notes p { font-size: var(--type-tiny); } .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 46px); } }
 @media (max-width: 760px) and (min-height: 700px) { .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
-@media (min-width: 761px) { .hdi-notes { top: calc(min(43%, 54% - 61px) - 26px); } .hdi-notes:has(.hdi-rest) { top: calc(min(43%, 54% - 61px) - 40px); } } /* 電腦：道具那壹句放公共牌上面，不蓋我的牌 */
+@media (min-width: 761px) { .hdi-notes { top: 2px; left: 84px; right: auto; } } /* 電腦：道具那壹句放左上角「賭神版」旁邊，不蓋牌和下注的字 */
+.hd-felt .hdi-bar .btn:not(.primary) { border: 1px solid #E0B84C; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #FFF6DC; } .hd-felt .hdi-bar .btn { text-shadow: none; } /* 「先不要」要看得出是鈕 */
+.hd-felt .seats-seat > .hdi-seen { z-index: 6; }
+.hd-felt .seats-seat.at-me .cas-hand > .cas-card.hdi-pick { outline: 3px dashed #FFD34D; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(12, 24, 16, .85); cursor: pointer; } /* 變牌：看得出要點哪張 */
+.hd-felt .seats-seat > .hdi-seen { left: 36%; }
+.hd-felt:has(> .seats-area .hdi-eds) .hd-empty:is(.at-top, .at-lu, .at-ru) { visibility: hidden; } /* 開桌選版本的兩張卡蓋在上排，空位不畫 */
