@@ -67,6 +67,7 @@ import { casSellForDebt } from "../shared/bank/debt.js";
 import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/copy.js";
 import { casFundNavMark } from "../shared/casino/fund_nav.js";
 import { casPedBuy, casPedView } from "../shared/casino/peddler.js";
+import { casTruckBuy, casTruckView } from "../shared/casino/truck_items.js";
 import { casFxApply, casFxChart, casFxCancel, casFxClose, casFxOpen, casFxOrder, casFxSweep, casFxTakeNotes, casFxView } from "../shared/stock/fx_trade.js";
 import { stocksFx } from "../stock/fx.js";
 import { casFxmCancel, casFxmClose, casFxmOpen, casFxmOrder, casFxmSet, casFxmSwap, casFxmTakeNotes, casFxmView, casFxmXfer } from "../shared/stock/fxm.js";
@@ -353,8 +354,9 @@ export const shape = (ctx, extra) => {
   hall.flow = casFlowHub(ctx.house, ctx.day); // 金流頁籤（11-17）：今天 05:00 起各條線的流量
   if (hall && hall.stocks) Object.assign(hall.stocks, { lev: lev.lev, positions: lev.positions, credit: lev.credit, trades: lev.trades, levCap: lev.levCap });
   const ped = casPedView(ctx.w, ctx.house, ctx.day, ctx.t, ctx.secret); // 晚上兜售眼鏡的人（決定 0274）：不在就沒有這一欄
+  const truck = casTruckView(ctx.w, ctx.day); // 餐車賣的牌桌道具：沒開賣就沒有這一欄
   return Object.assign({ ok: true, wallet: casWalletView(ctx.w, ctx.day, ctx.house), wk: casWkView(ctx.w, ctx.day), wkNew: sync.newItems, wkDone: sync.completed,
-    econ: casEconView(ctx.w, ctx.day), econCard: casEconCardView(ctx.w, ctx.house, ctx.day, dayCards(ctx.day)), bank: casBankView(ctx.w, ctx.day), bankHall: hall, stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w), casFxmTakeNotes(ctx.w), casFxaTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, ped ? { peddler: ped } : {}, extra || {});
+    econ: casEconView(ctx.w, ctx.day), econCard: casEconCardView(ctx.w, ctx.house, ctx.day, dayCards(ctx.day)), bank: casBankView(ctx.w, ctx.day), bankHall: hall, stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w), casFxmTakeNotes(ctx.w), casFxaTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, truck ? { truck } : null, ped ? { peddler: ped } : {}, extra || {});
 };
 export const no = r => ({ ok: false, reason: r.reason || "沒辦法" });
 
@@ -713,6 +715,7 @@ export const casino = onCall(async req => {
     case "hit":
     case "stand": return play(req, me, { save: true }, ctx => actHitStand(act, ctx, d));
     case "relief": return play(req, me, {}, actRelief);
+    case "truckItem": return play(req, me, {}, ctx => { const r = casTruckBuy(ctx.w, ctx.house, String(d.k || ""), { id: d.id, day: String(d.day || ""), had: d.had | 0 }, ctx.day); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 在餐車買牌桌道具
     case "peddler": return play(req, me, {}, ctx => { const r = casPedBuy(ctx.w, ctx.house, String(d.k || ""), ctx.day, ctx.t, ctx.secret); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 跟兜售的人買眼鏡（決定 0274）
     case "bank": { const r = await play(req, me, {}, ctx => actBank(ctx, d)); if (r && r.ok !== false && String(d.op || "") === "put") await markAct(me.uid, "bank", taipeiDay(now())); return r; } // Yuga Bot 銀行：活存、定存（每日任務「存壹筆」只算存活存，決定 0146）（11-13）
     case "bankHall": return play(req, me, {}, ctx => shape(ctx));
