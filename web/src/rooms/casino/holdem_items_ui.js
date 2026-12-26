@@ -22,7 +22,7 @@ const ITEMS = {
   us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", tiny: "有框", icon: G('<circle cx="6.5" cy="13" r="4.6" fill="#9FD4F0" stroke="#F3E9CF" stroke-width="2"/><circle cx="17.5" cy="13" r="4.6" fill="#9FD4F0" stroke="#F3E9CF" stroke-width="2"/><path d="M11 12q1-2 2 0M2 12l-1-4M22 12l1-4" fill="none" stroke="#F3E9CF" stroke-width="2"/>'), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
   west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: G('<ellipse cx="12" cy="15" rx="9" ry="5" fill="#BFE6FA" stroke="#2F6C99" stroke-width="1.6"/><path d="M12 2l1.2 3 3 1.2-3 1.2L12 10.4l-1.2-3-3-1.2 3-1.2z" fill="#FFD34D"/>'), say: () => [`看對手${westN()}張底牌。`, "只有你知道，打完才公布。"], go: "戴上" },
   swap: { name: "變牌", short: "變牌", icon: G('<rect x="3" y="6" width="10" height="14" rx="2" fill="#F3E9CF" stroke="#2A1E16" stroke-width="1.4"/><rect x="11" y="3" width="10" height="14" rx="2" fill="#8E2A2A" stroke="#F3E9CF" stroke-width="1.4"/>'), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
-  regret: { name: "後悔眼鏡", short: "後悔眼鏡", icon: G('<circle cx="10" cy="10" r="6.5" fill="#D8C7F0" stroke="#4B3A70" stroke-width="2"/><path d="M15 15l6 6" stroke="#D8C7F0" stroke-width="3" stroke-linecap="round"/>'), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
+  regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: G('<circle cx="10" cy="10" r="6.5" fill="#D8C7F0" stroke="#4B3A70" stroke-width="2"/><path d="M15 15l6 6" stroke="#D8C7F0" stroke-width="3" stroke-linecap="round"/>'), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
 };
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret"];
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
