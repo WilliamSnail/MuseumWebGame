@@ -95,7 +95,7 @@ export function decorSeats(st, v, seats) {
     let n = 0;
     (seen.cards ? seen.cards.map((c, i) => [c, i]) : [[seen.card, seen.idx]]).forEach(([c, i]) => {
       if (!backs[i]) return;
-      const face = handEl([c]).firstElementChild; face.classList.add("hdi-shown"); face.setAttribute("aria-label", "你看到的牌 " + cardName(c)); backs[i].replaceWith(face); n++;
+      const face = handEl([c]).firstElementChild; face.classList.add("hdi-shown", seen.kind === "west" ? "hdi-west" : "hdi-us"); face.setAttribute("aria-label", "你看到的牌 " + cardName(c)); backs[i].replaceWith(face); overCard(face, "hdi-lit " + (seen.kind === "west" ? "west" : "us")); n++;
     });
     if (n) {
       const tag = h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的");

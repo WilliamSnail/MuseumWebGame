@@ -70,14 +70,15 @@ function askView(mode, me) {
   const v = hintView(ASKS[mode], me), now = v.now; v.seats = v.seats.filter(s => s.uid !== "npc:" + CHA);
   return Object.assign(v, { rev: 9, ask: mockAsk(CHA, "阿茶", now) });
 }
-// 按了道具：記下來，之後每次要畫面都帶著（重新整理就忘了）。&foe=ring,us,swap：同時老K 也用了這幾樣；&norest：後悔眼鏡還沒戴（配 holdem=over）
+// 按了道具：記下來，之後每次要畫面都帶著（重新整理就忘了）。&foe=ring,us,swap：同時老K 也用了這幾樣（allin＝老K 全下、allme＝我全下）；&norest：後悔眼鏡還沒戴（配 holdem=over）
 const tried = [];
 function useMock(d, me) {
   const foe = (/[?&]foe=([a-z,]+)/.exec(location.search) || [])[1], add = (uid, nick) => k => tried.push(v => v.hi.pub.push({ k, uid, nick, ...(k === "us" ? { to: uid === me ? d.to : "u-fu", toNick: uid === me && d.to === "u-kk" ? "老K" : "阿福" } : {}) }));
   if (["choco", "ring", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item);
   if (d.item === "us") tried.push(v => { v.hi.seen = { kind: "us", to: d.to, idx: 1, card: 23 }; }); if (d.item === "west") tried.push(v => { v.hi.seen = { kind: "west", to: d.to, cards: [0, 23] }; });
   if (d.item === "swap") tried.push(v => { v.seats.find(x => x.me).hole[d.idx] = 40; }); if (d.item === "regret") tried.push(v => { v.hi.rest = [30, 44]; });
-  if (foe) foe.split(",").forEach(add("u-kk", "老K"));
+  const push = uid => tried.push(v => { const s = v.seats.find(x => x.uid === uid); Object.assign(s, { st: "allin", bet: s.bet + s.stack, put: s.put + s.stack, stack: 0, last: { a: "allin", amt: s.bet + s.stack } }); });
+  if (foe) foe.split(",").forEach(k => (k === "allin" ? push("u-kk") : k === "allme" ? push(me) : add("u-kk", "老K")(k)));
 }
 // 賭神版的假資料：網址加 &god（&seen＝用過有框眼鏡、有人看了我、有人戴過隱形的；&used＝道具大多用過了；&west＝隱形眼鏡看到對手兩張）
 function godView(v) {
