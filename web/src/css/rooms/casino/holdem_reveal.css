@@ -16,6 +16,8 @@
 @media (max-width: 760px) { .hdq-tap.tip small { bottom: auto; top: -4px; right: 50%; translate: 50% 0; padding: 0 8px; } } /* 疊在牌的上緣：上面那行和「邀人」不擋 */
 /* 倒數旁邊的「直接看牌」：圓燈亮＝開。手機那排窄，三顆擠壹排 */
 .hdq-see { flex: none; font-size: var(--type-small); } .hdq-see i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #E0B75A; box-sizing: border-box; } .hdq-see.on i { border-color: var(--ink-good, #1f5a2c); background: #2F9E57; box-shadow: 0 0 4px #7BE0A0; }
+/* 中間的寬度：左邊壹排道具、右邊倒數和兩顆鈕剛好放得下，字和間距小壹點 */
+@media (min-width: 761px) and (max-width: 1300px) { .nb-casino .hd-felt.hdi-on .hd-now { gap: 4px; padding-left: 304px; justify-content: flex-end; } .hd-felt.hdi-on .seats-rail > .hdi-bar { left: 4px; gap: 0; } .hd-felt.hdi-on .hdi-item { min-width: 48px; } .nb-casino .hdi-on .hd-now .cas-count { padding-inline: 8px; font-size: var(--type-body); } .hdi-on .hd-now .hd-rankkey { padding-inline: 6px; } .hdi-on .hd-now .hd-rankkey .ic { display: none; } .hdi-on .hd-now .hd-rankkey.long { font-size: var(--type-small); } }
 @media (max-width: 760px) { .nb-casino .hdi-on .hd-now { gap: 4px; max-width: none; margin-inline: -8px; } .nb-casino .hdi-on .hd-now .cas-count { padding-inline: 8px; } .hdi-on .hd-now .hd-rankkey { padding-inline: 6px; } .hdi-on .hd-now .hd-rankkey .ic { display: none; } .hdi-on .hd-now .hd-rankkey.long { font-size: var(--type-small); } }
 /* 立體搓牌（前綴 hdq）：只有兩張牌接得到手指，其他地方照樣能按。touch-action 關掉，拖牌的時候頁面不會跟著捲 */
 .hdq { position: absolute; inset: 0; z-index: 31; pointer-events: none; animation: hdq-in .25s ease-out; transition: opacity .2s; } .hdq.out { opacity: 0; }
