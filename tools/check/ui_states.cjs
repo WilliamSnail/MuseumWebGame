@@ -125,8 +125,8 @@ const STATES = [
   { id: "casino:賽跑", named: RACE, q: "mock&race=cheer", as: "casino:賽跑+看馬點開", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), `await tap(".race-pepe", "一隻");`, ok(`has(".race-card button", /加油/)`, "看馬點開")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=bet", as: "casino:賽跑+押", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".blackjack-chip")`, "押")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=run", as: "casino:賽跑+開跑", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".race-rk")`, "開跑")) },
-  { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+結算", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".race-podium")`, "結算")) },
-  { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+能力表", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), `await byText(".race-nextline button", /看能力/);`, ok(`has(".race-sheet li")`, "能力表")) },
+  { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+結算", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), ok(`has(".race-podium")`, "結算")) },
+  { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+能力表", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), `await byText(".race-nextline button", /看能力/);`, ok(`has(".race-sheet li")`, "能力表")) },
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:餐車", q: PLAY + "&notice", as: "casino:餐車+買完的提示", js: run(`await Z(1500); [...document.querySelectorAll(".inv-card button")].filter(e => e.textContent.trim() === "知道了").forEach(e => e.click());`, `await byText("button", /^買/);`, ok(`has(".fx-toast.is-in")`, "提示條出來了"),
     `if (innerWidth <= 760) { await Z(800); const w = document.querySelector(".fx-toasts"), up = innerHeight - w.getBoundingClientRect().top; if (up > 108) throw new Error("提示疊到離底 " + Math.round(up) + "，會蓋到 21 點的「發牌」（最多 108）"); w.style.display = "none"; }`) }, // 提示條不能擋住「買」（12-24）。手機是故意蓋在最下面「銀行、我的帳戶」那排上面（美術統籌定的），改查有沒有疊太高
