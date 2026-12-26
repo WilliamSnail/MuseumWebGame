@@ -10,7 +10,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { CAS_TEXT } from "./text.js";
-import { RNG, hashStr, isFree, mulberry32 } from "../core/logic_base.js";
+import { RNG, hashStr, isFree, mulberry32, secretRng, srvSecret } from "../core/logic_base.js";
 import { skillOf } from "../core/legacy.js";
 // 小工具（12-05 從 wallet.js 搬下來：wallet 和 bank/loan.js 都要用）
 export const casIsObj = o => !!o && typeof o === "object" && !Array.isArray(o);
@@ -137,17 +137,18 @@ export function casWarpP(san) {
   return 0;
 }
 // 這張牌在 seed 這個位置，顯示成哪張（真的牌不動）。同一個 seed 永遠看成同一張：重新整理不會換
-export function casWarpCard(card, seed, san) {
+export function casWarpCard(card, seed, san, keyed) {
   const p = casWarpP(san);
   if (!p) return card;
-  const rnd = mulberry32(hashStr(String(seed))); // hashStr 相近的字串差很少，再過一次 mulberry32 才散開
+  // keyed：這一局開的時候就有伺服器祕密（r.ws）；沒有的舊局照原來的抽法，打到一半看到的牌不變
+  const rnd = keyed ? secretRng(`${srvSecret()}|${seed}|warp`) : mulberry32(hashStr(String(seed))); // hashStr 相近的字串差很少，再過一次 mulberry32 才散開
   if (rnd() >= p) return card;
   const r = (card % 13 + 1 + Math.floor(rnd() * 12)) % 13; // 跟真的點不一樣
   return Math.floor(card / 13) * 13 + r;
 }
 // 一手牌顯示給 viewer 看的樣子。state 是 done 就全部翻回真的
-export function casShown(cards, seed, san, real) {
-  return cards.map((c, i) => (real ? c : casWarpCard(c, `${seed}:${i}`, san)));
+export function casShown(cards, seed, san, real, keyed) {
+  return cards.map((c, i) => (real ? c : casWarpCard(c, `${seed}:${i}`, san, keyed)));
 }
 
 // ---------- 單人的一局 ----------
@@ -157,6 +158,7 @@ export function casNewRound({ id, bet, bonusPct = 0, san = 99, deck }) {
   const player = [], dealer = [];
   player.push(d.pop()); dealer.push(d.pop()); player.push(d.pop()); dealer.push(d.pop());
   const r = { v: 1, id, state: "playing", seq: 0, bet, bonusPct, san, deck: d, player, dealer, out: null };
+  if (srvSecret()) r.ws = 1;
   if (casHand(player).total === 21) casFinish(r); // 前兩張就 21：不用再問，直接翻牌
   return r;
 }
@@ -191,13 +193,13 @@ export function casStand(r, seq) {
 export function casRoundView(r, viewerSeed = "") {
   const done = r.state === "done";
   const seedP = `${r.id}:${viewerSeed}:p`, seedD = `${r.id}:${viewerSeed}:d`;
-  const player = casShown(r.player, seedP, r.san, done);
-  const dealerAll = casShown(r.dealer, seedD, r.san, done);
+  const player = casShown(r.player, seedP, r.san, done, r.ws);
+  const dealerAll = casShown(r.dealer, seedD, r.san, done, r.ws);
   const dealer = done ? dealerAll : [-1, dealerAll[1]];
   const slips = [];
   if (done) {
-    r.player.forEach((c, i) => { const s = casWarpCard(c, `${seedP}:${i}`, r.san); if (s !== c) slips.push({ who: "player", i, saw: s, real: c }); });
-    r.dealer.forEach((c, i) => { const s = casWarpCard(c, `${seedD}:${i}`, r.san); if (s !== c) slips.push({ who: "dealer", i, saw: s, real: c }); });
+    r.player.forEach((c, i) => { const s = casWarpCard(c, `${seedP}:${i}`, r.san, r.ws); if (s !== c) slips.push({ who: "player", i, saw: s, real: c }); });
+    r.dealer.forEach((c, i) => { const s = casWarpCard(c, `${seedD}:${i}`, r.san, r.ws); if (s !== c) slips.push({ who: "dealer", i, saw: s, real: c }); });
   }
   const showTotal = cs => casHand(cs.filter(c => c >= 0));
   const ph = showTotal(player), dh = showTotal(dealer);

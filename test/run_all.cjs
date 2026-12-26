@@ -425,6 +425,7 @@ const STEPS = [
   ["行尾註解沒有吃掉程式（註解插在壹行中間，後面的 else、欄位、算式變成註解；12-04、12-05 連續四次）", ["test/tools/comment_swallow.test.cjs"]],
   ["伺服器的亂數種子共用的一支", ["test/core/secret_seed.test.cjs"]],
   ["祕密要走 secretSeed", ["tools/check/secret_seed.cjs"]],
+  ["換亂數的幾處", ["test/core/shared_rng_places.test.cjs"]],
   ["程式的規矩檢查本體（對現在的 repo 跑壹遍）", ["tools/check/code_rules.cjs"]],
   ["畫面版面檢查 npm run ui:check（不開瀏覽器：畫面清單、量測程式、報告整理、AGENTS.md 有寫；真的開瀏覽器太慢，改畫面的人自己跑，11-20）", ["test/tools/ui_check.test.cjs"]],
   ["字看不看得見：被蓋住、太淡、字疊字（自己做小張的圖，不開瀏覽器，12-23）", ["test/tools/ui_ink.test.cjs"]],
