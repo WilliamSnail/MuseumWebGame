@@ -67,3 +67,14 @@ test("動畫減量又分段給：名次還沒出來，停在抽好的最後一�
   for (const n of [0, 4, 8]) { await until(it.play(part(n))); it.peek().at.forEach((x, p) => assert.ok(Math.abs(x - T0.x(p, n * T0.B)) < 1, `${n} 拍 ${p} 在 ${x}`)); assert.strictEqual(it.peek().say, n ? "" : "跑！"); }
   await until(it.play(v)); assert.match(it.peek().say, /第壹名/); F.still = false; it.free();
 });
+test("跑完到領獎：三種長度都沒有停住超過 1 秒；第四、五名跑完；台上接著演不重走，還沒結算不撒彩帶", async () => {
+  const R = await import("../../shared/casino/race.js"), { NUM } = await import("../../shared/core/config.js"), S = NUM.casino.race.stepSec; let seed = 11; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (const L of [20, 28, 36]) for (let g = 0; g < 4; g++) {
+    const { it } = await open(360, 312), c = { L, wax: false, up: 1, things: [], form: [0, 1, 2, 0, 1] }, run = R.casRaceRun(c, rnd), start = (F.now + 3) * 1000, v = V("run", { ...c, race: 50 + g, until: start + (S.run - 3) * 1000 }); v.run = { ...run, start }; const t = T.raceTime(v), p = it.play(v);
+    let was = null, at = F.now, most = 0, said = "", home = 0; const look = () => { const b = it.peek().body; if (!was || b.some((x, i) => Math.abs(x - was[i]) > 0.003)) { was = b; at = F.now; } most = Math.max(most, F.now - at); };
+    while (F.now * 1000 < v.until - 60) { await pass(0.05); if (F.now * 1000 > start + 500) look(); if (/領獎/.test(it.peek().say)) said = it.peek().say; const sec = F.now - start / 1000; if (sec > t.end && sec < t.total) home = Math.max(home, ...it.peek().at.map((x, i) => (i === run.order[4] ? x : 0))); }
+    if (t.total < S.run - 3 - 2) { assert.match(said, /^1 秒後領獎$/); assert.ok(home >= L - 0.1, "最後一名沒跑完 " + home); }
+    const stand = it.peek().body; it.set({ ...v, step: "pay" }); await pass(0.05); const now = it.peek().body; if (t.total < S.run - 3 - 2) for (let i = 0; i < 20; i += 4) assert.ok(Math.abs(now[i] - stand[i]) < 0.05, "又重走了一次"); assert.strictEqual(it.peek().say, ""); for (let k = 0; k < 60; k++) { await pass(0.05); look(); }
+    assert.ok(most < 1, `${L} 格停住 ${most.toFixed(1)} 秒`); it.free(); await p;
+  }
+});

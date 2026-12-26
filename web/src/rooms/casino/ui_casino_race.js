@@ -253,6 +253,7 @@ function placeBubs(st) {
 // 12-26 照「甲」排（翊文選的）：四步進度條 → 跑道（字蓋在上面）→ 五張卡 → 一排動作。卡片四步都不換位置。
 function runDo(st) {
   const v = st.view, m = mineNow(st);
+  if (v.run && v.run.order && nowMs() > trackDone(v)) return "都跑完了，等壹下領獎";
   if (m.bets.length) return STEPS.run[1];
   const t = v.things.find(t => t.by === myId() && flying(v, t));
   return t ? `${THING[t.d]}等壹下就到` : "挑壹隻，丟東西給牠";
@@ -427,6 +428,7 @@ function tossBtn(st, k) {
   if (fail && fail.until > nowMs()) return face("fail", fail.title, fail.sub);
   if (mine && flying(v, mine)) return face("fly", `${what}飛過去了`, `等壹下就到${nameOf(mine.p)}那裡`);
   if (mine || (m.live && m.live[k])) return face("off", `丟過${what}了`, "跑的時候只能丟壹次");
+  if (v.run && v.run.order && nowMs() > trackDone(v)) return face("off", `丟${what}`, "這場跑完了");
   if (p == null) return face("off", `丟${what}`, "先點上面壹隻");
   if (spots(v, beatNow(v))[p] >= v.L) return face("off", `丟${what}`, `${nameOf(p)}已經到了`);
   if (k === "pillow" && !count) return face("off", "丟抱枕", "沒有抱枕，去抱枕部做");
