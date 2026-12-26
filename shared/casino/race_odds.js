@@ -25,6 +25,13 @@ export function casRaceLand(x, s, things, used) {
   return [y, u];
 }
 
+// 照每一拍走完：回踩過哪幾樣（位元照 casRaceLane 的順序）。結算寫「你丟的有沒有踩到」用
+export function casRaceUsed(beats, p, lane, from) {
+  let x = from, used = 0;
+  for (const beat of beats) [x, used] = casRaceLand(x, beat[p], lane, used);
+  return used;
+}
+
 // 同一條跑道的東西，照格子由小到大
 export const casRaceLane = (things, p) => (things || []).filter(t => t.p === p && t.at != null).sort((a, b) => a.at - b.at);
 

@@ -63,7 +63,7 @@
 
 .hd-felt .seats-bub { text-wrap: balance; }
 /* 小尖角指著說話的人的名牌：電腦泡泡在名牌下面，尖角朝上；手機在名牌上面，朝下（上面那位照舊朝上） */
-.hd-felt .seats-bub::after { content: ""; position: absolute; left: 22px; bottom: 100%; border: 6px solid #0000; border-top-width: 0; border-bottom: 7px solid #FBF5E6; } .hd-felt :is(.at-ru, .at-rl) > .seats-bub::after { left: auto; right: 22px; }
+:is(.hd-felt .seats-bub, .race-bub)::after { content: ""; position: absolute; left: 22px; bottom: 100%; border: 6px solid #0000; border-top-width: 0; border-bottom: 7px solid #FBF5E6; } .hd-felt :is(.at-ru, .at-rl) > .seats-bub::after { left: auto; right: 22px; }
 
 /* 右欄「牌型」（holdem_ranks.js）：壹種壹行，十行要壹眼看完，不用捲。左邊名字和壹句話，右邊五張小牌；.on 是我現在的那壹行。三個頁籤擠在 288 寬裡，圖示不放 */
 .hd-felt + .seats-side .nb-tab { padding: 0 2px; white-space: nowrap; } .hd-felt + .seats-side .nb-tab .ic { display: none; }

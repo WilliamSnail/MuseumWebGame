@@ -124,6 +124,18 @@ T("立體跑道的時間軸（race_time.js）照規則跑出來的結果畫：�
   }
 });
 
+T("結算寫「你丟的有沒有踩到」（casRaceUsed）：跟另一種寫法走出來的一樣", () => {
+  const r = lcg(61);
+  for (let k = 0; k < 300; k++) {
+    const c = cond(r), R = G.casRaceRun(c, r);
+    for (let p = 0; p < 5; p++) {
+      const lane = G.casRaceLane(c.things, p), used = G.casRaceUsed(R.beats, p, lane, c.up === p ? 1 : 0);
+      let x = c.up === p ? 1 : 0; const left = lane.slice();
+      for (const row of R.beats) { const from = x; x += row[p]; for (const t of left.slice()) if (from < t.at && x >= t.at) { x += t.d; left.splice(left.indexOf(t), 1); } }
+      lane.forEach((t, i) => assert.strictEqual(!!((used >> i) & 1), !left.includes(t), `跑道 ${p} 第 ${i} 樣`));
+    }
+  }
+});
 (async () => {
   for (const [name, fn] of tests) { try { await fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } finally { Object.assign(C, JSON.parse(keep)); } }
   console.log(fail ? `佩佩賽跑：${fail} 項沒過` : `佩佩賽跑：${pass} 項都過`); process.exit(fail ? 1 : 0);
