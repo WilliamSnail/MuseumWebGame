@@ -11,24 +11,37 @@ const out = host => host.kids.find(k => k.className === "r3-out").kids.filter(t 
 test("沒有顯示卡：回 null，畫面檔用平面的", async () => { await open(); F.gpu = false; assert.strictEqual(await X.makeRace({ host: new El("div", 300, 300) }), null); });
 test("從倒數演到完：時間對，最後停在第一名", async () => { const { it } = await open(); it.set(V("bet")); const v = V("run"), all = T.raceTime(v).total + 3, sec = await until(it.play(v)); assert.ok(Math.abs(sec - all) < 0.3, sec + " / " + all); assert.ok(all < 25, "比跑的那一步還長：" + all); assert.match(it.peek().say, /第壹名　黃/); it.free(); });
 test("中途進來：從現在那一秒接著演，前面的不補", async () => { const { it } = await open(), v = V("run"); v.run.start = (F.now - 5) * 1000; const p = it.play(v); await pass(0.1); const t = T.raceTime(v); it.peek().at.forEach((x, i) => assert.ok(Math.abs(x - t.x(i, 5.05)) < 0.4)); assert.ok(await until(p) < t.total - 4.5); it.free(); });
-test("跑完才進來、結算：直接是最後的樣子", async () => { const { it } = await open(), v = V("run"); v.run.start = (F.now - 60) * 1000; assert.ok(await until(it.play(v)) < 0.2); const w = V("pay"); w.run.start = (F.now - 60) * 1000; it.set(w); assert.ok(it.peek().at[1] >= 28); assert.strictEqual(it.peek().say, ""); it.free(); });
+test("結算：直接站上頒獎台，彩帶落完就停；同一場又叫一次不會重撒", async () => {
+  for (const [w, h, side, top] of [[322, 311, 0, 311 / 3], [337, 470, 0, 470 / 3], [1250, 412, 380, 0], [1590, 610, 380, 0]]) {
+    const { it } = await open(w, h), v = V("pay"); v.run.start = (F.now - 60) * 1000; it.set(v); assert.strictEqual(it.peek().say, ""); const at = [1, 2, 3].map(p => it.spot(p));
+    at.forEach(([x, y]) => assert.ok(x > side + 10 && x < w - side - 10 && y > top && y < h - 20, `${w}×${h}：${x},${y}`)); assert.ok(at[1][0] < at[0][0] && at[0][0] < at[2][0], "第一名在中間，第二名在左邊"); assert.ok(at[0][1] < at[1][1] && at[1][1] < at[2][1], "第一名最高");
+    await pass(2); it.set(v); assert.strictEqual(F.jobs.length, 1); await pass(3.8); assert.strictEqual(F.jobs.length, 0, "彩帶落完還在畫"); it.set(v); assert.strictEqual(F.jobs.length, 0, "又撒了一次"); it.free();
+  }
+});
+test("跑完接著結算：走上頒獎台，最後跟直接進來的一樣；減少動態直接站好", async () => {
+  const { it } = await open(1250, 412), v = V("run"); v.run.start = (F.now - 60) * 1000; await until(it.play(v)); const w = { ...v, step: "pay" }; it.set(w); await pass(0.4); const mid = it.spot(1); await pass(8); const end = it.spot(1); assert.ok(Math.abs(mid[0] - end[0]) + Math.abs(mid[1] - end[1]) > 5, "沒有走過去"); assert.strictEqual(F.jobs.length, 0); it.free();
+  const b = (await open(1250, 412)).it; F.still = true; b.set(w); assert.strictEqual(F.jobs.length, 0); b.spot(1).forEach((x, i) => assert.ok(Math.abs(x - end[i]) < 6)); b.set(V("cheer", { race: 42, things: [] })); assert.ok(b.spot(0)[0] < 200, "下一場沒有回到起點"); F.still = false; b.free();
+});
 test("動畫減量：不演，馬上是結果", async () => { const { it } = await open(); F.still = true; it.set(V("bet")); assert.ok(await until(it.play(V("run"))) < 0.2); F.still = false; it.free(); });
 test("演到一半換下一場、離開：舊的停下來，不會改到新的", async () => { const { it, host } = await open(); let p = it.play(V("run")); await pass(5); it.set(V("cheer", { race: 42, things: [] })); await until(p); await pass(5); assert.deepStrictEqual(it.peek().at, [0, 0, 0, 0, 0]); assert.strictEqual(it.peek().things, 0); p = it.play(V("run", { race: 43 })); await pass(4); it.free(); await until(p); assert.ok(!stage.view && !host.kids.length); it.free(); });
-test("各種大小：五隻都看得到或有記號，夠大", async () => {
-  // 0：這個框只用在看馬，跑的時候不看大小，只看有沒有不見
-  for (const [w, h, big, run = big] of [[212, 330, 36], [212, 400, 36, 45], [328, 140, 36, 0], [328, 160, 36, 0], [800, 330, 36, 40], [875, 180, 36, 0], [990, 260, 36], [990, 340, 36], [900, 520, 36, 40]]) { const { it, host } = await open(w, h); it.set(V("bet")); assert.ok(it.peek().high >= big - 0.5, `看馬 ${w}×${h} 只有 ${it.peek().high}`); for (let i = 0; i < 5; i++) { const [x, y] = it.spot(i); assert.ok(x > 0 && x < w && y > -h * 0.08 && y < h * 0.9, `看馬 ${w}×${h} 第 ${i} 隻 ${x},${y}`); }
+test("四種大小：五隻都看得到或有記號，夠大，不躲在大家的頭像後面", async () => {
+  // 看馬、押、跑三種框（結算另外測）；hud：左上角讓給頭像的寬和高
+  for (const [w, h, step, hud] of [[322, 211, "bet", [322, 90]], [337, 380, "bet", [337, 90]], [322, 346, "run", [322, 90]], [337, 500, "run", [337, 90]], [1250, 232, "cheer", [540, 85]], [1250, 275, "bet", [540, 85]], [1590, 430, "cheer", [540, 85]], [1250, 322, "run", [540, 85]], [1590, 520, "run", [540, 85]]]) {
+    const { it, host } = await open(w, h), name = `${step} ${w}×${h}`, see = i => { const [x, y] = it.spot(i); assert.ok(y < h * 0.95 && (x > hud[0] || y > hud[1] - 14), `${name} 第 ${i} 隻被擋住：${x},${y}`); return x; };
+    it.set(V(step === "run" ? "bet" : step)); assert.ok(it.peek().high >= 36, `${name} 只有 ${it.peek().high}`); if (step !== "run") { for (let i = 0; i < 5; i++) { const x = see(i); assert.ok(x > 0 && x < w, name + " 第 " + i + " 隻 " + x); } it.free(); continue; }
     const v = V("run"), p = it.play(v), t = T.raceTime(v);
-    for (let k = 0; k < 14; k++) { await pass(1); if (F.now * 1000 < v.run.start || (F.now * 1000 - v.run.start) / 1000 > t.end) continue; assert.ok(it.peek().high >= run, w + "×" + h + " 只有 " + it.peek().high); const far = out(host).length; let off = 0; for (let i = 0; i < 5; i++) { const [x, y] = it.spot(i); if (x < -30 || x > w + 30) off++; else assert.ok(y > -h * 0.08 && y < h * 0.95, `${w}×${h} 第 ${i} 條上下看不到：${y}`); } assert.ok(off <= far, w + "：有看不到又沒有記號的"); } it.free(); await until(p); }
+    for (let k = 0; k < 14; k++) { await pass(1); const sec = F.now - v.run.start / 1000; if (sec < 0 || sec > t.end) continue; assert.ok(it.peek().high >= 36, name + " 只有 " + it.peek().high); const far = out(host).length; let off = 0; for (let i = 0; i < 5; i++) if (it.spot(i)[0] < -30 || it.spot(i)[0] > w + 30) off++; else see(i); assert.ok(off <= far, name + "：有看不到又沒有記號的"); if (w > 1000) assert.strictEqual(off, 0, name + " 有跑出畫面的"); } it.free(); await until(p);
+  }
 });
 test("跑很多場：東西不會越來越多，停著不會還在畫", async () => { const { it } = await open(), go = async n => { it.set(V("cheer", { race: n, wax: n % 2 === 1, L: [20, 28, 36][n % 3] })); await pass(5); await until(it.play(V("run", { race: n, wax: n % 2 === 1, L: 28 }))); it.set(V("cheer", { race: 100 + n })); await pass(5); }; await go(1); const n = count(); for (let i = 2; i < 6; i++) await go(i); assert.strictEqual(count(), n); assert.strictEqual(F.jobs.length, 0); it.free(); });
 test("框收起來（高 0）再打開：不會壞；看馬的東西上有是誰丟的，開跑就收", async () => {
-  const { it, host } = await open(328, 140), seen = () => host.kids.find(k => k.className === "r3-out").kids.filter(e => e.className === "r3-name" && e.style.visibility === "visible").map(e => e.kids[0].data); it.set(V("cheer", { things: [{ p: 0, at: null, d: 1, by: "me" }] })); assert.deepStrictEqual(seen(), ["你"]);
-  const v = V("run"), p = it.play(v); assert.deepStrictEqual(seen(), []); await pass(3); host.clientHeight = 0; host.eyes.forEach(fn => fn()); await until(p); const w = V("pay"); w.run.start = v.run.start; it.set(w); assert.ok(it.peek().at.every(Number.isFinite)); host.clientHeight = 140; host.eyes.forEach(fn => fn()); it.set(V("cheer", { race: 42, things: [] })); assert.ok(it.peek().high >= 36); it.free();
+  const { it, host } = await open(322, 211), seen = () => host.kids.find(k => k.className === "r3-out").kids.filter(e => e.className === "r3-name" && e.style.visibility === "visible").map(e => e.kids[0].data); it.set(V("cheer", { things: [{ p: 0, at: null, d: 1, by: "me" }] })); assert.deepStrictEqual(seen(), ["你"]);
+  const v = V("run"), p = it.play(v); assert.deepStrictEqual(seen(), []); await pass(3); host.clientHeight = 0; host.eyes.forEach(fn => fn()); await until(p); const w = V("pay"); w.run.start = v.run.start; it.set(w); assert.ok(it.peek().at.every(Number.isFinite)); host.clientHeight = 211; host.eyes.forEach(fn => fn()); it.set(V("cheer", { race: 42, things: [] })); assert.ok(it.peek().high >= 36); it.free();
 });
-test("電腦看馬：三種長度都整條看得到；直的框牆不超過三分之一", async () => {
-  for (const [w, h] of [[875, 180], [990, 340]]) for (const L of [20, 28, 36]) { const { it } = await open(w, h); it.set(V("bet", { L })); const [a, b] = it.peek().ends; assert.ok(a > 0 && b < w, `${w}×${h} ${L} 格：${a}～${b}`); assert.ok(it.peek().high >= 36, L + " 格只有 " + it.peek().high); it.free(); }
-  const { it } = await open(212, 400), v = V("run"), p = it.play(v), t = T.raceTime(v); await pass(6); assert.ok(it.peek().wall <= 400 / 3 + 2, "牆占了 " + it.peek().wall);
-  while (F.now - v.run.start / 1000 < t.total - 0.05) { await pass(0.1); if (F.now - v.run.start / 1000 > t.total - T.WIN_SEC + 0.1) for (let i = 0; i < 5; i++) { const x = it.spot(i)[0]; assert.ok(x > -12 && x < 224, "宣布第一名的時候第 " + i + " 隻跑出畫面：" + x); } } await until(p); it.free();
+test("電腦看馬：三種長度都整條看得到；手機宣布第一名的時候都在", async () => {
+  for (const [w, h] of [[1250, 232], [1250, 275], [1590, 430]]) for (const L of [20, 28, 36]) { const { it } = await open(w, h); it.set(V("bet", { L })); const [a, b] = it.peek().ends; assert.ok(a > 0 && b < w, `${w}×${h} ${L} 格：${a}～${b}`); assert.ok(it.peek().high >= 36, L + " 格只有 " + it.peek().high); it.free(); }
+  const { it } = await open(322, 346), v = V("run"), p = it.play(v), t = T.raceTime(v);
+  while (F.now - v.run.start / 1000 < t.total - 0.05) { await pass(0.1); if (F.now - v.run.start / 1000 > t.total - T.WIN_SEC + 0.1) for (let i = 0; i < 5; i++) { const x = it.spot(i)[0]; assert.ok(x > -12 && x < 334, "宣布第一名的時候第 " + i + " 隻跑出畫面：" + x); } } await until(p); it.free();
 });
 test("名次：跟畫面上的位置一樣，放慢重看不倒退，最後跟結果一樣", async () => {
   const { it } = await open(); it.set(V("bet")); assert.deepStrictEqual(it.standing().at, [0, 0, 0, 0, 0]); const v = V("run"), p = it.play(v), t = T.raceTime(v); let home = 0, slow = 0;
@@ -37,7 +50,7 @@ test("名次：跟畫面上的位置一樣，放慢重看不倒退，最後跟�
 });
 test("手機看馬：東西丟滿也不會有名字疊在一起，一條最多一個；看照片的時候箭頭不跟著變黑白", async () => {
   const outs = (host, cls) => host.kids.find(k => k.className === "r3-out").kids.filter(e => e.className === cls && e.style.visibility === "visible"), full = [0, 1, 2, 3, 4].flatMap(p => [1, -1].map(d => ({ p, at: null, d, by: "a" + (p + d + 1) }))), who = [0, 1, 2, 3, 4, 5, 6].map(i => ({ uid: "a" + i, name: "名字很長的人" + i }));
-  for (const [w, h] of [[328, 140], [328, 160], [875, 180]]) { const { it, host } = await open(w, h); it.set(V("cheer", { things: full, who })); const l = outs(host, "r3-name").map(e => [parseInt(e.style.left), parseInt(e.style.top)]); assert.ok(l.length >= 3 && l.length <= (w < 520 ? 5 : 10), w + " 寫了 " + l.length); l.forEach((a, i) => l.slice(i + 1).forEach(b => assert.ok(Math.abs(a[0] - b[0]) >= 43 || Math.abs(a[1] - b[1]) >= 15, "疊在一起"))); it.free(); }
+  for (const [w, h] of [[322, 211], [337, 380], [1250, 232]]) { const { it, host } = await open(w, h); it.set(V("cheer", { things: full, who })); const l = outs(host, "r3-name").map(e => [parseInt(e.style.left), parseInt(e.style.top)]); assert.ok(l.length >= 3 && l.length <= (w < 520 ? 5 : 10), w + " 寫了 " + l.length); l.forEach((a, i) => l.slice(i + 1).forEach(b => assert.ok(Math.abs(a[0] - b[0]) >= 43 || Math.abs(a[1] - b[1]) >= 15, "疊在一起"))); it.free(); }
   const { it, host } = await open(), v = V("run"); v.run.tie = true; const p = it.play(v, { bets: [{ k: "two", p: 0 }, { k: "two", p: 1 }] }), t = T.raceTime(v); let saw = 0;
   while (F.now - v.run.start / 1000 < t.total) { await pass(0.1); const gray = /grayscale/.test(it.canvas.style.filter), n = outs(host, "r3-mark").length; assert.strictEqual(n, gray ? 2 : 0); if (gray) saw++; } assert.ok(saw > 3); await until(p); it.free();
 });
