@@ -25,7 +25,7 @@ import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_ca
 import { bankPane, emptySeat, hashOf, npcFace, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
-import { thinkPending, thinkView } from "./table_show.js";
+import { bjThinkPending, bjThinkView } from "./table_show.js";
 import { SAY_MS, sayTimes } from "./holdem_show.js";
 import { small as tiny } from "./holdem_hints.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
@@ -120,7 +120,7 @@ function onView(v, fromWatch) {
   yieldNotes(s, v, prev);
   if (v.phase === "result" && s.noted !== v.round + ":" + v.pid) { s.noted = v.round + ":" + v.pid; if (toResult) s.afterStage = () => resultNotes(v); else resultNotes(v); }
   if (s.think) { draw(); return; } // 正在演：迴圈自己會讀到新的
-  if (thinkPending(v, s.shownK).length) { runThink(s, prev0, toPlay); return; }
+  if (bjThinkPending(v, s.shownK).length) { runThink(s, prev0, toPlay); return; }
   s.shownK = v.npcK | 0;
   draw();
   if (toResult) stageResult(s, prev0);
@@ -130,17 +130,17 @@ function onView(v, fromWatch) {
 async function runThink(s, prev0, toPlay) {
   const run = s.think = {}, on = () => T === s && s.think === run;
   const wasResult = !!prev0 && prev0.phase === "result";
-  if (toPlay) await stageDeal(s, thinkView(s.view, s.shownK));
+  if (toPlay) await stageDeal(s, bjThinkView(s.view, s.shownK));
   s.skip = false;
   while (on()) {
-    const next = thinkPending(s.view, s.shownK)[0];
+    const next = bjThinkPending(s.view, s.shownK)[0];
     if (!next) break;
     const dots = s.bub[next.uid] && s.bub[next.uid].until > Date.now() ? null : (s.bub[next.uid] = { text: "…", until: Date.now() + next.think });
     draw(); await bjPause(s, () => (on() ? s : null), next.think);
     if (!on()) return;
     if (dots && s.bub[next.uid] === dots) delete s.bub[next.uid];
     s.shownK = next.k;
-    const after = thinkPending(s.view, s.shownK)[0];
+    const after = bjThinkPending(s.view, s.shownK)[0];
     if (!s.skip && after && after.uid === next.uid) casSfx("hit"); // 他要了壹張
   }
   if (!on()) return;
@@ -203,7 +203,7 @@ function tickClock() {
   const s = T;
   if (!s || !s.view) return;
   const el = s.m.layer.querySelector(".cas-count");
-  if (el) el.textContent = countText(s.think ? thinkView(s.view, s.shownK) : s.view);
+  if (el) el.textContent = countText(s.think ? bjThinkView(s.view, s.shownK) : s.view);
   const key = `${s.view.deadline}:${s.view.seq}`, w = s.view.wait;
   if (w && nowMs() >= w.until && s.waitTick !== w.until) { s.waitTick = w.until; call("tick").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 等讓位等太久：請伺服器取消
   if (w && Date.now() - (s.waitSeen || 0) > 20000) { s.waitSeen = Date.now(); call("stillWait").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 告訴伺服器我還在等
@@ -343,7 +343,7 @@ function railParts(s, v, me) {
 function draw() {
   const s = T;
   if (!s || !s.m.layer.isConnected) return;
-  const v = s.think ? thinkView(s.view, s.shownK) : s.view, wide = roomy();
+  const v = s.think ? bjThinkView(s.view, s.shownK) : s.view, wide = roomy();
   if (wide || s.sideOpen) s.unread = 0;
   const chips = s.chips != null ? h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(s.chips))) : null;
   const talk = wide ? null : btn([icon("mail"), " 說話", s.unread ? h("i", { class: "seats-dot", "aria-label": "有新的話" }) : null], () => { s.sideOpen = !s.sideOpen; draw(); }, "small seats-talk");
