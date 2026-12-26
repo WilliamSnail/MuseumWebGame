@@ -5,7 +5,7 @@
 // 對照：完全知道明天的跳空（上限）。報酬是每家店每天的平均 %。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_peek_stock"); // 低優先、跟別的大量計算排隊
 const fs = require("fs"), path = require("path");
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const LIST = fs.readdirSync(path.join(__dirname, "..", "..", "..", "content", "npc")).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "content", "npc", f), "utf8")));
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10), DAYS = +process.argv[2] || 600, COST = 1.04;
 function run(N, mod) {

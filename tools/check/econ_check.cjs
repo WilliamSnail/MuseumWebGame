@@ -8,6 +8,7 @@ const fs = require("fs");
 const { load } = require("../../test/load_shared.cjs");
 
 const G = load({ __realMoney: true }), N = G.NUM, C = N.casino;
+G.casInSecret("檢查用的祕密"); // 沒設的話價和景氣不會動
 const rows = [];
 const check = (name, ok, detail, level = "fail") => rows.push({ name, ok: !!ok, detail, level });
 const pct = x => (Math.round(x * 1000) / 1000) + "%";

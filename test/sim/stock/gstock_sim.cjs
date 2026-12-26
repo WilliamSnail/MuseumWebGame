@@ -3,7 +3,7 @@
 // 情境：景氣 −1／0／+1（每個市場固定）× 沒人買賣／壹位館友大量炒作（每天買到上限、5 天買、3 天放、5 天賣）／10 位館友同時炒。
 // 印：股價範圍、指數範圍、增資／庫藏股／配股／分割幾次、莊家最低錢和最大庫存、館友賺賠、健康值最高、守恆差（單位加公共 ＝ 已知世界；全館總和對帳）。壹項不對就 exit 1。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 gstock_sim"); // 低優先、跟別的大量計算排隊
-const L = require("../../../tools/content/world/world_lib.cjs"), { load } = require("../../load_shared.cjs");
+const L = require("../../../tools/content/world/world_lib.cjs"), { load } = require("../load.cjs");
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const days = +opt("--days") || 90, amp = opt("--amp") != null ? +opt("--amp") : null;
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10), fmt = n => Math.round(n).toLocaleString("en-US");

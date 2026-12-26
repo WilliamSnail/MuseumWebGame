@@ -5,7 +5,7 @@
 // 看四件事：一、一口加多少；二、最後幾分鐘算、最多延多久；三、旅客來不來、贏多少；四、兩個帳號互相抬價會不會賺。
 "use strict";
 const fs = require("fs"), path = require("path");
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 
 const DIR = path.join(__dirname, "..", "..", "..", "content", "npc");
 const NPCS = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")));

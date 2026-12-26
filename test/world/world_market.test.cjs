@@ -19,11 +19,22 @@ T("祕密沒設到就先不算；設了以後補上", G => {
   g.casInSecret("甲"); assert.strictEqual(g.wmTick(h, "2026-11-17", px(g, 1)), true); const a = JSON.stringify(h.mk.b);
   g.casInSecret("乙"); const k = mk(g); g.wmTick(k, "2026-11-17", px(g, 1)); assert.notStrictEqual(JSON.stringify(k.mk.b), a);
 });
-T("伺服器裡會換日的檔都先拿祕密", () => {
+T("沒被算掉的拚經濟推力留到下次", G => {
+  const h = { ecp: { day: "2026-11-16", v: { tech: 0.1 } } }; G.casEconDaily(h, "2026-11-18");
+  assert.strictEqual(h.ecp.day, "2026-11-18"); assert.strictEqual(h.ecp.v.tech, 0.1);
+});
+T("伺服器裡會換日的地方都先拿祕密", () => {
   const fs = require("fs"), path = require("path"), root = path.join(__dirname, "..", "..", "functions");
   for (const dir of ["casino", "coop", "discord", "world", "stock"]) for (const f of fs.readdirSync(path.join(root, dir))) {
-    const s = fs.readFileSync(path.join(root, dir, f), "utf8"); if (!/casHouseFix\(/.test(s) || f === "bot.js") continue; // bot.js 只讀
-    assert.ok(/twSecret\(\)/.test(s), dir + "/" + f);
+    if (f === "bot.js") continue; // bot.js 只讀
+    // 每個函式（同一個函式裡的每個 act／op 分支也分開算）：換日之前要先拿過祕密
+    let got = false, name = "";
+    for (const line of fs.readFileSync(path.join(root, dir, f), "utf8").split("\n")) {
+      const m = line.match(/^(?:export )?(?:async )?(?:function|const) (\w+)/);
+      if (m || /^\s*if \((?:act|op) === /.test(line)) { got = false; name = m ? m[1] : name; }
+      if (/twSecret\(\)/.test(line)) got = true;
+      if (/casHouseFix\(/.test(line) && !/^import /.test(line)) assert.ok(got, `${dir}/${f} ${name}：${line.trim().slice(0, 60)}`);
+    }
   }
 });
 T("同壹天不重複；同樣的輸入同樣的輸出（雜湊雜訊，不用 RNG）", G => {

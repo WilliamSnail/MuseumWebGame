@@ -9,7 +9,7 @@
 //   6. 推外面的世界經濟（市場景氣）多大、多久。
 "use strict";
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_econ_card"); // 低優先、跟別的大量計算排隊
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const G = load();
 const C = G.NUM.casino.econCard, E = G.NUM.casino.econ;
 const TK = { steady: 0, normal: 1, bold: 2 };

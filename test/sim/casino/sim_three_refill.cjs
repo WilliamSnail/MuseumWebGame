@@ -1,7 +1,7 @@
 // trio：三位常客打法有沒有改到玩家贏多少（決定 0259）。node test/sim/casino/sim_three_refill.cjs trio [手數] [種子數]
 // 專門贏三位常客被補的錢（決定 0258）：館友每手挑好牌就全下，輸光的旅客當場補、馬上邀回來。node test/sim/casino/sim_three_refill.cjs [手數] [種子]
 const fs = require("fs"), path = require("path");
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const HANDS = +process.argv[2] || 3000, SEEDS = +process.argv[3] || 3;
 const DIR = path.join(__dirname, "..", "..", "..", "content", "npc"), LIST = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")));
 const DAY = "2026-12-28", SEC = "sim", ID = "v-bin";

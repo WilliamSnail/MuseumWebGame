@@ -101,8 +101,8 @@ export const art = onCall(async req => {
     await npcShelfSafe();
     const day = taipeiDay(now());
     const [hs, bs, as] = await Promise.all([db().doc("casinoHouse/main").get(), db().doc(BOOK_PATH).get(), db().doc("casinoAuction/main").get()]);
+    casArtSecret(await twSecret()); // 架上價要跟買的時候同一個；也要在換日之前
     const house = casHouseFix(parse(hs), day).house;
-    casArtSecret(await twSecret()); // 架上價要跟買的時候同一個
     // 分類（現在買得到、館友、旅客、庫房照哪一週）由畫面做；這裡多給架上價、旅客屬於哪個集團
     const book = casArtBookFix(parse(bs)), uids = new Set();
     for (const w of Object.values(book.works)) { for (const u of Object.keys((w && w.own) || {})) uids.add(u); for (const h of (w && w.h) || []) if (h.u) uids.add(h.u); }

@@ -1,6 +1,6 @@
 // 館方基金的成本跟自己買同樣那幾支比（12-24 數值平衡：「來回 0.2% 合不合理」）。node test/sim/bank/sim_mf.cjs
 // 兩邊拿的是同樣的股票、同樣的價，差別只在成本，所以直接用 NUM 算，不用抽隨機。沒算股息（自己拿的才有）。
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const { NUM } = load();
 const S = NUM.casino.stock, M = NUM.casino.mf, fx = NUM.casino.fxa.spread["USD-TWD"];
 const pct = x => x.toFixed(3) + "%";

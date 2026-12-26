@@ -4,7 +4,7 @@
 // 假設：每天 3 幅，尋常、少見各半；館友大約每 3 天買 1 幅；一位旅客一天最多帶 1 幅；不跟拍賣的 npcDay 共用上限。
 "use strict";
 const fs = require("fs"), path = require("path");
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 
 const G = load();
 const DIR = path.join(__dirname, "..", "..", "..", "content", "npc");

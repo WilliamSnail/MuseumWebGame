@@ -3,7 +3,7 @@
 // 兩種打法用同壹個種子（同樣的牌序起點），差值的誤差比各自的小。
 // 2026-11-13 寫（數值平衡），結果寫進維護日誌。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_bj_long"); // 低優先、跟別的大量計算排隊
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const G = load();
 const N = Number(process.argv[2]) || 2000000;
 const SEED = Number(process.argv[3]) || 20261113;

@@ -4,7 +4,7 @@
 //   node test/sim/stock/sim_copy.cjs holes         只跑漏洞情境和期望值（幾秒；改完規則重跑，看「有洞」變「已擋」）
 // 用真的規則函式（casCopySync、casCopySettle、casStockBuyAmt、casLevOpen…）。價格是隨機漫步（平均不漲不跌，波動照 NUM.casino.stock 各股的 sd15）；
 // 簡化：台股、美股同一個盤（390 分鐘）、沒有配股息、帶單者的買賣在下一分鐘被照著做、每 syncMin 分鐘全部掃一次（跟 functions/casino/copy.js 的 copyRun 同一個節奏）。
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const G = load({ __realMoney: true });
 const N = G.NUM, C = N.casino, K = C.copy;
 C.grants = [];

@@ -3,7 +3,7 @@
 // 也跑「雙人同桌」跟單人的結果會不會不一樣（同一副牌、輪流），和大禮包、餐車的莊家流水。
 // 結果寫進維護日誌 11-09_翊文_Hamachi賭場.md。
 const heavy = require("../../../tools/dev/heavy.cjs"); heavy.low(); heavy.waitTurn("模擬 sim_casino"); // 低優先、跟別的大量計算排隊
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const G = load();
 const N = Number(process.argv[2]) || 300000;
 const SEED = 20261109;

@@ -1,7 +1,7 @@
 // 一個館友連玩 3 小時（360 手）跟三位常客打德州，輸光的照真的規則再邀、當場補（決定 0258）：最多贏多少、平均多少、補了多少。
 // node test/sim/casino/sim_trio_session.cjs [場數 200]。新舊打法（決定 0259）× 小桌大桌 × 三種打法的館友
 const fs = require("fs"), path = require("path");
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const SESSIONS = +process.argv[2] || 200, HANDS = 360, IDS = ["v-jie", "v-wei", "v-bin"], DAY = "2026-12-28";
 const DIR = path.join(__dirname, "..", "..", "..", "content", "npc"), LIST = fs.readdirSync(DIR).filter(f => f.endsWith(".json")).map(f => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")));
 const fmt = n => Math.round(n).toLocaleString();

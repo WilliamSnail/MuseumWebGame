@@ -1,7 +1,7 @@
 // 模擬地下收藏庫：不同收藏量、不同選法的玩家，一路從 B1 走到 B5，看理智掉多少、受傷幾次、拿多少靈感。
 // node test/sim/cellar/sim_cellar.cjs [次數]
 // 第 4 版：規則改讀 shared/ 的模組（load_shared.cjs）
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../load.cjs");
 const { startCellar } = require("../../cellar/cellar_run.cjs");
 const G = load();
 const CELLAR = G.CELLAR;
