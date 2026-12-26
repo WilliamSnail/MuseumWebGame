@@ -82,5 +82,13 @@ T("抽審過了，從資料夾讀出來的就放行；檔案自己寫 open 不�
   assert.strictEqual(K.unread(K.loadStock(root)[0]), "");
 });
 T("現在 repo 裡的庫存每一間都能用", () => assert.deepStrictEqual(K.loadStock().map(x => [x.id, K.broken(x)]).filter(x => x[1]), []));
+T("庫存的場景和每一組字，格式都過", () => {
+  const G = require("../load_shared.cjs").load(), { sceneOf } = require("../../tools/content/scene/scene_stock.cjs"), all = K.loadStock();
+  const words = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "cellar", "stock_words.json"), "utf8"));
+  assert.strictEqual(new Set(words.map(w => w.id)).size, words.length, "字組代號重複");
+  for (const x of all) assert.strictEqual(G.scCheck(x.scene).join(), "", x.id);
+  const m = all[0] && all[0].scene; if (!m) return;
+  for (const w of words) { const sc = sceneOf(w, m.id); sc.put.forEach((p, i) => { p.at = m.put[i].at; }); assert.strictEqual(G.scCheck(Object.assign(sc, { map: m.map, cut: m.cut, high: m.high, lamps: m.lamps, start: m.start, decor: [], machine: m.machine })).join(), "", w.id); }
+});
 console.log(`stock_lib: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

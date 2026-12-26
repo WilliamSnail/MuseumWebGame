@@ -10,6 +10,7 @@
 //   npm run scene -- look <檔或 2026-W53/d1>                     把場景畫成字圖，加上玩家每壹步會看到的字
 //   npm run scene -- check <檔或 2026-W53/d1> [--fast]           格式、走不走得到、字數、用詞、「待寫」；再讓程式試走（--fast 不試走）。有問題結束碼 1
 //   npm run scene -- week 2026-W53                              這壹週地下長什麼樣：每層開哪間、那樣東西每天的樣子、每天的場景寫了沒、跟書對得上幾次；有錯結束碼 1
+//   npm run scene -- stock [--want 7] [--dry]                     機關房庫存：排圖、套字、試走、存起來（scene_stock.cjs）
 //   npm run scene -- later [--put]                              寫好、時間還沒到的常設場景（帳本 extend.scenesLater）：看哪場到了；--put 搬進場景檔
 //   npm run scene -- play <檔> [--runs 40] …                     試走的細節（同 scene_play.cjs）
 // 檔可以是整份 dN.json（讀裡面的 cellarScene；scene 是「幕」，不一樣）、或只有場景的 json
@@ -135,6 +136,7 @@ if (require.main === module) {
   try {
     if (cmd === "rooms") { const fl = val("floor"); for (const [k, m] of Object.entries(G.SCENE_MAPS)) if (!fl || m.floor === +fl) console.log([`${k}　B${m.floor} ${m.name}`].concat(draw(G, { base: k, put: [] }), [""]).join("\n")); const u = recentBases(); if (u.length) console.log("最近用過：" + u.join("、")); }
     else if (cmd === "new") { const opt = { floor: val("floor"), foe: val("foe"), hard: val("hard"), kind: val("kind"), base: val("base"), day: val("day") , must: rest.includes("--must") }, tried = rest.includes("--try") && opt.kind !== "walk" ? tryBases(G, opt) : null; if (tried) tried.forEach((x, k) => console.error(`${k ? "　" : "→"} ${x.base}　難度 ${x.hard}　${x.rows.map(r => `${KIND[r.kind]} ${Math.round(r.win * 100)}%`).join("、")}${x.bad.length ? "　✗ " + x.bad[0].split("。")[0] : "　過"}`)); const sk = tried ? tried[0].sc : skeleton(G, opt), sc = rest.includes("--map") ? withMap(G, sk, val("day")) : sk, out = val("out"), text = JSON.stringify(sc, null, 1); if (out) { if (fs.existsSync(path.resolve(out))) throw new Error("這個檔已經有了，不蓋掉"); fs.writeFileSync(path.resolve(out), text + "\n"); console.log(`寫好 ${out}：${todos(sc).length} 處要填`); } else console.log(text); console.error(draw(G, sc).join("\n")); const st = storyOf(val("day")); if (st) console.error(`\n故事（只給寫的人看，不要公開）\n  今天：${st.because}\n  畫面：${st.scene}\n  必寫句 ${st.must.length} 句${rest.includes("--must") ? "，已經放進 must" : "：放 adds 的房間，這裡只寫旁邊的事（要放進來加 --must）"}${st.things.length ? `\n  可以擺出來的物件：${st.things.join("、")}` : ""}\n  選擇只放在新加的那壹樣東西上，主線的字走進去就看得到`); else if (val("day")) console.error("（帳本這天沒有劇本，照空白骨架寫）"); }
+    else if (cmd === "stock") { require("./scene_stock.cjs").main(rest).catch(e => { console.error("✗ " + e.message); process.exit(1); }); }
     else if (cmd === "room") { const { sc, old } = fromRoom(G, target), out = val("out"), text = JSON.stringify(sc, null, 1); if (out) { if (fs.existsSync(path.resolve(out))) throw new Error("這個檔已經有了，不蓋掉"); fs.writeFileSync(path.resolve(out), text + "\n"); console.log(`寫好 ${out}：還有 ${todos(sc).length} 處待寫`); } else console.log(text); if (old.length) console.log("\n放不下的舊字：\n  " + old.join("\n  ")); }
     else if (cmd === "look") console.log(lookText(G, read(target)).join("\n"));
     else if (cmd === "check") {
@@ -145,6 +147,6 @@ if (require.main === module) {
     } else if (cmd === "week") { if (!/^\d{4}-W\d{2}$/.test(target || "")) throw new Error("要寫哪壹週，例如 2026-W53"); const r = weekText(G, target); console.log(r.L.join("\n")); if (r.bad.length) { console.error("✗ " + r.bad.join("\n✗ ")); process.exit(1); }
     } else if (cmd === "later") { require("./scene_later.cjs").main(rest, G.todayStr());
     } else if (cmd === "play") { const r = require("../../dev/child.cjs").spawnSync(process.execPath, [path.join(__dirname, "scene_play.cjs")].concat(rest), { stdio: "inherit" }); process.exit(r.status || 0); }
-    else { console.log("用法：npm run scene -- rooms｜week｜new｜room｜look｜check｜later｜play（看檔案開頭）"); process.exit(cmd ? 1 : 0); }
+    else { console.log("用法：npm run scene -- rooms｜week｜new｜room｜stock｜look｜check｜later｜play（看檔案開頭）"); process.exit(cmd ? 1 : 0); }
   } catch (e) { console.error("✗ " + e.message); process.exit(1); }
 }
