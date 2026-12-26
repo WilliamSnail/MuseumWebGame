@@ -177,12 +177,18 @@ export async function openCrateBoard(host, o) {
   // 說明卡放在滑鼠旁邊，不蓋住正在看的那樣東西；牠在哪一邊就放另一邊
   function beside(r, w, hh) {
     const x = mouse[0] - r.left, y = mouse[1] - r.top, gap = 48, wide = 2 * w - 8, foes = bdFoes(s).filter(f => !f.quiet).map(f => view.at(f.x, f.y)).map(([fx, fy]) => [fx - r.left, fy - r.top]);
+    const hitCells = touched().map(c => view.at(c[0], c[1])).map(([px, py]) => [px - r.left, py - r.top]); // 會被波及的格子：框的影子、書架倒下的地方、空畫框前面
     const clampX = v => Math.max(4, Math.min(r.width - wide - 4, v)), clampY = v => Math.max(4, Math.min(r.height - hh - 4, v)), mid = clampY(y - hh / 2);
-    // 右、左、上、下挑第一個：不蓋到指著的地方，也不蓋到牠（牠的圖往上長，上面多讓一點）
+    // 右、左、上、下挑一個：最不蓋到指著的東西、牠（牠的圖往上長，上面多讓一點）和會被波及的格子
     const spots = [[x + gap, mid], [x - gap - wide, mid], [clampX(x - wide / 2), y - gap - 24 - hh], [clampX(x - wide / 2), y + gap]].map(([l, t]) => [clampX(l), clampY(t)]);
-    const over = ([l, t], [px, py], side, up, down) => px + side > l && px - side < l + wide && py + down > t && py - up < t + hh, bad = p => (over(p, [x, y], 30, 50, 30) ? 8 : 0) + foes.filter(q => over(p, q, 36, 80, 16)).length;
+    const over = ([l, t], [px, py], side, up, down) => px + side > l && px - side < l + wide && py + down > t && py - up < t + hh, bad = p => (over(p, [x, y], 30, 50, 30) ? 8 : 0) + foes.filter(q => over(p, q, 36, 80, 16)).length * 4 + hitCells.filter(q => over(p, q, 16, 16, 16)).length;
     const best = spots.reduce((m, p) => (bad(p) < bad(m) ? p : m));
     $.tip.style.left = best[0] + wide / 2 + "px"; $.tip.style.top = best[1] + "px";
+  }
+  function touched() {
+    const m = s.machine, out = (s.front || []).slice();
+    if (machOn()) for (let y = 0; y < s.map.length; y++) for (let x = 0; x < s.map[0].length; x++) if (machIn(m, x, y) || fallAt({ x, y })) out.push([x, y]);
+    return out;
   }
   function hover() {
     const q = mouse && !busy && !s.over && view.under ? view.under(...mouse) || mateAt(...mouse) || shadeAt(...mouse) : null, a = q && about(q); $.tip.hidden = !a; if (!a) return; $.tip.replaceChildren(...(bdGuestOf(q.mate) ? [npcBust(bdGuestOf(q.mate), a[0], "crate-ring crate-tipf")] : []), h("b", null, a[0]), !a[1] ? null : bdCardRows(a[1]) ? rows(bdCardRows(a[1])) : h("span", null, a[1])); const side = !!(a[1] && bdCardRows(a[1])); $.tip.classList.toggle("rows", side);
