@@ -47,6 +47,13 @@ T("隱形藥水：別人的整包畫面一個字都沒變、掛安靜旗號、�
   const again = use(G, s, s.a, { item: "ink", idx: 1 }); assert.ok(again.ok && again.write === false && !again.quiet);
   assert.ok(!JSON.stringify(G.casHPublic(s.t)).includes("ink"));
 });
+T("補送藥水：看過開幕禮的人另外跳壹張只有藥水的卡，按收下就沒了", G => {
+  const s = setup(G), w = s.ctx.wallets[s.a];
+  G.casHGiftSeen(s.t, s.a, s.ctx); G.NUM.casino.holdem.items.ink.on = true;
+  assert.ok(G.hiGift(w).ink > 0);
+  assert.deepStrictEqual(Object.keys(G.casHView(s.t, s.a, NOW, s.ctx).giftNew), ["ink"]);
+  assert.strictEqual(G.casHGiftSeen(s.t, s.a, s.ctx).quiet, true); assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).giftNew, undefined);
+});
 T("美國款：看到的那張只在用的人畫面裡；被看的人只知道第幾張", G => {
   const s = setup(G), r = use(G, s, s.a, { item: "us", to: s.b });
   assert.ok(r.ok && !r.quiet);

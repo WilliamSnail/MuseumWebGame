@@ -546,6 +546,7 @@ export function casHView(t, uid, now, ctx) {
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
   const gw = ctx && ctx.wallets[uid], I = NUM.casino.holdem.items;
   if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) { v.giftNew = Object.assign({}, I.gift, { ring: 1 }); if (!I.ink.on) delete v.giftNew.ink; }
+  else if (I.on && I.ink.on && gw && gw.hdi && gw.hdi.inkCard) v.giftNew = { ink: gw.hdi.inkCard }; // 補送的藥水：只列藥水
   v.ed = hdGod(t) ? "god" : "trad";
   if (t.q && t.q[uid]) v.q = t.q[uid]; // 他自己做過幾次安靜的動作：版本號一樣時，數字小的是舊畫面
   if (hdGod(t) && ctx) v.hi = hiView(t, uid, ctx); // 只給這一個人看的：別人的牌、假牌、沒發出來的公共牌不在裡面
@@ -580,8 +581,8 @@ export const casHOldPage = (t, god) => (t && hdGod(t) && god !== true ? "這桌�
 // 開幕禮的卡：按了「收下」才算看過（回應掉了、重新整理都還看得到）
 export function casHGiftSeen(t, uid, ctx) {
   const h = ctx.wallets[uid] && ctx.wallets[uid].hdi;
-  if (!NUM.casino.holdem.items.on || !h || !h.gift || h.giftSeen) return { ok: true, write: false };
-  h.giftSeen = 1;
+  if (!NUM.casino.holdem.items.on || !h || !h.gift || (h.giftSeen && !h.inkCard)) return { ok: true, write: false };
+  h.giftSeen = 1; delete h.inkCard;
   return { ok: true, quiet: true };
 }
 

@@ -10,7 +10,7 @@
 //    座位 s.hi 這手的 { used "us"|"west"|"swap", to, card（有框看到的那張）, idx, cards（隱形看到的兩張，照對方手牌順序）, choco, ring, fake }：裡面有牌，整個 s.hi 不可以直接送網頁
 //    座位 s.ink  這個人做的記號 [{ card, hand 做的那手, n 先後 }]：只放伺服器，不可以送網頁。離桌座位沒了，記號跟著沒
 //    t.inkN     記號的流水號（分先後）
-//    錢包 w.hdi { gift, inkGift 藥水送過了, n 打過幾手賭神版, ink 藥水, choco, regret, west, us, ring, at { eye 兩種眼鏡合算, swap: 用的時候的 n }, free 免費那次美國款用掉的那一天, read { day, n, fake } }
+//    錢包 w.hdi { gift, inkGift 藥水送過了, inkCard 補送的藥水還沒按收下（幾瓶）, n 打過幾手賭神版, ink 藥水, choco, regret, west, us, ring, at { eye 兩種眼鏡合算, swap: 用的時候的 n }, free 免費那次美國款用掉的那一天, read { day, n, fake } }
 //
 //  【什麼時候叫】
 //    hiGift(w)                 進德州（開桌、坐下）時叫。回送了什麼；送過回 null。要跳「開幕禮」卡就看回傳
@@ -60,7 +60,7 @@ export function hiGift(w) {
   const h = hiFix(w), C = hiC();
   const got = {}, give = k => { got[k] = Math.max(0, Math.min(C.gift[k], C.cap[k] - h[k])); h[k] += got[k]; };
   if (!h.gift) { HI_KINDS.forEach(give); h.gift = 1; h.ring = true; got.ring = 1; }
-  if (C.ink.on && !h.inkGift) { give("ink"); h.inkGift = 1; } // 藥水比較晚上架：領過開幕禮的另外補一次
+  if (C.ink.on && !h.inkGift) { give("ink"); h.inkGift = 1; if (h.giftSeen && got.ink) h.inkCard = got.ink; } // inkCard：看過開幕禮的人，另外跳壹張只寫藥水的卡 // 藥水比較晚上架：領過開幕禮的另外補一次
   return Object.keys(got).length ? got : null;
 }
 
