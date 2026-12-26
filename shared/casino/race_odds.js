@@ -25,10 +25,14 @@ export function casRaceLand(x, s, things, used) {
   return [y, u];
 }
 
-// 照每一拍走完：回踩過哪幾樣（位元照 casRaceLane 的順序）。結算寫「你丟的有沒有踩到」用
-export function casRaceUsed(beats, p, lane, from) {
+// 照每一拍走完：回踩過哪幾樣（位元照 casRaceLane 的順序）。結算寫「你丟的有沒有踩到」用。
+// live＝跑的時候丟的（有 beat）：在那一拍開始前先讓那一隻多一格／少一格
+export function casRaceUsed(beats, p, lane, from, live = []) {
   let x = from, used = 0;
-  for (const beat of beats) [x, used] = casRaceLand(x, beat[p], lane, used);
+  beats.forEach((beat, b) => {
+    for (const t of live) if (t.p === p && t.beat === b) [x, used] = casRaceLand(x, t.d, lane, used);
+    [x, used] = casRaceLand(x, beat[p], lane, used);
+  });
   return used;
 }
 
@@ -39,13 +43,13 @@ export const casRaceLane = (things, p) => (things || []).filter(t => t.p === p &
 export const casRaceKey = (beat, over) => beat * 6 - Math.min(5, over);
 
 // 一隻的成績分布：index ＝ casRaceKey
-function raceDist(table, L, start, things) {
+function raceDist(table, L, start, things, used = 0) {
   const M = 1 << things.length, out = new Float64Array(RACE_T * 6 + 6), to = new Int16Array(L * M * 5);
   for (let x = 0; x < L; x++) for (let u = 0; u < M; u++) for (let s = 0; s < 5; s++) {
     const [y, w] = casRaceLand(x, s, things, u);
     to[(x * M + u) * 5 + s] = y >= L ? -1 - (y - L) : y * M + w;
   }
-  let at = new Float64Array(L * M); at[start * M] = 1; // 站在哪一格 × 踩過哪幾樣
+  let at = new Float64Array(L * M); at[start * M + used] = 1; // 站在哪一格 × 踩過哪幾樣
   for (let t = 1, rest = 1; t <= RACE_T && rest > 1e-12; t++) {
     const nx = new Float64Array(L * M); rest = 0;
     for (let i = 0; i < L * M; i++) {
@@ -78,6 +82,23 @@ function raceProbsOf(D) {
 // 一場的機率：{ first: [五個], two: [五個] }
 export function casRaceProbs(c) {
   const D = [0, 1, 2, 3, 4].map(i => raceDist(Array.from({ length: c.L }, (_, x) => casRaceStepP(i, x, c.L, c.wax, c.form[i])), c.L, c.up === i ? NUM.casino.race.cheerPlus : 0, casRaceLane(c.things, i)));
+  return raceProbsOf(D);
+}
+
+// 跑到一半的機率（決定 0268，改賠率用）。run＝race.js 的跑的狀態，live＝收下了、下一段開頭才落下的東西。
+// 已經到的：名次定了（同一拍一樣遠的，抽籤也抽過了）。還沒到的從同一拍起算，一定排在到了的後面。
+export function casRaceProbsAt(c, run, live = []) {
+  const done = [0, 1, 2, 3, 4].filter(i => run.fin[i]).sort((a, b) => run.fin[a].key - run.fin[b].key || run.fin[a].draw - run.fin[b].draw);
+  const SHIFT = 5, D = [0, 1, 2, 3, 4].map(i => {
+    const out = new Float64Array(SHIFT + RACE_T * 6 + 6);
+    if (run.fin[i]) { out[done.indexOf(i)] = 1; return out; }
+    const lane = casRaceLane(c.things, i);
+    let x = run.pos[i], used = run.used[i];
+    for (const t of live) if (t.p === i) [x, used] = casRaceLand(x, t.d, lane, used);
+    if (x >= c.L) out[SHIFT + casRaceKey(1, x - c.L)] = 1; // 東西就把牠推過終點：下一拍算到
+    else out.set(raceDist(Array.from({ length: c.L }, (_, j) => casRaceStepP(i, j, c.L, c.wax, c.form[i])), c.L, x, lane, used).subarray(0, RACE_T * 6 + 6), SHIFT);
+    return out;
+  });
   return raceProbsOf(D);
 }
 
