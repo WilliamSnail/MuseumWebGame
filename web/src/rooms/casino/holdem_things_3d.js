@@ -2,6 +2,7 @@
 //  德州賭神版的七樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡、隱形藥水。
 //    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
 //    makeIcon(k)  縮成桌邊小圖用的角度：眼鏡轉正、鏡腳和手把收短。拍成 web/public/casino/item-*.webp（tools/dev/shot/props.page.js），造型改了要重拍
+//    makeItem("letter")  全下時放的信封。不是道具，沒有小圖
 //    makeRub()    兩張牌背（用變牌的動作 holdem_act_3d.js 演的）
 //  不寫字、不畫品牌。兩副眼鏡和手持的那副，光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框。
 //  只能用 import() 載入。材質用 fx/gl_mats.js 那壹套，要先等 matsReady()。
@@ -24,6 +25,19 @@ const CW = 1.08, CH = CW * 1.4;
 function cardAt(g, map, x, y, z, rz) { const c = new Group(), paper = mat("linen", { map: texOf(map), rough: 0.7 }), geo = new ShapeGeometry(round(new Shape(), CW, CH, 0.08), 10), p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / CW + 0.5, p.getY(i) / CH + 0.5); add(c, box(CW, CH, 0.045, 0.012, 0.07), mat("linen", { color: "#f6eeda" })); add(c, geo, paper, 0, 0, 0.0245); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
 
 const MAKE = {
+  // 米色厚信封、紅色內襯、紅蠟封。parts：note 裡面那張、flap 上面的蓋子、seal 蠟封
+  letter() {
+    const g = new Group(), W = 2.1, H = 1.36, paper = mat("linen", { color: "#f3e6c4", rough: 0.75 }), fold = mat("linen", { color: "#e9d8ae", rough: 0.75, side: DoubleSide }), lining = mat("linen", { color: "#8e2430", rough: 0.7, side: DoubleSide }), wax = new MeshPhysicalMaterial({ color: "#a81f2b", roughness: 0.32, clearcoat: 0.8 });
+    const tri = (pts, m, z, d = 0.012) => { const s = new Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); return add(g, push(s, d, 0.003), m, 0, 0, z); }, a = W / 2, b = H / 2;
+    add(g, box(W, H, 0.03, 0.008, 0.03), paper, 0, 0, -0.05); add(g, box(W - 0.06, H - 0.06, 0.01, 0.002, 0.02), lining, 0, 0, -0.028);
+    const note = new Group(); g.add(note); add(note, box(W - 0.24, H - 0.2, 0.012, 0.003, 0.02), mat("linen", { color: "#dfeadb", rough: 0.7 })); add(note, box(W - 0.4, 0.035, 0.006, 0, 0.01), gold(), 0, H / 2 - 0.2, 0.01); add(note, box(W - 0.4, 0.012, 0.006, 0, 0.004), gold(), 0, H / 2 - 0.26, 0.01);
+    tri([[-a, b], [-a, -b], [-0.02, -0.02]], fold, 0.03); tri([[a, b], [a, -b], [0.02, -0.02]], fold, 0.03); tri([[-a, -b], [a, -b], [0, 0.12]], paper, 0.05);
+    const flap = new Group(), s = new Shape(); flap.position.set(0, b, 0.02); g.add(flap); s.moveTo(-a, 0); s.lineTo(0, -0.86); s.lineTo(a, 0); add(flap, push(s, 0.014, 0.003), paper, 0, 0, 0.05); add(flap, push(s, 0.006, 0.001), lining, 0, 0, 0.04);
+    [-1, 1].forEach(k => { const e = add(flap, box(Math.hypot(a, 0.86) - 0.04, 0.022, 0.012, 0.002, 0.004), gold(), k * a / 2, -0.43, 0.062); e.rotation.z = k * Math.atan2(0.86, a); });
+    const seal = new Group(), r = seeded(5), edge = new Shape(); for (let i = 0; i <= 40; i++) { const q = i / 40 * PI * 2, d = 0.235 + 0.018 * Math.sin(q * 5 + 1) + 0.012 * Math.sin(q * 3) + (i % 40 ? r() * 0.004 : 0); edge[i ? "lineTo" : "moveTo"](Math.cos(q) * d, Math.sin(q) * d); }
+    add(seal, push(edge, 0.06, 0.02), wax); add(seal, new TorusGeometry(0.155, 0.014, 10, 40), wax, 0, 0, 0.034); const dia = new Shape(); dia.moveTo(0, 0.1); dia.lineTo(0.07, 0); dia.lineTo(0, -0.1); dia.lineTo(-0.07, 0); add(seal, push(dia, 0.02, 0.005), wax, 0, 0, 0.038); seal.position.set(0, -0.14, 0.12); g.add(seal);
+    return { g, parts: { note, flap, seal } };
+  },
   // 壹排壹排的巧克力，下半截包著金箔和紅紙；右上那塊可以掰下來
   choco() {
     const g = new Group(), dark = new MeshPhysicalMaterial({ color: "#5a2c16", roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.4 }), foil = mat("brass", { color: "#f0cf7a", rough: 0.3 }), paper = mat("linen", { color: "#a3222f", rough: 0.55 }), C = 0.46, bite = new Group();
@@ -86,7 +100,7 @@ const MAKE = {
     g.rotation.set(0.16, -0.42, -0.1); return { g, parts: {} };
   },
 };
-export const ITEM_IDS = Object.keys(MAKE);
+export const ITEM_IDS = Object.keys(MAKE).filter(k => k !== "letter");
 export const makeItem = k => (MAKE[k] ? MAKE[k]() : null);
 const POSE = {
   us({ g, parts }) { g.rotation.set(0.16, -0.26, 0); parts.arms.forEach(a => { a.scale.z = 0.4; }); g.scale.y = 1.2; },

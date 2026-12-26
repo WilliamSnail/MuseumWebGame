@@ -36,7 +36,7 @@ export const SECRET_SEED_FROM = "2026-12-28";
 const shaK = [], shaH = [];
 for (let n = 2; shaK.length < 64; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; } if (!p) continue; if (shaH.length < 8) shaH.push((Math.sqrt(n) % 1) * 4294967296 >>> 0); shaK.push((Math.cbrt(n) % 1) * 4294967296 >>> 0); }
 export function sha256Hex(text) {
-  const s = unescape(encodeURIComponent(String(text))), len = s.length, words = new Array((((len + 8) >> 6) + 1) * 16).fill(0);
+  const s = unescape(encodeURIComponent(String(text).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, m => (m.length === 2 ? m : "\uFFFD")))), len = s.length, words = new Array((((len + 8) >> 6) + 1) * 16).fill(0);
   for (let i = 0; i < len; i++) words[i >> 2] |= s.charCodeAt(i) << (24 - (i % 4) * 8);
   words[len >> 2] |= 0x80 << (24 - (len % 4) * 8); words[words.length - 2] = Math.floor(len / 0x20000000); words[words.length - 1] = (len * 8) | 0;
   const H = shaH.slice(), w = new Array(64), rot = (x, n) => (x >>> n) | (x << (32 - n));
