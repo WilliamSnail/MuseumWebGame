@@ -283,4 +283,4 @@
 .hdi-rest { padding-block: 2px; }
 @media (max-width: 760px) { .hdi-notes { top: calc(51.5% + 71px); } .hdi-notes p { font-size: var(--type-tiny); } .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 46px); } }
 @media (max-width: 760px) and (min-height: 700px) { .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
-@media (min-width: 761px) { .hdi-notes { top: calc(min(43%, 54% - 61px) - 26px); } .hdi-notes:has(.hdi-rest) { top: calc(min(43%, 54% - 61px) - 40px); } } /* 電腦：道具那壹句放公共牌上面，不蓋我的牌 */
+@media (min-width: 761px) { .hdi-notes { top: 2px; left: 84px; right: auto; } } /* 電腦：道具那壹句放左上角「賭神版」旁邊，不蓋牌和下注的字 */
