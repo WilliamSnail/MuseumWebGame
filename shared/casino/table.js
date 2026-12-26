@@ -189,7 +189,7 @@ function casTNextTurn(t, ctx, now, from) {
 // 停多久只看他自己攤在桌上的點數、是誰、亂數；不看牌堆和莊家的底牌
 function casTThink(t, ctx, s) {
   const C = NUM.casino.think, total = casHand(s.cards).total, k = (t.npcK = (t.npcK | 0) + 1);
-  const [a, b] = total >= C.hardFrom && total <= C.hardTo ? C.hard : C.easy, r = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|think|${s.uid}|${k}`))();
+  const [a, b] = total >= C.hardFrom && total <= C.hardTo ? C.hard : C.easy, r = mulberry32(hashStr(`${ctx.day}|${t.pid}|think|${s.uid}|${k}`))();
   (t.slow || (t.slow = [])).push({ k, uid: s.uid, n: s.cards.length, total, think: Math.round((a + (b - a) * r) * (C.who[s.npc.id] || 1)) });
 }
 // k0 之後那幾下加起來停多久；超過上限就壹起等比例縮短

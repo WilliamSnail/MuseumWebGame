@@ -327,7 +327,8 @@ function dealerSeat(s, v) {
 function railParts(s, v, me) {
   const say = t => h("p", { class: "seats-tip" }, t), turn = v.phase === "play" && me && v.turn === me.uid && me.st === "play";
   const clock = h("p", { class: "cas-count" + (turn || (v.phase === "bet" && me && !me.bet) ? " mine" : ""), role: "timer" }, countText(v));
-  if (s.stage || v.thinking) return [clock, say("點壹下桌子可以跳過")];
+  if (v.thinking) return [clock, say("點壹下桌子，直接看結果")];
+  if (s.stage) return [clock, say("點壹下桌子可以跳過")];
   // 還沒坐下（滿桌）：在等旅客讓位、或可以按坐下
   if (!me) {
     const one = (label, act) => h("div", { class: "blackjack-acts" + (act === "unwait" ? " yield-off" : ""), style: "grid-template-columns:1fr" }, btn(label, () => doAct(act), "big", { disabled: s.busy ? true : null }));
