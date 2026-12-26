@@ -44,7 +44,7 @@ async function rub(st, grab) {
 function tapEl(st) {
   let grab = null;
   const open = () => { if (st.sq) return; openMine(st); st.redraw(); };
-  const el = h("button", { type: "button", class: "hdq-tap", "aria-label": "翻開你的兩張底牌" }, h("small", { "aria-hidden": "true" }, "點壹下翻開，往上拖慢慢看"), h("b", { "aria-hidden": "true" }, "翻開"));
+  const el = h("button", { type: "button", class: "hdq-tap", "aria-label": "翻開你的兩張底牌" }, h("small", { "aria-hidden": "true" }, "往上拖慢慢看"), h("b", { "aria-hidden": "true" }, "翻開"));
   el.addEventListener("pointerdown", e => { grab = { id: e.pointerId, x: e.clientX, y: e.clientY, on: true, far: false }; el.setPointerCapture(e.pointerId); });
   el.addEventListener("pointermove", e => { if (!grab || grab.far || grab.y - e.clientY < PULL) return; grab.far = true; const r = el.getBoundingClientRect(); grab.i = grab.x < r.left + r.width / 2 ? 0 : 1; rub(st, grab).catch(() => { grab = null; open(); }); });
   const up = () => { if (grab) grab.on = false; }; el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
