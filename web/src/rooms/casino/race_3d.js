@@ -151,7 +151,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   function scenery(next, bet) {
     const again = race === next.race && shown != null && next.step === "run"; // 同壹場又多了壹段
     v = next; const id = [v.L, v.track, v.ver, !!v.wax].join(); if (made !== id) {
-      made = id; L = v.L; cams.clear(); if (hall) freeAll(hall); hall = makeCourse(v, { arts, small, ready: () => { if (mine()) st.kick(); } }); U = hall.userData; CELL = U.cell; scene.add(hall); if (!tape) { tape = makeTape(); scene.add(tape); } const q = U.at(L, 2); tape.position.set(q.x, q.y, q.z); tape.rotation.y = -q.a; tape.scale.z = U.laneW / GAP;
+      made = id; L = v.L; cams.clear(); if (hall) freeAll(hall); hall = makeCourse(v, { arts, small, ready: () => { if (mine()) st.kick(); } }); U = hall.userData; CELL = U.cell; scene.add(hall); if (st.ren.compileAsync) st.ren.compileAsync(hall, cam, scene).catch(() => {}); /* 整條先準備好，跑到壹半才第壹次進畫面的東西不會卡 */ if (!tape) { tape = makeTape(); scene.add(tape); } const q = U.at(L, 2); tape.position.set(q.x, q.y, q.z); tape.rotation.y = -q.a; tape.scale.z = U.laneW / GAP;
     }
     podium.visible = rain.mesh.visible = v.step === "pay";
     if (race !== v.race) { paid = null; things.forEach(m => freeAll(m)); things.clear(); race = v.race; }

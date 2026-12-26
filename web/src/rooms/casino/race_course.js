@@ -19,10 +19,16 @@ const straight = L => { const cell = 1.6, gap = 0.75, lane = (d, i) => ({ x: d *
 export const trackOf = v => (v.track === undefined ? straight(v.L) : turnTrack(casTrackMake(v.track, { ver: v.ver, L: v.L })));
 
 // 第 d 格、第 i 條在哪。急彎內側的路邊會超過轉彎的圓心、打折翻面，停在圓心前面壹點點
-export const placeOn = T => { const m = T.lane(0, 2), o = T.lane(0, 3), flip = Math.sign(-(o.x - m.x) * Math.sin(m.方向角) + (o.y - m.y) * Math.cos(m.方向角)); return (d, i) => { // flip：有的賽道 0 號跑道在左邊、有的在右邊
-  if (Math.abs(i - 2) > 2.3 && d > 0 && d < T.L) { const [a, b, c] = [-0.02, 0, 0.02].map(k => T.lane(d + k, 2).方向角), l = Math.sin(b - a), r = Math.sin(c - b), bend = (Math.abs(l) > Math.abs(r) ? l : r) / (0.02 * T.cellLen), most = 0.985 / Math.max(1e-6, Math.abs(bend) * LANE_W); if (bend * (i - 2) * flip > 0) i = 2 + Math.sign(i - 2) * Math.min(Math.abs(i - 2), most); }
-  const q = T.lane(d, i); return { x: q.x, y: q.h * HIGH, z: q.y, a: q.方向角 };
-}; };
+// 中線每個位置只算壹次：路面、金線、欄杆問的都是同壹批位置，不記起來的話手機要多卡半秒
+export function placeOn(T) {
+  const m = T.lane(0, 2), o = T.lane(0, 3), step = -(o.x - m.x) * Math.sin(m.方向角) + (o.y - m.y) * Math.cos(m.方向角), seen = new Map(); // step：往旁邊壹條是幾單位；有的賽道 0 號跑道在左邊、有的在右邊，所以有正有負
+  const mid = d => {
+    let q = seen.get(d); if (q) return q; const p = T.lane(d, 2); let bend = 0;
+    if (d > 0 && d < T.L) { const l = Math.sin(p.方向角 - T.lane(d - 0.02, 2).方向角), r = Math.sin(T.lane(d + 0.02, 2).方向角 - p.方向角); bend = (Math.abs(l) > Math.abs(r) ? l : r) / (0.02 * T.cellLen); }
+    q = { x: p.x, y: p.h * HIGH, z: p.y, a: p.方向角, sin: Math.sin(p.方向角), cos: Math.cos(p.方向角), most: 0.985 / Math.max(1e-6, Math.abs(bend)), side: Math.sign(bend) }; if (seen.size > 9000) seen.clear(); seen.set(d, q); return q;
+  };
+  return (d, i) => { const q = mid(d); let off = (i - 2) * step; if (off * q.side > q.most) off = q.side * q.most; return { x: q.x - q.sin * off, y: q.y, z: q.z + q.cos * off, a: q.a }; };
+}
 
 export function makeCourse(v, { arts, small, ready }) {
   const T = trackOf(v), g = new Group(), { L } = T, brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" });
