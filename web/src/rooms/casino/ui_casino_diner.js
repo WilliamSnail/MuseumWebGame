@@ -183,7 +183,7 @@ function rgSay(x) {
 }
 function rgThing(id, S) {
   const x = String(id).startsWith("tk-ring-") && (S.rings || []).find(y => y.k === id.slice(8));
-  return x ? { id, src: rgPic(x.k).src, line: `買到${x.name}。` } : null;
+  return x ? { id, src: rgPic(x.k).src, line: `${x.name}，戴上了。` } : null;
 }
 function rgCard(x, S) {
   const why = String(x.why || "").replace(/。$/, "");
@@ -214,7 +214,7 @@ function rgSection(S) {
 function buyRing(x) {
   const id = "tk-" + ringKey(x.k), S = casinoState(); // tk-：托盤上用道具那套立體（casino_diner_3d.js）
   return swipe(id, x.price, "ringBuy", { k: x.k, id: pressId() }, () => {
-    S.dinerLines = []; S.dinerGot = { id, fresh: true, words: ["戴上了"] };
+    S.dinerLines = []; S.dinerGot = { id, fresh: true, words: [] }; // 不放小牌子：那是心情、理智用的圖示
     note(`買到${x.name}，已經戴上。`, "good");
   });
 }
