@@ -17,9 +17,10 @@ import { markWait } from "./casino_mark.js";
 
 // 能力讀 NUM.casino.race.pepe；規則還沒進來以前用規劃第二節的表（進來以後這份拿掉）
 const ABILITY = [["速度", "speed"], ["耐力", "stamina"], ["衝刺", "dash"], ["腳步", "feet"]];
-const DRAFT = [[5, 2, 2, 2, "衝前面", "短的、乾的"], [3, 2, 2, 5, "跟中間", "剛打蠟"], [3, 5, 2, 3, "跟中間", "長的"], [3, 2, 5, 3, "放後面", "最後衝"], [3, 3, 3, 3, "跟中間", "看心情"]]
+const DRAFT = [[5, 2, 2, 2, 1, "短的、乾的"], [3, 2, 2, 5, 0, "剛打蠟"], [3, 5, 2, 3, 0, "長的"], [3, 2, 5, 3, -1, "最後衝"], [3, 3, 3, 3, 0, "看心情"]]
   .map(([speed, stamina, dash, feet, style, good]) => ({ speed, stamina, dash, feet, style, good }));
-const pepeOf = p => ((NUM.casino.race && NUM.casino.race.pepe) || DRAFT)[p];
+const pepeOf = p => Object.assign({}, DRAFT[p], NUM.casino.race && NUM.casino.race.pepe && NUM.casino.race.pepe[p]); // good（拿手的）是文字，不在 NUM，之後放文字檔
+const STYLE = { 1: "衝前面", 0: "跟中間", "-1": "放後面" };
 const FORM = ["很好", "普通", "想睡"];
 const UNITS = [100, 1000, 10000, 100000];
 const STEPS = { cheer: ["看馬", "點壹隻看能力，幫牠加油或丟東西"], bet: ["押", "點壹隻就押下去；押了不能取消，可以再加"], run: ["跑", "跑的時候不能押"], pay: ["結算", "下壹場快開始了"] };
@@ -152,7 +153,7 @@ const lastOf = last => (last.length ? last.join("、") + " 名" : "還沒跑過"
 function ability(v, m, p) {
   const a = pepeOf(p), fan = m.fan[p];
   return [h("div", { class: "race-stats" }, ABILITY.map(([name, key]) => h("p", null, h("span", null, name), pips(a[key])))),
-    h("p", { class: "race-more" }, `拿手：${a.good}・${a.style}`),
+    h("p", { class: "race-more" }, `拿手：${a.good}・${STYLE[a.style]}`),
     h("p", { class: "race-more" }, `最近：${lastOf(v.pepe[p].last)}・你挺牠 ${fan.n} 場贏 ${fan.win}`)];
 }
 // 整場都能點開的能力表；跑和結算的時候看下一場
