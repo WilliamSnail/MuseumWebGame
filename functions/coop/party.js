@@ -94,6 +94,10 @@ export async function withdrawBoardInvites(uid) {
   for (const [id, iv] of Object.entries(mine)) if (iv.kind === "board" && iv.state === "open") { up[`invites/${id}/state`] = "left"; up[`sent/${uid}/${id}/state`] = "left"; }
   if (Object.keys(up).length) await rtdb().ref().update(up);
 }
+async function holdemEd(pid) {
+  const s = await getFirestore().doc(`casinoHoldem/${pid}`).get();
+  return s.exists && JSON.parse(s.data().data).ed === "god" ? "god" : "trad";
+}
 export const invite = onCall(async req => {
   const me = await needMember(req);
   const { to, kind } = req.data || {};
@@ -116,7 +120,9 @@ export const invite = onCall(async req => {
   const iid = newId();
   const inv = newInvite({ iid, kind, from: me.uid, fromNick: me.nick, to, toNick: them.nick, now: t, pid: led ? led.pid : null });
   await rtdb().ref().update({ [`invites/${iid}`]: inv, [`sent/${me.uid}/${iid}`]: { to, kind, expires: inv.expires, state: "open" } });
-  await inbox(to, { t: "invited", iid, kind, from: { id: me.uid, nick: me.nick }, expires: inv.expires });
+  // 德州的邀請卡要看得出是傳統版還是賭神版（決定 0272）
+  const ed = kind === "holdem" && led ? { ed: await holdemEd(led.pid) } : {};
+  await inbox(to, { ...ed, t: "invited", iid, kind, from: { id: me.uid, nick: me.nick }, expires: inv.expires });
   return { iid, expires: inv.expires, toNick: them.nick };
 });
 
