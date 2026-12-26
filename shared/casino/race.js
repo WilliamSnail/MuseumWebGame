@@ -95,7 +95,7 @@ export function casRaceRun(c, rnd) {
 
 // 丟了就改賠率（決定 0268）：每一注 m' ＝ m × P ÷ P'，期望不變。before、after ＝ { first, two } 丟之前、之後的機率。
 // 館友的注只要有一筆出範圍（小於 1、大於 top、或淨贏超過上限）就回 null＝這樣東西不收。旅客的注照改、不擋，夾在 1～top。
-// 回傳照 bets 順序的新賠率（不四捨五入）
+// 回傳照 bets 順序的新賠率，往下捨一位小數（casSbPay 只算到一位、用四捨五入，不先捨掉的話會多付）
 export function casRaceReprice(bets, before, after, cap) {
   const top = NUM.casino.race.top, next = [];
   for (const b of bets) {
@@ -103,7 +103,7 @@ export function casRaceReprice(bets, before, after, cap) {
     let m = Math.abs(P - Q) < 1e-12 ? b.m : Q > 0 ? b.m * P / Q : Infinity;
     if (b.npc) m = Math.max(1, Math.min(top, m));
     else if (!(m >= 1 - 1e-9 && m <= top + 1e-9)) return null;
-    next.push(Math.abs(P - Q) < 1e-12 ? b.m : Math.max(1, Math.min(top, m)));
+    next.push(Math.abs(P - Q) < 1e-12 ? b.m : Math.max(1, Math.floor(Math.min(top, m) * 10 + 1e-9) / 10));
   }
   const human = list => list.filter(b => !b.npc), now = human(bets), then = human(bets.map((b, i) => ({ ...b, m: next[i] })));
   // 上限：不能超過；上限後來變小、本來就超過的，不能再變多

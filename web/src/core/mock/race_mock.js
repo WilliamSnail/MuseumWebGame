@@ -40,7 +40,7 @@ function build(step, uid) {
 function liveRun(v, mine, step, uid) {
   const done = step === "pay", seg = 4;
   v.things.push({ p: 1, at: null, d: 1, by: "u-mi", key: "cloud", beat: 4 }, { p: 3, at: null, d: -1, by: "npc:v-weima", beat: 4 });
-  v.who.forEach(w => w.bets.forEach(b => { if (b.p === 1) { b.m0 = b.m; b.m = b.m * 0.8; } }));
+  v.who.forEach(w => w.bets.forEach(b => { if (b.p === 1) { b.m0 = b.m; b.m = Math.floor(b.m * 8) / 10; } }));
   Object.assign(v.run, done ? { seg, next: null } : { seg, beats: BEATS.slice(0, 8), next: v.run.start + 8 * v.run.beatMs - 2000, order: null, close: null, tie: null });
   mine.live = { pillow: false, banana: false };
 }

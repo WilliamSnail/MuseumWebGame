@@ -313,7 +313,8 @@ T("跑的時候丟：沒押的人能丟，落在下一段開頭；押的人那�
     if (!r.ok) { assert.strictEqual(r.reason, "這隻現在丟不得。"); assert.strictEqual(P.pillows[key], 2); assert.strictEqual(bet.m, m); continue; }
     checked++;
     assert.strictEqual(r.beat, w.state.run.beats.length);
-    assert.ok(Math.abs(hitP(w) * bet.m - before * m) < 1e-9, "期望變了 " + before * m + " → " + hitP(w) * bet.m);
+    assert.ok(hitP(w) * bet.m <= before * m + 1e-9 && hitP(w) * (bet.m + 0.1) > before * m - 1e-9, "期望要嘛不變、要嘛只少掉捨掉的那一點：" + before * m + " → " + hitP(w) * bet.m);
+    assert.ok(Math.abs(bet.m * 10 - Math.round(bet.m * 10)) < 1e-9, "賠率要是一位小數 " + bet.m);
     assert.ok(bet.m < m, "幫牠，賠率要降"); assert.strictEqual(bet.m0, m); assert.strictEqual(P.pillows[key], 1);
     assert.deepStrictEqual(w.go("b", d, at(0, 43.2)).beat, r.beat); assert.strictEqual(P.pillows[key], 1);
     assert.strictEqual(w.state.things.filter(t => t.beat != null).length, 1);
@@ -358,6 +359,8 @@ T("跑到一半的機率跟真的抽出來一樣（含已經到的、還沒落�
 T("改賠率：出範圍就不收；旅客的注照改、不擋", () => {
   const P = (x, y) => ({ first: [x, y, 0, 0, 0], two: [x, y, 0, 0, 0] }), cap = { one: 100000, hall: 300000 }, bet = (o = {}) => ({ uid: "a", k: "first", p: 0, amt: 1000, m: 2, ...o });
   assert.deepStrictEqual(plain(G.casRaceReprice([bet()], P(0.4, 0.2), P(0.5, 0.2), cap)), [1.6]);
+  assert.deepStrictEqual(plain(G.casRaceReprice([bet()], P(0.4, 0.2), P(0.43, 0.2), cap)), [1.8], "1.86 往下捨成 1.8，不能進位");
+  assert.deepStrictEqual(plain(G.casRaceReprice([bet({ npc: true })], P(0.4, 0.2), P(0.43, 0.2), cap)), [1.8], "旅客的也一樣");
   assert.strictEqual(G.casRaceReprice([bet()], P(0.2, 0.2), P(0.5, 0.2), cap), null, "低於 1 不收");
   assert.strictEqual(G.casRaceReprice([bet({ m: 15 })], P(0.4, 0.2), P(0.2, 0.2), cap), null, "高過最高倍數不收");
   assert.strictEqual(G.casRaceReprice([bet({ amt: 60000 })], P(0.4, 0.2), P(0.2, 0.2), cap), null, "超過一人上限不收");
