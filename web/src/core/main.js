@@ -29,6 +29,7 @@ import "../css/rooms/casino/casino.css"; // Hamachi 賭場（決定 0040）
 import "../css/rooms/casino/casino_bj.css"; // 賭場牌桌重新設計（11-21）：左邊直排遊戲欄、橢圓牌桌、圓籌碼（前綴 bj-）
 import "../css/rooms/casino/seats.css"; // 多人牌桌的座位（12-23，同桌 21 點、德州；前綴 seats-）
 import "../css/rooms/casino/race.css"; // 佩佩賽跑（決定 0265，前綴 race-）
+import "../css/rooms/casino/race_3d.css"; // 佩佩賽跑的立體跑道（12-26，前綴 r3-）
 import "../css/rooms/casino/holdem.css"; // 德州的立體桌（12-23，接在 seats.css 後面；前綴 hd-）
 import "../css/rooms/casino/seat_ask.css"; // 旅客來問「可以坐嗎？」的小卡（決定 0241，前綴 sa-，接在 holdem.css 後面）
 import "../css/rooms/casino/blackjack.css"; // 21 點的牌桌（12-23 整個重造，前綴 blackjack-）
@@ -160,6 +161,7 @@ import "../rooms/casino/ui_casino_econ.js"; // 拚經濟小遊戲「追加預算
 import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino/，伺服器在 functions/casino/core.js
 import "./ui_orient.js"; // 手機直拿時請玩家轉橫、橫拿的版面在 css/core/landscape.css（決定 0043）
 import "../panels/ui_discord.js"; // 我的帳號裡的「綁定 Discord」（決定 0051）：伺服器在 functions/discord/link.js，規則在 shared/discord/core.js
+import "../panels/ui_npc_chat.js"; // 旅客的聊聊（決定 0262）
 import "../panels/ui_npc_card.js";
 import "../rooms/ui_map.js"; // 圖書館的「地圖」頁籤（11-16）；放在旅客卡後面（用 npcName） // 旅客卡（11-16）：點旅客名字看狀況；放在用到的檔前面
 import "../rooms/ui_hallnow.js";
