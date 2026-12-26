@@ -125,7 +125,7 @@ function hdNpcRun(t, ctx, now) {
 function hdThink(t, s, ctx) {
   const C = NUM.casino.holdem.think, toCall = t.curBet - s.bet, pot = casHSeats(t).reduce((a, x) => a + x.put, 0);
   const hard = toCall > 0 && (toCall >= pot * C.bigPot || (t.street === 0 && t.curBet > hdBlinds(t).bb) || casHSeats(t).some(x => x.st === "allin"));
-  const [lo, hi] = hard ? C.hard : C.easy, r = mulberry32(hashStr(`${ctx.secret || ""}|${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${s.uid}|think`))();
+  const [lo, hi] = hard ? C.hard : C.easy, r = mulberry32(hashStr(`${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${s.uid}|think`))();
   return Math.round((lo + (hi - lo) * r) * (C.who[s.npc.id] || 1));
 }
 
