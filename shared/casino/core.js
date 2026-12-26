@@ -141,6 +141,7 @@ export function casWarpCard(card, seed, san, keyed) {
   const p = casWarpP(san);
   if (!p) return card;
   // keyed：這一局開的時候就有伺服器祕密（r.ws）；沒有的舊局照原來的抽法，打到一半看到的牌不變
+  if (keyed && !srvSecret()) throw new Error("casWarpCard：這一局要伺服器祕密，還沒設（先 twSecret()）");
   const rnd = keyed ? secretRng(`${srvSecret()}|${seed}|warp`) : mulberry32(hashStr(String(seed))); // hashStr 相近的字串差很少，再過一次 mulberry32 才散開
   if (rnd() >= p) return card;
   const r = (card % 13 + 1 + Math.floor(rnd() * 12)) % 13; // 跟真的點不一樣

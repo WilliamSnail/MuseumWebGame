@@ -245,7 +245,7 @@ async function startParty(me, pid) {
   });
   if (party.phase !== "running") throw bad("已經開始了");
   const [a, b] = partyMembers(party);
-  const db = getFirestore();
+  const db = getFirestore(), secret = await twSecret();
   let out;
   try {
     out = await db.runTransaction(async tx => {
