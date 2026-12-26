@@ -12,12 +12,12 @@
 //    兩支拉桿是連著的：拉哪壹支，兩支都會動。還可以再拉的，扳完自己彈回來。
 // ================================================================
 import { Vector3 } from "three";
+import { MACH_TIMES } from "../../../../shared/cellar/machine.js";
 import { makeDeckLook } from "./deck_look.js";
 import { makeBooks, makeCart, makeDeck, makeHang, makeLever, makeRail, makeShelf } from "./board_machine.js";
 import { freeAll } from "./gl_kit.js";
 import { fallRow, playCart, playDeck, playHang, playLever, playShelf } from "./machine_play.js";
 
-const TIMES = { hang: 1, deck: 2 }; // 拉桿總共拉得動幾次
 export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }) {
   const K = s.machine.kind, W = s.map[0].length, H = s.map.length, all = [], at = (x, y) => [x - (W - 1) / 2, y - (H - 1) / 2]; let busy = 0, books = [], laid = ""; // laid：現在地上的書是照哪個樣子鋪的；沒變就不重鋪
   const put = (g, x, y, h = 0) => { const [a, b] = at(x, y); g.position.set(a, h, b); view.world.add(g); all.push(g); return g; }, same = (a, b) => a[0] === b[0] && a[1] === b[1], kit = g => ({ st, view, g, snd });
@@ -34,7 +34,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   function peer() { if (!shelves.length || !view.at || !s.units) return; const us = s.units.filter(u => !u.gone).map(u => ({ y: view.at(u.x, u.y, 0)[1], p: [0.15, 0.45].map(h => view.at(u.x, u.y, h)) })); shelves.forEach((o, i) => { const g = all[i], c = body.map(v => view.at(0, 0, 0, g.localToWorld(v.clone()))), xs = c.map(q => q[0]), ys = c.map(q => q[1]), [x, y] = s.machine.at[i], foot = view.at(x, y, 0)[1]; o.thin(us.some(u => u.y < foot - 4 && u.p.some(p => p[0] > Math.min(...xs) && p[0] < Math.max(...xs) && p[1] > Math.min(...ys) && p[1] < Math.max(...ys)))); }); }
   let beat = 0; const look = () => { if (!(beat++ % 12)) { peek(); peer(); } }; if (hang || shelves.length) view.alive.add(look);
   let near = false, open = false, see = false; const paint = () => hang && hang.warn(see || s.machine.armed ? "red" : near ? "gold" : open ? "dim" : "");
-  const spent = m => (m.used || 0) >= (TIMES[K] || 1);
+  const spent = m => (m.used || 0) >= (MACH_TIMES[K] || 1);
   // 書鋪在哪幾格：第壹格是書架的上半身，不用鋪
   const spill = f => f.cells.slice(1).map(([x, y]) => { const b = put(makeBooks(x * 7 + y), x, y); books.push(b); return b; });
   // 轉台會把提燈換格。沒演就跳到最新的時候（斷線回來），燈和它的光照 s.lamps 重擺
