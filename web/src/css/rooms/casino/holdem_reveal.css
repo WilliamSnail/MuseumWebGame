@@ -4,8 +4,8 @@
 /* 立體的道具小圖：桌邊、開幕禮、小卡（12-26） */
 .hdi-pic { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .hdi-item i > .hdi-pic, .hdg li i > .hdi-pic { width: 34px; height: 34px; }
-.hdi-turn { float: left; width: 72px; height: 72px; margin: 0 12px 0 0; background: 0 0 / 3200% 100% no-repeat; animation: hdi-turn 3.2s steps(32, jump-none) 12 alternate; }
-@keyframes hdi-turn { to { background-position: 100% 0; } }
+.hdi-turn { float: left; width: 72px; height: 72px; margin: 0 12px 0 0; background: 0 0 / 3200% 100% no-repeat; animation: hdi-spin 3.2s steps(32, jump-none) 12 alternate; }
+@keyframes hdi-spin { to { background-position: 100% 0; } }
 @media (max-width: 760px) { .nb-casino .hdi-card { grid-template-columns: auto minmax(0, 1fr); } .hdi-turn { grid-row: 1 / span 3; align-self: center; width: 64px; height: 64px; margin: 0; } .hdi-card > :is(.hdi-head, .hdi-say, .hdi-why) { grid-column: 2; } .nb-casino .hdi-card > .hdi-go { grid-column: 1 / -1; flex-direction: row; margin-top: 4px; } }
 @media (prefers-reduced-motion: reduce) { .hdi-turn { animation: none; background-position: 48.4% 0; } }
 

@@ -120,12 +120,8 @@ function take(st, v) {
   if (prev && prev.pid === v.pid) prev.seats.filter(s => s.npc && !v.seats.some(x => x.uid === s.uid)).forEach(s => { if (!(v.gave || []).some(g => g.npc === s.uid)) note(`${s.nick}先走了。`); }); // 旅客離座：不然只看到位子空掉
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   st.view = v; st.viewAt = Date.now(); st.left = false;
-<<<<<<< HEAD
-  if (v.giftNew) showGift(st, v.giftNew);
-  itemFx(st, prev, v, () => { if (alive(st)) draw(); });
-=======
   if (v.giftNew && v.phase !== "play") showGift(st, v.giftNew); // 打到壹半跳出來會蓋住倒數：等這手打完
->>>>>>> origin/main
+  itemFx(st, prev, v, () => { if (alive(st)) draw(); });
   yieldNotes(st, v, prev);
   if (sendPassed(st, v)) endSend(st); // 回答還沒到，桌上已經往下打了：不等它，不然輪到我還鎖著，時間到就被蓋牌（12-25）
   if (typeof v.chips === "number") setChips(v.chips);
