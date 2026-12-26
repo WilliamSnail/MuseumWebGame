@@ -103,7 +103,7 @@ export function tableNotes(v) {
 export function editionPick(ed, choose) {
   if (!(NUM.casino.holdem.items || {}).on) return null; // 總開關關著只開得了傳統版
   const one = (k, name, say) => h("button", { type: "button", class: "hdi-ed" + (ed === k ? " on" : ""), "aria-pressed": String(ed === k), onClick: () => choose(k) }, h("b", null, (ed === k ? "✓ " : "") + name), h("small", null, say));
-  return h("div", { class: "hdi-eds", role: "group", "aria-label": "桌子的種類" }, one("", "傳統版", "一般的德州"), one("god", "賭神版", "對手可以看你的牌"));
+  return h("div", { class: "hdi-eds", role: "group", "aria-label": "桌子的種類" }, one("", "傳統版", "沒有道具"), one("god", "賭神版", "對手能看你的牌"));
 }
 export const edBadge = warn => h("span", { class: "hdi-badge" }, warn ? "賭神版：對手可以看你的牌" : "賭神版"); // warn：坐下以前就要知道
 

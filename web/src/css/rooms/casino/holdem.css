@@ -284,3 +284,8 @@
 @media (max-width: 760px) { .hdi-notes { top: calc(51.5% + 71px); } .hdi-notes p { font-size: var(--type-tiny); } .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 46px); } }
 @media (max-width: 760px) and (min-height: 700px) { .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
 @media (min-width: 761px) { .hdi-notes { top: 2px; left: 84px; right: auto; } } /* 電腦：道具那壹句放左上角「賭神版」旁邊，不蓋牌和下注的字 */
+.hd-felt .hdi-bar .btn:not(.primary) { border: 1px solid #E0B84C; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #FFF6DC; } .hd-felt .hdi-bar .btn { text-shadow: none; } /* 「先不要」要看得出是鈕 */
+.hd-felt .seats-seat > .hdi-seen { z-index: 6; }
+.hd-felt .seats-seat.at-me .cas-hand > .cas-card.hdi-pick { outline: 3px dashed #FFD34D; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(12, 24, 16, .85); cursor: pointer; } /* 變牌：看得出要點哪張 */
+.hd-felt .seats-seat > .hdi-seen { left: 36%; }
+.hd-felt:has(> .seats-area .hdi-eds) .hd-empty:is(.at-top, .at-lu, .at-ru) { visibility: hidden; } /* 開桌選版本的兩張卡蓋在上排，空位不畫 */
