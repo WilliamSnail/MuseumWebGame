@@ -10,7 +10,6 @@ import { CAS_RANKS, CAS_SUITS, casNum } from "../../../../shared/casino/core.js"
 import { NUM } from "../../../../shared/core/config.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
 import { holdemIcon } from "./holdem_icons.js";
-import { howtoRows } from "./holdem_items_ui.js";
 import { rankCardEl } from "./holdem_ranks.js";
 
 const card = x => CAS_RANKS.indexOf(x.slice(0, -1)) + 13 * CAS_SUITS.indexOf(x.slice(-1));
@@ -56,6 +55,12 @@ export const moreRows = () => {
     ["輸贏上限和離桌", `壹天對同壹人淨輸最多 ${casNum(C.pairDay)}，到了那壹手你先不玩。離桌時剩的籌碼都回錢包。`],
   ];
 };
+// ---------- 怎麼玩裡的那一段 ----------
+const howtoRows = () => (!(NUM.casino.holdem.items || {}).on ? [] : [
+  ["賭神版多了什麼", `桌邊有幾樣道具，輪到你的時候按。眼鏡和變牌：每手只能選壹樣用，同壹種打 ${(NUM.casino.holdem.items || {}).every || 10} 手才能再用。`],
+  ["兩種眼鏡", "有框的全桌看得到你戴了；隱形的只有你知道，這手打完才說有人戴過。"],
+  ["看得到的不壹定是真的", "戴有框眼鏡看到的牌、別人轉的戒指，都可能是假的。"],
+]);
 const more = () => sec("想知道更多", moreRows().concat(howtoRows()).map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
 
 export function howtoEl(cache, open, ranks) {

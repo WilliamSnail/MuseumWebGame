@@ -31,14 +31,14 @@ function step() {
   if (!a) return;
   if (nowMs() >= a.until) { stopAsk(); note("他們還沒回應，晚點再問。"); }
   // 剛被答應、通知還沒到的時候，重送會回「你已經在這桌了」：不當失敗，等通知
-  else if (nowMs() - a.sent >= RESEND_MS) { a.sent = nowMs(); NET.call("casinoHoldem", { act: "joinAsk", pid: a.pid, leave: a.leave }).then(r => { if (S.ask === a && r && r.ok === false && !/已經在這桌/.test(r.reason || "")) { stopAsk(); note(r.reason || "沒辦法。", "bad"); S.draw(); } }).catch(() => {}); }
+  else if (nowMs() - a.sent >= RESEND_MS) { a.sent = nowMs(); NET.call("casinoHoldem", { act: "joinAsk", pid: a.pid, leave: a.leave, god: true }).then(r => { if (S.ask === a && r && r.ok === false && !/已經在這桌/.test(r.reason || "")) { stopAsk(); note(r.reason || "沒辦法。", "bad"); S.draw(); } }).catch(() => {}); }
   S.draw();
 }
 async function ask(pid, leave = false) {
   if (S.busy || S.ask) return;
   S.busy = true; S.confirm = null; S.draw();
   try {
-    const r = await NET.call("casinoHoldem", Object.assign({ act: "joinAsk", pid }, leave ? { leave: true } : {}));
+    const r = await NET.call("casinoHoldem", Object.assign({ act: "joinAsk", pid, god: true }, leave ? { leave: true } : {}));
     if (r && r.ok) { S.ask = { pid, until: r.until, leave, sent: nowMs() }; S.replyFor = pid; S.timer = setInterval(step, 1000); snd("flip"); }
     else if (r && r.needLeave) S.confirm = { pid, why: r.reason };
     else { snd("error"); note((r && r.reason) || "沒辦法。", "bad"); }

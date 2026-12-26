@@ -94,6 +94,7 @@ export function tableNotes(v) {
 
 // ---------- 開桌選哪一種 ----------
 export function editionPick(ed, choose) {
+  if (!(NUM.casino.holdem.items || {}).on) return null; // 總開關關著只開得了傳統版
   const one = (k, name, say) => h("button", { type: "button", class: "hdi-ed" + (ed === k ? " on" : ""), "aria-pressed": String(ed === k), onClick: () => choose(k) }, h("b", null, (ed === k ? "✓ " : "") + name), h("small", null, say));
   return h("div", { class: "hdi-eds", role: "group", "aria-label": "桌子的種類" }, one("", "傳統版", "一般的德州"), one("god", "賭神版", "對手能看你壹張牌"));
 }
@@ -105,9 +106,3 @@ export function giftCard(got, close) {
   return h("div", { class: "hdi-gift", role: "dialog", "aria-label": "開幕禮" }, h("div", null, h("h3", null, "開幕禮"), h("p", null, "賭神版開張，這些送你："), h("ul", null, rows), btn("收下", close, "primary")));
 }
 
-// ---------- 怎麼玩裡的那一段 ----------
-export const howtoRows = () => [
-  ["賭神版多了什麼", `桌邊有幾樣道具，輪到你的時候按。眼鏡和變牌：每手只能選壹樣用，同壹種打 ${(NUM.casino.holdem.items || {}).every || 10} 手才能再用。`],
-  ["兩種眼鏡", "有框的全桌看得到你戴了；隱形的只有你知道，這手打完才說有人戴過。"],
-  ["看得到的不壹定是真的", "戴有框眼鏡看到的牌、別人轉的戒指，都可能是假的。"],
-];
