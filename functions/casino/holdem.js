@@ -12,7 +12,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casHAct, casHAdvance, casHBuyin, casHClose, casHGiftSeen, casHItem, casHLeave, casHOldPage, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
-import { hiChest, hiGift } from "../shared/casino/holdem_items.js";
+import { hiChestFor, hiGift } from "../shared/casino/holdem_items.js";
 import { casHAskBusy, casHAskClaim, casHAskIs, casHViewStale, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
@@ -22,7 +22,6 @@ import { twSecret } from "../stock/tw.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { NUM } from "../shared/core/config.js";
 import { PARTY, fixParty, newParty, partyJoin } from "../shared/social/party.js";
-import { hashStr, mulberry32 } from "../shared/core/logic_base.js";
 import { setRng, taipeiDay } from "../shared/core/logic.js";
 import { bad, changeParty, inbox, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, rtdb, statusOf } from "../coop/party.js";
 import { cryptoRng } from "./core.js";
@@ -36,11 +35,10 @@ const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt
 const viewPath = (pid, uid) => `holdemView/${pid}/${uid}`;
 
 async function chestItem(uid) {
-  const day = taipeiDay(now()), r = mulberry32(hashStr(`${await twSecret()}:hchest:${uid}:${day}`))();
+  const day = taipeiDay(now()), secret = await twSecret();
   return db().runTransaction(async tx => {
     const s = await tx.get(walletRef(uid));
-    if (!s.exists) return { ok: true, got: null };
-    const w = casWalletFix(parse(s), day), x = hiChest(w, day, r);
+    const w = s.exists ? casWalletFix(parse(s), day) : null, x = hiChestFor(w, uid, day, secret);
     if (x.write) put(tx, walletRef(uid), w);
     return { ok: true, got: x.got, again: !!x.again };
   });

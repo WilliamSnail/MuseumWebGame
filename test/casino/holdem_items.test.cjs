@@ -228,5 +228,17 @@ T("寶箱那一行：同一場只問一次，後面的結算不會問到第二�
   let n = 0; const ask = G.crateOnce(r => (r.chest ? "問" + ++n : null));
   assert.strictEqual(ask({}), null); assert.strictEqual(ask({ chest: "good" }), "問1"); assert.strictEqual(ask({ chest: "good" }), null); assert.strictEqual(n, 1);
 });
+T("地下寶箱伺服器那一下：沒有錢包不建；同一人同一天固定；重送不多給", G => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../functions/casino/holdem.js"), "utf8");
+  assert.ok(/act === "chest"\) return chestItem\(me\.uid\)/.test(src)); assert.ok(/s\.exists \? casWalletFix/.test(src)); assert.ok(/if \(x\.write\) put\(tx, walletRef\(uid\), w\)/.test(src));
+  assert.strictEqual(G.hiChestFor(null, "u", "2026-12-27", "s").write, false);
+  let hit = 0;
+  for (let i = 0; i < 400; i++) {
+    const w = wallet(G, 0), v = wallet(G, 0); G.hiFix(w).gift = 1; G.hiFix(v).gift = 1;
+    const a = G.hiChestFor(w, "u" + i, "2026-12-27", "s"), b = G.hiChestFor(v, "u" + i, "2026-12-27", "s");
+    assert.strictEqual(a.got, b.got); assert.ok(G.hiChestFor(w, "u" + i, "2026-12-27", "s").again); if (a.got) hit++;
+  }
+  assert.ok(hit > 110 && hit < 210, String(hit));
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
