@@ -287,7 +287,7 @@ function lastLine(st, v, m) {
 }
 function card(st) {
   const v = st.view, m = mineNow(st), p = st.sel;
-  if (p == null) return h("div", { class: "race-card empty" }, h("p", null, "點上面壹隻，看牠的能力表。"), h("p", null, "最多人加油的那隻多壹格：比較會贏，押中就拿得比較少。"), lastLine(st, v, m));
+  if (p == null) return h("div", { class: "race-card empty" }, h("p", null, "點上面壹隻，看牠的能力表。"), v.step === "cheer" ? h("p", null, "賠率押的時候才定。") : null, h("p", null, "最多人加油的那隻多壹格：比較會贏，押中就拿得比較少。"), lastLine(st, v, m));
   const full = k => v.things.some(t => t.p === p && t.d === k);
   if (st.pick) return h("div", { class: "race-card" }, h("p", null, `丟哪個抱枕到${nameOf(p)}佩佩的跑道？丟了牠比較會贏、賠率變低，抱枕不會還。`),
     h("div", { class: "race-row" }, m.pillows.filter(x => x.n > 0).map(x => btn(`${x.name}（${x.n}）`, () => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }, "small")), btn("不丟了", () => { st.pick = false; draw(); }, "small")));
