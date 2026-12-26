@@ -322,6 +322,7 @@
   /* 手機由上到下：選賭多大 → 籌碼 → 傳統版／賭神版（翊文 12-27）。三段的位置都跟著桌高算，高的手機間隔自己拉開 */
   .hd-felt.hd-felt:has(.hdi-eds) { --t: max(32px, 9%); --h: clamp(136px, 30%, 240px); }
   .hd-felt.hd-felt:has(.hdi-eds) .hdi-eds { left: 6%; right: 6%; top: calc(var(--t) + var(--h) + 28px + 7%); } .hd-felt:has(.hdi-eds) .hdi-ed { min-height: clamp(74px, 12dvh, 116px); }
+  @media (max-height: 690px) { .hd-felt.hd-felt:has(.hdi-eds) .seats-print { display: none; } } /* 矮手機：桌布的字會被版本鈕切掉一半，收起來 */
   .hdi-ed { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 2px; min-height: 74px; padding: 2px 6px 2px 2px; } .hdi-ed-pic img { width: 64px; } .hdi-ed-t { text-align: left; }
   .hdi-ed small { line-height: 1.25; } .hdi-ed small span { display: block; }
   .hd-felt.hd-felt:has(.hdi-eds) .hd-ask { top: var(--t); } .hd-felt:has(.hdi-eds) .hd-ask small { display: inline; margin-left: 6px; }
