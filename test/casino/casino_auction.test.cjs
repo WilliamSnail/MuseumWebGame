@@ -539,6 +539,12 @@ T("旅客拿出來拍：一天只開一次，底價是當天館方價；文件�
   assert.strictEqual(G.casAucCancel(W.doc, { art: { own: {} } }, "u1", a.id).ok, false);
   const v = G.casAucView(W.doc, W.wallets.u1, "u1", DAY, T0).open[0]; assert.strictEqual(v.kind, "npc"); assert.ok(v.sellerName.includes("收藏家v-c")); assert.ok(!JSON.stringify(v).includes('"v-c"')); assert.strictEqual(v.canCancel, false);
 });
+T("旅客改名：拍賣頁的賣家和最高喊價照名單現在的名字寫", G => {
+  const W = npcLot(G); W.open(); const a = W.doc.open[0], n = G.NPC_PEOPLE[0];
+  a.npc = n.id; a.by = "舊名字"; a.top = { npc: n.id, name: "舊名字", amt: a.reserve, at: T0 }; a.hist = [a.top];
+  const v = G.casAucView(W.doc, W.wallets.u1, "u1", DAY, T0).open[0];
+  for (const s of [v.sellerName, v.topName, v.cries[0].name]) { assert.ok(s.includes(n.name), s); assert.ok(!s.includes("舊名字"), s); }
+});
 T("旅客拿出來拍：館友喊到就買走，付自己喊的價，5% 進博物館、其餘回他的集團；名冊換人、份數加一、總和不變", G => {
   const W = npcLot(G); W.open(); const a = W.doc.open[0], s0 = sum(W), u0 = G.wuHave(W.house, "g-arts"), b0 = W.house.budget || 0, k0 = W.house.bankroll;
   G.casArtNpcState(W.house, DAY).units["g-arts"] = 9000000;
