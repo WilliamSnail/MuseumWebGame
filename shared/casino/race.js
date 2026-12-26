@@ -28,8 +28,10 @@ const RACE_DAY = 86400000, RACE_PER_DAY = 1000;
 // 一天的時間表：從 00:00 UTC（台灣早上八點）一場接一場排。場次號碼＝第幾天 × 1000 ＋ 當天第幾場。
 // 剩下不夠再排一場的時間，加在當天最後一場的看馬那一步
 let dayCache = null;
+// 時間表的版本：排場次用到的數字。場上狀態記著，改了就知道號碼重排過
+export const casRaceTableVer = () => JSON.stringify([NUM.casino.race.stepSec, NUM.casino.race.runBase, NUM.casino.race.runPerCell, NUM.casino.race.Lmin, NUM.casino.race.Lmax]);
 function casRaceDayPlan(day) {
-  const key = day + "|" + JSON.stringify([NUM.casino.race.stepSec, NUM.casino.race.runBase, NUM.casino.race.runPerCell]);
+  const key = day + "|" + casRaceTableVer();
   if (dayCache && dayCache.key === key) return dayCache.list;
   const list = [], end = (day + 1) * RACE_DAY, most = secSum(casRaceSecs(NUM.casino.race.Lmax));
   for (let start = day * RACE_DAY; start < end;) {

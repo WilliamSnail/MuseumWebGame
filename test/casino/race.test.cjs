@@ -65,6 +65,14 @@ T("上坡、彎道追回幾格：跟逐拍重算的一樣", () => {
   }
   assert.ok(said > 100, "講得出來的場 " + said);
 });
+T("平常贏幾成的常數對得上；能力和機率的數字改了要把規則版本加一", () => {
+  const sum = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 40; i++) G.casRaceProbs({ track: i + 1, ver: G.CAS_TRACK_VER, L: C.Lmin + Math.floor(G.mulberry32(i + 1)() * (C.Lmax - C.Lmin + 1)), wax: i % 2 === 0, form: [1, 1, 1, 1, 1], up: null, things: [] }).first.forEach((v, p) => (sum[p] += v / 40));
+  sum.forEach((v, p) => assert.ok(Math.abs(v - C.see.usual[p]) < 0.002, "usual 要改成 " + sum.map(x => x.toFixed(4))));
+  // 能力、K、base 改了：CAS_RACE_RULES 加一（沒結算的注才會退回，不會拿新算法抽舊注），這裡兩個一起改
+  const model = JSON.stringify([C.pepe.map(a => [a.speed, a.stamina, a.dash, a.feet, a.climb, a.turn, a.style, a.mood || 1]), C.k, C.base, C.cheerPlus]);
+  assert.deepStrictEqual([G.CAS_RACE_RULES, require("crypto").createHash("sha1").update(model).digest("hex").slice(0, 12)], [2, "2329fa0deefe"]);
+});
 T("最愛、最怕跟真賽道的勝率對得上；吃香最多兩隻、不標正在怕的", () => {
   const rows = [], wins = Array.from({ length: 200 }, (_, i) => { const c = { ...G.casRaceTrack(i + 500), form: [1, 1, 1, 1, 1] }; c.wax = i % 2 === 0; const cells = G.casRaceCells(c); rows.push(c); return { L: c.L, wax: +c.wax, turn: cells.filter(x => x === "turn").length / c.L, up: cells.filter(x => x === "up").length / c.L, flat: cells.filter(x => x === "flat").length / c.L, p: G.casRaceProbs(c).first }; });
   const mean = (list, p) => list.reduce((a, r) => a + r.p[p], 0) / list.length;
