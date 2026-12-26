@@ -10,6 +10,7 @@ import { CAS_RANKS, CAS_SUITS, casNum } from "../../../../shared/casino/core.js"
 import { NUM } from "../../../../shared/core/config.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
 import { holdemIcon } from "./holdem_icons.js";
+import { howtoRows } from "./holdem_items_ui.js";
 import { rankCardEl } from "./holdem_ranks.js";
 
 const card = x => CAS_RANKS.indexOf(x.slice(0, -1)) + 13 * CAS_SUITS.indexOf(x.slice(-1));
@@ -55,7 +56,7 @@ export const moreRows = () => {
     ["輸贏上限和離桌", `壹天對同壹人淨輸最多 ${casNum(C.pairDay)}，到了那壹手你先不玩。離桌時剩的籌碼都回錢包。`],
   ];
 };
-const more = () => sec("想知道更多", moreRows().map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
+const more = () => sec("想知道更多", moreRows().concat(howtoRows()).map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
 
 export function howtoEl(cache, open, ranks) {
   if (!cache.el || cache.open !== !!open) {
