@@ -204,18 +204,18 @@
 .hd-how-more > summary::-webkit-details-marker { display: none; } .hd-how-more > summary::after { content: "＋"; color: #F0CD7A; } .hd-how-more[open] > summary::after { content: "－"; } .nb-casino .hd-how .hd-how-more p { padding-bottom: 8px; }
 
 /* ---------- 賭神版（前綴 hdi-；holdem_items_ui.js）。深綠底、金色細邊、名字黃、說明白、黃鈕（翊文 12-26） ---------- */
-.hdi-badge { display: inline-block; padding: 1px 10px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); font-style: normal; white-space: nowrap; color: #FFE7A0; background: #5A1520; border: 1px solid #E0B84C; }
+.hdi-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); font-style: normal; white-space: nowrap; color: #FFE7A0; background: #5A1520; border: 1px solid #E0B84C; }
 .hd-felt .seats-area > .hdi-badge { position: absolute; left: 10px; top: 8px; z-index: 3; }
 .hdi-bar { position: relative; z-index: 6; display: flex; justify-content: center; gap: 2px; }
-.hdi-bar.pick { align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border-radius: 10px; background: #14301F; border: 1px solid #E0B84C; color: #FFE7A0; }
+.hdi-bar.pick { align-items: center; gap: 8px; min-height: 56px; padding: 0 12px; border-radius: 10px; background: #14301F; border: 1px solid #E0B84C; color: #FFE7A0; }
 .hdi-item { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 56px; min-height: 56px; padding: 0 1px; border: 0; background: none; color: #FFF6DC; cursor: pointer; font: 700 var(--type-tiny)/1.2 var(--serif); white-space: nowrap; }
 .hdi-item i { position: relative; display: grid; place-content: center; width: 40px; height: 40px; border-radius: 50%; background: #14402A; border: 2px solid #E0B84C; }
 .hdi-item i svg { width: 22px; height: 22px; }
 .hdi-item em { position: absolute; right: -6px; bottom: -3px; min-width: 18px; border-radius: 10px; font: 800 var(--type-tiny)/18px var(--serif); font-style: normal; color: #2A1A08; background: #FFD34D; }
-.hdi-item span { padding: 0 3px; border-radius: 4px; background: rgba(12, 24, 16, .82); }
+.hdi-item span { padding: 0 4px; border-radius: 4px; background: rgba(12, 24, 16, .82); }
 .hdi-item.on i { box-shadow: 0 0 0 3px #FFD34D; }
 .hdi-item.off i { opacity: .45; border-color: #8A8272; } .hdi-item.off span { color: #CFC6B0; }
-.hdi-card { position: absolute; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; width: min(344px, calc(100vw - 16px)); padding: 10px 12px; border-radius: 10px; text-align: left; background: #14301F; border: 1px solid #E0B84C; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
+.hdi-card { position: absolute; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; width: min(344px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 10px; text-align: left; background: #14301F; border: 1px solid #E0B84C; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
 .hdi-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; margin: 0 0 4px; } .hdi-head b { color: #FFD34D; } .hdi-head small { color: #CFE3D5; }
 .hdi-say { display: flex; flex-direction: column; font-size: var(--type-small); line-height: 1.5; }
 .hdi-why { margin: 6px 0 0; color: #FFB4A0; font-size: var(--type-small); }
@@ -227,18 +227,18 @@
 .hd-felt .cas-card.hdi-eyed { outline: 3px solid #FF5A4D; outline-offset: 1px; }
 .hd-felt .seats-seat.hdi-pick { cursor: pointer; z-index: 6; outline: 3px dashed #FFD34D; outline-offset: 4px; border-radius: 10px; }
 .hd-felt .cas-card.hdi-pick { cursor: pointer; outline: 3px dashed #FFD34D; outline-offset: 2px; translate: 0 -8px; }
-.hdi-notes { position: absolute; left: 25%; right: 25%; top: 57%; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
-.hdi-notes p { margin: 0; padding: 1px 10px; border-radius: 10px; font: 700 var(--type-small)/1.5 var(--serif); text-align: center; color: #FFE7A0; background: rgba(12, 24, 16, .9); }
+.hdi-notes { position: absolute; left: 25%; right: 25%; top: 57%; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.hdi-notes p { margin: 0; padding: 1px 8px; border-radius: 10px; font: 700 var(--type-small)/1.5 var(--serif); text-align: center; color: #FFE7A0; background: rgba(12, 24, 16, .9); }
 .hdi-notes p.warn { color: #FFD0C6; border: 1px solid #FF5A4D; }
 .hdi-rest { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; border: 2px dashed #CFC6B0; background: rgba(12, 24, 16, .9); color: #FFF6DC; --w: 30px; }
-.hdi-eds { position: absolute; left: 50%; top: 12%; translate: -50% 0; z-index: 5; display: flex; gap: 10px; }
-.hdi-ed { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 132px; min-height: 52px; padding: 6px 10px; border-radius: 10px; cursor: pointer; color: #FFF6DC; background: #14301F; border: 1px solid #8A7A4A; }
+.hdi-eds { position: absolute; left: 50%; top: 12%; translate: -50% 0; z-index: 5; display: flex; gap: 8px; }
+.hdi-ed { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 132px; min-height: 52px; padding: 6px 8px; border-radius: 10px; cursor: pointer; color: #FFF6DC; background: #14301F; border: 1px solid #8A7A4A; }
 .hdi-ed small { white-space: nowrap; color: #CFE3D5; }
 .hdi-ed.on { border: 2px solid #FFD34D; background: #3A1A20; } .hdi-ed.on b { color: #FFD34D; }
 .hdi-gift { position: absolute; inset: 0; z-index: 40; display: grid; place-content: center; background: rgba(0, 0, 0, .6); }
-.hdi-gift > div { width: min(320px, calc(100vw - 24px)); padding: 14px 16px; border-radius: 10px; background: #14301F; border: 1px solid #E0B84C; color: #fff; text-align: center; }
+.hdi-gift > div { width: min(320px, calc(100vw - 24px)); padding: 12px 16px; border-radius: 10px; background: #14301F; border: 1px solid #E0B84C; color: #fff; text-align: center; }
 .hdi-gift h3 { margin: 0 0 4px; color: #FFD34D; } .hdi-gift p { margin: 0 0 8px; }
-.hdi-gift ul { list-style: none; margin: 0 0 10px; padding: 0; text-align: left; } .hdi-gift li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(224, 184, 76, .25); font-size: var(--type-small); }
+.hdi-gift ul { list-style: none; margin: 0 0 8px; padding: 0; text-align: left; } .hdi-gift li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(224, 184, 76, .25); font-size: var(--type-small); }
 .hdi-gift li i { display: grid; color: #FFF6DC; } .hdi-gift li svg { width: 22px; height: 22px; } .hdi-gift li span { flex: 1; } .hdi-gift li b { color: #FFD34D; white-space: nowrap; }
 .hdi-gift .btn { min-height: 44px; min-width: 120px; }
 /* 電腦：道具跟倒數同壹排，靠左 */
@@ -255,7 +255,7 @@
 @media (max-width: 760px) {
   .seats-room:has(> .hd-felt.hdi-on) { --rail: 206px; }
   .hd-felt .seats-area > .hdi-hint { left: 6%; right: 6%; top: 57.5%; line-height: 1.35; }
-  .hdi-card { bottom: calc(100% + 92px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; padding: 8px 10px; }
+  .hdi-card { bottom: calc(100% + 92px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; padding: 8px 8px; }
   .hdi-head, .hdi-why { grid-column: 1 / -1; } .hdi-head { margin: 0 0 2px; } .hdi-go { flex-direction: column-reverse; gap: 8px; margin: 0; } .nb-casino .hdi-go .btn { min-width: 72px; min-height: 44px; }
 }
 .hd-felt .seats-seat.hdi-pick { outline: 0; }
