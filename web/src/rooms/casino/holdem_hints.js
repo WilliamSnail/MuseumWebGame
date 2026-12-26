@@ -53,6 +53,7 @@ export function holdemHint(v, left) {
   if (!me) return pick("");
   if (v.legal) return pick(myTurn(v, me, left));
   if (v.showing) return pick(v.from < 5 ? "沒人再下注，直接翻牌。點桌子可跳過" : "點壹下桌子可以跳過"); // 不寫「現在是什麼牌」：牌還在飛，字會先說出來
+  if (v.thinking) return pick("點壹下桌子，直接看結果"); // 旅客在想：要讓人知道可以跳過
   if (inHand(v, me)) {
     if (me.st === "fold") return pick(log.some(x => x.uid === me.uid && x.a === "fold" && x.to) ? "時間到，幫你蓋牌了。下壹手照常玩" : `你蓋牌了，${me.put > 0 ? `這手放的 ${sum(me.put)}不退，` : ""}等這手打完`);
     if (me.st === "allin") return pick("你全下了，這手打完就知道輸贏");

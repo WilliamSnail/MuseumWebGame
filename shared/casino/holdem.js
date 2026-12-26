@@ -19,7 +19,7 @@
 import { NUM } from "../core/config.js";
 import { casHouseMove, casCount, casHouseWorldOut } from "./book.js";
 import { nwStake } from "../world/core.js";
-import { mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
+import { hashStr, mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
 import { hdNpcPlay } from "./holdem_npc.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasCanTop, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasTold, npcCasTopNews, npcCasStyle , npcCasPlayKey } from "./npc.js";
 import { npcCardBand } from "../npc/card.js";
@@ -28,7 +28,7 @@ import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYield
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
-import { hiChoco, hiExtraMs, hiInk, hiNpcPlan, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRelabel, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
+import { hiChoco, hiExtraMs, hiInk, hiNpcPlan, hiNpcShow, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRelabel, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
 import { casTuneView } from "./tune.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayItem, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
@@ -93,11 +93,14 @@ function hdNpcSweep(t, ctx, now) {
 }
 // 輪到 NPC 就讓他馬上動作（伺服器做，不等計時），連續做到輪到真人或這手結束
 function hdNpcRun(t, ctx, now) {
+  const slow = []; // 這次旅客做的每一下，畫面要停多久（記在紀錄上）
   for (let k = 0; k < 80 && t.phase === "play"; k++) {
     const s = t.seats[t.toAct];
     if (!s || !hdIsNpc(s)) break;
     const used = hdGod(t) && hiNpcTurn(t, s.uid, ctx); // 旅客先決定要不要用眼鏡、變牌，用完照新的牌想
-    if (used) hdSayItem(t, ctx, s.uid, HI_SAY[used.k]);
+    const toy = !used && hdGod(t) ? hiNpcShow(t, s.uid, ctx) : null; // 吃巧克力、轉戒指：只是動作
+    if (used || toy) hdSayItem(t, ctx, s.uid, HI_SAY[used ? used.k : toy]);
+    const think = hdThink(t, s, ctx) + (used || toy ? NUM.casino.holdem.think.item : 0), pre = [s.stack, s.bet, s.put, s.st], seq = t.acts | 0;
     const toCall = t.curBet - s.bet, maxTo = s.bet + hdRoom(s), pot = casHSeats(t).reduce((a, x) => a + x.put, 0);
     // 不用再放籌碼就能比牌：直接跟
     // 有自己打法的（決定 0259）：看得到的只有同桌誰還在、誰全下，和自己這條街加過注沒有
@@ -111,7 +114,20 @@ function hdNpcRun(t, ctx, now) {
     if (r.ok && s.npc.tilt && (act.a === "raise" || act.a === "allin")) s.npc.tilt = false; // 賭氣只有壹下
     if (!r.ok) r = hdAct(t, s.uid, toCall > 0 ? "fold" : "check", 0, ctx, now);
     if (!r.ok) break;
+    const x = t.log && t.log[t.log.length - 1];
+    if (x && x.uid === s.uid && (t.acts | 0) > seq) { Object.assign(x, { k: t.acts | 0, pre, think }); slow.push(x); }
   }
+  // 太長照比例縮短。演這些的時間補給下一位（館友的倒數、看結果的時間）
+  const C = NUM.casino.holdem.think, all = slow.reduce((a, x) => a + x.think, 0), f = all > C.most ? C.most / all : 1;
+  slow.forEach(x => { x.think = Math.floor(x.think * f); });
+  if (all && t.deadline != null) t.deadline += slow.reduce((a, x) => a + x.think, 0);
+}
+// 停多久：只看要跟多大的注、是誰、亂數。不能看牌，不然看時間就猜得到
+function hdThink(t, s, ctx) {
+  const C = NUM.casino.holdem.think, toCall = t.curBet - s.bet, pot = casHSeats(t).reduce((a, x) => a + x.put, 0);
+  const hard = toCall > 0 && (toCall >= pot * C.bigPot || (t.street === 0 && t.curBet > hdBlinds(t).bb) || casHSeats(t).some(x => x.st === "allin"));
+  const [lo, hi] = hard ? C.hard : C.easy, r = mulberry32(hashStr(`${ctx.day}|${t.pid}|${t.hand}|${t.acts | 0}|${s.uid}|think`))();
+  return Math.round((lo + (hi - lo) * r) * (C.who[s.npc.id] || 1));
 }
 
 export function casHNew({ pid, lv, now, ed }) {
@@ -244,7 +260,7 @@ function hdMark(t, s, a, amt, log = true) {
   s.last = { a, amt };
   if (!log) return;
   if (!Array.isArray(t.log)) t.log = [];
-  t.log.push({ uid: s.uid, nick: s.nick, a, amt, street: t.street });
+  t.log.push({ uid: s.uid, nick: s.nick, a, amt, street: t.street, after: [s.stack, s.bet, s.put, s.st] }); // after：做完的樣子，畫面一位一位演要用
   if (t.log.length > NUM.casino.holdem.logMax) t.log.splice(0, t.log.length - NUM.casino.holdem.logMax);
 }
 
