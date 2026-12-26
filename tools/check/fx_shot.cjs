@@ -29,6 +29,8 @@ const CASES = {
   // 賽馬展廳，白天、晚上：三條賽道的過橋、橋下、上坡、往上跑、衝線，加看馬和頒獎台
   ...Object.fromEntries([["賽馬展廳白天", "day"], ["賽馬展廳晚上", "night"]].map(([k, sky]) => [k, { url: `mock&sky=${sky}#race3d:cheer`, sizes: [PC, PH], ready: "!!window.__race", begin: "1", still: true,
     more: [[4, 71, "0,14,30,46,53"], [7, 105, "25,33,50,103"], [11, 58, "9,22,28,34"]].flatMap(([seed, len, at]) => at.split(",").map(n => [`${seed}號_${n}`, `mock&sky=${sky}&seed=${seed}&len=${len}#race3d:at:${n}`])).concat([["頒獎", `mock&sky=${sky}#race3d:pay:9`]]) }])),
+  // 隨機賽道的上坡、轉彎、橋下，配最長的那行字：看有沒有蓋到佩佩
+  ...Object.fromEntries([["賽馬字上坡", 20], ["賽馬字轉彎", 25], ["賽馬字橋下", 74]].map(([k, at]) => [k, { url: "mock&dash#race3d:at:" + at, sizes: [PC, BIG, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
   換上帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH, SMALL], at: [120, 260, 400, 520, 620, 700, 860, 1150, 1290, 1350], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("巫師帽"), after: WORE },
   拿下帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH], at: [200, 320, 420, 600], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("不戴帽子"), after: WORE },
   圖書館翻頁: { url: "mock#book", sizes: [PC, PH], at: [150, 300, 450], ready: "!!document.querySelector('.book .book-arrow.next')", begin: "document.querySelector('.book-arrow.next').click()", after: "/^2/.test(document.querySelector('.page-n').textContent)" },

@@ -116,8 +116,9 @@ export function makeCourse(v, { arts, small, ready }) {
   // 空地上的展品
   const spots = spotsOf({ track: v.track, samples, boards, small }); putShow(g, spots, { track: v.track, brass, night: time === "night", small, ready });
 
-  // 燈照在地上的光圈：沿著地上的路壹段壹個；展品和頒獎台前面也有
-  const pools = samples.filter(([d, p]) => d >= 0 && d % LAMP === 0 && p.y < 0.05).map(([, p]) => [p.x, p.z, 9.5]).concat(spots.map(q => [q.x, q.z, q.r * 5]), [[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]), pool = many(new PlaneGeometry(1, 1), poolMat(time), pools, (o, [x, z, w]) => { o.position.set(x, -0.01, z); o.rotation.x = -Math.PI / 2; o.scale.set(w, w, 1); }); pool.renderOrder = -2; g.add(pool);
+  // 燈照在地上的光圈：整個地板排成格子、隔排錯開，離路太遠的不放；展品和頒獎台前面也有
+  const lamps = []; for (let r = 0, z = z0 - 6; z <= z1 + 6; z += LAMP * 0.8, r++) for (let x = x0 - 9 + (r % 2) * LAMP / 2; x <= x1 + 9; x += LAMP) if (samples.some(([, p]) => Math.hypot(p.x - x, p.z - z) < 10) && !spots.some(q => Math.hypot(q.x - x, q.z - z) < 3.5)) lamps.push([x, z, 7]);
+  const pools = lamps.concat(spots.map(q => [q.x, q.z, q.r * 5]), [[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]), pool = many(new PlaneGeometry(1, 1), poolMat(time), pools, (o, [x, z, w]) => { o.position.set(x, -0.01, z); o.rotation.x = -Math.PI / 2; o.scale.set(w, w, 1); }); pool.renderOrder = -2; g.add(pool);
 
   // 起跑的閘門：柱子合進銅的那塊，十扇門壹次畫
   const doors = [], g0 = at(0.2, 2); for (let k = 0; k <= 5; k++) { const q = at(0.2, k - 0.5); g.add(box(0.07, 0.62, 0.07, brass, q.x, q.y + 0.31, q.z)); }
