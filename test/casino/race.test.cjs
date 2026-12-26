@@ -1,0 +1,129 @@
+// 佩佩賽跑的規則和賠率（決定 0265，shared/casino/race.js、race_odds.js）：node test/casino/race.test.cjs（npm test 也會跑）
+// 時間、條件、加油、丟東西、跑的結果（用另一種寫法重跑對得出來）、算的機率跟真的跑一致、沒有必賺的押法、限額、結算、跟立體跑道的時間軸對得上。
+const assert = require("assert");
+const { load } = require("../load_shared.cjs");
+const G = load({ __realMoney: true }), C = G.NUM.casino.race, keep = JSON.stringify(C);
+let pass = 0, fail = 0;
+const tests = [];
+const T = (name, fn) => tests.push([name, fn]);
+const rich = { bankroll: 1e9 }, DAY = "2026-12-28", capOf = (lost = 0, h = rich) => G.casRaceCap(h, DAY, lost);
+const lcg = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+const ri = (r, n) => Math.floor(r() * n);
+// 隨便一場：長度、地板、狀態、加油、丟的東西（落點照規則抽）
+function cond(r) {
+  const c = G.casRaceCond(r), up = G.casRaceUp(Array.from({ length: ri(r, 5) }, () => ({ p: ri(r, 5), npc: r() < 0.5 })), r).up, things = [];
+  for (let n = 0; n < 6; n++) { const uid = "u" + ri(r, 4), k = r() < 0.5 ? "pillow" : "banana", p = ri(r, 5); if (!G.casRaceThrowNo(things, uid, k, p, false)) things.push({ p, d: k === "pillow" ? 1 : -1, by: uid }); }
+  return { ...c, up, things: G.casRacePlace(c.L, things, r) };
+}
+// 另一種寫法：踩到就從跑道上拿掉。給每一拍走幾格，回傳每一拍站在哪、名次要看的成績
+function walk(c, beats) {
+  const pos = [0, 1, 2, 3, 4].map(p => (c.up === p ? 1 : 0)), left = c.things.slice().sort((a, b) => a.at - b.at), fin = [null, null, null, null, null], rows = [];
+  beats.forEach((row, b) => { for (let p = 0; p < 5; p++) { if (fin[p]) { assert.strictEqual(row[p], 0, "衝過線以後不再走"); continue; } const from = pos[p]; pos[p] += row[p]; for (const t of left.filter(x => x.p === p)) if (from < t.at && pos[p] >= t.at) { pos[p] += t.d; left.splice(left.indexOf(t), 1); } if (pos[p] >= c.L) fin[p] = { beat: b + 1, over: Math.min(5, pos[p] - c.L) }; } rows.push(pos.slice()); });
+  return { rows, fin };
+}
+
+T("時間：80 秒一場，看馬 20、押 20、跑 25、結算 15", () => {
+  const at = ms => G.casRaceAt(80000 * 1000 + ms);
+  assert.strictEqual(G.casRaceLen(), 80000);
+  assert.deepStrictEqual([0, 19999, 20000, 39999, 40000, 64999, 65000, 79999].map(ms => at(ms).step), ["cheer", "cheer", "bet", "bet", "run", "run", "pay", "pay"]);
+  assert.strictEqual(at(5).race, 1000); assert.strictEqual(at(80000).race, 1001); assert.strictEqual(at(21000).until - at(21000).start, 40000);
+});
+T("加油：館友兩票、旅客一票；同票抽一隻；沒人加油就沒有", () => {
+  const r = lcg(3);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casRaceUp([{ p: 1 }, { p: 2, npc: true }], r))), { cheered: [0, 2, 1, 0, 0], up: 1, tie: false });
+  const t = G.casRaceUp([{ p: 3 }, { p: 4, npc: true }, { p: 4, npc: true }], r); assert.ok(t.tie && (t.up === 3 || t.up === 4));
+  assert.strictEqual(G.casRaceUp([], r).up, null);
+});
+T("丟東西：一人每樣一個、一條跑道每樣一個、旅客抱枕全部一個；落點在範圍裡、兩樣隔開", () => {
+  const things = [{ p: 0, d: 1, by: "a" }];
+  assert.ok(G.casRaceThrowNo(things, "a", "pillow", 1, false)); assert.ok(G.casRaceThrowNo(things, "b", "pillow", 0, false)); assert.strictEqual(G.casRaceThrowNo(things, "a", "banana", 0, false), null);
+  assert.ok(G.casRaceThrowNo([{ p: 0, d: 1, by: "npc:x", npc: true }], "npc:y", "pillow", 1, true)); assert.ok(G.casRaceThrowNo([], "a", "shoe", 0)); assert.ok(G.casRaceThrowNo([], "a", "pillow", 5));
+  const r = lcg(7);
+  for (let k = 0; k < 500; k++) { const c = cond(r); for (const t of c.things) assert.ok(t.at >= C.itemMin && t.at <= c.L - C.itemTail, "落點 " + t.at + "／" + c.L); for (let p = 0; p < 5; p++) { const l = c.things.filter(t => t.p === p); if (l.length === 2) assert.ok(Math.abs(l[0].at - l[1].at) >= C.gap); } }
+});
+T("跑的結果：用另一種寫法重走一遍，名次、很近、一樣遠都對得上；17 秒內跑完", () => {
+  const r = lcg(11);
+  for (let k = 0; k < 600; k++) {
+    const c = cond(r), R = G.casRaceRun(c, r), w = walk(c, R.beats), key = p => w.fin[p].beat * 6 - w.fin[p].over;
+    assert.ok(w.fin.every(Boolean));
+    for (let i = 1; i < 5; i++) assert.ok(key(R.order[i - 1]) <= key(R.order[i]), "名次不對");
+    const [a, b] = R.order; assert.strictEqual(R.close, w.fin[a].beat === w.fin[b].beat); assert.strictEqual(R.tie, key(a) === key(b));
+    assert.ok(R.beatMs <= C.beatMs && R.beatMs * w.fin[R.order[2]].beat <= C.runMaxSec * 1000);
+  }
+});
+T("算的機率跟真的跑出來一樣（五種場，各跑一萬二千次，差不到 2%）", () => {
+  const r = lcg(23);
+  for (let g = 0; g < 5; g++) {
+    const c = cond(r), P = G.casRaceProbs(c), first = [0, 0, 0, 0, 0], two = [0, 0, 0, 0, 0], N = 12000;
+    for (let n = 0; n < N; n++) { const o = G.casRaceRun(c, r).order; first[o[0]]++; two[o[0]]++; two[o[1]]++; }
+    assert.ok(Math.abs(P.first.reduce((a, b) => a + b) - 1) < 1e-6); assert.ok(Math.abs(P.two.reduce((a, b) => a + b) - 2) < 1e-6);
+    for (let p = 0; p < 5; p++) { assert.ok(Math.abs(first[p] / N - P.first[p]) < 0.02, `第一 ${p}：算 ${P.first[p]}、跑 ${first[p] / N}`); assert.ok(Math.abs(two[p] / N - P.two[p]) < 0.02, `前兩名 ${p}：算 ${P.two[p]}、跑 ${two[p] / N}`); }
+  }
+});
+T("沒有必賺的押法：任何一場，機率 × 賠率 ≤ 1 − 優勢；賠率 1.1～20 倍，太低的不能押", () => {
+  const r = lcg(31);
+  for (let k = 0; k < 200; k++) {
+    const c = cond(r), P = G.casRaceProbs(c), O = G.casRaceOdds(c);
+    for (const kind of G.CAS_RACE_KINDS) for (let p = 0; p < 5; p++) { const m = O[kind][p]; assert.ok(m === 0 || (m >= C.low && m <= C.top)); assert.ok(P[kind][p] * m <= 1 - C.edge + 1e-9, `${kind} ${p}：${P[kind][p]} × ${m}`); }
+  }
+});
+T("限額：一場館友合計、一個人、一個人最多押；每一種名次都守住；旅客不占館友的額度", () => {
+  const r = lcg(41), cap = capOf();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cap)), { hall: C.hallWin, one: Math.floor(C.hallWin * C.share), maxBet: C.maxBet, closed: null });
+  assert.ok(capOf(0, { bankroll: 3000000 }).hall <= 200000, "莊家少的時候跟著變小"); assert.strictEqual(capOf(0, { bankroll: -5 }).hall, 0);
+  const spent = capOf(0, { bankroll: 3000000, pay: { day: DAY, n: 1e12 } }); assert.ok(spent.closed && spent.hall === 0, "今天的賠付額度用完就停收");
+  for (let k = 0; k < 60; k++) {
+    const c = cond(r), O = G.casRaceOdds(c), bets = [{ uid: "npc:v-jie", npc: true, k: "first", p: 0, amt: 30000, m: 20 }];
+    for (let n = 0; n < 120; n++) {
+      const uid = "u" + ri(r, 8), kind = G.CAS_RACE_KINDS[ri(r, 2)], p = ri(r, 5), m = O[kind][p]; if (!m) continue;
+      const max = G.casRaceMax(bets, uid, kind, p, m, cap), amt = r() < 0.5 ? max : 100 + ri(r, 2000000);
+      const x = G.casRaceBetNo(bets, uid, kind, p, amt, O, cap, 1e12);
+      assert.strictEqual(x.ok, amt >= G.NUM.casino.minBet && amt <= max, `押 ${amt}、最多 ${max}：${x.reason || ""}`);
+      if (x.ok) bets.push({ uid, k: kind, p, amt, m });
+      if (amt === max) { const over = bets.concat({ uid, k: kind, p, amt: (x.ok ? 0 : amt) + Math.ceil(3 / (m - 1)) + 1, m }), mine = over.filter(b => b.uid === uid); assert.ok(mine.reduce((a, b) => a + b.amt, 0) > cap.maxBet || Math.max(...G.casRaceNet(mine)) > cap.one || Math.max(...G.casRaceNet(over.filter(b => !b.npc))) > cap.hall, "最多就是最多"); }
+    }
+    const human = bets.filter(b => !b.npc);
+    assert.ok(Math.max(...G.casRaceNet(human)) <= cap.hall, "全館");
+    for (const uid of new Set(human.map(b => b.uid))) { const mine = human.filter(b => b.uid === uid); assert.ok(Math.max(...G.casRaceNet(mine)) <= cap.one, "一個人"); assert.ok(mine.reduce((a, b) => a + b.amt, 0) <= cap.maxBet, "最多押"); }
+  }
+});
+T("今天賠到 dayStop：沒設 stopped 就停收；設了就改收小注（只改這一格）", () => {
+  const O = G.casRaceOdds(cond(lcg(1))), p = O.first.findIndex(m => m > 2);
+  const off = capOf(C.dayStop); assert.ok(off.closed); assert.strictEqual(G.casRaceMax([], "a", "first", p, O.first[p], off), 0); assert.strictEqual(G.casRaceBetNo([], "a", "first", p, 100, O, off, 1e9).ok, false);
+  C.stopped = { one: 50000, hall: 200000 };
+  const small = capOf(C.dayStop); assert.strictEqual(small.closed, null); assert.strictEqual(small.one, 50000); assert.strictEqual(small.hall, 200000);
+  assert.ok(G.casRaceMax([], "a", "first", p, O.first[p], small) * (O.first[p] - 1) <= 50000 + 1);
+  assert.strictEqual(capOf(C.dayStop - 1).one, Math.floor(C.hallWin * C.share));
+});
+T("數字壞掉不收：莊家的錢、今天賠多少、籌碼不是數字", () => {
+  const O = { first: [3, 3, 3, 3, 3], two: [2, 2, 2, 2, 2] };
+  for (const bad of [undefined, NaN, null, "x", Infinity]) {
+    for (const cap of [capOf(0, { bankroll: bad }), capOf(bad === undefined ? NaN : bad)]) {
+      assert.ok(cap.closed && cap.hall === 0 && cap.maxBet === 0, "莊家或賠額壞掉：" + String(bad));
+      assert.strictEqual(G.casRaceBetNo([], "a", "first", 0, 1000, O, cap, 1e9).ok, false);
+    }
+    if (bad !== Infinity) assert.strictEqual(G.casRaceBetNo([], "a", "first", 0, 1000, O, capOf(), bad).ok, false, "籌碼 " + String(bad));
+  }
+});
+T("全館滿了：full 寫那一隻不能押", () => {
+  const O = { first: [3, 3, 3, 3, 3], two: [2, 2, 2, 2, 2] }, cap = { hall: 1000, one: 1000, maxBet: 1e6, closed: null };
+  const f = G.casRaceFull([{ uid: "a", k: "first", p: 0, amt: 500, m: 3 }], O, cap);
+  assert.strictEqual(f.first[0], true); assert.strictEqual(f.first[1], false);
+});
+T("結算：中第一、中前兩名拿回押的乘賠率，沒中是 0", () => {
+  const x = G.casRaceSettle([{ uid: "a", k: "first", p: 2, amt: 1000, m: 4.8 }, { uid: "a", k: "two", p: 0, amt: 500, m: 1.9 }, { uid: "b", k: "first", p: 0, amt: 100, m: 3 }], [2, 0, 1, 3, 4]);
+  assert.deepStrictEqual(x.map(b => b.pay), [4800, 950, 0]);
+});
+T("立體跑道的時間軸（race_time.js）照規則跑出來的結果畫：衝線先後跟名次一樣、踩到的地方一樣", async () => {
+  const W = await import("../../web/src/rooms/casino/race_time.js"), r = lcg(53);
+  for (let k = 0; k < 200; k++) {
+    const c = cond(r), R = G.casRaceRun(c, r), w = walk(c, R.beats), t = W.raceTime({ L: c.L, up: c.up, things: c.things, run: { start: 0, ...JSON.parse(JSON.stringify(R)) } });
+    for (let i = 1; i < 5; i++) assert.ok(t.cross[R.order[i]] > t.cross[R.order[i - 1]], "名次不對");
+    w.rows.forEach((row, b) => row.forEach((x, p) => { if (w.fin[p].beat > b + 2 && !R.beats[b + 1][p]) { const at = (b + 1) * t.B + 0.43; if (!t.hits.some(h => h.p === p && Math.abs(h.t - at) < 0.9)) assert.ok(Math.abs(t.x(p, at) - x) < 0.02, `第 ${b} 拍跑道 ${p}：畫在 ${t.x(p, at)}、規則在 ${x}`); } }));
+  }
+});
+
+(async () => {
+  for (const [name, fn] of tests) { try { await fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } finally { Object.assign(C, JSON.parse(keep)); } }
+  console.log(fail ? `佩佩賽跑：${fail} 項沒過` : `佩佩賽跑：${pass} 項都過`); process.exit(fail ? 1 : 0);
+})();
