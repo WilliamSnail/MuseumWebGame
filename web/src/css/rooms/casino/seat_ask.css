@@ -17,7 +17,8 @@
 /* 只剩最上面那格空著：上面矮，名牌和鈕排成壹橫排 */
 .seats .sa-card.sa-card.sa-card:is(.at-top, .at-over) { flex-direction: row; align-items: center; width: 384px; }
 .seats .sa-card.sa-card:is(.at-top, .at-over) .seats-plate, .seats .sa-card:is(.at-top, .at-over) .sa-acts { flex: 1 1 0; width: auto; min-width: 0; }
-/* 滿桌：沒有空位可以放，橫的一條浮在桌子最上面（蓋住上面那位最多一分鐘） */
+/* 滿桌：沒有空位可以放，橫的一條放在上面那位的位子；他先收起來（最多一分鐘），不要字疊字 */
+.seats.hd-felt:has(.sa-card.at-over) > .seats-area > .seats-seat.at-top:not(.sa-card) { visibility: hidden; }
 .seats .sa-card.sa-card.sa-card.at-over { position: absolute; z-index: 7; left: 50%; top: 4px; translate: -50% 0; max-width: calc(100cqw - 16px); padding: 4px 8px; border: 2px solid #FFD34D; border-radius: 10px; background: #1C0F08F7; box-shadow: 0 6px 18px #000A; animation: none; }
 .sa-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 @keyframes sa-in { from { opacity: 0; translate: 0 10px; } }
