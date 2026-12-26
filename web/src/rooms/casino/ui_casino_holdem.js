@@ -26,6 +26,7 @@ import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
+import { bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
 const SLOW_MS = 2500;
@@ -71,10 +72,18 @@ async function peek(st) { try { const r = await NET.call("casino", { act: "peek"
 // ---------- 跟伺服器說話 ----------
 // 成功回 view 就換；gone（桌子收了）回到還沒開桌的樣子
 function answer(st, r) {
+  if (r && r.gift) showGift(st, r.gift);
   if (r && r.gone) { note(r.reason || "那桌已經收了。"); reset(st); } else if (r && r.stale) { note(r.reason); if (r.view) take(st, r.view); } else if (r && r.ok === false) { snd("error"); note(r.reason || "沒辦法。", "bad"); if (r.view) take(st, r.view); } else if (r) { if (r.pid && r.pid !== st.pid) { st.pid = r.pid; watch(st); } if (r.view) take(st, r.view); }
 }
 let leaving = null; // 離桌還在處理：要再開壹桌就先等它，不然會接到正在收的那桌（12-24）
 const stillBusy = st => { if (st.busy) note("上壹個動作還在送，等壹下再按。"); return st.busy; };
+// 賭神版：開幕禮只跳壹次（伺服器只回壹次）
+function showGift(st, got) { const el = giftCard(got, () => el.remove()); st.m.surface.append(el); }
+// 賭神版的道具：按了就送，結果看回來的 view.hi
+async function useItem(st, k, extra = {}) {
+  st.item = null; st.pick = null;
+  await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
+}
 // 回傳 { r 回答（出錯是 null）, how }。how 不是空的，就是這筆已經不用管了（holdem_send.js 的 sendBack）
 async function call(st, data) {
   if (stillBusy(st)) return { r: null, how: "busy" };
@@ -173,7 +182,7 @@ function watch(st) {
   st.clock = setInterval(() => { // 倒數的字；時間到叫壹次 tick
     if (!alive(st) || !st.view || !st.room) return;
     const v = st.view, left = leftSec(st);
-    paintClock(st.room.rail, seen(st), left);
+    paintClock(st.room.el, seen(st), left);
     if (v.wait && v.now + (Date.now() - st.viewAt) >= v.wait.until && st.waitTick !== v.wait.until) { st.waitTick = v.wait.until; quiet(st, { act: "tick", pid }); } // 等讓位等太久
     if (v.wait && Date.now() - (st.waitSeen || 0) > 20000) { st.waitSeen = Date.now(); quiet(st, { act: "stillWait", pid }); } // 告訴伺服器我還在等
     if (v.deadline && left <= 0 && st.tickFor !== v.deadline) { st.tickFor = v.deadline; quiet(st, { act: "tick", pid }); }
@@ -227,6 +236,10 @@ let waiting = 0;
 const later = () => { if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; draw(); }); }; // 拉桿壹拉很多次，壹格畫面只重畫壹次
 const DO = {
   back: backToCasino, leave, invite,
+  item: k => { H.item = k; H.pick = null; H.itemHand = H.view && H.view.hand; H.mode = ""; draw(); },
+  use: k => { if (k === "us" || k === "west" || k === "swap") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
+  picked: x => useItem(H, H.pick.k, x),
+  edition: ed => { H.ed = ed; casSfx("bet"); draw(); },
   mode: m => { H.mode = m; H.unsent = null; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },
   raise: n => { H.raise = n; later(); },
   fold: () => { if (H.view.legal && H.view.legal.check) DO.mode("fold"); else DO.send("fold"); }, // 可以免費過牌還蓋牌：多半是按錯，先問壹次
@@ -238,7 +251,7 @@ const DO = {
   type: () => { H.typing = true; draw(); if (H.type) { H.type.focus(); H.type.select(); } },
   typed: n => { H.typing = false; if (n > 0) { H.buy = n; const b = buyOf(H, UI.chips); if (b.buy !== n) note(`可以帶 ${casNum(b.min)} 到 ${casNum(b.top)}。`); H.buy = b.buy; } draw(); },
   ranks: () => { const st = H, on = st.side === "ranks" && (st.sideOpen || st.wide); st.side = on ? "talk" : "ranks"; st.sideOpen = !on; draw(); }, // 倒數旁邊的「牌型」：再按壹次收起來
-  sit: () => { const st = H, b = buyOf(st, UI.chips); if (!b.join) dropAsk(); call(st, b.join ? { act: "buyin", pid: st.pid, buy: b.buy } : { act: "open", lv: b.lv, buy: b.buy }); },
+  sit: () => { const st = H, b = buyOf(st, UI.chips); if (!b.join) dropAsk(); call(st, b.join ? { act: "buyin", pid: st.pid, buy: b.buy } : { act: "open", lv: b.lv, buy: b.buy, ed: st.ed || undefined }); },
 };
 // 這台機器第壹次坐下：先把「怎麼玩」打開（手機的右欄平常收著）
 function firstSeat(st) {
@@ -260,6 +273,9 @@ function draw() {
   if (st.loading && !st.view) { waitIn(st.m.surface, "正在搬椅子……"); return; }
   const R = st.room || (st.room = seatsRoom(() => { if (H && H.show) H.skip = true; else if (H && H.early != null) { H.early = null; draw(); } }));
   R.table.classList.add("hd-felt");
+  if (st.view) itemSync(st, st.view);
+  R.table.classList.toggle("hdi-on", seated && isGod(st.view));
+  bindPick(R.area, () => H, DO);
   if (!R.el.isConnected) st.m.surface.replaceChildren(R.el);
   const [area, rail] = seated ? holdemTable(st, { view: seen(st), left: leftSec(st), invite: inviteInfo(st), ask: free => st.sa.card(free, !st.show) }, DO) : holdemSetup(st, chips, DO);
   // 還沒坐下、也沒受邀的時候看得到開著的桌：電腦在右欄最上面，手機收成一顆鈕
