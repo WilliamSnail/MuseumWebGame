@@ -54,6 +54,15 @@ T("補送藥水：看過開幕禮的人另外跳壹張只有藥水的卡，按�
   assert.deepStrictEqual(Object.keys(G.casHView(s.t, s.a, NOW, s.ctx).giftNew), ["ink"]);
   assert.strictEqual(G.casHGiftSeen(s.t, s.a, s.ctx).quiet, true); assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).giftNew, undefined);
 });
+T("藥水：離桌、收桌、重坐以後記號不跟著", G => {
+  G.NUM.casino.holdem.items.ink.on = true;
+  const s = setup(G); assert.ok(use(G, s, s.a, { item: "ink", idx: 0 }).ok);
+  for (let i = 0; i < 5 && s.t.phase === "play"; i++) assert.ok(G.casHAct(s.t, s.t.toAct, "fold", 0, s.ctx, NOW).ok);
+  assert.ok(G.casHLeave(s.t, s.a, s.ctx, NOW).ok); assert.strictEqual(s.t.seats[s.a], undefined);
+  assert.ok(G.casHBuyin(s.t, s.a, "甲", s.bb * 100, s.ctx.wallets[s.a], s.ctx, NOW).ok);
+  assert.deepStrictEqual(Array.from(G.casHView(s.t, s.a, NOW, s.ctx).hi.marks), []);
+  G.casHClose(s.t, s.ctx); assert.deepStrictEqual(Array.from(s.t.order), []);
+});
 T("美國款：看到的那張只在用的人畫面裡；被看的人只知道第幾張", G => {
   const s = setup(G), r = use(G, s, s.a, { item: "us", to: s.b });
   assert.ok(r.ok && !r.quiet);
