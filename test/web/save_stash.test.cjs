@@ -105,6 +105,20 @@ test("登出、換人、登入過期：清掉", async () => {
   a = await fresh(); await closeStuck(a, "new"); await tab("乙"); assert.strictEqual(slots().length, 0);
   a = await fresh(); await closeStuck(a, "new"); T.user = null; T.watchers.forEach(f => f(null)); assert.strictEqual(slots().length, 0);
 });
+// 開館時沒登入（登入沒了、或共用電腦）：restore 回 null，本機那格不動
+async function bootSignedOut() {
+  T.user = null; fakePage();
+  const NET = H.make()({ target: "emulator" }); nets.push(NET);
+  assert.strictEqual(await NET.restore(), null); assert.strictEqual(slots().length, 1);
+}
+test("沒登入開館、同壹個人再登入：自己沒送的還補得上", async () => {
+  const a = await fresh(); await closeStuck(a, "new"); await bootSignedOut();
+  const b = await tab(); assert.strictEqual(b.back.s, "new"); assert.strictEqual(of(idOf("甲")), "new"); assert.strictEqual(slots().length, 0);
+});
+test("沒登入開館、換別人登入：前壹個人的不送到他身上，清掉", async () => {
+  const a = await fresh(); await closeStuck(a, "new"); await bootSignedOut();
+  const b = await tab("乙"); assert.strictEqual(b.back, null); assert.strictEqual(T.docs[idOf("乙")], undefined); assert.strictEqual(of(idOf("甲")), "v1"); assert.strictEqual(slots().length, 0);
+});
 test("版本不一樣、太舊：丟掉", async () => {
   const { judge, textHash } = await import("../../web/src/core/save_stash.js");
   const server = { rev: 3, hash: textHash("a"), v: 3, need: 1 }, slot = { data: "b", base: 3, baseHash: textHash("a"), sent: [], v: 3, need: 1, at: 1000 };

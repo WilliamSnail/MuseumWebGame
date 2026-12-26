@@ -438,6 +438,12 @@
       "id": "proxy-holder",
       "name": "代收人（玩家置物櫃裡的抱枕）",
       "kind": "物",
+      "back": [
+        {
+          "week": "2026-W53",
+          "what": "d1 劇本：你的抱枕沒有還你，歌聲隔著它（代收人那格的抱枕還在下面）"
+        }
+      ],
       "words": [
         "代收人"
       ],
@@ -446,7 +452,8 @@
       "clues": [
         "c-proxy-card",
         "c-hat-stitches",
-        "c-stall-ledger"
+        "c-stall-ledger",
+        "c-next-proxy"
       ]
     },
     {

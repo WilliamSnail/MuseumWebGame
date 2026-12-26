@@ -148,7 +148,7 @@ export function createFirebaseNet(opts = {}) {
   async function restore() {
     let u;
     try { u = await boot(); } catch (e) { throw toNetError(e); }
-    if (!u) { if (!perTab) stash.clearOthers(null); return null; } // 登出、過期了：照規矩丟掉（?user= 一個分頁一個帳號，不互清）
+    if (!u) return null; // 沒登入：本機沒送成的先留著（不知道等一下是誰），同一個人回來才補；換人登入時清掉（joinAs）
     try { return await joinAs(u); }
     catch (e) {
       const err = toNetError(e);
