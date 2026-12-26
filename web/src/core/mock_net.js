@@ -24,6 +24,7 @@ import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 import { reportMock } from "./mock/report_mock.js";
 import { mailMock } from "./mock/mail_mock.js"; import { boardMock, peopleMock } from "./mock/people_mock.js";
 import { holdemAnswer } from "./mock/holdem_mock.js";
+import { raceAnswer } from "./mock/race_mock.js";
 import { tableMockAsk, tableMockChat, tableMockView } from "./mock/table_mock.js";
 fillGrpHist(FIX);
 
@@ -129,7 +130,8 @@ export function mockCall(name, d = {}) {
   if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {}).stocks || {}).list, d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
   if (name === "casino" && d.act === "giver" && !(key in FIX.responses) && giverAnswer(d)) return wait(30).then(() => giverAnswer(d));
-  if (name === "casinoHoldem" && holdemMode()) r = holdemReply(holdemMode(), d);
+  if (name === "casinoRace" && voteParam("race")) r = raceAnswer(voteParam("race"), d, MOCK_UID);
+  else if (name === "casinoHoldem" && holdemMode()) r = holdemReply(holdemMode(), d);
   else if ((name === "casinoTable" || name === "casinoHoldem") && (d.act !== "open" || (name === "casinoTable" && voteParam("table")))) r = tableAnswer(name, d);
   else if (key in FIX.responses) r = clone(FIX.responses[key]);
   else { r = NOPE(key); console.warn("[假伺服器] 沒有這個呼叫的假資料：", key, "→ 到 web/src/core/mock/calls.json 加，再 npm run mock:record"); }
