@@ -6,13 +6,13 @@ const harness = src.slice(src.indexOf("const T = globalThis.__saveGen"), src.ind
 const { registerHooks } = require("node:module");
 const H = new Function("require", "registerHooks", "assert", harness + "\nreturn { T, idOf, of, tick, fakePage, use, hide, close, elsewhere, start, make: () => make };")(
   p => require(p), registerHooks, assert);
-const { T, idOf, of, tick, fakePage, hide, close, elsewhere } = H;
+const { T, idOf, of, tick, fakePage, use, hide, close, elsewhere } = H;
 const mem = new Map();
 globalThis.localStorage = { get length() { return mem.size; }, key: i => [...mem.keys()][i] ?? null, getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
 const slots = () => [...mem.keys()].filter(k => k.startsWith("pepeMuseum2.unsent."));
 
 async function tab(name = "甲") {
-  const page = fakePage(), NET = H.make()({ target: "emulator", saveDelayMs: 60000 });
+  const page = fakePage(), NET = H.make()({ target: "emulator", saveDelayMs: 60000, recoverMs: 100 });
   await NET.login({ name }); const r = await NET.loadSave(); const back = await NET.recover();
   return { NET, page, r, back };
 }
@@ -41,15 +41,43 @@ test("只有前面那一份到了：補最新的", async () => {
 });
 async function stuckTwo(a) { T.hold = 2; a.NET.saveSoon({ s: "one" }); a.NET.flush().catch(() => {}); await tick(); a.NET.saveSoon({ s: "two" }); close(a.page); await tick(); }
 test("其實送到了：只清掉，不再寫一次", async () => {
-  const a = await fresh(); await closeStuck(a, "new"); T.gates[0](false); await tick();
-  const k = [...mem.keys()][0]; assert.ok(!k || slots().length <= 1);
+  const a = await fresh(); await closeStuck(a, "new");
+  const s = JSON.parse(mem.get(slots()[0])); T.docs[idOf("甲")] = { data: s.data, rev: s.base + 1 }; // 寫到了，回答沒回來
   const rev = T.docs[idOf("甲")].rev; const b = await tab(); assert.strictEqual(b.back, null); assert.strictEqual(T.docs[idOf("甲")].rev, rev); assert.strictEqual(of(idOf("甲")), "new"); assert.strictEqual(slots().length, 0);
 });
-test("補送時斷線：那格留著，下次還補得到", async () => {
+test("補送時斷線：畫面先用那一份、走平常重試，那格留著", async () => {
   const a = await fresh(); await closeStuck(a, "new");
   T.hold = 1; const p = tab(); await tick(); T.gates[T.gates.length - 1](true); const b = await p;
-  assert.strictEqual(b.back, null); assert.strictEqual(slots().length, 1);
+  assert.strictEqual(b.back.s, "new"); assert.strictEqual(slots().length, 1); assert.strictEqual(b.NET.unsaved, true);
   const c = await tab(); assert.strictEqual(c.back.s, "new"); assert.strictEqual(slots().length, 0);
+});
+test("補送卡住：等一下就進館，晚回來的那次不算數", async () => {
+  const a = await fresh(); await closeStuck(a, "new");
+  T.hold = 1; const b = await tab(); assert.strictEqual(b.back.s, "new"); assert.strictEqual(of(idOf("甲")), "v1");
+  b.NET.saveSoon({ s: "more" }); await b.NET.flush(); assert.strictEqual(of(idOf("甲")), "more");
+  T.gates[T.gates.length - 1](false); await tick(); assert.strictEqual(of(idOf("甲")), "more"); assert.strictEqual(b.NET.unsaved, false);
+});
+test("兩個分頁都沒送出：看最後改動的時間，不看誰後關", async () => {
+  await fresh(); const a = await tab(), b = await tab();
+  T.hold = 2; use(a.page); a.NET.saveSoon({ s: "early" }); await new Promise(r => setTimeout(r, 15));
+  use(b.page); b.NET.saveSoon({ s: "late" }); close(b.page); await new Promise(r => setTimeout(r, 15)); close(a.page); await tick();
+  const c = await tab(); assert.strictEqual(c.back.s, "late");
+});
+test("登出：同一個帳號別的分頁寫的那格也清掉", async () => {
+  const a = await fresh(), b = await tab(); await closeStuck(a, "new"); assert.strictEqual(slots().length, 1);
+  await b.NET.logout(); assert.strictEqual(slots().length, 0);
+});
+test("看不見的期間又改：不用等事件就寫", async () => {
+  const a = await fresh(); hide(a.page); a.NET.saveSoon({ s: "bg" }); assert.strictEqual(slots().length, 1); a.NET.dropPending(); assert.strictEqual(slots().length, 0);
+});
+test("伺服器改了存檔（dropPending）：自己那格清掉，晚回來的也不再寫", async () => {
+  const a = await fresh(); await closeStuck(a, "new"); a.NET.dropPending(); assert.strictEqual(slots().length, 0);
+  T.gates[0](false); await tick(); assert.strictEqual(slots().length, 0); assert.strictEqual(of(idOf("甲")), "v1");
+});
+test("送出去撞版本：那格先留著，重讀時清掉；沒清到的下次也不補", async () => {
+  const a = await fresh(); elsewhere("甲", "server"); a.NET.saveSoon({ s: "old" }); hide(a.page); await tick();
+  assert.strictEqual(slots().length, 1); assert.strictEqual(of(idOf("甲")), "server");
+  const b = await tab(); assert.strictEqual(b.back, null); assert.strictEqual(slots().length, 0); assert.strictEqual(of(idOf("甲")), "server");
 });
 test("補送途中再關頁：那格還在", async () => {
   const a = await fresh(); await closeStuck(a, "new");

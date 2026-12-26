@@ -95,12 +95,13 @@ export function createFirebaseNet(opts = {}) {
   // held：剛讀到伺服器的存檔、畫面還沒換過去，手上的是舊資料配新 base，這時候不能寫。
   // loadSave 改了 rev 以後，要到 dropPending 或 recover 才放開；中間不能寫那一格，不然下次會把伺服器的蓋掉
   const stash = createStash();
-  let base = null, sent = [], inflight = null, held = false;
+  let base = null, sent = [], inflight = null, held = false, changedAt = 0; // changedAt：最後一次改動
+  const recoverMs = opts.recoverMs ?? 5000; // 補送最多等多久，不能卡住登入
   const hidden = () => typeof document !== "undefined" && !!document.hidden;
   function keep() {
     const data = pending || (sending ? inflight : null);
     if (!data || !me || !base || held) return;
-    stash.put(me.id, { data: JSON.stringify(data), base: base.rev, baseHash: base.hash, sent: sent.slice(), v: SAVE_VERSION, need: NUM.need, at: Date.now() });
+    stash.put(me.id, { data: JSON.stringify(data), base: base.rev, baseHash: base.hash, sent: sent.slice(), v: SAVE_VERSION, need: NUM.need, at: changedAt });
   }
   function setState(s, extra = {}) { if (state === s && s !== "retrying") return; state = s; emit("status", { state: s, ...extra }); }
 
@@ -216,7 +217,7 @@ export function createFirebaseNet(opts = {}) {
     return out;
   }
   function saveSoon(data, ms = saveDelayMs) {
-    pending = data;
+    pending = data; changedAt = Date.now();
     hookWindow();
     if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; flush().catch(() => {}); }, ms);
     if (hidden()) keep(); // 看不見的期間又改了
@@ -247,7 +248,8 @@ export function createFirebaseNet(opts = {}) {
     pending = null; missed = false; inflight = null; held = false;
     stash.clearMine();
   }
-  // 登入讀完存檔之後：上次離開時沒送到的那份，伺服器沒被改過才補。回傳補上的存檔、"conflict"（要重讀）或 null
+  // 登入讀完存檔之後：上次離開時沒送到的那份，伺服器沒被改過才補。回傳要用的存檔、"conflict"（要重讀）或 null。
+  // 送不出去（斷線、卡住）也回那份給畫面用，之後照平常的方式重試
   async function recover() {
     held = false;
     const id = me && me.id;
@@ -260,12 +262,19 @@ export function createFirebaseNet(opts = {}) {
     if (!best) return null;
     let data;
     try { data = JSON.parse(best[1].data); } catch (e) { stash.remove(best[0]); return null; }
+    const g = gen;
+    let timer = null;
     try {
-      const out = await save(data);
+      const out = await Promise.race([save(data), new Promise((res, rej) => { timer = setTimeout(() => rej(new NetError(0, "network", "補送太久")), recoverMs); })]);
       if (out.stale) return null;
-      stash.remove(best[0]); // 寫成功，或確定不符合了才清；斷線丟錯就留著下次補
+      stash.remove(best[0]); // 寫成功，或確定不符合了才清
       return out.conflict ? "conflict" : data;
-    } catch (e) { return null; }
+    } catch (e) {
+      if (g !== gen || !me || me.id !== id) return null;
+      dropPending(); // 卡住的那次作廢：晚回來也不算數
+      saveSoon(data); changedAt = best[1].at; // 那一格留著
+      return data;
+    } finally { clearTimeout(timer); }
   }
 
   // ── 網路的時間（決定 0026，翊文 11-09：「遊戲裡的內容也是跟著那網路抓取的真實時間時間」） ──
