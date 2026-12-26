@@ -28,10 +28,11 @@ const CASES = {
   ...Object.fromEntries([["賽馬衝起步", "dash:4.65"], ["賽馬衝快完", "dash:5.2"], ["賽馬兩隻衝", "dash2:6.4"]].map(([k, at]) => [k, { url: "mock#race3d:" + at, sizes: [PC, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
   // 立體佩佩（試作）：五隻站著、抱枕、跟紙板比；跑和六個動作；手機的賽道上往上跑、往下跑各十張
   立體佩佩: { url: "mock&act=stand&t=0.3&high=22#pepe3d:five", sizes: [PC], ready: "!!window.__pepe", begin: "1", still: true,
-    more: [["站側", "mock&act=stand&t=0.3&high=22&yaw=60#pepe3d:five"], ["抱枕", "mock&act=hug&t=0.3&high=30&yaw=25#pepe3d:five"], ["比", "mock&act=stand&t=0.3#pepe3d:pair"]] },
+    more: [["站側", "mock&act=stand&t=0.3&high=22&yaw=60#pepe3d:five"], ["抱枕", "mock&act=hug&t=0.3&high=30&yaw=25#pepe3d:five"], ["紙板", "mock&act=stand&t=0.3&high=22&paper#pepe3d:five"]] },
   立體佩佩動作: { url: "mock&act=run&t=0&high=38&yaw=35#pepe3d:five", sizes: [PC], ready: "!!window.__pepe", begin: "1", still: true,
     more: [0.1, 0.2, 0.3].map(t => ["跑" + t, `mock&act=run&t=${t}&high=38&yaw=35#pepe3d:five`]).concat([0.1, 0.4, 0.7].map(t => ["動作" + t, `mock&t=${t}#pepe3d:acts`])) },
-  ...Object.fromEntries([["立體佩佩往上", 91.6], ["立體佩佩往下", 22]].map(([k, from]) => [k, { url: `mock&solid&sky=day&seed=7&len=105#race3d:at:${from}`, sizes: [SMALL], ready: "!!window.__race", begin: "1", still: true, more: Array.from({ length: 9 }, (_, i) => [String(i + 1), `mock&solid&sky=day&seed=7&len=105#race3d:at:${(from + (i + 1) * 0.4).toFixed(1)}`]) }])),
+  ...Object.fromEntries([["立體佩佩往上", 91.6], ["立體佩佩往下", 22], ["立體佩佩彎", 42.2]].map(([k, from]) => [k, { url: `mock&solid&sky=day&seed=7&len=105#race3d:at:${from}`, sizes: [SMALL], ready: "!!window.__race", begin: "1", still: true, more: Array.from({ length: 9 }, (_, i) => [String(i + 1), `mock&solid&sky=day&seed=7&len=105#race3d:at:${(from + (i + 1) * 0.4).toFixed(1)}`]) }])),
+  立體佩佩頒獎: { url: "mock&solid&sky=day#race3d:pay:9", sizes: [PC, SMALL], ready: "!!window.__race", begin: "1", still: true },
   // 賽馬展廳，白天、晚上：三條賽道的過橋、橋下、上坡、往上跑、衝線，加看馬和頒獎台
   ...Object.fromEntries([["賽馬展廳白天", "day"], ["賽馬展廳晚上", "night"]].map(([k, sky]) => [k, { url: `mock&sky=${sky}#race3d:cheer`, sizes: [PC, SMALL], ready: "!!window.__race", begin: "1", still: true,
     more: [[4, 71, "0,14,30,46,53"], [7, 105, "25,33,50,103"], [11, 58, "9,22,28,34"]].flatMap(([seed, len, at]) => at.split(",").map(n => [`${seed}號_${n}`, `mock&sky=${sky}&seed=${seed}&len=${len}#race3d:at:${n}`])).concat([["頒獎", `mock&sky=${sky}#race3d:pay:9`]]) }])),

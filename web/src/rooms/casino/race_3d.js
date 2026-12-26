@@ -68,13 +68,20 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   // 試作：網址加 &solid 換成完全立體的佩佩（fx/pepe_body.js）。紙板照樣算站哪、多大，只是不畫
   let troop = null; if (import.meta.env && import.meta.env.DEV && /[?&]solid\b/.test(location.search)) { const [{ makeTroop }, M] = await Promise.all([import("../../fx/pepe_body.js"), import("../../core/mock/pepe3d_mock.js")]); troop = makeTroop(RACE_WHO, await M.troopHats(RACE_WHO)); scene.add(troop.group); troop.hold.forEach(o => { const c = makeCushion("", "", () => {}); c.scale.setScalar(92); o.add(c); o.visible = false; }); }
   const clip = (x, m) => Math.max(-m, Math.min(m, x)), swing = x => Math.atan2(Math.sin(x), Math.cos(x));
+  // 往上跑（背對鏡頭）的時候臉轉哪邊：只看賽道算，選了壹邊就不換；過彎真的要換，前後 1.2 格慢慢轉過去
+  let sides = null, sidesOf = null; const heading = (d, p) => { const q = U.at(d + 0.35, p), b = U.at(Math.max(0, d - 0.35), p); return [Math.atan2(q.x - b.x, q.z - b.z), Math.atan2(q.y - b.y, Math.hypot(q.x - b.x, q.z - b.z) || 1)]; };
+  function sideAt(d, p) {
+    if (sidesOf !== U) { sidesOf = U; sides = actors.map((_, i) => { let s = 0; return Array.from({ length: Math.ceil((L + 8) * 4) }, (_, k) => { const [g] = heading(k / 4, i); s = s && Math.abs(g) > 2.4 ? s : g < 0 ? -1 : 1; return { s, back: Math.abs(g) > 1.2 }; }); }); }
+    const list = sides[p], k = Math.min(list.length - 1, Math.round(d * 4)); if (!list[k].back) return list[k].s;
+    let sum = list[k].s, n = 1; for (const w of [-1, 1]) for (let i = 1; i <= 5; i++) { const o = list[k + w * i]; if (!o || !o.back) break; const f = 1 - Math.max(0, Math.abs(k + w * i - d * 4) - 4); if (f <= 0) break; sum += o.s * Math.min(1, f); n += Math.min(1, f); } return sum / n;
+  }
   function solid() {
     actors.forEach((a, p) => {
       a.body.children.forEach(o => { if (o !== a.mark) o.visible = false; }); a.wind.visible = false; const { x, y, z } = a.g.position, m = a.g.visible ? a.mv : null; troop.hold[p].visible = !!(m && m.hug && m.slip == null);
       if (!a.g.visible) { troop.put(p, 0, -50, 0); troop.act(p, "stand", 0); return; }
       if (!m) { const jump = a.body.position.y > 0.02 && (v.step === "pay" || done), t = performance.now() / 1000; troop.put(p, x, y, z, v.step === "pay" || !U ? 0 : 0.5, a.size); troop.act(p, jump ? "jump" : "stand", jump ? t + p * 0.2 : t + p); return; }
-      const d = Math.max(0, m.x), q = U.at(d + 0.35, p), b = U.at(Math.max(0, d - 0.35), p), run = Math.hypot(q.x - b.x, q.z - b.z) || 1, go = Math.atan2(q.x - b.x, q.z - b.z), side = (a.side = a.side && Math.abs(go) > 2.4 ? a.side : go < 0 ? -1 : 1), yaw = Math.abs(go) > 2.2 ? side * 2.2 : go, up = Math.atan2(q.y - b.y, run), turn = clip(-swing(U.at(d + 0.9, p).a - U.at(Math.max(0, d - 0.9), p).a) * 1.1, 1);
-      troop.put(p, x, y + (m.air || 0), z, yaw, a.size); const more = { fast: clip(m.sp / 3.2, 1.3), up, turn: -turn, step: m.x * CELL * 0.72, look: clip(-yaw * 0.68, 1.5), trip: m.trip || 0 };
+      const d = Math.max(0, m.x), [go, up] = heading(d, p), side = sideAt(d, p), far = Math.min(Math.abs(go), 2.2), yaw = Math.abs(go) < 1.2 ? go : Math.PI - side * (Math.PI - far), turn = clip(-swing(U.at(d + 0.9, p).a - U.at(Math.max(0, d - 0.9), p).a) * 1.1, 1);
+      troop.put(p, x, y + (m.air || 0), z, yaw, a.size); const more = { fast: clip(m.sp / 3.2, 1.3), up, turn: -turn, step: m.x * CELL * 0.72, look: Math.abs(go) < 1.2 ? -go * 0.68 : -side * Math.min(far * 0.68, 1.5), trip: m.trip || 0 };
       if (m.slip != null) troop.act(p, "slip", m.slip); else troop.act(p, m.sp < 0.15 ? "stand" : m.hug ? "hug" : "run", m.sp < 0.15 ? performance.now() / 1000 + p : 0, more);
     });
   }
