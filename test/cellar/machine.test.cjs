@@ -222,6 +222,13 @@ T("推車撞到牠：那一招沒了，每隻一場一次", () => {
   const s = mkC({ f: [1, 4] }), z = G.bdGet(s, "f"); stare(z); assert.ok(slot(s).stops); const ev = pull(s, "p1", C); assert.ok(!z.intent && evs(ev, "jam").length === 1);
   stare(z); const u = G.bdGet(s, "p1"); [u.x, u.y] = [1, 4]; [z.x, z.y] = [0, 4]; z.x = 0; s.machine.now = [[2, 4]]; [u.x, u.y] = [3, 4]; [z.x, z.y] = [1, 4]; u.moved = u.acted = false; pull(s, "p1", C); assert.ok(z.intent, "第二次不取消");
 });
+T("推車回家：一段一段直直走、不穿牆；原位被另一台佔著的，那台走了再回補", () => {
+  const at = [[2, 4], [4, 3]], run = now => { const s = mkC({ f: [3, 0], p1: [3, 1] }, { at }); s.machine.now = JS(now); G.bdGet(s, "f").hp = 1; const ev = G.bdAct(s, "me", "p1", { k: "push", to: "f" }).ev; return { s, ev: evs(ev, "roll") }; };
+  for (const now of [[[6, 6], [2, 4]], [[0, 7], [6, 0]], [[1, 2], [5, 5]]]) {
+    const { s, ev } = run(now); assert.deepStrictEqual(JS(s.machine.now), at, JSON.stringify(now));
+    for (const e of ev) { assert.strictEqual(Math.abs(e.dir[0]) + Math.abs(e.dir[1]), 1, "只走直的"); const n = Math.abs(e.to[0] - e.from[0]) + Math.abs(e.to[1] - e.from[1]); for (let k = 1; k <= n; k++) assert.notStrictEqual(s.map[e.from[1] + e.dir[1] * k][e.from[0] + e.dir[0] * k], "#", "穿牆"); }
+  }
+});
 T("推車：地上的東西和燈擋住就停在前面，不蓋過去", () => {
   const s = mkC({}, { more: { things: [{ id: "a", x: 0, y: 4 }] } }); pull(s, "p1", C); assert.deepStrictEqual(now(s), [[1, 4]]);
   const l = mkC({}, { more: { lamps: [[0, 4]] } }); pull(l, "p1", C); assert.deepStrictEqual(now(l), [[1, 4]]);

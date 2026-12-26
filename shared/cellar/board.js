@@ -142,7 +142,7 @@ export function bdCartWay(s, i, dir) {
   const m = s.machine, wall = (x, y) => bdTile(s, x, y) === "#";
   return machRoll(m, i, dir, {
     block: (x, y, a, b) => bdBlocked(s, x, y) || bdHigh(s, x, y) !== bdHigh(s, a, b),
-    item: (x, y) => s.lamps.some(l => l[0] === x && l[1] === y) || s.things.some(t => !t.held && !t.gone && t.x === x && t.y === y),
+    item: (x, y) => s.lamps.some(l => l[0] === x && l[1] === y) || bdDecorAt(s, x, y) || s.things.some(t => !t.held && !t.gone && t.x === x && t.y === y),
     unit: (x, y) => bdAt(s, x, y),
     stop: (x, y) => { if ((wall(x - 1, y) || wall(x + 1, y)) && (wall(x, y - 1) || wall(x, y + 1))) return false; if ((m.keep || []).some(p => p[0] === x && p[1] === y)) return false; const was = bdParts(s), c = { ...s, machine: { ...m, now: m.now.map((p, k) => (k === i ? [x, y] : p)) } }; return bdParts(c) <= was; },
   });
@@ -158,16 +158,28 @@ function bdCartGo(s, i, dir, way, by, ev) {
   if (!o.gone && !o.down && !(o.side === "foe" && o.big) && !bdBlocked(s, x, y) && !bdAt(s, x, y) && bdHigh(s, x, y) <= bdHigh(s, o.x, o.y)) bdSlide(s, o, dir[0], dir[1], ev);
   bdSettle(s, ev);
 }
-// 牠安靜了：推車回原本的位置；那格有人或有車，停在最近的空格
+// 牠安靜了：推車回原本的位置；那格有人、有東西、有燈或有車，停在最近的空格。原位被別台佔著的，那台開走以後再回補。
+//   車沿著地板走，一段直的記一個 roll（畫面只會直直滑，斜著記會穿牆再跳回去）
+const bdDecorAt = (s, x, y) => (s.decor || []).some(d => d[1] === x && d[2] === y);
+const bdNext = c => BD_DIRS.map(([a, b]) => [c[0] + a, c[1] + b]);
+function bdCartPath(s, from, to) {
+  const came = new Map([[from.join(), null]]), q = [from];
+  while (q.length) { const c = q.shift(); if (c[0] === to[0] && c[1] === to[1]) break; for (const n of bdNext(c)) if (!came.has(n.join()) && bdTile(s, ...n) !== "#" && (n.join() === to.join() || (!s.lamps.some(l => l[0] === n[0] && l[1] === n[1]) && !bdDecorAt(s, ...n)))) { came.set(n.join(), c); q.push(n); } }
+  const path = []; for (let c = came.has(to.join()) ? to : null; c; c = came.get(c.join())) path.unshift(c); return path;
+}
+function bdHomeOne(s, i, ev) {
+  const m = s.machine, home = m.at[i], from = m.now[i]; if (from[0] === home[0] && from[1] === home[1]) return false;
+  const free = ([x, y]) => (x === from[0] && y === from[1]) || (!bdBlocked(s, x, y) && !bdAt(s, x, y) && !bdDecorAt(s, x, y) && !s.lamps.some(l => l[0] === x && l[1] === y) && !s.things.some(t => !t.held && !t.gone && t.x === x && t.y === y)), seen = new Set([home.join()]), q = [home];
+  let to = null; while (q.length && !to) { const c = q.shift(); if (free(c)) { to = c; break; } for (const n of bdNext(c)) if (!seen.has(n.join()) && bdTile(s, ...n) !== "#") { seen.add(n.join()); q.push(n); } }
+  if (!to || (to[0] === from[0] && to[1] === from[1])) return false;
+  const path = bdCartPath(s, from, to); if (path.length < 2) return false;
+  let a = path[0];
+  for (let k = 1; k < path.length; k++) { const p = path[k - 1], c = path[k], d = [c[0] - p[0], c[1] - p[1]], n = path[k + 1]; if (n && n[0] - c[0] === d[0] && n[1] - c[1] === d[1]) continue; ev.push({ t: "machine", k: "roll", from: a.slice(), to: c.slice(), dir: d, bump: false }); a = c; }
+  m.now = m.now.map((p, k) => (k === i ? to.slice() : p)); return true;
+}
 function bdHome(s, ev) {
   const m = s.machine; if (!m || !m.now) return;
-  m.at.forEach((home, i) => {
-    const from = m.now[i]; if (from[0] === home[0] && from[1] === home[1]) return;
-    const free = ([x, y]) => (x === from[0] && y === from[1]) || (!bdBlocked(s, x, y) && !bdAt(s, x, y) && !s.things.some(t => !t.held && !t.gone && t.x === x && t.y === y)), seen = new Set([home.join()]), q = [home];
-    let to = null; while (q.length && !to) { const c = q.shift(); if (free(c)) { to = c; break; } BD_DIRS.forEach(([a, b]) => { const n = [c[0] + a, c[1] + b]; if (!seen.has(n.join()) && bdTile(s, ...n) !== "#") { seen.add(n.join()); q.push(n); } }); }
-    if (!to || (to[0] === from[0] && to[1] === from[1])) return;
-    m.now = m.now.map((p, k) => (k === i ? to.slice() : p)); ev.push({ t: "machine", k: "roll", from, to: to.slice(), dir: [Math.sign(to[0] - from[0]), Math.sign(to[1] - from[1])], bump: false });
-  });
+  for (let pass = 0; pass < 3; pass++) if (!m.at.map((h, i) => bdHomeOne(s, i, ev)).some(Boolean)) break;
 }
 
 // ---------- 光 ----------
