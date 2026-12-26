@@ -407,5 +407,16 @@ T("打牌拿：拿不到的那樣桌上不寫（沒領開幕禮的隱形眼鏡�
   assert.strictEqual(G.hiPlayLeft(w, "d").west, null); assert.strictEqual(G.hiPlayLeft(w, "d").choco, C.play.choco);
   w.hdi.choco = C.cap.choco - C.gift.choco; assert.strictEqual(G.hiPlayLeft(w, "d").choco, null);
 });
+T("戒指款式：在意的旅客比較信；黑石戒被抓忘得快；佩佩戒多壹次；關著就跟玉尾戒壹樣", G => {
+  const plan = { a: "call", to: 0 }, run = (style, { id = "v-bin", r = 0.2, fake = 0, n = 1, on = true } = {}) => {
+    const x = ringTable(G), { t, ctx, a, npc, hand } = x; G.NUM.casino.rings.on = on; t.seats[npc].npc = { id, style: "wild" };
+    ctx.wallets[a].hdi.wear = style; assert.ok(G.hiRing(t, a, ctx, hand).ok); Object.assign(ctx.wallets[a].hdi.read, { n, fake }); bet(t, a, npc);
+    return G.hiNpcPlan(t, npc, plan, 1, ctx, () => r).a;
+  };
+  assert.strictEqual(run("silver"), "fold"); assert.strictEqual(run("silver", { id: "v-jie" }), "call"); assert.strictEqual(run("silver", { on: false }), "call");
+  assert.strictEqual(run("ruby", { fake: 1 }), "call"); assert.strictEqual(run("black", { fake: 1, r: 0.17 }), "fold"); assert.strictEqual(run("ruby", { fake: 1, r: 0.17 }), "call");
+  const per = G.NUM.casino.holdem.items.ringPerDay;
+  assert.strictEqual(run("pepe", { n: per + 1 }), "fold"); assert.strictEqual(run("silver", { n: per + 1 }), "call");
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
