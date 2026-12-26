@@ -7,6 +7,7 @@ const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ �
 //  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
 import { NUM } from "../../../../shared/core/config.js";
+import { trackMock } from "./race_track_mock.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
@@ -61,7 +62,14 @@ function build(step, uid) {
   };
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
   if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
+  if (/[?&]track\b/.test(location.search)) onTrack(view, step);
   return { mode: step, view, mine };
+}
+// &track=第幾格：隨機賽道（決定 0270）。跑的時候，打開網頁 9 秒後第三名剛好跑到那壹格
+const opened = Date.now();
+function onTrack(v, step) {
+  const { base, run, when } = trackMock(); Object.assign(v, base, { up: v.up }); if (!v.run) { v.things = []; return; }
+  const start = step === "pay" ? Date.now() - base.runSec * 1000 : Math.round(opened + 9000 - when(arg("track")) * 1000); v.run = { start, ...run }; if (step === "run") v.until = start + (base.runSec - 3) * 1000;
 }
 // &live：跑的時候丟東西的樣子（決定 0268）。跑的那一步只給抽好的 8 拍、還沒有名次；結算給全部
 function liveRun(v, mine, step, uid) {

@@ -13,22 +13,22 @@ import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, loadImg, seeded, texOf } from "../../fx/gl_stage.js";
 
 export const CELL = 0.6, GAP = 1.05, laneZ = p => (p - 2) * GAP;
-const WALL = laneZ(0) - 1.05, SIDE = GAP * 2.5, FONT = "'Noto Serif TC', serif", FRAME = { gold: "#d9a640", wood: "#8a5630", plain: "#e8dcc0", dark: "#3a2620" };
-const box = (w, h, d, m, x, y, z) => { const o = new Mesh(new BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; }, flat = (w, h, m, x, y, z) => { const o = new Mesh(new PlaneGeometry(w, h), m); o.position.set(x, y, z); return o; }, floorAt = (w, h, m, x, y, z) => { const o = flat(w, h, m, x, y, z); o.rotation.x = -Math.PI / 2; return o; };
+const WALL = laneZ(0) - 1.05, SIDE = GAP * 2.5; export const FONT = "'Noto Serif TC', serif", FRAME = { gold: "#d9a640", wood: "#8a5630", plain: "#e8dcc0", dark: "#3a2620" };
+export const box = (w, h, d, m, x, y, z) => { const o = new Mesh(new BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; }, flat = (w, h, m, x, y, z) => { const o = new Mesh(new PlaneGeometry(w, h), m); o.position.set(x, y, z); return o; }, floorAt = (w, h, m, x, y, z) => { const o = flat(w, h, m, x, y, z); o.rotation.x = -Math.PI / 2; return o; };
 
-const LANE = ["#e2604c", "#f2c53a", "#5aa84c", "#4a4a50", "#cfe6ee"], NAME = ["紅", "黃", "綠", "黑", "虹彩"]; // 每條跑道兩邊的線和起點的字，認得出是誰的
-const carpetOf = c => texOf(canvasOf(128, 128, g => { g.fillStyle = "#97303a"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#a63a42"; g.fillRect(0, 0, 64, 128); g.fillStyle = "#2a0f10"; g.fillRect(0, 0, 128, 14); g.fillRect(0, 114, 128, 14); g.fillStyle = c; g.fillRect(0, 2, 128, 9); g.fillRect(0, 117, 128, 9); g.fillStyle = "#e9c57a90"; g.fillRect(0, 10, 2, 108); g.fillRect(64, 10, 2, 108); }), true);
+export const LANE = ["#e2604c", "#f2c53a", "#5aa84c", "#4a4a50", "#cfe6ee"], NAME = ["紅", "黃", "綠", "黑", "虹彩"]; // 每條跑道兩邊的線和起點的字，認得出是誰的
+export const carpetOf = c => texOf(canvasOf(128, 128, g => { g.fillStyle = "#97303a"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#a63a42"; g.fillRect(0, 0, 64, 128); g.fillStyle = "#2a0f10"; g.fillRect(0, 0, 128, 14); g.fillRect(0, 114, 128, 14); g.fillStyle = c; g.fillRect(0, 2, 128, 9); g.fillRect(0, 117, 128, 9); g.fillStyle = "#e9c57a90"; g.fillRect(0, 10, 2, 108); g.fillRect(64, 10, 2, 108); }), true);
 const numberTex = L => texOf(canvasOf((L + 1) * 48, 48, (g, w) => { g.fillStyle = "#4a2418"; g.fillRect(0, 0, w, 48); g.fillStyle = "#f3d592"; g.textAlign = "center"; g.textBaseline = "middle"; for (let i = 1; i <= L; i++) { g.font = `800 ${i % 5 ? 25 : 34}px ${FONT}`; g.fillText(i === L ? "終" : String(i), i * 48 + 24, 26); } }));
-const checkTex = () => texOf(canvasOf(32, 32, g => { g.fillStyle = "#f7ead0"; g.fillRect(0, 0, 32, 32); g.fillStyle = "#2b1712"; g.fillRect(0, 0, 16, 16); g.fillRect(16, 16, 16, 16); }), true);
+export const checkTex = () => texOf(canvasOf(32, 32, g => { g.fillStyle = "#f7ead0"; g.fillRect(0, 0, 32, 32); g.fillStyle = "#2b1712"; g.fillRect(0, 0, 16, 16); g.fillRect(16, 16, 16, 16); }), true);
 const paperTex = () => texOf(canvasOf(64, 64, g => { g.fillStyle = "#b98d70"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#c29879"; g.fillRect(0, 0, 32, 64); }), true);
 const glowTex = () => texOf(canvasOf(128, 128, g => { const r = g.createRadialGradient(64, 64, 2, 64, 64, 62); r.addColorStop(0, "#ffe2a8c0"); r.addColorStop(0.4, "#ffcf8040"); r.addColorStop(1, "#ffcf8000"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
 const shineTex = () => texOf(canvasOf(256, 64, g => { g.clearRect(0, 0, 256, 64); [[20, 34], [92, 12], [150, 52], [224, 16]].forEach(([x, w]) => { const l = g.createLinearGradient(x - w, 0, x + w, 0); l.addColorStop(0, "#ffffff00"); l.addColorStop(0.5, "#ffffff8c"); l.addColorStop(1, "#ffffff00"); g.fillStyle = l; g.fillRect(x - w, 0, w * 2, 64); }); }), true);
-const signTex = () => texOf(canvasOf(128, 160, (g, w, h) => { g.fillStyle = "#f7c928"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2b1d08"; g.lineWidth = 7; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = "#2b1d08"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "900 48px sans-serif"; g.fillText("小心", w / 2, 54); g.fillText("地滑", w / 2, 110); }));
+export const signTex = () => texOf(canvasOf(128, 160, (g, w, h) => { g.fillStyle = "#f7c928"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2b1d08"; g.lineWidth = 7; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = "#2b1d08"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "900 48px sans-serif"; g.fillText("小心", w / 2, 54); g.fillText("地滑", w / 2, 110); }));
 // 很多個壹樣的，壹次畫完
-const many = (geo, m, list, set) => { const o = new InstancedMesh(geo, m, list.length), d = new Object3D(); list.forEach((v, i) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(d, v); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.frustumCulled = false; return o; };
+export const many = (geo, m, list, set) => { const o = new InstancedMesh(geo, m, list.length), d = new Object3D(); list.forEach((v, i) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); set(d, v); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.frustumCulled = false; return o; };
 
 // 牆上的畫：圖照原本的長寬放進框裡
-async function hang(pic, art, small) {
+export async function hang(pic, art, small) {
   const tag = (art.svg.match(/<svg[^>]*>/) || [""])[0], b = ((tag.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 1 1").split(/[\s,]+/).map(Number), a = b[2] / b[3] || 1, im = await loadImg(art.svg.replace(/<svg[^>]*>/, t => t.replace(/\s(width|height)="[^"]*"/g, () => "")));
   if (!im) return; const W = a > 1 ? 256 : 256 * a, H = a > 1 ? 256 / a : 256, s = (small ? 160 : 256) / 256; pic.show(texOf(canvasOf(Math.round(W * s), Math.round(H * s), (g, w, h) => { g.fillStyle = "#efe3c8"; g.fillRect(0, 0, w, h); g.drawImage(im, (256 - W) / 2 * (im.width / 256), (256 - H) / 2 * (im.height / 256), W * (im.width / 256), H * (im.height / 256), 0, 0, w, h); })), a);
 }
