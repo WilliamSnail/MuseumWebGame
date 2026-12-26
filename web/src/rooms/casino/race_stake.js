@@ -1,0 +1,36 @@
+// 賽馬押的那步：卡片上的籌碼堆、幾次，和籌碼從「押」飛到卡片（翊文 12-26：分次加注要看得出加了幾次）
+import { casNum } from "../../../../shared/casino/core.js";
+import { h } from "../../core/ui_dom.js";
+
+const STACK = 6; // 疊到 6 枚為止，數字照加
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// stake：stakeOf 給的那幾列
+export function stakeEl(stake, KIND) {
+  if (!stake.length) return null;
+  const n = stake.reduce((a, x) => a + x.n, 0);
+  return h("span", { class: "race-stake" },
+    h("span", { class: "race-stack", "aria-hidden": "true" }, Array.from({ length: Math.min(n, STACK) }, () => h("i"))),
+    stake.map(x => h("span", { class: "race-stake-row" }, stake.length > 1 ? h("small", null, KIND[x.k]) : null, h("b", null, `共 ${casNum(x.amt)}`), h("em", null, h("span", null, String(x.n)), h("span", { class: "race-wide" }, " 次")))));
+}
+
+// from：按下去的鈕；card()：落在哪張卡（中間可能重畫過，落地的時候才找）
+export function dropChip(from, card, text) {
+  if (!from || !from.getBoundingClientRect || still()) return;
+  const a = from.getBoundingClientRect(), to = card();
+  if (!to) return;
+  const b = to.getBoundingClientRect(), chip = h("i", { class: "race-flychip", "aria-hidden": "true" });
+  document.body.append(chip);
+  const x0 = a.left + a.width / 2 - 9, y0 = a.top + a.height / 2 - 9, x1 = b.right - 18, y1 = b.top + b.height / 2 - 9;
+  chip.animate([{ transform: `translate(${x0}px, ${y0}px)` }, { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) - 46}px) scale(1.25)`, offset: .55 }, { transform: `translate(${x1}px, ${y1}px)` }], { duration: 380, easing: "ease-in" }).finished.then(() => {
+    chip.remove();
+    const el = card();
+    if (!el) return;
+    el.animate([{ translate: "0 0" }, { translate: "0 -5px" }, { translate: "0 0" }], { duration: 220 });
+    const num = el.querySelector(".race-stake");
+    if (num) num.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: 260 });
+    const r = el.getBoundingClientRect(), up = h("b", { class: "race-plus", "aria-hidden": "true", style: `left:${r.left + r.width / 2}px; top:${r.top + 6}px` }, "+" + text);
+    document.body.append(up);
+    up.animate([{ transform: "translate(-50%, 0)", opacity: 1 }, { transform: "translate(-50%, -28px)", opacity: 0 }], { duration: 800, easing: "ease-out" }).finished.then(() => up.remove());
+  }, () => chip.remove());
+}

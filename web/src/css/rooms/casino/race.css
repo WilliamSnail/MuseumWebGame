@@ -457,3 +457,23 @@ body.reduce-motion .race-dot { transition: none; }
 .race-pepe { position: relative; }
 .race-pepe > .race-fit { position: absolute; left: 8px; top: -8px; padding: 0 6px; border-radius: 4px; font-size: var(--type-tiny); font-style: normal; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #F3EBD8; }
 @media (max-width: 999px) { .race-pepe > .race-fit { left: -1px; top: 4px; padding: 2px 0; writing-mode: vertical-rl; line-height: 1.2; box-shadow: none; } .race-pepe > .race-fit .race-wide { display: none; } }
+
+/* 跑的卡片：自己的頭像金圈（翊文 12-26） */
+.race-on .seats-face.me { border-radius: 50%; box-shadow: 0 0 0 2px #FFD34D, 0 0 0 4px #6B4A10; margin-inline: 2px; }
+
+/* ---------- 押了多少、幾次（翊文 12-26） ---------- */
+.race-stake { display: flex; flex-direction: column; align-items: center; line-height: 1.2; grid-column: 1 / -1; color: #7A1F28; }
+.race-stake-row { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: var(--type-tiny); }
+.race-stake-row b { font-size: var(--type-small); font-weight: 900; }
+.race-stake-row em { font-style: normal; font-weight: 800; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #7A1F28; color: #FFF6DC; text-align: center; }
+.race-stack { position: absolute; right: 4px; top: 22px; display: flex; flex-direction: column-reverse; }
+.race-stack i, .race-flychip { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2px dashed #FFF6DC; background: #C83A24; box-shadow: 0 0 0 1px #5A1408, 0 2px 0 #5A1408; }
+.race-stack i { width: 16px; height: 7px; border-radius: 4px; border-width: 1px; margin-top: -1px; }
+.race-flychip { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.race-plus { position: fixed; z-index: 60; pointer-events: none; font-size: var(--type-body); font-weight: 900; color: #FFD34D; text-shadow: 0 0 3px #2A1E16, 0 1px 0 #2A1E16; white-space: nowrap; }
+@media (max-width: 999px) { .race-stake .race-wide { display: none; } .race-stack { right: 1px; top: 18px; } .race-stack i { width: 11px; } .race-stake-row { gap: 2px; } .race-stake-row b { font-size: var(--type-tiny); } }
+
+/* 手機的賽馬：邀請、通知卡改從上面出來，不蓋小圖和五張佩佩卡（翊文 12-26） */
+@media (max-width: 999px) { body:has(.race) .inv-stack { top: calc(env(safe-area-inset-top) + 4px); bottom: auto; } }
+/* 手機卡片窄：次數的小圓圈放到籌碼上面，下面只寫「共多少」 */
+@media (max-width: 999px) { .race-stake-row em { position: absolute; right: 1px; top: 3px; line-height: 16px; } .race-stake-row + .race-stake-row em { top: 34px; } }
