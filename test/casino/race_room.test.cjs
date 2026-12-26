@@ -183,7 +183,7 @@ T("換版那一場（一輪 80 秒、沒有賽道、舊賠率收的注）：整�
   w.go("b", { act: "look" }, at(1, 1));
   assert.strictEqual(money(w), before, "退回，一分不多"); assert.strictEqual(w.ctx.house.hold, null); assert.deepStrictEqual(w.state.lost, { day: DAY, n: 777 });
   assert.strictEqual(w.state.rules, G.CAS_RACE_RULES); assert.ok(w.state.cond.track !== undefined && w.state.next.track !== undefined, "新的場有賽道");
-  assert.strictEqual((G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(1, 1)).lastNet || {}).net, 500, "號碼變小了，上一場還是看得到");
+  assert.strictEqual((G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(1, 1)).lastNet || {}).back, true, "看得到退注那句");
 });
 T("改秒數以後（時間表重排、號碼對不起來）：照常結掉、換場，不卡住", () => {
   const was = C.runBase;
@@ -409,6 +409,15 @@ T("別版規則收的注（上線、退版那一刻）：沒結算的整場退�
   assert.strictEqual(w.ctx.house.hold, null); assert.strictEqual(w.state.rules, G.CAS_RACE_RULES);
   assert.strictEqual(w.state.race, G.casRaceAt(at(0, 26)).race); assert.deepStrictEqual(w.state.lost, { day: DAY, n: 12345 });
   assert.ok(!w.state.bets.some(b => !b.npc));
+  assert.strictEqual((G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 27)).lastNet || {}).back, true, "看得到退注那句");
+  assert.strictEqual(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 26) + 700000).lastNet, null, "十分鐘以後不再提");
+  // 別版記的開始時間不能黏著：隔天結算的要算隔天、歸零
+  w.state.start = at(0, 0); w.state.rules = 99;
+  const next = G.casRaceAt(at(0, 0) + 86400000).start + 1000; // 隔天同一個時間那一場
+  w.go("a", { act: "tick" }, next);
+  assert.strictEqual(w.state.start, G.casRaceAt(next).start);
+  w.go("a", { act: "tick" }, w.state.start + 21000); w.go("a", { act: "tick" }, w.state.start + (40 + w.state.sec.run + 1) * 1000);
+  assert.ok(w.state.settled); assert.strictEqual(w.state.lost.day, G.taipeiDay(w.state.start)); assert.ok(w.state.lost.day !== DAY); assert.strictEqual(w.state.lost.n, 0);
 });
 T("改賠率：出範圍就不收；旅客的注照改、不擋", () => {
   const P = (x, y) => ({ first: [x, y, 0, 0, 0], two: [x, y, 0, 0, 0] }), cap = { one: 100000, hall: 300000 }, bet = (o = {}) => ({ uid: "a", k: "first", p: 0, amt: 1000, m: 2, ...o });
