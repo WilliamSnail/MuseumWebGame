@@ -1,6 +1,6 @@
 // 開發用：#race3d 只看佩佩賽跑的立體跑道（rooms/casino/race_3d.js），資料是假的。不用登入
 //   #race3d 看馬（在閘門後面）、:half 跑到壹半、:finish 衝線、:photo 看照片判定、:win 第壹名、:wax 打蠟的、:play 從倒數演到完。後面加秒數可以停在別的時候，例如 #race3d:half:4.2
-//   :bet 押（看馬是 :cheer）、:pay 結算站上頒獎台、:paid 彩帶落完、:walk 跑完接著走上頒獎台、:toss 跑到壹半丟的東西飛過來、:live 分段給（照伺服器的時間壹段壹段來，演到完）、:long、:short 是 36、20 格的看馬
+//   :bet 押（看馬是 :cheer）、:pay 結算站上頒獎台、:paid 彩帶落完、:walk 跑完接著走上頒獎台、:dash、:dash2 有人喊到衝壹下（壹隻、兩隻壹起）、:toss 跑到壹半丟的東西飛過來、:live 分段給（照伺服器的時間壹段壹段來，演到完）、:long、:short 是 36、20 格的看馬
 //   :at:第幾格 隨機賽道（決定 0270）停在第三名跑到那壹格的時候，0 是看馬、-1 是從頭演到完；網址加 &seed=種子、&len=幾格（沒加是 2、105）
 //   框的大小照新排法甲（12-26）的四種畫面（SIZE）；上面的虛線是要讓給頭像、牌子的地方，網址加 ?box 才畫
 import { pepeKey, pillowKeyOf } from "../../../../shared/core/logic.js";
@@ -12,7 +12,8 @@ const BEATS = [[3, 1, 2, 1, 2], [3, 2, 2, 1, 2], [2, 3, 3, 2, 3], [4, 2, 2, 1, 2
 const view = (step, more) => ({ race: 41, step, L: 28, wax: false, up: 1, tie: false, pepe: [1, 0, 1, 2, 1].map(form => ({ form, last: [] })), who: [{ uid: "me", name: "你" }, { uid: "mi", name: "阿咪" }, { uid: "lo", name: "名字很長的館友" }],
   things: [{ p: 3, at: 12, d: -1, by: "me" }, { p: 0, at: 17, d: 1, by: "mi", key: KEY }, { p: 1, at: 9, d: 1, by: "me", key: KEY }], run: step === "run" || step === "pay" ? { start: Date.now() + 3000, beatMs: 850, beats: BEATS, order: [1, 2, 3, 4, 0], close: true, tie: false } : null, ...more });
 const TOSS = [{ p: 0, at: null, d: 1, by: "mi", key: KEY, beat: 4 }, { p: 3, at: null, d: -1, by: "lo", beat: 4 }, { p: 2, at: null, d: 1, by: "me", key: KEY, beat: 8 }];
-const CASES = { toss: ["run", { things: TOSS }, 2.95], live: ["run", { things: TOSS }], start: ["bet"], cheer: ["cheer", { things: [0, 1, 2, 3, 4].flatMap(p => [1, -1].map(d => ({ p, at: null, d, by: ["me", "mi", "lo"][(p + (d > 0 ? 0 : 1)) % 3], key: d > 0 ? KEY : null }))) }], wax: ["cheer", { wax: true }], half: ["run", null, 5.2], long: ["bet", { L: 36, things: [{ p: 1, at: 30, d: 1, by: "mi", key: KEY }] }], short: ["bet", { L: 20 }], bet: ["bet"], pay: ["pay", null, 2.2], paid: ["pay", null, 9], walk: ["pay"], finish: ["run", null, 9.15], photo: ["run", { run: { start: 0, beatMs: 850, beats: BEATS, order: [1, 2, 3, 4, 0], close: true, tie: true } }, 13], win: ["run", null, 14.6], play: ["run"] };
+const DASH = surge => ({ run: { start: Date.now() + 3000, beatMs: 850, beats: BEATS, order: [1, 2, 3, 4, 0], close: false, tie: false, surge } });
+const CASES = { dash: ["run", DASH([{ p: 2, beat: 5, by: ["mi"] }]), 4.65], dash2: ["run", DASH([{ p: 1, beat: 7, by: ["lo", "mi", "me"] }, { p: 3, beat: 7, by: ["lo"] }]), 6.4], toss: ["run", { things: TOSS }, 2.95], live: ["run", { things: TOSS }], start: ["bet"], cheer: ["cheer", { things: [0, 1, 2, 3, 4].flatMap(p => [1, -1].map(d => ({ p, at: null, d, by: ["me", "mi", "lo"][(p + (d > 0 ? 0 : 1)) % 3], key: d > 0 ? KEY : null }))) }], wax: ["cheer", { wax: true }], half: ["run", null, 5.2], long: ["bet", { L: 36, things: [{ p: 1, at: 30, d: 1, by: "mi", key: KEY }] }], short: ["bet", { L: 20 }], bet: ["bet"], pay: ["pay", null, 2.2], paid: ["pay", null, 9], walk: ["pay"], finish: ["run", null, 9.15], photo: ["run", { run: { start: 0, beatMs: 850, beats: BEATS, order: [1, 2, 3, 4, 0], close: true, tie: true } }, 13], win: ["run", null, 14.6], play: ["run"] };
 function onTrack(at) {
   const { base, run, when } = trackMock(); if (!at) return ["bet", { ...base, things: [] }];
   const more = { ...base, up: null, run: { start: Date.now() + 3000, ...run } }; return at < 0 ? ["run", more] : ["run", more, when(at)];
