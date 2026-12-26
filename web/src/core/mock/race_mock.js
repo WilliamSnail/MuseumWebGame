@@ -19,7 +19,8 @@ function build(step, uid) {
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {
-    r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: true, next: { L: 36, wax: false, pepe: [{ form: 2, last: [1, 4, 2, 5] }, { form: 1, last: [1, 2, 1, 3] }, { form: 0, last: [3, 4, 3, 5] }, { form: 1, last: [2, 3, 5, 1] }, { form: 1, last: [] }] },
+    r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: !/[?&]dry\b/.test(location.search), // &dry：照乾地板用
+    next: { L: 36, wax: false, pepe: [{ form: 2, last: [1, 4, 2, 5] }, { form: 1, last: [1, 2, 1, 3] }, { form: 0, last: [3, 4, 3, 5] }, { form: 1, last: [2, 3, 5, 1] }, { form: 1, last: [] }] },
     pepe: [{ form: 1, last: [1, 4, 2, 5, 1] }, { form: 0, last: [2, 1, 3, 1, 4] }, { form: 1, last: [4, 3, 5, 2, 3] }, { form: 2, last: [3, 5, 1, 4, 2] }, { form: 1, last: [5, 2, 4, 3, 5] }],
     was: { first: [6.0, 3.4, 5.1, 4.6, 4.9], two: [2.6, 1.5, 2.2, 2.0, 2.1] },
     odds: after ? { first: [6.3, 2.7, 5.4, 6.8, 4.9], two: [2.8, 1.3, 2.3, 2.9, 2.1] } : null,
