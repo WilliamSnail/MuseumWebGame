@@ -26,7 +26,7 @@
 import { NUM } from "../core/config.js";
 import { casCount, casHouseMove, casHouseWorldOut, casPoolGain, casPoolWorldOut, casWorldLow, casWorldOut, casWorldRoom } from "./book.js";
 import { nwUnitOf } from "../world/core.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { hashStr, mulberry32, secretSeed } from "../core/logic_base.js";
 import { casArtFix, casArtHouse, casArtPrice, casArtSellBase, casArtTaken } from "./art.js";
 import { casArtBookMay, casArtBookNpc, casArtBookSold, casArtReopenDay } from "./art_book.js";
 import { casArtNpcAucCap, casArtNpcCan, casArtNpcDayMax, casArtNpcDid, casArtNpcMax, casArtNpcSpend, casArtNpcOffer, casArtNpcPay, casArtNpcResold, casArtNpcSold, casArtNpcUnsold } from "./art_npc.js";
@@ -261,7 +261,7 @@ function auOwn(list, c) {
 export function casAucNpcPlan(a, house, ctx) {
   const C = NUM.auction, list = ctx && ctx.npcList;
   if (!a.pub || !Array.isArray(list) || !list.length || !(a.ref > 0) || !C.npcJoinPct) return [];
-  const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${a.id}|npccry`));
+  const rnd = mulberry32(secretSeed(`${ctx.secret || ""}|${a.id}|npccry`, a.opens));
   const fp = ctx.econ && ctx.econ.foreign ? ctx.econ.foreign.pct : 0;
   const tierName = (NUM.art.tiers[a.tier] || {}).name || "";
   let cand = list.filter(n => n && n.kind !== "trace" && n.id !== a.npc && casArtNpcMax(n) > 0 && n.route && +n.route.auction > 0);
@@ -472,7 +472,7 @@ export const casAucPeople = a => Array.from(new Set(Object.keys(a.bids).concat(a
 export function casAucNpcBid(a, ref, house, ctx) {
   const C = NUM.auction, list = ctx.npcList, day = ctx.day;
   if (!Array.isArray(list) || !list.length || !(ref > 0) || !C.npcJoinPct) return null;
-  const rnd = mulberry32(hashStr(`${ctx.secret || ""}|${a.id}|npcbuy`));
+  const rnd = mulberry32(secretSeed(`${ctx.secret || ""}|${a.id}|npcbuy`, a.opens));
   const fp = ctx.econ && ctx.econ.foreign ? ctx.econ.foreign.pct : 0; // 外資 NPC 來得多（劇情經濟事件 foreign）：出價機率和壹天總額都 ×（1＋pct%）
   if (rnd() * 100 >= Math.min(100, C.npcJoinPct * (1 + fp / 100))) return null;
   const A = house.art, spent = A.npcPaid && A.npcPaid.day === day ? A.npcPaid : { day, n: 0, by: {} };

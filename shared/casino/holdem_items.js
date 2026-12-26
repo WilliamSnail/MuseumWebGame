@@ -40,7 +40,7 @@
 //  手數是照「那個人自己打過幾手賭神版」算（記在錢包），換桌、重開桌都不會重置。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { RNG, hashStr, mulberry32 } from "../core/logic_base.js";
+import { RNG, mulberry32, secretSeed } from "../core/logic_base.js";
 
 const hiN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0), hiObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const hiC = () => NUM.casino.holdem.items, hiNpcSeat = s => !!(s && s.npc), hiRank = c => (c % 13 + 12) % 13;
@@ -119,7 +119,7 @@ export function hiPlayLeft(w, day) {
 // 伺服器那一下（functions/casino/holdem.js 的 chestItem 只管讀寫）：w 是 null ＝ 沒進過賭場，不給也不建。骰子用祕密種子，同壹人同壹天固定
 export function hiChestFor(w, uid, day, secret) {
   if (!w) return { got: null, write: false };
-  return hiChest(w, day, mulberry32(hashStr(`${secret}:hchest:${uid}:${day}`))());
+  return hiChest(w, day, mulberry32(secretSeed(`${secret}:hchest:${uid}:${day}`, day))());
 }
 
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };

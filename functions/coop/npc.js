@@ -1,3 +1,4 @@
+import { secretKey } from "../shared/core/logic_base.js";
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 // ================================================================
 //  找 NPC 一起下地下收藏庫（決定 0149）的伺服器端。規則在 shared/npc/coop.js（誰邀得動、機率、禮物錢）和 shared/coop/npc.js（他的數字、帶的佩佩）。
@@ -63,11 +64,11 @@ async function invite(me, pid, npcId, gift) {
     if (roll >= chance) { // 被拒絕：記冷卻
       npcCoopCool(house, day, me.uid, npcId, t);
       put(tx, houseRef(), house);
-      return { accepted: false, line: npcCoopLine(n, "refuse", `${secret}|${day}|${me.uid}|${npcId}|r${k}`), chance, info };
+      return { accepted: false, line: npcCoopLine(n, "refuse", secretKey(`${secret}|${day}|${me.uid}|${npcId}|r${k}`, day)), chance, info };
     }
     npcCoopAccept(house, day, n, pid, me.uid, t);
     put(tx, houseRef(), house);
-    return { accepted: true, line: npcCoopLine(n, "accept", `${secret}|${day}|${me.uid}|${npcId}|a${k}`), chance, info };
+    return { accepted: true, line: npcCoopLine(n, "accept", secretKey(`${secret}|${day}|${me.uid}|${npcId}|a${k}`, day)), chance, info };
   });
   if (!out.accepted) return { ok: true, accepted: false, line: out.line, name: out.info.name };
   try {

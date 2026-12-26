@@ -7,7 +7,7 @@
 //  純函式：只改傳進來的 house、book。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { npcDayStartMs, npcVisitsToday } from "../npc/spend.js";
 import { casArtHouse, casArtPrice, casArtShelfPrice, casArtTaken } from "./art.js";
 import { casArtBookAdd, casArtBookSold } from "./art_book.js";
@@ -102,7 +102,7 @@ export function casArtNpcBuy(house, book, works, day, list, secret, lead = {}, o
     if (v.at > now) { s.next = v.at; break; }
     if (s.done.includes(v.key)) continue;
     s.done.push(v.key);
-    const rnd = mulberry32(hashStr(`${secret || ""}|${day}|${v.key}|art`)), hour = Math.floor((v.at - npcDayStartMs(day)) / 3600000), n = v.n;
+    const rnd = mulberry32(secretSeed(`${secret || ""}|${day}|${v.key}|art`, day)), hour = Math.floor((v.at - npcDayStartMs(day)) / 3600000), n = v.n;
     const own = n.budget.shelf; // 自己的架上規矩（杰哥）：只買到第 tier 級，上限不照 max，兩次至少隔 gapDays 天
     if (s.last[n.id] && anDiff(s.last[n.id], day) < (own ? own.gapDays : C.npcGapDays)) continue;
     const paid = house.art && house.art.npcPaid, spent = paid && paid.day === day ? anN(paid.by[n.id]) : 0; // 今天已經付掉的（拍賣收標的、架上的）
