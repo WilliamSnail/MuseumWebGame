@@ -362,6 +362,7 @@
 .codex-onescreen .codex-stage { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 8px 10px; border: 22px solid transparent; border-image: url(/cellar_fight/ui-panel.webp) 64 fill / 22px stretch; overflow: hidden; }
 .codex-onescreen .codex-stage > * { margin: 0; }
 .codex-onescreen .codex-stage .sub { flex: none; color: var(--paper-soft); font-size: var(--type-small); }
+.codex-onescreen .codex-stage .cx-forb summary { min-height: 44px; padding: 4px 0; cursor: pointer; } .codex-onescreen .codex-stage .cx-forb p { margin: 0; max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
 .codex-onescreen .codex-stage .cx-grid, .codex-onescreen .codex-stage .pl-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; align-content: start; grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 3px; }
 .codex-onescreen .codex-stage .pl-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .codex-onescreen .codex-stage .item-grid, .codex-onescreen .codex-stage .badge-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; align-content: start; }
