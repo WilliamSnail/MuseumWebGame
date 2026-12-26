@@ -22,7 +22,7 @@ import { npcCasStyle } from "./npc.js";
 import { casDaysBetween, casFill, casNum } from "./core.js";
 import { casStockFix } from "../stock/out.js";
 import { CAS_FUND } from "./copy_text.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { nwBal, nwEarn, nwPlayKeep, nwSeeded, nwStake } from "../world/core.js";
 
 const nfC = () => NUM.casino.copy.npcFund;
@@ -137,7 +137,7 @@ function nfOne(house, s, n, day, t, rnd) {
 
 // 旅客今天到第 tick 格為止，輪到看第幾次了（沒人進來漏掉的不補，一次只看一次）
 export function casNpcFundLooks(secret, day, id, tick) {
-  const rnd = mulberry32(hashStr(`${secret}|${day}|${id}|fundAt`));
+  const rnd = mulberry32(secretSeed(`${secret}|${day}|${id}|fundAt`, day));
   let k = 0; nfC().looks.forEach(([a, b], i) => { if (tick >= a + Math.floor(rnd() * (b - a))) k = i + 1; });
   return k;
 }
@@ -167,7 +167,7 @@ export function casNpcFundStep(house, list, day, t, secret = "") {
     if (!n || !n.budget || n.kind === "trace" || !nwSeeded(house, n.id)) continue;
     const look = casNpcFundLooks(secret, day, n.id, tick);
     if (look <= nfN(s.done[n.id])) continue;
-    const rnd = mulberry32(hashStr(`${secret}|${day}|${n.id}|fund|${look}`));
+    const rnd = mulberry32(secretSeed(`${secret}|${day}|${n.id}|fund|${look}`, day));
     try { if (nfOne(house, s, n, day, t, rnd)) s.done[n.id] = look; } catch (e) { s.done[n.id] = look; skip(n.id, e); }
   }
   return out;

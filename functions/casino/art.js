@@ -10,7 +10,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { CAS_ART, casArtBuy, casArtSecret, casArtSell, casArtShelfPrice, casArtTier, casArtView } from "../shared/casino/art.js";
 import { casArtNpcBuy } from "../shared/casino/art_npc.js";
 import { casArtBookAdd, casArtBookFix, casArtBookMay, casArtCatalog } from "../shared/casino/art_book.js";
-import { hashStr } from "../shared/core/logic_base.js";
+import { sha256Hex } from "../shared/core/logic_base.js";
 import { npcCounters } from "../shared/npc/core.js";
 import { twSecret } from "../stock/tw.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -106,7 +106,7 @@ export const art = onCall(async req => {
     for (const w of Object.values(book.works)) { for (const u of Object.keys((w && w.own) || {})) uids.add(u); for (const h of (w && w.h) || []) if (h.u) uids.add(h.u); }
     const nicks = {}; // 名字用現在的暱稱（改名、同名不會分錯人）；分組代號看不出 uid
     for (const m of uids.size ? await db().getAll(...[...uids].map(u => db().doc(`members/${u}`))) : []) if (m.exists) nicks[m.id] = m.data().nick;
-    const salt = await twSecret(), code = u => "g" + hashStr(`${salt}|art|${u}`).toString(36);
+    const salt = await twSecret(), code = u => "g" + sha256Hex(`${salt}|art|${u}`).slice(0, 16);
     const works = casArtCatalog(shelfWorksAll(day), house, book, casAucDocFix(parse(as)), day, NUM.art.shelfDays, (u, old) => ({ name: nicks[u] === undefined ? old : nicks[u], g: code(u) }));
     for (const x of works) {
       if (x.where === "shelf") x.price = casArtShelfPrice(x, x.id, day, house);

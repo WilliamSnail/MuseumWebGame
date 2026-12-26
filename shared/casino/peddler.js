@@ -6,7 +6,7 @@
 //  一人一晚最多一副。買到的次數加在 w.hdi 上，用法、冷卻跟其他眼鏡一樣（shared/casino/holdem_items.js）。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { casHouseMove } from "./book.js";
 import { hiFix, hiRoom } from "./holdem_items.js";
 import { casFxaRates } from "../stock/fxa_wallet.js";
@@ -18,7 +18,7 @@ const pdHour = t => Math.floor(((t + 8 * 3600000) % 86400000) / 3600000); // 台
 // 今晚有沒有人來、現在是不是他在的時間
 export function casPedHere(day, t, secret) {
   const C = pdC(), h = pdHour(t);
-  return pdOn() && (h >= C.from || h < C.to) && mulberry32(hashStr(`${secret}:peddler:${day}`))() < C.p;
+  return pdOn() && (h >= C.from || h < C.to) && mulberry32(secretSeed(`${secret}:peddler:${day}`, day))() < C.p;
 }
 // 今晚的價錢（籌碼）。美金那樣算不出匯率時是 null
 function pdPrice(house, day, k) {

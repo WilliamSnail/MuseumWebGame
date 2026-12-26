@@ -18,6 +18,7 @@
 //   { day, openIdx 第壹個價是第幾分鐘抓到的（null＝還沒）, closed 今天不開了, k 已經算到第幾段（橋已建好）,
 //     prevReal { id: 真實前壹收盤 }, R { id: { px 上壹次抓到的真實價, seg 第幾段抓的 } }, A { id: 現在這壹段開頭的錨點 },
 //     ser { id: [rel × 每分鐘] }, lag { id: 落後分鐘 }, stale { id: true＝這壹段沒抓到真實價 }, log [最近幾次], days { 日期: { openIdx, ser } } }
+import { secretKey } from "../core/logic_base.js";
 import { NUM } from "../core/config.js";
 import { OUT_STOCKS } from "./text.js";
 
@@ -215,7 +216,7 @@ function twPad(arr, upto, a) { while (arr.length <= upto) arr.push(a); }
 // 建第 j 段的橋，回傳下壹個錨點。ser 已經補到起點。
 function twBuild(doc, id, j, secret, ret, x, hasReal, C, LEN) {
   const sd15 = (C.sd15[id] || 0.5) / 100;
-  const r = twRng(twSeed(`${secret}|${doc.day}|${id}|${j}`));
+  const r = twRng(twSeed(secretKey(`${secret}|${doc.day}|${id}|${j}`, doc.day)));
   const amp = hasReal ? sd15 * Math.sqrt(1 - x * x) : sd15;
   const a = doc.A[id];
   const b = twRound(twClamp(a * (1 + (hasReal ? x * ret : 0) + amp * twNorm(r)), C));

@@ -797,6 +797,22 @@ export const NUM = {
     //   resultMs：看結果幾毫秒（大家都蓋牌、沒有比牌）；showMs：攤牌看結果幾毫秒，掀牌約 2 秒，公布輸贏以後留 8 秒（翊文 12-25：「留 8秒 就好」），有邊池也壹樣；showCardMs：全下以後每多翻壹次公共牌再加幾毫秒（翊文 12-25：「等久一點，並且讓牌在場上比較」）；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）
     // 餐車賣的牌桌道具（翊文 12-27；shared/casino/truck_items.js）。on 關著＝菜單上沒有（畫面做好才開）；perDay 壹個人壹天最多買幾個。藥水還要 holdem.items.ink.on
     truck: { goods: { choco: { on: false, price: 500, perDay: 5 }, ink: { on: false, price: 1000000, perDay: 1 } } },
+    // 戒指、手錶（同壹格、同壹個動作；翊文 12-27）。on 關著＝沒賣、戴了也沒有效果。price null＝還沒定價、不賣。like 哪幾位旅客比較會信（"all"＝每位）；
+    //   doubt 戴這款時被抓壹次扣多少相信；extra 壹天多幾次有人信；secs 輪到自己多幾秒。玉尾戒是開幕送的，沒有效果
+    rings: { on: false, add: 0.15, max: 0.8, list: {
+      jade: { name: "玉尾戒", price: 0 },
+      silver: { name: "素銀戒", price: null, like: ["v-bin", "v-weima"] },
+      wood: { name: "木紋戒", price: null, like: ["v-jie", "v-weima"] },
+      seal: { name: "金印戒", price: null, like: ["v-jie", "v-wei", "v-bin"] },
+      ruby: { name: "紅寶石戒", price: null, like: ["v-jie", "v-wei", "v-bin", "v-weima"] },
+      black: { name: "黑石戒", price: null, like: ["v-jie", "v-wei", "v-bin", "v-weima"], doubt: 0.25 },
+      pepe: { name: "佩佩戒", price: null, like: "all", extra: 1 },
+      // 手錶哪壹款配哪個價等翊文看樣圖；要換只改這裡
+      gold: { name: "薄金圓錶", watch: true, price: 5000000, secs: 2 },
+      square: { name: "銀方錶", watch: true, price: 20000000, secs: 3 },
+      chain: { name: "橢圓鍊錶", watch: true, price: 60000000, secs: 4 },
+      gear: { name: "齒輪錶", watch: true, price: 200000000, secs: 5 },
+    } },
     // 晚上到賭場兜售眼鏡的人（決定 0274；shared/casino/peddler.js）。on 關著＝沒有這個人。p 哪一晚會來的機率；from～to 台北幾點到幾點（跨午夜）；goods 兩樣各給幾次、多少錢（usd 美金照當晚匯率，chips 籌碼）
     peddler: { on: false, p: 0.3, from: 20, to: 2, goods: { west: { usd: 110000, n: 3 }, us: { chips: 2000000, n: 5 } } },
     holdem: { on: true, levels: [[500, 1000], [5000, 10000], [50000, 100000], [500000, 1000000]], npcStay: [15, 35], npcBuyBB: { careful: 40, basic: 60, bold: 100, wild: 100 }, npcBuyMatch: [0.8, 1.1] /* 旅客帶 館友籌碼平均的幾倍；npcBuyBB 是最少（決定 0261） */, buyMinBB: 40, buyMaxBB: 200, buyMax: 50000000, rakePct: 5, rakeCapBB: 3, turnMs: 30000, warnMs: 10000, maxTimeouts: 2, resultMs: 9000, showMs: 10500, showCardMs: 1000, resultExtraMs: 2000, logMax: 8, pairDay: 20000000, seats: 6, joinMs: 60000, joinCoolMs: 120000, joinCancelMs: 10000, joinSeenMs: 25000 /* 要求加入等多久、被婉拒／取消後隔多久、問的人多久沒再說一聲就作廢（決定 0267） */,
