@@ -65,6 +65,11 @@ export function itemBar(st, v, act) {
 
 // ---------- 桌上：看到的牌、誰做了什麼、選看誰 ----------
 const PUB = { choco: () => "吃巧克力", ring: () => "轉戒指", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
+// 畫完才量得到位置
+const under = (tag, card) => requestAnimationFrame(() => {
+  const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();
+  if (c.width && t.width) tag.style.marginLeft = c.left + c.width / 2 - t.left - t.width / 2 + "px";
+});
 export function decorSeats(st, v, seats) {
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
@@ -82,7 +87,11 @@ export function decorSeats(st, v, seats) {
       if (!backs[i]) return;
       const face = handEl([c]).firstElementChild; face.classList.add("hdi-shown"); face.setAttribute("aria-label", "你看到的牌 " + cardName(c)); backs[i].replaceWith(face); n++;
     });
-    if (n) o.querySelector(".seats-cards").append(h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的"));
+    if (n) {
+      const tag = h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的");
+      o.querySelector(".seats-cards").append(tag);
+      if (!seen.cards && backs[seen.idx]) under(tag, o.querySelectorAll(".seats-cards .cas-card")[seen.idx]); // 只看壹張：字放在翻開的那張正下方
+    }
   }
   if (st.pick && me) {
     if (st.pick.k === "swap") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "換掉 " + cardName(me.hole[i])); }); }
