@@ -9,7 +9,20 @@ import { GIVERS } from "../npc/givers.js";
 import { describePepe, fromKey, hashStr, mulberry32, normKey } from "../core/logic_base.js";
 import { giftCount, takeGift } from "./gifts.js";
 import { storyState } from "../story/state.js";
-import { NPC_REL_GIVERS, npcRelAdd, npcRelFix, npcRelView } from "./npcrel.js";
+import { NPC_ROSTER } from "../npc/roster.js";
+import { NPC_REL_GIVERS, npcRelAdd, npcRelFix, npcRelTravelerAdd, npcRelView } from "./npcrel.js";
+
+// 可以聊聊的旅客（決定 0262）：名單檔寫了 chat 的就算
+export const chatTravelers = () => NPC_ROSTER.filter(n => n.chat).map(n => n.id);
+const gvTaps = (w, id, day) => Math.min(NUM.npcRel.tapMax, npcRelView(w, id, day).today.tap | 0);
+// 跟他有接話可講的旅客（chatPairs 寫在兩位其中壹位的名單檔）
+export const chatPartners = id => { const out = []; for (const a of NPC_ROSTER) for (const b of Object.keys(a.chatPairs || {})) { if (a.id === id) out.push(b); else if (b === id) out.push(a.id); } return out; };
+// 點他閒聊（交代人、旅客共用）：前 3 次加熟識度、第 4 次起不耐煩、壹天最多 tapMax 下。今天聊夠了回 null
+function gvTap(w, id, day, add) {
+  if (add("tap", { xp: 0 }).why === "src_max") return null;
+  const n = npcRelView(w, id, day).today.tap | 0, r = add("chat");
+  return { n, r, annoyed: n >= NUM.npcRel.tapAnnoyed };
+}
 
 export const GIVER_TITLES = { yuga: "牌桌的熟面孔", hall: "餐車的常客", postman: "收信人", clerk: "大夜班的幫手", scale: "秤得出的人", number: "聽得懂叫號的人" };
 const GV_GIFT_CATS = ["稀有度", "心情", "顏色", "帽子", "姿勢"]; // 喜好只認這五個欄位（content/givers 的 gift.likes／dislikes）
@@ -52,21 +65,25 @@ function gvViewOf(w, ctx, id) {
   const v = npcRelView(w, id, ctx.day), h = ctx.house && gvBox(ctx.house.givers) && gvBox(ctx.house.givers[id]) ? ctx.house.givers[id] : null;
   return { id, lv: v.lv, xp: v.xp, next: v.next, left: v.left, dayLeft: v.dayLeft, taps: Math.min(NUM.npcRel.tapMax, v.today.tap | 0), gifted: (v.today.gift | 0) > 0, visited: (v.today.visit | 0) > 0, recent: h && Array.isArray(h.recent) ? h.recent.slice(-NUM.npcRel.recent) : [] };
 }
-const gvSum = (w, ctx) => { const nd = gvDay(w, ctx.day); return { ok: true, givers: NPC_REL_GIVERS.map(id => gvViewOf(w, ctx, id)), offers: giverOffers(w, ctx.day, ctx.uid), gifts: { used: nd.g, max: NUM.npcRel.giftDay.giver } }; };
+const gvSum = (w, ctx) => { const nd = gvDay(w, ctx.day); return { ok: true, givers: NPC_REL_GIVERS.map(id => gvViewOf(w, ctx, id)), offers: giverOffers(w, ctx.day, ctx.uid), chats: chatTravelers().map(id => ({ id, taps: gvTaps(w, id, ctx.day) })), gifts: { used: nd.g, max: NUM.npcRel.giftDay.giver } }; };
 
 // 壹個動作。d：{ op, id, item?, k? }
 export function giverRun(ctx, d, acts = {}) {
   const w = ctx.w, id = String(d.id || ""), op = String(d.op || "");
   npcRelFix(w);
   if (op === "info") return gvSum(w, ctx);
+  if (op === "tap" && chatTravelers().includes(id)) { // 旅客的聊聊（決定 0262）：句子畫面挑，這裡只記次數和好感度
+    const c = gvTap(w, id, ctx.day, (src, o) => npcRelTravelerAdd(w, id, ctx.day, src, NPC_ROSTER, o));
+    if (!c) return { ok: true, id, over: true, n: NUM.npcRel.tapMax };
+    return { ok: true, id, over: false, n: c.n, annoyed: c.annoyed, xp: c.r.xp, lv: c.r.lv, up: !!c.r.up, title: c.r.title || null, gained: c.r.gained | 0 };
+  }
   if (!NPC_REL_GIVERS.includes(id) || !GIVERS[id]) return gvNo("沒有這位交代人。");
   const gt = GIVERS[id].title, add = (src, o) => npcRelAdd(w, id, ctx.day, src, Object.assign({ title: gt && gt.name ? gt.name : GIVER_TITLES[id], titleId: gt && gt.id }, o)); // 稱號名字和 id 以 content/givers 的 title 為準，沒寫就用 GIVER_TITLES
   const out = (r, extra) => Object.assign({ ok: true, id, xp: r.xp, lv: r.lv, up: !!r.up, title: r.title || null, gained: r.gained | 0 }, extra);
-  if (op === "tap") { // 點他閒聊：前 3 次加熟識度、第 4 次起不耐煩、壹天最多 tapMax 下
-    const t = add("tap", { xp: 0 });
-    if (t.why === "src_max") return Object.assign({ ok: true, id, over: true, n: NUM.npcRel.tapMax }, gvViewOf(w, ctx, id));
-    const n = npcRelView(w, id, ctx.day).today.tap | 0, r = add("chat");
-    const annoyed = n >= NUM.npcRel.tapAnnoyed, e = w.npcRel[id], heard = e.story | 0;
+  if (op === "tap") {
+    const c = gvTap(w, id, ctx.day, add);
+    if (!c) return Object.assign({ ok: true, id, over: true, n: NUM.npcRel.tapMax }, gvViewOf(w, ctx, id));
+    const { n, r, annoyed } = c, e = w.npcRel[id], heard = e.story | 0;
     // 小故事（決定 0151 第 4 點）：熟到第幾級就開到第幾段，聊聊的時候壹次講壹段、講過不再講。d.story：畫面會講才算（開著舊版網頁的不扣掉）
     const story = d.story && !annoyed && heard < Math.min(r.lv, 3) && GIVERS[id].story ? heard : null;
     if (story != null) e.story = heard + 1;
