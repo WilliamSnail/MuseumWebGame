@@ -13,7 +13,7 @@ import { h } from "../ui_dom.js";
 import { itemHTML } from "../ui_core.js";
 
 export const pepeIt = ([color, mood, hat]) => ({ kind: "pepe", key: "", pick: { 稀有度: "普通", 心情: mood, 顏色: color, 帽子: hat, 姿勢: "站著" } });
-export const troopHats = whos => Promise.all(whos.map(async w => { const it = pepeIt(w), n = hatName(it); if (["廚師帽", "黃雨帽"].includes(n)) return { round: n, spot: { ...capSpot(it), lift: 4 } }; return n ? { hat: await puffHat(n), spot: { ...capSpot(it), lift: 4 } } : null; }));
+export const troopHats = whos => Promise.all(whos.map(async w => { const it = pepeIt(w), n = hatName(it); if (["廚師帽", "黃雨帽", "紳士帽", "皇冠"].includes(n)) return { round: n, spot: { ...capSpot(it), lift: 4 } }; return n ? { hat: await puffHat(n), spot: { ...capSpot(it), lift: 4 } } : null; }));
 export async function openPepe3d(what = "pair") {
   const q = new URLSearchParams(location.search), yaw = Number(q.get("yaw") || 0) * Math.PI / 180, host = h("div", { style: "position:fixed;inset:0;z-index:79;background:#2a1512" }); document.body.append(host);
   const st = glTable(), sc = new Scene(), cam = new PerspectiveCamera(22, innerWidth / innerHeight, 0.1, 100), G = RACE_WHO[2], whos = what === "five" ? RACE_WHO : what === "acts" ? Array(6).fill(G) : [G];
@@ -24,8 +24,8 @@ export async function openPepe3d(what = "pair") {
   if (what === "pair") { const pic = standee(texOf(paperCanvas(await loadImg(itemHTML(pepeIt(G), { noBg: true })), { size: 512, edge: 2 })), 1.24, { glow: 0.42 }); pic.position.set(-0.75, 0.62, 0); sc.add(pic); }
   const six = ["run", "run", "run", "slip", "hug", "jump"], more = [{}, { up: 0.32, fast: 0.6 }, { turn: 1 }, {}, {}, {}];
   whos.forEach((_, i) => troop.put(i, what === "pair" ? 0.75 : (i - (whos.length - 1) / 2) * 1.35, 0, 0, what === "acts" ? 0.75 + yaw : yaw));
-  if (what === "acts") { const c = makeCushion("", ""); c.scale.setScalar(105); troop.hold[4].add(c); }
-  if (q.get("act") === "hug") whos.forEach((_, i) => { const c = makeCushion("", ""); c.scale.setScalar(105); troop.hold[i].add(c); });
+  if (what === "acts") { const c = makeCushion("", ""); c.scale.setScalar(92); troop.hold[4].add(c); }
+  if (q.get("act") === "hug") whos.forEach((_, i) => { const c = makeCushion("", ""); c.scale.setScalar(92); troop.hold[i].add(c); });
   const draw = t => whos.forEach((_, i) => { const n = what === "acts" ? six[i] : what === "five" ? q.get("act") || "run" : q.get("act") || "stand"; troop.act(i, n, n === "slip" ? t % 1.7 : t + i * 0.13, what === "acts" ? more[i] : {}); });
   host.append(st.canvas); st.stopJobs(); st.view = { draw: r => r.render(sc, cam) }; st.size(innerWidth, innerHeight); let hold = q.has("t") ? Number(q.get("t")) : null; const t0 = performance.now();
   let last = null; const go = () => { requestAnimationFrame(go); if (hold != null && last === hold) return; last = hold; /* 停住的只畫壹次，照相才不會慢 */ draw(hold == null ? (performance.now() - t0) / 1000 : hold); st.kick(); }; go();

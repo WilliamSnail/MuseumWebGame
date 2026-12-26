@@ -70,13 +70,19 @@ function shapeOf([color, mood], base, out, cap) {
     const [main, rim] = c.map(x => new Color(x)); for (const e of [0, 1.8]) { const at = P.map((p, i) => add(p.map((v, q) => v + N[i][q] * e), N[i], e ? rim : main, BODY)); tri.forEach(([a, b, d]) => out.idx.push(...(e ? [at[a], at[d], at[b]] : [at[a], at[b], at[d]]))); }
   };
   if (cap && cap.round === "廚師帽") { lathe([[27, -3], [28.5, 0], [28.5, 13], [27, 15]], ["#EFECE0", "#A9A595"]); lathe([[24, 13], [35, 18], [41, 27], [40, 36], [34, 43], [31, 50], [22, 57], [10, 60], [0.1, 60]], ["#FBFAF4", "#A9A595"], { wave: 0.035, n: 40 }); }
+  if (cap && cap.round === "紳士帽") { lathe([[20, 0], [40, 1], [41, 2.6], [40, 4], [22, 4]], ["#3A3A3C", "#0E0E0E"]); lathe([[23.4, 3], [23, 14], [22.2, 15]], ["#9A2A38", "#5A1420"]); lathe([[22, 13], [21, 48], [19.5, 51], [0.1, 51.5]], ["#3A3A3C", "#0E0E0E"]); }
+  if (cap && cap.round === "皇冠") {
+    const tip = a => 1 - Math.abs(((a * 6 / TAU + 0.5) % 1) - 0.5) * 2, gem = (a, r, y, k, c) => { const { spot } = cap; ball(Math.sin(a) * r * spot.s, y * spot.s + FLOOR - spot.y + (spot.lift || 0), Math.cos(a) * r * spot.s + 2, k, k, k, tint(c), BODY, { seg: 8 }); };
+    lathe([[27, 0], [27.6, 8], [28.6, 12], [26.8, 12], [25.4, 8], [25, 3], [0.1, 3]], ["#E7B93E", "#A57C14"], { n: 36, far: (a, j) => (j === 2 || j === 3 ? [tip(a) * 1.5, tip(a) * 17] : [0, 0]) });
+    for (let i = 0; i < 6; i++) { gem(i * TAU / 6, 29.5, 30, 2.6, "#F2CF4E"); gem(i * TAU / 6, 28, 7, 2.9, i % 2 ? "#3B6FD6" : "#D9473A"); }
+  }
   if (cap && cap.round === "黃雨帽") {
     lathe([[33, -2], [32.5, 8], [29, 19], [21, 28], [10, 33], [0.1, 34]], ["#F4C93A", "#94700E"]); const back = a => ((1 - Math.cos(a)) / 2) ** 2; // 帽簷：前面短、往上翹，不壓眼睛；後面長、往下垂
     const brim = a => { const k = back(a); return [k * 15, 3 - k * 14]; }; lathe([[31, 1], [40, -1], [41, 0.6], [31, 3]], ["#E5AE1E", "#94700E"], { far: (a, j) => (j === 1 || j === 2 ? brim(a) : [0, 0]) });
   }
 }
 
-const ease = t => t * t * (3 - 2 * t), c01 = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => ease(c01((t - a) / (b - a))), TAU = Math.PI * 2;
+const TAU = Math.PI * 2, ease = t => t * t * (3 - 2 * t), c01 = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => ease(c01((t - a) / (b - a)));
 // 動作：b 是八根骨頭（已經歸位），t 秒。往前是 +z，rotation.x 正的是往前倒
 export const ACTS = {
   stand(b, t) { const k = Math.sin(t * 2.4); b[BODY].scale.set(1 - k * 0.012, 1 + k * 0.02, 1 - k * 0.012); b[ARM_L].rotation.z = -0.08 - k * 0.04; b[ARM_R].rotation.z = 0.08 + k * 0.04; },
@@ -123,7 +129,7 @@ export function makeTroop(whos, hats = []) {
     const tex = new CanvasTexture(cv); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4; cap = build(d, glow(new MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.4 }), 0.38, true));
   }
   sets.forEach(s => group.add(s.b[ROOT]));
-  const hold = whos.map((_, i) => { const g = new Group(); g.position.set(0, 24, 47); g.rotation.x = Math.PI / 2 - 0.12; sets[i].b[BODY].add(g); return g; }); // 抱著的東西放這裡（單位是原圖的格）
+  const hold = whos.map((_, i) => { const g = new Group(); g.position.set(0, 15, 45); g.rotation.x = Math.PI / 2 - 0.12; sets[i].b[BODY].add(g); return g; }); // 抱著的東西放這裡（單位是原圖的格）
   return { group, hold, tris: (geo.idx.length + (cap ? cap.geometry.getIndex().count : 0)) / 3,
     put(i, x, y, z, yaw = 0, size = 1) { sets[i].at = [x, y, z, yaw, size]; },
     act(i, name, t, more) { const { b, home, at } = sets[i]; b.forEach((x, k) => { x.position.set(...home[k]); x.rotation.set(0, 0, 0); x.scale.set(1, 1, 1); }); b[ROOT].position.set(at[0], at[1], at[2]); b[ROOT].rotation.order = "YXZ"; (ACTS[name] || ACTS.stand)(b, t, more); if (more && more.look) b[BODY].rotation.y += more.look; if (more && more.trip) { b[ROOT].rotation.x += more.trip; } b[ROOT].rotation.y += at[3]; b[ROOT].scale.setScalar(U * at[4]); },

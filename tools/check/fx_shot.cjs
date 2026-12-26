@@ -31,7 +31,7 @@ const CASES = {
     more: [["站側", "mock&act=stand&t=0.3&high=22&yaw=60#pepe3d:five"], ["抱枕", "mock&act=hug&t=0.3&high=30&yaw=25#pepe3d:five"], ["比", "mock&act=stand&t=0.3#pepe3d:pair"]] },
   立體佩佩動作: { url: "mock&act=run&t=0&high=38&yaw=35#pepe3d:five", sizes: [PC], ready: "!!window.__pepe", begin: "1", still: true,
     more: [0.1, 0.2, 0.3].map(t => ["跑" + t, `mock&act=run&t=${t}&high=38&yaw=35#pepe3d:five`]).concat([0.1, 0.4, 0.7].map(t => ["動作" + t, `mock&t=${t}#pepe3d:acts`])) },
-  ...Object.fromEntries([["立體佩佩往上", 75.5], ["立體佩佩往下", 22]].map(([k, from]) => [k, { url: `mock&solid&sky=day&seed=7&len=105#race3d:at:${from}`, sizes: [SMALL], ready: "!!window.__race", begin: "1", still: true, more: Array.from({ length: 9 }, (_, i) => [String(i + 1), `mock&solid&sky=day&seed=7&len=105#race3d:at:${(from + (i + 1) * 0.4).toFixed(1)}`]) }])),
+  ...Object.fromEntries([["立體佩佩往上", 91.6], ["立體佩佩往下", 22]].map(([k, from]) => [k, { url: `mock&solid&sky=day&seed=7&len=105#race3d:at:${from}`, sizes: [SMALL], ready: "!!window.__race", begin: "1", still: true, more: Array.from({ length: 9 }, (_, i) => [String(i + 1), `mock&solid&sky=day&seed=7&len=105#race3d:at:${(from + (i + 1) * 0.4).toFixed(1)}`]) }])),
   // 賽馬展廳，白天、晚上：三條賽道的過橋、橋下、上坡、往上跑、衝線，加看馬和頒獎台
   ...Object.fromEntries([["賽馬展廳白天", "day"], ["賽馬展廳晚上", "night"]].map(([k, sky]) => [k, { url: `mock&sky=${sky}#race3d:cheer`, sizes: [PC, SMALL], ready: "!!window.__race", begin: "1", still: true,
     more: [[4, 71, "0,14,30,46,53"], [7, 105, "25,33,50,103"], [11, 58, "9,22,28,34"]].flatMap(([seed, len, at]) => at.split(",").map(n => [`${seed}號_${n}`, `mock&sky=${sky}&seed=${seed}&len=${len}#race3d:at:${n}`])).concat([["頒獎", `mock&sky=${sky}#race3d:pay:9`]]) }])),

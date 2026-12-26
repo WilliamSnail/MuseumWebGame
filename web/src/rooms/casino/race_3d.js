@@ -66,7 +66,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   actors.forEach(a => { a.dash = new Mesh(new PlaneGeometry(0.9, 0.75), dashMat); a.dash.visible = false; a.dash.renderOrder = 6; a.g.add(a.dash); }); const dust = makeDust(40); scene.add(dust.mesh);
   let L = 0, live = null, liveOf = "", made = "", hall = null, U = null, CELL = 1.6, tape = null, paid = null, race = null, v = null, time = null, turn = 0, gone = false, heard = -9; const things = new Map(), bits = makeConfetti(80), podium = makePodium(), rain = makeRain(110), at = [0, 0, 0, 0, 0]; podium.visible = false; scene.add(bits.mesh, podium, rain.mesh);
   // 試作：網址加 &solid 換成完全立體的佩佩（fx/pepe_body.js）。紙板照樣算站哪、多大，只是不畫
-  let troop = null; if (import.meta.env && import.meta.env.DEV && /[?&]solid\b/.test(location.search)) { const [{ makeTroop }, M] = await Promise.all([import("../../fx/pepe_body.js"), import("../../core/mock/pepe3d_mock.js")]); troop = makeTroop(RACE_WHO, await M.troopHats(RACE_WHO)); scene.add(troop.group); troop.hold.forEach(o => { const c = makeCushion("", "", () => {}); c.scale.setScalar(105); o.add(c); o.visible = false; }); }
+  let troop = null; if (import.meta.env && import.meta.env.DEV && /[?&]solid\b/.test(location.search)) { const [{ makeTroop }, M] = await Promise.all([import("../../fx/pepe_body.js"), import("../../core/mock/pepe3d_mock.js")]); troop = makeTroop(RACE_WHO, await M.troopHats(RACE_WHO)); scene.add(troop.group); troop.hold.forEach(o => { const c = makeCushion("", "", () => {}); c.scale.setScalar(92); o.add(c); o.visible = false; }); }
   const clip = (x, m) => Math.max(-m, Math.min(m, x)), swing = x => Math.atan2(Math.sin(x), Math.cos(x));
   function solid() {
     actors.forEach((a, p) => {
