@@ -307,4 +307,3 @@ body[data-screen="crate"] { overflow: hidden; }
 
 /* 書架在選往哪邊倒：提示紙先收起來，往裡面那條才看得到（美術統籌 12-26） */
 .crate-stage.picking .crate-say { display: none; }
-.crate-got-i.deck { display: grid; place-content: center; box-sizing: border-box; border-radius: 50%; background: #14402A; border: 2px solid #E0B84C; } .crate-got-i.deck svg { width: 20px; height: 20px; } /* 德州道具：跟桌邊那顆壹樣 */

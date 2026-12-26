@@ -40,7 +40,6 @@ export function playChip(v) {
   const p = v.play, next = p && PLAYS.filter(k => p[k] != null).sort((a, b) => p[a] - p[b])[0];
   return next ? h("span", { class: "hdi-play" }, `再打 ${p[next]} 手拿${ITEMS[next].short}`) : null;
 }
-export const holdemItemIcon = k => ITEMS[k].icon(); // 別的地方要畫道具（地下的結果卡）：跟桌邊同壹張
 export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：${v.playGot.map(k => ITEMS[k].short).join("、")}。賭神版的桌子可以用。` : "");
 
 // ---------- 桌邊那一排和小卡 ----------
