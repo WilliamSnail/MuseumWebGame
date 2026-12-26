@@ -38,7 +38,7 @@ T("傳統版、道具總開關關著：畫面沒有任何出場曲的欄位", G 
 T("每一首都有聲音檔，單檔 150 KB 以內", G => {
   const fs = require("fs"), path = require("path");
   for (const x of G.HD_TUNES) assert.ok(fs.statSync(path.join(__dirname, "../../web/public/sfx", x.file + ".mp3")).size <= 150 * 1024, x.name);
-  assert.strictEqual(G.HD_TUNES.map(x => x.id).join(), "a,b,c,d,e", "id 存在錢包裡，不能改");
+  for (const id of ["a", "b", "c", "d"]) assert.ok(G.HD_TUNES.some(x => x.id === id), "原本的 id 存在錢包裡，不能拿掉：" + id);
 });
 const playing = (G, ed = "god") => { const x = table(G, ed); G.hiGift(x.ctx.wallets.A); assert.ok(G.casHStart(x.t, x.ctx, NOW).ok); return x; };
 const press = (G, x, uid, more = {}, now = NOW) => G.casHItem(x.t, uid, Object.assign({ item: "radio", hand: x.t.hand }, more), x.ctx, now);
@@ -50,7 +50,7 @@ T("收音機：關著什麼都不加、按不動", G => {
 T("收音機：開打才能按、先選一首、一人一手一次、前一首放完才輪下一首、蓋牌也能按", G => {
   G.NUM.casino.holdem.items.radio = true;
   const w = table(G, "god"); assert.strictEqual(press(G, w, "A", { tune: "a" }).reason, "開局以後才能放。");
-  const x = playing(G), ms = G.NUM.casino.holdem.items.radioMs;
+  const x = playing(G), ms = G.NUM.casino.holdem.items.tuneMs;
   assert.strictEqual(press(G, x, "A").reason, "先選一首。");
   assert.ok(!press(G, x, "A", { tune: "zz" }).ok);
   assert.ok(press(G, x, "A", { tune: "e" }).ok); assert.strictEqual(x.ctx.wallets.A.hdi.radio, "e"); assert.ok(!x.ctx.wallets.A.hdi.tune, "跟出場曲分開");
@@ -66,6 +66,21 @@ T("收音機：傳統版沒有", G => {
   G.NUM.casino.holdem.items.radio = true;
   const x = playing(G, null);
   assert.ok(!press(G, x, "A", { tune: "a" }).ok); assert.ok(!("radio" in G.casHView(x.t, "A", NOW, x.ctx)));
+});
+// mp3 有幾秒：一格一格數 MPEG-1 Layer III 的框
+const mp3Sec = b => {
+  const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000];
+  let i = b.slice(0, 3).toString() === "ID3" ? 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]) : 0, sec = 0;
+  while (i + 4 <= b.length) {
+    const br = BR[b[i + 2] >> 4], sr = SR[(b[i + 2] >> 2) & 3];
+    if (b[i] !== 0xff || (b[i + 1] & 0xfe) !== 0xfa || !br || !sr) { i++; continue; }
+    sec += 1152 / sr; i += Math.floor(144000 * br / sr) + ((b[i + 2] >> 1) & 1);
+  }
+  return sec;
+};
+T("每首都放得完：長度不超過 tuneMs", G => {
+  const fs = require("fs"), path = require("path");
+  for (const x of G.HD_TUNES) { const s = mp3Sec(fs.readFileSync(path.join(__dirname, "../../web/public/sfx", x.file + ".mp3"))); assert.ok(s > 1 && s <= G.NUM.casino.holdem.items.tuneMs / 1000, x.name + " " + s.toFixed(2) + " 秒"); }
 });
 console.log(`tune: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

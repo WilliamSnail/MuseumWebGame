@@ -75,6 +75,16 @@ export const hiWorn = w => { const R = hiRings(), k = w && w.hdi && w.hdi.wear; 
 // 這手算哪壹款：開牌時記在座位上（hiStart），整手都讀它。打到壹半換款，下壹手才算
 const hiHandRing = s => (hiRings().on && s && s.worn) || "jade";
 // 手錶跟戒指同壹格、同壹下，但抬手看錶不是轉戒指：旅客不會照它想、也不算被抓到騙
+// 座位上別人看得到的款式：打著、比牌中送這手算的那款，沒開局（或坐著等下一手）送現在戴的。玉尾戒、旅客、開關關著都不寫
+export function hiSeatWorn(v, t, ctx) {
+  if (!hiIsGod(t) || !NUM.casino.holdem.items.on || !hiRings().on || !ctx || !ctx.wallets) return;
+  for (const s of v.seats) {
+    const o = t.seats[s.uid];
+    if (o.npc) continue;
+    const k = t.phase !== "wait" && o.st !== "idle" ? hiHandRing(o) : hiWorn(ctx.wallets[s.uid]);
+    if (k !== "jade") s.worn = k;
+  }
+}
 export const hiIsWatch = style => !!(hiRings().on && style && (hiRings().list[style] || {}).watch);
 // 輪到他的時候多幾毫秒（手錶）
 export const hiExtraMs = (t, uid, ctx) => (hiIsGod(t) && hiC().on ? (hiRings().list[hiHandRing(t.seats && t.seats[uid])].secs || 0) * 1000 : 0);

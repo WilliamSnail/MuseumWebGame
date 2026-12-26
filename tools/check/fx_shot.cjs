@@ -26,6 +26,9 @@ const CASES = {
   展廳亮燈: { url: "mock&notice#hall:light", sizes: [PC, PH, SMALL, BIG], at: [250, 750, 1250, 1750, 2100], after: "!!document.querySelector('.xh-flag.on')" },
   // 賽馬有人喊到衝一下：#race3d:dash（一隻）、:dash2（兩隻一起）後面加秒數就停在那一秒
   ...Object.fromEntries([["賽馬衝起步", "dash:4.65"], ["賽馬衝快完", "dash:5.2"], ["賽馬兩隻衝", "dash2:6.4"]].map(([k, at]) => [k, { url: "mock#race3d:" + at, sizes: [PC, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
+  // 賽馬展廳，白天、晚上：三條賽道的過橋、橋下、上坡、往上跑、衝線，加看馬和頒獎台
+  ...Object.fromEntries([["賽馬展廳白天", "day"], ["賽馬展廳晚上", "night"]].map(([k, sky]) => [k, { url: `mock&sky=${sky}#race3d:cheer`, sizes: [PC, SMALL], ready: "!!window.__race", begin: "1", still: true,
+    more: [[4, 71, "0,14,30,46,53"], [7, 105, "25,33,50,103"], [11, 58, "9,22,28,34"]].flatMap(([seed, len, at]) => at.split(",").map(n => [`${seed}號_${n}`, `mock&sky=${sky}&seed=${seed}&len=${len}#race3d:at:${n}`])).concat([["頒獎", `mock&sky=${sky}#race3d:pay:9`]]) }])),
   // 隨機賽道的上坡、轉彎、橋下，配最長的那行字：看有沒有蓋到佩佩
   ...Object.fromEntries([["賽馬字上坡", 20], ["賽馬字轉彎", 25], ["賽馬字橋下", 74]].map(([k, at]) => [k, { url: "mock&dash#race3d:at:" + at, sizes: [PC, BIG, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
   換上帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH, SMALL], at: [120, 260, 400, 520, 620, 700, 860, 1150, 1290, 1350], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("巫師帽"), after: WORE },
@@ -43,6 +46,7 @@ const CASES = {
   轉款式戒指: { url: "mock&holdem=play&god&wear=black#casino:德州", sizes: [PC, SMALL], at: [250, 500, 900, 1300, 1600, 2000], ready: "!!document.querySelector('.hdi-item.ring')", load: "import('/src/rooms/casino/holdem_act_3d.js').then(async m=>{await m.ready('ring-black');document.querySelector('.hdi-item.ring').click()}).then(()=>new Promise(r=>setTimeout(r,600))).then(()=>1)", begin: "document.querySelector('.hdi-go .btn.primary').click()", always: true },
   // 開桌畫面（靜態）
   ...Object.fromEntries([["德州開桌沒人", "none"], ["德州開桌三桌", "three"]].map(([k, t]) => [k, { url: "mock&holdem=open&tables=" + t + "#casino:德州", sizes: [PH, SMALL, ["長手機", 412, 915, 1], PC], ready: "!!document.querySelector('.hdi-ed')", load: "new Promise(r=>setTimeout(r,800))", begin: "1", still: true, always: true }])),
+  ...Object.fromEntries([["收音機自己", ".at-me", true], ["收音機別人", "[data-uid=\"u-kk\"]", false]].map(([n, who, mine]) => [n, { url: "mock&holdem=play&god#casino:德州", sizes: [PC, SMALL], at: [300, 600, 900, 1200, 1800], ready: "!!document.querySelector('.hdi-item.ring')", load: "import('/src/rooms/casino/holdem_act_3d.js').then(async m=>{await m.ready('radio');window.__act=m;return 1})", begin: `(()=>{const s=document.querySelector('.nb-surface');window.__act.playItem(s,{k:'radio',from:s.querySelector('.seats-seat${who}'),mine:${mine}});return 1})()`, always: true }])),
   打牌拿到傳統版: { url: "mock&holdem=over&got=choco,west#casino:德州", sizes: [SMALL], at: [300, 700, 1200], on: ".hdi-got", always: true },
   怪畫水波: { url: "mock#gallery", sizes: [PC, PH], at: [500, 1000, 1700, 2600, 3800], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('water')),1", after: ODD_RULE },
   怪畫溶解: { url: "mock#gallery", sizes: [PC, PH], at: [900, 1600, 2400, 3300, 4400], ready: "!!document.querySelector('.exhibit')", load: LOOKED, begin: "import('/src/fx/ui_sanfx.js').then(x=>x.sanFxNow('melt')),1", after: "!document.querySelector('.sf-odd')" },
@@ -74,7 +78,7 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
         await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); const t0 = Date.now(), tag = `${k}_${n}`;
         await open(c); if (!c.begin) await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`);
         if (c.begin) { if (!(await until(c.ready, 30000))) { say(false, tag + "：畫面沒有出來"); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
-        if (c.still) { await pic(tag); const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
+        if (c.still) { await pic(tag); for (const [name, url] of c.more || []) { await open({ url }); say(await until(c.ready, 30000), `${tag}_${name}：有畫出來`); await sleep(3500); await pic(`${tag}_${name}`); } const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
         if (!(await until("__fx.held()", 40000))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
         for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");
