@@ -38,7 +38,7 @@ const RACE = RACE_ON ? undefined : "賽跑的開關沒開（NUM.casino.race.on�
 const MISCOUNT = RACE_ON ? "換成佩佩賽跑了（退役，開關關掉才看得到）" : undefined;
 const RINGS = require("../../test/load_shared.cjs").load().NUM.casino.rings.on ? undefined : "戒指手錶的開關沒開（NUM.casino.rings.on），玩家看不到";
 // 只捲真的能捲的那一層（照片要拍到菜單下面那一區）
-const DOWN = q => `{ const e = await until(() => document.querySelector(${J(q)}), ${J(q)}); let p = e.parentElement; while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement; if (p) p.scrollTop += e.getBoundingClientRect().top - p.getBoundingClientRect().top - 8; await Z(600); }`;
+const DOWN = q => `{ const e = await until(() => document.querySelector(${J(q)}), ${J(q)}); await Z(600); for (let p = e.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) p.scrollTop += e.getBoundingClientRect().top - p.getBoundingClientRect().top - 8; await Z(400); }`;
 const HOLDEM = (mode, as, js, cond, named) => ({ id: "casino:德州", ...(named ? { named } : {}), q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
 // 德州右欄打開的樣子：牌型表要壹眼看完十種（矮到 599 以下的可以捲）；窄的是從桌緣上面拉出來的那張，不能壓到倒數和按鍵，只量那張裡面（12-25）
