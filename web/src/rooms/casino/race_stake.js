@@ -15,10 +15,10 @@ export function stakeEl(stake, KIND) {
     stake.map(x => h("span", { class: "race-stake-row" }, stake.length > 1 ? h("small", null, KIND[x.k]) : null, h("b", null, `共 ${casNum(x.amt)}`), h("em", null, `${x.n} 次`))));
 }
 
-// from：按下去的鈕；card()：落在哪張卡（中間可能重畫過，落地的時候才找）
-export function dropChip(from, card, amt) {
-  if (!from || !from.getBoundingClientRect) return;
-  const a = from.getBoundingClientRect(), to = card();
+// a：按下去的鈕在哪（getBoundingClientRect）；card()：落在哪張卡（中間可能重畫過，落地的時候才找）
+export function dropChip(a, card, amt) {
+  if (!a) return;
+  const to = card();
   if (!to) return;
   const b = to.getBoundingClientRect(), chip = h("i", { class: "race-flychip", "aria-hidden": "true", style: `background:${COLOR[amt]}` });
   document.body.append(chip);
