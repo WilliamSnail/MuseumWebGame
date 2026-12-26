@@ -10,6 +10,11 @@ T("沒宣告就給值（分號打成逗號的反過來）也算", () => assert.d
 T("同一個名字只報一次", () => assert.deepStrictEqual(names("foo(); foo(); bar();"), ["foo", "bar"]));
 T("正常的寫法不報：解構、參數、別名、Node 和網頁的名字", () => assert.deepStrictEqual(names('const { a: b, ...c } = require("x"); module.exports = (d, [e] = []) => [b, c, d, e, __dirname, process.env.X, document.body, fetch, typeof b];'), []));
 T("mjs 的 import、最外層 await", () => assert.deepStrictEqual(names('import fs, { join as j } from "x";\nexport const k = await fs.read(j("a"));', "a.mjs"), []));
+T("瀏覽器的名字只有 web/ 可以用；shared/ 連 document 都不行", () => {
+  assert.deepStrictEqual(names("alert(1); __APP_VERSION__;", "web/src/a.js"), []);
+  assert.deepStrictEqual(names("alert(1);", "tools/a.cjs"), ["alert"]);
+  assert.deepStrictEqual(names("export const a = () => document.body;", "shared/a.js"), ["document"]);
+});
 T("整個專案現在一個都沒有，而且真的看到檔", () => { const r = scan(); assert.ok(r.files > 300, "只看到 " + r.files + " 支"); assert.deepStrictEqual(r.bad, []); });
 
 console.log(`用到沒宣告的名字：${pass} 過，${fail} 沒過`);
