@@ -174,8 +174,9 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     }
     // #crate:hang 掛畫間：佩佩站在拉桿旁邊、牠在影子裡；後面加 :armed 拉了還沒掉、:down 掉下來以後、:both 旁邊也有牠（鈕可以換）、:us 你站在影子裡、:out 隊友拉了，影子裡的你可以再走壹次、:far 選的那隻沒站在拉桿旁邊、:empty 影子裡沒有牠
     // #crate:shelf 排架間：佩佩站在書架旁邊；後面加 :us 你站在會倒到的地方、:two 站在兩座中間、:both 旁邊也有牠、:fallen 倒完了、:water 往水那邊倒完、:pin 單獨推了壹座壓住牠、:day 照今天的站法
-    // #crate:b1-lost、:b2-turn 還沒做規則的大機關房間（樣圖）；後面加 :1 是用過以後
-    if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (arg === "hang") { await R.openHang(extra, () => { UI.crateShow = "r-3h"; go("crate", {}, { action: false }); }); return; } if (arg === "shelf") { await R.openShelf(extra, () => { UI.crateShow = "r-4j"; go("crate", {}, { action: false }); }); return; } if (R.isMachineRoom(arg)) { await R.openMachineRoom(arg, !!extra, () => { UI.crateShow = arg; go("crate", {}, { action: false }); }); return; } }
+    // #crate:cart 失物間：佩佩站在推車旁邊；後面加 :hit 牠在路上、:us 你在路上
+    // #crate:b2-turn 還沒做規則的大機關房間（樣圖）；後面加 :1 是用過以後
+    if (screen === "crate") { const R = await import("./mock/machine_rooms.js"); if (arg === "hang") { await R.openHang(extra, () => { UI.crateShow = "r-3h"; go("crate", {}, { action: false }); }); return; } if (arg === "cart") { await R.openCart(extra, () => { UI.crateShow = "r-1h"; go("crate", {}, { action: false }); }); return; } if (arg === "shelf") { await R.openShelf(extra, () => { UI.crateShow = "r-4j"; go("crate", {}, { action: false }); }); return; } if (R.isMachineRoom(arg)) { await R.openMachineRoom(arg, !!extra, () => { UI.crateShow = arg; go("crate", {}, { action: false }); }); return; } }
     if (screen === "crate") { UI.crateShow = capAt ? (capAt[1] ? "board" : "pick") : arg || ""; go("crate", {}, { action: false }); return; }
     if (screen === "fusion" && arg === "pick") { UI.fusion = null; go("fusion", {}, { action: false }); setTimeout(() => $(".altar-pick").click(), 300); return; } // #fusion:pick：挑爸爸
     // #fusion2:hats 帽子打開以後，爸媽都戴帽子；:hatson 開關開著；:hatsnone 手上沒有這頂；:party 兩個人壹起融合的框（不用登入）

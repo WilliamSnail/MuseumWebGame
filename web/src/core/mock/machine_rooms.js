@@ -1,16 +1,15 @@
-// 大機關的房間（只有開發版）。openHang：掛畫間（#crate:hang）、openShelf：排架間（#crate:shelf），真的規則；openMachineRoom：還沒做規則的兩間，樣圖用
-//   #crate:b1-lost、:b2-turn 開真的地下畫面，再把機關和擺設放上去。後面加 1 ＝用過以後的樣子（#crate:b1-lost:1）。按了不會動；地圖照 docs/規劃/玩法/地下大機關.md。
+// 大機關的房間（只有開發版）。openHang：掛畫間（#crate:hang）、openShelf：排架間（#crate:shelf）、openCart：失物間（#crate:cart），真的規則；openMachineRoom：還沒做規則的那一間，樣圖用
+//   #crate:b2-turn 開真的地下畫面，再把機關和擺設放上去。後面加 1 ＝用過以後的樣子（#crate:b2-turn:1）。按了不會動；地圖照 docs/規劃/玩法/地下大機關.md。
 import { Group } from "three";
 import { bdAct, bdMachHit } from "../../../../shared/cellar/board.js";
 import { SCENE_MAPS } from "../../../../shared/cellar/scene_maps.js";
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
 import * as M from "../../rooms/cellar/board_machine.js";
 
-// 外形是演算法排、延伸劇情世界挑的：失物間 L、轉台間八角。空白是挖掉的格子（cut）
+// 外形是演算法排、延伸劇情世界挑的：轉台間八角。空白是挖掉的格子（cut）
 const flatHigh = Array(8).fill("0000000"), base = { high: flatHigh, start: [3, 7], entry: [[2, 7], [4, 7], [3, 6]], fixed: true };
 const shape = rows => ({ map: rows.map(r => r.replace(/ /g, "#")), cut: rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === " " ? [[x, y]] : []))) });
 const ROOMS = {
-  "b1-lost": { floor: 1, name: "失物間", say: "地上有兩條磨亮的線，停在牆前面。", ...shape(["....   ", ".#..   ", "....   ", ".......", ".......", "...#...", ".......", "......."]), lamps: [[3,2],[6,5]], starts: [[3,7],[0,7],[6,7]], goal: [2,1], decor: [["hatstand", 1, 1]], foes: [["f1a", 2, 1, "沒有人搬進來的那箱"], ["f1a", 0, 3, "跟著推車跑的紙箱"]], puts: [[0, 0, "空白的入庫牌", "tag"], [6, 3, "搬運單", "memo"]] },
   "b2-turn": { floor: 2, name: "轉台間", say: "木台底下有齒輪的聲音，很慢。", ...shape(["  ...  ", " ..... ", ".....#.", "..%....", ".......", ".#...%.", " ..... ", "  ...  "]), lamps: [[4,1],[3,6]], starts: [[3,7]], goal: [3,1], decor: [], foes: [["f2a", 3, 1, "影子沒跟上的那尊"], ["f2b", 5, 4, "壹直換方向的牌子"]], puts: [[0, 3, "壹塊木楔", "plank"], [6, 3, "轉台的紀錄", "memo"]] },
 };
 export const isMachineRoom = id => !!ROOMS[id];
@@ -20,9 +19,15 @@ export async function openMachineRoom(id, used, go) {
   go(); let b = null; for (let i = 0; i < 500; i++) { b = window.__board; if (b && !b.busy && b.s.id === id) break; await new Promise(q => setTimeout(q, 200)); } if (!b) return;
   const v = b.view, root = new Group(), back = new Group(), wx = x => x - 3, wz = y => y - 3.5, put = (g, x, y, h = 0, dz = 0, to = root) => { g.position.x += wx(x); g.position.y += h; g.position.z += wz(y) + dz; to.add(g); return g; }, LOW = 0.42, on = used ? 1 : 0; v.world.add(root); v.tall.add(back); // root 跟著地圖轉；back 靠在後牆上，牆變矮就跟著矮
   const thin = (g, x, y, d) => { g.scale.z = d / 0.84; return put(g, x, y, 0, -0.5 + d / 5, back); }; // 貼牆的擺設壓扁，不凸到格子裡
-  if (id === "b1-lost") { put(M.makeCart(), 2, used ? 2 : 4); put(M.makeCart(), used ? 1 : 4, 3); put(M.makeCoil(), 3, 5, LOW); thin(M.makeCubby(2.5), 2.1, 0, 0.32); put(M.makeTrack(3.9), 2, 1.5).rotation.y = Math.PI / 2; put(M.makeTrack(3.9), 1.5, 3).rotation.y = Math.PI; put(M.makePegs(2.3), 5, 3, 0, -0.47, back); }
   if (id === "b2-turn") { put(M.makeLever(), 5, 2, LOW).userData.m.set(on); put(M.makeLever(), 1, 5, LOW).userData.m.set(on); put(M.makeDeck(), 2.5, 3.5).userData.m.set(on); [[1, 1], [5, 1]].forEach(([x, y]) => put(M.makeCurtain(0.84), x, y, 0, -0.44, back)); put(M.makeCurtain(0.84), 2, 0, 0, -0.44, back); thin(M.makeCase(), 4, 0, 0.42); }
   b.st.kick(); window.__machine = { root, used };
+}
+// 失物間：佩佩站在左邊那台車的右邊。how：hit 牠在車滑過去的路上、us 你在路上
+export async function openCart(how, go) {
+  go(); let b = null; for (let i = 0; i < 500; i++) { b = window.__board; if (b && !b.busy && b.s.machine) break; await new Promise(q => setTimeout(q, 200)); } if (!b || !b.s.machine) return;
+  const s = structuredClone(b.s), m = s.machine, [f] = s.units.filter(u => u.side === "foe"), y = s.units.find(u => u.kind === "you"), [p] = s.units.filter(u => u.kind === "pepe"), [cx, cy] = m.now.slice().sort((a, c) => a[0] - c[0])[0], right = cx + 1 < s.map[0].length / 2 + 1, d = right ? 1 : -1;
+  Object.assign(s, { mode: "turn", round: 3, planned: 1 }); [p.x, p.y] = [cx + d, cy]; if (how === "hit") [f.x, f.y] = [cx - 2 * d, cy]; if (how === "us") [y.x, y.y] = [cx - 2 * d, cy];
+  b.s = s; b.pick(p.id);
 }
 // 掛畫間：把場上擺成要看的那壹刻，再讓畫面照著擺。位置都照 s.machine 找，底圖搬了也對
 export async function openHang(how, go) {

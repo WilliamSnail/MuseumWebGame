@@ -109,6 +109,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "slide" && g) await slide(e.id, view.spot(e.x, e.y), 0.24, 0.05);
       else if (e.t === "lure") { pop(e.id, "看著影子", "good"); await HOLD(260); }
       else if (e.t === "shade") { if (!e.seen) { const f = view.s.units.find(u => u.side === "foe" && !u.gone && !u.quiet); if (f) pop(f.id, "沒看到影子", "foe"); } on.snd && on.snd("hush"); await view.unshade(); }
+      else if (e.t === "jam" && g) { on.snd && on.snd("hush"); pop(e.id, "擋下來了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
       else if (e.t === "drape" && g) { on.snd && on.snd("hush"); pop(e.id, "蓋住了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
       else if (e.t === "machine") { if (view.machine) { if (e.k === "tip") { chain = new Set(e.list.slice(1).flatMap(f => f.cells.map(String))); later.push(lunge(e.by, e.dir[0], e.dir[1], 0.42, 0.26)); await HOLD(110); } const m = view.machine.play(e, s); later.push(m.end); await (e.k === "pull" ? m.end : m.hit); if (e.k !== "pull") from = null; if (e.k === "tip") e.list.flatMap(f => f.cells).forEach(([x, y]) => { const u = s.units.find(v => v.x === x && v.y === y && piece(v.id)); if (u) later.push(slide(u.id, view.spot(x, y), 0.2, 0.3)); }); /* 書倒進來：站在那裡的被頂到書上 */ } } // 疼、扣不安排在後面，等碰到才演
       else if (e.t === "frame" && g) { if (e.off) continue; /* 還沒亮招：什麼都沒發生 */ on.snd && on.snd("hush"); pop(e.id, "框住了", "good"); later.push(sheet("calm", posOf(e.id))); await (e.at ? view.framed(e.at) : HOLD(260)); }

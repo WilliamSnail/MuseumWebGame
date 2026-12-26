@@ -55,7 +55,7 @@ export function makeLive({ st, view, s, top, riders = () => [], snd = () => {} }
   }
   sync(s);
   return {
-    sync, get levers() { return shelves.length ? s.machine.at.map((p, i) => ({ at: p, g: all[i] })).filter((p, i) => !s.machine.fell[i]) : poles; }, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
+    sync, get levers() { return carts.length ? carts.map((c, i) => ({ at: s.machine.now[i], g: c.g })) : shelves.length ? s.machine.at.map((p, i) => ({ at: p, g: all[i] })).filter((p, i) => !s.machine.fell[i]) : poles; }, hint(on) { see = !!on; paint(); }, ready(on, can) { near = !!on; open = !!can; if (!busy) paint(); },
     // next：演完以後的樣子（轉台要知道這是第幾次）
     play(e, next) { if (next) s = next; busy++; let hit; const land = new Promise(r => { hit = r; }), end = act(e, hit).then(() => { busy--; hit(); }, x => { busy--; hit(); throw x; }); return { hit: land, end }; },
     free() { view.alive.delete(look); [hang, ...carts].forEach(p => p && p.free()); all.forEach(freeAll); all.length = books.length = 0; },
