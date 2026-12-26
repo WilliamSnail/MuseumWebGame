@@ -59,6 +59,7 @@ export function hiGift(w) {
 
 // 地下寶箱多給的（翊文 12-26）：一天第壹次開箱骰壹次。r 是伺服器給的 0～1，網頁不傳任何結果
 //   回 { got: "choco"|"regret"|"west"|null, again, write }。抽到的那樣滿了，照 choco → regret → west 換下壹樣沒滿的；都滿了不給
+//   開幕禮還沒領的，先把那份的位子留著：不然開幕禮補到上限，寶箱拿的那壹個等於沒拿
 export function hiChest(w, day, r) {
   const C = hiC();
   if (!C.on || !w) return { got: null, write: false };
@@ -69,7 +70,7 @@ export function hiChest(w, day, r) {
   if (r < C.chest.p) {
     let x = (r / C.chest.p) * sum, i = 0;
     while (i < kinds.length - 1 && x >= C.chest.w[kinds[i]]) x -= C.chest.w[kinds[i++]];
-    got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < C.cap[k]) || null;
+    got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < C.cap[k] - (h.gift ? 0 : C.gift[k])) || null;
   }
   if (got) h[got]++;
   h.chest = got ? { day, got } : { day };
