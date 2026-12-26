@@ -78,6 +78,7 @@ function godView(v) {
   const why = used ? { choco: "這手吃過了。", ring: "這手轉過了。", us: "這手已經用過眼鏡或變牌。", west: "這手已經用過眼鏡或變牌。", swap: "這手已經用過眼鏡或變牌。", regret: over ? "" : "這手打完才能用。" } : { choco: "", ring: "", us: "", west: "", swap: "", regret: over ? "" : "這手打完才能用。" };
   if (v.phase !== "play") Object.assign(why, { choco: "輪到你的時候才能用。", ring: "輪到你的時候才能用。", us: "輪到你的時候才能用。", west: "輪到你的時候才能用。", swap: "輪到你的時候才能用。" });
   v.ed = "god";
+  if (/[?&]gift\b/.test(q)) v.giftNew = { choco: 6, regret: 6, west: 6, us: 6, ring: 1 };
   v.hi = { pub: [], west: false, have: { choco: 3, regret: 3, west: 3, us: 3, ring: true }, why };
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
   if (over) v.hi.rest = [30, 44];
@@ -120,7 +121,7 @@ function answerFor(mode, d, me) {
   if (d.act === "act" && mode === "nosend") throw new Error("（假的）網路斷了");
   if (/^npcAsk/.test(d.act)) return Object.assign(tableMockAsk(d), { view: askView(mode, me) });
   if (ASKS[mode] && ["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(askView(mode, me)) };
-  if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: godView(withTalk(hintView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode === "sixtalk" ? "six" : mode, me), { talk: 3, talk1: 1, overtalk: 2, sixtalk: 3 }[mode])), gift: /[?&]gift\b/.test(typeof location === "undefined" ? "" : location.search) && d.act === "open" ? { choco: 3, regret: 3, west: 3, us: 3, ring: 1 } : undefined };
+  if (["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: godView(withTalk(hintView(d.act === "open" || mode === "open" ? "wait" : mode === "join" && d.buy ? "play" : mode === "talk" || mode === "talk1" ? "full" : mode === "overtalk" ? "over" : mode === "sixtalk" ? "six" : mode, me), { talk: 3, talk1: 1, overtalk: 2, sixtalk: 3 }[mode])) };
   if (d.act === "item") return { ok: true, view: godView(withTalk(hintView("play", me))) };
   if (d.act === "npcInvite") return { ok: true, invite: { accepted: false, name: "米米", line: "今天手氣不好，先不打。" } }; // 壹檢查略過：旅客的名字照名單
   return d.act === "npcWho" ? { ok: true, off: [{ id: "v-poet", name: "阿墨", why: "正在別桌，約 6 分鐘" }, { id: "v-taxi", name: "成哥", why: "今天被邀滿了，明天再來" }, { id: "v-student", name: "小考", why: "剛婉拒你，23 分鐘後再邀" }], who: [{ id: "v-mimi", name: "米米", w: "ok" }, { id: "v-bai", name: "白伯", w: "rich" }, { id: "c-first", name: "第一位收藏者（？）", w: "rich" }, { id: "v-qian", name: "錢姐", w: "well" }, { id: "c-crier", name: "愛哭的高中生", w: "thin" }] } : null; // 壹檢查略過：旅客的名字照名單

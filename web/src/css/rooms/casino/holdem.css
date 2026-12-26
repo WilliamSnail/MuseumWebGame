@@ -254,7 +254,7 @@
 @media (min-width: 761px) { .hd-felt.hdi-on .seats-rail > .hdi-bar { top: -12px; } .hd-felt.hdi-on .hdi-item i { width: 36px; height: 36px; } .hd-felt.hdi-on .hdi-item { min-height: 52px; } }
 @media (max-width: 760px) {
   .seats-room:has(> .hd-felt.hdi-on) { --rail: 206px; }
-  .hd-felt .seats-area > .hdi-hint { left: 6%; right: 6%; top: 57.5%; line-height: 1.35; }
+  .hd-felt .seats-area > .hdi-hint { left: 6%; right: 6%; top: 60%; line-height: 1.35; }
   .hdi-card { bottom: calc(100% + 92px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; padding: 8px 8px; }
   .hdi-head, .hdi-why { grid-column: 1 / -1; } .hdi-head { margin: 0 0 2px; } .hdi-go { flex-direction: column-reverse; gap: 8px; margin: 0; } .nb-casino .hdi-go .btn { min-width: 72px; min-height: 44px; }
 }

@@ -81,8 +81,8 @@ const stillBusy = st => { if (st.busy) note("上壹個動作還在送，等壹�
 // 看 view.giftNew，按了「收下」才告訴伺服器看過（回應掉了、重新整理都還在）
 function showGift(st, got) {
   if (st.giftDone) return;
-  const pid = st.pid, el = giftCard(got, () => { el.remove(); quiet(st, { act: "giftSeen", pid }); });
-  st.giftDone = true; st.m.surface.append(el);
+  const pid = st.pid, el = giftCard(got, () => { st.giftEl = null; el.remove(); quiet(st, { act: "giftSeen", pid }); });
+  st.giftDone = true; st.giftEl = el; st.m.surface.append(el); // 第壹次畫桌子會把 surface 整個換掉：draw() 再掛回去
 }
 // 賭神版的道具：按了就送，結果看回來的 view.hi
 async function useItem(st, k, extra = {}) {
@@ -283,6 +283,7 @@ function draw() {
   R.table.classList.toggle("hdi-on", seated && isGod(st.view));
   bindPick(R.area, () => H, DO);
   if (!R.el.isConnected) st.m.surface.replaceChildren(R.el);
+  if (st.giftEl && !st.giftEl.isConnected) st.m.surface.append(st.giftEl);
   const [area, rail] = seated ? holdemTable(st, { view: seen(st), left: leftSec(st), invite: inviteInfo(st), ask: free => st.sa.card(free, !st.show) }, DO) : holdemSetup(st, chips, DO);
   // 還沒坐下、也沒受邀的時候看得到開著的桌：電腦在右欄最上面，手機收成一顆鈕
   const browsing = !seated && !st.view, pill = browsing && !wide, n = pill ? openCount() : 0;
