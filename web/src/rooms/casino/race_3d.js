@@ -62,7 +62,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   const room = (el, far, big) => { const s = Math.sin(el), c = Math.cos(el), low = (GAP * 2.5 + 0.36) * s + 0.1 + 0.2 * far; return { s, c, low, need: low + 2 * GAP * s + 1.12 * big * c + mix(0.52, 0.28, far) }; };
   // 跑的時候：框是直的就再往下看、靠近壹點，牆最多占上面三分之壹
   function runLens(near) {
-    const asp = st.w / st.h, el = mix(0.82, 0.47, c01((asp - 0.5) / 1.6)), { s, low, need } = room(el, 0, 1), wall = (low + (2 * GAP + 1.05) * s - 0.22 * need) / 0.45, H0 = Math.max(need, Math.min(st.h / PX, 5.4 / asp, wall)); return { el, big: 1, whole: false, yaw: 0.24 * Math.min(1, 7 / (H0 * asp)), H: mix(H0, Math.max(need, H0 * mix(0.9, 0.8, c01(asp - 0.5))), near) };
+    const asp = st.w / st.h, el = mix(0.82, 0.47, c01((asp - 0.5) / 1.6)), { s, low, need } = room(el, 0, 1), wall = (low + (2 * GAP + 1.05) * s - 0.22 * need) / 0.45, H0 = Math.max(need, Math.min(st.h / PX, 5.4 / asp, wall)); return { el, big: 1, whole: false, yaw: 0.24 * Math.min(1, 7 / (H0 * asp)), H: mix(H0, Math.max(need + (asp > 1 ? 0.55 : 0), H0 * mix(0.9, 0.8, c01(asp - 0.5))), near) }; // 橫的框：終點那邊上面多留壹條給字，才不會蓋到箭頭
   }
   // 看馬、押的時候：寬的框拍整條跑道，太小就把佩佩放大壹點（到 36 點）；手機放不下，只拍起跑這邊
   function lookLens() {
