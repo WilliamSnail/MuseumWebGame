@@ -21,5 +21,17 @@ T("擲出來的平均沒變", () => {
 T("場次號碼換得回日期", () => {
   const now = Date.parse("2026-12-28T03:00:00Z"); assert.strictEqual(G.casRaceDate(G.casRaceAt(now).race), "2026-12-28");
 });
+T("一塊塊抽：同一串一樣、不同串不同、落在 0～1、平均 0.5", () => {
+  const take = s => { const r = G.secretRng(s); return Array.from({ length: 4000 }, r); }, a = take("s|1");
+  assert.strictEqual(JSON.stringify(take("s|1")), JSON.stringify(a)); assert.notStrictEqual(JSON.stringify(take("s|2")), JSON.stringify(a));
+  assert.ok(a.every(x => x >= 0 && x < 1)); assert.ok(Math.abs(a.reduce((p, x) => p + x, 0) / a.length - 0.5) < 0.02);
+});
+T("行情往下推：走過的價一格都不變", () => {
+  const day = "2027-01-04", doc = G.twDocNew(day), got = {}, C = G.NUM.casino.stock.tw;
+  for (const id of G.TW_IDS) got[id] = { open: 100, prev: 100, px: 101, lag: 0 };
+  G.twApply(doc, { kind: "open" }, 0, got, "s");
+  for (let j = 1; j < 6; j++) { const was = JSON.parse(JSON.stringify(doc.ser)); G.twApply(doc, { kind: "seg", j, fetch: true }, j * C.seg, got, "s");
+    for (const id of G.TW_IDS) { assert.strictEqual(JSON.stringify(doc.ser[id].slice(0, was[id].length)), JSON.stringify(was[id])); assert.ok(doc.ser[id].length > was[id].length); } }
+});
 console.log(`secret_seed: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

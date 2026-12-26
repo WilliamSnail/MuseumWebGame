@@ -59,6 +59,7 @@ const STEPS = [
   ["德州的牌型表：例子真的是那種牌、從大到小、標出我現在的牌（12-25）", ["test/web/holdem_ranks.test.cjs"]],
   ["德州攤牌的演出：牌還沒翻完，不可以看得出誰贏；平分不寫成輸（12-23）", ["test/web/holdem_show.test.cjs"]],
   ["德州自己的底牌先蓋著：什麼時候蓋、什麼時候自己翻開，沒翻以前不能先寫牌型（12-27）", ["test/web/holdem_squeeze.test.cjs"]],
+  ["打牌拿到道具的動畫：這手演完才演，快到下一手只出字（12-27）", ["test/web/holdem_got.test.cjs"]],
   ["德州賭神版的道具演出：該演的才演，別人用隱形眼鏡看不出來（12-26）", ["test/web/holdem_item_fx.test.cjs"]],
   ["佩佩賽跑旅客的話到那一拍才說（12-26）", ["test/web/race_say_queue.test.cjs"]],
   ["賽馬催伺服器：同時最多一個在路上、輪流問（12-26）", ["test/web/race_ask.test.cjs"]],

@@ -21,7 +21,7 @@ export function tuneArrive(prev, v, justSat) {
 // view 是現在的牌桌畫面（開桌前是 null）；redraw 選了、換了以後重畫
 export function tunePicker(view, redraw) {
   const mine = view && typeof view.tune === "string" ? view.tune : last();
-  if (view && typeof view.tune === "string") keepMine(view.tune); // 換裝置、清過資料：開桌前顯示的跟伺服器的一樣
+  if (view && typeof view.tune === "string") keepMine(view.tune); // 看過桌面就記在這台機器，開桌前照它顯示
   const pick = async id => {
     try {
       const r = await NET.call("casinoHoldem", { act: "tune", id, god: true });
