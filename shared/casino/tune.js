@@ -1,6 +1,8 @@
 // ================================================================
 //  德州賭神版的出場曲（決定 0274）：坐下時全桌聽到自己選的一小段。純函式。
 //  選哪一首記在錢包 w.hdi.tune（沒有這欄＝不放，預設）；只有賭神版的桌子把它寫進座位的樣子。
+//  口袋收音機（NUM.casino.holdem.items.radio）：一手開打到結束，自己按一下把一首放給全桌聽。每人本來就有、不會用完；
+//    放哪一首另外記在 w.hdi.radio（沒選過＝跟出場曲一樣）；一人一手一次，全桌前一段放完才能放下一段。不影響牌和錢。
 //  聲音是 web/public/sfx/ 的檔（file 是 sfx_files.js 的 id；翊文用 Suno 做的，決定 0275），按鈕在 web/src/rooms/casino/holdem_tune.js。
 // ================================================================
 import { NUM } from "../core/config.js";
@@ -19,9 +21,42 @@ export function casTuneSet(w, id) {
   if (id) h.tune = id; else delete h.tune;
   return { ok: true, tune: id, write: true };
 }
+// ---------- 口袋收音機 ----------
+const rdOn = t => t.ed === "god" && !!(NUM.casino.holdem.items.on && NUM.casino.holdem.items.radio);
+const rdTune = w => (w && w.hdi && tnOk(w.hdi.radio) ? w.hdi.radio : tnOf(w));
+const rdBusy = (t, now) => !!(t.hiRadio && now < t.hiRadio.until);
+// 現在能不能按。回原因（畫面寫在鈕上），能按回 ""
+function casRadioWhy(t, uid, now) {
+  const s = t.seats[uid];
+  if (!s) return "你不在這桌。";
+  if (t.phase !== "play") return "開局以後才能放。";
+  if (s.hi && s.hi.radio) return "這手放過了。";
+  return rdBusy(t, now) ? "等這首放完。" : "";
+}
+// d：{ hand 畫面看到的第幾手, tune 選哪一首（不給＝上次那首） }
+export function casRadioPlay(t, uid, d, ctx, now) {
+  const no = reason => ({ ok: false, write: false, reason }), s = t.seats[uid], w = ctx.wallets[uid], hand = Number(d.hand), id = String(d.tune || "");
+  if (!rdOn(t)) return no("還沒開放。");
+  if (!s || !w) return no("你不在這桌。");
+  if (s.hi && s.hi.radio && hand === t.hand && (!id || id === s.hi.radio)) return { ok: true, again: true, write: false }; // 回覆掉了重送
+  if (hand !== t.hand) return { ok: false, write: false, stale: true, reason: "桌上已經往下打了。" };
+  if (id && !tnOk(id)) return no("沒有這一首。");
+  const why = casRadioWhy(t, uid, now);
+  if (why) return no(why);
+  const tune = id || rdTune(w);
+  if (!tune) return no("先選一首。");
+  if (id) hiFix(w).radio = id;
+  (s.hi && typeof s.hi === "object" ? s.hi : (s.hi = {})).radio = tune;
+  t.hiRadio = { until: now + NUM.casino.holdem.items.radioMs };
+  (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push({ k: "radio", uid, nick: s.nick, tune, at: t.acts | 0 });
+  return { ok: true, tune };
+}
+
 // 併進 casHView：傳統版什麼都不加
-export function casTuneView(v, t, uid, ctx) {
+export function casTuneView(v, t, uid, ctx, now) {
   if (t.ed !== "god" || !NUM.casino.holdem.items.on || !ctx || !ctx.wallets) return;
   for (const s of v.seats) { const k = tnOf(ctx.wallets[s.uid]); if (k) s.tune = k; }
   v.tune = tnOf(ctx.wallets[uid]);
+  // until：放到幾點（跟 v.now 同一個時鐘），畫面自己到點把鈕點亮
+  if (rdOn(t) && t.seats[uid]) v.radio = { tune: rdTune(ctx.wallets[uid]), why: casRadioWhy(t, uid, now), until: rdBusy(t, now) ? t.hiRadio.until : 0 };
 }
