@@ -148,6 +148,7 @@ function bpRound(run, out, off = []) {
 // 畫面送來的動作：只留認得的欄位
 function bpClean(a) {
   if (!a || typeof a !== "object" || !BP_ACTS.includes(a.k)) return null;
+  if (a.k === "machine" && a.way !== undefined && ![0, 1, 2, 3].includes(a.way)) return null; // 方向亂寫的不收，不要默默當成往對面
   const o = { k: a.k }; if (typeof a.to === "string") o.to = a.to.slice(0, 24); ["x", "y", "way"].forEach(k => { if (Number.isInteger(a[k])) o[k] = a[k]; }); if (typeof a.item === "string") o.item = a.item.slice(0, 24); if (a.k === "item" && a.got === true) o.got = true; if (a.k === "hat") o.hat = typeof a.hat === "string" ? a.hat.slice(0, 24) : ""; if (a.k === "bag") o.list = (Array.isArray(a.list) ? a.list : []).filter(k => typeof k === "string").slice(0, 8).map(k => k.slice(0, 24));
   return a.k === "walk" && !(Number.isInteger(o.x) && Number.isInteger(o.y)) ? null : o;
 }

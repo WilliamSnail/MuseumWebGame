@@ -12,7 +12,16 @@ import { RACE_LINES } from "./race_lines.js";
 import { casRaceLand, casRaceLane } from "./race_odds.js";
 
 export const RACE_SAY_KINDS = ["sit", "look", "cheer", "throw", "bet", "start", "lead", "back", "trip", "slip", "soft", "close", "win", "lose", "other", "leave"];
-const RACE_RUN_KINDS = ["start", "lead", "back", "trip", "slip", "soft", "close"], RACE_POST_KINDS = ["win", "lose", "other"], RACE_RECENT = 20;
+const RACE_RUN_KINDS = ["start", "lead", "back", "trip", "slip", "soft", "close"], RACE_POST_KINDS = ["win", "lose", "other"], RACE_RECENT = 80, RACE_TAGGED = 0.6;
+// 台詞的格子可以加條件，寫成「格子@條件」：那個條件成立才挑得到。條件：
+//   wax 剛打蠟｜dry 沒打蠟｜long 最長的跑道｜short 最短的跑道｜sleepy 有佩佩想睡｜mine-sleepy 我挺的那隻想睡｜mine-good 我挺的那隻狀態很好｜with:旅客id 那位也在跑道邊
+export const RACE_SAY_TAG = /^(wax|dry|long|short|sleepy|mine-sleepy|mine-good|with:[a-z0-9-]+)$/;
+export function casRaceSayTags(state, id) {
+  const c = state.cond || {}, form = c.form || [], len = NUM.casino.race.len, uid = "npc:" + id;
+  const mine = (state.bets || []).find(x => x.uid === uid) || (state.votes || {})[uid];
+  return [c.wax ? "wax" : "dry", c.L === Math.max(...len) && "long", c.L === Math.min(...len) && "short", form.includes(2) && "sleepy",
+    mine && form[mine.p] === 2 && "mine-sleepy", mine && form[mine.p] === 0 && "mine-good", ...Object.keys(state.npcs || {}).filter(x => x !== id).map(x => "with:" + x)].filter(Boolean);
+}
 const raceSayPart = kind => (RACE_RUN_KINDS.includes(kind) ? "run" : RACE_POST_KINDS.includes(kind) ? "post" : "pre");
 const raceSayWho = (ctx, id) => (ctx.npcList || []).find(n => n && n.id === id) || null;
 const raceSayDice = (state, ctx, tag) => mulberry32(hashStr(`${ctx.secret || ""}|${state.race}|${tag}`))();
@@ -22,9 +31,11 @@ function raceSayRoom(state, kind) {
   return state.say.length < C.cap && (part === "post" || state.say.filter(y => y.part === part).length < C[part]);
 }
 // 放一句進去。pool 裡這一場說過的不挑
-function raceSayPut(state, ctx, id, kind, pool, at) {
-  const said = state.say.map(y => y.text), recent = state.recent[id] || (state.recent[id] = []);
-  const list = pool.filter(x => !said.includes(x) && casCatchOk(x, said));
+// tagged：合現在場況的那幾句；有沒說過的就常常先挑它。最近說過什麼全場共用一份（照打法的通用句好幾位都會說）
+function raceSayPut(state, ctx, id, kind, pool, at, tagged = []) {
+  const said = state.say.map(y => y.text), recent = state.recent._all || (state.recent._all = []);
+  const ok = x => !said.includes(x) && casCatchOk(x, said), hot = tagged.filter(x => ok(x) && !recent.includes(x));
+  const list = hot.length && raceSayDice(state, ctx, `${id}|${kind}|tag`) < RACE_TAGGED ? hot : pool.concat(tagged).filter(ok);
   if (!list.length || !raceSayRoom(state, kind)) return null;
   const text = npcCasFresh(list, recent, raceSayDice(state, ctx, `${id}|${kind}|line`));
   state.say.push({ n: ++state.sayN, uid: "npc:" + id, text, at, part: raceSayPart(kind) });
@@ -35,8 +46,9 @@ function raceSayPut(state, ctx, id, kind, pool, at) {
 export function casRaceSay(state, ctx, id, kind, at = null) {
   const n = raceSayWho(ctx, id), C = NUM.casino.race.say;
   if (!n || !raceSayRoom(state, kind) || raceSayDice(state, ctx, `${id}|${kind}|p`) * 100 >= C.p[kind]) return false;
-  const own = raceSayStr(n.casino && n.casino.race && n.casino.race[kind]);
-  const text = raceSayPut(state, ctx, id, kind, own.length ? own : (RACE_LINES[npcCasStyle(n)] || RACE_LINES.basic)[kind] || [], at);
+  const mine = (n.casino && n.casino.race) || {}, style = RACE_LINES[npcCasStyle(n)] || RACE_LINES.basic, from = raceSayStr(mine[kind]).length ? mine : style;
+  const tagged = casRaceSayTags(state, id).flatMap(tag => raceSayStr(from[`${kind}@${tag}`]));
+  const text = raceSayPut(state, ctx, id, kind, raceSayStr(from[kind]), at, tagged);
   if (!text) return false;
   const can = npcReplyCands(Object.keys(state.npcs).filter(x => x !== id).map(x => ({ npc: { id: x } })), id, text, ctx.npcList);
   if (can.length) { const [who, say] = can[Math.floor(raceSayDice(state, ctx, `${id}|${kind}|re`) * can.length)]; raceSayPut(state, ctx, who.npc.id, kind, say, at); }
