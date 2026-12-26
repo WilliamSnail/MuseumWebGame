@@ -55,7 +55,7 @@ export const CAS_GIFT2 = { name: "文化部", title: "文化部補撥通知", he
     "（這張信紙比上壹張更濕。折痕的地方有壹點綠色，像是被什麼東西舔過。）"
   ] };
 // 佩佩賽跑（決定 0265）：五隻能力表的「拿手的」那一欄，順序紅黃綠黑虹彩
-export const CAS_RACE_TEXT = { good: ["短的、乾的", "剛打蠟", "長的", "最後衝", "看心情：狀態加倍"],
+export const CAS_RACE_TEXT = { name: ["紅", "黃", "綠", "黑", "虹彩"], good: ["短的、乾的", "剛打蠟", "長的", "最後衝", "看心情：狀態加倍"],
   say: ["起步最快，路短或地板乾佔便宜", "腳步最穩，打蠟也不滑", "越跑越有力，要路長壹點", `最後 ${NUM.casino.race.k.dashAt} 格會猛衝`, "看心情，狀態影響加倍"] };
 export const CAS_TEXT = {
   title: "Hamachi 賭場",

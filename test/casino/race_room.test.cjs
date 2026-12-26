@@ -264,6 +264,41 @@ T("旅客說的話也算有變：同一步再 tick 不多不少，往下走只�
   assert.ok(lines > 60, "說太少：" + lines);
 });
 
+T("喊加油：只有跑的那步、只能挑寫好的句子、一場三次隔五秒；錢、賠率、旅客說的話都一樣", () => {
+  const runGame = yell => {
+    G.setRng(lcg(11)); // 旅客押多少用全域亂數：兩邊用同一串才比得了
+    const w = make({ npcs: NPCS, seed: 5 });
+    for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(0, 0));
+    w.go("a", { act: "tick" }, at(0, 21));
+    const p = w.state.odds.two.findIndex(m => m > 0);
+    assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "two", p, amt: 5000 }, at(0, 22)).ok);
+    assert.strictEqual(w.go("a", { act: "yell", race: w.state.race, p, i: 0 }, at(0, 23)).ok, false, "押的時候不能喊");
+    const got = [];
+    for (const s of [41, 43, 47, 53, 59, 66]) {
+      if (yell) got.push(...["a", "b"].map(uid => w.go(uid, { act: "yell", race: w.state.race, p, i: 1 }, at(0, s)).ok));
+      else w.go("b", { act: "tick" }, at(0, s));
+    }
+    w.go("c", { act: "tick" }, at(0, 70));
+    return { w, p, got };
+  };
+  const A = runGame(false), B = runGame(true); G.setRng(null); const npcSay = w => plain(w.state.say.filter(y => y.part !== "yell").map(y => [y.uid, y.text, y.at]));
+  assert.strictEqual(B.w.ctx.wallets.a.chips, A.w.ctx.wallets.a.chips); assert.strictEqual(money(B.w), money(A.w));
+  assert.deepStrictEqual(plain([B.w.state.odds, B.w.state.run.order, B.w.state.bets]), plain([A.w.state.odds, A.w.state.run.order, A.w.state.bets]));
+  assert.strictEqual(JSON.stringify(npcSay(B.w)), JSON.stringify(npcSay(A.w)), "旅客說的話不少");
+  assert.strictEqual(B.got.filter(Boolean).length, 2 * NUM.casino.race.yell.perRace, "押的和沒押的都能喊，一人三次");
+  const yells = B.w.state.say.filter(y => y.part === "yell");
+  assert.strictEqual(yells.length, 6); assert.ok(yells.every(y => y.text === "快快快！"));
+  assert.strictEqual(G.casRaceRoomView(B.w.state, B.w.ctx.house, DAY, at(0, 71)).say.filter(y => y.yell).length, 6);
+  const w = make(), race = BASE / 80000;
+  w.go("a", { act: "tick" }, at(0, 41));
+  delete w.state.yells; // 舊的狀態沒有這欄
+  const yell = (d, s) => w.go("a", Object.assign({ act: "yell", race, p: 2, i: 0 }, d), at(0, s));
+  assert.strictEqual(yell({ i: 6 }, 44).ok, false); assert.strictEqual(yell({ i: "0" }, 44).ok, false); assert.strictEqual(yell({ p: 5 }, 44).ok, false); assert.strictEqual(yell({ race: race - 1 }, 44).ok, false);
+  assert.ok(yell({}, 44).ok); assert.ok(w.state.say[w.state.say.length - 1].text.startsWith("綠佩佩"));
+  assert.strictEqual(yell({}, 48).ok, false, "隔不到五秒"); assert.ok(yell({}, 49).ok);
+  assert.deepStrictEqual(plain(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(0, 49)).yell), { left: 1, next: at(0, 54) });
+  w.go("a", { act: "tick" }, at(1, 1)); assert.strictEqual(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(1, 1)).yell.left, 3, "下一場重算");
+});
 T("帶 nonce 的動作丟例外就再做一次，拿到同一個結果；沒帶、本來就該丟的不重做", async () => {
   const w = world(), d = { act: "cheer", race: BASE / 80000, p: 2, nonce: "n1" };
   let n = 0;

@@ -16,13 +16,14 @@ import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCa
 import { CAS_RACE_KINDS, casRaceAt, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceLen, casRaceMax, casRaceNet, casRacePlace, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
 import { casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_odds.js";
 import { casRaceSay, casRaceSayEnd, casRaceSayRun } from "./race_say.js";
+import { casRaceYell, casRaceYellMine } from "./race_yell.js";
 import { casRaceNpcBet, casRaceNpcCheer, casRaceNpcDrop, casRaceNpcFull, casRaceNpcLive, casRaceNpcRemember, casRaceNpcSit, casRaceNpcTidy, casRaceNpcUid } from "./race_npc.js";
 
 const RACE_SEEN_MS = 30000, // 「他還在看」最多這麼久記一次
   RACE_AWAY_MS = 90000, RACE_NONCES = 20, RACE_COUNTDOWN_MS = 3000, raceFive = f => [0, 1, 2, 3, 4].map(f);
 
 export const casRaceRoomNew = () => ({ v: 1, rev: 0, race: null, cond: null, next: null, frozen: false, votes: {}, things: [], up: null, tie: false, was: null, odds: null, bets: [], run: null, settled: true,
-  last: raceFive(() => []), say: [], sayN: 0, recent: {}, looked: false, npcs: {}, npcDone: [], mem: {}, autoRace: null, who: {}, nonces: {}, lost: { day: null, n: 0 } });
+  last: raceFive(() => []), say: [], sayN: 0, yells: {}, recent: {}, looked: false, npcs: {}, npcDone: [], mem: {}, autoRace: null, who: {}, nonces: {}, lost: { day: null, n: 0 } });
 // 現在在看的館友（90 秒內叫過）
 export const casRaceWatching = (state, now) => Object.keys(state.who).filter(uid => now - state.who[uid].seen < RACE_AWAY_MS);
 // 結算要碰到錢包的人（交易裡先讀好）
@@ -41,7 +42,7 @@ export function casRaceRoomCap(state, house, day) {
 function raceRoll(state, race, ctx) {
   state.cond = state.race === race - 1 && state.next ? state.next : casRaceCond(ctx.rnd);
   state.next = casRaceCond(ctx.rnd);
-  Object.assign(state, { race, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], looked: false });
+  Object.assign(state, { race, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], yells: {}, looked: false });
   state.was = casRaceOdds({ ...state.cond, up: null, things: [] });
 }
 // 算賠率以前做完所有會改變結果的事：加油抽籤、東西落在哪裡
@@ -200,6 +201,10 @@ function raceAct(state, ctx, uid, nick, d, now) {
     }
     return live ? { ok: true, beat: thing.beat } : { ok: true };
   }
+  if (act === "yell") {
+    const why = d.race !== state.race || at.race !== state.race ? "這一場已經過了。" : at.step !== "run" ? "跑的時候才能喊。" : null;
+    return why ? raceNo(why) : casRaceYell(state, uid, d.p, d.i, now);
+  }
   if (act === "bet") {
     const why = raceStepNo(state, d, at, "bet") || (!state.frozen ? "賠率還沒出來。" : state.run || state.settled ? "這一場的押注已經收了。" : null);
     if (why) return raceNo(why);
@@ -281,7 +286,7 @@ export function casRaceRoomView(state, house, day, now) {
     who, full: open ? casRaceFull(state.bets, state.odds, cap) : { first: raceFive(() => false), two: raceFive(() => false) },
     run: shown ? { start: raceRunStart(state.race), beatMs: state.run.beatMs, beats: state.run.beats, seg: NUM.casino.race.segBeats,
       next: state.run.order ? null : raceLockAt(state.race, state.run.beats.length / NUM.casino.race.segBeats), order: state.run.order, close: state.run.close, tie: state.run.tie } : null,
-    small: cap.small === true, say: state.say.map(({ n, uid, text, at }) => ({ n, uid, text, at })) };
+    small: cap.small === true, say: state.say.map(({ n, uid, text, at, part }) => (part === "yell" ? { n, uid, text, at, yell: true } : { n, uid, text, at })) };
 }
 // 一注給畫面看的樣子；改過賠率的多一個 m0（押的時候的）
 const raceBetView = ({ k, p, amt, m, m0 }) => (m0 === undefined ? { k, p, amt, m } : { k, p, amt, m, m0 });
@@ -300,6 +305,7 @@ export function casRaceRoomMine(state, house, day, uid, w, P, now) {
     fan: raceFive(p => ({ n: fan.n[p], win: fan.win[p] })),
     net: at.step === "pay" && state.settled && mineBets.length ? casRaceSettle(mineBets, state.run.order).reduce((a, r) => a + r.pay - r.amt, 0) : null, chips: w ? w.chips : 0,
     lastNet: w && w.raceLast && w.raceLast.race < state.race ? { race: w.raceLast.race, net: w.raceLast.net } : null };
+  mine.yell = casRaceYellMine(state, uid);
   if (P) mine.pillows = casRacePillows(P);
   return mine;
 }
