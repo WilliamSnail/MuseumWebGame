@@ -128,7 +128,9 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
       if (!trace) [["week", "每週收入", 200000], ["save", "存款", 300000000]].forEach(([k, label, hi]) => { if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > hi) E(bw, `${k}（${label}）要是 0～${hi} 的整數`); });
       if (!trace && b.save > 0) { if (saves.has(b.save)) E(bw, `save ${b.save} 跟「${saves.get(b.save)}」壹樣（每個人的存款要不壹樣）`); else saves.set(b.save, n.name); }
       if (b.topup !== undefined && !(Number.isInteger(b.topup) && b.topup > 0 && b.topup <= b.save)) E(bw, "topup（存款調高了多少）要是 1～save 的整數");
-      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].concat(trace ? [] : ["week", "save", "topup", "refill"]).includes(k)) E(bw, `不認得「${k}」`); });
+      // 架上買畫自己的規矩（決定 0269，可以不寫）：tier 只買到第幾級（0 起算，拍賣那幾級不行）、gapDays 兩次至少隔幾天
+      if (b.shelf !== undefined && !(isObj(b.shelf) && Object.keys(b.shelf).every(k => k === "tier" || k === "gapDays") && Number.isInteger(b.shelf.tier) && b.shelf.tier >= 0 && b.shelf.tier < G.NUM.auction.minTier && Number.isInteger(b.shelf.gapDays) && b.shelf.gapDays > 0)) E(bw, `shelf 要是 { tier: 0～${G.NUM.auction.minTier - 1}, gapDays: 正整數 }`);
+      Object.keys(b).forEach(k => { if (!["tier", "perDay", "max"].concat(trace ? [] : ["week", "save", "topup", "refill", "shelf"]).includes(k)) E(bw, `不認得「${k}」`); });
     }
 
     // 待得久的常客（可以不寫）：daily 每天一定來（route 寫了的地方都去）、mul 每站待的時間乘幾倍
