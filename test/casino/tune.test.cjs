@@ -40,5 +40,32 @@ T("每一首都有聲音檔，單檔 150 KB 以內", G => {
   for (const x of G.HD_TUNES) assert.ok(fs.statSync(path.join(__dirname, "../../web/public/sfx", x.file + ".mp3")).size <= 150 * 1024, x.name);
   for (const id of ["a", "b", "c", "d"]) assert.ok(G.HD_TUNES.some(x => x.id === id), "原本的 id 存在錢包裡，不能拿掉：" + id);
 });
+const playing = (G, ed = "god") => { const x = table(G, ed); G.hiGift(x.ctx.wallets.A); assert.ok(G.casHStart(x.t, x.ctx, NOW).ok); return x; };
+const press = (G, x, uid, more = {}, now = NOW) => G.casHItem(x.t, uid, Object.assign({ item: "radio", hand: x.t.hand }, more), x.ctx, now);
+T("收音機：關著什麼都不加、按不動", G => {
+  const x = playing(G);
+  assert.ok(!("radio" in G.casHView(x.t, "A", NOW, x.ctx)));
+  assert.ok(!press(G, x, "A", { tune: "a" }).ok); assert.ok(!x.t.hiRadio);
+});
+T("收音機：開打才能按、先選一首、一人一手一次、前一首放完才輪下一首、蓋牌也能按", G => {
+  G.NUM.casino.holdem.items.radio = true;
+  const w = table(G, "god"); assert.strictEqual(press(G, w, "A", { tune: "a" }).reason, "開局以後才能放。");
+  const x = playing(G), ms = G.NUM.casino.holdem.items.radioMs;
+  assert.strictEqual(press(G, x, "A").reason, "先選一首。");
+  assert.ok(!press(G, x, "A", { tune: "zz" }).ok);
+  assert.ok(press(G, x, "A", { tune: "e" }).ok); assert.strictEqual(x.ctx.wallets.A.hdi.radio, "e"); assert.ok(!x.ctx.wallets.A.hdi.tune, "跟出場曲分開");
+  assert.ok(press(G, x, "A", { tune: "e" }).again); assert.strictEqual(press(G, x, "A", { tune: "a" }).reason, "這手放過了。");
+  assert.strictEqual(press(G, x, "B", { tune: "a" }).reason, "等這首放完。");
+  const v = G.casHView(x.t, "B", NOW + 1, x.ctx);
+  assert.deepStrictEqual([v.radio.why, v.radio.until], ["等這首放完。", NOW + ms]); assert.strictEqual(v.hi.pub.filter(e => e.k === "radio")[0].tune, "e");
+  G.casTuneSet(x.ctx.wallets.B, "c"); x.t.seats.B.st = "fold";
+  assert.strictEqual(press(G, x, "B", {}, NOW + ms).tune, "c", "沒選過收音機的先跟出場曲一樣");
+  assert.strictEqual(press(G, x, "A", { hand: x.t.hand - 1 }).stale, true);
+});
+T("收音機：傳統版沒有", G => {
+  G.NUM.casino.holdem.items.radio = true;
+  const x = playing(G, null);
+  assert.ok(!press(G, x, "A", { tune: "a" }).ok); assert.ok(!("radio" in G.casHView(x.t, "A", NOW, x.ctx)));
+});
 console.log(`tune: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
