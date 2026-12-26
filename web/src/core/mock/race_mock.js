@@ -7,6 +7,8 @@ const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ �
 //  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
 import { NUM } from "../../../../shared/core/config.js";
+import { casRaceRunSec } from "../../../../shared/casino/race.js";
+import { casRaceFit } from "../../../../shared/casino/race_odds.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
@@ -60,8 +62,8 @@ function build(step, uid) {
     say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
   if (/[?&]track\b/.test(location.search)) { // &track：隨機賽道、吃香吃虧、結算追回幾格
-    Object.assign(view, { L: 105, track: 7, ver: 1, fav: [1, 2], bad: [3] });
-    Object.assign(view.next, { L: 75, track: 11, ver: 1, fav: [0], bad: [2, 4] });
+    // 吃香吃虧、秒數照規則那支算，不自己編
+    for (const [c, set] of [[view, { L: 105, track: 7, ver: 1 }], [view.next, { L: 75, track: 11, ver: 1 }]]) Object.assign(c, set, casRaceFit({ ...set, wax: c.wax }), { runSec: casRaceRunSec(set.L) });
     if (view.run && view.run.order) view.run.back = { p: 2, cell: "up", n: 3 };
   }
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的

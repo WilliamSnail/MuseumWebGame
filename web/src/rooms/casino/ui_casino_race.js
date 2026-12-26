@@ -53,7 +53,8 @@ const abilityTips = () => {
 // 這場誰吃香、誰吃虧是規則算的（casRaceFavored）：1、-1、0
 const suits = (p, d) => ((d.fav || []).includes(p) ? 1 : (d.bad || []).includes(p) ? -1 : 0);
 // 「6 彎・上坡 2」；舊伺服器沒有賽道就回空字串
-const roadSay = c => { const t = trackOf(c); if (!t) return ""; const f = trackFacts(t); return `${f.turns} 彎・上坡 ${f.up}`; };
+const roadSay = c => { const t = trackOf(c); if (!t) return ""; const f = trackFacts(t); return `${f.turns} 彎・上坡 ${f.up}・下坡 ${f.down}`; };
+const secSay = c => (c.runSec ? `約 ${c.runSec} 秒` : ""); // 這壹場大概跑多久：開跑前就要說
 const UNITS = [100, 1000, 10000, 100000];
 const STEPS = { cheer: ["看馬", "挑壹隻，幫牠加油"], bet: ["押", "選壹隻，再按「押」"], run: ["跑", "開跑了，看誰先衝線"], pay: ["結算", "下壹場快開始了"] };
 const SAY_MS = 3000, BUB_GAP = 6, BUB_MIN = 130, BUB_MAX = 220, KIND = { first: "第壹", two: "前兩名" }, FACES = 6, TRAVELERS = 6; // 跑道邊最多站 6 位旅客（全館共用）
@@ -464,7 +465,7 @@ function runAct(st) {
 function payAct(st) {
   const v = st.view, d = v.next, fit = [0, 1, 2, 3, 4].filter(p => suits(p, d) > 0).map(p => nameOf(p)).join("、");
   const full = v.who.filter(w => w.npc && !w.away).length >= TRAVELERS;
-  return h("div", { class: "race-card race-nextline" }, h("p", null, h("b", null, "下壹場"), h("span", null, `${d.L} 格・${d.wax ? "打蠟（滑）" : "乾的"}`), roadSay(d) ? h("span", null, roadSay(d)) : null, fit ? h("span", null, `${fit}吃香`) : null),
+  return h("div", { class: "race-card race-nextline" }, h("p", null, h("b", null, "下壹場"), h("span", null, `${d.L} 格・${d.wax ? "打蠟（滑）" : "乾的"}`), roadSay(d) ? h("span", null, roadSay(d)) : null, secSay(d) ? h("span", null, secSay(d)) : null, fit ? h("span", null, `${fit}吃香`) : null),
     btn("看能力", () => { st.sheet = "next"; draw(); }, "small"), full ? null : btn("＋邀人", () => invite(st), "small"));
 }
 // 下一場的能力表；結算和跑的時候點開。換步不關，最上面照樣倒數
@@ -472,8 +473,8 @@ function sheet(st) {
   const v = st.view, d = v.next;
   return h("div", { class: "race-sheet", role: "dialog", "aria-label": "下壹場" },
     h("p", { class: "race-sheet-head" }, h("span", { class: "race-now" }, h("b", null, "下壹場的能力"), h("small", null, v.step === "pay" ? [h("span", { class: "race-left", role: "timer" }, `${left(v)} 秒`), "後開始"] : "這場結算完開始")), btn("關掉", () => { st.sheet = null; draw(); }, "small")),
-    h("p", { class: "race-sheet-sub" }, `下壹場：${d.L} 格・${roadSay(d) ? roadSay(d) + "・" : ""}${d.wax ? "剛打蠟（滑）" : "乾的"}。黃底是這場用得到的能力。`),
-    trackOf(d) ? h("div", { class: "race-sheet-map" }, trackSvg(trackOf(d))) : null,
+    h("div", { class: "race-sheet-top" }, h("p", { class: "race-sheet-sub" }, `下壹場：${[`${d.L} 格`, roadSay(d), secSay(d), d.wax ? "剛打蠟（滑）" : "乾的"].filter(Boolean).join("・")}。黃底是這場用得到的能力。`),
+      trackOf(d) ? h("div", { class: "race-sheet-map" }, trackSvg(trackOf(d))) : null),
     h("ul", null, [0, 1, 2, 3, 4].map(p => {
       const a = pepeOf(p), suit = suits(p, d);
       return h("li", { class: suit > 0 ? "suit" : null }, h("div", { class: "race-who-art" }, pepeArt(p), h("b", null, nameOf(p)), h("small", { class: "race-form" }, formTag(d.pepe[p].form)), fitTag(suit)),
@@ -486,13 +487,17 @@ function mapBox(st) {
   const v = st.view, t = trackOf(v);
   if (!t || (v.step === "pay" && v.run)) return null;
   const f = trackFacts(t), art = trackSvg(t);
-  moveDots(art, t, v.step === "run" && v.run ? spots(v, beatNow(v)) : [0, 0, 0, 0, 0]);
-  return h("button", { type: "button", class: "race-map" + (st.bigMap ? " big" : ""), "aria-expanded": String(!!st.bigMap), "aria-label": `賽道圖：${v.L} 格、${f.turns} 個彎、${f.up} 段上坡、${f.down} 段下坡`, onClick: () => { st.bigMap = !st.bigMap; draw(); } },
-    art, h("span", { class: "race-mapfacts" }, h("b", null, `${v.L} 格`), h("span", null, `彎 ${f.turns}・上坡 ${f.up}`), st.bigMap ? h("span", null, `下坡 ${f.down}・橘色上坡、藍色下坡`) : null));
+  const running = v.step === "run" && !!v.run;
+  if (running) moveDots(art, t, placeNow(st));
+  return h("button", { type: "button", class: "race-map" + (st.bigMap ? " big" : ""), "aria-expanded": String(!!st.bigMap), "aria-label": `賽道圖：${v.L} 格、${roadSay(v)}${secSay(v) ? "、" + secSay(v) : ""}`, onClick: () => { st.bigMap = !st.bigMap; draw(); } },
+    art, h("span", { class: "race-mapfacts" }, h("b", null, `彎 ${f.turns}・上坡 ${f.up}・下坡 ${f.down}`), secSay(v) ? h("span", null, secSay(v)) : null,
+      st.bigMap ? [h("span", null, "橘色上坡、藍色下坡"), h("span", null, t.closed ? "黑白格是起點也是終點" : "黑白格是終點"), h("span", { class: "race-mapclose" }, "收起")] : null));
 }
+// 五隻現在在第幾格：跟大畫面同壹個答案
+const placeNow = st => (st.track ? st.track.standing().at : spots(st.view, beatNow(st.view)));
 function updateDots(st) {
   const v = st.view, art = st.el && st.el.map.querySelector(".race-mapart"), t = trackOf(v);
-  if (art && t && v.run) moveDots(art, t, spots(v, beatNow(v)));
+  if (art && t && v.run && v.step === "run") moveDots(art, t, placeNow(st));
 }
 function updateRank(st) {
   if (!st.track) return; // 跑道還沒載好
