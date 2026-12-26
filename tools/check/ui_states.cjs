@@ -37,8 +37,6 @@ const RACE_ON = require("../../test/load_shared.cjs").load().NUM.casino.race.on;
 const RACE = RACE_ON ? undefined : "賽跑的開關沒開（NUM.casino.race.on），玩家看不到";
 const MISCOUNT = RACE_ON ? "換成佩佩賽跑了（退役，開關關掉才看得到）" : undefined;
 const RINGS = require("../../test/load_shared.cjs").load().NUM.casino.rings.on ? undefined : "戒指手錶的開關沒開（NUM.casino.rings.on），玩家看不到";
-// 只捲真的能捲的那一層（照片要拍到菜單下面那一區）
-const DOWN = q => `{ const e = await until(() => document.querySelector(${J(q)}), ${J(q)}); await Z(600); for (let p = e.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) p.scrollTop += e.getBoundingClientRect().top - p.getBoundingClientRect().top - 8; await Z(400); }`;
 const HOLDEM = (mode, as, js, cond, named) => ({ id: "casino:德州", ...(named ? { named } : {}), q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
 // 德州右欄打開的樣子：牌型表要壹眼看完十種（矮到 599 以下的可以捲）；窄的是從桌緣上面拉出來的那張，不能壓到倒數和按鍵，只量那張裡面（12-25）
@@ -136,10 +134,10 @@ const STATES = [
   { id: "casino:賽跑", named: RACE, q: "mock&race=bet", as: "casino:賽跑+押", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".blackjack-chip")`, "押")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=run", as: "casino:賽跑+開跑", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".race-rk")`, "開跑")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+結算", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), ok(`has(".race-podium")`, "結算")) },
-  { id: "casino:餐車", named: RINGS, q: "mock&rings=on", as: "casino:餐車+戒指手錶", js: run(ok(`has(".dn-rg")`, "戒指那一區"), DOWN(".dn-rgs")) },
-  { id: "casino:餐車", named: RINGS, q: "mock&rings=on", as: "casino:餐車+手錶那幾張", js: run(ok(`has(".dn-rg")`, "戒指那一區"), DOWN(".dn-rgs h4 ~ h4")) },
-  { id: "casino:餐車", named: RINGS, q: "mock&rings=rich", as: "casino:餐車+戒指換戴", js: run(DOWN(".dn-rgs"), `await tap(".dn-card[data-food='rg-ruby'] .dn-buy", "買紅寶石戒");`, ok(`has(".dn-card[data-food='rg-ruby'].dn-on") && has(".dn-card[data-food='rg-silver'] .dn-buy")`, "買了就戴上、舊的變換戴")) },
-  { id: "casino:餐車", named: RINGS, q: "mock&rings=rich", as: "casino:餐車+戒指再問一次", js: run(DOWN(".dn-rgs"), `await tap(".dn-card[data-food='rg-black'] .dn-buy", "黑石戒");`, ok(`has(".dn-rg .dn-sure")`, "確定？不能賣回")) },
+  { id: "casino:餐車", named: RINGS, show: ".dn-rgs h4", q: "mock&rings=on", as: "casino:餐車+戒指手錶", js: run(ok(`has(".dn-rg")`, "戒指那一區")) },
+  { id: "casino:餐車", named: RINGS, show: ".dn-card[data-food='rg-gear']", q: "mock&rings=on", as: "casino:餐車+手錶那幾張", js: run(ok(`has(".dn-rg")`, "戒指那一區")) },
+  { id: "casino:餐車", named: RINGS, show: ".dn-card[data-food='rg-ruby']", q: "mock&rings=rich", as: "casino:餐車+戒指換戴", js: run(`await tap(".dn-card[data-food='rg-ruby'] .dn-buy", "買紅寶石戒");`, ok(`has(".dn-card[data-food='rg-ruby'].dn-on") && has(".dn-card[data-food='rg-silver'] .dn-buy")`, "買了就戴上、舊的變換戴")) },
+  { id: "casino:餐車", named: RINGS, show: ".dn-card[data-food='rg-black']", q: "mock&rings=rich", as: "casino:餐車+戒指再問一次", js: run(`await tap(".dn-card[data-food='rg-black'] .dn-buy", "黑石戒");`, ok(`has(".dn-rg .dn-sure")`, "確定？不能賣回")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+能力表", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), `await byText(".race-nextline button", /看能力/);`, ok(`has(".race-sheet li")`, "能力表")) },
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:餐車", q: PLAY + "&notice", as: "casino:餐車+買完的提示", js: run(`await Z(1500); [...document.querySelectorAll(".inv-card button")].filter(e => e.textContent.trim() === "知道了").forEach(e => e.click());`, `await byText("button", /^買/);`, ok(`has(".fx-toast.is-in")`, "提示條出來了"),
