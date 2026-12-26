@@ -779,7 +779,7 @@ export const NUM = {
     //   edge：莊家優勢（賠率＝floor((1−優勢)÷中獎機率×10)÷10）；maxWin：任何結果下單轉最多贏多少（所以賠率高的押法能押的少）；maxBets：壹轉最多幾筆押法。
     // 佩佩賽跑（決定 0265，shared/casino/race.js、race_odds.js）：五隻同時跑、全館同一場，照時鐘排。on: false ＝ 還沒開。
     // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
-    race: { on: true, stepSec: { cheer: 20, bet: 20, pay: 15 } /* 跑的那一步照賽道長度算（決定 0270） */, runPerCell: 0.45, runBase: 12, beatMs: 850, segBeats: 4, lockSec: 3, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1,
+    race: { on: true, stepSec: { cheer: 20, bet: 20, pay: 15 } /* 跑的那一步照賽道長度算（決定 0270） */, runPerCell: 0.45, runBase: 12, beatMs: 850, segBeats: 4, lockSec: 3, yell: { perRace: 3, gapSec: 5 } /* 跑的時候喊加油（race_yell.js）：一場幾次、兩次隔幾秒 */, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1,
       Lmin: 50, Lmax: 105 /* 賽道幾格（要跟 race_track.js 一樣） */, formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
       k: { speed: 0.067, turn: 0.175, climb: 0.15, upAll: 0.1, downAll: 0.30, stamina: 0.025, tireAt: 35, dash: 0.08, dashFrac: 0.3, feet: 0.043, style: 0.045, form: 0.035, ref: 60 /* 能力的影響照 √(ref÷格數) 縮放 */ },
       about: { base: 0.2, perCell: 0.386 } /* 給玩家看的「大約跑幾秒」：開閘到第三名衝線的平均（量的，test/casino/race.test.cjs 對） */,

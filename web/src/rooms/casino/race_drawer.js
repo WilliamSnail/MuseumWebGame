@@ -20,10 +20,11 @@ export const pillowCells = (pillows, onPick) => h("div", { class: "race-cells" }
 const handle = (label, open, go) => h("button", { type: "button", class: "race-handle", "aria-expanded": String(open), onClick: go }, h("span", null, label));
 
 // 收著的抽屜。x 是空的：只有印花抱枕，前面那格改成拉開
-export function closedDrawer(x, to, busy, onOpen, onThrow) {
+// short：手機旁邊還要排兩顆鈕時，字縮短（抱枕圖留著；大小材質拉開才寫）
+export function closedDrawer(x, to, busy, onOpen, onThrow, short) {
   return h("div", { class: "race-pull" }, handle("▲ 換", false, onOpen),
     h("button", { type: "button", class: "race-front", disabled: busy ? true : null, onClick: x ? () => onThrow(x) : onOpen },
-      x ? art(x) : null, h("span", null, h("b", null, x ? `丟這個給${to}` : "拉開挑壹個"), h("small", null, x ? `${kind(x.key).name} ×${x.n}` : "有印花的要自己挑"))));
+      x ? art(x) : null, h("span", null, h("b", null, x ? `${short ? "丟給" : "丟這個給"}${to}` : short ? "拉開挑" : "拉開挑壹個"), h("small", null, x ? (short ? `×${x.n}` : `${kind(x.key).name} ×${x.n}`) : short ? "有印花" : "有印花的要自己挑"))));
 }
 export function openDrawer(pillows, onClose, onPick) {
   return h("div", { class: "race-drawer" }, handle("▼ 收起", true, onClose), pillowCells(pillows, onPick));
