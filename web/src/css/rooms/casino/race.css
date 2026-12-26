@@ -102,6 +102,7 @@ button.race-pepe { cursor: pointer; }
 .race[data-step="run"] .race-card { height: 64px; min-height: 64px; }
 button.race-pepe.on { border-color: #FFD34D; }
 .race-soon { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; border-radius: 4px; background: #7A6BB0; color: #fff; font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
+.race-soons { display: contents; }
 .race-soon .race-ico { width: 12px; height: 12px; flex: none; }
 .race-soon.slip { background: #E8C33A; color: var(--parch-ink); }
 .race-moved { display: flex; flex-direction: column; align-items: center; min-height: 22px; font-size: var(--type-small); white-space: nowrap; }
@@ -313,7 +314,9 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-lock { align-self: center; justify-content: center; }
   .race-lock p { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 12px; }
   .race-tossrow { display: flex; justify-content: center; } .race-toss { min-width: 240px; justify-content: flex-start; padding: 2px 16px; }
-  .race-moved { flex-direction: column; margin-left: auto; } .race-moved s { display: inline; margin-right: 4px; } .race-soon { margin-left: 4px; }
+  .race-moved { flex-direction: column; margin-left: auto; } .race-moved s { display: inline; margin-right: 4px; }
+  .race-pepe { position: relative; }
+  .race-soons { display: flex; gap: 4px; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); } /* 卡片塞不下：標籤掛在上緣 */
   .race-pepe.soon .race-moved s { display: none; } /* 快到的時候先收舊賠率，不然新的被切掉 */
   .race-nextline { gap: 12px; padding: 8px 16px; }
 
