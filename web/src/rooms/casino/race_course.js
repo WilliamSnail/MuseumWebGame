@@ -15,11 +15,12 @@ import { casTrackMake } from "../../../../shared/casino/race_track.js";
 import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, texOf } from "../../fx/gl_stage.js";
 import { turnTrack } from "./race_turn.js";
-import { SKY, STONE, TILE, poolMat, skyOf, stoneMat, tileMat } from "./race_hall.js";
+import { LAMP, SKY, STONE, TILE, poolMat, skyOf, stoneMat, tileMat } from "./race_hall.js";
 import { putShow, spotsOf } from "./race_show.js";
 import { FONT, FRAME, LANE, NAME, artRatio, box, carpetOf, checkTex, flat, floorAt, hangArt, many, onUv, signTex, tinted, weld } from "./race_props.js";
 
 export const HIGH = 2; const LANE_W = 0.75; // LANE_W：race_track.js 的跑道間距
+const WOOD = "#4a2c1c"; // 掛畫的牆和橫條的深木頭
 const straight = L => { const cell = 1.6, gap = 0.75, lane = (d, i) => ({ x: d * cell, y: (i - 2) * gap, h: 0, 方向角: 0 }); return { L, cells: new Array(L).fill("flat"), slopes: [], crossings: [], cellLen: cell, closed: false, lane, at: d => lane(d, 2) }; };
 export const courseTrack = v => (v.track === undefined ? straight(v.L) : turnTrack(casTrackMake(v.track, { ver: v.ver, L: v.L })));
 
@@ -45,13 +46,13 @@ const ROWS = 8, DECK = 5, GOLD = 6, CHECK = 7; // 路面那張圖從上到下：
 export function makeCourse(v, { arts, small, ready }) {
   const T = courseTrack(v), g = new Group(), { L } = T, time = skyOf(v), sky = SKY[time], brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" }), paint = new MeshLambertMaterial({ vertexColors: true }), cast = o => { o.castShadow = true; return o; };
   const at = placeOn(T), from = T.closed ? 0 : -3.6, to = T.closed ? L : L + 4, cellAt = d => T.cells[Math.max(0, Math.min(L - 1, Math.floor(d)))], slope = { up: new Color("#ffd0a0"), down: new Color("#9a7c9c") }, white = new Color("#ffffff");
-  const lamp = d => 1 + sky.lamp * (Math.cos(d * Math.PI / 3.5) ** 2 - 0.35); // 晚上：每七格壹盞燈，照到的地方比較亮
+  const lamp = d => 1 + sky.lamp * (Math.cos(d * Math.PI / LAMP) ** 6 - 0.3), bricks = stoneMat(time); // 每隔幾格壹盞燈，照到的地方比較亮、比較黃；白天淡
 
   // 路面：全部的帶子合成壹塊，壹張圖
   const road = { pos: [], uv: [], col: [], idx: [] };
   const strip = (a, b, l, r, up, row, bright = 1, every = 2, tint = false) => {
     const n = Math.ceil((b - a) * 10), base = road.pos.length / 3, v0 = 1 - (row + 0.985) / ROWS, v1 = 1 - (row + 0.015) / ROWS;
-    for (let k = 0; k <= n; k++) { const d = a + (b - a) * k / n, p = at(d, l), q = at(d, r), c = (tint && d >= 0 && d < L && slope[cellAt(d)]) || white, m = bright * lamp(d) * (1 + 0.09 * p.y); road.pos.push(p.x, p.y + up, p.z, q.x, q.y + up, q.z); road.uv.push(d / every, v0, d / every, v1); for (let i = 0; i < 2; i++) road.col.push(c.r * m, c.g * m, c.b * m); if (k < n) { const i = base + k * 2; road.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
+    for (let k = 0; k <= n; k++) { const d = a + (b - a) * k / n, p = at(d, l), q = at(d, r), c = (tint && d >= 0 && d < L && slope[cellAt(d)]) || white, lit = lamp(d), m = bright * lit * (1 + 0.09 * p.y), cool = lit > 1 ? 1 - (lit - 1) * 0.45 : 1; road.pos.push(p.x, p.y + up, p.z, q.x, q.y + up, q.z); road.uv.push(d / every, v0, d / every, v1); for (let i = 0; i < 2; i++) road.col.push(c.r * m, c.g * m * (1 + cool) / 2, c.b * m * cool); if (k < n) { const i = base + k * 2; road.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
   };
   [[-0.72, -0.46], ...[0, 1, 2, 3].map(p => [p + 0.46, p + 0.54]), [4.46, 4.72]].forEach(([a, b]) => strip(from, to, a, b, 0.002, DECK)); // 只鋪縫：彎著上坡的路面是扭的，整片鋪在地毯下面會刺穿上來
   LANE.forEach((_, p) => { strip(from, L, p - 0.46, p + 0.46, 0.004, p, 1, 2, true); strip(L, L + 0.5, p - 0.46, p + 0.46, 0.006, CHECK, 1, 0.5); if (!T.closed) strip(L + 0.5, to, p - 0.46, p + 0.46, 0.004, p); });
@@ -62,7 +63,7 @@ export function makeCourse(v, { arts, small, ready }) {
   const face = (list, uvOf) => { const base = wall.pos.length / 3; list.forEach(([p, low], k) => { wall.pos.push(p.x, p.y, p.z, p.x, low, p.z); wall.uv.push(...uvOf(p, p.y, k), ...uvOf(p, low, k)); const dark = 0.72 + 0.28 * Math.min(1, low / 0.6); wall.col.push(1.06, 1.06, 1.06, dark, dark, dark); if (k < list.length - 1) { const i = base + k * 2; wall.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }); };
   const brick = (far, y) => [far / STONE, 0.5 + Math.min(1, y / STONE) * 0.5], across = d => { const p = at(d, -0.72), q = at(d, 4.72), wide = Math.hypot(p.x - q.x, p.z - q.z); face([[p, 0], [q, 0]], (_, y, k) => brick(k * wide, y)); };
   high.forEach(([a, b]) => {
-    [-0.72, 4.72].forEach(i => strip(a, b, i - 0.07, i + 0.07, 0.03, GOLD, 1.35));
+    [-0.72, 4.72].forEach(i => strip(a, b, i - 0.07, i + 0.07, 0.03, GOLD, sky.edge));
     const n = Math.max(1, Math.round((b - a) / STEP)); let was = null;
     for (let k = 0; k < n; k++) {
       const d0 = a + (b - a) * k / n, d1 = a + (b - a) * (k + 1) / n, ds = Array.from({ length: 14 }, (_, j) => d0 + (d1 - d0) * j / 13), open = ds.some(under), low = Math.min(...ds.map(d => at(d, 2).y));
@@ -70,11 +71,11 @@ export function makeCourse(v, { arts, small, ready }) {
       [-0.72, 4.72].forEach(i => { let far = 0, last = null; const list = ds.map(d => { const p = at(d, i); if (last) far += Math.hypot(p.x - last.x, p.z - last.z); last = p; p.far = far; return [p, open ? Math.max(0, p.y - SLAB) : 0]; });
         face(list, !open && low > 1 && far > 1.1 ? (p, y) => [p.far / far, y / p.y * 0.5] : (p, y) => brick(p.far + d0 * T.cellLen, y)); });
       // 板子底下：影子從這裡來。路面自己不投影，不然亮的地方會有壹條壹條的網紋
-      if (low > SLAB) { const base = wall.pos.length / 3; ds.forEach((d, k2) => { [-0.72, 4.72].forEach(i => { const p = at(d, i); wall.pos.push(p.x, p.y - SLAB, p.z); wall.uv.push(d, 0.75); wall.col.push(0.5, 0.5, 0.5); }); if (k2 < 13) { const j = base + k2 * 2; wall.idx.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); } }); }
+      if (low > SLAB) { const base = wall.pos.length / 3; ds.forEach((d, k2) => { [-0.72, 4.72].forEach(i => { const p = at(d, i); wall.pos.push(p.x, p.y - SLAB, p.z); wall.uv.push(d, 0.75); wall.col.push(sky.under, sky.under, sky.under); }); if (k2 < 13) { const j = base + k2 * 2; wall.idx.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); } }); }
     }
   });
   const solid = ({ pos, uv, col, idx }, m) => { const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); geo.setAttribute("color", new BufferAttribute(new Float32Array(col), 3)); geo.setIndex(idx); geo.computeVertexNormals(); const o = new Mesh(geo, m); o.receiveShadow = true; g.add(o); return o; };
-  const roadTex = texOf(canvasOf(128, 128 * ROWS, c => { LANE.forEach((color, p) => c.drawImage(carpetOf(color).image, 0, p * 128)); c.fillStyle = "#4a2418"; c.fillRect(0, DECK * 128, 128, 128); c.fillStyle = "#f2c04a"; c.fillRect(0, GOLD * 128, 128, 128); const k = checkTex().image; for (let i = 0; i < 4; i++) c.drawImage(k, (i % 2) * 64, CHECK * 128 + (i >> 1) * 64, 64, 64); }), true); roadTex.anisotropy = 8;
+  const roadTex = texOf(canvasOf(128, 128 * ROWS, c => { LANE.forEach((color, p) => c.drawImage(carpetOf(color).image, 0, p * 128)); c.fillStyle = "#4a2418"; c.fillRect(0, DECK * 128, 128, 128); c.fillStyle = "#e0a82e"; c.fillRect(0, GOLD * 128, 128, 128); const k = checkTex().image; for (let i = 0; i < 4; i++) c.drawImage(k, (i % 2) * 64, CHECK * 128 + (i >> 1) * 64, 64, 64); }), true); roadTex.anisotropy = 8;
   solid(road, new MeshLambertMaterial({ map: roadTex, vertexColors: true, side: DoubleSide, emissiveMap: roadTex, emissive: "#ffffff", emissiveIntensity: sky.track }));
 
   // 地板、頒獎的地方（賽道下面另外壹塊，後面壹面石牆）
@@ -82,7 +83,7 @@ export function makeCourse(v, { arts, small, ready }) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, S = { x: cx, z: z1 + 60 }, tile = tileMat(time, v.wax);
   [[x1 - x0 + 50, z1 - z0 + 40, cx, -0.03, cz], [40, 16, S.x, -0.02, S.z + 3]].forEach(([w, h, x, y, z]) => { const o = floorAt(w, h, tile, x, y, z), q = o.geometry.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * w / TILE, q.getY(i) * h / TILE); o.receiveShadow = true; g.add(o); });
   for (let y = 0; y < 12; y += STONE) { const base = wall.pos.length / 3, z = S.z - 2.4; [[-20, y], [20, y], [-20, y + STONE], [20, y + STONE]].forEach(([x, h]) => { wall.pos.push(S.x + x, h, z); wall.uv.push(x / STONE, h > y ? 1 : 0.5); wall.col.push(0.9, 0.9, 0.9); }); wall.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2); }
-  cast(solid(wall, stoneMat(time))); g.add(tinted(box(40, 0.3, 0.1, paint, S.x, 0.15, S.z - 2.3), sky.wall));
+  cast(solid(wall, bricks)); g.add(tinted(box(40, 0.3, 0.1, paint, S.x, 0.15, S.z - 2.3), sky.wall), tinted(box(40, 0.32, 0.18, paint, S.x, small ? 5.7 : 3.55, S.z - 2.3), WOOD));
 
   // 兩邊的矮欄杆：黃銅柱子、紅絨繩
   const post = [], sag = [], bar = new CylinderGeometry(0.024, 0.024, 1, 6); [-0.66, 4.66].forEach(i => { let was = null; for (let d = 1; d <= L - 0.6; d += 0.125) { const p = at(d, i); if (was && Math.hypot(p.x - was.x, p.z - was.z) < (Math.abs(Math.sin(2 * p.a)) > 0.02 ? 0.9 : 2)) continue; post.push(p); if (was) sag.push([was, p]); was = p; } });
@@ -105,16 +106,18 @@ export function makeCourse(v, { arts, small, ready }) {
 
   // 畫：直的路後面有空地的地方，立壹塊矮矮的展示牆。後面有別段路的不放，不會擋到。全部的畫壹張圖
   const big = small ? 160 : 256, album = sheetOf((big + 4) * 4, (big + 4) * 2), art = new MeshLambertMaterial({ map: album.tex, color: "#c8bcb0" }), page = (arts.length ? arts : [null]).map(() => album.add(big, big, (c, w, h) => { c.fillStyle = "#e9dcc0"; c.fillRect(0, 0, w, h); })); let hung = 0;
-  const board = (x, y, z) => { const k = hung++ % page.length, a = arts[k] ? artRatio(arts[k]) : 1, w = arts[k] ? Math.min(1.9, 1.2 * a) : 1.06, h = w / a, color = FRAME[(arts[k] || {}).frame] || FRAME.gold; g.add(cast(tinted(box(2.7, 1.9, 0.12, paint, x, y + 0.95, z), sky.wall)), cast(tinted(box(w + 0.16, h + 0.16, 0.09, paint, x, y + 1.02, z + 0.08), color)), onUv(flat(w, h, art, x, y + 1.02, z + 0.135), page[k].uv), box(2.8, 0.07, 0.2, brass, x, y + 1.92, z)); };
+  const hang = (x, y, z, most) => { const k = hung++ % page.length, a = arts[k] ? artRatio(arts[k]) : 1, w = arts[k] ? Math.min(most, 1.2 * a) : 1.06, h = w / a, color = FRAME[(arts[k] || {}).frame] || FRAME.gold; g.add(cast(tinted(box(w + 0.16, h + 0.16, 0.09, paint, x, y, z), color)), onUv(flat(w, h, art, x, y, z + 0.055), page[k].uv)); };
+  const board = (x, y, z) => { hang(x, y + 1.02, z + 0.09, 1.9); g.add(cast(tinted(box(2.7, 1.9, 0.12, paint, x, y + 0.95, z), WOOD)), cast(tinted(onUv(flat(2.44, 1.64, bricks, x, y + 0.95, z + 0.065), [0, 0.5, 2.44 / STONE, 0.5 + 0.82 / STONE]), "#ffffff")), box(2.8, 0.07, 0.2, brass, x, y + 1.92, z)); };
   const boards = []; let last = -9; for (let d = 1.5; d < L - 1; d += 0.5) { const p = at(d, 2); if (d - last < 2.2 || Math.abs(Math.sin(p.a)) > 0.05 || p.y > 0.05) continue; const z = p.z - 2.9 * LANE_W - 0.7; if (samples.some(([, q]) => Math.abs(q.x - p.x) < 1.35 + 2.9 * LANE_W && q.z < z + 2.7 * LANE_W && q.z > z - 2.9 * LANE_W - 2.4)) continue; board(p.x, 0, z); boards.push([p.x, z]); last = d; }
   [-6.4, -3.8, 3.8, 6.4].forEach(x => board(S.x + x, 0.15, S.z - 2.3));
+  if (small) [-0.95, 0.95].forEach(x => hang(S.x + x, 4.5, S.z - 2.36, 1.5)); // 手機的頒獎台上面空壹大塊：掛兩幅這週的畫
   arts.forEach((a, k) => hangArt({ show(map) { if (!g.parent) return; const { x, y, w, h } = page[k]; album.c.getContext("2d").drawImage(map.image, x, y, w, h); album.tex.needsUpdate = true; } }, a, small).then(ready));
 
   // 空地上的展品
   const spots = spotsOf({ track: v.track, samples, boards, small }); putShow(g, spots, { track: v.track, brass, night: time === "night", small, ready });
 
   // 燈照在地上的光圈：沿著地上的路壹段壹個；展品和頒獎台前面也有
-  const pools = samples.filter(([, p], i) => i % 7 === 0 && p.y < 0.05).map(([, p]) => [p.x, p.z, 8]).concat(spots.map(q => [q.x, q.z, q.r * 5]), [[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]), pool = many(new PlaneGeometry(1, 1), poolMat(time), pools, (o, [x, z, w]) => { o.position.set(x, -0.01, z); o.rotation.x = -Math.PI / 2; o.scale.set(w, w, 1); }); pool.renderOrder = -2; g.add(pool);
+  const pools = samples.filter(([d, p]) => d >= 0 && d % LAMP === 0 && p.y < 0.05).map(([, p]) => [p.x, p.z, 9.5]).concat(spots.map(q => [q.x, q.z, q.r * 5]), [[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]), pool = many(new PlaneGeometry(1, 1), poolMat(time), pools, (o, [x, z, w]) => { o.position.set(x, -0.01, z); o.rotation.x = -Math.PI / 2; o.scale.set(w, w, 1); }); pool.renderOrder = -2; g.add(pool);
 
   // 起跑的閘門：柱子合進銅的那塊，十扇門壹次畫
   const doors = [], g0 = at(0.2, 2); for (let k = 0; k <= 5; k++) { const q = at(0.2, k - 0.5); g.add(box(0.07, 0.62, 0.07, brass, q.x, q.y + 0.31, q.z)); }

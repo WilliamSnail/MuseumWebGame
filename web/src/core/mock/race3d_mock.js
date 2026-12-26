@@ -9,7 +9,7 @@ import { trackMock } from "./race_track_mock.js";
 
 const KEY = pillowKeyOf({ 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" }, "p:" + pepeKey({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }));
 const BEATS = [[3, 1, 2, 1, 2], [3, 2, 2, 1, 2], [2, 3, 3, 2, 3], [4, 2, 2, 1, 2], [2, 2, 3, 0, 3], [1, 3, 2, 3, 2], [2, 3, 3, 3, 2], [1, 2, 3, 4, 3], [2, 2, 3, 4, 2], [1, 3, 2, 3, 3], [2, 4, 4, 4, 2], [3, 3, 3, 3, 3], [2, 2, 2, 2, 2]];
-const view = (step, more) => ({ race: 41, step, L: 28, wax: false, up: 1, tie: false, pepe: [1, 0, 1, 2, 1].map(form => ({ form, last: [] })), who: [{ uid: "me", name: "你" }, { uid: "mi", name: "阿咪" }, { uid: "lo", name: "名字很長的館友" }],
+const view = (step, more) => ({ race: 41, step, L: 28, sky: new URLSearchParams(location.search).get("sky") || undefined, wax: false, up: 1, tie: false, pepe: [1, 0, 1, 2, 1].map(form => ({ form, last: [] })), who: [{ uid: "me", name: "你" }, { uid: "mi", name: "阿咪" }, { uid: "lo", name: "名字很長的館友" }],
   things: [{ p: 3, at: 12, d: -1, by: "me" }, { p: 0, at: 17, d: 1, by: "mi", key: KEY }, { p: 1, at: 9, d: 1, by: "me", key: KEY }], run: step === "run" || step === "pay" ? { start: Date.now() + 3000, beatMs: 850, beats: BEATS, order: [1, 2, 3, 4, 0], close: true, tie: false } : null, ...more });
 const TOSS = [{ p: 0, at: null, d: 1, by: "mi", key: KEY, beat: 4 }, { p: 3, at: null, d: -1, by: "lo", beat: 4 }, { p: 2, at: null, d: 1, by: "me", key: KEY, beat: 8 }];
 const DASH = surge => ({ run: { start: Date.now() + 3000, beatMs: 850, beats: BEATS, order: [1, 2, 3, 4, 0], close: false, tie: false, surge } });
