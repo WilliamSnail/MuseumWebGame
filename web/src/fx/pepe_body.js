@@ -91,11 +91,12 @@ export const ACTS = {
   // 壹秒幾步照跑多快；腳著地的那壹下身體壓低，騰空的時候拉高
   run(b, t, { fast = 1, up = 0, turn = 0, step = null, trip = 0, dash = 0 } = {}) { // step：跨了幾步（照跑的距離給，腳才不會滑）
     const a = (step == null ? t * (1.7 + 0.9 * fast) : step) * TAU, s = Math.sin(a), air = Math.abs(Math.cos(a)), big = 0.95 + 0.3 * fast - Math.max(0, up) * 0.35 + 0.2 * dash;
-    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast)) * U; b[ROOT].rotation.x = -up + 0.06 + 0.24 * dash + 0.7 * trip; b[ROOT].rotation.z = turn * 0.3;
+    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast)) * U; b[ROOT].rotation.x = -up + 0.06 + 0.24 * dash + 0.5 * trip; b[ROOT].rotation.z = turn * 0.3 + 0.24 * trip;
     b[BODY].rotation.set(-0.36 + Math.max(0, up) * 0.9 + Math.min(0, up) * 0.4, /* 臉往上抬：鏡頭在上面，不抬只看得到帽子 */ -s * 0.16, s * 0.07); b[BODY].scale.set(1.035 - air * 0.05, 0.955 + air * 0.07, 1.035 - air * 0.05);
     [[LEG_L, FOOT_L, s, Math.cos(a)], [LEG_R, FOOT_R, -s, -Math.cos(a)]].forEach(([leg, foot, q, v]) => { b[leg].rotation.x = -q * big - 0.1; const lift = Math.max(0, v); b[leg].position.y += lift * 6; b[leg].position.z += q * 4; b[leg].scale.y = 1 - lift * 0.22; b[foot].rotation.x = q < 0 ? -q * 0.75 : -q * 0.4; }); // 往前盪的那隻抬高、縮壹點，後面那隻腳尖點地
     b[ARM_L].rotation.set(s * 1.15 - 0.35, 0, -0.34); b[ARM_R].rotation.set(-s * 1.15 - 0.35, 0, 0.34);
     if (dash) { b[BODY].rotation.x -= 0.16 * dash; [[ARM_L, -1], [ARM_R, 1]].forEach(([a, k]) => { const r = b[a].rotation; r.x += (1.25 - r.x) * dash; r.z += (k * 0.6 - r.z) * dash; }); } // 衝：整隻往前壓，手甩到後面
+    if (trip) b[BODY].rotation.x -= 0.34 * trip; // 臉要抬起來：朝鏡頭撲的時候，不抬只剩帽頂
     if (trip) [[ARM_L, -1], [ARM_R, 1]].forEach(([a, k]) => { const r = b[a].rotation; r.x += (-2.1 - r.x) * trip; r.z = k * (0.34 + 0.5 * trip); }); // 絆到：兩手往前撲
   },
   // 踩到香蕉皮：腳往前飛、人往後仰、屁股著地彈壹下、爬起來。1.3 秒
