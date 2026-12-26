@@ -257,7 +257,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       const leave = async name => { await B.run(tap("回賭場")); await sleep(1500); await B.run("[...document.querySelectorAll('.nb-x')].filter(e=>e.getBoundingClientRect().width>0).reverse().forEach(e=>e.click())"); await sleep(2000); check(name + "：改完大小離得開賭場", !(await has(".nb-casino"))); };
       await enter(); if ((await step("21 點下注", type("input[aria-label='下注的籌碼']", 1000), 500)) && (await step("發牌", tap("發牌"), 3500))) { await known(); await grow("21點打到一半", ".nb-casino .blackjack"); check("21點：改完大小，停牌按得到", await B.run(tap("停牌"))); check("21點：改完大小，這一手走得完", await B.until("!!document.querySelector('#casBet, input[aria-label=\"下注的籌碼\"]')", 20000)); await leave("21點"); }
       await enter("轉盤"); await grow("轉盤", ".nb-casino .cas-body"); await leave("轉盤");
-      await enter("差壹畫"); await grow("差壹畫", ".nb-casino .cas-body"); await leave("差壹畫");
+      if (!require("../../test/load_shared.cjs").load().NUM.casino.race.on) { await enter("差壹畫"); await grow("差壹畫", ".nb-casino .cas-body"); await leave("差壹畫"); } // 開關打開就換成佩佩賽跑了
       await enter("德州"); if (await step("德州·坐下", tap("坐下", ".nb-casino"), 4000)) { await known(); await grow("德州坐著等人", ".nb-casino .seats-leave"); if (await step("德州·離桌", press(".seats-leave"), 3000)) { await B.run(tap("離桌")); await sleep(1500); check("德州：改完大小離得了桌", !(await B.run("[...document.querySelectorAll('.seats-leave')].some(e=>e.textContent.trim()==='離桌')"))); } } await leave("德州");
     },
   };
