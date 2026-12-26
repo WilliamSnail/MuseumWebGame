@@ -21,6 +21,7 @@ const { CARRY_FROM, carryOf, carryErrors, prevDay } = require("./carry.cjs");
 const { storyErrors } = require("./brief.cjs");
 const { econArcOf, writeDay, cellarWeekOf, cellarOf, mapJobOf, dayLines, fixedLines, asList, isObj, collectClues, isMainBook, hasDayLine, hasPlaceholder, CONTENT_PLACEHOLDER } = require("./day_lib.cjs");
 const STOCK = require("../scene/stock_lib.cjs");
+const { FROM: SEE_FROM, boardSeeErrors } = require("./board_see.cjs");
 const ROOT = path.join(__dirname, "..", "..", "..");
 
 // 一項檢查的結果整理：結束碼、警告行、錯誤行（純函式，測試用）
@@ -156,6 +157,7 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   if (isObj(wk) && hasPlaceholder(Object.assign({}, wk, { answer: undefined }))) E.push(`${p.week}/week.json 還有「${CONTENT_PLACEHOLDER}」（day:new 的週骨架留的記號）：全部換成真的內容`);
   if (hasPlaceholder(day)) E.push(`${f} 還有「${CONTENT_PLACEHOLDER}」（day:new 的骨架留的記號）：全部換成真的內容`);
   if (pepeMissing(p.week, day, n)) E.push(`${f}：今天整天沒有佩佩的東西（決定 0192，W52 起每天至少壹樣：佩佩、蹲、帽子、瓜子、躺平…）`);
+  if (p.date >= SEE_FROM) E.push(...boardSeeErrors(p.date, day, wk, require("../../../test/load_shared.cjs").load()).map(x => `${f}：${x}`)); // 公佈欄說的，遊戲裡要看得到
   if (day.cellar !== undefined) E.push(`${f}：不要寫 cellar（舊的今日怪物），新的地下遇不到（排程說明 一之八）`);
   if (p.date >= "2026-11-21") [["read", "讀今天的書"], ["show", "看今日特展"]].forEach(([k, what]) => asList(day.daily).some(x => x && x.kind === k) || E.push(`${f}：每日任務少了固定的「${what}」（kind ${k}，決定 0146；view 是常設展，不一樣）`));
   asList(day.daily).filter(x => x && x.kind === "cellar" && (+x.floor || 1) > 1).forEach(x => E.push(`${f}：每日任務「走到 B${x.floor}」改成 floor 1：層數 12-22 大家重新開始，很多人還走不到（B2 以下放每週）`));
