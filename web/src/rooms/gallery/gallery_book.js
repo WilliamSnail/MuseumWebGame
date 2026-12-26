@@ -121,10 +121,10 @@ ADDONS.npcArt = async (id, slot, close) => {
   await load(false, KEEP_MINE);
   const l = casArtNpcOwns(works, id);
   if (!l.length || !slot.isConnected) return;
-  const one = x => h("li", null, h("button", { type: "button", "aria-label": `${x.title}，看經過誰`, onClick: () => detail(x, { leave: close }) }, thumb(x), h("span", null, h("b", null, x.title), x.where === "auction" ? h("small", null, "拍賣中") : null)),
+  const one = x => h("li", null, h("button", { type: "button", "aria-label": `${x.title}，看經過誰`, onClick: () => detail(x, { leave: close }) }, thumb(x), h("span", null, h("b", { title: x.title }, x.title), x.where === "auction" ? h("small", null, "拍賣中") : null)),
     x.where === "auction" ? btn("去拍賣", () => { close(); go("gallery", { tab: "auction" }, { action: false }); }, "small") : null);
-  const ul = h("ul", { class: "npk-arts" }, l.slice(0, 3).map(one)), more = btn(`看剩下的 ${l.length - 3} 幅`, () => { ul.append(...l.slice(3).map(one)); more.remove(); }, "small");
-  slot.append(h("div", { class: "npk-k" }, "收藏"), h("div", { class: "npk-v" }, h("span", null, `他的收藏 ${l.length} 幅`), ul, l.length > 3 ? more : null));
+  const ul = h("ul", { class: "npk-arts" }, l.slice(0, 3).map(one)), more = btn(`看剩下的 ${l.length - 3} 幅`, () => { ul.append(...l.slice(3).map(one)); more.remove(); }, "small npk-more");
+  slot.append(h("b", { class: "npk-k" }, "收藏"), h("div", { class: "npk-v" }, h("span", null, `手上有 ${l.length} 幅畫`), ul, l.length > 3 ? more : null));
   slot.hidden = false;
 };
 // 壹段畫：先畫 STEP 幅，再按才多畫
