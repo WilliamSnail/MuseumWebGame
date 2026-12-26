@@ -8,15 +8,6 @@ import { h } from "../../core/ui_dom.js";
 const line = (d, color, w, more = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${more}/>`;
 const floor = `<ellipse cx="14" cy="26" rx="11" ry="1.8" fill="#000" opacity=".28"/>`;
 
-// 狀態的臉：遊戲裡那種圓滾滾、眼睛長在頭頂的佩佩
-const head = (skin = "#86C95C") => floor
-  + `<path d="M3.5 16.5C3.5 11 5 8.5 6 7.5C6 3.5 12.5 3.2 13.4 7.2H14.6C15.5 3.2 22 3.5 22 7.5C23 8.5 24.5 11 24.5 16.5C24.5 22.5 20 25.5 14 25.5S3.5 22.5 3.5 16.5Z" fill="${skin}" stroke="#23441A" stroke-width="1.3" stroke-linejoin="round"/>`
-  + `<path d="M5.6 19C7 23 10 24.3 14 24.3S21 23 22.4 19C20 21.5 8 21.5 5.6 19Z" fill="#000" opacity=".16"/>`
-  + line("M7.2 6.4C8 5.2 9.6 4.9 10.8 5.4", "#fff", 1.1, ' opacity=".7"')
-  + `<circle cx="6.6" cy="17" r="2" fill="#F08A7C" opacity=".75"/><circle cx="21.4" cy="17" r="2" fill="#F08A7C" opacity=".75"/>`;
-const eye = x => `<circle cx="${x}" cy="9.2" r="3.1" fill="#fff" stroke="#23441A" stroke-width=".8"/><circle cx="${x}" cy="9.6" r="1.7" fill="#1C1208"/><circle cx="${x + .6}" cy="9" r=".6" fill="#fff"/>`;
-const shut = x => line(`M${x - 2.8} 9.2C${x - 1.4} 11.4 ${x + 1.4} 11.4 ${x + 2.8} 9.2`, "#1C1208", 1.5);
-
 const ICONS = {
   speed: floor
     + `<path d="M11.5 1.5h5v3h-5z" fill="#E0B04C" stroke="#4A3208" stroke-width=".8"/>` + line("M21.5 6.5l2.4-2.4", "#4A3208", 3) + line("M21.5 6.5l2.2-2.2", "#E0B04C", 1.4)
@@ -38,11 +29,11 @@ const ICONS = {
     + `<path d="M4 8.5c2.2-.8 4.3-.3 5.3.9l2.2-2c1.5-.9 3 0 3.6 1.3 1.6 3.3 5 3.6 8 4.8 1.6.7 2.1 2 1.9 4H3.6c-.9-3-.6-6.6.4-9z" fill="#D8453A" stroke="#3C0E0A" stroke-width="1.2" stroke-linejoin="round"/>`
     + `<path d="M3.400 17h21.700c0 1.600-.800 2.500-2.400 2.500H5.600c-1.4 0-2.200-.900-2.200-2.500z" fill="#FFF8E6" stroke="#3C0E0A" stroke-width="1"/>`
     + line("M12.5 10.2l2.6 1.4M11.3 12l2.8 1.4", "#FFF8E6", 1.2) + line("M5 10.500c1.5-.4 2.8 0 3.6.8", "#FF9C8C", 1.1),
-  good: head() + eye(9.2) + eye(18.8) + `<path d="M9 16.5c0 7 10 7 10 0z" fill="#7A1F1F" stroke="#23441A" stroke-width="1" stroke-linejoin="round"/>`
-    + `<path d="M24.5 0l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.100-2.900-2.900-1.100 2.900-1.100z" fill="#FFD85C" stroke="#4A2E05" stroke-width=".6"/>`,
-  normal: head() + eye(9.2) + eye(18.8) + line("M10 18.500h8", "#23441A", 1.8),
-  sleepy: head("#9DBE86") + shut(9.2) + shut(18.8) + `<ellipse cx="14" cy="18.800" rx="2" ry="1.700" fill="#7A1F1F"/>`
-    + line("M20.500 1.500h6.5l-6.5 6.5h6.500", "#1D2A55", 3.6) + line("M20.500 1.500h6.5l-6.5 6.5h6.500", "#CFE0FF", 1.8),
+  // 三種狀態不畫臉：綠色的臉排在紅佩佩、黃佩佩旁邊，會被看成綠佩佩
+  good: `<path d="M14 2l3.5 7.6 8.3.9-6.2 5.6 1.7 8.2L14 20.1l-7.3 4.2 1.7-8.2-6.2-5.6 8.3-.9z" fill="#FFD34D" stroke="#4A2E05" stroke-width="1.3" stroke-linejoin="round"/>` + line("M9.5 11.8l3-.5 1.3-3", "#FFF4C2", 1.4),
+  normal: `<rect x="3" y="11" width="22" height="7" rx="3.5" fill="#B9BEC6" stroke="#2F343C" stroke-width="1.3"/>` + line("M7 13.3h9", "#fff", 1.2, ' opacity=".7"'),
+  sleepy: `<path d="M13.5 5C6.8 5 2.5 9.600 2.500 15.500S7 26 13.500 26c4 0 7.3-1.9 9.3-5-8 1.6-13.3-3.4-11.800-10.500.4-2.200 1.200-4 2.500-5.500z" fill="#AFC3F5" stroke="#1D2A55" stroke-width="1.3" stroke-linejoin="round"/>`
+    + line("M18 3h8l-8 8h8", "#1D2A55", 4) + line("M18 3h8l-8 8h8", "#E3ECFF", 2),
 };
 
 // 圖的 SVG 字串（預覽、測試用）

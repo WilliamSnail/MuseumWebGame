@@ -11,6 +11,7 @@ import { CAS_RACE_TEXT } from "../../../../shared/casino/text.js";
 import { nowMs } from "../../../../shared/core/logic_base.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { NET } from "../../core/net_firebase.js";
+import { reseatToasts } from "../../fx/fx_misc.js";
 import { PANELS, ADDONS, itemHTML, setChips } from "../../core/ui_core.js";
 import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
 import { keep, swapKids } from "./casino_keep.js";
@@ -106,6 +107,7 @@ async function act(st, data) {
 function take(st, r) {
   if (typeof r.chips === "number") setChips(r.chips);
   if (r.mine) st.mine = r.mine;
+  if (r.mine && r.mine.bets && r.mine.bets.length) (st.played || (st.played = new Set())).add(r.mine.race);
   if (r.view) {
     if (st.view && (st.view.race !== r.view.race || st.view.step !== r.view.step)) { st.pick = false; st.aim = null; if (st.view.race !== r.view.race) st.say.queue = st.say.live = []; if (st.sheet === "invite" || (st.sheet === "next" && st.view.race !== r.view.race)) st.sheet = st.sheet === "next" ? "now" : null; }
     st.view = Object.assign({}, r.view, { things: safeThings(r.view.things) });
@@ -134,7 +136,7 @@ async function ping(st) {
 async function openRace() {
   if (R && alive(R)) return;
   const st = R = { m: null, view: null, mine: null, busy: false, unit: UNITS[1], sel: null, kind: "first", pick: false, sheet: null, track: null, host: h("div", { class: "race-host" }), say: { seen: 0, queue: [], live: [], until: 0 }, aim: null, clock: 0, offs: [], pinged: 0, due: "", retry: 0 };
-  st.m = seatsFrame("佩佩賽跑", "Hamachi 賭場佩佩賽跑", () => { clearInterval(st.clock); st.offs.forEach(off => off()); if (st.track) st.track.free(); if (R === st) R = null; NET.call("casinoRace", { act: "leave", nonce: nonce() }).catch(() => {}); });
+  st.m = seatsFrame("佩佩賽跑", "Hamachi 賭場佩佩賽跑", () => { clearInterval(st.clock); st.offs.forEach(off => off()); if (st.track) st.track.free(); if (R === st) R = null; setTimeout(reseatToasts, 400); NET.call("casinoRace", { act: "leave", nonce: nonce() }).catch(() => {}); });
   st.m.layer.querySelector(".nb-frame").classList.add("race-frame");
   st.clock = setInterval(() => tick(st), 500);
   listen(st); draw(); act(st, { act: "look" }); st.pinged = nowMs();
@@ -221,7 +223,7 @@ function inviteSheet(st) {
   return h("div", { class: "race-sheet", role: "dialog", "aria-label": "邀旅客" },
     h("p", { class: "race-sheet-head" }, h("b", null, "邀旅客到跑道邊"), btn("關掉", () => { st.sheet = null; draw(); }, "small")),
     !st.guests ? h("p", null, "正在看誰有空……") : !st.guests.length ? h("p", null, "現在沒有旅客有空。")
-      : st.guests.map(x => h("p", { class: "race-guest" }, npcFace("npc:" + x.id, x.name), h("b", null, x.name), btn("邀他來看", () => { st.sheet = null; act(st, { act: "npcInvite", id: x.id }); }, "small primary"))));
+      : h("div", { class: "race-guests" }, st.guests.map(x => h("p", { class: "race-guest" }, npcFace("npc:" + x.id, x.name), h("b", null, x.name), btn("邀他來看", () => { st.sheet = null; act(st, { act: "npcInvite", id: x.id }); }, "small primary")))));
 }
 const oddsOf = (o, p) => (o && o[p] ? "×" + o[p] : "－");
 // 押不下去的原因（能押回空字串）
@@ -245,7 +247,7 @@ function runner(st, p) {
   return h("button", { type: "button", class: "race-pepe" + ((betting ? aimed : st.sel === p) ? " on" : "") + (bets.length ? " mine" : ""), "aria-label": label, "aria-disabled": why ? "true" : null, "aria-pressed": String(betting ? aimed : st.sel === p), onClick: go },
     pepeArt(p),
     h("span", { class: "race-info" }, h("b", null, nameOf(p)), h("small", { class: "race-form" }, formTag(v.pepe[p].form)),
-      h("small", { class: "race-good" + (suit ? " suit" : "") }, (suit ? "✓" : "") + "拿手", h("span", { class: "race-colon" }, "："), h("br"), a.good.split("：")[0]), // 卡片窄：只寫前半，整句在能力表
+      h("small", { class: "race-good" + (suit ? " suit" : "") }, suit ? "✓" : "", h("span", { class: "race-lbl" }, "拿手", h("span", { class: "race-colon" }, "："), h("br")), a.good.split("：")[0]), // 卡片窄：只寫前半（手機連「拿手」也省，位置給佩佩），整句在能力表
       betting ? [h("s", null, oddsOf(v.was[st.kind], p)), h("strong", null, oddsOf(v.odds[st.kind], p)), mineLine]
         : [h("strong", null, oddsOf(v.was.first, p)), h("span", { class: "race-fans" }, h("em", null, `${v.cheered[p]} 票`), cheerers.slice(0, 2).map(faceOf))],
       betting && v.full[st.kind][p] ? h("em", null, "滿了") : null,
@@ -273,18 +275,19 @@ function sheet(st) {
       const a = pepeOf(p), suit = SUITS[p](d);
       return h("li", { class: suit ? "suit" : null }, h("div", { class: "race-who-art" }, pepeArt(p), h("b", null, nameOf(p)), h("small", { class: "race-form" }, formTag(d.pepe[p].form))),
         statRow(a, d.wax),
-        h("p", { class: "race-note" }, h("span", { class: "race-good" + (suit ? " suit" : "") }, (suit ? "✓" : "") + "拿手：" + a.good), `・最近名次：${lastOf(d.pepe[p].last)}`));
+        h("p", { class: "race-note" }, h("span", { class: "race-good" + (suit ? " suit" : "") }, (suit ? "✓" : "") + "拿手：" + a.good), h("span", { class: "race-last" }, `最近 ${lastOf(d.pepe[p].last)}`)));
     })));
 }
 // 上次押的那壹場（不壹定是上壹場：中間沒押、走開過都有可能）
-function lastLine(v, m) {
+// 只寫這次進來以後押過的：剛進賭場要重新開始，不提上次的輸贏
+function lastLine(st, v, m) {
   const l = m.lastNet;
-  if (!l || l.race >= v.race) return null;
+  if (!l || l.race >= v.race || !(st.played && st.played.has(l.race))) return null;
   return h("p", { class: "race-why" }, `${l.race === v.race - 1 ? "上壹場" : "上次押的那場"}：${l.net > 0 ? "贏了 " + casNum(l.net) : l.net < 0 ? "輸了 " + casNum(-l.net) : "不輸不贏"}`);
 }
 function card(st) {
   const v = st.view, m = mineNow(st), p = st.sel;
-  if (p == null) return h("div", { class: "race-card empty" }, h("p", null, "點上面壹隻，看牠的能力表。"), h("p", null, "最多人加油的那隻多壹格：比較會贏，押中就拿得比較少。"), lastLine(v, m));
+  if (p == null) return h("div", { class: "race-card empty" }, h("p", null, "點上面壹隻，看牠的能力表。"), h("p", null, "最多人加油的那隻多壹格：比較會贏，押中就拿得比較少。"), lastLine(st, v, m));
   const full = k => v.things.some(t => t.p === p && t.d === k);
   if (st.pick) return h("div", { class: "race-card" }, h("p", null, `丟哪個抱枕到${nameOf(p)}佩佩的跑道？丟了就少壹個。`),
     h("div", { class: "race-row" }, m.pillows.filter(x => x.n > 0).map(x => btn(`${x.name}（${x.n}）`, () => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }, "small")), btn("不丟了", () => { st.pick = false; draw(); }, "small")));
@@ -339,8 +342,7 @@ function result(st) {
     h("ol", { class: "race-podium" }, [1, 0, 2].map(i => h("li", { class: "n" + (i + 1) }, pepeArt(o[i]), h("b", null, nameOf(o[i])), h("span", null, `第 ${i + 1} 名`)))),
     h("div", { class: "cas-result seats-result k-" + (n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" }, h("b", null, n == null || !m.bets.length ? "這場你沒押" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "不輸不贏"), n ? h("strong", null, (n > 0 ? "+" : "−") + casNum(Math.abs(n))) : null),
     myDoings(st),
-    h("p", { class: "race-next" }, `下壹場：${d.L} 格・${d.wax ? "剛打蠟（滑）" : "乾的"}`),
-    h("table", { class: "race-coming" }, h("thead", null, h("tr", null, h("th", null, ""), h("th", null, "狀態"), ABILITY.map(([name, key]) => h("th", { class: statClass(key, d.wax) }, raceIcon(key), name, off(key, d.wax) ? h("small", null, "用不到") : null)))),
+    h("table", { class: "race-coming" }, h("caption", { class: "race-next" }, `下壹場：${d.L} 格・${d.wax ? "剛打蠟（滑）" : "乾的"}`), h("thead", null, h("tr", null, h("th", null, ""), h("th", null, "狀態"), ABILITY.map(([name, key]) => h("th", { class: statClass(key, d.wax) }, raceIcon(key), name, off(key, d.wax) ? h("small", null, "用不到") : null)))),
       h("tbody", null, [0, 1, 2, 3, 4].map(p => h("tr", null, h("th", null, nameOf(p)), h("td", { class: "race-form" }, formTag(d.pepe[p].form)), ABILITY.map(x => h("td", { class: statClass(x[1], d.wax) }, pips(pepeOf(p)[x[1]]))))))));
 }
 // 寬的電腦右欄
@@ -352,7 +354,7 @@ function sidePane(st) {
     !shown ? [h("h3", null, "五隻的能力"), h("table", null,
       h("thead", null, h("tr", null, h("th", null, ""), ABILITY.map(([name, key]) => h("th", { class: statClass(key, v.wax) }, raceIcon(key), name)), h("th", null, "狀態"), h("th", null, "賠率"))),
       [0, 1, 2, 3, 4].map(p => h("tbody", null, h("tr", null, h("th", { rowspan: "2" }, pepeArt(p, "race-mini"), nameOf(p)), ABILITY.map(([, key]) => h("td", { class: statClass(key, v.wax) }, pips(pepeOf(p)[key]))), h("td", { class: "race-form" }, formTag(v.pepe[p].form)), h("td", null, oddsOf((v.odds || v.was).first, p))),
-        h("tr", null, h("td", { class: "race-note", colspan: "6" }, `${SUITS[p](v) ? "✓" : ""}拿手：${pepeOf(p).good.split("：")[0]}・最近 ${lastOf(v.pepe[p].last)}`))))),
+        h("tr", null, h("td", { class: "race-note", colspan: "6" }, h("span", null, `${SUITS[p](v) ? "✓" : ""}拿手：${pepeOf(p).good.split("：")[0]}`), h("span", { class: "race-last" }, `最近 ${lastOf(v.pepe[p].last)}`)))))),
     h("dl", { class: "race-tips" }, abilityTips(v.wax).map(([key, tip]) => h("div", { class: statClass(key, v.wax) }, h("dt", null, raceIcon(key), ABILITY.find(x => x[1] === key)[0]), h("dd", null, tip))))] : null,
     v.step === "cheer" || v.step === "bet" ? null : [h("h3", null, v.step === "pay" ? "大家的輸贏" : "大家押了什麼"), list], // 加油看馬的卡片下面有小頭像；押的時候還沒翻開
     h("p", { class: "race-how" }, "先衝線的贏；加油最多起跑＋1，抱枕＋1、香蕉皮−1。"));
@@ -371,6 +373,7 @@ function draw() {
   }
   if (!E.root.isConnected) st.m.surface.replaceChildren(E.root);
   E.root.dataset.step = v.step;
+  if (st.toastStep !== v.step) { st.toastStep = v.step; reseatToasts(); } // 開跑時提示先等著，跑完才出來
   const [name, tip] = STEPS[v.step];
   swapKids(E.head, [keep(E.head.firstElementChild, h("p", null, h("span", { class: "race-now" }, h("b", null, name), h("span", { class: "race-left", role: "timer" }, `${left(v)} 秒`)), h("span", null, `${v.L} 格・${v.wax ? "打蠟（滑）" : "乾的"}`))), keep(E.head.children[1], h("small", null, v.small && (v.step === "cheer" || v.step === "bet") ? "現在是小注。" + tip : tip)), keep(E.head.children[2], btn(v.step === "run" || v.step === "pay" ? "看下壹場" : "能力表", () => { st.sheet = st.view.step === "run" || st.view.step === "pay" ? "next" : "now"; draw(); }, "small race-open"), [v.step])]);
   swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : sheet(st), [st.sheet, v.race, v.step])] : []);
