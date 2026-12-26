@@ -540,3 +540,13 @@ body.reduce-motion .race-dot { transition: none; }
   .race-sheet.hex li .race-hex { --r: 16px; }
 }
 @media (max-width: 999px) { .race-sheet.hex li .race-hex.a { --f: 1.1; } } /* 小的不畫木框，不用留框的位置 */
+/* 字擠在壹起的三處：圓牌上的數字會凸出右下角，名字要多讓；卡片下面那句讓開「腳步」 */
+@media (min-width: 1000px) { .race-pepe.hex > .race-line { margin-top: 4px; } }
+@media (max-width: 999px) {
+  .race-sheet.hex li .race-hex { --w: 34px; }
+  .race-sheet.hex li .race-hex-at.c1 em, .race-sheet.hex li .race-hex-at.c2 em { left: calc(100% + 9px); }
+  .race-sheet.hex li .race-hex-at.c1, .race-sheet.hex li .race-hex-at.c2 { margin-left: 3px; }
+  .race-sheet.hex li .race-hex-at.c4, .race-sheet.hex li .race-hex-at.c5 { margin-left: -3px; }
+  .race-sheet.hex li .race-hex-at.c2, .race-sheet.hex li .race-hex-at.c4 { margin-top: -3px; }
+  .race-detail.hex .race-hex-at.c5 em { margin-left: -4px; }
+}
