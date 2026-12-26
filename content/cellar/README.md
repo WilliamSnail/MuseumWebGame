@@ -158,6 +158,7 @@
 
 沒有劇情場景的日子，`day:new` 從庫存拿一間機關房放進當天的 `cellarScene`。拿到的原樣留著，不要改字。
 
+- 做庫存：`npm run scene -- stock [--want 7] [--seed 1]`（`scene_stock.cjs`）。字在 `content/cellar/stock_words.json`，一組字做一張；要更多就加字組。試走很慢，一張約 1～2 分鐘。
 - 一張一檔 `content/cellar/stock/<id>.json`：`{ id, kind, shape, words, scene, tried }`（`words` 是哪一組字的代號；另外可以寫 `nums` 放試走結果）。`id` 是 `st-0001` 這種，跟檔名、`scene.id` 一樣；檔裡不寫哪天用。
 - 沒審過的不拿（決定 0248）。一張自己人審 7 分以上，寫 `read`：`{ "score": 8, "of": 審的時候的 tried }`。或整批抽 6 張審過（平均 7 分以上、沒有一張低於 6），寫在庫存資料夾上一層的 `stock_gate.json`（第一次抽審時才開這個檔）：`{ "samples": [{ "id", "score", "of" }] }`，之後整批都能拿。第一間一定照第一種。
 - `scene` 是整份場景，自己帶 `map`、`cut`、`machine`。`tried` 是試走過的指紋（`tools/content/scene/stock_lib.cjs` 的 `stamp(scene)`），改過場景要重試走。

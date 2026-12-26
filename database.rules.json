@@ -130,6 +130,10 @@
         }
       }
     },
+    "holdemTables": {
+      ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+      ".write": false
+    },
     "holdemView": {
       "$pid": {
         "$uid": {
