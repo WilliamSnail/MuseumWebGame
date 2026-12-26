@@ -48,3 +48,9 @@ test("手機攤牌以後，左右四位的泡泡最多再留 3 秒（名字和�
   assert.equal(bubbleEnd(b, 14000, true), b.until, "本來就快收了：不會留比較久");
   assert.equal(bubbleEnd(b, 12000, false), b.until, "電腦、上面那位：照舊");
 });
+test("座位自己加的 class 不能跟按鍵的 class 重複（holdem.css 用 :has(.那個) 認攤牌）", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src/rooms/casino/ui_casino_holdem_table.js"), "utf8");
+  const seats = [...src.matchAll(/el\.classList\.add\("([\w-]+)"\)/g)].map(m => m[1]), keys = [...src.match(/^const KIND = .*$/m)[0].matchAll(/\/, "([\w-]+)"\]/g)].map(m => m[1]);
+  assert.ok(seats.includes("hd-shown") && keys.includes("hd-up"), "抓法壞了：這兩個壹定要抓得到");
+  assert.deepEqual(seats.filter(c => keys.includes(c)), []);
+});

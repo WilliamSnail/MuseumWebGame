@@ -33,6 +33,8 @@ export function travelerHeard(nid, text, where) {
 }
 export function travelerText(nid, sid) {
   const n = NPC_ROSTER.find(x => x.id === nid), pm = /^chat\.pair\.([a-z0-9-]+)\.([a-z0-9-]+):(\d+)$/.exec(String(sid)), cm = /^chat\.([a-z]+):(\d+)$/.exec(String(sid));
+  const em = /^errand\.(\d)(a?)\.(ask|done)$/.exec(String(sid));
+  if (em && n) { let e = (n.errands || [])[+em[1]]; if (e && em[2]) e = e.alt; return e ? { text: e[em[3]], tag: "拜託" } : null; }
   if (pm) { const a = NPC_ROSTER.find(x => x.id === pm[1]), t = a && ((a.chatPairs || {})[pm[2]] || [])[+pm[3]]; return t ? { text: `${a.name}：${t[0]}　${travelerName(pm[2])}：${t[1]}`, tag: "聊聊" } : null; }
   if (cm && n && n.chat) { const k = cm[1] === "low" ? "lowSan" : cm[1], t = (n.chat[k] || [])[+cm[2]]; return t ? { text: t.split("｜").join(""), tag: k === "table" ? "牌桌" : "聊聊" } : null; }
   const m = /^(d?)(casino|cellar)\.([a-z]+):(\d+)$/.exec(String(sid));
