@@ -61,3 +61,9 @@
 .npk-bond-t small { opacity: .75; font-size: .75rem; }
 .npk-bondbar > i { background: linear-gradient(90deg, #B8892E, #E6C877); }
 .npk-bond .npk-k { cursor: help; }
+/* 旅客的收藏：壹幅壹列，整列能按 */
+.npk-art[hidden] { display: none; }
+.npk-arts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .npk-arts li { display: flex; align-items: center; gap: 6px; }
+.npk-arts li > button:first-child { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 2px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.npk-arts li span { min-width: 0; display: grid; } .npk-arts li b { overflow-wrap: anywhere; text-decoration: underline dotted; text-underline-offset: 3px; } .npk-arts li small { font-size: var(--type-tiny); opacity: .8; }
+.npk-arts .gk-pic { flex: none; width: 40px; height: 44px; }

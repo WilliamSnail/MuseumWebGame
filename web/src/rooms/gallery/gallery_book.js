@@ -3,7 +3,7 @@
 //  最上面壹排頁籤：四類各幾幅；打開先看現在買得到的（架上、拍賣中）。館友、旅客照人分，庫房照週分。點壹幅看現在在哪、經過誰。
 //  資料：NET.call("art", { act: "catalog" }) → { ok, works }，每幅的欄位看 shared/casino/art_book.js 的 casArtCatalog。買的鈕用 ui_art.js 的 artPriceTag（價錢、能不能買只有那裡算）。
 // ================================================================
-import { casArtClock, casArtNews, casArtNpcBuys, casArtPath, casArtWasMine } from "../../../../shared/casino/art_book.js";
+import { casArtClock, casArtNews, casArtNpcBuys, casArtNpcOwns, casArtPath, casArtWasMine } from "../../../../shared/casino/art_book.js";
 import { casNum } from "../../../../shared/casino/core.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { FRESH_KEY } from "../../../../shared/core/fresh.js";
@@ -11,7 +11,7 @@ import { addDays, todayStr } from "../../../../shared/core/logic.js";
 import { isoMonday, isoWeek } from "../../../../shared/story/core.js";
 import { whName } from "../../../../shared/world/core.js";
 import { NET } from "../../core/net_firebase.js";
-import { P, freshTag, go, miniLayer, persist } from "../../core/ui_core.js";
+import { ADDONS, P, freshTag, go, miniLayer, persist } from "../../core/ui_core.js";
 import { UI, btn, h, icon } from "../../core/ui_dom.js";
 import { npcName } from "../../panels/ui_npc_card.js";
 import { allWeeks } from "../../panels/ui_story.js";
@@ -36,13 +36,13 @@ function fakeWorks() {
   const D = n => addDays(today, -n), mine = [ // 我的收藏那三幅，和兩幅以前是我的（名字跟 ui_art.js 的 FAKE_MINE 對得上）
     ["d1", "歪頭的佩佩", 2, [[20, "小華", 1000000, "buy"], [9, "我", 1200000, "auction"]]], ["d2", "窗邊的黃昏", 1, [[16, "我", 480000, "buy"]]], ["d3", "無名的肖像", 0, [[30, "名字很長很長的那位館友", 30000, "buy"], [21, "館外的收藏家", 32000, "npc"], [1, "我", 30000, "auction"]]],
     ["d8", "夜班的燈", 1, [[25, "我", 900000, "buy"], [2, "小明", 1100000, "auction"]]], ["d9", "空椅子", 0, [[40, "我", 400000, "buy"], [0, "旅客甲", 420000, "npc"]]],
-  ].map(([id, title, tier, H]) => { const history = H.map(([n, to, amt, how]) => ({ d: D(n), to, amt, how, ...(how === "npc" ? { npcId: "v-jie" } : { g: to === "我" ? "gme" : "g" + to }) })), z = history[history.length - 1]; return { id, title, tier, date: D(H[0][0]), where: z.how === "npc" ? "npc" : "player", names: z.how === "npc" ? [] : [{ name: z.to, g: z.g, no: 1 }], copies: z.how === "npc" ? 0 : 1, unknown: 0, npc: z.how === "npc" ? z.to : null, npcId: z.how === "npc" ? "n1" : null, npcUnit: null, price: null, last: z.amt, history }; });
+  ].map(([id, title, tier, H]) => { const history = H.map(([n, to, amt, how]) => ({ d: D(n), to, amt, how, ...(how === "npc" ? { npcId: "v-jie" } : { g: to === "我" ? "gme" : "g" + to }) })), z = history[history.length - 1]; return { id, title, tier, date: D(H[0][0]), where: z.how === "npc" ? "npc" : "player", names: z.how === "npc" ? [] : [{ name: z.to, g: z.g, no: 1 }], copies: z.how === "npc" ? 0 : 1, unknown: 0, npc: z.how === "npc" ? z.to : null, npcId: z.how === "npc" ? "v-jie" : null, npcUnit: null, price: null, last: z.amt, history }; });
   return mine.concat(all.map(({ w, date }, i) => {
     const old = (Date.parse(today) - Date.parse(date)) / 86400000, k = i % 9, n = i % 7 === 3 ? 2 : 1;
     const where = k === 4 ? "player" : k === 7 ? "npc" : i === 1 ? "auction" : old < NUM.art.shelfDays ? "shelf" : "vault", nm = who[(i >> 2) % who.length], t = trip[i % 2];
     const names = where === "player" ? Array.from({ length: n }, (_, j) => ({ name: who[((i >> 2) + j) % who.length], g: "g" + ((i >> 2) + j) % who.length, no: j + 1 })) : [];
-    return { id: w.id, date, tier: i % 3, title: w.title, where, names, ...(where === "vault" && i % 3 === 2 ? { back: addDays(today, 1 + i % 14) } : {}), copies: names.length, unknown: 0, npc: where === "npc" ? t[0] : null, npcId: where === "npc" ? "n" + (i % 2) : null, npcUnit: null, price: 1200000, last: where === "vault" ? null : 1200000,
-      history: where === "player" ? [{ d: date, to: nm, amt: 1200000, how: "buy" }] : where === "npc" ? [{ d: date, to: nm, amt: 1000000, how: "buy" }, { d: i === 7 ? today : addDays(date, 3), to: t[0], amt: 1350000, how: "npc", npcId: "v-bin" }] : [] };
+    return { id: w.id, date, tier: i % 3, title: w.title, where, names, ...(where === "vault" && i % 3 === 2 ? { back: addDays(today, 1 + i % 14) } : {}), copies: names.length, unknown: 0, npc: where === "npc" ? t[0] : null, npcId: where === "npc" ? (i % 2 ? "v-bin" : "v-jie") : null, npcUnit: null, price: 1200000, last: where === "vault" ? null : 1200000,
+      history: where === "player" ? [{ d: date, to: nm, amt: 1200000, how: "buy" }] : where === "npc" ? [{ d: date, to: nm, amt: 1000000, how: "buy" }, { d: i === 7 ? today : addDays(date, 3), to: t[0], amt: 1350000, how: "npc", npcId: i % 2 ? "v-bin" : "v-jie" }] : [] };
   }));
 }
 // 正在問的時候又叫：等同壹份；force（剛買賣完）再重問壹次，不能拿到買之前的
@@ -99,13 +99,15 @@ function row(x, past) { // past：以前是我的那張小卡，不放買的鈕�
 }
 const HOW = { buy: e => `${e.to} 跟館方買下`, sell: e => (e.to ? `${e.to} 賣回館方` : "賣回館方"), auction: e => `${e.to} 在拍賣得標`, npc: e => `${e.to || "館外的收藏家"} 買走`, return: e => (e.to ? `${e.to} 捐回館裡` : "捐回館裡") };
 const say = e => ((HOW[e.how] || (() => ""))(me && e.g === me ? Object.assign({}, e, { to: "你" }) : e)).replace(/^你 /, "你");
-export function detail(x) {
+export function detail(x, from) { // from：從旅客卡開的：要蓋在卡上面；離開畫廊（看畫、去拍賣）時 from.leave 把卡也關掉
   const n = newsOf(x);
   const m = miniLayer(x.title, `${tierName(x.tier)}・${whereText(x)}`);
   m.card.classList.add("gk-card");
-  let buy = buyBox(x, m.close); // 背後的畫面會重畫、清掉鈕的更新，所以小卡自己聽：買到了就關上，被買走了就換字
+  if (from) m.layer.classList.add("sp-top");
+  const leave = () => { m.close(); if (from) from.leave(); };
+  let buy = buyBox(x, leave); // 背後的畫面會重畫、清掉鈕的更新，所以小卡自己聽：買到了就關上，被買走了就換字
   if (x.where === "shelf") { const off = keepArt(() => { if (!m.layer.isConnected) return off(); if (artBrief().mineIds.includes(x.id)) { off(); m.close(); return; } const b = buyBox(x); buy.replaceWith(b); buy = b; }); }
-  const see = h("button", { type: "button", class: "gk-big", "aria-label": `看畫：${x.title}`, onClick: () => { m.close(); ART_HOOKS.view && ART_HOOKS.view(x.id); } }, h("i", { "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" }), h("span", { class: "gp-look on", "aria-hidden": "true" }, h("span", null, "按畫來看", icon("eye")))); // 按畫本身就看畫（12-25）
+  const see = h("button", { type: "button", class: "gk-big", "aria-label": `看畫：${x.title}`, onClick: () => { leave(); ART_HOOKS.view && ART_HOOKS.view(x.id); } }, h("i", { "aria-hidden": "true", html: ART_HOOKS.art(x.id) || "" }), h("span", { class: "gp-look on", "aria-hidden": "true" }, h("span", null, "按畫來看", icon("eye")))); // 按畫本身就看畫（12-25）
   m.card.append(see, ...(buy ? [buy] : []), mk("gk-card-b", btn("關上", m.close)),
     h("h3", null, "這幅畫的經過"),
     h("ol", { class: "gk-hist" }, h("li", null, h("i", null, md(x.date)), h("span", null, "在畫廊展出")),
@@ -114,6 +116,17 @@ export function detail(x) {
   m.layer.addEventListener("click", e => { if (e.target === m.layer) m.close(); });
   if (n) seen(x, n);
 }
+// 旅客卡的「收藏」那壹列（ui_npc_card.js 經 ADDONS 叫）：同壹份名冊，網頁已經有、還新的就不再問。壹幅都沒有就整列不出現
+ADDONS.npcArt = async (id, slot, close) => {
+  await load(false, KEEP_MINE);
+  const l = casArtNpcOwns(works, id);
+  if (!l.length || !slot.isConnected) return;
+  const one = x => h("li", null, h("button", { type: "button", "aria-label": `${x.title}，看經過誰`, onClick: () => detail(x, { leave: close }) }, thumb(x), h("span", null, h("b", null, x.title), x.where === "auction" ? h("small", null, "拍賣中") : null)),
+    x.where === "auction" ? btn("去拍賣", () => { close(); go("gallery", { tab: "auction" }, { action: false }); }, "small") : null);
+  const ul = h("ul", { class: "npk-arts" }, l.slice(0, 3).map(one)), more = btn(`看剩下的 ${l.length - 3} 幅`, () => { ul.append(...l.slice(3).map(one)); more.remove(); }, "small");
+  slot.append(h("div", { class: "npk-k" }, "收藏"), h("div", { class: "npk-v" }, h("span", null, `他的收藏 ${l.length} 幅`), ul, l.length > 3 ? more : null));
+  slot.hidden = false;
+};
 // 壹段畫：先畫 STEP 幅，再按才多畫
 function list(items, make = x => row(x), first = innerWidth < 900 ? STEP / 2 : STEP) { // 手機先放六幅：底下的看板才不用捲很久
   const ul = h("ul", { class: "gk-list" }), more = btn("", () => add(STEP), "small gk-more"); let n = 0;
