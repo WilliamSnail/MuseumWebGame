@@ -76,6 +76,22 @@ T("平常贏幾成的常數對得上；能力和機率的數字改了要把規�
   const made = [1, 2, 3, 4].map(seed => { const c = { track: seed, ver: G.CAS_TRACK_VER, L: C.Lmin + seed * 11, wax: seed % 2 === 0, form: [0, 1, 2, 1, 0], up: seed % 5, things: [{ p: 0, at: 20, d: 1 }, { p: 1, at: 30, d: -1 }] }; const P = G.casRaceProbs(c); return [G.casRaceCells(c).join(), P.first.concat(P.two).map(v => v.toFixed(6))]; });
   assert.deepStrictEqual([G.CAS_RACE_RULES, hash(model), hash(JSON.stringify(made))], [2, "6e97e5b81991", "075db1861d27"]);
 });
+T("大約跑幾秒跟真的跑對得上（開閘到第三名衝線）", () => {
+  const rnd = G.mulberry32(9), sec = C.beatMs / 1000;
+  for (const L of [50, 75, 105]) {
+    let sum = 0, n = 0;
+    for (let i = 0; i < 40; i++) {
+      const c = { track: i + 1, ver: G.CAS_TRACK_VER, L, wax: i % 2 === 0, form: [1, 1, 1, 1, 1], up: null, things: [] };
+      for (let r = 0; r < 10; r++) {
+        const run = G.casRaceRun(c, rnd), pos = [0, 0, 0, 0, 0];
+        let b = 0;
+        while (pos.filter(x => x >= L).length < 3) run.beats[b++].forEach((v, p) => (pos[p] += v));
+        sum += b * sec; n++;
+      }
+    }
+    assert.ok(Math.abs(sum / n - G.casRaceAboutSec(L)) < 1.5, L + " 格量到 " + (sum / n).toFixed(1) + " 秒，寫的是 " + G.casRaceAboutSec(L));
+  }
+});
 T("追趕：比固定步調慢太多的那一拍比較容易走多格，領先的不減；算的跟真的跑是同一支", () => {
   const mean = C.base.reduce((a, b, k) => a + b * k, 0);
   assert.strictEqual(G.casRaceSlow(0, 1), false, "起跑沒有人落後");
@@ -101,7 +117,7 @@ T("最愛、最怕跟真賽道的勝率對得上；吃香最多兩隻、不標�
   const mean = (list, p) => list.reduce((a, r) => a + r.p[p], 0) / list.length;
   const effect = (p, k) => { if (k === "wax" || k === "dry") return (mean(wins.filter(r => r.wax), p) - mean(wins.filter(r => !r.wax), p)) * (k === "wax" ? 1 : -1); const key = k === "short" || k === "long" ? "L" : k, s = wins.slice().sort((a, b) => a[key] - b[key]); return (mean(s.slice(-50), p) - mean(s.slice(0, 50), p)) * (k === "short" ? -1 : 1); };
   for (let p = 0; p < 5; p++) { const x = G.casRaceLikes(p); assert.ok(effect(p, x.love) >= 0.03, p + " 最愛 " + x.love + " " + effect(p, x.love)); assert.ok(effect(p, x.fear) <= -0.015, p + " 最怕 " + x.fear + " " + effect(p, x.fear)); const avg = mean(wins, p); assert.ok(avg > 0.15 && avg < 0.25, p + " 平均贏 " + avg); }
-  for (const c of rows.slice(0, 80)) { const { fav: f, bad } = G.casRaceFit(c), tr = G.casRaceTraits(c); assert.ok(f.length <= 2 && bad.length <= 2 && !bad.some(p => f.includes(p))); for (const p of f) assert.ok(!tr.includes(G.casRaceLikes(p).fear)); }
+  for (const c of rows.slice(0, 80)) { const { fav: f, bad } = G.casRaceFit(c), tr = G.casRaceTraits(c); assert.ok(f.length <= 2 && bad.length <= 2 && !bad.some(p => f.includes(p))); for (const p of f) assert.ok(!tr.includes(G.casRaceLikes(p).fear)); for (const p of bad) assert.ok(!tr.includes(G.casRaceLikes(p).love)); }
 });
 T("加油：館友兩票、旅客一票；同票抽一隻；沒人加油就沒有", () => {
   const r = lcg(3);

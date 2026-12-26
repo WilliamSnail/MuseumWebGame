@@ -144,9 +144,9 @@ export function casRaceTraits(c) {
   return [c.L <= S.shortL && "short", c.L >= S.longL && "long", part("turn") >= S.turn && "turn", part("up") >= S.up && "up", part("flat") >= S.flat && "flat", c.wax ? "wax" : "dry"].filter(Boolean);
 }
 // 這一場誰吃香、誰吃虧：各 0～2 隻，看勝率（不看狀態、加油、東西）比牠平常高出、低了多少。
-// 吃香：牠怕的東西這條賽道很明顯的不標
+// 吃香：牠怕的東西這條賽道很明顯的不標。吃虧：牠最愛的東西很明顯的不標
 export function casRaceFit(c) {
   const now = casRaceProbs({ L: c.L, track: c.track, ver: c.ver, cells: c.cells, wax: c.wax, form: [1, 1, 1, 1, 1], up: null, things: [] }).first, traits = casRaceTraits(c), usual = NUM.casino.race.see.usual, min = NUM.casino.race.see.fav;
   const list = (sign, ok) => [0, 1, 2, 3, 4].map(p => [p, (now[p] - usual[p]) * sign]).filter(([p, d]) => d >= min && ok(p)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
-  return { fav: list(1, p => !traits.includes(casRaceLikes(p).fear)), bad: list(-1, () => true) };
+  return { fav: list(1, p => !traits.includes(casRaceLikes(p).fear)), bad: list(-1, p => !traits.includes(casRaceLikes(p).love)) };
 }
