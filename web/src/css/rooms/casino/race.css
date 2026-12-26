@@ -6,7 +6,7 @@
 .race-head p b { font-size: var(--type-head); color: #FFD34D; }
 .race-head small { display: block; line-height: 1.3; font-size: var(--type-small); }
 .race-head .race-open { position: absolute; right: 8px; top: 8px; }
-.race-head p { padding: 0 76px 0 4px; }
+.race-head p { padding: 0 96px 0 0; }
 .race-over { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .race-sheet { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px; background: #0F2A1E; pointer-events: auto; font-size: var(--type-small); }
 .race-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; } .race-sheet-head b { font-size: var(--type-head); color: #FFD34D; }
@@ -40,9 +40,9 @@
 
 /* 跑的時候：旁邊直直壹排名次 */
 .race-live:empty { display: none; }
-.race-rank { display: flex; flex-direction: column; gap: 4px; width: 84px; height: 100%; margin: 0; padding: 0; list-style: none; }
+.race-rank { display: flex; flex-direction: column; gap: 4px; width: 92px; height: 100%; margin: 0; padding: 0; list-style: none; }
 .race-rank li { flex: 1; min-height: 0; display: grid; grid-template-columns: 1em 30px minmax(0, 1fr); align-items: center; column-gap: 4px; padding: 2px 4px; border-radius: 6px; background: #0F2A1E; font-size: var(--type-small); }
-.race-rank .race-art { width: 30px; height: 30px; }
+.race-rank .race-art { width: 30px; height: 30px; } .race-rank li b { white-space: nowrap; }
 .race-rank li.mine { box-shadow: inset 0 0 0 2px #FFD34D; }
 .race-rank small { grid-column: 2 / -1; font-size: var(--type-tiny); color: #FFD34D; line-height: 1; }
 
@@ -91,7 +91,7 @@
   .race { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; column-gap: 12px; padding: 8px 16px; }
   .race > * { grid-column: 1; }
   .race > .race-side { display: block; grid-column: 2; grid-row: 1 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; border-radius: 10px; background: #0F2A1E; font-size: var(--type-small); }
-  .race-head .race-open { right: 356px; }
+  .race-head .race-open { right: 356px; } .race-head p { padding: 0; }
   .race-mid { min-height: 0; }
   .race-who { width: 72px; font-size: var(--type-small); }
   .race-who .seats-face { width: 40px; height: 40px; }
