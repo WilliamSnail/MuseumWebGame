@@ -121,10 +121,12 @@
 .dn-tkn { grid-area: tkn; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--type-small); color: #F8E3A0; }
 .dn-tkc .dn-buy.btn { min-width: 76px; }
 .dn-tkc .dn-buy.btn.dn-sure { white-space: normal; max-width: 96px; line-height: 1.35; }
+.dn-off.dn-tkc .dn-buy.btn { white-space: normal; max-width: 13em; line-height: 1.35; } /* 原因寫在鈕上，長的折兩行 */
 .dn-off.dn-tkc > .dn-tkd, .dn-off.dn-tkc > .dn-tkn { opacity: .75; }
 @media (max-width: 760px) {
   .dn-card.dn-tkc { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "tkd tkd tkd" "tkn tkn tkn" "price price buy"; gap: 2px 8px; padding: 6px 8px; }
   .dn-tkc .dn-price { justify-self: start; }
+  .dn-card.dn-tkc.dn-off { grid-template-areas: "pic name name" "tkd tkd tkd" "tkn tkn price" "buy buy buy"; } .dn-off.dn-tkc .dn-buy.btn { justify-self: stretch; max-width: none; } .dn-off.dn-tkc .dn-price { justify-self: end; }
   .dn-tkc .dn-buy.btn { min-height: 44px; }
   .dn-tkc .dn-buy.btn.dn-sure { max-width: none; white-space: nowrap; }
 }

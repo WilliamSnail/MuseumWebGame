@@ -56,4 +56,11 @@ T("寶箱：藥水關著照舊；開著多壹格，其他三樣實際機率不�
   for (const k of ["choco", "regret", "west"]) assert.ok(Math.abs(on[k] - off[k]) <= 10, k + " " + off[k] + "→" + on[k]);
   assert.ok(on.ink > 0);
 });
+T("放不下分兩種：位子留給沒領的開幕禮／真的滿了", G => {
+  open(G); const cap = G.NUM.casino.holdem.items.cap.choco, gift = G.NUM.casino.holdem.items.gift.choco, why = x => G.casTruckView(x.w, DAY).find(i => i.k === "choco").why;
+  const x = setup(G), h = G.hiFix(x.w); h.gift = 0; h.choco = cap - gift;
+  assert.strictEqual(why(x), "先坐壹次賭神版領開幕禮，再來買。"); assert.strictEqual(buy(G, x, "choco", 0).reason, why(x));
+  h.gift = 1; assert.strictEqual(why(x), ""); h.choco = cap; assert.strictEqual(why(x), "身上放不下了。");
+  h.gift = 0; assert.strictEqual(why(x), "身上放不下了。");
+});
 console.log(fail ? "餐車道具：" + fail + " 項沒過" : "餐車道具：" + pass + " 項都過"); if (fail) process.exitCode = 1;

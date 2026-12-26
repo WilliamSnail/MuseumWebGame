@@ -124,6 +124,8 @@ async function act(name, data, then) {
       // 錢不夠（買不起、下注不夠）而且借得到：多說壹句可以借
       const why = (r.reason || "沒辦法。") + (casPoorReason(r.reason) && s.w && s.w.canRelief && !(s.round && s.round.state === "playing") ? "。" + CAS_TEXT.reliefPoor : "");
       if (name === "deal" && r.gag) say([why]); else note(why, "bad");
+      // 餐車的牌桌道具被拒（別的分頁買過、換日）：重讀壹次，卡片換成最新的數字
+      if (name === "truckItem") { const f = await call("open"); if (S !== s) return r; if (f && f.ok !== false) sync(f); }
       s.busy = false; draw();
       return r;
     }

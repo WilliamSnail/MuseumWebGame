@@ -14,7 +14,7 @@ const tkHad = (h, day, k) => (h.truck && h.truck.day === day && h.truck[k]) || 0
 function tkWhy(w, h, day, k) {
   const g = NUM.casino.truck.goods[k];
   if (tkHad(h, day, k) >= g.perDay) return "今天買夠了，明天再來。";
-  if (h[k] >= hiRoom(h, k)) return "身上放不下了。";
+  if (h[k] >= hiRoom(h, k)) return h[k] >= NUM.casino.holdem.items.cap[k] ? "身上放不下了。" : "先坐壹次賭神版領開幕禮，再來買。"; // 後面那種：位子留給還沒領的開幕禮
   if (w.chips < g.price) return "籌碼不夠。";
   return "";
 }
