@@ -287,18 +287,19 @@ T("口頭禪同一局全桌最多一次：自己的撞到了拿別句；通用�
 });
 // 上面的 load_shared 把 shared/ 串成一份，漏 import 看不出來：旅客輪到這一下用真正的模組走一次（12-27 漏了一行 import，整桌卡死）
 (async () => {
-  const real = await import("../../shared/casino/table.js");
+  const real = await import("../../shared/casino/table.js"), { setRng, mulberry32 } = await import("../../shared/core/logic_base.js");
   const G = load();
   try {
     const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G);
     inviteOk(G, m, "a", id, at);
+    setRng(mulberry32(1)); // 真正的模組有自己的亂數：固定牌。亂發會遇到旅客不用做決定的牌（21 點、莊家 21 點），下面的停頓就是空的
     assert.ok(real.casTBet(m.t, "a", "100", { san: 99 }, m.ctx, at).ok);
     if (m.t.phase === "play") assert.ok(real.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, at).ok);
     assert.ok((m.t.slow || []).length >= 1, "旅客輪到、有回停頓");
     assert.ok(m.ctx.says.every(x => x.end != null), "結算那一步的話都帶第幾局");
     pass++;
   } catch (e) { fail++; console.log("FAIL 真正的模組：旅客輪到\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); }
-  finally { G.setRng(null); }
+  finally { G.setRng(null); setRng(null); }
   console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
   process.exit(fail ? 1 : 0);
 })();
