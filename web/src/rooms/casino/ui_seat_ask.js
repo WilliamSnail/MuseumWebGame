@@ -29,7 +29,7 @@ export function seatAsk(o) {
   const knock = (free, v) => {
     const q = v && v.join;
     if (!q || q.until <= nowMs()) return null;
-    const spot = ORDER.find(x => free.includes(x)) || "top", me = v.seats.find(s => s.me), mini = me && v.toAct === me.uid; // 輪到自己的時候縮小
+    const spot = ORDER.find(x => free.includes(x)) || "top", me = v.seats.find(s => s.me), mini = (me && v.toAct === me.uid) || matchMedia("(max-width: 760px) and (orientation: portrait)").matches; // 輪到自己、還有手機（大張的會蓋到公共牌）用小張的
     const secs = () => `${Math.max(0, Math.ceil((q.until - nowMs()) / 1000))} 秒`;
     if (st.heard !== `join:${q.uid}:${q.until}`) {
       st.heard = `join:${q.uid}:${q.until}`; snd("flip"); clearTimeout(st.timer); st.timer = setTimeout(() => o.draw(), q.until - nowMs() + 50);
@@ -38,7 +38,7 @@ export function seatAsk(o) {
     const answer = yes => go(yes ? "yes" : "no", { act: "joinAnswer", uid: q.uid, yes }).then(r => { if (r && yes) snd("coin"); });
     const key = (text, yes, cls) => btn(st.busy === (yes ? "yes" : "no") ? "……" : text, () => answer(yes), "small " + cls, { disabled: st.busy ? true : null });
     return { spot, el: h("div", { class: "seats-seat sa-card sa-knock at-" + spot + (mini ? " mini" : ""), role: "group", "aria-label": `${q.nick}想坐下來` },
-      h("div", { class: "seats-plate" }, faceEl(q.uid), h("b", { class: "seats-name" }, q.nick), h("small", { class: "seats-line", role: "status" }, mini ? "剩 " : "想坐下來，可以嗎？", h("span", { class: "sa-secs" }, secs()))),
+      h("div", { class: "seats-plate" }, faceEl(q.uid), h("b", { class: "seats-name" }, mini ? `${q.nick}想坐` : q.nick), h("small", { class: "seats-line", role: "status" }, mini ? "剩 " : "想坐下來，可以嗎？", h("span", { class: "sa-secs" }, secs()))),
       h("div", { class: "sa-acts" }, key("好，請坐", true, "primary"), key("先不要", false, "ghost"))) };
   };
   // free：哪幾個位子是空的。回傳 { spot, el }；沒有人來問是 null

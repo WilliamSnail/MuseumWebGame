@@ -80,7 +80,7 @@ export function openBlock({ chips }) {
       return h("li", { class: S.ask && S.ask.pid === pid ? "on" : null },
         h("p", { class: "hdo-head" }, h("span", null, "輪流先放 ", h("b", null, `${casNum(t.bl[0])}／${casNum(t.bl[1])}`)), h("small", null, !t.open ? "滿了" : t.free > 0 ? `還有 ${t.free} 個位子` : "旅客讓得出位子")),
         h("div", { class: "hdo-body" },
-          h("div", { class: "hdo-who" }, t.seats.map(x => h("span", { class: "hdo-one" + (x.playing ? "" : " out") }, x.npc ? npcFace(x.uid, x.nick) : faceEl(x.uid), h("b", null, x.nick), x.playing ? null : h("small", null, "（沒籌碼了）")))),
+          h("div", { class: "hdo-who" }, t.seats.map(x => h("span", { class: "hdo-one" + (x.playing ? "" : " out") }, x.npc ? npcFace(x.uid, x.nick) : faceEl(x.uid), h("b", null, x.nick), x.playing ? null : h("small", null, "（這手沒打）")))),
           wide ? null : act),
         wide ? act : null);
     })));
