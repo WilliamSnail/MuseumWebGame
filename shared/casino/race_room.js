@@ -13,8 +13,8 @@ import { casHouseMove, casCount } from "./book.js";
 import { casPayAdd } from "./wallet.js";
 import { casInSpent, casInUsed } from "../stock/in.js";
 import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasInvitable, npcCasLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasTop } from "./npc.js";
-import { CAS_RACE_KINDS, casRaceAt, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceLen, casRaceMax, casRaceNet, casRacePlace, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
-import { casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_odds.js";
+import { CAS_RACE_KINDS, casRaceAt, casRaceBack, casRaceTableVer, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRaceNext, casRacePlace, casRaceRunSec, casRaceAboutSec, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
+import { casRaceFit, casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_odds.js";
 import { casRaceSay, casRaceSayEnd, casRaceSayRun } from "./race_say.js";
 import { casRaceYell, casRaceYellMine } from "./race_yell.js";
 import { casRaceNpcBet, casRaceNpcCheer, casRaceNpcDrop, casRaceNpcFull, casRaceNpcLive, casRaceNpcRemember, casRaceNpcSit, casRaceNpcTidy, casRaceNpcUid } from "./race_npc.js";
@@ -28,19 +28,22 @@ export const casRaceRoomNew = () => ({ v: 1, rev: 0, race: null, cond: null, nex
 export const casRaceWatching = (state, now) => Object.keys(state.who).filter(uid => now - state.who[uid].seen < RACE_AWAY_MS);
 // 結算要碰到錢包的人（交易裡先讀好）
 export const casRaceUids = state => [...new Set([...state.bets.filter(b => !b.npc).map(b => b.uid), ...Object.keys(state.votes).filter(uid => !state.votes[uid].npc)])];
-// 這一次交易要鎖哪幾個錢包：要結算時（到了結算步、或上一場沒結就換場）的押的和加油的人；押的那個人自己。其他時候不碰錢包
+// 這一次交易要鎖哪幾個錢包：要結算時（到了結算步、秒數表換版、或上一場沒結就換場）的押的和加油的人；押的那個人自己。其他時候不碰錢包
 export function casRaceNeed(state, uid, act, now) {
   const at = casRaceAt(now), old = state.race != null && (state.rules || 1) !== CAS_RACE_RULES; // 別版規則收的注要整場退回，也要錢包
-  const settle = !state.settled && state.race != null && (old || at.race > state.race || (at.race === state.race && at.step === "pay"));
+  const settle = !state.settled && state.race != null && (old || state.tt !== casRaceTableVer() || at.race > state.race || (at.race === state.race && at.step === "pay"));
   return [...new Set([...(settle ? casRaceUids(state) : []), ...(uid && act === "bet" ? [uid] : [])])];
 }
 // 還沒結算的館友注（對帳算「桌上的錢」）
 export const casRaceInplay = state => (!state || state.settled ? 0 : state.bets.reduce((a, b) => a + (b.npc ? 0 : b.amt), 0));
 // 跨早上五點的那一場，賠多少算在開場那天
-// 那一場記了幾點開始就用它（退版時看到的是別的算法的號碼）
-const raceDay = state => taipeiDay(state.start !== undefined ? state.start : state.race * casRaceLen());
+// 那一場自己記著幾點開始、四步各幾秒（決定 0270；沒記的是一輪 80 秒那時候開的）
+const raceStartOf = state => (state.start !== undefined ? state.start : state.race * 80000), raceDay = state => taipeiDay(raceStartOf(state));
+const raceSecs = state => state.sec || { cheer: 20, bet: 20, run: 25, pay: 15 };
+// 晚到的請求最多差幾場；差到超過 1000 場就是換過算法了（上線和退版兩邊都是），照常換場，不能停在那裡
+const raceStale = (state, at) => at.race < state.race && state.race - at.race < 1000;
 // 場上的注是哪一版規則收的（能力、機率的算法）。改算法就加一：沒結算的注不能拿另一套抽，整場退回（上線、退版兩邊都是）
-export const CAS_RACE_RULES = 1;
+export const CAS_RACE_RULES = 2; // 2＝決定 0270 的隨機賽道和六項能力
 // 退了的人，錢包記一筆 back（幾點退的）：十分鐘內打開畫面會看到一句說明
 const RACE_BACK_MS = 600000;
 function raceRefund(state, ctx, now) {
@@ -60,11 +63,13 @@ export function casRaceRoomCap(state, house, day) {
   return casRaceCap(Object.assign({}, house, { hold: null, bankroll: house.bankroll - held }), day, raceLost(state, raceDay(state)));
 }
 
-function raceRoll(state, race, ctx) {
-  state.cond = state.race === race - 1 && state.next ? state.next : casRaceCond(ctx.rnd);
-  state.next = casRaceCond(ctx.rnd);
-  delete state.start; delete state.sec; delete state.tt; // 別版留下的開始時間不能帶到下一場（會一直認成同一天）
-  Object.assign(state, { race, rules: CAS_RACE_RULES, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], yells: {}, looked: false });
+function raceRoll(state, at, ctx) {
+  const { race } = at, kept = state.next && state.next.race === race && state.tt === casRaceTableVer() ? state.next : null, after = casRaceNext(race);
+  state.cond = kept || Object.assign(casRaceCond(ctx.rnd, race), { race });
+  if (!kept) Object.assign(state.cond, casRaceFit(state.cond));
+  state.next = Object.assign(casRaceCond(ctx.rnd, after), { race: after });
+  Object.assign(state.next, casRaceFit(state.next));
+  Object.assign(state, { race, rules: CAS_RACE_RULES, tt: casRaceTableVer(), start: at.start, sec: at.sec, frozen: false, votes: {}, things: [], up: null, tie: false, odds: null, bets: [], run: null, settled: false, npcDone: [], say: [], yells: {}, looked: false });
   state.was = casRaceOdds({ ...state.cond, up: null, things: [] });
 }
 // 算賠率以前做完所有會改變結果的事：加油抽籤、東西落在哪裡
@@ -109,19 +114,19 @@ function raceSettle(state, ctx) {
 }
 // ---------- 跑的時候丟東西（決定 0268） ----------
 // 第 k 段什麼時候抽（也是丟進第 k 段的截止）：那一段開播前 lockSec 秒
-const raceLockAt = (race, k) => { const C = NUM.casino.race; return raceRunStart(race) + k * C.segBeats * C.beatMs - C.lockSec * 1000; };
+const raceLockAt = (state, k) => { const C = NUM.casino.race; return raceRunStart(state) + k * C.segBeats * C.beatMs - C.lockSec * 1000; };
 // 這壹次 tick 不用進交易：自己「在看」的記號還新，而且——看馬、押：這壹步已經開好（押：賠率出來了），${RACE_IDLE_MS / 1000} 秒內剛有人照時鐘補過（旅客的事最多晚這幾秒）；
 // 跑：沒有到期的段；結算：結完了。伺服器用它決定要不要進交易（大家同壹刻催，不必都搶同壹份）
 export function casRaceIdle(state, uid, nick, now) {
   const at = casRaceAt(now), me = state.who && state.who[uid], run = state.run;
-  if (at.race !== state.race || (state.rules || 1) !== CAS_RACE_RULES || !me || me.name !== nick || now - me.seen >= RACE_SEEN_MS) return false;
+  if (at.race !== state.race || (state.rules || 1) !== CAS_RACE_RULES || state.tt !== casRaceTableVer() || !me || me.name !== nick || now - me.seen >= RACE_SEEN_MS) return false;
   if (at.step === "pay") return !!state.settled;
   if (at.step === "cheer" || at.step === "bet") {
     const ran = state.ran;
     return state.frozen === (at.step === "bet") && !run && !!ran && ran.step === at.step && now - ran.at >= 0 && now - ran.at < RACE_IDLE_MS;
   }
   if (!state.frozen || !run) return false;
-  return !!run.order || now < raceLockAt(state.race, run.beats.length / NUM.casino.race.segBeats);
+  return !!run.order || now < raceLockAt(state, run.beats.length / NUM.casino.race.segBeats);
 }
 // 收下了、下一段開頭才落下的
 const racePending = state => state.things.filter(t => t.beat === state.run.beats.length);
@@ -157,7 +162,7 @@ function raceLive(state, ctx, uid, k, p, npc) {
 function raceRunTo(state, ctx, now, all) {
   if (!state.run) state.run = casRaceRunNew({ ...state.cond, up: state.up, things: state.things });
   const run = state.run, c = { ...state.cond, up: state.up, things: state.things };
-  while (!run.order && (all || now >= raceLockAt(state.race, run.beats.length / NUM.casino.race.segBeats))) {
+  while (!run.order && (all || now >= raceLockAt(state, run.beats.length / NUM.casino.race.segBeats))) {
     const from = run.beats.length, npc = casRaceNpcLive(state, ctx);
     if (npc && !raceLive(state, ctx, npc.uid, npc.k, npc.p, true).reason) casRaceSay(state, ctx, npc.id, npc.k === "pillow" ? "tosspillow" : "tossbanana", from);
     casRaceRunSeg(c, run, racePending(state), ctx.rnd);
@@ -175,13 +180,14 @@ function raceCatchUp(state, ctx, step, now) {
 // 照時鐘補完。回傳有沒有改到
 export function casRaceRoomAdvance(state, ctx, now) {
   const at = casRaceAt(now);
-  const other = state.race != null && (state.rules || 1) !== CAS_RACE_RULES;
-  if (!other && state.race != null && at.race < state.race) return false; // 場次只往前
+  // other＝注是別版規則收的（退回）；moved＝改過秒數或長度，時間表重排了、號碼對不起來（照常結掉、換場）
+  const other = state.race != null && (state.rules || 1) !== CAS_RACE_RULES, moved = state.race != null && state.tt !== casRaceTableVer();
+  if (!other && !moved && state.race != null && raceStale(state, at)) return false; // 場次只往前
   const before = JSON.stringify([state.race, state.frozen, state.run && state.run.beats.length, state.settled, Object.keys(state.npcs), Object.keys(state.votes).length, state.bets.length]);
   if (other) { if (!state.settled) raceRefund(state, ctx, now); state.next = null; }
-  if (other || state.race !== at.race) {
+  if (other || moved || state.race !== at.race) {
     if (state.race != null && !state.settled) raceCatchUp(state, ctx, "pay", now); // 上一場沒有人碰：先結掉（只結一次）
-    raceRoll(state, at.race, ctx);
+    raceRoll(state, at, ctx);
   }
   // 看馬、押兩步記壹下「剛補過」（casRaceIdle 用）；還新的不重寫
   if (((at.step === "cheer" && !state.frozen) || (at.step === "bet" && !state.run && !state.settled)) && !(state.ran && state.ran.step === at.step && now - state.ran.at < RACE_IDLE_MS)) state.ran = { step: at.step, at: now };
@@ -306,12 +312,12 @@ export function casRaceRoomLight(state, uid, nick, d, now) {
 // 場子有沒有落後時鐘（時間到了下一步、下一段，還沒人催）。落後的時候，公開那份會拿現在的步驟配舊的場子，不能推
 export function casRaceLags(state, now) {
   const at = casRaceAt(now);
-  if (at.race !== state.race) return true;
+  if (at.race !== state.race || state.tt !== casRaceTableVer()) return true;
   if (at.step === "cheer") return false;
   if (!state.frozen) return true;
   if (at.step === "bet") return false;
   if (at.step === "pay") return !state.settled;
-  return !state.run || (!state.run.order && now >= raceLockAt(state.race, state.run.beats.length / NUM.casino.race.segBeats));
+  return !state.run || (!state.run.order && now >= raceLockAt(state, state.run.beats.length / NUM.casino.race.segBeats));
 }
 
 // ---------- 一次只讓一個改場子 ----------
@@ -367,20 +373,22 @@ export function casRaceRoomView(state, house, day, now) {
     bets: shown ? state.bets.filter(b => b.uid === x.uid).map(raceBetView) : [],
     net: paid && state.bets.some(b => b.uid === x.uid) ? rows.filter(r => r.uid === x.uid).reduce((a, r) => a + r.pay - r.amt, 0) : null }));
   const cap = casRaceRoomCap(state, house, day);
-  return { r: state.rev, race: state.race, step: at.step, until: at.until, L: state.cond.L, wax: state.cond.wax, next: { L: state.next.L, wax: state.next.wax, pepe: pepe(state.next.form) },
+  return { r: state.rev, race: state.race, step: at.step, until: at.until, ...raceTrackView(state.cond), wax: state.cond.wax, runSec: raceSecs(state).run, next: { ...raceTrackView(state.next), wax: state.next.wax, pepe: pepe(state.next.form) },
     pepe: pepe(state.cond.form), was: state.was, odds: open ? state.odds : null, cheered: casRaceUp(Object.values(state.votes), () => 0).cheered, up: open ? state.up : null, tie: open ? state.tie : false,
     things: state.things.map(t => Object.assign({ p: t.p, at: open ? t.at : null, d: t.d, by: t.by }, t.key ? { key: t.key } : {}, t.beat != null ? { beat: t.beat } : {})),
     who, full: open ? casRaceFull(state.bets, state.odds, cap) : { first: raceFive(() => false), two: raceFive(() => false) },
-    run: shown ? { start: raceRunStart(state.race), beatMs: state.run.beatMs, beats: state.run.beats, seg: NUM.casino.race.segBeats,
-      next: state.run.order ? null : raceLockAt(state.race, state.run.beats.length / NUM.casino.race.segBeats), order: state.run.order, close: state.run.close, tie: state.run.tie } : null,
+    run: shown ? { start: raceRunStart(state), beatMs: state.run.beatMs, beats: state.run.beats, seg: NUM.casino.race.segBeats,
+      next: state.run.order ? null : raceLockAt(state, state.run.beats.length / NUM.casino.race.segBeats), order: state.run.order, close: state.run.close, tie: state.run.tie, back: state.run.order ? casRaceBack(state.run) : null } : null,
     small: cap.small === true, say: state.say.map(({ n, uid, text, at, part }) => (part === "yell" ? { n, uid, text, at, yell: true } : { n, uid, text, at })) };
 }
+// 賽道給畫面的部分：幾格、種子和版本（畫面自己用 casTrackMake 做出同一條）、誰吃香、跑那一步幾秒
+const raceTrackView = c => (c.track === undefined ? { L: c.L } : { L: c.L, track: c.track, ver: c.ver, fav: c.fav || [], bad: c.bad || [], runSec: casRaceRunSec(c.L), aboutSec: casRaceAboutSec(c.L) });
 // 一注給畫面看的樣子；改過賠率的多一個 m0（押的時候的）
 const raceBetView = ({ k, p, amt, m, m0 }) => (m0 === undefined ? { k, p, amt, m } : { k, p, amt, m, m0 });
 // 第一拍開始的時間：第 3 步開始後倒數三秒
-function raceRunStart(race) {
-  const S = NUM.casino.race.stepSec, len = (S.cheer + S.bet + S.run + S.pay) * 1000;
-  return race * len + (S.cheer + S.bet) * 1000 + RACE_COUNTDOWN_MS;
+function raceRunStart(state) {
+  const S = raceSecs(state);
+  return raceStartOf(state) + (S.cheer + S.bet) * 1000 + RACE_COUNTDOWN_MS;
 }
 // 自己的那一份。P 沒給（別人結算時順便更新的）就不寫 pillows，伺服器留著原本的
 export function casRaceRoomMine(state, house, day, uid, w, P, now) {
@@ -391,7 +399,7 @@ export function casRaceRoomMine(state, house, day, uid, w, P, now) {
   const mine = { race: state.race, cheer: state.votes[uid] ? state.votes[uid].p : null, threw: { pillow: by(1, false), banana: by(-1, false) }, live: { pillow: by(1, true), banana: by(-1, true) }, bets: mineBets.map(raceBetView), max,
     fan: raceFive(p => ({ n: fan.n[p], win: fan.win[p] })),
     net: at.step === "pay" && state.settled && mineBets.length ? casRaceSettle(mineBets, state.run.order).reduce((a, r) => a + r.pay - r.amt, 0) : null, chips: w ? w.chips : 0,
-    lastNet: w && w.raceLast && (w.raceLast.back ? now - w.raceLast.back < RACE_BACK_MS : w.raceLast.race < state.race) ? Object.assign({ race: w.raceLast.race, net: w.raceLast.net }, w.raceLast.back ? { back: true } : null) : null };
+    lastNet: w && w.raceLast && (w.raceLast.back ? now - w.raceLast.back < RACE_BACK_MS : w.raceLast.race !== state.race) ? Object.assign({ race: w.raceLast.race, net: w.raceLast.net }, w.raceLast.back ? { back: true } : null) : null };
   mine.yell = casRaceYellMine(state, uid);
   if (P) mine.pillows = casRacePillows(P);
   return mine;
