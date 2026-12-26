@@ -28,3 +28,7 @@
 .hdi-got { position: absolute; z-index: 60; translate: -50% 0; margin: 0; padding: 2px 12px; border-radius: 10px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; pointer-events: none; color: #FFE7A0; background: rgba(12, 24, 16, .94); border: 1px solid #E0B84C; }
 .gl-over.hdi-top { z-index: 59; } .hdi-got b { font: 700 var(--type-body)/1.6 var(--serif); } .hdi-got small { font: 700 var(--type-small)/1.5 var(--serif); color: #FFF6DC; }
 @media (max-width: 760px) { .hdi-got { flex-direction: column; align-items: center; gap: 0; } } /* 兩行：不蓋到左右兩個人的名牌 */
+/* 看到的牌：壹圈細邊（立體牌桌自己畫，見 blackjack_table_3d.js 的 RIM；這裡給平面的用），顏色跟顯影時的光壹樣（holdem_reveal.js 的 LOOK.ray）。外面再壹圈深的，在牌紙和綠桌布上都看得到 */
+.hd-felt .cas-card.hdi-shown { outline: 0; } .hdi-lit { box-shadow: 0 0 0 2px #5FF5E6, 0 0 0 3px #04292C, 0 0 8px 3px rgba(95, 245, 230, .55); } .hdi-lit.us { box-shadow: 0 0 0 2px #D3EE9C, 0 0 0 3px #1C2414, 0 0 8px 3px rgba(211, 238, 156, .5); }
+.hd-felt .seats-cards > .hdi-seen { z-index: 10; } /* 字要在那圈邊的上面 */
+.gl .hdi-lit { display: none; }

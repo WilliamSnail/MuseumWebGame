@@ -36,6 +36,7 @@ import { CAS_STOCK } from "../casino/text.js";
 
 // 亂數的祕密：伺服器每次處理前用 casInSecret(...) 設進來（Functions 的 stocksTwSecret/main，玩家讀不到）。沒設的時候（網頁、測試）用壹個固定字串——網頁拿不到真的曲線，只拿到伺服器算好的價
 let SECRET = "in-secret-unset";
+export const casInSecretOk = () => SECRET !== "in-secret-unset"; // 伺服器設過祕密沒有
 export function casInSecret(s) { if (typeof s === "string" && s) SECRET = s; return SECRET; }
 const inBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const inN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
