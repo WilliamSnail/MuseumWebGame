@@ -18,7 +18,7 @@ import { UI, btn, h, holdFor, icon, note, snd, sndFile } from "../../core/ui_dom
 import { armTwice, disarm } from "../../core/ui_twice.js";
 import { gpuOk } from "../../fx/gl_ok.js";
 import { itemInfo } from "./holdem_items_ui.js";
-import { itemPic } from "./holdem_item_fx.js";
+import { itemPic, ringKey } from "./holdem_item_fx.js";
 import { HOLD_MS, solid3d } from "../../fx/gl_warm.js";
 import { giverTaskLine } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
@@ -171,7 +171,7 @@ function buyItem(x) {
 // ---------- 戒指、手錶（NUM.casino.rings；伺服器給的 S.rings） ----------
 const SURE = 10000000; // 這個價錢起按買要再問壹次
 const bigMoney = n => (n >= 100000000 && n % 10000000 === 0 ? `${n / 100000000} 億` : n % 10000 === 0 ? `${casNum(n / 10000)} 萬` : casNum(n));
-const rgPic = k => itemPic(k === "jade" ? "ring" : "ring-" + k)();
+const rgPic = k => itemPic(ringKey(k))();
 const who = id => ((NPC_ROSTER.find(n => n.id === id) || {}).name || "").replace(/^.+的/, ""); // 「阿偉的阿嬤」寫「阿嬤」
 // 功效壹句：只寫誰比較會信、多幾秒，不寫機率
 function rgSay(x) {
@@ -212,7 +212,7 @@ function rgSection(S) {
     group("戒指", list.filter(x => !x.watch)), group("手錶", list.filter(x => x.watch)));
 }
 function buyRing(x) {
-  const id = "tk-ring-" + x.k, S = casinoState(); // tk-：托盤上用道具那套立體（casino_diner_3d.js）
+  const id = "tk-" + ringKey(x.k), S = casinoState(); // tk-：托盤上用道具那套立體（casino_diner_3d.js）
   return swipe(id, x.price, "ringBuy", { k: x.k, id: pressId() }, () => {
     S.dinerLines = []; S.dinerGot = { id, fresh: true, words: ["戴上了"] };
     note(`買到${x.name}，已經戴上。`, "good");
