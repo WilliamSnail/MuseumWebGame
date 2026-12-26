@@ -111,7 +111,7 @@ export function makeCourse(v, { arts, small, ready }) {
   arts.forEach((a, k) => hangArt({ show(map) { if (!g.parent) return; const { x, y, w, h } = page[k]; album.c.getContext("2d").drawImage(map.image, x, y, w, h); album.tex.needsUpdate = true; } }, a, small).then(ready));
 
   // 空地上的展品
-  const spots = spotsOf({ track: v.track, samples, boards }); putShow(g, spots, { track: v.track, brass, night: time === "night", small, ready });
+  const spots = spotsOf({ track: v.track, samples, boards, small }); putShow(g, spots, { track: v.track, brass, night: time === "night", small, ready });
 
   // 燈照在地上的光圈：沿著地上的路壹段壹個；展品和頒獎台前面也有
   const pools = samples.filter(([, p], i) => i % 7 === 0 && p.y < 0.05).map(([, p]) => [p.x, p.z, 8]).concat(spots.map(q => [q.x, q.z, q.r * 5]), [[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]), pool = many(new PlaneGeometry(1, 1), poolMat(time), pools, (o, [x, z, w]) => { o.position.set(x, -0.01, z); o.rotation.x = -Math.PI / 2; o.scale.set(w, w, 1); }); pool.renderOrder = -2; g.add(pool);

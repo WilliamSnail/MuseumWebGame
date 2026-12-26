@@ -1,12 +1,12 @@
 // ================================================================
 //  賽馬展廳空地上的展品（three.js，12-26，翊文：「展品可以放一些更有我們特色的東西」「展品照這樣放」）。race_course.js 用。
-//    spotsOf({ track, samples, boards })   每件放哪 [{ kind, x, z, r }]：照賽道編號算，大家看到的壹樣
+//    spotsOf({ track, samples, boards, small })   每件放哪 [{ kind, x, z, r }]：照賽道編號算，大家看到的壹樣（手機和電腦的賽道方向不同，各擺各的）
 //        不擋跑道、佩佩、箭頭、格子號碼；壹個畫面最多 MOST 件；挑跑的時候看得到的空地，沿著路分散
 //    putShow(g, spots, { track, brass, night, small, ready })   做好放進 g：全部展品加起來只多兩塊（東西、玻璃），銅的跟欄杆合在壹起
 //  帽子每場換壹頂，從九頂鴨舌帽裡挑，旁邊不寫字。只放現在館裡看得到的東西。
 //  加壹件：在 MAKE 加壹個、SIZE 寫多大多高、KINDS 排進去。顏色用 one()，圖用 pic()，銅用 gold()，不要另外開材質，不然會多畫壹次。
 // ================================================================
-import { BackSide, BoxGeometry, BufferAttribute, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshLambertMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2 } from "three";
+import { BackSide, BoxGeometry, BufferAttribute, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshLambertMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2 } from "three";
 import { CAP_ART } from "../../core/art_caps.js";
 import { canvasOf, freeAll, seeded, texOf } from "../../fx/gl_stage.js";
 import { gavel } from "../../fx/hammer_3d.js";
@@ -14,32 +14,37 @@ import { cardReady, makeCard } from "../../fx/things_diner.js";
 import { capTex, makeCap } from "../cellar/board_caps.js";
 import { makeCushion, onUv, tinted } from "./race_props.js";
 
-const HALF = 2.04, STEP = 1.6, MOST = 4, LOOK = 0.87; // 跑道半寬；要離開多遠（壹格）；鏡頭往下看，壹單位高的東西會蓋到後面多少
+const HALF = 2.04, STEP = [1.6, 0.6], MOST = 4, LOOK = 0.87; // 跑道半寬；要離開多遠（電腦壹格；手機窄，離壹格就看不到了，只離半格，剛好在格子號碼外面）；鏡頭往下看，壹單位高的東西會蓋到後面多少
 const SIZE = { pillow: [1.75, 0.9], cart: [1.35, 2.3], cap: [0.85, 1.9], wheel: [1.05, 2.3], card: [0.9, 1.8], gavel: [1.05, 1.7], bell: [0.75, 1.2], plant: [0.5, 1.4] }; // [半徑, 多高]
+const BIT = 0.68; // 手機的展品縮小壹點：畫面只有 5.5 格寬，跑道就佔 4 格，原來的大小放在哪都會被切掉
 const KINDS = ["pillow", "cart", "wheel", "cap", "card", "gavel", "bell", "plant", "plant"];
 
 // 跑到 p 的時候，(x, z) 的東西在畫面哪裡：路越高，地上的東西在畫面越下面
 const down = (z, p) => z - p.z + LOOK * p.y;
-const seen = (x, z, p) => Math.abs(x - p.x) < 9 && Math.abs(down(z, p)) < 3.4;
-// 整件看得到：上面不躲到頭像和泡泡後面、下面不切掉；手機窄，只算左右
-const clear = (x, z, p, size, high) => { const k = down(z, p); return k > 0.87 * high - 1.4 && k < 2.6 - size * 0.7 ? (Math.abs(x - p.x) < 2.6 ? 2 : Math.abs(x - p.x) < 8.6 - size ? 1 : 0) : 0; };
+const seen = (x, z, p, small) => (small ? Math.abs(x - p.x) < 3.4 && Math.abs(down(z, p)) < 5 : Math.abs(x - p.x) < 9 && Math.abs(down(z, p)) < 3.4);
+// 看得到幾成：上面不躲到頭像和泡泡後面、下面不切掉。手機窄，露出壹部分也算壹點分
+const clear = (x, z, p, size, high, small) => {
+  const k = down(z, p), dx = Math.abs(x - p.x);
+  if (small) return dx < 3.4 && k > -3.8 && k < 5.4 ? (k > LOOK * high - 2.2 && k < 4.5 - size * 0.7 ? 1 : 0.15) * (dx < 2.8 - size ? 1 : 0.3) : 0;
+  return k > LOOK * high - 1.4 && k < 2.6 - size * 0.7 && dx < 8.6 - size ? 1 : 0;
+};
 
-export function spotsOf({ track, samples, boards }) {
-  const r = seeded((track || 0) + 5), road = samples.filter((_, i) => i % 2 === 0).map(([, p]) => p), done = [], list = [], xs = road.map(p => p.x), zs = road.map(p => p.z);
+export function spotsOf({ track, samples, boards, small }) {
+  const gap = STEP[small ? 1 : 0], r = seeded((track || 0) + 5), road = samples.filter((_, i) => i % 2 === 0).map(([, p]) => p), done = [], list = [], xs = road.map(p => p.x), zs = road.map(p => p.z);
   for (let z = Math.min(...zs) - 6; z <= Math.max(...zs) + 6; z += 0.9) for (let x = Math.min(...xs) - 8; x <= Math.max(...xs) + 8; x += 0.9) {
     const X = x + (r() - 0.5) * 0.4, Z = z + (r() - 0.5) * 0.4; let free = 99, up = 99; // free：離最近的路多遠；up：這裡往後面能多高才不會蓋到路
-    for (const p of road) { const dx = Math.abs(p.x - X), dz = p.z - Z; free = Math.min(free, Math.hypot(dx, dz), Math.hypot(dx, dz - LOOK * p.y)); if (dz < 0 && dx < HALF + 1.6) up = Math.min(up, -dz - Math.sqrt(Math.max(0, (HALF + 1.6) ** 2 - dx * dx))); }
-    if (free > HALF + STEP + 0.5 && free < 8) list.push({ x: X, z: Z, free, up });
+    for (const p of road) { const dx = Math.abs(p.x - X), dz = p.z - Z; free = Math.min(free, Math.hypot(dx, dz), Math.hypot(dx, dz - LOOK * p.y)); if (dz < 0 && dx < HALF + gap) up = Math.min(up, -dz - Math.sqrt(Math.max(0, (HALF + gap) ** 2 - dx * dx))); }
+    if (free > HALF + gap + 0.5 && free < 8) list.push({ x: X, z: Z, free, up });
   }
   const many = road.map(() => 0), full = road.map(() => 0); // 跑到每壹段的時候：畫面裡有幾件、整件看得到的有幾件
   KINDS.forEach(kind => {
-    const [size, high] = SIZE[kind]; let best = null, most = 0;
+    const [size, high] = SIZE[kind].map(v => v * (small ? BIT : 1)); let best = null, most = 0;
     for (const q of list) {
-      if (q.free < HALF + STEP + size || q.up < high * LOOK + size * 0.7 || boards.some(([x, z]) => Math.abs(x - q.x) < 1.5 + size && q.z > z - high * LOOK - size - 0.4 && q.z < z + 2.4 + size) || done.some(o => Math.hypot(o.x - q.x, (o.z - q.z) * 0.8) < o.r + size + 1)) continue;
-      let score = 0; for (let k = 0; k < road.length; k++) score += clear(q.x, q.z, road[k], size, high) / 4 ** full[k]; // 那段路已經看得到別件的，分數變少，才會分散
-      if (score > most && !road.some((p, k) => many[k] >= MOST && seen(q.x, q.z, p))) { most = score; best = q; }
+      if (q.free < HALF + gap + size || q.up < high * LOOK + size * 0.7 || boards.some(([x, z]) => Math.abs(x - q.x) < 1.5 + size && q.z > z - high * LOOK - size - 0.4 && q.z < z + 2.4 + size) || done.some(o => Math.hypot(o.x - q.x, (o.z - q.z) * 0.8) < o.r + size + 1)) continue;
+      let score = 0; for (let k = 0; k < road.length; k++) score += clear(q.x, q.z, road[k], size, high, small) / 4 ** full[k]; // 那段路已經看得到別件的，分數變少，才會分散
+      if (score > most && !road.some((p, k) => many[k] >= MOST && seen(q.x, q.z, p, small))) { most = score; best = q; }
     }
-    if (best) { done.push({ kind, x: best.x, z: best.z, r: size }); road.forEach((p, k) => { if (seen(best.x, best.z, p)) many[k]++; if (clear(best.x, best.z, p, size, high)) full[k]++; }); }
+    if (best) { done.push({ kind, x: best.x, z: best.z, r: size }); road.forEach((p, k) => { if (seen(best.x, best.z, p, small)) many[k]++; if (clear(best.x, best.z, p, size, high, small) > 0.5) full[k]++; }); }
   });
   return done;
 }
@@ -50,7 +55,7 @@ CELL.white = [330, 520, 40, 40];
 const uvOf = name => { const [x, y, w, h] = CELL[name]; return [(x + 1) / 1024, 1 - (y + h - 1) / SHEET, (x + w - 1) / 1024, 1 - (y + 1) / SHEET]; };
 
 export function putShow(g, spots, { track = 0, brass, night, small, ready }) {
-  const sheet = canvasOf(1024, SHEET, () => {}), q = sheet.getContext("2d"), tex = texOf(sheet), stuff = new MeshLambertMaterial({ map: tex, vertexColors: true, side: DoubleSide, shadowSide: BackSide, emissiveMap: tex, emissive: "#ffffff", emissiveIntensity: night ? 0.16 : 0.06 }), glass = new MeshLambertMaterial({ color: "#dff2ff", transparent: true, opacity: 0.16, depthWrite: false }), stone = night ? ["#d5cbbe", "#a99d90"] : ["#f3ead8", "#ddcfb4"], put = (geo, m, x, y, z) => { const o = new Mesh(geo, m); o.position.set(x, y, z); return o; };
+  const sheet = canvasOf(1024, SHEET, () => {}), q = sheet.getContext("2d"), tex = texOf(sheet), stuff = new MeshLambertMaterial({ map: tex, vertexColors: true, side: DoubleSide, shadowSide: BackSide, color: new Color("#ffffff").multiplyScalar(night ? 1.45 : 1.05) }), glass = new MeshLambertMaterial({ color: "#dff2ff", transparent: true, opacity: 0.16, depthWrite: false }), stone = night ? ["#d5cbbe", "#a99d90"] : ["#f3ead8", "#ddcfb4"], put = (geo, m, x, y, z) => { const o = new Mesh(geo, m); o.position.set(x, y, z); return o; };
   const one = (geo, color, x = 0, y = 0, z = 0) => { const o = tinted(put(geo, stuff, x, y, z), color), [a, b, c, d] = uvOf("white"), u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (a + c) / 2, (b + d) / 2); return o; }, pic = (geo, name, x = 0, y = 0, z = 0) => onUv(tinted(put(geo, stuff, x, y, z), "#ffffff"), uvOf(name)), gold = (geo, x = 0, y = 0, z = 0) => put(geo, brass, x, y, z);
   const box = (w, h, d) => new BoxGeometry(w, h, d), cyl = (a, b, h, n = 20) => new CylinderGeometry(a, b, h, n), ball = (r, n = 12) => new SphereGeometry(r, n, Math.round(n * 0.7)), lathe = (list, n = 20) => new LatheGeometry(list.map(a => new Vector2(...a)), n), turned = (o, x, y = 0, z = 0) => { o.rotation.set(x, y, z); return o; };
   const WOOD = night ? "#7a4b2e" : "#8a5230", RED = "#a3222f", stand = (h, w = 1.15) => [one(box(w + 0.16, 0.12, w + 0.16), stone[1], 0, 0.06), one(box(w, h - 0.2, w), stone[0], 0, 0.02 + h / 2), one(box(w + 0.12, 0.09, w + 0.12), stone[1], 0, h - 0.045)];
@@ -92,6 +97,6 @@ export function putShow(g, spots, { track = 0, brass, night, small, ready }) {
     plant() { const out = [one(lathe([[0.02, 0], [0.3, 0], [0.42, 0.5], [0.46, 0.52], [0.46, 0.6], [0.36, 0.6]], 16), stone[0])]; for (let i = 0; i < 16; i++) { const leaf = one(new ConeGeometry(0.13, 0.95, 4), i % 2 ? "#59964f" : "#3f7a45"); leaf.geometry.translate(0, 0.47, 0); leaf.scale.z = 0.25; leaf.position.y = 0.52; leaf.rotation.set(0.35 + (i % 3) * 0.3, i * 2.4, 0, "YXZ"); out.push(leaf); } return out; },
   };
   // 每件的零件都搬到第壹層，weld 才合得起來
-  spots.forEach(({ kind, x, z }) => { const o = new Group(); o.add(...MAKE[kind]()); o.position.set(x, 0, z); o.rotation.y = -0.08; o.scale.setScalar(1.1); o.updateMatrixWorld(true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); }); parts.forEach(m => { m.removeFromParent(); m.matrixWorld.decompose(m.position, m.quaternion, m.scale); m.castShadow = m.material === stuff; m.receiveShadow = m.material === stuff; g.add(m); }); });
+  spots.forEach(({ kind, x, z }) => { const o = new Group(); o.add(...MAKE[kind]()); o.position.set(x, 0, z); o.rotation.y = -0.08; o.scale.setScalar(small ? 1.1 * BIT : 1.1); o.updateMatrixWorld(true); const parts = []; o.traverse(m => { if (m.isMesh) parts.push(m); }); parts.forEach(m => { m.removeFromParent(); m.matrixWorld.decompose(m.position, m.quaternion, m.scale); m.castShadow = m.material === stuff; m.receiveShadow = m.material === stuff; g.add(m); }); });
   late.forEach(p => p.then(() => { if (g.parent) { tex.needsUpdate = true; ready(); } }).catch(() => {})); // 圖沒讀到就留素色的
 }
