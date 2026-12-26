@@ -1,6 +1,7 @@
 // tools/fb/fb_task.cjs：Firebase 的固定動作只做得到那幾件事（不會連 Firebase）
 const assert = require("assert");
-const { ACTIONS, parseTask, planTask, econPick, econStatus, houseLedger, stockStatus, worldStatus } = require("../../tools/fb/fb_task.cjs");
+const { ACTIONS, parseTask, planTask, econPick, econStatus, houseLedger, stockStatus, worldStatus, gstockLines } = require("../../tools/fb/fb_task.cjs");
+const { load } = require("../load_shared.cjs");
 
 let pass = 0, fail = 0;
 const later = [], TA = (name, fn) => later.push(fn().then(() => { pass++; }, e => { fail++; console.log("FAIL " + name + "\n    " + e.message); }));
@@ -241,5 +242,12 @@ TA("budget-history：每天剩多少、這天進出、每個來源，最後印�
   assert.ok(out.some(l => l.startsWith("2026-12-02") && l.includes("博物館資金 990") && l.includes("-10") && l.includes("econWin -10")), out.join("|"));
   assert.ok(out.some(l => l.includes("2 份日報") && l.includes("990 → 970") && l.includes("平均每天 -20")), out.join("|"));
   assert.strictEqual(r.tot.econWin, -35); assert.strictEqual(r.tot.npcCrowdBudget, 5);
+});
+T("集團股每支一行：收盤、現價、淨值、離淨值；不印持股和祕密", () => {
+  const G = load({ __realMoney: true }); G.casInSecret("測試用的祕密"); G.NUM.casino.grants = [];
+  const h = G.casHouseFix(G.casHouseNew(), "2026-11-16").house; G.gsAdvance(h, "2026-11-16", null); G.gsAdvance(h, "2026-11-17", null);
+  const was = JSON.stringify(h), out = gstockLines(G, h);
+  assert.strictEqual(JSON.stringify(h), was); assert.ok(out.length > 1 && out.slice(1).every(l => /股：收盤 .*現價 .*每股淨值 .*離淨值 /.test(l)), out.join("|"));
+  assert.ok(!out.join().includes("祕密"));
 });
 Promise.all(later).then(() => { console.log(`${pass} passed, ${fail} failed（Firebase 的固定動作）`); process.exit(fail ? 1 : 0); });
