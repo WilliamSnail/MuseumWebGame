@@ -19,7 +19,7 @@ const ctx = { day: "2026-12-27", secret: "s", npcList: [] };
 G.NUM.casino.holdem.say.p.item = 100;
 const open = scene => new Set(Object.values(G.HD_ITEM_OPEN[scene]).flat().join("｜").split("｜"));
 let replied = 0;
-for (const scene of ["ring", "choco", "usglasses", "swap"]) for (let hand = 1; hand <= 30; hand++) {
+for (const scene of ["ring", "watch", "newring", "choco", "usglasses", "swap"]) for (let hand = 1; hand <= 30; hand++) {
   const t = table(hand);
   assert.ok(G.hdSayItem(t, ctx, "me", scene), scene);
   assert.ok(open(scene).has(t.talk[0].text), scene + "：第一句要是這個場合的");
