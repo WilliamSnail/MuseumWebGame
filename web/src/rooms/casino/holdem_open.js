@@ -70,7 +70,7 @@ function actionFor(pid, t, chips) {
   if (S.confirm && S.confirm.pid === pid) return h("div", { class: "hdo-wait" }, h("p", null, S.confirm.why), btn("離開再問", () => ask(pid, true), "small primary"), btn("不要了", () => { S.confirm = null; S.draw(); }, "small"));
   if (!t.open) return null; // 滿了：右上角寫了，不再放一顆灰鈕
   const short = chips != null && chips < t.min;
-  return btn(short ? `最少要帶 ${casNum(t.min)}` : "想加入", () => ask(pid), "small hdo-go" + (short || a ? "" : " primary"), { disabled: short || a || S.busy ? true : null });
+  return btn(short ? `最少要帶 ${casNum(t.min)}` : "要求入桌", () => ask(pid), "small hdo-go" + (short || a ? "" : " primary"), { disabled: short || a || S.busy ? true : null });
 }
 // 排法：可以加入的在前面，籌碼不夠的第二，滿的最後
 const rank = (t, chips) => (!t.open ? 2 : chips != null && chips < t.min ? 1 : 0);

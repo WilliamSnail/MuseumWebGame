@@ -32,7 +32,7 @@ const steps = () => sec("壹手的順序",
     h("u", { "aria-hidden": "true" }, old + neu ? [...Array(old)].map(() => h("i")).concat([...Array(neu)].map(() => h("i", { class: "n" }))) : h("em", null, "★")),
     h("span", null, say)))),
   h("p", null, "2～6 個人壹桌，每壹步都輪流決定。"), h("p", null, "別人都蓋牌，不用比就是你贏。"),
-  h("p", null, "有人開著桌的時候，也可以按「想加入」，問他們能不能坐。"));
+  h("p", null, "有人開著桌的時候，也可以按「要求入桌」，問他們能不能坐。"));
 
 const ACTS = [["stand", "fold", "蓋牌", "放棄這手"], ["", "check", "過牌", "不放籌碼，沒人加注才能選"], ["", "call", "跟注", "放到跟別人壹樣多"], ["hd-up", "raise", "加注", "放更多，別人要跟"], ["hd-all", "all", "全下", "剩的全部放進去"]]; // 按鍵顏色、圖示、名字、說明
 const acts = () => {
