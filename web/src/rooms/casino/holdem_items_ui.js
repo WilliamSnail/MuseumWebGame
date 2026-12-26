@@ -44,11 +44,13 @@ export function playChip(v) {
   const p = v.play, next = p && PLAYS.filter(k => p[k] != null).sort((a, b) => p[a] - p[b])[0];
   return next ? h("span", { class: "hdi-play" }, `再打 ${p[next]} 手拿${ITEMS[next].short}`) : null;
 }
+// 記號到期那一手：這支藥水亮給你看過幾手
+export const inkDoneSay = v => ((v.hi && v.hi.inkDone) || []).map(m => `藥水乾了：${cardName(m.card)} 的記號，${m.seen ? `你看到它亮過 ${m.seen} 次` : "一次都沒看到它亮"}。`).join("");
 export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：${v.playGot.map(k => ITEMS[k].short).join("、")}。賭神版的桌子可以用。` : "");
 
 // ---------- 桌邊那一排和小卡 ----------
 // 我的記號：最新的三張，多的只寫還有幾張（小卡不能越長越高）
-const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
+const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.over ? "蓋掉了" : m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
 function cardEl(st, hi, act) {
   const k = st.item, it = ITEMS[k], n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
   return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },

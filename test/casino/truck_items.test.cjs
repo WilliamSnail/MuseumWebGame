@@ -2,7 +2,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load({ __realMoney: true }); try { G.NUM.casino.holdem.items.ink.on = G.NUM.casino.truck.goods.ink.on = false; /* 正式是開的；要測開著的那幾項自己打開 */ fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } };
+const T = (name, fn) => { const G = load({ __realMoney: true }); try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } };
 const DAY = "2026-12-28", NEXT = "2026-12-29";
 const setup = (G, chips = 5e6) => { const w = G.casWalletFix(G.casWalletNew(), DAY), house = G.casHouseFix(G.casHouseNew(), DAY).house; w.chips = chips; G.hiFix(w).gift = 1; return { w, house }; };
 const open = G => { const C = G.NUM.casino; C.truck.goods.choco.on = C.truck.goods.ink.on = C.holdem.items.ink.on = true; };
