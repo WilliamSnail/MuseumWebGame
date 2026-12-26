@@ -9,7 +9,7 @@ import { LEGACY_TEXT, ROOM_HINTS3, UNDERSTAND_TEXT, VISITOR_TEXT } from "../../.
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { CATS, addMyth, understandTarget, allChapters, allOpts, asList, bookMyth, chapterOpen, dailyCommissions, exhibitById, exhibitOpen, fill, finishChapter, galleryInsp, isFree, maxSan, miniReward, moodRecovery, newProfile, num, possibilities, progressEvents, quirkName, moodNoteOf, readOrigin, reviewsLeft, unlockState, viewExhibit } from "../../../shared/core/logic.js";
-import { bookSequels, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
+import { bookMark, bookSequels, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
 import { cellarFloors, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, roomProgress, skillCheck, upgradeState } from "../../../shared/core/systems.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { freshRooms } from "../../../shared/core/fresh.js";
@@ -425,7 +425,7 @@ export function openBook(b, reader) {
   bookReader(reader, b.title, b.pages, { onEnd: () => { const g = finishChapter(P, b.id); if (g) { bookGain(reader, `+${g} 靈感`, "good"); snd("coin"); updateStatus(); } persist(); } });
 }
 // 禁書的頁：本文壹頁；書有附頁（b.appendix）就多壹頁，有那件掉落才亮，沒有就灰著（11-22 延伸世界）
-const fbPages = b => [b.lines.join("\n")].concat(b.appendix ? [sequelAppendixOpen(P, b) ? b.appendix.text : { locked: true, text: "最後壹頁黏住了，現在還翻不開。" }] : []);
+const fbPages = b => [[(bookMark(b) || {}).line, ...b.lines].filter(Boolean).join("\n")].concat(b.appendix ? [sequelAppendixOpen(P, b) ? b.appendix.text : { locked: true, text: "最後壹頁黏住了，現在還翻不開。" }] : []);
 export async function openForbidden(b, reader) {
   if (UI.busy) return;
   if (isFree(P)) { bookReader(reader, b.title, fbPages(b)); return; }
