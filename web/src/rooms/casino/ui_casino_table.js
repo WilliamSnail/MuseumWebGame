@@ -203,7 +203,7 @@ function tickClock() {
   const s = T;
   if (!s || !s.view) return;
   const el = s.m.layer.querySelector(".cas-count");
-  if (el) el.textContent = countText(s.view);
+  if (el) el.textContent = countText(s.think ? thinkView(s.view, s.shownK) : s.view);
   const key = `${s.view.deadline}:${s.view.seq}`, w = s.view.wait;
   if (w && nowMs() >= w.until && s.waitTick !== w.until) { s.waitTick = w.until; call("tick").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 等讓位等太久：請伺服器取消
   if (w && Date.now() - (s.waitSeen || 0) > 20000) { s.waitSeen = Date.now(); call("stillWait").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 告訴伺服器我還在等
