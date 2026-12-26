@@ -39,10 +39,9 @@ const statClass = (key, wax) => (off(key, wax) ? "off" : on(key, wax) ? "lit" : 
 // 四項各壹句（格數讀 NUM）
 const abilityTips = () => {
   const K = NUM.casino.race.k;
-  return [["speed", "整場都有用"], ["stamina", `過了第 ${K.tireAt} 格才看得出來，越長越重要`], ["dash", `只算最後 ${K.dashAt} 格`], ["feet", "剛打蠟的地板才有用"]];
+  return [["speed", "直路才有用"], ["stamina", `過了第 ${K.tireAt} 格才看得出來，越長越重要`], ["dash", `只算最後 ${Math.round(K.dashFrac * 10)} 成路`], ["feet", "剛打蠟的地板才有用"]];
 };
-const SUITS = [d => d.L === 20 || !d.wax, d => d.wax, d => d.L === 36, () => false, () => false];
-const FIT = ["速度", "腳步", "耐力"]; // SUITS 會成立的那三隻靠哪一項
+const SUITS = [0, 1, 2, 3, 4].map(p => d => (d.fav || []).includes(p)); // 這場誰吃香是規則算的（casRaceFavored）
 const UNITS = [100, 1000, 10000, 100000];
 const STEPS = { cheer: ["看馬", "挑壹隻，幫牠加油"], bet: ["押", "選壹隻，再按「押」"], run: ["跑", "開跑了，看誰先衝線"], pay: ["結算", "下壹場快開始了"] };
 const SAY_MS = 3000, BUB_GAP = 6, BUB_MIN = 130, BUB_MAX = 220, KIND = { first: "第壹", two: "前兩名" }, FACES = 6, TRAVELERS = 6; // 跑道邊最多站 6 位旅客（全館共用）
@@ -424,9 +423,9 @@ function runAct(st) {
   })));
 }
 function payAct(st) {
-  const v = st.view, d = v.next, fit = [0, 1, 2, 3, 4].filter(p => SUITS[p](d)).map(p => `${nameOf(p)}的${FIT[p]}`).join("、");
+  const v = st.view, d = v.next, fit = [0, 1, 2, 3, 4].filter(p => SUITS[p](d)).map(p => nameOf(p)).join("、");
   const full = v.who.filter(w => w.npc && !w.away).length >= TRAVELERS;
-  return h("div", { class: "race-card race-nextline" }, h("p", null, h("b", null, "下壹場"), h("span", null, `${d.L} 格・${d.wax ? "打蠟（滑）" : "乾的"}`), fit ? h("span", null, `${fit}用得到`) : null),
+  return h("div", { class: "race-card race-nextline" }, h("p", null, h("b", null, "下壹場"), h("span", null, `${d.L} 格・${d.wax ? "打蠟（滑）" : "乾的"}`), fit ? h("span", null, `${fit}吃香`) : null),
     btn("看能力", () => { st.sheet = "next"; draw(); }, "small"), full ? null : btn("＋邀人", () => invite(st), "small"));
 }
 // 下一場的能力表；結算和跑的時候點開。換步不關，最上面照樣倒數
