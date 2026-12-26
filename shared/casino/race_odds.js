@@ -145,8 +145,10 @@ function usualWin() {
   }
   return usualCache;
 }
-// 這一場誰吃香：0～2 隻。勝率（不看狀態、加油、東西）比牠平常高出一截才算；牠怕的東西這條賽道很明顯的不標
-export function casRaceFavored(c) {
-  const now = casRaceProbs({ L: c.L, track: c.track, ver: c.ver, cells: c.cells, wax: c.wax, form: [1, 1, 1, 1, 1], up: null, things: [] }).first, traits = casRaceTraits(c), usual = usualWin();
-  return [0, 1, 2, 3, 4].map(p => [p, now[p] - usual[p]]).filter(([p, d]) => d >= NUM.casino.race.see.fav && !traits.includes(casRaceLikes(p).fear)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+// 這一場誰吃香、誰吃虧：各 0～2 隻，看勝率（不看狀態、加油、東西）比牠平常高出、低了多少。
+// 吃香：牠怕的東西這條賽道很明顯的不標
+export function casRaceFit(c) {
+  const now = casRaceProbs({ L: c.L, track: c.track, ver: c.ver, cells: c.cells, wax: c.wax, form: [1, 1, 1, 1, 1], up: null, things: [] }).first, traits = casRaceTraits(c), usual = usualWin(), min = NUM.casino.race.see.fav;
+  const list = (sign, ok) => [0, 1, 2, 3, 4].map(p => [p, (now[p] - usual[p]) * sign]).filter(([p, d]) => d >= min && ok(p)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+  return { fav: list(1, p => !traits.includes(casRaceLikes(p).fear)), bad: list(-1, () => true) };
 }

@@ -96,21 +96,30 @@ export function casRacePlace(L, things, rnd) {
 
 // 跑分段抽（決定 0268：跑的時候還能丟東西，還沒抽的結果不存在）。c ＝ { L, wax, form, up, things（有 at） }
 export const casRaceRunNew = c => ({ pos: [0, 1, 2, 3, 4].map(p => (c.up === p ? NUM.casino.race.cheerPlus : 0)), used: [0, 0, 0, 0, 0], fin: [null, null, null, null, null],
-  beats: [], beatMs: NUM.casino.race.beatMs, order: null, close: null, tie: null });
+  beats: [], beatMs: NUM.casino.race.beatMs, order: null, close: null, tie: null, gain: { up: [0, 0, 0, 0, 0], turn: [0, 0, 0, 0, 0] } });
+// 這一場誰在上坡或彎道追回最多（跟最前面那隻的差距縮短幾格）：{ p, cell, n }，不到 2 格回 null。全部到了以後才給畫面
+export function casRaceBack(run) {
+  let best = null;
+  for (const cell of ["up", "turn"]) (run.gain ? run.gain[cell] : []).forEach((n, p) => { if (n >= 2 && (!best || n > best.n)) best = { p, cell, n }; });
+  return best;
+}
 // 抽下一段。live＝跑的時候丟的、這一段開頭落下的 [{ p, d }]。全部到了才寫 order、close、tie
 export function casRaceRunSeg(c, run, live, rnd) {
   const lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), cells = casRaceCells(c), { pos, used, fin, beats } = run;
   for (const t of live || []) if (!fin[t.p]) [pos[t.p], used[t.p]] = casRaceLand(pos[t.p], t.d, lanes[t.p], used[t.p]);
   for (let k = 0; k < NUM.casino.race.segBeats && !run.order; k++) {
-    const row = [0, 0, 0, 0, 0];
+    const row = [0, 0, 0, 0, 0], lead = () => Math.max(...pos.map(x => Math.min(x, c.L))), was = [], front = lead();
     for (let p = 0; p < 5; p++) {
       if (fin[p] || pos[p] >= c.L) continue; // 被抱枕推過終點的不用走
+      was[p] = { cell: cells[pos[p]], gap: front - pos[p] };
       const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p], cells[pos[p]]);
       let x = rnd(), s = 0; while (s < 4 && x >= w[s]) x -= w[s++];
       row[p] = s;
       [pos[p], used[p]] = casRaceLand(pos[p], s, lanes[p], used[p]);
     }
     beats.push(row);
+    const now = lead();
+    was.forEach((x, p) => { if (x && run.gain && run.gain[x.cell]) run.gain[x.cell][p] += x.gap - (now - Math.min(pos[p], c.L)); });
     for (let p = 0; p < 5; p++) if (!fin[p] && pos[p] >= c.L) fin[p] = { beat: beats.length, key: casRaceKey(beats.length, pos[p] - c.L), draw: rnd() };
     if (fin.every(Boolean)) {
       run.order = [0, 1, 2, 3, 4].sort((a, b) => fin[a].key - fin[b].key || fin[a].draw - fin[b].draw);

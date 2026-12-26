@@ -16,8 +16,10 @@ export const CAS_TRACK_OPTS = {
   1: {
     cell: 1.6, gap: 0.75, side: 0.15, wall: 0.55,
     bridge: 1.25,        // 橋面高：佩佩縮到 0.72 倍高 0.89＋跳 0.1＋空隙 0.12＋橋板 0.14
-    ramp: [4, 8],        // 上橋、下橋的坡幾格
-    hill: 0.15,          // 一般小坡每格升多少
+    ramp: [4, 8],        // 下橋的坡幾格
+    climb: [8, 12],      // 上坡一段幾格（上橋的也是）：短了感覺不到爬坡
+    hill: 0.1,           // 一般小坡每格升多少
+    two: 80,             // 幾格以上至少兩段上坡（不到的至少一段）
     Lmin: 50, Lmax: 105,
     tries: 900,          // 每一種「幾處交叉」最多試幾次
   },
@@ -181,28 +183,36 @@ function trkCrossings(P, unit) {
   return out;
 }
 
-// ---- 每格是什麼：彎看格子中點在不在圓角上；坡只放在整格都直的地方
+// ---- 每格是什麼：彎看格子中點在不在圓角上。坡可以跨彎道（那幾格算坡），只有起跑和衝線前不放
 function trkCellsOf(L, P, unit) {
   const arcs = P.filter(q => q.k), cells = [], free = [];
   for (let i = 0; i < L; i++) {
     const m = (i + 0.5) * unit, a = i * unit, b = a + unit;
     cells.push(arcs.some(q => m >= q.s && m < q.s + q.l) ? "turn" : "flat");
-    free.push(i >= 3 && i < L - 5 && !arcs.some(q => b > q.s + 1e-9 && a < q.s + q.l - 1e-9));
+    free.push(i >= 3 && i < L - 5);
   }
   return { cells, free };
 }
 // 整段在 [lo, hi] 裡、可以放 l 格坡的起點
 const trkSpots = (free, l, lo, hi) => { const out = []; for (let s = Math.max(3, Math.ceil(lo)); s + l <= Math.min(free.length - 5, hi); s++) { let ok = true; for (let i = s; i < s + l && ok; i++) ok = free[i]; if (ok) out.push(s); } return out; };
 
+// 上坡盡量放在直路（蓋掉彎道，彎的能力就沒得比）：抽三個位置取彎最少的。下坡不挑
+function trkStraightest(r, list, turning, dir) {
+  const bends = s => { let n = 0; for (let i = s.from; i < s.from + s.cells; i++) n += turning[i]; return n; };
+  let best = list[trkInt(r, 0, list.length - 1)];
+  for (let k = 0; k < 2 && dir > 0; k++) { const s = list[trkInt(r, 0, list.length - 1)]; if (bends(s) < bends(best)) best = s; }
+  return best;
+}
+
 // ---- 橋：每個交叉的兩次經過，一次在橋上、一次在地面；高低換的地方要放得下一段坡。橋面可以轉彎，幾座都行
-function trkBridges(r, L, closed, free, cross, zc, o) {
+function trkBridges(r, L, closed, free, turning, cross, zc, o) {
   const zones = []; cross.forEach((c, i) => c.d.forEach((d, k) => zones.push({ i, k, d })));
   zones.sort((a, b) => a.d - b.d);
   if (zones.some(z => z.d - zc < 4 || z.d + zc > L - 7)) return null; // 起跑和衝線前不放橋
   const over = new Array(cross.length).fill(-1), segs = []; let steps = 0;
   const ramp = (lo, hi, dir) => {
-    const list = []; for (let n = o.ramp[0]; n <= o.ramp[1]; n++) for (const s of trkSpots(free, n, lo, hi)) list.push({ from: s, cells: n, dir, rise: dir * o.bridge, bridge: true });
-    return list.length ? list[trkInt(r, 0, list.length - 1)] : null;
+    const list = [], [a, b] = dir > 0 ? o.climb : o.ramp; for (let n = a; n <= b; n++) for (const s of trkSpots(free, n, lo, hi)) list.push({ from: s, cells: n, dir, rise: dir * o.bridge, bridge: true });
+    return list.length ? trkStraightest(r, list, turning, dir) : null;
   };
   const go = (j, level, edge) => {                     // edge：上一個交叉區走到哪
     if (++steps > 200) return false;
@@ -227,8 +237,9 @@ function trkBridges(r, L, closed, free, cross, zc, o) {
   return { segs, zones };
 }
 
-// ---- 一般小坡：放在地面、離交叉遠的地方。封閉的一上一下成對，開放的可以只上或只下
-function trkHills(r, L, closed, free, taken, zones, zc, o) {
+// ---- 一般小坡：放在地面、離交叉遠的地方。上坡一段 o.climb 格，連橋的算進去要有 need 段。
+// 封閉的一上一下成對（前後都可以），開放的可以只上
+function trkHills(r, L, closed, free, turning, taken, zones, zc, o) {
   const left = free.slice(), segs = [];
   const block = (a, b) => { for (let i = Math.max(0, Math.floor(a)); i <= Math.min(L - 1, Math.ceil(b)); i++) left[i] = false; };
   taken.forEach(s => block(s.from - 1, s.from + s.cells));
@@ -236,18 +247,21 @@ function trkHills(r, L, closed, free, taken, zones, zc, o) {
   // 兩個「分界」（橋的坡、交叉區）之間是同一段，成對的小坡要在同一段裡
   const walls = [...taken.map(s => s.from + s.cells / 2), ...zones.map(z => z.d)];
   const stretch = d => walls.filter(w => w < d).length;
-  let up = 0; const onDeck = d => { let h = 0; for (const s of taken) if (s.from < d) h += s.dir; return h > 0; };
-  const pick = (l, lo, hi) => { const all = trkSpots(left, l, lo, hi).filter(s => !onDeck(s)); return all.length ? all[trkInt(r, 0, all.length - 1)] : -1; };
-  for (let t = trkInt(r, 0, Math.round(L / 35)); t > 0; t--) {
-    const l = trkInt(r, 4, 6), d = r() < 0.5 ? 1 : -1, a = pick(l, 3, L - 5); if (a < 0) continue;
-    const lone = !closed && stretch(a) === walls.length && r() < 0.4;
-    if (lone) { segs.push({ from: a, cells: l, dir: d, rise: d * l * o.hill }); block(a - 1, a + l); continue; }
+  const onDeck = d => { let h = 0; for (const s of taken) if (s.from < d) h += s.dir; return h > 0; };
+  const pick = (l, lo, hi, dir = -1) => { const all = trkSpots(left, l, lo, hi).filter(s => !onDeck(s)).map(from => ({ from, cells: l })); return all.length ? trkStraightest(r, all, turning, dir).from : -1; };
+  const need = L >= o.two ? 2 : 1;
+  let ups = taken.filter(s => s.dir > 0).length;
+  const want = Math.max(need, ups + (r() < 0.25 ? 1 : 0)); // 偶爾多一段
+  for (let t = 0; t < 40 && ups < want; t++) {
+    const l = trkInt(r, o.climb[0], o.climb[1]), a = pick(l, 3, L - 5, 1); if (a < 0) continue;
     const save = left.slice(); block(a - 1, a + l);
-    const b = pick(l, a + l + 1, L - 5);
+    const up = { from: a, cells: l, dir: 1, rise: l * o.hill };
+    if (!closed && stretch(a) === walls.length && r() < 0.4) { segs.push(up); ups++; continue; }
+    const m = trkInt(r, o.ramp[0], o.ramp[1]), b = pick(m, 3, L - 5);
     if (b < 0 || stretch(b) !== stretch(a)) { save.forEach((v, i) => { left[i] = v; }); continue; }
-    segs.push({ from: a, cells: l, dir: d, rise: d * l * o.hill }, { from: b, cells: l, dir: -d, rise: -d * l * o.hill }); block(b - 1, b + l); up++;
+    segs.push(up, { from: b, cells: m, dir: -1, rise: -l * o.hill }); block(b - 1, b + m); ups++;
   }
-  return segs;
+  return ups >= need ? segs : null;
 }
 
 function trkBuild(f, closed, L, o, g, seed, wantCross, info) {
@@ -256,10 +270,13 @@ function trkBuild(f, closed, L, o, g, seed, wantCross, info) {
   if (cross.length !== wantCross) return null;
   const { cells, free } = trkCellsOf(L, P, unit);
   const zc = (g.width / 2 + 0.2) / unit, r = trkRng(seed, 2);
-  const br = cross.length ? trkBridges(r, L, closed, free, cross, zc, o) : { segs: [], zones: [] };
+  const turning = cells.map(c => +(c === "turn"));
+  const br = cross.length ? trkBridges(r, L, closed, free, turning, cross, zc, o) : { segs: [], zones: [] };
   if (!br) return null;
-  const segs = [...br.segs, ...trkHills(r, L, closed, free, br.segs, br.zones, zc, o)].sort((a, b) => a.from - b.from);
-  for (const s of segs) for (let i = s.from; i < s.from + s.cells; i++) cells[i] = s.dir > 0 ? "up" : "down";
+  const hills = trkHills(r, L, closed, free, turning, br.segs, br.zones, zc, o);
+  if (!hills) return null;
+  const segs = [...br.segs, ...hills].sort((a, b) => a.from - b.from);
+  for (const s of segs) for (let i = s.from; i < s.from + s.cells; i++) if (s.dir > 0) cells[i] = "up"; else if (cells[i] !== "turn") cells[i] = "down"; // 彎道上的下坡照彎道算
   let h = 0, low = 0; for (const s of segs) { s.h0 = h; h += s.rise; low = Math.min(low, h); } // 高度，最低點當 0
   const height = d => {
     if (closed) d = ((d % L) + L) % L;

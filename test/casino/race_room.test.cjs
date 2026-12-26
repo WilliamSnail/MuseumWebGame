@@ -347,8 +347,9 @@ T("跑的時候丟不進去：押了的人、跑完了、結算步、上一場�
   assert.strictEqual(w.go("b", { ...d, p: 0 }, at(0, 40.5)).reason, "牠還在起跑線，踩不到。");
   assert.strictEqual(w.go("a", d, at(0, 43)).reason, "你押了，這場不能丟。");
   assert.strictEqual(w.go("b", { ...d, race: w.race - 1 }, at(0, 43)).reason, "這一場已經過了。");
-  w.go("b", { act: "tick" }, at(0, 64.9));
-  assert.ok(w.state.run.order); assert.strictEqual(w.go("b", d, at(0, 64.95)).reason, "來不及丟了。");
+  const end = startOf(0) + (40 + w.state.sec.run) * 1000; // 跑那一步的尾巴
+  w.go("b", { act: "tick" }, end - 100);
+  assert.ok(w.state.run.order); assert.strictEqual(w.go("b", d, end - 50).reason, "來不及丟了。");
   assert.strictEqual(w.go("b", d, at(0, 76)).code, "late");
   assert.strictEqual(w.state.things.length, 0);
 });

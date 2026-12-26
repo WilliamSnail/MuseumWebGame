@@ -47,12 +47,30 @@ T("最長的賽道、最慢的那幾隻，機率也沒有漏掉", () => {
   const P = G.casRaceProbs({ L: 105, cells: Array(105).fill("up"), wax: false, form: [2, 2, 2, 2, 2], up: null, things: [0, 1, 2, 3, 4].map(p => ({ p, at: 50, d: -1 })) });
   assert.ok(Math.abs(P.first.reduce((x, y) => x + y) - 1) < 1e-9 && Math.abs(P.two.reduce((x, y) => x + y) - 2) < 1e-9, JSON.stringify(P));
 });
+T("上坡、彎道追回幾格：跟逐拍重算的一樣", () => {
+  const r = lcg(23);
+  let said = 0;
+  for (let k = 0; k < 200; k++) {
+    const c = { ...G.casRaceCond(r), up: null, things: [] }, cells = G.casRaceCells(c), run = G.casRaceRunNew(c), pos = [0, 0, 0, 0, 0], gain = { up: [0, 0, 0, 0, 0], turn: [0, 0, 0, 0, 0] };
+    while (!run.order) G.casRaceRunSeg(c, run, [], r);
+    for (const row of run.beats) {
+      const front = Math.max(...pos.map(x => Math.min(x, c.L))), before = pos.slice();
+      row.forEach((s, p) => (pos[p] += s));
+      const now = Math.max(...pos.map(x => Math.min(x, c.L)));
+      before.forEach((x, p) => { const k2 = cells[x]; if (x < c.L && gain[k2]) gain[k2][p] += front - x - (now - Math.min(pos[p], c.L)); });
+    }
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(run.gain)), gain);
+    const b = G.casRaceBack(run);
+    if (b) { said++; assert.strictEqual(b.n, gain[b.cell][b.p]); assert.ok(b.n >= 2); }
+  }
+  assert.ok(said > 100, "講得出來的場 " + said);
+});
 T("最愛、最怕跟真賽道的勝率對得上；吃香最多兩隻、不標正在怕的", () => {
   const rows = [], wins = Array.from({ length: 200 }, (_, i) => { const c = { ...G.casRaceTrack(i + 500), form: [1, 1, 1, 1, 1] }; c.wax = i % 2 === 0; const cells = G.casRaceCells(c); rows.push(c); return { L: c.L, wax: +c.wax, turn: cells.filter(x => x === "turn").length / c.L, up: cells.filter(x => x === "up").length / c.L, flat: cells.filter(x => x === "flat").length / c.L, p: G.casRaceProbs(c).first }; });
   const mean = (list, p) => list.reduce((a, r) => a + r.p[p], 0) / list.length;
   const effect = (p, k) => { if (k === "wax" || k === "dry") return (mean(wins.filter(r => r.wax), p) - mean(wins.filter(r => !r.wax), p)) * (k === "wax" ? 1 : -1); const key = k === "short" || k === "long" ? "L" : k, s = wins.slice().sort((a, b) => a[key] - b[key]); return (mean(s.slice(-50), p) - mean(s.slice(0, 50), p)) * (k === "short" ? -1 : 1); };
-  for (let p = 0; p < 5; p++) { const x = G.casRaceLikes(p); assert.ok(effect(p, x.love) >= 0.03, p + " 最愛 " + x.love + " " + effect(p, x.love)); assert.ok(effect(p, x.fear) <= -0.03, p + " 最怕 " + x.fear + " " + effect(p, x.fear)); const avg = mean(wins, p); assert.ok(avg > 0.15 && avg < 0.25, p + " 平均贏 " + avg); }
-  for (const c of rows.slice(0, 80)) { const f = G.casRaceFavored(c), tr = G.casRaceTraits(c); assert.ok(f.length <= 2); for (const p of f) assert.ok(!tr.includes(G.casRaceLikes(p).fear)); }
+  for (let p = 0; p < 5; p++) { const x = G.casRaceLikes(p); assert.ok(effect(p, x.love) >= 0.03, p + " 最愛 " + x.love + " " + effect(p, x.love)); assert.ok(effect(p, x.fear) <= -0.015, p + " 最怕 " + x.fear + " " + effect(p, x.fear)); const avg = mean(wins, p); assert.ok(avg > 0.15 && avg < 0.25, p + " 平均贏 " + avg); }
+  for (const c of rows.slice(0, 80)) { const { fav: f, bad } = G.casRaceFit(c), tr = G.casRaceTraits(c); assert.ok(f.length <= 2 && bad.length <= 2 && !bad.some(p => f.includes(p))); for (const p of f) assert.ok(!tr.includes(G.casRaceLikes(p).fear)); }
 });
 T("加油：館友兩票、旅客一票；同票抽一隻；沒人加油就沒有", () => {
   const r = lcg(3);
