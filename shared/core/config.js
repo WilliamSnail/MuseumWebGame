@@ -177,7 +177,7 @@ export const NUM = {
     //   offMs 斷線這麼久，別人就不用等他：他的佩佩先自己動；goneMs 還沒回來才移出隊伍（決定 0036：60 秒）
     //   paceWho／paceStep／paceFoes／paceHold：演旅客回合時停多久（毫秒，只影響畫面）：換下壹位旅客、他的下壹件事、換牠們、聽你的不動（翊文 12-26 旅客動太快）
     party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, paceWho: 450, paceStep: 150, paceFoes: 300, paceHold: 1100, askPush: 9, askHelp: 40, chatMax: 3, chatReplyP: 50, chatPalP: 90 },
-    machine: { from: 2, us: 1, hang: 2, hangUp: 4, hangMax: 14, shelf: 3, row: 5, reach: 3, pin: 2, cart: 1 }, // 大機關（shared/cellar/machine.js）：cart 推車撞到少幾點；from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 hangUp，最多 hangMax（算法 board.js 的 bdMachHit）
+    machine: { from: 2, us: 1, hang: 2, hangUp: 4, hangMax: 14, shelf: 3, row: 5, reach: 3, pin: 2, cart: 2 }, // 大機關（shared/cellar/machine.js）：cart 推車撞到少幾點；from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 hangUp，最多 hangMax（算法 board.js 的 bdMachHit）
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     stray: 40, // 走進來時理智低於這個，scene.js 的 scStray 才有東西
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力

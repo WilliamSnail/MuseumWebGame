@@ -147,12 +147,13 @@ export function bdCartWay(s, i, dir) {
     stop: (x, y) => { if ((wall(x - 1, y) || wall(x + 1, y)) && (wall(x, y - 1) || wall(x, y + 1))) return false; if ((m.keep || []).some(p => p[0] === x && p[1] === y)) return false; const was = bdParts(s), c = { ...s, machine: { ...m, now: m.now.map((p, k) => (k === i ? [x, y] : p)) } }; return bdParts(c) <= was; },
   });
 }
-// 撞到誰：疼 cartHit、往前推一格，車停在他本來那格前面；大隻的只疼不動；隊友的不會被撞到蹲下
+// 撞到誰：疼 cart 點；牠亮出來的那一招也沒了（每隻一場一次，不然車可以一直鎖住牠）；往前推一格，車停在他本來那格前面；大隻的只疼不動；隊友的不會被撞到蹲下
 function bdCartGo(s, i, dir, way, by, ev) {
   const m = s.machine, N = bdB().machine, from = m.now[i], o = way.hit;
   m.now = m.now.map((p, k) => (k === i ? way.to : p)); ev.push({ t: "machine", k: "roll", by, from, to: way.to, dir, bump: !!o });
   if (!o || o.quiet) return;
   const mate = o.side === "us" && o.owner !== (bdGet(s, by) || {}).owner; bdHurt(s, o, mate ? Math.min(N.cart, o.hp - 1) : N.cart, "machine", ev);
+  if (o.side === "foe" && !o.gone && !o.jammed && (o.intent || o.mark)) { o.jammed = true; o.intent = null; o.mark = null; ev.push({ t: "jam", id: o.id }); }
   const x = o.x + dir[0], y = o.y + dir[1];
   if (!o.gone && !o.down && !(o.side === "foe" && o.big) && !bdBlocked(s, x, y) && !bdAt(s, x, y) && bdHigh(s, x, y) <= bdHigh(s, o.x, o.y)) bdSlide(s, o, dir[0], dir[1], ev);
   bdSettle(s, ev);
@@ -531,7 +532,7 @@ export function bdOptions(s, who, id, focus = null) {
   const mach = p => { // 拉這支、推這座會怎樣：壓到牠幾隻、自己人幾隻（mates 別人的）。書架看試算倒到哪幾格（cells：[x, y, 第幾座倒的]），吊桿看影子。幾點、會不會安靜、那壹招還在不在，都說 foe 那隻：先說主要的那隻
     const m = s.machine; if (m.kind === "cart") { // 推車：試算一次，看停哪格、撞到誰
       const c = bdCopy(s), r = bdAct(c, who, id, { k: "machine", x: p[0], y: p[1] }), roll = r.ev.find(e => e.k === "roll"), hurt = s.units.filter(v => !v.gone && !v.down && r.ev.some(e => e.t === "hurt" && e.id === v.id)), foes = hurt.filter(v => v.side === "foe"), us = hurt.filter(v => v.side === "us"), f = foes[0];
-      return { k: "machine", cart: true, ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, stop: roll ? roll.to : null, hits: foes.length, foe: f ? f.id : null, small: !!f && !bdMain(s).includes(f), dmg: f ? r.ev.find(e => e.t === "hurt" && e.id === f.id).n : 0, stops: false, done: !!f && !!bdGet(c, f.id).gone, ours: us.length, mates: us.filter(v => v.owner !== who).length, squash: us.map(v => v.id), dir: [p[0] - u.x, p[1] - u.y] };
+      return { k: "machine", cart: true, ok: r.ok, why: r.why, to: null, x: p[0], y: p[1], many: false, stop: roll ? roll.to : null, hits: foes.length, foe: f ? f.id : null, small: !!f && !bdMain(s).includes(f), dmg: f ? r.ev.find(e => e.t === "hurt" && e.id === f.id).n : 0, stops: !!f && r.ev.some(e => e.t === "jam" && e.id === f.id), done: !!f && !!bdGet(c, f.id).gone, ours: us.length, mates: us.filter(v => v.owner !== who).length, squash: us.map(v => v.id), dir: [p[0] - u.x, p[1] - u.y] };
     }
     const shelf = m.kind === "shelf", c = bdCopy(s), r = bdAct(c, who, id, { k: "machine", x: p[0], y: p[1] }), tip = r.ev.find(e => e.k === "tip") || { list: [] }, cells = shelf ? tip.list.flatMap((f, k) => f.cells.map(([x, y]) => [x, y, k])) : machCells(m);
     const on = side => s.units.filter(v => v.side === side && !v.gone && !v.down && !v.quiet && cells.some(c => c[0] === v.x && c[1] === v.y)), us = on("us").filter(v => !shelf || bdGet(c, v.id).hp < v.hp), foes = on("foe").sort((a, b) => (a.minion ? 1 : 0) - (b.minion ? 1 : 0)), f = foes[0], z = f && bdGet(c, f.id), small = !!f && !bdMain(s).includes(f), n = f && r.ev.find(e => e.t === "hurt" && e.id === f.id), dmg = shelf ? (n ? n.n : 0) : bdMachHit(s);
