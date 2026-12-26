@@ -224,7 +224,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
             Object.keys(x).forEach(k => { if (!["who", "hear", "say"].includes(k)) E(aw, `不認得「${k}」（只能 who、hear、say）`); });
             const from = npcs.find(y => y && y.id === x.who && y.kind !== "trace"), fc = from && isObj(from.casino) ? from.casino : {};
             if (x.who === id || !from) E(aw + ".who", `「${x.who}」要是另外壹位旅客或委託人的 id`);
-            const heard = Object.values(isObj(fc.race) ? fc.race : {}).concat(Object.values(isObj(fc.lines) ? fc.lines : {})).concat((Array.isArray(fc.about) ? fc.about : []).map(y => y && y.say)).flat().filter(s => typeof s === "string");
+            const heard = Object.values(isObj(fc.race) ? fc.race : {}).concat(Object.values(isObj(fc.lines) ? fc.lines : {})).concat((Array.isArray(fc.about) ? fc.about : []).map(y => y && y.say)).flat().concat((Array.isArray(fc.reply) ? fc.reply : []).map(y => y && y.say).flat()).filter(s => typeof s === "string"); // 接話的接話：他回別人的那句也聽得到
             if (typeof x.hear !== "string" || !x.hear.trim()) E(aw + ".hear", "要寫他那句裡的幾個字");
             else if (from && !heard.some(s => s.includes(x.hear))) E(aw + ".hear", `「${x.hear}」在 ${x.who} 的台詞（lines、about）裡找不到，永遠接不到`);
             if (c.reply.findIndex(y => isObj(y) && y.who === x.who && y.hear === x.hear) !== i) E(aw, "同壹個人、同幾個字寫了兩次，合成壹條");
