@@ -1,0 +1,95 @@
+// ================================================================
+//  佩佩賽跑的旅客（純函式，決定 0265，docs/規劃/多人/佩佩賽跑規劃.md 第四節）：誰在跑道邊、幫誰加油、丟什麼、押什麼。
+//  錢走旅客現成那一套（shared/casino/npc.js）：npcCasBet 決定押多少、npcCasTake 從他的存款出、npcCasPay 賠回去；不占館友的額度。
+//  跑道邊最多 NUM.casino.race.watchers 位，全館共用；沒有人邀、又有館友在看的時候，會自己來一兩位。
+//  state 是 race_room.js 的那一份；ctx ＝ { house, day, secret, npcList, counters, rnd }。
+// ================================================================
+import { NUM } from "../core/config.js";
+import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { npcCasAccept, npcCasBet, npcCasFree, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasStyle, npcCasTake, npcCasTop } from "./npc.js";
+import { casRaceThrowNo } from "./race.js";
+
+export const RACE_PID = "race"; // 旅客在哪一桌（house.npcCas.at 的 pid）
+export const casRaceNpcUid = id => "npc:" + id;
+const person = (ctx, id) => (ctx.npcList || []).find(n => n && n.id === id);
+const pick = (list, rnd) => list[Math.floor(rnd() * list.length)];
+// 第幾名的機率最大／最小（能押的裡面）。odds 是這一種押法的五個賠率，0 ＝ 不能押
+const best = (odds, sign) => { let at = -1; for (let p = 0; p < 5; p++) if (odds[p] && (at < 0 || (odds[p] - odds[at]) * sign > 0)) at = p; return at; };
+const sleepy = state => [0, 1, 2, 3, 4].filter(p => state.cond.form[p] === 2);
+
+// 一位坐到跑道邊
+export function casRaceNpcSit(state, ctx, n, host, now) {
+  npcCasTop(ctx.house, n); // 四位常客身上見底就先補（跟牌桌一樣）
+  const until = npcCasAccept(ctx.house, ctx.day, n, RACE_PID, host, now, ctx.secret);
+  state.npcs[n.id] = { name: n.name, host: host || null, until };
+}
+// 走掉：時間到、拿不出錢；沒有館友在看就全部走
+export function casRaceNpcTidy(state, ctx, now, watched) {
+  for (const [id, s] of Object.entries(state.npcs)) {
+    const n = person(ctx, id), late = npcCasLate(ctx.day, id);
+    const gone = !watched || !n || (!late && now >= s.until) || !!npcCasLeaveWhy(ctx.house, ctx.day, n, late ? Math.max(s.until, late) : s.until, now) || !npcCasKeep(ctx.house, ctx.day, id, RACE_PID, s.host, now);
+    if (!gone || state.bets.some(b => b.uid === casRaceNpcUid(id) && !state.settled)) continue; // 押了還沒結算的，結算完再走
+    npcCasFree(ctx.house, id, RACE_PID); delete state.npcs[id];
+  }
+}
+// 沒有旅客、有館友在看：現在有空的來一兩位（同一場抽到的一樣）
+export function casRaceNpcDrop(state, ctx, now) {
+  if (Object.keys(state.npcs).length || state.autoRace === state.race) return;
+  state.autoRace = state.race;
+  const rnd = mulberry32(hashStr(`${ctx.secret}|${state.race}|racedrop`)), free = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters);
+  for (let k = 1 + Math.floor(rnd() * 2); k > 0 && free.length; k--) {
+    const [x] = free.splice(Math.floor(rnd() * free.length), 1), n = person(ctx, x.id);
+    if (n) casRaceNpcSit(state, ctx, n, null, now);
+  }
+}
+
+// 第 1 步：每位加一次油；阿嬤看到想睡的丟抱枕（旅客的抱枕全部加起來最多一個，casRaceThrowNo 擋）
+export function casRaceNpcCheer(state, ctx) {
+  for (const [id, s] of Object.entries(state.npcs)) {
+    const uid = casRaceNpcUid(id);
+    if (state.votes[uid]) continue;
+    const zz = sleepy(state), any = () => Math.floor(ctx.rnd() * 5), won = [0, 1, 2, 3, 4].find(p => state.last[p][0] === 1), mem = state.mem[id] || {};
+    let p;
+    if (id === "v-wei") p = won === undefined || mem.lost === won ? (won === undefined ? any() : (won + 1 + Math.floor(ctx.rnd() * 4)) % 5) : won;
+    else if (id === "v-bin" || id === "v-weima") p = zz.length ? pick(zz, ctx.rnd) : any();
+    else if (id === "v-jie") p = best(state.was.first, 1); // 能力最不合這場的（看板上賠率最高的），看著能力表講解
+    else p = npcCasStyle(person(ctx, id)) === "careful" ? best(state.was.two, -1) : any();
+    if (p < 0) p = any();
+    state.votes[uid] = { p, npc: true, name: s.name };
+    if (id === "v-weima" && zz.length && !casRaceThrowNo(state.things, uid, "pillow", p, true)) state.things.push({ p, at: null, d: 1, by: uid, npc: true });
+  }
+}
+
+// 第 2 步（賠率出來以後）：每位押一次。回傳這次押了的
+export function casRaceNpcBet(state, ctx) {
+  const out = [];
+  for (const [id, s] of Object.entries(state.npcs)) {
+    const uid = casRaceNpcUid(id), n = person(ctx, id);
+    if (!n || state.npcDone.includes(id)) continue;
+    state.npcDone.push(id);
+    if (id === "v-weima" && ctx.rnd() >= 0.3) continue; // 阿嬤常常不押
+    const vote = state.votes[uid] ? state.votes[uid].p : Math.floor(ctx.rnd() * 5), style = npcCasStyle(n);
+    let k = "first", p = vote, mult = 1;
+    if (id === "v-jie") p = best(state.odds.first, 1);
+    else if (id === "v-bin") mult = 0.3;
+    else if (id === "v-weima") { k = "two"; p = best(state.odds.two, -1); }
+    else if (id !== "v-wei") {
+      if (style === "careful") { k = "two"; p = best(state.odds.two, -1); }
+      else if (style === "bold") p = best(state.odds.first, 1);
+      else if (style === "basic") p = best(state.odds.first, -1);
+    }
+    if (p < 0 || !state.odds[k][p]) p = best(state.odds[k], -1);
+    if (p < 0) continue;
+    const amt = npcCasTake(ctx.house, id, npcCasBet(n, ctx.house, ctx.day, mult));
+    if (!amt) continue;
+    const bet = { uid, name: s.name, npc: true, k, p, amt, m: state.odds[k][p] };
+    state.bets.push(bet); out.push(bet);
+  }
+  return out;
+}
+// 這一場結束：阿偉記下自己押（加油）的那隻有沒有輸
+export function casRaceNpcRemember(state, order) {
+  const v = state.votes[casRaceNpcUid("v-wei")];
+  if (v) state.mem["v-wei"] = { lost: v.p === order[0] ? null : v.p };
+}
+export const casRaceNpcFull = state => Object.keys(state.npcs).length >= NUM.casino.race.watchers;
