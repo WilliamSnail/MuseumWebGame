@@ -121,6 +121,11 @@ T("隱形眼鏡看兩張：就是對方那兩張；重送回一樣的；只有�
   r.cards[0] = -5; assert.notStrictEqual(t.seats[o].hole[0], -5, "回的是抄本");
   for (const u of [o, p]) assert.ok(!/"cards"|"seen"/.test(JSON.stringify(G.hiView(t, u, ctx))));
 });
+T("隱形眼鏡看幾張照設定", G => {
+  G.NUM.casino.holdem.items.westCards = 1;
+  const { t, ctx, a, others: [o], hand } = setup(G), r = G.hiPeek(t, a, "west", o, ctx, hand, () => 0.9);
+  assert.deepStrictEqual(JS(r.cards), [t.seats[o].hole[1]]);
+});
 T("下一手開始：上一手的東西清掉，手數加一", G => {
   const { t, ctx, a } = setup(G);
   G.hiChoco(t, a, ctx, t.hand); const n = ctx.wallets[a].hdi.n;

@@ -21,7 +21,7 @@
 //  【玩家的動作】都帶 hand（畫面看到的第幾手）。回 { ok, reason?, again?, stale?, write? }
 //    hiChoco(t, uid, ctx, hand)                吃巧克力：這次多 NUM…chocoMs（會改 t.deadline）
 //    hiRing(t, uid, ctx, hand)                 轉戒指
-//    hiPeek(t, uid, kind, to, ctx, hand)       kind "us"（有框）回 card、idx；"west"（隱形）回 cards [兩張]。只能給用的那個人
+//    hiPeek(t, uid, kind, to, ctx, hand)       kind "us"（有框）回 card、idx；"west"（隱形）回 cards（NUM…westCards 張）。只能給用的那個人
 //    hiSwap(t, uid, idx, ctx, hand)            變牌，idx 0｜1。回 card（新的那張）只能給用的那個人
 //    hiRegret(t, uid, ctx, hand)               後悔眼鏡。回 cards 只能給用的那個人
 //    重送：已經成功的同一個動作回 again: true 和原本的結果，不多扣。
@@ -158,7 +158,7 @@ export function hiPeek(t, uid, kind, to, ctx, hand, rnd = RNG) {
     else hiFix(w).free = ctx.day;
   } else hiFix(w).west--;
   hiMark(t, s, kind, w);
-  Object.assign(hiOwn(s), { used: kind, to }, kind === "us" ? { idx, card } : { cards: o.hole.slice() });
+  Object.assign(hiOwn(s), { used: kind, to }, kind === "us" ? { idx, card } : { cards: hiC().westCards >= 2 ? o.hole.slice() : [o.hole[Math.floor(rnd() * 2)]] });
   if (kind === "us") hiNote(t, { k: "us", uid, nick: s.nick, to, toNick: o.nick, idx });
   return Object.assign({ ok: true }, hiSaw(s.hi));
 }
