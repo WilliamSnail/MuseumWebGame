@@ -24,6 +24,8 @@ export const ITEMS = {
   swap: { name: "變牌", short: "變牌", icon: itemPic("swap"), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
   regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: itemPic("regret"), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
 };
+// 餐車賣的也用同壹份名字、小圖、說明（ui_casino_diner.js）
+export const itemInfo = k => ITEMS[k] || null;
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret"];
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
 

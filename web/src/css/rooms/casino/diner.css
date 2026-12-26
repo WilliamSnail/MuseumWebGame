@@ -109,3 +109,22 @@
   .dn-group.dn-g2 .dn-card { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "pic name buy" "pic price buy" "pic fx buy"; } .dn-group.dn-g2 .dn-price { justify-self: start; } /* 「先開大禮包」的鈕比較寬，價錢放到品名下面，不疊在壹起 */
   .dn-note { transform: none; margin-top: 8px; }
 }
+
+/* ---------- 牌桌用的（德州賭神版的道具）：跟吃的分開，格子壹樣；壹樣就占滿壹排，多了自己往下接 ---------- */
+.dn-tk { margin-top: 12px; }
+.dn-tk h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: var(--type-body); line-height: 1.3; letter-spacing: .2em; color: #F8E3A0; }
+.dn-tk h3 small { order: 2; font-size: var(--type-small); font-weight: 400; letter-spacing: 0; color: #EADFC6; } /* 整段都是：寫壹次就好 */
+.dn-tk h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(231, 200, 120, .6), transparent); }
+.dn-tk .dn-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.dn-card.dn-tkc { grid-template-columns: 62px minmax(0, 1fr) auto auto; grid-template-areas: "pic name price buy" "pic tkd price buy" "pic tkn price buy"; gap: 2px 8px; }
+.dn-tkd { grid-area: tkd; font-size: var(--type-small); line-height: 1.5; color: #EADFC6; }
+.dn-tkn { grid-area: tkn; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--type-small); color: #F8E3A0; }
+.dn-tkc .dn-buy.btn { min-width: 76px; }
+.dn-tkc .dn-buy.btn.dn-sure { white-space: normal; max-width: 96px; line-height: 1.35; }
+.dn-off.dn-tkc > .dn-tkd, .dn-off.dn-tkc > .dn-tkn { opacity: .75; }
+@media (max-width: 760px) {
+  .dn-card.dn-tkc { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "tkd tkd tkd" "tkn tkn tkn" "price price buy"; gap: 2px 8px; padding: 6px 8px; }
+  .dn-tkc .dn-price { justify-self: start; }
+  .dn-tkc .dn-buy.btn { min-height: 44px; }
+  .dn-tkc .dn-buy.btn.dn-sure { max-width: none; white-space: nowrap; }
+}

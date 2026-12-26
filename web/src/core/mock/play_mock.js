@@ -3,6 +3,7 @@
 // 網址 ?mock&hand=0,4,12,21（21 點照順序發這幾張：你、莊家、你、莊家……；0～51，除以 13 的餘數 0 是 A）
 // 網址 ?mock&slot=24（轉盤壹定停第幾格，0 開始）、?mock&stars=5（大禮包壹定開到幾星，只改畫面看到的）、
 //   ?mock&play=1（21 點的牌固定：你 10、6，莊家明牌 9，要牌拿 2；量版面用，tools/check/ui_states.cjs）
+import { NUM } from "../../../../shared/core/config.js";
 import { casInSecret } from "../../../../shared/stock/in.js";
 import { casBuy, casHouseFix, casHouseNew, casOpenPacks, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletNew, casWalletView } from "../../../../shared/casino/wallet.js";
 import { casRoundView } from "../../../../shared/casino/core.js";
@@ -41,3 +42,13 @@ export function playMock(base, d, param) {
   if (!r.ok) return { ok: false, reason: r.reason || "沒辦法", gag: !!r.gag };
   return Object.assign(base, { ok: true, wallet: Object.assign({}, base.wallet, casWalletView(b.w, b.day, b.house)), round: b.round ? casRoundView(b.round) : null }, extra);
 }
+
+// 餐車賣的牌桌道具（?mock&truck=choco 只有巧克力｜all 加藥水｜no 兩樣都不能買）。買了記著，重新整理就忘了
+const TK = {};
+export function truckMock(flag, chips) {
+  return (flag === "choco" ? ["choco"] : ["choco", "ink"]).map(k => {
+    const g = NUM.casino.truck.goods[k], had = flag === "no" && k === "choco" ? g.perDay : TK[k] || 0, have = (k === "choco" ? 3 : 0) + (TK[k] || 0);
+    return { k, day: todayStr(), price: g.price, perDay: g.perDay, had, have, why: had >= g.perDay ? "今天買夠了，明天再來。" : chips < g.price || flag === "no" ? "籌碼不夠。" : "" };
+  });
+}
+export const truckMockBuy = k => { TK[k] = (TK[k] || 0) + 1; };

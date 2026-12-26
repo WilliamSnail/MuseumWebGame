@@ -11,11 +11,12 @@
 //  聲音：這裡只有感應到的那壹聲「嗶」（銀行的按鍵聲），付好的錢幣聲、倒酒聲在畫面檔（ui_casino_diner.js）。
 //  買到什麼、扣多少是伺服器決定的，這裡只演。造型在 fx/things_diner.js。只能用 import() 載入。
 // ================================================================
-import { ACESFilmicToneMapping, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from "three";
+import { ACESFilmicToneMapping, Box3, DirectionalLight, Group, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from "three";
 import { casNum } from "../../../../shared/casino/core.js";
 import { easeIn, easeOut, glTable, gpuOk, linear } from "../../fx/gl_stage.js";
 import { matsReady, roomLight } from "../../fx/gl_mats.js";
 import { CARD_W, LEAN, cardReady, makeCard, makeFood, makeReader, makeStall, makeTray, makeWave } from "../../fx/things_diner.js";
+import { makeIcon } from "./holdem_things_3d.js";
 import { keyBeep } from "../../fx/bank_sfx.js";
 import { stillMotion } from "../../core/ui_dom.js";
 
@@ -24,6 +25,13 @@ const SAY = { ask: "請感應", wait: "請稍候", ok: "付好了", no: "沒付�
 const CARD = 0.9, SPOT = -0.335; // 卡縮多少、靠在機身的哪裡（按鍵那壹塊，上面就是螢幕）
 const c01 = v => Math.max(0, Math.min(1, v));
 let me = null, made = null, seenDay = "";
+
+// 牌桌道具（id 是 "tk-choco"）：道具那套模型，縮到跟食物差不多大、底放在 y＝0
+function makeThing(k) {
+  const made = makeIcon(k), m = made && made.g; if (!m) return null;
+  const size = new Box3().setFromObject(m).getSize(new Vector3()); m.scale.multiplyScalar(0.8 / Math.max(size.x, size.y));
+  const b = new Box3().setFromObject(m), c = b.getCenter(new Vector3()), g = new Group(); m.position.x -= c.x; m.position.y -= b.min.y; m.position.z -= c.z; g.add(m); return g;
+}
 
 export async function dinerStage(host) {
   if (!gpuOk()) return null;
@@ -37,7 +45,7 @@ function build() {
   const glowT = stall.spot(2.6, 0.5), glowR = stall.spot(2.4, 0.3), ring = makeWave(); card.visible = ring.visible = false; reader.o.add(ring); ring.position.set(0, SPOT, 0.15);
   const foods = new Map(), P = { w: 0, h: 0, tray: 0, k: 1 }; // P：照框的大小排好的位置
   let on = null, turn = 0, busy = false, hurry = null, line = Promise.resolve(), host = null;
-  const food = id => { if (!id) return null; if (!foods.has(id)) { const g = makeFood(id); if (g) { g.visible = false; scene.add(g); } foods.set(id, g); } return foods.get(id); }; // 做過的留著，買幾次都不會變多
+  const food = id => { if (!id) return null; if (!foods.has(id)) { const g = id.startsWith("tk-") ? makeThing(id.slice(3)) : makeFood(id); if (g) { g.visible = false; scene.add(g); } foods.set(id, g); } return foods.get(id); }; // 做過的留著，買幾次都不會變多
   const put = (g, up = 0, s = 1) => { g.visible = s > 0.01; g.position.set(P.tray, 0.1 * P.k + up, 0.1); g.scale.setScalar(1.15 * P.k * Math.max(0.01, s)); g.rotation.set(0, 0.12, 0); };
   const view = { draw(ren) { const old = ren.toneMapping, ex = ren.toneMappingExposure; ren.toneMapping = ACESFilmicToneMapping; ren.toneMappingExposure = 1.1; ren.render(scene, cam); ren.toneMapping = old; ren.toneMappingExposure = ex; } }; // 別張桌子沒有用這個調色，畫完還回去
 
