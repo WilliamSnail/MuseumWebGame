@@ -83,3 +83,20 @@ test("跑完到領獎：三種長度都沒有停住超過 1 秒；第四、五�
     assert.ok(most < 1, `${L} 格停住 ${most.toFixed(1)} 秒`); it.free(); await p;
   }
 });
+
+test("白天晚上：看開場那一刻台灣幾點，六點換；同一場從頭到尾一樣", async () => {
+  const { skyOf } = await import("../../web/src/rooms/casino/race_hall.js"), { casRaceAt } = await import("../../shared/casino/race.js"), day = Date.UTC(2026, 11, 26) - 8 * 3600000, sky = ms => skyOf({ until: casRaceAt(ms).until });
+  [[5, "night"], [7, "day"], [17, "day"], [19, "night"], [0, "night"], [23, "night"]].forEach(([hour, want]) => assert.strictEqual(sky(day + hour * 3600000), want, hour + " 點"));
+  // 跨過傍晚六點的那一場：每一步都跟開場一樣
+  const six = casRaceAt(day + 18 * 3600000 - 1000), seen = new Set(); for (let ms = six.start; casRaceAt(ms).race === six.race; ms += 1000) seen.add(sky(ms)); assert.deepStrictEqual([...seen], ["day"]);
+});
+test("賽道合起來畫：整條最多 16 塊，白天晚上一樣多", async () => { // 手機整場最多 110 次，這裡放寬的話展品就沒地方了
+  const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"); for (const [track, L] of [[7, 105], [4, 71], [23, 50]]) { const n = ["day", "night"].map(sky => { let k = 0; makeCourse({ L, track, ver: 1, wax: true, sky }, { arts: [], small: true, ready() {} }).traverse(o => { if (o.isMesh) k++; }); return k; }); assert.strictEqual(n[0], n[1]); assert.ok(n[0] <= 16, `${track} 號 ${n[0]} 塊`); }
+});
+test("展品：每件都有地方放，離跑道一格以上（手機半格）、不擋到路，一個畫面最多四件；同一條賽道大家看到的一樣", async () => {
+  const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"), make = (track, L, small) => { WIDE(small ? 310 : 1234); return makeCourse({ L, track, ver: 1, wax: false, sky: "day" }, { arts: [], small, ready() {} }).userData; };
+  for (const small of [false, true]) for (const [track, L] of [[4, 71], [7, 105], [11, 58], [23, 50], [49, 99]]) {
+    const U = make(track, L, small), { spots, at } = U; assert.deepStrictEqual(make(track, L, small).spots, spots); assert.ok(spots.length >= 8, `${track} 號只放了 ${spots.length} 件`); assert.strictEqual(new Set(spots.map(q => q.kind)).size, 8, "同一種只放一件，盆栽兩個");
+    for (let d = 0; d <= L; d += 0.5) { const p = at(d, 2); spots.forEach(q => assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 2.04 + (small ? 0.4 : 1.5) + q.r, `${track} 號 ${q.kind} 太靠近第 ${d} 格`)); assert.ok(spots.filter(q => Math.abs(q.x - p.x) < (small ? 3 : 8.5) && Math.abs(q.z - p.z + 0.87 * p.y) < (small ? 4.6 : 3.2)).length <= 4, `${track} 號第 ${d} 格看到太多件`); }
+  }
+});
