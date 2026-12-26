@@ -9,6 +9,7 @@
 import { NUM } from "../../../shared/core/config.js";
 import { NPC_BOND_TEXT } from "../../../shared/core/systems_text.js";
 import { NPC_CARD_WALLET } from "../../../shared/npc/card.js";
+import { npcNameNow } from "../../../shared/npc/core.js";
 import { NET } from "../core/net_firebase.js";
 import { tipOn } from "../core/ui_tip.js";
 import { ADDONS, closeOnOutside, miniLayer } from "../core/ui_core.js"; import { btn, h } from "../core/ui_dom.js";
@@ -122,7 +123,7 @@ export function npcWhoName(x) {
 }
 // 旅客的名字：虛線底線＋小箭頭，看得出能按。id 空的（劇情角色、沒有 id）就只寫字
 export function npcName(id, name, opts) {
-  const nm = String(name || "旅客");
+  const nm = String(npcNameNow(id, name) || "旅客");
   if (!id) return h("span", { class: "npk-name-plain" }, nm);
   return h("button", { type: "button", class: "npk-name" + (opts && opts.cls ? " " + opts.cls : ""), title: `看看 ${nm} 的狀況`, "aria-label": `${nm}，看他的狀況`, onClick: e => { e.stopPropagation(); openNpcCard(id, nm); } }, nm, h("i", { "aria-hidden": "true" }, "›"));
 }
