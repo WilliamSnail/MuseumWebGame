@@ -395,6 +395,7 @@ body.reduce-motion .race-dot { transition: none; }
 .race-sheet-top { display: flex; flex-direction: column; gap: 6px; }
 .race-sheet-map .race-mapart { width: 100%; max-width: 440px; height: 160px; margin-inline: auto; }
 .race-sheet .race-stats small { display: none; }
+.race-sheet .race-fit.none { visibility: hidden; }
 .race-sheet .race-fit { padding: 0 6px; border-radius: 4px; font-style: normal; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #F3EBD8; margin-top: 2px; }
 @media (max-width: 999px) {
   .race-map { top: auto; bottom: 4px; padding: 2px 4px; gap: 0; font-size: var(--type-tiny); } /* 右下角：跑的那群在左上 */
@@ -406,6 +407,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race-sheet li { grid-template-columns: 48px minmax(0, 1fr); column-gap: 4px; padding-right: 2px; }
   .race-sheet-top { flex-direction: row; align-items: center; } .race-sheet-top .race-sheet-sub { flex: 1; min-width: 0; }
   .race-sheet-map .race-mapart { width: 88px; height: 60px; }
+  .race-sheet .race-fit.none { display: none; }
   .race .race-sheet ul:not(.race-how) { gap: 4px; }
   .race-sheet ul:not(.race-how) .race-who-art .race-art { width: 32px; height: 32px; }
   .race-sheet .race-who-art .race-form > span:not(.race-ico) { display: none; }
@@ -427,6 +429,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race-sheet ul:not(.race-how) .race-who-art .race-art { width: 88px; height: 88px; }
   .race-map.big { position: fixed; left: 16%; right: 16%; top: 96px; bottom: 32px; flex-direction: row; gap: 24px; box-shadow: 0 0 0 100vmax #000000a6; } /* 中間那塊太矮，整個畫面中央另外開 */
   .race-map.big .race-mapart { height: 100%; }
+  .race-map.big { font-size: var(--type-head); } .race-map.big .race-mapclose { padding: 8px 32px; }
 }
 .race-sheet .race-stats > .lit .race-pips i { background: #0000001f; box-shadow: inset 0 0 0 1px #6B4A10; }
 .race-sheet .race-stats > .lit .race-pips i.on { background: #8A4B10; box-shadow: none; }

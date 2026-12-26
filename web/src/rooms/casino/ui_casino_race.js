@@ -477,7 +477,7 @@ function sheet(st) {
       trackOf(d) ? h("div", { class: "race-sheet-map" }, trackSvg(trackOf(d))) : null),
     h("ul", null, [0, 1, 2, 3, 4].map(p => {
       const a = pepeOf(p), suit = suits(p, d);
-      return h("li", { class: suit > 0 ? "suit" : null }, h("div", { class: "race-who-art" }, pepeArt(p), h("b", null, nameOf(p)), h("small", { class: "race-form" }, formTag(d.pepe[p].form)), fitTag(suit)),
+      return h("li", { class: suit > 0 ? "suit" : null }, h("div", { class: "race-who-art" }, pepeArt(p), h("b", null, nameOf(p)), h("small", { class: "race-form" }, formTag(d.pepe[p].form)), fitTag(suit) || h("em", { class: "race-fit none", "aria-hidden": "true" }, "這場吃香")), // 沒標籤的留壹樣高，五張對齊
         statRow(a, d),
         h("p", { class: "race-note" }, h("span", { class: "race-good" }, "拿手：" + a.good), h("span", { class: "race-last" }, `最近 ${lastOf(d.pepe[p].last)}`)));
     })));
