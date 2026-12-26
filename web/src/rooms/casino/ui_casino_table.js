@@ -16,6 +16,7 @@ import { PARTY, cleanSay, fixParty, partyMembers } from "../../../../shared/soci
 import { NET } from "../../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, ask, closeOnOutside, miniLayer, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
 import { npcName, npcWhoName } from "../../panels/ui_npc_card.js";
+import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
 import { casOffList } from "./ui_npc_off.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
@@ -24,7 +25,7 @@ import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_ca
 import { bankPane, emptySeat, hashOf, npcFace, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
-import { sayTimes } from "./holdem_show.js";
+import { SAY_MS, sayTimes } from "./holdem_show.js";
 import { small as tiny } from "./holdem_hints.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
@@ -246,6 +247,25 @@ function bubbles(s) {
     if (wait) setTimeout(show, wait); else show();
   });
 }
+// 聊聊（決定 0262）：同桌的旅客回我的那句，冒在他座位的泡泡。牌局的話排在前面的照舊先講，這句接在後面；不動倒數、不送指令
+CHAT_TABLES.push(id => {
+  const s = T;
+  if (!s || !s.view || !s.m.layer.isConnected || !s.view.seats.some(x => x.you)) return null;
+  const x = s.view.seats.find(v => v.npc && (/^n~([vc]-[a-z0-9-]+)/.exec(String(v.uid)) || [])[1] === id);
+  if (!x) return null;
+  const key = String(x.uid);
+  return text => {
+    const at = sayTimes([0], Date.now(), s.sayAt || 0, [key], s.sayBy)[0], parts = text.split("｜");
+    s.sayAt = s.sayBy[key] = at + (parts.length - 1) * SAY_MS.same; // 後來的牌局話排在這句後面，不會馬上蓋掉
+    parts.forEach((part, i) => setTimeout(() => {
+      if (T !== s) return;
+      s.bub[key] = { text: part, until: Date.now() + BUBBLE_MS, npc: true };
+      setTimeout(() => { if (T === s && s.bub[key] && s.bub[key].until <= Date.now() + 50) { delete s.bub[key]; draw(); } }, BUBBLE_MS + 100);
+      draw();
+    }, at - Date.now() + i * SAY_MS.same));
+  };
+});
+
 // ---------- 畫面 ----------
 // 莊家的牌：結果演出中先看到翻牌前的樣子，再翻暗牌、壹張壹張補；發牌中只看到發到的
 function dealerCards(s, v) {
