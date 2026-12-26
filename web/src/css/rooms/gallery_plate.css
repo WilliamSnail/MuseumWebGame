@@ -78,3 +78,12 @@
 .gk-big:hover > i { filter: brightness(1.08); } .gk-big:focus-visible { outline: 3px solid #8E2A24; outline-offset: 3px; }
 @media (min-width: 900px) { .gk-card .gw-price.gp-tag { margin-left: 0; } }
 @media (max-width: 359px) { .gp-now b { font-size: var(--type-body); } }
+/* 旅客買走的：整張吊牌是壹顆鈕（開旅客卡）。兩行：賣給旅客幾點／名字，名字照可以按的樣子畫虛線 */
+.gp-b.gp-npc { cursor: pointer; white-space: normal; text-shadow: none; }
+:is(.gal, .gk-card) .gp-npc small.gp-sold :is(u, b, b span) { color: #3A2410; text-shadow: none; }
+.gp-npc .gp-sold u { white-space: nowrap; }
+.gp-npc .gp-sold b { display: flex; align-items: baseline; gap: 2px; min-width: 0; } .gp-npc .gp-who { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; padding-bottom: 4px; } /* 留位置給虛線：超出的部分藏起來，線也會跟著不見 */
+:is(.gal, .gk-card) button.gp-npc:hover small.gp-sold b span, :is(.gal, .gk-card) button.gp-npc:focus-visible small.gp-sold b span { color: #A01F30; }
+:is(.gal, .gk-card) .gp-npc .gp-sold b i { font-style: normal; color: #A01F30; }
+/* 電腦的吊牌矮：名字只留壹行，整個名字滑過去看 */
+@media (min-width: 900px) { .gp-sold b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; } .gp-sold { min-width: 0; } .gp-npc .gp-sold b { display: flex; } }
