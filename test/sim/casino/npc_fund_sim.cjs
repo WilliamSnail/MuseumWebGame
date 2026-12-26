@@ -1,6 +1,6 @@
 // 旅客用存款買基金（決定 0250）的模擬：node test/sim/casino/npc_fund_sim.cjs [天數=60] [次數=8]
 //  每種打法同一組行情跑兩次（有旅客／沒旅客），差額就是經理人（和他的幫手）因為旅客多拿或少拿的。
-const { load } = require("../../load_shared.cjs");
+const { load } = require("../core/load.cjs");
 const NPCS = require("../../../tools/content/world/world_lib.cjs").readNpcs().filter(n => n.budget && n.kind !== "trace");
 const DAYS = +process.argv[2] || 60, RUNS = +process.argv[3] || 8, DAY = "2027-01-04";
 const add = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
