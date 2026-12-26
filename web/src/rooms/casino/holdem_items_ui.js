@@ -53,7 +53,7 @@ export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：
 const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.over ? "蓋掉了" : m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
 function cardEl(st, hi, act) {
   const k = st.item, it = ITEMS[k], n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
-  return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },
+  return h("div", { class: "hdi-card" + (k === "ink" ? " hdi-tall" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(k),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`)),
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? [canWrite(hi) ? h("span", null, "改記號：寫成別張，戴眼鏡看它的人看到你寫的。") : null, markList(hi.marks || [])] : null),
@@ -65,7 +65,7 @@ function cardEl(st, hi, act) {
 const canWrite = hi => "relabel" in hi.why && !hi.why.relabel;
 function writePanel(st, v, act) {
   const p = st.pick, me = v.seats.find(s => s.me), seen = v.board.concat((me && me.hole) || []), suit = p.suit || 0, red = i => i === 1 || i === 2;
-  return h("div", { class: "hdi-card hdi-write", role: "dialog", "aria-label": "改記號" },
+  return h("div", { class: "hdi-card hdi-tall hdi-write", role: "dialog", "aria-label": "改記號" },
     h("p", { class: "hdi-head" }, h("b", null, "寫成哪壹張"), h("small", null, `剩 ${v.hi.have.ink} 瓶`)),
     h("div", { class: "hdi-suits", role: "group", "aria-label": "花色" }, CAS_SUITS.map((t, i) => h("button", { type: "button", class: "hdi-suit" + (i === suit ? " on" : "") + (red(i) ? " red" : ""), "aria-pressed": String(i === suit), onClick: () => act.suit(i) }, t))),
     h("div", { class: "hdi-ranks", role: "group", "aria-label": "數字" }, CAS_RANKS.map((t, i) => { const c = suit * 13 + i; return h("button", { type: "button", class: "hdi-rank" + (c === p.card ? " on" : ""), "aria-pressed": String(c === p.card), disabled: seen.includes(c) ? true : null, onClick: () => act.card(c) }, String(t)); })),
@@ -75,8 +75,8 @@ function writePanel(st, v, act) {
 const pickSay = (p, hi) => (p.k === "swap" ? (hi.relabel ? "點你要換的那張（換掉寫字的那張，藥水不退）" : "點你要換的那張牌") : p.k === "relabel" ? "點你要改的那張牌" : p.k === "ink" ? "點你要做記號的那張牌" : "點壹位對手，看他的牌");
 export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
-  if (st.pick) return h("div", { class: "hdi-bar pick", role: "status" }, st.pick.idx != null ? writePanel(st, v, act) : null, h("b", null, st.pick.idx != null ? "改記號" : pickSay(st.pick, hi)), btn("先不要", () => act.item(null), "small"));
-  return h("div", { class: "hdi-bar", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, hi, act) : null, ORDER.filter(k => k !== "ink" || "ink" in hi.why).map(k => { // 藥水：開關關著的時候伺服器不給 why.ink，就不畫
+  if (st.pick && st.pick.idx == null) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick, hi)), btn("先不要", () => act.item(null), "small"));
+  return h("div", { class: "hdi-bar", role: "group", "aria-label": "牌桌道具" }, st.pick ? writePanel(st, v, act) : st.item ? cardEl(st, hi, act) : null, ORDER.filter(k => k !== "ink" || "ink" in hi.why).map(k => { // 藥水：開關關著的時候伺服器不給 why.ink，就不畫
     const it = ITEMS[k], all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = k === "ink" && canWrite(hi) ? "" : hi.why[k]; // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
     return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) }, // 後悔眼鏡只有看結果那幾秒能用：按壹下就用
       h("i", null, it.icon(), n == null ? null : h("em", null, String(n))), h("span", null, it.tiny && window.innerWidth <= 1300 ? it.tiny : it.short));
