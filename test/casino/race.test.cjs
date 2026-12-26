@@ -95,6 +95,16 @@ T("今天賠到 dayStop：沒設 stopped 就停收；設了就改收小注（只
   assert.ok(G.casRaceMax([], "a", "first", p, O.first[p], small) * (O.first[p] - 1) <= 50000 + 1);
   assert.strictEqual(capOf(C.dayStop - 1).one, Math.floor(C.hallWin * C.share));
 });
+T("數字壞掉不收：莊家的錢、今天賠多少、籌碼不是數字", () => {
+  const O = { first: [3, 3, 3, 3, 3], two: [2, 2, 2, 2, 2] };
+  for (const bad of [undefined, NaN, null, "x", Infinity]) {
+    for (const cap of [capOf(0, { bankroll: bad }), capOf(bad === undefined ? NaN : bad)]) {
+      assert.ok(cap.closed && cap.hall === 0 && cap.maxBet === 0, "莊家或賠額壞掉：" + String(bad));
+      assert.strictEqual(G.casRaceBetNo([], "a", "first", 0, 1000, O, cap, 1e9).ok, false);
+    }
+    if (bad !== Infinity) assert.strictEqual(G.casRaceBetNo([], "a", "first", 0, 1000, O, capOf(), bad).ok, false, "籌碼 " + String(bad));
+  }
+});
 T("全館滿了：full 寫那一隻不能押", () => {
   const O = { first: [3, 3, 3, 3, 3], two: [2, 2, 2, 2, 2] }, cap = { hall: 1000, one: 1000, maxBet: 1e6, closed: null };
   const f = G.casRaceFull([{ uid: "a", k: "first", p: 0, amt: 500, m: 3 }], O, cap);

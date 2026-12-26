@@ -4,13 +4,13 @@
 // 機率、賠率、走一拍、踩東西都讀規則那幾支（shared/casino/race_odds.js、race.js），這裡不另外抄
 const { load } = require("../../load_shared.cjs");
 const G = load(), C = G.NUM.casino.race;
-const N = +(process.argv[2] || 2000), LOW = C.low, TOP = C.top, EDGE = C.edge, NAME = ["紅", "黃", "綠", "黑", "虹彩"];
+const N = +(process.argv[2] || 2000), LOW = C.low, NAME = ["紅", "黃", "綠", "黑", "虹彩"];
 const LEN = C.len, LENN = ["短", "中", "長"], FLOOR = ["乾的", "剛打蠟"];
 let seed = +process.argv[3] || 1;
 const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const ri = n => Math.floor(rnd() * n), keyOf = G.casRaceKey;
 const table = (i, L, wax, form) => Array.from({ length: L }, (_, x) => G.casRaceStepP(i, x, L, wax, form));
-const odds = p => Math.min(TOP, Math.floor((1 - EDGE) / p * 10) / 10);
+const odds = G.casRaceMult; // 不能押的回 0
 const probs = (L, wax, form, up, th) => G.casRaceProbs({ L, wax, form, up, things: th.flatMap((a, p) => a.map(([at, d]) => ({ p, at, d }))) });
 if (!N) { // 每種場地、所有狀態全部算
   const all = [0, 0, 0, 0, 0]; let lo = 1, hi = 0;

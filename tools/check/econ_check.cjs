@@ -142,6 +142,7 @@ check("還款專員延期（決定 0093 第 3 件）：手續費換成每天的�
   const Rc = C.race, low = C.health.low, ps = Array.from({ length: 2000 }, (_, i) => (i + 1) / 2000), worst = Math.max(...ps.map(p => p * G.casRaceMult(p)));
   check("佩佩賽跑（決定 0265）：任何機率下 機率×賠率 ≤ 1−優勢、優勢 ≥ 2%（沒有必賺的押法）", worst <= 1 - Rc.edge + 1e-9 && Rc.edge >= 0.02, "最大回收 " + pct(worst * 100) + "、優勢 " + pct(Rc.edge * 100));
   check("佩佩賽跑（決定 0265）：一場館友合計最多贏 hallWin ≤ health.low 的 1/3、一個人（× share）≤ 1/6、最多押 maxBet ≤ hallWin、一天淨賠 dayStop ≤ health.low", Rc.hallWin <= low / 3 && Rc.hallWin * Rc.share <= low / 6 && Rc.maxBet <= Rc.hallWin && Rc.dayStop <= low, "hallWin " + fmt(Rc.hallWin) + "、share " + Rc.share + "、maxBet " + fmt(Rc.maxBet) + "、dayStop " + fmt(Rc.dayStop));
+  check("佩佩賽跑（決定 0265）：停損以後改收小注（stopped）的上限要比平常小", !Rc.stopped || (Rc.stopped.hall < Rc.hallWin && Rc.stopped.one < Rc.hallWin * Rc.share), JSON.stringify(Rc.stopped));
 }
 { // 德州撲克（決定 0150）：抽水 > 0 且每手都抽、封頂；買入上限 ≤ 單注上限 的 5 倍；壹天對同壹人上限 ≤ 買入上限（壹手最多搬 pairDay）；新帳號起始籌碼壹天搬不出超過 pairDay
   const H = C.holdem;

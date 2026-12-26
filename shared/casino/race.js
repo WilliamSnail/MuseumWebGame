@@ -92,13 +92,16 @@ export const casRaceNet = bets => RACE_OUT.map(([i, j]) => bets.reduce((a, b) =>
 // 回傳 { hall 館友合計, one 一個人, maxBet 一個人最多押, closed 原因｜null }。
 // 今天賠到 dayStop 以後：NUM.casino.race.stopped 是 null 就停收；寫了 { one, hall } 就改收小注
 export function casRaceCap(house, day, lost) {
-  const C = NUM.casino.race, left = casPayLeft(house, day), base = Math.max(0, Math.min(C.hallWin, Math.floor(house.bankroll / 15), left));
+  const C = NUM.casino.race, shut = { hall: 0, one: 0, maxBet: 0, closed: "今天莊家賠不動了，明天再來。" };
+  if (!house || !Number.isFinite(house.bankroll) || !Number.isFinite(lost)) return shut; // 數字壞掉就不收，不能變成「沒有上限」
+  const left = casPayLeft(house, day), base = Math.max(0, Math.min(C.hallWin, Math.floor(house.bankroll / 15), left));
   let hall = base, one = Math.floor(base * C.share), closed = null;
   if (lost >= C.dayStop) {
     if (C.stopped) { hall = Math.min(hall, C.stopped.hall); one = Math.min(one, C.stopped.one); }
     else { hall = 0; one = 0; closed = "今天莊家賠不動了。"; }
   }
-  if (!closed && left <= 0) closed = "莊家今天賠不動了，明天再來。";
+  if (!Number.isFinite(hall) || !Number.isFinite(one)) return shut;
+  if (!closed && left <= 0) closed = shut.closed;
   return { hall, one, maxBet: Math.min(C.maxBet, casSbTop(house, day)), closed };
 }
 
@@ -127,7 +130,7 @@ export function casRaceBetNo(bets, uid, k, p, amt, odds, cap, chips) {
   const m = odds[k][p];
   if (!m) return no("這隻現在不能押：賠率太低。");
   if (!Number.isInteger(amt) || amt < NUM.casino.minBet) return no(`最少押 ${NUM.casino.minBet}。`);
-  if (amt > chips) return no("籌碼不夠。");
+  if (!(amt <= chips)) return no("籌碼不夠。"); // 籌碼不是數字也不收
   const max = casRaceMax(bets, uid, k, p, m, cap);
   if (amt > max) return no(max < NUM.casino.minBet ? "這一場的額度滿了。" : `這隻現在最多押 ${max.toLocaleString("en-US")}。`);
   return { ok: true, amt, m };
