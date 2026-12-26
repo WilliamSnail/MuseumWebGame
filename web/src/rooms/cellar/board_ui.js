@@ -97,6 +97,7 @@ export async function openCrateBoard(host, o) {
   const waysNow = () => o.scene.ways.map((w, i) => ({ w, k: w.kind === "find" ? "use" : w.kind, shut: s.ways[i].shut })).filter(({ w, shut }) => !w.hide || (bdThing(s, w.need) || {}).seen || shut);
   // 牠動起來以後，最上面換成牠的下壹步，三種過法收進壹顆鈕：按了打開紙條。第壹次輪到你的時候自己打開壹次，走壹步就收
   const waysOn = () => !$.say.hidden && $.say.classList.contains("ways"), waysUse = () => s.mode === "turn" && !s.over && !s.settled && !s.roam && waysNow().length > 1;
+  const both = () => $.swap.parentElement.classList.toggle("both", !$.swap.hidden && !$.hat.hidden); // 兩顆都在才縮小；不用 :has()（改壹個地方整頁重算）
   const waysMark = () => $.ways.setAttribute("aria-expanded", String(waysOn())), waysList = () => $.info.offsetHeight > 0 || (innerWidth >= 900 && innerHeight > 630 && !($.swap.hidden && $.hat.hidden)); // 電腦右邊壹直列著怎麼讓牠安靜（crate-info）：不放鈕、不自己打開，同樣的字不出現兩次。還能換道具的時候清單先讓位，牠壹動就回來，也算有（630 跟 crate.css 收掉清單的高度壹樣）
   function waysBtn() { if (waysOn() && waysList()) say(""); /* 開著的時候把視窗拉大，清單出來了 */ $.ways.hidden = !waysUse() || waysList(); $.ways.textContent = fill(X.ways.btn, { n: waysNow().length }); }
   function waysCard() {
@@ -251,7 +252,7 @@ export async function openCrateBoard(host, o) {
   let sheet = null, couldSwap = false; const shutBag = () => { if (!sheet) return false; sheet.close(); sheet = null; return true; };
   function drawSwap() {
     drawHat();
-    const can = bdCanSwap(s, ME), me = pl(), n = NUM.cellarBoard.item.carry - me.used.length; $.swap.hidden = !can; $.swap.disabled = busy; if (!can && bdCanHat(s, ME)) { couldSwap = true; return; } if (!can) { const open = shutBag(); if (couldSwap && s.mode === "turn" && s.round <= 1) teach = open ? X.ui.swapLate : X.ui.swapGone; couldSwap = false; return; } couldSwap = true; const say2 = me.pocket.every(k => me.bag.includes(k) || me.used.includes(k)) ? X.ui.swapAll : X.ui.swapNow;
+    const can = bdCanSwap(s, ME), me = pl(), n = NUM.cellarBoard.item.carry - me.used.length; $.swap.hidden = !can; both(); $.swap.disabled = busy; if (!can && bdCanHat(s, ME)) { couldSwap = true; return; } if (!can) { const open = shutBag(); if (couldSwap && s.mode === "turn" && s.round <= 1) teach = open ? X.ui.swapLate : X.ui.swapGone; couldSwap = false; return; } couldSwap = true; const say2 = me.pocket.every(k => me.bag.includes(k) || me.used.includes(k)) ? X.ui.swapAll : X.ui.swapNow;
     $.swap.setAttribute("aria-label", `${X.ui.swap}。${say2}。帶的：${me.bag.map(k => X.items[k][0]).join("、") || "沒有"}`);
     $.swap.replaceChildren(h("span", null, h("b", null, X.ui.swap), h("small", null, say2)), h("span", { class: "crate-swapbag-l", "aria-hidden": "true" }, Array.from({ length: Math.max(0, n) }, (_, i) => (me.bag[i] ? itemIcon(me.bag[i]) : h("i", { class: "none" })))));
   }
@@ -261,7 +262,7 @@ export async function openCrateBoard(host, o) {
   }
   // 樓梯口的帽盒（shared/cellar/hatbox.js）：跟換道具同壹排、同壹段時間
   function drawHat() {
-    const can = bdCanHat(s, ME), T = X.hat, me = pl(), on = can && me.wear && own().find(u => u.own), n = can ? me.rack.length : 0; $.hat.hidden = !can; $.hat.disabled = busy; if (!can) return;
+    const can = bdCanHat(s, ME), T = X.hat, me = pl(), on = can && me.wear && own().find(u => u.own), n = can ? me.rack.length : 0; $.hat.hidden = !can; both(); $.hat.disabled = busy; if (!can) return;
     $.hat.replaceChildren(h("span", null, h("b", null, T.btn), h("small", null, on ? fill(T.on, { t: nameOf(on) }) : fill(T.now, { n }))), on ? hatFace(items[on.id], me.wear) : hatBox()); $.hat.setAttribute("aria-label", `${T.name}。${T.btn}。${on ? fill(T.did, { t: nameOf(on), h: me.wear }) : fill(T.now, { n })}`);
   }
   function swapHat() {
