@@ -2,7 +2,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load(); G.NUM.art.walkSd = 0; G.NUM.art.hoaxPct = 0; G.NUM.art.npcVisitPct = 100; G.NUM.art.npcPerShow = 9; /* 一趟一定買、同一天的展不限：下面各項只看各自那一條 */ try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const T = (name, fn) => { const G = load(); G.NUM.art.walkSd = 0; G.NUM.art.hoaxPct = 0; G.NUM.art.npcVisitPct = 100; G.NUM.art.npcPerShow = 9; G.NUM.art.npcGapDays = 0; /* 一趟一定買、同一天的展不限：下面各項只看各自那一條 */ try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
 const DAY = "2026-11-16", add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const npc = (id, unit, o) => ({ id, name: id, job: { unit }, budget: { tier: "collector", max: 2000000, perDay: 3000000 }, route: { auction: 1, hall: 10 }, stay: { daily: true, from: [10, 11] }, ...o });
 // 三位天天來畫廊，到的時間分開（10、13、16 點後）
@@ -71,6 +71,25 @@ T("在牌桌上的那一趟不買；記下一趟幾點；旅客卡把買畫那�
   const b = buy(G, world(G), w, DAY, one)[0], Y = world(G); buy(G, Y, w, DAY, one);
   const card = G.npcCardView("v-a", { day: DAY, nowMs: b.at + 60000, secret: "s", list: one, house: Y.house });
   assert.strictEqual(card.where.label, "畫廊"); assert.strictEqual(card.where.room, "gallery"); assert.ok(card.today.some(x => x.label === "畫廊"));
+});
+T("同一位隔 npcGapDays 天才再買；喜歡的稀有度先挑；今天已經付掉的算進一天上限", G => {
+  G.NUM.art.npcGapDays = 7;
+  const one = [LIST[0]], W = world(G), go = d => buy(G, W, works(G, 2, 0, add(DAY, d)).map(x => ({ ...x, id: x.id + "-" + d })), add(DAY, d), one).length;
+  assert.strictEqual(go(0), 1); assert.strictEqual(go(6), 0); assert.strictEqual(go(7), 1);
+  const mixed = works(G, 6).map((x, i) => ({ ...x, tier: i === 3 ? 1 : 0 }));
+  assert.strictEqual(buy(G, world(G), mixed, DAY, [{ ...LIST[0], likes: ["少見"] }])[0].id, "w3");
+  const px = buy(G, world(G), works(G, 1), DAY, one)[0].price, max = G.casArtNpcDayMax(LIST[0]);
+  const paid = n => { const Y = world(G); G.casArtNpcSpend(Y.house, "v-a", n, DAY, true); return buy(G, Y, works(G, 1), DAY, one).length; };
+  assert.strictEqual(paid(max - px), 1); assert.strictEqual(paid(max - px + 1000), 0);
+});
+T("23:50 以後到的不買；跨年：隔天數照算、今年花的歸零", G => {
+  const late = (from, id) => [npc(id, "g-arts", { stay: { daily: true, from: [from, from] } })];
+  assert.strictEqual(buy(G, world(G), works(G, 2), DAY, late(23.75, "v-a")).length, 1);
+  assert.strictEqual(buy(G, world(G), works(G, 2), DAY, late(23.9, "v-a")).length, 0);
+  G.NUM.art.npcGapDays = 7;
+  const W = world(G), go = d => buy(G, W, works(G, 2, 0, d).map(x => ({ ...x, id: x.id + d })), d, [LIST[0]]).length;
+  assert.strictEqual(go("2026-12-31"), 1); assert.strictEqual(go("2027-01-01"), 0); assert.strictEqual(go("2027-01-07"), 1);
+  assert.strictEqual(W.house.artNpc.year, "2027");
 });
 T("改版那一天：舊做法今天買過了就不再買", G => {
   const W = world(G); G.casArtNpcState(W.house, DAY).day = DAY;

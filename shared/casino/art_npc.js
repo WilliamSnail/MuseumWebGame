@@ -1,6 +1,6 @@
 // ================================================================
 //  旅客買架上的畫（決定 0229 第八題、0269）：旅客逛到畫廊那一趟，有 npcVisitPct% 會照架上價買一幅還沒人買的尋常、少見畫（今天的也算）。
-//    全館一天最多 npcShelfPerDay 幅、同一小時不連買、同一天的展旅客一共最多 npcPerShow 幅；npcHours（鐘點）以外到的那一趟不算。
+//    全館一天最多 npcShelfPerDay 幅、同一小時不連買、同一位隔 npcGapDays 天、喜歡的稀有度先挑、同一天的展旅客一共最多 npcPerShow 幅；npcHours（鐘點）以外到的那一趟不算。
 //  錢：旅客的存款先出（一個月最多 artMonthPct%），不夠的由他的集團補 → 莊家（npcArtBuy，跟拍賣同一條）。只搬，不生錢。
 //  自動煞車：已知世界吃緊不買；他的集團不是「一般」（減薪、緊縮、裁員）不買；他的集團今年買畫超過現在的錢的 npcUnitYearPct% 不買。
 //  記在名冊（casinoArtBook）；莊家只記今天做過了沒、今年各集團花多少（house.artNpc）。
@@ -22,7 +22,7 @@ export function casArtNpcState(house, day) {
   const s = anBox(house.artNpc) ? house.artNpc : (house.artNpc = {});
   if (s.year !== day.slice(0, 4)) { s.year = day.slice(0, 4); s.units = {}; }
   if (!anBox(s.units)) s.units = {};
-  if (!anBox(s.last)) s.last = {}; // budget.shelf 那幾位上次在架上買是哪一天
+  if (!anBox(s.last)) s.last = {}; // 每位上次在架上買是哪一天
   return s;
 }
 // 旅客單筆最多出多少：收藏家放大，其他照自己的上限（拍賣喊價也用這個）
@@ -104,14 +104,16 @@ export function casArtNpcBuy(house, book, works, day, list, secret, lead = {}, o
     s.done.push(v.key);
     const rnd = mulberry32(hashStr(`${secret || ""}|${day}|${v.key}|art`)), hour = Math.floor((v.at - npcDayStartMs(day)) / 3600000), n = v.n;
     const own = n.budget.shelf; // 自己的架上規矩（杰哥）：只買到第 tier 級，上限不照 max，兩次至少隔 gapDays 天
-    if (own && s.last[n.id] && anDiff(s.last[n.id], day) < own.gapDays) continue;
+    if (s.last[n.id] && anDiff(s.last[n.id], day) < (own ? own.gapDays : C.npcGapDays)) continue;
+    const paid = house.art && house.art.npcPaid, spent = paid && paid.day === day ? anN(paid.by[n.id]) : 0; // 今天已經付掉的（拍賣收標的、架上的）
     if (anBusy(house, n.id, v.at) || rnd() * 100 >= C.npcVisitPct || s.n >= C.npcShelfPerDay || s.hours.includes(hour) || casWorldLow(house, W)) continue;
     const can = casArtNpcDue(works, house, book, day).map(x => ({ x, price: casArtShelfPrice(x, x.id, day, house) }))
-      .filter(c => (own ? anN(c.x.tier) <= own.tier : casArtNpcMax(n) >= c.price && anN(lead[n.id]) + c.price <= casArtNpcDayMax(n)) && casArtNpcCan(house, book, n, c.price, day));
+      .filter(c => (own ? anN(c.x.tier) <= own.tier : casArtNpcMax(n) >= c.price && spent + anN(lead[n.id]) + c.price <= casArtNpcDayMax(n)) && casArtNpcCan(house, book, n, c.price, day));
     if (!can.length) continue;
-    const { x, price } = can[Math.floor(rnd() * can.length)];
+    const liked = can.filter(c => (n.likes || []).includes((C.tiers[anN(c.x.tier)] || {}).name)), pool = liked.length ? liked : can; // 喜歡的稀有度先挑
+    const { x, price } = pool[Math.floor(rnd() * pool.length)];
     const wal = casArtNpcPay(house, n, price, day, x2 => casHouseWorldOut(house, "npcArtBuy", x2, W));
-    s.n++; s.hours.push(hour); s.got.push(v.key); if (own) s.last[n.id] = day; casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false); casArtNpcDid(house, n.id, "buy", x.title, day);
+    s.n++; s.hours.push(hour); s.got.push(v.key); s.last[n.id] = day; casCount(house, "artAuction"); casArtNpcSpend(house, n.id, price, day, false); casArtNpcDid(house, n.id, "buy", x.title, day);
     if (casArtBookSold(book, x.id)) casCount(house, "artAgain", price); // 館內 GDP 只算第一次賣出
     casArtBookAdd(book, x.id, { day, how: "npc", name: n.name, npcId: n.id, amt: price, pw: wal, at: v.at });
     out.push({ id: x.id, npc: n.id, price, fromWallet: wal, at: v.at });
