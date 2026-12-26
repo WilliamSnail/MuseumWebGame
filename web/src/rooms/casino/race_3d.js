@@ -74,7 +74,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
       if (!a.g.visible) { troop.put(p, 0, -50, 0); troop.act(p, "stand", 0); return; }
       if (!m) { const jump = a.body.position.y > 0.02 && (v.step === "pay" || done), t = performance.now() / 1000; troop.put(p, x, y, z, v.step === "pay" || !U ? 0 : 0.5, a.size); troop.act(p, jump ? "jump" : "stand", jump ? t + p * 0.2 : t + p); return; }
       const d = Math.max(0, m.x), q = U.at(d + 0.35, p), b = U.at(Math.max(0, d - 0.35), p), run = Math.hypot(q.x - b.x, q.z - b.z) || 1, go = Math.atan2(q.x - b.x, q.z - b.z), side = (a.side = a.side && Math.abs(go) > 2.4 ? a.side : go < 0 ? -1 : 1), yaw = Math.abs(go) > 2.2 ? side * 2.2 : go, up = Math.atan2(q.y - b.y, run), turn = clip(-swing(U.at(d + 0.9, p).a - U.at(Math.max(0, d - 0.9), p).a) * 1.1, 1);
-      troop.put(p, x, y + (m.air || 0), z, yaw, a.size); const more = { fast: clip(m.sp / 3.2, 1.3), up, turn: -turn, step: m.x * CELL * 0.72, look: clip(-yaw * 0.62, 1.15), trip: m.trip || 0 };
+      troop.put(p, x, y + (m.air || 0), z, yaw, a.size); const more = { fast: clip(m.sp / 3.2, 1.3), up, turn: -turn, step: m.x * CELL * 0.72, look: clip(-yaw * 0.68, 1.5), trip: m.trip || 0 };
       if (m.slip != null) troop.act(p, "slip", m.slip); else troop.act(p, m.sp < 0.15 ? "stand" : m.hug ? "hug" : "run", m.sp < 0.15 ? performance.now() / 1000 + p : 0, more);
     });
   }
