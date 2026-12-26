@@ -197,7 +197,7 @@ export function casRaceRoomView(state, house, day, now) {
     things: state.things.map(t => Object.assign({ p: t.p, at: open ? t.at : null, d: t.d, by: t.by }, t.key ? { key: t.key } : {})),
     who, full: open ? casRaceFull(state.bets, state.odds, cap) : { first: raceFive(() => false), two: raceFive(() => false) },
     run: shown ? { start: raceRunStart(state.race), beatMs: state.run.beatMs, beats: state.run.beats, order: state.run.order, close: state.run.close, tie: state.run.tie } : null,
-    say: [] };
+    small: cap.small === true, say: [] };
 }
 // 第一拍開始的時間：第 3 步開始後倒數三秒
 function raceRunStart(race) {
