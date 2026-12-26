@@ -63,6 +63,15 @@ T("杰哥那種（budget.shelf）：買得起尋常、不買少見，兩次至�
   const before = bal(W), me = { chips: o.price }, sold = G.casArtNpcSold(W.house, W.book, me, { id: o.id, price: o.price, day: d, uid: "u1", name: "小明" }, [jie]);
   assert.strictEqual(sold.unit, G.wuUnitOf(jie.job)); assert.ok(bal(W) > before, "他自己出的那一份回他的存款");
 });
+T("在牌桌上的那一趟不買；記下一趟幾點；旅客卡把買畫那一趟寫成畫廊", G => {
+  const base = G.npcDayStartMs(DAY), at = h => base + (h - 5) * 3600000, W = world(G), w = works(G, 5), one = [LIST[0]];
+  const busy = world(G); busy.house.npcCas = { at: { "v-a": { since: at(9), until: at(14) } } }; assert.strictEqual(buy(G, busy, w, DAY, one).length, 0);
+  buy(G, W, w, DAY, LIST, at(9)); assert.ok(W.house.artNpc.next >= at(10) && W.house.artNpc.next < at(12));
+  buy(G, W, w, DAY, LIST, at(23)); assert.strictEqual(W.house.artNpc.next, base + 86400000);
+  const b = buy(G, world(G), w, DAY, one)[0], Y = world(G); buy(G, Y, w, DAY, one);
+  const card = G.npcCardView("v-a", { day: DAY, nowMs: b.at + 60000, secret: "s", list: one, house: Y.house });
+  assert.strictEqual(card.where.label, "畫廊"); assert.strictEqual(card.where.room, "gallery"); assert.ok(card.today.some(x => x.label === "畫廊"));
+});
 T("改版那一天：舊做法今天買過了就不再買", G => {
   const W = world(G); G.casArtNpcState(W.house, DAY).day = DAY;
   assert.strictEqual(buy(G, W, works(G, 5)).length, 0); assert.strictEqual(buy(G, W, works(G, 5), add(DAY, 1)).length, 2);

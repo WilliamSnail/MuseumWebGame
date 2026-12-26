@@ -8,7 +8,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { CAS_ART, casArtBuy, casArtSecret, casArtSell, casArtShelfPrice, casArtTier, casArtView } from "../shared/casino/art.js";
-import { casArtNpcBuy, casArtNpcTrips } from "../shared/casino/art_npc.js";
+import { casArtNpcBuy } from "../shared/casino/art_npc.js";
 import { casArtBookAdd, casArtBookFix, casArtBookMay, casArtCatalog } from "../shared/casino/art_book.js";
 import { hashStr } from "../shared/core/logic_base.js";
 import { npcCounters } from "../shared/npc/core.js";
@@ -62,15 +62,14 @@ export const actArt = (ctx, d, lib = ART_WORKS) => {
   return shape(ctx, { lines: r.lines, art: casArtView(ctx.w, ctx.house, ctx.P, shelfWorks(ctx.day, lib), ctx.day, book, ctx.uid) });
 };
 
-// 旅客逛到畫廊買畫（決定 0269）：有新的一趟到了才補算（莊家和名冊同一個交易）。每小時的排程和有人開畫廊時叫
+// 旅客逛到畫廊買畫（決定 0269）：下一趟到了才補算（莊家和名冊同一個交易）。每小時的排程和有人開畫廊時叫
 export async function artNpcShelf() {
   const t = now(), day = taipeiDay(t);
   const seen = await db().doc("casinoHouse/main").get();
   if (!seen.exists) return;
-  const h0 = casHouseFix(parse(seen), day).house, a = h0.artNpc, secret = await twSecret();
-  const done = a && a.day === day ? a.done : [];
-  if (a && a.day === day && !Array.isArray(done)) return; // 改版那一天舊做法已經買過
-  if (!casArtNpcTrips(day, NPC_LIST, secret, npcCounters(h0.npcc)).some(v => v.at <= t && !(done || []).includes(v.key))) return;
+  const a = casHouseFix(parse(seen), day).house.artNpc;
+  if (a && a.day === day && (!Array.isArray(a.done) || t < a.next)) return; // 下一趟還沒到（或改版那一天舊做法已經買過）：不用算
+  const secret = await twSecret();
   casArtSecret(secret);
   await db().runTransaction(async tx => {
     const [hs, bs, as] = await Promise.all([tx.get(db().doc("casinoHouse/main")), tx.get(db().doc(BOOK_PATH)), tx.get(db().doc(AUC_PATH))]);
