@@ -92,9 +92,11 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   }
   // 看馬的時候，丟進去的東西上面寫是誰丟的；開跑就收起來
   // 手機每條跑道只寫最後丟的那壹個；會跟別的名字疊在壹起的也不寫
+  // 長的名字折行寫完，不能切成像別人的名字（「阿偉的阿嬤」切成「阿偉…」就變阿偉了）
+  const wrap = name => ([...name].length <= 4 ? [name] : name.indexOf("的") > 0 && name.indexOf("的") < name.length - 1 ? [name.slice(0, name.indexOf("的") + 1), name.slice(name.indexOf("的") + 1)] : [...name].join("").match(/.{1,4}/gu));
   function label() {
     const all = v.run ? [] : [...things.values()].reverse(), lanes = new Set(), done = []; names.forEach(({ el, n }, i) => {
-      const m = all[i], c = m && m.userData.c, name = c ? who(c.by) : ""; let ok = !!name && !(small && lanes.has(c.p)); if (ok) { const [x0, y] = put(m.position.x, c.d > 0 ? 0.62 : 0.34, laneZ(c.p)), w = Math.min(44, [...name].length * 12 + 8), x = Math.min(x0, st.w - w / 2 - 2); ok = x0 > 0 && x0 < st.w && !done.some(([a, b, q]) => Math.abs(a - x) < (w + q) / 2 && Math.abs(b - y) < 16); if (ok) { lanes.add(c.p); done.push([x, y, w]); n.data = name; el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; } } el.style.visibility = ok ? "visible" : "hidden";
+      const m = all[i], c = m && m.userData.c, name = c ? who(c.by) : ""; let ok = !!name && !(small && lanes.has(c.p)); if (ok) { const [x0, y] = put(m.position.x, c.d > 0 ? 0.62 : 0.34, laneZ(c.p)), lines = wrap(name), w = Math.max(...lines.map(t => [...t].length)) * 12 + 8, x = Math.min(x0, st.w - w / 2 - 2); ok = x0 > 0 && x0 < st.w && !done.some(([a, b, q]) => Math.abs(a - x) < (w + q) / 2 && Math.abs(b - y) < 14 * lines.length + 2); if (ok) { lanes.add(c.p); done.push([x, y, w]); n.data = lines.join("\n"); el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; } } el.style.visibility = ok ? "visible" : "hidden";
     });
   }
   // 「你押的」箭頭：看照片判定的時候整張畫布是黑白的，換成畫布外面的那壹個，才會壹直是金色
@@ -145,7 +147,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
     const { end, slow, order, win } = time, back = end + (slow ? SLOW_SEC : 0), one = order[0]; let t = T, photo = false;
     if (slow && T > end && T < back) { const k = (T - end) / SLOW_SEC; t = mix(slow[0], slow[1], Math.min(1, k * 1.25)); if (time.tie && k > 0.58) { t = Math.min(time.cross[order[0]], t); photo = true; } } else if (T >= back) t = end + (T - back) * 0.6;
     actors.forEach((a, p) => { a.mark.visible = a.bet && (T < back || p === one); }); pose(t); st.canvas.style.filter = photo ? "grayscale(1) contrast(1.15)" : ""; follow(leadAt(slow && T > end ? win : t), T < back ? 0 : slow ? 1 : c01((T - back) / 0.7), 1 - sm(span(T, -2.9, -1.5))); done = T >= back;
-    if (T >= back) { const u = T - back, a = actors[one]; actors.forEach((b, p) => { b.g.position.x = mix(b.g.position.x, stop(p) + (p === one ? 1.9 : 0), sm(c01(u / 0.9))); }); a.body.position.y = 0.32 * Math.abs(Math.sin(u * 5)) * (1 - c01((u - 1.6) / 0.8) * 0.8); a.body.rotation.z = 0.1 * Math.sin(u * 10); bits.at(a.g.position.x, laneZ(one)); bits.set(u + 0.01); prize(u); } else { const u = T - win; bits.at(L * CELL, laneZ(one)); bits.set(u > 0 && T < end ? u : 0); }
+    if (T >= back) { const u = T - back, a = actors[one]; actors.forEach((b, p) => { b.g.position.x = mix(b.g.position.x, stop(p) + (p === one ? 1.9 : 0), sm(c01(u / 0.9))); }); a.body.position.y = 0.32 * Math.abs(Math.sin(u * 5)) * (1 - c01((u - 1.6) / 0.8) * 0.8); a.body.rotation.z = 0.1 * Math.sin(u * 10); bits.at(a.g.position.x, laneZ(one)); bits.set(u + 0.01); prize(u); look.x = Math.max(look.x, a.g.position.x - lens(look.near).W / 2 + 1); /* 直的框窄：第壹名不能半隻在右邊外面 */ } else { const u = T - win; bits.at(L * CELL, laneZ(one)); bits.set(u > 0 && T < end ? u : 0); }
     tell(T < -2.98 ? "" : T < 0 ? String(Math.ceil(-T)) : T < 0.7 ? "跑！" : photo ? (T > back - 0.5 ? `${actors[one].name}贏了壹點點` : "看照片判定") : slow && T > end && T < back ? "放慢再看壹次" : T >= back ? `第壹名　${actors[one].name}` : ""); aim(); gold(photo);
   }
   // 丟抱枕給第壹名的人：牠抱著那個抱枕
