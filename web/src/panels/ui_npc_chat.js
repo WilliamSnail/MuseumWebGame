@@ -100,7 +100,7 @@ export function errandBox(id, c) {
   const paint = () => {
     box.classList.toggle("done", done);
     box.replaceChildren(h("span", null, h("b", null, "拜託："), done ? er.done : er.ask),
-      done ? null : h("small", { class: "npk-how" }, (HOW[er.kind] || (() => ""))(er.to) + "他今晚離開前要交。"),
+      done ? null : h("small", { class: "npk-how" }, (HOW[er.kind] || (() => ""))(er.to) + "今晚離開前要交。"),
       done ? h("small", null, "做完了") : btn(accepted ? "交差" : "接下", () => go(), "small primary", { disabled: busy || !(NET.loggedIn || dev()) ? true : null }));
   };
   async function go() {
