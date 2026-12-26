@@ -241,11 +241,17 @@ function runDo(st) {
   const t = v.things.find(t => t.by === myId() && flying(v, t));
   return t ? `${THING[t.d]}等壹下就到` : "挑壹隻，丟東西給牠";
 }
+// 抽屜拉開時，標題那行先把後果講清楚（丟以前要知道；不另外佔位子）。沒拉開回空字串
+function pickSay(st) {
+  const v = st.view, p = st.sel, cheer = v.step === "cheer";
+  if (!st.pick || p == null || !(cheer || v.step === "run") || !haveStock(mineNow(st).pillows).length || v.things.some(t => t.d === 1 && (t.by === myId() || (cheer && t.p === p)))) return "";
+  return narrow() ? `丟哪個給${nameOf(p)}？不會還` : `丟哪個抱枕給${nameOf(p)}？牠多跑壹格、賠率變低，抱枕不會還`;
+}
 function headRow(st) {
   const v = st.view, at = Object.keys(STEPS).indexOf(v.step);
   return h("div", { class: "race-headrow" },
     h("ol", { class: "race-steps", "aria-label": "這壹場走到哪" }, Object.values(STEPS).map(([name], i) => h("li", { class: i === at ? "now" : i < at ? "past" : null, "aria-current": i === at ? "step" : null }, `${i + 1} ${name}`, i === at ? h("span", { class: "race-left", role: "timer" }, `${left(v)} 秒`) : null))),
-    h("p", { class: "race-do" }, v.step === "pay" && v.run ? `${nameOf(v.run.order[0])}佩佩第壹名！` : v.step === "run" ? runDo(st) : STEPS[v.step][1], v.small && (v.step === "cheer" || v.step === "bet") ? h("small", null, "現在是小注") : null),
+    h("p", { class: "race-do" }, v.step === "pay" && v.run ? `${nameOf(v.run.order[0])}佩佩第壹名！` : pickSay(st) || (v.step === "run" ? runDo(st) : STEPS[v.step][1]), v.small && (v.step === "cheer" || v.step === "bet") ? h("small", null, "現在是小注") : null),
     v.step === "cheer" || v.step === "bet" ? infoLine(st) : null,
     h("p", { class: "race-plate" }, h("b", null, `${v.L} 格`), h("b", { class: v.wax ? "wax" : null }, v.wax ? [raceIcon("feet"), "打蠟（滑）"] : "乾的")));
 }
@@ -535,7 +541,7 @@ function draw() {
   if (st.toastStep !== v.step) { st.toastStep = v.step; reseatToasts(); } // 開跑時提示先等著，跑完才出來
   const picking = v.step === "cheer" || v.step === "bet", paying = v.step === "pay" && !!v.run;
   const live = liveSig(st);
-  swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", st.sel, v.things.length, mineNow(st).cheer])]);
+  swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", pickSay(st), st.sel, v.things.length, mineNow(st).cheer])]);
   swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, v.race, v.step])] : []);
   swapKids(E.faces, paying ? [] : [keep(E.faces.firstElementChild, faces(st))]);
   if (paying) swapKids(E.say, []);
