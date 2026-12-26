@@ -1,6 +1,7 @@
 /* 佩佩賽跑的立體跑道（race_3d.js，前綴 r3-）：畫布，和在畫面外面的佩佩（小頭像＋第幾格） */
 .race-host > .gl-table, .race3d-host > .gl-table { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .r3-out { position: absolute; inset: 0; pointer-events: none; }
-.r3-far { position: absolute; visibility: hidden; display: flex; align-items: center; gap: 2px; padding: 2px 6px 2px 2px; border-radius: 6px; background: #2a1512e6; color: #fff3d6; font-size: var(--type-small); font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: inset 0 0 0 1px #e9c57a; }
-.r3-far canvas { width: 26px; height: 26px; }
-.r3-say { position: absolute; left: 0; right: 0; top: 6px; visibility: hidden; text-align: center; font: 900 24px/1.2 var(--serif); color: #fff3d6; text-shadow: 0 2px 0 #5a1c16, 0 0 6px #2a1512, 0 0 6px #2a1512; }
+.r3-far { position: absolute; visibility: hidden; display: flex; align-items: center; gap: 2px; padding: 1px 6px 1px 2px; border-radius: 6px; background: #2a1512e6; color: #fff3d6; font-size: var(--type-small); font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: inset 0 0 0 1px #e9c57a; }
+.r3-far canvas { width: 22px; height: 22px; }
+.r3-name { position: absolute; visibility: hidden; transform: translate(-50%, -100%); max-width: 44px; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; border-radius: 4px; background: #fff6dc; color: #4a2a14; font: 800 12px/16px sans-serif; white-space: nowrap; }
+.r3-say { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); visibility: hidden; padding: 2px 12px; border-radius: 6px; background: #2a1512c8; white-space: nowrap; font: 900 24px/1.2 var(--serif); color: #fff3d6; }

@@ -5,11 +5,11 @@
 //      .play(view, mine)  照 view.run 演完才 resolve：倒數、開閘、跑、衝線、（很近就）放慢重看、第壹名高興。中途叫就從現在那壹秒開始
 //      .spot(第幾隻)      那隻頭上在框裡的 [x, y]，泡泡要靠過去用的
 //      .free()            離開：把畫布還回去
-//  mine 可以不給；有給的話，押的那幾隻頭上有白色的箭頭
+//  mine 可以不給；有給的話，押的那幾隻頭上有金色的箭頭
 //  誰在第幾秒跑到哪在 race_time.js；走廊、彩帶、抱枕在 race_props.js；五隻長什麼樣在 race_who.js；牆上掛哪幾幅在 shared/story/shown.js。
 //  佩佩和帽子用地下那壹套（rooms/cellar/board_caps.js、board_hats.js、gl_kit.js）。畫布跟 21 點、餐車輪流用（glTable）。只能用 import() 載入。
 // ================================================================
-import { AdditiveBlending, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3 } from "three";
+import { AdditiveBlending, BackSide, Box3, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3 } from "three";
 import { allOpts } from "../../../../shared/core/logic.js";
 import { itemHTML } from "../../core/ui_core.js";
 import { h, snd, stillMotion } from "../../core/ui_dom.js";
@@ -22,7 +22,7 @@ import { CELL, GAP, laneZ, makeBanana, makeConfetti, makeCushion, makeHall, make
 import { SLOW_SEC, raceTime } from "./race_time.js";
 import { RACE_WHO } from "./race_who.js";
 
-const K = 1.24, FOV = 22, PX = 42, SKIN = ["#e2604c", "#f2c53a", "#5aa84c", "#6f6f6f", "#d6e6ea"]; // 佩佩的紙板多大（身體大約七成）；鏡頭多窄；壹單位至少幾點（每隻大約 40 點高）；揉眼睛的手什麼顏色
+const K = 1.24, FOV = 22, PX = 44, SKIN = ["#e2604c", "#f2c53a", "#5aa84c", "#6f6f6f", "#d6e6ea"]; // 佩佩的紙板多大（身體大約七成）；鏡頭多窄；壹單位至少幾點（每隻大約 40 點高）；揉眼睛的手什麼顏色
 const c01 = v => Math.max(0, Math.min(1, v)), mix = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t), span = (t, a, b) => c01((t - a) / (b - a));
 
 async function makeActor([color, mood, own], hat, i) {
@@ -32,7 +32,7 @@ async function makeActor([color, mood, own], hat, i) {
   const g = new Group(), lean = new Group(), body = new Group(), tex = texOf(paperCanvas(img, { size: 256, edge: 2 })), pic = standee(tex, K, { glow: 0.42 }); pic.position.y = K / 2; body.add(pic); lean.add(body); g.add(lean); g.position.z = laneZ(i);
   let c = null; if (hatOf) { const o = makeCap({ tex: hatOf.tex, geo: hatOf.body && hatOf, up: (hatOf.up === undefined ? 18 : hatOf.up) * 0.4, turn: hatOf.turn, alive: alive(name), spot: capSpot(it), k: K, pic }); body.add(o); c = o.userData.cap; } // 鏡頭比地下低，帽子要壓低，不然浮起來
   const paws = [-1, 1].map(s => { const m = new Mesh(new SphereGeometry(0.075, 12, 10), new MeshLambertMaterial({ color: SKIN[i] })); m.visible = false; m.userData.s = s; body.add(m); return m; });
-  const mark = new Mesh(new ConeGeometry(0.12, 0.2, 4), new MeshBasicMaterial({ color: "#ffffff" })); mark.rotation.x = Math.PI; mark.position.y = 1.5; mark.visible = false; g.add(mark);
+  const mark = new Group(), top = Math.min(i ? 9 : 1.2, new Box3().setFromObject(body).max.y); [[0.17, 0.27, "#ffc928"], [0.235, 0.39, "#3a1408", BackSide]].forEach(([w, high, color, side]) => { const m = new Mesh(new ConeGeometry(w, high, 4), new MeshBasicMaterial({ color, ...(side ? { side } : {}) })); m.rotation.x = Math.PI; mark.add(m); }); mark.position.y = top + 0.22; mark.visible = false; body.add(mark); // 金色加深色的邊，在牆和白畫框前面才看得見
   return { g, lean, body, pic, cap: c, face, paws, mark, name: color, free() { freeAll(g); tex.dispose(); if (hatOf) dropHat(hatOf); } };
 }
 
@@ -46,7 +46,7 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   scene.environment = roomLight(); scene.environmentIntensity = 0.5; scene.add(new HemisphereLight("#fff1dc", "#5a3a2a", 1.5), sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 6, bottom: -4, near: 0.5, far: 26 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
   // 字和頭像壹開始就放好，之後只改字和位置：放進、拿掉元件的話，整頁的樣式會重算，手機每次卡 60～100 毫秒（12-26 量的）
-  const say = document.createTextNode(""), quiet = () => !!say.data && !/^[跑\d]/.test(say.data), sayEl = h("div", { class: "r3-say", "aria-hidden": "true" }, say), out = h("div", { class: "r3-out" }, sayEl), tags = actors.map(a => { const n = document.createTextNode(""), el = h("span", { class: "r3-far" }, a.face, n); out.append(el); return { el, n, told: "" }; });
+  const say = document.createTextNode(""), sayEl = h("div", { class: "r3-say", "aria-hidden": "true" }, say), out = h("div", { class: "r3-out" }, sayEl), names = Array.from({ length: 10 }, () => { const n = document.createTextNode(""), el = h("span", { class: "r3-name" }, n); out.append(el); return { el, n }; }), tags = actors.map(a => { const n = document.createTextNode(""), el = h("span", { class: "r3-far" }, a.face, n); out.append(el); return { el, n, told: "" }; });
   // 想睡的 Z、四格衝刺時後面的風、絆倒的星星：各準備好，用到才看得見
   const zTex = texOf(canvasOf(64, 64, g => { g.font = "900 52px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 8; g.strokeStyle = "#3b4a78"; g.fillStyle = "#e8f0ff"; g.strokeText("Z", 32, 34); g.fillText("Z", 32, 34); })), windTex = texOf(canvasOf(128, 64, g => { [[10, 0.9], [30, 1], [50, 0.7]].forEach(([y, w]) => { const l = g.createLinearGradient(0, 0, 128, 0); l.addColorStop(1 - w, "#ffffff00"); l.addColorStop(1, "#ffffffd0"); g.fillStyle = l; g.fillRect(0, y - 3, 128, 6); }); }));
   const zMat = new MeshBasicMaterial({ map: zTex, transparent: true, depthWrite: false }), windMat = new MeshBasicMaterial({ map: windTex, transparent: true, depthWrite: false, blending: AdditiveBlending });
@@ -56,31 +56,37 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
 
   // ---------- 鏡頭 ----------
   // look：看哪裡（x）、拉多近（near，0～1）。五條跑道從最裡面的帽子到最前面的腳都要在畫面裡，寬度夠了就多拍牆
-  const look = { x: 1, near: 0, W: 6 };
+  const look = { x: 1, near: 0, far: 1, W: 6 }; let done = false; // far：1 是看馬（鏡頭低壹點、拍整條跑道），done：宣布第壹名以後，小頭像不用再出現
   // 照框的長寬算：el 往下看幾度、need 五條都看得到至少要多高、H 實際拍多高
   function lens(near) {
-    const asp = st.w / st.h, el = mix(0.6, 0.47, c01((asp - 0.9) / 1.2)), s = Math.sin(el), c = Math.cos(el), low = (GAP * 2.5 + 0.36) * s + 0.1, need = low + 2 * GAP * s + 1.12 * c + 0.28, H0 = Math.max(need, Math.min(st.h / PX, 5.4 / asp)), H = mix(H0, Math.max(need, H0 * 0.8), near);
-    return { asp, s, c, el, low, need, H, W: H * asp };
+    const far = look.far, asp = st.w / st.h, el = mix(mix(0.6, 0.47, c01((asp - 0.9) / 1.2)), 0.36, far), s = Math.sin(el), c = Math.cos(el), low = (GAP * 2.5 + 0.36) * s + 0.1 + 0.08 * far, need = low + 2 * GAP * s + 1.12 * c + mix(0.52, 0.28, far), H0 = Math.max(need, Math.min(st.h / PX, mix(5.4, L * CELL + 4, far) / asp)), H = mix(H0, Math.max(need, H0 * 0.8), near), W = H * asp;
+    return { asp, s, c, el, low, need, H, W, yaw: 0.24 * mix(Math.min(1, 7 / W), Math.min(0.5, (6 / W) ** 2), far) };
   }
   function aim() {
-    const { asp, s, c, el, low, need, H, W } = lens(look.near), half = Math.min(Math.tan(FOV * Math.PI / 360), 0.3 / asp), yaw = 0.24 * Math.min(1, 7 / W), mid = H / 2 - low - (H - need) * 0.22, d = H / 2 / half, y = mid / c, x = look.x; // half：框越寬鏡頭越長，兩邊才不會歪
+    const { asp, s, c, el, low, need, H, W, yaw } = lens(look.near), half = Math.min(Math.tan(FOV * Math.PI / 360), 0.3 / asp), mid = H / 2 - low - (H - need) * 0.22, d = H / 2 / half, y = mid / c, x = look.x; // half：框越寬鏡頭越長，兩邊才不會歪
     look.W = W; cam.fov = Math.atan(half) * 360 / Math.PI; cam.aspect = asp; cam.near = d * 0.3; cam.far = d * 3 + 30; cam.position.set(x - Math.sin(yaw) * c * d, y + s * d, Math.cos(yaw) * c * d); cam.lookAt(x, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     sun.target.position.set(x, 0, 0); sun.position.set(x - 4, 9, 6); actors.forEach(a => { a.g.rotation.y = -yaw * 0.8; a.lean.rotation.x = -el * 0.45; }); marks();
   }
   // 看馬：五隻斜斜排開，臉才不會被前面的帽子擋到；倒數的時候走進閘門（far 1 → 0）
-  const line = (p, far) => -0.08 - 0.52 * (4 - p) * far;
-  // 跟著第壹名；快到終點就靠近，won：第壹名高興的時候把牠放中間
-  function follow(lead, won, far = 0) { const end = L * CELL; look.near = won ? 1 : sm(span(lead, end - 4.5, end - 0.5)); const W = lens(look.near).W; look.x = won ? Math.max(W / 2 - 1.4, lead - W * 0.08) : Math.max(W / 2 - 1.4 - 1.5 * far, Math.min(end + 1.6 - W * 0.4, lead - W * 0.2)); if (W > end + 3 + 1.5 * far) look.x = end / 2 + 0.2 - 0.75 * far; }
+  const line = (p, far) => -0.08 - 0.56 * (4 - p) * far;
+  // 跑完也壹樣斜斜停開；第壹名再往前站
+  const stop = p => L * CELL + 2.4 - 0.55 * (4 - p);
+  // 跟著第壹名；快到終點就靠近。won：0～1，跑完慢慢移到大家停的地方
+  function follow(lead, won, far = 0) { const end = L * CELL; look.far = far; look.near = won ? 1 : sm(span(lead, end - 4.5, end - 0.5)); const W = lens(look.near).W, x = Math.max(W / 2 - 1.4 - 1.6 * far, Math.min(end + 1.6 - W * 0.4, lead - W * 0.2)); look.x = W > end + 3 + 1.6 * far ? end / 2 + 0.2 - 0.8 * far : x; if (won) look.x = mix(look.x, (stop(0) + Math.max(stop(4), stop(time.order[0]) + 1.9)) / 2, sm(won)); }
   const eyeAt = new Vector3();
+  const put = (x, y, z) => { eyeAt.set(x, y, z).project(cam); return [(eyeAt.x + 1) / 2 * st.w, (1 - eyeAt.y) / 2 * st.h]; };
+  // 跑出畫面的：小頭像排在牠自己那條跑道的邊上
   function marks() {
-    const row = [0, 0]; tags.forEach((t, p) => { const x = quiet() ? 99 : (eyeAt.set(at[p] * CELL, 0.5, laneZ(p)).project(cam).x + 1) / 2 * st.w, side = x === 99 ? -1 : x < 6 ? 0 : x > st.w - 6 ? 1 : -1, where = side < 0 ? "" : [side, row[side]++, Math.max(0, Math.min(L, Math.floor(at[p] + 0.01)))].join(); if (t.told === where) return; t.told = where; if (!where) { t.el.style.visibility = "hidden"; return; } const [, k, n] = where.split(","); t.n.data = +n ? n + " 格" : "起點"; t.el.style.left = side ? "auto" : "2px"; t.el.style.right = side ? "2px" : "auto"; t.el.style.top = 4 + k * 32 + "px"; t.el.style.visibility = "visible"; });
+    tags.forEach((t, p) => { const x = put(at[p] * CELL, 0.5, laneZ(p))[0], side = done || !v || !v.run ? -1 : x < 6 ? 0 : x > st.w - 6 ? 1 : -1, y = side < 0 ? 0 : Math.round(Math.max(2, Math.min(st.h - 26, put(look.x + (side - 0.5) * look.W * 0.9, 0.36, laneZ(p))[1] - 12))), where = side < 0 ? "" : [side, y, Math.max(0, Math.min(L, Math.floor(at[p] + 0.01)))].join(); if (t.told === where) return; t.told = where; if (!where) { t.el.style.visibility = "hidden"; return; } t.n.data = where.endsWith(",0") ? "起點" : where.split(",")[2] + " 格"; t.el.style.left = side ? "auto" : "2px"; t.el.style.right = side ? "2px" : "auto"; t.el.style.top = y + "px"; t.el.style.visibility = "visible"; });
   }
+  // 看馬的時候，丟進去的東西上面寫是誰丟的；開跑就收起來
+  function label() { const all = v.run ? [] : [...things.values()]; names.forEach(({ el, n }, i) => { const m = all[i], name = m ? who(m.userData.c.by) : ""; if (!name) { el.style.visibility = "hidden"; return; } n.data = name; const [x, y] = put(m.position.x, m.userData.c.d > 0 ? 0.62 : 0.34, laneZ(m.userData.c.p)); el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; el.style.visibility = x < 0 || x > st.w ? "hidden" : "visible"; }); }
   const tell = s => { if (say.data === s) return; say.data = s; sayEl.style.visibility = s ? "visible" : "hidden"; };
 
   // ---------- 擺 ----------
   const who = uid => ((v.who || []).find(w => w.uid === uid) || {}).name || "";
   function lay(c, id) { const m = c.d > 0 ? makeCushion(c.key && itemHTML({ kind: "pillow", key: c.key }), who(c.by), () => st.kick()) : makeBanana(); scene.add(m); m.userData.c = c; things.set(id, m); return m; }
-  function rest(m) { const c = m.userData.c; m.visible = true; m.position.set(c.at == null ? (c.d > 0 ? 1.1 : 1.8) : c.at * CELL, 0, laneZ(c.p)); m.rotation.set(0, 0, 0); m.scale.setScalar(1); }
+  function rest(m) { const c = m.userData.c; m.visible = true; if (m.userData.tag) m.userData.tag.visible = !!v.run; m.position.set(c.at == null ? 1.7 + (c.p % 2 * 2 + (c.d > 0 ? 0 : 1)) * (small ? 0.85 : 1.9) : c.at * CELL, 0, laneZ(c.p) - (v.run ? 0.2 : 0)); m.rotation.set(0, 0, 0); m.scale.setScalar(1); }
   function scenery(next, bet) {
     v = next; if (v.L !== L || !!v.wax !== wax) { L = v.L; wax = !!v.wax; if (hall) freeAll(hall); hall = makeHall(L, wax, arts, small, () => { if (mine()) st.kick(); }); if (!tape) { tape = makeTape(); scene.add(tape); } tape.position.x = L * CELL; scene.add(hall); }
     if (race !== v.race) { things.forEach(m => freeAll(m)); things.clear(); race = v.race; }
@@ -96,8 +102,8 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
 
   // ---------- 跑：第 T 秒長什麼樣 ----------
   function pose(t) { // t：閘門打開以後第幾秒
-    let lead = 0; actors.forEach((a, p) => {
-      calm(a); const x = at[p] = time.x(p, t), sp = t < 0 ? 0 : Math.max(0, time.speed(p, t)), beat = time.beat(p, t), u = t / time.B % 1; const far = 1 - sm(span(t, -2.9, -1.5)); a.g.position.x = t <= 0 ? line(p, far) : mix(-0.08, x * CELL, sm(c01(t / 0.4))); // 多壹格的那隻，閘門開了才衝出去 lead = Math.max(lead, x);
+    actors.forEach((a, p) => {
+      calm(a); const x = at[p] = time.x(p, t), sp = t < 0 ? 0 : Math.max(0, time.speed(p, t)), beat = time.beat(p, t), u = t / time.B % 1; const far = 1 - sm(span(t, -2.9, -1.5)); a.g.position.x = t <= 0 ? line(p, far) : mix(-0.08, x * CELL, sm(c01(t / 0.4))); // 多壹格的那隻，閘門開了才衝出去
       const foot = x * Math.PI * 0.75, go = c01(sp / 2); a.body.position.y = 0.13 * go * Math.abs(Math.sin(foot)); a.body.rotation.z = -0.07 * Math.min(1, sp / 3) + 0.05 * go * Math.sin(foot); const press = go * Math.max(0, 1 - Math.abs(Math.sin(foot)) * 3) * 0.12; a.body.scale.set(1 + press, 1 - press, 1);
       if (beat === 4) { a.body.rotation.z -= 0.17 * hop(u); a.wind.visible = true; a.wind.scale.set(0.5 + 0.7 * hop(u), 1, 1); }
       if (beat === 0 && t > 0) { const k = hop(c01(u * 1.25)); a.body.rotation.z -= 0.62 * k; a.body.position.y -= 0.05 * k; a.body.rotation.x = 0.25 * k; }
@@ -105,16 +111,16 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
       if (a.cap && beat !== 0 && go > 0.2) a.cap.hat.position.y = 2 * go * Math.abs(Math.sin(foot - 0.6));
     });
     things.forEach(m => { const c = m.userData.c; rest(m); const e = time.hits.find(q => q.p === c.p && q.at === c.at && q.d === c.d); if (!e || t < e.t) return; const a = actors[c.p], u = (t - e.t) / 0.62;
-      if (c.d > 0) { m.scale.y = 1 - 0.75 * hop(c01(u * 2.2)); m.scale.x = 1 + 0.25 * hop(c01(u * 2.2)); if (u > 0.45) { const k = c01((u - 0.45) / 0.5); m.scale.setScalar(1 - k); m.visible = k < 1; } if (u < 1) { a.body.position.y += 0.75 * hop(c01(u)); a.body.rotation.z += 0.28 * hop(c01(u)); a.body.scale.set(1 - 0.12 * hop(c01(u)), 1 + 0.14 * hop(c01(u)), 1); } }
+      if (c.d > 0) { m.scale.y = 1 - 0.75 * hop(c01(u * 2.2)); m.scale.x = 1 + 0.25 * hop(c01(u * 2.2)); m.position.z -= 0.12; if (u > 0.2) { const k = c01((u - 0.2) / 0.35); m.scale.setScalar(1 - k); m.visible = k < 1; } if (u < 1) { a.body.position.y += 0.75 * hop(c01(u)); a.body.rotation.z += 0.28 * hop(c01(u)); a.body.scale.set(1 - 0.12 * hop(c01(u)), 1 + 0.14 * hop(c01(u)), 1); } }
       else { const k = c01(u); m.position.x += 1.5 * k; m.position.y = 0.75 * hop(k); m.rotation.y = 10 * k; m.visible = k < 1; if (u < 1.25) { const w = c01(u / 1.25); a.body.rotation.z += 1.15 * hop(w); a.body.position.y += 0.22 * hop(w); } } });
-    hall.userData.gate(sm(c01(t / 0.3))); const cut = t - time.win; tape.userData.cut(cut > 0 ? c01(cut / 0.55) : 0, time.order[0], cut > 1.1); return lead;
+    hall.userData.gate(sm(c01(t / 0.3))); const cut = t - time.win; tape.userData.cut(cut > 0 ? c01(cut / 0.55) : 0, time.order[0], cut > 1.1);
   }
   const leadAt = t => { let n = 0; for (let k = -3; k <= 1; k++) n += Math.max(0, ...[0, 1, 2, 3, 4].map(p => time.x(p, Math.max(0, t + k * 0.16)))); return n / 5 * CELL; }; // 前後幾格的平均，鏡頭才不會壹頓壹頓
   function draw(T) {
     const { end, slow, order, win } = time, back = end + (slow ? SLOW_SEC : 0), one = order[0]; let t = T, photo = false;
     if (slow && T > end && T < back) { const k = (T - end) / SLOW_SEC; t = mix(slow[0], slow[1], Math.min(1, k * 1.25)); if (time.tie && k > 0.58) { t = Math.min(time.cross[order[0]], t); photo = true; } } else if (T >= back) t = end + (T - back) * 0.6;
-    pose(t); st.canvas.style.filter = photo ? "grayscale(1) contrast(1.15)" : ""; follow(T >= back ? time.x(one, t) * CELL + 1.3 * sm(c01((T - back) / 0.7)) : leadAt(slow && T > end ? win : t), T >= back, 1 - sm(span(T, -2.9, -1.5))); if (T > end) look.near = 1;
-    if (T >= back) { const u = T - back, a = actors[one]; a.g.position.x += 1.9 * sm(c01(u / 0.7)); a.body.position.y = 0.32 * Math.abs(Math.sin(u * 5)) * (1 - c01((u - 1.6) / 0.8) * 0.8); a.body.rotation.z = 0.1 * Math.sin(u * 10); bits.at(a.g.position.x, laneZ(one)); bits.set(u + 0.01); prize(u); } else { const u = T - win; bits.at(L * CELL, laneZ(one)); bits.set(u > 0 && T < end ? u : 0); }
+    pose(t); st.canvas.style.filter = photo ? "grayscale(1) contrast(1.15)" : ""; follow(leadAt(slow && T > end ? win : t), T >= back ? c01((T - back) / 0.7) : 0, 1 - sm(span(T, -2.9, -1.5))); done = T >= back;
+    if (T >= back) { const u = T - back, a = actors[one]; actors.forEach((b, p) => { if (p !== one) b.mark.visible = false; b.g.position.x = mix(b.g.position.x, stop(p) + (p === one ? 1.9 : 0), sm(c01(u / 0.9))); }); a.body.position.y = 0.32 * Math.abs(Math.sin(u * 5)) * (1 - c01((u - 1.6) / 0.8) * 0.8); a.body.rotation.z = 0.1 * Math.sin(u * 10); bits.at(a.g.position.x, laneZ(one)); bits.set(u + 0.01); prize(u); } else { const u = T - win; bits.at(L * CELL, laneZ(one)); bits.set(u > 0 && T < end ? u : 0); }
     tell(T < -2.98 ? "" : T < 0 ? String(Math.ceil(-T)) : T < 0.7 ? "跑！" : photo ? (T > back - 0.5 ? `${actors[one].name}贏了壹點點` : "看照片判定") : slow && T > end && T < back ? "放慢再看壹次" : T >= back ? `第壹名　${actors[one].name}` : ""); aim();
   }
   // 丟抱枕給第壹名的人：牠抱著那個抱枕
@@ -127,13 +133,13 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
 
   // ---------- 演 ----------
   function set(next, bet) {
-    turn++; const my = turn, fresh = scenery(next, bet); heard = 99; st.canvas.style.filter = "";
-    if (v.step === "pay" && time) { draw(time.total); tell(""); st.kick(); return; }
-    const idle = t => { wait(t); fresh.forEach(m => { const u = c01(t / 0.55), c = m.userData.c; rest(m); m.position.y = 1.6 * (1 - u * u); m.position.z += 2.2 * (1 - u); m.rotation.z = 6.283 * (1 - u) * (c.p % 2 ? 1 : -1); }); }; look.near = 0; follow(0, false, 1); tell(""); idle(9); aim(); st.kick();
+    turn++; const my = turn, fresh = scenery(next, bet); heard = 99; done = false; st.canvas.style.filter = "";
+    if (v.step === "pay" && time) { draw(time.total); tell(""); label(); st.kick(); return; }
+    const idle = t => { wait(t); fresh.forEach(m => { const u = c01(t / 0.55), c = m.userData.c; rest(m); m.position.y = 1.6 * (1 - u * u); m.position.z += 2.2 * (1 - u); m.rotation.z = 6.283 * (1 - u) * (c.p % 2 ? 1 : -1); }); }; look.near = 0; follow(0, false, 1); tell(""); idle(9); aim(); label(); st.kick();
     if (fresh.length) snd("raceThrow"); if (stillMotion() || document.hidden || hold != null || !mine()) return; st.run(4, (_, t) => { if (my === turn) idle(t * 4); }, linear);
   }
   async function play(next, bet) {
-    const my = ++turn; scenery(next, bet); if (!time) return; const T = () => (hold != null ? hold : (now() - v.run.start) / 1000), last = time.total; heard = T();
+    const my = ++turn; scenery(next, bet); if (!time) return; label(); const T = () => (hold != null ? hold : (now() - v.run.start) / 1000), last = time.total; heard = T();
     const step = () => { if (my !== turn || !mine()) return; const t = Math.max(-3.2, Math.min(last, T())); draw(t); hear(t); };
     if (hold != null) { step(); st.kick(); return new Promise(() => {}); }
     while (my === turn && !gone && T() < last) { if (stillMotion() || document.hidden || !mine()) { if (mine()) { draw(stillMotion() ? last : Math.min(last, T())); st.kick(); } if (stillMotion() || !mine()) return; await new Promise(r => setTimeout(r, 400)); } else await st.run(Math.max(0.05, Math.min(1, last - T())), step, linear); }
@@ -141,8 +147,8 @@ export async function makeRace({ host, caps = [], now = () => Date.now(), hold =
   }
 
   // ---------- 畫布 ----------
-  const fit = () => { const w = host.clientWidth, high = host.clientHeight; if (!w || !high || !mine()) return; if (st.w !== w || st.h !== high) st.size(w, high); if (v && !v.run) follow(0, false, 1); else if (v && time && v.step === "pay") draw(time.total); aim(); st.kick(); }, eye = new ResizeObserver(fit);
+  const fit = () => { const w = host.clientWidth, high = host.clientHeight; if (!w || !high || !mine()) return; if (st.w !== w || st.h !== high) st.size(w, high); if (v && !v.run) follow(0, false, 1); else if (v && time && v.step === "pay") draw(time.total); else if (hold != null && time) draw(hold); if (v && v.step === "pay") tell(""); aim(); if (v) label(); st.kick(); }, eye = new ResizeObserver(fit);
   function free() { if (gone) return; const had = st.view === view; gone = true; turn++; eye.disconnect(); host.classList.remove("gl"); out.remove(); st.canvas.style.filter = ""; if (had) { st.stopJobs(); st.view = null; st.onLost = null; st.canvas.remove(); } actors.forEach(a => a.free()); things.forEach(m => freeAll(m)); [hall, tape, bits.mesh].forEach(o => o && freeAll(o)); [zTex, windTex].forEach(t => t.dispose()); sun.dispose(); }
   st.stopJobs(); st.view = view; st.onLost = free; host.prepend(st.canvas, out); host.classList.add("gl"); eye.observe(host); fit();
-  return { set, play, free, canvas: st.canvas, spot(p) { const q = new Vector3(actors[p].g.position.x, 1.1, laneZ(p)).project(cam); return [(q.x + 1) / 2 * st.w, (1 - q.y) / 2 * st.h]; }, peek: () => ({ at: at.slice(), high: 0.9 * st.h / lens(look.near).H, wide: look.W, things: [...things.values()].filter(m => m.visible).length, say: say.data, calls: st.ren.info.render && st.ren.info.render.calls, arts: arts.length }) };
+  return { set, play, free, canvas: st.canvas, spot: p => put(actors[p].g.position.x, 1.1, laneZ(p)), peek: () => ({ at: at.slice(), high: 0.9 * st.h / lens(look.near).H, wide: look.W, things: [...things.values()].filter(m => m.visible).length, say: say.data, calls: st.ren.info.render && st.ren.info.render.calls, arts: arts.length }) };
 }
