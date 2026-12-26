@@ -34,6 +34,7 @@ import { casWkSync, casWkView } from "../shared/casino/week.js";
 import { casPassView } from "../shared/casino/pass_view.js";
 import { casWheelInfo, casWheelSpin } from "../shared/casino/wheel.js";
 import { casHInplay } from "../shared/casino/holdem.js";
+import { casRaceInplay } from "../shared/casino/race_room.js";
 import { casMiscountInfo, casMiscountSpin } from "../shared/casino/miscount.js";
 import { titlePublish } from "../shared/core/titles.js";
 import { casCellarDive, casCoopGift } from "../shared/casino/find.js";
@@ -494,7 +495,7 @@ export const actBuy = (ctx, d) => {
 async function reportSnap(day) {
   const fxDoc = casFxaOn() ? await stocksFx() : null; // 美股改用美金（決定 0177）：淨值裡的美股、外幣照即時匯率算
   return db().runTransaction(async tx => {
-    const [hs, ws, rs, ts, hds] = await Promise.all([tx.get(houseRef()), tx.get(db().collection("casinoWallets")), tx.get(db().collection("casinoRounds")), tx.get(db().collection("casinoTables")), tx.get(db().collection("casinoHoldem"))]);
+    const [hs, ws, rs, ts, hds, race] = await Promise.all([tx.get(houseRef()), tx.get(db().collection("casinoWallets")), tx.get(db().collection("casinoRounds")), tx.get(db().collection("casinoTables")), tx.get(db().collection("casinoHoldem")), tx.get(db().doc("casinoRace/main"))]);
     const house = casHouseFix(parse(hs), null).house;
     if (fxDoc) casFxApply(house, fxDoc);
     const wallets = ws.docs.map(d => casWalletFix(JSON.parse(d.data().data), null));
@@ -502,6 +503,7 @@ async function reportSnap(day) {
     rs.docs.forEach(d => { const r = JSON.parse(d.data().data); if (r && r.state === "playing") inplay += Math.floor(+r.bet) || 0; });
     ts.docs.forEach(d => { const t = JSON.parse(d.data().data); Object.values((t && t.seats) || {}).forEach(s => { if (s && !s.npc && s.bet > 0 && s.out == null) inplay += Math.floor(+s.bet) || 0; }); });
     hds.docs.forEach(d => { inplay += casHInplay(JSON.parse(d.data().data)); }); // 德州撲克桌上的籌碼（沒投入的加投入的，決定 0150）
+    inplay += casRaceInplay(race.exists ? JSON.parse(race.data().data) : null); // 佩佩賽跑還沒結算的館友注（決定 0265）
     const snap = casBookSnap(wallets, house, inplay, day);
     if (house.pool && house.pool.uid) { snap.poolNws = {}; for (const u of Object.keys(house.pool.who || { [house.pool.uid]: 1 })) { const pd = ws.docs.find(d => d.id === u); if (pd) snap.poolNws[u] = casNetWorth(casWalletFix(JSON.parse(pd.data().data), null), house); } } // 決定 0132：池子水位要的淨值（只有伺服器的日報看到）
     // 館內 GDP 用：還沒結帳的旅客花費，在複本上結到今天算出來（casGdpPend）
@@ -561,6 +563,7 @@ export async function casReport() {
   const t = now(), day = taipeiDay(t), ref = db().doc(`casinoReport/${day}`);
   let s = await ref.get();
   if (!s.exists) {
+    await (await import("./race.js")).raceSettleStale().catch(e => console.warn("賽跑舊場結不掉", e && e.message)); // 佩佩賽跑沒人看的舊場先結掉（決定 0265）
     const snap = await reportSnap(day);
     const prevQ = await db().collection("casinoReport").where("day", "<", day).orderBy("day", "desc").limit(14).get();
     const olds = prevQ.docs.map(d => JSON.parse(d.data().data)).reverse(); // 由舊到新（最多 14 份，算景氣指數的成長率用）

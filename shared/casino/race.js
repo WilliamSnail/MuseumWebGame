@@ -89,20 +89,20 @@ const RACE_OUT = []; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if 
 export const casRaceNet = bets => RACE_OUT.map(([i, j]) => bets.reduce((a, b) => a + (raceHit(b, i, j) ? casSbPay(b.amt, b.m) : 0) - b.amt, 0));
 
 // 這一場最多能贏多少（唯一的入口）。house、day 跟轉盤一樣：莊家吃緊時一起變小；lost 賽跑今天淨賠了多少（館友＋旅客）。
-// 回傳 { hall 館友合計, one 一個人, maxBet 一個人最多押, closed 原因｜null }。
+// 回傳 { hall 館友合計, one 一個人, maxBet 一個人最多押, closed 原因｜null, small 現在是不是改收小注 }。
 // 今天賠到 dayStop 以後：NUM.casino.race.stopped 是 null 就停收；寫了 { one, hall } 就改收小注
 export function casRaceCap(house, day, lost) {
   const C = NUM.casino.race, shut = { hall: 0, one: 0, maxBet: 0, closed: "今天莊家賠不動了，明天再來。" };
   if (!house || !Number.isFinite(house.bankroll) || !Number.isFinite(lost)) return shut; // 數字壞掉就不收，不能變成「沒有上限」
   const left = casPayLeft(house, day), base = Math.max(0, Math.min(C.hallWin, Math.floor(house.bankroll / 15), left));
-  let hall = base, one = Math.floor(base * C.share), closed = null;
+  let hall = base, one = Math.floor(base * C.share), closed = null, small = false;
   if (lost >= C.dayStop) {
-    if (C.stopped) { hall = Math.min(hall, C.stopped.hall); one = Math.min(one, C.stopped.one); }
+    if (C.stopped) { hall = Math.min(hall, C.stopped.hall); one = Math.min(one, C.stopped.one); small = true; }
     else { hall = 0; one = 0; closed = "今天莊家賠不動了。"; }
   }
   if (!Number.isFinite(hall) || !Number.isFinite(one)) return shut;
   if (!closed && left <= 0) closed = shut.closed;
-  return { hall, one, maxBet: Math.min(C.maxBet, casSbTop(house, day)), closed };
+  return { hall, one, maxBet: Math.min(C.maxBet, casSbTop(house, day)), closed, small };
 }
 
 // uid 在這一隻、這種押法上還能押多少（bets 是這一場已經收的全部）。旅客的注不占館友的額度
