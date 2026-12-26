@@ -4,10 +4,12 @@
 //  字都不在立體畫面裡：黑板、買到什麼、菜單都是壹般的字。刷卡只是演出，扣的是手上的籌碼，畫面不要寫成從存款扣。
 //  貴的（珍藏品那壹區）第壹下變成「確定買？」，再按才買。價錢、機率、效果都在 shared/casino/，這裡只畫。
 //  菜單下面「牌桌用的」：德州賭神版的道具（shared/casino/truck_items.js）。伺服器沒給 truck 就沒有這段。買了進道具，不進體力那套。
+//  再下面「戒指、手錶」：買壹次永久、可以換戴。伺服器沒給 rings（開關關著）就沒有這段。小圖是樣圖切的佔位（web/public/diner/ring-*.webp）。
 //  登記成 ADDONS.casinoDiner = { pane, note }（ui_casino.js 的餐車頁籤和右欄叫它）。樣子在 css/rooms/casino/diner.css（dn-）
 // ================================================================
 import { CAS_HALL_NOTES, CAS_MENU, CAS_TEXT } from "../../../../shared/casino/text.js";
 import { casFill, casNum } from "../../../../shared/casino/core.js";
+import { NUM } from "../../../../shared/core/config.js";
 import { casFoodWords } from "../../../../shared/casino/wallet.js";
 import { todayStr } from "../../../../shared/core/logic.js";
 import { ADDONS, markText } from "../../core/ui_core.js";
@@ -50,7 +52,7 @@ function stage3d(host) {
 export function dinerLeave() { if (T && T.ctl) T.ctl.end(); T = null; }
 
 function stage(S, w) {
-  const got = S.dinerGot, it = got && (CAS_MENU.find(x => x.id === got.id) || tkThing(got.id));
+  const got = S.dinerGot, it = got && (CAS_MENU.find(x => x.id === got.id) || tkThing(got.id) || rgThing(got.id, S));
   const host = h("div", { class: "dn-host", "aria-hidden": "true" },
     h("div", { class: "dn-awning" }), h("div", { class: "dn-lights" }), h("div", { class: "dn-counter" }),
     h("div", { class: "dn-tray" }, h("img", { src: "/diner/prop-tray.webp", alt: "" }), it ? h("img", { class: "dn-food" + (got.fresh ? " dn-in" : ""), src: it.src || `/diner/m-${it.id}.webp`, alt: "" }) : null),
@@ -165,6 +167,60 @@ function buyItem(x) {
   });
 }
 
+// ---------- 戒指、手錶（NUM.casino.rings；伺服器給的 S.rings） ----------
+const SURE = 10000000; // 這個價錢起按買要再問壹次
+const bigMoney = n => (n >= 100000000 && n % 10000000 === 0 ? `${n / 100000000} 億` : n % 10000 === 0 ? `${casNum(n / 10000)} 萬` : casNum(n));
+const rgPic = k => (k === "jade" ? "/casino/item-ring.webp" : `/diner/ring-${k}.webp`);
+const who = id => ((NPC_ROSTER.find(n => n.id === id) || {}).name || "").replace(/^.+的/, ""); // 「阿偉的阿嬤」寫「阿嬤」
+// 功效壹句：只寫誰比較會信、多幾秒，不寫機率
+function rgSay(x) {
+  if (x.watch) return `輪到你的時候多 ${x.secs} 秒。`;
+  if (!x.like) return "開幕送的，沒有加成。";
+  const R = NUM.casino.rings.list[x.k] || {};
+  const base = x.like === "all" ? "每位旅客都比較會信。" : x.like.length >= 4 ? "四位旅客都比較會信。" : `${x.like.map(who).join("、")}比較會信。`;
+  return base + (R.doubt ? "被抓到是假的，忘得比較快。" : "") + (R.extra ? "壹天還能多轉壹次。" : "");
+}
+function rgThing(id, S) {
+  const x = String(id).startsWith("rg-") && (S.rings || []).find(y => y.k === id.slice(3));
+  return x ? { id, src: rgPic(x.k), line: `買到${x.name}。` } : null;
+}
+function rgCard(x, S) {
+  const why = String(x.why || "").replace(/。$/, "");
+  let act;
+  if (x.worn) act = h("span", { class: "dn-worn" }, "戴著");
+  else if (x.owned) act = btn("換戴", () => wearRing(x), "primary small dn-buy", { disabled: S.busy ? true : null, "aria-label": `換戴${x.name}` });
+  else {
+    const b = btn(why || "買", () => { if (x.price >= SURE ? twice.press() : (disarm(), true)) buyRing(x); }, "primary small dn-buy", { disabled: why || S.busy ? true : null, "aria-label": why ? null : `買${x.name}` });
+    const ask = "確定？不能賣回";
+    const twice = armTwice(b, { ms: 3000, on: e => { e.textContent = ask; e.classList.add("dn-sure"); e.setAttribute("aria-label", `確定買${x.name}？${bigMoney(x.price)} 籌碼，不能賣回`); }, off: e => { e.textContent = "買"; e.classList.remove("dn-sure"); e.setAttribute("aria-label", `買${x.name}`); } });
+    act = b;
+  }
+  return h("li", { class: "dn-card dn-rg" + (x.worn ? " dn-on" : "") + (!x.owned && why ? " dn-off" : ""), "data-food": "rg-" + x.k },
+    h("img", { class: "dn-pic", src: rgPic(x.k), alt: "", loading: "lazy" }),
+    h("b", { class: "dn-name" }, x.name),
+    h("span", { class: "dn-tkd" }, rgSay(x)),
+    x.owned ? h("span", { class: "dn-price dn-have" }, "你有了") : h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), bigMoney(x.price)), act);
+}
+function rgSection(S) {
+  const list = (S.rings || []).filter(x => x.owned || (x.price != null && x.k !== "jade")); // 還沒定價的、沒領到的玉尾戒不列
+  if (!list.some(x => x.k !== "jade")) return null;
+  const group = (title, rows) => (rows.length ? [h("h4", null, title), h("ul", { class: "dn-cards" }, rows.map(x => rgCard(x, S)))] : null);
+  return h("section", { class: "dn-tk dn-rgs" }, h("h3", null, "戒指、手錶", h("small", null, "德州的賭神版戴")),
+    h("p", { class: "dn-rule" }, "買壹次永久，戴在手上別人看得到。壹手只算壹款。不能賣回，也不能送。"),
+    group("戒指", list.filter(x => !x.watch)), group("手錶", list.filter(x => x.watch)));
+}
+function buyRing(x) {
+  const id = "rg-" + x.k, S = casinoState();
+  return swipe(id, x.price, "ringBuy", { k: x.k, id: pressId() }, () => {
+    S.dinerLines = []; S.dinerGot = { id, fresh: true, words: ["戴上了"] };
+    note(`買到${x.name}，已經戴上。`, "good");
+  });
+}
+function wearRing(x) {
+  disarm();
+  return casinoAct("ringWear", { k: x.k }, r => { note((r.wore && r.wore.note) || `換戴${x.name}。`, "good"); });
+}
+
 // ---------- 堂主的字條 ----------
 function hallNote() {
   const d = todayStr(); let k = 0; for (const c of d) k = (k * 31 + c.charCodeAt(0)) % 9973;
@@ -183,6 +239,7 @@ function pane() {
     phone() ? h("div", { class: "dn-info" }, words(S, w, false)) : null,
     h("div", { class: "dn-groups" }, GROUPS.map(([title, test], i) => h("section", { class: "dn-group dn-g" + i }, h("h3", null, title), h("ul", { class: "dn-cards" }, menu.filter(test).map(it => card(it, S, w)))))),
     tkSection(S),
+    rgSection(S),
     wideSide() ? null : hallNote()); // 寬的放右欄（ui_casino.js 的 sideCol）
 }
 ADDONS.casinoDiner = { pane, note: hallNote, leave: dinerLeave };

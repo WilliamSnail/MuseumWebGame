@@ -130,3 +130,24 @@
   .dn-tkc .dn-buy.btn { min-height: 44px; }
   .dn-tkc .dn-buy.btn.dn-sure { max-width: none; white-space: nowrap; }
 }
+
+/* ---------- 戒指、手錶：戴著的那張金框，「戴著」不是鈕（沒有按鈕的樣子） ---------- */
+.dn-rule { font-size: var(--type-small); line-height: 1.5; color: #EADFC6; }
+.dn-rgs h4 { margin: 8px 0 4px; font-size: var(--type-small); letter-spacing: .2em; color: #F8E3A0; }
+.dn-rgs .dn-cards { flex: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.dn-card.dn-rg { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "pic tkd tkd" "price price buy"; gap: 2px 8px; }
+.dn-rg > .dn-tkd { align-self: start; }
+.dn-rg > .dn-price { justify-self: start; align-self: center; }
+.dn-rg > .dn-have { font-size: var(--type-small); font-family: inherit; color: #BFE6C8; }
+.dn-rg .dn-buy.btn { min-width: 76px; }
+.dn-rg .dn-buy.btn.dn-sure { min-width: 128px; }
+.dn-rg.dn-off .dn-pic { opacity: .75; }
+.dn-rg.dn-on { box-shadow: inset 0 0 0 2px #F0D590, inset 0 0 14px rgba(255, 210, 100, .3), 0 3px 5px rgba(0, 0, 0, .5); }
+.dn-worn { grid-area: buy; justify-self: end; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; font-size: var(--type-body); font-weight: 700; color: #F8E3A0; white-space: nowrap; }
+.dn-worn::before { content: "✓"; }
+@media (max-width: 760px) {
+  .dn-rgs .dn-cards { grid-template-columns: minmax(0, 1fr); }
+  .dn-card.dn-rg { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 6px 8px; }
+  .dn-rg .dn-buy.btn { min-height: 44px; }
+  .dn-worn { min-height: 44px; }
+}
