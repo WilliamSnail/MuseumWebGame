@@ -1,0 +1,146 @@
+// 餐車賣的戒指、手錶，兩人實打（電腦買來戴、手機當別人）：買和扣款、重送、兩個畫面、換戴、別人看不看得到、
+// 手錶多的秒數、每天算幾次、旅客接不接話、重新整理。開關（NUM.casino.rings.on）要先打開。
+"use strict";
+const path = require("path"), { pathToFileURL } = require("url");
+const { walk, screen, godTable, doc, rt, log, ck, sleep } = require("./lib.cjs");
+
+walk(async () => {
+  const src = f => import(pathToFileURL(path.resolve(__dirname, "../../../shared", f)).href);
+  const { NUM } = await src("core/config.js"), { HD_ITEM_OPEN } = await src("casino/holdem_items_say.js");
+  const R = NUM.casino.rings.list, DAY = NUM.casino.holdem.items.ringPerDay, TURN = NUM.casino.holdem.turnMs / 1000;
+  if (!NUM.casino.rings.on) throw new Error("戒指的開關沒打開");
+
+  const A = await screen("戒客", 1366, 650), P = await screen("戒客", 360, 640), B = await screen("對座人", 360, 640); // 前兩個是同一個帳號
+  const RICH = 2000000000;
+  await A.setWallet(x => { x.chips = RICH; x.hdi = { gift: true, giftSeen: true, ring: true }; }); // 開幕禮當作領過了
+  const chips = async () => (await A.wallet()).chips, hdi = async () => (await A.wallet()).hdi || {};
+  const settle = () => sleep(5000);
+  const tabName = X => X.B.run(`[...document.querySelectorAll(".dn-tab")].map(b => b.textContent).join("／")`);
+  const rings = async X => { await X.casino("餐車"); await X.B.run(`[...document.querySelectorAll(".dn-tab")].find(b => b.textContent === "戒指手錶")?.click()`); await sleep(800); };
+  const q = k => `document.querySelector('.dn-card[data-food="tk-ring-${k}"]')`;
+  const card = (X, k) => X.B.run(`(() => { const c = ${q(k)}; if (!c) return null; c.scrollIntoView({ block: "center" }); const b = c.querySelector(".dn-buy"); return { worn: !!c.querySelector(".dn-worn"), btn: b ? b.textContent.trim() : "", off: !!(b && b.disabled), has: /你有了/.test(c.textContent) }; })()`);
+  const press = async (X, k) => { await card(X, k); await sleep(400); await X.press(`${q(k)}.querySelector(".dn-buy")`, "戒指卡的鈕 " + k); };
+
+  await rings(A);
+  ck("三個頁籤", (await tabName(A)) === "吃的／牌桌用的／戒指手錶", await tabName(A));
+  ck("六款戒指、四款手錶都在架上", await A.has(`${JSON.stringify(Object.keys(R).filter(k => k !== "jade"))}.every(k => document.querySelector('.dn-card[data-food="tk-ring-' + k + '"]'))`));
+  await A.shot("01_餐車");
+
+  // 便宜的按一下
+  let c0 = await chips(); await press(A, "silver"); await settle();
+  let h = await hdi(), k = await card(A, "silver"); await A.shot("02_買了第一只");
+  ck("便宜的按一下就買、照價扣、直接戴上", c0 - (await chips()) === R.silver.price && h.wear === "silver" && k.worn);
+  // 貴的要按兩下
+  c0 = await chips(); await press(A, "ruby"); await sleep(400); k = await card(A, "ruby"); await A.shot("03_問一次");
+  ck("貴的第一下只問、不扣", (await chips()) === c0 && /確定/.test(k.btn), k.btn);
+  await A.press(`${q("ruby")}.querySelector(".dn-buy")`, "確定"); await settle();
+  h = await hdi(); ck("第二下才扣、照價", c0 - (await chips()) === R.ruby.price && h.wear === "ruby");
+
+  // 錢不夠
+  await A.setWallet(x => { x.chips = 500; }); await rings(P); k = await card(P, "wood"); await P.shot("04_手機_錢不夠");
+  ck("錢不夠按不下去、寫原因", k.off && !!k.btn && k.btn !== "買", k.btn);
+  const r0 = await P.call("casino", { act: "ringBuy", k: "wood", id: "poor1" });
+  ck("錢不夠伺服器不賣", !r0.bought && (await chips()) === 500 && !((await hdi()).rings || []).includes("wood"));
+  await A.setWallet(x => { x.chips = RICH; });
+
+  // 同一次重送
+  c0 = await chips(); const r1 = await A.call("casino", { act: "ringBuy", k: "wood", id: "same1" }), r2 = await A.call("casino", { act: "ringBuy", k: "wood", id: "same1" });
+  ck("同一次重送只扣一次", !!r1.bought && !!(r2.bought && r2.bought.again) && c0 - (await chips()) === R.wood.price);
+  c0 = await chips(); await Promise.all(["x", "y", "z"].map(i => A.call("casino", { act: "ringBuy", k: "seal", id: "race" + i })));
+  ck("同一瞬間送三次只扣一次", c0 - (await chips()) === R.seal.price && ((await hdi()).rings || []).filter(x => x === "seal").length === 1);
+  // 兩個畫面：兩邊都先打開再各按一次
+  await rings(A); await rings(P); c0 = await chips();
+  await press(A, "gold"); await A.press(`${q("gold")}.querySelector(".dn-buy")`, "確定"); await settle();
+  k = await card(P, "gold"); if (!k.has) { await press(P, "gold"); await sleep(400); k = await card(P, "gold"); if (/確定/.test(k.btn)) await P.press(`${q("gold")}.querySelector(".dn-buy")`, "確定"); await settle(); }
+  k = await card(P, "gold"); await P.shot("05_手機_另一邊買過");
+  ck("兩個畫面各買一次只扣一次、舊畫面換成已經有了", c0 - (await chips()) === R.gold.price && k.has);
+
+  // 其餘的用指令買齊（要用到的）
+  for (const x of ["pepe", "gear"]) { const r = await A.call("casino", { act: "ringBuy", k: x, id: "buy-" + x }); if (!r.bought) ck("買得到 " + x, false, r.reason); }
+  await rings(A); await press(A, "silver"); await settle(); k = await card(A, "silver"); await A.shot("06_換戴");
+  ck("餐車上換戴", k.worn && (await hdi()).wear === "silver");
+  await A.B.run(`location.reload()`); await sleep(2000); await rings(A);
+  h = await hdi(); k = await card(A, "silver");
+  ck("重新整理後買的、戴的都在", ["silver", "ruby", "wood", "seal", "gold", "pepe", "gear"].every(x => (h.rings || []).includes(x)) && k.worn && (await card(A, "ruby")).has);
+  await P.B.send("Page.navigate", { url: "about:blank" });
+
+  // ---------- 上桌 ----------
+  await A.setWallet(x => { x.chips = RICH; });
+  const pid = await godTable(A, B);
+  const tab = () => doc("casinoHoldem/" + pid), view = X => X.view("casinoHoldem", pid);
+  const invite = async () => { for (let n = 0; n < 4 && Object.keys((await tab()).seats).filter(x => x.startsWith("npc:")).length < 3; n++) for (const X of [A, B]) { const w = await X.call("casinoHoldem", { act: "npcWho", pid }); for (const y of w.who || []) { const r = await X.call("casinoHoldem", { act: "npcInvite", pid, npc: y.id }); if (r.invite && r.invite.accepted) break; } } };
+  await invite();
+  const guests = () => tab().then(t => Object.keys(t.seats).filter(x => x.startsWith("npc:")).length);
+  ck("有旅客坐下", (await guests()) > 0, (await guests()) + " 位");
+
+  const talk = new Map(); // 這張桌上說過的話：手號＋內容
+  const note = async () => { const t = await tab(); for (const y of t.talk || []) talk.set(y.hand + "|" + y.text, y); return t; };
+  const lines = scene => new Set(Object.values(HD_ITEM_OPEN[scene]).flat().flatMap(x => x.split("｜")));
+  const heard = (scene, hand) => [...talk.values()].filter(y => (!hand || hand.includes(y.hand)) && String(y.text).split("｜").some(p => lines(scene).has(p))).length;
+  const act = async X => { const b = X.btn("/^(過牌|跟注)/"); if (await X.has(b)) { await X.press(b, "過牌或跟注"); await sleep(700); } else await sleep(600); };
+  const go = async (ok, what, ms = 180000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      const v = await view(A); await note(); if (ok(v)) return v;
+      if (v.toAct === A.uid) await act(A); else if (v.toAct === B.uid) await act(B); else await sleep(700);
+      for (const X of [A, B]) if (await X.has(X.btn("/^看懂了/"))) await X.tap("/^看懂了/", "看懂了");
+    }
+    throw new Error("走不到：" + what);
+  };
+  const myTurn = v => v.phase === "play" && v.toAct === A.uid && v.seats.filter(s => s.st === "in").length >= 2;
+  const nextTurn = after => go(v => myTurn(v) && v.hand > after, "下一手輪到戴的人");
+  const secsText = X => X.B.run(`+((document.body.innerText.match(/輪到[^\\n]{0,12}?[·・]\\s*(\\d+)\\s*秒/) || [])[1] || 0)`);
+  const read = async () => { const r = (await hdi()).read || {}; return { n: r.n || 0, extra: r.extra || 0 }; };
+  const wear = k => A.call("casino", { act: "ringWear", k });
+  const turnIt = async () => {
+    await A.press(`document.querySelector(".hdi-item.ring")`, "戒指那格"); await A.press(`document.querySelector(".hdi-card .hdi-go button.primary")`, "轉或看錶");
+    await sleep(900);
+  };
+
+  // 手錶：戴上以後下一手輪到自己多幾秒；打到一半換，下一手才算
+  await wear("silver"); let v = await go(myTurn, "第一次輪到"); let hand = v.hand;
+  await wear("gear"); v = await view(A);
+  ck("打到一半換，這手不變、下一手才換", v.hi.wear === "silver" && v.hi.wearNext === "gear", v.hi.wear + "→" + v.hi.wearNext);
+  ck("沒戴錶時倒數是原本的", (v.deadline - v.now) / 1000 <= TURN);
+  v = await nextTurn(hand); hand = v.hand;
+  const bv = await view(B), left = (v.deadline - v.now) / 1000, sa = await secsText(A), sb = await secsText(B);
+  await A.shot("07_戴錶輪到自己"); await B.shot("07_看別人倒數");
+  ck("戴錶輪到自己多幾秒", v.hi.wear === "gear" && left > TURN && left <= TURN + R.gear.secs, left.toFixed(1) + " 秒");
+  ck("另一個人拿到同一個期限", bv.deadline === v.deadline);
+  ck("兩邊畫面的倒數對得上", sa > TURN - 3 && Math.abs(sa - sb) <= 2, sa + "／" + sb);
+
+  // 看錶：別人看得到；不算轉戒指的台詞；同一手不能兩次
+  const watchHands = [], n0 = (await read()).n;
+  await turnIt(); await note();
+  ck("別人看得到是手錶", ((await view(B)).hi.pub || []).some(e => e.k === "ring" && e.uid === A.uid && e.style === "gear") && await B.has(`/看手錶/.test(document.body.innerText)`));
+  await B.shot("08_別人看到看錶"); watchHands.push(hand);
+  ck("今天次數加一", (await read()).n === n0 + 1);
+  const again = await A.call("casinoHoldem", { act: "item", pid, item: "ring", hand }); await note();
+  ck("同一手再按不會多算", (await read()).n === n0 + 1, again.ok === false ? "" : "回重送");
+
+  // 換回戒指：別人看得到哪一款；換款次數照算不重來
+  await wear("ruby"); await invite(); v = await nextTurn(hand); hand = v.hand;
+  await turnIt(); await note();
+  ck("別人看得到是哪一款戒指", ((await view(B)).hi.pub || []).some(e => e.k === "ring" && e.uid === A.uid && e.style === "ruby") && await B.has(`/轉戒指/.test(document.body.innerText)`));
+  await B.shot("09_別人看到轉戒指"); await A.shot("09_轉戒指");
+  ck("換款不重算，接著數", (await read()).n === n0 + 2);
+  for (const x of ["pepe", "silver"]) { await wear(x); v = await nextTurn(hand); hand = v.hand; await turnIt(); await note(); }
+  let rd = await read();
+  ck("換四款轉四次，次數是四；戴佩佩戒轉過才多一次，不會一直加", rd.n === n0 + 4 && rd.extra === R.pepe.extra, `次數 ${rd.n - n0}，多 ${rd.extra}｜上限 ${DAY}＋${rd.extra}`);
+
+  // 旅客接話：看錶、換戒指都是抽機率的，多打幾手
+  const flip = ["gold", "black"];
+  for (let i = 0; i < 16 && !(heard("watch", watchHands) && heard("newring")); i++) {
+    const x = i % 2 ? (await A.call("casino", { act: "ringBuy", k: "black", id: "buy-black" }), "ruby") : flip[0];
+    await wear(x); await invite(); v = await nextTurn(hand); hand = v.hand;
+    if (R[x].watch) { await turnIt(); await note(); watchHands.push(hand); }
+    await sleep(800); await note();
+  }
+  ck("旅客對看錶有接話", heard("watch", watchHands) > 0, `看了 ${watchHands.length} 次，聽到 ${heard("watch", watchHands)} 句`);
+  ck("旅客對換戒指有接話", heard("newring") > 0, `聽到 ${heard("newring")} 句`);
+  const onlyWatch = watchHands.filter(n => ![...talk.values()].some(y => y.hand === n && String(y.text).split("｜").some(p => lines("ring").has(p))));
+  ck("看錶不會引出轉戒指的台詞", onlyWatch.length === watchHands.length);
+  await A.shot("10_旅客接話"); await B.shot("10_旅客接話");
+
+  for (const X of [B, A]) await X.call("partyAction", { pid, act: "leave" });
+});
