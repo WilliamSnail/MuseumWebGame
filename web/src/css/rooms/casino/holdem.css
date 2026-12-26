@@ -319,8 +319,8 @@
 @media (max-width: 760px) {
   .hdi-eds-h { display: none; }
   .hdi-eds { left: 6%; right: 6%; top: 50px; }
-  .hdi-ed { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 4px; min-height: 74px; padding: 2px; } .hdi-ed-pic img { width: 70px; } .hdi-ed-t { text-align: left; }
-  .hdi-ed small { line-height: 1.25; } .hdi-ed small span { display: block; } .hdi-ed-ok { right: auto; left: -8px; }
+  .hdi-ed { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 2px; min-height: 74px; padding: 2px 6px 2px 2px; } .hdi-ed-pic img { width: 64px; } .hdi-ed-t { text-align: left; }
+  .hdi-ed small { line-height: 1.25; } .hdi-ed small span { display: block; }
   .hd-felt.hd-felt:has(.hdi-eds) .hd-ask { top: 136px; } .hd-felt:has(.hdi-eds) .hd-ask small { display: inline; margin-left: 6px; }
   .hd-felt.hd-felt:has(.hdi-eds) .hd-lvs { top: 154px; }
 }
@@ -330,3 +330,12 @@
   .nb-frame:has(button.hdo-pill) .hd-felt.hd-felt:has(.hdi-eds) .hd-lvs { top: 172px; }
 }
 .hdi-bar > .hdi-play { position: absolute; top: -20px; left: 0; right: 0; width: max-content; margin: 0 auto; padding: 0 8px; border-radius: 10px; font: 700 var(--type-tiny)/1.5 var(--serif); white-space: nowrap; color: #FFE7A0; background: rgba(12, 24, 16, .9); pointer-events: none; }
+@media (min-width: 761px) { .hd-felt.hd-felt:has(.hdi-eds) .hd-lvs { left: 45.5%; right: 6%; gap: 6px; } .hd-felt:has(.hdi-eds) .hd-lv b { padding-inline: 4px; font-size: var(--type-small); } } /* 1280 寬：四顆盲注鈕不能黏在壹起 */
+/* 大螢幕：桌子中間很空，牌子和籌碼壹起放大 */
+@media (min-width: 1500px) and (min-height: 760px) {
+  .hd-felt.hd-felt:has(.hdi-eds) .hdi-eds { left: 8.5%; width: 34.5%; } .hdi-ed-pic img { height: 122px; }
+  .hd-felt.hd-felt:has(.hdi-eds) .hd-lvs { height: 224px; } .hd-felt.hd-felt:has(.hdi-eds)::after { height: 224px; }
+  .hd-felt:has(.hdi-eds) .hd-lv .seats-heap { scale: 1.25; transform-origin: bottom center; margin-top: 16px; } .hd-felt:has(.hdi-eds) .hd-lv b { font-size: var(--type-body); }
+}
+.hd-felt .seats-cards > .hdi-seen { bottom: -4px; line-height: 1.15; font-weight: 700; } /* 貼著牌的下緣，花色要看得到 */
+.hd-felt .seats-seat:has(.hdi-shown) { z-index: 6; } .hd-felt .seats-cards:has(> .hdi-seen) { z-index: 8; } /* 看到的牌不能被「跟注」那些字壓住 */
