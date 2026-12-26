@@ -9,6 +9,7 @@
 //      .userData.sky                 這壹場的顏色和燈（race_hall.js 的 SKY）
 //  跑道只比佩佩窄壹點點（美術統籌 12-26：太寬的話佩佩看起來很小，橋也會蓋住整群）；高度放大 HIGH 倍，帽子才不會穿過橋。
 //  整條賽道大約 13 次畫完：路面壹張圖、字和箭頭壹張圖、畫壹張圖，其他照材質合起來（weld）。加東西時不要每個都開新的材質。
+//  整片地板和路佔滿畫面，每壹點多讀壹次圖就會慢：路讀圖取 2 份、牆 1 份（anisotropy），光圈不要在 shader 裡壹圈壹圈算。
 // ================================================================
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry } from "three";
 import { casTrackMake } from "../../../../shared/casino/race_track.js";

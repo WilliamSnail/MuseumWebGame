@@ -3,7 +3,7 @@
 //  自己選哪一首記在伺服器（shared/casino/tune.js）；要不要聽別人的只記在這台機器。
 // ================================================================
 import { HD_TUNES } from "../../../../shared/casino/tune.js";
-import { h, note, snd } from "../../core/ui_dom.js";
+import { h, note, sndFile, sndLoad } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
 
 const HEAR_KEY = "pm-cas-hd-hear";
@@ -12,16 +12,21 @@ const last = () => { try { return localStorage.getItem(MINE_KEY) || ""; } catch 
 const keepMine = id => { try { localStorage.setItem(MINE_KEY, id); } catch (e) { /* 存不了就下次再抓 */ } };
 const hears = () => { try { return localStorage.getItem(HEAR_KEY) !== "off"; } catch (e) { return true; } };
 
+const fileOf = id => (HD_TUNES.find(x => x.id === id) || {}).file;
+const ready = ids => sndLoad([...new Set(ids.map(fileOf).filter(Boolean))]); // 坐下前先抓好；抓不到就安靜
+const play = (id, solo) => { if (fileOf(id)) sndFile(fileOf(id), 0.5, { solo }); };
 // 有人剛坐下就放他那一首。prev 是上一個畫面；justSat＝我剛按了坐下（那次沒有上一個畫面可以比）
 export function tuneArrive(prev, v, justSat) {
   const had = prev && prev.pid === v.pid ? new Set(prev.seats.map(s => s.uid)) : null;
   const came = v.seats.filter(s => s.tune && (s.me ? justSat || (had && !had.has(s.uid)) : had && !had.has(s.uid) && hears()));
-  if (came.length) snd("tune_" + came[0].tune);
+  ready([v.tune, ...v.seats.map(s => s.tune)]);
+  if (came.length) play(came[0].tune, "wait"); // 好幾個人壹起坐下：只放壹首
 }
 // view 是現在的牌桌畫面（開桌前是 null）；redraw 選了、換了以後重畫
 export function tunePicker(view, redraw) {
   const mine = view && typeof view.tune === "string" ? view.tune : last();
   if (view && typeof view.tune === "string") keepMine(view.tune); // 看過桌面就記在這台機器，開桌前照它顯示
+  ready([mine]);
   const pick = async id => {
     try {
       const r = await NET.call("casinoHoldem", { act: "tune", id, god: true });
@@ -35,6 +40,6 @@ export function tunePicker(view, redraw) {
   const hear = h("button", { type: "button", class: "hd-rankkey hdq-see hd-tune-hear" + (hears() ? " on" : ""), "aria-pressed": String(hears()), onClick: flip }, h("i", { "aria-hidden": "true" }), h("span", null, "聽別人的"));
   return h("div", { class: "hd-tune" },
     h("div", { class: "hd-tune-head" }, h("h4", null, "出場曲"), hear),
-    h("p", null, "點壹首先聽聽看。下次坐下時，全桌聽到約三秒。"),
-    h("div", { class: "hd-tune-row hd-tune-list" }, [{ id: "", name: "不放" }, ...HD_TUNES].map(x => chip(mine === x.id, x.name, () => { if (x.id) snd("tune_" + x.id); pick(x.id); }))));
+    h("p", null, "點壹首先聽聽看。下次坐下時，全桌聽到壹小段。"),
+    h("div", { class: "hd-tune-row hd-tune-list" }, [{ id: "", name: "不放" }, ...HD_TUNES].map(x => chip(mine === x.id, x.name, () => { play(x.id, "swap"); pick(x.id); }))));
 }
