@@ -10,7 +10,7 @@
 .race-headrow .race-steps { grid-column: 1 / -1; display: flex; gap: 4px; }
 .race-steps li { flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; height: 30px; padding: 0 8px; white-space: nowrap; background: #0F2A1E; color: #F3EBD8B0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%); }
 .race-steps li:first-child { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
-.race-steps li.past { background: #2C5A45; }
+.race-steps li.past { background: #2C5A45; color: #FFF6DC; }
 .race-steps li.now { flex: 1.9; background: #FFD34D; color: #2A1E16; font-size: var(--type-body); font-weight: 800; }
 .race-left { font-variant-numeric: tabular-nums; }
 .race-do { font-size: var(--type-body); font-weight: 800; color: #FFF3CF; }
@@ -107,6 +107,8 @@ button.race-pepe.on { border-color: #FFD34D; }
 .race-soon.slip { background: #E8C33A; color: var(--parch-ink); }
 .race-moved { display: flex; flex-direction: column; align-items: center; min-height: 22px; font-size: var(--type-small); white-space: nowrap; }
 .race-moved s { display: none; font-size: var(--type-tiny); opacity: .65; }
+.race-moved .seats-face { width: 14px; height: 14px; flex: none; }
+.race-moved:has(.seats-face) { flex-direction: row; justify-content: center; align-items: center; gap: 0; letter-spacing: -.04em; }
 .race-moved b.down { color: var(--money-down-ink); } .race-moved b.up { color: var(--money-up-ink); }
 .race-tossrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .race-toss { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 2px 8px; border: 2px solid; border-radius: 10px; font: inherit; line-height: 1.2; text-align: left; color: #2A1E16; cursor: pointer; }
@@ -457,3 +459,22 @@ body.reduce-motion .race-dot { transition: none; }
 .race-pepe { position: relative; }
 .race-pepe > .race-fit { position: absolute; left: 8px; top: -8px; padding: 0 6px; border-radius: 4px; font-size: var(--type-tiny); font-style: normal; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #F3EBD8; }
 @media (max-width: 999px) { .race-pepe > .race-fit { left: -1px; top: 4px; padding: 2px 0; writing-mode: vertical-rl; line-height: 1.2; box-shadow: none; } .race-pepe > .race-fit .race-wide { display: none; } }
+
+/* 跑的卡片：自己的頭像金圈 */
+.race-on .seats-face.me { border-radius: 50%; box-shadow: 0 0 0 2px #FFD34D, 0 0 0 4px #6B4A10; margin-inline: 2px; }
+
+/* ---------- 押了多少、幾次（翊文 12-26） ---------- */
+.race-stake { display: flex; flex-direction: column; align-items: center; line-height: 1.2; grid-column: 1 / -1; color: #7A1F28; }
+.race-stake-row { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: var(--type-tiny); }
+.race-stake-row b { font-size: var(--type-small); font-weight: 900; }
+.race-stake-row em { font-style: normal; font-weight: 800; min-width: 16px; padding: 0 4px; border-radius: 10px; background: #7A1F28; color: #FFF6DC; text-align: center; }
+.race-stack { position: absolute; right: 4px; top: 22px; display: flex; flex-direction: column-reverse; }
+.race-stack i, .race-flychip { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2px dashed #FFF6DC; background: #C83A24; box-shadow: 0 0 0 1px #5A1408, 0 2px 0 #5A1408; }
+.race-stack i { width: 16px; height: 7px; border-radius: 4px; border-width: 1px; margin-top: -1px; }
+.race-flychip { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.race-plus { position: fixed; z-index: 60; pointer-events: none; font-size: var(--type-body); font-weight: 900; color: #FFD34D; text-shadow: 0 0 3px #2A1E16, 0 1px 0 #2A1E16; white-space: nowrap; }
+/* 手機卡片窄：籌碼不疊在佩佩上，「共多少」「幾次」分兩行 */
+@media (max-width: 999px) { .race-stack { display: none; } .race-stake { max-width: 100%; } .race-stake-row { flex-direction: column; gap: 0; } .race-stake-row b { font-size: var(--type-tiny); } .race-stake-row em { padding: 0; min-width: 0; background: none; color: inherit; } }
+
+/* 手機的賽馬：邀請、通知卡改放在步驟和倒數下面（跑道上半部），不蓋步驟、小圖和五張佩佩卡 */
+@media (max-width: 999px) { body:has(.race) .inv-stack { top: calc(env(safe-area-inset-top) + 118px); bottom: auto; } }
