@@ -30,7 +30,9 @@ const YIELD = "改到滿桌讓位（決定 0246）的字和鈕時點名量";
 const HOW = `{ const s = document.querySelector(".seats-side[hidden]"); if (s) await tap(".seats-talk", "玩法的鈕"); const how = await until(() => document.querySelector(".seats-side .hd-how"), "怎麼玩"); if (!how.open) { await tap(".hd-how > summary", "怎麼玩"); await tap(".hd-how > summary", "怎麼玩"); if (how.open) throw new Error("怎麼玩收不回去"); await tap(".hd-how > summary", "怎麼玩"); } await tap(".hd-how-more:last-child > summary", "最後壹條"); const pane = how.closest(".seats-pane"), box = how.closest(".seats-side"); if (getComputedStyle(box).position === "absolute") box.setAttribute("data-only", "1"); pane.scrollTop = pane.scrollHeight; await Z(100); const at = pane.scrollTop, C = await import("/src/core/ui_core.js"); C.setChips(123456); await Z(900);
   if (!document.querySelector(".hd-how-more:last-child[open]")) throw new Error("重畫以後點開的那條自己收起來了"); if (Math.abs(pane.scrollTop - at) > 2) throw new Error("重畫以後捲到的位置跳掉了：" + at + " 變 " + pane.scrollTop); }`;
 const RANKS = `if (!document.querySelector(".seats-side:not([hidden]) .hd-rk")) await tap(".hd-rankkey", "牌型的鈕");`; // 寬的進場就開著牌型表，再按會收起來
-const RACE = "賽跑的開關沒開（NUM.casino.race.on），玩家看不到；開了要拿掉這個，讓它平常就量";
+const RACE_ON = require("../../test/load_shared.cjs").load().NUM.casino.race.on; // 開關一開，賽跑平常就量、差壹畫改成點名才量
+const RACE = RACE_ON ? undefined : "賽跑的開關沒開（NUM.casino.race.on），玩家看不到";
+const MISCOUNT = RACE_ON ? "換成佩佩賽跑了（退役，開關關掉才看得到）" : undefined;
 const HOLDEM = (mode, as, js, cond, named) => ({ id: "casino:德州", ...(named ? { named } : {}), q: "mock&holdem=" + mode, as: "casino:德州+" + as, js: run(ok(`has(".hd-felt .seats-rail button, .hd-felt .hd-clock")`, "德州的桌子"), ...js, ok(cond, as), `{ const C = await import("/src/core/ui_core.js"); C.setChips(49890000); const h = [...document.querySelectorAll(".seats-heap")].find(e => e.textContent.trim()); if (h) throw new Error("籌碼堆上面印了字：" + h.textContent); }`) }); // 德州的假牌局在 mock/holdem_mock.js。坐著打的時候錢包會再更新，數字只能寫在狀態列，不能印到籌碼堆上（12-24）
 
 // 德州右欄打開的樣子：牌型表要壹眼看完十種（矮到 599 以下的可以捲）；窄的是從桌緣上面拉出來的那張，不能壓到倒數和按鍵，只量那張裡面（12-25）
@@ -118,8 +120,8 @@ const STATES = [
   { id: "casino", q: PLAY, as: "casino+銀行打開", js: run(`await byText(".cas-bank.slim button", /銀行$|^展開/, "展開銀行");`, ok(`has(".cas-bank:not(.slim) .bk-tab")`, "整塊銀行")) },
   { id: "casino", q: PLAY, as: "casino+我的帳戶打開", js: run(`await until(() => has(".cas-acct-h"), "我的帳戶");`, `if (!has(".bank-acct")) await tap(".cas-acct-h", "我的帳戶");`, ok(`has(".bank-acct p.net")`, "帳戶的明細")) },
   { id: "casino", q: "mock&hang=open", as: "casino+正在入座", js: run(ok(`has(".cas-wait-mark")`, "大標誌")) },
-  { id: "casino:差壹畫", q: PLAY + "&hang=sbInfo", as: "casino:差壹畫+翻開本子", js: run(ok(`has(".cas-wait-mark")`, "大標誌")) },
-  { id: "casino:差壹畫", q: PLAY, as: "casino:差壹畫+數完", js: run(`await tap(".mc-main .sb-opt", "押法");`, ok(`has(".sb-opt.on")`, "押下去了"), `await byText(".sb-go button", /^數/, "數的鈕");`, ok(`has(".sb-res")`, "差壹畫結果"), ok(`has(".mc-main .sb-opt:enabled")`, "數完還能再押")) },
+  { id: "casino:差壹畫", named: MISCOUNT, q: PLAY + "&hang=sbInfo", as: "casino:差壹畫+翻開本子", js: run(ok(`has(".cas-wait-mark")`, "大標誌")) },
+  { id: "casino:差壹畫", named: MISCOUNT, q: PLAY, as: "casino:差壹畫+數完", js: run(`await tap(".mc-main .sb-opt", "押法");`, ok(`has(".sb-opt.on")`, "押下去了"), `await byText(".sb-go button", /^數/, "數的鈕");`, ok(`has(".sb-res")`, "差壹畫結果"), ok(`has(".mc-main .sb-opt:enabled")`, "數完還能再押")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=cheer", as: "casino:賽跑+看馬點開", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), `await tap(".race-pepe", "一隻");`, ok(`has(".race-card button", /加油/)`, "看馬點開")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=bet", as: "casino:賽跑+押", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".blackjack-chip")`, "押")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=run", as: "casino:賽跑+開跑", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".race-rank li")`, "開跑")) },
