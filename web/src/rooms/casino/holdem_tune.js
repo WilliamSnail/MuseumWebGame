@@ -3,6 +3,7 @@
 //  自己選哪一首記在伺服器（shared/casino/tune.js）；要不要聽別人的只記在這台機器。
 // ================================================================
 import { HD_TUNES } from "../../../../shared/casino/tune.js";
+import { NUM } from "../../../../shared/core/config.js";
 import { h, note, sndFile, sndLoad } from "../../core/ui_dom.js";
 import { NET } from "../../core/net_firebase.js";
 
@@ -14,7 +15,7 @@ const hears = () => { try { return localStorage.getItem(HEAR_KEY) !== "off"; } c
 
 const fileOf = id => (HD_TUNES.find(x => x.id === id) || {}).file;
 const ready = ids => sndLoad([...new Set(ids.map(fileOf).filter(Boolean))]); // 坐下前先抓好；抓不到就安靜
-const play = (id, solo) => { if (fileOf(id)) sndFile(fileOf(id), 0.5, { solo }); };
+const play = (id, solo) => { if (fileOf(id)) sndFile(fileOf(id), 0.5, { solo, max: NUM.casino.holdem.items.tuneMs / 1000 }); };
 // 有人剛坐下就放他那一首。prev 是上一個畫面；justSat＝我剛按了坐下（那次沒有上一個畫面可以比）
 export function tuneArrive(prev, v, justSat) {
   const had = prev && prev.pid === v.pid ? new Set(prev.seats.map(s => s.uid)) : null;
