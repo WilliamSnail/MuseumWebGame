@@ -795,6 +795,8 @@ export const NUM = {
     // 德州撲克（決定 0150，翊文 11-21）：館友對館友，先做 2 人桌。levels：[小盲, 大盲] 三級；buyMinBB／buyMaxBB：買入最少、最多幾個大盲，buyMax：買入上限（翊文：5,000 萬）；
     //   rakePct／rakeCapBB：抽水 5%、封頂 3 個大盲、每手都抽（底池 ≤ 2 個大盲不抽），進莊家（來源記 bj）；turnMs：每人 30 秒；maxTimeouts：連續超時幾次自動離座；
     //   resultMs：看結果幾毫秒（大家都蓋牌、沒有比牌）；showMs：攤牌看結果幾毫秒，掀牌約 2 秒，公布輸贏以後留 8 秒（翊文 12-25：「留 8秒 就好」），有邊池也壹樣；showCardMs：全下以後每多翻壹次公共牌再加幾毫秒（翊文 12-25：「等久一點，並且讓牌在場上比較」）；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）
+    // 晚上到賭場兜售眼鏡的人（決定 0274；shared/casino/peddler.js）。on 關著＝沒有這個人。p 哪一晚會來的機率；from～to 台北幾點到幾點（跨午夜）；goods 兩樣各給幾次、多少錢（usd 美金照當晚匯率，chips 籌碼）
+    peddler: { on: false, p: 0.3, from: 20, to: 2, goods: { west: { usd: 110000, n: 3 }, us: { chips: 2000000, n: 5 } } },
     holdem: { on: true, levels: [[500, 1000], [5000, 10000], [50000, 100000], [500000, 1000000]], npcStay: [15, 35], npcBuyBB: { careful: 40, basic: 60, bold: 100, wild: 100 }, npcBuyMatch: [0.8, 1.1] /* 旅客帶 館友籌碼平均的幾倍；npcBuyBB 是最少（決定 0261） */, buyMinBB: 40, buyMaxBB: 200, buyMax: 50000000, rakePct: 5, rakeCapBB: 3, turnMs: 30000, warnMs: 10000, maxTimeouts: 2, resultMs: 9000, showMs: 10500, showCardMs: 1000, resultExtraMs: 2000, logMax: 8, pairDay: 20000000, seats: 6, joinMs: 60000, joinCoolMs: 120000, joinCancelMs: 10000, joinSeenMs: 25000 /* 要求加入等多久、被婉拒／取消後隔多久、問的人多久沒再說一聲就作廢（決定 0267） */,
       // 賭神版道具（決定 0272，shared/casino/holdem_items.js）：every 眼鏡和變牌自己每打幾手才能再用；cap 最多存幾個、gift 開幕送幾個；chocoMs 巧克力多給多久；
       // ringPerDay 一天前幾次轉戒指旅客才理、ringBelieve 各風格信的機率、ringDoubt 攤牌抓到騙一次扣掉幾成；npc 旅客用眼鏡、變牌、被看到的牌嚇退的機率
