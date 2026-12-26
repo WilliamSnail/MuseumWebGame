@@ -308,7 +308,8 @@ NET.on("message", m => {
   else if (m.t === "invite_closed") {
     dropOutgoing(m.iid);
     note(m.reason === "declined" ? `${m.by || "對方"} 婉拒了邀請。` : m.reason === "full" ? `${m.by || "對方"} 想加入，可是隊伍滿了。` : "邀請結束了。");
-  } else if (m.t === "party" && m.pid) partyNotice(m).catch(() => {});
+  } else if (m.t === "holdemJoin") { if (PARTY_HOOKS.holdem) PARTY_HOOKS.holdem.joinReply(m); }
+  else if (m.t === "party" && m.pid) partyNotice(m).catch(() => {});
 });
 // 登出：卡片、隊伍的框都收掉（不用通知伺服器，登出了也叫不動）
 NET.on("logout", () => {
