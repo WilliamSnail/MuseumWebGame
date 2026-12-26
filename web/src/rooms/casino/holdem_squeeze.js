@@ -1,5 +1,5 @@
 // ================================================================
-//  德州：每手自己的兩張底牌先蓋著，自己翻（翊文 12-26，傳統版、賭神版都有）。
+//  德州：每手自己的兩張底牌先蓋著，自己翻（翊文 12-26）。只有賭神版，傳統版牌直接看得到。
 //    點壹下（或 Enter）：兩張直接翻開。往上拖：放大，牌角跟著手指捲起來（holdem_items_3d.js，要拖的時候才用到）
 //    只剩 RUSH 秒、翻了公共牌、蓋牌、這手打完：自己翻開，不會害人來不及看
 //  只有自己的畫面知道：什麼都不送給伺服器，也不出聲，別人看不出你有沒有先看牌。
@@ -15,7 +15,7 @@ import { gpuOk } from "../../fx/gl_ok.js";
 export const RUSH = 5;
 const TIP_KEY = "pm-cas-hd-rub", TIPS = 3, PULL = 10; // 說明只出現三手；拖多遠才算搓
 const mineOf = v => v && v.seats.find(s => s.me), playing = s => !!s && (s.st === "in" || s.st === "allin") && (s.hole || []).length === 2 && s.hole.every(c => c >= 0);
-export const startsDown = (prev, v) => !!prev && prev.pid === v.pid && prev.hand !== v.hand && v.phase === "play" && !v.street && playing(mineOf(v)); // 重新整理、中途進來：不蓋，多半已經看過了
+export const startsDown = (prev, v) => v.ed === "god" && !!prev && prev.pid === v.pid && prev.hand !== v.hand && v.phase === "play" && !v.street && playing(mineOf(v)); // 只有賭神版（決定 0272）。重新整理、中途進來：不蓋，多半已經看過了
 export function stillDown(down, v, left) { const me = mineOf(v); return down === v.hand && v.phase === "play" && !v.street && playing(me) && !(v.toAct === me.uid && left <= RUSH); }
 export const hideMine = (st, v) => (v && st.down != null && st.down === v.hand ? Object.assign({}, v, { seats: v.seats.map(s => (s.me ? Object.assign({}, s, { hole: st.sq ? [] : [-1, -1] }) : s)) }) : v);
 
