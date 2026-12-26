@@ -1,5 +1,5 @@
 // ================================================================
-//  旅客的聊聊（決定 0262）：挑哪壹句、問伺服器、旅客卡上的泡泡。台詞在 content/npc 的 chat、chatPairs（打包進 shared/npc/roster.js）。
+//  旅客的聊聊（決定 0262）和專屬的拜託（0263，errandBox）：挑哪壹句、問伺服器、旅客卡上的泡泡。台詞在 content/npc 的 chat、chatPairs（打包進 shared/npc/roster.js）。
 //  次數和好感度由伺服器記（casino act giver op tap，shared/social/giver.js），規矩跟交代人壹樣。
 //  同桌（德州、21 點）：牌桌把自己放進 CHAT_TABLES，那句從他座位的泡泡冒出來，卡收起來；這時只用牌桌版的句子。
 // ================================================================
@@ -77,4 +77,33 @@ export function chatBox(id, c, close) {
   }
   paint();
   return { button, say };
+}
+
+// 旅客卡上的專屬拜託（決定 0263）：今天那件由伺服器跟著卡片給（c.errand）。沒有、或現在不在館裡回 null
+export function errandBox(id, c) {
+  const list = (roster(id) || {}).errands, o = c.errand;
+  if (!list || !o || !c.where || c.where.at === "cellar") return null;
+  const er = o.alt && list[o.k] && list[o.k].alt ? list[o.k].alt : list[o.k];
+  if (!er) return null;
+  let accepted = !!o.accepted, done = !!o.done, busy = false;
+  const box = h("div", { class: "gv-ask npk-ask" });
+  const paint = () => {
+    box.classList.toggle("done", done);
+    box.replaceChildren(h("span", null, h("b", null, "拜託："), done ? er.done : er.ask),
+      done ? h("small", null, "做完了") : btn(accepted ? "做完了" : "接下", () => go(), "small primary", { disabled: busy || !(NET.loggedIn || dev()) ? true : null }));
+  };
+  async function go() {
+    busy = true; paint();
+    let r = null;
+    if (dev()) r = { ok: true };
+    else try { const x = await (accepted ? NET.call("casino", { act: "giver", op: "askDone", id }) : NET.call("casino", { act: "giver", op: "ask", id })); r = x && x.giver ? x.giver : x; } catch (e) { r = { ok: false, reason: e && e.message }; }
+    busy = false;
+    if (!r || !r.ok) { snd("error"); note((r && r.reason) || "還沒做完。", "bad"); paint(); return; }
+    heard(id, `errand.${o.k}${o.alt ? "a" : ""}.${accepted ? "done" : "ask"}`);
+    if (accepted) { done = true; snd("coin"); if (r.up) note(`${travelerName(id)}更認得你了。`, "good"); }
+    else { accepted = true; snd("flip"); }
+    paint();
+  }
+  paint();
+  return box;
 }

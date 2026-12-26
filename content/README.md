@@ -469,6 +469,7 @@ content/
 | 地下 | 走贏以後燈下聊一段（在隊裡的旅客） | `content/cellar/rest_talk.json` | 沒寫就不聊 | `shared/cellar/rest_chat.js` |
 | 展廳 | 看完留言 | `talk`（天天來的）、`arc` | `VISITOR_COMMENTS` | `shared/npc/core.js` 的 `npcStoryLine` |
 | 館內 | 旅客卡、同桌時的「聊聊」（兩位都在館裡會接話） | `chat`（`normal`、`arrive`、`leave`、`annoyed`、`lowSan`、`close`、`table`＝牌桌版，「｜」分兩個泡泡、每段 14 字內）、`chatPairs`（`{ 對方 id: [[他說, 對方說]] }`，寫在其中一位） | 沒寫就沒有按鈕 | `shared/social/giver.js`、`web/src/panels/ui_npc_chat.js` |
+| 館內 | 旅客卡的專屬拜託 | `errands`（`kind`、`ask`、`done`、傳話多 `to`；花籌碼的 `eat` 附 `alt`） | 沒寫就沒有拜託 | `shared/social/giver.js` 的 `travelerOffers` |
 | 送禮 | 喜歡、普通、不喜歡、第一次 | `bond.gift` | — | `shared/social/giver.js` |
 | 拍賣 | 旅客回喊 | `auction.lines.counter`（接在金額那句後面） | 只有 `CAS_AUC.counter` | `shared/casino/auction.js` |
 | 餐車 | 打開、買完（要那位現在在餐車） | `food.lines` 的 `hi buy` | 不出現 | `web/src/rooms/casino/ui_casino_diner.js` |
