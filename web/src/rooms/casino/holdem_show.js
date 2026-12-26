@@ -31,3 +31,8 @@ export function showView(v, show) {
     seats: v.seats.map(s => Object.assign({}, s, { stack: Math.max(0, s.stack - gainOf(r, s.uid)), st: cards[s.uid] ? "allin" : s.st, hole: s.me ? cards[s.uid] || show.mine || [] : !cards[s.uid] ? [] : show.up ? cards[s.uid] : [-1, -1] })),
   });
 }
+// 打牌拿到道具（holdem_got.js）：這手演完、籌碼收好才演。"wait" 再等｜"play" 演｜"text" 只出字（下壹手開始了，或離下壹手剩不到 GOT_NEED 秒）
+//   show 攤牌還在演；calm 靜下來幾毫秒了；left 離下壹手幾秒，沒有倒數是 null
+export const GOT_CALM = 1600;
+const GOT_NEED = 3;
+export const gotNow = ({ over, show, calm, left }) => (!over || (left != null && left < GOT_NEED) ? "text" : show || calm < GOT_CALM ? "wait" : "play");
