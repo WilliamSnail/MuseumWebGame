@@ -55,7 +55,15 @@ export const moreRows = () => {
     ["輸贏上限和離桌", `壹天對同壹人淨輸最多 ${casNum(C.pairDay)}，到了那壹手你先不玩。離桌時剩的籌碼都回錢包。`],
   ];
 };
-const more = () => sec("想知道更多", moreRows().map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
+// ---------- 怎麼玩裡的那一段 ----------
+const howtoRows = () => (!(NUM.casino.holdem.items || {}).on ? [] : [
+  ["賭神版多了什麼", `桌邊有幾樣道具，輪到你的時候按。眼鏡和變牌：每手只能選壹樣。兩種眼鏡算壹起，打 ${(NUM.casino.holdem.items || {}).every || 10} 手才能再戴；變牌另外算。有人全下就不能用。`],
+  ["道具怎麼拿", "打牌打滿手數會拿到（傳統版也算，翻牌前就蓋掉的不算）；地下的寶箱有時候也有。"],
+  ["有人搓牌", "桌上寫「搓牌換了牌」，就是他換掉了壹張底牌。"],
+  ["兩種眼鏡", "有框的全桌看得到你戴了；隱形的只有你知道，這手打完才說有人戴過。"],
+  ["看得到的不壹定是真的", "戴有框眼鏡看到的牌、別人轉的戒指，都可能是假的。"],
+]);
+const more = () => sec("想知道更多", moreRows().concat(howtoRows()).map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
 
 export function howtoEl(cache, open, ranks) {
   if (!cache.el || cache.open !== !!open) {
