@@ -60,6 +60,11 @@ export function secretKey(text, day) {
   return v;
 }
 export const secretSeed = (text, day) => { const k = secretKey(text, day); return k === String(text) ? hashStr(k) : parseInt(k.slice(0, 8), 16); };
+// 一串亂數（0～1）：一塊塊抽
+export function secretRng(text) {
+  let n = 0, h = "", i = 8;
+  return () => { if (i === 8) { h = sha256Hex(`${text}|${n++}`); i = 0; } return parseInt(h.slice(i * 8, ++i * 8), 16) / 4294967296; };
+}
 export const hashStr = t => [...String(t)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
 export const num = n => Number(n).toLocaleString("en-US");
 export const pad = (n, w = 4) => String(n).padStart(w, "0");
