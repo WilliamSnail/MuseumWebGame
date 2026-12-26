@@ -444,49 +444,64 @@ body.reduce-motion .race-dot { transition: none; }
 @media (max-width: 999px) { .race-pepe > .race-fit { left: -1px; top: 4px; padding: 2px 0; writing-mode: vertical-rl; line-height: 1.2; box-shadow: none; } .race-pepe > .race-fit .race-wide { display: none; } }
 
 /* ---------- 六角圖（樣圖） ---------- */
-.race-hex { --r: 26px; --w: 30px; --g: 3px; position: relative; display: block; flex: none; width: calc(var(--r) * 1.74 + var(--w) * 2); height: calc(var(--r) * 2 + 32px); margin: 0 auto; font-size: var(--type-tiny); line-height: 1; }
-.race-hex.words { --w: 46px; }
-.race-hex-art { position: absolute; left: 50%; top: 50%; width: calc(var(--r) * 2.134); height: calc(var(--r) * 2.134); translate: -50% -50%; } .race-hex-art svg { display: block; width: 100%; height: 100%; }
-.race-hex-at { position: absolute; display: flex; align-items: center; gap: 2px; height: 14px; padding: 0 2px; border-radius: 4px; white-space: nowrap; }
-.race-hex-at em { font-style: normal; } .race-hex-at b { min-width: 1ch; font-size: var(--type-small); font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; } .race-hex-at .race-ico { width: 14px; height: 14px; }
-.race-hex-at.c0 { left: 50%; top: 0; translate: -50% 0; } .race-hex-at.c3 { left: 50%; bottom: 0; translate: -50% 0; }
-.race-hex-at.c1, .race-hex-at.c2 { left: calc(50% + var(--r) * .866 + var(--g)); }
-.race-hex-at.c4, .race-hex-at.c5 { right: calc(50% + var(--r) * .866 + var(--g)); }
-.race-hex-at.c1, .race-hex-at.c5 { top: calc(50% - var(--r) / 2 - 7px); }
-.race-hex-at.c2, .race-hex-at.c4 { top: calc(50% + var(--r) / 2 - 7px); }
-.race-hex-at.lit { background: #FFD34D; color: #2A1E16; } /* 剛點的那隻：形狀從中間長出來壹次（翊文 12-26） */
+/* --r 半徑、--b 圓牌、--w 兩側留給名字的寬 */
+.race-hex { --r: 26px; --b: 18px; --w: 24px; --g: 6px; --f: 1.1; --d: calc(var(--r) * var(--f) + var(--b) / 2 + var(--g)); position: relative; display: block; flex: none; width: calc(var(--d) * 1.732 + var(--b) + var(--w) * 2); height: calc(var(--d) * 2 + var(--b)); margin: 0 auto; font-size: var(--type-tiny); line-height: 1; }
+.race-hex-art { position: absolute; left: 50%; top: 50%; width: calc(var(--r) * 2.333); height: calc(var(--r) * 2.333); translate: -50% -50%; } .race-hex-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.race-hex-at { position: absolute; left: calc(50% + var(--x) * var(--d)); top: calc(50% + var(--y) * var(--d)); width: var(--b); height: var(--b); translate: -50% -50%; }
+.race-hex-at.c0 { --x: 0; --y: -1; } .race-hex-at.c1 { --x: .866; --y: -.5; } .race-hex-at.c2 { --x: .866; --y: .5; }
+.race-hex-at.c3 { --x: 0; --y: 1; } .race-hex-at.c4 { --x: -.866; --y: .5; } .race-hex-at.c5 { --x: -.866; --y: -.5; }
+.race-hex-badge { position: relative; display: grid; place-items: center; width: var(--b); height: var(--b); border-radius: 50%; }
+.race-hex-badge .race-ico { width: calc(var(--b) - 4px); height: calc(var(--b) - 4px); }
+.race-hex-badge b { position: absolute; right: -5px; bottom: -3px; min-width: 12px; height: 12px; border-radius: 6px; text-align: center; font-size: var(--type-tiny); font-weight: 900; line-height: 12px; font-variant-numeric: tabular-nums; background: #2A1E16; color: #FFF6DC; }
+.race-hex-at em { position: absolute; top: 50%; translate: 0 -50%; left: calc(100% + 7px); font-style: normal; font-weight: 800; white-space: nowrap; }
+.race-hex-at.c4 em, .race-hex-at.c5 em { left: auto; right: calc(100% + 3px); }
+.race-hex.a .race-hex-badge { background: #1C4630; box-shadow: inset 0 0 0 1px #C9A34E; }
+.race-hex.b .race-hex-badge { background: #DCC7A2; box-shadow: inset 0 0 0 1px #8A6238; }
+.race-hex .race-hex-at.lit .race-hex-badge { background: #FFD34D; box-shadow: inset 0 0 0 1px #8A5C12, 0 0 0 1px #FFF0B8; }
+.race-hex-at.off .race-hex-badge, .race-hex-at.off em { opacity: .55; }
+/* 剛點的那隻：形狀從中間長出來壹次（翊文 12-26） */
 .race-hex .hex-shape.grow { transform-origin: 0 0; animation: race-hex-grow .35s ease-out; }
 @keyframes race-hex-grow { from { transform: scale(.15); } }
 @media (prefers-reduced-motion: reduce) { .race-hex .hex-shape.grow { animation: none; } }
-.race-hex.a .hex-shape { filter: drop-shadow(0 0 1.5px #FFE9A8AA); }
-.race-hex-at.off { opacity: .5; }
 @media (min-width: 1000px) {
-  .race-pepe.hex { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row; align-content: start; justify-items: center; column-gap: 0; padding: 4px 4px; }
+  .race-pepe.hex { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row; align-content: start; justify-items: center; column-gap: 0; padding: 4px 2px; }
   .race-pepe.hex > .race-art, .race-pepe.hex > b, .race-pepe.hex > .race-form, .race-pepe.hex > .race-odd, .race-pepe.hex > .race-votes, .race-pepe.hex > .race-moved { grid-column: 1; }
-  .race-pepe.hex > .race-hex { grid-column: 2; grid-row: 1 / span 4; align-self: center; --r: 24px; --w: 44px; }
+  .race-pepe.hex > .race-hex { grid-column: 2; grid-row: 1 / span 4; align-self: center; --r: 25px; --w: 28px; }
   .race-pepe.hex > .race-line { grid-column: 1 / -1; }
   .race-sheet.hex .race-sheet-top { flex-direction: row; align-items: center; } .race-sheet.hex .race-sheet-sub { flex: 1; min-width: 0; }
   .race-sheet.hex .race-sheet-map .race-mapart { width: 140px; height: 64px; }
   .race-sheet.hex ul:not(.race-how) .race-who-art .race-art { width: 56px; height: 56px; }
-  .race-sheet.hex ul:not(.race-how) .race-hex { --r: clamp(45px, 3.9vw, 56px); --w: 46px; margin-block: auto; }
+  .race-sheet.hex ul:not(.race-how) .race-hex { --r: clamp(45px, 3.7vw, 52px); --b: 24px; --w: 30px; margin-block: auto; }
 }
 @media (max-width: 999px) {
   .race-pepe > .race-hex { display: none; }
-  .race-detail.hex .race-more { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 8px; }
+  .race-detail.hex .race-more { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 6px; row-gap: 0; padding-block: 2px; }
   .race-detail.hex .race-more > * { grid-column: 2; min-width: 0; }
+  .race-detail.hex .race-more > p { margin: 0; line-height: 1.2; }
   .race-detail.hex .race-more > .race-mt { flex-wrap: wrap; row-gap: 2px; }
-  .race-detail.hex .race-more > .race-hex { grid-column: 1; grid-row: 1 / span 3; align-self: center; --r: 33px; --w: 42px; margin: 0; }
+  .race-detail.hex .race-backers .seats-face { width: 18px; height: 18px; }
+  .race-detail.hex .race-more > .race-hex { grid-column: 1; grid-row: 1 / span 3; align-self: center; --r: 29px; --w: 29px; margin: 0; }
   .race .race-sheet.hex ul:not(.race-how) li { grid-template-columns: 44px auto minmax(0, 1fr); column-gap: 4px; }
   .race-sheet.hex li .race-who-art { grid-row: 1; }
-  .race-sheet.hex li .race-hex { --r: 22px; --w: 52px; }
+  .race-sheet.hex li .race-hex { --r: 20px; --b: 16px; --w: 28px; }
+  .race-sheet.hex li .hex-deco { display: none; } /* 太小就用簡單的畫法 */
   .race-sheet.hex li .race-note { display: flex; flex-direction: column; grid-column: 3; grid-row: 1; align-self: center; font-size: var(--type-tiny); }
   .race-sheet.hex li .race-note > * { white-space: normal; }
 }
-@media (max-width: 999px) {
-  .race-detail.hex .race-more { row-gap: 0; align-content: center; }
-  .race-detail.hex .race-more > p { line-height: 1.3; }
-  .race-detail.hex .race-backers .seats-face { width: 18px; height: 18px; }
-  .race-detail.hex .race-more > .race-hex { --r: 31px; --w: 40px; }
+/* 第三輪：名字放圓牌下面（六角才放得大、不突出卡片），圓牌離框 6px；小的不加釘子和紙紋 */
+.race-hex.a { --f: 1.17; }
+.race-hex-badge b { font-variant-numeric: lining-nums tabular-nums; }
+.race-hex .hex-deco { display: none; }
+.race-hex-at.c1 em, .race-hex-at.c2 em, .race-hex-at.c4 em, .race-hex-at.c5 em { left: 50%; right: auto; top: calc(100% + 4px); translate: -50% 0; }
+@media (min-width: 1000px) {
+  .race-pepe.hex > .race-hex { --r: 30px; --w: 4px; margin-right: 4px; }
+  .race-pepe.hex > .race-form { white-space: nowrap; }
+  .race-sheet.hex ul:not(.race-how) .race-hex { --r: clamp(52px, 4.8vw, 68px); --b: 24px; --w: 4px; }
+  .race-sheet.hex ul:not(.race-how) .hex-deco { display: inline; }
 }
-@media (max-width: 999px) { .race-detail.hex .race-more { padding-block: 2px; } .race-detail.hex .race-more > p { margin: 0; line-height: 1.2; } .race-detail.hex .race-more > .race-hex { --r: 30px; } }
-@media (max-width: 999px) { .race-detail.hex .race-more > .race-hex { --r: 27px; --w: 42px; } .race-sheet.hex li .race-hex { --r: 20px; } }
+@media (max-width: 999px) {
+  .race-detail.hex .race-more > .race-hex { --r: 23px; --g: 5px; --w: 6px; }
+  .race-detail.hex .race-more { column-gap: 10px; }
+  .race-sheet.hex li .race-hex { --r: 17px; --g: 4px; --w: 4px; }
+  .race .race-sheet.hex ul:not(.race-how) li { column-gap: 10px; }
+}
