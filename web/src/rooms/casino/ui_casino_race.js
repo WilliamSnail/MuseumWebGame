@@ -272,7 +272,9 @@ function howSheet(st) {
       h("li", null, "五隻比誰快，先衝線的贏。全館看的是同壹場。"),
       h("li", null, `加油最多的那隻起跑＋${C.cheerPlus}（館友算 ${C.votes.human} 票、旅客算 ${C.votes.npc} 票）。牠比較會贏，押中就拿得比較少。`),
       h("li", null, "抱枕：踩到的多跑壹格。香蕉皮：踩到的少壹格。"),
-      h("li", null, "押第壹名或前兩名，押了不能取消。")),
+      h("li", null, "押第壹名或前兩名，押了不能取消。能力已經算進賠率裡。"),
+      h("li", null, "跑的時候，沒押的人可以丟東西；押了的人不能丟。"),
+      h("li", null, "別人丟了東西，賠率會跟著變：那隻變容易贏就賠少壹點，反過來就賠多壹點。")),
     h("dl", { class: "race-tips" }, abilityTips().map(([key, tip]) => h("div", null, h("dt", null, raceIcon(key), ABILITY.find(x => x[1] === key)[0]), h("dd", null, tip)))));
 }
 const oddsOf = (o, p) => (o && o[p] ? "×" + o[p] : "－");
@@ -290,12 +292,13 @@ const myBets = (m, p) => m.bets.filter(b => b.p === p);
 function runner(st, p) {
   const v = st.view, mine = mineNow(st), betting = v.step === "bet", run = v.step === "run";
   const a = pepeOf(p), suit = SUITS[p](v), bets = myBets(mine, p), on = betting ? st.aim === p : !run && st.sel === p;
-  const cls = "race-pepe" + (on ? " on" : "") + ((run && bets.length) ? " mine" : "");
+  let cls = "race-pepe" + (on ? " on" : "") + ((run && bets.length) ? " mine" : "");
   if (run) {
     const backers = v.who.filter(w => w.bets.some(b => b.p === p)), changed = bets.filter(b => b.m0 !== undefined && odd(b.m0) !== odd(b.m));
     const soon = [...new Set(liveOn(v, p).filter(t => flying(v, t)).map(t => t.d))];
+    if (soon.length) cls += " soon";
     const inner = [h("span", { class: "race-rk" }), pepeArt(p), h("b", { class: "race-name" }, nameOf(p)),
-      soon.map(d => h("em", { class: "race-soon" + (d < 0 ? " slip" : "") }, `${THING[d]}快到`)),
+      soon.length ? h("span", { class: "race-soons" }, soon.map(d => h("em", { class: "race-soon" + (d < 0 ? " slip" : "") }, raceIcon(d > 0 ? "pillow" : "banana"), d > 0 ? "枕快到" : "皮快到"))) : null, // 卡片窄：寫短的，前面放小圖示
       changed.length ? h("span", { class: "race-moved" }, changed.map(b => h("span", null, h("s", null, "×" + odd(b.m0)), h("b", { class: odd(b.m) > odd(b.m0) ? "up" : "down" }, "×" + odd(b.m), odd(b.m) > odd(b.m0) ? "▲" : "▼"))))
         : h("span", { class: "race-on" }, backers.slice(0, 3).map(faceOf), bets.length ? h("small", null, "你押的") : null)];
     return mine.bets.length ? h("div", { class: cls }, inner)
