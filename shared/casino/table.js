@@ -14,6 +14,7 @@
 import { NUM } from "../core/config.js";
 import { CAS_TEXT } from "./text.js";
 import { casBetCheck, casDealerPlay, casHand, casOutcome, casPayout, casPoint, casShown, casShuffle } from "./core.js";
+import { srvSecret } from "../core/logic_base.js";
 import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
 import { mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
@@ -155,6 +156,7 @@ export function casTDeal(t, ctx, now) {
   const bet = casTBettors(t);
   if (!bet.length) return false;
   t.deck = casShuffle();
+  if (srvSecret()) t.ws = 1; else delete t.ws; // 這一局看牌用哪種抽法（casWarpCard）：打到一半的局不換
   t.dealer = [];
   for (const s of bet) s.cards = [t.deck.pop()];
   t.dealer.push(t.deck.pop());
@@ -401,11 +403,11 @@ export function casTView(t, uid, now) {
   const me = t.seats[uid];
   const san = me ? me.san : 99, real = t.phase === "result";
   const seats = casTSeats(t).map(s => {
-    const cards = casShown(s.cards, `${t.rid}:${uid}:${s.uid}`, san, real);
+    const cards = casShown(s.cards, `${t.rid}:${uid}:${s.uid}`, san, real, t.ws);
     return { uid: s.uid, nick: s.nick, npc: s.npc ? true : undefined, mine: s.npc && s.npc.host === uid ? true : undefined, bet: s.bet, st: s.st, gone: s.gone, timedOut: s.timedOut, you: s.uid === uid, cards, total: casHand(cards).total,
       out: real ? s.out : null, ach: real && s.uid === uid ? s.ach || [] : null, ticket: real && s.uid === uid ? !!s.ticket : false, warped: s.uid === uid && !real && cards.some((c, i) => c !== s.cards[i]) };
   });
-  const dealerShown = casShown(t.dealer, `${t.rid}:${uid}:d`, san, real);
+  const dealerShown = casShown(t.dealer, `${t.rid}:${uid}:d`, san, real, t.ws);
   const dealer = t.phase === "result" ? { cards: dealerShown, total: casHand(dealerShown).total, up: casPoint(t.dealer[1]) }
     : t.phase === "play" ? { cards: [-1, dealerShown[1]], total: null, up: casPoint(t.dealer[1]) } : { cards: [], total: null, up: null };
   return { pid: t.pid, round: t.round, phase: t.phase, deadline: t.deadline, now, seq: t.seq, turn: t.turn, seats, dealer, me: uid, full: casYieldFull(t, NUM.casino.seats), ask: casAskView(t, now, casYieldFull(t, NUM.casino.seats)), ...casYieldView(t, uid, now, { seats: NUM.casino.seats, npcs: () => casTSeats(t).filter(s => s.npc) }) };
