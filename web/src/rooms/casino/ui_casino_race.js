@@ -191,8 +191,7 @@ function ability(v, m, p) {
   const a = pepeOf(p), fan = m.fan[p];
   return [h("p", { class: "race-title" }, h("b", null, `${nameOf(p)}佩佩`), `・${STYLE[a.style]}・挺牠 ${fan.n} 場贏 ${fan.win}`),
     h("div", { class: "race-stats" }, ABILITY.map(([name, key]) => h("p", null, h("span", null, name), pips(a[key])))),
-    h("p", { class: "race-more" }, `最近名次：${lastOf(v.pepe[p].last)}`),
-    h("p", { class: "race-backers" }, v.who.filter(w => w.cheer === p && !w.away).map(faceOf), v.who.some(w => w.cheer === p && !w.away) ? " 挺牠" : "還沒人挺牠", thingsOn(v, p).flatMap(([w, list]) => list.map(t => h("small", null, `・${byName(v, t)}丟了${w === "枕" ? "抱枕" : "香蕉皮"}`))))];
+    h("p", { class: "race-backers" }, h("span", null, `最近名次 ${lastOf(v.pepe[p].last)}`), v.who.filter(w => w.cheer === p && !w.away).map(faceOf), v.who.some(w => w.cheer === p && !w.away) ? "挺牠" : null, thingsOn(v, p).flatMap(([w, list]) => list.map(t => h("small", null, `・${byName(v, t)}丟了${w === "枕" ? "抱枕" : "香蕉皮"}`))))];
 }
 // 整場都能點開的能力表；跑和結算的時候看下一場。換步不關，最上面照樣倒數
 function sheet(st) {

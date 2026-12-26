@@ -77,7 +77,8 @@
 .race-pepe i { display: flex; flex-direction: column; font-style: normal; font-weight: 800; color: #7A1F28; white-space: nowrap; }
 .race-pepe em { font-style: normal; font-weight: 800; }
 .race-good { text-align: center; white-space: nowrap; } .race-good.suit { font-weight: 800; }
-.race-marks { display: flex; justify-content: center; gap: 2px; flex: none; } .race-marks small { padding: 0 2px; border-radius: 4px; background: #7A6BB0; color: #fff; font-weight: 800; white-space: nowrap; } .race-marks small.slip { background: #E8C340; color: var(--parch-ink); }
+.race-pepe { position: relative; }
+.race-marks { position: absolute; top: 2px; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; } .race-marks small { padding: 0 2px; border-radius: 4px; background: #7A6BB0; color: #fff; font-weight: 800; white-space: nowrap; } .race-marks small.slip { background: #E8C340; color: var(--parch-ink); }
 .race-backers { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; font-size: var(--type-tiny); min-height: 20px; } .race-backers .seats-face { width: 20px; height: 20px; }
 @media (max-width: 999px) { .race-fans .seats-face { display: none; } }
 .race-fans { display: flex; justify-content: center; gap: 2px; min-height: 14px; flex: none; align-items: center; white-space: nowrap; } .race-fans .seats-face { width: 14px; height: 14px; } .race-info { flex: none; }
