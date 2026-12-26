@@ -96,6 +96,7 @@ button.race-pepe { cursor: pointer; }
 .race-on { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 2px; min-height: 22px; }
 .race-on .seats-face { width: 20px; height: 20px; }
 .race-on small { font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
+@media (max-width: 999px) { .race[data-step="run"] .race-on small { display: none; } } /* 手機卡片矮，「你押的」會被切；金框已經看得出來 */
 
 /* 跑的時候丟東西：那排高度固定，換樣子跑道不會跳 */
 .race[data-step="run"] .race-card { height: 64px; min-height: 64px; }
@@ -113,6 +114,7 @@ button.race-pepe.on { border-color: #FFD34D; }
 .race-toss > .race-ico svg { width: 100%; height: 100%; }
 .race-toss b { display: block; font-size: var(--type-body); } .race-toss small { display: block; font-size: var(--type-tiny); }
 .race-toss.pillow { border-color: #F0E8FF; background: linear-gradient(#E3D8FF, #B9A0EE); box-shadow: 0 4px 0 #52408A; }
+.race-toss.yell { border-color: #FFD1C4; background: linear-gradient(#FFC2B0, #EE8468); box-shadow: 0 4px 0 #8A3420; }
 .race-toss.banana { border-color: #FFF0B8; background: linear-gradient(#FFE88A, #EDC23A); box-shadow: 0 4px 0 #8A5C12; }
 .race-toss.off, .race-toss.fail { border: 2px dashed #6B5F4A; background: #CFC6B4; box-shadow: none; cursor: default; }
 .race-toss.off { filter: brightness(.85); }
@@ -120,6 +122,18 @@ button.race-pepe.on { border-color: #FFD34D; }
 .race-toss.fly.banana::after { background: #8A5C12; }
 @keyframes race-fly { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 body.reduce-motion .race-toss.fly::after { animation: none; }
+.race-lock .race-toss.yell { flex: none; align-self: center; height: 48px; margin-bottom: 4px; min-width: 128px; justify-content: center; }
+.race-tossrow.has-yell { grid-template-columns: 1fr 1fr auto; }
+@media (max-width: 999px) {
+  .race-lock .race-toss.yell { min-width: 112px; }
+  .race-lock p { flex: 1; min-width: 0; }
+  .race-tossrow.has-yell { display: grid; gap: 6px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 76px; } /* 360 寬三顆排得下：後兩顆不放圖示 */
+  .race-tossrow.has-yell > .race-toss { flex-direction: column; gap: 0; padding: 1px 2px; text-align: center; } /* 圖示疊在字上面，三顆才排得下 */
+  .race-tossrow.has-yell > .race-toss > .race-ico { width: 20px; height: 20px; }
+  .race-tossrow.has-yell .race-toss b, .race-tossrow.has-yell .race-front b { white-space: nowrap; }
+}
+@media (min-width: 1000px) { .race-tossrow.has-yell .race-toss.yell, .race-lock .race-toss.yell { width: 232px; min-width: 232px; } .race-toss.yell small, .race-toss.yell b { white-space: nowrap; } } /* 倒數換字，鈕不跟著變窄；那句要壹行放得下 */
+.race-lock .race-toss b { color: inherit; font-size: var(--type-small); }
 .race-lock em.down { color: var(--money-down); font-weight: 800; } .race-lock em.up { color: var(--money-up); font-weight: 800; }
 .race-lock p { display: flex; flex-direction: column; align-items: center; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 
@@ -388,6 +402,7 @@ body.reduce-motion .race-dot { transition: none; }
 .race-start text { display: none; fill: #FFF3CF; stroke: #0B1F15; paint-order: stroke; font-weight: 800; }
 .race-map.big .race-start text { display: block; }
 .race-mapfacts { display: flex; flex-direction: column; align-items: center; white-space: nowrap; }
+.race-map.dim { opacity: 0.4; }
 .race-map.big { left: 8px; right: 8px; top: 8px; bottom: 8px; justify-content: center; gap: 8px; padding: 12px; font-size: var(--type-body); }
 .race-map.big .race-mapart { width: 100%; height: auto; flex: 1; min-height: 0; }
 .race-map.big .race-mapfacts { gap: 4px; }

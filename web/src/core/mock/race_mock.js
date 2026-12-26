@@ -8,6 +8,7 @@ const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ �
 // ================================================================
 import { NUM } from "../../../../shared/core/config.js";
 import { casRaceAboutSec, casRaceRunSec } from "../../../../shared/casino/race.js";
+import { trackMock } from "./race_track_mock.js";
 import { casRaceFit } from "../../../../shared/casino/race_odds.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
@@ -41,7 +42,7 @@ function build(step, uid) {
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
   const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: stockMock(),
-    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
+    bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], yell: /[?&]cool\b/.test(location.search) ? { left: 2, next: Date.now() + 5000 } : { left: NUM.casino.race.yell.perRace, next: 0 }, max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
   const view = {
@@ -67,8 +68,16 @@ function build(step, uid) {
     if (view.run && view.run.order) view.run.back = { p: 2, cell: "up", n: 3 };
   }
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
+  if (/[?&]quiet\b/.test(location.search)) view.say = []; // &quiet：沒有旅客講話
   if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
+  if (/[?&]track=\d/.test(location.search)) onTrack(view, step);
   return { mode: step, view, mine };
+}
+// &track=第幾格：隨機賽道（決定 0270）。跑的時候，打開網頁 9 秒後第三名剛好跑到那壹格
+const opened = Date.now();
+function onTrack(v, step) {
+  const { base, run, when } = trackMock(); Object.assign(v, base, { up: v.up }); if (!v.run) { v.things = []; return; }
+  const start = step === "pay" ? Date.now() - base.runSec * 1000 : Math.round(opened + 9000 - when(arg("track")) * 1000); v.run = { start, ...run }; if (step === "run") v.until = start + (base.runSec - 3) * 1000;
 }
 // &live：跑的時候丟東西的樣子（決定 0268）。跑的那一步只給抽好的 8 拍、還沒有名次；結算給全部
 function liveRun(v, mine, step, uid) {
@@ -88,6 +97,7 @@ export function raceAnswer(mode, d, uid) {
   const step = SECS[mode] ? mode : "cheer";
   if (!me || me.mode !== step) me = build(step, uid);
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
+  if (d.act === "yell") { mine.yell = { left: mine.yell.left - 1, next: Date.now() + NUM.casino.race.yell.gapSec * 1000 }; return { ok: true, chips: mine.chips }; }
   if (d.act === "cheer") { if (mine.cheer != null) v.cheered[mine.cheer] -= 2; if (d.p != null) v.cheered[d.p] += 2; mine.cheer = self.cheer = d.p; }
   if (d.act === "throw" && v.run && /[?&]live\b/.test(location.search)) { // 跑的時候：押了的丟不進去
     if (mine.bets.length) return { ok: false, reason: "你押了，這場不能丟。" };

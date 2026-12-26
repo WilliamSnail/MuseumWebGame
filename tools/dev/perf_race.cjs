@@ -1,11 +1,24 @@
 // 量賽馬「卡一下」：從押到結算整場照時間走一次，記每一格隔多久、五隻走到哪，分出是掉幀還是在等伺服器。
 // 用法：npm run dev 開著，node tools/dev/perf_race.cjs [--port 5173] [--lag 0.2,0.8,1.5,3] [--late 0] [--cpu 4] [--size 360x640] [--list]
+//   --course 7x105 隨機賽道 7 號 105 格跑一整場（不看伺服器）
 //   --lag 伺服器回得多慢（秒，可以給好幾個）；--late 伺服器的鐘比這台慢幾毫秒；--list 每次掉幀、停住都列出來
 const { openBrowser } = require("../check/ui_check.cjs");
 const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, sleep = t => new Promise(r => setTimeout(r, t)), [W, H] = val("--size", "360x640").split("x").map(Number);
 // 每一格記 [現在, 演到第幾秒, 五隻的位置]
 const REC = `(() => { const R = window.__rec = []; new PerformanceObserver(l => l.getEntries().forEach(e => (window.__long = window.__long || []).push([e.startTime, e.duration]))).observe({ type: "longtask" }); const go = now => { const q = window.__race3d; if (q) { const p = q.peek(); R.push([now, p.t, ...p.at]); (window.__body = window.__body || []).push([now, p.step, p.t, ...p.body]); } requestAnimationFrame(go); }; requestAnimationFrame(go); })()`;
+// --course 種子x格數：隨機賽道真的頁面跑一整場，報每一格隔多久、三角形、記憶體
+async function course(id) {
+  const [seed, len] = id.split("x"), B = await openBrowser(true); try {
+    await B.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => { const R = window.__gap = []; let was = 0; const go = now => { const q = window.__race3d; if (q) { const p = q.peek(); if (p.t != null) { if (was) R.push([p.t, now - was, p.calls, p.tris]); was = now; } } requestAnimationFrame(go); }; requestAnimationFrame(go); })()` });
+    await B.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W < 700 ? 2 : 1, mobile: W < 700 }); await B.send("Emulation.setCPUThrottlingRate", { rate: +val("--cpu", 4) });
+    await B.send("Page.navigate", { url: `http://localhost:${val("--port", 5173)}/?mock&race=run&seed=${seed}&len=${len}&track=0#casino:賽馬` }); await sleep(+val("--sec", 80) * 1000);
+    const { gap, mem, gl } = await B.evaluate("({ gap: window.__gap, mem: performance.memory && performance.memory.usedJSHeapSize / 1048576, gl: window.__race3d.peek().gl })"), run = gap.filter(g => g[0] > 0.3), all = run.map(g => g[1]).sort((x, y) => x - y), at = k => all[Math.min(all.length - 1, Math.floor(all.length * k))], long = run.filter(g => g[1] > 50).sort((x, y) => y[1] - x[1]);
+    console.log(`${seed} 號 ${len} 格 ${W}×${H}（CPU 放慢 ${val("--cpu", 4)} 倍）：${run.length} 格，從第 ${run[0][0].toFixed(0)} 秒量到第 ${run[run.length - 1][0].toFixed(0)} 秒｜平均每秒 ${(1000 * all.length / all.reduce((x, y) => x + y, 0)).toFixed(0)} 格，中間值 ${at(0.5).toFixed(0)}、95% 在 ${at(0.95).toFixed(0)} 毫秒內，最久 ${at(1).toFixed(0)} 毫秒｜超過 50 毫秒的 ${long.length} 格：${long.slice(0, 6).map(g => `${g[0].toFixed(1)} 秒 ${g[1].toFixed(0)}`).join("、") || "沒有"}`);
+    console.log(`　最多 ${Math.max(...run.map(g => g[2]))} 次繪製、${Math.max(...run.map(g => g[3]))} 個三角形；形狀 ${gl.geometries}、貼圖 ${gl.textures} 張；網頁記憶體 ${mem ? mem.toFixed(0) : "?"} MB`);
+  } finally { B.close(); }
+}
 (async () => {
+  if (val("--course")) return course(val("--course"));
   for (const lag of val("--lag", "0.2,0.8,1.5,3").split(",").map(Number)) {
     const B = await openBrowser(true); try {
       await B.send("Page.addScriptToEvaluateOnNewDocument", { source: REC }); await B.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W < 700 ? 2 : 1, mobile: W < 700 });
