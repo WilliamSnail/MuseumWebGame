@@ -5,7 +5,7 @@
 //  注的格式 bets：[{ uid, k: "first"|"two", p 哪一隻, amt, m 賠率, npc }]。「誰第一 × 誰第二」20 種都看過，限額照最壞的那種。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casRaceCells, casRaceKey, casRaceLand, casRaceLane, casRaceStepP } from "./race_odds.js";
+import { casRaceSlow, casRaceCells, casRaceKey, casRaceLand, casRaceLane, casRaceStepP } from "./race_odds.js";
 import { CAS_TRACK_VER } from "./race_track.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casSbPay, casSbTop } from "./side_bets.js";
@@ -114,7 +114,7 @@ export function casRaceRunSeg(c, run, live, rnd) {
     for (let p = 0; p < 5; p++) {
       if (fin[p] || pos[p] >= c.L) continue; // 被抱枕推過終點的不用走
       was[p] = { cell: cells[pos[p]], gap: front - pos[p] };
-      const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p], cells[pos[p]]);
+      const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p], cells[pos[p]], casRaceSlow(pos[p], beats.length + 1));
       let x = rnd(), s = 0; while (s < 4 && x >= w[s]) x -= w[s++];
       row[p] = s;
       [pos[p], used[p]] = casRaceLand(pos[p], s, lanes[p], used[p]);

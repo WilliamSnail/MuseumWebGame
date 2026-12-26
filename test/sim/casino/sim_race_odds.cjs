@@ -9,7 +9,7 @@ const LEN = [50, 75, 105], LENN = ["短", "中", "長"], FLOOR = ["乾的", "剛
 let seed = +process.argv[3] || 1;
 const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const ri = n => Math.floor(rnd() * n), keyOf = G.casRaceKey;
-const table = (i, c, cells) => Array.from({ length: c.L }, (_, x) => G.casRaceStepP(i, x, c.L, c.wax, c.form[i], cells[x]));
+const table = (i, c, cells) => [false, true].map(slow => Array.from({ length: c.L }, (_, x) => G.casRaceStepP(i, x, c.L, c.wax, c.form[i], cells[x], slow))); // [平常的, 落後時的]
 const odds = G.casRaceMult; // 不能押的回 0
 const probs = (c, form, up, th) => G.casRaceProbs({ ...c, form, up, things: th.flatMap((a, p) => a.map(([at, d]) => ({ p, at, d }))) });
 if (!N) { // 照賽道長短分三堆，各抽賽道全部算（狀態都普通）
@@ -31,7 +31,7 @@ for (let g = 0; g < N; g++) {
   const t0 = process.hrtime.bigint(), P = probs(c, form, up, th), d = Number(process.hrtime.bigint() - t0) / 1e6; ms += d; slow = Math.max(slow, d);
   const left = th.map(a => a.map(x => x.slice())); // 真的跑用另一種寫法：踩到就從跑道上拿掉，才對得出算法有沒有錯
   const pos = [0, 1, 2, 3, 4].map(i => (i === up ? C.cheerPlus : 0)), key = [0, 0, 0, 0, 0]; let t = 0, top = -1, at34 = -1, done = false;
-  while (key.some(k => !k)) { t++; for (let i = 0; i < 5; i++) if (!key[i]) { let x = rnd(), k = 0; const p = tb[i][pos[i]]; while (k < 4 && x >= p[k]) x -= p[k++]; const from = pos[i]; pos[i] += k; while (left[i].length && from < left[i][0][0] && pos[i] >= left[i][0][0]) pos[i] += left[i].shift()[1]; if (pos[i] >= L) key[i] = keyOf(t, pos[i] - L); }
+  while (key.some(k => !k)) { t++; for (let i = 0; i < 5; i++) if (!key[i]) { let x = rnd(), k = 0; const p = tb[i][+G.casRaceSlow(pos[i], t)][pos[i]]; while (k < 4 && x >= p[k]) x -= p[k++]; const from = pos[i]; pos[i] += k; while (left[i].length && from < left[i][0][0] && pos[i] >= left[i][0][0]) pos[i] += left[i].shift()[1]; if (pos[i] >= L) key[i] = keyOf(t, pos[i] - L); }
     if (done) continue; if (key.some(k => k)) { done = true; beats += t; continue; }
     const b = pos.indexOf(Math.max(...pos)); if (top < 0) top = b; else if (pos[b] > pos[top]) { lead++; top = b; } if (at34 < 0 && pos[top] >= L * 0.75) at34 = top; }
   const rk = [0, 1, 2, 3, 4].map(i => [key[i], rnd(), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); home[rk[0]]++;
