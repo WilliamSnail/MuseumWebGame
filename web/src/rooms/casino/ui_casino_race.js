@@ -1,5 +1,5 @@
 // ================================================================
-//  佩佩賽跑的畫面（決定 0265；做法 docs/規劃/多人/佩佩賽跑規劃.md 第二、五、六節）。
+//  佩佩賽跑的畫面（決定 0265；畫面和資料格式照佩佩賽跑規劃第五、六節）。
 //  伺服器給什麼就畫什麼，這裡不算輸贏、不算賠率。手機直拿壹屏看完，寬的電腦右邊壹欄。
 //  立體跑道在 race_3d.js（立體動畫）：makeRace({ host, caps }) → { set(view), play(view), throwAt(k, at, uid), free() }。
 //  那支檔還沒有的時候用下面的平面跑道（同壹個介面）。
@@ -108,7 +108,7 @@ function runner(st, v, p) {
   if (v.step === "cheer" && st.pick) acts = h("button", { type: "button", class: "race-go" + (st.pick.p === p ? " on" : ""), "aria-pressed": String(st.pick.p === p), onClick: () => { st.pick.p = p; draw(); } }, st.pick.p === p ? "就牠" : "丟牠");
   else if (v.step === "cheer") acts = h("button", { type: "button", class: "race-go" + (v.mine.cheer === p ? " on" : ""), disabled: st.busy || v.mine.cheer != null ? true : null, onClick: () => { snd("coin"); act(st, { act: "cheer", p }); } }, v.mine.cheer === p ? "加油中" : "加油");
   else acts = [oddsBtn(st, v, "first", p), oddsBtn(st, v, "last", p)];
-  return h("div", { class: "race-run" + (v.up === p ? " up" : ""), role: "group", "aria-label": `${BIRDS[p].name}佩佩，現在第 ${rank} 名` },
+  return h("div", { class: "race-run" + (v.up === p ? " cheering" : ""), role: "group", "aria-label": `${BIRDS[p].name}佩佩，現在第 ${rank} 名` },
     h("div", { class: "race-id" }, chip(p, "big"), h("small", { class: v.up === p ? "cheered" : null }, v.up === p ? `${rank} 名・加油` : `第 ${rank} 名`)),
     h("div", { class: "race-acts" + (betting ? "" : " locked") }, acts),
     h("div", { class: "race-backers", "aria-hidden": "true" }, who.map(s => faceEl(s.uid, s.me))));
