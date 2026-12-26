@@ -10,6 +10,7 @@ walk(async () => {
   const snap = async () => { const x = await A.wallet(); return { chips: x.chips, choco: (x.hdi || {}).choco || 0, had: ((x.hdi || {}).truck || {}).choco || 0, day: ((x.hdi || {}).truck || {}).day || "" }; };
   const truck = X => X.casino("餐車");
 
+  await A.setWallet(x => { x.hdi = { gift: true }; }); // 開幕禮當作領過了：沒領的人身上會先留位子，今天買不到第五塊
   await truck(A); const s0 = await snap(); let c = await card(A); await A.shot("01_餐車");
   ck("餐車有巧克力卡", !!c);
   ck("餐車看不到隱形藥水", !(await A.has(`/藥水/.test(document.querySelector(".nb-casino").textContent)`)));
