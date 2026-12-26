@@ -48,6 +48,13 @@ T("美國款：看到的是真的那張、全桌知道有人戴、只有被看�
   // 免費那次用掉，送的 3 副沒動
   assert.strictEqual(ctx.wallets[a].hdi.us, 3); assert.strictEqual(G.hiView(t, a, ctx).have.us, 3);
 });
+T("美國款的免費那次一天一次：開新桌不會再給", G => {
+  const x = setup(G, { gift: false }), w = x.ctx.wallets[x.a];
+  assert.ok(G.hiPeek(x.t, x.a, "us", x.others[0], x.ctx, x.hand).ok);
+  const y = setup(G, { gift: false }); y.ctx.wallets[y.a] = w; w.hdi.n += 10;
+  assert.match(G.hiWhy(y.t, y.a, "us", y.ctx), /沒有眼鏡/);
+  y.ctx.day = "2026-12-28"; assert.strictEqual(G.hiWhy(y.t, y.a, "us", y.ctx), "");
+});
 T("一手只能用一樣；每種自己打滿 10 手才能再用，換桌不重置", G => {
   const { t, ctx, a, others, hand } = setup(G);
   assert.ok(G.hiPeek(t, a, "us", others[0], ctx, hand).ok);
@@ -117,9 +124,12 @@ function ringTable(G) {
   t.seats[npc].npc = { id: "jie", style: "careful" };
   return Object.assign(x, { npc });
 }
+// A 在這條街下了注
+const bet = (t, a, npc) => { t.curBet = t.seats[npc].bet + 1000; t.seats[a].bet = t.curBet; t.log = [{ uid: a, a: "raise", street: t.street }]; };
 T("戒指：旅客有的信有的不信；大牌不蓋；一次轉只想一次", G => {
   const { t, ctx, a, npc, hand } = ringTable(G), plan = { a: "call", to: 0 };
   assert.ok(G.hiRing(t, a, ctx, hand).ok); t.curBet = t.seats[npc].bet + 1000;
+  assert.strictEqual(G.hiNpcPlan(t, npc, plan, 1, ctx, () => 0).a, "call", "不是他下的注，戒指沒用"); bet(t, a, npc);
   assert.strictEqual(G.hiNpcPlan(t, npc, plan, 4, ctx, () => 0).a, "call", "大牌不蓋");
   assert.strictEqual(G.hiNpcPlan(t, npc, plan, 1, ctx, () => 0).a, "fold");
   assert.strictEqual(G.hiNpcPlan(t, npc, plan, 1, ctx, () => 0).a, "call", "同一次不再想");
@@ -130,7 +140,7 @@ T("戒指：騙人被攤牌抓到，旅客今天比較不信；轉太多次就�
   G.hiRing(t, a, ctx, hand);
   t.res = { how: "showdown", winners: [npc] }; t.phase = "over"; G.hiSettle(t, ctx);
   assert.strictEqual(ctx.wallets[a].hdi.read.fake, 1);
-  t.phase = "play"; t.curBet = t.seats[npc].bet + 1000;
+  t.phase = "play"; bet(t, a, npc);
   const believe = C.ringBelieve.careful * (1 - C.ringDoubt);
   assert.strictEqual(G.hiNpcPlan(t, npc, plan, 1, ctx, () => believe + 0.01).a, "call");
   ctx.wallets[a].hdi.read = { day: DAY, n: C.ringPerDay + 1, fake: 0 }; t.hand++;
