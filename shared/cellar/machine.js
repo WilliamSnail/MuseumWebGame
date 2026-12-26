@@ -17,13 +17,14 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 
-export const MACH_TIMES = { hang: 1, shelf: 1 }; // 認得的機關，壹場用得了幾次（書架是每座）
+export const MACH_TIMES = { hang: 1, shelf: 1, cart: Infinity }; // 認得的機關，壹場用得了幾次（書架是每座，推車不限）
 const same = (a, b) => a[0] === b[0] && a[1] === b[1], pair = p => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger);
-export const machNew = o => (o.kind === "shelf" ? { kind: o.kind, at: o.at.map(p => p.slice()), used: 0, fell: o.at.map(() => null) } : { kind: o.kind, at: o.at.slice(), levers: o.levers.map(p => p.slice()), used: 0, armed: false, down: false });
+export const machNew = o => (o.kind === "cart" ? { kind: o.kind, at: o.at.map(p => p.slice()), now: o.at.map(p => p.slice()), used: 0 } : o.kind === "shelf" ? { kind: o.kind, at: o.at.map(p => p.slice()), used: 0, fell: o.at.map(() => null) } : { kind: o.kind, at: o.at.slice(), levers: o.levers.map(p => p.slice()), used: 0, armed: false, down: false });
 export const machCells = ({ at: [x, y] }) => [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
 export const machIn = (m, x, y) => m.kind === "hang" && x >= m.at[0] && x <= m.at[0] + 1 && y >= m.at[1] && y <= m.at[1] + 1;
+export const machOn = (m, x, y) => !!m && !!m.now && m.now.some(p => p[0] === x && p[1] === y); // 推車現在停在這格嗎
 export const machLeft = m => (m.kind === "shelf" ? m.fell.some(f => !f) : m.used < MACH_TIMES[m.kind]);
-export const machBy = (m, u) => (m.kind === "shelf" ? m.at.filter((p, i) => !m.fell[i]) : m.levers).filter(p => Math.abs(p[0] - u.x) + Math.abs(p[1] - u.y) === 1);
+export const machBy = (m, u) => (m.kind === "cart" ? m.now : m.kind === "shelf" ? m.at.filter((p, i) => !m.fell[i]) : m.levers).filter(p => Math.abs(p[0] - u.x) + Math.abs(p[1] - u.y) === 1);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // 碰到牆、柱子、倒過的書架、更高的地方就停。同壹座只倒壹次，所以壹定會結束
 export function machTip(m, i, [dx, dy], stop, high) {
@@ -35,6 +36,14 @@ export function machTip(m, i, [dx, dy], stop, high) {
   }
   return list;
 }
+// 第 i 台推車往 [dx, dy] 滑：一路滑到下一格過不去（env.block 牆、柱子、高低、別台車；env.item 地上的東西）或有人（env.unit）為止。
+// 停的那格不可以是死角、樓梯口、會把路封住的地方（env.stop），不行就往回退一格。回 { to, hit 撞到的那個（退過格就沒撞到）, moved }
+export function machRoll(m, i, [dx, dy], env) {
+  let [x, y] = m.now[i], hit = null; const path = [];
+  for (;;) { const c = [x + dx, y + dy]; if (env.block(c[0], c[1], x, y) || env.item(...c)) break; const u = env.unit(...c); if (u) { hit = u; break; } path.push(c); [x, y] = c; }
+  const n = path.length; while (path.length && !env.stop(...path[path.length - 1])) path.pop();
+  return { to: (path.length ? path[path.length - 1] : m.now[i]).slice(), hit: path.length === n ? hit : null, moved: !!path.length };
+}
 export function machGround(s) {
   const m = s.machine; if (!m || m.kind !== "shelf") return s; const map = s.map.slice(), high = s.high.slice(), put = (rows, [x, y], ch) => { rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); };
   m.at.forEach(p => put(map, p, ".")); m.fell.forEach(f => f && f.cells.forEach(p => put(high, p, +high[p[1]][p[0]] - 1))); return { ...s, map, high };
@@ -42,8 +51,8 @@ export function machGround(s) {
 // 底圖上，書架往四邊倒會動到的每壹格（算的時候當作都還站著）
 const tips = (m, b) => { const tile = (x, y) => (b.map[y] || "")[x] || "#", high = (x, y) => +(((b.high || [])[y] || "")[x] || 0), stand = { at: m.at }; return m.at.map((p, i) => DIRS.filter(d => tile(p[0] - d[0], p[1] - d[1]) !== "#").map(d => machTip(stand, i, d, (x, y) => tile(x, y) === "#", high)).filter(l => l[0].cells.length)); };
 const uniq = l => [...new Map(l.map(c => [String(c), c])).values()];
-export const machFull = (m, b) => (m.kind === "shelf" ? uniq(m.at.concat(tips(m, b).flat(2).flatMap(f => f.cells))) : machCells(m).concat(m.levers));
-export const machFlip = (m, W) => Object.assign({}, m, m.kind === "shelf" ? { at: m.at.map(p => [W - 1 - p[0], p[1]]) } : { at: [W - 2 - m.at[0], m.at[1]], levers: m.levers.map(p => [W - 1 - p[0], p[1]]) });
+export const machFull = (m, b) => (m.kind === "cart" ? m.at.slice() : m.kind === "shelf" ? uniq(m.at.concat(tips(m, b).flat(2).flatMap(f => f.cells))) : machCells(m).concat(m.levers));
+export const machFlip = (m, W) => Object.assign({}, m, m.kind === "shelf" || m.kind === "cart" ? { at: m.at.map(p => [W - 1 - p[0], p[1]]) } : { at: [W - 2 - m.at[0], m.at[1]], levers: m.levers.map(p => [W - 1 - p[0], p[1]]) });
 const paint = (map, l, ch) => l.reduce((m, [x, y]) => m.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r)), map);
 export const machLays = b => (b.machine.more ? [b.machine.at].concat(b.machine.more).map(at => ({ map: paint(paint(b.map, b.machine.at, "."), at, "#"), machine: { kind: b.machine.kind, at } })) : [{ map: b.map, machine: b.machine }]);
 export function machErrors(b) {
@@ -55,6 +64,11 @@ export function machErrors(b) {
     const l = tips(m, b), cells = uniq(l.flat(2).flatMap(f => f.cells)); m.at.forEach((p, i) => { if (tile(...p) !== "#" || cut.includes(String(p))) no(`書架 ${p} 那格要寫成柱子 #`, p); else if (!l[i].length) no(`書架 ${p} 哪壹邊都推不倒`, p); });
     on(b.foes, cells, p => `書架會倒到牠開場的位置 ${p}`); on((b.puts || []).concat(b.goal ? [b.goal] : []), cells, p => `書架會倒到東西的位置 ${p}`); on(props, m.at.concat(cells), p => `燈、擺設放在書架會倒到的格子 ${p}`); on((b.foes || []).concat(b.puts || [], b.goal ? [b.goal] : [], b.start ? [b.start] : [], b.starts || [], b.entry || []), m.at, p => `書架站在要用的格子上 ${p}`);
     if (m.more) machLays(b).slice(1).forEach((o, i) => machErrors(Object.assign({}, b, o)).forEach(e => no(`第 ${i + 2} 種站法：${e.t}`, e.at))); return bad;
+  }
+  if (m.kind === "cart") {
+    if (!Array.isArray(m.at) || !m.at.length || !m.at.every(pair) || uniq(m.at).length !== m.at.length) return [{ t: "machine 的推車要寫 at: [[欄, 排], …]，不能重複" }];
+    m.at.forEach(p => { if (tile(...p) !== "." || cut.includes(String(p))) no(`推車 ${p} 要停在普通的地板上`, p); });
+    on((b.foes || []).concat(b.puts || [], b.goal ? [b.goal] : [], b.start ? [b.start] : [], b.starts || [], b.entry || [], props), m.at, p => `推車停在要用的格子上 ${p}`); return bad;
   }
   if (!pair(m.at) || !Array.isArray(m.levers) || !m.levers.length || !m.levers.every(pair)) return [{ t: "machine 要寫 at: [欄, 排]、levers: [[欄, 排], …]" }];
   const cells = machCells(m), high = p => +(((b.high || [])[p[1]] || "")[p[0]] || 0);
