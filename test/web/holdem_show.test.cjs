@@ -69,3 +69,7 @@ test("旅客一位一位：還在想的時候，公共牌、籌碼、結果都�
   const y = thinkView(v, 2); assert.deepEqual([y.toAct, y.board, y.seats[2].st, y.hi.pub.length], ["c", [1, 2, 3], "in", 1]);
   assert.equal(thinkView(v, 3), v); assert.equal(v.seats[2].st, "fold", "伺服器給的那份不能被改到");
 });
+test("打牌拿到的動畫要等旅客一位一位演完：兩個「還在演」的判斷都看 think", () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../web/src/rooms/casino/holdem_got.js"), "utf8");
+  assert.equal(src.split("st.show || st.think ||").length - 1, 2);
+});
