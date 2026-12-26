@@ -12,7 +12,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casHAct, casHAdvance, casHBuyin, casHClose, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
-import { casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinView, casHPublic, casHSig } from "../shared/casino/holdem_join.js";
+import { casHAskBusy, casHAskIs, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableIdle, casHTableStale } from "../shared/casino/holdem_join.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -20,7 +20,7 @@ import { npcCounters } from "../shared/npc/core.js";
 import { twSecret } from "../stock/tw.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { NUM } from "../shared/core/config.js";
-import { fixParty, newParty, partyJoin } from "../shared/social/party.js";
+import { PARTY, fixParty, newParty, partyJoin } from "../shared/social/party.js";
 import { setRng, taipeiDay } from "../shared/core/logic.js";
 import { bad, changeParty, inbox, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, rtdb, statusOf } from "../coop/party.js";
 import { cryptoRng } from "./core.js";
@@ -67,20 +67,20 @@ async function tableTxn(pid, uid, opts, fn) {
     return out;
   } finally { setRng(null); }
 }
-// 全館看得到的那張表（holdemTables/{pid}）：內容沒變不寫；晚到的舊版不蓋新的。隱身的館友不列
+// 全館看得到的那張表（holdemTables/{pid}）：隱身的館友不列。晚到的舊版不蓋新的；寫完再看一次桌子，收掉了就刪、座位又變了就照新的再寫
+const tableView = pid => rtdb().ref(`holdemTables/${pid}`);
 async function publishTable(pid, t) {
-  const humans = t.order.filter(id => !(t.seats[id] && t.seats[id].npc));
-  const hidden = new Set((await Promise.all(humans.map(async id => { const m = await memberOf(id); return m && m.invisible ? id : null; }))).filter(Boolean));
-  const view = casHPublic(t, hidden), r = t.rev || 0, ref = rtdb().ref(`holdemTables/${pid}`);
-  if (!view) { await ref.remove(); return; }
-  await ref.transaction(cur => {
-    if (cur && cur.r > r) return undefined;
-    if (cur) { const { r: _r, ...old } = cur; if (JSON.stringify(casHPublicKey(old)) === JSON.stringify(casHPublicKey(view))) return undefined; }
-    return Object.assign({ r }, view);
-  });
+  for (let i = 0; i < 3; i++) {
+    const humans = t.order.filter(id => !(t.seats[id] && t.seats[id].npc));
+    const hidden = new Set((await Promise.all(humans.map(async id => { const m = await memberOf(id); return m && m.invisible ? id : null; }))).filter(Boolean));
+    const view = casHPublic(t, hidden), r = t.rev || 0;
+    await tableView(pid).transaction(cur => (casHTableStale(cur, r) ? undefined : view ? Object.assign({ r }, view) : null));
+    const latest = parse(await tableRef(pid).get()), next = casHTableAfter(latest, t);
+    if (next === "remove") await tableView(pid).remove();
+    if (next !== "again") return;
+    t = latest;
+  }
 }
-// RTDB 讀回來的鍵順序不一定一樣：照固定順序比
-const casHPublicKey = v => [v.bl, v.min, v.free, v.open, (v.seats || []).map(s => [s.uid, s.nick, s.npc, s.playing])];
 const viewFor = (t, uid, ctx) => Object.assign(casHView(t, uid, now(), ctx), casHJoinView(t, uid, now()), { chips: ctx.wallets[uid] ? ctx.wallets[uid].chips : undefined });
 // 給每個人看的樣子。兩步差很近時，晚到的舊版不能蓋掉新的
 async function publish(t, ctx, had = [], skip = null) {
@@ -160,65 +160,94 @@ async function unseat(pid, uid, all) {
 
 // ---------- 要求加入（決定 0267）：問的人還不在隊伍裡，所以不走下面的 inParty ----------
 const askRef = uid => rtdb().ref(`holdemAsk/${uid}`); // 他現在在問哪一桌（一次只能問一桌）。只有伺服器碰得到
+// 那一筆還指著這桌就收走。回傳有沒有收到（取消和答應搶同一筆，只有一邊收得到）
+async function takeAsk(uid, pid) {
+  let had = false;
+  const x = await askRef(uid).transaction(cur => { had = casHAskIs(cur, pid); return cur === null || had ? null : undefined; });
+  return had && x.committed;
+}
+// 他在別的桌子的樣子：busy＝打到一半不能走；seat＝還坐著，要他同意才移。德州、21 點都看
 async function seatedElsewhere(uid, pid) {
   const at = (await rtdb().ref(`partyOf/${uid}`).get()).val();
   if (!at || at === pid) return null;
   const p = fixParty((await rtdb().ref(`parties/${at}`).get()).val());
   if (!p || !p.members[uid]) return null;
   if (p.phase !== "lobby") return { busy: "你正在別的地方玩到一半。" };
+  if (p.kind === "table") {
+    const t = parse(await db().doc(`casinoTables/${at}`).get()), s = t && t.seats[uid];
+    if (!s) return null;
+    if (t.phase === "play") return { busy: "你在 21 點這一局還沒打完。" };
+    return { seat: "你還坐在 21 點桌上，答應了會先離開那桌。" };
+  }
   if (p.kind !== "holdem") return null;
   const t = parse(await tableRef(at).get()), s = t && t.seats[uid];
   if (!s) return null;
   if (t.phase === "play" && s.st !== "idle") return { busy: "你在別桌這手還沒打完。" };
-  return s.stack + s.put > 0 ? { chips: s.stack + s.put } : null;
+  return s.stack + s.put > 0 ? { seat: `你在別桌還有 ${(s.stack + s.put).toLocaleString("en-US")}，答應了會先退回錢包、離開那桌。` } : null;
 }
 const humansOnline = async t => (await Promise.all(t.order.filter(id => t.seats[id] && !t.seats[id].npc).map(statusOf))).some(st => st && st.state !== "offline");
+// 問的人每隔一陣子再送一次（畫面做）：同一支，until 不變
 async function joinAsk(me, pid, leave) {
-  const t = parse(await tableRef(pid).get());
-  if (!t || !(await humansOnline(t))) return { ok: false, reason: "這桌已經收了。" };
+  const t = parse(await tableRef(pid).get()), t0 = now();
+  if (!t || casHTableIdle(t, t0) || !(await humansOnline(t))) { await tableView(pid).remove(); return { ok: false, reason: "這桌已經收了。" }; }
+  if ((await rtdb().ref(`partyOf/${me.uid}`).get()).val() === pid) return { ok: false, reason: "你已經在這桌了。" };
   const other = await seatedElsewhere(me.uid, pid);
   if (other && other.busy) return { ok: false, reason: other.busy };
-  if (other && !leave) return { ok: false, needLeave: true, reason: `你在別桌還有 ${other.chips.toLocaleString("en-US")}，答應了會先退回錢包、離開那桌。` };
-  const t0 = now(), until = t0 + NUM.casino.holdem.joinMs;
-  const claim = await askRef(me.uid).transaction(cur => (cur && cur.pid !== pid && cur.until > t0 ? undefined : { pid, until }));
+  if (other && !leave) return { ok: false, needLeave: true, reason: other.seat };
+  const claim = await askRef(me.uid).transaction(cur => (casHAskBusy(cur, pid, t0) ? undefined : { pid, until: t0 + NUM.casino.holdem.joinMs }));
   if (!claim.committed) return { ok: false, reason: "你正在問另一桌，先取消那一邊。" };
   const chips = casWalletFix(parse(await walletRef(me.uid).get()), taipeiDay(t0)).chips;
-  const r = await tableTxn(pid, me.uid, {}, ({ t, now: t1 }) => casHJoinAsk(t, me.uid, me.nick, chips, t1));
+  let r;
+  try {
+    r = await tableTxn(pid, me.uid, {}, ({ t, now: t1 }) => {
+      const x = casHJoinAsk(t, me.uid, me.nick, chips, t1, leave);
+      if (!x.ok && t.join && t.join.uid === me.uid) { delete t.join; x.write = true; } // 重送沒過：上一筆也收掉，不然等於同時問兩桌
+      return x;
+    });
+  } catch (e) { await takeAsk(me.uid, pid); throw e; }
   if (r.wrote) await publish(r.t, r.ctx, r.had);
-  if (r.ok === false) { await askRef(me.uid).remove(); return { ok: false, reason: r.reason }; }
+  if (r.ok === false) { await takeAsk(me.uid, pid); return { ok: false, reason: r.reason }; }
   return { ok: true, until: r.until };
 }
 async function joinCancel(me, pid) {
-  await askRef(me.uid).transaction(cur => (cur && cur.pid !== pid ? undefined : null));
+  const had = await takeAsk(me.uid, pid);
+  if (!had && (await rtdb().ref(`partyOf/${me.uid}`).get()).val() === pid) return { ok: false, reason: "對方已經答應了。" };
   if (!(await tableRef(pid).get()).exists) return { ok: true };
-  const r = await tableTxn(pid, me.uid, {}, ({ t }) => casHJoinCancel(t, me.uid));
+  const r = await tableTxn(pid, me.uid, {}, ({ t, now: t1 }) => casHJoinCancel(t, me.uid, t1));
   if (r.wrote) await publish(r.t, r.ctx, r.had);
   return { ok: true };
+}
+// 自己開桌了：先前在問的那一桌作廢
+async function dropAsk(me) {
+  const a = (await askRef(me.uid).get()).val();
+  if (a && a.pid) await joinCancel(me, a.pid).catch(e => console.error("德州收掉要求加入出錯", e));
 }
 async function joinAnswer(me, pid, uid, yes) {
   const r = await tableTxn(pid, me.uid, {}, ({ t, now: t1 }) => casHJoinAnswer(t, me.uid, uid, yes, t1));
   if (r.wrote) await publish(r.t, r.ctx, r.had);
   if (r.ok === false) return answer(r, me.uid);
-  await askRef(uid).remove();
-  const tell = (ok, reason) => inbox(uid, Object.assign({ t: "holdemJoin", pid, ok, by: me.nick }, reason ? { reason } : {}));
-  if (!r.yes) { await tell(false, r.full ? "那桌剛剛坐滿了。" : null); return answer(r, me.uid); }
-  const why = await seat(uid, r.asker.nick, pid);
-  await tell(!why, why);
+  const m = await memberOf(me.uid), by = m && m.invisible ? {} : { by: me.nick }; // 隱身的回答不帶名字
+  const tell = (ok, reason) => inbox(uid, Object.assign({ t: "holdemJoin", pid, ok }, by, reason ? { reason } : {}));
+  if (!r.yes) { if (await takeAsk(uid, pid)) await tell(false, r.full ? "那桌剛剛坐滿了。" : null); return answer(r, me.uid); }
+  const why = await seat(uid, r.asker, pid);
+  if (why !== false) await tell(!why, why);
   return Object.assign(answer(r, me.uid), why ? { reason: why } : {});
 }
-// 答應以後：問的人離開原本的隊伍、加進這一隊（跟接受邀請同一套）。回傳沒成的原因或 null
-async function seat(uid, nick, pid) {
+// 答應以後：問的人離開原本的隊伍、加進這一隊（跟接受邀請同一套）。回傳 null 成了、字串＝沒成的原因、false＝他取消了
+async function seat(uid, asker, pid) {
   const m = await memberOf(uid);
-  if (!m) return "找不到這位館友。";
   const st = await statusOf(uid);
-  if (!m.invisible && (!st || st.state === "offline")) return "他已經離線了。";
-  const other = await seatedElsewhere(uid, pid);
-  if (other && other.busy) return other.busy;
   const p = fixParty((await rtdb().ref(`parties/${pid}`).get()).val());
-  if (!p || p.kind !== "holdem") return "那桌已經收了。";
+  let why = null;
+  if (!m) why = "找不到這位館友。";
+  else if (!m.invisible && (!st || st.state === "offline")) why = "他已經離線了。";
+  else if (!p || p.kind !== "holdem") why = "那桌已經收了。";
+  else why = casHJoinMoveNo(await seatedElsewhere(uid, pid), asker.leave, Math.min(Object.keys(p.members).length, PARTY.maxMembers.holdem), !!p.members[uid]);
+  if (!(await takeAsk(uid, pid))) return false; // 動手前最後一步：他還在等這桌嗎
+  if (why) return why;
   if (!p.members[uid]) {
-    await leaveCurrent(uid, nick);
-    try { await changeParty(pid, x => partyJoin(x, uid, nick, now())); } catch (e) { if (e instanceof HttpsError) return e.message; throw e; }
+    await leaveCurrent(uid, asker.nick);
+    try { await changeParty(pid, x => partyJoin(x, uid, asker.nick, now())); } catch (e) { if (e instanceof HttpsError) return e.message; throw e; }
   }
   await rtdb().ref(`partyOf/${uid}`).set(pid);
   return null;
@@ -232,6 +261,7 @@ export const casinoHoldem = onCall(async req => {
   if (!NUM.casino.holdem.on) throw bad("德州撲克現在不開。");
   // 開壹桌：d.lv ＝盲注級距（0～2）、d.buy ＝買入。已經當隊長的那桌就用那桌
   if (act === "open") {
+    await dropAsk(me);
     for (let n = 0; n < 2; n++) { const r = await openTable(me, d); if (r) return r; }
     throw bad("上壹桌還在收，等幾秒再按壹次「坐下開桌」。");
   }
