@@ -131,7 +131,7 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
   .race[data-step="run"] .race-pepe { height: 84px; justify-content: flex-start; padding: 2px 0; line-height: 1.15; }
   .race[data-step="run"] .race-pepe > .race-art { width: 40px; height: 40px; }
   .race[data-step="run"] .race-rk { width: 20px; height: 20px; font-size: var(--type-tiny); }
-  .race[data-step="run"] .race-soons { display: flex; flex-direction: column; align-items: center; gap: 1px; position: absolute; left: -2px; right: -2px; bottom: calc(100% - 4px); z-index: 1; } /* 掛在卡片上緣，不佔行、不蓋臉 */
+  .race[data-step="run"] .race-soons { display: flex; flex-direction: column; align-items: center; gap: 1px; position: absolute; left: -2px; right: -2px; bottom: 100%; z-index: 1; } /* 整個掛在卡片上面：不佔行、不蓋臉、不切到名次 */
   .race[data-step="run"] .race-moved { min-height: 20px; font-size: var(--type-tiny); }
 }
 /* 手機看馬、押：五張卡壓矮（翊文 12-26「高度太高了」），省下的給跑道。名字和狀態圖示同一行，標籤掛右上角不佔行 */
@@ -142,6 +142,7 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
   .race-pepe .race-form > span:not(.race-ico) { display: none; }
   .race:not([data-step="run"]) .race-odd { flex-basis: 100%; justify-content: center; }
   .race:not([data-step="run"]) .race-tags { position: absolute; right: -3px; bottom: calc(100% - 10px); z-index: 1; align-items: flex-end; gap: 1px; pointer-events: none; }
+  .race:not([data-step="run"]) .race-tags .race-fit:not(:only-child) { display: none; } /* 有別的標籤就不放：下面那塊已經寫「用得到」，疊兩個會蓋到跑道 */
   .race:not([data-step="run"]) .race-tags em { padding: 0 2px; box-shadow: 0 0 0 1px #F3EBD8; font-size: 10px; /* 字級略過：掛角的小標籤 */ line-height: 1.4; }
 }
 @media (max-width: 999px) { .race-flat { inset: 88px 0 0; } } /* 手機泡泡要讓開第一條跑道 */

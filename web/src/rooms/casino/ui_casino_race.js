@@ -389,7 +389,7 @@ function cheerAct(st) {
   const drawer = st.pick && !noPillow; // 跟跑的時候同一個抽屜，往上蓋住，別的不動
   return h("div", { class: "race-card" + (drawer ? " race-has-drawer" : "") },
     bigBtn("race-go", p == null ? "幫牠加油" : cheering ? "收回加油" : `幫${nameOf(p)}加油`, cheering ? `你正在挺${nameOf(p)}` : `最多票的起跑＋${NUM.casino.race.cheerPlus}`, none, () => { snd("coin"); act(st, { act: "cheer", p: cheering ? null : p }); }, { disabled: st.busy ? true : null }),
-    bigBtn("race-sub", "丟抱枕", `多跑壹格（有 ${count}）`, noPillow, () => { st.pick = true; draw(); }),
+    bigBtn("race-sub", "丟抱枕", narrow() ? ["多跑壹格", h("br"), `有 ${count} 個`] : `多跑壹格（有 ${count}）`, noPillow, () => { st.pick = true; draw(); }),
     bigBtn("race-sub", "丟香蕉皮", "少跑壹格", noPeel, () => act(st, { act: "throw", k: "banana", p })),
     drawer ? openDrawer(m.pillows, () => { st.pick = false; draw(); }, x => { st.pick = false; act(st, { act: "throw", k: "pillow", p, key: x.key }); }) : null);
 }
