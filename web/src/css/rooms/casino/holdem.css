@@ -249,7 +249,7 @@
 }
 .hd-felt :is(.hdi-seen, .hdi-rest) .cas-hand { opacity: 1 !important; animation: none; } /* 桌上發牌的動畫先藏新牌，這兩處不走那套 */
 .hd-felt .hdi-pick .seats-plate, .hd-felt .seats-plate:has(> .hdi-seen) { position: relative; }
-@media (min-width: 761px) { .hdi-eds { top: 3%; } .hdi-ed { min-height: 46px; padding-block: 4px; } }
+@media (min-width: 761px) { .hdi-eds { top: 2px; } .hdi-ed { flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; min-height: 36px; padding: 4px 12px; white-space: nowrap; } } /* 矮壹行：下面的盲注鈕不能被壓到 */
 
 /* ---------- 賭神版第二輪排版（12-26 晚，總 session 和美術統籌看照片後） ---------- */
 .nb-casino .hdi-go .btn { border-radius: 10px; border: 1px solid #E0B84C; background: transparent; color: #FFF6DC; box-shadow: none; }
