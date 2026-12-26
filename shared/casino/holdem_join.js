@@ -24,8 +24,10 @@ export function casHPublic(t, hidden = new Set()) {
   const seats = hjSeated(t).filter(s => s.npc || !hidden.has(s.uid)).map(s => ({ uid: s.uid, nick: s.nick, npc: !!s.npc, playing: s.stack + s.put > 0 }));
   if (!seats.some(s => !s.npc)) return null; // 沒有看得見的館友
   const N = NUM.casino.holdem.seats, open = seats.filter(s => !s.npc).length + casYield(t).length < N;
-  return { bl: t.bl.slice(), min: casHBuyLimits(t).min, free: Math.max(0, N - (t.order.length - hide) - casYield(t).length), open, at: t.at, seats };
+  return { ...(NUM.casino.holdem.items.on && t.ed === "god" ? { ed: "god" } : {}), bl: t.bl.slice(), min: casHBuyLimits(t).min, free: Math.max(0, N - (t.order.length - hide) - casYield(t).length), open, at: t.at, seats };
 }
+// 給一個人的畫面晚到的不能蓋掉新的：版本號大的新；一樣大看他自己安靜動作的次數（q，決定 0272）
+export const casHViewStale = (cur, r, q = 0) => !!cur && (cur.r > r || (cur.r === r && (cur.q || 0) > q));
 // 公開那份會不會變：座位、盲注、誰籌碼用完、換手（換手時再看一次誰隱身）
 export const casHSig = t => (t ? JSON.stringify([t.bl, t.hand, casYield(t).length, casHSeats(t).map(s => [s.uid, !!s.leaving, s.stack + s.put > 0])]) : "");
 // 問。chips＝問的人錢包裡的籌碼
