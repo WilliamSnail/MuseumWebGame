@@ -177,7 +177,7 @@ function runner(st, p) {
     h("span", { class: "race-info" }, h("b", null, nameOf(p)), h("small", null, FORM[v.pepe[p].form]),
       h("small", { class: "race-good" + (suit ? " suit" : "") }, (suit ? "✓" : "") + "拿手：" + a.good),
       betting ? [h("s", null, oddsOf(v.was[st.kind], p)), h("strong", null, oddsOf(v.odds[st.kind], p)), mineLine]
-        : [h("strong", null, oddsOf(v.was.first, p)), h("em", null, `${v.cheered[p]} 票${mine.cheer === p ? "・你" : ""}`), h("span", { class: "race-fans", "aria-hidden": "true" }, cheerers.slice(0, 4).map(faceOf))],
+        : [h("strong", null, oddsOf(v.was.first, p)), h("span", { class: "race-fans" }, h("em", null, `${v.cheered[p]} 票`), cheerers.slice(0, 2).map(faceOf))],
       betting && v.full[st.kind][p] ? h("em", null, "滿了") : null));
 }
 const pips = n => h("span", { class: "race-pips", role: "img", "aria-label": `${n} 點` }, [1, 2, 3, 4, 5].map(i => h("i", { class: i <= n ? "on" : null })));
@@ -258,7 +258,7 @@ function sidePane(st) {
       [0, 1, 2, 3, 4].map(p => h("tbody", null, h("tr", null, h("th", { rowspan: "2" }, nameOf(p)), ABILITY.map(a => h("td", null, pips(pepeOf(p)[a[1]]))), h("td", null, FORM[v.pepe[p].form]), h("td", null, oddsOf((v.odds || v.was).first, p))),
         h("tr", null, h("td", { class: "race-note", colspan: "6" }, `${SUITS[p](v) ? "✓" : ""}拿手：${pepeOf(p).good}・最近：${lastOf(v.pepe[p].last)}`)))))] : null,
     h("h3", null, v.step === "cheer" ? "大家幫誰加油" : v.step === "pay" ? "大家的輸贏" : "大家押了什麼"), h("div", { class: v.step === "cheer" ? "race-crowd" : null }, list),
-    h("h3", null, "怎麼玩"), h("ul", null, ["五隻同時跑，各壹條跑道，先衝線的贏。", "加油最多的那隻起跑多壹格。", "抱枕讓牠多跑壹格，香蕉皮讓牠少壹格。", "賠率已經把能力算進去，看懂能力長期也不會多賺。"].map(t => h("li", null, t))));
+    h("h3", null, "怎麼玩"), h("ul", null, ["五隻同時跑，先衝線的贏；加油最多的起跑多壹格。", "抱枕讓牠多跑壹格，香蕉皮少壹格。賠率已經算進能力。"].map(t => h("li", null, t))));
 }
 function draw() {
   const st = R;
