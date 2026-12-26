@@ -1,14 +1,16 @@
 // ================================================================
-//  完全立體的佩佩（試作，翊文 12-26：「完全立體的佩佩嗎，這樣可以有真的跑步動畫」）。還沒有正式的畫面用。
+//  完全立體的佩佩（翊文 12-26：「完全立體的佩佩嗎，這樣可以有真的跑步動畫」；12-27 說可以換）。賽馬用（rooms/casino/race_troop.js）。
 //  不用模型檔：身體、眼睛、手的大小位置照 core/art.js「站著」那組數字捏，跟紙板的是同壹隻。
 //    makeTroop(whos, hats)   whos [[顏色, 心情], …]，hats [puffHat 做好的帽子和戴的位置 { hat, spot } 或 null, …]
-//      .group                放進場景。全部的身體是壹個網格、全部的帽子是另壹個，所以幾隻都只畫兩次（加影子四次）
+//      .group                放進場景。壹隻是壹個網格（圖鼓起來的帽子另外壹個），跑出畫面的整隻不畫
+//  省畫的：影子只畫有外框的大塊（身體、手腳、帽子），不畫眼珠、嘴、外框線。加零件時，小東西不要給 edge。
 //      .put(i, x, y, z, yaw, size)   站哪、臉朝哪（0 朝 +z）
-//      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, trip 絆到往前倒 }
+//      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, trip 絆到往前倒（0～1）, dash 衝（0～1）, much 動多大（0～1）, hug 兩手抱著 }
+//      .pose(i)                      剛擺好的樣子 [身體離地多高, 歪多少]；.tops 每隻多高（含帽子）
 //      .free()
 //  壹隻八根骨頭：整隻、身體（臉和帽子跟著）、兩手、兩腿、兩腳掌。每個點只跟壹根骨頭。
 // ================================================================
-import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Matrix4, MeshLambertMaterial, Skeleton, SkinnedMesh, SphereGeometry, SRGBColorSpace } from "three";
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Matrix4, MeshLambertMaterial, Skeleton, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace } from "three";
 import { ART } from "../core/art.js";
 
 const U = 1.24 / 200, FLOOR = 189, BONES = 8, [ROOT, BODY, ARM_L, ARM_R, LEG_L, LEG_R, FOOT_L, FOOT_R] = [0, 1, 2, 3, 4, 5, 6, 7]; // 原圖 200 格＝紙板的 1.24
@@ -28,7 +30,7 @@ function shapeOf([color, mood], base, out, cap) {
     const g = new SphereGeometry(1, seg, Math.ceil(seg * 0.7)), P = g.getAttribute("position"), I = g.getIndex(), c = Math.cos(rot), s = Math.sin(rot);
     for (const e of edge ? [0, edge] : [0]) {
       const at = []; for (let i = 0; i < P.count; i++) { const [a, b, d] = [P.getX(i), P.getY(i), P.getZ(i)]; let nx = a / rx, ny = b / ry, nz = d / rz; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; const px = a * rx + nx * e, py = b * ry + ny * e; const w = [x + px * c - py * s, y + px * s + py * c, z + d * rz + nz * e]; at.push(add(w, [nx * c - ny * s, nx * s + ny * c, nz], e ? new Color(dark) : col(w[0], w[1]), bone)); }
-      for (let i = 0; i < I.count; i += 3) { const [p, q, r] = [at[I.getX(i)], at[I.getX(i + 1)], at[I.getX(i + 2)]]; if (lid && [0, 1, 2].some(k => { const n = I.getX(i + k); return P.getX(n) * lid[0] + P.getY(n) * lid[1] + P.getZ(n) * lid[2] < lid[3]; })) continue; out.idx.push(...(e ? [p, r, q] : [p, q, r])); }
+      for (let i = 0; i < I.count; i += 3) { const [p, q, r] = [at[I.getX(i)], at[I.getX(i + 1)], at[I.getX(i + 2)]]; if (lid && [0, 1, 2].some(k => { const n = I.getX(i + k); return P.getX(n) * lid[0] + P.getY(n) * lid[1] + P.getZ(n) * lid[2] < lid[3]; })) continue; (e ? out.rim : edge ? out.cast : out.idx).push(...(e ? [p, r, q] : [p, q, r])); }
     }
     g.dispose();
   };
@@ -67,7 +69,7 @@ function shapeOf([color, mood], base, out, cap) {
     const { spot } = cap, P = [], rows = list.map(([r, y], j) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, [more, drop] = far(a, j) || [0, 0], R = r * (1 + wave * Math.cos(a * 10)) + (more || 0); P.push([(Math.sin(a) * R) * spot.s, (y + (drop || 0)) * spot.s + FLOOR - spot.y + (spot.lift || 0), Math.cos(a) * R * spot.s + 2]); return P.length - 1; })), tri = [], N = P.map(() => [0, 0, 0]);
     for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n; tri.push([rows[j][i], rows[j][k], rows[j + 1][i]], [rows[j][k], rows[j + 1][k], rows[j + 1][i]]); }
     tri.forEach(t => { const [a, b, d] = t.map(i => P[i]), u = b.map((v, i) => v - a[i]), w = d.map((v, i) => v - a[i]), x = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; t.forEach(i => x.forEach((v, q) => { N[i][q] += v; })); }); N.forEach(v => { const l = Math.hypot(...v) || 1; v.forEach((_, i) => { v[i] /= l; }); });
-    const [main, rim] = c.map(x => new Color(x)); for (const e of [0, 1.8]) { const at = P.map((p, i) => add(p.map((v, q) => v + N[i][q] * e), N[i], e ? rim : main, BODY)); tri.forEach(([a, b, d]) => out.idx.push(...(e ? [at[a], at[d], at[b]] : [at[a], at[b], at[d]]))); }
+    const [main, rim] = c.map(x => new Color(x)); for (const e of [0, 1.8]) { const at = P.map((p, i) => add(p.map((v, q) => v + N[i][q] * e), N[i], e ? rim : main, BODY)); tri.forEach(([a, b, d]) => (e ? out.rim : out.cast).push(...(e ? [at[a], at[d], at[b]] : [at[a], at[b], at[d]]))); }
   };
   if (cap && cap.round === "廚師帽") { lathe([[27, -3], [28.5, 0], [28.5, 13], [27, 15]], ["#EFECE0", "#A9A595"]); lathe([[24, 13], [35, 18], [41, 27], [40, 36], [34, 43], [31, 50], [22, 57], [10, 60], [0.1, 60]], ["#FBFAF4", "#A9A595"], { wave: 0.035, n: 40 }); }
   if (cap && cap.round === "紳士帽") { lathe([[20, 0], [40, 1], [41, 2.6], [40, 4], [22, 4]], ["#3A3A3C", "#0E0E0E"]); lathe([[23.4, 3], [23, 14], [22.2, 15]], ["#9A2A38", "#5A1420"]); lathe([[22, 13], [21, 48], [19.5, 51], [0.1, 51.5]], ["#3A3A3C", "#0E0E0E"]); }
@@ -87,52 +89,62 @@ const TAU = Math.PI * 2, ease = t => t * t * (3 - 2 * t), c01 = v => Math.max(0,
 export const ACTS = {
   stand(b, t) { const k = Math.sin(t * 2.4); b[BODY].scale.set(1 - k * 0.012, 1 + k * 0.02, 1 - k * 0.012); b[ARM_L].rotation.z = -0.08 - k * 0.04; b[ARM_R].rotation.z = 0.08 + k * 0.04; },
   // 壹秒幾步照跑多快；腳著地的那壹下身體壓低，騰空的時候拉高
-  run(b, t, { fast = 1, up = 0, turn = 0, step = null } = {}) { // step：跨了幾步（照跑的距離給，腳才不會滑）
-    const a = (step == null ? t * (1.7 + 0.9 * fast) : step) * TAU, s = Math.sin(a), air = Math.abs(Math.cos(a)), big = 0.95 + 0.3 * fast - Math.max(0, up) * 0.35;
-    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast)) * U; b[ROOT].rotation.x = -up + 0.06; b[ROOT].rotation.z = turn * 0.3;
+  run(b, t, { fast = 1, up = 0, turn = 0, step = null, trip = 0, dash = 0 } = {}) { // step：跨了幾步（照跑的距離給，腳才不會滑）
+    const a = (step == null ? t * (1.7 + 0.9 * fast) : step) * TAU, s = Math.sin(a), air = Math.abs(Math.cos(a)), big = 0.95 + 0.3 * fast - Math.max(0, up) * 0.35 + 0.2 * dash;
+    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast)) * U; b[ROOT].rotation.x = -up + 0.06 + 0.24 * dash + 0.7 * trip; b[ROOT].rotation.z = turn * 0.3;
     b[BODY].rotation.set(-0.36 + Math.max(0, up) * 0.9 + Math.min(0, up) * 0.4, /* 臉往上抬：鏡頭在上面，不抬只看得到帽子 */ -s * 0.16, s * 0.07); b[BODY].scale.set(1.035 - air * 0.05, 0.955 + air * 0.07, 1.035 - air * 0.05);
     [[LEG_L, FOOT_L, s, Math.cos(a)], [LEG_R, FOOT_R, -s, -Math.cos(a)]].forEach(([leg, foot, q, v]) => { b[leg].rotation.x = -q * big - 0.1; const lift = Math.max(0, v); b[leg].position.y += lift * 6; b[leg].position.z += q * 4; b[leg].scale.y = 1 - lift * 0.22; b[foot].rotation.x = q < 0 ? -q * 0.75 : -q * 0.4; }); // 往前盪的那隻抬高、縮壹點，後面那隻腳尖點地
     b[ARM_L].rotation.set(s * 1.15 - 0.35, 0, -0.34); b[ARM_R].rotation.set(-s * 1.15 - 0.35, 0, 0.34);
+    if (dash) { b[BODY].rotation.x -= 0.16 * dash; [[ARM_L, -1], [ARM_R, 1]].forEach(([a, k]) => { const r = b[a].rotation; r.x += (1.25 - r.x) * dash; r.z += (k * 0.6 - r.z) * dash; }); } // 衝：整隻往前壓，手甩到後面
+    if (trip) [[ARM_L, -1], [ARM_R, 1]].forEach(([a, k]) => { const r = b[a].rotation; r.x += (-2.1 - r.x) * trip; r.z = k * (0.34 + 0.5 * trip); }); // 絆到：兩手往前撲
   },
   // 踩到香蕉皮：腳往前飛、人往後仰、屁股著地彈壹下、爬起來。1.3 秒
+  // 想睡：身體慢慢歪，頭低低的，手舉起來揉眼睛，1.4 秒換壹隻手
+  sleepy(b, t, { much = 1 } = {}) {
+    const w = t % 2.8, l = span(w, 0, 0.25) * (1 - span(w, 1.15, 1.4)), r = span(w, 1.4, 1.65) * (1 - span(w, 2.55, 2.8)), rub = 0.16 * Math.sin(t * 13); b[BODY].rotation.set(0.12 * much, 0, 0.09 * Math.sin(t * 1.6) * much); b[BODY].scale.set(1, 1 - 0.02 * much, 1);
+    [[ARM_L, l, 1], [ARM_R, r, -1]].forEach(([a, k, s]) => { k *= much; b[a].rotation.set((-2.25 + rub) * k, 0, s * (-0.08 + (0.62 + rub * 0.5) * k)); b[a].scale.y = 1 + 0.35 * k; });
+  },
+  // 精神好、準備起跑：小小地跳，手前後擺
+  eager(b, t, { much = 1 } = {}) { const s = Math.sin(t * 5), up = Math.abs(s) * much; b[ROOT].position.y += up * 9 * U; b[BODY].scale.set(1.03 - up * 0.04, 0.965 + up * 0.055, 1.03 - up * 0.04); b[ARM_L].rotation.set(-0.5 * s * much, 0, -0.12 - 0.3 * up); b[ARM_R].rotation.set(0.5 * s * much, 0, 0.12 + 0.3 * up); b[FOOT_L].rotation.x = b[FOOT_R].rotation.x = 0.35 * up; },
+  // 輸了：頭低下去、肩膀垮、手垂著，隔壹陣子搖搖頭
+  sad(b, t, { much = 1 } = {}) { const k = much, sigh = Math.sin(t * 1.8), no = Math.sin(t * 7) * span(t % 3.2, 0.6, 0.9) * (1 - span(t % 3.2, 1.7, 2)); b[BODY].rotation.set(0.36 * k, 0.26 * no * k, 0); b[BODY].position.y -= 5 * k; b[BODY].scale.set(1 + 0.05 * k, 1 - (0.1 + 0.02 * sigh) * k, 1); b[ARM_L].rotation.set(-0.6 * k, 0, 0.16 * k); b[ARM_R].rotation.set(-0.6 * k, 0, -0.16 * k); },
   slip(b, t) {
     const fall = span(t, 0, 0.3), up = span(t, 0.85, 1.3), k = fall * (1 - up), hit = c01((t - 0.36) / 0.3), fly = Math.sin(Math.PI * c01(t / 0.36));
     b[ROOT].position.y += (fly * 26 - 20 * k * span(t, 0.2, 0.36) + 7 * Math.sin(Math.PI * hit) * (hit < 1 ? 1 : 0)) * U; b[ROOT].rotation.x = -0.62 * k; b[BODY].rotation.x = -0.1 * k; b[BODY].scale.y = 1 - 0.13 * Math.sin(Math.PI * c01((t - 0.34) / 0.16));
     const w = Math.sin(t * 26) * 0.3 * k; [[LEG_L, w], [LEG_R, -w]].forEach(([l, d]) => { b[l].rotation.x = -1.15 * k + d; }); b[ARM_L].rotation.set(-0.5 * k, 0, -1.7 * k + w); b[ARM_R].rotation.set(-0.5 * k, 0, 1.7 * k + w);
   },
-  // 兩手往前抱住（抱枕由外面放在 .hold）：邊跑邊抱
-  hug(b, t, more) { ACTS.run(b, t, more); b[ARM_L].rotation.set(-1.12, 0, 0.72); b[ARM_R].rotation.set(-1.12, 0, -0.72); b[ARM_L].scale.y = b[ARM_R].scale.y = 1.3; },
   // 頒獎：蹲、跳、落地壓扁，壹下 0.9 秒
-  jump(b, t) {
-    const q = (t % 0.9) / 0.9, down = span(q, 0, 0.18) * (1 - span(q, 0.18, 0.3)), air = c01((q - 0.22) / 0.52), y = 4 * air * (1 - air), land = Math.sin(Math.PI * c01((q - 0.74) / 0.26)), flat = 1 - 0.16 * down - 0.13 * land + 0.07 * y;
-    b[ROOT].position.y += y * 62 * U; b[BODY].scale.set(1 / Math.sqrt(flat), flat, 1 / Math.sqrt(flat)); b[BODY].position.y -= (down + land) * 6; const w = 0.4 + 2.2 * Math.max(y, 0.25 * (1 - down));
+  jump(b, t, { much = 1 } = {}) {
+    const q = (t % 0.9) / 0.9, down = much * span(q, 0, 0.18) * (1 - span(q, 0.18, 0.3)), air = c01((q - 0.22) / 0.52), y = much * 4 * air * (1 - air), land = much * Math.sin(Math.PI * c01((q - 0.74) / 0.26)), flat = 1 - 0.16 * down - 0.13 * land + 0.07 * y;
+    b[ROOT].position.y += y * 62 * U; b[BODY].scale.set(1 / Math.sqrt(flat), flat, 1 / Math.sqrt(flat)); b[BODY].position.y -= (down + land) * 6; const w = 0.1 + much * (0.3 + 2.2 * Math.max(y, 0.25 * (1 - down)));
     b[ARM_L].rotation.set(-0.2, 0, -w); b[ARM_R].rotation.set(-0.2, 0, w); b[LEG_L].rotation.set(0.5 * y, 0, -0.3 * y); b[LEG_R].rotation.set(0.5 * y, 0, 0.3 * y); b[FOOT_L].rotation.x = b[FOOT_R].rotation.x = 0.7 * y;
   },
 };
 
 const glow = (m, k, map) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", () => `totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => "pepe" + k + !!map; return m; };
 export function makeTroop(whos, hats = []) {
-  const group = new Group(), bones = [], sets = [], geo = { pos: [], nor: [], col: [], bone: [], wei: [], idx: [] };
+  const group = new Group(), bones = [], sets = [], tops = [], geos = [], ball = whos.map(() => new Sphere());
   whos.forEach((w, i) => {
     const b = Array.from({ length: BONES }, () => new Bone()); b[ROOT].add(b[BODY], b[LEG_L], b[LEG_R]); b[BODY].add(b[ARM_L], b[ARM_R]); b[LEG_L].add(b[FOOT_L]); b[LEG_R].add(b[FOOT_R]);
     const up = { [ARM_L]: BODY, [ARM_R]: BODY, [FOOT_L]: LEG_L, [FOOT_R]: LEG_R }, home = b.map((_, k) => { const r = REST[k] || [0, 0, 0], q = REST[up[k]] || [0, 0, 0]; return r.map((v, j) => v - q[j]); });
-    b.forEach((x, k) => x.position.set(...home[k])); b[ROOT].updateMatrixWorld(true); bones.push(...b); sets.push({ b, home, at: [0, 0, 0, 0, 1] }); shapeOf(w, i * BONES, geo, hats[i]);
+    b.forEach((x, k) => x.position.set(...home[k])); b[ROOT].updateMatrixWorld(true); bones.push(...b); sets.push({ b, home, at: [0, 0, 0, 0, 1] }); const geo = { pos: [], nor: [], col: [], bone: [], wei: [], cast: [], idx: [], rim: [] }; shapeOf(w, i * BONES, geo, hats[i]); geo.big = geo.cast.length; geo.idx = geo.cast.concat(geo.idx, geo.rim); geos.push(geo); let top = 0; for (let k = 1; k < geo.pos.length; k += 3) top = Math.max(top, geo.pos[k]); tops.push((top + TALL) * U);
   });
   const skel = new Skeleton(bones); sets.forEach(s => { s.home[BODY][1] += TALL; }); // 身體照原圖的高度捏好，再整個墊高
-  const build = (d, mat) => { const g = new BufferGeometry(); [["position", d.pos, 3], ["normal", d.nor, 3], ["skinWeight", d.wei, 4]].concat(d.col.length ? [["color", d.col, 3]] : [], d.uv ? [["uv", d.uv, 2]] : []).forEach(([n, a, s]) => g.setAttribute(n, new BufferAttribute(new Float32Array(a), s))); g.setAttribute("skinIndex", new BufferAttribute(new Uint16Array(d.bone), 4)); g.setIndex(d.idx); const m = new SkinnedMesh(g, mat); m.bindMode = "detached"; m.bind(skel, new Matrix4()); m.frustumCulled = false; m.castShadow = true; group.add(m); return m; };
-  const body = build(geo, glow(new MeshLambertMaterial({ vertexColors: true }), 0.38));
-  // 帽子：幾頂的圖排成壹張，形狀接在各自的身體上。前後鼓厚壹點，才像戴在圓的頭上
-  let cap = null; const on = hats.map((h, i) => h && !h.round && [h, i]).filter(Boolean);
-  if (on.length) {
-    const S = 304, cv = document.createElement("canvas"); cv.width = S * on.length; cv.height = S; const d = { pos: [], nor: [], col: [], bone: [], wei: [], idx: [], uv: [] };
+  const build = (d, mat, i) => { const g = new BufferGeometry(); [["position", d.pos, 3], ["normal", d.nor, 3], ["skinWeight", d.wei, 4]].concat(d.col.length ? [["color", d.col, 3]] : [], d.uv ? [["uv", d.uv, 2]] : []).forEach(([n, a, s]) => g.setAttribute(n, new BufferAttribute(new Float32Array(a), s))); g.setAttribute("skinIndex", new BufferAttribute(new Uint16Array(d.bone), 4)); g.setIndex(d.idx); const m = new SkinnedMesh(g, mat); m.bindMode = "detached"; m.bind(skel, new Matrix4()); m.boundingSphere = ball[i]; /* 站到哪跟著改（act），不用每次重算 */ m.castShadow = true; if (d.big) { m.onBeforeShadow = () => g.setDrawRange(0, d.big); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } group.add(m); return m; };
+  const skinMat = glow(new MeshLambertMaterial({ vertexColors: true }), 0.38), all = geos.map((g, i) => build(g, skinMat, i));
+  // 圖鼓起來的帽子：形狀接在身體上。前後鼓厚壹點，才像戴在圓的頭上
+  const on = hats.map((h, i) => h && !h.round && [h, i]).filter(Boolean);
+  on.forEach(one => {
+    const S = 304, on = [one], cv = document.createElement("canvas"); cv.width = S; cv.height = S; const d = { pos: [], nor: [], col: [], bone: [], wei: [], idx: [], uv: [] };
     on.forEach(([{ hat, spot }, i], n) => { cv.getContext("2d").drawImage(hat.tex.image, n * S, 0, S, S); const g = hat.body, mid = 100 - 24, inn = v => (Math.abs(v) < 0.01 ? 7 : Math.abs(v) < 12 ? 4 : 0) / 152, P = g.getAttribute("position"), N = g.getAttribute("normal"), T = g.getAttribute("uv"), C = g.getAttribute("color"), base = d.pos.length / 3, s = spot.s; for (let k = 0; k < P.count; k++) { d.pos.push(P.getX(k) * s + spot.x - 100, P.getY(k) * s + FLOOR - spot.y + (spot.lift || 0), P.getZ(k) * s * 1.25 + 2); d.nor.push(N.getX(k), N.getY(k), N.getZ(k)); d.col.push(...Array(3).fill(Math.max(0.94, C.getX(k)))); { const u = T.getX(k), v = T.getY(k), a = mid / 152 - u, b = 0.62 - v, l = Math.hypot(a, b) || 1, m = inn(P.getZ(k)); d.uv.push((u + a / l * m + n) / on.length, v + b / l * m); } /* 邊上的點往裡面取色：原圖的外框線不要拉長蓋滿側面 */  d.bone.push(i * BONES + BODY, 0, 0, 0); d.wei.push(1, 0, 0, 0); } for (const v of g.getIndex().array) d.idx.push(base + v); });
-    const tex = new CanvasTexture(cv); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4; cap = build(d, glow(new MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.4 }), 0.38, true));
-  }
+    on.forEach(([, i]) => { for (let k = 0; k * 4 < d.bone.length; k++) if (Math.floor(d.bone[k * 4] / BONES) === i) tops[i] = Math.max(tops[i], (d.pos[k * 3 + 1] + TALL) * U); }); const tex = new CanvasTexture(cv); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4; all.push(build(d, glow(new MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.4 }), 0.38, true), one[1]));
+  });
   sets.forEach(s => group.add(s.b[ROOT]));
   const hold = whos.map((_, i) => { const g = new Group(); g.position.set(0, 15, 45); g.rotation.x = Math.PI / 2 - 0.12; sets[i].b[BODY].add(g); return g; }); // 抱著的東西放這裡（單位是原圖的格）
-  return { group, hold, tris: (geo.idx.length + (cap ? cap.geometry.getIndex().count : 0)) / 3,
+  return { group, hold, tops, tris: all.reduce((n, m) => n + m.geometry.getIndex().count / 3, 0),
     put(i, x, y, z, yaw = 0, size = 1) { sets[i].at = [x, y, z, yaw, size]; },
-    act(i, name, t, more) { const { b, home, at } = sets[i]; b.forEach((x, k) => { x.position.set(...home[k]); x.rotation.set(0, 0, 0); x.scale.set(1, 1, 1); }); b[ROOT].position.set(at[0], at[1], at[2]); b[ROOT].rotation.order = "YXZ"; (ACTS[name] || ACTS.stand)(b, t, more); if (more && more.look) b[BODY].rotation.y += more.look; if (more && more.trip) { b[ROOT].rotation.x += more.trip; } b[ROOT].rotation.y += at[3]; b[ROOT].scale.setScalar(U * at[4]); },
-    free() { skel.dispose(); [body, cap].forEach(m => { if (!m) return; m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); } };
+    act(i, name, t, more) { const { b, home, at } = sets[i]; b.forEach((x, k) => { x.position.set(...home[k]); x.rotation.set(0, 0, 0); x.scale.set(1, 1, 1); }); b[ROOT].position.set(at[0], at[1], at[2]); b[ROOT].rotation.order = "YXZ"; (ACTS[name] || ACTS.stand)(b, t, more); if (more && more.hug) { b[ARM_L].rotation.set(-1.12, 0, 0.72); b[ARM_R].rotation.set(-1.12, 0, -0.72); b[ARM_L].scale.y = b[ARM_R].scale.y = 1.3; } if (more && more.look) b[BODY].rotation.y += more.look; b[ROOT].rotation.y += at[3]; b[ROOT].scale.setScalar(U * at[4]); ball[i].center.copy(b[ROOT].position); ball[i].center.y += 0.6 * at[4]; ball[i].radius = 1.35 * at[4]; },
+    pose(i) { const { b, at } = sets[i]; return [(b[ROOT].position.y - at[1]) / at[4], b[ROOT].rotation.z + b[BODY].rotation.z]; },
+    free() { skel.dispose(); all.forEach(m => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); } };
 }
 export const hatSpotOf = pick => ART.hatSpot(pick, {});
