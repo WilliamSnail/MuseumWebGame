@@ -1,5 +1,5 @@
 // 機關房庫存（決定 0248）：排圖 → 套字 → 試走刷掉 → 存進 content/cellar/stock/。
-//   npm run scene -- stock [--want 7] [--seed 1] [--kind shelf] [--dry]
+//   npm run scene -- stock [--want 7] [--seed 1] [--kind shelf] [--shape stair] [--dry]
 // 字組在 content/cellar/stock_words.json（一組一個 words 代號）；一張一組字，已經有庫存的字組不再用。
 // 過不過的門檻：scene.cjs 的 judge（中期）、剛起步也至少兩種過法過得了、書架真的有人推、回合數不太短不太長、不跟庫存裡的太像。
 // 存出來還不能上：要人審（stock_lib 的 unread）。
@@ -48,7 +48,7 @@ async function main(argv) {
   const words = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "cellar", "stock_words.json"), "utf8"));
   const dir = path.join(ROOT, "content", "cellar", "stock"), stock = S.loadStock(ROOT), used = new Set(stock.map(x => x.words));
   let seed = +val("seed", 1), no = stock.reduce((n, x) => Math.max(n, +x.id.slice(3) || 0), 0), made = 0;
-  const shapes = Object.keys(M.SHAPES).filter(s => s !== "rect"), // 機關房不用長方形（翊文 12-26：特別地圖要有不同造型）
+  const shapes = Object.keys(M.SHAPES).filter(s => s !== "rect" && (!val("shape") || s === val("shape"))), // 機關房不用長方形（翊文 12-26：特別地圖要有不同造型）
      all = stock.slice();
   for (const [i, w] of words.filter(x => !used.has(x.id)).entries()) {
     if (made >= want) break;
