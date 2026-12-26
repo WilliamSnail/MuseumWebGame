@@ -28,7 +28,7 @@ import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYield
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
-import { hiChoco, hiInk, hiNpcPlan, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRelabel, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
+import { hiChoco, hiExtraMs, hiInk, hiNpcPlan, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRelabel, hiRing, hiSettle, hiStart, hiSwap, hiView } from "./holdem_items.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayItem, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
 
@@ -225,6 +225,7 @@ export function casHStart(t, ctx, now) {
   hdMark(t, t.seats[sb], "sb", t.seats[sb].bet, false); hdMark(t, t.seats[bb], "bb", t.seats[bb].bet, false);
   t.deck = deck; t.curBet = B.bb; t.lastRaise = B.bb; t.toAct = first; t.deadline = now + C.turnMs; t.phase = "play"; t.res = null;
   hiStart(t, ctx); // 上一手的道具紀錄清掉，賭神版記手數
+  t.deadline += hiExtraMs(t, t.toAct, ctx);
   hdSayStart(t, ctx);
   hdNpcRun(t, ctx, now);
   return { ok: true };
@@ -306,7 +307,7 @@ function hdProgress(t, ctx, now) {
   if (pend.length) {
     const ids = pend.map(s => s.uid);
     t.toAct = hdAfter(t, t.toAct).find(u => ids.includes(u));
-    t.deadline = now + C.turnMs;
+    t.deadline = now + C.turnMs + hiExtraMs(t, t.toAct, ctx);
     return { ok: true };
   }
   const live = casHSeats(t).filter(s => s.st === "in");
@@ -317,7 +318,7 @@ function hdProgress(t, ctx, now) {
   t.curBet = 0; t.lastRaise = hdBlinds(t).bb;
   const ids = live.map(s => s.uid);
   t.toAct = hdAfter(t, t.btn).find(u => ids.includes(u)); // 翻牌後從按鈕左邊第壹個還在的人開始（2 人時就是大盲）
-  t.deadline = now + C.turnMs;
+  t.deadline = now + C.turnMs + hiExtraMs(t, t.toAct, ctx);
   hdSayBoard(t, ctx);
   return { ok: true };
 }
