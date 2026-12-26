@@ -103,7 +103,7 @@ function flatRace({ host }) {
   const set = v => {
     const at = now = spots(v, beatNow(v));
     lanes.forEach(({ run, items }, p) => {
-      run.style.left = `${Math.min(100, at[p] / v.L * 100)}%`;
+      run.style.left = `${Math.min(100, at[p] / v.L * 100)}%`; run.classList.toggle("dash", !!v.run && v.step === "run" && (v.run.surge || []).some(s => s.p === p && [0, 1].includes(beatNow(v) - s.beat)));
       items.replaceChildren(...v.things.filter(t => t.p === p && t.beat == null).map(t => h("span", { class: "race-thing" + (t.d < 0 ? " slip" : ""), style: `left:${t.at == null ? 50 : t.at / v.L * 100}%`, title: t.d > 0 ? "抱枕：踩到多跑壹格" : "香蕉皮：踩到少壹格" }, t.d > 0 ? "枕" : "皮", h("small", null, "・" + (t.by === myId() ? "你" : (v.who.find(w => w.uid === t.by) || { name: "旅客" }).name)))));
     });
   };
