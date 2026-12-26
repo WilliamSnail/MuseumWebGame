@@ -62,6 +62,7 @@ const STEPS = [
   ["賽馬別人先結算時，贏的籌碼在結算就更新（12-26）", ["test/web/race_chips.test.cjs"]],
   ["佩佩賽跑的名次欄讀跑道現在的位置（12-26）", ["test/web/race_rank.test.cjs"]],
   ["賽馬分次押的合成壹行（12-26）", ["test/web/race_lines.test.cjs"]],
+  ["賭神版接話台詞放得下、接得到", ["test/casino/holdem_items_say.test.cjs"]],
   ["德州比牌：亮對五張、那句話跟輸贏一樣；蓋牌的不透露（12-25）", ["test/web/holdem_compare.test.cjs"]],
   ["公告一則一個檔：拆檔遷移（id 和順序不變、可以重跑）、合成、舊陣列偵測、併 main 救援", ["test/tools/notices_split.test.cjs"]],
   ["星盤鎖和銅門：每題答案剛好一個、次數、紙片、開門、補開、舊存檔（12-18）", ["test/cellar/ring_lock.test.cjs"]],
