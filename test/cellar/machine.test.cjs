@@ -89,7 +89,7 @@ T("說明卡不長回來：最多三行，一行（標籤加字）最多 20 個�
   const cards = [G.BD_TEXT.what.frame.split("\n")];
   for (const k of ["lever", "shelf", "machine", "armed", "fall"]) for (const early of [false, true]) cards.push(G.bdMachTip(k, G.NUM.cellarBoard.machine.hangMax, early)[1].split("\n"));
   for (const c of cards) { assert.ok(c.length <= 3, c.join()); for (const l of c) { const [icon, label, text] = l.split("｜"); assert.ok(icon && label && text && [...label + text].length <= 20 && !/[{}]/.test(l), l); } }
-  for (const k of ["water", "wax", "cloth", "frame", "high", "dark", "hit", "stare"]) assert.ok([...G.BD_TEXT.tile[k]].length <= 22, k + G.BD_TEXT.tile[k]);
+  for (const k of ["water", "wax", "cloth", "frame", "high", "dark", "hit", "stare"]) assert.ok([...G.BD_TEXT.tile[k].replace(/\{\w\}/g, "9")].length <= 22, k + G.BD_TEXT.tile[k]);
 });
 T("試算不會動到真的那壹場；整場存成 JSON 再打開，結果壹樣", () => {
   const s = mk(), was = JSON.stringify(s), c = G.bdCopy(s); pull(c); G.bdEnd(c, "me"); assert.strictEqual(JSON.stringify(s), was); G.bdOptions(s, "me", "p1"); assert.strictEqual(JSON.stringify(s), was); pull(s); const back = JS(s); G.bdEnd(s, "me"); G.bdEnd(back, "me"); assert.deepStrictEqual(JS(back), JS(s)); assert.ok(!("machine" in G.bdNew({ map: flat(), start: [3, 7], players: [{ id: "me", san: 50, skills: {} }], crew: [] })), "沒有機關的地方不多這壹欄");
