@@ -112,6 +112,15 @@ T("西德款用過：手打完才說有人用了，不說是誰、看了誰", G 
   assert.strictEqual(G.hiView(t, others[0], ctx).west, true);
   assert.ok(!JSON.stringify(G.hiView(t, others[0], ctx)).includes('"to"'));
 });
+T("隱形眼鏡看兩張：就是對方那兩張；重送回一樣的；只有用的人看得到", G => {
+  const { t, ctx, a, others, hand } = setup(G, { n: 3 }), [o, p] = others;
+  const r = G.hiPeek(t, a, "west", o, ctx, hand);
+  assert.ok(r.ok); assert.deepStrictEqual(JS(r.cards), JS(t.seats[o].hole)); assert.strictEqual(r.card, undefined);
+  const again = G.hiPeek(t, a, "west", o, ctx, hand); assert.ok(again.again); assert.deepStrictEqual(JS(again.cards), JS(r.cards));
+  assert.deepStrictEqual(JS(G.hiView(t, a, ctx).seen), { kind: "west", to: o, cards: JS(r.cards) });
+  r.cards[0] = -5; assert.notStrictEqual(t.seats[o].hole[0], -5, "回的是抄本");
+  for (const u of [o, p]) assert.ok(!/"cards"|"seen"/.test(JSON.stringify(G.hiView(t, u, ctx))));
+});
 T("下一手開始：上一手的東西清掉，手數加一", G => {
   const { t, ctx, a } = setup(G);
   G.hiChoco(t, a, ctx, t.hand); const n = ctx.wallets[a].hdi.n;
@@ -164,7 +173,7 @@ T("看到的樣子：別人的底牌、牌堆、假牌都不在裡面", G => {
   for (const u of t.order) {
     const v = JSON.stringify(G.hiView(t, u, ctx));
     assert.ok(!/"deck"|"fake"|"hole"/.test(v), v);
-    if (u !== a) assert.ok(!/"card"|"seen"/.test(v), v);
+    if (u !== a) assert.ok(!/"cards?"|"seen"/.test(v), v);
   }
 });
 T("假牌不會被變牌拿走、兩張假牌也不一樣", G => {
