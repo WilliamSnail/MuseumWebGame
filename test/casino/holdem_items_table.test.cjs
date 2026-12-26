@@ -163,5 +163,53 @@ T("旅客上賭神版：邀得到、會自己打、牌不重複", G => {
   }
   assert.ok(used > 0, "旅客一次道具都沒用過");
 });
+T("改記號：開關關著用不了；開了以後戴眼鏡的人看到寫的那張，別人的畫面不動，打完才說有人改過", G => {
+  G.NUM.casino.holdem.items.ink.on = true;
+  const off = setup(G); assert.ok(!use(G, off, off.a, { item: "relabel", idx: 0, card: 0 }).ok, "開關關著");
+  assert.strictEqual(G.casHView(off.t, off.a, NOW, off.ctx).hi.why.relabel, undefined);
+  G.NUM.casino.holdem.items.ink.edit = true;
+  const s = setup(G), t = s.t, me = t.seats[s.a];
+  const later = () => t.deck.slice(t.deck.length - (5 - t.board.length)), used = () => [].concat(...t.order.map(id => t.seats[id].hole), t.board, later());
+  const card = [...Array(52).keys()].find(c => !used().includes(c));
+  assert.ok(!use(G, s, s.a, { item: "relabel", idx: 0, card: me.hole[1] }).ok, "自己另一張");
+  for (const bad of [52, -1, 1.5, "3", undefined, {}]) assert.ok(!use(G, s, s.a, { item: "relabel", idx: 0, card: bad }).ok, String(bad));
+  const before = [seen(G, s, s.b), seen(G, s, s.c)], keep = JSON.stringify([t.acts | 0, t.deadline, t.log, t.rev, t.talk]), ink = s.ctx.wallets[s.a].hdi.ink;
+  const r = use(G, s, s.a, { item: "relabel", idx: 0, card }); assert.ok(r.ok && r.quiet, r.reason);
+  assert.strictEqual(s.ctx.wallets[s.a].hdi.ink, ink - 1);
+  assert.strictEqual(JSON.stringify([t.acts | 0, t.deadline, t.log, t.rev, t.talk]), keep);
+  assert.deepStrictEqual([seen(G, s, s.b), seen(G, s, s.c)], before);
+  const again = use(G, s, s.a, { item: "relabel", idx: 0, card }); assert.ok(again.ok && again.write === false);
+  assert.ok(!use(G, s, s.a, { item: "relabel", idx: 1, card }).ok, "一手一次");
+  assert.ok(G.casHAct(t, s.a, "call", 0, s.ctx, NOW).ok);
+  const b = t.toAct, got = use(G, s, b, { item: "west", to: s.a }); assert.ok(got.ok, got.reason);
+  assert.deepStrictEqual(Array.from(got.cards), [card, me.hole[1]]);
+  assert.strictEqual(G.casHView(t, b, NOW, s.ctx).hi.edited, false);
+  for (let i = 0; i < 9 && t.phase === "play"; i++) assert.ok(G.casHAct(t, t.toAct, "fold", 0, s.ctx, NOW).ok);
+  assert.strictEqual(G.casHView(t, b, NOW, s.ctx).hi.edited, true);
+});
+T("改記號：有人全下不能改；寫的是看的人做過記號的牌，看到的是另一張", G => {
+  G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
+  const s = setup(G), t = s.t, b = [s.b, s.c][0], marked = t.deck[0];
+  t.seats[s.c].st = "allin"; assert.ok(!use(G, s, s.a, { item: "relabel", idx: 0, card: marked }).ok); t.seats[s.c].st = "in";
+  assert.ok(use(G, s, s.a, { item: "relabel", idx: 0, card: marked }).ok);
+  t.seats[b].ink = [{ card: marked, hand: t.hand, n: 1 }]; t.toAct = b;
+  const got = use(G, s, b, { item: "west", to: s.a }); assert.ok(got.ok, got.reason); assert.notStrictEqual(got.cards[0], marked);
+});
+T("改記號：寫的牌跟看的人手上撞到，看到的是另一張；做過記號的人看到真的", G => {
+  G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
+  for (const mine of [false, true]) {
+    const s = setup(G), t = s.t, me = t.seats[s.a];
+    assert.ok(G.casHAct(t, s.a, "call", 0, s.ctx, NOW).ok);
+    const b = t.toAct, other = t.seats[b]; assert.ok(G.casHAct(t, b, "call", 0, s.ctx, NOW).ok);
+    // 輪回 a 之前先借他的回合改：直接指定輪到 a
+    t.toAct = s.a;
+    assert.ok(use(G, s, s.a, { item: "relabel", idx: 0, card: other.hole[0] }).ok, "看不到的牌不擋");
+    t.toAct = b;
+    if (mine) other.ink = [{ card: me.hole[0], hand: t.hand, n: 1 }];
+    const got = use(G, s, b, { item: "west", to: s.a }); assert.ok(got.ok, got.reason);
+    if (mine) assert.strictEqual(got.cards[0], me.hole[0]);
+    else assert.ok(got.cards[0] !== other.hole[0] && got.cards[0] !== other.hole[1] && got.cards[0] !== got.cards[1] && !t.board.includes(got.cards[0]));
+  }
+});
 console.log(fail ? `賭神版牌桌：${fail} 項沒過（${pass} 項過）` : `賭神版牌桌：${pass} 項都過`);
 process.exitCode = fail ? 1 : 0;
