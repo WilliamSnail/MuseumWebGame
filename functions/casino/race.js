@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casRaceBehind, casRaceIdle, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomLight, casRaceRoomStep, RACE_LIGHT, casRaceRoomView, casRaceLockTake, casRaceNeed, casRaceTurn, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
+import { casRaceBehind, casRaceIdle, casRaceLags, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomLight, casRaceRoomStep, RACE_LIGHT, casRaceRoomView, casRaceLockTake, casRaceNeed, casRaceTurn, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
 import { casRaceAt } from "../shared/casino/race.js";
 import { casCfMark, casCfStart } from "../shared/casino/cashflow.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
@@ -75,24 +75,29 @@ async function raceLight(me, d) {
     out = await db().runTransaction(async tx => {
       const rs = await tx.get(raceRef()), state = rs.exists ? parse(rs) : casRaceRoomNew(), t0 = now();
       const r = casRaceRoomLight(state, me.uid, me.nick, d, t0);
-      if (r.ok !== false) { state.rev = (state.rev || 0) + 1; put(tx, raceRef(), state); }
+      if (r.ok !== false && !r.again) { state.rev = (state.rev || 0) + 1; put(tx, raceRef(), state); }
       return { r, state, t0 };
     }, { maxAttempts: 1 });
   } catch (e) { if (e.code !== 10) throw e; return null; } // 10＝ABORTED
   const { r, state, t0 } = out, day = taipeiDay(t0);
-  const [hs, ws] = await Promise.all([houseRef().get(), walletRef(me.uid).get()]);
-  const { house } = casHouseFix(parse(hs), day), w = casWalletFix(parse(ws), day);
+  if (r.ok === false || r.again) return { r }; // 沒收、重送：沒有新的畫面
+  // 已經收了：後面讀不到就不推，下一個人催會推到
+  const got = await Promise.all([houseRef().get(), walletRef(me.uid).get()]).catch(quietRead);
+  if (!got) return { r };
+  const { house } = casHouseFix(parse(got[0]), day), w = casWalletFix(parse(got[1]), day);
   casCfStart(w, day, t0);
-  return { r, view: casRaceRoomView(state, house, day, t0), mine: { [me.uid]: casRaceRoomMine(state, house, day, me.uid, w, null, t0) }, rev: null, behind: casRaceBehind(state, t0), chips: w.chips };
+  return { r, view: casRaceRoomView(state, house, day, t0), mine: { [me.uid]: casRaceRoomMine(state, house, day, me.uid, w, null, t0) }, rev: null, behind: casRaceBehind(state, t0), lags: casRaceLags(state, t0), chips: w.chips };
 }
+const quietRead = e => { console.error("佩佩賽跑交易後讀資料出錯", e); return null; };
 // 每個人自己那一份：交易完才讀其他人的錢包（不鎖、不寫）
 async function mineFor({ state, house, wallets, day, t0, P, ...out }, me, d) {
   const ids = [...new Set([...casRaceUids(state), ...casRaceWatching(state, t0), ...(me ? [me.uid] : [])])], rest = ids.filter(id => !wallets[id]);
-  const [ws, ss] = await Promise.all([Promise.all(rest.map(id => walletRef(id).get())), me && d.act === "look" ? saveRef(me.uid).get() : null]);
-  rest.forEach((id, i) => { wallets[id] = casWalletFix(parse(ws[i]), day); casCfStart(wallets[id], day, t0); });
+  // 交易已經做完了：這裡讀不到的那一位就不推他那份，不能讓動作的人收到錯誤（「存檔變了」的通知也要照寄）
+  const [ws, ss] = await Promise.all([Promise.all(rest.map(id => walletRef(id).get().catch(quietRead))), me && d.act === "look" ? saveRef(me.uid).get().catch(quietRead) : null]);
+  rest.forEach((id, i) => { if (ws[i]) { wallets[id] = casWalletFix(parse(ws[i]), day); casCfStart(wallets[id], day, t0); } });
   const S = ss && ss.exists ? parse(ss) : null, own = P || (S && S.profiles && S.profiles.challenge) || null;
-  const mine = Object.fromEntries(ids.map(id => [id, casRaceRoomMine(state, house, day, id, wallets[id], me && id === me.uid ? own : null, t0)]));
-  return Object.assign(out, { mine, chips: me ? wallets[me.uid].chips : undefined });
+  const mine = Object.fromEntries(ids.filter(id => wallets[id]).map(id => [id, casRaceRoomMine(state, house, day, id, wallets[id], me && id === me.uid ? own : null, t0)]));
+  return Object.assign(out, { mine, chips: me && wallets[me.uid] ? wallets[me.uid].chips : undefined });
 }
 // 一次只讓一個改場子（casRaceTurn）：好幾個人同時叫都進交易會互相等鎖。沒有要做的催（casRaceIdle）只讀、不進交易、不寫。
 const LOCK = "raceView/lock", nap = () => new Promise(res => setTimeout(res, 100 + Math.random() * 150));
@@ -121,7 +126,7 @@ async function raceRead(me) {
 async function publish(out) {
   const r = out.view.r;
   await Promise.all([
-    rtdb().ref("raceView/now").transaction(cur => (casRacePubSkip(cur, out.view) ? undefined : { r, j: JSON.stringify(out.view) })),
+    out.lags ? null : rtdb().ref("raceView/now").transaction(cur => (casRacePubSkip(cur, out.view) ? undefined : { r, j: JSON.stringify(out.view) })),
     ...Object.entries(out.mine).map(([uid, mine]) => rtdb().ref(`raceView/u/${uid}`).transaction(cur => {
       if (cur && cur.r > r) return undefined;
       const old = !mine.pillows && cur ? JSON.parse(cur.j).pillows : null;
@@ -146,10 +151,11 @@ export const casinoRace = onCall(async req => {
   const light = RACE_LIGHT.includes(d.act); // 不值得搶：等一下下，輪不到就丟掉
   const out = light ? await raceTurn(me, d, () => raceLight(me, d), 1500) : await raceTurn(me, d, txn);
   if (!out) return light ? { ok: true, dropped: true } : { ok: true }; // 催的輪不到：不重試，做完的那一個會推給大家
+  if (!out.view) { const { again, ...r } = out.r; return r; } // 喊沒收、重送
   // 事情已經做完了：推畫面、寄通知失敗只記下來，照樣回結果（下一個人 tick 會補推）
   const quiet = e => console.error("佩佩賽跑推畫面或通知出錯", e);
   if (!out.behind) await publish(out).catch(quiet);
   if (out.rev) await inbox(me.uid, { t: "save_changed", rev: out.rev, why: "casino" }).catch(quiet);
   const { again, ...r } = out.r;
-  return Object.assign({ chips: out.chips }, r);
+  return Object.assign(out.chips === undefined ? {} : { chips: out.chips }, r);
 });

@@ -294,9 +294,24 @@ export function casRaceRoomStep(state, ctx, uid, nick, d, now) {
 export const RACE_LIGHT = ["yell"];
 export function casRaceRoomLight(state, uid, nick, d, now) {
   if (state.race == null || (state.rules || 1) !== CAS_RACE_RULES) return { ok: false, reason: "這一場已經過了。" };
+  const nonce = typeof d.nonce === "string" ? d.nonce.slice(0, 40) : "", seen = state.nonces[uid] || [], old = nonce && seen.find(x => x.id === nonce);
+  if (old) return Object.assign({ again: true }, old.r); // 重送只算一次
+  const r = raceAct(state, null, uid, nick, d, now);
+  if (r.ok === false) return r; // 沒收：場子一個字都不動
+  if (nonce) state.nonces[uid] = seen.concat({ id: nonce, r }).slice(-RACE_NONCES);
   const was = state.who[uid];
   if (!was || now - was.seen >= RACE_SEEN_MS || was.name !== nick) state.who[uid] = { name: nick, seen: now };
-  return raceAct(state, null, uid, nick, d, now);
+  return r;
+}
+// 場子有沒有落後時鐘（時間到了下一步、下一段，還沒人催）。落後的時候，公開那份會拿現在的步驟配舊的場子，不能推
+export function casRaceLags(state, now) {
+  const at = casRaceAt(now);
+  if (at.race !== state.race) return true;
+  if (at.step === "cheer") return false;
+  if (!state.frozen) return true;
+  if (at.step === "bet") return false;
+  if (at.step === "pay") return !state.settled;
+  return !state.run || (!state.run.order && now >= raceLockAt(state.race, state.run.beats.length / NUM.casino.race.segBeats));
 }
 
 // ---------- 一次只讓一個改場子 ----------

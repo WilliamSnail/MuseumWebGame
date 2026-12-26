@@ -458,7 +458,7 @@ function yell(st, p) {
   st.say.until = Math.max(st.say.until, nowMs() + SAY_MS); // 旅客的下壹句等壹下，不然手機上自己的泡泡馬上被蓋掉
   addBub(st, { uid: myId(), text: casRaceYellText(i, p) }); // 自己的泡泡先冒，不等伺服器
   draw();
-  NET.call("casinoRace", { act: "yell", race: st.view.race, p, i })
+  NET.call("casinoRace", { act: "yell", race: st.view.race, p, i, nonce: nonce() })
     .then(r => { if (alive(st) && r && r.ok === false) note(r.reason || "沒辦法。", "bad"); })
     .catch(() => {}); // 喊丟了就算了
 }
