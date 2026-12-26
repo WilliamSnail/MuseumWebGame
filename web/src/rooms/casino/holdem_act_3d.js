@@ -1,5 +1,6 @@
 // ================================================================
-//  德州賭神版：用道具的時候，座位前演壹小段（three.js，翊文 12-26）。東西從座位滑出來、動壹下、縮回去，SEC 秒。不畫手和臉。
+//  德州賭神版：用道具的時候，座位前演壹小段（three.js，翊文 12-26）。東西從頭像冒出來、動壹下、縮回去，SEC 秒；自己戴眼鏡只演 QUICK 秒，後面還有顯影要看。不畫手和臉。
+//    大小和位置（翊文 12-26 交代的美術統籌看過）：停在那個人的名牌上，不往桌子中間掉，不蓋到公共牌、自己的牌和籌碼
 //    playItem(host, { k, from, mine, done })  host 牌桌的框（.nb-surface）；k 哪壹樣；from 那個人的座位；mine 是不是自己用的。回 { stop() }
 //    prepItems()  賭神版的桌子打開以後叫壹次：趁空檔把六樣都準備好，第壹次用才不會頓壹下
 //  不能洩底，這裡先擋：隱形眼鏡、後悔眼鏡只演給自己看，不是自己用的直接 done()，什麼都不畫。
@@ -12,7 +13,7 @@ import { easeOut, glOverlay, gpuOk } from "../../fx/gl_stage.js";
 import { overlayLights, overlayScene, puffTex } from "../../fx/gl_props.js";
 import { makeItem, makeRub } from "./holdem_things_3d.js";
 
-const SEC = 1.5, WAIT = 2500, SECRET = ["west", "regret"], TAU = Math.PI * 2;
+const SEC = 1.5, QUICK = 0.6, WAIT = 2500, SECRET = ["west", "regret"], TAU = Math.PI * 2;
 const span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), soft = x => x * x * (3 - 2 * x), hop = x => Math.sin(Math.PI * x);
 
 // 每壹樣自己的動作：m 是造型（makeItem 回的那包），g 是外面那層，t 0～1
@@ -36,7 +37,7 @@ const ACT = {
   },
 };
 const LIGHT = { ambient: 0.75, sun: 2.4 }, GLOW = 0.75;
-const FIT = { ring: 0.9, choco: 0.85, swap: 1.05, west: 0.95 }; // 有的看起來比較大，調成差不多
+const FIT = { ring: 0.63, choco: 0.51, us: 0.7, swap: 0.73, west: 0.66, regret: 0.7 }; // 有的看起來比較大，調成差不多
 
 // 做好的留著，下次直接用。準備的時候分好幾段，中間讓畫面動，不會頓在那裡
 const kept = new Map(), rest = () => new Promise(ok => setTimeout(ok, 16));
@@ -61,10 +62,10 @@ export function playItem(host, { k, from, mine = false, done = () => {} }) {
     m = await ready(k); while (!late() && glOverlay().view) await new Promise(ok => setTimeout(ok, 120)); if (late() || !(S = overlayScene(host, 0, 0, LIGHT))) { end(); return; }
     const { scene, st } = S, size = Math.min(150, box.width * 0.3, box.height * 0.26), inner = new Group(), all = new Group(), dark = new Mesh(new PlaneGeometry(3.4, 3.4), new MeshBasicMaterial({ map: puffTex(), color: "#000000", transparent: true, opacity: 0, depthWrite: false }));
     scene.environment = roomLight(); scene.environmentIntensity = GLOW; dark.position.set(0.08, -0.2, -2); dark.renderOrder = -1; inner.add(m.g); all.add(dark, inner); scene.add(all);
-    const edge = size * 0.62, to = { x: Math.max(edge, Math.min(box.width - edge, at.x + (box.width / 2 - at.x) * 0.3)), y: Math.max(edge, Math.min(box.height - edge, at.y + (box.height * 0.45 - at.y) * 0.3)) };
-    const pose = t => { const on = easeOut(span(t, 0, 0.16)) * (1 - soft(span(t, 0.88, 1))); ACT[k](m, inner, t); all.position.set(at.x + (to.x - at.x) * on, -(at.y + (to.y - at.y) * on), 60); all.scale.setScalar(Math.max(0.001, size / 2.3 * (FIT[k] || 1) * on)); dark.material.opacity = 0.6 * on; };
+    const small = mine && box.width < 700 ? 0.8 : 1, edge = size * (mine ? 0.26 : 0.4), inside = (v, max) => Math.max(edge, Math.min(max - edge, v)), to = { x: inside(at.x - (mine ? size * 0.2 : 0), box.width), y: inside(at.y - (mine ? size * 0.22 : 0), box.height) }; // 自己的往左上挪，手機再小壹點：看得到剩多少籌碼
+    const pose = t => { const on = easeOut(span(t, 0, 0.16)) * (1 - soft(span(t, 0.88, 1))); ACT[k](m, inner, t); all.position.set(at.x + (to.x - at.x) * on, -(at.y + (to.y - at.y) * on), 60); all.scale.setScalar(Math.max(0.001, size / 2.3 * (FIT[k] || 1) * small * on)); dark.material.opacity = 0.6 * on; };
     pose(0); S.show(); const look = new MutationObserver(() => { if (!S.gone() && host.isConnected && !st.canvas.isConnected && st.view) S.show(); }); look.observe(host, { childList: true }); // 桌子重畫：畫布放回去
-    await st.run(SEC, t => { if (!over && !S.gone()) pose(t); }, t => t); look.disconnect(); end();
+    await st.run(mine && (k === "us" || k === "west") ? QUICK : SEC, t => { if (!over && !S.gone()) pose(t); }, t => t); look.disconnect(); end();
   }).catch(end);
   return { stop: end };
 }

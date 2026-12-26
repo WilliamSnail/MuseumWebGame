@@ -12,7 +12,7 @@ const url = name => `${import.meta.env.BASE_URL}casino/${name}.webp`;
 export const itemPic = k => () => h("img", { class: "hdi-pic", src: url("item-" + k), alt: "", width: 72, height: 72, draggable: "false" });
 export const itemTurn = k => h("i", { class: "hdi-turn", "aria-hidden": "true", style: `background-image:url(${url("turn-" + k)})` });
 
-const SHORT = 8; // 剩不到幾秒：眼鏡只演顯影，不演拿出來那壹段
+const SHORT = 5; // 剩不到幾秒：自己的動作和顯影都不演，直接給結果。別人的照演
 const sameHand = (a, b) => !!a && !!b && a.pid === b.pid && a.hand === b.hand;
 export const hideSeen = (st, v) => (v && v.hi && v.hi.seen && st.fxHide === v.hand ? Object.assign({}, v, { hi: Object.assign({}, v.hi, { seen: null }) }) : v);
 
@@ -31,16 +31,15 @@ export function itemFx(st, prev, v, draw) {
   if (!v.hi || motionOff() || document.hidden) return;
   if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems()).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
   const news = itemNews(prev, v), me = v.seats.find(s => s.me); if (!news) return;
-  const { fresh, seen, rest } = news;
-  if (seen) st.fxHide = v.hand;
   const seat = uid => [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === uid);
-  const left = () => (v.deadline ? (v.deadline - v.now - (Date.now() - st.viewAt)) / 1000 : 99);
+  const rush = !!v.deadline && v.deadline - v.now < SHORT * 1000, { fresh, seen, rest } = { ...news, ...(rush ? { fresh: news.fresh.filter(e => !me || e.uid !== me.uid), seen: null, rest: false } : {}) };
+  if (seen) st.fxHide = v.hand;
   const show = (k, uid) => loadAct().then(m => new Promise(done => { const from = st.m.layer.isConnected && seat(uid); if (from) m.playItem(st.m.surface, { k, from, mine: !!me && uid === me.uid, done }); else done(); }));
   requestAnimationFrame(async () => { // 等桌子先畫好
     try {
       const jobs = fresh.filter(e => !(seen && me && e.uid === me.uid && e.k === "us")).map(e => show(e.k, e.uid)); if (rest && me) jobs.push(show("regret", me.uid));
       jobs.forEach(j => j.catch(() => { /* 演不了就不演 */ }));
-      if (seen && me) { const eyes = loadReveal(); if (left() > SHORT) await show(seen.kind, me.uid).catch(() => {}); await look(st, v, seen, await eyes); }
+      if (seen && me) { const eyes = loadReveal(); await show(seen.kind, me.uid).catch(() => {}); await look(st, v, seen, await eyes); }
     } catch (e) { /* 下載失敗：直接看結果 */ } finally { if (seen && st.fxHide === v.hand) { st.fxHide = null; if (st.m.layer.isConnected) draw(); } }
   });
 }
