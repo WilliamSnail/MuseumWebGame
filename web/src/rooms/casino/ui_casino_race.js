@@ -16,6 +16,7 @@ import { keep, swapKids } from "./casino_keep.js";
 import { faceEl, npcFace, seatsFrame } from "./ui_casino_seats.js";
 import { CHIPS } from "./ui_casino_blackjack.js";
 import { safeThings } from "./race_key.js";
+import { nextSay } from "./race_say_queue.js";
 import { RACE_WHO } from "./race_who.js";
 import { markWait } from "./casino_mark.js";
 
@@ -45,7 +46,7 @@ const myId = () => (NET.me ? NET.me.id : null);
 function spots(v, n) {
   return [0, 1, 2, 3, 4].map(p => {
     const lane = casRaceLane(v.things, p);
-    let x = v.up === p ? 1 : 0, used = 0;
+    let x = v.up === p ? NUM.casino.race.cheerPlus : 0, used = 0;
     for (const beat of v.run ? v.run.beats.slice(0, n) : []) [x, used] = casRaceLand(x, beat[p], lane, used);
     return Math.max(0, x);
   });
@@ -92,7 +93,7 @@ function take(st, r) {
   if (typeof r.chips === "number") setChips(r.chips);
   if (r.mine) st.mine = r.mine;
   if (r.view) {
-    if (st.view && (st.view.race !== r.view.race || st.view.step !== r.view.step)) { st.pick = false; if (st.sheet === "invite" || (st.sheet === "next" && st.view.race !== r.view.race)) st.sheet = st.sheet === "next" ? "now" : null; }
+    if (st.view && (st.view.race !== r.view.race || st.view.step !== r.view.step)) { st.pick = false; if (st.view.race !== r.view.race) st.say.queue = []; if (st.sheet === "invite" || (st.sheet === "next" && st.view.race !== r.view.race)) st.sheet = st.sheet === "next" ? "now" : null; }
     st.view = Object.assign({}, r.view, { things: safeThings(r.view.things) });
     for (const s of r.view.say || []) if (s.n > st.say.seen) { st.say.seen = s.n; st.say.queue.push(s); }
   }
@@ -145,7 +146,7 @@ function tick(st) {
   const v = st.view, n = left(v);
   for (const el of st.m.surface.querySelectorAll(".race-left")) el.textContent = `${n} 秒`;
   const say = st.say;
-  if (nowMs() >= say.until && (say.now || say.queue.length)) { say.now = say.queue.shift() || null; say.until = nowMs() + SAY_MS; sayLine(st); }
+  if (nowMs() >= say.until && (say.now || say.queue.length)) { say.now = nextSay(say.queue, v.run, nowMs()); say.until = say.now ? nowMs() + SAY_MS : 0; sayLine(st); }
   if (v.step === "run" && v.run) {
     const wait = Math.ceil((v.run.start - nowMs()) / 1000);
     if (st.flat && wait >= 1 && wait <= 3 && st.counted !== wait) { st.counted = wait; snd("raceTick", wait); }

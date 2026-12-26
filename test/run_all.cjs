@@ -50,6 +50,7 @@ const STEPS = [
   ["德州的怎麼玩：例子是葫蘆、數字讀 NUM、舊的規則都還在（12-25）", ["test/web/holdem_howto.test.cjs"]],
   ["德州的牌型表：例子真的是那種牌、從大到小、標出我現在的牌（12-25）", ["test/web/holdem_ranks.test.cjs"]],
   ["德州攤牌的演出：牌還沒翻完，不可以看得出誰贏；平分不寫成輸（12-23）", ["test/web/holdem_show.test.cjs"]],
+  ["佩佩賽跑旅客的話到那一拍才說（12-26）", ["test/web/race_say_queue.test.cjs"]],
   ["佩佩賽跑的抱枕花色認得才畫（12-26）", ["test/web/race_key.test.cjs"]],
   ["佩佩賽跑的名次欄讀跑道現在的位置（12-26）", ["test/web/race_rank.test.cjs"]],
   ["德州比牌：亮對五張、那句話跟輸贏一樣；蓋牌的不透露（12-25）", ["test/web/holdem_compare.test.cjs"]],
