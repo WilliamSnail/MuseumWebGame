@@ -28,8 +28,29 @@ function gauge(G, sc, stage, runs) {
   });
 }
 
+// 第 2 回合（含）以內就贏（數值平衡的量法，照抄他的 quick）：打到第 2 回合就停
+function quick(G, sc, kind, stage, n, noise) {
+  const c = P.crewOf(G, stage, n), s = G.scOpen(sc, { players: [{ id: "me", name: "你", san: 50, skills: c.skills, bag: [] }], crew: c.crew, seed: 77 + n * 131 }), rnd = G.mulberry32(n * 17 + 3);
+  for (let g = 0; g < 400 && !s.over && s.round <= 2; g++) {
+    if (s.settled || (!G.bdFoes(s).length && s.goalAt)) { const t = G.bdThing(s, s.goalAt), u = s.units[0]; const p = G.bdReach(s, u).concat([u]).find(q => Math.abs(q.x - t.x) + Math.abs(q.y - t.y) <= 1); if (p && p !== u) G.bdAct(s, "me", u.id, { k: "walk", x: p.x, y: p.y }); G.bdAct(s, "me", u.id, { k: "take", to: s.goalAt }); if (!s.over) G.bdEnd(s, "me"); continue; }
+    let k = 0; while (k++ < 14 && !s.over && !s.settled) { const seq = G.aiStep(s, { who: "me", plan: kind, noise, rnd }); if (!seq) break; for (const [id, a] of seq) G.bdAct(s, "me", id, a); }
+    if (s.over || s.settled) continue;
+    if (s.mode === "walk") { const ev = []; G.bdAlarm(s, ev); continue; } G.bdEnd(s, "me");
+  }
+  return s.over === "win" && s.round <= 2;
+}
+// 剛起步、中期 × 很會算（亂數 0）、普通（24）× 每種過法
+function early2(G, sc, runs) {
+  const kinds = [...new Set((sc.ways || []).map(w => w.kind))], out = [];
+  for (const stage of ["early", "mid"]) for (const noise of [0, 24]) for (const kind of kinds) {
+    let w = 0; for (let i = 0; i < runs; i++) w += quick(G, sc, kind, stage, i, noise);
+    out.push({ kind, stage, noise, rate: w / runs });
+  }
+  return out;
+}
+
 const machineOf = (G, sc) => { const m = sc.machine || (G.scBase(sc) || {}).machine; return m ? m.kind || true : null; };
-module.exports = { gauge, machineOf };
+module.exports = { gauge, early2, machineOf };
 
 if (require.main === module) {
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };

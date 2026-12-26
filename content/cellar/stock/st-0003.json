@@ -17,7 +17,7 @@
     "hard": 3,
     "at": [
      4,
-     3
+     0
     ],
     "name": "沒有名字的銅牌",
     "hot": true
@@ -38,8 +38,8 @@
     "look": "舊名條",
     "text": "紙條上的字很工整，只差刻上去。",
     "at": [
-     2,
-     4
+     0,
+     0
     ],
     "art": "note"
    },
@@ -174,46 +174,46 @@
    ]
   }
  },
- "tried": "5b14a3352606",
+ "tried": "3f056d3f93b1",
  "nums": {
   "mid": [
    {
     "kind": "push",
-    "win": 1,
-    "rounds": 3.9,
-    "machine": 1.23
+    "win": 0.97,
+    "rounds": 5.4,
+    "machine": 1.2
    },
    {
     "kind": "find",
     "win": 1,
-    "rounds": 2.5,
-    "machine": 0.63
+    "rounds": 4.6,
+    "machine": 0.83
    },
    {
     "kind": "talk",
-    "win": 1,
-    "rounds": 3.1,
-    "machine": 0.87
+    "win": 0.93,
+    "rounds": 4.2,
+    "machine": 1
    }
   ],
   "early": [
    {
     "kind": "push",
-    "win": 0.83,
-    "rounds": 6.3,
-    "machine": 2.07
+    "win": 0.73,
+    "rounds": 7.5,
+    "machine": 1.57
    },
    {
     "kind": "find",
-    "win": 1,
-    "rounds": 3.1,
-    "machine": 1.07
+    "win": 0.97,
+    "rounds": 5,
+    "machine": 1
    },
    {
     "kind": "talk",
     "win": 1,
-    "rounds": 3.7,
-    "machine": 1
+    "rounds": 4.5,
+    "machine": 1.2
    }
   ]
  }
