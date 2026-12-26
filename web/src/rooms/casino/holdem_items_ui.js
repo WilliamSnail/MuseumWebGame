@@ -20,7 +20,7 @@ const ITEMS = {
   choco: { name: "巧克力", short: "巧克力", icon: G('<rect x="5" y="3" width="14" height="18" rx="2" fill="#7A4524" stroke="#3A1E0C" stroke-width="1.5"/><path d="M12 3v18M5 9h14M5 15h14" stroke="#3A1E0C" stroke-width="1.2"/><path d="M5 17l14-3v7H5z" fill="#D9B23C" stroke="#3A1E0C" stroke-width="1.2"/>'), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
   ring: { name: "玉尾戒", short: "玉尾戒", icon: G('<circle cx="12" cy="14" r="7" fill="none" stroke="#FFD34D" stroke-width="3.4"/><ellipse cx="12" cy="6.5" rx="5" ry="4" fill="#3FAE78" stroke="#E9FFF3" stroke-width="1"/>'), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
   us: { name: "有框佩晶體顯影眼鏡", sub: "過時款", short: "有框眼鏡", tiny: "有框", icon: G('<circle cx="6.5" cy="13" r="4.6" fill="#9FD4F0" stroke="#F3E9CF" stroke-width="2"/><circle cx="17.5" cy="13" r="4.6" fill="#9FD4F0" stroke="#F3E9CF" stroke-width="2"/><path d="M11 12q1-2 2 0M2 12l-1-4M22 12l1-4" fill="none" stroke="#F3E9CF" stroke-width="2"/>'), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
-  west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: G('<ellipse cx="12" cy="15" rx="9" ry="5" fill="#BFE6FA" stroke="#2F6C99" stroke-width="1.6"/><path d="M12 2l1.2 3 3 1.2-3 1.2L12 10.4l-1.2-3-3-1.2 3-1.2z" fill="#FFD34D"/>'), say: () => [`看對手${westN()}張底牌。`, "只有你知道，打完才公布。"], go: "戴上" },
+  west: { name: "隱形佩晶體顯影眼鏡", short: "隱形眼鏡", tiny: "隱形", icon: G('<ellipse cx="12" cy="15" rx="9" ry="5" fill="#BFE6FA" stroke="#2F6C99" stroke-width="1.6"/><path d="M12 2l1.2 3 3 1.2-3 1.2L12 10.4l-1.2-3-3-1.2 3-1.2z" fill="#FFD34D"/>'), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
   swap: { name: "變牌", short: "變牌", icon: G('<rect x="3" y="6" width="10" height="14" rx="2" fill="#F3E9CF" stroke="#2A1E16" stroke-width="1.4"/><rect x="11" y="3" width="10" height="14" rx="2" fill="#8E2A2A" stroke="#F3E9CF" stroke-width="1.4"/>'), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
   regret: { name: "後悔眼鏡", short: "後悔眼鏡", gift: "蓋牌的那手，看沒發出來的牌。", icon: G('<circle cx="10" cy="10" r="6.5" fill="#D8C7F0" stroke="#4B3A70" stroke-width="2"/><path d="M15 15l6 6" stroke="#D8C7F0" stroke-width="3" stroke-linecap="round"/>'), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
 };
@@ -70,7 +70,7 @@ export function decorSeats(st, v, seats) {
       if (!backs[i]) return;
       const face = handEl([c]).firstElementChild; face.classList.add("hdi-shown"); face.setAttribute("aria-label", "你看到的牌 " + cardName(c)); backs[i].replaceWith(face);
     });
-    o.append(h("span", { class: "hdi-seen" }, seen.kind === "west" ? "只有你看得到" : "你看到的"));
+    o.append(h("span", { class: "hdi-seen" }, seen.old ? "他後來換過牌" : seen.kind === "west" ? "只有你看得到" : "你看到的"));
   }
   if (st.pick && me) {
     if (st.pick.k === "swap") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", "換掉 " + cardName(me.hole[i])); }); }

@@ -82,7 +82,7 @@ export function openBlock({ chips }) {
     !list.length ? h("p", { class: "hdo-none" }, "現在沒有人開桌") : h("ul", null, list.map(([pid, t]) => {
       const act = actionFor(pid, t, chips), wide = act && act.classList.contains("hdo-wait");
       return h("li", { class: S.ask && S.ask.pid === pid ? "on" : null },
-        h("p", { class: "hdo-head" }, h("span", null, "輪流先放 ", h("b", null, `${casNum(t.bl[0])}／${casNum(t.bl[1])}`)), t.ed === "god" ? h("em", { class: "hdi-badge" }, "賭神版") : null, h("small", null, (!t.open ? "滿了" : t.free > 0 ? `還有 ${t.free} 個位子` : "旅客讓得出位子") + (t.ed === "god" ? "・對手可以看你壹張牌" : ""))),
+        h("p", { class: "hdo-head" }, h("span", null, "輪流先放 ", h("b", null, `${casNum(t.bl[0])}／${casNum(t.bl[1])}`)), t.ed === "god" ? h("em", { class: "hdi-badge" }, "賭神版") : null, h("small", null, (!t.open ? "滿了" : t.free > 0 ? `還有 ${t.free} 個位子` : "旅客讓得出位子") + (t.ed === "god" ? "・對手可以看你的牌" : ""))),
         h("div", { class: "hdo-body" },
           h("div", { class: "hdo-who" }, t.seats.map(x => h("span", { class: "hdo-one" + (x.playing ? "" : " out") }, x.npc ? npcFace(x.uid, x.nick) : faceEl(x.uid), h("b", null, x.nick), x.playing ? null : h("small", null, "（這手沒打）")))),
           wide ? null : act),
