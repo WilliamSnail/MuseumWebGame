@@ -544,6 +544,8 @@ export function casHView(t, uid, now, ctx) {
     sitting: !!me, seatsMax: C.seats, waitWhy: t.phase === "wait" ? t.waitWhy || null : null, ask: casAskView(t, now, casYieldFull(t, C.seats)), ...casYieldView(t, uid, now, { seats: C.seats, npcs: () => hdYieldNpcs(t) }),
   };
   const others = t.order.filter(x => x !== uid && !hdIsNpc(t.seats[x]));
+  const gw = ctx && ctx.wallets[uid], I = NUM.casino.holdem.items;
+  if (I.on && gw && gw.hdi && gw.hdi.gift && !gw.hdi.giftSeen) v.giftNew = Object.assign({}, I.gift, { ring: 1 });
   v.ed = hdGod(t) ? "god" : "trad";
   if (t.q && t.q[uid]) v.q = t.q[uid]; // 他自己做過幾次安靜的動作：版本號一樣時，數字小的是舊畫面
   if (hdGod(t) && ctx) v.hi = hiView(t, uid, ctx); // 只給這一個人看的：別人的牌、假牌、沒發出來的公共牌不在裡面
@@ -560,6 +562,8 @@ export function casHView(t, uid, now, ctx) {
 // d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret", hand 畫面看到的第幾手, to 看誰, idx 換哪一張 }。
 // quiet：這一下別人的畫面不能有任何變化（西德款、後悔眼鏡），呼叫的人不能推版本號、只寫桌子和自己的錢包
 export function casHItem(t, uid, d, ctx) {
+  const plain = v => v === undefined || typeof v === "string" || typeof v === "number"; // 網頁送怪東西（物件、陣列）一律拒絕，不讓它丟錯
+  if (!d || ![d.item, d.hand, d.to, d.idx].every(plain)) return { ok: false, write: false, reason: "看不懂這個動作。" };
   if (!hdGod(t)) return { ok: false, write: false, reason: "傳統版沒有道具。" };
   if (!ctx.wallets[uid] || !t.seats[uid]) return { ok: false, write: false, reason: "你不在這桌。" };
   const hand = Number(d.hand), kind = String(d.item || "");
@@ -569,6 +573,16 @@ export function casHItem(t, uid, d, ctx) {
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
           : kind === "regret" ? hiRegret(t, uid, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
   return r.ok && !r.again && (kind === "west" || kind === "regret") ? Object.assign(r, { quiet: true }) : r;
+}
+
+// 沒重新整理的舊網頁看不懂賭神版（不會帶 god），不能讓他坐進去、被看了牌還不知道。回原因；不用擋回 null
+export const casHOldPage = (t, god) => (t && hdGod(t) && god !== true ? "這桌是賭神版，請重新整理網頁再坐下。" : null);
+// 開幕禮的卡：按了「收下」才算看過（回應掉了、重新整理都還看得到）
+export function casHGiftSeen(t, uid, ctx) {
+  const h = ctx.wallets[uid] && ctx.wallets[uid].hdi;
+  if (!NUM.casino.holdem.items.on || !h || !h.gift || h.giftSeen) return { ok: true, write: false };
+  h.giftSeen = 1;
+  return { ok: true, quiet: true };
 }
 
 // 有沒有人坐著（桌子可以收了）

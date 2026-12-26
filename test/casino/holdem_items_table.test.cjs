@@ -60,6 +60,19 @@ T("晚到的舊推送：版本號一樣、安靜動作比較少的不能蓋掉�
   assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).q, 2); assert.strictEqual(G.casHView(s.t, s.b, NOW, s.ctx).q, undefined, "別人看不到");
   assert.ok(G.casHItem(s.t, s.a, { item: "choco", hand: String(s.t.hand) }, s.ctx).ok, "hand 傳字串也認得");
 });
+T("舊網頁擋下、怪值拒絕不丟錯、開幕禮按收下才算看過", G => {
+  const s = setup(G, { gift: false });
+  assert.ok(G.casHOldPage(s.t).includes("重新整理")); assert.strictEqual(G.casHOldPage(s.t, true), null);
+  assert.strictEqual(G.casHOldPage(G.casHNew({ pid: "p", lv: 0, now: NOW })), null, "傳統版不用擋");
+  for (const d of [{ item: { toString: 1 } }, { item: "us", to: { toString: 1 }, hand: s.t.hand }, { item: "choco", hand: [1] }, { item: "swap", idx: {}, hand: s.t.hand }, null]) assert.strictEqual(G.casHItem(s.t, s.a, d, s.ctx).ok, false);
+  for (const to of ["__proto__", "constructor", "nobody"]) assert.strictEqual(use(G, s, s.a, { item: "us", to }).ok, false, to);
+  assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).giftNew, undefined, "還沒送");
+  G.hiGift(s.ctx.wallets[s.a]);
+  assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).giftNew.ring, 1); assert.strictEqual(G.casHView(s.t, s.b, NOW, s.ctx).giftNew, undefined);
+  assert.strictEqual(G.casHGiftSeen(s.t, s.a, s.ctx).quiet, true); assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).giftNew, undefined);
+  assert.strictEqual(G.casHGiftSeen(s.t, s.a, s.ctx).write, false);
+  G.NUM.casino.holdem.items.on = false; assert.strictEqual(G.casHOldPage(s.t), null);
+});
 T("戴西德款的人被美國款看到假牌：回傳長得跟真的一樣，不是他的牌、不在桌面、不是看的人的牌", G => {
   for (let rng = 1; rng <= 30; rng++) {
     const s = setup(G, { rng });

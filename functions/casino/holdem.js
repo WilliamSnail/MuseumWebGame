@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casHAct, casHAdvance, casHBuyin, casHClose, casHItem, casHLeave, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
+import { casHAct, casHAdvance, casHBuyin, casHClose, casHGiftSeen, casHItem, casHLeave, casHOldPage, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
 import { hiGift } from "../shared/casino/holdem_items.js";
 import { casHAskBusy, casHAskClaim, casHAskIs, casHViewStale, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
@@ -152,6 +152,8 @@ async function openTable(me, d) {
     await rtdb().ref(`partyOf/${me.uid}`).set(pid);
   }
   const r = await tableTxn(pid, me.uid, { create: true, lv: d.lv, ed: d.ed }, ({ t, ctx, now: t0 }) => {
+    const old = casHOldPage(t, d.god);
+    if (old) return { ok: false, write: false, reason: old };
     const s = casHBuyin(t, me.uid, me.nick, d.buy, ctx.wallets[me.uid], ctx, t0);
     if (s.ok) Object.assign(s, gift(ctx, me.uid)); // 要在發牌前給：第一手就能用
     if (s.ok && t.phase === "wait") casHStart(t, ctx, t0);
@@ -200,10 +202,12 @@ async function seatedElsewhere(uid, pid) {
 }
 const humansOnline = async t => (await Promise.all(t.order.filter(id => t.seats[id] && !t.seats[id].npc).map(statusOf))).some(st => st && st.state !== "offline");
 // 問的人每隔一陣子再送一次（畫面做）：同一支，until 不變
-async function joinAsk(me, pid, leave) {
+async function joinAsk(me, pid, leave, god) {
   const t = parse(await tableRef(pid).get()), t0 = now();
   if (casHTableGone(t, !!t && await humansOnline(t))) { await tableView(pid).remove(); return { ok: false, reason: "這桌已經收了。" }; }
   if ((await rtdb().ref(`partyOf/${me.uid}`).get()).val() === pid) return { ok: false, reason: "你已經在這桌了。" };
+  const old = casHOldPage(t, god);
+  if (old) return { ok: false, reason: old };
   const other = await seatedElsewhere(me.uid, pid);
   if (other && other.busy) return { ok: false, reason: other.busy };
   if (other && !leave) return { ok: false, needLeave: true, reason: other.seat };
@@ -288,7 +292,7 @@ export const casinoHoldem = onCall(async req => {
   if (act === "republish") return republish(me);
   const pid = d.pid;
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了牌桌的號碼");
-  if (act === "joinAsk") return joinAsk(me, pid, d.leave === true);
+  if (act === "joinAsk") return joinAsk(me, pid, d.leave === true, d.god);
   if (act === "joinCancel") return joinCancel(me, pid);
   try { await inParty(pid, me.uid); } catch (e) {
     if (!(e instanceof HttpsError)) throw e;
@@ -301,6 +305,8 @@ export const casinoHoldem = onCall(async req => {
   switch (act) {
     // 入座、補籌碼（被邀請接受之後、重新整理、斷線回來、輸光了再買都走這裡）。d.buy ＝買入；d.buy 沒給＝只是拿畫面，不入座
     case "buyin": r = await tableTxn(pid, me.uid, { create: true }, ({ t, ctx, now: t0 }) => {
+      const old = casHOldPage(t, d.god);
+      if (old) return { ok: false, write: false, reason: old };
       if (d.buy == null) return Object.assign({ ok: true, write: false }, gift(ctx, me.uid)); // 沒說帶多少＝只是來看畫面。以前只有坐著的才這樣，剛接受邀請的人一進來就跳紅字「買入要壹個整數。」（12-24）
       const s = casHBuyin(t, me.uid, me.nick, d.buy, ctx.wallets[me.uid], ctx, t0);
       if (s.ok) Object.assign(s, gift(ctx, me.uid));
@@ -319,6 +325,7 @@ export const casinoHoldem = onCall(async req => {
     case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casHNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought } }) : Object.assign({ write: false }, x); }); break;
     // 賭神版道具（決定 0272）：欄位看 shared/casino/holdem.js 的 casHItem。跟著這桌原本的交易寫，不另外讀寫
     case "item": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casHItem(t, me.uid, d, ctx)); break;
+    case "giftSeen": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casHGiftSeen(t, me.uid, ctx)); break;
     case "tick": r = await tableTxn(pid, me.uid, {}, () => ({ ok: true, write: false })); break;
     default: throw new HttpsError("invalid-argument", "不認得的動作");
   }
