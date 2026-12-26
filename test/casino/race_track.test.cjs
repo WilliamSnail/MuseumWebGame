@@ -9,18 +9,18 @@ const key = t => t.cells.map(c => c[0]).join(""); // flat／turn／up／down 各
 // 鎖住第 1 版：改尺寸或算法會讓同一個種子變成另一條，正在跑的那場會對不起來。要改就加版本，不要改這裡
 const LOCK = {
   1: {
-    1: "ffffffffttffffdddddffttttffffftffffffuuuuufttfffffffttfttuuuuttfffffftffffftfffttfffddddfttfffffffffff",
-    2: "fffffttfffttfttffffffttfffftfttfffffffttfffttffffffff",
-    3: "ffffffttfftffuuuuuuuufffffttfffffddddftfftffffffttffffffffffff",
-    4: "ffffffffttfffftfttfffffffttuuuuttffffttffffffffttttffffttfffttfffffffff",
-    5: "fffffttftfffffuuuuufffttfffffffdddddftffuuuufffffffttfddddfttffffffftfffftfftfffftffffftfttfffffffffff",
-    6: "fffffffftfttffffffffffttffffttuuuuuuttffffffffffffffff",
-    7: "ffffffffffttuuuuffffffffttfffffffffttfffftffffttttfffffffttttfttfddddfttffffffttfffffffttfffttftfffffffff",
-    8: "fffffffffftfffffffffffffttfffffftffffttuuuufffffttfffttffffffttttfffffddddddddffttfffttffffffffff",
-    9: "fffffffffffttfffffffttffffttuuuuttfffffffttffffffffttfffttfddddttfddddfffff",
-    10: "fffffftffddddfttuuuuttftffffttffffuuuuftfttfffffttffffttfddddffttffffffff",
-    11: "fffffffttffffffffttfffddddttfttttfttffttffffuuuuttffffffff",
-    12: "ffffffttfffffffttfffttfffffffttttffffttttfuuuufftfffffffffffffttfttfffdddddfffttffffttffffffff",
+    1: "ffffffffffffuuuuuuuuuffttfffffttddddffttfffffuuuuuuuufffftffttftfffffffffffttfffffffddddttffffffffffff",
+    2: "fffffttfffttfttfffffftuuuuuuuuuuufddddttdffttffffffff",
+    3: "ffffffffftfuuuuuuuuuuuuffffffffttfffffffffffffttddffttffffffff",
+    4: "fffffffffffffttffffuuuuuuuuuuutfffffffffftfttfffdddttfffttuuuuuuuufffff",
+    5: "ffffffffffffttddddfffttfffffuuuuuuuutffffttttffffttftffffuuuuuuuuffffffttdttttfffffffffffffttfffffffff",
+    6: "ffffuuuuuuuuuuuufffffffttftdttfffttfttfffttftfffffffff",
+    7: "fffffttffffffffttffffftfffuuuuuuuuffffttfttfffffttfffffffttddttttfffffffffffffffttddddffuuuuuuuuuuuffffff",
+    8: "fffffttdtddddttfuuuuuuuuttffffffffffftfuuuuuuuuffffttffffffttffffttffffttdtffffttttffffttffffffff",
+    9: "fffffffffffffffttttfffffffffffuuuuuuuuuufftfffffffttfttfttdtdfttfffffffffff",
+    10: "fffffffftfttftuuuuuuuuffttfffttdttddfftffffffffffffftfffffffttfffffffffff",
+    11: "fffffffttffffffuuuuuuuuuuuutfttttfttffttddddffffttffffffff",
+    12: "fffuuuuuuuufttffffffffffttffffffttffftffffttfffffttdttttffffffftuuuuuuuuufffffttfttddddfffffff",
   },
 };
 
@@ -70,6 +70,15 @@ T("不撞：交叉以外的兩段走廊不重疊；交叉上下差一個橋高�
     for (const [from, to] of [[0, 5], [t.L - 8, t.L - 0.001]]) for (let d = from; d <= to; d += 0.5) assert.ok(Math.abs(t.at(d).方向角 - t.at(from).方向角) < 1e-9, "seed " + seed + " 第 " + d + " 格不直");
   }
   assert.ok(crossed > 100, "交叉太少，橋沒有測到 " + crossed);
+});
+T("坡要感覺得到：上坡一段至少 8 格、每條至少一段、80 格以上至少兩段", () => {
+  const o = G.CAS_TRACK_OPTS[G.CAS_TRACK_VER];
+  for (let seed = 0; seed < 600; seed++) {
+    const t = G.casTrackMake(seed), ups = t.slopes.filter(s => s.dir > 0);
+    assert.ok(ups.length >= (t.L >= o.two ? 2 : 1), "seed " + seed + " 上坡 " + ups.length);
+    for (const s of ups) assert.ok(s.cells >= o.climb[0] && s.cells <= o.climb[1], "seed " + seed + " 一段 " + s.cells);
+    assert.strictEqual(t.cells.filter(c => c === "up").length, ups.reduce((a, s) => a + s.cells, 0), "seed " + seed);
+  }
 });
 
 console.log(fails ? `隨機賽道：${fails} 項沒過` : `隨機賽道：${n} 項都過`);

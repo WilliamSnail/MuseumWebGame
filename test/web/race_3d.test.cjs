@@ -1,6 +1,7 @@
-// 佩佩賽跑的立體跑道（web/src/rooms/casino/race_3d.js）：真的跑那支程式，只有網頁元件和顯示卡是假的，時間自己往前推。
-// 要擋住的：離開或切分頁以後卡住、中途進來對不上時間、換下一場時舊的還在演、鏡頭太遠或五條跑道有一條看不到、一場一場跑下來東西越積越多。
-const { test } = require("node:test"), assert = require("node:assert"), { El, F, doc, pass, stage } = require("./fake_gl.cjs");
+// 賽馬的立體跑道（web/src/rooms/casino/race_3d.js）：真的跑那支程式，只有網頁元件和顯示卡是假的，時間自己往前推。
+// 要擋住的：離開或切分頁以後卡住、中途進來對不上時間、換下一場時舊的還在演、鏡頭抖或第一名跑出畫面、賽道翻面、一場一場跑下來東西越積越多。
+// 沒給 track 的是換版以前的直線場；給了的是隨機賽道（固定幾條種子）。要掃幾百條用 race_scan.cjs。
+const { test } = require("node:test"), assert = require("node:assert"), { El, F, doc, pass, stage } = require("./fake_gl.cjs"), { scan } = require("./race_scan.cjs");
 for (const k of ["setInterval", "setTimeout"]) { const was = globalThis[k]; globalThis[k] = (...a) => was(...a).unref(); } globalThis.document = doc; // ui_core.js 會留著計時器，不放掉的話測完關不掉
 let X, T; const open = async (w = 890, h = 300) => { X = X || await import("../../web/src/rooms/casino/race_3d.js"); T = T || await import("../../web/src/rooms/casino/race_time.js"); F.jobs = []; F.still = false; F.gpu = true; F.pictures = true; doc.hidden = false; const host = new El("div", w, h); return { host, it: await X.makeRace({ host, now: () => F.now * 1000 }) }; };
 const BEATS = [[3, 1, 2, 1, 2], [3, 2, 2, 1, 2], [2, 3, 3, 2, 3], [4, 2, 2, 1, 2], [2, 2, 3, 0, 3], [1, 3, 2, 3, 2], [2, 3, 3, 3, 2], [1, 2, 3, 4, 3], [2, 2, 3, 4, 2], [1, 3, 2, 3, 3], [2, 4, 4, 4, 2], [3, 3, 3, 3, 3], [2, 2, 2, 2, 2]];
@@ -20,28 +21,32 @@ test("結算：直接站上頒獎台，彩帶落完就停；同一場又叫一�
 });
 test("跑完接著結算：走上頒獎台，最後跟直接進來的一樣；減少動態直接站好", async () => {
   const { it } = await open(1250, 412), v = V("run"); v.run.start = (F.now - 60) * 1000; await until(it.play(v)); const w = { ...v, step: "pay" }; it.set(w); await pass(0.4); const mid = it.spot(1); await pass(8); const end = it.spot(1); assert.ok(Math.abs(mid[0] - end[0]) + Math.abs(mid[1] - end[1]) > 5, "沒有走過去"); assert.strictEqual(F.jobs.length, 0); it.free();
-  const b = (await open(1250, 412)).it; F.still = true; b.set(w); assert.strictEqual(F.jobs.length, 0); b.spot(1).forEach((x, i) => assert.ok(Math.abs(x - end[i]) < 6)); b.set(V("cheer", { race: 42, things: [] })); assert.ok(b.spot(0)[0] < 200, "下一場沒有回到起點"); F.still = false; b.free();
+  const b = (await open(1250, 412)).it; F.still = true; b.set(w); assert.strictEqual(F.jobs.length, 0); b.spot(1).forEach((x, i) => assert.ok(Math.abs(x - end[i]) < 6)); b.set(V("cheer", { race: 42, things: [] })); assert.deepStrictEqual(b.standing().pos, [0, 0, 0, 0, 0], "下一場沒有回到起點"); F.still = false; b.free();
 });
 test("動畫減量：不演，馬上是結果", async () => { const { it } = await open(); F.still = true; it.set(V("bet")); assert.ok(await until(it.play(V("run"))) < 0.2); F.still = false; it.free(); });
 test("演到一半換下一場、離開：舊的停下來，不會改到新的", async () => { const { it, host } = await open(); let p = it.play(V("run")); await pass(5); it.set(V("cheer", { race: 42, things: [] })); await until(p); await pass(5); assert.deepStrictEqual(it.peek().at, [0, 0, 0, 0, 0]); assert.strictEqual(it.peek().things, 0); p = it.play(V("run", { race: 43 })); await pass(4); it.free(); await until(p); assert.ok(!stage.view && !host.kids.length); it.free(); });
-test("四種大小：五隻都看得到或有記號，夠大，不躲在大家的頭像後面", async () => {
-  // 看馬、押、跑三種框（結算另外測）；hud：左上角讓給頭像的寬和高
-  for (const [w, h, step, hud] of [[322, 211, "bet", [322, 90]], [337, 380, "bet", [337, 90]], [322, 346, "run", [322, 90]], [337, 500, "run", [337, 90]], [1250, 232, "cheer", [540, 85]], [1250, 275, "bet", [540, 85]], [1590, 430, "cheer", [540, 85]], [1250, 322, "run", [540, 85]], [1590, 520, "run", [540, 85]]]) {
-    const { it, host } = await open(w, h), name = `${step} ${w}×${h}`, see = i => { const [x, y] = it.spot(i); assert.ok(y < h * 0.95 && (x > hud[0] || y > hud[1] - 14), `${name} 第 ${i} 隻被擋住：${x},${y}`); return x; };
-    it.set(V(step === "run" ? "bet" : step)); assert.ok(it.peek().high >= 36, `${name} 只有 ${it.peek().high}`); if (step !== "run") { for (let i = 0; i < 5; i++) { const x = see(i); assert.ok(x > 0 && x < w, name + " 第 " + i + " 隻 " + x); } it.free(); continue; }
-    const v = V("run"), p = it.play(v), t = T.raceTime(v);
-    for (let k = 0; k < 14; k++) { await pass(1); const sec = F.now - v.run.start / 1000; if (sec < 0 || sec > t.end) continue; assert.ok(it.peek().high >= 36, name + " 只有 " + it.peek().high); const far = out(host).length; let off = 0; for (let i = 0; i < 5; i++) if (it.spot(i)[0] < -30 || it.spot(i)[0] > w + 30) off++; else see(i); assert.ok(off <= far, name + "：有看不到又沒有記號的"); if (w > 1000) assert.strictEqual(off, 0, name + " 有跑出畫面的"); } it.free(); await until(p);
+const SEEDS = [[undefined, 28], [4, 71], [7, 105], [11, 58], [23, 50], [49, 99]], TRACK = ([track, L]) => (track === undefined ? { L } : { L, track, ver: 1, runSec: 60 }), WIDE = w => { globalThis.innerWidth = w < 520 ? w + 50 : w + 120; };
+test("看馬、押：不管起點朝哪邊，五隻都在畫面裡、夠大、不躲在頭像後面", async () => {
+  for (const [w, h, step, hud] of [[310, 262, "bet", [310, 90]], [325, 330, "bet", [325, 90]], [310, 300, "cheer", [310, 90]], [1234, 216, "cheer", [540, 85]], [1234, 275, "bet", [540, 85]], [1590, 430, "cheer", [540, 85]]]) for (const s of SEEDS) {
+    WIDE(w); const { it } = await open(w, h), name = `${step} ${w}×${h} ${s}`; it.set(V(step, TRACK(s))); assert.ok(it.peek().high >= 36, `${name} 只有 ${it.peek().high}`);
+    for (let i = 0; i < 5; i++) { const [x, y] = it.spot(i); assert.ok(x > 0 && x < w && y < h * 0.95 && y > -14 && (x > hud[0] || y > hud[1] - 14), `${name} 第 ${i} 隻：${x},${y}`); } it.free();
   }
+});
+test("隨機賽道整場：路面不翻面、鏡頭不碰到橋、第一名一直看得到、佩佩夠大、五隻不會同時被橋擋住超過 2 秒", async () => {
+  for (const phone of [false, true]) for (const s of [4, 7, 11, 23, 49, 128, 173]) { const r = await scan(s, 50 + (s * 17) % 56, phone, 0.2), name = `${phone ? "手機" : "電腦"} ${s} 號 ${JSON.stringify(r)}`; assert.ok(!r.flip && !r.dive, name); assert.ok(r.lost <= 1 && r.hidden <= 2 && r.small >= 36, name); assert.ok(r.jump < (phone ? 900 : 1300), "鏡頭甩太快 " + name); }
+});
+test("最後直線：電腦往右、手機往上；格數、坡都沒動，小圖跟大畫面同一個方向", async () => {
+  const { turnTrack } = await import("../../web/src/rooms/casino/race_turn.js"), { casTrackMake } = await import("../../shared/casino/race_track.js");
+  for (let s = 201; s < 260; s++) { const t = casTrackMake(s, { ver: 1, L: 60 + s % 40 }), small = s % 2 === 1, u = turnTrack(t, small), a = u.lane(t.L, 2).方向角, p = u.at(t.L - 1), q = u.at(t.L); assert.ok(small ? q.y < p.y - 1 && Math.abs(q.x - p.x) < 0.01 : q.x > p.x + 1 && Math.abs(q.y - p.y) < 0.01, s + " 方向不對"); assert.ok(Math.abs(Math.cos(a) - (small ? 0 : 1)) < 1e-6); assert.strictEqual(u.L, t.L); assert.deepStrictEqual(u.cells, t.cells); assert.strictEqual(turnTrack(t, !small).lane(3, 1).x, u.lane(3, 1).x, "同一場中途轉方向了"); }
 });
 test("跑很多場：東西不會越來越多，停著不會還在畫", async () => { const { it } = await open(), go = async n => { it.set(V("cheer", { race: n, wax: n % 2 === 1, L: [20, 28, 36][n % 3] })); await pass(5); await until(it.play(V("run", { race: n, wax: n % 2 === 1, L: 28 }))); it.set(V("cheer", { race: 100 + n })); await pass(5); }; await go(1); const n = count(); for (let i = 2; i < 6; i++) await go(i); assert.strictEqual(count(), n); assert.strictEqual(F.jobs.length, 0); it.free(); });
 test("框收起來（高 0）再打開：不會壞；看馬的東西上有是誰丟的，開跑就收", async () => {
   const { it, host } = await open(322, 211), seen = () => host.kids.find(k => k.className === "r3-out").kids.filter(e => e.className === "r3-name" && e.style.visibility === "visible").map(e => e.kids[0].data); it.set(V("cheer", { things: [{ p: 0, at: null, d: 1, by: "me" }] })); assert.deepStrictEqual(seen(), ["你"]);
   const v = V("run"), p = it.play(v); assert.deepStrictEqual(seen(), []); await pass(3); host.clientHeight = 0; host.eyes.forEach(fn => fn()); await until(p); const w = V("pay"); w.run.start = v.run.start; it.set(w); assert.ok(it.peek().at.every(Number.isFinite)); host.clientHeight = 211; host.eyes.forEach(fn => fn()); it.set(V("cheer", { race: 42, things: [] })); assert.ok(it.peek().high >= 36); it.free();
 });
-test("電腦看馬：三種長度都整條看得到；手機宣布第一名的時候都在", async () => {
-  for (const [w, h] of [[1250, 232], [1250, 275], [1590, 430]]) for (const L of [20, 28, 36]) { const { it } = await open(w, h); it.set(V("bet", { L })); const [a, b] = it.peek().ends; assert.ok(a > 0 && b < w, `${w}×${h} ${L} 格：${a}～${b}`); assert.ok(it.peek().high >= 36, L + " 格只有 " + it.peek().high); it.free(); }
-  const { it } = await open(322, 346), v = V("run"), p = it.play(v), t = T.raceTime(v);
-  while (F.now - v.run.start / 1000 < t.total - 0.05) { await pass(0.1); if (F.now - v.run.start / 1000 > t.total - T.WIN_SEC + 0.1) for (let i = 0; i < 5; i++) { const x = it.spot(i)[0]; assert.ok(x > -12 && x < 334, "宣布第一名的時候第 " + i + " 隻跑出畫面：" + x); } } await until(p); it.free();
+test("宣布第一名的時候：第一名在畫面裡", async () => {
+  const R = await import("../../shared/casino/race.js"), { mulberry32 } = await import("../../shared/core/logic.js");
+  for (const [w, h] of [[310, 344], [1234, 306]]) for (const s of SEEDS) { WIDE(w); const { it } = await open(w, h), c = { ...TRACK(s), wax: false, up: null, things: [], fav: [], form: [1, 1, 1, 1, 1] }, v = V("run", c); v.run = { ...R.casRaceRun(c, mulberry32(9)), start: (F.now + 3) * 1000 }; const p = it.play(v), t = T.raceTime(v); while (F.now - v.run.start / 1000 < t.total - 0.05) { await pass(0.1); if (F.now - v.run.start / 1000 > t.total - T.WIN_SEC + 0.1) { const [x, y] = it.spot(v.run.order[0]); assert.ok(x > 0 && x < w && y > -14 && y < h, `${w} ${s}：${x},${y}`); } } await until(p); it.free(); }
 });
 test("名次：跟畫面上的位置一樣，放慢重看不倒退，最後跟結果一樣", async () => {
   const { it } = await open(); it.set(V("bet")); assert.deepStrictEqual(it.standing().at, [0, 0, 0, 0, 0]); const v = V("run"), p = it.play(v), t = T.raceTime(v); let home = 0, slow = 0;
