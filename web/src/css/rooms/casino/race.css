@@ -19,7 +19,7 @@
 .race-who-art { grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; } .race-who-art .race-art { width: 44px; height: 44px; }
 .race-sheet .race-stats { width: 100%; } .race-sheet p { margin: 0; line-height: 1.3; }
 .race-note { font-size: var(--type-tiny); }
-.race-sheet-head .race-left { margin-left: 8px; } .race-sheet-sub { padding-bottom: 4px; }
+.race-sheet-head .race-left { margin-left: 8px; } .race-sheet-sub { padding: 4px 0; }
 .race-sheet .race-now { animation: race-step .9s ease-out; }
 @keyframes race-step { from { background: #FFD34D; } to { background: transparent; } }
 .race-left { font-variant-numeric: tabular-nums; min-width: 3em; text-align: left; }
@@ -77,6 +77,9 @@
 .race-pepe i { display: flex; flex-direction: column; font-style: normal; font-weight: 800; color: #7A1F28; white-space: nowrap; }
 .race-pepe em { font-style: normal; font-weight: 800; }
 .race-good { text-align: center; white-space: nowrap; } .race-good.suit { font-weight: 800; }
+.race-marks { display: flex; justify-content: center; gap: 2px; flex: none; } .race-marks small { padding: 0 2px; border-radius: 4px; background: #7A6BB0; color: #fff; font-weight: 800; white-space: nowrap; } .race-marks small.slip { background: #E8C340; color: var(--parch-ink); }
+.race-backers { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; font-size: var(--type-tiny); min-height: 20px; } .race-backers .seats-face { width: 20px; height: 20px; }
+@media (max-width: 999px) { .race-fans .seats-face { display: none; } }
 .race-fans { display: flex; justify-content: center; gap: 2px; min-height: 14px; flex: none; align-items: center; white-space: nowrap; } .race-fans .seats-face { width: 14px; height: 14px; } .race-info { flex: none; }
 .race-pepe.on, .race-pepe.mine { border-color: #FFD34D; box-shadow: 0 0 0 2px #FFD34D; }
 .race-pepe[aria-disabled="true"] { opacity: .55; }
@@ -122,7 +125,6 @@
   .race > .race-side { display: block; grid-column: 2; grid-row: 1 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; border-radius: 10px; background: #0F2A1E; font-size: var(--type-small); }
   .race > .race-over { grid-column: 1; grid-row: 1 / -1; }
   .race-head { text-align: center; } .race-head .race-open { right: 376px; } .race-head p { flex-direction: row; justify-content: center; align-items: baseline; gap: 12px; font-size: var(--type-body); }
-  .race .race-kindbar .race-kind .nb-tab.nb-tab { height: 40px; min-height: 0; padding-block: 0; line-height: 1; }
   .race .blackjack-chips .blackjack-chip { width: 44px; height: 44px; }
   .race-head p, .race-head small { line-height: 1.2; }
   .race-side table { line-height: 1.2; } .race-side th, .race-side td { padding: 0 2px; } .race-side h3 { margin: 4px 0; }
@@ -154,4 +156,4 @@
   .race-coming { display: table; font-size: var(--type-small); }
 }
 .race-frame .rm-chips, .race-frame .rm-roll { display: none; } /* 賭場共用的籌碼裝飾會壓到右欄：只在這個畫面收起來 */
-@media (min-width: 1000px) and (min-height: 760px) { .race[data-step] .race-mid { height: 260px; } .race[data-step="run"] .race-mid { height: auto; min-height: 260px; } .race[data-step="pay"] .race-mid { display: none; } }
+@media (min-width: 1000px) and (min-height: 760px) { .race[data-step] .race-mid { height: 340px; } .race-pepe { font-size: var(--type-body); } .race-pepe b, .race-pepe strong { font-size: var(--type-head); } .race[data-step] .race-runs { height: 128px; } .race[data-step="run"] .race-mid { height: auto; min-height: 340px; } .race[data-step="run"] .race-runs { height: auto; } .race[data-step="pay"] .race-mid { display: none; } }

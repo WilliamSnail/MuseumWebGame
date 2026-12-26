@@ -13,6 +13,7 @@ import { keep, swapKids } from "./casino_keep.js";
 import { faceEl, npcFace, seatsFrame } from "./ui_casino_seats.js";
 import { CHIPS } from "./ui_casino_blackjack.js";
 import { RACE_WHO } from "./race_who.js";
+import { rankOf, trackAt } from "./race_rank.js";
 import { markWait } from "./casino_mark.js";
 
 // 能力讀 NUM.casino.race.pepe；規則還沒進來以前用規劃第二節的表（進來以後這份拿掉）
@@ -51,7 +52,6 @@ function spots(v, n) {
   return at;
 }
 const beatNow = v => (!v.run ? 0 : v.step === "pay" ? v.run.beats.length : Math.max(0, Math.min(v.run.beats.length, Math.floor((Date.now() - v.run.start) / v.run.beatMs))));
-const order = v => (v.step === "pay" ? v.run.order : spots(v, beatNow(v)).map((x, p) => [x, p]).sort((a, b) => b[0] - a[0]).map(x => x[1]));
 
 // ---------- 平面跑道：五條直的跑道，左邊起跑、右邊終點 ----------
 function flatRace({ host }) {
@@ -62,14 +62,15 @@ function flatRace({ host }) {
     el.append(h("div", { class: "race-lane", role: "img", "aria-label": nameOf(p) + "佩佩的跑道" }, h("b", null, nameOf(p)), h("div", { class: "race-road" }, items, run), h("i", { class: "race-flag" })));
     return { run, items };
   });
+  let now = [0, 0, 0, 0, 0];
   const set = v => {
-    const at = spots(v, beatNow(v));
+    const at = now = spots(v, beatNow(v));
     lanes.forEach(({ run, items }, p) => {
       run.style.left = `${Math.min(100, at[p] / v.L * 100)}%`;
       items.replaceChildren(...v.things.filter(t => t.p === p).map(t => h("span", { class: "race-thing" + (t.d < 0 ? " slip" : ""), style: `left:${t.at == null ? 50 : t.at / v.L * 100}%`, title: t.d > 0 ? "抱枕：踩到多跑壹格" : "香蕉皮：踩到少壹格" }, t.d > 0 ? "枕" : "皮", h("small", null, "・" + (t.by === myId() ? "你" : (v.who.find(w => w.uid === t.by) || { name: "旅客" }).name)))));
     });
   };
-  return { set, play: async v => set(v), free: () => el.remove() };
+  return { set, play: async v => set(v), at: () => now, free: () => el.remove() };
 }
 
 // ---------- 場子 ----------
@@ -178,15 +179,20 @@ function runner(st, p) {
       h("small", { class: "race-good" + (suit ? " suit" : "") }, (suit ? "✓" : "") + "拿手", h("br"), a.good),
       betting ? [h("s", null, oddsOf(v.was[st.kind], p)), h("strong", null, oddsOf(v.odds[st.kind], p)), mineLine]
         : [h("strong", null, oddsOf(v.was.first, p)), h("span", { class: "race-fans" }, h("em", null, `${v.cheered[p]} 票`), cheerers.slice(0, 2).map(faceOf))],
-      betting && v.full[st.kind][p] ? h("em", null, "滿了") : null));
+      betting && v.full[st.kind][p] ? h("em", null, "滿了") : null,
+      thingsOn(v, p).length ? h("span", { class: "race-marks" }, thingsOn(v, p).map(([w, list]) => h("small", { class: w === "皮" ? "slip" : null }, `${w} ${list.length}`))) : null));
 }
 const pips = n => h("span", { class: "race-pips", role: "img", "aria-label": `${n} 點` }, [1, 2, 3, 4, 5].map(i => h("i", { class: i <= n ? "on" : null })));
-const lastOf = last => (last.length ? last.join("、") + " 名" : "還沒跑過");
+const lastOf = last => (last.length ? last.join("、") : "還沒跑過");
+// 丟在這條跑道上的東西：卡片上只寫幾個，點開那隻才寫誰丟的（手機看不到整條跑道，賠率卻跟著變）
+const thingsOn = (v, p) => [["枕", 1], ["皮", -1]].map(([w, d]) => [w, v.things.filter(t => t.p === p && t.d === d)]).filter(x => x[1].length);
+const byName = (v, t) => (t.by === myId() ? "你" : (v.who.find(w => w.uid === t.by) || { name: "旅客" }).name);
 function ability(v, m, p) {
   const a = pepeOf(p), fan = m.fan[p];
   return [h("p", { class: "race-title" }, h("b", null, `${nameOf(p)}佩佩`), `・${STYLE[a.style]}・挺牠 ${fan.n} 場贏 ${fan.win}`),
     h("div", { class: "race-stats" }, ABILITY.map(([name, key]) => h("p", null, h("span", null, name), pips(a[key])))),
-    h("p", { class: "race-more" }, `最近：${lastOf(v.pepe[p].last)}`)];
+    h("p", { class: "race-more" }, `最近名次：${lastOf(v.pepe[p].last)}`),
+    h("p", { class: "race-backers" }, v.who.filter(w => w.cheer === p && !w.away).map(faceOf), v.who.some(w => w.cheer === p && !w.away) ? " 挺牠" : "還沒人挺牠", thingsOn(v, p).flatMap(([w, list]) => list.map(t => h("small", null, `・${byName(v, t)}丟了${w === "枕" ? "抱枕" : "香蕉皮"}`))))];
 }
 // 整場都能點開的能力表；跑和結算的時候看下一場。換步不關，最上面照樣倒數
 function sheet(st) {
@@ -234,7 +240,7 @@ function ranking(st) {
   return h("ol", { class: "race-rank", "aria-label": "現在的名次" }, rows);
 }
 function updateRank(st) {
-  order(st.view).forEach((p, i) => { const li = st.rows[p]; if (li.style.order !== String(i)) li.style.order = String(i); const no = li.firstChild; if (no.textContent !== String(i + 1)) no.textContent = String(i + 1); });
+  rankOf(trackAt(st.track) || spots(st.view, beatNow(st.view))).forEach((p, i) => { const li = st.rows[p]; if (li.style.order !== String(i)) li.style.order = String(i); const no = li.firstChild; if (no.textContent !== String(i + 1)) no.textContent = String(i + 1); });
 }
 function result(st) {
   const v = st.view, o = v.run.order, n = st.mine.net, d = v.next;
