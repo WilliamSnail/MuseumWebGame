@@ -801,7 +801,7 @@ export const NUM = {
       items: { westCards: 2 /* 隱形眼鏡看對手幾張底牌（1 或 2）；說明的字讀這裡 */, on: true /* 總開關。關著＝開不了賭神版，已經開的也當傳統版 */, every: 10, chocoMs: 15000, cap: { choco: 10, regret: 10, west: 6, us: 10, ink: 10 }, gift: { choco: 6, regret: 6, west: 6, us: 6, ink: 6 }, ink: { on: false /* 隱形藥水：畫面好了才開 */, hands: 10, table: 2 }, chest: { p: 0.4 /* 地下寶箱一天第壹次開，多給壹樣的機率 */, w: { choco: 50, regret: 35, west: 15 } }, play: { choco: 5, regret: 10, west: 40 } /* 打牌拿：今天第幾手給、累計幾手給 */, ringPerDay: 3, ringBelieve: { careful: 0.6, basic: 0.4, bold: 0.25, wild: 0.1 }, ringDoubt: 0.4, npc: { us: 0.4, swap: 0.25, scare: 0.7 } },
       // 旅客打牌時說話（12-25，shared/casino/holdem_say.js）：p 每種時候說的機率（%；react、board、idle 是全桌擲壹次、壹個人說；about 是旅客寫了「某某做了某事時我說」的；cheer 是館友壹手贏 cheerBB 個大盲以上，壹位旅客喝采）；
       //   lose [輸壹點點, 輸很多, 輸幾個大盲算很多]；perNpc 壹位旅客壹手最多幾句、perHand 全桌壹手最多幾句
-      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
+      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */, item: 75 /* 賭神版看到道具時接話 */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
