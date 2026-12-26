@@ -6,7 +6,7 @@
 //  不能洩底：別人用隱形眼鏡，伺服器這手打完才說；這裡也只有 seen、rest 是自己的時候才演隱形和後悔的動作。
 //  剛坐下、重新整理：以前的事不重演。動不了（減少動態、沒有顯示卡、下載失敗）：直接看結果。
 // ================================================================
-import { h, stillMotion } from "../../core/ui_dom.js";
+import { h, motionOff } from "../../core/ui_dom.js";
 import { newAllIn } from "./holdem_show.js";
 
 const url = name => `${import.meta.env.BASE_URL}casino/${name}.webp`;
@@ -30,7 +30,7 @@ export function itemNews(prev, v) {
   return fresh.length || seen || rest ? { fresh, seen, rest } : null;
 }
 export function itemFx(st, prev, v, draw) {
-  if (!v.hi || stillMotion() || document.hidden) return;
+  if (!v.hi || motionOff() || document.hidden) return;
   if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems()).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
   const news = itemNews(prev, v), me = v.seats.find(s => s.me); if (!news) return;
   const seat = uid => [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === uid);

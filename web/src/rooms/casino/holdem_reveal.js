@@ -8,7 +8,7 @@
 //  不等它：倒數照走。演的時候點哪裡都只是跳過，不會按到底下的「蓋牌」「全下」（翊文 12-26）；跳過以後馬上就能按。整段畫在壹張畫布上，演完就拿掉。只能用 import() 載入（牌背跟立體牌桌同壹張圖）。
 // ================================================================
 import { CAS_RANKS, CAS_SUITS } from "../../../../shared/casino/core.js";
-import { stillMotion } from "../../core/ui_dom.js";
+import { motionOff } from "../../core/ui_dom.js";
 import { canvasOf, seeded } from "../../fx/gl_stage.js";
 import { backArt } from "./blackjack_table_3d.js";
 
@@ -32,7 +32,7 @@ const grain = seed => canvasOf(96, 96, g => { const r = seeded(seed), d = g.crea
 
 export function revealCards(surface, { kind = "west", from, cards, title = "", keep = null, done = () => {} }) {
   const look = LOOK[kind], n = cards.length; let ended = false, raf = 0;
-  if (!n || from.length !== n || stillMotion() || document.hidden) { done(); return { stop() {} }; }
+  if (!n || from.length !== n || motionOff() || document.hidden) { done(); return { stop() {} }; }
   const box = surface.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), cv = canvasOf(Math.round(box.width * dpr), Math.round(box.height * dpr), () => {}), g = cv.getContext("2d");
   cv.className = "hdv"; cv.setAttribute("aria-hidden", "true"); surface.append(cv);
   const rel = el => { const r = el.getBoundingClientRect(); return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height }; };

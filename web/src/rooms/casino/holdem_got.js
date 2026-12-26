@@ -4,18 +4,18 @@
 //    gotItem(st, v, { note, draw, alive })  收到拿到道具的那個樣子叫壹次；gotPrep(v) 再壹手就拿到：先把造型做好
 //    st.gotHide  還沒飛進去的那幾樣：道具那壹排的數字先少算（holdem_items_ui.js 的 itemBar）
 // ================================================================
-import { h, stillMotion } from "../../core/ui_dom.js";
+import { h, motionOff } from "../../core/ui_dom.js";
 import { ITEMS, playGotSay } from "./holdem_items_ui.js";
 import { GOT_CALM, gotNow } from "./holdem_show.js";
 
 
 let mod = null; const load = () => mod || (mod = import("./holdem_got_3d.js").catch(e => { mod = null; throw e; }));
-export function gotPrep(v) { const k = v.phase === "play" && v.play && Object.keys(v.play).filter(x => v.play[x] === 1 && ITEMS[x]); if (k && k.length && !stillMotion()) load().then(m => m.gotReady(k)).catch(() => { /* 沒準備好：要演的時候再做 */ }); }
+export function gotPrep(v) { const k = v.phase === "play" && v.play && Object.keys(v.play).filter(x => v.play[x] === 1 && ITEMS[x]); if (k && k.length && !motionOff()) load().then(m => m.gotReady(k)).catch(() => { /* 沒準備好：要演的時候再做 */ }); }
 
 export function gotItem(st, v, { note, draw, alive }) {
   const say = playGotSay(v), kinds = (v.playGot || []).filter(k => ITEMS[k]), at = Date.now(), god = !!(v.hi && v.hi.have), host = st.m.surface; if (!say) return;
   const text = () => { st.gotHide = null; if (alive()) { note(say, "good"); draw(); } };
-  if (stillMotion() || document.hidden || !kinds.length) { text(); return; }
+  if (motionOff() || document.hidden || !kinds.length) { text(); return; }
   if (god) st.gotHide = kinds.slice();
   const over = () => alive() && !!st.view && st.view.pid === v.pid && st.view.hand === v.hand && st.view.phase !== "play", left = () => (v.deadline ? (v.deadline - v.now - (Date.now() - at)) / 1000 : null);
   let quiet = at;
