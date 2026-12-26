@@ -70,7 +70,7 @@ export function chatBox(id, c, close) {
         if (table) { close(); table(pick.lines[0].text); return; }
         snd("flip");
         say.hidden = false;
-        say.replaceChildren(...pick.lines.map(l => h("p", null, l.who !== id ? h("b", null, travelerName(l.who) + "：") : null, l.text.split("｜").join(""))));
+        say.replaceChildren(...pick.lines.map(l => h("p", null, h("b", null, travelerName(l.who) + "："), l.text.split("｜").join(""))));
       }
     }
     paint();

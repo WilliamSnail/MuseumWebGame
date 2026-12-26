@@ -105,7 +105,7 @@ export async function openNpcCard(id, name) {
   m.card.querySelector("h2").classList.add("npk-sr"); // 卡裡已經有大標題，這個只留給螢幕報讀
   body.replaceChildren(...cardBody(c, id));
   const chat = chatBox(id, c, () => m.close()); // 聊聊（決定 0262）：他的話冒在頭像下面
-  if (chat) body.firstChild.after(chat.say, h("div", { class: "npk-chat" }, chat.button)); // 鈕放在頭像下面：卡很長，放最底下要捲才看得到
+  if (chat) body.firstChild.after(h("div", { class: "npk-chat" }, chat.button), chat.say); // 鈕放在頭像下面：卡很長，放最底下要捲才看得到
 }
 ADDONS.npcCard = openNpcCard;
 
