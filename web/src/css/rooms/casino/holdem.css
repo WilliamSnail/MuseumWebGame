@@ -234,6 +234,7 @@
   .hdi-bar { width: 100%; gap: 0; margin-bottom: 6px; } .hdi-item { flex: 1; min-width: 0; }
   .hd-felt .seats-area > .hdi-hint { position: absolute; left: 24%; right: 24%; top: 58%; margin: 0; text-align: center; font-size: var(--type-small); line-height: 1.4; pointer-events: none; }
 }
+@media (min-width: 761px) { .hd-felt.hdi-on:has(.hdi-item.ink) .hd-now { padding-left: 340px; } } /* 有藥水＝道具七樣：中間那排再往右讓，「輪到某某」不蓋到藥水 */
 @media (min-width: 761px) { .hd-felt.hdi-on .seats-rail > .hdi-bar { top: -12px; } .hd-felt.hdi-on .hdi-item i { width: 36px; height: 36px; } .hd-felt.hdi-on .hdi-item { min-height: 52px; } }
 @media (max-width: 760px) {
   .seats-room:has(> .hd-felt.hdi-on) { --rail: 206px; }

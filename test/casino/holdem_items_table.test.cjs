@@ -3,7 +3,7 @@
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
-const T = (name, fn) => { const G = load({ __realMoney: true }); try { G.NUM.casino.holdem.items.on = true; fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } finally { G.setRng(null); } };
+const T = (name, fn) => { const G = load({ __realMoney: true }); try { G.NUM.casino.holdem.items.ink.on = G.NUM.casino.truck.goods.ink.on = false; /* 正式是開的；要測開著的那幾項自己打開 */ G.NUM.casino.holdem.items.on = true; fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } finally { G.setRng(null); } };
 const DAY = "2026-11-21", NOW = 1_000_000;
 const lcg = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const wallet = (G, chips) => { const w = G.casWalletFix(G.casWalletNew(), DAY); w.chips = chips; return w; };

@@ -39,7 +39,7 @@ export function itemSync(st, v) {
 }
 
 // ---------- 打牌拿（兩種桌都有） ----------
-const PLAYS = ["choco", "regret", "west"];
+const PLAYS = ["choco", "regret", "west", "ink"];
 export function playChip(v) {
   const p = v.play, next = p && PLAYS.filter(k => p[k] != null).sort((a, b) => p[a] - p[b])[0];
   return next ? h("span", { class: "hdi-play" }, `再打 ${p[next]} 手拿${ITEMS[next].short}`) : null;
