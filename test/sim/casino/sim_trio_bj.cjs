@@ -1,6 +1,6 @@
 // 三位常客 21 點：旅客一晚輸多少、補幾次、莊家有沒有歪（決定 0259）。node test/sim/casino/sim_trio_bj.cjs [天數] [每晚幾桌]
 // 舊＝拿掉 casino.play；新＝照旅客檔。每桌只邀三位常客，館友每局押最小注、停牌
-const { load } = require("../../load_shared.cjs"), L = require("../../../tools/content/world/world_lib.cjs");
+const { load } = require("../core/load.cjs"), L = require("../../../tools/content/world/world_lib.cjs");
 const days = +process.argv[2] || 30, P = +process.argv[3] || 5, IDS = ["v-jie", "v-wei", "v-bin"];
 const add = (s, n) => new Date(Date.parse(s + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10), fmt = n => Math.round(n).toLocaleString();
 for (const isNew of [false, true]) {
