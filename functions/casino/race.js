@@ -91,7 +91,7 @@ export async function raceSettleStale() {
 export const casinoRace = onCall(async req => {
   const me = await needMember(req);
   const d = req.data || {};
-  if (!NUM.casino.race.on) throw bad("佩佩賽跑還沒開。");
+  if (!NUM.casino.race.on) throw bad("賽馬還沒開。");
   if (!ACTS.includes(d.act)) throw new HttpsError("invalid-argument", "不認得的動作");
   const nonce = typeof d.nonce === "string" && d.nonce;
   const out = await casRaceTwice(() => raceTxn(me, d), nonce, e => e instanceof HttpsError);

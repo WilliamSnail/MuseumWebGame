@@ -189,6 +189,7 @@ function tick(st) {
     updateRank(st);
     const sig = liveSig(st) + runDo(st);
     if (sig !== st.sig) { st.sig = sig; draw(); }
+    // 下一段到時間了催一次（錯開 0～0.4 秒），沒收到下一段跑道就停著等
     if (v.run.next && st.asked !== v.run.next) { st.asked = v.run.next; setTimeout(() => { if (alive(st)) ping(st); }, Math.max(0, v.run.next - nowMs()) + Math.random() * 400); }
   }
   if (!n && st.due !== v.step + v.race) { st.due = v.step + v.race; st.retry = nowMs() + Math.random() * SPREAD_MS; }
