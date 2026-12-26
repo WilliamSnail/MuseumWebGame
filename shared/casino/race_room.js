@@ -29,7 +29,8 @@ export const casRaceWatching = (state, now) => Object.keys(state.who).filter(uid
 export const casRaceUids = state => [...new Set([...state.bets.filter(b => !b.npc).map(b => b.uid), ...Object.keys(state.votes).filter(uid => !state.votes[uid].npc)])];
 // 這一次交易要鎖哪幾個錢包：要結算時（到了結算步、或上一場沒結就換場）的押的和加油的人；押的那個人自己。其他時候不碰錢包
 export function casRaceNeed(state, uid, act, now) {
-  const at = casRaceAt(now), settle = !state.settled && state.race !== null && (at.race > state.race || (at.race === state.race && at.step === "pay"));
+  const at = casRaceAt(now), old = state.race != null && (state.rules || 1) !== CAS_RACE_RULES; // 別版規則收的注要整場退回，也要錢包
+  const settle = !state.settled && state.race != null && (old || at.race > state.race || (at.race === state.race && at.step === "pay"));
   return [...new Set([...(settle ? casRaceUids(state) : []), ...(uid && act === "bet" ? [uid] : [])])];
 }
 // 還沒結算的館友注（對帳算「桌上的錢」）
@@ -45,7 +46,8 @@ function raceRefund(state, ctx, now) {
   for (const b of state.bets) {
     const w = b.npc ? null : ctx.wallets[b.uid];
     if (b.npc) npcCasRefund(ctx.house, b.uid.slice(4), b.amt);
-    else if (w) { w.chips += b.amt; w.raceLast = { race: state.race, net: 0, back: now }; }
+    else if (!w) throw new Error("退注少了錢包"); // 寧可整筆交易失敗，也不能把人的注吃掉（要讀哪些看 casRaceNeed）
+    else { w.chips += b.amt; w.raceLast = { race: state.race, net: 0, back: now }; }
   }
   ctx.house.hold = null;
   Object.assign(state, { bets: [], run: null, settled: true });
@@ -80,7 +82,7 @@ function raceSettle(state, ctx) {
     if (r.npc) { const x = npcs[r.uid] || (npcs[r.uid] = { bet: 0, payout: 0 }); x.bet += r.amt; x.payout += r.pay; continue; }
     const w = ctx.wallets[r.uid];
     stake += r.amt; paid += r.pay;
-    if (!w) continue;
+    if (!w) throw new Error("結算少了錢包"); // 同上
     w.chips += r.pay;
     w.raceLast = { race: state.race, net: rows.filter(x => x.uid === r.uid).reduce((a, x) => a + x.pay - x.amt, 0) }; // 走開的人回來看得到上一場
     w.st.chipsMax = Math.max(w.st.chipsMax || 0, w.chips);
@@ -111,7 +113,7 @@ const raceLockAt = (race, k) => { const C = NUM.casino.race; return raceRunStart
 // 跑：沒有到期的段；結算：結完了。伺服器用它決定要不要進交易（大家同壹刻催，不必都搶同壹份）
 export function casRaceIdle(state, uid, nick, now) {
   const at = casRaceAt(now), me = state.who && state.who[uid], run = state.run;
-  if (at.race !== state.race || !me || me.name !== nick || now - me.seen >= RACE_SEEN_MS) return false;
+  if (at.race !== state.race || (state.rules || 1) !== CAS_RACE_RULES || !me || me.name !== nick || now - me.seen >= RACE_SEEN_MS) return false;
   if (at.step === "pay") return !!state.settled;
   if (at.step === "cheer" || at.step === "bet") {
     const ran = state.ran;

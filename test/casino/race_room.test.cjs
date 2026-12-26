@@ -355,6 +355,15 @@ T("號碼牌：別人的沒過期拿不到，過期接手", () => {
   assert.strictEqual(G.casRaceLockTake({ id: "b", t: 100 }, "a", 100 + G.RACE_LOCK_MS - 1), undefined);
   assert.strictEqual(G.casRaceLockTake({ id: "b", t: 100 }, "a", 100 + G.RACE_LOCK_MS).id, "a");
 });
+T("別版收的注要退：只讀用得到的錢包也退得到；少讀了整筆失敗、不吃掉", () => {
+  const set = () => { const w = make({ seed: 4 }); w.go("a", { act: "look" }, at(0, 1)); w.go("a", { act: "tick" }, at(0, 21)); assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "two", p: w.state.odds.two.findIndex(m => m > 0), amt: 1000 }, at(0, 23)).ok); w.state.rules = 99; return w; };
+  const w = set(), t = at(0, 24), all = w.ctx.wallets, before = all.a.chips, need = G.casRaceNeed(w.state, "b", "tick", t);
+  assert.deepStrictEqual(plain(need), ["a"]); assert.strictEqual(G.casRaceIdle(w.state, "a", "a", t), false, "有東西要退，不能只讀");
+  w.ctx.wallets = Object.fromEntries(need.map(id => [id, all[id]])); w.go("b", { act: "tick" }, t);
+  assert.strictEqual(all.a.chips, before + 1000);
+  const x = set(); x.ctx.wallets = { b: x.ctx.wallets.b };
+  assert.throws(() => x.go("b", { act: "tick" }, at(0, 24)), /少了錢包/);
+});
 T("只讀用得到的錢包跑一整天，錢跟全部都讀一樣", () => {
   for (let seed = 1; seed <= 12; seed++) {
     const run = lean => {
