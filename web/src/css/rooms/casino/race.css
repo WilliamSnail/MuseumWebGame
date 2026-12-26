@@ -129,6 +129,13 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
 @media (max-width: 999px) and (max-height: 690px) { .race[data-step="run"] .race-pepe { height: 116px; } }
 @media (max-width: 999px) { .race-flat { inset: 88px 0 0; } } /* 手機泡泡要讓開第一條跑道 */
 
+/* 跑的時候換抱枕：小鈕夾在兩顆中間；挑的時候整排換成清單，高度不變 */
+.race-swap { flex: none; align-self: center; min-height: 44px; padding: 0 8px; border: 2px solid #E0B75A; border-radius: 10px; background: #0F2A1E; color: #FFF3CF; font: inherit; font-size: var(--type-tiny); cursor: pointer; }
+.race-tossrow:has(> .race-swap) { display: flex; }
+.race-tossrow:has(> .race-swap) > .race-toss { flex: 1 1 0; }
+.race .race-tossrow.picking { display: flex; justify-content: safe center; align-items: center; gap: 4px; overflow-x: auto; overscroll-behavior: contain; }
+.race .race-tossrow.picking > button { flex: none; margin: 0; padding: 4px 8px; }
+
 /* 能力的格子 */
 .race-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
 .race-stats > span { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 4px; white-space: nowrap; }
