@@ -4,13 +4,14 @@
 // ================================================================
 import { casTrackMake } from "../../../../shared/casino/race_track.js";
 import { h } from "../../core/ui_dom.js";
+import { turnTrack } from "./race_turn.js"; // 跟立體跑道轉同壹個方向
 
 const PEPE = ["#E8604C", "#F2C230", "#6CC24A", "#2B2B33", "#BFE8E0"];
 const cache = new Map();
 export function trackOf(c) {
   if (!c || c.track === undefined) return null; // 舊伺服器沒有賽道：不畫
   const id = `${c.track}|${c.ver}|${c.L}`;
-  if (!cache.has(id)) { if (cache.size > 6) cache.clear(); cache.set(id, casTrackMake(c.track, { ver: c.ver, L: c.L })); }
+  if (!cache.has(id)) { if (cache.size > 6) cache.clear(); cache.set(id, turnTrack(casTrackMake(c.track, { ver: c.ver, L: c.L }))); }
   return cache.get(id);
 }
 // 幾個彎、幾段上坡、幾段下坡

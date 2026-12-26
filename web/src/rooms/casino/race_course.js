@@ -11,15 +11,22 @@ import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, G
 import { casTrackMake } from "../../../../shared/casino/race_track.js";
 import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, texOf } from "../../fx/gl_stage.js";
+import { turnTrack } from "./race_turn.js";
 import { FONT, FRAME, LANE, NAME, box, carpetOf, checkTex, flat, floorAt, hang, many, signTex } from "./race_props.js";
 
 const HIGH = 1.5, LANE_W = 0.75; // LANE_W：race_track.js 的跑道間距
 const straight = L => { const cell = 1.6, gap = 0.75, lane = (d, i) => ({ x: d * cell, y: (i - 2) * gap, h: 0, 方向角: 0 }); return { L, cells: new Array(L).fill("flat"), slopes: [], crossings: [], cellLen: cell, closed: false, lane, at: d => lane(d, 2) }; };
-export const trackOf = v => (v.track === undefined ? straight(v.L) : casTrackMake(v.track, { ver: v.ver, L: v.L }));
+export const trackOf = v => (v.track === undefined ? straight(v.L) : turnTrack(casTrackMake(v.track, { ver: v.ver, L: v.L })));
+
+// 第 d 格、第 i 條在哪。急彎內側的路邊會超過轉彎的圓心、打折翻面，停在圓心前面壹點點
+export const placeOn = T => { const m = T.lane(0, 2), o = T.lane(0, 3), flip = Math.sign(-(o.x - m.x) * Math.sin(m.方向角) + (o.y - m.y) * Math.cos(m.方向角)); return (d, i) => { // flip：有的賽道 0 號跑道在左邊、有的在右邊
+  if (Math.abs(i - 2) > 2.3 && d > 0 && d < T.L) { const [a, b, c] = [-0.02, 0, 0.02].map(k => T.lane(d + k, 2).方向角), l = Math.sin(b - a), r = Math.sin(c - b), bend = (Math.abs(l) > Math.abs(r) ? l : r) / (0.02 * T.cellLen), most = 0.985 / Math.max(1e-6, Math.abs(bend) * LANE_W); if (bend * (i - 2) * flip > 0) i = 2 + Math.sign(i - 2) * Math.min(Math.abs(i - 2), most); }
+  const q = T.lane(d, i); return { x: q.x, y: q.h * HIGH, z: q.y, a: q.方向角 };
+}; };
 
 export function makeCourse(v, { arts, small, ready }) {
   const T = trackOf(v), g = new Group(), { L } = T, brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" });
-  const at = (d, i) => { const q = T.lane(d, i); return { x: q.x, y: q.h * HIGH, z: q.y, a: q.方向角 }; }, from = T.closed ? 0 : -3.6, to = T.closed ? L : L + 4;
+  const at = placeOn(T), from = T.closed ? 0 : -3.6, to = T.closed ? L : L + 4;
   // 沿著路線鋪壹條帶子：左右各在哪（用跑道算），高多少，貼圖幾格重複壹次，每格什麼顏色
   const strip = (a, b, l, r, up, m, tint, every = 2) => {
     const n = Math.ceil((b - a) * 10), pos = new Float32Array((n + 1) * 6), uv = new Float32Array((n + 1) * 4), col = new Float32Array((n + 1) * 6), idx = [], c = new Color();
@@ -57,7 +64,7 @@ export function makeCourse(v, { arts, small, ready }) {
 
   // 字：起點的名字、格子號碼、上坡下坡的牌子。字壹直是正的，不跟著路轉
   const words = (text, w, h, fg, bg) => new MeshLambertMaterial({ map: texOf(canvasOf(w, h, c => { if (bg) { c.fillStyle = bg; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 14); c.fill(); c.strokeStyle = "#ffe9bd"; c.lineWidth = 5; c.stroke(); } c.fillStyle = fg; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `900 ${Math.round(h * 0.62)}px ${FONT}`; c.fillText(text, w / 2, h / 2 + 3); })), transparent: true, side: DoubleSide, emissive: "#ffffff", emissiveIntensity: 0.12 });
-  NAME.forEach((n, p) => { const q = at(1.05, p); g.add(floorAt(0.8, 0.5, words(n, 128, 80, "#fff3d6"), q.x, q.y + 0.03, q.z)); });
+  NAME.forEach((n, p) => { const q = at(1.05, p), k = Math.abs(Math.sin(q.a)) > 0.5 ? 0.82 : 1; g.add(floorAt(0.8 * k, 0.5 * k, words(n, 128, 80, "#fff3d6"), q.x, q.y + 0.03, q.z)); });
   const front = d => { const a = at(d, -1.05), b = at(d, 5.05); return Math.abs(a.z - b.z) > 1 ? (a.z > b.z ? a : b) : a.x > b.x ? a : b; }, back = d => { const a = at(d, -1.1), b = at(d, 5.1); return Math.abs(a.z - b.z) > 1 ? (a.z < b.z ? a : b) : a.x < b.x ? a : b; };
   for (let d = 5; d < L; d += 5) { const q = front(d - 0.5); g.add(floorAt(0.9, 0.57, words(String(d), 110, 70, "#f3d592"), q.x, q.y + 0.03, q.z)); }
   T.slopes.forEach(s => { const q = back(s.from + 0.2), m = flat(1.5, 0.62, words(s.dir > 0 ? "上坡 ↗" : "下坡 ↘", 190, 78, s.dir > 0 ? "#3a1d0c" : "#ffffff", s.dir > 0 ? "#ffd34d" : "#2f6f8f"), q.x, q.y + 0.75, q.z); m.rotation.x = -0.45; g.add(m, box(0.05, 0.6, 0.05, brass, q.x, q.y + 0.3, q.z - 0.05)); });
@@ -75,7 +82,7 @@ export function makeCourse(v, { arts, small, ready }) {
 
   // 起跑的閘門
   const doors = [], leaf = mat("enamel", { color: "#2c6b4a" }), g0 = at(0.2, 2); for (let k = 0; k <= 5; k++) { const q = at(0.2, k - 0.5); g.add(box(0.07, 0.62, 0.07, brass, q.x, q.y + 0.31, q.z)); }
-  [0, 1, 2, 3, 4].forEach(p => [-1, 1].forEach(s => { const d = new Group(), b = box(0.04, 0.34, LANE_W * 0.44, leaf, 0, 0.3, -s * LANE_W * 0.22); b.castShadow = true; d.add(b); d.position.set(g0.x, g0.y, at(0.2, p).z + s * LANE_W * 0.46); g.add(d); doors.push([d, s]); }));
+  [0, 1, 2, 3, 4].forEach(p => [-1, 1].forEach(s => { const d = new Group(), b = box(0.04, 0.34, LANE_W * 0.44, leaf, 0, 0.3, -s * LANE_W * 0.22); b.castShadow = true; d.add(b); const q = at(0.2, p), o = new Group(); d.position.z = s * LANE_W * 0.46; o.add(d); o.position.set(q.x, q.y, q.z); o.rotation.y = -g0.a; g.add(o); doors.push([d, s]); }));
   g.userData = { at, track: T, stage: S, cell: T.cellLen, laneW: LANE_W, gate: k => doors.forEach(([d, s]) => { d.rotation.y = s * 1.5 * k; }) };
   return g;
 }
