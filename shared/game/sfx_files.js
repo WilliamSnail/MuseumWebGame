@@ -100,5 +100,6 @@ export const SFX_FILES = {
   "tune-b": { name: "出場曲「登場」", by: "翊文（Suno 生成）", url: "", own: true, hq: true, use: "德州賭神版的出場曲（決定 0275）" },
   "tune-c": { name: "出場曲「壓軸」", by: "翊文（Suno 生成）", url: "", own: true, hq: true, use: "德州賭神版的出場曲（決定 0275）" },
   "tune-d": { name: "出場曲「滿堂彩」", by: "翊文（Suno 生成）", url: "", own: true, hq: true, use: "德州賭神版的出場曲（決定 0275）" },
+  "tune-e": { name: "出場曲「全開」", by: "翊文（Suno 生成）", url: "", own: true, hq: true, use: "德州賭神版的出場曲（決定 0275）" },
 };
 export const SFX_LICENSE = "Pixabay Content License";
