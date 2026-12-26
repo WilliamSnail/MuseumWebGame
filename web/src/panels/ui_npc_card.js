@@ -104,7 +104,10 @@ export async function openNpcCard(id, name) {
   m.card.querySelector("h2").textContent = c.name;
   m.card.querySelector("h2").classList.add("npk-sr"); // 卡裡已經有大標題，這個只留給螢幕報讀
   body.replaceChildren(...cardBody(c, id));
-  const chat = chatBox(id, c, () => m.close()); // 聊聊（決定 0262）：他的話冒在頭像下面
+  const chat = chatBox(id, c, () => m.close(), r => { // 聊完熟識度條重畫
+    const row = body.querySelector(".npk-bond");
+    if (row && r.xp != null) row.replaceWith(bondRow({ lv: r.lv, xp: r.xp, next: NUM.npcRel.traveler.lv[r.lv] ?? null }));
+  }); // 聊聊（決定 0262）：他的話冒在頭像下面
   if (chat) body.firstChild.after(h("div", { class: "npk-chat" }, chat.button), chat.say); // 鈕放在頭像下面：卡很長，放最底下要捲才看得到
 }
 ADDONS.npcCard = openNpcCard;

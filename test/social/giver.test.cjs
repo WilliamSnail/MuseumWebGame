@@ -29,6 +29,9 @@ T("旅客的聊聊（決定 0262）：名單寫了 chat 的才行；前 3 次 +1
   assert.ok(G.chatPartners("v-wei").includes("v-jie") && G.chatPartners("v-jie").includes("v-wei"), "接話兩邊都查得到");
   ctx.day = D2; assert.strictEqual(run(G, ctx, { op: "tap", id: "v-jie" }).n, 1);
 });
+T("交談紀錄收得下大寫的句子 id（理智低那幾句是 chat.lowSan）", G => {
+  assert.strictEqual(G.giverLogAdd(G.giverLogNew(), "clerk", ["clerk:chat.lowSan:0"], D1).added, 1);
+});
 T("來訪壹天壹次 +1；不認得的人、不認得的動作被擋；info 不動熟識度", G => {
   const ctx = mk(G); assert.strictEqual(run(G, ctx, { op: "visit", id: "hall" }).gained, 1); assert.strictEqual(run(G, ctx, { op: "visit", id: "hall" }).gained, 0);
   assert.ok(!run(G, ctx, { op: "tap", id: "t-yuga" }).ok); assert.ok(!run(G, ctx, { op: "jump", id: "hall" }).ok);

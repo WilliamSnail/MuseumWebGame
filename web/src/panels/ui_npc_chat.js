@@ -42,7 +42,7 @@ export function travPick(id, o) {
 const heard = (id, sid) => { if (NET.loggedIn) NET.call("casino", { act: "giver", op: "heard", id, ids: [sid] }).catch(() => {}); };
 
 // 旅客卡上的聊聊：回 { button, say }；這位沒有台詞、或現在不在館裡（也包含下地下了）回 null
-export function chatBox(id, c, close) {
+export function chatBox(id, c, close, onRel) { // onRel(伺服器回的)：卡上的熟識度條跟著更新
   if (!(roster(id) || {}).chat || !c.where || c.where.at === "cellar") return null;
   let taps = c.taps | 0, lv = (c.bond || {}).lv | 0, busy = false;
   const say = h("div", { class: "npk-say", role: "status", hidden: true });
@@ -62,6 +62,7 @@ export function chatBox(id, c, close) {
     taps = r.n | 0;
     if (!r.over) {
       lv = r.lv | 0;
+      if (onRel) onRel(r);
       const table = tableOf(id), hr = (Math.floor(nowMs() / 3600000) + 8) % 24;
       const pick = travPick(id, { n: taps, lv, table: !!table, others: c.with || [], hr, low: typeof P.sanity === "number" && P.sanity < LOW_SAN });
       if (r.up) note(`${travelerName(id)}更認得你了。`, "good");
