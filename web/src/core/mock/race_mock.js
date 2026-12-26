@@ -2,12 +2,12 @@ import { pepeKey, pillowKeyOf } from "../../../../shared/core/logic.js";
 // 抱枕要用真的編號，立體跑道才畫得出來；青蛙那個有印花
 const PICK = { 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" };
 const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }));
-// ================================================================
-//  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
+// =========================================================//  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
 //  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
-// ================================================================
-import { NUM } from "../../../../shared/core/config.js";
+// =========================================================import { NUM } from "../../../../shared/core/config.js";
 import { trackMock } from "./race_track_mock.js";
+import { casRaceRunSec } from "../../../../shared/casino/race.js";
+import { casRaceFit } from "../../../../shared/casino/race_odds.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
@@ -60,9 +60,14 @@ function build(step, uid) {
     // &talk=uid,uid：指定誰說（me 是自己），量尖角用
     say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
+  if (/[?&]track\b/.test(location.search)) { // &track：隨機賽道、吃香吃虧、結算追回幾格
+    // 吃香吃虧、秒數照規則那支算，不自己編
+    for (const [c, set] of [[view, { L: 105, track: 7, ver: 1 }], [view.next, { L: 75, track: 11, ver: 1 }]]) Object.assign(c, set, casRaceFit({ ...set, wax: c.wax }), { runSec: casRaceRunSec(set.L) });
+    if (view.run && view.run.order) view.run.back = { p: 2, cell: "up", n: 3 };
+  }
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
   if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
-  if (/[?&]track\b/.test(location.search)) onTrack(view, step);
+  if (/[?&]track=\d/.test(location.search)) onTrack(view, step);
   return { mode: step, view, mine };
 }
 // &track=第幾格：隨機賽道（決定 0270）。跑的時候，打開網頁 9 秒後第三名剛好跑到那壹格

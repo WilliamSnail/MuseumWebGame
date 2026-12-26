@@ -81,7 +81,7 @@ button.race-pepe { cursor: pointer; }
 .race-tags { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .race-tags:empty { display: none; }
 .race-tags em, .race-say1 em { padding: 0 4px; border-radius: 4px; font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
-.race-fit { background: #1F6B45; color: #fff; }
+.race-fit { background: #1F6B45; color: #fff; } .race-fit.bad { background: #8A3420; }
 .race-formsay { display: inline-flex; align-items: center; gap: 2px; font-size: var(--type-tiny); font-style: normal; font-weight: 800; white-space: nowrap; } .race-formsay .race-ico { width: 14px; height: 14px; }
 .race-formsay.f0 { padding: 0 4px; border-radius: 4px; background: #FFD34D; } .race-formsay.f2 { padding: 0 4px; border-radius: 4px; background: #3E4C7A; color: #fff; }
 .race-wide { display: none; }
@@ -142,7 +142,6 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
   .race-pepe .race-form > span:not(.race-ico) { display: none; }
   .race:not([data-step="run"]) .race-odd { flex-basis: 100%; justify-content: center; }
   .race:not([data-step="run"]) .race-tags { position: absolute; right: -3px; bottom: calc(100% - 10px); z-index: 1; align-items: flex-end; gap: 1px; pointer-events: none; }
-  .race:not([data-step="run"]) .race-tags .race-fit:not(:only-child) { display: none; } /* 有別的標籤就不放：下面那塊已經寫「用得到」，疊兩個會蓋到跑道 */
   .race:not([data-step="run"]) .race-tags em { padding: 0 2px; box-shadow: 0 0 0 1px #F3EBD8; font-size: 10px; /* 字級略過：掛角的小標籤 */ line-height: 1.4; }
 }
 @media (max-width: 999px) { .race-flat { inset: 88px 0 0; } } /* 手機泡泡要讓開第一條跑道 */
@@ -377,3 +376,65 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-go { min-width: 200px; } .race-sub { min-width: 0; }
   .race-go, .race-sub, .race-kind button { padding: 2px 12px; }
 }
+
+/* ---------- 鳥瞰小圖（12-26） ---------- */
+.race-mapbox { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.race-mapbox:has(.big) { z-index: 6; }
+.race-map { position: absolute; right: 4px; top: 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; border: 2px solid #E0B75A; border-radius: 10px; background: #0F2A1E; color: #FFF3CF; font: inherit; font-size: var(--type-tiny); line-height: 1.2; font-weight: 800; cursor: pointer; pointer-events: auto; }
+.race-mapart { display: block; width: 156px; height: 96px; } .race-mapart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.race-dot { transition: transform .85s linear; }
+body.reduce-motion .race-dot { transition: none; }
+.race-mapart:not(.live) .race-dots, .race-mapart.live .race-start { display: none; }
+.race-start text { display: none; fill: #FFF3CF; stroke: #0B1F15; paint-order: stroke; font-weight: 800; }
+.race-map.big .race-start text { display: block; }
+.race-mapfacts { display: flex; flex-direction: column; align-items: center; white-space: nowrap; }
+.race-map.dim { opacity: 0.4; }
+.race-map.big { left: 8px; right: 8px; top: 8px; bottom: 8px; justify-content: center; gap: 8px; padding: 12px; font-size: var(--type-body); }
+.race-map.big .race-mapart { width: 100%; height: auto; flex: 1; min-height: 0; }
+.race-map.big .race-mapfacts { gap: 4px; }
+.race-mapclose { padding: 6px 24px; border-radius: 99px; background: #FFD34D; color: #2A1E16; }
+.race-sheet-top { display: flex; flex-direction: column; gap: 6px; }
+.race-sheet-map .race-mapart { width: 100%; max-width: 440px; height: 160px; margin-inline: auto; }
+.race-sheet .race-stats small { display: none; }
+.race-sheet .race-fit.none { visibility: hidden; }
+.race-sheet .race-fit { padding: 0 6px; border-radius: 4px; font-style: normal; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #F3EBD8; margin-top: 2px; }
+@media (max-width: 999px) {
+  .race-map { top: auto; bottom: 4px; padding: 2px 4px; gap: 0; font-size: var(--type-tiny); } /* 右下角：跑的那群在左上 */
+  .race[data-step="run"] .race-map:not(.big) .race-mapfacts { display: none; }
+  .race[data-step="run"] .race-threw { right: 108px; } /* 讓開右下角的小圖 */
+  .race-map:not(.big) .race-mapart { width: 100px; height: 60px; }
+  .race[data-step="run"] .race-map:not(.big) .race-mapart { width: 84px; height: 64px; }
+  .race-map.big { left: 4px; right: 4px; top: 4px; bottom: 4px; }
+  .race-sheet li { grid-template-columns: 48px minmax(0, 1fr); column-gap: 4px; padding-right: 2px; }
+  .race-sheet-top { flex-direction: row; align-items: center; } .race-sheet-top .race-sheet-sub { flex: 1; min-width: 0; }
+  .race-sheet-map .race-mapart { width: 88px; height: 60px; }
+  .race-sheet .race-fit.none { display: none; }
+  .race .race-sheet ul:not(.race-how) { gap: 4px; }
+  .race-sheet ul:not(.race-how) .race-who-art .race-art { width: 32px; height: 32px; }
+  .race-sheet .race-who-art .race-form > span:not(.race-ico) { display: none; }
+  .race-sheet .race-who-art b { line-height: 1.1; }
+  .race-pepe:has(> .race-fit) .race-art { translate: 6px 0; } /* 直著的吃香、吃虧不壓到手 */
+  .race-detail .race-stats, .race-sheet .race-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 4px; }
+  .race-detail .race-stats > span, .race-sheet .race-stats > span { padding: 1px 2px; gap: 2px; }
+  .race-detail .race-stats .race-pips, .race-sheet .race-stats .race-pips { gap: 1px; }
+  .race-detail .race-stats .race-pips i, .race-sheet .race-stats .race-pips i { width: 5px; }
+  .race-detail .race-stats .race-ico, .race-sheet .race-stats .race-ico { width: 16px; height: 16px; }
+  .race-sheet .race-stats > span { padding: 1px 0; } .race-sheet .race-stats .race-pips i { width: 4px; } .race-sheet .race-stats .race-ico { width: 14px; height: 14px; }
+  .race-nextline button { white-space: nowrap; }
+}
+@media (min-width: 1000px) {
+  .race .race-sheet > * { max-width: none; }
+  .race .race-sheet ul:not(.race-how) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .race-sheet ul:not(.race-how) li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; }
+  .race-sheet ul:not(.race-how) .race-stats { width: 100%; gap: 2px 4px; }
+  .race-sheet ul:not(.race-how) .race-who-art .race-art { width: 88px; height: 88px; }
+  .race-map.big { position: fixed; left: 16%; right: 16%; top: 96px; bottom: 32px; flex-direction: row; gap: 24px; box-shadow: 0 0 0 100vmax #000000a6; } /* 中間那塊太矮，整個畫面中央另外開 */
+  .race-map.big .race-mapart { height: 100%; }
+  .race-map.big { font-size: var(--type-head); } .race-map.big .race-mapclose { padding: 8px 32px; }
+}
+.race-sheet .race-stats > .lit .race-pips i { background: #0000001f; box-shadow: inset 0 0 0 1px #6B4A10; }
+.race-sheet .race-stats > .lit .race-pips i.on { background: #8A4B10; box-shadow: none; }
+/* 吃香、吃虧：卡片左上角；手機卡片窄，直著貼在左邊，不跟右上角的標籤搶位子 */
+.race-pepe { position: relative; }
+.race-pepe > .race-fit { position: absolute; left: 8px; top: -8px; padding: 0 6px; border-radius: 4px; font-size: var(--type-tiny); font-style: normal; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #F3EBD8; }
+@media (max-width: 999px) { .race-pepe > .race-fit { left: -1px; top: 4px; padding: 2px 0; writing-mode: vertical-rl; line-height: 1.2; box-shadow: none; } .race-pepe > .race-fit .race-wide { display: none; } }

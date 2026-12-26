@@ -4,7 +4,7 @@
 //      .userData.at(第幾格, 哪壹條)   那壹格在哪 { x, y, z, a 往哪個方向 }；哪壹條可以是小數，-0.7～4.7 是走廊的兩邊
 //      .userData.gate(0～1)          閘門開多少
 //      .userData.stage               頒獎的地方 { x, z }：賽道外面另外壹塊，自己有牆
-//      .userData.track               賽道本身，小圖用
+//      .userData.track               賽道本身
 //  跑道只比佩佩窄壹點點（美術統籌 12-26：太寬的話佩佩看起來很小，橋也會蓋住整群）；高度放大 HIGH 倍，帽子才不會穿過橋。
 // ================================================================
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from "three";
@@ -19,7 +19,7 @@ export const trackOf = v => (v.track === undefined ? straight(v.L) : casTrackMak
 
 export function makeCourse(v, { arts, small, ready }) {
   const T = trackOf(v), g = new Group(), { L } = T, brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" });
-  const at = (d, i) => { const q = T.lane(d, i); return { x: q.x, y: q.h * HIGH, z: q.y, a: q.方向角 }; }, from = T.closed ? 0 : -1.6, to = T.closed ? L : L + 4;
+  const at = (d, i) => { const q = T.lane(d, i); return { x: q.x, y: q.h * HIGH, z: q.y, a: q.方向角 }; }, from = T.closed ? 0 : -3.6, to = T.closed ? L : L + 4;
   // 沿著路線鋪壹條帶子：左右各在哪（用跑道算），高多少，貼圖幾格重複壹次，每格什麼顏色
   const strip = (a, b, l, r, up, m, tint, every = 2) => {
     const n = Math.ceil((b - a) * 10), pos = new Float32Array((n + 1) * 6), uv = new Float32Array((n + 1) * 4), col = new Float32Array((n + 1) * 6), idx = [], c = new Color();
@@ -57,7 +57,7 @@ export function makeCourse(v, { arts, small, ready }) {
 
   // 字：起點的名字、格子號碼、上坡下坡的牌子。字壹直是正的，不跟著路轉
   const words = (text, w, h, fg, bg) => new MeshLambertMaterial({ map: texOf(canvasOf(w, h, c => { if (bg) { c.fillStyle = bg; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 14); c.fill(); c.strokeStyle = "#ffe9bd"; c.lineWidth = 5; c.stroke(); } c.fillStyle = fg; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `900 ${Math.round(h * 0.62)}px ${FONT}`; c.fillText(text, w / 2, h / 2 + 3); })), transparent: true, side: DoubleSide, emissive: "#ffffff", emissiveIntensity: 0.12 });
-  NAME.forEach((n, p) => { const q = at(1.05, p); g.add(floorAt(0.8, 0.5, words(n, 128, 80, "#fff3d6"), q.x, 0.02, q.z)); });
+  NAME.forEach((n, p) => { const q = at(1.05, p); g.add(floorAt(0.8, 0.5, words(n, 128, 80, "#fff3d6"), q.x, q.y + 0.03, q.z)); });
   const front = d => { const a = at(d, -1.05), b = at(d, 5.05); return Math.abs(a.z - b.z) > 1 ? (a.z > b.z ? a : b) : a.x > b.x ? a : b; }, back = d => { const a = at(d, -1.1), b = at(d, 5.1); return Math.abs(a.z - b.z) > 1 ? (a.z < b.z ? a : b) : a.x < b.x ? a : b; };
   for (let d = 5; d < L; d += 5) { const q = front(d - 0.5); g.add(floorAt(0.9, 0.57, words(String(d), 110, 70, "#f3d592"), q.x, q.y + 0.03, q.z)); }
   T.slopes.forEach(s => { const q = back(s.from + 0.2), m = flat(1.5, 0.62, words(s.dir > 0 ? "上坡 ↗" : "下坡 ↘", 190, 78, s.dir > 0 ? "#3a1d0c" : "#ffffff", s.dir > 0 ? "#ffd34d" : "#2f6f8f"), q.x, q.y + 0.75, q.z); m.rotation.x = -0.45; g.add(m, box(0.05, 0.6, 0.05, brass, q.x, q.y + 0.3, q.z - 0.05)); });
@@ -74,8 +74,8 @@ export function makeCourse(v, { arts, small, ready }) {
   arts.forEach((a, k) => hang(pics[k], a, small).then(ready));
 
   // 起跑的閘門
-  const doors = [], leaf = mat("enamel", { color: "#2c6b4a" }), g0 = at(0.2, 2); for (let k = 0; k <= 5; k++) { const q = at(0.2, k - 0.5); g.add(box(0.07, 0.62, 0.07, brass, q.x, 0.31, q.z)); }
-  [0, 1, 2, 3, 4].forEach(p => [-1, 1].forEach(s => { const d = new Group(), b = box(0.04, 0.34, LANE_W * 0.44, leaf, 0, 0.3, -s * LANE_W * 0.22); b.castShadow = true; d.add(b); d.position.set(g0.x, 0, at(0.2, p).z + s * LANE_W * 0.46); g.add(d); doors.push([d, s]); }));
+  const doors = [], leaf = mat("enamel", { color: "#2c6b4a" }), g0 = at(0.2, 2); for (let k = 0; k <= 5; k++) { const q = at(0.2, k - 0.5); g.add(box(0.07, 0.62, 0.07, brass, q.x, q.y + 0.31, q.z)); }
+  [0, 1, 2, 3, 4].forEach(p => [-1, 1].forEach(s => { const d = new Group(), b = box(0.04, 0.34, LANE_W * 0.44, leaf, 0, 0.3, -s * LANE_W * 0.22); b.castShadow = true; d.add(b); d.position.set(g0.x, g0.y, at(0.2, p).z + s * LANE_W * 0.46); g.add(d); doors.push([d, s]); }));
   g.userData = { at, track: T, stage: S, cell: T.cellLen, laneW: LANE_W, gate: k => doors.forEach(([d, s]) => { d.rotation.y = s * 1.5 * k; }) };
   return g;
 }
