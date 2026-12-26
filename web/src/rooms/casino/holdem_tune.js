@@ -23,6 +23,13 @@ export function tuneArrive(prev, v, justSat) {
   ready([v.tune, ...v.seats.map(s => s.tune)]);
   if (came.length) play(came[0].tune, "wait"); // 好幾個人壹起坐下：只放壹首
 }
+// 有人按了口袋收音機（決定 0275）：放他那首。自己按的壹定聽得到，別人的照「聽別人的」
+export function tuneRadio(prev, v) {
+  if (v.radio && v.radio.tune) ready([v.radio.tune]);
+  if (!prev || !prev.hi || !v.hi || prev.pid !== v.pid || prev.hand !== v.hand) return; // 重整進來不重播
+  const e = (v.hi.pub || []).slice((prev.hi.pub || []).length).find(x => x.k === "radio"), me = v.seats.find(s => s.me);
+  if (e && ((me && e.uid === me.uid) || hears())) ready([e.tune]).then(() => play(e.tune, "swap"));
+}
 // view 是現在的牌桌畫面（開桌前是 null）；redraw 選了、換了以後重畫
 export function tunePicker(view, redraw) {
   const mine = view && typeof view.tune === "string" ? view.tune : last();

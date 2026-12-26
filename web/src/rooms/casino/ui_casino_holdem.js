@@ -28,7 +28,7 @@ import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
 import { inkDoneSay, bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
 import { gotPrep, gotItem } from "./holdem_got.js";
-import { tuneArrive, tunePicker } from "./holdem_tune.js";
+import { tuneArrive, tunePicker, tuneRadio } from "./holdem_tune.js";
 import { hideSeen, itemFx } from "./holdem_item_fx.js";
 import { dealt, hideMine, lookFirst, openMine, seeFlip, squeezeOff, stillDown, tapOn } from "./holdem_squeeze.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
@@ -124,7 +124,7 @@ function take(st, v) {
   if (prev && prev.pid === v.pid) prev.seats.filter(s => s.npc && !v.seats.some(x => x.uid === s.uid)).forEach(s => { if (!(v.gave || []).some(g => g.npc === s.uid)) note(`${s.nick}先走了。`); }); // 旅客離座：不然只看到位子空掉
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   const gotAt = `${v.pid}.${v.hand}`; if (v.playGot && v.playGot.length && st.gotAt !== gotAt) { st.gotAt = gotAt; gotItem(st, v, { note, draw, alive: () => alive(st) }); } else gotPrep(v);
-  tuneArrive(prev, v, st.justSat); if (me) st.justSat = false; // 出場曲（決定 0274）
+  tuneRadio(prev, v); tuneArrive(prev, v, st.justSat); if (me) st.justSat = false; // 出場曲（決定 0274）
   if (v.hi && v.hi.inkDone && st.inkDoneAt !== gotAt) { st.inkDoneAt = gotAt; note(inkDoneSay(v)); }
   st.view = v; st.viewAt = Date.now(); st.left = false;
   if (v.giftNew && v.phase !== "play") showGift(st, v.giftNew); // 打到壹半跳出來會蓋住倒數：等這手打完
@@ -282,9 +282,9 @@ function invite() {
 let waiting = 0;
 const later = () => { if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; draw(); }); }; // 拉桿壹拉很多次，壹格畫面只重畫壹次
 const DO = {
-  back: backToCasino, leave, invite,
+  back: backToCasino, leave, invite, redraw: () => draw(),
   item: k => { H.item = k; H.pick = null; H.itemHand = H.view && H.view.hand; H.mode = ""; draw(); },
-  use: k => { if (k === "swap" || k === "ink") openMine(H, true); if (k === "us" || k === "west" || k === "swap" || k === "ink") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
+  use: k => { if (k === "swap" || k === "ink") openMine(H, true); if (k === "us" || k === "west" || k === "swap" || k === "ink") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k, k === "radio" ? { tune: H.radioTune || H.view.radio.tune } : {}); }, // 要選對象的：收起小卡，直接在桌上點
   picked: x => useItem(H, H.pick.k, x),
   edition: ed => { H.ed = ed; try { localStorage.setItem(ED_KEY, ed); } catch (e) { /* 記不住就算了 */ } casSfx("bet"); draw(); },
   mode: m => { if ((m === "raise" || m === "allin") && lookFirst(H)) return; H.mode = m; H.unsent = null; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },

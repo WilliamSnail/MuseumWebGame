@@ -93,6 +93,11 @@ function godView(v) {
   v.play = { choco: 3, regret: 8, west: 28 };
   if (/[?&]gift\b/.test(q)) v.giftNew = { choco: 6, regret: 6, west: 6, us: 6, ring: 1 };
   v.hi = { pub: [], west: false, have: { choco: 3, regret: 3, west: 3, us: 3, ring: true }, why };
+  if (/[?&]radio\b/.test(q)) { // 口袋收音機：&radio=busy 是別人正在放
+    const busy = /radio=busy/.test(q), dj = (v.seats.find(s => !s.me) || {}).uid;
+    v.radio = { tune: /radio=none/.test(q) ? "" : "b", why: v.phase !== "play" ? "開局以後才能放。" : busy ? "等這首放完。" : "", until: busy ? v.now + 600000 : 0 };
+    if (busy) v.hi.pub.push({ k: "radio", uid: dj, nick: "老K", tune: "c" });
+  }
   { const w = (/[?&]wear=([a-z]+)/.exec(q) || [])[1]; if (w) v.hi.wear = v.hi.wearNext = w; }
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
   if (/[?&]west\b/.test(q)) v.hi.seen = { kind: "west", to: "u-fu", cards: [11, 24], card: 11, idx: 0 };
