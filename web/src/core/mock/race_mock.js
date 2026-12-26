@@ -25,13 +25,20 @@ function flow(uid) {
   return { view: v, mine };
 }
 
+// &pillows=0／3／12：抽屜照空的、三種、很多種
+function stockMock() {
+  const n = (location.search.match(/[?&]pillows=(\d+)/) || [])[1], mats = ["棉布", "絨毛", "桃皮絨"], fills = ["扁扁的", "剛剛好", "軟綿綿", "澎到爆"];
+  const base = [{ key: CLOUD, name: "雲朵抱枕", n: 2 }, { key: FROG, name: "青蛙抱枕", n: 1 }, { key: pillowKeyOf({ 尺寸: "標準", 材質: "棉布", 填充: "剛剛好" }, ""), name: "棉布抱枕", n: 4 }];
+  if (n === undefined) return base.slice(0, 2);
+  return Array.from({ length: +n }, (_, i) => base[i] || { key: pillowKeyOf({ 尺寸: i % 2 ? "小抱枕" : "標準", 材質: mats[i % 3], 填充: fills[i % 4] }, "x" + i), name: mats[i % 3] + "抱枕", n: 1 + (i % 3) });
+}
 function build(step, uid) {
   const after = step !== "cheer", running = step === "run" || step === "pay";
   const who = [{ uid, name: "你", npc: false, cheer: step === "cheer" ? null : 1, bets: [], net: null }, { uid: "u-mi", name: "阿咪", npc: false, cheer: 0, bets: [{ k: "two", p: 0, amt: 5000, m: 1.3 }], net: -5000 },
     ...NPCS.map(([id, name], i) => ({ uid: id, name, npc: true, cheer: [1, 0, 1, 4][i], bets: i === 3 ? [] : [{ k: i % 2 ? "two" : "first", p: [2, 0, 3][i], amt: [10000, 20000, 1000][i], m: [3.9, 1.4, 2.2][i] }], net: [-10000, -20000, -1000, 0][i] }))];
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
-  const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: [{ key: CLOUD, name: "雲朵抱枕", n: 2 }, { key: FROG, name: "青蛙抱枕", n: 1 }],
+  const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: stockMock(),
     bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
