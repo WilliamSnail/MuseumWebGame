@@ -6,7 +6,7 @@ import { SCENE_MAPS } from "../../../../shared/cellar/scene_maps.js";
 export async function openDeck(how, go) {
   go(); let b = null; for (let i = 0; i < 500; i++) { b = window.__board; if (b && !b.busy && b.s.machine) break; await new Promise(q => setTimeout(q, 200)); } if (!b || !b.s.machine) return;
   const s = structuredClone(b.s), [ax, ay] = s.machine.at, [f, side] = s.units.filter(u => u.side === "foe"), y = s.units.find(u => u.kind === "you"), [p, q, r] = s.units.filter(u => u.kind === "pepe"), full = how.includes("full"), put = (u, x, z) => { if (u) [u.x, u.y] = [x, z]; };
-  Object.assign(s, { mode: "turn", round: 3, planned: 1 }); put(f, ax + 1, ay); put(p, ax + 3, ay); put(side, ax + 3, ay + 1); put(y, ax, ay + 1); put(q, ...(full ? [ax + 1, ay + 1] : [ax - 1, ay + 1])); if (full) put(r, ax, ay);
+  Object.assign(s, { mode: "turn", round: 3, planned: 1 }); put(f, ax + 1, ay); put(p, ax + 3, ay); put(side, ax + 2, ay + 3); /* 不貼著紅：鈕才會是「拉」 */ put(y, ax, ay + 1); put(q, ...(full ? [ax + 1, ay + 1] : [ax - 1, ay + 1])); if (full) put(r, ax, ay);
   f.intent = { k: "line", cells: [[1, 0], [2, 0]], n: 1, san: 0 }; if (side) side.intent = null; b.s = s; b.pick(p.id);
   if (how.includes("look")) { const e = document.querySelector(".crate-act.k-machine"); if (e) e.dispatchEvent(new PointerEvent("pointerover", { pointerType: "mouse", bubbles: true })); }
 }
