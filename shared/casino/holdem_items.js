@@ -289,7 +289,9 @@ export function hiSettle(t, ctx) {
   if (!hiIsGod(t)) return;
   const dealt = t.order.map(id => t.seats[id]).filter(s => s && s.hole.length);
   const left = 5 - t.board.length;
-  t.hiLast = { hand: t.hand, rest: left > 0 ? t.deck.slice(-left).reverse() : [], folded: dealt.filter(s => s.st === "fold").map(s => s.uid), west: dealt.some(s => s.hi && s.hi.used === "west") };
+  t.hiLast = { hand: t.hand, rest: left > 0 ? t.deck.slice(-left).reverse() : [], folded: dealt.filter(s => s.st === "fold").map(s => s.uid), west: dealt.some(s => s.hi && s.hi.used === "west"),
+    // 用有框眼鏡看到假牌、對方又攤牌的：他這時候才發現（旅客會講一句）
+    fooled: t.res && t.res.how === "showdown" ? dealt.filter(s => s.hi && s.hi.used === "us" && t.seats[s.hi.to] && t.seats[s.hi.to].st !== "fold" && ((t.seats[s.hi.to].hi || {}).fake || []).includes(s.hi.card)).map(s => s.uid) : [] };
   // 轉過戒指、又攤了牌的：贏了是真的，輸了是騙人，旅客今天記得
   if (!t.res || t.res.how !== "showdown") return;
   for (const s of dealt) {
