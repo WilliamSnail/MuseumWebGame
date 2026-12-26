@@ -524,12 +524,12 @@ export async function openCrateBoard(host, o) {
     box.append(h("p", null, h("i", { "aria-hidden": "true" }), c.nap ? T.napHead : T.head), h("div", null, c.both ? h("button", { type: "button", onClick: () => sit("both") }, fill(T.both, { n: c.san, t: name })) : null, /* 快去睡覺帽：兩樣都做 */ c.san && !c.both ? h("button", { type: "button", onClick: () => sit("san") }, fill(T.san, { n: c.san })) : null, c.heal.length && !c.both ? h("button", { type: "button", onClick: () => sit("heal") }, fill(T.heal, { t: name })) : null)); return box;
   }
   // 走完再逛壹下（board.js 的 bdRoam）：在自己這份上走，獎勵已經記進去了；上去的時候補算新翻到的
-  let won = null, more = null, fresh = false;
-  const keepMore = () => { if (!s.roam || !got || !got.more) return; more = got.more(crateMine(s, ME)); fresh = fresh || more.fresh; }; // 每翻到壹樣就記進存檔：逛到壹半關網頁也不會丟
+  let won = null, more = null, fresh = false, lateRows = null; // lateRows：逛的時候問到的那幾行，後面沒新東西的結算不能蓋掉它
+  const keepMore = () => { if (!s.roam || !got || !got.more) return; more = got.more(crateMine(s, ME)); fresh = fresh || more.fresh; if (more.chips) lateRows = [...(lateRows || []), ...more.chips]; }; // 每翻到壹樣就記進存檔：逛到壹半關網頁也不會丟
   const left0 = () => s.things.filter(t => !t.seen && !t.held && !t.gone), roamSay = () => { const l = left0(), n = l.filter(t => !t.chest).length, box = l.length > n; return box && n ? fill(X.ui.roamBoth, { n }) : box ? X.ui.roamBox : n ? fill(X.ui.roamN, { n }) : X.ui.roamNone; }; // 還有什麼沒翻到
   function roam() { snd("click"); won = s; s = bdRoam(s); sel = YOU; focus = null; undo = []; shown = false; $.card.hidden = true; $.card.replaceChildren(); busy = false; if (net) drawTalk(); refresh(); banner(X.ui.roamGo); }
   function roamEnd() {
-    keepMore(); const m = more, end = Object.assign(s, { over: "win", how: won.how, way: won.way }); if (m) { got.chips = m.chips || null; got.lines = m.lines; got.rest = m.rest; got.parcel = m.parcel; }
+    keepMore(); const m = more, end = Object.assign(s, { over: "win", how: won.how, way: won.way }); if (m) { got.chips = lateRows; got.lines = m.lines; got.rest = m.rest; got.parcel = m.parcel; }
     if (m && (fresh || m.rest)) { finish(); return; } close(); o.onEnd(res({ over: "win", how: end.how, way: end.way, marks: s.marks, san: pl().san, got }), "crate");
   }
   function finish(left) {

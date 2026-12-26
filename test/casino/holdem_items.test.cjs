@@ -224,5 +224,9 @@ T("地下寶箱：開幕禮還沒領就先拿到的，之後開幕禮照樣領�
   assert.strictEqual(got, room); assert.strictEqual(w.hdi.west, 0);
   G.hiGift(w); for (const k of ["choco", "regret", "west"]) assert.strictEqual(w.hdi[k], C.cap[k], k);
 });
+T("寶箱那一行：同一場只問一次，後面的結算不會問到第二次", G => {
+  let n = 0; const ask = G.crateOnce(r => (r.chest ? "問" + ++n : null));
+  assert.strictEqual(ask({}), null); assert.strictEqual(ask({ chest: "good" }), "問1"); assert.strictEqual(ask({ chest: "good" }), null); assert.strictEqual(n, 1);
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
