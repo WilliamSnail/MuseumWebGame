@@ -13,7 +13,7 @@ import { casHouseMove, casCount } from "./book.js";
 import { casPayAdd } from "./wallet.js";
 import { casInSpent, casInUsed } from "../stock/in.js";
 import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasInvitable, npcCasLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasTop } from "./npc.js";
-import { CAS_RACE_KINDS, casRaceAt, casRaceBack, casRaceTableVer, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRaceNext, casRacePlace, casRaceRunSec, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
+import { CAS_RACE_KINDS, casRaceAt, casRaceBack, casRaceTableVer, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRaceNext, casRacePlace, casRaceRunSec, casRaceAboutSec, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
 import { casRaceFit, casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_odds.js";
 import { casRaceSay, casRaceSayEnd, casRaceSayRun } from "./race_say.js";
 import { casRaceNpcBet, casRaceNpcCheer, casRaceNpcDrop, casRaceNpcFull, casRaceNpcLive, casRaceNpcRemember, casRaceNpcSit, casRaceNpcTidy, casRaceNpcUid } from "./race_npc.js";
@@ -307,7 +307,7 @@ export function casRaceRoomView(state, house, day, now) {
     small: cap.small === true, say: state.say.map(({ n, uid, text, at }) => ({ n, uid, text, at })) };
 }
 // 賽道給畫面的部分：幾格、種子和版本（畫面自己用 casTrackMake 做出同一條）、誰吃香、跑那一步幾秒
-const raceTrackView = c => (c.track === undefined ? { L: c.L } : { L: c.L, track: c.track, ver: c.ver, fav: c.fav || [], bad: c.bad || [], runSec: casRaceRunSec(c.L) });
+const raceTrackView = c => (c.track === undefined ? { L: c.L } : { L: c.L, track: c.track, ver: c.ver, fav: c.fav || [], bad: c.bad || [], runSec: casRaceRunSec(c.L), aboutSec: casRaceAboutSec(c.L) });
 // 一注給畫面看的樣子；改過賠率的多一個 m0（押的時候的）
 const raceBetView = ({ k, p, amt, m, m0 }) => (m0 === undefined ? { k, p, amt, m } : { k, p, amt, m, m0 });
 // 第一拍開始的時間：第 3 步開始後倒數三秒

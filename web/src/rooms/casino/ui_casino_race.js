@@ -55,7 +55,7 @@ const abilityTips = () => {
 const suits = (p, d) => ((d.fav || []).includes(p) ? 1 : (d.bad || []).includes(p) ? -1 : 0);
 // 「6 彎・上坡 2」；舊伺服器沒有賽道就回空字串
 const roadSay = c => { const t = trackOf(c); if (!t) return ""; const f = trackFacts(t); return `${f.turns} 彎・上坡 ${f.up}・下坡 ${f.down}`; };
-const secSay = c => (c.runSec ? `約 ${c.runSec} 秒` : ""); // 這壹場大概跑多久：開跑前就要說
+const secSay = c => (c.aboutSec ? `約 ${c.aboutSec} 秒` : ""); // runSec 是整個「跑」那步，不能拿來說 // 這壹場大概跑多久：開跑前就要說
 const UNITS = [100, 1000, 10000, 100000];
 const STEPS = { cheer: ["看馬", "挑壹隻，幫牠加油"], bet: ["押", "選壹隻，再按「押」"], run: ["跑", "開跑了，看誰先衝線"], pay: ["結算", "下壹場快開始了"] };
 const SAY_MS = 3000, BUB_GAP = 6, BUB_MIN = 130, BUB_MAX = 220, KIND = { first: "第壹", two: "前兩名" }, FACES = 6, TRAVELERS = 6; // 跑道邊最多站 6 位旅客（全館共用）

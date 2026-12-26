@@ -22,6 +22,8 @@ export function casRaceTrack(race) {
 }
 // 跑的那一步幾秒：只看賽道多長，不能看結果（不然秒數會先洩漏輸贏）
 export const casRaceRunSec = L => Math.ceil(NUM.casino.race.runBase + NUM.casino.race.runPerCell * L);
+// 給玩家看的「大約跑幾秒」（開閘到第三名衝線）。casRaceRunSec 是「跑」整步的長度（含倒數、重看、等領獎），不要拿來寫給玩家
+export const casRaceAboutSec = L => Math.round(NUM.casino.race.about.base + NUM.casino.race.about.perCell * L);
 const casRaceSecs = L => { const S = NUM.casino.race.stepSec; return { cheer: S.cheer, bet: S.bet, run: casRaceRunSec(L), pay: S.pay }; };
 const secSum = s => CAS_RACE_STEPS.reduce((a, k) => a + s[k], 0) * 1000;
 const RACE_DAY = 86400000, RACE_PER_DAY = 1000;
