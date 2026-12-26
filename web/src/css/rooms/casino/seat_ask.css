@@ -15,8 +15,10 @@
 .sa-knock:not(.mini) .sa-secs { display: block; }
 .seats .sa-card.sa-card.sa-knock.mini .seats-line { white-space: nowrap; }
 /* 只剩最上面那格空著：上面矮，名牌和鈕排成壹橫排 */
-.seats .sa-card.sa-card.sa-card.at-top { flex-direction: row; align-items: center; width: 384px; }
-.seats .sa-card.sa-card.at-top .seats-plate, .seats .sa-card.at-top .sa-acts { flex: 1 1 0; width: auto; min-width: 0; }
+.seats .sa-card.sa-card.sa-card:is(.at-top, .at-over) { flex-direction: row; align-items: center; width: 384px; }
+.seats .sa-card.sa-card:is(.at-top, .at-over) .seats-plate, .seats .sa-card:is(.at-top, .at-over) .sa-acts { flex: 1 1 0; width: auto; min-width: 0; }
+/* 滿桌：沒有空位可以放，橫的一條浮在桌子最上面（蓋住上面那位最多一分鐘） */
+.seats .sa-card.sa-card.sa-card.at-over { position: absolute; z-index: 7; left: 50%; top: 4px; translate: -50% 0; max-width: calc(100cqw - 16px); padding: 4px 8px; border: 2px solid #FFD34D; border-radius: 10px; background: #1C0F08F7; box-shadow: 0 6px 18px #000A; animation: none; }
 .sa-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 @keyframes sa-in { from { opacity: 0; translate: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { .seats .sa-card.sa-card.sa-card { animation: none; } }
@@ -24,5 +26,5 @@
 @media (max-width: 760px) and (orientation: portrait) {
   .seats .sa-card.sa-card.sa-card { width: 148px; gap: 2px; } .seats.hd-felt .sa-card.sa-card.sa-card { width: 190px; } .seats.hd-felt .sa-card.sa-card.sa-card:not(.at-top) { margin-bottom: 4px; } .seats.hd-felt .sa-card.sa-card .seats-plate { border-block-width: 3px; padding-block: 0; } .seats.hd-felt:has(.sa-card) .hd-pot > .hd-stage { display: none; } /* 小卡掛著的時候，「轉牌・剩 3 人」那行的位置讓給它 */
   .seats .sa-card.sa-card .seats-plate { min-height: 0; } .seats .sa-card.sa-card .seats-name { line-height: 1.15; } .seats .sa-card.sa-card .seats-line { font-size: 14px; /* 字級略過：同上 */ line-height: 1.2; }
-  .seats.hd-felt .sa-card.sa-card.sa-card.at-top { gap: 4px; left: 50%; width: min(300px, 100cqw - 16px); translate: -50% 0; } .seats.hd-felt .sa-card.sa-card.at-top .sa-acts { flex: none; width: 140px; gap: 4px; }
+  .seats.hd-felt .sa-card.sa-card.sa-card:is(.at-top, .at-over) { gap: 4px; left: 50%; width: min(300px, 100cqw - 16px); translate: -50% 0; } .seats.hd-felt .sa-card.sa-card:is(.at-top, .at-over) .sa-acts { flex: none; width: 140px; gap: 4px; }
 }

@@ -252,6 +252,8 @@ function draw() {
   if (!(st.show ? st.show.up : st.view && st.view.phase === "over")) st.upAt = 0; // 牌掀開的時候（泡泡要提早收）
   else if (!st.upAt) { st.upAt = Date.now(); setTimeout(() => { if (alive(st)) draw(); }, SHOWN_SAY_MS + 100); }
   const seated = !!seatMe(st) && !st.rebuy, wide = st.wide = roomy(), chips = typeof UI.chips === "number" ? UI.chips : null; if (seated) firstSeat(st);
+  const q = st.view && st.view.join, asking = q && q.uid + ":" + q.until; // 有人要求入桌：窄畫面右欄蓋著桌子就先收起來（只收這一次，自己再打開不管）
+  if (asking && st.knock !== asking) { st.knock = asking; if (!wide) st.sideOpen = st.guide = false; }
   const was = st.topEls || [], top = [keep(was[0], chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips)))), keep(was[1], wide ? null : btn([icon("scroll"), seated ? " 玩法" : " 怎麼玩"], () => { H.sideOpen = !H.sideOpen; if (H.side === "ranks") H.side = "talk"; draw(); }, "small seats-talk")),
     keep(was[2], st.pid ? btn("離桌", () => leave(), "small seats-leave") : btn("回賭場", backToCasino, "small seats-leave"))];
   if (!was.length || top.some((e, i) => e !== was[i])) st.m.setTop(st.topEls = top);

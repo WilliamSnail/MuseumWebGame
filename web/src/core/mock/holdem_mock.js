@@ -95,7 +95,7 @@ function showdownView(mode, me) { const v = hintView(asked++ ? SHOWS[mode] : "ot
 const joinReply = d => (d.act === "joinAsk" ? { ok: true, until: Date.now() + 60000 } : d.act === "joinCancel" || d.act === "joinAnswer" ? { ok: true } : null);
 export function holdemAnswer(mode, d, me) {
   const r = answerFor(mode, d, me); // &knock：桌上有館友想坐下來
-  if (r && r.view && typeof location !== "undefined" && /[?&]knock\b/.test(location.search)) r.view = Object.assign({}, r.view, { join: { uid: "u-mi", nick: "阿咪", until: Date.now() + 55000 } });
+  if (r && r.view && typeof location !== "undefined" && /[?&]knock\b/.test(location.search)) r.view = Object.assign({}, r.view, { join: { uid: "u-mi", nick: "阿咪", until: Date.now() + 55000, seen: r.view.now } });
   return r;
 }
 function answerFor(mode, d, me) {

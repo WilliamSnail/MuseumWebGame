@@ -81,7 +81,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
       await holdemJoin();
-      for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"], ["open&tables=three", "德州·開著的桌"], ["play&knock", "德州·有人想坐"]]) {
+      for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"], ["open&tables=three", "德州·開著的桌"], ["play&knock", "德州·有人想坐"], ["full&knock", "德州·滿桌有人想坐"]]) {
         await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.until("!document.querySelector('.cas-wait')", 30000); await B.run("document.body.classList.add('orient-skip')"); if (k.includes("tables")) await B.run(tap("現在有")); await m(name);
         if (k === "full" && (await step("德州加注", tap("加注"), 1200))) await m("德州·加注");
       }

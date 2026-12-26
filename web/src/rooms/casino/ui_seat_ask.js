@@ -4,6 +4,7 @@
 //    兩手之間才會有人來；沒人按，時間到自己收起來。結算、攤牌還在演的時候先不出現（showing 傳 false）。
 //  按鈕會留著不換（casino_keep.js），所以都讀現在的樣子，不記當時的值。樣式在 css/rooms/casino/seat_ask.css（前綴 sa-）。
 // ================================================================
+import { NUM } from "../../../../shared/core/config.js";
 import { nowMs } from "../../../../shared/core/logic.js";
 import { btn, h, note, snd } from "../../core/ui_dom.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
@@ -29,7 +30,10 @@ export function seatAsk(o) {
   const knock = (free, v) => {
     const q = v && v.join;
     if (!q || q.until <= nowMs()) return null;
-    const spot = ORDER.find(x => free.includes(x)) || "top", me = v.seats.find(s => s.me), mini = (me && v.toAct === me.uid) || matchMedia("(max-width: 760px) and (orientation: portrait)").matches; // 輪到自己、還有手機（大張的會蓋到公共牌）用小張的
+    // 問的人關掉網頁就不會再送 seen：過了 joinSeenMs 卡要收掉。用伺服器的時間差算，本機時鐘不準也沒差
+    if (q.seen != null && st.seenKey !== q.uid + ":" + q.seen) { st.seenKey = q.uid + ":" + q.seen; st.stale = Date.now() + NUM.casino.holdem.joinSeenMs - Math.max(0, (v.now || q.seen) - q.seen); clearTimeout(st.gone); st.gone = setTimeout(() => o.draw(), st.stale - Date.now() + 50); }
+    if (q.seen != null && Date.now() >= st.stale) return null;
+    const spot = ORDER.find(x => free.includes(x)) || "over", me = v.seats.find(s => s.me), mini = spot !== "over" && ((me && v.toAct === me.uid) || matchMedia("(max-width: 760px) and (orientation: portrait)").matches); // 滿桌（over）沒有空位：橫的一條浮在桌子最上面； // 輪到自己、還有手機（大張的會蓋到公共牌）用小張的
     const secs = () => `${Math.max(0, Math.ceil((q.until - nowMs()) / 1000))} 秒`;
     if (st.heard !== `join:${q.uid}:${q.until}`) {
       st.heard = `join:${q.uid}:${q.until}`; snd("flip"); clearTimeout(st.timer); st.timer = setTimeout(() => o.draw(), q.until - nowMs() + 50);
