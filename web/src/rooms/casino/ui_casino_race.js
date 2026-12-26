@@ -24,7 +24,7 @@ import { safeThings } from "./race_key.js";
 import { closedDrawer, frontPillow, haveStock, openDrawer, pillowCells } from "./race_drawer.js";
 import { paidChips } from "./race_chips.js";
 import { askTurn, makeAsk } from "./race_ask.js";
-import { nextSay } from "./race_say_queue.js";
+import { nextSay, sayWait } from "./race_say_queue.js";
 import { BUBBLE_MS } from "./holdem_show.js"; // 泡泡停多久跟德州一樣
 import { RACE_WHO } from "./race_who.js";
 import { raceIcon } from "./race_icons.js";
@@ -212,7 +212,7 @@ function tick(st) {
   const v = st.view, n = left(v);
   for (const el of st.m.surface.querySelectorAll(".race-left")) setText(el, `${n} 秒`);
   const say = st.say;
-  if (nowMs() >= say.until && say.queue.length) { const s = nextSay(say.queue, v.run, nowMs()); say.until = s ? nowMs() + SAY_MS : 0; if (s) addBub(st, s); }
+  if (nowMs() >= say.until && say.queue.length) { const s = nextSay(say.queue, v.run, nowMs()); say.until = s ? nowMs() + (v.step === "cheer" ? sayWait(say.queue, s.uid, v.until - nowMs(), SAY_MS) : SAY_MS) : 0; if (s) addBub(st, s); }
   if (v.step === "pay") fillSaying(st); else showBubs(st);
   if (v.step === "run" && v.run) {
     const wait = Math.ceil((v.run.start - nowMs()) / 1000);

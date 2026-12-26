@@ -4,10 +4,11 @@
 //    SKY[哪壹個]          顏色和燈；race_3d.js 的太陽、天光也讀這裡
 //    tileMat(sky, wax)   石磚加金線；地板的 uv 用世界座標除以 TILE
 //    stoneMat(sky)、STONE 石牆：貼圖上半是磚、下半是壹個拱門
-//    poolMat(sky)        地上的光圈，全部共用壹張圖
+//    selfLit(材質, 多亮)  不吃燈也亮壹點
+//    poolLight(材質, sky, 地板, 光圈)  地上的光圈：算成壹張圖，畫地板的時候壹起加亮
 //  同壹套模型只換顏色和燈，兩個時段畫的次數壹樣。
 // ================================================================
-import { AdditiveBlending, DoubleSide, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial } from "three";
+import { DoubleSide, MeshLambertMaterial, MeshStandardMaterial, NoColorSpace } from "three";
 import { casRaceAt } from "../../../../shared/casino/race.js";
 import { canvasOf, seeded, texOf } from "../../fx/gl_stage.js";
 
@@ -28,8 +29,13 @@ export function tileMat(sky, wax) {
     }
     g.strokeStyle = p.line; g.lineWidth = 5; g.strokeRect(0, 0, 256, 256); g.strokeRect(256, 256, 256, 256); g.strokeRect(0, 0, 512, 512);
     for (let y = 0; y <= 512; y += 256) for (let x = 0; x <= 512; x += 256) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = p.line; g.fillRect(-24, -24, 48, 48); g.fillStyle = p.dot; g.fillRect(-17, -17, 34, 34); g.restore(); }
-  }), true); t.anisotropy = 8;
+  }), true);
   return new MeshStandardMaterial({ map: t, color: wax ? "#ffffff" : "#e4e0da", roughness: wax ? 0.16 : 0.62 });
+}
+
+// 自己亮壹點：拿剛讀到的那壹點來加，不用 emissiveMap 再讀壹次同壹張圖（12-27 量過，沒有顯示卡的機器差很多）
+export function selfLit(m, k) {
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", () => `#include <map_fragment>\n  totalEmissiveRadiance += sampledDiffuseColor.rgb * ${k.toFixed(3)};`); }; m.customProgramCacheKey = () => "race-lit" + k; return m;
 }
 
 export const stoneMat = sky => {
@@ -39,4 +45,19 @@ export const stoneMat = sky => {
   }), true) });
 };
 
-export const poolMat = sky => { const [color, opacity] = SKY[sky].pool; return new MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: AdditiveBlending, map: texOf(canvasOf(64, 64, g => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, "#ffffff"); r.addColorStop(0.5, "#ffffff60"); r.addColorStop(1, "#ffffff00"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); })) }); };
+// 光圈畫在壹張小圖上，地板自己加亮：壹片片半透明疊在地板上，沒有顯示卡的機器每壹點要多畫好幾次（12-27 量過）
+//   floors：每塊地板 { mesh, x, z, w, h }；pools：[x, z, 直徑]。圖上下切開，壹塊地板壹條；uv1 是地板在圖上的位置
+export function poolLight(m, sky, floors, pools) {
+  const [color, opacity] = SKY[sky].pool, N = 512, tall = floors.map(f => f.h / f.w * N), k = Math.min(1, (N - 4 * floors.length) / tall.reduce((a, b) => a + b)); let top = 0;
+  const pic = canvasOf(N, N, g => {
+    g.fillStyle = "#000"; g.fillRect(0, 0, N, N); g.globalCompositeOperation = "lighter"; const rgb = [1, 3, 5].map(n => Math.round(parseInt(color.slice(n, n + 2), 16) * opacity)).join(",");
+    floors.forEach((f, n) => {
+      const H = tall[n] * k, sx = N / f.w, sy = H / f.h, at = f.mesh.geometry.attributes.position, own = f.mesh.geometry.attributes.uv.clone(); g.save(); g.beginPath(); g.rect(0, top, N, H + 2); g.clip();
+      for (const [x, z, d] of pools) { if (Math.abs(x - f.x) > (f.w + d) / 2 || Math.abs(z - f.z) > (f.h + d) / 2) continue; g.save(); g.translate((x - f.x + f.w / 2) * sx, top + (z - f.z + f.h / 2) * sy); g.scale(sx * d / 2, sy * d / 2); const r = g.createRadialGradient(0, 0, 0.03, 0, 0, 0.97); r.addColorStop(0, `rgba(${rgb},1)`); r.addColorStop(0.5, `rgba(${rgb},0.376)`); r.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); }
+      g.restore(); for (let i = 0; i < at.count; i++) own.setXY(i, at.getX(i) / f.w + 0.5, 1 - (top + (0.5 - at.getY(i) / f.h) * H) / N); f.mesh.geometry.setAttribute("uv1", own); top += H + 4;
+    });
+  });
+  const map = texOf(pic); map.colorSpace = NoColorSpace; map.channel = 1; m.emissiveMap = map; // 借自發光的位子（自發光是黑的，本來就沒有作用）：丟掉的時候會壹起清
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", () => "").replace("#include <colorspace_fragment>", () => "#include <colorspace_fragment>\n  gl_FragColor.rgb += texture2D(emissiveMap, vEmissiveMapUv).rgb;"); };
+  m.customProgramCacheKey = () => "race-pool";
+}

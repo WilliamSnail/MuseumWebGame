@@ -9,7 +9,7 @@ import { NUM } from "../../../../shared/core/config.js";
 import { btn, h } from "../../core/ui_dom.js";
 import { handEl } from "./ui_casino.js";
 import { holdemGiftCard } from "./holdem_gift.js";
-import { itemPic, itemTurn } from "./holdem_item_fx.js";
+import { itemPic, itemTurn, ringKey } from "./holdem_item_fx.js";
 
 export const isGod = v => !!v && v.ed === "god";
 const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
@@ -28,6 +28,9 @@ export const ITEMS = {
 };
 // 餐車賣的也用同壹份名字、小圖、說明（ui_casino_diner.js）
 export const itemInfo = k => ITEMS[k] || null;
+// 戒指那壹格：這手戴哪款就畫哪款（hi.wear；開關關著的時候沒有，就是玉尾戒）。手錶也放這格，動作是看錶
+const styleOf = k => (Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k) ? NUM.casino.rings.list[k] : NUM.casino.rings.list.jade);
+const infoOf = (hi, k) => { if (k !== "ring" || !hi.wear || hi.wear === "jade") return ITEMS[k]; const R = styleOf(hi.wear); return { ...ITEMS.ring, name: R.name, short: R.name, icon: itemPic(ringKey(hi.wear)), ...(R.watch ? { say: () => ["抬手看壹下錶，全桌看得到。", `輪到你的時候多 ${R.secs} 秒。`], go: "看壹下" } : null) }; };
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink"];
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
 
@@ -39,21 +42,23 @@ export function itemSync(st, v) {
 }
 
 // ---------- 打牌拿（兩種桌都有） ----------
-const PLAYS = ["choco", "regret", "west"];
+const PLAYS = ["choco", "regret", "west", "ink"];
 export function playChip(v) {
   const p = v.play, next = p && PLAYS.filter(k => p[k] != null).sort((a, b) => p[a] - p[b])[0];
   return next ? h("span", { class: "hdi-play" }, `再打 ${p[next]} 手拿${ITEMS[next].short}`) : null;
 }
+// 記號到期那一手：這支藥水亮給你看過幾手
+export const inkDoneSay = v => ((v.hi && v.hi.inkDone) || []).map(m => `藥水乾了：${cardName(m.card)} 的記號，${m.seen ? `你看到它亮過 ${m.seen} 次` : "壹次都沒看到它亮"}。`).join("");
 export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：${v.playGot.map(k => ITEMS[k].short).join("、")}。賭神版的桌子可以用。` : "");
 
 // ---------- 桌邊那一排和小卡 ----------
 // 我的記號：最新的三張，多的只寫還有幾張（小卡不能越長越高）
-const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
+const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.over ? "蓋掉了" : m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
 function cardEl(st, hi, act) {
-  const k = st.item, it = ITEMS[k], n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
+  const k = st.item, it = infoOf(hi, k), n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
   return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },
-    itemTurn(k),
-    h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`)),
+    itemTurn(k === "ring" ? ringKey(hi.wear) : k),
+    h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
     why ? h("p", { class: "hdi-why" }, why) : null,
     h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy ? true : null })));
@@ -63,7 +68,7 @@ export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
   if (st.pick) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick)), btn("先不要", () => act.item(null), "small"));
   return h("div", { class: "hdi-bar", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, hi, act) : null, ORDER.filter(k => k !== "ink" || "ink" in hi.why).map(k => { // 藥水：開關關著的時候伺服器不給 why.ink，就不畫
-    const it = ITEMS[k], all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = hi.why[k]; // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
+    const it = infoOf(hi, k), all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = hi.why[k]; // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
     return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) }, // 後悔眼鏡只有看結果那幾秒能用：按壹下就用
       h("i", null, it.icon(), n == null ? null : h("em", null, String(n))), h("span", null, it.tiny && window.innerWidth <= 1300 ? it.tiny : it.short));
   }));
@@ -81,7 +86,7 @@ function overCard(card, cls, kid) {
     el.style.left = c.left - o.left + "px"; el.style.top = c.top - o.top + (c.height - tall) / 2 + "px";
   });
 }
-const PUB = { choco: () => "吃巧克力", ring: () => "轉戒指", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
+const PUB = { choco: () => "吃巧克力", ring: e => (styleOf(e.style).watch ? "看手錶" : "轉戒指"), us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
 // 畫完才量得到位置
 const under = (tag, card) => requestAnimationFrame(() => {
   const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();
@@ -122,7 +127,18 @@ export function decorSeats(st, v, seats) {
   }
 }
 // 整張桌子只掛一次：在桌上選的那一下
+// 小卡開著：點它和道具鈕以外的地方就收起來。那一下不傳給底下（免得順手離桌、邀人），下注的鈕照常按得到。Esc 也收
+let outside = null;
+function closeOutside(e) {
+  const o = outside, st = o && o.area.isConnected && o.state(); if (!st || (!st.item && !st.pick)) return;
+  if (e.type === "keydown") { if (e.key === "Escape") o.act.item(null); return; }
+  if (!st.item || !document.querySelector(".hdi-card") || e.target.closest(".hdi-card, .hdi-item")) return;
+  if (!e.target.closest(".blackjack-acts button")) { e.preventDefault(); e.stopPropagation(); }
+  o.act.item(null);
+}
 export function bindPick(area, state, act) {
+  if (!outside && typeof document !== "undefined") { document.addEventListener("click", closeOutside, true); document.addEventListener("keydown", closeOutside); }
+  outside = { area, state, act };
   if (area.dataset.hdi) return;
   area.dataset.hdi = "1";
   const go = e => {

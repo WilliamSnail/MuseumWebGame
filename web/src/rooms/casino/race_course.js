@@ -9,13 +9,14 @@
 //      .userData.sky                 這壹場的顏色和燈（race_hall.js 的 SKY）
 //  跑道只比佩佩窄壹點點（美術統籌 12-26：太寬的話佩佩看起來很小，橋也會蓋住整群）；高度放大 HIGH 倍，帽子才不會穿過橋。
 //  整條賽道大約 13 次畫完：路面壹張圖、字和箭頭壹張圖、畫壹張圖，其他照材質合起來（weld）。加東西時不要每個都開新的材質。
+//  整片地板和路佔滿畫面，每壹點多讀壹次圖就會慢：路讀圖取 2 份、牆 1 份（anisotropy），光圈不要在 shader 裡壹圈壹圈算。
 // ================================================================
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry } from "three";
 import { casTrackMake } from "../../../../shared/casino/race_track.js";
 import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, texOf } from "../../fx/gl_stage.js";
 import { turnTrack } from "./race_turn.js";
-import { LAMP, SKY, STONE, TILE, poolMat, skyOf, stoneMat, tileMat } from "./race_hall.js";
+import { LAMP, SKY, STONE, TILE, poolLight, selfLit, skyOf, stoneMat, tileMat } from "./race_hall.js";
 import { putShow, spotsOf } from "./race_show.js";
 import { FONT, FRAME, LANE, NAME, artRatio, box, carpetOf, checkTex, flat, floorAt, hangArt, many, onUv, signTex, tinted, weld } from "./race_props.js";
 
@@ -75,15 +76,15 @@ export function makeCourse(v, { arts, small, ready }) {
     }
   });
   const solid = ({ pos, uv, col, idx }, m) => { const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); geo.setAttribute("color", new BufferAttribute(new Float32Array(col), 3)); geo.setIndex(idx); geo.computeVertexNormals(); const o = new Mesh(geo, m); o.receiveShadow = true; g.add(o); return o; };
-  const roadTex = texOf(canvasOf(128, 128 * ROWS, c => { LANE.forEach((color, p) => c.drawImage(carpetOf(color).image, 0, p * 128)); c.fillStyle = "#4a2418"; c.fillRect(0, DECK * 128, 128, 128); c.fillStyle = "#e0a82e"; c.fillRect(0, GOLD * 128, 128, 128); const k = checkTex().image; for (let i = 0; i < 4; i++) c.drawImage(k, (i % 2) * 64, CHECK * 128 + (i >> 1) * 64, 64, 64); }), true); roadTex.anisotropy = 8;
-  solid(road, new MeshLambertMaterial({ map: roadTex, vertexColors: true, side: DoubleSide, emissiveMap: roadTex, emissive: "#ffffff", emissiveIntensity: sky.track }));
+  const roadTex = texOf(canvasOf(128, 128 * ROWS, c => { LANE.forEach((color, p) => c.drawImage(carpetOf(color).image, 0, p * 128)); c.fillStyle = "#4a2418"; c.fillRect(0, DECK * 128, 128, 128); c.fillStyle = "#e0a82e"; c.fillRect(0, GOLD * 128, 128, 128); const k = checkTex().image; for (let i = 0; i < 4; i++) c.drawImage(k, (i % 2) * 64, CHECK * 128 + (i >> 1) * 64, 64, 64); }), true); roadTex.anisotropy = 2; bricks.map.anisotropy = 1; // 斜著看清楚的程度：每多壹級，沒有顯示卡的機器每壹點要多讀好幾次圖（12-27 量過，從 4 關到 1，路面省約 12%、石牆約 9%）
+  solid(road, selfLit(new MeshLambertMaterial({ map: roadTex, vertexColors: true, side: DoubleSide }), sky.track)).renderOrder = 1; // 先畫佩佩和小東西，再畫路、牆，地板最後：被擋住的地方就不用算
 
   // 地板、頒獎的地方（賽道下面另外壹塊，後面壹面石牆）
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const samples = []; for (let d = from; d <= to; d += 0.5) { const p = at(d, 2); samples.push([d, p]); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, S = { x: cx, z: z1 + 60 }, tile = tileMat(time, v.wax);
-  [[x1 - x0 + 50, z1 - z0 + 40, cx, -0.03, cz], [40, 16, S.x, -0.02, S.z + 3]].forEach(([w, h, x, y, z]) => { const o = floorAt(w, h, tile, x, y, z), q = o.geometry.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * w / TILE, q.getY(i) * h / TILE); o.receiveShadow = true; g.add(o); });
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, S = { x: cx, z: z1 + 60 }, tile = tileMat(time, v.wax), floors = [];
+  [[x1 - x0 + 50, z1 - z0 + 40, cx, -0.03, cz], [40, 16, S.x, -0.02, S.z + 3]].forEach(([w, h, x, y, z]) => { const o = floorAt(w, h, tile, x, y, z), q = o.geometry.attributes.uv; floors.push({ mesh: o, x, z, w, h }); for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * w / TILE, q.getY(i) * h / TILE); o.receiveShadow = true; o.renderOrder = 3; g.add(o); });
   for (let y = 0; y < 12; y += STONE) { const base = wall.pos.length / 3, z = S.z - 2.4; [[-20, y], [20, y], [-20, y + STONE], [20, y + STONE]].forEach(([x, h]) => { wall.pos.push(S.x + x, h, z); wall.uv.push(x / STONE, h > y ? 1 : 0.5); wall.col.push(0.9, 0.9, 0.9); }); wall.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2); }
-  cast(solid(wall, bricks)); g.add(tinted(box(40, 0.3, 0.1, paint, S.x, 0.15, S.z - 2.3), sky.wall), tinted(box(40, 0.32, 0.18, paint, S.x, small ? 5.7 : 3.55, S.z - 2.3), WOOD));
+  cast(solid(wall, bricks)).renderOrder = 2; g.add(tinted(box(40, 0.3, 0.1, paint, S.x, 0.15, S.z - 2.3), sky.wall), tinted(box(40, 0.32, 0.18, paint, S.x, small ? 5.7 : 3.55, S.z - 2.3), WOOD));
 
   // 兩邊的矮欄杆：黃銅柱子、紅絨繩
   const post = [], sag = [], bar = new CylinderGeometry(0.024, 0.024, 1, 6); [-0.66, 4.66].forEach(i => { let was = null; for (let d = 1; d <= L - 0.6; d += 0.125) { const p = at(d, i); if (was && Math.hypot(p.x - was.x, p.z - was.z) < (Math.abs(Math.sin(2 * p.a)) > 0.02 ? 0.9 : 2)) continue; post.push(p); if (was) sag.push([was, p]); was = p; } });
@@ -118,7 +119,7 @@ export function makeCourse(v, { arts, small, ready }) {
 
   // 燈照在地上的光圈：整個地板排成格子、隔排錯開，離路太遠的不放；展品和頒獎台前面也有
   const lamps = []; for (let r = 0, z = z0 - 6; z <= z1 + 6; z += LAMP * 0.8, r++) for (let x = x0 - 9 + (r % 2) * LAMP / 2; x <= x1 + 9; x += LAMP) if (samples.some(([, p]) => Math.hypot(p.x - x, p.z - z) < 10) && !spots.some(q => Math.hypot(q.x - x, q.z - z) < 3.5)) lamps.push([x, z, 7]);
-  const pools = lamps.concat(spots.map(q => [q.x, q.z, q.r * 5]), [[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]), pool = many(new PlaneGeometry(1, 1), poolMat(time), pools, (o, [x, z, w]) => { o.position.set(x, -0.01, z); o.rotation.x = -Math.PI / 2; o.scale.set(w, w, 1); }); pool.renderOrder = -2; g.add(pool);
+  const pools = lamps.concat(spots.map(q => [q.x, q.z, q.r * 5]), [[S.x, S.z + 1, 11], [S.x - 5, S.z + 0.6, 6], [S.x + 5, S.z + 0.6, 6]]); poolLight(tile, time, floors, pools);
 
   // 起跑的閘門：柱子合進銅的那塊，十扇門壹次畫
   const doors = [], g0 = at(0.2, 2); for (let k = 0; k <= 5; k++) { const q = at(0.2, k - 0.5); g.add(box(0.07, 0.62, 0.07, brass, q.x, q.y + 0.31, q.z)); }
