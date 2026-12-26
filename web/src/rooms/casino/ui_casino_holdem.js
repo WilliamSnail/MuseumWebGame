@@ -304,7 +304,7 @@ function draw() {
   tabs.classList.toggle("hdo-four", !!open);
   const tune = () => ((st.view ? isGod(st.view) : st.ed === "god") ? [tunePicker(st.view, draw)] : []); // 賭神版才有出場曲（決定 0274）
   const talk = () => { const list = holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait)); // 看得到開著的桌的時候不再寫「還沒開桌」，兩句重複
-    return [...(browsing && wide ? [open ? null : h("p", { class: "hdo-none" }, "現在沒有人開桌"), ...list.slice(1)] : list), ...tune()]; };
+    const shown = browsing && wide ? [open ? null : h("p", { class: "hdo-none" }, "現在沒有人開桌"), ...list.slice(1)] : list; return seated ? [...shown, ...tune()] : [...tune(), ...shown]; };
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
   R.put(notes, side === "ranks" ? ranksEl(seated ? seen(st) : null) : side === "open" ? [openBlock({ chips })] : talk());
   if (wide || !st.sideOpen) st.guide = false; // 收起來過就不再出現

@@ -21,6 +21,7 @@ export function tuneArrive(prev, v, justSat) {
 // view 是現在的牌桌畫面（開桌前是 null）；redraw 選了、換了以後重畫
 export function tunePicker(view, redraw) {
   const mine = view && typeof view.tune === "string" ? view.tune : last();
+  if (view && typeof view.tune === "string") keepMine(view.tune); // 換裝置、清過資料：開桌前顯示的跟伺服器的一樣
   const pick = async id => {
     try {
       const r = await NET.call("casinoHoldem", { act: "tune", id, god: true });
@@ -31,7 +32,7 @@ export function tunePicker(view, redraw) {
   const chip = (on, label, go) => h("button", { type: "button", class: "bk-chip" + (on ? " on" : ""), "aria-pressed": String(on), onClick: go }, label);
   return h("div", { class: "hd-tune" },
     h("h4", null, "出場曲"),
-    h("p", null, "坐下時全桌聽到。"),
+    h("p", null, "下次坐下時，全桌聽到約三秒。"),
     h("div", { class: "hd-tune-row hd-tune-list" }, [{ id: "", name: "不放" }, ...HD_TUNES].map(x => chip(mine === x.id, x.name, () => { if (x.id) snd("tune_" + x.id); pick(x.id); }))),
     h("div", { class: "hd-tune-row" }, chip(hears(), hears() ? "聽別人的：開" : "聽別人的：關", () => { try { localStorage.setItem(HEAR_KEY, hears() ? "off" : "on"); } catch (e) { /* 存不了就這次算了 */ } redraw(); })));
 }
