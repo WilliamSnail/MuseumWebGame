@@ -20,14 +20,22 @@ export function casRaceCells(c) {
 }
 
 // 站在第 x 格時，下一拍走 0～4 格的機率。能力只改「比較容易走多格還是少格」
-export function casRaceStepP(i, x, L, wax, form, cell = "flat") {
+export function casRaceStepP(i, x, L, wax, form, cell = "flat", behind = false) {
   const C = NUM.casino.race, a = C.pepe[i], K = C.k, q = Math.max(0, x) / L;
   let z = K.form * (1 - form) * (a.mood || 1) + (q < 1 / 3 ? K.style * a.style : q > 2 / 3 ? -K.style * a.style : 0);
   z += K.stamina * (a.stamina - 3) * Math.max(0, x - K.tireAt) / 10 + (q >= 1 - K.dashFrac ? K.dash * (a.dash - 3) : 0) + (wax ? K.feet * (a.feet - 3) : 0);
   z += cell === "up" ? K.climb * (a.climb - 3) - K.upAll : cell === "down" ? K.downAll : cell === "turn" ? K.turn * (a.turn - 3) : K.speed * (a.speed - 3);
   z *= Math.sqrt(K.ref / L); // 賽道越長拍數越多，同樣的差距累積得越多，所以每一拍小一點
+  if (behind) z += C.catchUp.z; // 落後的那一拍跑得比較拚（不照賽道長短打折）
   const w = C.base.map((b, k) => b * Math.exp(z * (k - 2))), s = w.reduce((u, v) => u + v, 0);
   return w.map(v => v / s);
+}
+
+// 追趕：第 beat 拍（從 1 算）開跑前站在第 x 格，算不算落後。比的是固定的「一般步調」，不是現在第一名：
+// 每隻還是各算各的，賠率照樣全部算得出來。領先的不減
+export function casRaceSlow(x, beat) {
+  const C = NUM.casino.race, sum = C.base.reduce((a, b) => a + b, 0), mean = C.base.reduce((a, b, k) => a + b * k, 0) / sum;
+  return x < (beat - 1) * mean - C.catchUp.behind;
 }
 
 // 從第 x 格走 s 格。things 是同一條跑道的 [{ at, d }]，照格子由小到大排好；used 是踩過哪幾樣（位元）。
@@ -56,7 +64,7 @@ export const casRaceLane = (things, p) => (things || []).filter(t => t.p === p &
 export const casRaceKey = (beat, over) => beat * 6 - Math.min(5, over);
 
 // 一隻的成績分布：index ＝ casRaceKey
-function raceDist(table, L, start, things, used = 0) {
+function raceDist([table, slow], L, start, things, used = 0, beat0 = 0) {
   const M = 1 << things.length, out = new Float64Array(RACE_T * 6 + 6), to = new Int16Array(L * M * 5);
   for (let x = 0; x < L; x++) for (let u = 0; u < M; u++) for (let s = 0; s < 5; s++) {
     const [y, w] = casRaceLand(x, s, things, u);
@@ -67,7 +75,7 @@ function raceDist(table, L, start, things, used = 0) {
     const nx = new Float64Array(L * M); rest = 0;
     for (let i = 0; i < L * M; i++) {
       const q = at[i]; if (!q) continue;
-      const p = table[Math.floor(i / M)];
+      const x = Math.floor(i / M), p = casRaceSlow(x, beat0 + t) ? slow[x] : table[x];
       for (let s = 0; s < 5; s++) { const n = to[i * 5 + s], v = q * p[s]; if (n < 0) out[casRaceKey(t, -1 - n)] += v; else { nx[n] += v; rest += v; } }
     }
     at = nx;
@@ -93,7 +101,8 @@ function raceProbsOf(D) {
 }
 
 // 一場的機率：{ first: [五個], two: [五個] }
-const raceTable = (c, cells, i) => Array.from({ length: c.L }, (_, x) => casRaceStepP(i, x, c.L, c.wax, c.form[i], cells[x]));
+// [平常的, 落後時的]
+const raceTable = (c, cells, i) => [false, true].map(behind => Array.from({ length: c.L }, (_, x) => casRaceStepP(i, x, c.L, c.wax, c.form[i], cells[x], behind)));
 export function casRaceProbs(c) {
   const cells = casRaceCells(c), D = [0, 1, 2, 3, 4].map(i => raceDist(raceTable(c, cells, i), c.L, c.up === i ? NUM.casino.race.cheerPlus : 0, casRaceLane(c.things, i)));
   return raceProbsOf(D);
@@ -110,7 +119,7 @@ export function casRaceProbsAt(c, run, live = []) {
     let x = run.pos[i], used = run.used[i];
     for (const t of live) if (t.p === i) [x, used] = casRaceLand(x, t.d, lane, used);
     if (x >= c.L) out[SHIFT + casRaceKey(1, x - c.L)] = 1; // 東西就把牠推過終點：下一拍算到
-    else out.set(raceDist(raceTable(c, cells, i), c.L, x, lane, used).subarray(0, RACE_T * 6 + 6), SHIFT);
+    else out.set(raceDist(raceTable(c, cells, i), c.L, x, lane, used, run.beats.length).subarray(0, RACE_T * 6 + 6), SHIFT);
     return out;
   });
   return raceProbsOf(D);

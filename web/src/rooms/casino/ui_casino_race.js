@@ -299,6 +299,7 @@ function howSheet(st) {
   return sheetBox(st, "怎麼玩",
     h("ul", { class: "race-how" },
       h("li", null, "五隻比誰快，先衝線的贏。全館看的是同壹場。"),
+      h("li", null, "落後太多的會跑得比較拚，領先的照自己的腳步跑。"),
       h("li", null, `加油最多的那隻起跑＋${C.cheerPlus}（館友算 ${C.votes.human} 票、旅客算 ${C.votes.npc} 票）。牠比較會贏，押中就拿得比較少。`),
       h("li", null, "抱枕：踩到的多跑壹格。香蕉皮：踩到的少壹格。"),
       h("li", null, "押第壹名或前兩名，押了不能取消。能力已經算進賠率裡。"),
