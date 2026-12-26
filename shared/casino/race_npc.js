@@ -56,7 +56,11 @@ export function casRaceNpcDrop(state, ctx, now) {
 export function casRaceNpcCheer(state, ctx) {
   // 一場有一位看能力表講兩句
   const here = Object.keys(state.npcs);
-  if (here.length && !state.looked) { state.looked = true; casRaceSay(state, ctx, here[Math.floor(mulberry32(hashStr(`${ctx.secret}|${state.race}|look`))() * here.length)], "look"); }
+  if (here.length && !state.looked) { // 兩位看能力表（同壹位抽到兩次就壹位）
+    state.looked = true;
+    const rnd = mulberry32(hashStr(`${ctx.secret}|${state.race}|look`)), left = here.slice();
+    for (let k = 0; k < 2 && left.length; k++) casRaceSay(state, ctx, left.splice(Math.floor(rnd() * left.length), 1)[0], "look");
+  }
   for (const [id, s] of Object.entries(state.npcs)) {
     const uid = casRaceNpcUid(id);
     if (state.votes[uid]) continue;
