@@ -8,3 +8,8 @@ test("名次欄用跑道的 standing()，不自己算、不讀測試用的 peek(
   assert.match(ui, /standing: \(\) =>/, "平面跑道也要有 standing()");
   assert.match(read("race_3d.js"), /standing/, "立體跑道要有 standing()");
 });
+test("接伺服器：聽兩份畫面、時間用伺服器的、關掉要說走了", () => {
+  const ui = read("ui_casino_race.js");
+  for (const re of [/"raceView\/now"/, /raceView\/u\/\$\{NET\.me\.id\}/, /now: nowMs/, /act: "leave"/, /act: "tick"/]) assert.match(ui, re);
+  assert.doesNotMatch(ui, /\b(v\.until|run\.start)\s*-\s*Date\.now\(\)|Date\.now\(\)\s*-\s*v\.run\.start/, "倒數和開跑不能用手機自己的時間");
+});

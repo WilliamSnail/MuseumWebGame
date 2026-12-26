@@ -134,6 +134,27 @@ T("早上五點前押的、過後才結：賠多少算開場那天；旅客放�
   assert.ok(G.casRaceRoomCap(w.state, w.ctx.house, "2026-12-29").hall < open);
 });
 
+T("旅客說話：全部最多 6 句、開跑前 2 句、跑的時候 3 句；不重複、14 字內；跑的時候的話照拍子排；接得到話；通用台詞也放得下", () => {
+  const S = C.say, kinds = {}; let replies = 0, last = 0;
+  for (let n = 0; n < 200; n++) {
+    const w = make({ npcs: NPCS, seed: n + 1 });
+    for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(n, 0));
+    for (const s of [1, 21, 25]) w.go("a", { act: "tick" }, at(n, s));
+    assert.strictEqual(G.casRaceRoomView(w.state, w.ctx.house, DAY, at(n, 25)).say.filter(y => y.at !== null).length, 0, "押的時間還沒過，沒有跑的時候的話");
+    for (const s of [41, 66]) w.go("a", { act: "tick" }, at(n, s));
+    const say = w.state.say;
+    last = 0;
+    assert.ok(say.length <= S.cap, "全部 " + say.length);
+    assert.ok(say.filter(y => y.part === "run").length <= S.run && say.filter(y => y.part === "pre").length <= S.pre);
+    assert.strictEqual(new Set(say.map(y => y.text)).size, say.length, "同一句一場一次");
+    for (const y of say) { assert.ok([...y.text].length <= 14, y.text); assert.ok(y.n > last, "n 只會變大"); last = y.n; kinds[y.part] = (kinds[y.part] || 0) + 1; }
+    const run = say.filter(y => y.part === "run"); assert.deepStrictEqual(plain(run.map(y => y.at)), plain(run.map(y => y.at).sort((a, b) => a - b)));
+    if (NPCS.some(x => (x.casino.reply || []).some(r => say.some((y, i) => y.text === r.hear && say[i + 1] && r.say.includes(say[i + 1].text))))) replies++;
+  }
+  assert.ok(kinds.pre > 100 && kinds.run > 200 && kinds.post > 100, JSON.stringify(kinds));
+  assert.ok(replies > 0, "一次都沒接到話");
+  for (const [style, group] of Object.entries(G.RACE_LINES)) for (const k of G.RACE_SAY_KINDS) { assert.ok(group[k] && group[k].length >= 2, style + " " + k); group[k].forEach(x => assert.ok([...x].length <= 14, x)); assert.ok(S.p[k] > 0, k); }
+});
 T("場次只往前；押的時間過了不收", () => {
   const w = make(); w.go("a", { act: "look" }, at(1, 1)); w.go("a", { act: "tick" }, at(1, 41));
   const race = w.state.race, frozen = plain([w.state.cond, w.state.run, w.state.things, w.state.bets]), p = w.state.odds.two.findIndex(m => m > 0);
@@ -206,6 +227,28 @@ T("被別桌請走的旅客不在賽跑這邊再押", () => {
   w.ctx.house.npcCas.at["v-jie"].pid = "other";
   w.go("a", { act: "tick" }, at(0, 21));
   assert.ok(!w.state.bets.some(b => b.uid === "npc:v-jie")); assert.ok(w.state.bets.some(b => b.uid === "npc:v-wei"));
+});
+
+T("旅客說的話也算有變：同一步再 tick 不多不少，往下走只往後加，不重說", () => {
+  let lines = 0;
+  for (let n = 0; n < 30; n++) {
+    const w = make({ npcs: NPCS, seed: n + 1 });
+    for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(0, 0));
+    let prev = JSON.stringify([]);
+    for (const s of [1, 21, 41, 66]) {
+      const before = JSON.stringify(w.state), had = w.state.say.length;
+      w.go("a", { act: "tick" }, at(0, s));
+      if (w.state.say.length !== had) assert.notStrictEqual(JSON.stringify(w.state), before, "有新話要寫得進去");
+      const now = JSON.stringify(w.state.say);
+      w.go("a", { act: "tick" }, at(0, s + 2));
+      assert.strictEqual(JSON.stringify(w.state.say), now);
+      assert.ok(now.startsWith(prev.slice(0, -1)), "說過的不能不見");
+      assert.strictEqual(new Set(w.state.say.map(y => y.text)).size, w.state.say.length);
+      prev = now;
+    }
+    lines += w.state.say.length;
+  }
+  assert.ok(lines > 60, "說太少：" + lines);
 });
 
 for (const [name, fn] of tests) { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 6).join("\n    ")); } }

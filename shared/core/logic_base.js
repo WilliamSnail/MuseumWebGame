@@ -868,6 +868,8 @@ export function sequelCondition(P, s) {
   if (s.need === "cellarEnd") return !!(P.cellar && P.cellar.best >= 5);
   return false; // idleOrigin（在圖書館什麼都不做）、codexBeyond（圖鑑最後壹格的下壹格）：畫面那邊直接打開
 }
+// 固定的書封面上多出來的小牌子（book.mark = { from, tag, line }）：日期到了才回傳。日子用遊戲的日子（早上 5 點換日）
+export function bookMark(book, day = todayStr()) { const m = book && book.mark; return m && day >= m.from ? m : null; }
 export const sequelOpen = (P, s) => isFree(P) || !!(P.keys && P.keys[s.id]);
 export function unlockSequel(P, id) {
   const s = bookSequels().find(x => x.id === id);
