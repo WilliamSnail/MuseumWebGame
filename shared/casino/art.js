@@ -209,6 +209,13 @@ function arSoldTo(house, book, id) {
   const h = casArtHolders(house, book, id), names = h.names.concat(h.unknown ? [CAS_ART.member] : []);
   return arFill(CAS_ART.soldTo, { who: names.length ? names.join("、") : h.npc || CAS_ART.npcName });
 }
+// 旅客拿著的：另外給是哪壹位（網頁要能按名字開旅客卡），今天買的帶時間。句子還是照舊給，舊網頁看得懂
+function arSoldNpc(house, book, id, day) {
+  const h = casArtHolders(house, book, id);
+  if (h.names.length || h.unknown || !h.npcId) return null;
+  const e = ((book.works[id] || {}).h || []).filter(x => x.how === "npc").pop();
+  return { id: h.npcId, name: h.npc || CAS_ART.npcName, ...(e && e.d === day && e.at ? { at: e.at } : {}) };
+}
 // 買。work：{ id, date, tier, title }（伺服器從登記的畫裡查，不信瀏覽器）
 export function casArtBuy(w, house, P, work, day, book = null) {
   const C = NUM.art, A = casArtFix(P);
@@ -266,7 +273,7 @@ export function casArtView(w, house, P, works, day, book = null, uid = "") {
   const tierName = t => C.tiers[arTierOf(t)].name;
   const items = (Array.isArray(works) ? works : []).filter(x => arBox(x) && typeof x.id === "string" && arDay(x.date)).map(x => {
     const price = casArtShelfPrice(x, x.id, day, house), mine = arBox(own[x.id]), taken = !mine && casArtTaken(house, book, x.id);
-    return { id: x.id, tier: arTierOf(x.tier), tierName: tierName(x.tier), price, owned: mine, sellPrice: mine ? casArtSellPrice(casArtSellBase(own[x.id], x.id, day, house)) : 0, canBuy: !mine && !taken && !x.auction && bought < C.perDay && chips >= price, auction: !!x.auction, sold: taken ? arSoldTo(house, book, x.id) : null };
+    return { id: x.id, tier: arTierOf(x.tier), tierName: tierName(x.tier), price, owned: mine, sellPrice: mine ? casArtSellPrice(casArtSellBase(own[x.id], x.id, day, house)) : 0, canBuy: !mine && !taken && !x.auction && bought < C.perDay && chips >= price, auction: !!x.auction, sold: taken ? arSoldTo(house, book, x.id) : null, ...(taken && arSoldNpc(house, book, x.id, day) ? { soldNpc: arSoldNpc(house, book, x.id, day) } : {}) };
   });
   const mine = Object.keys(own).filter(id => arBox(own[id]) && arDay(own[id].date)).map(id => {
     const x = own[id], price = casArtPrice(x, id, day, house);

@@ -6,6 +6,8 @@
 // ================================================================
 import { casNum } from "../../../shared/casino/core.js";
 import { CAS_ART } from "../../../shared/casino/art.js";
+import { casArtClock } from "../../../shared/casino/art_book.js";
+import { openNpcCard } from "../panels/ui_npc_card.js";
 import { NET } from "../core/net_firebase.js";
 import { needSaved, SAVE_LATE } from "../core/save_wait.js";
 import { CAS_AUC, casAucBackReserve, casAucCryRule, casAucListHint } from "../../../shared/casino/auction.js";
@@ -35,7 +37,7 @@ FAKE_MINE[0].lock = "au-demo"; // 示範：第壹幅正在拍賣
 const FAKE = { items: [], mine: FAKE_MINE, left: 3, perDay: 3, holdMax: 12, sellPct: 90, chips: 660790 };
 // 看樣子用（只有開發沒登入時）：網址加 ?art=sold，架上的畫輪流是館友、旅客、名字最長的館友買走的；?art=full，我的收藏掛滿
 const DEMO = DEV ? new URLSearchParams(location.search).get("art") : null, WHO = ["小明", "退休的郵差", "名字很長很長的那壹位館友"], sold = [];
-const fakeItem = id => { if (DEMO === "sold" && !sold.includes(id)) sold.push(id); return Object.assign({ id, tier: 2, tierName: "珍藏", price: 120000, sellPrice: 108000, owned: false, canBuy: true }, DEMO === "sold" ? { canBuy: false, sold: CAS_ART.soldTo.replace("{who}", WHO[sold.indexOf(id) % 3]) } : {}); };
+const fakeItem = id => { if (DEMO === "sold" && !sold.includes(id)) sold.push(id); return Object.assign({ id, tier: 2, tierName: "珍藏", price: 120000, sellPrice: 108000, owned: false, canBuy: true }, DEMO === "sold" ? { canBuy: false, sold: CAS_ART.soldTo.replace("{who}", WHO[sold.indexOf(id) % 3]), ...(sold.indexOf(id) % 3 === 1 ? { soldNpc: { id: "v-jie", name: "退休的郵差", at: Date.now() } } : {}) } : {}); };
 if (DEMO === "full") for (let i = 3; i < 12; i++) FAKE_MINE.push(Object.assign({}, FAKE_MINE[1 + i % 2], { id: "d" + (i + 1), title: ["夜班的燈", "等湯圓的那壹隻", "棋盤地板"][i % 3] }));
 const kept = new Set(); // 畫面重畫也不清掉的（名冊點開的小卡），用完自己拿掉
 const redraw = () => { views.forEach(f => f()); [...kept].forEach(f => f()); };
@@ -60,6 +62,7 @@ export function keepArt(f) { kept.add(f); return () => kept.delete(f); }
 export function artMarketOpen(withAuc) {
   views.clear();
   quote();
+  watchQuote();
   if (withAuc && Date.now() - aucAt > 600000) { aucAt = Date.now(); loadAuc(); } // 畫廊看板的「拍賣」那張卡：十分鐘最多問壹次
 }
 async function trade(op, id) {
@@ -86,6 +89,12 @@ export const hangTag = (cls, left, word, run, off, label) => btn([h("i", { class
 export const coin = n => [h("i", { "aria-hidden": "true" }), h("b", null, casNum(n))];
 export const aucTag = (of, leave) => hangTag("gp-go", h("b", null, "拍賣品"), "去看拍賣", () => { if (leave) leave(); go("gallery", { tab: "auction" }, { action: false }); }, false, `拍賣品${of}，去看拍賣`);
 const soldWord = CAS_ART.soldTo.split("{who}")[0]; // 「已賣給 」：伺服器給的是整句，名字拆出來自己壹行，長的才放得下
+// 旅客買走的：寫明是旅客、今天買的加幾點，名字按了開旅客卡
+const npcSold = n => btn([h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, h("u", null, n.at ? `旅客 ${casArtClock(n.at)}` : "旅客買走"), h("b", null, h("span", { class: "gp-who" }, n.name), h("i", { "aria-hidden": "true" }, "›")))],
+  () => openNpcCard(n.id, n.name), "gp-b gp-npc", { title: n.name, "aria-label": `已賣給旅客 ${n.name}，看他的狀況` });
+// 旅客白天隨時會買走：畫廊開著、看得到的時候，每兩分鐘重新報價
+let quoteTimer = 0;
+const watchQuote = () => { if (!quoteTimer) quoteTimer = setInterval(() => { if (!document.querySelector(".gal")) { clearInterval(quoteTimer); quoteTimer = 0; } else if (!document.hidden) quote(); }, 120000); };
 // 牆上的價錢牌：壹張吊牌就是價錢。還沒買＝買下，買了＝賣回；不能按的寫原因。title：讀螢幕要聽得出是哪壹幅；tier：銅牌上寫等級的那格（問到報價才知道）
 export function artPriceTag(id, title, tier) {
   const box = mk("gw-price gp-tag"), of = title ? `《${title}》` : "";
@@ -96,7 +105,8 @@ export function artPriceTag(id, title, tier) {
     const onSale = !!(auc && auc.open.some(l => l.work === id)); // 主人拿出來拍的也給「去看拍賣」
     if (tier) tier.textContent = it.tierName;
     const money = (cls, word, n, run, off) => hangTag(cls, coin(n), why || word, run, busy || off, `${word}${of}，${it.tierName}，${casNum(n)} 籌碼${why ? "，" + why : ""}`), who = it.sold && it.sold.startsWith(soldWord) ? it.sold.slice(soldWord.length) : "";
-    box.replaceChildren(it.sold && !onSale ? h("div", { class: "gp-b" }, h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, who ? [h("u", null, soldWord.trim()), h("b", null, who)] : it.sold)) // 一幅一主（決定 0229）：別人的畫只寫是誰的
+    if (it.sold && !onSale && it.soldNpc) { box.replaceChildren(npcSold(it.soldNpc)); return; }
+    box.replaceChildren(it.sold && !onSale ? h("div", { class: "gp-b" }, h("i", { class: "gp-str", "aria-hidden": "true" }), h("small", { class: "gp-sold" }, who ? [h("u", null, soldWord.trim()), h("b", { title: who }, who)] : it.sold)) // 一幅一主（決定 0229）：別人的畫只寫是誰的
       : (it.auction || onSale) && !it.owned ? aucTag(of)
       : it.owned ? money("gp-sell", "賣回", it.sellPrice, () => trade("sell", id), locked) : money("", "買下", it.price, () => trade("buy", id), !it.canBuy));
   };
