@@ -1,7 +1,3 @@
-import { pepeKey, pillowKeyOf } from "../../../../shared/core/logic.js";
-// 抱枕要用真的編號，立體跑道才畫得出來；青蛙那個有印花
-const PICK = { 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" };
-const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "巫師帽", 姿勢: "站著" }));
 // ================================================================
 //  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
 //  網址 ?mock&race=cheer｜bet｜run｜pay#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
@@ -18,7 +14,7 @@ function build(step, uid) {
     ...NPCS.map(([id, name], i) => ({ uid: id, name, npc: true, cheer: [1, 0, 1, 4][i], bets: i === 3 ? [] : [{ k: i % 2 ? "two" : "first", p: [2, 0, 3][i], amt: [10000, 20000, 1000][i], m: [3.9, 1.4, 2.2][i] }], net: [-10000, -20000, -1000, 0][i] }))];
   if (!running) who.forEach(w => { w.bets = []; });
   if (step !== "pay") who.forEach(w => { w.net = null; });
-  const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: [{ key: CLOUD, name: "雲朵抱枕", n: 2 }, { key: FROG, name: "青蛙抱枕", n: 1 }],
+  const mine = { race: 41, cheer: after ? 1 : null, threw: { pillow: false, banana: after }, pillows: [{ key: "cloud", name: "雲朵抱枕", n: 2 }, { key: "frog", name: "青蛙抱枕", n: 1 }],
     bets: running ? [{ k: "first", p: 1, amt: 10000, m: 3.4 }] : [], fan: [{ n: 0, win: 0 }, { n: 7, win: 3 }, { n: 2, win: 0 }, { n: 1, win: 1 }, { n: 4, win: 1 }], max: { first: [2000000, 2000000, 2000000, 2000000, 250000], two: [3000000, 3000000, 3000000, 3000000, 1000000] }, net: step === "pay" ? 24000 : null, chips: 9960000, lastNet: { race: 40, net: -1000 } };
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
@@ -31,7 +27,7 @@ function build(step, uid) {
     cheered: [0, 1, 2, 3, 4].map(p => who.reduce((n, w) => n + (w.cheer === p && (after || w.uid !== uid) ? (w.npc ? 1 : 2) : 0), 0)), up: after ? 1 : null, // 館友壹人兩票、旅客壹票
     tie: false, small: false,
     full: { first: [false, false, false, false, false], two: [false, after, false, false, false] },
-    things: after ? [{ p: 3, at: 12, d: -1, by: uid }, /[?&]hug\b/.test(location.search) ? { p: 1, at: 8, d: 1, by: "u-mi", key: CLOUD } : { p: 0, at: 17, d: 1, by: "u-mi", key: CLOUD }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: CLOUD }],
+    things: after ? [{ p: 3, at: 12, d: -1, by: uid }, /[?&]hug\b/.test(location.search) ? { p: 1, at: 8, d: 1, by: "u-mi", key: "cloud" } : { p: 0, at: 17, d: 1, by: "u-mi", key: "cloud" }] : [{ p: 0, at: null, d: 1, by: "u-mi", key: "cloud" }],
     // &hug：第一名（黃）的跑道上有阿咪的抱枕，看結算那句
     who: who.map(w => Object.assign(w, step === "cheer" && w.uid === uid ? { cheer: null } : null)),
     run: running ? { start: Date.now() - (step === "run" ? 1200 : 26000), beatMs: 850, beats: BEATS, order: [1, 3, 2, 4, 0], close: false, tie: false } : null,
@@ -46,7 +42,7 @@ function build(step, uid) {
 // &live：跑的時候丟東西的樣子（決定 0268）。跑的那一步只給抽好的 8 拍、還沒有名次；結算給全部
 function liveRun(v, mine, step, uid) {
   const done = step === "pay", seg = 4;
-  v.things.push({ p: 1, at: null, d: 1, by: "u-mi", key: CLOUD, beat: 4 }, { p: 3, at: null, d: -1, by: "npc:v-weima", beat: 4 });
+  v.things.push({ p: 1, at: null, d: 1, by: "u-mi", key: "cloud", beat: 4 }, { p: 3, at: null, d: -1, by: "npc:v-weima", beat: 4 });
   v.who.forEach(w => w.bets.forEach(b => { if (b.p === 1) { b.m0 = b.m; b.m = Math.floor(b.m * 8) / 10; } }));
   Object.assign(v.run, done ? { seg, next: null } : { seg, beats: BEATS.slice(0, 8), next: v.run.start + 8 * v.run.beatMs - 2000, order: null, close: null, tie: null });
   mine.live = { pillow: false, banana: false };
