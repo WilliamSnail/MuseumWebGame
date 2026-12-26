@@ -54,6 +54,7 @@ const STEPS = [
   ["德州攤牌的演出：牌還沒翻完，不可以看得出誰贏；平分不寫成輸（12-23）", ["test/web/holdem_show.test.cjs"]],
   ["佩佩賽跑旅客的話到那一拍才說（12-26）", ["test/web/race_say_queue.test.cjs"]],
   ["佩佩賽跑的抱枕花色認得才畫（12-26）", ["test/web/race_key.test.cjs"]],
+  ["賽馬別人先結算時，贏的籌碼在結算就更新（12-26）", ["test/web/race_chips.test.cjs"]],
   ["佩佩賽跑的名次欄讀跑道現在的位置（12-26）", ["test/web/race_rank.test.cjs"]],
   ["德州比牌：亮對五張、那句話跟輸贏一樣；蓋牌的不透露（12-25）", ["test/web/holdem_compare.test.cjs"]],
   ["公告一則一個檔：拆檔遷移（id 和順序不變、可以重跑）、合成、舊陣列偵測、併 main 救援", ["test/tools/notices_split.test.cjs"]],
