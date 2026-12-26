@@ -13,7 +13,7 @@ import { FORBIDDEN_BOOKS } from "../../../../shared/core/content.js";
 import { BOOK4 } from "../../../../shared/cellar/text.js";
 import { FRESH_KEY, isFresh } from "../../../../shared/core/fresh.js";
 import { allChapters, chapterOpen, isFree } from "../../../../shared/core/logic.js";
-import { sequelOpen } from "../../../../shared/core/logic_base.js";
+import { bookMark, sequelOpen } from "../../../../shared/core/logic_base.js";
 import { rereadReady, sequelVisible, sequelsAfter } from "../../../../shared/core/systems.js";
 import { bookHint, bookState, lineById, seasonLines, seasonName, seasonOf } from "../../../../shared/story/core.js";
 import { ADDONS, P, SCREENS, audioState, freshTag, go } from "../../core/ui_core.js";
@@ -54,9 +54,10 @@ function forbSets() {
   FORBIDDEN_BOOKS.concat(P.keys.book4 || free() ? [BOOK4] : []).forEach(b => all.push(b, ...sequelsAfter(b.id)));
   const rootOf = b => { let r = b; while (r && r.after) { const id = r.after; r = all.find(x => x.id === id); } return r || b; };
   return all.filter(b => !b.after).map(root => ({ root, list: all.filter(b => rootOf(b) === root && (!b.after || sequelVisible(P, b))).map(b => {
-    if (b.after && !sequelOpen(P, b)) return { key: "book:" + b.id, cat: "forb", title: "？", small: "續集", state: "locked", seal: true, seq: b.id, label: `還打不開的《${root.spine}》續集`, hint: b.hint + (b.need === "idleOrigin" ? `大約 ${NUM.idleBook} 秒。` : ""), from: "禁書" };
+    const tag = (bookMark(b) || {}).tag;
+    if (b.after && !sequelOpen(P, b)) return { key: "book:" + b.id, cat: "forb", title: "？", small: "續集", state: "locked", seal: true, seq: b.id, tag, label: `還打不開的《${root.spine}》續集`, hint: b.hint + (b.need === "idleOrigin" ? `大約 ${NUM.idleBook} 秒。` : ""), from: "禁書" };
     const read = !!P.mythFrom[b.id];
-    return { key: "book:" + b.id, cat: "forb", title: b.title, state: free() ? "plain" : read ? "read" : "open", fresh: !read && isFresh(P, "origin", FRESH_KEY.book(b.id)), again: rereadReady(P, b), small: !free() && !read ? `神話 +${b.myth}` : "", from: "禁書", run: r => openForbidden(b, r) };
+    return { key: "book:" + b.id, cat: "forb", title: b.title, tag, state: free() ? "plain" : read ? "read" : "open", fresh: !read && isFresh(P, "origin", FRESH_KEY.book(b.id)), again: rereadReady(P, b), small: !free() && !read ? `神話 +${b.myth}` : "", from: "禁書", run: r => openForbidden(b, r) };
   }) }));
 }
 const cura = () => (ADDONS.curateBooks && !free() ? ADDONS.curateBooks().map(x => Object.assign({ cat: "cura", from: "策展手記" }, x)) : []);
@@ -95,9 +96,10 @@ function titleBlock(e) {
 function cover(e, onClick, o = {}) {
   const lab = e.label || (e.state === "locked" ? "還打不開的書" : `〈${e.title}〉${e.state === "read" ? "（讀過）" : e.state === "open" ? "（還沒讀）" : ""}`);
   const el = h(onClick ? "button" : "span", { class: `og-bk og-c-${e.cat} is-${e.state}` + (e.seal ? " og-seal" : "") + (o.next ? " is-next" : ""), dataset: Object.assign({ key: e.key }, e.seq ? { seq: e.seq } : {}) },
+    e.tag ? h("span", { class: "og-tag" }, e.tag) : null,
     h("span", { class: "og-face" }), titleBlock(e.state === "locked" && !e.seal ? { title: "？" } : e), e.state === "locked" ? h("span", { class: "og-lock" }, icon("lock")) : null,
     e.again ? h("span", { class: "og-again" }, "再看壹次") : e.fresh ? freshTag("og-new") : e.state === "read" ? h("span", { class: "og-read" }, icon("check")) : null);
-  if (onClick) { el.type = "button"; el.setAttribute("aria-label", lab); el.addEventListener("click", onClick); } else el.setAttribute("aria-hidden", "true");
+  if (onClick) { el.type = "button"; el.setAttribute("aria-label", e.tag ? `${lab}，封面有號碼 ${e.tag}` : lab); el.addEventListener("click", onClick); } else el.setAttribute("aria-hidden", "true");
   return el;
 }
 
