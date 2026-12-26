@@ -29,6 +29,9 @@ T("旅客的聊聊（決定 0262）：名單寫了 chat 的才行；前 3 次 +1
   assert.ok(G.chatPartners("v-wei").includes("v-jie") && G.chatPartners("v-jie").includes("v-wei"), "接話兩邊都查得到");
   ctx.day = D2; assert.strictEqual(run(G, ctx, { op: "tap", id: "v-jie" }).n, 1);
 });
+T("交談紀錄收得下大寫的句子 id（理智低那幾句是 chat.lowSan）", G => {
+  assert.strictEqual(G.giverLogAdd(G.giverLogNew(), "clerk", ["clerk:chat.lowSan:0"], D1).added, 1);
+});
 T("旅客專屬的拜託（決定 0263）：Lv1 起、四位合計 ≤ 2、籌碼不夠換不花錢的、傳話要今天聊過、做完 +3", G => {
   const ctx = mk(G), IDS = ["v-jie", "v-wei", "v-bin", "v-weima"];
   assert.strictEqual(G.travelerOffers(ctx.w, D1, "U1").length, 0, "Lv0 不出");
