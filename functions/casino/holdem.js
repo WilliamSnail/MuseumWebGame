@@ -349,7 +349,7 @@ export const casinoHoldem = onCall(async req => {
     case "npcAskOff": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casAskOff(t, ctx.wallets[me.uid], ctx.day, d.off !== false)); break;
     case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casHNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought } }) : Object.assign({ write: false }, x); }); break;
     // 賭神版道具（決定 0272）：欄位看 shared/casino/holdem.js 的 casHItem。跟著這桌原本的交易寫，不另外讀寫
-    case "item": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casHItem(t, me.uid, d, ctx)); break;
+    case "item": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHItem(t, me.uid, d, ctx, t0)); break;
     case "giftSeen": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casHGiftSeen(t, me.uid, ctx)); break;
     case "tick": r = await tableTxn(pid, me.uid, {}, () => ({ ok: true, write: false })); break;
     default: throw new HttpsError("invalid-argument", "不認得的動作");
