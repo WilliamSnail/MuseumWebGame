@@ -22,11 +22,102 @@ function walk(c, beats) {
   return { rows, fin };
 }
 
-T("時間：80 秒一場，看馬 20、押 20、跑 25、結算 15", () => {
-  const at = ms => G.casRaceAt(80000 * 1000 + ms);
-  assert.strictEqual(G.casRaceLen(), 80000);
-  assert.deepStrictEqual([0, 19999, 20000, 39999, 40000, 64999, 65000, 79999].map(ms => at(ms).step), ["cheer", "cheer", "bet", "bet", "run", "run", "pay", "pay"]);
-  assert.strictEqual(at(5).race, 1000); assert.strictEqual(at(80000).race, 1001); assert.strictEqual(at(21000).until - at(21000).start, 40000);
+T("時間表：一場接一場、長短照賽道；號碼每天 × 1000 起算，跨日接得上", () => {
+  const C = G.NUM.casino.race, day = 20814, from = day * 86400000;
+  let at = G.casRaceAt(from), n = 0;
+  assert.strictEqual(at.race, day * 1000); assert.strictEqual(at.start, from);
+  while (at.start < from + 86400000) {
+    const L = G.casRaceTrack(at.race).L, total = (at.sec.cheer + at.sec.bet + at.sec.run + at.sec.pay) * 1000;
+    assert.strictEqual(at.sec.run, G.casRaceRunSec(L), "跑幾秒只看多長");
+    const last = G.casRaceAt(at.start + total - 1), next = G.casRaceAt(at.start + total);
+    assert.strictEqual(last.race, at.race); assert.strictEqual(last.step, "pay");
+    assert.strictEqual(next.start, at.start + total); assert.strictEqual(next.step, "cheer"); assert.strictEqual(next.race, G.casRaceNext(at.race));
+    at = next; n++;
+  }
+  assert.ok(n > 700 && n < 1000, "一天幾場 " + n); assert.strictEqual(at.race, (day + 1) * 1000);
+  assert.ok(G.casRaceAt(Date.parse("2026-12-27")).race < Date.parse("2026-12-27") / 80000, "號碼比舊算法小，退版也不會停住");
+});
+T("賽道：種子和幾格只看場次號碼，跟抽輸贏的亂數無關", () => {
+  const a = G.casRaceCond(lcg(1), 5000), b = G.casRaceCond(lcg(2), 5000);
+  assert.strictEqual(a.track, b.track); assert.strictEqual(a.L, b.L); assert.strictEqual(a.ver, G.CAS_TRACK_VER);
+  const seen = new Set(Array.from({ length: 2000 }, (_, i) => G.casRaceTrack(i).L));
+  assert.strictEqual(Math.min(...seen), G.NUM.casino.race.Lmin); assert.strictEqual(Math.max(...seen), G.NUM.casino.race.Lmax);
+});
+T("最長的賽道、最慢的那幾隻，機率也沒有漏掉", () => {
+  const P = G.casRaceProbs({ L: 105, cells: Array(105).fill("up"), wax: false, form: [2, 2, 2, 2, 2], up: null, things: [0, 1, 2, 3, 4].map(p => ({ p, at: 50, d: -1 })) });
+  assert.ok(Math.abs(P.first.reduce((x, y) => x + y) - 1) < 1e-9 && Math.abs(P.two.reduce((x, y) => x + y) - 2) < 1e-9, JSON.stringify(P));
+});
+T("上坡、彎道追回幾格：跟逐拍重算的一樣", () => {
+  const r = lcg(23);
+  let said = 0;
+  for (let k = 0; k < 200; k++) {
+    const c = { ...G.casRaceCond(r), up: null, things: [] }, cells = G.casRaceCells(c), run = G.casRaceRunNew(c), pos = [0, 0, 0, 0, 0], gain = { up: [0, 0, 0, 0, 0], turn: [0, 0, 0, 0, 0] };
+    while (!run.order) G.casRaceRunSeg(c, run, [], r);
+    for (const row of run.beats) {
+      const front = Math.max(...pos.map(x => Math.min(x, c.L))), before = pos.slice();
+      row.forEach((s, p) => (pos[p] += s));
+      const now = Math.max(...pos.map(x => Math.min(x, c.L)));
+      before.forEach((x, p) => { const k2 = cells[x]; if (x < c.L && gain[k2]) gain[k2][p] += front - x - (now - Math.min(pos[p], c.L)); });
+    }
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(run.gain)), gain);
+    const b = G.casRaceBack(run);
+    if (b) { said++; assert.strictEqual(b.n, gain[b.cell][b.p]); assert.ok(b.n >= 2); }
+  }
+  assert.ok(said > 100, "講得出來的場 " + said);
+});
+T("平常贏幾成的常數對得上；能力和機率的數字改了要把規則版本加一", () => {
+  const sum = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 40; i++) G.casRaceProbs({ track: i + 1, ver: G.CAS_TRACK_VER, L: C.Lmin + Math.floor(G.mulberry32(i + 1)() * (C.Lmax - C.Lmin + 1)), wax: i % 2 === 0, form: [1, 1, 1, 1, 1], up: null, things: [] }).first.forEach((v, p) => (sum[p] += v / 40));
+  sum.forEach((v, p) => assert.ok(Math.abs(v - C.see.usual[p]) < 0.002, "usual 要改成 " + sum.map(x => x.toFixed(4))));
+  // 能力、K、base、秒數、長度改了：CAS_RACE_RULES 加一（沒結算的注才會退回，不會拿新算法抽舊注），這裡兩個一起改
+  const model = JSON.stringify([C.pepe.map(a => [a.speed, a.stamina, a.dash, a.feet, a.climb, a.turn, a.style, a.mood || 1]), C.k, C.base, C.cheerPlus, C.stepSec, C.runBase, C.runPerCell, C.beatMs, C.segBeats, C.lockSec, C.Lmin, C.Lmax, C.itemMin, C.itemTail, C.gap, C.catchUp]);
+  const hash = s => require("crypto").createHash("sha1").update(s).digest("hex").slice(0, 12);
+  // 賽道怎麼做、機率怎麼算（公式）也鎖：固定幾條種子的格子和機率
+  const made = [1, 2, 3, 4].map(seed => { const c = { track: seed, ver: G.CAS_TRACK_VER, L: C.Lmin + seed * 11, wax: seed % 2 === 0, form: [0, 1, 2, 1, 0], up: seed % 5, things: [{ p: 0, at: 20, d: 1 }, { p: 1, at: 30, d: -1 }] }; const P = G.casRaceProbs(c); return [G.casRaceCells(c).join(), P.first.concat(P.two).map(v => v.toFixed(6))]; });
+  assert.deepStrictEqual([G.CAS_RACE_RULES, hash(model), hash(JSON.stringify(made))], [2, "6e97e5b81991", "075db1861d27"]);
+});
+T("大約跑幾秒跟真的跑對得上（開閘到第三名衝線）", () => {
+  const rnd = G.mulberry32(9), sec = C.beatMs / 1000;
+  for (const L of [50, 75, 105]) {
+    let sum = 0, n = 0;
+    for (let i = 0; i < 40; i++) {
+      const c = { track: i + 1, ver: G.CAS_TRACK_VER, L, wax: i % 2 === 0, form: [1, 1, 1, 1, 1], up: null, things: [] };
+      for (let r = 0; r < 10; r++) {
+        const run = G.casRaceRun(c, rnd), pos = [0, 0, 0, 0, 0];
+        let b = 0;
+        while (pos.filter(x => x >= L).length < 3) run.beats[b++].forEach((v, p) => (pos[p] += v));
+        sum += b * sec; n++;
+      }
+    }
+    assert.ok(Math.abs(sum / n - G.casRaceAboutSec(L)) < 1.5, L + " 格量到 " + (sum / n).toFixed(1) + " 秒，寫的是 " + G.casRaceAboutSec(L));
+  }
+});
+T("追趕：比固定步調慢太多的那一拍比較容易走多格，領先的不減；算的跟真的跑是同一支", () => {
+  const mean = C.base.reduce((a, b, k) => a + b * k, 0);
+  assert.strictEqual(G.casRaceSlow(0, 1), false, "起跑沒有人落後");
+  assert.strictEqual(G.casRaceSlow(Math.floor(9 * mean - C.catchUp.behind) - 1, 10), true);
+  assert.strictEqual(G.casRaceSlow(Math.ceil(9 * mean - C.catchUp.behind) + 1, 10), false);
+  const E = w => w.reduce((a, p, k) => a + p * k, 0);
+  for (let i = 0; i < 5; i++) assert.ok(E(G.casRaceStepP(i, 30, 80, false, 1, "flat", true)) > E(G.casRaceStepP(i, 30, 80, false, 1)) + 0.3);
+  // 跑很多次，第一名次數跟算的差不多（追趕要是只改了一邊，這裡會歪）
+  const c = { track: 7, ver: G.CAS_TRACK_VER, L: 90, wax: false, form: [2, 0, 1, 1, 1], up: null, things: [] }, P = G.casRaceProbs(c).first, rnd = G.mulberry32(5), win = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 4000; i++) win[G.casRaceRun(c, rnd).order[0]] += 1 / 4000;
+  win.forEach((v, p) => assert.ok(Math.abs(v - P[p]) < 0.025, p + " 跑出來 " + v.toFixed(3) + " 算的 " + P[p].toFixed(3)));
+  // 跑到一半再算（改賠率用）：要從現在第幾拍接著算，不然追趕會算錯
+  for (const seed of [11, 12, 13]) {
+    const run = G.casRaceRunNew(c), r = G.mulberry32(seed);
+    for (let k = 0; k < 4; k++) G.casRaceRunSeg(c, run, [], r);
+    const at = G.casRaceProbsAt(c, run).first, got = [0, 0, 0, 0, 0];
+    for (let n = 0; n < 4000; n++) { const x = JSON.parse(JSON.stringify(run)); while (!x.order) G.casRaceRunSeg(c, x, [], r); got[x.order[0]] += 1 / 4000; }
+    got.forEach((v, p) => assert.ok(Math.abs(v - at[p]) < 0.025, seed + "/" + p + " 跑出來 " + v.toFixed(3) + " 算的 " + at[p].toFixed(3)));
+  }
+});
+T("最愛、最怕跟真賽道的勝率對得上；吃香最多兩隻、不標正在怕的", () => {
+  const rows = [], wins = Array.from({ length: 200 }, (_, i) => { const c = { ...G.casRaceTrack(i + 500), form: [1, 1, 1, 1, 1] }; c.wax = i % 2 === 0; const cells = G.casRaceCells(c); rows.push(c); return { L: c.L, wax: +c.wax, turn: cells.filter(x => x === "turn").length / c.L, up: cells.filter(x => x === "up").length / c.L, flat: cells.filter(x => x === "flat").length / c.L, p: G.casRaceProbs(c).first }; });
+  const mean = (list, p) => list.reduce((a, r) => a + r.p[p], 0) / list.length;
+  const effect = (p, k) => { if (k === "wax" || k === "dry") return (mean(wins.filter(r => r.wax), p) - mean(wins.filter(r => !r.wax), p)) * (k === "wax" ? 1 : -1); const key = k === "short" || k === "long" ? "L" : k, s = wins.slice().sort((a, b) => a[key] - b[key]); return (mean(s.slice(-50), p) - mean(s.slice(0, 50), p)) * (k === "short" ? -1 : 1); };
+  for (let p = 0; p < 5; p++) { const x = G.casRaceLikes(p); assert.ok(effect(p, x.love) >= 0.03, p + " 最愛 " + x.love + " " + effect(p, x.love)); assert.ok(effect(p, x.fear) <= -0.015, p + " 最怕 " + x.fear + " " + effect(p, x.fear)); const avg = mean(wins, p); assert.ok(avg > 0.15 && avg < 0.25, p + " 平均贏 " + avg); }
+  for (const c of rows.slice(0, 80)) { const { fav: f, bad } = G.casRaceFit(c), tr = G.casRaceTraits(c); assert.ok(f.length <= 2 && bad.length <= 2 && !bad.some(p => f.includes(p))); for (const p of f) assert.ok(!tr.includes(G.casRaceLikes(p).fear)); for (const p of bad) assert.ok(!tr.includes(G.casRaceLikes(p).love)); }
 });
 T("加油：館友兩票、旅客一票；同票抽一隻；沒人加油就沒有", () => {
   const r = lcg(3);
@@ -49,7 +140,7 @@ T("跑的結果：用另一種寫法重走一遍，名次、很近、一樣遠�
     for (let i = 1; i < 5; i++) assert.ok(key(R.order[i - 1]) <= key(R.order[i]), "名次不對");
     const [a, b] = R.order; assert.strictEqual(R.close, w.fin[a].beat === w.fin[b].beat); assert.strictEqual(R.tie, key(a) === key(b));
     assert.strictEqual(R.beatMs, C.beatMs);
-    assert.ok(3000 + R.beatMs * R.beats.length < (C.stepSec.run + C.stepSec.pay) * 1000, "跑太久 " + R.beats.length);
+    assert.ok(3000 + R.beatMs * R.beats.length < (G.casRaceRunSec(c.L) + C.stepSec.pay) * 1000, "跑太久 " + R.beats.length);
   }
 });
 T("算的機率跟真的跑出來一樣（五種場，各跑一萬二千次，差不到 2%）", () => {

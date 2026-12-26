@@ -5,28 +5,67 @@
 //  注的格式 bets：[{ uid, k: "first"|"two", p 哪一隻, amt, m 賠率, npc }]。「誰第一 × 誰第二」20 種都看過，限額照最壞的那種。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casRaceKey, casRaceLand, casRaceLane, casRaceStepP } from "./race_odds.js";
+import { casRaceSlow, casRaceCells, casRaceKey, casRaceLand, casRaceLane, casRaceStepP } from "./race_odds.js";
+import { CAS_TRACK_VER } from "./race_track.js";
+import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casSbPay, casSbTop } from "./side_bets.js";
 import { casPayLeft } from "./wallet.js";
 
 export const CAS_RACE_STEPS = ["cheer", "bet", "run", "pay"];
 export const CAS_RACE_KINDS = ["first", "two"];
 const raceRi = (rnd, n) => Math.floor(rnd() * n);
-export const casRaceLen = () => CAS_RACE_STEPS.reduce((a, s) => a + NUM.casino.race.stepSec[s], 0) * 1000;
-
-// 現在是第幾場、哪一步：{ race, step, start 這一場開始, until 這一步結束 }（毫秒）
+// ---------- 賽道和時間表（決定 0270） ----------
+// 第 race 場的賽道：種子和幾格都只看場次號碼，誰算都一樣；跟抽輸贏的亂數（伺服器的）沒有關係
+export function casRaceTrack(race) {
+  const C = NUM.casino.race, r = mulberry32(hashStr("賽道|" + race));
+  return { track: Math.floor(r() * 4294967296), ver: CAS_TRACK_VER, L: C.Lmin + Math.floor(r() * (C.Lmax - C.Lmin + 1)) };
+}
+// 跑的那一步幾秒：只看賽道多長，不能看結果（不然秒數會先洩漏輸贏）
+export const casRaceRunSec = L => Math.ceil(NUM.casino.race.runBase + NUM.casino.race.runPerCell * L);
+// 給玩家看的「大約跑幾秒」（開閘到第三名衝線）。casRaceRunSec 是「跑」整步的長度（含倒數、重看、等領獎），不要拿來寫給玩家
+export const casRaceAboutSec = L => Math.round(NUM.casino.race.about.base + NUM.casino.race.about.perCell * L);
+const casRaceSecs = L => { const S = NUM.casino.race.stepSec; return { cheer: S.cheer, bet: S.bet, run: casRaceRunSec(L), pay: S.pay }; };
+const secSum = s => CAS_RACE_STEPS.reduce((a, k) => a + s[k], 0) * 1000;
+const RACE_DAY = 86400000, RACE_PER_DAY = 1000;
+// 一天的時間表：從 00:00 UTC（台灣早上八點）一場接一場排。場次號碼＝第幾天 × 1000 ＋ 當天第幾場。
+// 剩下不夠再排一場的時間，加在當天最後一場的看馬那一步
+let dayCache = null;
+// 時間表的版本：排場次用到的數字。場上狀態記著，改了就知道號碼重排過
+export const casRaceTableVer = () => JSON.stringify([NUM.casino.race.stepSec, NUM.casino.race.runBase, NUM.casino.race.runPerCell, NUM.casino.race.Lmin, NUM.casino.race.Lmax]);
+function casRaceDayPlan(day) {
+  const key = day + "|" + casRaceTableVer();
+  if (dayCache && dayCache.key === key) return dayCache.list;
+  const list = [], end = (day + 1) * RACE_DAY, most = secSum(casRaceSecs(NUM.casino.race.Lmax));
+  for (let start = day * RACE_DAY; start < end;) {
+    const race = day * RACE_PER_DAY + list.length, sec = casRaceSecs(casRaceTrack(race).L);
+    if (start + secSum(sec) + most > end) sec.cheer += Math.floor((end - start - secSum(sec)) / 1000);
+    list.push({ race, start, sec });
+    start += secSum(sec);
+  }
+  dayCache = { key, list };
+  return list;
+}
+// 下一場的號碼
+export function casRaceNext(race) {
+  const day = Math.floor(race / RACE_PER_DAY), last = casRaceDayPlan(day).length - 1;
+  return race % RACE_PER_DAY < last ? race + 1 : (day + 1) * RACE_PER_DAY;
+}
+// 現在是第幾場、哪一步：{ race, step, start 這一場開始, until 這一步結束, sec 這一場四步各幾秒 }（毫秒、秒）
 export function casRaceAt(now) {
-  const len = casRaceLen(), race = Math.floor(now / len), start = race * len;
+  const list = casRaceDayPlan(Math.floor(now / RACE_DAY));
+  let lo = 0, hi = list.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (list[m].start <= now) lo = m; else hi = m - 1; }
+  const { race, start, sec } = list[lo];
   let end = start;
-  for (const step of CAS_RACE_STEPS) { end += NUM.casino.race.stepSec[step] * 1000; if (now < end) return { race, step, start, until: end }; }
-  return { race, step: "pay", start, until: end };
+  for (const step of CAS_RACE_STEPS) { end += sec[step] * 1000; if (now < end) return { race, step, start, until: end, sec }; }
+  return { race, step: "pay", start, until: end, sec };
 }
 
 // 這一場的長度、地板、五隻的狀態（下一場的在這一場開始時就抽好、公開）
-export function casRaceCond(rnd) {
+export function casRaceCond(rnd, race = raceRi(rnd, 1e9)) {
   const C = NUM.casino.race, sum = C.formW.reduce((a, b) => a + b, 0);
   const form = () => { let x = rnd() * sum, f = 0; while (f < C.formW.length - 1 && x >= C.formW[f]) x -= C.formW[f++]; return f; };
-  return { L: C.len[raceRi(rnd, C.len.length)], wax: rnd() < 0.5, form: [0, 1, 2, 3, 4].map(form) };
+  return { ...casRaceTrack(race), wax: rnd() < 0.5, form: [0, 1, 2, 3, 4].map(form) };
 }
 
 // 加油：votes [{ p, npc }]。館友一人兩票、旅客一票；最多票的那隻起跑多一格，同票抽一隻。回傳 { cheered: [五個票數], up, tie }
@@ -61,21 +100,30 @@ export function casRacePlace(L, things, rnd) {
 
 // 跑分段抽（決定 0268：跑的時候還能丟東西，還沒抽的結果不存在）。c ＝ { L, wax, form, up, things（有 at） }
 export const casRaceRunNew = c => ({ pos: [0, 1, 2, 3, 4].map(p => (c.up === p ? NUM.casino.race.cheerPlus : 0)), used: [0, 0, 0, 0, 0], fin: [null, null, null, null, null],
-  beats: [], beatMs: NUM.casino.race.beatMs, order: null, close: null, tie: null });
+  beats: [], beatMs: NUM.casino.race.beatMs, order: null, close: null, tie: null, gain: { up: [0, 0, 0, 0, 0], turn: [0, 0, 0, 0, 0] } });
+// 這一場誰在上坡或彎道追回最多（跟最前面那隻的差距縮短幾格）：{ p, cell, n }，不到 2 格回 null。全部到了以後才給畫面
+export function casRaceBack(run) {
+  let best = null;
+  for (const cell of ["up", "turn"]) (run.gain ? run.gain[cell] : []).forEach((n, p) => { if (n >= 2 && (!best || n > best.n)) best = { p, cell, n }; });
+  return best;
+}
 // 抽下一段。live＝跑的時候丟的、這一段開頭落下的 [{ p, d }]。全部到了才寫 order、close、tie
 export function casRaceRunSeg(c, run, live, rnd) {
-  const lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), { pos, used, fin, beats } = run;
+  const lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), cells = casRaceCells(c), { pos, used, fin, beats } = run;
   for (const t of live || []) if (!fin[t.p]) [pos[t.p], used[t.p]] = casRaceLand(pos[t.p], t.d, lanes[t.p], used[t.p]);
   for (let k = 0; k < NUM.casino.race.segBeats && !run.order; k++) {
-    const row = [0, 0, 0, 0, 0];
+    const row = [0, 0, 0, 0, 0], lead = () => Math.max(...pos.map(x => Math.min(x, c.L))), was = [], front = lead();
     for (let p = 0; p < 5; p++) {
       if (fin[p] || pos[p] >= c.L) continue; // 被抱枕推過終點的不用走
-      const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p]);
+      was[p] = { cell: cells[pos[p]], gap: front - pos[p] };
+      const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p], cells[pos[p]], casRaceSlow(pos[p], beats.length + 1));
       let x = rnd(), s = 0; while (s < 4 && x >= w[s]) x -= w[s++];
       row[p] = s;
       [pos[p], used[p]] = casRaceLand(pos[p], s, lanes[p], used[p]);
     }
     beats.push(row);
+    const now = lead();
+    was.forEach((x, p) => { if (x && run.gain && run.gain[x.cell]) run.gain[x.cell][p] += x.gap - (now - Math.min(pos[p], c.L)); });
     for (let p = 0; p < 5; p++) if (!fin[p] && pos[p] >= c.L) fin[p] = { beat: beats.length, key: casRaceKey(beats.length, pos[p] - c.L), draw: rnd() };
     if (fin.every(Boolean)) {
       run.order = [0, 1, 2, 3, 4].sort((a, b) => fin[a].key - fin[b].key || fin[a].draw - fin[b].draw);
