@@ -23,7 +23,7 @@ import { restTalk } from "../../../../shared/cellar/rest_chat.js";
 import { gainSan } from "../../../../shared/core/logic_base.js";
 import { capNote } from "../../../../shared/social/caps.js";
 import { hatDown, hatUp } from "../../../../shared/social/hatcraft.js";
-import { crateAgain, crateGift, crateGiftOwe, crateGiftPaid, crateGiftSwap, crateGot, crateLeft, crateMarks, crateMine, crateMore, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
+import { crateAgain, crateGift, crateGiftOwe, crateGiftPaid, crateGiftSwap, crateGot, crateLeft, crateMarks, crateMine, crateMore, crateOnce, crateOwe, crateSettle, crateTake, crateWalk, crateWays } from "../../../../shared/cellar/pay.js";
 import { treatHave, treatWhy } from "../../../../shared/cellar/treat.js";
 import { hatboxOf, hatboxUse } from "../../../../shared/cellar/hatbox.js";
 import { bpDay, bpEvent } from "../../../../shared/cellar/board_party.js";
@@ -59,7 +59,7 @@ import { stage, webglOk } from "./gl_kit.js";
 
 const TEAM_KEY = "pm4_crate_team", readTeam = () => { try { return JSON.parse(localStorage.getItem(TEAM_KEY)) || []; } catch (e) { return []; } }, keepTeam = l => { try { localStorage.setItem(TEAM_KEY, JSON.stringify(l)); } catch (e) { /* 只留在這次 */ } };
 // 每層第壹次走完的獎勵，掛在那壹層：小銅章跟結果卡同壹套，手機只放得下圖和數字
-const prize = n => { const r = CELLAR_REWARDS[n]; return r ? h("span", { class: "crate-prize" }, h("small", null, "第壹次", h("u", null, "走完")), [["insp", String(r.insp)], r.unlock && ["unlock", "", r.unlock[1]], r.key && ["key", "", r.key === "bg" ? "「背景」鑰匙" : "「手上」鑰匙"], r.book && ["book", "", "禁書"], r.ending && ["line", "", "結局"]].filter(Boolean).map(([k, t, u]) => h("span", null, gotMedal(k), t, u ? h("u", null, u) : null))) : null; };
+const prize = n => { const r = CELLAR_REWARDS[n]; if (!r) return null; const el = h("span", { class: "crate-prize" }, h("small", null, "第壹次", h("u", null, "走完")), [["insp", String(r.insp)], r.unlock && ["unlock", "", r.unlock[1]], r.key && ["key", "", r.key === "bg" ? "「背景」鑰匙" : "「手上」鑰匙"], r.book && ["book", "", "禁書"], r.ending && ["line", "", "結局"]].filter(Boolean).map(([k, t, u]) => h("span", null, gotMedal(k), t, u ? h("u", null, u) : null))); el.classList.toggle("many", el.querySelectorAll(":scope > span").length > 2); return el; };
 // 每層多高（比例）：去得了的高。手機只多 0.2，大家分：最矮的那層也要有 44px 才點得到
 const floorParts = (floors, big) => { const n = floors.filter(f => f.st !== "lock").length || 1; return floors.map(f => (f.st === "lock" ? 1 : big ? 2 : 1 + 0.2 / n)); };
 const been = new Set(); // 這次開館走進去過的房間（重新整理就重來）
@@ -130,7 +130,7 @@ export async function mountCrate(root, o = {}) {
       const word = lock ? `要先走過 B${f.n - 1}` : none ? "這層還在整理" : !team.length ? "先選佩佩" : `提燈去「${ps[place].title}」`, L = can ? people.label(word) : null, slots = people.quota();
       const go = h("button", { type: "button", class: "crate-go" + (!can || (L && L.off) ? " lock" : L && L.plain ? " plain" : ""), "aria-disabled": (L && L.off) || people.busy ? "true" : null, onClick: () => { if (!L) { enter(ps[place]); return; } people.go(ps[place].id); if (L.off || busy) { snd("error"); return; } people.press(team, bag); } }, L ? L.text : word);
       card.replaceChildren(h("h1", null, h("b", { class: "crate-plate" }, `B${f.n}`), lock ? "？？？" : f.name, h("span", { class: "crate-wits" }, h("i", { "aria-hidden": "true" }), "理智 ", h("b", null, String(P.sanity || 0)))), h("p", { class: "crate-say-floor" }, lock ? "燈還照不到這裡。" : (ps[place] && ps[place].say) || f.say), can || (!lock && !none) ? waysRow(ps[place]) : null,
-        ps.length > 1 || (ps[0] && kindOf(f, ps[0]) === "gate") ? h("div", { class: "crate-places", role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: `crate-place k-${kindOf(f, p)}` + (i === place ? " on" : ""), onClick: () => { if (people.ready() && !people.lead()) { snd("error"); return; } place = i; pickId = p.id; snd("click"); people.go(p.id); drawCard(); } }, h("small", null, h("i", { "aria-hidden": "true" }), WHEN[kindOf(f, p)], !p.room && wantIn(sceneOf(p.id)).length ? h("em", null, "任務") : null), h("b", null, p.title)))) : null,
+        ps.length > 1 || (ps[0] && kindOf(f, ps[0]) === "gate") ? h("div", { class: "crate-places" + (ps.length > 3 ? " many" : ""), role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: `crate-place k-${kindOf(f, p)}` + (i === place ? " on" : ""), onClick: () => { if (people.ready() && !people.lead()) { snd("error"); return; } place = i; pickId = p.id; snd("click"); people.go(p.id); drawCard(); } }, h("small", null, h("i", { "aria-hidden": "true" }), WHEN[kindOf(f, p)], !p.room && wantIn(sceneOf(p.id)).length ? h("em", null, "任務") : null), h("b", null, p.title)))) : null,
         wide0 ? null : lockOn(), ...tonightRows(ps[place]), people.row(host, team[0]),
         // 隊員的抽屜（翊文 12-22：「我們原本不是有一個抽屜造型的嗎」）：整個抽屜都能按，拉開就是選隊員那頁；格子裡是這次帶的佩佩和道具，空格看得出還能放
         h("button", { type: "button", class: "crate-crew", "aria-label": "選佩佩、挑道具" + (bag.length ? "。帶的道具：" + bag.map(id => BD_TEXT.items[id][0]).join("、") : ""), onClick: () => { if (!busy) swap(); } }, h("span", { class: "crate-pull" }, h("i", { "aria-hidden": "true" }, "▲"), "選佩佩"),
@@ -185,11 +185,15 @@ export async function mountCrate(root, o = {}) {
   // 寶箱算哪壹場活動（parcel.js）：編號的最後都是出發的時間，自己下去的是網頁記的，壹起下去的是伺服器記的（sure）
   const me = () => (NET.me && NET.me.id) || "", boxEv = (sc, id) => { if (import.meta.env.DEV && window.__boxEv) return window.__boxEv; /* #crate:parcel 的假資料 */ const e = bpEvent(allEvents(), String(id), NUM.cellarParcel.events); return e ? { id: e.id, date: e.date, sure: !String(id).startsWith(sc.id + ":") } : null; };
   const chestOn = (sc, id) => (kind, roam, again) => { const put = (sc.put || []).find(p => p.chest); if (o.trial || sc.room || !put) return null; const t = chestSay(P, { day: put.chest, floor: sc.floor || 1, who: me(), ev: (boxEv(sc, id) || {}).id, kind, roam, again }); persist(); return t; };
+  // 開到寶箱的那場，問伺服器德州道具有沒有多壹個（一天一次，伺服器決定）。拿不到、連不上就什麼都不說
+  const deckOf = (sc, r) => (o.trial || sc.room || !r.chest || isFree(P) || !NET.loggedIn ? null : Promise.resolve(NET.call("casinoHoldem", { act: "chest" })).then(x => (x && x.ok && !x.again && x.got ? { deck: x.got } : null)).catch(() => null));
+  const extras = (...list) => (list.some(Boolean) ? list.filter(Boolean) : null); // 結果卡晚到的那幾行：各自到各自出
   const whenOf = (sc, X) => (X.day && sc.id === X.day.id ? "today" : "base"); // 那天的每日場景，還是常設的
   const settleOf = (sc, id, X = here) => r => { if (demo()) r.crew = demo().crew;
     const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), from: X.date, when: whenOf(sc, X), boost: tonight(String(id)), trial: !!o.trial, ev: boxEv(sc, id), who: me() });
+    const deck = crateOnce(x => deckOf(sc, x));
     const seenKeys = z => (z.seen || []).map(x => (x === "thing" ? fetchKey(X.W ? X.W.label : "", x) : fetchKey(sc.id, x))); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } // 任務「去地下找某樣東西」也在這裡記
-    return { g, lines: crateGot(g), worn: g.worn, parcel: g.parcel, gift: giftOf(g), chips: !o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id, id)) : null, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr(), sc, trial: !!o.trial, when: whenOf(sc, X), ev: boxEv(sc, id), who: me() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, lines: crateGot(g.extra), parcel: (g.extra || {}).parcel, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
+    return { g, lines: crateGot(g), worn: g.worn, parcel: g.parcel, gift: giftOf(g), chips: extras(!o.trial && !sc.room && g.win && !g.dup && ADDONS.cellarDive ? sea(ADDONS.cellarDive(sc.id, id)) : null, deck(r)), rest: o.trial || sc.room ? null : restOf(P, g, todayStr()), more: r => { const x = crateMore(Q, g, r, { day: todayStr(), sc, trial: !!o.trial, when: whenOf(sc, X), ev: boxEv(sc, id), who: me() }); if (!o.trial) { fetchMark(P, seenKeys(r), todayStr()); persist(); } return { fresh: x, chips: x ? extras(deck(r)) : null, lines: crateGot(g.extra), parcel: (g.extra || {}).parcel, rest: o.trial || sc.room ? null : restOf(P, g, todayStr()) }; }, sit: pick => { const x = restSit(P, g, pick, todayStr()); if (x) persist(); return x && Object.assign(x, { lines: crateGot(g) }); } };
   };
   // 回到地面以後才演：扣理智（看懂檢定、怪癖、熄燈都在 lossFlow）、解鎖、結局。演到一半離開地下的就不回來了
   async function after(got, sc) {
@@ -207,7 +211,7 @@ export async function mountCrate(root, o = {}) {
     const up = async () => {
       if (!now()) return; if (rm && !k.room.trial) { dropRun(); veil.remove(); note(T.room); return; } const s = k.s; bdLeave(s, "me"); const got = settleOf(k.sc, k.id, dayOf(k.id))(crateMine(s, "me")), l = got.lines;
       const ok = h("button", { type: "button", class: "crate-go", onClick: async () => { veil.remove(); await after(got, k.sc); if (!dead && redraw) redraw(); } }, T.ok); // 誰要休息、掉多少理智，看得到才走
-      veil.className = "crate-veil crate-bill"; /* 這時候有人邀你，帳單也要留著：按了才扣理智 */ veil.firstChild.replaceChildren(h("h2", null, T.done), l.length ? gotView(l, { head: T.bill }) : h("p", null, T.none), ok); ok.focus();
+      veil.className = "crate-veil crate-bill"; /* 這時候有人邀你，帳單也要留著：按了才扣理智 */ veil.firstChild.replaceChildren(h("h2", null, T.done), l.length || got.chips ? gotView(l, { head: T.bill, chips: got.chips }) : h("p", null, T.none), ok); ok.focus();
     };
     veil.append(h("div", { class: "crate-card", role: "dialog", "aria-modal": "true", "aria-label": T.head }, h("h2", null, k.s.over ? T.over : T.head), k.s.over ? h("p", null, k.sc.title) : t, h("button", { type: "button", class: "crate-go", onClick: on }, k.s.over ? T.see : T.go), k.s.over ? null : [h("button", { type: "button", class: "crate-go plain", onClick: up }, T.up), h("p", { class: "crate-card-s" }, rm && !k.room.trial ? T.room : T.upSay)]));
     host.append(veil); return true;

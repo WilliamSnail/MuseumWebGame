@@ -1,0 +1,493 @@
+{
+  "day": 7,
+  "date": "2026-12-27",
+  "holiday": null,
+  "board": "櫃台新貼的紙條：有人拿著跟你同樣號碼的名牌來，不用問他是誰，照我們的方式辦。",
+  "books": [
+    {
+      "id": "7a",
+      "line": "w52-pillow",
+      "title": "最老那本書的第壹章",
+      "spine": "第壹章",
+      "unlock": {
+        "type": "now"
+      },
+      "clue": "c-next-proxy",
+      "pages": [
+        "圖書館有壹本館裡最老的書，館剛開就有了。這本是櫃台店員的抄本。\n館底下有隻佩佩撐著整座館，館裡喊牠下面那位。館裡另有壹位代收人，替牠收著抱枕；牠跪久了，抱枕就壹個壹個送下去墊膝蓋。",
+        "今天早上，圖書館第壹章多出壹頁。跟名條同壹隻手：代收人，我。\n頁上的字跡，跟壹張舊名條壹樣。名條縫在壹件舊運動服胸口，穿著它的是戴毛線帽的那隻佩佩，大家叫牠毛線帽那隻。",
+        "店員下 B1 找到毛線帽那隻，把那頁跟牠胸口的名條擺在壹起比。「代」字的最後壹筆，兩邊都往左歪。\n頁底還有壹行更小的字：抱枕墊完了，換下壹個代收人。",
+        "店員想起禁書櫃那本《躺平經》，壹本叫人躺著別起來的經。裡面夾著壹張書籤，只寫半句：「跪很久的那位，膝下」。\n後半句，書籤上沒寫。",
+        "下壹個代收人的名字，頁上也沒寫，只留了壹格。\nB1 那排置物櫃，有壹格的門內貼著卡片，卡上縫著「代收人，你」。店員抄完回頭看，那格的櫃門開著。"
+      ]
+    },
+    {
+      "id": "7end",
+      "line": "w52-pillow",
+      "title": "安靜下來的館",
+      "spine": "安靜",
+      "unlock": {
+        "type": "now"
+      },
+      "ending": true,
+      "pages": [
+        "這本記的是週日閉館前的館。\n下面那位，是館底下撐著整座館的那隻佩佩。這壹週牠都跪著。館裡的抱枕，大廳的、展櫃的、夜市那攤的，壹個壹個借下去，墊在牠的膝蓋底下。",
+        "店員最後數了壹遍。大廳那個，送下去又被推上來，還在角落。最後壹個在代收人那格置物櫃裡，還沒送。傍晚店員去看，櫃門自己開著。\n地板底下的咚聲，這週第壹次停了。店員量天花板，跟昨天壹樣高。",
+        "借抱枕的帳本，最後壹行也劃了線。帳本上大廳那壹行，店員寫：下面那位不收。店員在記事本補壹句：能墊的都墊了。\n店員關了燈，站在大廳聽。館裡安靜到聽得見很遠的地方。\n記事本最後壹行：下週，要聽什麼？"
+      ]
+    },
+    {
+      "id": "7main",
+      "line": "main-s2",
+      "title": "第陸章　三格表",
+      "spine": "第陸章",
+      "unlock": {
+        "type": "now"
+      },
+      "pages": [
+        "館史是館裡的大事記，壹週寫壹章。第陸章，記的是冬至到聖誕節這壹週。\n館裡的抱枕不夠，又跟館外夜市賣抱枕的那壹攤借了壹批。這週的帳都是表格：借下去的，壹個劃壹條線。",
+        "這週還出現三張有空格的紙：郵差那封寄不出去的信，收件人欄畫成三格；荷官在牌桌唸的撥款單，補助單位只寫『壹位』；文化部寄來的補助收據，章缺了壹角。\n三張紙上，都有壹格看不出是誰。",
+        "館長室抽屜最底，有壹張館長交接用的舊表，也是三格：前壹位、名牌、後壹位。\n這週店員整理抽屜，把它放到最上面。後壹位那格，還是空的。",
+        "這壹段，是館史這兩週的整理。\n兩週前，館的平面圖外面多了壹圈帽簷：館蓋在壹頂帽子上。夜裡巡館的警衛走下樓梯，沒再上來。這週，館底下那位改跪了，全館的抱枕墊下去。\n每張表都還空著壹格。誰來填？"
+      ]
+    }
+  ],
+  "daily": [
+    {
+      "id": "d7a",
+      "kind": "read",
+      "book": "7a",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "clerk",
+      "says": "我抄了館裡最老那本書的第壹章，你讀讀。",
+      "done": "比完我把那頁翻過來。背面是空的，只畫了壹格。"
+    },
+    {
+      "id": "d7b",
+      "kind": "show",
+      "reward": {
+        "insp": 2
+      },
+      "giver": "postman",
+      "says": "今天的特展叫轉過身。寒流下雨，我今天送的信都是濕的。",
+      "done": "那封收件人畫成三格的信，又放回台階上。名牌那格空著，被雨泡軟了。"
+    },
+    {
+      "id": "d7c",
+      "kind": "gift",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "hall",
+      "says": "寒流天。抱枕都墊下去了，送壹隻佩佩給館友抱著取暖。",
+      "done": "送了就好。大廳剩的那個抱枕，今天誰都別坐。"
+    },
+    {
+      "id": "d7d",
+      "kind": "visit",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "number",
+      "says": "叫號：外頭只有八度。請去參觀壹位館友，看他家暖不暖。",
+      "done": "叫號：參觀完了。今天館裡不冷。"
+    },
+    {
+      "id": "d7e",
+      "kind": "lesson",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "scale",
+      "says": "上壹堂課。今天教扛：重的東西，用背比用手穩。",
+      "done": "下課。你剛剛背挺得很直，我記下來了。"
+    },
+    {
+      "id": "d7f",
+      "kind": "sign",
+      "reward": {
+        "mood": 1
+      },
+      "giver": "yuga",
+      "says": "來都來了，簽個到。寒流天，牌桌我先開暖氣。",
+      "done": "簽好了。週日晚上，我在牌桌等你。"
+    }
+  ],
+  "dailyBonus": {
+    "items": [
+      "mat:畫布"
+    ]
+  },
+  "weeklyWords": [],
+  "show": {
+    "title": "轉過身",
+    "intro": "週日。展櫃的失敗作都下樓了，特展擺的是今天館裡看得到的三樣。",
+    "works": [
+      {
+        "id": "s7a",
+        "frame": "dark",
+        "fx": [
+          "shadow"
+        ],
+        "title": "運動服的背",
+        "lines": [
+          "牠轉過身。背上扁下去兩個舊印子，跟大廳那個抱枕上的凹，壹樣大。",
+          "穿運動服的是毛線帽那隻。運動服背上本來有壹塊方方的深色印子，兩個印子就在裡面。",
+          "看的人請做理智檢定（0/1D3）。成：(你把背靠回椅背)敗：(你伸手摸自己的背，摸到兩個凹)"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#1a1d26'/>",
+          "<rect x='0' y='250' width='240' height='50' fill='#2c2a27'/>",
+          "<ellipse cx='120' cy='252' rx='70' ry='8' fill='#111' opacity='0.6'/>",
+          "<path d='M62 92 Q120 70 178 92 L190 210 Q120 226 50 210 Z' fill='#9aa3a8' stroke='#5d666b' stroke-width='4'/>",
+          "<path d='M62 96 L22 200 L40 206 L70 130 Z' fill='#9aa3a8' stroke='#5d666b' stroke-width='4'/>",
+          "<path d='M178 96 L218 200 L200 206 L170 130 Z' fill='#9aa3a8' stroke='#5d666b' stroke-width='4'/>",
+          "<path d='M18 198 Q14 240 30 252 M222 198 Q226 240 210 252' stroke='#9aa3a8' stroke-width='14' fill='none' stroke-linecap='round'/>",
+          "<rect x='52' y='206' width='136' height='14' fill='#7d868b'/>",
+          "<ellipse cx='98' cy='150' rx='22' ry='16' fill='#6f777c'/>",
+          "<ellipse cx='142' cy='150' rx='22' ry='16' fill='#6f777c'/>",
+          "<ellipse cx='98' cy='152' rx='13' ry='9' fill='#5a6166'/>",
+          "<ellipse cx='142' cy='152' rx='13' ry='9' fill='#5a6166'/>",
+          "<path d='M84 40 Q120 18 156 40 L160 76 Q120 86 80 76 Z' fill='#7a6a8c' stroke='#4e4360' stroke-width='4'/>",
+          "<path d='M82 70 Q120 80 158 70' stroke='#4e4360' stroke-width='6' fill='none'/>",
+          "<circle cx='120' cy='22' r='9' fill='#7a6a8c'/>",
+          "<path d='M92 50 V70 M104 46 V72 M116 44 V74 M128 44 V74 M140 46 V72 M152 50 V70' stroke='#5f5270' stroke-width='2'/>",
+          "</svg>"
+        ],
+        "san": "0/1D3"
+      },
+      {
+        "id": "s7b",
+        "frame": "gold",
+        "fx": [],
+        "title": "水果蛋糕",
+        "lines": [
+          "週日是水果蛋糕開動日。櫃台把蛋糕切成很多片，壹片壹顆櫻桃。",
+          "切到最後多了壹片。店員把它放在代收人那格置物櫃前面。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#f3e6cf'/>",
+          "<rect x='0' y='200' width='240' height='100' fill='#9a6b43'/>",
+          "<path d='M0 200 H240' stroke='#6e4a2c' stroke-width='4'/>",
+          "<ellipse cx='120' cy='196' rx='96' ry='16' fill='#e9e4dc' stroke='#b9b2a6' stroke-width='3'/>",
+          "<path d='M44 120 L120 108 L196 120 L196 184 L44 184 Z' fill='#8a4b2a'/>",
+          "<path d='M44 120 L120 108 L196 120 L120 132 Z' fill='#f6efe2'/>",
+          "<path d='M44 140 L196 140 M44 162 L196 162' stroke='#6b3a1f' stroke-width='3'/>",
+          "<circle cx='70' cy='150' r='5' fill='#3f8a3a'/><circle cx='100' cy='172' r='5' fill='#e0a400'/><circle cx='140' cy='150' r='5' fill='#c43a3a'/><circle cx='170' cy='172' r='5' fill='#3f8a3a'/><circle cx='120' cy='158' r='4' fill='#e0a400'/>",
+          "<path d='M120 132 L120 184' stroke='#f6efe2' stroke-width='3'/>",
+          "<circle cx='80' cy='116' r='8' fill='#c8202a'/><path d='M80 108 Q84 96 92 92' stroke='#3a6a2a' stroke-width='2' fill='none'/>",
+          "<circle cx='120' cy='110' r='8' fill='#c8202a'/><path d='M120 102 Q124 90 132 86' stroke='#3a6a2a' stroke-width='2' fill='none'/>",
+          "<circle cx='160' cy='116' r='8' fill='#c8202a'/><path d='M160 108 Q164 96 172 92' stroke='#3a6a2a' stroke-width='2' fill='none'/>",
+          "<path d='M206 150 L232 70' stroke='#b9b9c2' stroke-width='6' stroke-linecap='round'/><path d='M206 150 L214 196' stroke='#4a3426' stroke-width='8' stroke-linecap='round'/>",
+          "<path d='M30 60 Q40 40 30 20 M60 60 Q70 40 60 20' stroke='#d8c8a8' stroke-width='3' fill='none'/>",
+          "</svg>"
+        ]
+      },
+      {
+        "id": "s7c",
+        "frame": "plain",
+        "fx": [],
+        "title": "櫃台的新紙條",
+        "lines": [
+          "櫃台新貼的紙條：有人拿著跟你同樣號碼的名牌來，不用問他是誰，照我們的方式辦。",
+          "紙條貼在號碼機旁邊，膠帶貼了兩層。館裡說的號碼，是每格置物櫃的櫃號。"
+        ],
+        "svg": [
+          "<svg viewBox='0 0 240 300'>",
+          "<rect width='240' height='300' fill='#2d3a3a'/>",
+          "<rect x='0' y='190' width='240' height='110' fill='#6b4a2e'/>",
+          "<rect x='0' y='182' width='240' height='14' fill='#8a6440'/>",
+          "<rect x='140' y='70' width='70' height='112' rx='6' fill='#c9ccc4' stroke='#7c807a' stroke-width='4'/>",
+          "<rect x='152' y='84' width='46' height='26' fill='#1b2620'/>",
+          "<path d='M168 90 V102 M178 90 H190 L182 102' stroke='#d9442e' stroke-width='3' fill='none'/>",
+          "<circle cx='175' cy='136' r='10' fill='#a33' stroke='#622' stroke-width='3'/>",
+          "<rect x='158' y='158' width='34' height='10' fill='#eee'/>",
+          "<g transform='rotate(-4 80 120)'>",
+          "<rect x='34' y='70' width='92' height='104' fill='#f4efd8'/>",
+          "<rect x='60' y='62' width='40' height='14' fill='#d9d2a6' opacity='0.85'/>",
+          "<rect x='62' y='60' width='40' height='14' fill='#e4ddb4' opacity='0.7' transform='rotate(6 82 67)'/>",
+          "<path d='M46 94 H112 M46 108 H106 M46 122 H114 M46 136 H98 M46 150 H108' stroke='#30343a' stroke-width='3' stroke-linecap='round'/>",
+          "<rect x='94' y='144' width='22' height='14' fill='none' stroke='#30343a' stroke-width='2'/>",
+          "</g>",
+          "<path d='M0 40 H240' stroke='#3b4a4a' stroke-width='3'/>",
+          "</svg>"
+        ]
+      }
+    ]
+  },
+  "adds": [
+    {
+      "id": "caseoutside",
+      "floor": 1,
+      "line": "w52-pillow",
+      "mood": "傷心",
+      "color": "綠",
+      "title": "展櫃外面",
+      "hint": "去 B1 長展櫃，看站在外面的那隻",
+      "intro": "B1 的長展櫃本來住著做壞的佩佩，叫失敗作。這週牠們都抱著抱枕下樓了，格子空著。",
+      "lines": [
+        "展櫃外站著毛線帽那隻，穿著大兩號的運動服。",
+        "牠週壹守過大廳那個抱枕。今天牠面對著空格子，站得很直。"
+      ],
+      "choices": [
+        {
+          "label": "看展櫃裡空出來的格子",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "最裡面那格的說明牌還在：還沒被找到。格子的大小，剛好裝得下壹隻穿運動服的佩佩。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你湊近玻璃。玻璃裡的你站在格子裡面。你往後退，倒影慢了半步才跟上。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "替牠捲起拖地的袖子",
+          "check": {
+            "type": "skill",
+            "skill": "幸運",
+            "mod": 0
+          },
+          "success": {
+            "text": "袖口捲了三圈才露出手。袖子內側縫著壹排小字，洗到看不清。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你捲好壹邊，另壹邊的袖子又拖到地上。是你的袖子。你的外套大了兩號。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "站到牠旁邊",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "你們壹起看著空格子。過了壹會兒，牠往旁邊挪了壹格，把展櫃正前方讓給你。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 1
+      }
+    },
+    {
+      "id": "lockersink",
+      "floor": 1,
+      "line": "w52-pillow",
+      "mood": "傷心",
+      "color": "綠",
+      "title": "陷下去的抱枕",
+      "hint": "去 B1 置物櫃，看你那壹格",
+      "intro": "下面那位撐著整座館。抱枕都墊到牠膝蓋下了，只剩你那格。你櫃子正下方的地板角落，這幾天壹直在晃。",
+      "lines": [
+        "置物櫃的門自己開了。你的抱枕滑到地板上，慢慢陷進去。",
+        "那個角落不晃了。很深的地方，下面那位把重量慢慢放了下去，還沒放完。"
+      ],
+      "choices": [
+        {
+          "label": "抓住抱枕露出來的角",
+          "check": {
+            "type": "skill",
+            "skill": "幸運",
+            "mod": 0
+          },
+          "success": {
+            "text": "抱枕停在地板裡，只剩壹個角。你壹放手，它才又往下。",
+            "insp": 2
+          },
+          "fail": {
+            "text": "你的手跟著陷到手腕。底下有東西頂了你的手心兩下。抽出來，手心多了兩個圓圓的凹。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把耳朵貼在角落的地板上",
+          "check": {
+            "type": "skill",
+            "skill": "偵查",
+            "mod": 0
+          },
+          "success": {
+            "text": "很深的地方，壹口氣慢慢吐出來，吐了很久。吐完，角落就靜了。",
+            "insp": 3
+          },
+          "fail": {
+            "text": "你貼上去，地板也貼上來。站起來以後，耳朵裡還有壹下壹下的聲音，到傍晚才停。",
+            "san": "1D2"
+          }
+        },
+        {
+          "label": "把空了的櫃門關上",
+          "check": {
+            "type": "none"
+          },
+          "success": {
+            "text": "櫃門關上，又慢慢自己開了。櫃裡空了，卡片還貼在內側：代收人，你。"
+          }
+        }
+      ],
+      "reward": {
+        "insp": 1
+      }
+    }
+  ],
+  "boardSee": [
+    "show"
+  ],
+  "cellarScene": {
+    "id": "s-2026-w52-d7",
+    "floor": 1,
+    "title": "空掉的抱枕箱",
+    "hint": "去 B1 你的置物櫃前面，看裝抱枕的紙箱",
+    "line": "w52-pillow",
+    "base": "b1-aisle",
+    "open": "裝抱枕的紙箱空了，在你的置物櫃前面走來走去。",
+    "end": "紙箱靠好了。你站起來，才發現自己剛才是跪著的。",
+    "put": [
+      {
+        "id": "carton",
+        "foe": "f1a",
+        "hard": 2,
+        "at": [
+          3,
+          2
+        ],
+        "hot": true,
+        "name": "裝過抱枕的紙箱"
+      },
+      {
+        "id": "fluff",
+        "look": "補抱枕的針線包",
+        "text": "線還穿在針上。旁邊掉著壹團壓扁的棉絮，是溫的。",
+        "at": [
+          0,
+          0
+        ],
+        "art": "sewing"
+      },
+      {
+        "id": "label",
+        "look": "箱子的標籤",
+        "text": "收件人那欄，寫了又擦掉，剩下你的櫃號。",
+        "at": [
+          6,
+          0
+        ],
+        "art": "tag"
+      }
+    ],
+    "ways": [
+      {
+        "kind": "push",
+        "to": "carton",
+        "do": "把紙箱推到牆邊",
+        "ok": "牠輕得像沒有東西。靠著牆，蓋子還開著。",
+        "no": "箱子罩了下來。再打開，你們在樓梯口。",
+        "then": "stairs",
+        "okMark": [
+          "carton=wall"
+        ]
+      },
+      {
+        "kind": "find",
+        "need": "fluff",
+        "to": "carton",
+        "do": "把棉絮放進箱底",
+        "ok": "牠把蓋子闔上，抱著那壹點點，不動了。",
+        "okMark": [
+          "carton=full"
+        ]
+      },
+      {
+        "kind": "talk",
+        "to": "carton",
+        "skill": "說服",
+        "do": "問牠裡面裝過什麼",
+        "ok": "牠把箱底給你看。紙板上，兩個圓圓的凹。",
+        "no": "牠往你的置物櫃挪了壹步。你也挪了壹步。",
+        "then": "san 0/1D3",
+        "okMark": [
+          "carton=open"
+        ]
+      }
+    ],
+    "see": [
+      {
+        "mark": "box=coat",
+        "text": "牆邊那箱舊衣服，外套上還別著那塊掛牌。"
+      },
+      {
+        "text": "牆邊靠著壹箱舊衣服，蓋子闔著。"
+      }
+    ],
+    "mate": {
+      "v-noodle": {
+        "when": "push",
+        "text": "空著肚子的，不要推。先給牠壹點東西。"
+      }
+    },
+    "reward": {
+      "insp": 2
+    },
+    "decor": [
+      [
+        "hatstand",
+        1,
+        1
+      ],
+      [
+        "umbrella",
+        4,
+        1
+      ]
+    ],
+    "chest": false
+  },
+  "recap": "全館的抱枕都下去了。只剩大廳那個，和你櫃子裡的。",
+  "understand": [
+    {
+      "id": "u-m-pillow",
+      "san": "0/1D6",
+      "text": "你的背上，有點沉，像有兩個膝蓋。書籤那半句，後面是你。",
+      "successAside": "(毛線帽那隻佩佩看著你的卡片，把帽子拉低了壹點)",
+      "failAside": "(毛線帽那隻佩佩看著你的卡片，把帽子拉低了壹點)",
+      "sanFloor": 1,
+      "see": "代收人，你",
+      "need": [
+        "c-lobby-pillow",
+        "c-knee-dents",
+        "c-next-proxy"
+      ],
+      "from": "週壹的記事、樓梯口的抱枕和今天的書",
+      "hint": "還差的那條：週壹那本記事、B1 樓梯口的抱枕，或今天的書",
+      "layer": "你",
+      "where": "你的置物櫃",
+      "keep": {
+        "name": "《就任須知》",
+        "text": "(你手上多了禁書櫃那本《就任須知》。翻不開)",
+        "on": "always"
+      },
+      "choice": {
+        "ask": "毛線帽那隻，要登記進館藏嗎？",
+        "yes": {
+          "label": "登記",
+          "after": "牠有號碼了，進了展櫃。名條掉在外面，寫著代收人。墨還沒乾。"
+        },
+        "no": {
+          "label": "不登記",
+          "after": "牠沒有號碼。隔天早上，運動服掛回衣帽架。大三號，袖口多了你的置物櫃號碼。"
+        }
+      }
+    }
+  ]
+}

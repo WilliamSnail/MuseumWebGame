@@ -111,7 +111,7 @@ SCREENS.reveal = (root, params) => {
       drag = { min: natural - range, max: natural, set };
       rule.classList.toggle("untouched", !spent);
       spend.className = "wb-spend"; show();
-      spend.replaceChildren(msgBox, lab, cards.length > 1 ? h("div", { class: "wb-qs", style: { "--n": String(cards.length) } }, cards.map(x => x.el)) : "", h("p", { class: "wb-tip" }, "拉把手，或直接點壹級。1 點心情壓低 1，最低壓到 02；01 要原本就擲出。"));
+      spend.replaceChildren(msgBox, lab, cards.length > 1 ? h("div", { class: "wb-qs" + (cards.length > 3 ? " many" : ""), style: { "--n": String(cards.length) } }, cards.map(x => x.el)) : "", h("p", { class: "wb-tip" }, "拉把手，或直接點壹級。1 點心情壓低 1，最低壓到 02；01 要原本就擲出。"));
     } else {
       spend.className = "wb-spend";
       spend.replaceChildren(msgBox, h("p", { class: "wb-lab" }, !pushed && natural >= NUM.fumbleFrom ? `原本擲出 ${natural}（${NUM.fumbleFrom}–100 是失敗作）：不能花心情改。` : pushed ? "孤注一擲的這一次不能花心情。" : "這次沒有心情可以花。")); // 壹檢查略過：舊的字原樣搬來

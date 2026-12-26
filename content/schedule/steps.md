@@ -84,7 +84,7 @@
 
 ## 三、檢查、PR、合併、上線
 
-**`day:check` 會一起查這些，紅了照它印的改**（不用另外跑）：原味（`npm run story:flavor`，決定 0192；正文要有佩佩的東西，蹲、瓜子、運動服就算）、試讀和出處（`read_check`）、同一句話一週最多三天（`repeat_check`）、世界設定和劇本格式（`canon_check`）、線的總表（`npm run story:board`）、追梗（`npm run story:threads`）。
+**`day:check` 會一起查這些，紅了照它印的改**（不用另外跑）：原味（`npm run story:flavor`，決定 0192；正文要有佩佩的東西，蹲、瓜子、運動服就算）、試讀和出處（`read_check`）、同一句話一週最多三天（`repeat_check`，劇本必寫句不算）、世界設定和劇本格式（`canon_check`）、線的總表（`npm run story:board`）、追梗（`npm run story:threads`）。
 
 - **線的總表紅了**（斷線、空太久、收線後沒寫之後）：讓那條線今天出現一句、而且接到別條線；或在 `content/story/registry.json` 那條加 `back: [{ week, what }]`、`after`。改不了照第五節開 Issue 交延伸劇情世界。
 - **佩佩克蘇魯的感受**：佩佩出場時要真的出場；不出現克蘇魯、拉萊耶這類名字（`read_check` 擋）。PR 說明的「自查」那行答四題：小東西帶出來、關鍵碎片兩處、公文是被改變不是有人在遮、好笑還在（寫法看 `docs/規劃/劇情/克蘇魯範本.md`）。

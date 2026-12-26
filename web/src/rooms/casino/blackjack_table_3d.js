@@ -28,11 +28,12 @@ let T = null; // 現在這張桌子的場景
 const rugTex = () => { const t = texOf(canvasOf(128, 128, g => { g.fillStyle = "#2a0f12"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#4a1d1c"; g.lineWidth = 3; g.beginPath(); g.moveTo(64, 6); g.lineTo(122, 64); g.lineTo(64, 122); g.lineTo(6, 64); g.closePath(); g.stroke(); g.fillStyle = "#5a2a1f"; g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); }), true); t.repeat.set(12, 12); return t; };
 // 牌背：酒紅底、菱格、中間壹顆徽章（圖只畫壹次）
 let backPic = null;
-const backTex = () => texOf(backPic || (backPic = canvasOf(240, 336, g => {
+export const backArt = () => backPic || (backPic = canvasOf(240, 336, g => {
   g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.clip(); g.fillStyle = "#fbf7ea"; g.fillRect(0, 0, 240, 336); g.save(); g.beginPath(); g.roundRect(14, 14, 212, 308, 10); g.clip(); g.fillStyle = "#7a1f28"; g.fillRect(0, 0, 240, 336);
   g.strokeStyle = "#c98a5a66"; g.lineWidth = 2; for (let i = -336; i < 576; i += 24) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 336, 336); g.moveTo(i + 336, 0); g.lineTo(i, 336); g.stroke(); } g.fillStyle = "#e9c87766"; for (let y = 0; y <= 336; y += 24) for (let x = 0; x <= 240; x += 24) { g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); } g.restore();
   g.strokeStyle = "#e9c877"; g.lineWidth = 3; g.beginPath(); g.roundRect(22, 22, 196, 292, 7); g.stroke(); g.fillStyle = "#5c141c"; g.beginPath(); g.ellipse(120, 168, 48, 60, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#e9c877"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 64px Georgia, serif"; g.fillText("H", 120, 172);
-})));
+}));
+const backTex = () => texOf(backArt());
 const slotTex = () => texOf(canvasOf(160, 224, g => { g.strokeStyle = "#fff3cf80"; g.lineWidth = 4; g.setLineDash([14, 10]); g.beginPath(); g.roundRect(5, 5, 150, 214, 14); g.stroke(); g.fillStyle = "#00000018"; g.fill(); }));
 const faceTex = (rank, suit, red, font) => texOf(canvasOf(240, 336, g => {
   g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.clip(); g.fillStyle = "#fbf7ea"; g.fillRect(0, 0, 240, 336); g.strokeStyle = "#c9bfa2"; g.lineWidth = 5; g.beginPath(); g.roundRect(0, 0, 240, 336, 20); g.stroke();
@@ -211,11 +212,12 @@ const lean = (zone, i) => Math.sin(i * 2.3 + (zone === "me" ? 1 : 3)) * 0.028; /
 function bend(c, amt) { const pos = c.geo.attributes.position; for (let n = 0; n < pos.count; n++) { const x = pos.getX(n) / (T.cw / 2); pos.setZ(n, amt * T.cw * (x * x - 0.33)); } pos.needsUpdate = true; c.geo.computeVertexNormals(); }
 function rest(c) { c.job = null; c.g.visible = true; c.g.scale.setScalar(c.to.s); c.g.position.set(c.to.x, c.to.y, c.to.z); c.g.rotation.set(0, 0, c.to.a); bend(c, 0); }
 // 比牌（德州攤牌）：用到的五張亮金框、抬起來，沒用到的壓暗。網頁那張有 .lit、.off
-const LIFT = 0.16, litOf = el => (el.classList.contains("lit") ? 1 : el.classList.contains("off") ? -1 : 0);
+//   眼鏡看到的牌（.hdi-west、.hdi-us）：只加壹圈細邊，不抬起來，顏色跟顯影的光壹樣
+const LIFT = 0.16, litOf = el => (el.classList.contains("lit") ? 1 : el.classList.contains("off") ? -1 : el.classList.contains("hdi-west") ? 2 : el.classList.contains("hdi-us") ? 3 : 0), RIM = { 1: "#ffd34d", 2: "#5ff5e6", 3: "#d3ee9c" };
 function light(c, on) {
   if (c.lit === on) return; c.lit = on; c.front.material.color.setScalar(on < 0 ? 0.46 : 1);
   if (on > 0 && !c.rim) { c.rim = new Mesh(new PlaneGeometry(T.cw * 1.13, T.cw * (RATIO + 0.13)), new MeshBasicMaterial({ color: "#ffd34d", toneMapped: false })); c.rim.position.z = -0.6; c.g.add(c.rim); }
-  if (c.rim) c.rim.visible = on > 0;
+  if (c.rim) { c.rim.visible = on > 0; if (on > 0) c.rim.material.color.set(RIM[on]); }
 }
 function dealIn(c, wait) {
   const a = T.from, up = !!c.name; c.g.visible = false; c.g.scale.setScalar(c.to.s);
@@ -233,7 +235,7 @@ function putCards(quick, late = 0) { // late：晚幾秒才開始發（先把籌
   for (const [zone, list] of now) {
     const old = was.get(zone) || [], used = new Set(), hand = list.hand;
     next.set(zone, compare(old.map(c => c.name), list).map((r, i) => {
-      const el = list[i].el, to = Object.assign(cardSpot(hand, i, list.length), { a: lean(zone, i) }), lit = litOf(el); if (lit > 0) { to.z += T.cw * LIFT; to.s *= 1.05; } let c = r.from >= 0 ? old[r.from] : null, moved = false; if (c) { used.add(c); moved = Math.hypot(c.to.x - to.x, c.to.y - to.y, c.to.z - to.z) > 0.5; } else c = newCard(zone, el, list[i].name);
+      const el = list[i].el, to = Object.assign(cardSpot(hand, i, list.length), { a: lean(zone, i) }), lit = litOf(el); if (lit === 1) { to.z += T.cw * LIFT; to.s *= 1.05; } let c = r.from >= 0 ? old[r.from] : null, moved = false; if (c) { used.add(c); moved = Math.hypot(c.to.x - to.x, c.to.y - to.y, c.to.z - to.z) > 0.5; } else c = newCard(zone, el, list[i].name);
       c.to = to; c.name = list[i].name; light(c, lit);
       if (r.kind === "deal") { if (quick || first) rest(c); else dealIn(c, late + n++ * GAP); } else if (r.kind === "turn") { if (c.job) c.job.finish(); if (quick) { freeMap(c.front.material.map); c.front.material.map = faceOf(el); rest(c); } else turnUp(c, el, late + n++ * GAP); } else if (quick || !c.job) { if (moved && !quick) slide(c); else if (!c.job) rest(c); } // 還在飛的不用管：它自己會落到新的位子
       return c;

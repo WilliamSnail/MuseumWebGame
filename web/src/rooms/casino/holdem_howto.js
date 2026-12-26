@@ -11,6 +11,7 @@ import { NUM } from "../../../../shared/core/config.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
 import { holdemIcon } from "./holdem_icons.js";
 import { rankCardEl } from "./holdem_ranks.js";
+import { RUSH } from "./holdem_squeeze.js";
 
 const card = x => CAS_RANKS.indexOf(x.slice(0, -1)) + 13 * CAS_SUITS.indexOf(x.slice(-1));
 // 例子：你的兩張、桌上五張。淡的那兩張沒用到
@@ -55,7 +56,22 @@ export const moreRows = () => {
     ["輸贏上限和離桌", `壹天對同壹人淨輸最多 ${casNum(C.pairDay)}，到了那壹手你先不玩。離桌時剩的籌碼都回錢包。`],
   ];
 };
-const more = () => sec("想知道更多", moreRows().map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
+// ---------- 怎麼玩裡的那一段 ----------
+// 餐車有在賣的那幾樣：名字、價錢、壹天幾個都讀 NUM
+function truckRow() {
+  const g = NUM.casino.truck.goods, say = [["choco", "巧克力", "塊"], ["ink", "隱形藥水", "瓶"]].filter(([k]) => g[k].on).map(([k, n, u]) => `${n} ${casNum(g[k].price)}（壹天 ${g[k].perDay} ${u}）`);
+  return say.length ? `賭場的餐車也賣：${say.join("、")}。` : "";
+}
+const howtoRows = () => (!(NUM.casino.holdem.items || {}).on ? [] : [
+  ["賭神版多了什麼", `桌邊有幾樣道具，輪到你的時候按。眼鏡和變牌：每手只能選壹樣。兩種眼鏡算壹起，打 ${(NUM.casino.holdem.items || {}).every || 10} 手才能再戴；變牌另外算。有人全下就不能用。`],
+  ["自己的牌怎麼翻", `賭神版每手發給你的兩張先蓋著。點壹下兩張都翻開；往上拖，牌會放大，從角落慢慢看。翻公共牌、或輪到你只剩 ${RUSH} 秒，會自己翻開。別人看不出你翻了沒。不想翻：按倒數旁邊的「直接看牌」，發下來就看得到。`],
+  ...((NUM.casino.holdem.items || {}).ink.on ? [["隱形藥水", `在自己的壹張底牌做記號。之後 ${NUM.casino.holdem.items.ink.hands} 手，別人拿到那張牌，你看得出來，到期告訴你亮過幾次。自己新的記號會蓋掉舊的。整桌最多 ${NUM.casino.holdem.items.ink.table} 個亮著。`]] : []),
+  ["道具怎麼拿", "打牌打滿手數會拿到（傳統版也算，翻牌前就蓋掉的不算）；地下的寶箱有時候也有。" + truckRow()],
+  ["有人搓牌", "桌上寫「搓牌換了牌」，就是他換掉了壹張底牌。"],
+  ["兩種眼鏡", "有框的全桌看得到你戴了；隱形的只有你知道，這手打完才說有人戴過。"],
+  ["看得到的不壹定是真的", "戴有框眼鏡看到的牌、別人轉的戒指，都可能是假的。"],
+]);
+const more = () => sec("想知道更多", moreRows().concat(howtoRows()).map(([title, say]) => h("details", { class: "hd-how-more" }, h("summary", null, title), h("p", null, say))));
 
 export function howtoEl(cache, open, ranks) {
   if (!cache.el || cache.open !== !!open) {

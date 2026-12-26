@@ -1,6 +1,7 @@
 // 拚經濟小遊戲（act econCard，決定 0200）的假伺服器：只有 mock_net.js 載入（開發版）。
 // 不是錄的：在瀏覽器裡放壹個假錢包、假莊家，直接叫 shared/casino/econ_card.js 的真規則，所以按鈕都按得動（只在這個分頁，重新整理就重來）。
 // 網址 ?mock&econ=run（開拚到第 2 關）、top（第 5 關）、bust（開拚到第 2 關，再追加壹定爆掉）、done（今天拚完了）、crowd（全館已經有人拚過，看得到「今天全館」和本週的尺）、late（昨天開的沒收手，今天才打開）、cross（開著過了早上五點才按）；不帶＝剛開始。
+import { casInSecret } from "../../../../shared/stock/in.js";
 import { casHouseFix, casHouseNew, casWalletFix, casWalletNew } from "../../../../shared/casino/wallet.js";
 import { casEconCardView, casEconMore, casEconRes, casEconStart, casEconStop } from "../../../../shared/casino/econ_card.js";
 import { casEconFix, casEconView } from "../../../../shared/casino/econ.js";
@@ -11,6 +12,7 @@ let M = null;
 const WIN = () => 0, LOSE = () => 0.999;
 function box(mode) {
   if (M && M.mode === mode) return M;
+  casInSecret("本機測試用");
   const day = todayStr(), w = casWalletFix(casWalletNew(), day), house = casHouseFix(casHouseNew(), day).house;
   house.budget = mode === "tight" ? 360000000 : 600000000; casEconFix(w, day); // tight：館方預算吃緊（決定 0202，撥 72%）
   if (mode === "crowd" || mode === "done") {

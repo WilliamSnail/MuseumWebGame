@@ -28,7 +28,7 @@ import { casSellCap, casSellTip, casSellView } from "./credit.js";
 import { casCount, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain } from "../casino/book.js";
 import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
 import { casFill, casNum } from "../casino/core.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed, srvSecret } from "../core/logic_base.js";
 import { npcTrips } from "../npc/trip.js";
 import { casNpcSpend, crowdShopCounts, npcShopArrive } from "../npc/spend.js";
 import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
@@ -36,7 +36,8 @@ import { CAS_STOCK } from "../casino/text.js";
 
 // 亂數的祕密：伺服器每次處理前用 casInSecret(...) 設進來（Functions 的 stocksTwSecret/main，玩家讀不到）。沒設的時候（網頁、測試）用壹個固定字串——網頁拿不到真的曲線，只拿到伺服器算好的價
 let SECRET = "in-secret-unset";
-export function casInSecret(s) { if (typeof s === "string" && s) SECRET = s; return SECRET; }
+export const casInSecretOk = () => SECRET !== "in-secret-unset"; // 伺服器設過祕密沒有
+export function casInSecret(s) { if (typeof s === "string" && s) SECRET = srvSecret(s); return SECRET; }
 const inBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 const inN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const inDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -181,7 +182,7 @@ export const casInHalt = t => (t == null || !Number.isFinite(+t) ? false : casIn
 // ---------- 盤中價格（整天的曲線，種子有祕密） ----------
 const inGauss = rnd => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
 export function casInSeries(open, day, id, secret = SECRET) {
-  const C = NUM.casino.stockIn, step = C.daySd / 100 / Math.sqrt(C.ticks - 1), rnd = mulberry32(hashStr(`${secret}|${day}|${id}|series`));
+  const C = NUM.casino.stockIn, step = C.daySd / 100 / Math.sqrt(C.ticks - 1), rnd = mulberry32(secretSeed(`${secret}|${day}|${id}|series`, day));
   const lo = open * (1 - C.dayCap / 100), hi = open * (1 + C.dayCap / 100), out = [Math.max(C.floor, Math.round(open))];
   let p = open;
   for (let i = 1; i < C.ticks; i++) { p = Math.max(lo, Math.min(hi, p * (1 + step * inGauss(rnd)))); out.push(Math.max(C.floor, Math.round(p))); }
@@ -248,7 +249,7 @@ function inSettle(house, N) {
 }
 // 壹個價（第 k 個）：旅客散客下單 → 價格推一下 → 造市商回補。種子有祕密（玩家算不出旅客這個價下什麼單）
 function inTickStep(house, H, id, day, k, secret) {
-  const C = NUM.casino.stockIn, K = C.mkt, M = H.m, base = M.P[id], fv = H.open[id], rnd = mulberry32(hashStr(`${secret}|${day}|${id}|${k}|flow`));
+  const C = NUM.casino.stockIn, K = C.mkt, M = H.m, base = M.P[id], fv = H.open[id], rnd = mulberry32(secretSeed(`${secret}|${day}|${id}|${k}|flow`, day));
   const n = M.arr[id][k] || 0, ser = M.ser[id], past = ser.length >= 8 ? ser[ser.length - 8] : 0, ret = past > 0 ? Math.log(base / past) : 0;
   let q = 0, gross = 0;
   for (let i = 0; i < n; i++) {
@@ -318,7 +319,7 @@ export function casInJump(H, id, day, B, secret = SECRET) {
     if (n >= C.minPeople) { valid.push(n); const r = inRev(H, d, id), t = inTot(H, d, id); if (r !== null && t > 0) revs.push(r * n / t); }
   }
   if (a < C.minPeople || valid.length < C.minDays) return { m: 0, quiet: true };
-  const avg = valid.reduce((s, x) => s + x, 0) / valid.length, rnd = mulberry32(hashStr(`${secret}|${day}|${id}|jump`));
+  const avg = valid.reduce((s, x) => s + x, 0) / valid.length, rnd = mulberry32(secretSeed(`${secret}|${day}|${id}|jump`, day));
   const b = Number.isFinite(+B) ? Math.max(-1, Math.min(1, +B)) : 0;
   // 人數那項；營收那項（昨天的營收有記錄、前面有營收記錄的有效日夠多、平均營收夠大才算）
   let f = a / avg - 1;
@@ -341,9 +342,9 @@ export function casInNpcFor(H, d, secret = SECRET, npcDays, npcCtx) {
   if (trip && !inBox(H.vis[d])) { const ar = npcShopArrive(d, secret, npcCtx.list, npcCtx.counters); H.vis[d] = {}; for (const id of IN_STORES) H.vis[d][id] = ar[id].reduce((s, e) => s + e.n, 0); } // 房間即時人數看得到的那一部分（決定 0094）
   const fests = npcCtx && npcCtx.fest && Array.isArray(npcCtx.fest[d]) ? npcCtx.fest[d] : [], X = {};
   for (const id of IN_STORES) {
-    const players = inN(H.use[d] && H.use[d][id]), rnd = mulberry32(hashStr(`${secret}|${d}|${id}|npc`));
+    const players = inN(H.use[d] && H.use[d][id]), rnd = mulberry32(secretSeed(`${secret}|${d}|${id}|npc`, d));
     const cap = Math.max(Math.floor(players * C.npcShareMax / (100 - C.npcShareMax)), C.npcBase || 0); // 館友少的店，NPC、散客也至少能有 npcBase 位撐人氣（決定 0083）
-    const walk = C.npcWalk > 0 ? inPois(mulberry32(hashStr(`${secret}|${d}|${id}|walk`)), C.npcWalk) : 0; // 常來逛的散客：不看館友人數，每家每天固定有（決定 0083）
+    const walk = C.npcWalk > 0 ? inPois(mulberry32(secretSeed(`${secret}|${d}|${id}|walk`, d)), C.npcWalk) : 0; // 常來逛的散客：不看館友人數，每家每天固定有（決定 0083）
     let n = Math.min(cap, (trip ? trip.counts[id] : inPois(rnd, C.npcLambda)) + (npcCtx && npcCtx.crowd !== false ? crowdShop[id] : 0) + walk); // 有名字的 NPC ＋ 逛店的散客（照人數），合計最多占 npcShareMax%
     if (ev && ev.store === id) {
       const valid = [];
@@ -354,7 +355,7 @@ export function casInNpcFor(H, d, secret = SECRET, npcDays, npcCtx) {
       H.npcEv[d] = { store: id, name: typeof ev.name === "string" ? ev.name.slice(0, 40) : "", n: 0 };
     }
     if (!(ev && ev.store === id) && C.npcBurstPct > 0) { // 突發大事件（不預告）：獨立的亂數，不影響上面的抽法
-      const br = mulberry32(hashStr(`${secret}|${d}|${id}|burst`));
+      const br = mulberry32(secretSeed(`${secret}|${d}|${id}|burst`, d));
       if (br() * 100 < C.npcBurstPct) {
         const valid = [];
         for (let i = 1; i <= C.histDays && valid.length < C.avgDays; i++) { const t = inAvgTot(H, inAdd(d, -i), id); if (t >= C.minPeople) valid.push(t); }
@@ -363,7 +364,7 @@ export function casInNpcFor(H, d, secret = SECRET, npcDays, npcCtx) {
     }
     // 預告的活動：這家店今天有活動，festP 的機率辦成（種子有祕密）
     for (const f of fests.filter(f => f && f.store === id).slice(0, 2)) {
-      const fr = mulberry32(hashStr(`${secret}|${d}|${id}|fest`)), ok = fr() < C.festP;
+      const fr = mulberry32(secretSeed(`${secret}|${d}|${id}|fest`, d)), ok = fr() < C.festP;
       let extra = 0;
       if (ok) {
         const valid = [];
