@@ -301,6 +301,24 @@ T("跑的時候：分段抽，沒抽到的給畫面的資料裡沒有；晚抽�
     assert.strictEqual(v.run.beats.length, (k + 1) * C.segBeats); assert.strictEqual(v.run.order, null); assert.strictEqual(v.run.next, Math.round(at(0, lock + seg)));
   }
 });
+T("說沒事的 tick 真的什麼都不改；有段到期、換步、太久沒叫的要照舊進交易", () => {
+  let idle = 0, busy = 0;
+  for (let seed = 1; seed <= 5; seed++) {
+    const w = running(seed);
+    for (let s = 22; s < 80; s += 0.7) {
+      const t = at(0, s), yes = G.casRaceIdle(w.state, "a", w.state.who.a.name, t), before = JSON.stringify([w.state, w.ctx.house, w.ctx.wallets]);
+      assert.ok(w.go("a", { act: "tick" }, t).ok);
+      if (yes) { idle++; assert.strictEqual(JSON.stringify([w.state, w.ctx.house, w.ctx.wallets]), before, "seed " + seed + " s " + s); } else busy++;
+    }
+  }
+  assert.ok(idle > 50 && busy > 10, idle + " / " + busy);
+  const w = running(); w.go("a", { act: "tick" }, at(0, 43));
+  const name = w.state.who.a.name, next = 43 - C.lockSec + C.segBeats * C.beatMs / 1000;
+  assert.strictEqual(G.casRaceIdle(w.state, "a", name, at(0, 43.1)), true);
+  assert.strictEqual(G.casRaceIdle(w.state, "a", name, at(0, next)), false, "下一段到期");
+  assert.strictEqual(G.casRaceIdle(w.state, "b", name, at(0, 43.1)), false, "還沒記過的人");
+  assert.strictEqual(G.casRaceIdle(w.state, "a", name, at(0, 75)), false, "太久沒叫");
+});
 T("跑的時候丟：沒押的人能丟，落在下一段開頭；押的人那一注賠率跟著改，期望不變；重送只算一次、只扣一次", () => {
   let checked = 0;
   const key = G.pillowKeyOf({ 尺寸: "標準", 材質: "絨毛", 填充: "軟綿綿" }, null);

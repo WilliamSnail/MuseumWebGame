@@ -87,6 +87,14 @@ function raceSettle(state, ctx) {
 // ---------- 跑的時候丟東西（決定 0268） ----------
 // 第 k 段什麼時候抽（也是丟進第 k 段的截止）：那一段開播前 lockSec 秒
 const raceLockAt = (race, k) => { const C = NUM.casino.race; return raceRunStart(race) + k * C.segBeats * C.beatMs - C.lockSec * 1000; };
+// 這壹次 tick 會不會什麼都不改：跑和結算那兩步，沒有到期的段、自己「在看」的記號還新。伺服器用它決定要不要進交易（大家同壹刻催，不必都搶同壹份）
+export function casRaceIdle(state, uid, nick, now) {
+  const at = casRaceAt(now), me = state.who && state.who[uid], run = state.run;
+  if (at.race !== state.race || !me || me.name !== nick || now - me.seen >= RACE_SEEN_MS) return false;
+  if (at.step === "pay") return !!state.settled;
+  if (at.step !== "run" || !state.frozen || !run) return false;
+  return !!run.order || now < raceLockAt(state.race, run.beats.length / NUM.casino.race.segBeats);
+}
 // 收下了、下一段開頭才落下的
 const racePending = state => state.things.filter(t => t.beat === state.run.beats.length);
 // 跑的時候丟一樣：收就改賠率、放上跑道；不收回原因（什麼都不動）。扣抱枕由呼叫的人在同一個交易裡做
