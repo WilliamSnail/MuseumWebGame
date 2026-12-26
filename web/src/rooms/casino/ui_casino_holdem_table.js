@@ -219,6 +219,7 @@ export function holdemTable(st, o, act) {
   decorSeats(st, v, all);
   const bar = itemBar(st, v, act), at = rail.findIndex(n => n && n.classList.contains("blackjack-acts")), hint = narrow() ? rail.findIndex(n => n && n.classList.contains("hd-hint")) : -1;
   if (bar) rail.splice(at < 0 ? rail.length : at, 0, bar);
+  if (bar && chip && narrow()) { area.splice(area.indexOf(chip), 1); bar.prepend(chip); } // 手機桌布上沒空位（右上角會壓到標籤）：放道具列上面那條縫
   if (hint >= 0) { rail[hint].classList.add("hdi-hint"); area.push(...rail.splice(hint, 1)); } // 手機：那兩行搬到公共牌下面的空桌布，位置讓給道具
   return [[...area, edBadge(), tableNotes(v)], rail];
 }
