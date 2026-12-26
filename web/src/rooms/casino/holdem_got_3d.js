@@ -8,7 +8,7 @@ import { Group, PlaneGeometry } from "three";
 import { easeOut, glOverlay, gpuOk } from "../../fx/gl_stage.js";
 import { glow, overlayScene, puffTex } from "../../fx/gl_props.js";
 import { roomLight } from "../../fx/gl_mats.js";
-import { FIT, GLOW, inTurn, LIGHT, ready, settle } from "./holdem_act_3d.js";
+import { ITEM_FIT, GLOW, inTurn, LIGHT, ready, settle } from "./holdem_act_3d.js";
 
 const SEC = 1.6, WAIT = 1500, RARE = ["west", "ink"], TAU = Math.PI * 2;
 const span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), soft = x => x * x * (3 - 2 * x);
@@ -31,7 +31,7 @@ export function playGot(host, { kinds, spot, to, land = () => {}, ok = () => tru
     const pose = t => props.forEach(p => {
       const goal = to(p.k), b = goal ? mid(goal, host.getBoundingClientRect()) : { x: p.x, y: p.y }, come = easeOut(span(t, 0, 0.26)), go = soft(span(t, 0.72, 0.97)), big = (0.3 + 0.7 * come) * (1 - 0.78 * go); // 桌子重畫會換元件：每次都重新找
       const x = a.x + (p.x - a.x) * come, y = a.y + (p.y - a.y) * come;
-      p.g.position.set(x + (b.x - x) * go, -(y + (b.y - y) * go - Math.sin(Math.PI * go) * size * 0.2), 60); p.g.scale.setScalar(size / 2.3 * (FIT[p.k] || 0.7) * big); p.g.rotation.y = TAU * soft(span(t, 0.16, 0.7));
+      p.g.position.set(x + (b.x - x) * go, -(y + (b.y - y) * go - Math.sin(Math.PI * go) * size * 0.2), 60); p.g.scale.setScalar(size / 2.3 * (ITEM_FIT[p.k] || 0.7) * big); p.g.rotation.y = TAU * soft(span(t, 0.16, 0.7));
       if (p.ray) { p.ray.rotation.y = -p.g.rotation.y; p.ray.material.opacity = 0.85 * come * (1 - go); }
       if (t >= 0.97 && !p.hit) { p.hit = true; land(p.k); }
     });
