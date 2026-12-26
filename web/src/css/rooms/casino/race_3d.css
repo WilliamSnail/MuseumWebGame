@@ -1,5 +1,5 @@
 /* 佩佩賽跑的立體跑道（race_3d.js，前綴 r3-）：畫布，和在畫面外面的佩佩（小頭像＋第幾格） */
 .race-host > .gl-table, .race3d-host > .gl-table { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .r3-out { position: absolute; inset: 0; pointer-events: none; }
-.r3-far { position: absolute; visibility: hidden; display: flex; align-items: center; gap: 2px; padding: 2px 6px 2px 2px; border-radius: 8px; background: #2a1512e6; color: #fff3d6; font-size: var(--type-small); font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: inset 0 0 0 1px #e9c57a; }
+.r3-far { position: absolute; visibility: hidden; display: flex; align-items: center; gap: 2px; padding: 2px 6px 2px 2px; border-radius: 6px; background: #2a1512e6; color: #fff3d6; font-size: var(--type-small); font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: inset 0 0 0 1px #e9c57a; }
 .r3-far canvas { width: 26px; height: 26px; }
