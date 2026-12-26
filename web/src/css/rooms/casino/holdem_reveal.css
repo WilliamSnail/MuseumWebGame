@@ -1,0 +1,2 @@
+/* 德州賭神版的顯影特效（12-26，前綴 hdv）。壹張畫布蓋在桌上，不接點擊，按鍵照樣能按。 */
+.hdv { position: absolute; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; }
