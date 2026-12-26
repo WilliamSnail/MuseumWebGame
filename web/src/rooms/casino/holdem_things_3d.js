@@ -116,7 +116,7 @@ const MAKE = {
     // 音符：兩個單的、壹個連著的
     const ink = new MeshStandardMaterial({ color: "#ffd866", roughness: 0.35, emissive: "#f0a820", emissiveIntensity: 0.55 }), head = (n, x) => { add(n, new SphereGeometry(0.13, 24, 16), ink, x, -0.2, 0, 0, 0, 0.35).scale.set(1.25, 0.9, 0.5); add(n, box(0.04, 0.5, 0.05, 0.008, 0.012), ink, x + 0.13, 0.06); };
     const notes = [0, 1, 2].map(i => { const n = new Group(); if (i === 1) { head(n, -0.22); head(n, 0.18); add(n, box(0.44, 0.1, 0.06, 0.01, 0.02), ink, 0.11, 0.28); } else { head(n, -0.08); const flag = new Shape(); flag.moveTo(0, 0); flag.quadraticCurveTo(0.24, -0.08, 0.2, -0.32); flag.quadraticCurveTo(0.14, -0.16, 0, -0.14); add(n, push(flag, 0.05, 0.008), ink, 0.05, 0.31); } n.position.set(-0.38, 0, Z); n.scale.setScalar(0.0001); g.add(n); return n; });
-    g.rotation.set(0.14, -0.36, -0.05); return { g, parts: { cone, needle, notes } };
+    g.rotation.set(0.14, -0.36, -0.05); return { g, parts: { cone, needle, notes, rod } };
   },
 };
 const KIT = { add, box, push, round };
@@ -125,6 +125,7 @@ export const watchArm = k => makeArm(k, KIT);
 export const ITEM_IDS = Object.keys(MAKE).filter(k => k !== "letter");
 export const makeItem = k => (MAKE[k] ? MAKE[k]() : null);
 const POSE = {
+  radio: ({ g, parts: { rod } }) => { rod.scale.setScalar(0.55); rod.rotation.z = -0.15; g.rotation.set(0.1, -0.16, 0); }, // 天線收短、轉正：位置讓給喇叭和指針
   us({ g, parts }) { g.rotation.set(0.16, -0.26, 0); parts.arms.forEach(a => { a.scale.z = 0.4; }); g.scale.y = 1.2; },
   regret({ g, parts }) { g.rotation.set(0.05, -0.12, 0.32); parts.grip.scale.y = 0.5; parts.grip.position.set(0.66, -0.06, 0); parts.grip.rotation.z = 0.1; },
   west({ g, parts }) { g.children[0].rotation.set(0.62, -0.22, 0); parts.lid.rotation.x = -1.7; },
