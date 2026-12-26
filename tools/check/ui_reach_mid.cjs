@@ -37,7 +37,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     const lib = require("../dev/emu/emu_lib.cjs"), un = async p => { const r = await p; return r.result || { ok: false, reason: (r.error || {}).message || JSON.stringify(r).slice(0, 120) }; }, [A, Y] = [await lib.asUser(SET, "甲"), await lib.asUser(SET, "乙")];
     const db = (at, method = "GET", body) => fetch(`http://127.0.0.1:${lib.ports(SET).rtdb}/${at}.json?ns=demo-pepe4`, { method, headers: { Authorization: "Bearer owner" }, body: body && JSON.stringify(body) }).then(r => r.json());
     for (const u of [A, Y]) { const old = await db("partyOf/" + u.uid); if (old) await u.call("partyAction", { pid: old.pid || old, act: "leave" }); }
-    await db("status/" + Y.uid, "PUT", { nick: "乙", state: "online", room: "casino", at: Date.now() });
+    for (const [u, nick] of [[A, "甲"], [Y, "乙"]]) await db("status/" + u.uid, "PUT", { nick, state: "online", room: "casino", at: Date.now() }); // 只跑這一組時甲沒進過館，接受邀請會回「甲 已經離線了」
     const open = await un(A.call("casinoHoldem", { act: "open", lv: 0, buy: 100000 })), inv = open.pid ? await un(A.call("invite", { to: Y.uid, kind: "holdem" })) : {}, yes = inv.iid ? await un(Y.call("inviteReply", { iid: inv.iid, accept: true })) : {}, look = yes.pid ? await un(Y.call("casinoHoldem", { act: "buyin", pid: yes.pid })) : { ok: false, reason: "沒走到：" + JSON.stringify([open.reason, inv, yes]).slice(0, 200) };
     check("德州：剛接受邀請，看得到桌子、沒有紅字", look.ok === true && !!look.view); if (look.ok !== true) console.log("　　" + look.reason);
     const sat = yes.pid ? await un(Y.call("casinoHoldem", { act: "buyin", pid: yes.pid, buy: 100000 })) : {}; check("德州：說好帶多少就坐得下", sat.ok === true); if (sat.ok !== true) console.log("　　" + sat.reason);
@@ -81,8 +81,8 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     },
     德州: async () => { // 打牌中要好幾個人，用假伺服器的畫面（排版是同壹份）
       await holdemJoin();
-      for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"]]) {
-        await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.run("document.body.classList.add('orient-skip')"); await m(name);
+      for (const [k, name] of [["open", "德州·還沒開桌"], ["wait", "德州·等人"], ["join", "德州·被邀請"], ["full", "德州·輪到我"], ["other", "德州·別人"], ["over", "德州·攤牌"], ["open&tables=three", "德州·開著的桌"], ["play&knock", "德州·有人想坐"], ["full&knock", "德州·滿桌有人想坐"]]) {
+        await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.until("!document.querySelector('.cas-wait')", 30000); await B.run("document.body.classList.add('orient-skip')"); if (k.includes("tables")) await B.run(tap("現在有")); await m(name);
         if (k === "full" && (await step("德州加注", tap("加注"), 1200))) await m("德州·加注");
       }
     },

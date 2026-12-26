@@ -56,6 +56,15 @@ const HINTS = {
   zero: v => { const [xy, fu, kk, me] = v.seats; kk.nick = "阿福福（很長的職稱）"; v.res = { hand: 12, how: "fold", winners: [kk.uid], pot: 12345000, rake: 0, net: { [xy.uid]: 0, [fu.uid]: -5000, [kk.uid]: 5000, [me.uid]: 0 }, board: [], street: 0, pots: [{ amount: 12345000, winners: [kk.uid], elig: [kk.uid] }] }; v.board = []; me.last = { a: "fold", amt: 0 }; }, // 底池故意寫很大，看手機放不放得下
   win: v => { const [xy, fu, kk, me] = v.seats; v.res = { hand: 12, how: "fold", winners: [me.uid], pot: 180000, rake: 9000, net: { [xy.uid]: -50000, [fu.uid]: -60000, [kk.uid]: -10000, [me.uid]: 111000 }, board: v.board, street: 2, pots: [{ amount: 180000, winners: [me.uid], elig: [me.uid] }], back: { uid: me.uid, amt: 230000 } }; v.board = v.board.slice(0, 4); },
 };
+// 開著的桌的假資料：?mock&tables=none｜one｜three&holdem=open
+export function holdemTablesMock(search) {
+  const n = (/[?&]tables=(\w+)/.exec(search) || [])[1], seat = (uid, nick, npc, playing = true) => ({ uid, nick, npc, playing });
+  const at = Date.now(), lv = i => { const [sb, bb] = NUM.casino.holdem.levels[i]; return { bl: [sb, bb], min: bb * NUM.casino.holdem.buyMinBB }; };
+  const a = { ...lv(0), free: 3, open: true, at, seats: [seat("u-mi", "阿咪", false), seat("u-fu", "阿福", false), seat("npc:v-wei", "阿偉", true)] };
+  const b = { ...lv(1), free: 0, open: false, at, seats: [seat("u-kk", "名字很長的館友老K", false), seat("u-ch", "阿茶", false), seat("u-xy", "小雨", false), seat("u-dd", "大華", false), seat("u-ee", "美美", false), seat("u-ff", "阿傑", false, false)] };
+  const c = { ...lv(3), free: 4, open: true, at, seats: [seat("u-rich", "有錢人", false), seat("npc:v-bin", "彬彬", true)] };
+  return n === "one" ? { "p-a": a } : n === "three" ? { "p-a": a, "p-b": b, "p-c": c } : {};
+}
 const ASKS = { ask: "over", ask5: "six", askwait: "wait", askplay: "play" }, CHA = "v-lantern";
 function askView(mode, me) {
   const v = hintView(ASKS[mode], me), now = v.now; v.seats = v.seats.filter(s => s.uid !== "npc:" + CHA);
@@ -82,7 +91,16 @@ function yieldView(me) {
 // 從打牌演到攤牌：第壹次給「輪到別人」，兩秒後時間到，再問就是打完的樣子
 const SHOWS = { show: "over", showlose: "lose", showtie: "tie" }; let asked = 0;
 function showdownView(mode, me) { const v = hintView(asked++ ? SHOWS[mode] : "other", me); if (asked < 2) v.deadline = v.now + 2000; else { v.rev = 2; v.deadline = v.now + NUM.casino.holdem.showMs; } return v; }
+// 要求加入的假回答（&knock：桌上有人來問）
+const joinReply = d => (d.act === "joinAsk" ? { ok: true, until: Date.now() + 60000 } : d.act === "joinCancel" || d.act === "joinAnswer" ? { ok: true } : null);
 export function holdemAnswer(mode, d, me) {
+  const r = answerFor(mode, d, me); // &knock：桌上有館友想坐下來
+  if (r && r.view && typeof location !== "undefined" && /[?&]knock\b/.test(location.search)) r.view = Object.assign({}, r.view, { join: { uid: "u-mi", nick: "阿咪", until: Date.now() + 55000, seen: r.view.now } });
+  return r;
+}
+function answerFor(mode, d, me) {
+  const j = joinReply(d);
+  if (j) return j;
   if (SHOWS[mode] && ["open", "buyin", "tick"].includes(d.act)) return { ok: true, pid: "mock-pid", view: withTalk(showdownView(mode, me)) };
   if (mode === "yield" && ["open", "buyin", "tick", "unwait"].includes(d.act)) { if (d.act === "unwait") waited = true; return { ok: true, pid: "mock-pid", view: yieldView(me) }; }
   try { if (mode === "first") localStorage.removeItem("pm-cas-hd-how"); else localStorage.setItem("pm-cas-hd-how", "1"); } catch (e) { /* 測試裡沒有 localStorage */ } if (mode === "first") mode = "wait"; // first：這台機器第壹次坐下，「怎麼玩」會自己打開；其他樣子當作看過了
