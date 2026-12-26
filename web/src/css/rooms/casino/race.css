@@ -131,7 +131,7 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
   .race-tossrow.has-yell > .race-toss > .race-ico { width: 20px; height: 20px; }
   .race-tossrow.has-yell .race-toss b, .race-tossrow.has-yell .race-front b { white-space: nowrap; }
 }
-@media (min-width: 1000px) { .race-tossrow.has-yell .race-toss.yell, .race-lock .race-toss.yell { width: 184px; min-width: 184px; } } /* 倒數換字，鈕不跟著變窄 */
+@media (min-width: 1000px) { .race-tossrow.has-yell .race-toss.yell, .race-lock .race-toss.yell { width: 232px; min-width: 232px; } .race-toss.yell small, .race-toss.yell b { white-space: nowrap; } } /* 倒數換字，鈕不跟著變窄；那句要壹行放得下 */
 .race-lock .race-toss b { color: inherit; font-size: var(--type-small); }
 .race-lock em.down { color: var(--money-down); font-weight: 800; } .race-lock em.up { color: var(--money-up); font-weight: 800; }
 .race-lock p { display: flex; flex-direction: column; align-items: center; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
