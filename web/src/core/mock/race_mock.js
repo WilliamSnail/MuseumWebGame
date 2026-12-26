@@ -1,12 +1,24 @@
 // ================================================================
 //  佩佩賽跑的假資料（決定 0265）。照佩佩賽跑規劃第六節：公開的壹份＋自己的壹份。
-//  網址 ?mock&race=cheer｜bet｜run｜pay#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
+//  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
 const NPCS = [["npc:v-jie", "杰哥"], ["npc:v-wei", "阿偉"], ["npc:v-bin", "彬彬"], ["npc:v-weima", "阿偉的阿嬤"]];
 const SAY = [["npc:v-jie", "我跟你說，看腳就知道。"], ["npc:v-bin", "對不起，我幫你加油了。"], ["npc:v-weima", "慢慢跑，不要跌倒。"]];
 const BEATS = [[4,3,2,2,3],[4,2,2,1,3],[3,3,3,3,3],[3,3,3,2,2],[2,2,3,2,3],[2,3,3,4,2],[2,3,3,4,3],[1,3,3,4,2],[2,3,3,3,2],[1,3,2,3,2],[1,2,2,3,2]]; // 照結算的名次湊的：黃、黑、綠過終點
 let me = null; // 這個分頁的假場子
+// race=flow：照時間走的壹場，押 6 秒 → 跑（分段抽，過了時間又有人問才抽）→ 結算，量卡不卡用。
+//   &lag=秒 伺服器回得多慢；&late=毫秒 伺服器的鐘比這台慢多少
+const arg = k => +(new RegExp("[?&]" + k + "=([\\d.]+)").exec(location.search) || [])[1] || 0;
+export const raceLag = () => arg("lag") * 1000;
+function flow(uid) {
+  const now = Date.now() - arg("late"), F = me && me.t0 ? me : (me = { t0: now, n: 0, step: "bet" }), bet = F.t0 + 6000, start = bet + 3000;
+  if (F.step === "bet" && now >= bet) F.step = "run"; if (F.step === "run" && now >= bet + 25000) F.step = "pay";
+  if (F.step !== "bet") while (F.n < 12 && (F.step === "pay" || now >= start + F.n * 850 - 2000)) F.n += 4;
+  const { view: v, mine } = build(F.step, uid), all = F.n >= 12; mine.bets = []; v.who[0].bets = []; v.until = F.step === "bet" ? bet : bet + (F.step === "run" ? 25000 : 40000);
+  if (v.run) Object.assign(v.run, { start, seg: 4, beats: BEATS.slice(0, F.n), next: all ? null : start + F.n * 850 - 2000 }, all ? {} : { order: null, close: null, tie: null });
+  return { view: v, mine };
+}
 
 function build(step, uid) {
   const after = step !== "cheer", running = step === "run" || step === "pay";
@@ -53,6 +65,7 @@ export function raceAnswer(mode, d, uid) {
   if (d.act === "npcWho") return { ok: true, list: [{ id: "v-poet", name: "阿墨" }, { id: "v-taxi", name: "成哥" }], off: [] };
   if (d.act === "npcInvite") return { ok: false, reason: "（假的）今天先不來。" };
   if (d.act === "leave") { me = null; return { ok: true }; }
+  if (mode === "flow") { const { view, mine } = flow(uid); return { ok: true, chips: mine.chips, view, mine }; }
   const step = SECS[mode] ? mode : "cheer";
   if (!me || me.mode !== step) me = build(step, uid);
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
