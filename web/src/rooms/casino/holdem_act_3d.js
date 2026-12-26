@@ -36,12 +36,13 @@ const ACT = {
     const up = soft(span(t, 0.12, 0.45)), look = hop(span(t, 0.45, 0.85)); g.rotation.set(-0.1 * up, 0.3 * up, 0.5 - 0.5 * up); eyes.forEach(e => { e.material.emissiveIntensity = 0.25 + 1.2 * look; });
   },
 };
-const LIGHT = { ambient: 0.75, sun: 2.4 }, GLOW = 0.75;
-const FIT = { ring: 0.63, choco: 0.51, us: 0.7, swap: 0.73, west: 0.66, regret: 0.7 }; // 有的看起來比較大，調成差不多
+export const settle = (k, m) => { if (ACT[k]) ACT[k](m, new Group(), { us: 1, west: 0.4 }[k] || 0); }; // 零件放回拿著看的樣子：巧克力上次掰掉的那塊要接回去、鏡腳和盒子打開
+export const LIGHT = { ambient: 0.75, sun: 2.4 }, GLOW = 0.75;
+export const ITEM_FIT = { ring: 0.63, choco: 0.51, us: 0.7, swap: 0.73, west: 0.66, regret: 0.7 }; // 有的看起來比較大，調成差不多
 
 // 做好的留著，下次直接用。準備的時候分好幾段，中間讓畫面動，不會頓在那裡
 const kept = new Map(), rest = () => new Promise(ok => setTimeout(ok, 16));
-const ready = k => { if (!kept.has(k)) kept.set(k, make(k).catch(e => { kept.delete(k); throw e; })); return kept.get(k); };
+export const ready = k => { if (!kept.has(k)) kept.set(k, make(k).catch(e => { kept.delete(k); throw e; })); return kept.get(k); };
 async function make(k) {
   await matsReady(); const m = k === "swap" ? makeRub() : makeItem(k), { ren } = glOverlay(), scene = new Scene(), cam = new PerspectiveCamera(30, 1, 10, 3000), maps = new Set(); await rest();
   scene.add(...overlayLights(LIGHT.ambient, LIGHT.sun), m.g); scene.environment = roomLight(); scene.environmentIntensity = GLOW; await ren.compileAsync(scene, cam); await rest();
@@ -51,6 +52,7 @@ async function make(k) {
 export async function prepItems() { if (gpuOk()) for (const k of Object.keys(ACT)) { try { await ready(k); } catch (e) { return; } await new Promise(ok => setTimeout(ok, 250)); } }
 
 let turn = Promise.resolve(); // 壹個演完再下壹個
+export const inTurn = (job, fail) => { turn = turn.then(job).catch(fail); };
 export function playItem(host, { k, from, mine = false, done = () => {} }) {
   let S = null, m = null, over = false, start = performance.now();
   const end = () => { if (over) return; over = true; if (m) m.g.removeFromParent(); if (S) S.end(); // 造型先拿下來，才不會跟著丟掉
@@ -63,7 +65,7 @@ export function playItem(host, { k, from, mine = false, done = () => {} }) {
     const { scene, st } = S, size = Math.min(150, box.width * 0.3, box.height * 0.26), inner = new Group(), all = new Group(), dark = new Mesh(new PlaneGeometry(3.4, 3.4), new MeshBasicMaterial({ map: puffTex(), color: "#000000", transparent: true, opacity: 0, depthWrite: false }));
     scene.environment = roomLight(); scene.environmentIntensity = GLOW; dark.position.set(0.08, -0.2, -2); dark.renderOrder = -1; inner.add(m.g); all.add(dark, inner); scene.add(all);
     const small = mine && box.width < 700 ? 0.8 : 1, edge = size * (mine ? 0.26 : 0.4), inside = (v, max) => Math.max(edge, Math.min(max - edge, v)), to = { x: inside(at.x - (mine ? size * 0.2 : 0), box.width), y: inside(at.y - (mine ? size * 0.22 : 0), box.height) }; // 自己的往左上挪，手機再小壹點：看得到剩多少籌碼
-    const pose = t => { const on = easeOut(span(t, 0, 0.16)) * (1 - soft(span(t, 0.88, 1))); ACT[k](m, inner, t); all.position.set(at.x + (to.x - at.x) * on, -(at.y + (to.y - at.y) * on), 60); all.scale.setScalar(Math.max(0.001, size / 2.3 * (FIT[k] || 1) * small * on)); dark.material.opacity = 0.6 * on; };
+    const pose = t => { const on = easeOut(span(t, 0, 0.16)) * (1 - soft(span(t, 0.88, 1))); ACT[k](m, inner, t); all.position.set(at.x + (to.x - at.x) * on, -(at.y + (to.y - at.y) * on), 60); all.scale.setScalar(Math.max(0.001, size / 2.3 * (ITEM_FIT[k] || 1) * small * on)); dark.material.opacity = 0.6 * on; };
     pose(0); S.show(); const look = new MutationObserver(() => { if (!S.gone() && host.isConnected && !st.canvas.isConnected && st.view) S.show(); }); look.observe(host, { childList: true }); // 桌子重畫：畫布放回去
     await st.run(mine && (k === "us" || k === "west") ? QUICK : SEC, t => { if (!over && !S.gone()) pose(t); }, t => t); look.disconnect(); end();
   }).catch(end);

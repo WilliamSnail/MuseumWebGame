@@ -81,7 +81,8 @@ function useMock(d, me) {
 }
 // 賭神版的假資料：網址加 &god（&seen＝用過有框眼鏡、有人看了我、有人戴過隱形的；&used＝道具大多用過了；&west＝隱形眼鏡看到對手兩張）
 function godView(v) {
-  const q = typeof location === "undefined" ? "" : location.search;
+  const q = typeof location === "undefined" ? "" : location.search, got = /[?&]got=([a-z,]+)/.exec(q);
+  if (got && v.phase === "over") v.playGot = got[1].split(","); // &got=choco,west：這手打牌拿到的（配 over，兩種桌都算）
   if (!/[?&]god\b/.test(q)) return v;
   const used = /[?&]used\b/.test(q), over = v.phase === "over";
   const why = used ? { choco: "這手吃過了。", ring: "這手轉過了。", us: "這手已經用過眼鏡或變牌。", west: "這手已經用過眼鏡或變牌。", swap: "這手已經用過眼鏡或變牌。", regret: over ? "" : "這手打完才能用。" } : { choco: "", ring: "", us: "", west: "", swap: "", regret: over ? "" : "這手打完才能用。" };
