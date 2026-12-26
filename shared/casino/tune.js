@@ -47,7 +47,7 @@ export function casRadioPlay(t, uid, d, ctx, now) {
   if (!tune) return no("先選一首。");
   if (id) hiFix(w).radio = id;
   (s.hi && typeof s.hi === "object" ? s.hi : (s.hi = {})).radio = tune;
-  t.hiRadio = { until: now + NUM.casino.holdem.items.radioMs };
+  t.hiRadio = { until: now + NUM.casino.holdem.items.tuneMs };
   (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push({ k: "radio", uid, nick: s.nick, tune, at: t.acts | 0 });
   return { ok: true, tune };
 }
