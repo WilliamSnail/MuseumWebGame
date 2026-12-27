@@ -8,6 +8,9 @@
 // ================================================================
 import { notSent, turnSpot } from "./holdem_hints.js";
 
+// 做記號：真的做成了才說。拒絕、桌子收了、桌上往下打了、重複送的都不說
+export const inkSetSay = (r, hands) => (r && r.ok !== false && !r.gone && !r.stale && !r.again ? `做好了。${hands} 手內別人拿到這張，你看得出來。` : "");
+
 export function startSend(st, at) { st.busy = true; st.sending = at ? "yes" : ""; st.job = { pid: st.pid, at: at || "" }; return st.job; }
 export function endSend(st) { st.busy = false; st.sending = ""; st.job = null; }
 export function sendPassed(st, v) {

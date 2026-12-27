@@ -313,8 +313,16 @@ body:has(.race-cells) .sy-pill-x { display: none; } /* 右邊露半個＋淡出�
 .race-tips { display: flex; flex-direction: column; gap: 4px; }
 .race-tips > div { display: flex; align-items: center; gap: 8px; padding: 2px 8px; }
 .race-tips dt { display: flex; align-items: center; gap: 4px; flex: none; width: 5em; font-weight: 800; }
+/* 邀人那頁的館友（ui_invite_friends.js）：照旅客那一列的深色樣子；上面 .race-sheet ul／li 是跑者的格子，這裡要蓋掉 */
+.race .race-sheet.hex ul.cas-ni-list { display: flex; flex-direction: column; flex: none; gap: 4px; }
+.race .race-sheet.hex ul.cas-ni-list li { display: flex; flex-direction: row; flex: none; align-items: center; gap: 8px; width: 100%; max-width: 420px; margin-inline: 0; padding: 4px 8px; border: 2px solid #F3EBD833; border-radius: 10px; background: none; color: #F3EBD8; }
+@media (max-width: 480px) { .race-sheet .cas-ni-list { --face: 32px; } .race .race-sheet.hex ul.cas-ni-list li { gap: 6px; padding-inline: 6px; } .race-sheet .cas-ni-list li > button { padding-inline: 8px; letter-spacing: 0; } } /* 十二個字的名字放得下一行 */
+.race-sheet .cas-ni-h, .race-sheet .cas-ni-empty { color: #C9BFA8; }
+.race-sheet.race-askbox .race-sheet-head { position: sticky; top: -12px; z-index: 1; padding-block: 4px; background: #0F2A1E; } /* 館友多到要往下滑，「關掉」還按得到 */
 .race-guests { display: flex; flex-direction: column; gap: 8px; }
-.race-guest { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 360px; margin-inline: auto; } .race-guest .seats-face { width: 36px; height: 36px; } .race-guest-who { flex: 1; min-width: 0; display: flex; flex-direction: column; } .race-guest .btn { flex: none; white-space: nowrap; }
+.race-askcols, .race-askcol { display: flex; flex-direction: column; gap: 6px; flex: none; }
+@media (min-width: 900px) { .race-sheet.race-askbox > .race-askcols { display: grid; grid-template-columns: repeat(2, minmax(0, 420px)); align-items: start; gap: 24px; max-width: none; margin-inline: 0; } }
+.race-guest { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; margin-inline: 0; padding-inline: 8px; } .race-guest .seats-face { width: 36px; height: 36px; } .race-guest-who { flex: 1; min-width: 0; display: flex; flex-direction: column; } .race-guest .btn { flex: none; white-space: nowrap; }
 .race-guest.off .seats-face { filter: grayscale(1); opacity: .6; } .race-guest.off b { opacity: .65; } .race-guest-why { flex: none; max-width: 48%; text-align: center; text-wrap: balance; color: #C9BFA8; }
 
 /* 全館的提示條在這個畫面搬到最上面（原本的位置是跑道正中間）；開跑的時候先等著，跑完才跳（fx_misc 的 --toast-hold） */
@@ -347,7 +355,7 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-invite { width: auto; min-height: 36px; padding: 0 12px; border-radius: 99px; }
   .race-say { left: 12px; right: 12px; top: 40px; }
   .race-do { flex: none; }
-  .race-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: center; column-gap: 12px; max-height: 40px; overflow: hidden; font-size: var(--type-tiny); }
+  .race-info { align-items: center; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: center; column-gap: 12px; max-height: 40px; overflow: hidden; font-size: var(--type-tiny); }
   .race-info b { color: #FFD34D; }
   .race .race-plate { margin-left: auto; }
   .race-info span:empty { display: none; }
@@ -410,8 +418,6 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-podium div { flex-direction: column; gap: 0; height: 66px; } .race-podium .n1 div { height: 110px; } .race-podium .n2 div { height: 86px; }
 
   .race-sheet > * { width: 100%; max-width: 760px; margin-inline: auto; }
-  .race-guests { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 16px 12px; padding-top: 8px; }
-  .race-guest { flex-direction: column; width: 132px; margin: 0; padding: 12px 8px; border: 2px solid #F3EBD833; border-radius: 10px; } .race-guest .seats-face { width: 56px; height: 56px; } .race-guest-who { flex: none; align-items: center; text-align: center; } .race-guest .cas-ni-w { white-space: normal; }
 }
 /* 電腦但不夠寬（1000～1199）：卡片放不下能力的名字，只留圖示和格子 */
 @media (min-width: 1000px) and (max-width: 1199px) {
@@ -730,6 +736,8 @@ body.reduce-motion .race-dot { transition: none; }
 .race-face2 { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #FFF8E6; box-shadow: 0 0 0 2px #7A4A10; overflow: hidden; font-style: normal; font-weight: 900; color: #7A4A10; }
 .race-face2 .race-art { width: 28px; height: 28px; }
 .race.combo .race-go .race-pair { line-height: 1; margin-bottom: 4px; } .race.combo .race-go small { line-height: 1.2; } /* 頭像的圓框不蓋到下面那行 */
+.race-mine { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; } .race-mine > small { font-size: var(--type-tiny); font-weight: 800; }
+.race-mine .race-chip-face, .race-mine .race-chip-face .race-art { width: 18px; height: 18px; } .race-mine .race-chip .rbet-ico { width: 22px; height: 18px; } .race-mine .race-chip .rbet-arrow { width: 16px; height: 14px; }
 .race-redo { padding: 2px 12px; border: 1px solid #7A4A10; border-radius: 6px; background: #FFF6DC; color: #4A2A08; font: inherit; font-size: var(--type-tiny); font-weight: 800; cursor: pointer; }
 .race.combo .race-stake { position: absolute; top: 28px; left: 50%; translate: -50% 0; z-index: 2; padding: 0 4px; border-radius: 10px; background: #7A1F28; color: #FFF6DC; pointer-events: none; }
 .race.combo .race-stake-row em, .race.combo .race-stack { display: none; }
@@ -761,9 +769,12 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-go { order: 3; flex: none; min-height: 52px; }
   .race.combo .race-go .race-face2, .race.combo .race-go .race-face2 .race-art { width: 24px; height: 24px; }
   .race[data-step="run"] .race-on .seats-face:nth-of-type(n+3) { display: none; } /* 猜兩隻的壹筆算兩隻，卡片上的頭像變多：最多兩個 */
+  .race.combo .race-stake { left: auto; right: -2px; translate: none; padding-inline: 2px; } /* 金額靠右，左邊直著的吃香、吃虧要露得出來 */
 }
 @media (max-width: 999px) and (max-height: 700px) {
-  .race.combo .race-detail { display: none; }
+  .race.combo[data-step="bet"] .race-detail { display: block; }
+  .race.combo[data-step="bet"] .race-more.short { min-height: 0; padding: 0 6px; column-gap: 6px; row-gap: 0; font-size: var(--type-tiny); }
+  .race.combo .race-more.short p { margin: 0; }
   .race.combo .race-bet { gap: 2px; }
   .race.combo .race-kind button { min-height: 40px; }
   .race.combo .race-kind .rbet-ico { width: 54px; height: 38px; }
@@ -773,4 +784,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-stake { top: 16px; }
   .race.combo .race-do { display: none; }
   .race.combo .race-ontop > .race-plate { position: absolute; left: 4px; bottom: 4px; }
+  .race.combo:not([data-step="run"]) .race-map:not(.big) { left: auto; flex-direction: column; align-items: center; padding: 2px; border: 2px solid #E0B75A; background: #0F2A1E; pointer-events: auto; } /* 格數、地板寫在地圖下面，左下不擋佩佩 */
+  .race.combo:not([data-step="run"]) .race-map:not(.big) > * { padding: 0; border: 0; background: none; }
+  .race.combo .race-floor { display: inline-flex; align-items: center; gap: 4px; } .race.combo .race-floor .race-ico { width: 16px; height: 16px; }
 }

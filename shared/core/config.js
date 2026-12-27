@@ -332,6 +332,7 @@ export const NUM = {
     slotsMax: 12,           // 給別人看的展台最多幾座（別人的存檔不能相信）
     claimMax: 30,           // 一次最多領幾封伺服器的信
     mailListMax: 60,        // 信箱一次列幾封伺服器的信
+    mailScanMax: 300,       // 沒領的信最多讀幾封來排（讀的順序跟時間沒關係，只讀 60 封會漏掉新的）
     giftListMax: 60,        // 送佩佩的框一次列幾隻（按「再多列」看更多）
     callListMax: 10,        // 「請你去看展廳」的通知一次列幾則（今天、昨天沒看的）
   },
@@ -707,7 +708,7 @@ export const NUM = {
       // 直接用真實價（11-14，規劃 2.8l，翊文：「維持，直接用真實價即時成交」）：direct 開＝遊戲價 ＝ 倍數 × 真實價（每分鐘抓、即時成交；下面的錨點、橋、拉回、drag 都不用，測試設 false 走舊的）。
       //   staleMin 超過幾分鐘沒有新的真實價，這支暫停買賣（價停在最後一個價、標「未更新」）；holdPct 每天換日，持股市值的這個 % 從錢包搬進博物館資金（持有成本，取代 drag；%。決定 0170：0.04 → 0.025，一年約 9%；econ:check 要求一年高於 8%）。
       //   換比例零頭 stockRebase 照舊。真實價的合理範圍 sane（相對前壹收盤的倍數）：超出的當壞資料不收
-      direct: true, staleMin: 3, holdPct: 0.025, sane: [0.5, 2], jump: 1.6, jumpPx: 1.85, unhold: {}, unholdSp: {},
+      direct: true, staleMin: 3, holdPct: 0.025, sane: [0.5, 2], jump: 1.6, jumpPx: 1.85, unhold: {}, unholdSp: {}, liqSkip: 0.25 /* 股價比例對不上時用 */,
       // 台股盤中（11-14，規劃 2.8d，shared/stock/tw.js）：from／len 開盤、收盤（台灣時間 09:00 起算的分鐘，09:00～13:30 ＝ 0～270）；seg 幾分鐘壹個真實錨點；
       //   giveUp 開盤後超過幾分鐘還沒抓到第壹個價，當天不開；retry 錨點時間過了幾分鐘內重抓，再抓不到這壹段真實成分當 0；
       //   minSd 兩個錨點之間每分鐘隨機走的標準差 %；band 夾在前壹收盤 ±幾 %（台股漲跌停）；sd15 各股 15 分鐘標準差 %（規劃 2.8d 第 3 節的真實資料）
@@ -779,7 +780,7 @@ export const NUM = {
     //   edge：莊家優勢（賠率＝floor((1−優勢)÷中獎機率×10)÷10）；maxWin：任何結果下單轉最多贏多少（所以賠率高的押法能押的少）；maxBets：壹轉最多幾筆押法。
     // 佩佩賽跑（決定 0265，shared/casino/race.js、race_odds.js）：五隻同時跑、全館同一場，照時鐘排。on: false ＝ 還沒開。
     // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
-    race: { on: true, stepSec: { cheer: 30, bet: 20, pay: 15 } /* 跑的那一步照賽道長度算（決定 0270） */, runPerCell: 0.45, runBase: 12, beatMs: 850, segBeats: 4, lockSec: 3, yell: { perRace: 3, gapSec: 5, surge: { rate: 0.1, from: 4, span: 6, upTo: 0.65 } /* 衝一下（決定 0271）：每場每隻抽一次 rate，押了那隻的人喊了才作數；第一次喊的時候定拍子：還沒送到畫面、第 from 拍以後、整場六成五（upTo）以前隨機一拍，剩不到 span 拍就只是喊 */ } /* 跑的時候喊加油（race_yell.js）：一場幾次、兩次隔幾秒 */, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1, combo: { on: false /* 連贏、照順序（決定 0277）：量過、審查 7 分、畫面好了才開 */, top: { pair: 50, order: 100 } /* 這兩種最高幾倍（含本金） */ },
+    race: { on: true, stepSec: { cheer: 30, bet: 20, pay: 15 } /* 跑的那一步照賽道長度算（決定 0270） */, runPerCell: 0.45, runBase: 12, beatMs: 850, segBeats: 4, lockSec: 3, yell: { perRace: 3, gapSec: 5, surge: { rate: 0.1, from: 4, span: 6, upTo: 0.65 } /* 衝一下（決定 0271）：每場每隻抽一次 rate，押了那隻的人喊了才作數；第一次喊的時候定拍子：還沒送到畫面、第 from 拍以後、整場六成五（upTo）以前隨機一拍，剩不到 span 拍就只是喊 */ } /* 跑的時候喊加油（race_yell.js）：一場幾次、兩次隔幾秒 */, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1, combo: { on: true /* 連贏、照順序（決定 0277） */, top: { pair: 50, order: 100 } /* 這兩種最高幾倍（含本金） */ },
       Lmin: 50, Lmax: 105 /* 賽道幾格（要跟 race_track.js 一樣） */, formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
       upBase: [0.11, 0.42, 0.32, 0.12, 0.03] /* 上坡那一拍走 0～4 格的比重：比平路慢，靠多走 1 格、少走 3、4 格，不是靠停（決定 0282） */,
       k: { speed: 0.067, turn: 0.175, climb: 0.12, downAll: 0.30, stamina: 0.025, tireAt: 35, dash: 0.08, dashFrac: 0.3, feet: 0.043, style: 0.045, form: 0.035, ref: 60 /* 能力的影響照 √(ref÷格數) 縮放 */ },
@@ -797,7 +798,9 @@ export const NUM = {
     //   rakePct／rakeCapBB：抽水 5%、封頂 3 個大盲、每手都抽（底池 ≤ 2 個大盲不抽），進莊家（來源記 bj）；turnMs：每人 30 秒；maxTimeouts：連續超時幾次自動離座；
     //   resultMs：看結果幾毫秒（大家都蓋牌、沒有比牌）；showMs：攤牌看結果幾毫秒，掀牌約 2 秒，公布輸贏以後留 8 秒（翊文 12-25：「留 8秒 就好」），有邊池也壹樣；showCardMs：全下以後每多翻壹次公共牌再加幾毫秒（翊文 12-25：「等久一點，並且讓牌在場上比較」）；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）
     // 餐車賣的牌桌道具（翊文 12-27；shared/casino/truck_items.js）。on 關著＝菜單上沒有（畫面做好才開）；perDay 壹個人壹天最多買幾個。藥水還要 holdem.items.ink.on
-    truck: { goods: { choco: { on: true, price: 500, perDay: 5 }, ink: { on: false, price: 1000000, perDay: 1 } } },
+    truck: { goods: { choco: { on: true, price: 500, perDay: 5 }, ink: { on: true, price: 1000000, perDay: 1 } } },
+    // 刷卡的排場（翊文 12-27：「貴重物品 耍卡的動作更浮誇一點，比較高貴」）：籌碼價到第一個數字換黑金卡、到第二個再拋起來。只影響畫面，吃的、道具、戒指手錶都照這個算
+    payShow: [1000000, 10000000],
     // 戒指、手錶（各戴壹只、各是一個動作；翊文 12-27，決定 0281）。on 關著＝沒賣、戴了也沒有效果。price＝籌碼價（翊文 12-27 看過樣圖和價錢），null＝不賣。like 哪幾位旅客比較會信（"all"＝每位）；
     //   doubt 戴這款時被抓壹次扣多少相信；extra 壹天多幾次有人信；secs 輪到自己多幾秒。玉尾戒是開幕送的，沒有效果
     rings: { on: true, add: 0.15, max: 0.8, list: {
@@ -820,10 +823,10 @@ export const NUM = {
       // 賭神版道具（決定 0272，shared/casino/holdem_items.js）：every 眼鏡和變牌自己每打幾手才能再用；cap 最多存幾個、gift 開幕送幾個；chocoMs 巧克力多給多久；
       // ringPerDay 一天前幾次轉戒指旅客才理、ringBelieve 各風格信的機率、ringDoubt 攤牌抓到騙一次扣掉幾成；npc 旅客用眼鏡、變牌、被看到的牌嚇退的機率
       think: { easy: [1000, 1800], hard: [2000, 3500] /* 旅客做決定前停幾毫秒；hard＝要跟大注、加注、全下 */, bigPot: 0.5, who: { "v-wei": 0.75, "v-bin": 1.3, "v-jie": 1.15 }, item: 600, most: 8000 /* 一次旅客最多停這麼久，超過照比例縮 */ },
-      items: { westCards: 2 /* 隱形眼鏡看對手幾張底牌（1 或 2）；說明的字讀這裡 */, on: true /* 總開關。關著＝開不了賭神版，已經開的也當傳統版 */, every: 10, chocoMs: 15000, cap: { choco: 10, regret: 10, west: 6, us: 10, ink: 10 }, gift: { choco: 6, regret: 6, west: 6, us: 6, ink: 6 }, ink: { on: false /* 隱形藥水：審查到 7 分才開 */, edit: false /* 改記號：它的畫面好了才開 */, hands: 10, table: 2 }, chest: { p: 0.4 /* 地下寶箱開一個，多給壹樣的機率 */, perDay: 4 /* 壹天最多骰幾次（決定 0279） */, later: ["choco", "regret"] /* 第 2 次以後出哪幾樣；滿了也只在這幾樣之間換 */, w: { choco: 50, regret: 35, west: 15 }, ink: { p: 0.46, w: 15 } /* 藥水開著時：機率和藥水的權重 */ }, play: { choco: 5, regret: 10, west: 40, ink: 40, inkFrom: 20 /* 藥水的手數從這裡起算 */ } /* 打牌拿：今天第幾手給、累計幾手給 */, radio: false /* 口袋收音機（決定 0275）：畫面做好、實打、審查到 7 分才開 */, tuneMs: 9000 /* 出場曲、收音機一首最長幾毫秒：播放到這裡就停，收音機這段時間別人不能放 */, ringPerDay: 3, ringBelieve: { careful: 0.6, basic: 0.4, bold: 0.25, wild: 0.1 }, ringDoubt: 0.4, npc: { us: 0.4, swap: 0.25, scare: 0.7, show: { p: 0.35, every: 5 /* 旅客吃巧克力、轉戒指：隔幾手、到了擲多少 */, who: { "v-jie": ["ring"], "v-bin": ["choco"], "v-wei": ["ring", "choco"], "v-weima": ["choco"] } } } },
+      items: { westCards: 2 /* 隱形眼鏡看對手幾張底牌（1 或 2）；說明的字讀這裡 */, on: true /* 總開關。關著＝開不了賭神版，已經開的也當傳統版 */, every: 10, chocoMs: 15000, cap: { choco: 10, regret: 10, west: 6, us: 10, ink: 10 }, gift: { choco: 6, regret: 6, west: 6, us: 6, ink: 6 }, ink: { on: true /* 隱形藥水（做記號）12-27 重審 7.5 分打開 */, edit: false /* 改記號：它的畫面好了才開 */, hands: 10, each: 2 /* 一個人最多幾個亮著 */ }, chest: { p: 0.4 /* 地下寶箱開一個，多給壹樣的機率 */, perDay: 4 /* 壹天最多骰幾次（決定 0279） */, later: ["choco", "regret"] /* 第 2 次以後出哪幾樣；滿了也只在這幾樣之間換 */, w: { choco: 50, regret: 35, west: 15 }, ink: { p: 0.46, w: 15 } /* 藥水開著時：機率和藥水的權重 */ }, play: { choco: 5, regret: 10, west: 40, ink: 40, inkFrom: 20 /* 藥水的手數從這裡起算 */ } /* 打牌拿：今天第幾手給、累計幾手給 */, radio: true /* 口袋收音機（決定 0275）：畫面做好、實打、審查到 7 分才開 */, tuneMs: 9000 /* 出場曲、收音機一首最長幾毫秒：播放到這裡就停，收音機這段時間別人不能放 */, ringPerDay: 3, ringBelieve: { careful: 0.6, basic: 0.4, bold: 0.25, wild: 0.1 }, ringDoubt: 0.4, npc: { us: 0.4, swap: 0.25, scare: 0.7, show: { p: 0.35, every: 5 /* 旅客吃巧克力、轉戒指：隔幾手、到了擲多少 */, who: { "v-jie": ["ring"], "v-bin": ["choco"], "v-wei": ["ring", "choco"], "v-weima": ["choco"] } } } },
       // 旅客打牌時說話（12-25，shared/casino/holdem_say.js）：p 每種時候說的機率（%；react、board、idle 是全桌擲壹次、壹個人說；about 是旅客寫了「某某做了某事時我說」的；cheer 是館友壹手贏 cheerBB 個大盲以上，壹位旅客喝采）；
       //   lose [輸壹點點, 輸很多, 輸幾個大盲算很多]；perNpc 壹位旅客壹手最多幾句、perHand 全桌壹手最多幾句
-      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */, item: 75 /* 賭神版看到道具時接話 */, ringfold: 100 /* 信了你的戒指蓋牌的那位自己說：壹定要說，不然不知道戒指有用 */, watch: 40 /* 抬手看錶比較常見，少說壹點 */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
+      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */, item: 75 /* 賭神版看到道具時接話 */, radio: 15 /* 有人放收音機：偶爾才接 */, inkused: 15 /* 打完公布有人用過藥水：偶爾才接 */, ringfold: 100 /* 信了你的戒指蓋牌的那位自己說：壹定要說，不然不知道戒指有用 */, watch: 40 /* 抬手看錶比較常見，少說壹點 */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },

@@ -77,6 +77,7 @@ function useMock(d, me) {
   const foe = (/[?&]foe=([a-z,-]+)/.exec(location.search) || [])[1], wear = (/[?&]wear=([a-z]+)/.exec(location.search) || [])[1], add = (uid, nick) => (k0, style = k0.split("-")[1]) => tried.push((v, k = k0.split("-")[0]) => v.hi.pub.push({ k, uid, nick, ...(style ? { style } : {}), ...(k === "us" ? { to: uid === me ? d.to : "u-fu", toNick: uid === me && d.to === "u-kk" ? "老K" : "阿福" } : {}) }));
   if (["choco", "ring", "watch", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item, d.item === "ring" ? wear : d.item === "watch" ? "gear" : undefined);
   if (d.item === "us") tried.push(v => { v.hi.seen = { kind: "us", to: d.to, idx: 1, card: 23 }; }); if (d.item === "west") tried.push(v => { v.hi.seen = { kind: "west", to: d.to, cards: [0, 23] }; });
+  if (d.item === "relabel") tried.push(v => { v.hi.relabel = { idx: d.idx, card: d.card }; });
   if (d.item === "swap") tried.push(v => { v.seats.find(x => x.me).hole[d.idx] = 40; }); if (d.item === "regret") tried.push(v => { v.hi.rest = [30, 44]; });
   const push = uid => tried.push(v => { const s = v.seats.find(x => x.uid === uid); Object.assign(s, { st: "allin", bet: s.bet + s.stack, put: s.put + s.stack, stack: 0, last: { a: "allin", amt: s.bet + s.stack } }); });
   if (foe) foe.split(",").forEach(k => (k === "allin" ? push("u-kk") : k === "allme" ? push(me) : add("u-kk", "老K")(k)));
@@ -96,6 +97,7 @@ function godView(v) {
   if (/[?&]radio\b/.test(q)) { // 口袋收音機：&radio=busy 是別人正在放
     const busy = /radio=busy/.test(q), dj = (/[?&]dj=me\b/.test(q) ? v.seats.find(s => s.me) : v.seats.filter(s => !s.me)[+(/[?&]dj=(\d)/.exec(q) || [0, 0])[1]] || {}).uid; // &dj=0／1／2 哪壹位對手放的，&dj=me 自己放的
     v.radio = { tune: /radio=none/.test(q) ? "" : "b", why: v.phase !== "play" ? "開局以後才能放。" : busy ? "等這首放完。" : "", until: busy ? v.now + 600000 : 0 };
+    if (busy) v.radio.by = { uid: dj, nick: "老K", tune: "d" };
     if (busy) v.hi.pub.push({ k: "radio", uid: dj, nick: "老K", tune: "d" });
   }
   { const d = /[?&]dealer=(\d)/.exec(q); if (d) v.seats.forEach((x, i) => { x.btn = i === +d[1]; }); } // &dealer=N：第幾位當莊家（看「D」的位置）
@@ -104,7 +106,7 @@ function godView(v) {
   { const w = (/[?&]watch=([a-z]+)/.exec(q) || [])[1]; if (w) { v.hi.watch = v.hi.watchNext = w; why.watch = why.ring; } }
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
   if (/[?&]west\b/.test(q)) v.hi.seen = { kind: "west", to: "u-fu", cards: [11, 24], card: 11, idx: 0 };
-  if (/[?&]ink\b/.test(q)) { v.hi.have.ink = 4; v.hi.why.ink = v.phase === "play" ? "" : "輪到你的時候才能用。"; v.hi.marks = [{ card: 5, left: 4, over: true }, { card: 11, left: 7 }, { card: 24, left: 2 }]; if (/[?&]inkdone\b/.test(q)) v.hi.inkDone = [{ card: 5, seen: 2 }]; v.hi.glow = [{ uid: "u-kk", idx: 1, card: 24 }]; }
+  if (/[?&]ink\b/.test(q)) { v.hi.have.ink = 4; v.hi.why.ink = v.phase === "play" ? "" : "輪到你的時候才能用。"; v.hi.marks = [{ card: 5, left: 4, over: true }, { card: 11, left: 7 }, { card: 24, left: 2 }]; if (/[?&]edit\b/.test(q)) v.hi.why.relabel = v.phase === "play" ? "" : "輪到你的時候才能用。"; if (/[?&]wrote\b/.test(q)) v.hi.relabel = { idx: 0, card: 0 }; if (/[?&]edited\b/.test(q)) v.hi.edited = true; if (/[?&]inked\b/.test(q)) v.hi.inked = true; if (/[?&]wore\b/.test(q)) v.hi.west = true; const mm = v.seats.find(s => s.me); if (/[?&]mymark\b/.test(q) && mm && mm.hole) v.hi.marks = mm.hole.map((c, i) => ({ card: c, left: i ? 0 : 7 })); if (/[?&]inkdone\b/.test(q)) v.hi.inkDone = [{ card: 5, seen: 2 }]; v.hi.glow = [{ uid: "u-kk", idx: 1, card: 24 }]; }
   if (/[?&]inkgift\b/.test(q)) v.giftNew = { ink: 6 };
   if (over && !/[?&]norest\b/.test(q)) v.hi.rest = [30, 44];
   if (v.hand === 12) for (const f of tried) f(v);

@@ -6,7 +6,7 @@
 //    t.ed      "god"＝賭神版；沒有這欄＝傳統版（舊桌也是）。開桌時寫，之後不改。傳統版每個道具動作都會被拒絕。
 //    t.hiBy    { uid: { us 旅客在這桌的免費那次用掉了, n（旅客打了幾手）, at（旅客上次用的手數）, ring { 誰: 第幾手想過 } } }：跟著桌子，離座再坐還在
 //    t.hiPub   這手全桌看得到的事 [{ k: "choco"|"ring"|"us"|"swap", uid, nick, to, toNick, idx }]（idx＝被看的是第幾張，只給被看的人）
-//    t.hiLast  上一手 { hand, rest（沒發出來的公共牌）, folded [uid], west 有人用了西德款, edited 有人改過記號, fooled [看到假牌的人] }
+//    t.hiLast  上一手 { hand, rest（沒發出來的公共牌）, folded [uid], west 有人用了西德款, inked 有人做了記號, edited 有人改過記號, fooled [看到假牌的人] }
 //    錢包 w.hdi 另外有 wear 戒指（沒寫＝玉尾戒）、watch 手錶（沒寫＝沒戴）。舊資料手錶記在 wear 的，照樣算手錶
 //    座位 s.hi 這手的 { watch 看過錶, said 轉戒指或看錶已經有人接過話, used "us"|"west"|"swap", to, card（有框看到的那張）, idx, cards（隱形看到的兩張，照對方手牌順序）, choco, ring, style 轉的時候戴的款式, fake, relabel { idx, card, on 原本那張 }, shown [寫的字給人看到的牌] }：裡面有牌，整個 s.hi 不可以直接送網頁
 //    座位 s.worn 這手算哪壹款戒指（沒寫＝玉尾戒）；s.watch 這手算哪壹款手錶（沒寫＝沒戴）。戒指和手錶各戴壹只（決定 0281）
@@ -36,8 +36,8 @@
 //  【不能漏】西德款用了以後，不要加 t.acts、t.log，不要重設 deadline，別人的畫面不能有任何變化（這手結束才說有人用過）。
 //    伺服器照樣寫桌子和錢包，但是只把新的樣子送給用的那一位（別人收到「什麼都沒變」的更新，看得出有人用了）。
 //  【隱形藥水】記號跟著那張牌（洗牌也是同一張），之後 NUM…ink.hands 手內，別的還沒蓋牌的人拿到它，只有做記號的人看得到（hiView 的 glow）。
-//    整桌最多 NUM…ink.table 個亮著的，多了最舊的到下一手開始悄悄不亮（不能回「滿了」）。原主的清單照列到期滿：做記號的人和別人的畫面不會因此改變。
-//    只有「自己比較新的記號就佔滿了」那種，清單寫蓋掉了（out.marks 的 over）：只用自己的記號算，看不出別人做了什麼。
+//    一個人最多 NUM…ink.each 個亮著的，再多就是自己最舊的從下一手開始不亮，清單寫被新記號換掉（out.marks 的 over）。
+//    別人做幾個都不影響我的，所以看不出別人做了什麼。
 //    記號到期那一手給本人一行（out.inkDone）：他的畫面真的亮過幾手（m.seen，hiSeeGlow 記）。沒亮給他看過的不算，不然等於告訴他蓋掉的牌是哪張
 //    跟隱形眼鏡的假牌撞在一起：記號優先。有框看到的那張如果是他自己做過記號的，看到真的；假牌也不挑任何做過記號的牌（不然一對就穿幫）。
 //    用的時候要跟西德款一樣：不加 t.acts、t.log，只把新的樣子送給用的那一位。
@@ -381,8 +381,8 @@ export function hiStart(t, ctx) {
       s.lastWorn = k;
     }
   }
-  // 記號超過整桌上限：最舊的從這手起不亮。手打到一半不動
-  for (const m of hiMarks(t).sort((a, b) => b.n - a.n).slice(hiInkC().table)) t.seats[m.by].ink.find(x => x.n === m.n).gone = true;
+  // 自己的記號超過上限：最舊的從這手起不亮。手打到一半不動
+  for (const id of t.order) for (const m of hiMarks(t).filter(x => x.by === id).sort((a, b) => b.n - a.n).slice(hiInkC().each)) t.seats[id].ink.find(x => x.n === m.n).gone = true;
   return changed;
 }
 // 做記號的人的畫面這時候亮著哪幾個：一個記號一手只算一次。只在「這個樣子會送出去」的地方叫（發牌、動作之後，旅客都走完了）
@@ -399,6 +399,7 @@ export function hiSettle(t, ctx) {
   const dealt = t.order.map(id => t.seats[id]).filter(s => s && s.hole.length);
   const left = 5 - t.board.length;
   t.hiLast = { hand: t.hand, rest: left > 0 ? t.deck.slice(-left).reverse() : [], folded: dealt.filter(s => s.st === "fold").map(s => s.uid), west: dealt.some(s => s.hi && s.hi.used === "west"),
+    inked: dealt.some(s => s.hi && s.hi.ink != null), // 這手有人做了記號：打完才公布，不說誰、哪張
     edited: dealt.some(s => hiStillOn(s)), // 改完又把那張換掉的不算：沒人看得到了
     // 用有框眼鏡看到假牌、對方又攤牌的：他這時候才發現（旅客會講一句）
     fooled: t.res && t.res.how === "showdown" ? dealt.filter(s => s.hi && s.hi.used === "us" && t.seats[s.hi.to] && t.seats[s.hi.to].st !== "fold" && [].concat((t.seats[s.hi.to].hi || {}).fake || [], (t.seats[s.hi.to].hi || {}).shown || []).includes(s.hi.card)).map(s => s.uid) : [] };
@@ -484,7 +485,7 @@ export function hiView(t, uid, ctx) {
   const s = t.seats[uid], w = ctx.wallets && ctx.wallets[uid];
   const pub = (t.hiPub || []).map(e => { const x = Object.assign({}, e); if (x.to !== uid) delete x.idx; return x; });
   const L = t.hiLast;
-  const out = { pub, west: !!(L && L.hand === t.hand && t.phase !== "play" && L.west), edited: !!(L && L.hand === t.hand && t.phase !== "play" && L.edited) };
+  const out = { pub, west: !!(L && L.hand === t.hand && t.phase !== "play" && L.west), edited: !!(L && L.hand === t.hand && t.phase !== "play" && L.edited), inked: !!(L && L.hand === t.hand && t.phase !== "play" && L.inked) };
   if (!s || !w) return out;
   const h = hiFix(w), mine = s.hi || {};
   out.have = { choco: h.choco, regret: h.regret, west: h.west, us: hiUsLeft(t, s, w, ctx.day), ring: !!h.ring };
@@ -496,7 +497,7 @@ export function hiView(t, uid, ctx) {
   if (hiInkC().on) {
     const mineM = hiMarks(t).filter(m => m.by === uid);
     out.have.ink = h.ink;
-    out.marks = (s.leaving ? [] : (s.ink || []).filter(m => t.hand - m.hand <= hiInkC().hands)).map(m => Object.assign({ card: m.card, left: hiInkC().hands - (t.hand - m.hand) }, m.gone && s.ink.filter(x => x.n > m.n).length >= hiInkC().table ? { over: true } : null)); // left：這手以後還有幾手
+    out.marks = (s.leaving ? [] : (s.ink || []).filter(m => t.hand - m.hand <= hiInkC().hands)).map(m => Object.assign({ card: m.card, left: hiInkC().hands - (t.hand - m.hand) }, m.gone ? { over: true } : null)); // left：這手以後還有幾手
     if (s.inkDone && !s.leaving) out.inkDone = s.inkDone.map(x => Object.assign({}, x));
     // 別人手上、我做過記號的牌（蓋掉的不算）
     out.glow = t.order.filter(id => id !== uid && (t.seats[id].st === "in" || t.seats[id].st === "allin"))

@@ -77,6 +77,10 @@ function build(step, uid) {
   // &lose：只押壹筆第壹、沒中。&max：押很多種，看結算放不放得下
   if (running && /[?&]lose\b/.test(location.search)) mine.bets.splice(0, mine.bets.length, { k: "first", p: 0, amt: 10000, m: 6.3 });
   if (running && /[?&]max\b/.test(location.search)) mine.bets.push(...[0, 2, 3, 4].map(p => ({ k: "first", p, amt: 100000, m: 4.9 })), ...[0, 1, 2, 3].map(p => ({ k: "two", p, amt: 100000, m: 2.1 })), { k: "pair", p: 1, q: 3, amt: 100000, m: 8.4 }, { k: "order", p: 1, q: 3, amt: 100000, m: 100 });
+  // &miss：兩隻的沒中（順序反了、只中壹隻）。&five：押的時候就已經押了五筆。&cap：每組只剩 5,000 可押
+  if (running && /[?&]miss\b/.test(location.search)) mine.bets.splice(0, mine.bets.length, { k: "order", p: 3, q: 1, amt: 10000, m: 12.4 }, { k: "pair", p: 1, q: 4, amt: 10000, m: 9.6 });
+  if (step === "bet" && /[?&]five\b/.test(location.search)) mine.bets.push({ k: "first", p: 1, amt: 100000, m: 2.7 }, { k: "two", p: 2, amt: 10000, m: 2.3 }, { k: "pair", p: 1, q: 3, amt: 10000, m: 6.2 }, { k: "order", p: 4, q: 0, amt: 1000, m: 100 }, { k: "first", p: 0, amt: 1000, m: 6.3 });
+  if (view.odds && /[?&]cap\b/.test(location.search)) { const low = x => x.map(y => (Array.isArray(y) ? low(y) : 5000)); for (const k of Object.keys(view.odds)) mine.max[k] = low(view.odds[k]); }
   if (step === "pay") mine.net = who[0].net = mine.bets.reduce((a, b) => a + (casRaceHit(b, view.run.order) ? casSbPay(b.amt, b.m) : 0) - b.amt, 0); // 跟真的結算壹樣每筆加總
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
   if (/[?&]quiet\b/.test(location.search)) view.say = []; // &quiet：沒有旅客講話

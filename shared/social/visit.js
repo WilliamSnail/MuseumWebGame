@@ -246,6 +246,8 @@ export function stepClaimMail(o) {
   return { ok: true, done, skipped, events, total };
 }
 // 信給畫面看的樣子（資料庫裡多的欄位不給；壞掉的回 null）
+// 信箱列哪幾封：過期的不列，新的在前面，最多 max 封
+export const pickMail = (list, today, max) => list.map(mailRow).filter(m => m && m.expire >= today).sort((a, b) => b.sent.localeCompare(a.sent)).slice(0, max);
 export function mailRow(m) {
   if (!m || typeof m.id !== "string" || typeof m.expire !== "string") return null;
   const g = m.gift || {};

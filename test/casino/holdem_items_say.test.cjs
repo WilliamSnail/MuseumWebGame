@@ -31,6 +31,35 @@ for (const scene of ["ring", "watch", "newring", "choco", "usglasses", "swap"]) 
 assert.ok(replied > 40, "接話接得起來：" + replied);
 // 用的人自己是旅客：他不講、不接
 for (let hand = 1; hand <= 30; hand++) { const t = table(hand); G.hdSayItem(t, ctx, "v-wei", "swap"); assert.ok(t.talk.every(x => x.uid !== "v-wei")); }
+// 收音機：機率到了也只說壹句、沒人接；阿偉不在桌上，阿嬤不叫他
+G.NUM.casino.holdem.say.p.radio = 100;
+for (let hand = 1; hand <= 30; hand++) {
+  const t = table(hand); assert.ok(G.hdSayItem(t, ctx, "me", "radio"), "radio");
+  assert.strictEqual(t.talk.filter(x => x.re).length, 0, "收音機那句沒人接");
+}
+for (let hand = 1; hand <= 80; hand++) {
+  const t = table(hand); t.order = ["v-weima", "me"]; delete t.seats["v-wei"]; G.hdSayItem(t, ctx, "me", "radio");
+  assert.ok(t.talk.every(x => !x.text.startsWith("阿偉")));
+}
+// 走真的那條路：放了壹首，旅客接壹句；同壹手別人再放不接；收音機關著不說
+G.NUM.casino.holdem.items.on = true;
+for (const on of [true, false]) {
+  G.NUM.casino.holdem.items.radio = on;
+  const t = table(9); t.ed = "god"; t.phase = "play"; t.seats.me = { uid: "me", nick: "me", st: "fold", hole: [] }; t.seats.you = { uid: "you", nick: "you", st: "in", hole: [] }; t.order.push("you");
+  const c = Object.assign({ wallets: { me: G.casWalletNew(), you: G.casWalletNew() } }, ctx);
+  assert.strictEqual(G.casHItem(t, "me", { item: "radio", hand: 9, tune: "a" }, c, 1000).ok, on);
+  assert.strictEqual(t.talk.length > 0, on);
+  const before = t.talk.length; t.acts++;
+  if (on) assert.ok(G.casHItem(t, "you", { item: "radio", hand: 9, tune: "b" }, c, 60000).ok);
+  assert.strictEqual(t.talk.length, before, "壹手最多壹句");
+}
+// 藥水：打完公布才接，只壹句、沒人回
+G.NUM.casino.holdem.say.p.inkused = 100;
+for (let hand = 1; hand <= 20; hand++) {
+  const t = table(5); t.said = 0; t.hiLast = { hand: 5, inked: true, west: false, fooled: [] }; G.hdSayEnd(t, ctx, { how: "showdown", net: {}, names: {}, bb: 100, bye: [] });
+  const mine = t.talk.filter(x => Object.values(G.HD_ITEM_OPEN.inkused).flat().join("｜").split("｜").includes(x.text));
+  assert.strictEqual(mine.length, 1);
+}
 // 那手結束：公布有人用過隱形眼鏡；看到假的那位自己發現
 const end = L => { const t = table(5); t.said = 0; t.hiLast = Object.assign({ hand: 5 }, L); G.hdSayEnd(t, ctx, { how: "showdown", net: {}, names: {}, bb: 100, bye: [] }); return t.talk; };
 const whole = scene => Object.values(G.HD_ITEM_OPEN[scene]).flat().join("｜").split("｜");

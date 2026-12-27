@@ -216,6 +216,7 @@
 .hdi-why { margin: 6px 0 0; color: #FFB4A0; font-size: var(--type-small); }
 .hdi-go { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
 .hdi-go .btn { min-height: 44px; min-width: 88px; }
+.hdi-first { align-self: center; margin-right: auto; font-size: var(--type-small); color: #FFE7A0; }
 .hdi-tag { position: absolute; left: 50%; top: -12px; translate: -50% 0; z-index: 4; padding: 0 8px; border-radius: 10px; font: 700 var(--type-tiny)/1.6 var(--serif); white-space: nowrap; color: #FFE7A0; background: #14301F; border: 1px solid #E0B84C; pointer-events: none; }
 .hd-felt .cas-card.hdi-eyed { outline: 3px solid #FF5A4D; outline-offset: 1px; }
 .hd-felt .seats-seat.hdi-pick { cursor: pointer; z-index: 6; outline: 3px dashed #FFD34D; outline-offset: 4px; border-radius: 10px; }
@@ -242,11 +243,11 @@
 
 /* ---------- 賭神版第二輪排版（12-26 晚，總 session 和美術統籌看照片後） ---------- */
 .nb-casino .hdi-go .btn { border-radius: 10px; border: 1px solid #E0B84C; background: transparent; color: #FFF6DC; box-shadow: none; }
-.nb-casino .hdi-go .btn.primary { background: #FFD34D; color: #2A1A08; }
+.nb-casino .hdi-go .btn.primary { background: #FFD34D; color: #2A1A08; text-shadow: none; }
 @keyframes hdi-glow { to { box-shadow: 0 0 0 4px #FFF0A8, 0 0 18px 8px rgba(255, 211, 77, .9); } }
 .hd-felt .cas-card.hdi-shown { outline: 2px solid #FFD34D; }
 .hdi-notes { position: absolute; left: 0; right: 0; top: calc(min(43%, 54% - 61px) + 64px); z-index: 4; display: flex; justify-content: center; pointer-events: none; }
-.hdi-notes p { white-space: nowrap; }
+.hdi-notes p { white-space: nowrap; } .hdi-notes p span { display: block; }
 @media (max-width: 760px) {
   .hdi-card { left: 0; right: 0; width: auto; translate: none; bottom: calc(100% + 112px); grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 8px 12px; }
   .hdi-go { flex-direction: row; gap: 6px; } .nb-casino .hdi-go .btn { min-width: 60px; min-height: 44px; padding-inline: 8px; }
@@ -267,6 +268,10 @@
 .hdi-rest { padding-block: 2px; }
 @media (max-width: 760px) { .hdi-notes { top: calc(51.5% + 71px); } .hdi-notes p { font-size: var(--type-tiny); } .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 46px); } }
 @media (max-width: 760px) and (min-height: 700px) { .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
+@media (max-width: 760px) { .hdi-notes p { white-space: normal; max-width: 44%; text-align: center; text-wrap: balance; } .hdi-notes.two { grid-template-columns: 100%; } } /* 手機：兩邊是「邀人」，那壹句折行、不蓋到 */
+/* 手機公布三句一起：放寬到一句一行、往上挪，不壓自己的牌和名牌 */
+@media (max-width: 760px) { .hdi-notes:has(span:nth-child(3)) { top: calc(51.5% + 40px); } .hdi-notes p:has(span:nth-child(3)) { max-width: none; white-space: nowrap; } }
+@media (max-width: 760px) and (min-height: 700px) { .hdi-notes:has(span:nth-child(3)) { top: calc(51.5% + 78px); } }
 @media (min-width: 761px) { .hdi-notes { top: 2px; left: 84px; right: auto; } } /* 電腦：道具那壹句放左上角「賭神版」旁邊，不蓋牌和下注的字 */
 .hd-felt .hdi-bar .btn:not(.primary) { border: 1px solid #E0B84C; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #FFF6DC; } .hd-felt .hdi-bar .btn { text-shadow: none; } /* 「先不要」要看得出是鈕 */
 .hd-felt .seats-seat.at-me .cas-hand > .cas-card.hdi-pick { outline: 3px dashed #FFD34D; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(12, 24, 16, .85); cursor: pointer; } /* 變牌：看得出要點哪張 */
@@ -282,6 +287,7 @@
   .nb-casino .hdi-card { position: fixed; top: 56px; bottom: auto; left: 8px; right: 8px; z-index: 8; max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
   .hd-felt .seats-area > .hdi-badge { top: 2px; }
 }
+@media (max-width: 760px) { .nb-casino .hdi-card.hdi-tall { position: fixed; top: auto; bottom: 8px; left: 8px; right: 8px; min-height: 0; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; } } /* 藥水那張字多一顆鍵、改記號要選牌：往下長會超出螢幕，貼著下緣往上長 */
 @media (max-width: 760px) { .hd-felt.hdi-on .seats-empty { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; margin: 12px 0; padding-block: 0; min-height: 36px; } .hd-felt.hdi-on .seats-empty > b { margin: 0; white-space: nowrap; } } /* 邀人跟「＋」壹排，往下讓開提示那行；框縮到看得到的大小，不伸到自己的牌底下 */
 
 /* ---------- 開桌選玩法：銅框絨布牌子（12-27 翊文選的）。傳統版綠、賭神版酒紅；選中的＝亮金框＋外光＋✓ ---------- */
@@ -401,15 +407,29 @@
 @media (min-width: 761px) and (max-width: 1300px) { .hdi-card.w { width: 224px; } } /* 看錶的小卡靠右：名牌、倒數、底池、自己的牌都露出來 */
 /* 口袋收音機：小卡裡五首歌；名牌上的小音符；手機八格排得下（名字不縮小） */
 .hdi-card .hdi-tunes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; } .hdi-card .hdi-tunes .bk-chip { min-height: 44px; min-width: 0; padding-inline: 2px; white-space: nowrap; }
-.hd-note { position: absolute; grid-column: 1 / -1; left: -6px; top: -17px; z-index: 2; width: max-content; margin: 0; padding: 2px 6px; border-radius: 10px; font: 800 var(--type-tiny)/1.3 var(--serif); font-style: normal; white-space: nowrap; color: #2B1804; background: #FFD34D; box-shadow: 0 1px 3px #000a; pointer-events: none; } /* 名牌邊上：他正在放哪壹首。他說的話在哪壹邊，它就在另壹邊（電腦貼上緣、手機貼下緣） */
-@media (max-width: 760px) { .hd-note { top: auto; bottom: -18px; } .hd-felt .at-top .hd-note { left: auto; right: -6px; } } /* 手機對面那位下面左邊是「D」 */
+.hd-note { position: absolute; grid-column: 1 / -1; left: -6px; top: -17px; z-index: 2; width: max-content; margin: 0; padding: 2px 6px; border-radius: 10px; font: 800 var(--type-tiny)/1.3 var(--serif); font-style: normal; white-space: nowrap; color: #2B1804; background: #FFD34D; box-shadow: 0 1px 3px #000a; pointer-events: none; } /* 名牌邊上：他正在放哪壹首。手機貼下緣會蓋到「蓋牌」，電腦手機都貼上緣 */
+@media (max-width: 760px) { .hd-felt .seats-seat:has(> .seats-bub) .hd-note { visibility: hidden; } .hd-felt .seats-seat:not(.at-top, .at-me):has(.hd-note) > .hd-last { translate: 0 -18px; } } /* 手機：他講話的那幾秒曲名先收起來（泡泡也在名牌上面）；兩側座位的「跟注」那顆往上讓它 */
+.hdi-card.slim .hdi-turn { display: none; }
 .hdi-card .hdi-tunes .bk-chip.on { color: var(--parch-ink); } /* 金底配深咖啡字 */
-@media (min-width: 761px) { .hdi-card:has(.hdi-tunes) { width: 372px; } } /* 「滿堂彩」不貼邊 */
+.hdi-try { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; color: #FFE7A0; }
+@media (min-width: 761px) { .hdi-card:has(.hdi-tunes) { width: 310px; box-sizing: border-box; } .hdi-card:has(.hdi-tunes) .hdi-say { text-wrap: balance; } } /* 電腦版收窄，自己的兩張牌都要露出來 */
 /* 道具擺上桌那版的空位是壹行；等人那格照樣是頭像在左、兩行字（決定 0278） */
 .hd-felt.hdi-on .seats-empty.seats-wait { display: grid; background: #1B120CD9; border-color: #D9B45A; opacity: 1; margin: 0; }
 .hd-felt.hdi-on .seats-empty.seats-wait > small { display: block; }
 /* 道具那版的格子矮、上面有提示字：× 放到格子外側中間，不蓋字 */
 .hd-felt.hdi-on .seats-empty.seats-wait > b { padding-right: 0; } .hd-felt.hdi-on .seats-wait-x { top: calc(50% - 20px); right: -34px; } .hd-felt.hdi-on :is(.at-rl, .at-ru).seats-wait .seats-wait-x { right: auto; left: -34px; }
+/* 改記號：選花色和數字的小框（跟道具小卡同壹個框） */
+.hdi-suits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .hdi-ranks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.hdi-suit, .hdi-rank { min-height: 44px; padding: 0; border-radius: 6px; border: 1px solid #E0B84C; background: #FFF9EA; color: #1F1A14; font: 800 var(--type-body)/1 var(--serif); cursor: pointer; } .hdi-suit.red { color: #B8402A; } .hdi-suit { font-size: 1.6rem; } /* 字級略過：花色是圖不是字，要跟下面的數字看起來壹樣大 */
+.hdi-suit.on, .hdi-rank.on { background: #FFD34D; box-shadow: 0 0 0 2px #fff; } .hdi-rank:disabled { opacity: .35; cursor: default; }
+.hdi-warn { margin: 8px 0 0; font-size: var(--type-small); line-height: 1.5; color: #FFE7A0; }
+.hdi-card.hdi-write .hdi-head, .hdi-card.hdi-write .hdi-warn { grid-column: 1 / -1; } .hdi-card.hdi-write { display: block; text-align: left; } .hdi-write .hdi-go { flex-direction: row; justify-content: flex-end; margin-top: 8px; }
+/* 自己做過記號的牌：貼在下緣，不蓋左上角的點數；牌窄就分兩行 */
+.hdi-over.hdi-mine { display: flex; align-items: flex-end; justify-content: center; }
+.hdi-minet { display: flex; flex-direction: column; align-items: center; max-width: 100%; padding: 0 4px; border-radius: 6px; translate: 0 45%; font: 800 var(--type-tiny)/1.15 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; } .hdi-minet i { font-style: normal; }
+.hdi-wrotet { padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #fff; background: #7A2E8E; }
+.hdi-wrote { display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+.hdi-write .hdi-head { min-height: 46px; margin-bottom: 4px; } /* 右上角的 ✕ 不壓到花色鈕 */
 /* 手機誰當莊家，「D」都不壓籌碼、數字和牌：上面兩家放名牌下面靠外側，下面兩家放名牌靠桌心那壹側 */
 @media (max-width: 760px) {
   .hd-felt.hd-felt .at-lu > .seats-btn { left: -5px; right: auto; top: calc(100% + 1px); } .hd-felt.hd-felt .at-ru > .seats-btn { left: auto; right: -5px; top: calc(100% + 1px); } /* 上面兩家：名牌下面靠外側（立體的 D 畫在名牌後面，不能疊） */
@@ -423,6 +443,9 @@
   .hd-felt.hd-felt :is(.at-ru, .at-rl, .at-ll) > .seats-btn { left: auto; right: 19px; top: auto; bottom: 3px; }
   .hd-felt.hd-felt .at-top > .seats-btn { left: 34px; right: auto; top: calc(50% + 27px); bottom: auto; }
   .hd-felt.hd-felt .at-me > .seats-btn { left: 56px; right: auto; top: calc(50% + 27px); bottom: auto; }
+  /* 攤牌、下注後名牌下面有字（贏多少、跟注）：兩側的「D」改貼名牌靠桌心那一側，不被那行壓住（放外側會被桌邊切掉） */
+  .hd-felt.hd-felt :is(.at-lu, .at-ll):has(> :is(.seats-state, .hd-last)) > .seats-btn { left: calc(100% + 2px); right: auto; top: auto; bottom: 42px; }
+  .hd-felt.hd-felt :is(.at-ru, .at-rl):has(> :is(.seats-state, .hd-last)) > .seats-btn { right: calc(100% + 2px); left: auto; top: auto; bottom: 42px; }
 }
 /* 手機：自己和上面那家的「D」原本鑽到名牌底下；滿桌時（左下、右下有人）上面兩家名牌下面是別人的牌，改放上角 */
 @media (max-width: 760px) {

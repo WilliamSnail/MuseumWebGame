@@ -35,6 +35,7 @@ T("開關和版本：關著開不出賭神版；傳統版和舊桌用道具一�
   assert.strictEqual(G.casHView(g.t, g.a, NOW, g.ctx).hi, undefined);
 });
 T("隱形藥水：別人的整包畫面一個字都沒變、掛安靜旗號、記號不外流；關著用不了、開幕禮不提", G => {
+  G.NUM.casino.holdem.items.ink.on = false; // 這項測的是藥水還沒開放
   const off = setup(G); assert.ok(!use(G, off, off.a, { item: "ink", idx: 0 }).ok);
   assert.ok(!("ink" in G.casHView(off.t, off.a, NOW, off.ctx).giftNew), "關著的時候開幕禮沒有藥水");
   G.NUM.casino.holdem.items.ink.on = true;
@@ -48,6 +49,7 @@ T("隱形藥水：別人的整包畫面一個字都沒變、掛安靜旗號、�
   assert.ok(!JSON.stringify(G.casHPublic(s.t)).includes("ink"));
 });
 T("補送藥水：看過開幕禮的人另外跳壹張只有藥水的卡，按收下就沒了", G => {
+  G.NUM.casino.holdem.items.ink.on = false; // 這項測的是藥水還沒開放
   const s = setup(G), w = s.ctx.wallets[s.a];
   G.casHGiftSeen(s.t, s.a, s.ctx); G.NUM.casino.holdem.items.ink.on = true;
   assert.ok(G.hiGift(w).ink > 0);
@@ -186,6 +188,15 @@ T("改記號：開關關著用不了；開了以後戴眼鏡的人看到寫的�
   assert.strictEqual(G.casHView(t, b, NOW, s.ctx).hi.edited, false);
   for (let i = 0; i < 9 && t.phase === "play"; i++) assert.ok(G.casHAct(t, t.toAct, "fold", 0, s.ctx, NOW).ok);
   assert.strictEqual(G.casHView(t, b, NOW, s.ctx).hi.edited, true);
+});
+T("做記號：打到一半別人看不出來，打完才說有人用過，不說誰", G => {
+  G.NUM.casino.holdem.items.ink.on = true;
+  const s = setup(G), t = s.t, keep = JSON.stringify([t.acts | 0, t.log, t.talk]);
+  assert.ok(use(G, s, s.a, { item: "ink", idx: 0 }).ok);
+  assert.strictEqual(JSON.stringify([t.acts | 0, t.log, t.talk]), keep);
+  assert.strictEqual(G.casHView(t, s.b, NOW, s.ctx).hi.inked, false);
+  for (let i = 0; i < 9 && t.phase === "play"; i++) assert.ok(G.casHAct(t, t.toAct, "fold", 0, s.ctx, NOW).ok);
+  assert.strictEqual(G.casHView(t, s.b, NOW, s.ctx).hi.inked, true);
 });
 T("改記號：有人全下不能改；寫的是看的人做過記號的牌，看到的是另一張", G => {
   G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
