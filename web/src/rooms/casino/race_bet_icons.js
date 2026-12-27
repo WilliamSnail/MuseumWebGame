@@ -46,6 +46,10 @@ const svg = (box, cls, body) => {
 };
 export const betIcon = kind => svg("-1 -4 51 46", "rbet-ico", DRAW[kind]());
 
+// 大按鈕兩張臉中間那支箭頭：跟圖示上的同壹支
+export const betArrow = kind => (kind === "order" ? svg("15 2 19 14", "rbet-arrow", arrow("M17 9h14M26 4.5L31.5 9 26 13.5", "#FFD85C"))
+  : svg("16 -2 17 18", "rbet-arrow", arrow("M18.5 4H30M26.5 .8L30.5 4l-4 3.2", "#7FD0FF") + arrow("M30.5 11.5H19M22.5 8.3l-4 3.2 4 3.2", "#7FD0FF")));
+
 // 卡片上選好的記號：照順序是金牌、銀牌；連贏兩隻用同壹個圓記號
 export const betMedal = n => svg("0 0 14 17", "rbet-medal", `<path d="M2 0h4l2 6H5zM12 0H8L6 6h3z" fill="#C8322A"/><circle cx="7" cy="11" r="5.4" fill="${n === 1 ? "#FFD24A" : "#D7DCE4"}" stroke="#2A1608" stroke-width="1"/>`
   + `<text x="7" y="13.9" text-anchor="middle" font-size="8" font-weight="900" fill="#2A1608" font-family="Georgia,serif">${n}</text>`);
@@ -54,7 +58,7 @@ export const betPairMark = () => svg("0 0 14 14", "rbet-medal rbet-pair", `<circ
 
 // 怎麼玩裡的幾列：圖示＋名字＋怎樣算中＋最高幾倍。猜兩隻的開著才列
 export function betHow() {
-  const C = NUM.casino.race, kinds = Object.keys(BET_KINDS).filter(k => C.combo.on || k === "first" || k === "two");
+  const C = NUM.casino.race, kinds = Object.keys(BET_KINDS);
   return h("dl", { class: "rbet-how" }, kinds.map(k => h("div", null, betIcon(k),
     h("dt", null, BET_KINDS[k][0]),
     h("dd", null, `${BET_KINDS[k][1]}${k === "pair" ? "，誰第壹都可以" : ""}。最高 ×${(C.combo.top[k] || C.top)}`))));

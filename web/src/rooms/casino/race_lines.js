@@ -41,8 +41,8 @@ export const capLines = (lines, max = RACE_LINES_MAX) => lines.filter(Boolean).s
 
 // 這壹隻上我押了多少、按了幾次（照押法分開）。waiting：按了、伺服器還沒回的，先算進去
 export function stakeOf(bets, waiting, p) {
-  return ["first", "two"].map(k => {
-    const list = [...bets, ...waiting].filter(b => b.p === p && b.k === k);
+  return ["first", "two", "pair", "order"].map(k => {
+    const list = [...bets, ...waiting].filter(b => (b.p === p || b.q === p) && b.k === k); // 猜兩隻的兩張卡都算
     return { k, n: list.length, amt: list.reduce((a, b) => a + b.amt, 0), units: list.map(b => b.amt) };
   }).filter(x => x.n);
 }

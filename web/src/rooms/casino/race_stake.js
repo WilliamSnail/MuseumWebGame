@@ -12,7 +12,7 @@ export function stakeEl(stake, KIND) {
   const n = stake.reduce((a, x) => a + x.n, 0);
   return h("span", { class: "race-stake" },
     h("span", { class: "race-stack", "aria-hidden": "true" }, stake.flatMap(x => x.units).slice(-STACK).map(u => h("i", { style: `background:${COLOR[u]}` }))),
-    stake.map(x => h("span", { class: "race-stake-row" }, stake.length > 1 ? h("small", null, KIND[x.k]) : null, h("b", null, `共 ${casNum(x.amt)}`), h("em", null, `${x.n} 次`))));
+    stake.map(x => h("span", { class: "race-stake-row" }, stake.length > 1 || x.k === "pair" || x.k === "order" ? h("small", null, KIND[x.k]) : null, h("b", null, `共 ${casNum(x.amt)}`), h("em", null, `${x.n} 次`))));
 }
 
 // a：按下去的鈕在哪（getBoundingClientRect）；card()：落在哪張卡（中間可能重畫過，落地的時候才找）
