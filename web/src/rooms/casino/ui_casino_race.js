@@ -651,18 +651,20 @@ function myDoings(st) {
 // 結算：你的輸贏最大
 const backLine = b => (b ? `${nameOf(b.p)}在${b.cell === "up" ? "上坡" : "彎道"}追回 ${b.n} 格` : null);
 function wonCard(st) {
-  const m = mineNow(st), n = m.net, hug = hugLine(st.view), back = backLine(st.view.run.back), rows = resultRows(m.bets, st.view.run.order).slice(0, RACE_LINES_MAX);
+  const m = mineNow(st), n = m.net, hug = hugLine(st.view), back = backLine(st.view.run.back), all = resultRows(m.bets, st.view.run.order), short = shortPhone(), rows = all.slice(0, short && all.length > 3 ? 2 : narrow() ? 3 : RACE_LINES_MAX), rest = all.slice(rows.length), lost = rest.filter(r => !r.hit).length;
   return h("div", { class: "race-won k-" + (n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" },
     h("b", null, n == null || !m.bets.length ? "這場你沒押" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "不輸不贏"),
     n ? h("strong", null, (n > 0 ? "+" : "−") + casNum(Math.abs(n))) : null,
-    rows.length ? h("div", { class: "race-chips" }, rows.map(r => h("span", { class: "race-got" }, chipOf(r.g, r.hit), r.hit ? h("small", null, "拿回 " + casNum(r.pay)) : null))) : null,
-    capLines([...myDoings(st), back, hug], Math.max(2, RACE_LINES_MAX - rows.length)).map(t => h("small", { class: t === hug ? "race-hug" : null }, t)));
+    rows.length ? h("div", { class: "race-chips" }, rows.map(r => h("span", { class: "race-got" }, chipOf(r.g, r.hit), r.hit && !short && !(narrow() && all.length > 3) ? h("small", null, "拿回 " + casNum(r.pay)) : null))) : null,
+    rest.length ? h("small", null, [rest.length - lost ? `還有 ${rest.length - lost} 筆中了` : null, lost ? `還有 ${lost} 筆沒中` : null].filter(Boolean).join("、")) : null,
+    capLines([...myDoings(st), back, hug], short ? 1 : Math.max(2, RACE_LINES_MAX - rows.length)).map(t => h("small", { class: t === hug ? "race-hug" : null }, t)));
 }
 // 大家的輸贏；最後一行固定留給說話的人（沒人說話也留著，版面不跳）
+const listChips = rows => [rows.slice(0, 4).map(r => chipOf(r.g, r.hit)), rows.length > 4 ? h("small", null, `還有 ${rows.length - 4} 筆`) : null]; // 名單裡壹個人最多列 4 筆
 function allList(st) {
   const v = st.view;
   return h("ul", { class: "race-all" }, v.who.map(x => h("li", { class: x.uid === myId() ? "me" : null }, faceOf(x), h("b", null, x.uid === myId() ? "你" : x.name),
-    h("span", { class: "race-chips" }, x.bets.length ? resultRows(x.bets, v.run.order).map(r => chipOf(r.g, r.hit)) : "沒押"),
+    h("span", { class: "race-chips" }, x.bets.length ? listChips(resultRows(x.bets, v.run.order)) : "沒押"),
     h("i", { class: x.net > 0 ? "win" : x.net < 0 ? "lose" : null }, x.net == null ? "0" : (x.net > 0 ? "+" : x.net < 0 ? "−" : "") + casNum(Math.abs(x.net))))),
     h("li", { class: "race-saying", role: "status" }));
 }
