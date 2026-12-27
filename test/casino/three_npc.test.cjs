@@ -42,7 +42,7 @@ for (const holdem of [false, true]) {
   });
   T(name + "：兩桌同時邀只有一桌成功", G => {
     const m = mk(G, holdem), o = mk(G, holdem, "p2", m.house); m.join("a");
-    const r = o.invite("a"); assert.strictEqual(r.ok, false); assert.ok(!o.t.seats[o.key]);
+    G.NUM.casino.npcCas.surePct = 100; const r = o.invite("a"); assert.ok(r.ok && r.coming, JSON.stringify(r)); assert.ok(!o.t.seats[o.key] && m.t.seats[m.key], "原桌沒放人之前只在原桌（決定 0278）");
   });
   T(name + "：身上見底了再邀，當場補了就坐下", G => {
     const m = mk(G, holdem); m.join("a");
