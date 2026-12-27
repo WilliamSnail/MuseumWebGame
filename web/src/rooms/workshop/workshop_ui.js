@@ -4,7 +4,7 @@
 //  選項 9 個以下用大卡（寫出在地下會什麼），多的用小卡。按「做」換到 workshop_reveal.js，同壹個版面、燈暗下來。
 // ================================================================
 import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
-import { CATS, RARITY_ORDER, ROLLED, allOpts, blockedWhy, canMake, clampN, decoOpen, describePepe, doUnlock, finishMake, isBlocked, isCapMat, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, quirkName, startMake, unlockState, usable } from "../../../../shared/core/logic.js";
+import { CATS, RARITY_ORDER, ROLLED, allOpts, blockedWhy, canMake, clampN, decoOpen, describePepe, doUnlock, finishMake, fromKey, isBlocked, isCapMat, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, quirkName, startMake, unlockState, usable } from "../../../../shared/core/logic.js";
 import { hatWhy } from "../../../../shared/social/hatcraft.js";
 import { FRESH_KEY, freshUnder, isFresh } from "../../../../shared/core/fresh.js";
 import { cellarFxShort, cellarPartFx } from "../../../../shared/core/systems.js";
@@ -15,6 +15,7 @@ import { $, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } fro
 import { armTwice, disarm } from "../../core/ui_twice.js";
 import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
+import { askHatSwapAny } from "../../panels/ui_hatswap.js";
 import { enliven } from "../ui_curio.js";
 import { colorGame } from "../ui_rooms_collect.js";
 import { hatCard, hatMat, hatMatShort, hatOnlyPic, hatStage } from "./workshop_hat.js";
@@ -76,8 +77,9 @@ SCREENS.workshop = (root, params) => {
     const moods = usable(P, "心情").filter(m => m !== pick.心情);
     if (moods.length) { frogBox.innerHTML = frogHTML(Object.assign({}, pick, { 心情: pickOne(moods) })); later(() => drawFrog(), 650); }
   });
+  const ownedOf = () => (free ? (P.pepes[pepeKey(pick)] ? [pick[ROLLED]] : []) : RARITY_ORDER.filter(r => P.pepes[pepeKey(Object.assign({}, pick, { [ROLLED]: r }))])); // 這個樣子收藏了哪幾種稀有度
   const drawPlate = () => {
-    const owned = free ? (P.pepes[pepeKey(pick)] ? [pick[ROLLED]] : []) : RARITY_ORDER.filter(r => P.pepes[pepeKey(Object.assign({}, pick, { [ROLLED]: r }))]);
+    const owned = ownedOf();
     flag.classList.toggle("new", !owned.length);
     flag.replaceChildren(...(owned.length ? ["已收藏 ", ...owned.map(r => rdot(r))] : ["新的！"]));
     const d = describePepe(pick);
@@ -104,10 +106,19 @@ SCREENS.workshop = (root, params) => {
     if (ready) makeBtn.replaceChildren(h("b", { class: "wb-mk2" }, plan.way === "craft" ? "造壹頂並做" : (plan.by === "clasp" ? "用帽扣" : "") + "修好並做"), h("span", null, [`花 ${cost} 靈感`, pays.cloth ? `帽布 ${pays.cloth}` : "", pays.clasp ? `帽扣 ${pays.clasp}` : ""].filter(Boolean).join("、")), ok ? pill : h("small", { class: "wb-why" }, plan.can.reason));
     else makeBtn.replaceChildren(...[h("b", null, "做"), h("span", null, `花 ${cost} 靈感${plan.cloth ? `、帽布 ${plan.cloth}` : ""}`), ...(ok ? [plan.cloth ? null : inspHave(cost), pill] : [h("small", { class: "wb-why" }, plan.why), plan.way === "no" ? h("small", { class: "wb-mat wb-see" }, "看怎麼拿") : null])].filter(Boolean));
   };
+  // 展台上的樣子已經有收藏：直接幫牠換帽子（決定 0284）。換好以後展台跟著換成新的樣子，才看得到換好的那隻；按「上壹步」只改展台，不會換回去
+  const swapped = key => {
+    const hat = fromKey(key).帽子;
+    if (usable(P, "帽子").includes(hat)) { UI.undo.push(Object.assign({}, pick)); UI.undo = UI.undo.slice(-30); pick.帽子 = hat; look = null; }
+    drawAll("jump");
+  };
   const drawTools = () => {
+    const canSwap = NUM.hats.open && !free, keys = canSwap ? ownedOf().map(r => pepeKey(Object.assign({}, pick, { [ROLLED]: r }))) : [];
+    tools.classList.toggle("three", canSwap);
     tools.replaceChildren(
-      btn([icon("dice"), h("span", null, "擲骰換一隻")], () => rollAll(), "wb-t", { title: "每一類隨機換一個；鎖住的那一類不變" }), // 壹檢查略過：舊的字原樣搬來
-      btn([icon("undo"), h("span", null, "上一步")], () => { const u = UI.undo.pop(); if (u) { Object.assign(pick, u); CATS.forEach(c => { if (!usable(P, c).includes(pick[c])) pick[c] = usable(P, c)[0]; }); drawAll("jump"); } else note("沒有上一步了"); }, "wb-t", { disabled: !UI.undo.length }));
+      btn([icon("dice"), h("span", null, "擲骰", h("span", { class: canSwap ? "wb-wide" : null }, "換一隻"))], () => rollAll(), "wb-t", { "aria-label": "擲骰換一隻", title: "每一類隨機換一個；鎖住的那一類不變" }), // 壹檢查略過：舊的字原樣搬來
+      btn([icon("undo"), h("span", null, "上一步")], () => { const u = UI.undo.pop(); if (u) { Object.assign(pick, u); CATS.forEach(c => { if (!usable(P, c).includes(pick[c])) pick[c] = usable(P, c)[0]; }); drawAll("jump"); } else note("沒有上一步了"); }, "wb-t", { disabled: !UI.undo.length }),
+      ...(canSwap ? [btn([icon("hat"), h("span", null, "換帽子")], () => askHatSwapAny(keys, swapped), "wb-t wb-swapt", { disabled: !keys.length, title: keys.length ? "幫收藏裡的這壹隻換帽子" : "這個樣子還沒有收藏，做出來才能換" })] : []));
   };
 
   // ---------- 抽屜 ----------

@@ -93,6 +93,7 @@ export const hatWorn = list => (!list.length ? null : h("section", { class: "hat
 
 // 換帽子。o：{ who, now（現在戴的，沒戴寫「沒有」）, note（還沒挑的時候多說壹句）, hats: [{ id, name, pct, last, free, names, n（壹樣的有幾頂）, why（不能換的原因：按了才說） }], draw(name)（畫出戴上去的樣子）, onSwap(id, 留的名字) }。壹頂壹格，同名的也分開
 // names：[牠的名字, 另壹隻的名字]。換完會跟已經有的壹隻長得壹樣、兩隻都有名字的時候才給：要先挑留哪個，沒挑不能換
+// kin：同壹個樣子有好幾種稀有度，先挑換哪壹隻 [{ label, on, why（那隻現在不能換的原因：按了寫在視窗裡）, go() }]；按了關掉這個視窗，開那壹隻的
 export function openHatSwap(o) {
   const back = document.activeElement, back1 = o.now !== "沒有" ? `原本的${o.now}會回到手上。` : "";
   let pick = null, keep = null;
@@ -115,7 +116,8 @@ export function openHatSwap(o) {
     const lines = !pick ? [bare ? "現在沒戴帽子。" : `現在戴著${n}。`, o.note] : pick.why ? [pick.why + "。"] : [bare ? "不戴帽子。" : `換上${n}。`, back1, pick.last ? "這頂在地下用出壹招就壞。" : out ? "這頂壞了，修好才有本事。" : "換帽子不會磨到。"];
     say.replaceChildren(...lines.filter(Boolean).map(t => h("span", null, t)));
   };
-  const box = h("div", { class: "hatswap enter", tabindex: "-1" }, h("h2", null, "幫牠換帽子"), h("div", { class: "hatswap-n" }, pic, h("div", null, h("b", null, o.who), say)),
+  const kin = o.kin ? h("div", { class: "hatswap-k kin", role: "group", "aria-label": "換哪壹隻" }, h("div", null, o.kin.map(x => h("button", { type: "button", class: x.on ? "on" : "", "aria-pressed": String(!!x.on), onClick: () => { if (x.on) return; if (x.why) { snd("error"); pick = null; draw(); say.replaceChildren(h("span", null, x.why)); return; } snd("click"); close(); x.go(); } }, x.label)))) : null;
+  const box = h("div", { class: "hatswap enter", tabindex: "-1" }, h("h2", null, "幫牠換帽子"), kin, h("div", { class: "hatswap-n" }, pic, h("div", null, h("b", null, o.who), say)),
     h("div", { class: "hatswap-g" }, tiles), ask, h("div", { class: "hatswap-b" }, btn("先不換", () => close(), "hatswap-no"), go));
   const layer = h("div", { class: "mini-layer hatswap-l", role: "dialog", "aria-modal": "true", "aria-label": "幫牠換帽子", onClick: e => { if (e.target === layer) close(); } }, box);
   const onKey = e => {
