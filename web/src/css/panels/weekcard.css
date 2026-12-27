@@ -68,6 +68,8 @@
   .wkc-layer button.wkc-done { padding: 0 12px; }
 }
 @media (max-width: 700px) and (max-height: 680px) {
+  .wkc-layer { padding: 4px 12px; }
+  .wkc-in.n3, .wkc-list, .wkc-in.n3 .wkc-list { gap: 4px; }
   .wkc-head h2 b { font-size: 21px; } /* 字級略過 */
   .wkc-one { min-height: 0; } .wkc-go small { display: none; }
 }

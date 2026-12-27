@@ -39,13 +39,13 @@ function pdPrice(house, day, k) {
     if (!(rate > 0)) return null;
     house.ped = { day, rate };
   }
-  return Math.ceil(g.usd * house.ped.rate);
+  return Math.ceil(Math.round(g.usd * house.ped.rate) / 100) * 100; // 進位到整百：牌子寫「幾.幾幾 萬」，實扣要跟牌子一樣
 }
 // 這一樣為什麼不能買（""＝可以）
 function pdWhy(w, h, day, k, price) {
   if (h.ped === day) return "今天已經買過壹副了。";
   if (!h.gift) return "先去德州的賭神版坐下，領了開幕禮再來買。";
-  if (h[k] + pdC().goods[k].n > hiRoom(h, k)) return "你這種眼鏡還很多，放不下。";
+  if (h[k] + pdC().goods[k].n > hiRoom(h, k)) return `身上還有 ${h[k]} 次${k === "us" ? "（每天免費那次不算）" : ""}，放不下；用到剩 ${hiRoom(h, k) - pdC().goods[k].n} 次以下再來。`;
   if (price == null) return "今天的匯率還拿不到。";
   if (w.chips < price) return "籌碼不夠。";
   return "";

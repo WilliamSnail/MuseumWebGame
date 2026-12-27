@@ -867,7 +867,7 @@ export function storyNotice(W, today, now) {
   if (!W || W.past) return null;
   return {
     id: "story-" + W.label, v: W.dayNo, cat: "特展活動", tags: W.dayNo === 1 ? ["重要", "活動"] : ["活動"], importance: W.dayNo === 1 ? "important" : "normal",
-    title: `本週地下收藏庫：〈${W.title}〉`, publish: W.start, expire: W.end, start: W.start, end: W.end, story: true,
+    title: `本週地下收藏庫：〈${W.title}〉`, publish: W.start, expire: W.end, start: W.start, end: W.end, story: true, today: ((W.days || []).find(d => d.n === W.dayNo) || {}).board || "", // today：今天那一句（跑馬燈、「今天」清單用）
     sections: [
       ["大綱", W.summary],
       ["這週怎麼玩", [

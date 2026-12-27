@@ -178,7 +178,7 @@ export const ROOM_HINTS3 = {
   fusion: "融合室：兩隻佩佩，生出第三隻。",
   office: "館長室：花靈感，把博物館升級。",
   cellar: "地下收藏庫：往下的樓梯。帶幾隻佩佩，去看看牠們缺什麼。", // 跟 board_text.js 的 CELLAR_HOW.hint 壹樣（test/cellar/uses.test.cjs 會擋）
-  casino: "Hamachi 賭場：荷官 Yuga Bot 在等你。21 點、大禮包、餐車，籌碼不是真錢。",
+  casino: "Hamachi 賭場：荷官 Yuga Bot 在等你。21 點、大禮包、精品部，籌碼不是真錢。",
 };
 
 // ----- 禁書的續集（翊文 11-08：「像這種書本可以有續集來讓玩家解開」） -----

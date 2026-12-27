@@ -15,7 +15,7 @@ if (!user) { console.error("要 --user 名字（先用 emu:call 建過）"); pro
 const out = path.resolve(v("--out", path.join(os.tmpdir(), `login_${Date.now()}.png`)));
 const js = `(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,ms=25000)=>{const t=Date.now();while(Date.now()-t<ms){const x=f();if(x)return x;await sleep(300)}return null};` +
   `const btn=t=>()=>[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.trim().startsWith(t));` +
-  `(await until(btn(${JSON.stringify(mode)})))?.click();await until(()=>document.querySelector('.l2-room'));await sleep(800);document.querySelector('.nb-x')?.click();` +
+  `(await until(btn(${JSON.stringify(mode)})))?.click();await until(()=>document.querySelector('.l2-room'));await sleep(800);document.querySelector('.nb-x')?.click();setInterval(()=>document.querySelector('.wkc-done')?.click(),300);` +
   `(([...document.querySelectorAll('.l2-room')].find(e=>e.getAttribute('aria-label').startsWith(${JSON.stringify(room)})))||(document.querySelectorAll('button')&&[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.trim().startsWith(${JSON.stringify(room)}))))?.click();await sleep(2500);` +
   (tab ? `(await until(btn(${JSON.stringify(tab)})))?.click();await sleep(1500);` : "") + (v("--after", "") ? `${v("--after", "")};await sleep(800);` : "") + `})()`;
 const r = spawnSync(process.execPath, [path.join(__dirname, "shot.cjs"), `${base}/?user=${encodeURIComponent(user)}${v("--query", "")}`, "--size", v("--size", "1707x850"), "--wait", v("--wait", "6000"), "--js", js, "--out", out], { stdio: "inherit" });

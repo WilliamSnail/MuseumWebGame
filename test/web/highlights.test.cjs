@@ -61,9 +61,9 @@ t("這週的那一份：整週都是它，下週沒有檔就是 null", () => {
   assert.strictEqual(G.weekCards(list, "2026-12-28"), list[0]); assert.strictEqual(G.weekCards(list, "2027-01-03"), list[0]);
   assert.strictEqual(G.weekCards(list, "2027-01-04"), null); assert.strictEqual(G.weekCards(list, "2026-12-27"), null);
 });
-t("一週跳一次；開關關著就不跳", () => {
+t("一週跳一次；開關關掉就不跳", () => {
   const st = G.noticeState({}), pick = week();
-  assert.strictEqual(G.cardsDue(st, pick), false, "畫面做好以前是關的");
+  assert.strictEqual(G.cardsDue(st, pick), true, "開關開著"); assert.strictEqual(G.cardsDue(st, pick, false), false, "關掉就不跳");
   assert.strictEqual(G.cardsDue(st, pick, true), true);
   G.markCardsSeen(st, pick); assert.strictEqual(G.cardsDue(st, pick, true), false);
   assert.strictEqual(G.cardsDue(st, week({ week: "2027-01-04" }), true), true);

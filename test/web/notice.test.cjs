@@ -37,15 +37,14 @@ T("火漆印：只有沒讀的重要公告才蓋；low 不算數量", G => {
   G.markAllRead(st, list);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(G.boardBadge(st, list))), { seal: false, count: 0 });
 });
-T("登入時：緊急的直接打開；勾了今天不再打開就不打開", G => {
+T("登入時：只有沒讀過的緊急公告自己打開（決定 0286）", G => {
   const st = G.noticeState({});
-  const list = [{ id: "a", v: 1, importance: "normal" }];
-  assert.strictEqual(G.autoOpenPlan(st, list, TODAY).open, true);
-  G.skipToday(st, TODAY);
-  assert.strictEqual(G.autoOpenPlan(st, list, TODAY).open, false);
-  assert.strictEqual(G.autoOpenPlan(st, list, "2026-11-09").open, true, "隔天又會打開");
+  const list = [{ id: "a", v: 1, importance: "important" }];
+  assert.strictEqual(G.autoOpenPlan(st, list).urgent, null);
   list.push({ id: "u", v: 1, importance: "urgent" });
-  assert.strictEqual(G.autoOpenPlan(st, list, TODAY).urgent.id, "u", "緊急的就算勾了也打開");
+  assert.strictEqual(G.autoOpenPlan(st, list).urgent.id, "u");
+  G.markRead(st, list[1]);
+  assert.strictEqual(G.autoOpenPlan(st, list).urgent, null);
 });
 T("公告排序：發布日新的在最上面（置頂的也不例外）；同壹天重要的在前", G => {
   const list = G.visibleNotices(fresh(G), "2026-11-12").filter(n => n.publish);

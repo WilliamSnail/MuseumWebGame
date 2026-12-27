@@ -8,12 +8,12 @@
 //  介面文字照第 1 代用「壹」。
 // ================================================================
 import { syncMail, unclaimedCount } from "../../../shared/social/mailbox.js";
-import { visibleNotices } from "../../../shared/game/notices.js";
+import { isUnread, markRead, noticeState, visibleNotices } from "../../../shared/game/notices.js";
 import { dailyCommissions, isFree, realTodayStr, regularsView } from "../../../shared/core/logic.js";
 import { trialRooms, trialState } from "../../../shared/core/shop.js";
 import { npcWebSet } from "../../../shared/npc/core.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, navTo, updateBoardBadges } from "../core/ui_core.js"; import { UI, btn, h, icon, snd, PHONE_Q } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, navTo, persist, updateBoardBadges } from "../core/ui_core.js"; import { UI, btn, h, icon, snd, PHONE_Q } from "../core/ui_dom.js";
 import { keepScroll } from "../core/quiet_render.js";
 import { overlay } from "./ui_board.js";
 import { openStory, storyToday, storyTodayNodes } from "./ui_story.js";
@@ -66,6 +66,14 @@ export function todayItems() {
     st.daily.filter(t => !t.yuga || t.done).forEach(t => add("daily-" + t.id, "book", t.done ? (t.claimed ? "每日任務（領過了）" : "每日任務做完了") : "每日任務", `${t.text}（${t.n}／${t.tgt}）`,
       !t.done || !t.claimed, t.done ? (t.claimed ? "看看" : "領獎勵") : "打開任務", () => openToday(), "每日"));
     add("weekly", "star", "每週任務", `〈${st.title}〉做完 ${st.weekly[0]}／${st.weekly[1]}`, st.weekly[0] < st.weekly[1], "打開每週劇情", () => openToday(), `每週 ${st.weekly[0]}／${st.weekly[1]}`);
+  }
+  // 公佈欄不再自己打開（決定 0286）：每週劇情有新的那天、週一換特展主題，列在這裡
+  if (SAVE && !isFree(P)) {
+    const seen = noticeState(SAVE), list = visibleNotices(P, realTodayStr());
+    const news = list.find(n => n.story && n.today && isUnread(seen, n));
+    if (news) add("news", "book", news.title, news.today, true, "看看", () => PANELS.board({ focus: news.id }), "地下新消息");
+    const theme = list.find(n => n.weekly);
+    if (theme) add("theme", "star", theme.title, "每週壹換主題", isUnread(seen, theme), "去展廳", () => { markRead(seen, theme); persist(); updateBoardBadges(); go("hall", { tab: "weekly" }); }, "本週特展");
   }
   // 老主顧今天在櫃台（翊文 11-13：「追蹤那些來參觀者的劇情應該更明顯」）
   const rv = !isFree(P) && P.day ? regularsView(P, dailyCommissions(P, P.day.date)) : null;

@@ -19,6 +19,7 @@ content/
 ├─ sound/fx_notes.json  ← 音效特效的備註（npm run fx:report 讀）
 ├─ story/帳本.json       ← 劇情帳本（第五節）。不打包進網頁
 ├─ notices/<月份>/<id>.json ← 館方公告：壹則壹個檔，照發布月份分資料夾（11-16 起；12-05 分月份；npm run notice 加。tools/content/notice/notices_build.cjs 合成 shared/game/notices_data.js，不進 git）
+├─ highlights/<週一日期>.json ← 每週主打圖卡：一週一個檔（決定 0286；格式看 tools/content/notice/highlights.cjs，怎麼挑看 content/schedule/highlights.md）
 ├─ npc/<id>.json        ← 館內 NPC（第十節）：壹位壹個檔。不進網頁，伺服器用 copy_shared 打包
 └─ weeks/               ← 網頁只讀這裡的 .json（web/src/panels/ui_story.js 的 import.meta.glob）
    ├─ 2026-W47/         ← 正式週：ISO 週的名字（週一開始）
@@ -120,7 +121,7 @@ content/
       "pages": ["守夜的警衛在值班紀錄上寫：\n「凌晨三點，B1 樓梯口多了壹個木箱。」", "…"] },
     { "id": "1b", "line": "lost", "title": "第壹張招領單", "spine": "招領單", "unlock": { "type": "find", "room": "box" }, "pages": ["…", "…"] }
   ],
-  "daily": [                     // 2026-11-21 起 6 個（有積分，看 schedule/steps.md 第二節）；更早的天 3 個。下面是舊格式的例子
+  "daily": [                     // 2026-11-21 起 6 個（有積分，看 schedule/rules.md 一之十二）；更早的天 3 個。下面是舊格式的例子
     { "id": "d1a", "kind": "view", "exhibit": "portrait", "reward": { "insp": 2 } },
     { "id": "d1b", "kind": "make", "need": { "顏色": "綠" }, "reward": { "insp": 2 } },
     { "id": "d1c", "kind": "show", "reward": { "mood": 5 } }
