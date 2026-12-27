@@ -11,7 +11,7 @@
 import { NUM } from "../core/config.js";
 import { CAS_ELDER_DAY, casAddDays, casDaysBetween, casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
-import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRAC } from "../stock/out.js";
+import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stSnapMerge, stUnits, ST_FRAC } from "../stock/out.js";
 import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
 import { casCopyEquity, casCopyFix, casCopyFrozen, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
@@ -304,12 +304,12 @@ export function casFundMigrate(fw, lw, lUid, house, day, t) {
   if (!(nav > 0) || !(V > 0)) return { ok: false };
   L.chips += F.chips; F.chips = 0;
   const A = casStockFix(L), B = casStockFix(F);
+  stSnapMerge(A, B); // 除權息用的持股紀錄（持股相加之前）
   for (const id of STOCK_IDS) {
     const own = fdN(B.own[id]), frac = fdN(B.frac && B.frac[id]), cost = fdN(B.cost && B.cost[id]);
     if (own > 0) A.own[id] = fdN(A.own[id]) + own;
     if (frac > 0) { const f = fdN(A.frac[id]) + frac; A.own[id] = fdN(A.own[id]) + Math.floor(f / ST_FRAC); if (f % ST_FRAC > 0) A.frac[id] = f % ST_FRAC; else delete A.frac[id]; }
     if (cost > 0) A.cost[id] = fdN(A.cost[id]) + cost;
-    for (const d of Object.keys(B.dv.start)) { const n = fdN(B.dv.start[d][id]); if (n > 0) { if (!fdBox(A.dv.start[d])) A.dv.start[d] = {}; A.dv.start[d][id] = fdN(A.dv.start[d][id]) + n; } }
   }
   for (const p of F.lev.pos) { L.lev.seq += 1; L.lev.pos.push(Object.assign({}, p, { no: L.lev.seq })); }
   F.lev.pos = [];
