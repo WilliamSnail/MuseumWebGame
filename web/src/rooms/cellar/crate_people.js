@@ -19,6 +19,7 @@ import { NET } from "../../core/net_firebase.js";
 import { P, itemHTML, setChips } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { sendInvite } from "../../panels/ui_party.js";
+import { inviteFriends } from "../../../../shared/social/invites.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { lentHow, lentName } from "./crate_marks.js";
 import { npcBust, npcShort } from "../../panels/npc_bust.js";
@@ -114,10 +115,10 @@ export function makePeople(o) {
   async function sendAway(x) { if (busy) return; busy = x.id; drawSheet(); try { await call("coopNpc", { pid, act: "dismiss", npc: x.npc }); who = null; } catch (e) { say(e); } busy = ""; if (box) { drawSheet(); if (!who) loadWho(); } }
   // 邀請中的人先排在那壹排（右下角的卡在這壹頁不顯示）。他婉拒、過期就拿掉
   const waiting = id => asked.has(id) && asked.get(id).until > Date.now(), pending = () => [...asked].filter(([id]) => waiting(id) && !(party && party.members[id])).map(([id, x]) => ({ id, name: x.name }));
-  async function askFriend(f) { if (waiting(f.id)) return; asked.set(f.id, { until: Date.now() + PARTY.inviteMs, name: f.nick }); change(); await again().catch(() => {}); await sendInvite(f, "board"); setTimeout(change, PARTY.inviteMs + 500); }
+  async function askFriend(f) { if (waiting(f.id)) return; asked.set(f.id, { until: Date.now() + PARTY.inviteMs, name: f.nick }); change(); await again().catch(() => {}); if (!(await sendInvite(f, "board"))) { asked.delete(f.id); change(); return; } setTimeout(change, PARTY.inviteMs + 500); }
   const closed = NET.on("message", m => { if (!m || m.t !== "invite_closed") return; for (const [id, x] of asked) if (x.name === m.by) asked.delete(id); change(); });
   function drawSheet() {
-    const old = box.querySelector(".crate-asks-in"), top = old ? old.scrollTop : 0, l = people(), full = l.length >= SEATS, friends = can() ? NET.roster.filter(f => !f.me && f.status !== "offline" && !l.some(x => x.id === f.id)) : [], gift = NUM.casino.coopNpc.gift, poor = typeof UI.chips === "number" && UI.chips < gift, npcs = l.filter(x => x.npc);
+    const old = box.querySelector(".crate-asks-in"), top = old ? old.scrollTop : 0, l = people(), full = l.length >= SEATS, friends = can() ? inviteFriends(NET.roster, l.map(x => x.id)) : [], gift = NUM.casino.coopNpc.gift, poor = typeof UI.chips === "number" && UI.chips < gift, npcs = l.filter(x => x.npc);
     const b = (t, fn, cls = "", off = false) => h("button", { type: "button", class: cls, disabled: off || !!busy, onClick: fn }, t), none = t => h("p", { class: "crate-asknone" }, t);
     const card = (pic, name, sub, ...btns) => h("li", null, pic, h("span", { class: "crate-ask-t" }, h("b", null, name), h("small", null, sub)), h("span", { class: "crate-ask-b" }, btns));
     const heard = said ? h("div", { class: "crate-asksay" + (said.ok ? " ok" : "") }, npcBust(said.id, said.name), h("p", null, h("b", null, said.name, h("em", null, said.ok ? "答應了" : "婉拒了")), `「${said.line}」`)) : null; // 他說的話：從他的頭像冒出來

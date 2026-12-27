@@ -68,19 +68,19 @@ function placer(W, H, road, roadWide) {
   // 這個方框蓋住幾個路的取樣點
   const hides = r => road.reduce((n, p) => n + (p[0] > r.x0 - roadWide / 2 && p[0] < r.x1 + roadWide / 2 && p[1] > r.y0 - roadWide / 2 && p[1] < r.y1 + roadWide / 2 ? 1 : 0), 0);
   const take = (name, cx, cy, w, h) => { boxes.push({ name, x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 }); return [cx, cy]; };
-  const find = (at, w, h, avoidRoad, reach) => {
+  const find = (at, w, h, avoidRoad, reach, wrong) => {
     let best = null, least = Infinity;
     for (const [dx, dy, dist] of rings(Math.max(W, H))) { // 由近到遠
       if (best && dist > reach) break; // 太遠了就挑蓋住最少的
       const x = at[0] + dx, y = at[1] + dy, r = { x0: x - w / 2 - 1, y0: y - h / 2 - 1, x1: x + w / 2 + 1, y1: y + h / 2 + 1 };
       if (!free(r)) continue;
       if (!avoidRoad) return [x, y];
-      const cost = hides(r) * 8 + dist / 8; // 不蓋路最要緊，其次靠近
+      const cost = hides(r) * 8 + dist / 8 + (wrong && wrong(x, y) ? 1000 : 0); // wrong：放在那裡會被看成別人的（寧可壓到路）；再來才是不蓋路、靠近
       if (cost < least) { least = cost; best = [x, y]; if (cost === dist / 8) break; }
     }
     return best;
   };
-  const put = (name, at, w, h, avoidRoad = true, reach = h * 10) => { const p = find(at, w, h, avoidRoad, reach); if (!p) { lost.push(name); return null; } return take(name, p[0], p[1], w, h); };
+  const put = (name, at, w, h, avoidRoad = true, reach = h * 10, wrong) => { const p = find(at, w, h, avoidRoad, reach, wrong); if (!p) { lost.push(name); return null; } return take(name, p[0], p[1], w, h); };
   return { boxes, lost, put, take };
 }
 // 拉到字牌邊上的虛線
@@ -117,8 +117,9 @@ export function boardMap(t, W, H, fs) {
   const flag = (name, p, fill) => { const fw = fs, fh = Math.round(fs * 1.5), c = P.put(name, [p[0] + fw / 2, p[1] - fh / 2], fw, fh, false); if (!c) return ""; const x = c[0] - fw / 2, y = c[1] + fh / 2; return `<path d="M${f1(x + 1)} ${f1(y)}v${-fh}" stroke="#fff" stroke-width="2"/><path d="M${f1(x + 2)} ${f1(y - fh)}h${fw - 3}v${f1(fh * 0.5)}h${-(fw - 3)}z" fill="${fill}" stroke="${DARK}" stroke-width="1.2"/>`; };
   const flags = flag("起旗", S[0], "#2F9E5B") + flag("終旗", S[n], "#C8322A");
   // 彎的號碼：放在那個彎的路旁邊、拉壹條虛線；路旁沒地方才壓在路上（蓋住路會看不出形狀）
-  F.corners.forEach(([a, b], i) => {
-    const at = S[Math.round((a + b) / 2)], p = P.put(`彎${i + 1}`, at, r * 2, r * 2, true, r * 8);
+  const mids = F.corners.map(([a, b]) => S[Math.round((a + b) / 2)]);
+  F.corners.forEach((c, i) => {
+    const at = mids[i], p = P.put(`彎${i + 1}`, at, r * 2, r * 2, true, r * 8, (x, y) => mids.some(m => Math.hypot(x - m[0], y - m[1]) < Math.hypot(x - at[0], y - at[1]) - 4)); // 號碼貼自己的彎：不能比較靠近別的彎（不然順序看起來像 1、4、2、3）
     if (p) leads += leader(at, p, r); if (p) tags += `<g class="bd-turn">${circle(p[0], p[1], r, i + 1, fs)}</g>`;
   });
   const tag = (name, at, t2, fill, ink) => {

@@ -84,7 +84,7 @@ import { MAIL_DAYS } from "../shared/social/mailbox.js";
 import { casNpcExt, casNpcLive, casNpcSpend, casNpcTakeReviews, casReviewsFix, casReviewsMerge, casReviewsPick, hallFeed, npcPresence } from "../shared/npc/spend.js";
 import { casInvestPublic, casInvestRun } from "../shared/bank/invest.js";
 import { IN_IDS, casInBuy, casInFestUp, casInRoll, casInSecret, casInSeen, casInSell, casInUsed } from "../shared/stock/in.js";
-import { STOCK_IDS, casStockBuy, casStockBuyAmt, casStockSellAmt, casStockHouseFix, casStockCancel, casStockFreshN, casStockMatch, casStockOrder, casStockPegSync, casStockReals, casStockRoll, casStockSetDiv, casStockSetReal, casStockSeen, casStockSell, casStockTakeNotes, casStockTwApply, casStockTwSettle, casStockUsApply, casStockUsSettle, casStockViewAll } from "../shared/stock/out.js";
+import { STOCK_IDS, casStockBuy, casStockBuyAmt, casStockSellAmt, casStockHouseFix, casStockCancel, casStockFreshN, casStockMatch, casStockOrder, casStockPegSync, stLetter, casStockReals, casStockRoll, casStockSetDiv, casStockSetReal, casStockSeen, casStockSell, casStockTakeNotes, casStockTwApply, casStockTwSettle, casStockUsApply, casStockUsSettle, casStockViewAll } from "../shared/stock/out.js";
 import { casBankAccrue, casBankHall, casBankBreak, casBankPut, casBankTake, casBankTakeNotes, casBankTerm, casBankView } from "../shared/bank/core.js";
 import { liveDonate, liveFix, liveMyView, liveNode, liveStart, liveStop, liveView } from "../shared/casino/live.js";
 import { eventLive, eventsFromWeeks } from "../shared/story/events.js";
@@ -216,6 +216,7 @@ export async function playCore(me, email, opts, fn) {
       const letter = r.ok !== false || opts.writeAnyway ? casAdvisorLetter(ctx.w, ctx.house, day, t, MAIL_DAYS) : null; // 還款專員的個人信（決定 0093 第 3 件）：第壹次欠了不少錢寄壹封，同壹個交易裡寫、錢包記著寄過了
       ha = ctx.house.bankroll;
       const gsMail = r.ok !== false || opts.writeAnyway ? gsLetter(ctx.w, day, MAIL_DAYS) : null; // 集團股分割、配股、分拆、股息的通知信
+      const stMail = r.ok !== false || opts.writeAnyway ? stLetter(ctx.w, day, MAIL_DAYS) : null; // 台股、美股除息、除權、換比例的通知信
       const newRv = casNpcTakeReviews(ctx.house); // 這次新寫的 NPC 評價：合進完整歷史 npcReviews/{日期}（先讀、後面壹起寫；冪等）
       if (!r.ok && !opts.writeAnyway) return r;
       const rvDocs = {};
@@ -223,6 +224,7 @@ export async function playCore(me, email, opts, fn) {
       // 11-15：還款專員的信原本在上面先寫、這裡才讀評價，Firestore 交易「讀要在寫之前」→ 欠錢又剛好有新評價的人每次都失敗（銀行顯示示範資料）。所有讀完才寫
       if (letter) tx.set(db().doc(`mail/${me.uid}/items/${letter.id}`), Object.assign({}, letter.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (gsMail) tx.set(db().doc(`mail/${me.uid}/items/${gsMail.id}`), Object.assign({}, gsMail.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() })); // 跟錢包同一個交易：不重寄、不漏寄
+      if (stMail) tx.set(db().doc(`mail/${me.uid}/items/${stMail.id}`), Object.assign({}, stMail.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (took) for (const m of took.mails) tx.set(db().doc(`mail/${me.uid}/items/${m.id}`), Object.assign({}, m.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (gift) for (const g of gift.list) tx.set(db().doc(`mail/${me.uid}/items/${g.id}`), Object.assign({}, g.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       for (const d of Object.keys(rvDocs)) tx.set(db().doc("npcReviews/" + d), casReviewsMerge(rvDocs[d], newRv.filter(x => x.day === d), d));

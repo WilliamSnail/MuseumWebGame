@@ -89,6 +89,7 @@ export function casCopyTouch(w, house, day, t) {
     const who = s === w.cp.lead ? CAS_COPY.whoLead : casFill(CAS_COPY.whoFollow, { nick: s.nick });
     for (const text of casLevTakeNotes(s).concat(casFxTakeNotes(s), fxa)) cyTell(w, casFill(CAS_COPY.subNote, { who, text })); // 小錢包的提示沒有畫面會讀：轉給主人（12-04 測試實測：外匯沒成交、強平都沒人知道）
     cyMoveLoans(w, s, house);
+    cyNoLetter(s);
   }
 }
 
@@ -111,10 +112,13 @@ const cyFxaBusy = s => {
 // 跟單的錢包裡有沒有在等換匯的跟單帳戶（跟單排程要每分鐘照做，不能等整 syncMin 分鐘）
 export const casCopyWaiting = w => !!(cyBox(w.cp) && cyBox(w.cp.f) && Object.values(w.cp.f).some(s => cyBox(s) && cyBox(s.fxa) && Array.isArray(s.fxa.q) && s.fxa.q.length > 0));
 
+// 小錢包排著的股票通知沒有人寄（寄信只看主人的錢包）：清掉，不要越積越多
+const cyNoLetter = s => { if (s.stk) delete s.stk.box; };
+
 // 帶單帳戶的配股、換股數：記下股數變成幾倍（買賣不會在這裡發生），快照的 u 才分得出「帶單者買賣」和「公司改股數」
 function cyLeadPeg(L, house) {
   const before = {}; for (const id of STOCK_IDS) { const u = stUnits(L.stk, id); if (u > 0) before[id] = u; }
-  casStockPegSync(L, house);
+  casStockPegSync(L, house); cyNoLetter(L);
   for (const id of Object.keys(before)) { const u = stUnits(L.stk, id); if (u > 0 && u !== before[id]) { if (!cyBox(L.cm)) L.cm = {}; L.cm[id] = (L.cm[id] || 1) * u / before[id]; } }
 }
 

@@ -78,14 +78,15 @@ function hdItemLine(t, ctx, s, scene, skip, end) {
   const heard = (t.talk || []).filter(y => y.hand === t.hand).map(y => y.text); // 同壹句壹手只說壹次
   const there = hdNpcs(t).some(x => x.npc.id === "v-wei"); // 阿嬤有壹句是叫阿偉的：阿偉不在桌上不說
   const pool = (HD_ITEM_OPEN[scene][s.npc.id] || []).filter(x => (there || !x.startsWith("阿偉")) && !casCut(x).some(part => heard.includes(part)));
-  return !!pool.length && hdPut(t, ctx, s, pool, `item|${scene}|${s.uid}`, { end: !!end, skip, depth: scene === "radio" ? hdS().reply.depth : 0 }); // 收音機那句沒人接，才會是壹手壹句
+  return !!pool.length && hdPut(t, ctx, s, pool, `item|${scene}|${s.uid}`, { end: !!end, skip, depth: scene === "radio" || scene === "inkused" ? hdS().reply.depth : 0 }); // 收音機、藥水那句沒人接，才會是壹手壹句
 }
 // 那手結束：有人用過隱形眼鏡（公布了）；看到假的那位旅客自己發現
 function hdItemEnd(t, ctx, bye) {
   const L = t.hiLast;
   if (!L || L.hand !== t.hand) return;
   for (const s of hdNpcs(t)) if ((L.fooled || []).includes(s.uid) && !bye.includes(s.uid) && hdRoomFor(t, s, true)) hdItemLine(t, ctx, s, "fake", bye, true);
-  if (L.west) hdSayItem(t, ctx, "", "dereveal", true);
+  const said = !!L.west && hdSayItem(t, ctx, "", "dereveal", true);
+  if (L.inked && !said) hdSayItem(t, ctx, "", "inkused", true); // 隱形眼鏡那邊講過了就不講
 }
 
 // 還有沒有位子說。big（全下、結算）用到滿；平常的話要替自己和別人「等壹下全下」留壹句

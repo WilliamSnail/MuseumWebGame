@@ -26,7 +26,7 @@ export const ITEMS = {
   west: { name: "隱形佩晶體顯影眼鏡", sub: "德國佩卡最新款", short: "隱形眼鏡", tiny: "隱形", icon: itemPic("west"), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
   swap: { name: "變牌", short: "變牌", icon: itemPic("swap"), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
   regret: { name: "後悔眼鏡", short: "後悔眼鏡", tiny: "後悔", gift: "蓋牌的那手，看沒發出來的牌。", icon: itemPic("regret"), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
-  ink: { name: "隱形藥水", short: "隱形藥水", tiny: "藥水", unit: "瓶", gift: "在自己的牌上做記號，別人拿到時你看得出來。", icon: itemPic("ink"), say: () => ["在自己的壹張底牌做記號。", `之後 ${inkN().hands} 手，別人拿到這張，`, "你看得出來。"], go: "做記號" },
+  ink: { name: "隱形藥水", short: "隱形藥水", tiny: "藥水", unit: "瓶", gift: "在自己的牌上做記號，別人拿到時你看得出來。", icon: itemPic("ink"), say: () => ["在自己的壹張底牌做記號。", `之後 ${inkN().hands} 手，別人拿到這張，`, "你看得出來。", "別人看不到記號，旅客拿到也會亮。", "離桌記號就沒了。"], go: "做記號" },
   radio: { name: "口袋收音機", short: "收音機", tiny: "音樂", icon: itemPic("radio"), say: () => ["全桌聽到壹小段音樂，壹手放壹次。"], go: "放給全桌" },
 };
 // 餐車賣的也用同壹份名字、小圖、說明（ui_casino_diner.js）
@@ -136,7 +136,17 @@ const under = (tag, card) => requestAnimationFrame(() => {
   const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();
   if (c.width && t.width) tag.style.marginLeft = c.left + c.width / 2 - t.left - t.width / 2 + "px";
 });
+// 電腦版的道具小卡不能蓋住自己的牌。牌的位置跟著籌碼堆、下注跑（真的牌桌比假資料靠右），所以量了再收窄
+function fitCard() {
+  const c = document.querySelector(".hdi-bar.desk > .hdi-card"); if (!c || innerWidth <= 760) return;
+  c.style.width = ""; c.classList.remove("slim");
+  const r = c.getBoundingClientRect(), mine = [...document.querySelectorAll(".seats-seat.at-me .cas-hand .cas-card")].map(e => e.getBoundingClientRect());
+  if (!mine.some(m => m.right > r.left && m.left < r.right && m.bottom > r.top && m.top < r.bottom)) return;
+  const room = c.classList.contains("r") ? r.right - Math.max(...mine.map(m => m.right)) : Math.min(...mine.map(m => m.left)) - r.left;
+  const w = Math.max(208, Math.floor(room) - 8); c.style.width = w + "px"; c.classList.toggle("slim", w < 260); // 窄到這樣就不放轉的那張圖，標題不折行
+}
 export function decorSeats(st, v, seats) {
+  requestAnimationFrame(fitCard);
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
   const left = radioLeft(v), dj = left && v.radio.by, plate = dj && by.get(dj.uid) && by.get(dj.uid).querySelector(".seats-plate");
@@ -168,6 +178,11 @@ export function decorSeats(st, v, seats) {
     const el = by.get(g.uid), c = el && el.querySelectorAll(".seats-cards .cas-card")[g.idx];
     if (c) overCard(c, "hdi-inked", h("span", { class: "hdi-inkn", role: "img", "aria-label": "你做過記號的牌 " + cardName(g.card) }, cardName(g.card)));
   }
+  // 自己做過記號的牌：貼小標，只有自己的畫面有（寫過字的那張已經有「寫著」，不疊）
+  if (me && hi.marks) { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".seats-cards .cas-card").forEach((c, i) => {
+    const m = hi.marks.find(x => !x.over && x.card === me.hole[i]);
+    if (m && !(hi.relabel && hi.relabel.idx === i)) overCard(c, "hdi-mine", h("span", { class: "hdi-minet" }, h("i", null, "記號", h("b", null, "・")), h("i", null, m.left > 0 ? `剩 ${m.left} 手` : "這手最後")));
+  }); }
   // 自己寫過字的那張：寫了什麼只有自己看得到
   if (hi.relabel && me) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".seats-cards .cas-card")[hi.relabel.idx]; if (c) overCard(c, "hdi-wrote", h("span", { class: "hdi-wrotet" }, "寫著 " + cardName(hi.relabel.card))); }
   // 選好要改哪張了：那張牌壹直亮著
@@ -207,8 +222,8 @@ export function tableNotes(v) {
   const me = v.seats.find(s => s.me), look = (hi.pub || []).find(e => e.k === "us" && me && e.to === me.uid && me.hole[e.idx] >= 0);
   const over = v.phase !== "play", list = [];
   if (hi.rest && over) list.push(h("div", { class: "hdi-rest" }, h("small", null, "沒發出來的"), handEl(hi.rest, { label: "沒發出來的公共牌" })));
-  if (hi.west && over) list.push(h("p", null, "剛剛有人戴了隱形眼鏡。"));
-  if (hi.edited && over) list.push(h("p", null, "剛剛有人改過記號。"));
+  const done = over ? [hi.west && "剛剛有人戴了隱形眼鏡。", hi.inked && "剛剛有人用過藥水。", hi.edited && "剛剛有人改過記號。"].filter(Boolean) : [];
+  if (done.length) list.push(h("p", null, done.map(t => h("span", null, t)))); // 併成壹塊：輪流顯示只排得下兩樣
   if (!list.length && look) list.push(h("p", { class: "warn" }, hi.relabel && hi.relabel.idx === look.idx ? `${look.nick} 看了你寫字的那張` : `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
   return list.length ? h("div", { class: "hdi-notes" + (list.length > 1 ? " two" : ""), role: "status" }, list) : null;
 }

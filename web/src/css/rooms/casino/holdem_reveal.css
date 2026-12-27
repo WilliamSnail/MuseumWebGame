@@ -13,6 +13,7 @@
 .hdq-tap b { position: absolute; left: 50%; bottom: -8px; translate: -50% 0; padding: 0 12px; border-radius: 10px; background: #FFD34D; color: #2A1A08; font: 900 var(--type-small)/24px var(--serif); white-space: nowrap; }
 .hdq-tap small { display: none; pointer-events: none; } .hdq-tap.tip small { display: block; position: absolute; right: 0; bottom: calc(100% + 6px); padding: 4px 12px; border-radius: 10px; background: rgba(8, 20, 13, .92); color: #FFE7A0; font: 700 var(--type-small)/1.4 var(--serif); white-space: nowrap; }
 @media (max-width: 760px) { .hdq-tap.tip small { bottom: auto; top: -4px; right: 50%; translate: 50% 0; padding: 0 8px; } } /* 疊在牌的上緣：上面那行和「邀人」不擋 */
+@media (max-width: 860px) { .hdq-tap b { bottom: 2px; } } /* 窄的桌子：牌下面緊接著「直接看」，「翻開」不垂出牌外 */
 /* 倒數旁邊的「直接看牌」：圓燈亮＝開。手機那排窄，三顆擠壹排 */
 .hdq-see { flex: none; font-size: var(--type-small); } .hdq-see i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #E0B75A; box-sizing: border-box; } .hdq-see.on i { border-color: var(--ink-good, #1f5a2c); background: #2F9E57; box-shadow: 0 0 4px #7BE0A0; }
 /* 中間的寬度：左邊壹排道具、右邊倒數和兩顆鈕剛好放得下，字和間距小壹點 */

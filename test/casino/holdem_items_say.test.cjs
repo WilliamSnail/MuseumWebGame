@@ -53,6 +53,13 @@ for (const on of [true, false]) {
   if (on) assert.ok(G.casHItem(t, "you", { item: "radio", hand: 9, tune: "b" }, c, 60000).ok);
   assert.strictEqual(t.talk.length, before, "壹手最多壹句");
 }
+// 藥水：打完公布才接，只壹句、沒人回
+G.NUM.casino.holdem.say.p.inkused = 100;
+for (let hand = 1; hand <= 20; hand++) {
+  const t = table(5); t.said = 0; t.hiLast = { hand: 5, inked: true, west: false, fooled: [] }; G.hdSayEnd(t, ctx, { how: "showdown", net: {}, names: {}, bb: 100, bye: [] });
+  const mine = t.talk.filter(x => Object.values(G.HD_ITEM_OPEN.inkused).flat().join("｜").split("｜").includes(x.text));
+  assert.strictEqual(mine.length, 1);
+}
 // 那手結束：公布有人用過隱形眼鏡；看到假的那位自己發現
 const end = L => { const t = table(5); t.said = 0; t.hiLast = Object.assign({ hand: 5 }, L); G.hdSayEnd(t, ctx, { how: "showdown", net: {}, names: {}, bb: 100, bye: [] }); return t.talk; };
 const whole = scene => Object.values(G.HD_ITEM_OPEN[scene]).flat().join("｜").split("｜");
