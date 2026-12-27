@@ -14,6 +14,18 @@ async (T, { mat, add, push, rect, box }) => {
     turn.add(one); turn.rotation.set(p[0], p[1], p[2]); g.add(turn); g.updateMatrixWorld(true);
     const b = new Box3().setFromObject(turn, true), c = b.getCenter(new Vector3()); turn.position.set(-c.x, -b.min.y + 0.01, -c.z); g.updateMatrixWorld(true);
     const s = b.getSize(new Vector3()), see = Math.max(s.x, s.z * Math.sin(UP) + s.y * Math.cos(UP)) * 1.42; const o = shotOf(g, see, it.parts.wait); floor(g); return o; };
+  // 出場曲鈕上的黑膠唱片（翊文 12-27）：黑盤、幾圈紋路、酒紅的圓標、金色軸心
+  make.vinyl = () => {
+    const g = new Group(), disc = new Group(), put = (geo, o, y) => { const m = new T.Mesh(geo, new T.MeshStandardMaterial(o)); m.position.y = y; m.castShadow = true; disc.add(m); return m; };
+    put(new T.CylinderGeometry(1, 1, 0.09, 64), { color: "#15100f", roughness: 0.28, metalness: 0.45 }, 0);
+    for (const r of [0.56, 0.68, 0.8, 0.92]) put(new T.TorusGeometry(r, 0.008, 8, 80), { color: "#5a5250", roughness: 0.3, metalness: 0.7 }, 0.047).rotation.x = H;
+    put(new T.CylinderGeometry(0.42, 0.42, 0.02, 48), { color: "#a5283a", roughness: 0.55 }, 0.055);
+    put(new T.TorusGeometry(0.42, 0.028, 10, 64), { color: "#e0b84c", roughness: 0.3, metalness: 0.9 }, 0.066).rotation.x = H;
+    put(new T.TorusGeometry(0.99, 0.022, 10, 90), { color: "#e0b84c", roughness: 0.3, metalness: 0.9 }, 0.045).rotation.x = H;
+    put(new T.SphereGeometry(0.08, 20, 12), { color: "#f2d488", roughness: 0.25, metalness: 0.9 }, 0.075);
+    disc.rotation.set(0.62, 0, -0.18); g.add(disc); g.updateMatrixWorld(true);
+    const b = new Box3().setFromObject(disc, true), c = b.getCenter(new Vector3()); disc.position.set(-c.x, -b.min.y + 0.01, -c.z); g.updateMatrixWorld(true);
+    const s = b.getSize(new Vector3()), o = shotOf(g, Math.max(s.x, s.z * Math.sin(UP) + s.y * Math.cos(UP)) * 1.42); floor(g); return o; };
   const out = {}; for (const k in make) out["casino/desk-" + k] = make[k];
   return out;
 }

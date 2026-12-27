@@ -46,9 +46,11 @@ export function tunePicker(view, redraw) {
 }
 
 const mineOf = view => (view && typeof view.tune === "string" ? view.tune : last());
-// 開桌畫面和坐下以前的那顆鈕（翊文 12-27「哪裡有音樂可以選?」）：寫現在選的歌名
-export const tuneKey = (view, open) => h("button", { type: "button", class: "btn small hd-tunekey", "aria-haspopup": "dialog", onClick: () => open(true) },
-  h("span", { "aria-hidden": "true" }, "♪"), `出場曲：${(HD_TUNES.find(x => x.id === mineOf(view)) || { name: "不放" }).name}`);
+// 開桌畫面和坐下以前的那壹條（翊文 12-27「哪裡有音樂可以選?」「再更明顯一點」）：唱片、現在選的歌名、「換壹首」
+export const tuneKey = (view, open) => h("button", { type: "button", class: "hd-tunekey", "aria-haspopup": "dialog", onClick: () => open(true) },
+  h("img", { class: "hd-tk-disc", src: `${import.meta.env.BASE_URL}casino/desk-vinyl.webp`, alt: "", draggable: "false" }),
+  h("span", { class: "hd-tk-name" }, h("small", null, "出場曲"), h("b", null, (HD_TUNES.find(x => x.id === mineOf(view)) || { name: "還沒選" }).name)),
+  h("span", { class: "hd-tk-go", "aria-hidden": "true" }, "換壹首 ›"));
 // 按了開的選曲卡：裡面就是「怎麼玩」那壹段。點卡片外面、✕、Esc 收起來
 let shut = null;
 const esc = e => { if (e.key === "Escape" && shut && document.querySelector(".hd-tunewrap")) shut(false); };
