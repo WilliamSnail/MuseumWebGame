@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # 整套測試分三份同時跑（test/run_all.cjs --part；分法照 test/times.json 記的秒數）。打包和跟 main 比的檢查另一個工作。
+  # 整套測試分三份同時跑（test/run_all.cjs --part；分法照 test/tools/times.json 記的秒數）。打包和跟 main 比的檢查另一個工作。
   # 最後的 test 等它們全過：合併前看的、deploy_gate 認的都是 test 這一個。
   part:
     runs-on: ubuntu-latest

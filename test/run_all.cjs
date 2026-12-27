@@ -447,6 +447,7 @@ const STEPS = [
   ["測試檔都要登記進這份（tools/check/test_list.cjs）；一支測試 load() 超過上限算沒過（test/load_shared.cjs，12-21）", ["test/tools/test_list.test.cjs"]],
   ["找誰都沒有在用的函式（該列的要列、還在用的不能列；舊的合作地下只留還在用的）", ["test/tools/who_calls.test.cjs"]],
   ["整套測試分三份同時跑：三份加起來等於全部、任何一份沒過 test 就紅（12-27）", ["test/tools/split_steps.test.cjs"]],
+  ["git push 前擋 CI 常紅的錯（12-27）", ["test/tools/pre_push.test.cjs"]],
   ["測試檔都登記了（沒登記的 npm test 不會跑）", ["tools/check/test_list.cjs"]],
   ["資料夾的規矩（最上層只放清單裡的、模擬放 test/sim/、shared 子資料夾、檔名不用數字結尾、單檔不超過 1,200 行、web/src 不繞圈，11-20）", ["tools/check/repo_rules.cjs"]],
 ];
@@ -455,12 +456,12 @@ const STEPS = [
 // 每項本來就是自己的 Node 程式；會寫檔的（tools.test）都用自己的暫存資料夾、伺服器用隨機 port，同時跑不會打架。
 // 打包 functions/shared 的測試用 test/tmp_dir.cjs 的 copyShared()（code_rules 第 12 條擋寫到真的資料夾）。
 // 結果還是照上面的順序印。TEST_JOBS=1 ＝ 照舊壹項壹項跑（懷疑同時跑出問題時用）。--slow：最後列出最慢的 10 項。
-// --part 1/3：整套分三份同時跑的其中一份（CI 用；分法在 test/split_steps.cjs）。--list：只印這一份要跑哪些。--times：最後列出每一項幾秒（更新 test/times.json 用）。
+// --part 1/3：整套分三份同時跑的其中一份（CI 用；分法在 test/tools/split_steps.cjs）。--list：只印這一份要跑哪些。--times：最後列出每一項幾秒（更新 test/tools/times.json 用）。
 const key = s => s[1].join(" "), pi = process.argv.indexOf("--part");
 if (pi >= 0) {
   const m = /^(\d+)\/(\d+)$/.exec(process.argv[pi + 1] || ""), i = m ? +m[1] : 0, n = m ? +m[2] : 0;
   if (!(i >= 1 && i <= n)) { console.log("--part 要寫第幾份/共幾份（1/3）"); process.exit(2); }
-  const pick = new Set(require("./split_steps.cjs").splitSteps(STEPS.map(key), n, require("./times.json"))[i - 1]);
+  const pick = new Set(require("./tools/split_steps.cjs").splitSteps(STEPS.map(key), n, require("./tools/times.json"))[i - 1]);
   STEPS.splice(0, STEPS.length, ...STEPS.filter((s, at) => pick.has(at)));
 }
 if (process.argv.includes("--list")) { console.log(STEPS.map(key).join("\n")); process.exit(0); }
