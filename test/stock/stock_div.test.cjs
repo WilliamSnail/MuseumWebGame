@@ -38,6 +38,17 @@ T("除息日開始時持有的人領股息：已知世界付、扣 30.11% 進政
   assert.strictEqual(gap(G, s, op), 0, "守恆");
   const c1 = s.w.chips; G.casStockPegSync(s.w, s.house); assert.strictEqual(s.w.chips, c1, "同一筆只領一次");
 });
+T("除息另外寄壹封信：同一句、寄過就清掉、第二封編號不同；沒事不寄", G => {
+  const s = fresh(G); give(G, s, 1000); G.casStockPegSync(s.w, s.house);
+  assert.strictEqual(G.stLetter(s.w, D0), null);
+  roll(G, s, D1); G.casStockSetDiv(s.house, { ev: [ev("div", D1, 2)] }); G.casStockPegSync(s.w, s.house);
+  G.casStockTakeNotes(s.w); // 股票頁拿走提示以後，信還在
+  const m = G.stLetter(G.casWalletFix(s.w, D1), D1, 30);
+  assert.ok(m.mail.note.includes("除息") && m.mail.note.includes("2,000"), m.mail.note);
+  assert.deepStrictEqual([m.mail.title, m.mail.sent, m.mail.expire, m.id === m.mail.id], ["股票通知", D1, "2026-12-17", true]);
+  assert.strictEqual(G.stLetter(s.w, D1), null);
+  s.w.stk.box = ["x"]; assert.notStrictEqual(G.stLetter(s.w, D1).id, m.id);
+});
 T("除息日當天才買的不領；除息日開始時有、當天賣掉的還是領", G => {
   const s = fresh(G); give(G, s, 100);
   G.casStockPegSync(s.w, s.house); roll(G, s, D1);

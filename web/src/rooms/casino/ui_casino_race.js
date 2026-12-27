@@ -448,9 +448,10 @@ function infoLine(st) {
   if (p == null) return h("p", { class: "race-info" }, h("span", null, "賠率押的時候才定"), h("span", null, lastLine(st, v, m)));
   return h("p", { class: "race-info" }, h("b", null, `${nameOf(p)}佩佩`), aboutPepe(v, m, p).map(t => h("span", null, t)));
 }
-// 「你押了」：跟結算同壹套圖示，大的先寫，列不下的寫幾筆
+// 「你押了」：跟結算同壹套圖示，剛押的那壹組排第壹，其他大的先寫，列不下的寫幾筆
 function stakedLine(st) {
-  const all = groupBets(mineNow(st).bets).sort((a, b) => b.amt - a.amt);
+  const bets = mineNow(st).bets, last = bets[bets.length - 1], isLast = g => g.list.includes(last);
+  const all = groupBets(bets).sort((a, b) => isLast(b) - isLast(a) || b.amt - a.amt);
   if (!all.length) return null;
   const rows = all.slice(0, shortPhone() ? 1 : narrow() ? 2 : 3), rest = all.length - rows.length;
   return h("span", { class: "race-mine" }, h("small", null, "你押了"), rows.map(g => betChip(g, null, p => pepeArt(p), casNum(g.amt), betText(g))), rest ? h("small", null, `還有 ${rest} 筆`) : null);
@@ -768,7 +769,7 @@ function draw() {
   const onStage = paying ? payStage(st) : picking ? (plateOnTrack(v) && !trackOf(v) ? [plate(v)] : []) : [threwLine(v)];
   const below = paying && narrow() ? onStage.splice(-1) : [];
   swapKids(E.stage, onStage.filter(Boolean).map((el, i) => keep(E.stage.children[i], el, [v.race, v.step])));
-  swapKids(E.runs, v.step === "pay" ? [] : [0, 1, 2, 3, 4].map(p => keep(E.runs.children[p], runner(st, p), [st.kind, picks, st.unit, st.busy, waiting(st).length, st.aim, st.sel, v.race, v.step, mineNow(st).chips, live])));
+  swapKids(E.runs, v.step === "pay" ? [] : [0, 1, 2, 3, 4].map(p => keep(E.runs.children[p], runner(st, p), [v.race, v.step]) /* 卡片按下去讀的都是現在的狀態，看得到的比樣子就夠：有變的那張才換，不要五張一起（會頓） */));
   if (v.step === "run") updateRank(st);
   const map = v.step === "cheer" ? null : mapBox(st); // 看馬有大看板
   swapKids(E.map, map ? [keep(E.map.firstElementChild, map, [v.race, v.step, st.bigMap, v.track, plateOnTrack(v)])] : []);

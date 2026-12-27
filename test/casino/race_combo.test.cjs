@@ -9,7 +9,7 @@ const lcg = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 21
 const DAY = "2026-12-28", rich = { bankroll: 1e9 }, capOf = () => G.casRaceCap(rich, DAY, 0);
 const BASE = G.casRaceAt(G.casRaceAt(Date.parse(DAY + "T12:00:00+08:00")).until - 1 + 200000).start;
 const PAIRS = []; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (i !== j) PAIRS.push([i, j]);
-const NPCS = ["v-jie", "v-bin"].map(id => require("../../content/npc/" + id + ".json"));
+const NPCS = ["v-jie", "v-wei", "v-bin", "v-weima"].map(id => require("../../content/npc/" + id + ".json"));
 function world(seed = 7, npcs = []) {
   const house = G.casHouseFix(null, DAY).house; house.bankroll = 1e9;
   const wallets = {};
@@ -37,6 +37,7 @@ T("算的「誰第一 × 誰第二」跟真的跑出來一樣，加起來對得�
 });
 T("賠率：關著只有兩種；開了多兩種，機率 × 賠率 ≤ 1 − 優勢、不超過各自的最高倍數", () => {
   const r = lcg(31);
+  C.combo.on = false;
   assert.deepStrictEqual(Object.keys(G.casRaceOdds({ ...G.casRaceCond(r), up: null, things: [] })), ["first", "two"]);
   C.combo.on = true;
   for (let g = 0; g < 5; g++) {
@@ -48,6 +49,7 @@ T("賠率：關著只有兩種；開了多兩種，機率 × 賠率 ≤ 1 − �
 const fixed = () => { const o = { first: [4, 4, 4, 4, 4], two: [2, 2, 2, 2, 2] }; o.pair = [0, 1, 2, 3, 4].map(i => [0, 1, 2, 3, 4].map(j => (i === j ? 0 : 9))); o.order = o.pair.map(x => x.map(m => (m ? 19 : 0))); return o; };
 T("收注：關著一律不收；第二隻亂給、舊的兩種帶第二隻都不收；連贏小的存前面", () => {
   const odds = fixed(), bet = (k, p, q) => G.casRaceBetNo([], "a", k, p, 1000, odds, capOf(), 1e9, q);
+  C.combo.on = false;
   assert.ok(!bet("pair", 1, 2).ok); assert.ok(!bet("order", 1, 2).ok);
   C.combo.on = true;
   for (const q of [undefined, null, 1, 5, -1, 1.5, "2"]) assert.ok(!bet("pair", 1, q).ok && !bet("order", 1, q).ok, String(q));
@@ -67,6 +69,30 @@ T("上限：四種合起來照 20 種結果最壞的那種；結算對得上", (
   for (let u = 0; u < 6; u++) { const mine = bets.filter(b => b.uid === "u" + u); assert.ok(Math.max(0, ...G.casRaceNet(mine)) <= cap.one); assert.ok(mine.reduce((a, b) => a + b.amt, 0) <= cap.maxBet); }
   const row = (k, p, q) => ({ uid: "a", k, p, q, amt: 100, m: 10 }), pays = order => G.casRaceSettle([row("pair", 1, 3), row("order", 3, 1)], order).map(x => x.pay);
   assert.deepStrictEqual(plain(pays([3, 1, 0, 2, 4])), [1000, 1000]); assert.deepStrictEqual(plain(pays([1, 3, 0, 2, 4])), [1000, 0]); assert.deepStrictEqual(plain(pays([1, 0, 3, 2, 4])), [0, 0]);
+});
+T("丟東西改賠率以後，20 種結果的個人和全館上限都還在", () => {
+  C.combo.on = true;
+  const r = lcg(11), kinds = ["first", "two", "pair", "order"], cap = { hall: 300000, one: 80000, maxBet: 1e9, closed: null };
+  const rand = () => { const one = () => 0.02 + r() * 0.3, grid = () => [0, 1, 2, 3, 4].map(i => [0, 1, 2, 3, 4].map(j => (i === j ? 0 : one() / 2))); return { first: [0, 1, 2, 3, 4].map(one), two: [0, 1, 2, 3, 4].map(one), pair: grid(), order: grid() }; };
+  let moved = 0;
+  for (let n = 0; n < 400; n++) {
+    const before = rand(), after = {};
+    for (const k of kinds) after[k] = before[k].map(x => (Array.isArray(x) ? x.map(v => v * (0.9 + r() * 0.2)) : x * (0.9 + r() * 0.2)));
+    const bets = [];
+    for (let i = 0; i < 40; i++) {
+      const uid = "u" + Math.floor(r() * 5), k = kinds[Math.floor(r() * 4)], p = Math.floor(r() * 5), q = k === "pair" || k === "order" ? (p + 1 + Math.floor(r() * 4)) % 5 : undefined;
+      const b = { uid, k, p, ...(q === undefined ? null : { q }), amt: 100 + Math.floor(r() * 30000), m: 1.5 + Math.floor(r() * 50) / 10 };
+      const next = bets.concat(b), mine = next.filter(x => x.uid === uid);
+      if (Math.max(...G.casRaceNet(next)) <= cap.hall && Math.max(...G.casRaceNet(mine)) <= cap.one) bets.push(b);
+    }
+    const got = G.casRaceReprice(bets, before, after, cap);
+    if (!got) continue;
+    moved++;
+    const then = bets.map((b, i) => ({ ...b, m: got[i].m }));
+    assert.ok(Math.max(...G.casRaceNet(then)) <= cap.hall);
+    for (let u = 0; u < 5; u++) assert.ok(Math.max(0, ...G.casRaceNet(then.filter(b => b.uid === "u" + u))) <= cap.one);
+  }
+  assert.ok(moved > 20, "改得成的場次太少：" + moved);
 });
 T("丟東西改賠率：兩隻的照自己那一格改；超過那一種的最高倍數、變成沒機會就不收", () => {
   const cap = { hall: 1e9, one: 1e9 }, table = v => ({ pair: [[0, v], [v, 0]], order: [[0, v], [v, 0]] }), bet = { uid: "a", k: "order", p: 0, q: 1, amt: 100, m: 30 };
@@ -95,17 +121,29 @@ T("整場走完：兩種都押得進、畫面看得到第二隻、錢守恆；�
     assert.strictEqual(G.casRaceRoomView(w.state, w.ctx.house, DAY, at(PAY() + 1)).who.find(x => x.uid === "b").bets[0].q, 0);
   }
 });
-T("旅客：開了以後杰哥偶爾照順序、彬彬偶爾連贏，不是每場", () => {
+T("旅客：開了以後四位常客偶爾押兩隻，兩種都押，不是每場；中了、順序反了、只中一隻各說各的", () => {
   C.combo.on = true;
-  const seen = { "v-jie": [], "v-bin": [] };
-  for (let n = 1; n <= 24; n++) {
+  const seen = Object.fromEntries(NPCS.map(n => [n.id, []]));
+  let heard = 0;
+  for (let n = 1; n <= 120; n++) {
     const w = world(n, NPCS);
     w.go("a", { act: "look" }, at(1));
     for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", at(2));
     w.go("a", { act: "tick" }, at(BET));
     for (const b of w.state.bets) if (b.npc) { seen[b.uid.slice(4)].push(b.k); if (b.q !== undefined) assert.ok(b.q !== b.p && b.m > 0); }
+    w.go("a", { act: "tick" }, at(PAY()));
+    for (const y of w.state.say) { // 看說出口的句子（接話的那句沿用原話的格子名，不能看 kind）
+      const b = w.state.bets.find(x => x.uid === y.uid), own = NPCS.find(x => "npc:" + x.id === y.uid).casino.race, said = k => (own[k] || []).includes(y.text);
+      if (["bet2", "win2", "swap", "half"].some(said)) { assert.ok(b && b.q !== undefined, y.text); heard++; }
+      if (b && b.q !== undefined) assert.ok(!said("bet") && !said("win"), y.text);
+      if (said("swap")) assert.strictEqual(b.k, "order");
+    }
   }
-  for (const [id, kind] of [["v-jie", "order"], ["v-bin", "pair"]]) { const n = seen[id].filter(k => k === kind).length; assert.ok(n > 2 && n < seen[id].length * 0.65, `${id} ${n}／${seen[id].length}`); assert.ok(seen[id].every(k => k === kind || k === "first"), id); }
+  for (const [id, list] of Object.entries(seen)) {
+    const two = list.filter(k => k === "pair" || k === "order").length;
+    assert.ok(list.includes("pair") && list.includes("order") && two < list.length * 0.55, `${id} ${two}／${list.length}`);
+  }
+  assert.ok(heard > 20, "兩隻的台詞說出來太少：" + heard);
 });
 
 let fail = 0;

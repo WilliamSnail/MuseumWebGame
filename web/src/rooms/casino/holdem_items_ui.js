@@ -136,7 +136,17 @@ const under = (tag, card) => requestAnimationFrame(() => {
   const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();
   if (c.width && t.width) tag.style.marginLeft = c.left + c.width / 2 - t.left - t.width / 2 + "px";
 });
+// 電腦版的道具小卡不能蓋住自己的牌。牌的位置跟著籌碼堆、下注跑（真的牌桌比假資料靠右），所以量了再收窄
+function fitCard() {
+  const c = document.querySelector(".hdi-bar.desk > .hdi-card"); if (!c || innerWidth <= 760) return;
+  c.style.width = ""; c.classList.remove("slim");
+  const r = c.getBoundingClientRect(), mine = [...document.querySelectorAll(".seats-seat.at-me .cas-hand .cas-card")].map(e => e.getBoundingClientRect());
+  if (!mine.some(m => m.right > r.left && m.left < r.right && m.bottom > r.top && m.top < r.bottom)) return;
+  const room = c.classList.contains("r") ? r.right - Math.max(...mine.map(m => m.right)) : Math.min(...mine.map(m => m.left)) - r.left;
+  const w = Math.max(208, Math.floor(room) - 8); c.style.width = w + "px"; c.classList.toggle("slim", w < 260); // 窄到這樣就不放轉的那張圖，標題不折行
+}
 export function decorSeats(st, v, seats) {
+  requestAnimationFrame(fitCard);
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
   const left = radioLeft(v), dj = left && v.radio.by, plate = dj && by.get(dj.uid) && by.get(dj.uid).querySelector(".seats-plate");
