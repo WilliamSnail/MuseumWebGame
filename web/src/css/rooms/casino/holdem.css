@@ -422,7 +422,7 @@
 .hdi-card.hdi-write .hdi-head, .hdi-card.hdi-write .hdi-warn { grid-column: 1 / -1; } .hdi-card.hdi-write { display: block; text-align: left; } .hdi-write .hdi-go { flex-direction: row; justify-content: flex-end; margin-top: 8px; }
 /* 自己做過記號的牌：貼在下緣，不蓋左上角的點數；牌窄就分兩行 */
 .hdi-over.hdi-mine { display: flex; align-items: flex-end; justify-content: center; }
-.hdi-minet { display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; padding: 0 3px; border-radius: 8px; translate: 0 45%; font: 800 var(--type-tiny)/1.15 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; } .hdi-minet i, .hdi-minet b { font-style: normal; }
+.hdi-minet { display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; padding: 0 4px; border-radius: 6px; translate: 0 45%; font: 800 var(--type-tiny)/1.15 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; } .hdi-minet i, .hdi-minet b { font-style: normal; }
 @media (max-width: 760px) { .hdi-minet b { display: none; } }
 .hdi-wrotet { padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #fff; background: #7A2E8E; }
 .hdi-wrote { display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
