@@ -69,9 +69,9 @@ walk(async () => {
   const pid = await godTable(A, B);
   const tab = () => doc("casinoHoldem/" + pid), view = X => X.view("casinoHoldem", pid);
   // 只有這四位有戒指、手錶的台詞（HD_ITEM_OPEN）：只請他們，別的客人不請
-  const four = Object.keys(HD_ITEM_OPEN.watch), off = new Set();
+  const four = Object.keys(HD_ITEM_OPEN.watch), off = new Set(); let told = false;
   const seatedFour = async () => Object.keys((await tab()).seats).filter(x => four.some(id => x === "npc:" + id)).length;
-  const invite = async () => { for (let n = 0; n < 3 && (await seatedFour()) < 3; n++) for (const X of [A, B]) { const w = await X.call("casinoHoldem", { act: "npcWho", pid }); for (const y of w.off || []) if (four.includes(y.id)) off.add(y.why); for (const y of (w.who || []).filter(y => four.includes(y.id))) { const r = await X.call("casinoHoldem", { act: "npcInvite", pid, npc: y.id }); if (r.invite && r.invite.accepted) break; } } };
+  const invite = async () => { for (let n = 0; n < 3 && (await seatedFour()) < 3; n++) for (const X of [A, B]) { const w = await X.call("casinoHoldem", { act: "npcWho", pid }); for (const y of w.off || []) if (four.includes(y.id)) off.add(y.why); if (!told) { told = true; log("這時邀得動", (w.who || []).map(y => y.id).join(",") || "沒有", "｜回應", w.ok === false ? w.reason : "ok"); } for (const y of (w.who || []).filter(y => four.includes(y.id))) { const r = await X.call("casinoHoldem", { act: "npcInvite", pid, npc: y.id }); if (r.invite && r.invite.accepted) break; log("沒坐下", y.id, r.invite ? "婉拒" : r.reason); } } };
   await invite();
   ck("有接話的旅客坐下", (await seatedFour()) > 0, (await seatedFour()) + " 位" + (off.size ? "｜請不到的原因 " + [...off].join("、") : ""));
 
@@ -139,7 +139,7 @@ walk(async () => {
   ck("換四款轉四次，次數是四；戴佩佩戒轉過才多一次，不會一直加", rd.n === n0 + 4 && rd.extra === R.pepe.extra, `次數 ${rd.n - n0}，多 ${rd.extra}｜上限 ${DAY}＋${rd.extra}`);
 
   // 旅客接話：看錶、換戒指都是抽機率的，多打幾手
-  for (let i = 0; i < 16 && !(heard("watch", watchHands) && heard("newring")); i++) {
+  for (let i = 0; i < 16 && (await seatedFour()) && !(heard("watch", watchHands) && heard("newring")); i++) {
     const x = i % 2 ? "ruby" : "gold";
     await wear(x); await invite(); v = await nextTurn(hand); hand = v.hand;
     if (R[x].watch) { await turnIt(); await note(); watchHands.push(hand); }
