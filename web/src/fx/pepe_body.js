@@ -5,7 +5,7 @@
 //      .group                放進場景。壹隻是壹個網格（圖鼓起來的帽子另外壹個），跑出畫面的整隻不畫
 //  省畫的：影子只畫有外框的大塊（身體、手腳、帽子），不畫眼珠、嘴、外框線。加零件時，小東西不要給 edge。
 //      .put(i, x, y, z, yaw, size)   站哪、臉朝哪（0 朝 +z）
-//      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, trip 絆到往前倒（0～1）, dash 衝（0～1）, much 動多大（0～1）, hug 兩手抱著 }
+//      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, slow 原地小步（0～1）, climb、top、tired 爬坡吃力／快到頂／多喘（0～1）, fall 下坡（0～1）, crest 到頂鬆壹口氣、land 到底踩穩（0～1）, oops [哪壹種, 演到哪 0～1]：0 絆倒、1 拍灰、2 甩頭， dash 衝（0～1）, chin 臉再抬多少（往鏡頭跑，帽簷才不蓋臉）, much 動多大（0～1）, hug 兩手抱著 }
 //      .pose(i)                      剛擺好的樣子 [身體離地多高, 歪多少]；.tops 每隻多高（含帽子）
 //      .free()
 //  壹隻八根骨頭：整隻、身體（臉和帽子跟著）、兩手、兩腿、兩腳掌。每個點只跟壹根骨頭。
@@ -43,14 +43,14 @@ function shapeOf([color, mood], base, out, cap) {
   };
   const round = (x, y, rx, ry) => t => [x + Math.cos(t * Math.PI * 2) * rx, y + Math.sin(t * Math.PI * 2) * ry];
   ball(0, B.y, 0, B.rx, B.ry, B.rz, suit ? (x, y) => new Color(y > 88 ? skin : SUIT) : body, BODY, { edge: 2.4, seg: 24 });
-  if (!suit) patch(round(0, B.y - 14, B.rx * 0.6, B.ry * 0.55), color === "虹彩" ? "#FFF7EF" : "#F6F1D6", 0.8, 24, 5);
+  if (!suit) patch(round(0, B.y - 14, B.rx * 0.6, B.ry * 0.55), color === "虹彩" ? "#FFF7EF" : "#F6F1D6", 0.8, 24, 3);
   if (suit) { patch(t => [[-9, 71], [9, 71], [0, 55]][Math.floor(t * 3) % 3].map((v, k) => v + ([[9, 71], [0, 55], [-9, 71]][Math.floor(t * 3) % 3][k] - v) * (t * 3 % 1)), STRIPE, 2.2, 18, 3); for (let y = 53; y > 36; y -= 3) patch(round(0, y, 1.1, 2), "#AEB6CE", 1.2, 8, 1); } // 運動服的領口和拉鍊
   // 眼睛：綠色的鼓包、眼白、瞳孔、亮點。眼白往前上方凸，從上面看也看得到
   const angry = mood === "生氣" || suit;
   for (const s of [-1, 1]) {
     ball(s * 25, 117, 12, 18, 18, 18, body, BODY, { edge: 2.2 }); ball(s * 25.5, 119, 21, 12, 12, 11.5, tint("#ffffff"), BODY, { edge: 1.4 });
     const low = suit ? 4 : 0; ball(s * 25, 124 - low, 31 + low * 0.4, 5, 5, 2.8, tint("#1D1D1B"), BODY, { seg: 10 }); ball(s * 25 + 1.8, 126.4 - low, 32.6 + low * 0.4, 1.6, 1.6, 1, tint("#ffffff"), BODY, { seg: 5 });
-    if (suit) ball(s * 25.5, 119, 21, 13.4, 13.4, 14.4, tint("#5B5B57"), BODY, { seg: 20, lid: [0, 0.9, -0.44, -0.2] }); // 半閉的眼皮，臉往上抬也蓋住上半
+    if (suit) ball(s * 25.5, 119, 21, 13.4, 13.4, 14.4, tint("#5B5B57"), BODY, { seg: 16, lid: [0, 0.9, -0.44, -0.2] }); // 半閉的眼皮，臉往上抬也蓋住上半
     if (!suit) patch(round(s * 38, 92, 6.5, 4), color === "紅" ? "#D9473A" : "#F0A08C", 0.7, 14, 2);
     if (suit) ball(s * 25, s > 0 ? 131.5 : 129.5, 27, 10, 2.2, 5, tint(dark), BODY, { seg: 10, rot: s > 0 ? 0.12 : -0.05 }); // 壹邊眉毛高壹點，不超過帽簷
     else if (angry) ball(s * 24, 131, 27, 12.5, 3.2, 4.5, tint(dark), BODY, { seg: 10, rot: s * 0.46 });
@@ -63,7 +63,7 @@ function shapeOf([color, mood], base, out, cap) {
   const box = (w, h, y, x = 0) => t => { const a = t * Math.PI * 2, q = v => Math.sign(v) * Math.abs(v) ** 0.35; return [x + q(Math.cos(a)) * w, y + q(Math.sin(a)) * h]; }, line = (w, y) => t => { const top = t < 0.5, u = top ? t * 2 : 2 - t * 2; return [-14 + 28 * u, y(u) + (top ? w : -w)]; };
   if (suit) { patch(line(1.7, u => 80 - 5 * Math.sin(Math.PI * Math.min(1, u * 1.15)) + 8 * u * u), dark, 1.4, 24, 1); ball(-17, 80, 40, 6, 2.6, 2.6, tint("#23231f"), BODY, { seg: 8, rot: -0.3 }); ball(-17.4, 80.6, 42.2, 4, 0.7, 0.8, tint("#E4E0D4"), BODY, { seg: 6, rot: -0.3 }); } // 歪嘴笑，嘴角叼瓜子
   else if (angry) { patch(box(19, 9, 80), dark, 1.2, 28, 3); patch(box(16.6, 6.8, 80), "#ffffff", 1.9, 28, 3); for (const x of [-8.4, 0, 8.4]) patch(box(0.9, 6.8, 80, x), dark, 2.4, 12, 1); patch(box(16.6, 0.8, 80), dark, 2.4, 28, 1); } // 咬牙
-  else { patch(curve(18.5, 86, 14.5), dark, 1.2); patch(curve(15.5, 84.2, 10.6), "#8C2F39", 1.8); patch(round(0, 76.6, 7, 3), "#E8848C", 2.4, 16, 2); }
+  else { patch(curve(18.5, 86, 14.5), dark, 1.2, 24, 3); patch(curve(15.5, 84.2, 10.6), "#8C2F39", 1.8, 24, 3); patch(round(0, 76.6, 7, 3), "#E8848C", 2.4, 16, 2); }
   // 圓的帽子：剖面 [半徑, 高] 轉壹圈，從哪邊看都是完整的。平面圖鼓起來的，上面會有縫、旁邊會多壹片
   const lathe = (list, c, { wave = 0, far = () => 0, n = 30 } = {}) => {
     const { spot } = cap, P = [], rows = list.map(([r, y], j) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, [more, drop] = far(a, j) || [0, 0], R = r * (1 + wave * Math.cos(a * 10)) + (more || 0); P.push([(Math.sin(a) * R) * spot.s, (y + (drop || 0)) * spot.s + FLOOR - spot.y + (spot.lift || 0), Math.cos(a) * R * spot.s + 2]); return P.length - 1; })), tri = [], N = P.map(() => [0, 0, 0]);
@@ -74,7 +74,7 @@ function shapeOf([color, mood], base, out, cap) {
   if (cap && cap.round === "廚師帽") { lathe([[27, -3], [28.5, 0], [28.5, 13], [27, 15]], ["#EFECE0", "#A9A595"]); lathe([[24, 13], [35, 18], [41, 27], [40, 36], [34, 43], [31, 50], [22, 57], [10, 60], [0.1, 60]], ["#FBFAF4", "#A9A595"], { wave: 0.035, n: 40 }); }
   if (cap && cap.round === "紳士帽") { lathe([[20, 0], [40, 1], [41, 2.6], [40, 4], [22, 4]], ["#3A3A3C", "#0E0E0E"]); lathe([[23.4, 3], [23, 14], [22.2, 15]], ["#9A2A38", "#5A1420"]); lathe([[22, 13], [21, 48], [19.5, 51], [0.1, 51.5]], ["#3A3A3C", "#0E0E0E"]); }
   if (cap && cap.round === "皇冠") {
-    const tip = a => 1 - Math.abs(((a * 6 / TAU + 0.5) % 1) - 0.5) * 2, gem = (a, r, y, k, c) => { const { spot } = cap; ball(Math.sin(a) * r * spot.s, y * spot.s + FLOOR - spot.y + (spot.lift || 0), Math.cos(a) * r * spot.s + 2, k, k, k, tint(c), BODY, { seg: 8 }); };
+    const tip = a => 1 - Math.abs(((a * 6 / TAU + 0.5) % 1) - 0.5) * 2, gem = (a, r, y, k, c) => { const { spot } = cap; ball(Math.sin(a) * r * spot.s, y * spot.s + FLOOR - spot.y + (spot.lift || 0), Math.cos(a) * r * spot.s + 2, k, k, k, tint(c), BODY, { seg: 6 }); };
     lathe([[27, 0], [27.6, 8], [28.6, 12], [26.8, 12], [25.4, 8], [25, 3], [0.1, 3]], ["#E7B93E", "#A57C14"], { n: 36, far: (a, j) => (j === 2 || j === 3 ? [tip(a) * 1.5, tip(a) * 17] : [0, 0]) });
     for (let i = 0; i < 6; i++) { gem(i * TAU / 6, 29.5, 30, 2.6, "#F2CF4E"); gem(i * TAU / 6, 28, 7, 2.9, i % 2 ? "#3B6FD6" : "#D9473A"); }
   }
@@ -85,19 +85,31 @@ function shapeOf([color, mood], base, out, cap) {
 }
 
 const TAU = Math.PI * 2, ease = t => t * t * (3 - 2 * t), c01 = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => ease(c01((t - a) / (b - a)));
+// 這壹拍沒跑動：疊在原地小步上面，頭尾都回到跑步的樣子（u 0～1）。0 絆倒：往前撲、兩手亂揮、歪另壹邊、站穩；1 拍灰：蹲低，兩手輪流拍肚子；2 甩頭
+function stumble(b, kind, u) {
+  const arms = (k, f) => [[ARM_L, -1], [ARM_R, 1]].forEach(([a, w]) => { const r = b[a].rotation, [x, z] = f(w); r.x += (x - r.x) * k; r.z += (z - r.z) * k; });
+  if (!kind) {
+    const k = span(u, 0, 0.16) * (1 - span(u, 0.4, 0.72)), q = Math.sin(Math.PI * c01((u - 0.42) / 0.5)), m = Math.max(k, q * 0.8); b[ROOT].rotation.x += 1.15 * k - 0.3 * q; b[ROOT].rotation.z += 0.36 * k - 0.34 * q; b[ROOT].position.y += (6 * Math.sin(Math.PI * c01(u / 0.2)) - 4 * k) * U; b[BODY].rotation.x -= 0.3 * k; /* 臉要抬起來：朝鏡頭撲的時候，不抬只剩帽頂 */ b[LEG_L].rotation.x += 1.1 * k; b[LEG_R].rotation.x += 0.5 * k; b[BODY].position.y -= 9 * k; b[BODY].scale.y *= 1 - 0.1 * k * Math.abs(Math.sin(u * 14));
+    arms(m, w => [-2.3 + 0.7 * w * Math.sin(u * 22), w * (0.75 + 0.55 * Math.cos(u * 22))]);
+  } else {
+    const k = span(u, 0, 0.2) * (1 - span(u, 0.76, 1));
+    if (kind === 1) { const p = Math.sin(u * 22); b[ROOT].position.y -= 6 * k * U; b[BODY].position.y -= 13 * k; b[BODY].scale.y *= 1 - (0.2 + 0.05 * p) * k; b[BODY].scale.x *= 1 + 0.1 * k; b[ROOT].rotation.x += 0.1 * k; b[BODY].rotation.z += 0.26 * p * k; [[LEG_L, -1], [LEG_R, 1]].forEach(([l, w]) => { b[l].rotation.x *= 1 - k; b[l].rotation.z = 0.3 * w * k; }); arms(k, w => [-1.1 - 0.5 * w * p, w * (-0.5 + 0.9 * Math.max(0, w * p))]); }
+    else { b[BODY].rotation.y += 0.95 * Math.sin(u * 25) * k; b[BODY].rotation.z += 0.24 * Math.sin(u * 25 + 1) * k; b[BODY].scale.y *= 1 + 0.08 * k; arms(k, w => [-0.1, w * (1.5 + 0.3 * Math.sin(u * 25))]); [LEG_L, LEG_R].forEach(l => { b[l].rotation.x *= 1 - 0.8 * k; }); }
+  }
+}
+
 // 動作：b 是八根骨頭（已經歸位），t 秒。往前是 +z，rotation.x 正的是往前倒
 export const ACTS = {
   stand(b, t) { const k = Math.sin(t * 2.4); b[BODY].scale.set(1 - k * 0.012, 1 + k * 0.02, 1 - k * 0.012); b[ARM_L].rotation.z = -0.08 - k * 0.04; b[ARM_R].rotation.z = 0.08 + k * 0.04; },
   // 壹秒幾步照跑多快；腳著地的那壹下身體壓低，騰空的時候拉高
-  run(b, t, { fast = 1, up = 0, turn = 0, step = null, trip = 0, dash = 0 } = {}) { // step：跨了幾步（照跑的距離給，腳才不會滑）
-    const a = (step == null ? t * (1.7 + 0.9 * fast) : step) * TAU, s = Math.sin(a), air = Math.abs(Math.cos(a)), big = 0.95 + 0.3 * fast - Math.max(0, up) * 0.35 + 0.2 * dash;
-    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast)) * U; b[ROOT].rotation.x = -up + 0.06 + 0.24 * dash + 0.5 * trip; b[ROOT].rotation.z = turn * 0.3 + 0.24 * trip;
-    b[BODY].rotation.set(-0.36 + Math.max(0, up) * 0.9 + Math.min(0, up) * 0.4, /* 臉往上抬：鏡頭在上面，不抬只看得到帽子 */ -s * 0.16, s * 0.07); b[BODY].scale.set(1.035 - air * 0.05, 0.955 + air * 0.07, 1.035 - air * 0.05);
+  run(b, t, { fast = 1, up = 0, turn = 0, step = null, slow = 0, climb = 0, top = 0, tired = 0, fall = 0, crest = 0, land = 0, oops = null, dash = 0, chin = 0 } = {}) { // step：跨了幾步（照跑的距離給，腳才不會滑）
+    const a = (step == null ? t * (1.7 + 0.9 * fast) : step) * TAU, s = Math.sin(a), air = Math.abs(Math.cos(a)), heavy = climb * (0.7 + 0.3 * tired + 0.2 * top), big = (0.95 + 0.3 * fast - 0.3 * climb + 0.4 * fall + 0.2 * dash) * (1 - 0.5 * slow), low = 1 - air; // low：腳著地的那壹下
+    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast) * (1 - 0.7 * climb + 2.4 * fall) * (1 - 0.4 * slow)) * U; b[ROOT].rotation.x = -up * (1 - 0.6 * climb) + 0.06 + 0.24 * dash + 0.5 * heavy - 0.42 * fall; b[ROOT].rotation.z = turn * 0.3 + s * 0.17 * heavy;
+    b[BODY].rotation.set(-0.36 - chin + Math.max(0, up) * 0.9 + Math.min(0, up) * 0.4, /* 臉往上抬：鏡頭在上面，不抬只看得到帽子 */ -s * 0.16, s * 0.07); b[BODY].rotation.x += 0.16 * fall - 0.14 * heavy; const flat = 1 - (0.05 + 0.17 * low) * heavy - 0.12 * land + 0.05 * crest + 0.09 * air * fall; b[BODY].scale.set((1.035 - air * 0.05) / Math.sqrt(flat), (0.955 + air * 0.07) * flat, (1.035 - air * 0.05) / Math.sqrt(flat)); b[BODY].position.y -= (3 + 9 * low) * heavy + 8 * land;
     [[LEG_L, FOOT_L, s, Math.cos(a)], [LEG_R, FOOT_R, -s, -Math.cos(a)]].forEach(([leg, foot, q, v]) => { b[leg].rotation.x = -q * big - 0.1; const lift = Math.max(0, v); b[leg].position.y += lift * 6; b[leg].position.z += q * 4; b[leg].scale.y = 1 - lift * 0.22; b[foot].rotation.x = q < 0 ? -q * 0.75 : -q * 0.4; }); // 往前盪的那隻抬高、縮壹點，後面那隻腳尖點地
-    b[ARM_L].rotation.set(s * 1.15 - 0.35, 0, -0.34); b[ARM_R].rotation.set(-s * 1.15 - 0.35, 0, 0.34);
+    const arm = (1.15 + 0.7 * heavy - 0.75 * fall) * (1 - 0.35 * slow) * (1 - 0.6 * crest), flap = 0.4 * Math.cos(a * 2) * fall, wide = 0.34 + 1.45 * fall + 0.5 * land; b[ARM_L].rotation.set(s * arm - 0.35 * (1 - fall), 0, -wide - flap); b[ARM_R].rotation.set(-s * arm - 0.35 * (1 - fall), 0, wide + flap); // 上坡用力前後擺；下坡張開像要飛
     if (dash) { b[BODY].rotation.x -= 0.16 * dash; [[ARM_L, -1], [ARM_R, 1]].forEach(([a, k]) => { const r = b[a].rotation; r.x += (1.25 - r.x) * dash; r.z += (k * 0.6 - r.z) * dash; }); } // 衝：整隻往前壓，手甩到後面
-    if (trip) b[BODY].rotation.x -= 0.34 * trip; // 臉要抬起來：朝鏡頭撲的時候，不抬只剩帽頂
-    if (trip) [[ARM_L, -1], [ARM_R, 1]].forEach(([a, k]) => { const r = b[a].rotation; r.x += (-2.1 - r.x) * trip; r.z = k * (0.34 + 0.5 * trip); }); // 絆到：兩手往前撲
+    if (oops) stumble(b, oops[0], oops[1]);
   },
   // 踩到香蕉皮：腳往前飛、人往後仰、屁股著地彈壹下、爬起來。1.3 秒
   // 想睡：身體慢慢歪，頭低低的，手舉起來揉眼睛，1.4 秒換壹隻手

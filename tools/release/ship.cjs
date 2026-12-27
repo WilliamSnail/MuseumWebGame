@@ -188,6 +188,7 @@ function main() {
   if (sr) console.log(sr);
   { const w = require("../dev/team.cjs").warnClash(files); if (w) console.log(w + "\n  （先跟他說一句再合併；docs/操作/一起開發.md）"); const y = require("../dev/team.cjs").warnYuga(); if (y) console.log(y); } // 兩個人一起改：只提醒，不擋（12-22）
   say("推上去");
+  require("./pre_push.cjs").install(ROOT);
   git(["push", "-q", "-u", "origin", branch]);
 
   say("開 PR");
