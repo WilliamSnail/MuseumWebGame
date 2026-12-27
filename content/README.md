@@ -121,7 +121,7 @@ content/
       "pages": ["守夜的警衛在值班紀錄上寫：\n「凌晨三點，B1 樓梯口多了壹個木箱。」", "…"] },
     { "id": "1b", "line": "lost", "title": "第壹張招領單", "spine": "招領單", "unlock": { "type": "find", "room": "box" }, "pages": ["…", "…"] }
   ],
-  "daily": [                     // 2026-11-21 起 6 個（有積分，看 schedule/steps.md 第二節）；更早的天 3 個。下面是舊格式的例子
+  "daily": [                     // 2026-11-21 起 6 個（有積分，看 schedule/rules.md 一之十二）；更早的天 3 個。下面是舊格式的例子
     { "id": "d1a", "kind": "view", "exhibit": "portrait", "reward": { "insp": 2 } },
     { "id": "d1b", "kind": "make", "need": { "顏色": "綠" }, "reward": { "insp": 2 } },
     { "id": "d1c", "kind": "show", "reward": { "mood": 5 } }
