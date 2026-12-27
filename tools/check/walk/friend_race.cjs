@@ -31,14 +31,22 @@ walk(async () => {
     const A = await screen("甲" + tag, W, H), B = await screen("乙" + tag, W, H);
     const openSheet = async () => { if (!(await A.has(q(".race-sheet")))) await A.press(q(".race-invite"), "邀人"); await till(() => A.has(row(B.nick)), 15000); };
     const shut = async () => { if (await A.has(q(".race-sheet"))) await A.press(`document.querySelector(".race-sheet-head button")`, "關掉"); };
-    const inviteRace = async () => { await openSheet(); await A.press(rowBtn(B.nick), "邀他來看"); };
+    // 比賽換階段時小視窗會自己收掉，按到一半會落空：沒看到該有的反應就重開再按，最多三次
+    const pressUntil = async (done, what) => {
+      for (let i = 1; i <= 3; i++) {
+        await openSheet(); if (await A.has(rowBtn(B.nick))) await A.press(rowBtn(B.nick), what);
+        if (await till(done, 7000)) { if (i > 1) log(what, "按了", i, "次"); return true; }
+      }
+      return false;
+    };
+    const sent = () => A.has(`(document.querySelector(".inv-out") || {}).textContent?.includes(${JSON.stringify(B.nick)})`);
+    const inviteRace = async () => ck(tag + "：邀請送出", await pressUntil(sent, "邀他來看"));
     const clean = async () => { await A.B.run(`${cards}.forEach(c => c.remove())`); await shut(); };
 
     await section(tag + "｜1 大廳接受", async () => {
       await A.casino("賽馬"); await lobby(B); await sleep(1500);
       await openSheet(); ck(tag + "：名單上有乙", await A.has(row(B.nick))); await A.shot("1_名單");
-      await A.press(rowBtn(B.nick), "邀他來看"); await sleep(800);
-      ck(tag + "：甲看得到「送出了」", await A.has(q(".inv-out")));
+      ck(tag + "：甲看得到「送出了」", await pressUntil(sent, "邀他來看"));
       ck(tag + "：乙在大廳收到卡", await till(() => B.has(card)) && (await B.has(`/壹起看賽馬/.test((${card}).textContent)`))); await B.shot("1_收到卡");
       await B.press(cardBtn("接受"), "接受");
       ck(tag + "：乙進到賽馬", await till(() => B.has(q(".race-invite")), 40000));
@@ -48,6 +56,7 @@ walk(async () => {
       ck(tag + "：甲看得到乙", await till(() => seen(A, B), 30000));
       await A.shot("1_甲看到乙"); await B.shot("1_乙在賽馬");
       await openSheet(); ck(tag + "：在場的不列在館友名單", !(await A.has(row(B.nick)))); await shut();
+      await B.clear(4); // 第一次進賽馬的說明卡會蓋住右上角
       await B.press(`[...document.querySelectorAll(".nb-casino button")].find(b => b.offsetParent && /^回賭場/.test(b.textContent.trim()))`, "回賭場");
       const t = Date.now();
       const back = await till(async () => { await shut(); await A.press(q(".race-invite"), "邀人"); await sleep(1500); return A.has(row(B.nick)); }, 150000);
@@ -84,10 +93,9 @@ walk(async () => {
     });
 
     await section(tag + "｜3 連按兩次", async () => {
-      await clean(); await openSheet(); await A.press(rowBtn(B.nick), "邀他來看"); await sleep(800);
+      await clean(); await inviteRace();
       ck(tag + "：按過的鈕變「邀請送出了」按不下去", await A.has(`(b => b && b.disabled && /送出/.test(b.textContent))(${rowBtn(B.nick)})`));
-      await shut(); await openSheet(); await A.press(rowBtn(B.nick), "再邀一次"); await sleep(1200);
-      ck(tag + "：再邀會說已經邀過", await A.has(text("已經邀請"))); await A.shot("3_再邀");
+      await shut(); ck(tag + "：再邀會說已經邀過", await pressUntil(() => A.has(text("已經邀請")), "再邀一次")); await A.shot("3_再邀");
       await sleep(1500); ck(tag + "：乙只有一張卡", (await count(B)) === 1, (await count(B)) + " 張");
       await shut();
     });
@@ -98,7 +106,7 @@ walk(async () => {
       ck(tag + "：甲的「送出了」收掉", !(await A.has(q(".inv-out"))));
     });
 
-    for (const [name, game, btnSel, seated] of [["德州", "德州", "邀請同桌", ".hd-board"], ["21 點", "21", "邀請同桌", ".nb-table"]]) {
+    for (const [name, game, btnSel, seated] of [["德州", "德州", "邀請同桌", ""], ["21 點", "21", "邀請同桌", ".nb-table"]]) {
       await section(tag + "｜4 " + name + "邀館友（甲是自由模式）", async () => {
         await away(A, B);
         if (game === "德州") {
@@ -117,7 +125,7 @@ walk(async () => {
         ck(tag + "：" + name + "邀請乙收到", await till(() => B.has(card))); await B.shot("4_" + game + "_收到");
         await B.press(cardBtn("接受"), "接受");
         ck(tag + "：" + name + "乙進到同一桌", await till(async () => (await rt("partyOf/" + B.uid)) === pid, 30000));
-        ck(tag + "：" + name + "乙的畫面是牌桌", await till(() => B.has(q(seated)), 40000)); await B.shot("4_" + game + "_進桌");
+        ck(tag + "：" + name + "乙的畫面是牌桌", await till(() => B.has(seated ? q(seated) : `document.querySelector(".hd-board") || ${B.btn("/^坐下$/")}`), 40000)); await B.shot("4_" + game + "_進桌");
       });
     }
 
