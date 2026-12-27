@@ -65,8 +65,8 @@ export function spotsOf({ track, samples, boards, small }) {
 }
 
 // ---------- 圖：全部的展品壹張。左上角壹小塊白的給沒有圖的用 ----------
-const CELL = { white: [0, 0, 16, 16], wheel: [0, 0, 512, 512], card: [512, 0, 512, 324], cap: [512, 328, 256, 256], dots: [768, 328, 256, 256], awn: [0, 516, 256, 64], leaf: [260, 516, 64, 64] }, SHEET = 584;
-CELL.white = [330, 520, 40, 40]; NAME.forEach((_, i) => { CELL["name" + i] = [376 + i * 128, 518, 124, 60]; });
+const CELL = { white: [0, 0, 16, 16], wheel: [0, 0, 512, 512], card: [512, 0, 512, 324], cap: [512, 328, 256, 256], dots: [768, 328, 256, 256], awn: [0, 516, 256, 64], leaf: [260, 516, 64, 64] }, SHEET = 672;
+CELL.white = [330, 520, 40, 40]; NAME.forEach((_, i) => { CELL["name" + i] = [4 + i * 176, 588, 168, 80]; });
 const uvOf = name => { const [x, y, w, h] = CELL[name]; return [(x + 1) / 1024, 1 - (y + h - 1) / SHEET, (x + w - 1) / 1024, 1 - (y + 1) / SHEET]; };
 
 // 轉盤、昱佩嵐卡的圖：整個網頁只畫壹次。沒讀到的是 null，展品就留素色的，下壹場再試
@@ -78,7 +78,7 @@ export const showReady = () => drawn || (drawn = Promise.all([
 ].map(p => p.catch(() => { drawn = null; }))));
 
 // 銅像的形狀：整個網頁只捏壹次，每場拿去用的是複製的
-const cast = []; const statue = i => { if (!cast[i]) { const [color, mood, hat] = RACE_WHO[i]; cast[i] = statueOf([color, mood], { round: hat, spot: { ...capSpot({ kind: "pepe", key: "", pick: { 稀有度: "普通", 心情: mood, 顏色: color, 帽子: hat, 姿勢: "站著" } }), lift: 4 } }); } return cast[i].clone(); };
+const cast = []; const statue = i => { if (!cast[i]) { const [color, mood, hat] = RACE_WHO[i]; cast[i] = statueOf([color, mood], { round: hat, spot: { ...capSpot({ kind: "pepe", key: "", pick: { 稀有度: "普通", 心情: mood, 顏色: color, 帽子: hat, 姿勢: "站著" } }), lift: hat === "棒球帽" ? 10 : 4 } }); } return cast[i].clone(); };
 
 export function putShow(g, spots, { track = 0, brass, night, small, ready }) {
   const sheet = canvasOf(1024, SHEET, () => {}), q = sheet.getContext("2d"), tex = texOf(sheet), stuff = new MeshLambertMaterial({ map: tex, vertexColors: true, side: DoubleSide, shadowSide: BackSide, color: new Color("#ffffff").multiplyScalar(night ? 1.45 : 1.05) }), glass = new MeshLambertMaterial({ color: "#dff2ff", transparent: true, opacity: 0.16, depthWrite: false }), stone = night ? ["#d5cbbe", "#a99d90"] : ["#f3ead8", "#ddcfb4"], put = (geo, m, x, y, z) => { const o = new Mesh(geo, m); o.position.set(x, y, z); return o; };
@@ -121,8 +121,8 @@ export function putShow(g, spots, { track = 0, brass, night, small, ready }) {
       const h = gavel(), out = [...stand(0.66, 1.3), one(cyl(0.5, 0.56, 0.16), night ? "#6b3a1c" : "#7a4522", -0.6, 0.74, 0.3), one(box(1.1, 0.05, 1.1), RED, 0, 0.67)]; h.scale.setScalar(1.35); h.position.set(0.86, 1.2, 0); h.rotation.set(0, 0.35, -0.1); h.traverse(o => { if (!o.isMesh) return; if (o.geometry.type === "CylinderGeometry") o.material = brass; else { one(o.geometry, "#9a5a2c"); o.material = stuff; } }); return [...out, h];
     },
     statue(i) { // 五隻佩佩的銅像
-      const name = "name" + i, [x, y, w, h] = CELL[name], o = put(statue(i), stuff, 0, 0.58, 0); o.scale.setScalar(1.12); q.fillStyle = "#3a2110"; q.fillRect(x, y, w, h); q.strokeStyle = "#e9c35a"; q.lineWidth = 4; q.strokeRect(x + 4, y + 4, w - 8, h - 8); q.fillStyle = "#ffe9ae"; q.font = `900 44px ${FONT}`; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(NAME[i], x + w / 2, y + h / 2 + 2);
-      const u = o.geometry.attributes.uv, [a, b, c, d] = uvOf("white"); for (let k = 0; k < u.count; k++) u.setXY(k, (a + c) / 2, (b + d) / 2); return [...stand(0.6, 0.95), pic(new PlaneGeometry(0.8, 0.39), name, 0, 0.32, 0.485), o];
+      const name = "name" + i, [x, y, w, h] = CELL[name], o = put(statue(i), stuff, 0, 0.58, 0); o.scale.setScalar(1.12); q.fillStyle = "#3a2110"; q.fillRect(x, y, w, h); q.strokeStyle = "#e9c35a"; q.lineWidth = 4; q.strokeRect(x + 4, y + 4, w - 8, h - 8); q.fillStyle = "#ffe9ae"; q.font = `900 62px ${FONT}`; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(NAME[i], x + w / 2, y + h / 2 + 3);
+      const u = o.geometry.attributes.uv, [a, b, c, d] = uvOf("white"); for (let k = 0; k < u.count; k++) u.setXY(k, (a + c) / 2, (b + d) / 2); return [...stand(0.6, 0.95), turned(one(box(1.16, 0.56, 0.06), stone[1], 0, 0.33, 0.66), -0.75), turned(pic(new PlaneGeometry(1.08, 0.5), name, 0, 0.355, 0.684), -0.75), o] /* 牌子往後斜：鏡頭在上面，直直貼著會被底座的邊蓋住 */;
     },
     bell() { return [...stand(0.7, 1), one(cyl(0.44, 0.48, 0.09), "#6b3a1c", 0, 0.75), gold(lathe([[0.4, 0], [0.4, 0.05], [0.36, 0.2], [0.24, 0.34], [0.08, 0.4], [0, 0.4]]), 0, 0.8), gold(cyl(0.07, 0.07, 0.1, 8), 0, 1.24), gold(ball(0.1, 10), 0, 1.31)]; },
     plant() { const out = [one(lathe([[0.02, 0], [0.3, 0], [0.42, 0.5], [0.46, 0.52], [0.46, 0.6], [0.36, 0.6]], 16), stone[0])]; for (let i = 0; i < 16; i++) { const leaf = one(new ConeGeometry(0.13, 0.95, 4), i % 2 ? "#59964f" : "#3f7a45"); leaf.geometry.translate(0, 0.47, 0); leaf.scale.z = 0.25; leaf.position.y = 0.52; leaf.rotation.set(0.35 + (i % 3) * 0.3, i * 2.4, 0, "YXZ"); out.push(leaf); } return out; },
