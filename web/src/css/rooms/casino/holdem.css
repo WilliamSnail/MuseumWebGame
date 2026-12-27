@@ -406,6 +406,7 @@
 .hdi-card .hdi-tunes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; } .hdi-card .hdi-tunes .bk-chip { min-height: 44px; min-width: 0; padding-inline: 2px; white-space: nowrap; }
 .hd-note { position: absolute; grid-column: 1 / -1; left: -6px; top: -17px; z-index: 2; width: max-content; margin: 0; padding: 2px 6px; border-radius: 10px; font: 800 var(--type-tiny)/1.3 var(--serif); font-style: normal; white-space: nowrap; color: #2B1804; background: #FFD34D; box-shadow: 0 1px 3px #000a; pointer-events: none; } /* 名牌邊上：他正在放哪壹首。手機貼下緣會蓋到「蓋牌」，電腦手機都貼上緣 */
 @media (max-width: 760px) { .hd-felt .seats-seat:has(> .seats-bub) .hd-note { visibility: hidden; } .hd-felt .seats-seat:not(.at-top, .at-me):has(.hd-note) > .hd-last { translate: 0 -18px; } } /* 手機：他講話的那幾秒曲名先收起來（泡泡也在名牌上面）；兩側座位的「跟注」那顆往上讓它 */
+.hdi-card.slim .hdi-turn { display: none; }
 .hdi-card .hdi-tunes .bk-chip.on { color: var(--parch-ink); } /* 金底配深咖啡字 */
 .hdi-try { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; color: #FFE7A0; }
 @media (min-width: 761px) { .hdi-card:has(.hdi-tunes) { width: 310px; box-sizing: border-box; } .hdi-card:has(.hdi-tunes) .hdi-say { text-wrap: balance; } } /* 電腦版收窄，自己的兩張牌都要露出來 */
