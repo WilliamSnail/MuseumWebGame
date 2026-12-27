@@ -16,7 +16,7 @@ const NS = "http://www.w3.org/2000/svg";
 const s = (tag, attrs, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) if (v != null) e.setAttribute(k, String(v)); kids.forEach(c => c && e.append(c)); return e; };
 const SEL = { e: null, n: null, kind: null, kindMore: false, path: [], dir: "" }; // path：現在放大到哪一層（[]＝全景、["world"]＝已知世界、["world", 集團id]＝單一集團、["org:…"]＝館裡）；dir：剛剛是放大還是縮小（過場用） // e：選到的線（edges 的第幾條）、n：只看哪個地方 // 選到的：e0、e1…（線）或 n:house（方塊）
 let timer = 0;
-const still = () => !!(document.body && document.body.classList.contains("reduce-motion")) || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+const still = () => !!(document.body && document.body.classList.contains("reduce-motion"));
 
 const KIND_SHOW = 6; // 往來種類按鈕預設只列最大的幾種，其他收進「更多」
 // 往來種類（篩選用）：集團之間的往來照 src 的種類（tradeGoods…）；發薪水（wageNpc、wageBack、npcLiving、npcSeed）合成「薪水」；NPC 和散客花錢（沒有 | 的來源）合成「館內消費」

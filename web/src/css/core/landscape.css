@@ -26,10 +26,6 @@
 }
 @keyframes orTurn { 0%, 18% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
 @keyframes orFade { 0%, 18% { opacity: 0; } 40%, 85% { opacity: .75; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) and (orientation: portrait) {
-  .or-phone-body, .or-arrow { animation: none; }
-  .or-phone-body { transform: rotate(-90deg); }
-}
 
 /* ---------- 二、橫拿的手機 ---------- */
 @media (max-height: 500px) and (orientation: landscape) {

@@ -30,6 +30,7 @@ export const ITEMS = {
 export const itemInfo = k => ITEMS[k] || null;
 // 戒指那壹格：這手戴哪款就畫哪款（hi.wear；開關關著的時候沒有，就是玉尾戒）。手錶也放這格，動作是看錶
 const styleOf = k => (Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k) ? NUM.casino.rings.list[k] : NUM.casino.rings.list.jade);
+export const wornPic = w => h("i", { class: "hd-worn", role: "img", "aria-label": "戴著" + styleOf(w).name }, itemPic(ringKey(w))());
 const infoOf = (hi, k) => { if (k !== "ring" || !hi.wear || hi.wear === "jade") return ITEMS[k]; const R = styleOf(hi.wear); return { ...ITEMS.ring, name: R.name, short: R.name, icon: itemPic(ringKey(hi.wear)), ...(R.watch ? { say: () => ["抬手看壹下錶，全桌看得到。", `輪到你的時候多 ${R.secs} 秒。`], go: "看壹下" } : null) }; };
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink"];
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
@@ -61,7 +62,7 @@ function cardEl(st, hi, act) {
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
     why ? h("p", { class: "hdi-why" }, why) : null,
-    h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy ? true : null })));
+    why ? null : h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), btn(it.go, () => act.use(k), "small primary", { disabled: st.busy ? true : null })));
 }
 const pickSay = p => (p.k === "swap" ? "點你要換的那張牌" : p.k === "ink" ? "點你要做記號的那張牌" : "點壹位對手，看他的牌");
 export function itemBar(st, v, act) {

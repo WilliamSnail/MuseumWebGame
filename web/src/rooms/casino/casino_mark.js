@@ -70,7 +70,7 @@ function measure() {
 function check(w) {
   const now = nowWait(w.frame); if (now) { w.box = now; return; }
   w.eye.disconnect(); if (W === w) W = null;
-  if (w.left || !w.at || w.at.seen < SEEN || !w.frame.isConnected || w.frame.querySelector(FAILED) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (w.left || !w.at || w.at.seen < SEEN || !w.frame.isConnected || w.frame.querySelector(FAILED)) return;
   fadeOut(w);
 }
 function fadeOut({ frame, box, at }) {

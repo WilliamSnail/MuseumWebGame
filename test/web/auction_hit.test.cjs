@@ -2,8 +2,8 @@
 const fs = require("fs"), path = require("path"), assert = require("assert"), { load } = require("../load_shared.cjs");
 const read = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
 (async () => {
-  global.innerWidth = 400; global.innerHeight = 700; global.location = { hash: "", search: "" }; global.matchMedia = () => ({ matches: true }); // 減少動態：不演
-  global.document = { hidden: false, body: { append() {}, classList: { contains: () => false } }, documentElement: { classList: { contains: () => false }, dataset: {} }, createElement: () => ({ getContext: () => null, setAttribute() {}, remove() {} }), querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
+  global.innerWidth = 400; global.innerHeight = 700; global.location = { hash: "", search: "" }; global.matchMedia = () => ({ matches: true });
+  global.document = { hidden: false, body: { append() {}, classList: { contains: c => c === "reduce-motion" } }, /* 不能演：遊戲自己把動畫關掉 */ documentElement: { classList: { contains: () => false }, dataset: {} }, createElement: () => ({ getContext: () => null, setAttribute() {}, remove() {} }), querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
   const { hitOf, hitShow } = await import("../../web/src/rooms/gallery/auction_hit.js");
 
   // 館方的畫：u1 拍到、u2 沒拍到

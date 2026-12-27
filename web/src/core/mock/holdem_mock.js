@@ -88,11 +88,12 @@ function godView(v) {
   if (!/[?&]god\b/.test(q)) return v;
   const used = /[?&]used\b/.test(q), over = v.phase === "over";
   const why = used ? { choco: "這手吃過了。", ring: "這手轉過了。", us: "這手已經用過眼鏡或變牌。", west: "這手已經用過眼鏡或變牌。", swap: "這手已經用過眼鏡或變牌。", regret: over ? "" : "這手打完才能用。" } : { choco: "", ring: "", us: "", west: "", swap: "", regret: over ? "" : "這手打完才能用。" };
-  if (v.phase !== "play") Object.assign(why, { choco: "輪到你的時候才能用。", ring: "輪到你的時候才能用。", us: "輪到你的時候才能用。", west: "輪到你的時候才能用。", swap: "輪到你的時候才能用。" });
+  if (v.phase !== "play" || v.toAct !== (v.seats.find(x => x.me) || {}).uid) Object.assign(why, { choco: "輪到你的時候才能用。", ring: "輪到你的時候才能用。", us: "輪到你的時候才能用。", west: "輪到你的時候才能用。", swap: "輪到你的時候才能用。" });
   v.ed = "god";
   v.play = { choco: 3, regret: 8, west: 28 };
   if (/[?&]gift\b/.test(q)) v.giftNew = { choco: 6, regret: 6, west: 6, us: 6, ring: 1 };
   v.hi = { pub: [], west: false, have: { choco: 3, regret: 3, west: 3, us: 3, ring: true }, why };
+  if (/[?&]worn\b/.test(q)) v.seats.forEach((x, i) => { x.worn = ["black", "gear", "jade"][i % 3]; }); // 名牌上的戒指、手錶小圖
   { const w = (/[?&]wear=([a-z]+)/.exec(q) || [])[1]; if (w) v.hi.wear = v.hi.wearNext = w; }
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
   if (/[?&]west\b/.test(q)) v.hi.seen = { kind: "west", to: "u-fu", cards: [11, 24], card: 11, idx: 0 };

@@ -460,5 +460,15 @@ T("換了戒指：上壹手戴的跟這手不壹樣才算；第壹手、換成�
   assert.strictEqual(deal("silver"), null, "第壹手"); assert.strictEqual(deal("silver"), null); assert.strictEqual(deal("ruby"), a); assert.strictEqual(deal("gold"), null, "換成手錶");
   assert.strictEqual(deal("jade"), a); G.NUM.casino.rings.on = false; assert.strictEqual(deal("ruby"), null); assert.strictEqual(deal("silver"), null);
 });
+T("座位看得到戴的款式：關著、玉尾戒、旅客不送；打到一半換款還是舊的", G => {
+  const { t, ctx, a, others } = setup(G), b = others[0], R = G.NUM.casino.rings, h = ctx.wallets[a].hdi, seat = u => G.casHView(t, b, NOW, ctx).seats.find(s => s.uid === u);
+  h.wear = "gold"; t.seats[a].worn = "gold"; R.on = false;
+  assert.ok(!("worn" in seat(a)));
+  R.on = true;
+  assert.strictEqual(seat(a).worn, "gold"); assert.ok(!("worn" in seat(b)), "玉尾戒不送");
+  h.wear = "silver"; assert.strictEqual(seat(a).worn, "gold", "這手算舊的那款");
+  t.phase = "wait"; assert.strictEqual(seat(a).worn, "silver", "沒開局送現在戴的");
+  t.seats[a].npc = { id: "v-bin" }; assert.ok(!("worn" in seat(a)));
+});
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

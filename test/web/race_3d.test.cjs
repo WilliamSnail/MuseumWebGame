@@ -10,6 +10,12 @@ const until = async (p, max = 30) => { let done = false; p.then(() => { done = t
 const out = host => host.kids.find(k => k.className === "r3-out").kids.filter(t => t.className === "r3-far" && t.style.visibility === "visible").map(t => t.kids[1].data);
 
 test("沒有顯示卡：回 null，畫面檔用平面的", async () => { await open(); F.gpu = false; assert.strictEqual(await X.makeRace({ host: new El("div", 300, 300) }), null); });
+test("立體佩佩：每個動作從頭到尾都不壞、停著的動作會回到地上；五隻加起來不超過 45000 面，影子只畫一半以下", async () => { // 手機要畫兩次（影子、本人），加東西先看這裡
+  await open(); const { troopOf } = await import("../../web/src/rooms/casino/race_troop.js"), { ACTS } = await import("../../web/src/fx/pepe_body.js"), { RACE_WHO } = await import("../../web/src/rooms/casino/race_who.js"), t = await troopOf(RACE_WHO); assert.ok(t.tris < 45000, t.tris + " 面");
+  t.group.traverse(o => { if (!o.isMesh || !o.onBeforeShadow || !Object.hasOwn(o, "onBeforeShadow")) return; const all = o.geometry.getIndex().count; o.onBeforeShadow(); assert.ok(o.geometry.drawRange.count > 0 && o.geometry.drawRange.count < all / 2); o.onAfterShadow(); assert.strictEqual(o.geometry.drawRange.count, Infinity); });
+  for (const name of Object.keys(ACTS)) for (let i = 0; i < 5; i++) for (let s = 0; s < 3; s += 0.1) { t.put(i, 1, 2, 3, 0.5, 1.2); t.act(i, name, s, { hug: s > 1, dash: s % 1, trip: s % 1 }); assert.ok(t.pose(i).every(x => Number.isFinite(x) && Math.abs(x) < 1), name); }
+  for (const name of ["eager", "jump", "stand", "sad"]) { t.act(0, name, 0.4, { much: 0 }); assert.ok(Math.abs(t.pose(0)[0]) < 1e-6, name + " 停不下來"); } t.free();
+});
 test("從倒數演到完：時間對，最後停在第一名", async () => { const { it } = await open(); it.set(V("bet")); const v = V("run"), all = T.raceTime(v).total + 3, sec = await until(it.play(v)); assert.ok(Math.abs(sec - all) < 0.3, sec + " / " + all); assert.ok(all < 25, "比跑的那一步還長：" + all); assert.match(it.peek().say, /第壹名　黃/); it.free(); });
 test("中途進來：從現在那一秒接著演，前面的不補", async () => { const { it } = await open(), v = V("run"); v.run.start = (F.now - 5) * 1000; const p = it.play(v); await pass(0.1); const t = T.raceTime(v); it.peek().at.forEach((x, i) => assert.ok(Math.abs(x - t.x(i, 5.05)) < 0.4)); assert.ok(await until(p) < t.total - 4.5); it.free(); });
 test("結算：直接站上頒獎台，彩帶落完就停；同一場又叫一次不會重撒", async () => {
@@ -89,6 +95,14 @@ test("白天晚上：看開場那一刻台灣幾點，六點換；同一場從�
   [[5, "night"], [7, "day"], [17, "day"], [19, "night"], [0, "night"], [23, "night"]].forEach(([hour, want]) => assert.strictEqual(sky(day + hour * 3600000), want, hour + " 點"));
   // 跨過傍晚六點的那一場：每一步都跟開場一樣
   const six = casRaceAt(day + 18 * 3600000 - 1000), seen = new Set(); for (let ms = six.start; casRaceAt(ms).race === six.race; ms += 1000) seen.add(sky(ms)); assert.deepStrictEqual([...seen], ["day"]);
+});
+test("上坡、下坡：畫成一階一階，每階靠高的那邊亮、過了邊變暗；平的路沒有", async () => { // 朝鏡頭的直坡只看得到路面，整段一個顏色會像平的（翊文 12-27）
+  await open(); const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"), { CAS_TRACK_VER } = await import("../../shared/casino/race_track.js"), ver = CAS_TRACK_VER;
+  for (const track of [8, 10, 38]) {
+    const g = makeCourse({ race: track, L: 88, track, ver, wax: false }, { arts: [], small: false, ready() {} }), { at, track: T } = g.userData, road = []; g.traverse(o => { if (o.isMesh && o.renderOrder === 1 && o.geometry.getAttribute("color")) road.push(o); });
+    const P = road[0].geometry.getAttribute("position"), C = road[0].geometry.getAttribute("color"), red = d => { const q = at(d, 2 - 0.46); let best = -1, far = 1e9; for (let i = 0; i < P.count; i++) { const m = Math.hypot(P.getX(i) - q.x, P.getZ(i) - q.z, P.getY(i) - q.y - 0.004); if (m < far) { far = m; best = i; } } return C.getX(best); };
+    assert.ok(T.slopes.length); for (const s of T.slopes) { const e = s.from + 3, [low, top] = s.dir > 0 ? [e + 0.004, e - 0.004] : [e - 0.004, e + 0.004]; assert.ok(red(top) > red(low) * 1.8, `${track} 號第 ${e} 格看不出一階`); }
+  }
 });
 test("賽道合起來畫：整條最多 16 塊，白天晚上一樣多", async () => { // 手機整場最多 110 次，這裡放寬的話展品就沒地方了
   const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"); for (const [track, L] of [[7, 105], [4, 71], [23, 50]]) { const n = ["day", "night"].map(sky => { let k = 0; makeCourse({ L, track, ver: 1, wax: true, sky }, { arts: [], small: true, ready() {} }).traverse(o => { if (o.isMesh) k++; }); return k; }); assert.strictEqual(n[0], n[1]); assert.ok(n[0] <= 16, `${track} 號 ${n[0]} 塊`); }
