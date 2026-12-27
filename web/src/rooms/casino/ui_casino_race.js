@@ -30,10 +30,11 @@ import { nextSay, sayWait } from "./race_say_queue.js";
 import { BUBBLE_MS } from "./holdem_show.js"; // 泡泡停多久跟德州一樣
 import { RACE_WHO } from "./race_who.js";
 import { raceIcon } from "./race_icons.js";
-import { capLines, fold, groupBets, movedLines, resultLines, stakeOf } from "./race_lines.js";
+import { capLines, fold, groupBets, movedLines, RACE_LINES_MAX, resultRows, stakeOf } from "./race_lines.js";
 import { dropChip, stakeEl } from "./race_stake.js";
 import { betHow, betIcon, BET_KINDS } from "./race_bet_icons.js";
 import { betName as betWords, comboCard, comboGo, comboOn, comboSay, comboTitle, isCombo, KIND, shortPhone, tapPick } from "./race_combo.js";
+import { betChip } from "./race_result.js";
 import { hexKey, hexStats } from "./race_hex.js";
 import { raceLook } from "./race_look.js";
 import { moveDots, trackFacts, trackOf, trackSvg } from "./race_minimap.js";
@@ -392,7 +393,7 @@ function runner(st, p) {
     null];
   const rows = betting ? stakeOf(mine.bets, waiting(st), p) : [];
   // 四種押法開著：卡片窄，各種合成壹個總數（押了什麼寫在下面那行）
-  const stake = !betting ? null : stakeEl(comboOn(v) && rows.length ? [{ k: "first", n: rows.reduce((a, x) => a + x.n, 0), amt: rows.reduce((a, x) => a + x.amt, 0), units: rows.flatMap(x => x.units) }] : rows, KIND);
+  const stake = !betting ? null : stakeEl(comboOn(v) && rows.length ? [{ k: "first", n: rows.reduce((a, x) => a + x.n, 0), amt: rows.reduce((a, x) => a + x.amt, 0), units: rows.flatMap(x => x.units) }] : rows, KIND, comboOn(v));
   return h("button", { type: "button", class: cls + (why ? " no" : ""), "aria-label": label, "aria-pressed": String(on), onClick: () => { if (two) st.two = tapPick(st.two, p); else if (betting) st.aim = p; st.sel = p; st.selAt = Date.now(); st.pick = false; draw(); } },
     pepeArt(p),
     h("span", { class: "race-id" }, h("b", { class: "race-name" }, nameOf(p)), h("small", { class: "race-form" }, formTag(v.pepe[p].form)),
@@ -635,7 +636,8 @@ function hugLine(v) {
   const p = v.run.order[0], t = v.things.find(x => x.p === p && x.d > 0 && stepped(v, x));
   return t ? `${nameOf(p)}抱著${byName(v, t)}的抱枕領獎` : null;
 }
-// 你押的、你挺的、你丟的這場怎樣（沒效果也照實寫）
+const chipOf = (g, hit) => betChip(g, hit, p => pepeArt(p), casNum(g.amt), `${betText(g)} ${hit ? "中了" : "沒中"}`);
+// 你挺的、你丟的這場怎樣（沒效果也照實寫）；押的那幾筆是圖示，在 wonCard
 function myDoings(st) {
   const v = st.view, o = v.run.order, m = mineNow(st), rank = p => `${nameOf(p)}跑第 ${o.indexOf(p) + 1}`;
   const thrown = [];
@@ -644,22 +646,25 @@ function myDoings(st) {
     thrown.push(`你丟的${t.d > 0 ? "抱枕" : "香蕉皮"}：${!hit ? "沒踩到" : t.d > 0 ? `${nameOf(t.p)}踩到了，多跑壹格` : `${nameOf(t.p)}踩到了，少跑壹格`}`);
   }
   // 重要的排前面：超過五行的時候先留輸贏和丟的東西
-  return [...resultLines(m.bets, o, betName, casNum), ...fold(thrown), m.cheer != null ? `你挺的${rank(m.cheer)}` : null, ...movedLines(m.bets, betName)];
+  return [...fold(thrown), m.cheer != null ? `你挺的${rank(m.cheer)}` : null, ...movedLines(m.bets, betName)];
 }
 // 結算：你的輸贏最大
 const backLine = b => (b ? `${nameOf(b.p)}在${b.cell === "up" ? "上坡" : "彎道"}追回 ${b.n} 格` : null);
 function wonCard(st) {
-  const m = mineNow(st), n = m.net, hug = hugLine(st.view), back = backLine(st.view.run.back);
+  const m = mineNow(st), n = m.net, hug = hugLine(st.view), back = backLine(st.view.run.back), all = resultRows(m.bets, st.view.run.order), short = shortPhone(), rows = all.slice(0, short && all.length > 3 ? 2 : narrow() ? 3 : RACE_LINES_MAX), rest = all.slice(rows.length), lost = rest.filter(r => !r.hit).length;
   return h("div", { class: "race-won k-" + (n > 0 ? "win" : n < 0 ? "lose" : "push"), role: "status" },
     h("b", null, n == null || !m.bets.length ? "這場你沒押" : n > 0 ? "你贏了" : n < 0 ? "你輸了" : "不輸不贏"),
     n ? h("strong", null, (n > 0 ? "+" : "−") + casNum(Math.abs(n))) : null,
-    capLines([...myDoings(st), back, hug]).map(t => h("small", { class: t === hug ? "race-hug" : null }, t)));
+    rows.length ? h("div", { class: "race-chips" }, rows.map(r => h("span", { class: "race-got" }, chipOf(r.g, r.hit), r.hit && (all.length === 1 || !short && !(narrow() && all.length > 3)) ? h("small", null, "拿回 " + casNum(r.pay)) : null))) : null,
+    rest.length ? h("small", null, [rest.length - lost ? `還有 ${rest.length - lost} 筆中了` : null, lost ? `還有 ${lost} 筆沒中` : null].filter(Boolean).join("、")) : null,
+    capLines([...myDoings(st), back, hug], short ? 1 : Math.max(2, RACE_LINES_MAX - rows.length)).map(t => h("small", { class: t === hug ? "race-hug" : null }, t)));
 }
 // 大家的輸贏；最後一行固定留給說話的人（沒人說話也留著，版面不跳）
+const listChips = rows => [rows.slice(0, 4).map(r => chipOf(r.g, r.hit)), rows.length > 4 ? h("small", null, `還有 ${rows.length - 4} 筆`) : null]; // 名單裡壹個人最多列 4 筆
 function allList(st) {
   const v = st.view;
   return h("ul", { class: "race-all" }, v.who.map(x => h("li", { class: x.uid === myId() ? "me" : null }, faceOf(x), h("b", null, x.uid === myId() ? "你" : x.name),
-    h("span", null, x.bets.length ? groupBets(x.bets).map(betText).join("、") : "沒押"),
+    h("span", { class: "race-chips" }, x.bets.length ? listChips(resultRows(x.bets, v.run.order)) : "沒押"),
     h("i", { class: x.net > 0 ? "win" : x.net < 0 ? "lose" : null }, x.net == null ? "0" : (x.net > 0 ? "+" : x.net < 0 ? "−" : "") + casNum(Math.abs(x.net))))),
     h("li", { class: "race-saying", role: "status" }));
 }
