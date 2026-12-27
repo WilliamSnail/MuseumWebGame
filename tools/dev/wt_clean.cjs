@@ -27,7 +27,7 @@ const DIRS = [...new Set([path.join(ROOT, ".claude", "worktrees"), wtBase(ROOT),
 const KEEP = new Set(["fbsnap", "fbtool"]);
 const SESSION = /^[a-z]+-[a-z]+-[0-9a-f]{6}$/;
 // 沒進 git、可是可以重新產生的：依賴、打包、規則的複製、自動產生的總表和公告、模擬器的設定和紀錄、上線的草稿。其他的都當成有人要留的
-const REMAKE = [/^(functions\/)?node_modules$/, /^(\.vite|dist|\.firebase|functions\/shared)$/, /^docs\/維護日誌\/README\.md$/, /^docs\/素材\/音效與特效總表\.md$/, /^shared\/game\/notices_data\.js$/, /^[\w.-]*debug\.log$/, /^firebase\.emu[^/]*\.json$/, /^body_tmp\.md$/, /^\.claude\/(ship([\d_.-][^/]*)?\.log|spec([\d_.-][^/]*)?\.json|pr([\d_.-][^/]*)?\.md)$/];
+const REMAKE = [/^(functions\/)?node_modules$/, /^(functions\/)?\.npmrc$/, /^(\.vite|dist|\.firebase|functions\/shared)$/, /^docs\/維護日誌\/README\.md$/, /^docs\/素材\/音效與特效總表\.md$/, /^shared\/game\/notices_data\.js$/, /^[\w.-]*debug\.log$/, /^firebase\.emu[^/]*\.json$/, /^body_tmp\.md$/, /^\.claude\/(ship([\d_.-][^/]*)?\.log|spec([\d_.-][^/]*)?\.json|pr([\d_.-][^/]*)?\.md)$/];
 // git status --porcelain --ignored=matching 的結果 → { dirty 有幾個沒提交, extra 沒進 git、又不能重新產生的 }
 function readStatus(text) {
   const l = String(text).split(/\r?\n/).filter(Boolean), extra = l.filter(x => x.startsWith("!! ")).map(x => x.slice(3).replace(/^"|"$/g, "").replace(/\/$/, "")).filter(x => !REMAKE.some(r => r.test(x)));
