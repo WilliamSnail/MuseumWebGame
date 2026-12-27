@@ -26,7 +26,7 @@ import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
 import { seatAsk, yieldNotes } from "./ui_seat_ask.js";
-import { inkDoneSay, bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
+import { inkDoneSay, inkSetSay, bindPick, giftCard, isGod, itemSync } from "./holdem_items_ui.js";
 import { gotPrep, gotItem } from "./holdem_got.js";
 import { tuneArrive, tunePicker, tuneRadio } from "./holdem_tune.js";
 import { hideSeen, itemFx } from "./holdem_item_fx.js";
@@ -93,7 +93,8 @@ function showGift(st, got) {
 async function useItem(st, k, extra = {}) {
   st.item = null; st.pick = null;
   const { r, how } = await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
-  if (k === "ink" && r && !how && !r.again) note(`做好了。${NUM.casino.holdem.items.ink.hands} 手內別人拿到這張，你看得出來。`);
+  const say = k === "ink" && !how && inkSetSay(r);
+  if (say) note(say);
 }
 // 回傳 { r 回答（出錯是 null）, how }。how 不是空的，就是這筆已經不用管了（holdem_send.js 的 sendBack）
 async function call(st, data) {
