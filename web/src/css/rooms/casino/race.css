@@ -498,7 +498,6 @@ body.reduce-motion .race-dot { transition: none; }
 /* 剛點的那隻：形狀從中間長出來壹次（翊文 12-26） */
 .race-hex .hex-shape.grow { transform-origin: 0 0; animation: race-hex-grow .35s ease-out; }
 @keyframes race-hex-grow { from { transform: scale(.15); } }
-@media (prefers-reduced-motion: reduce) { .race-hex .hex-shape.grow { animation: none; } }
 @media (min-width: 1000px) {
   .race-pepe.hex { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row; align-content: start; justify-items: center; column-gap: 0; padding: 4px 2px; }
   .race-pepe.hex > .race-art, .race-pepe.hex > b, .race-pepe.hex > .race-form, .race-pepe.hex > .race-odd, .race-pepe.hex > .race-votes, .race-pepe.hex > .race-moved { grid-column: 1; }
