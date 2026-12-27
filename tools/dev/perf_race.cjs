@@ -17,6 +17,7 @@ async function course(id) {
     console.log(`　最多 ${Math.max(...run.map(g => g[2]))} 次繪製、${Math.max(...run.map(g => g[3]))} 個三角形；形狀 ${gl.geometries}、貼圖 ${gl.textures} 張；網頁記憶體 ${mem ? mem.toFixed(0) : "?"} MB`);
   } finally { B.close(); }
 }
+require("./heavy.cjs").waitTurn("量賽馬卡頓"); // 量效能的不調低優先，只排隊
 (async () => {
   if (val("--course")) return course(val("--course"));
   for (const lag of val("--lag", "0.2,0.8,1.5,3").split(",").map(Number)) {

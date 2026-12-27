@@ -32,6 +32,8 @@ export function itemNews(prev, v) {
   fresh.push(...newAllIn(prev, v).map(uid => ({ k: "letter", uid }))); // 全下：放壹個信封。只是動作，籌碼照樣推出去
   return fresh.length || seen || rest ? { fresh, seen, rest } : null;
 }
+// 轉戒指、看錶的時候，這個人還戴著的另壹樣：兩樣都畫在同壹隻手上。只戴壹樣就是 null
+export function alsoWorn(v, k, uid) { const s = v.seats.find(x => x.uid === uid) || {}; return !k.startsWith("ring") || !s.watch ? null : k === ringKey(s.watch) ? ringKey(s.worn) : ringKey(s.watch); }
 export function itemFx(st, prev, v, draw) {
   if (!v.hi || motionOff() || document.hidden) return;
   if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems([...[v.hi.wear, v.hi.watch].filter(Boolean).map(ringKey), ...(v.radio ? ["radio"] : [])])).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
@@ -39,7 +41,7 @@ export function itemFx(st, prev, v, draw) {
   const seat = uid => [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === uid);
   const rush = !!v.deadline && v.deadline - v.now < SHORT * 1000, { fresh, seen, rest } = { ...news, ...(rush ? { fresh: news.fresh.filter(e => !me || e.uid !== me.uid), seen: null, rest: false } : {}) };
   if (seen) st.fxHide = v.hand;
-  const show = (k, uid) => loadAct().then(m => new Promise(done => { const from = st.m.layer.isConnected && seat(uid); if (from) m.playItem(st.m.surface, { k, from, mine: !!me && uid === me.uid, done }); else done(); }));
+  const show = (k, uid) => loadAct().then(m => new Promise(done => { const from = st.m.layer.isConnected && seat(uid); if (from) m.playItem(st.m.surface, { k, also: alsoWorn(v, k, uid), from, mine: !!me && uid === me.uid, done }); else done(); }));
   requestAnimationFrame(async () => { // 等桌子先畫好
     try {
       const jobs = fresh.filter(e => !(seen && me && e.uid === me.uid && e.k === "us")).map(e => show(e.k === "ring" || e.k === "watch" ? ringKey(e.style) : e.k, e.uid)); if (rest && me) jobs.push(show("regret", me.uid));
