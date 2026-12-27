@@ -30,6 +30,7 @@ export function makeNews(ui) {
     } else if (m.t === "mail_new" && m.kind === "advisor") card("advisor", m.from, " 寄了壹封信給你", m.text, "去銀行看計畫", ui.toBank); // 還款專員（決定 0093 第 3 件）：第壹次欠了不少錢；信也在信箱裡
     else if (m.t === "mail_new" && m.kind === "auction" && m.sell) card("sell", m.from, " 寄了壹封信給你", m.text, "去看拍賣", ui.toAuction); // 自己的畫有人喊價了（第壹口才跳）
     else if (m.t === "mail_new" && m.kind === "auction") card("auction", m.from, " 寄了壹封信給你", m.text, "去看信", ui.toMail);
+    else if (m.t === "mail_new" && m.kind === "grp") card("auction", m.from, " 寄了壹封信給你", m.text, "去看信", ui.toMail); // 集團股的通知
     else if (m.t === "mail_new") card("gift", m.from, " 送你壹隻佩佩", `${m.text}。到信箱領。`, "去看信", ui.toMail);
     else if (m.what === "visit") ui.note(`${m.from} 來參觀你的展廳${m.insp ? `：信箱多了壹封謝禮（靈感 +${m.insp}）` : ""}。`);
     else if (m.what === "like") ui.note(`${m.from} 給你的展廳按了讚。`, "good");
