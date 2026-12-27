@@ -14,6 +14,7 @@ const [W, H] = val("--size", "1920x1080").split("x").map(Number);
 const SECS = +val("--secs", 10), WAIT = +val("--wait", 8000), JS = val("--js", null), AFTER = val("--after", null), TOP = +val("--top", 0);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+require("./heavy.cjs").waitTurn("量放著不動的效能"); // 量效能的不調低優先，只排隊
 (async () => {
   const B = await openBrowser(true, [`--window-size=${W},${H}`]), prof = B.prof; // true：捲軸照平常的樣子
   const events = []; let done = null;

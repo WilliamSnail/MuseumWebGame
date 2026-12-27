@@ -19,9 +19,10 @@ const smooth = t => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 -
 
 let faceT = null; // 盤面的圖只畫壹次，留著
 const faceTex = slots => { if (faceT) return faceT; faceT = texOf(wheelFace(slots)); faceT.userData.keep = true; return faceT; };
-export function wheelFace(slots) {
+export function wheelFace(slots, size = 1024) { // 只要小張的給 size，畫得快
   const N = slots.length, step = Math.PI * 2 / N;
-  return canvasOf(1024, 1024, g => {
+  return canvasOf(size, size, g => {
+    g.scale(size / 1024, size / 1024);
     const k = 512 / RIM; g.translate(512, 512); g.textAlign = "center"; g.textBaseline = "middle";
     slots.forEach((s, i) => {
       const a = i * step - Math.PI / 2; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 512, a, a + step); g.closePath(); g.fillStyle = s.color; g.fill();
