@@ -179,7 +179,7 @@ function rgSay(x) {
   if (!x.like) return "開幕送的，沒有加成。";
   const R = NUM.casino.rings.list[x.k] || {};
   const base = x.like === "all" ? "所有旅客都比較會信。" : x.like.length >= 4 ? "四位常客都比較會信。" : `${x.like.map(who).join("、")}比較會信。`;
-  return base + (R.doubt ? "被抓到是假的，忘得比較快。" : "") + (R.extra ? "壹天還能多轉壹次。" : "");
+  return base + (R.doubt ? "你被抓到騙人，旅客比較快忘記。" : "") + (R.extra ? "壹天還能多轉壹次。" : "");
 }
 function rgThing(id, S) {
   const x = String(id).startsWith("tk-ring-") && (S.rings || []).find(y => y.k === id.slice(8));
