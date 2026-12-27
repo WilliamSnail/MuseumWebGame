@@ -382,3 +382,8 @@
   .hdi-item span { overflow: visible; } .hdi-item span em { position: absolute; right: -2px; bottom: calc(100% + 2px); min-width: 14px; padding: 0 4px; border-radius: 4px; text-align: center; box-shadow: 0 0 0 1px #D9A94A; }
 }
 @media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hdi-on .seats-area > .hdi-hint { top: calc(51.5% + 52px); } } /* 矮手機：「＋」不碰到提示的字 */
+/* 看錶：放在「輪到你」旁邊，小壹號、橫著排 */
+.hd-now .hdi-watch { --ds: 36px; flex: none; flex-direction: row; align-items: center; gap: 2px; min-height: 36px; }
+.hd-now .hdi-watch i { margin: 0; }
+/* 手錶的小圖掛在頭像右上（戒指在右下） */
+.hd-worn.w { top: calc(50% - var(--f) / 2 - 8px); }

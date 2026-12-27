@@ -34,7 +34,7 @@ export function itemNews(prev, v) {
 }
 export function itemFx(st, prev, v, draw) {
   if (!v.hi || motionOff() || document.hidden) return;
-  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems([...(v.hi.wear ? [ringKey(v.hi.wear)] : []), ...(v.radio ? ["radio"] : [])])).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
+  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems([...[v.hi.wear, v.hi.watch].filter(Boolean).map(ringKey), ...(v.radio ? ["radio"] : [])])).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
   const news = itemNews(prev, v), me = v.seats.find(s => s.me); if (!news) return;
   const seat = uid => [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === uid);
   const rush = !!v.deadline && v.deadline - v.now < SHORT * 1000, { fresh, seen, rest } = { ...news, ...(rush ? { fresh: news.fresh.filter(e => !me || e.uid !== me.uid), seen: null, rest: false } : {}) };
@@ -42,7 +42,7 @@ export function itemFx(st, prev, v, draw) {
   const show = (k, uid) => loadAct().then(m => new Promise(done => { const from = st.m.layer.isConnected && seat(uid); if (from) m.playItem(st.m.surface, { k, from, mine: !!me && uid === me.uid, done }); else done(); }));
   requestAnimationFrame(async () => { // 等桌子先畫好
     try {
-      const jobs = fresh.filter(e => !(seen && me && e.uid === me.uid && e.k === "us")).map(e => show(e.k === "ring" ? ringKey(e.style) : e.k, e.uid)); if (rest && me) jobs.push(show("regret", me.uid));
+      const jobs = fresh.filter(e => !(seen && me && e.uid === me.uid && e.k === "us")).map(e => show(e.k === "ring" || e.k === "watch" ? ringKey(e.style) : e.k, e.uid)); if (rest && me) jobs.push(show("regret", me.uid));
       jobs.forEach(j => j.catch(() => { /* 演不了就不演 */ }));
       if (seen && me) { const eyes = loadReveal(); await show(seen.kind, me.uid).catch(() => {}); await look(st, v, seen, await eyes); }
     } catch (e) { /* 下載失敗：直接看結果 */ } finally { if (seen && st.fxHide === v.hand) { st.fxHide = null; if (st.m.layer.isConnected) draw(); } }
