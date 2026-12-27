@@ -689,7 +689,7 @@ export const NUM = {
     //   feePct 手續費（進博物館資金）。停盤：每支只在自己的盤中交易（台股 tw、美股 us，見下面），盤外都停（11-14 規劃 2.8i 起，不再有全館 22:00～05:00 的停盤）
     //   exposePct 全館持股總市值最多是莊家的幾 %、sellDay 壹人壹天賣出上限、netSellPct／netSellFlat 全館壹天淨賣出上限
     //   feeOut（決定 0136、0137）：館外台股（tw）、美股（us）、集團股（grp）的手續費 %（買賣各收）；沒寫的（館內股）用 feePct
-    stock: { packHouse: true, start: 10000, floor: 1, outCap: 10, drag: 0.04, feePct: 0.5, feeOut: { tw: 0.05, us: 0, grp: 0.2 }, taxPct: 0.3, taxUs: 0, fracMin: 100, div: { taxTw: 30.11, taxUs: 30, keep: 45, snapDays: 12 }, // fracMin 照金額買（零碎股）最少幾籌碼（翊文 12-01：1 籌碼買到萬分之一股，市值捨去後一買就是 0）；div 配股息（決定 0112，翊文 11-17）：taxTw 台股股利所得稅率 %（分離 28% ＋ 二代健保 2.11%）、taxUs 美股預扣 %，進政府帳；keep 事件留幾天；snapDays 錢包留幾天的「每天開始時的持股」
+    stock: { packHouse: true, start: 10000, floor: 1, outCap: 10, drag: 0.04, feePct: 0.5, feeOut: { tw: 0.05, us: 0, grp: 0.2 }, taxPct: 0.3, taxUs: 0, fracMin: 100, div: { taxTw: 30.11, taxUs: 30, keep: 45, snapDays: 45, oldDays: 12 }, // fracMin 照金額買（零碎股）最少幾籌碼（翊文 12-01：1 籌碼買到萬分之一股，市值捨去後一買就是 0）；div 配股息（決定 0112，翊文 11-17）：taxTw 台股股利所得稅率 %（分離 28% ＋ 二代健保 2.11%）、taxUs 美股預扣 %，進政府帳；keep 事件留幾天；snapDays 錢包留幾天的「每天開始時的持股」
     // packHouse（決定 0251）：莊家文件的每分鐘價打包後再存（12-25 打開）。要退只能把這個改回 false，不能退解開的程式：莊家裡已經是打包的
     // taxPct 證交稅（決定 0111，翊文 11-16：取代資本利得稅 5%）：台股、館內股「賣出」都收賣出金額的 taxPct%，無條件進位、最少 1，進政府帳（搬，不是 burn）；taxUs 美股（0＝不收，貼近真實）；槓桿不收
      
@@ -707,7 +707,7 @@ export const NUM = {
       // 直接用真實價（11-14，規劃 2.8l，翊文：「維持，直接用真實價即時成交」）：direct 開＝遊戲價 ＝ 倍數 × 真實價（每分鐘抓、即時成交；下面的錨點、橋、拉回、drag 都不用，測試設 false 走舊的）。
       //   staleMin 超過幾分鐘沒有新的真實價，這支暫停買賣（價停在最後一個價、標「未更新」）；holdPct 每天換日，持股市值的這個 % 從錢包搬進博物館資金（持有成本，取代 drag；%。決定 0170：0.04 → 0.025，一年約 9%；econ:check 要求一年高於 8%）。
       //   換比例零頭 stockRebase 照舊。真實價的合理範圍 sane（相對前壹收盤的倍數）：超出的當壞資料不收
-      direct: true, staleMin: 3, holdPct: 0.025, sane: [0.5, 2],
+      direct: true, staleMin: 3, holdPct: 0.025, sane: [0.5, 2], jump: 1.6, jumpPx: 1.85, unhold: {},
       // 台股盤中（11-14，規劃 2.8d，shared/stock/tw.js）：from／len 開盤、收盤（台灣時間 09:00 起算的分鐘，09:00～13:30 ＝ 0～270）；seg 幾分鐘壹個真實錨點；
       //   giveUp 開盤後超過幾分鐘還沒抓到第壹個價，當天不開；retry 錨點時間過了幾分鐘內重抓，再抓不到這壹段真實成分當 0；
       //   minSd 兩個錨點之間每分鐘隨機走的標準差 %；band 夾在前壹收盤 ±幾 %（台股漲跌停）；sd15 各股 15 分鐘標準差 %（規劃 2.8d 第 3 節的真實資料）
