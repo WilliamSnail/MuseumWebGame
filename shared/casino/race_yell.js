@@ -6,6 +6,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { CAS_RACE_TEXT } from "./text.js";
+import { casRaceHorses } from "./race.js";
 
 export const RACE_YELLS = ["{隻}，衝啊！", "快快快！", "再壹格！", "不要睡！", "追上去！", "看前面！"];
 export const casRaceYellText = (i, p) => RACE_YELLS[i].split("{隻}").join(CAS_RACE_TEXT.name[p] + "佩佩");
@@ -23,7 +24,7 @@ export function casRaceYell(state, uid, p, i, now) {
   if (now < mine.next) return { ok: false, reason: "喘口氣，等一下再喊。" };
   const box = state.yells || (state.yells = {});
   const on = (box[uid] && box[uid].on) || [];
-  box[uid] = { n: NUM.casino.race.yell.perRace - mine.left + 1, at: now, on: state.bets.some(b => b.uid === uid && b.p === p) && !on.includes(p) ? on.concat(p) : on };
+  box[uid] = { n: NUM.casino.race.yell.perRace - mine.left + 1, at: now, on: state.bets.some(b => b.uid === uid && casRaceHorses(b).includes(p)) && !on.includes(p) ? on.concat(p) : on };
   state.say.push({ n: ++state.sayN, uid, text: casRaceYellText(i, p), at: null, part: "yell", kind: "yell" });
   return { ok: true };
 }
