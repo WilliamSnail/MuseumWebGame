@@ -233,6 +233,31 @@ T("股數合併資料晚超過 5 天：停住；放行並補換，股數照比�
   assert.strictEqual(G.casStockFix(x.w).own[ID], 6);
   assert.ok(value(G, x.house, x.w) <= v, "不多給");
 });
+T("換股之後才回來、除權日以前的股利又晚到：照換之前的股數發（分割、合股、配股）", G0 => {
+  for (const r of [10, 60, 0.1, 1.1]) {
+    const run = offline => {
+      const G = load(); G.NUM.casino.grants = []; G.NUM.casino.stock.holdPct = 0;
+      const x = start(G); G.casStockFix(x.w).own[ID] = 1000; x.house.stk.held[ID] = 1000; G.casStockPegSync(x.w, x.house);
+      const DS = [D2, D3, D4, "2026-11-20", "2026-11-23", "2026-11-24"], other = G.casWalletFix(G.casWalletNew(), D1), c = x.w.chips;
+      let paid = null;
+      for (let i = 0; i < DS.length; i++) {
+        const px = i >= 1 ? 1000 / r : 1000, ev = [];
+        if (i >= 1) ev.push(split(D3, r));
+        if (!offline || i >= 4) ev.push({ id: ID, kind: "div", ex: D2, amt: 30, r: 0 });
+        G.casStockSetDiv(x.house, info(ev));
+        x.doc = day(G, x.house, offline && i < 3 ? other : x.w, x.doc, DS[i], px, px, info(ev));
+        for (const n of x.w.stk.notes || []) if (n.includes("除息")) paid = n.slice(n.indexOf("持有"));
+        x.w.stk.notes = [];
+      }
+      return { own: x.w.stk.own[ID], paid, gain: x.w.chips - c };
+    };
+    const a = run(false), b = run(true);
+    assert.ok(a.paid && a.paid.includes("1,000 股"), r + " 準時 " + a.paid);
+    assert.strictEqual(b.paid, a.paid, r + " 晚到");
+    assert.strictEqual(b.own, a.own, r + " 股數");
+    assert.ok(b.gain <= a.gain + 1, r + " 不多給 " + (b.gain - a.gain));
+  }
+});
 T("資料晚兩天到：之前停著，到了才換；錢包隔很多天才回來也照換", G => {
   const x = start(G), v = worth(G, x.house, x.w);
   step(G, x, D2, NEW, NEW);

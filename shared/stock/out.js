@@ -28,7 +28,7 @@ import { casSellCap, casSellMoney, casSellTip, casSellView } from "./credit.js";
 import { casCount, casPoolGain, casWorldIn, casWorldOut } from "../casino/book.js";
 import { casTradeLog, casTradeMarkOrder, casTradeMergeSys } from "./trade_log.js";
 import { gsFeePct, gsMatch } from "./grp.js";
-import { stBox, stDay, stN, stSnapBonus, stSnapLoad, stSnapSave } from "./snap.js";
+import { stBox, stDay, stN, stSnapBonus, stSnapLoad, stSnapSave, stSnapSplit } from "./snap.js";
 import { IN_IDS, casInCostSeed, casInMatch, casInOrder, casInOrderHalt, casInPrice, casInSeen, casInValueApprox, casInView } from "./in.js";
 import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
 import { CAS_STOCK } from "../casino/text.js";
@@ -148,7 +148,7 @@ export function casStockHouseFix(house) {
   // 照真實股價的比例（規劃 2.8h）：peg.done[id] ＝ 這支已經換成比例（記第幾次換的），peg.ev ＝ 換的紀錄（錢包照順序換股數）；real[id] ＝ 畫面要的真實價
   if (!stBox(H.peg)) H.peg = { seq: 0, done: {}, ev: [] };
   H.peg.seq = stN(H.peg.seq); if (!stBox(H.peg.done)) H.peg.done = {}; if (!Array.isArray(H.peg.ev)) H.peg.ev = [];
-  H.peg.ev = H.peg.ev.filter(e => stBox(e) && stDef(e.id) && stPx(e.from) > 0 && stPx(e.to) > 0 && stN(e.seq) > 0).map(e => Object.assign({ seq: stN(e.seq), id: e.id, from: stPx(e.from), to: stPx(e.to) }, e.usd ? { usd: true } : null, e.split && stDay(e.day) && e.r > 0 ? { split: true, day: e.day, r: +e.r, ...(e.late && stDay(e.ex) ? { late: true, ex: e.ex } : null) } : null));
+  H.peg.ev = H.peg.ev.filter(e => stBox(e) && stDef(e.id) && stPx(e.from) > 0 && stPx(e.to) > 0 && stN(e.seq) > 0).map(e => Object.assign({ seq: stN(e.seq), id: e.id, from: stPx(e.from), to: stPx(e.to) }, e.usd ? { usd: true } : null, e.split && stDay(e.day) && e.r > 0 ? { split: true, day: e.day, r: +e.r, ...(stDay(e.ex) ? { ex: e.ex } : null), ...(e.late ? { late: true } : null) } : null));
   if (!stBox(H.split)) H.split = {}; // split[id]：這支最後一次照比例換股數是哪一天收的價
   if (!stBox(H.peg.dir)) H.peg.dir = {}; // dir[id]：這支已經換成「直接用真實價」（換過比例）
   if (!stBox(H.real)) H.real = {};
@@ -238,7 +238,7 @@ function stSplitApply(H, doc) {
     const late = !!e.late || !old(px), from = late ? ref : px, to = Math.floor(from * 100 / e.r) / 100; // 無條件捨去：換完的股數×新價不會比原來多，差額當零頭補現金
     if (!(to > 0)) continue;
     const move = v => Math.max(NUM.casino.stock.floor, stPx(v * to / from));
-    H.peg.seq++; H.peg.ev.push(Object.assign({ seq: H.peg.seq, id, from, to, split: true, day: e.day, r: e.r }, late ? { late: true, ex: key } : null, casFxaUsd(id) ? { usd: true } : null));
+    H.peg.seq++; H.peg.ev.push(Object.assign({ seq: H.peg.seq, id, from, to, split: true, day: e.day, r: e.r, ex: key }, late ? { late: true } : null, casFxaUsd(id) ? { usd: true } : null));
     for (const d of Object.keys(H.hist)) if (H.hist[d][id] > 0 && (d < key || old(H.hist[d][id]))) H.hist[d][id] = move(H.hist[d][id]);
     H.held[id] = Math.floor(stN(H.held[id]) * e.r + 1e-9);
     if (!late) H.px[id] = to;
@@ -323,7 +323,8 @@ export function casStockPegSync(w, house) {
   stSeed(S, H, w, house);
   casInCostSeed(w, house); // 館內股的舊持股也補成本記錄
   for (const e of H.peg.ev.filter(x => x.seq > S.peg).sort((a, b) => a.seq - b.seq)) {
-    const name = stDef(e.id).name;
+    const name = stDef(e.id).name, at = e.split && (e.ex || e.day);
+    if (at && S.dv && S.dv.start) { const sh = stAtEx(S, e); if (sh > 0) { const full = stSnapLoad(S.dv); stSnapSplit(full, S.own, e.id, at, sh, e.r); stSnapSave(S.dv, full); } } // 要在換股數之前
     if (e.usd) { stUsPeg(w, house, S, e, name); S.peg = e.seq; continue; }
     if (S.cost[e.id] == null && S.own[e.id] > 0) S.cost[e.id] = stBuyCost(e.from, S.own[e.id]); // 換股數之前還沒有成本記錄：用換之前的價算；換股數時總成本不變（市值不變，零頭用籌碼補不算成本）
     for (const o of S.orders.filter(x => x.id === e.id)) stDrop(w, S, o);
