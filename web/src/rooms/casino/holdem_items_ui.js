@@ -83,24 +83,24 @@ function cardEl(st, v, act) {
   return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : "") + (k === "ink" ? " hdi-tall" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(modelOf(hi, k)),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
-    h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? [canWrite(hi) ? h("span", null, "改記號：寫成別張，戴眼鏡看它的人看到你寫的。") : null, markList(hi.marks || [])] : null),
+    h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? [canWrite(hi) ? h("span", null, "寫假牌：在底牌上寫別張，戴眼鏡看它的人看到你寫的。") : null, markList(hi.marks || [])] : null),
     tunes,
     why ? h("p", { class: "hdi-why" }, why) : null,
-    why && !(k === "ink" && canWrite(hi)) ? null : h("div", { class: "hdi-go" }, k === "radio" && !tune ? h("small", { class: "hdi-first" }, "先點壹首") : null, btn("先不要", () => act.item(null), "small"), k === "ink" && canWrite(hi) ? btn("改記號", () => act.use("relabel"), "small", { disabled: st.busy ? true : null }) : null,
+    why && !(k === "ink" && canWrite(hi)) ? null : h("div", { class: "hdi-go" }, k === "radio" && !tune ? h("small", { class: "hdi-first" }, "先點壹首") : null, btn("先不要", () => act.item(null), "small"), k === "ink" && canWrite(hi) ? btn("寫假牌", () => act.use("relabel"), "small", { disabled: st.busy ? true : null }) : null,
       why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy || (k === "radio" && !tune) ? true : null })));
 }
-// ---------- 改記號（藥水的第二種用法）：點自己的底牌 → 選花色和數字 → 按了才用掉 ----------
+// ---------- 寫假牌（藥水的第二種用法）：點自己的底牌 → 選花色和數字 → 按了才用掉 ----------
 const canWrite = hi => "relabel" in hi.why && !hi.why.relabel;
 function writePanel(st, v, act) {
   const p = st.pick, me = v.seats.find(s => s.me), seen = v.board.concat((me && me.hole) || []), suit = p.suit || 0, red = i => i === 1 || i === 2;
-  return h("div", { class: "hdi-card hdi-tall hdi-write", role: "dialog", "aria-label": "改記號" },
+  return h("div", { class: "hdi-card hdi-tall hdi-write", role: "dialog", "aria-label": "寫假牌" },
     h("p", { class: "hdi-head" }, h("b", null, `把 ${cardName(me.hole[p.idx])} 寫成哪壹張`), h("small", null, `剩 ${v.hi.have.ink} 瓶`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
     h("div", { class: "hdi-suits", role: "group", "aria-label": "花色" }, CAS_SUITS.map((t, i) => h("button", { type: "button", class: "hdi-suit" + (i === suit ? " on" : "") + (red(i) ? " red" : ""), "aria-pressed": String(i === suit), onClick: () => act.suit(i) }, t))),
     h("div", { class: "hdi-ranks", role: "group", "aria-label": "數字" }, CAS_RANKS.map((t, i) => { const c = suit * 13 + i; return h("button", { type: "button", class: "hdi-rank" + (c === p.card ? " on" : ""), "aria-pressed": String(c === p.card), disabled: seen.includes(c) ? true : null, onClick: () => act.card(c) }, String(t)); })),
-    h("p", { class: "hdi-warn" }, "灰的是你看得到的牌，不能寫。按下就用掉壹瓶，沒人戴眼鏡看也壹樣。之後換掉這張，藥水不退。"),
+    h("p", { class: "hdi-warn" }, "灰的是你看得到的牌，不能寫。按下就用掉壹瓶；打完沒有人用漂亮國過時款看這張，退你。"),
     h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), btn(p.card == null ? "先選壹張" : `寫成 ${cardName(p.card)}`, () => act.write(), "small primary", { disabled: p.card == null || st.busy ? true : null })));
 }
-const pickSay = (p, hi) => (p.k === "swap" ? (hi.relabel ? "點你要換的那張（換掉寫字的那張，藥水不退）" : "點你要換的那張牌") : p.k === "relabel" ? "點你要改的那張牌" : p.k === "ink" ? "點你要做記號的那張牌" : "點壹位對手，看他的牌");
+const pickSay = (p, hi) => (p.k === "swap" ? (hi.relabel ? "點你要換的那張（換掉寫字的那張，假牌就沒了）" : "點你要換的那張牌") : p.k === "relabel" ? "點你要寫假牌的那張" : p.k === "ink" ? "點你要做記號的那張牌" : "點壹位對手，看他的牌");
 export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
   const left = radioLeft(v); clearTimeout(st.radioTimer); if (left) st.radioTimer = setTimeout(() => act.redraw(), left + 80); // 放完了：鈕自己亮回來
@@ -188,7 +188,7 @@ export function decorSeats(st, v, seats) {
   // 選好要改哪張了：那張牌壹直亮著
   if (st.pick && me && st.pick.k === "relabel" && st.pick.idx != null) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".seats-cards .cas-card")[st.pick.idx]; if (c) overCard(c, "hdi-picking"); }
   if (st.pick && me && st.pick.idx == null) {
-    if (["swap", "ink", "relabel"].includes(st.pick.k)) { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); overCard(c, "hdi-picking"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", (st.pick.k === "ink" ? "做記號 " : st.pick.k === "relabel" ? "改記號 " : "換掉 ") + cardName(me.hole[i])); }); }
+    if (["swap", "ink", "relabel"].includes(st.pick.k)) { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); overCard(c, "hdi-picking"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", (st.pick.k === "ink" ? "做記號 " : st.pick.k === "relabel" ? "寫假牌 " : "換掉 ") + cardName(me.hole[i])); }); }
     else for (const s of v.seats) if (!s.me && (s.st === "in" || s.st === "allin")) { const el = by.get(s.uid); if (el) { el.classList.add("hdi-pick"); el.setAttribute("role", "button"); el.tabIndex = 0; } }
   }
 }
@@ -222,7 +222,7 @@ export function tableNotes(v) {
   const me = v.seats.find(s => s.me), look = (hi.pub || []).find(e => e.k === "us" && me && e.to === me.uid && me.hole[e.idx] >= 0);
   const over = v.phase !== "play", list = [];
   if (hi.rest && over) list.push(h("div", { class: "hdi-rest" }, h("small", null, "沒發出來的"), handEl(hi.rest, { label: "沒發出來的公共牌" })));
-  const done = over ? [hi.west && "剛剛有人戴了隱形眼鏡。", hi.inked && "剛剛有人用過藥水。", hi.edited && "剛剛有人改過記號。"].filter(Boolean) : [];
+  const done = over ? [hi.west && "剛剛有人戴了隱形眼鏡。", hi.inked && "剛剛有人用過藥水。", hi.edited && "剛剛有人寫過假牌。", hi.inkBack && "沒有人用漂亮國眼鏡看，退你一瓶。"].filter(Boolean) : [];
   if (done.length) list.push(h("p", null, done.map(t => h("span", null, t)))); // 併成壹塊：輪流顯示只排得下兩樣
   if (!list.length && look) list.push(h("p", { class: "warn" }, hi.relabel && hi.relabel.idx === look.idx ? `${look.nick} 看了你寫字的那張` : `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
   return list.length ? h("div", { class: "hdi-notes" + (list.length > 1 ? " two" : ""), role: "status" }, list) : null;

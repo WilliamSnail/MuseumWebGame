@@ -6,7 +6,7 @@
 //    t.ed      "god"＝賭神版；沒有這欄＝傳統版（舊桌也是）。開桌時寫，之後不改。傳統版每個道具動作都會被拒絕。
 //    t.hiBy    { uid: { us 旅客在這桌的免費那次用掉了, n（旅客打了幾手）, at（旅客上次用的手數）, ring { 誰: 第幾手想過 } } }：跟著桌子，離座再坐還在
 //    t.hiPub   這手全桌看得到的事 [{ k: "choco"|"ring"|"us"|"swap", uid, nick, to, toNick, idx }]（idx＝被看的是第幾張，只給被看的人）
-//    t.hiLast  上一手 { hand, rest（沒發出來的公共牌）, folded [uid], west 有人用了西德款, inked 有人做了記號, edited 有人改過記號, fooled [看到假牌的人] }
+//    t.hiLast  上一手 { hand, rest（沒發出來的公共牌）, folded [uid], west 有人用了西德款, inked 有人做了記號, edited 有人寫過假牌, inkBack [退一瓶藥水的人], fooled [看到假牌的人] }
 //    錢包 w.hdi 另外有 wear 戒指（沒寫＝玉尾戒）、watch 手錶（沒寫＝沒戴）。舊資料手錶記在 wear 的，照樣算手錶
 //    座位 s.hi 這手的 { watch 看過錶, said 轉戒指或看錶已經有人接過話, used "us"|"west"|"swap", to, card（有框看到的那張）, idx, cards（隱形看到的兩張，照對方手牌順序）, choco, ring, style 轉的時候戴的款式, fake, relabel { idx, card, on 原本那張 }, shown [寫的字給人看到的牌] }：裡面有牌，整個 s.hi 不可以直接送網頁
 //    座位 s.worn 這手算哪壹款戒指（沒寫＝玉尾戒）；s.watch 這手算哪壹款手錶（沒寫＝沒戴）。戒指和手錶各戴壹只（決定 0281）
@@ -30,7 +30,7 @@
 //    hiSwap(t, uid, idx, ctx, hand)            變牌，idx 0｜1。回 card（新的那張）只能給用的那個人
 //    hiRegret(t, uid, ctx, hand)               後悔眼鏡。回 cards 只能給用的那個人
 //    hiInk(t, uid, idx, ctx, hand)             隱形藥水：在自己第 idx 張底牌做記號
-//    hiRelabel(t, uid, idx, card, ctx, hand)   改記號（開關 NUM…ink.edit）：在自己第 idx 張底牌上寫 card，這手戴眼鏡看這張的人看到 card
+//    hiRelabel(t, uid, idx, card, ctx, hand)   寫假牌（開關 NUM…ink.edit）：在自己第 idx 張底牌上寫 card，這手戴眼鏡看這張的人看到 card
 //    重送：已經成功的同一個動作回 again: true 和原本的結果，不多扣。
 //
 //  【不能漏】西德款用了以後，不要加 t.acts、t.log，不要重設 deadline，別人的畫面不能有任何變化（這手結束才說有人用過）。
@@ -52,7 +52,7 @@ const hiN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0), hiObj 
 const hiC = () => NUM.casino.holdem.items, hiNpcSeat = s => !!(s && s.npc), hiRank = c => (c % 13 + 12) % 13;
 export const HI_KINDS = ["choco", "regret", "west", "us"];
 const hiInkC = () => hiC().ink;
-const hiEditOn = () => !!(hiInkC().on && hiInkC().edit); // 改記號另外有開關
+const hiEditOn = () => !!(hiInkC().on && hiInkC().edit); // 寫假牌另外有開關
 export const hiIsGod = t => !!t && t.ed === "god";
 
 export function hiFix(w) {
@@ -204,7 +204,7 @@ export function hiWhy(t, uid, kind, ctx) {
   if (t.phase !== "play" || s.st !== "in" || t.toAct !== uid) return "輪到你的時候才能用。";
   const h = s.hi || {};
   if (kind === "ink") return !hiInkC().on ? "還沒開放。" : h.ink != null ? "這手做過記號了。" : hiFix(w).ink > 0 ? "" : "藥水用完了。";
-  if (kind === "relabel") return !hiEditOn() ? "還沒開放。" : h.relabel ? "這手改過記號了。" : t.order.some(id => t.seats[id].st === "allin") ? "有人全下了，不能用。" : hiFix(w).ink > 0 ? "" : "藥水用完了。";
+  if (kind === "relabel") return !hiEditOn() ? "還沒開放。" : h.relabel ? "這手寫過假牌了。" : t.order.some(id => t.seats[id].st === "allin") ? "有人全下了，不能用。" : hiFix(w).ink > 0 ? "" : "藥水用完了。";
   if (kind === "choco") return h.choco ? "這手吃過了。" : hiFix(w).choco > 0 ? "" : "巧克力吃完了。";
   if (kind === "ring") return h.ring ? "這手轉過了。" : hiFix(w).ring ? "" : "你沒有戒指。";
   if (kind === "watch") return h.watch ? "這手看過了。" : hiHandWatch(s) ? "" : "這手沒戴手錶。";
@@ -277,7 +277,8 @@ function hiFake(t, rnd) {
   const used = hiFakes(t), pool = t.deck.slice(0, t.deck.length - (5 - t.board.length)).filter(c => !used.includes(c) && !hiMarks(t).some(m => m.card === c));
   return pool[Math.floor(rnd() * pool.length)];
 }
-// 【改記號】在自己一張底牌上寫另一張牌：這手誰戴眼鏡看它，看到的是寫的那張。那手打完才說有人改過，不說是誰。
+// 【寫假牌】在自己一張底牌上寫另一張牌：這手誰戴眼鏡看它，看到的是寫的那張。那手打完才說有人寫過，不說是誰。
+// 打完沒有人用有框眼鏡看過寫字的那個位置，退一瓶（翊文 12-27；決定 0285）。見 hiSettle
 // 不能寫自己看得到的牌（公共牌、自己兩張）。別的看不到的不擋：擋了就等於告訴他那張在別人手上
 export function hiRelabel(t, uid, idx, card, ctx, hand) {
   if (idx !== 0 && idx !== 1) return hiNo("要選改哪一張。");
@@ -400,9 +401,18 @@ export function hiSettle(t, ctx) {
   const left = 5 - t.board.length;
   t.hiLast = { hand: t.hand, rest: left > 0 ? t.deck.slice(-left).reverse() : [], folded: dealt.filter(s => s.st === "fold").map(s => s.uid), west: dealt.some(s => s.hi && s.hi.used === "west"),
     inked: dealt.some(s => s.hi && s.hi.ink != null), // 這手有人做了記號：打完才公布，不說誰、哪張
-    edited: dealt.some(s => hiStillOn(s)), // 改完又把那張換掉的不算：沒人看得到了
+    edited: dealt.some(s => hiStillOn(s)), // 寫完又把那張換掉的不算：沒人看得到了
+    inkBack: [], // 退藥水的：只告訴他自己
     // 用有框眼鏡看到假牌、對方又攤牌的：他這時候才發現（旅客會講一句）
     fooled: t.res && t.res.how === "showdown" ? dealt.filter(s => s.hi && s.hi.used === "us" && t.seats[s.hi.to] && t.seats[s.hi.to].st !== "fold" && [].concat((t.seats[s.hi.to].hi || {}).fake || [], (t.seats[s.hi.to].hi || {}).shown || []).includes(s.hi.card)).map(s => s.uid) : [] };
+  // 寫了假牌、沒有人用有框眼鏡看那一張的：退一瓶。只看座位（用 us、看他、同一張），看的人看到真的也算看過；隱形眼鏡不算。跟結算同一次寫入
+  for (const s of dealt) {
+    const r = s.hi && s.hi.relabel, w = ctx.wallets[s.uid];
+    if (!r || !w || dealt.some(o => o.hi && o.hi.used === "us" && o.hi.to === s.uid && o.hi.idx === r.idx)) continue;
+    const h = hiFix(w);
+    if (h.ink >= hiRoom(h, "ink")) continue; // 帶滿了
+    h.ink++; t.hiLast.inkBack.push(s.uid);
+  }
   // 轉過戒指、又攤了牌的：贏了是真的，輸了是騙人，旅客今天記得
   if (!t.res || t.res.how !== "showdown") return;
   for (const s of dealt) {
@@ -487,6 +497,7 @@ export function hiView(t, uid, ctx) {
   const L = t.hiLast;
   const out = { pub, west: !!(L && L.hand === t.hand && t.phase !== "play" && L.west), edited: !!(L && L.hand === t.hand && t.phase !== "play" && L.edited), inked: !!(L && L.hand === t.hand && t.phase !== "play" && L.inked) };
   if (!s || !w) return out;
+  if (L && L.hand === t.hand && t.phase !== "play" && (L.inkBack || []).includes(uid)) out.inkBack = true;
   const h = hiFix(w), mine = s.hi || {};
   out.have = { choco: h.choco, regret: h.regret, west: h.west, us: hiUsLeft(t, s, w, ctx.day), ring: !!h.ring };
   if (hiRings().on) { // 這手戴的、下壹手戴的

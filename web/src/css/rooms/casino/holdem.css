@@ -287,7 +287,7 @@
   .nb-casino .hdi-card { position: fixed; top: 56px; bottom: auto; left: 8px; right: 8px; z-index: 8; max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
   .hd-felt .seats-area > .hdi-badge { top: 2px; }
 }
-@media (max-width: 760px) { .nb-casino .hdi-card.hdi-tall { position: fixed; top: auto; bottom: 8px; left: 8px; right: 8px; min-height: 0; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; } } /* 藥水那張字多一顆鍵、改記號要選牌：往下長會超出螢幕，貼著下緣往上長 */
+@media (max-width: 760px) { .nb-casino .hdi-card.hdi-tall { position: fixed; top: auto; bottom: 8px; left: 8px; right: 8px; min-height: 0; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; } } /* 藥水那張字多一顆鍵、寫假牌要選牌：往下長會超出螢幕，貼著下緣往上長 */
 @media (max-width: 760px) { .hd-felt.hdi-on .seats-empty { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; margin: 12px 0; padding-block: 0; min-height: 36px; } .hd-felt.hdi-on .seats-empty > b { margin: 0; white-space: nowrap; } } /* 邀人跟「＋」壹排，往下讓開提示那行；框縮到看得到的大小，不伸到自己的牌底下 */
 
 /* ---------- 開桌選玩法：銅框絨布牌子（12-27 翊文選的）。傳統版綠、賭神版酒紅；選中的＝亮金框＋外光＋✓ ---------- */
@@ -418,7 +418,7 @@
 .hd-felt.hdi-on .seats-empty.seats-wait > small { display: block; }
 /* 道具那版的格子矮、上面有提示字：× 放到格子外側中間，不蓋字 */
 .hd-felt.hdi-on .seats-empty.seats-wait > b { padding-right: 0; } .hd-felt.hdi-on .seats-wait-x { top: calc(50% - 20px); right: -34px; } .hd-felt.hdi-on :is(.at-rl, .at-ru).seats-wait .seats-wait-x { right: auto; left: -34px; }
-/* 改記號：選花色和數字的小框（跟道具小卡同壹個框） */
+/* 寫假牌：選花色和數字的小框（跟道具小卡同壹個框） */
 .hdi-suits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .hdi-ranks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
 .hdi-suit, .hdi-rank { min-height: 44px; padding: 0; border-radius: 6px; border: 1px solid #E0B84C; background: #FFF9EA; color: #1F1A14; font: 800 var(--type-body)/1 var(--serif); cursor: pointer; } .hdi-suit.red { color: #B8402A; } .hdi-suit { font-size: 1.6rem; } /* 字級略過：花色是圖不是字，要跟下面的數字看起來壹樣大 */
 .hdi-suit.on, .hdi-rank.on { background: #FFD34D; box-shadow: 0 0 0 2px #fff; } .hdi-rank:disabled { opacity: .35; cursor: default; }

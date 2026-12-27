@@ -675,7 +675,7 @@ export function casHView(t, uid, now, ctx) {
 }
 // ---------- 用道具（賭神版） ----------
 const HI_SAY = { choco: "choco", ring: "ring", watch: "watch", us: "usglasses", swap: "swap" }; // 大家看得到的那幾樣，旅客才接話（holdem_say.js）
-// d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret", hand 畫面看到的第幾手, to 看誰, idx 換哪一張, card 改記號寫成哪一張 }。
+// d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret", hand 畫面看到的第幾手, to 看誰, idx 換哪一張, card 寫假牌寫成哪一張 }。
 // quiet：這一下別人的畫面不能有任何變化（西德款、後悔眼鏡、藥水），呼叫的人不能推版本號、只寫桌子和自己的錢包
 export function casHItem(t, uid, d, ctx, now = 0) {
   const plain = v => v === undefined || typeof v === "string" || typeof v === "number"; // 網頁送怪東西（物件、陣列）一律拒絕，不讓它丟錯
