@@ -12,9 +12,9 @@
 export const INVITES = {
   fusion: { text: "壹起融合", card: "邀請壹起融合", party: true, sub: "兩個人各放壹隻佩佩，做出來的那隻兩個人都拿到；各扣各的靈感和融合次數。" },
   table: { text: "壹起玩 21 點", card: "邀請同桌打 21 點", casino: true, party: true, sub: "Hamachi 賭場：同壹張桌、同壹副牌，各下各的注，輪流要牌。" },
-  holdem: { text: "壹起打德州", noCard: "要先開桌、帶籌碼入座，從德州桌的「＋邀人」邀", casino: true, party: true, sub: "" },
+  holdem: { text: "壹起打德州", card: "邀請同桌打德州", casino: true, party: true, sub: "" },
   board: { text: "壹起下地下收藏庫", card: "邀請壹起打地下收藏庫", party: true, sub: "同壹張地圖，各動各的燈和佩佩。理智各扣各的。" },
-  race: { text: "壹起看賽馬", noCard: "從跑道邊的「＋邀人」邀", casino: true, game: "race", sub: "全館同壹場，看看也可以，不壹定要押。" },
+  race: { text: "壹起看賽馬", card: "邀請壹起看賽馬", casino: true, game: "race", sub: "全館同壹場，看看也可以，不壹定要押。" },
 };
 export const INVITE_KINDS = Object.keys(INVITES);
 // 賭場裡不給邀館友的遊戲（ADDONS.casinoGame 的 id）和原因

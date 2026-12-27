@@ -40,6 +40,7 @@ import { raceLook } from "./race_look.js";
 import { moveDots, trackFacts, trackOf, trackSvg } from "./race_minimap.js";
 import { markWait } from "./casino_mark.js";
 import { friendInvites } from "./ui_invite_friends.js";
+import { cardInvite } from "../../panels/ui_party.js";
 
 // 能力讀 NUM（賠率也是讀它），拿手的那句讀文字檔
 const ABILITY = [["速度", "speed"], ["耐力", "stamina"], ["衝刺", "dash"], ["腳步", "feet"], ["爬坡", "climb"], ["轉彎", "turn"]];
@@ -147,6 +148,8 @@ function held(st, r) {
   return true;
 }
 // 兩條路來的，慢的那份可能是舊的：跑到後面了不能退回前面壹段
+// 館友小卡「邀請壹起看賽馬」：全館同壹場，不用先開桌
+cardInvite("race", "race", () => !!UI.net && !!NUM.casino.race.on);
 const older = (was, v) => !!(was && was.race === v.race && was.step === "run" && was.run && (v.step === "bet" || v.step === "cheer" || (v.step === "run" && v.run && v.run.beats.length < was.run.beats.length)));
 function take(st, r) {
   if (held(st, r)) return;

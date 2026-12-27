@@ -11,7 +11,7 @@ function fakeDb(sent) {
     get: async () => { const [o, k] = walk(p); return { val: () => (o && o[k] !== undefined ? JSON.parse(JSON.stringify(o[k])) : null) }; },
     set: async v => put(p, v), push: async v => { if (p.startsWith("inbox/")) sent.push([p.slice(6), v]); }, remove: async () => put(p, null),
     update: async m => Object.entries(m).forEach(([k, v]) => put(p ? `${p}/${k}` : k, v)),
-    transaction: async fn => { const [o, k] = walk(p, true); const v = fn(o[k] === undefined ? null : o[k]); if (v !== undefined) put(p, v); return { committed: v !== undefined }; },
+    transaction: async fn => { const [o, k] = walk(p, true); const v = fn(o[k] === undefined ? null : o[k]); if (v !== undefined) put(p, v); return { committed: v !== undefined, snapshot: { exists: () => o[k] !== undefined, val: () => o[k] } }; },
   });
   return { data, rtdb: () => ({ ref: (p = "") => ref(p) }) };
 }
@@ -93,5 +93,19 @@ function fakeDb(sent) {
   off = new Set(["b"]); setOff();
   await fails(invite(as("a", { to: "b", kind: "race" })), /不在線/);
   await fails(invite(as("a", { to: "b", kind: "nope" })), /不認得/);
+  // 德州：不是開桌的人（只是坐在桌上）也能邀人進同一桌；人已經離桌就不替他開新的
+  off = new Set(); setOff(); t += G.PARTY.inviteMs + 1;
+  const table = G.newParty({ pid: "hd", kind: "holdem", leader: "c", leaderNick: "丙", now: t });
+  G.partyJoin(table, "a", "甲", t);
+  db.data.parties = { hd: plain(table) }; db.data.partyOf = { a: "hd", c: "hd" };
+  const r5 = await invite(as("a", { to: "b", kind: "holdem" }));
+  assert.strictEqual(db.data.invites[r5.iid].pid, "hd", "邀進自己坐的那桌");
+  assert.strictEqual((await inviteReply(as("b", { iid: r5.iid, accept: true, god: true }))).pid, "hd");
+  assert.strictEqual(db.data.partyOf.a, "hd", "邀的人沒有被拉下桌");
+  db.data.parties = { hd: plain(table) }; db.data.partyOf = { a: "hd", c: "hd" };
+  const r6 = await invite(as("a", { to: "b", kind: "holdem" }));
+  delete db.data.partyOf.a; delete db.data.parties.hd.members.a;
+  await fails(inviteReply(as("b", { iid: r6.iid, accept: true, god: true })), /不在德州桌上/);
+  assert.ok(!db.data.invites[r6.iid] && !db.data.partyOf.b, "邀請收掉、沒有開新桌");
   console.log("邀請：通過");
 })().catch(e => { console.error(e); process.exit(1); });
