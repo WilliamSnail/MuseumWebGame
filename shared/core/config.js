@@ -781,11 +781,12 @@ export const NUM = {
     // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
     race: { on: true, stepSec: { cheer: 30, bet: 20, pay: 15 } /* 跑的那一步照賽道長度算（決定 0270） */, runPerCell: 0.45, runBase: 12, beatMs: 850, segBeats: 4, lockSec: 3, yell: { perRace: 3, gapSec: 5, surge: { rate: 0.1, from: 4, span: 6, upTo: 0.65 } /* 衝一下（決定 0271）：每場每隻抽一次 rate，押了那隻的人喊了才作數；第一次喊的時候定拍子：還沒送到畫面、第 from 拍以後、整場六成五（upTo）以前隨機一拍，剩不到 span 拍就只是喊 */ } /* 跑的時候喊加油（race_yell.js）：一場幾次、兩次隔幾秒 */, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1, combo: { on: false /* 連贏、照順序（決定 0277）：量過、審查 7 分、畫面好了才開 */, top: { pair: 50, order: 100 } /* 這兩種最高幾倍（含本金） */ },
       Lmin: 50, Lmax: 105 /* 賽道幾格（要跟 race_track.js 一樣） */, formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
-      k: { speed: 0.067, turn: 0.175, climb: 0.15, upAll: 0.1, downAll: 0.30, stamina: 0.025, tireAt: 35, dash: 0.08, dashFrac: 0.3, feet: 0.043, style: 0.045, form: 0.035, ref: 60 /* 能力的影響照 √(ref÷格數) 縮放 */ },
-      about: { base: 0.2, perCell: 0.386 } /* 給玩家看的「大約跑幾秒」：開閘到第三名衝線的平均（量的，test/casino/race.test.cjs 對） */,
+      upBase: [0.11, 0.42, 0.32, 0.12, 0.03] /* 上坡那一拍走 0～4 格的比重：比平路慢，靠多走 1 格、少走 3、4 格，不是靠停（決定 0282） */,
+      k: { speed: 0.067, turn: 0.175, climb: 0.11, downAll: 0.30, stamina: 0.025, tireAt: 35, dash: 0.08, dashFrac: 0.3, feet: 0.043, style: 0.045, form: 0.035, ref: 60 /* 能力的影響照 √(ref÷格數) 縮放 */ },
+      about: { base: 0.2, perCell: 0.41 } /* 給玩家看的「大約跑幾秒」：開閘到第三名衝線的平均（量的，test/casino/race.test.cjs 對） */,
       catchUp: { behind: 2, z: 0.5 } /* 追趕：比一般步調慢超過 behind 格，那一拍比較容易走多格 */,
       // 每隻的 love、fear 是最愛、最怕的賽道（short、long、flat、turn、up、wax、dry；test/casino/race.test.cjs 用真賽道的勝率驗）。下面是「哪條賽道算短、彎多…」和「吃香」的門檻：短、長賽道幾格；彎、上坡、直路占幾成算多；勝率差多少才算
-      see: { shortL: 62, longL: 93, turn: 0.21, up: 0.22, flat: 0.64, usual: [0.1862, 0.1996, 0.2170, 0.1952, 0.2020] /* 五隻平常贏幾成（test/casino/race.test.cjs 用四十條賽道對） */, fav: 0.04 },
+      see: { shortL: 62, longL: 93, turn: 0.21, up: 0.22, flat: 0.64, usual: [0.1878, 0.2095, 0.2040, 0.1982, 0.2005] /* 五隻平常贏幾成（test/casino/race.test.cjs 用四十條賽道對） */, fav: 0.04 },
       pepe: [{ speed: 5, stamina: 2, dash: 3, feet: 3, climb: 3, turn: 2, style: 1, love: "short", fear: "long" }, { speed: 2, stamina: 3, dash: 3, feet: 5, climb: 2, turn: 4, style: 0, love: "wax", fear: "up" }, { speed: 2, stamina: 4, dash: 2, feet: 3, climb: 5, turn: 3, style: 0, love: "up", fear: "flat" }, { speed: 5, stamina: 3, dash: 4, feet: 3, climb: 2, turn: 1, style: -1, love: "flat", fear: "turn" }, { speed: 3, stamina: 3, dash: 3, feet: 2, climb: 3, turn: 4, style: 0, mood: 2, love: "dry", fear: "wax" }],
       cheerPlus: 1, votes: { human: 2, npc: 1 }, itemMin: 4, itemTail: 10, gap: 2, npcPillows: 1, watchers: 6,
       // 限額：一場館友合計最多淨贏 min(hallWin, 莊家÷15)，一個人 share 成，一個人最多押 maxBet；賽跑今天淨賠到 dayStop 以後，stopped null ＝ 停收，{ one, hall } ＝ 改收小注

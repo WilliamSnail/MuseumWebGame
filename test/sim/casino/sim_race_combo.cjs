@@ -11,6 +11,7 @@ const T = 130, W = T * 6 + 12, H = [0, 1, 2, 3, 4];
 // 一隻的成績分布（跟 race_odds.js 的 raceDist 一樣，多一個 boost：那一拍多走一格；null＝沒有）
 function dist(c, i, boost) {
   const cells = G.casRaceCells(c), lane = G.casRaceLane(c.things, i), L = c.L, M = 1 << lane.length;
+  const eff = G.casRaceEff(cells, c.L); // 上坡的追趕比法（決定 0282）
   const tb = [false, true].map(b => Array.from({ length: L }, (_, x) => G.casRaceStepP(i, x, L, c.wax, c.form[i], cells[x], b)));
   const mk = plus => { const to = new Int32Array(L * M * 5); for (let x = 0; x < L; x++) for (let u = 0; u < M; u++) for (let s = 0; s < 5; s++) { const [y, w] = G.casRaceLand(x, s + plus, lane, u); to[(x * M + u) * 5 + s] = y >= L ? -1 - (y - L) : y * M + w; } return to; };
   const to0 = mk(0), to1 = mk(1), out = new Float64Array(W);
@@ -19,7 +20,7 @@ function dist(c, i, boost) {
     const nx = new Float64Array(L * M), to = boost === t - 1 ? to1 : to0; rest = 0;
     for (let n = 0; n < L * M; n++) {
       const q = at[n]; if (!q) continue;
-      const x = Math.floor(n / M), p = tb[+G.casRaceSlow(x, t)][x];
+      const x = Math.floor(n / M), p = tb[+G.casRaceSlow(x, t, eff)][x];
       for (let s = 0; s < 5; s++) { const d = to[n * 5 + s], v = q * p[s]; if (d < 0) out[G.casRaceKey(t, -1 - d)] += v; else { nx[d] += v; rest += v; } }
     }
     at = nx;
@@ -123,6 +124,7 @@ function distAt(c, run, i, push, done) {
   const out = new Float64Array(W);
   if (run.fin[i]) { out[done.indexOf(i)] = 1; return out; }
   const lane = G.casRaceLane(c.things, i), L = c.L, M = 1 << lane.length, cells = G.casRaceCells(c);
+  const eff = G.casRaceEff(cells, c.L); // 上坡的追趕比法（決定 0282）
   let x0 = run.pos[i], u0 = run.used[i]; if (push) [x0, u0] = G.casRaceLand(x0, push, lane, u0);
   if (x0 >= L) { out[5 + G.casRaceKey(1, x0 - L)] = 1; return out; }
   const tb = [false, true].map(b => Array.from({ length: L }, (_, x) => G.casRaceStepP(i, x, L, c.wax, c.form[i], cells[x], b)));
@@ -130,7 +132,7 @@ function distAt(c, run, i, push, done) {
   let at = new Float64Array(L * M); at[x0 * M + u0] = 1; const b0 = run.beats.length;
   for (let t = 1, rest = 1; t <= T && rest > 1e-12; t++) {
     const nx = new Float64Array(L * M); rest = 0;
-    for (let n = 0; n < L * M; n++) { const q = at[n]; if (!q) continue; const x = Math.floor(n / M), p = tb[+G.casRaceSlow(x, b0 + t)][x];
+    for (let n = 0; n < L * M; n++) { const q = at[n]; if (!q) continue; const x = Math.floor(n / M), p = tb[+G.casRaceSlow(x, b0 + t, eff)][x];
       for (let s = 0; s < 5; s++) { const d = to[n * 5 + s], v = q * p[s]; if (d < 0) { const k = 5 + G.casRaceKey(t, -1 - d); if (k < W) out[k] += v; } else { nx[d] += v; rest += v; } } }
     at = nx;
   }

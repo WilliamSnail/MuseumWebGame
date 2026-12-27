@@ -70,11 +70,11 @@ T("平常贏幾成的常數對得上；能力和機率的數字改了要把規�
   for (let i = 0; i < 40; i++) G.casRaceProbs({ track: i + 1, ver: G.CAS_TRACK_VER, L: C.Lmin + Math.floor(G.mulberry32(i + 1)() * (C.Lmax - C.Lmin + 1)), wax: i % 2 === 0, form: [1, 1, 1, 1, 1], up: null, things: [] }).first.forEach((v, p) => (sum[p] += v / 40));
   sum.forEach((v, p) => assert.ok(Math.abs(v - C.see.usual[p]) < 0.002, "usual 要改成 " + sum.map(x => x.toFixed(4))));
   // 能力、K、base、秒數、長度改了：CAS_RACE_RULES 加一（沒結算的注才會退回，不會拿新算法抽舊注），這裡兩個一起改
-  const model = JSON.stringify([C.pepe.map(a => [a.speed, a.stamina, a.dash, a.feet, a.climb, a.turn, a.style, a.mood || 1]), C.k, C.base, C.cheerPlus, C.stepSec, C.runBase, C.runPerCell, C.beatMs, C.segBeats, C.lockSec, C.Lmin, C.Lmax, C.itemMin, C.itemTail, C.gap, C.catchUp]);
+  const model = JSON.stringify([C.pepe.map(a => [a.speed, a.stamina, a.dash, a.feet, a.climb, a.turn, a.style, a.mood || 1]), C.k, C.base, C.upBase, C.cheerPlus, C.stepSec, C.runBase, C.runPerCell, C.beatMs, C.segBeats, C.lockSec, C.Lmin, C.Lmax, C.itemMin, C.itemTail, C.gap, C.catchUp]);
   const hash = s => require("crypto").createHash("sha1").update(s).digest("hex").slice(0, 12);
   // 賽道怎麼做、機率怎麼算（公式）也鎖：固定幾條種子的格子和機率
   const made = [1, 2, 3, 4].map(seed => { const c = { track: seed, ver: G.CAS_TRACK_VER, L: C.Lmin + seed * 11, wax: seed % 2 === 0, form: [0, 1, 2, 1, 0], up: seed % 5, things: [{ p: 0, at: 20, d: 1 }, { p: 1, at: 30, d: -1 }] }; const P = G.casRaceProbs(c); return [G.casRaceCells(c).join(), P.first.concat(P.two).map(v => v.toFixed(6))]; });
-  assert.deepStrictEqual([G.CAS_RACE_RULES, hash(model), hash(JSON.stringify(made))], [2, "d126707237ed", "075db1861d27"]);
+  assert.deepStrictEqual([G.CAS_RACE_RULES, hash(model), hash(JSON.stringify(made))], [3, "a6c583923327", "7fa91e301120"]);
 });
 T("大約跑幾秒跟真的跑對得上（開閘到第三名衝線）", () => {
   const rnd = G.mulberry32(9), sec = C.beatMs / 1000;
@@ -111,6 +111,21 @@ T("追趕：比固定步調慢太多的那一拍比較容易走多格，領先�
     for (let n = 0; n < 4000; n++) { const x = JSON.parse(JSON.stringify(run)); while (!x.order) G.casRaceRunSeg(c, x, [], r); got[x.order[0]] += 1 / 4000; }
     got.forEach((v, p) => assert.ok(Math.abs(v - at[p]) < 0.025, seed + "/" + p + " 跑出來 " + v.toFixed(3) + " 算的 " + at[p].toFixed(3)));
   }
+});
+T("爬坡跑得比較慢：三十條賽道，五隻上坡每拍走的格數都比自己平路少至少 15%（決定 0282）", () => {
+  const got = [0, 1, 2, 3, 4].map(() => ({ up: [0, 0], flat: [0, 0] })), rnd = G.mulberry32(31);
+  for (let i = 0; i < 30; i++) {
+    const c = { ...G.casRaceTrack(i + 900), form: [1, 1, 1, 1, 1], up: null, things: [] }, cells = G.casRaceCells(c);
+    for (let k = 0; k < 8; k++) {
+      const R = G.casRaceRun(c, rnd), pos = [0, 0, 0, 0, 0];
+      R.beats.forEach(row => row.forEach((v, p) => { if (pos[p] >= c.L) return; const a = got[p][cells[pos[p]]]; if (a) { a[0] += v; a[1]++; } pos[p] += v; }));
+    }
+  }
+  got.forEach((a, p) => { const up = a.up[0] / a.up[1], flat = a.flat[0] / a.flat[1]; assert.ok(up <= flat * 0.85, p + " 上坡 " + up.toFixed(2) + " 平路 " + flat.toFixed(2)); });
+});
+T("追趕的比較：上坡的格子多算一點，沒有上坡的賽道跟原來一樣", () => {
+  const flat = G.casRaceEff([], 60); assert.strictEqual(flat[40], 40);
+  const hill = G.casRaceEff(Array(60).fill("up"), 60); assert.ok(hill[10] > 13, "上坡 10 格要當成更多格平路 " + hill[10]);
 });
 T("最愛、最怕跟真賽道的勝率對得上；吃香最多兩隻、不標正在怕的", () => {
   const rows = [], wins = Array.from({ length: 200 }, (_, i) => { const c = { ...G.casRaceTrack(i + 500), form: [1, 1, 1, 1, 1] }; c.wax = i % 2 === 0; const cells = G.casRaceCells(c); rows.push(c); return { L: c.L, wax: +c.wax, turn: cells.filter(x => x === "turn").length / c.L, up: cells.filter(x => x === "up").length / c.L, flat: cells.filter(x => x === "flat").length / c.L, p: G.casRaceProbs(c).first }; });
