@@ -730,6 +730,8 @@ body.reduce-motion .race-dot { transition: none; }
 .race-face2 { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #FFF8E6; box-shadow: 0 0 0 2px #7A4A10; overflow: hidden; font-style: normal; font-weight: 900; color: #7A4A10; }
 .race-face2 .race-art { width: 28px; height: 28px; }
 .race.combo .race-go .race-pair { line-height: 1; margin-bottom: 4px; } .race.combo .race-go small { line-height: 1.2; } /* 頭像的圓框不蓋到下面那行 */
+.race-mine { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; } .race-mine > small { font-size: var(--type-tiny); font-weight: 800; }
+.race-mine .race-chip-face, .race-mine .race-chip-face .race-art { width: 18px; height: 18px; } .race-mine .race-chip .rbet-ico { width: 22px; height: 18px; } .race-mine .race-chip .rbet-arrow { width: 16px; height: 14px; }
 .race-redo { padding: 2px 12px; border: 1px solid #7A4A10; border-radius: 6px; background: #FFF6DC; color: #4A2A08; font: inherit; font-size: var(--type-tiny); font-weight: 800; cursor: pointer; }
 .race.combo .race-stake { position: absolute; top: 28px; left: 50%; translate: -50% 0; z-index: 2; padding: 0 4px; border-radius: 10px; background: #7A1F28; color: #FFF6DC; pointer-events: none; }
 .race.combo .race-stake-row em, .race.combo .race-stack { display: none; }
@@ -764,7 +766,9 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-stake { left: auto; right: -2px; translate: none; padding-inline: 2px; } /* 金額靠右，左邊直著的吃香、吃虧要露得出來 */
 }
 @media (max-width: 999px) and (max-height: 700px) {
-  .race.combo .race-detail { display: none; }
+  .race.combo[data-step="bet"] .race-detail { display: block; }
+  .race.combo[data-step="bet"] .race-more.short { min-height: 0; padding: 0 6px; column-gap: 6px; row-gap: 0; font-size: var(--type-tiny); }
+  .race.combo .race-more.short p { margin: 0; }
   .race.combo .race-bet { gap: 2px; }
   .race.combo .race-kind button { min-height: 40px; }
   .race.combo .race-kind .rbet-ico { width: 54px; height: 38px; }
