@@ -25,6 +25,13 @@ T("帶單：撥進、打開要至少 leadMin、帳號要開滿天數；拿回不
   const young = world(G); young.lead.bond.born = D;
   assert.ok(!G.casCopyLeadPut(young.lead, K.leadMin, D, young.house).ok, "新帳號不能帶單");
 });
+T("小錢包不排股票通知：帶單帳戶、跟單帳戶碰過就清掉", G => {
+  const s = world(G);
+  G.casCopyLeadPut(s.lead, 2000000, D, s.house); G.casCopyLeadSet(s.lead, true, s.house, D);
+  G.casStockFix(s.lead.cp.lead).box = ["x"];
+  G.casCopyTouch(s.lead, s.house, D, null);
+  assert.strictEqual(s.lead.cp.lead.stk.box, undefined);
+});
 T("跟單照比例跟現股：帶單 50% 綠眼、25% 彩字 → 跟單帳戶也一樣；錢總和不變", G => {
   const s = world(G), t0 = total(G, s);
   G.casCopyLeadPut(s.lead, 2000000, D, s.house); G.casCopyLeadSet(s.lead, true, s.house, D);
