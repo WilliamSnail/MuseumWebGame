@@ -598,9 +598,10 @@ body.reduce-motion .race-dot { transition: none; }
   .race[data-step="cheer"] .race-mid { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
   .race[data-step="cheer"] .race-top { position: static; }
   .race[data-step="cheer"] .race-lookbox { flex: 1; }
-  /* 泡泡蓋在頭像那排（寫名字就認得出誰講的），不蓋指示和圖 */
+  /* 泡泡寫名字就認得出誰講的 */
   .race[data-step="cheer"] .race-do { display: none; } /* 這句搬到分頁那排 */
-  .race[data-step="cheer"] .race-say { top: 4px; right: 52px; } /* 讓開「＋邀人」 */
+  .race[data-step="cheer"] .race-say { position: relative; inset: auto; flex: none; height: 28px; } /* 泡泡自己壹排，不蓋頭像的名字 */
+  .race[data-step="cheer"] .race-say > .race-bub { top: 0; white-space: nowrap; }
   .race[data-step="cheer"] .race-say > .race-bub::after { display: none; }
   .race[data-step="cheer"] .race-bub-who { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-weight: 900; }
   .race[data-step="cheer"][data-tab="track"] .race-detail { display: none; }
@@ -662,4 +663,13 @@ body.reduce-motion .race-dot { transition: none; }
   .race[data-step="cheer"] .race-pepe.hex > .race-hex { grid-area: 1 / 2 / 3 / 3; --r: clamp(30px, 6vh, 40px); --b: 18px; --w: 24px; }
   .race[data-step="cheer"] .race-pepe.hex .race-id .race-odd { margin-left: 0; justify-content: center; flex-wrap: wrap; max-width: 100%; }
   .race[data-step="cheer"] .race-pepe.hex .race-id .race-fans { flex-basis: 100%; justify-content: center; }
+}
+/* 電腦的小卡：佩佩、名字、賠率靠在壹起；丟過來的東西貼右上角；第六張的字大壹點 */
+@media (min-width: 1000px) and (min-height: 691px) {
+  .race[data-step="cheer"] .race-pepe.hex { grid-template-columns: auto auto; justify-content: center; }
+}
+@media (min-width: 1000px) {
+  .race[data-step="cheer"] .race-pepe.hex > .race-tags { position: absolute; right: 4px; top: 4px; }
+  .race[data-step="cheer"] .race-detail.hex .race-more { font-size: var(--type-body); }
+  .race[data-step="cheer"] .race-detail.hex .race-more :is(.race-facts, .race-backers) { font-size: var(--type-small); }
 }
