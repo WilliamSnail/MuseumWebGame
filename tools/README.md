@@ -62,7 +62,7 @@
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
 | Yuga Bot 每個指令花多久（正式環境的真實紀錄） | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-\|^=="` |
-| 併 main：公告、日誌索引、測試清單的衝突自動解 | `npm run merge:main`（`ship` 也會用） |
+| 併 main：公告、日誌索引、測試清單、路線圖（兩邊的行都留，做完刪掉的不帶回來）的衝突自動解 | `npm run merge:main`（`ship` 也會用） |
 | 不開瀏覽器，直接用某人身分叫模擬器的 Functions（登入跟網頁一樣，同名字同一個人；共用零件 `emu_lib.cjs`） | `npm run emu:call -- --set 8 --user 小明 casino '{"act":"peek"}'` |
 | **一個指令備好測試帳號**：登入、建 members、放挑戰存檔（N 隻佩佩）、建錢包文件 | `npm run qa:user -- --set 7 --nick 聊乙 --pepes 12`（`--no-save`、`--no-wallet`） |
 | **交代人互動測試**：把熟識度改成指定級、算今天誰有臨時拜託（找剛好有拜託的帳號） | `npm run qa:giver -- --set 7 --nick 聊乙 --lv clerk=1,scale=2 --offers`；`npm run qa:giver -- --offers --uid <uid>` |
