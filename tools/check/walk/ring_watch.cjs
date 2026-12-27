@@ -64,6 +64,7 @@ walk(async () => {
   ck("重新整理後買的、戴的都在", ["silver", "ruby", "wood", "seal", "gold", "pepe", "gear"].every(x => (h.rings || []).includes(x)) && k.worn && (await card(A, "ruby")).has);
   await P.B.send("Page.navigate", { url: "about:blank" });
 
+  await A.setWallet(x => { delete x.hdi.watch; }); // 買了就自動戴上：上桌前先拿下手錶，才量得到沒戴錶的倒數
   // ---------- 上桌 ----------
   await A.setWallet(x => { x.chips = RICH; });
   const pid = await godTable(A, B);
