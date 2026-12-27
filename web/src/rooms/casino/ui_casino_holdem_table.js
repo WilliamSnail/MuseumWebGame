@@ -22,7 +22,7 @@ import { myCards, onBoard } from "./holdem_ranks.js";
 import { compareOf } from "./holdem_compare.js";
 import { seeNow } from "./holdem_squeeze.js";
 import { tuneKey, tuneSheet } from "./holdem_tune.js";
-import { decorSeats, edBadge, editionPick, isGod, itemBar, tableNotes, playChip } from "./holdem_items_ui.js";
+import { decorSeats, edBadge, editionPick, isGod, itemBar, tableNotes, playChip, wornPic } from "./holdem_items_ui.js";
 import { bubbleEnd, isSplit } from "./holdem_show.js";
 import { yieldWaitText } from "./ui_seat_ask.js";
 
@@ -81,6 +81,7 @@ function seatOf(v, s, spot, o) {
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: who, face: s.npc ? npcFace(s.uid, s.nick) : null, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌`, lit: v.lit }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet, "", small ? tiny : casNum).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
+  if (s.worn && s.worn !== "jade") el.querySelector(".seats-plate").append(wornPic(s.worn)); // 他戴著的戒指、手錶（玉尾戒人人有，不放）
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家牌：三個人以上，從他左邊開始先放籌碼；只有兩個人，他放小盲" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
   if (!s.me && cards && cards.some(c => c >= 0)) el.classList.add("hd-shown"); // 有人的牌掀開了：手機左右四位的泡泡改蓋名牌，不蓋牌
