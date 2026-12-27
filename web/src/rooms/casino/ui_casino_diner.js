@@ -250,8 +250,10 @@ function hallNote() {
 }
 
 // 戒指手錶開賣以後分三頁（不然手機要滑過十幾張卡）；沒開賣照舊壹頁到底。選的那頁記在 S.dinerTab，買完、換戴後留在原頁
+// 每頁放那頁賣的東西的小圖（翊文 12-27：不要只寫字）
+const TAB_PIC = { food: () => h("img", { src: "/diner/m-feast.webp", alt: "" }), truck: () => itemPic("choco")(), rings: () => rgPic("ruby") };
 function dinerTabs(S, list, cur) {
-  return h("div", { class: "dn-tabs", role: "tablist", "aria-label": "餐車賣的東西" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", class: "dn-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onclick: () => { if (S.dinerTab === id) return; S.dinerBig = false; disarm(); S.dinerTab = id; casinoRefresh(); } }, name)));
+  return h("div", { class: "dn-tabs", role: "tablist", "aria-label": "餐車賣的東西" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", class: "dn-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onclick: () => { if (S.dinerTab === id) return; S.dinerBig = false; disarm(); S.dinerTab = id; casinoRefresh(); } }, TAB_PIC[id](), h("span", null, name))));
 }
 function pane() {
   const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect), tk = tkSection(S), rg = rgSection(S);
