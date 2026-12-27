@@ -207,8 +207,9 @@ export function gsSync(w, house) {
       const b = Math.floor(n * e.r + 1e-9), want = e.px > 0 ? Math.floor(Math.max(0, n * e.r - b) * e.px) : 0; // 不滿壹股的那一截，走股息同一條路
       const cash = want > 0 ? casWorldOut(w, house, "gDiv", want, NUM.casino.world) : 0;
       if (cash > 0) { wuDebit(house, e.id, cash); wtLed(house, "gDiv", e.id, "players", cash); out.got += cash; casCount(house, "gDiv", cash); }
-      box(Object.assign({ n, after: n + b }, e.px > 0 ? { cash } : null));
+      box(Object.assign({ n, after: n + b }, e.px > 0 ? { cash } : null, cash < want ? { short: true } : null)); // short：集團池子不夠，沒補足
       if (b > 0) S.h[e.id] = n + b;
+      if (cash < want) out.lines.push(`${gsNameOf(e.id)}這次錢不夠，零頭${cash > 0 ? `只補了 ${cash}` : "沒有補"}。`);
       if (b > 0 || cash > 0) out.lines.push(`${gsNameOf(e.id)}配股：${b > 0 ? `多了 ${b} 股` : "股數沒有變"}${cash > 0 ? `，不滿壹股的補現金 ${cash}` : ""}。`);
     }
     else if (e.kind === "split") { box({ n, after: n * e.k, k: e.k }); S.h[e.id] = n * e.k; out.lines.push(`${gsNameOf(e.id)}一股拆成 ${e.k} 股：現在 ${n * e.k} 股。`); }
@@ -230,7 +231,7 @@ export function gsLetter(w, day, days = 30) {
     else if (r.kind === "split") lines.push(`${md(r.day)} ${q(r.id)}分割，壹股拆成 ${r.k} 股：${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低，總值不變。`);
     else if (r.kind === "bonus") {
       const head = `${md(r.day)} ${q(r.id)}配股：` + (r.after > r.n ? `${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低` : `你的 ${num(r.n)} 股配不到壹整股，股數沒有變；股價還是照比例變低`);
-      lines.push(head + (r.cash > 0 ? `，不滿壹股的補現金 ${num(r.cash)} 籌碼，已經進你的錢包。`
+      lines.push(head + (r.short ? `。公司這次錢不夠，零頭${r.cash > 0 ? `只補了 ${num(r.cash)} 籌碼` : "沒有補"}。` : r.cash > 0 ? `，不滿壹股的補現金 ${num(r.cash)} 籌碼，已經進你的錢包。`
         : r.cash === 0 ? "。這次沒有要補的零頭現金。" : r.after > r.n ? "；不滿壹股的零頭不補，所以總值可能少壹點。" : "，所以總值少壹點。"));
     }
     else if (r.kind === "spin") lines.push(`${md(r.day)} ${q(r.id)}分拆出${q(r.child)}：原本的 ${num(r.n)} 股不變，另外拿到 ${num(r.got)} 股${q(r.child)}，兩邊加起來總值不變。`);
