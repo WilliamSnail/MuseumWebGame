@@ -51,6 +51,8 @@ const PLAYS = {
   立體動畫: ["fx_shot.cjs", "fx"],
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
 };
+// 立體動畫一台量不完（12-27：24 分鐘只量到 29 種）：拆成幾份輪著分，每份 10 分鐘內。種類變多、某份超過 10 分鐘就加一份
+const FX_PARTS = 4, fxParts = () => { const all = Object.keys(require("./fx_shot.cjs").CASES); return Array.from({ length: FX_PARTS }, (_, i) => all.filter((_, k) => k % FX_PARTS === i)); };
 const HEAVY = [[/^fusion2:hats/, 3.7], [/^(fusion|pillow|commission)|點壹座$/, 2]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 // 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-25 改用快速模式：12 台量到 26～36，平均 31）
 // LONG 21 怎麼來的：LONG × SLOWEST 要在 STOP_MIN 以內。SLOWEST＝全部跑一次，最慢那台「實際 ÷ 它自己的估計」（12-24：21.4 ÷ 19.9 ＝ 1.08，21 × 1.08 ＝ 22.6 分鐘，在 24 以內）。重量以後超過了，就把 LONG 調低到剛好不超過，不要加機器
@@ -74,8 +76,8 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   const R = kind === "reach" ? require("./ui_reach.cjs") : null, keys = R && uniq(R.SCREENS.filter(s => (!want && !s.named) || (want && (want.includes(s.id) || want.includes(R.keyOf(s))))).map(R.keyOf)); // 指名一個畫面＝它的每一種樣子
   if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
-  const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => (want ? want.includes(k) : !k.includes(":"))).map(k => ({ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] })) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
-  let n = Math.min(most, max - mark.length), parts = rest.length ? deal(rest, n, heavy, roomy) : [];
+  const mark = kind === "ui" ? Object.keys(PLAYS).filter(k => (want ? want.includes(k) : !k.includes(":"))).flatMap(k => (k === "立體動畫" ? fxParts().map((l, i) => ({ name: k + (i + 1), cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], "--only", l.join(",")] })) : [{ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] }])) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
+  let n = Math.min(most, max - mark.filter(m => !/^立體動畫[2-9]$/.test(m.name)).length), /* 立體動畫拆出來的幾份不搶量畫面的機器（多的排隊） */ parts = rest.length ? deal(rest, n, heavy, roomy) : [];
   while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG || !roomy(l))) /* 賭場的樣子多到每台放不下 4 種也要多開 */ parts = deal(rest, ++n, heavy, roomy);
   return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--fast", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
