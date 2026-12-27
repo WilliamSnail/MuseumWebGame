@@ -31,8 +31,6 @@ export function npcMvWait(house, id, now) {
 }
 // 椅子的記號過期了（跟 npcCasAway 同一條：常客到期就算，別人多給 10 分鐘）：那桌很久沒人碰
 const mvOld = (at, id, now) => mvNum(at.until) + (NUM.casino.npcCas.sure.includes(id) ? 0 : 600000) <= now;
-// 這位現在在哪（給桌號 pid、g 的人看）：free 沒有椅子｜here 就在這桌｜table 在別桌，可以約｜stale 記號過期但德州桌可能還留著他的籌碼（照樣邀得到、走得過來，原桌先退錢）｜asked 別人先約了｜mine 這桌約了｜rest 剛換過桌｜dive 在地下
-// 過期的賽馬、21 點記號當沒有（桌上沒有他的籌碼）
 export function npcMvWhere(house, id, now, pid, g) {
   if (mvDiving(house, id, now)) return "dive";
   const w = npcMvWait(house, id, now);
@@ -40,7 +38,7 @@ export function npcMvWhere(house, id, now, pid, g) {
   const at = mvAtOf(house, id);
   if (!at) return "free";
   if (at.pid === pid && (!at.g || at.g === g)) return "here";
-  if (mvOld(at, id, now)) return at.g === "bj" || at.pid === "race" ? "free" : "stale"; // 跑道邊的也沒有籌碼放在桌上
+  if (mvOld(at, id, now)) return at.pid === "race" ? "free" : "stale"; // 跑道邊的沒有籌碼在桌上
   return npcMvRest(house, id, now) > 0 ? "rest" : "table";
 }
 export const npcMvRest = (house, id, now) => Math.max(0, mvNum(mvBox(house.npcCas) && mvBox(house.npcCas.moved) ? house.npcCas.moved[id] : 0) + NUM.casino.npcCas.move.restMs - now);
