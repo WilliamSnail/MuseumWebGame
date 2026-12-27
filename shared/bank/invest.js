@@ -13,7 +13,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { casStockHeld, casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
+import { casStockHeld, casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stSnapOpen, stSnapPack, stValue } from "../stock/out.js";
 import { casFxaOn, casFxaRates } from "../stock/fxa_wallet.js";
 import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
@@ -25,6 +25,7 @@ const ivDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const ivAdd = (s, n) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) + n * 86400000).toISOString().slice(0, 10);
 const IV_IDS = OUT_STOCKS.filter(s => !s.ext).map(s => s.id); // 11-19 新增的 18 支（ext）不進館方投資：維持既有的錢（決定 0134）
 export const IV_POOLS = ["house", "budget"];
+const IV_SNAP_DAYS = 12; // 除權資料晚到時往回找當天的股數；這份在共用的莊家資料裡，不留太長
 
 // 補欄位
 // 股價換比例（house.stk.peg.ev，shared/stock/out.js 的 stPegDirect）時，館方的持股也要照比例換股數、成本不變（跟錢包壹樣）。
@@ -74,16 +75,30 @@ function ivSplitSync(I, house) {
   if (!day) return;
   const evs = H.div && Array.isArray(H.div.ev) ? H.div.ev.filter(e => ivBox(e) && e.kind === "split" && +e.r > 1 && +e.r <= 50 && ivDay(e.ex) && typeof e.key === "string") : [];
   if (!ivBox(I.dvDone)) I.dvDone = {};
-  const last = ivDay(I.dvLast) ? I.dvLast : day;
+  if (!ivDay(I.dvSince)) I.dvSince = ivDay(I.dvLast) ? I.dvLast : day;
+  if (!ivBox(I.snap)) I.snap = {};
+  const snap = Object.fromEntries(IV_POOLS.map(k => [k, stSnapOpen(ivBox(I.snap[k]) ? I.snap[k] : {}, 1)]));
+  for (const k of IV_POOLS) {
+    if (!snap[k][day]) snap[k][day] = Object.assign({}, I.pool[k].own); // 每天第壹次碰到時的持股（在任何買賣之前）
+    const ds = Object.keys(snap[k]).sort();
+    ds.slice(0, Math.max(0, ds.length - IV_SNAP_DAYS)).forEach(d => delete snap[k][d]);
+  }
   for (const e of evs) {
     if (I.dvDone[e.key] || e.ex > day) continue;
     I.dvDone[e.key] = 1;
-    if (e.ex < last) continue;
-    for (const k of IV_POOLS) { const P = I.pool[k]; if (P.own[e.id] > 0) P.own[e.id] = Math.floor(P.own[e.id] * e.r + 1e-9); }
-    if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => stPx(v / e.r));
-    for (const m of [I.px, I.lastPx]) if (m && +m[e.id] > 0) m[e.id] = stPx(m[e.id] / e.r);
+    if (e.ex < I.dvSince) continue;
+    const now = H.px && +H.px[e.id] > 0 ? +H.px[e.id] : 0;
+    for (const k of IV_POOLS) { // 照除權日開始時的股數配（資料晚到時，中間可能已經買賣過）
+      const P = I.pool[k], days = Object.keys(snap[k]).sort(), d = days.find(x => x >= e.ex), n = d ? ivN(snap[k][d][e.id]) : ivN(P.own[e.id]), bonus = Math.floor(n * (e.r - 1) + 1e-9);
+      if (bonus > 0) { P.own[e.id] = ivN(P.own[e.id]) + bonus; P.cost[e.id] = ivN(P.cost[e.id]); }
+      if (bonus > 0) for (const x of days) if (x > e.ex) snap[k][x][e.id] = ivN(snap[k][x][e.id]) + bonus;
+    }
+    const old = v => !(e.ex < day && now) || Math.abs(v / now - e.r) < Math.abs(v / now - 1); // 晚到時，除權日以後記的價已經是新的
+    if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => (old(v) ? stPx(v / e.r) : v));
+    for (const m of [I.px, I.lastPx]) if (m && +m[e.id] > 0 && old(+m[e.id])) m[e.id] = stPx(m[e.id] / e.r);
   }
   const keys = new Set(evs.map(e => e.key)); for (const k of Object.keys(I.dvDone)) if (!keys.has(k)) delete I.dvDone[k];
+  I.snap = Object.fromEntries(IV_POOLS.map(k => [k, stSnapPack(snap[k])]));
   I.dvLast = day;
 }
 export function casInvestFix(house) {

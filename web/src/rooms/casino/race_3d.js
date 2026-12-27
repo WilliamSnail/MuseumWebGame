@@ -23,6 +23,7 @@ import { makeCourse } from "./race_course.js";
 import { makeCheers, surgeLine } from "./race_live.js";
 import { OOPS, makeGait, stepsOf, tiredOf } from "./race_gait.js";
 import { SLOW_SEC, raceJoin, raceTime } from "./race_time.js";
+import { showReady } from "./race_show.js";
 import { makeRunners, raceIt } from "./race_troop.js";
 import { RACE_WHO } from "./race_who.js";
 
@@ -41,6 +42,7 @@ const wallArts = async () => { try { const [U, S] = await Promise.all([import(".
 
 export async function makeRace({ host, now = () => Date.now(), hold = null }) { // hold：照相用，停在第幾秒
   if (!gpuOk()) return null;
+  showReady(); /* 展品的圖：先叫，不等它 */
   let actors, arts, troop; try { [actors, arts, troop] = await Promise.all([Promise.all(RACE_WHO.map(makeActor)), wallArts(), makeRunners(), matsReady()]); } catch (e) { return null; }
   const st = glTable(), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.5, 160), sun = new DirectionalLight("#ffe9c8", 2.2), air = new HemisphereLight("#fff1dc", "#5a3a2a", 1.5), small = host.clientWidth < 520;
   scene.environment = roomLight(); scene.environmentIntensity = 0.5; scene.add(air, sun, sun.target);

@@ -223,6 +223,7 @@ const STEPS = [
   ["館內股真的市場（旅客散客照各店人數下單、價格由買賣推、漲跌停、開盤 ＝ 昨天收盤、館友衝擊、惰性推進、守恆，決定 0113）", ["test/stock/in_market.test.cjs"]],
   ["配股息（除息日開始時持有的人領、已知世界付、股利所得稅進政府帳、當天才買不領、配股、事件壞資料、守恆，決定 0112）", ["test/stock/stock_div.test.cjs"]],
   ["股價比例對不上時先停那支（新前收跟記的收盤差太多、又沒有對得上的除權資料）", ["test/stock/stock_ratio.test.cjs"]],
+  ["除權息資料晚到也照給（照除權日開始時的持股）", ["test/stock/stock_div_late.test.cjs"]],
   ["Jerry 也收文化部資助、Yuga 再收 5 億、水位看兩人合計賺的、兩人各收壹隻（決定 0143）", ["test/casino/gift_multi.test.cjs"]],
   ["莊家壹次性提前重開（決定 0141）", ["test/casino/house_early_reopen.test.cjs"]],
   ["政府帳每天搬進公共機構、政府撥 30 億給文化部（決定 0140）", ["test/casino/gov_sweep.test.cjs"]],
