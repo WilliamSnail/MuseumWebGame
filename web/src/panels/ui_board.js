@@ -12,7 +12,7 @@ import { casAucIsMail } from "../../../shared/casino/auction.js";
 import { realTodayStr } from "../../../shared/core/logic.js";
 import { todayStr } from "../../../shared/core/logic_base.js";
 import { roomBadgeMark } from "../../../shared/social/room_badges.js";
-import { NOTICE_CATS, autoOpenPlan, boardNotices, isUnread, markAllRead, markRead, noticeState, noticeStatus, skipToday, visibleNotices } from "../../../shared/game/notices.js";
+import { NOTICE_CATS, autoOpenPlan, boardNotices, isUnread, markAllRead, markRead, noticeState, noticeStatus, visibleNotices } from "../../../shared/game/notices.js";
 import { claimAllMail, claimMail, daysLeft, giftText, mailList, pruneMail, syncMail } from "../../../shared/social/mailbox.js";
 import { FX } from "../fx/fx.js";
 import { keepScroll } from "../core/quiet_render.js";
@@ -123,7 +123,7 @@ function sheet(n, today, close) {
 }
 
 // ---------- 公佈欄 ----------
-// o.focus：先打開哪一則；o.auto：進館時自己打開的（下面多「今天不再自動打開」）
+// o.focus：先打開哪一則
 export function openBoard(o = {}) {
   if (!SAVE) return;
   document.dispatchEvent(new CustomEvent("pm-did", { detail: "board" })); // 旅客的拜託要知道接下以後開過公佈欄（ui_npc_chat.js）
@@ -161,9 +161,6 @@ export function openBoard(o = {}) {
     const readCol = post ? h("div", { class: "nb-read" }, reading ? btn(["← ", "回列表"], () => { cur = null; draw(); }, "small nb-back") : null, sheet(post, today, m.close))
       : narrow() ? null : h("div", { class: "nb-read empty" }, h("p", { class: "nb-empty" }, "點左邊的壹張來看。"));
     m.surface.replaceChildren(tabs, h("div", { class: "nb-body" + (reading ? " reading" : "") }, reading ? null : listCol, readCol));
-    m.foot.replaceChildren(o.auto ? h("label", { class: "nb-skip" },
-      (() => { const c = h("input", { type: "checkbox" }); c.checked = state.skip === today; c.addEventListener("change", () => { if (c.checked) skipToday(state, today); else delete state.skip; persist(); }); return c; })(),
-      "今天不再自動打開") : null);
     updateBoardBadges();
   };
   draw();
@@ -241,7 +238,7 @@ export function openMailbox() {
   if (sv) sv.refresh().then(() => { if (m.layer.isConnected) draw(); }).catch(() => { /* 連不上：先列這台電腦知道的 */ });
 }
 
-// ---------- 進館後自己打開（一次進館最多一次） ----------
+// ---------- 進館後：寄信、更新紅點；有緊急公告才打開（一次進館最多一次） ----------
 let autoDone = false;
 export function autoBoard(tries = 0) {
   if (autoDone || !P || !SAVE) return;
@@ -253,12 +250,11 @@ export function autoBoard(tries = 0) {
   if (UI.screen !== "lobby") { updateBoardBadges(); return; }
   const today = realTodayStr(), list = visibleNotices(P, today), state = noticeState(SAVE);
   syncMail(P, list, today); persist(); updateBoardBadges();
-  const plan = autoOpenPlan(state, boardNotices(P, today), today);
-  if (UI.hatNews) plan.open = false; // 剛看過帽子的說明卡，公告說的是同壹件事：這次不自己打開，選單上有數字（12-24，ui_hat_news.js）
-  if (plan.urgent || plan.open) UI.autoPopups = (UI.autoPopups || 0) + 1; // 一次登入最多自動跳 2 個視窗
-  if (plan.urgent || plan.open) sndFile("bell-ring", 0.35); // 有新公告自己跳出來：叮壹聲（11-16 翊文）
-  if (plan.urgent) openUrgent(plan.urgent);
-  else if (plan.open) openBoard({ focus: plan.focus, auto: true });
+  const { urgent } = autoOpenPlan(state, boardNotices(P, today)); // 只有緊急公告自己跳（決定 0286）
+  if (!urgent) return;
+  UI.autoPopups = (UI.autoPopups || 0) + 1; // 一次登入最多自動跳 2 個視窗
+  sndFile("bell-ring", 0.35); // 叮壹聲（11-16 翊文）
+  openUrgent(urgent);
 }
 
 PANELS.board = openBoard;

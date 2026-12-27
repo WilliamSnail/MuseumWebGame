@@ -318,6 +318,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (!isObj(t)) { E(where, "要是物件"); return 0; }
     const K = G.STORY_TASKS[t.kind];
     if (!K) { E(where, `沒有「${t.kind}」這種任務（只能用 ${Object.keys(G.STORY_TASKS).join("、")}；新的種類要寫程式）`); return 0; }
+    if (t.kind === "board" && ctx.day && ctx.day.date > "2026-12-27") E(where, "「board」（看公佈欄）不出了（決定 0286），換壹種任務");
     if (K.when !== "both" && K.when !== when) E(where, `「${t.kind}」不能當${when === "daily" ? "每日" : "每週"}任務`);
     const nMax = when === "daily" ? 2 : 14;
     if ("n" in t && !isInt(t.n, 1, nMax)) E(where, `n 要是 1～${nMax}`);

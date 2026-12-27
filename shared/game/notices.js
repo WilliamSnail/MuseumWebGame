@@ -34,7 +34,7 @@ export const NOTICE_LEVELS = ["主打", "搬家", "一般"];
 export const noticeLevel = n => (n && NOTICE_LEVELS.includes(n.level) ? n.level : "一般");
 // 每週主打：content/highlights/<週一日期>.json（格式和檢查看 tools/content/notice/highlights.cjs）
 export const HIGHLIGHTS = HIGHLIGHTS_DATA;
-export const WEEK_CARDS_ON = false; // 圖卡畫面還沒做好：關著
+export const WEEK_CARDS_ON = true;
 export const weekCards = (list, today) => (today && list.find(h => weekIndex(h.week) === weekIndex(today))) || null; // 台灣週一 05:00 換週；這週沒有檔就是 null
 // 這週的圖卡要不要跳：一週一次。看過記在 SAVE.notices.cards＝那週週一的日期
 export function cardsDue(state, pick, on = WEEK_CARDS_ON) { return !!(on && pick && pick.cards.length && state.cards !== pick.week); }
@@ -156,16 +156,8 @@ export function boardBadge(state, list) {
   };
 }
 
-// 登入時要不要自動打開：緊急的沒讀 → 直接打開那一則；有沒讀的（normal 以上）、今天沒勾「不再自動打開」→ 打開公佈欄
-export function autoOpenPlan(state, list, today) {
-  const unread = list.filter(n => isUnread(state, n));
-  const urgent = unread.find(n => n.importance === "urgent") || null;
-  if (urgent) return { urgent, open: false, focus: urgent.id };
-  const worth = unread.filter(n => RANK[n.importance] >= RANK.normal);
-  if (!worth.length || state.skip === today) return { urgent: null, open: false, focus: null };
-  return { urgent: null, open: true, focus: worth[0].id };
-}
-export function skipToday(state, today) { state.skip = today; }
+// 登入時要不要自己打開：只有沒讀過的緊急公告（決定 0286：公佈欄不再自己打開，有沒讀的看頁籤上的紅點）
+export function autoOpenPlan(state, list) { return { urgent: list.find(n => n.importance === "urgent" && isUnread(state, n)) || null }; }
 
 // ---------- 有新版本（翊文 11-10：「好，加提示」；畫面在 web/src/core/ui_update.js） ----------
 // 從 index.html（或 script 的 src 連在壹起的字）找打包後的程式檔名「/assets/index-xxxx.js」；找不到（開發時）是 null
