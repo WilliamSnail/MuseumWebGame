@@ -88,6 +88,7 @@ const STEPS = [
   ["留下痕跡（留言牌、按讚、影子、幽影）", ["test/coop/coop_trace.test.cjs"]],
   ["前端錯誤回報（清掉個資、長度上限、每頁最多 5 筆、每人每分鐘最多 5 筆、同天同樣的算同壹筆、接線，決定 0125）", ["test/game/client_error.test.cjs"]],
   ["邀請、隊伍、一起融合", ["test/coop/party.test.cjs"]],
+  ["邀請的表和伺服器的邀請", ["test/coop/invites.test.cjs"]],
   ["圖的點擊範圍（背景看不到的部分點不到）", ["test/web/art_hit.test.cjs"]],
   ["地下的立體鴨舌帽（九頂都有自己的動作、事件有接上、最多 1.2 秒、用完會釋放，12-24）", ["test/web/caps3d.test.cjs"]],
   ["地下首頁的位子（進隊的人就不再等，12-24）", ["test/web/crate_people.test.cjs"]],
