@@ -302,7 +302,7 @@ function headRow(st) {
 const plate = v => h("p", { class: "race-plate" }, h("b", null, `${v.L} 格`), h("b", { class: v.wax ? "wax" : null }, v.wax ? [raceIcon("feet"), "打蠟（滑）"] : "乾的"));
 // 矮手機有四顆鈕：指示那行收掉（大按鈕已經寫了），格數和地板掛到跑道左下角（有小圖就寫在小圖的字裡）
 const plateOnTrack = v => comboOn(v) && shortPhone();
-const floorSay = v => (v.wax ? [`${v.L} 格`, raceIcon("feet")] : `${v.L} 格・乾的`); // 寫在右下小地圖裡，要短；打蠟只畫鞋子
+const floorSay = v => (v.wax ? [`${v.L} 格`, raceIcon("feet"), "打蠟"] : `${v.L} 格・乾的`); // 寫在右下小地圖裡，要短
 function faces(st) {
   const v = st.view, here = v.who.filter(w => !w.away), list = here.slice(0, FACES), full = here.filter(w => w.npc).length >= TRAVELERS;
   return h("div", { class: "race-faces" }, list.map(w => h("div", { class: "race-who" + (w.uid === myId() ? " me" : ""), "data-uid": w.uid }, faceOf(w), h("b", null, w.uid === myId() ? "你" : w.name))),
