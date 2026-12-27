@@ -11,7 +11,7 @@ walk(async () => {
   const card = X => X.B.run(`(() => { const c = ${q}; if (!c) return null; c.scrollIntoView({ block: "center" }); const b = c.querySelector(".dn-buy"); return { text: c.innerText.replace(/\\s+/g, " "), btn: b.innerText.replace(/\\s+/g, " "), off: b.disabled || b.getAttribute("aria-disabled") === "true" }; })()`);
   const snap = async () => { const x = await A.wallet(), h = x.hdi || {}; return { chips: x.chips, ink: h.ink || 0, had: (h.truck || {}).ink || 0, day: (h.truck || {}).day || "" }; };
   const truck = async X => { await X.casino("餐車"); await X.B.run(`[...document.querySelectorAll(".dn-tab")].find(b => b.textContent === "牌桌用的")?.click()`); await sleep(600); };
-  const buy = async X => { await X.B.run(`${q}?.scrollIntoView({ block: "center" })`); await sleep(600); await X.press(`${q}.querySelector(".dn-buy")`, "買藥水"); await sleep(300); const ask = await X.B.run(`${q}.querySelector(".dn-buy").innerText`); ck("貴的要按兩次：第一下問確定", /確定/.test(ask), ask); await X.press(`${q}.querySelector(".dn-buy")`, "確定買"); await sleep(5000); };
+  const buy = async X => { await X.B.run(`${q}?.scrollIntoView({ block: "center" })`); await sleep(600); await X.press(`${q}.querySelector(".dn-buy")`, "買藥水"); await sleep(300); const ask = await X.B.run(`${q}.querySelector(".dn-buy").innerText`); ck("貴的要按兩次：第一下先問", /買壹瓶？|確定/.test(ask), ask); await X.press(`${q}.querySelector(".dn-buy")`, "確定買"); await sleep(5000); };
 
   await A.setWallet(x => { x.hdi = { gift: true, got: (x.hdi || {}).got }; x.chips = 5000000; });
   await truck(A); const s0 = await snap(); let c = await card(A); await A.shot("01_餐車");
