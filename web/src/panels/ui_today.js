@@ -24,7 +24,7 @@ async function readCasino() {
   if (!NET.me || !P || isFree(P)) return null;
   try {
     const r = await NET.call("casino", { act: "peek" });
-    if (r && typeof r.packs === "number") CAS = { packs: r.packs, econ: typeof r.econ === "number" ? r.econ : 0, day: realTodayStr() };
+    if (r && typeof r.packs === "number") CAS = { packs: r.packs, econ: typeof r.econ === "number" ? r.econ : 0, swap: r.swap || null, day: realTodayStr() };
     if (ADDONS.workPeek) ADDONS.workPeek(r); // 欠款要送人下去（決定 0064，ui_work.js）
     if (r && r.npcc) npcWebSet(r.npcc); // 館內 NPC 故事線的全館進度（house.npcc，shared/npc/core.js）：展廳的故事留言、館內近況用
     if (r && "pool" in r && ADDONS.poolPeek) ADDONS.poolPeek(r.pool); // 館門口的池子（決定 0132，ui_pool.js）
@@ -78,6 +78,8 @@ export function todayItems() {
   if (c && PANELS.casino) {
     add("packs", "gift", "Hamachi 賭場的大禮包", c.packs ? `今天還能開 ${c.packs} 包` : "今天的開完了", c.packs > 0, "去開", () => PANELS.casino({ tab: "packs" }), `大禮包 ${c.packs}`);
     add("econ", "hammer", "拚經濟", c.econ ? `今天還能拚 ${c.econ} 次` : "今天的拚完了", c.econ > 0, "去拚", () => PANELS.casino({ tab: "econ" }), `拚經濟 ${c.econ}`);
+    const sw = c.swap;
+    if (sw) add("swap", "gift", "換小獎", !sw.left ? "這週換完了" : sw.can ? `這週還能換 ${sw.left} 次` : `籌碼不夠，這週還剩 ${sw.left} 次`, sw.can, "去換", () => PANELS.casino({ tab: "swap" }), `換小獎 ${sw.left}`);
   }
   return out;
 }

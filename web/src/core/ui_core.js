@@ -223,18 +223,18 @@ export function buildNav() {
   const item = (cls, ic, label, fn) => h("button", { type: "button", class: "md-item " + cls, onClick: () => { toggleMenu(false); fn(); } }, ic === "shop" ? cicon(ic) : icon(ic), h("span", { class: "md-t" }, label), h("span", { class: "md-badge" }));
   const roomItem = ([id, name]) => h("a", { href: "#", class: "nav-drawer-link md-item", dataset: { room: id, name }, onClick: e => { e.preventDefault(); toggleMenu(false); navTo(id); } }, icon(NAV_ICON[id] || "sparkle"), h("span", { class: "md-t" }, name), freshTag("nav-fresh"));
   const drawer = h("div", { class: "nav-drawer", id: "navDrawer", hidden: true, role: "region", "aria-label": "選單" },
-    h("div", { class: "md-group" }, item("md-today", "calendar", "任務", () => openPanel("today")), item("md-account", "user", "館友證和典藏冊", () => openPanel("pass")), item("md-bag", "bag", "背包", () => PANELS.pass && PANELS.pass({ tab: "deco" }))),
+    h("div", { class: "md-group" }, item("md-today", "calendar", "任務", () => openPanel("today")), item("md-account", "user", "館友證和典藏冊", () => openPanel("pass")), item("md-bag", "bag", "背包", () => PANELS.pass && PANELS.pass({ tab: "deco" })), item("md-shop", "shop", "兌換所", () => openPanel("shop"))), // 兌換所（11-09，ui_shop.js 登記 PANELS.shop）
     h("p", { class: "md-h" }, "公告與信件"),
     h("div", { class: "md-group" }, item("md-board", "scroll", "館內公佈欄", () => openPanel("board")), item("md-mail", "mail", "信箱", () => openPanel("mail")), item("md-cal", "calendar", "簽到日曆", () => openPanel("calendar"))), // 簽到日曆（11-09，決定 0030）
     h("p", { class: "md-h" }, "劇情"), // 每週劇情（11-09，ui_story.js 登記 PANELS.story）
-    h("div", { class: "md-group" }, item("md-story", "book", "每週劇情和劇情線", () => openPanel("story")), item("md-shop", "shop", "兌換所", () => openPanel("shop")), item("md-rank", "star", "本週榜單", () => openPanel("rank"))), // 兌換所（11-09，ui_shop.js 登記 PANELS.shop）；本週榜單（決定 0039，ui_board_rank.js 登記 PANELS.rank）
+    h("div", { class: "md-group" }, item("md-story", "book", "每週劇情和劇情線", () => openPanel("story"))),
     h("p", { class: "md-h md-casino-h" }, "賭場"), // Hamachi 賭場（決定 0040，ui_casino.js 登記 PANELS.casino）
     h("div", { class: "md-group md-casino-g" }, item("md-casino", "dice", "Hamachi 賭場", () => openPanel("casino"))),
     h("p", { class: "md-h md-rooms-h" }, "房間"),
     h("div", { class: "md-group md-rooms" }, Object.entries(ROOM_NAMES).filter(([id]) => id !== "settings").map(roomItem)),
     // 館友和帳號（M1，登入了才出現）
     h("p", { class: "md-h md-net", hidden: true }, "館友與帳號"),
-    h("div", { class: "md-group md-net", hidden: true }, item("md-friends", "users", "館友", () => openPanel("friends")), item("md-switch", "refresh", "換參觀者", () => go("title", {}, { action: false }))),
+    h("div", { class: "md-group md-net", hidden: true }, item("md-friends", "users", "館友", () => openPanel("friends")), item("md-rank", "star", "本週榜單", () => openPanel("rank")), item("md-switch", "refresh", "換參觀者", () => go("title", {}, { action: false }))),
     ADDONS.adminMenu ? ADDONS.adminMenu(item) : null, // 管理員：只有管理員看得到（ui_admin.js，決定 0033）
     h("p", { class: "md-h" }, "設定"),
     h("div", { class: "md-group" }, item("md-sound", "sound", "關掉聲音", toggleSound), roomItem(["settings", ROOM_NAMES.settings]))); // 聲音：手機沒有右上角的喇叭，放在這裡（12-23）

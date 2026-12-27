@@ -625,6 +625,8 @@ export function casExTotFix(t) {
   return out;
 }
 export function casExchangeLeft(w, id) { const it = casExchangeItem(id); return it ? Math.max(0, it.perWeek - casNz(w.ex.n[id])) : 0; }
+// 任務清單的「換小獎」：這週一共還能換幾次；can＝手上的籌碼換得起其中壹樣（換不起就不算「還沒做」）
+export const casSwapTodo = w => { const rows = NUM.casino.exchange.filter(x => casExchangeLeft(w, x.id) > 0); return { left: rows.reduce((n, x) => n + casExchangeLeft(w, x.id), 0), can: rows.some(x => w.chips >= x.chips) }; };
 // P：挑戰模式的參觀者（獎勵放在博物館）。回傳 { ok, reward } ；有給 P 才會真的把獎勵放進去
 export function casExchange(w, id, P) {
   const it = casExchangeItem(id);
