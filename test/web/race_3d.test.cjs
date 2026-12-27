@@ -39,7 +39,7 @@ test("看馬、押：不管起點朝哪邊，五隻都在畫面裡、夠大、�
   }
 });
 test("隨機賽道整場：路面不翻面、鏡頭不碰到橋、第一名一直看得到、佩佩夠大、五隻不會同時被橋擋住超過 2 秒", async () => {
-  for (const phone of [false, true]) for (const s of [4, 7, 11, 23, 49, 128, 173]) { const r = await scan(s, 50 + (s * 17) % 56, phone, 0.2), name = `${phone ? "手機" : "電腦"} ${s} 號 ${JSON.stringify(r)}`; assert.ok(!r.flip && !r.dive, name); assert.ok(r.lost <= 1 && r.hidden <= 2 && r.small >= 36, name); assert.ok(r.jump < (phone ? 900 : 1300), "鏡頭甩太快 " + name); }
+  for (const phone of [false, true]) for (const s of [4, 7, 11, 23, 49, 128, 173]) { const r = await scan(s, 50 + (s * 17) % 56, phone, 0.2), name = `${phone ? "手機" : "電腦"} ${s} 號 ${JSON.stringify(r)}`; assert.ok(!r.flip && !r.dive, name); assert.ok(r.blind <= 3, name + " 被橋蓋住卻沒有開洞"); assert.ok(r.lost <= 1 && r.hidden <= 2 && r.small >= 36, name); assert.ok(r.jump < (phone ? 900 : 1300), "鏡頭甩太快 " + name); }
 });
 test("最後直線：電腦往右、手機往上；格數、坡都沒動，小圖跟大畫面同一個方向", async () => {
   const { turnTrack } = await import("../../web/src/rooms/casino/race_turn.js"), { casTrackMake } = await import("../../shared/casino/race_track.js");
