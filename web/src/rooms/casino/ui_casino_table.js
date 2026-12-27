@@ -21,7 +21,7 @@ import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
 import { casinoState, handEl } from "./ui_casino.js";
 import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
-import { bankPane, emptySeat, hashOf, npcFace, roomy, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
+import { bankPane, emptySeat, hashOf, npcFace, roomy, goingTag, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { waitIn } from "./casino_mark.js";
 import { bjSayHeld, bjThinkPending, bjThinkView } from "./table_show.js";
@@ -322,7 +322,7 @@ function seatCard(x, v, spot) {
   const el = seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
     cards: cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: cards.length, score: pointsOf(st || !x.cards.length ? null : x.total, x.you),
     state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
-  if (x.going) el.querySelector(".seats-plate").append(h("span", { class: "seats-going" }, `打完去${x.going}桌`));
+  if (x.going) el.querySelector(".seats-plate").after(goingTag(x.going));
   return el;
 }
 function dealerSeat(s, v) {
