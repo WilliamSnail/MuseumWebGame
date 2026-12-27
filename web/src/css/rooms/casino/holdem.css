@@ -385,7 +385,7 @@
   .hd-felt .hdi-bar.desk .hdi-item .hdi-name { background: none; box-shadow: none; outline: 0; }
   .hd-felt .hdi-bar.desk .hdi-item .hdi-name b { padding: 1px 0 0; }
   .hd-felt .hdi-bar.desk .hdi-item .hdi-fx { margin: 0; padding: 0; background: none; text-shadow: none; color: #2B1804; letter-spacing: -.04em; font-size: min(var(--type-tiny), 3vw); }
-  .hd-felt .hdi-bar.desk .hdi-item .hdi-name em { bottom: auto; top: calc(var(--ds) * -.92); right: -1px; }
+  .hd-felt .hdi-bar.desk .hdi-item .hdi-name em { bottom: auto; top: calc(var(--ds) * -.76); right: -1px; }
   .hd-felt .hdi-bar.desk .hdi-item.off .hdi-plate { color: #1C140A; background: linear-gradient(#8D8371, #645A49); box-shadow: 0 0 0 1px #332A1C; } .hd-felt .hdi-bar.desk .hdi-item.off .hdi-fx { color: #1C140A; }
   .hd-felt .hdi-bar.desk .hdi-item.on .hdi-plate { outline: 2px solid #FFD34D; }
 }
