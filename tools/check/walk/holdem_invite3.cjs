@@ -45,7 +45,7 @@ walk(async () => {
   };
   const closeSheet = async X => { const b = `[...document.querySelectorAll(".cas-npcinv button")].find(e => e.textContent.trim() === "關起來")`; if (await X.has(b)) await X.press(b, "關起來"); };
   const openCard = async (X, to) => { // 大廳 → 全部館友 → 那一位的小卡
-    await X.press(`[...document.querySelectorAll(".lf-all")].find(e => e.offsetParent) || [...document.querySelectorAll("button")].find(e => e.offsetParent && /位在線/.test(e.textContent))`, "全部館友");
+    await X.press(`[...document.querySelectorAll(".lf-all, .lf-chip")].find(e => e.offsetParent) || [...document.querySelectorAll("button")].find(e => e.offsetParent && /位在線/.test(e.textContent))`, "全部館友");
     const it = `[...document.querySelectorAll(".nf-card")].find(e => e.textContent.includes(${JSON.stringify(to.nick)}))`;
     await X.until(it, "館友名單");
     return { it, acts: await X.B.run(`[...(${it}).querySelectorAll(".nf-acts button")].map(b => b.textContent.trim()).join("｜")`) };

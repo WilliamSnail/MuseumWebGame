@@ -32,6 +32,7 @@ walk(async () => {
   for (const [tag, W, H] of [["電腦", 1366, 650], ["手機", 375, 740]]) {
     const A = await screen("甲" + tag, W, H), B = await screen("乙" + tag, W, H);
     const openSheet = async () => { if (!(await A.has(q(".race-invite"))) && !(await A.has(q(".race-sheet")))) { await A.casino("賽馬"); await sleep(1500); await A.clear(4); } // 單獨跑某一段時，甲還沒進賽馬
+    await shut(); // 名單開著不會自己更新：每次重開
 if (!(await A.has(q(".race-sheet")))) await A.press(q(".race-invite"), "邀人"); await till(() => A.has(row(B.nick)), 15000); };
     const shut = async () => { if (await A.has(q(".race-sheet"))) await A.press(`document.querySelector(".race-sheet-head button")`, "關掉"); };
     const state = () => A.B.run(`(() => { const t = s => [...document.querySelectorAll(s)].map(e => e.textContent.replace(/\\s+/g, " ").trim().slice(0, 80)).join("／"); const row = (${row(B.nick)}); const b = row && row.querySelector("button"), r = b && b.getBoundingClientRect(), top = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return JSON.stringify({ step: t(".race-step.on, .race-steps .on"), sheet: !!document.querySelector(".race-sheet"), row: row ? row.textContent : null, off: b ? b.disabled : null, over: top && b && !b.contains(top) ? top.className : null, cards: t(".inv-card"), toast: t(".toast, .toasts") }); })()`);
