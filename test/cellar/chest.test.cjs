@@ -59,5 +59,13 @@ T("廚師帽：每場自帶壹杯熱可可，兩頂也是壹杯，不佔位置�
   const chef = k => G.crewUnit({ key: k, pick: { 稀有度: "稀有", 心情: "生氣", 顏色: "綠", 帽子: "廚師帽", 姿勢: "站著" } }), own = (k, w) => Object.assign(chef(k), { owner: w }), [s, u] = chestGame({ bag: ["crib"], crew: [own("k", "a"), own("k2", "a")], more: [{ id: "b", san: 50, skills: {} }] }), p = s.players[0]; assert.deepStrictEqual(J(p.found), [{ id: "cocoa", home: false }]); assert.strictEqual(s.players[1].found.length, 0); assert.strictEqual(p.bag.length, 1);
   assert.deepStrictEqual(J(G.crateMine(s, "a").found), []); s.units.find(x => x.id === u).hp--; assert.ok(G.bdAct(s, "a", u, { k: "item", item: "cocoa", got: true, to: u }).ok); assert.strictEqual(p.found.length, 0);
 });
+T("小寶箱：常設場景多壹個，離牠兩格以上、不跟大寶箱相鄰；打開不給東西，只記開過（決定 0279）", () => {
+  for (const day of ["2026-12-28", "2027-01-05", "2027-01-20"]) for (const sc of Object.values(G.scBases("2026-12-28", null, G.SCENE_POOL, F, day))) {
+    const q = sc.put.find(p => p.id === "deckbox"), big = sc.put.find(p => p.id === "chest"); if (G.scBase(sc).machine) continue; assert.ok(q && q.deck && !q.chest, sc.id + " 沒有小寶箱");
+    assert.ok(Math.max(Math.abs(q.at[0] - big.at[0]), Math.abs(q.at[1] - big.at[1])) > 1); assert.ok(sc.put.filter(p => p.foe).every(f => Math.abs(f.at[0] - q.at[0]) + Math.abs(f.at[1] - q.at[1]) >= 2));
+    const s = G.scOpen(sc, { players: [{ id: "a", san: 50, skills: {} }], crew: [], seed: 1 }), c = G.bdThing(s, "deckbox"), u = s.units.find(x => x.kind === "you"); assert.strictEqual(G.crateMine(s, "a").small, false); u.x = c.x; u.y = c.y;
+    assert.ok(G.bdAct(s, "a", u.id, { k: "see", to: "deckbox" }).ok); const r = G.crateMine(s, "a"); assert.strictEqual(r.small, true); assert.strictEqual(r.chest, null); assert.strictEqual(s.players[0].san, 50);
+  }
+});
 console.log(`寶箱和休息：${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
