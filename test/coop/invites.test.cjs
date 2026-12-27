@@ -57,6 +57,12 @@ function fakeDb(sent) {
   assert.strictEqual(atSeat({ ...seated, left: true }), false, "按過離桌");
   assert.ok(hdSrc.includes("sitting: () => atSeat(H)"), "邀請看的是座位，不是框開著");
 
+  // 賽馬邀人視窗開著：走掉的人可以再邀，名單變了自己重畫
+  const rc = fs.readFileSync(path.join(__dirname, "../../web/src/rooms/casino/ui_casino_race.js"), "utf8");
+  const watchingNow = new Function(rc.match(/^const watchingNow = .*$/m)[0] + "\nreturn watchingNow;")();
+  assert.deepStrictEqual(watchingNow({ who: [{ uid: "a", away: false }, { uid: "b", away: true }] }), ["a"], "押了人走掉的可以再邀");
+  assert.ok(/st\.sheet === "invite"\)[^]{0,200}inviteFriends\(NET\.roster, watchingNow\(v\)\)/.test(rc), "開著的時候每一拍看名單有沒有變");
+
   // 伺服器
   const sent = [], db = fakeDb(sent);
   let t = 1000000, n = 0, off = new Set();
