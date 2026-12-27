@@ -11,7 +11,7 @@ import { handEl } from "./ui_casino.js";
 import { holdemGiftCard } from "./holdem_gift.js";
 import { itemPic, itemTurn, ringKey } from "./holdem_item_fx.js";
 import { HD_TUNES } from "../../../../shared/casino/tune.js";
-import { radioLeft } from "./holdem_tune.js";
+import { radioLeft, hearToggle, tunePreview } from "./holdem_tune.js";
 
 export const isGod = v => !!v && v.ed === "god";
 const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
@@ -78,7 +78,8 @@ const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small"
 function cardEl(st, v, act) {
   const hi = v.hi;
   const k = st.item, it = infoOf(hi, k), n = k === "radio" ? null : haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : whyOf(v, k);
-  const tune = k === "radio" ? st.radioTune || v.radio.tune : "", tunes = k !== "radio" ? null : h("div", { class: "hd-tune-row hdi-tunes", role: "group", "aria-label": "選壹首" }, HD_TUNES.map(x => h("button", { type: "button", class: "bk-chip" + (tune === x.id ? " on" : ""), "aria-pressed": String(tune === x.id), onClick: () => { st.radioTune = x.id; act.item("radio"); } }, x.name)));
+  const dj = k === "radio" && radioLeft(v) ? [...(hi.pub || [])].reverse().find(e => e.k === "radio") : null, me = v.seats.find(s => s.me), otherOn = !!(dj && !(me && dj.uid === me.uid)); // 別人正在放：不能試聽
+  const tune = k === "radio" ? st.radioTune || v.radio.tune : "", tunes = k !== "radio" ? null : h("div", { class: "hd-tune-row hdi-tunes", role: "group", "aria-label": "選壹首" }, HD_TUNES.map(x => h("button", { type: "button", class: "bk-chip" + (tune === x.id ? " on" : ""), "aria-pressed": String(tune === x.id), onClick: () => { st.radioTune = x.id; if (!otherOn) tunePreview(x.id); act.item("radio"); } }, x.name)), h("p", { class: "hdi-try" }, h("small", null, otherOn ? "別人正在放，等放完再試聽。" : "點歌名先自己聽。"), hearToggle(() => act.redraw())));
   return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(modelOf(hi, k)),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),

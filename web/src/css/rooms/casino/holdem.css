@@ -404,6 +404,7 @@
 .hd-note { position: absolute; grid-column: 1 / -1; left: -6px; top: -17px; z-index: 2; width: max-content; margin: 0; padding: 2px 6px; border-radius: 10px; font: 800 var(--type-tiny)/1.3 var(--serif); font-style: normal; white-space: nowrap; color: #2B1804; background: #FFD34D; box-shadow: 0 1px 3px #000a; pointer-events: none; } /* 名牌邊上：他正在放哪壹首。他說的話在哪壹邊，它就在另壹邊（電腦貼上緣、手機貼下緣） */
 @media (max-width: 760px) { .hd-note { top: auto; bottom: -18px; } .hd-felt .at-top .hd-note { left: auto; right: -6px; } } /* 手機對面那位下面左邊是「D」 */
 .hdi-card .hdi-tunes .bk-chip.on { color: var(--parch-ink); } /* 金底配深咖啡字 */
+.hdi-try { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; color: var(--parch-ink); }
 @media (min-width: 761px) { .hdi-card:has(.hdi-tunes) { width: 372px; } } /* 「滿堂彩」不貼邊 */
 /* 道具擺上桌那版的空位是壹行；等人那格照樣是頭像在左、兩行字（決定 0278） */
 .hd-felt.hdi-on .seats-empty.seats-wait { display: grid; background: #1B120CD9; border-color: #D9B45A; opacity: 1; margin: 0; }
