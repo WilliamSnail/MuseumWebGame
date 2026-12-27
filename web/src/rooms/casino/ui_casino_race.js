@@ -35,6 +35,7 @@ import { hexKey, hexStats } from "./race_hex.js";
 import { raceLook } from "./race_look.js";
 import { moveDots, trackFacts, trackOf, trackSvg } from "./race_minimap.js";
 import { markWait } from "./casino_mark.js";
+import { friendInvites } from "./ui_invite_friends.js";
 
 // 能力讀 NUM（賠率也是讀它），拿手的那句讀文字檔
 const ABILITY = [["速度", "speed"], ["耐力", "stamina"], ["衝刺", "dash"], ["腳步", "feet"], ["爬坡", "climb"], ["轉彎", "turn"]];
@@ -299,7 +300,7 @@ function faces(st) {
   const v = st.view, here = v.who.filter(w => !w.away), list = here.slice(0, FACES), full = here.filter(w => w.npc).length >= TRAVELERS;
   return h("div", { class: "race-faces" }, list.map(w => h("div", { class: "race-who" + (w.uid === myId() ? " me" : ""), "data-uid": w.uid }, faceOf(w), h("b", null, w.uid === myId() ? "你" : w.name))),
     here.length > FACES || full ? h("small", { class: "race-rest" }, here.length > FACES ? h("span", null, `還有 ${here.length - FACES} 位`) : null, full ? h("span", null, "旅客滿了") : null) : null,
-    waitSlot(st) || (full ? null : h("button", { type: "button", class: "race-invite", onClick: () => invite(st) }, "＋邀人")));
+    waitSlot(st) || h("button", { type: "button", class: "race-invite", onClick: () => invite(st) }, "＋邀人"));
 }
 // 約了別桌的旅客、還沒走到：「邀人」那格換成他的頭像；點開名單，他那張卡的鈕是取消（決定 0278）
 function waitSlot(st) {
@@ -307,9 +308,10 @@ function waitSlot(st) {
   return x ? h("button", { type: "button", class: "race-invite is-wait", "aria-label": `${x.name}打完這手就過來`, onClick: () => invite(st) }, npcFace("npc:" + x.id, x.name), h("span", null, list.length > 1 ? `等 ${list.length} 位` : "等等來")) : null;
 }
 async function invite(st) {
-  st.sheet = "invite"; st.guests = null; draw();
-  try { const r = await NET.call("casinoRace", { act: "npcWho", nonce: `${Date.now()}` }); if (!alive(st)) return; if (r && r.ok !== false) st.guests = r.list || r.who || [], st.off = r.off || []; else { note((r && r.reason) || "沒辦法。", "bad"); st.sheet = null; } }
-  catch (e) { note("沒辦法。", "bad"); st.sheet = null; }
+  st.sheet = "invite"; st.guests = null; st.guestsWhy = ""; st.asked = new Set(); draw();
+  // 旅客讀不到：只有旅客那段說，館友那段照樣能邀
+  try { const r = await NET.call("casinoRace", { act: "npcWho", nonce: `${Date.now()}` }); if (!alive(st)) return; if (r && r.ok !== false) st.guests = r.list || r.who || [], st.off = r.off || []; else st.guests = [], st.off = [], st.guestsWhy = (r && r.reason) || "現在問不到。"; }
+  catch (e) { st.guests = []; st.off = []; st.guestsWhy = "現在問不到。"; }
   if (alive(st)) draw();
 }
 const sheetBox = (st, label, ...kids) => h("div", { class: "race-sheet hex", role: "dialog", "aria-label": label },
@@ -323,8 +325,13 @@ function inviteSheet(st) {
     ...coming.map(x => guestCard(x, h("small", null, "打完這手就過來"), x.host === myId() ? btn([icon("close"), " 取消"], cancel(x.id), "small") : h("small", { class: "race-guest-why" }, "等等來"))),
     ...free.map(x => guestCard(x, x.from !== undefined ? casWhere(x) : null, btn("邀他來看", () => { st.sheet = null; act(st, { act: "npcInvite", id: x.id }); }, "small primary"))),
     ...off.map(x => guestCard(x, null, h("small", { class: "race-guest-why" }, x.why), " off"))];
-  return sheetBox(st, "邀旅客到跑道邊",
-    !st.guests ? h("p", null, "正在看誰有空……") : cards.length ? h("div", { class: "race-guests" }, cards) : h("p", null, "現在沒有旅客有空。"));
+  const full = st.view.who.filter(w => w.npc && !w.away).length >= TRAVELERS; // 站滿了：只留等著走過來的（可以取消）
+  const guests = full ? cards.slice(0, coming.length) : cards;
+  return sheetBox(st, "邀人來看賽馬",
+    ...friendInvites({ kind: "race", present: st.view.who.map(w => w.uid), sent: st.asked, label: "邀他來看", redraw: () => { if (alive(st)) draw(); } }),
+    h("h4", { class: "cas-ni cas-ni-h" }, "館裡的旅客"),
+    full ? h("p", { class: "cas-ni-empty" }, "旅客站滿了，等有人走。") : null,
+    !st.guests ? h("p", null, "正在看誰有空……") : guests.length ? h("div", { class: "race-guests" }, guests) : full ? null : h("p", null, st.guestsWhy || "現在沒有旅客有空。"));
 }
 // 怎麼玩：原本寫在畫面右邊的說明搬到這裡。數字讀 NUM
 function howSheet(st) {

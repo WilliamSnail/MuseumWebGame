@@ -365,6 +365,7 @@ ADDONS.casinoGame({ id: "holdem", name: "德州", ic: "users", pane: () => {
 PARTY_HOOKS.holdem = {
   open: pid => openHoldem(pid),
   isOpen: pid => !!(H && H.pid === pid),
+  sitting: () => !!H, // 開著牌桌：賽馬的邀請先不接（ui_party.js 的 cantGo）
   joinReply: m => { if (onJoinReply(m)) openHoldem(m.pid); },
   say: m => { if (m.joined) note(`${m.joined} 坐下來了。`, "good"); if (m.left) note(`${m.left} 離桌了。`); },
 };
