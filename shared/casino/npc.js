@@ -20,7 +20,7 @@ import { nwBal, nwEarn, nwMove, nwPlan, nwSeeded, nwStake, wuHave } from "../wor
 const ncN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const ncBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 export const NPC_CAS_STYLES = ["careful", "basic", "bold", "wild"];
-export const NPC_CAS_KINDS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave", "ask", "askno", "moving", "moved", "arrive"]; // moving 別桌約他、這手打完要過去；moved 走的當下；arrive 到了新桌（決定 0278）。ask 走過來問可不可以坐、askno 館友說先不要（seat_ask.js）：可以不寫，沒寫照個性用下面的
+export const NPC_CAS_KINDS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave", "ask", "askno", "moving", "moved", "arrive", "rested"]; // moving 別桌約他、這手打完要過去；moved 走的當下；arrive 到了新桌；rested 剛換過桌、不去（決定 0278）。ask 走過來問可不可以坐、askno 館友說先不要（seat_ask.js）：可以不寫，沒寫照個性用下面的
 // 打牌當中、注意到你（決定 0255）：可以不寫，沒寫用 CAS_NPC_LINES 那組。you＊ 是館友要牌、停牌、爆掉；dealerHigh 莊家明牌是 A 或 10 點
 export const NPC_LIVE_KINDS = ["youHit", "youStand", "youBust", "dealerHigh", "winStreak", "loseStreak", "bigWin"];
 // 館友在這張桌子這壹次的連贏、連輸（記在座位上，離座就沒了）。res：1 贏、-1 輸、0 不算也不中斷。回要說哪壹種（剛好滿 streak 的那次才說），沒有回 ""
@@ -31,6 +31,7 @@ export function casStreak(seat, res, big) {
 }
 // 沒有 casino 欄位的 NPC 用這些（每句 30 字內；草稿，Yuga 可以改）。bust ＝ 自己爆牌；錢用完、時間到、館友走了都用 leave
 export const CAS_NPC_LINES = {
+  rested: ["剛坐下，晚點再說。", "才剛換桌呢。"],
   accept: ["好啊，我坐壹下。", "來壹桌也行。", "嗯，我陪你玩幾把。"],
   refuse: ["現在不太想玩。", "改天吧。", "我今天先逛逛就好。"],
   sit: ["我先看看牌。", "發牌吧。", "手氣怎麼樣呢。"],

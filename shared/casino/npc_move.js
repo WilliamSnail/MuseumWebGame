@@ -72,6 +72,8 @@ export function npcMvClear(house, now, pid, g, host) {
 }
 // 給畫面的「誰要過來」
 export const npcMvShow = (house, now, pid, g, list) => npcMvComing(house, now, pid, g).map(([id, w]) => ({ id, name: ((list || []).find(x => x && x.id === id) || {}).name || id, host: w.host, until: w.until }));
+// 畫面上寫著要過來、時間到了還沒到的：回他們（old 是桌上原本那份名單）
+export const npcMvLate = (old, list, now) => (old || []).filter(x => x.until <= now && !list.some(y => y.id === x.id));
 // 寫下約定（叫的人已經查過 npcMvWhere 是 table、也擲過骰了）
 export function npcMvBook(house, day, id, now, pid, g, host) {
   npcCasFix(house, day);

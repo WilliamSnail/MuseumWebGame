@@ -20,7 +20,7 @@ import { mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasPlayKey, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasTold, npcCasTopNews, npcCasUp } from "./npc.js";
 import { casCut, npcReplyCands } from "./npc_reply.js";
-import { npcMvBook, npcMvCancel, npcMvClear, npcMvComing, npcMvDone, npcMvDrop, npcMvLeaving, npcMvList, npcMvNo, npcMvOffWhy, npcMvShow, npcMvWhere, NPC_MOVE_GAMES } from "./npc_move.js";
+import { npcMvBook, npcMvCancel, npcMvClear, npcMvComing, npcMvDone, npcMvDrop, npcMvLate, npcMvLeaving, npcMvList, npcMvNo, npcMvOffWhy, npcMvShow, npcMvWhere, NPC_MOVE_GAMES } from "./npc_move.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
 import { npcCardBand } from "../npc/card.js";
@@ -402,6 +402,7 @@ function casTNpcMove(t, ctx, now) {
 function casTComing(t, ctx, now) {
   const list = npcMvShow(ctx.house, now, t.pid, "bj", ctx.npcList);
   if (JSON.stringify(list) === JSON.stringify(t.coming || [])) return false;
+  for (const x of npcMvLate(t.coming, list, now)) if (!t.seats["n~" + x.id] && Array.isArray(ctx.says)) ctx.says.push({ by: "n~" + x.id, name: x.name, npc: true, text: "我那手打太久了，下次吧。" });
   if (list.length) t.coming = list; else delete t.coming;
   t.seq++;
   return true;
@@ -459,7 +460,10 @@ export function casTNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   if (casYieldFull(t, NUM.casino.seats - coming.length)) return { ok: false, reason: "這桌坐滿了" };
   const where = npcMvWhere(hs, npcId, now, t.pid, "bj"), far = where === "table";
   const no = npcMvNo(hs, npcId, now, where) || (far && own ? "他已經跟別人去玩了" : null); // 自己走過來問的那位要是已經坐到別桌：不把人拉回來
-  if (no) return { ok: false, reason: no };
+  if (no) {
+    const said = where === "rest" ? npcCasLine(n, "rested", secretKey(`${ctx.secret || ""}|${ctx.day}|${npcId}|${t.pid}|rested`, ctx.day)) : "";
+    return { ok: false, reason: said ? `「${said}」${no}` : no };
+  }
   const left = npcCasCoolLeft(hs, ctx.day, uid, npcId, now);
   if (left > 0 && !own) return { ok: false, reason: `他剛拒絕過你，${Math.ceil(left / 60000)} 分鐘後再邀`, wait: left };
   const news = npcCasTopNews(hs, ctx.day, n); // 進桌前補到錢：坐下先講輸光、又有錢那兩句
