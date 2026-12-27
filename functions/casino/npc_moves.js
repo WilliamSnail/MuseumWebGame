@@ -5,7 +5,7 @@
 // ================================================================
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
-export const npcMovePoke = {}; // { bj: async pid => [{ pid, g }], holdem: … }
+export const npcMovePoke = {}; // { bj: async pid => [{ pid, g }], holdem: …, race: … }
 const DOC = { bj: "casinoTables", holdem: "casinoHoldem" };
 const db = () => getFirestore();
 
@@ -24,6 +24,7 @@ async function freeGone(pid) {
   });
 }
 const poke = async ({ pid, g }) => {
+  if (g === "race") return npcMovePoke.race ? npcMovePoke.race() : []; // 賽馬全館一場，不看有沒有那張桌子
   if (!npcMovePoke[g] || !(await db().doc(`${DOC[g]}/${pid}`).get()).exists) { await freeGone(pid); return []; }
   return npcMovePoke[g](pid);
 };
