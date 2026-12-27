@@ -135,6 +135,32 @@ T("通知信：分割、配股、分拆、股息合成一封；只寄一次；�
   G.gsSync(w, h); assert.strictEqual(G.gsLetter(w, D), null);
   G.gsSync(again, h); assert.deepStrictEqual(G.gsLetter(again, D, 30), m, "重跑：同一封");
 });
+T("配股：不滿壹股的照配股後的價補現金；只補一次；錢不多不少；舊事件不補", G => {
+  for (const n of [39, 19]) {
+    const { h, w } = setup(G), U = h.gs.u["g-daily"]; w.gs = { h: { "g-daily": n }, cost: { "g-daily": n * 100 }, notes: [] };
+    const v0 = n * U.P, t0 = total(G, w, h), chips = w.chips;
+    G.gsBonus(h, "g-daily", D, 0.05); G.gsSync(w, h); G.gsSync(w, h);
+    const after = w.gs.h["g-daily"], cash = w.chips - chips;
+    assert.strictEqual(after, n + Math.floor(n * 0.05));
+    assert.strictEqual(cash, Math.floor((n * 0.05 - Math.floor(n * 0.05)) * U.P));
+    assert.ok(after * U.P + cash <= v0 + 1e-6 && after * U.P + cash > v0 - 1, "總值一樣（只差捨去的零頭）：" + (after * U.P + cash) + " vs " + v0);
+    assert.strictEqual(total(G, w, h), t0);
+    assert.ok(G.gsLetter(w, D).mail.note.includes("補現金 " + cash.toLocaleString("en-US")));
+  }
+  const { h, w } = setup(G); w.gs = { h: { "g-daily": 39 }, cost: {}, notes: [] };
+  G.gsBonus(h, "g-daily", D, 0.05); delete h.gs.ev[h.gs.ev.length - 1].px; const c = w.chips; G.gsSync(w, h);
+  assert.strictEqual(w.chips, c, "改規則以前的事件不追補"); assert.ok(G.gsLetter(w, D).mail.note.includes("零頭不補"));
+});
+T("配股：集團池子不夠時，信照實寫補多少或沒有補", G => {
+  for (const cap of [0, 7]) {
+    const { h, w } = setup(G); w.gs = { h: { "g-daily": 39 }, cost: {}, notes: [] };
+    G.gsBonus(h, "g-daily", D, 0.05); h.world = Math.ceil(cap * 100 / G.NUM.casino.world.lowPayPct); delete h.wpay; const c = w.chips; G.gsSync(w, h);
+    const cash = w.chips - c, note = G.gsLetter(w, D).mail.note;
+    assert.strictEqual(cash, cap, "吃緊時只付得出這些");
+    assert.ok(note.includes(cash > 0 ? "公司這次錢不夠，零頭只補了 " + cash + " 籌碼" : "公司這次錢不夠，零頭沒有補"), note);
+    assert.ok(w.gs.notes.some(x => x.includes("錢不夠")));
+  }
+});
 T("通知信：股息很多次合計不少報；配股不寫總值不變；股票頁放不下會說看信箱", G => {
   const { h, w } = setup(G); w.gs = { h: { "g-daily": 39 }, cost: { "g-daily": 3900 }, notes: [] };
   for (let i = 0; i < 150; i++) h.gs.ev.push({ no: ++h.gs.n, kind: "div", id: "g-daily", ps: 1, day: D });
