@@ -10,7 +10,7 @@
 //      .free()
 //  壹隻八根骨頭：整隻、身體（臉和帽子跟著）、兩手、兩腿、兩腳掌。每個點只跟壹根骨頭。
 // ================================================================
-import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, FrontSide, Group, Matrix4, MeshLambertMaterial, Skeleton, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace } from "three";
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, FrontSide, Group, Matrix4, MeshDepthMaterial, MeshLambertMaterial, Skeleton, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace } from "three";
 import { ART } from "../core/art.js";
 
 const U = 1.24 / 200, FLOOR = 189, BONES = 8, [ROOT, BODY, ARM_L, ARM_R, LEG_L, LEG_R, FOOT_L, FOOT_R] = [0, 1, 2, 3, 4, 5, 6, 7]; // 原圖 200 格＝紙板的 1.24
@@ -122,7 +122,11 @@ export const ACTS = {
   },
 };
 
-const glow = (m, k, map) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", () => `totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => "pepe" + k + !!map; return m; };
+// 每個點只跟壹根骨頭，預設的寫法壹個點算四根（讀十六次）。改成只算壹根，畫出來壹樣；影子也是
+const ONE = { skinbase: "mat4 boneMatX = getBoneMatrix( skinIndex.x );", skinnormal: "objectNormal = mat3( boneMatX ) * objectNormal;", skinning: "transformed = ( boneMatX * vec4( transformed, 1.0 ) ).xyz;" };
+const oneBone = s => { for (const k of Object.keys(ONE)) s.vertexShader = s.vertexShader.replace(`#include <${k}_vertex>`, () => `#ifdef USE_SKINNING\n${ONE[k]}\n#endif`); };
+const shade = map => { const m = new MeshDepthMaterial(); m.onBeforeCompile = oneBone; m.customProgramCacheKey = () => "pepeShade" + !!map; return m; };
+const glow = (m, k, map) => { m.onBeforeCompile = s => { oneBone(s); s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", () => `totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => "pepe" + k + !!map; return m; };
 export function makeTroop(whos, hats = []) {
   const group = new Group(), bones = [], sets = [], tops = [], geos = [], ball = whos.map(() => new Sphere());
   whos.forEach((w, i) => {
@@ -131,14 +135,14 @@ export function makeTroop(whos, hats = []) {
     b.forEach((x, k) => x.position.set(...home[k])); b[ROOT].updateMatrixWorld(true); bones.push(...b); sets.push({ b, home, at: [0, 0, 0, 0, 1] }); const geo = { pos: [], nor: [], col: [], bone: [], wei: [], cast: [], idx: [], rim: [] }; shapeOf(w, i * BONES, geo, hats[i]); geo.big = geo.cast.length; geo.idx = geo.cast.concat(geo.idx, geo.rim); geos.push(geo); let top = 0; for (let k = 1; k < geo.pos.length; k += 3) top = Math.max(top, geo.pos[k]); tops.push((top + TALL) * U);
   });
   const skel = new Skeleton(bones); sets.forEach(s => { s.home[BODY][1] += TALL; }); // 身體照原圖的高度捏好，再整個墊高
-  const build = (d, mat, i) => { const g = new BufferGeometry(); [["position", d.pos, 3], ["normal", d.nor, 3], ["skinWeight", d.wei, 4]].concat(d.col.length ? [["color", d.col, 3]] : [], d.uv ? [["uv", d.uv, 2]] : []).forEach(([n, a, s]) => g.setAttribute(n, new BufferAttribute(new Float32Array(a), s))); g.setAttribute("skinIndex", new BufferAttribute(new Uint16Array(d.bone), 4)); g.setIndex(d.idx); const m = new SkinnedMesh(g, mat); m.bindMode = "detached"; m.bind(skel, new Matrix4()); m.boundingSphere = ball[i]; /* 站到哪跟著改（act），不用每次重算 */ m.castShadow = true; if (d.big) { m.onBeforeShadow = () => g.setDrawRange(0, d.big); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } group.add(m); return m; };
-  const skinMat = glow(new MeshLambertMaterial({ vertexColors: true, shadowSide: FrontSide /* 沒有外框線擋著，記背光那面的話影子中間會破洞 */ }), 0.38), all = geos.map((g, i) => build(g, skinMat, i));
+  const build = (d, mat, i, dark) => { const g = new BufferGeometry(); [["position", d.pos, 3], ["normal", d.nor, 3], ["skinWeight", d.wei, 4]].concat(d.col.length ? [["color", d.col, 3]] : [], d.uv ? [["uv", d.uv, 2]] : []).forEach(([n, a, s]) => g.setAttribute(n, new BufferAttribute(new Float32Array(a), s))); g.setAttribute("skinIndex", new BufferAttribute(new Uint16Array(d.bone), 4)); g.setIndex(d.idx); const m = new SkinnedMesh(g, mat); m.bindMode = "detached"; m.bind(skel, new Matrix4()); m.boundingSphere = ball[i]; /* 站到哪跟著改（act），不用每次重算 */ m.castShadow = true; m.customDepthMaterial = dark; if (d.big) { m.onBeforeShadow = () => g.setDrawRange(0, d.big); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } group.add(m); return m; };
+  const skinMat = glow(new MeshLambertMaterial({ vertexColors: true, shadowSide: FrontSide /* 沒有外框線擋著，記背光那面的話影子中間會破洞 */ }), 0.38), skinDark = shade(), all = geos.map((g, i) => build(g, skinMat, i, skinDark));
   // 圖鼓起來的帽子：形狀接在身體上。前後鼓厚壹點，才像戴在圓的頭上
   const on = hats.map((h, i) => h && !h.round && [h, i]).filter(Boolean);
   on.forEach(one => {
     const S = 304, on = [one], cv = document.createElement("canvas"); cv.width = S; cv.height = S; const d = { pos: [], nor: [], col: [], bone: [], wei: [], idx: [], uv: [] };
     on.forEach(([{ hat, spot }, i], n) => { cv.getContext("2d").drawImage(hat.tex.image, n * S, 0, S, S); const g = hat.body, mid = 100 - 24, inn = v => (Math.abs(v) < 0.01 ? 7 : Math.abs(v) < 12 ? 4 : 0) / 152, P = g.getAttribute("position"), N = g.getAttribute("normal"), T = g.getAttribute("uv"), C = g.getAttribute("color"), base = d.pos.length / 3, s = spot.s; for (let k = 0; k < P.count; k++) { d.pos.push(P.getX(k) * s + spot.x - 100, P.getY(k) * s + FLOOR - spot.y + (spot.lift || 0), P.getZ(k) * s * 1.25 + 2); d.nor.push(N.getX(k), N.getY(k), N.getZ(k)); d.col.push(...Array(3).fill(Math.max(0.94, C.getX(k)))); { const u = T.getX(k), v = T.getY(k), a = mid / 152 - u, b = 0.62 - v, l = Math.hypot(a, b) || 1, m = inn(P.getZ(k)); d.uv.push((u + a / l * m + n) / on.length, v + b / l * m); } /* 邊上的點往裡面取色：原圖的外框線不要拉長蓋滿側面 */  d.bone.push(i * BONES + BODY, 0, 0, 0); d.wei.push(1, 0, 0, 0); } for (const v of g.getIndex().array) d.idx.push(base + v); });
-    on.forEach(([, i]) => { for (let k = 0; k * 4 < d.bone.length; k++) if (Math.floor(d.bone[k * 4] / BONES) === i) tops[i] = Math.max(tops[i], (d.pos[k * 3 + 1] + TALL) * U); }); const tex = new CanvasTexture(cv); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4; all.push(build(d, glow(new MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.4 }), 0.38, true), one[1]));
+    on.forEach(([, i]) => { for (let k = 0; k * 4 < d.bone.length; k++) if (Math.floor(d.bone[k * 4] / BONES) === i) tops[i] = Math.max(tops[i], (d.pos[k * 3 + 1] + TALL) * U); }); const tex = new CanvasTexture(cv); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4; all.push(build(d, glow(new MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.4 }), 0.38, true), one[1], shade(true)));
   });
   sets.forEach(s => group.add(s.b[ROOT]));
   const hold = whos.map((_, i) => { const g = new Group(); g.position.set(0, 15, 45); g.rotation.x = Math.PI / 2 - 0.12; sets[i].b[BODY].add(g); return g; }); // 抱著的東西放這裡（單位是原圖的格）
@@ -146,6 +150,6 @@ export function makeTroop(whos, hats = []) {
     put(i, x, y, z, yaw = 0, size = 1) { sets[i].at = [x, y, z, yaw, size]; },
     act(i, name, t, more) { const { b, home, at } = sets[i]; b.forEach((x, k) => { x.position.set(...home[k]); x.rotation.set(0, 0, 0); x.scale.set(1, 1, 1); }); b[ROOT].position.set(at[0], at[1], at[2]); b[ROOT].rotation.order = "YXZ"; (ACTS[name] || ACTS.stand)(b, t, more); if (more && more.hug) { b[ARM_L].rotation.set(-1.12, 0, 0.72); b[ARM_R].rotation.set(-1.12, 0, -0.72); b[ARM_L].scale.y = b[ARM_R].scale.y = 1.3; } if (more && more.look) b[BODY].rotation.y += more.look; b[ROOT].rotation.y += at[3]; b[ROOT].scale.setScalar(U * at[4]); ball[i].center.copy(b[ROOT].position); ball[i].center.y += 0.6 * at[4]; ball[i].radius = 1.35 * at[4]; },
     pose(i) { const { b, at } = sets[i]; return [(b[ROOT].position.y - at[1]) / at[4], b[ROOT].rotation.z + b[BODY].rotation.z]; },
-    free() { skel.dispose(); all.forEach(m => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); } };
+    free() { skel.dispose(); all.forEach(m => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); m.customDepthMaterial.dispose(); }); } };
 }
 export const hatSpotOf = pick => ART.hatSpot(pick, {});
