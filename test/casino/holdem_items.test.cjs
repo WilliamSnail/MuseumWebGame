@@ -450,7 +450,11 @@ T("戒指款式：在意的旅客比較信；黑石戒被抓忘得快；佩佩�
   assert.strictEqual(run("silver"), "fold"); assert.strictEqual(run("silver", { id: "v-jie" }), "call"); assert.strictEqual(run("silver", { on: false }), "call");
   assert.strictEqual(run("ruby", { fake: 1 }), "call"); assert.strictEqual(run("black", { fake: 1, r: 0.17 }), "fold"); assert.strictEqual(run("ruby", { fake: 1, r: 0.17 }), "call");
   const per = G.NUM.casino.holdem.items.ringPerDay;
-  assert.strictEqual(run("pepe", { n: per + 1 }), "fold"); assert.strictEqual(run("silver", { n: per + 1 }), "call");
+  assert.strictEqual(run("pepe", { n: per + 1 }), "fold"); assert.strictEqual(run("pepe", { n: per + 2 }), "call"); assert.strictEqual(run("silver", { n: per + 1 }), "call");
+  // 先戴佩佩戒轉過、再換別只：多的那次只算佩佩戒的
+  const x = ringTable(G), { t, ctx, a, npc, hand } = x, h = ctx.wallets[a].hdi; G.NUM.casino.rings.on = true; t.seats[npc].npc = { id: "v-bin", style: "wild" };
+  h.wear = "pepe"; t.seats[a].worn = "pepe"; assert.ok(G.hiRing(t, a, ctx, hand).ok); t.seats[a].hi = {}; h.wear = "black"; t.seats[a].worn = "black"; h.read.n = per; assert.ok(G.hiRing(t, a, ctx, hand).ok); bet(t, a, npc);
+  assert.strictEqual(h.read.n, per + 1); assert.strictEqual(G.hiNpcPlan(t, npc, plan, 1, ctx, () => 0).a, "call");
 });
 T("戒指款式：壹手只算壹款（開牌時記下），打到壹半換下壹手才算", G => {
   G.NUM.casino.rings.on = true;
@@ -458,7 +462,7 @@ T("戒指款式：壹手只算壹款（開牌時記下），打到壹半換下�
     const { t, ctx, a, hand } = ringTable(G), h = ctx.wallets[a].hdi;
     h.wear = first; h.watch = "gold"; G.hiStart(t, ctx); h.wear = then; h.watch = "gear";
     assert.strictEqual(G.hiExtraMs(t, a, ctx), 5000);
-    assert.ok(G.hiRing(t, a, ctx, hand).ok); assert.strictEqual(h.read.extra || 0, first === "pepe" ? 1 : 0);
+    assert.ok(G.hiRing(t, a, ctx, hand).ok); assert.strictEqual(t.seats[a].hi.style, first);
     const v = G.hiView(t, a, ctx); assert.deepStrictEqual([v.wear, v.wearNext, v.watch, v.watchNext], [first, then, "gold", "gear"]);
   }
 });
