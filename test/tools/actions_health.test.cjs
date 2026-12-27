@@ -108,6 +108,10 @@ T("測試變慢：中位數比基準多很多才報，一次慢、次數不夠�
   const out = H.slowTests(logs, base);
   assert.deepStrictEqual(out, ["`a.cjs`：現在 82 秒，原本 40 秒", "`new.cjs`：現在 55 秒（沒有基準）"]);
   assert.ok(H.body([], { settings: [], stale: [], slow: out }).includes("times.json"));
+  const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["t" + i + ".cjs", 20]));
+  const run = x => log(Object.fromEntries(Object.entries(many).map(([k, v]) => [k, v * x(k)])));
+  assert.deepStrictEqual(H.slowTests([2, 2, 2].map(n => run(() => n)), many), [], "整台機器慢兩倍不算");
+  assert.strictEqual(H.slowTests([2, 2, 2].map(n => run(k => (k === "t3.cjs" ? n * 2 : n))), many).length, 1, "只有壹項多慢壹倍要報");
 });
 console.log(`${pass} passed, ${fail} failed（自動流程健康檢查）`);
 process.exit(fail ? 1 : 0);
