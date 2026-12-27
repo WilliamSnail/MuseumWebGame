@@ -5,7 +5,7 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { BADGES, GEN_TEXT, NUM, PILLOW_PARTS, RECIPES } from "../../../shared/core/config.js";
 import { ENDINGS, HUG_TEXT } from "../../../shared/core/content.js";
-import { CLIENT_LINES, LEGACY_TEXT, RECIPE_TEXT } from "../../../shared/core/systems_text.js";
+import { CLIENT_LINES, LEGACY_TEXT, LIMITED_WORD, RECIPE_TEXT } from "../../../shared/core/systems_text.js";
 import { ENDING_CELLAR } from "../../../shared/cellar/text.js";
 import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
 import { ART } from "../core/art.js";
@@ -386,7 +386,7 @@ SCREENS.codex = (root, params) => {
   } else if (tab === "forbidden") {
     const list = Object.entries(P.pepes).map(([k, e]) => ({ kind: "pepe", key: k, pick: fromKey(k), perfect: !!e.perfect })).filter(i => i.pick && !isBasePick(i.pick));
     const forb = CATS.flatMap(c => partOf(c).options.filter(o => isSpecialOpt(o) && !(["show", "week", "deed"].includes(o.limited) && !isUnlocked(P, c, o.name))).map(o => ({ c, o }))); // 主題展、每週特展的配件（決定 0035）、做到壹件事就送的帽子（決定 0223）拿到才列
-    const how = o => o.forbidden ? `神話 ${o.myth}` : o.mutant ? "融合突變" : o.mix ? "融合調色" : o.limited ? ({ shop: "兌換所限定", show: "主題展限定", week: "每週特展限定", foe: "地下守門限定", deed: "股票或地下拿到的" }[o.limited] || "簽到限定") : "委託人送的";
+    const how = o => o.forbidden ? `神話 ${o.myth}` : o.mutant ? "融合突變" : o.mix ? "融合調色" : o.limited ? LIMITED_WORD[o.limited] : "委託人送的";
     stageOnly(h("details", { class: "sub cx-forb" }, // 一長串收起來：攤開的話手機壓到底列，電腦把下面的作品擠掉
       h("summary", { class: "btn" }, `▸ 不算在 ${LOOK_TOTAL} 格裡的 ${forb.length} 個`),
       h("p", null, `禁忌、突變、委託人送的選項不算在牆上的 ${LOOK_TOTAL} 格裡：`),

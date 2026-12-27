@@ -19,7 +19,7 @@
 //   --after-deploy "指令"           部署成功後再跑壹條指令（每日排程用：--after-deploy "gh workflow run discord-scheduled.yml --ref main"）
 //   --brief           只印結果、失敗原因、提醒那幾行：背景跑、只想看結論時用，不用再接 grep（11-22）
 //   --doc 檔.json     先用這個 spec 寫維護日誌（npm run doc:new）再上線；一個指令做完「寫日誌＋上線」（11-22）。檔案不存在就停，免得沒日誌被 CI 擋
-//   --no-notice       不是玩家看得到的改動，不用提醒公告（改了 web／shared／functions 卻沒加 content/notices/ 的公告檔會印警告，不擋）
+//   --no-notice       不是玩家看得到的改動，或分級是「不提」的（原因寫日誌），不用提醒公告（改了 web／shared／functions 卻沒加 content/notices/ 的公告檔會印警告，不擋）
 // 署名自動帶（tools/dev/sign.cjs）：模型看這次新加的日誌，沒有就看登記的；環境變數 SHIP_AI 最優先。可以跑很久，放背景跑。
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");

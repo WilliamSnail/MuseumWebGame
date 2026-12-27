@@ -476,6 +476,8 @@ export const QUIRK_PLAN_TEXT = {
 // ---------- 第 4 版（11-09，決定 0030）：每日簽到、每週全簽到、節日。全部是草稿，Yuga 可以改 ----------
 // 只有簽到拿得到的東西（config.js 的 LIMITED_ITEMS）：名字、哪壹類、說明、「馬上使用」的按鈕字
 export const DECO_SLOT_TEXT = { stand: "展台", art: "畫的框", frame: "名牌框" }; // 裝飾換在哪裡（signin.js 的 DECO_SLOTS）
+// 限定的選項是哪壹種（PEPE_PARTS 的 limited）：圖鑑、手作坊都寫這個短字
+export const LIMITED_WORD = { signin: "簽到限定", shop: "兌換所限定", show: "主題展限定", week: "每週特展限定", foe: "地下守門限定", deed: "股票或地下拿到的" };
 export const LIMITED_TEXT = {
   // 九頂鴨舌帽（12-23，決定 0223）：名字和說明是 Yuga 寫的，不改
   "cap-more": { name: "不只是帽", kind: "佩佩部件・帽子", desc: "這不只是壹頂帽子——而是壹種態度。總結：這是壹頂帽子。", use: "去手作坊戴上" },

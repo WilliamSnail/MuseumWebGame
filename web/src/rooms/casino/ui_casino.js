@@ -145,13 +145,14 @@ export async function openCasino(o) {
   if (!UI.net || !NET.loggedIn) { note("Hamachi 賭場在伺服器上：要登入才進得去。", "bad"); return; }
   // 劇情面板的「去賭場」直接開到「本週收藏」
   const want = o && typeof o.tab === "string" ? casTabOf(o.tab) : null;
-  if (S && S.m && S.m.layer.isConnected) { if (want) goTab(want[0], want[1]); return; }
+  const game = o && GAMES.some(g => g.id === o.game) ? o.game : null; // 直接開到某壹桌（公告、圖卡的「去看賽馬」）
+  if (S && S.m && S.m.layer.isConnected) { if (want) goTab(want[0], want[1]); if (game) { S.game = game; draw(); } return; }
   // 店名分兩段：手機的招牌只放得下「賭場」（casino.css 的 .cas-hama）
   const m = overlay("nb-casino", CAS_TEXT.title.split(/(?<= )/).map((t, i, a) => (i < a.length - 1 ? h("span", { class: "cas-hama" }, t) : t)), CAS_TEXT.title, "dice", () => { S = null; flyCards(null); ADDONS.casinoDiner.leave(); NET.where(netRoom(UI.screen)); setAmbOver(null); });
   mountMood(m.layer.querySelector(".nb-frame"), "casino", { fx: ["chips", "neon", "dealer"] }); // 房間效果：吊燈（熱鬧的表現見 ui_mood.js 的 casinoFx）
   NET.where("casino"); // 大廳導覽圖、館友名單看得到有誰在賭場
   setAmbOver("casino", ambHeat); // 底下房間的環境樂換成賭場那首（關掉換回去）
-  S = { m, game: "bj", tab: want ? want[0] : "table", anchor: want ? want[1] : null, liveOpen: want && want[1] === "live" ? true : null, w: null, round: null, house: null, say: [], busy: true, shown: null, last: null, packs: null, dinerLines: [], lastBet: "10000" };
+  S = { m, game: game || "bj", tab: want ? want[0] : "table", anchor: want ? want[1] : null, liveOpen: want && want[1] === "live" ? true : null, w: null, round: null, house: null, say: [], busy: true, shown: null, last: null, packs: null, dinerLines: [], lastBet: "10000" };
   const s = S;
   draw();
   snd("flip");
@@ -170,7 +171,7 @@ export async function openCasino(o) {
     if (s.tab === "table") liveLoad();
     if (s.tab === "econ") reportLoad();
     if (r.legacy) legacyCard(r.legacy);
-    tabsIntro(); gameIntro("bj");
+    tabsIntro(); gameIntro(s.game);
     celebrate(r.ach); // 進門時才發的成就（圖鑑主題頁全收）
     if (Array.isArray(r.loanNotes) && r.loanNotes.length) { say(r.loanNotes); snd("error"); draw(); } // 到期沒還，Yuga 收走了（決定 0064）
   } catch (e) {

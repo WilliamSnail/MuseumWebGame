@@ -59,7 +59,7 @@ button.wb-fxb { min-height: 44px; border-radius: 6px; cursor: pointer; touch-act
 .wb-c .wb-a.hat { width: 100%; height: auto; aspect-ratio: auto; place-items: end center; flex: 0 1 54px; } .wb-a.hat .wb-flat { display: block; height: 100%; } .wb .wb-a.hat svg { display: block; width: auto; height: 100%; max-height: 54px; transform: none; overflow: visible; } .wb-a.hat svg.light { filter: drop-shadow(0 0 .7px #5a3a18) drop-shadow(0 0 .7px #5a3a18); } .wb-c.lock .wb-a.hat svg { filter: brightness(0); } .wb-a.hat .wb-rack { width: auto; height: 54px; }
 
 /* 電腦：材料那條緊接在名字下面，不用捲也看得到（手機整張看得完，照順序） */
-@media (min-width: 900px) { .wb-hm { order: 1; } .wb-hl { order: 2; } .wb-hx { order: 3; } .wb-hz, .wb-hk, .wb-hu { order: 4; } }
+@media (min-width: 900px) { .wb-hm { order: 1; } .wb-hl { order: 2; } .wb-hx { order: 3; } .wb-hz, .wb-hk, .wb-hu { order: 4; } .wb-swaptip { order: 2; } }
 @media (min-width: 900px) and (max-height: 780px) { /* 矮視窗：再收緊 */
   .wb-hat { --hw: 118px; --hh: 112px; gap: 6px 12px; padding: 11px 13px; } .wb-hh { gap: 1px; } .wb-hh b { font-size: 1.125rem; } /* 字級略過：帽子名字 */
   .wb-hm { padding: 5px 9px; gap: 7px; grid-template-columns: 22px minmax(0, 1fr); } .wb-hat .wb-hm > .ic, .wb-hat .wb-hm > .ic svg { width: 22px; height: 22px; } .wb-hm b { font-size: var(--type-body); } .wb-hm small { line-height: 1.4; } .wb-pips { margin-top: 2px; }

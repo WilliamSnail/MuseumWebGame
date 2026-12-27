@@ -51,7 +51,7 @@ register("data:text/javascript," + encodeURIComponent(hooks));
   wrote.length = 0;
   const again = await call(me, { act: "item", item: "ink", idx: 0, hand: before.hand }); assert.ok(again.ok); assert.deepStrictEqual(wrote, [], "重送不寫");
   const o = await call(other, { act: "tick" }); assert.strictEqual(o.view.hi.marks.length, 0); assert.ok(!("q" in o.view));
-  // 改記號：一樣安靜，只寫桌子和自己的錢包
+  // 寫假牌：一樣安靜，只寫桌子和自己的錢包
   wrote.length = 0;
   const now = table(), seen = [].concat(now.board, now.seats[me].hole), card = [...Array(52).keys()].find(c => !seen.includes(c));
   const e = await call(me, { act: "item", item: "relabel", idx: 1, card, hand: now.hand });

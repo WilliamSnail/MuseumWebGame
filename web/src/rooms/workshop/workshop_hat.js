@@ -17,6 +17,7 @@ import { $, btn, h, icon, snd, stillMotion } from "../../core/ui_dom.js";
 import { HAT_EVEN, hatSvg } from "../../core/ui_hat.js";
 import { gpuOk } from "../../fx/gl_ok.js";
 import { capsContext } from "../../panels/ui_caps.js";
+import { missOf } from "./workshop_miss.js";
 import { giftBox, hatStock, stockBox } from "./workshop_stock.js";
 
 const itemOf = name => LIMITED_ITEMS.find(x => x.cat === "帽子" && x.opt === name);
@@ -56,12 +57,18 @@ function hatWindow(name, open, key) {
   return tap ? h("button", { type: "button", class: "wb-hp", "aria-label": `看「${name}」動壹下`, onClick: () => playHat(key) }, inside) : h("div", { class: "wb-hp" + (bare ? " bare" : ""), "aria-hidden": "true" }, inside);
 }
 
+const pipRow = (n, need) => h("span", { class: "wb-pips", role: "img", "aria-label": `現在 ${n}／${need}` }, need <= 10 ? Array.from({ length: need }, (_, i) => h("i", { class: i < n ? "on" : null })) : null, `${n}／${need}`);
+// 還沒拿到的：怎麼拿、做到哪、這週有沒有（workshop_miss.js）
+const missRow = x => h("div", { class: "wb-hm" }, icon("lock"), h("div", null, h("b", null, x.how ? "怎麼拿" : x.word), x.how ? h("small", null, x.how) : null, x.note ? h("small", null, h("em", null, x.note)) : null, x.n !== null && x.need > 1 ? pipRow(x.n, x.need) : null));
+// 鴨舌帽：讓人知道做好的也能換帽子（決定 0284；Yuga：不用提醒先刷稀有度再換的玩法）
+const swapTip = () => h("p", { class: "hatnote wb-swaptip" }, "做好的佩佩也可以換帽子：按展台的「換帽子」。");
+
 function matRow(m) {
   const pips = !m.note && m.n !== null && m.need > 1, more = m.note || "";
   return h("div", { class: "wb-hm" + (m.left ? "" : " out") }, icon("hat"), h("div", null,
     h("b", null, m.left ? `材料剩 ${m.left} 份，只夠做壹隻` : "材料用完了，現在不能做"),
     h("small", null, m.left ? "做成就用掉，做壞會拿回來。" : null, m.ready ? "下壹份也備好了，用掉就補上。" : ["再拿到：", h("em", null, m.how + "。"), more]),
-    pips ? h("span", { class: "wb-pips", role: "img", "aria-label": `現在 ${m.n}／${m.need}` }, m.need <= 10 ? Array.from({ length: m.need }, (_, i) => h("i", { class: i < m.n ? "on" : null })) : null, `${m.n}／${m.need}`) : null));
+    pips ? pipRow(m.n, m.need) : null));
 }
 
 // 打開以後的九頂：怎麼再拿到（手上和頭上的都壞了才能再拿，規則在 caps.js）
@@ -72,16 +79,17 @@ function againRow(name) {
 
 // o.pick：現在展台上那隻；o.onUnlock：按「解鎖」；o.redraw：造了、修了、挑了以後重畫
 export function hatCard(name, o) {
-  const st = unlockState(P, "帽子", name), open = st.state === "open", bare = name === "沒有", m = hatMat(name), stock = hatStock(name) ? stockBox(name, o) : giftBox(name, o), lore = hatLore(name);
+  const st = unlockState(P, "帽子", name), open = st.state === "open", bare = name === "沒有", m = hatMat(name), stock = hatStock(name) ? stockBox(name, o) : giftBox(name, o), miss = missOf(name), lore = miss ? "" : hatLore(name); // 還沒拿到的：只寫怎麼拿、做到哪；來歷、本事拿到才看得到，跟館友證「背包」壹樣（翊文 12-27）
   const fx = crewPartFx("帽子", name), home = cellarPartFx("帽子", name).filter(f => f.where === "館內"), keyOf = t => (open && can3d() ? FX_ACT[t.name] : null), first = fx.map(keyOf).find(Boolean), count = stock && $(".wb-sh", stock); // count：「手上幾頂」搬到窗子右邊，整張卡才不會變高
   return h("section", { class: "wb-hat" + (open ? "" : " lock"), "aria-live": "polite", "aria-label": bare ? "不戴帽子" : `${name}的說明` },
     hatWindow(name, open, first),
     h("div", { class: "wb-hh" }, h("b", null, bare ? "不戴帽子" : name),
       h("span", null, icon(open ? "check" : "lock"), !open ? "還沒解鎖" : o.pick.帽子 === name ? "現在戴著" : "可以戴")),
     count, stock, stock && open && isCapMat(name) ? againRow(name) : null,
+    miss ? missRow(miss) : NUM.hats.open && !isFree(P) && isCapMat(name) ? swapTip() : null,
     lore ? h("p", { class: "wb-hl" }, lore) : bare ? h("p", { class: "wb-hl" }, "點壹頂帽子，看它的來歷和本事。") : null,
-    fx.length || home.length ? h("div", { class: "wb-hx" }, h("p", { class: "wb-ht" }, h("span", null, "在地下")),
+    miss ? null : fx.length || home.length ? h("div", { class: "wb-hx" }, h("p", { class: "wb-ht" }, h("span", null, "在地下")),
       h("ul", null, fx.map(t => fxRow(fxIcon(t), t.name, t.say, t.n, t.cost, keyOf(t) ? () => playHat(keyOf(t)) : null)), home.map(f => fxRow("lobby", "館內", f.text)))) : bare ? null : h("p", { class: "wb-hz" }, "只是好看，在地下沒有特別的本事。"),
     m ? matRow(m) : null,
-    open ? null : st.state === "buy" ? btn(st.ok ? `花 ${st.cost} 靈感解鎖` : `解鎖要 ${st.cost} 靈感，你有 ${P.insp}`, o.onUnlock, "small primary wb-hu", { disabled: !st.ok }) : h("p", { class: "wb-hk" }, icon("lock"), st.text));
+    open || miss ? null : st.state === "buy" ? btn(st.ok ? `花 ${st.cost} 靈感解鎖` : `解鎖要 ${st.cost} 靈感，你有 ${P.insp}`, o.onUnlock, "small primary wb-hu", { disabled: !st.ok }) : h("p", { class: "wb-hk" }, icon("lock"), st.text));
 }

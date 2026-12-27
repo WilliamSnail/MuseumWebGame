@@ -410,15 +410,15 @@ function runner(st, p) {
   const tags = [
     betting && v.up === p ? h("em", { class: "race-up" }, `起跑＋${NUM.casino.race.cheerPlus}`) : null,
     thingsOn(v, p).map(([w, list]) => h("em", { class: "race-thrown" + (w === "香蕉皮" ? " slip" : "") }, `${w} ${list.length}`)),
-    betting && !two && v.full[st.kind][p] ? h("em", { class: "race-fullup" }, "滿了") : null,
     null];
   const rows = betting ? stakeOf(mine.bets, waiting(st), p) : [];
   // 四種押法開著：卡片窄，各種合成壹個總數（押了什麼寫在下面那行）
-  const stake = !betting ? null : stakeEl(comboOn(v) && rows.length ? [{ k: "first", n: rows.reduce((a, x) => a + x.n, 0), amt: rows.reduce((a, x) => a + x.amt, 0), units: rows.flatMap(x => x.units) }] : rows, KIND, comboOn(v));
+  const stake = !betting ? null : stakeEl(comboOn(v) && rows.length ? [{ k: "first", n: rows.reduce((a, x) => a + x.n, 0), amt: rows.reduce((a, x) => a + x.amt, 0), units: rows.flatMap(x => x.units) }] : rows, KIND, comboOn(v), betting && !two && narrow() && v.full[st.kind][p]);
   return h("button", { type: "button", class: cls + (why ? " no" : ""), "aria-label": label, "aria-pressed": String(on), onClick: () => { if (two) st.two = tapPick(st.two, p); else if (betting) st.aim = p; st.sel = p; st.selAt = Date.now(); st.pick = false; draw(); } },
     pepeArt(p),
     h("span", { class: "race-id" }, h("b", { class: "race-name" }, nameOf(p)), h("small", { class: "race-form" }, formTag(v.pepe[p].form)),
-      two ? h("strong", { class: "race-odd combo" }, two.pre, h("span", null, two.value)) : betting ? h("strong", { class: "race-odd" }, oddsOf(v.odds[st.kind], p), h("s", null, oddsOf(v.was[st.kind], p)))
+      two ? h("strong", { class: "race-odd combo" }, two.pre, h("span", null, two.value)) : betting ? (v.full[st.kind][p] ? h("strong", { class: "race-odd" }, h("span", null, oddsOf(v.odds[st.kind], p)), narrow() ? null : h("em", { class: "race-fullup" }, "滿了")) // 電腦寫在灰掉的賠率旁邊；手機併進金額小牌（stakeEl）
+        : h("strong", { class: "race-odd" }, oddsOf(v.odds[st.kind], p), h("s", null, oddsOf(v.was[st.kind], p))))
         : h("strong", { class: "race-odd" }, h("small", { class: "race-about" }, "約"), oddsOf(v.was.first, p), h("span", { class: "race-fans" }, `${v.cheered[p]} 票`, cheerers.slice(0, 2).map(faceOf)))),
     betting ? null : statRow(a, v, p, growing(st, p)),
     h("span", { class: "race-line" }, CAS_RACE_TEXT.say[p]),

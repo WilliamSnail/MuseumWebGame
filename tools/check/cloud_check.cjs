@@ -8,7 +8,9 @@
 //   npm run cloud -- mid [--screens 賭場,拍賣]                                          要登入、多人的（開模擬器：ui_reach_mid.cjs、crate_party.cjs --case reach）
 //   npm run cloud -- mid --screens 腳本:名字 [--photos 資料夾]                  只跑 tools/check/walk/名字.cjs（兩人真的打一遍）
 //   npm run cloud -- iphone [--screens lobby,codex] [--photos 資料夾]                    iPhone 的 Safari（iphone_shot.cjs，Mac 機器開模擬器；手動按，一次最多一台）
+//   npm run cloud -- see 編號 [--photos 資料夾]                                 接著看已經按下去的那壹次（不重按；上面那些放棄等的時候會印編號）
 // 會先把這個分支推上去（要先 commit），按 .github/workflows/browser-check.yml，等它跑完，印合起來的結果。
+// 排隊的時間不算進等待上限（12-27：排隊久一點就印「沒有拿到結果」，其實那次後來跑完也過了）。排隊也不取消重按：重按會排到最後面，跑完的那幾份也白跑。
 // 流程裡用的：plan 分工、run 跑一份（先把網頁開熱）、sum 合起來。
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -204,9 +206,56 @@ function sum(kind, dir, want) {
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
 }
-const WAIT_MIN = 120, FLAGS = ["--screens", "--sizes", "--photos"]; // 別人也在跑的時候要排位子，等久一點
+const WAIT_MIN = 120, QUEUE_MIN = 360, FLAGS = ["--screens", "--sizes", "--photos"]; // WAIT_MIN 只算跑的時間；排隊另外算，排超過 QUEUE_MIN 才放棄
+// GitHub 說整次在跑，可是沒有一份在跑、有的還在排（等位子）：也算排隊
+const realState = (st, jobs) => (st.status !== "completed" && !jobs.includes("in_progress") && jobs.some(x => x !== "completed") ? { status: "queued", conclusion: null } : st);
+function watchState(id) {
+  const G = require("../release/gh_lib.cjs"), st = G.runState(id);
+  if (st.status === "completed") return st;
+  return realState(st, G.ghRun(["api", `repos/${G.REPO}/actions/runs/${id}/jobs?per_page=100`, "--jq", ".jobs[].status"]).out.split(/\s+/).filter(Boolean));
+}
+const mins = ms => Math.round(ms / 60000);
+const waitOpts = () => {
+  let told = 0; // 上次說到第幾個 5 分鐘
+  return { fetchState: watchState, queueFree: true, queueCapMs: QUEUE_MIN * 60000, onWait: w => { const k = Math.floor(w.queuedMs / 300000); if (w.inLine && (k > told || w.queuedMs === 10000)) { told = k; console.log(w.queuedMs === 10000 ? "在排隊（排隊的時間不算進等待上限）" : `還在排隊（排了 ${mins(w.queuedMs)} 分鐘），繼續等`); } } };
+};
+// 那壹次的「合起來」：剛跑完的時候紀錄常常還抓不到，多抓幾次
+const summaryOf = (log, body) => log.split("\n").filter(l => l.startsWith("合起來\t")).map(body).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n");
+function fetchSummary(id, getLog, body, nap, times = 6) {
+  for (let i = 0; i < times; i++) { if (i) nap(10000); const said = summaryOf(getLog(id), body); if (said) return said; }
+  return "";
+}
+// 沒有「合起來」可以印的時候說什麼。還沒跑完就寫還沒跑完，不寫成沒有結果
+function noResult(r) {
+  const next = `\n網址：${r.url}\n接著看（不會重按）：npm run cloud -- see ${r.id}`;
+  if (r.late) return `✗ 還沒跑完（跑了 ${mins(r.waitedMs)} 分鐘、排隊 ${mins(r.queuedMs)} 分鐘），這裡不等了。它在 GitHub 上還在繼續，不要重按，也不要當成沒問題${next}`;
+  if (r.conclusion === "cancelled") return `✗ 這次被取消了（同一個分支又送了同一種檢查，或有人按掉），沒有結果\n網址：${r.url}`;
+  return `✗ 跑完了（GitHub 說${r.ok ? "過了" : "沒過"}），可是紀錄抓不下來，上面有什麼還沒看到${next}`;
+}
 // 不認得的選項就停：以前寫錯會照樣送出去跑，還會把同一個分支正在跑的那次取消（12-24）
 const odd = argv => argv.slice(1).filter(x => x.startsWith("--") && !FLAGS.includes(x));
+// 印那壹次的結果、抓照片。回傳結束碼
+function report(r, argv) {
+  const { spawnSync } = require("../dev/child.cjs"), { runLog, sleep } = require("../release/gh_lib.cjs"), { logBody } = require("../release/wf_run.cjs"), val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; };
+  const said = r.late ? "" : fetchSummary(r.id, runLog, logBody, sleep);
+  console.log(said || noResult(r));
+  if (val("--photos") && !r.late) { // 抓照片：每台一包，全部放進同一個資料夾
+    const dir = path.resolve(val("--photos")), tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "cloud_photos_")), g = spawnSync("gh", ["run", "download", String(r.id), "-D", tmp], { cwd: ROOT, encoding: "utf8" });
+    const l = g.status ? [] : fs.readdirSync(tmp, { recursive: true }).map(String).filter(f => /\.(jpg|png)$/.test(f)); fs.mkdirSync(dir, { recursive: true });
+    l.forEach(f => fs.copyFileSync(path.join(tmp, f), path.join(dir, path.basename(f)))); fs.rmSync(tmp, { recursive: true, force: true });
+    console.log(g.status ? "✗ 照片抓不下來：" + (g.stderr || "").trim() : `照片 ${l.length} 張：${dir}`);
+  }
+  return r.ok && said ? 0 : 1;
+}
+// 接著看已經按下去的那壹次
+function see(argv) {
+  const id = argv[1] || "";
+  if (!/^\d+$/.test(id)) throw new Error("要寫那壹次的編號：npm run cloud -- see 編號（網址最後那串數字）");
+  const G = require("../release/gh_lib.cjs"), url = `https://github.com/${G.REPO}/actions/runs/${id}`;
+  console.log(url);
+  const w = G.waitRun(id, Object.assign({ intervalMs: 10000, maxMs: WAIT_MIN * 60000 }, waitOpts()));
+  return report({ id, url, ok: w.ok, late: w.timedOut, conclusion: w.conclusion, waitedMs: w.waitedMs || 0, queuedMs: w.queuedMs || 0 }, argv);
+}
 function local(argv) {
   if (odd(argv).length) throw new Error(`不認得 ${odd(argv).join("、")}：只有 ${FLAGS.join("、")}`);
   const kind = argv[0], val = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] || "" : ""; }, { spawnSync } = require("../dev/child.cjs"), git = a => { const r = spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }); if (r.status) throw new Error((r.stderr || "").trim()); return r.stdout.trim(); };
@@ -214,19 +263,11 @@ function local(argv) {
   if (!br || br === "main") throw new Error("要在自己的分支上跑");
   if (git(["status", "--porcelain", "--untracked-files=no"])) throw new Error("還有沒 commit 的改動：GitHub 上跑的是推上去的那份");
   git(["push", "-q", "origin", `HEAD:refs/heads/${br}`]);
-  const { dispatch, runLog } = require("../release/gh_lib.cjs"), { logBody } = require("../release/wf_run.cjs");
+  const { dispatch } = require("../release/gh_lib.cjs");
   console.log(`分成 ${n} 份在 GitHub 上跑…`);
   { const w = require("../dev/team.cjs").warnClash(); if (w) console.log(w); } // 做到一半就先知道跟誰撞，不要等到上線（12-23）
-  const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, maxMs: WAIT_MIN * 60000, noRetry: kind === "iphone", queueMin: kind === "iphone" ? 40 : 10 /* Mac 要排比較久，重按會排到最後面 */, onId: (id, url) => console.log(url) });
-  const said = runLog(r.id).split("\n").filter(l => l.startsWith("合起來\t")).map(logBody).filter(l => l.startsWith("│")).map(l => l.slice(1)).join("\n");
-  console.log(said || (r.late ? `✗ 等了 ${WAIT_MIN} 分鐘還在跑，這裡不等了。跑完再看上面的網址，不要當成沒問題` : "✗ 沒有拿到結果（中途被取消或斷了），不要當成沒問題。看上面的網址")); // 12-24：全部畫面重量要 20 幾分鐘，以前等到 20 分鐘就安靜結束，看起來像沒事
-  if (val("--photos")) { // 抓照片：每台一包，全部放進同一個資料夾
-    const dir = path.resolve(val("--photos")), tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "cloud_photos_")), g = spawnSync("gh", ["run", "download", String(r.id), "-D", tmp], { cwd: ROOT, encoding: "utf8" });
-    const l = g.status ? [] : fs.readdirSync(tmp, { recursive: true }).map(String).filter(f => /\.(jpg|png)$/.test(f)); fs.mkdirSync(dir, { recursive: true });
-    l.forEach(f => fs.copyFileSync(path.join(tmp, f), path.join(dir, path.basename(f)))); fs.rmSync(tmp, { recursive: true, force: true });
-    console.log(g.status ? "✗ 照片抓不下來：" + (g.stderr || "").trim() : `照片 ${l.length} 張：${dir}`);
-  }
-  return r.ok ? 0 : 1;
+  const r = dispatch(WF, { kind, screens: val("--screens"), sizes: val("--sizes") }, { ref: br, maxMs: WAIT_MIN * 60000, noRetry: true, queueMin: 0, wait: waitOpts(), onId: (id, url) => console.log(url) });
+  return report(r, argv);
 }
 async function main() {
   const [a, ...rest] = process.argv.slice(2), E = process.env;
@@ -236,7 +277,7 @@ async function main() {
     const r = sum(E.KIND, OUT, +E.N), log = console.log, L = [...r.lines]; console.log = (...x) => L.push(...x.join(" ").split("\n")); if (r.rows.length) require("./ui_reach.cjs").print(r.rows); console.log = log;
     L.push(r.ok ? "✓ 都過了" : r.less > 0 ? `✗ 這次不完整：有 ${r.less} 份沒量完，上面那些不能當成「都沒問題」` : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
   }
-  return local([a, ...rest]);
+  return a === "see" ? see([a, ...rest]) : local([a, ...rest]);
 }
-module.exports = { plan, deal, sum, odd, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, CAS, HEAVY };
+module.exports = { plan, deal, sum, odd, realState, summaryOf, fetchSummary, noResult, WAIT_MIN, QUEUE_MIN, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, CAS, HEAVY };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });
