@@ -124,6 +124,8 @@ export function itemBar(st, v, act) {
 // ---------- 桌上：看到的牌、誰做了什麼、選看誰 ----------
 // 蓋在某張牌上的框。畫完才量得到位置，所以等下壹格
 function overCard(card, cls, kid) {
+  // 框是下壹格才貼的：先在牌上記壹筆，位子的「長相」才會跟著變，重畫才不會留著舊的那份（casino_keep.js）
+  card.dataset.over = (card.dataset.over || "") + cls + (kid ? kid.textContent : "") + ";";
   requestAnimationFrame(() => {
     const wrap = card.closest(".seats-cards"); if (!wrap) return;
     const w = card.offsetWidth, i = [...card.parentNode.children].indexOf(card), me = !!card.closest(".at-me"), deg = -Math.sin(i * 2.3 + (me ? 1 : 3)) * 0.028 * 180 / Math.PI;
