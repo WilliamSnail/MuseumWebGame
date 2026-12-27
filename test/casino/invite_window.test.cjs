@@ -7,6 +7,7 @@ T("npcWho 算好的每一格，answer() 都要帶出去", () => {
   for (const f of ["functions/casino/holdem.js", "functions/casino/table.js"]) {
     const src = read(f), line = src.split("\n").find(l => l.includes('case "npcWho"')), ans = src.split("\n").find(l => l.startsWith("const answer = "));
     const keys = [...line.slice(line.indexOf("write: false,") + 13).matchAll(/(?:^|[ ,{])(\w+): (?:cas|true|false)/g)].map(m => m[1]);
+    if (/\.\.\.cas[TH]NpcList\(/.test(line)) keys.push("who", "off"); // 名單和灰色的人由同一支回（決定 0278）
     assert.ok(keys.includes("who") && keys.includes("off") && keys.includes("ask"), f + " " + keys);
     for (const k of keys) assert.ok(new RegExp("r\\." + k + "\\b").test(ans), `${f}：npcWho 算了 ${k}，answer() 沒帶出去`);
   }

@@ -405,3 +405,8 @@
 @media (max-width: 760px) { .hd-note { top: auto; bottom: -18px; } .hd-felt .at-top .hd-note { left: auto; right: -6px; } } /* 手機對面那位下面左邊是「D」 */
 .hdi-card .hdi-tunes .bk-chip.on { color: var(--parch-ink); } /* 金底配深咖啡字 */
 @media (min-width: 761px) { .hdi-card:has(.hdi-tunes) { width: 372px; } } /* 「滿堂彩」不貼邊 */
+/* 道具擺上桌那版的空位是壹行；等人那格照樣是頭像在左、兩行字（決定 0278） */
+.hd-felt.hdi-on .seats-empty.seats-wait { display: grid; background: #1B120CD9; border-color: #D9B45A; opacity: 1; margin: 0; }
+.hd-felt.hdi-on .seats-empty.seats-wait > small { display: block; }
+/* 道具那版的格子矮、上面有提示字：× 放到格子外側中間，不蓋字 */
+.hd-felt.hdi-on .seats-empty.seats-wait > b { padding-right: 0; } .hd-felt.hdi-on .seats-wait-x { top: calc(50% - 20px); right: -34px; } .hd-felt.hdi-on :is(.at-rl, .at-ru).seats-wait .seats-wait-x { right: auto; left: -34px; }

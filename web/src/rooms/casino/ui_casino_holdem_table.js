@@ -15,8 +15,9 @@ import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howtoEl } from "./holdem_howto.js";
 import { holdemIcon } from "./holdem_icons.js";
-import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
+import { emptySeat, npcFace, goingTag, seatEl } from "./ui_casino_seats.js";
 import { queueLine } from "./ui_seat_ask.js";
+import { casWaitSeat } from "./ui_npc_off.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { compareOf } from "./holdem_compare.js";
@@ -89,6 +90,7 @@ function seatOf(v, s, spot, o) {
   if (!s.me && cards && cards.some(c => c >= 0)) el.classList.add("hd-shown"); // 有人的牌掀開了：手機左右四位的泡泡改蓋名牌，不蓋牌
   if (net != null && !s.me) el.classList.add("hd-done"); // 手機：頭像小壹點，名牌才寫得下輸贏；牌型放在牌的旁邊
   if (latest || net != null) { const x = el.querySelector(".seats-state"); if (x) x.classList.add("hd-last"); }
+  if (s.going) { const t = goingTag(s.going); if (!el.querySelector(".hd-last")) t.classList.add("hd-last"); el.querySelector(".seats-plate").after(t); } // 手機只放得下壹個：剛動作、結算寫那個，其他時候寫他打完去哪
   return el;
 }
 const hollow = spot => h("div", { class: "seats-seat cas-seat hd-empty at-" + spot, dataset: { uid: "e-" + spot } }, h("div", { class: "blackjack-spot" }, h("span", { class: "blackjack-ring" })), h("small", null, "空位"));
@@ -224,7 +226,8 @@ export function holdemTable(st, o, act) {
   const v = o.view, me = v.seats.find(s => s.me), now = Date.now(), bub = (s, p) => { const x = st.bub[s.uid]; return x && bubbleEnd(x, st.upAt, narrow() && p !== "top") > now ? x.text : null; };
   const mine = v.legal && st.mode === "raise" ? st.raise : v.legal && st.mode === "allin" ? v.legal.maxTo : me.bet; // 加注的時候，自己面前先看到要放多少
   const used = SPOTS[Math.min(5, v.seats.length - 1)], sa = o.ask(ALL.filter(p => !used.includes(p))); // 旅客來問「可以坐嗎？」，站在其中壹個空位
-  const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s, p) }), p => (sa && sa.spot === p ? sa.el : emptySeat(p, o.invite.n, o.invite.why, act.invite)));
+  const come = [...(v.coming || [])]; // 約了還沒到的旅客：坐在空位上（決定 0278）
+  const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s, p) }), p => (sa && sa.spot === p ? sa.el : come.length ? casWaitSeat(p, come.shift(), act.mvCancel) : emptySeat(p, o.invite.n, o.invite.why, act.invite)));
   const all = [...seats, seatOf(v, me, "me", { bet: mine })], area = [...all, boardEl(v), potEl(v), ...(sa && sa.spot === "over" ? [sa.el] : [])], rail = playRail(st, v, me, o, act);
   const chip = playChip(v); if (chip) area.push(chip); // 打牌拿還差幾手，兩種桌都有
   if (!isGod(v)) return [area, rail];
@@ -243,7 +246,7 @@ export function holdemTable(st, o, act) {
 
 // ---------- 右欄「這桌」：還沒開桌是怎麼玩；開桌以後是這手的紀錄和旅客說的話 ----------
 // first：這台機器第壹次坐下，「怎麼玩」先打開。手機把它放最上面，拉出來就看得到
-export function holdemNotes(v, first, cache, ranks, waiting) {
+export function holdemNotes(v, first, cache, ranks, waiting, cancel) {
   if (!v) return [h("p", { class: "seats-round" }, waiting ? "這桌坐滿了，在等位子" : "還沒開桌"), howtoEl(cache, true, ranks)];
   const at = v.phase === "wait" ? "等人" : v.phase === "over" ? "結算" : STREETS[v.street] || "";
   const log = (v.log || []).map(e => h("p", null, h("b", null, seatName(v, e.uid) || e.nick), " ", lastText(e))), talk = (v.talk || []).map(x => h("p", null, h("b", null, x.nick), "：", x.text));
