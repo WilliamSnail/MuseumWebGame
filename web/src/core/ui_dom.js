@@ -96,6 +96,6 @@ export function celebrate(kind) {
 }
 // 播音效檔（11-15，Pixabay 素材；id 和來源在 shared/game/sfx_files.js）。g 音量 0～1
 export const sndFile = (id, g, opt) => { if (FX.sound.file) FX.sound.file(id, g, opt); }; // opt.duck：放的時候背景音樂讓開；opt.solo 見 fx_sound.js
-export const sndLoad = ids => { if (FX.sound.load && ids.length) FX.sound.load(ids); }; // 等一下會放的檔先抓起來
+export const sndLoad = ids => (FX.sound.load && ids.length ? FX.sound.load(ids) : Promise.resolve(false)); // 等一下會放的檔先抓起來；回傳 Promise，抓好再放
 // 手機大小（直拿、橫拿）：最上面是儀表、底下是分頁列（css/core/status_bar_phone.css 用同壹條）
 export const PHONE_Q = "(max-width: 760px), (max-height: 500px) and (orientation: landscape)";
