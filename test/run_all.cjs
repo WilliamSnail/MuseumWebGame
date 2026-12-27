@@ -127,6 +127,7 @@ const STEPS = [
   ["小房間後面的畫面：鏡頭在各種大小都不露出圖外面（12-24）", ["test/web/walk_view.test.cjs"]],
   ["class 名字（全域 class 不能當 css 前綴、往 html／body 加 class 要先登記，11-13，docs/規則/class名單.md）", ["test/tools/class_names.test.cjs"]],
   ["館內 GDP 和景氣指數（活動次數、四塊算法、成長率要兩段各 7 天、平滑、人太少不算、日報有景氣一段，11-13）", ["test/casino/casino_gdp.test.cjs"]],
+  ["路線圖併分支時兩邊的行自動都留，做完刪掉的不帶回來（12-27）", ["test/tools/merge_rows.test.cjs"]],
   ["邀請 NPC 去賭場（誰邀得動、答應或拒絕、坐進桌子、注從已知世界出、守恆、輸贏上限、離桌退注、台詞，決定 0080，11-14）", ["test/casino/casino_npc.test.cjs"]],
   ["三位常客在牌桌一直邀一直玩（拒絕、離桌、換桌、兩桌同時邀、見底再邀，決定 0258）", ["test/casino/three_npc.test.cjs"]],
   ["參觀者門票（第一次只記起點、票價照展廳評分、三份分法、每天上限、守恆，11-13）", ["test/casino/casino_ticket.test.cjs"]],
