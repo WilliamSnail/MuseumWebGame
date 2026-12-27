@@ -15,7 +15,7 @@ import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howtoEl } from "./holdem_howto.js";
 import { holdemIcon } from "./holdem_icons.js";
-import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
+import { emptySeat, npcFace, goingTag, seatEl } from "./ui_casino_seats.js";
 import { queueLine } from "./ui_seat_ask.js";
 import { casWaitSeat } from "./ui_npc_off.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
@@ -85,12 +85,12 @@ function seatOf(v, s, spot, o) {
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌`, lit: v.lit }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet, "", small ? tiny : casNum).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
   for (const w of [s.worn, s.watch]) if (w && w !== "jade") el.querySelector(".seats-plate").append(wornPic(w)); // 他戴著的戒指、手錶（玉尾戒人人有，不放）
-  if (s.going) el.querySelector(".seats-plate").append(h("span", { class: "seats-going" }, `打完去${s.going}桌`));
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家牌：三個人以上，從他左邊開始先放籌碼；只有兩個人，他放小盲" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
   if (!s.me && cards && cards.some(c => c >= 0)) el.classList.add("hd-shown"); // 有人的牌掀開了：手機左右四位的泡泡改蓋名牌，不蓋牌
   if (net != null && !s.me) el.classList.add("hd-done"); // 手機：頭像小壹點，名牌才寫得下輸贏；牌型放在牌的旁邊
   if (latest || net != null) { const x = el.querySelector(".seats-state"); if (x) x.classList.add("hd-last"); }
+  if (s.going) { const t = goingTag(s.going); if (!el.querySelector(".hd-last")) t.classList.add("hd-last"); el.querySelector(".seats-plate").after(t); } // 手機只放得下壹個：剛動作、結算寫那個，其他時候寫他打完去哪
   return el;
 }
 const hollow = spot => h("div", { class: "seats-seat cas-seat hd-empty at-" + spot, dataset: { uid: "e-" + spot } }, h("div", { class: "blackjack-spot" }, h("span", { class: "blackjack-ring" })), h("small", null, "空位"));
