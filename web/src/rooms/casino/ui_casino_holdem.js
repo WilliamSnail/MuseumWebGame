@@ -38,6 +38,8 @@ const SLOW_MS = 2500;
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
 const seatMe = st => (st.view ? st.view.seats.find(s => s.me) : null);
+// 真的坐在桌上：框開著不算，按了「離桌」、只是在看還沒坐下都不算；正在接回座位（loading）算
+const atSeat = st => !!st && !st.left && (!!st.loading || !!seatMe(st));
 const seen = st => { const v = hideMine(st, hideSeen(st, st.think ? thinkView(st.view, st.shownK) : st.show ? showView(st.view, st.show) : st.view)), c = v && compareOf(v); return v && Object.assign({}, v, { lit: c ? (st.early === v.hand && c.first) || c.last : null, talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
 const leftSec = st => { const v = st.view; return v && v.deadline ? Math.max(0, Math.ceil((v.deadline - (v.now + (Date.now() - (st.viewAt || Date.now())))) / 1000)) : 0; };
 
@@ -367,6 +369,7 @@ ADDONS.casinoGame({ id: "holdem", name: "德州", ic: "users", pane: () => {
 PARTY_HOOKS.holdem = {
   open: pid => openHoldem(pid),
   isOpen: pid => !!(H && H.pid === pid),
+  sitting: () => atSeat(H), // 坐在桌上：賽馬的邀請先不接（ui_party.js 的 cantGo）
   joinReply: m => { if (onJoinReply(m)) openHoldem(m.pid); },
   say: m => { if (m.joined) note(`${m.joined} 坐下來了。`, "good"); if (m.left) note(`${m.left} 離桌了。`); },
 };
