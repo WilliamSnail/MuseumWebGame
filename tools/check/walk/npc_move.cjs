@@ -47,12 +47,13 @@ walk(async () => {
   const inviteCall = async (X, G, pid, k) => { let r; for (let i = 0; i < 8; i++) { r = await X.call(G.fn, { act: "npcInvite", pid, npc: ID[k] }); if (!r.invite || r.invite.accepted) break; await sleep(400); } return r; };
   const seatGuest = async (X, G, pid, k) => { const r = await inviteCall(X, G, pid, k); if (!(r.invite && r.invite.accepted)) throw new Error(NAME[k] + " 坐不下：" + (r.reason || "婉拒")); };
   // 用畫面邀：開名單、按那一位
-  const li = k => `[...document.querySelectorAll(".cas-ni-list li")].find(l => l.textContent.includes(${JSON.stringify(NAME[k])}))`;
+  const li = k => `[...document.querySelectorAll(".cas-ni-list li")].find(l => [...l.querySelectorAll("*")].some(e => e.textContent.replace(/[›\\s]/g, "") === ${JSON.stringify(NAME[k])}))`;
+  const inviteBtn = k => `[...(${li(k)}?.querySelectorAll("button") || [])].find(b => /邀/.test(b.textContent))`;
   const dialog = async (X, k) => { await X.press(`[...document.querySelectorAll(".seats-empty")].find(e => e.offsetParent)`, "空位邀人"); await shows(X, li(k), 20000); };
   const closeDialog = async X => { if (await X.has(X.btn("/^關起來/"))) await X.tap("/^關起來/", "關起來"); };
   const pressInvite = async (X, k) => {
     for (let i = 0; i < 8; i++) {
-      await X.press(`${li(k)}?.querySelector("button")`, "邀 " + NAME[k]); await sleep(2000);
+      await X.press(inviteBtn(k), "邀 " + NAME[k]); await sleep(2000);
       if (!(await X.has(`/拒絕了/.test((document.querySelector(".cas-ni-say") || {}).textContent || "")`))) return;
     }
   };
@@ -70,7 +71,8 @@ walk(async () => {
     return { gone: false, last };
   };
   const arrive = async (X, G, pid, k, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (seatOf(await view(X, G, pid), G, k)) return Math.round((Date.now() - t) / 1000); await sleep(700); } return -1; };
-  const run = async (name, fn) => { log("——", name); try { await fn(); } catch (e) { ck(name + "：中斷", false, e.message); for (const X of [A, B]) await X.shot(name + "_中斷"); } };
+  const ONLY = []; // 只想補跑幾段時寫段落名字
+  const run = async (name, fn) => { if (ONLY.length && !ONLY.includes(name)) return; log("——", name); try { await fn(); } catch (e) { ck(name + "：中斷", false, e.message); for (const X of [A, B]) await X.shot(name + "_中斷"); } };
 
   // ---------- 1. 打完那一手才走 ----------
   for (const [G, k, tag] of [[bj, "bin", "21點"], [hd, "wei", "德州"]]) await run(tag, async () => {
@@ -161,7 +163,7 @@ walk(async () => {
     const pc = await open(C, bj); await seatGuest(C, bj, pc, "bin"); const pa = await open(A, bj), pb = await open(B, bj);
     await bet(C, pc);
     await dialog(A, "bin"); await dialog(B, "bin");
-    await Promise.all([A, B].map(X => X.press(`${li("bin")}?.querySelector("button")`, "邀 彬彬"))); await sleep(4000);
+    await Promise.all([A, B].map(X => X.press(inviteBtn("bin"), "邀 彬彬"))); await sleep(4000);
     const got = await Promise.all([[A, pa], [B, pb]].map(async ([X, p]) => ((await view(X, bj, p)).coming || []).some(x => x.mine)));
     ck("兩桌同時按：只有一桌約得到", got.filter(Boolean).length === 1, `${got.filter(Boolean).length} 桌`);
     const L = got[0] ? B : A; await L.shot("兩桌搶_沒約到"); await closeDialog(A); await closeDialog(B); await dialog(L, "bin"); await sleep(1000); await L.shot("兩桌搶_沒約到的名單");
