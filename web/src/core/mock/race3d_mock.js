@@ -1,7 +1,7 @@
 // 開發用：#race3d 只看佩佩賽跑的立體跑道（rooms/casino/race_3d.js），資料是假的。不用登入
 //   #race3d 看馬（在閘門後面）、:half 跑到壹半、:finish 衝線、:photo 看照片判定、:win 第壹名、:wax 打蠟的、:play 從倒數演到完。後面加秒數可以停在別的時候，例如 #race3d:half:4.2
 //   :bet 押（看馬是 :cheer）、:pay 結算站上頒獎台、:paid 彩帶落完、:walk 跑完接著走上頒獎台、:dash、:dash2 有人喊到衝壹下（壹隻、兩隻壹起）、:toss 跑到壹半丟的東西飛過來、:live 分段給（照伺服器的時間壹段壹段來，演到完）、:long、:short 是 36、20 格的看馬
-//   :at:第幾格 隨機賽道（決定 0270）停在第三名跑到那壹格的時候，0 是看馬、-1 是從頭演到完；網址加 &seed=種子、&len=幾格（沒加是 2、105）
+//   :at:第幾格 隨機賽道（決定 0270）停在第三名跑到那壹格的時候，0 是看馬、-1 是從頭演到完；網址加 &seed=種子、&len=幾格（沒加是 2、105），&plus=再過幾秒
 //   框的大小照新排法甲（12-26）的四種畫面（SIZE）；上面的虛線是要讓給頭像、牌子的地方，網址加 ?box 才畫
 import { pepeKey, pillowKeyOf } from "../../../../shared/core/logic.js";
 import { h } from "../ui_dom.js";
@@ -17,7 +17,7 @@ const CASES = { dash: ["run", DASH([{ p: 2, beat: 5, by: ["mi"] }]), 4.65], dash
 function onTrack(at) {
   const { base, run, when } = trackMock(); if (!at) return ["bet", { ...base, things: [] }];
   const more = { ...base, up: null, run: { start: Date.now() + 3000, ...run } }; if (at > 0 && /[?&]dash\b/.test(location.search)) more.run.surge = [{ p: 1, beat: Math.floor(when(at) / (more.run.beatMs / 1000)), by: ["lo"] }]; // &dash：那時候剛好有人喊到衝壹下，看那行字擋到誰
-  return at < 0 ? ["run", more] : ["run", more, when(at)];
+  return at < 0 ? ["run", more] : ["run", more, when(at) + Number(new URLSearchParams(location.search).get("plus") || 0)];
 }
 export async function openRace3d(arg = "start", at) {
   const SIZE = { 360: { cheer: [322, 211], bet: [322, 211], run: [322, 346], pay: [322, 311] }, 375: { cheer: [337, 380], bet: [337, 380], run: [337, 500], pay: [337, 470] }, 1366: { cheer: [1250, 232], bet: [1250, 275], run: [1250, 322], pay: [1250, 412] }, 1707: { cheer: [1590, 430], bet: [1590, 475], run: [1590, 520], pay: [1590, 610] } }; // 1707 和 375 是照螢幕多出來的高推的
