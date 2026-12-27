@@ -10,6 +10,7 @@ import { btn, h } from "../../core/ui_dom.js";
 import { handEl } from "./ui_casino.js";
 import { holdemGiftCard } from "./holdem_gift.js";
 import { itemPic, itemTurn, ringKey } from "./holdem_item_fx.js";
+import { HD_TUNES } from "../../../../shared/casino/tune.js";
 
 export const isGod = v => !!v && v.ed === "god";
 const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
@@ -25,6 +26,7 @@ export const ITEMS = {
   swap: { name: "變牌", short: "變牌", icon: itemPic("swap"), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
   regret: { name: "後悔眼鏡", short: "後悔眼鏡", tiny: "後悔", gift: "蓋牌的那手，看沒發出來的牌。", icon: itemPic("regret"), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
   ink: { name: "隱形藥水", short: "隱形藥水", tiny: "藥水", unit: "瓶", gift: "在自己的牌上做記號，別人拿到時你看得出來。", icon: itemPic("ink"), say: () => ["在自己的壹張底牌做記號。", `之後 ${inkN().hands} 手，別人拿到這張，`, "你看得出來。"], go: "做記號" },
+  radio: { name: "口袋收音機", short: "收音機", tiny: "音樂", icon: itemPic("radio"), say: () => ["全桌聽到壹小段音樂，壹手放壹次。"], go: "放給全桌" },
 };
 // 餐車賣的也用同壹份名字、小圖、說明（ui_casino_diner.js）
 export const itemInfo = k => ITEMS[k] || null;
@@ -46,9 +48,18 @@ export function watchKey(st, hi, act) {
   return h("button", { type: "button", class: "hdi-item hdi-watch" + (why ? " off" : "") + (st.item === "watch" ? " on" : ""), "aria-label": `看錶，${name}${why ? "，" + why : ""}`, "aria-expanded": String(st.item === "watch"), onClick: () => act.item(st.item === "watch" ? null : "watch") },
     h("i", null, deskPic(ringKey(hi.watch))), h("span", null, h("b", null, "看錶")));
 }
-const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink"];
+const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink", "radio"];
 const LOOK = ["ink", "west", "us", "regret"], REST = ["ring", "radio", "choco", "swap"]; // 桌上擺的順序
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : k === "watch" ? null : hi.have[k]);
+// 收音機正在放的那段還剩幾毫秒（v.radio.until 跟 v.now 同壹個時鐘；從這個畫面第壹次畫出來起算）
+const gotAt = new WeakMap();
+export function radioLeft(v) {
+  if (!v.radio || !v.radio.until) return 0;
+  if (!gotAt.has(v)) gotAt.set(v, performance.now());
+  return Math.max(0, v.radio.until - v.now - (performance.now() - gotAt.get(v)));
+}
+const radioWhy = v => (v.radio.why === "等這首放完。" && !radioLeft(v) ? "" : v.radio.why);
+const whyOf = (v, k) => (k === "radio" ? radioWhy(v) : v.hi.why[k]);
 
 // 換手、換人、不能用了：打開著的小卡和選到一半的收起來
 export function itemSync(st, v) {
@@ -70,28 +81,32 @@ export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：
 // ---------- 桌邊那一排和小卡 ----------
 // 我的記號：最新的三張，多的只寫還有幾張（小卡不能越長越高）
 const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.over ? "蓋掉了" : m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
-function cardEl(st, hi, act) {
-  const k = st.item, it = infoOf(hi, k), n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
+function cardEl(st, v, act) {
+  const hi = v.hi;
+  const k = st.item, it = infoOf(hi, k), n = k === "radio" ? null : haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : whyOf(v, k);
+  const tune = k === "radio" ? st.radioTune || v.radio.tune : "", tunes = k !== "radio" ? null : h("div", { class: "hd-tune-row hdi-tunes", role: "group", "aria-label": "選壹首" }, HD_TUNES.map(x => h("button", { type: "button", class: "bk-chip" + (tune === x.id ? " on" : ""), "aria-pressed": String(tune === x.id), onClick: () => { st.radioTune = x.id; act.item("radio"); } }, x.name)));
   return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(modelOf(hi, k)),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
+    tunes,
     why ? h("p", { class: "hdi-why" }, why) : null,
-    why ? null : h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), btn(it.go, () => act.use(k), "small primary", { disabled: st.busy ? true : null })));
+    why ? null : h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), btn(it.go, () => act.use(k), "small primary", { disabled: st.busy || (k === "radio" && !tune) ? true : null })));
 }
 const pickSay = p => (p.k === "swap" ? "點你要換的那張牌" : p.k === "ink" ? "點你要做記號的那張牌" : "點壹位對手，看他的牌");
 export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
+  const left = radioLeft(v); clearTimeout(st.radioTimer); if (left) st.radioTimer = setTimeout(() => act.redraw(), left + 80); // 放完了：鈕自己亮回來
   if (st.pick) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick)), btn("先不要", () => act.item(null), "small"));
   const one = k => {
-    const it = infoOf(hi, k), all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = hi.why[k]; // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
+    const it = infoOf(hi, k), all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = whyOf(v, k); // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
     return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (n === 0 ? " out" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) },
       h("i", null, deskPic(modelOf(hi, k))),
       h("span", null, h("b", null, k === "ring" && window.innerWidth <= 760 ? "戒指" : it.tiny && window.innerWidth <= 1500 ? it.tiny : it.short), n == null ? null : h("em", null, n === 0 ? "用完" : String(n))));
   };
   // 左邊看牌用的、右邊其他的；每邊高的排前面（電腦在後排）。沒開的不畫、不留空位
-  const side = (cls, ks) => h("div", { class: "hdi-side " + cls }, ks.filter(k => ITEMS[k] && (k !== "ink" || "ink" in hi.why)).map(one));
-  return h("div", { class: "hdi-bar desk", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, hi, act) : null, side("l", LOOK), side("r", REST));
+  const side = (cls, ks) => h("div", { class: "hdi-side " + cls }, ks.filter(k => ITEMS[k] && (k !== "ink" || "ink" in hi.why) && (k !== "radio" || v.radio)).map(one));
+  return h("div", { class: "hdi-bar desk", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, v, act) : null, side("l", LOOK), side("r", REST));
 }
 
 // ---------- 桌上：看到的牌、誰做了什麼、選看誰 ----------
@@ -115,8 +130,11 @@ const under = (tag, card) => requestAnimationFrame(() => {
 export function decorSeats(st, v, seats) {
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
+  const left = radioLeft(v), dj = left && [...(hi.pub || [])].reverse().find(e => e.k === "radio"), plate = dj && by.get(dj.uid) && by.get(dj.uid).querySelector(".seats-plate");
+  if (plate) { const song = HD_TUNES.find(x => x.id === dj.tune), n = h("i", { class: "hd-note" }, "♪" + (song ? " " + song.name : "")); plate.append(n); setTimeout(() => n.remove(), left); } // 放完前名牌上緣貼著音符和曲名（翊文 12-27）；不做成標籤，才不會跟他說的話疊在壹起
   const tags = new Map(); // 同壹個人同壹手做了兩件事，寫在同壹個標籤裡，不然會疊在壹起只看得到後面那個
   for (const e of hi.pub || []) {
+    if (e.k === "radio") continue;
     const say = e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e), old = tags.get(e.uid);
     if (old) old.append("・" + say); else if (by.get(e.uid)) { const t = h("span", { class: "hdi-tag" }, say); tags.set(e.uid, t); by.get(e.uid).append(t); }
     if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) overCard(c, "hdi-eyed"); }

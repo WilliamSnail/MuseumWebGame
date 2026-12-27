@@ -134,7 +134,8 @@ T("持股紀錄只存變動：存檔小；舊格式照讀；清掉的舊事件�
   for (const id of ids) w.stk.own[id] = 1234;
   const base = JSON.stringify(w.stk).length;
   for (let i = 0; i < 60; i++) { roll(G, s, i); G.casStockPegSync(w, s.house); w.stk.own[ids[i % ids.length]] += 1; }
-  assert.ok(JSON.stringify(w.stk).length - base < 6000, "多了 " + (JSON.stringify(w.stk).length - base));
+  assert.strictEqual(Object.keys(w.stk.dv.start).length, 12, "舊欄位跟以前壹樣 12 天");
+  assert.ok(JSON.stringify(w.stk.dv.log).length < 6000, "新欄位 " + JSON.stringify(w.stk.dv.log).length);
   const old = wallet(G, 100);
   old.stk.dv = { done: {}, start: { [DAY(0)]: { [ID]: 100 }, [DAY(1)]: {} }, last: DAY(1) };
   G.casStockFix(old);
@@ -168,8 +169,8 @@ T("換匯成交後補股數：只加在那天以後的紀錄，每天各加壹�
 T("舊欄位照舊格式（部署中、退版時舊程式讀得懂）：換回新程式，歷史還在、舊程式寫的那幾天算數", G => {
   const s = fresh(G), w = wallet(G, 100);
   for (const i of [0, 1, 2]) { roll(G, s, i); G.casStockPegSync(w, s.house); }
-  assert.deepStrictEqual(Object.keys(w.stk.dv.start), [DAY(2)], "舊欄位只留最近壹天");
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(w.stk.dv.start[DAY(2)])), { [ID]: 100 }, "整份，不是只有變動");
+  assert.deepStrictEqual(Object.keys(w.stk.dv.start), [DAY(0), DAY(1), DAY(2)]);
+  for (const i of [0, 1, 2]) assert.deepStrictEqual(JSON.parse(JSON.stringify(w.stk.dv.start[DAY(i)])), { [ID]: 100 }, "舊欄位每天整份");
   // 舊程式：刪掉 0、往 dv.start 加當天整份、超過 12 天丟掉；不認得 dv.log
   w.stk.dv.start[DAY(3)] = { [ID]: 100 }; w.stk.own[ID] = 130; w.stk.dv.start[DAY(4)] = { [ID]: 130 }; w.stk.dv.last = DAY(4);
   roll(G, s, 5); G.casStockFix(w);
@@ -184,6 +185,93 @@ T("第壹次看到的時間：新事件才記，再抓到不改；以前就有�
   const two = G.stDivSeen(one, [a, b], 200);
   assert.strictEqual(two[0].seen, undefined); assert.strictEqual(two[1].seen, 100);
   assert.strictEqual(G.stDivSeen(null, [a], 300)[0].seen, 300);
+});
+T("除息日到分割日之間沒上線、股利又晚到：照分割前的股數發", G => {
+  const s = fresh(G), w = wallet(G, 1000);
+  G.casStockPegSync(w, s.house);
+  roll(G, s, 5); G.casStockSetDiv(s.house, { ev: [split(3, 10)] }); G.casStockPegSync(w, s.house);
+  assert.strictEqual(own(w), 10000);
+  roll(G, s, 7); G.casStockSetDiv(s.house, { ev: [split(3, 10), div(1, 3)] });
+  const c = w.chips; G.casStockPegSync(w, s.house);
+  assert.strictEqual(w.chips - c, 3000 - Math.ceil(3000 * 3011 / 10000));
+});
+// origin/main 的舊讀寫邏輯照抄（持股紀錄、領過清單、股利和配股的股數與現金）
+function oldTouch(G, w, house) {
+  const S = w.stk, H = house.stk, dv = S.dv, n = v => Math.max(0, Math.floor(+v || 0));
+  { const ks = Object.keys(dv.done); if (ks.length > 120) ks.sort().slice(0, ks.length - 120).forEach(k => delete dv.done[k]); }
+  for (const d of Object.keys(dv.start)) for (const k of Object.keys(dv.start[d])) if (!(n(dv.start[d][k]) > 0)) delete dv.start[d][k];
+  { const ds = Object.keys(dv.start).sort(); ds.slice(0, Math.max(0, ds.length - 12)).forEach(d => delete dv.start[d]); }
+  if (!dv.start[H.day]) dv.start[H.day] = Object.assign({}, S.own);
+  const days = Object.keys(dv.start).sort(), last = dv.last || H.day;
+  dv.last = H.day;
+  for (const e of H.div.ev) {
+    if (dv.done[e.key] || e.ex > H.day) continue;
+    dv.done[e.key] = 1;
+    if (e.ex < last) continue;
+    const d = days.find(x => x >= e.ex), sh = d ? n(dv.start[d][e.id]) : n(S.own[e.id]);
+    if (!(sh > 0)) continue;
+    if (e.kind === "div") { const got = Math.floor(G.casStockDivPx(H, e.id, e.amt) * sh); w.chips += got - Math.ceil(got * 3011 / 10000); }
+    else { const bonus = Math.floor(sh * (e.r - 1) + 1e-9); if (bonus > 0) S.own[e.id] = n(S.own[e.id]) + bonus; }
+  }
+}
+T("新舊程式輪流（新→舊→新、舊→新→舊→新、每次隨機）：不報錯，不比全用新程式多給", G => {
+  let seed = 7; const rnd = m => { seed = (seed * 48271) % 2147483647; return seed % m; };
+  for (let run = 0; run < 150; run++) {
+    const evs = [split(5 + rnd(30), [2, 3, 10][rnd(3)]), div(5 + rnd(30), 2), div(20 + rnd(20), 1)].map(e => ({ e, arr: e.ex, late: rnd(4) }));
+    const day = i => Date.parse(DAY(i)), touch = new Set([0]), trade = {};
+    for (let i = 1; i <= 50; i++) { if (rnd(3) === 0) touch.add(i); if (rnd(6) === 0) trade[i] = rnd(3) === 0 ? 0 : 1 + rnd(3) * 250; }
+    const a = 8 + rnd(15), b = a + 2 + rnd(10), c = b + 2 + rnd(10), picks = Array.from({ length: 51 }, () => rnd(2));
+    const go = isOld => {
+      const s = fresh(G), w = wallet(G, 1000);
+      for (let i = 0; i <= 50; i++) {
+        if (i) roll(G, s, i);
+        G.casStockSetDiv(s.house, { ev: evs.filter(x => day(i) >= Date.parse(x.e.ex) + x.late * 86400000).map(x => x.e) });
+        if (!touch.has(i)) continue;
+        if (isOld(i)) oldTouch(G, w, s.house); else G.casStockPegSync(w, s.house);
+        if (i in trade) { if (trade[i]) w.stk.own[ID] = own(w) + trade[i]; else delete w.stk.own[ID]; }
+      }
+      G.casStockPegSync(w, s.house);
+      return w;
+    };
+    const base = go(() => false);
+    const plans = { "新舊新": i => i >= a && i < b, "舊新舊新": i => i < a || (i >= b && i < c), "隨機": i => !!picks[i] };
+    for (const [name, p] of Object.entries(plans)) {
+      const w = go(p), tag = "第 " + run + " 組 " + name;
+      assert.ok(own(w) <= own(base), tag + " 股數 " + own(w) + " > " + own(base));
+      assert.ok(w.chips <= base.chips, tag + " 錢多 " + (w.chips - base.chips));
+    }
+  }
+});
+T("跟單、基金照淨值算的帳戶：資料晚到（隨機），最後跟準時到差不多，不多給", G => {
+  G.NUM.casino.copy.on = true;
+  let seed = 23; const rnd = m => { seed = (seed * 48271) % 2147483647; return seed % m; };
+  for (let run = 0; run < 60; run++) {
+    const r = [2, 3, 10][rnd(3)], sx = 4 + rnd(10), dx = 4 + rnd(14), sl = rnd(6), dl = rnd(6), touch = new Set([0]);
+    for (let i = 1; i <= 24; i++) if (rnd(3) === 0) touch.add(i);
+    const day = i => Date.parse(DAY(i));
+    const go = late => {
+      const s = fresh(G), lead = wallet(G, 0), fol = wallet(G, 0);
+      for (const w of [lead, fol]) { w.bond = Object.assign(w.bond || {}, { born: "2026-10-01" }); G.casLevFix(w, DAY(0)); w.lev.cr.pts = 100; }
+      assert.ok(G.casCopyLeadPut(lead, 40000000, DAY(0), s.house).ok); assert.ok(G.casCopyLeadSet(lead, true, s.house, DAY(0)).ok);
+      assert.ok(G.casStockBuy(lead.cp.lead, s.house, ID, 1000, DAY(0), null).ok);
+      const snap = d => G.casCopySnap(lead, s.house, "帶單者", d);
+      { const r = G.casCopyFollow(fol, "L1", snap(DAY(0)), { amt: 20000000, stop: 0 }, DAY(0)); assert.ok(r.ok, r.reason); }
+      G.casCopySync(fol.cp.f.L1, snap(DAY(0)), s.house, DAY(0), null, undefined, fol);
+      for (let i = 0; i <= 24; i++) {
+        if (i) roll(G, s, i);
+        if (i === sx) s.house.stk.px[ID] = Math.round(s.house.stk.px[ID] / r * 100) / 100;
+        const ev = [];
+        if (i >= sx + (late ? sl : 0)) ev.push(split(sx, r));
+        if (i >= dx + (late ? dl : 0)) ev.push(div(dx, 2));
+        G.casStockSetDiv(s.house, { ev });
+        if (i && (touch.has(i) || i === 24)) for (const w of [lead, fol]) G.casCopyTouch(w, s.house, DAY(i), null);
+      }
+      return { nav: G.casCopyNav(lead.cp.lead, s.house), fol: G.casCopyEquity(fol.cp.f.L1, s.house), own: G.casStockFix(lead.cp.lead).own[ID], fown: G.casStockFix(fol.cp.f.L1).own[ID] };
+    };
+    const a = go(false), b = go(true), tag = `第 ${run} 組 r=${r} 分割 ${sx}+${sl} 除息 ${dx}+${dl}`;
+    assert.ok(a.fown > 0, tag + " 跟單者有這支");
+    for (const k of ["nav", "fol"]) assert.ok(b[k] <= a[k] * 1.001 && b[k] >= a[k] * 0.99, tag + " " + k + " 晚 " + b[k] + " 準時 " + a[k]);
+  }
 });
 console.log(`除權息晚到：${pass} 過、${fail} 沒過`);
 process.exit(fail ? 1 : 0);
