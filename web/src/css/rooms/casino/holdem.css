@@ -419,3 +419,4 @@
 .hdi-card.hdi-write .hdi-head, .hdi-card.hdi-write .hdi-warn { grid-column: 1 / -1; } .hdi-card.hdi-write { display: block; text-align: left; } .hdi-write .hdi-go { flex-direction: row; justify-content: flex-end; margin-top: 8px; }
 .hdi-wrotet { padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #fff; background: #7A2E8E; }
 .hdi-wrote { display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+.hdi-write .hdi-head { min-height: 46px; margin-bottom: 4px; } /* 右上角的 ✕ 不壓到花色鈕 */
