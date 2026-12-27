@@ -91,7 +91,7 @@ function sync(r) {
   if ("round" in r) S.round = r.round && r.round.state === "done" && r.round.id === S.oldHand ? null : r.round; // 伺服器每次都會帶著最後那壹手；進門前就打完的不擺上桌
   if (r.house) S.house = r.house;
   if (r.wallet && r.bankHall) S.truck = r.truck || null; // 餐車賣的牌桌道具（沒開賣就沒有這一欄）
-  if (r.wallet && r.bankHall) S.ped = r.ped || null; // 餐車旁邊兜售眼鏡的客人（不在就沒有這一欄）
+  if (r.wallet && r.bankHall) { S.ped = r.peddler || null; pedHere = !!S.ped; } // 餐車旁邊兜售眼鏡的客人（不在就沒有這一欄）
   if (r.wallet && r.bankHall) S.rings = r.rings || null; // 餐車賣的戒指、手錶（同上）
   if (r.econ && Number.isFinite(r.econ.left)) S.ec = { left: r.econ.left, perDay: r.econ.perDay }; // 拚經濟今天還剩幾次（伺服器算的）
   if (r.econCard && !r.econRes) S.ecc = r.econCard; // 拚經濟小遊戲的檢視（決定 0200）；動作的結果（開拚、追加、收手）都由 ui_casino_econ.js 演完才換
@@ -205,7 +205,8 @@ function pedNew(S) {
   const day = todayStr();
   try { if (S.tab === "diner") localStorage.setItem("pepe.pedSeen", day); return localStorage.getItem("pepe.pedSeen") !== day; } catch (e) { return false; }
 }
-ADDONS.casinoPed = () => !!(S && S.ped); // 德州桌邊眼鏡小卡要知道今晚有沒有人在賣
+let pedHere = false; // 坐上德州桌以後賭場那壹頁收掉了，另外記著
+ADDONS.casinoPed = () => pedHere; // 德州桌邊眼鏡小卡要知道今晚有沒有人在賣
 function draw() {
   if (!S || !S.m.layer.isConnected) return;
   const m = S.m; S.wide = wideSide(); if (S.tab !== "diner") ADDONS.casinoDiner.leave(); // 離開餐車：立體的檯面收掉
