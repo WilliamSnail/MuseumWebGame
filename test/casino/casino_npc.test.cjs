@@ -87,7 +87,8 @@ T("邀不到的旅客灰色列出來、寫原因（0256）：邀滿、在別桌�
   const m = mk(G), { id, at } = findAt(G, m.house), why = uid => (G.casTNpcOff(m.ctx, at, uid, m.t).find(x => x.id === id) || {}).why;
   assert.strictEqual(why("a"), undefined);
   G.npcCasFix(m.house, DAY); m.house.npcCas.by[id] = { n: C(G).perNpcDay, net: 0, hands: 0 }; assert.strictEqual(why("a"), "今天被邀滿了，明天再來");
-  m.house.npcCas.by[id] = { n: 0, net: 0, hands: 0 }; m.house.npcCas.at[id] = { pid: "x", host: "z", since: at, until: at + 60000 }; assert.strictEqual(why("a"), "正在別桌，約 11 分鐘");
+  m.house.npcCas.by[id] = { n: 0, net: 0, hands: 0 }; m.house.npcCas.at[id] = { pid: "x", host: "z", since: at, until: at + 60000 }; assert.strictEqual(why("a"), undefined, "在別桌的可以約（決定 0278）");
+  m.house.npcCas.moved = { [id]: at }; assert.strictEqual(why("a"), "剛換過桌，5 分鐘後再邀"); delete m.house.npcCas.moved;
   delete m.house.npcCas.at[id]; G.npcCasCool(m.house, DAY, "a", id, at); assert.strictEqual(why("a"), "剛婉拒你，30 分鐘後再邀"); assert.strictEqual(why("b"), undefined);
   const off = G.casTNpcOff(m.ctx, at, "a", m.t), who = new Set(G.casTNpcWho(m.ctx, at, "a", m.t).map(x => x.id));
   assert.ok(off.every(x => x.why && !who.has(x.id)));
