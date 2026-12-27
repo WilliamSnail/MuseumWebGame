@@ -19,7 +19,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore } from "firebase-admin/firestore";
 import { outStockWeekend } from "../shared/stock/core.js";
 import { US_IDS, mkLen, twBackfill, usApply, usDocNew, usDocRoll, usIdx, usNeed, usNyDay, usOpenMs, usParseChart, usParseCnbcQuote, usParseNasdaq, usPreMerge, usStartIdx, usT, usTradeDay } from "../shared/stock/tw.js";
-import { twSecret } from "./tw.js";
+import { twSecret, divInfo } from "./tw.js";
 import { keepUsDay, ohlcPrep } from "./archive.js";
 import { quoteCache } from "./quote_read.js";
 
@@ -162,6 +162,7 @@ export async function stockUsRun(nowMs, fetchFn, secretFn, dbx, fxFn) {
   // 匯率：開盤那一分鐘抓；沒抓到的話開盤後 10 分鐘內每分鐘再試（今天還沒有匯率才抓）
   let fx = null;
   if (need.kind === "open" || (doc0.openIdx != null && !(doc0.fx > 0) && idx - doc0.openIdx < 10)) { try { fx = await (fxFn || fetchFx)(); } catch (e) { fx = null; } }
+  const info = await divInfo(D);
   const secret = await (secretFn || twSecret)();
   const done = await D.runTransaction(async tx => {
     const s = await tx.get(ref);
@@ -173,7 +174,7 @@ export async function stockUsRun(nowMs, fetchFn, secretFn, dbx, fxFn) {
     for (let n = 0, nd = first; nd && n < 30; n++, nd = usNeed(doc, idx)) {
       const useGot = n === 0 ? got : null;
       if (nd.fetch && n > 0) break; // 還要抓的下壹分鐘再來
-      if (!usApply(doc, nd, idx, useGot, secret)) { did.push(nd.kind + "沒做成"); break; }
+      if (!usApply(doc, nd, idx, useGot, secret, info)) { did.push(nd.kind + "沒做成"); break; }
       did.push(nd.kind + (nd.j != null ? nd.j : ""));
     }
     if (fx > 0 && doc.openIdx != null && !(doc.fx > 0)) doc.fx = fx; // 整天固定：今天已經有就不改

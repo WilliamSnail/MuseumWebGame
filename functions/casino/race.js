@@ -13,6 +13,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casRaceBehind, casRaceIdle, casRaceLags, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomLight, casRaceRoomStep, RACE_LIGHT, casRaceRoomView, casRaceLockTake, casRaceNeed, casRaceTurn, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
 import { casRaceAt } from "../shared/casino/race.js";
+import { npcMvTouch } from "../shared/casino/npc_move.js";
+import { npcMovePoke, npcMoveSettle } from "./npc_moves.js";
 import { casCfMark, casCfStart } from "../shared/casino/cashflow.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { casWkSync } from "../shared/casino/week.js";
@@ -31,7 +33,7 @@ const houseRef = () => db().doc("casinoHouse/main");
 const saveRef = uid => db().doc(`saves/${uid}`);
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
 const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
-const ACTS = ["look", "tick", "leave", "cheer", "throw", "yell", "bet", "npcWho", "npcInvite"];
+const ACTS = ["look", "tick", "leave", "cheer", "throw", "yell", "bet", "npcWho", "npcInvite", "npcCancel"];
 
 // 一個交易。me＝動作的人（沒有＝只結舊的）；d＝畫面送的
 async function raceTxn(me, d) {
@@ -41,7 +43,7 @@ async function raceTxn(me, d) {
     return await db().runTransaction(async tx => {
       const rs = await tx.get(raceRef()), state = rs.exists ? parse(rs) : casRaceRoomNew();
       const t0 = now(), day = taipeiDay(t0); // 讀到狀態以後才拿時間：排隊等過、重試都要重看
-      if (!me && (state.settled || state.race === casRaceAt(t0).race)) return null;
+      if (!me && !(d && d.poke) && (state.settled || state.race === casRaceAt(t0).race)) return null; // poke：別桌推過來的（邀別桌的旅客），照樣往前走一步
       const ids = casRaceNeed(state, me && me.uid, me && d.act, t0); // 只鎖用得到的錢包；大家的畫面交易完另外讀
       const [hs, ss, ...ws] = await Promise.all([tx.get(houseRef()), me && d.act === "throw" ? tx.get(saveRef(me.uid)) : null, ...ids.map(id => tx.get(walletRef(id)))]);
       const wallets = {};
@@ -64,7 +66,8 @@ async function raceTxn(me, d) {
       let rev = null;
       if (ctx.saveDirty && ss && ss.exists) { rev = ss.data().rev + 1; tx.set(saveRef(me.uid), { data: JSON.stringify(S), rev, updatedAt: FieldValue.serverTimestamp() }); }
       const view = casRaceRoomView(state, house, day, t0);
-      return { r, view, state, house, wallets, day, t0, P, rev, behind: casRaceBehind(state, t0) };
+      const mv = npcMvTouch(house, t0, "race", "race").concat(ctx.mvAlso || []); // 別桌的旅客：動完以後要推哪幾桌
+      return { r, mv, view, state, house, wallets, day, t0, P, rev, behind: casRaceBehind(state, t0) };
     }).then(out => (out ? mineFor(out, me, d) : out));
   } finally { setRng(null); }
 }
@@ -137,6 +140,13 @@ async function publish(out) {
     })),
   ]);
 }
+// 別的牌桌推過來（npc_moves.js）：往前走一步、寫回、推畫面，回它那邊還要推誰
+npcMovePoke.race = async () => {
+  const out = await raceTurn(null, {}, () => raceTxn(null, { poke: true }));
+  if (!out) return [];
+  if (!out.behind) await publish(out);
+  return out.mv;
+};
 // 沒有人在看、上一場還沒結算的：結掉（日報對帳以前叫）
 export async function raceSettleStale() {
   const out = await raceTurn(null, {}, () => raceTxn(null, {}));
@@ -158,6 +168,7 @@ export const casinoRace = onCall(async req => {
   const quiet = e => console.error("佩佩賽跑推畫面或通知出錯", e);
   if (!out.behind) await publish(out).catch(quiet);
   if (out.rev) await inbox(me.uid, { t: "save_changed", rev: out.rev, why: "casino" }).catch(quiet);
+  await npcMoveSettle(out.mv, { pid: "race", g: "race" });
   const { again, ...r } = out.r;
   return Object.assign(out.chips === undefined ? {} : { chips: out.chips }, r);
 });

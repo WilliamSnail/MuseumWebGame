@@ -7,7 +7,8 @@ const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ �
 //  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
 import { NUM } from "../../../../shared/core/config.js";
-import { casRaceAboutSec, casRaceRunSec } from "../../../../shared/casino/race.js";
+import { casRaceAboutSec, casRaceHit, casRaceRunSec } from "../../../../shared/casino/race.js";
+import { casSbPay } from "../../../../shared/casino/side_bets.js";
 import { trackMock } from "./race_track_mock.js";
 import { casRaceFit } from "../../../../shared/casino/race_odds.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
@@ -68,6 +69,12 @@ function build(step, uid) {
     for (const [c, set] of [[view, { L: Number(new URLSearchParams(location.search).get("len") || 105), track: Number(new URLSearchParams(location.search).get("seed") || 7), ver: 1 }], [view.next, { L: 75, track: 11, ver: 1 }]]) Object.assign(c, set, casRaceFit({ ...set, wax: c.wax }), { runSec: casRaceRunSec(set.L), aboutSec: casRaceAboutSec(set.L) });
     if (view.run && view.run.order) view.run.back = { p: 2, cell: "up", n: 3 };
   }
+  if (/[?&]combo\b/.test(location.search)) { // &combo：連贏、照順序開著（賠率是隨便寫的，只看版面）；押了的那兩筆結算看得到合行
+    const grid = f => [0, 1, 2, 3, 4].map(i => [0, 1, 2, 3, 4].map(j => (i === j ? 0 : f(i, j))));
+    if (view.odds) Object.assign(view.odds, { pair: grid((i, j) => [8.4, 6.2, 9.6, 12.5, 10.2][(i + j) % 5]), order: grid((i, j) => [16.8, 12.4, 19.2, 25, 100][(i + j) % 5]) });
+    if (running) mine.bets.push({ k: "pair", p: 1, q: 4, amt: 10000, m: 9.6 }, { k: "order", p: 4, q: 0, amt: 1000, m: 100 });
+    if (step === "pay") mine.net = who[0].net = mine.bets.reduce((a, b) => a + (casRaceHit(b, view.run.order) ? casSbPay(b.amt, b.m) : 0) - b.amt, 0); // 跟真的結算壹樣每筆加總
+  }
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
   if (/[?&]quiet\b/.test(location.search)) view.say = []; // &quiet：沒有旅客講話
   if (running && /[?&]live\b/.test(location.search)) liveRun(view, mine, step, uid);
@@ -91,7 +98,7 @@ function liveRun(v, mine, step, uid) {
 
 // mode：網址的 race=…；d：畫面送的動作。假的伺服器把公開的和自己的兩份一起回（真的走 Realtime Database）
 export function raceAnswer(mode, d, uid) {
-  if (d.act === "npcWho") return { ok: true, list: [{ id: "v-poet", name: "阿墨" }, { id: "v-taxi", name: "成哥" }], off: [] };
+  if (d.act === "npcWho") return { ok: true, list: [{ id: "v-poet", name: "阿墨" }, { id: "v-taxi", name: "成哥", from: "bj" }], off: [{ id: "v-tea", name: "阿茶", why: "先歇壹下，晚點再來" }] };
   if (d.act === "npcInvite") return { ok: false, reason: "（假的）今天先不來。" };
   if (d.act === "leave") { me = null; return { ok: true }; }
   if (mode === "flow") { const { view, mine } = flow(uid); return { ok: true, chips: mine.chips, view, mine }; }
@@ -113,7 +120,7 @@ export function raceAnswer(mode, d, uid) {
   if (d.act === "bet") {
     if (/[?&]deny\b/.test(location.search)) return { ok: false, reason: "這壹場的額度滿了。" }; // &deny：押不成
     if (mine.chips < d.amt) return { ok: false, reason: "籌碼不夠。" };
-    mine.chips -= d.amt; mine.bets.push({ k: d.k, p: d.p, amt: d.amt, m: v.odds[d.k][d.p] });
+    mine.chips -= d.amt; mine.bets.push(d.q === undefined ? { k: d.k, p: d.p, amt: d.amt, m: v.odds[d.k][d.p] } : { k: d.k, p: d.p, q: d.q, amt: d.amt, m: v.odds[d.k][d.p][d.q] });
   }
   if (d.act === "tick" && v.until < Date.now()) v.until = Date.now() + SECS[step] * 1000; // 假的：停在這壹步
   return { ok: true, chips: mine.chips, view: JSON.parse(JSON.stringify(v)), mine: JSON.parse(JSON.stringify(mine)) };

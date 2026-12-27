@@ -209,6 +209,8 @@ async function stockStatus(db) {
     console.log("  錯誤：" + (d.err || "（沒有）"));
     const all = (t, v) => { console.log("  " + t + "："); chunk(v).forEach(l => console.log(l)); }; // 每一支都印（以前截 300 字，後面的美股看不到）
     all("落後分鐘", d.lag); all("沒新行情的", d.stale);
+    const held = Object.entries(d.hold || {}); // 股價比例對不上、停著的
+    console.log("  停著的：" + (held.length ? held.map(([id, day]) => `${id} 從 ${day}（${Math.round((Date.parse(d.day) - Date.parse(day)) / 86400000)} 天）`).join("、") : "（沒有）"));
     const log = Array.isArray(d.log) ? d.log.slice(-15) : [];
     console.log("  最近的紀錄：" + (log.length ? "" : "（沒有）"));
     log.forEach(l => console.log("    " + (typeof l === "string" ? l : short(l))));
@@ -226,7 +228,7 @@ async function stockStatus(db) {
     require("./fx_status.cjs").fxStatusLines(fs3.exists ? fs3.data() : null, +NUM.casino.fx.staleMin || 0).forEach(l => console.log(l)); }
   { const ds = await db.doc("stocksDiv/latest").get(), dd = ds.exists ? ds.data() : null; // 配股息資料（決定 0112）
     console.log("配股息：" + (dd ? "更新 " + (dd.at ? new Date(dd.at).toISOString() : "-") + "　事件 " + (Array.isArray(dd.ev) ? dd.ev.length : 0) + " 筆　沒抓到 " + short(dd.failed || []) : "還沒有紀錄"));
-    if (dd && Array.isArray(dd.ev)) dd.ev.slice(-12).forEach(e => console.log("  " + e.ex + " " + e.id + " " + (e.kind === "split" ? "配股 ×" + e.r : "股利 " + e.amt))); }
+    if (dd && Array.isArray(dd.ev)) dd.ev.slice(-12).forEach(e => console.log("  " + e.ex + " " + e.id + " " + (e.kind === "split" ? "配股 ×" + e.r : "股利 " + e.amt) + (e.seen ? "　第一次看到 " + new Date(e.seen).toISOString().slice(0, 16) + "Z" : ""))); }
 }
 
 // 只讀：經濟用到的欄位（白名單，不是整份文件）。格式給 tools/check/econ_check.cjs --ledger 吃
