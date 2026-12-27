@@ -756,7 +756,7 @@ function draw() {
   const onStage = paying ? payStage(st) : picking ? (plateOnTrack(v) && !trackOf(v) ? [plate(v)] : []) : [threwLine(v)];
   const below = paying && narrow() ? onStage.splice(-1) : [];
   swapKids(E.stage, onStage.filter(Boolean).map((el, i) => keep(E.stage.children[i], el, [v.race, v.step])));
-  swapKids(E.runs, v.step === "pay" ? [] : [0, 1, 2, 3, 4].map(p => keep(E.runs.children[p], runner(st, p), [st.kind, picks, st.unit, st.busy, waiting(st).length, st.aim, st.sel, v.race, v.step, mineNow(st).chips, live])));
+  swapKids(E.runs, v.step === "pay" ? [] : [0, 1, 2, 3, 4].map(p => keep(E.runs.children[p], runner(st, p), [v.race, v.step]) /* 卡片按下去讀的都是現在的狀態，看得到的比樣子就夠：有變的那張才換，不要五張一起（會頓） */));
   if (v.step === "run") updateRank(st);
   const map = v.step === "cheer" ? null : mapBox(st); // 看馬有大看板
   swapKids(E.map, map ? [keep(E.map.firstElementChild, map, [v.race, v.step, st.bigMap, v.track, plateOnTrack(v)])] : []);
