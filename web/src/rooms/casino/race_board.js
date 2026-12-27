@@ -80,7 +80,7 @@ function placer(W, H, road, roadWide) {
     }
     return best;
   };
-  const put = (name, at, w, h, avoidRoad = true, reach = h * 6) => { const p = find(at, w, h, avoidRoad, reach); if (!p) { lost.push(name); return null; } return take(name, p[0], p[1], w, h); };
+  const put = (name, at, w, h, avoidRoad = true, reach = h * 10) => { const p = find(at, w, h, avoidRoad, reach); if (!p) { lost.push(name); return null; } return take(name, p[0], p[1], w, h); };
   return { boxes, lost, put, take };
 }
 // 拉到字牌邊上的虛線
@@ -118,14 +118,14 @@ export function boardMap(t, W, H, fs) {
   const flags = flag("起旗", S[0], "#2F9E5B") + flag("終旗", S[n], "#C8322A");
   // 彎的號碼：放在那個彎的路旁邊、拉壹條虛線；路旁沒地方才壓在路上（蓋住路會看不出形狀）
   F.corners.forEach(([a, b], i) => {
-    const at = S[Math.round((a + b) / 2)], p = P.put(`彎${i + 1}`, at, r * 2, r * 2, true, r * 5);
+    const at = S[Math.round((a + b) / 2)], p = P.put(`彎${i + 1}`, at, r * 2, r * 2, true, r * 8);
     if (p) tags += leader(at, p, r) + `<g class="bd-turn">${circle(p[0], p[1], r, i + 1, fs)}</g>`;
   });
   const tag = (name, at, t2, fill, ink) => {
     const tw = textWidth(t2, fs) + (H < 160 ? fs * 0.5 : fs), p = P.put(name, at, tw, th);
     if (p) tags += leader(at, p, th) + pill(p[0], p[1], tw, th, fill, ink, t2, fs);
   };
-  if (loop) tag("起終點", S[0], "起點也是終點", "#FFF3D6", "#160C04");
+  if (loop) tag("起終點", S[0], H < 160 ? "起終點" : "起點也是終點", "#FFF3D6", "#160C04");
   else { tag("起點", S[0], "起點", "#2F9E5B", "#fff"); tag("終點", S[n], "終點", "#C8322A", "#fff"); }
   F.slopes.forEach((s, i) => tag(`坡${i + 1}`, S[(s.a + s.b) >> 1], H < 160 ? `${s.up ? "▲" : "▼"}${s.cells}` : W < 480 ? `${s.up ? "▲" : "▼"}${s.cells}格` : `${s.up ? "▲ 上坡" : "▼ 下坡"} ${s.cells} 格`, s.up ? UP : DOWN, "#160C04"));
   F.bridges.forEach(([a, b], i) => tag(`橋${i + 1}`, S[(a + b) >> 1], "橋", "#E9C77B", "#2A1608"));
