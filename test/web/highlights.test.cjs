@@ -7,7 +7,9 @@ let n = 0;
 const t = (name, fn) => { fn(); n++; };
 const card = o => Object.assign({ title: "新玩法：賽馬", what: "押哪隻佩佩跑第壹", go: { label: "去看賽馬", room: "casino" }, from: ["a"] }, o);
 const week = o => Object.assign({ week: "2026-12-28", cards: [card()] }, o);
-const env = Object.assign({ noticeIds: ["a"], hasImg: p => p === "/week/a.webp" }, H.places());
+// 假的 webp 檔頭（VP8X）：寬高、有沒有透明、幾個位元組
+const webp = (w = 960, h = 720, alpha = true, size = 40) => { const b = Buffer.alloc(size); b.write("RIFF", 0); b.write("WEBPVP8X", 8); b[20] = alpha ? 0x10 : 0; b.writeUIntLE(w - 1, 24, 3); b.writeUIntLE(h - 1, 27, 3); return b; };
+const env = Object.assign({ noticeIds: ["a"], hasImg: p => p === "/week/a.webp" || p === "/casino/b.webp", readImg: () => webp() }, H.places());
 const bad = h => H.check(h, "2026-12-28.json", env).join("\n");
 
 t("去得了的地方讀得到：房間和視窗", () => { assert.ok(env.rooms.includes("casino") && env.rooms.includes("bank")); assert.ok(env.panels.includes("shop") && env.panels.includes("pass")); });
@@ -43,6 +45,14 @@ t("列出來的頁，那個房間的程式裡真的有", () => {
 t("沒圖的卡：畫面打開以後才擋", () => {
   assert.strictEqual(bad(week()), "");
   assert.match(H.check(week(), "2026-12-28.json", Object.assign({}, env, { needImg: true })).join(), /要有圖/);
+});
+t("專門畫的圖卡圖：格式不對會擋；現成的圖不管尺寸", () => {
+  assert.strictEqual(H.artProblem(webp()), "");
+  assert.match(H.artProblem(webp(800, 600)), /960×720，現在 800×600/); assert.match(H.artProblem(webp(960, 720, false)), /去背/);
+  assert.match(H.artProblem(webp(960, 720, true, 121 * 1024)), /121 KB/); assert.match(H.artProblem(Buffer.from("PNG")), /webp/);
+  const bad1 = { readImg: () => webp(10, 10) };
+  assert.match(H.check(week({ cards: [card({ img: "/week/a.webp" })] }), "2026-12-28.json", Object.assign({}, env, bad1)).join(), /圖卡圖要/);
+  assert.deepStrictEqual(H.check(week({ cards: [card({ img: "/casino/b.webp" })] }), "2026-12-28.json", Object.assign({}, env, bad1)), []);
 });
 t("要是星期一、檔名對得上", () => { assert.match(bad(week({ week: "2026-12-29" })), /星期一/); });
 t("repo 裡的每週主打檔都過得了檢查", () => assert.deepStrictEqual(H.load(H.DIR, { noticeIds: require("../../tools/content/notice/notices_build.cjs").ids() }).errors, []));

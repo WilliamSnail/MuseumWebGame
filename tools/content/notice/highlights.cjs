@@ -3,6 +3,7 @@
 //     "cards": [ 1～3 張 { "title": ≤12 字, "what": 可以做什麼 ≤40 字（約 30）, "flavor": 可沒有 ≤24 字,
 //                          "go": { "label": ≤8 字, "room": 房間, "params": 可沒有 } 或 { "label", "panel": 視窗, "params" },
 //                          "img": web/public 底下任何一張圖的路徑，例如 "/casino/名字.webp"（圖卡打開以後一定要有）, "from": [來源公告 id] } ],
+//     專門為圖卡畫的圖放 web/public/week/：去背 webp、960×720、不超過 120 KB；重點在正中間 640×640、四邊留 24px、不寫字不畫底色（美術統籌定的，後兩項和留邊沒有程式檢查）
 //     params 只能寫 tab（哪一頁）和賭場的 game（哪一桌），例如賽馬：{ "panel": "casino", "params": { "game": "race" } }
 //     "moved": [ 0～3 行 { "text": 搬家小字 ≤30 字, "go": 可沒有 } ] }
 // 字數含標點。怎麼挑、怎麼請沒看過程式的 AI 讀卡：content/schedule/highlights.md。
@@ -30,7 +31,27 @@ function places() {
   const panels = fs.readdirSync(web, { recursive: true }).map(String).filter(f => f.endsWith(".js")).flatMap(f => [...fs.readFileSync(path.join(web, f), "utf8").matchAll(/\bPANELS\.(\w+)\s*=[^=]/g)].map(m => m[1]));
   return { rooms: nav ? JSON.parse(nav[1]).map(r => r[0]) : [], panels: [...new Set(panels)], pages: pages() };
 }
-function check(h, name, { rooms, panels, pages: known, noticeIds, hasImg, needImg }) {
+// 專門畫的圖卡圖：讀 webp 檔頭拿寬高和有沒有透明。回傳哪裡不對（"" ＝沒問題）
+const ART = { dir: "/week/", w: 960, h: 720, kb: 120 };
+function webpInfo(b) {
+  if (b.length < 30 || b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP") return null;
+  const kind = b.toString("latin1", 12, 16);
+  if (kind === "VP8X") return { alpha: !!(b[20] & 0x10), w: b.readUIntLE(24, 3) + 1, h: b.readUIntLE(27, 3) + 1 };
+  if (kind === "VP8L") { const v = b.readUInt32LE(21); return { alpha: !!((v >>> 28) & 1), w: (v & 0x3fff) + 1, h: ((v >>> 14) & 0x3fff) + 1 }; }
+  if (kind === "VP8 ") return { alpha: false, w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+  return null;
+}
+function artProblem(buf) {
+  const i = webpInfo(buf);
+  if (!i) return "要是 webp";
+  const bad = [];
+  if (i.w !== ART.w || i.h !== ART.h) bad.push(`要 ${ART.w}×${ART.h}，現在 ${i.w}×${i.h}`);
+  if (!i.alpha) bad.push("要去背（有透明）");
+  if (buf.length > ART.kb * 1024) bad.push(`不超過 ${ART.kb} KB，現在 ${Math.ceil(buf.length / 1024)} KB`);
+  return bad.join("、");
+}
+const readImg = p => fs.readFileSync(path.join(ROOT, "web", "public", p));
+function check(h, name, { rooms, panels, pages: known, noticeIds, hasImg, needImg, readImg: read = readImg }) {
   const bad = [], say = m => bad.push(name + "：" + m);
   const text = (v, what, max, must = true) => {
     if (v === undefined && !must) return;
@@ -54,6 +75,7 @@ function check(h, name, { rooms, panels, pages: known, noticeIds, hasImg, needIm
     go(c.go, at);
     if (c.img === undefined) { if (needImg) say(at + " 要有圖（圖卡已經打開）"); }
     else if (!(typeof c.img === "string" && c.img.startsWith("/") && !c.img.includes("..") && hasImg(c.img))) say(at + " 的圖不在 web/public：" + c.img);
+    else if (c.img.startsWith(ART.dir)) { const p = artProblem(read(c.img)); if (p) say(at + " 的圖卡圖" + p + "：" + c.img); }
     if (!Array.isArray(c.from) || !c.from.length) say(at + " 要有 from（來源公告的 id）");
     else c.from.filter(id => !noticeIds.includes(id)).forEach(id => say(at + " 的 from 沒有這則公告：" + id));
   });
@@ -76,4 +98,4 @@ function load(dir = DIR, opts = {}) {
   }
   return { list, errors };
 }
-module.exports = { DIR, MAX, PAGES, places, check, load };
+module.exports = { DIR, MAX, PAGES, ART, webpInfo, artProblem, places, check, load };
