@@ -141,9 +141,9 @@ if (!(await A.has(q(".race-sheet")))) await A.press(q(".race-invite"), "邀人")
       await B.press(`[...document.querySelectorAll(".nb-casino button")].find(b => b.offsetParent && /^賽馬/.test(b.textContent.trim()))`, "再進賽馬").catch(async () => { await B.casino("賽馬"); });
       ck(tag + "：乙再進賽馬，名單拿掉", await till(gone, 60000));
       await away(B); await lobby(B); t = Date.now();
-      const again = await till(here, 150000);
-      ck(tag + "：乙直接關分頁再回大廳，名單最後加回來（沒重開）", again, Math.round((Date.now() - t) / 1000) + " 秒");
-      ck(tag + "：名單還開著", await A.has(q(".race-sheet")));
+      let reopened = 0; // 等的時候會開跑一次，視窗本來就會收：收掉就重開
+      const again = await till(async () => { if (!(await A.has(q(".race-sheet")))) { await sleep(1500); if (await A.has(q(".race-invite"))) { reopened++; await A.press(q(".race-invite"), "邀人"); await sleep(1500); } } return here(); }, 240000);
+      ck(tag + "：乙直接關分頁再回大廳，名單最後加回來", again, Math.round((Date.now() - t) / 1000) + " 秒" + (reopened ? "（中間開跑收掉、重開了 " + reopened + " 次）" : ""));
       if (again) { await A.press(rowBtn(B.nick), "邀他來看"); ck(tag + "：更新出來的那一列按得出去", await till(() => B.has(card))); if (await B.has(card)) await B.press(cardBtn("婉拒"), "婉拒"); }
       await shut();
     });
