@@ -187,6 +187,15 @@ T("改記號：開關關著用不了；開了以後戴眼鏡的人看到寫的�
   for (let i = 0; i < 9 && t.phase === "play"; i++) assert.ok(G.casHAct(t, t.toAct, "fold", 0, s.ctx, NOW).ok);
   assert.strictEqual(G.casHView(t, b, NOW, s.ctx).hi.edited, true);
 });
+T("做記號：打到一半別人看不出來，打完才說有人用過，不說誰", G => {
+  G.NUM.casino.holdem.items.ink.on = true;
+  const s = setup(G), t = s.t, keep = JSON.stringify([t.acts | 0, t.log, t.talk]);
+  assert.ok(use(G, s, s.a, { item: "ink", idx: 0 }).ok);
+  assert.strictEqual(JSON.stringify([t.acts | 0, t.log, t.talk]), keep);
+  assert.strictEqual(G.casHView(t, s.b, NOW, s.ctx).hi.inked, false);
+  for (let i = 0; i < 9 && t.phase === "play"; i++) assert.ok(G.casHAct(t, t.toAct, "fold", 0, s.ctx, NOW).ok);
+  assert.strictEqual(G.casHView(t, s.b, NOW, s.ctx).hi.inked, true);
+});
 T("改記號：有人全下不能改；寫的是看的人做過記號的牌，看到的是另一張", G => {
   G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
   const s = setup(G), t = s.t, b = [s.b, s.c][0], marked = t.deck[0];

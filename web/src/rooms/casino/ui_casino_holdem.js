@@ -11,7 +11,7 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { NET } from "../../core/net_firebase.js";
 import { dropAsk, leaveAsk, onJoinReply, openBlock, openCount, watchTables } from "./holdem_open.js";
 import { ADDONS, PANELS, setChips } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
-import { PARTY_HOOKS } from "../../panels/ui_party.js";
+import { PARTY_HOOKS, cardInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { casSfx } from "../../fx/casino_sfx.js";
 import { markWait, waitIn } from "./casino_mark.js";
@@ -19,7 +19,7 @@ import { bjPause, flyCards, gameIntro } from "./ui_casino_felt.js";
 import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { needChips, turnSpot } from "./holdem_hints.js";
-import { endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
+import { inkSetSay, endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
 import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
 import { BUBBLE_MS, SAY_MS, SHOWN_SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView, thinkPending, thinkView } from "./holdem_show.js";
 import { COMPARE_MS, compareOf } from "./holdem_compare.js";
@@ -38,6 +38,8 @@ const SLOW_MS = 2500;
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
 const seatMe = st => (st.view ? st.view.seats.find(s => s.me) : null);
+// 真的坐在桌上：框開著不算，按了「離桌」、只是在看還沒坐下都不算；正在接回座位（loading）算
+const atSeat = st => !!st && !st.left && (!!st.loading || !!seatMe(st));
 const seen = st => { const v = hideMine(st, hideSeen(st, st.think ? thinkView(st.view, st.shownK) : st.show ? showView(st.view, st.show) : st.view)), c = v && compareOf(v); return v && Object.assign({}, v, { lit: c ? (st.early === v.hand && c.first) || c.last : null, talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
 const leftSec = st => { const v = st.view; return v && v.deadline ? Math.max(0, Math.ceil((v.deadline - (v.now + (Date.now() - (st.viewAt || Date.now())))) / 1000)) : 0; };
 
@@ -92,7 +94,9 @@ function showGift(st, got) {
 // 賭神版的道具：按了就送，結果看回來的 view.hi
 async function useItem(st, k, extra = {}) {
   st.item = null; st.pick = null;
-  await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
+  const { r, how } = await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
+  const say = k === "ink" && !how && inkSetSay(r, NUM.casino.holdem.items.ink.hands);
+  if (say) note(say);
 }
 // 回傳 { r 回答（出錯是 null）, how }。how 不是空的，就是這筆已經不用管了（holdem_send.js 的 sendBack）
 async function call(st, data) {
@@ -367,7 +371,18 @@ ADDONS.casinoGame({ id: "holdem", name: "德州", ic: "users", pane: () => {
 PARTY_HOOKS.holdem = {
   open: pid => openHoldem(pid),
   isOpen: pid => !!(H && H.pid === pid),
+  sitting: () => atSeat(H), // 坐在桌上：賽馬的邀請先不接（ui_party.js 的 cantGo）
   joinReply: m => { if (onJoinReply(m)) openHoldem(m.pid); },
   say: m => { if (m.joined) note(`${m.joined} 坐下來了。`, "good"); if (m.left) note(`${m.left} 離桌了。`); },
 };
 NET.on("logout", () => { if (H) H.m.close(); });
+
+// 館友小卡「邀請同桌打德州」：自己坐在德州桌上（框關了、還沒離桌也算）才出現。在不在德州隊伍裡就是在不在桌上
+let atTable = false, offAt = null;
+const watchSeat = () => {
+  if (NET.state === "online" && !offAt && NET.me) offAt = NET.watch(`partyOf/${NET.me.id}`, async pid => { const p = pid ? await NET.read(`parties/${pid}`) : null; atTable = !!p && p.kind === "holdem"; });
+  else if (NET.state === "stopped" && offAt) { offAt(); offAt = null; atTable = false; }
+};
+NET.on("status", watchSeat);
+NET.on("logout", () => { if (offAt) offAt(); offAt = null; atTable = false; });
+cardInvite("holdem", "holdem", () => atTable);

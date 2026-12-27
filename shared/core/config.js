@@ -707,7 +707,7 @@ export const NUM = {
       // 直接用真實價（11-14，規劃 2.8l，翊文：「維持，直接用真實價即時成交」）：direct 開＝遊戲價 ＝ 倍數 × 真實價（每分鐘抓、即時成交；下面的錨點、橋、拉回、drag 都不用，測試設 false 走舊的）。
       //   staleMin 超過幾分鐘沒有新的真實價，這支暫停買賣（價停在最後一個價、標「未更新」）；holdPct 每天換日，持股市值的這個 % 從錢包搬進博物館資金（持有成本，取代 drag；%。決定 0170：0.04 → 0.025，一年約 9%；econ:check 要求一年高於 8%）。
       //   換比例零頭 stockRebase 照舊。真實價的合理範圍 sane（相對前壹收盤的倍數）：超出的當壞資料不收
-      direct: true, staleMin: 3, holdPct: 0.025, sane: [0.5, 2], jump: 1.6, jumpPx: 1.85, unhold: {}, unholdSp: {},
+      direct: true, staleMin: 3, holdPct: 0.025, sane: [0.5, 2], jump: 1.6, jumpPx: 1.85, unhold: {}, unholdSp: {}, liqSkip: 0.25 /* 股價比例對不上時用 */,
       // 台股盤中（11-14，規劃 2.8d，shared/stock/tw.js）：from／len 開盤、收盤（台灣時間 09:00 起算的分鐘，09:00～13:30 ＝ 0～270）；seg 幾分鐘壹個真實錨點；
       //   giveUp 開盤後超過幾分鐘還沒抓到第壹個價，當天不開；retry 錨點時間過了幾分鐘內重抓，再抓不到這壹段真實成分當 0；
       //   minSd 兩個錨點之間每分鐘隨機走的標準差 %；band 夾在前壹收盤 ±幾 %（台股漲跌停）；sd15 各股 15 分鐘標準差 %（規劃 2.8d 第 3 節的真實資料）
@@ -825,7 +825,7 @@ export const NUM = {
       items: { westCards: 2 /* 隱形眼鏡看對手幾張底牌（1 或 2）；說明的字讀這裡 */, on: true /* 總開關。關著＝開不了賭神版，已經開的也當傳統版 */, every: 10, chocoMs: 15000, cap: { choco: 10, regret: 10, west: 6, us: 10, ink: 10 }, gift: { choco: 6, regret: 6, west: 6, us: 6, ink: 6 }, ink: { on: false /* 隱形藥水：審查到 7 分才開 */, edit: false /* 改記號：它的畫面好了才開 */, hands: 10, each: 2 /* 一個人最多幾個亮著 */ }, chest: { p: 0.4 /* 地下寶箱開一個，多給壹樣的機率 */, perDay: 4 /* 壹天最多骰幾次（決定 0279） */, later: ["choco", "regret"] /* 第 2 次以後出哪幾樣；滿了也只在這幾樣之間換 */, w: { choco: 50, regret: 35, west: 15 }, ink: { p: 0.46, w: 15 } /* 藥水開著時：機率和藥水的權重 */ }, play: { choco: 5, regret: 10, west: 40, ink: 40, inkFrom: 20 /* 藥水的手數從這裡起算 */ } /* 打牌拿：今天第幾手給、累計幾手給 */, radio: false /* 口袋收音機（決定 0275）：畫面做好、實打、審查到 7 分才開 */, tuneMs: 9000 /* 出場曲、收音機一首最長幾毫秒：播放到這裡就停，收音機這段時間別人不能放 */, ringPerDay: 3, ringBelieve: { careful: 0.6, basic: 0.4, bold: 0.25, wild: 0.1 }, ringDoubt: 0.4, npc: { us: 0.4, swap: 0.25, scare: 0.7, show: { p: 0.35, every: 5 /* 旅客吃巧克力、轉戒指：隔幾手、到了擲多少 */, who: { "v-jie": ["ring"], "v-bin": ["choco"], "v-wei": ["ring", "choco"], "v-weima": ["choco"] } } } },
       // 旅客打牌時說話（12-25，shared/casino/holdem_say.js）：p 每種時候說的機率（%；react、board、idle 是全桌擲壹次、壹個人說；about 是旅客寫了「某某做了某事時我說」的；cheer 是館友壹手贏 cheerBB 個大盲以上，壹位旅客喝采）；
       //   lose [輸壹點點, 輸很多, 輸幾個大盲算很多]；perNpc 壹位旅客壹手最多幾句、perHand 全桌壹手最多幾句
-      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */, item: 75 /* 賭神版看到道具時接話 */, radio: 15 /* 有人放收音機：偶爾才接 */, ringfold: 100 /* 信了你的戒指蓋牌的那位自己說：壹定要說，不然不知道戒指有用 */, watch: 40 /* 抬手看錶比較常見，少說壹點 */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
+      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */, item: 75 /* 賭神版看到道具時接話 */, radio: 15 /* 有人放收音機：偶爾才接 */, inkused: 15 /* 打完公布有人用過藥水：偶爾才接 */, ringfold: 100 /* 信了你的戒指蓋牌的那位自己說：壹定要說，不然不知道戒指有用 */, watch: 40 /* 抬手看錶比較常見，少說壹點 */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },

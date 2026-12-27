@@ -27,6 +27,14 @@ export function stSnapBonus(full, e, bonus) {
   if (d && d > e.ex) full[e.ex] = Object.assign({}, full[d]);
   for (const x of Object.keys(full)) if (x > e.ex) full[x][e.id] = stN(full[x][e.id]) + bonus;
 }
+// 換股價那條路（合股、超大分割）：換股數之前先記下舊股數（除權日那壹筆），之後已經記的舊單位紀錄照比例換。
+//  不記的話，除權日以前的除息晚到時會照換完的股數發。own ＝ 換之前的持股，sh ＝ 其中除權日就有的
+export function stSnapSplit(full, own, id, at, sh, r) {
+  const d = Object.keys(full).sort().find(x => x >= at);
+  if (!d) full[at] = Object.assign({}, own, { [id]: sh });
+  else if (d > at) full[at] = Object.assign({}, full[d]);
+  for (const x of Object.keys(full)) if (x > at) { const n = stN(full[x][id]), a = Math.min(n, sh); full[x][id] = Math.floor(a * r + 1e-9) + n - a; }
+}
 export function stSnapOpen(snap, packed) {
   const out = {}; let cur = {};
   for (const d of Object.keys(snap).sort()) {

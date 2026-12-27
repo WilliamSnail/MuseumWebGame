@@ -74,3 +74,4 @@ body.nb-open .inv-card.inv-wait { display: none; } /* 不急的提示（noticeCa
   .pt-pet { width: 84px; height: 84px; }
   .pt-pick { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
 }
+@media (max-width: 700px) { .inv-out.inv-listed { display: none; } } /* 從名單邀的：鈕自己會變字，手機上不再蓋一張提示 */

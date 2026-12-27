@@ -14,7 +14,8 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
 import { NUM } from "../shared/core/config.js";
-import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
+import { PARTY, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
+import { INVITES, INVITE_KINDS } from "../shared/social/invites.js";
 import { migrateSave, setDayClock, setRng } from "../shared/core/logic.js";
 import { secretRng } from "../shared/core/logic_base.js";
 import { twSecret } from "../stock/tw.js";
@@ -89,6 +90,13 @@ export async function ledParty(uid, kind) {
 }
 
 // ---------- 邀請 ----------
+// 邀的人現在可以帶人進哪一隊：德州是坐在桌上的人都可以邀進同一桌（不一定是開桌的人），別的只有隊長
+async function inviterParty(uid, kind) {
+  if (kind !== "holdem") return ledParty(uid, kind);
+  const pid = (await rtdb().ref(`partyOf/${uid}`).get()).val();
+  const p = pid ? fixParty((await rtdb().ref(`parties/${pid}`).get()).val()) : null;
+  return p && p.phase === "lobby" && p.kind === kind && p.members[uid] ? p : null;
+}
 // 邀請的人沒等回覆就自己下去了：地下的邀請收掉，晚按接受的人看到「他先下去了」（不然會開一隊、空等他）
 export async function withdrawBoardInvites(uid) {
   const mine = (await rtdb().ref(`sent/${uid}`).get()).val() || {};
@@ -107,7 +115,7 @@ async function holdemGod(pid) {
 export const invite = onCall(async req => {
   const me = await needMember(req);
   const { to, kind } = req.data || {};
-  if (!PARTY_KINDS.includes(kind)) throw new HttpsError("invalid-argument", "不認得的邀請");
+  if (!INVITE_KINDS.includes(kind)) throw new HttpsError("invalid-argument", "不認得的邀請");
   if (typeof to !== "string" || !to || to === me.uid) throw new HttpsError("invalid-argument", "要邀請別人");
   const them = await memberOf(to);
   if (!them) throw bad("找不到這位館友");
@@ -121,8 +129,8 @@ export const invite = onCall(async req => {
     else if (iv.to === to && iv.kind === kind) throw bad(`已經邀請 ${them.nick} 了，等他回覆`);
   }
   if (Object.keys(drop).length) await rtdb().ref().update(drop);
-  // 自己是隊長、隊伍還沒開始、種類一樣：邀請進同一隊
-  const led = await ledParty(me.uid, kind);
+  // 自己是隊長（德州：坐在桌上）、隊伍還沒開始、種類一樣：邀請進同一隊
+  const led = INVITES[kind].party ? await inviterParty(me.uid, kind) : null;
   const iid = newId();
   const inv = newInvite({ iid, kind, from: me.uid, fromNick: me.nick, to, toNick: them.nick, now: t, pid: led ? led.pid : null });
   await rtdb().ref().update({ [`invites/${iid}`]: inv, [`sent/${me.uid}/${iid}`]: { to, kind, expires: inv.expires, state: "open" } });
@@ -150,14 +158,22 @@ export const inviteReply = onCall(async req => {
     await closeInvite();
     throw bad(`${inv.fromNick} 已經離線了`);
   }
+  // 不開隊伍的邀請（賽馬）：不動兩邊的隊伍，只回「去哪裡」，畫面自己走進去
+  if (!INVITES[inv.kind].party) {
+    if (req.data.game !== true) throw bad("請重新整理網頁再接受。"); // 舊網頁收得到卡、不知道要開哪裡：邀請留著
+    await closeInvite();
+    await inbox(inv.from, { t: "invite_closed", iid, reason: "came", by: me.nick });
+    return { ok: true, kind: inv.kind };
+  }
   // 沒重新整理的舊網頁不能接受賭神版的邀請（決定 0272）：邀請留著，重新整理以後再按一次
   if (inv.kind === "holdem" && req.data.god !== true) {
-    const at = await ledParty(inv.from, "holdem");
+    const at = await inviterParty(inv.from, "holdem");
     if (at && await holdemGod(at.pid)) throw bad("這桌是賭神版，請重新整理網頁再接受。");
   }
   // 加進哪一隊：邀請時記下的那一隊；不行的話，邀請的人現在當隊長的那一隊（他同時邀了好幾個人）；都沒有就開一隊新的
   let party = inv.pid ? fixParty((await rtdb().ref(`parties/${inv.pid}`).get()).val()) : null;
-  if (!party || party.phase !== "lobby" || party.leader !== inv.from) party = await ledParty(inv.from, inv.kind);
+  if (!party || party.phase !== "lobby" || !(inv.kind === "holdem" ? party.members[inv.from] : party.leader === inv.from)) party = await inviterParty(inv.from, inv.kind);
+  if (!party && inv.kind === "holdem") { await closeInvite(); throw bad(`${inv.fromNick} 已經不在德州桌上了`); } // 不替人開桌
   if (party && !party.members[me.uid] && Object.keys(party.members).length >= PARTY.maxMembers[party.kind]) {
     await closeInvite();
     await inbox(inv.from, { t: "invite_closed", iid, reason: "full", by: me.nick });
