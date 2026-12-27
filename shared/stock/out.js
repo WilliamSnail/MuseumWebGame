@@ -120,10 +120,10 @@ export function casStockFix(w) {
   S.dv.last = stDay(S.dv.last) ? S.dv.last : null; // 上次領息時的遊戲日：只領「除息日在這之後」的事件（舊錢包第一次不補領過去的，不然 1 個月內的除權會被套到早就調過價的持股上）
   if (!stBox(S.dv.done)) S.dv.done = {}; if (!stBox(S.dv.start)) S.dv.start = {};
   { for (const d of Object.keys(S.dv.start)) if (!stDay(d) || !stBox(S.dv.start[d])) delete S.dv.start[d];
-    const full = stSnapOpen(S.dv.start, S.dv.pack), ds = Object.keys(full).sort(); // 存的是變動（dv.pack），舊錢包存的是每天整份
+    const full = stSnapLoad(S.dv), ds = Object.keys(full).sort();
     ds.slice(0, Math.max(0, ds.length - NUM.casino.stock.div.snapDays)).forEach(d => delete full[d]);
     for (const d of Object.keys(full)) for (const k of Object.keys(full[d])) if (!STOCK_IDS.includes(k)) delete full[d][k];
-    S.dv.start = stSnapPack(full); if (ds.length) S.dv.pack = 1; }
+    stSnapSave(S.dv, full); }
   S.notes = (Array.isArray(S.notes) ? S.notes : []).filter(x => typeof x === "string").slice(-8);
   return S;
 }
@@ -320,6 +320,11 @@ export function casStockPegSync(w, house) {
 }
 // ---------- 配股息（決定 0112） ----------
 // 伺服器把抓到的除息、配股事件放進莊家（functions/stock/div.js 每小時抓 Yahoo，存 stocksDiv/latest；casino.js 每次交易前呼叫這個）。純函式：doc.ev 是 [{ id, kind, ex, amt|r }]
+// 伺服器抓到的事件記「第壹次看到的時間」seen（看得出資料晚幾天到）。old：上次存的；以前就有、沒記到的留空
+export function stDivSeen(old, ev, at) {
+  const key = e => e.kind + "|" + e.id + "|" + e.ex, was = old && new Map(old.map(e => [key(e), e]));
+  return ev.map(e => { const o = was && was.get(key(e)), seen = o ? o.seen : at; return seen ? Object.assign({}, e, { seen }) : e; });
+}
 const stSameEv = (a, b) => a.id === b.id && a.kind === b.kind && Math.abs(Date.parse(a.ex) - Date.parse(b.ex)) <= 10 * 86400000 && Math.abs((a.kind === "div" ? a.amt - b.amt : a.r - b.r) || 0) < 1e-6;
 export function casStockSetDiv(house, doc) {
   const H = casStockHouseFix(house), list = doc && Array.isArray(doc.ev) ? doc.ev : [];
@@ -346,7 +351,7 @@ export const casStockDivTaxPct = id => (stockIsUs(id) ? NUM.casino.stock.div.tax
 // 錢包領股息、配股（每個交易開頭由 casStockPegSync 叫）。領的股數是「除息日開始時」的持股（S.dv.start 最早的那一天 ≥ 除息日；沒有紀錄的新錢包用現在的），所以除息日當天才買的人領不到
 function casStockDivSync(w, house, S, H) {
   if (!stDay(H.day)) return;
-  const start = stSnapOpen(S.dv.start, 1);
+  const start = stSnapLoad(S.dv);
   if (!stDay(S.dv.since)) { // 舊錢包第一次：從最早那天的持股紀錄開始；領過的清單以前滿了就丟舊的（分不出領過沒有），那種從上次領息那天開始
     const first = Object.keys(start).sort()[0];
     S.dv.since = (Object.keys(S.dv.done).length >= 120 ? S.dv.last : first || S.dv.last) || H.day;
@@ -370,9 +375,20 @@ function casStockDivSync(w, house, S, H) {
     // 配股之後的除息先發過了（那時還沒配到）：配到的股數補領
     for (const o of H.div.ev) if (o.kind === "div" && o.id === e.id && o.ex > e.ex && o.ex >= S.dv.since && before.has(o.key)) pay(o, bonus);
   }
-  S.dv.start = stSnapPack(start); S.dv.pack = 1;
+  stSnapSave(S.dv, start);
 }
-// 持股紀錄只存變動（存檔小）：最早那天整份，之後只記跟前壹筆不壹樣的，0＝沒了
+// 持股紀錄：dv.log 是歷史（只存變動，存檔小）；dv.start 照舊格式（每天整份）只留最近壹天。
+//  舊程式（部署中、退版）只看 dv.start：讀得懂、只是沒有歷史；它寫的那幾天換回來時蓋過 log
+export function stSnapLoad(dv) {
+  const full = Object.assign(stSnapOpen(stBox(dv.log) ? dv.log : {}, true), stSnapOpen(stBox(dv.start) ? dv.start : {}, false));
+  return Object.fromEntries(Object.keys(full).filter(stDay).sort().map(d => [d, full[d]]));
+}
+export function stSnapSave(dv, full) {
+  const ds = Object.keys(full).sort(), last = ds[ds.length - 1];
+  if (!last) { dv.start = {}; delete dv.log; return; }
+  dv.log = stSnapPack(full); dv.start = { [last]: Object.assign({}, full[last]) };
+}
+// 只存變動：最早那天整份，之後只記跟前壹筆不壹樣的，0＝沒了
 export function stSnapOpen(snap, packed) {
   const out = {}; let cur = {};
   for (const d of Object.keys(snap).sort()) {
@@ -394,14 +410,14 @@ export function stSnapPack(full) {
 }
 // 兩個帳戶併成壹個（基金搬家，要在持股相加之前叫）：每天的持股相加。某邊沒有那天的紀錄，用它下壹筆（中間沒動過），沒有就用現在的
 export function stSnapMerge(A, B) {
-  const a = stSnapOpen(A.dv.start, 1), b = stSnapOpen(B.dv.start, 1), out = {};
+  const a = stSnapLoad(A.dv), b = stSnapLoad(B.dv), out = {};
   const at = (s, own, d) => { const k = Object.keys(s).sort().find(x => x >= d); return k ? s[k] : own; };
   for (const d of Object.keys(Object.assign({}, a, b))) {
     const o = Object.assign({}, at(a, A.own, d)), p = at(b, B.own, d);
     for (const id of Object.keys(p)) if (p[id] > 0) o[id] = stN(o[id]) + p[id];
     out[d] = o;
   }
-  A.dv.start = stSnapPack(out); A.dv.pack = 1;
+  stSnapSave(A.dv, out);
 }
 function stTwDivPay(w, house, S, H, e, sh) {
   const name = stDef(e.id).name, W = NUM.casino.world;
@@ -867,7 +883,7 @@ function stUsBuy(w, house, id, req, day, t, opts) {
 export function stUsLate(w, house, S, H, id, u, from) {
   const sh = Math.floor(u / ST_FRAC);
   if (!(sh > 0) || !stDay(H.day) || !(from < H.day)) return;
-  { const full = stSnapOpen(S.dv.start, S.dv.pack); for (const d of Object.keys(full)) if (d > from) full[d][id] = stN(full[d][id]) + sh; S.dv.start = stSnapPack(full); if (Object.keys(full).length) S.dv.pack = 1; }
+  { const full = stSnapLoad(S.dv); for (const d of Object.keys(full)) if (d > from) full[d][id] = stN(full[d][id]) + sh; stSnapSave(S.dv, full); }
   for (const e of H.div.ev) if (e.id === id && e.ex > from && e.ex <= H.day && S.dv.done[e.key]) stUsDivPay(w, house, S, H, e, sh);
 }
 FXA_FILL.buy = {

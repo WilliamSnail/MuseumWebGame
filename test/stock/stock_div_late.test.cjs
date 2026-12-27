@@ -138,7 +138,7 @@ T("持股紀錄只存變動：存檔小；舊格式照讀；清掉的舊事件�
   const old = wallet(G, 100);
   old.stk.dv = { done: {}, start: { [DAY(0)]: { [ID]: 100 }, [DAY(1)]: {} }, last: DAY(1) };
   G.casStockFix(old);
-  assert.strictEqual(G.stSnapOpen(old.stk.dv.start, 1)[DAY(1)][ID], undefined, "舊格式裡賣光的那天還是 0");
+  assert.strictEqual(G.stSnapLoad(old.stk.dv)[DAY(1)][ID], undefined, "舊格式裡賣光的那天還是 0");
   const x = wallet(G, 100), t = fresh(G);
   G.casStockPegSync(x, t.house);
   roll(G, t, 1); G.casStockSetDiv(t.house, { ev: [div(1, 2)] }); G.casStockPegSync(x, t.house);
@@ -162,8 +162,28 @@ T("換匯成交後補股數：只加在那天以後的紀錄，每天各加壹�
   const s = fresh(G), w = wallet(G, 100);
   for (const i of [0, 1, 2, 3]) { roll(G, s, i); G.casStockPegSync(w, s.house); }
   G.stUsLate(w, s.house, w.stk, s.house.stk, ID, 50 * G.ST_FRAC, DAY(1));
-  const full = G.stSnapOpen(w.stk.dv.start, w.stk.dv.pack);
+  const full = G.stSnapLoad(w.stk.dv);
   assert.deepStrictEqual([0, 1, 2, 3].map(i => full[DAY(i)][ID]), [100, 100, 150, 150]);
+});
+T("舊欄位照舊格式（部署中、退版時舊程式讀得懂）：換回新程式，歷史還在、舊程式寫的那幾天算數", G => {
+  const s = fresh(G), w = wallet(G, 100);
+  for (const i of [0, 1, 2]) { roll(G, s, i); G.casStockPegSync(w, s.house); }
+  assert.deepStrictEqual(Object.keys(w.stk.dv.start), [DAY(2)], "舊欄位只留最近壹天");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(w.stk.dv.start[DAY(2)])), { [ID]: 100 }, "整份，不是只有變動");
+  // 舊程式：刪掉 0、往 dv.start 加當天整份、超過 12 天丟掉；不認得 dv.log
+  w.stk.dv.start[DAY(3)] = { [ID]: 100 }; w.stk.own[ID] = 130; w.stk.dv.start[DAY(4)] = { [ID]: 130 }; w.stk.dv.last = DAY(4);
+  roll(G, s, 5); G.casStockFix(w);
+  const full = G.stSnapLoad(w.stk.dv);
+  assert.deepStrictEqual([0, 1, 2, 3, 4].map(i => full[DAY(i)][ID]), [100, 100, 100, 100, 130]);
+  G.casStockSetDiv(s.house, { ev: [split(2, 2)] }); G.casStockPegSync(w, s.house);
+  assert.strictEqual(own(w), 230, "照除權日開始時的股數配壹次");
+});
+T("第壹次看到的時間：新事件才記，再抓到不改；以前就有的留空", G => {
+  const a = div(1, 2), b = div(3, 2), one = G.stDivSeen([a], [a, b], 100);
+  assert.strictEqual(one[0].seen, undefined); assert.strictEqual(one[1].seen, 100);
+  const two = G.stDivSeen(one, [a, b], 200);
+  assert.strictEqual(two[0].seen, undefined); assert.strictEqual(two[1].seen, 100);
+  assert.strictEqual(G.stDivSeen(null, [a], 300)[0].seen, 300);
 });
 console.log(`除權息晚到：${pass} 過、${fail} 沒過`);
 process.exit(fail ? 1 : 0);
