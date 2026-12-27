@@ -8,7 +8,7 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { casCut } from "../../../../shared/casino/npc_reply.js";
 import { casRaceLand, casRaceLane, casRaceUsed } from "../../../../shared/casino/race_odds.js";
 import { RACE_YELLS, casRaceYellText } from "../../../../shared/casino/race_yell.js";
-import { casComing, casOffList, casWhere } from "./ui_npc_off.js";
+import { casWhere } from "./ui_npc_off.js";
 import { COUNT, raceTime } from "./race_time.js";
 import { CAS_RACE_TEXT } from "../../../../shared/casino/text.js";
 import { nowMs } from "../../../../shared/core/logic_base.js";
@@ -299,7 +299,12 @@ function faces(st) {
   const v = st.view, here = v.who.filter(w => !w.away), list = here.slice(0, FACES), full = here.filter(w => w.npc).length >= TRAVELERS;
   return h("div", { class: "race-faces" }, list.map(w => h("div", { class: "race-who" + (w.uid === myId() ? " me" : ""), "data-uid": w.uid }, faceOf(w), h("b", null, w.uid === myId() ? "你" : w.name))),
     here.length > FACES || full ? h("small", { class: "race-rest" }, here.length > FACES ? h("span", null, `還有 ${here.length - FACES} 位`) : null, full ? h("span", null, "旅客滿了") : null) : null,
-    full ? null : h("button", { type: "button", class: "race-invite", onClick: () => invite(st) }, "＋邀人"));
+    waitSlot(st) || (full ? null : h("button", { type: "button", class: "race-invite", onClick: () => invite(st) }, "＋邀人")));
+}
+// 約了別桌的旅客、還沒走到：「邀人」那格換成他的頭像；點開名單，他那張卡的鈕是取消（決定 0278）
+function waitSlot(st) {
+  const list = st.view.coming || [], x = list[0];
+  return x ? h("button", { type: "button", class: "race-invite is-wait", "aria-label": `${x.name}打完這手就過來`, onClick: () => invite(st) }, npcFace("npc:" + x.id, x.name), h("span", null, list.length > 1 ? `等 ${list.length} 位` : "等等來")) : null;
 }
 async function invite(st) {
   st.sheet = "invite"; st.guests = null; draw();
@@ -309,16 +314,17 @@ async function invite(st) {
 }
 const sheetBox = (st, label, ...kids) => h("div", { class: "race-sheet hex", role: "dialog", "aria-label": label },
   h("p", { class: "race-sheet-head" }, h("b", null, label), btn("關掉", () => { st.sheet = null; draw(); }, "small")), ...kids);
+// 名單：在等的、邀得動的、現在邀不到的都是同壹種小卡，差在鈕的位置放什麼
+const guestCard = (x, note, tail, cls = "") => h("p", { class: "race-guest" + cls }, npcFace("npc:" + x.id, x.name), h("span", { class: "race-guest-who" }, h("b", null, x.name), note), tail);
 function inviteSheet(st) {
-  return sheetBox(st, "邀旅客到跑道邊",     !st.guests ? h("p", null, "正在看誰有空……") : !st.guests.length ? h("p", null, "現在沒有旅客有空。")
-      : h("div", { class: "race-guests" }, st.guests.map(x => h("p", { class: "race-guest" }, npcFace("npc:" + x.id, x.name), h("span", { class: "race-guest-who" }, h("b", null, x.name), x.from !== undefined ? casWhere(x) : null), btn("邀他來看", () => { st.sheet = null; act(st, { act: "npcInvite", id: x.id }); }, "small primary")))),
-    st.guests ? casOffList(st.off) : null);
-}
-// 約了別桌的旅客、還沒走到：蓋在跑道上面，自己約的可以取消（決定 0278）
-function comeLine(st) {
-  const el = casComing((st.view.coming || []).map(x => Object.assign({ mine: x.host === myId() }, x)), id => act(st, { act: "npcCancel", npc: id }));
-  if (el) el.classList.add("on-felt");
-  return el;
+  const coming = st.view.coming || [], wait = new Set(coming.map(x => x.id)), free = (st.guests || []).filter(x => !wait.has(x.id)), off = (st.off || []).filter(x => !wait.has(x.id));
+  const cancel = id => () => { st.sheet = null; act(st, { act: "npcCancel", npc: id }); };
+  const cards = [
+    ...coming.map(x => guestCard(x, h("small", null, "打完這手就過來"), x.host === myId() ? btn([icon("close"), " 取消"], cancel(x.id), "small") : h("small", { class: "race-guest-why" }, "等等來"))),
+    ...free.map(x => guestCard(x, x.from !== undefined ? casWhere(x) : null, btn("邀他來看", () => { st.sheet = null; act(st, { act: "npcInvite", id: x.id }); }, "small primary"))),
+    ...off.map(x => guestCard(x, null, h("small", { class: "race-guest-why" }, x.why), " off"))];
+  return sheetBox(st, "邀旅客到跑道邊",
+    !st.guests ? h("p", null, "正在看誰有空……") : cards.length ? h("div", { class: "race-guests" }, cards) : h("p", null, "現在沒有旅客有空。"));
 }
 // 怎麼玩：原本寫在畫面右邊的說明搬到這裡。數字讀 NUM
 function howSheet(st) {
@@ -676,8 +682,8 @@ function draw() {
   let E = st.el;
   if (!E) {
     const part = c => h("div", { class: c });
-    E = st.el = { head: part("race-head"), stage: part("race-ontop"), faces: part("race-top"), say: h("div", { class: "race-say", role: "status" }), come: part("race-come"), runs: part("race-runs"), detail: part("race-detail"), bot: part("race-bottom"), over: part("race-over"), map: part("race-mapbox"), look: part("race-lookbox") };
-    E.mid = h("div", { class: "race-mid" }, st.host, E.faces, E.say, E.come, E.stage, E.map, E.look);
+    E = st.el = { head: part("race-head"), stage: part("race-ontop"), faces: part("race-top"), say: h("div", { class: "race-say", role: "status" }), runs: part("race-runs"), detail: part("race-detail"), bot: part("race-bottom"), over: part("race-over"), map: part("race-mapbox"), look: part("race-lookbox") };
+    E.mid = h("div", { class: "race-mid" }, st.host, E.faces, E.say, E.stage, E.map, E.look);
     E.root = h("div", { class: "race" }, E.head, E.mid, E.runs, E.detail, E.bot, E.over);
   }
   if (!E.root.isConnected) st.m.surface.replaceChildren(E.root);
@@ -688,11 +694,9 @@ function draw() {
   const picking = v.step === "cheer" || v.step === "bet", paying = v.step === "pay" && !!v.run;
   const live = liveSig(st);
   swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", pickSay(st), st.sel, v.things.length, mineNow(st).cheer])]);
-  swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, v.race, v.step])] : []);
+  swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, v.race, v.step, JSON.stringify(v.coming || [])])] : []);
   swapKids(E.faces, paying ? [] : [keep(E.faces.firstElementChild, faces(st))]);
   if (paying) swapKids(E.say, []);
-  const come = st.sheet ? null : comeLine(st);
-  swapKids(E.come, come ? [keep(E.come.firstElementChild, come, [st.busy, JSON.stringify(v.coming)])] : []);
   if (st.track) { if (v.step !== "run") onTrack(st, "set", v); else { const ran = [v.race, v.run && v.run.beats.length, v.things.length, !!(v.run && v.run.order)].join(); if (st.ran !== ran) { st.ran = ran; onTrack(st, "play", v); } } } // 跑的結果分段來：多一段、多丟一樣、名次出來都再叫一次
   // 跑道上面蓋的字：看馬和押是點到那隻的底細，跑是誰丟了什麼，結算是輸贏
   const onStage = paying ? payStage(st) : picking ? [] : [threwLine(v)];

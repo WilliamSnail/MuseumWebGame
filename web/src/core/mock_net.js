@@ -58,7 +58,7 @@ const NOPE = key => ({ ok: false, reason: "（假伺服器不處理這個動作�
 // 德州的假牌局在 mock/holdem_mock.js（?mock&holdem=play…）；也可以 __mock.set({ holdem: "over" })
 const holdemMode = () => OV.holdem || voteParam("holdem") || "";
 // ?mock&coming：桌邊多壹位「打完這手就過來」（看那一行和取消鈕，決定 0278）
-const withComing = r => (voteParam("coming") != null && r && r.view ? Object.assign({}, r, { view: Object.assign({}, r.view, r.view.seats && r.view.seats.length > 3 ? { seats: r.view.seats.filter(x => x.nick !== "小雨") } : {}, { coming: [{ id: "v-bin", name: "彬彬", mine: true, host: MOCK_UID, until: Date.now() + 180000 }] }) }) : r);
+const withComing = (r, who = { id: "v-bin", name: "彬彬" }) => (voteParam("coming") != null && r && r.view ? Object.assign({}, r, { view: Object.assign({}, r.view, r.view.seats && r.view.seats.length > 3 ? { seats: r.view.seats.filter(x => x.nick !== "小雨") } : {}, { coming: [{ ...who, mine: true, host: MOCK_UID, until: Date.now() + 180000 }] }) }) : r);
 const holdemReply = (mode, d) => withComing(holdemAnswer(mode, d, MOCK_UID) || NOPE(mockKey("casinoHoldem", d)));
 // 桌子（pid 不是真的）：德州、21 點同桌的後續動作一律回錄下來的那張桌子畫面
 function tableAnswer(name, d) {
@@ -136,7 +136,7 @@ export function mockCall(name, d = {}) {
   if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {})[d.mk === "grp" ? "gs" : "stocks"] || {}).list && ((FIX.responses["casino:open"].bankHall[d.mk === "grp" ? "gs" : "stocks"].list).map(x => (d.mk === "grp" ? Object.assign({}, x, { market: "grp" }) : x))), d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
   if (name === "casino" && d.act === "giver" && !(key in FIX.responses) && giverAnswer(d)) return wait(30).then(() => giverAnswer(d));
-  if (name === "casinoRace" && voteParam("race")) { r = withComing(raceAnswer(voteParam("race"), d, MOCK_UID)); if (raceLag()) return wait(raceLag()).then(() => apply(r)); }
+  if (name === "casinoRace" && voteParam("race")) { r = withComing(raceAnswer(voteParam("race"), d, MOCK_UID), { id: "v-kid", name: "糯糯" }); if (raceLag()) return wait(raceLag()).then(() => apply(r)); }
   else if (name === "casinoHoldem" && holdemMode()) r = holdemReply(holdemMode(), d);
   else if ((name === "casinoTable" || name === "casinoHoldem") && (d.act !== "open" || (name === "casinoTable" && voteParam("table")))) r = tableAnswer(name, d);
   else if (key in FIX.responses) r = clone(FIX.responses[key]);
