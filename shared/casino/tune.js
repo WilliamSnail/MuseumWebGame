@@ -47,7 +47,7 @@ export function casRadioPlay(t, uid, d, ctx, now) {
   if (!tune) return no("先選一首。");
   if (id) hiFix(w).radio = id;
   (s.hi && typeof s.hi === "object" ? s.hi : (s.hi = {})).radio = tune;
-  t.hiRadio = { until: now + Math.round(HD_TUNES.find(x => x.id === tune).sec * 1000) };
+  t.hiRadio = { until: now + Math.round(HD_TUNES.find(x => x.id === tune).sec * 1000), uid, nick: s.nick, tune }; // 誰在放記在這裡：換手會清掉 hiPub，歌還在放
   (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push({ k: "radio", uid, nick: s.nick, tune, at: t.acts | 0 });
   return { ok: true, tune };
 }
@@ -58,5 +58,8 @@ export function casTuneView(v, t, uid, ctx, now) {
   for (const s of v.seats) { const k = tnOf(ctx.wallets[s.uid]); if (k) s.tune = k; }
   v.tune = tnOf(ctx.wallets[uid]);
   // until：放到幾點（跟 v.now 同一個時鐘），畫面自己到點把鈕點亮
-  if (rdOn(t) && t.seats[uid]) v.radio = { tune: rdTune(ctx.wallets[uid]), why: casRadioWhy(t, uid, now), until: rdBusy(t, now) ? t.hiRadio.until : 0 };
+  // by：正在放的那一首（誰、哪一首），放完就沒有。小卡和名牌音符看這個，不看 hi.pub（下一手就清掉了）
+  if (!rdOn(t) || !t.seats[uid]) return;
+  v.radio = { tune: rdTune(ctx.wallets[uid]), why: casRadioWhy(t, uid, now), until: rdBusy(t, now) ? t.hiRadio.until : 0 };
+  if (v.radio.until && t.hiRadio.uid) v.radio.by = { uid: t.hiRadio.uid, nick: t.hiRadio.nick, tune: t.hiRadio.tune };
 }

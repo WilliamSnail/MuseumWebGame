@@ -77,6 +77,19 @@ T("收音機：結算時也能放；同一手第二次被擋、跨到下一手�
   assert.ok(press(G, x, "A", { tune: "a" }, NOW + sec("g")).ok); assert.strictEqual(x.t.hiRadio.until, NOW + sec("g") + sec("a"));
   x.t.phase = "wait"; assert.strictEqual(press(G, x, "B", { tune: "a" }, NOW + 60000).reason, "開局以後才能放。");
 });
+T("收音機：歌跨到下一手還知道誰在放；放完就沒有；放的人離桌也不壞", G => {
+  G.NUM.casino.holdem.items.radio = true;
+  const x = playing(G), ms = G.HD_TUNES.find(t => t.id === "g").sec * 1000, by = (u, at) => { const r = G.casHView(x.t, u, at, x.ctx).radio; return r && r.by ? JSON.parse(JSON.stringify(r.by)) : null; };
+  assert.strictEqual(by("B", NOW), null, "沒人放的時候沒有");
+  x.t.phase = "over"; assert.ok(press(G, x, "A", { tune: "g" }).ok);
+  const want = { uid: "A", nick: "A", tune: "g" };
+  assert.deepStrictEqual(by("B", NOW + 1), want);
+  assert.ok(G.casHStart(x.t, x.ctx, NOW + 1000).ok);
+  assert.deepStrictEqual(by("B", NOW + 1500), want, "換手還在");
+  G.casHLeave(x.t, "A", x.ctx, NOW + 1800);
+  assert.deepStrictEqual(by("B", NOW + 2000), want, "放的人離桌了，名字照樣在");
+  assert.strictEqual(by("B", NOW + ms), null, "放完就沒有");
+});
 T("收音機：傳統版沒有", G => {
   G.NUM.casino.holdem.items.radio = true;
   const x = playing(G, null);
