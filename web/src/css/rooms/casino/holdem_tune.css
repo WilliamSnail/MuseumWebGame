@@ -20,7 +20,7 @@
 /* 高度夠的畫面做高壹點（翊文 12-27）；矮的（1366×650、375×740）留 52，再高會壓到名牌 */
 @media (min-width: 761px) and (min-height: 761px) {
   .nb-casino .hd-felt .hdi-eds .hd-tunekey { min-height: 80px; gap: 12px; padding: 4px 12px; } .hdi-eds .hd-tk-disc { width: 72px; height: 72px; }
-  .hdi-eds .hd-tk-name small { font-size: var(--type-body); } .hdi-eds .hd-tk-name b { font-size: 1.5rem; } .hdi-eds .hd-tk-go { padding: 8px 12px; font-size: var(--type-body); }
+  .hdi-eds .hd-tk-name small { font-size: var(--type-body); } .hdi-eds .hd-tk-name b { font-size: 1.5rem; /* 字級略過：歌名是這顆鈕的主角 */ } .hdi-eds .hd-tk-go { padding: 8px 12px; font-size: var(--type-body); }
 }
 @media (max-width: 760px) and (min-height: 840px) { .nb-casino .hd-felt .hdi-eds .hd-tunekey { min-height: 68px; } .hdi-eds .hd-tk-disc { width: 64px; height: 64px; } }
 @media (min-width: 761px) and (max-height: 760px) { .hd-felt.hd-felt:has(.hdi-eds .hd-tunekey) .hdi-eds { top: 24px; gap: 6px; } .hd-felt.hd-felt:has(.hdi-eds .hd-tunekey) .hdi-ed-pic img { height: 74px; } } /* 矮的電腦：卡片縮壹點，點唱牌才不壓到名牌 */
