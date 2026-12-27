@@ -40,6 +40,8 @@ import { raceLook } from "./race_look.js";
 import { moveDots, trackFacts, trackOf, trackSvg } from "./race_minimap.js";
 import { markWait } from "./casino_mark.js";
 import { friendInvites } from "./ui_invite_friends.js";
+import { inviteFriends } from "../../../../shared/social/invites.js";
+import { cardInvite } from "../../panels/ui_party.js";
 
 // 能力讀 NUM（賠率也是讀它），拿手的那句讀文字檔
 const ABILITY = [["速度", "speed"], ["耐力", "stamina"], ["衝刺", "dash"], ["腳步", "feet"], ["爬坡", "climb"], ["轉彎", "turn"]];
@@ -147,6 +149,10 @@ function held(st, r) {
   return true;
 }
 // 兩條路來的，慢的那份可能是舊的：跑到後面了不能退回前面壹段
+// 館友小卡「邀請壹起看賽馬」：全館同壹場，不用先開桌
+cardInvite("race", "race", () => !!UI.net && !!NUM.casino.race.on);
+// 邀人時「已經在場」的：現在站在跑道邊的。押了、加了油但人走掉的（away）可以再邀
+const watchingNow = v => v.who.filter(w => !w.away).map(w => w.uid);
 const older = (was, v) => !!(was && was.race === v.race && was.step === "run" && was.run && (v.step === "bet" || v.step === "cheer" || (v.step === "run" && v.run && v.run.beats.length < was.run.beats.length)));
 function take(st, r) {
   if (held(st, r)) return;
@@ -222,6 +228,10 @@ function tick(st) {
   const say = st.say;
   if (nowMs() >= say.until && say.queue.length) { const s = nextSay(say.queue, v.run, nowMs()); say.until = s ? nowMs() + (v.step === "cheer" ? sayWait(say.queue, s.uid, v.until - nowMs(), SAY_MS) : SAY_MS) : 0; if (s) addBub(st, s); }
   if (v.step === "pay") fillSaying(st); else showBubs(st);
+  if (st.sheet === "invite") { // 館友上線、離開跑道邊：視窗開著也要跟著換（名單變了沒有人會叫 draw）
+    const sig = inviteFriends(NET.roster, watchingNow(v)).map(x => x.id).join();
+    if (sig !== st.askSig) { st.askSig = sig; draw(); }
+  }
   if (v.step === "run" && v.run) {
     const wait = Math.ceil((v.run.start - nowMs()) / 1000);
     if (st.flat && wait >= 1 && wait <= 3 && st.counted !== wait) { st.counted = wait; snd("raceTick", wait); }
@@ -335,11 +345,13 @@ function inviteSheet(st) {
     ...off.map(x => guestCard(x, null, h("small", { class: "race-guest-why" }, x.why), " off"))];
   const full = st.view.who.filter(w => w.npc && !w.away).length >= TRAVELERS; // 站滿了：只留等著走過來的（可以取消）
   const guests = full ? cards.slice(0, coming.length) : cards;
-  const box = sheetBox(st, "邀人來看賽馬",
-    ...friendInvites({ kind: "race", present: st.view.who.map(w => w.uid), sent: st.sentTo, label: "邀他來看", redraw: () => { if (alive(st)) draw(); } }),
-    h("h4", { class: "cas-ni cas-ni-h" }, "館裡的旅客"),
-    full ? h("p", { class: "cas-ni-empty" }, "旅客站滿了，等有人走。") : null,
-    !st.guests ? h("p", null, "正在看誰有空……") : guests.length ? h("div", { class: "race-guests" }, guests) : full ? null : h("p", null, st.guestsWhy || "現在沒有旅客有空。"));
+  // 電腦兩欄：左邊館友、右邊旅客；手機上下排
+  const col = (...kids) => h("div", { class: "race-askcol" }, ...kids);
+  const box = sheetBox(st, "邀人來看賽馬", h("div", { class: "race-askcols" },
+    col(...friendInvites({ kind: "race", present: watchingNow(st.view), sent: st.sentTo, label: "邀他來看", redraw: () => { if (alive(st)) draw(); } })),
+    col(h("h4", { class: "cas-ni cas-ni-h" }, "館裡的旅客"),
+      full ? h("p", { class: "cas-ni-empty" }, "旅客站滿了，等有人走。") : null,
+      !st.guests ? h("p", null, "正在看誰有空……") : guests.length ? h("div", { class: "race-guests" }, guests) : full ? null : h("p", null, st.guestsWhy || "現在沒有旅客有空。"))));
   box.classList.add("race-askbox");
   return box;
 }
