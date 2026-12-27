@@ -110,8 +110,11 @@ export function casStockFix(w) {
   if (S.dv.since !== undefined && !stDay(S.dv.since)) delete S.dv.since;
   S.dv.last = stDay(S.dv.last) ? S.dv.last : null; // 上次領息時的遊戲日：只領「除息日在這之後」的事件（舊錢包第一次不補領過去的，不然 1 個月內的除權會被套到早就調過價的持股上）
   if (!stBox(S.dv.done)) S.dv.done = {}; if (!stBox(S.dv.start)) S.dv.start = {};
-  for (const d of Object.keys(S.dv.start)) { if (!stDay(d) || !stBox(S.dv.start[d])) { delete S.dv.start[d]; continue; } for (const k of Object.keys(S.dv.start[d])) { const n = stN(S.dv.start[d][k]); if (n > 0 && STOCK_IDS.includes(k)) S.dv.start[d][k] = n; else delete S.dv.start[d][k]; } }
-  { const ds = Object.keys(S.dv.start).sort(); ds.slice(0, Math.max(0, ds.length - NUM.casino.stock.div.snapDays)).forEach(d => delete S.dv.start[d]); }
+  { for (const d of Object.keys(S.dv.start)) if (!stDay(d) || !stBox(S.dv.start[d])) delete S.dv.start[d];
+    const full = stSnapOpen(S.dv.start, S.dv.pack), ds = Object.keys(full).sort(); // 存的是變動（dv.pack），舊錢包存的是每天整份
+    ds.slice(0, Math.max(0, ds.length - NUM.casino.stock.div.snapDays)).forEach(d => delete full[d]);
+    for (const d of Object.keys(full)) for (const k of Object.keys(full[d])) if (!STOCK_IDS.includes(k)) delete full[d][k];
+    S.dv.start = stSnapPack(full); if (ds.length) S.dv.pack = 1; }
   S.notes = (Array.isArray(S.notes) ? S.notes : []).filter(x => typeof x === "string").slice(-8);
   return S;
 }
@@ -307,14 +310,18 @@ export function casStockPegSync(w, house) {
 }
 // ---------- 配股息（決定 0112） ----------
 // 伺服器把抓到的除息、配股事件放進莊家（functions/stock/div.js 每小時抓 Yahoo，存 stocksDiv/latest；casino.js 每次交易前呼叫這個）。純函式：doc.ev 是 [{ id, kind, ex, amt|r }]
+const stSameEv = (a, b) => a.id === b.id && a.kind === b.kind && Math.abs(Date.parse(a.ex) - Date.parse(b.ex)) <= 10 * 86400000 && Math.abs((a.kind === "div" ? a.amt - b.amt : a.r - b.r) || 0) < 1e-6;
 export function casStockSetDiv(house, doc) {
   const H = casStockHouseFix(house), list = doc && Array.isArray(doc.ev) ? doc.ev : [];
   const old = Object.fromEntries(H.div.ev.map(e => [e.key, e]));
+  const now = new Set(list.filter(stBox).map(e => (e.kind === "split" ? "split" : "div") + "|" + e.id + "|" + e.ex)); // 這次資料裡有的：兩筆都在就是兩筆
   for (const e of list) {
     if (!stBox(e) || !stDef(e.id) || !stDay(e.ex)) continue;
     const kind = e.kind === "split" ? "split" : "div", key = kind + "|" + e.id + "|" + e.ex;
     if (kind === "div" ? !(+e.amt > 0 && +e.amt < 1e6) : !(+e.r > 1 && +e.r <= 50)) continue;
-    old[key] = { key, id: e.id, kind, ex: e.ex, amt: kind === "div" ? +e.amt : 0, r: kind === "split" ? +e.r : 0 };
+    const x = { key, id: e.id, kind, ex: e.ex, amt: kind === "div" ? +e.amt : 0, r: kind === "split" ? +e.r : 0 };
+    if (!old[key] && Object.values(old).some(o => stSameEv(o, x) && !now.has(o.key))) continue; // 來源改了日子：還是舊的那筆（發過的不再發）
+    old[key] = x;
   }
   const cut = H.day ? stAddDays(H.day, -NUM.casino.stock.div.keep) : "0000-00-00";
   H.div.ev = Object.values(old).filter(e => e.ex >= cut).sort((a, b) => (a.ex < b.ex ? -1 : a.ex > b.ex ? 1 : a.key < b.key ? -1 : 1));
@@ -329,46 +336,83 @@ export const casStockDivTaxPct = id => (stockIsUs(id) ? NUM.casino.stock.div.tax
 // 錢包領股息、配股（每個交易開頭由 casStockPegSync 叫）。領的股數是「除息日開始時」的持股（S.dv.start 最早的那一天 ≥ 除息日；沒有紀錄的新錢包用現在的），所以除息日當天才買的人領不到
 function casStockDivSync(w, house, S, H) {
   if (!stDay(H.day)) return;
+  const start = stSnapOpen(S.dv.start, 1);
   if (!stDay(S.dv.since)) { // 舊錢包第一次：從最早那天的持股紀錄開始；領過的清單以前滿了就丟舊的（分不出領過沒有），那種從上次領息那天開始
-    const first = Object.keys(S.dv.start).sort()[0];
+    const first = Object.keys(start).sort()[0];
     S.dv.since = (Object.keys(S.dv.done).length >= 120 ? S.dv.last : first || S.dv.last) || H.day;
   }
-  if (!S.dv.start[H.day]) S.dv.start[H.day] = Object.assign({}, S.own); // 每個遊戲日第一次被碰到時記下持股（在任何買賣之前）
-  const days = Object.keys(S.dv.start).sort(), W = NUM.casino.world;
+  if (!start[H.day]) start[H.day] = Object.assign({}, S.own); // 每個遊戲日第一次被碰到時記下持股（在任何買賣之前）
+  const days = Object.keys(start).sort(), before = new Set(Object.keys(S.dv.done));
   S.dv.last = H.day;
   { const cut = stAddDays(H.day, -NUM.casino.stock.div.keep); for (const k of Object.keys(S.dv.done)) if (k.split("|")[2] < cut) delete S.dv.done[k]; } // 事件清單早就沒有的才丟
+  const pay = (e, sh) => (casFxaUsd(e.id) ? stUsDivPay(w, house, S, H, e, sh) : stTwDivPay(w, house, S, H, e, sh));
   for (const e of H.div.ev) {
     if (S.dv.done[e.key] || e.ex > H.day) continue;
     S.dv.done[e.key] = 1;
     if (e.ex < S.dv.since) continue; // 開始有持股紀錄以前的除息日：不補領（也不補配股）
-    const d = days.find(x => x >= e.ex), sh = d ? stN(S.dv.start[d][e.id]) : stN(S.own[e.id]);
+    const d = days.find(x => x >= e.ex), sh = d ? stN(start[d][e.id]) : stN(S.own[e.id]);
     if (!(sh > 0)) continue;
-    const name = stDef(e.id).name;
-    if (casFxaUsd(e.id)) { if (!stUsDivPay(w, house, S, H, e, sh)) delete S.dv.done[e.key]; else stSnapSplit(S, e); continue; } // 沒有匯率就留到下一次
-    if (e.kind === "div") {
-      const each = casStockDivPx(H, e.id, e.amt), gross0 = stSellGet(each, sh);
-      if (!(gross0 > 0)) continue;
-      const got = casWorldOut(w, house, "dividend", gross0, W); // 錢由海外付（沒有池子上限的部分）
-      if (got <= 0) continue;
-      const tax = Math.min(got, Math.ceil(got * Math.round(casStockDivTaxPct(e.id) * 100) / 10000)); // 股利所得稅：進位（跟手續費一致）
-      if (tax > 0) { w.chips -= tax; casPoolGain(house, "gov", "divTax", tax); }
-      casCount(house, "dividend", got); if (tax > 0) casCount(house, "divTax", tax);
-      stNote(S, casFill(CAS_STOCK.div.pay, { name, n: casNum(sh), each: casPx(each), got: casNum(got), tax: casNum(tax), net: casNum(got - tax) }));
-    } else {
-      const exact = sh * (e.r - 1), bonus = Math.floor(exact + 1e-9), px = (H.hist[e.ex] && H.hist[e.ex][e.id]) || H.px[e.id], frac = Math.floor((exact - bonus) * px);
-      if (S.cost[e.id] == null && S.own[e.id] > 0) S.cost[e.id] = stBuyCost(px * e.r, S.own[e.id]); // 配股之前還沒有成本記錄：用除權前的價（配股後價低了）
-      if (bonus > 0) { S.own[e.id] = stN(S.own[e.id]) + bonus; H.held[e.id] = stN(H.held[e.id]) + bonus; } // 總成本不變（股數多了、單位成本低了）
-      const cash = frac > 0 ? casWorldOut(w, house, "stockRebase", frac, W) : 0; // 配股的零股用現金補（跟換股數的零頭同一個來源）
-      casCount(house, "stockSplit", Math.max(1, bonus));
-      stNote(S, casFill(CAS_STOCK.div.split, { name, n: casNum(sh), bonus: casNum(bonus), cash: casNum(cash) }));
-      stSnapSplit(S, e);
-    }
+    if (!pay(e, sh)) { delete S.dv.done[e.key]; continue; } // 沒有匯率就留到下一次
+    if (e.kind !== "split") continue;
+    const bonus = Math.floor(sh * (e.r - 1) + 1e-9);
+    if (!(bonus > 0)) continue;
+    for (const x of days) if (x > e.ex) start[x][e.id] = stN(start[x][e.id]) + bonus; // 配股晚到：之後記的持股紀錄加上這次實際配到的股數
+    // 配股之後的除息先發過了（那時還沒配到）：配到的股數補領
+    for (const o of H.div.ev) if (o.kind === "div" && o.id === e.id && o.ex > e.ex && o.ex >= S.dv.since && before.has(o.key)) pay(o, bonus);
   }
+  S.dv.start = stSnapPack(start); S.dv.pack = 1;
 }
-// 配股晚到：除權日之後記的持股紀錄還沒有配到的股數，補上（後面的除息、除權才算得對）
-function stSnapSplit(S, e) {
-  if (e.kind !== "split") return;
-  for (const d of Object.keys(S.dv.start)) if (d > e.ex) { const n = stN(S.dv.start[d][e.id]); if (n > 0) S.dv.start[d][e.id] = n + Math.floor(n * (e.r - 1) + 1e-9); }
+// 持股紀錄只存變動（存檔小）：最早那天整份，之後只記跟前壹筆不壹樣的，0＝沒了
+export function stSnapOpen(snap, packed) {
+  const out = {}; let cur = {};
+  for (const d of Object.keys(snap).sort()) {
+    cur = Object.assign({}, packed ? cur : null, snap[d]);
+    for (const k of Object.keys(cur)) { const n = stN(cur[k]); if (n > 0) cur[k] = n; else delete cur[k]; }
+    out[d] = cur;
+  }
+  return out;
+}
+export function stSnapPack(full) {
+  const out = {}; let prev = null;
+  for (const d of Object.keys(full).sort()) {
+    const o = full[d], x = {};
+    for (const k of Object.keys(o)) if (o[k] > 0 && (!prev || o[k] !== prev[k])) x[k] = o[k];
+    if (prev) for (const k of Object.keys(prev)) if (prev[k] > 0 && !(o[k] > 0)) x[k] = 0;
+    out[d] = x; prev = o;
+  }
+  return out;
+}
+// 兩個帳戶併成壹個（基金搬家，要在持股相加之前叫）：每天的持股相加。某邊沒有那天的紀錄，用它下壹筆（中間沒動過），沒有就用現在的
+export function stSnapMerge(A, B) {
+  const a = stSnapOpen(A.dv.start, 1), b = stSnapOpen(B.dv.start, 1), out = {};
+  const at = (s, own, d) => { const k = Object.keys(s).sort().find(x => x >= d); return k ? s[k] : own; };
+  for (const d of Object.keys(Object.assign({}, a, b))) {
+    const o = Object.assign({}, at(a, A.own, d)), p = at(b, B.own, d);
+    for (const id of Object.keys(p)) if (p[id] > 0) o[id] = stN(o[id]) + p[id];
+    out[d] = o;
+  }
+  A.dv.start = stSnapPack(out); A.dv.pack = 1;
+}
+function stTwDivPay(w, house, S, H, e, sh) {
+  const name = stDef(e.id).name, W = NUM.casino.world;
+  if (e.kind === "div") {
+    const each = casStockDivPx(H, e.id, e.amt), gross0 = stSellGet(each, sh);
+    if (!(gross0 > 0)) return true;
+    const got = casWorldOut(w, house, "dividend", gross0, W); // 錢由海外付（沒有池子上限的部分）
+    if (got <= 0) return true;
+    const tax = Math.min(got, Math.ceil(got * Math.round(casStockDivTaxPct(e.id) * 100) / 10000)); // 股利所得稅：進位（跟手續費一致）
+    if (tax > 0) { w.chips -= tax; casPoolGain(house, "gov", "divTax", tax); }
+    casCount(house, "dividend", got); if (tax > 0) casCount(house, "divTax", tax);
+    stNote(S, casFill(CAS_STOCK.div.pay, { name, n: casNum(sh), each: casPx(each), got: casNum(got), tax: casNum(tax), net: casNum(got - tax) }));
+  } else {
+    const exact = sh * (e.r - 1), bonus = Math.floor(exact + 1e-9), px = (H.hist[e.ex] && H.hist[e.ex][e.id]) || H.px[e.id], frac = Math.floor((exact - bonus) * px);
+    if (S.cost[e.id] == null && S.own[e.id] > 0) S.cost[e.id] = stBuyCost(px * e.r, S.own[e.id]); // 配股之前還沒有成本記錄：用除權前的價（配股後價低了）
+    if (bonus > 0) { S.own[e.id] = stN(S.own[e.id]) + bonus; H.held[e.id] = stN(H.held[e.id]) + bonus; } // 總成本不變（股數多了、單位成本低了）
+    const cash = frac > 0 ? casWorldOut(w, house, "stockRebase", frac, W) : 0; // 配股的零股用現金補（跟換股數的零頭同壹個來源）
+    casCount(house, "stockSplit", Math.max(1, bonus));
+    stNote(S, casFill(CAS_STOCK.div.split, { name, n: casNum(sh), bonus: casNum(bonus), cash: casNum(cash) }));
+  }
+  return true;
 }
 // 持有成本（規劃 2.8l，取代 drag）：每過壹天（換日），館外股票持股市值的 holdPct% 從錢包搬進博物館資金（搬，不是燒掉）。壹次最多補 7 天；
 // 第壹次碰到（沒有記錄）只記今天，不補扣。持股市值用現在的價算（換日後第壹次碰到錢包時扣）

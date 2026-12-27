@@ -13,7 +13,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
+import { casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stSnapOpen, stSnapPack, stValue } from "../stock/out.js";
 import { casFxaOn, casFxaRates } from "../stock/fxa_wallet.js";
 import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
@@ -77,24 +77,28 @@ function ivSplitSync(I, house) {
   if (!ivBox(I.dvDone)) I.dvDone = {};
   if (!ivDay(I.dvSince)) I.dvSince = ivDay(I.dvLast) ? I.dvLast : day;
   if (!ivBox(I.snap)) I.snap = {};
-  if (!I.snap[day]) I.snap[day] = Object.fromEntries(IV_POOLS.map(k => [k, Object.assign({}, I.pool[k].own)])); // 每天第一次碰到時的持股（在任何買賣之前）
-  const days = Object.keys(I.snap).sort();
-  days.slice(0, Math.max(0, days.length - IV_SNAP_DAYS)).forEach(d => delete I.snap[d]);
+  const snap = Object.fromEntries(IV_POOLS.map(k => [k, stSnapOpen(ivBox(I.snap[k]) ? I.snap[k] : {}, 1)]));
+  for (const k of IV_POOLS) {
+    if (!snap[k][day]) snap[k][day] = Object.assign({}, I.pool[k].own); // 每天第壹次碰到時的持股（在任何買賣之前）
+    const ds = Object.keys(snap[k]).sort();
+    ds.slice(0, Math.max(0, ds.length - IV_SNAP_DAYS)).forEach(d => delete snap[k][d]);
+  }
   for (const e of evs) {
     if (I.dvDone[e.key] || e.ex > day) continue;
     I.dvDone[e.key] = 1;
     if (e.ex < I.dvSince) continue;
-    const d = days.find(x => x >= e.ex), now = H.px && +H.px[e.id] > 0 ? +H.px[e.id] : 0;
+    const now = H.px && +H.px[e.id] > 0 ? +H.px[e.id] : 0;
     for (const k of IV_POOLS) { // 照除權日開始時的股數配（資料晚到時，中間可能已經買賣過）
-      const P = I.pool[k], n = d ? ivN(I.snap[d] && I.snap[d][k] && I.snap[d][k][e.id]) : ivN(P.own[e.id]), bonus = Math.floor(n * (e.r - 1) + 1e-9);
+      const P = I.pool[k], days = Object.keys(snap[k]).sort(), d = days.find(x => x >= e.ex), n = d ? ivN(snap[k][d][e.id]) : ivN(P.own[e.id]), bonus = Math.floor(n * (e.r - 1) + 1e-9);
       if (bonus > 0) { P.own[e.id] = ivN(P.own[e.id]) + bonus; P.cost[e.id] = ivN(P.cost[e.id]); }
-      for (const x of days) if (x > e.ex) { const o = I.snap[x] && I.snap[x][k]; if (o && o[e.id] > 0) o[e.id] += Math.floor(o[e.id] * (e.r - 1) + 1e-9); }
+      if (bonus > 0) for (const x of days) if (x > e.ex) snap[k][x][e.id] = ivN(snap[k][x][e.id]) + bonus;
     }
     const old = v => !(e.ex < day && now) || Math.abs(v / now - e.r) < Math.abs(v / now - 1); // 晚到時，除權日以後記的價已經是新的
     if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => (old(v) ? stPx(v / e.r) : v));
     for (const m of [I.px, I.lastPx]) if (m && +m[e.id] > 0 && old(+m[e.id])) m[e.id] = stPx(m[e.id] / e.r);
   }
   const keys = new Set(evs.map(e => e.key)); for (const k of Object.keys(I.dvDone)) if (!keys.has(k)) delete I.dvDone[k];
+  I.snap = Object.fromEntries(IV_POOLS.map(k => [k, stSnapPack(snap[k])]));
   I.dvLast = day;
 }
 export function casInvestFix(house) {

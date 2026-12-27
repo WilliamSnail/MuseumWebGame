@@ -91,5 +91,72 @@ T("館方投資：晚到照除權日開始時的股數配，中間賣掉、換�
     if (late > 0) assert.ok(Math.abs(I().px[ID] - s.house.stk.px[ID]) < 0.02 || r < 1.2, "新價不再除一次：r=" + r + " " + I().px[ID]);
   }
 });
+T("來源改了除息日：同壹筆只給壹次；同壹週金額不同的兩筆照給兩次", G => {
+  const s = fresh(G), w = wallet(G, 100);
+  G.casStockPegSync(w, s.house);
+  roll(G, s, 3); G.casStockSetDiv(s.house, { ev: [split(1, 2), div(1, 2)] }); G.casStockPegSync(w, s.house);
+  const n = own(w), c = w.chips;
+  for (const moved of [[split(2, 2), div(2, 2)], [split(3, 2), div(3, 2)]]) { G.casStockSetDiv(s.house, { ev: moved }); G.casStockPegSync(w, s.house); }
+  assert.strictEqual(own(w), n); assert.strictEqual(w.chips, c);
+  G.casStockSetDiv(s.house, { ev: [div(1, 2), div(3, 0.5)] }); G.casStockPegSync(w, s.house);
+  assert.ok(w.chips > c, "金額不同的那筆照給");
+  const I = () => G.casInvestFix(s.house); I().pool.house.own[ID] = 100; I();
+  const own2 = I().pool.house.own[ID]; G.casStockSetDiv(s.house, { ev: [split(2, 2)] });
+  assert.strictEqual(I().pool.house.own[ID], own2, "館方也不重配");
+});
+T("晚到的空窗裡買賣過：快照加上實際配到的股數，之後的除息照那個算", G => {
+  for (const trade of [50, -100]) {
+    const s = fresh(G), w = wallet(G, 100);
+    G.casStockPegSync(w, s.house);
+    roll(G, s, 1); G.casStockPegSync(w, s.house);
+    roll(G, s, 2); G.casStockPegSync(w, s.house); w.stk.own[ID] = 100 + trade; if (!w.stk.own[ID]) delete w.stk.own[ID];
+    roll(G, s, 3); G.casStockPegSync(w, s.house);
+    G.casStockSetDiv(s.house, { ev: [split(1, 3), div(3, 2)] });
+    const c = w.chips; G.casStockPegSync(w, s.house);
+    const sh = 100 + trade + 200; // 除息那天開始時實際的股數＋配到的
+    assert.strictEqual(own(w), sh, "trade=" + trade);
+    assert.strictEqual(w.chips - c, sh * 2 - Math.ceil(sh * 2 * 3011 / 10000), "trade=" + trade);
+  }
+});
+T("除息準時、分割晚到：配到的股數補領股利，只補壹次", G => {
+  const s = fresh(G), w = wallet(G, 100);
+  G.casStockPegSync(w, s.house);
+  roll(G, s, 1); G.casStockPegSync(w, s.house);
+  roll(G, s, 3); G.casStockSetDiv(s.house, { ev: [div(3, 2)] });
+  const c = w.chips; G.casStockPegSync(w, s.house);
+  roll(G, s, 5); G.casStockSetDiv(s.house, { ev: [split(1, 3), div(3, 2)] });
+  G.casStockPegSync(w, s.house); G.casStockPegSync(w, s.house);
+  assert.strictEqual(own(w), 300);
+  assert.strictEqual(w.chips - c, (200 - Math.ceil(200 * 3011 / 10000)) + (400 - Math.ceil(400 * 3011 / 10000)));
+});
+T("持股紀錄只存變動：存檔小；舊格式照讀；清掉的舊事件不會再領", G => {
+  const s = fresh(G), w = wallet(G, 0), ids = G.STOCK_IDS;
+  for (const id of ids) w.stk.own[id] = 1234;
+  const base = JSON.stringify(w.stk).length;
+  for (let i = 0; i < 60; i++) { roll(G, s, i); G.casStockPegSync(w, s.house); w.stk.own[ids[i % ids.length]] += 1; }
+  assert.ok(JSON.stringify(w.stk).length - base < 6000, "多了 " + (JSON.stringify(w.stk).length - base));
+  const old = wallet(G, 100);
+  old.stk.dv = { done: {}, start: { [DAY(0)]: { [ID]: 100 }, [DAY(1)]: {} }, last: DAY(1) };
+  G.casStockFix(old);
+  assert.strictEqual(G.stSnapOpen(old.stk.dv.start, 1)[DAY(1)][ID], undefined, "舊格式裡賣光的那天還是 0");
+  const x = wallet(G, 100), t = fresh(G);
+  G.casStockPegSync(x, t.house);
+  roll(G, t, 1); G.casStockSetDiv(t.house, { ev: [div(1, 2)] }); G.casStockPegSync(x, t.house);
+  const c = x.chips; roll(G, t, 60); G.casStockSetDiv(t.house, { ev: [div(1, 2)] }); G.casStockPegSync(x, t.house);
+  assert.strictEqual(x.chips, c);
+});
+T("槓桿和放空的留倉單：來源改了日子，不再收付第二次", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const s = fresh(G), w = wallet(G, 0), at = i => Date.UTC(2026, 10, 16 + i, 2);
+  const src = { now: () => ({ px: s.house.stk.px[ID], idx: 0, open: false, lag: null, stale: false }), path: () => [], close: () => null };
+  const open = { now: () => ({ px: s.house.stk.px[ID], idx: 0, open: true, lag: null, stale: false }), path: () => [], close: () => null };
+  for (const side of ["long", "short"]) assert.ok(G.casLevOpen(w, s.house, { id: ID, side, lev: 2, qty: 100, hold: true }, DAY(0), at(0), open).ok);
+  for (const i of [1, 2, 3]) { roll(G, s, i); G.casLevSweep(w, s.house, DAY(i), at(i), src); }
+  G.casStockSetDiv(s.house, { ev: [div(1, 2)] }); G.casLevSweep(w, s.house, DAY(3), at(3), src);
+  const state = () => JSON.stringify([w.chips, w.lev.pos.map(p => [p.side, p.entry, p.qty, p.margin])]), one = state();
+  G.casStockSetDiv(s.house, { ev: [div(2, 2)] }); roll(G, s, 4); G.casLevSweep(w, s.house, DAY(3), at(3), src);
+  assert.strictEqual(w.lev.pos.length, 2);
+  assert.strictEqual(state(), one);
+});
 console.log(`除權息晚到：${pass} 過、${fail} 沒過`);
 process.exit(fail ? 1 : 0);
