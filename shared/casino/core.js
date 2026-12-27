@@ -24,6 +24,8 @@ export const CAS_RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J"
 export const CAS_SUITS = ["♠", "♥", "♦", "♣"];
 export const casFill = (s, o) => Object.keys(o || {}).reduce((t, k) => t.split("{" + k + "}").join(String(o[k])), String(s));
 // 金額（翊文 11-09：「數字太多可以換成中文的比如說 萬 ，億等等的」）：一萬以下照寫，一萬以上換成萬、億，最多兩位小數。無條件捨去，不會把錢寫多
+// 刷卡的排場是第幾級：0 平常、1 黑金卡、2 再拋起來（NUM.casino.payShow；只影響畫面）
+export const casPayLevel = price => NUM.casino.payShow.filter(n => price >= n).length;
 export const casNum = n => {
   const v = Math.round(+n || 0), a = Math.abs(v), sign = v < 0 ? "-" : "";
   const two = x => String(Math.floor(x * 100 + 1e-7) / 100);

@@ -97,6 +97,7 @@ function godView(v) {
   if (/[?&]radio\b/.test(q)) { // 口袋收音機：&radio=busy 是別人正在放
     const busy = /radio=busy/.test(q), dj = (/[?&]dj=me\b/.test(q) ? v.seats.find(s => s.me) : v.seats.filter(s => !s.me)[+(/[?&]dj=(\d)/.exec(q) || [0, 0])[1]] || {}).uid; // &dj=0／1／2 哪壹位對手放的，&dj=me 自己放的
     v.radio = { tune: /radio=none/.test(q) ? "" : "b", why: v.phase !== "play" ? "開局以後才能放。" : busy ? "等這首放完。" : "", until: busy ? v.now + 600000 : 0 };
+    if (busy) v.radio.by = { uid: dj, nick: "老K", tune: "d" };
     if (busy) v.hi.pub.push({ k: "radio", uid: dj, nick: "老K", tune: "d" });
   }
   { const d = /[?&]dealer=(\d)/.exec(q); if (d) v.seats.forEach((x, i) => { x.btn = i === +d[1]; }); } // &dealer=N：第幾位當莊家（看「D」的位置）

@@ -78,7 +78,7 @@ const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small"
 function cardEl(st, v, act) {
   const hi = v.hi;
   const k = st.item, it = infoOf(hi, k), n = k === "radio" ? null : haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : whyOf(v, k);
-  const dj = k === "radio" && radioLeft(v) ? [...(hi.pub || [])].reverse().find(e => e.k === "radio") : null, me = v.seats.find(s => s.me), otherOn = !!(dj && !(me && dj.uid === me.uid)); // 別人正在放：不能試聽
+  const dj = k === "radio" && radioLeft(v) ? v.radio.by : null, me = v.seats.find(s => s.me), otherOn = !!(dj && !(me && dj.uid === me.uid)); // 別人正在放：不能試聽
   const tune = k === "radio" ? st.radioTune || v.radio.tune : "", tunes = k !== "radio" ? null : h("div", { class: "hd-tune-row hdi-tunes", role: "group", "aria-label": "選壹首" }, HD_TUNES.map(x => h("button", { type: "button", class: "bk-chip" + (tune === x.id ? " on" : ""), "aria-pressed": String(tune === x.id), onClick: () => { st.radioTune = x.id; if (!otherOn) tunePreview(x.id); act.item("radio"); } }, x.name)), h("p", { class: "hdi-try" }, h("small", null, otherOn ? "別人正在放，等放完再試聽。" : "點歌名先自己聽。"), hearToggle(() => act.redraw())));
   return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : "") + (k === "ink" ? " hdi-tall" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(modelOf(hi, k)),
@@ -86,7 +86,7 @@ function cardEl(st, v, act) {
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? [canWrite(hi) ? h("span", null, "改記號：寫成別張，戴眼鏡看它的人看到你寫的。") : null, markList(hi.marks || [])] : null),
     tunes,
     why ? h("p", { class: "hdi-why" }, why) : null,
-    why && !(k === "ink" && canWrite(hi)) ? null : h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), k === "ink" && canWrite(hi) ? btn("改記號", () => act.use("relabel"), "small", { disabled: st.busy ? true : null }) : null,
+    why && !(k === "ink" && canWrite(hi)) ? null : h("div", { class: "hdi-go" }, k === "radio" && !tune ? h("small", { class: "hdi-first" }, "先點壹首") : null, btn("先不要", () => act.item(null), "small"), k === "ink" && canWrite(hi) ? btn("改記號", () => act.use("relabel"), "small", { disabled: st.busy ? true : null }) : null,
       why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy || (k === "radio" && !tune) ? true : null })));
 }
 // ---------- 改記號（藥水的第二種用法）：點自己的底牌 → 選花色和數字 → 按了才用掉 ----------
@@ -139,7 +139,7 @@ const under = (tag, card) => requestAnimationFrame(() => {
 export function decorSeats(st, v, seats) {
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
-  const left = radioLeft(v), dj = left && [...(hi.pub || [])].reverse().find(e => e.k === "radio"), plate = dj && by.get(dj.uid) && by.get(dj.uid).querySelector(".seats-plate");
+  const left = radioLeft(v), dj = left && v.radio.by, plate = dj && by.get(dj.uid) && by.get(dj.uid).querySelector(".seats-plate");
   if (plate) { const song = HD_TUNES.find(x => x.id === dj.tune), n = h("i", { class: "hd-note" }, "♪" + (song ? " " + song.name : "")); plate.append(n); setTimeout(() => n.remove(), left); } // 放完前名牌上緣貼著音符和曲名（翊文 12-27）；不做成標籤，才不會跟他說的話疊在壹起
   const tags = new Map(); // 同壹個人同壹手做了兩件事，寫在同壹個標籤裡，不然會疊在壹起只看得到後面那個
   for (const e of hi.pub || []) {
