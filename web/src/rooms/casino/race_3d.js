@@ -21,7 +21,7 @@ import { FONT, GAP, makeBanana, makeConfetti, makeCushion, makeDust, makePodium,
 import { skyOf } from "./race_hall.js";
 import { makeCourse } from "./race_course.js";
 import { makeCheers, surgeLine } from "./race_live.js";
-import { OOPS, makeGait, tiredOf } from "./race_gait.js";
+import { OOPS, makeGait, stepsOf, tiredOf } from "./race_gait.js";
 import { SLOW_SEC, raceJoin, raceTime } from "./race_time.js";
 import { makeRunners, raceIt } from "./race_troop.js";
 import { RACE_WHO } from "./race_who.js";
@@ -170,10 +170,10 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   const calm = a => { a.mv = { act: "stand", yaw: 0.5 }; a.size = 1; a.mark.scale.setScalar(1); a.mark.position.y = a.top + OVER; a.g.visible = true; a.rank.visible = a.dash.visible = false; a.wind.visible = false; a.zs.forEach(z => { z.visible = false; }); };
   // 想睡的：揉眼睛、頭上飄 Z、身體慢慢歪
   function sleepy(a, t, much = 1) { if (much <= 0) return; a.mv.act = "sleepy"; a.mv.more = { much }; a.zs.forEach((z, k) => { const u = (t * 0.45 + k * 0.5) % 1; z.visible = much > 0.5; z.position.set(0.3 + 0.22 * u, 1.1 + 0.4 * u, 0.08); z.scale.setScalar(0.6 + 0.6 * u); }); }
-  // 在第 d 格用每秒 sp 格跑；腳步照跑的距離算，才不會滑。幾乎沒前進的時候（等下壹段資料、0 格的那壹拍）原地小步跑，不站著
+  // 在第 d 格用每秒 sp 格跑；壹秒跨幾步看跑多快和坡（race_gait.js 的 stepsOf），腳才不會滑。幾乎沒前進的時候（等下壹段資料、0 格的那壹拍）原地小步跑，不站著
   const run = (a, d, sp, more) => {
-    const t = a.mv.t, s = gait.step(d) * CELL * 0.72, dt = t - a.stepT, g = gait.at(d); a.step = dt >= 0 && dt < 0.4 ? a.step + Math.max(0, s - a.stepS, dt * (more && more.oops ? 2.2 : 1.5)) : s + t; a.stepT = t; a.stepS = s;
-    Object.assign(a.mv, { act: "run", d, face: 0, more: { fast: Math.min(1.3, sp / 3.2), step: a.step, slow: 1 - c01(sp / 1.2), tired: a.tired, ...g, ...more } });
+    const t = a.mv.t, dt = t - a.stepT, on = dt >= 0 && dt < 0.4, g = gait.at(d), { rate, long } = stepsOf(sp, g, a.tired, on ? a.rate : null, dt); a.rate = rate; a.step = on ? a.step + dt * (more && more.oops ? Math.max(2.2, rate) : rate) : (d || 0) + t; a.stepT = t;
+    Object.assign(a.mv, { act: "run", d, face: 0, more: { fast: Math.min(1.3, sp / 3.2), step: a.step, long, slow: 1 - c01(sp / 1.2), tired: a.tired, ...g, ...more } });
   };
   // 還沒跑：站在閘門後面
   function wait(t) { shown = null; dust.rest(0); actors.forEach((a, p) => { calm(a); at[p] = 0; seat(a, p, line(p, 1)); const f = (v.pepe[p] || {}).form; a.mv.t = t + p * 0.7; if (f === 2) sleepy(a, t); else if (f === 0) { a.mv.act = "eager"; a.mv.more = { much: c01((3.95 - t) / 0.4) }; } }); hall.userData.gate(0); tape.userData.cut(0, 2); bits.set(0); }
@@ -256,7 +256,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   // 聲音：跨過那壹刻才響；中途進來的，前面的不補
   function hear(T) {
     const was = heard; heard = T; if (T - was > 0.6 || T < was) return; const pass = t => was < t && t <= T; [3, 2, 1].forEach(n => { if (pass(-n + 0.001)) snd("raceTick", n); }); if (pass(0.001)) snd("raceGate"); if (pass(time.win)) snd("raceTape");
-    if (T < time.end) { time.hits.forEach(e => { if (pass(e.t)) snd(e.d > 0 ? "raceSoft" : "raceSlip"); }); time.surges.forEach(e => { if (pass(e.t + 0.01)) snd("raceDash"); }); time.trips.forEach(e => { if (pass(e.t + 0.12) && !(time.cross[e.p] < e.t) && !OOPS(lost(e.p, e.t + 0.01))) snd("raceTrip"); }); if (T > 0) { const mine = [0, 1, 2, 3, 4].filter(p => actors[p].bet), xs = (mine.length ? mine : [0, 1, 2, 3, 4]).map(p => time.x(p, T)), g = gait.at(Math.max(...xs)), n = Math.floor(hops += (T - was) / time.B * (4 + 1.4 * g.fall)); if (n !== hopAt) { hopAt = n; snd("raceHop", n % 4, (g.climb - g.fall).toFixed(1)); } } /* 聽你押的那隻：上坡重、下坡輕又快 */ }
+    if (T < time.end) { time.hits.forEach(e => { if (pass(e.t)) snd(e.d > 0 ? "raceSoft" : "raceSlip"); }); time.surges.forEach(e => { if (pass(e.t + 0.01)) snd("raceDash"); }); time.trips.forEach(e => { if (pass(e.t + 0.12) && !(time.cross[e.p] < e.t) && !OOPS(lost(e.p, e.t + 0.01))) snd("raceTrip"); }); if (T > 0) { const mine = [0, 1, 2, 3, 4].filter(p => actors[p].bet), xs = (mine.length ? mine : [0, 1, 2, 3, 4]).map(p => time.x(p, T)), g = gait.at(Math.max(...xs)), n = Math.floor(hops += (T - was) / time.B * (4 + 1.4 * g.fall - 1.4 * g.climb)); if (n !== hopAt) { hopAt = n; snd("raceHop", n % 4, (g.climb - g.fall).toFixed(1)); } } /* 聽你押的那隻：上坡重、下坡輕又快 */ }
   }
 
   // ---------- 演 ----------
