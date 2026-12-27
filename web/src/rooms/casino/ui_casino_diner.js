@@ -198,7 +198,7 @@ function pedCard(x, S) {
     h("b", { class: "dn-name" }, I.name, h("small", null, I.sub), I.tag ? h("span", { class: "dn-tag" }, icon("sparkle"), I.tag) : null),
     h("span", { class: "dn-tkd" }, I.say().join("")),
     h("span", { class: "dn-tkn" }, h("span", null, `壹副可以用 ${x.n} 次`), why && say === "買" ? h("span", null, why) : null),
-    h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), price, usd ? h("small", null, `原價 ${casNum(usd / 10000)} 萬美金`) : null), b);
+    h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), price, usd ? h("small", null, `標價 ${casNum(usd / 10000)} 萬美金`) : null), b);
 }
 const pedDone = x => String(x.why || "").startsWith("今天已經買過");
 // 他說哪壹句：剛買的照款式，之後照今晚買過了、錢不夠、招呼。同壹種狀況裡不換句
@@ -211,7 +211,7 @@ const pedPic = () => { const el = h("span", { class: "npc-face dn-pedman", "aria
 function pedSection(S) {
   const list = ((S.ped && S.ped.goods) || []).filter(x => itemInfo(x.k));
   return list.length ? h("section", { class: "dn-tk dn-ped" }, h("div", { class: "dn-pedhead" }, pedPic(), h("h3", null, "精品部的客人", h("small", null, `「${pedSay(S, list)}」`))),
-    h("p", { class: "dn-pedrule" }, "壹個人壹晚最多壹副。"), h("ul", { class: "dn-cards" }, list.map(x => pedCard(x, S)))) : null;
+    h("p", { class: "dn-pedrule" }, `壹個人壹晚最多壹副。德州的賭神版用，兩種眼鏡合起來每 ${NUM.casino.holdem.items.every} 手能用壹次。`), h("ul", { class: "dn-cards" }, list.map(x => pedCard(x, S)))) : null;
 }
 function buyPed(x) {
   const id = "tk-" + x.k, S = casinoState();

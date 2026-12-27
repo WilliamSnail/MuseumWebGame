@@ -127,7 +127,7 @@
 .dn-tk .dn-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 /* 隱形款的小貼紙（翊文 12-28）：斜貼、亮底深字，看得出是標記 */
 .dn-tag { display: flex; width: fit-content; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 4px; background: #F8E3A0; color: #4A1F14; box-shadow: 0 1px 2px rgba(0, 0, 0, .5); transform: rotate(-2deg); font: 700 var(--type-small) var(--serif); }
-.dn-tag svg { width: 12px; height: 12px; flex: none; }
+.dn-tag .ic { width: 12px; margin: 0; } .dn-tag svg { width: 12px; height: 12px; flex: none; }
 /* 兜售的客人（決定 0274）：圓牌在左，標題和他說的話在右邊排兩行 */
 .dn-pedhead { display: flex; align-items: center; gap: 8px; } .dn-pedman { --face: 52px; } .dn-ped h3 { flex-wrap: wrap; flex: 1; margin: 0; } .dn-ped h3 small { order: 3; flex-basis: 100%; text-wrap: balance; } .dn-pedrule { margin: 4px 0 6px; font-size: var(--type-small); color: #EADFC6; }
 .dn-ped .dn-name small, .dn-ped .dn-price small { display: block; font: 400 var(--type-small) var(--serif); color: #EADFC6; } .dn-ped .dn-price { flex-wrap: wrap; justify-content: flex-end; }
