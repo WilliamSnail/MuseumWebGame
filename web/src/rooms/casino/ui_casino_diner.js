@@ -8,7 +8,7 @@
 //  登記成 ADDONS.casinoDiner = { pane, note }（ui_casino.js 的餐車頁籤和右欄叫它）。樣子在 css/rooms/casino/diner.css（dn-）
 // ================================================================
 import { CAS_HALL_NOTES, CAS_MENU, CAS_TEXT } from "../../../../shared/casino/text.js";
-import { casFill, casNum } from "../../../../shared/casino/core.js";
+import { casFill, casNum, casPayLevel } from "../../../../shared/casino/core.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { casFoodWords } from "../../../../shared/casino/wallet.js";
 import { todayStr } from "../../../../shared/core/logic.js";
@@ -24,7 +24,7 @@ import { giverTaskLine } from "../../panels/ui_story.js";
 import { giverTap } from "../../panels/ui_tasks.js";
 import { casinoAct, casinoRefresh, casinoState, wideSide } from "./ui_casino.js";
 
-const PRICEY = 100000, SHOW_MAX = 2500; // 比這個貴的要按兩次；演出最多等這麼久（毫秒），卡住了也不會擋著不能買
+const PRICEY = 100000, SHOW_MAX = [2500, 3800, 5600]; // 比這個貴的要按兩次；演出最多等這麼久（毫秒，照排場 casPayLevel 三級），卡住了也不會擋著不能買
 const isPricey = it => !!it.ticket || it.price > PRICEY;
 const GROUPS = [["小點心", it => !isPricey(it) && it.price <= 100], ["正餐", it => !isPricey(it) && it.price > 100], ["珍藏品", isPricey]];
 const phone = () => window.innerWidth <= 760;
@@ -57,11 +57,11 @@ function stage(S, w) {
   const host = h("div", { class: "dn-host", "aria-hidden": "true" },
     h("div", { class: "dn-awning" }), h("div", { class: "dn-lights" }), h("div", { class: "dn-counter" }),
     h("div", { class: "dn-tray" }, h("img", { src: "/diner/prop-tray.webp", alt: "" }), it ? h("img", { class: "dn-food" + (got.fresh ? " dn-in" : ""), src: it.src || `/diner/m-${it.id}.webp`, alt: "" }) : null),
-    h("img", { class: "dn-reader", src: "/diner/m-reader.webp", alt: "" }));
+    h("img", { class: "dn-reader", src: "/diner/m-reader.webp", alt: "" }), S.dinerBlack ? h("div", { class: "dn-black" }, "yuga bot bank") : null);
   host.board = !phone(); // 立體的那層照這個排：有黑板就把托盤和刷卡機放右邊
   const say = h("div", { class: "dn-got", role: "status" }, it ? [h("b", null, it.line || it.name), got.words.map(x => fxChip(x))] : null);
   if (got) got.fresh = false;
-  const el = h("div", { class: "dn-stage", onclick: () => { if (T && T.ctl) T.ctl.skip(); } }, host, phone() ? null : h("div", { class: "dn-board" }, h("div", null, words(S, w, true))), say);
+  const el = h("div", { class: "dn-stage" + (S.dinerBig ? " dn-big" : ""), onclick: () => { if (T && T.ctl) T.ctl.skip(); } }, host, phone() ? null : h("div", { class: "dn-board" }, h("div", null, words(S, w, true))), say);
   stage3d(host);
   return el;
 }
@@ -102,20 +102,28 @@ function card(it, S, w) {
     it.ticket ? null : h("details", { class: "dn-odds" }, h("summary", null, h("i", { class: "dn-ico ticket", "aria-hidden": "true" }), "有機會抽到券"), h("span", null, `${it.odds}% 機率抽到大禮包券`)),
     h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), casNum(it.price)), b);
 }
+// 貴的有排場：檯面捲到看得到（戒指、手錶排在很下面，不捲就整段都沒看到）。直接到位，因為買的時候整頁會重畫，用滑的會被蓋掉
+function showStage() {
+  const el = document.querySelector(".dn-stage"), body = el && el.closest(".cas-body"), up = body ? el.getBoundingClientRect().top - body.getBoundingClientRect().top - 4 : 0;
+  if (up < 0) body.scrollTop += up;
+}
 // 刷卡、叫伺服器、演完（吃的和牌桌用的共用）
 async function swipe(id, price, act, data, won) {
   const S = casinoState(), key = document.activeElement && document.activeElement.matches(".dn-buy:focus-visible");
   if (!S || S.busy) return;
-  let done; const ok = new Promise(r => { done = r; }), show = T && T.ctl ? T.ctl.pay(id, price, ok) : null; // 按下去卡就過去；伺服器說好了才亮綠燈
+  const lv = casPayLevel(price), max = SHOW_MAX[lv], paid = () => { snd("coin"); if (won.before) won.before(); }; // 錢幣聲、倒酒聲跟著「付好了」
+  let done; const ok = new Promise(r => { done = r; }), show = T && T.ctl ? T.ctl.pay(id, price, ok, paid) : null; // 按下去卡就過去；伺服器說好了才亮綠燈
+  const flat = !show && lv, since = Date.now(); S.dinerBlack = !!flat; S.dinerBig = !!lv; // 沒有立體的：平面的黑金卡靠過去（stage 畫）。dinerBig：戒指手錶那頁的檯面平常比較矮，貴的拉回原來的高度
+  if (lv) showStage();
   await casinoAct(act, data, async r => {
     done(true);
-    snd("coin");
-    const soon = won.before && won.before();
-    if (show) { await Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}); if (T && T.ctl) T.ctl.skip(); } // 很慢的機器演不完：直接跳到最後的樣子，不要牌子寫買到了、檯面還在感應
-    S.dinerLast = id; won(r, soon);
+    if (flat) await holdFor(Math.max(0, 1000 - (Date.now() - since)));
+    S.dinerBlack = false; if (!show) paid();
+    if (show) { await Promise.race([show, holdFor(max)]).catch(() => {}); if (T && T.ctl) T.ctl.skip(); } // 很慢的機器演不完：直接跳到最後的樣子，不要牌子寫買到了、檯面還在感應
+    S.dinerLast = id; won(r);
   });
-  done(false); // 沒買成：卡收回去（買成了這行沒有作用）
-  if (show) Promise.race([show, holdFor(SHOW_MAX)]).catch(() => {}).then(() => { if (T && T.ctl && !(casinoState() || {}).busy) T.ctl.skip(); }); // 收太久也直接收好
+  done(false); S.dinerBlack = false; document.querySelectorAll(".dn-black").forEach(x => x.remove()); // 沒買成：卡收回去（買成了這行沒有作用）
+  if (show) Promise.race([show, holdFor(max)]).catch(() => {}).then(() => { if (T && T.ctl && !(casinoState() || {}).busy) T.ctl.skip(); }); // 收太久也直接收好
   if (key) { const b = document.querySelector(`.dn-card[data-food="${id}"] .dn-buy`); if (b) b.focus({ preventScroll: true }); } // 用鍵盤買的：畫面重畫以後游標還在同壹顆
 }
 function buy(it) {
@@ -245,7 +253,7 @@ function hallNote() {
 // 每頁放那頁賣的東西的小圖（翊文 12-27：不要只寫字）
 const TAB_PIC = { food: () => h("img", { src: "/diner/m-feast.webp", alt: "" }), truck: () => itemPic("choco")(), rings: () => rgPic("ruby") };
 function dinerTabs(S, list, cur) {
-  return h("div", { class: "dn-tabs", role: "tablist", "aria-label": "餐車賣的東西" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", class: "dn-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onclick: () => { if (S.dinerTab === id) return; disarm(); S.dinerTab = id; casinoRefresh(); } }, TAB_PIC[id](), h("span", null, name))));
+  return h("div", { class: "dn-tabs", role: "tablist", "aria-label": "餐車賣的東西" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", class: "dn-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onclick: () => { if (S.dinerTab === id) return; S.dinerBig = false; disarm(); S.dinerTab = id; casinoRefresh(); } }, TAB_PIC[id](), h("span", null, name))));
 }
 function pane() {
   const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect), tk = tkSection(S), rg = rgSection(S);
