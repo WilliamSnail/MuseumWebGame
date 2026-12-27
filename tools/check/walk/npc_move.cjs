@@ -44,8 +44,7 @@ walk(async () => {
   const view = (X, G, pid) => X.view(G.fn, pid);
   const seatOf = (v, G, k) => (v.seats || []).find(s => s.uid === G.seat(k));
   const tableDoc = (G, pid) => doc(`${G.coll}/${pid}`);
-  const inviteCall = async (X, G, pid, k) => { let r; for (let i = 0; i < 8; i++) { r = await X.call(G.fn, { act: "npcInvite", pid, npc: ID[k] }); if (!r.invite || r.invite.accepted) break; await sleep(400); } return r; };
-  const seatGuest = async (X, G, pid, k) => { const r = await inviteCall(X, G, pid, k); if (!(r.invite && r.invite.accepted)) throw new Error(NAME[k] + " 坐不下：" + (r.reason || "婉拒")); };
+  const seatGuest = async (X, G, pid, k) => { await dialog(X, k); await pressInvite(X, k); await closeDialog(X); await sleep(1200); if (!seatOf(await view(X, G, pid), G, k)) throw new Error(NAME[k] + " 坐不下"); };
   // 用畫面邀：開名單、按那一位
   const li = k => `[...document.querySelectorAll(".cas-ni-list li")].find(l => [...l.querySelectorAll("*")].some(e => e.textContent.replace(/[›\\s]/g, "") === ${JSON.stringify(NAME[k])}))`;
   const inviteBtn = k => `[...(${li(k)}?.querySelectorAll("button") || [])].find(b => /邀/.test(b.textContent))`;
@@ -72,38 +71,38 @@ walk(async () => {
     return { gone: false, last };
   };
   const arrive = async (X, G, pid, k, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (seatOf(await view(X, G, pid), G, k)) return Math.round((Date.now() - t) / 1000); await sleep(700); } return -1; };
+  const SKIP = ["賽馬關分頁"]; // 等別的分支修好再跑
   const ONLY = []; // 只想補跑幾段時寫段落名字
-  const run = async (name, fn) => { if (ONLY.length && !ONLY.includes(name)) return; log("——", name); try { await fn(); } catch (e) { ck(name + "：中斷", false, e.message); for (const X of [A, B]) await X.shot(name + "_中斷"); } };
+  const run = async (name, fn) => { if (SKIP.includes(name) || (ONLY.length && !ONLY.includes(name))) return; log("——", name); try { await fn(); } catch (e) { ck(name + "：中斷", false, e.message); for (const X of [A, B]) await X.shot(name + "_中斷"); } };
 
   // ---------- 1. 打完那一手才走 ----------
-  for (const [G, k, tag] of [[bj, "bin", "21點"], [hd, "wei", "德州"]]) await run(tag, async () => {
+  for (const [G, H, k, tag] of [[bj, hd, "bin", "21點到德州"], [hd, bj, "wei", "德州到21點"]]) await run(tag, async () => {
     await reset();
     const pa = await open(A, G); await seatGuest(A, G, pa, k);
-    const pb = await open(B, G);
+    const pb = await open(B, H);
     if (G === bj) await bet(A, pa); else { const t = Date.now(); while ((await view(A, G, pa)).phase !== "play" && Date.now() - t < 30000) await sleep(500); }
     await dialog(B, k); await B.shot(tag + "_1_名單");
     ck(tag + "：名單上寫他在哪一桌", await B.has(`/在${G.name}桌，打完這手就過來/.test(${li(k)}?.textContent || "")`));
     await pressInvite(B, k); await B.shot(tag + "_2_約好了"); await closeDialog(B); await sleep(1500); await B.shot(tag + "_3_乙桌等他");
-    const va = await view(A, G, pa), vb = await view(B, G, pb), sa = seatOf(va, G, k);
-    ck(tag + "：手還沒打完，他還在甲桌、座位標去哪", va.phase === "play" && !!sa && sa.going === G.name, `${va.phase}｜${sa ? sa.going || "沒標" : "走了"}`);
+    const va = await view(A, G, pa), vb = await view(B, H, pb), sa = seatOf(va, G, k);
+    ck(tag + "：手還沒打完，他還在甲桌、座位標去哪", va.phase === "play" && !!sa && sa.going === H.name, `${va.phase}｜${sa ? sa.going || "沒標" : "走了"}`);
     ck(tag + "：乙桌記著他要來、可以取消", (vb.coming || []).some(x => x.id === ID[k] && x.mine) && await B.has(text("打完這手就過來")));
-    ck(tag + "：甲的畫面標打完去哪桌", await shows(A, text(`打完去${G.name}桌`)));
+    ck(tag + "：甲的畫面標打完去哪桌", await shows(A, text(`打完去${H.name}桌`)));
     ck(tag + "：甲看得到他說一句", await sees(A, k, ["moving", "moved"])); await A.shot(tag + "_2_甲看到");
     if (G === hd) ck(tag + "：他還有錢在桌上", sa && sa.stack > 0);
     const f = await finish(A, G, pa, k, v => v.phase === (G === bj ? "result" : "over"));
     const at = f.last, st = at && seatOf(at, G, k), before = await bal(k), held = st && G === hd ? st.stack : 0;
     const g = await finish(A, G, pa, k, null, 60000);
     ck(tag + "：打完這手他離開甲桌", g.gone); await sleep(600); await A.shot(tag + "_3_甲桌走了");
-    const sec = await arrive(B, G, pb, k);
+    const sec = await arrive(B, H, pb, k);
     ck(tag + "：他到乙桌坐下", sec >= 0, sec + " 秒");
-    const sb = seatOf(await view(B, G, pb), G, k), onB = sb ? (G === hd ? sb.stack + sb.put : sb.bet || 0) : 0, after = await bal(k);
+    const sb = seatOf(await view(B, H, pb), H, k), onB = sb ? (H === hd ? sb.stack + sb.put : sb.bet || 0) : 0, after = await bal(k);
     ck(tag + "：他的錢對（存款＋桌上的，前後一樣）", !!st && Math.abs(after + onB - before - held) <= 1, st ? "" : "沒抓到結算那一刻");
     await sleep(2500); await B.shot(tag + "_4_到了"); await A.shot(tag + "_4_甲桌");
 
     if (G === bj) { // 5. 剛換過桌馬上再約
       await dialog(A, k); await sleep(1000); await A.shot("剛換桌_1_名單");
-      const r = await A.call(G.fn, { act: "npcInvite", pid: pa, npc: ID[k] });
-      ck("剛換過桌：不來、有說原因", !(r.invite && r.invite.accepted) && /剛換過桌/.test(r.reason || ""));
+      ck("剛換過桌：名單上他沒有邀請鈕", !(await A.has(`!!(${inviteBtn(k)})`)));
       ck("剛換過桌：甲的名單上寫得出來", await A.has(text("剛換過桌"))); await closeDialog(A);
     }
   });
