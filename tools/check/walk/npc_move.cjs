@@ -131,8 +131,8 @@ walk(async () => {
     const pa = await open(A, bj); await seatGuest(A, bj, pa, "ma"); const pb = await open(B, bj);
     await book(pa, pb);
     await B.shot("取消_0_牌桌");
-    if (!(await B.has(`[...document.querySelectorAll(".seats-coming button")].some(e => e.offsetParent && e.getBoundingClientRect().right <= innerWidth && e.getBoundingClientRect().left >= 0)`))) await B.tap("/^說話/", "打開說話");
-    await sleep(800); await B.shot("取消_0_抽屜"); await B.tap("/^取消$/", "取消", 30000); await sleep(1500); await B.shot("取消_1");
+    ck("取消：手機牌桌上直接看得到取消鈕", await B.has(`[...document.querySelectorAll("button")].some(e => e.textContent.trim() === "取消" && e.offsetParent && (r => r.right <= innerWidth && r.left >= 0 && r.bottom <= innerHeight && r.width > 0 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))(e.getBoundingClientRect()))`));
+    await B.tap("/^取消$/", "取消", 30000); await sleep(1500); await B.shot("取消_1");
     ck("取消：乙桌不再等他", !((await view(B, bj, pb)).coming || []).length);
     await stays("取消", pa); await A.shot("取消_2_甲桌");
   });
@@ -147,11 +147,10 @@ walk(async () => {
   await run("乙桌滿了", async () => {
     await reset();
     const pa = await open(A, bj); await seatGuest(A, bj, pa, "ma"); const pb = await open(B, bj);
+    const sit = async X => { await X.casino(); const inv = await B.call("invite", { to: X.uid, kind: "table" }); if (!inv.iid) throw new Error("邀不出去：" + inv.reason); await sleep(2000); await X.tap("/^(好|接受|加入|一起|去看看|過去)/", "接受邀請"); await sleep(1500); };
+    await sit(C); await sit(D);
     await book(pa, pb);
-    for (const X of [C, D, E]) {
-      await X.casino(); const inv = await B.call("invite", { to: X.uid, kind: "table" }); if (!inv.iid) throw new Error("邀不出去：" + inv.reason);
-      await sleep(3000); await X.tap("/^(好|接受|加入|一起|去看看|過去)/", "接受邀請"); await sleep(3000);
-    }
+    await sit(E);
     const full = (await view(B, bj, pb)).seats.length; ck("乙桌真的坐滿四位館友", full === 4, full + " 位"); await B.shot("乙滿_0_坐滿");
     await stays("乙桌滿了", pa); await A.shot("乙滿_1_甲桌"); await B.shot("乙滿_2_乙桌");
     const where = ((await house()).npcCas || {}).at || {};
