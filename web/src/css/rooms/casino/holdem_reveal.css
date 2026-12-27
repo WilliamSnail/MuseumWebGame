@@ -7,7 +7,6 @@
 .hdi-turn { float: left; width: 72px; height: 72px; margin: 0 12px 0 0; background: 0 0 / 3200% 100% no-repeat; animation: hdi-spin 3.2s steps(32, jump-none) 12 alternate; }
 @keyframes hdi-spin { to { background-position: 100% 0; } }
 @media (max-width: 760px) { .nb-casino .hdi-card { grid-template-columns: auto minmax(0, 1fr); } .hdi-turn { grid-row: 1 / span 3; align-self: center; width: 64px; height: 64px; margin: 0; } .hdi-card > :is(.hdi-head, .hdi-say, .hdi-why) { grid-column: 2; } .nb-casino .hdi-card > .hdi-go { grid-column: 1 / -1; flex-direction: row; margin-top: 4px; } }
-@media (prefers-reduced-motion: reduce) { .hdi-turn { animation: none; background-position: 48.4% 0; } }
 
 /* 自己先蓋著的兩張（hdq-tap）：金邊加「翻開」，看得出能按。那句說明只有前三手 */
 .hdq-tap { position: absolute; z-index: 4; padding: 0; border: 2px solid #FFD34D; border-radius: 10px; background: none; box-shadow: 0 0 12px rgba(255, 211, 77, .55); touch-action: none; cursor: pointer; } .hdq-tap:focus-visible { outline: 3px solid #FFF6DC; outline-offset: 2px; }
