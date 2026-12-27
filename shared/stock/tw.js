@@ -171,6 +171,7 @@ export function twHold(doc, id, prev, info, px) {
   const seen = x => { if (!doc.spx) doc.spx = {}; doc.spx[id] = (doc.spx[id] || []).concat(x).slice(-8); };
   if (held && C.unhold && C.unhold[id] === held) {
     const m = C.unholdSp && C.unholdSp[id], hand = m && m.day === held;
+    if (m && m !== held && !hand) return true; // 補換寫了、日期對不上：不放行（放行了股數就不會再換）
     if (m === held || hand) {
       const list = hand ? [{ id, kind: "split", ex: m.ex, r: +m.r }] : (info && info.ev) || [];
       const e = list.filter(x => x.id === id && x.kind === "split" && x.r > 0 && (x.r < 1 || x.r > 50) && x.ex <= doc.day && (hand || x.ex >= doc.spFrom) && !(doc.spx && (doc.spx[id] || []).includes(x.ex))).pop();

@@ -142,6 +142,42 @@ T("台股一天價差超過 25%：之前開的留倉單那天不強平不停損�
   assert.deepStrictEqual(run(900), [0, 0], "跌停照樣強平");
   assert.deepStrictEqual(run(900, 950), [0, 0], "跌停照樣停損");
 });
+T("大跳那天放過以後的換日：在線、隔天才回來、後天才回來，都不照那天的價平；做多做空一樣", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const run = (side, jump, later, days) => {
+    const h = G.casHouseFix(G.casHouseNew(), D1).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = D1;
+    const w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 10000000;
+    let today = D1; const P = { [D1]: 1000, [D2]: jump, [D3]: later, [D4]: later };
+    const src = () => ({ now: () => ({ px: P[today], idx: 0, open: true, lag: null, stale: false }), path: (id, d, from) => (d !== D1 && from < 0 && d <= today ? [P[d]] : []), close: () => null });
+    const r = G.casLevOpen(w, h, { id: ID, side, lev: 5, qty: 100, hold: true }, D1, at(D1, 10), src());
+    assert.ok(r.ok, r.reason);
+    return days.map(d => { today = d; G.casStockHouseFix(h).day = d; const o = G.casLevSweep(w, h, d, at(d, 10), src()); return o.length ? o[0].px : "在"; });
+  };
+  for (const [side, jump] of [["long", 700], ["short", 1300]]) {
+    const L = side + " ";
+    assert.deepStrictEqual(run(side, jump, 1000, [D2, D3]), ["在", "在"], L + "價回來：在線");
+    assert.deepStrictEqual(run(side, jump, 1000, [D3]), ["在"], L + "價回來：隔天才回來");
+    assert.deepStrictEqual(run(side, jump, 1000, [D4]), ["在"], L + "價回來：後天才回來");
+    assert.deepStrictEqual(run(side, jump, jump, [D2, D3]), ["在", jump], L + "價沒回來：隔天照常");
+    assert.deepStrictEqual(run(side, jump, jump, [D3]), [jump], L + "價沒回來：離線");
+  }
+});
+T("放行寫了補換、日期打錯：不放行", G => {
+  const x = start(G);
+  step(G, x, D2, 2000, 2000); stopped(G, x, D2);
+  G.NUM.casino.stock.unhold = { [ID]: D2 };
+  G.NUM.casino.stock.unholdSp = { [ID]: { day: D1, ex: D2, r: 0.5 } };
+  step(G, x, D3, 2000, 2000); assert.ok(x.doc.stale[ID], "日期不對，照舊停著");
+  G.NUM.casino.stock.unholdSp = { [ID]: D1 };
+  step(G, x, D4, 2000, 2000); assert.ok(x.doc.stale[ID]);
+});
+T("沒有持股紀錄的舊錢包：換股數時不另外寫紀錄", G => {
+  const x = start(G), w = x.w; G.casStockFix(w).own[ID] = 100; G.casStockPegSync(w, x.house); w.stk.dv = { done: {}, start: {}, last: null }; // 舊錢包的樣子：持股紀錄是空的
+  x.house.stk.peg.ev.push({ seq: ++x.house.stk.peg.seq, id: ID, from: 1000, to: 10000, split: true, day: D2, r: 0.1, ex: D2 });
+  x.house.stk.day = D3; G.casStockPegSync(w, x.house);
+  assert.strictEqual(w.stk.dv.since, D3, "不從除權日起算");
+  assert.strictEqual(w.stk.own[ID], 10);
+});
 T("停住的那支：留倉單不收過夜費；當沖單盤中不被立刻平掉", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
   const open = hold => {

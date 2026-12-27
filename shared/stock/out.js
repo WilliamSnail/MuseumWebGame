@@ -324,7 +324,7 @@ export function casStockPegSync(w, house) {
   casInCostSeed(w, house); // 館內股的舊持股也補成本記錄
   for (const e of H.peg.ev.filter(x => x.seq > S.peg).sort((a, b) => a.seq - b.seq)) {
     const name = stDef(e.id).name, at = e.split && (e.ex || e.day);
-    if (at && S.dv && S.dv.start) { const sh = stAtEx(S, e); if (sh > 0) { const full = stSnapLoad(S.dv); stSnapSplit(full, S.own, e.id, at, sh, e.r); stSnapSave(S.dv, full); } } // 要在換股數之前
+    if (at && S.dv && (S.dv.since || S.dv.last)) { const sh = stAtEx(S, e); if (sh > 0) { const full = stSnapLoad(S.dv); stSnapSplit(full, S.own, e.id, at, sh, e.r); stSnapSave(S.dv, full); } } // 要在換股數之前。沒有持股紀錄的舊錢包沒得接，不寫
     if (e.usd) { stUsPeg(w, house, S, e, name); S.peg = e.seq; continue; }
     if (S.cost[e.id] == null && S.own[e.id] > 0) S.cost[e.id] = stBuyCost(e.from, S.own[e.id]); // 換股數之前還沒有成本記錄：用換之前的價算；換股數時總成本不變（市值不變，零頭用籌碼補不算成本）
     for (const o of S.orders.filter(x => x.id === e.id)) stDrop(w, S, o);

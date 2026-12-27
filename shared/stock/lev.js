@@ -637,6 +637,7 @@ function lqSweepDays(w, house, S, pos, day, t, src, out) {
     if (due) path = path.slice(0, Math.max(0, due.idx - pos.chk - 1));
     // 股價比例對不上：台股漲跌停 10%，跳超過 liqSkip 的那天先不強平、不停損，隔天照常。當天才開的單不算
     const skip = pos.mk === "tw" && pos.day < d && pos.pc > 0 && path.length > 0 && Math.abs(path[0] / pos.pc - 1) > NUM.casino.stock.liqSkip;
+    if (skip) pos.sk = d; // 記下放過的那天：換日收過夜費時也不照那天的價平
     const h = skip ? { hit: false } : casLevCheck(pos, path);
     if (h.hit && pos.mk === "fx") {
       const k = pos.chk + 1 + h.k, nx = fxNextReal(D, pos.id, d, k);
@@ -650,7 +651,7 @@ function lqSweepDays(w, house, S, pos, day, t, src, out) {
     if (pos.mk === "fx" && w.fx && Array.isArray(w.fx.q)) for (const q of w.fx.q) if (q.k === "close" && q.no === pos.no && q.day === d) { q.day = pos.cd; q.idx = -1; } // 排隊的平倉跨到下壹天：用下壹天第壹個真的新價
     lqDivAdj(house, pos, true);
     pos.pc = pos.px; // 前一個交易日最後的價（知道的除權息已經換過）：平倉時看跳了多少
-    if (lqNight(w, house, S, pos)) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, pos.px, t, "liq", { stale: true }))); return; }
+    if (lqNight(w, house, S, pos) && !(pos.sk === d && pos.margin > 0)) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, pos.px, t, "liq", { stale: true }))); return; }
   }
 }
 // 壹晚的過夜費（做多：借的錢的利息；放空：借券費；外匯：名目 × nightPct）。籌碼不夠從保證金扣；扣到碰強平線回 true
