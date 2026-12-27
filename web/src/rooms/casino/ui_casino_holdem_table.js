@@ -199,8 +199,9 @@ function setupArea(st, b, chips, act) {
   const ed = b.join ? (isGod(v) ? edBadge(true) : null) : st.rebuy ? null : editionPick(st.ed || "", act.edition);
   // 賭神版：坐下以前就能選出場曲。開桌時放在兩張玩法卡下面，加入別人的桌子時自己壹顆
   const god = b.join ? isGod(v) : !!ed && st.ed === "god", key = god ? tuneKey(v, act.tune) : null;
-  if (key && !b.join) ed.append(key); else if (key) key.classList.add("join");
-  return [...seats, ...(seats.length > ALL.length ? [] : [own]), ...(ask ? [ask] : []), ...(ed ? [ed] : []), ...(key && b.join ? [key] : []), ...(key && st.tuneOpen ? [tuneSheet(v, act.redraw, act.tune)] : []), h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
+  const corner = b.join || (narrow() && window.innerHeight <= 690); // 加入別人的桌子、矮手機：卡片下面沒地方，放右上角
+  if (key && !corner) ed.append(key); else if (key) key.classList.add("corner");
+  return [...seats, ...(seats.length > ALL.length ? [] : [own]), ...(ask ? [ask] : []), ...(ed ? [ed] : []), ...(key && corner ? [key] : []), ...(key && st.tuneOpen ? [tuneSheet(v, act.redraw, act.tune)] : []), h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
 }
 function setupRail(st, b, chips, act) {
   const w = st.view && st.view.wait; // 滿桌，在等旅客讓位（決定 0246）
