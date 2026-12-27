@@ -772,7 +772,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-go .race-face2, .race.combo .race-go .race-face2 .race-art { width: 24px; height: 24px; }
   .race[data-step="run"] .race-on .seats-face:nth-of-type(n+3) { display: none; } /* 猜兩隻的壹筆算兩隻，卡片上的頭像變多：最多兩個 */
   .race.combo .race-stake { top: auto; bottom: -6px; padding-inline: 6px; line-height: 1.15; white-space: nowrap; } /* 金額貼在卡片下緣、壹半在外面：不佔高度，也不蓋佩佩和賠率 */
-  .race.combo[data-step="bet"] .race-pepe > .race-art { width: 32px; height: 32px; } .race.combo[data-step="bet"] .race-pepe { padding-bottom: 10px; } /* 佩佩小壹點，名字和賠率往上，下緣讓給小牌；卡片高度不變 */
+  .race.combo[data-step="bet"] .race-pepe > .race-art { width: 32px; height: 32px; } .race.combo[data-step="bet"] .race-pepe { padding-bottom: 12px; } /* 佩佩小壹點，名字和賠率往上，下緣讓給小牌；卡片高度不變 */
   /* 「重選」放白條最右邊（下面沒有籌碼）：看起來跟白條壹樣高，按得到的範圍透明地往下到 40 */
   .race.combo .race-more.slim .race-redo { order: 9; margin-left: auto; align-self: flex-start; position: relative; isolation: isolate; display: flex; justify-content: center; align-items: center; height: 40px; min-height: 40px; margin-bottom: -16px; padding: 0 8px 16px; border: 0; background: none; line-height: 1; }
   .race.combo .race-more.slim .race-redo::before { content: ""; position: absolute; inset: 0 0 16px; z-index: -1; border: 1px solid #7A4A10; border-radius: 6px; background: #FFF6DC; }
@@ -787,7 +787,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-pepe > .race-art { width: 36px; height: 36px; }
   .race.combo[data-step="bet"] .race-pepe > .race-art { width: 28px; height: 28px; }
   .race.combo .race-more.slim.short { flex-wrap: nowrap; } .race.combo .race-more.short .race-mine { min-width: 0; flex-wrap: nowrap; overflow: hidden; }
-  .race.combo .race-more.short .race-redo { margin-bottom: -22px; padding-bottom: 22px; } .race.combo .race-more.short .race-redo::before { bottom: 22px; }
+  .race.combo .race-more.short .race-redo { margin-bottom: -24px; padding-bottom: 24px; } .race.combo .race-more.short .race-redo::before { bottom: 24px; }
   .race.combo .race-bet .blackjack-chip { width: 30px; height: 30px; min-height: 30px; font-size: 10px; /* 字級略過：矮手機的小籌碼 */ white-space: nowrap; }
   .race.combo .race-go { min-height: 44px; }
   .race.combo .race-do { display: none; }
