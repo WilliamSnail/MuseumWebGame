@@ -57,11 +57,13 @@ walk(async () => {
   await A.press(`document.querySelector(".hdi-item.ink")`, "藥水"); await A.press(A.btn("/^改記號$/"), "改記號");
   await A.press(`document.querySelector('.cas-card[data-pick="0"]')`, "要改的牌"); await A.shot("05_寫成哪張");
   await A.press(`document.querySelectorAll(".hdi-suit")[${suit}]`, "花色"); await A.press(`document.querySelectorAll(".hdi-rank")[${rank}]`, "數字");
-  await A.press(`document.querySelector(".hdi-write .hdi-go button.primary")`, "寫成"); await sleep(2500);
-  v = await view(A); await A.shot("06_寫好");
+  await A.press(`document.querySelector(".hdi-write .hdi-go button.primary")`, "寫成"); await sleep(1000);
+  v = await view(A); const h3 = v.hand; // 寫完馬上查：拖太久這壹手就過了
+  const drew = await A.has(`document.querySelector(".hdi-wrote")`); await A.shot("06_寫好");
   ck("改得成：少壹瓶、自己知道寫了什麼", v.hi.have.ink === ink0 - 1 && !!v.hi.relabel && v.hi.relabel.card === wrote && v.hi.relabel.idx === 0, `${ink0}→${v.hi.have.ink}`);
-  ck("自己的牌上有「寫著」的字", await A.has(`document.querySelector(".hdi-wrote")`));
+  ck("自己的牌上有「寫著」的字", drew, `手 ${h3}／${v.phase}`);
   ck("改記號那壹下，別人收到的資料壹個字都沒變", JSON.stringify(await pushed(B)) === seenB);
+  await go(x => x.phase === "play" && x.hand === h3 && x.toAct === B.uid, "同壹手輪到看的人"); await sleep(1500); // 眼鏡輪到自己才能用
   await B.press(`document.querySelector(".hdi-item.west")`, "隱形眼鏡"); await B.press(`document.querySelector(".hdi-card .hdi-go button.primary")`, "用隱形眼鏡");
   await B.press(`document.querySelector(".seats-seat.hdi-pick")`, "選對手"); await sleep(2500);
   const hb = (await view(B)).hi || {}, got = (hb.seen && (hb.seen.cards || [hb.seen.card])) || []; await B.shot("07_看到寫的字");
