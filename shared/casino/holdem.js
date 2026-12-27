@@ -121,6 +121,18 @@ function hdMove(t, ctx, now) {
   if (hdComing(t, ctx, now)) changed = true;
   return changed;
 }
+// 館友坐下（或排隊）把位子坐滿了：約好還沒到的當場取消（後約的先），旅客留在原桌
+function hdComingTrim(t, ctx, now) {
+  if (!ctx || !ctx.house || !ctx.house.npcCas || now == null) return;
+  const list = npcMvComing(ctx.house, now, t.pid, "holdem").sort((a, b) => b[1].until - a[1].until), over = t.order.length + casYield(t).length + list.length - NUM.casino.holdem.seats;
+  if (over <= 0 || !list.length) return;
+  for (const [id, w] of list.slice(0, over)) {
+    npcMvDrop(ctx.house, id); npcMvBack(ctx, w);
+    const n = (ctx.npcList || []).find(x => x && x.id === id);
+    if (n) hdSayText(t, ctx, hdGuest(id, n.name), "坐滿了啊，下次吧。");
+  }
+  hdComing(t, ctx, now);
+}
 // 沒坐下的旅客也要講得出話
 const hdGuest = (id, name) => ({ uid: "npc:" + id, nick: name, npc: { said: 0, recent: [] } });
 function hdComing(t, ctx, now) {
@@ -255,11 +267,14 @@ export function casHBuyin(t, uid, nick, amount, w, ctx, now) {
     if (!ctx) return { ok: false, reason: "這桌坐滿了。" };
     ctx.wallets[uid] = ctx.wallets[uid] || w;
     const r = casYieldAsk(t, hdYield(t, ctx, now), ctx, uid, nick, amount, now, t.phase !== "play");
+    hdComingTrim(t, ctx, now);
     return r.seated ? { ok: true, stack: t.seats[uid].stack } : r;
   }
   const no = hdBuyNo(t, s, amount, w);
   if (no) return { ok: false, reason: no };
-  return { ok: true, stack: hdSit(t, uid, nick, hdN(amount), w, ctx) };
+  const stack = hdSit(t, uid, nick, hdN(amount), w, ctx);
+  hdComingTrim(t, ctx, now);
+  return { ok: true, stack };
 }
 // 「不等了」
 export const casHStillWait = (t, uid, now) => (casYieldSeen(t, uid, now) ? { ok: true } : { ok: true, write: false });
@@ -531,6 +546,8 @@ export function casHNpcWho(ctx, now, uid, t, move = false) { // 給了 t 就把�
   if (move && t) out.push(...npcMvList(ctx.house, ctx.day, now, ctx.npcList, t.pid, "holdem", ctx.secret, ctx.counters));
   return out.filter(x => !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)).map(x => ({ ...x, w: npcCardBand(ctx.house, x.id) }));
 }
+// 邀請名單給畫面的兩份（伺服器的 npcWho 叫這支），跟 casTNpcList 一樣
+export const casHNpcList = (ctx, now, uid, t) => ({ who: casHNpcWho(ctx, now, uid, t, true), off: casHNpcOff(ctx, now, uid, t) });
 // 名單下面灰色的那幾位（決定 0256）：跟 casTNpcOff 一樣，再加「這桌下得太大」
 export function casHNpcOff(ctx, now, uid, t) {
   const list = Array.isArray(ctx.npcList) ? ctx.npcList : [], ok = casHNpcWho(ctx, now), can = new Set(casHNpcWho(ctx, now, null, t, true).map(x => x.id));
@@ -571,7 +588,7 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   if (left > 0 && !own) return { ok: false, reason: `他剛拒絕過你，${Math.ceil(left / 60000)} 分鐘後再邀`, wait: left };
   const news = npcCasTopNews(hs, ctx.day, n); // 進桌前補到錢：坐下先講輸光、又有錢那兩句
   if (!far && npcCasSpare(hs, n) < NUM.casino.minBet) return { ok: false, reason: "他說最近先不下注，看看就好" }; // 在別桌的：錢還在那邊，到了再看
-  if (!casHNpcWho(ctx, now, null, t, far).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
+  if (!casHNpcWho(ctx, now, null, far ? t : null, far).some(x => x.id === npcId)) return { ok: false, reason: "他現在不在館裡，或今天不想玩了" };
   const asked = ((npcCasFix(hs, ctx.day).by || {})[npcId] || {}).ask || 0; // 今天第幾次被問：只讀，通過下面的檢查才記（npcCasAsk）
   const nNpc = casHSeats(t).filter(hdIsNpc).length + 1, stack0 = hdNpcBuy(ctx, n, B.bb, t, mulberry32(secretSeed(`${sec}|${ctx.day}|${npcId}|${t.pid}|hdbuy|${t.hand}|${asked}`, ctx.day))());
   if (!far && stack0 < 2 * B.bb) return { ok: false, reason: "他身上的錢不夠坐這桌" + (t.lv > 0 ? "，換小壹點的桌吧" : "") };
