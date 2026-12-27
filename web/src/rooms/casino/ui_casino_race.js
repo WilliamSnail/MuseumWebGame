@@ -392,7 +392,7 @@ function runner(st, p) {
     null];
   const rows = betting ? stakeOf(mine.bets, waiting(st), p) : [];
   // 四種押法開著：卡片窄，各種合成壹個總數（押了什麼寫在下面那行）
-  const stake = !betting ? null : stakeEl(comboOn(v) && rows.length ? [{ k: "first", n: rows.reduce((a, x) => a + x.n, 0), amt: rows.reduce((a, x) => a + x.amt, 0), units: rows.flatMap(x => x.units) }] : rows, KIND);
+  const stake = !betting ? null : stakeEl(comboOn(v) && rows.length ? [{ k: "first", n: rows.reduce((a, x) => a + x.n, 0), amt: rows.reduce((a, x) => a + x.amt, 0), units: rows.flatMap(x => x.units) }] : rows, KIND, comboOn(v));
   return h("button", { type: "button", class: cls + (why ? " no" : ""), "aria-label": label, "aria-pressed": String(on), onClick: () => { if (two) st.two = tapPick(st.two, p); else if (betting) st.aim = p; st.sel = p; st.selAt = Date.now(); st.pick = false; draw(); } },
     pepeArt(p),
     h("span", { class: "race-id" }, h("b", { class: "race-name" }, nameOf(p)), h("small", { class: "race-form" }, formTag(v.pepe[p].form)),
