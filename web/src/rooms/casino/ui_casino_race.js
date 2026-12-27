@@ -32,13 +32,9 @@ import { RACE_WHO } from "./race_who.js";
 import { raceIcon } from "./race_icons.js";
 import { capLines, fold, groupBets, movedLines, resultLines, stakeOf } from "./race_lines.js";
 import { dropChip, stakeEl } from "./race_stake.js";
-<<<<<<< HEAD
 import { betHow, betIcon, BET_KINDS } from "./race_bet_icons.js";
 import { betName as betWords, comboCard, comboGo, comboOn, comboSay, comboTitle, isCombo, KIND, shortPhone, tapPick } from "./race_combo.js";
-import { hexStats } from "./race_hex.js";
-=======
 import { hexKey, hexStats } from "./race_hex.js";
->>>>>>> origin/main
 import { raceLook } from "./race_look.js";
 import { moveDots, trackFacts, trackOf, trackSvg } from "./race_minimap.js";
 import { markWait } from "./casino_mark.js";
@@ -430,12 +426,8 @@ const redo = st => (st.two.length ? h("button", { type: "button", class: "race-r
 // 手機：五張卡下面那塊。看馬寫完整能力，押只留一句
 function detail(st) {
   const v = st.view, m = mineNow(st), p = st.sel, betting = v.step === "bet";
-<<<<<<< HEAD
   if (betting && isCombo(st.kind)) return h("div", { class: "race-more slim" }, h("p", null, comboSay(st.kind, st.two, nameOf)), redo(st), m.bets.length ? h("small", null, "押了：" + groupBets(m.bets).map(betText).join("、")) : null);
-  if (p == null) return h("div", { class: "race-more slim" }, h("p", null, betting ? "點上面壹隻選起來" : narrow() ? "點下面壹隻看能力" : "點壹隻看能力"), h("small", null, lastLine(st, v, m) || (betting ? "" : "賠率押的時候才定")));
-=======
   if (p == null) return h("div", { class: "race-more slim" }, h("p", null, betting ? "點上面壹隻選起來" : narrow() ? "點下面壹隻看能力" : "點壹隻看能力"), h("small", null, lastLine(st, v, m) || (betting ? "" : "賠率押的時候才定")), v.step === "cheer" ? hexKey() : null);
->>>>>>> origin/main
   const suit = suits(p, v), line = h("p", { class: "race-say1" }, fitTag(suit), CAS_RACE_TEXT.say[p]);
   if (betting) return h("div", { class: "race-more slim" }, h("b", null, nameOf(p)), formSay(v.pepe[p].form), line, h("small", null, `最近 ${lastOf(v.pepe[p].last)}`));
   const backers = v.who.filter(w => w.cheer === p && !w.away);
