@@ -206,6 +206,11 @@ function todoCards(step) {
     c.giver ? giverTap(giverAv(c.giver, { small: true }), c.giver) : null, h("span", { class: "l2-todo-t" }, h("b", null, c.t), c.s ? h("small", null, c.s) : null))));
 }
 ADDONS.lobbyTodoRedraw = () => { const lp = document.querySelector(".l2.lp"); if (lp && P) { lp._redraw(); return; } const box = document.querySelector(".l2-todobox"); if (!box || !P) return; const old = box.querySelector(".l2-todos, .l2-empty"); if (old) old.replaceWith(todoCards(isFree(P) ? null : nextStep(P))); };
+// 右欄的「任務」框。本週主打的小牌（ui_weekcard.js）掛在裡面：不多撐高右欄
+function todoBox(step) {
+  const tag = ADDONS.weekPlaque ? ADDONS.weekPlaque() : null;
+  return h("div", { class: "l2-box l2-todobox" + (tag ? " wkc-has" : "") }, h("div", { class: "l2-h" }, "任務"), todoCards(step), tag);
+}
 function seals() {
   if (isFree(P)) return null;
   const left = dailyCommissions(P, P.day.date).filter(c => !c.done).length, total = dailyCommissions(P, P.day.date).length;
@@ -252,8 +257,7 @@ function wideWrap(step, map, mates, live) {
   const side = h("aside", { class: "l2-side", "aria-label": "今天" },
     passCard(),
     mates.box,
-    h("div", { class: "l2-box l2-todobox" }, h("div", { class: "l2-h" }, "任務"), todoCards(step)), // 手機直拿：排到導覽圖上面（css/rooms/lobby.css）
-    ADDONS.weekPlaque ? ADDONS.weekPlaque() : null, // 本週主打的小牌（ui_weekcard.js）
+    todoBox(step), // 手機直拿：排到導覽圖上面（css/rooms/lobby.css）
     isFree(P) || !(UI.net || import.meta.env.DEV) || !ADDONS.hallNowBox ? null : h("div", { class: "l2-box l2-hnbox" }, ADDONS.hallNowBox("lobby")), // 展廳現在幾人、最近的評價（ui_hallnow.js；登入了才有）
     isFree(P) ? null : h("div", { class: "l2-box" }, h("div", { class: "l2-h" }, "手上有的"), seals()));
   return h("div", { class: "l2" + (pet ? " has-pet" : "") },

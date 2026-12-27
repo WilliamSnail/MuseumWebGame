@@ -24,7 +24,7 @@ function card(c, i, leave) {
   const at = NAV_WORD[placeOf(c.go)];
   return h("article", { class: "wkc-one wkc-c" + i },
     h("div", { class: "wkc-art" + (c.img ? "" : " noimg") }, c.img ? h("img", { class: "wkc-pic", src: c.img, alt: "" }) : navIcon(c.go), h("span", { class: "wkc-no", "aria-hidden": "true" }, String(i + 1))),
-    h("div", { class: "wkc-say" }, h("h3", null, c.title), h("p", { class: "wkc-text" }, c.what), c.flavor ? h("p", { class: "wkc-flavor" }, c.flavor) : null),
+    h("div", { class: "wkc-say" }, h("h3", null, c.title), h("p", { class: "wkc-text" }, c.what.match(/[^。]+。?/g).map(s => h("span", null, s))), c.flavor ? h("p", { class: "wkc-flavor" }, c.flavor) : null),
     h("div", { class: "wkc-act" }, h("button", { type: "button", class: "wkc-go", onClick: () => leave(c.go) },
       navIcon(c.go), h("span", null, h("b", null, c.go.label), at ? h("small", null, at) : null), icon("arrowRight"))));
 }

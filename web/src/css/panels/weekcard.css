@@ -20,6 +20,7 @@
 .wkc-say { flex: 1; padding: 12px 16px 8px; }
 .wkc-say h3 { margin: 0; font-size: 27px; line-height: 1.2; letter-spacing: .02em; -webkit-text-stroke: .5px currentColor; text-wrap: balance; } /* 字級略過 */
 .wkc-text, .wkc-flavor { font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif; text-wrap: balance; }
+.wkc-text span { display: inline-block; }
 .wkc-text { margin: 8px 0 0; font-size: var(--type-head, 1.0625rem); font-weight: 600; line-height: 1.5; }
 .wkc-flavor { margin: 6px 0 0; font-size: var(--type-body, .875rem); line-height: 1.45; color: #FFE2A0; }
 .wkc-act { padding: 0 12px 12px; }
@@ -68,7 +69,10 @@
 }
 @media (max-width: 700px) and (max-height: 680px) {
   .wkc-head h2 b { font-size: 21px; } /* 字級略過 */
-  .wkc-one { min-height: 0; } .wkc-flavor { display: none; } .wkc-go small { display: none; }
+  .wkc-one { min-height: 0; } .wkc-go small { display: none; }
+}
+@media (max-width: 700px) and (max-height: 620px) {
+  .wkc-in.n3 .wkc-flavor { display: none; }
 }
 
 /* 大廳的小牌 */
@@ -80,8 +84,23 @@
 .wkc-fan i { width: 15px; height: 21px; border: 2px solid #FBF4E2; background: #26326B; transform: rotate(-9deg); }
 .wkc-fan i + i { margin-left: -4px; background: #C4493A; transform: none; }
 .wkc-fan i + i + i { background: #17604F; transform: rotate(9deg); }
+/* 大畫面：放在「任務」標題那一排，右欄不多長高 */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .l2-todobox.wkc-has { position: relative; }
+  .l2-todobox.wkc-has > .l2-h { padding-right: 160px; min-height: 24px; }
+  .l2-todobox > .wkc-tag { position: absolute; right: 0; top: -8px; width: auto; min-height: 36px; padding: 0 8px; border-width: 2px; font-size: var(--type-head, 1.0625rem); }
+  .l2-todobox > .wkc-tag em { font-size: 20px; } /* 字級略過 */
+}
+/* 又矮又寬（1366×650）：右欄是兩排，任務下面本來就空著，小牌接在清單下面（條件跟 css/rooms/lobby.css 的同一條） */
+@media (min-width: 1240px) and (min-height: 600px) and (max-height: 620px), (min-width: 1330px) and (min-height: 600px) and (max-height: 665px), (min-width: 1430px) and (min-height: 600px) and (max-height: 720px), (min-width: 1530px) and (min-height: 600px) and (max-height: 770px) {
+  .l2-todobox.wkc-has > .l2-h { padding-right: 0; }
+  .l2-todobox > .wkc-tag { position: static; width: 100%; min-height: 44px; margin-top: 8px; }
+}
 .l2-map.port > .wkc-tag { position: absolute; z-index: 4; left: 38%; top: 52%; width: 44px; min-height: 0; flex-direction: column; gap: 6px; padding: 8px 0; border-width: 2px; font-size: var(--type-head, 1.0625rem); }
 .l2-map.port > .wkc-tag b { display: flex; flex-direction: column; align-items: center; line-height: 1.12; }
 .l2-map.port > .wkc-tag em { margin: 2px 0; font-size: 22px; } /* 字級略過 */
 .l2-map.port > .wkc-tag .ic { display: none; }
 .l2-map.port > .wkc-tag .wkc-fan i { width: 12px; height: 17px; }
+@media (max-width: 380px) {
+  .l2-map.port > .wkc-tag { left: 37%; width: 40px; }
+}
