@@ -41,7 +41,7 @@ export function tunePicker(view, redraw) {
   const hear = h("button", { type: "button", class: "hd-rankkey hdq-see hd-tune-hear" + (hears() ? " on" : ""), "aria-pressed": String(hears()), onClick: flip }, h("i", { "aria-hidden": "true" }), h("span", null, "聽別人的"));
   return h("div", { class: "hd-tune" },
     h("div", { class: "hd-tune-head" }, h("h4", null, "出場曲"), hear),
-    h("p", null, "點壹首先聽聽看。下次坐下時，全桌聽到壹小段。"),
+    h("p", null, "點壹首試聽。下次坐下時，全桌都聽得到。"),
     h("div", { class: "hd-tune-row hd-tune-list" }, [{ id: "", name: "不放" }, ...HD_TUNES].map(x => chip(mine === x.id, x.name, () => { play(x.id, "swap"); pick(x.id); }))));
 }
 
