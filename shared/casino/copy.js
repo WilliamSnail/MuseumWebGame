@@ -195,6 +195,7 @@ export function casCopyLeadTake(w, amt, day, house) {
   const L = casCopyFix(w).lead, n = cyN(amt);
   if (!L || !(n > 0)) return { ok: false, reason: CAS_COPY.bad };
   if (n > L.chips) return { ok: false, reason: casFill(CAS_COPY.leadTakeMax, { n: casNum(L.chips) }) };
+  if ((L.ext > 0 || cyLvAny(L)) && casCopyFrozen(L, house)) return { ok: false, reason: CAS_COPY.heldTake }; // 有別人的錢、淨值是舊的：現金也先不能領走
   const nav = casCopyNav(L, house);
   const shorts = cyBox(L.lv) ? Object.values(L.lv).reduce((a, x) => a + (+(x && x.short) || 0), 0) : 0;
   if (shorts > 0 && L.units - L.ext - n / nav < shorts / (L.fa > 0 ? L.fa : 1) - 1e-6) return { ok: false, reason: CAS_COPY.lvOwn };
