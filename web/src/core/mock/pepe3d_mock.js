@@ -1,5 +1,5 @@
 // 開發用：#pepe3d 看完全立體的佩佩（fx/pepe_body.js）。不用登入
-//   #pepe3d:pair 左邊紙板、右邊立體；:acts、:acts2 各六個動作排壹排；:five 五隻壹起跑。網址加 &yaw=臉轉幾度
+//   #pepe3d:pair 左邊紙板、右邊立體；:acts、:acts2 各六個動作排壹排；:five 五隻壹起跑。網址加 &yaw=臉轉幾度；:acts 加 &gait=flat、up、top、fit、down、oops0～2 是壹種跑法的六格連續動作
 //   window.__pepe.at(秒) 停在那壹秒（連續照片用）
 import { DirectionalLight, HemisphereLight, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene } from "three";
 import { glTable, loadImg } from "../../fx/gl_stage.js";
@@ -20,11 +20,12 @@ export async function openPepe3d(what = "pair") {
   if (what === "pair") { const pic = standee(texOf(paperCanvas(await loadImg(itemHTML(raceIt(G), { noBg: true })), { size: 512, edge: 2 })), 1.24, { glow: 0.42 }); pic.position.set(-0.75, 0.62, 0); sc.add(pic); }
   // 五隻紙板站成壹樣的位置，跟立體的對照用
   if (q.has("paper")) { troop.group.visible = false; await Promise.all(whos.map(async (w, i) => { const pic = standee(texOf(paperCanvas(await loadImg(itemHTML(raceIt(w), { noBg: true })), { size: 512, edge: 2 })), 1.24, { glow: 0.42 }); pic.position.set((i - (whos.length - 1) / 2) * 1.35, 0.62, 0); sc.add(pic); })); }
-  const two = what === "acts2", six = two ? ["run", "run", "sleepy", "eager", "sad", "jump"] : ["run", "run", "run", "slip", "run", "jump"], more = two ? [{ dash: 1, fast: 1.3 }, { trip: 1 }, {}, {}, {}, { much: 0.45 }] : [{}, { up: 0.32, fast: 0.6 }, { turn: 1 }, {}, { hug: true }, {}];
+  const two = what === "acts2", six = two ? ["run", "run", "sleepy", "eager", "sad", "jump"] : ["run", "run", "run", "slip", "run", "jump"], more = two ? [{ dash: 1, fast: 1.3 }, { oops: [0, 0.25] }, {}, {}, {}, { much: 0.45 }] : [{}, { up: 0.32, fast: 0.6 }, { turn: 1 }, {}, { hug: true }, {}];
   whos.forEach((_, i) => troop.put(i, what === "pair" ? 0.75 : (i - (whos.length - 1) / 2) * 1.35, 0, 0, /^acts/.test(what) ? 0.75 + yaw : yaw));
   if (what === "acts") { const c = makeCushion("", ""); c.scale.setScalar(92); troop.hold[4].add(c); }
   if (q.get("act") === "hug") whos.forEach((_, i) => { const c = makeCushion("", ""); c.scale.setScalar(92); troop.hold[i].add(c); });
-  const draw = t => whos.forEach((_, i) => { const n = /^acts/.test(what) ? six[i] : what === "five" ? q.get("act") || "run" : q.get("act") || "stand"; troop.act(i, n === "hug" ? "run" : n, n === "slip" ? t % 1.7 : t + i * 0.13, /^acts/.test(what) ? more[i] : { hug: n === "hug" }); });
+  const GAIT = { flat: {}, up: { up: 0.28, climb: 1, tired: 1, fast: 0.8 }, top: { up: 0.28, climb: 1, top: 1, tired: 1, fast: 0.8 }, fit: { up: 0.28, climb: 1, tired: 0.1, fast: 0.8 }, down: { up: -0.28, fall: 1 }, oops0: 0, oops1: 1, oops2: 2 }[q.get("gait")], frame = i => (typeof GAIT === "number" ? { step: i / 6 * 2, slow: 1, fast: 0, oops: [GAIT, (i + 0.5) / 6] } : { step: i / 6, ...GAIT });
+  const draw = t => whos.forEach((_, i) => { if (q.has("gait")) return troop.act(i, "run", 0, frame(i)); const n = /^acts/.test(what) ? six[i] : what === "five" ? q.get("act") || "run" : q.get("act") || "stand"; troop.act(i, n === "hug" ? "run" : n, n === "slip" ? t % 1.7 : t + i * 0.13, /^acts/.test(what) ? more[i] : { hug: n === "hug" }); });
   host.append(st.canvas); st.stopJobs(); st.view = { draw: r => r.render(sc, cam) }; st.size(innerWidth, innerHeight); let hold = q.has("t") ? Number(q.get("t")) : null; const t0 = performance.now();
   let last = null; const go = () => { requestAnimationFrame(go); if (hold != null && last === hold) return; last = hold; /* 停住的只畫壹次，照相才不會慢 */ draw(hold == null ? (performance.now() - t0) / 1000 : hold); st.kick(); }; go();
   window.__pepe = { at: t => { hold = t; }, info: () => ({ calls: st.calls, tris: troop.tris }) };
