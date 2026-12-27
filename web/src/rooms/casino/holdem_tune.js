@@ -23,6 +23,13 @@ export function tuneArrive(prev, v, justSat) {
   ready([v.tune, ...v.seats.map(s => s.tune)]);
   if (came.length) play(came[0].tune, "wait"); // 好幾個人壹起坐下：只放壹首
 }
+// 有人按了口袋收音機（決定 0275）：放他那首。自己按的壹定聽得到，別人的照「聽別人的」
+export function tuneRadio(prev, v) {
+  if (v.radio && v.radio.tune) ready([v.radio.tune]);
+  if (!prev || !prev.hi || !v.hi || prev.pid !== v.pid || prev.hand !== v.hand) return; // 重整進來不重播
+  const e = (v.hi.pub || []).slice((prev.hi.pub || []).length).find(x => x.k === "radio"), me = v.seats.find(s => s.me);
+  if (e && ((me && e.uid === me.uid) || hears())) ready([e.tune]).then(() => play(e.tune, "swap"));
+}
 // view 是現在的牌桌畫面（開桌前是 null）；redraw 選了、換了以後重畫
 export function tunePicker(view, redraw) {
   const mine = view && typeof view.tune === "string" ? view.tune : last();
@@ -46,9 +53,14 @@ export function tunePicker(view, redraw) {
 }
 
 const mineOf = view => (view && typeof view.tune === "string" ? view.tune : last());
-// 開桌畫面和坐下以前的那顆鈕（翊文 12-27「哪裡有音樂可以選?」）：寫現在選的歌名
-export const tuneKey = (view, open) => h("button", { type: "button", class: "btn small hd-tunekey", "aria-haspopup": "dialog", onClick: () => open(true) },
-  h("span", { "aria-hidden": "true" }, "♪"), `出場曲：${(HD_TUNES.find(x => x.id === mineOf(view)) || { name: "不放" }).name}`);
+// 開桌畫面和坐下以前的那壹條（翊文 12-27「哪裡有音樂可以選?」「再更明顯一點」）：唱片、現在選的歌名、「換壹首」
+export function tuneKey(view, open) {
+  const song = HD_TUNES.find(x => x.id === mineOf(view));
+  return h("button", { type: "button", class: "hd-tunekey", "aria-haspopup": "dialog", onClick: () => open(true) },
+    h("img", { class: "hd-tk-disc", src: `${import.meta.env.BASE_URL}casino/desk-vinyl.webp`, alt: "", draggable: "false" }),
+    h("span", { class: "hd-tk-name" }, h("small", null, "出場曲"), song ? h("b", null, song.name) : [h("b", { class: "hd-tk-long" }, "還沒選"), h("b", { class: "hd-tk-short" }, "選壹首")]), // 小的那種沒有右邊那顆鈕，沒選的時候直接寫要做什麼
+    h("span", { class: "hd-tk-go", "aria-hidden": "true" }, song ? "換壹首 ›" : "選壹首 ›"));
+}
 // 按了開的選曲卡：裡面就是「怎麼玩」那壹段。點卡片外面、✕、Esc 收起來
 let shut = null;
 const esc = e => { if (e.key === "Escape" && shut && document.querySelector(".hd-tunewrap")) shut(false); };
