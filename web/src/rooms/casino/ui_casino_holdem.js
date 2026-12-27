@@ -19,7 +19,7 @@ import { bjPause, flyCards, gameIntro } from "./ui_casino_felt.js";
 import { bankPane, roomy, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
 import { needChips, turnSpot } from "./holdem_hints.js";
-import { endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
+import { inkSetSay, endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
 import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
 import { BUBBLE_MS, SAY_MS, SHOWN_SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView, thinkPending, thinkView } from "./holdem_show.js";
 import { COMPARE_MS, compareOf } from "./holdem_compare.js";
@@ -94,7 +94,9 @@ function showGift(st, got) {
 // 賭神版的道具：按了就送，結果看回來的 view.hi
 async function useItem(st, k, extra = {}) {
   st.item = null; st.pick = null;
-  await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
+  const { r, how } = await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
+  const say = k === "ink" && !how && inkSetSay(r, NUM.casino.holdem.items.ink.hands);
+  if (say) note(say);
 }
 // 回傳 { r 回答（出錯是 null）, how }。how 不是空的，就是這筆已經不用管了（holdem_send.js 的 sendBack）
 async function call(st, data) {
