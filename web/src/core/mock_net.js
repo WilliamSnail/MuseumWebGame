@@ -131,7 +131,7 @@ export function mockCall(name, d = {}) {
   if (name === "casino" && d.act === "econCard") return wait(80).then(() => apply(econMock(voteParam("econ"), d))); // 拚經濟小遊戲：真規則、假錢包
   if (name === "casino" && d.act === "report") return wait(40).then(() => reportMock(voteParam("rpt"))); // 日報：假的帳、真規則（?mock&rpt=first|old）
   if (name === "casino" && d.act === "fx" && d.op === "chart") return wait(60).then(() => fxChartMock(d.id, d.tf)); // 外匯走勢圖（手寫的假資料）
-  if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {}).stocks || {}).list, d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
+  if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {})[d.mk === "grp" ? "gs" : "stocks"] || {}).list && ((FIX.responses["casino:open"].bankHall[d.mk === "grp" ? "gs" : "stocks"].list).map(x => (d.mk === "grp" ? Object.assign({}, x, { market: "grp" }) : x))), d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
   if (name === "casino" && d.act === "giver" && !(key in FIX.responses) && giverAnswer(d)) return wait(30).then(() => giverAnswer(d));
   if (name === "casinoRace" && voteParam("race")) { r = raceAnswer(voteParam("race"), d, MOCK_UID); if (raceLag()) return wait(raceLag()).then(() => apply(r)); }

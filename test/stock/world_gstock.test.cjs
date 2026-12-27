@@ -103,5 +103,25 @@ T("金流頁籤：增資、庫藏股、股利的線連到那家集團；海外�
 T("畫面 gsView：價格、指數、我的持股；沒有錢包也行", G => {
   const { h, w } = setup(G); G.gsBuy(w, h, "g-arts", 1000, D, NOON); const v = G.gsView(w, h, D, NOON); assert.strictEqual(v.list.length, 6); const a = v.list.find(x => x.id === "g-arts"); assert.strictEqual(a.mine, 1000); assert.ok(a.price > 0 && a.name.endsWith("股")); assert.ok(G.gsView(null, h, D, NOON).list.length === 6);
 });
+T("走勢圖（12-27）：換日記昨天的開高低收；分割連昨天一起除；畫面只給走到的價", G => {
+  const { h, w } = setup(G); G.gsAdvance(h, D, at(D, 74)); const tp = h.gs.u["g-daily"].tp.map(x => Math.round(x * 100) / 100), close = Math.round(h.gs.u["g-daily"].P * 100) / 100, open = Math.round(h.gs.u["g-daily"].o * 100) / 100;
+  const N = "2026-11-17"; G.gsAdvance(h, N, at(N, 20)); const rec = h.gs.dq[0]; assert.strictEqual(rec.day, D);
+  const [o, hi, lo, c] = rec.days["g-daily"]; assert.deepStrictEqual([o, c], [open, close]); assert.strictEqual(hi, Math.max(o, c, ...tp)); assert.strictEqual(lo, Math.min(o, c, ...tp));
+  assert.strictEqual(rec.bars["g-daily"].length, 5); assert.strictEqual(rec.bars["g-daily"][4][4], close);
+  const v = G.gsView(w, h, N, at(N, 20)), x = v.list.find(i => i.id === "g-daily"); assert.strictEqual(x.intraday.length, 21); assert.strictEqual(x.intraday[20], x.price); assert.strictEqual(x.prev.day, D); assert.strictEqual(v.inDay.len, 75);
+  assert.ok(G.gsSplit(h, "g-daily", N, 2)); const a = G.gsDailyAdd(null, h.gs.dq);
+  assert.strictEqual(a.days[D]["g-daily"][3], Math.round(close * 50) / 100); assert.deepStrictEqual(a.days[D]["g-arts"], rec.days["g-arts"]);
+  assert.deepStrictEqual(Object.keys(G.gsDailyAdd(a, []).days), [D], "收過的留著");
+});
+T("分割當天：畫面的昨天盤中價照比例除；結算用的 tpp、hc 不動，昨天的槓桿部位照原價位", G => {
+  const { h, w } = setup(G), N = "2026-11-17", px = v => Math.round(v * 100) / 100; G.gsAdvance(h, D, at(D, 74)); G.gsAdvance(h, N, at(N, 20));
+  const U = h.gs.u["g-daily"], tpp = JSON.stringify(U.tpp), hc = U.hc[D], view = () => G.gsView(w, h, N, at(N, 20)).list.find(i => i.id === "g-daily").prev;
+  assert.deepStrictEqual(view().ser, U.tpp.map(px), "沒分割：原樣");
+  assert.ok(G.gsSplit(h, "g-daily", N, 2)); assert.deepStrictEqual(view().ser, U.tpp.map(v => px(v / 2)));
+  assert.ok(G.gsBonus(h, "g-daily", N, 0.25)); assert.deepStrictEqual(view().ser, U.tpp.map(v => px(v * 0.4)));
+  assert.strictEqual(JSON.stringify(U.tpp), tpp); assert.strictEqual(U.hc[D], hc);
+  const src = G.gsLevSrc(h, N, at(N, 20)); assert.strictEqual(src.close("g-daily", D), hc); assert.deepStrictEqual(src.path("g-daily", D, -1), U.tpp);
+  G.gsAdvance(h, "2026-11-18", at("2026-11-18", 1)); assert.deepStrictEqual(G.gsView(w, h, "2026-11-18", at("2026-11-18", 1)).list.find(i => i.id === "g-daily").prev.ser, h.gs.u["g-daily"].tpp.map(px), "隔天：不再除");
+});
 console.log(`${pass} passed, ${fail} failed（集團股票）`);
 process.exit(fail ? 1 : 0);
