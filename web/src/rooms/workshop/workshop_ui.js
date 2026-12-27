@@ -6,16 +6,19 @@
 import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
 import { CATS, RARITY_ORDER, ROLLED, allOpts, blockedWhy, canMake, clampN, decoOpen, describePepe, doUnlock, finishMake, fromKey, isBlocked, isCapMat, isFree, isUnlocked, knownTotal, makeCost, maniaQuirk, num, optOf, pad, partOf, pepeKey, pickOne, possibilities, quirkName, startMake, unlockState, usable } from "../../../../shared/core/logic.js";
 import { hatWhy } from "../../../../shared/social/hatcraft.js";
+import { swapList } from "../../../../shared/social/hatswap.js";
 import { FRESH_KEY, freshUnder, isFresh } from "../../../../shared/core/fresh.js";
 import { cellarFxShort, cellarPartFx } from "../../../../shared/core/systems.js";
 import { ART } from "../../core/art.js";
 import { ADDONS, P, RCOLOR, SCREENS, costText, freshMark, freshTag, frogHTML, inspHave, persist, placeTarget, quirkMakeBox, rdot, showEvents, updateStatus } from "../../core/ui_core.js";
 import { hatFromTo } from "../../core/ui_hat.js";
+import { pickGrid } from "../../core/ui_pickgrid.js";
 import { $, $$, UI, btn, every, h, icon, later, motionOff, note, snd, wait } from "../../core/ui_dom.js";
 import { armTwice, disarm } from "../../core/ui_twice.js";
 import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
-import { askHatSwapAny } from "../../panels/ui_hatswap.js";
+import { askHatSwap } from "../../panels/ui_hatswap.js";
+import { keysBelow } from "../cellar/crate_keep.js";
 import { enliven } from "../ui_curio.js";
 import { colorGame } from "../ui_rooms_collect.js";
 import { hatCard, hatMat, hatMatShort, hatOnlyPic, hatStage } from "./workshop_hat.js";
@@ -77,9 +80,8 @@ SCREENS.workshop = (root, params) => {
     const moods = usable(P, "心情").filter(m => m !== pick.心情);
     if (moods.length) { frogBox.innerHTML = frogHTML(Object.assign({}, pick, { 心情: pickOne(moods) })); later(() => drawFrog(), 650); }
   });
-  const ownedOf = () => (free ? (P.pepes[pepeKey(pick)] ? [pick[ROLLED]] : []) : RARITY_ORDER.filter(r => P.pepes[pepeKey(Object.assign({}, pick, { [ROLLED]: r }))])); // 這個樣子收藏了哪幾種稀有度
   const drawPlate = () => {
-    const owned = ownedOf();
+    const owned = free ? (P.pepes[pepeKey(pick)] ? [pick[ROLLED]] : []) : RARITY_ORDER.filter(r => P.pepes[pepeKey(Object.assign({}, pick, { [ROLLED]: r }))]);
     flag.classList.toggle("new", !owned.length);
     flag.replaceChildren(...(owned.length ? ["已收藏 ", ...owned.map(r => rdot(r))] : ["新的！"]));
     const d = describePepe(pick);
@@ -106,19 +108,27 @@ SCREENS.workshop = (root, params) => {
     if (ready) makeBtn.replaceChildren(h("b", { class: "wb-mk2" }, plan.way === "craft" ? "造壹頂並做" : (plan.by === "clasp" ? "用帽扣" : "") + "修好並做"), h("span", null, [`花 ${cost} 靈感`, pays.cloth ? `帽布 ${pays.cloth}` : "", pays.clasp ? `帽扣 ${pays.clasp}` : ""].filter(Boolean).join("、")), ok ? pill : h("small", { class: "wb-why" }, plan.can.reason));
     else makeBtn.replaceChildren(...[h("b", null, "做"), h("span", null, `花 ${cost} 靈感${plan.cloth ? `、帽布 ${plan.cloth}` : ""}`), ...(ok ? [plan.cloth ? null : inspHave(cost), pill] : [h("small", { class: "wb-why" }, plan.why), plan.way === "no" ? h("small", { class: "wb-mat wb-see" }, "看怎麼拿") : null])].filter(Boolean));
   };
-  // 展台上的樣子已經有收藏：直接幫牠換帽子（決定 0284）。換好以後展台跟著換成新的樣子，才看得到換好的那隻；按「上壹步」只改展台，不會換回去
+  // 幫收藏裡的佩佩換帽子（決定 0284）：先用共用的大格子挑壹隻，跟展台同壹個樣子的排最前面，再開換帽子的視窗
+  //   換好以後展台換成牠現在的樣子，才看得到；有還沒解開的零件就不換展台。按「上壹步」只改展台，帽子不會換回去
+  const parts = CATS.filter(c => c !== ROLLED), alike = it => parts.every(c => it.pick[c] === pick[c]);
   const swapped = key => {
-    const hat = fromKey(key).帽子;
-    if (usable(P, "帽子").includes(hat)) { UI.undo.push(Object.assign({}, pick)); UI.undo = UI.undo.slice(-30); pick.帽子 = hat; look = null; }
+    const p = fromKey(key);
+    if (parts.every(c => usable(P, c).includes(p[c]))) { UI.undo.push(Object.assign({}, pick)); UI.undo = UI.undo.slice(-30); parts.forEach(c => { pick[c] = p[c]; }); look = null; persist(); }
     drawAll("jump");
   };
+  const pickSwap = () => {
+    const busy = keysBelow(), why = it => (swapList(P, it.key, { busy }).ok ? "" : P.injured && P.injured[it.key] ? "養傷中" : "在地下");
+    pickGrid({ title: () => "幫哪壹隻換帽子", lead: () => "點壹隻，再挑帽子", done: "關掉", used: it => !!why(it), usedWord: why,
+      strip: { tabs: ["pepe"], selected: alike, last: it => !alike(it) },
+      onPick: it => { if (why(it)) return false; later(() => askHatSwap(it.key, swapped), 0); return "done"; } });
+  };
   const drawTools = () => {
-    const canSwap = NUM.hats.open && !free, keys = canSwap ? ownedOf().map(r => pepeKey(Object.assign({}, pick, { [ROLLED]: r }))) : [];
+    const canSwap = NUM.hats.open && !free, any = Object.keys(P.pepes).length > 0;
     tools.classList.toggle("three", canSwap);
     tools.replaceChildren(
       btn([icon("dice"), h("span", null, "擲骰", h("span", { class: canSwap ? "wb-wide" : null }, "換一隻"))], () => rollAll(), "wb-t", { "aria-label": "擲骰換一隻", title: "每一類隨機換一個；鎖住的那一類不變" }), // 壹檢查略過：舊的字原樣搬來
       btn([icon("undo"), h("span", null, "上一步")], () => { const u = UI.undo.pop(); if (u) { Object.assign(pick, u); CATS.forEach(c => { if (!usable(P, c).includes(pick[c])) pick[c] = usable(P, c)[0]; }); drawAll("jump"); } else note("沒有上一步了"); }, "wb-t", { disabled: !UI.undo.length }),
-      ...(canSwap ? [btn([icon("hat"), h("span", null, "換帽子")], () => askHatSwapAny(keys, swapped), "wb-t wb-swapt", { disabled: !keys.length, title: keys.length ? "幫收藏裡的這壹隻換帽子" : "這個樣子還沒有收藏，做出來才能換" })] : []));
+      ...(canSwap ? [btn([icon("hat"), h("span", null, "換帽子")], () => pickSwap(), "wb-t wb-swapt", { disabled: !any, title: any ? "幫收藏裡的佩佩換帽子" : "還沒有收藏，做出來才能換" })] : []));
   };
 
   // ---------- 抽屜 ----------

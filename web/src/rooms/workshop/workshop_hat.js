@@ -61,7 +61,7 @@ const pipRow = (n, need) => h("span", { class: "wb-pips", role: "img", "aria-lab
 // 還沒拿到的：怎麼拿、做到哪、這週有沒有（workshop_miss.js）
 const missRow = x => h("div", { class: "wb-hm" }, icon("lock"), h("div", null, h("b", null, x.how ? "怎麼拿" : x.word), x.how ? h("small", null, x.how) : null, x.note ? h("small", null, h("em", null, x.note)) : null, x.n !== null && x.need > 1 ? pipRow(x.n, x.need) : null));
 // 鴨舌帽：讓人知道做好的也能換帽子（決定 0284；Yuga：不用提醒先刷稀有度再換的玩法）
-const swapTip = () => h("p", { class: "hatnote wb-swaptip" }, "做好的佩佩也可以換帽子：在展台上或圖鑑室按「換帽子」。");
+const swapTip = () => h("p", { class: "hatnote wb-swaptip" }, "做好的佩佩也可以換帽子：按展台的「換帽子」。");
 
 function matRow(m) {
   const pips = !m.note && m.n !== null && m.need > 1, more = m.note || "";

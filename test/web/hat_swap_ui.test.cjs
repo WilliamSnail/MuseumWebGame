@@ -17,11 +17,6 @@ Promise.all(["web/src/panels/ui_hatswap.js", "web/src/rooms/cellar/crate_keep.js
     const k = Object.keys(box).find(x => x.startsWith("pm4_crate_run")); box[k] = JSON.stringify(Object.assign({}, run, { day: "2000-01-01" })); assert.deepStrictEqual(B.keysBelow(), []);
     B.keepRun(run); P.cellar = Object.assign({}, P.cellar, { paid: ["r1"] }); assert.deepStrictEqual(B.keysBelow(), []);
   });
-  T("手作坊：同壹個樣子好幾種稀有度，先開最高、而且現在能換的；都不能換就最高的", () => {
-    const k = ["普通", "稀有", "傳說級稀有"].map(r => { const x = L.pepeKey({ 稀有度: r, 心情: "傷心", 顏色: "綠", 帽子: "棒球帽", 姿勢: "站著" }); P.pepes[x] = { n: 1 }; return x; }), was = P.injured;
-    assert.strictEqual(S.swapFirst(k), k[2]); P.injured = { [k[2]]: "2099-01-01" }; assert.strictEqual(S.swapFirst(k), k[1]);
-    P.injured = Object.fromEntries(k.map(x => [x, "2099-01-01"])); assert.strictEqual(S.swapFirst(k), k[2]); P.injured = was; k.forEach(x => { delete P.pepes[x]; });
-  });
   T("換了帽子：上次帶下去的隊伍跟著改，不會重複；沒帶過的不動", () => {
     H.hatAdd(P, "皇冠"); const r = W.swapHat(P, a, "皇冠", { busy: B.keysBelow() }); assert.ok(r.ok, r.reason); assert.ok(r.whole);
     box.pm4_crate_team = JSON.stringify([a, "別隻", r.key]); B.teamFollow(a, r.key); assert.deepStrictEqual(JSON.parse(box.pm4_crate_team), [r.key, "別隻"]);
