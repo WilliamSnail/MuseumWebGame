@@ -124,6 +124,24 @@ T("停住的那支：館方投資不買也不賣", G => {
   assert.ok(owned.some(o => Object.keys(o).length), "有在買別支");
   assert.ok(owned.every(o => !o[ID]), "停住的不買");
 });
+T("台股一天價差超過 25%：之前開的留倉單那天不強平不停損，隔天照常；跌停 10% 照樣強平", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const run = (next, stop) => {
+    const h = G.casHouseFix(G.casHouseNew(), D1).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = D1;
+    const w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 10000000;
+    let px = 1000, today = D1;
+    const src = () => ({ now: () => ({ px, idx: 0, open: true, lag: null, stale: false }), path: (id, d, from) => (d === today && d !== D1 && from < 0 ? [px] : []), close: () => null });
+    const r = G.casLevOpen(w, h, { id: ID, side: "long", lev: 5, qty: 100, hold: true, stop }, D1, at(D1, 10), src());
+    assert.ok(r.ok, r.reason);
+    const sweep = d => { today = d; G.casStockHouseFix(h).day = d; G.casLevSweep(w, h, d, at(d, 10), src()); return w.lev.pos.length; };
+    px = next;
+    return [sweep(D2), sweep(D3)];
+  };
+  assert.deepStrictEqual(run(700), [1, 0], "大跳那天留著，隔天照常");
+  assert.deepStrictEqual(run(700, 950), [1, 0], "停損也一樣");
+  assert.deepStrictEqual(run(900), [0, 0], "跌停照樣強平");
+  assert.deepStrictEqual(run(900, 950), [0, 0], "跌停照樣停損");
+});
 T("停住的那支：留倉單不收過夜費；當沖單盤中不被立刻平掉", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
   const open = hold => {
