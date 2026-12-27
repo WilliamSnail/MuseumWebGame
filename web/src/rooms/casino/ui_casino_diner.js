@@ -195,7 +195,7 @@ function pedCard(x, S) {
   const twice = armTwice(b, { ms: 3000, on: e => { e.textContent = `${money(x.price)}，買壹副？`; e.classList.add("dn-sure"); e.setAttribute("aria-label", `${I.name}：${money(x.price)}，買壹副？`); }, off: e => { e.textContent = "買"; e.classList.remove("dn-sure"); e.setAttribute("aria-label", `買${I.name}`); } });
   const pic = I.icon(); pic.classList.add("dn-pic");
   return h("li", { class: "dn-card dn-tkc" + (why ? " dn-off" : "") + (done ? " dn-done" : ""), "data-food": "tk-" + x.k }, pic,
-    h("b", { class: "dn-name" }, I.name, h("small", null, I.sub)),
+    h("b", { class: "dn-name" }, I.name, h("small", null, I.sub), I.tag ? h("span", { class: "dn-tag" }, icon("sparkle"), I.tag) : null),
     h("span", { class: "dn-tkd" }, I.say().join("")),
     h("span", { class: "dn-tkn" }, h("span", null, `壹副可以用 ${x.n} 次`), why && say === "買" ? h("span", null, why) : null),
     h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), price, usd ? h("small", null, `原價 ${casNum(usd / 10000)} 萬美金`) : null), b);
