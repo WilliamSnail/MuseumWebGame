@@ -1,0 +1,3 @@
+#!/bin/sh
+# 推之前先跑常讓 CI 紅的幾樣（幾秒）。這個資料夾靠 core.hooksPath 生效，npm run wt、ship 會設好
+exec node tools/release/pre_push.cjs
