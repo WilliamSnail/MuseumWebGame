@@ -76,8 +76,9 @@ export function hdSayItem(t, ctx, by, scene, end) {
 }
 function hdItemLine(t, ctx, s, scene, skip, end) {
   const heard = (t.talk || []).filter(y => y.hand === t.hand).map(y => y.text); // 同壹句壹手只說壹次
-  const pool = (HD_ITEM_OPEN[scene][s.npc.id] || []).filter(x => !casCut(x).some(part => heard.includes(part)));
-  return !!pool.length && hdPut(t, ctx, s, pool, `item|${scene}|${s.uid}`, { end: !!end, skip });
+  const there = hdNpcs(t).some(x => x.npc.id === "v-wei"); // 阿嬤有壹句是叫阿偉的：阿偉不在桌上不說
+  const pool = (HD_ITEM_OPEN[scene][s.npc.id] || []).filter(x => (there || !x.startsWith("阿偉")) && !casCut(x).some(part => heard.includes(part)));
+  return !!pool.length && hdPut(t, ctx, s, pool, `item|${scene}|${s.uid}`, { end: !!end, skip, depth: scene === "radio" ? hdS().reply.depth : 0 }); // 收音機那句沒人接，才會是壹手壹句
 }
 // 那手結束：有人用過隱形眼鏡（公布了）；看到假的那位旅客自己發現
 function hdItemEnd(t, ctx, bye) {
