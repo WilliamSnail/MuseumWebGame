@@ -1,9 +1,11 @@
 // 賽馬邀館友（兩個館友兩個畫面），順便對照德州、21 點邀館友照舊。電腦 1366、手機 375 各一輪。
 // 跑法：npm run cloud -- mid --screens 腳本:friend_race --photos 資料夾
 "use strict";
-const { walk, screen, rt, log, ck, sleep, BASE } = require("./lib.cjs");
+const path = require("path"), { pathToFileURL } = require("url");
+const { walk, screen, doc, rt, log, ck, sleep, BASE } = require("./lib.cjs");
 
 walk(async () => {
+  const { casRaceAt } = await import(pathToFileURL(path.resolve(__dirname, "../../..", "shared/casino/race.js")).href);
   const till = async (f, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await sleep(300); } return false; };
   const q = s => `document.querySelector(${JSON.stringify(s)})`;
   const text = s => `document.body.innerText.includes(${JSON.stringify(s)})`;
@@ -31,11 +33,15 @@ walk(async () => {
     const A = await screen("甲" + tag, W, H), B = await screen("乙" + tag, W, H);
     const openSheet = async () => { if (!(await A.has(q(".race-sheet")))) await A.press(q(".race-invite"), "邀人"); await till(() => A.has(row(B.nick)), 15000); };
     const shut = async () => { if (await A.has(q(".race-sheet"))) await A.press(`document.querySelector(".race-sheet-head button")`, "關掉"); };
+    const state = () => A.B.run(`(() => { const t = s => [...document.querySelectorAll(s)].map(e => e.textContent.replace(/\\s+/g, " ").trim().slice(0, 80)).join("／"); const row = (${row(B.nick)}); const b = row && row.querySelector("button"), r = b && b.getBoundingClientRect(), top = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return JSON.stringify({ step: t(".race-step.on, .race-steps .on"), sheet: !!document.querySelector(".race-sheet"), row: row ? row.textContent : null, off: b ? b.disabled : null, over: top && b && !b.contains(top) ? top.className : null, cards: t(".inv-card"), toast: t(".toast, .toasts") }); })()`);
     // 比賽換階段時小視窗會自己收掉，按到一半會落空：沒看到該有的反應就重開再按，最多三次
     const pressUntil = async (done, what) => {
       for (let i = 1; i <= 3; i++) {
-        await openSheet(); if (await A.has(rowBtn(B.nick))) await A.press(rowBtn(B.nick), what);
+        const before = await state();
+        await openSheet(); const ready = await state(); if (await A.has(rowBtn(B.nick))) await A.press(rowBtn(B.nick), what);
+        const after = await state();
         if (await till(done, 7000)) { if (i > 1) log(what, "按了", i, "次"); return true; }
+        log(what, "第", i, "次沒反應｜開窗前", before, "｜按之前", ready, "｜按之後", after, "｜七秒後", await state()); await A.shot("沒反應_" + what + i);
       }
       return false;
     };
@@ -104,6 +110,19 @@ walk(async () => {
       ck(tag + "：甲看到沒有回應、過期", await till(() => A.has(text("邀請過期了")), 80000)); await A.shot("3_過期");
       ck(tag + "：乙的卡收掉", await till(async () => (await count(B)) === 0, 10000));
       ck(tag + "：甲的「送出了」收掉", !(await A.has(q(".inv-out"))));
+    });
+
+    await section(tag + "｜5 小視窗開著跨到下一場", async () => {
+      await away(B); await A.casino("賽馬"); await lobby(B); await clean(); await sleep(1500);
+      await till(async () => casRaceAt(Date.now()).step === "pay", 150000);
+      const n = casRaceAt(Date.now()).race;
+      await openSheet(); ck(tag + "：結算時開得了名單", await A.has(row(B.nick)));
+      await till(async () => { const r = await doc("casinoRace/main").catch(() => null); return r && r.race > n; }, 60000); await sleep(3000);
+      ck(tag + "：換場以後小視窗還在", await A.has(q(".race-sheet")) && await A.has(row(B.nick))); await A.shot("5_換場後");
+      if (await A.has(rowBtn(B.nick))) await A.press(rowBtn(B.nick), "邀他來看");
+      ck(tag + "：換場以後按得出去", await till(sent, 10000));
+      ck(tag + "：乙收到卡", await till(() => B.has(card))); if (await B.has(card)) await B.press(cardBtn("婉拒"), "婉拒");
+      await shut();
     });
 
     for (const [name, game, btnSel, seated] of [["德州", "德州", "邀請同桌", ""], ["21 點", "21", "邀請同桌", ".nb-table"]]) {
