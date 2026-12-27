@@ -92,26 +92,32 @@ export const hiExtraMs = (t, uid, ctx) => (hiIsGod(t) && hiC().on ? (hiRings().l
 // 寶箱、打牌拿最多能存到幾個：開幕禮還沒領的，扣掉開幕那一份
 // 藥水是後來才送的，有沒有領過另外記（inkGift）：還沒補領的也要留位子
 export const hiRoom = (h, k) => hiC().cap[k] - ((k === "ink" ? h.inkGift : h.gift) ? 0 : hiC().gift[k]);
-// 地下寶箱多給的（翊文 12-26）：一天第壹次開箱骰壹次。r 是伺服器給的 0～1，網頁不傳任何結果
-//   回 { got: "choco"|"regret"|"west"|null, again, write }。抽到的那樣滿了，照 choco → regret → west 換下壹樣沒滿的；都滿了不給
+// 地下寶箱多給的（翊文 12-26；一天可以好幾次，決定 0279）。box 是哪一個箱子（網頁報的），同一天同一個只骰一次；一天最多 perDay 次
+//   r 是伺服器給的 0～1，網頁不傳任何結果。第 1 次照整張表，之後只出 later 那幾樣
+//   回 { got: 哪一樣|null, again 這個箱子骰過了, done 今天次數用完了, full 骰到了但放不下, write }
+//   抽到的那樣滿了，換 later 裡下一樣沒滿的（不會換成 later 以外的）
 //   開幕禮還沒領的，先把那份的位子留著：不然開幕禮補到上限，寶箱拿的那壹個等於沒拿
-export function hiChest(w, day, r) {
+//   存檔 h.chest { day, n 今天骰幾次, done [骰過的箱子] }；舊的 { day, got } 算骰過 1 次
+const hiChestRec = (h, day) => (hiObj(h.chest) && h.chest.day === day ? { day, n: Math.max(1, hiN(h.chest.n)), done: Array.isArray(h.chest.done) ? h.chest.done : [] } : { day, n: 0, done: [] });
+export function hiChest(w, day, r, box = "") {
   const C = hiC();
   if (!C.on || !w) return { got: null, write: false };
-  const h = hiFix(w);
-  if (h.chest && h.chest.day === day) return { got: h.chest.got || null, again: true, write: false };
-  // 藥水開著：多壹格，機率一起調高，其他三樣實際的機率不變
-  const ink = C.ink.on, p = ink ? C.chest.ink.p : C.chest.p, W = ink ? Object.assign({}, C.chest.w, { ink: C.chest.ink.w }) : C.chest.w;
-  const kinds = Object.keys(W), sum = kinds.reduce((n, k) => n + W[k], 0);
-  let got = null;
-  if (r < p) {
+  const h = hiFix(w), c = hiChestRec(h, day);
+  if (c.done.includes(box)) return { got: null, again: true, write: false };
+  if (c.n >= C.chest.perDay) return { got: null, done: true, write: false };
+  const later = C.chest.later, first = c.n === 0, ink = first && C.ink.on, p = ink ? C.chest.ink.p : C.chest.p;
+  const all = ink ? Object.assign({}, C.chest.w, { ink: C.chest.ink.w }) : C.chest.w;
+  const kinds = first ? Object.keys(all) : later, sum = kinds.reduce((n, k) => n + all[k], 0);
+  let got = null, hit = r < p;
+  if (hit) {
     let x = (r / p) * sum, i = 0;
-    while (i < kinds.length - 1 && x >= W[kinds[i]]) x -= W[kinds[i++]];
-    got = kinds.map((_, n) => kinds[(i + n) % kinds.length]).find(k => h[k] < hiRoom(h, k)) || null;
+    while (i < kinds.length - 1 && x >= all[kinds[i]]) x -= all[kinds[i++]];
+    const room = k => h[k] < hiRoom(h, k), at = Math.max(0, later.indexOf(kinds[i]));
+    got = room(kinds[i]) ? kinds[i] : later.map((_, n) => later[(at + n) % later.length]).find(room) || null;
   }
   if (got) h[got]++;
-  h.chest = got ? { day, got } : { day };
-  return { got, write: true };
+  h.chest = { day, n: c.n + 1, done: c.done.concat(box) };
+  return { got, full: hit && !got, write: true };
 }
 
 // 打牌拿（翊文 12-26）：兩種桌都算。一手打完叫壹次。翻牌前就蓋掉的不算
@@ -149,10 +155,12 @@ export function hiPlayLeft(w, day) {
   return Object.assign({ choco: today("choco"), regret: today("regret"), west: rare("west", hiN(p.roll)) }, C.ink.on ? { ink: rare("ink", p.inkRoll == null ? C.play.inkFrom : hiN(p.inkRoll)) } : null);
 }
 
-// 伺服器那一下（functions/casino/holdem.js 的 chestItem 只管讀寫）：w 是 null ＝ 沒進過賭場，不給也不建。骰子用祕密種子，同壹人同壹天固定
-export function hiChestFor(w, uid, day, secret) {
+// 伺服器那一下（functions/casino/holdem.js 的 chestItem 只管讀寫）：w 是 null ＝ 沒進過賭場，不給也不建。
+// 骰子用祕密種子，看「誰、哪一天、第幾次」，不看箱子的名字
+export function hiChestFor(w, uid, day, secret, box) {
   if (!w) return { got: null, write: false };
-  return hiChest(w, day, mulberry32(secretSeed(`${secret}:hchest:${uid}:${day}`, day))());
+  const n = hiChestRec(hiFix(w), day).n;
+  return hiChest(w, day, mulberry32(secretSeed(`${secret}:hchest:${uid}:${day}:${n}`, day))(), typeof box === "string" ? box.slice(0, 80) : "");
 }
 
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };

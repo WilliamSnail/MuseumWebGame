@@ -315,14 +315,30 @@ T("藥水跟隱形眼鏡的假牌：記號優先；假牌不挑做過記號的�
     assert.strictEqual(at, -1); const r = G.hiPeek(t, p, "us", o, ctx, t.hand, lcg(seed)); assert.ok(r.ok && !t.seats[a].ink.some(m => m.card === r.card));
   }
 });
-T("地下寶箱：4 成有東西、一天一次、滿了換下一樣", G => {
+T("地下寶箱：4 成有東西、同一個箱子一天一次、滿了換下一樣", G => {
   const C = G.NUM.casino.holdem.items, w = wallet(G, 0); G.hiFix(w).gift = 1;
-  assert.strictEqual(G.hiChest(w, "d1", 0.4).got, null); assert.ok(G.hiChest(w, "d1", 0).again); assert.strictEqual(w.hdi.choco, 0);
-  assert.strictEqual(G.hiChest(w, "d2", 0).got, "choco"); assert.strictEqual(G.hiChest(w, "d2", 0.39).got, "choco"); assert.strictEqual(w.hdi.choco, 1);
-  assert.strictEqual(G.hiChest(w, "d3", 0.21).got, "regret"); assert.strictEqual(G.hiChest(w, "d4", 0.39).got, "west"); assert.strictEqual(G.hiChest(w, "d5", 0.33).got, "regret");
-  w.hdi.west = C.cap.west; assert.strictEqual(G.hiChest(w, "d6", 0.39).got, "choco");
-  w.hdi.choco = C.cap.choco; w.hdi.regret = C.cap.regret; assert.strictEqual(G.hiChest(w, "d7", 0).got, null);
+  assert.strictEqual(G.hiChest(w, "d1", 0.4, "a").got, null); assert.ok(G.hiChest(w, "d1", 0, "a").again); assert.strictEqual(w.hdi.choco, 0);
+  assert.strictEqual(G.hiChest(w, "d2", 0, "a").got, "choco"); assert.strictEqual(G.hiChest(w, "d3", 0.39, "a").got, "west");
+  assert.strictEqual(G.hiChest(w, "d4", 0.21, "a").got, "regret"); assert.strictEqual(G.hiChest(w, "d5", 0.33, "a").got, "regret");
+  w.hdi.west = C.cap.west; assert.strictEqual(G.hiChest(w, "d6", 0.39, "a").got, "choco");
+  w.hdi.choco = C.cap.choco; w.hdi.regret = C.cap.regret; const f = G.hiChest(w, "d7", 0, "a"); assert.strictEqual(f.got, null); assert.ok(f.full); assert.ok(!G.hiChest(w, "d8", 0.5, "a").full);
   C.on = false; const n = wallet(G, 0); assert.strictEqual(G.hiChest(n, "d1", 0).write, false); assert.ok(!(n.hdi && n.hdi.chest));
+});
+T("地下寶箱：一天最多四次；第二次以後只有巧克力、後悔眼鏡，滿了也不會換成別的", G => {
+  const C = G.NUM.casino.holdem.items, w = wallet(G, 0); G.hiFix(w).gift = 1;
+  assert.strictEqual(G.hiChest(w, "d1", 0.5, "a").got, null);
+  for (const box of ["b", "c", "d"]) { const x = G.hiChest(w, "d1", 0.399, box); assert.strictEqual(x.got, "regret", box); }
+  const x = G.hiChest(w, "d1", 0, "e"); assert.ok(x.done && !x.write && !x.got); assert.ok(G.hiChest(w, "d1", 0, "b").again);
+  w.hdi.choco = C.cap.choco; w.hdi.regret = C.cap.regret; G.hiChest(w, "d2", 0.5, "a");
+  const full = G.hiChest(w, "d2", 0.1, "b"); assert.ok(full.full && !full.got); assert.strictEqual(w.hdi.west, 0);
+  C.ink.on = true; const v = wallet(G, 0); G.hiFix(v).gift = 1; v.hdi.inkGift = 1;
+  G.hiChest(v, "d1", 0.5, "a"); for (const box of ["b", "c", "d"]) assert.notStrictEqual(G.hiChest(v, "d1", 0.399, box).got, "ink"); assert.strictEqual(v.hdi.ink, 0); assert.strictEqual(v.hdi.west, 0);
+  assert.strictEqual(G.hiChest(v, "d2", 0.459, "a").got, "ink"); C.ink.on = false;
+});
+T("地下寶箱：舊存檔今天骰過的算一次", G => {
+  const w = wallet(G, 0); G.hiFix(w).gift = 1; w.hdi.chest = { day: "d1", got: "choco" };
+  for (const box of ["a", "b", "c"]) assert.ok(G.hiChest(w, "d1", 0.5, box).write, box);
+  assert.ok(G.hiChest(w, "d1", 0, "d").done);
 });
 T("打牌拿：今天 5 手巧克力、10 手後悔眼鏡、累計 40 手隱形眼鏡；翻牌前蓋的不算", G => {
   const { t, ctx, a, others: [o] } = setup(G), h = G.hiFix(ctx.wallets[a]);
@@ -342,15 +358,15 @@ T("打牌拿：傳統桌打完一手也算（接在結算上）", G => {
   let n = 0; while (t.phase === "play" && n++ < 20) { const u = t.toAct; G.casHAct(t, u, "call", 0, ctx, 0); if (t.phase === "play" && t.toAct === u) G.casHAct(t, u, "check", 0, ctx, 0); }
   assert.notStrictEqual(t.phase, "play"); assert.strictEqual(ctx.wallets[a].hdi.play.n, 1);
 });
-T("地下寶箱：存檔讀回來還記得今天骰過；換天才再骰", G => {
-  let w = wallet(G, 0); G.hiFix(w).gift = 1; G.hiChest(w, "2026-12-27", 0);
+T("地下寶箱：存檔讀回來還記得今天骰過哪些；換天才再骰", G => {
+  let w = wallet(G, 0); G.hiFix(w).gift = 1; G.hiChest(w, "2026-12-27", 0, "a");
   w = G.casWalletFix(JSON.parse(JSON.stringify(w)), "2026-12-27"); G.hiFix(w);
-  assert.ok(G.hiChest(w, "2026-12-27", 0).again); assert.strictEqual(w.hdi.choco, 1);
-  assert.ok(G.hiChest(w, "2026-12-28", 0).write); assert.strictEqual(w.hdi.choco, 2);
+  assert.ok(G.hiChest(w, "2026-12-27", 0, "a").again); assert.strictEqual(w.hdi.choco, 1);
+  assert.ok(G.hiChest(w, "2026-12-28", 0, "a").write); assert.strictEqual(w.hdi.choco, 2);
 });
 T("地下寶箱：開幕禮還沒領就先拿到的，之後開幕禮照樣領得齊", G => {
   const C = G.NUM.casino.holdem.items, w = wallet(G, 0);
-  let got = 0; for (let d = 0; d < 20; d++) if (G.hiChest(w, "d" + d, d % 2 ? 0.39 : 0).got) got++;
+  let got = 0; for (let d = 0; d < 20; d++) if (G.hiChest(w, "d" + d, d % 2 ? 0.39 : 0, "a").got) got++;
   const room = ["choco", "regret", "west"].reduce((n, k) => n + C.cap[k] - C.gift[k], 0);
   assert.strictEqual(got, room); assert.strictEqual(w.hdi.west, 0);
   G.hiGift(w); for (const k of ["choco", "regret", "west"]) assert.strictEqual(w.hdi[k], C.cap[k], k);
@@ -402,13 +418,13 @@ T("寶箱那一行：同一場只問一次，後面的結算不會問到第二�
 });
 T("地下寶箱伺服器那一下：沒有錢包不建；同一人同一天固定；重送不多給", G => {
   const src = require("fs").readFileSync(require("path").join(__dirname, "../../functions/casino/holdem.js"), "utf8");
-  assert.ok(/act === "chest"\) return chestItem\(me\.uid\)/.test(src)); assert.ok(/s\.exists \? casWalletFix/.test(src)); assert.ok(/if \(x\.write\) put\(tx, walletRef\(uid\), w\)/.test(src));
+  assert.ok(/act === "chest"\) return chestItem\(me\.uid, d\.box\)/.test(src)); assert.ok(/s\.exists \? casWalletFix/.test(src)); assert.ok(/if \(x\.write\) put\(tx, walletRef\(uid\), w\)/.test(src));
   assert.strictEqual(G.hiChestFor(null, "u", "2026-12-27", "s").write, false);
   let hit = 0;
   for (let i = 0; i < 400; i++) {
     const w = wallet(G, 0), v = wallet(G, 0); G.hiFix(w).gift = 1; G.hiFix(v).gift = 1;
-    const a = G.hiChestFor(w, "u" + i, "2026-12-27", "s"), b = G.hiChestFor(v, "u" + i, "2026-12-27", "s");
-    assert.strictEqual(a.got, b.got); assert.ok(G.hiChestFor(w, "u" + i, "2026-12-27", "s").again); if (a.got) hit++;
+    const a = G.hiChestFor(w, "u" + i, "2026-12-27", "s", "x"), b = G.hiChestFor(v, "u" + i, "2026-12-27", "s", "y");
+    assert.strictEqual(a.got, b.got, "換箱子名字骰不出別的"); assert.ok(G.hiChestFor(w, "u" + i, "2026-12-27", "s", "x").again); if (a.got) hit++;
   }
   assert.ok(hit > 110 && hit < 210, String(hit));
 });
