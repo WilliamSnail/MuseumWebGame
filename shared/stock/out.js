@@ -335,7 +335,7 @@ export function casStockPegSync(w, house) {
       const value = stValue(e.from, sh), ns = e.split ? Math.floor(sh * e.r + 1e-9) : Math.floor(value * 100 / stCents(e.to)), rem = Math.max(0, value - Math.floor(stCents(e.to) * ns / 100));
       if (keep + ns > 0) S.own[e.id] = keep + ns; else delete S.own[e.id];
       if (rem > 0) casWorldOut(w, house, "stockRebase", rem, NUM.casino.world);
-      stNote(S, casFill(e.split ? CAS_STOCK.peg.merge : CAS_STOCK.peg.split, { name, from: casNum(sh), to: casNum(ns), rem: casNum(rem) }));
+      stTell(S, casFill(e.split ? CAS_STOCK.peg.merge : CAS_STOCK.peg.split, { name, from: casNum(sh), to: casNum(ns), rem: casNum(rem) }));
     }
     S.peg = e.seq;
   }
@@ -407,14 +407,14 @@ function stTwDivPay(w, house, S, H, e, sh) {
     const tax = Math.min(got, Math.ceil(got * Math.round(casStockDivTaxPct(e.id) * 100) / 10000)); // 股利所得稅：進位（跟手續費一致）
     if (tax > 0) { w.chips -= tax; casPoolGain(house, "gov", "divTax", tax); }
     casCount(house, "dividend", got); if (tax > 0) casCount(house, "divTax", tax);
-    stNote(S, casFill(CAS_STOCK.div.pay, { name, n: casNum(sh), each: casPx(each), got: casNum(got), tax: casNum(tax), net: casNum(got - tax) }));
+    stTell(S, casFill(CAS_STOCK.div.pay, { name, n: casNum(sh), each: casPx(each), got: casNum(got), tax: casNum(tax), net: casNum(got - tax) }));
   } else {
     const exact = sh * (e.r - 1), bonus = Math.floor(exact + 1e-9), px = (H.hist[e.ex] && H.hist[e.ex][e.id]) || H.px[e.id], frac = Math.floor((exact - bonus) * px);
     if (S.cost[e.id] == null && S.own[e.id] > 0) S.cost[e.id] = stBuyCost(px * e.r, S.own[e.id]); // 配股之前還沒有成本記錄：用除權前的價（配股後價低了）
     if (bonus > 0) { S.own[e.id] = stN(S.own[e.id]) + bonus; H.held[e.id] = stN(H.held[e.id]) + bonus; } // 總成本不變（股數多了、單位成本低了）
     const cash = frac > 0 ? casWorldOut(w, house, "stockRebase", frac, W) : 0; // 配股的零股用現金補（跟換股數的零頭同壹個來源）
     casCount(house, "stockSplit", Math.max(1, bonus));
-    stNote(S, casFill(CAS_STOCK.div.split, { name, n: casNum(sh), bonus: casNum(bonus), cash: casNum(cash) }));
+    stTell(S, casFill(CAS_STOCK.div.split, { name, n: casNum(sh), bonus: casNum(bonus), cash: casNum(cash) }));
   }
   return true;
 }
@@ -697,6 +697,16 @@ export function casStockTakeNotes(w) { const S = casStockFix(w); const n = S.not
 const stOrderName = o => (stDef(o.id) || IN_STOCKS.find(s => s.id === o.id)).name; // 館內店的單也在這張清單裡（shared/stock/in.js 的 casInOrder）
 const stKind = o => CAS_STOCK.order.kinds[o.kind];
 const stNote = (S, line) => { S.notes.push(line); S.notes = S.notes.slice(-8); };
+// 除息、除權、換比例：股票頁的提示只留幾行、容易漏看，同一句另外排著寄信（stLetter）
+const stTell = (S, line) => { stNote(S, line); S.box = (Array.isArray(S.box) ? S.box : []).concat(line).slice(-60); };
+// 把排著的寫成一封信（沒有就回 null），寫完清掉。要跟錢包同一個交易寫，才不會重寄或漏寄。回 { id, mail }
+export function stLetter(w, day, days = 30) {
+  const S = w.stk; if (!S || !Array.isArray(S.box) || !S.box.length) return null;
+  const lines = S.box; delete S.box;
+  S.boxNo = stN(S.boxNo) + 1;
+  const id = `st-${day}-${S.boxNo}`;
+  return { id, mail: { id, from: "Yuga Bot 銀行", title: "股票通知", note: lines.join("\n\n"), gift: { insp: 0, mood: 0 }, sent: day, expire: stAddDays(day, days), claimed: false } };
+}
 // 下單。kind：buy 限價買、sell 限價賣、stop 停損賣；px 限價（整數）。下單時價格要比現價「更有利」，不然就等於市價單（會變成偷看價格的洞）
 export function casStockOrder(w, house, kind, id, shares, px, day, t, opts) {
   if (IN_IDS.includes(id)) return casInOrder(w, house, kind, id, shares, px, day, t); // 館內五家店：莊家當對手盤（規劃 2.8g）
@@ -1032,14 +1042,14 @@ function stUsDivPay(w, house, S, H, e, sh) {
     fxaFeeToPool(w, house, tax, "fxaTax", "gov", rate);
     casCount(house, "dividend", fxaChips(gross, rate)); if (tax > 0) casCount(house, "divTax", fxaChips(tax, rate));
     turn(net);
-    stNote(S, casFill(acct ? CAS_FXA_US.divAcct : CAS_FXA_US.divPay, { name, n: casNum(sh), each: fxaUsdText(stCents(casStockDivPx(H, e.id, e.amt))), got: fxaUsdText(gross), tax: fxaUsdText(tax), net: fxaUsdText(net) }));
+    stTell(S, casFill(acct ? CAS_FXA_US.divAcct : CAS_FXA_US.divPay, { name, n: casNum(sh), each: fxaUsdText(stCents(casStockDivPx(H, e.id, e.amt))), got: fxaUsdText(gross), tax: fxaUsdText(tax), net: fxaUsdText(net) }));
   } else {
     const exact = sh * (e.r - 1), bonus = Math.floor(exact + 1e-9), px = (H.hist[e.ex] && H.hist[e.ex][e.id]) || H.px[e.id], cash = Math.floor((exact - bonus) * stCents(px));
     if (S.cost[e.id] == null && S.own[e.id] > 0) { const c = stUsSeed(w, house, stPx(px * e.r), S.own[e.id]); if (c > 0) S.cost[e.id] = c; }
     if (bonus > 0) { S.own[e.id] = stN(S.own[e.id]) + bonus; H.held[e.id] = stN(H.held[e.id]) + bonus; }
     if (cash > 0) { fxaGet(w, house, "USD", cash, "stockRebase", fxaChips(cash, rate)); turn(cash); }
     casCount(house, "stockSplit", Math.max(1, bonus));
-    stNote(S, casFill(CAS_STOCK.div.split, { name, n: casNum(sh), bonus: casNum(bonus), cash: fxaUsdText(cash) }));
+    stTell(S, casFill(CAS_STOCK.div.split, { name, n: casNum(sh), bonus: casNum(bonus), cash: fxaUsdText(cash) }));
   }
   return true;
 }
@@ -1062,7 +1072,7 @@ function stUsPeg(w, house, S, e, name) {
     fxaGet(w, house, "USD", rem, "stockRebase", fxaChips(rem, rate));
     if (fxaIsAcct(w) && now != null) stUsBack(w, house, rem, { sid: e.id, name, div: true }, house._fx.day, now, true);
   }
-  stNote(S, casFill(e.split ? CAS_FXA_US.merge : CAS_FXA_US.pegSplit, { name, from: casNum(sh), to: casNum(ns), rem: fxaUsdText(rem) }));
+  stTell(S, casFill(e.split ? CAS_FXA_US.merge : CAS_FXA_US.pegSplit, { name, from: casNum(sh), to: casNum(ns), rem: fxaUsdText(rem) }));
 }
 
 // 玩家按了「看過了」：記下現在的價，之後 view 的 fresh 才會是 false（價格再變又變 true）
