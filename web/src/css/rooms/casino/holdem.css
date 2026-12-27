@@ -397,3 +397,5 @@
 @media (min-width: 761px) and (max-width: 900px) { .nb-casino .hd-felt.hdi-on .hd-now { gap: 4px; } .nb-casino .hd-felt.hdi-on .hd-now :is(.cas-count, .hd-rankkey) { padding-inline: 4px; font-size: var(--type-small); } .hd-felt.hdi-on .hd-now .hd-rankkey .ic { display: none; } }
 .hdi-hold { flex: none; width: 100%; height: 73px; } /* 跟下注鍵壹樣高 */
 .hd-felt:has(.hd-result) .hdi-bar.desk { margin-top: 0; } /* 結果畫面「再打幾手」收起來了，它的空位也收掉 */
+@media (min-width: 761px) { .hdi-card.w { width: 300px; bottom: calc(100% + 24px); } }
+@media (min-width: 761px) and (max-width: 1300px) { .hdi-card.w { width: 224px; } } /* 看錶的小卡靠右：名牌、倒數、底池、自己的牌都露出來 */

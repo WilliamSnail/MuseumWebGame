@@ -72,7 +72,7 @@ export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：
 const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.over ? "蓋掉了" : m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
 function cardEl(st, hi, act) {
   const k = st.item, it = infoOf(hi, k), n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
-  return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : ""), role: "dialog", "aria-label": it.name },
+  return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(modelOf(hi, k)),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
