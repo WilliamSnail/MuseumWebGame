@@ -6,7 +6,7 @@
 //  省畫的：影子只畫有外框的大塊（身體、手腳、帽子），不畫眼珠、嘴、外框線。加零件時，小東西不要給 edge。
 //      .put(i, x, y, z, yaw, size)   站哪、臉朝哪（0 朝 +z）
 //      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, slow 原地小步（0～1）, climb、top、tired 爬坡吃力／快到頂／多喘（0～1）, fall 下坡（0～1）, crest 到頂鬆壹口氣、land 到底踩穩（0～1）, oops [哪壹種, 演到哪 0～1]：0 絆倒、1 拍灰、2 甩頭， dash 衝（0～1）, chin 臉再抬多少（往鏡頭跑，帽簷才不蓋臉）, much 動多大（0～1）, hug 兩手抱著 }
-//      .pose(i)                      剛擺好的樣子 [身體離地多高, 歪多少]；.tops 每隻多高（含帽子）
+//      .pose(i)                      剛擺好的樣子 [身體離地多高, 歪多少, 身體朝哪]；.tops 每隻多高（含帽子）
 //      .free()
 //  壹隻八根骨頭：整隻、身體（臉和帽子跟著）、兩手、兩腿、兩腳掌。每個點只跟壹根骨頭。
 // ================================================================
@@ -161,7 +161,7 @@ export function makeTroop(whos, hats = []) {
   return { group, hold, tops, tris: all.reduce((n, m) => n + m.geometry.getIndex().count / 3, 0),
     put(i, x, y, z, yaw = 0, size = 1) { sets[i].at = [x, y, z, yaw, size]; },
     act(i, name, t, more) { const { b, home, at } = sets[i]; b.forEach((x, k) => { x.position.set(...home[k]); x.rotation.set(0, 0, 0); x.scale.set(1, 1, 1); }); b[ROOT].position.set(at[0], at[1], at[2]); b[ROOT].rotation.order = "YXZ"; (ACTS[name] || ACTS.stand)(b, t, more); if (more && more.hug) { b[ARM_L].rotation.set(-1.12, 0, 0.72); b[ARM_R].rotation.set(-1.12, 0, -0.72); b[ARM_L].scale.y = b[ARM_R].scale.y = 1.3; } if (more && more.look) b[BODY].rotation.y += more.look; b[ROOT].rotation.y += at[3]; b[ROOT].scale.setScalar(U * at[4]); ball[i].center.copy(b[ROOT].position); ball[i].center.y += 0.6 * at[4]; ball[i].radius = 1.35 * at[4]; },
-    pose(i) { const { b, at } = sets[i]; return [(b[ROOT].position.y - at[1]) / at[4], b[ROOT].rotation.z + b[BODY].rotation.z]; },
+    pose(i) { const { b, at } = sets[i]; return [(b[ROOT].position.y - at[1]) / at[4], b[ROOT].rotation.z + b[BODY].rotation.z, b[ROOT].rotation.y + b[BODY].rotation.y]; },
     free() { skel.dispose(); all.forEach(m => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); m.customDepthMaterial.dispose(); }); } };
 }
 export const hatSpotOf = pick => ART.hatSpot(pick, {});
