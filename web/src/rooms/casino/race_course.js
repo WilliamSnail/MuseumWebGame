@@ -20,7 +20,7 @@ import { LAMP, SKY, STONE, TILE, poolLight, selfLit, skyOf, stoneMat, tileMat } 
 import { putShow, spotsOf } from "./race_show.js";
 import { FONT, FRAME, LANE, NAME, artRatio, box, carpetOf, checkTex, flat, floorAt, hangArt, many, onUv, signTex, tinted, weld } from "./race_props.js";
 
-export const HIGH = 2; const LANE_W = 0.75; // LANE_W：race_track.js 的跑道間距
+export const HIGH = 3; const LANE_W = 0.75; // LANE_W：race_track.js 的跑道間距
 const WOOD = "#4a2c1c"; // 掛畫的牆和橫條的深木頭
 const straight = L => { const cell = 1.6, gap = 0.75, lane = (d, i) => ({ x: d * cell, y: (i - 2) * gap, h: 0, 方向角: 0 }); return { L, cells: new Array(L).fill("flat"), slopes: [], crossings: [], cellLen: cell, closed: false, lane, at: d => lane(d, 2) }; };
 export const courseTrack = v => (v.track === undefined ? straight(v.L) : turnTrack(casTrackMake(v.track, { ver: v.ver, L: v.L })));
@@ -46,14 +46,18 @@ const ROWS = 8, DECK = 5, GOLD = 6, CHECK = 7; // 路面那張圖從上到下：
 
 export function makeCourse(v, { arts, small, ready }) {
   const T = courseTrack(v), g = new Group(), { L } = T, time = skyOf(v), sky = SKY[time], brass = mat("brass"), rope = mat("velvet", { color: "#a3222f" }), paint = new MeshLambertMaterial({ vertexColors: true }), cast = o => { o.castShadow = true; return o; };
-  const at = placeOn(T), from = T.closed ? 0 : -3.6, to = T.closed ? L : L + 4, cellAt = d => T.cells[Math.max(0, Math.min(L - 1, Math.floor(d)))], slope = { up: new Color("#ffd0a0"), down: new Color("#9a7c9c") }, white = new Color("#ffffff");
+  const at = placeOn(T), from = T.closed ? 0 : -3.6, to = T.closed ? L : L + 4, cellAt = d => T.cells[Math.max(0, Math.min(L - 1, Math.floor(d)))], white = new Color("#ffffff");
+  // 坡畫成壹階壹階的樓梯：每壹格靠高的那邊壹條亮邊，過了邊是暗的；整段越高越亮。只是顏色，路還是平滑的，腳不會陷進去。朝鏡頭或背對鏡頭的直坡只看得到路面，整段壹個顏色的話像平的（翊文 12-27）
+  const LOW = { up: new Color("#8a4a5c"), down: new Color("#54506e") }, TOP = { up: new Color("#ffe2ac"), down: new Color("#d9c4d8") }, mix = new Color();
+  const slopeAt = d => { const s = T.slopes.find(q => d >= q.from && d <= q.from + q.cells); if (!s) return white; const up = s.dir > 0, k = up ? (d - s.from) / s.cells : 1 - (d - s.from) / s.cells, key = up ? "up" : "down"; mix.copy(LOW[key]).lerp(TOP[key], k); const u = (d - s.from) % 1, w = up ? u : 1 - u; return mix.multiplyScalar(w > 0.88 ? 1.5 : 0.56 + 0.54 * Math.min(1, w / 0.4)); };
+  const edges = T.slopes.flatMap(s => Array.from({ length: s.cells + 1 }, (_, k) => s.from + k)); // 每壹階的邊：前後各多放壹排點，邊才利
   const lamp = d => 1 + sky.lamp * (Math.cos(d * Math.PI / LAMP) ** 6 - 0.3), bricks = stoneMat(time); // 每隔幾格壹盞燈，照到的地方比較亮、比較黃；白天淡
 
   // 路面：全部的帶子合成壹塊，壹張圖
   const road = { pos: [], uv: [], col: [], idx: [] };
   const strip = (a, b, l, r, up, row, bright = 1, every = 2, tint = false) => {
-    const n = Math.ceil((b - a) * 10), base = road.pos.length / 3, v0 = 1 - (row + 0.985) / ROWS, v1 = 1 - (row + 0.015) / ROWS;
-    for (let k = 0; k <= n; k++) { const d = a + (b - a) * k / n, p = at(d, l), q = at(d, r), c = (tint && d >= 0 && d < L && slope[cellAt(d)]) || white, lit = lamp(d), m = bright * lit * (1 + 0.09 * p.y), cool = lit > 1 ? 1 - (lit - 1) * 0.45 : 1; road.pos.push(p.x, p.y + up, p.z, q.x, q.y + up, q.z); road.uv.push(d / every, v0, d / every, v1); for (let i = 0; i < 2; i++) road.col.push(c.r * m, c.g * m * (1 + cool) / 2, c.b * m * cool); if (k < n) { const i = base + k * 2; road.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
+    const m0 = Math.ceil((b - a) * 10), ds = Array.from({ length: m0 + 1 }, (_, k) => a + (b - a) * k / m0); if (tint) { edges.forEach(e => { if (e > a && e < b) ds.push(e - 0.004, e + 0.004); }); ds.sort((x, y) => x - y); } const n = ds.length - 1, base = road.pos.length / 3, v0 = 1 - (row + 0.985) / ROWS, v1 = 1 - (row + 0.015) / ROWS;
+    for (let k = 0; k <= n; k++) { const d = ds[k], p = at(d, l), q = at(d, r), c = tint ? slopeAt(d) : white, lit = lamp(d), m = bright * lit * (1 + 0.09 * p.y), cool = lit > 1 ? 1 - (lit - 1) * 0.45 : 1; road.pos.push(p.x, p.y + up, p.z, q.x, q.y + up, q.z); road.uv.push(d / every, v0, d / every, v1); for (let i = 0; i < 2; i++) road.col.push(c.r * m, c.g * m * (1 + cool) / 2, c.b * m * cool); if (k < n) { const i = base + k * 2; road.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
   };
   [[-0.72, -0.46], ...[0, 1, 2, 3].map(p => [p + 0.46, p + 0.54]), [4.46, 4.72]].forEach(([a, b]) => strip(from, to, a, b, 0.002, DECK)); // 只鋪縫：彎著上坡的路面是扭的，整片鋪在地毯下面會刺穿上來
   LANE.forEach((_, p) => { strip(from, L, p - 0.46, p + 0.46, 0.004, p, 1, 2, true); strip(L, L + 0.5, p - 0.46, p + 0.46, 0.006, CHECK, 1, 0.5); if (!T.closed) strip(L + 0.5, to, p - 0.46, p + 0.46, 0.004, p); });

@@ -96,6 +96,14 @@ test("白天晚上：看開場那一刻台灣幾點，六點換；同一場從�
   // 跨過傍晚六點的那一場：每一步都跟開場一樣
   const six = casRaceAt(day + 18 * 3600000 - 1000), seen = new Set(); for (let ms = six.start; casRaceAt(ms).race === six.race; ms += 1000) seen.add(sky(ms)); assert.deepStrictEqual([...seen], ["day"]);
 });
+test("上坡、下坡：畫成一階一階，每階靠高的那邊亮、過了邊變暗；平的路沒有", async () => { // 朝鏡頭的直坡只看得到路面，整段一個顏色會像平的（翊文 12-27）
+  await open(); const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"), { CAS_TRACK_VER } = await import("../../shared/casino/race_track.js"), ver = CAS_TRACK_VER;
+  for (const track of [8, 10, 38]) {
+    const g = makeCourse({ race: track, L: 88, track, ver, wax: false }, { arts: [], small: false, ready() {} }), { at, track: T } = g.userData, road = []; g.traverse(o => { if (o.isMesh && o.renderOrder === 1 && o.geometry.getAttribute("color")) road.push(o); });
+    const P = road[0].geometry.getAttribute("position"), C = road[0].geometry.getAttribute("color"), red = d => { const q = at(d, 2 - 0.46); let best = -1, far = 1e9; for (let i = 0; i < P.count; i++) { const m = Math.hypot(P.getX(i) - q.x, P.getZ(i) - q.z, P.getY(i) - q.y - 0.004); if (m < far) { far = m; best = i; } } return C.getX(best); };
+    assert.ok(T.slopes.length); for (const s of T.slopes) { const e = s.from + 3, [low, top] = s.dir > 0 ? [e + 0.004, e - 0.004] : [e - 0.004, e + 0.004]; assert.ok(red(top) > red(low) * 1.8, `${track} 號第 ${e} 格看不出一階`); }
+  }
+});
 test("賽道合起來畫：整條最多 16 塊，白天晚上一樣多", async () => { // 手機整場最多 110 次，這裡放寬的話展品就沒地方了
   const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"); for (const [track, L] of [[7, 105], [4, 71], [23, 50]]) { const n = ["day", "night"].map(sky => { let k = 0; makeCourse({ L, track, ver: 1, wax: true, sky }, { arts: [], small: true, ready() {} }).traverse(o => { if (o.isMesh) k++; }); return k; }); assert.strictEqual(n[0], n[1]); assert.ok(n[0] <= 16, `${track} 號 ${n[0]} 塊`); }
 });

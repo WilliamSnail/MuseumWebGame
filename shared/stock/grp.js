@@ -211,7 +211,7 @@ export function gsSync(w, house) {
 export function gsLetter(w, day, days = 30) {
   const S = gBox(w.gs) ? w.gs : null; if (!S || !Array.isArray(S.box) || !S.box.length) return null;
   const rows = S.box; delete S.box;
-  const md = d => String(d || "").slice(5).replace("-", "/"), num = n => Number(n).toLocaleString("en-US"), q = id => "「" + gsNameOf(id) + "」";
+  const md = d => String(d || "").slice(5).split("-").join("/"), num = n => Number(n).toLocaleString("en-US"), q = id => "「" + gsNameOf(id) + "」";
   const divs = new Map(), lines = [];
   for (const r of rows) {
     if (r.kind === "div") { const x = divs.get(r.id) || { got: 0, n: 0 }; x.got += r.got; x.n++; divs.set(r.id, x); }
