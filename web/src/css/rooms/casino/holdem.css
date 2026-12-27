@@ -410,9 +410,9 @@
 .hd-felt.hdi-on .seats-empty.seats-wait > small { display: block; }
 /* 道具那版的格子矮、上面有提示字：× 放到格子外側中間，不蓋字 */
 .hd-felt.hdi-on .seats-empty.seats-wait > b { padding-right: 0; } .hd-felt.hdi-on .seats-wait-x { top: calc(50% - 20px); right: -34px; } .hd-felt.hdi-on :is(.at-rl, .at-ru).seats-wait .seats-wait-x { right: auto; left: -34px; }
-/* 手機誰當莊家，「D」都不壓籌碼、數字和牌：上面兩家跨在名牌右下角，下面兩家放名牌靠桌心那壹側 */
+/* 手機誰當莊家，「D」都不壓籌碼、數字和牌：上面兩家放名牌下面靠外側，下面兩家放名牌靠桌心那壹側 */
 @media (max-width: 760px) {
-  .hd-felt.hd-felt :is(.at-lu, .at-ru) > .seats-btn { left: auto; right: -12px; top: calc(100% - 20px); z-index: 4; } /* 上面兩家：跨在名牌右下角（下面就是公共牌） */
+  .hd-felt.hd-felt .at-lu > .seats-btn { left: -5px; right: auto; top: calc(100% + 1px); } .hd-felt.hd-felt .at-ru > .seats-btn { left: auto; right: -5px; top: calc(100% + 1px); } /* 上面兩家：名牌下面靠外側（立體的 D 畫在名牌後面，不能疊） */
   .hd-felt.hd-felt .at-ll > .seats-btn { left: calc(100% + 2px); right: auto; top: auto; bottom: 8px; }
   .hd-felt.hd-felt .at-rl > .seats-btn { right: calc(100% + 2px); left: auto; top: auto; bottom: 8px; }
 }
