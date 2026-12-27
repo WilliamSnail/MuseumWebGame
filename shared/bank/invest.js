@@ -13,7 +13,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stSnapBonus, stSnapOpen, stSnapPack, stValue } from "../stock/out.js";
+import { casStockHeld, casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stSnapBonus, stSnapOpen, stSnapPack, stValue } from "../stock/out.js";
 import { casFxaOn, casFxaRates } from "../stock/fxa_wallet.js";
 import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
@@ -173,7 +173,7 @@ export function casInvestRun(house, stkH, day, secret, b) {
   const live = fxaUsdRate(house), rate = live || +I.fxr || casFxaRates(house).USD;
   if (casFxaOn()) { I.lastFxr = +I.fxr || null; I.fxr = rate || null; }
   const px = ivChips(stkH.px, rate), cfg = NUM.casino;
-  const shut = id => casFxaUsd(id) && !live; // 這支今天不能買賣
+  const shut = id => (casFxaUsd(id) && !live) || casStockHeld(house, id); // 這支今天不能買賣
   for (const id of IV_IDS) if (+stkH.px[id] > 0) { const q = stkH.px[id], a = (Array.isArray(I.hx[id]) ? I.hx[id] : []).filter(v => v * 3 > q && v < q * 3); I.hx[id] = a.concat(stPx(q)).slice(-C.dip.days); } // 跟現在差 3 倍以上的舊價丟掉（換比例、除權沒換到的，11-17：7 支非科技台股的均價還是 10,000） // 均價用的歷史：每天跑壹次記壹個價（買之前用的是記今天價之前的）
   for (const pool of IV_POOLS) {
     const P = I.pool[pool], avail = ivAvail(house, pool);

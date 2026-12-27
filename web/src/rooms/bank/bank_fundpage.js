@@ -27,12 +27,12 @@ function fundItems(R, m) {
   if (me) out.push({ key: "me", cat: "me", group: 0, name: fundShort(me), tags: [tag("我管的", "me"), riskTag(me)], rowTags: tag("我管的", "me"), sub: `${me.on ? "開放申購" : "還沒開放申購"}${wide ? `・${fmt(me.followers)} 人持有` : ""}`, nav: navLast(me), day: dayChg(me), line: navLine(me), value: me.value, put: me.put, gain: me.value - me.put });
   for (const f of m ? m.funds : []) {
     const has = !!f.hold, q = m.q.filter(o => o.f === f.id).length;
-    out.push({ key: "mf:" + f.id, cat: "mf", group: has || q ? 1 : 2, name: f.name, tags: tag("館方", "mf"), rowTags: tag("館方", "mf"), sub: q ? `${q} 筆等開盤` : `${f.kind}・${f.mkName}`, nav: f.nav, day: f.chg, line: [], value: has ? f.hold.value : 0, put: has ? f.hold.put : 0, gain: has ? f.hold.value - f.hold.put : 0, held: has, mf: f });
+    out.push({ key: "mf:" + f.id, cat: "mf", group: has || q ? 1 : 2, name: f.name, tags: tag("館方", "mf"), rowTags: tag("館方", "mf"), sub: q ? `${q} 筆${f.held ? "暫停中" : "等開盤"}` : `${f.kind}・${f.mkName}`, nav: f.nav, day: f.chg, line: [], value: has ? f.hold.value : 0, put: has ? f.hold.put : 0, gain: has ? f.hold.value - f.hold.put : 0, held: has, mf: f });
   }
   const mine = new Map(holdsOf(R).map(f => [f.uid, f])), seen = new Set();
   const user = (uid, x) => {
     if (seen.has(uid)) return; seen.add(uid);
-    const f = mine.get(uid) || null, lv = lvs.get(uid) || null, one = x || f || lv, ps = f ? pendOf(f) : [], end = !!f && (!!f.end || (!x && ps.some(p => p.auto && p.k === "red"))), data = ps.filter(p => casFundPendWhy(p) === "data").length, wait = ps.length - data + (lv ? lv.pend.length : 0), pos = lv ? lv.pos[0] : null;
+    const f = mine.get(uid) || null, lv = lvs.get(uid) || null, one = x || f || lv, ps = f ? pendOf(f) : [], end = !!f && (!!f.end || (!x && ps.some(p => p.auto && p.k === "red"))), data = ps.filter(p => ["data", "held"].includes(casFundPendWhy(p))).length, wait = ps.length - data + (lv ? lv.pend.length : 0), pos = lv ? lv.pos[0] : null;
     const sub = end ? "正在結束，等開盤賣完" : [data ? `${data} 筆等資料` : "", wait ? `${wait} 筆等開盤` : "", pos ? `${sideName(pos.side)} ${pos.lev}×${lv.pos.length > 1 ? `等 ${lv.pos.length} 筆` : ""}` : "", !x ? "不開放申購了" : ""].filter(Boolean).join("・") || `${fmt(x.followers)} 人持有`;
     out.push({ key: uid, uid, cat: "user", group: f || lv ? 1 : 2, name: fundShort(one), tags: riskTag(x || f || {}), rowTags: riskTag(x || f || {}), sub, nav: x && navLast(x) != null ? navLast(x) : one.nav != null ? +one.nav : null, day: x ? dayChg(x) : null, line: x ? navLine(x) : [], value: f ? fundWorth(f) : 0, put: f ? f.put : 0, gain: f ? fundWorth(f) - f.put : 0, held: !!f, x, f, lv, end });
   };
@@ -63,8 +63,8 @@ function notices(items, R, m) {
     for (const p of f.pos) if (!p.closing && lvRoom(p, f.nav) < 0.1) out.push({ bad: true, t: "危險", s: `${name(f.uid)} ${sideName(p.side)} ${p.lev}×，再${p.side === "short" ? "漲" : "跌"} ${(lvRoom(p, f.nav) * 100).toFixed(1)}% 就強制平倉`, key: f.uid, act: "lv" });
     for (const o of f.pend) out.push({ t: "等開盤", s: `${o.k === "open" ? `${sideName(o.side)} ${name(f.uid)} ${fmt(o.margin)}` : `平倉 ${name(f.uid)}`}，${lvWait(o)}`, key: f.uid, act: "lv" });
   }
-  for (const f of holdsOf(R)) for (const p of pendOf(f)) if (p.k !== "red" || !(items.find(x => x.uid === f.uid) || {}).end) out.push({ t: casFundPendWhy(p) === "data" ? "等資料" : "等開盤", s: `${p.k === "red" ? "贖回" : "申購"} ${name(f.uid)}${p.k === "red" ? "" : ` ${fmt(p.amt)}`}，${casFundPendWhy(p) === "data" ? "等除權息資料（最久 65 分鐘）" : casFundPendWhy(p) === "open" ? `等${waitText(p.wait)}開盤` : "快成交了"}`, key: f.uid });
-  for (const o of m ? m.q : []) { const f = m.funds.find(x => x.id === o.f); if (f) out.push({ t: "等開盤", s: `${o.k === "red" ? "贖回" : "申購"} ${f.name}${o.k === "red" ? "" : ` ${fmt(o.amt)}`}，等${f.mkName}開盤`, key: "mf:" + f.id }); }
+  for (const f of holdsOf(R)) for (const p of pendOf(f)) if (p.k !== "red" || !(items.find(x => x.uid === f.uid) || {}).end) out.push({ t: casFundPendWhy(p) === "held" ? "暫停中" : casFundPendWhy(p) === "data" ? "等資料" : "等開盤", s: `${p.k === "red" ? "贖回" : "申購"} ${name(f.uid)}${p.k === "red" ? "" : ` ${fmt(p.amt)}`}，${casFundPendWhy(p) === "held" ? "有股票暫停買賣，先等等" : casFundPendWhy(p) === "data" ? "等除權息資料（最久 65 分鐘）" : casFundPendWhy(p) === "open" ? `等${waitText(p.wait)}開盤` : "快成交了"}`, key: f.uid });
+  for (const o of m ? m.q : []) { const f = m.funds.find(x => x.id === o.f); if (f) out.push({ t: f.held ? "暫停中" : "等開盤", s: `${o.k === "red" ? "贖回" : "申購"} ${f.name}${o.k === "red" ? "" : ` ${fmt(o.amt)}`}，等${f.mkName}開盤`, key: "mf:" + f.id }); }
   const due = m ? m.due.reduce((a, d) => a + d.amt, 0) : 0;
   if (due) out.push({ t: "入帳", s: `贖回的 ${fmt(due)}，下壹次 05:00 進你的籌碼` });
   for (const x of items) if (x.end) out.push({ t: "結束", s: `${x.name}正在結束，等開盤賣完`, key: x.key });

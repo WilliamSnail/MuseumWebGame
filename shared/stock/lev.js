@@ -38,7 +38,7 @@ import { casFill, casNum, casPx } from "../casino/core.js";
 import { gbCollect, gbLend, gbSplitOn } from "../world/core.js";
 import { CAS_STOCK_LEV } from "./lev_text.js";
 import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInPrice, casInSecret, casInSeriesR } from "./in.js";
-import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./out.js";
+import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHeld, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./out.js";
 import { TW_IDS, US_IDS, mkLen, twIdx, usIdx } from "./tw.js";
 import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair, fxStaleLong, fxStaleText } from "./fx.js";
 import { IN_STOCKS } from "./in_text.js";
@@ -603,10 +603,12 @@ export function casLevSweep(w, house, day, t, src) {
     if (due) { const nw = src.now(pos.id); if (nw && nw.cv > 0) pos.cv = nw.cv; w.fx.q = w.fx.q.filter(x => x !== due.q); out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, due.px, t, "close"))); continue; }
     pos.chk += path.length;
     if (path.length) pos.px = path[path.length - 1];
-    const nw = src.now(pos.id), stale = lqDay(day) && pos.day < day, closed = stale || (lqT(t) && nw && !nw.open);
+    const nw = src.now(pos.id), stale = lqDay(day) && pos.day < day, held = casStockHeld(house, pos.id), closed = !held && (stale || (lqT(t) && nw && !nw.open)); // 停住的不平（隔天也不照停住前的價平掉）
+    if (held) pos.froze = true;
     if (pos.mk === "grp" && !closed && nw && nw.px > 0) { const why = casLevTrig(pos, nw.px); if (why) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, nw.px, t, why))); continue; } } // 集團股：除了每 15 分鐘的價，現價（被別人推過的）也檢查
     if (!closed) { if (!stale && nw && nw.px > 0) { pos.px = nw.px; if (pos.mk === "fx" && nw.cv > 0) pos.cv = nw.cv; } continue; }
-    const cp = src.close(pos.id, pos.day), px = cp > 0 ? cp : pos.px; // 收盤價不知道（隔了很久沒碰）：用最後看到的價
+    if (pos.froze && stale && !(nw && nw.px > 0)) continue;
+    const cp = src.close(pos.id, pos.day), px = pos.froze && stale ? nw.px : cp > 0 ? cp : pos.px; // 收盤價不知道（隔了很久沒碰）：用最後看到的價；停過的隔天照恢復後的價
     if (pos.cur === "USD" || pos.fxcv) lqFxAt(house, pos, fxaUsMin(pos.day, mkLen("us", pos.day)));
     out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, px, t, casLevTrig(pos, px) || "flat")));
   }
@@ -651,7 +653,7 @@ function lqSweepDays(w, house, S, pos, day, t, src, out) {
 // 壹晚的過夜費（做多：借的錢的利息；放空：借券費；外匯：名目 × nightPct）。籌碼不夠從保證金扣；扣到碰強平線回 true
 function lqNight(w, house, S, pos) {
   const fee = pos.mk === "fx" ? Math.ceil(pos.notional * (+NUM.casino.fx.nightPct || 0) / 100) : pos.side === "long" ? Math.ceil(Math.max(0, pos.notional - pos.margin) * lqRate(pos.id, "interestPct") / 100 + pos.notional * (+NUM.casino.stock.holdPct || 0) / 100) /* 做多再加持有成本（跟現股壹樣，決定 0170；數值平衡 12-04：不然抱著做多穩賺） */ : Math.ceil(pos.notional * lqRate(pos.id, "borrowPct") / 100);
-  if (!(fee > 0)) return false;
+  if (!(fee > 0) || casStockHeld(house, pos.id)) return false; // 停住的玩家平不掉：不收過夜費
   if (pos.cur === "USD") return lqNightUsd(w, house, S, pos, fee);
   const a = Math.min(fee, Math.max(0, w.chips)), b = Math.min(fee - a, pos.margin);
   w.chips -= a; pos.margin -= b; S.hold = lqHeld(S);

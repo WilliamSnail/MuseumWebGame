@@ -14,7 +14,7 @@ import { CAS_FUND } from "./copy_text.js";
 import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stSnapMerge, stUnits, ST_FRAC } from "../stock/out.js";
 import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
-import { casCopyEquity, casCopyFix, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
+import { casCopyEquity, casCopyFix, casCopyFrozen, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";
 import { casFxaFix } from "../stock/fxa_wallet.js";
 import { casTradeMergeSys } from "../stock/trade_log.js";
 
@@ -148,8 +148,8 @@ function fdRaise(L, house, need, day, t) {
 
 export const casFundRaise = (L, house, need, day, t) => fdRaise(L, house, need, day, t);
 
-// 排隊的單在等什麼（畫面用）：open 開盤、data 除權息資料、soon 快成交了。兩個都在等先說開盤
-export const casFundPendWhy = p => (p.wait && p.wait.length ? "open" : p.ex ? "data" : "soon");
+// 排隊的單在等什麼（畫面用）：held 有股票暫停買賣、open 開盤、data 除權息資料、soon 快成交了。兩個都在等先說開盤
+export const casFundPendWhy = p => (p.held ? "held" : p.wait && p.wait.length ? "open" : p.ex ? "data" : "soon");
 // ---------- 持有人的動作（只動持有人自己的錢包；成交在 casFundRun） ----------
 export function casFundSub(w, uid, snap, A, day, t) {
   const K = fdC(), U = casFundFix(w), amt = fdN(A.amt);
@@ -176,13 +176,13 @@ export function casFundRed(w, uid, A, nav, t, lw, house) {
   if (!u || !(u.units > 0)) return { ok: false, reason: CAS_FUND.redNone };
   const free = fdR6(u.units - fdLocked(u)), nv = nav > 0 ? nav : u.nav > 0 ? u.nav : 1;
   if (!(free > 0)) return { ok: false, reason: CAS_FUND.redNone };
-  const L = lw && lw.cp && lw.cp.lead, want = !A.all && L && casLevExWait(L.lev, house, t) ? fdN(A.amt) : 0;
+  const L = lw && lw.cp && lw.cp.lead, held = !!L && casCopyFrozen(casCopyFix(lw).lead, house), want = !A.all && L && (held || casLevExWait(L.lev, house, t)) ? fdN(A.amt) : 0;
   const units = A.all ? free : want ? Math.min(free, fdR6(want / nv)) : fdR6(fdN(A.amt) / nv);
   if (!A.all && fdN(A.amt) < K.minTrade) return { ok: false, reason: casFill(CAS_FUND.redSmall, { n: casNum(K.minTrade) }) };
   if (units > free + 1e-6) return { ok: false, reason: casFill(CAS_FUND.redOver, { n: String(free) }) };
   u.seq += 1;
   u.q.push({ no: u.seq, k: "red", amt: 0, units: Math.min(units, free), t, seen: { tw: false, us: false }, wait: [], auto: false, ...(want ? { want } : {}) });
-  if (want) return { ok: true, no: u.seq, lines: [casFill(CAS_FUND.redWait, { name: casFundShort(u.nick), n: casNum(want) })] };
+  if (want) return { ok: true, no: u.seq, lines: [casFill(held ? CAS_FUND.redHeld : CAS_FUND.redWait, { name: casFundShort(u.nick), n: casNum(want) })] };
   return { ok: true, no: u.seq, lines: [casFill(CAS_FUND.redOk, { name: casFundShort(u.nick), units: String(Math.min(units, free)) })] };
 }
 export function casFundCancel(w, uid, no) {
@@ -221,7 +221,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
     const free = fdR6(U.units - fdLocked(U));
     if (free > 0) { U.seq += 1; U.q.push({ no: U.seq, k: "red", amt: 0, units: free, t, seen: { tw: false, us: false }, wait: [], auto: true }); fdMark(U, L, house, day); fdTell(hw, casFill(CAS_FUND.redOff, { name })); }
   }
-  const exWait = casLevExWait(L.lev, house, t); // 帳戶剛在股價大跳動時平掉留倉單：淨值可能不對，停損不判斷、單先不成交
+  const held = casCopyFrozen(L, house), exWait = held || casLevExWait(L.lev, house, t); // 有股票暫停買賣，或帳戶剛在股價大跳動時平掉留倉單：淨值可能不對，停損不判斷、單先不成交
   const nav0 = casCopyNav(L, house);
   if (!exWait && U.units > 0 && U.stop > 0 && U.put > 0 && U.units * nav0 * 100 <= U.put * (100 - U.stop) && !U.q.some(o => o.k === "red")) { // 停損：排壹筆全部贖回
     const free = fdR6(U.units - fdLocked(U));
@@ -229,7 +229,7 @@ export function casFundRun(hw, lw, lUid, house, day, t) {
   }
   const gate = () => { if (!L.gate || L.gate.day !== day) L.gate = { day, cap: Math.floor(casCopyEquity(L, house) * F.gatePct / 100), used: 0 }; return L.gate; };
   const navIn = casCopyNav(L, house); // 申贖前後的淨值：差的部分不算進做高、放空的價（進出費留在基金裡，不然可以靠一直申贖幫做高的人抬價）
-  for (const o of U.q) if (exWait) o.ex = true; else delete o.ex;
+  for (const o of U.q) { if (exWait) o.ex = true; else delete o.ex; if (held) o.held = true; else delete o.held; }
   for (const o of U.q.slice().sort((a, b) => a.t - b.t || a.no - b.no)) {
     if (exWait) break;
     if (o.wait.length) continue; // 還在等開盤
@@ -337,7 +337,7 @@ export function casFundView(w, house, navOf) {
   for (const uid of Object.keys(U)) {
     const u = U[uid], nav = (navOf && navOf(uid)) || u.nav || 0, value = Math.floor(u.units * nav);
     holds.push({ uid, nick: u.nick, name: casFundName(u.nick), short: casFundShort(u.nick), units: u.units, nav: Math.round(nav * 1e6) / 1e4, value, put: u.put, hwm: u.hwm, stop: u.stop, since: u.since, paid: u.paid, ret: u.put > 0 ? Math.round((value / u.put - 1) * 1e4) / 1e4 : 0,
-      pend: u.q.map(o => ({ no: o.no, k: o.k, amt: o.amt, units: o.units, t: o.t, wait: o.wait.slice(), auto: o.auto, ex: !!o.ex, ...(o.want ? { want: o.want } : {}) })) });
+      pend: u.q.map(o => ({ no: o.no, k: o.k, amt: o.amt, units: o.units, t: o.t, wait: o.wait.slice(), auto: o.auto, ex: !!o.ex, held: !!o.held, ...(o.want ? { want: o.want } : {}) })) });
   }
   const L = fdBox(w.cp) && fdBox(w.cp.lead) ? w.cp.lead : null;
   let lead = null;
