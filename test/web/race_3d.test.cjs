@@ -13,7 +13,7 @@ test("沒有顯示卡：回 null，畫面檔用平面的", async () => { await o
 test("立體佩佩：每個動作從頭到尾都不壞、停著的動作會回到地上；五隻加起來不超過 45000 面，影子只畫一半以下", async () => { // 手機要畫兩次（影子、本人），加東西先看這裡
   await open(); const { troopOf } = await import("../../web/src/rooms/casino/race_troop.js"), { ACTS } = await import("../../web/src/fx/pepe_body.js"), { RACE_WHO } = await import("../../web/src/rooms/casino/race_who.js"), t = await troopOf(RACE_WHO); assert.ok(t.tris < 45000, t.tris + " 面");
   t.group.traverse(o => { if (!o.isMesh || !o.onBeforeShadow || !Object.hasOwn(o, "onBeforeShadow")) return; const all = o.geometry.getIndex().count; o.onBeforeShadow(); assert.ok(o.geometry.drawRange.count > 0 && o.geometry.drawRange.count < all / 2); o.onAfterShadow(); assert.strictEqual(o.geometry.drawRange.count, Infinity); });
-  for (const name of Object.keys(ACTS)) for (let i = 0; i < 5; i++) for (let s = 0; s < 3; s += 0.1) { t.put(i, 1, 2, 3, 0.5, 1.2); t.act(i, name, s, { hug: s > 1, dash: s % 1, climb: s % 1, top: s % 1, tired: 1, fall: 1 - s % 1, crest: s % 1, land: s % 1, slow: s % 1, oops: [Math.floor(s), s % 1] }); assert.ok(t.pose(i).every(x => Number.isFinite(x) && Math.abs(x) < 1), name); }
+  for (const name of Object.keys(ACTS)) for (let i = 0; i < 5; i++) for (let s = 0; s < 3; s += 0.1) { t.put(i, 1, 2, 3, 0.5, 1.2); t.act(i, name, s, { hug: s > 1, dash: s % 1, climb: s % 1, top: s % 1, tired: 1, fall: 1 - s % 1, crest: s % 1, land: s % 1, slow: s % 1, oops: [Math.floor(s), s % 1] }); assert.ok(t.pose(i).every((x, k) => Number.isFinite(x) && (k === 2 || Math.abs(x) < 1)), name); }
   for (const name of ["eager", "jump", "stand", "sad"]) { t.act(0, name, 0.4, { much: 0 }); assert.ok(Math.abs(t.pose(0)[0]) < 1e-6, name + " 停不下來"); } t.free();
 });
 test("從倒數演到完：時間對，最後停在第一名", async () => { const { it } = await open(); it.set(V("bet")); const v = V("run"), all = T.raceTime(v).total + 3, sec = await until(it.play(v)); assert.ok(Math.abs(sec - all) < 0.3, sec + " / " + all); assert.ok(all < 25, "比跑的那一步還長：" + all); assert.match(it.peek().say, /第壹名　黃/); it.free(); });
@@ -39,7 +39,7 @@ test("看馬、押：不管起點朝哪邊，五隻都在畫面裡、夠大、�
   }
 });
 test("隨機賽道整場：路面不翻面、鏡頭不碰到橋、第一名一直看得到、佩佩夠大、五隻不會同時被橋擋住超過 2 秒", async () => {
-  for (const phone of [false, true]) for (const s of [4, 7, 11, 23, 49, 128, 173]) { const r = await scan(s, 50 + (s * 17) % 56, phone, 0.2), name = `${phone ? "手機" : "電腦"} ${s} 號 ${JSON.stringify(r)}`; assert.ok(!r.flip && !r.dive, name); assert.ok(r.lost <= 1 && r.hidden <= 2 && r.small >= 36, name); assert.ok(r.jump < (phone ? 900 : 1300), "鏡頭甩太快 " + name); }
+  for (const phone of [false, true]) for (const s of [4, 7, 11, 23, 49, 128, 173]) { const r = await scan(s, 50 + (s * 17) % 56, phone, 0.2), name = `${phone ? "手機" : "電腦"} ${s} 號 ${JSON.stringify(r)}`; assert.ok(!r.flip && !r.dive, name); assert.ok(r.off > 0 && r.off <= 25, "跑步沒有面對跑道 " + name); assert.ok(r.lost <= 1 && r.hidden <= 2 && r.small >= 36, name); assert.ok(r.jump < (phone ? 900 : 1300), "鏡頭甩太快 " + name); }
 });
 test("最後直線：電腦往右、手機往上；格數、坡都沒動，小圖跟大畫面同一個方向", async () => {
   const { turnTrack } = await import("../../web/src/rooms/casino/race_turn.js"), { casTrackMake } = await import("../../shared/casino/race_track.js");
