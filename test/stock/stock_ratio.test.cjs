@@ -124,6 +124,81 @@ T("停住的那支：館方投資不買也不賣", G => {
   assert.ok(owned.some(o => Object.keys(o).length), "有在買別支");
   assert.ok(owned.every(o => !o[ID]), "停住的不買");
 });
+T("股價比例對不上時的留倉單", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const run = (next, stop) => {
+    const h = G.casHouseFix(G.casHouseNew(), D1).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = D1;
+    const w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 10000000;
+    let px = 1000, today = D1;
+    const src = () => ({ now: () => ({ px, idx: 0, open: true, lag: null, stale: false }), path: (id, d, from) => (d === today && d !== D1 && from < 0 ? [px] : []), close: () => null });
+    const r = G.casLevOpen(w, h, { id: ID, side: "long", lev: 5, qty: 100, hold: true, stop }, D1, at(D1, 10), src());
+    assert.ok(r.ok, r.reason);
+    const sweep = d => { today = d; G.casStockHouseFix(h).day = d; G.casLevSweep(w, h, d, at(d, 10), src()); return w.lev.pos.length; };
+    px = next;
+    return [sweep(D2), sweep(D3)];
+  };
+  assert.deepStrictEqual(run(700), [1, 0], "第一種");
+  assert.deepStrictEqual(run(700, 950), [1, 0], "停損也一樣");
+  assert.deepStrictEqual(run(900), [0, 0], "第二種");
+  assert.deepStrictEqual(run(900, 950), [0, 0], "第三種");
+});
+T("比例對不上之後的換日：在線、離線、做多做空", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const run = (side, jump, later, days) => {
+    const h = G.casHouseFix(G.casHouseNew(), D1).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = D1;
+    const w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 10000000;
+    let today = D1; const P = { [D1]: 1000, [D2]: jump, [D3]: later, [D4]: later };
+    const src = () => ({ now: () => ({ px: P[today], idx: 0, open: true, lag: null, stale: false }), path: (id, d, from) => (d !== D1 && from < 0 && d <= today ? [P[d]] : []), close: () => null });
+    const r = G.casLevOpen(w, h, { id: ID, side, lev: 5, qty: 100, hold: true }, D1, at(D1, 10), src());
+    assert.ok(r.ok, r.reason);
+    return days.map(d => { today = d; G.casStockHouseFix(h).day = d; const o = G.casLevSweep(w, h, d, at(d, 10), src()); return o.length ? o[0].px : "在"; });
+  };
+  for (const [side, jump] of [["long", 700], ["short", 1300]]) {
+    const L = side + " ";
+    assert.deepStrictEqual(run(side, jump, 1000, [D2, D3]), ["在", "在"], L + "價回來：在線");
+    assert.deepStrictEqual(run(side, jump, 1000, [D3]), ["在"], L + "價回來：隔天才回來");
+    assert.deepStrictEqual(run(side, jump, 1000, [D4]), ["在"], L + "價回來：後天才回來");
+    assert.deepStrictEqual(run(side, jump, jump, [D2, D3]), ["在", jump], L + "價沒回來");
+    assert.deepStrictEqual(run(side, jump, jump, [D3]), [jump], L + "價沒回來：離線");
+  }
+});
+T("比例對不上之後接週末：在線、離線、做多做空", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const TH = "2026-11-19", FR = "2026-11-20", SA = "2026-11-21", SU = "2026-11-22", MO = "2026-11-23";
+  const run = (side, jump, mon, days) => {
+    const h = G.casHouseFix(G.casHouseNew(), TH).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = TH;
+    const w = G.casWalletFix(G.casWalletNew(), TH); w.chips = 10000000;
+    let today = TH; const P = { [TH]: 1000, [FR]: jump, [MO]: mon };
+    const src = () => ({ now: () => ({ px: P[today] || jump, idx: 0, open: !!P[today], lag: null, stale: false }), path: (id, d, from) => (d !== TH && from < 0 && d <= today && P[d] ? [P[d]] : []), close: () => null });
+    const r = G.casLevOpen(w, h, { id: ID, side, lev: 5, qty: 100, hold: true }, TH, at(TH, 10), src());
+    assert.ok(r.ok, r.reason);
+    return days.map(d => { today = d; G.casStockHouseFix(h).day = d; const o = G.casLevSweep(w, h, d, at(d, 10), src()); return o.length ? o[0].px : "在"; });
+  };
+  for (const [side, jump] of [["long", 700], ["short", 1300]]) {
+    const L = side + " ";
+    assert.deepStrictEqual(run(side, jump, 1000, [FR, SA, SU, MO]), ["在", "在", "在", "在"], L + "價回來：在線");
+    assert.deepStrictEqual(run(side, jump, 1000, [SU]), ["在"], L + "價回來：週日上線");
+    assert.deepStrictEqual(run(side, jump, 1000, [MO]), ["在"], L + "價回來：週一上線");
+    assert.deepStrictEqual(run(side, jump, jump, [FR, SA, SU, MO]), ["在", "在", "在", jump], L + "價沒回來：在線");
+    assert.deepStrictEqual(run(side, jump, jump, [MO]), [jump], L + "價沒回來：離線");
+  }
+});
+T("放行寫了補換、日期打錯：不放行", G => {
+  const x = start(G);
+  step(G, x, D2, 2000, 2000); stopped(G, x, D2);
+  G.NUM.casino.stock.unhold = { [ID]: D2 };
+  G.NUM.casino.stock.unholdSp = { [ID]: { day: D1, ex: D2, r: 0.5 } };
+  step(G, x, D3, 2000, 2000); assert.ok(x.doc.stale[ID], "日期不對，照舊停著");
+  G.NUM.casino.stock.unholdSp = { [ID]: D1 };
+  step(G, x, D4, 2000, 2000); assert.ok(x.doc.stale[ID]);
+});
+T("沒有持股紀錄的舊錢包：換股數時不另外寫紀錄", G => {
+  const x = start(G), w = x.w; G.casStockFix(w).own[ID] = 100; G.casStockPegSync(w, x.house); w.stk.dv = { done: {}, start: {}, last: null }; // 舊錢包的樣子：持股紀錄是空的
+  x.house.stk.peg.ev.push({ seq: ++x.house.stk.peg.seq, id: ID, from: 1000, to: 10000, split: true, day: D2, r: 0.1, ex: D2 });
+  x.house.stk.day = D3; G.casStockPegSync(w, x.house);
+  assert.strictEqual(w.stk.dv.since, D3, "不從除權日起算");
+  assert.strictEqual(w.stk.own[ID], 10);
+});
 T("停住的那支：留倉單不收過夜費；當沖單盤中不被立刻平掉", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
   const open = hold => {
@@ -232,6 +307,65 @@ T("股數合併資料晚超過 5 天：停住；放行並補換，股數照比�
   assert.ok(!x.doc.stale[ID]);
   assert.strictEqual(G.casStockFix(x.w).own[ID], 6);
   assert.ok(value(G, x.house, x.w) <= v, "不多給");
+});
+T("換股之後才回來、除權日以前的股利又晚到：照換之前的股數發（分割、合股、配股）", G0 => {
+  for (const r of [10, 60, 0.1, 1.1]) {
+    const run = offline => {
+      const G = load(); G.NUM.casino.grants = []; G.NUM.casino.stock.holdPct = 0;
+      const x = start(G); G.casStockFix(x.w).own[ID] = 1000; x.house.stk.held[ID] = 1000; G.casStockPegSync(x.w, x.house);
+      const DS = [D2, D3, D4, "2026-11-20", "2026-11-23", "2026-11-24"], other = G.casWalletFix(G.casWalletNew(), D1), c = x.w.chips;
+      let paid = null;
+      for (let i = 0; i < DS.length; i++) {
+        const px = i >= 1 ? 1000 / r : 1000, ev = [];
+        if (i >= 1) ev.push(split(D3, r));
+        if (!offline || i >= 4) ev.push({ id: ID, kind: "div", ex: D2, amt: 30, r: 0 });
+        G.casStockSetDiv(x.house, info(ev));
+        x.doc = day(G, x.house, offline && i < 3 ? other : x.w, x.doc, DS[i], px, px, info(ev));
+        for (const n of x.w.stk.notes || []) if (n.includes("除息")) paid = n.slice(n.indexOf("持有"));
+        x.w.stk.notes = [];
+      }
+      return { own: x.w.stk.own[ID], paid, gain: x.w.chips - c };
+    };
+    const a = run(false), b = run(true);
+    assert.ok(a.paid && a.paid.includes("1,000 股"), r + " 準時 " + a.paid);
+    assert.strictEqual(b.paid, a.paid, r + " 晚到");
+    assert.strictEqual(b.own, a.own, r + " 股數");
+    assert.ok(b.gain <= a.gain + 1, r + " 不多給 " + (b.gain - a.gain));
+  }
+});
+T("除息和換股前後腳：除息在前、同壹天、除息在後，上線或沒上線都照除息那天的股數", G0 => {
+  const DS = [D2, D3, D4, "2026-11-20", "2026-11-23", "2026-11-24"];
+  for (const r of [10, 60, 0.1, 1.5, 1.1]) for (const dd of [0, 1, 2]) for (const [late, offline] of [[false, false], [false, true], [true, true], [true, false]]) {
+    const G = load(); G.NUM.casino.grants = []; G.NUM.casino.stock.holdPct = 0;
+    const x = start(G); G.casStockFix(x.w).own[ID] = 1000; x.house.stk.held[ID] = 1000; G.casStockPegSync(x.w, x.house);
+    const other = G.casWalletFix(G.casWalletNew(), D1), X = 1, ex = DS[dd], paid = [];
+    for (let i = 0; i < DS.length; i++) {
+      const px = i >= X ? Math.floor(100000 / r) / 100 : 1000, ev = [];
+      if (i >= X) ev.push(split(DS[X], r));
+      if (i >= (late ? 4 : dd)) ev.push({ id: ID, kind: "div", ex, amt: 30, r: 0 });
+      G.casStockSetDiv(x.house, info(ev));
+      x.doc = day(G, x.house, offline && i < 3 ? other : x.w, x.doc, DS[i], px, px, info(ev));
+      for (const n of x.w.stk.notes || []) if (n.includes("除息")) paid.push(n);
+      x.w.stk.notes = [];
+    }
+    const want = dd <= X ? 1000 : Math.floor(1000 * r + 1e-9), tag = "r=" + r + " 除息第" + dd + "天 " + (late ? "晚到" : "準時") + (offline ? " 沒上線" : "");
+    assert.strictEqual(paid.length, 1, tag + " 發 " + paid.length + " 次");
+    assert.ok(paid[0].includes("持有的 " + G.casNum(want) + " 股"), tag + " 要 " + want + "：" + paid[0]);
+  }
+});
+T("放行可以自己寫倍數：沒有除權資料也照倍數換一次；寫錯的倍數不放行", G => {
+  const x = start(G), v = value(G, x.house, x.w);
+  step(G, x, D2, 1500, 1500);
+  G.NUM.casino.stock.jump = 1.4; step(G, x, D3, 2250, 2250); stopped(G, x, D3);
+  const held = x.doc.hold[ID];
+  G.NUM.casino.stock.unhold = { [ID]: held };
+  G.NUM.casino.stock.unholdSp = { [ID]: { day: held, ex: D2, r: 2 } };
+  step(G, x, D4, 2250, 2250); assert.ok(x.doc.stale[ID], "2 倍不收");
+  G.NUM.casino.stock.unholdSp = { [ID]: { day: held, ex: D2, r: 2 / 3 } };
+  step(G, x, "2026-11-20", 2250, 2250); step(G, x, "2026-11-23", 2250, 2250);
+  assert.ok(!x.doc.stale[ID]);
+  assert.strictEqual(G.casStockFix(x.w).own[ID], 6);
+  assert.ok(value(G, x.house, x.w) <= v * 1.5, "照倍數換了");
 });
 T("資料晚兩天到：之前停著，到了才換；錢包隔很多天才回來也照換", G => {
   const x = start(G), v = worth(G, x.house, x.w);
