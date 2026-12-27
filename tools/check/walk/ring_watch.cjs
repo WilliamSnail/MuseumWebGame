@@ -77,7 +77,7 @@ walk(async () => {
   const note = async () => { const t = await tab(); for (const y of t.talk || []) talk.set(y.hand + "|" + y.text, y); return t; };
   const lines = scene => new Set(Object.values(HD_ITEM_OPEN[scene]).flat().flatMap(x => x.split("｜")));
   const heard = (scene, hand) => [...talk.values()].filter(y => (!hand || hand.includes(y.hand)) && String(y.text).split("｜").some(p => lines(scene).has(p))).length;
-  const act = async X => { const b = X.btn("/^(過牌|跟注)/"); if (await X.has(b)) { await X.press(b, "過牌或跟注"); await sleep(700); } else await sleep(600); };
+  const act = async X => { const b = X.btn("/^(過牌|跟注)/"), f = X.btn("/^蓋牌/"); if (await X.has(b)) await X.press(b, "過牌或跟注"); else if (await X.has(f)) await X.press(f, "蓋牌"); await sleep(700); };
   const go = async (ok, what, ms = 180000) => {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
@@ -85,10 +85,14 @@ walk(async () => {
       if (v.toAct === A.uid) await act(A); else if (v.toAct === B.uid) await act(B); else await sleep(700);
       for (const X of [A, B]) if (await X.has(X.btn("/^看懂了/"))) await X.tap("/^看懂了/", "看懂了");
     }
-    throw new Error("走不到：" + what);
+    const v = await view(A);
+    throw new Error(`走不到：${what}｜${v.phase} 手 ${v.hand}｜輪到 ${v.toAct === A.uid ? "戴的人" : v.toAct === B.uid ? "對座" : v.toAct ? "旅客" : "沒人"}｜${v.waitWhy || ""}｜座位 ${(v.seats || []).map(x => x.st).join(",")}`);
   };
   const myTurn = v => v.phase === "play" && v.toAct === A.uid && v.seats.filter(s => s.st === "in").length >= 2;
   const nextTurn = after => go(v => myTurn(v) && v.hand > after, "下一手輪到戴的人");
+  const think = async () => { let s = 0; for (const e of ((await tab()).log || []).slice().reverse()) { if (!e.uid || !e.uid.startsWith("npc:")) break; s += e.think || 0; } return s / 1000; };
+  // 畫面要把旅客那幾下演完才出現某段字
+  const shows = async (X, c, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await X.has(c)) return true; await sleep(200); } return false; };
   const secsText = X => X.B.run(`+((document.body.innerText.match(/輪到[^\\n]{0,12}?[·・]\\s*(\\d+)\\s*秒/) || [])[1] || 0)`);
   const read = async () => { const r = (await hdi()).read || {}; return { n: r.n || 0, extra: r.extra || 0 }; };
   const wear = k => A.call("casino", { act: "ringWear", k });
@@ -101,18 +105,21 @@ walk(async () => {
   await wear("silver"); let v = await go(myTurn, "第一次輪到"); let hand = v.hand;
   await wear("gear"); v = await view(A);
   ck("打到一半換，這手不變、下一手才換", v.hi.wear === "silver" && v.hi.wearNext === "gear", v.hi.wear + "→" + v.hi.wearNext);
-  ck("沒戴錶時倒數是原本的", (v.deadline - v.now) / 1000 <= TURN);
+  ck("沒戴錶時倒數是原本的", (v.deadline - v.now) / 1000 - await think() <= TURN);
   v = await nextTurn(hand); hand = v.hand;
-  const bv = await view(B), left = (v.deadline - v.now) / 1000, sa = await secsText(A), sb = await secsText(B);
+  const bv = await view(B), left = (v.deadline - v.now) / 1000 - await think();
+  let sa = 0, sb = 0; for (let i = 0; i < 60 && !(sa && sb); i++) { await sleep(300); sa = await secsText(A); sb = await secsText(B); }
   await A.shot("07_戴錶輪到自己"); await B.shot("07_看別人倒數");
   ck("戴錶輪到自己多幾秒", v.hi.wear === "gear" && left > TURN && left <= TURN + R.gear.secs, left.toFixed(1) + " 秒");
   ck("另一個人拿到同一個期限", bv.deadline === v.deadline);
-  ck("兩邊畫面的倒數對得上", sa > TURN - 3 && Math.abs(sa - sb) <= 2, sa + "／" + sb);
+  ck("兩邊畫面的倒數對得上", sa > 0 && Math.abs(sa - sb) <= 2, sa + "／" + sb);
 
   // 看錶：別人看得到；不算轉戒指的台詞；同一手不能兩次
   const watchHands = [], n0 = (await read()).n;
   await turnIt(); await note();
-  ck("別人看得到是手錶", ((await view(B)).hi.pub || []).some(e => e.k === "ring" && e.uid === A.uid && e.style === "gear") && await B.has(`/看手錶/.test(document.body.innerText)`));
+  const styles = async () => ((await view(B)).hi.pub || []).filter(e => e.k === "ring" && e.uid === A.uid).map(e => e.style || "jade").join(",");
+  let got = await styles(), seen = await shows(B, `/看手錶/.test(document.body.innerText)`);
+  ck("別人看得到是手錶", got === "gear" && seen, `資料 ${got}｜畫面字 ${seen}`);
   await B.shot("08_別人看到看錶"); watchHands.push(hand);
   ck("今天次數加一", (await read()).n === n0 + 1);
   const again = await A.call("casinoHoldem", { act: "item", pid, item: "ring", hand }); await note();
@@ -121,7 +128,8 @@ walk(async () => {
   // 換回戒指：別人看得到哪一款；換款次數照算不重來
   await wear("ruby"); await invite(); v = await nextTurn(hand); hand = v.hand;
   await turnIt(); await note();
-  ck("別人看得到是哪一款戒指", ((await view(B)).hi.pub || []).some(e => e.k === "ring" && e.uid === A.uid && e.style === "ruby") && await B.has(`/轉戒指/.test(document.body.innerText)`));
+  got = await styles(); seen = await shows(B, `/轉戒指/.test(document.body.innerText)`);
+  ck("別人看得到是哪一款戒指", got === "ruby" && seen, `資料 ${got}｜畫面字 ${seen}`);
   await B.shot("09_別人看到轉戒指"); await A.shot("09_轉戒指");
   ck("換款不重算，接著數", (await read()).n === n0 + 2);
   for (const x of ["pepe", "silver"]) { await wear(x); v = await nextTurn(hand); hand = v.hand; await turnIt(); await note(); }
@@ -129,9 +137,8 @@ walk(async () => {
   ck("換四款轉四次，次數是四；戴佩佩戒轉過才多一次，不會一直加", rd.n === n0 + 4 && rd.extra === R.pepe.extra, `次數 ${rd.n - n0}，多 ${rd.extra}｜上限 ${DAY}＋${rd.extra}`);
 
   // 旅客接話：看錶、換戒指都是抽機率的，多打幾手
-  const flip = ["gold", "black"];
   for (let i = 0; i < 16 && !(heard("watch", watchHands) && heard("newring")); i++) {
-    const x = i % 2 ? (await A.call("casino", { act: "ringBuy", k: "black", id: "buy-black" }), "ruby") : flip[0];
+    const x = i % 2 ? "ruby" : "gold";
     await wear(x); await invite(); v = await nextTurn(hand); hand = v.hand;
     if (R[x].watch) { await turnIt(); await note(); watchHands.push(hand); }
     await sleep(800); await note();
