@@ -78,7 +78,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `vote-` | `vote.css` | 全館投票（11-28，`ui_vote.js`）：`vote-entry`（大廳、任務板的卡，放在 `vote-slot` 裡）、`vote-ledger`／`vote-field`／`vote-pen`（帳頁、空欄、筆）、`vote-opt`（三個選項）、`vote-foot`（送出列）、`vote-confirm`（確認框）、`vote-bars`（比例）、`vote-line`（館史）。`l2 vote-on` 是大廳多了這條時加的 |
 | `hub-` | `hub.css` | 大廳的導覽圖 |
 | `sv-`、`tone-` | `stat.css` | 公用數值元件（`ui_stat.js`）：`sv-badge`（小牌）、`sv-bar`、`sv-bands`；`tone-good／neutral／warn／bad` 是顏色，只在 stat.css 定義 |
-| `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時一則一則切換） |
+| `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（只有一則時不滾） |
 | `pg-` | `core/pickgrid.css` | 挑收藏的大格子（pick grid，`ui_pickgrid.js`）：`pg-card` 整張、`pg-lead` 最上面那句、`pg-t` 每件底下的字、`pg-foot` |
 | `vt-` | `core/swap.css` | 畫面交換的動畫（`ui_swap.js`，view transition）：`vt-art` 會飛的那幅畫、`vt-room` 整頁的框；`flown` 用飛的打開的看畫框 |
 | `foil` | `core/foil.css` | 閃卡（`ui_foil.js`）：`foil` 會反光的卡、`foil-on` 現在亮的那一張、`foil-big` 大卡、`foil-card` 會斜的那一層、`foil-back`／`foil-light` 佩佩後面和前面的光、`foil-open` 手機的「看閃卡」、`foil-layer` 打開的大卡、`foil-ask` 問手機傾斜的鈕 |

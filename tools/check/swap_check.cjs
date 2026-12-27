@@ -1,4 +1,4 @@
-// 畫面交換的動畫（web/src/core/ui_swap.js）：照中途的樣子、播的時候按不按得到、播完收乾淨、減少動態和不支援的瀏覽器照原本的樣子（12-24）。
+// 畫面交換的動畫（web/src/core/ui_swap.js）：照中途的樣子、播的時候按不按得到、播完收乾淨、不支援的瀏覽器照原本的樣子（12-24）。
 // 用法：npm run cloud -- ui --screens 畫面交換 --photos 照片資料夾（在 GitHub 上跑，不佔這台）；本機：node tools/check/swap_check.cjs [--url http://localhost:5173] [--out 照片資料夾]
 // 改了 ui_swap.js、swap.css、看畫那一頁就跑
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), U = require("./ui_check.cjs");
@@ -13,7 +13,7 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
   const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false), E = c => B.evaluate(c);
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK }); await B.send("Animation.enable");
-    const motion = v => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: v }] }), rate = v => B.send("Animation.setPlaybackRate", { playbackRate: v }); await motion("no-preference"); // GitHub 的機器關掉了系統動畫
+    const motion = v => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: v }] }), rate = v => B.send("Animation.setPlaybackRate", { playbackRate: v }); await motion("reduce"); // 裝置設了「減少動態」也要照演（12-27）
     const size = async (w, h, ph) => { const up = h > w; await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph, screenOrientation: { type: up ? "portraitPrimary" : "landscapePrimary", angle: up ? 0 : 90 } }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!ph, maxTouchPoints: ph ? 5 : 0 }); };
     const pic = async n => { const r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
     const go = async tab => {
@@ -66,8 +66,7 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
     for (const r of all) { await nav(r); await E(`until(()=>${at(r)}&&!document.documentElement.dataset.vt,3000)`); await sleep(500); if (await E(at(r))) here.push(r); }
     say(here.length > 7 && !(await errs()), `用轉場走過 ${here.length} 個房間（${here.join("、")}），沒有出錯 ${await errs()}`);
     const plain = async t => { const key = await E("[...document.querySelectorAll('#room [data-pic]:not(.locked)')].find(e=>!e.querySelector('.ex-san')).dataset.pic"); await E("window.__n=0;(function k(){if(document.documentElement.dataset.vt)__n++;requestAnimationFrame(k)})()"); await click(F(key)); const a = await E("until(open1)"); await click(BACK); const b = await E("until(shut1)"); say(a && b && !(await E("__n")) && !(await errs()), `${t}：直接換，開得起來、關得掉 ${await errs()}`); };
-    await go("main"); await E("document.startViewTransition=undefined"); await plain("不支援的瀏覽器"); await motion("reduce"); await go("main"); await plain("減少動態");
-    await nav("lobby"); say(await E(at("lobby")), "減少動態：換房間直接換");
+    await go("main"); await E("document.startViewTransition=undefined"); await plain("不支援的瀏覽器");
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
