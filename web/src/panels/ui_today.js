@@ -10,6 +10,7 @@
 import { syncMail, unclaimedCount } from "../../../shared/social/mailbox.js";
 import { visibleNotices } from "../../../shared/game/notices.js";
 import { dailyCommissions, isFree, realTodayStr, regularsView } from "../../../shared/core/logic.js";
+import { trialRooms, trialState } from "../../../shared/core/shop.js";
 import { npcWebSet } from "../../../shared/npc/core.js";
 import { NET } from "../core/net_firebase.js";
 import { ADDONS, P, PANELS, navTo, updateBoardBadges } from "../core/ui_core.js"; import { UI, btn, h, icon, snd, PHONE_Q } from "../core/ui_dom.js";
@@ -74,6 +75,9 @@ export function todayItems() {
   if (mails) add("mail", "mail", "信箱有東西沒領", `${mails} 封`, true, "打開信箱", () => PANELS.mail(), `信箱 ${mails}`);
   const vote = ADDONS.voteItem ? ADDONS.voteItem() : null; // 全館投票（ui_vote.js）：開投前壹天起才有。任務板和新大廳另外畫成壹張卡，這裡的給舊大廳的小牌子和導覽列的數字
   if (vote) out.push(vote);
+  // 地下的試煉房間（每週一次一間）：還沒走到、沒技能、技能滿了的不算；一間都沒有就不列
+  const trials = isFree(P) ? [] : trialRooms().map(r => trialState(P, r.id)).filter(x => x.state === "open" || x.state === "done"), open = trials.filter(x => x.state === "open").length;
+  if (trials.length) add("trial", "stairs", "試煉房間", open ? `這週還剩 ${open} 間` : "這週的都打過了", open > 0, "去打", () => navTo("cellar"), `試煉 ${open}`);
   const c = casNow();
   if (c && PANELS.casino) {
     add("packs", "gift", "Hamachi 賭場的大禮包", c.packs ? `今天還能開 ${c.packs} 包` : "今天的開完了", c.packs > 0, "去開", () => PANELS.casino({ tab: "packs" }), `大禮包 ${c.packs}`);
