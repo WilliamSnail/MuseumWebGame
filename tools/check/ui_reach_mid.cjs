@@ -79,7 +79,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await step("21 點下注", type("input[aria-label='下注的籌碼']", 1000), 500);
       if (await step("發牌", tap("發牌"), 3500)) await mc("21點·輪到我");
       await B.run(tap("停牌")); await sleep(4000); await mc("21點·結算");
-      if (await step("餐車頁籤", tap("精品街", ".nb-tabs"), 1500)) { await mc("餐車"); if (await step("餐車買", tap("買"), 1500)) await mc("餐車·按了買"); }
+      if (await step("餐車頁籤", tap("精品部", ".nb-tabs"), 1500)) { await mc("餐車"); if (await step("餐車買", tap("買"), 1500)) await mc("餐車·按了買"); }
       if (await step("大禮包頁籤", tap("大禮包", ".nb-tabs"), 1500)) { await mc("大禮包"); if (await step("開壹包", tap("開壹包"), 4000)) await mc("大禮包·開完"); }
       if (await step("我的頁籤", tap("我的", ".nb-tabs"), 1500)) await mc("賭場·我的");
       // 坐在賭場時換日：「今天的心情」不能墊在牌桌底下，離開賭場才跳（12-24）
