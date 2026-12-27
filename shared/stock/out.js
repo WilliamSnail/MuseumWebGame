@@ -864,10 +864,10 @@ function stUsBuy(w, house, id, req, day, t, opts) {
   return { ok: true, queued: true, cur: "USD", n, px, lock, lines: [casFill(CAS_FXA.buyQueued, { name })].concat(r.note ? [r.note] : []) };
 }
 // 換匯成交之後才買到的股數：成交那一天到今天之間的除權息補上
-function stUsLate(w, house, S, H, id, u, from) {
+export function stUsLate(w, house, S, H, id, u, from) {
   const sh = Math.floor(u / ST_FRAC);
   if (!(sh > 0) || !stDay(H.day) || !(from < H.day)) return;
-  for (const d of Object.keys(S.dv.start)) if (d > from) S.dv.start[d][id] = stN(S.dv.start[d][id]) + sh;
+  { const full = stSnapOpen(S.dv.start, S.dv.pack); for (const d of Object.keys(full)) if (d > from) full[d][id] = stN(full[d][id]) + sh; S.dv.start = stSnapPack(full); if (Object.keys(full).length) S.dv.pack = 1; }
   for (const e of H.div.ev) if (e.id === id && e.ex > from && e.ex <= H.day && S.dv.done[e.key]) stUsDivPay(w, house, S, H, e, sh);
 }
 FXA_FILL.buy = {
