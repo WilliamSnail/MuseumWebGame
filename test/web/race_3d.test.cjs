@@ -10,6 +10,12 @@ const until = async (p, max = 30) => { let done = false; p.then(() => { done = t
 const out = host => host.kids.find(k => k.className === "r3-out").kids.filter(t => t.className === "r3-far" && t.style.visibility === "visible").map(t => t.kids[1].data);
 
 test("沒有顯示卡：回 null，畫面檔用平面的", async () => { await open(); F.gpu = false; assert.strictEqual(await X.makeRace({ host: new El("div", 300, 300) }), null); });
+test("立體佩佩：每個動作從頭到尾都不壞、停著的動作會回到地上；五隻加起來不超過 45000 面，影子只畫一半以下", async () => { // 手機要畫兩次（影子、本人），加東西先看這裡
+  await open(); const { troopOf } = await import("../../web/src/rooms/casino/race_troop.js"), { ACTS } = await import("../../web/src/fx/pepe_body.js"), { RACE_WHO } = await import("../../web/src/rooms/casino/race_who.js"), t = await troopOf(RACE_WHO); assert.ok(t.tris < 45000, t.tris + " 面");
+  t.group.traverse(o => { if (!o.isMesh || !o.onBeforeShadow || !Object.hasOwn(o, "onBeforeShadow")) return; const all = o.geometry.getIndex().count; o.onBeforeShadow(); assert.ok(o.geometry.drawRange.count > 0 && o.geometry.drawRange.count < all / 2); o.onAfterShadow(); assert.strictEqual(o.geometry.drawRange.count, Infinity); });
+  for (const name of Object.keys(ACTS)) for (let i = 0; i < 5; i++) for (let s = 0; s < 3; s += 0.1) { t.put(i, 1, 2, 3, 0.5, 1.2); t.act(i, name, s, { hug: s > 1, dash: s % 1, trip: s % 1 }); assert.ok(t.pose(i).every(x => Number.isFinite(x) && Math.abs(x) < 1), name); }
+  for (const name of ["eager", "jump", "stand", "sad"]) { t.act(0, name, 0.4, { much: 0 }); assert.ok(Math.abs(t.pose(0)[0]) < 1e-6, name + " 停不下來"); } t.free();
+});
 test("從倒數演到完：時間對，最後停在第一名", async () => { const { it } = await open(); it.set(V("bet")); const v = V("run"), all = T.raceTime(v).total + 3, sec = await until(it.play(v)); assert.ok(Math.abs(sec - all) < 0.3, sec + " / " + all); assert.ok(all < 25, "比跑的那一步還長：" + all); assert.match(it.peek().say, /第壹名　黃/); it.free(); });
 test("中途進來：從現在那一秒接著演，前面的不補", async () => { const { it } = await open(), v = V("run"); v.run.start = (F.now - 5) * 1000; const p = it.play(v); await pass(0.1); const t = T.raceTime(v); it.peek().at.forEach((x, i) => assert.ok(Math.abs(x - t.x(i, 5.05)) < 0.4)); assert.ok(await until(p) < t.total - 4.5); it.free(); });
 test("結算：直接站上頒獎台，彩帶落完就停；同一場又叫一次不會重撒", async () => {

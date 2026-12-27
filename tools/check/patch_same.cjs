@@ -18,6 +18,7 @@ const SETUP = `(async () => {
   const base = UI.bankHall ? structuredClone(UI.bankHall) : null;
   if (!base) return "銀行的資料還沒來";
   base.demo = false;
+  document.startViewTransition = undefined; // 換頁動畫會讓畫面晚一步才換，兩邊抓到的時間不一樣就說不壹樣；這支比的是重畫，不比動畫（12-27）
   // 假伺服器沒有借款、定存、館債的話，拿示範資料的補上，才有鈕可以按
   const { listOf, change, fill } = ${CASE.PAGE}; fill(base, (await import("/src/rooms/bank/bank_demo.js")).fakeBankHall());
   const copy = v => { try { return structuredClone(v); } catch (e) { return v; } };

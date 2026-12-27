@@ -296,7 +296,6 @@ body.reduce-motion .cas-econ-stage p { animation: none; }
 .live-dot { width: 10px; height: 10px; border-radius: 50%; background: #E0524A; box-shadow: 0 0 0 3px rgba(224,82,74,.25); animation: live-pulse 1.8s ease-in-out 4; }
 @keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 body.reduce-motion .live-dot { animation: none; }
-@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 
 /* 在地下室工作的參觀者（決定 0064 第二部分，ui_work.js） */
 .work-card { max-width: 520px; }
