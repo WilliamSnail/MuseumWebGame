@@ -30,6 +30,14 @@ export function tuneRadio(prev, v) {
   const e = (v.hi.pub || []).slice((prev.hi.pub || []).length).find(x => x.k === "radio"), me = v.seats.find(s => s.me);
   if (e && ((me && e.uid === me.uid) || hears())) ready([e.tune]).then(() => play(e.tune, "swap")).catch(() => {}); // 聲音出錯不能擋住牌桌
 }
+// 收音機正在放的那段還剩幾毫秒（v.radio.until 跟 v.now 同壹個時鐘；從這份伺服器資料第壹次畫出來起算）。
+// 記在 v.radio 上：畫面每次重畫拿到的 v 是新物件，v.radio 才是伺服器那壹份
+const gotAt = new WeakMap();
+export function radioLeft(v) {
+  if (!v.radio || !v.radio.until) return 0;
+  if (!gotAt.has(v.radio)) gotAt.set(v.radio, performance.now());
+  return Math.max(0, v.radio.until - v.now - (performance.now() - gotAt.get(v.radio)));
+}
 // view 是現在的牌桌畫面（開桌前是 null）；redraw 選了、換了以後重畫
 export function tunePicker(view, redraw) {
   const mine = view && typeof view.tune === "string" ? view.tune : last();
