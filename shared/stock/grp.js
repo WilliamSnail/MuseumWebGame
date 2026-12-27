@@ -191,7 +191,11 @@ export function gsWalletFix(w) {
 export function gsSync(w, house) {
   const g = gsFix(house), S = gsWalletFix(w), C = gCfg(), out = { got: 0, lines: [] };
   const first = !g.ev.length ? 0 : g.ev[0].no; if (S.seen < first - 1) S.seen = first - 1; // 太久沒來，更早的事件已經不在名單裡
-  const box = row => { S.box = (Array.isArray(S.box) ? S.box : []).concat(Object.assign({ no: e.no, day: e.day, kind: e.kind, id: e.id }, row)).slice(-100); };
+  const box = row => {
+    const list = Array.isArray(S.box) ? S.box : [], old = e.kind === "div" && list.find(x => x.kind === "div" && x.id === e.id);
+    if (old) { old.got += row.got; old.times = (old.times || 1) + 1; old.no = e.no; old.day = e.day; return; } // 股息照家併成一件：超過上限被丟掉的話，信上的合計會少報
+    S.box = list.concat(Object.assign({ no: e.no, day: e.day, kind: e.kind, id: e.id }, row)).slice(-100);
+  };
   let e;
   for (e of g.ev) {
     if (e.no <= S.seen) continue; S.seen = e.no;
@@ -203,7 +207,8 @@ export function gsSync(w, house) {
     else if (e.kind === "split") { box({ n, after: n * e.k, k: e.k }); S.h[e.id] = n * e.k; out.lines.push(`${gsNameOf(e.id)}一股拆成 ${e.k} 股：現在 ${n * e.k} 股。`); }
     else if (e.kind === "spin") { const c = Math.floor(n); box({ n, child: e.child, got: c }); S.h[e.child] = gN(S.h[e.child]) + c; const cost = gN(S.cost[e.id]), cc = Math.floor(cost * e.f); S.cost[e.id] = cost - cc; S.cost[e.child] = gN(S.cost[e.child]) + cc; out.lines.push(`${gsNameOf(e.id)}分拆出「${gsNameOf(e.child)}」：領到 ${c} 股。`); }
   }
-  S.notes.push(...out.lines);
+  const all = (S.notes || []).concat(out.lines); // 股票頁只留 8 行：放不下的說一聲，信裡有全部
+  S.notes = all.length > 8 ? all.slice(-7).concat("還有別的，請看信箱。") : all;
   return out;
 }
 // 把 S.box 排著的事寫成一封信（沒有就回 null），寫完清掉。要跟錢包同一個交易寫，才不會重寄或漏寄。
@@ -212,15 +217,15 @@ export function gsLetter(w, day, days = 30) {
   const S = gBox(w.gs) ? w.gs : null; if (!S || !Array.isArray(S.box) || !S.box.length) return null;
   const rows = S.box; delete S.box;
   const md = d => String(d || "").slice(5).split("-").join("/"), num = n => Number(n).toLocaleString("en-US"), q = id => "「" + gsNameOf(id) + "」";
-  const divs = new Map(), lines = [];
+  const divs = [], lines = [];
   for (const r of rows) {
-    if (r.kind === "div") { const x = divs.get(r.id) || { got: 0, n: 0 }; x.got += r.got; x.n++; divs.set(r.id, x); }
+    if (r.kind === "div") divs.push(r);
     else if (r.kind === "split") lines.push(`${md(r.day)} ${q(r.id)}分割，壹股拆成 ${r.k} 股：${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低，總值不變。`);
-    else if (r.kind === "bonus") lines.push(r.after > r.n ? `${md(r.day)} ${q(r.id)}配股：${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低，總值不變（不滿壹股的零頭不補）。` : `${md(r.day)} ${q(r.id)}配股：你的 ${num(r.n)} 股配不到壹整股，股數沒有變。`);
+    else if (r.kind === "bonus") lines.push(r.after > r.n ? `${md(r.day)} ${q(r.id)}配股：${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低；不滿壹股的零頭不補，所以總值可能少壹點。` : `${md(r.day)} ${q(r.id)}配股：你的 ${num(r.n)} 股配不到壹整股，股數沒有變；股價還是照比例變低，所以總值少壹點。`);
     else if (r.kind === "spin") lines.push(`${md(r.day)} ${q(r.id)}分拆出${q(r.child)}：原本的 ${num(r.n)} 股不變，另外拿到 ${num(r.got)} 股${q(r.child)}，兩邊加起來總值不變。`);
   }
-  for (const [id, x] of divs) lines.push(`${q(id)}股息：${x.n > 1 ? `${x.n} 次共` : ""}領到 ${num(x.got)} 籌碼，已經進你的錢包。`);
-  const id = "gs-" + rows[rows.length - 1].no;
+  for (const x of divs) lines.push(`${q(x.id)}股息：${x.times > 1 ? `${x.times} 次共` : ""}領到 ${num(x.got)} 籌碼，已經進你的錢包。`);
+  const id = "gs-" + Math.max(...rows.map(r => r.no));
   return { id, mail: { id, from: "Yuga Bot 銀行", title: "集團股通知", note: lines.join("\n\n"), gift: { insp: 0, mood: 0 }, sent: day, expire: gAdd(day, days), claimed: false } };
 }
 // ---------- 買賣 ----------

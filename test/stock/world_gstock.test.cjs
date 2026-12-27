@@ -135,6 +135,15 @@ T("通知信：分割、配股、分拆、股息合成一封；只寄一次；�
   G.gsSync(w, h); assert.strictEqual(G.gsLetter(w, D), null);
   G.gsSync(again, h); assert.deepStrictEqual(G.gsLetter(again, D, 30), m, "重跑：同一封");
 });
+T("通知信：股息很多次合計不少報；配股不寫總值不變；股票頁放不下會說看信箱", G => {
+  const { h, w } = setup(G); w.gs = { h: { "g-daily": 39 }, cost: { "g-daily": 3900 }, notes: [] };
+  for (let i = 0; i < 150; i++) h.gs.ev.push({ no: ++h.gs.n, kind: "div", id: "g-daily", ps: 1, day: D });
+  G.gsBonus(h, "g-daily", D, 0.05); G.gsSync(w, h);
+  assert.strictEqual(w.gs.notes.length, 8); assert.ok(w.gs.notes[7].includes("看信箱"));
+  const m = G.gsLetter(w, D);
+  assert.ok(m.mail.note.includes("150 次共領到 " + (150 * 39).toLocaleString("en-US")), m.mail.note);
+  assert.ok(!m.mail.note.includes("總值不變"), m.mail.note); assert.strictEqual(m.id, "gs-" + h.gs.n);
+});
 T("通知信：買賣時順便補上的也寄、頁面那行還在；配不到一整股照實寫；沒持股不寄", G => {
   const { h, w } = setup(G); w.gs = { h: { "g-daily": 3 }, cost: { "g-daily": 300 } };
   G.gsBonus(h, "g-daily", D, 0.05); const b = G.gsBuy(w, h, "g-daily", 10, D, NOON); assert.ok(b.ok, b.reason);

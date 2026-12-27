@@ -249,9 +249,10 @@ export async function playCore(me, email, opts, fn) {
         tx.set(saveRef(me.uid), { data: JSON.stringify(ctx.S), rev, updatedAt: FieldValue.serverTimestamp() });
       }
       if (ctx.legacyMark && ls && ls.exists) tx.set(legacyRef(email), ctx.legacyMark, { merge: true });
-      return Object.assign({}, r, { rev, letter: letter ? { id: letter.id, from: letter.mail.from, text: letter.mail.note } : null });
+      return Object.assign({}, r, { rev, letter: letter ? { id: letter.id, from: letter.mail.from, text: letter.mail.note } : null, gsMail: gsMail ? { id: gsMail.id, from: gsMail.mail.from } : null });
     });
     if (out && out.letter) { try { await inbox(me.uid, { t: "mail_new", kind: "advisor", from: out.letter.from, text: out.letter.text }); } catch (e) { /* 信已經寫了，通知晚點看信箱也找得到 */ } }
+    if (out && out.gsMail) { try { await inbox(me.uid, { t: "mail_new", kind: "grp", from: out.gsMail.from, text: "集團股通知" }); } catch (e) { /* 同上 */ } } // 紅點馬上亮
     if (out && out.rev) await inbox(me.uid, { t: "save_changed", rev: out.rev, why: "casino" });
     // 莊家破產、被救回來 → Discord（寫 outbox；寫不進去只記錄，不影響這步）
     if (out && out.ok !== false) await outHouse({ before: hb, after: ha, nick: me.nick, settled: !!out.settle, rescued: !!(out.econ && out.econ.rescued), t });
