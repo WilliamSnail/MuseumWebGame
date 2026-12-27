@@ -8,7 +8,7 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { casCut } from "../../../../shared/casino/npc_reply.js";
 import { casRaceLand, casRaceLane, casRaceUsed } from "../../../../shared/casino/race_odds.js";
 import { RACE_YELLS, casRaceYellText } from "../../../../shared/casino/race_yell.js";
-import { COUNT, raceTime } from "./race_time.js";
+import { COUNT, flatStanding, raceTime } from "./race_time.js";
 import { CAS_RACE_TEXT } from "../../../../shared/casino/text.js";
 import { nowMs } from "../../../../shared/core/logic_base.js";
 import { NUM } from "../../../../shared/core/config.js";
@@ -101,15 +101,15 @@ function flatRace({ host }) {
     el.append(h("div", { class: "race-lane", role: "img", "aria-label": nameOf(p) + "佩佩的跑道" }, h("b", null, nameOf(p)), h("div", { class: "race-road" }, items, run), h("i", { class: "race-flag" })));
     return { run, items };
   });
-  let now = [0, 0, 0, 0, 0];
+  let now = [0, 0, 0, 0, 0], L = Infinity;
   const set = v => {
-    const at = now = spots(v, beatNow(v));
+    L = v.L; const at = now = spots(v, beatNow(v));
     lanes.forEach(({ run, items }, p) => {
       run.style.left = `${Math.min(100, at[p] / v.L * 100)}%`; run.classList.toggle("dash", !!v.run && v.step === "run" && (v.run.surge || []).some(s => s.p === p && [0, 1].includes(beatNow(v) - s.beat)));
       items.replaceChildren(...v.things.filter(t => t.p === p && t.beat == null).map(t => h("span", { class: "race-thing" + (t.d < 0 ? " slip" : ""), style: `left:${t.at == null ? 50 : t.at / v.L * 100}%`, title: t.d > 0 ? "抱枕：踩到多跑壹格" : "香蕉皮：踩到少壹格" }, t.d > 0 ? "枕" : "皮", h("small", null, "・" + (t.by === myId() ? "你" : (v.who.find(w => w.uid === t.by) || { name: "旅客" }).name)))));
     });
   };
-  return { set, play: async v => set(v), standing: () => ({ order: now.map((x, p) => [x, p]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[1]) }), free: () => el.remove() };
+  return { set, play: async v => set(v), standing: () => flatStanding(now, L), free: () => el.remove() };
 }
 
 // ---------- 場子 ----------
