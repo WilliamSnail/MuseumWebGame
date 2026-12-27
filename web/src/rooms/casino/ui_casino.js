@@ -794,6 +794,8 @@ function legacyCard(peek) {
 }
 
 PANELS.casino = openCasino;
+// 邀請帶過來的（賽馬）：照平常的路進賭場，再切到那個遊戲
+ADDONS.openCasinoGame = async id => { await openCasino({ tab: "table" }); if (!S) return; S.game = id; draw(); gameIntro(id); };
 // 其他檔（同桌）要借用
 export const casinoState = () => S;
 export const casinoRefresh = () => { if (S) draw(); };
