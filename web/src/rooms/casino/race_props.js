@@ -4,13 +4,12 @@
 //    makeTape()                   衝線的彩帶；.userData.cut(0～1, 哪壹條跑道) 從哪裡斷、斷開多少
 //    makeCushion(圖, 誰丟的, 好了)、makeBanana()   抱枕、香蕉皮
 //    makePodium()                 頒獎台；.userData.names(名次) 換名字、.rise(0～1) 從地上升起來、.spots 五個人站哪 [x, 高, z, 多大]，照名次
-//    makeDust(n)                  衝壹下時腳後面的灰塵；.put、.rest
+//    makeDust(n)                  腳後面的灰塵 .put、爬坡甩出來的汗 .drop；合成壹次畫，.rest(畫幾個)
 //    makeRain(n)                  頒獎的彩帶，從上面撒；.at(x)、.set(秒, 不演)，落地就躺著
 //    makeConfetti(n)              紙片；.at(x, z)、.set(秒)，0 是收起來
 // ================================================================
-import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
 import { mat } from "../../fx/gl_mats.js";
-import { puffTex } from "../../fx/gl_props.js";
 import { canvasOf, loadImg, seeded, texOf } from "../../fx/gl_stage.js";
 
 export const GAP = 1.05, laneZ = p => (p - 2) * GAP;
@@ -91,9 +90,14 @@ export function makePodium() {
 }
 
 // 衝壹下的灰塵：從腳後面壹團壹團冒出來，變大、飄高、散掉。put(第幾團, 位置, 冒出來多久 0～1, 往哪邊)；用不到的叫 rest(從第幾團)
+// 左半灰塵、右半汗滴，每個自己說用哪半（kind）
+const wetTex = () => texOf(canvasOf(128, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, "#f3e3c0f0"); r.addColorStop(0.55, "#f3e3c090"); r.addColorStop(1, "#f3e3c000"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); g.beginPath(); g.moveTo(96, 4); g.quadraticCurveTo(116, 32, 114, 42); g.arc(96, 42, 18, 0, Math.PI); g.quadraticCurveTo(76, 32, 96, 4); g.closePath(); g.fillStyle = "#7fd0ff"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#22507a"; g.stroke(); g.fillStyle = "#ffffff"; g.beginPath(); g.arc(90, 42, 5, 0, 7); g.fill(); }));
 export function makeDust(n) {
-  const mesh = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: puffTex(), color: "#f3e3c0", transparent: true, depthWrite: false }), n), d = new Object3D(); mesh.frustumCulled = false; mesh.visible = false;
-  return { mesh, n, put(i, { x, y, z }, u, back) { const w = Math.sin(i * 7.3), k = 1 - (1 - u) ** 2; d.position.set(x - back * (0.3 + 0.35 * k) + 0.12 * w, y + 0.12 + 0.34 * k + 0.06 * w, z + 0.08 + 0.1 * Math.cos(i * 4.1)); d.scale.setScalar((0.35 + 0.65 * k) * (1 - Math.max(0, u - 0.55) / 0.45) * (0.85 + 0.25 * w)); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); }, rest(i) { mesh.count = i; mesh.visible = i > 0; mesh.instanceMatrix.needsUpdate = true; } };
+  const kind = new InstancedBufferAttribute(new Float32Array(n), 1), geo = new PlaneGeometry(1, 1).setAttribute("kind", kind), m = new MeshBasicMaterial({ map: wetTex(), transparent: true, depthWrite: false }); m.customProgramCacheKey = () => "race-dust"; m.onBeforeCompile = sh => { sh.vertexShader = "attribute float kind;\n" + sh.vertexShader.replace("#include <uv_vertex>", () => "#include <uv_vertex>\nvMapUv.x = (vMapUv.x + kind) * 0.5;"); };
+  const mesh = new InstancedMesh(geo, m, n), d = new Object3D(), set = (i, k) => { d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); kind.array[i] = k; }; mesh.frustumCulled = false; mesh.visible = false;
+  return { mesh, n, drop(i, { x, y, z }, u, side) { d.position.set(x + side * (0.3 + 0.55 * u), y + 0.7 * u - 1.4 * u * u, z + 0.2); d.scale.set(0.21, 0.28, 1).multiplyScalar(1 - Math.max(0, u - 0.75) / 0.25); set(i, 1); },
+    put(i, { x, y, z }, u, back, size = 1) { const w = Math.sin(i * 7.3), k = 1 - (1 - u) ** 2; d.position.set(x - back * (0.3 + 0.35 * k) + 0.12 * w, y + 0.12 + 0.34 * k + 0.06 * w, z + 0.08 + 0.1 * Math.cos(i * 4.1)); d.scale.setScalar(size * (0.35 + 0.65 * k) * (1 - Math.max(0, u - 0.55) / 0.45) * (0.85 + 0.25 * w)); set(i, 0); },
+    rest(i) { mesh.count = i; mesh.visible = i > 0; mesh.instanceMatrix.needsUpdate = kind.needsUpdate = true; } };
 }
 export function makeRain(n) {
   const mesh = new InstancedMesh(new PlaneGeometry(0.09, 0.15), new MeshBasicMaterial({ side: DoubleSide }), n), o = new Object3D(), r = seeded(41), c = new Color(); let x0 = 0;
