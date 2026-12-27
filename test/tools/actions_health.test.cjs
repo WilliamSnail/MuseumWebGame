@@ -101,5 +101,13 @@ T("通報的字都改了：修好不用自己關", () => {
   for (const f of ["tools/check/actions_health.cjs", "tools/check/schedule_health.cjs", "tools/fb/fn_watch.cjs"]) assert.ok(!/修好(之後|就)?(把這則 issue )?關掉/.test(src(f)), f);
   assert.ok(H.body([], { settings: ["x"], stale: [] }).includes(H.SELF_CLOSE)); assert.ok(require("../../tools/fb/fn_watch.cjs").issueBody([], 1, { since: 0, until: 1 }, "", false).includes(H.SELF_CLOSE));
 });
+T("測試變慢：中位數比基準多很多才報，一次慢、次數不夠、只多一點都不報", () => {
+  const log = o => Object.entries(o).map(([k, v]) => "job\tstep\t2026-12-27T00:00:00Z TIME " + v + " " + k).join("\n");
+  const base = { "a.cjs": 40, "b.cjs": 40, "c.cjs": 5 };
+  const logs = [log({ "a.cjs": 80, "b.cjs": 200, "c.cjs": 9, "new.cjs": 50, "once.cjs": 99 }), log({ "a.cjs": 82, "b.cjs": 41, "c.cjs": 9, "new.cjs": 60 }), log({ "a.cjs": 90, "b.cjs": 42, "c.cjs": 9, "new.cjs": 55 })];
+  const out = H.slowTests(logs, base);
+  assert.deepStrictEqual(out, ["`a.cjs`：現在 82 秒，原本 40 秒", "`new.cjs`：現在 55 秒（沒有基準）"]);
+  assert.ok(H.body([], { settings: [], stale: [], slow: out }).includes("times.json"));
+});
 console.log(`${pass} passed, ${fail} failed（自動流程健康檢查）`);
 process.exit(fail ? 1 : 0);
