@@ -49,3 +49,7 @@ test("轉戒指、看錶：這個人還戴著的另一樣從座位的 worn、wat
   const v = { seats: [{ uid: "a", worn: "ruby", watch: "gear" }, { uid: "b", watch: "gold" }, { uid: "c", worn: "black" }] };
   assert.deepEqual([["ring-ruby", "a"], ["ring-gear", "a"], ["ring", "b"], ["ring-gold", "b"], ["ring-black", "c"], ["choco", "a"], ["ring", "x"]].map(([k, u]) => alsoWorn(v, k, u)), ["ring-gear", "ring-ruby", "ring-gold", "ring", null, null, null]);
 });
+test("手伸著的時候翻了新的公共牌：新的那張在手底下才先收手", async () => {
+  globalThis.document = require("./fake_gl.cjs").doc; const { inTheWay } = await import("../../web/src/rooms/casino/holdem_act_3d.js"), card = i => ({ l: 68 + i * 41, r: 106 + i * 41, t: 193, b: 247 }), four = [0, 1, 2, 3].map(card), hand = { l: 230, r: 316, t: 180, b: 230 };
+  assert.equal(inTheWay(four, 4, hand), false); assert.equal(inTheWay([...four, card(4)], 4, hand), true); assert.equal(inTheWay([...four, card(4)], 5, hand), false, "本來就在的不算"); assert.equal(inTheWay([...four, card(4)], 4, { l: 20, r: 110, t: 270, b: 330 }), false, "沒蓋到的照舊演完"); assert.equal(inTheWay([], 5, hand), false);
+});
