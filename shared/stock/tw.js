@@ -162,7 +162,7 @@ export function twDocNew(day) {
 //   doc.ref { id: [最後收下的真實價, 那天] } 跨日留著；doc.hold { id: 從哪天停的 }；info＝stocksDiv/latest。
 //   要手動放行：NUM.casino.stock.unhold 寫 { id: 停的那天 }。
 //   股數其實換過、只是資料太晚到（收盤紀錄清掉了，自己看不出來）：unholdSp 也寫同一天，放行時照除權資料補換一次；
-//   沒有除權資料就寫 { id: { day: 停的那天, ex: 除權日, r: 倍數 } }（3 併 2 ＝ 2/3；只收合股和超過 50 倍的分割）
+//   沒有除權資料就寫 { id: { day: 停的那天, ex: 除權日, r: 倍數 } }（3 併 2 ＝ 2/3）
 export function twHold(doc, id, prev, info, px) {
   const C = NUM.casino.stock, J = C.jump, K = C.jumpPx, near = x => x <= J && x >= 1 / J;
   if (doc.freed && doc.freed[id] === doc.day) return false;

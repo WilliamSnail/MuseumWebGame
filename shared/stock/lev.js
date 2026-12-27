@@ -635,9 +635,9 @@ function lqSweepDays(w, house, S, pos, day, t, src, out) {
     if (pos.pend && path.length) { const k = pos.chk + 1; lqFxAt(house, pos, fxaUsMin(d, k)); out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, pos.mk === "fx" ? ((fxNextReal(D, pos.id, d, k - 1) || {}).px || path[0]) : path[0], t, pos.pend))); return; } // 前壹天碰到、還沒有下壹個價：用這天第壹個價
     const due = lqFxDue(w, house, pos);
     if (due) path = path.slice(0, Math.max(0, due.idx - pos.chk - 1));
-    // 股價比例對不上：台股漲跌停 10%，跳超過 liqSkip 的那天先不強平、不停損，隔天照常。當天才開的單不算
+    // 股價比例對不上時先停那支
     const skip = pos.mk === "tw" && pos.day < d && pos.pc > 0 && path.length > 0 && Math.abs(path[0] / pos.pc - 1) > NUM.casino.stock.liqSkip;
-    // 記下放過了：之後的過夜費（週末、休市還是同一個價）不照那個價平，到下一次有價、真的檢查過才拿掉
+    // 記號留到下一次正常檢查
     if (skip) pos.sk = true; else if (path.length) delete pos.sk;
     const h = skip ? { hit: false } : casLevCheck(pos, path);
     if (h.hit && pos.mk === "fx") {

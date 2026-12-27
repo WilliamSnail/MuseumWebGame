@@ -124,7 +124,7 @@ T("停住的那支：館方投資不買也不賣", G => {
   assert.ok(owned.some(o => Object.keys(o).length), "有在買別支");
   assert.ok(owned.every(o => !o[ID]), "停住的不買");
 });
-T("台股一天價差超過 25%：之前開的留倉單那天不強平不停損，隔天照常；跌停 10% 照樣強平", G => {
+T("股價比例對不上時的留倉單", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
   const run = (next, stop) => {
     const h = G.casHouseFix(G.casHouseNew(), D1).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = D1;
@@ -137,12 +137,12 @@ T("台股一天價差超過 25%：之前開的留倉單那天不強平不停損�
     px = next;
     return [sweep(D2), sweep(D3)];
   };
-  assert.deepStrictEqual(run(700), [1, 0], "大跳那天留著，隔天照常");
+  assert.deepStrictEqual(run(700), [1, 0], "第一種");
   assert.deepStrictEqual(run(700, 950), [1, 0], "停損也一樣");
   assert.deepStrictEqual(run(900), [0, 0], "跌停照樣強平");
   assert.deepStrictEqual(run(900, 950), [0, 0], "跌停照樣停損");
 });
-T("大跳那天放過以後的換日：在線、隔天才回來、後天才回來，都不照那天的價平；做多做空一樣", G => {
+T("比例對不上之後的換日：在線、離線、做多做空", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
   const run = (side, jump, later, days) => {
     const h = G.casHouseFix(G.casHouseNew(), D1).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = D1;
@@ -162,7 +162,7 @@ T("大跳那天放過以後的換日：在線、隔天才回來、後天才回�
     assert.deepStrictEqual(run(side, jump, jump, [D3]), [jump], L + "價沒回來：離線");
   }
 });
-T("週五大跳、週末休市：週一價回來就保住，沒回來才平；做多做空、在線離線一樣", G => {
+T("比例對不上之後接週末：在線、離線、做多做空", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
   const TH = "2026-11-19", FR = "2026-11-20", SA = "2026-11-21", SU = "2026-11-22", MO = "2026-11-23";
   const run = (side, jump, mon, days) => {
