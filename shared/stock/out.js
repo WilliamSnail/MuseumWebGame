@@ -28,7 +28,7 @@ import { casSellCap, casSellMoney, casSellTip, casSellView } from "./credit.js";
 import { casCount, casPoolGain, casWorldIn, casWorldOut } from "../casino/book.js";
 import { casTradeLog, casTradeMarkOrder, casTradeMergeSys } from "./trade_log.js";
 import { gsFeePct, gsMatch } from "./grp.js";
-import { stBox, stDay, stN, stSnapLoad, stSnapSave } from "./snap.js";
+import { stBox, stDay, stN, stSnapBonus, stSnapLoad, stSnapSave } from "./snap.js";
 import { IN_IDS, casInCostSeed, casInMatch, casInOrder, casInOrderHalt, casInPrice, casInSeen, casInValueApprox, casInView } from "./in.js";
 import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
 import { CAS_STOCK } from "../casino/text.js";
@@ -376,7 +376,7 @@ function casStockDivSync(w, house, S, H) {
     S.dv.since = (Object.keys(S.dv.done).length >= 120 ? S.dv.last : first || S.dv.last) || H.day;
   }
   if (!start[H.day]) start[H.day] = Object.assign({}, S.own); // 每個遊戲日第一次被碰到時記下持股（在任何買賣之前）
-  const days = Object.keys(start).sort(), before = new Set(Object.keys(S.dv.done));
+  const before = new Set(Object.keys(S.dv.done)), firstFrom = ex => Object.keys(start).sort().find(x => x >= ex);
   S.dv.last = H.day;
   { const cut = stAddDays(H.day, -NUM.casino.stock.div.keep); for (const k of Object.keys(S.dv.done)) if (k.split("|")[2] < cut) delete S.dv.done[k]; } // 事件清單早就沒有的才丟
   const pay = (e, sh) => (casFxaUsd(e.id) ? stUsDivPay(w, house, S, H, e, sh) : stTwDivPay(w, house, S, H, e, sh));
@@ -384,13 +384,13 @@ function casStockDivSync(w, house, S, H) {
     if (S.dv.done[e.key] || e.ex > H.day) continue;
     S.dv.done[e.key] = 1;
     if (e.ex < S.dv.since) continue; // 開始有持股紀錄以前的除息日：不補領（也不補配股）
-    const d = days.find(x => x >= e.ex), sh = d ? stN(start[d][e.id]) : stN(S.own[e.id]);
+    const d = firstFrom(e.ex), sh = d ? stN(start[d][e.id]) : stN(S.own[e.id]);
     if (!(sh > 0)) continue;
     if (!pay(e, sh)) { delete S.dv.done[e.key]; continue; } // 沒有匯率就留到下一次
     if (e.kind !== "split") continue;
     const bonus = Math.floor(sh * (e.r - 1) + 1e-9);
     if (!(bonus > 0)) continue;
-    for (const x of days) if (x > e.ex) start[x][e.id] = stN(start[x][e.id]) + bonus; // 配股晚到：之後記的持股紀錄加上這次實際配到的股數
+    stSnapBonus(start, e, bonus); // 配股晚到：之後記的持股紀錄加上這次實際配到的股數
     // 配股之後的除息先發過了（那時還沒配到）：配到的股數補領
     for (const o of H.div.ev) if (o.kind === "div" && o.id === e.id && o.ex > e.ex && o.ex >= S.dv.since && before.has(o.key)) pay(o, bonus);
   }

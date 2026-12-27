@@ -1,12 +1,14 @@
 // ================================================================
 //  股票的持股紀錄和除權息事件的小函式（從 out.js 分出來，out.js 太長）
 // ================================================================
+import { NUM } from "../core/config.js";
 export const stBox = v => !!v && typeof v === "object" && !Array.isArray(v);
 export const stN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 export const stDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
-// 持股紀錄：dv.log 是歷史（只存變動，存檔小）；dv.start 照舊格式（每天整份）只留最近壹天。
-//  舊程式（部署中、退版）只看 dv.start：讀得懂、只是沒有歷史；它寫的那幾天換回來時蓋過 log
+// 持股紀錄：dv.log 是歷史（只存變動，存檔小）；dv.start 是舊欄位，照舊每天寫整份、留 oldDays 天。
+//  舊程式（部署中、退版）只讀寫 dv.start，看到的跟以前壹樣。兩邊對不上時（舊程式寫過）：dv.start 有的那天以它為準，
+//  它沒有的那天用 dv.log（舊程式砍掉的歷史還在）
 export function stSnapLoad(dv) {
   const full = Object.assign(stSnapOpen(stBox(dv.log) ? dv.log : {}, true), stSnapOpen(stBox(dv.start) ? dv.start : {}, false));
   return Object.fromEntries(Object.keys(full).filter(stDay).sort().map(d => [d, full[d]]));
@@ -14,9 +16,17 @@ export function stSnapLoad(dv) {
 export function stSnapSave(dv, full) {
   const ds = Object.keys(full).sort(), last = ds[ds.length - 1];
   if (!last) { dv.start = {}; delete dv.log; return; }
-  dv.log = stSnapPack(full); dv.start = { [last]: Object.assign({}, full[last]) };
+  dv.log = stSnapPack(full);
+  dv.start = Object.fromEntries(ds.slice(-NUM.casino.stock.div.oldDays).map(d => [d, Object.assign({}, full[d])]));
 }
 // 只存變動：最早那天整份，之後只記跟前壹筆不壹樣的，0＝沒了
+// 配股晚到：除權日之後記的紀錄加上配到的股數。加之前，除權日到下一筆紀錄之間沒有紀錄的話，先在除權日補一筆「配股前」的
+//  （中間沒動過，跟下一筆一樣）：這之前的除息晚到時，才不會照配股後的股數發
+export function stSnapBonus(full, e, bonus) {
+  const d = Object.keys(full).sort().find(x => x >= e.ex);
+  if (d && d > e.ex) full[e.ex] = Object.assign({}, full[d]);
+  for (const x of Object.keys(full)) if (x > e.ex) full[x][e.id] = stN(full[x][e.id]) + bonus;
+}
 export function stSnapOpen(snap, packed) {
   const out = {}; let cur = {};
   for (const d of Object.keys(snap).sort()) {

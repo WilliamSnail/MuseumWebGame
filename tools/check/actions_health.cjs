@@ -113,9 +113,27 @@ function laterRed(log) {
   for (const l of String(log).split("\n")) { const m = /^當成 (\S+)/.exec(l); if (m) day = m[1]; else if (l.startsWith("✗ ")) out.push(`${day}：${l.slice(2, 160)}`); }
   return out;
 }
+// ---------- 整套測試有一項明顯變慢（翊文 12-27「流程自己發現」）----------
+// 看最近幾次成功的 CI 記的秒數（npm test -- --times 的「TIME 秒 檔名」），取中位數跟 test/tools/times.json 比。一次慢不算，要中位數慢。
+//   有基準的：超過 1.5 倍、而且多 15 秒以上；沒有基準的（新加的）：超過 45 秒。12-27 量 12 次 CI 定的。純函式
+function slowTests(logs, base, { times = 1.5, more = 15, fresh = 45, least = 3 } = {}) {
+  const all = {};
+  for (const log of logs) {
+    const rows = [...String(log).matchAll(/TIME ([0-9.]+) ([^\r\n]+)/g)].map(m => [m[2].trim(), Number(m[1])]);
+    // GitHub 的機器忽快忽慢（量到差兩倍）：先看這一次大家普遍是基準的幾倍，除掉再比。可以比的不到 10 項就不除
+    const r = rows.filter(([k]) => base[k] >= 5).map(([k, v]) => v / base[k]).sort((a, b) => a - b), pace = r.length >= 10 ? r[r.length >> 1] : 1;
+    for (const [k, v] of rows) (all[k] = all[k] || []).push(Math.round(v / pace * 10) / 10);
+  }
+  return Object.entries(all).filter(([, a]) => a.length >= least).map(([k, a]) => [k, a.slice().sort((x, y) => x - y)[a.length >> 1], base[k]])
+    .filter(([, now, was]) => (was ? now > was * times && now - was > more : now > fresh)).sort((a, b) => b[1] - a[1])
+    .map(([k, now, was]) => `\`${k}\`：現在 ${now} 秒` + (was ? `，原本 ${was} 秒` : "（沒有基準）"));
+}
+const CI_RUNS = 5;
+const ciLogs = () => JSON.parse(gh(["run", "list", "--workflow", "ci.yml", "--status", "success", "--limit", String(CI_RUNS), "--json", "databaseId"])).map(r => gh(["run", "view", String(r.databaseId), "--log"]));
 function body(bad, extra) {
   const parts = [];
   if ((extra.later || []).length) parts.push(`到了那天會自己變紅的測試（現在是綠的；到時候所有人的 PR 都過不了，先修）：\n\n${extra.later.map(s => "- " + s).join("\n")}`);
+  if ((extra.slow || []).length) parts.push(`整套測試有幾項明顯變慢（大家每次推都在等）。改快；確認本來就該這麼久，就把新秒數寫進 test/tools/times.json：\n\n${extra.slow.map(s => "- " + s).join("\n")}`);
   if (bad.length) parts.push(`過去 24 小時失敗的自動流程：\n\n${text(bad)}`);
   if (extra.settings.length) parts.push(`repo 設定被改掉了（docs/操作/GitHub流程和金鑰.md「repo 設定」）：\n\n${extra.settings.map(s => "- " + s).join("\n")}`);
   if (extra.stale.length) parts.push(`超過 7 天、沒有開著的 PR、也沒併的遠端分支（${extra.stale.length} 支；還要的就開 PR，不要的刪掉）：\n\n${extra.stale.map(s => "- `" + s + "`").join("\n")}`);
@@ -129,6 +147,7 @@ if (require.main === module) {
   if (all.length > bad.length) console.log("（失敗以後又成功過，不報：" + all.filter(r => !bad.includes(r)).map(r => `${r.workflowName} ${r.createdAt.slice(5, 16).split("T").join(" ")}`).join("、") + "）");
   if (runs.length >= RUN_MAX) extra.notes.push(`失敗的超過 ${RUN_MAX} 次，沒有全部看到`);
   try { extra.late = lateCrons(cronRows()); } catch (e) { extra.notes.push("看不到定時的流程多久沒跑：" + e.message.slice(0, 120)); }
+  try { extra.slow = slowTests(ciLogs(), require("../../test/tools/times.json")); } catch (e) { extra.notes.push("看不到測試花多久：" + e.message.slice(0, 120)); }
   if (li >= 0) extra.later = laterRed(require("fs").readFileSync(process.argv[li + 1], "utf8"));
   extra.notes.forEach(n => console.log("（" + n + "）"));
   const b = body(bad, extra);
@@ -136,4 +155,4 @@ if (require.main === module) {
   console.log(b);
   if (write) report(b);
 }
-module.exports = { TITLE, SELF_CLOSE, flows, okBy, stillBad, closeQuiet, failures, runArgs, lateCrons, cronDays, text, report, settingsProblems, staleBranches, laterRed, body, REPO_WANT };
+module.exports = { TITLE, SELF_CLOSE, flows, okBy, stillBad, closeQuiet, failures, runArgs, lateCrons, cronDays, slowTests, text, report, settingsProblems, staleBranches, laterRed, body, REPO_WANT };
