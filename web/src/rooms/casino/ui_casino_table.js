@@ -30,7 +30,7 @@ import { small as tiny } from "./holdem_hints.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { askLine, queueLine, seatAsk, yieldWaitText, yieldNotes } from "./ui_seat_ask.js";
-import { casComing, casOffList, casWho } from "./ui_npc_off.js";
+import { casOffList, casWaitSeat, casWho } from "./ui_npc_off.js";
 import { cutNick } from "./holdem_hints.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
@@ -362,8 +362,8 @@ function draw() {
     others = me ? v.seats.slice(at + 1).concat(v.seats.slice(0, at)) : v.seats.filter(x => x !== lead), low = me ? null : lead || others.pop(), inv /* 沒坐下：下面固定畫壹位（立體桌要照下面那個位子量大小） */ = inviteInfo(s, v), sa = s.sa.card(SPOTS.filter((p, i) => !others[i]), !s.stage);
   const res = v.phase === "result" && me && me.out && !hiding();
   const mid = h("div", { class: "seats-mid" }, res ? h("div", { class: "cas-result seats-result k-" + me.out.kind, role: "status" }, h("b", null, outWord(me)), h("span", null, outMoney(me))) : me && me.warped ? h("p", { class: "cas-warn", role: "note" }, "眼睛有點花……牌好像不太對勁。") : null);
-  const come = wide ? null : comingLine(s, v); if (come) come.classList.add("on-felt"); // 手機：「要過來」放桌布上
-  R.put(R.area, [come, ...(low ? [seatCard(low, v, "me")] : []), dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : sa && sa.spot === p ? sa.el : emptySeat(p, inv.n, inv.why, () => { const w = T && !T.askOff && inviteInfo(T, T.view).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null], [v.round]);
+  const come = [...(v.coming || [])], cancel = id => call("npcCancel", { npc: id }).then(r => { if (T === s && r && r.view) onView(r.view); }).catch(e => note((e && e.message) || "沒辦法。", "bad")); // 約了還沒到的旅客：坐在空位上（決定 0278）
+  R.put(R.area, [...(low ? [seatCard(low, v, "me")] : []), dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : sa && sa.spot === p ? sa.el : come.length ? casWaitSeat(p, come.shift(), cancel) : emptySeat(p, inv.n, inv.why, () => { const w = T && !T.askOff && inviteInfo(T, T.view).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null], [v.round]);
   R.put(R.rail, railParts(s, v, me), [s.chips, v.phase, s.busy]);
   R.table.classList.toggle("staging", !!s.stage);
   R.side.hidden = !wide && !s.sideOpen;
@@ -372,13 +372,12 @@ function draw() {
   flyCards(R.table, s.skip);
   drawChat();
 }
-const comingLine = (s, v) => casComing(v.coming, id => call("npcCancel", { npc: id }).then(r => { if (T === s && r && r.view) onView(r.view); }).catch(e => note((e && e.message) || "沒取消成。", "bad")));
 // 右欄：這桌說過的話、說話的框（銀行那頁在 ui_casino_seats.js）
 function talkPane(s, v) {
   const el = s.talkEl || (s.talkEl = h("div", { class: "seats-pane" }, h("p", { class: "seats-round" }), h("div", { class: "cas-say cas-chat", role: "log", "aria-live": "polite", "aria-label": "桌上說的話" }), chatForm(),
     howTo(["黑傑克（前兩張就 21 點）賠 3：2，五張沒爆賠 2：1，其他贏的賠 1：1。平手退注，21 點平手算莊家贏。莊家 16 點以下要牌。", "壹副牌、壹個莊家，照入座的順序輪流要牌。", "時間到、斷線都當停牌；有人離桌不影響別人。"])));
   el.firstElementChild.textContent = `第 ${v.round + 1} 局・${v.seats.length}／${NUM.casino.seats} 人`;
-  const q = h("div", null, queueLine(v), roomy() ? comingLine(s, v) : null); if (s.queueEl) s.queueEl.remove(); s.queueEl = q; el.firstElementChild.after(q); return el;
+  const q = h("div", null, queueLine(v)); if (s.queueEl) s.queueEl.remove(); s.queueEl = q; el.firstElementChild.after(q); return el;
 }
 function dealerLine(o) {
   if (o.why === "bust") return CAS_TEXT.bust;

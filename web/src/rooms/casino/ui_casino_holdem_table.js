@@ -15,9 +15,9 @@ import { handEl } from "./ui_casino.js";
 import { CHIPS, betSpot } from "./ui_casino_blackjack.js";
 import { howtoEl } from "./holdem_howto.js";
 import { holdemIcon } from "./holdem_icons.js";
-import { emptySeat, npcFace, roomy, seatEl } from "./ui_casino_seats.js";
+import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
 import { queueLine } from "./ui_seat_ask.js";
-import { casComing } from "./ui_npc_off.js";
+import { casWaitSeat } from "./ui_npc_off.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { compareOf } from "./holdem_compare.js";
@@ -224,7 +224,8 @@ export function holdemTable(st, o, act) {
   const v = o.view, me = v.seats.find(s => s.me), now = Date.now(), bub = (s, p) => { const x = st.bub[s.uid]; return x && bubbleEnd(x, st.upAt, narrow() && p !== "top") > now ? x.text : null; };
   const mine = v.legal && st.mode === "raise" ? st.raise : v.legal && st.mode === "allin" ? v.legal.maxTo : me.bet; // 加注的時候，自己面前先看到要放多少
   const used = SPOTS[Math.min(5, v.seats.length - 1)], sa = o.ask(ALL.filter(p => !used.includes(p))); // 旅客來問「可以坐嗎？」，站在其中壹個空位
-  const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s, p) }), p => (sa && sa.spot === p ? sa.el : emptySeat(p, o.invite.n, o.invite.why, act.invite)));
+  const come = [...(v.coming || [])]; // 約了還沒到的旅客：坐在空位上（決定 0278）
+  const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s, p) }), p => (sa && sa.spot === p ? sa.el : come.length ? casWaitSeat(p, come.shift(), act.mvCancel) : emptySeat(p, o.invite.n, o.invite.why, act.invite)));
   const all = [...seats, seatOf(v, me, "me", { bet: mine })], area = [...all, boardEl(v), potEl(v), ...(sa && sa.spot === "over" ? [sa.el] : [])], rail = playRail(st, v, me, o, act);
   const chip = playChip(v); if (chip) area.push(chip); // 打牌拿還差幾手，兩種桌都有
   if (!isGod(v)) return [area, rail];
@@ -243,6 +244,6 @@ export function holdemNotes(v, first, cache, ranks, waiting, cancel) {
   const at = v.phase === "wait" ? "等人" : v.phase === "over" ? "結算" : STREETS[v.street] || "";
   const log = (v.log || []).map(e => h("p", null, h("b", null, seatName(v, e.uid) || e.nick), " ", lastText(e))), talk = (v.talk || []).map(x => h("p", null, h("b", null, x.nick), "：", x.text));
   const how = howtoEl(cache, first, ranks), top = narrow() || first;
-  return [top ? how : null, queueLine(v), roomy() ? casComing(v.coming, cancel) : null, h("p", { class: "seats-round" }, h("span", null, v.hand ? `第 ${v.hand} 手・${at}` : at), h("small", null, `盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}`), h("small", null, `${v.seats.length}／${v.seatsMax} 人`)),
+  return [top ? how : null, queueLine(v), h("p", { class: "seats-round" }, h("span", null, v.hand ? `第 ${v.hand} 手・${at}` : at), h("small", null, `盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}`), h("small", null, `${v.seats.length}／${v.seatsMax} 人`)),
     h("div", { class: "cas-say cas-chat hd-log", role: "log", "aria-label": "這手的紀錄" }, log.length ? log : h("p", null, "這手還沒有人動作。")), talk.length ? h("div", { class: "cas-say hd-talk", role: "log", "aria-label": "旅客說的話" }, talk) : null, top ? null : how];
 }

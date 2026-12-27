@@ -145,7 +145,10 @@ body:has(.nb-table .hd-board) .fx-toasts { top: calc(34.4% + 12px); } @media (mi
 /* 邀別桌的旅客：誰打完別桌那手就過來（決定 0278） */
 .seats-going { display: block; font-size: var(--type-tiny); opacity: .85; }
 .seats-coming.on-felt { position: absolute; left: 6%; right: 6%; top: 76%; z-index: 6; }
-.hd-felt .seats-coming.on-felt { top: 58%; }
 .seats-coming.on-felt p { margin: 0 auto; width: fit-content; max-width: 100%; padding: 0 0 0 12px; border-radius: 999px; background: #1B120CEB; border: 1px solid #D9B45A; color: #FFF3CF; font-size: var(--type-small); white-space: nowrap; }
 .seats-coming.on-felt .btn { min-height: 36px; padding-top: 0; padding-bottom: 0; margin: 0; }
 .seats-coming p { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+/* 約的人佔的那個空位（決定 0278） */
+.seats-empty.seats-wait { grid-template-columns: 32px minmax(0, 1fr); cursor: default; overflow: visible; background: #1B120CD9; border-color: #D9B45A; }
+.seats-empty.seats-wait .seats-face { grid-row: 1 / 3; width: 32px; height: 32px; } .seats-empty.seats-wait > span { grid-column: 2; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; color: #FFF3CF; font-size: var(--type-small); white-space: nowrap; }
+.seats-wait-x { position: absolute; top: -20px; right: -10px; width: 40px; height: 40px; display: grid; place-content: center; padding: 0; border: 0; background: radial-gradient(circle, #6E2A1E 0 13px, #E7C66B 13px 14px, transparent 14.5px); color: #FFF3CF; cursor: pointer; }
