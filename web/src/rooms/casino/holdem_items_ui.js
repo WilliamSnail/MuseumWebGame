@@ -229,7 +229,7 @@ export function tableNotes(v) {
   const main = list.length > 1 ? h("div", { class: "hdi-notes-main two" }, list) : list;
   const mine = saw.length ? h("p", { class: "hdi-seen" }, saw.map(x => h("span", null, `${x.nick} 看了你寫 ${cardName(x.card)} 的那張${x.folded ? "，後來蓋牌了" : ""}。`))) : null;
   if (!mine) return list.length ? h("div", { class: "hdi-notes" + (list.length > 1 ? " two" : ""), role: "status" }, list) : null;
-  return h("div", { class: "hdi-notes stack", role: "status" }, mine, list.length ? main : null);
+  return h("div", { class: "hdi-notes stack n" + (1 + list.length), role: "status" }, mine, list.length ? main : null); // n：手機輪流顯示幾樣
 }
 
 // ---------- 開桌選哪一種 ----------
