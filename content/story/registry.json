@@ -471,7 +471,17 @@
         "往下的樓梯"
       ],
       "status": "planted",
-      "payoff": "2027-W02"
+      "payoff": "2027-W02",
+      "back": [
+        {
+          "week": "2026-W53",
+          "what": "d5 寄平面圖的文化部派人進館蓋章（劇本），接 square-stamp 缺角方章"
+        },
+        {
+          "week": "2027-W02",
+          "what": "d1《勘誤》：樓梯下面的層數比平面圖多；d6 平面圖和勘誤疊在壹起看（劇本已排）"
+        }
+      ]
     },
     {
       "id": "closing-song",
@@ -483,7 +493,11 @@
         "應聲"
       ],
       "status": "planted",
-      "payoff": "2027-W07"
+      "payoff": "2027-W07",
+      "clues": [
+        "c-hall-hum",
+        "c-floor-hum"
+      ]
     },
     {
       "id": "lobby-pillow",
@@ -493,14 +507,15 @@
         "兩個凹",
         "兩個圓圓的凹"
       ],
-      "status": "live",
+      "status": "paid",
       "payoff": "2026-W52 d7",
       "clues": [
         "c-lobby-pillow",
         "c-pillow-dents",
         "c-knee-dents",
         "c-shallow-dents"
-      ]
+      ],
+      "understood": "u-m-pillow"
     },
     {
       "id": "wool-hat",
@@ -509,8 +524,10 @@
       "words": [
         "毛線帽"
       ],
-      "status": "live",
-      "payoff": "2026-W52 d7"
+      "status": "paid",
+      "payoff": "2026-W52 d7",
+      "understood": "u-m-pillow",
+      "after": "不用再提：上週那隻戴毛線帽的佩佩在 W52 d7 收完；W53 值班紀錄的毛線帽簽名是另壹個記號（劇本 story.who）"
     },
     {
       "id": "proxy-sweat",
@@ -519,7 +536,7 @@
       "words": [
         "運動服"
       ],
-      "status": "planted",
+      "status": "paid",
       "payoff": "2026-W52 d4",
       "clues": [
         "c-sweat-back",
@@ -528,7 +545,8 @@
         "c-old-card",
         "c-small-steps",
         "c-queue-last"
-      ]
+      ],
+      "understood": "u-m-pillow"
     },
     {
       "id": "fail-labels",
@@ -537,11 +555,12 @@
       "words": [
         "說明牌"
       ],
-      "status": "planted",
+      "status": "paid",
       "payoff": "2026-W52 d7",
       "clues": [
         "c-new-labels"
-      ]
+      ],
+      "understood": "不收：W52 d7 照劇本收在抱枕線，說明牌沒有單獨的讀懂"
     },
     {
       "id": "hat-tag",

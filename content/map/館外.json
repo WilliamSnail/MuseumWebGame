@@ -216,6 +216,25 @@
       "line": "門口的招牌只亮壹半，裡面都是鍵盤聲。",
       "source": "2026-W52/m-netcafe",
       "short": "網咖"
+    },
+    {
+      "id": "m-port",
+      "name": "港",
+      "layer": "L3",
+      "from": "2026-12-28",
+      "x": 84,
+      "y": 61,
+      "icon": "harbour",
+      "line": "退潮，海底露出壹圈很粗的線。",
+      "source": "2026-W53/o-port",
+      "read": [
+        {
+          "kind": "market",
+          "title": "島上：港退潮了",
+          "date": "2026-12-28"
+        }
+      ],
+      "short": "港"
     }
   ]
 }
