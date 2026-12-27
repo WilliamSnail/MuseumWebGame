@@ -20,7 +20,7 @@ for(let j=0;j<${TIMES};j++){await new Promise(r=>requestAnimationFrame(r));const
 return {now:Object.keys(P.pepes).length,screen:document.body.dataset.screen,nodes:document.querySelectorAll('#room *').length,make:mid(make),lay:mid(lay),mid:mid(all),max:Math.max(...all)}})()`;
 (async () => {
   const want = only ? only.split(",") : Object.keys(ROOMS), no = want.filter(k => !ROOMS[k]); if (no.length) throw new Error(`沒有這一間：${no.join("、")}（有：${Object.keys(ROOMS).join("、")}）`);
-  if (!arg("--url")) { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("量重畫時間"); }
+  { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("量重畫時間"); }
   const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(true), E = c => B.evaluate(c); let bad = 0;
   try {
     for (const [name, w, h, ph, slow] of SIZES) for (const k of want) for (const add of css ? ["", css] : [""]) {

@@ -3,14 +3,15 @@
 //    spotsOf({ track, samples, boards, small })   每件放哪 [{ kind, x, z, r }]：照賽道編號算，大家看到的壹樣（手機和電腦的賽道方向不同，各擺各的）
 //        不擋跑道、佩佩、箭頭、格子號碼；壹個畫面最多 MOST 件；挑跑的時候看得到的空地，沿著路分散
 //    putShow(g, spots, { track, brass, night, small, ready })   做好放進 g：全部展品加起來只多兩塊（東西、玻璃），銅的跟欄杆合在壹起
+//    showReady()            轉盤、卡片的圖畫好留著，下壹場不再畫。跑道在準備的時候就開始叫，跑到壹半現做會卡
 //  帽子每場換壹頂，從九頂鴨舌帽裡挑，旁邊不寫字。只放現在館裡看得到的東西。
 //  加壹件：在 MAKE 加壹個、SIZE 寫多大多高、KINDS 排進去。顏色用 one()，圖用 pic()，銅用 gold()，不要另外開材質，不然會多畫壹次。
 // ================================================================
 import { BackSide, BoxGeometry, BufferAttribute, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshLambertMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2 } from "three";
 import { CAP_ART } from "../../core/art_caps.js";
-import { canvasOf, freeAll, seeded, texOf } from "../../fx/gl_stage.js";
+import { canvasOf, seeded, texOf } from "../../fx/gl_stage.js";
 import { gavel } from "../../fx/hammer_3d.js";
-import { cardReady, makeCard } from "../../fx/things_diner.js";
+import { cardFace, cardReady } from "../../fx/things_diner.js";
 import { capTex, makeCap } from "../cellar/board_caps.js";
 import { makeCushion, onUv, tinted } from "./race_props.js";
 
@@ -54,6 +55,14 @@ const CELL = { white: [0, 0, 16, 16], wheel: [0, 0, 512, 512], card: [512, 0, 51
 CELL.white = [330, 520, 40, 40];
 const uvOf = name => { const [x, y, w, h] = CELL[name]; return [(x + 1) / 1024, 1 - (y + h - 1) / SHEET, (x + w - 1) / 1024, 1 - (y + 1) / SHEET]; };
 
+// 轉盤、昱佩嵐卡的圖：整個網頁只畫壹次。沒讀到的是 null，展品就留素色的，下壹場再試
+let drawn = null; const pics = {};
+const keepPic = (name, image) => { pics[name] = canvasOf(CELL[name][2], CELL[name][3], (g, w, h) => g.drawImage(image, 0, 0, w, h)); };
+export const showReady = () => drawn || (drawn = Promise.all([
+  Promise.all([import("./casino_wheel_3d.js"), import("./ui_casino_wheel.js")]).then(([w, u]) => keepPic("wheel", w.wheelFace(u.SLOTS3D, CELL.wheel[2]))),
+  cardReady().then(() => { const face = cardFace(); if (face) keepPic("card", face); }),
+].map(p => p.catch(() => { drawn = null; }))));
+
 export function putShow(g, spots, { track = 0, brass, night, small, ready }) {
   const sheet = canvasOf(1024, SHEET, () => {}), q = sheet.getContext("2d"), tex = texOf(sheet), stuff = new MeshLambertMaterial({ map: tex, vertexColors: true, side: DoubleSide, shadowSide: BackSide, color: new Color("#ffffff").multiplyScalar(night ? 1.45 : 1.05) }), glass = new MeshLambertMaterial({ color: "#dff2ff", transparent: true, opacity: 0.16, depthWrite: false }), stone = night ? ["#d5cbbe", "#a99d90"] : ["#f3ead8", "#ddcfb4"], put = (geo, m, x, y, z) => { const o = new Mesh(geo, m); o.position.set(x, y, z); return o; };
   const one = (geo, color, x = 0, y = 0, z = 0) => { const o = tinted(put(geo, stuff, x, y, z), color), [a, b, c, d] = uvOf("white"), u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (a + c) / 2, (b + d) / 2); return o; }, pic = (geo, name, x = 0, y = 0, z = 0) => onUv(tinted(put(geo, stuff, x, y, z), "#ffffff"), uvOf(name)), gold = (geo, x = 0, y = 0, z = 0) => put(geo, brass, x, y, z);
@@ -62,6 +71,7 @@ export function putShow(g, spots, { track = 0, brass, night, small, ready }) {
   q.fillStyle = "#ffffff"; q.fillRect(...CELL.white); q.fillStyle = "#ec8fa6"; q.fillRect(...CELL.dots); q.fillStyle = "#fff1dc"; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { q.beginPath(); q.arc(768 + 16 + x * 30 + (y % 2) * 14, 328 + 16 + y * 32, 6, 0, 7); q.fill(); }
   for (let i = 0; i < 9; i++) { q.fillStyle = i % 2 ? "#f6ead0" : "#b52a36"; q.fillRect(i * 256 / 9, 516, 29, 64); } q.fillStyle = "#33465a"; q.fillRect(...CELL.card); q.fillStyle = "#3b4a44"; q.fillRect(...CELL.wheel);
   const late = []; // 圖要等的：畫好以後補進大圖
+  const picture = name => { const put = () => { if (pics[name]) q.drawImage(pics[name], CELL[name][0], CELL[name][1]); }; if (pics[name]) put(); else late.push(showReady().then(put)); };
   const MAKE = {
     pillow() { // 大抱枕，圍紅絨繩
       const soft = makeCushion("", "", () => {}).children[0], geo = soft.geometry, p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, Math.max(0, Math.min(1, 0.5 + p.getX(i) * 1.6)), Math.max(0, Math.min(1, 0.5 + p.getZ(i) * 1.6 - p.getY(i) * 0.5))); soft.material.dispose(); const c = pic(geo, "dots", 0, 0.4); c.scale.set(3.4, 3.3, 3.4);
@@ -84,11 +94,11 @@ export function putShow(g, spots, { track = 0, brass, night, small, ready }) {
     },
     wheel() { // 佩佩轉盤：立起來往後靠
       const R = 0.95, d = new Group(), pin = gold(new ConeGeometry(0.1, 0.24, 4), 0, R + 0.02, 0.2), hub = one(ball(0.3, 14), "#2c6b4a", 0, 0, 0.1); pin.rotation.z = Math.PI; hub.scale.z = 0.5; d.add(turned(one(cyl(R, R, 0.1, 32), WOOD, 0, 0, 0.03), Math.PI / 2), pic(new CircleGeometry(R, 40), "wheel", 0, 0, 0.09), one(new TorusGeometry(R + 0.05, 0.1, 8, 36), "#8a4f2a", 0, 0, 0.04), gold(new TorusGeometry(R - 0.03, 0.025, 5, 36), 0, 0, 0.13), hub, gold(ball(0.1, 8), 0, 0, 0.27), pin); d.position.y = 1.5; d.rotation.x = -0.34;
-      late.push(Promise.all([import("./casino_wheel_3d.js"), import("./ui_casino_wheel.js")]).then(([w, u]) => q.drawImage(w.wheelFace(u.SLOTS3D), ...CELL.wheel))); return [...stand(0.42, 1), one(box(0.2, 1.2, 0.14), WOOD, 0, 0.95, -0.12), d];
+      picture("wheel"); return [...stand(0.42, 1), one(box(0.2, 1.2, 0.14), WOOD, 0, 0.95, -0.12), d];
     },
     card() { // 昱佩嵐卡：靠在銅架上
       const e = new Group(); e.position.set(0, 1.28, 0.05); e.rotation.x = -0.42; [-0.45, 0.45].forEach(x => e.add(gold(box(0.06, 1.3, 0.05), x, 0, -0.06))); e.add(gold(box(1.5, 0.06, 0.2), 0, -0.56, 0.04), one(box(1.7, 1.07, 0.05), "#2b3e52"), pic(new PlaneGeometry(1.68, 1.06), "card", 0, 0, 0.03));
-      late.push(cardReady().then(() => { const c = makeCard(), m = c.children.map(o => o.material.map).find(Boolean); if (m) q.drawImage(m.image, ...CELL.card); freeAll(c); })); return [...stand(0.7), e];
+      picture("card"); return [...stand(0.7), e];
     },
     gavel() { // 拍賣槌：木座墊著
       const h = gavel(), out = [...stand(0.66, 1.3), one(cyl(0.5, 0.56, 0.16), night ? "#6b3a1c" : "#7a4522", -0.6, 0.74, 0.3), one(box(1.1, 0.05, 1.1), RED, 0, 0.67)]; h.scale.setScalar(1.35); h.position.set(0.86, 1.2, 0); h.rotation.set(0, 0.35, -0.1); h.traverse(o => { if (!o.isMesh) return; if (o.geometry.type === "CylinderGeometry") o.material = brass; else { one(o.geometry, "#9a5a2c"); o.material = stuff; } }); return [...out, h];

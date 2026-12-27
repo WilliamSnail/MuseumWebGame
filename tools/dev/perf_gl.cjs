@@ -28,6 +28,7 @@ const HOOK = `(() => { const T = window.__gl = { start: 0, ctx: 0, prog: 0, tex:
   for (const k of ["texImage2D", "texSubImage2D", "texStorage2D", "generateMipmap"]) wrap(P, k, d => { T.tex += d; });
   new PerformanceObserver(l => l.getEntries().forEach(e => { const k = T.start && e.startTime + e.duration > T.start ? "long" : "warmLong"; if (e.startTime > (T.from || 1e9)) T[k] = Math.max(T[k], e.duration); })).observe({ type: "longtask" });
   const see = () => { if (T.start) { const e = document.querySelector(${JSON.stringify(C.root)}), s = !e ? "還沒有" : e.classList.contains(${JSON.stringify(C.wait)}) ? "底" : e.classList.contains(${JSON.stringify(C.solid)}) ? "立體" : "平面", l = T.seen[T.seen.length - 1]; if (!l || l[0] !== s) T.seen.push([s, Math.round(now() - T.start)]); } requestAnimationFrame(see); }; requestAnimationFrame(see); })()`;
+require("./heavy.cjs").waitTurn("量立體出現時間"); // 量效能的不調低優先，只排隊
 (async () => {
   const B = await openBrowser(true), ask = "document.documentElement.dataset.warm3d || ''";
   try {
