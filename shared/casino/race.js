@@ -5,7 +5,7 @@
 //  注的格式 bets：[{ uid, k: "first"|"two"|"pair"|"order", p 哪一隻, q 第二隻（只有 pair、order 有；pair 小的在前）, amt, m 賠率, npc }]。「誰第一 × 誰第二」20 種都看過，限額照最壞的那種。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { casRaceSlow, casRaceCells, casRaceKey, casRaceLand, casRaceLane, casRaceStepP } from "./race_odds.js";
+import { casRaceEff, casRaceSlow, casRaceCells, casRaceKey, casRaceLand, casRaceLane, casRaceStepP } from "./race_odds.js";
 import { CAS_TRACK_VER } from "./race_track.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { casSbPay, casSbTop } from "./side_bets.js";
@@ -127,14 +127,14 @@ export function casRaceSurgeFrom(L, done) {
 // 抽下一段。live＝跑的時候丟的、這一段開頭落下的 [{ p, d }]。boost＝衝一下 [五格：第幾拍｜-1｜null]，那一拍多走一格（算在這一拍走幾格裡，畫面照拍數走就對得上）。
 // 全部到了才寫 order、close、tie
 export function casRaceRunSeg(c, run, live, rnd, boost) {
-  const lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), cells = casRaceCells(c), { pos, used, fin, beats } = run;
+  const lanes = [0, 1, 2, 3, 4].map(p => casRaceLane(c.things, p)), cells = casRaceCells(c), eff = casRaceEff(cells, c.L), { pos, used, fin, beats } = run;
   for (const t of live || []) if (!fin[t.p]) [pos[t.p], used[t.p]] = casRaceLand(pos[t.p], t.d, lanes[t.p], used[t.p]);
   for (let k = 0; k < NUM.casino.race.segBeats && !run.order; k++) {
     const row = [0, 0, 0, 0, 0], lead = () => Math.max(...pos.map(x => Math.min(x, c.L))), was = [], front = lead();
     for (let p = 0; p < 5; p++) {
       if (fin[p] || pos[p] >= c.L) continue; // 被抱枕推過終點的不用走
       was[p] = { cell: cells[pos[p]], gap: front - pos[p] };
-      const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p], cells[pos[p]], casRaceSlow(pos[p], beats.length + 1));
+      const w = casRaceStepP(p, pos[p], c.L, c.wax, c.form[p], cells[pos[p]], casRaceSlow(pos[p], beats.length + 1, eff));
       let x = rnd(), s = 0; while (s < 4 && x >= w[s]) x -= w[s++];
       if (boost && boost[p] === beats.length) { s += 1; (run.surge || (run.surge = [])).push({ p, beat: beats.length }); }
       row[p] = s;

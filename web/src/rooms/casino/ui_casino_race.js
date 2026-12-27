@@ -8,6 +8,7 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { casCut } from "../../../../shared/casino/npc_reply.js";
 import { casRaceLand, casRaceLane, casRaceUsed } from "../../../../shared/casino/race_odds.js";
 import { RACE_YELLS, casRaceYellText } from "../../../../shared/casino/race_yell.js";
+import { casWhere } from "./ui_npc_off.js";
 import { COUNT, raceTime } from "./race_time.js";
 import { CAS_RACE_TEXT } from "../../../../shared/casino/text.js";
 import { nowMs } from "../../../../shared/core/logic_base.js";
@@ -240,7 +241,7 @@ function tick(st) {
 // ---------- 台詞泡泡（長相用德州的 .seats-bub；從說的人頭像冒出來） ----------
 function addBub(st, s) {
   const w = st.view.who.find(x => x.uid === s.uid), name = w ? w.name : "旅客";
-  const el = h("p", { class: "seats-bub race-bub", "data-uid": s.uid }, h("span", { class: "race-bub-who" }, name + "說："), s.text); // 名字只念給讀螢幕的人聽：尖角已經指著他
+  const el = h("p", { class: "seats-bub race-bub", "data-uid": s.uid }, h("span", { class: "race-bub-who" }, name + "說："), w || !s.name ? s.text : `${s.name}：${s.text}`); // 名字只念給讀螢幕的人聽：尖角已經指著他；沒站在跑道邊的沒有頭像可指，名字寫出來
   st.say.live = st.say.live.filter(b => b.uid !== s.uid).concat({ uid: s.uid, until: nowMs() + BUBBLE_MS, el, text: s.text }).slice(-2);
 }
 const narrow = () => window.matchMedia("(max-width: 999px)").matches;
@@ -298,20 +299,32 @@ function faces(st) {
   const v = st.view, here = v.who.filter(w => !w.away), list = here.slice(0, FACES), full = here.filter(w => w.npc).length >= TRAVELERS;
   return h("div", { class: "race-faces" }, list.map(w => h("div", { class: "race-who" + (w.uid === myId() ? " me" : ""), "data-uid": w.uid }, faceOf(w), h("b", null, w.uid === myId() ? "你" : w.name))),
     here.length > FACES || full ? h("small", { class: "race-rest" }, here.length > FACES ? h("span", null, `還有 ${here.length - FACES} 位`) : null, full ? h("span", null, "旅客滿了") : null) : null,
-    full ? null : h("button", { type: "button", class: "race-invite", onClick: () => invite(st) }, "＋邀人"));
+    waitSlot(st) || (full ? null : h("button", { type: "button", class: "race-invite", onClick: () => invite(st) }, "＋邀人")));
+}
+// 約了別桌的旅客、還沒走到：「邀人」那格換成他的頭像；點開名單，他那張卡的鈕是取消（決定 0278）
+function waitSlot(st) {
+  const list = st.view.coming || [], x = list[0];
+  return x ? h("button", { type: "button", class: "race-invite is-wait", "aria-label": `${x.name}打完這手就過來`, onClick: () => invite(st) }, npcFace("npc:" + x.id, x.name), h("span", null, list.length > 1 ? `等 ${list.length} 位` : "等等來")) : null;
 }
 async function invite(st) {
   st.sheet = "invite"; st.guests = null; draw();
-  try { const r = await NET.call("casinoRace", { act: "npcWho", nonce: `${Date.now()}` }); if (!alive(st)) return; if (r && r.ok !== false) st.guests = r.list || r.who || []; else { note((r && r.reason) || "沒辦法。", "bad"); st.sheet = null; } }
+  try { const r = await NET.call("casinoRace", { act: "npcWho", nonce: `${Date.now()}` }); if (!alive(st)) return; if (r && r.ok !== false) st.guests = r.list || r.who || [], st.off = r.off || []; else { note((r && r.reason) || "沒辦法。", "bad"); st.sheet = null; } }
   catch (e) { note("沒辦法。", "bad"); st.sheet = null; }
   if (alive(st)) draw();
 }
 const sheetBox = (st, label, ...kids) => h("div", { class: "race-sheet hex", role: "dialog", "aria-label": label },
   h("p", { class: "race-sheet-head" }, h("b", null, label), btn("關掉", () => { st.sheet = null; draw(); }, "small")), ...kids);
+// 名單：在等的、邀得動的、現在邀不到的都是同壹種小卡，差在鈕的位置放什麼
+const guestCard = (x, note, tail, cls = "") => h("p", { class: "race-guest" + cls }, npcFace("npc:" + x.id, x.name), h("span", { class: "race-guest-who" }, h("b", null, x.name), note), tail);
 function inviteSheet(st) {
+  const coming = st.view.coming || [], wait = new Set(coming.map(x => x.id)), free = (st.guests || []).filter(x => !wait.has(x.id)), off = (st.off || []).filter(x => !wait.has(x.id));
+  const cancel = id => () => { st.sheet = null; act(st, { act: "npcCancel", npc: id }); };
+  const cards = [
+    ...coming.map(x => guestCard(x, h("small", null, "打完這手就過來"), x.host === myId() ? btn([icon("close"), " 取消"], cancel(x.id), "small") : h("small", { class: "race-guest-why" }, "等等來"))),
+    ...free.map(x => guestCard(x, x.from !== undefined ? casWhere(x) : null, btn("邀他來看", () => { st.sheet = null; act(st, { act: "npcInvite", id: x.id }); }, "small primary"))),
+    ...off.map(x => guestCard(x, null, h("small", { class: "race-guest-why" }, x.why), " off"))];
   return sheetBox(st, "邀旅客到跑道邊",
-    !st.guests ? h("p", null, "正在看誰有空……") : !st.guests.length ? h("p", null, "現在沒有旅客有空。")
-      : h("div", { class: "race-guests" }, st.guests.map(x => h("p", { class: "race-guest" }, npcFace("npc:" + x.id, x.name), h("b", null, x.name), btn("邀他來看", () => { st.sheet = null; act(st, { act: "npcInvite", id: x.id }); }, "small primary")))));
+    !st.guests ? h("p", null, "正在看誰有空……") : cards.length ? h("div", { class: "race-guests" }, cards) : h("p", null, "現在沒有旅客有空。"));
 }
 // 怎麼玩：原本寫在畫面右邊的說明搬到這裡。數字讀 NUM
 function howSheet(st) {
@@ -681,7 +694,7 @@ function draw() {
   const picking = v.step === "cheer" || v.step === "bet", paying = v.step === "pay" && !!v.run;
   const live = liveSig(st);
   swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", pickSay(st), st.sel, v.things.length, mineNow(st).cheer])]);
-  swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, v.race, v.step])] : []);
+  swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, v.race, v.step, JSON.stringify(v.coming || [])])] : []);
   swapKids(E.faces, paying ? [] : [keep(E.faces.firstElementChild, faces(st))]);
   if (paying) swapKids(E.say, []);
   if (st.track) { if (v.step !== "run") onTrack(st, "set", v); else { const ran = [v.race, v.run && v.run.beats.length, v.things.length, !!(v.run && v.run.order)].join(); if (st.ran !== ran) { st.ran = ran; onTrack(st, "play", v); } } } // 跑的結果分段來：多一段、多丟一樣、名次出來都再叫一次

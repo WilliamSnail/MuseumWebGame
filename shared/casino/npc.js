@@ -20,7 +20,7 @@ import { nwBal, nwEarn, nwMove, nwPlan, nwSeeded, nwStake, wuHave } from "../wor
 const ncN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 const ncBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 export const NPC_CAS_STYLES = ["careful", "basic", "bold", "wild"];
-export const NPC_CAS_KINDS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave", "ask", "askno"]; // ask 走過來問可不可以坐、askno 館友說先不要（seat_ask.js）：可以不寫，沒寫照個性用下面的
+export const NPC_CAS_KINDS = ["accept", "refuse", "sit", "win", "lose", "bust", "bj", "push", "cheer", "leave", "ask", "askno", "moving", "moved", "arrive", "rested"]; // moving 別桌約他、這手打完要過去；moved 走的當下；arrive 到了新桌；rested 剛換過桌、不去（決定 0278）。ask 走過來問可不可以坐、askno 館友說先不要（seat_ask.js）：可以不寫，沒寫照個性用下面的
 // 打牌當中、注意到你（決定 0255）：可以不寫，沒寫用 CAS_NPC_LINES 那組。you＊ 是館友要牌、停牌、爆掉；dealerHigh 莊家明牌是 A 或 10 點
 export const NPC_LIVE_KINDS = ["youHit", "youStand", "youBust", "dealerHigh", "winStreak", "loseStreak", "bigWin"];
 // 館友在這張桌子這壹次的連贏、連輸（記在座位上，離座就沒了）。res：1 贏、-1 輸、0 不算也不中斷。回要說哪壹種（剛好滿 streak 的那次才說），沒有回 ""
@@ -31,6 +31,7 @@ export function casStreak(seat, res, big) {
 }
 // 沒有 casino 欄位的 NPC 用這些（每句 30 字內；草稿，Yuga 可以改）。bust ＝ 自己爆牌；錢用完、時間到、館友走了都用 leave
 export const CAS_NPC_LINES = {
+  rested: ["剛坐下，晚點再說。", "才剛換桌呢。"],
   accept: ["好啊，我坐壹下。", "來壹桌也行。", "嗯，我陪你玩幾把。"],
   refuse: ["現在不太想玩。", "改天吧。", "我今天先逛逛就好。"],
   sit: ["我先看看牌。", "發牌吧。", "手氣怎麼樣呢。"],
@@ -43,6 +44,10 @@ export const CAS_NPC_LINES = {
   leave: ["我差不多了，先走。", "謝謝你邀我，下次見。", "玩夠了，我回去逛逛。"],
   ask: ["可以坐嗎？", "這裡有人坐嗎？"],
   askno: ["好，那我再逛逛。", "沒關係，你們玩。"],
+  // 別桌的館友約他（決定 0278）
+  moving: ["有人約我，這手打完過去。", "打完這手，我去別桌一下。"],
+  moved: ["那我過去了。", "我去那桌，你們玩。"],
+  arrive: ["我來了。", "打完就趕過來了。"],
   // 打牌當中、注意到你（決定 0255，NPC_LIVE_KINDS）
   youHit: ["又來壹張了。", "我看著呢。"],
   youStand: ["停住了。", "好，就這樣。"],
@@ -113,12 +118,12 @@ export function npcCasTopNews(house, day, n) {
 export const npcCasTold = (house, day, id) => { const c = npcCasFix(house, day); if (!ncBox(c.told)) c.told = {}; c.told[id] = day; };
 export const npcCasRich = (house, day) => { const t = ncBox(house && house.npcCas) && ncBox(house.npcCas.topped) ? house.npcCas.topped : {}; return Object.keys(t).filter(id => t[id] === day); };
 // 待很久的旅客：桌子有人在玩就續記他在這桌。回 false ＝ 他已經在別桌了
-export function npcCasKeep(house, day, id, pid, host, nowMs) {
+export function npcCasKeep(house, day, id, pid, host, nowMs, g) {
   const c = npcCasFix(house, day), at = c.at[id];
   const dive = ncBox(house.npcCoop) && ncBox(house.npcCoop.at) ? house.npcCoop.at[id] : null;
-  if ((ncBox(at) && at.pid !== pid) || (ncBox(dive) && ncN(dive.until) > nowMs)) return false;
+  if ((ncBox(at) && (at.pid !== pid || (g && at.g && at.g !== g))) || (ncBox(dive) && ncN(dive.until) > nowMs)) return false;
   const until = Math.min(npcCasLate(day, id), nowMs + NUM.casino.npcCas.leaseMs);
-  c.at[id] = { pid, host, since: ncBox(at) ? at.since : nowMs, until: Math.max(ncBox(at) ? ncN(at.until) : 0, until) };
+  c.at[id] = { pid, host, since: ncBox(at) ? at.since : nowMs, until: Math.max(ncBox(at) ? ncN(at.until) : 0, until), ...(g || (ncBox(at) && at.g) ? { g: g || at.g } : null) };
   return true;
 }
 // 挑壹句台詞：照 NPC 自己的 casino.lines，沒有就預設；種子決定（同壹個種子同壹句）
@@ -207,12 +212,12 @@ export function npcCasAsk(house, day, id) { const by = myBy(npcCasFix(house, day
 // 擲壹次：種子含伺服器祕密、館友、這位 NPC 今天被問第幾次（count）
 export const npcCasRoll = (secret, day, uid, id, count) => mulberry32(secretSeed(`${secret}|${day}|${uid}|${id}|invite|${count}`, day))() * 100;
 // 答應了：記下他在這桌
-export function npcCasAccept(house, day, n, pid, host, nowMs, secret) {
+export function npcCasAccept(house, day, n, pid, host, nowMs, secret, g) { // g：哪一種桌（"bj"、"holdem"、"race"），別桌要約他時看的
   const C = NUM.casino.npcCas, c = npcCasFix(house, day), by = myBy(c, n.id), rnd = mulberry32(secretSeed(`${secret}|${day}|${n.id}|${pid}|stay|${by.n}`, day));
   by.n++;
   const until = nowMs + (C.stay[0] + Math.floor(rnd() * (C.stay[1] - C.stay[0] + 1))) * 60000;
   const late = npcCasLate(day, n.id);
-  c.at[n.id] = { pid, host, since: nowMs, until: late ? nowMs + C.leaseMs : until };
+  c.at[n.id] = { pid, host, since: nowMs, until: late ? nowMs + C.leaseMs : until, ...(g ? { g } : null) };
   return late ? Math.max(until, late) : until;
 }
 // 被拒絕：記冷卻（只留最近 coolKeep 筆，過期的清掉）

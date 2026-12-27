@@ -13,11 +13,12 @@ import { casHouseMove, casCount } from "./book.js";
 import { casPayAdd } from "./wallet.js";
 import { casInSpent, casInUsed } from "../stock/in.js";
 import { npcCasAccept, npcCasAsk, npcCasBlocked, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasInvitable, npcCasLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasTop } from "./npc.js";
+import { npcMvBack, npcMvBook, npcMvCancel, npcMvClear, npcMvComing, npcMvList, npcMvNo, npcMvOffWhy, npcMvShow, npcMvWait, npcMvWhere } from "./npc_move.js";
 import { CAS_RACE_COMBOS, CAS_RACE_KINDS, casRaceHorses, casRaceAt, casRaceBack, casRaceTableVer, casRaceBetNo, casRaceCap, casRaceCond, casRaceFull, casRaceMax, casRaceNet, casRaceNext, casRacePlace, casRaceRunSec, casRaceAboutSec, casRaceSurgeDraw, casRaceSurgeEnd, casRaceSurgeFrom, casRaceReprice, casRaceRunNew, casRaceRunSeg, casRaceSettle, casRaceThrowNo, casRaceUp } from "./race.js";
 import { casRaceFit, casRaceLand, casRaceLane, casRaceOdds, casRaceProbsAt } from "./race_odds.js";
 import { casRaceSay, casRaceSayEnd, casRaceSayRun } from "./race_say.js";
 import { casRaceYell, casRaceYellMine } from "./race_yell.js";
-import { casRaceNpcBet, casRaceNpcCheer, casRaceNpcDrop, casRaceNpcFull, casRaceNpcLive, casRaceNpcRemember, casRaceNpcSit, casRaceNpcTidy, casRaceNpcUid } from "./race_npc.js";
+import { casRaceNpcBet, casRaceNpcCheer, casRaceNpcDrop, casRaceNpcFull, casRaceNpcLive, casRaceNpcMove, casRaceNpcRemember, casRaceNpcSit, casRaceNpcTidy, casRaceNpcUid } from "./race_npc.js";
 
 const RACE_SEEN_MS = 30000, RACE_IDLE_MS = 3000, // 「他還在看」最多這麼久記一次
   RACE_AWAY_MS = 90000, RACE_NONCES = 20, RACE_COUNTDOWN_MS = 3000, raceFive = f => [0, 1, 2, 3, 4].map(f);
@@ -43,7 +44,7 @@ const raceSecs = state => state.sec || { cheer: 20, bet: 20, run: 25, pay: 15 };
 // 晚到的請求最多差幾場；差到超過 1000 場就是換過算法了（上線和退版兩邊都是），照常換場，不能停在那裡
 const raceStale = (state, at) => at.race < state.race && state.race - at.race < 1000;
 // 場上的注是哪一版規則收的（能力、機率的算法）。改算法就加一：沒結算的注不能拿另一套抽，整場退回（上線、退版兩邊都是）
-export const CAS_RACE_RULES = 2; // 2＝決定 0270 的隨機賽道和六項能力
+export const CAS_RACE_RULES = 3; // 2＝決定 0270 的隨機賽道和六項能力；3＝決定 0282 上坡跑得比較慢
 // 退了的人，錢包記一筆 back（幾點退的）：十分鐘內打開畫面會看到一句說明
 const RACE_BACK_MS = 600000;
 function raceRefund(state, ctx, now) {
@@ -227,6 +228,7 @@ export function casRaceRoomAdvance(state, ctx, now) {
   const watching = casRaceWatching(state, now).length > 0;
   if (at.step === "cheer" && !state.frozen) { casRaceNpcTidy(state, ctx, now, watching); if (watching) { casRaceNpcDrop(state, ctx, now); casRaceNpcCheer(state, ctx); } }
   raceCatchUp(state, ctx, at.step, now);
+  casRaceNpcMove(state, ctx, now, casRaceWatching(state, now)); // 別桌約走的、走過來的：押之前先處理
   if (at.step === "bet" && !state.run && !state.settled) casRaceNpcBet(state, ctx);
   return before !== JSON.stringify([state.race, state.frozen, state.run && state.run.beats.length, state.settled, Object.keys(state.npcs), Object.keys(state.votes).length, state.bets.length]);
 }
@@ -295,24 +297,44 @@ function raceAct(state, ctx, uid, nick, d, now) {
     return { ok: true };
   }
   if (act === "npcWho") {
-    const seated = id => state.npcs[id], free = casRaceNpcFull(state) ? [] : npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters);
-    return { ok: true, list: free.filter(x => !seated(x.id)), off: npcCasBlocked(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters).filter(x => !seated(x.id)) };
+    const seated = id => state.npcs[id], where = id => npcMvWhere(ctx.house, id, now, "race", "race");
+    const free = raceNpcRoom(state, ctx, now) ? npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters).filter(x => ["free", "stale", "here"].includes(where(x.id))).concat(npcMvList(ctx.house, ctx.day, now, ctx.npcList, "race", "race", ctx.secret, ctx.counters)) : [];
+    const can = new Set(free.map(x => x.id)), off = npcCasBlocked(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters).filter(x => !can.has(x.id)).map(x => npcMvOffWhy(ctx.house, x, now, "race", "race"));
+    return { ok: true, list: free.filter(x => !seated(x.id)), off: off.filter(x => !seated(x.id)) };
   }
   if (act === "npcInvite") {
     const id = String(d.id || ""), n = (ctx.npcList || []).find(x => x && x.id === id);
     if (!n || state.npcs[id]) return raceNo(n ? "他已經在跑道邊了。" : "找不到這個人。");
-    if (casRaceNpcFull(state)) return raceNo("跑道邊站滿了，等有人走。");
+    if (!raceNpcRoom(state, ctx, now)) return raceNo("跑道邊站滿了，等有人走。");
+    const where = npcMvWhere(ctx.house, id, now, "race", "race"), far = where === "table" || where === "stale", no = npcMvNo(ctx.house, id, now, where);
+    if (no) return raceNo(no);
     if (npcCasCoolLeft(ctx.house, ctx.day, uid, id, now) > 0) return raceNo("他剛剛才說不要，等一下再問。");
-    npcCasTop(ctx.house, n);
-    if (!npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters).some(x => x.id === id)) return raceNo("他現在不在館裡，或今天不想玩了。");
+    if (!far) npcCasTop(ctx.house, n); // 別桌的：籌碼還在那邊，到了再補
+    const movable = where === "table" ? npcMvList(ctx.house, ctx.day, now, ctx.npcList, "race", "race", ctx.secret, ctx.counters) : npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters);
+    if (!movable.some(x => x.id === id)) return raceNo("他現在不在館裡，或今天不想玩了。");
     const chance = npcCasChance(ctx.house, ctx.day, n, ctx.counters), ask = npcCasAsk(ctx.house, ctx.day, id), accepted = npcCasRoll(ctx.secret, ctx.day, uid, id, ask) < chance;
     const line = npcCasLine(n, accepted ? "accept" : "refuse", secretKey(`${ctx.secret}|${ctx.day}|${id}|race|${ask}`, ctx.day));
+    if (accepted && far) { // 約好：原桌放了人，跑道邊下一次動作才站過來
+      npcMvBook(ctx.house, ctx.day, id, now, "race", "race", uid);
+      state.coming = npcMvShow(ctx.house, now, "race", "race", ctx.npcList);
+      return { ok: true, invite: { accepted, coming: true, name: n.name, line: "好，我這邊完了就過去。" } };
+    }
     if (accepted) casRaceNpcSit(state, ctx, n, uid, now);
     else npcCasCool(ctx.house, ctx.day, uid, id, now);
     return { ok: true, invite: { accepted, name: n.name, line } };
   }
+  if (act === "npcCancel") {
+    const id = String(d.npc || ""), w = npcMvWait(ctx.house, id, now);
+    if (!npcMvCancel(ctx.house, id, now, "race", "race", uid)) return raceNo("沒有在等他了");
+    npcMvBack(ctx, w);
+    const list = npcMvShow(ctx.house, now, "race", "race", ctx.npcList);
+    if (list.length) state.coming = list; else delete state.coming;
+    return { ok: true };
+  }
   return raceNo("不認得的動作。");
 }
+// 跑道邊還站不站得下：約了還沒到的也佔位子
+const raceNpcRoom = (state, ctx, now) => Object.keys(state.npcs).length + npcMvComing(ctx.house, now, "race", "race").length < NUM.casino.race.watchers;
 // 一個館友的一個動作（交易裡叫這支）：先記他在看（旅客看有沒有人在看）、照時鐘補完、再做動作。同一個 nonce 重送只算一次（回上次的結果）
 export function casRaceRoomStep(state, ctx, uid, nick, d, now) {
   const was = state.who[uid];
@@ -320,6 +342,7 @@ export function casRaceRoomStep(state, ctx, uid, nick, d, now) {
   else if (!was || now - was.seen >= RACE_SEEN_MS || was.name !== nick) state.who[uid] = { name: nick, seen: now };
   casRaceRoomAdvance(state, ctx, now);
   if (d.act === "leave" && !casRaceWatching(state, now).length) casRaceNpcTidy(state, ctx, now, false); // 最後一位館友走了，旅客當下就走
+  if (d.act === "leave" && ctx.house.npcCas && npcMvClear(ctx.house, now, "race", "race", uid)) delete state.coming; // 約人的走了：他約的取消
   npcCasFix(ctx.house, ctx.day);
   const nonce = typeof d.nonce === "string" ? d.nonce.slice(0, 40) : "", seen = state.nonces[uid] || [], old = nonce && seen.find(x => x.id === nonce);
   if (old) return Object.assign({ again: true }, old.r);
@@ -412,7 +435,7 @@ export function casRaceRoomView(state, house, day, now) {
     who, full: open ? casRaceFull(state.bets, state.odds, cap) : { first: raceFive(() => false), two: raceFive(() => false) },
     run: shown ? { start: raceRunStart(state), beatMs: state.run.beatMs, beats: state.run.beats, seg: NUM.casino.race.segBeats,
       next: state.run.order ? null : raceLockAt(state, state.run.beats.length / NUM.casino.race.segBeats), order: state.run.order, close: state.run.close, tie: state.run.tie, surge: state.run.surge || [], back: state.run.order ? casRaceBack(state.run) : null } : null,
-    small: cap.small === true, say: state.say.map(({ n, uid, text, at, part }) => (part === "yell" ? { n, uid, text, at, yell: true } : { n, uid, text, at })) };
+    small: cap.small === true, coming: (state.coming || []).map(x => ({ id: x.id, name: x.name, host: x.host, until: x.until })), say: state.say.map(({ n, uid, text, at, part, name }) => (part === "yell" ? { n, uid, text, at, yell: true } : { n, uid, text, at, ...(name ? { name } : {}) })) };
 }
 // 賽道給畫面的部分：幾格、種子和版本（畫面自己用 casTrackMake 做出同一條）、誰吃香、跑那一步幾秒
 const raceTrackView = c => (c.track === undefined ? { L: c.L } : { L: c.L, track: c.track, ver: c.ver, fav: c.fav || [], bad: c.bad || [], runSec: casRaceRunSec(c.L), aboutSec: casRaceAboutSec(c.L) });
