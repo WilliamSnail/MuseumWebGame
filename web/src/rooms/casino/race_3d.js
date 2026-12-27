@@ -199,7 +199,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
       for (let k = 0; k < 12 && n < dust.n; k++) { const at = k * 0.07, life = (u - at) / 0.62; if (life <= 0 || life >= 1) continue; const q = U.at(time.x(s.p, s.t + at), s.p); dust.put(n++, q, life, Math.cos(q.a)); } }
     actors.forEach((a, p) => { if (t <= 0 || (time.cross[p] != null && t > time.cross[p])) return; // 下坡腳後面壹點灰；上坡甩汗，越不會爬坡的越多
       for (let k = Math.floor(t / 0.2), j = 0; j < 3 && n < dust.n; j++) { const at = (k - j) * 0.2, d = time.x(p, at); if (at > 0 && gait.at(d).fall > 0.5) { const q = U.at(d, p); dust.put(n++, q, (t - at) / 0.6, Math.cos(q.a), 0.5); } }
-      if (time.beat(p, t) === 0 && !OOPS(lost(p, t))) for (let k = 0; k < 4 && n < dust.n; k++) { const u = (t % time.B - 0.12 - k * 0.03) / 0.5; if (u > 0 && u < 1) dust.put(n++, { x: a.g.position.x + (k - 1.5) * 0.28, y: a.g.position.y, z: a.g.position.z + 0.15 }, u, 0, 0.6); } // 絆倒：腳邊揚起壹圈灰
+      const kind = time.beat(p, t) === 0 ? OOPS(lost(p, t)) : 2; if (kind < 2) for (let k = 0; k < 4 && n < dust.n; k++) { const u = (t % time.B - (kind ? 0.16 + k * 0.12 : 0.12 + k * 0.03)) / 0.5; if (u > 0 && u < 1) dust.put(n++, { x: a.g.position.x + (kind ? (k % 2 ? 0.3 : -0.3) : (k - 1.5) * 0.28), y: a.g.position.y + (kind ? 0.3 : 0), z: a.g.position.z + 0.15 }, u, 0, 0.6); } // 絆倒：腳邊揚起壹圈灰；拍灰：肚子兩邊壹下壹團
       for (let k = Math.floor(t / 0.3), j = 0; j < 2 && n < dust.n; j++) { const at = (k - j) * 0.3, d = time.x(p, at), g = gait.at(d), u = (t - at) / 0.6; if (at > 0 && ((k - j) * 7 + p * 3) % 10 / 10 < g.climb * a.tired * (0.35 + 0.65 * g.worn)) dust.drop(n++, { x: a.g.position.x, y: a.g.position.y + 0.95, z: a.g.position.z }, u, (k - j) % 2 ? 1 : -1); }
     });
     dust.rest(n);
