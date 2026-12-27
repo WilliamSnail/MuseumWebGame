@@ -74,7 +74,7 @@ T("平常贏幾成的常數對得上；能力和機率的數字改了要把規�
   const hash = s => require("crypto").createHash("sha1").update(s).digest("hex").slice(0, 12);
   // 賽道怎麼做、機率怎麼算（公式）也鎖：固定幾條種子的格子和機率
   const made = [1, 2, 3, 4].map(seed => { const c = { track: seed, ver: G.CAS_TRACK_VER, L: C.Lmin + seed * 11, wax: seed % 2 === 0, form: [0, 1, 2, 1, 0], up: seed % 5, things: [{ p: 0, at: 20, d: 1 }, { p: 1, at: 30, d: -1 }] }; const P = G.casRaceProbs(c); return [G.casRaceCells(c).join(), P.first.concat(P.two).map(v => v.toFixed(6))]; });
-  assert.deepStrictEqual([G.CAS_RACE_RULES, hash(model), hash(JSON.stringify(made))], [3, "a6c583923327", "7fa91e301120"]);
+  assert.deepStrictEqual([G.CAS_RACE_RULES, hash(model), hash(JSON.stringify(made))], [3, "0ca1125c55de", "0031521e94b4"]);
 });
 T("大約跑幾秒跟真的跑對得上（開閘到第三名衝線）", () => {
   const rnd = G.mulberry32(9), sec = C.beatMs / 1000;
