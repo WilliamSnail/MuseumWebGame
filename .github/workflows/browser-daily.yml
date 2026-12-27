@@ -1,0 +1,124 @@
+# 每天早上在 main 跑一次瀏覽器檢查（reach、ui、mid），紅了寫進 issue「自動流程失敗通報」（12-28）。規則在 tools/check/daily_browser.cjs。
+# 不碰正式站、不用任何金鑰。量畫面的工作還是 browser-check.yml 做，這裡只按它、等它、判結果。
+name: 每天瀏覽器檢查
+
+on:
+  schedule:
+    - cron: "30,45 22 * * *" # 台灣 06:30、06:45。GitHub 的定時會晚、會跳過，多排幾次總有一次早
+    - cron: "*/15 23 * * *" # 台灣 07:00～07:45
+    - cron: "*/15 0-3 * * *" # 台灣 08:00～11:45
+  workflow_run: # 「預約公告」也是每 15 分鐘一次，跑到就順便看
+    workflows: [Discord 預約公告]
+    types: [completed]
+  workflow_dispatch: # 手動按：不管今天看過沒有、main 有沒有新的合併，直接跑
+  push: # 暫時的：合併前拿掉（測試用，新的流程要在 main 上才能手動按）
+    branches: ['claude/每天瀏覽器檢查']
+
+permissions:
+  actions: write # 按瀏覽器檢查
+  issues: write
+  contents: read
+
+concurrency:
+  group: browser-daily-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  DAILY_SCREENS: reach=lobby;ui=lobby;mid=借佩佩 # 暫時的：測試用，合併前拿掉
+  DAILY_FORCE: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && '1' || '' }}
+
+jobs:
+  plan:
+    name: 要不要跑
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.p.outputs.go }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - id: p
+        run: node tools/check/daily_browser.cjs plan
+      - if: steps.p.outputs.note == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-browser-state
+          path: daily_out/state.json
+  # 三種分開排，一種跑完才輪下一種
+  reach:
+    name: 點擊
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/check/daily_browser.cjs run reach
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-reach
+          path: daily_out/reach.json
+          retention-days: 3
+  ui:
+    name: 版面
+    needs: [plan, reach]
+    if: always() && needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/check/daily_browser.cjs run ui
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-ui
+          path: daily_out/ui.json
+          retention-days: 3
+  mid:
+    name: 登入和多人
+    needs: [plan, ui]
+    if: always() && needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/check/daily_browser.cjs run mid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-mid
+          path: daily_out/mid.json
+          retention-days: 3
+  report:
+    name: 通報
+    needs: [plan, mid]
+    if: always() && needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: daily-{reach,ui,mid}
+          merge-multiple: true
+          path: daily_out
+      - env:
+          DAILY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node tools/check/daily_browser.cjs report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-browser-state
+          path: daily_out/state.json
