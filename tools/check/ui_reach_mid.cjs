@@ -135,7 +135,7 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       if (!(await B.until("window.__board&&!__board.busy&&document.querySelector('.crate-scene')", 30000))) { missed.push("地下：隊員沒進場"); return; }
       await sleep(1000); await m("地下多人·棋盤");
       if (await step("說", tap("說"), 800)) { const T = "document.querySelector('.crate-talk')"; await B.run(T + ".setAttribute('data-only','1')"); await m("地下多人·短句"); /* 說的單子打開會蓋住旁邊的人，選了就收：只量那張單子 */ await B.run(T + ".removeAttribute('data-only')"); await step("壹起推", tap("壹起推"), 800); await m("地下多人·說完"); }
-      if (await step("道具匣", "(()=>{const e=document.querySelector('.crate-act.k-item');if(!e)return false;e.click();return true})()", 1000)) await m("地下多人·道具匣");
+      if (await step("道具匣", "(()=>{const e=document.querySelector('.crate-act.k-item');if(!e)return false;e.click();return true})()", 1000)) { await B.run("document.querySelector('.crate-say-x')?.click()"); await sleep(500); await m("地下多人·道具匣"); } /* 敘述卡按 ✕ 就收掉，收掉再量（12-27） */
       const run = JSON.parse((await rt("boardRun/" + pid)).j); run.s.over = "win"; run.s.how = "find"; run.n++; run.ev = [];
       await rt("boardRun/" + pid, "PUT", { r: run.n, j: J(run) }); await rt(`parties/${pid}/phase`, "PUT", "done"); await sleep(8000);
       await m("地下多人·結果卡"); await step("回到地面", tap("回到地面"), 6000);
