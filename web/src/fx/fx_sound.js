@@ -862,6 +862,7 @@ import { makeAmb } from "./fx_amb.js";
           const c = ctx(); if (!c) return;
           let mine = null;
           if (opt && opt.solo) {
+            if (!id) { if (solo && solo.s) { try { solo.s.stop(); } catch (e) { /* 已經停了 */ } } solo = null; return; } // 空的曲名：停掉現在這首（出場曲選「不放」）
             if (opt.solo === 'wait' && solo && now() < solo.until) return;
             if (solo && solo.s) { try { solo.s.stop(); } catch (e) { /* 已經停了 */ } }
             mine = solo = { s: null, until: now() + (opt.max + 1) * 1000 }; // 抓檔的時候就佔住，晚到的不疊上來
