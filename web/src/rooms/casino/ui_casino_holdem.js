@@ -92,7 +92,8 @@ function showGift(st, got) {
 // 賭神版的道具：按了就送，結果看回來的 view.hi
 async function useItem(st, k, extra = {}) {
   st.item = null; st.pick = null;
-  await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
+  const { r, how } = await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
+  if (k === "ink" && r && !how && !r.again) note(`做好了。${NUM.casino.holdem.items.ink.hands} 手內別人拿到這張，你看得出來。`);
 }
 // 回傳 { r 回答（出錯是 null）, how }。how 不是空的，就是這筆已經不用管了（holdem_send.js 的 sendBack）
 async function call(st, data) {
