@@ -82,13 +82,19 @@ walk(async () => {
   const heard = (scene, hand) => [...talk.values()].filter(y => (!hand || hand.includes(y.hand)) && String(y.text).split("｜").some(p => lines(scene).has(p))).length;
   const act = async X => { const b = X.btn("/^(過牌|跟注)/"), f = X.btn("/^蓋牌/"); if (await X.has(b)) await X.press(b, "過牌或跟注"); else if (await X.has(f)) await X.press(f, "蓋牌"); await sleep(700); };
   const go = async (ok, what, ms = 180000) => {
-    const t0 = Date.now();
+    const t0 = Date.now(), trail = []; let last = "";
     while (Date.now() - t0 < ms) {
       const v = await view(A); await note(); if (ok(v)) return v;
+      // 走不到的時候要看得出是牌局停住，還是戴的人一直沒進到手裡
+      const now = v.hand + " " + v.phase + " " + (v.seats || []).map(x => (x.uid === A.uid ? "戴:" : x.uid === B.uid ? "對:" : "") + x.st).join(",") + " →" + (v.toAct === A.uid ? "戴" : v.toAct === B.uid ? "對" : v.toAct ? "客" : "沒人");
+      if (now !== last) { last = now; trail.push(Math.round((Date.now() - t0) / 1000) + "秒 " + now); }
       if (v.toAct === A.uid) await act(A); else if (v.toAct === B.uid) await act(B); else await sleep(700);
       for (const X of [A, B]) if (await X.has(X.btn("/^看懂了/"))) await X.tap("/^看懂了/", "看懂了");
     }
     const v = await view(A);
+    console.log("經過：" + trail.slice(-30).join(" ｜ "));
+    console.log("戴的人那台：" + await A.B.run(`JSON.stringify({ hash: location.hash, vis: document.visibilityState, up: Math.round(performance.now() / 1000), kids: document.body.children.length, text: document.body.innerText.slice(0, 300), errs: (window.__errs || []).slice(0, 3) })`).catch(e => "讀不到：" + e.message));
+    console.log("戴的人座位：" + JSON.stringify(((await tab()).seats || {})[A.uid] || "沒有座位"));
     throw new Error(`走不到：${what}｜${v.phase} 手 ${v.hand}｜輪到 ${v.toAct === A.uid ? "戴的人" : v.toAct === B.uid ? "對座" : v.toAct ? "旅客" : "沒人"}｜${v.waitWhy || ""}｜座位 ${(v.seats || []).map(x => x.st).join(",")}`);
   };
   const myTurn = v => v.phase === "play" && v.toAct === A.uid && v.seats.filter(s => s.st === "in").length >= 2;
