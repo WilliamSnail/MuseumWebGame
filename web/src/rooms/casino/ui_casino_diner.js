@@ -50,7 +50,7 @@ function stage3d(host) {
   });
 }
 // 賭場關掉、換頁籤：立體的收掉，不佔記憶體（下次進來再做壹份）
-export function dinerLeave() { if (T && T.ctl) T.ctl.end(); T = null; }
+export function dinerLeave() { if (T) T.S.dinerBig = false; if (T && T.ctl) T.ctl.end(); T = null; }
 
 function stage(S, w) {
   const got = S.dinerGot, it = got && (CAS_MENU.find(x => x.id === got.id) || tkThing(got.id) || rgThing(got.id, S));
@@ -107,14 +107,22 @@ function showStage() {
   const el = document.querySelector(".dn-stage"), body = el && el.closest(".cas-body"), up = body ? el.getBoundingClientRect().top - body.getBoundingClientRect().top - 4 : 0;
   if (up < 0) body.scrollTop += up;
 }
+// 演完捲回剛剛按「買」的那壹格，放在按的時候那個高度：看得到它變成「你有了」，也不用重新往下找。那壹格本來就整張看得到、或演的時候玩家自己捲過，就不動
+const cardIn = id => { const c = document.querySelector(`.dn-card[data-food="${id}"]`), body = c && c.closest(".cas-body"); return body ? { body, box: c.getBoundingClientRect(), top: c.getBoundingClientRect().top - body.getBoundingClientRect().top } : null; };
+const FADE = 40; // 內文最下面這麼高是淡掉的，不算看得到
+function backToCard(id, was) {
+  const c = cardIn(id); if (!c || Math.abs(c.body.scrollTop - was.stage) > 4) return;
+  if (c.top >= 0 && c.top + c.box.height <= c.body.clientHeight - FADE) return;
+  c.body.scrollTo({ top: c.body.scrollTop + c.top - Math.max(0, Math.min(was.top, c.body.clientHeight - FADE - c.box.height)), behavior: "smooth" });
+}
 // 刷卡、叫伺服器、演完（吃的和牌桌用的共用）
 async function swipe(id, price, act, data, won) {
   const S = casinoState(), key = document.activeElement && document.activeElement.matches(".dn-buy:focus-visible");
   if (!S || S.busy) return;
   const lv = casPayLevel(price), max = SHOW_MAX[lv], paid = () => { snd("coin"); if (won.before) won.before(); }; // 錢幣聲、倒酒聲跟著「付好了」
   let done; const ok = new Promise(r => { done = r; }), show = T && T.ctl ? T.ctl.pay(id, price, ok, paid) : null; // 按下去卡就過去；伺服器說好了才亮綠燈
-  const flat = !show && lv, since = Date.now(); S.dinerBlack = !!flat; S.dinerBig = !!lv; // 沒有立體的：平面的黑金卡靠過去（stage 畫）。dinerBig：戒指手錶那頁的檯面平常比較矮，貴的拉回原來的高度
-  if (lv) showStage();
+  const flat = !show && lv, since = Date.now(); S.dinerBlack = !!flat; if (lv) S.dinerBig = true; // 沒有立體的：平面的黑金卡靠過去（stage 畫）。dinerBig：戒指手錶那頁的檯面平常比較矮，貴的拉回原來的高度，換頁籤才收回去（看著的時候收，下面的卡片會跳）
+  const at = lv && cardIn(id), was = at && { top: at.top, stage: 0 }; if (lv) { showStage(); if (was) was.stage = at.body.scrollTop; }
   await casinoAct(act, data, async r => {
     done(true);
     if (flat) await holdFor(Math.max(0, 1000 - (Date.now() - since)));
@@ -123,7 +131,8 @@ async function swipe(id, price, act, data, won) {
     S.dinerLast = id; won(r);
   });
   done(false); S.dinerBlack = false; document.querySelectorAll(".dn-black").forEach(x => x.remove()); // 沒買成：卡收回去（買成了這行沒有作用）
-  if (show) Promise.race([show, holdFor(max)]).catch(() => {}).then(() => { if (T && T.ctl && !(casinoState() || {}).busy) T.ctl.skip(); }); // 收太久也直接收好
+  if (show) Promise.race([show, holdFor(max)]).catch(() => {}).then(() => { if (T && T.ctl && !(casinoState() || {}).busy) T.ctl.skip(); if (was && casinoState() === S) backToCard(id, was); }); // 收太久也直接收好
+  else if (was) backToCard(id, was);
   if (key) { const b = document.querySelector(`.dn-card[data-food="${id}"] .dn-buy`); if (b) b.focus({ preventScroll: true }); } // 用鍵盤買的：畫面重畫以後游標還在同壹顆
 }
 function buy(it) {
