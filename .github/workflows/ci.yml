@@ -15,8 +15,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # 整套測試分三份同時跑（test/run_all.cjs --part；分法照 test/times.json 記的秒數）。打包和跟 main 比的檢查另一個工作。
+  # 最後的 test 等它們全過：合併前看的、deploy_gate 認的都是 test 這一個。
+  part:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # 一份紅了別份照跑完，才看得到全部哪裡沒過
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # 有些測試要看 git 紀錄
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # node_modules 整包快取（跟 deploy.yml 同一把 key）：套件沒變就不用 npm ci，每次省 15～20 秒（11-20）
+      - id: nm
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            functions/node_modules
+          key: nm-${{ runner.os }}-n22-${{ hashFiles('package-lock.json', 'functions/package-lock.json') }}
+      - name: 裝套件（快取沒有才裝）
+        if: steps.nm.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npm --prefix functions ci
+      # 一律跑全套：經濟自我檢查改成規則只跑一次之後不慢了，不再有「只改內容就跳過」（那會讓部署分不出哪些 CI 是全套跑過的）
+      - name: 測試第 ${{ matrix.part }} 份
+        run: npm test -- --times --part ${{ matrix.part }}/3
+
+  rest:
+    runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ steps.tree.outputs.hash }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -37,15 +71,9 @@ jobs:
         run: |
           npm ci
           npm --prefix functions ci
-      # 記下這次測的是哪個 tree（pull_request 測的是 GitHub 暫時合出來的 merge ref）。合併後 deploy.yml 看這個名字：
-      # 合併出來的 tree 跟這裡測過的完全一樣，就不重跑一樣的測試（tools/release/deploy_gate.cjs）。這步一定要在測試之前，名字格式不能改。
+      # 記下這次測的是哪個 tree（pull_request 測的是 GitHub 暫時合出來的 merge ref；這次的每個工作拿到的是同一份）
       - id: tree
         run: echo "hash=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
-      - name: 測試的 tree ${{ steps.tree.outputs.hash }}
-        run: echo "測的 tree：${{ steps.tree.outputs.hash }}"
-      # 一律跑全套：經濟自我檢查改成規則只跑一次之後不慢了，不再有「只改內容就跳過」（那會讓部署分不出哪些 CI 是全套跑過的）
-      - name: 測試（規則、內容、特效、模組、日誌格式）
-        run: npm test
       - name: 打包
         run: npm run build
       - name: PR 改了程式就要有維護日誌
@@ -63,3 +91,21 @@ jobs:
       - name: 每日排程只能動今天（舊的天、定稿的劇本改到就擋）
         if: github.event_name == 'pull_request'
         run: node tools/check/routine_guard.cjs --base origin/${{ github.base_ref }}
+
+  # 合併後 deploy.yml 看這個工作的步驟名字（tools/release/deploy_gate.cjs）：名字和先後不能改。
+  # always()：任何一份失敗、被取消，這裡要是紅的，不能是「跳過」（跳過在合併前會被當成沒問題）。
+  test:
+    needs: [part, rest]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: 測試的 tree ${{ needs.rest.outputs.tree }}
+        run: echo "測的 tree：${{ needs.rest.outputs.tree }}"
+      - name: 測試（規則、內容、特效、模組、日誌格式）
+        run: |
+          echo "三份測試：${{ needs.part.result }}"
+          test "${{ needs.part.result }}" = success
+      - name: 打包
+        run: |
+          echo "打包和其他檢查：${{ needs.rest.result }}"
+          test "${{ needs.rest.result }}" = success
