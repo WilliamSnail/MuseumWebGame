@@ -409,7 +409,6 @@
 .hdi-card .hdi-tunes .bk-chip.on { color: var(--parch-ink); } /* 金底配深咖啡字 */
 .hdi-try { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; color: #FFE7A0; }
 @media (min-width: 761px) { .hdi-card:has(.hdi-tunes) { width: 310px; box-sizing: border-box; } .hdi-card:has(.hdi-tunes) .hdi-say { text-wrap: balance; } } /* 電腦版收窄，自己的兩張牌都要露出來 */
-@media (min-width: 761px) { .hdi-card:has(.hdi-tunes) { width: 372px; } } /* 「滿堂彩」不貼邊 */
 /* 道具擺上桌那版的空位是壹行；等人那格照樣是頭像在左、兩行字（決定 0278） */
 .hd-felt.hdi-on .seats-empty.seats-wait { display: grid; background: #1B120CD9; border-color: #D9B45A; opacity: 1; margin: 0; }
 .hd-felt.hdi-on .seats-empty.seats-wait > small { display: block; }
