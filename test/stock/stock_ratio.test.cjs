@@ -390,6 +390,41 @@ T("停住的當沖單隔天不照舊價平掉；恢復後照新價", G => {
   assert.strictEqual(out.length, 1); assert.strictEqual(out[0].px, 900);
 });
 
+T("比例接近 1、資料晚一天：補換除權日開始時的股數；那天以後才買的不換", G => {
+  const x = start(G), real = Math.round(100000 / 0.952) / 100, late = G.casWalletFix(G.casWalletNew(), D1); late.chips = 1e9;
+  G.casStockPegSync(x.w, x.house);
+  step(G, x, D2, real, real);
+  G.casStockPegSync(late, x.house);
+  assert.ok(G.casStockBuy(late, x.house, ID, 100, D2, at(D2, 0)).ok, "沒停，買得到");
+  const before = 10 * 1000 * G.NUM.casino.stock.peg.tw, c = x.w.chips, i = info([split(D2, 0.952)]);
+  G.casStockSetDiv(x.house, i);
+  step(G, x, D3, real, real, i);
+  G.casStockPegSync(x.w, x.house); G.casStockPegSync(late, x.house);
+  assert.ok(!x.doc.hold || !x.doc.hold[ID]);
+  assert.strictEqual(G.casStockFix(x.w).own[ID], 9);
+  assert.strictEqual(G.casStockFix(late).own[ID], 100, "除權日才買的不換");
+  assert.ok(Math.abs(x.w.chips - c + 9 * x.house.stk.px[ID] - before) <= 2, "總值照舊");
+  step(G, x, "2026-11-19", real, real, i); G.casStockPegSync(x.w, x.house);
+  assert.strictEqual(G.casStockFix(x.w).own[ID], 9, "不換第二次");
+});
+T("比例接近 1、晚到很多天看不出那天換過沒有：停那支", G => {
+  const x = start(G), real = Math.round(100000 / 0.952) / 100, i = info([split(D2, 0.952)]);
+  for (const d of [D2, D3, D4, "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25"]) step(G, x, d, real, real);
+  step(G, x, "2026-11-26", real, real, i);
+  assert.ok(x.doc.hold[ID], "停住");
+  assert.strictEqual(G.casStockFix(x.w).own[ID], 10);
+});
+T("館方基金：2～50 倍分割，資料到了淨值不掉", G => {
+  const fund = G.NUM.casino.mf.funds.find(f => f.ids.includes("greeneye")), US = "greeneye";
+  const house = G.casHouseFix(G.casHouseNew(), D1).house, H = G.casStockHouseFix(house);
+  H.day = D1; H.px[US] = 100;
+  const nav = G.casMfNav(house, fund.id);
+  H.day = D2; H.px[US] = 25;
+  G.casStockSetDiv(house, info([{ id: US, kind: "split", ex: D2, amt: 0, r: 4 }]));
+  assert.strictEqual(G.casMfNav(house, fund.id), nav);
+  assert.strictEqual(G.casMfNav(house, fund.id), nav, "只調一次");
+});
+
 // ---------- 隨機：什麼都有、資料什麼時候到都一樣 ----------
 T("隨機：現股、槓桿多空、掛單、館方投資一起換；準時、晚一天、晚好幾天、重跑，總值差不超過零頭", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];

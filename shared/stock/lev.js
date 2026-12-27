@@ -673,6 +673,7 @@ function lqMerge(house, pos) {
     if (!e.split || e.id !== pos.id || e.seq <= pos.peg || (pos.mg || []).includes(e.seq)) continue;
     const qty = Math.floor(pos.qty * e.r + 1e-9);
     if (qty < 1) continue; // lqPegFlat 會平掉
+    if (e.late && e.ex && pos.day > e.ex) { pos.mg = (pos.mg || []).concat(e.seq); continue; } // 除權日以後開的已經是新價
     const fresh = v => !!e.late && Math.abs(v / e.to - 1) < Math.abs(v / e.from - 1); // 價早就是新比例了（資料比價晚到）
     if (!(pos.day >= e.day && fresh(pos.entry))) {
       const px = fresh(pos.px) ? pos.px : lqP(pos.px / e.r);

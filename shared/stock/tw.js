@@ -165,7 +165,9 @@ export function twHold(doc, id, prev, info, px) {
   const C = NUM.casino.stock, J = C.jump, K = C.jumpPx, near = x => x <= J && x >= 1 / J;
   if (doc.freed && doc.freed[id] === doc.day) return false;
   const held = doc.hold && doc.hold[id], ref = doc.ref && doc.ref[id];
-  if (held && C.unhold && C.unhold[id] === held) { delete doc.hold[id]; if (!doc.freed) doc.freed = {}; doc.freed[id] = doc.day; return false; }
+  if (!doc.spFrom) doc.spFrom = doc.day; // 從哪天開始看「晚到的換股」：更早的除權日不回頭換
+  const seen = x => { if (!doc.spx) doc.spx = {}; doc.spx[id] = (doc.spx[id] || []).concat(x).slice(-8); };
+  if (held && C.unhold && C.unhold[id] === held) { delete doc.hold[id]; seen(((info && info.ev) || []).filter(e => e.id === id && e.ex <= doc.day).map(e => e.ex)); if (!doc.freed) doc.freed = {}; doc.freed[id] = doc.day; return false; }
   const ev = ((info && info.ev) || []).filter(e => e.id === id && e.kind === "split" && e.r > 0);
   const since = e => (ref ? e.ex > ref[1] && e.ex <= doc.day : e.ex === doc.day);
   // 股數合併、超過 50 倍的分割：除權資料跟價兩邊都對上了才收，收下時記 doc.sp，莊家照著換股數和舊價（shared/stock/out.js 的 stSplitApply）
@@ -175,6 +177,16 @@ export function twHold(doc, id, prev, info, px) {
   const match = x => ref && ev.find(e => since(e) && near(x * e.r) && (!big(e) || Math.abs(x * e.r - 1) < Math.abs(x - 1)));
   const hit = ref && okPx(prev) && match(prev / ref[0]);
   let bad = !hit && ev.some(e => big(e) && since(e)); // 資料說股數換了、前收卻還沒換
+  // 換股比例接近 1、資料又晚到：價早就收下了。拿除權日前後的收盤看那天有沒有換過：換過就補換，看不出來就停
+  const late = !bad && ref && ev.find(e => big(e) && !since(e) && e.ex <= ref[1] && e.ex >= doc.spFrom && !(doc.spx && (doc.spx[id] || []).includes(e.ex)));
+  if (late) {
+    const days = doc.days || {}, b = Object.keys(days).filter(d => d < late.ex && days[d].close && okPx(days[d].close[id])).sort().pop();
+    const X = late.ex === doc.day ? { prev: { [id]: prev }, close: { [id]: px } } : days[late.ex], c0 = b && days[b].close[id];
+    const fits = v => Math.abs(v * late.r - 1) < Math.abs(v - 1) && near(v * late.r), at = k => X && X[k] && okPx(X[k][id]) ? X[k][id] / c0 : 0;
+    if (c0 && at("prev") && fits(at("prev"))) {
+      if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: late.r, ex: late.ex, old: c0, late: true }; seen([late.ex]);
+    } else if (!c0 || !(at("close") || at("prev")) || fits(at("close"))) bad = true;
+  }
   if (!bad && held && !(okPx(prev) && okPx(px))) return true; // 這分鐘沒有價可以比：照舊停著
   if (!bad && ref) {
     if (okPx(prev) && !near(prev / ref[0]) && !hit) bad = true;
@@ -183,7 +195,7 @@ export function twHold(doc, id, prev, info, px) {
   if (bad) { if (!doc.hold) doc.hold = {}; doc.hold[id] = held || doc.day; return true; }
   if (held) delete doc.hold[id];
   if (hit && big(hit)) {
-    if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: hit.r, ex: hit.ex, old: ref[0] };
+    if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: hit.r, ex: hit.ex, old: ref[0] }; seen([hit.ex]);
     doc.ref[id] = [prev, doc.day]; if (doc.R) delete doc.R[id]; // 記的價馬上換成新的：之後一直沒有新價，隔天也不會再換一次
     if (doc.prevReal && okPx(doc.prevReal[id]) && !near(prev / doc.prevReal[id])) delete doc.prevReal[id]; // 盤中才換：今天的基準重記
   }
@@ -200,6 +212,8 @@ export function twDocRoll(old, day, keep, serKeep) {
     doc.days = Object.assign({}, old.days);
     if (old.hold) doc.hold = Object.assign({}, old.hold);
     if (old.sp) doc.sp = Object.assign({}, old.sp);
+    if (old.spFrom) doc.spFrom = old.spFrom;
+    if (old.spx) doc.spx = Object.assign({}, old.spx);
     doc.ref = Object.assign({}, old.ref);
     if (!old.ref) for (const d of Object.keys(doc.days).sort()) for (const id of Object.keys((doc.days[d] && doc.days[d].close) || {})) doc.ref[id] = [doc.days[d].close[id], d];
     // close：那天最後壹次抓到的真實價（遊戲價「已經算進去」的那個），prev：真實前壹收盤；2.8h 每天開盤拉回要用

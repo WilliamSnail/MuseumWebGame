@@ -38,6 +38,16 @@ export function casMfHouseFix(house) {
     M.peg = e.seq;
   }
   M.peg = Math.max(M.peg, mfN(H.peg && H.peg.seq));
+  // 配股、分割（house.stk.div.ev，2～50 倍那種）：起始價也照比例除，淨值不掉。done 記做過的；since 以前的不回頭調
+  const splits = ((H.div && H.div.ev) || []).filter(e => e.kind === "split" && +e.r > 1);
+  if (!M.since) M.since = H.day || null;
+  if (!mfBox(M.done)) M.done = {};
+  for (const e of splits) {
+    if (M.done[e.key] || !H.day || e.ex > H.day) continue;
+    M.done[e.key] = 1;
+    if (e.ex >= M.since) for (const f of Object.keys(M.base)) if (M.base[f][e.id] > 0) M.base[f][e.id] /= e.r;
+  }
+  { const keys = new Set(splits.map(e => e.key)); for (const k of Object.keys(M.done)) if (!keys.has(k)) delete M.done[k]; }
   for (const f of mfK().funds || []) {
     if (!mfBox(M.base[f.id])) M.base[f.id] = {};
     const B = M.base[f.id];
