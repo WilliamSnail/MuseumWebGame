@@ -51,6 +51,26 @@ walk(async () => {
     ck("我的畫面上有框", (await inked(A)) === 1); await A.shot("02_看到記號"); await B.shot("02_別人"); await clean("對方拿到");
   } else ck("這一手提早結束，沒看到框", false, v.phase);
 
+  // 改記號（開關 ink.edit）：真的點完整個流程，A 在自己第壹張上寫別張，B 用隱形眼鏡看
+  v = await go(x => myTurn(x) && x.hand > v.hand, "改記號的那壹手");
+  let t2 = await tab(); const wrote = t2.deck[0], suit = Math.floor(wrote / 13), rank = wrote % 13, ink0 = v.hi.have.ink, seenB = JSON.stringify(await pushed(B)); // deck[0]：沒發出去、也不會翻到的牌
+  await A.press(`document.querySelector(".hdi-item.ink")`, "藥水"); await A.press(A.btn("/^改記號$/"), "改記號");
+  await A.press(`document.querySelector('.cas-card[data-pick="0"]')`, "要改的牌"); await A.shot("05_寫成哪張");
+  await A.press(`document.querySelectorAll(".hdi-suit")[${suit}]`, "花色"); await A.press(`document.querySelectorAll(".hdi-rank")[${rank}]`, "數字");
+  await A.press(`document.querySelector(".hdi-write .hdi-go button.primary")`, "寫成"); await sleep(1000);
+  v = await view(A); const h3 = v.hand; // 寫完馬上查：拖太久這壹手就過了
+  let drew = false; for (let i = 0; i < 32 && !drew; i++) { drew = await A.has(`document.querySelector(".hdi-wrote")`); if (!drew) await sleep(250); } // 伺服器回得慢就多等壹下
+  if (!drew) log("畫面狀態", await A.B.run(`JSON.stringify({ over: [...document.querySelectorAll(".hdi-over")].map(e => e.className), seats: [...document.querySelectorAll(".seats-seat.cas-seat")].map(e => [e.className, e.querySelectorAll(".seats-cards .cas-card").length]), ink: document.querySelector(".hdi-item.ink em")?.textContent, card: !!document.querySelector(".hdi-card"), errs: __errs.slice(0, 3) })`)); await A.shot("06_寫好");
+  ck("改得成：少壹瓶、自己知道寫了什麼", v.hi.have.ink === ink0 - 1 && !!v.hi.relabel && v.hi.relabel.card === wrote && v.hi.relabel.idx === 0, `${ink0}→${v.hi.have.ink}`);
+  ck("自己的牌上有「寫著」的字", drew, `手 ${h3}／${v.phase}`);
+  ck("改記號那壹下，別人收到的資料壹個字都沒變", JSON.stringify(await pushed(B)) === seenB);
+  await go(x => x.phase === "play" && x.hand === h3 && x.toAct === B.uid, "同壹手輪到看的人"); await sleep(1500); // 眼鏡輪到自己才能用
+  await B.press(`document.querySelector(".hdi-item.west")`, "隱形眼鏡"); await B.press(`document.querySelector(".hdi-card .hdi-go button.primary")`, "用隱形眼鏡");
+  await B.press(`document.querySelector(".seats-seat.hdi-pick")`, "選對手"); await sleep(2500);
+  const hb = (await view(B)).hi || {}, got = (hb.seen && (hb.seen.cards || [hb.seen.card])) || []; await B.shot("07_看到寫的字");
+  ck("戴眼鏡的看到寫的那張", got[0] === wrote, "看到 " + got.length + " 張");
+  ck("別人的畫面看不出有寫字", !(await B.has(`document.querySelector(".hdi-wrote")`)));
+
   // 到期：第 10 手還亮，下一手不亮也不列
   const h0 = (await tab()).hand; v = await go(x => myTurn(x) && x.hand > h0, "下一手");
   t = await tab(); const last = t.seats[B.uid].hole[0];
