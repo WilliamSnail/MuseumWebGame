@@ -53,6 +53,14 @@ export function truckMock(flag, chips) {
 }
 export const truckMockBuy = k => { TK[k] = (TK[k] || 0) + 1; };
 
+// 餐車旁邊兜售眼鏡的客人（?mock&ped 他在｜ped=bought 今天買過｜ped=poor 錢不夠）。不帶＝他不在
+let PED = "";
+export function pedMock(flag, chips) {
+  if (!flag && !PED) return null;
+  return { goods: Object.entries(NUM.casino.peddler.goods).map(([k, g]) => { const price = g.usd ? g.usd * 32 : g.chips; return { k, n: g.n, price, why: PED || flag === "bought" ? "今天已經買過壹副了。" : flag === "poor" || chips < price ? "籌碼不夠。" : "" }; }) };
+}
+export const pedMockBuy = k => { PED = k; };
+
 // 餐車賣的戒指、手錶（?mock&rings=rich 全部買得起｜on 照假錢包的籌碼）。不帶＝開關關著，什麼都沒有。買了、換戴記著，重新整理就忘了
 const RG = { have: ["jade", "silver", "gold"], wear: "silver", watch: "gold" }, RG_PRICE = { silver: 1e4, wood: 1e5, seal: 5e5, ruby: 2e6, black: 1e7, pepe: 5e7 }; // 戒指的價錢還沒填進 NUM 時先用這份
 export function ringMock(flag, chips) {
