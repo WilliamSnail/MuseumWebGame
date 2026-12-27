@@ -98,51 +98,65 @@ walk(async () => {
   const secsText = X => X.B.run(`+((document.body.innerText.match(/輪到[^\\n]{0,12}?[·・]\\s*(\\d+)\\s*秒/) || [])[1] || 0)`);
   const read = async () => { const r = (await hdi()).read || {}; return { n: r.n || 0, extra: r.extra || 0 }; };
   const wear = k => A.call("casino", { act: "ringWear", k });
-  const turnIt = async () => {
-    await A.press(`document.querySelector(".hdi-item.ring")`, "戒指那格"); await A.press(`document.querySelector(".hdi-card .hdi-go button.primary")`, "轉或看錶");
+  const turnIt = async (what = "ring", X = A) => { // 戒指和手錶各戴壹只、各是壹顆鈕
+    await X.press(`document.querySelector("${what === "watch" ? ".hdi-item.hdi-watch" : ".hdi-item.ring"}")`, what === "watch" ? "看錶鈕" : "戒指那格"); await X.press(`document.querySelector(".hdi-card .hdi-go button.primary")`, "轉或看錶");
     await sleep(900);
   };
 
   // 手錶：戴上以後下一手輪到自己多幾秒；打到一半換，下一手才算
   await wear("silver"); let v = await go(myTurn, "第一次輪到"); let hand = v.hand;
   await wear("gear"); v = await view(A);
-  ck("打到一半換，這手不變、下一手才換", v.hi.wear === "silver" && v.hi.wearNext === "gear", v.hi.wear + "→" + v.hi.wearNext);
+  ck("打到一半戴上手錶，這手沒有、下一手才有，戒指不動", v.hi.wear === "silver" && !v.hi.watch && v.hi.watchNext === "gear", `${v.hi.wear}｜${v.hi.watch || "沒錶"}→${v.hi.watchNext}`);
   ck("沒戴錶時倒數是原本的", (v.deadline - v.now) / 1000 - await think() <= TURN);
   v = await nextTurn(hand); hand = v.hand;
   const bv = await view(B), left = (v.deadline - v.now) / 1000 - await think();
   let sa = 0, sb = 0; for (let i = 0; i < 60 && !(sa && sb); i++) { await sleep(300); sa = await secsText(A); sb = await secsText(B); }
   await A.shot("07_戴錶輪到自己"); await B.shot("07_看別人倒數");
-  ck("戴錶輪到自己多幾秒", v.hi.wear === "gear" && left > TURN && left <= TURN + R.gear.secs, left.toFixed(1) + " 秒");
+  ck("戴錶輪到自己多幾秒", v.hi.watch === "gear" && v.hi.wear === "silver" && left > TURN && left <= TURN + R.gear.secs, left.toFixed(1) + " 秒");
   ck("另一個人拿到同一個期限", bv.deadline === v.deadline);
   ck("兩邊畫面的倒數對得上", sa > 0 && Math.abs(sa - sb) <= 2, sa + "／" + sb);
 
   // 看錶：別人看得到；不算轉戒指的台詞；同一手不能兩次
   const watchHands = [], n0 = (await read()).n;
-  await turnIt(); await note();
-  const styles = async () => ((await view(B)).hi.pub || []).filter(e => e.k === "ring" && e.uid === A.uid).map(e => e.style || "jade").join(",");
-  let got = await styles(), seen = await shows(B, `/看手錶/.test(document.body.innerText)`);
+  ck("兩樣都戴：兩顆鈕都在", await A.has(`document.querySelector(".hdi-item.ring") && document.querySelector(".hdi-item.hdi-watch")`));
+  await A.shot("07b_兩顆鈕");
+  await turnIt("watch"); await note();
+  const styles = async (k = "ring") => ((await view(B)).hi.pub || []).filter(e => e.k === k && e.uid === A.uid).map(e => e.style || "jade").join(",");
+  let got = await styles("watch"), seen = await shows(B, `/看手錶/.test(document.body.innerText)`);
   ck("別人看得到是手錶", got === "gear" && seen, `資料 ${got}｜畫面字 ${seen}`);
   await B.shot("08_別人看到看錶"); watchHands.push(hand);
-  ck("今天次數加一", (await read()).n === n0 + 1);
-  const again = await A.call("casinoHoldem", { act: "item", pid, item: "ring", hand }); await note();
-  ck("同一手再按不會多算", (await read()).n === n0 + 1, again.ok === false ? "" : "回重送");
+  ck("看錶不算轉戒指的次數", (await read()).n === n0);
+  const again = await A.call("casinoHoldem", { act: "item", pid, item: "watch", hand }); await note();
+  ck("同一手不能看兩次錶", (await styles("watch")).split(",").length === 1, again.ok === false ? "" : "回重送");
+  const seen2 = (await view(B)).seats.find(x => x.uid === A.uid) || {};
+  ck("對座看得到兩樣都戴著", seen2.worn === "silver" && seen2.watch === "gear", `${seen2.worn}｜${seen2.watch}`);
+  await turnIt("ring"); await note();
+  ck("看過錶同一手還能轉戒指", (await read()).n === n0 + 1 && (await styles()) === "silver");
 
   // 換回戒指：別人看得到哪一款；換款次數照算不重來
   await wear("ruby"); await invite(); v = await nextTurn(hand); hand = v.hand;
   await turnIt(); await note();
-  got = await styles(); seen = await shows(B, `/轉戒指/.test(document.body.innerText)`);
+  got = (await styles()).split(",").pop(); seen = await shows(B, `/轉戒指/.test(document.body.innerText)`);
   ck("別人看得到是哪一款戒指", got === "ruby" && seen, `資料 ${got}｜畫面字 ${seen}`);
   await B.shot("09_別人看到轉戒指"); await A.shot("09_轉戒指");
   ck("換款不重算，接著數", (await read()).n === n0 + 2);
+  // 手機兩樣都戴、真的按
+  await B.setWallet(x => { x.hdi = Object.assign({}, x.hdi, { gift: 1, giftSeen: 1, ring: true, rings: ["wood", "gold"], wear: "wood", watch: "gold" }); });
+  await go(x => x.phase === "play" && x.toAct === B.uid && x.hand > hand, "下一手輪到手機的人");
+  ck("手機：兩顆鈕都看得到", await shows(B, `document.querySelector(".hdi-item.ring") && document.querySelector(".hdi-item.hdi-watch")`));
+  await B.shot("09b_手機兩顆鈕"); await turnIt("watch", B); await turnIt("ring", B); await sleep(1500); await B.shot("09c_手機按過");
+  const pub = ((await view(A)).hi.pub || []).filter(e => e.uid === B.uid).map(e => e.k).join(",");
+  ck("電腦看得到手機那位看錶、轉戒指", /watch/.test(pub) && /ring/.test(pub), pub); await A.shot("09d_電腦看手機");
+  hand = (await view(A)).hand;
   for (const x of ["pepe", "silver"]) { await wear(x); v = await nextTurn(hand); hand = v.hand; await turnIt(); await note(); }
   let rd = await read();
-  ck("換四款轉四次，次數是四；戴佩佩戒轉過才多一次，不會一直加", rd.n === n0 + 4 && rd.extra === R.pepe.extra, `次數 ${rd.n - n0}，多 ${rd.extra}｜上限 ${DAY}＋${rd.extra}`);
+  ck("換三款戒指轉四次，次數是四；戴佩佩戒轉過才多一次，不會一直加", rd.n === n0 + 4 && rd.extra === R.pepe.extra, `次數 ${rd.n - n0}，多 ${rd.extra}｜上限 ${DAY}＋${rd.extra}`);
 
   // 旅客接話：看錶、換戒指都是抽機率的，多打幾手
   for (let i = 0; i < 16 && (await seatedFour()) && !(heard("watch", watchHands) && heard("newring")); i++) {
     const x = i % 2 ? "ruby" : "gold";
     await wear(x); await invite(); v = await nextTurn(hand); hand = v.hand;
-    if (R[x].watch) { await turnIt(); await note(); watchHands.push(hand); }
+    if (R[x].watch) { await turnIt("watch"); await note(); watchHands.push(hand); }
     await sleep(800); await note();
   }
   ck("旅客對看錶有接話", heard("watch", watchHands) > 0, `看了 ${watchHands.length} 次，聽到 ${heard("watch", watchHands)} 句`);
