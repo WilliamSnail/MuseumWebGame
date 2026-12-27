@@ -72,8 +72,8 @@ walk(async () => {
   ck("別人的畫面看不出有寫字", !(await B.has(`document.querySelector(".hdi-wrote")`)));
   // 退藥水（決定 0285）：只有隱形眼鏡看過，打完退給寫的人
   v = await go(x => x.hand === h3 && x.phase === "over", "寫假牌那壹手打完"); await sleep(1500);
-  ck("退：沒人用漂亮國眼鏡看，藥水回來、畫面有說", !!v.hi.inkBack && v.hi.have.ink === ink0 && /退你一瓶/.test(await A.B.run("document.body.innerText")), `${ink0}→${v.hi.have.ink}`); await A.shot("08_退");
-  ck("退：別人看不到退藥水的事", !((await view(B)).hi || {}).inkBack && !/退你一瓶/.test(await B.B.run("document.body.innerText")));
+  ck("退：沒人用漂亮國眼鏡看，藥水回來、畫面有說", !!v.hi.inkBack && v.hi.have.ink === ink0 && /退你壹瓶/.test(await A.B.run("document.body.innerText")), `${ink0}→${v.hi.have.ink}`); await A.shot("08_退");
+  ck("退：別人看不到退藥水的事", !((await view(B)).hi || {}).inkBack && !/退你壹瓶/.test(await B.B.run("document.body.innerText")));
 
   // 不退：換旁觀的人寫，記號人用有框看那一張
   await go(x => x.phase === "play" && x.hand > h3 && x.toAct === B.uid, "輪到旁觀人寫假牌"); await sleep(1500);

@@ -6,7 +6,7 @@
 // ================================================================
 import { CAS_RANKS, CAS_SUITS } from "../../../../shared/casino/core.js";
 import { NUM } from "../../../../shared/core/config.js";
-import { btn, h } from "../../core/ui_dom.js";
+import { btn, h, icon } from "../../core/ui_dom.js";
 import { handEl } from "./ui_casino.js";
 import { holdemGiftCard } from "./holdem_gift.js";
 import { itemPic, itemTurn, ringKey } from "./holdem_item_fx.js";
@@ -86,8 +86,8 @@ function cardEl(st, v, act) {
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? [canWrite(hi) ? h("span", null, "寫假牌：在底牌上寫別張，戴眼鏡看它的人看到你寫的。") : null, markList(hi.marks || [])] : null),
     tunes,
     why ? h("p", { class: "hdi-why" }, why) : null,
-    why && !(k === "ink" && canWrite(hi)) ? null : h("div", { class: "hdi-go" }, k === "radio" && !tune ? h("small", { class: "hdi-first" }, "先點壹首") : null, btn("先不要", () => act.item(null), "small"), k === "ink" && canWrite(hi) ? btn("寫假牌", () => act.use("relabel"), "small", { disabled: st.busy ? true : null }) : null,
-      why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy || (k === "radio" && !tune) ? true : null })));
+    why && !(k === "ink" && canWrite(hi)) ? null : h("div", { class: "hdi-go" }, k === "radio" && !tune ? h("small", { class: "hdi-first" }, "先點壹首") : null, btn("先不要", () => act.item(null), "small"), k === "ink" && canWrite(hi) ? btn([icon("cards"), "寫假牌"], () => act.use("relabel"), "small", { disabled: st.busy ? true : null }) : null,
+      why ? null : btn(k === "ink" ? [icon("drop"), it.go] : it.go, () => act.use(k), "small primary", { disabled: st.busy || (k === "radio" && !tune) ? true : null })));
 }
 // ---------- 寫假牌（藥水的第二種用法）：點自己的底牌 → 選花色和數字 → 按了才用掉 ----------
 const canWrite = hi => "relabel" in hi.why && !hi.why.relabel;
@@ -222,7 +222,7 @@ export function tableNotes(v) {
   const me = v.seats.find(s => s.me), look = (hi.pub || []).find(e => e.k === "us" && me && e.to === me.uid && me.hole[e.idx] >= 0);
   const over = v.phase !== "play", list = [];
   if (hi.rest && over) list.push(h("div", { class: "hdi-rest" }, h("small", null, "沒發出來的"), handEl(hi.rest, { label: "沒發出來的公共牌" })));
-  const done = over ? [hi.west && "剛剛有人戴了隱形眼鏡。", hi.inked && "剛剛有人用過藥水。", hi.edited && "剛剛有人寫過假牌。", hi.inkBack && "沒有人用漂亮國眼鏡看，退你一瓶。"].filter(Boolean) : [];
+  const done = over ? [hi.west && "剛剛有人戴了隱形眼鏡。", hi.inked && "剛剛有人用過藥水。", hi.edited && "剛剛有人寫過假牌。", hi.inkBack && "沒有人用漂亮國眼鏡看，退你壹瓶。"].filter(Boolean) : [];
   if (done.length) list.push(h("p", null, done.map(t => h("span", null, t)))); // 併成壹塊：輪流顯示只排得下兩樣
   if (!list.length && look) list.push(h("p", { class: "warn" }, hi.relabel && hi.relabel.idx === look.idx ? `${look.nick} 看了你寫字的那張` : `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
   return list.length ? h("div", { class: "hdi-notes" + (list.length > 1 ? " two" : ""), role: "status" }, list) : null;

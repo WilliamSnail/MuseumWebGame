@@ -215,7 +215,7 @@
 .hdi-say { display: flex; flex-direction: column; font-size: var(--type-small); line-height: 1.5; }
 .hdi-why { margin: 6px 0 0; color: #FFB4A0; font-size: var(--type-small); }
 .hdi-go { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
-.hdi-go .btn { min-height: 44px; min-width: 88px; }
+.hdi-go .btn { min-height: 44px; min-width: 88px; } .hdi-go .btn .ic { margin-right: 4px; }
 .hdi-first { align-self: center; margin-right: auto; font-size: var(--type-small); color: #FFE7A0; }
 .hdi-tag { position: absolute; left: 50%; top: -12px; translate: -50% 0; z-index: 4; padding: 0 8px; border-radius: 10px; font: 700 var(--type-tiny)/1.6 var(--serif); white-space: nowrap; color: #FFE7A0; background: #14301F; border: 1px solid #E0B84C; pointer-events: none; }
 .hd-felt .cas-card.hdi-eyed { outline: 3px solid #FF5A4D; outline-offset: 1px; }
