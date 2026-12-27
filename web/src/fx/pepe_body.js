@@ -87,13 +87,14 @@ function shapeOf([color, mood], base, out, cap, fine = 1) { // fine：球切多�
 }
 
 // 銅像的顏色：原本多亮就塗多亮的金；朝左上的面再亮壹塊，像拋光過
-const METAL = [[0, "#3a2110"], [0.3, "#7d4f1e"], [0.62, "#c98f36"], [1, "#fff0b8"]].map(([t, c]) => [t, new Color(c)]);
+const METAL = [[0, "#3a2110"], [0.3, "#7d4f1e"], [0.62, "#bd8128"], [0.86, "#dda637"], [1, "#f6d376"]].map(([t, c]) => [t, new Color(c)]);
+const GLINT = new Color("#fff0b8");
 export function statueOf(who, cap) {
   const out = { pos: [], nor: [], col: [], bone: [], wei: [], cast: [], idx: [], rim: [] }, c = new Color(); shapeOf(who, 0, out, cap, 0.62);
   for (let i = 0; i < out.pos.length; i += 3) {
     const bone = out.bone[i / 3 * 4], nx = out.nor[i], ny = out.nor[i + 1], nz = out.nor[i + 2]; if (bone === BODY || bone === ARM_L || bone === ARM_R) out.pos[i + 1] += TALL; for (let k = 0; k < 3; k++) out.pos[i + k] *= U;
     const { r, g, b } = c.setRGB(out.col[i], out.col[i + 1], out.col[i + 2]).convertLinearToSRGB(), t = Math.min(1, 0.3 * r + 0.59 * g + 0.11 * b), n = Math.max(1, METAL.findIndex(m => t <= m[0])), [a, p] = METAL[n - 1], [z, q] = METAL[n]; c.copy(p).lerp(q, (t - a) / (z - a));
-    const shine = Math.max(0, nx * -0.42 + ny * 0.68 + nz * 0.6) ** 7; c.multiplyScalar(0.74 + 0.3 * ny).lerp(METAL[3][1], 0.6 * shine); out.col[i] = c.r; out.col[i + 1] = c.g; out.col[i + 2] = c.b;
+    const shine = Math.max(0, nx * -0.42 + ny * 0.68 + nz * 0.6) ** 7; c.multiplyScalar(0.74 + 0.3 * ny).lerp(GLINT, 0.6 * shine); out.col[i] = c.r; out.col[i + 1] = c.g; out.col[i + 2] = c.b;
   }
   // 外框線的點用不到，丟掉
   const used = new Map(), geo = new BufferGeometry(), idx = out.cast.concat(out.idx).map(i => { if (!used.has(i)) used.set(i, used.size); return used.get(i); }), take = a => { const v = new Float32Array(used.size * 3); used.forEach((n, i) => { for (let k = 0; k < 3; k++) v[n * 3 + k] = a[i * 3 + k]; }); return new BufferAttribute(v, 3); };
