@@ -178,7 +178,7 @@ function rgSay(x) {
   if (x.watch) return `輪到你的時候多 ${x.secs} 秒。`;
   if (!x.like) return "開幕送的，沒有加成。";
   const R = NUM.casino.rings.list[x.k] || {};
-  const base = x.like === "all" ? "每位旅客都比較會信。" : x.like.length >= 4 ? "四位旅客都比較會信。" : `${x.like.map(who).join("、")}比較會信。`;
+  const base = x.like === "all" ? "所有旅客都比較會信。" : x.like.length >= 4 ? "四位常客都比較會信。" : `${x.like.map(who).join("、")}比較會信。`;
   return base + (R.doubt ? "被抓到是假的，忘得比較快。" : "") + (R.extra ? "壹天還能多轉壹次。" : "");
 }
 function rgThing(id, S) {
@@ -188,8 +188,9 @@ function rgThing(id, S) {
 function rgCard(x, S) {
   const why = String(x.why || "").replace(/。$/, "");
   let act;
-  if (x.worn) act = h("span", { class: "dn-worn" }, "戴著");
-  else if (x.owned) act = btn("換戴", () => wearRing(x), "primary small dn-buy", { disabled: S.busy ? true : null, "aria-label": `換戴${x.name}` });
+  if (x.worn && x.watch) act = h("span", { class: "dn-wornrow" }, btn("拿下來", () => takeOffWatch(x), "ghost small dn-buy", { disabled: S.busy ? true : null, "aria-label": `拿下${x.name}` }), h("span", { class: "dn-worn" }, "戴著")); // 手錶可以不戴；戒指拿不掉，換回玉尾戒就好
+  else if (x.worn) act = h("span", { class: "dn-worn" }, "戴著");
+  else if (x.owned) { const word = (S.rings || []).some(y => y.worn && !y.watch === !x.watch) ? "換戴" : "戴上"; act = btn(word, () => wearRing(x), "primary small dn-buy", { disabled: S.busy ? true : null, "aria-label": `${word}${x.name}` }); } // 手錶拿下來以後沒得「換」，寫戴上
   else {
     const b = btn(why || "買", () => { if (x.price >= SURE ? twice.press() : (disarm(), true)) buyRing(x); }, "primary small dn-buy", { disabled: why || S.busy ? true : null, "aria-label": why ? null : `買${x.name}` });
     const ask = "確定？不能賣回";
@@ -206,10 +207,10 @@ function rgCard(x, S) {
 function rgSection(S) {
   const list = (S.rings || []).filter(x => x.owned || (x.price != null && x.k !== "jade")); // 還沒定價的、沒領到的玉尾戒不列
   if (!list.some(x => x.k !== "jade")) return null;
-  const group = (title, rows) => (rows.length ? [h("h4", null, title), h("ul", { class: "dn-cards" + (rows[0].watch ? " dn-watches" : "") }, rows.map(x => rgCard(x, S)))] : null);
+  const group = (title, rows, tip) => (rows.length ? [h("h4", null, title, tip ? h("small", null, tip) : null), h("ul", { class: "dn-cards" + (rows[0].watch ? " dn-watches" : "") }, rows.map(x => rgCard(x, S)))] : null);
   return h("section", { class: "dn-tk dn-rgs" }, h("h3", null, "戒指、手錶", h("small", null, "德州的賭神版戴")),
-    h("p", { class: "dn-rule" }, "買壹次永久，戴在手上別人看得到。壹手只算壹款。不能賣回，也不能送。轉戒指的時候，卡片上寫的旅客比較會信。"),
-    group("戒指", list.filter(x => !x.watch)), group("手錶", list.filter(x => x.watch)));
+    h("p", { class: "dn-rule" }, "戒指、手錶可以各戴壹只，別人看得到。買壹次永久，不能賣回，也不能送。轉戒指的時候，卡片上寫的旅客比較會信。旅客壹天理戒指的次數有限；自己有下注的那手轉才有用。"),
+    group("戒指", list.filter(x => !x.watch)), group("手錶", list.filter(x => x.watch), "可以跟巧克力加在壹起"));
 }
 function buyRing(x) {
   const id = "tk-" + ringKey(x.k), S = casinoState(); // tk-：托盤上用道具那套立體（casino_diner_3d.js）
@@ -220,7 +221,12 @@ function buyRing(x) {
 }
 function wearRing(x) {
   disarm();
-  return casinoAct("ringWear", { k: x.k }, r => { note((r.wore && r.wore.note) || `換戴${x.name}。`, "good"); });
+  return casinoAct("ringWear", { k: x.k }, r => { if (r.wore && r.wore.note) note(r.wore.note, "good"); }); // 只有坐在德州桌時伺服器才回話；卡片自己會換成「戴著」
+}
+
+function takeOffWatch(x) {
+  disarm();
+  return casinoAct("ringWear", { k: "nowatch" }, r => { if (r.wore && r.wore.note) note(r.wore.note, "good"); });
 }
 
 // ---------- 堂主的字條 ----------
@@ -243,7 +249,7 @@ function pane() {
   const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect), tk = tkSection(S), rg = rgSection(S);
   const tabs = rg ? [["food", "吃的"], tk && ["truck", "牌桌用的"], ["rings", "戒指手錶"]].filter(Boolean) : null;
   const cur = tabs && tabs.some(t => t[0] === S.dinerTab) ? S.dinerTab : "food", show = id => !tabs || cur === id;
-  return h("div", { class: "dn" }, tabs ? dinerTabs(S, tabs, cur) : null, stage(S, w),
+  return h("div", { class: "dn" + (cur === "rings" && tabs ? " dn-at-rings" : "") }, tabs ? dinerTabs(S, tabs, cur) : null, stage(S, w),
     phone() ? h("div", { class: "dn-info" }, words(S, w, false)) : null,
     show("food") ? h("div", { class: "dn-groups" }, GROUPS.map(([title, test], i) => h("section", { class: "dn-group dn-g" + i }, h("h3", null, title), h("ul", { class: "dn-cards" }, menu.filter(test).map(it => card(it, S, w)))))) : null,
     show("truck") ? tk : null,
