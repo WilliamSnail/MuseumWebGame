@@ -98,6 +98,21 @@ function raceDistNew([table, slow], L, start, things, used, beat0) {
 }
 
 // 五隻的分布 → 第一、前兩名的機率，和「誰第一 × 誰第二」20 種（同一拍、衝過頭一樣多 ＝ 平手，抽籤）
+// order[i][j]＝i 第一、j 第二；pair[i][j]＝前兩名是這兩隻（兩個方向相加）
+function raceOrderOf(D, tail) {
+  const M = D[0].length, order = [0, 1, 2, 3, 4].map(() => [0, 0, 0, 0, 0]);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (i !== j) {
+    const rest = [0, 1, 2, 3, 4].filter(l => l !== i && l !== j);
+    for (let k = 0, less = 0; k < M; less += D[i][k], k++) {
+      const dj = D[j][k]; if (dj < 1e-15) continue;
+      let e = [1, 0, 0, 0]; // e[t]：另外三隻都沒贏過 j、其中 t 隻跟 j 一樣
+      for (const l of rest) { const eq = D[l][k], hi = tail[l][k + 1]; e = [e[0] * hi, e[1] * hi + e[0] * eq, e[2] * hi + e[1] * eq, e[3] * hi + e[2] * eq]; }
+      const a = e[0] + e[1] / 2 + e[2] / 3 + e[3] / 4, b = e[0] / 2 + e[1] / 6 + e[2] / 12 + e[3] / 20; // i 比 j 快／跟 j 一樣
+      order[i][j] += dj * (less * a + D[i][k] * b);
+    }
+  }
+  return order;
+}
 function raceProbsOf(D) {
   const M = D[0].length, tail = D.map(d => { const a = new Float64Array(M + 1); for (let i = M - 1; i >= 0; i--) a[i] = a[i + 1] + d[i]; return a; });
   const first = [0, 0, 0, 0, 0], two = [0, 0, 0, 0, 0];
@@ -111,7 +126,8 @@ function raceProbsOf(D) {
     }
     for (let b = 0; b < 5; b++) { first[i] += me * st[0][b] / (b + 1); two[i] += me * (st[0][b] * Math.min(1, 2 / (b + 1)) + st[1][b] / (b + 1)); }
   }
-  return { first, two };
+  const order = raceOrderOf(D, tail);
+  return { first, two, order, pair: order.map((row, i) => row.map((v, j) => v + order[j][i])) };
 }
 
 // 一場的機率：{ first: [五個], two: [五個] }
@@ -140,13 +156,15 @@ export function casRaceProbsAt(c, run, live = []) {
 }
 
 // 賠率（含本金，壹位小數、往下捨，最高 top 倍）。不到 low 的不能押，寫 0
-export function casRaceMult(p) {
-  const C = NUM.casino.race, m = p > 0 ? Math.min(C.top, Math.floor((1 - C.edge) / p * 10 + 1e-9) / 10) : C.top;
+export function casRaceMult(p, top = NUM.casino.race.top) {
+  const C = NUM.casino.race, m = p > 0 ? Math.min(top, Math.floor((1 - C.edge) / p * 10 + 1e-9) / 10) : top;
   return m >= C.low ? m : 0;
 }
 export function casRaceOdds(c) {
   const P = casRaceProbs(c);
-  return { first: P.first.map(casRaceMult), two: P.two.map(casRaceMult) };
+  const out = { first: P.first.map(p => casRaceMult(p)), two: P.two.map(p => casRaceMult(p)) }, C = NUM.casino.race.combo;
+  if (C.on) for (const k of ["pair", "order"]) out[k] = P[k].map((row, i) => row.map((p, j) => (i === j ? 0 : casRaceMult(p, C.top[k]))));
+  return out;
 }
 
 // ---------- 畫面要的「最愛最怕」和「這場誰吃香」（決定 0270） ----------
