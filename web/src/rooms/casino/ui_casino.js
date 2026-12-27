@@ -41,7 +41,7 @@ import { markWait, waitIn } from "./casino_mark.js";
 
 const fill = casFill;
 const pick = a => a[Math.floor(Math.random() * a.length)]; // 荷官亂說話用，不影響結果（結果在伺服器）
-const TABS = [["table", "牌桌", "cards"], ["econ", "拚經濟", "hammer"], ["diner", "精品部", "shop"], ["gift", "大禮包", "gift"], ["mine", "我的", "medal"]]; // 頁籤的圖示（翊文 11-09）；9 個收成 4 個（翊文 11-21）
+const TABS = [["table", "牌桌", "cards"], ["econ", "拚經濟", "hammer"], ["diner", "精品部", "tote"], ["gift", "大禮包", "gift"], ["mine", "我的", "medal"]]; // 頁籤的圖示（翊文 11-09）；9 個收成 4 個（翊文 11-21）
 // 舊的 tab 參數（通知、大廳「今天」、劇情面板、館友證都還在用）→ [新頁籤, 捲到哪壹塊]
 const TAB_MAP = { week: ["gift", "week"], packs: ["gift", "packs"], live: ["table", "live"], swap: ["mine", "swap"], ach: ["mine", "ach"], props: ["mine", "props"] };
 export const casTabOf = t => (TABS.some(x => x[0] === t) ? [t, null] : TAB_MAP[t] || null);
