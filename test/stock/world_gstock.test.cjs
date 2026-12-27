@@ -130,7 +130,7 @@ T("通知信：分割、配股、分拆、股息合成一封；只寄一次；�
   assert.ok(G.gsSplit(h, "g-daily", D, 2)); assert.ok(G.gsBonus(h, "g-arts", D, 0.25)); assert.ok(G.gsSpin(h, "g-arts", "g-new", 10, D));
   const again = JSON.parse(JSON.stringify(w)), o = G.gsSync(w, h); assert.strictEqual(o.got, 200);
   G.gsSync(w, h); const m = G.gsLetter(w, D, 30); assert.ok(m && m.id === "gs-" + h.gs.n && m.mail.id === m.id);
-  for (const t of ["分割", "原本 100 股，現在 200 股", "配股", "原本 40 股，現在 50 股", "分拆出", "另外拿到 50 股", "2 次共領到 200"]) assert.ok(m.mail.note.includes(t), t + "｜" + m.mail.note);
+  for (const t of ["分割", "100 股 → 200 股", "配股", "40 股 → 50 股", "分拆出", "另外拿到 50 股", "2 次共領到 200"]) assert.ok(m.mail.note.includes(t), t + "｜" + m.mail.note);
   assert.strictEqual(w.gs.h["g-daily"], 200); assert.ok(!("box" in w.gs)); assert.strictEqual(G.gsLetter(w, D), null, "只寄一次");
   G.gsSync(w, h); assert.strictEqual(G.gsLetter(w, D), null);
   G.gsSync(again, h); assert.deepStrictEqual(G.gsLetter(again, D, 30), m, "重跑：同一封");

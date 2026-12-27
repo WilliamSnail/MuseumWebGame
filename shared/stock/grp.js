@@ -215,13 +215,13 @@ export function gsLetter(w, day, days = 30) {
   const divs = new Map(), lines = [];
   for (const r of rows) {
     if (r.kind === "div") { const x = divs.get(r.id) || { got: 0, n: 0 }; x.got += r.got; x.n++; divs.set(r.id, x); }
-    else if (r.kind === "split") lines.push(`${md(r.day)} ${q(r.id)}分割，壹股拆成 ${r.k} 股：原本 ${num(r.n)} 股，現在 ${num(r.after)} 股，股價照比例變低，總值不變。`);
-    else if (r.kind === "bonus") lines.push(r.after > r.n ? `${md(r.day)} ${q(r.id)}配股：原本 ${num(r.n)} 股，現在 ${num(r.after)} 股，股價照比例變低，總值不變（不滿壹股的零頭不補）。` : `${md(r.day)} ${q(r.id)}配股：你的 ${num(r.n)} 股配不到壹整股，股數沒有變。`);
+    else if (r.kind === "split") lines.push(`${md(r.day)} ${q(r.id)}分割，壹股拆成 ${r.k} 股：${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低，總值不變。`);
+    else if (r.kind === "bonus") lines.push(r.after > r.n ? `${md(r.day)} ${q(r.id)}配股：${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低，總值不變（不滿壹股的零頭不補）。` : `${md(r.day)} ${q(r.id)}配股：你的 ${num(r.n)} 股配不到壹整股，股數沒有變。`);
     else if (r.kind === "spin") lines.push(`${md(r.day)} ${q(r.id)}分拆出${q(r.child)}：原本的 ${num(r.n)} 股不變，另外拿到 ${num(r.got)} 股${q(r.child)}，兩邊加起來總值不變。`);
   }
   for (const [id, x] of divs) lines.push(`${q(id)}股息：${x.n > 1 ? `${x.n} 次共` : ""}領到 ${num(x.got)} 籌碼，已經進你的錢包。`);
   const id = "gs-" + rows[rows.length - 1].no;
-  return { id, mail: { id, from: "Yuga Bot 銀行", title: "集團股通知", note: lines.join("\n"), gift: { insp: 0, mood: 0 }, sent: day, expire: gAdd(day, days), claimed: false } };
+  return { id, mail: { id, from: "Yuga Bot 銀行", title: "集團股通知", note: lines.join("\n\n"), gift: { insp: 0, mood: 0 }, sent: day, expire: gAdd(day, days), claimed: false } };
 }
 // ---------- 買賣 ----------
 const gDepth = U => Math.max(1, U.S * gCfg().depthPct / 100);

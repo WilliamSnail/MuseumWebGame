@@ -166,6 +166,10 @@ export function openBoard(o = {}) {
   snd("flip");
 }
 
+// 只有信、沒附東西的，鈕是「收好」
+const takeWord = x => (giftText(x.gift) ? "領取" : "收好");
+// 集團股通知：公司名、「40 股 → 200 股」用粗體，壹眼找得到自己的股票
+const noteParts = x => (String(x.id).startsWith("gs-") ? x.note.split(/(「[^」]+」|[\d,]+ 股 → [\d,]+ 股)/).map((t, i) => (i % 2 ? h("b", null, t) : t)) : x.note);
 // 緊急的公告：進館時直接打開，按「我知道了」才算讀過
 export function openUrgent(n) {
   const today = realTodayStr(), state = noticeState(SAVE);
@@ -201,27 +205,27 @@ export function openMailbox() {
     const envs = list.length ? list.map(x => {
       const toAuc = !x.claimed && casAucIsMail(x.id) ? btn(["去看拍賣 ", h("span", { "aria-hidden": "true" }, "→")], () => { m.close(); go("gallery", { tab: "auction" }); }, "small") : null; // 拍賣行的信（有哪幾種看 CAS_AUC_MAIL）
       const act = x.claimed ? (x.gift && x.gift.pepe && sv ? sv.useRow(x.gift.pepe, m.close) : null) : h("div", { class: "nb-env-act" }, h("small", null, `還有 ${daysLeft(x, today)} 天`), toAuc, (() => {
-        const b = btn("領取", async () => {
+        const b = btn(takeWord(x), async () => {
           if (x.server) {
             b.disabled = true;
             const s = await sv.claim([x.id]);
             b.disabled = false;
-            if (s && s.n) { snd("coin"); sndFile("chest-open", 0.4); FX.floatText(b, giftText(s) || "已領取", "good"); }
+            if (s && s.n) { snd("coin"); sndFile("chest-open", 0.4); FX.floatText(b, giftText(s) || "收好了", "good"); }
             if (m.layer.isConnected) draw();
             return;
           }
           const r = claimMail(P, x.id, today);
           if (!r.ok) { snd("error"); note(r.reason, "bad"); return; }
           snd("coin"); sndFile("chest-open", 0.4);
-          FX.floatText(b, giftText(r.gift) || "已領取", "good");
+          FX.floatText(b, giftText(r.gift) || "收好了", "good");
           if (r.free) note("自由模式不用靈感：信收下了。");
           updateStatus(); persist(); draw();
         }, "primary small");
         return b;
       })());
       return h("div", { class: "nb-env" + (x.claimed ? " claimed" : "") },
-        x.claimed ? h("span", { class: "nb-env-stamp" }, "已領取") : h("span", { class: "nb-wax big", "aria-hidden": "true" }),
-        h("div", { class: "nb-env-body" }, h("b", null, x.title), h("span", { class: "nb-env-from" }, `${x.from}・${md(x.sent)} 寄來`), x.note && !(x.gift && x.gift.pepe) ? h("span", { class: "nb-env-note" }, x.note) : null,
+        x.claimed ? h("span", { class: "nb-env-stamp" }, giftText(x.gift) ? "已領取" : "已收好") : h("span", { class: "nb-wax big", "aria-hidden": "true" }),
+        h("div", { class: "nb-env-body" }, h("b", null, x.title), h("span", { class: "nb-env-from" }, `${x.from}・${md(x.sent)} 寄來`), x.note && !(x.gift && x.gift.pepe) ? h("span", { class: "nb-env-note" }, noteParts(x)) : null,
           h("span", { class: "nb-env-gift" }, giftText(x.gift) || "（只有信，沒有附東西）")),
         act);
     }) : [h("p", { class: "nb-empty" }, "信箱是空的。")];
