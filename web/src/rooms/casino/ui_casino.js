@@ -199,6 +199,13 @@ function tableIn(old, body) {
   swapKids(main, [...b.lastElementChild.children].map(n => (n.classList.contains("bj-how") ? keep(how, n) : n)));
   const now = [...old.children]; swapKids(old, [a, ...neu.slice(1).filter(Boolean).map((n, i) => keep(now[i + 1], n, [S.w, S.busy]))]); return old;
 }
+// 兜售的客人那晚，「餐車」頁籤亮「新」；點進去看過就不亮，隔晚他再來再亮
+function pedNew(S) {
+  if (!S.ped) return false;
+  const day = todayStr();
+  try { if (S.tab === "diner") localStorage.setItem("pepe.pedSeen", day); return localStorage.getItem("pepe.pedSeen") !== day; } catch (e) { return false; }
+}
+ADDONS.casinoPed = () => !!(S && S.ped); // 德州桌邊眼鏡小卡要知道今晚有沒有人在賣
 function draw() {
   if (!S || !S.m.layer.isConnected) return;
   const m = S.m; S.wide = wideSide(); if (S.tab !== "diner") ADDONS.casinoDiner.leave(); // 離開餐車：立體的檯面收掉
@@ -209,7 +216,7 @@ function draw() {
   const old = m.surface.querySelector(".cas-body"), keepY = old && old.dataset.tab === S.tab ? old.scrollTop : 0;
   const bk0 = m.surface.querySelector(".cas-bank:not(.slim)"), bkY = bk0 ? bk0.scrollTop : 0; // 手機的銀行自己捲：按了金額重畫後留在原地（12-23）。要在換桌子之前讀：換完才讀，瀏覽器會為了它多排壹次版面，手機上每次重畫多等壹下（12-24）
   const tabs = h("div", { class: "nb-tabs", role: "tablist", "aria-label": CAS_TEXT.title }, TABS.map(([id, name, ic]) => {
-    const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === S.tab), class: "nb-tab" + (id === S.tab ? " on" : "") }, icon(ic), " ", name, id === "econ" && S.ec && S.ec.left > 0 ? h("b", { class: "ec-badge", "aria-label": `，今天還能拚 ${S.ec.left} 次` }, String(S.ec.left)) : null);
+    const b = h("button", { type: "button", role: "tab", "aria-selected": String(id === S.tab), class: "nb-tab" + (id === S.tab ? " on" : "") }, icon(ic), " ", name, id === "econ" && S.ec && S.ec.left > 0 ? h("b", { class: "ec-badge", "aria-label": `，今天還能拚 ${S.ec.left} 次` }, String(S.ec.left)) : id === "diner" && pedNew(S) ? h("b", { class: "ec-badge", "aria-label": "，有新的" }, "新") : null);
     tipOn(b, CAS_TIPS[id]); b.addEventListener("click", () => { if (S && !S.busy) goTab(id); }); // 發牌時先不換頁（不變暗，不然每張牌閃一下）。先接說明牌、再接點擊（長按顯示說明那壹下不算點擊）
     return b;
   }));

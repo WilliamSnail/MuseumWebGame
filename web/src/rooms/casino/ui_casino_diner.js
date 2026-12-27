@@ -7,7 +7,7 @@
 //  再下面「戒指、手錶」：買壹次永久、可以換戴。伺服器沒給 rings（開關關著）就沒有這段。小圖和托盤上的立體樣子跟牌桌同壹套（item-ring-款式.webp、holdem_rings_3d.js）。
 //  登記成 ADDONS.casinoDiner = { pane, note }（ui_casino.js 的餐車頁籤和右欄叫它）。樣子在 css/rooms/casino/diner.css（dn-）
 // ================================================================
-import { CAS_HALL_NOTES, CAS_MENU, CAS_TEXT } from "../../../../shared/casino/text.js";
+import { CAS_HALL_NOTES, CAS_MENU, CAS_PEDDLER, CAS_TEXT } from "../../../../shared/casino/text.js";
 import { casFill, casNum, casPayLevel } from "../../../../shared/casino/core.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { casFoodWords } from "../../../../shared/casino/wallet.js";
@@ -18,6 +18,7 @@ import { UI, btn, h, holdFor, icon, note, snd, sndFile } from "../../core/ui_dom
 import { armTwice, disarm } from "../../core/ui_twice.js";
 import { gpuOk } from "../../fx/gl_ok.js";
 import { itemInfo } from "./holdem_items_ui.js";
+import { PEDDLER_SVG } from "./peddler_art.js";
 import { itemPic, ringKey } from "./holdem_item_fx.js";
 import { HOLD_MS, solid3d } from "../../fx/gl_warm.js";
 import { giverTaskLine } from "../../panels/ui_story.js";
@@ -188,23 +189,33 @@ function buyItem(x) {
 // ---------- 餐車旁邊兜售眼鏡的客人（決定 0274；shared/casino/peddler.js） ----------
 // 他在的時候伺服器才給 S.ped，不在就整段沒有。不是餐車的人，放在檯面下面、哪壹頁都看得到
 function pedCard(x, S) {
-  const I = itemInfo(x.k), why = String(x.why || ""), price = x.price == null ? "—" : casNum(x.price);
-  const b = btn("買", () => { if (twice.press()) buyPed(x); }, "primary small dn-buy", { disabled: why || S.busy ? true : null, "aria-label": `買${I.name}` });
+  const I = itemInfo(x.k), why = String(x.why || ""), price = x.price == null ? "—" : casNum(x.price), usd = NUM.casino.peddler.goods[x.k].usd;
+  const done = pedDone(x), say = done ? "今晚買過了" : why === "籌碼不夠。" ? "籌碼不夠" : "買"; // 這兩種原因寫在鈕上，不另外寫壹行
+  const b = btn(say, () => { if (twice.press()) buyPed(x); }, "primary small dn-buy", { disabled: why || S.busy ? true : null, "aria-label": `買${I.name}` });
   const twice = armTwice(b, { ms: 3000, on: e => { e.textContent = `${money(x.price)}，買壹副？`; e.classList.add("dn-sure"); e.setAttribute("aria-label", `${I.name}：${money(x.price)}，買壹副？`); }, off: e => { e.textContent = "買"; e.classList.remove("dn-sure"); e.setAttribute("aria-label", `買${I.name}`); } });
   const pic = I.icon(); pic.classList.add("dn-pic");
-  return h("li", { class: "dn-card dn-tkc" + (why ? " dn-off" : ""), "data-food": "tk-" + x.k }, pic,
-    h("b", { class: "dn-name" }, I.name),
+  return h("li", { class: "dn-card dn-tkc" + (why ? " dn-off" : "") + (done ? " dn-done" : ""), "data-food": "tk-" + x.k }, pic,
+    h("b", { class: "dn-name" }, I.name, h("small", null, I.sub)),
     h("span", { class: "dn-tkd" }, I.say().join("")),
-    h("span", { class: "dn-tkn" }, h("span", null, `壹副可以用 ${x.n} 次`), why ? h("span", null, why) : null),
-    h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), price), b);
+    h("span", { class: "dn-tkn" }, h("span", null, `壹副可以用 ${x.n} 次`), why && say === "買" ? h("span", null, why) : null),
+    h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), price, usd ? h("small", null, `原價 ${casNum(usd / 10000)} 萬美金`) : null), b);
 }
+const pedDone = x => String(x.why || "").startsWith("今天已經買過");
+// 他說哪壹句：剛買的照款式，之後照今晚買過了、錢不夠、招呼。同壹種狀況裡不換句
+function pedSay(S, list) {
+  const got = S.pedGot, kind = got ? got : list.every(pedDone) ? "again" : list.every(x => x.why === "籌碼不夠。") ? "poor" : "hello";
+  if (!S.pedLine || S.pedLine.kind !== kind) { const L = CAS_PEDDLER[kind]; S.pedLine = { kind, text: L[Math.floor(Math.random() * L.length)] }; }
+  return S.pedLine.text;
+}
+const pedPic = () => { const el = h("span", { class: "npc-face dn-pedman", "aria-hidden": "true" }); el.innerHTML = PEDDLER_SVG; return el; };
 function pedSection(S) {
   const list = ((S.ped && S.ped.goods) || []).filter(x => itemInfo(x.k));
-  return list.length ? h("section", { class: "dn-tk dn-ped" }, h("h3", null, "餐車旁邊的客人", h("small", null, "今晚有人兜售眼鏡，壹個人壹晚最多壹副")), h("ul", { class: "dn-cards" }, list.map(x => pedCard(x, S)))) : null;
+  return list.length ? h("section", { class: "dn-tk dn-ped" }, h("div", { class: "dn-pedhead" }, pedPic(), h("h3", null, "餐車旁邊的客人", h("small", null, `「${pedSay(S, list)}」`))),
+    h("p", { class: "dn-pedrule" }, "壹個人壹晚最多壹副。"), h("ul", { class: "dn-cards" }, list.map(x => pedCard(x, S)))) : null;
 }
 function buyPed(x) {
   const id = "tk-" + x.k, S = casinoState();
-  return swipe(id, x.price, "peddler", { k: x.k }, () => { S.dinerLines = []; S.dinerGot = { id, fresh: true, words: [`多了 ${x.n} 次`] }; note(tkThing(id).line, "good"); });
+  return swipe(id, x.price, "peddler", { k: x.k }, () => { S.pedGot = x.k; S.dinerLines = []; S.dinerGot = { id, fresh: true, words: [`多了 ${x.n} 次`] }; note(tkThing(id).line, "good"); });
 }
 
 // ---------- 戒指、手錶（NUM.casino.rings；伺服器給的 S.rings） ----------

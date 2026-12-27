@@ -5,6 +5,7 @@
 //  傳統版（沒有 view.ed）這支什麼都不加。樣式在 holdem.css（前綴 hdi-）。
 // ================================================================
 import { CAS_RANKS, CAS_SUITS } from "../../../../shared/casino/core.js";
+import { ADDONS } from "../../core/ui_core.js";
 import { NUM } from "../../../../shared/core/config.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
 import { handEl } from "./ui_casino.js";
@@ -83,7 +84,7 @@ function cardEl(st, v, act) {
   return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : "") + (k === "ink" ? " hdi-tall" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(modelOf(hi, k)),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
-    h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? [canWrite(hi) ? h("span", null, "寫假牌：在底牌上寫別張，戴眼鏡看它的人看到你寫的。花壹瓶；沒有人用漂亮國過時款看，退你。") : null, markList(hi.marks || [])] : null),
+    h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say(), (k === "west" || k === "us") && ADDONS.casinoPed && ADDONS.casinoPed() ? ["餐車旁邊有人在賣。"] : []).map(t => h("span", null, t)), k === "ink" ? [canWrite(hi) ? h("span", null, "寫假牌：在底牌上寫別張，戴眼鏡看它的人看到你寫的。花壹瓶；沒有人用漂亮國過時款看，退你。") : null, markList(hi.marks || [])] : null),
     tunes,
     why ? h("p", { class: "hdi-why" }, why) : null,
     why && !(k === "ink" && canWrite(hi)) ? null : h("div", { class: "hdi-go" }, k === "radio" && !tune ? h("small", { class: "hdi-first" }, "先點壹首") : null, btn("先不要", () => act.item(null), "small"), k === "ink" && canWrite(hi) ? btn([icon("cards"), "寫假牌"], () => act.use("relabel"), "small", { disabled: st.busy ? true : null }) : null,
