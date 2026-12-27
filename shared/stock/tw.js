@@ -157,6 +157,28 @@ export function twDocNew(day) {
   return { day, openIdx: null, closed: false, k: -1, prevReal: {}, R: {}, A: {}, ser: {}, lag: {}, stale: {}, log: [], days: {}, fx: null, fxLast: null };
 }
 // 今天的資料：舊的不是今天，就把舊的收進 days（最多留 keep 天），開新的
+// ---------- 股價比例對不上：先停那支 ----------
+// 新的前收應該就是我們記的上一個收盤。差到 NUM.casino.stock.jump 倍以上、又沒有對得上的除權資料，或資料說今天股數合併，那支不收價（停買賣、價停住）。
+//   doc.ref { id: [最後收下的真實價, 那天] } 跨日留著；doc.hold { id: 從哪天停的 }。info＝stocksDiv/latest（沒有就只比前收）。
+//   解開：前收對回來、對得上除權資料，或隔天以後資料裡沒有除權、Yahoo 那天的收盤跟我們記的一樣（真的大漲大跌）。
+export function twHold(doc, id, prev, info) {
+  const J = NUM.casino.stock.jump, near = x => x <= J && x >= 1 / J;
+  const held = doc.hold && doc.hold[id], ref = doc.ref && doc.ref[id];
+  const ev = ((info && info.ev) || []).filter(e => e.id === id && e.kind === "split");
+  let bad = ev.some(e => e.ex === doc.day && e.r > 0 && e.r < 1);
+  if (!bad && held && !okPx(prev)) return true; // 這分鐘沒有前收可以比：照舊停著
+  // 沒停過的，記的價超過 10 天（斷很久）就不比
+  if (!bad && ref && okPx(prev) && (held || Date.parse(doc.day) - Date.parse(ref[1]) <= 10 * 86400000)) {
+    const x = prev / ref[0];
+    if (!near(x) && !ev.some(e => e.r > 1 && e.r <= 50 && e.ex > ref[1] && e.ex <= doc.day && near(x * e.r))) {
+      const c = info && info.close && info.close[id] && info.close[id][ref[1]];
+      bad = !(held && held < doc.day && info && info.at > Date.parse(held) + 86400000 && !(info.failed || []).includes(id) && !ev.some(e => e.ex >= ref[1]) && near(c / ref[0]));
+    }
+  }
+  if (bad) { if (!doc.hold) doc.hold = {}; doc.hold[id] = held || doc.day; return true; }
+  if (held) delete doc.hold[id];
+  return false;
+}
 // serKeep：前幾天只有最近 serKeep 天留每分鐘的價（ser），更早的只留收盤（close、prev）；沒給就全留（台股）
 export function twDocRoll(old, day, keep, serKeep) {
   if (old && old.day === day) return old;
@@ -166,12 +188,16 @@ export function twDocRoll(old, day, keep, serKeep) {
     doc.fxLast = fxOld;
     if (old.ohlcDay) doc.ohlcDay = old.ohlcDay; // 每天的開高低收收到哪壹天（shared/stock/daily.js）
     doc.days = Object.assign({}, old.days);
+    if (old.hold) doc.hold = Object.assign({}, old.hold);
+    doc.ref = Object.assign({}, old.ref);
+    if (!old.ref) for (const d of Object.keys(doc.days).sort()) for (const id of Object.keys((doc.days[d] && doc.days[d].close) || {})) doc.ref[id] = [doc.days[d].close[id], d];
     // close：那天最後壹次抓到的真實價（遊戲價「已經算進去」的那個），prev：真實前壹收盤；2.8h 每天開盤拉回要用
     if (old.day && old.openIdx != null && old.ser) {
       const close = {}, prev = {};
       for (const id of Object.keys(old.R || {})) if (old.R[id] && okPx(old.R[id].px)) close[id] = old.R[id].px;
       for (const id of Object.keys(old.prevReal || {})) if (okPx(old.prevReal[id])) prev[id] = old.prevReal[id];
       doc.days[old.day] = { openIdx: old.openIdx, ser: old.ser, close, prev };
+      for (const id of Object.keys(close)) doc.ref[id] = [close[id], old.day];
       const segs = Object.keys(old.R || {}).map(id => (old.R[id] && +old.R[id].seg) || 0);
       if (segs.length) doc.days[old.day].seg = Math.max(...segs); // 那天最後壹個新價在第幾分鐘（晨間行情看那天有沒有走到正常盤，決定 0187）
       if (fxOld) doc.days[old.day].fx = fxOld;
@@ -228,14 +254,14 @@ function twBuild(doc, id, j, secret, ret, x, hasReal, C, LEN) {
 // 做完 need 該做的事。got：抓到的資料 { id: { open, prev, px, lag(分鐘) } } 或 null（沒抓到）。回傳新的 doc（會改傳進來的 doc）。
 // open：got[id].open 是真實開盤價、prev 是真實前壹收盤；seg：got[id].px 是這次抓到的真實價。壞資料（非數字）當作這支沒抓到。
 // 回傳 false＝沒做成（open 沒有任何壹支有資料，下壹分鐘再試）
-export function twApply(doc, need, idx, got, secret, mk) {
+export function twApply(doc, need, idx, got, secret, mk, info) {
   mk = mk || "tw";
   const C = MKS[mk].C(), IDS = MKS[mk].ids;
   if (!need) return true;
   if (need.kind === "giveup") { doc.closed = true; return true; }
   const g = got && typeof got === "object" ? got : {};
   if (need.kind === "open") {
-    const okIds = IDS.filter(id => g[id] && okPx(g[id].open) && okPx(g[id].prev));
+    const okIds = IDS.filter(id => g[id] && okPx(g[id].open) && okPx(g[id].prev) && !twHold(doc, id, g[id].prev, info));
     if (!okIds.length) return false;
     const j = Math.floor(idx / C.seg);
     doc.openIdx = idx; doc.k = j - 1; doc.stale = {};
@@ -256,7 +282,7 @@ export function twApply(doc, need, idx, got, secret, mk) {
     }
     return twSegment(doc, j, idx, null, secret, true, mk);
   }
-  if (need.kind === "min") return twMinute(doc, idx, g, mk);
+  if (need.kind === "min") return twMinute(doc, idx, g, mk, info);
   if (need.kind === "rest") return twRest(doc, idx, mk);
   if (need.kind === "fin") { // 把最後壹分鐘的價改成官方收盤價（抓到才改；抓不到下壹分鐘再試，最多兩次）
     const LEN = mkLen(mk, doc.day);
@@ -269,12 +295,13 @@ export function twApply(doc, need, idx, got, secret, mk) {
 
 // 直接用真實價：這壹分鐘（idx）每支的 rel ＝ 真實價 ÷ 真實前壹收盤。抓不到（或資料落後超過 staleMin 分鐘）這壹分鐘價平的接上去；
 // 超過 staleMin 分鐘沒有新價的那支標 stale（遊戲暫停那支的買賣）。lag 每分鐘更新
-function twMinute(doc, idx, g, mk) {
+function twMinute(doc, idx, g, mk, info) {
   const IDS = MKS[mk].ids, S = NUM.casino.stock, sm = S.staleMin;
   if (!doc.last || typeof doc.last !== "object") doc.last = {};
   const stale = {};
   for (const id of IDS) {
-    const row = g[id];
+    const held = twHold(doc, id, g[id] && okPx(g[id].prev) ? g[id].prev : doc.prevReal[id], info), row = held ? null : g[id];
+    if (held) stale[id] = true;
     // 開盤那壹分鐘沒拿到這支（09:00:00 常常只有幾支有開盤價，其他是 "-"）：之後抓到前壹收盤就補進來，不再整天停著（11-18：15 支整天「未更新」）
     if (!okPx(doc.prevReal[id]) && row && okPx(row.prev)) { doc.prevReal[id] = row.prev; doc.ser[id] = []; twPad(doc.ser[id], idx - 1, twRound(twClamp((okPx(row.open) ? row.open : row.prev) / row.prev, MKS[mk].C()))); }
     const arr = doc.ser[id], prev = doc.prevReal[id];
@@ -351,10 +378,16 @@ export function twBackfill(doc, d, close, prev) {
   if (!doc || !/^\d{4}-\d{2}-\d{2}$/.test(String(d)) || doc.day === d) return false;
   if (doc.days && doc.days[d] && doc.days[d].close && Object.keys(doc.days[d].close).length) return false;
   const c = {}, p = {};
-  for (const id of Object.keys(close || {})) if (okPx(close[id])) { c[id] = close[id]; if (prev && okPx(prev[id])) p[id] = prev[id]; }
+  const J = NUM.casino.stock.jump, ref = doc.ref || {};
+  for (const id of Object.keys(close || {})) {
+    const x = ref[id] && prev && okPx(prev[id]) ? prev[id] / ref[id][0] : 1; // 停著的、比例對不上的不收（換日不能拿它當新價）
+    if (okPx(close[id]) && !(doc.hold && doc.hold[id]) && x <= J && x >= 1 / J) { c[id] = close[id]; if (prev && okPx(prev[id])) p[id] = prev[id]; }
+  }
   if (!Object.keys(c).length) return false;
   doc.days = Object.assign({}, doc.days);
   doc.days[d] = { openIdx: null, ser: {}, close: c, prev: p };
+  doc.ref = Object.assign({}, ref);
+  for (const id of Object.keys(c)) if (!doc.ref[id] || doc.ref[id][1] < d) doc.ref[id] = [c[id], d];
   return true;
 }
 
@@ -433,4 +466,4 @@ export function usPreMerge(rows, nowMs, minMs) {
 export const usDocNew = twDocNew;
 export const usDocRoll = (old, day, keep) => twDocRoll(old, day, keep, NUM.casino.stock.us.serKeep);
 export const usNeed = (doc, idx) => twNeed(doc, idx, "us");
-export const usApply = (doc, need, idx, got, secret) => twApply(doc, need, idx, got, secret, "us");
+export const usApply = (doc, need, idx, got, secret, info) => twApply(doc, need, idx, got, secret, "us", info);
