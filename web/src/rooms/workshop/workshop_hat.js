@@ -60,8 +60,8 @@ function hatWindow(name, open, key) {
 const pipRow = (n, need) => h("span", { class: "wb-pips", role: "img", "aria-label": `現在 ${n}／${need}` }, need <= 10 ? Array.from({ length: need }, (_, i) => h("i", { class: i < n ? "on" : null })) : null, `${n}／${need}`);
 // 還沒拿到的：怎麼拿、做到哪、這週有沒有（workshop_miss.js）
 const missRow = x => h("div", { class: "wb-hm" }, icon("lock"), h("div", null, h("b", null, x.how ? "怎麼拿" : x.word), x.how ? h("small", null, x.how) : null, x.note ? h("small", null, h("em", null, x.note)) : null, x.n !== null && x.need > 1 ? pipRow(x.n, x.need) : null));
-// 鴨舌帽：做壹隻就磨壹半，想衝稀有度的先做好再換（決定 0284）
-const swapTip = () => h("p", { class: "hatnote wb-swaptip" }, "想要稀有的？先戴棒球帽做，做到了再按「換帽子」換上這頂，帽子不會磨。圖鑑室也能換。");
+// 鴨舌帽：讓人知道做好的也能換帽子（決定 0284；Yuga：不用提醒先刷稀有度再換的玩法）
+const swapTip = () => h("p", { class: "hatnote wb-swaptip" }, "做好的佩佩也可以換帽子，到圖鑑室按「換帽子」。");
 
 function matRow(m) {
   const pips = !m.note && m.n !== null && m.need > 1, more = m.note || "";
