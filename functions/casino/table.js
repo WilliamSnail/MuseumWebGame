@@ -13,7 +13,9 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { casBonusPct } from "../shared/casino/core.js";
-import { CAS_QUICK, casTAct, casTAdvance, casTAskAnswer, casTBet, casTLeave, casTNew, casTNpcDrop, casTNpcInvite, casTNpcOff, casTNpcWho, casTSeats, casTSit, casTStillWait, casTView } from "../shared/casino/table.js";
+import { CAS_QUICK, casTAct, casTAdvance, casTAskAnswer, casTBet, casTLeave, casTNew, casTNpcCancel, casTNpcDrop, casTNpcInvite, casTNpcOff, casTNpcWho, casTSeats, casTSit, casTStillWait, casTView } from "../shared/casino/table.js";
+import { npcMvTouch } from "../shared/casino/npc_move.js";
+import { npcMovePoke, npcMoveSettle } from "./npc_moves.js";
 import { casAskInfo, casAskOff } from "../shared/casino/seat_ask.js";
 import { casYield, casYieldOff } from "../shared/casino/seat_yield.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
@@ -65,7 +67,8 @@ async function tableTxn(pid, uid, opts, fn) {
       const moved = casTAdvance(t, ctx, t0);
       const r = fn({ t, ctx, now: t0, P, uid }) || { ok: true };
       ha = house.bankroll;
-      if (r.write === false && !pre && !moved && !says.length && ts.exists) { hb = ha = null; return Object.assign({}, r, { wallets }); }
+      const mv = npcMvTouch(house, t0, pid, "bj"); // 別桌的旅客：動完以後要推哪幾桌
+      if (r.write === false && !pre && !moved && !says.length && ts.exists) { hb = ha = null; return Object.assign({}, r, { wallets, mv }); }
       t.rev = (t.rev || 0) + 1;
       // 每週收藏（決定 0042）：這一步結算了誰，誰的統計就多了；同一個交易裡看每個人有沒有新的收藏品。同桌和單人用同一份規則
       const wkNew = {};
@@ -76,13 +79,14 @@ async function tableTxn(pid, uid, opts, fn) {
       put(tx, tableRef(pid), t);
       put(tx, houseRef(), house);
       for (const id of ids) put(tx, walletRef(id), wallets[id]);
-      return Object.assign({}, r, { wrote: true, wallets, wkNew, had });
+      return Object.assign({}, r, { wrote: true, wallets, wkNew, had, mv });
     });
     await pushSays(t.pid, says); // NPC 說的話進桌上的聊天（交易成功之後才寫；寫不進去不影響打牌）
     await outHouse({ before: hb, after: ha, t: t0 }); // 同桌沒有「是誰」：只說莊家破產了（沒寫東西的步驟 hb、ha 是 null，不會發）
     return Object.assign({ t }, out, { wallets: out.wallets || null });
   } finally { setRng(null); }
 }
+npcMovePoke.bj = async pid => { const r = await tableTxn(pid, null, {}, () => ({ ok: true, write: false })); if (r.wrote) await publish(r.t, r.wallets, r.wkNew, r.had); return r.mv || []; };
 // 給每個人看的樣子。兩步差很近時，晚到的舊版不能蓋掉新的
 async function publish(t, wallets, wkNew = null, had = [], skip = null, t0 = now()) {
   const r = t.rev || 0;
@@ -200,9 +204,11 @@ export const casinoTable = onCall(async req => {
     // 旅客自己走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：npcAsk ＝ 回答他（d.yes 好，請坐）；npcAskOff ＝ 今天先不要有人來問（d.off false 又可以來問）
     case "npcAsk": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casTAskAnswer(t, ctx, me.uid, String(d.npc || ""), d.yes === true, t0)); break;
     case "npcAskOff": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casAskOff(t, ctx.wallets[me.uid], ctx.day, d.off !== false)); break;
-    case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casTNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought } }) : Object.assign({ write: false }, x); }); break;
+    case "npcCancel": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casTNpcCancel(t, ctx, me.uid, String(d.npc || ""), t0)); break;
+    case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casTNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought, coming: x.coming } }) : Object.assign({ write: false }, x); }); break;
     default: throw new HttpsError("invalid-argument", "不認得的動作");
   }
   if (r.wrote) await publish(r.t, r.wallets, r.wkNew, r.had);
+  await npcMoveSettle(r.mv, { pid, g: "bj" });
   return answer(r, me.uid);
 });
