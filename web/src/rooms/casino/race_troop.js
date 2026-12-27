@@ -39,7 +39,7 @@ export async function makeRunners() {
       let to = yaw, way = {};
       if (d != null && U) {
         const [go, up] = heading(U, d, p), side = sideAt(U, d, p), far = Math.min(Math.abs(go), 2.2), front = Math.abs(go) < 1.2, run = front ? go : Math.PI - side * (Math.PI - far), open = 1 - face;
-        to = run + swing(yaw - run) * face; way = { up: up * open, turn: clip(swing(U.at(d + 0.9, p).a - U.at(Math.max(0, d - 0.9), p).a) * 1.1, 1) * open, look: (front ? -go * 0.68 : -side * Math.min(far * 0.68, 1.5)) * open };
+        to = run + swing(yaw - run) * face; way = { up: up * open, chin: front ? 0.24 * Math.cos(go) * open : 0, turn: clip(swing(U.at(d + 0.9, p).a - U.at(Math.max(0, d - 0.9), p).a) * 1.1, 1) * open, look: (front ? -go * 0.68 : -side * Math.min(far * 0.68, 1.5)) * open };
       }
       troop.put(p, x, y + air, z, to, size); troop.act(p, act, t, { ...way, ...more, hug: !!hold });
       if (hold) { const h = troop.hold[p], pic = hold.userData.pic; h.position.set(0, pic ? 6 : 15, pic ? 47 : 45); h.rotation.x = pic ? 0.5 : Math.PI / 2 - 0.12; /* 有圖案的是壹片，本來斜靠著，要轉正 */ h.updateWorldMatrix(true, false); h.matrixWorld.decompose(hold.position, hold.quaternion, hold.scale); hold.scale.multiplyScalar((pic ? 70 : 92) * fat); }
