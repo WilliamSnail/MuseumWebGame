@@ -1,9 +1,9 @@
 // 套件不在要說得清楚；工作副本裡跑 npm ci 不能清到主資料夾（tools/dev/deps.cjs）。全部用暫存的假資料夾，離線。
-const fs = require("fs"), os = require("os"), path = require("path"), assert = require("assert");
+const fs = require("fs"), path = require("path"), assert = require("assert");
 const { spawnSync } = require("../../tools/dev/child.cjs");
 const D = require("../../tools/dev/deps.cjs");
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "deps-"));
+const tmp = require("../tmp_dir.cjs").tmpDir("deps-"); // 結束時整個刪掉
 const w = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log("✓ " + name); };
@@ -59,8 +59,7 @@ try {
     }
   });
 } finally {
-  // 先拿掉捷徑再刪
+  // 先拿掉捷徑，再讓 tmp_dir 刪
   for (const d of ["b-wt", "c-wt"]) { const l = path.join(tmp, d, "node_modules"); if (D.isLink(l)) fs.rmSync(l, { recursive: false, force: true }); }
-  fs.rmSync(tmp, { recursive: true, force: true });
 }
 console.log(`deps ok（${n} 項）`);
