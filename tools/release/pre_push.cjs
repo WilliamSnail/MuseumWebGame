@@ -10,7 +10,14 @@ function install(root) {
   if (!now) git("core.hooksPath", HOOKS);
   return now || HOOKS;
 }
-function main(root = path.join(__dirname, "..", ".."), checks = CHECKS) {
+// 推的是不是現在這個分支最新的那一版（git 從 stdin 給「本機名 本機版本 遠端名 遠端版本」）；推別的分支時不替現在的分支 commit
+function pushingHead(root, lines) {
+  const head = String(spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout || "").trim();
+  return !!head && String(lines || "").split("\n").some(l => l.split(" ")[1] === head);
+}
+function main(root = path.join(__dirname, "..", ".."), checks = CHECKS, fix = null) {
+  const done = fix && fix(root);
+  if (done && done.files.length) { console.log(`自動重產並 commit 了：${done.files.join("、")}\n這次要推的還是舊的那一版，沒推。再推一次就好。`); return 1; }
   const bad = [];
   for (const [file, ...args] of checks) {
     const r = spawnSync(process.execPath, [file, ...args], { cwd: root, encoding: "utf8" });
@@ -19,5 +26,10 @@ function main(root = path.join(__dirname, "..", ".."), checks = CHECKS) {
   if (bad.length) console.log(bad.join("\n") + "\n推之前的檢查沒過，這次沒推。改好、commit，再推一次。");
   return bad.length ? 1 : 0;
 }
-module.exports = { HOOKS, CHECKS, install, main };
-if (require.main === module) process.exitCode = main();
+module.exports = { HOOKS, CHECKS, install, pushingHead, main };
+if (require.main === module) {
+  const root = path.join(__dirname, "..", "..");
+  let lines = "";
+  try { if (!process.stdin.isTTY) lines = require("fs").readFileSync(0, "utf8"); } catch (e) { /* 手動跑沒有 stdin */ }
+  process.exitCode = main(root, CHECKS, pushingHead(root, lines) ? r => require("./autofix.cjs").run(r) : null);
+}
