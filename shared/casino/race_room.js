@@ -44,7 +44,7 @@ const raceSecs = state => state.sec || { cheer: 20, bet: 20, run: 25, pay: 15 };
 // 晚到的請求最多差幾場；差到超過 1000 場就是換過算法了（上線和退版兩邊都是），照常換場，不能停在那裡
 const raceStale = (state, at) => at.race < state.race && state.race - at.race < 1000;
 // 場上的注是哪一版規則收的（能力、機率的算法）。改算法就加一：沒結算的注不能拿另一套抽，整場退回（上線、退版兩邊都是）
-export const CAS_RACE_RULES = 3; // 2＝決定 0270 的隨機賽道和六項能力；3＝決定 0282 上坡跑得比較慢
+export const CAS_RACE_RULES = 4; // 2＝決定 0270 的隨機賽道和六項能力；3＝決定 0282 上坡跑得比較慢；4＝多了連贏、照順序（決定 0277）
 // 退了的人，錢包記一筆 back（幾點退的）：十分鐘內打開畫面會看到一句說明
 const RACE_BACK_MS = 600000;
 function raceRefund(state, ctx, now) {

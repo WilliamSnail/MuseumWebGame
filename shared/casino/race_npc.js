@@ -9,7 +9,7 @@ import { NUM } from "../core/config.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { npcCasAccept, npcCasBet, npcCasFree, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasSpare, npcCasStyle, npcCasTake, npcCasTop } from "./npc.js";
 import { casRaceThrowNo } from "./race.js";
-import { casRaceSay } from "./race_say.js";
+import { CAS_RACE_REGULARS, casRaceSay } from "./race_say.js";
 import { npcMvComing, npcMvDone, npcMvDrop, npcMvLate, npcMvLeaving, npcMvShow, npcMvWhere } from "./npc_move.js";
 
 export const RACE_PID = "race"; // 旅客在哪一桌（house.npcCas.at 的 pid）
@@ -130,11 +130,11 @@ export function casRaceNpcBet(state, ctx) {
     if (p < 0 || !state.odds[k][p]) p = best(state.odds[k], -1);
     if (p < 0) continue;
     let two = null;
-    // 猜兩隻的開著時（決定 0277）：杰哥大約三場一次照順序（冷門第一、熱門第二）、彬彬大約三場一次連贏。賠率高，押小一點
-    if (NUM.casino.race.combo.on && state.odds.order && (id === "v-jie" || id === "v-bin") && ctx.rnd() < 1 / 3) {
+    // 猜兩隻的開著時（決定 0277）：四位常客大約三場一次改押兩隻，連贏和照順序都會押。杰哥第二隻挑熱門的，其他三位隨手配。賠率高，押小一點
+    if (NUM.casino.race.combo.on && state.odds.order && CAS_RACE_REGULARS.includes(id) && ctx.rnd() < 1 / 3) {
       let a = p, b = id === "v-jie" ? best(state.odds.first, -1) : (p + 1 + Math.floor(ctx.rnd() * 4)) % 5;
       if (b < 0 || b === a) b = (a + 1) % 5;
-      const kind = id === "v-jie" ? "order" : "pair";
+      const kind = ctx.rnd() < 0.5 ? "order" : "pair";
       if (kind === "pair" && a > b) [a, b] = [b, a];
       if (state.odds[kind][a][b]) { k = kind; p = a; two = { q: b }; mult = 0.3; }
     }
@@ -142,7 +142,7 @@ export function casRaceNpcBet(state, ctx) {
     if (!amt) continue;
     const bet = { uid, name: s.name, npc: true, k, p, ...two, amt, m: casRaceCell(state.odds, { k, p, ...two }) };
     state.bets.push(bet); out.push(bet);
-    casRaceSay(state, ctx, id, "bet");
+    casRaceSay(state, ctx, id, two ? "bet2" : "bet");
   }
   return out;
 }
