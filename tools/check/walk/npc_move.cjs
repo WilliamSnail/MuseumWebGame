@@ -285,8 +285,14 @@ walk(async () => {
     ck(tag + "：約得到", await raceInvite(X, "ma", () => waiting("ma"))); await shut(X); await sleep(1500); await X.shot(tag + "_1_等等來");
     ck(tag + "：上排有「等等來」", await X.has(`${slot} && /等等來/.test(${slot}.textContent)`));
     if (await shows(other, slot, 20000)) { await openList(other, "ma"); ck(tag + "：別人看得到他要來、沒有取消鈕", await other.has(`(c => c && /等等來/.test(c.textContent) && !c.querySelector("button"))(${card("ma")})`)); await other.shot(tag + "_2_別人看到"); await shut(other); } else ck(tag + "：別人也看到「等等來」", false);
-    await openList(X, "ma"); await X.shot(tag + "_3_名單");
-    await X.press(`(${card("ma")})?.querySelector("button")`, "取消"); await sleep(2000); await X.shot(tag + "_4_取消後");
+    // 比賽換階段時名單會自己收掉，按到一半就落空：重開再按，最多三次
+    let tries = 0;
+    do {
+      await openList(X, "ma"); await X.shot(tag + "_3_名單");
+      if (await X.has(`(${card("ma")})?.querySelector("button")`)) await X.press(`(${card("ma")})?.querySelector("button")`, "取消");
+      await sleep(2000); tries++;
+    } while (tries < 3 && await waiting("ma"));
+    log(tag, "按了", tries, "次"); await shut(X); await X.shot(tag + "_4_取消後");
     ck(tag + "：約定收掉", !(await waiting("ma")) && !(((await house()).npcCas || {}).wait || {})[ID.ma]);
     ck(tag + "：上排變回邀人", !(await X.has(slot)));
     const sa = seatOf(await view(A, bj, pa), bj, "ma");
