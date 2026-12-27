@@ -125,7 +125,14 @@
 .dn-tk h3 small { order: 2; font-size: var(--type-small); font-weight: 400; letter-spacing: 0; color: #EADFC6; } /* 整段都是：寫壹次就好 */
 .dn-tk h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(231, 200, 120, .6), transparent); }
 .dn-tk .dn-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-.dn-ped h3 { flex-wrap: wrap; } .dn-ped h3 small { order: 3; flex-basis: 100%; } /* 兜售的客人（決定 0274）：說明另起壹行，標題不擠成兩行 */
+/* 兜售的客人（決定 0274）：圓牌在左，標題和他說的話在右邊排兩行 */
+.dn-pedhead { display: flex; align-items: center; gap: 8px; } .dn-pedman { --face: 52px; } .dn-ped h3 { flex-wrap: wrap; flex: 1; margin: 0; } .dn-ped h3 small { order: 3; flex-basis: 100%; } .dn-pedrule { margin: 4px 0 6px; font-size: var(--type-small); color: #EADFC6; }
+.dn-ped .dn-name small, .dn-ped .dn-price small { display: block; font: 400 var(--type-small) var(--serif); color: #EADFC6; } .dn-ped .dn-price { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .dn-pedman { --face: 50px; }
+  .dn-ped .dn-card.dn-tkc.dn-off { grid-template-areas: "pic name name" "tkd tkd tkd" "tkn tkn tkn" "price price buy"; } .dn-ped .dn-off.dn-tkc .dn-buy.btn { justify-self: end; } .dn-ped .dn-off.dn-tkc .dn-price { justify-self: start; } /* 不能買的時候鈕也留在原位、原大小，才不像還能按的大框 */
+  .dn-ped .dn-card.dn-tkc.dn-done { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "pic name buy"; align-items: center; } .dn-ped .dn-done > :is(.dn-tkd, .dn-tkn, .dn-price) { display: none; } /* 買過了：只剩圖、名字、鈕 */
+}
 .dn-card.dn-tkc { grid-template-columns: 62px minmax(0, 1fr) auto auto; grid-template-areas: "pic name price buy" "pic tkd price buy" "pic tkn price buy"; gap: 2px 8px; }
 .dn-tkd { grid-area: tkd; font-size: var(--type-small); line-height: 1.5; color: #EADFC6; }
 .dn-tkn { grid-area: tkn; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--type-small); color: #F8E3A0; }

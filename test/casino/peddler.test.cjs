@@ -72,5 +72,13 @@ T("存檔讀回來還記得今天買過", G => {
   assert.ok(buy(G, x, "us").again); assert.match(buy(G, x, "west").reason, /今天已經買過/);
 });
 
+// 伺服器送的欄位名稱，畫面和假資料要讀同壹個（12-28：畫面讀 r.ped、伺服器送 peddler，接真的伺服器客人永遠不出現，假資料跟著畫面寫所以照片看不出來）
+T("畫面讀的欄位就是伺服器送的那壹個", () => {
+  const read = f => require("fs").readFileSync(require("path").join(__dirname, "../..", f), "utf8");
+  const key = /ped \? \{ (\w+): ped \}/.exec(read("functions/casino/core.js"))[1];
+  assert.ok(read("web/src/rooms/casino/ui_casino.js").includes(`S.ped = r.${key} || null`), "ui_casino.js 要讀 r." + key);
+  assert.ok(read("web/src/core/mock_net.js").includes(`r.${key} = pedMock(`), "假資料要放在 r." + key);
+});
+
 console.log(`peddler: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);

@@ -39,7 +39,7 @@ function apply(r) {
   if (!r || typeof r !== "object") return r;
   if (r.bankHall && r.bankHall.cashflow === undefined) r.bankHall.cashflow = cashMock(voteParam("cash"));
   if (r.bankHall) r.truck = truckMock(voteParam("truck") || "choco", (r.wallet || {}).chips || 0);
-  if (r.bankHall) r.ped = pedMock(/[?&]ped\b/.test(location.search) ? voteParam("ped") || "on" : "", (r.wallet || {}).chips || 0);
+  if (r.bankHall) r.peddler = pedMock(/[?&]ped\b/.test(location.search) ? voteParam("ped") || "on" : "", (r.wallet || {}).chips || 0);
   if (r.bankHall) r.rings = ringMock(voteParam("rings"), (r.wallet || {}).chips || 0);
   if (r.bankHall && !r.bankHall.fx) r.bankHall.fx = fxMock(voteParam("fx")); // 外匯：錄下來的回應還沒有這塊（?mock&fx=closed|stale|empty|off）
   if (r.bankHall && r.bankHall.fxm === undefined) r.bankHall.fxm = fxmMock(voteParam("fxm")); // 外匯保證金帳戶（決定 0179）：?mock&fxm=warn|empty|off
