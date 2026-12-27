@@ -274,6 +274,7 @@ function main() {
   cleanWorktrees();
   if (!after) { nw && console.log(nw); throw new Error("PR 上線了，但部署後要做的事有壹件沒成功（看上面）"); }
   if (nw) console.log(`\n${nw}`);
+  console.log("\n📌 做完了：先回報，從路線圖推薦 1～3 件，等你這邊的人說好再開始（總 session 派好的照做）。docs/操作/一起開發.md〈做完一件事以後〉");
 }
 
 // 上線成功後在背景清掉用完的工作副本（11-20 架構整理：堆到 108 個）。不等它、失敗也不管，規則在 tools/dev/wt_clean.cjs
