@@ -7,7 +7,8 @@ const CLOUD = pillowKeyOf(PICK, ""), FROG = pillowKeyOf(PICK, "p:" + pepeKey({ �
 //  網址 ?mock&race=cheer｜bet｜run｜pay｜flow#casino:賽跑。規則還沒寫好以前畫面用它；不算真的賠率、不抽真的結果。
 // ================================================================
 import { NUM } from "../../../../shared/core/config.js";
-import { casRaceAboutSec, casRaceRunSec } from "../../../../shared/casino/race.js";
+import { casRaceAboutSec, casRaceHit, casRaceRunSec } from "../../../../shared/casino/race.js";
+import { casSbPay } from "../../../../shared/casino/side_bets.js";
 import { trackMock } from "./race_track_mock.js";
 import { casRaceFit } from "../../../../shared/casino/race_odds.js";
 const SECS = { cheer: 20, bet: 20, run: 25, pay: 15 };
@@ -72,6 +73,7 @@ function build(step, uid) {
     const grid = f => [0, 1, 2, 3, 4].map(i => [0, 1, 2, 3, 4].map(j => (i === j ? 0 : f(i, j))));
     if (view.odds) Object.assign(view.odds, { pair: grid((i, j) => [8.4, 6.2, 9.6, 12.5, 10.2][(i + j) % 5]), order: grid((i, j) => [16.8, 12.4, 19.2, 25, 100][(i + j) % 5]) });
     if (running) mine.bets.push({ k: "pair", p: 1, q: 4, amt: 10000, m: 9.6 }, { k: "order", p: 4, q: 0, amt: 1000, m: 100 });
+    if (step === "pay") mine.net = who[0].net = mine.bets.reduce((a, b) => a + (casRaceHit(b, view.run.order) ? casSbPay(b.amt, b.m) : 0) - b.amt, 0); // 跟真的結算壹樣每筆加總
   }
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的
   if (/[?&]quiet\b/.test(location.search)) view.say = []; // &quiet：沒有旅客講話

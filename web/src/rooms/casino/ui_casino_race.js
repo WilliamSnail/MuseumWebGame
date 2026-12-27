@@ -564,7 +564,7 @@ function yellBtn(st) {
 function runAct(st) {
   const m = mineNow(st);
   if (!m.bets.length) { const y = yellBtn(st); return h("div", { class: "race-card race-tossrow" + (y ? " has-yell" : "") }, tossBtn(st, "pillow"), tossBtn(st, "banana"), y); }
-  return h("div", { class: "race-card race-lock" }, h("p", null, h("b", null, "你押了，這場不能丟"), groupBets(m.bets).map(b => {
+  return h("div", { class: "race-card race-lock" + (m.bets.some(b => isCombo(b.k)) ? " many" : "") }, h("p", null, h("b", null, "你押了，這場不能丟"), groupBets(m.bets).map(b => {
     const was = b.was, now = odd(b.m), moved = b.moved && was !== null;
     return h("span", null, `${betText(b)}：`, moved ? [`×${was} → `, h("em", { class: now > was ? "up" : "down" }, `×${now} ${now > was ? "▲ 變高了" : "▼ 變低了"}`)] : `×${now}`);
   })), yellBtn(st));
