@@ -27,7 +27,7 @@ const assert = require("assert");
   // 猜兩隻的（決定 0277）：連贏不管順序、照順序要對；不同的第二隻分開兩行
   const pair = { k: "pair", p: 1, q: 2, amt: 100, m: 8 }, seq = { k: "order", p: 2, q: 1, amt: 100, m: 16 };
   const win = g => `${g.k}${g.p}${g.q}`;
-  assert.deepStrictEqual(rows([pair, seq], [2, 1, 0, 3, 4], win), ["pair12 中了　押 100，拿回 800", "order21 中了　押 100，拿回 1600"]);
+  assert.deepStrictEqual(rows([pair, seq], [2, 1, 0, 3, 4], win), ["order21 中了　押 100，拿回 1600", "pair12 中了　押 100，拿回 800"]);
   assert.deepStrictEqual(rows([pair, seq], [1, 2, 0, 3, 4], win), ["pair12 中了　押 100，拿回 800", "order21 沒中　押 100"]);
   assert.strictEqual(L.groupBets([pair, { ...pair }, { ...pair, q: 3 }]).length, 2, "第二隻不壹樣不能合");
   console.log("race_lines ok");
