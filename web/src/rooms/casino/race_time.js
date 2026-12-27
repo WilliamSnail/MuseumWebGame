@@ -16,6 +16,9 @@ const WAIT = 1.5; // 下壹段晚到的時候，幾秒內慢下來
 export const COUNT = 3; // 倒數幾秒（race_room.js 的 RACE_COUNTDOWN_MS）：第壹拍在跑的那壹步開始後這麼久
 const c01 = v => Math.max(0, Math.min(1, v)), sm = t => t * t * (3 - 2 * t);
 
+// 平面跑道的 standing()：欄位跟立體跑道（race_3d.js）一樣，少了小圖和名次欄會丟錯（12-27）
+export const flatStanding = (now, L) => ({ at: now.map(Math.floor), pos: now.slice(), home: now.map(x => x >= L), order: now.map((x, p) => p).sort((a, b) => now[b] - now[a] || a - b) });
+
 export function raceTime(v) {
   const B = v.run.beatMs / 1000, L = v.L, beats = v.run.beats, order = v.run.order, C = NUM.casino.race, EASE = 0.42, run = [], hits = [], trips = [], cross = [null, null, null, null, null];
   for (let p = 0; p < 5; p++) {
