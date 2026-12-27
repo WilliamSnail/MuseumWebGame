@@ -265,6 +265,8 @@
 @media (max-width: 760px) and (min-height: 700px) { .hd-felt .seats-area > .hdi-hint { font-size: var(--type-small); top: calc(51.5% + 62px); } .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
 .hdi-notes p { margin: 0; padding: 0 8px; border-radius: 10px; font: 700 var(--type-small)/1.5 var(--serif); color: #FFE7A0; background: rgba(12, 24, 16, .92); }
 .hdi-notes p.warn { color: #FFD0C6; box-shadow: 0 0 0 1px #FF5A4D; }
+.hdi-notes.stack { flex-direction: column; align-items: center; gap: 4px; } .hdi-notes p.hdi-seen { padding: 2px 12px; color: #2A1A08; background: #FFD34D; border: 2px solid #FF5A4D; } /* 寫假牌的人那句（決定 0285） */
+.hdi-notes-main.two { display: grid; justify-items: center; } .hdi-notes-main.two > * { align-self: start; grid-area: 1 / 1; animation: hdi-turn 6s steps(1) 4 both; } .hdi-notes-main.two > :nth-child(2) { animation-delay: -3s; }
 .hdi-rest { padding-block: 2px; }
 @media (max-width: 760px) { .hdi-notes { top: calc(51.5% + 71px); } .hdi-notes p { font-size: var(--type-tiny); } .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 46px); } }
 @media (max-width: 760px) and (min-height: 700px) { .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }

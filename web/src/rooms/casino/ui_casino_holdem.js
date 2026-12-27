@@ -130,6 +130,7 @@ function take(st, v) {
   const gotAt = `${v.pid}.${v.hand}`; if (v.playGot && v.playGot.length && st.gotAt !== gotAt) { st.gotAt = gotAt; gotItem(st, v, { note, draw, alive: () => alive(st) }); } else gotPrep(v);
   try { tuneRadio(prev, v); tuneArrive(prev, v, st.justSat); } catch (e) { console.warn(e); } /* 聲音出錯不能擋住牌桌 */ if (me) st.justSat = false; // 出場曲（決定 0274）
   if (v.hi && v.hi.inkDone && st.inkDoneAt !== gotAt) { st.inkDoneAt = gotAt; note(inkDoneSay(v)); }
+  if (v.hi && v.hi.inkSeen && st.sawAt !== gotAt) { st.sawAt = gotAt; setTimeout(() => { if (alive(st)) casSfx("push"); }, 700); } // 寫字那張被看了：晚壹點，不跟輸贏的聲音疊
   st.view = v; st.viewAt = Date.now(); st.left = false;
   if (v.giftNew && v.phase !== "play") showGift(st, v.giftNew); // 打到壹半跳出來會蓋住倒數：等這手打完
   dealt(st, prev, v);
