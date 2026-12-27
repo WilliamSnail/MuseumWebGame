@@ -25,7 +25,7 @@ export const ITEMS = {
   us: { name: "有框佩晶體顯影眼鏡", sub: "漂亮國過時款", short: "有框眼鏡", tiny: "有框", fx: () => "看壹張", icon: itemPic("us"), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
   west: { name: "隱形佩晶體顯影眼鏡", sub: "德國佩卡最新款", short: "隱形眼鏡", tiny: "隱形", fx: () => `看${westN()}張`, icon: itemPic("west"), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
   swap: { name: "變牌", short: "變牌", fx: () => "換壹張", icon: itemPic("swap"), say: () => ["換掉自己的壹張底牌。", "全桌看得到你搓了壹下。"], go: "換壹張" },
-  regret: { name: "後悔眼鏡", short: "後悔眼鏡", tiny: "後悔", fx: () => "看沒發", gift: "蓋牌的那手，看沒發出來的牌。", icon: itemPic("regret"), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
+  regret: { name: "後悔眼鏡", short: "後悔眼鏡", tiny: "後悔", fx: () => "看餘牌", gift: "蓋牌的那手，看沒發出來的牌。", icon: itemPic("regret"), say: () => ["蓋牌的那手打完，", "看沒發出來的公共牌。"], go: "戴上" },
   ink: { name: "隱形藥水", short: "隱形藥水", tiny: "藥水", fx: () => "做記號", unit: "瓶", gift: "在自己的牌上做記號，別人拿到時你看得出來。", icon: itemPic("ink"), say: () => ["在自己的壹張底牌做記號。", `之後 ${inkN().hands} 手，別人拿到這張，`, "你看得出來。", "別人看不到記號，旅客拿到也會亮。", "離桌記號就沒了。"], go: "做記號" },
   radio: { name: "口袋收音機", short: "收音機", tiny: "音樂", fx: () => "放歌", icon: itemPic("radio"), say: () => ["全桌聽到壹小段音樂，壹手放壹次。"], go: "放給全桌" },
 };
@@ -109,8 +109,8 @@ export function itemBar(st, v, act) {
     const it = infoOf(hi, k), all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = k === "ink" && canWrite(hi) ? "" : whyOf(v, k); // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
     return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (n === 0 ? " out" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) },
       h("i", null, deskPic(modelOf(hi, k))),
-      h("span", null, h("b", null, k === "ring" && window.innerWidth <= 760 ? "戒指" : it.tiny && window.innerWidth <= 1500 ? it.tiny : it.short), n == null ? null : h("em", null, n === 0 ? "用完" : String(n))),
-      it.fx ? h("small", { class: "hdi-fx" }, it.fx()) : null); // 短效果：能用的時候亮（決定 0286）
+      h("span", { class: "hdi-plate" }, h("span", { class: "hdi-name" }, h("b", null, k === "ring" && window.innerWidth <= 760 ? "戒指" : it.tiny && window.innerWidth <= 1500 ? it.tiny : it.short), n == null ? null : h("em", null, n === 0 ? "用完" : String(n))),
+        it.fx ? h("small", { class: "hdi-fx" }, it.fx()) : null)); // 短效果：能用的時候亮（決定 0286）
   };
   // 左邊看牌用的、右邊其他的；每邊高的排前面（電腦在後排）。沒開的不畫、不留空位
   const side = (cls, ks) => h("div", { class: "hdi-side " + cls }, ks.filter(k => ITEMS[k] && (k !== "ink" || "ink" in hi.why) && (k !== "radio" || v.radio)).map(one));
