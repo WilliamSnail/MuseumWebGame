@@ -505,7 +505,9 @@ function runOne(i) {
     });
   });
 }
-async function worker() { while (next < STEPS.length) await runOne(next++); }
+// 開跑的順序：花最久的先（test/tools/times.json），才不會最後只剩一支長的在跑。印出來還是照清單的順序
+const TIMES = require("./tools/times.json"), order = STEPS.map((s, i) => i).sort((a, b) => (TIMES[key(STEPS[b])] || 0) - (TIMES[key(STEPS[a])] || 0) || a - b);
+async function worker() { while (next < order.length) await runOne(order[next++]); }
 Promise.all(Array.from({ length: Math.min(JOBS, STEPS.length) }, worker)).then(() => {
   const sec = ((Date.now() - t0) / 1000).toFixed(1);
   if (process.argv.includes("--slow")) {
