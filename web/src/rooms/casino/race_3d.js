@@ -44,7 +44,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   const st = glTable(), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.5, 160), sun = new DirectionalLight("#ffe9c8", 2.2), air = new HemisphereLight("#fff1dc", "#5a3a2a", 1.5), small = host.clientWidth < 520;
   scene.environment = roomLight(); scene.environmentIntensity = 0.5; scene.add(air, sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 0.5, far: 40 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
-  scene.add(troop.group); actors.forEach((a, p) => { a.mark.position.y = troop.tops[p] + 0.22; });
+  scene.add(troop.group); actors.forEach((a, p) => { a.top = troop.tops[p]; }); const OVER = 0.44; // 箭頭離帽頂多高：跑道是斜著往下看，帽頂後面那圈會往上凸，要留多壹點；頒獎台是正面看，壹半就夠
   // 字和頭像壹開始就放好，之後只改字和位置：放進、拿掉元件的話，整頁的樣式會重算，手機每次卡 60～100 毫秒（12-26 量的）
   const say = document.createTextNode(""), sayEl = h("div", { class: "r3-say", "aria-hidden": "true" }, say), out = h("div", { class: "r3-out" }, sayEl), golds = actors.map(() => { const el = h("span", { class: "r3-mark" }); out.append(el); return el; }), names = Array.from({ length: 10 }, () => { const n = document.createTextNode(""), el = h("span", { class: "r3-name" }, n); out.append(el); return { el, n }; }), tags = actors.map(a => { const n = document.createTextNode(""), el = h("span", { class: "r3-far" }, a.face, n); out.append(el); return { el, n, told: "" }; });
   // 想睡的 Z、四格衝刺時後面的風、絆倒的星星：各準備好，用到才看得見
@@ -161,7 +161,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
     if (liveOf !== made + v.race) { liveOf = made + v.race; live = makeCheers(U.track, v.race || 0); }
     const was = again && time; time = v.run ? raceTime(v) : null; if (was && time) time = raceJoin(was, time, shown); actors.forEach((a, p) => { a.bet = a.mark.visible = !!(bet && (bet.bets || []).some(b => b.p === p)) }); gold(false); return fresh;
   }
-  const calm = a => { a.mv = { act: "stand", yaw: 0.5 }; a.size = 1; a.mark.scale.setScalar(1); a.g.visible = true; a.rank.visible = a.dash.visible = false; a.wind.visible = false; a.zs.forEach(z => { z.visible = false; }); };
+  const calm = a => { a.mv = { act: "stand", yaw: 0.5 }; a.size = 1; a.mark.scale.setScalar(1); a.mark.position.y = a.top + OVER; a.g.visible = true; a.rank.visible = a.dash.visible = false; a.wind.visible = false; a.zs.forEach(z => { z.visible = false; }); };
   // 想睡的：揉眼睛、頭上飄 Z、身體慢慢歪
   function sleepy(a, t, much = 1) { if (much <= 0) return; a.mv.act = "sleepy"; a.mv.more = { much }; a.zs.forEach((z, k) => { const u = (t * 0.45 + k * 0.5) % 1; z.visible = much > 0.5; z.position.set(0.3 + 0.22 * u, 1.1 + 0.4 * u, 0.08); z.scale.setScalar(0.6 + 0.6 * u); }); }
   // 在第 d 格用每秒 sp 格跑；腳步照跑的距離算，才不會滑
@@ -230,7 +230,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   function award(u, go, wait = null) {
     dust.rest(0);
     const { order, total } = time, { x, z: Z } = stand(); podium.position.z = Z; rain.mesh.position.z = Z; stage = true; draw(paid && paid.base != null ? paid.base : total); stage = false; sayEl.classList.toggle("side", !small); tell(wait == null ? "" : wait > 0 ? `${wait} 秒後領獎` : "準備領獎"); bits.set(0); done = true; podium.position.set(x, 0, Z); podium.visible = go > 0.06; podium.userData.rise(sm(c01(go * 1.8)));
-    order.forEach((p, i) => { const a = actors[p], [dx, y, z, size] = podium.userData.spots[i], k = sm(c01(go * 1.7 - 0.14 * (4 - i))), x0 = x - 6.5 - 0.9 * i, z0 = Z + 1; calm(a); a.size = mix(1, i > 2 && small ? 0.05 : size, k); a.mark.scale.setScalar(1 / a.size); a.g.visible = i < 3 || !small || k < 1; a.g.position.set(mix(x0, x + dx, k), y * sm(c01(k * 1.6)) + 0.5 * hop(k), mix(z0, Z + z, k)); a.mark.visible = a.bet;
+    order.forEach((p, i) => { const a = actors[p], [dx, y, z, size] = podium.userData.spots[i], k = sm(c01(go * 1.7 - 0.14 * (4 - i))), x0 = x - 6.5 - 0.9 * i, z0 = Z + 1; calm(a); a.size = mix(1, i > 2 && small ? 0.05 : size, k); a.mark.scale.setScalar(1 / a.size); a.mark.position.y = a.top + mix(OVER, OVER / 2, k); a.g.visible = i < 3 || !small || k < 1; a.g.position.set(mix(x0, x + dx, k), y * sm(c01(k * 1.6)) + 0.5 * hop(k), mix(z0, Z + z, k)); a.mark.visible = a.bet;
       const t = Math.max(0, u - (paid && paid.walk ? 1.3 : 0)), calmer = wait != null ? 0.6 : c01((RAIN - rainAt(u)) / 1.2);
       if (k < 1) { run(a, null, 2); a.mv.yaw = Math.PI / 2 * (1 - c01((k - 0.85) / 0.15)); a.mv.more.step = a.g.position.x * 0.72; } else a.mv = i > 2 ? { act: "sad", t: t + i, more: {} } : { act: "jump", t: t + i * 0.2, more: { much: calmer * (i ? 0.45 : 1) } }; }); // 走上台；第壹名跳得最高，四、五名垂頭喪氣
     prize(9); look.pay = 1; look.far = 0; rain.at(x); rain.set(wait != null ? 0 : Math.max(0, rainAt(u) - (paid && paid.walk && !paid.pay ? 0.7 : 0)), stillMotion());

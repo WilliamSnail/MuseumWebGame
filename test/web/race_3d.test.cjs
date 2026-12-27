@@ -101,8 +101,14 @@ test("上坡、下坡：畫成一階一階，每階靠高的那邊亮、過了�
   for (const track of [8, 10, 38]) {
     const g = makeCourse({ race: track, L: 88, track, ver, wax: false }, { arts: [], small: false, ready() {} }), { at, track: T } = g.userData, road = []; g.traverse(o => { if (o.isMesh && o.renderOrder === 1 && o.geometry.getAttribute("color")) road.push(o); });
     const P = road[0].geometry.getAttribute("position"), C = road[0].geometry.getAttribute("color"), red = d => { const q = at(d, 2 - 0.46); let best = -1, far = 1e9; for (let i = 0; i < P.count; i++) { const m = Math.hypot(P.getX(i) - q.x, P.getZ(i) - q.z, P.getY(i) - q.y - 0.004); if (m < far) { far = m; best = i; } } return C.getX(best); };
-    assert.ok(T.slopes.length); for (const s of T.slopes) { const e = s.from + 3, [low, top] = s.dir > 0 ? [e + 0.004, e - 0.004] : [e - 0.004, e + 0.004]; assert.ok(red(top) > red(low) * 1.8, `${track} 號第 ${e} 格看不出一階`); }
+    assert.ok(T.slopes.length); for (const s of T.slopes) { const e = s.from + (s.dir > 0 ? s.cells - 1 : 1), [low, top] = s.dir > 0 ? [e + 0.004, e - 0.004] : [e - 0.004, e + 0.004]; assert.ok(red(top) > red(low) * 1.8, `${track} 號第 ${e} 格看不出一階`); }
   }
+});
+test("上坡、下坡的牌子：不管立在路邊還是鋪在地上，都不會蓋到跑過去的佩佩", async () => {
+  await open(); const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"), { CAS_TRACK_VER: ver } = await import("../../shared/casino/race_track.js"); let up = 0, lay = 0;
+  for (let track = 1; track <= 24; track++) { const L = 50 + (track * 17) % 56, { at, signs } = makeCourse({ race: track, L, track, ver, wax: false }, { arts: [], small: false, ready() {} }).userData;
+    signs.forEach(q => { if (!q) return lay++; up++; const see = p => p.y * 0.65 - p.z * 0.76, low = see(q) + 0.3; let hit = 0; for (let d = 0; d < L; d += 0.5) for (let i = 0; i < 5; i++) { const p = at(d, i), u = see(p); if (p.z < q.z && Math.abs(p.x - q.x) < 0.95 && u < low + 0.6 && u + 0.7 > low) hit++; } assert.ok(hit <= 1, `${track} 號有牌子蓋到 ${hit} 格`); }); }
+  assert.ok(up > lay * 2, `立著的 ${up}、鋪地上的 ${lay}`);
 });
 test("賽道合起來畫：整條最多 16 塊，白天晚上一樣多", async () => { // 手機整場最多 110 次，這裡放寬的話展品就沒地方了
   const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"); for (const [track, L] of [[7, 105], [4, 71], [23, 50]]) { const n = ["day", "night"].map(sky => { let k = 0; makeCourse({ L, track, ver: 1, wax: true, sky }, { arts: [], small: true, ready() {} }).traverse(o => { if (o.isMesh) k++; }); return k; }); assert.strictEqual(n[0], n[1]); assert.ok(n[0] <= 16, `${track} 號 ${n[0]} 塊`); }
