@@ -267,7 +267,7 @@
 .hdi-rest { padding-block: 2px; }
 @media (max-width: 760px) { .hdi-notes { top: calc(51.5% + 71px); } .hdi-notes p { font-size: var(--type-tiny); } .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 46px); } }
 @media (max-width: 760px) and (min-height: 700px) { .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
-@media (max-width: 760px) { .hdi-notes p { white-space: normal; max-width: 42%; text-align: center; } } /* 手機：兩邊是「邀人」，那壹句折行、不蓋到 */
+@media (max-width: 760px) { .hdi-notes p { white-space: normal; max-width: 42%; text-align: center; text-wrap: balance; } } /* 手機：兩邊是「邀人」，那壹句折行、不蓋到 */
 @media (min-width: 761px) { .hdi-notes { top: 2px; left: 84px; right: auto; } } /* 電腦：道具那壹句放左上角「賭神版」旁邊，不蓋牌和下注的字 */
 .hd-felt .hdi-bar .btn:not(.primary) { border: 1px solid #E0B84C; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #FFF6DC; } .hd-felt .hdi-bar .btn { text-shadow: none; } /* 「先不要」要看得出是鈕 */
 .hd-felt .seats-seat.at-me .cas-hand > .cas-card.hdi-pick { outline: 3px dashed #FFD34D; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(12, 24, 16, .85); cursor: pointer; } /* 變牌：看得出要點哪張 */
