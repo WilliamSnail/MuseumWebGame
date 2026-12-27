@@ -100,13 +100,14 @@ const spillGlow = () => soften(128, 128, g => { // 貼著箱子最亮，往外�
 const HALO = 0.3; // 縫前面那團光
 const clothTex = () => soften(64, 64, g => { g.fillStyle = "#3f5468"; g.fillRect(0, 0, 64, 64); g.strokeStyle = "#cfc3a2"; g.lineWidth = 2; for (let y = 8; y < 64; y += 16) for (let x = 8 + (y % 32 ? 8 : 0); x < 64; x += 16) { g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 3, y); g.moveTo(x, y - 3); g.lineTo(x, y + 3); g.stroke(); } });
 
-export function makeChest() {
+// small：小寶箱（只有牌桌道具）：整個縮小、蓋子換成青綠色
+export function makeChest(small = false) {
   const g = new Group(), spin = new Group(), lid = new Group(), lock = new Group(), fx = new Group(), tex = skin(), wood = new MeshLambertMaterial({ map: tex, color: "#c6c0bd", emissiveMap: tex, emissive: new Color("#ffffff"), emissiveIntensity: 0.3 });
   const ink = new MeshBasicMaterial({ color: "#120a06", side: BackSide }), solid = geo => { // 外面壹圈深色的線，跟旁邊紙板畫的線搭；暗的木頭在亮的地板上也分得開
     const m = new Mesh(geo, wood), o = geo.clone(), p = o.attributes.position, box = (geo.computeBoundingBox(), geo.boundingBox), mid = box.getCenter(new Vector3()), size = box.getSize(new Vector3()); for (let i = 0; i < p.count; i++) p.setXYZ(i, ...["x", "y", "z"].map((k, j) => mid[k] + (p.array[i * 3 + j] - mid[k]) * (1 + 0.034 / size[k])));
     m.castShadow = m.receiveShadow = true; m.userData.cap3d = true; m.add(new Mesh(o, ink)); return m; }; // cap3d：打蠟的地板要倒映它
   const hoop = new Mesh(new TorusGeometry(0.042, 0.0125, 6, 12, Math.PI), new MeshLambertMaterial({ color: "#a07a40", emissive: "#5a4222", emissiveIntensity: 0.6 })); hoop.castShadow = true;
-  lid.add(solid(lidShape())); lid.position.set(0, H, -R); lock.add(solid(lockShape()), hoop); spin.add(solid(bodyShape()), lid, lock); g.add(spin, fx);
+  const top = solid(lidShape()); if (small) { top.material = wood.clone(); top.material.color.set("#5fc4b0"); g.scale.setScalar(0.66); } lid.add(top); lid.position.set(0, H, -R); lock.add(solid(lockShape()), hoop); spin.add(solid(bodyShape()), lid, lock); g.add(spin, fx);
   // 光：add 是疊上去變亮的，平常不畫
   const light = (map, color, parent) => { const m = new Mesh(plane, new MeshBasicMaterial({ map, color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })); m.renderOrder = 6; m.onAfterRender = () => { m.userData.drawn = true; if (m.material.opacity <= 0.004) m.visible = false; }; parent.add(m); return m; }, dim = (m, v) => { m.material.opacity = v; m.visible = v > 0.004 || !m.userData.drawn; }; // 進場先畫壹次看不見的：材質那時候就編好，打開才不會卡
   const round = roundGlow(), pool = light(round, "#ffb552", spin), beam = light(beamGlow(), "#ffc565", fx), gold = light(round.clone(), "#ffd24a", spin), halo = light(round.clone(), "#ffb04a", fx), spill = light(spillGlow(), "#ff8a1e", spin); [gold, halo, spill].forEach(m => { m.material.map.needsUpdate = true; });
