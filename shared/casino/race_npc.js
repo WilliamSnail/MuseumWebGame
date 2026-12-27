@@ -7,9 +7,10 @@
 import { casRaceCell, casRaceDate } from "./race.js";
 import { NUM } from "../core/config.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
-import { npcCasAccept, npcCasBet, npcCasFree, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasStyle, npcCasTake, npcCasTop } from "./npc.js";
+import { npcCasAccept, npcCasBet, npcCasFree, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasSpare, npcCasStyle, npcCasTake, npcCasTop } from "./npc.js";
 import { casRaceThrowNo } from "./race.js";
 import { casRaceSay } from "./race_say.js";
+import { npcMvComing, npcMvDone, npcMvDrop, npcMvLeaving, npcMvShow, npcMvWhere } from "./npc_move.js";
 
 export const RACE_PID = "race"; // 旅客在哪一桌（house.npcCas.at 的 pid）
 export const casRaceNpcUid = id => "npc:" + id;
@@ -22,7 +23,7 @@ const sleepy = state => [0, 1, 2, 3, 4].filter(p => state.cond.form[p] === 2);
 // 一位坐到跑道邊
 export function casRaceNpcSit(state, ctx, n, host, now) {
   npcCasTop(ctx.house, n); // 四位常客身上見底就先補（跟牌桌一樣）
-  const until = npcCasAccept(ctx.house, ctx.day, n, RACE_PID, host, now, ctx.secret);
+  const until = npcCasAccept(ctx.house, ctx.day, n, RACE_PID, host, now, ctx.secret, "race");
   state.npcs[n.id] = { name: n.name, host: host || null, until };
   casRaceSay(state, ctx, n.id, "sit");
 }
@@ -47,10 +48,34 @@ export function casRaceNpcDrop(state, ctx, now) {
   if (Object.keys(state.npcs).length || state.autoRace === state.race) return;
   state.autoRace = state.race;
   const rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|racedrop`, casRaceDate(state.race))), free = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters);
+  // 別桌約好的不半路帶走
+  for (let i = free.length - 1; i >= 0; i--) if (npcMvWhere(ctx.house, free[i].id, now, RACE_PID, "race") !== "free") free.splice(i, 1);
   for (let k = 1 + Math.floor(rnd() * 2); k > 0 && free.length; k--) {
     const [x] = free.splice(Math.floor(rnd() * free.length), 1), n = person(ctx, x.id);
     if (n) casRaceNpcSit(state, ctx, n, null, now);
   }
+}
+
+// 邀別桌的旅客（決定 0278，npc_move.js）。放人：被約走的，押的那注結算完就走。收人：別桌放了、約他的館友還在看、站得下、押得起才站過來
+export function casRaceNpcMove(state, ctx, now, watching) {
+  const hs = ctx.house;
+  if (!hs.npcCas) return;
+  for (const id of Object.keys(state.npcs)) {
+    if (!npcMvLeaving(hs, id, now, RACE_PID, "race") || state.bets.some(b => b.uid === casRaceNpcUid(id) && !state.settled)) continue;
+    casRaceSay(state, ctx, id, "leave");
+    npcCasFree(hs, id, RACE_PID); delete state.npcs[id];
+  }
+  // 約定說他在跑道邊、其實沒有站著：記號拿掉
+  for (const [id, w] of Object.entries(hs.npcCas.wait || {})) if (w && w.from === RACE_PID && w.fg === "race" && !state.npcs[id] && ((hs.npcCas.at || {})[id] || {}).pid === RACE_PID) npcCasFree(hs, id, RACE_PID);
+  for (const [id, w] of npcMvComing(hs, now, RACE_PID, "race")) {
+    if ((hs.npcCas.at || {})[id]) continue; // 原桌還沒放人
+    const n = person(ctx, id), ok = !!n && watching.includes(w.host) && !casRaceNpcFull(state) && npcMvWhere(hs, id, now, RACE_PID, "race") !== "dive";
+    if (ok) npcCasTop(hs, n); // 先補錢再看押不押得起
+    npcMvDrop(hs, id);
+    if (ok && npcCasSpare(hs, n) >= NUM.casino.minBet) { npcMvDone(hs, id, now); casRaceNpcSit(state, ctx, n, w.host, now); }
+  }
+  const list = npcMvShow(hs, now, RACE_PID, "race", ctx.npcList);
+  if (list.length) state.coming = list; else delete state.coming;
 }
 
 // 第 1 步：每位加一次油；阿嬤看到想睡的丟抱枕（旅客的抱枕全部加起來最多一個，casRaceThrowNo 擋）

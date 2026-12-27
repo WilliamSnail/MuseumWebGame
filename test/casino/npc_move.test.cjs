@@ -212,5 +212,49 @@ T("取消以後原桌要再推一下，「打完去哪」拿掉", W => {
   assert.ok((W.ctx.mvAlso || []).some(x => x.pid === "p1" && x.g === "bj"), JSON.stringify(W.ctx.mvAlso));
   adv(W, b, when + S); assert.ok(!seat(b, W.id).npc.going); assert.ok(seat(b, W.id), "人還坐著");
 });
+// ---------- 賽馬那桌（全館一場） ----------
+function race(W) { W.ctx.rnd = W.G.mulberry32(11); return W.G.casRaceRoomNew(); }
+const rstep = (W, st, uid, d, at) => W.G.casRaceRoomStep(st, W.ctx, uid, uid, d, at);
+function rinvite(W, st, uid, at) {
+  for (let k = 0; k < 40; k++) {
+    W.G.npcCasFix(W.house, DAY); W.house.npcCas.cool = {}; if (W.house.npcCas.by[W.id]) W.house.npcCas.by[W.id].n = 0;
+    const r = rstep(W, st, uid, { act: "npcInvite", id: W.id }, at);
+    if (!r.ok || r.invite.accepted) return r;
+  }
+  throw new Error("一直被拒絕");
+}
+T("跑道邊的旅客被 21 點桌約：押的那注沒結算先不走；結算完走，新桌收，只有一個位子", W => {
+  W = mk(W); const G = W.G, st = race(W);
+  assert.ok(rinvite(W, st, "a", W.at).invite.accepted); assert.ok(st.npcs[W.id]); assert.strictEqual(W.house.npcCas.at[W.id].g, "race");
+  const b = bj(W, "p2", "b"), r = invite(W, b, "b", W.at); assert.ok(r.accepted && r.coming, JSON.stringify(r));
+  st.bets.push({ uid: "npc:" + W.id, name: "x", npc: true, k: "first", p: 0, amt: 1, m: 2 }); st.settled = false;
+  G.casRaceNpcMove(st, W.ctx, W.at + S, ["a"]); assert.ok(st.npcs[W.id], "押著不走");
+  adv(W, b, W.at + S); assert.ok(!seat(b, W.id));
+  st.settled = true; G.casRaceNpcMove(st, W.ctx, W.at + 2 * S, ["a"]); assert.ok(!st.npcs[W.id]);
+  adv(W, b, W.at + 3 * S); assert.ok(seat(b, W.id)); assert.strictEqual(chairs(W), 1);
+});
+T("21 點桌上的旅客被賽馬邀：打完那手才走，跑道邊下一次動作收人，錢不多不少", W => {
+  W = mk(W); const b = playingBj(W), st = race(W), at = b.deadline - 5 * S, was = money(W);
+  const r = rinvite(W, st, "b", at); assert.ok(r.invite.accepted && r.invite.coming, JSON.stringify(r));
+  same(st.coming.map(x => x.id), [W.id]); assert.ok(!st.npcs[W.id]);
+  finishBj(W, b); assert.ok(!seat(b, W.id));
+  rstep(W, st, "b", { act: "tick" }, at + 2 * S);
+  assert.ok(st.npcs[W.id], "站到跑道邊"); assert.ok(!st.coming); assert.strictEqual(W.house.npcCas.at[W.id].pid, "race");
+  assert.ok(!W.house.npcCas.wait[W.id]); assert.strictEqual(money(W), was);
+});
+T("沒人邀自己來的旅客，不帶走別桌約好的", W => {
+  W = mk(W); const G = W.G, st = race(W);
+  for (const v of G.npcCasInvitable(W.house, DAY, W.at, SEC, LIST, null)) G.npcMvBook(W.house, DAY, v.id, W.at, "p9", "bj", "c");
+  for (let k = 0; k < 6; k++) { st.autoRace = null; G.casRaceNpcDrop(st, W.ctx, W.at); }
+  same(Object.keys(st.npcs), []);
+});
+T("賽馬這邊取消、約人的走了：約定收掉，原桌「打完去哪」拿掉", W => {
+  W = mk(W); const b = playingBj(W), st = race(W), at = b.deadline - 5 * S;
+  assert.ok(rinvite(W, st, "b", at).invite.coming); adv(W, b, at); assert.strictEqual(seat(b, W.id).npc.going, "賽馬");
+  assert.ok(rstep(W, st, "b", { act: "npcCancel", npc: W.id }, at).ok); assert.ok(!W.house.npcCas.wait[W.id]); assert.ok(!st.coming);
+  assert.ok((W.ctx.mvAlso || []).some(x => x.pid === "p1" && x.g === "bj"));
+  assert.ok(rinvite(W, st, "b", at + S).invite.coming); rstep(W, st, "b", { act: "leave" }, at + 2 * S);
+  assert.ok(!W.house.npcCas.wait[W.id]); assert.ok(!st.coming);
+});
 console.log(`邀別桌的旅客：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
