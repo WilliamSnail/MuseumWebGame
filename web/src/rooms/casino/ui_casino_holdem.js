@@ -283,12 +283,8 @@ function invite() {
 let waiting = 0;
 const later = () => { if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; draw(); }); }; // 拉桿壹拉很多次，壹格畫面只重畫壹次
 const DO = {
-<<<<<<< HEAD
-  back: backToCasino, leave, invite,
-  mvCancel: id => quiet(H, { act: "npcCancel", pid: H.pid, npc: id }), // 不等別桌那位了
-=======
   back: backToCasino, leave, invite, redraw: () => draw(), tune: on => { H.tuneOpen = on; draw(); },
->>>>>>> origin/main
+  mvCancel: id => quiet(H, { act: "npcCancel", pid: H.pid, npc: id }), // 不等別桌那位了
   item: k => { H.item = k; H.pick = null; H.itemHand = H.view && H.view.hand; H.mode = ""; draw(); },
   use: k => { if (k === "swap" || k === "ink") openMine(H, true); if (k === "us" || k === "west" || k === "swap" || k === "ink") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
   picked: x => useItem(H, H.pick.k, x),
