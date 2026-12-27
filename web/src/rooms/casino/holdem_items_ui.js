@@ -222,7 +222,7 @@ export function tableNotes(v) {
   const me = v.seats.find(s => s.me), look = (hi.pub || []).find(e => e.k === "us" && me && e.to === me.uid && me.hole[e.idx] >= 0);
   const over = v.phase !== "play", list = [];
   if (hi.rest && over) list.push(h("div", { class: "hdi-rest" }, h("small", null, "沒發出來的"), handEl(hi.rest, { label: "沒發出來的公共牌" })));
-  const done = over ? [hi.west && "剛剛有人戴了隱形眼鏡。", hi.inked && "剛剛有人用過藥水。", hi.edited && "剛剛有人寫過假牌。", hi.inkBack && "沒有人用漂亮國眼鏡看，退你壹瓶。"].filter(Boolean) : [];
+  const done = over ? [hi.west && "剛剛有人戴了隱形眼鏡。", hi.inked && "剛剛有人用過藥水。", hi.edited && "剛剛有人寫過假牌。", hi.inkBack && "沒有人用漂亮國過時款看，退你壹瓶。"].filter(Boolean) : [];
   if (done.length) list.push(h("p", null, done.map(t => h("span", null, t)))); // 併成壹塊：輪流顯示只排得下兩樣
   const saw = (over && hi.inkSeen) || []; // 只有寫的人有：自己壹行、醒目，不跟公布的輪流
   if (!list.length && !saw.length && look) list.push(h("p", { class: "warn" }, hi.relabel && hi.relabel.by ? `${hi.relabel.by} 看了你寫字的那張` : `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
