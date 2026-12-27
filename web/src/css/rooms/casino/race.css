@@ -741,8 +741,6 @@ body.reduce-motion .race-dot { transition: none; }
 .race-mine { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; } .race-mine > small { font-size: var(--type-tiny); font-weight: 800; }
 .race-mine .race-chip-face, .race-mine .race-chip-face .race-art { width: 18px; height: 18px; } .race-mine .race-chip .rbet-ico { width: 22px; height: 18px; } .race-mine .race-chip .rbet-arrow { width: 16px; height: 14px; }
 .race-redo { min-height: 36px; padding: 2px 12px; border: 1px solid #7A4A10; border-radius: 6px; background: #FFF6DC; color: #4A2A08; font: inherit; font-size: var(--type-tiny); font-weight: 800; cursor: pointer; }
-@media (max-width: 999px) { .race-redo { min-height: 40px; } } /* 手機要好按 */
-@media (max-width: 999px) and (max-height: 700px) { .race.combo .race-more.short .race-redo { position: relative; z-index: 3; margin-block: -8px; } } /* 矮手機：鈕照樣 40 高，但不撐高那壹行（撐高了跑道變矮、佩佩會被切） */
 .race.combo .race-stake { position: absolute; top: 28px; left: 50%; translate: -50% 0; z-index: 2; padding: 0 4px; border-radius: 10px; background: #7A1F28; color: #FFF6DC; pointer-events: none; }
 .race.combo .race-stake-row em, .race.combo .race-stack { display: none; }
 .race.combo .race-stake-row b { font-size: var(--type-tiny); }
@@ -773,8 +771,11 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-go { order: 3; flex: none; min-height: 52px; }
   .race.combo .race-go .race-face2, .race.combo .race-go .race-face2 .race-art { width: 24px; height: 24px; }
   .race[data-step="run"] .race-on .seats-face:nth-of-type(n+3) { display: none; } /* 猜兩隻的壹筆算兩隻，卡片上的頭像變多：最多兩個 */
-  .race.combo .race-stake { top: auto; bottom: -8px; padding-inline: 4px; white-space: nowrap; box-shadow: 0 0 0 2px #F3EBD8; } /* 金額貼在卡片下緣、壹半在外面：不佔高度，也不蓋佩佩和賠率 */
-  .race.combo[data-step="bet"] .race-pepe { padding-bottom: 6px; } .race.combo[data-step="bet"] .race-pepe .race-odd { line-height: 1; } /* 讓出下緣給小牌，卡片高度差不多 */
+  .race.combo .race-stake { top: auto; bottom: -6px; padding-inline: 6px; line-height: 1.15; white-space: nowrap; } /* 金額貼在卡片下緣、壹半在外面：不佔高度，也不蓋佩佩和賠率 */
+  .race.combo[data-step="bet"] .race-pepe > .race-art { width: 32px; height: 32px; } .race.combo[data-step="bet"] .race-pepe { padding-bottom: 10px; } /* 佩佩小壹點，名字和賠率往上，下緣讓給小牌；卡片高度不變 */
+  /* 「重選」放白條最右邊（下面沒有籌碼）：看起來跟白條壹樣高，按得到的範圍透明地往下到 40 */
+  .race.combo .race-more.slim .race-redo { order: 9; margin-left: auto; align-self: flex-start; position: relative; isolation: isolate; display: flex; justify-content: center; align-items: center; height: 40px; min-height: 40px; margin-bottom: -16px; padding: 0 8px 16px; border: 0; background: none; line-height: 1; }
+  .race.combo .race-more.slim .race-redo::before { content: ""; position: absolute; inset: 0 0 16px; z-index: -1; border: 1px solid #7A4A10; border-radius: 6px; background: #FFF6DC; }
 }
 @media (max-width: 999px) and (max-height: 700px) {
   .race.combo[data-step="bet"] .race-detail { display: block; }
@@ -784,6 +785,9 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-kind button { min-height: 40px; }
   .race.combo .race-kind .rbet-ico { width: 54px; height: 38px; }
   .race.combo .race-pepe > .race-art { width: 36px; height: 36px; }
+  .race.combo[data-step="bet"] .race-pepe > .race-art { width: 28px; height: 28px; }
+  .race.combo .race-more.slim.short { flex-wrap: nowrap; } .race.combo .race-more.short .race-mine { min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+  .race.combo .race-more.short .race-redo { margin-bottom: -22px; padding-bottom: 22px; } .race.combo .race-more.short .race-redo::before { bottom: 22px; }
   .race.combo .race-bet .blackjack-chip { width: 30px; height: 30px; min-height: 30px; font-size: 10px; /* 字級略過：矮手機的小籌碼 */ white-space: nowrap; }
   .race.combo .race-go { min-height: 44px; }
   .race.combo .race-do { display: none; }

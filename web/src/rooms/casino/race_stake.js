@@ -7,9 +7,9 @@ const STACK = 6; // 疊到 6 枚為止，數字照加
 const COLOR = { 100: "#B32D2D", 1000: "#2B5FA8", 10000: "#2E7D4A", 100000: "#26221F" };
 
 // stake：stakeOf 給的那幾列。bare：卡片很窄，只寫數字
-// full：手機卡片窄，「滿了」跟金額寫在同壹個小牌（自己沒押也寫）；寬度放不下寫「滿」
+// full：手機卡片窄，「滿了」跟金額寫在同壹個小牌（自己沒押也寫）；寬度窄，只寫「滿」
 export function stakeEl(stake, KIND, bare, full) {
-  const said = amt => (!full ? amt : amt.length > 5 ? `${amt} 滿` : `${amt} 滿了`);
+  const said = amt => (!full ? amt : `${amt} 滿`);
   if (!stake.length) return full ? h("span", { class: "race-stake" }, h("span", { class: "race-stake-row" }, h("b", null, "滿了"))) : null;
   const n = stake.reduce((a, x) => a + x.n, 0);
   return h("span", { class: "race-stake" },
