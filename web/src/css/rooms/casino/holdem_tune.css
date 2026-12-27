@@ -17,6 +17,12 @@
 .hd-tk-go { flex: none; padding: 4px 8px; border-radius: 6px; font-size: var(--type-small); font-weight: 800; color: #2B1804; background: linear-gradient(#F6DC93, #C8963C); }
 .nb-casino .hd-felt .hd-tunekey.corner { position: absolute; z-index: 6; right: 8px; top: 8px; min-height: 44px; gap: 4px; padding: 0 8px 0 4px; }
 .hd-tunekey.corner .hd-tk-disc { width: 40px; height: 40px; margin: 0; } .hd-tunekey.corner .hd-tk-go, .hd-tunekey.corner .hd-tk-long, .hd-tunekey:not(.corner) .hd-tk-short { display: none; }
+/* 高度夠的畫面做高壹點（翊文 12-27）；矮的（1366×650、375×740）留 52，再高會壓到名牌 */
+@media (min-width: 761px) and (min-height: 761px) {
+  .nb-casino .hd-felt .hdi-eds .hd-tunekey { min-height: 80px; gap: 12px; padding: 4px 12px; } .hdi-eds .hd-tk-disc { width: 72px; height: 72px; }
+  .hdi-eds .hd-tk-name small { font-size: var(--type-body); } .hdi-eds .hd-tk-name b { font-size: 1.5rem; } .hdi-eds .hd-tk-go { padding: 8px 12px; font-size: var(--type-body); }
+}
+@media (max-width: 760px) and (min-height: 840px) { .nb-casino .hd-felt .hdi-eds .hd-tunekey { min-height: 68px; } .hdi-eds .hd-tk-disc { width: 64px; height: 64px; } }
 @media (min-width: 761px) and (max-height: 760px) { .hd-felt.hd-felt:has(.hdi-eds .hd-tunekey) .hdi-eds { top: 24px; gap: 6px; } .hd-felt.hd-felt:has(.hdi-eds .hd-tunekey) .hdi-ed-pic img { height: 74px; } } /* 矮的電腦：卡片縮壹點，點唱牌才不壓到名牌 */
 @media (min-width: 761px) { .hd-felt.hd-felt:has(.hdi-eds .hd-tunekey) .seats-print { translate: 24% 0; } } /* 點唱牌在左邊：桌布的字往右讓，不要剩半個 */
 .hd-tunewrap { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 12px; background: rgba(0, 0, 0, .5); }
