@@ -79,33 +79,47 @@ function cardEl(st, v, act) {
   const hi = v.hi;
   const k = st.item, it = infoOf(hi, k), n = k === "radio" ? null : haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : whyOf(v, k);
   const tune = k === "radio" ? st.radioTune || v.radio.tune : "", tunes = k !== "radio" ? null : h("div", { class: "hd-tune-row hdi-tunes", role: "group", "aria-label": "選壹首" }, HD_TUNES.map(x => h("button", { type: "button", class: "bk-chip" + (tune === x.id ? " on" : ""), "aria-pressed": String(tune === x.id), onClick: () => { st.radioTune = x.id; act.item("radio"); } }, x.name)));
-  return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : ""), role: "dialog", "aria-label": it.name },
+  return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : "") + (k === "ink" ? " hdi-tall" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(modelOf(hi, k)),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
-    h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
+    h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? [canWrite(hi) ? h("span", null, "改記號：寫成別張，戴眼鏡看它的人看到你寫的。") : null, markList(hi.marks || [])] : null),
     tunes,
     why ? h("p", { class: "hdi-why" }, why) : null,
-    why ? null : h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), btn(it.go, () => act.use(k), "small primary", { disabled: st.busy || (k === "radio" && !tune) ? true : null })));
+    why && !(k === "ink" && canWrite(hi)) ? null : h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), k === "ink" && canWrite(hi) ? btn("改記號", () => act.use("relabel"), "small", { disabled: st.busy ? true : null }) : null,
+      why ? null : btn(it.go, () => act.use(k), "small primary", { disabled: st.busy || (k === "radio" && !tune) ? true : null })));
 }
-const pickSay = p => (p.k === "swap" ? "點你要換的那張牌" : p.k === "ink" ? "點你要做記號的那張牌" : "點壹位對手，看他的牌");
+// ---------- 改記號（藥水的第二種用法）：點自己的底牌 → 選花色和數字 → 按了才用掉 ----------
+const canWrite = hi => "relabel" in hi.why && !hi.why.relabel;
+function writePanel(st, v, act) {
+  const p = st.pick, me = v.seats.find(s => s.me), seen = v.board.concat((me && me.hole) || []), suit = p.suit || 0, red = i => i === 1 || i === 2;
+  return h("div", { class: "hdi-card hdi-tall hdi-write", role: "dialog", "aria-label": "改記號" },
+    h("p", { class: "hdi-head" }, h("b", null, `把 ${cardName(me.hole[p.idx])} 寫成哪壹張`), h("small", null, `剩 ${v.hi.have.ink} 瓶`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
+    h("div", { class: "hdi-suits", role: "group", "aria-label": "花色" }, CAS_SUITS.map((t, i) => h("button", { type: "button", class: "hdi-suit" + (i === suit ? " on" : "") + (red(i) ? " red" : ""), "aria-pressed": String(i === suit), onClick: () => act.suit(i) }, t))),
+    h("div", { class: "hdi-ranks", role: "group", "aria-label": "數字" }, CAS_RANKS.map((t, i) => { const c = suit * 13 + i; return h("button", { type: "button", class: "hdi-rank" + (c === p.card ? " on" : ""), "aria-pressed": String(c === p.card), disabled: seen.includes(c) ? true : null, onClick: () => act.card(c) }, String(t)); })),
+    h("p", { class: "hdi-warn" }, "灰的是你看得到的牌，不能寫。按下就用掉壹瓶，沒人戴眼鏡看也壹樣。之後換掉這張，藥水不退。"),
+    h("div", { class: "hdi-go" }, btn("先不要", () => act.item(null), "small"), btn(p.card == null ? "先選壹張" : `寫成 ${cardName(p.card)}`, () => act.write(), "small primary", { disabled: p.card == null || st.busy ? true : null })));
+}
+const pickSay = (p, hi) => (p.k === "swap" ? (hi.relabel ? "點你要換的那張（換掉寫字的那張，藥水不退）" : "點你要換的那張牌") : p.k === "relabel" ? "點你要改的那張牌" : p.k === "ink" ? "點你要做記號的那張牌" : "點壹位對手，看他的牌");
 export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
   const left = radioLeft(v); clearTimeout(st.radioTimer); if (left) st.radioTimer = setTimeout(() => act.redraw(), left + 80); // 放完了：鈕自己亮回來
-  if (st.pick) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick)), btn("先不要", () => act.item(null), "small"));
+  if (st.pick && st.pick.idx == null) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick, hi)), btn("先不要", () => act.item(null), "small"));
   const one = k => {
-    const it = infoOf(hi, k), all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = whyOf(v, k); // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
+    const it = infoOf(hi, k), all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = k === "ink" && canWrite(hi) ? "" : whyOf(v, k); // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
     return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (n === 0 ? " out" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) },
       h("i", null, deskPic(modelOf(hi, k))),
       h("span", null, h("b", null, k === "ring" && window.innerWidth <= 760 ? "戒指" : it.tiny && window.innerWidth <= 1500 ? it.tiny : it.short), n == null ? null : h("em", null, n === 0 ? "用完" : String(n))));
   };
   // 左邊看牌用的、右邊其他的；每邊高的排前面（電腦在後排）。沒開的不畫、不留空位
   const side = (cls, ks) => h("div", { class: "hdi-side " + cls }, ks.filter(k => ITEMS[k] && (k !== "ink" || "ink" in hi.why) && (k !== "radio" || v.radio)).map(one));
-  return h("div", { class: "hdi-bar desk", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, v, act) : null, side("l", LOOK), side("r", REST));
+  return h("div", { class: "hdi-bar desk", role: "group", "aria-label": "牌桌道具" }, st.pick ? writePanel(st, v, act) : st.item ? cardEl(st, v, act) : null, side("l", LOOK), side("r", REST));
 }
 
 // ---------- 桌上：看到的牌、誰做了什麼、選看誰 ----------
 // 蓋在某張牌上的框。畫完才量得到位置，所以等下壹格
 function overCard(card, cls, kid) {
+  // 框是下壹格才貼的：先在牌上記壹筆，位子的「長相」才會跟著變，重畫才不會留著舊的那份（casino_keep.js）
+  card.dataset.over = (card.dataset.over || "") + cls + (kid ? kid.textContent : "") + ";";
   requestAnimationFrame(() => {
     const wrap = card.closest(".seats-cards"); if (!wrap) return;
     const w = card.offsetWidth, i = [...card.parentNode.children].indexOf(card), me = !!card.closest(".at-me"), deg = -Math.sin(i * 2.3 + (me ? 1 : 3)) * 0.028 * 180 / Math.PI;
@@ -153,8 +167,12 @@ export function decorSeats(st, v, seats) {
     const el = by.get(g.uid), c = el && el.querySelectorAll(".seats-cards .cas-card")[g.idx];
     if (c) overCard(c, "hdi-inked", h("span", { class: "hdi-inkn", role: "img", "aria-label": "你做過記號的牌 " + cardName(g.card) }, cardName(g.card)));
   }
-  if (st.pick && me) {
-    if (st.pick.k === "swap" || st.pick.k === "ink") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); overCard(c, "hdi-picking"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", (st.pick.k === "ink" ? "做記號 " : "換掉 ") + cardName(me.hole[i])); }); }
+  // 自己寫過字的那張：寫了什麼只有自己看得到
+  if (hi.relabel && me) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".seats-cards .cas-card")[hi.relabel.idx]; if (c) overCard(c, "hdi-wrote", h("span", { class: "hdi-wrotet" }, "寫著 " + cardName(hi.relabel.card))); }
+  // 選好要改哪張了：那張牌壹直亮著
+  if (st.pick && me && st.pick.k === "relabel" && st.pick.idx != null) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".seats-cards .cas-card")[st.pick.idx]; if (c) overCard(c, "hdi-picking"); }
+  if (st.pick && me && st.pick.idx == null) {
+    if (["swap", "ink", "relabel"].includes(st.pick.k)) { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); overCard(c, "hdi-picking"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", (st.pick.k === "ink" ? "做記號 " : st.pick.k === "relabel" ? "改記號 " : "換掉 ") + cardName(me.hole[i])); }); }
     else for (const s of v.seats) if (!s.me && (s.st === "in" || s.st === "allin")) { const el = by.get(s.uid); if (el) { el.classList.add("hdi-pick"); el.setAttribute("role", "button"); el.tabIndex = 0; } }
   }
 }
@@ -175,7 +193,8 @@ export function bindPick(area, state, act) {
   area.dataset.hdi = "1";
   const go = e => {
     const st = state(); if (!st || !st.pick) return;
-    if (st.pick.k === "swap" || st.pick.k === "ink") { const c = e.target.closest(".cas-card[data-pick]"); if (c) { e.stopPropagation(); act.picked({ idx: Number(c.dataset.pick) }); } }
+    if (st.pick.idx != null) return; // 選好哪張了，接著在小框裡選
+    if (["swap", "ink", "relabel"].includes(st.pick.k)) { const c = e.target.closest(".cas-card[data-pick]"); if (c) { e.stopPropagation(); act.picked({ idx: Number(c.dataset.pick) }); } }
     else { const s = e.target.closest(".seats-seat.hdi-pick"); if (s) { e.stopPropagation(); act.picked({ to: s.dataset.uid }); } }
   };
   area.addEventListener("click", go, true);
@@ -188,7 +207,8 @@ export function tableNotes(v) {
   const over = v.phase !== "play", list = [];
   if (hi.rest && over) list.push(h("div", { class: "hdi-rest" }, h("small", null, "沒發出來的"), handEl(hi.rest, { label: "沒發出來的公共牌" })));
   if (hi.west && over) list.push(h("p", null, "剛剛有人戴了隱形眼鏡。"));
-  if (!list.length && look) list.push(h("p", { class: "warn" }, `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
+  if (hi.edited && over) list.push(h("p", null, "剛剛有人改過記號。"));
+  if (!list.length && look) list.push(h("p", { class: "warn" }, hi.relabel && hi.relabel.idx === look.idx ? `${look.nick} 看了你寫字的那張` : `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
   return list.length ? h("div", { class: "hdi-notes" + (list.length > 1 ? " two" : ""), role: "status" }, list) : null;
 }
 

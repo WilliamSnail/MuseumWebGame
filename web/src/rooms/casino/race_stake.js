@@ -6,13 +6,13 @@ const STACK = 6; // 疊到 6 枚為止，數字照加
 // 籌碼的顏色跟下面按的那顆壹樣（blackjack.css 的 .c0～.c3）
 const COLOR = { 100: "#B32D2D", 1000: "#2B5FA8", 10000: "#2E7D4A", 100000: "#26221F" };
 
-// stake：stakeOf 給的那幾列
-export function stakeEl(stake, KIND) {
+// stake：stakeOf 給的那幾列。bare：卡片很窄，只寫數字
+export function stakeEl(stake, KIND, bare) {
   if (!stake.length) return null;
   const n = stake.reduce((a, x) => a + x.n, 0);
   return h("span", { class: "race-stake" },
     h("span", { class: "race-stack", "aria-hidden": "true" }, stake.flatMap(x => x.units).slice(-STACK).map(u => h("i", { style: `background:${COLOR[u]}` }))),
-    stake.map(x => h("span", { class: "race-stake-row" }, stake.length > 1 || x.k === "pair" || x.k === "order" ? h("small", null, KIND[x.k]) : null, h("b", null, `共 ${casNum(x.amt)}`), h("em", null, `${x.n} 次`))));
+    stake.map(x => h("span", { class: "race-stake-row" }, stake.length > 1 || x.k === "pair" || x.k === "order" ? h("small", null, KIND[x.k]) : null, h("b", null, bare ? casNum(x.amt) : `共 ${casNum(x.amt)}`), h("em", null, `${x.n} 次`))));
 }
 
 // a：按下去的鈕在哪（getBoundingClientRect）；card()：落在哪張卡（中間可能重畫過，落地的時候才找）
