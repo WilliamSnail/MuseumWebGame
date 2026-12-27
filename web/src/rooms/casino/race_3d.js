@@ -12,6 +12,7 @@
 //  誰在第幾秒跑到哪在 race_time.js；上坡吃力、下坡順在 race_gait.js；賽道在 race_course.js；白天、晚上的顏色和燈在 race_hall.js；彩帶、抱枕在 race_props.js；五隻長什麼樣在 race_who.js；牆上掛哪幾幅在 shared/story/shown.js。
 //  佩佩是立體的，在 race_troop.js；這裡只說每壹隻站哪、在做什麼（a.mv），擺姿勢在 aim() 最後壹起做。畫布跟 21 點、餐車輪流用（glTable）。只能用 import() 載入。
 // ================================================================
+import { casRaceHorses } from "../../../../shared/casino/race.js";
 import { AdditiveBlending, BackSide, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector3 } from "three";
 import { itemHTML } from "../../core/ui_core.js";
 import { h, snd, stillMotion } from "../../core/ui_dom.js";
@@ -167,7 +168,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
     const fresh = [], ids = v.things.map(c => [c.p, c.d, c.key, c.by, c.beat].join()); [...things.keys()].filter(id => !ids.includes(id)).forEach(id => { freeAll(things.get(id)); things.delete(id); });
     v.things.forEach((c, i) => { let m = things.get(ids[i]); if (!m) { m = lay(c, ids[i]); fresh.push(m); } m.userData.c = c; rest(m); });
     if (liveOf !== made + v.race) { liveOf = made + v.race; live = makeCheers(U.track, v.race || 0); }
-    const was = again && time; time = v.run ? raceTime(v) : null; if (was && time) time = raceJoin(was, time, shown); actors.forEach((a, p) => { a.bet = a.mark.visible = !!(bet && (bet.bets || []).some(b => b.p === p)) }); gold(false); return fresh;
+    const was = again && time; time = v.run ? raceTime(v) : null; if (was && time) time = raceJoin(was, time, shown); actors.forEach((a, p) => { a.bet = a.mark.visible = !!(bet && (bet.bets || []).some(b => casRaceHorses(b).includes(p))) }); gold(false); return fresh;
   }
   const calm = a => { a.mv = { act: "stand", yaw: 0.5 }; a.size = 1; a.mark.scale.setScalar(1); a.mark.position.y = a.top + OVER; a.g.visible = true; a.rank.visible = a.dash.visible = false; a.wind.visible = false; a.zs.forEach(z => { z.visible = false; }); };
   // 想睡的：揉眼睛、頭上飄 Z、身體慢慢歪

@@ -144,10 +144,6 @@ body:has(.nb-table .hd-board) .fx-toasts { top: calc(34.4% + 12px); } @media (mi
 @media (max-width: 760px) { body:has(.nb-table) .fx-toasts { left: 60%; top: 27%; max-width: 62vw; } body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 37%; } body:has(.nb-table .hd-board) .fx-toasts { left: 50%; top: 52%; } }
 /* 邀別桌的旅客：誰打完別桌那手就過來（決定 0278） */
 .seats-state.seats-going { font-size: var(--type-tiny); } .seats-seat:has(> .seats-bub) > .seats-going { visibility: hidden; } /* 跟他說的話不疊在壹起 */
-.seats-coming.on-felt { position: absolute; left: 6%; right: 6%; top: 76%; z-index: 6; }
-.seats-coming.on-felt p { margin: 0 auto; width: fit-content; max-width: 100%; padding: 0 0 0 12px; border-radius: 999px; background: #1B120CEB; border: 1px solid #D9B45A; color: #FFF3CF; font-size: var(--type-small); white-space: nowrap; }
-.seats-coming.on-felt .btn { min-height: 36px; padding-top: 0; padding-bottom: 0; margin: 0; }
-.seats-coming p { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
 /* 約的人佔的那個空位（決定 0278） */
 .seats-empty.seats-wait { cursor: default; overflow: visible; background: #1B120CD9; border-color: #D9B45A; }
 .seats-empty.seats-wait > i { background: none; } .seats-empty.seats-wait .seats-face { width: 100%; height: 100%; }
