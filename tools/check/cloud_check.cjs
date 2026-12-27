@@ -3,7 +3,7 @@
 //   npm run cloud -- reach [--screens bank:股票,lobby] [--sizes p375,d1366]     點擊檢查（ui_reach.cjs），不寫就全部
 //        指名畫面時，整張照片也會存：加 --photos 資料夾，跑完抓回來（12-23，這台電腦開不了瀏覽器的時候用）
 //   npm run cloud -- ui [--screens 畫面] [--sizes phone,desktop]                  版面檢查（ui_check.cjs）
-//        指名「大標誌」：賭場等待的大標誌淡出（casino_wait_check.cjs）；「畫面交換」：畫放大的動畫（swap_check.cjs）。也可以加 --photos
+//        指名「大標誌」：賭場等待的大標誌淡出（casino_wait_check.cjs）；「畫面交換」：畫放大的動畫（swap_check.cjs）；「減少動態」：裝置設了減少動態時賽馬、拆布包照演（motion_walk.cjs）。也可以加 --photos
 //   npm run cloud -- bank [--screens 一直更新,股票賣]                                    銀行每一顆鈕的比對（patch_same.cjs）＋一直更新的檢查（bank_live.cjs）
 //   npm run cloud -- mid [--screens 賭場,拍賣]                                          要登入、多人的（開模擬器：ui_reach_mid.cjs、crate_party.cjs --case reach）
 //   npm run cloud -- mid --screens 腳本:名字 [--photos 資料夾]                  只跑 tools/check/walk/名字.cjs（兩人真的打一遍）
@@ -39,6 +39,7 @@ function deal(list, n, w = () => 1, ok = () => true) {
 const PLAYS = {
   大標誌: ["casino_wait_check.cjs", "mark"],
   畫面交換: ["swap_check.cjs", "swap"],
+  減少動態: ["motion_walk.cjs", "motion"],
   檔案沒載到: ["load_fail_check.cjs", "nofile"],
   "檔案沒載到:舊網頁": ["load_fail_check.cjs", "nofile", "--only", "舊網頁"], // 平常跟著上面那份跑，指名只跑這段
   放著不動: ["idle_anim.cjs", "idle"],

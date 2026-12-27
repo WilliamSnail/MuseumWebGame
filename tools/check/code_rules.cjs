@@ -27,6 +27,7 @@
 //  28. 同一個物件裡，名字不寫兩次（12-25：新加的提示跟原本的「再擲壹次」都叫 again，後面那個蓋掉前面的，不報錯，卡片寫成別的字，照圖才看到）：shared/、web/src/、functions/。
 //  29. 等存檔要有時限（12-25，存檔卡住二十幾秒，按鈕一直沒反應）：web/src 不寫 NET.flush()，用 NET.saved(ms) 或 needSaved(NET)（web/src/core/save_wait.js）。
 //      沒有人在等的（只是送出去）→ 同一行註解「存檔略過：原因」。
+//  30. web/ 不看裝置的「減少動態」（12-27 翊文；11-15 原話：「減少動態我想可以取消了，現在大家不需要這個功能」）：不寫 prefers-reduced-motion，裝置設了的人動畫照演。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -709,6 +710,12 @@ function oldStyles(base) { // 這次動到的樣式檔，改之前的內容全�
   const b = resolveBase(base), was = b ? git(["diff", "--name-only", "--no-renames", "--diff-filter=MD", "-z", b, "--", "web/src/css"]).stdout.split("\0").filter(Boolean) : [];
   return was.length ? git(["show", ...was.map(f => b + ":" + f)]).stdout : "";
 }
+// ---------- 30. 不看裝置的「減少動態」 ----------
+function checkMotion(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) if (/^web\/.*\.(js|css|html)$/.test(f)) read(f).split("\n").forEach((l, i) => { if (l.includes("prefers-reduced-motion")) bad.push(`${f}:${i + 1}：不看裝置的「減少動態」，拿掉 prefers-reduced-motion（翊文 11-15：「減少動態我想可以取消了，現在大家不需要這個功能」）`); });
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -739,6 +746,7 @@ const CHECKS = {
   25: { name: "新加的間距、圓角、按鈕高度用尺度裡的值", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 25 項跳過；CI 會跑）"); return []; } return checkScale(a, oldStyles(o.base), o.read); } },
   28: { name: "同一個物件裡名字不寫兩次（後面的會蓋掉前面的）", run: (files, o) => checkTwice(files, o.read) },
   29: { name: "等存檔要有時限", run: (files, o) => checkFlush(files, o.read) },
+  30: { name: "web/ 不看裝置的「減少動態」", run: (files, o) => checkMotion(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -757,4 +765,4 @@ if (require.main === module) {
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkTwice, checkVh, checkCardW, checkFlush, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkMotion, checkTwice, checkVh, checkCardW, checkFlush, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
