@@ -198,10 +198,11 @@ T("今天沒行程的旅客，記號還在別桌也不列、邀不動", W => {
 T("常客沒錢時走過來：先補錢再看坐不坐得起（21 點）", W => {
   W = mk(W); const G = W.G, from = hd(W, "p1", "a"), to = bj(W, "p2", "b");
   assert.ok(invite(W, from, "a", W.at).accepted); assert.ok(invite(W, to, "b", W.at + S).coming);
-  let topped = false; const spare = G.npcCasSpare, top = G.npcCasTopNews;
-  G.npcCasSpare = () => (topped ? 1e9 : 0); G.npcCasTopNews = (...a) => { topped = true; return false; };
+  // 換掉沙盒裡那兩支（G 只能讀）：沒補錢之前身上是 0，補了才坐得起
+  const g = G.npcCasSpare.constructor("return this")(); let topped = false;
+  g.npcCasSpare = () => (topped ? 1e9 : 0); g.npcCasTopNews = () => { topped = true; return false; };
   adv(W, from, W.at + 2 * S); for (let k = 0; k < 20 && seat(from, W.id); k++) adv(W, from, from.deadline || W.at + 2 * S);
-  adv(W, to, W.at + 3 * S); G.npcCasSpare = spare; G.npcCasTopNews = top;
+  adv(W, to, W.at + 3 * S);
   assert.ok(seat(to, W.id), JSON.stringify(W.ctx.says));
 });
 T("取消以後原桌要再推一下，「打完去哪」拿掉", W => {
