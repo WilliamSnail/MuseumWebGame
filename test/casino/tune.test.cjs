@@ -43,6 +43,7 @@ T("每一首都有聲音檔，單檔 150 KB 以內", G => {
 const playing = (G, ed = "god") => { const x = table(G, ed); G.hiGift(x.ctx.wallets.A); assert.ok(G.casHStart(x.t, x.ctx, NOW).ok); return x; };
 const press = (G, x, uid, more = {}, now = NOW) => G.casHItem(x.t, uid, Object.assign({ item: "radio", hand: x.t.hand }, more), x.ctx, now);
 T("收音機：關著什麼都不加、按不動", G => {
+  G.NUM.casino.holdem.items.radio = false;
   const x = playing(G);
   assert.ok(!("radio" in G.casHView(x.t, "A", NOW, x.ctx)));
   assert.ok(!press(G, x, "A", { tune: "a" }).ok); assert.ok(!x.t.hiRadio);
