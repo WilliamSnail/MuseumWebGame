@@ -678,3 +678,18 @@ body.reduce-motion .race-dot { transition: none; }
   .race-legend li { display: flex; align-items: center; gap: 2px; }
   .race-legend .race-ico { width: 16px; height: 16px; flex: none; }
 }
+
+/* 四種押法的圖示（race_bet_icons.js） */
+.rbet-ico { display: block; width: 62px; height: 46px; margin: 0 auto; }
+.rbet-ico svg, .rbet-medal svg { width: 100%; height: 100%; overflow: visible; }
+.rbet-ico .rbet-pepe { filter: grayscale(1) sepia(.3) brightness(1.14) contrast(1.4) drop-shadow(0 0 .5px #2A1608) drop-shadow(0 0 .5px #2A1608); }
+.rbet-medal { display: inline-block; width: 16px; height: 19px; vertical-align: -4px; margin-right: 2px; }
+.rbet-pair { height: 16px; vertical-align: -3px; }
+.rbet-how { margin: 6px 0; }
+.rbet-how > div { display: grid; grid-template-columns: 62px 1fr; column-gap: 8px; align-items: center; margin-bottom: 4px; }
+.rbet-how .rbet-ico { grid-row: span 2; }
+.rbet-how dt { font-weight: 800; align-self: end; }
+.rbet-how dd { margin: 0; align-self: start; font-size: var(--type-small); }
+@media (max-width: 999px) and (max-height: 700px) {
+  .race-kinds .rbet-ico { width: 54px; height: 38px; }
+}

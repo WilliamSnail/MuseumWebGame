@@ -187,6 +187,7 @@ export function casRaceReprice(bets, before, after, cap) {
 // 這一筆在「第一是 i、第二是 j」時中不中
 const raceHit = (b, i, j) => (b.k === "first" ? b.p === i : b.k === "two" ? b.p === i || b.p === j
   : b.k === "pair" ? (b.p === i && b.q === j) || (b.p === j && b.q === i) : b.p === i && b.q === j);
+export const casRaceHit = (b, order) => raceHit(b, order[0], order[1]); // 結算卡判斷中不中用同壹份
 const RACE_OUT = []; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (i !== j) RACE_OUT.push([i, j]);
 // 20 種結果下，這些注各淨贏多少（拿回減押的）
 export const casRaceNet = bets => RACE_OUT.map(([i, j]) => bets.reduce((a, b) => a + (raceHit(b, i, j) ? casSbPay(b.amt, b.m) : 0) - b.amt, 0));
