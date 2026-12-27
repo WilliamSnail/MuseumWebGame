@@ -428,6 +428,7 @@ FRIEND_ACTIONS.push({ id: "table", label: "邀請同桌打 21 點", show: p => p
 PARTY_HOOKS.table = {
   open: pid => openTable(pid),
   isOpen: pid => !!(T && T.pid === pid),
+  sitting: () => !!T,
   say: m => {
     if (m.joined) note(`${m.joined} 坐下來了。`, "good");
     if (m.left) note(m.why === "offline" ? `${m.left} 斷線了，離桌了。` : `${m.left} 離桌了。`);
