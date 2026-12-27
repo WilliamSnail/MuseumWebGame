@@ -59,4 +59,4 @@ export function ringMock(flag, chips) {
   if (!flag) return null;
   return Object.entries(NUM.casino.rings.list).map(([k, g]) => { const price = g.price != null ? g.price : RG_PRICE[k], owned = RG.have.includes(k); return { k, name: g.name, watch: !!g.watch, price, like: g.like || null, secs: g.secs || 0, owned, worn: k === RG.wear || k === RG.watch, why: owned ? "" : flag !== "rich" && chips < price ? "籌碼不夠。" : "" }; });
 }
-export const ringMockAct = d => { if (d.act === "ringBuy") RG.have.push(d.k); if (!d.k) RG.watch = ""; else RG[NUM.casino.rings.list[d.k].watch ? "watch" : "wear"] = d.k; };
+export const ringMockAct = d => { if (d.act === "ringBuy") RG.have.push(d.k); if (d.k === "nowatch") RG.watch = ""; else RG[NUM.casino.rings.list[d.k].watch ? "watch" : "wear"] = d.k; };

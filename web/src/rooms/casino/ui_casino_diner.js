@@ -226,7 +226,7 @@ function wearRing(x) {
 
 function takeOffWatch(x) {
   disarm();
-  return casinoAct("ringWear", { k: "", slot: "watch" }, () => { note(`${x.name}拿下來了。`, "good"); });
+  return casinoAct("ringWear", { k: "nowatch" }, () => { note(`${x.name}拿下來了。`, "good"); });
 }
 
 // ---------- 堂主的字條 ----------
