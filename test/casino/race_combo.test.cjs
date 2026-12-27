@@ -79,6 +79,9 @@ T("整場走完：兩種都押得進、畫面看得到第二隻、錢守恆；�
     C.combo.on = on;
     const w = world(4), before = money(w);
     w.go("a", { act: "look" }, at(1));
+    const early = G.casRaceRoomView(w.state, w.ctx.house, DAY, at(2)).was; // 看馬那步的約略賠率
+    assert.strictEqual(!!early.pair && !!early.order, on);
+    if (on) assert.ok(early.order[2].filter(m => m > 0).length === 4, "點了第一隻，配另外四隻各有倍數");
     w.go("a", { act: "tick" }, at(BET));
     const race = w.state.race, bet = (uid, k) => w.go(uid, { act: "bet", race, k, p: 2, q: 0, amt: 1000 }, at(BET + 1));
     if (!on) { assert.ok(!bet("a", "pair").ok && !bet("a", "order").ok); assert.ok(!("pair" in G.casRaceRoomView(w.state, w.ctx.house, DAY, at(BET + 2)).odds)); continue; }
