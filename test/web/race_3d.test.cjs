@@ -143,9 +143,14 @@ test("賽道合起來畫：整條最多 16 塊，白天晚上一樣多", async (
 test("展品：每件都有地方放，離跑道一格以上（手機半格）、不擋到路，一個畫面最多四件；同一條賽道大家看到的一樣", async () => {
   const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"), make = (track, L, small) => { WIDE(small ? 310 : 1234); return makeCourse({ L, track, ver: 1, wax: false, sky: "day" }, { arts: [], small, ready() {} }).userData; };
   for (const small of [false, true]) for (const [track, L] of [[4, 71], [7, 105], [11, 58], [23, 50], [49, 99]]) {
-    const U = make(track, L, small), { spots, at } = U; assert.deepStrictEqual(make(track, L, small).spots, spots); assert.ok(spots.length >= 8, `${track} 號只放了 ${spots.length} 件`); assert.strictEqual(new Set(spots.map(q => q.kind)).size, 8, "同一種只放一件，盆栽兩個");
+    const U = make(track, L, small), { spots, at } = U; assert.deepStrictEqual(make(track, L, small).spots, spots); assert.ok(spots.length >= 13, `${track} 號只放了 ${spots.length} 件`); assert.strictEqual(new Set(spots.map(q => q.kind)).size, 9, "每種都有");
     for (let d = 0; d <= L; d += 0.5) { const p = at(d, 2); spots.forEach(q => assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 2.04 + (small ? 0.4 : 1.5) + q.r, `${track} 號 ${q.kind} 太靠近第 ${d} 格`)); assert.ok(spots.filter(q => Math.abs(q.x - p.x) < (small ? 3 : 8.5) && Math.abs(q.z - p.z + 0.87 * p.y) < (small ? 4.6 : 3.2)).length <= 4, `${track} 號第 ${d} 格看到太多件`); }
   }
+});
+test("五隻佩佩的銅像：每條賽道都到齊，一隻一座，照跑道的順序；形狀夠省", async () => {
+  const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js");
+  for (const small of [false, true]) for (let track = 1; track <= 60; track++) { WIDE(small ? 310 : 1234); const { spots } = makeCourse({ L: 50 + (track * 17) % 56, track, ver: 1, wax: false, sky: "day" }, { arts: [], small, ready() {} }).userData, count = {}; spots.forEach(q => { count[q.kind] = (count[q.kind] || 0) + 1; }); assert.deepStrictEqual(spots.filter(q => q.kind === "statue").map(q => q.lane).sort(), [0, 1, 2, 3, 4], `${track} 號`); Object.entries(count).forEach(([k, n]) => assert.ok(n <= ({ statue: 5, plant: 2 }[k] || 1), `${track} 號 ${k} 放了 ${n} 件`)); }
+  const { statueOf } = await import("../../web/src/fx/pepe_body.js"), g = statueOf(["黑", "俄國8+9"], null); assert.ok(g.index.count / 3 < 2600, `一座 ${g.index.count / 3} 個三角形`); assert.ok(!g.attributes.skinIndex, "站著不動，不用骨頭");
 });
 test("看馬的時候跑道藏著，名字牌整層拿掉（只靠 visibility 會漏出來，疊在旅客名字上）", () => {
   const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src/css/rooms/casino/race_3d.css"), "utf8"); assert.match(css, /\.race\[data-step="cheer"\] \.r3-out \{ display: none; \}/);
