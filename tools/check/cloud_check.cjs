@@ -52,7 +52,7 @@ const PLAYS = {
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
 };
 // 立體動畫一台量不完（12-27：24 分鐘只量到 29 種，一種平均 50 秒）：拆成幾份輪著分，每份 10 分鐘內。種類變多、某份超過 10 分鐘就加一份
-const FX_PARTS = 6, fxParts = () => { const all = Object.keys(require("./fx_shot.cjs").CASES); return Array.from({ length: FX_PARTS }, (_, i) => all.filter((_, k) => k % FX_PARTS === i)); };
+const FX_PARTS = 7, fxParts = () => { const all = Object.keys(require("./fx_shot.cjs").CASES); return Array.from({ length: FX_PARTS }, (_, i) => all.filter((_, k) => k % FX_PARTS === i)); };
 const HEAVY = [[/^fusion2:hats/, 3.7], [/^(fusion|pillow|commission)|點壹座$/, 2]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 // 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-25 改用快速模式：12 台量到 26～36，平均 31）
 // LONG 21 怎麼來的：LONG × SLOWEST 要在 STOP_MIN 以內。SLOWEST＝全部跑一次，最慢那台「實際 ÷ 它自己的估計」（12-24：21.4 ÷ 19.9 ＝ 1.08，21 × 1.08 ＝ 22.6 分鐘，在 24 以內）。重量以後超過了，就把 LONG 調低到剛好不超過，不要加機器
