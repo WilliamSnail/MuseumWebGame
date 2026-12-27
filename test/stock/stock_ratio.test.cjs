@@ -139,8 +139,8 @@ T("股價比例對不上時的留倉單", G => {
   };
   assert.deepStrictEqual(run(700), [1, 0], "第一種");
   assert.deepStrictEqual(run(700, 950), [1, 0], "停損也一樣");
-  assert.deepStrictEqual(run(900), [0, 0], "跌停照樣強平");
-  assert.deepStrictEqual(run(900, 950), [0, 0], "跌停照樣停損");
+  assert.deepStrictEqual(run(900), [0, 0], "第二種");
+  assert.deepStrictEqual(run(900, 950), [0, 0], "第三種");
 });
 T("比例對不上之後的換日：在線、離線、做多做空", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
@@ -158,7 +158,7 @@ T("比例對不上之後的換日：在線、離線、做多做空", G => {
     assert.deepStrictEqual(run(side, jump, 1000, [D2, D3]), ["在", "在"], L + "價回來：在線");
     assert.deepStrictEqual(run(side, jump, 1000, [D3]), ["在"], L + "價回來：隔天才回來");
     assert.deepStrictEqual(run(side, jump, 1000, [D4]), ["在"], L + "價回來：後天才回來");
-    assert.deepStrictEqual(run(side, jump, jump, [D2, D3]), ["在", jump], L + "價沒回來：隔天照常");
+    assert.deepStrictEqual(run(side, jump, jump, [D2, D3]), ["在", jump], L + "價沒回來");
     assert.deepStrictEqual(run(side, jump, jump, [D3]), [jump], L + "價沒回來：離線");
   }
 });
