@@ -88,7 +88,7 @@ walk(async () => {
   await A.press(`document.querySelector(".seats-seat.hdi-pick")`, "選對手"); await sleep(2500);
   const seenAt = (((await view(A)).hi || {}).seen || {}).idx;
   // 有框看哪壹張是隨機的：看到另壹張就把寫的字搬到那張，才量得到「不退」
-  if (seenAt === 1) await put(x => { const r = x.seats[B.uid].hi.relabel; r.idx = 1; r.on = x.seats[B.uid].hole[1]; });
+  if (seenAt === 1) await put(x => { const r = x.seats[B.uid].hi.relabel; r.idx = 1; r.on = x.seats[B.uid].hole[1]; x.seats[A.uid].hi.sawWrote = true; }); // 「看的時候有寫字」也要跟著補
   await go(x => x.hand === h4 && x.phase === "over", "第二次打完"); await sleep(1500);
   const vb = await view(B);
   ck("不退：有框看了那一張，藥水不回來、也不說", (seenAt === 0 || seenAt === 1) && !vb.hi.inkBack && vb.hi.have.ink === inkB - 1, `看第 ${seenAt} 張，${inkB}→${vb.hi.have.ink}`);
@@ -103,15 +103,15 @@ walk(async () => {
   const h1 = v.hand; v = await go(x => x.phase === "play" && x.hand > h1, "到期那一手");
   ck("過了十手就不列、不亮", !(v.hi.marks || []).some(m => m.card === last) && !(v.hi.glow || []).some(g => g.card === last));
 
-  // 整桌上限：三個記號，最舊的下一手起悄悄不亮，做的人清單照列
-  v = await go(myTurn, "放三個記號");
-  await put(x => { const d = x.deck; x.seats[A.uid].ink = [{ card: d[0], hand: x.hand, n: 101 }, { card: d[1], hand: x.hand, n: 102 }]; x.seats[B.uid].ink = [{ card: d[2], hand: x.hand, n: 103 }]; });
+  // 上限是每人自己算（兩個）：第三個做下去，自己最舊的下一手起悄悄不亮，做的人清單照列；別人的不受影響
+  v = await go(myTurn, "放記號");
+  await put(x => { const d = x.deck; x.seats[A.uid].ink = [101, 102, 103].map((n, i) => ({ card: d[i], hand: x.hand, n })); x.seats[B.uid].ink = [{ card: d[3], hand: x.hand, n: 104 }]; });
   const h2 = v.hand; v = await go(x => myTurn(x) && x.hand > h2, "上限生效的下一手");
   t = await tab(); const mine = t.seats[A.uid].ink || [];
-  ck("超過整桌上限：最舊的那個熄掉、其他兩個還亮", mine.filter(m => m.n === 101 && m.gone).length === 1 && mine.some(m => m.n === 102 && !m.gone) && (t.seats[B.uid].ink || []).some(m => m.n === 103 && !m.gone));
-  ck("做的人清單兩個都照列", (v.hi.marks || []).length === 2);
+  ck("超過每人上限：自己最舊的熄掉、其他的和別人的還亮", mine.filter(m => m.n === 101 && m.gone).length === 1 && mine.filter(m => !m.gone).length === 2 && (t.seats[B.uid].ink || []).some(m => m.n === 104 && !m.gone));
+  ck("做的人清單三個都照列", (v.hi.marks || []).length === 3);
   const c0 = t.seats[B.uid].hole[0], c1 = t.seats[B.uid].hole[1];
-  await put(x => { for (const m of x.seats[A.uid].ink) m.card = m.n === 101 ? c0 : c1; });
+  await put(x => { for (const m of x.seats[A.uid].ink) m.card = m.n === 101 ? c0 : m.n === 102 ? c1 : x.deck[5]; });
   await act(A); await sleep(2500); v = await view(A);
   if (v.phase === "play") { ck("熄掉的那張看不出來、亮著的看得到", (v.hi.glow || []).length === 1 && v.hi.glow[0].card === c1); await A.shot("04_上限"); await clean("上限", 1); }
   else ck("這一手提早結束，沒看到上限的框", false, v.phase);
