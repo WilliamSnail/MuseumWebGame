@@ -103,9 +103,6 @@ body.lights-out, body.faint, body.flee, body.bout { --rm-on: 0; } /* 館友自�
 .bank-onescreen .bank-book .bank-btn { border-color: var(--bank-gold); }
 
 /* 股價小折線、進度條、景氣條 */
-.bank-spark { display: flex; align-items: flex-end; gap: 5px; height: 56px; }
-.bank-spark i { flex: 1; background: #6B7894; border-radius: 2px 2px 0 0; }
-.bank-spark i.last { background: #FF8A78; }
 .bank-meter { height: 12px; border-radius: 6px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(214, 178, 94, .5); overflow: hidden; }
 .bank-meter i { display: block; height: 100%; background: linear-gradient(90deg, #2D8F8F, #5CC4B4); }
 .bank-gauge { position: relative; height: 10px; margin: 8px 0 2px; border-radius: 5px; background: linear-gradient(90deg, #7FD39B, var(--bank-gold) 50%, #FF8A78); }
@@ -168,7 +165,6 @@ body[data-screen="bank"] #room { background: none; }
 .bank-book.stocks .bank-row small.ln { display: inline; margin-left: 6px; font-size: var(--type-tiny, .6875rem); }
 .bank-book.stocks .bank-bh { min-height: 26px; }
 .bank-row.two { min-height: 30px; }
-.bank-spark { height: 40px; }
 .bank-stage > .bank-cols > .bank-stack > .bank-panel .bank-hint { display: none; }
 @media (min-width: 761px) and (min-height: 501px) { .bank-demo { padding: 2px 10px; } .bank-panel { padding: 10px 14px; } }
 /* 手機直拿：壓緊，存款、借款、館債壹頁放得下；股票、財報放不下的部分在主區裡捲 */
@@ -183,7 +179,6 @@ body[data-screen="bank"] #room { background: none; }
   .bank-meta { font-size: var(--type-small, .75rem); }
   .bank-tk { padding: 3px 6px; } .bank-tk b { font-size: .9375rem; }
   .bank-book.stocks .bank-row { min-height: 40px; } .bank-book.stocks .bank-row small.ln { display: none; }
-  .bank-spark { height: 32px; }
   .bank-stage { gap: 6px; }
 }
 @media (max-width: 760px) {

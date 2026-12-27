@@ -1,8 +1,9 @@
 // ================================================================
-//  德州賭神版的七樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡、隱形藥水。
+//  德州賭神版的八樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡、隱形藥水、口袋收音機。
 //    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
 //    makeIcon(k)  縮成桌邊小圖用的角度：眼鏡轉正、鏡腳和手把收短。拍成 web/public/casino/item-*.webp（tools/dev/shot/props.page.js），造型改了要重拍
 //    makeItem("letter")  全下時放的信封。不是道具，沒有小圖
+//    makeItem("ring-款式")  六款戒指、四款手錶（holdem_rings_3d.js）；watchArm(款式, 戒指) 抬手看錶的那隻手，兩樣都戴的時候手指上有戒指
 //    makeRub()    兩張牌背（用變牌的動作 holdem_act_3d.js 演的）
 //  不寫字、不畫品牌。兩副眼鏡和手持的那副，光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框。
 //  只能用 import() 載入。材質用 fx/gl_mats.js 那壹套，要先等 matsReady()。
@@ -12,6 +13,7 @@ import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, seeded, texOf } from "../../fx/gl_stage.js";
 import { backArt } from "./blackjack_table_3d.js";
 import { LOOK, faceArt } from "./holdem_reveal.js";
+import { makeArm, ringMakers } from "./holdem_rings_3d.js";
 
 const PI = Math.PI, Q = PI / 2;
 const add = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = !m.transparent; g.add(o); return o; };
@@ -99,10 +101,31 @@ const MAKE = {
     const glare = add(g, new PlaneGeometry(0.07, 0.8), new MeshStandardMaterial({ color: "#fff", emissive: "#fff", emissiveIntensity: 0.6, transparent: true, opacity: 0.5, depthWrite: false }), -0.56, -0.2, 0.41); glare.rotation.z = -0.04;
     g.rotation.set(0.16, -0.42, -0.1); return { g, parts: {} };
   },
+  // 口袋收音機：圓角的小盒子，左邊喇叭、右邊半圓的刻度和紅針，上面有提把和天線。不寫字。parts：cone 會震的喇叭、needle 指針、notes 三個音符（平常縮到看不見）
+  radio() {
+    const g = new Group(), metal = gold(), shell = new MeshPhysicalMaterial({ color: "#b8322c", roughness: 0.26, clearcoat: 0.9, clearcoatRoughness: 0.12 }), cream = new MeshStandardMaterial({ color: "#f3e6c6", roughness: 0.5 }), dark = new MeshStandardMaterial({ color: "#2a1c16", roughness: 0.8 }), cloth = mat("linen", { color: "#5a3d2a", rough: 0.9 }), glow = new MeshStandardMaterial({ color: "#ffd98a", roughness: 0.5, emissive: "#ffb547", emissiveIntensity: 0.55 }), knob = new MeshStandardMaterial({ color: "#d9a640", metalness: 0.35, roughness: 0.35 }), Z = 0.27; shell.userData.shell = true;
+    add(g, box(1.86, 1.2, 0.5, 0.09, 0.24), shell); add(g, box(1.62, 0.96, 0.05, 0.02, 0.16), cream, 0, 0, Z - 0.02);
+    const cone = new Group(); cone.position.set(-0.38, 0, Z); g.add(cone); add(g, new TorusGeometry(0.37, 0.035, 14, 60), metal, -0.38, 0, Z + 0.015); add(cone, new CylinderGeometry(0.36, 0.36, 0.02, 56), cloth, 0, 0, 0.005, Q); [0.27, 0.18].forEach(r => add(cone, new TorusGeometry(r, 0.014, 10, 48), dark, 0, 0, 0.02)); add(cone, new SphereGeometry(0.1, 28, 14, 0, PI * 2, 0, Q), metal, 0, 0, 0.012, Q).scale.y = 0.5;
+    const half = new Shape(); half.absarc(0, 0, 0.32, 0, PI); add(g, push(half, 0.03, 0.008), glow, 0.42, 0.04, Z + 0.012); add(g, new TorusGeometry(0.32, 0.026, 12, 48, PI), metal, 0.42, 0.04, Z + 0.02); add(g, box(0.68, 0.05, 0.05, 0.01, 0.01), metal, 0.42, 0.03, Z + 0.02);
+    for (let i = 0; i < 7; i++) { const a = PI * (i + 1) / 8; add(g, box(0.018, i % 3 ? 0.05 : 0.08, 0.01, 0.002, 0.004), dark, 0.42 + Math.cos(a) * 0.25, 0.04 + Math.sin(a) * 0.25, Z + 0.034).rotation.z = a - Q; }
+    const needle = new Group(); needle.position.set(0.42, 0.05, Z + 0.045); add(needle, box(0.026, 0.22, 0.012, 0.002, 0.006), new MeshStandardMaterial({ color: "#c8201c", roughness: 0.4, emissive: "#c8201c", emissiveIntensity: 0.3 }), 0, 0.11); needle.rotation.z = 0.5; g.add(needle);
+    [0.24, 0.6].forEach(x => { add(g, new CylinderGeometry(0.115, 0.125, 0.12, 32), knob, x, -0.24, Z + 0.05, Q); add(g, box(0.02, 0.09, 0.02, 0.004, 0.006), dark, x, -0.2, Z + 0.112); });
+    const bar = new CatmullRomCurve3([[-0.56, 0.52], [-0.54, 0.76], [-0.36, 0.86], [0.2, 0.86], [0.38, 0.76], [0.4, 0.52]].map(([x, y]) => new Vector3(x, y, 0))); add(g, new TubeGeometry(bar, 60, 0.05, 14), metal);
+    const rod = new Group(); rod.position.set(0.72, 0.56, -0.12); add(rod, new SphereGeometry(0.075, 18, 12), metal); add(rod, new CylinderGeometry(0.024, 0.03, 0.34, 14), metal, 0, 0.17); add(rod, new CylinderGeometry(0.015, 0.018, 0.22, 12), metal, 0, 0.44); add(rod, new SphereGeometry(0.045, 16, 12), metal, 0, 0.56); rod.rotation.z = -0.42; g.add(rod);
+    [-0.6, 0.6].forEach(x => add(g, box(0.26, 0.09, 0.36, 0.02, 0.03), dark, x, -0.62));
+    // 音符：兩個單的、壹個連著的
+    const ink = new MeshStandardMaterial({ color: "#ffd866", roughness: 0.35, emissive: "#f0a820", emissiveIntensity: 0.55 }), head = (n, x) => { add(n, new SphereGeometry(0.13, 24, 16), ink, x, -0.2, 0, 0, 0, 0.35).scale.set(1.25, 0.9, 0.5); add(n, box(0.04, 0.5, 0.05, 0.008, 0.012), ink, x + 0.13, 0.06); };
+    const notes = [0, 1, 2].map(i => { const n = new Group(); if (i === 1) { head(n, -0.22); head(n, 0.18); add(n, box(0.44, 0.1, 0.06, 0.01, 0.02), ink, 0.11, 0.28); } else { head(n, -0.08); const flag = new Shape(); flag.moveTo(0, 0); flag.quadraticCurveTo(0.24, -0.08, 0.2, -0.32); flag.quadraticCurveTo(0.14, -0.16, 0, -0.14); add(n, push(flag, 0.05, 0.008), ink, 0.05, 0.31); } n.position.set(-0.38, 0, Z); n.scale.setScalar(0.0001); g.add(n); return n; });
+    g.rotation.set(0.14, -0.36, -0.05); return { g, parts: { cone, needle, notes, rod } };
+  },
 };
+const KIT = { add, box, push, round };
+Object.assign(MAKE, ringMakers(KIT));
+export const watchArm = (k, ring) => makeArm(k, KIT, ring ? MAKE[ring]() : null); // ring：食指上還戴著哪個戒指
 export const ITEM_IDS = Object.keys(MAKE).filter(k => k !== "letter");
 export const makeItem = k => (MAKE[k] ? MAKE[k]() : null);
 const POSE = {
+  radio: ({ g, parts: { rod } }) => { rod.scale.setScalar(0.55); rod.rotation.z = -0.15; g.rotation.set(0.1, -0.16, 0); }, // 天線收短、轉正：位置讓給喇叭和指針
   us({ g, parts }) { g.rotation.set(0.16, -0.26, 0); parts.arms.forEach(a => { a.scale.z = 0.4; }); g.scale.y = 1.2; },
   regret({ g, parts }) { g.rotation.set(0.05, -0.12, 0.32); parts.grip.scale.y = 0.5; parts.grip.position.set(0.66, -0.06, 0); parts.grip.rotation.z = 0.1; },
   west({ g, parts }) { g.children[0].rotation.set(0.62, -0.22, 0); parts.lid.rotation.x = -1.7; },

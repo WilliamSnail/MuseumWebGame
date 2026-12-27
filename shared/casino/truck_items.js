@@ -6,7 +6,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove } from "./book.js";
-import { hiFix, hiRoom, hiWorn } from "./holdem_items.js";
+import { hiFix, hiRoom, hiWorn, hiWatchOn } from "./holdem_items.js";
 
 const tkOn = k => { const I = NUM.casino.holdem.items, g = NUM.casino.truck.goods; return !!(I.on && Object.prototype.hasOwnProperty.call(g, k) && g[k].on && (k !== "ink" || I.ink.on)); };
 const tkHad = (h, day, k) => (h.truck && h.truck.day === day && h.truck[k]) || 0; // 今天買了幾個
@@ -50,12 +50,14 @@ export function casTruckBuy(w, house, k, req, day) {
 
 // ---------- 戒指、手錶：買壹次永久、可以選戴哪壹只、不能賣回或送（款式表 NUM.casino.rings） ----------
 const rgOn = () => !!(NUM.casino.holdem.items.on && NUM.casino.rings.on);
+// 舊資料只有 wear 壹格：裡面是手錶的搬到 watch
+const rgSlots = h => { if ((NUM.casino.rings.list[h.wear] || {}).watch) { if (!h.watch) h.watch = h.wear; delete h.wear; } };
 const rgOwns = (h, k) => (k === "jade" ? !!h.ring : (h.rings || []).includes(k));
 const rgWhy = (w, h, k) => (rgOwns(h, k) ? "這款你已經有了。" : NUM.casino.rings.list[k].price == null || k === "jade" ? "這款還沒開賣。" : w.chips < NUM.casino.rings.list[k].price ? "籌碼不夠。" : "");
 export function casRingView(w) {
   if (!rgOn()) return null;
-  const h = hiFix(w), worn = hiWorn(w);
-  return Object.entries(NUM.casino.rings.list).map(([k, g]) => ({ k, name: g.name, watch: !!g.watch, price: g.price, like: g.like || null, secs: g.secs || 0, owned: rgOwns(h, k), worn: k === worn, why: rgOwns(h, k) ? "" : rgWhy(w, h, k) }));
+  const h = hiFix(w), worn = hiWorn(w), watch = hiWatchOn(w);
+  return Object.entries(NUM.casino.rings.list).map(([k, g]) => ({ k, name: g.name, watch: !!g.watch, price: g.price, like: g.like || null, secs: g.secs || 0, owned: rgOwns(h, k), worn: k === worn || k === watch, why: rgOwns(h, k) ? "" : rgWhy(w, h, k) }));
 }
 // id＝這壹下按鈕的代號：回覆掉了重送回 again，不多扣
 export function casRingBuy(w, house, k, id) {
@@ -68,13 +70,17 @@ export function casRingBuy(w, house, k, id) {
   const price = NUM.casino.rings.list[k].price;
   w.chips -= price;
   casHouseMove(house, "truckItem", price);
-  h.rings = (h.rings || []).concat(k); h.wear = k; h.ringBuy = key; // 買了就戴上
+  rgSlots(h); h.rings = (h.rings || []).concat(k); h[NUM.casino.rings.list[k].watch ? "watch" : "wear"] = k; h.ringBuy = key; // 買了就戴上
   return { ok: true, k, price };
 }
-export function casRingWear(w, k) {
-  if (!rgOn() || !Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k)) return { ok: false, reason: "現在不能換。" };
+// k：戒指或手錶的款式；"nowatch" ＝手錶拿下來。seated：現在坐在德州桌（才需要提醒下一手才換）
+export function casRingWear(w, k, seated = true) {
+  const off = k === "nowatch";
+  if (!rgOn() || (!off && !Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k))) return { ok: false, reason: "現在不能換。" };
   const h = hiFix(w);
-  if (!rgOwns(h, k)) return { ok: false, reason: "你沒有這款。" };
-  h.wear = k;
-  return { ok: true, k, note: "正在打的這手不變，下壹手才換。" };
+  if (!off && !rgOwns(h, k)) return { ok: false, reason: "你沒有這款。" };
+  rgSlots(h);
+  if (off) delete h.watch;
+  else h[NUM.casino.rings.list[k].watch ? "watch" : "wear"] = k;
+  return Object.assign({ ok: true, k }, seated ? { note: "正在打的這手不變，下壹手才換。" } : null);
 }

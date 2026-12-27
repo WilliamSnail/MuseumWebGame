@@ -76,7 +76,6 @@
 .bank-book.gs .bank-row.gs.on { background: #F3E3B0; box-shadow: inset 3px 0 0 var(--bank-up); }
 .bank-row.gs > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (min-width: 761px) and (min-height: 501px) {
-  .screen.onescreen-room.bank-onescreen .bank-stk .bank-chartbox .bank-spark { height: 150px; }
 }
 /* 平板橫拿、視窗開半邊（標題列那半在 bank_nav.css） */
 @media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {

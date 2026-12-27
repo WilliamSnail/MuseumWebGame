@@ -52,3 +52,11 @@ export function truckMock(flag, chips) {
   });
 }
 export const truckMockBuy = k => { TK[k] = (TK[k] || 0) + 1; };
+
+// 餐車賣的戒指、手錶（?mock&rings=rich 全部買得起｜on 照假錢包的籌碼）。不帶＝開關關著，什麼都沒有。買了、換戴記著，重新整理就忘了
+const RG = { have: ["jade", "silver", "gold"], wear: "silver", watch: "gold" }, RG_PRICE = { silver: 1e4, wood: 1e5, seal: 5e5, ruby: 2e6, black: 1e7, pepe: 5e7 }; // 戒指的價錢還沒填進 NUM 時先用這份
+export function ringMock(flag, chips) {
+  if (!flag) return null;
+  return Object.entries(NUM.casino.rings.list).map(([k, g]) => { const price = g.price != null ? g.price : RG_PRICE[k], owned = RG.have.includes(k); return { k, name: g.name, watch: !!g.watch, price, like: g.like || null, secs: g.secs || 0, owned, worn: k === RG.wear || k === RG.watch, why: owned ? "" : flag !== "rich" && chips < price ? "籌碼不夠。" : "" }; });
+}
+export const ringMockAct = d => { if (d.act === "ringBuy") RG.have.push(d.k); if (d.k === "nowatch") RG.watch = ""; else RG[NUM.casino.rings.list[d.k].watch ? "watch" : "wear"] = d.k; };

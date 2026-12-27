@@ -252,6 +252,10 @@ function T9() {
   assert.deepStrictEqual(R.checkFlush(["web/src/a.js", "tools/b.js"], () => src).map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:5"]);
   for (const s of ["await NET?.flush();", "const { flush } = NET; await flush();", "const f = NET.flush;"]) assert.strictEqual(R.checkFlush(["web/src/a.js"], () => s).length, 1, s);
 }
+{ // 30. web/ 不看裝置的「減少動態」（12-27）
+  const src = ["body.reduce-motion .a { animation: none; }", "@media (prefers-reduced-motion: reduce) { .a { animation: none; } }", 'matchMedia("(prefers-reduced-motion: reduce)")'].join("\n");
+  assert.deepStrictEqual(R.checkMotion(["web/src/a.js", "tools/b.cjs", "docs/c.md"], () => src).map(b => b.split("：")[0]), ["web/src/a.js:2", "web/src/a.js:3"]);
+}
 { // 12. 測試不寫真的 functions/shared/（12-01）
   const src = {
     "test/a.test.cjs": 'execFileSync(process.execPath, [path.join(ROOT, "tools", "release", "copy_shared.cjs")]);',

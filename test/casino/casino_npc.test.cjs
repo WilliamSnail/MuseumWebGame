@@ -87,7 +87,8 @@ T("邀不到的旅客灰色列出來、寫原因（0256）：邀滿、在別桌�
   const m = mk(G), { id, at } = findAt(G, m.house), why = uid => (G.casTNpcOff(m.ctx, at, uid, m.t).find(x => x.id === id) || {}).why;
   assert.strictEqual(why("a"), undefined);
   G.npcCasFix(m.house, DAY); m.house.npcCas.by[id] = { n: C(G).perNpcDay, net: 0, hands: 0 }; assert.strictEqual(why("a"), "今天被邀滿了，明天再來");
-  m.house.npcCas.by[id] = { n: 0, net: 0, hands: 0 }; m.house.npcCas.at[id] = { pid: "x", host: "z", since: at, until: at + 60000 }; assert.strictEqual(why("a"), "正在別桌，約 11 分鐘");
+  m.house.npcCas.by[id] = { n: 0, net: 0, hands: 0 }; m.house.npcCas.at[id] = { pid: "x", host: "z", since: at, until: at + 60000 }; assert.strictEqual(why("a"), undefined, "在別桌的可以約（決定 0278）");
+  m.house.npcCas.moved = { [id]: at }; assert.strictEqual(why("a"), "剛換過桌，5 分鐘後再邀"); delete m.house.npcCas.moved;
   delete m.house.npcCas.at[id]; G.npcCasCool(m.house, DAY, "a", id, at); assert.strictEqual(why("a"), "剛婉拒你，30 分鐘後再邀"); assert.strictEqual(why("b"), undefined);
   const off = G.casTNpcOff(m.ctx, at, "a", m.t), who = new Set(G.casTNpcWho(m.ctx, at, "a", m.t).map(x => x.id));
   assert.ok(off.every(x => x.why && !who.has(x.id)));
@@ -287,18 +288,19 @@ T("口頭禪同一局全桌最多一次：自己的撞到了拿別句；通用�
 });
 // 上面的 load_shared 把 shared/ 串成一份，漏 import 看不出來：旅客輪到這一下用真正的模組走一次（12-27 漏了一行 import，整桌卡死）
 (async () => {
-  const real = await import("../../shared/casino/table.js");
+  const real = await import("../../shared/casino/table.js"), { setRng, mulberry32 } = await import("../../shared/core/logic_base.js");
   const G = load();
   try {
     const house0 = mk(G).house, { id, at } = findAt(G, house0), m = mk(G);
     inviteOk(G, m, "a", id, at);
+    setRng(mulberry32(1)); // 真正的模組有自己的亂數：固定牌。亂發會遇到旅客不用做決定的牌（21 點、莊家 21 點），下面的停頓就是空的
     assert.ok(real.casTBet(m.t, "a", "100", { san: 99 }, m.ctx, at).ok);
     if (m.t.phase === "play") assert.ok(real.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, at).ok);
     assert.ok((m.t.slow || []).length >= 1, "旅客輪到、有回停頓");
     assert.ok(m.ctx.says.every(x => x.end != null), "結算那一步的話都帶第幾局");
     pass++;
   } catch (e) { fail++; console.log("FAIL 真正的模組：旅客輪到\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); }
-  finally { G.setRng(null); }
+  finally { G.setRng(null); setRng(null); }
   console.log(`賭場邀請 NPC：${pass} 過，${fail} 沒過`);
   process.exit(fail ? 1 : 0);
 })();

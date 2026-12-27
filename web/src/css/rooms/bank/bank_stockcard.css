@@ -16,7 +16,7 @@
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) .bk-ticket .bk-field .bk-big-in.bk-big-in { font-size: 1.375rem; height: 40px; } /* 字級略過：八位數也放得下 */
   /* 走勢圖 */
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) > .bank-chartbox { order: 0; grid-column: 1; grid-row: span 2; align-self: start; } .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox):has(> .bk-ticket) > .bank-chartbox { grid-row: span 14; position: sticky; top: 0; } .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox):has(> .bk-ticket) > .bank-chartbox ~ * { grid-column: 2; } /* 下單框長的時候圖黏著：後面的說明全放右欄，才不會捲到圖底下 */
-  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) .bank-chart.bank-chart.bank-chart { height: var(--ch); } .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) .bank-chartbox .bank-spark { height: calc(var(--ch) + 24px); } /* 這種圖上面少壹排切換鈕，補回來，下緣才跟買賣鈕齊 */
+  .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) .bank-chart.bank-chart.bank-chart { height: var(--ch); }
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) > .bank-chartbox ~ :not(.bank-hint, .bank-stk-notes, .bank-who, .bank-meta) { grid-column: 2; margin: 0; }
   .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) > .bank-segs.kind { align-self: start; } /* 台股的圖比較高時，這排不要跟著被撐高 */
   .bank-onescreen .sy.sy-more:has(.bk-ticket > .bk-go) { -webkit-mask-image: none; mask-image: none; } /* 「往下還有」的淡出是整欄的 mask，會把黏在底部的送出鈕壹起淡掉；鈕上緣自己有陰影 */
@@ -56,3 +56,5 @@
 }
 /* 1280 寬：標題列那幾顆排壹行，先收掉在場的小頭像 */
 @media (min-width: 1241px) and (max-width: 1340px) and (min-height: 501px) { .bank-onescreen > .room-head .rn-avs { display: none; } .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) > .bank-sv-stats dd small { display: none; } }
+/* 手機走勢圖加高（12-27）：高螢幕到 110；矮螢幕維持 64，不讓買進、賣出多捲 */
+@media (max-width: 760px) { .bank-sv .bank-chartbox .bank-chart.bank-chart.bank-chart { height: clamp(64px, calc(100svh - 652px), 110px); } .bank-sv > .bank-chartbox ~ .bank-segs.kind.bk-kinds { margin-top: 0; } }

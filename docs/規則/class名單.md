@@ -78,7 +78,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `vote-` | `vote.css` | 全館投票（11-28，`ui_vote.js`）：`vote-entry`（大廳、任務板的卡，放在 `vote-slot` 裡）、`vote-ledger`／`vote-field`／`vote-pen`（帳頁、空欄、筆）、`vote-opt`（三個選項）、`vote-foot`（送出列）、`vote-confirm`（確認框）、`vote-bars`（比例）、`vote-line`（館史）。`l2 vote-on` 是大廳多了這條時加的 |
 | `hub-` | `hub.css` | 大廳的導覽圖 |
 | `sv-`、`tone-` | `stat.css` | 公用數值元件（`ui_stat.js`）：`sv-badge`（小牌）、`sv-bar`、`sv-bands`；`tone-good／neutral／warn／bad` 是顏色，只在 stat.css 定義 |
-| `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（減少動態時一則一則切換） |
+| `hl-` | `lobby.css` | 大廳「今日要聞」跑馬燈（`ui_headline.js`）：`hl-view`、`hl-track`、`hl-i`、`hl-still`（只有一則時不滾） |
 | `pg-` | `core/pickgrid.css` | 挑收藏的大格子（pick grid，`ui_pickgrid.js`）：`pg-card` 整張、`pg-lead` 最上面那句、`pg-t` 每件底下的字、`pg-foot` |
 | `vt-` | `core/swap.css` | 畫面交換的動畫（`ui_swap.js`，view transition）：`vt-art` 會飛的那幅畫、`vt-room` 整頁的框；`flown` 用飛的打開的看畫框 |
 | `foil` | `core/foil.css` | 閃卡（`ui_foil.js`）：`foil` 會反光的卡、`foil-on` 現在亮的那一張、`foil-big` 大卡、`foil-card` 會斜的那一層、`foil-back`／`foil-light` 佩佩後面和前面的光、`foil-open` 手機的「看閃卡」、`foil-layer` 打開的大卡、`foil-ask` 問手機傾斜的鈕 |
@@ -212,4 +212,4 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `pnm-` | `pepename.css` | 替佩佩取名（11-19，`ui_pepename.js`）：`pnm-plate`（銅名牌；`blank` 空白名牌、`mini` 展台用、`flip` 翻過來看背面號碼）、`pnm-stamp`（重新取名後的小空心圓章）、`pnm-ask`（取名小視窗）、`pnm-edit`／`pnm-block`／`pnm-btn` |
 | `tkc-` | `tasks.css` | 每日任務的畫面零件（11-20，`ui_tasks.js`）：`tkc-card`（任務卡）、`tkc-av`（交代人頭像）、`tkc-bubble`、`tkc-pts`（積分板）、`tkc-trough`／`tkc-pin`（槽和里程碑釘）、`tkc-burst`（領獎小儀式） |
 | `rtk`、`rtk-` | `story.css` | 房間裡的『這裡有任務』小橫幅（11-20，`ui_story.js` roomTaskBar）：`rtk`（`done` 做完）、`rtk-main`、`rtk-t`（裡面分 `rtk-h` 任務字、`rtk-n` 進度，12-18）、`rtk-go`、`rtk-x` |
-| `dn-` | `diner.css` | 餐車（12-25 重新設計，`ui_casino_diner.js`）：`dn-stage`（檯面；`--tray`、`--reader` 是平面那層托盤和刷卡機的左右位置，要跟 `casino_diner_3d.js` 的 `lay` 對齊）、`dn-host`（平面的一層，立體的畫布掛這裡；`dn-3d` 立體的好了、`dn-hold` 還在載）、`dn-board`（黑板）、`dn-got`（剛買到什麼）、`dn-info`（手機的說明）、`dn-group`／`dn-cards`／`dn-card`（`dn-off` 買不了）、`dn-buy`（`dn-sure` 變成「確定買？」）、`dn-odds`、`dn-note`（堂主字條） |
+| `dn-` | `diner.css` | 餐車（12-25 重新設計，`ui_casino_diner.js`）：`dn-stage`（檯面；`--tray`、`--reader` 是平面那層托盤和刷卡機的左右位置，要跟 `casino_diner_3d.js` 的 `lay` 對齊）、`dn-host`（平面的一層，立體的畫布掛這裡；`dn-3d` 立體的好了、`dn-hold` 還在載）、`dn-board`（黑板）、`dn-got`（剛買到什麼）、`dn-info`（手機的說明）、`dn-group`／`dn-cards`／`dn-card`（`dn-off` 買不了）、`dn-buy`（`dn-sure` 變成「確定買？」）、`dn-odds`、`dn-note`（堂主字條）、`dn-rgs`（戒指、手錶那一區；`dn-rule` 規矩一句、`dn-watches` 手錶兩欄）、`dn-rg`（一款一張；`dn-on` 戴著的金框、`dn-worn`「戴著」不是鈕、`dn-have`「你有了」） |

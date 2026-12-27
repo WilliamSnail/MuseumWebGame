@@ -51,7 +51,7 @@ export const cicon = (name, cls) => h("span", { class: "ic cic " + (cls || ""), 
 export const btn = (label, onClick, cls = "", extra = {}) => h("button", Object.assign({ class: "btn " + cls, type: "button", onClick }, extra), label);
 export const wait = ms => new Promise(r => setTimeout(r, motionOff() ? Math.min(ms, 120) : ms));
 export const motionOff = () => document.body.classList.contains("reduce-motion");
-export const stillMotion = () => motionOff() || matchMedia("(prefers-reduced-motion: reduce)").matches; // 遊戲裡或裝置設成減少動態
+export const stillMotion = () => motionOff(); // 不看裝置的「減少動態」（翊文 11-15：現在大家不需要這個功能；tools/check/code_rules.cjs 第 30 條擋著）
 export const holdFor = ms => new Promise(r => setTimeout(r, ms)); // 要讓人看字的等待：動畫減量也不縮短
 export function later(fn, ms) { const t = setTimeout(fn, ms); UI.timers.push(t); return t; }
 export function every(fn, ms) { const t = setInterval(fn, ms); UI.timers.push(t); return t; }
@@ -95,6 +95,7 @@ export function celebrate(kind) {
   setTimeout(() => el.remove(), 2400);
 }
 // 播音效檔（11-15，Pixabay 素材；id 和來源在 shared/game/sfx_files.js）。g 音量 0～1
-export const sndFile = (id, g, opt) => { if (FX.sound.file) FX.sound.file(id, g, opt); }; // opt.duck：放的時候背景音樂讓開
+export const sndFile = (id, g, opt) => { if (FX.sound.file) FX.sound.file(id, g, opt); }; // opt.duck：放的時候背景音樂讓開；opt.solo 見 fx_sound.js
+export const sndLoad = ids => { if (FX.sound.load && ids.length) FX.sound.load(ids); }; // 等一下會放的檔先抓起來
 // 手機大小（直拿、橫拿）：最上面是儀表、底下是分頁列（css/core/status_bar_phone.css 用同壹條）
 export const PHONE_Q = "(max-width: 760px), (max-height: 500px) and (orientation: landscape)";

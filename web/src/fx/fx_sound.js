@@ -467,9 +467,10 @@ import { makeAmb } from "./fx_amb.js";
       sparkle(t) { // 閃一下
         [2637, 3136, 4186].forEach((f, i) => tone(t + i * 0.05, { f, g: 0.035, a: 0.002, d: 0.35 }));
       },
-      raceHop(t, i) { // 佩佩賽跑：腳步，四下壹組，第壹下重
-        noise(t, { type: 'lowpass', f: 700, f2: 240, q: 0.7, g: Number(i) ? 0.045 : 0.08, a: 0.002, d: 0.06 });
-        tone(t, { type: 'triangle', f: Number(i) ? 210 : 165, f2: 110, glide: 0.05, g: 0.04, a: 0.002, d: 0.07 });
+      raceHop(t, i, w = 0) { // 賽馬：腳步，四下壹組，第壹下重。w：1 上坡（重、低）～-1 下坡（輕、高）
+        const up = Number(w), k = 1 + 0.35 * up, low = 1 - 0.2 * up;
+        noise(t, { type: 'lowpass', f: 700 * low, f2: 240 * low, q: 0.7, g: (Number(i) ? 0.045 : 0.08) * k, a: 0.002, d: 0.06 });
+        tone(t, { type: 'triangle', f: (Number(i) ? 210 : 165) * low, f2: 110 * low, glide: 0.05, g: 0.04, a: 0.002, d: 0.07 });
       },
       raceGate(t) { // 佩佩賽跑：閘門彈開，鈴響
         noise(t, { type: 'bandpass', f: 1300, f2: 500, q: 1.2, g: 0.16, a: 0.002, d: 0.1 });
@@ -628,6 +629,8 @@ import { makeAmb } from "./fx_amb.js";
         return buf.duration;
       }, () => null);
     }
+    // opt.solo：同壹時間只放壹首（出場曲）。"wait" 有在放就不放；"swap" 停掉上壹首換這首。最長 opt.max 秒（呼叫的人給）
+    let solo = null;
     // 房間偶爾放的整首曲子（11-16 翊文：「播完後安靜20秒左右再撥」）：壹首播完才開始算，安靜 15～25 秒再放下壹首（ids 輪流）；進房間也先安靜 15～25 秒。回傳停止函式（跟 every 壹樣放進 timers）
     //   duck：房間原本的合成旋律接在這個 GainNode 上；曲子放的時候它淡出、播完前 2 秒淡回來，兩首不會疊在壹起（11-16 翊文：「圖書館兩個音樂好像會重疊」）
     function songCycle(c, g0, ids, gain, first, duck) { // first：進房間先安靜幾毫秒 [最少, 最多]，沒給是 15～25 秒
@@ -858,11 +861,19 @@ import { makeAmb } from "./fx_amb.js";
         try {
           if (!isOn('sfx')) return;
           const c = ctx(); if (!c) return;
+          let mine = null;
+          if (opt && opt.solo) {
+            if (!id) { if (solo && solo.s) { try { solo.s.stop(); } catch (e) { /* 已經停了 */ } } solo = null; return; } // 空的曲名：停掉現在這首（出場曲選「不放」）
+            if (opt.solo === 'wait' && solo && now() < solo.until) return;
+            if (solo && solo.s) { try { solo.s.stop(); } catch (e) { /* 已經停了 */ } }
+            mine = solo = { s: null, until: now() + (opt.max + 1) * 1000 }; // 抓檔的時候就佔住，晚到的不疊上來
+          }
           fileBuf(c, id).then((buf) => {
-            if (!buf || !isOn('sfx')) return;
+            if (mine && mine !== solo) return;
+            if (!buf || !isOn('sfx')) { if (mine) solo = null; return; }
             const s = c.createBufferSource(), v = c.createGain();
             s.buffer = buf; v.gain.value = g == null ? 0.5 : Math.max(0, Math.min(1, +g));
-            s.connect(v); v.connect(bus.sfx); s.start(c.currentTime + ((opt && opt.delay) || 0)); /* delay：幾秒後才響，用音訊時鐘排，分頁被放慢也不會擠在一起 */ lastSfxAt = now(); if (opt && opt.duck && bus.ambDuck) { const t = c.currentTime, p = bus.ambDuck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.08, t, 0.4); p.setTargetAtTime(1, t + Math.max(1, buf.duration - 2), 1.2); }
+            s.connect(v); v.connect(bus.sfx); s.start(c.currentTime + ((opt && opt.delay) || 0)); if (mine) { mine.s = s; s.stop(c.currentTime + opt.max); s.onended = () => { if (solo === mine) solo = null; }; } /* delay：幾秒後才響，用音訊時鐘排，分頁被放慢也不會擠在一起 */ lastSfxAt = now(); if (opt && opt.duck && bus.ambDuck) { const t = c.currentTime, p = bus.ambDuck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.08, t, 0.4); p.setTargetAtTime(1, t + Math.max(1, buf.duration - 2), 1.2); }
           });
         } catch (e) { /* never throw */ }
       },

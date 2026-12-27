@@ -1,5 +1,5 @@
-// 股票走勢圖的「1日／7日／30日」（翊文 12-15：「趨勢的那邊再多加一個一日、七日 30天」）。只有台股、美股（s.market 是 "tw"／"us"）；館內店、集團股不加。
-// 資料：casino act "stockHist"，mk 是 "tw" 或 "us"，回 days（每天的 [開, 高, 低, 收]，最多 60 天，不含今天）和 bars（最近 7 天的 [第幾根, 開, 高, 低, 收]）。
+// 股票走勢圖的「1日／7日／30日」（翊文 12-15：「趨勢的那邊再多加一個一日、七日 30天」）。只有台股、美股（s.market 是 "tw"／"us"）和集團股（"grp"，12-27）；館內店不加。
+// 資料：casino act "stockHist"，mk 是 "tw"、"us" 或 "grp"，回 days（每天的 [開, 高, 低, 收]，最多 60 天，不含今天）和 bars（最近 7 天的 [第幾根, 開, 高, 低, 收]）。
 // 切到 7日／30日才去拿，拿過的同一個市場這次開頁面不重拿（UI.stockHist 放在記憶體，重新整理才清）。
 // 7日：每天切成幾根（台股每根 60 分、美股 120 分），最後接今天（用 s.intraday 合成）。30日：日 K，最後一根是今天。走勢線：用每根的收盤連線。
 import { refreshQuiet, rerender } from "../../core/ui_core.js"; import { UI, h } from "../../core/ui_dom.js";
@@ -7,22 +7,27 @@ import { NET } from "../../core/net_firebase.js";
 import { plotHtml, yAxis } from "./bank_chart_y.js";
 import { todayStr } from "../../../../shared/core/logic_base.js";
 
-const RANGES = [["1d", "1日"], ["7d", "7日"], ["30d", "30日"]], W = 240, H = 56, PAD = 4, UP = "#FF8A78", DOWN = "#7FD39B", PER = { tw: 60, us: 120 }, MAX_SLOT = 60;
+const RANGES = [["1d", "1日"], ["7d", "7日"], ["30d", "30日"]], W = 240, H = 56, PAD = 4, UP = "#FF8A78", DOWN = "#7FD39B", PER = { tw: 60, us: 120, grp: 16 }, MAX_SLOT = 60;
 const box = () => UI.stockHist || (UI.stockHist = { got: {}, loading: {} });
-export const rangeOn = s => !!s && (s.market === "tw" || s.market === "us");
+export const rangeOn = s => !!s && (s.market === "tw" || s.market === "us" || s.market === "grp");
 export const rangeOf = s => (rangeOn(s) && UI.stockRange === "7d" ? "7d" : rangeOn(s) && UI.stockRange === "30d" ? "30d" : "1d");
 
 function load(mk) {
   const C = box(), old = C.got[mk];
-  if (C.loading[mk] || (old && old.r) || (old && Date.now() - old.at < 30000) || !NET || !NET.loggedIn) return; // 拿到了就不再拿；失敗等 30 秒才再試
+  if (C.loading[mk] || (old && old.r && old.day === todayStr()) || (old && Date.now() - old.at < 30000) || !NET || !NET.loggedIn) return; // 拿到了就不再拿；失敗等 30 秒才再試
   C.loading[mk] = true;
   NET.call("casino", { act: "stockHist", mk })
-    .then(r => { C.got[mk] = { at: Date.now(), r: r && r.ok !== false ? r : null }; })
+    .then(r => { C.got[mk] = { at: Date.now(), day: todayStr(), r: r && r.ok !== false ? r : null }; })
     .catch(() => { C.got[mk] = { at: Date.now(), r: null }; })
     .finally(() => { C.loading[mk] = false; if (UI.screen === "bank") refreshQuiet(); });
 }
 // 別的地方要每天的收盤（館方基金的近 7 日）：沒拿過就去拿，拿到會重畫
 export function histDays(mk) { load(mk); const g = box().got[mk]; return (g && g.r && g.r.days) || null; }
+// 集團股分割、配股、分拆那天（s.marks ＝ { 日子: 字 }）：圖上畫一條金色虛線、上面的說明寫哪天。那天以前的價伺服器已經照比例除過
+export function markNote(s, days) {
+  const hit = Object.keys(s.marks || {}).filter(d => days.includes(d)).sort();
+  return hit.length ? `${hit.map(d => `${d === todayStr() ? "今天" : d.slice(5)} ${s.marks[d]}`).join("、")}（之前的價照比例換算過）。` : "";
+}
 // 切換：1日／7日／30日（樣式跟 K 線／走勢線那組同一套）
 export function rangeBar(s, tabs) { // tabs：K 線／走勢線那組（有的話放同一排右邊）
   const cur = rangeOf(s), pick = v => () => { UI.stockRange = v; rerender(); };
@@ -36,14 +41,35 @@ function todayBars(s, per) {
   return [...rows.values()];
 }
 const okRow = a => Array.isArray(a) && a.length >= 4 && a.slice(-4).every(Number.isFinite);
+const stepDay = (d, n) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+// 集團股：伺服器開始記以前的天，只有每天的收盤（s.hist，最後一個是昨天）：開 ＝ 前一天收盤，只畫實心、沒有上下影線，不編最高最低。
+// 7 日沒有小 K 的天：昨天用 s.prev（昨天盤中的價）合，更早就一天一根。
+function grpRows(s, r, today) {
+  const id = s.id, days = Object.assign({}, r.days), bars = Object.assign({}, r.bars), hist = s.hist || [];
+  const got = Object.keys(days).filter(d => d < today && okRow((days[d] || {})[id])).sort();
+  let d = got.length ? got[0] : today;
+  for (let i = hist.length - 1 - got.length; i > 0; i--) { const o = hist[i - 1], c = hist[i]; d = stepDay(d, -1); days[d] = Object.assign({}, days[d], { [id]: [o, Math.max(o, c), Math.min(o, c), c] }); }
+  Object.keys(days).filter(x => x < today).sort().slice(-7).forEach(x => {
+    const row = days[x][id];
+    if (((bars[x] || {})[id] || []).length || !okRow(row)) return;
+    const prev = s.prev && s.prev.day === x ? s.prev.ser || [] : [], rows = [];
+    prev.forEach((p, i) => { const b = Math.floor(i / PER.grp), q = rows[b]; if (!q) rows[b] = [b, p, p, p, p]; else { q[2] = Math.max(q[2], p); q[3] = Math.min(q[3], p); q[4] = p; } });
+    bars[x] = Object.assign({}, bars[x], { [id]: rows.length ? rows : [[0, ...row]] });
+  });
+  return { days, bars };
+}
 // 每根：{ o, h, l, c, day }，day 是日期（今天寫 "今天"），7日還有 gap（跟前一根不同天）
 export function histBars(s, r, range) {
   if (!r) return [];
   const id = s.id, today = todayStr(), out = [], tb = todayBars(s, PER[s.market] || 60), room = tb.length ? 1 : 0; // 今天有價就占壹根，前面少拿壹天
+  const grp = s.market === "grp", open = grp && s.open > 0 ? s.open : null; // 集團股：開盤價 ＝ 昨天收盤（第一個價已經走過一步了）
+  if (grp) r = grpRows(s, r, today);
+  if (open && tb.length) Object.assign(tb[0], { o: open, h: Math.max(open, tb[0].h), l: Math.min(open, tb[0].l) });
   if (range === "30d") {
     Object.keys(r.days || {}).filter(d => d < today).sort().slice(-(30 - room)).forEach(d => { const v = (r.days[d] || {})[id]; if (okRow(v)) out.push({ o: v[0], h: v[1], l: v[2], c: v[3], day: d }); });
     const t = s.intraday || [];
-    if (t.length) out.push({ o: t[0], h: Math.max(...t), l: Math.min(...t), c: t[t.length - 1], day: "今天" });
+    const o = open || t[0];
+    if (t.length) out.push({ o, h: Math.max(o, ...t), l: Math.min(o, ...t), c: t[t.length - 1], day: "今天" });
   } else {
     Object.keys(r.bars || {}).filter(d => d < today).sort().slice(-(7 - room)).forEach(d => {
       const day = r.bars[d] || {}, rows = (day[id] || []).filter(a => Array.isArray(a) && a.length >= 5 && a.slice(1, 5).every(Number.isFinite));
@@ -55,12 +81,14 @@ export function histBars(s, r, range) {
 }
 // 畫 K 線或走勢線：回 svg 內容
 function barsRange(bars) { return { lo: Math.min(...bars.map(b => b.l)), hi: Math.max(...bars.map(b => b.h)), base: bars[0].o }; }
-function barsSvg(bars, line) {
+function barsSvg(bars, line, marks) {
   const { lo, hi } = barsRange(bars), span = Math.max(1e-9, hi - lo), y = v => H - PAD - (v - lo) / span * (H - 2 * PAD);
   const n = bars.length, slot = Math.min(MAX_SLOT, (W - 2 * PAD) / n), x0 = PAD, bw = Math.max(1.6, Math.min(slot * 0.62, 9)), base = bars[0].o, last = bars[n - 1].c;
   const xs = i => x0 + slot * (i + 0.5);
   const oy = y(base).toFixed(1), bl = `<line x1="${PAD}" x2="${W - PAD}" y1="${oy}" y2="${oy}" stroke="#A9B4C8" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
   let seps = "";
+  const dayOf = b => (b.day === "今天" ? todayStr() : b.day);
+  bars.forEach((b, i) => { if (marks && marks[dayOf(b)] && (!i || bars[i - 1].day !== b.day)) seps += `<line x1="${(x0 + slot * i).toFixed(1)}" x2="${(x0 + slot * i).toFixed(1)}" y1="0" y2="${H}" stroke="#D6B25E" stroke-width="1.6" stroke-dasharray="4 2" vector-effect="non-scaling-stroke"/>`; });
   bars.forEach((b, i) => { if (b.gap) seps += `<line x1="${(x0 + slot * i).toFixed(1)}" x2="${(x0 + slot * i).toFixed(1)}" y1="0" y2="${H}" stroke="#A9B4C8" stroke-width="1" opacity=".22" vector-effect="non-scaling-stroke"/>`; });
   if (line) {
     const col = last >= base ? UP : DOWN, pts = bars.map((b, i) => `${xs(i).toFixed(1)},${y(b.c).toFixed(1)}`).join(" "), lx = xs(n - 1).toFixed(1), fx = xs(0).toFixed(1);
@@ -80,13 +108,13 @@ export function histChart(s, ss, tabs) {
   const range = rangeOf(s), mk = s.market, C = box(), got = C.got[mk];
   load(mk);
   const bars = histBars(s, got && got.r, range), line = UI.stockChart === "line", per = PER[mk];
-  const what = range === "7d" ? `近 7 天，每根 ${per} 分。` : "近 30 天，每天壹根。";
+  const what = range === "7d" ? `近 7 天，每根${mk === "grp" ? " 4 小時" : ` ${per} 分`}。` : "近 30 天，每天壹根。";
   let note = null;
   if (!got || !got.r) note = C.loading[mk] || !got ? "讀取中…" : "這幾天的走勢讀不到，過幾分鐘再試。";
   else if (bars.length < 2) note = `從 ${nextDay()} 開始累積。`;
   const days = new Set(bars.map(b => b.day)).size, enough = range === "7d" ? 7 : 30;
-  const label = note && !bars.length ? what : `${what.replace(/。$/, "")}${days < enough ? `（目前只有 ${days} 天）` : ""}。`;
-  const yax = bars.length > 1 ? yAxis(s, Object.assign({ H, pad: PAD }, barsRange(bars))) : null, geo = yax ? plotHtml(W, H, barsSvg(bars, line), yax) : "";
+  const label = note && !bars.length ? what : `${what.replace(/。$/, "")}${days < enough ? `（目前只有 ${days} 天）` : ""}。${markNote(s, bars.map(b => (b.day === "今天" ? todayStr() : b.day)))}`;
+  const yax = bars.length > 1 ? yAxis(s, Object.assign({ H, pad: PAD }, barsRange(bars))) : null, geo = yax ? plotHtml(W, H, barsSvg(bars, line, s.marks), yax) : "";
   const axis = bars.length > 1 ? h("div", { class: "bank-axis" }, h("span", null, md(bars[0].day)), h("span", null, md(bars[Math.floor((bars.length - 1) / 2)].day)), h("span", null, md(bars[bars.length - 1].day))) : null;
   return h("div", { class: "bank-chartbox", style: yax ? { "--ylab-w": yax.w + "rem" } : null },
     h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess open" }, label)),

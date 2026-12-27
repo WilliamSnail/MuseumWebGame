@@ -19,7 +19,7 @@ import { cashMock } from "./mock/cash_mock.js";
 import { fxmMock } from "./mock/fxm_mock.js";
 import { fillGrpHist, stockHistMock } from "./mock/stock_hist_mock.js";
 import { fxaMock, fxaStockMock, fxChartMock, fxMock, holdMock } from "./mock/fx_mock.js";
-import { PLAY_ACTS, playMock, truckMock, truckMockBuy } from "./mock/play_mock.js";
+import { PLAY_ACTS, playMock, truckMock, truckMockBuy, ringMock, ringMockAct } from "./mock/play_mock.js";
 import { econMock, econMockLeft, econMockView } from "./mock/econ_mock.js";
 import { reportMock } from "./mock/report_mock.js";
 import { mailMock } from "./mock/mail_mock.js"; import { boardMock, peopleMock } from "./mock/people_mock.js";
@@ -39,6 +39,7 @@ function apply(r) {
   if (!r || typeof r !== "object") return r;
   if (r.bankHall && r.bankHall.cashflow === undefined) r.bankHall.cashflow = cashMock(voteParam("cash"));
   if (r.bankHall) r.truck = truckMock(voteParam("truck") || "choco", (r.wallet || {}).chips || 0);
+  if (r.bankHall) r.rings = ringMock(voteParam("rings"), (r.wallet || {}).chips || 0);
   if (r.bankHall && !r.bankHall.fx) r.bankHall.fx = fxMock(voteParam("fx")); // 外匯：錄下來的回應還沒有這塊（?mock&fx=closed|stale|empty|off）
   if (r.bankHall && r.bankHall.fxm === undefined) r.bankHall.fxm = fxmMock(voteParam("fxm")); // 外匯保證金帳戶（決定 0179）：?mock&fxm=warn|empty|off
   const S = r.bankHall && r.bankHall.stocks;
@@ -56,11 +57,13 @@ function apply(r) {
 const NOPE = key => ({ ok: false, reason: "（假伺服器不處理這個動作；要測規則請用模擬器登入）", mock: key });
 // 德州的假牌局在 mock/holdem_mock.js（?mock&holdem=play…）；也可以 __mock.set({ holdem: "over" })
 const holdemMode = () => OV.holdem || voteParam("holdem") || "";
-const holdemReply = (mode, d) => holdemAnswer(mode, d, MOCK_UID) || NOPE(mockKey("casinoHoldem", d));
+// ?mock&coming：桌邊多壹位「打完這手就過來」（看那一行和取消鈕，決定 0278）
+const withComing = r => ((OV.coming != null || new URLSearchParams(location.search).has("coming")) && r && r.view ? Object.assign({}, r, { view: Object.assign({}, r.view, r.view.seats && r.view.seats.length > 3 ? { seats: r.view.seats.filter(x => x.nick !== "小雨") } : {}, { coming: [{ id: "v-bin", name: "彬彬", mine: true, until: Date.now() + 180000 }] }) }) : r);
+const holdemReply = (mode, d) => withComing(holdemAnswer(mode, d, MOCK_UID) || NOPE(mockKey("casinoHoldem", d)));
 // 桌子（pid 不是真的）：德州、21 點同桌的後續動作一律回錄下來的那張桌子畫面
 function tableAnswer(name, d) {
   const open = FIX.responses[`${name}:open`], mode = voteParam("table");
-  if (name === "casinoTable" && mode && ["open", "join", "tick"].includes(d.act)) return { ok: true, pid: "mock-table", view: tableMockView(mode, MOCK_UID, MOCK_NICK) }; // 同桌的假牌局（?mock&table=play…）
+  if (name === "casinoTable" && mode && ["open", "join", "tick"].includes(d.act)) return withComing({ ok: true, pid: "mock-table", view: tableMockView(mode, MOCK_UID, MOCK_NICK) }); // 同桌的假牌局（?mock&table=play…）
   if (name === "casinoTable" && mode && /^(npcAsk|unwait)/.test(d.act)) return Object.assign(tableMockAsk(d), { view: Object.assign(tableMockView(mode, MOCK_UID, MOCK_NICK), { seq: 9 }) });
   if (!open) return NOPE(mockKey(name, d));
   if (["buyin", "join", "tick", "npcWho"].includes(d.act)) return d.act === "npcWho" ? { ok: true, who: [], off: [] } : { ok: true, pid: open.pid, view: clone(open.view) };
@@ -125,11 +128,12 @@ export function mockCall(name, d = {}) {
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
   if (name === "casino" && d.act === "open" && voteParam("last")) { const go = x => playMock(clone(FIX.responses["casino:open"]), x, voteParam), v = go({ act: "deal", text: "42000" }); return wait(30).then(() => apply(voteParam("last") === "half" ? v : go({ act: "stand", seq: v.round.seq }))); } // 進門前打過壹手：?mock&play=1&last=1 打完了、last=half 打到壹半
   if (name === "casino" && d.act === "truckItem") return wait(300).then(() => { truckMockBuy(d.k); return apply(clone(FIX.responses["casino:open"])); });
+  if (name === "casino" && (d.act === "ringBuy" || d.act === "ringWear")) return wait(300).then(() => { ringMockAct(d); return apply(clone(FIX.responses["casino:open"])); });
   if (name === "casino" && PLAY_ACTS.includes(d.act)) return wait(120).then(() => apply(playMock(clone(FIX.responses["casino:open"]), d, voteParam))); // 21 點、轉盤、大禮包、餐車：真規則、假錢包（?mock&slot=24、?mock&stars=5、?mock&play=1）
   if (name === "casino" && d.act === "econCard") return wait(80).then(() => apply(econMock(voteParam("econ"), d))); // 拚經濟小遊戲：真規則、假錢包
   if (name === "casino" && d.act === "report") return wait(40).then(() => reportMock(voteParam("rpt"))); // 日報：假的帳、真規則（?mock&rpt=first|old）
   if (name === "casino" && d.act === "fx" && d.op === "chart") return wait(60).then(() => fxChartMock(d.id, d.tf)); // 外匯走勢圖（手寫的假資料）
-  if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {}).stocks || {}).list, d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
+  if (name === "casino" && d.act === "stockHist") return wait(80).then(() => stockHistMock((((FIX.responses["casino:open"] || {}).bankHall || {})[d.mk === "grp" ? "gs" : "stocks"] || {}).list && ((FIX.responses["casino:open"].bankHall[d.mk === "grp" ? "gs" : "stocks"].list).map(x => (d.mk === "grp" ? Object.assign({}, x, { market: "grp" }) : x))), d.mk, voteParam("hist"))); // 股票 7日／30日（?mock&hist=few|none）
   if (name === "casinoCopy") return wait(60).then(() => apply(copyMock(FIX, voteParam("copy"), NOPE(mockKey(name, d)), d))); // 跟單（?mock&copy=none）
   if (name === "casino" && d.act === "giver" && !(key in FIX.responses) && giverAnswer(d)) return wait(30).then(() => giverAnswer(d));
   if (name === "casinoRace" && voteParam("race")) { r = raceAnswer(voteParam("race"), d, MOCK_UID); if (raceLag()) return wait(raceLag()).then(() => apply(r)); }

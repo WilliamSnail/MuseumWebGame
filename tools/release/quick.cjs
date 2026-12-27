@@ -45,6 +45,8 @@ const CHECKS = [ // 慢的排前面，才不會最後只剩一支在跑
   { run: ["test/tools/undef_names.test.cjs"], on: /^(tools|functions|test)\// }, // 伺服器用到沒宣告的名字，要跑到那一行才知道
   { run: ["tools/check/repo_rules.cjs"] }, { run: ["test/tools/indexes.test.cjs"] }, // 檔案表、決定索引
   { run: ["test/tools/plan_index.test.cjs"] }, // 規劃的狀態對得上路線圖
+  { run: ["test/web/holdem_item_fx.test.cjs"], on: GAME }, // 道具演出看很多支檔，改到別處也會弄紅
+  { run: ["tools/check/fx_report.cjs", "--check"], on: also(GAME, /^tools\/check\/fx_report\.cjs$/) }, // 新音效要登記在 content/sound/fx_notes.json
   { run: ["tools/check/doc_shape.cjs"] }, { run: ["tools/check/index_cover.cjs"] }, { run: ["tools/check/test_list.cjs"] },
 ];
 CHECKS.unshift(BOOKS[0]); CHECKS.push(...BOOKS.slice(1), ...REL); // scene_tool 最慢，第一個跑

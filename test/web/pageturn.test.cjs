@@ -1,8 +1,8 @@
 // 書的翻頁（web/src/core/ui_pageturn.js、fx/page_3d.js）：不能演也一定會換字、只換一次；出錯不會卡住；翻到一半又按、收起來會收乾淨
 const fs = require("fs"), path = require("path"), assert = require("assert"), read = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
 (async () => {
-  let still = true; global.location = { hash: "", search: "" }; global.matchMedia = () => ({ matches: still });
-  global.document = { hidden: false, body: { classList: { contains: () => false } }, documentElement: { classList: { contains: () => false }, dataset: {} }, createElement: () => ({ getContext: () => null }), querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
+  let still = true; global.location = { hash: "", search: "" }; global.matchMedia = () => ({ matches: true }); /* 裝置設了「減少動態」：不看（12-27） */
+  global.document = { hidden: false, body: { classList: { contains: c => still && c === "reduce-motion" } }, documentElement: { classList: { contains: () => false }, dataset: {} }, createElement: () => ({ getContext: () => null }), querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
   const { pageReady, turnPage } = await import("../../web/src/core/ui_pageturn.js"), book = { querySelector: () => null };
   let n = 0; pageReady(book); assert.equal(turnPage(book, 1, () => n++), false, "減少動態：不演"); assert.equal(n, 1, "字照樣換，只換一次");
   still = false; assert.equal(turnPage(book, 1, () => n++), false, "沒有顯示卡：不演"); assert.equal(n, 2);

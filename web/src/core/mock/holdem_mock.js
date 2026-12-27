@@ -70,11 +70,12 @@ function askView(mode, me) {
   const v = hintView(ASKS[mode], me), now = v.now; v.seats = v.seats.filter(s => s.uid !== "npc:" + CHA);
   return Object.assign(v, { rev: 9, ask: mockAsk(CHA, "阿茶", now) });
 }
+// &wear=款式：我戴哪壹款（戒指、手錶）；&foe=ring-gold：老K 用那壹款
 // 按了道具：記下來，之後每次要畫面都帶著（重新整理就忘了）。&foe=ring,us,swap：同時老K 也用了這幾樣（allin＝老K 全下、allme＝我全下）；&norest：後悔眼鏡還沒戴（配 holdem=over）
 const tried = [];
 function useMock(d, me) {
-  const foe = (/[?&]foe=([a-z,]+)/.exec(location.search) || [])[1], add = (uid, nick) => k => tried.push(v => v.hi.pub.push({ k, uid, nick, ...(k === "us" ? { to: uid === me ? d.to : "u-fu", toNick: uid === me && d.to === "u-kk" ? "老K" : "阿福" } : {}) }));
-  if (["choco", "ring", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item);
+  const foe = (/[?&]foe=([a-z,-]+)/.exec(location.search) || [])[1], wear = (/[?&]wear=([a-z]+)/.exec(location.search) || [])[1], add = (uid, nick) => (k0, style = k0.split("-")[1]) => tried.push((v, k = k0.split("-")[0]) => v.hi.pub.push({ k, uid, nick, ...(style ? { style } : {}), ...(k === "us" ? { to: uid === me ? d.to : "u-fu", toNick: uid === me && d.to === "u-kk" ? "老K" : "阿福" } : {}) }));
+  if (["choco", "ring", "watch", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item, d.item === "ring" ? wear : d.item === "watch" ? "gear" : undefined);
   if (d.item === "us") tried.push(v => { v.hi.seen = { kind: "us", to: d.to, idx: 1, card: 23 }; }); if (d.item === "west") tried.push(v => { v.hi.seen = { kind: "west", to: d.to, cards: [0, 23] }; });
   if (d.item === "relabel") tried.push(v => { v.hi.relabel = { idx: d.idx, card: d.card }; });
   if (d.item === "swap") tried.push(v => { v.seats.find(x => x.me).hole[d.idx] = 40; }); if (d.item === "regret") tried.push(v => { v.hi.rest = [30, 44]; });
@@ -88,11 +89,19 @@ function godView(v) {
   if (!/[?&]god\b/.test(q)) return v;
   const used = /[?&]used\b/.test(q), over = v.phase === "over";
   const why = used ? { choco: "這手吃過了。", ring: "這手轉過了。", us: "這手已經用過眼鏡或變牌。", west: "這手已經用過眼鏡或變牌。", swap: "這手已經用過眼鏡或變牌。", regret: over ? "" : "這手打完才能用。" } : { choco: "", ring: "", us: "", west: "", swap: "", regret: over ? "" : "這手打完才能用。" };
-  if (v.phase !== "play") Object.assign(why, { choco: "輪到你的時候才能用。", ring: "輪到你的時候才能用。", us: "輪到你的時候才能用。", west: "輪到你的時候才能用。", swap: "輪到你的時候才能用。" });
+  if (v.phase !== "play" || v.toAct !== (v.seats.find(x => x.me) || {}).uid) Object.assign(why, { choco: "輪到你的時候才能用。", ring: "輪到你的時候才能用。", us: "輪到你的時候才能用。", west: "輪到你的時候才能用。", swap: "輪到你的時候才能用。" });
   v.ed = "god";
   v.play = { choco: 3, regret: 8, west: 28 };
   if (/[?&]gift\b/.test(q)) v.giftNew = { choco: 6, regret: 6, west: 6, us: 6, ring: 1 };
   v.hi = { pub: [], west: false, have: { choco: 3, regret: 3, west: 3, us: 3, ring: true }, why };
+  if (/[?&]radio\b/.test(q)) { // 口袋收音機：&radio=busy 是別人正在放
+    const busy = /radio=busy/.test(q), dj = (/[?&]dj=me\b/.test(q) ? v.seats.find(s => s.me) : v.seats.filter(s => !s.me)[+(/[?&]dj=(\d)/.exec(q) || [0, 0])[1]] || {}).uid; // &dj=0／1／2 哪壹位對手放的，&dj=me 自己放的
+    v.radio = { tune: /radio=none/.test(q) ? "" : "b", why: v.phase !== "play" ? "開局以後才能放。" : busy ? "等這首放完。" : "", until: busy ? v.now + 600000 : 0 };
+    if (busy) v.hi.pub.push({ k: "radio", uid: dj, nick: "老K", tune: "d" });
+  }
+  if (/[?&]worn\b/.test(q)) v.seats.forEach((x, i) => { x.worn = ["black", "ruby", "jade"][i % 3]; if (i % 3 < 2) x.watch = "gear"; }); // 名牌上的戒指、手錶小圖
+  { const w = (/[?&]wear=([a-z]+)/.exec(q) || [])[1]; if (w) v.hi.wear = v.hi.wearNext = w; }
+  { const w = (/[?&]watch=([a-z]+)/.exec(q) || [])[1]; if (w) { v.hi.watch = v.hi.watchNext = w; why.watch = why.ring; } }
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
   if (/[?&]west\b/.test(q)) v.hi.seen = { kind: "west", to: "u-fu", cards: [11, 24], card: 11, idx: 0 };
   if (/[?&]ink\b/.test(q)) { v.hi.have.ink = 4; v.hi.why.ink = v.phase === "play" ? "" : "輪到你的時候才能用。"; v.hi.marks = [{ card: 5, left: 4, over: true }, { card: 11, left: 7 }, { card: 24, left: 2 }]; if (/[?&]edit\b/.test(q)) v.hi.why.relabel = v.phase === "play" ? "" : "輪到你的時候才能用。"; if (/[?&]wrote\b/.test(q)) v.hi.relabel = { idx: 0, card: 0 }; if (/[?&]edited\b/.test(q)) v.hi.edited = true; if (/[?&]inkdone\b/.test(q)) v.hi.inkDone = [{ card: 5, seen: 2 }]; v.hi.glow = [{ uid: "u-kk", idx: 1, card: 24 }]; }
