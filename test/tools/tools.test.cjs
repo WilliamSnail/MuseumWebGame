@@ -236,14 +236,19 @@ T("say：空的、太長、@ 人都擋下來", () => {
   assert.throws(() => SAY.checkText("<@123456>"), /@/);
 });
 T("notice：組出公告、area 要對、id 不重複、預設日期", () => {
-  const env = { areas: ["賭場", "其他"], cats: ["館方公告", "特展活動"], today: "2026-11-14", existingIds: ["dup-id"] };
-  const n = NO.build(NO.parse(["--area", "賭場", "--title", "賭場的新東西", "第壹句", "第二句"]), env);
+  const env = { areas: ["賭場", "其他"], cats: ["館方公告", "特展活動"], levels: ["主打", "搬家", "一般"], today: "2026-11-14", existingIds: ["dup-id"] };
+  const N = a => NO.parse(["--level", "一般", ...a]);
+  assert.throws(() => NO.build(NO.parse(["--area", "賭場", "--title", "賭場的新東西", "x"]), env), /--level/);
+  assert.throws(() => NO.build(NO.parse(["--area", "賭場", "--level", "不提", "--title", "賭場的新東西", "x"]), env), /不加公告/);
+  assert.throws(() => NO.build(NO.parse(["--area", "賭場", "--level", "主打", "--title", "賭場的新東西", "x"]), env), /--miss/);
+  assert.strictEqual(NO.build(NO.parse(["--area", "賭場", "--level", "主打", "--miss", "玩不到新的", "--title", "賭場的新東西", "x"]), env).level, "主打");
+  const n = NO.build(N(["--area", "賭場", "--title", "賭場的新東西", "第壹句", "第二句"]), env);
   assert.strictEqual(n.publish, "2026-11-14"); assert.strictEqual(n.expire, "2027-12-31"); assert.strictEqual(n.importance, "low");
   assert.deepStrictEqual(n.sections, [["改了什麼", ["第壹句", "第二句"]]]);
   assert.ok(/^upd-2026-11-14-[0-9a-f]{6}$/.test(n.id));
-  assert.throws(() => NO.build(NO.parse(["--area", "亂寫", "--title", "賭場的新東西", "x"]), env), /area/);
-  assert.throws(() => NO.build(NO.parse(["--area", "賭場", "--title", "賭場的新東西", "--id", "dup-id", "x"]), env), /已經有了/);
-  assert.throws(() => NO.build(NO.parse(["--area", "賭場", "--title", "賭場的新東西"]), env), /至少/);
+  assert.throws(() => NO.build(N(["--area", "亂寫", "--title", "賭場的新東西", "x"]), env), /area/);
+  assert.throws(() => NO.build(N(["--area", "賭場", "--title", "賭場的新東西", "--id", "dup-id", "x"]), env), /已經有了/);
+  assert.throws(() => NO.build(N(["--area", "賭場", "--title", "賭場的新東西"]), env), /至少/);
   // 寫出來的是一個 JSON 檔（content/notices/<id>.json），帶寫入時間 at
   const obj = JSON.parse(NO.render(n, "2026-11-14T00:00:00.000Z"));
   assert.strictEqual(obj.at, "2026-11-14T00:00:00.000Z"); assert.strictEqual(obj.id, n.id);

@@ -89,7 +89,7 @@ function gainRow(g, close) {
   if (g.kind === "insp") return h("li", { class: "sg-gain" }, icon("sparkle"), h("span", null, `靈感 +${g.n}`));
   if (g.kind === "mood") return h("li", { class: "sg-gain" }, icon("heart"), h("span", null, `心情 +${g.n}`));
   if (g.kind === "pocket") return h("li", { class: "sg-gain" }, icon("bag"), h("span", null, `${pocketName(g.id)} ×${g.n}（地下用）`)); // 地下的道具（決定 0208）
-  if (g.kind === "hat") return h("li", { class: "sg-gain" }, hatMatIcon(g.id), h("span", null, `${itemName(g.id)} ×${g.n}（手作坊用）`)); // 帽布（決定 0231）
+  if (g.kind === "hat") return h("li", { class: "sg-gain" }, hatMatIcon(g.id), h("span", null, `${itemName(g.id)} ×${g.n}（造帽子、修帽子用）`)); // 帽布（決定 0231、0286）
   const it = limitedInfo(g.id);
   const note2 = g.dup ? h("span", { class: "sg-item-note" }, `${SIGNIN_TEXT.dup} +${g.insp}`) : g.n ? h("span", { class: "sg-item-note" }, `×${g.n}（現在有 ${stockOf(P, it.opt)} ${it.kind === "part" ? "頂" : "份"}）`) : h("span", { class: "sg-item-note" }, it.desc);
   return h("li", { class: "sg-gain item" }, itemCard(g.id, note2), g.dup ? null : useBtn(g.id, close));

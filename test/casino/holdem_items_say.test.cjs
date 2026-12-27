@@ -6,6 +6,7 @@ const G = load({ __realMoney: true });
 const said = new Set(), all = [];
 const add = s => { for (const p of s.split("｜")) assert.ok([...p].length <= G.HD_SAY_LEN, s); all.push(s); };
 for (const [kind, by] of Object.entries(G.HD_ITEM_OPEN)) for (const [id, list] of Object.entries(by)) for (const s of list) { add(s); said.add(id + "|" + s); assert.ok(kind && id.startsWith("v-"), kind); }
+for (const list of Object.values(G.HD_ITEM_ANY)) list.forEach(add);
 for (const [id, list] of Object.entries(G.HD_ITEM_REPLY)) for (const x of list) { assert.notStrictEqual(x.who, id); for (const s of x.say) { add(s); said.add(id + "|" + s); } }
 for (const list of Object.values(G.HD_ITEM_REPLY)) for (const x of list) assert.ok(said.has(x.who + "|" + x.hear), "接不到：" + x.hear);
 Object.values(G.CAS_GLASSES_SELLER).flat().forEach(add);
@@ -59,6 +60,14 @@ for (let hand = 1; hand <= 20; hand++) {
   const t = table(5); t.said = 0; t.hiLast = { hand: 5, inked: true, west: false, fooled: [] }; G.hdSayEnd(t, ctx, { how: "showdown", net: {}, names: {}, bb: 100, bye: [] });
   const mine = t.talk.filter(x => Object.values(G.HD_ITEM_OPEN.inkused).flat().join("｜").split("｜").includes(x.text));
   assert.strictEqual(mine.length, 1);
+}
+// 寫過假牌那手，看過又蓋牌的旅客講一句；他看到假的也不走 fake 那句（不然聽得出有沒有被騙）
+G.NUM.casino.holdem.say.p.inkwrote = 100;
+for (let hand = 1; hand <= 20; hand++) {
+  const t = table(5); t.said = 0; t.hiLast = { hand: 5, peekFold: ["v-wei"], fooled: ["v-wei"] }; G.hdSayEnd(t, ctx, { how: "showdown", net: {}, names: {}, bb: 100, bye: [] });
+  const of = list => t.talk.filter(x => x.uid === "v-wei" && list.join("｜").split("｜").includes(x.text));
+  assert.strictEqual(of(Object.values(G.HD_ITEM_OPEN.fake).flat()).length, 0);
+  assert.strictEqual(of(G.HD_ITEM_OPEN.inkwrote["v-wei"].concat(G.HD_ITEM_ANY.inkwrote)).length, 1);
 }
 // 那手結束：公布有人用過隱形眼鏡；看到假的那位自己發現
 const end = L => { const t = table(5); t.said = 0; t.hiLast = Object.assign({ hand: 5 }, L); G.hdSayEnd(t, ctx, { how: "showdown", net: {}, names: {}, bb: 100, bye: [] }); return t.talk; };
