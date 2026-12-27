@@ -86,7 +86,7 @@ walk(async () => {
     await pressInvite(B, k); await B.shot(tag + "_2_約好了"); await closeDialog(B); await sleep(1500); await B.shot(tag + "_3_乙桌等他");
     const va = await view(A, G, pa), vb = await view(B, H, pb), sa = seatOf(va, G, k);
     ck(tag + "：手還沒打完，他還在甲桌、座位標去哪", va.phase === "play" && !!sa && sa.going === H.name, `${va.phase}｜${sa ? sa.going || "沒標" : "走了"}`);
-    ck(tag + "：乙桌記著他要來、可以取消", (vb.coming || []).some(x => x.id === ID[k] && x.mine) && await B.has(text("打完這手就過來")));
+    ck(tag + "：乙桌記著他要來、可以取消", (vb.coming || []).some(x => x.id === ID[k] && x.mine) && await B.has(`[...document.querySelectorAll(".seats-empty")].some(e => e.offsetParent && /打完就來/.test(e.textContent))`));
     ck(tag + "：甲的畫面標打完去哪桌", await shows(A, text(`打完去${H.name}桌`)));
     ck(tag + "：甲看得到他說一句", await sees(A, k, ["moving", "moved"])); await A.shot(tag + "_2_甲看到");
     if (G === hd) ck(tag + "：他還有錢在桌上", sa && sa.stack > 0);
@@ -130,8 +130,8 @@ walk(async () => {
     const pa = await open(A, bj); await seatGuest(A, bj, pa, "ma"); const pb = await open(B, bj);
     await book(pa, pb);
     await B.shot("取消_0_牌桌");
-    ck("取消：手機牌桌上直接看得到取消鈕", await B.has(`[...document.querySelectorAll("button")].some(e => e.textContent.trim() === "取消" && e.offsetParent && (r => r.right <= innerWidth && r.left >= 0 && r.bottom <= innerHeight && r.width > 0 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))(e.getBoundingClientRect()))`));
-    await B.tap("/^取消$/", "取消", 30000); await sleep(1500); await B.shot("取消_1");
+    ck("取消：手機牌桌上直接看得到取消鈕", await B.has(`[...document.querySelectorAll(".seats-empty button")].some(e => e.offsetParent && (r => r.right <= innerWidth && r.left >= 0 && r.bottom <= innerHeight && r.width > 0 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))(e.getBoundingClientRect()))`));
+    await B.press(`[...document.querySelectorAll(".seats-empty button")].find(e => e.offsetParent)`.replace("find(e => e.offsetParent)", "find(e => e.offsetParent && /取消|不等/.test(e.getAttribute('aria-label') || e.textContent))"), "取消"); await sleep(1500); await B.shot("取消_1");
     ck("取消：乙桌不再等他", !((await view(B, bj, pb)).coming || []).length);
     await stays("取消", pa); await A.shot("取消_2_甲桌");
   });
@@ -160,18 +160,18 @@ walk(async () => {
   await run("手機取消", async () => {
     await reset();
     const small = await screen("己手機", 360, 640);
-    const waiting = `[...document.querySelectorAll("button")].find(e => e.textContent.trim() === "取消" && e.offsetParent)`;
+    const waiting = `[...document.querySelectorAll("button")].find(e => /取消|不等/.test(e.getAttribute("aria-label") || e.textContent) && e.offsetParent && e.closest(".seats-empty"))`;
     for (const [X, size] of [[B, "375x740"], [small, "360x640"]]) for (const G of [bj, hd]) {
       const tag = `取消_${size}_${G === bj ? "21點" : "德州"}`;
       await reset(); await X.casino();
       const pa = await open(A, G); await seatGuest(A, G, pa, "ma"); const pb = await open(X, G);
       if (G === bj) await bet(A, pa); else { const t = Date.now(); while ((await view(A, G, pa)).phase !== "play" && Date.now() - t < 30000) await sleep(500); }
       await dialog(X, "ma"); await pressInvite(X, "ma"); await closeDialog(X); await sleep(1200); await X.shot(tag + "_1_等他");
-      ck(tag + "：空位寫打完這手就過來", await X.has(text("打完這手就過來")));
+      ck(tag + "：空位寫打完這手就過來", await X.has(text("打完就來")));
       ck(tag + "：取消鈕看得到、按得到", await X.has(`(() => { const e = ${waiting}; if (!e) return false; const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && e.contains(at); })()`));
       await X.press(waiting, "取消"); await sleep(1500); await X.shot(tag + "_2_取消後");
       ck(tag + "：約定收掉", !((await view(X, G, pb)).coming || []).length);
-      ck(tag + "：空位變回邀人", !(await X.has(text("打完這手就過來"))) && await X.has(`[...document.querySelectorAll(".seats-empty")].some(e => e.offsetParent && e.textContent.includes("邀人"))`));
+      ck(tag + "：空位變回邀人", !(await X.has(text("打完就來"))) && await X.has(`[...document.querySelectorAll(".seats-empty")].some(e => e.offsetParent && e.textContent.includes("邀人"))`));
       await finish(A, G, pa, "ma", v => v.phase === (G === bj ? "bet" : "over"), 90000); await sleep(1500);
       ck(tag + "：旅客留在原桌", !!seatOf(await view(A, G, pa), G, "ma"));
     }
