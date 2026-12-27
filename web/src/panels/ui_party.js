@@ -46,7 +46,7 @@ function drawInvites() {
     const rows = [...outgoing.values()].map(o => h("p", { class: "inv-out-row" },
       h("span", null, "等 ", h("b", null, o.toNick), " 回覆"), h("span", { class: "inv-left", dataset: { exp: String(o.expires) } }, `還有 ${secLeft(o.expires)} 秒`)));
     const kinds = new Set([...outgoing.values()].map(o => o.kind)); // 通常只有一種；兩種都有就只寫「邀請送出了」
-    const card = h("div", { class: "inv-card inv-out", role: "status" }, h("p", { class: "inv-sub" }, kinds.size === 1 ? `${kindText([...kinds][0])}的邀請送出了` : "邀請送出了"), rows);
+    const card = h("div", { class: "inv-card inv-out" + ([...outgoing.values()].every(o => o.listed) ? " inv-listed" : ""), role: "status" }, h("p", { class: "inv-sub" }, kinds.size === 1 ? `${kindText([...kinds][0])}的邀請送出了` : "邀請送出了"), rows);
     if (outCard && outCard.isConnected) outCard.replaceWith(card); else box.prepend(card);
     outCard = card;
   } else if (outCard) { outCard.remove(); outCard = null; }
@@ -77,11 +77,12 @@ function dropIncoming(iid) {
 function dropOutgoing(iid) { if (iid && outgoing.delete(iid)) drawInvites(); }
 
 // ---------- 邀請 ----------
-export async function sendInvite(friend, kind) {
+// listed：從名單按的，鈕自己會變「邀請送出了」，手機上右下角那張提示就不出（會蓋住名單）
+export async function sendInvite(friend, kind, listed) {
   if (needsChallenge(kind) && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能邀請館友${kindText(kind)}。`, "bad"); return false; }
   try {
     const r = await NET.call("invite", { to: friend.id, kind });
-    outgoing.set(r.iid, { toNick: r.toNick, expires: r.expires, kind });
+    outgoing.set(r.iid, { toNick: r.toNick, expires: r.expires, kind, listed });
     drawInvites();
     return true;
   } catch (e) { snd("error"); note(e.message === "不認得的邀請" ? "伺服器還沒更新好，晚壹點再邀。" : e.message || "邀請送不出去。", "bad"); return false; }
