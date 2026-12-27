@@ -18,7 +18,7 @@
 
 | 資料夾 | 放什麼 |
 |---|---|
-| `tools/release/` | 上線和部署：ship、merge_main、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、art_data（登記過的畫）、fn_hash |
+| `tools/release/` | 上線和部署：ship、merge_main、merge_rows（路線圖兩邊的行都留）、deploy_gate、bump_version、changed_files、gh_lib、wf_run、issue、copy_shared、art_data（登記過的畫）、fn_hash |
 | `tools/check/` | 檢查和報表：check_imports、secret_seed（伺服器的亂數種子要走共用的一支）、ui_scale（間距、圓角、按鈕高度的尺度，code_rules 第 25 條用；要改值改這支）、undef_names（工具、伺服器用到沒宣告的名字）、repo_rules、test_list（測試檔都要登記進 run_all；開頭說 npm test 會擋的檢查，run_all 要真的跑它）、real_check（用真資料跑伺服器：固定動作 real-check，資料只在 GitHub 那台機器上）、log_*、actions_health、econ_*、books_sign_check、fx_report、fx_source、snd_check、npc_check、world_check、world_health、doc_paths（引用的文件路徑要存在）、doc_nums（文件的數字跟程式一樣）、comment_swallow（行尾註解吃掉後面的程式） |
 | `tools/content/` | 每天排程和內容（12-05 起分子資料夾：`day/` 每天排程和內容檢查、`world/` 世界經濟、`discord/` 發文和公告排程、`notice/` 館方公告、`pack/` 打包成 shared 的資料、`stock/` 股價抓取；第一層留 new_doc、regen、file_index、decision_renumber（決定撞號，上線時自動換下一號）、decision_index）：day_*、week_check、choice_check、term_check、tic_check、scene_day、book_web、player_text、weekly_board、notice*、*_pack、new_doc、ledger、repeat_check（同一句一週最多三天）、world_check（世界擴展準則：定案事實原句、帳本的規則編號、階梯、方向）、registry_check（故事設定追蹤表 content/story/registry.json：登記了沒出現、到期沒收、沒登記的 3 位數字；`--report` 印每個設定出現在哪幾天）、world_* 內容工具、Discord 發文（say、announce、discord_*）、股價抓取發布 |
 | `tools/assets/` | 素材：black_to_alpha（黑底轉透明）、build_panel_kits（九宮格）、cellar_layers／cellar_papers（地下地板和紙）、cut_sheet／cut_frames（切圖）、make_tile（無縫磚）、map_assets（地圖）、trailer/audio_mix 和 cdp（預告片）、flat_prompts、svg_preview、sfx_add、lobby_cellar（大廳地圖地下那一格）、got_medals（結果卡的小銅章） |
@@ -62,7 +62,7 @@
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
 | Yuga Bot 每個指令花多久（正式環境的真實紀錄） | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-\|^=="` |
-| 併 main：公告、日誌索引、測試清單的衝突自動解 | `npm run merge:main`（`ship` 也會用） |
+| 併 main：公告、日誌索引、測試清單、路線圖（兩邊的行都留，做完刪掉的不帶回來）的衝突自動解 | `npm run merge:main`（`ship` 也會用） |
 | 不開瀏覽器，直接用某人身分叫模擬器的 Functions（登入跟網頁一樣，同名字同一個人；共用零件 `emu_lib.cjs`） | `npm run emu:call -- --set 8 --user 小明 casino '{"act":"peek"}'` |
 | **一個指令備好測試帳號**：登入、建 members、放挑戰存檔（N 隻佩佩）、建錢包文件 | `npm run qa:user -- --set 7 --nick 聊乙 --pepes 12`（`--no-save`、`--no-wallet`） |
 | **交代人互動測試**：把熟識度改成指定級、算今天誰有臨時拜託（找剛好有拜託的帳號） | `npm run qa:giver -- --set 7 --nick 聊乙 --lv clerk=1,scale=2 --offers`；`npm run qa:giver -- --offers --uid <uid>` |
@@ -141,7 +141,7 @@
 | 兩個人、好幾個 AI 一起做：開著的 Issue（有沒有人接）、誰在做什麼、跟我改到同一個檔的（這台電腦上還沒開 PR 的也看得到）。`--who 賭場` 派工作前先問誰正在改那裡、`--start` 開工先說一聲、`--to Yuga` 交接、`--done 號碼 "回覆"` 做好、上線、確認過（先留言再關）、`--reply` 還要等的（只留言）、`--status` 看 Issue 狀態會改成什麼、`--me` 登記署名（`docs/操作/一起開發.md`）。直接跑的最後印「可以派的」：路線圖的 ⬜ 照「誰」分，總 session、整理名下的另外列 | `npm run team [-- --start "主題"]` |
 | **推之前的快檢查**：GitHub 最常擋、本機幾秒就查得出來的（日誌、規劃狀態、檔案表、素材索引、import、測試登記、程式的規矩…），加這個分支改到的測試。先 commit、併 `main` 再跑；`ship` 用同一份 | `npm run quick`（最慢的幾支：`-- --slow`；清單在 `tools/release/quick.cjs`） |
 | 快檢查的「改到什麼才跑」有沒有漏：每支檢查真的跑一次，看它讀了哪些檔。在 `quick.cjs` 加一支、改條件以後跑（約一分鐘）。反過來問「改到這個檔，哪些檢查會讀它、各要幾秒、快檢查有沒有跑」用 `--who`（約三分鐘） | `node tools/release/quick_reads.cjs`、`node tools/release/quick_reads.cjs --who content/story/帳本.json` |
-| **推之前擋**：常讓 CI 紅的幾樣（音效總表、沒宣告的名字、德州道具演出），沒過就推不上去，只要幾秒。掛鉤 `tools/release/githooks/pre-push` 由 `npm run wt`、`ship` 設好（`core.hooksPath`，自己設過別的就不動） | `tools/release/pre_push.cjs` |
+| **推之前自己修、修不了的擋**：重新產生就好的（檔案表、決定索引、素材索引、音效清單…，`tools/release/autofix.cjs`）自己重產、commit，請你再推一次（`ship` 不用再推）；沒宣告的名字、德州道具演出、音效清單沒過就推不上去。只要幾秒。掛鉤 `tools/release/githooks/pre-push` 由 `npm run wt`、`ship` 設好（`core.hooksPath`，自己設過別的就不動） | `tools/release/pre_push.cjs` |
 | 幾支互不相干的檢查同時跑，壞的印出來（推之前的快檢查用這支） | `node tools/dev/par.cjs 檔1 檔2 …` |
 | 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。`npm run heavy -- 1 18:00` 調低到幾點、`-- run node 腳本` 包著臨時腳本排隊。什麼時候要用看 [session分工](../docs/操作/session分工.md) | `tools/dev/heavy.cjs` |
 | 看今天的館訊（館方公告標題）長怎樣 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（只印；每天的館訊是 18:17 跟傍晚行情合成一則，伺服器 `functions/stock/evening_post.js` 發；以前 20:00 的 `discordDigestTick` 11-28 起不做事；GitHub 的 `discord-digest.yml` 只留手動補發） |

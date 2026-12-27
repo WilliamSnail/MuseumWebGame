@@ -20,7 +20,7 @@ import { canvasOf, texOf } from "../../fx/gl_stage.js";
 import { turnTrack } from "./race_turn.js";
 import { LAMP, SKY, STONE, TILE, poolLight, selfLit, skyOf, stoneMat, tileMat } from "./race_hall.js";
 import { putShow, spotsOf } from "./race_show.js";
-import { makePeek, seeThru } from "./race_peek.js";
+import { makePeek } from "./race_peek.js";
 import { FONT, FRAME, LANE, NAME, artRatio, box, carpetOf, checkTex, flat, floorAt, hangArt, many, onUv, signTex, tinted, weld } from "./race_props.js";
 
 export const HIGH = 3; const LANE_W = 0.75; // LANE_W：race_track.js 的跑道間距
@@ -54,12 +54,14 @@ export function makeCourse(v, { arts, small, ready }) {
   const LOW = { up: new Color("#8a4a5c"), down: new Color("#54506e") }, TOP = { up: new Color("#ffe2ac"), down: new Color("#d9c4d8") }, mix = new Color();
   const slopeAt = d => { const s = T.slopes.find(q => d >= q.from && d <= q.from + q.cells); if (!s) return white; const up = s.dir > 0, k = up ? (d - s.from) / s.cells : 1 - (d - s.from) / s.cells, key = up ? "up" : "down"; mix.copy(LOW[key]).lerp(TOP[key], k); const u = (d - s.from) % 1, w = up ? u : 1 - u; mix.multiplyScalar(w > 0.88 ? 1.5 : 0.56 + 0.54 * Math.min(1, w / 0.4)); const flat = 1 - k * s.cells / 2; return flat > 0 ? mix.lerp(white, flat * flat * (3 - 2 * flat)) : mix; }; // 最底兩階慢慢變回平路的顏色，不然接到平路像又往上壹階
   const edges = T.slopes.flatMap(s => Array.from({ length: s.cells + 1 }, (_, k) => s.from + k)); // 每壹階的邊：前後各多放壹排點，邊才利
-  const lamp = d => 1 + sky.lamp * (Math.cos(d * Math.PI / LAMP) ** 6 - 0.3), bricks = seeThru(stoneMat(time)); // 每隔幾格壹盞燈，照到的地方比較亮、比較黃；白天淡
+  const lamp = d => 1 + sky.lamp * (Math.cos(d * Math.PI / LAMP) ** 6 - 0.3), bricks = stoneMat(time); // 每隔幾格壹盞燈，照到的地方比較亮、比較黃；白天淡
 
+  // 沿著路切幾段：彎的、有坡的每格 10 段，直的平路隔 0.5 格就好（少畫很多三角形，看起來壹樣）
+  const cuts = (a, b) => { const n = Math.ceil((b - a) * 10), ds = [a]; let last = at(a, 2); for (let k = 1; k <= n; k++) { const d = a + (b - a) * k / n, p = at(d, 2), next = at(Math.min(b, d + (b - a) / n), 2); if (k === n || d - ds[ds.length - 1] > 0.45 || Math.abs(Math.sin(next.a - last.a)) > 0.01 || Math.abs(next.y - last.y) > 0.004) { ds.push(d); last = p; } } return ds; };
   // 路面：全部的帶子合成壹塊，壹張圖
   const road = { pos: [], uv: [], col: [], idx: [] };
   const strip = (a, b, l, r, up, row, bright = 1, every = 2, tint = false) => {
-    const m0 = Math.ceil((b - a) * 10), ds = Array.from({ length: m0 + 1 }, (_, k) => a + (b - a) * k / m0); if (tint) { edges.forEach(e => { if (e > a && e < b) ds.push(e - 0.004, e + 0.004); }); ds.sort((x, y) => x - y); } const n = ds.length - 1, base = road.pos.length / 3, v0 = 1 - (row + 0.985) / ROWS, v1 = 1 - (row + 0.015) / ROWS;
+    const ds = cuts(a, b); if (tint) { edges.forEach(e => { if (e > a && e < b) ds.push(e - 0.004, e + 0.004); }); ds.sort((x, y) => x - y); } const n = ds.length - 1, base = road.pos.length / 3, v0 = 1 - (row + 0.985) / ROWS, v1 = 1 - (row + 0.015) / ROWS;
     for (let k = 0; k <= n; k++) { const d = ds[k], p = at(d, l), q = at(d, r), c = tint ? slopeAt(d) : white, lit = lamp(d), m = bright * lit * (1 + 0.09 * p.y), cool = lit > 1 ? 1 - (lit - 1) * 0.45 : 1; road.pos.push(p.x, p.y + up, p.z, q.x, q.y + up, q.z); road.uv.push(d / every, v0, d / every, v1); for (let i = 0; i < 2; i++) road.col.push(c.r * m, c.g * m * (1 + cool) / 2, c.b * m * cool); if (k < n) { const i = base + k * 2; road.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
   };
   [[-0.72, -0.46], ...[0, 1, 2, 3].map(p => [p + 0.46, p + 0.54]), [4.46, 4.72]].forEach(([a, b]) => strip(from, to, a, b, 0.002, DECK)); // 只鋪縫：彎著上坡的路面是扭的，整片鋪在地毯下面會刺穿上來
@@ -84,7 +86,7 @@ export function makeCourse(v, { arts, small, ready }) {
   });
   const solid = ({ pos, uv, col, idx }, m) => { const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); geo.setAttribute("color", new BufferAttribute(new Float32Array(col), 3)); geo.setIndex(idx); geo.computeVertexNormals(); const o = new Mesh(geo, m); o.receiveShadow = true; g.add(o); return o; };
   const roadTex = texOf(canvasOf(128, 128 * ROWS, c => { LANE.forEach((color, p) => c.drawImage(carpetOf(color).image, 0, p * 128)); c.fillStyle = "#4a2418"; c.fillRect(0, DECK * 128, 128, 128); c.fillStyle = "#e0a82e"; c.fillRect(0, GOLD * 128, 128, 128); const k = checkTex().image; for (let i = 0; i < 4; i++) c.drawImage(k, (i % 2) * 64, CHECK * 128 + (i >> 1) * 64, 64, 64); }), true); roadTex.anisotropy = 2; bricks.map.anisotropy = 1; // 斜著看清楚的程度：每多壹級，沒有顯示卡的機器每壹點要多讀好幾次圖（12-27 量過，從 4 關到 1，路面省約 12%、石牆約 9%）
-  solid(road, seeThru(selfLit(new MeshLambertMaterial({ map: roadTex, vertexColors: true, side: DoubleSide }), sky.track))).renderOrder = 1; // 先畫佩佩和小東西，再畫路、牆，地板最後：被擋住的地方就不用算
+  const roadMat = selfLit(new MeshLambertMaterial({ map: roadTex, vertexColors: true, side: DoubleSide }), sky.track); solid(road, roadMat).renderOrder = 1; // 先畫佩佩和小東西，再畫路、牆，地板最後：被擋住的地方就不用算
 
   // 地板、頒獎的地方（賽道下面另外壹塊，後面壹面石牆）
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const samples = []; for (let d = from; d <= to; d += 0.5) { const p = at(d, 2); samples.push([d, p]); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
@@ -99,7 +101,7 @@ export function makeCourse(v, { arts, small, ready }) {
   g.add(many(pin.children[0].geometry, brass, post, (o, p) => o.position.set(p.x, p.y, p.z)), many(bar, rope, sag, (o, [p, q]) => { o.position.set((p.x + q.x) / 2, (p.y + q.y) / 2 + 0.3, (p.z + q.z) / 2); o.up.set(0, 1, 0); const len = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z); o.rotation.order = "YZX"; o.rotation.y = -Math.atan2(q.z - p.z, q.x - p.x); o.rotation.z = Math.asin((q.y - p.y) / len) - Math.PI / 2; o.scale.y = len; }));
 
   // 地上的箭頭和字：同壹張圖、壹次畫完。晚上也要讀得到，所以不吃燈
-  const sheet = sheetOf(1024, 512), ink = seeThru(new MeshBasicMaterial({ map: sheet.tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: DoubleSide })), stick2 = (o, cell) => { o.renderOrder = -1; g.add(onUv(o, cell.uv)); return o; };
+  const sheet = sheetOf(1024, 512), ink = new MeshBasicMaterial({ map: sheet.tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: DoubleSide }), stick2 = (o, cell) => { o.renderOrder = -1; g.add(onUv(o, cell.uv)); return o; };
   const arrow = (color, w) => sheet.add(64, 128, c => { c.strokeStyle = color; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(18, 14); c.lineTo(46, 64); c.lineTo(18, 114); c.stroke(); });
   const lie = (list, w, h, cell) => list.forEach(([d, i]) => { const p = at(d, i), n = at(d + 0.2, i), q = flat(w, h, ink, p.x, p.y + 0.02, p.z); q.rotation.set(-Math.PI / 2, -p.a, Math.atan2(n.y - p.y, Math.hypot(n.x - p.x, n.z - p.z)), "YZX"); stick2(q, cell); });
   const soft = arrow("#fff3cfb0", 10), upM = arrow("#ffffff", 13), downM = arrow("#8fe0ff", 13), calm = []; for (let d = 4; d < L - 2; d += 5) if (!["up", "down"].includes(cellAt(d))) calm.push([d + 0.5, 2]); lie(calm, 0.5, 0.9, soft);
@@ -139,6 +141,6 @@ export function makeCourse(v, { arts, small, ready }) {
   [0, 1, 2, 3, 4].forEach(p => [-1, 1].forEach(s => { const o = new Object3D(), d = new Object3D(), q = at(0.2, p); o.position.set(q.x, q.y, q.z); o.rotation.y = -g0.a; d.position.set(0, 0.3, s * LANE_W * 0.46); o.add(d); o.updateMatrix(); doors.push([o, d, s]); }));
   const leaf = cast(new InstancedMesh(box(0.04, 0.34, LANE_W * 0.44, brass, 0, 0, 0).geometry, mat("enamel", { color: "#2c6b4a" }), 10)), off = new Matrix4(); leaf.frustumCulled = false; leaf.instanceMatrix.setUsage(DynamicDrawUsage); g.add(leaf); let was = null;
   const gate = k => { if (k === was) return; was = k; doors.forEach(([o, d, s], i) => { d.rotation.y = s * 1.5 * k; o.updateMatrixWorld(true); off.makeTranslation(0, 0, -s * LANE_W * 0.22); leaf.setMatrixAt(i, off.premultiply(d.matrixWorld)); }); leaf.instanceMatrix.needsUpdate = true; }; gate(0);
-  sheet.tex.needsUpdate = album.tex.needsUpdate = true; weld(g); g.userData = { at, peek: makePeek(at, from, to), signs: stood, laid, track: T, stage: S, cell: T.cellLen, laneW: LANE_W, gate, sky, spots };
+  sheet.tex.needsUpdate = album.tex.needsUpdate = true; weld(g); const peek = makePeek(at, from, to); peek.pair(g, [roadMat, bricks, ink]); g.userData = { at, peek, signs: stood, laid, track: T, stage: S, cell: T.cellLen, laneW: LANE_W, gate, sky, spots };
   return g;
 }

@@ -44,11 +44,11 @@ T("戒指手錶：開關關著沒有；沒定價的不賣；買壹次永久、�
   assert.strictEqual(G.casRingView(x.w), null); assert.ok(!G.casRingBuy(x.w, x.house, "gold", "a").ok); assert.strictEqual(G.hiWorn(x.w), "jade");
   R.on = true; R.list.silver.price = null; assert.ok(/還沒開賣/.test(G.casRingBuy(x.w, x.house, "silver", "a").reason)); R.list.silver.price = 10000;
   const sum = x.w.chips + x.house.bankroll;
-  assert.ok(G.casRingBuy(x.w, x.house, "gold", "b").ok); assert.strictEqual(x.w.hdi.wear, "gold"); assert.strictEqual(x.w.chips + x.house.bankroll, sum);
+  assert.ok(G.casRingBuy(x.w, x.house, "gold", "b").ok); assert.strictEqual(x.w.hdi.watch, "gold"); assert.ok(!x.w.hdi.wear); assert.strictEqual(x.w.chips + x.house.bankroll, sum);
   assert.ok(G.casRingBuy(x.w, x.house, "gold", "b").again); assert.ok(!G.casRingBuy(x.w, x.house, "gold", "c").ok); assert.strictEqual(x.w.chips, 3e8 - R.list.gold.price);
   assert.ok(!G.casRingWear(x.w, "gear").ok); x.w.hdi.ring = true; assert.ok(G.casRingWear(x.w, "jade").ok); assert.strictEqual(G.hiWorn(x.w), "jade");
-  G.casRingWear(x.w, "gold"); const t = { ed: "god", seats: { u: { worn: "gold" } } }, ctx = { wallets: { u: x.w } };
-  assert.strictEqual(G.hiExtraMs(t, "u", ctx), 2000); assert.strictEqual(G.hiExtraMs({}, "u", ctx), 0); G.casRingWear(x.w, "jade"); assert.strictEqual(G.hiExtraMs(t, "u", ctx), 2000, "打到壹半換款，這手還是算錶"); R.on = false; assert.strictEqual(G.hiExtraMs(t, "u", ctx), 0);
+  G.casRingWear(x.w, "gold"); const t = { ed: "god", seats: { u: { watch: "gold" } } }, ctx = { wallets: { u: x.w } };
+  assert.strictEqual(G.hiExtraMs(t, "u", ctx), 5000); assert.strictEqual(G.hiExtraMs({}, "u", ctx), 0); G.casRingWear(x.w, "nowatch"); assert.strictEqual(G.hiExtraMs(t, "u", ctx), 5000, "打到壹半拿下，這手還是算錶"); R.on = false; assert.strictEqual(G.hiExtraMs(t, "u", ctx), 0);
 });
 T("戒指手錶：十款都定了價、戒指和手錶越貴的排越後面", G => {
   const list = Object.entries(G.NUM.casino.rings.list).filter(([k]) => k !== "jade");
