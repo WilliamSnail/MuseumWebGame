@@ -42,6 +42,7 @@ export function spotsOf({ track, samples, boards, small }) {
     for (const p of road) { const dx = Math.abs(p.x - X), dz = p.z - Z; free = Math.min(free, Math.hypot(dx, dz), Math.hypot(dx, dz - LOOK * p.y)); if (dz < 0 && dx < HALF + gap) up = Math.min(up, -dz - Math.sqrt(Math.max(0, (HALF + gap) ** 2 - dx * dx))); }
     if (free > HALF + gap + 0.5 && free < 8) list.push({ x: X, z: Z, free, up });
   }
+  const sights = new Map(), close = new Map(), around = q => { if (!close.has(q)) close.set(q, road.map((_, k) => k).filter(k => Math.abs(q.x - road[k].x) < 9 && Math.abs(down(q.z, road[k])) < 7)); return close.get(q); }; // 太遠的路段壹定看不到，不用算
   const near = q => road.reduce((m, p, k) => { const d = Math.hypot(p.x - q.x, p.z - q.z); return d < m[0] ? [d, k] : m; }, [99, 0])[1]; let done;
   for (const [kinds, k] of WAYS) { done = place([...kinds, ...PLANTS], k); if (new Set(done.map(q => q.kind)).size > KINDS.length && done.filter(q => q.kind === "statue").length === 5) break; }
   done.filter(q => q.kind === "statue").sort((a, b) => near(a) - near(b)).forEach((q, i) => { q.lane = i; }); // 照跑道的順序：先跑到的那座是第壹條的
@@ -49,12 +50,13 @@ export function spotsOf({ track, samples, boards, small }) {
 
   function place(kinds, less) {
     const done = [];
+    const sight = (q, size, high) => { const key = size + "," + high; if (!sights.has(key)) sights.set(key, new Map()); const m = sights.get(key); if (!m.has(q)) { const out = []; for (const k of around(q)) { const v = clear(q.x, q.z, road[k], size, high, small); if (v) out.push(k, v); } m.set(q, out); } return m.get(q); }; // 哪幾段路看得到 [第幾段, 幾成, …]：同樣大小的只算壹次，五座銅像才不會讓開場卡壹下
     const many = road.map(() => 0), full = road.map(() => 0); // 跑到每壹段的時候：畫面裡有幾件、整件看得到的有幾件
     kinds.forEach(kind => {
       const k0 = kind === "statue" ? less : 1, [size, high] = SIZE[kind].map(v => v * k0 * (small ? BIT : 1)); let best = null, most = 0;
       for (const q of list) {
         if (q.free < HALF + gap + size || q.up < high * LOOK + size * 0.7 || boards.some(([x, z]) => Math.abs(x - q.x) < 1.5 + size && q.z > z - high * LOOK - size - 0.4 && q.z < z + 2.4 + size) || done.some(o => Math.hypot(o.x - q.x, (o.z - q.z) * 0.8) < o.r + size + 1)) continue;
-        let score = 0; for (let k = 0; k < road.length; k++) score += clear(q.x, q.z, road[k], size, high, small) / 4 ** full[k]; // 那段路已經看得到別件的，分數變少，才會分散
+        let score = 0; const see = sight(q, size, high); for (let i = 0; i < see.length; i += 2) score += see[i + 1] / 4 ** full[see[i]]; // 那段路已經看得到別件的，分數變少，才會分散
         if (kind === "statue" && done.some(o => o.kind === kind && Math.hypot(o.x - q.x, o.z - q.z) < 9)) score *= 0.12; // 銅像不擠在壹起，真的沒地方才放旁邊
         if (score > most && !road.some((p, k) => many[k] >= MOST && seen(q.x, q.z, p, small))) { most = score; best = q; }
       }
@@ -69,16 +71,17 @@ const CELL = { white: [0, 0, 16, 16], wheel: [0, 0, 512, 512], card: [512, 0, 51
 CELL.white = [330, 520, 40, 40]; NAME.forEach((_, i) => { CELL["name" + i] = [4 + i * 176, 588, 168, 80]; });
 const uvOf = name => { const [x, y, w, h] = CELL[name]; return [(x + 1) / 1024, 1 - (y + h - 1) / SHEET, (x + w - 1) / 1024, 1 - (y + 1) / SHEET]; };
 
+// 銅像的形狀：整個網頁只捏壹次，每場拿去用的是複製的。準備跑道的時候就壹座壹座先捏，不擠在同壹格
+const cast = []; const statue = i => { if (!cast[i]) { const [color, mood, hat] = RACE_WHO[i]; cast[i] = statueOf([color, mood], { round: hat, spot: { ...capSpot({ kind: "pepe", key: "", pick: { 稀有度: "普通", 心情: mood, 顏色: color, 帽子: hat, 姿勢: "站著" } }), lift: hat === "棒球帽" ? 10 : 4 } }); } return cast[i].clone(); };
+
 // 轉盤、昱佩嵐卡的圖：整個網頁只畫壹次。沒讀到的是 null，展品就留素色的，下壹場再試
 let drawn = null; const pics = {};
 const keepPic = (name, image) => { pics[name] = canvasOf(CELL[name][2], CELL[name][3], (g, w, h) => g.drawImage(image, 0, 0, w, h)); };
-export const showReady = () => drawn || (drawn = Promise.all([
+const early = i => { if (i < RACE_WHO.length) setTimeout(() => { statue(i).dispose(); early(i + 1); }, 0); };
+export const showReady = () => drawn || (cast.length || early(0), drawn = Promise.all([
   Promise.all([import("./casino_wheel_3d.js"), import("./ui_casino_wheel.js")]).then(([w, u]) => keepPic("wheel", w.wheelFace(u.SLOTS3D, CELL.wheel[2]))),
   cardReady().then(() => { const face = cardFace(); if (face) keepPic("card", face); }),
 ].map(p => p.catch(() => { drawn = null; }))));
-
-// 銅像的形狀：整個網頁只捏壹次，每場拿去用的是複製的
-const cast = []; const statue = i => { if (!cast[i]) { const [color, mood, hat] = RACE_WHO[i]; cast[i] = statueOf([color, mood], { round: hat, spot: { ...capSpot({ kind: "pepe", key: "", pick: { 稀有度: "普通", 心情: mood, 顏色: color, 帽子: hat, 姿勢: "站著" } }), lift: hat === "棒球帽" ? 10 : 4 } }); } return cast[i].clone(); };
 
 export function putShow(g, spots, { track = 0, brass, night, small, ready }) {
   const sheet = canvasOf(1024, SHEET, () => {}), q = sheet.getContext("2d"), tex = texOf(sheet), stuff = new MeshLambertMaterial({ map: tex, vertexColors: true, side: DoubleSide, shadowSide: BackSide, color: new Color("#ffffff").multiplyScalar(night ? 1.45 : 1.05) }), glass = new MeshLambertMaterial({ color: "#dff2ff", transparent: true, opacity: 0.16, depthWrite: false }), stone = night ? ["#d5cbbe", "#a99d90"] : ["#f3ead8", "#ddcfb4"], put = (geo, m, x, y, z) => { const o = new Mesh(geo, m); o.position.set(x, y, z); return o; };
