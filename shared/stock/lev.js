@@ -38,7 +38,7 @@ import { casFill, casNum, casPx } from "../casino/core.js";
 import { gbCollect, gbLend, gbSplitOn } from "../world/core.js";
 import { CAS_STOCK_LEV } from "./lev_text.js";
 import { IN_IDS, casInAdvance, casInHouseFix, casInIdx, casInPrice, casInSecret, casInSeriesR } from "./in.js";
-import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./out.js";
+import { casFeeText, casStockDivPx, casStockDivTaxPct, casStockFeePct, casStockHeld, casStockHouseFix, casStockIdHalt, stBuyCost, stCents, stPx } from "./out.js";
 import { TW_IDS, US_IDS, mkLen, twIdx, usIdx } from "./tw.js";
 import { FX_IDS, fxIdx, fxNextReal, fxOpenDay, fxPair, fxStaleLong, fxStaleText } from "./fx.js";
 import { IN_STOCKS } from "./in_text.js";
@@ -586,9 +586,10 @@ export function casLevSweep(w, house, day, t, src) {
   src = src || casLevSrc(house, day, t);
   for (const pos of S.pos.slice()) {
     lqFxAt(house, pos);
-    if (pos.hold && pos.mk !== "in" && pos.mk !== "grp" && !casStockHouseFix(house).peg.ev.some(e => e.id === pos.id && e.seq > pos.peg)) { lqSweepHold(w, house, S, pos, day, t, src, out); continue; } // 留倉：壹天壹天走（換比例的照舊用最後看到的價平掉）
+    lqMerge(house, pos);
+    if (pos.hold && pos.mk !== "in" && pos.mk !== "grp" && !lqPegFlat(house, pos)) { lqSweepHold(w, house, S, pos, day, t, src, out); continue; } // 留倉：壹天壹天走（換比例的照舊用最後看到的價平掉）
     // 價位換成真實比例（規劃 2.8h，house.stk.peg.ev）時還有這檔的部位：之後的價是新的比例，不能跟開倉價比。保守做法：用換之前最後看到的價平倉
-    if (pos.mk !== "in" && pos.mk !== "grp" && casStockHouseFix(house).peg.ev.some(e => e.id === pos.id && e.seq > pos.peg)) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, pos.px, t, "flat"))); continue; }
+    if (pos.mk !== "in" && pos.mk !== "grp" && lqPegFlat(house, pos)) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, pos.px, t, "flat"))); continue; }
     let path = src.path(pos.id, pos.day, pos.chk) || [];
     // 外匯排隊平倉：下一個真的新價就該平掉，那之後的價不能再看（12-04 測試實測：不看遊戲、等到後面碰停利拿更好的價；反過來本來平掉的被強平）
     const due = lqFxDue(w, house, pos);
@@ -603,10 +604,12 @@ export function casLevSweep(w, house, day, t, src) {
     if (due) { const nw = src.now(pos.id); if (nw && nw.cv > 0) pos.cv = nw.cv; w.fx.q = w.fx.q.filter(x => x !== due.q); out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, due.px, t, "close"))); continue; }
     pos.chk += path.length;
     if (path.length) pos.px = path[path.length - 1];
-    const nw = src.now(pos.id), stale = lqDay(day) && pos.day < day, closed = stale || (lqT(t) && nw && !nw.open);
+    const nw = src.now(pos.id), stale = lqDay(day) && pos.day < day, held = casStockHeld(house, pos.id), closed = !held && (stale || (lqT(t) && nw && !nw.open)); // 停住的不平（隔天也不照停住前的價平掉）
+    if (held) pos.froze = true;
     if (pos.mk === "grp" && !closed && nw && nw.px > 0) { const why = casLevTrig(pos, nw.px); if (why) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, nw.px, t, why))); continue; } } // 集團股：除了每 15 分鐘的價，現價（被別人推過的）也檢查
     if (!closed) { if (!stale && nw && nw.px > 0) { pos.px = nw.px; if (pos.mk === "fx" && nw.cv > 0) pos.cv = nw.cv; } continue; }
-    const cp = src.close(pos.id, pos.day), px = cp > 0 ? cp : pos.px; // 收盤價不知道（隔了很久沒碰）：用最後看到的價
+    if (pos.froze && stale && !(nw && nw.px > 0)) continue;
+    const cp = src.close(pos.id, pos.day), px = pos.froze && stale ? nw.px : cp > 0 ? cp : pos.px; // 收盤價不知道（隔了很久沒碰）：用最後看到的價；停過的隔天照恢復後的價
     if (pos.cur === "USD" || pos.fxcv) lqFxAt(house, pos, fxaUsMin(pos.day, mkLen("us", pos.day)));
     out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, px, t, casLevTrig(pos, px) || "flat")));
   }
@@ -651,7 +654,7 @@ function lqSweepDays(w, house, S, pos, day, t, src, out) {
 // 壹晚的過夜費（做多：借的錢的利息；放空：借券費；外匯：名目 × nightPct）。籌碼不夠從保證金扣；扣到碰強平線回 true
 function lqNight(w, house, S, pos) {
   const fee = pos.mk === "fx" ? Math.ceil(pos.notional * (+NUM.casino.fx.nightPct || 0) / 100) : pos.side === "long" ? Math.ceil(Math.max(0, pos.notional - pos.margin) * lqRate(pos.id, "interestPct") / 100 + pos.notional * (+NUM.casino.stock.holdPct || 0) / 100) /* 做多再加持有成本（跟現股壹樣，決定 0170；數值平衡 12-04：不然抱著做多穩賺） */ : Math.ceil(pos.notional * lqRate(pos.id, "borrowPct") / 100);
-  if (!(fee > 0)) return false;
+  if (!(fee > 0) || casStockHeld(house, pos.id)) return false; // 停住的玩家平不掉：不收過夜費
   if (pos.cur === "USD") return lqNightUsd(w, house, S, pos, fee);
   const a = Math.min(fee, Math.max(0, w.chips)), b = Math.min(fee - a, pos.margin);
   w.chips -= a; pos.margin -= b; S.hold = lqHeld(S);
@@ -662,13 +665,35 @@ function lqNight(w, house, S, pos) {
 // 除權息（決定 0112 的註解）：除息那天進場價、停損停利都減壹個股利（做多不賺不賠、放空等於付了股利）；配股價格除以配股比、股數乘上去。
 //  消息（house.stk.div.ev，每小時抓一次）常常比換日晚：部位記著套過哪些（pos.xs），晚到的照樣補（lqDivAdj）；已經平掉的記在 S.xl，補收補付（lqLate）
 function lqExEvents(house, id) { const H = casStockHouseFix(house); return ((H.div && H.div.ev) || []).filter(e => e.id === id); }
+// 股數合併、大分割：開著的部位照比例換股數和價，保證金、賺賠不動。看「開倉時那一筆還沒套」（pos.peg），不看日期：
+//  資料晚到時，當天用舊價開的單也要換。pos.mg 記套過哪幾筆
+function lqMerge(house, pos) {
+  if (pos.mk !== "tw" && pos.mk !== "us") return;
+  for (const e of casStockHouseFix(house).peg.ev) {
+    if (!e.split || e.id !== pos.id || e.seq <= pos.peg || (pos.mg || []).includes(e.seq)) continue;
+    const qty = Math.floor(pos.qty * e.r + 1e-9);
+    if (qty < 1) continue; // lqPegFlat 會平掉
+    if (e.late && e.ex && pos.day > e.ex) { pos.mg = (pos.mg || []).concat(e.seq); continue; } // 除權日以後開的已經是新價
+    const fresh = v => !!e.late && Math.abs(v / e.to - 1) < Math.abs(v / e.from - 1); // 價早就是新比例了（資料比價晚到）
+    if (!(pos.day >= e.day && fresh(pos.entry))) {
+      const px = fresh(pos.px) ? pos.px : lqP(pos.px / e.r);
+      pos.entry = lqP(px - (px * e.r - pos.entry) * pos.qty / qty); // 湊不成一股的零頭算進進場價，現在的賺賠不變
+      for (const k of ["stop", "take", "pc"]) if (pos[k] > 0) pos[k] = lqP(pos[k] / e.r) || null;
+      pos.qty = qty; pos.px = px;
+    }
+    pos.mg = (pos.mg || []).concat(e.seq);
+  }
+}
+// 換比例（不是換股數的那種），或換到一股都不剩：照舊用換之前最後看到的價平掉
+const lqPegFlat = (house, pos) => casStockHouseFix(house).peg.ev.some(e => e.id === pos.id && e.seq > pos.peg && !(pos.mg || []).includes(e.seq));
 function lqExAdj(house, pos, e) { // 套一個事件。結果跟消息抵達的順序無關：晚到的較早事件，要把套過的較晚事件算回去
   const H = casStockHouseFix(house), long = pos.side === "long";
   const after = lqExEvents(house, pos.id).filter(x => pos.xs.includes(x.key) && x.ex > pos.day && (x.ex > e.ex || (x.ex === e.ex && x.key > e.key)));
   const cash = x => { const v = casStockDivPx(H, pos.id, x.amt); return { v, vn: long ? lqP(v * (1 - casStockDivTaxPct(pos.id) / 100)) : v }; }; // 做多只拿稅後股利、放空付全額（數值平衡 12-04）
   const move = (en, v) => { if (pos[en]) pos[en] = lqP(pos[en] - v) || null; };
   if (e.kind === "div") {
-    const R = after.reduce((a, x) => (x.kind === "split" && x.r > 1 ? a * x.r : a), 1), { v, vn } = cash(e);
+    const merged = H.peg.ev.filter(m => m.split && m.id === pos.id && (pos.mg || []).includes(m.seq) && m.day > e.ex); // 配息是換股數以前的每股金額
+    const R = after.reduce((a, x) => (x.kind === "split" && x.r > 1 ? a * x.r : a), merged.reduce((a, m) => a * m.r, 1)), { v, vn } = cash(e);
     if (v > 0 && v / R < pos.entry) { pos.entry = lqP(pos.entry - vn / R); move("stop", v / R); move("take", v / R); }
   } else if (e.kind === "split" && e.r > 1) {
     const dv = after.filter(x => x.kind === "div").map(cash);
@@ -709,7 +734,7 @@ export function casLevNote(S, end, o) {
 }
 function lqKeep(S, pos, o, t) {
   if (pos.hold && (pos.mk === "tw" || pos.mk === "us") && o.end > pos.day && pos.pc > 0 && o.px <= pos.pc * (100 - LQ_JUMP) / 100 && lqT(t)) { if (!lqBox(S.exW)) S.exW = {}; S.exW[pos.id] = Math.max(+S.exW[pos.id] || 0, +t); }
-  const r = Object.assign({ no: pos.no, id: pos.id, mk: pos.mk, side: pos.side, qty: pos.qty, entry: pos.entry, cv: pos.cv, cur: pos.cur, fx: pos.fx, day: pos.day, h: !!pos.hold, margin: pos.margin, xs: (pos.xs || []).slice() }, o);
+  const r = Object.assign(pos.mg ? { mg: pos.mg.slice() } : {}, { no: pos.no, id: pos.id, mk: pos.mk, side: pos.side, qty: pos.qty, entry: pos.entry, cv: pos.cv, cur: pos.cur, fx: pos.fx, day: pos.day, h: !!pos.hold, margin: pos.margin, xs: (pos.xs || []).slice() }, o);
   if (!lqMayEx(r)) return casLevNote(S, r.end, Object.assign({ id: r.id, side: r.side, before: r.before, cap: r.cap }, o.other));
   delete r.other;
   if (!Array.isArray(S.xl)) S.xl = [];
