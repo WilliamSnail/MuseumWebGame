@@ -171,7 +171,7 @@ export function decorSeats(st, v, seats) {
   // 自己做過記號的牌：貼小標，只有自己的畫面有（寫過字的那張已經有「寫著」，不疊）
   if (me && hi.marks) { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".seats-cards .cas-card").forEach((c, i) => {
     const m = hi.marks.find(x => !x.over && x.card === me.hole[i]);
-    if (m && !(hi.relabel && hi.relabel.idx === i)) overCard(c, "hdi-mine", h("span", { class: "hdi-minet" }, h("i", null, "記號", h("b", null, "・")), h("i", null, m.left > 0 ? `剩 ${m.left} 手` : "這手最後")));
+    if (m && !(hi.relabel && hi.relabel.idx === i)) overCard(c, "hdi-mine", h("span", { class: "hdi-minet" }, h("i", null, "記號"), h("i", null, m.left > 0 ? `剩 ${m.left} 手` : "最後")));
   }); }
   // 自己寫過字的那張：寫了什麼只有自己看得到
   if (hi.relabel && me) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".seats-cards .cas-card")[hi.relabel.idx]; if (c) overCard(c, "hdi-wrote", h("span", { class: "hdi-wrotet" }, "寫著 " + cardName(hi.relabel.card))); }

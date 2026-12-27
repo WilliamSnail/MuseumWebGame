@@ -269,6 +269,9 @@
 @media (max-width: 760px) { .hdi-notes { top: calc(51.5% + 71px); } .hdi-notes p { font-size: var(--type-tiny); } .hdi-notes:has(.hdi-rest) { top: calc(51.5% + 46px); } }
 @media (max-width: 760px) and (min-height: 700px) { .hdi-notes { top: calc(51.5% + 102px); } .hdi-notes p { font-size: var(--type-small); } }
 @media (max-width: 760px) { .hdi-notes p { white-space: normal; max-width: 44%; text-align: center; text-wrap: balance; } .hdi-notes.two { grid-template-columns: 100%; } } /* 手機：兩邊是「邀人」，那壹句折行、不蓋到 */
+/* 手機公布三句一起：放寬到一句一行、往上挪，不壓自己的牌和名牌 */
+@media (max-width: 760px) { .hdi-notes:has(span:nth-child(3)) { top: calc(51.5% + 40px); } .hdi-notes p:has(span:nth-child(3)) { max-width: none; white-space: nowrap; } }
+@media (max-width: 760px) and (min-height: 700px) { .hdi-notes:has(span:nth-child(3)) { top: calc(51.5% + 78px); } }
 @media (min-width: 761px) { .hdi-notes { top: 2px; left: 84px; right: auto; } } /* 電腦：道具那壹句放左上角「賭神版」旁邊，不蓋牌和下注的字 */
 .hd-felt .hdi-bar .btn:not(.primary) { border: 1px solid #E0B84C; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #FFF6DC; } .hd-felt .hdi-bar .btn { text-shadow: none; } /* 「先不要」要看得出是鈕 */
 .hd-felt .seats-seat.at-me .cas-hand > .cas-card.hdi-pick { outline: 3px dashed #FFD34D; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(12, 24, 16, .85); cursor: pointer; } /* 變牌：看得出要點哪張 */
@@ -422,8 +425,7 @@
 .hdi-card.hdi-write .hdi-head, .hdi-card.hdi-write .hdi-warn { grid-column: 1 / -1; } .hdi-card.hdi-write { display: block; text-align: left; } .hdi-write .hdi-go { flex-direction: row; justify-content: flex-end; margin-top: 8px; }
 /* 自己做過記號的牌：貼在下緣，不蓋左上角的點數；牌窄就分兩行 */
 .hdi-over.hdi-mine { display: flex; align-items: flex-end; justify-content: center; }
-.hdi-minet { display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; padding: 0 4px; border-radius: 6px; translate: 0 45%; font: 800 var(--type-tiny)/1.15 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; } .hdi-minet i, .hdi-minet b { font-style: normal; }
-@media (max-width: 760px) { .hdi-minet b { display: none; } }
+.hdi-minet { display: flex; flex-direction: column; align-items: center; max-width: 100%; padding: 0 4px; border-radius: 6px; translate: 0 45%; font: 800 var(--type-tiny)/1.15 var(--serif); white-space: nowrap; color: #06332D; background: #9CFBE8; } .hdi-minet i { font-style: normal; }
 .hdi-wrotet { padding: 0 4px; border-radius: 10px; font: 800 var(--type-small)/1.5 var(--serif); white-space: nowrap; color: #fff; background: #7A2E8E; }
 .hdi-wrote { display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .hdi-write .hdi-head { min-height: 46px; margin-bottom: 4px; } /* 右上角的 ✕ 不壓到花色鈕 */

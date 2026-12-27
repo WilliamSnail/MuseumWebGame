@@ -10,6 +10,7 @@ let click = 0;
 const buy = (G, x, k, had, day = DAY, req) => G.casTruckBuy(x.w, x.house, k, req || { id: "c" + ++click, day, had }, day);
 
 T("開關關著：菜單沒有、買不了、什麼都沒寫；藥水要兩個開關都開", G => {
+  G.NUM.casino.truck.goods.ink.on = G.NUM.casino.holdem.items.ink.on = false;
   G.NUM.casino.truck.goods.choco.on = false; // 先全部關著
   const x = setup(G), before = JSON.stringify([x.w, x.house]);
   assert.strictEqual(G.casTruckView(x.w, DAY), null); assert.ok(!buy(G, x, "choco", 0).ok); assert.ok(!buy(G, x, "__proto__", 0).ok); assert.strictEqual(JSON.stringify([x.w, x.house]), before);
@@ -56,6 +57,7 @@ T("戒指手錶：十款都定了價、戒指和手錶越貴的排越後面", G 
   for (const watch of [false, true]) { const p = list.filter(([, g]) => !!g.watch === watch).map(([, g]) => g.price); assert.ok(p.every((v, i) => Number.isInteger(v) && v > 0 && (!i || v > p[i - 1])), String(p)); }
 });
 T("寶箱：藥水關著照舊；開著多壹格，其他三樣實際機率不變", G => {
+  G.NUM.casino.holdem.items.ink.on = false; // 這項測的是藥水還沒開放
   const C = G.NUM.casino.holdem.items, rate = () => { const n = {}; for (let i = 0; i < 10000; i++) { const x = setup(G), r = G.hiChest(x.w, DAY, (i + 0.5) / 10000); if (r.got) n[r.got] = (n[r.got] || 0) + 1; } return n; };
   const off = rate(); assert.ok(!off.ink); C.ink.on = true; const on = rate();
   for (const k of ["choco", "regret", "west"]) assert.ok(Math.abs(on[k] - off[k]) <= 10, k + " " + off[k] + "→" + on[k]);
