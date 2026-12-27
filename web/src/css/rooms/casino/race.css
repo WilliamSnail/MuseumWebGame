@@ -31,6 +31,7 @@
 .race-who.me b { color: #FFD34D; }
 .race-rest { display: flex; flex-direction: column; align-self: center; padding: 2px 4px; border-radius: 6px; background: #1D1210C9; font-size: var(--type-tiny); white-space: nowrap; }
 .race-invite { width: 44px; min-height: 46px; flex: none; padding: 0; border: 2px dashed #E0B75A; border-radius: 6px; background: #1D1210C9; color: #FFF3CF; font: inherit; font-size: var(--type-tiny); cursor: pointer; pointer-events: auto; }
+.race-invite.is-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-style: solid; padding-block: 2px; } .race-invite.is-wait .seats-face { width: 28px; height: 28px; } /* 約的旅客還在別桌（決定 0278） */
 .race-say { position: absolute; left: 4px; right: 4px; top: 54px; z-index: 3; height: 0; }
 .race-say > .race-bub { top: 4px; bottom: auto; min-width: 0; font-size: var(--type-small); padding: 4px 8px; line-height: 1.3; animation: cas-bub-in .2s ease-out; } /* 長相是 .seats-bub；尖角在 holdem.css 跟德州共用 */
 .race .race-say > .race-bub::after { left: calc(var(--tail, 20px) - 6px); right: auto; } /* 多寫 .race：跟德州那條一樣重的話，後載入的贏，尖角會停在固定位置 */
@@ -286,7 +287,8 @@ body:has(.race-cells) .sy-pill-x { display: none; } /* 右邊露半個＋淡出�
 .race-tips > div { display: flex; align-items: center; gap: 8px; padding: 2px 8px; }
 .race-tips dt { display: flex; align-items: center; gap: 4px; flex: none; width: 5em; font-weight: 800; }
 .race-guests { display: flex; flex-direction: column; gap: 8px; }
-.race-guest { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 360px; margin-inline: auto; } .race-guest .seats-face { width: 36px; height: 36px; } .race-guest b { flex: 1; }
+.race-guest { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 360px; margin-inline: auto; } .race-guest .seats-face { width: 36px; height: 36px; } .race-guest-who { flex: 1; min-width: 0; display: flex; flex-direction: column; } .race-guest .btn { flex: none; white-space: nowrap; }
+.race-guest.off .seats-face { filter: grayscale(1); opacity: .6; } .race-guest.off b { opacity: .65; } .race-guest-why { flex: none; max-width: 48%; text-align: center; text-wrap: balance; color: #C9BFA8; }
 
 /* 全館的提示條在這個畫面搬到最上面（原本的位置是跑道正中間）；開跑的時候先等著，跑完才跳（fx_misc 的 --toast-hold） */
 body:has(.race-frame) .fx-toasts { top: 8px; bottom: auto; }
@@ -382,7 +384,7 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
 
   .race-sheet > * { width: 100%; max-width: 760px; margin-inline: auto; }
   .race-guests { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 16px 12px; padding-top: 8px; }
-  .race-guest { flex-direction: column; width: 132px; margin: 0; padding: 12px 8px; border: 2px solid #F3EBD833; border-radius: 10px; } .race-guest .seats-face { width: 56px; height: 56px; } .race-guest b { flex: none; }
+  .race-guest { flex-direction: column; width: 132px; margin: 0; padding: 12px 8px; border: 2px solid #F3EBD833; border-radius: 10px; } .race-guest .seats-face { width: 56px; height: 56px; } .race-guest-who { flex: none; align-items: center; text-align: center; } .race-guest .cas-ni-w { white-space: normal; }
 }
 /* 電腦但不夠寬（1000～1199）：卡片放不下能力的名字，只留圖示和格子 */
 @media (min-width: 1000px) and (max-width: 1199px) {
