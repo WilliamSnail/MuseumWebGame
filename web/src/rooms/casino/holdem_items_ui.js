@@ -68,8 +68,6 @@ export function playChip(v) {
   const p = v.play, next = p && PLAYS.filter(k => p[k] != null).sort((a, b) => p[a] - p[b])[0];
   return next ? h("span", { class: "hdi-play" }, `再打 ${p[next]} 手拿${ITEMS[next].short}`) : null;
 }
-// 做記號的回答真的做成了才說；拒絕、桌子收了、桌上往下打了、重複送的都不說
-export const inkSetSay = r => (r && r.ok !== false && !r.gone && !r.stale && !r.again ? `做好了。${inkN().hands} 手內別人拿到這張，你看得出來。` : "");
 // 記號到期那一手：這支藥水亮給你看過幾手
 export const inkDoneSay = v => ((v.hi && v.hi.inkDone) || []).map(m => `藥水乾了：${cardName(m.card)} 的記號，${m.seen ? `你看到它亮過 ${m.seen} 次` : "壹次都沒看到它亮"}。`).join("");
 export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：${v.playGot.map(k => ITEMS[k].short).join("、")}。賭神版的桌子可以用。` : "");

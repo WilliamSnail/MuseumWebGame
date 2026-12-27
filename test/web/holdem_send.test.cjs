@@ -37,3 +37,9 @@ test("留在原地的那句話：沒有回答才寫「沒送出去」，不准�
   assert.deepEqual(say({ ok: false, reason: "最多加到 40。" }), { at: "12.5", text: "最多加到 40。" }); assert.ok(!/沒送出去/.test(say({ ok: false }).text), "沒寫原因也不能說沒送出去");
   assert.equal(say({ ok: true }), null); assert.equal(unsentOf(view("12.8", true), "12.5", "call", "", null), null, "桌上已經往下打了"); assert.equal(unsentOf(v, "", "call", "", null), null);
 });
+
+test("做記號：沒做成（拒絕、桌子收了、桌上往下打了、重複送的）不能說「做好了」", async () => {
+  const { inkSetSay } = await mod;
+  assert.match(inkSetSay({ ok: true }, 10), /^做好了。10 手內/);
+  for (const r of [null, undefined, { ok: false, reason: "沒有藥水了。" }, { ok: false, gone: true }, { gone: true }, { ok: false, stale: true }, { stale: true }, { ok: true, again: true }]) assert.equal(inkSetSay(r, 10), "", JSON.stringify(r));
+});
