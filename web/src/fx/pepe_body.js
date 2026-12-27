@@ -93,8 +93,8 @@ function stumble(b, kind, u) {
     arms(m, w => [-2.3 + 0.7 * w * Math.sin(u * 22), w * (0.75 + 0.55 * Math.cos(u * 22))]);
   } else {
     const k = span(u, 0, 0.2) * (1 - span(u, 0.76, 1));
-    if (kind === 1) { const p = Math.sin(u * 31); b[BODY].position.y -= 10 * k; b[BODY].scale.y *= 1 - 0.14 * k; b[ROOT].rotation.x += 0.22 * k; b[BODY].rotation.y += 0.16 * p * k; arms(k, w => [-1.1 - 0.5 * w * p, w * (-0.5 + 0.9 * Math.max(0, w * p))]); }
-    else { b[BODY].rotation.y += 0.55 * Math.sin(u * 25) * k; b[BODY].rotation.z += 0.12 * Math.sin(u * 25 + 1) * k; arms(k, w => [-0.2, w * 0.95]); }
+    if (kind === 1) { const p = Math.sin(u * 22); b[ROOT].position.y -= 6 * k * U; b[BODY].position.y -= 13 * k; b[BODY].scale.y *= 1 - (0.2 + 0.05 * p) * k; b[BODY].scale.x *= 1 + 0.1 * k; b[ROOT].rotation.x += 0.1 * k; b[BODY].rotation.z += 0.26 * p * k; [[LEG_L, -1], [LEG_R, 1]].forEach(([l, w]) => { b[l].rotation.x *= 1 - k; b[l].rotation.z = 0.3 * w * k; }); arms(k, w => [-1.1 - 0.5 * w * p, w * (-0.5 + 0.9 * Math.max(0, w * p))]); }
+    else { b[BODY].rotation.y += 0.95 * Math.sin(u * 25) * k; b[BODY].rotation.z += 0.24 * Math.sin(u * 25 + 1) * k; b[BODY].scale.y *= 1 + 0.08 * k; arms(k, w => [-0.1, w * (1.5 + 0.3 * Math.sin(u * 25))]); [LEG_L, LEG_R].forEach(l => { b[l].rotation.x *= 1 - 0.8 * k; }); }
   }
 }
 
