@@ -20,7 +20,7 @@ export function missOf(name) {
   if (!it || kind === "show" || kind === "week") return null;
   const st = unlockState(P, "帽子", name);
   if (st.state === "open") return null;
-  const out = { word: LIMITED_WORD[kind].replace("拿到的", ""), how: "", note: "", n: null, need: 0, now: false }, today = todayStr();
+  const out = { word: LIMITED_WORD[kind].split("拿到的")[0], how: "", note: "", n: null, need: 0, now: false }, today = todayStr();
   if (kind === "deed") { const c = capProgress(P, it.id, capsContext()); return Object.assign(out, { how: c.how, note: c.note, n: c.n, need: c.need }); }
   if (kind === "signin") { out.how = st.text + "。"; if ((weeklyItem(weekIndex(today)) || {}).id === it.id) Object.assign(out, { now: true, note: "這週全簽到就是這頂。" }); }
   if (kind === "shop" && shopOnSale(curWeek(), today).includes(it.id)) Object.assign(out, { now: true, note: "這週兌換所有賣。" });

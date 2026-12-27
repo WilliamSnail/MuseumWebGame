@@ -232,7 +232,7 @@ SCREENS.reveal = (root, params) => {
     const item = { kind: res.kind, key: res.key, pick: res.pick, perfect: res.perfect };
     const to = (ic, text, fn) => btn([icon(ic), h("span", null, text)], fn, "wb-to");
     const next = fusionRoom ? big("回融合室", "", () => go("fusion")) : big("再做一隻", "", () => quietGo("workshop", {})); // 壹檢查略過：舊的字原樣搬來
-    // 做到傳說級以上：當場就能換帽子，不用繞去圖鑑室（決定 0284）。換帽子等於換長相，後面幾顆鈕、展台都要跟著改
+    // 做到傳說級以上：當場就能換帽子，不用繞去圖鑑室（決定 0284）。換帽子等於換長相：item、res 換成新的，後面幾顆鈕拿的就是新的
     const swapped = key => {
       res.key = item.key = key; res.pick = item.pick = fromKey(key);
       frogBox.innerHTML = frogHTML(res.pick, { fx: true, perfect: res.perfect }); enliven(frogBox, res.pick);
