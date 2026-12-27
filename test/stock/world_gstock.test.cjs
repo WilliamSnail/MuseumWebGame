@@ -103,5 +103,80 @@ T("金流頁籤：增資、庫藏股、股利的線連到那家集團；海外�
 T("畫面 gsView：價格、指數、我的持股；沒有錢包也行", G => {
   const { h, w } = setup(G); G.gsBuy(w, h, "g-arts", 1000, D, NOON); const v = G.gsView(w, h, D, NOON); assert.strictEqual(v.list.length, 6); const a = v.list.find(x => x.id === "g-arts"); assert.strictEqual(a.mine, 1000); assert.ok(a.price > 0 && a.name.endsWith("股")); assert.ok(G.gsView(null, h, D, NOON).list.length === 6);
 });
+T("走勢圖（12-27）：換日記昨天的開高低收；分割連昨天一起除；畫面只給走到的價", G => {
+  const { h, w } = setup(G); G.gsAdvance(h, D, at(D, 74)); const tp = h.gs.u["g-daily"].tp.map(x => Math.round(x * 100) / 100), close = Math.round(h.gs.u["g-daily"].P * 100) / 100, open = Math.round(h.gs.u["g-daily"].o * 100) / 100;
+  const N = "2026-11-17"; G.gsAdvance(h, N, at(N, 20)); const rec = h.gs.dq[0]; assert.strictEqual(rec.day, D);
+  const [o, hi, lo, c] = rec.days["g-daily"]; assert.deepStrictEqual([o, c], [open, close]); assert.strictEqual(hi, Math.max(o, c, ...tp)); assert.strictEqual(lo, Math.min(o, c, ...tp));
+  assert.strictEqual(rec.bars["g-daily"].length, 5); assert.strictEqual(rec.bars["g-daily"][4][4], close);
+  const v = G.gsView(w, h, N, at(N, 20)), x = v.list.find(i => i.id === "g-daily"); assert.strictEqual(x.intraday.length, 21); assert.strictEqual(x.intraday[20], x.price); assert.strictEqual(x.prev.day, D); assert.strictEqual(v.inDay.len, 75);
+  assert.ok(G.gsSplit(h, "g-daily", N, 2)); const a = G.gsDailyAdd(null, h.gs.dq);
+  assert.strictEqual(a.days[D]["g-daily"][3], Math.round(close * 50) / 100); assert.deepStrictEqual(a.days[D]["g-arts"], rec.days["g-arts"]);
+  assert.deepStrictEqual(Object.keys(G.gsDailyAdd(a, []).days), [D], "收過的留著");
+});
+T("分割當天：畫面的昨天盤中價照比例除；結算用的 tpp、hc 不動，昨天的槓桿部位照原價位", G => {
+  const { h, w } = setup(G), N = "2026-11-17", px = v => Math.round(v * 100) / 100; G.gsAdvance(h, D, at(D, 74)); G.gsAdvance(h, N, at(N, 20));
+  const U = h.gs.u["g-daily"], tpp = JSON.stringify(U.tpp), hc = U.hc[D], view = () => G.gsView(w, h, N, at(N, 20)).list.find(i => i.id === "g-daily").prev;
+  assert.deepStrictEqual(view().ser, U.tpp.map(px), "沒分割：原樣");
+  assert.ok(G.gsSplit(h, "g-daily", N, 2)); assert.deepStrictEqual(view().ser, U.tpp.map(v => px(v / 2)));
+  assert.ok(G.gsBonus(h, "g-daily", N, 0.25)); assert.deepStrictEqual(view().ser, U.tpp.map(v => px(v * 0.4)));
+  assert.strictEqual(JSON.stringify(U.tpp), tpp); assert.strictEqual(U.hc[D], hc);
+  const src = G.gsLevSrc(h, N, at(N, 20)); assert.strictEqual(src.close("g-daily", D), hc); assert.deepStrictEqual(src.path("g-daily", D, -1), U.tpp);
+  G.gsAdvance(h, "2026-11-18", at("2026-11-18", 1)); assert.deepStrictEqual(G.gsView(w, h, "2026-11-18", at("2026-11-18", 1)).list.find(i => i.id === "g-daily").prev.ser, h.gs.u["g-daily"].tpp.map(px), "隔天：不再除");
+});
+T("通知信：分割、配股、分拆、股息合成一封；只寄一次；交易重跑寫同一封；股價算法照舊", G => {
+  const { h, w } = setup(G); w.gs = { h: { "g-daily": 100, "g-arts": 40 }, cost: { "g-daily": 9000, "g-arts": 4000 } };
+  G.gsSync(w, h); assert.strictEqual(G.gsLetter(w, D), null, "沒事不寄");
+  h.gs.ev.push({ no: ++h.gs.n, kind: "div", id: "g-daily", ps: 1, day: D }, { no: ++h.gs.n, kind: "div", id: "g-daily", ps: 1, day: D });
+  assert.ok(G.gsSplit(h, "g-daily", D, 2)); assert.ok(G.gsBonus(h, "g-arts", D, 0.25)); assert.ok(G.gsSpin(h, "g-arts", "g-new", 10, D));
+  const again = JSON.parse(JSON.stringify(w)), o = G.gsSync(w, h); assert.strictEqual(o.got, 200);
+  G.gsSync(w, h); const m = G.gsLetter(w, D, 30); assert.ok(m && m.id === "gs-" + h.gs.n && m.mail.id === m.id);
+  for (const t of ["分割", "100 股 → 200 股", "配股", "40 股 → 50 股", "分拆出", "另外拿到 50 股", "2 次共領到 200"]) assert.ok(m.mail.note.includes(t), t + "｜" + m.mail.note);
+  assert.strictEqual(w.gs.h["g-daily"], 200); assert.ok(!("box" in w.gs)); assert.strictEqual(G.gsLetter(w, D), null, "只寄一次");
+  G.gsSync(w, h); assert.strictEqual(G.gsLetter(w, D), null);
+  G.gsSync(again, h); assert.deepStrictEqual(G.gsLetter(again, D, 30), m, "重跑：同一封");
+});
+T("配股：不滿壹股的照配股後的價補現金；只補一次；錢不多不少；舊事件不補", G => {
+  for (const n of [39, 19]) {
+    const { h, w } = setup(G), U = h.gs.u["g-daily"]; w.gs = { h: { "g-daily": n }, cost: { "g-daily": n * 100 }, notes: [] };
+    const v0 = n * U.P, t0 = total(G, w, h), chips = w.chips;
+    G.gsBonus(h, "g-daily", D, 0.05); G.gsSync(w, h); G.gsSync(w, h);
+    const after = w.gs.h["g-daily"], cash = w.chips - chips;
+    assert.strictEqual(after, n + Math.floor(n * 0.05));
+    assert.strictEqual(cash, Math.floor((n * 0.05 - Math.floor(n * 0.05)) * U.P));
+    assert.ok(after * U.P + cash <= v0 + 1e-6 && after * U.P + cash > v0 - 1, "總值一樣（只差捨去的零頭）：" + (after * U.P + cash) + " vs " + v0);
+    assert.strictEqual(total(G, w, h), t0);
+    assert.ok(G.gsLetter(w, D).mail.note.includes("補現金 " + cash.toLocaleString("en-US")));
+  }
+  const { h, w } = setup(G); w.gs = { h: { "g-daily": 39 }, cost: {}, notes: [] };
+  G.gsBonus(h, "g-daily", D, 0.05); delete h.gs.ev[h.gs.ev.length - 1].px; const c = w.chips; G.gsSync(w, h);
+  assert.strictEqual(w.chips, c, "改規則以前的事件不追補"); assert.ok(G.gsLetter(w, D).mail.note.includes("零頭不補"));
+});
+T("配股：集團池子不夠時，信照實寫補多少或沒有補", G => {
+  for (const cap of [0, 7]) {
+    const { h, w } = setup(G); w.gs = { h: { "g-daily": 39 }, cost: {}, notes: [] };
+    G.gsBonus(h, "g-daily", D, 0.05); h.world = Math.ceil(cap * 100 / G.NUM.casino.world.lowPayPct); delete h.wpay; const c = w.chips; G.gsSync(w, h);
+    const cash = w.chips - c, note = G.gsLetter(w, D).mail.note;
+    assert.strictEqual(cash, cap, "吃緊時只付得出這些");
+    assert.ok(note.includes(cash > 0 ? "公司這次錢不夠，零頭只補了 " + cash + " 籌碼" : "公司這次錢不夠，零頭沒有補"), note);
+    assert.ok(w.gs.notes.some(x => x.includes("錢不夠")));
+  }
+});
+T("通知信：股息很多次合計不少報；配股不寫總值不變；股票頁放不下會說看信箱", G => {
+  const { h, w } = setup(G); w.gs = { h: { "g-daily": 39 }, cost: { "g-daily": 3900 }, notes: [] };
+  for (let i = 0; i < 150; i++) h.gs.ev.push({ no: ++h.gs.n, kind: "div", id: "g-daily", ps: 1, day: D });
+  G.gsBonus(h, "g-daily", D, 0.05); G.gsSync(w, h);
+  assert.strictEqual(w.gs.notes.length, 8); assert.ok(w.gs.notes[7].includes("看信箱"));
+  const m = G.gsLetter(w, D);
+  assert.ok(m.mail.note.includes("150 次共領到 " + (150 * 39).toLocaleString("en-US")), m.mail.note);
+  assert.ok(!m.mail.note.includes("總值不變"), m.mail.note); assert.strictEqual(m.id, "gs-" + h.gs.n);
+});
+T("通知信：買賣時順便補上的也寄、頁面那行還在；配不到一整股照實寫；沒持股不寄", G => {
+  const { h, w } = setup(G); w.gs = { h: { "g-daily": 3 }, cost: { "g-daily": 300 } };
+  G.gsBonus(h, "g-daily", D, 0.05); const b = G.gsBuy(w, h, "g-daily", 10, D, NOON); assert.ok(b.ok, b.reason);
+  assert.ok(w.gs.notes.some(x => x.includes("配股")) || w.gs.h["g-daily"] === 13);
+  const v = G.gsView(w, h, D, NOON); assert.strictEqual(v.list.find(x => x.id === "g-daily").marks[D], "配股");
+  assert.ok(G.gsLetter(w, D).mail.note.includes("配不到壹整股"));
+  const none = G.casWalletFix(G.casWalletNew(), D); G.gsSplit(h, "g-arts", D, 2); G.gsSync(none, h); assert.strictEqual(G.gsLetter(none, D), null);
+});
 console.log(`${pass} passed, ${fail} failed（集團股票）`);
 process.exit(fail ? 1 : 0);

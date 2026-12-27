@@ -65,7 +65,7 @@ function build(step, uid) {
   };
   if (/[?&]track\b/.test(location.search)) { // &track：隨機賽道、吃香吃虧、結算追回幾格
     // 吃香吃虧、秒數照規則那支算，不自己編
-    for (const [c, set] of [[view, { L: 105, track: 7, ver: 1 }], [view.next, { L: 75, track: 11, ver: 1 }]]) Object.assign(c, set, casRaceFit({ ...set, wax: c.wax }), { runSec: casRaceRunSec(set.L), aboutSec: casRaceAboutSec(set.L) });
+    for (const [c, set] of [[view, { L: Number(new URLSearchParams(location.search).get("len") || 105), track: Number(new URLSearchParams(location.search).get("seed") || 7), ver: 1 }], [view.next, { L: 75, track: 11, ver: 1 }]]) Object.assign(c, set, casRaceFit({ ...set, wax: c.wax }), { runSec: casRaceRunSec(set.L), aboutSec: casRaceAboutSec(set.L) });
     if (view.run && view.run.order) view.run.back = { p: 2, cell: "up", n: 3 };
   }
   if (/[?&]nobet\b/.test(location.search)) { mine.bets = []; who[0].bets = []; mine.net = null; } // &nobet：沒押的人看到的

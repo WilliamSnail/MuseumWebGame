@@ -2,6 +2,7 @@
 //  餐車的東西，立體的（three.js，12-25，翊文挑的「甲」：立體檯面在上、菜單在下）：八樣食物、托盤、刷卡機、昱佩嵐卡、棚子、燈串、牆和檯面。
 //    makeFood(id)  id 跟菜單（CAS_MENU）同壹個；沒有這樣回 null。底是 y＝0、正面朝 +z，大約 1 寬
 //    makeTray()    makeReader() → { g, o 斜的那塊機身, say(上面那行, 下面那行, 顏色), lamps(幾顆亮, 顏色) }
+//    cardFace()    只要卡面的圖（還沒讀到是 null）
 //    makeCard()    卡面用銀行的圖畫（web/public/bank/），先等 cardReady()；標誌改了這裡跟著改
 //    makeStall()   棚子、燈串、牆、檯面，固定 STALL_W 寬，看得到多少由鏡頭決定
 //  誰在用：檯面和刷卡（rooms/casino/casino_diner_3d.js）、菜單的小圖（tools/dev/shot/props.page.js 拍的 web/public/diner/m-*.webp）。
@@ -117,6 +118,7 @@ export const cardReady = () => asked || (asked = Promise.all([loadImg(BANK("brus
   });
   cardMap = texOf(cv); cardMap.anisotropy = 8; cardMap.userData.keep = true;
 }));
+export const cardFace = () => cardMap && cardMap.image; // 只要卡面那張圖的用這個，不用整張卡做出來再拿
 export const CARD_W = 0.98;
 export function makeCard() { const g = new Group(), h = CARD_W * 0.63; add(g, box(CARD_W, h, 0.024, 0.005, 0.045), std("#2b3e52", 0.4, { metalness: 0.4 })); add(g, face(CARD_W - 0.004, h - 0.004, 0.046), std("#f4f8ff", 0.7, { map: cardMap, envMapIntensity: 0.25 }), 0, 0, 0.0135); return g; }
 

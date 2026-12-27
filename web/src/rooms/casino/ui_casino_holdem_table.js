@@ -21,7 +21,8 @@ import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShor
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { compareOf } from "./holdem_compare.js";
 import { seeNow } from "./holdem_squeeze.js";
-import { decorSeats, edBadge, editionPick, isGod, itemBar, tableNotes, playChip } from "./holdem_items_ui.js";
+import { tuneKey, tuneSheet } from "./holdem_tune.js";
+import { decorSeats, edBadge, editionPick, isGod, itemBar, tableNotes, playChip, wornPic, watchKey } from "./holdem_items_ui.js";
 import { bubbleEnd, isSplit } from "./holdem_show.js";
 import { yieldWaitText } from "./ui_seat_ask.js";
 
@@ -47,7 +48,9 @@ const folded = s => s.st === "fold" || (s.st === "idle" && !!s.last && s.last.a 
 const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` : "沒輸沒贏");
 // 倒數旁邊那顆：寫我現在是什麼牌，按了打開牌型表（holdem_ranks.js）。寫「你有」，輪到別人的時候才不會看成別人的牌；整個牌型都在公共牌上，寫「桌上有」（大家都有）
 function ranksKey(v, st, act) {
-  const mine = v.phase === "play" ? myCards(v) : null, have = mine ? (onBoard(mine, v.board) ? "桌上有" : "你有") + holdemDescribe(mine) : "", on = st.side === "ranks" && (st.sideOpen || st.wide);
+  // 手機旁邊還有看錶鈕的時候寫短的（拿掉「你有」和括號），最長的牌型也不被切掉
+  const short = narrow() && isGod(v) && v.hi && v.hi.watch, say = m => (short ? holdemDescribe(m).split("（").join(" ").split("）").join("").split(" 帶 ").join("帶").split(" 高").join("高") : holdemDescribe(m));
+  const mine = v.phase === "play" ? myCards(v) : null, have = mine ? (onBoard(mine, v.board) ? (short ? (say(mine).length > 4 ? "" : "桌上") : "桌上有") : short ? "" : "你有") + say(mine) : "", on = st.side === "ranks" && (st.sideOpen || st.wide);
   return h("button", { type: "button", class: "hd-rankkey" + (on ? " on" : "") + (have.length > 8 ? " long" : ""), "aria-pressed": String(on), "aria-label": (have ? have + "。" : "") + "看牌型表", onClick: act.ranks }, icon("cards"), h("span", null, have || "牌型表"));
 }
 
@@ -80,6 +83,7 @@ function seatOf(v, s, spot, o) {
   const el = seatEl({ spot, uid: s.uid, you: s.me, name: who, face: s.npc ? npcFace(s.uid, s.nick) : null, tag: s.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line, label: `${s.me ? "你" : s.nick}的位子，${money}`,
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌`, lit: v.lit }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet, "", small ? tiny : casNum).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
+  for (const w of [s.worn, s.watch]) if (w && w !== "jade") el.querySelector(".seats-plate").append(wornPic(w)); // 他戴著的戒指、手錶（玉尾戒人人有，不放）
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家牌：三個人以上，從他左邊開始先放籌碼；只有兩個人，他放小盲" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
   if (!s.me && cards && cards.some(c => c >= 0)) el.classList.add("hd-shown"); // 有人的牌掀開了：手機左右四位的泡泡改蓋名牌，不蓋牌
@@ -151,7 +155,7 @@ function slideEl(st, o) {
 }
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 function playRail(st, v, me, o, act) {
-  const L = v.legal, mode = L || st.mode === "leave" ? st.mode : "", clock = more => clockEl(v, o.left, more), now = () => h("div", { class: "hd-now" }, clock(""), ranksKey(v, st, act), isGod(v) ? seeKey(act) : null), back = () => act.mode(""),
+  const L = v.legal, mode = L || st.mode === "leave" ? st.mode : "", clock = more => clockEl(v, o.left, more), now = () => h("div", { class: "hd-now" }, clock(""), isGod(v) && v.hi && v.phase === "play" ? watchKey(st, v.hi, act) : null, ranksKey(v, st, act), isGod(v) ? seeKey(act) : null), back = () => act.mode(""),
     first = st.sending === "slow" ? "還在送，網路有點慢" : L && st.unsent && st.unsent.at === turnSpot(v) ? st.unsent.text : "";
   if (mode === "leave") return [clock(""), hintEl(v, o.left, `這手還沒打完。離桌就是蓋牌：放進底池的 ${casNum(me.put)} 拿不回來，手邊的 ${casNum(me.stack)} 回錢包。`), keys("1fr 1.6fr", key("先不要", "", back), key("蓋牌離桌", "", () => act.leave(true)))]; // 動作還在送也離得開
   if (v.showing) return [clock(""), hintEl(v, o.left)];
@@ -196,7 +200,11 @@ function setupArea(st, b, chips, act) {
   const ask = v && v.wait ? null : b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? (me && me.stack > 0 ? `桌上只剩 ${casNum(me.stack)}` : "桌上的籌碼用完了") + (narrow() ? "" : "，再帶壹些？") : "坐下來壹起打", h("small", null, `　可以${st.rebuy ? "再" : ""}帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選賭多大", h("small", null, narrow() ? "輪流先放的籌碼" : "　上排輪流先放（小盲／大盲），下排能帶多少"));
   const lvs = b.join ? [levelEl([v.level.sb, v.level.bb], b.lv, true, false, null)] : L.map((l, i) => levelEl(l, i, i === b.lv && b.ok, chips != null && chips < buyRange(i)[0], () => act.level(i)));
   const ed = b.join ? (isGod(v) ? edBadge(true) : null) : st.rebuy ? null : editionPick(st.ed || "", act.edition);
-  return [...seats, ...(seats.length > ALL.length ? [] : [own]), ...(ask ? [ask] : []), ...(ed ? [ed] : []), h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
+  // 賭神版：坐下以前就能選出場曲。開桌時放在兩張玩法卡下面，加入別人的桌子時自己壹顆
+  const god = b.join ? isGod(v) : !!ed && st.ed === "god", key = god ? tuneKey(v, act.tune) : null;
+  const corner = b.join || (narrow() && window.innerHeight <= 690); // 加入別人的桌子、矮手機：卡片下面沒地方，放右上角
+  if (key && !corner) ed.append(key); else if (key) key.classList.add("corner");
+  return [...seats, ...(seats.length > ALL.length ? [] : [own]), ...(ask ? [ask] : []), ...(ed ? [ed] : []), ...(key && corner ? [key] : []), ...(key && st.tuneOpen ? [tuneSheet(v, act.redraw, act.tune)] : []), h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
 }
 function setupRail(st, b, chips, act) {
   const w = st.view && st.view.wait; // 滿桌，在等旅客讓位（決定 0246）
@@ -223,6 +231,11 @@ export function holdemTable(st, o, act) {
   decorSeats(st, v, all);
   const bar = itemBar(st, v, act), at = rail.findIndex(n => n && n.classList.contains("blackjack-acts")), hint = narrow() ? rail.findIndex(n => n && n.classList.contains("hd-hint")) : -1;
   if (bar) rail.splice(at < 0 ? rail.length : at, 0, bar);
+  // 手機：沒有下注鍵的時候留同樣高的空位，道具不會掉到下注鍵的位置（輪到你那壹刻不會按錯）。矮手機的結果畫面放不下
+  if (bar && narrow() && at < 0 && (v.phase !== "over" || window.innerHeight >= 760)) rail.splice(rail.indexOf(bar) + 1, 0, h("div", { class: "hdi-hold", "aria-hidden": "true" }));
+  // 下注鍵剛出現的 0.6 秒不吃點擊：原本手指按著的地方突然換成蓋牌、全下
+  if (at < 0) st.noKeys = true;
+  else if (narrow()) { if (st.noKeys) { st.noKeys = false; st.keysAt = Date.now(); } rail[rail.indexOf(bar) + 1].addEventListener("click", e => { if (Date.now() - (st.keysAt || 0) < 600) e.stopPropagation(); }, true); }
   if (bar && chip && narrow()) { area.splice(area.indexOf(chip), 1); bar.prepend(chip); } // 手機桌布上沒空位（右上角會壓到標籤）：放道具列上面那條縫
   if (hint >= 0) { rail[hint].classList.add("hdi-hint"); area.push(...rail.splice(hint, 1)); } // 手機：那兩行搬到公共牌下面的空桌布，位置讓給道具
   return [[...area, edBadge(), tableNotes(v)], rail];

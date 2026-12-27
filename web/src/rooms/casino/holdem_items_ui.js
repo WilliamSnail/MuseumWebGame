@@ -30,10 +30,27 @@ export const ITEMS = {
 };
 // 餐車賣的也用同壹份名字、小圖、說明（ui_casino_diner.js）
 export const itemInfo = k => ITEMS[k] || null;
-// 戒指那壹格：這手戴哪款就畫哪款（hi.wear；開關關著的時候沒有，就是玉尾戒）。手錶也放這格，動作是看錶
+// 戒指那壹格：這手戴哪款就畫哪款（hi.wear；開關關著的時候沒有，就是玉尾戒）。手錶另外放（hi.watch），在「輪到你」旁邊
 const styleOf = k => (Object.prototype.hasOwnProperty.call(NUM.casino.rings.list, k) ? NUM.casino.rings.list[k] : NUM.casino.rings.list.jade);
-const infoOf = (hi, k) => { if (k !== "ring" || !hi.wear || hi.wear === "jade") return ITEMS[k]; const R = styleOf(hi.wear); return { ...ITEMS.ring, name: R.name, short: R.name, icon: itemPic(ringKey(hi.wear)), ...(R.watch ? { say: () => ["抬手看壹下錶，全桌看得到。", `輪到你的時候多 ${R.secs} 秒。`], go: "看壹下" } : null) }; };
+export const wornPic = w => h("i", { class: "hd-worn" + (styleOf(w).watch ? " w" : ""), role: "img", "aria-label": "戴著" + styleOf(w).name }, itemPic(ringKey(w))());
+const infoOf = (hi, k) => {
+  if (k === "watch") { const R = styleOf(hi.watch); return { name: R.name, icon: itemPic(ringKey(hi.watch)), say: () => ["抬手看壹下錶，全桌看得到。", `輪到你的時候多 ${R.secs} 秒。`], go: "看壹下" }; }
+  if (k !== "ring" || !hi.wear || hi.wear === "jade") return ITEMS[k];
+  const R = styleOf(hi.wear); return { ...ITEMS.ring, name: R.name, short: R.name, icon: itemPic(ringKey(hi.wear)) };
+};
+// 這壹格畫哪個模型
+const modelOf = (hi, k) => (k === "ring" ? ringKey(hi.wear) : k === "watch" ? ringKey(hi.watch) : k);
+const deskPic = key => h("img", { class: "hdi-pic", src: `${import.meta.env.BASE_URL}casino/desk-${key}.webp`, alt: "", draggable: "false" });
+// 看錶：不佔道具那排，沒戴手錶就沒有
+export function watchKey(st, hi, act) {
+  if (!hi.watch) return null;
+  const why = hi.why.watch, name = styleOf(hi.watch).name;
+  return h("button", { type: "button", class: "hdi-item hdi-watch" + (why ? " off" : "") + (st.item === "watch" ? " on" : ""), "aria-label": `看錶，${name}${why ? "，" + why : ""}`, "aria-expanded": String(st.item === "watch"), onClick: () => act.item(st.item === "watch" ? null : "watch") },
+    h("i", null, deskPic(ringKey(hi.watch))), h("span", null, h("b", null, "看錶")));
+}
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink", "radio"];
+const LOOK = ["ink", "west", "us", "regret"], REST = ["ring", "radio", "choco", "swap"]; // 桌上擺的順序
+const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : k === "watch" ? null : hi.have[k]);
 // 收音機正在放的那段還剩幾毫秒（v.radio.until 跟 v.now 同壹個時鐘；從這個畫面第壹次畫出來起算）
 const gotAt = new WeakMap();
 export function radioLeft(v) {
@@ -43,7 +60,6 @@ export function radioLeft(v) {
 }
 const radioWhy = v => (v.radio.why === "等這首放完。" && !radioLeft(v) ? "" : v.radio.why);
 const whyOf = (v, k) => (k === "radio" ? radioWhy(v) : v.hi.why[k]);
-const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
 
 // 換手、換人、不能用了：打開著的小卡和選到一半的收起來
 export function itemSync(st, v) {
@@ -66,10 +82,11 @@ export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：
 // 我的記號：最新的三張，多的只寫還有幾張（小卡不能越長越高）
 const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.over ? "蓋掉了" : m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
 function cardEl(st, v, act) {
-  const hi = v.hi, k = st.item, it = infoOf(hi, k), n = k === "radio" ? null : haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : whyOf(v, k);
+  const hi = v.hi;
+  const k = st.item, it = infoOf(hi, k), n = k === "radio" ? null : haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : whyOf(v, k);
   const tune = k === "radio" ? st.radioTune || v.radio.tune : "", tunes = k !== "radio" ? null : h("div", { class: "hd-tune-row hdi-tunes", role: "group", "aria-label": "選壹首" }, HD_TUNES.map(x => h("button", { type: "button", class: "bk-chip" + (tune === x.id ? " on" : ""), "aria-pressed": String(tune === x.id), onClick: () => { st.radioTune = x.id; act.item("radio"); } }, x.name)));
-  return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },
-    itemTurn(k === "ring" ? ringKey(hi.wear) : k),
+  return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : k === "watch" ? " r w" : ""), role: "dialog", "aria-label": it.name },
+    itemTurn(modelOf(hi, k)),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
     tunes,
@@ -81,11 +98,15 @@ export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
   const left = radioLeft(v); clearTimeout(st.radioTimer); if (left) st.radioTimer = setTimeout(() => act.redraw(), left + 80); // 放完了：鈕自己亮回來
   if (st.pick) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick)), btn("先不要", () => act.item(null), "small"));
-  return h("div", { class: "hdi-bar", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, v, act) : null, ORDER.filter(k => (k !== "ink" || "ink" in hi.why) && (k !== "radio" || v.radio)).map(k => { // 藥水：開關關著的時候伺服器不給 why.ink，就不畫
+  const one = k => {
     const it = infoOf(hi, k), all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = whyOf(v, k); // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
-    return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) }, // 後悔眼鏡只有看結果那幾秒能用：按壹下就用
-      h("i", null, it.icon(), n == null ? null : h("em", null, String(n))), h("span", null, it.tiny && window.innerWidth <= 1300 ? it.tiny : it.short));
-  }));
+    return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (n === 0 ? " out" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) },
+      h("i", null, deskPic(modelOf(hi, k))),
+      h("span", null, h("b", null, k === "ring" && window.innerWidth <= 760 ? "戒指" : it.tiny && window.innerWidth <= 1500 ? it.tiny : it.short), n == null ? null : h("em", null, n === 0 ? "用完" : String(n))));
+  };
+  // 左邊看牌用的、右邊其他的；每邊高的排前面（電腦在後排）。沒開的不畫、不留空位
+  const side = (cls, ks) => h("div", { class: "hdi-side " + cls }, ks.filter(k => ITEMS[k] && (k !== "ink" || "ink" in hi.why) && (k !== "radio" || v.radio)).map(one));
+  return h("div", { class: "hdi-bar desk", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, v, act) : null, side("l", LOOK), side("r", REST));
 }
 
 // ---------- 桌上：看到的牌、誰做了什麼、選看誰 ----------
@@ -100,7 +121,7 @@ function overCard(card, cls, kid) {
     el.style.left = c.left - o.left + "px"; el.style.top = c.top - o.top + (c.height - tall) / 2 + "px";
   });
 }
-const PUB = { radio: () => "放了音樂", choco: () => "吃巧克力", ring: e => (styleOf(e.style).watch ? "看手錶" : "轉戒指"), us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
+const PUB = { radio: () => "放了音樂", choco: () => "吃巧克力", ring: () => "轉戒指", watch: () => "看手錶", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
 // 畫完才量得到位置
 const under = (tag, card) => requestAnimationFrame(() => {
   const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();

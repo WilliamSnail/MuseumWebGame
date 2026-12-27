@@ -75,7 +75,7 @@ function askView(mode, me) {
 const tried = [];
 function useMock(d, me) {
   const foe = (/[?&]foe=([a-z,-]+)/.exec(location.search) || [])[1], wear = (/[?&]wear=([a-z]+)/.exec(location.search) || [])[1], add = (uid, nick) => (k0, style = k0.split("-")[1]) => tried.push((v, k = k0.split("-")[0]) => v.hi.pub.push({ k, uid, nick, ...(style ? { style } : {}), ...(k === "us" ? { to: uid === me ? d.to : "u-fu", toNick: uid === me && d.to === "u-kk" ? "老K" : "阿福" } : {}) }));
-  if (["choco", "ring", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item, d.item === "ring" ? wear : undefined);
+  if (["choco", "ring", "watch", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item, d.item === "ring" ? wear : d.item === "watch" ? "gear" : undefined);
   if (d.item === "us") tried.push(v => { v.hi.seen = { kind: "us", to: d.to, idx: 1, card: 23 }; }); if (d.item === "west") tried.push(v => { v.hi.seen = { kind: "west", to: d.to, cards: [0, 23] }; });
   if (d.item === "swap") tried.push(v => { v.seats.find(x => x.me).hole[d.idx] = 40; }); if (d.item === "regret") tried.push(v => { v.hi.rest = [30, 44]; });
   const push = uid => tried.push(v => { const s = v.seats.find(x => x.uid === uid); Object.assign(s, { st: "allin", bet: s.bet + s.stack, put: s.put + s.stack, stack: 0, last: { a: "allin", amt: s.bet + s.stack } }); });
@@ -98,7 +98,9 @@ function godView(v) {
     v.radio = { tune: /radio=none/.test(q) ? "" : "b", why: v.phase !== "play" ? "開局以後才能放。" : busy ? "等這首放完。" : "", until: busy ? v.now + 600000 : 0 };
     if (busy) v.hi.pub.push({ k: "radio", uid: dj, nick: "老K", tune: "c" });
   }
+  if (/[?&]worn\b/.test(q)) v.seats.forEach((x, i) => { x.worn = ["black", "ruby", "jade"][i % 3]; if (i % 3 < 2) x.watch = "gear"; }); // 名牌上的戒指、手錶小圖
   { const w = (/[?&]wear=([a-z]+)/.exec(q) || [])[1]; if (w) v.hi.wear = v.hi.wearNext = w; }
+  { const w = (/[?&]watch=([a-z]+)/.exec(q) || [])[1]; if (w) { v.hi.watch = v.hi.watchNext = w; why.watch = why.ring; } }
   if (/[?&]seen\b/.test(q)) { Object.assign(v.hi, { seen: { kind: "us", to: "u-fu", idx: 0, card: 11 }, pub: [{ k: "choco", uid: "u-kk", nick: "老K" }, { k: "us", uid: "u-fu", nick: "阿福", to: (v.seats.find(s => s.me) || {}).uid, toNick: "你", idx: 0 }], west: true }); }
   if (/[?&]west\b/.test(q)) v.hi.seen = { kind: "west", to: "u-fu", cards: [11, 24], card: 11, idx: 0 };
   if (/[?&]ink\b/.test(q)) { v.hi.have.ink = 4; v.hi.why.ink = v.phase === "play" ? "" : "輪到你的時候才能用。"; v.hi.marks = [{ card: 5, left: 4, over: true }, { card: 11, left: 7 }, { card: 24, left: 2 }]; if (/[?&]inkdone\b/.test(q)) v.hi.inkDone = [{ card: 5, seen: 2 }]; v.hi.glow = [{ uid: "u-kk", idx: 1, card: 24 }]; }

@@ -15,7 +15,7 @@ const hears = () => { try { return localStorage.getItem(HEAR_KEY) !== "off"; } c
 
 const fileOf = id => (HD_TUNES.find(x => x.id === id) || {}).file;
 const ready = ids => sndLoad([...new Set(ids.map(fileOf).filter(Boolean))]); // 坐下前先抓好；抓不到就安靜
-const play = (id, solo) => { if (fileOf(id)) sndFile(fileOf(id), 0.5, { solo, max: NUM.casino.holdem.items.tuneMs / 1000 }); };
+const play = (id, solo) => { if (fileOf(id) || !id) sndFile(fileOf(id) || "", 0.5, { solo, max: NUM.casino.holdem.items.tuneMs / 1000 }); }; // id 空的＝停掉（只有自己按「不放」會傳空的）
 // 有人剛坐下就放他那一首。prev 是上一個畫面；justSat＝我剛按了坐下（那次沒有上一個畫面可以比）
 export function tuneArrive(prev, v, justSat) {
   const had = prev && prev.pid === v.pid ? new Set(prev.seats.map(s => s.uid)) : null;
@@ -48,6 +48,20 @@ export function tunePicker(view, redraw) {
   const hear = h("button", { type: "button", class: "hd-rankkey hdq-see hd-tune-hear" + (hears() ? " on" : ""), "aria-pressed": String(hears()), onClick: flip }, h("i", { "aria-hidden": "true" }), h("span", null, "聽別人的"));
   return h("div", { class: "hd-tune" },
     h("div", { class: "hd-tune-head" }, h("h4", null, "出場曲"), hear),
-    h("p", null, "點壹首先聽聽看。下次坐下時，全桌聽到壹小段。"),
+    h("p", null, "點壹首試聽。下次坐下時，全桌都聽得到。"),
     h("div", { class: "hd-tune-row hd-tune-list" }, [{ id: "", name: "不放" }, ...HD_TUNES].map(x => chip(mine === x.id, x.name, () => { play(x.id, "swap"); pick(x.id); }))));
+}
+
+const mineOf = view => (view && typeof view.tune === "string" ? view.tune : last());
+// 開桌畫面和坐下以前的那顆鈕（翊文 12-27「哪裡有音樂可以選?」）：寫現在選的歌名
+export const tuneKey = (view, open) => h("button", { type: "button", class: "btn small hd-tunekey", "aria-haspopup": "dialog", onClick: () => open(true) },
+  h("span", { "aria-hidden": "true" }, "♪"), `出場曲：${(HD_TUNES.find(x => x.id === mineOf(view)) || { name: "不放" }).name}`);
+// 按了開的選曲卡：裡面就是「怎麼玩」那壹段。點卡片外面、✕、Esc 收起來
+let shut = null;
+const esc = e => { if (e.key === "Escape" && shut && document.querySelector(".hd-tunewrap")) shut(false); };
+export function tuneSheet(view, redraw, open) {
+  if (!shut) document.addEventListener("keydown", esc);
+  shut = open;
+  return h("div", { class: "hd-tunewrap", onClick: e => { if (e.target === e.currentTarget) open(false); } },
+    h("div", { class: "hd-tunecard", role: "dialog", "aria-label": "出場曲" }, h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => open(false) }, "✕"), tunePicker(view, redraw)));
 }

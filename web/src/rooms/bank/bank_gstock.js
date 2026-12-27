@@ -67,10 +67,13 @@ export function gstockPane(v, K) {
     h("div", { class: "bank-book gs", role: "table" }, h("div", { class: "bank-bh", role: "row" }, ["名稱", "股價", "今天", "淨值比", "持股"].map(t => h("span", { role: "columnheader" }, t))), ...rows),
     wide ? null : h("p", { class: "bank-meta sm" }, G.rule || ""));
   const notes = G.notes || [];
+  // 走勢圖跟其他股票同一份（12-27 翊文）：圖要的欄位換成股票頁的形狀（chg 是小數、market "grp"）
+  const curC = Object.assign({}, cur, { market: "grp", chg: cur.chg / 100, halted: !!G.halt });
+  curC.session = K.sess({ inDay: G.inDay }, curC);
   const card = h("section", { class: "bank-panel bank-sv" },
     stockHead(cur.name, `${cur.unit}・${G.halt ? "休市" : "營業中"}${cur.econ ? "・拚經濟 " + (cur.econ > 0 ? "+" : "−") + Math.abs(cur.econ) + "%" : ""}`, h("b", { class: "bank-num big" }, fmt(cur.price)), chgEl(cur)),
     statStrip(statCards([["目前持有", cur.mine ? fmt(cur.mine) + " 股" : "沒有", cur.mine ? `值 ${fmt(cur.value)}・成本 ${fmt(cur.cost)}` : null], ["市值", fmt(cur.mcap), `股本 ${fmt(cur.shares)} 股`], ["每股淨值", fmt(cur.nav), cur.pb != null ? `股價淨值比 ×${cur.pb}` : null]])),
-    cur.hist && cur.hist.length > 1 ? h("div", { class: "bank-chartbox" }, h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess" }, `近 ${cur.hist.length} 天收盤（最低 ${fmt(Math.min(...cur.hist))}・最高 ${fmt(Math.max(...cur.hist))}）`)), K.spark(cur.hist)) : null,
+    K.chart(curC),
     gtabs.length > 1 ? K.seg(gtabs, gtab, k => { UI.bankGsTrade = k; rerender(); }, "kind bk-kinds") : null,
     ...(gtab === "lev" ? K.levTrade(v, S, curL) : gtab === "order" ? orderTrade(v, S0, G, cur, K) : spot()),
     wide ? [G.rule ? h("p", { class: "bank-hint" }, G.rule) : null, notes.map(t => h("p", { class: "bank-hint" }, t))] : notes.length ? h("ul", { class: "bank-who" }, notes.map(t => h("li", null, t))) : null);
