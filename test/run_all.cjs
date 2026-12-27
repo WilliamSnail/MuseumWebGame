@@ -10,6 +10,7 @@ const STEPS = [
   ["房間效果的狀態（燈光、人影、旗幟、怪影子；館友自己的理智效果優先、熄燈時收起）", ["test/web/room_mood.test.cjs"]],
   ["賭場、銀行的背景樂：熱鬧程度換算（ambMix）、環境音會建會停會尊重靜音", ["test/web/amb_mix.test.cjs"]],
   ["音效檔（Pixabay）：清單、檔案、來源.md 對得上，程式用到的都有登記", ["test/web/sfx_files.test.cjs"]],
+  ["德州下注鍵剛出現不吃點擊、重畫不重算", ["test/web/holdem_keygate.test.cjs"]],
   ["德州放音樂的畫面更新不能丟錯", ["test/web/holdem_tune.test.cjs"]],
   ["德州收音機放完了鈕要亮回來", ["test/web/holdem_radio.test.cjs"]],
   ["主資料夾拉到最新（上線完、開副本）：乾淨的才動，沒存的、別的分支、不能往前的不動（12-24）", ["test/tools/main_folder.test.cjs"]],

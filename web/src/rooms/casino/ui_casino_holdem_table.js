@@ -24,6 +24,7 @@ import { compareOf } from "./holdem_compare.js";
 import { seeNow } from "./holdem_squeeze.js";
 import { tuneKey, tuneSheet } from "./holdem_tune.js";
 import { decorSeats, edBadge, editionPick, isGod, itemBar, tableNotes, playChip, wornPic, watchKey } from "./holdem_items_ui.js";
+import { guardKeys, keyGate } from "./holdem_keygate.js";
 import { bubbleEnd, isSplit } from "./holdem_show.js";
 import { yieldWaitText } from "./ui_seat_ask.js";
 
@@ -230,15 +231,13 @@ export function holdemTable(st, o, act) {
   const seats = around(v, me, (s, p) => seatOf(v, s, p, { bet: s.bet, bub: bub(s, p) }), p => (sa && sa.spot === p ? sa.el : come.length ? casWaitSeat(p, come.shift(), act.mvCancel) : emptySeat(p, o.invite.n, o.invite.why, act.invite)));
   const all = [...seats, seatOf(v, me, "me", { bet: mine })], area = [...all, boardEl(v), potEl(v), ...(sa && sa.spot === "over" ? [sa.el] : [])], rail = playRail(st, v, me, o, act);
   const chip = playChip(v); if (chip) area.push(chip); // 打牌拿還差幾手，兩種桌都有
+  keyGate(st, v); guardKeys(st, rail); // 下注鍵剛出現不吃點擊（兩種桌都擋）
   if (!isGod(v)) return [area, rail];
   decorSeats(st, v, all);
   const bar = itemBar(st, v, act), at = rail.findIndex(n => n && n.classList.contains("blackjack-acts")), hint = narrow() ? rail.findIndex(n => n && n.classList.contains("hd-hint")) : -1;
   if (bar) rail.splice(at < 0 ? rail.length : at, 0, bar);
   // 手機：沒有下注鍵的時候留同樣高的空位，道具不會掉到下注鍵的位置（輪到你那壹刻不會按錯）。結果畫面不留：多這壹塊，結果框會蓋住自己的手牌，手機多高都壹樣
   if (bar && narrow() && at < 0 && v.phase !== "over") rail.splice(rail.indexOf(bar) + 1, 0, h("div", { class: "hdi-hold", "aria-hidden": "true" }));
-  // 下注鍵剛出現的 0.6 秒不吃點擊：原本手指按著的地方突然換成蓋牌、全下
-  if (at < 0) st.noKeys = true;
-  else if (narrow()) { if (st.noKeys) { st.noKeys = false; st.keysAt = Date.now(); } rail[rail.indexOf(bar) + 1].addEventListener("click", e => { if (Date.now() - (st.keysAt || 0) < 600) e.stopPropagation(); }, true); }
   if (bar && chip && narrow()) { area.splice(area.indexOf(chip), 1); bar.prepend(chip); } // 手機桌布上沒空位（右上角會壓到標籤）：放道具列上面那條縫
   if (hint >= 0) { rail[hint].classList.add("hdi-hint"); area.push(...rail.splice(hint, 1)); } // 手機：那兩行搬到公共牌下面的空桌布，位置讓給道具
   return [[...area, edBadge(), tableNotes(v)], rail];
