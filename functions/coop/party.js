@@ -14,7 +14,8 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
 import { NUM } from "../shared/core/config.js";
-import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
+import { PARTY, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
+import { INVITES, INVITE_KINDS } from "../shared/social/invites.js";
 import { migrateSave, setDayClock, setRng } from "../shared/core/logic.js";
 import { secretRng } from "../shared/core/logic_base.js";
 import { twSecret } from "../stock/tw.js";
@@ -107,7 +108,7 @@ async function holdemGod(pid) {
 export const invite = onCall(async req => {
   const me = await needMember(req);
   const { to, kind } = req.data || {};
-  if (!PARTY_KINDS.includes(kind)) throw new HttpsError("invalid-argument", "不認得的邀請");
+  if (!INVITE_KINDS.includes(kind)) throw new HttpsError("invalid-argument", "不認得的邀請");
   if (typeof to !== "string" || !to || to === me.uid) throw new HttpsError("invalid-argument", "要邀請別人");
   const them = await memberOf(to);
   if (!them) throw bad("找不到這位館友");
@@ -122,7 +123,7 @@ export const invite = onCall(async req => {
   }
   if (Object.keys(drop).length) await rtdb().ref().update(drop);
   // 自己是隊長、隊伍還沒開始、種類一樣：邀請進同一隊
-  const led = await ledParty(me.uid, kind);
+  const led = INVITES[kind].party ? await ledParty(me.uid, kind) : null;
   const iid = newId();
   const inv = newInvite({ iid, kind, from: me.uid, fromNick: me.nick, to, toNick: them.nick, now: t, pid: led ? led.pid : null });
   await rtdb().ref().update({ [`invites/${iid}`]: inv, [`sent/${me.uid}/${iid}`]: { to, kind, expires: inv.expires, state: "open" } });
@@ -149,6 +150,13 @@ export const inviteReply = onCall(async req => {
   if (isOffline(await statusOf(inv.from))) {
     await closeInvite();
     throw bad(`${inv.fromNick} 已經離線了`);
+  }
+  // 不開隊伍的邀請（賽馬）：不動兩邊的隊伍，只回「去哪裡」，畫面自己走進去
+  if (!INVITES[inv.kind].party) {
+    if (req.data.game !== true) throw bad("請重新整理網頁再接受。"); // 舊網頁收得到卡、不知道要開哪裡：邀請留著
+    await closeInvite();
+    await inbox(inv.from, { t: "invite_closed", iid, reason: "came", by: me.nick });
+    return { ok: true, kind: inv.kind };
   }
   // 沒重新整理的舊網頁不能接受賭神版的邀請（決定 0272）：邀請留著，重新整理以後再按一次
   if (inv.kind === "holdem" && req.data.god !== true) {

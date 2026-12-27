@@ -440,6 +440,9 @@
   .hd-felt.hd-felt :is(.at-ru, .at-rl, .at-ll) > .seats-btn { left: auto; right: 19px; top: auto; bottom: 3px; }
   .hd-felt.hd-felt .at-top > .seats-btn { left: 34px; right: auto; top: calc(50% + 27px); bottom: auto; }
   .hd-felt.hd-felt .at-me > .seats-btn { left: 56px; right: auto; top: calc(50% + 27px); bottom: auto; }
+  /* 攤牌、下注後名牌下面有字（贏多少、跟注）：兩側的「D」改貼名牌靠桌心那一側，不被那行壓住（放外側會被桌邊切掉） */
+  .hd-felt.hd-felt :is(.at-lu, .at-ll):has(> :is(.seats-state, .hd-last)) > .seats-btn { left: calc(100% + 2px); right: auto; top: auto; bottom: 42px; }
+  .hd-felt.hd-felt :is(.at-ru, .at-rl):has(> :is(.seats-state, .hd-last)) > .seats-btn { right: calc(100% + 2px); left: auto; top: auto; bottom: 42px; }
 }
 /* 手機：自己和上面那家的「D」原本鑽到名牌底下；滿桌時（左下、右下有人）上面兩家名牌下面是別人的牌，改放上角 */
 @media (max-width: 760px) {
