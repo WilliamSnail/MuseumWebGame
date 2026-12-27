@@ -27,12 +27,12 @@ export function fold(lines) {
   return [...n].map(([t, k]) => (k > 1 ? `${t} ×${k}` : t));
 }
 
-// 輸贏：中的排前面
-export function resultLines(bets, order, name, num) {
+// 輸贏：中的排前面，拿回多的在前（列不下時最大的那筆不能被收掉）。[{ g（groupBets 那壹組）, hit 中了沒, pay 拿回多少 }]；怎麼畫在 race_result.js
+export function resultRows(bets, order) {
   return groupBets(bets).map(g => {
-    const hit = casRaceHit(g, order), pay = hit ? g.list.reduce((a, b) => a + casSbPay(b.amt, b.m), 0) : 0;
-    return { hit, text: `${name(g)} ${hit ? "中了" : "沒中"}　押 ${num(g.amt)}${hit ? `，拿回 ${num(pay)}` : ""}` };
-  }).sort((a, b) => b.hit - a.hit).map(x => x.text);
+    const hit = casRaceHit(g, order);
+    return { g, hit, pay: hit ? g.list.reduce((a, b) => a + casSbPay(b.amt, b.m), 0) : 0 };
+  }).sort((a, b) => b.hit - a.hit || b.pay - a.pay);
 }
 export const movedLines = (bets, name) => groupBets(bets).filter(g => g.moved).map(g => `賠率變過：${name(g)} ${movedText(g)}`);
 
