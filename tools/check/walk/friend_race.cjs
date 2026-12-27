@@ -127,6 +127,27 @@ if (!(await A.has(q(".race-sheet")))) await A.press(q(".race-invite"), "邀人")
       await shut();
     });
 
+    await section(tag + "｜6 名單開著會自己更新", async () => {
+      await away(B); await A.casino("賽馬"); await sleep(1500); await A.clear(4); await clean(); await lobby(B);
+      // 甲開一次名單就不再動它
+      await openSheet(); ck(tag + "：開窗時名單上有乙", await A.has(row(B.nick)));
+      const gone = async () => !(await A.has(row(B.nick))), here = () => A.has(row(B.nick));
+      await B.casino("賽馬"); await sleep(1000); await B.clear(4);
+      ck(tag + "：乙進了賽馬，名單上自己拿掉", await till(gone, 60000)); ck(tag + "：名單還開著", await A.has(q(".race-sheet"))); await A.shot("6_乙進來後");
+      await B.press(`[...document.querySelectorAll(".nb-casino button")].find(b => b.offsetParent && /^回賭場/.test(b.textContent.trim()))`, "回賭場");
+      let t = Date.now(); const back = await till(here, 60000);
+      ck(tag + "：乙按回賭場，名單自己加回來", back, Math.round((Date.now() - t) / 1000) + " 秒"); await A.shot("6_回賭場後");
+      // 直接關分頁的：伺服器 90 秒內還算他在看
+      await B.press(`[...document.querySelectorAll(".nb-casino button")].find(b => b.offsetParent && /^賽馬/.test(b.textContent.trim()))`, "再進賽馬").catch(async () => { await B.casino("賽馬"); });
+      ck(tag + "：乙再進賽馬，名單拿掉", await till(gone, 60000));
+      await away(B); await lobby(B); t = Date.now();
+      const again = await till(here, 150000);
+      ck(tag + "：乙直接關分頁再回大廳，名單最後加回來（沒重開）", again, Math.round((Date.now() - t) / 1000) + " 秒");
+      ck(tag + "：名單還開著", await A.has(q(".race-sheet")));
+      if (again) { await A.press(rowBtn(B.nick), "邀他來看"); ck(tag + "：更新出來的那一列按得出去", await till(() => B.has(card))); if (await B.has(card)) await B.press(cardBtn("婉拒"), "婉拒"); }
+      await shut();
+    });
+
     for (const [name, game, btnSel, seated] of [["德州", "德州", "邀請同桌", ""], ["21 點", "21", "邀請同桌", ".nb-table"]]) {
       await section(tag + "｜4 " + name + "邀館友（甲是自由模式）", async () => {
         await away(A, B);
