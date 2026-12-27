@@ -161,7 +161,8 @@ export function twDocNew(day) {
 // 股票合併股數時照比例換；比例對不上之前那支先停。
 //   doc.ref { id: [最後收下的真實價, 那天] } 跨日留著；doc.hold { id: 從哪天停的 }；info＝stocksDiv/latest。
 //   要手動放行：NUM.casino.stock.unhold 寫 { id: 停的那天 }。
-//   股數其實換過、只是資料太晚到（收盤紀錄清掉了，自己看不出來）：unholdSp 也寫同一天，放行時照除權資料補換一次
+//   股數其實換過、只是資料太晚到（收盤紀錄清掉了，自己看不出來）：unholdSp 也寫同一天，放行時照除權資料補換一次；
+//   沒有除權資料就寫 { id: { day: 停的那天, ex: 除權日, r: 倍數 } }（3 併 2 ＝ 2/3；只收合股和超過 50 倍的分割）
 export function twHold(doc, id, prev, info, px) {
   const C = NUM.casino.stock, J = C.jump, K = C.jumpPx, near = x => x <= J && x >= 1 / J;
   if (doc.freed && doc.freed[id] === doc.day) return false;
@@ -169,11 +170,15 @@ export function twHold(doc, id, prev, info, px) {
   if (!doc.spFrom) doc.spFrom = doc.day; // 從哪天開始看「晚到的換股」：更早的除權日不回頭換
   const seen = x => { if (!doc.spx) doc.spx = {}; doc.spx[id] = (doc.spx[id] || []).concat(x).slice(-8); };
   if (held && C.unhold && C.unhold[id] === held) {
-    if (C.unholdSp && C.unholdSp[id] === held) {
-      const e = ((info && info.ev) || []).filter(x => x.id === id && x.kind === "split" && x.r > 0 && (x.r < 1 || x.r > 50) && x.ex <= doc.day && x.ex >= doc.spFrom && !(doc.spx && (doc.spx[id] || []).includes(x.ex))).pop();
+    const m = C.unholdSp && C.unholdSp[id], hand = m && m.day === held;
+    if (m === held || hand) {
+      const list = hand ? [{ id, kind: "split", ex: m.ex, r: +m.r }] : (info && info.ev) || [];
+      const e = list.filter(x => x.id === id && x.kind === "split" && x.r > 0 && (x.r < 1 || x.r > 50) && x.ex <= doc.day && (hand || x.ex >= doc.spFrom) && !(doc.spx && (doc.spx[id] || []).includes(x.ex))).pop();
       const now = okPx(prev) ? prev : px;
+      if (hand && !e && !(doc.spx && (doc.spx[id] || []).includes(m.ex))) return true; // 寫錯（倍數不收、日期不對）：不放行
       if (e) { if (!okPx(now)) return true; if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: e.r, ex: e.ex, old: Math.round(now * e.r * 100) / 100, late: true }; }
     }
+    if (hand) seen([m.ex]);
     delete doc.hold[id]; seen(((info && info.ev) || []).filter(e => e.id === id && e.ex <= doc.day).map(e => e.ex)); if (!doc.freed) doc.freed = {}; doc.freed[id] = doc.day; return false; }
   const ev = ((info && info.ev) || []).filter(e => e.id === id && e.kind === "split" && e.r > 0);
   const since = e => (ref ? e.ex > ref[1] && e.ex <= doc.day : e.ex === doc.day);

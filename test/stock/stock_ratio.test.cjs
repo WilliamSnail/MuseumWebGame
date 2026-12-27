@@ -296,6 +296,20 @@ T("除息和換股前後腳：除息在前、同壹天、除息在後，上線�
     assert.ok(paid[0].includes("持有的 " + G.casNum(want) + " 股"), tag + " 要 " + want + "：" + paid[0]);
   }
 });
+T("放行可以自己寫倍數：沒有除權資料也照倍數換一次；寫錯的倍數不放行", G => {
+  const x = start(G), v = value(G, x.house, x.w);
+  step(G, x, D2, 1500, 1500);
+  G.NUM.casino.stock.jump = 1.4; step(G, x, D3, 2250, 2250); stopped(G, x, D3);
+  const held = x.doc.hold[ID];
+  G.NUM.casino.stock.unhold = { [ID]: held };
+  G.NUM.casino.stock.unholdSp = { [ID]: { day: held, ex: D2, r: 2 } };
+  step(G, x, D4, 2250, 2250); assert.ok(x.doc.stale[ID], "2 倍不收");
+  G.NUM.casino.stock.unholdSp = { [ID]: { day: held, ex: D2, r: 2 / 3 } };
+  step(G, x, "2026-11-20", 2250, 2250); step(G, x, "2026-11-23", 2250, 2250);
+  assert.ok(!x.doc.stale[ID]);
+  assert.strictEqual(G.casStockFix(x.w).own[ID], 6);
+  assert.ok(value(G, x.house, x.w) <= v * 1.5, "照倍數換了");
+});
 T("資料晚兩天到：之前停著，到了才換；錢包隔很多天才回來也照換", G => {
   const x = start(G), v = worth(G, x.house, x.w);
   step(G, x, D2, NEW, NEW);
