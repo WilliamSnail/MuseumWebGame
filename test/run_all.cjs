@@ -327,6 +327,7 @@ const STEPS = [
   ["給 AI 重複用的腳本", ["test/tools/tools.test.cjs"]],
   ["ui:check 不連到別人的 dev server（11-22）：預設找空的埠、埠被占著就報錯、--url 警告並比對是不是這個資料夾的", ["test/tools/ui_check_server.test.cjs"]],
   ["假伺服器（11-22，讓賭場、銀行不用登入就能看）：畫面叫的動作都有假資料或列為不處理、假資料沒有真人資料、錄製腳本和假伺服器 key 一致", ["test/web/mock_net.test.cjs"]],
+  ["npm run cloud 等結果：排隊不算時間、紀錄晚到再抓、放棄時不說沒有結果（12-27）", ["test/tools/cloud_wait.test.cjs"]],
   ["ship／gh_lib 等 CI、等部署：用 REST 輪詢 run 的狀態、網路短暫錯誤重試、不再因 gh run watch 中斷誤報失敗（11-16）", ["test/tools/gh_wait.test.cjs"]],
   ["交過的委託不能再交", ["test/story/commission_keep.test.cjs"]],
   ["每週任務的旁白", ["test/story/story_words.test.cjs"]],
