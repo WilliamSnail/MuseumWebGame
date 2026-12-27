@@ -93,7 +93,7 @@ const STEPS = [
   ["地下的立體鴨舌帽（九頂都有自己的動作、事件有接上、最多 1.2 秒、用完會釋放，12-24）", ["test/web/caps3d.test.cjs"]],
   ["地下首頁的位子（進隊的人就不再等，12-24）", ["test/web/crate_people.test.cjs"]],
   ["帽子的共用零件（吊牌三種樣子都有字、每一頂一列、帽布不夠寫去哪裡拿、一起修、結算、字級，12-24）", ["test/web/hat_ui.test.cjs"]],
-  ["手作坊的帽子庫存（按「做」用哪一頂、先造再做、做不了的原因、總開關沒開照舊，12-24）", ["test/web/hat_stock.test.cjs", "test/web/hat_crew.test.cjs", "test/web/hat_swap_ui.test.cjs", "test/web/hat_keep.test.cjs"]],
+  ["手作坊的帽子庫存（按「做」用哪一頂、先造再做、做不了的原因、總開關沒開照舊，12-24）", ["test/web/hat_stock.test.cjs", "test/web/hat_miss.test.cjs", "test/web/hat_crew.test.cjs", "test/web/hat_swap_ui.test.cjs", "test/web/hat_keep.test.cjs"]],
   ["地下的地圖可以轉（八個角度每一格都點得中、後牆會變矮、沒轉和手機跟以前一樣，12-24）", ["test/web/board_turn.test.cjs"]],
   ["地下的立體寶箱（打開以前三種一模一樣、蓋子掀起來才說裡面是什麼、開過就一直開著，12-24）", ["test/web/board_chest.test.cjs"]],
   ["只有帽子的平面圖（每頂量過大小、看起來差不多大、說明卡按了有動作，12-24）", ["test/web/hat_fit.test.cjs"]],

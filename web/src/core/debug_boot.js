@@ -194,6 +194,8 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     if (screen === "titlehover") { setP(null); go("title", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".t-actions .btn")].pop().dispatchEvent(new MouseEvent("mouseenter")), 300); return; }
     // #reveal:hatout 做完，那頂帽子磨到 0%
     if (screen === "reveal" && arg === "hatout") { const pick = { 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }; go("reveal", { pick, hatTo: 0, res: make(pick, { natural: 50 }) }, { action: false }); return; }
+    // #reveal:legend 做到傳說級（有「換帽子」），手上有幾頂可以換
+    if (screen === "reveal" && arg === "legend") { (await import("./mock/hat_seed.js")).seedHats(P, "hats"); const pick = { 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: "棒球帽", 姿勢: "比讚" }; ["超稀有", "傳說級稀有"].forEach(r => { if (!P.unlocked.稀有度.includes(r)) P.unlocked.稀有度.push(r); }); go("reveal", { pick, res: make(pick, { natural: 2 }) }, { action: false }); return; }
     if (screen === "reveal") { go("reveal", { res: make({ 稀有度: "普通", 心情: "開心", 顏色: "紅", 帽子: "皇冠", 姿勢: "比讚" }, { natural: 1 }) }, { action: false }); return; }
     if (screen === "roll") { go("reveal", { pick: Object.assign({}, legend), roll: { total: 7, faces: [0, 7] } }, { action: false }); return; }
     if (screen === "focus") { go("gallery", {}, { action: false }); setTimeout(() => focusExhibit(exhibitById(extra || "strange")), 300); return; }

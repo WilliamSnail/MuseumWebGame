@@ -1,9 +1,9 @@
-// 開發用：把帽子的總開關打開，放幾頂剩不同 % 的帽子（只改這個分頁，不動設定檔）。#workshop:hats、#workshop:hats0（沒有素材）、#workshop:hats4（巫師帽是別人送的，自己沒解開，要自己點）
+// 開發用：把帽子的總開關打開，放幾頂剩不同 % 的帽子（只改這個分頁，不動設定檔）。#workshop:hats、#workshop:hats0（沒有素材）、#workshop:hats4（巫師帽是別人送的，自己沒解開，要自己點）、#workshop:hats5（限定的大多還沒拿到）
 import { LIMITED_ITEMS, NUM } from "../../../../shared/core/config.js";
 import { finishMake, pepeKey } from "../../../../shared/core/logic.js";
 import { HAT_MATS, hatAdd, hatList, hatLoad } from "../../../../shared/social/hatcraft.js";
 import { UI } from "../ui_dom.js";
-import { capItems } from "../../../../shared/social/caps.js";
+import { capItems, capNote } from "../../../../shared/social/caps.js";
 import { grantLimited } from "../../../../shared/social/signin.js";
 
 export function seedHats(P, kind) {
@@ -26,6 +26,10 @@ export function seedHats(P, kind) {
   if (kind === "hats4") { // 巫師帽自己沒解開，別人送了兩隻戴著的：只能修
     P.unlocked.帽子 = P.unlocked.帽子.filter(x => x !== "巫師帽"); P.hats.list = P.hats.list.filter(x => x.hat !== "巫師帽"); delete P.limited.stock.巫師帽;
     ["綠", "紅"].forEach((c, i) => { const k = pepeKey({ 稀有度: "稀有", 心情: "開心", 顏色: c, 帽子: "巫師帽", 姿勢: "站著" }); P.pepes[k] = { n: 1 }; P.hats.list.push({ id: ++P.hats.seq, hat: "巫師帽", d: [0, 40][i], on: k }); });
+  }
+  if (kind === "hats5") { // 限定的只拿到兩頂鴨舌帽：看「還沒拿到」那組（決定 0284）
+    const off = LIMITED_ITEMS.filter(x => x.cat === "帽子" && !caps.slice(0, 2).includes(x)).map(x => x.opt); P.unlocked.帽子 = P.unlocked.帽子.filter(x => !off.includes(x));
+    P.hats.list = P.hats.list.filter(x => !off.includes(x.hat)); off.forEach(x => { delete P.limited.stock[x]; }); capNote(P, "sea");
   }
   ["紳士帽", "漁夫帽"].forEach(n => { P.hats.list = P.hats.list.filter(x => x.hat !== n || x.on); delete P.limited.stock[n]; }); // 手上沒有的
 }
