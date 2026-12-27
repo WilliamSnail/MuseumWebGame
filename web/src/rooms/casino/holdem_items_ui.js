@@ -121,15 +121,7 @@ function overCard(card, cls, kid) {
     el.style.left = c.left - o.left + "px"; el.style.top = c.top - o.top + (c.height - tall) / 2 + "px";
   });
 }
-const PUB = { radio: () => "放了音樂", choco: () => "吃巧克力", ring: () => "轉戒指", watch: () => "看手錶", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
-// 放音樂的人同時在說話：先看「放了音樂」，2.5 秒後換成他說的話，兩個不疊在壹起
-function musicFirst(st, v, seat) {
-  const tag = seat && seat.querySelector(".hdi-tag"), bub = seat && seat.querySelector(".seats-bub"); if (!tag || !bub) return;
-  const key = v.hand + " " + seat.dataset.uid; if (!st.music || st.music.key !== key) st.music = { key, at: performance.now() };
-  const wait = 2500 - (performance.now() - st.music.at), swap = () => { bub.style.visibility = ""; tag.style.visibility = "hidden"; };
-  if (wait <= 0) return swap();
-  bub.style.visibility = "hidden"; setTimeout(swap, wait);
-}
+const PUB = { choco: () => "吃巧克力", ring: () => "轉戒指", watch: () => "看手錶", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
 // 畫完才量得到位置
 const under = (tag, card) => requestAnimationFrame(() => {
   const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();
@@ -139,9 +131,10 @@ export function decorSeats(st, v, seats) {
   const hi = isGod(v) && v.hi; if (!hi) return;
   const me = v.seats.find(s => s.me), by = new Map(seats.filter(Boolean).map(el => [el.dataset.uid, el]));
   const left = radioLeft(v), dj = left && [...(hi.pub || [])].reverse().find(e => e.k === "radio"), plate = dj && by.get(dj.uid) && by.get(dj.uid).querySelector(".seats-plate");
-  if (plate) { const n = h("i", { class: "hd-note", "aria-hidden": "true" }, "♪"); plate.append(n); setTimeout(() => n.remove(), left); } // 音樂放完前名牌上留壹個小音符
+  if (plate) { const song = HD_TUNES.find(x => x.id === dj.tune), n = h("i", { class: "hd-note" }, "♪" + (song ? " " + song.name : "")); plate.append(n); setTimeout(() => n.remove(), left); } // 放完前名牌上緣貼著音符和曲名（翊文 12-27）；不做成標籤，才不會跟他說的話疊在壹起
   const tags = new Map(); // 同壹個人同壹手做了兩件事，寫在同壹個標籤裡，不然會疊在壹起只看得到後面那個
   for (const e of hi.pub || []) {
+    if (e.k === "radio") continue;
     const say = e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e), old = tags.get(e.uid);
     if (old) old.append("・" + say); else if (by.get(e.uid)) { const t = h("span", { class: "hdi-tag" }, say); tags.set(e.uid, t); by.get(e.uid).append(t); }
     if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) overCard(c, "hdi-eyed"); }
@@ -170,7 +163,6 @@ export function decorSeats(st, v, seats) {
     if (st.pick.k === "swap" || st.pick.k === "ink") { const mine = by.get(me.uid); if (mine) mine.querySelectorAll(".cas-card").forEach((c, i) => { c.classList.add("hdi-pick"); overCard(c, "hdi-picking"); c.dataset.pick = String(i); c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", (st.pick.k === "ink" ? "做記號 " : "換掉 ") + cardName(me.hole[i])); }); }
     else for (const s of v.seats) if (!s.me && (s.st === "in" || s.st === "allin")) { const el = by.get(s.uid); if (el) { el.classList.add("hdi-pick"); el.setAttribute("role", "button"); el.tabIndex = 0; } }
   }
-  if (dj) musicFirst(st, v, by.get(dj.uid));
 }
 // 整張桌子只掛一次：在桌上選的那一下
 // 小卡開著：點它和道具鈕以外的地方就收起來。那一下不傳給底下（免得順手離桌、邀人），下注的鈕照常按得到。Esc 也收

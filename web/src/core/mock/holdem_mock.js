@@ -94,9 +94,9 @@ function godView(v) {
   if (/[?&]gift\b/.test(q)) v.giftNew = { choco: 6, regret: 6, west: 6, us: 6, ring: 1 };
   v.hi = { pub: [], west: false, have: { choco: 3, regret: 3, west: 3, us: 3, ring: true }, why };
   if (/[?&]radio\b/.test(q)) { // 口袋收音機：&radio=busy 是別人正在放
-    const busy = /radio=busy/.test(q), dj = (v.seats.find(s => !s.me) || {}).uid;
+    const busy = /radio=busy/.test(q), dj = (/[?&]dj=me\b/.test(q) ? v.seats.find(s => s.me) : v.seats.filter(s => !s.me)[+(/[?&]dj=(\d)/.exec(q) || [0, 0])[1]] || {}).uid; // &dj=0／1／2 哪壹位對手放的，&dj=me 自己放的
     v.radio = { tune: /radio=none/.test(q) ? "" : "b", why: v.phase !== "play" ? "開局以後才能放。" : busy ? "等這首放完。" : "", until: busy ? v.now + 600000 : 0 };
-    if (busy) v.hi.pub.push({ k: "radio", uid: dj, nick: "老K", tune: "c" });
+    if (busy) v.hi.pub.push({ k: "radio", uid: dj, nick: "老K", tune: "d" });
   }
   if (/[?&]worn\b/.test(q)) v.seats.forEach((x, i) => { x.worn = ["black", "ruby", "jade"][i % 3]; if (i % 3 < 2) x.watch = "gear"; }); // 名牌上的戒指、手錶小圖
   { const w = (/[?&]wear=([a-z]+)/.exec(q) || [])[1]; if (w) v.hi.wear = v.hi.wearNext = w; }
