@@ -44,3 +44,8 @@ test("手機上的手：不蓋到要跟多少、底池、籌碼和牌，也不�
     keep.forEach(k => assert.ok(Math.min(hand.r, k.r) - Math.max(hand.l, k.l) < 2 || Math.min(hand.b, k.b) - Math.max(hand.t, k.t) < 2, who + " 的手蓋到 " + JSON.stringify([k, hand]))); assert.ok(hand.t < p.b + 10 && hand.b > p.t - 10, who + " 的手離名牌太遠"); assert.ok(s >= 19, who);
   }
 });
+test("轉戒指、看錶：這個人還戴著的另一樣從座位的 worn、watch 認", async () => {
+  globalThis.document = require("./fake_gl.cjs").doc; const { alsoWorn } = await import("../../web/src/rooms/casino/holdem_item_fx.js");
+  const v = { seats: [{ uid: "a", worn: "ruby", watch: "gear" }, { uid: "b", watch: "gold" }, { uid: "c", worn: "black" }] };
+  assert.deepEqual([["ring-ruby", "a"], ["ring-gear", "a"], ["ring", "b"], ["ring-gold", "b"], ["ring-black", "c"], ["choco", "a"], ["ring", "x"]].map(([k, u]) => alsoWorn(v, k, u)), ["ring-gear", "ring-ruby", "ring-gold", "ring", null, null, null]);
+});

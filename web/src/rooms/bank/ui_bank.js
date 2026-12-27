@@ -27,7 +27,7 @@ import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMo
 import { bankStamp, putHall } from "./bank_hall.js"; import { shell } from "../../core/quiet_patch.js"; import { flowOn } from "../../core/ui_flow.js";
 import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { bankName, bankWait } from "./bank_mark.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
-import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, statStrip, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
+import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, markNote, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, statStrip, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -358,7 +358,7 @@ function chart(s) {
     body = bl + (kInfo ? kInfo.svg : `<polygon points="${first[0].toFixed(1)},${H} ${line} ${last[0].toFixed(1)},${H}" fill="${col}" opacity=".18"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="${col}"/>`);
   }
   const axis = ss ? h("div", { class: "bank-axis" }, h("span", null, ss.from), h("span", null, ss.mid), h("span", null, ss.to)) : null;
-  const label = (ss ? (ss.state === "open" ? (ss.seg === "rest" ? `中間休息，這段不能買賣；夜盤 ${ss.nightAt} 開始。` : `${ss.seg === "post" ? `盤後（夜盤 ${ss.nightAt} 開始）` : ss.night ? `夜盤（盤前 ${ss.preAt}、正常盤 ${ss.reg} 開始）` : ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。`) : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "") + (kInfo ? `K 線每根 ${kInfo.mins} 分。` : "");
+  const label = (ss ? (ss.state === "open" ? (ss.seg === "rest" ? `中間休息，這段不能買賣；夜盤 ${ss.nightAt} 開始。` : `${ss.seg === "post" ? `盤後（夜盤 ${ss.nightAt} 開始）` : ss.night ? `夜盤（盤前 ${ss.preAt}、正常盤 ${ss.reg} 開始）` : ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。`) : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "") + (kInfo ? `K 線每根 ${kInfo.mins} 分。` : "") + markNote(s, [todayStr()]);
   if (!body && !ss) return null;
   return h("div", { class: "bank-chartbox", style: yax ? { "--ylab-w": yax.w + "rem" } : null },
     ss ? h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess " + ss.state }, label), body && !rangeOn(s) ? chartTabs() : null) : null,

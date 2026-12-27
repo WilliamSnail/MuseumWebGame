@@ -186,21 +186,47 @@ export function gsWalletFix(w) {
   s.notes = (Array.isArray(s.notes) ? s.notes : []).filter(x => typeof x === "string").slice(-8);
   return s;
 }
-// 碰到錢包時補上沒套用的公司事件（股利、股票股利、分割、分拆）；每次買賣、看畫面前先呼叫。錢從集團池子出（gDiv）。回傳 { got 領到的股利, lines }
+// 碰到錢包時補上沒套用的公司事件（股利、股票股利、分割、分拆）；每次碰到錢包（functions 的 playCore）、買賣、看畫面前呼叫。
+// 補上的事記在 S.box（等著寄信，gsLetter）和 S.notes（股票頁那幾行）。錢從集團池子出（gDiv）。回傳 { got 領到的股利, lines }
 export function gsSync(w, house) {
   const g = gsFix(house), S = gsWalletFix(w), C = gCfg(), out = { got: 0, lines: [] };
   const first = !g.ev.length ? 0 : g.ev[0].no; if (S.seen < first - 1) S.seen = first - 1; // 太久沒來，更早的事件已經不在名單裡
-  for (const e of g.ev) {
+  const box = row => {
+    const list = Array.isArray(S.box) ? S.box : [], old = e.kind === "div" && list.find(x => x.kind === "div" && x.id === e.id);
+    if (old) { old.got += row.got; old.times = (old.times || 1) + 1; old.no = e.no; old.day = e.day; return; } // 股息照家併成一件：超過上限被丟掉的話，信上的合計會少報
+    S.box = list.concat(Object.assign({ no: e.no, day: e.day, kind: e.kind, id: e.id }, row)).slice(-100);
+  };
+  let e;
+  for (e of g.ev) {
     if (e.no <= S.seen) continue; S.seen = e.no;
     const n = gN(S.h[e.id]); if (n <= 0) continue;
     if (e.kind === "div") {
       const amt = Math.floor(n * e.ps), pay = amt > 0 ? casWorldOut(w, house, "gDiv", amt, NUM.casino.world) : 0;
-      if (pay > 0) { wuDebit(house, e.id, pay); wtLed(house, "gDiv", e.id, "players", pay); out.got += pay; out.lines.push(`${gsNameOf(e.id)}發股息：${n} 股領到 ${pay}。`); casCount(house, "gDiv", pay); }
-    } else if (e.kind === "bonus") { const b = Math.floor(n * e.r); if (b > 0) { S.h[e.id] = n + b; out.lines.push(`${gsNameOf(e.id)}配股：多了 ${b} 股。`); } }
-    else if (e.kind === "split") { S.h[e.id] = n * e.k; out.lines.push(`${gsNameOf(e.id)}一股拆成 ${e.k} 股：現在 ${n * e.k} 股。`); }
-    else if (e.kind === "spin") { const c = Math.floor(n); S.h[e.child] = gN(S.h[e.child]) + c; const cost = gN(S.cost[e.id]), cc = Math.floor(cost * e.f); S.cost[e.id] = cost - cc; S.cost[e.child] = gN(S.cost[e.child]) + cc; out.lines.push(`${gsNameOf(e.id)}分拆出「${gsNameOf(e.child)}」：領到 ${c} 股。`); }
+      if (pay > 0) { wuDebit(house, e.id, pay); wtLed(house, "gDiv", e.id, "players", pay); out.got += pay; out.lines.push(`${gsNameOf(e.id)}發股息：${n} 股領到 ${pay}。`); casCount(house, "gDiv", pay); box({ got: pay }); }
+    } else if (e.kind === "bonus") { const b = Math.floor(n * e.r); box({ n, after: n + b }); if (b > 0) { S.h[e.id] = n + b; out.lines.push(`${gsNameOf(e.id)}配股：多了 ${b} 股。`); } }
+    else if (e.kind === "split") { box({ n, after: n * e.k, k: e.k }); S.h[e.id] = n * e.k; out.lines.push(`${gsNameOf(e.id)}一股拆成 ${e.k} 股：現在 ${n * e.k} 股。`); }
+    else if (e.kind === "spin") { const c = Math.floor(n); box({ n, child: e.child, got: c }); S.h[e.child] = gN(S.h[e.child]) + c; const cost = gN(S.cost[e.id]), cc = Math.floor(cost * e.f); S.cost[e.id] = cost - cc; S.cost[e.child] = gN(S.cost[e.child]) + cc; out.lines.push(`${gsNameOf(e.id)}分拆出「${gsNameOf(e.child)}」：領到 ${c} 股。`); }
   }
+  const all = (S.notes || []).concat(out.lines); // 股票頁只留 8 行：放不下的說一聲，信裡有全部
+  S.notes = all.length > 8 ? all.slice(-7).concat("還有別的，請看信箱。") : all;
   return out;
+}
+// 把 S.box 排著的事寫成一封信（沒有就回 null），寫完清掉。要跟錢包同一個交易寫，才不會重寄或漏寄。
+// 回 { id, mail }；id 用最後一件的事件編號，交易重跑寫的是同一封
+export function gsLetter(w, day, days = 30) {
+  const S = gBox(w.gs) ? w.gs : null; if (!S || !Array.isArray(S.box) || !S.box.length) return null;
+  const rows = S.box; delete S.box;
+  const md = d => String(d || "").slice(5).split("-").join("/"), num = n => Number(n).toLocaleString("en-US"), q = id => "「" + gsNameOf(id) + "」";
+  const divs = [], lines = [];
+  for (const r of rows) {
+    if (r.kind === "div") divs.push(r);
+    else if (r.kind === "split") lines.push(`${md(r.day)} ${q(r.id)}分割，壹股拆成 ${r.k} 股：${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低，總值不變。`);
+    else if (r.kind === "bonus") lines.push(r.after > r.n ? `${md(r.day)} ${q(r.id)}配股：${num(r.n)} 股 → ${num(r.after)} 股。股價照比例變低；不滿壹股的零頭不補，所以總值可能少壹點。` : `${md(r.day)} ${q(r.id)}配股：你的 ${num(r.n)} 股配不到壹整股，股數沒有變；股價還是照比例變低，所以總值少壹點。`);
+    else if (r.kind === "spin") lines.push(`${md(r.day)} ${q(r.id)}分拆出${q(r.child)}：原本的 ${num(r.n)} 股不變，另外拿到 ${num(r.got)} 股${q(r.child)}，兩邊加起來總值不變。`);
+  }
+  for (const x of divs) lines.push(`${q(x.id)}股息：${x.times > 1 ? `${x.times} 次共` : ""}領到 ${num(x.got)} 籌碼，已經進你的錢包。`);
+  const id = "gs-" + Math.max(...rows.map(r => r.no));
+  return { id, mail: { id, from: "Yuga Bot 銀行", title: "集團股通知", note: lines.join("\n\n"), gift: { insp: 0, mood: 0 }, sent: day, expire: gAdd(day, days), claimed: false } };
 }
 // ---------- 買賣 ----------
 const gDepth = U => Math.max(1, U.S * gCfg().depthPct / 100);
@@ -350,13 +376,16 @@ const gsPrevView = (g, id, U) => {
   const f = g.ev.filter(e => e.id === id && e.day === g.day).reduce((a, e) => (e.kind === "split" ? a / e.k : e.kind === "bonus" ? a / (1 + e.r) : e.kind === "spin" ? a * (1 - e.f) : a), 1);
   return { day: U.tpd || null, ser: U.tpp.filter(v => Number.isFinite(v)).map(v => gPx2(v * f)) };
 };
+// 走勢圖上要標的日子：{ 日子: "分割"｜"配股"｜"分拆" }（那天以前的價都照比例除過了）
+const GS_MARK = { split: "分割", bonus: "配股", spin: "分拆" };
+const gsMarks = (g, id) => Object.fromEntries(g.ev.filter(e => e.id === id && GS_MARK[e.kind]).map(e => [e.day, GS_MARK[e.kind]]));
 // { list: [{ id, name, unit, price, open, chg（對開盤 %）, shares 股數, mcap 市值, nav 每股淨值, pb 股價淨值比, mine 持股, value 市值, cost 成本, market 所屬市場 }], index: { v, chg }, halt, rule }
 export function gsView(w, house, day, t) {
   const C = gCfg(); if (!C || !C.on || !house) return null;
   gsAdvance(house, day, t); const g = gsFix(house), S = w ? gsWalletFix(w) : null, ids = Object.keys(g.u), sy = w ? gsSync(w, house) : { lines: [] }; // 看畫面時順便領股息、配股
-  const list = ids.map(id => { const U = g.u[id], nav = gsNav(house, id), mine = S ? gN(S.h[id]) : 0; return { id, name: gsNameOf(id), fee: gsFeePct() / 100, unit: whName(id), price: Math.round(U.P * 100) / 100, open: Math.round(U.o * 100) / 100, chg: U.o > 0 ? Math.round((U.P / U.o - 1) * 10000) / 100 : 0, shares: U.S, mcap: Math.floor(U.P * U.S), nav: Math.round(nav * 100) / 100, pb: nav > 0 ? Math.round(U.P / nav * 100) / 100 : null, mine, value: Math.floor(mine * U.P), cost: S ? gN(S.cost[id]) : 0, market: wmOfUnit(id), econ: wmEconPct(house, wmOfUnit(id)), hist: Array.isArray(U.hist) ? U.hist.slice(-30).map(x => Math.round(+x * 100) / 100) : [], intraday: gsIntraday(U, g.k), intradayFrom: 0, prev: gsPrevView(g, id, U) }; });
+  const list = ids.map(id => { const U = g.u[id], nav = gsNav(house, id), mine = S ? gN(S.h[id]) : 0; return { id, name: gsNameOf(id), fee: gsFeePct() / 100, unit: whName(id), price: Math.round(U.P * 100) / 100, open: Math.round(U.o * 100) / 100, chg: U.o > 0 ? Math.round((U.P / U.o - 1) * 10000) / 100 : 0, shares: U.S, mcap: Math.floor(U.P * U.S), nav: Math.round(nav * 100) / 100, pb: nav > 0 ? Math.round(U.P / nav * 100) / 100 : null, mine, value: Math.floor(mine * U.P), cost: S ? gN(S.cost[id]) : 0, market: wmOfUnit(id), econ: wmEconPct(house, wmOfUnit(id)), hist: Array.isArray(U.hist) ? U.hist.slice(-30).map(x => Math.round(+x * 100) / 100) : [], intraday: gsIntraday(U, g.k), intradayFrom: 0, prev: gsPrevView(g, id, U), marks: gsMarks(g, id) }; });
   const ords = S ? S.orders.map(o => ({ no: o.no, kind: o.kind, kindName: gKind[o.kind], id: o.id, name: gsNameOf(o.id), n: o.n, px: o.px, hold: o.hold, day: o.day })) : [], onotes = S ? S.notes.splice(0) : [];
   const M = NUM.casino.stockIn; // 一天幾點開始、幾分鐘一個價跟館內店同一套（casInIdx）
-  return { inDay: { from: M.from, len: C.ticks, step: M.step }, notes: sy.lines.concat(onotes), orders: ords, list, index: { v: gsIndex(house) }, halt: gHalt(g, day, t), rule: `集團的股票：價格由這個世界的買賣和經濟決定。每人持股沒有上限、壹天買賣最多 ${C.dayVolPct}%、每天漲跌停 ±${C.dayLim}%。` };
+  return { inDay: { from: M.from, len: C.ticks, step: M.step }, notes: onotes, orders: ords, list, index: { v: gsIndex(house) }, halt: gHalt(g, day, t), rule: `集團的股票：價格由這個世界的買賣和經濟決定。每人持股沒有上限、壹天買賣最多 ${C.dayVolPct}%、每天漲跌停 ±${C.dayLim}%。` };
 }
 export const gsPrice = (house, id) => { const U = house && gBox(house.gs) && gBox(house.gs.u) ? house.gs.u[id] : null; return U ? U.P : 0; };

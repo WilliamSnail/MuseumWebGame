@@ -64,7 +64,7 @@ async function make(k) {
   m.g.traverse(o => { if (o.material) [o.material.map, o.material.bumpMap].forEach(t => t && maps.add(t)); }); for (const t of maps) { ren.initTexture(t); await rest(); }
   scene.remove(m.g); return m;
 }
-export async function prepItems(more = []) { if (gpuOk()) for (const k of new Set([...Object.keys(ACT).filter(x => x !== "radio"), ...more])) { try { await ready(k); } catch (e) { return; } await new Promise(ok => setTimeout(ok, 250)); } }
+export async function prepItems(more = []) { const both = more.map(k => bothWorn(k, more.find(x => bothWorn(k, x)))).find(Boolean); if (both) more = [both, ...more.filter(k => !both.split("+").includes(k))]; /* 兩樣都戴：只準備那壹隻手 */ if (gpuOk()) for (const k of new Set([...Object.keys(ACT).filter(x => x !== "radio" && !(both && x === "ring")), ...more])) { try { await ready(k); } catch (e) { return; } await new Promise(ok => setTimeout(ok, 250)); } }
 
 // 抬手看錶。平的那壹面朝鏡頭，袖口貼著名牌的邊切掉，像從名牌後面伸出來
 const ARM = 3.2, HALF = 1; // 從切掉的地方到指尖、手的上下壹半，都是造型的單位
