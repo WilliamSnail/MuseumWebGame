@@ -4,9 +4,10 @@
 //      戒指 parts.spin 會轉的那圈；手錶 parts.time(時, 分) 撥指針、parts.gears 會轉的齒輪
 //      parts.wait  還要等的圖（佩佩戒的臉）；沒等也看得到，圖好了自己補上
 //    makeArm(款式, 零件)  抬手看錶：深色袖口、白手套，錶戴在手腕上。parts.turn(左右) 手往哪邊伸（1 往右、-1 往左，錶面不會左右相反）、parts.cut 袖口從哪裡切掉、parts.gears
+//      第三個給戒指的造型（makeItem 回的那包）：食指上多戴壹個。parts.ring(飄起來多少 0～1, 轉幾度)，0 是套在手指上；只戴手錶的時候是 null
 //  樣子自己畫，不照任何真的錶和首飾，不寫字、不畫牌子。只能用 import() 載入。
 // ================================================================
-import { BufferGeometry, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Path, Plane, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import { BufferGeometry, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Path, Plane, PlaneGeometry, Quaternion, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import { DEFAULT_PICK } from "../../../../shared/core/logic_base.js";
 import { ART } from "../../core/art.js";
 import { mat } from "../../fx/gl_mats.js";
@@ -92,7 +93,7 @@ const shell = (make, tilt, kit) => { const g = new Group(), spin = new Group(), 
 export const ringMakers = kit => Object.fromEntries([...Object.keys(RINGS).map(k => ["ring-" + k, () => shell(RINGS[k], TILT[k], kit)]), ...Object.keys(WATCH).map(k => ["ring-" + k, () => shell(WATCH[k], [0.12, -0.42, 0.04], kit)])]);
 
 // 抬手看錶：袖口在左、手指往右。原點在手腕（錶的中間）
-export function makeArm(k, kit) {
+export function makeArm(k, kit, worn) {
   const { add } = kit, g = new Group(), a = new Group(), cut = new Plane(new Vector3(1, 0, 0), 0), cloth = mat("velvet", { color: "#1d2233", rough: 0.95 }), shirt = plain("#f3efe4", { roughness: 0.8 }), glove = plain("#f4f1ea", { roughness: 0.85 }), seam = plain("#c9c3b4", { roughness: 0.9 });
   const sleeve = (r1, r2, l, m, x, flat = 0.74) => { add(a, new CylinderGeometry(r1, r2, l, 48), m, x, 0, -0.42, 0, 0, -Q).scale.z = flat; }, band = (r, t, m, x, flat) => { add(a, new TorusGeometry(r, t, 12, 56), m, x, 0, -0.42, 0, Q).scale.x = flat; };
   sleeve(0.6, 0.72, 2.6, cloth, -2.05); band(0.585, 0.045, cloth, -0.76, 0.74); sleeve(0.53, 0.55, 0.22, shirt, -0.68); add(a, new SphereGeometry(0.06, 16, 12), gold(), -0.95, -0.28, 0); sleeve(0.46, 0.44, 1, glove, -0.1, 0.8); band(0.47, 0.035, glove, 0.5, 0.8);
@@ -100,7 +101,10 @@ export function makeArm(k, kit) {
   [[0.36, 0.17, 0.5], [0.13, 0.06, 0.6], [-0.1, -0.03, 0.56], [-0.32, -0.13, 0.42]].forEach(([y, an, l]) => finger([[1.2, y * 0.9, -0.4], [1.55, y + an * 0.35, -0.34], [1.55 + l * 0.6, y + an * 0.7, -0.44], [1.5 + l, y + an * 0.9, -0.68]], 0.135)); finger([[0.7, 0.3, -0.42], [0.98, 0.62, -0.36], [1.32, 0.8, -0.34], [1.6, 0.84, -0.42]], 0.145);
   [0.24, 0.02, -0.2].forEach(y => add(a, tube([[0.85, y * 0.8, -0.175], [1.05, y * 0.95, -0.16], [1.3, y * 1.05, -0.2]], 0.014, 16, 8), seam));
   const w = new Group(), { time, gears = [] } = WATCH[k](w, kit), size = k === "gold" || k === "square" ? 0.7 : 0.68; w.position.set(-0.05, 0, 0.02); a.add(w); g.add(a);
+  // 戒指：圈繞著食指、寶石朝鏡頭；飄起來的時候放大，蓋住手指沒關係，不蓋到錶
+  let ring = null; if (worn) { const o = new Group(), at = new Group(), { spin } = worn.parts, on = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(v3([0, 1, 0]), v3([0, 0, 1]), v3([1, 0, 0]))), show = new Quaternion().setFromEuler(new Euler(0.5, -0.45, 0.1)), turned = new Quaternion(), up = v3([0, 1, 0]); if (spin) spin.rotation.set(0, 0, 0); worn.g.rotation.set(0, 0, 0); worn.g.position.y = 0.28; at.add(worn.g); o.add(at); a.add(o);
+    ring = (fly, spinBy = 0) => { o.position.set(1.52 + 0.28 * fly, 0.41 - 0.22 * fly, -0.35 + 1.5 * fly); at.quaternion.copy(on).slerp(show, fly).premultiply(turned.setFromAxisAngle(up, spinBy)); o.scale.setScalar(0.27 + 0.48 * fly); o.scale.x *= a.scale.x; }; }
   a.traverse(o => { if (o.material) o.material.clippingPlanes = [cut]; });
-  const turn = side => { a.scale.x = side; w.scale.set(size * side, size, size); a.rotation.set(0.1, -0.18 * side, 0.06 * side); }; turn(1);
-  return { g, parts: { cut, turn, time, gears } };
+  const turn = side => { a.scale.x = side; w.scale.set(size * side, size, size); a.rotation.set(0.1, -0.18 * side, 0.06 * side); if (ring) ring(0); }; turn(1);
+  return { g, parts: { cut, turn, time, gears, ring, wait: worn && worn.parts.wait } };
 }

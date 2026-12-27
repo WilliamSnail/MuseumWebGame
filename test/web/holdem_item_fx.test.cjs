@@ -29,3 +29,9 @@ test("戴哪款就演哪款：玉尾戒用舊的名字，每一款都有小圖�
     if (k !== "jade") assert.match(src.slice(src.indexOf(r.watch ? "const WATCH = {" : "const RINGS = {")), new RegExp(`\\n  ${k}\\(`), `${k} 沒有造型，或戒指和手錶放錯邊`);
   }
 });
+test("戒指和手錶都戴著：不管先按哪一樣，都是同一隻手，兩樣都在上面；兩個戒指、只戴一樣就照舊", async () => {
+  require("./fake_gl.cjs"); const { bothWorn } = await import("../../web/src/rooms/casino/holdem_act_3d.js"), { watchArm } = await import("../../web/src/rooms/casino/holdem_things_3d.js");
+  assert.equal(bothWorn("ring-ruby", "ring-gear"), "ring-gear+ring-ruby"); assert.equal(bothWorn("ring-gear", "ring-ruby"), "ring-gear+ring-ruby"); assert.equal(bothWorn("ring", "ring-gold"), "ring-gold+ring");
+  for (const [k, also] of [["ring"], ["ring-gold"], ["ring", "ring-ruby"], ["ring-gold", "ring-gear"], ["choco", "ring-gold"]]) assert.equal(bothWorn(k, also), "", k + "、" + also);
+  assert.equal(watchArm("gold").parts.ring, null); for (const r of ["ring", "ring-ruby"]) assert.equal(typeof watchArm("gold", r).parts.ring, "function");
+});
