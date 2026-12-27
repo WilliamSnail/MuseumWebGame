@@ -86,15 +86,19 @@ function zoomImage(g) {
   document.addEventListener("keydown", onKey, true);
 }
 
+// 「前往」去哪裡：公告的 cta、每週圖卡的 go 同一套格式（能寫哪些頁，看 tools/content/notice/highlights.cjs）
+export function goPlace({ room, panel, params }) {
+  if (panel && PANELS[panel]) PANELS[panel](params);
+  else if (room === "casino") PANELS.casino(params); // 賭場是蓋在畫面上的框，不能用 go
+  else if (room === "bank" && params && params.tab) { UI.bankTab = params.tab; navTo("bank"); } // 銀行的分頁記在 UI.bankTab
+  else if (params) go(room, params);
+  else navTo(room);
+}
+
 // 一則公告：釘在板子上的一張紙
 function sheet(n, today, close) {
   const st = noticeStatus(n, today);
-  const goTo = cta => () => {
-    close();
-    if (cta.panel && PANELS[cta.panel]) PANELS[cta.panel](cta.params);
-    else if (cta.params) go(cta.room, cta.params);
-    else navTo(cta.room);
-  };
+  const goTo = cta => () => { close(); goPlace(cta); };
   const goCta = n.cta ? goTo(n.cta) : null;
   // 同壹天的更新合成的壹則：壹項壹段（標題、內容、各自的「前往」）
   if (n.parts) return h("article", { class: "nb-sheet" }, h("i", { class: "nb-pin l", "aria-hidden": "true" }), h("i", { class: "nb-pin r", "aria-hidden": "true" }),

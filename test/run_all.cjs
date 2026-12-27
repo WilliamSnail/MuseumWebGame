@@ -37,6 +37,7 @@ const STEPS = [
   ["畫廊的牆：掛畫要讀的高度寫死成 px", ["test/web/gallery_wall.test.cjs"]],
   ["新玩家的下一步", ["test/web/guide.test.cjs"]],
   ["公佈欄、信箱", ["test/web/notice.test.cjs"]],
+  ["公告分四級、每週主打：張數、字數、去處存在；圖卡一週跳一次（決定 0286）", ["test/web/highlights.test.cjs"]],
   ["背景資料回來的重畫：不放進場動畫、留住框捲到的位置、好幾次併成壹次（12-10 銀行手機自己重整）", ["test/web/quiet_render.test.cjs"]],
   ["背景更新只換有變的地方：資料壹變按鈕全部換新、會捲的外框留著、共用的元素不能被搬走（12-23）", ["test/web/quiet_patch.test.cjs"]],
   ["賭場重畫時留著的那幾塊：按鈕要照現在的狀態開關（開完禮包頁籤按不動，12-23）", ["test/web/casino_keep.test.cjs"]],

@@ -4,7 +4,7 @@
 
 兩個排程：週一排這一週，週二到週日寫今天。週二到週日先跑 `npm run day:brief`（今天寫這張）；週一先跑 `npm run day:plan`，它會印到期清單、本週計畫、要排什麼。
 
-- **週二到週日**：跑 `npm run day:brief`，照它印的那張和 [steps.md](steps.md) 第二節寫。別的都不用先讀。**週一**：這份加 steps.md 第一節。
+- **週二到週日**：跑 `npm run day:brief`，照它印的那張和 [steps.md](steps.md) 第二節寫。別的都不用先讀。**週一**：這份加 steps.md 第一節。排完挑公告圖卡：[highlights.md](highlights.md)。
 - **要排活動、賭場、NPC、地圖、股市時**：查 [rules.md](rules.md)（一之二～一之十二）。
 - 失敗、來不及、暫停：steps.md 第五節。上線後出問題：第四節。不能做的事：第六節。
 - **故事只看一份**：`npm run story:week -- --week 2026-W52` 印的本週計畫。收線、去處、理智檢定照 extend；`docs/規劃/劇情/卷二深層規劃.md` 只是寫法參考。
