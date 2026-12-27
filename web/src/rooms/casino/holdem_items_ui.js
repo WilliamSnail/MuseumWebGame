@@ -33,6 +33,7 @@ const styleOf = k => (Object.prototype.hasOwnProperty.call(NUM.casino.rings.list
 export const wornPic = w => h("i", { class: "hd-worn", role: "img", "aria-label": "戴著" + styleOf(w).name }, itemPic(ringKey(w))());
 const infoOf = (hi, k) => { if (k !== "ring" || !hi.wear || hi.wear === "jade") return ITEMS[k]; const R = styleOf(hi.wear); return { ...ITEMS.ring, name: R.name, short: R.name, icon: itemPic(ringKey(hi.wear)), ...(R.watch ? { say: () => ["抬手看壹下錶，全桌看得到。", `輪到你的時候多 ${R.secs} 秒。`], go: "看壹下" } : null) }; };
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink"];
+const LOOK = ["ink", "west", "us", "regret"], REST = ["ring", "radio", "choco", "swap"]; // 桌上擺的順序
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : hi.have[k]);
 
 // 換手、換人、不能用了：打開著的小卡和選到一半的收起來
@@ -57,7 +58,7 @@ export const playGotSay = v => (v.playGot && v.playGot.length ? `打牌拿到：
 const markList = list => (list.length ? h("p", { class: "hdi-marks" }, h("small", null, "我的記號"), list.slice(-3).map(m => h("span", null, h("b", { class: m.card >= 13 && m.card < 39 ? "red" : "" }, cardName(m.card)), m.over ? "蓋掉了" : m.left > 0 ? `剩 ${m.left} 手` : "這手最後")), list.length > 3 ? h("small", null, `還有 ${list.length - 3} 張`) : null) : null);
 function cardEl(st, hi, act) {
   const k = st.item, it = infoOf(hi, k), n = haveOf(hi, k), why = k === "regret" && /打完|蓋牌/.test(hi.why[k]) ? "蓋牌以後、這手結束才能用。" : hi.why[k];
-  return h("div", { class: "hdi-card", role: "dialog", "aria-label": it.name },
+  return h("div", { class: "hdi-card" + (REST.includes(k) ? " r" : ""), role: "dialog", "aria-label": it.name },
     itemTurn(k === "ring" ? ringKey(hi.wear) : k),
     h("p", { class: "hdi-head" }, h("b", null, it.name), h("small", null, n == null ? "" : `剩 ${n} ${it.unit || "次"}`), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
     h("div", { class: "hdi-say" }, (it.sub ? [it.sub + "。"] : []).concat(it.say()).map(t => h("span", null, t)), k === "ink" ? markList(hi.marks || []) : null),
@@ -68,11 +69,15 @@ const pickSay = p => (p.k === "swap" ? "點你要換的那張牌" : p.k === "ink
 export function itemBar(st, v, act) {
   const hi = isGod(v) && v.hi; if (!hi || !hi.have) return null;
   if (st.pick) return h("div", { class: "hdi-bar pick", role: "status" }, h("b", null, pickSay(st.pick)), btn("先不要", () => act.item(null), "small"));
-  return h("div", { class: "hdi-bar", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, hi, act) : null, ORDER.filter(k => k !== "ink" || "ink" in hi.why).map(k => { // 藥水：開關關著的時候伺服器不給 why.ink，就不畫
+  const one = k => {
     const it = infoOf(hi, k), all = haveOf(hi, k), n = all == null ? null : all - (st.gotHide && st.gotHide.includes(k) ? 1 : 0), why = hi.why[k]; // gotHide：剛拿到、還沒飛進來的（holdem_got.js）
-    return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) }, // 後悔眼鏡只有看結果那幾秒能用：按壹下就用
-      h("i", null, it.icon(), n == null ? null : h("em", null, String(n))), h("span", null, it.tiny && window.innerWidth <= 1300 ? it.tiny : it.short));
-  }));
+    return h("button", { type: "button", class: "hdi-item " + k + (why ? " off" : "") + (n === 0 ? " out" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) },
+      h("i", null, h("img", { class: "hdi-pic", src: `${import.meta.env.BASE_URL}casino/desk-${k === "ring" ? ringKey(hi.wear) : k}.webp`, alt: "", draggable: "false" })),
+      h("span", null, h("b", null, it.tiny && window.innerWidth <= 1500 ? it.tiny : it.short), n == null ? null : h("em", null, n === 0 ? "用完" : String(n))));
+  };
+  // 左邊看牌用的、右邊其他的；每邊高的排前面（電腦在後排）。沒開的不畫、不留空位
+  const side = (cls, ks) => h("div", { class: "hdi-side " + cls }, ks.filter(k => ITEMS[k] && (k !== "ink" || "ink" in hi.why)).map(one));
+  return h("div", { class: "hdi-bar desk", role: "group", "aria-label": "牌桌道具" }, st.item ? cardEl(st, hi, act) : null, side("l", LOOK), side("r", REST));
 }
 
 // ---------- 桌上：看到的牌、誰做了什麼、選看誰 ----------

@@ -209,13 +209,6 @@
 .hd-felt .seats-area > .hdi-play { position: absolute; right: 8px; top: 8px; z-index: 3; padding: 0 8px; border-radius: 10px; font: 700 var(--type-tiny)/1.7 var(--serif); white-space: nowrap; color: #FFE7A0; background: rgba(12, 24, 16, .85); pointer-events: none; }
 .hdi-bar { position: relative; z-index: 6; display: flex; justify-content: center; gap: 2px; }
 .hdi-bar.pick { align-items: center; gap: 8px; min-height: 56px; padding: 0 12px; border-radius: 10px; background: #14301F; border: 1px solid #E0B84C; color: #FFE7A0; }
-.hdi-item { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 56px; min-height: 56px; padding: 0 1px; border: 0; background: none; color: #FFF6DC; cursor: pointer; font: 700 var(--type-tiny)/1.2 var(--serif); white-space: nowrap; }
-.hdi-item i { position: relative; display: grid; place-content: center; width: 40px; height: 40px; border-radius: 50%; background: #14402A; border: 2px solid #E0B84C; }
-.hdi-item i svg { width: 22px; height: 22px; }
-.hdi-item em { position: absolute; right: -6px; bottom: -3px; min-width: 18px; border-radius: 10px; font: 800 var(--type-tiny)/18px var(--serif); font-style: normal; color: #2A1A08; background: #FFD34D; }
-.hdi-item span { padding: 0 4px; border-radius: 4px; background: rgba(12, 24, 16, .82); }
-.hdi-item.on i { box-shadow: 0 0 0 3px #FFD34D; }
-.hdi-item.off i { opacity: .45; border-color: #8A8272; } .hdi-item.off span { color: #CFC6B0; }
 .hdi-card { position: absolute; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; width: min(344px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 10px; text-align: left; background: #14301F; border: 1px solid #E0B84C; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
 .hdi-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; margin: 0 0 4px; } .hdi-head b { color: #FFD34D; } .hdi-head small { color: #CFE3D5; }
 .hdi-say { display: flex; flex-direction: column; font-size: var(--type-small); line-height: 1.5; }
@@ -228,14 +221,12 @@
 .hd-felt .cas-card.hdi-pick { cursor: pointer; outline: 3px dashed #FFD34D; outline-offset: 2px; }
 .hdi-rest { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; border: 2px dashed #CFC6B0; background: rgba(12, 24, 16, .9); color: #FFF6DC; --w: 30px; }
 /* 電腦：道具跟倒數同壹排，靠左 */
-@media (min-width: 761px) { .hd-felt.hdi-on .seats-rail > .hdi-bar { position: absolute; left: 10px; top: 0; } .hd-felt.hdi-on .hd-now { padding-left: 250px; } .hdi-card { left: 0; translate: 0 0; } .hdi-bar.pick { min-height: 48px; } }
+@media (min-width: 761px) { .hd-felt.hdi-on .seats-rail > .hdi-bar.pick { position: absolute; left: 10px; top: 0; } .hdi-card { left: 0; translate: 0 0; } .hdi-bar.pick { min-height: 48px; } }
 /* 手機：道具自己壹排，跟四顆鍵隔 12；那兩行提示搬到桌布上 */
 @media (max-width: 760px) {
-  .hdi-bar { width: 100%; gap: 0; margin-bottom: 6px; } .hdi-item { flex: 1; min-width: 0; }
+  .hdi-bar.pick { width: 100%; margin-bottom: 6px; }
   .hd-felt .seats-area > .hdi-hint { position: absolute; left: 24%; right: 24%; top: 58%; margin: 0; text-align: center; font-size: var(--type-small); line-height: 1.4; pointer-events: none; }
 }
-@media (min-width: 761px) { .hd-felt.hdi-on:has(.hdi-item.ink) .hd-now { padding-left: 340px; } } /* 有藥水＝道具七樣：中間那排再往右讓，「輪到某某」不蓋到藥水 */
-@media (min-width: 761px) { .hd-felt.hdi-on .seats-rail > .hdi-bar { top: -12px; } .hd-felt.hdi-on .hdi-item i { width: 36px; height: 36px; } .hd-felt.hdi-on .hdi-item { min-height: 52px; } }
 @media (max-width: 760px) {
   .seats-room:has(> .hd-felt.hdi-on) { --rail: 206px; }
   .hdi-card { bottom: calc(100% + 92px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; padding: 8px 8px; }
@@ -251,9 +242,6 @@
 /* ---------- 賭神版第二輪排版（12-26 晚，總 session 和美術統籌看照片後） ---------- */
 .nb-casino .hdi-go .btn { border-radius: 10px; border: 1px solid #E0B84C; background: transparent; color: #FFF6DC; box-shadow: none; }
 .nb-casino .hdi-go .btn.primary { background: #FFD34D; color: #2A1A08; }
-.hdi-item.off.regret i::after { content: ""; position: absolute; right: -4px; top: 0; width: 12px; height: 8px; border-radius: 2px; background: #CFC6B0; } /* 現在不能用：掛壹個小鎖，名字照寫 */
-.hdi-item.off.regret i::before { content: ""; position: absolute; right: -2px; top: -6px; width: 4px; height: 6px; border: 2px solid #CFC6B0; border-bottom: 0; border-radius: 6px 6px 0 0; }
-.hdi-item.regret:not(.off) i { box-shadow: 0 0 0 3px #FFD34D, 0 0 12px 4px rgba(255, 211, 77, .8); animation: hdi-glow .6s ease-in-out 6 alternate; } /* 只有幾秒能按：要一眼看到 */
 @keyframes hdi-glow { to { box-shadow: 0 0 0 4px #FFF0A8, 0 0 18px 8px rgba(255, 211, 77, .9); } }
 .hd-felt .cas-card.hdi-shown { outline: 2px solid #FFD34D; }
 .hdi-notes { position: absolute; left: 0; right: 0; top: calc(min(43%, 54% - 61px) + 64px); z-index: 4; display: flex; justify-content: center; pointer-events: none; }
@@ -363,3 +351,30 @@
 /* 名牌上他戴著的戒指、手錶：像小徽章疊在頭像右下角，不佔格子（佔了會把名字擠到下壹行、名牌變高蓋到公牌）。--f＝頭像多大、--w＝徽章多大 */
 .hd-worn { --f: 38px; --w: 24px; position: absolute; grid-column: 1 / 2; right: 3px; top: calc(50% + var(--f) / 2 - var(--w) + 10px); z-index: 1; display: grid; place-items: center; width: var(--w); height: var(--w); margin: 0; border-radius: 50%; background: var(--paper, #f3e6c4); box-shadow: 0 0 0 1.5px #B8862E, 0 1px 3px #000a; pointer-events: none; } .hd-worn img { width: calc(var(--w) - 2px); height: calc(var(--w) - 2px); }
 @media (max-width: 760px) { .hd-worn { --f: 28px; --w: 18px; } .seats-seat:not(.at-top, .at-me) .hd-worn, .hd-felt .hd-done .hd-worn { --f: 24px; } }
+/* ---------- 道具擺在桌上（翊文 12-27 選「甲」，美術統籌的樣圖）：立體模型拍好的圖加小銅牌 ---------- */
+.hdi-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; font: 800 var(--type-tiny)/1.2 var(--serif); white-space: nowrap; }
+.hdi-item i { position: relative; display: block; width: var(--ds); height: var(--ds); margin-bottom: -6px; pointer-events: none; }
+.hdi-item i img { display: block; width: 100%; height: 100%; filter: brightness(1.08); }
+.hdi-item span { position: relative; display: flex; border-radius: 4px; overflow: hidden; color: #2B1804; background: linear-gradient(#F6DC93, #C8963C 60%, #A87526); box-shadow: inset 0 1px 0 #FFF1C0, 0 0 0 1px #6B4312, 0 2px 4px #0009; }
+.hdi-item span b { padding: 2px 6px; font-weight: 800; } .hdi-item span em { padding: 2px 6px; font-style: normal; background: #3A1F0A; color: #FFE08A; }
+.hdi-item.off i img { filter: grayscale(.6) brightness(.9) opacity(.72); } .hdi-item.off.out i img { filter: grayscale(1) brightness(.8) opacity(.6); }
+.hdi-item.off span { color: #1C140A; background: linear-gradient(#8D8371, #645A49); box-shadow: 0 0 0 1px #332A1C; } .hdi-item.off span em { color: #D9CDB2; background: #2A2016; }
+.hdi-item.on i { translate: 0 -12px; scale: 1.12; } .hdi-item.on i img { filter: brightness(1.15) drop-shadow(0 0 7px #FFD34D) drop-shadow(0 0 3px #FFD34D); } .hdi-item.on span { outline: 2px solid #FFD34D; }
+.hdi-item.off.regret i img { filter: grayscale(.35) brightness(1.3) opacity(.85); }
+.hdi-item.off.regret i::after { content: ""; position: absolute; right: 12%; top: 34%; width: 16px; height: 12px; border-radius: 2px; background: #D8B25A; box-shadow: 0 0 0 1.5px #4A2D0B; }
+.hdi-item.off.regret i::before { content: ""; position: absolute; right: calc(12% + 3px); top: calc(34% - 8px); width: 6px; height: 8px; border: 2px solid #E9DDC0; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.hdi-item.regret:not(.off) i img { filter: brightness(1.2) drop-shadow(0 0 8px #FFD34D) drop-shadow(0 0 4px #FFF0A8); animation: hdi-glow .6s ease-in-out 6 alternate; } /* 只有幾秒能按：要一眼看到 */
+.hdi-bar.desk { pointer-events: none; } .hdi-bar.desk > :is(.hdi-card, .hdi-play), .hdi-bar.desk .hdi-item { pointer-events: auto; }
+@media (min-width: 761px) {
+  /* 下注鍵左右兩邊（鍵寬最多 680，不動它）；每邊兩欄：高的在後排，三樣時第壹樣在後排中間 */
+  .hd-felt.hdi-on .seats-rail > .hdi-bar.desk { position: absolute; inset: auto 4px 4px; display: flex; justify-content: space-between; align-items: flex-end; margin: 0; }
+  .hdi-side { --ds: clamp(48px, 10vh, 86px); display: grid; grid-template-columns: 1fr 1fr; align-items: end; width: clamp(132px, calc(50% - 346px), 196px); }
+  .hdi-side > :first-child:nth-last-child(3) { grid-column: 1 / -1; justify-self: center; width: 50%; }
+  .hdi-card.r { left: auto; right: 0; }
+}
+@media (max-width: 760px) {
+  .hdi-bar.desk { width: 100%; gap: 0; align-items: flex-end; margin-bottom: 6px; } .hdi-side { display: contents; }
+  .hdi-bar.desk .hdi-item { --ds: clamp(40px, 13vw, 56px); flex: 1; min-height: 68px; overflow: visible; }
+  .hdi-item i { margin-bottom: -2px; flex: none; } .hdi-item span b { padding: 2px; }
+  .hdi-item span { overflow: visible; } .hdi-item span em { position: absolute; right: -2px; bottom: calc(100% + 2px); min-width: 14px; padding: 0 3px; border-radius: 3px; text-align: center; box-shadow: 0 0 0 1px #D9A94A; }
+}
