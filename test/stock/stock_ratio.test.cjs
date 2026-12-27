@@ -162,6 +162,27 @@ T("大跳那天放過以後的換日：在線、隔天才回來、後天才回�
     assert.deepStrictEqual(run(side, jump, jump, [D3]), [jump], L + "價沒回來：離線");
   }
 });
+T("週五大跳、週末休市：週一價回來就保住，沒回來才平；做多做空、在線離線一樣", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const TH = "2026-11-19", FR = "2026-11-20", SA = "2026-11-21", SU = "2026-11-22", MO = "2026-11-23";
+  const run = (side, jump, mon, days) => {
+    const h = G.casHouseFix(G.casHouseNew(), TH).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = TH;
+    const w = G.casWalletFix(G.casWalletNew(), TH); w.chips = 10000000;
+    let today = TH; const P = { [TH]: 1000, [FR]: jump, [MO]: mon };
+    const src = () => ({ now: () => ({ px: P[today] || jump, idx: 0, open: !!P[today], lag: null, stale: false }), path: (id, d, from) => (d !== TH && from < 0 && d <= today && P[d] ? [P[d]] : []), close: () => null });
+    const r = G.casLevOpen(w, h, { id: ID, side, lev: 5, qty: 100, hold: true }, TH, at(TH, 10), src());
+    assert.ok(r.ok, r.reason);
+    return days.map(d => { today = d; G.casStockHouseFix(h).day = d; const o = G.casLevSweep(w, h, d, at(d, 10), src()); return o.length ? o[0].px : "在"; });
+  };
+  for (const [side, jump] of [["long", 700], ["short", 1300]]) {
+    const L = side + " ";
+    assert.deepStrictEqual(run(side, jump, 1000, [FR, SA, SU, MO]), ["在", "在", "在", "在"], L + "價回來：在線");
+    assert.deepStrictEqual(run(side, jump, 1000, [SU]), ["在"], L + "價回來：週日上線");
+    assert.deepStrictEqual(run(side, jump, 1000, [MO]), ["在"], L + "價回來：週一上線");
+    assert.deepStrictEqual(run(side, jump, jump, [FR, SA, SU, MO]), ["在", "在", "在", jump], L + "價沒回來：在線");
+    assert.deepStrictEqual(run(side, jump, jump, [MO]), [jump], L + "價沒回來：離線");
+  }
+});
 T("放行寫了補換、日期打錯：不放行", G => {
   const x = start(G);
   step(G, x, D2, 2000, 2000); stopped(G, x, D2);
