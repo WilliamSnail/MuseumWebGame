@@ -1,0 +1,95 @@
+// 除權息資料晚到也照給：node test/stock/stock_div_late.test.cjs（npm test 也會跑）
+// 領的是除權日開始時的持股。中間有沒有上線、晚幾天都一樣；除權日之後才買的不領。
+const assert = require("assert");
+const { load } = require("../load_shared.cjs");
+let pass = 0, fail = 0;
+const T = (name, fn) => { const G = load(); G.US_IDS.length = 0; G.NUM.casino.grants = []; G.NUM.casino.stock.direct = false; G.NUM.casino.stock.holdPct = 0; G.NUM.casino.houseLoan.cultureDue = ""; try { fn(G); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.stack.split("\n").slice(0, 4).join("\n    ")); } };
+const ID = "handbrain", DAY = i => new Date(Date.UTC(2026, 10, 16 + i)).toISOString().slice(0, 10);
+const RATIOS = [1.05, 1.5, 2, 3, 4, 10, 50];
+const fresh = G => { const house = G.casHouseFix(G.casHouseNew(), DAY(0)).house; house.bankroll = 500000000; G.casStockHouseFix(house); const s = { house }; roll(G, s, 0); return s; };
+const roll = (G, s, i) => { const H = G.casStockHouseFix(s.house); H.day = DAY(i); H.hist[DAY(i)] = Object.assign({}, H.px); };
+const wallet = (G, n) => { const w = G.casWalletFix(G.casWalletNew(), DAY(0)); w.chips = 500000000; G.casStockFix(w); if (n) { w.stk.own[ID] = n; w.stk.cost[ID] = n * 100; } return w; };
+const own = w => w.stk.own[ID] || 0;
+const split = (i, r) => ({ id: ID, kind: "split", ex: DAY(i), amt: 0, r });
+const div = (i, amt) => ({ id: ID, kind: "div", ex: DAY(i), amt, r: 0 });
+const got = (n, r) => n + Math.floor(n * (r - 1) + 1e-9);
+
+T("各種倍數、晚 0／1／5 天、中間有上線和沒上線：照除權日開始時的股數配一次", G => {
+  for (const r of RATIOS) for (const late of [0, 1, 5]) for (const online of [false, true]) {
+    const tag = `r=${r} 晚 ${late} 天 ${online ? "有上線" : "沒上線"}`, s = fresh(G), w = wallet(G, 137);
+    G.casStockPegSync(w, s.house);
+    for (let i = 1; i <= 1 + late; i++) { roll(G, s, i); if (online && i < 1 + late) G.casStockPegSync(w, s.house); }
+    G.casStockSetDiv(s.house, { ev: [split(1, r)] });
+    G.casStockPegSync(w, s.house);
+    assert.strictEqual(own(w), got(137, r), tag);
+    const c = w.chips; G.casStockPegSync(w, s.house); roll(G, s, 2 + late); G.casStockPegSync(w, s.house);
+    assert.strictEqual(own(w), got(137, r), tag + "：不重複給"); assert.strictEqual(w.chips, c, tag);
+  }
+});
+T("晚到的現金股利照除權日開始時的股數領；之後賣掉也照領", G => {
+  const s = fresh(G), w = wallet(G, 1000);
+  G.casStockPegSync(w, s.house);
+  roll(G, s, 1); G.casStockPegSync(w, s.house);
+  roll(G, s, 2); G.casStockPegSync(w, s.house); w.stk.own[ID] = 10;
+  roll(G, s, 6); G.casStockSetDiv(s.house, { ev: [div(1, 2)] });
+  const c = w.chips; G.casStockPegSync(w, s.house);
+  assert.strictEqual(w.chips - c, 2000 - Math.ceil(2000 * 3011 / 10000));
+});
+T("除權日之後才買的不領：原本就在玩的錢包、後來才開始的錢包都一樣", G => {
+  const s = fresh(G), a = wallet(G, 0);
+  G.casStockPegSync(a, s.house);
+  roll(G, s, 1); G.casStockPegSync(a, s.house);
+  roll(G, s, 2); G.casStockPegSync(a, s.house); a.stk.own[ID] = 100;
+  const b = wallet(G, 100); // 這個錢包第一次碰到是除權日之後
+  G.casStockPegSync(b, s.house);
+  roll(G, s, 5); G.casStockSetDiv(s.house, { ev: [split(1, 2), div(1, 2)] });
+  for (const w of [a, b]) { const c = w.chips; G.casStockPegSync(w, s.house); assert.strictEqual(own(w), 100); assert.strictEqual(w.chips, c); }
+});
+T("改版前的錢包：早就調過價的不補；領過的清單滿了也不會再領一次", G => {
+  const s = fresh(G), w = wallet(G, 100);
+  roll(G, s, 5); G.casStockSetDiv(s.house, { ev: [split(1, 2)] });
+  w.stk.dv = { done: {}, start: {}, last: DAY(4) };
+  G.casStockPegSync(w, s.house); assert.strictEqual(own(w), 100, "沒有持股紀錄的：不補");
+  const x = wallet(G, 100);
+  x.stk.dv = { done: Object.fromEntries(Array.from({ length: 130 }, (_, i) => ["div|a" + i + "|" + DAY(0), 1])), start: { [DAY(0)]: { [ID]: 100 } }, last: DAY(4) };
+  G.casStockPegSync(x, s.house); assert.strictEqual(own(x), 100, "清單滿過的：從上次領息那天開始");
+});
+T("分割晚到，後面還有一次除息：除息照分割後的股數", G => {
+  const s = fresh(G), w = wallet(G, 100);
+  G.casStockPegSync(w, s.house);
+  for (const i of [1, 2, 3]) { roll(G, s, i); G.casStockPegSync(w, s.house); }
+  G.casStockSetDiv(s.house, { ev: [split(1, 3), div(3, 2)] });
+  roll(G, s, 4); const c = w.chips; G.casStockPegSync(w, s.house);
+  assert.strictEqual(own(w), 300);
+  assert.strictEqual(w.chips - c, 600 - Math.ceil(600 * 3011 / 10000));
+});
+T("館友基金帳戶、跟單帳戶：晚到一樣給", G => {
+  for (const r of RATIOS) {
+    const s = fresh(G), lead = wallet(G, 0);
+    lead.bond = Object.assign(lead.bond || {}, { born: "2026-11-01" }); G.casLevFix(lead, DAY(0)); lead.lev.cr.pts = 100;
+    assert.ok(G.casCopyLeadPut(lead, 4000000, DAY(0), s.house).ok !== false); G.casCopyLeadSet(lead, true, s.house, DAY(0));
+    assert.ok(G.casStockBuy(lead.cp.lead, s.house, ID, 25, DAY(0), null).ok);
+    G.casCopyTouch(lead, s.house, DAY(0), null);
+    for (const i of [1, 2]) { roll(G, s, i); G.casCopyTouch(lead, s.house, DAY(i), null); }
+    roll(G, s, 5); G.casStockSetDiv(s.house, { ev: [split(1, r)] });
+    G.casCopyTouch(lead, s.house, DAY(5), null); G.casCopyTouch(lead, s.house, DAY(5), null);
+    assert.strictEqual(G.casStockFix(lead.cp.lead).own[ID], got(25, r), "r=" + r);
+  }
+});
+T("館方投資：晚到照除權日開始時的股數配，中間賣掉、換過價都一樣", G => {
+  for (const r of RATIOS) for (const late of [0, 1, 5]) {
+    const s = fresh(G), I = () => G.casInvestFix(s.house), P = () => I().pool.house;
+    I(); P().own[ID] = 200; P().cost[ID] = 20000; delete I().snap; I().dvLast = DAY(0); I();
+    const before = s.house.stk.px[ID];
+    for (let i = 1; i <= 1 + late; i++) { roll(G, s, i); if (i < 1 + late) I(); }
+    if (late > 0) { s.house.stk.px[ID] = before / r; P().own[ID] = 150; }
+    I().px = { [ID]: s.house.stk.px[ID] };
+    G.casStockSetDiv(s.house, { ev: [split(1, r)] });
+    const have = P().own[ID];
+    assert.strictEqual(have, (late > 0 ? 150 : 200) + Math.floor(200 * (r - 1) + 1e-9), `r=${r} 晚 ${late} 天`);
+    assert.strictEqual(P().own[ID], have, "不重複");
+    if (late > 0) assert.ok(Math.abs(I().px[ID] - s.house.stk.px[ID]) < 0.02 || r < 1.2, "新價不再除一次：r=" + r + " " + I().px[ID]);
+  }
+});
+console.log(`除權息晚到：${pass} 過、${fail} 沒過`);
+process.exit(fail ? 1 : 0);

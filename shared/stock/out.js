@@ -107,9 +107,9 @@ export function casStockFix(w) {
   for (const k of Object.keys(S.seen)) { const n = stPx(S.seen[k]); if (n > 0 && STOCK_IDS.includes(k)) S.seen[k] = n; else delete S.seen[k]; }
   // 配股息（決定 0112）：dv.done 已經領過的事件、dv.start { 日期: { id: 股數 } } 每個遊戲日第一次被碰到時的持股（除息日當天先買的人領不到：領的是除息日開始時的持股）
   if (!stBox(S.dv)) S.dv = { done: {}, start: {}, last: null };
+  if (S.dv.since !== undefined && !stDay(S.dv.since)) delete S.dv.since;
   S.dv.last = stDay(S.dv.last) ? S.dv.last : null; // 上次領息時的遊戲日：只領「除息日在這之後」的事件（舊錢包第一次不補領過去的，不然 1 個月內的除權會被套到早就調過價的持股上）
   if (!stBox(S.dv.done)) S.dv.done = {}; if (!stBox(S.dv.start)) S.dv.start = {};
-  { const ks = Object.keys(S.dv.done); if (ks.length > 120) ks.sort().slice(0, ks.length - 120).forEach(k => delete S.dv.done[k]); }
   for (const d of Object.keys(S.dv.start)) { if (!stDay(d) || !stBox(S.dv.start[d])) { delete S.dv.start[d]; continue; } for (const k of Object.keys(S.dv.start[d])) { const n = stN(S.dv.start[d][k]); if (n > 0 && STOCK_IDS.includes(k)) S.dv.start[d][k] = n; else delete S.dv.start[d][k]; } }
   { const ds = Object.keys(S.dv.start).sort(); ds.slice(0, Math.max(0, ds.length - NUM.casino.stock.div.snapDays)).forEach(d => delete S.dv.start[d]); }
   S.notes = (Array.isArray(S.notes) ? S.notes : []).filter(x => typeof x === "string").slice(-8);
@@ -325,20 +325,26 @@ export function casStockSetDiv(house, doc) {
 export const casStockDivPx = (H, id, amt) => stPx(amt * stPxMult(H, id));
 // 股利所得稅率（%）：台股 30.11（分離課稅 28% ＋ 二代健保補充保費 2.11%）、美股 30（預扣）
 export const casStockDivTaxPct = id => (stockIsUs(id) ? NUM.casino.stock.div.taxUs : NUM.casino.stock.div.taxTw);
+// 資料晚到也照給（看那天開始時的持股，不看上次領息是哪天）。dv.since＝這個錢包從哪天開始有持股紀錄，之前的除息日不補領
 // 錢包領股息、配股（每個交易開頭由 casStockPegSync 叫）。領的股數是「除息日開始時」的持股（S.dv.start 最早的那一天 ≥ 除息日；沒有紀錄的新錢包用現在的），所以除息日當天才買的人領不到
 function casStockDivSync(w, house, S, H) {
   if (!stDay(H.day)) return;
+  if (!stDay(S.dv.since)) { // 舊錢包第一次：從最早那天的持股紀錄開始；領過的清單以前滿了就丟舊的（分不出領過沒有），那種從上次領息那天開始
+    const first = Object.keys(S.dv.start).sort()[0];
+    S.dv.since = (Object.keys(S.dv.done).length >= 120 ? S.dv.last : first || S.dv.last) || H.day;
+  }
   if (!S.dv.start[H.day]) S.dv.start[H.day] = Object.assign({}, S.own); // 每個遊戲日第一次被碰到時記下持股（在任何買賣之前）
-  const days = Object.keys(S.dv.start).sort(), W = NUM.casino.world, last = S.dv.last || H.day; // 舊錢包、新錢包第一次：只領今天（含）以後的除息日
+  const days = Object.keys(S.dv.start).sort(), W = NUM.casino.world;
   S.dv.last = H.day;
+  { const cut = stAddDays(H.day, -NUM.casino.stock.div.keep); for (const k of Object.keys(S.dv.done)) if (k.split("|")[2] < cut) delete S.dv.done[k]; } // 事件清單早就沒有的才丟
   for (const e of H.div.ev) {
     if (S.dv.done[e.key] || e.ex > H.day) continue;
     S.dv.done[e.key] = 1;
-    if (e.ex < last) continue; // 除息日在上次領息的遊戲日以前：那時候的價早就調過了，不補領（也不補配股）
+    if (e.ex < S.dv.since) continue; // 開始有持股紀錄以前的除息日：不補領（也不補配股）
     const d = days.find(x => x >= e.ex), sh = d ? stN(S.dv.start[d][e.id]) : stN(S.own[e.id]);
     if (!(sh > 0)) continue;
     const name = stDef(e.id).name;
-    if (casFxaUsd(e.id)) { if (!stUsDivPay(w, house, S, H, e, sh)) { delete S.dv.done[e.key]; S.dv.last = last; } continue; } // 沒有匯率就留到下一次
+    if (casFxaUsd(e.id)) { if (!stUsDivPay(w, house, S, H, e, sh)) delete S.dv.done[e.key]; else stSnapSplit(S, e); continue; } // 沒有匯率就留到下一次
     if (e.kind === "div") {
       const each = casStockDivPx(H, e.id, e.amt), gross0 = stSellGet(each, sh);
       if (!(gross0 > 0)) continue;
@@ -355,8 +361,14 @@ function casStockDivSync(w, house, S, H) {
       const cash = frac > 0 ? casWorldOut(w, house, "stockRebase", frac, W) : 0; // 配股的零股用現金補（跟換股數的零頭同一個來源）
       casCount(house, "stockSplit", Math.max(1, bonus));
       stNote(S, casFill(CAS_STOCK.div.split, { name, n: casNum(sh), bonus: casNum(bonus), cash: casNum(cash) }));
+      stSnapSplit(S, e);
     }
   }
+}
+// 配股晚到：除權日之後記的持股紀錄還沒有配到的股數，補上（後面的除息、除權才算得對）
+function stSnapSplit(S, e) {
+  if (e.kind !== "split") return;
+  for (const d of Object.keys(S.dv.start)) if (d > e.ex) { const n = stN(S.dv.start[d][e.id]); if (n > 0) S.dv.start[d][e.id] = n + Math.floor(n * (e.r - 1) + 1e-9); }
 }
 // 持有成本（規劃 2.8l，取代 drag）：每過壹天（換日），館外股票持股市值的 holdPct% 從錢包搬進博物館資金（搬，不是燒掉）。壹次最多補 7 天；
 // 第壹次碰到（沒有記錄）只記今天，不補扣。持股市值用現在的價算（換日後第壹次碰到錢包時扣）
