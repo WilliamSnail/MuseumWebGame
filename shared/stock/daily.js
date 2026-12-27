@@ -52,6 +52,18 @@ export function stockDailyAdd(mk, arc, doc) {
   for (const d of Object.keys(A.bars).sort().slice(0, -BARS_KEEP)) delete A.bars[d];
   return A;
 }
+// 換股數那天以前的價照比例換了才給畫面（不然 K 線看起來像大漲大跌）。sp＝行情文件的 doc.sp { id: { day, r 一股換成幾股 } }
+export function stockSplitHist(arc, sp) {
+  const A = { days: Object.assign({}, arc && arc.days), bars: Object.assign({}, arc && arc.bars) };
+  for (const [id, e] of Object.entries(sp || {})) {
+    if (!(e && e.r > 0)) continue;
+    const from = e.ex || e.day;
+    const px = v => Math.round(v / e.r * 100) / 100;
+    for (const d of Object.keys(A.days)) if (d < from && A.days[d][id]) A.days[d] = Object.assign({}, A.days[d], { [id]: A.days[d][id].map(px) });
+    for (const d of Object.keys(A.bars)) if (d < from && A.bars[d][id]) A.bars[d] = Object.assign({}, A.bars[d], { [id]: A.bars[d][id].map(b => [b[0]].concat(b.slice(1).map(px))) });
+  }
+  return A;
+}
 // 收完之後行情文件記到哪壹天
 export function stockDailyMark(doc) { const m = stockDailyMiss(doc); if (m.length) doc.ohlcDay = m[m.length - 1]; return doc; }
 // 集團股（12-27）：換日的紀錄和分割比例排在 house.gs.dq（shared/stock/grp.js），照順序收進 stocksDaily/grp。回新的 arc

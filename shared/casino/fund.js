@@ -11,7 +11,8 @@
 import { NUM } from "../core/config.js";
 import { CAS_ELDER_DAY, casAddDays, casDaysBetween, casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
-import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stSnapMerge, stUnits, ST_FRAC } from "../stock/out.js";
+import { STOCK_IDS, casStockBuyAmt, casStockFix, casStockIdHalt, stUnits, ST_FRAC } from "../stock/out.js";
+import { stSnapMerge } from "../stock/snap.js";
 import { casLevExWait, casLevKeptMove, casLevMarket } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
 import { casCopyEquity, casCopyFix, casCopyFrozen, casCopyNav, casCopyRisk, casCopyTouch, casCopyWeek, cyIncoming, cySell, cyStkVal, cySpot, cyYoung } from "./copy.js";

@@ -13,7 +13,8 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { casStockHeld, casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stSnapBonus, stSnapOpen, stSnapPack, stValue } from "../stock/out.js";
+import { casStockHeld, casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
+import { stSnapBonus, stSnapOpen, stSnapPack } from "../stock/snap.js";
 import { casFxaOn, casFxaRates } from "../stock/fxa_wallet.js";
 import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
@@ -40,7 +41,7 @@ const IV_PEG_REFUND = { house: 869857, budget: 3435843 };
 function ivPegSync(I, house) {
   const peg = house && house.stk && ivBox(house.stk.peg) ? house.stk.peg : null, evs = peg && Array.isArray(peg.ev) ? peg.ev.filter(e => ivBox(e) && +e.from > 0 && +e.to > 0 && +e.seq > 0).slice().sort((a, b) => a.seq - b.seq) : [];
   const top = evs.length ? evs[evs.length - 1].seq : 0;
-  const scaleN = (n, list) => list.reduce((x, e) => Math.floor(x * e.from / e.to), n);
+  const scaleN = (n, list) => list.reduce((x, e) => Math.floor(e.split ? x * e.r + 1e-9 : x * e.from / e.to), n); // 換股數照股數比例（價是捨到分的，拿它回推會差）
   if (I.pegSeq == null) {
     const from = (id, unit) => { const L = evs.filter(e => e.id === id); const i = L.findIndex(e => Math.abs(unit / e.from - 1) <= IV_PEG_TOL); return i < 0 ? [] : L.slice(i); };
     let fixed = false;
@@ -61,7 +62,10 @@ function ivPegSync(I, house) {
   }
   const L = evs.filter(e => e.seq > I.pegSeq);
   if (!L.length) return;
-  for (const k of IV_POOLS) { const P = I.pool[k]; for (const id of Object.keys(P.own)) { const M = L.filter(e => e.id === id); if (M.length) { P.own[id] = scaleN(P.own[id], M); if (!(P.own[id] > 0)) { delete P.own[id]; delete P.cost[id]; } } } }
+  for (const k of IV_POOLS) { const P = I.pool[k]; for (const id of Object.keys(P.own)) { const M = L.filter(e => e.id === id); if (M.length) {
+    let n = P.own[id], rem = 0; // 股數合併的零頭：照換之前的價補現金（跟玩家一樣）
+    for (const e of M) { const ns = Math.floor(e.split ? n * e.r + 1e-9 : n * e.from / e.to); if (e.split) rem += Math.max(0, Math.floor(n * e.from - ns * e.to)); n = ns; }
+    if (rem > 0) { const got = k === "house" ? casHouseWorldOut(house, "houseInvFix", rem) : casPoolWorldOut(house, "budget", "budgetInvFix", rem); P.pnl += got; } P.own[id] = scaleN(P.own[id], M); if (!(P.own[id] > 0)) { delete P.own[id]; delete P.cost[id]; } } } }
   for (const e of L) {
     if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => stPx(v * e.to / e.from)); // 均價用的歷史也換到新比例（不然換完會被當成大跌而加碼）
     for (const m of [I.px, I.lastPx]) if (m && +m[e.id] > 0) m[e.id] = stPx(m[e.id] * e.to / e.from);

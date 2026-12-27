@@ -128,6 +128,15 @@ T("取消排隊中的單，錢退回", G => {
   const s = world(G), c = s.h1.chips, r = s.open(s.h1, "long", 2, 100000);
   assert.ok(G.casFundLvCancel(s.h1, "L1", r.no).ok); assert.strictEqual(s.h1.chips, c); assert.ok(!s.h1.cp.lv.L1);
 });
+T("帳戶裡有股票暫停買賣：不強平、單不成交；解除後照常", G => {
+  const s = entered(G, "long", 3, 100000);
+  s.house.stk.hold = { [A]: D };
+  s.move(-90); s.run(s.h1, 2);
+  assert.strictEqual(s.h(s.h1).pos.length, 1, "停住時不強平");
+  assert.ok(s.open(s.h2, "long", 2, 100000).ok === false || (s.run(s.h2, 4), s.h(s.h2).pos.length === 0), "停住時不成交");
+  delete s.house.stk.hold[A]; s.move(0); s.run(s.h1, 6);
+  assert.strictEqual(s.h(s.h1).pos.length, 1, "價回來就沒事");
+});
 
 console.log(`基金做高和放空基金：${pass} 過、${fail} 沒過`);
 process.exit(fail ? 1 : 0);
