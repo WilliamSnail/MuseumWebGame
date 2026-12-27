@@ -158,5 +158,12 @@ T("槓桿和放空的留倉單：來源改了日子，不再收付第二次", G 
   assert.strictEqual(w.lev.pos.length, 2);
   assert.strictEqual(state(), one);
 });
+T("換匯成交後補股數：只加在那天以後的紀錄，每天各加壹次", G => {
+  const s = fresh(G), w = wallet(G, 100);
+  for (const i of [0, 1, 2, 3]) { roll(G, s, i); G.casStockPegSync(w, s.house); }
+  G.stUsLate(w, s.house, w.stk, s.house.stk, ID, 50 * G.ST_FRAC, DAY(1));
+  const full = G.stSnapOpen(w.stk.dv.start, w.stk.dv.pack);
+  assert.deepStrictEqual([0, 1, 2, 3].map(i => full[DAY(i)][ID]), [100, 100, 150, 150]);
+});
 console.log(`除權息晚到：${pass} 過、${fail} 沒過`);
 process.exit(fail ? 1 : 0);
