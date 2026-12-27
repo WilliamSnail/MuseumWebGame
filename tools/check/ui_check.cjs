@@ -30,6 +30,7 @@ const SCREENS = [
   { id: "origin:map:miss", has: "不是這裡", name: "圖書館・館外地圖，找哪裡變了點錯一個" }, // 12-24
   { id: "origin:map:who", has: "在館裡做事的人", name: "圖書館・館外地圖，點開館看誰在這裡（人最多）" }, // 12-25
   { id: "workshop", name: "手作坊" },
+  { id: "workshop:hats5", named: "少見的樣子，改到帽子時點名量", name: "手作坊：限定的帽子大多還沒拿到（假資料）" }, { id: "reveal:legend", named: "少見的樣子，改到帽子時點名量", name: "揭曉：做到傳說級，有「換帽子」（假資料）" },
   { id: "hats:news", name: "帽子打開那天的說明卡" }, { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
   { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
   { id: "pillow", name: "抱枕" },
