@@ -49,7 +49,7 @@ const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` :
 // 倒數旁邊那顆：寫我現在是什麼牌，按了打開牌型表（holdem_ranks.js）。寫「你有」，輪到別人的時候才不會看成別人的牌；整個牌型都在公共牌上，寫「桌上有」（大家都有）
 function ranksKey(v, st, act) {
   // 手機旁邊還有看錶鈕的時候寫短的（拿掉「你有」和括號），最長的牌型也不被切掉
-  const short = narrow() && isGod(v) && v.hi && v.hi.watch, say = m => (short ? holdemDescribe(m).replace("（", " ").replace("）", "").replace(/ (帶|高)/, "$1").replace("帶 ", "帶") : holdemDescribe(m));
+  const short = narrow() && isGod(v) && v.hi && v.hi.watch, say = m => (short ? holdemDescribe(m).split("（").join(" ").split("）").join("").split(" 帶 ").join("帶").split(" 高").join("高") : holdemDescribe(m));
   const mine = v.phase === "play" ? myCards(v) : null, have = mine ? (onBoard(mine, v.board) ? (short ? (say(mine).length > 4 ? "" : "桌上") : "桌上有") : short ? "" : "你有") + say(mine) : "", on = st.side === "ranks" && (st.sideOpen || st.wide);
   return h("button", { type: "button", class: "hd-rankkey" + (on ? " on" : "") + (have.length > 8 ? " long" : ""), "aria-pressed": String(on), "aria-label": (have ? have + "。" : "") + "看牌型表", onClick: act.ranks }, icon("cards"), h("span", null, have || "牌型表"));
 }
