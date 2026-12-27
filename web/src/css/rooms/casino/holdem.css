@@ -417,3 +417,18 @@
   .hd-felt.hd-felt .at-rl > .seats-btn { right: calc(100% + 2px); left: auto; top: auto; bottom: 8px; }
 }
 @media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt:has(.hd-stage):not(.hdi-on) .at-ll > .seats-btn { left: calc(100% - 10px); } .hd-felt.hd-felt:has(.hd-stage):not(.hdi-on) .at-rl > .seats-btn { right: calc(100% - 10px); } } /* 矮手機傳統版：兩家中間寫著「轉牌」，再往名牌靠壹點 */
+/* 電腦：「D」一律貼著自己名牌的下緣、靠外側（放在兩家中間分不出是誰的，美術統籌 12-27） */
+@media (min-width: 761px) {
+  .hd-felt.hd-felt :is(.at-lu, .at-ll) > .seats-btn { left: -28px; right: auto; top: auto; bottom: 3px; }
+  .hd-felt.hd-felt :is(.at-ru, .at-rl) > .seats-btn { left: auto; right: 19px; top: auto; bottom: 3px; }
+  .hd-felt.hd-felt .at-top > .seats-btn { left: 34px; right: auto; top: calc(50% + 27px); bottom: auto; }
+  .hd-felt.hd-felt .at-me > .seats-btn { left: 56px; right: auto; top: calc(50% + 27px); bottom: auto; }
+}
+/* 手機：自己和上面那家的「D」原本鑽到名牌底下；滿桌時（左下、右下有人）上面兩家名牌下面是別人的牌，改放上角 */
+@media (max-width: 760px) {
+  .hd-felt.hd-felt .at-me > .seats-btn { left: -6px; right: auto; top: 57px; }
+  .hd-felt.hd-felt .at-top > .seats-btn { left: -40px; right: auto; top: 6px; }
+  .hd-felt.hd-felt:has(.at-ll .seats-plate) .at-lu > .seats-btn { left: -26px; right: auto; top: 34px; }
+  .hd-felt.hd-felt:has(.at-rl .seats-plate) .at-ru > .seats-btn { left: auto; right: -18px; top: 28px; }
+  .hd-felt.hd-felt:has(.at-rl .seats-plate) .at-rl > .seats-btn { left: auto; right: calc(100% + 1px); top: 66px; bottom: auto; }
+}
