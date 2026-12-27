@@ -131,7 +131,7 @@ walk(async () => {
     await book(pa, pb);
     await B.shot("取消_0_牌桌");
     ck("取消：手機牌桌上直接看得到取消鈕", await B.has(`[...document.querySelectorAll(".seats-empty button")].some(e => e.offsetParent && (r => r.right <= innerWidth && r.left >= 0 && r.bottom <= innerHeight && r.width > 0 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))(e.getBoundingClientRect()))`));
-    await B.press(`[...document.querySelectorAll(".seats-empty button")].find(e => e.offsetParent)`.replace("find(e => e.offsetParent)", "find(e => e.offsetParent && /取消|不等/.test(e.getAttribute('aria-label') || e.textContent))"), "取消"); await sleep(1500); await B.shot("取消_1");
+    await B.press(`[...document.querySelectorAll(".seats-empty button")].find(e => e.offsetParent && /取消|不等/.test(e.getAttribute('aria-label') || e.textContent))`, "取消"); await sleep(1500); await B.shot("取消_1");
     ck("取消：乙桌不再等他", !((await view(B, bj, pb)).coming || []).length);
     await stays("取消", pa); await A.shot("取消_2_甲桌");
   });
