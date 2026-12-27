@@ -145,25 +145,25 @@ walk(async () => {
     await A.shot("4_退回後");
   });
 
-  await section("第伍場（丟東西賠率變了以後結算）", async () => {
-    const sv = await doc("saves/" + B.uid).catch(() => null), key = PILLOW_PARTS.map(c => c.options[0].name).join("|");
-    if (sv && sv.profiles && sv.profiles.challenge) { sv.profiles.challenge.pillows = Object.assign({}, sv.profiles.challenge.pillows, { [key]: 9 }); await save("saves/" + B.uid, sv); }
+  for (const [tag, X, Y] of [["第伍場（甲押乙丟）", A, B], ["第陸場（乙押甲丟）", B, A]]) await section(tag + "丟東西賠率變了以後結算", async () => {
+    const sv = await doc("saves/" + Y.uid).catch(() => null), key = PILLOW_PARTS.map(c => c.options[0].name).join("|") + "|";
+    if (sv && sv.profiles && sv.profiles.challenge) { sv.profiles.challenge.pillows = Object.assign({}, sv.profiles.challenge.pillows, { [key]: 9 }); await save("saves/" + Y.uid, sv); }
     let done = false;
     for (let t = 0; t < 3 && !done; t++) {
       const r0 = await freshBet(), before = { [A.nick]: await chips(A), [B.nick]: await chips(B) };
-      for (const [k, p, x] of [["first", 0], ["two", 1], ["pair", 2, 3], ["order", 4, 0]]) await A.call("casinoRace", { nonce: k + Date.now(), race: r0.race, act: "bet", k, p, q: x, amt: 100 });
-      const mid = { [A.nick]: await chips(A), [B.nick]: await chips(B) }, first = mine(await race(), A).map(b => b.m).join();
+      for (const [k, p, x] of [["first", 0], ["two", 1], ["pair", 2, 3], ["order", 4, 0]]) await X.call("casinoRace", { nonce: k + Date.now(), race: r0.race, act: "bet", k, p, q: x, amt: 100 });
+      const mid = { [A.nick]: await chips(A), [B.nick]: await chips(B) }, first = mine(await race(), X).map(b => b.m).join();
       await till(async () => casRaceAt(Date.now()).step === "run", 30000); await sleep(4500);
       for (const [i, p] of [0, 2, 4, 1].entries()) {
-        const kind = i === 0 && sv ? "pillow" : "banana", res = await B.call("casinoRace", { nonce: "th" + i + Date.now(), race: r0.race, act: "throw", k: kind, p, key });
+        const kind = i === 0 && sv ? "pillow" : "banana", res = await Y.call("casinoRace", { nonce: "th" + i + Date.now(), race: r0.race, act: "throw", k: kind, p, key });
         log("丟", kind, p, res.ok === false ? res.reason : "收了");
         await sleep(1500);
       }
-      const r = await settled(r0.race), after = mine(r, A), moved = after.filter(b => b.m0 !== undefined && b.m0 !== b.m);
+      const r = await settled(r0.race), after = mine(r, X), moved = after.filter(b => b.m0 !== undefined && b.m0 !== b.m);
       log("押的時候倍數", first, "｜結算時", after.map(b => b.m).join());
-      if (moved.length) { ck("丟東西以後賠率有變", true, moved.map(b => `${b.k} ${b.m0}→${b.m}`).join("、")); await sleep(3000); await A.shot("5_變賠率結算"); await B.shot("5_乙看變賠率結算"); await check("第伍場", r0.race, before, mid); done = true; }
+      if (moved.length) { ck(tag.slice(0, 3) + "：丟東西以後賠率有變", true, moved.map(b => `${b.k} ${b.m0}→${b.m}`).join("、")); await sleep(3000); await X.shot(tag.slice(0, 3) + "_押的人結算"); await Y.shot(tag.slice(0, 3) + "_丟的人結算"); await check(tag.slice(0, 3), r0.race, before, mid); done = true; }
     }
-    if (!done) ck("丟東西以後賠率有變", false, "三場都沒變");
+    if (!done) ck(tag.slice(0, 3) + "：丟東西以後賠率有變", false, "三場都沒變");
   });
 
   for (const X of [A, B]) { const e = await errs(X).catch(() => []); ck(X.nick + " 走完沒有網頁錯誤", !e.length, e.join("｜")); }
