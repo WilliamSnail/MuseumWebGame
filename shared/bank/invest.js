@@ -60,7 +60,10 @@ function ivPegSync(I, house) {
   }
   const L = evs.filter(e => e.seq > I.pegSeq);
   if (!L.length) return;
-  for (const k of IV_POOLS) { const P = I.pool[k]; for (const id of Object.keys(P.own)) { const M = L.filter(e => e.id === id); if (M.length) { P.own[id] = scaleN(P.own[id], M); if (!(P.own[id] > 0)) { delete P.own[id]; delete P.cost[id]; } } } }
+  for (const k of IV_POOLS) { const P = I.pool[k]; for (const id of Object.keys(P.own)) { const M = L.filter(e => e.id === id); if (M.length) {
+    let n = P.own[id], rem = 0; // 股數合併的零頭：照換之前的價補現金（跟玩家一樣）
+    for (const e of M) { const ns = Math.floor(e.split ? n * e.r + 1e-9 : n * e.from / e.to); if (e.split) rem += Math.max(0, Math.floor(n * e.from - ns * e.to)); n = ns; }
+    if (rem > 0) { const got = k === "house" ? casHouseWorldOut(house, "houseInvFix", rem) : casPoolWorldOut(house, "budget", "budgetInvFix", rem); P.pnl += got; } P.own[id] = scaleN(P.own[id], M); if (!(P.own[id] > 0)) { delete P.own[id]; delete P.cost[id]; } } } }
   for (const e of L) {
     if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => stPx(v * e.to / e.from)); // 均價用的歷史也換到新比例（不然換完會被當成大跌而加碼）
     for (const m of [I.px, I.lastPx]) if (m && +m[e.id] > 0) m[e.id] = stPx(m[e.id] * e.to / e.from);

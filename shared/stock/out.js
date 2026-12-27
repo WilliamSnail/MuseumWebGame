@@ -138,7 +138,8 @@ export function casStockHouseFix(house) {
   // 照真實股價的比例（規劃 2.8h）：peg.done[id] ＝ 這支已經換成比例（記第幾次換的），peg.ev ＝ 換的紀錄（錢包照順序換股數）；real[id] ＝ 畫面要的真實價
   if (!stBox(H.peg)) H.peg = { seq: 0, done: {}, ev: [] };
   H.peg.seq = stN(H.peg.seq); if (!stBox(H.peg.done)) H.peg.done = {}; if (!Array.isArray(H.peg.ev)) H.peg.ev = [];
-  H.peg.ev = H.peg.ev.filter(e => stBox(e) && stDef(e.id) && stPx(e.from) > 0 && stPx(e.to) > 0 && stN(e.seq) > 0).map(e => Object.assign({ seq: stN(e.seq), id: e.id, from: stPx(e.from), to: stPx(e.to) }, e.usd ? { usd: true } : null));
+  H.peg.ev = H.peg.ev.filter(e => stBox(e) && stDef(e.id) && stPx(e.from) > 0 && stPx(e.to) > 0 && stN(e.seq) > 0).map(e => Object.assign({ seq: stN(e.seq), id: e.id, from: stPx(e.from), to: stPx(e.to) }, e.usd ? { usd: true } : null, e.split && stDay(e.day) && e.r > 0 ? { split: true, day: e.day, r: +e.r } : null));
+  if (!stBox(H.split)) H.split = {}; // split[id]：這支最後一次照比例換股數是哪一天收的價
   if (!stBox(H.peg.dir)) H.peg.dir = {}; // dir[id]：這支已經換成「直接用真實價」（換過比例）
   if (!stBox(H.real)) H.real = {};
   H.fx = stOkFx(H.fx) ? H.fx : null; // 美股今天用的美元對台幣匯率（11-16，翊文：「×32 可以照今日台幣匯率嗎」）；沒有就用 peg.us
@@ -215,6 +216,23 @@ function stPegDirect(H, id, target, before, mult) {
   H.held[id] = Math.floor(stN(H.held[id]) * before / target);
   return true;
 }
+// 股數合併、超過 50 倍的分割（行情文件的 doc.sp，shared/stock/tw.js 收下新比例的前收時記的）：舊價照比例換、記一筆 peg.ev，
+//   錢包、館方、槓桿單照那一筆換股數（總值不變）。只換一次；要在用新的價之前叫。
+function stSplitApply(H, doc) {
+  const sp = doc && doc.sp;
+  if (!stBox(sp) || !stDay(H.day)) return;
+  for (const id of Object.keys(sp)) {
+    const e = sp[id], from = H.px[id];
+    if (!stDef(id) || !stBox(e) || !stDay(e.day) || !(e.r > 0) || H.split[id] === e.day || e.day < H.day || !(from > 0)) continue;
+    const to = Math.floor(from * 100 / e.r) / 100; // 無條件捨去：換完的股數×新價不會比原來多，差額當零頭補現金
+    if (!(to > 0)) continue;
+    H.peg.seq++; H.peg.ev.push(Object.assign({ seq: H.peg.seq, id, from, to, split: true, day: e.day, r: e.r }, casFxaUsd(id) ? { usd: true } : null));
+    for (const d of Object.keys(H.hist)) if (H.hist[d][id] > 0) H.hist[d][id] = Math.max(NUM.casino.stock.floor, stPx(H.hist[d][id] * to / from));
+    H.held[id] = Math.floor(stN(H.held[id]) * e.r + 1e-9);
+    H.px[id] = H.prev[id] = to;
+    H.split[id] = e.day;
+  }
+}
 // 手動換成真實價（11-15，翊文：「台股還停在 10,000 可以我們先手動改一次嗎」；那個固定動作 12-25 拿掉了，現在只剩測試用它造「換過比例」的莊家）：
 //   closes ＝ { id: 最近壹次收盤的真實價 }。跟換日時壹樣用 stPegDirect（錢包照 peg.ev 換股數、市值不變；已經換過這個倍數的不再換）。回傳 [{ id, from, to }]
 export function casStockPegNow(house, closes) {
@@ -254,7 +272,11 @@ function stRealMap(doc, prevDay) {
 // 換日前呼叫：前壹個遊戲日（house.stk.day）收盤的真實價，台股美股合起來
 export function casStockReals(house, tw, us) {
   const H = casStockHouseFix(house);
-  return Object.assign({}, stRealMap(tw, H.day), stRealMap(us, H.day));
+  stSplitApply(H, tw); stSplitApply(H, us); // 換日前：股價比例變了的先換（不然收盤的新價會直接套在舊股數上）
+  const out = Object.assign({}, stRealMap(tw, H.day), stRealMap(us, H.day));
+  // 換股數那天之前的收盤是舊比例的，照比例換了才能拿來定今天的價
+  for (const doc of [tw, us]) for (const [id, e] of Object.entries((doc && doc.sp) || {})) if (out[id] && e.r > 0 && e.day > H.day) out[id] = Object.assign({}, out[id], { px: stPx(out[id].px / e.r) });
+  return out;
 }
 // 外面公司的名字最多留 20 個字，太長的補「…」：以前直接切，「ProShares Ultra Bloomberg…」變成「ProShares Ultra Bloo」，像打錯字（12-23）
 export const stShortName = s => (s.length > 20 ? s.slice(0, 19).trimEnd() + "…" : s);
@@ -294,10 +316,11 @@ export function casStockPegSync(w, house) {
     { const f = stN(S.frac[e.id]), cash = stUnitsValue(e.from, f); if (f > 0) { delete S.frac[e.id]; if (cash > 0) casWorldOut(w, house, "stockRebase", cash, NUM.casino.world); } } // 換比例：零碎股照換之前的價換成籌碼（決定 0160）
     const sh = stN(S.own[e.id]);
     if (sh > 0) {
-      const value = stValue(e.from, sh), ns = Math.floor(value * 100 / stCents(e.to)), rem = value - Math.floor(stCents(e.to) * ns / 100);
+      // 合股、大分割照股數比例算（換完的價四捨五入到分，不能拿它回推股數）
+      const value = stValue(e.from, sh), ns = e.split ? Math.floor(sh * e.r + 1e-9) : Math.floor(value * 100 / stCents(e.to)), rem = Math.max(0, value - Math.floor(stCents(e.to) * ns / 100));
       if (ns > 0) S.own[e.id] = ns; else delete S.own[e.id];
       if (rem > 0) casWorldOut(w, house, "stockRebase", rem, NUM.casino.world);
-      stNote(S, casFill(CAS_STOCK.peg.split, { name, from: casNum(sh), to: casNum(ns), rem: casNum(rem) }));
+      stNote(S, casFill(e.split ? CAS_STOCK.peg.merge : CAS_STOCK.peg.split, { name, from: casNum(sh), to: casNum(ns), rem: casNum(rem) }));
     }
     S.peg = e.seq;
   }
@@ -990,14 +1013,14 @@ function stUsPeg(w, house, S, e, name) {
   for (const o of S.orders.filter(x => x.id === e.id)) stDrop(w, S, o);
   const f = stN(S.frac[e.id]), sh = stN(S.own[e.id]);
   if (!(f > 0) && !(sh > 0)) return;
-  const value = stCents(e.from) * sh, ns = Math.floor(value / stCents(e.to)), rem = value - ns * stCents(e.to) + stUsGet(e.from, f);
+  const value = stCents(e.from) * sh, ns = e.split ? Math.floor(sh * e.r + 1e-9) : Math.floor(value / stCents(e.to)), rem = Math.max(0, value - ns * stCents(e.to)) + stUsGet(e.from, f);
   delete S.frac[e.id];
   if (ns > 0) S.own[e.id] = ns; else delete S.own[e.id];
   if (rem > 0) {
     fxaGet(w, house, "USD", rem, "stockRebase", fxaChips(rem, rate));
     if (fxaIsAcct(w) && now != null) stUsBack(w, house, rem, { sid: e.id, name, div: true }, house._fx.day, now, true);
   }
-  stNote(S, casFill(CAS_FXA_US.pegSplit, { name, from: casNum(sh), to: casNum(ns), rem: fxaUsdText(rem) }));
+  stNote(S, casFill(e.split ? CAS_FXA_US.merge : CAS_FXA_US.pegSplit, { name, from: casNum(sh), to: casNum(ns), rem: fxaUsdText(rem) }));
 }
 
 // 玩家按了「看過了」：記下現在的價，之後 view 的 fresh 才會是 false（價格再變又變 true）
@@ -1024,6 +1047,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
   if (m == null || !stDay(day)) return T;
   const rolled = H.day === day;
   const rec = d => (tw && tw.day === d ? tw : tw && tw.days && tw.days[d]) || null; // d 那天的資料：{ openIdx, ser, closed }
+  stSplitApply(H, tw);
   const cur = rolled ? rec(day) : null;
   if (mk === "us") { const f = stFxOf(tw); if (f) H.fx = f; } // 今天的匯率（開盤時抓壹次，整天固定）
   const fxOf = r => stFxOf(r) || (stOkFx(H.fx) ? H.fx : null) || NUM.casino.stock.peg.us;

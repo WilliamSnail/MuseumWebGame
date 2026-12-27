@@ -164,19 +164,26 @@ export function twDocNew(day) {
 export function twHold(doc, id, prev, info) {
   const J = NUM.casino.stock.jump, near = x => x <= J && x >= 1 / J;
   const held = doc.hold && doc.hold[id], ref = doc.ref && doc.ref[id];
-  const ev = ((info && info.ev) || []).filter(e => e.id === id && e.kind === "split");
-  let bad = ev.some(e => e.ex === doc.day && e.r > 0 && e.r < 1);
-  if (!bad && held && !okPx(prev)) return true; // 這分鐘沒有前收可以比：照舊停著
+  const ev = ((info && info.ev) || []).filter(e => e.id === id && e.kind === "split" && e.r > 0);
+  // 股數合併、超過 50 倍的分割：除權資料跟前收兩邊都對上了才收，收下時記 doc.sp，莊家照著換股數和舊價（shared/stock/out.js 的 stSplitApply）
+  const big = e => e.r < 1 || e.r > 50;
+  const done = doc.sp && doc.sp[id];
+  if (done && done.day === doc.day) return false; // 今天收下過了（記的價還是換之前的，不能再比）
+  if (held && !okPx(prev)) return true; // 這分鐘沒有前收可以比：照舊停著
+  const hit = ref && okPx(prev) && ev.find(e => e.ex > ref[1] && e.ex <= doc.day && near(prev / ref[0] * e.r) && (!big(e) || Math.abs(prev / ref[0] * e.r - 1) < Math.abs(prev / ref[0] - 1)));
+  // 資料說今天換、前收卻還沒換：停
+  let bad = !hit && ev.some(e => e.ex === doc.day && big(e));
   // 沒停過的，記的價超過 10 天（斷很久）就不比
   if (!bad && ref && okPx(prev) && (held || Date.parse(doc.day) - Date.parse(ref[1]) <= 10 * 86400000)) {
     const x = prev / ref[0];
-    if (!near(x) && !ev.some(e => e.r > 1 && e.r <= 50 && e.ex > ref[1] && e.ex <= doc.day && near(x * e.r))) {
+    if (!near(x) && !hit) {
       const c = info && info.close && info.close[id] && info.close[id][ref[1]];
       bad = !(held && held < doc.day && info && info.at > Date.parse(held) + 86400000 && !(info.failed || []).includes(id) && !ev.some(e => e.ex >= ref[1]) && near(c / ref[0]));
     }
   }
   if (bad) { if (!doc.hold) doc.hold = {}; doc.hold[id] = held || doc.day; return true; }
   if (held) delete doc.hold[id];
+  if (hit && big(hit)) { if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: hit.r }; }
   return false;
 }
 // serKeep：前幾天只有最近 serKeep 天留每分鐘的價（ser），更早的只留收盤（close、prev）；沒給就全留（台股）
@@ -189,6 +196,7 @@ export function twDocRoll(old, day, keep, serKeep) {
     if (old.ohlcDay) doc.ohlcDay = old.ohlcDay; // 每天的開高低收收到哪壹天（shared/stock/daily.js）
     doc.days = Object.assign({}, old.days);
     if (old.hold) doc.hold = Object.assign({}, old.hold);
+    if (old.sp) doc.sp = Object.assign({}, old.sp);
     doc.ref = Object.assign({}, old.ref);
     if (!old.ref) for (const d of Object.keys(doc.days).sort()) for (const id of Object.keys((doc.days[d] && doc.days[d].close) || {})) doc.ref[id] = [doc.days[d].close[id], d];
     // close：那天最後壹次抓到的真實價（遊戲價「已經算進去」的那個），prev：真實前壹收盤；2.8h 每天開盤拉回要用
