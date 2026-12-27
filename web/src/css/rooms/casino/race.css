@@ -661,5 +661,6 @@ body.reduce-motion .race-dot { transition: none; }
   .race[data-step="cheer"] .race-pepe.hex > .race-art { grid-area: 1 / 1; }
   .race[data-step="cheer"] .race-pepe.hex > .race-id { grid-area: 2 / 1; justify-content: center; }
   .race[data-step="cheer"] .race-pepe.hex > .race-hex { grid-area: 1 / 2 / 3 / 3; --r: clamp(30px, 6vh, 40px); --b: 18px; --w: 24px; }
-  .race[data-step="cheer"] .race-pepe.hex .race-id .race-odd { margin-left: 0; justify-content: center; }
+  .race[data-step="cheer"] .race-pepe.hex .race-id .race-odd { margin-left: 0; justify-content: center; flex-wrap: wrap; max-width: 100%; }
+  .race[data-step="cheer"] .race-pepe.hex .race-id .race-fans { flex-basis: 100%; justify-content: center; }
 }
