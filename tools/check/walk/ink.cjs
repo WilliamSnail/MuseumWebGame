@@ -92,6 +92,7 @@ walk(async () => {
   await go(x => x.hand === h4 && x.phase === "over", "第二次打完"); await sleep(1500);
   const vb = await view(B);
   ck("不退：有框看了那一張，藥水不回來、也不說", (seenAt === 0 || seenAt === 1) && !vb.hi.inkBack && vb.hi.have.ink === inkB - 1, `看第 ${seenAt} 張，${inkB}→${vb.hi.have.ink}`);
+  ck("不退：只有寫的人知道誰看了", (vb.hi.inkSeen || []).length === 1 && /看了你寫字的那張/.test(await B.B.run("document.body.innerText")) && !((await view(A)).hi || {}).inkSeen); await B.shot("10_被看了");
 
   // 到期：第 10 手還亮，下一手不亮也不列
   const h0 = (await tab()).hand; v = await go(x => myTurn(x) && x.hand > h0, "下一手");

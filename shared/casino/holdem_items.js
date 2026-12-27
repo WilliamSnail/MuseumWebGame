@@ -6,7 +6,7 @@
 //    t.ed      "god"＝賭神版；沒有這欄＝傳統版（舊桌也是）。開桌時寫，之後不改。傳統版每個道具動作都會被拒絕。
 //    t.hiBy    { uid: { us 旅客在這桌的免費那次用掉了, n（旅客打了幾手）, at（旅客上次用的手數）, ring { 誰: 第幾手想過 } } }：跟著桌子，離座再坐還在
 //    t.hiPub   這手全桌看得到的事 [{ k: "choco"|"ring"|"us"|"swap", uid, nick, to, toNick, idx }]（idx＝被看的是第幾張，只給被看的人）
-//    t.hiLast  上一手 { hand, rest（沒發出來的公共牌）, folded [uid], west 有人用了西德款, inked 有人做了記號, edited 有人寫過假牌, inkBack [退一瓶藥水的人], fooled [看到假牌的人] }
+//    t.hiLast  上一手 { hand, rest（沒發出來的公共牌）, folded [uid], west 有人用了西德款, inked 有人做了記號, edited 有人寫過假牌, inkBack [退一瓶藥水的人], inkSeen { 寫假牌的人: [{ nick, folded }] }, fooled [看到假牌的人] }
 //    錢包 w.hdi 另外有 wear 戒指（沒寫＝玉尾戒）、watch 手錶（沒寫＝沒戴）。舊資料手錶記在 wear 的，照樣算手錶
 //    座位 s.hi 這手的 { watch 看過錶, said 轉戒指或看錶已經有人接過話, used "us"|"west"|"swap", to, card（有框看到的那張）, idx, cards（隱形看到的兩張，照對方手牌順序）, choco, ring, style 轉的時候戴的款式, fake, relabel { idx, card, on 原本那張 }, shown [寫的字給人看到的牌] }：裡面有牌，整個 s.hi 不可以直接送網頁
 //    座位 s.worn 這手算哪壹款戒指（沒寫＝玉尾戒）；s.watch 這手算哪壹款手錶（沒寫＝沒戴）。戒指和手錶各戴壹只（決定 0281）
@@ -402,13 +402,16 @@ export function hiSettle(t, ctx) {
   t.hiLast = { hand: t.hand, rest: left > 0 ? t.deck.slice(-left).reverse() : [], folded: dealt.filter(s => s.st === "fold").map(s => s.uid), west: dealt.some(s => s.hi && s.hi.used === "west"),
     inked: dealt.some(s => s.hi && s.hi.ink != null), // 這手有人做了記號：打完才公布，不說誰、哪張
     edited: dealt.some(s => hiStillOn(s)), // 寫完又把那張換掉的不算：沒人看得到了
-    inkBack: [], // 退藥水的：只告訴他自己
+    inkBack: [], inkSeen: {}, // 退藥水的、寫字那張被誰看了：都只告訴寫的人
     // 用有框眼鏡看到假牌、對方又攤牌的：他這時候才發現（旅客會講一句）
     fooled: t.res && t.res.how === "showdown" ? dealt.filter(s => s.hi && s.hi.used === "us" && t.seats[s.hi.to] && t.seats[s.hi.to].st !== "fold" && [].concat((t.seats[s.hi.to].hi || {}).fake || [], (t.seats[s.hi.to].hi || {}).shown || []).includes(s.hi.card)).map(s => s.uid) : [] };
   // 寫了假牌、沒有人用有框眼鏡看那一張的：退一瓶。只看座位（用 us、看他、同一張），看的人看到真的也算看過；隱形眼鏡不算。跟結算同一次寫入
   for (const s of dealt) {
     const r = s.hi && s.hi.relabel, w = ctx.wallets[s.uid];
-    if (!r || !w || dealt.some(o => o.hi && o.hi.used === "us" && o.hi.to === s.uid && o.hi.idx === r.idx)) continue;
+    if (!r || !w) continue;
+    const by = dealt.filter(o => o.hi && o.hi.used === "us" && o.hi.to === s.uid && o.hi.idx === r.idx); // 打到一半離座的人座位留到這手結束，也算
+    // 只說桌上本來就看得到的：誰看的、他後來蓋了沒。看到哪張、有沒有被騙到都不能說（撞牌或他做過記號時會洩密）
+    if (by.length) { t.hiLast.inkSeen[s.uid] = by.map(o => ({ nick: o.nick, folded: o.st === "fold" })); continue; }
     const h = hiFix(w);
     if (h.ink >= hiRoom(h, "ink")) continue; // 帶滿了
     h.ink++; t.hiLast.inkBack.push(s.uid);
@@ -498,6 +501,7 @@ export function hiView(t, uid, ctx) {
   const out = { pub, west: !!(L && L.hand === t.hand && t.phase !== "play" && L.west), edited: !!(L && L.hand === t.hand && t.phase !== "play" && L.edited), inked: !!(L && L.hand === t.hand && t.phase !== "play" && L.inked) };
   if (!s || !w) return out;
   if (L && L.hand === t.hand && t.phase !== "play" && (L.inkBack || []).includes(uid)) out.inkBack = true;
+  if (L && L.hand === t.hand && t.phase !== "play" && (L.inkSeen || {})[uid]) out.inkSeen = L.inkSeen[uid].map(x => Object.assign({}, x));
   const h = hiFix(w), mine = s.hi || {};
   out.have = { choco: h.choco, regret: h.regret, west: h.west, us: hiUsLeft(t, s, w, ctx.day), ring: !!h.ring };
   if (hiRings().on) { // 這手戴的、下壹手戴的

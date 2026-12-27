@@ -260,5 +260,18 @@ T("寫假牌：打到一半離桌，藥水照樣退進錢包；帶滿了不退�
   const s = fakeHand(G); assert.ok(G.casHLeave(s.t, s.a, s.ctx, NOW).ok); foldOut(G, s); assert.strictEqual(s.w.hdi.ink, s.had);
   const m = fakeHand(G), cap = m.w.hdi.ink = G.NUM.casino.holdem.items.cap.ink; foldOut(G, m); assert.strictEqual(m.w.hdi.ink, cap); assert.ok(!G.casHView(m.t, m.a, NOW, m.ctx).hi.inkBack);
 });
+T("寫假牌：沒退的時候只告訴寫的人誰看了、他蓋了沒；看的人中途離座也算看過", G => {
+  for (const out of ["stay", "fold", "leave"]) {
+    const s = fakeHand(G), b = peek(G, s, "us", 0), nick = s.t.seats[b].nick;
+    if (out === "fold") assert.ok(G.casHAct(s.t, b, "fold", 0, s.ctx, NOW).ok);
+    if (out === "leave") { assert.ok(G.casHLeave(s.t, b, s.ctx, NOW).ok); assert.ok(s.t.seats[b] && s.t.seats[b].leaving, "座位留到這手結束"); }
+    if (out === "stay") { for (let i = 0; i < 40 && s.t.phase === "play"; i++) { const u = s.t.toAct, need = s.t.curBet > s.t.seats[u].bet; assert.ok(G.casHAct(s.t, u, u === b ? (need ? "call" : "check") : "fold", s.t.curBet, s.ctx, NOW).ok); } }
+    else foldOut(G, s);
+    back(G, s, 0);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casHView(s.t, s.a, NOW, s.ctx).hi.inkSeen)), [{ nick, folded: out !== "stay" }], out);
+    for (const u of [s.b, s.c]) if (s.t.seats[u]) assert.strictEqual(G.casHView(s.t, u, NOW, s.ctx).hi.inkSeen, undefined);
+  }
+  const s = fakeHand(G); foldOut(G, s); assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).hi.inkSeen, undefined, "退了就沒有這句");
+});
 console.log(fail ? `賭神版牌桌：${fail} 項沒過（${pass} 項過）` : `賭神版牌桌：${pass} 項都過`);
 process.exitCode = fail ? 1 : 0;
