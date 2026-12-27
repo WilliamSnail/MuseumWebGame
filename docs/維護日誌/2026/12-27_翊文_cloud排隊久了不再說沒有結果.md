@@ -23,7 +23,7 @@ npm run cloud 在 GitHub 上排隊久了，會印「沒有拿到結果」。那�
 - 剛跑完紀錄抓不到時多抓幾次
 - 沒有結果時分開說：還沒跑完、被取消、跑完了但紀錄抓不下來。都印網址
 - 新的 npm run cloud -- see 編號：接著看已經按下去的那一次，不重按
-- 文件改了：tools/README.md、docs/未來更新.md
+- 文件改了：tools/README.md
 
 ## 怎麼確認的
 
