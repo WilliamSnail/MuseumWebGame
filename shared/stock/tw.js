@@ -161,22 +161,51 @@ export function twDocNew(day) {
 // 股票合併股數時照比例換；比例對不上之前那支先停。
 //   doc.ref { id: [最後收下的真實價, 那天] } 跨日留著；doc.hold { id: 從哪天停的 }；info＝stocksDiv/latest。
 //   要手動放行：NUM.casino.stock.unhold 寫 { id: 停的那天 }。
+//   股數其實換過、只是資料太晚到（收盤紀錄清掉了，自己看不出來）：unholdSp 也寫同一天，放行時照除權資料補換一次
 export function twHold(doc, id, prev, info, px) {
   const C = NUM.casino.stock, J = C.jump, K = C.jumpPx, near = x => x <= J && x >= 1 / J;
   if (doc.freed && doc.freed[id] === doc.day) return false;
   const held = doc.hold && doc.hold[id], ref = doc.ref && doc.ref[id];
-  if (held && C.unhold && C.unhold[id] === held) { delete doc.hold[id]; if (!doc.freed) doc.freed = {}; doc.freed[id] = doc.day; return false; }
+  if (!doc.spFrom) doc.spFrom = doc.day; // 從哪天開始看「晚到的換股」：更早的除權日不回頭換
+  const seen = x => { if (!doc.spx) doc.spx = {}; doc.spx[id] = (doc.spx[id] || []).concat(x).slice(-8); };
+  if (held && C.unhold && C.unhold[id] === held) {
+    if (C.unholdSp && C.unholdSp[id] === held) {
+      const e = ((info && info.ev) || []).filter(x => x.id === id && x.kind === "split" && x.r > 0 && (x.r < 1 || x.r > 50) && x.ex <= doc.day && x.ex >= doc.spFrom && !(doc.spx && (doc.spx[id] || []).includes(x.ex))).pop();
+      const now = okPx(prev) ? prev : px;
+      if (e) { if (!okPx(now)) return true; if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: e.r, ex: e.ex, old: Math.round(now * e.r * 100) / 100, late: true }; }
+    }
+    delete doc.hold[id]; seen(((info && info.ev) || []).filter(e => e.id === id && e.ex <= doc.day).map(e => e.ex)); if (!doc.freed) doc.freed = {}; doc.freed[id] = doc.day; return false; }
   const ev = ((info && info.ev) || []).filter(e => e.id === id && e.kind === "split" && e.r > 0);
   const since = e => (ref ? e.ex > ref[1] && e.ex <= doc.day : e.ex === doc.day);
-  let bad = ev.some(e => e.r < 1 && since(e));
+  // 股數合併、超過 50 倍的分割：除權資料跟價兩邊都對上了才收，收下時記 doc.sp，莊家照著換股數和舊價（shared/stock/out.js 的 stSplitApply）
+  const big = e => e.r < 1 || e.r > 50;
+  const done = doc.sp && doc.sp[id];
+  if (done && done.day === doc.day) return false; // 今天收下過了（記的價還是換之前的，不能再比）
+  const match = x => ref && ev.find(e => since(e) && near(x * e.r) && (!big(e) || Math.abs(x * e.r - 1) < Math.abs(x - 1)));
+  const hit = ref && okPx(prev) && match(prev / ref[0]);
+  let bad = !hit && ev.some(e => big(e) && since(e)); // 資料說股數換了、前收卻還沒換
+  // 換股比例接近 1、資料又晚到：價早就收下了。拿除權日前後的收盤看那天有沒有換過：換過就補換，看不出來就停
+  const late = !bad && ref && ev.find(e => big(e) && !since(e) && e.ex <= ref[1] && e.ex >= doc.spFrom && !(doc.spx && (doc.spx[id] || []).includes(e.ex)));
+  if (late) {
+    const days = doc.days || {}, b = Object.keys(days).filter(d => d < late.ex && days[d].close && okPx(days[d].close[id])).sort().pop();
+    const X = late.ex === doc.day ? { prev: { [id]: prev }, close: { [id]: px } } : days[late.ex], c0 = b && days[b].close[id];
+    const fits = v => Math.abs(v * late.r - 1) < Math.abs(v - 1) && near(v * late.r), at = k => X && X[k] && okPx(X[k][id]) ? X[k][id] / c0 : 0;
+    if (c0 && at("prev") && fits(at("prev"))) {
+      if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: late.r, ex: late.ex, old: c0, late: true }; seen([late.ex]);
+    } else if (!c0 || !(at("close") || at("prev")) || fits(at("close"))) bad = true;
+  }
   if (!bad && held && !(okPx(prev) && okPx(px))) return true; // 這分鐘沒有價可以比：照舊停著
   if (!bad && ref) {
-    const hit = x => ev.some(e => e.r > 1 && e.r <= 50 && since(e) && near(x * e.r));
-    if (okPx(prev) && !near(prev / ref[0]) && !hit(prev / ref[0])) bad = true;
-    if (okPx(px) && (px / ref[0] >= K || px / ref[0] <= 1 / K) && !hit(px / ref[0])) bad = true;
+    if (okPx(prev) && !near(prev / ref[0]) && !hit) bad = true;
+    if (okPx(px) && (px / ref[0] >= K || px / ref[0] <= 1 / K) && !match(px / ref[0])) bad = true;
   }
   if (bad) { if (!doc.hold) doc.hold = {}; doc.hold[id] = held || doc.day; return true; }
   if (held) delete doc.hold[id];
+  if (hit && big(hit)) {
+    if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: hit.r, ex: hit.ex, old: ref[0] }; seen([hit.ex]);
+    doc.ref[id] = [prev, doc.day]; if (doc.R) delete doc.R[id]; // 記的價馬上換成新的：之後一直沒有新價，隔天也不會再換一次
+    if (doc.prevReal && okPx(doc.prevReal[id]) && !near(prev / doc.prevReal[id])) delete doc.prevReal[id]; // 盤中才換：今天的基準重記
+  }
   return false;
 }
 // serKeep：前幾天只有最近 serKeep 天留每分鐘的價（ser），更早的只留收盤（close、prev）；沒給就全留（台股）
@@ -189,6 +218,9 @@ export function twDocRoll(old, day, keep, serKeep) {
     if (old.ohlcDay) doc.ohlcDay = old.ohlcDay; // 每天的開高低收收到哪壹天（shared/stock/daily.js）
     doc.days = Object.assign({}, old.days);
     if (old.hold) doc.hold = Object.assign({}, old.hold);
+    if (old.sp) doc.sp = Object.assign({}, old.sp);
+    if (old.spFrom) doc.spFrom = old.spFrom;
+    if (old.spx) doc.spx = Object.assign({}, old.spx);
     doc.ref = Object.assign({}, old.ref);
     if (!old.ref) for (const d of Object.keys(doc.days).sort()) for (const id of Object.keys((doc.days[d] && doc.days[d].close) || {})) doc.ref[id] = [doc.days[d].close[id], d];
     // close：那天最後壹次抓到的真實價（遊戲價「已經算進去」的那個），prev：真實前壹收盤；2.8h 每天開盤拉回要用
