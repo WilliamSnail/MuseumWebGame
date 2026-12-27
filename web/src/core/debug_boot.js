@@ -21,7 +21,7 @@ import "./lyrics_tap.js"; // 歌詞對時工具（?lyrics-tap 加 #lobby，只�
 import { TASK_ICON, ptsPanel, taskCard } from "../panels/ui_tasks.js";
 
 // 假伺服器的網址可以用中文頁籤名：#casino:餐車、#bank:財報
-const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 大禮包: "gift", 拚經濟: "econ", 我的: "mine" };
+const CAS_ALIAS = { 牌桌: "table", 餐車: "diner", 精品街: "diner", 大禮包: "gift", 拚經濟: "econ", 我的: "mine" };
 const BANK_ALIAS = { 首頁: "home", 財報: "report", 金流: "cash", 經濟: "flow", 股票: "stock", 存款: "save", 借款: "loan", 館債: "bond", 跟單: "copy", 基金: "copy", 外匯: "fx", 外資帳戶: "fxa" };
 const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick, res); }; // 假的收藏：帽子先放一頂在手上，不然做出來沒有戴（決定 0231）
 (function () {

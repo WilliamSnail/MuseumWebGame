@@ -41,7 +41,7 @@ import { markWait, waitIn } from "./casino_mark.js";
 
 const fill = casFill;
 const pick = a => a[Math.floor(Math.random() * a.length)]; // 荷官亂說話用，不影響結果（結果在伺服器）
-const TABS = [["table", "牌桌", "cards"], ["econ", "拚經濟", "hammer"], ["diner", "餐車", "food"], ["gift", "大禮包", "gift"], ["mine", "我的", "medal"]]; // 頁籤的圖示（翊文 11-09）；9 個收成 4 個（翊文 11-21）
+const TABS = [["table", "牌桌", "cards"], ["econ", "拚經濟", "hammer"], ["diner", "精品街", "shop"], ["gift", "大禮包", "gift"], ["mine", "我的", "medal"]]; // 頁籤的圖示（翊文 11-09）；9 個收成 4 個（翊文 11-21）
 // 舊的 tab 參數（通知、大廳「今天」、劇情面板、館友證都還在用）→ [新頁籤, 捲到哪壹塊]
 const TAB_MAP = { week: ["gift", "week"], packs: ["gift", "packs"], live: ["table", "live"], swap: ["mine", "swap"], ach: ["mine", "ach"], props: ["mine", "props"] };
 export const casTabOf = t => (TABS.some(x => x[0] === t) ? [t, null] : TAB_MAP[t] || null);
@@ -773,12 +773,12 @@ function propsPane() {
   const w = S.w;
   const hang = (p, on) => act("hang", { id: p.id, on }, () => { snd("click"); note(on ? `${p.name} 掛到展廳了。` : `${p.name} 拿下來了。`, "good"); });
   const hungN = w.props.filter(p => p.hung).length;
-  return sec([h("span", null, "財產（紀念品）"), h("small", { class: "cas-hung" }, `掛了 ${hungN}／${w.hungMax} 件`)], h("p", { class: "cas-note" }, "在餐車買到的、以前帶來的，都是紀念品。掛在自己的展廳，來參觀的館友看得到。"),
+  return sec([h("span", null, "財產（紀念品）"), h("small", { class: "cas-hung" }, `掛了 ${hungN}／${w.hungMax} 件`)], h("p", { class: "cas-note" }, "在精品街買到的、以前帶來的，都是紀念品。掛在自己的展廳，來參觀的館友看得到。"),
     w.props.length ? h("ul", { class: "cas-list" }, w.props.map(p => h("li", { class: "got" },
       h("span", { class: "cas-badge", "aria-hidden": "true" }, icon("star")),
       h("span", { class: "cas-name" }, h("b", null, p.name, p.n > 1 ? ` ×${p.n}` : ""), h("small", null, p.desc)),
       p.hung ? btn("拿下來", () => hang(p, false), "small", { disabled: S.busy ? true : null }) : btn("掛到展廳", () => hang(p, true), "small primary", { disabled: hungN >= w.hungMax || S.busy ? true : null, title: hungN >= w.hungMax ? "展廳掛滿了" : null }))))
-      : h("p", { class: "nb-empty cas-noprop" }, "還沒有財產。到餐車買壹份東西，就是第壹件紀念品。"));
+      : h("p", { class: "nb-empty cas-noprop" }, "還沒有財產。到精品街買壹份東西，就是第壹件紀念品。"));
 }
 
 // ---------- 舊資料認領卡 ----------
