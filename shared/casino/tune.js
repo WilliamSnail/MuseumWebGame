@@ -8,7 +8,7 @@
 import { NUM } from "../core/config.js";
 import { hiFix } from "./holdem_items.js";
 
-// id 存在錢包裡，換歌不改 id：選過的人不用重選。sec 是聲音檔幾秒（無條件進位到 0.1），收音機照它鎖；換檔要跟著改（測試會擋）
+// id 存在錢包裡，換歌不改 id：選過的人不用重選。sec 是聲音檔幾秒（無條件進位到 0.1），收音機照它鎖；換檔要跟著改（test/casino/tune.test.cjs 會擋）
 export const HD_TUNES = [{ id: "a", name: "亮相", file: "tune-a", sec: 3.9 }, { id: "b", name: "登場", file: "tune-b", sec: 4.3 }, { id: "c", name: "壓軸", file: "tune-c", sec: 5.9 }, { id: "d", name: "滿堂彩", file: "tune-d", sec: 5.8 }, { id: "e", name: "全開", file: "tune-e", sec: 5.5 }, { id: "f", name: "駕到", file: "tune-f", sec: 5.9 }, { id: "g", name: "風雲", file: "tune-g", sec: 8.9 }, { id: "h", name: "闊步", file: "tune-h", sec: 7.7 }];
 const tnOk = id => HD_TUNES.some(x => x.id === id);
 const tnOf = w => (w && w.hdi && tnOk(w.hdi.tune) ? w.hdi.tune : "");
