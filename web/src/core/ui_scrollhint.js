@@ -19,6 +19,8 @@ const moreY = el => el.scrollTop + el.clientHeight < el.scrollHeight - MORE;
 const moreX = el => el.scrollLeft + el.clientWidth < el.scrollWidth - MORE;
 const cssNum = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(k)) || 0;
 const viewRect = el => (isPage(el) ? { left: 0, top: 0, width: innerWidth, height: innerHeight, right: innerWidth, bottom: innerHeight - cssNum("--status-real") - cssNum("--nav-h") } : el.getBoundingClientRect());
+// 框被外面會捲的那層捲走了：下緣在它上面、或整個在它下面。不擋的話小牌會停在別的東西上（12-27：餐車黑板的提示疊到招牌）
+const gone = el => { if (isPage(el)) return false; const r = el.getBoundingClientRect(); for (let p = el.parentElement; p && !isPage(p); p = p.parentElement) if (p.classList.contains("sy")) { const q = p.getBoundingClientRect(); if (r.bottom < q.top + MORE || r.top > q.bottom - MORE) return true; } return false; };
 const topDialog = () => { const d = [...document.querySelectorAll("[role=dialog]")].filter(x => x.getClientRects().length); return d[d.length - 1] || null; };
 
 function hidePill(ax) { const had = !!pillFor[ax]; clearInterval(follow); if (pills[ax]) pills[ax].classList.remove("on"); pillFor[ax] = null; clearTimeout(pillTimer[ax]); if (had) later(); } // 收起後再找壹次：上下的收了才輪到左右的
@@ -30,6 +32,7 @@ const onPress = (x, y, w, h) => [-1, 0, 1].some(k => [2, h - 2].some(d => { cons
 // 放小牌：先放中間；壓到能按的就換左邊、右邊、框的下緣外面，都不行才放中間（12-23：壓在籌碼、下注金額上）
 function place(ax) {
   const el = pillFor[ax], p = pills[ax]; if (!el || !el.isConnected) return;
+  if (gone(el)) return hidePill(ax);
   const r = viewRect(el);
   if (ax === "x") { p.style.left = `${Math.min(r.right, innerWidth) - 8}px`; p.style.top = `${r.top + r.height / 2}px`; return; }
   const foot = isPage(el) ? 0 : parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0; /* 框底下黏著按鈕的（css 有寫 scroll-padding-bottom），小牌放到按鈕上面 */
@@ -82,7 +85,7 @@ function pick(ax, list, dlg, more, moved) {
   let best = null, area = 0;
   for (const el of list) {
     if (under(el)) continue;
-    if (wasTold(el) || !more(el) || moved(el)) continue;
+    if (wasTold(el) || !more(el) || moved(el) || gone(el)) continue;
     const r = viewRect(el);
     if (!isPage(el) && (r.bottom <= 0 || r.top >= innerHeight || r.width < 120 || r.right <= 0 || r.left >= innerWidth)) continue;
     const a = r.width * (isPage(el) ? innerHeight : r.height);
