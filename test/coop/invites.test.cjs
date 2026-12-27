@@ -33,6 +33,17 @@ function fakeDb(sent) {
   assert.ok(/sheet === "invite" && r\.view\.step === "run" && st\.view\.step !== "run"/.test(raceSrc), "邀人那張只有開跑那一刻收");
   assert.ok(!/st\.asked = new Set/.test(raceSrc), "st.asked 是催伺服器記時間用的");
 
+  // 德州「坐在桌上」（賽馬的邀請要不要擋）：拿畫面裡那兩行來跑
+  const hdSrc = fs.readFileSync(path.join(__dirname, "../../web/src/rooms/casino/ui_casino_holdem.js"), "utf8");
+  const atSeat = new Function(["seatMe", "atSeat"].map(n => hdSrc.match(new RegExp(`^const ${n} = .*$`, "m"))[0]).join("\n") + "\nreturn atSeat;")();
+  const seated = { view: { seats: [{ me: true }] } };
+  assert.strictEqual(atSeat(null), false, "沒開德州");
+  assert.strictEqual(atSeat({ view: { seats: [{}] } }), false, "只是在看、還沒坐下");
+  assert.strictEqual(atSeat(seated), true, "坐著");
+  assert.strictEqual(atSeat({ view: null, loading: true }), true, "正在接回座位");
+  assert.strictEqual(atSeat({ ...seated, left: true }), false, "按過離桌");
+  assert.ok(hdSrc.includes("sitting: () => atSeat(H)"), "邀請看的是座位，不是框開著");
+
   // 伺服器
   const sent = [], db = fakeDb(sent);
   let t = 1000000, n = 0, off = new Set();
