@@ -71,15 +71,74 @@ T("分割：除權資料先到就照常；晚到先停，到了才開，股數�
   assert.strictEqual(G.casStockFix(b.w).own[ID], 20);
   assert.strictEqual(value(G, b.house, b.w), v, "總值不變");
 });
-T("真的大跌超過門檻：先停；隔天以後資料裡沒有除權、那天收盤對得上才開", G => {
+T("超過門檻、沒有除權資料：過幾天、收盤沒調整也不會自己打開；寫進放行名單才開", G => {
   const x = start(G);
-  step(G, x, D2, 400, 400); // 前收 400：跟我們記的 1000 差 2.5 倍
+  step(G, x, D2, 400, 400);
   stopped(G, x, D2);
-  step(G, x, D3, 400, 400, info([], { close: { [ID]: { [D1]: 400 } } })); // Yahoo 的舊價調過了＝比例變了
-  stopped(G, x, D3);
-  step(G, x, D4, 400, 400, info([], { close: { [ID]: { [D1]: 1000 } } }));
-  assert.ok(!x.doc.stale[ID], "舊價沒調過＝真的跌了");
-  assert.ok(!x.doc.hold[ID]);
+  for (const d of [D3, D4]) { step(G, x, d, 400, 400, info([], { close: { [ID]: { [D1]: 1000 } } })); stopped(G, x, d); }
+  G.NUM.casino.stock.unhold = { [ID]: D2 };
+  step(G, x, "2026-11-20", 400, 400);
+  assert.ok(!x.doc.stale[ID] && !x.doc.hold[ID] && !x.house.stk.hold[ID], "放行了");
+  step(G, x, "2026-11-23", 400, 400); assert.ok(!x.doc.stale[ID], "隔天照常");
+});
+T("斷很久（超過 10 天）回來價差很多：一樣停", G => {
+  const x = start(G);
+  step(G, x, "2026-12-14", 100, 100);
+  stopped(G, x, "2026-12-14");
+});
+T("開盤價跟記的差兩倍、前收沒跟著調：停", G => {
+  const x = start(G), v = value(G, x.house, x.w);
+  step(G, x, D2, 500, 1000);
+  stopped(G, x, D2); assert.strictEqual(value(G, x.house, x.w), v);
+});
+const minute = (G, x, d, i, row, inf) => { assert.ok(G.twApply(x.doc, G.twNeed(x.doc, i), i, row ? { [ID]: row, islandforge: { px: 500, prev: 500, lag: 0 } } : {}, "祕密", "tw", inf)); G.casStockTwApply(x.house, x.doc, d, at(d, i)); };
+T("盤中才停：分鐘、收盤、換日都跑得下去，停住的價不進收盤", G => {
+  const x = start(G);
+  step(G, x, D2, 1000, 1000);
+  const px = x.house.stk.px[ID];
+  minute(G, x, D2, 1, { px: 10000, prev: 10000, lag: 0 }); // 來源的前收突然變了
+  minute(G, x, D2, 2, { px: 10000, prev: 10000, lag: 0 });
+  minute(G, x, D2, 3, null); // 這分鐘沒抓到
+  assert.ok(x.doc.stale[ID] && x.doc.hold[ID] === D2);
+  assert.strictEqual(x.house.stk.px[ID], px);
+  assert.ok(G.casStockIdHalt(x.house, ID, D2, at(D2, 3)));
+  const end = G.NUM.casino.stock.tw.len;
+  for (let i = end; i <= end + 3; i++) { const need = G.twNeed(x.doc, i); if (need) assert.ok(G.twApply(x.doc, need, i, { [ID]: { px: 10000, prev: 10000, lag: 0 } }, "祕密", "tw")); }
+  assert.strictEqual(x.doc.ser[ID][x.doc.ser[ID].length - 1], x.doc.ser[ID][0], "收盤價沒寫進去");
+  const next = G.twDocRoll(x.doc, D3, 5);
+  assert.strictEqual(next.ref[ID][0], 1000, "記的價還是停住以前收下的");
+  assert.strictEqual(next.days[D2].close[ID], undefined);
+  assert.strictEqual(next.hold[ID], D2);
+  G.casStockRoll(x.house, D3, {}, G.casStockReals(x.house, next, null));
+  assert.strictEqual(x.house.stk.px[ID], px);
+  step(G, x, D3, 10000, 10000); stopped(G, x, D3);
+});
+T("停住的那支：館方投資不買也不賣", G => {
+  const x = start(G);
+  step(G, x, D2, 10000, 10000);
+  assert.ok(x.house.stk.hold[ID]);
+  x.house.bankroll = G.NUM.casino.invest.reserve + 1e9; x.house.budget = G.NUM.casino.invest.budgetKeep + 1e9;
+  for (const d of [D3, D4, "2026-11-20"]) G.casInvestRun(x.house, G.casStockHouseFix(x.house), d, "祕密", 0);
+  const I = G.casInvestFix(x.house), owned = Object.values(I.pool).map(p => p.own);
+  assert.ok(owned.some(o => Object.keys(o).length), "有在買別支");
+  assert.ok(owned.every(o => !o[ID]), "停住的不買");
+});
+T("停住的那支：留倉單不收過夜費；當沖單盤中不被立刻平掉", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const open = hold => {
+    const h = G.casHouseFix(G.casHouseNew(), D1).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = D1;
+    const w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 10000000;
+    assert.ok(G.casLevOpen(w, h, { id: ID, side: "long", lev: 2, qty: 100, hold }, D1, at(D1, 10), src(true)).ok);
+    h.stk.hold = { [ID]: D1 };
+    return { h, w };
+  };
+  const src = o => ({ now: () => ({ px: 1000, idx: 0, open: o, lag: null, stale: false }), path: () => [], close: () => null });
+  const a = open(false);
+  G.casLevSweep(a.w, a.h, D1, at(D1, 30), src(false));
+  assert.strictEqual(a.w.lev.pos.length, 1, "當沖單還在");
+  const b = open(true), m = b.w.lev.pos[0].margin, c = b.w.chips;
+  G.casLevSweep(b.w, b.h, D4, at(D4, 30), src(false));
+  assert.strictEqual(b.w.lev.pos.length, 1); assert.strictEqual(b.w.lev.pos[0].margin, m); assert.strictEqual(b.w.chips, c, "沒收過夜費");
 });
 T("同一分鐘重跑、早上補收盤：停著的那支不會被收進去", G => {
   const x = start(G);

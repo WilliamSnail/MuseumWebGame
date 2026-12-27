@@ -158,22 +158,22 @@ export function twDocNew(day) {
 }
 // 今天的資料：舊的不是今天，就把舊的收進 days（最多留 keep 天），開新的
 // ---------- 股價比例對不上：先停那支 ----------
-// 新的前收應該就是我們記的上一個收盤。差到 NUM.casino.stock.jump 倍以上、又沒有對得上的除權資料，或資料說今天股數合併，那支不收價（停買賣、價停住）。
-//   doc.ref { id: [最後收下的真實價, 那天] } 跨日留著；doc.hold { id: 從哪天停的 }。info＝stocksDiv/latest（沒有就只比前收）。
-//   解開：前收對回來、對得上除權資料，或隔天以後資料裡沒有除權、Yahoo 那天的收盤跟我們記的一樣（真的大漲大跌）。
-export function twHold(doc, id, prev, info) {
-  const J = NUM.casino.stock.jump, near = x => x <= J && x >= 1 / J;
+// 股票合併股數時照比例換；比例對不上之前那支先停。
+//   doc.ref { id: [最後收下的真實價, 那天] } 跨日留著；doc.hold { id: 從哪天停的 }；info＝stocksDiv/latest。
+//   要手動放行：NUM.casino.stock.unhold 寫 { id: 停的那天 }。
+export function twHold(doc, id, prev, info, px) {
+  const C = NUM.casino.stock, J = C.jump, K = C.jumpPx, near = x => x <= J && x >= 1 / J;
+  if (doc.freed && doc.freed[id] === doc.day) return false;
   const held = doc.hold && doc.hold[id], ref = doc.ref && doc.ref[id];
-  const ev = ((info && info.ev) || []).filter(e => e.id === id && e.kind === "split");
-  let bad = ev.some(e => e.ex === doc.day && e.r > 0 && e.r < 1);
-  if (!bad && held && !okPx(prev)) return true; // 這分鐘沒有前收可以比：照舊停著
-  // 沒停過的，記的價超過 10 天（斷很久）就不比
-  if (!bad && ref && okPx(prev) && (held || Date.parse(doc.day) - Date.parse(ref[1]) <= 10 * 86400000)) {
-    const x = prev / ref[0];
-    if (!near(x) && !ev.some(e => e.r > 1 && e.r <= 50 && e.ex > ref[1] && e.ex <= doc.day && near(x * e.r))) {
-      const c = info && info.close && info.close[id] && info.close[id][ref[1]];
-      bad = !(held && held < doc.day && info && info.at > Date.parse(held) + 86400000 && !(info.failed || []).includes(id) && !ev.some(e => e.ex >= ref[1]) && near(c / ref[0]));
-    }
+  if (held && C.unhold && C.unhold[id] === held) { delete doc.hold[id]; if (!doc.freed) doc.freed = {}; doc.freed[id] = doc.day; return false; }
+  const ev = ((info && info.ev) || []).filter(e => e.id === id && e.kind === "split" && e.r > 0);
+  const since = e => (ref ? e.ex > ref[1] && e.ex <= doc.day : e.ex === doc.day);
+  let bad = ev.some(e => e.r < 1 && since(e));
+  if (!bad && held && !(okPx(prev) && okPx(px))) return true; // 這分鐘沒有價可以比：照舊停著
+  if (!bad && ref) {
+    const hit = x => ev.some(e => e.r > 1 && e.r <= 50 && since(e) && near(x * e.r));
+    if (okPx(prev) && !near(prev / ref[0]) && !hit(prev / ref[0])) bad = true;
+    if (okPx(px) && (px / ref[0] >= K || px / ref[0] <= 1 / K) && !hit(px / ref[0])) bad = true;
   }
   if (bad) { if (!doc.hold) doc.hold = {}; doc.hold[id] = held || doc.day; return true; }
   if (held) delete doc.hold[id];
@@ -194,8 +194,9 @@ export function twDocRoll(old, day, keep, serKeep) {
     // close：那天最後壹次抓到的真實價（遊戲價「已經算進去」的那個），prev：真實前壹收盤；2.8h 每天開盤拉回要用
     if (old.day && old.openIdx != null && old.ser) {
       const close = {}, prev = {};
-      for (const id of Object.keys(old.R || {})) if (old.R[id] && okPx(old.R[id].px)) close[id] = old.R[id].px;
-      for (const id of Object.keys(old.prevReal || {})) if (okPx(old.prevReal[id])) prev[id] = old.prevReal[id];
+      const held = old.hold || {}; // 停著的那支，今天收到的價不能當收盤
+      for (const id of Object.keys(old.R || {})) if (!held[id] && old.R[id] && okPx(old.R[id].px)) close[id] = old.R[id].px;
+      for (const id of Object.keys(old.prevReal || {})) if (!held[id] && okPx(old.prevReal[id])) prev[id] = old.prevReal[id];
       doc.days[old.day] = { openIdx: old.openIdx, ser: old.ser, close, prev };
       for (const id of Object.keys(close)) doc.ref[id] = [close[id], old.day];
       const segs = Object.keys(old.R || {}).map(id => (old.R[id] && +old.R[id].seg) || 0);
@@ -261,7 +262,7 @@ export function twApply(doc, need, idx, got, secret, mk, info) {
   if (need.kind === "giveup") { doc.closed = true; return true; }
   const g = got && typeof got === "object" ? got : {};
   if (need.kind === "open") {
-    const okIds = IDS.filter(id => g[id] && okPx(g[id].open) && okPx(g[id].prev) && !twHold(doc, id, g[id].prev, info));
+    const okIds = IDS.filter(id => g[id] && okPx(g[id].open) && okPx(g[id].prev) && !twHold(doc, id, g[id].prev, info, g[id].open));
     if (!okIds.length) return false;
     const j = Math.floor(idx / C.seg);
     doc.openIdx = idx; doc.k = j - 1; doc.stale = {};
@@ -286,7 +287,7 @@ export function twApply(doc, need, idx, got, secret, mk, info) {
   if (need.kind === "rest") return twRest(doc, idx, mk);
   if (need.kind === "fin") { // 把最後壹分鐘的價改成官方收盤價（抓到才改；抓不到下壹分鐘再試，最多兩次）
     const LEN = mkLen(mk, doc.day);
-    for (const id of IDS) { const row = g[id], prev = doc.prevReal[id], arr = doc.ser[id]; if (Array.isArray(arr) && okPx(prev) && row && okPx(row.px) && row.px / prev >= NUM.casino.stock.sane[0] && row.px / prev <= NUM.casino.stock.sane[1]) { twPad(arr, LEN, arr[arr.length - 1]); arr[LEN] = twRound(row.px / prev); doc.R[id] = { px: row.px, seg: LEN }; } }
+    for (const id of IDS) { const row = g[id], prev = doc.prevReal[id], arr = doc.ser[id]; if (!(doc.hold && doc.hold[id]) && Array.isArray(arr) && okPx(prev) && row && okPx(row.px) && row.px / prev >= NUM.casino.stock.sane[0] && row.px / prev <= NUM.casino.stock.sane[1]) { twPad(arr, LEN, arr[arr.length - 1]); arr[LEN] = twRound(row.px / prev); doc.R[id] = { px: row.px, seg: LEN }; } }
     if (Object.keys(g).length || idx >= LEN + 2) doc.fin = true;
     return true;
   }
@@ -300,7 +301,7 @@ function twMinute(doc, idx, g, mk, info) {
   if (!doc.last || typeof doc.last !== "object") doc.last = {};
   const stale = {};
   for (const id of IDS) {
-    const held = twHold(doc, id, g[id] && okPx(g[id].prev) ? g[id].prev : doc.prevReal[id], info), row = held ? null : g[id];
+    const held = twHold(doc, id, g[id] && okPx(g[id].prev) ? g[id].prev : doc.prevReal[id], info, g[id] && g[id].px), row = held ? null : g[id];
     if (held) stale[id] = true;
     // 開盤那壹分鐘沒拿到這支（09:00:00 常常只有幾支有開盤價，其他是 "-"）：之後抓到前壹收盤就補進來，不再整天停著（11-18：15 支整天「未更新」）
     if (!okPx(doc.prevReal[id]) && row && okPx(row.prev)) { doc.prevReal[id] = row.prev; doc.ser[id] = []; twPad(doc.ser[id], idx - 1, twRound(twClamp((okPx(row.open) ? row.open : row.prev) / row.prev, MKS[mk].C()))); }
@@ -308,7 +309,7 @@ function twMinute(doc, idx, g, mk, info) {
     if (!Array.isArray(arr) || !okPx(prev)) { stale[id] = true; continue; } // 還是沒有前壹收盤：先停著
     const rel = row && okPx(row.px) ? row.px / prev : null;
     const fresh = rel != null && rel >= S.sane[0] && rel <= S.sane[1] && !(Number.isFinite(+row.lag) && +row.lag > sm);
-    if (Number.isFinite(+(row && row.lag))) doc.lag[id] = +row.lag;
+    if (row && Number.isFinite(+row.lag)) doc.lag[id] = +row.lag;
     const lastRel = arr.length ? arr[arr.length - 1] : 1;
     if (mk === "us" && NUM.casino.fxa && NUM.casino.fxa.on) for (let k = arr.length; k < idx; k++) if (doc.last[id] == null || k - doc.last[id] > sm) twHalt(doc, id, k); // 整段沒抓、平的補上的分鐘
     twPad(arr, idx - 1, lastRel);
