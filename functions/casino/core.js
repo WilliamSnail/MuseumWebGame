@@ -62,7 +62,7 @@ import { npcCasAway, npcCasRich } from "../shared/casino/npc.js";
 import { npcCardView } from "../shared/npc/card.js";
 import { npcRelKind, npcRelView } from "../shared/social/npcrel.js";
 import { nwSanPublic, whCard, whCrowdMood, whMoodPublic, wmWriteVisit, wtAdvance, wtCard } from "../shared/world/core.js";
-import { gsAdvance, gsBuy, gsCancel, gsIs, gsOrder, gsSell, gsView } from "../shared/stock/grp.js";
+import { gsAdvance, gsBuy, gsCancel, gsIs, gsLetter, gsOrder, gsSell, gsSync, gsView } from "../shared/stock/grp.js";
 import { casSellForDebt } from "../shared/bank/debt.js";
 import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/copy.js";
 import { casFundNavMark } from "../shared/casino/fund_nav.js";
@@ -106,6 +106,8 @@ const dayCards = day => casEconCards(day, DAY_DATA[day] && DAY_DATA[day].policy)
 
 export const cryptoRng = () => randomInt(0, 0x100000000) / 0x100000000;
 const db = () => getFirestore();
+// 現在坐在德州桌（換戒指手錶時，才需要提醒下一手才換）
+const atHoldem = async uid => { const at = (await rtdb().ref(`partyOf/${uid}`).get()).val(); return !!at && (await db().doc(`casinoHoldem/${at}`).get()).exists; };
 const walletRef = uid => db().doc(`casinoWallets/${uid}`);
 const roundRef = uid => db().doc(`casinoRounds/${uid}`);
 const houseRef = () => db().doc("casinoHouse/main");
@@ -167,6 +169,7 @@ export async function playCore(me, email, opts, fn) {
       const gsDaily = await gsOhlcPrep(tx, db(), house); // 集團股走勢圖：昨天的開高低收（要在任何寫入之前讀）
       wmWriteVisit(house, day, NPC_LIST); // 景氣分市場（決定 0121）：每位 NPC 今天的來館倍率（行程用 npcCounters 看到）
       casCultureFund(w, house); // 新玩家的起始籌碼是文化部補助：第壹次碰到莊家時改記成已知世界出的（決定 0082）
+      if (w.gs && w.gs.h && Object.keys(w.gs.h).length) { gsSync(w, house); casCfMark(w, "dividend", day, t); } // 集團股的股利、分割、配股：壹進來就補上，不用等人打開股票頁（下面寄信）
       casLoanToHouse(w, house); casCfMark(w, "loan_due", day, t); // 到期被直接扣掉的借款交給莊家（決定 0071）
       const bankEv = casBankAccrue(w, house, day); casCfMark(w, "bank_day", day, t); // Yuga Bot 銀行：換日補算活存利息、到期的定存（利息從莊家出，shared/bank/core.js）
       const bondEv = casBondSettle(w, house, day); casCfMark(w, "bond_due", day, t); // 館債：到期的還本金加利息（莊家不夠先由博物館資金墊，再不夠開憑證，shared/bank/bond.js）
@@ -212,12 +215,14 @@ export async function playCore(me, email, opts, fn) {
       casCfMark(ctx.w, me.lk || "other", day, t); // 這個動作本身（me.lk 是下面 casino 收到的 act、op）
       const letter = r.ok !== false || opts.writeAnyway ? casAdvisorLetter(ctx.w, ctx.house, day, t, MAIL_DAYS) : null; // 還款專員的個人信（決定 0093 第 3 件）：第壹次欠了不少錢寄壹封，同壹個交易裡寫、錢包記著寄過了
       ha = ctx.house.bankroll;
+      const gsMail = r.ok !== false || opts.writeAnyway ? gsLetter(ctx.w, day, MAIL_DAYS) : null; // 集團股分割、配股、分拆、股息的通知信
       const newRv = casNpcTakeReviews(ctx.house); // 這次新寫的 NPC 評價：合進完整歷史 npcReviews/{日期}（先讀、後面壹起寫；冪等）
       if (!r.ok && !opts.writeAnyway) return r;
       const rvDocs = {};
       for (const d of Array.from(new Set(newRv.map(x => x.day)))) { const rs0 = await tx.get(db().doc("npcReviews/" + d)); rvDocs[d] = rs0.exists ? rs0.data() : null; }
       // 11-15：還款專員的信原本在上面先寫、這裡才讀評價，Firestore 交易「讀要在寫之前」→ 欠錢又剛好有新評價的人每次都失敗（銀行顯示示範資料）。所有讀完才寫
       if (letter) tx.set(db().doc(`mail/${me.uid}/items/${letter.id}`), Object.assign({}, letter.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
+      if (gsMail) tx.set(db().doc(`mail/${me.uid}/items/${gsMail.id}`), Object.assign({}, gsMail.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() })); // 跟錢包同一個交易：不重寄、不漏寄
       if (took) for (const m of took.mails) tx.set(db().doc(`mail/${me.uid}/items/${m.id}`), Object.assign({}, m.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (gift) for (const g of gift.list) tx.set(db().doc(`mail/${me.uid}/items/${g.id}`), Object.assign({}, g.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       for (const d of Object.keys(rvDocs)) tx.set(db().doc("npcReviews/" + d), casReviewsMerge(rvDocs[d], newRv.filter(x => x.day === d), d));
@@ -247,9 +252,10 @@ export async function playCore(me, email, opts, fn) {
         tx.set(saveRef(me.uid), { data: JSON.stringify(ctx.S), rev, updatedAt: FieldValue.serverTimestamp() });
       }
       if (ctx.legacyMark && ls && ls.exists) tx.set(legacyRef(email), ctx.legacyMark, { merge: true });
-      return Object.assign({}, r, { rev, letter: letter ? { id: letter.id, from: letter.mail.from, text: letter.mail.note } : null });
+      return Object.assign({}, r, { rev, letter: letter ? { id: letter.id, from: letter.mail.from, text: letter.mail.note } : null, gsMail: gsMail ? { id: gsMail.id, from: gsMail.mail.from } : null });
     });
     if (out && out.letter) { try { await inbox(me.uid, { t: "mail_new", kind: "advisor", from: out.letter.from, text: out.letter.text }); } catch (e) { /* 信已經寫了，通知晚點看信箱也找得到 */ } }
+    if (out && out.gsMail) { try { await inbox(me.uid, { t: "mail_new", kind: "grp", from: out.gsMail.from, text: "集團股通知" }); } catch (e) { /* 同上 */ } } // 紅點馬上亮
     if (out && out.rev) await inbox(me.uid, { t: "save_changed", rev: out.rev, why: "casino" });
     // 莊家破產、被救回來 → Discord（寫 outbox；寫不進去只記錄，不影響這步）
     if (out && out.ok !== false) await outHouse({ before: hb, after: ha, nick: me.nick, settled: !!out.settle, rescued: !!(out.econ && out.econ.rescued), t });
@@ -721,7 +727,7 @@ export const casino = onCall(async req => {
     case "relief": return play(req, me, {}, actRelief);
     case "truckItem": return play(req, me, {}, ctx => { const r = casTruckBuy(ctx.w, ctx.house, String(d.k || ""), { id: d.id, day: String(d.day || ""), had: d.had | 0 }, ctx.day); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 在餐車買牌桌道具
     case "ringBuy": return play(req, me, {}, ctx => { const r = casRingBuy(ctx.w, ctx.house, String(d.k || ""), d.id); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 在餐車買戒指、手錶
-    case "ringWear": return play(req, me, {}, ctx => { const r = casRingWear(ctx.w, String(d.k || "")); return r.ok ? shape(ctx, { wore: r }) : no(r); }); // 換戴哪壹只
+    case "ringWear": { const seated = await atHoldem(me.uid); return play(req, me, {}, ctx => { const r = casRingWear(ctx.w, String(d.k || ""), seated); return r.ok ? shape(ctx, { wore: r }) : no(r); }); } // 換戴哪壹只
     case "peddler": return play(req, me, {}, ctx => { const r = casPedBuy(ctx.w, ctx.house, String(d.k || ""), ctx.day, ctx.t, ctx.secret); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 跟兜售的人買眼鏡（決定 0274）
     case "bank": { const r = await play(req, me, {}, ctx => actBank(ctx, d)); if (r && r.ok !== false && String(d.op || "") === "put") await markAct(me.uid, "bank", taipeiDay(now())); return r; } // Yuga Bot 銀行：活存、定存（每日任務「存壹筆」只算存活存，決定 0146）（11-13）
     case "bankHall": return play(req, me, {}, ctx => shape(ctx));

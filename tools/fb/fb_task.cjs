@@ -209,6 +209,8 @@ async function stockStatus(db) {
     console.log("  錯誤：" + (d.err || "（沒有）"));
     const all = (t, v) => { console.log("  " + t + "："); chunk(v).forEach(l => console.log(l)); }; // 每一支都印（以前截 300 字，後面的美股看不到）
     all("落後分鐘", d.lag); all("沒新行情的", d.stale);
+    const held = Object.entries(d.hold || {}); // 股價比例對不上、停著的
+    console.log("  停著的：" + (held.length ? held.map(([id, day]) => `${id} 從 ${day}（${Math.round((Date.parse(d.day) - Date.parse(day)) / 86400000)} 天）`).join("、") : "（沒有）"));
     const log = Array.isArray(d.log) ? d.log.slice(-15) : [];
     console.log("  最近的紀錄：" + (log.length ? "" : "（沒有）"));
     log.forEach(l => console.log("    " + (typeof l === "string" ? l : short(l))));

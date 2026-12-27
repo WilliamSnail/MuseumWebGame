@@ -65,10 +65,19 @@ const stDef = id => OUT_STOCKS.find(s => s.id === id) || null;
 // 這支現在停盤嗎。台股、美股都是：只有自己的盤中、而且今天的第壹個價（真實開盤價）已經抓到才開；house.stk.tw／us 是 casStockIntraApply 算的狀態。
 // 給不出時間（t 是 null，例如掛單成交）不擋；沒算過狀態（測試、舊程式）當作沒開。沒有市場的股票（現在名單裡沒有，只有測試把美股名單清空時會碰到）不擋。
 const stMk = id => (stockIsTw(id) ? "tw" : stockIsUs(id) ? "us" : null);
+// 這支是不是因為股價比例對不上停著（shared/stock/tw.js 的 twHold；casStockIntraApply、casStockReals 記到莊家）
+export const casStockHeld = (house, id) => !!(house && house.stk && house.stk.hold && house.stk.hold[id]);
+function stHoldMark(H, ids, doc) {
+  if (!doc) return;
+  const hold = Object.assign({}, H.hold);
+  for (const id of ids) { delete hold[id]; if (doc.hold && doc.hold[id]) hold[id] = doc.hold[id]; }
+  H.hold = hold;
+}
 export function casStockIdHalt(house, id, day, t) {
   if (t == null || !Number.isFinite(+t)) return false;
   const mk = stMk(id), T = mk && house && house.stk && house.stk[mk];
   if (!mk) return false;
+  if (casStockHeld(house, id)) return true;
   if (!(T && T.day === day && T.st === "open")) return true;
   if (mk === "us" && usRestAt(day, T.idx)) return true; // 美股中間休息的那壹小時（決定 0187）
   return !!(NUM.casino.stock.direct && T.stale && T.stale[id]); // 直接用真實價：超過 staleMin 分鐘沒有新價，這支暫停（價停在最後一個價）
@@ -271,6 +280,7 @@ function stRealMap(doc, prevDay) {
 }
 // 換日前呼叫：前壹個遊戲日（house.stk.day）收盤的真實價，台股美股合起來
 export function casStockReals(house, tw, us) {
+  if (house) { const H = casStockHouseFix(house); stHoldMark(H, TW_IDS, tw); stHoldMark(H, US_IDS, us); } // 換日當天館方投資在盤中紀錄套上以前就會跑
   const H = casStockHouseFix(house);
   stSplitApply(H, tw); stSplitApply(H, us); // 換日前：股價比例變了的先換（不然收盤的新價會直接套在舊股數上）
   const out = Object.assign({}, stRealMap(tw, H.day), stRealMap(us, H.day));
@@ -1043,6 +1053,7 @@ export const stTwPx = (base, rel) => Math.max(NUM.casino.stock.floor, stPx(base 
 const MKT = { tw: { ids: TW_IDS, C: () => NUM.casino.stock.tw, idx: (t, day) => twIdx(t) }, us: { ids: US_IDS, C: () => NUM.casino.stock.us, idx: (t, day) => usIdx(t, day) } };
 export function casStockIntraApply(house, mk, data, day, t) {
   const C = NUM.casino.stock, M = MKT[mk], MC = M.C(), H = casStockHouseFix(house), T = H[mk], tw = data;
+  stHoldMark(H, M.ids, tw);
   const m = M.idx(t, day);
   if (m == null || !stDay(day)) return T;
   const rolled = H.day === day;
