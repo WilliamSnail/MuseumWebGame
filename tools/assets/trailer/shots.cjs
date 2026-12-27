@@ -11,6 +11,7 @@ const PORT = +val("--port", 5391);
 const OUT = path.resolve(val("--out", path.join(os.tmpdir(), "pepe_trailer", "shots")));
 const ONLY = val("--only", "") ? val("--only").split(",") : null;
 
+{ const h = require("../../dev/heavy.cjs"); h.low(); h.waitTurn("預告片照畫面"); }
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const list = SHOTS.filter(s => !ONLY || ONLY.includes(s.id));

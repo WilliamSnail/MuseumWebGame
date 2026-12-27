@@ -34,6 +34,7 @@ async function course(id) {
     if (a.includes("--why")) { const t0 = await B.evaluate("window.__t0"); await why(B, long.filter(g => g[4] - g[1] > t0).slice(0, +val("--top", 6)).map(g => [g[0], g[4], g[1]])); }
   } finally { B.close(); }
 }
+require("./heavy.cjs").waitTurn("量賽馬卡頓"); // 量效能的不調低優先，只排隊
 (async () => {
   if (val("--course")) return course(val("--course"));
   for (const lag of val("--lag", "0.2,0.8,1.5,3").split(",").map(Number)) {

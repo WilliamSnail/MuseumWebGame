@@ -46,6 +46,7 @@ function busy(cpu, from, to) {
 // 整段裡最花時間的幾行（排版被哪壹行逼出來，看函式看不出來，要看行）
 const hotLines = cpu => cpu.nodes.flatMap(n => (n.positionTicks || []).map(p => [p.ticks, `${n.callFrame.functionName || "（沒名字）"} ${(n.callFrame.url || "").split("/").pop()}:${p.line}`])).filter(x => !/^\(/.test(x[1])).reduce((m, [t, k]) => m.set(k, (m.get(k) || 0) + t), new Map());
 
+require("../heavy.cjs").waitTurn("量 21 點卡頓"); // 量效能的不調低優先，只排隊
 (async () => {
   const B = await openBrowser(W, H), born = Date.now();
   try {
