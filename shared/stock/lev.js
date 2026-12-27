@@ -604,10 +604,12 @@ export function casLevSweep(w, house, day, t, src) {
     if (due) { const nw = src.now(pos.id); if (nw && nw.cv > 0) pos.cv = nw.cv; w.fx.q = w.fx.q.filter(x => x !== due.q); out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, due.px, t, "close"))); continue; }
     pos.chk += path.length;
     if (path.length) pos.px = path[path.length - 1];
-    const nw = src.now(pos.id), stale = lqDay(day) && pos.day < day, closed = stale || (lqT(t) && nw && !nw.open && !casStockHeld(house, pos.id)); // 停住的不算收盤（不把當沖單立刻平掉）
+    const nw = src.now(pos.id), stale = lqDay(day) && pos.day < day, held = casStockHeld(house, pos.id), closed = !held && (stale || (lqT(t) && nw && !nw.open)); // 停住的不平（隔天也不照停住前的價平掉）
+    if (held) pos.froze = true;
     if (pos.mk === "grp" && !closed && nw && nw.px > 0) { const why = casLevTrig(pos, nw.px); if (why) { out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, nw.px, t, why))); continue; } } // 集團股：除了每 15 分鐘的價，現價（被別人推過的）也檢查
     if (!closed) { if (!stale && nw && nw.px > 0) { pos.px = nw.px; if (pos.mk === "fx" && nw.cv > 0) pos.cv = nw.cv; } continue; }
-    const cp = src.close(pos.id, pos.day), px = cp > 0 ? cp : pos.px; // 收盤價不知道（隔了很久沒碰）：用最後看到的價
+    if (pos.froze && stale && !(nw && nw.px > 0)) continue;
+    const cp = src.close(pos.id, pos.day), px = pos.froze && stale ? nw.px : cp > 0 ? cp : pos.px; // 收盤價不知道（隔了很久沒碰）：用最後看到的價；停過的隔天照恢復後的價
     if (pos.cur === "USD" || pos.fxcv) lqFxAt(house, pos, fxaUsMin(pos.day, mkLen("us", pos.day)));
     out.push(Object.assign({ pos }, lqSettle(w, house, S, pos, px, t, casLevTrig(pos, px) || "flat")));
   }

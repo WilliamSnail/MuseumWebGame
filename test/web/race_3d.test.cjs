@@ -116,10 +116,20 @@ test("平鋪在地毯上的牌子：不蓋到起跑線的名字、終點格線�
     laid.forEach(q => { n++; for (let i = 0; i < 5; i++) { if (hit(q, 1.05, i, 0.8, 0.5)) bad.push(`${race} 名字`); if (hit(q, L, i, 0.3, 0.3)) bad.push(`${race} 終點`); } for (const c of track.crossings) if (Math.abs(c.under - q.d) < 3) { const o = at(c.over, 2), p = at(q.d, 2); if (Math.hypot(o.x - p.x, o.z - p.z) < 3.2) bad.push(`${race} 橋`); } }); }
   assert.ok(n > 10, "只有 " + n); assert.deepStrictEqual(bad, []);
 });
-test("跑步的樣子照坡慢慢換：上坡步子短、下坡步子大；會爬坡的喘得少", async () => {
-  const { makeGait, tiredOf } = await import("../../web/src/rooms/casino/race_gait.js"), g = makeGait({ L: 40, slopes: [{ from: 5, cells: 8, dir: 1 }, { from: 20, cells: 4, dir: -1 }] }), long = d => 1 / (g.step(d + 0.5) - g.step(d - 0.5));
-  assert.ok(g.at(8).climb > 0.9 && g.at(22).fall > 0.9 && !g.at(17).climb && !g.at(30).fall && g.at(14).crest > 0.5 && g.at(24.7).land > 0.5); assert.ok(long(8) < long(30) && long(30) < long(22) && g.at(12).top > g.at(8).top); for (let d = 0; d < 46; d += 0.1) { const a = g.at(d), b = g.at(d + 0.1); for (const k in a) assert.ok(Math.abs(a[k] - b[k]) < 0.25, k + " 在 " + d + " 一下就換"); assert.ok(g.step(d + 0.1) > g.step(d)); }
+test("跑步的樣子照坡慢慢換；會爬坡的喘得少", async () => {
+  const { makeGait, tiredOf } = await import("../../web/src/rooms/casino/race_gait.js"), g = makeGait({ L: 40, slopes: [{ from: 5, cells: 8, dir: 1 }, { from: 20, cells: 4, dir: -1 }] });
+  assert.ok(g.at(8).climb > 0.9 && g.at(22).fall > 0.9 && !g.at(17).climb && !g.at(30).fall && g.at(14).crest > 0.5 && g.at(24.7).land > 0.5); assert.ok(g.at(12).top > g.at(8).top); for (let d = 0; d < 46; d += 0.1) { const a = g.at(d), b = g.at(d + 0.1); for (const k in a) assert.ok(Math.abs(a[k] - b[k]) < 0.25, k + " 在 " + d + " 一下就換"); }
   const { NUM } = await import("../../shared/core/config.js"), c = NUM.casino.race.pepe.map(p => p.climb), t = c.map((_, p) => tiredOf(p)); c.forEach((x, i) => c.forEach((y, j) => assert.ok(x <= y || t[i] < t[j])));
+});
+test("爬坡一秒跨幾步：五隻、三十條賽道都比平路慢很多，越爬越慢；下坡、平路換過去不會突然變", async () => {
+  const { makeGait, stepsOf, tiredOf } = await import("../../web/src/rooms/casino/race_gait.js"), { raceTime } = await import("../../web/src/rooms/casino/race_time.js"), { casTrackMake, CAS_TRACK_VER: ver } = await import("../../shared/casino/race_track.js"), R = await import("../../shared/casino/race.js"), { mulberry32 } = await import("../../shared/core/logic.js"), bad = [], all = [0, 1, 2, 3, 4].map(() => ({ flat: [0, 0], up: [0, 0], early: [0, 0], late: [0, 0] }));
+  for (let track = 1; track <= 30; track++) { const L = 50 + (track * 17) % 56, v = { race: track, L, track, ver, wax: false, up: null, who: [], things: [], form: [1, 1, 1, 1, 1], runSec: R.casRaceRunSec(L) }, t = raceTime({ ...v, run: R.casRaceRun(v, mulberry32(track * 7 + 1)) }), course = casTrackMake(track, { ver, L }), gait = makeGait(course), ups = course.slopes.filter(s => s.dir > 0);
+    for (let p = 0; p < 5; p++) { const flat = [0, 0], hill = ups.map(() => [0, 0]), add = (q, n) => { q[0] += n; q[1]++; }; let was = null;
+      for (let s = 0.5; s < Math.min(t.cross[p], 60); s += 0.05) { const d = t.x(p, s), g = gait.at(d), { rate } = stepsOf(Math.max(0, t.speed(p, s)), g, tiredOf(p), was, 0.05), i = ups.findIndex(u => d >= u.from && d < u.from + u.cells); if (was && Math.abs(rate - was) > 1.2) bad.push(`${track} 號第 ${p} 隻第 ${s.toFixed(1)} 秒突然變 ${was.toFixed(1)}→${rate.toFixed(1)}`); was = rate; if (g.climb < 0.01 && g.fall < 0.01) { add(flat, rate); add(all[p].flat, rate); } if (i >= 0 && g.climb > 0.9) { add(hill[i], rate); add(all[p].up, rate); add(g.worn < 0.4 ? all[p].early : all[p].late, rate); } }
+      hill.forEach((h, i) => { if (h[1] && h[0] / h[1] > 0.9 * flat[0] / flat[1]) bad.push(`${track} 號第 ${p} 隻第 ${i} 段上坡 ${(h[0] / h[1]).toFixed(2)}，平路 ${(flat[0] / flat[1]).toFixed(2)}`); }); } }
+  assert.deepStrictEqual(bad, []); const avg = q => q[0] / q[1], k = all.map(o => avg(o.up) / avg(o.flat)); if (process.env.SHOW) console.log("上坡是平路的幾成", k.map(x => x.toFixed(2)).join("、"));
+  k.forEach((x, p) => assert.ok(x > 0.55 && x < 0.75, `第 ${p} 隻 ${x.toFixed(2)}`)); all.forEach((o, p) => assert.ok(avg(o.late) < 0.95 * avg(o.early), `第 ${p} 隻沒有越爬越慢`));
+  const o = { climb: 1, top: 0, worn: 0.5, fall: 0, crest: 0, land: 0 }; assert.ok(stepsOf(2, o, 0).rate > stepsOf(2, o, 1).rate, "會爬坡的慢得少一點"); assert.ok(stepsOf(2.4, { ...o, climb: 0, worn: 0, fall: 1 }, 0).long === 1);
 });
 test("上坡、下坡的牌子：不管立在路邊還是鋪在地上，都不會蓋到跑過去的佩佩", async () => {
   await open(); const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"), { CAS_TRACK_VER: ver } = await import("../../shared/casino/race_track.js"); let up = 0, lay = 0;

@@ -363,6 +363,33 @@ T("館方基金：裡面的股票換股數，淨值不跳（價晚到、早到�
   }
 });
 
+T("停住時經理人領不走帶單帳戶的現金", G => {
+  const house = G.casHouseFix(G.casHouseNew(), D1).house, H = G.casStockHouseFix(house);
+  H.day = D1; H.px[ID] = 1000; H.tw = { day: D1, st: "open" };
+  const w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 100000000; w.bond = Object.assign(w.bond || {}, { born: "2026-11-01" }); G.casLevFix(w, D1); w.lev.cr.pts = 100;
+  assert.ok(G.casCopyLeadPut(w, 4000000, D1, house).ok !== false); G.casCopyLeadSet(w, true, house, D1);
+  assert.ok(G.casStockBuy(w.cp.lead, house, ID, 100, D1, null).ok);
+  w.cp.lead.ext = 1;
+  house.stk.hold = { [ID]: D1 };
+  const c = w.chips, r = G.casCopyLeadTake(w, 100000, D1, house);
+  assert.ok(!r.ok && r.reason.includes("暫停買賣"), r.reason); assert.strictEqual(w.chips, c);
+  delete house.stk.hold[ID];
+  assert.ok(G.casCopyLeadTake(w, 100000, D1, house).ok);
+});
+T("停住的當沖單隔天不照舊價平掉；恢復後照新價", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const h = G.casHouseFix(G.casHouseNew(), D1).house; h.bankroll = 500000000; G.casStockHouseFix(h).day = D1;
+  const w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 10000000;
+  const src = (o, px) => ({ now: () => ({ px, idx: 0, open: o, lag: null, stale: false }), path: () => [], close: () => null });
+  assert.ok(G.casLevOpen(w, h, { id: ID, side: "long", lev: 2, qty: 100 }, D1, at(D1, 10), src(true, 1000)).ok);
+  h.stk.hold = { [ID]: D1 };
+  G.casLevSweep(w, h, D2, at(D2, 30), src(false, 1000));
+  assert.strictEqual(w.lev.pos.length, 1, "停住時不平");
+  delete h.stk.hold[ID];
+  const out = G.casLevSweep(w, h, D3, at(D3, 30), src(true, 900));
+  assert.strictEqual(out.length, 1); assert.strictEqual(out[0].px, 900);
+});
+
 // ---------- 隨機：什麼都有、資料什麼時候到都一樣 ----------
 T("隨機：現股、槓桿多空、掛單、館方投資一起換；準時、晚一天、晚好幾天、重跑，總值差不超過零頭", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
