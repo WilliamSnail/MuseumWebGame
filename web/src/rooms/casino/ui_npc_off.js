@@ -11,5 +11,9 @@ export function casWho(x) {
   if (x.from !== undefined) parts[1].append(h("small", { class: "cas-ni-w" }, `在${NPC_MOVE_GAMES[x.from] || "別"}桌，打完這手就過來`));
   return parts;
 }
-// 桌邊固定寫的：誰打完別桌那手就過來（自己約的可以取消）
+// 牌桌上：約的人佔壹個空位，直接寫在那個空位（不蓋到牌；坐滿了約定會取消，所以壹定有空位）
+export const casWaitSeat = (spot, x, cancel) => h("div", { class: "seats-seat seats-empty seats-wait at-" + spot },
+  h("small", null, icon("hourglass"), `${x.name}打完這手就過來`),
+  x.mine ? btn([icon("close"), " 取消"], () => cancel(x.id), "small ghost") : null);
+// 賽馬跑道上固定寫的：誰打完別桌那手就過來（自己約的可以取消）
 export const casComing = (list, cancel) => (list && list.length ? h("div", { class: "seats-coming" }, list.map(x => h("p", { class: "seats-tip" }, icon("hourglass"), `${x.name}打完這手就過來`, x.mine ? btn([icon("close"), " 取消"], () => cancel(x.id), "small ghost") : null))) : null);
