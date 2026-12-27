@@ -36,6 +36,8 @@ const CASES = {
   // 賽馬展廳，白天、晚上：三條賽道的過橋、橋下、上坡、往上跑、衝線，加看馬和頒獎台
   ...Object.fromEntries([["賽馬展廳白天", "day"], ["賽馬展廳晚上", "night"]].map(([k, sky]) => [k, { url: `mock&sky=${sky}#race3d:cheer`, sizes: [PC, SMALL], ready: "!!window.__race", begin: "1", still: true,
     more: [[4, 71, "0,14,30,46,53"], [7, 105, "25,33,50,103"], [11, 58, "9,22,28,34"]].flatMap(([seed, len, at]) => at.split(",").map(n => [`${seed}號_${n}`, `mock&sky=${sky}&seed=${seed}&len=${len}#race3d:at:${n}`])).concat([["頒獎", `mock&sky=${sky}#race3d:pay:9`]]) }])),
+  // 暫時的：銅像，開 PR 前拿掉
+  ...Object.fromEntries([["白天", "day"], ["晚上", "night"]].flatMap(([k, sky]) => [["電腦", PC, "7:105:31,40,92,105;4:71:8,40;14:64:10,39"], ["手機", PH, "7:105:27,41,77,100;4:71:5,10,36;14:64:3,9,23,49"]].map(([n, size, list]) => { const url = (s, l, d) => `mock&sky=${sky}&seed=${s}&len=${l}#race3d:at:${d}`, all = list.split(";").flatMap(x => { const [s, l, d] = x.split(":"); return d.split(",").map(v => [`${s}號_${v}`, url(s, l, v)]); }); return ["賽馬銅像" + k + n, { url: all[0][1], sizes: [size], ready: "!!window.__race", begin: "1", still: true, more: all.slice(1) }]; }))),
   // 隨機賽道的上坡、轉彎、橋下，配最長的那行字：看有沒有蓋到佩佩
   ...Object.fromEntries([["賽馬字上坡", 20], ["賽馬字轉彎", 25], ["賽馬字橋下", 74]].map(([k, at]) => [k, { url: "mock&dash#race3d:at:" + at, sizes: [PC, BIG, SMALL], ready: "!!window.__race&&window.__race.peek().t!=null", begin: "1", still: true }])),
   換上帽子: { url: "mock&notice#codex:hats:open", sizes: [PC, PH, SMALL], at: [120, 260, 400, 520, 620, 700, 860, 1150, 1290, 1350], ready: "!!document.querySelector('.hatswap-t')", load: HATS, begin: WEAR("巫師帽"), after: WORE },

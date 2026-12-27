@@ -55,6 +55,7 @@ export function spotsOf({ track, samples, boards, small }) {
       for (const q of list) {
         if (q.free < HALF + gap + size || q.up < high * LOOK + size * 0.7 || boards.some(([x, z]) => Math.abs(x - q.x) < 1.5 + size && q.z > z - high * LOOK - size - 0.4 && q.z < z + 2.4 + size) || done.some(o => Math.hypot(o.x - q.x, (o.z - q.z) * 0.8) < o.r + size + 1)) continue;
         let score = 0; for (let k = 0; k < road.length; k++) score += clear(q.x, q.z, road[k], size, high, small) / 4 ** full[k]; // 那段路已經看得到別件的，分數變少，才會分散
+        if (kind === "statue" && done.some(o => o.kind === kind && Math.hypot(o.x - q.x, o.z - q.z) < 9)) score *= 0.12; // 銅像不擠在壹起，真的沒地方才放旁邊
         if (score > most && !road.some((p, k) => many[k] >= MOST && seen(q.x, q.z, p, small))) { most = score; best = q; }
       }
       if (best) { done.push({ kind, x: best.x, z: best.z, r: size, k: k0 }); road.forEach((p, k) => { if (seen(best.x, best.z, p, small)) many[k]++; if (clear(best.x, best.z, p, size, high, small) > 0.5) full[k]++; }); }
