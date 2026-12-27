@@ -139,6 +139,8 @@
  "shimmer": {"heard":null,"note":null},
  "sparkle": {"heard":null,"note":null},
  "raceHop": {"heard":null,"note":null},
+ "cardSwish": {"heard":null,"note":null},
+ "cardBell": {"heard":null,"note":null},
  "raceGate": {"heard":null,"note":null},
  "raceTrip": {"heard":null,"note":null},
  "raceDash": {"heard":null,"note":null},

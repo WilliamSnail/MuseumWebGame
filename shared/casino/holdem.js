@@ -683,7 +683,12 @@ export function casHItem(t, uid, d, ctx, now = 0) {
   if (!hdGod(t)) return { ok: false, write: false, reason: "傳統版沒有道具。" };
   if (!ctx.wallets[uid] || !t.seats[uid]) return { ok: false, write: false, reason: "你不在這桌。" };
   const hand = Number(d.hand), kind = String(d.item || "");
-  if (kind === "radio") return casRadioPlay(t, uid, d, ctx, now); // 口袋收音機：旅客不接話，也不是安靜的動作
+  if (kind === "radio") { // 口袋收音機：不是安靜的動作
+    const r = casRadioPlay(t, uid, d, ctx, now), acts = t.acts | 0;
+    // 旅客偶爾接壹句：壹手最多壹句；這壹步已經有人講話就不插
+    if (r.ok && !r.again && t.radioSaid !== t.hand && !(t.talk || []).some(x => x.hand === t.hand && x.k === acts) && hdSayItem(t, ctx, uid, "radio", t.phase === "over")) t.radioSaid = t.hand;
+    return r;
+  }
   const r = kind === "choco" ? hiChoco(t, uid, ctx, hand)
     : kind === "ring" ? hiRing(t, uid, ctx, hand)
     : kind === "watch" ? hiWatch(t, uid, ctx, hand)
