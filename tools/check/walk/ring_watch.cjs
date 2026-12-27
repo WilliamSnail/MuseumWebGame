@@ -162,8 +162,9 @@ walk(async () => {
   }
   ck("旅客對看錶有接話", heard("watch", watchHands) > 0, `看了 ${watchHands.length} 次，聽到 ${heard("watch", watchHands)} 句`);
   ck("旅客對換戒指有接話", heard("newring") > 0, `聽到 ${heard("newring")} 句`);
-  const onlyWatch = watchHands.filter(n => ![...talk.values()].some(y => y.hand === n && String(y.text).split("｜").some(p => lines("ring").has(p))));
-  ck("看錶不會引出轉戒指的台詞", onlyWatch.length === watchHands.length);
+  const alone = watchHands.slice(1); // 第一次看錶那一手同時也轉了戒指，不算
+  const onlyWatch = alone.filter(n => ![...talk.values()].some(y => y.hand === n && String(y.text).split("｜").some(p => lines("ring").has(p))));
+  ck("看錶不會引出轉戒指的台詞", alone.length > 0 && onlyWatch.length === alone.length, `只看錶的 ${alone.length} 手`);
   await A.shot("10_旅客接話"); await B.shot("10_旅客接話");
 
   for (const X of [B, A]) await X.call("partyAction", { pid, act: "leave" });
