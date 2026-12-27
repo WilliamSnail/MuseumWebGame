@@ -112,6 +112,11 @@ walk(async () => {
     await A.B.run(`location.reload()`); await sleep(1500); await A.casino("賽馬"); await sleep(1000); await A.clear(4);
     await freshBet(); await sleep(1000);
     {
+      // 先用伺服器把第壹那隻押到剩不到 10 萬，畫面再選 10 萬才會超過
+      const r2 = (await race()).race;
+      let filled = 0;
+      for (; filled < 60; filled++) { const x = await A.call("casinoRace", { nonce: "fill" + filled + Date.now(), race: r2, act: "bet", k: "first", p: 0, amt: 100000 }); if (x.ok === false) break; }
+      log("先押了", filled, "筆 10 萬");
       await tap(A, kindBtn("first")); await tap(A, `[...document.querySelectorAll(".blackjack-chips button")].at(-1)`); await tap(A, horse(0));
       ck("超過上限：大按鈕寫原因", /最多|超過|滿/.test(await say(A)), (await say(A)).replace(/\n/g, " ")); await A.shot("3_上限");
     }
@@ -147,7 +152,12 @@ walk(async () => {
 
   for (const [tag, X, Y] of [["第伍場（甲押乙丟）", A, B], ["第陸場（乙押甲丟）", B, A]]) await section(tag + "丟東西賠率變了以後結算", async () => {
     const sv = await doc("saves/" + Y.uid).catch(() => null), key = PILLOW_PARTS.map(c => c.options[0].name).join("|") + "|";
-    if (sv && sv.profiles && sv.profiles.challenge) { sv.profiles.challenge.pillows = Object.assign({}, sv.profiles.challenge.pillows, { [key]: 9 }); await save("saves/" + Y.uid, sv); }
+    if (sv) { // 抱枕要在挑戰模式的存檔裡
+      sv.profiles = sv.profiles || {};
+      const c = sv.profiles.challenge || { mode: "challenge" };
+      sv.profiles.challenge = Object.assign({}, c, { pillows: Object.assign({}, c.pillows, { [key]: 9 }) });
+      await save("saves/" + Y.uid, sv);
+    }
     let done = false;
     for (let t = 0; t < 3 && !done; t++) {
       const r0 = await freshBet(), before = { [A.nick]: await chips(A), [B.nick]: await chips(B) };
