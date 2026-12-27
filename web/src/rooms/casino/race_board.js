@@ -111,7 +111,7 @@ export function boardMap(t, W, H, fs) {
   for (const k of [0.08, 0.3, 0.52, 0.74, 0.92]) g += arrow(Math.round(k * n), wide * 0.3);
 
   const P = placer(W, H, S, wide);
-  let tags = "";
+  let tags = "", leads = ""; // 虛線全部畫在字牌底下，才不會從號碼上面穿過去
   // 起終點旗子先佔位
   const loop = Math.hypot(S[0][0] - S[n][0], S[0][1] - S[n][1]) < wide;
   const flag = (name, p, fill) => { const fw = fs, fh = Math.round(fs * 1.5), c = P.put(name, [p[0] + fw / 2, p[1] - fh / 2], fw, fh, false); if (!c) return ""; const x = c[0] - fw / 2, y = c[1] + fh / 2; return `<path d="M${f1(x + 1)} ${f1(y)}v${-fh}" stroke="#fff" stroke-width="2"/><path d="M${f1(x + 2)} ${f1(y - fh)}h${fw - 3}v${f1(fh * 0.5)}h${-(fw - 3)}z" fill="${fill}" stroke="${DARK}" stroke-width="1.2"/>`; };
@@ -119,17 +119,17 @@ export function boardMap(t, W, H, fs) {
   // 彎的號碼：放在那個彎的路旁邊、拉壹條虛線；路旁沒地方才壓在路上（蓋住路會看不出形狀）
   F.corners.forEach(([a, b], i) => {
     const at = S[Math.round((a + b) / 2)], p = P.put(`彎${i + 1}`, at, r * 2, r * 2, true, r * 8);
-    if (p) tags += leader(at, p, r) + `<g class="bd-turn">${circle(p[0], p[1], r, i + 1, fs)}</g>`;
+    if (p) leads += leader(at, p, r); if (p) tags += `<g class="bd-turn">${circle(p[0], p[1], r, i + 1, fs)}</g>`;
   });
   const tag = (name, at, t2, fill, ink) => {
     const tw = textWidth(t2, fs) + (H < 160 ? fs * 0.5 : fs), p = P.put(name, at, tw, th);
-    if (p) tags += leader(at, p, th) + pill(p[0], p[1], tw, th, fill, ink, t2, fs);
+    if (p) leads += leader(at, p, th); if (p) tags += pill(p[0], p[1], tw, th, fill, ink, t2, fs);
   };
   if (loop) tag("起終點", S[0], H < 160 ? "起終點" : "起點也是終點", "#FFF3D6", "#160C04");
   else { tag("起點", S[0], "起點", "#2F9E5B", "#fff"); tag("終點", S[n], "終點", "#C8322A", "#fff"); }
   F.slopes.forEach((s, i) => tag(`坡${i + 1}`, S[(s.a + s.b) >> 1], H < 160 ? `${s.up ? "▲" : "▼"}${s.cells}` : W < 480 ? `${s.up ? "▲" : "▼"}${s.cells}格` : `${s.up ? "▲ 上坡" : "▼ 下坡"} ${s.cells} 格`, s.up ? UP : DOWN, "#160C04"));
   F.bridges.forEach(([a, b], i) => tag(`橋${i + 1}`, S[(a + b) >> 1], "橋", "#E9C77B", "#2A1608"));
-  return { svg: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}${flags}${tags}</svg>`, boxes: P.boxes, lost: P.lost, road: S };
+  return { svg: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}${leads}${flags}${tags}</svg>`, boxes: P.boxes, lost: P.lost, road: S };
 }
 
 // 橫著排成壹排：擠到就往兩邊推，推不出框
