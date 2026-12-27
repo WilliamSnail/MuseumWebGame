@@ -26,7 +26,7 @@ async function screen(nick, W, Ht) {
   const B = await openBrowser(W, Ht), me = { nick, uid: u.uid, call, B, W, wallet: () => doc(at), setWallet: async f => { const x = await doc(at); f(x); await save(at, x); } };
   browsers.push(me);
   if (W < 760) { await B.send("Emulation.setDeviceMetricsOverride", { width: W, height: Ht, deviceScaleFactor: 2, mobile: true }); await B.send("Emulation.setTouchEmulationEnabled", { enabled: true }); }
-  await B.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__errs=[];addEventListener("error",e=>__errs.push(e.message));addEventListener("unhandledrejection",e=>__errs.push(String(e.reason&&e.reason.message||e.reason)));` });
+  await B.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__errs=[];addEventListener("error",e=>__errs.push(e.message+(e.error&&e.error.stack?" @ "+e.error.stack.split("\\n").slice(1,4).map(x=>x.trim().replace(/https?:\\/\\/[^/]+/,"").replace(/\\?[^:)]*/,"")).join(" < "):"")));addEventListener("unhandledrejection",e=>__errs.push(String(e.reason&&e.reason.message||e.reason)));` });
   me.has = async c => { try { return await B.run(`(() => !!(${c}))()`); } catch (e) { return false; } };
   me.shot = async s => { try { fs.writeFileSync(path.join(OUT, `${nick}_${s}.png`), await B.shot()); } catch (e) { log("照片沒拍到", s); } };
   me.until = async (c, what, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await me.has(c)) return; await sleep(250); } await me.shot("卡住_" + what); throw new Error(nick + " 等不到：" + what); };
@@ -50,7 +50,7 @@ async function screen(nick, W, Ht) {
   // 進賭場（可指定頁籤）
   me.casino = async tab => {
     await rt("status/" + u.uid, "PUT", { nick, state: "online", room: "casino", at: Date.now() });
-    await B.goto(`${BASE}/?user=${encodeURIComponent(nick)}`); await me.until(`window.__qa || ${me.btn("/^自由模式/")} || ${me.btn("/^登入/")}`, "網頁", 180000); await sleep(3500);
+    await B.goto(`${BASE}/?user=${encodeURIComponent(nick)}${me.sound ? "&sound" : ""}`); /* me.sound：要量有沒有放音樂的腳本自己開；只在雲端開，自己電腦上照樣靜音 */ await me.until(`window.__qa || ${me.btn("/^自由模式/")} || ${me.btn("/^登入/")}`, "網頁", 180000); await sleep(3500);
     if (await me.has(me.btn("/^登入$/"))) await me.tap("/^登入$/", "登入"); await sleep(2500);
     await me.until(`window.__qa`, "登入好了", 120000);
     for (let k = 0; k < 8 && !(await me.has(`document.querySelector(".nb-casino")`)); k++) { await B.run(`__qa.enter('賭場', ${me.btn("/^繼續參觀/")} ? '繼續參觀' : '自由模式')`); await sleep(3000); }

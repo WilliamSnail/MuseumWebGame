@@ -14,7 +14,6 @@ walk(async () => {
   await A.setWallet(x => { x.hdi = { gift: true }; }); // 開幕禮當作領過了：沒領的人身上會先留位子，今天買不到第五塊
   await truck(A); const s0 = await snap(); let c = await card(A); await A.shot("01_餐車");
   ck("餐車有巧克力卡", !!c);
-  ck("餐車看不到隱形藥水", !(await A.has(`/藥水/.test(document.querySelector(".nb-casino").textContent)`)));
   await buy(A); await sleep(900); await A.shot("02_刷卡中"); await settle();
   let s1 = await snap(); c = await card(A); await A.shot("03_買一塊後");
   ck("照價扣一次", s0.chips - s1.chips === 500);

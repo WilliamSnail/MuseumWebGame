@@ -93,16 +93,16 @@ async function npcCryWalk(set, check, log = console.log) {
   const t1 = await total(); check(`旅客喊價：錢的總數沒變（差 ${t1 - t0}）`, t1 === t0 && (await chips(A)) === a0);
 }
 
-// 旅客拿出來拍：在名冊放兩幅「旅客拿了二十天」的畫，讓伺服器自己開場（真的走 npcOfferTouch），喊、收標、流標都用真的入口
+// 旅客拿出來拍：在名冊放兩幅「旅客拿夠久了」的畫（很有錢的旅客放得最久，天數照 NUM），讓伺服器自己開場（真的走 npcOfferTouch），喊、收標、流標都用真的入口
 async function npcLotWalk(set, check, log = console.log) {
   const path = require("path"), { pathToFileURL } = require("url"), { data, save, A, B, art, total, chips, has } = await kit(set), load = f => import(pathToFileURL(path.resolve(__dirname, "../../functions/shared", f)).href);
   const { ART_WORKS } = await load("art_data.js"), { NPC_LIST } = await load("npc_list_data.js"), { NUM } = await load("core/config.js"), DAY = 864e5, dayOf = n => new Date(Date.now() + 3 * 3600e3 + n * DAY).toISOString().slice(0, 10);
-  const who = NPC_LIST.find(n => n.budget && n.budget.tier === "collector"), house0 = await data("casinoHouse/main"), taken = ((house0 || {}).art || {}).own || {}, book = Object.assign({ v: 1, works: {} }, await data("casinoArtBook/main"));
+  const held = NUM.art.npcHoldRichDays + 2, who = NPC_LIST.find(n => n.budget && n.budget.tier === "collector"), house0 = await data("casinoHouse/main"), taken = ((house0 || {}).art || {}).own || {}, book = Object.assign({ v: 1, works: {} }, await data("casinoArtBook/main"));
   const ids = []; for (const [id, x] of Object.entries(ART_WORKS)) if (ids.length < 2 && x.date && x.date < dayOf(-22) && !taken[id] && !book.works[id] && !(await has(A, id)) && !(await has(B, id))) ids.push(id);
   if (ids.length < 2) { check("旅客的畫：找得到兩幅沒人收藏的舊畫", false); return; }
   // 今天重新看壹次：把「今天看過了」的記號拿掉，別場先收起來
   const again = async work => { const h = await data("casinoHouse/main"), d = Object.assign({ v: 1, seq: 0, done: [] }, await data("casinoAuction/main"), { open: [] }); if (h.artNpc) delete h.artNpc.listDay; delete d.offerDay; const b = Object.assign({ v: 1, works: {} }, await data("casinoArtBook/main")); for (const k of Object.keys(b.works)) if (b.works[k].npcId && k !== work) b.works[k].relist = dayOf(30); return (await save("casinoHouse/main", h)) && (await save("casinoAuction/main", d)) && (await save("casinoArtBook/main", b)); };
-  const give = async (work, more) => { const b = Object.assign({ v: 1, works: {} }, await data("casinoArtBook/main")); b.works[work] = { own: {}, at: {}, npc: who.name, npcId: who.id, npcAt: dayOf(-20), h: [{ d: dayOf(-20), to: who.name, amt: 1000000, how: "npc" }], ...more }; return save("casinoArtBook/main", b); };
+  const give = async (work, more) => { const b = Object.assign({ v: 1, works: {} }, await data("casinoArtBook/main")); b.works[work] = { own: {}, at: {}, npc: who.name, npcId: who.id, npcAt: dayOf(-held), h: [{ d: dayOf(-held), to: who.name, amt: 1000000, how: "npc" }], ...more }; return save("casinoArtBook/main", b); };
   const early = async id => { const d = await data("casinoAuction/main"); d.open.find(q => q.id === id).closeAt = Date.now() - 1000; return save("casinoAuction/main", d); };
   const [sold, back] = ids; check("旅客的畫：名冊放好壹幅", (await give(sold)) && (await again(sold)));
   // 兩個人同時打開拍賣：只開壹場
