@@ -156,5 +156,16 @@ T("原桌早就沒有他的椅子、記號還在：原桌推一下就清掉，�
   adv(W, h, W.at + 2 * S); assert.ok(seat(h, W.id));
 });
 
+T("等超過 3 分鐘：新桌說壹句再收掉（21 點、德州都要）", W0 => {
+  for (const g of ["bj", "holdem"]) {
+    const W = mk(load()), G = W.G, from = g === "bj" ? hd(W, "p1", "a") : bj(W, "p1", "a"), to = g === "bj" ? bj(W, "p2", "b") : hd(W, "p2", "b");
+    assert.ok(invite(W, from, "a", W.at).accepted);
+    assert.ok(invite(W, to, "b", W.at + S).coming, g);
+    W.ctx.says.length = 0; const late = W.at + S + G.NUM.casino.npcCas.move.waitMs + S;
+    if (g === "bj") G.casTNpcMove ? G.casTNpcMove(to, W.ctx, late) : adv(W, to, late); else adv(W, to, late);
+    const text = JSON.stringify(g === "bj" ? W.ctx.says : to.talk || []);
+    assert.ok(/打太久/.test(text), g + text); assert.ok(!to.coming, g);
+  }
+});
 console.log(`邀別桌的旅客：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
