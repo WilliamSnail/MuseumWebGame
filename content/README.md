@@ -19,6 +19,7 @@ content/
 ├─ sound/fx_notes.json  ← 音效特效的備註（npm run fx:report 讀）
 ├─ story/帳本.json       ← 劇情帳本（第五節）。不打包進網頁
 ├─ notices/<月份>/<id>.json ← 館方公告：壹則壹個檔，照發布月份分資料夾（11-16 起；12-05 分月份；npm run notice 加。tools/content/notice/notices_build.cjs 合成 shared/game/notices_data.js，不進 git）
+├─ highlights/<週一日期>.json ← 每週主打圖卡：一週一個檔（決定 0286；格式看 tools/content/notice/highlights.cjs，怎麼挑看 content/schedule/highlights.md）
 ├─ npc/<id>.json        ← 館內 NPC（第十節）：壹位壹個檔。不進網頁，伺服器用 copy_shared 打包
 └─ weeks/               ← 網頁只讀這裡的 .json（web/src/panels/ui_story.js 的 import.meta.glob）
    ├─ 2026-W47/         ← 正式週：ISO 週的名字（週一開始）
