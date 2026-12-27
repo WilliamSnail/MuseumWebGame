@@ -84,7 +84,7 @@ export async function sendInvite(friend, kind) {
     outgoing.set(r.iid, { toNick: r.toNick, expires: r.expires, kind });
     drawInvites();
     return true;
-  } catch (e) { snd("error"); note(e.message === "不認得的邀請" ? "伺服器還沒更新好，晚一點再邀。" : e.message || "邀請送不出去。", "bad"); return false; }
+  } catch (e) { snd("error"); note(e.message === "不認得的邀請" ? "伺服器還沒更新好，晚壹點再邀。" : e.message || "邀請送不出去。", "bad"); return false; }
 }
 // 要自己走過去的邀請（賽馬）：現在走不開就回原因。邀請卡留著，不能為了過去丟掉打到壹半的牌
 function cantGo() {
