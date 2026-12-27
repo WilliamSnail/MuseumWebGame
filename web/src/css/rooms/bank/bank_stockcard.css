@@ -56,3 +56,5 @@
 }
 /* 1280 寬：標題列那幾顆排壹行，先收掉在場的小頭像 */
 @media (min-width: 1241px) and (max-width: 1340px) and (min-height: 501px) { .bank-onescreen > .room-head .rn-avs { display: none; } .screen.onescreen-room.bank-onescreen.bank-onescreen .onescreen-main .bank-stk.bank-stk .bank-sv.bank-sv:has(> .bank-chartbox) > .bank-sv-stats dd small { display: none; } }
+/* 手機走勢圖加高（12-27）：高螢幕到 110；矮螢幕維持 64，不讓買進、賣出多捲 */
+@media (max-width: 760px) { .bank-sv .bank-chartbox .bank-chart.bank-chart.bank-chart { height: clamp(64px, calc(100svh - 630px), 110px); } }
