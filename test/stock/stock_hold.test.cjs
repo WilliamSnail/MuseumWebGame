@@ -36,6 +36,7 @@ T("週五留到週壹收 3 晚；放空收借券費（名目 × borrowPct）", G
   assert.strictEqual(c0 - s.w.chips, 3 * Math.ceil(100 * 1000 * G.NUM.casino.stockLev.byMk.tw.borrowPct / 100)); assert.strictEqual(s.w.lev.pos[0].nights, 3);
 });
 T("跳空穿過強平：用隔天第壹個價；賠超過保證金的記成借款，莊家先墊、外面世界收全額，帳對得上", G => {
+  G.NUM.casino.stock.liqSkip = 9; // 這裡測跳空結算本身；跳超過 25% 當天不平的規矩在 stock_ratio.test
   const s = fresh(G), op = G.casBookOpening(snap(G, s)), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
   assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 3, qty: 300, hold: true }, D0, at(D0, 9), src(P)).ok);
   const D1 = addDay(D0, 1); P.days[D1] = [500, 520]; P.today = D1; P.idx = 1;
@@ -83,6 +84,7 @@ T("台幣兩對週壹台北 09:00 前不成交（翊文 12-04）", G => {
   assert.strictEqual(G.fxNextReal(doc, "fx_usdtwd", "2026-12-08", 10), null);
 });
 T("跳空借款的記號讀錢包後還在（12-05 實測：casLoanFix 洗掉了，擋不住）；過夜費寫一句提示", G => {
+  G.NUM.casino.stock.liqSkip = 9; // 這裡測跳空結算本身；跳超過 25% 當天不平的規矩在 stock_ratio.test
   const s = fresh(G), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
   assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 3, qty: 300, hold: true }, D0, at(D0, 9), src(P)).ok);
   assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "short", lev: 2, qty: 10, hold: true }, D0, at(D0, 9), src(P)).ok);
