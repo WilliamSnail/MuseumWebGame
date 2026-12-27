@@ -170,7 +170,7 @@ function main() {
   mergeMain(ai, session);
   // 另開壹個程式去產：併進來的可能就是產索引的程式，這裡載入的還是舊的（12-22：索引多列了壹張圖，CI 紅了壹次）
   { const m = require("../content/decision_renumber.cjs").run(); if (m.length) console.log("決定的號碼跟 main 撞了，換成：" + m.map(x => x.to).join("、")); }
-  { run(process.execPath, [path.join(__dirname, "..", "content", "regen.cjs")]); if (git(["status", "--porcelain"]).out) { git(["add", "-A"]); git(["commit", "-q", "-F", "-"], { input: commitText("併 main 後重產自動索引", ai, session) }); console.log("併 main 後重產了自動索引"); } }
+  { const x = require("./autofix.cjs").run(ROOT, commitText("併 main 後重產自動索引", ai, session)); if (x.files.length) console.log("併 main 後自動重產了：" + x.files.join("、")); if (x.failed.length) console.log("重產沒跑成：" + x.failed.join("、") + "（下面的快檢查會說哪裡不對）"); }
   // 快檢查放在 commit、併完 main 之後：跟 main 比的那幾支只看 commit 過的，檔案表、索引也是併了才會過期（12-24 以前在 commit 之前跑，這兩種都漏掉）。沒過就停，改好再跑一次 ship 會接著走
   if (lp.mode !== "skip") { const q = lp.mode === "quick"; say(q ? "快檢查" : "跟 main 比的檢查"); const r = run(process.execPath, [QUICK, "--no-fetch", ...(q ? [] : ["--vs-main"])], { ok: true }); console.log(r.out); if (r.status !== 0) throw new Error("快檢查沒過，還沒推。改好再跑一次 ship 會接著走：\n" + (r.out.split("\n").filter(l => l.startsWith("✗")).join("\n") || failText(r.out + r.stderr))); }
   const files = changedFiles();
@@ -274,6 +274,7 @@ function main() {
   cleanWorktrees();
   if (!after) { nw && console.log(nw); throw new Error("PR 上線了，但部署後要做的事有壹件沒成功（看上面）"); }
   if (nw) console.log(`\n${nw}`);
+  console.log("\n📌 做完了：先回報，從路線圖推薦 1～3 件，等你這邊的人說好再開始（總 session 派好的照做）。docs/操作/一起開發.md〈做完一件事以後〉");
 }
 
 // 上線成功後在背景清掉用完的工作副本（11-20 架構整理：堆到 108 個）。不等它、失敗也不管，規則在 tools/dev/wt_clean.cjs

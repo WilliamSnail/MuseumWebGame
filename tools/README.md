@@ -90,7 +90,7 @@
 | 畫的買賣走一遍：館方拍賣從出價到收標、架上搶同一幅、旅客喊價和拿出來拍、滿 14 天再開一場、會核對名冊時買到賣回；看錢的總數、畫、名冊、信（只叫模擬器的伺服器，不開瀏覽器） | `node tools/check/auction_walk.cjs --set 7`；雲端：`npm run cloud -- mid --screens 拍賣` |
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒、顯示卡用掉幾 %；改前改後比效能）。自己的工具要量顯示卡，用 `tools/dev/gpu_use.cjs` 的 `meter` | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
 | 量立體的牌桌、骰子、手作坊的帽子打開時，平面的會不會先閃一下、時間花在哪 | `node tools/dev/perf_gl.cjs 21點`（或 `賽跑`：連跑 60 秒看順不順、`骰子`、`自動骰`、`帽子`；`--cold` 是一進館就打開） |
-| 量賽馬跑的時候卡不卡，分開寫「掉幀」和「停著等伺服器」 | `node tools/dev/perf_race.cjs --lag 0.2,1.5,3 --list`（假伺服器回得慢幾秒；`perf_race` 一次約 40 秒）；隨機賽道跑一整場、量平均幾格和三角形：加 `--course 7x105 --size 375x740 --sec 75` |
+| 量賽馬跑的時候卡不卡，分開寫「掉幀」和「停著等伺服器」 | `node tools/dev/perf_race.cjs --lag 0.2,1.5,3 --list`（假伺服器回得慢幾秒；`perf_race` 一次約 40 秒）；隨機賽道跑一整場、量平均幾格和三角形：加 `--course 7x105 --size 375x740 --sec 75`；再加 `--why`，最久的幾格會寫瀏覽器在忙什麼、停在哪支函式（錄的時候會變慢，秒數只能看比例） |
 | **賽馬改伺服器或改畫面的催，好幾個人同時在場會不會卡**（開不開得出名次、帳對不對、交易鎖逾時幾行） | 先 `npm run local -- --set 3 --port 5393`（背景），再 `node tools/dev/race_load.cjs --set 3 --port 5393 --repeat 2`（2 個畫面＋6 個只叫 Functions 的帳號、每輪 3 場，約 8 分鐘） |
 | **單人 21 點連按「要牌」會不會卡**：最慢的幾格在忙什麼（哪個函式、顯示卡在做什麼）。用假牌局，每次發一樣的牌 | `npm run qa:bj-lag -- --url http://localhost:5520`（`--size 375x740 --slow 4` 像手機、`--cold` 一進遊戲就衝進賭場、`--gpu` 看顯示卡） |
 | 布包和裡面東西的小圖，照立體的樣子拍（改了造型就重拍；先開 dev server） | `node tools/dev/shot/things_shot.cjs 5399` |
@@ -141,7 +141,7 @@
 | 兩個人、好幾個 AI 一起做：開著的 Issue（有沒有人接）、誰在做什麼、跟我改到同一個檔的（這台電腦上還沒開 PR 的也看得到）。`--who 賭場` 派工作前先問誰正在改那裡、`--start` 開工先說一聲、`--to Yuga` 交接、`--done 號碼 "回覆"` 做好、上線、確認過（先留言再關）、`--reply` 還要等的（只留言）、`--status` 看 Issue 狀態會改成什麼、`--me` 登記署名（`docs/操作/一起開發.md`）。直接跑的最後印「可以派的」：路線圖的 ⬜ 照「誰」分，總 session、整理名下的另外列 | `npm run team [-- --start "主題"]` |
 | **推之前的快檢查**：GitHub 最常擋、本機幾秒就查得出來的（日誌、規劃狀態、檔案表、素材索引、import、測試登記、程式的規矩…），加這個分支改到的測試。先 commit、併 `main` 再跑；`ship` 用同一份 | `npm run quick`（最慢的幾支：`-- --slow`；清單在 `tools/release/quick.cjs`） |
 | 快檢查的「改到什麼才跑」有沒有漏：每支檢查真的跑一次，看它讀了哪些檔。在 `quick.cjs` 加一支、改條件以後跑（約一分鐘）。反過來問「改到這個檔，哪些檢查會讀它、各要幾秒、快檢查有沒有跑」用 `--who`（約三分鐘） | `node tools/release/quick_reads.cjs`、`node tools/release/quick_reads.cjs --who content/story/帳本.json` |
-| **推之前擋**：常讓 CI 紅的幾樣（音效總表、沒宣告的名字、德州道具演出），沒過就推不上去，只要幾秒。掛鉤 `tools/release/githooks/pre-push` 由 `npm run wt`、`ship` 設好（`core.hooksPath`，自己設過別的就不動） | `tools/release/pre_push.cjs` |
+| **推之前自己修、修不了的擋**：重新產生就好的（檔案表、決定索引、素材索引、音效清單…，`tools/release/autofix.cjs`）自己重產、commit，請你再推一次（`ship` 不用再推）；沒宣告的名字、德州道具演出、音效清單沒過就推不上去。只要幾秒。掛鉤 `tools/release/githooks/pre-push` 由 `npm run wt`、`ship` 設好（`core.hooksPath`，自己設過別的就不動） | `tools/release/pre_push.cjs` |
 | 幾支互不相干的檢查同時跑，壞的印出來（推之前的快檢查用這支） | `node tools/dev/par.cjs 檔1 檔2 …` |
 | 大量計算、整套測試的共用零件：`low()` 低優先、`jobs()` 開幾支、`waitTurn(名字)` 全部 session 最多兩組、滿了排隊。`npm run heavy -- 1 18:00` 調低到幾點、`-- run node 腳本` 包著臨時腳本排隊。什麼時候要用看 [session分工](../docs/操作/session分工.md) | `tools/dev/heavy.cjs` |
 | 看今天的館訊（館方公告標題）長怎樣 | `node tools/content/discord/discord_digest.cjs [--date 2026-11-15]`（只印；每天的館訊是 18:17 跟傍晚行情合成一則，伺服器 `functions/stock/evening_post.js` 發；以前 20:00 的 `discordDigestTick` 11-28 起不做事；GitHub 的 `discord-digest.yml` 只留手動補發） |
