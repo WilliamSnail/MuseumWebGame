@@ -22,6 +22,7 @@ import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShor
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { compareOf } from "./holdem_compare.js";
 import { seeNow } from "./holdem_squeeze.js";
+import { tuneKey, tuneSheet } from "./holdem_tune.js";
 import { decorSeats, edBadge, editionPick, isGod, itemBar, tableNotes, playChip, wornPic } from "./holdem_items_ui.js";
 import { bubbleEnd, isSplit } from "./holdem_show.js";
 import { yieldWaitText } from "./ui_seat_ask.js";
@@ -199,7 +200,11 @@ function setupArea(st, b, chips, act) {
   const ask = v && v.wait ? null : b.join ? h("p", { class: "hd-ask join" }, st.rebuy ? (me && me.stack > 0 ? `桌上只剩 ${casNum(me.stack)}` : "桌上的籌碼用完了") + (narrow() ? "" : "，再帶壹些？") : "坐下來壹起打", h("small", null, `　可以${st.rebuy ? "再" : ""}帶 ${casNum(b.min)}～${casNum(b.max)}`)) : h("p", { class: "hd-ask" }, "選賭多大", h("small", null, narrow() ? "輪流先放的籌碼" : "　上排輪流先放（小盲／大盲），下排能帶多少"));
   const lvs = b.join ? [levelEl([v.level.sb, v.level.bb], b.lv, true, false, null)] : L.map((l, i) => levelEl(l, i, i === b.lv && b.ok, chips != null && chips < buyRange(i)[0], () => act.level(i)));
   const ed = b.join ? (isGod(v) ? edBadge(true) : null) : st.rebuy ? null : editionPick(st.ed || "", act.edition);
-  return [...seats, ...(seats.length > ALL.length ? [] : [own]), ...(ask ? [ask] : []), ...(ed ? [ed] : []), h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
+  // 賭神版：坐下以前就能選出場曲。開桌時放在兩張玩法卡下面，加入別人的桌子時自己壹顆
+  const god = b.join ? isGod(v) : !!ed && st.ed === "god", key = god ? tuneKey(v, act.tune) : null;
+  const corner = b.join || (narrow() && window.innerHeight <= 690); // 加入別人的桌子、矮手機：卡片下面沒地方，放右上角
+  if (key && !corner) ed.append(key); else if (key) key.classList.add("corner");
+  return [...seats, ...(seats.length > ALL.length ? [] : [own]), ...(ask ? [ask] : []), ...(ed ? [ed] : []), ...(key && corner ? [key] : []), ...(key && st.tuneOpen ? [tuneSheet(v, act.redraw, act.tune)] : []), h("div", { class: "hd-lvs" + (b.join ? " one" : ""), role: "group", "aria-label": "盲注" }, lvs)];
 }
 function setupRail(st, b, chips, act) {
   const w = st.view && st.view.wait; // 滿桌，在等旅客讓位（決定 0246）
