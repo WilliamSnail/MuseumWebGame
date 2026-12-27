@@ -72,6 +72,12 @@ T("存檔讀回來還記得今天買過", G => {
   assert.ok(buy(G, x, "us").again); assert.match(buy(G, x, "west").reason, /今天已經買過/);
 });
 
+T("美金那款的價錢進位到整百，牌子寫的就是實扣的（12-28）", G => {
+  const x = setup(G, { rate: 32.123456, chips: 1e8 }), v = G.casPedView(x.w, x.house, DAY, NIGHT, "s").goods.find(g => g.k === "west");
+  assert.strictEqual(v.price % 100, 0); assert.ok(v.price >= 110000 * 32.123456 && v.price - 110000 * 32.123456 < 100, String(v.price));
+  const c0 = x.w.chips; assert.ok(buy(G, x, "west").ok); assert.strictEqual(c0 - x.w.chips, v.price);
+});
+
 // 伺服器送的欄位名稱，畫面和假資料要讀同壹個（12-28：畫面讀 r.ped、伺服器送 peddler，接真的伺服器客人永遠不出現，假資料跟著畫面寫所以照片看不出來）
 T("畫面讀的欄位就是伺服器送的那壹個", () => {
   const read = f => require("fs").readFileSync(require("path").join(__dirname, "../..", f), "utf8");

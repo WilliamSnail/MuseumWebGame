@@ -195,10 +195,10 @@ function pedCard(x, S) {
   const twice = armTwice(b, { ms: 3000, on: e => { e.textContent = `${money(x.price)}，買壹副？`; e.classList.add("dn-sure"); e.setAttribute("aria-label", `${I.name}：${money(x.price)}，買壹副？`); }, off: e => { e.textContent = "買"; e.classList.remove("dn-sure"); e.setAttribute("aria-label", `買${I.name}`); } });
   const pic = I.icon(); pic.classList.add("dn-pic");
   return h("li", { class: "dn-card dn-tkc" + (why ? " dn-off" : "") + (done ? " dn-done" : ""), "data-food": "tk-" + x.k }, pic,
-    h("b", { class: "dn-name" }, I.name, h("small", null, I.sub)),
+    h("b", { class: "dn-name" }, I.name, h("small", null, I.sub), I.tag ? h("span", { class: "dn-tag" }, icon("sparkle"), I.tag) : null),
     h("span", { class: "dn-tkd" }, I.say().join("")),
     h("span", { class: "dn-tkn" }, h("span", null, `壹副可以用 ${x.n} 次`), why && say === "買" ? h("span", null, why) : null),
-    h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), price, usd ? h("small", null, `原價 ${casNum(usd / 10000)} 萬美金`) : null), b);
+    h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), price, usd ? h("small", null, `標價 ${casNum(usd / 10000)} 萬美金`) : null), b);
 }
 const pedDone = x => String(x.why || "").startsWith("今天已經買過");
 // 他說哪壹句：剛買的照款式，之後照今晚買過了、錢不夠、招呼。同壹種狀況裡不換句
@@ -210,8 +210,8 @@ function pedSay(S, list) {
 const pedPic = () => { const el = h("span", { class: "npc-face dn-pedman", "aria-hidden": "true" }); el.innerHTML = PEDDLER_SVG; return el; };
 function pedSection(S) {
   const list = ((S.ped && S.ped.goods) || []).filter(x => itemInfo(x.k));
-  return list.length ? h("section", { class: "dn-tk dn-ped" }, h("div", { class: "dn-pedhead" }, pedPic(), h("h3", null, "餐車旁邊的客人", h("small", null, `「${pedSay(S, list)}」`))),
-    h("p", { class: "dn-pedrule" }, "壹個人壹晚最多壹副。"), h("ul", { class: "dn-cards" }, list.map(x => pedCard(x, S)))) : null;
+  return list.length ? h("section", { class: "dn-tk dn-ped" }, h("div", { class: "dn-pedhead" }, pedPic(), h("h3", null, "精品部的客人", h("small", null, `「${pedSay(S, list)}」`))),
+    h("p", { class: "dn-pedrule" }, `壹個人壹晚最多壹副。德州的賭神版用，兩種眼鏡合起來每 ${NUM.casino.holdem.items.every} 手能用壹次。`), h("ul", { class: "dn-cards" }, list.map(x => pedCard(x, S)))) : null;
 }
 function buyPed(x) {
   const id = "tk-" + x.k, S = casinoState();
@@ -295,11 +295,11 @@ function hallNote() {
 // 每頁放那頁賣的東西的小圖（翊文 12-27：不要只寫字）
 const TAB_PIC = { food: () => h("img", { src: "/diner/m-feast.webp", alt: "" }), truck: () => itemPic("choco")(), rings: () => rgPic("ruby") };
 function dinerTabs(S, list, cur) {
-  return h("div", { class: "dn-tabs", role: "tablist", "aria-label": "餐車賣的東西" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", class: "dn-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onclick: () => { if (S.dinerTab === id) return; S.dinerBig = false; disarm(); S.dinerTab = id; casinoRefresh(); } }, TAB_PIC[id](), h("span", null, name))));
+  return h("div", { class: "dn-tabs", role: "tablist", "aria-label": "精品部賣的東西" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", class: "dn-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onclick: () => { if (S.dinerTab === id) return; S.dinerBig = false; disarm(); S.dinerTab = id; casinoRefresh(); } }, TAB_PIC[id](), h("span", null, name))));
 }
 function pane() {
   const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect), tk = tkSection(S), rg = rgSection(S);
-  const tabs = rg ? [["food", "吃的"], tk && ["truck", "牌桌用的"], ["rings", "戒指手錶"]].filter(Boolean) : null;
+  const tabs = rg ? [["food", "餐車"], tk && ["truck", "牌桌用的"], ["rings", "戒指手錶"]].filter(Boolean) : null;
   const cur = tabs && tabs.some(t => t[0] === S.dinerTab) ? S.dinerTab : "food", show = id => !tabs || cur === id;
   return h("div", { class: "dn" + (cur === "rings" && tabs ? " dn-at-rings" : "") }, tabs ? dinerTabs(S, tabs, cur) : null, stage(S, w),
     phone() ? h("div", { class: "dn-info" }, words(S, w, false)) : null,
