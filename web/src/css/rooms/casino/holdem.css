@@ -426,9 +426,11 @@
 }
 /* 手機：自己和上面那家的「D」原本鑽到名牌底下；滿桌時（左下、右下有人）上面兩家名牌下面是別人的牌，改放上角 */
 @media (max-width: 760px) {
-  .hd-felt.hd-felt .at-me > .seats-btn { left: 112px; right: auto; top: -15px; }
-  .hd-felt.hd-felt .at-top > .seats-btn { left: -40px; right: auto; top: 6px; }
-  .hd-felt.hd-felt:has(.at-ll .seats-plate) .at-lu > .seats-btn { left: 74px; right: auto; top: 28px; }
-  .hd-felt.hd-felt:has(.at-rl .seats-plate) .at-ru > .seats-btn { left: -8px; right: auto; top: 28px; }
+  .hd-felt.hd-felt .at-me > .seats-btn { left: 122px; right: auto; top: -12px; }
+  .hd-felt.hd-felt .at-top > .seats-btn { left: 2px; right: auto; top: calc(100% + 1px); }
+  .hd-felt.hd-felt:has(.at-ll .seats-plate) .at-lu > .seats-btn { left: 70px; right: auto; top: calc(100% + 1px); }
+  .hd-felt.hd-felt:has(.at-rl .seats-plate) .at-ru > .seats-btn { left: -6px; right: auto; top: calc(100% + 1px); }
   .hd-felt.hd-felt:has(.at-rl .seats-plate) .at-rl > .seats-btn { left: auto; right: calc(100% + 1px); top: 66px; bottom: auto; }
 }
+/* 矮手機：左上右上的名牌下面就是公牌，「D」挪到外側的牌背上，不壓點數 */
+@media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt:has(.at-ll .seats-plate) .at-lu > .seats-btn { left: 42px; } .hd-felt.hd-felt:has(.at-rl .seats-plate) .at-ru > .seats-btn { left: 23px; } }
