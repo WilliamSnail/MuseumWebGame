@@ -448,9 +448,10 @@ function infoLine(st) {
   if (p == null) return h("p", { class: "race-info" }, h("span", null, "賠率押的時候才定"), h("span", null, lastLine(st, v, m)));
   return h("p", { class: "race-info" }, h("b", null, `${nameOf(p)}佩佩`), aboutPepe(v, m, p).map(t => h("span", null, t)));
 }
-// 「你押了」：跟結算同壹套圖示，大的先寫，列不下的寫幾筆
+// 「你押了」：跟結算同壹套圖示，剛押的那壹組排第壹，其他大的先寫，列不下的寫幾筆
 function stakedLine(st) {
-  const all = groupBets(mineNow(st).bets).sort((a, b) => b.amt - a.amt);
+  const bets = mineNow(st).bets, last = bets[bets.length - 1], isLast = g => g.list.includes(last);
+  const all = groupBets(bets).sort((a, b) => isLast(b) - isLast(a) || b.amt - a.amt);
   if (!all.length) return null;
   const rows = all.slice(0, shortPhone() ? 1 : narrow() ? 2 : 3), rest = all.length - rows.length;
   return h("span", { class: "race-mine" }, h("small", null, "你押了"), rows.map(g => betChip(g, null, p => pepeArt(p), casNum(g.amt), betText(g))), rest ? h("small", null, `還有 ${rest} 筆`) : null);
