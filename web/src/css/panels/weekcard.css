@@ -88,7 +88,7 @@
 @media (min-width: 1100px) and (min-height: 600px) {
   .l2-todobox.wkc-has { position: relative; }
   .l2-todobox.wkc-has > .l2-h { padding-right: 160px; min-height: 24px; }
-  .l2-todobox > .wkc-tag { position: absolute; right: 0; top: -8px; width: auto; min-height: 36px; padding: 0 8px; border-width: 2px; font-size: var(--type-head, 1.0625rem); }
+  .l2-todobox > .wkc-tag { position: absolute; right: 0; top: 4px; width: auto; min-height: 36px; padding: 0 8px; border-width: 2px; font-size: var(--type-head, 1.0625rem); }
   .l2-todobox > .wkc-tag em { font-size: 20px; } /* 字級略過 */
 }
 /* 又矮又寬（1366×650）：右欄是兩排，任務下面本來就空著，小牌接在清單下面（條件跟 css/rooms/lobby.css 的同一條） */
