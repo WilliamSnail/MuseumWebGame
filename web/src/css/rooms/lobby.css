@@ -463,3 +463,6 @@ body.reduce-motion .hl-track { animation: none; }
   .l2 .hn-lobby .hn-h .hn-sub { white-space: normal; overflow: visible; } /* 欄窄了：館友、旅客、散客、展廳那行放不下就換行 */
   .l2-side > .l2-matesbox { grid-column: 2; grid-row: 1; } .l2-side > .l2-hnbox { grid-column: 2; grid-row: 2; } .l2-side > .l2-box:last-child:not(.l2-todobox, .l2-hnbox) { grid-column: 2; grid-row: 3; }
 }
+
+/* 暫時的：故意弄壞，測每天的瀏覽器檢查會不會通報。合併前拿掉 */
+.scr-lobby button { max-width: 14px !important; overflow: hidden !important; white-space: nowrap !important; }
