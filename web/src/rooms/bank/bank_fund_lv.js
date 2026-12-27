@@ -8,7 +8,7 @@ export const sideName = s => (s === "short" ? "放空" : "做高");
 const MKT = { tw: "台股", us: "美股" };
 export const lvOn = cfg => !!(cfg && cfg.lv && cfg.lv.on);
 export const lvOf = R => (R && R.copy && R.copy.lv) || [];
-export const lvWait = o => (o.wait.length ? `等${o.wait.map(k => MKT[k]).join("、")}開盤` : "下壹分鐘成交");
+export const lvWait = o => (o.held ? "有股票暫停買賣，先等等" : o.wait.length ? `等${o.wait.map(k => MKT[k]).join("、")}開盤` : "下壹分鐘成交");
 // 離強制平倉還有多遠（淨值要再動幾成）；0.1 以下算危險
 export const lvRoom = (p, nav) => (nav > 0 ? Math.abs(nav - p.liqNav) / nav : 1);
 

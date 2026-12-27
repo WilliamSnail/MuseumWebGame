@@ -85,7 +85,7 @@ export function casStockIdHalt(house, id, day, t) {
 // 盤中開著、但這支超過 staleMin 分鐘沒有新的真實價（直接用真實價）：說「暫停」，不要說「現在沒有開盤」（11-14 測試：10:07 開著，訊息卻說沒開盤）
 // 美股整天休市的日子說「放假」和幾號再開，不要說「新的價回來就恢復」（12-24：上線後第一次遇到，12-25）
 const stHolText = day => { const t = usNextOpen(day), s = new Date((t || 0) + 8 * 3600000).toISOString(); return CAS_STOCK.usHoliday.split("{at}").join(t ? `${+s.slice(5, 7)}/${+s.slice(8, 10)} ${s.slice(11, 16)}` : "下壹個交易日"); };
-const stHaltWhy = (house, id, day) => { const mk = stMk(id), T = house && house.stk && house.stk[mk]; if (mk === "us" && usHoliday(day)) return stHolText(day); return mk === "us" && T && T.day === day && T.st === "open" && usRestAt(day, T.idx) ? CAS_STOCK.usRest : NUM.casino.stock.direct && T && T.day === day && T.st === "open" && T.stale && T.stale[id] ? CAS_STOCK.staleHalt : stockIsTw(id) ? CAS_STOCK.twHalt : CAS_STOCK.usHalt; };
+const stHaltWhy = (house, id, day) => { if (casStockHeld(house, id)) return CAS_STOCK.held; const mk = stMk(id), T = house && house.stk && house.stk[mk]; if (mk === "us" && usHoliday(day)) return stHolText(day); return mk === "us" && T && T.day === day && T.st === "open" && usRestAt(day, T.idx) ? CAS_STOCK.usRest : NUM.casino.stock.direct && T && T.day === day && T.st === "open" && T.stale && T.stale[id] ? CAS_STOCK.staleHalt : stockIsTw(id) ? CAS_STOCK.twHalt : CAS_STOCK.usHalt; };
 
 // ---------- 補欄位 ----------
 export function casStockFix(w) {
@@ -231,15 +231,18 @@ function stSplitApply(H, doc) {
   const sp = doc && doc.sp;
   if (!stBox(sp) || !stDay(H.day)) return;
   for (const id of Object.keys(sp)) {
-    const e = sp[id], from = H.px[id];
-    if (!stDef(id) || !stBox(e) || !stDay(e.day) || !(e.r > 0) || H.split[id] === e.day || e.day < H.day || !(from > 0)) continue;
-    const to = Math.floor(from * 100 / e.r) / 100; // 無條件捨去：換完的股數×新價不會比原來多，差額當零頭補現金
+    const e = sp[id], px = H.px[id], key = e && (e.ex || e.day);
+    if (!stDef(id) || !stBox(e) || !stDay(e.day) || !(e.r > 0) || H.split[id] === key || e.day < H.day || !(px > 0)) continue;
+    const ref = stOkPx(e.old) ? stDayBase(stMk(id), id, e.old, H.fx) : px, old = v => Math.abs(v / ref - 1) <= Math.abs(v / ref * e.r - 1); // 這個價還是舊比例嗎
+    const late = !old(px), from = late ? ref : px, to = Math.floor(from * 100 / e.r) / 100; // 無條件捨去：換完的股數×新價不會比原來多，差額當零頭補現金
     if (!(to > 0)) continue;
-    H.peg.seq++; H.peg.ev.push(Object.assign({ seq: H.peg.seq, id, from, to, split: true, day: e.day, r: e.r }, casFxaUsd(id) ? { usd: true } : null));
-    for (const d of Object.keys(H.hist)) if (H.hist[d][id] > 0) H.hist[d][id] = Math.max(NUM.casino.stock.floor, stPx(H.hist[d][id] * to / from));
+    const move = v => Math.max(NUM.casino.stock.floor, stPx(v * to / from));
+    H.peg.seq++; H.peg.ev.push(Object.assign({ seq: H.peg.seq, id, from, to, split: true, day: e.day, r: e.r }, late ? { late: true } : null, casFxaUsd(id) ? { usd: true } : null));
+    for (const d of Object.keys(H.hist)) if (H.hist[d][id] > 0 && (d < key || old(H.hist[d][id]))) H.hist[d][id] = move(H.hist[d][id]);
     H.held[id] = Math.floor(stN(H.held[id]) * e.r + 1e-9);
-    H.px[id] = H.prev[id] = to;
-    H.split[id] = e.day;
+    if (!late) H.px[id] = to;
+    if (H.prev[id] > 0 && old(H.prev[id])) H.prev[id] = move(H.prev[id]);
+    H.split[id] = key;
   }
 }
 // 手動換成真實價（11-15，翊文：「台股還停在 10,000 可以我們先手動改一次嗎」；那個固定動作 12-25 拿掉了，現在只剩測試用它造「換過比例」的莊家）：
@@ -605,7 +608,7 @@ export function casStockView(w, house, day, t, stale) {
     const costTotal = has ? (S.cost[d.id] != null ? S.cost[d.id] : stBuyCost(price, mine)) : 0, dayChg = prev > 0 ? Math.round((mine + frac) * (price - prev)) : 0, value = stUnitsValue(price, stUnits(S, d.id)); // 持股明細（跟館內股同樣的欄位，casInView）：costTotal 總成本（含買進手續費；還沒有記錄的舊持股用現價）、avgCost 單位成本、dayChg 今天的市值變動（籌碼）、dayPct 今天的漲跌幅（比例）、pnl 未實現損益、pnlPct 損益比例
     return { id: d.id, name: d.name, fee: casStockFeePct(d.id) / 100, taxPct: casStockTaxPct(d.id) / 100, cat: d.cat || null, line: d.intro, kind: "out", price, prevClose: prev, chg: prev > 0 ? (price - prev) / prev : 0, mine, frac, value,
       costTotal, avgCost: has ? Math.round(costTotal / (mine + frac) * 100) / 100 : 0, dayChg, dayPct: prev > 0 ? (price - prev) / prev : 0, pnl: value - costTotal, pnlPct: costTotal > 0 ? (value - costTotal) / costTotal : 0, tax: casStockTaxPct(d.id) / 100, locked: stLocked(S, d.id), free: Math.max(0, mine - stLocked(S, d.id)),
-      stale: old.includes(d.id) ? (mk === "us" && usHoliday(day) ? stHolText(day) : CAS_STOCK.stale) : null,
+      stale: casStockHeld(house, d.id) ? CAS_STOCK.held : old.includes(d.id) ? (mk === "us" && usHoliday(day) ? stHolText(day) : CAS_STOCK.stale) : null,
       // 11-14（規劃 2.8d）：market "tw" 台股盤中會動；halted 這支現在不能買賣；twState 台股的狀態（pre 開盤前、pending 等開盤價、open、closed）；
       //   intraday 今天盤中每分鐘的價（從 intradayFrom 分鐘起，0 ＝ 09:00；其他股票是空陣列）；fresh 價格自從玩家上次按「看過了」之後變過
       //   11-14（規劃 2.8i）：美股也盤中了：usState 美股的狀態（pre、pending、open、closed；其他股是 null）；intraday／intradayFrom 美股 ＝ 從美東 09:30 起算的分鐘（0 ＝ 09:30）
@@ -709,7 +712,7 @@ export function casStockCancel(w, no, day, t, house) {
   const o = S.orders.find(x => x.no === stN(no));
   if (!o) return { ok: false, reason: O.noOrder };
   if (casInOrderHalt(o.id, t)) return { ok: false, reason: CAS_STOCK_IN.halt }; // 館內店休市（23:30～05:00）也不准取消
-  if (house && casStockIdHalt(house, o.id, day, t)) return { ok: false, reason: stHaltWhy(house, o.id, day) }; // 休市時間不准取消（不然看著盤外的行情再取消就是偷看）
+  if (house && !casStockHeld(house, o.id) && casStockIdHalt(house, o.id, day, t)) return { ok: false, reason: stHaltWhy(house, o.id, day) }; // 休市時間不准取消（不然看著盤外的行情再取消就是偷看）
   if (S.cx.day !== day) S.cx = { day, n: 0 };
   if (S.cx.n >= C.order.cancelDay) return { ok: false, reason: casFill(O.cancelDay, { n: C.order.cancelDay }) };
   S.cx.n++;
@@ -1096,7 +1099,7 @@ export function casStockIntraApply(house, mk, data, day, t) {
     const r = rec(d);
     if (!r || r.openIdx == null || !r.ser) continue;
     T.past[d] = {}; T.pastFrom[d] = r.openIdx; T.pastBase[d] = {};
-    for (const id of M.ids) { const b = C.direct && r.prev && stOkPx(r.prev[id]) ? stDayBase(mk, id, r.prev[id], fxOf(r)) : H.hist[d][id]; if (Array.isArray(r.ser[id]) && b > 0) { T.past[d][id] = r.ser[id].slice(r.openIdx).map(x => stTwPx(b, x)); T.pastBase[d][id] = b; } }
+    for (const id of M.ids) { const x = data.sp && data.sp[id]; let b = C.direct && r.prev && stOkPx(r.prev[id]) ? stDayBase(mk, id, r.prev[id], fxOf(r)) : H.hist[d][id]; if (x && x.r > 0 && d < x.day && C.direct && r.prev && stOkPx(r.prev[id])) b = stPx(b / x.r); if (Array.isArray(r.ser[id]) && b > 0) { T.past[d][id] = r.ser[id].slice(r.openIdx).map(x => stTwPx(b, x)); T.pastBase[d][id] = b; } }
   }
   if (mk === "us" && casFxaOn()) { // 停盤的分鐘（排換匯成交的美股單要看）；搬家前的歷史價照那天的匯率修正
     T.halt = cur && cur.halt ? Object.assign({}, cur.halt) : {}; T.pastHalt = {};

@@ -57,9 +57,10 @@ export function stockSplitHist(arc, sp) {
   const A = { days: Object.assign({}, arc && arc.days), bars: Object.assign({}, arc && arc.bars) };
   for (const [id, e] of Object.entries(sp || {})) {
     if (!(e && e.r > 0)) continue;
+    const from = e.ex || e.day;
     const px = v => Math.round(v / e.r * 100) / 100;
-    for (const d of Object.keys(A.days)) if (d < e.day && A.days[d][id]) A.days[d] = Object.assign({}, A.days[d], { [id]: A.days[d][id].map(px) });
-    for (const d of Object.keys(A.bars)) if (d < e.day && A.bars[d][id]) A.bars[d] = Object.assign({}, A.bars[d], { [id]: A.bars[d][id].map(b => [b[0]].concat(b.slice(1).map(px))) });
+    for (const d of Object.keys(A.days)) if (d < from && A.days[d][id]) A.days[d] = Object.assign({}, A.days[d], { [id]: A.days[d][id].map(px) });
+    for (const d of Object.keys(A.bars)) if (d < from && A.bars[d][id]) A.bars[d] = Object.assign({}, A.bars[d], { [id]: A.bars[d][id].map(b => [b[0]].concat(b.slice(1).map(px))) });
   }
   return A;
 }

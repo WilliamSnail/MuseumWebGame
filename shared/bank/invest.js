@@ -39,7 +39,7 @@ const IV_PEG_REFUND = { house: 869857, budget: 3435843 };
 function ivPegSync(I, house) {
   const peg = house && house.stk && ivBox(house.stk.peg) ? house.stk.peg : null, evs = peg && Array.isArray(peg.ev) ? peg.ev.filter(e => ivBox(e) && +e.from > 0 && +e.to > 0 && +e.seq > 0).slice().sort((a, b) => a.seq - b.seq) : [];
   const top = evs.length ? evs[evs.length - 1].seq : 0;
-  const scaleN = (n, list) => list.reduce((x, e) => Math.floor(x * e.from / e.to), n);
+  const scaleN = (n, list) => list.reduce((x, e) => Math.floor(e.split ? x * e.r + 1e-9 : x * e.from / e.to), n); // 換股數照股數比例（價是捨到分的，拿它回推會差）
   if (I.pegSeq == null) {
     const from = (id, unit) => { const L = evs.filter(e => e.id === id); const i = L.findIndex(e => Math.abs(unit / e.from - 1) <= IV_PEG_TOL); return i < 0 ? [] : L.slice(i); };
     let fixed = false;

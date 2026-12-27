@@ -279,5 +279,124 @@ T("K 線：換股數那天以前的價照比例換", G => {
   same(a.days[D2][ID], [10000, 10100, 9900, 10000]); same(a.bars[D1][ID], [[0, 9900, 10100, 9800, 10000]]);
 });
 
+// ---------- 晚到、停住期間 ----------
+T("資料晚到以前用舊價開的槓桿（當天開的也一樣）：股數和進場價照換，賺賠不變", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  const x = start(G);
+  step(G, x, D2, 1000, 1000);
+  assert.ok(G.casLevOpen(x.w, x.house, { id: ID, side: "long", lev: 2, qty: 100 }, D2, at(D2, 0)).ok);
+  assert.ok(G.casLevOpen(x.w, x.house, { id: ID, side: "short", lev: 2, qty: 50 }, D2, at(D2, 0)).ok);
+  const list = () => G.casLevFix(x.w).pos, eq = () => list().reduce((a, p) => a + G.casLevEquity(p, x.house.stk.px[ID]), 0), before = eq();
+  const i = info([split(D2, 0.1)]);
+  G.casStockSetDiv(x.house, i);
+  minute(G, x, D2, 1, { px: NEW, prev: NEW, lag: 0 }, i);
+  assert.ok(!x.doc.stale[ID]);
+  G.casLevSweep(x.w, x.house, D2, at(D2, 1));
+  assert.strictEqual(list().map(p => p.qty).join(), "10,5", "兩張都還在，股數照換");
+  assert.ok(Math.abs(eq() - before) <= 2, "權益 " + before + " → " + eq());
+});
+T("收下新比例之後那支一直沒有新價：隔天不會再換一次", G => {
+  const x = start(G), v = worth(G, x.house, x.w), i = info([split(D2, 0.1)]);
+  step(G, x, D2, 1000, 1000);
+  G.casStockSetDiv(x.house, i);
+  minute(G, x, D2, 1, { px: NEW, prev: NEW, lag: 0 }, i);
+  G.casStockPegSync(x.w, x.house);
+  for (const d of [D3, D4]) {
+    G.casStockRoll(x.house, d, {}, G.casStockReals(x.house, x.doc, null));
+    x.doc = G.twDocRoll(x.doc, d, 5);
+    assert.ok(G.twApply(x.doc, G.twNeed(x.doc, 0), 0, { islandforge: { open: 500, prev: 500, px: 500, lag: 0 } }, "祕密", "tw", i));
+    G.casStockTwApply(x.house, x.doc, d, at(d, 0)); G.casStockPegSync(x.w, x.house);
+    assert.strictEqual(G.casStockFix(x.w).own[ID], 1);
+    assert.strictEqual(x.house.stk.px[ID], NEW);
+    assert.strictEqual(worth(G, x.house, x.w), v);
+  }
+});
+T("比例接近 1、資料晚到：價只換一次", G => {
+  const x = start(G);
+  G.casStockRoll(x.house, D2, {});
+  x.house.stk.tw = { day: D2, st: "open" };
+  x.house.stk.px[ID] = x.house.stk.prev[ID] = 1250; // 價已經是新比例的
+  G.casStockTwApply(x.house, { day: D2, sp: { [ID]: { day: D2, ex: D2, r: 0.8, old: 1000 / G.NUM.casino.stock.peg.tw } } }, D2, at(D2, 0));
+  assert.strictEqual(x.house.stk.px[ID], 1250);
+});
+T("開盤價跟記的一樣、現價差很多：一樣停", G => {
+  const x = start(G);
+  x.doc = G.twDocRoll(x.doc, D2, 5);
+  assert.ok(G.twApply(x.doc, G.twNeed(x.doc, 0), 0, { [ID]: { open: 1000, prev: 1000, px: 10000, lag: 0 }, islandforge: { open: 500, prev: 500, px: 500, lag: 0 } }, "祕密", "tw"));
+  assert.ok(x.doc.hold[ID], "要停");
+});
+T("停住的時候掛著的單可以取消，錢退回來", G => {
+  const x = start(G), chips = x.w.chips;
+  const o = G.casStockOrder(x.w, x.house, "buy", ID, 3, 900, D1, at(D1, 0)); assert.ok(o.ok, o.reason);
+  step(G, x, D2, NEW, NEW);
+  stopped(G, x, D2);
+  const r = G.casStockCancel(x.w, G.casStockFix(x.w).orders[0].no, D2, at(D2, 0), x.house); assert.ok(r.ok, r.reason);
+  assert.strictEqual(x.w.chips, chips);
+});
+T("大分割的館方持股：股數照股數比例，不會多出幾百股", G => {
+  const x = start(G), I = G.casInvestFix(x.house);
+  I.pool[IV].own[ID] = 1000; I.pool[IV].cost[ID] = 1000000;
+  step(G, x, D2, 16.67, 16.67, info([split(D2, 60)]));
+  G.casInvestFix(x.house);
+  assert.strictEqual(I.pool[IV].own[ID], 60000);
+});
+T("帳戶裡有停住的股票：館方基金、館友基金的申購贖回先排著，看得出在等什麼", G => {
+  const x = start(G), fund = G.NUM.casino.mf.funds.find(f => f.ids.includes("greeneye"));
+  x.house.stk.hold = { greeneye: D2 };
+  const r = G.casMfSub(x.w, x.house, fund.id, 100000, D2, at(D2, 0)); assert.ok(r.ok && r.wait, r.reason);
+  assert.ok(r.lines[0].includes("暫停買賣"), r.lines[0]);
+  assert.ok(G.casMfView(x.w, x.house, D2, at(D2, 0)).funds.find(f => f.id === fund.id).held);
+  const lead = G.casWalletFix(G.casWalletNew(), D2); lead.chips = 100000000; G.casLevFix(lead, D2);
+  G.casCopyFix(lead).lead = lead.cp.lead || G.casCopyFix(lead).lead;
+  assert.strictEqual(G.casFundPendWhy({ held: true, wait: ["tw"] }), "held");
+});
+
+T("館方基金：裡面的股票換股數，淨值不跳（價晚到、早到都一樣）", G => {
+  const fund = G.NUM.casino.mf.funds.find(f => f.ids.includes("greeneye")), US = "greeneye";
+  for (const [r, px] of [[0.1, 100], [60, 100], [0.1, 1000]]) { // 第三組：價早就是新比例的
+    const house = G.casHouseFix(G.casHouseNew(), D1).house, H = G.casStockHouseFix(house);
+    H.day = D1; H.px[US] = 100; G.casMfHouseFix(house);
+    const nav = G.casMfNav(house, fund.id);
+    H.px[US] = px;
+    G.casStockUsApply(house, { day: D2, sp: { [US]: { day: D2, ex: D2, r, old: 100 } } }, D2, at(D2, 0));
+    assert.ok(Math.abs(G.casMfNav(house, fund.id) - nav) < 0.05, "r=" + r + " px=" + px + "：" + nav + " → " + G.casMfNav(house, fund.id));
+  }
+});
+
+// ---------- 隨機：什麼都有、資料什麼時候到都一樣 ----------
+T("隨機：現股、槓桿多空、掛單、館方投資一起換；準時、晚一天、晚好幾天、重跑，總值差不超過零頭", G => {
+  G.NUM.casino.stockLev.levByCredit = [[0, 5]];
+  for (const m of ["tw", "us"]) Object.assign(G.NUM.casino.stockLev.byMk[m], { interestPct: 0, borrowPct: 0 });
+  let seed = 7;
+  const rnd = n => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  for (let k = 0; k < 48; k++) {
+    const r = [0.1, 0.25, 0.5, 60, 100][rnd(5)], when = ["準時", "晚一天", "晚好幾天", "重跑"][k % 4], tag = "第 " + k + " 次 r=" + r + " " + when;
+    const x = start(G), more = 20 + rnd(500), L = 100 + rnd(300), S = 100 + rnd(300);
+    assert.ok(G.casStockBuy(x.w, x.house, ID, more, D1, at(D1, 0)).ok);
+    assert.ok(G.casLevOpen(x.w, x.house, { id: ID, side: "long", lev: 2, qty: L, hold: true }, D1, at(D1, 0)).ok);
+    assert.ok(G.casLevOpen(x.w, x.house, { id: ID, side: "short", lev: 2, qty: S, hold: true }, D1, at(D1, 0)).ok);
+    const I = G.casInvestFix(x.house); I.pool[IV].own[ID] = 100 + rnd(900); I.pool[IV].cost[ID] = 1;
+    const total = () => x.w.chips + (G.casStockFix(x.w).own[ID] || 0) * x.house.stk.px[ID] + G.casLevFix(x.w).pos.reduce((a, p) => a + G.casLevEquity(p, x.house.stk.px[ID]), 0)
+      + (I.pool[IV].own[ID] || 0) * x.house.stk.px[ID] + I.pool[IV].pnl;
+    const before = total();
+    assert.ok(G.casStockOrder(x.w, x.house, "buy", ID, 3, 500, D1, at(D1, 0)).ok);
+    assert.ok(G.casStockOrder(x.w, x.house, "sell", ID, 5, 3000, D1, at(D1, 0)).ok);
+    const real = Math.round(1000 / r * 100) / 100, i = info([split(D2, r)]);
+    const late = when === "晚一天" ? [D2] : when === "晚好幾天" ? [D2, D3, D4] : [];
+    for (const d of late) step(G, x, d, real, real);
+    const d = late.length === 0 ? D2 : late.length === 1 ? D3 : "2026-11-20";
+    step(G, x, d, real, real, i);
+    assert.ok(!x.doc.stale[ID], tag + "：要開");
+    const settle = () => { G.casStockPegSync(x.w, x.house); G.casLevSweep(x.w, x.house, d, at(d, 0)); G.casInvestFix(x.house); };
+    settle();
+    if (when === "重跑") for (let n = 0; n < 2; n++) { G.casStockTwApply(x.house, x.doc, d, at(d, 0)); G.casStockReals(x.house, x.doc, null); settle(); }
+    assert.strictEqual(G.casStockFix(x.w).orders.length, 0, tag + "：掛單取消");
+    assert.strictEqual(G.casLevFix(x.w).pos.length, 2, tag + "：槓桿單都在");
+    const shares = G.casStockFix(x.w).own[ID] + G.casLevFix(x.w).pos.reduce((a, p) => a + p.qty, 0) + I.pool[IV].own[ID];
+    const slack = 10 + shares * 0.011; // 新價捨到分
+    assert.ok(Math.abs(total() - before) <= slack, tag + "：" + before + " → " + total() + "（容許 " + Math.round(slack) + "）");
+  }
+});
+
 console.log(`股價比例：${pass} 過、${fail} 沒過`);
 process.exit(fail ? 1 : 0);

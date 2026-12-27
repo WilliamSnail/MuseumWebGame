@@ -183,7 +183,8 @@ export function twHold(doc, id, prev, info, px) {
   if (bad) { if (!doc.hold) doc.hold = {}; doc.hold[id] = held || doc.day; return true; }
   if (held) delete doc.hold[id];
   if (hit && big(hit)) {
-    if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: hit.r };
+    if (!doc.sp) doc.sp = {}; doc.sp[id] = { day: doc.day, r: hit.r, ex: hit.ex, old: ref[0] };
+    doc.ref[id] = [prev, doc.day]; if (doc.R) delete doc.R[id]; // 記的價馬上換成新的：之後一直沒有新價，隔天也不會再換一次
     if (doc.prevReal && okPx(doc.prevReal[id]) && !near(prev / doc.prevReal[id])) delete doc.prevReal[id]; // 盤中才換：今天的基準重記
   }
   return false;
@@ -272,7 +273,7 @@ export function twApply(doc, need, idx, got, secret, mk, info) {
   if (need.kind === "giveup") { doc.closed = true; return true; }
   const g = got && typeof got === "object" ? got : {};
   if (need.kind === "open") {
-    const okIds = IDS.filter(id => g[id] && okPx(g[id].open) && okPx(g[id].prev) && !twHold(doc, id, g[id].prev, info, g[id].open));
+    const okIds = IDS.filter(id => g[id] && okPx(g[id].open) && okPx(g[id].prev) && !twHold(doc, id, g[id].prev, info, g[id].open) && !(okPx(g[id].px) && twHold(doc, id, g[id].prev, info, g[id].px)));
     if (!okIds.length) return false;
     const j = Math.floor(idx / C.seg);
     doc.openIdx = idx; doc.k = j - 1; doc.stale = {};
