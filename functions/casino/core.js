@@ -105,6 +105,8 @@ const dayCards = day => casEconCards(day, DAY_DATA[day] && DAY_DATA[day].policy)
 
 export const cryptoRng = () => randomInt(0, 0x100000000) / 0x100000000;
 const db = () => getFirestore();
+// 現在坐在德州桌（換戒指手錶時，才需要提醒下一手才換）
+const atHoldem = async uid => { const at = (await rtdb().ref(`partyOf/${uid}`).get()).val(); return !!at && (await db().doc(`casinoHoldem/${at}`).get()).exists; };
 const walletRef = uid => db().doc(`casinoWallets/${uid}`);
 const roundRef = uid => db().doc(`casinoRounds/${uid}`);
 const houseRef = () => db().doc("casinoHouse/main");
@@ -724,7 +726,7 @@ export const casino = onCall(async req => {
     case "relief": return play(req, me, {}, actRelief);
     case "truckItem": return play(req, me, {}, ctx => { const r = casTruckBuy(ctx.w, ctx.house, String(d.k || ""), { id: d.id, day: String(d.day || ""), had: d.had | 0 }, ctx.day); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 在餐車買牌桌道具
     case "ringBuy": return play(req, me, {}, ctx => { const r = casRingBuy(ctx.w, ctx.house, String(d.k || ""), d.id); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 在餐車買戒指、手錶
-    case "ringWear": return play(req, me, {}, ctx => { const r = casRingWear(ctx.w, String(d.k || "")); return r.ok ? shape(ctx, { wore: r }) : no(r); }); // 換戴哪壹只
+    case "ringWear": { const seated = await atHoldem(me.uid); return play(req, me, {}, ctx => { const r = casRingWear(ctx.w, String(d.k || ""), seated); return r.ok ? shape(ctx, { wore: r }) : no(r); }); } // 換戴哪壹只
     case "peddler": return play(req, me, {}, ctx => { const r = casPedBuy(ctx.w, ctx.house, String(d.k || ""), ctx.day, ctx.t, ctx.secret); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 跟兜售的人買眼鏡（決定 0274）
     case "bank": { const r = await play(req, me, {}, ctx => actBank(ctx, d)); if (r && r.ok !== false && String(d.op || "") === "put") await markAct(me.uid, "bank", taipeiDay(now())); return r; } // Yuga Bot 銀行：活存、定存（每日任務「存壹筆」只算存活存，決定 0146）（11-13）
     case "bankHall": return play(req, me, {}, ctx => shape(ctx));
