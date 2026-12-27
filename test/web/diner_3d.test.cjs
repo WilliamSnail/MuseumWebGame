@@ -14,6 +14,20 @@ test("伺服器還沒回：停著等，不先說付好了、托盤不變；回�
 test("感應的時候卡靠在按鍵上，不蓋到螢幕（電腦、手機都是）", async () => {
   for (const [w, h] of [[858, 238], [640, 190], [329, 150]]) { const { it } = await open(w, h), r = reply(), p = it.pay("chicken", 100, r.p); let min = 99; for (let i = 0; i < 60; i++) { await pass(0.03); if (it.peek().card) min = Math.min(min, it.peek().gap); } r.ok(true); await until(p); assert.ok(min > -h * 0.02, `${w}×${h}：卡蓋住螢幕 ${-min} 點`); }
 });
+test("貴的刷卡有排場：100 萬起黑金卡 2.5 秒內，1,000 萬起再拋起來 4 秒內；買第二次照樣演完", async () => {
+  const { it } = await open(), ring = "ticket1"; for (const [price, min, max] of [[999999, 0.4, 1.5], [1000000, 2, 2.5], [9999999, 2, 2.5], [10000000, 3.2, 4], [10000000, 3.2, 4]]) {
+    let paid = 0, black = false, dark = 0; const p = it.pay(ring, price, Promise.resolve(true), () => paid++); let end = false; p.then(() => { end = true; }); const t = F.now; while (!end && F.now - t < 6) { await pass(0.02); const k = it.peek(); black = black || k.black; dark = Math.max(dark, k.dim); }
+    const s = F.now - t; assert.ok(s >= min && s <= max, `${price}：${s} 秒`); assert.strictEqual(black, price >= 1e6, `${price}：黑金卡`); assert.strictEqual(dark > 3, price >= 1e7, `${price}：燈暗下來`); assert.strictEqual(paid, 1);
+    const k = it.peek(); assert.deepStrictEqual([k.on, k.card, k.black, k.dim, k.pad], [ring, false, false, 0, price >= 1e7], "演完要收乾淨、燈要亮回來"); assert.strictEqual(F.jobs.length, 0);
+  }
+});
+test("黑金卡耍的時候：不蓋到螢幕、不出框（電腦、手機都是）", async () => {
+  for (const [w, h] of [[858, 238], [871, 172], [329, 150], [314, 150], [329, 92]]) for (const price of [2e6, 2e8]) { const { it } = await open(w, h), r = reply(), p = it.pay("admiral", price, r.p); let cover = 0, top = 99; for (let i = 0; i < 130; i++) { await pass(0.02); const k = it.peek(); if (k.card) { cover = Math.max(cover, k.cover); top = Math.min(top, k.top); } } r.ok(true); await until(p); assert.ok(cover < 0.03, `${w}×${h} ${price}：蓋住螢幕 ${Math.round(cover * 100)}%`); assert.ok(top >= 0, `${w}×${h} ${price}：出框 ${-top} 點`); }
+});
+test("貴的沒付成、中途跳過：黑金卡收掉，燈照舊，托盤不變", async () => {
+  const { it } = await open(); it.show("tea"); let paid = 0; assert.strictEqual((await until(it.pay("admiral", 2e8, Promise.resolve(false), () => paid++)))[0], false); let k = it.peek(); assert.deepStrictEqual([k.on, k.card, k.black, k.dim, k.pad, paid], ["tea", false, false, 0, false, 0]);
+  const p = it.pay("admiral", 2e8, Promise.resolve(true)); await pass(2.6); it.skip(); assert.ok((await until(p))[1] < 0.1); k = it.peek(); assert.deepStrictEqual([k.on, k.card, k.black, k.dim], ["admiral", false, false, 0]); it.show("tea"); assert.strictEqual(it.peek().pad, false);
+});
 test("失敗、連線斷掉：卡收回去，托盤還是原來那樣", async () => {
   const { it } = await open(); it.show("tea"); for (const bad of [Promise.resolve(false), Promise.reject(new Error("斷線"))]) { const [v] = await until(it.pay("sushi", 50, bad)); assert.strictEqual(v, false); assert.deepStrictEqual([it.peek().on, it.peek().card, it.peek().busy], ["tea", false, false]); assert.doesNotMatch(spoke(), /付好了/); }
 });
