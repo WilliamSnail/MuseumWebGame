@@ -78,6 +78,9 @@ export function clearSpot(p, full, wide, keep, rather) { // p 名牌、keep 和 
   }
   return best;
 }
+// 手伸著的時候翻了新的公共牌：cards 是桌上每張公共牌的框，had 是手伸出來的時候幾張，hand 是手佔的地方。新的那張被手蓋到就要先收手
+export const inTheWay = (cards, had, hand) => cards.slice(had).some(q => q.r > hand.l && q.l < hand.r && q.b > hand.t && q.t < hand.b);
+const AWAY = 0.15; // 先收手的時候幾秒收完
 async function lookAtWatch(S, m, { host, from, mine, box, spin }, over) { // spin：轉的是戒指，不是看錶
   const { scene, st } = S, name = (from.querySelector(".seats-plate") || from).getBoundingClientRect(), p = { l: name.left - box.left, r: name.right - box.left, y: name.top - box.top + name.height * 0.55, t: name.top - box.top, b: name.bottom - box.top };
   // 往桌子中間伸；自己的看哪邊沒有自己的牌
@@ -90,7 +93,11 @@ async function lookAtWatch(S, m, { host, from, mine, box, spin }, over) { // spi
   const now = new Date(Date.now() + 8 * 3600000); m.parts.turn(side); m.parts.time(now.getUTCHours(), now.getUTCMinutes()); m.parts.cut.normal.set(side, 0, 0); m.parts.cut.constant = -side * x0; dark.material.clippingPlanes = [m.parts.cut]; // 指針是台灣現在的時間
   const pose = t => { const on = easeOut(span(t, 0, 0.2)) * (1 - soft(span(t, 0.8, 1))); all.position.set(x0 + side * s * (0.95 - ARM * (1 - on)), -y, 60); m.g.rotation.z = side * (0.16 - 0.1 * soft(span(t, 0.16, 0.34))); m.g.rotation.x = -0.25 * (1 - soft(span(t, 0.14, 0.32))); m.parts.gears.forEach(g => { g.rotation.z = t * g.userData.speed; }); dark.material.opacity = 0.55 * on; if (m.parts.ring && spin) m.parts.ring(soft(span(t, 0.12, 0.3)) * (1 - soft(span(t, 0.68, 0.82))), TAU * 3 * soft(span(t, 0.18, 0.8))); };
   pose(0); S.show(); const watch = new MutationObserver(() => { if (!S.gone() && host.isConnected && !st.canvas.isConnected && st.view) S.show(); }); watch.observe(host, { childList: true });
-  await st.run(spin ? RING_SEC : LOOK_SEC, t => { if (!over() && !S.gone()) pose(t); }, t => t); watch.disconnect();
+  const sec = spin ? RING_SEC : LOOK_SEC, board = () => [...host.querySelectorAll(".hd-board .cas-card")].map(e => e.getBoundingClientRect()).map(q => ({ l: q.left - box.left, r: q.right - box.left, t: q.top - box.top, b: q.bottom - box.top })), had = board().length, hand = { l: side > 0 ? x0 : x0 - ARM * s, r: side > 0 ? x0 + ARM * s : x0, t: y - TALL[0] * s, b: y + TALL[1] * s }; let off = null; // off：從第幾成開始收
+  await new Promise(gone => { st.run(sec, t => {
+    if (over() || S.gone()) return; if (off == null && t < 0.8 && inTheWay(board(), had, hand)) off = t;
+    if (off == null) { pose(t); return; } const k = (t - off) * sec / AWAY; if (k >= 1) gone(); else pose(0.8 + 0.2 * k);
+  }, t => t).then(gone); }); watch.disconnect();
 }
 
 let turn = Promise.resolve(); // 壹個演完再下壹個
