@@ -454,37 +454,84 @@ T("戒指款式：在意的旅客比較信；黑石戒被抓忘得快；佩佩�
 });
 T("戒指款式：壹手只算壹款（開牌時記下），打到壹半換下壹手才算", G => {
   G.NUM.casino.rings.on = true;
-  for (const [first, then, secs] of [["gold", "pepe", 2000], ["pepe", "gold", 0]]) {
+  for (const [first, then] of [["silver", "pepe"], ["pepe", "silver"]]) {
     const { t, ctx, a, hand } = ringTable(G), h = ctx.wallets[a].hdi;
-    h.wear = first; G.hiStart(t, ctx); h.wear = then;
-    assert.strictEqual(G.hiExtraMs(t, a, ctx), secs);
+    h.wear = first; h.watch = "gold"; G.hiStart(t, ctx); h.wear = then; h.watch = "gear";
+    assert.strictEqual(G.hiExtraMs(t, a, ctx), 5000);
     assert.ok(G.hiRing(t, a, ctx, hand).ok); assert.strictEqual(h.read.extra || 0, first === "pepe" ? 1 : 0);
-    const v = G.hiView(t, a, ctx); assert.deepStrictEqual([v.wear, v.wearNext], [first, then]);
+    const v = G.hiView(t, a, ctx); assert.deepStrictEqual([v.wear, v.wearNext, v.watch, v.watchNext], [first, then, "gold", "gear"]);
   }
 });
-T("戴手錶按那壹格：不算轉戒指騙人，旅客不會照它蓋牌，攤牌輸了也不記", G => {
+T("看手錶：不算轉戒指騙人，旅客不會照它蓋牌，攤牌輸了也不記；戒指另外照轉", G => {
   G.NUM.casino.rings.on = true;
-  const x = ringTable(G), { t, ctx, a, npc, hand } = x; t.seats[npc].npc = { id: "v-bin", style: "wild" }; t.seats[a].worn = "gold"; ctx.wallets[a].hdi.wear = "gold";
-  assert.ok(G.hiRing(t, a, ctx, hand).ok); bet(t, a, npc);
+  const x = ringTable(G), { t, ctx, a, npc, hand } = x; t.seats[npc].npc = { id: "v-bin", style: "wild" }; t.seats[a].watch = "gold"; ctx.wallets[a].hdi.watch = "gold";
+  assert.ok(G.hiWatch(t, a, ctx, hand).ok); assert.ok(G.hiWatch(t, a, ctx, hand).again); assert.strictEqual((ctx.wallets[a].hdi.read || {}).n || 0, 0); bet(t, a, npc);
   assert.strictEqual(G.hiNpcPlan(t, npc, { a: "call", to: 0 }, 1, ctx, () => 0).a, "call");
-  t.res = { how: "showdown", winners: [npc] }; G.hiSettle(t, ctx); assert.strictEqual(ctx.wallets[a].hdi.read.fake || 0, 0);
+  t.res = { how: "showdown", winners: [npc] }; G.hiSettle(t, ctx); assert.strictEqual((ctx.wallets[a].hdi.read || {}).fake || 0, 0);
 });
 T("換了戒指：上壹手戴的跟這手不壹樣才算；第壹手、換成手錶、開關關著都不算", G => {
   G.NUM.casino.rings.on = true;
   const { t, ctx, a } = ringTable(G), h = ctx.wallets[a].hdi, deal = k => { h.wear = k; return G.hiStart(t, ctx); };
   delete t.seats[a].lastWorn;
-  assert.strictEqual(deal("silver"), null, "第壹手"); assert.strictEqual(deal("silver"), null); assert.strictEqual(deal("ruby"), a); assert.strictEqual(deal("gold"), null, "換成手錶");
+  assert.strictEqual(deal("silver"), null, "第壹手"); assert.strictEqual(deal("silver"), null); assert.strictEqual(deal("ruby"), a); h.watch = "gold"; assert.strictEqual(deal("ruby"), null, "只換手錶");
   assert.strictEqual(deal("jade"), a); G.NUM.casino.rings.on = false; assert.strictEqual(deal("ruby"), null); assert.strictEqual(deal("silver"), null);
 });
 T("座位看得到戴的款式：關著、玉尾戒、旅客不送；打到一半換款還是舊的", G => {
   const { t, ctx, a, others } = setup(G), b = others[0], R = G.NUM.casino.rings, h = ctx.wallets[a].hdi, seat = u => G.casHView(t, b, NOW, ctx).seats.find(s => s.uid === u);
-  h.wear = "gold"; t.seats[a].worn = "gold"; R.on = false;
-  assert.ok(!("worn" in seat(a)));
+  h.wear = "ruby"; h.watch = "gold"; t.seats[a].worn = "ruby"; t.seats[a].watch = "gold"; R.on = false;
+  assert.ok(!("worn" in seat(a)) && !("watch" in seat(a)));
   R.on = true;
-  assert.strictEqual(seat(a).worn, "gold"); assert.ok(!("worn" in seat(b)), "玉尾戒不送");
-  h.wear = "silver"; assert.strictEqual(seat(a).worn, "gold", "這手算舊的那款");
-  t.phase = "wait"; assert.strictEqual(seat(a).worn, "silver", "沒開局送現在戴的");
+  assert.deepStrictEqual(JSON.stringify([seat(a).worn, seat(a).watch]), JSON.stringify(["ruby", "gold"])); assert.ok(!("worn" in seat(b)) && !("watch" in seat(b)), "玉尾戒、沒戴手錶不送");
+  h.wear = "silver"; delete h.watch; assert.strictEqual(seat(a).worn, "ruby", "這手算舊的那款"); assert.strictEqual(seat(a).watch, "gold");
+  t.phase = "wait"; assert.strictEqual(seat(a).worn, "silver", "沒開局送現在戴的"); assert.ok(!("watch" in seat(a)));
   t.seats[a].npc = { id: "v-bin" }; assert.ok(!("worn" in seat(a)));
+});
+T("舊資料手錶記在戒指那格：照樣算手錶、戒指是玉尾戒；換過就搬到手錶那格", G => {
+  G.NUM.casino.rings.on = true;
+  const { t, ctx, a, hand } = ringTable(G), w = ctx.wallets[a], h = w.hdi;
+  h.wear = "gold"; delete h.watch; t.seats[a].worn = "gold"; delete t.seats[a].watch;
+  assert.strictEqual(G.hiWorn(w), "jade"); assert.strictEqual(G.hiWatchOn(w), "gold"); assert.strictEqual(G.hiExtraMs(t, a, ctx), 5000, "舊牌桌資料接得上");
+  h.rings = ["gold", "silver"];
+  assert.ok(G.casRingWear(w, "silver").ok); assert.deepStrictEqual(JSON.stringify([h.wear, h.watch]), JSON.stringify(["silver", "gold"]));
+  assert.ok(G.casRingWear(w, "nowatch").ok); assert.strictEqual(G.hiWatchOn(w), ""); assert.strictEqual(G.hiWorn(w), "silver");
+  assert.ok(!("note" in G.casRingWear(w, "gold", false)), "不在牌桌上不提醒"); assert.ok(G.casRingWear(w, "gold", true).note);
+});
+T("手錶和巧克力可以疊加：每款錶再吃巧克力，截止時間多兩樣加起來，重送不再加，戴戒指也一樣", G => {
+  G.NUM.casino.rings.on = true;
+  for (const [k, secs] of [["gold", 5], ["square", 6], ["chain", 7], ["gear", 8]]) {
+    const { t, ctx, a, hand } = ringTable(G), h = ctx.wallets[a].hdi, C = G.NUM.casino.holdem.items;
+    h.wear = "ruby"; h.watch = k; G.hiStart(t, ctx);
+    assert.strictEqual(G.hiExtraMs(t, a, ctx), secs * 1000);
+    t.toAct = a; t.deadline = 1000000 + G.hiExtraMs(t, a, ctx); h.choco = 2;
+    assert.ok(G.hiChoco(t, a, ctx, hand).ok); assert.strictEqual(t.deadline, 1000000 + secs * 1000 + C.chocoMs);
+    assert.ok(G.hiChoco(t, a, ctx, hand).again); assert.strictEqual(t.deadline, 1000000 + secs * 1000 + C.chocoMs); assert.strictEqual(h.choco, 1);
+  }
+});
+T("同一手轉戒指又看錶：兩樣都做、旅客最多接一句；看錶不讓旅客多信一次", G => {
+  G.NUM.casino.rings.on = true; G.NUM.casino.holdem.say.p.ring = 100; G.NUM.casino.holdem.say.p.watch = 100; G.NUM.casino.holdem.say.p.ringrich = 100;
+  const { t, ctx, a, npc, hand } = ringTable(G), h = ctx.wallets[a].hdi; t.seats[npc].npc = { id: "v-bin", style: "wild" };
+  h.wear = "pepe"; h.watch = "gold"; t.seats[a].worn = "pepe"; t.seats[a].watch = "gold"; t.toAct = a; t.seats[npc].st = "in"; t.talk = []; t.said = 0;
+  const n = () => (t.talk || []).length;
+  assert.ok(G.casHItem(t, a, { item: "ring", hand }, ctx).ok); const one = n(); assert.strictEqual(one, 1);
+  assert.ok(G.casHItem(t, a, { item: "watch", hand }, ctx).ok); assert.strictEqual(n(), one);
+  assert.strictEqual(h.read.n, 1);
+});
+T("旅客因為信了戒指蓋牌：原因另外記 ringfold；開關關著完全照舊", G => {
+  G.NUM.casino.rings.on = true;
+  const run = on => { const x = ringTable(G), { t, ctx, a, npc, hand } = x; G.NUM.casino.rings.on = on; t.seats[npc].npc = { id: "v-bin", style: "wild" };
+    ctx.wallets[a].hdi.wear = "silver"; t.seats[a].worn = "silver"; assert.ok(G.hiRing(t, a, ctx, hand).ok); bet(t, a, npc);
+    return G.hiNpcPlan(t, npc, { a: "call", to: 0 }, 1, ctx, () => 0).why; };
+  assert.strictEqual(run(true), "ringfold"); assert.strictEqual(run(false), "back");
+});
+T("新台詞場合：信了戒指蓋牌的那位自己說；佩佩戒、黑石戒旁人用 ringrich", G => {
+  G.NUM.casino.rings.on = true; Object.assign(G.NUM.casino.holdem.say.p, { ringfold: 100, ringrich: 100 });
+  const open = G.HD_ITEM_OPEN, mine = k => open[k]["v-bin"].flatMap(x => x.split("｜"));
+  const { t, ctx, a, npc, hand } = ringTable(G), h = ctx.wallets[a].hdi; t.seats[npc].npc = { id: "v-bin", style: "wild", quirk: "ringfold" };
+  t.talk = []; t.said = 0; t.seats[npc].st = "fold"; G.hdSayAct(t, ctx, t.seats[npc], "fold", []);
+  assert.ok((t.talk || []).some(x => mine("ringfold").includes(x.text)), JSON.stringify(t.talk));
+  t.talk = []; t.said = 0; t.seats[npc].npc.said = 0; t.seats[npc].st = "in"; h.wear = "black"; t.seats[a].worn = "black"; t.toAct = a;
+  assert.ok(G.casHItem(t, a, { item: "ring", hand }, ctx).ok);
+  assert.ok(t.talk.length && mine("ringrich").includes(t.talk[0].text), JSON.stringify(t.talk));
 });
 console.log(`holdem_items: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
