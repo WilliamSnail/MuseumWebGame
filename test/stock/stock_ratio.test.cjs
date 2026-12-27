@@ -222,6 +222,17 @@ T("1 拆 60：股數乘 60，總值不變", G => {
   assert.strictEqual(G.casStockFix(x.w).own[ID], 600);
   assert.ok(Math.abs(worth(G, x.house, x.w) - v) <= 6, "差超過新價的四捨五入（600 股 × 0.01）：" + (worth(G, x.house, x.w) - v));
 });
+T("股數合併資料晚超過 5 天：停住；放行並補換，股數照比例換一次", G => {
+  const x = start(G), v = value(G, x.house, x.w), ev = info([split(D2, 2 / 3)]);
+  for (const d of [D2, D3, D4, "2026-11-20", "2026-11-23"]) step(G, x, d, 1500, 1500);
+  G.casStockSetDiv(x.house, ev); step(G, x, "2026-11-24", 1500, 1500, ev);
+  stopped(G, x, "2026-11-24");
+  G.NUM.casino.stock.unhold = G.NUM.casino.stock.unholdSp = { [ID]: x.doc.hold[ID] };
+  step(G, x, "2026-11-25", 1500, 1500, ev); step(G, x, "2026-11-26", 1500, 1500, ev);
+  assert.ok(!x.doc.stale[ID]);
+  assert.strictEqual(G.casStockFix(x.w).own[ID], 6);
+  assert.ok(value(G, x.house, x.w) <= v, "不多給");
+});
 T("資料晚兩天到：之前停著，到了才換；錢包隔很多天才回來也照換", G => {
   const x = start(G), v = worth(G, x.house, x.w);
   step(G, x, D2, NEW, NEW);
