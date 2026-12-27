@@ -46,13 +46,13 @@ walk(async () => {
   ck("乙看到甲名牌邊的曲名", await shows(B, note(name1)), "♪ " + name1);
   ck("甲自己也看到", await shows(A, note(name1), 5000));
   await B.shot("1_乙看到曲名"); await A.shot("1_甲");
-  if (LOUD) { await sleep(1500); ck("放出來了：甲、乙各多一首", (await longs(A)) === a0 + 1 && (await longs(B)) === b0 + 1, `甲 +${(await longs(A)) - a0}、乙 +${(await longs(B)) - b0}`); }
+  if (LOUD) { await sleep(1500); ck("放出來了：甲（試聽一次＋放一次）、乙一次", (await longs(A)) === a0 + 2 && (await longs(B)) === b0 + 1, `甲 +${(await longs(A)) - a0}、乙 +${(await longs(B)) - b0}`); }
   ck("放完前乙的鈕按不下去", await shows(B, `${radio}?.classList.contains("off")`, 5000) && /等這首放完/.test(await label(B)), await label(B));
   const no = await B.call("casinoHoldem", { act: "item", pid, item: "radio", hand: (await view(B)).hand, tune: HD_TUNES[0].id });
   ck("放完前伺服器不收乙的", no.ok === false, no.reason);
-  await sleep(Math.max(0, t0 + MS - 2500 - Date.now()));
-  ck("快放完時曲名還在", await B.has(note(name1)));
-  await sleep(4000);
+  { const t = Date.now(); while (Date.now() - t < MS + 6000 && (await B.has(note(name1)))) await sleep(200);
+    const lasted = (Date.now() - t0) / 1000; ck("曲名留到放完", lasted > MS / 1000 - 3, `按下去算起 ${lasted.toFixed(1)} 秒收掉，一首最長 ${MS / 1000} 秒`); }
+  await sleep(1500);
   ck("放完曲名收掉", !(await B.has(note(name1))));
   ck("放完乙的鈕自己亮回來", await shows(B, `!!${radio} && !${radio}.classList.contains("off")`, 8000), await label(B));
 
@@ -109,13 +109,13 @@ walk(async () => {
   if (LOUD) { await sleep(2500); ck("關掉聽別人的：乙那邊沒有放", (await longs(B)) === b0, `多 ${(await longs(B)) - b0}`); }
   await sleep(MS); v = await go(x => x.phase === "play", "乙自己放"); b0 = await longs(B);
   await playOn(B, 1);
-  if (LOUD) { await sleep(2500); ck("關掉以後乙自己按的照樣聽得到", (await longs(B)) === b0 + 1, `多 ${(await longs(B)) - b0}`); }
+  if (LOUD) { await sleep(2500); ck("關掉以後乙自己按的照樣聽得到（試聽＋放）", (await longs(B)) === b0 + 2, `多 ${(await longs(B)) - b0}`); }
   else log("自己電腦上沒開聲音：有沒有放出來那幾項沒量");
 
   // —— 小卡不蓋住自己的牌（電腦和手機各量一次）
   await sleep(MS);
   for (const X of [A, B]) {
-    v = await go(x => x.phase === "play" && x.seats.some(s => s.uid === X.uid), "量小卡那一手"); await sleep(1500);
+    await go(x => x.phase === "play" && x.toAct === X.uid, "量小卡那一手"); await sleep(1200);
     await X.press(radio, "收音機那格"); await sleep(600);
     const over = await X.B.run(`(() => { const c = document.querySelector(".hdi-card"); if (!c) return "沒有小卡"; const r = c.getBoundingClientRect(); const cards = [...document.querySelectorAll(".at-me .seats-cards .cas-card")].map(e => e.getBoundingClientRect()).filter(b => b.width); if (!cards.length) return "看不到自己的牌"; const hit = cards.filter(b => Math.min(r.right, b.right) - Math.max(r.left, b.left) > 2 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 2); return hit.length ? "蓋住 " + hit.length + " 張" : "沒蓋住"; })()`);
     ck(X.nick + "：收音機小卡沒蓋住自己的牌", over === "沒蓋住", over); await X.shot("4_" + X.nick + "_小卡");
@@ -128,8 +128,9 @@ walk(async () => {
     v = await go(x => x.phase === "play" && x.toAct === A.uid, "輪到甲"); hand = v.hand;
     await sleep(MS);
     if ((await view(A)).toAct !== A.uid || (await view(A)).hand !== hand) continue;
-    const t = Date.now(), n = await playOn(A, 2);
     if (await A.has(A.btn("/^蓋牌/"))) await A.press(A.btn("/^蓋牌/"), "蓋牌");
+    await sleep(2500);
+    const t = Date.now(), n = await playOn(A, 2);
     while (Date.now() - t < MS - 1200) { const w = await view(B); if (w.hand > hand) { crossed = true; break; } if (w.toAct === B.uid) await act(B); else await sleep(300); }
     if (crossed) {
       await sleep(400);
@@ -155,13 +156,14 @@ walk(async () => {
   await sleep(MS);
   const who = await A.call("casinoHoldem", { act: "npcWho", pid });
   let guest = null;
-  for (const y of (who.who || []).slice(0, 5)) { const r = await A.call("casinoHoldem", { act: "npcInvite", pid, npc: y.id }); if (r.invite && r.invite.accepted) { guest = r.invite.name || y.name; break; } }
+  const talky = ["v-jie", "v-wei", "v-bin", "v-weima"];
+  for (const y of (who.who || []).slice().sort((a, b) => talky.includes(b.id) - talky.includes(a.id)).slice(0, 5)) { const r = await A.call("casinoHoldem", { act: "npcInvite", pid, npc: y.id }); if (r.invite && r.invite.accepted) { guest = r.invite.name || y.name; break; } }
   if (!guest) log("沒有旅客肯來：接話那項沒量到");
   else {
     let said = 0, plays = 0, lines = [];
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 24 && said < 2; k++) {
       await sleep(MS);
-      v = await go(x => x.phase === "play" && x.hand > hand && x.seats.length > 2, "有旅客的下一手"); hand = v.hand;
+      v = await go(x => x.phase === "play" && x.hand > hand && x.seats.length > 2 && x.toAct === A.uid, "有旅客的下一手"); hand = v.hand;
       const before = JSON.stringify((await view(A)).talk || []);
       const r = await A.call("casinoHoldem", { act: "item", pid, item: "radio", hand, tune: HD_TUNES[k % 5].id });
       if (r.ok === false) continue;
@@ -174,7 +176,7 @@ walk(async () => {
 
   // —— 離桌
   await sleep(MS);
-  v = await go(x => x.phase === "play", "離桌那一手");
+  hand = (await view(A)).hand; v = await go(x => x.phase === "play" && x.hand > hand, "離桌那一手");
   const n7 = await playOn(A, 4); ck("離桌前乙看得到", await shows(B, note(n7)));
   await A.call("partyAction", { pid, act: "leave" }); await sleep(4000);
   ck("甲離桌後，乙那邊曲名收掉", !(await B.has(note(n7))));
