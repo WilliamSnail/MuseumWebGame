@@ -112,5 +112,74 @@ walk(async () => {
   if (LOUD) { await sleep(2500); ck("關掉以後乙自己按的照樣聽得到", (await longs(B)) === b0 + 1, `多 ${(await longs(B)) - b0}`); }
   else log("自己電腦上沒開聲音：有沒有放出來那幾項沒量");
 
+  // —— 小卡不蓋住自己的牌（電腦和手機各量一次）
+  await sleep(MS);
+  for (const X of [A, B]) {
+    v = await go(x => x.phase === "play" && x.seats.some(s => s.uid === X.uid), "量小卡那一手"); await sleep(1500);
+    await X.press(radio, "收音機那格"); await sleep(600);
+    const over = await X.B.run(`(() => { const c = document.querySelector(".hdi-card"); if (!c) return "沒有小卡"; const r = c.getBoundingClientRect(); const cards = [...document.querySelectorAll(".at-me .seats-cards .cas-card")].map(e => e.getBoundingClientRect()).filter(b => b.width); if (!cards.length) return "看不到自己的牌"; const hit = cards.filter(b => Math.min(r.right, b.right) - Math.max(r.left, b.left) > 2 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 2); return hit.length ? "蓋住 " + hit.length + " 張" : "沒蓋住"; })()`);
+    ck(X.nick + "：收音機小卡沒蓋住自己的牌", over === "沒蓋住", over); await X.shot("4_" + X.nick + "_小卡");
+    await X.press(radio, "收起小卡"); await sleep(600);
+  }
+
+  // —— 放到下一手還在、放完會收：放完馬上蓋牌讓這手結束
+  let crossed = false;
+  for (let k = 0; k < 4 && !crossed; k++) {
+    v = await go(x => x.phase === "play" && x.toAct === A.uid, "輪到甲"); hand = v.hand;
+    await sleep(MS);
+    if ((await view(A)).toAct !== A.uid || (await view(A)).hand !== hand) continue;
+    const t = Date.now(), n = await playOn(A, 2);
+    if (await A.has(A.btn("/^蓋牌/"))) await A.press(A.btn("/^蓋牌/"), "蓋牌");
+    while (Date.now() - t < MS - 1200) { const w = await view(B); if (w.hand > hand) { crossed = true; break; } if (w.toAct === B.uid) await act(B); else await sleep(300); }
+    if (crossed) {
+      await sleep(400);
+      ck("換到下一手，曲名還在（還沒放完）", await B.has(note(n)), `放了 ${((Date.now() - t) / 1000).toFixed(1)} 秒`);
+      await sleep(Math.max(0, t + MS + 2000 - Date.now()));
+      ck("下一手放完以後曲名收掉", !(await B.has(note(n))));
+    }
+  }
+  if (!crossed) log("四次都沒能在放完前換手：跨手那項沒量到");
+
+  // —— 重新整理以後狀態對
+  await sleep(MS);
+  v = await go(x => x.phase === "play" && x.toAct, "重整那一手"); hand = v.hand;
+  const n6 = await playOn(B, 3); await sleep(500);
+  await B.B.run("location.reload()"); await sleep(2500); await B.casino("德州"); await sleep(1500); await B.clear(4);
+  if (await B.has(B.btn("/^看懂了/"))) await B.tap("/^看懂了/", "看懂了");
+  v = await view(B);
+  if (v.hand === hand && v.phase === "play") ck("重新整理後同一手：乙的收音機寫放過了", await shows(B, `!!${radio} && ${radio}.classList.contains("off")`) && /放過了|等這首/.test(await label(B)), await label(B));
+  else ck("重新整理後換手了：收音機可以再按", await shows(B, `!!${radio} && !${radio}.classList.contains("off")`, 12000), await label(B));
+  await B.shot("5_重整後");
+
+  // —— 旅客偶爾接一句
+  await sleep(MS);
+  const who = await A.call("casinoHoldem", { act: "npcWho", pid });
+  let guest = null;
+  for (const y of (who.who || []).slice(0, 5)) { const r = await A.call("casinoHoldem", { act: "npcInvite", pid, npc: y.id }); if (r.invite && r.invite.accepted) { guest = r.invite.name || y.name; break; } }
+  if (!guest) log("沒有旅客肯來：接話那項沒量到");
+  else {
+    let said = 0, plays = 0, lines = [];
+    for (let k = 0; k < 6; k++) {
+      await sleep(MS);
+      v = await go(x => x.phase === "play" && x.hand > hand && x.seats.length > 2, "有旅客的下一手"); hand = v.hand;
+      const before = JSON.stringify((await view(A)).talk || []);
+      const r = await A.call("casinoHoldem", { act: "item", pid, item: "radio", hand, tune: HD_TUNES[k % 5].id });
+      if (r.ok === false) continue;
+      plays++; await sleep(1500);
+      const fresh = ((await view(A)).talk || []).filter(x => !before.includes(JSON.stringify(x)));
+      if (fresh.length) { said++; lines.push(fresh.map(x => x.text || x.line || JSON.stringify(x)).join("／").slice(0, 60)); if (said === 1) await A.shot("6_旅客接話"); }
+    }
+    ck("旅客偶爾接一句", said > 0, `放 ${plays} 次、有話 ${said} 次｜${lines.join("；")}`);
+  }
+
+  // —— 離桌
+  await sleep(MS);
+  v = await go(x => x.phase === "play", "離桌那一手");
+  const n7 = await playOn(A, 4); ck("離桌前乙看得到", await shows(B, note(n7)));
+  await A.call("partyAction", { pid, act: "leave" }); await sleep(4000);
+  ck("甲離桌後，乙那邊曲名收掉", !(await B.has(note(n7))));
+  ck("甲離桌後乙的收音機照樣能按", await shows(B, `!!${radio} && !${radio}.classList.contains("off")`, 25000), await label(B));
+  await B.shot("7_甲離桌後");
+
   for (const X of [B, A]) await X.call("partyAction", { pid, act: "leave" });
 });
