@@ -412,8 +412,8 @@ function cheerAct(st) {
   const count = m.pillows.reduce((n, x) => n + x.n, 0), full = k => p != null && v.things.some(t => t.p === p && t.d === k);
   const threw = d => v.things.some(t => t.by === myId() && t.d === d); // 抱枕和香蕉皮分開算
   const none = p == null ? "先點上面壹隻" : "";
-  const noPillow = none || (threw(1) ? "這場丟過了" : !count ? "沒有抱枕了" : full(1) ? "這條跑道有抱枕了" : "");
-  const noPeel = none || (threw(-1) ? "這場丟過了" : full(-1) ? "這條跑道有香蕉皮了" : "");
+  const noPillow = none || (threw(1) ? "這場丟過了" : !count ? "沒有抱枕了" : full(1) ? "跑道有抱枕了" : "");
+  const noPeel = none || (threw(-1) ? "這場丟過了" : full(-1) ? "跑道有香蕉皮了" : "");
   const cheering = p != null && m.cheer === p;
   const drawer = st.pick && !noPillow; // 跟跑的時候同一個抽屜，往上蓋住，別的不動
   return h("div", { class: "race-card" + (drawer ? " race-has-drawer" : "") },
