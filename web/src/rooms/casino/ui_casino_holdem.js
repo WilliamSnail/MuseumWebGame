@@ -124,7 +124,7 @@ function take(st, v) {
   if (prev && prev.pid === v.pid) prev.seats.filter(s => s.npc && !v.seats.some(x => x.uid === s.uid)).forEach(s => { if (!(v.gave || []).some(g => g.npc === s.uid)) note(`${s.nick}先走了。`); }); // 旅客離座：不然只看到位子空掉
   if (was && !me && !st.left) { note("連續兩次沒動作，先請你離座，籌碼回錢包了。想玩再坐下。"); st.buy = 0; } // 被請離座要說壹句
   const gotAt = `${v.pid}.${v.hand}`; if (v.playGot && v.playGot.length && st.gotAt !== gotAt) { st.gotAt = gotAt; gotItem(st, v, { note, draw, alive: () => alive(st) }); } else gotPrep(v);
-  tuneRadio(prev, v); tuneArrive(prev, v, st.justSat); if (me) st.justSat = false; // 出場曲（決定 0274）
+  try { tuneRadio(prev, v); tuneArrive(prev, v, st.justSat); } catch (e) { console.warn(e); } /* 聲音出錯不能擋住牌桌 */ if (me) st.justSat = false; // 出場曲（決定 0274）
   if (v.hi && v.hi.inkDone && st.inkDoneAt !== gotAt) { st.inkDoneAt = gotAt; note(inkDoneSay(v)); }
   st.view = v; st.viewAt = Date.now(); st.left = false;
   if (v.giftNew && v.phase !== "play") showGift(st, v.giftNew); // 打到壹半跳出來會蓋住倒數：等這手打完

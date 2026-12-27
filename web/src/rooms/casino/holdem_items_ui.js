@@ -11,6 +11,7 @@ import { handEl } from "./ui_casino.js";
 import { holdemGiftCard } from "./holdem_gift.js";
 import { itemPic, itemTurn, ringKey } from "./holdem_item_fx.js";
 import { HD_TUNES } from "../../../../shared/casino/tune.js";
+import { radioLeft } from "./holdem_tune.js";
 
 export const isGod = v => !!v && v.ed === "god";
 const cardName = c => CAS_SUITS[Math.floor(c / 13)] + CAS_RANKS[c % 13];
@@ -51,13 +52,6 @@ export function watchKey(st, hi, act) {
 const ORDER = ["choco", "ring", "us", "west", "swap", "regret", "ink", "radio"];
 const LOOK = ["ink", "west", "us", "regret"], REST = ["ring", "radio", "choco", "swap"]; // 桌上擺的順序
 const haveOf = (hi, k) => (k === "swap" ? null : k === "ring" ? (hi.have.ring ? null : 0) : k === "watch" ? null : hi.have[k]);
-// 收音機正在放的那段還剩幾毫秒（v.radio.until 跟 v.now 同壹個時鐘；從這個畫面第壹次畫出來起算）
-const gotAt = new WeakMap();
-export function radioLeft(v) {
-  if (!v.radio || !v.radio.until) return 0;
-  if (!gotAt.has(v)) gotAt.set(v, performance.now());
-  return Math.max(0, v.radio.until - v.now - (performance.now() - gotAt.get(v)));
-}
 const radioWhy = v => (v.radio.why === "等這首放完。" && !radioLeft(v) ? "" : v.radio.why);
 const whyOf = (v, k) => (k === "radio" ? radioWhy(v) : v.hi.why[k]);
 
