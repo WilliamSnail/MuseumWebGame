@@ -4748,6 +4748,7 @@
    "pool": null,
    "chips": 10000000,
    "packs": 2,
+   "swap": { "left": 8, "can": true },
    "econ": 3,
    "work": null,
    "mustWork": false,

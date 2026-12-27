@@ -25,7 +25,7 @@ import { randomInt } from "node:crypto";
 import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casino.world.start 卻沒 import，11-15 起日報都產生失敗（ReferenceError）
 import { casNum, casRoundView } from "../shared/casino/core.js";
 import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetShift, casNetShiftV2, casNetWorth, CAS_NET_V } from "../shared/bank/core.js";
-import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casTaskDays, casTaskMiles, casTaskSeen, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
+import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casSwapTodo, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casTaskDays, casTaskMiles, casTaskSeen, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
 import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
 import { casNetMark, casNetView } from "../shared/bank/net_hist.js";
 import { casCultureGift, casGiftWho, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic } from "../shared/bank/loan.js";
@@ -686,7 +686,7 @@ export const casino = onCall(async req => {
       if (w.work) await publishWork(me.uid, w, me.nick); // 在地下工作的：理智每天變，館主連上時更新給館友看（決定 0064 第三部分）
       const hs = await houseRef().get(); // 大廳導覽圖銀行的「新」：館外幾支股票的價自從上次看過之後變過（只讀，不寫）
       const stockFresh = hs.exists ? casStockFreshN(w, parse(hs)) : 0;
-      return { ok: true, pool: hs.exists ? casPoolView(parse(hs), taipeiDay(now()), now()) : null, chips: w.chips, packs: casPacksLeft(w), econ: casEconLeft(w, taipeiDay(now())), work: casWorkView(w), mustWork: casMustWork(w), debt: Math.max(0, -w.chips), stockFresh, policy: hs.exists ? casPolicyView(parse(hs), taipeiDay(now())) : null, npcSan: hs.exists ? nwSanPublic(parse(hs)) : null, crowdMood: hs.exists ? whMoodPublic(parse(hs)) : null, upcoming: casUpcoming(casEconUpcoming(ECON_EVENTS, taipeiDay(now())), casInFestUp(FEST_DAYS, taipeiDay(now())), taipeiDay(now())), npcc: hs.exists ? npcPublic(parse(hs).npcc) : null, ...(await npcNowView(hs.exists ? parse(hs) : null)) }; // packs、econ：「今天」清單要的（ui_today.js）
+      return { ok: true, pool: hs.exists ? casPoolView(parse(hs), taipeiDay(now()), now()) : null, chips: w.chips, packs: casPacksLeft(w), swap: casSwapTodo(w), econ: casEconLeft(w, taipeiDay(now())), work: casWorkView(w), mustWork: casMustWork(w), debt: Math.max(0, -w.chips), stockFresh, policy: hs.exists ? casPolicyView(parse(hs), taipeiDay(now())) : null, npcSan: hs.exists ? nwSanPublic(parse(hs)) : null, crowdMood: hs.exists ? whMoodPublic(parse(hs)) : null, upcoming: casUpcoming(casEconUpcoming(ECON_EVENTS, taipeiDay(now())), casInFestUp(FEST_DAYS, taipeiDay(now())), taipeiDay(now())), npcc: hs.exists ? npcPublic(parse(hs).npcc) : null, ...(await npcNowView(hs.exists ? parse(hs) : null)) }; // packs、econ：「今天」清單要的（ui_today.js）
     }
     // 海底打撈（新的地下收藏庫，12-22）：畫面只說過了哪一場；認不認得、今天幾次、撈到多少都是這裡算。新的地下打開以後才有
     // 昨天出發、過了早上五點才走完的（12-25）：照出發那天找場景；是不是真的，伺服器查那壹隊的紀錄。次數算今天的
