@@ -5,7 +5,8 @@
 //      .userData.gate(0～1)          閘門開多少
 //      .userData.stage               頒獎的地方 { x, z }：賽道外面另外壹塊，自己有牆
 //      .userData.track               賽道本身
-//      .userData.signs               上坡下坡的牌子立在哪；null 是沒地方立、鋪在地上
+//      .userData.peek                橋底下的佩佩看得到（race_peek.js）
+//      .userData.signs               上坡下坡的牌子立在哪；null 是沒地方立、鋪在地上（.laid 鋪在哪、多大）
 //      .userData.spots               展品放哪（race_show.js）
 //      .userData.sky                 這壹場的顏色和燈（race_hall.js 的 SKY）
 //  跑道只比佩佩窄壹點點（美術統籌 12-26：太寬的話佩佩看起來很小，橋也會蓋住整群）；高度放大 HIGH 倍，帽子才不會穿過橋。
@@ -19,6 +20,7 @@ import { canvasOf, texOf } from "../../fx/gl_stage.js";
 import { turnTrack } from "./race_turn.js";
 import { LAMP, SKY, STONE, TILE, poolLight, selfLit, skyOf, stoneMat, tileMat } from "./race_hall.js";
 import { putShow, spotsOf } from "./race_show.js";
+import { makePeek } from "./race_peek.js";
 import { FONT, FRAME, LANE, NAME, artRatio, box, carpetOf, checkTex, flat, floorAt, hangArt, many, onUv, signTex, tinted, weld } from "./race_props.js";
 
 export const HIGH = 3; const LANE_W = 0.75; // LANE_W：race_track.js 的跑道間距
@@ -54,10 +56,12 @@ export function makeCourse(v, { arts, small, ready }) {
   const edges = T.slopes.flatMap(s => Array.from({ length: s.cells + 1 }, (_, k) => s.from + k)); // 每壹階的邊：前後各多放壹排點，邊才利
   const lamp = d => 1 + sky.lamp * (Math.cos(d * Math.PI / LAMP) ** 6 - 0.3), bricks = stoneMat(time); // 每隔幾格壹盞燈，照到的地方比較亮、比較黃；白天淡
 
+  // 沿著路切幾段：彎的、有坡的每格 10 段，直的平路隔 0.5 格就好（少畫很多三角形，看起來壹樣）
+  const cuts = (a, b) => { const n = Math.ceil((b - a) * 10), ds = [a]; let last = at(a, 2); for (let k = 1; k <= n; k++) { const d = a + (b - a) * k / n, p = at(d, 2), next = at(Math.min(b, d + (b - a) / n), 2); if (k === n || d - ds[ds.length - 1] > 0.45 || Math.abs(Math.sin(next.a - last.a)) > 0.01 || Math.abs(next.y - last.y) > 0.004) { ds.push(d); last = p; } } return ds; };
   // 路面：全部的帶子合成壹塊，壹張圖
   const road = { pos: [], uv: [], col: [], idx: [] };
   const strip = (a, b, l, r, up, row, bright = 1, every = 2, tint = false) => {
-    const m0 = Math.ceil((b - a) * 10), ds = Array.from({ length: m0 + 1 }, (_, k) => a + (b - a) * k / m0); if (tint) { edges.forEach(e => { if (e > a && e < b) ds.push(e - 0.004, e + 0.004); }); ds.sort((x, y) => x - y); } const n = ds.length - 1, base = road.pos.length / 3, v0 = 1 - (row + 0.985) / ROWS, v1 = 1 - (row + 0.015) / ROWS;
+    const ds = cuts(a, b); if (tint) { edges.forEach(e => { if (e > a && e < b) ds.push(e - 0.004, e + 0.004); }); ds.sort((x, y) => x - y); } const n = ds.length - 1, base = road.pos.length / 3, v0 = 1 - (row + 0.985) / ROWS, v1 = 1 - (row + 0.015) / ROWS;
     for (let k = 0; k <= n; k++) { const d = ds[k], p = at(d, l), q = at(d, r), c = tint ? slopeAt(d) : white, lit = lamp(d), m = bright * lit * (1 + 0.09 * p.y), cool = lit > 1 ? 1 - (lit - 1) * 0.45 : 1; road.pos.push(p.x, p.y + up, p.z, q.x, q.y + up, q.z); road.uv.push(d / every, v0, d / every, v1); for (let i = 0; i < 2; i++) road.col.push(c.r * m, c.g * m * (1 + cool) / 2, c.b * m * cool); if (k < n) { const i = base + k * 2; road.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
   };
   [[-0.72, -0.46], ...[0, 1, 2, 3].map(p => [p + 0.46, p + 0.54]), [4.46, 4.72]].forEach(([a, b]) => strip(from, to, a, b, 0.002, DECK)); // 只鋪縫：彎著上坡的路面是扭的，整片鋪在地毯下面會刺穿上來
@@ -82,7 +86,7 @@ export function makeCourse(v, { arts, small, ready }) {
   });
   const solid = ({ pos, uv, col, idx }, m) => { const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); geo.setAttribute("color", new BufferAttribute(new Float32Array(col), 3)); geo.setIndex(idx); geo.computeVertexNormals(); const o = new Mesh(geo, m); o.receiveShadow = true; g.add(o); return o; };
   const roadTex = texOf(canvasOf(128, 128 * ROWS, c => { LANE.forEach((color, p) => c.drawImage(carpetOf(color).image, 0, p * 128)); c.fillStyle = "#4a2418"; c.fillRect(0, DECK * 128, 128, 128); c.fillStyle = "#e0a82e"; c.fillRect(0, GOLD * 128, 128, 128); const k = checkTex().image; for (let i = 0; i < 4; i++) c.drawImage(k, (i % 2) * 64, CHECK * 128 + (i >> 1) * 64, 64, 64); }), true); roadTex.anisotropy = 2; bricks.map.anisotropy = 1; // 斜著看清楚的程度：每多壹級，沒有顯示卡的機器每壹點要多讀好幾次圖（12-27 量過，從 4 關到 1，路面省約 12%、石牆約 9%）
-  solid(road, selfLit(new MeshLambertMaterial({ map: roadTex, vertexColors: true, side: DoubleSide }), sky.track)).renderOrder = 1; // 先畫佩佩和小東西，再畫路、牆，地板最後：被擋住的地方就不用算
+  const roadMat = selfLit(new MeshLambertMaterial({ map: roadTex, vertexColors: true, side: DoubleSide }), sky.track); solid(road, roadMat).renderOrder = 1; // 先畫佩佩和小東西，再畫路、牆，地板最後：被擋住的地方就不用算
 
   // 地板、頒獎的地方（賽道下面另外壹塊，後面壹面石牆）
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const samples = []; for (let d = from; d <= to; d += 0.5) { const p = at(d, 2); samples.push([d, p]); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
@@ -111,7 +115,9 @@ export function makeCourse(v, { arts, small, ready }) {
   const lanes = []; for (let d = 0; d < L; d += 0.5) for (let i = -0.4; i < 4.5; i += 0.8) lanes.push(at(d, i)); for (let d = 5; d < L; d += 5) { const q = front(d - 0.5); lanes.push(q, q, q); } /* 格子號碼也不蓋 */ const see = p => p.y * 0.65 - p.z * 0.76; // 在畫面上多高
   const cover = q => { const low = see(q) + 0.24, top = low + 0.75; return lanes.reduce((n, p) => { const u = see(p); return n + (p.z < q.z && Math.abs(p.x - q.x) < 1.05 && u < top && u + 0.8 > low ? 1 : 0); }, 0); };
   const beside = s => { if (small && Math.abs(Math.sin(at(s.from, 2).a)) > 0.5) return null; /* 手機上直的路，路邊放不下，會被畫面切掉 */ let best = null, least = 1e9; for (const go of [0.2, -0.6, 1, -1.4, 1.8]) for (const i of [-1.1, 5.1, -1.8, 5.8]) { const q = at(s.from + go, i), n = cover(q) + Math.abs(go - 0.2) * 0.4 + (i < -1.2 || i > 5.2 ? 0.3 : 0); if (n < least) { least = n; best = q; } } return least < 2 ? best : null; }; // null 是哪裡都會蓋到（夾在兩段路中間）：平鋪在起坡前面的地毯上，佩佩踩過去
-  const signs = {}, stood = T.slopes.map(beside); T.slopes.forEach((s, n) => { const up = s.dir > 0, q = stood[n], p = at(Math.max(1.6, s.from - 0.7), 2), m = q ? flat(1.5, 0.62, ink, q.x, q.y + 0.75, q.z) : floorAt(1.7, 0.9, ink, p.x, p.y + 0.03, p.z); if (q) m.rotation.x = -0.45; stick2(m, signs[up] || (signs[up] = up ? words("上坡 ↗", 190, 78, "#3a1d0c", "#ffd34d") : words("下坡 ↘", 190, 78, "#ffffff", "#2f6f8f"))); if (q) g.add(box(0.05, 0.6, 0.05, brass, q.x, q.y + 0.3, q.z - 0.05)); });
+  // 平鋪的要避開橋底下：往前挪，挪不開就不放（箭頭還在）
+  const roofed = d => (T.crossings || []).some(c => { const o = at(c.over, 2), p = at(d, 2); return Math.abs(c.under - d) < 3 && Math.hypot(o.x - p.x, o.z - p.z) < 3.2; }), layAt = s => [0.7, 1.2, 1.7, 2.2, 2.7].map(b => Math.max(1.6, s.from - b)).find(d => !roofed(d));
+  const signs = {}, laid = [], stood = T.slopes.map(beside); T.slopes.forEach((s, n) => { const up = s.dir > 0, q = stood[n], d0 = layAt(s), p = at(d0 == null ? s.from : d0, 2); if (!q && d0 == null) return; const m = q ? flat(1.5, 0.62, ink, q.x, q.y + 0.75, q.z) : floorAt(1.7, 0.9, ink, p.x, p.y + 0.03, p.z); if (q) m.rotation.x = -0.45; else laid.push({ x: p.x, y: p.y, z: p.z, w: 1.7, h: 0.9, d: d0 }); stick2(m, signs[up] || (signs[up] = up ? words("上坡 ↗", 190, 78, "#3a1d0c", "#ffd34d") : words("下坡 ↘", 190, 78, "#ffffff", "#2f6f8f"))); if (q) g.add(box(0.05, 0.6, 0.05, brass, q.x, q.y + 0.3, q.z - 0.05)); });
   if (v.wax) { const wet = sheet.add(128, 160, c => c.drawImage(signTex().image, 0, 0)); [3.5, L * 0.55].forEach(d => { const q = back(d), m = flat(0.6, 0.74, ink, q.x, q.y + 0.36, q.z); m.rotation.x = -0.3; stick2(m, wet); }); }
 
   // 畫：直的路後面有空地的地方，立壹塊矮矮的展示牆。後面有別段路的不放，不會擋到。全部的畫壹張圖
@@ -135,6 +141,6 @@ export function makeCourse(v, { arts, small, ready }) {
   [0, 1, 2, 3, 4].forEach(p => [-1, 1].forEach(s => { const o = new Object3D(), d = new Object3D(), q = at(0.2, p); o.position.set(q.x, q.y, q.z); o.rotation.y = -g0.a; d.position.set(0, 0.3, s * LANE_W * 0.46); o.add(d); o.updateMatrix(); doors.push([o, d, s]); }));
   const leaf = cast(new InstancedMesh(box(0.04, 0.34, LANE_W * 0.44, brass, 0, 0, 0).geometry, mat("enamel", { color: "#2c6b4a" }), 10)), off = new Matrix4(); leaf.frustumCulled = false; leaf.instanceMatrix.setUsage(DynamicDrawUsage); g.add(leaf); let was = null;
   const gate = k => { if (k === was) return; was = k; doors.forEach(([o, d, s], i) => { d.rotation.y = s * 1.5 * k; o.updateMatrixWorld(true); off.makeTranslation(0, 0, -s * LANE_W * 0.22); leaf.setMatrixAt(i, off.premultiply(d.matrixWorld)); }); leaf.instanceMatrix.needsUpdate = true; }; gate(0);
-  sheet.tex.needsUpdate = album.tex.needsUpdate = true; weld(g); g.userData = { at, signs: stood, track: T, stage: S, cell: T.cellLen, laneW: LANE_W, gate, sky, spots };
+  sheet.tex.needsUpdate = album.tex.needsUpdate = true; weld(g); const peek = makePeek(at, from, to); peek.pair(g, [roadMat, bricks, ink]); g.userData = { at, peek, signs: stood, laid, track: T, stage: S, cell: T.cellLen, laneW: LANE_W, gate, sky, spots };
   return g;
 }

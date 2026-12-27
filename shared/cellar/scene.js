@@ -38,7 +38,7 @@ export function scOpen(sc, o = {}) {
   return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, decor: b.decor, cut: b.cut, machine: b.machine, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
     ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
     foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
-    things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`, t.story ? NUM.cellarMap.dayChestOdds : undefined) : {})),
+    things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.deck ? { deck: true } : {}, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`, t.story ? NUM.cellarMap.dayChestOdds : undefined) : {})),
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
 }
 // 可以動的擺設：只放美術統籌和延伸劇情世界兩邊都說可以的（12-24）。其他的不要加進來：衣帽架、展台、畫框、櫃子、失物箱、號碼機、椅子、燈，有的是線索、有的點得到
@@ -188,7 +188,7 @@ export function scDaily(sc, day, base = sc.base) {
 //   pool：content/cellar/scenes 打包出來的（SCENE_POOL）；week：週包（cellarWeek.rooms 指定主場）。同壹張底圖有好幾場就照「第幾次輪到」換（12-23：以前照週數，三張底圖、三場的時候永遠是同壹場）。since：場景寫了哪個週壹，那週起才排進來（週中加新的，不會換掉這週正在開的）。網頁和伺服器都叫這個
 export function scBases(monday, week, pool, fallback, day = null) {
   const pick = (week && week.cellarWeek && week.cellarWeek.rooms) || null, n = Math.floor(Date.parse(monday + "T00:00:00Z") / 604800000), out = {}, turns = f => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === f && !SCENE_MAPS[k].fixed).length || 1; // turns：這層幾週輪完壹圈
-  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b && !(x.since > monday)); const sc = l.length ? l[Math.floor(n / turns(+f)) % l.length] : fallback[f]; out[f] = day ? scWithChest(scDaily(sc, day, b || sc.base), day, week && week.cellarWeek && week.cellarWeek.thing) : sc; } return out;
+  for (const f of Object.keys(fallback || {})) { const b = scWeekBase(+f, monday, pick), l = Object.values(pool || {}).concat(Object.values(fallback)).filter(x => x.floor === +f && x.base === b && !(x.since > monday)); const sc = l.length ? l[Math.floor(n / turns(+f)) % l.length] : fallback[f], thing = week && week.cellarWeek && week.cellarWeek.thing; out[f] = day ? scWithSmall(scWithChest(scDaily(sc, day, b || sc.base), day, thing), day, thing) : sc; } return out;
 }
 // 守門每週都找得到（翊文 12-23）：這層這週的常設場景（bases）沒有守門，就另外開一場。走過這層的人才看得到（scCanGo 的 "gate"）
 //   從有守門的常設場景裡照週輪；一天一種擺法，跟常設的一樣。沒有寶箱，也不放這週那樣東西
@@ -202,6 +202,15 @@ export function scGates(monday, bases, pool, fallback, day) {
 export function scWithChest(sc, day, thing = null) {
   if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], b.machine ? machFull(b.machine, b).map(String) : [])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
   return Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
+}
+// 平常的場景再放一個小寶箱（決定 0279）：只骰牌桌道具，寫 deck 不寫 chest，所以靈感、布包、口袋道具那些都不認它
+//   放在離牠近的地方（不貼著牠）；走得到、不佔別的東西和這週那樣東西、不跟大寶箱相鄰；擺不下就沒有。同壹天全館壹樣；機關房不放
+export function scWithSmall(sc, day, thing = null) {
+  const big = sc && (sc.put || []).find(p => p.id === "chest"); if (!big || (sc.put || []).some(p => p.id === "deckbox")) return sc; const b = scBase(sc); if (b.machine) return sc;
+  const used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], (b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`]))), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 });
+  const near = p => Math.min(99, ...foes.map(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y))), from = p => Math.abs(p.x - b.start[0]) + Math.abs(p.y - b.start[1]), mix = p => hashStr(`deckbox:${day}:${sc.id}:${p.x},${p.y}`);
+  const at = bdReach(Object.assign({}, s, { units: s.units }), s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && near(p) >= 2 && from(p) >= 2 && Math.max(Math.abs(p.x - big.at[0]), Math.abs(p.y - big.at[1])) > 1).sort((p, q) => near(p) - near(q) || mix(p) - mix(q))[0];
+  return at ? Object.assign({}, sc, { put: sc.put.concat({ id: "deckbox", look: "小寶箱", at: [at.x, at.y], art: "chest", deck: day, text: "小寶箱裡塞著壹個束口袋，走完再打開來看。" }) }) : sc;
 }
 // 當天的劇情場景也放一個寶箱（決定 0253）：場景寫 chest: false 的不放；機關房、劇情的房間不放。網頁（scene_day.js）和伺服器（scTogether）都用這支
 // 劇情場景的箱子好的機率比較低（NUM.cellarMap.dayChestOdds）：一天多一個箱子，帽扣一週最多多兩成

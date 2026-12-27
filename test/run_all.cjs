@@ -127,6 +127,7 @@ const STEPS = [
   ["小房間後面的畫面：鏡頭在各種大小都不露出圖外面（12-24）", ["test/web/walk_view.test.cjs"]],
   ["class 名字（全域 class 不能當 css 前綴、往 html／body 加 class 要先登記，11-13，docs/規則/class名單.md）", ["test/tools/class_names.test.cjs"]],
   ["館內 GDP 和景氣指數（活動次數、四塊算法、成長率要兩段各 7 天、平滑、人太少不算、日報有景氣一段，11-13）", ["test/casino/casino_gdp.test.cjs"]],
+  ["路線圖併分支時兩邊的行自動都留，做完刪掉的不帶回來（12-27）", ["test/tools/merge_rows.test.cjs"]],
   ["邀請 NPC 去賭場（誰邀得動、答應或拒絕、坐進桌子、注從已知世界出、守恆、輸贏上限、離桌退注、台詞，決定 0080，11-14）", ["test/casino/casino_npc.test.cjs"]],
   ["三位常客在牌桌一直邀一直玩（拒絕、離桌、換桌、兩桌同時邀、見底再邀，決定 0258）", ["test/casino/three_npc.test.cjs"]],
   ["參觀者門票（第一次只記起點、票價照展廳評分、三份分法、每天上限、守恆，11-13）", ["test/casino/casino_ticket.test.cjs"]],
@@ -282,6 +283,7 @@ const STEPS = [
   ["賽馬看馬的賽道圖和高低圖：每條賽道的字牌不疊、不出框（翊文 12-27）", ["test/web/race_board.test.cjs"]],
   ["佩佩賽跑全館那一場（換場和結算只一次、帳守恆、押的時間過了才有結果、扣抱枕、旅客，決定 0265）", ["test/casino/race_room.test.cjs"]],
   ["佩佩賽跑的隨機賽道（同一個種子同一條、走廊不撞、橋夠高、舊版本鎖住，決定 0270）", ["test/casino/race_track.test.cjs"]],
+  ["賽馬的連贏、照順序（算的跟真的跑一樣、開關關著不收、上限四種合算、錢守恆，決定 0277）", ["test/casino/race_combo.test.cjs"]],
   ["佩佩轉盤、差壹畫（格子、賠率和優勢、不可能必賺、單轉最多贏、莊家吃緊、守恆、對帳，決定 0150）", ["test/casino/wheel.test.cjs"]],
   ["館友證的賭場摘要（成就、財產、換小獎、本週收藏；只讀、空錢包全空、欄位固定，11-21）", ["test/casino/pass_view.test.cjs"]],
   ["Hamachi 賭場的每週收藏（換週歸零、過期不懲罰、重複領不行、條件邊界、壞資料、舊錢包、同桌和單人都算、只由伺服器算，決定 0042）", ["test/casino/casino_week.test.cjs"]],
@@ -447,6 +449,8 @@ const STEPS = [
   ["到期清單、本週計畫、長線藍圖、W52 起沒劇本或沒試讀要擋（12-11；12-21 才登記）", ["test/tools/story_tools.test.cjs"]],
   ["測試檔都要登記進這份（tools/check/test_list.cjs）；一支測試 load() 超過上限算沒過（test/load_shared.cjs，12-21）", ["test/tools/test_list.test.cjs"]],
   ["找誰都沒有在用的函式（該列的要列、還在用的不能列；舊的合作地下只留還在用的）", ["test/tools/who_calls.test.cjs"]],
+  ["整套測試分三份同時跑：三份加起來等於全部、任何一份沒過 test 就紅（12-27）", ["test/tools/split_steps.test.cjs"]],
+  ["git push 前擋 CI 常紅的錯（12-27）", ["test/tools/pre_push.test.cjs"]],
   ["測試檔都登記了（沒登記的 npm test 不會跑）", ["tools/check/test_list.cjs"]],
   ["資料夾的規矩（最上層只放清單裡的、模擬放 test/sim/、shared 子資料夾、檔名不用數字結尾、單檔不超過 1,200 行、web/src 不繞圈，11-20）", ["tools/check/repo_rules.cjs"]],
 ];
@@ -455,6 +459,15 @@ const STEPS = [
 // 每項本來就是自己的 Node 程式；會寫檔的（tools.test）都用自己的暫存資料夾、伺服器用隨機 port，同時跑不會打架。
 // 打包 functions/shared 的測試用 test/tmp_dir.cjs 的 copyShared()（code_rules 第 12 條擋寫到真的資料夾）。
 // 結果還是照上面的順序印。TEST_JOBS=1 ＝ 照舊壹項壹項跑（懷疑同時跑出問題時用）。--slow：最後列出最慢的 10 項。
+// --part 1/3：整套分三份同時跑的其中一份（CI 用；分法在 test/tools/split_steps.cjs）。--list：只印這一份要跑哪些。--times：最後列出每一項幾秒（更新 test/tools/times.json 用）。
+const key = s => s[1].join(" "), pi = process.argv.indexOf("--part");
+if (pi >= 0) {
+  const m = /^(\d+)\/(\d+)$/.exec(process.argv[pi + 1] || ""), i = m ? +m[1] : 0, n = m ? +m[2] : 0;
+  if (!(i >= 1 && i <= n)) { console.log("--part 要寫第幾份/共幾份（1/3）"); process.exit(2); }
+  const pick = new Set(require("./tools/split_steps.cjs").splitSteps(STEPS.map(key), n, require("./tools/times.json"))[i - 1]);
+  STEPS.splice(0, STEPS.length, ...STEPS.filter((s, at) => pick.has(at)));
+}
+if (process.argv.includes("--list")) { console.log(STEPS.map(key).join("\n")); process.exit(0); }
 const { spawn } = require("../tools/dev/child.cjs");
 const HEAVY = require("../tools/dev/heavy.cjs"); HEAVY.low(); HEAVY.waitTurn("整套測試");
 // --date 2026-12-28：當成那天早上六點來跑（只換 Node 裡的 Date，test/tools/fake_date.cjs）。數字也可以：--date 1 ＝ 明天。看哪些測試到了那天會自己變紅
@@ -489,19 +502,22 @@ function runOne(i) {
     p.on("close", code => {
       const ok = code === 0;
       if (!ok) failed++;
-      results[i] = { name, ok, out: buf.trim().split("\n"), ms: Date.now() - t };
+      results[i] = { name, ok, out: buf.trim().split("\n"), ms: Date.now() - t, key: key(STEPS[i]) };
       flush();
       done();
     });
   });
 }
-async function worker() { while (next < STEPS.length) await runOne(next++); }
+// 開跑的順序：花最久的先（test/tools/times.json），才不會最後只剩一支長的在跑。印出來還是照清單的順序
+const TIMES = require("./tools/times.json"), order = STEPS.map((s, i) => i).sort((a, b) => (TIMES[key(STEPS[b])] || 0) - (TIMES[key(STEPS[a])] || 0) || a - b);
+async function worker() { while (next < order.length) await runOne(order[next++]); }
 Promise.all(Array.from({ length: Math.min(JOBS, STEPS.length) }, worker)).then(() => {
   const sec = ((Date.now() - t0) / 1000).toFixed(1);
   if (process.argv.includes("--slow")) {
     console.log("\n最慢的 10 項：");
     results.slice().sort((a, b) => b.ms - a.ms).slice(0, 10).forEach(r => console.log(`  ${(r.ms / 1000).toFixed(1)} 秒　${r.name}`));
   }
+  if (process.argv.includes("--times")) results.slice().sort((a, b) => b.ms - a.ms).forEach(r => console.log(`TIME ${(r.ms / 1000).toFixed(1)} ${r.key}`));
   console.log(failed ? `\n${failed} 項沒過（${sec} 秒，同時跑 ${JOBS} 項）` : `\n全部通過（${sec} 秒，同時跑 ${JOBS} 項）`);
   process.exit(failed ? 1 : 0);
 });
