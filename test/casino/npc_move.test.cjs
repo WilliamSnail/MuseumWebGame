@@ -228,5 +228,39 @@ T("舊記號沒寫哪種桌、原桌還在但沒有他：兩種牌桌都清得�
     assert.ok(seat(to, W.id)); assert.strictEqual(chairs(W), 1);
   }
 });
+// ---------- 名單走伺服器那一層；館友坐滿 ----------
+T("伺服器給的名單：在別桌的也邀得到；可邀＋灰色合起來包含他", W0 => {
+  for (const [make, other, fn] of [[bj, hd, "casHNpcList"], [hd, bj, "casTNpcList"]]) {
+    const W = mk(load()), a = make(W, "p1", "a"), b = other(W, "p2", "b");
+    assert.ok(invite(W, a, "a", W.at).accepted);
+    const l = W.G[fn](W.ctx, W.at, "b", b);
+    assert.ok(l.who.some(x => x.id === W.id && x.from !== undefined), fn + " " + JSON.stringify(l.who.map(x => x.id)));
+    assert.ok(!l.off.some(x => x.id === W.id));
+  }
+  for (const [f, fn] of [["table", "casTNpcList"], ["holdem", "casHNpcList"]]) assert.ok(new RegExp('case "npcWho":[^\\n]*\\.\\.\\.' + fn + "\\(").test(fs.readFileSync(path.join(__dirname, "..", "..", "functions", "casino", f + ".js"), "utf8")), "functions/casino/" + f + ".js 的 npcWho 要用 " + fn);
+});
+function guests(W, t, n) { // 再坐進 n 位館友（真的走坐下那條路）
+  for (let k = 0; k < n; k++) {
+    const id = "g" + k; W.wallets[id] = W.G.casWalletFix(W.G.casWalletNew(), DAY); W.wallets[id].chips = 5000000;
+    const r = t.game === "holdem" ? W.G.casHBuyin(t, id, id, W.G.casHBuyLimits(t).max, W.wallets[id], W.ctx, W.at) : W.G.casTSit(t, id, id, W.ctx, W.at);
+    assert.ok(r.ok, JSON.stringify(r));
+  }
+}
+T("約好以後館友把位子坐滿：當場取消，旅客留在原桌；已經離開原桌的可以再邀，錢不多不少", W0 => {
+  for (const [from, to] of [[bj, hd], [hd, bj]]) for (const left of [false, true]) {
+    const W = mk(load()), C = W.G.NUM.casino; C.seats = C.holdem.seats = 3;
+    const a = from(W, "p1", "a"), b = to(W, "p2", "b");
+    assert.ok(invite(W, a, "a", W.at).accepted); assert.ok(invite(W, b, "b", W.at).coming);
+    if (left) { for (let k = 0; k < 20 && seat(a, W.id); k++) adv(W, a, a.deadline || W.at + S); assert.ok(!seat(a, W.id)); }
+    const tag = (b.game === "holdem" ? "德州" : "21 點") + left;
+    guests(W, b, 1); assert.ok(W.house.npcCas.wait[W.id], tag + "：還有一個位子，照約");
+    { const id = "z"; W.wallets[id] = W.G.casWalletFix(W.G.casWalletNew(), DAY); W.wallets[id].chips = 5000000; const r = b.game === "holdem" ? W.G.casHBuyin(b, id, id, W.G.casHBuyLimits(b).max, W.wallets[id], W.ctx, W.at) : W.G.casTSit(b, id, id, W.ctx, W.at); assert.ok(r.ok, JSON.stringify(r)); }
+    assert.ok(!W.house.npcCas.wait[W.id], tag + "：坐滿就取消"); assert.ok(!b.coming, tag);
+    assert.ok((W.ctx.mvAlso || []).some(x => x.pid === "p1"), tag + "：原桌要再推一下");
+    adv(W, a, W.at + 2 * S); assert.strictEqual(!!seat(a, W.id), !left, tag); assert.ok(!seat(b, W.id), tag);
+    if (seat(a, W.id)) assert.ok(!seat(a, W.id).npc.going, tag + "：「打完去哪」拿掉");
+    const c = to(W, "p3", "c"), r = invite(W, c, "c", W.at + 3 * S); assert.ok(r.accepted, tag + " " + JSON.stringify(r));
+  }
+});
 console.log(`邀別桌的旅客：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);

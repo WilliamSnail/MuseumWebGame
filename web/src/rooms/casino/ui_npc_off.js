@@ -1,5 +1,5 @@
 // 邀請名單下面灰色的那幾位：人在但現在邀不到，寫原因（決定 0256）。21 點、德州、地下共用
-import { btn, h } from "../../core/ui_dom.js";
+import { btn, h, icon } from "../../core/ui_dom.js";
 import { NPC_MOVE_GAMES } from "../../../../shared/casino/npc_move.js";
 import { npcWhoName } from "../../panels/ui_npc_card.js";
 
@@ -12,4 +12,4 @@ export function casWho(x) {
   return parts;
 }
 // 桌邊固定寫的：誰打完別桌那手就過來（自己約的可以取消）
-export const casComing = (list, cancel) => (list && list.length ? h("div", { class: "seats-coming" }, list.map(x => h("p", { class: "seats-tip" }, `${x.name}打完這手就過來`, x.mine ? btn("取消", () => cancel(x.id), "small ghost") : null))) : null);
+export const casComing = (list, cancel) => (list && list.length ? h("div", { class: "seats-coming" }, list.map(x => h("p", { class: "seats-tip" }, icon("hourglass"), `${x.name}打完這手就過來`, x.mine ? btn([icon("close"), " 取消"], () => cancel(x.id), "small ghost") : null))) : null);

@@ -97,8 +97,14 @@ function casTNpcGo(t, ctx, s, reason) {
 export function casTSit(t, uid, nick, ctx, now) {
   if (t.seats[uid]) { t.seats[uid].gone = false; t.seats[uid].nick = nick; return { ok: true, again: true }; }
   // 坐滿了（排隊的也算）：有旅客就讓位（決定 0246）。沒給 ctx 的不排
-  if (casYieldFull(t, NUM.casino.seats)) return ctx ? casYieldAsk(t, ctYield(t, ctx), ctx, uid, nick, null, now, t.phase !== "play") : { ok: false, reason: "這桌坐滿了。" };
+  if (casYieldFull(t, NUM.casino.seats)) {
+    if (!ctx) return { ok: false, reason: "這桌坐滿了。" };
+    const r = casYieldAsk(t, ctYield(t, ctx), ctx, uid, nick, null, now, t.phase !== "play");
+    casTComingTrim(t, ctx, now);
+    return r;
+  }
   ctSeat(t, uid, nick);
+  casTComingTrim(t, ctx, now);
   return { ok: true };
 }
 function ctSeat(t, uid, nick) { t.seats[uid] = casTSeatNew(uid, nick); t.order.push(uid); }
@@ -409,6 +415,18 @@ function casTComing(t, ctx, now) {
   t.seq++;
   return true;
 }
+// 館友坐下（或排隊）把位子坐滿了：約好還沒到的當場取消（後約的先），旅客留在原桌
+function casTComingTrim(t, ctx, now) {
+  if (!ctx || !ctx.house || !ctx.house.npcCas || now == null) return;
+  const list = npcMvComing(ctx.house, now, t.pid, "bj").sort((a, b) => b[1].until - a[1].until), over = t.order.length + casYield(t).length + list.length - NUM.casino.seats;
+  if (over <= 0 || !list.length) return;
+  for (const [id, w] of list.slice(0, over)) {
+    npcMvDrop(ctx.house, id); npcMvBack(ctx, w);
+    const n = (ctx.npcList || []).find(x => x && x.id === id);
+    if (n && Array.isArray(ctx.says)) ctx.says.push({ by: "n~" + id, name: n.name, npc: true, text: "坐滿了啊，下次吧。" });
+  }
+  casTComing(t, ctx, now);
+}
 // 約的人收回
 export function casTNpcCancel(t, ctx, uid, npcId, now) {
   const w = npcMvWait(ctx.house, npcId, now);
@@ -438,6 +456,8 @@ export function casTNpcWho(ctx, now, uid, t, move = false) {
   if (move && t) l.push(...npcMvList(ctx.house, ctx.day, now, ctx.npcList, t.pid, "bj", ctx.secret, ctx.counters));
   return l.filter(x => !(t && t.seats["n~" + x.id]) && !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)).map(x => ({ ...x, w: npcCardBand(ctx.house, x.id) }));
 }
+// 邀請名單給畫面的兩份（伺服器的 npcWho 叫這支）：邀得動的（含在別桌的）和灰色的。合起來壹定包含每位在館的常客
+export const casTNpcList = (ctx, now, uid, t) => ({ who: casTNpcWho(ctx, now, uid, t, true), off: casTNpcOff(ctx, now, uid, t) });
 // 名單下面灰色的那幾位：人在但現在邀不到，why 是原因（決定 0256）。剛婉拒這位館友的也算；已經坐在這桌的不列
 export function casTNpcOff(ctx, now, uid, t) {
   const list = Array.isArray(ctx.npcList) ? ctx.npcList : [], ok = casTNpcWho(ctx, now, null, t, true), can = new Set(ok.map(x => x.id));

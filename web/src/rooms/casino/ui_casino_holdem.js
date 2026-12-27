@@ -32,6 +32,7 @@ import { tuneArrive, tunePicker } from "./holdem_tune.js";
 import { hideSeen, itemFx } from "./holdem_item_fx.js";
 import { dealt, hideMine, lookFirst, openMine, seeFlip, squeezeOff, stillDown, tapOn } from "./holdem_squeeze.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
+import { casComing } from "./ui_npc_off.js";
 
 const SLOW_MS = 2500;
 // { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, job 正在送的那筆（holdem_send.js）, sending（動作在送："yes"，久了 "slow"）, unsent 沒做成 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, early 比牌還在亮輸的那五張（第幾手，holdem_compare.js）, skip }
@@ -335,7 +336,8 @@ function draw() {
   if (!pill) st.openSheet = false;
   const extra = !pill ? [] : st.openSheet ? [h("div", { class: "hdo-sheet", role: "dialog", "aria-label": "現在開著的桌" }, btn("關掉", () => { H.openSheet = false; draw(); }, "small hdo-close"), openBlock({ chips }))]
     : [n ? btn(`現在有 ${n} 桌 ›`, () => { H.openSheet = true; draw(); }, "small primary hdo-pill") : h("p", { class: "hdo-pill none" }, "現在沒有人開桌")];
-  R.put(R.area, extra.length ? [...area, ...extra] : area); R.put(R.rail, rail, [st.busy]);
+  const come = wide || !st.view ? null : casComing(st.view.coming, DO.mvCancel); if (come) come.classList.add("on-felt"); // 手機右欄收起來：「要過來」放桌布上
+  R.put(R.area, [...area, ...extra, ...(come ? [come] : [])]); R.put(R.rail, rail, [st.busy]);
   R.side.hidden = !wide && !st.sideOpen;
   // 電腦：有人開桌就多一個頁籤放第一個，還沒自己換過頁的時候先開它
   const open = browsing && wide ? openCount() : 0, side = open && !st.picked ? "open" : st.side === "open" && !open ? "talk" : st.side;
