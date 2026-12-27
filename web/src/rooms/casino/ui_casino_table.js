@@ -15,9 +15,8 @@ import { nowMs } from "../../../../shared/core/logic.js";
 import { PARTY, cleanSay, fixParty, partyMembers } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, ask, closeOnOutside, miniLayer, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
-import { npcName, npcWhoName } from "../../panels/ui_npc_card.js";
+import { npcName } from "../../panels/ui_npc_card.js";
 import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
-import { casOffList } from "./ui_npc_off.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
 import { casinoState, handEl } from "./ui_casino.js";
@@ -31,6 +30,7 @@ import { small as tiny } from "./holdem_hints.js";
 import { BJ_PACE, bjPause, flyCards, howTo } from "./ui_casino_felt.js";
 import { casOutSfx, casSfx } from "../../fx/casino_sfx.js";
 import { askLine, queueLine, seatAsk, yieldWaitText, yieldNotes } from "./ui_seat_ask.js";
+import { casComing, casOffList, casWho } from "./ui_npc_off.js";
 import { cutNick } from "./holdem_hints.js";
 import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
@@ -210,6 +210,7 @@ function tickClock() {
   const key = `${s.view.deadline}:${s.view.seq}`, w = s.view.wait;
   if (w && nowMs() >= w.until && s.waitTick !== w.until) { s.waitTick = w.until; call("tick").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 等讓位等太久：請伺服器取消
   if (w && Date.now() - (s.waitSeen || 0) > 20000) { s.waitSeen = Date.now(); call("stillWait").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 告訴伺服器我還在等
+  if ((s.view.coming || []).length && !document.hidden && Date.now() - (s.comingAt || 0) >= 10000) { s.comingAt = Date.now(); call("tick").then(r => { if (T === s && r.view) onView(r.view); }).catch(() => {}); } // 等別桌的旅客：順便請伺服器推那一桌
   if (nowMs() >= s.view.deadline && s.tickKey !== key && !s.busy) {
     s.tickKey = key;
     // 每個人錯開 0–1.5 秒：誰先叫都行，伺服器自己看是不是真的到了
@@ -318,9 +319,11 @@ function seatCard(x, v, spot) {
   const state = out ? h("span", null, h("span", { class: "seats-long" }, outWord(x), "　"), outMoney(x)) : x.gone ? "離桌了，當停牌" : x.st === "idle" ? (v.phase === "bet" ? "還沒下注" : "旁觀") : x.st === "bet" ? "下好注了" : x.st === "play" ? (v.turn === x.uid ? "要牌中……" : "等輪到") : x.st === "done" ? "爆了" : x.timedOut ? "時間到，停牌" : "停牌";
   const name = x.npc && String(x.uid).startsWith("n~") ? npcName(String(x.uid).slice(2), x.nick) : x.you ? "你" : x.nick;
   const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet, "", window.innerWidth <= 760 ? tiny : casNum);
-  return seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
+  const el = seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
     cards: cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: cards.length, score: pointsOf(st || !x.cards.length ? null : x.total, x.you),
     state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
+  if (x.going) el.querySelector(".seats-plate").append(h("span", { class: "seats-going" }, `打完去${x.going}桌`));
+  return el;
 }
 function dealerSeat(s, v) {
   const cards = dealerCards(s, v), n = s.stage ? null : v.dealer.total != null ? v.dealer.total : v.dealer.up;
@@ -373,7 +376,7 @@ function talkPane(s, v) {
   const el = s.talkEl || (s.talkEl = h("div", { class: "seats-pane" }, h("p", { class: "seats-round" }), h("div", { class: "cas-say cas-chat", role: "log", "aria-live": "polite", "aria-label": "桌上說的話" }), chatForm(),
     howTo(["黑傑克（前兩張就 21 點）賠 3：2，五張沒爆賠 2：1，其他贏的賠 1：1。平手退注，21 點平手算莊家贏。莊家 16 點以下要牌。", "壹副牌、壹個莊家，照入座的順序輪流要牌。", "時間到、斷線都當停牌；有人離桌不影響別人。"])));
   el.firstElementChild.textContent = `第 ${v.round + 1} 局・${v.seats.length}／${NUM.casino.seats} 人`;
-  const q = queueLine(v); if (s.queueEl) s.queueEl.remove(); s.queueEl = q; if (q) el.firstElementChild.after(q); return el;
+  const q = h("div", null, queueLine(v), casComing(v.coming, id => call("npcCancel", { npc: id }).then(r => { if (T === s && r && r.view) onView(r.view); }).catch(e => note((e && e.message) || "沒取消成。", "bad")))); if (s.queueEl) s.queueEl.remove(); s.queueEl = q; el.firstElementChild.after(q); return el;
 }
 function dealerLine(o) {
   if (o.why === "bust") return CAS_TEXT.bust;
@@ -474,7 +477,7 @@ export async function openNpcInvite(pidGiven) {
   const C = NUM.casino.npcCas, cap = C.perHost || 1;
   const seatsNow = () => T && T.pid === pid && T.view ? T.view.seats : null; // 牌桌開著：照桌上的樣子算我帶了幾位、還有幾個空位
   let pid = pidGiven || null, who = null, said = null, busy = null, failed = "", off = [], brought = 0, askOff = null, askMate = false;
-  const mineNow = () => { const v = seatsNow(); return v ? Math.max(brought, v.filter(x => x.npc && x.mine).length) : brought; };
+  const mineNow = () => { const v = seatsNow(); return v ? Math.max(brought, v.filter(x => x.npc && x.mine).length + (T.view.coming || []).filter(x => x.mine).length) : brought; };
   const roomNow = () => { const v = seatsNow(); return v ? Math.min(cap - mineNow(), C.tableMax - v.filter(x => x.npc).length, NUM.casino.seats - v.length) : cap - mineNow(); };
   const load = async () => {
     try {
@@ -517,7 +520,7 @@ export async function openNpcInvite(pidGiven) {
       said ? h("div", { class: "cas-ni cas-ni-say" + (said.ok ? " ok" : "") }, h("b", null, said.reason ? "沒邀成" : said.name + (said.ok ? "答應了" : "拒絕了")), h("p", { class: "cas-bub npc" }, said.reason ? said.line : `${said.name}：${said.line}`)) : null,
       who === null ? h("p", { class: "cas-ni cas-ni-empty" }, "問問看誰在館裡……")
         : roomNow() <= 0 ? h("p", { class: "cas-ni cas-ni-empty" }, mineNow() >= cap ? `你已經帶了 ${mineNow()} 位旅客，最多 ${cap} 位。有人離開再邀。` : "這桌坐滿了。")
-        : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, npcWhoName(x), btn(busy === x.id ? "邀請中……" : "邀他去賭場", () => invite(x), "small primary", { disabled: busy ? true : null }))))
+        : who.length ? h("ul", { class: "cas-ni cas-ni-list" }, who.map(x => h("li", null, casWho(x), btn(busy === x.id ? "邀請中……" : "邀他去賭場", () => invite(x), "small primary", { disabled: busy ? true : null }))))
         : h("p", { class: "cas-ni cas-ni-empty" }, failed || "現在沒有人邀得動：旅客在館裡的時間有限，身上錢不夠的也不會來。晚點再看看。"),
       casOffList(off), askLine(askOff, setAsk, askMate),
       h("div", { class: "cas-ni cas-ni-acts" }, mineNow() > 0 ? btn("去牌桌", () => { m.close(); openTable(pid); }, "primary") : null, btn("關起來", () => m.close(), "ghost")));

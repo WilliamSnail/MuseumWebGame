@@ -17,6 +17,7 @@ import { howtoEl } from "./holdem_howto.js";
 import { holdemIcon } from "./holdem_icons.js";
 import { emptySeat, npcFace, seatEl } from "./ui_casino_seats.js";
 import { queueLine } from "./ui_seat_ask.js";
+import { casComing } from "./ui_npc_off.js";
 import { holdemHint, holdemStage, lastText, cutNick, turnSpot, seatName, netShort, potLines, small as tiny, sum, timeUp, tooShort, winLine } from "./holdem_hints.js";
 import { myCards, onBoard } from "./holdem_ranks.js";
 import { compareOf } from "./holdem_compare.js";
@@ -81,6 +82,7 @@ function seatOf(v, s, spot, o) {
     cards: h("div", { class: "hd-row" }, cards ? handEl(cards, { label: `${s.me ? "你" : s.nick}的牌`, lit: v.lit }) : s.me ? h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span")) : null, s.stack > 0 ? heapEl(heapOf(s.stack)) : null), n: 2,
     state: state || null, tone: net != null && isSplit(res, s.uid) ? "" : net > 0 ? "win" : net < 0 ? "lose" : "", bet: o.bet > 0 ? betSpot(o.bet, "", small ? tiny : casNum).el : null, bub: o.bub, turn: v.phase === "play" && v.toAct === s.uid, dim: out || s.sitOut || s.leaving });
   if (s.worn && s.worn !== "jade") el.querySelector(".seats-plate").append(wornPic(s.worn)); // 他戴著的戒指、手錶（玉尾戒人人有，不放）
+  if (s.going) el.querySelector(".seats-plate").append(h("span", { class: "seats-going" }, `打完去${s.going}桌`));
   if (s.btn) el.append(h("span", { class: "seats-btn", title: "莊家牌：三個人以上，從他左邊開始先放籌碼；只有兩個人，他放小盲" }, "D"));
   if (res && (res.winners || []).includes(s.uid)) el.classList.add("win"); // 底池的籌碼飛給有 .win 的人
   if (!s.me && cards && cards.some(c => c >= 0)) el.classList.add("hd-shown"); // 有人的牌掀開了：手機左右四位的泡泡改蓋名牌，不蓋牌
@@ -231,11 +233,11 @@ export function holdemTable(st, o, act) {
 
 // ---------- 右欄「這桌」：還沒開桌是怎麼玩；開桌以後是這手的紀錄和旅客說的話 ----------
 // first：這台機器第壹次坐下，「怎麼玩」先打開。手機把它放最上面，拉出來就看得到
-export function holdemNotes(v, first, cache, ranks, waiting) {
+export function holdemNotes(v, first, cache, ranks, waiting, cancel) {
   if (!v) return [h("p", { class: "seats-round" }, waiting ? "這桌坐滿了，在等位子" : "還沒開桌"), howtoEl(cache, true, ranks)];
   const at = v.phase === "wait" ? "等人" : v.phase === "over" ? "結算" : STREETS[v.street] || "";
   const log = (v.log || []).map(e => h("p", null, h("b", null, seatName(v, e.uid) || e.nick), " ", lastText(e))), talk = (v.talk || []).map(x => h("p", null, h("b", null, x.nick), "：", x.text));
   const how = howtoEl(cache, first, ranks), top = narrow() || first;
-  return [top ? how : null, queueLine(v), h("p", { class: "seats-round" }, h("span", null, v.hand ? `第 ${v.hand} 手・${at}` : at), h("small", null, `盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}`), h("small", null, `${v.seats.length}／${v.seatsMax} 人`)),
+  return [top ? how : null, queueLine(v), casComing(v.coming, cancel), h("p", { class: "seats-round" }, h("span", null, v.hand ? `第 ${v.hand} 手・${at}` : at), h("small", null, `盲注 ${casNum(v.level.sb)}／${casNum(v.level.bb)}`), h("small", null, `${v.seats.length}／${v.seatsMax} 人`)),
     h("div", { class: "cas-say cas-chat hd-log", role: "log", "aria-label": "這手的紀錄" }, log.length ? log : h("p", null, "這手還沒有人動作。")), talk.length ? h("div", { class: "cas-say hd-talk", role: "log", "aria-label": "旅客說的話" }, talk) : null, top ? null : how];
 }

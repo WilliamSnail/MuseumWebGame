@@ -11,7 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casHAct, casHAdvance, casHBuyin, casHClose, casHGiftSeen, casHItem, casHLeave, casHOldPage, casHNew, casHAskAnswer, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
+import { casHAct, casHAdvance, casHBuyin, casHClose, casHGiftSeen, casHItem, casHLeave, casHOldPage, casHNew, casHAskAnswer, casHNpcCancel, casHNpcInvite, casHNpcOff, casHNpcWho, casHStart, casHStillWait, casHView } from "../shared/casino/holdem.js";
 import { hiChestFor, hiGift } from "../shared/casino/holdem_items.js";
 import { casTuneSet } from "../shared/casino/tune.js";
 import { casHAskBusy, casHAskClaim, casHAskIs, casHViewStale, casHCancelReply, casHJoinAnswer, casHJoinAsk, casHJoinCancel, casHJoinMoveNo, casHJoinView, casHPublic, casHSig, casHTableAfter, casHTableGone, casHTableStale } from "../shared/casino/holdem_join.js";
@@ -25,6 +25,8 @@ import { NUM } from "../shared/core/config.js";
 import { PARTY, fixParty, newParty, partyJoin } from "../shared/social/party.js";
 import { setRng, taipeiDay } from "../shared/core/logic.js";
 import { bad, changeParty, inbox, leaveCurrent, ledParty, memberOf, needMember, newId, now, partyHooks, rtdb, statusOf } from "../coop/party.js";
+import { npcMvTouch } from "../shared/casino/npc_move.js";
+import { npcMovePoke, npcMoveSettle } from "./npc_moves.js";
 import { cryptoRng } from "./core.js";
 
 const db = () => getFirestore();
@@ -110,6 +112,7 @@ async function publishTable(pid, t) {
   }
 }
 const viewFor = (t, uid, ctx) => Object.assign(casHView(t, uid, now(), ctx), casHJoinView(t, uid, now()), { chips: ctx.wallets[uid] ? ctx.wallets[uid].chips : undefined });
+npcMovePoke.holdem = async pid => { const r = await tableTxn(pid, null, {}, () => ({ ok: true, write: false })); if (r.wrote) await publish(r.t, r.ctx, r.had); return npcMvTouch(r.ctx.house, now(), pid, "holdem"); };
 // 給每個人看的樣子。兩步差很近時，晚到的舊版不能蓋掉新的
 async function publish(t, ctx, had = [], skip = null, only = null) {
   const r = t.rev || 0, ids = only ? [only] : [...new Set([...t.order, ...casYield(t).map(q => q.uid), ...(had || [])])];
@@ -347,7 +350,8 @@ export const casinoHoldem = onCall(async req => {
     // 旅客自己走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：npcAsk ＝ 回答他（d.yes 好，請坐）；npcAskOff ＝ 今天先不要有人來問（d.off false 又可以來問）
     case "npcAsk": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHAskAnswer(t, ctx, me.uid, String(d.npc || ""), d.yes === true, t0)); break;
     case "npcAskOff": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casAskOff(t, ctx.wallets[me.uid], ctx.day, d.off !== false)); break;
-    case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casHNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought } }) : Object.assign({ write: false }, x); }); break;
+    case "npcCancel": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHNpcCancel(t, ctx, me.uid, String(d.npc || ""), t0)); break;
+    case "npcInvite": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => { const x = casHNpcInvite(t, ctx, me.uid, String(d.npc || ""), t0); return x.ok ? Object.assign({}, x, { invite: { accepted: x.accepted, name: x.name, line: x.line, brought: x.brought, coming: x.coming } }) : Object.assign({ write: false }, x); }); break;
     // 賭神版道具（決定 0272）：欄位看 shared/casino/holdem.js 的 casHItem。跟著這桌原本的交易寫，不另外讀寫
     case "item": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casHItem(t, me.uid, d, ctx, t0)); break;
     case "giftSeen": r = await tableTxn(pid, me.uid, {}, ({ t, ctx }) => casHGiftSeen(t, me.uid, ctx)); break;
@@ -355,5 +359,6 @@ export const casinoHoldem = onCall(async req => {
     default: throw new HttpsError("invalid-argument", "不認得的動作");
   }
   if (r.wrote) await publish(r.t, r.ctx, r.had, null, r.only);
+  await npcMoveSettle(npcMvTouch(r.ctx.house, now(), pid, "holdem").concat(r.ctx.mvAlso || []), { pid, g: "holdem" });
   return answer(r, me.uid);
 });
