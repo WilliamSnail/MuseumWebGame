@@ -59,6 +59,21 @@ async function screen(nick, W, Ht) {
   };
   return me;
 }
+// 德州賭神版兩人同桌：A 開桌、B 要求入桌、A 同意。回隊伍代號
+const hdg = async X => { if (await X.has(`document.querySelector(".hdg")`)) { await X.press(`document.querySelector(".hdg button")`, "收下"); await sleep(900); } };
+async function godTable(A, B) {
+  const seated = `document.querySelector(".hdg") || document.querySelector(".hd-board")`;
+  await A.casino("德州");
+  await A.press(`[...document.querySelectorAll(".hdi-ed")].find(e => /賭神版/.test(e.textContent))`, "賭神版"); await A.tap("/^坐下開桌/", "坐下開桌"); await A.until(seated, "坐好"); await sleep(1200); await hdg(A);
+  const pid = await rt("partyOf/" + A.uid);
+  await B.casino("德州"); if (await B.has(B.btn("/^現在有/"))) { await B.tap("/^現在有/", "現在有幾桌"); await sleep(800); }
+  await B.tap("/^要求入桌/", "要求入桌");
+  await A.press(`[...document.querySelectorAll("button")].find(b => b.offsetParent && !b.disabled && /^(好|讓他|同意|請坐|讓.*坐)/.test(b.textContent.trim()))`, "同意加入", 30000);
+  await B.until(`${seated} || ${B.btn("/^坐下/")}`, "手機被讓進去"); await sleep(1000); await hdg(B);
+  if (await B.has(B.btn("/^坐下/"))) { await B.tap("/^坐下/", "坐下"); await sleep(1500); await hdg(B); }
+  for (const X of [A, B]) if (await X.has(X.btn("/^看懂了/"))) await X.tap("/^看懂了/", "看懂了");
+  return pid;
+}
 // 跑一整支：fn 裡丟例外算一項不過，每個畫面拍一張；最後印網頁錯誤、關瀏覽器
 function walk(fn) {
   (async () => {
@@ -70,4 +85,4 @@ function walk(fn) {
     process.exit(bad ? 1 : 0);
   })();
 }
-module.exports = { walk, screen, doc, save, rt, log, ck, sleep, BASE, OUT };
+module.exports = { walk, screen, godTable, doc, save, rt, log, ck, sleep, BASE, OUT };
