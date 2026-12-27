@@ -5,13 +5,15 @@
 // ================================================================
 import { NET } from "../../core/net_firebase.js";
 import { closeOnOutside, miniLayer } from "../../core/ui_core.js"; import { btn, h, icon, note, snd } from "../../core/ui_dom.js";
-import { sendInvite } from "../../panels/ui_party.js";
+import { friendInvites } from "./ui_invite_friends.js";
+import { inviteFriends } from "../../../../shared/social/invites.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { askLine } from "./ui_seat_ask.js";
 import { casOffList, casWho } from "./ui_npc_off.js";
 
 // 在線、還沒坐在這桌的館友
-export const holdemFriends = v => { const at = new Set(v ? v.seats.map(s => s.uid) : []); return (NET.roster || []).filter(p => p && !p.me && (p.status === "online" || p.status === "away") && !at.has(p.id)); };
+const seated = v => (v ? v.seats.map(s => s.uid) : []);
+export const holdemFriends = v => inviteFriends(NET.roster, seated(v));
 // now()：德州現在的狀態（要有 pid；離桌了是 null）；after(view)：邀成功後重畫（桌子的 view 會自己從 RTDB 進來）
 // gone(r)：伺服器說那桌已經收了，小視窗關掉，讓牌桌回到還沒開桌的畫面
 export function openHoldemInvite(now, after, gone) {
@@ -22,11 +24,8 @@ export function openHoldemInvite(now, after, gone) {
   const draw = () => {
     if (!m.layer.isConnected) return;
     m.card.querySelectorAll(".cas-ni").forEach(e => e.remove());
-    const fr = holdemFriends((now() || st).view);
     m.card.append(
-      h("h4", { class: "cas-ni cas-ni-h" }, icon("users"), " 館友"),
-      fr.length ? h("ul", { class: "cas-ni cas-ni-list" }, fr.map(x => h("li", null, h("span", null, x.nick), btn(sent.has(x.id) ? "邀請送出了" : "邀請同桌", () => { sent.add(x.id); draw(); sendInvite(x, "holdem"); }, "small primary", { disabled: sent.has(x.id) ? true : null }))))
-        : h("p", { class: "cas-ni cas-ni-empty" }, "現在沒有別的館友在線。"),
+      ...friendInvites({ kind: "holdem", present: seated((now() || st).view), sent, label: "邀請同桌", redraw: draw }),
       h("h4", { class: "cas-ni cas-ni-h" }, h("span", { "aria-hidden": "true" }, "♠"), " 館裡的旅客"),
       said ? h("div", { class: "cas-ni cas-ni-say" + (said.ok ? " ok" : "") }, h("b", null, said.reason ? "沒邀成" : said.name + (said.ok ? "答應了" : "拒絕了")), h("p", { class: "cas-bub npc" }, said.reason ? said.line : `${said.name}：${said.line}`)) : null,
       who === null ? h("p", { class: "cas-ni cas-ni-empty" }, "問問看誰在館裡……")

@@ -3,8 +3,8 @@
 //  舊的合作地下整套收掉了：畫面 12-23、伺服器和規則 12-24。存檔裡的報告（P.coopReports、P.hallReport）留著，這裡看得到。
 // ================================================================
 import { isFree } from "../../../shared/core/logic.js";
-import { ADDONS, FRIEND_ACTIONS, P } from "../core/ui_core.js"; import { h } from "../core/ui_dom.js";
-import { sendInvite } from "../panels/ui_party.js";
+import { ADDONS, P } from "../core/ui_core.js"; import { h } from "../core/ui_dom.js";
+import { cardInvite } from "../panels/ui_party.js";
 
 const canPlay = () => !!P && !isFree(P);
 // ---------- 探險報告（機制 9） ----------
@@ -17,4 +17,4 @@ export function reportSheet(rep) {
 // 掛在展廳牆上的那壹份（rooms/hall/hall_ui.js）；沒有就是 null
 ADDONS.hallReport = () => (P && P.hallReport && (P.coopReports || []).find(r => r.id === P.hallReport)) || null;
 ADDONS.reportSheet = reportSheet; // 參觀館友的展廳也看得到（ui_visit.js）
-FRIEND_ACTIONS.push({ id: "cellar", label: "邀請壹起打地下收藏庫", show: p => p.status !== "offline" && canPlay(), run: p => sendInvite(p, "board") });
+cardInvite("board", "cellar", () => canPlay());

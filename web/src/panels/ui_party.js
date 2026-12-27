@@ -46,7 +46,7 @@ function drawInvites() {
     const rows = [...outgoing.values()].map(o => h("p", { class: "inv-out-row" },
       h("span", null, "等 ", h("b", null, o.toNick), " 回覆"), h("span", { class: "inv-left", dataset: { exp: String(o.expires) } }, `還有 ${secLeft(o.expires)} 秒`)));
     const kinds = new Set([...outgoing.values()].map(o => o.kind)); // 通常只有一種；兩種都有就只寫「邀請送出了」
-    const card = h("div", { class: "inv-card inv-out", role: "status" }, h("p", { class: "inv-sub" }, kinds.size === 1 ? `${kindText([...kinds][0])}的邀請送出了` : "邀請送出了"), rows);
+    const card = h("div", { class: "inv-card inv-out" + ([...outgoing.values()].every(o => o.listed) ? " inv-listed" : ""), role: "status" }, h("p", { class: "inv-sub" }, kinds.size === 1 ? `${kindText([...kinds][0])}的邀請送出了` : "邀請送出了"), rows);
     if (outCard && outCard.isConnected) outCard.replaceWith(card); else box.prepend(card);
     outCard = card;
   } else if (outCard) { outCard.remove(); outCard = null; }
@@ -77,11 +77,12 @@ function dropIncoming(iid) {
 function dropOutgoing(iid) { if (iid && outgoing.delete(iid)) drawInvites(); }
 
 // ---------- 邀請 ----------
-export async function sendInvite(friend, kind) {
+// listed：從名單按的，鈕自己會變「邀請送出了」，手機上右下角那張提示就不出（會蓋住名單）
+export async function sendInvite(friend, kind, listed) {
   if (needsChallenge(kind) && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能邀請館友${kindText(kind)}。`, "bad"); return false; }
   try {
     const r = await NET.call("invite", { to: friend.id, kind });
-    outgoing.set(r.iid, { toNick: r.toNick, expires: r.expires, kind });
+    outgoing.set(r.iid, { toNick: r.toNick, expires: r.expires, kind, listed });
     drawInvites();
     return true;
   } catch (e) { snd("error"); note(e.message === "不認得的邀請" ? "伺服器還沒更新好，晚壹點再邀。" : e.message || "邀請送不出去。", "bad"); return false; }
@@ -92,7 +93,9 @@ function cantGo() {
   if (UI.screen === "crate") return "你在地下收藏庫裡，上來以後再按接受。";
   return Object.values(PARTY_HOOKS).some(k => k.sitting && k.sitting()) ? "你還開著牌桌，打完離桌以後再按接受。" : "";
 }
-FRIEND_ACTIONS.push({ id: "fuse", label: "邀請壹起融合", show: p => p.status !== "offline" && canFuseHere(), run: p => sendInvite(p, "fusion") });
+// 館友小卡上的「邀請…」鈕：鈕上的字讀 invites.js 那張表。在哪個檔登記照舊（順序就是小卡上的順序）；show 是這個玩法自己的條件，離線的壹律不給
+export const cardInvite = (kind, id, show) => FRIEND_ACTIONS.push({ id, label: INVITES[kind].card, show: p => p.status !== "offline" && show(p), run: p => sendInvite(p, kind) });
+cardInvite("fusion", "fuse", () => canFuseHere());
 
 // 通用的遊戲內即時提示卡（11-17 翊文：「可以類似的做一個收到信的立即提示嗎?」「或重複用同一個提示功能?」「對這種in game 提示之後應該可以重複用」）
 //   跟被邀請同壹個地方（右下角）、同樣的卡、會響鈴。新的即時提示都用這張：ADDONS.noticeCard(...)（ui_core 不能 import 這個檔，所以掛在 ADDONS）
