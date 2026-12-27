@@ -51,7 +51,7 @@ walk(async () => {
   const no = await B.call("casinoHoldem", { act: "item", pid, item: "radio", hand: (await view(B)).hand, tune: HD_TUNES[0].id });
   ck("放完前伺服器不收乙的", no.ok === false, no.reason);
   { const t = Date.now(); while (Date.now() - t < MS + 6000 && (await B.has(note(name1)))) await sleep(200);
-    const lasted = (Date.now() - t0) / 1000; ck("曲名留到放完", lasted > MS / 1000 - 3, `按下去算起 ${lasted.toFixed(1)} 秒收掉，一首最長 ${MS / 1000} 秒`); }
+    const lasted = (Date.now() - t0) / 1000; ck("曲名留到放完", lasted > HD_TUNES[1].sec - 1, `按下去算起 ${lasted.toFixed(1)} 秒收掉，這首 ${HD_TUNES[1].sec} 秒`); }
   await sleep(1500);
   ck("放完曲名收掉", !(await B.has(note(name1))));
   ck("放完乙的鈕自己亮回來", await shows(B, `!!${radio} && !${radio}.classList.contains("off")`, 8000), await label(B));
@@ -125,7 +125,7 @@ walk(async () => {
   // —— 放到下一手還在、放完會收：放完馬上蓋牌讓這手結束
   let crossed = false;
   for (let k = 0; k < 4 && !crossed; k++) {
-    v = await go(x => x.phase === "play" && x.toAct === A.uid, "輪到甲"); hand = v.hand;
+    hand = (await view(A)).hand; v = await go(x => x.phase === "play" && x.hand > hand && x.toAct === A.uid, "新的一手輪到甲"); hand = v.hand;
     await sleep(MS);
     if ((await view(A)).toAct !== A.uid || (await view(A)).hand !== hand) continue;
     if (await A.has(A.btn("/^蓋牌/"))) await A.press(A.btn("/^蓋牌/"), "蓋牌");
