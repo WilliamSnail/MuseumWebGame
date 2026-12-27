@@ -28,6 +28,20 @@ function fakeDb(sent) {
   const roster = [{ id: "me", me: true, status: "online" }, { id: "a", status: "online" }, { id: "b", status: "away" }, { id: "c", status: "offline" }, { id: "d", status: "online" }];
   assert.deepStrictEqual(plain(G.inviteFriends(roster, ["d"]).map(x => x.id)), ["a", "b"], "自己、離線的、已經在場的不列");
 
+  // 沒登記就擋：多人玩法要在表裡，表裡的每一種要有地方按得到邀請
+  const web = path.join(__dirname, "../../web/src"), files = fs.readdirSync(web, { recursive: true }).map(f => String(f).replace(/\\/g, "/")).filter(f => f.endsWith(".js") && !f.startsWith("core/mock"));
+  const code = files.map(f => [f, fs.readFileSync(path.join(web, f), "utf8")]), all = code.map(x => x[1]).join("\n");
+  for (const k of Object.keys(G.PARTY.maxMembers)) assert.ok(G.INVITES[k] && G.INVITES[k].party, `多人隊伍 ${k} 沒登記在 shared/social/invites.js`);
+  for (const m of all.matchAll(/ADDONS\.casinoGame\(\{ id: "(\w+)"/g)) assert.ok(G.INVITES[m[1]] || G.NO_INVITE[m[1]], `賭場的遊戲 ${m[1]}：登記在 invites.js，不給邀的寫進 NO_INVITE 和原因`);
+  for (const m of all.matchAll(/(?:sendInvite\([\w.]+, |cardInvite\(|friendInvites\(\{ kind: )"(\w+)"/g)) assert.ok(G.INVITES[m[1]], `邀請 ${m[1]} 沒登記`);
+  for (const [k, x] of Object.entries(G.INVITES)) {
+    assert.ok(!!x.card !== !!x.noCard, `${k}：小卡上的鈕叫什麼（card），不放的寫原因（noCard）`);
+    assert.ok(new RegExp(`cardInvite\\("${k}"|friendInvites\\(\\{ kind: "${k}"|sendInvite\\(\\w+, "${k}"`).test(all), `${k}：沒有任何地方按得到邀請`);
+    if (x.card) assert.ok(all.includes(`cardInvite("${k}"`), `${k}：表上有小卡的鈕，沒有呼叫 cardInvite`);
+  }
+  // 館友名單只有一份：別的檔不要自己從 NET.roster 濾一份出來邀人
+  for (const [f, src] of code) if (/sendInvite\(|friendInvites\(/.test(src)) assert.ok(!/NET\.roster( \|\| \[\]\))?\.filter\(/.test(src), `${f}：邀館友用 inviteFriends／friendInvites，不要自己濾名單`);
+
   // 伺服器
   const sent = [], db = fakeDb(sent);
   let t = 1000000, n = 0, off = new Set();

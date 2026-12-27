@@ -14,11 +14,13 @@ import { CAS_QUICK } from "../../../../shared/casino/table.js";
 import { nowMs } from "../../../../shared/core/logic.js";
 import { PARTY, cleanSay, fixParty, partyMembers } from "../../../../shared/social/party.js";
 import { NET } from "../../core/net_firebase.js";
-import { ADDONS, FRIEND_ACTIONS, P, PANELS, ask, closeOnOutside, miniLayer, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
+import { ADDONS, P, PANELS, ask, closeOnOutside, miniLayer, setChips, titleOfId, titleTag } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd, sndFile } from "../../core/ui_dom.js";
 import { npcName } from "../../panels/ui_npc_card.js";
 import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
-import { PARTY_HOOKS, sendInvite } from "../../panels/ui_party.js";
+import { PARTY_HOOKS, cardInvite } from "../../panels/ui_party.js";
+import { friendInvites } from "./ui_invite_friends.js";
+import { inviteFriends } from "../../../../shared/social/invites.js";
 import { casinoState, handEl } from "./ui_casino.js";
 import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { bankPane, emptySeat, hashOf, npcFace, roomy, goingTag, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
@@ -248,10 +250,8 @@ async function refreshWho(s) {
   if (T === s) s.whoT = setTimeout(() => refreshWho(s), 60000);
 }
 // 在線、還沒在這桌的館友（邀館友和邀旅客合成壹顆：翊文 11-14「邀旅客可以跟邀館友和在一起嗎」）
-function onlineFriends() {
-  const inTable = new Set(T && T.party ? partyMembers(T.party).map(x => x.id) : []);
-  return (NET.roster || []).filter(x => !x.me && x.status !== "offline" && !inTable.has(x.id));
-}
+const atTable = () => (T && T.party ? partyMembers(T.party).map(x => x.id) : []);
+const onlineFriends = () => inviteFriends(NET.roster, atTable());
 // 空位上寫可邀幾位（館友＋旅客）；沒有人能邀，按了說原因
 function inviteInfo(s, v) {
   const C = NUM.casino.npcCas, mine = v.seats.filter(x => x.npc && x.mine).length, fr = onlineFriends().length;
@@ -424,7 +424,7 @@ ADDONS.casinoTable = () => {
     h("div", { class: "cas-acts" }, tp ? btn("回到牌桌", () => openTable(tp), "primary") : btn([icon("users"), " 開壹桌"], openNew),
       h("small", { class: "cas-hint" }, "開好桌之後，按「邀人一起玩」邀館友或館裡的旅客。")));
 };
-FRIEND_ACTIONS.push({ id: "table", label: "邀請同桌打 21 點", show: p => p.status !== "offline" && !!UI.net, run: p => sendInvite(p, "table") });
+cardInvite("table", "table", () => !!UI.net);
 PARTY_HOOKS.table = {
   open: pid => openTable(pid),
   isOpen: pid => !!(T && T.pid === pid),
@@ -513,11 +513,8 @@ export async function openNpcInvite(pidGiven) {
   const draw = () => {
     if (!m.layer.isConnected) return;
     m.card.querySelectorAll(".cas-ni").forEach(e => e.remove());
-    const fr = onlineFriends();
     m.card.append(
-      h("h4", { class: "cas-ni cas-ni-h" }, icon("users"), " 館友"),
-      fr.length ? h("ul", { class: "cas-ni cas-ni-list" }, fr.map(x => h("li", null, h("span", null, x.nick), btn(sentTo.has(x.id) ? "邀請送出了" : "邀請同桌", async () => { sentTo.add(x.id); draw(); if (!pid) { try { pid = await tablePid(); } catch (e) { /* 伺服器會再開 */ } } sendInvite(x, "table"); }, "small primary", { disabled: sentTo.has(x.id) ? true : null }))))
-        : h("p", { class: "cas-ni cas-ni-empty" }, "現在沒有別的館友在線。"),
+      ...friendInvites({ kind: "table", present: atTable(), sent: sentTo, label: "邀請同桌", redraw: draw, before: async () => { if (!pid) { try { pid = await tablePid(); } catch (e) { /* 伺服器會再開 */ } } } }),
       h("h4", { class: "cas-ni cas-ni-h" }, h("span", { "aria-hidden": "true" }, "♠"), " 館裡的旅客", h("i", { class: "cas-ni-cnt" + (roomNow() <= 0 ? " full" : "") }, ` 已帶 ${mineNow()}／${cap} 位`)),
       said ? h("div", { class: "cas-ni cas-ni-say" + (said.ok ? " ok" : "") }, h("b", null, said.reason ? "沒邀成" : said.name + (said.ok ? "答應了" : "拒絕了")), h("p", { class: "cas-bub npc" }, said.reason ? said.line : `${said.name}：${said.line}`)) : null,
       who === null ? h("p", { class: "cas-ni cas-ni-empty" }, "問問看誰在館裡……")

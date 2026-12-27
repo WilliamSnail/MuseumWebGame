@@ -92,7 +92,9 @@ function cantGo() {
   if (UI.screen === "crate") return "你在地下收藏庫裡，上來以後再按接受。";
   return Object.values(PARTY_HOOKS).some(k => k.sitting && k.sitting()) ? "你還開著牌桌，打完離桌以後再按接受。" : "";
 }
-FRIEND_ACTIONS.push({ id: "fuse", label: "邀請壹起融合", show: p => p.status !== "offline" && canFuseHere(), run: p => sendInvite(p, "fusion") });
+// 館友小卡上的「邀請…」鈕：鈕上的字讀 invites.js 那張表。在哪個檔登記照舊（順序就是小卡上的順序）；show 是這個玩法自己的條件，離線的壹律不給
+export const cardInvite = (kind, id, show) => FRIEND_ACTIONS.push({ id, label: INVITES[kind].card, show: p => p.status !== "offline" && show(p), run: p => sendInvite(p, kind) });
+cardInvite("fusion", "fuse", () => canFuseHere());
 
 // 通用的遊戲內即時提示卡（11-17 翊文：「可以類似的做一個收到信的立即提示嗎?」「或重複用同一個提示功能?」「對這種in game 提示之後應該可以重複用」）
 //   跟被邀請同壹個地方（右下角）、同樣的卡、會響鈴。新的即時提示都用這張：ADDONS.noticeCard(...)（ui_core 不能 import 這個檔，所以掛在 ADDONS）
