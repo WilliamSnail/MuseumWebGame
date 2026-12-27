@@ -135,11 +135,10 @@ function once(kind, screens) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 function runKind(kind) {
-  const only = (process.env.DAILY_SCREENS || "").split(";").map(x => x.split("=")).find(x => x[0] === kind), screens = only ? only[1] : "";
   if (!waitTurn()) return { kind, missed: true, broken: [], flaky: [] };
-  const a = once(kind, screens);
+  const a = once(kind, "");
   if (!a.list.length) return { kind, id: a.id, url: a.url, broken: [], flaky: [] };
-  const again = retryScreens(kind, a.list) || screens;
+  const again = retryScreens(kind, a.list);
   console.log(`沒過 ${a.list.length} 件，再跑一次（${again || "整組"}）`);
   waitTurn();
   const b = once(kind, again), j = judge(a.list, b.list);

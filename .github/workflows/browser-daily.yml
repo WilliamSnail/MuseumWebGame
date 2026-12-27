@@ -11,8 +11,6 @@ on:
     workflows: [Discord 預約公告]
     types: [completed]
   workflow_dispatch: # 手動按：不管今天看過沒有、main 有沒有新的合併，直接跑
-  push: # 暫時的：合併前拿掉（測試用，新的流程要在 main 上才能手動按）
-    branches: ['claude/每天瀏覽器檢查']
 
 permissions:
   actions: write # 按瀏覽器檢查
@@ -25,8 +23,7 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  DAILY_SCREENS: reach=lobby;ui=lobby;mid=借佩佩 # 暫時的：測試用，合併前拿掉
-  DAILY_FORCE: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && '1' || '' }}
+  DAILY_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
 
 jobs:
   plan:
