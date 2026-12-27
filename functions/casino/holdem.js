@@ -53,7 +53,7 @@ async function chestItem(uid, box) {
     const s = await tx.get(walletRef(uid));
     const w = s.exists ? casWalletFix(parse(s), day) : null, x = hiChestFor(w, uid, day, secret, box);
     if (x.write) put(tx, walletRef(uid), w);
-    return { ok: true, got: x.got, again: !!x.again, done: !!x.done, full: !!x.full };
+    return { ok: true, got: x.got, again: !!x.again, done: !!x.done, full: !!x.full, noWallet: !w };
   });
 }
 

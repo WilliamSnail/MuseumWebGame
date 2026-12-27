@@ -164,7 +164,7 @@ export async function makeBoardView({ s: first, art, on = {}, floor = 1, me = nu
     for (const t of s.things) {
       const show = !t.held && !t.gone && !t.low; let g = thingAt.get(t.id);
       if (!show) { if (g) { freeAll(g); thingAt.delete(t.id); } continue; }
-      if (!g && t.chest) { g = makeChest(); g.userData.chest.seep(seep); props.add(g); thingAt.set(t.id, g); }
+      if (!g && (t.chest || t.deck)) { g = makeChest(!!t.deck); g.userData.chest.seep(seep); props.add(g); thingAt.set(t.id, g); }
       if (!g) { g = new Group(); const k = t.solid ? 0.98 : 0.6, pic = standee(art.thing(t), k, { glow: 0.5 }); pic.rotation.x = -0.42; pic.position.y = k * 0.48; g.add(pic); props.add(g); thingAt.set(t.id, g); }
       g.userData.cell = t; standThing(g); const box = g.userData.chest; if (box && !box.next && !box.busy) box.rest(!!t.opened, t.chest); // next：正要演打開，先不要跳到開好的樣子
     }

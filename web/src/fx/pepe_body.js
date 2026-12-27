@@ -5,7 +5,7 @@
 //      .group                放進場景。壹隻是壹個網格（圖鼓起來的帽子另外壹個），跑出畫面的整隻不畫
 //  省畫的：影子只畫有外框的大塊（身體、手腳、帽子），不畫眼珠、嘴、外框線。加零件時，小東西不要給 edge。
 //      .put(i, x, y, z, yaw, size)   站哪、臉朝哪（0 朝 +z）
-//      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, slow 原地小步（0～1）, climb、top、tired 爬坡吃力／快到頂／多喘（0～1）, fall 下坡（0～1）, crest 到頂鬆壹口氣、land 到底踩穩（0～1）, oops [哪壹種, 演到哪 0～1]：0 絆倒、1 拍灰、2 甩頭， dash 衝（0～1）, chin 臉再抬多少（往鏡頭跑，帽簷才不蓋臉）, much 動多大（0～1）, hug 兩手抱著 }
+//      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, slow 原地小步（0～1）, long 壹步跨多大（1 是平路）, climb、top、tired 爬坡吃力／快到頂／多喘（0～1）, fall 下坡（0～1）, crest 到頂鬆壹口氣、land 到底踩穩（0～1）, oops [哪壹種, 演到哪 0～1]：0 絆倒、1 拍灰、2 甩頭， dash 衝（0～1）, chin 臉再抬多少（往鏡頭跑，帽簷才不蓋臉）, much 動多大（0～1）, hug 兩手抱著 }
 //      .pose(i)                      剛擺好的樣子 [身體離地多高, 歪多少, 身體朝哪]；.tops 每隻多高（含帽子）
 //      .free()
 //  壹隻八根骨頭：整隻、身體（臉和帽子跟著）、兩手、兩腿、兩腳掌。每個點只跟壹根骨頭。
@@ -102,11 +102,11 @@ function stumble(b, kind, u) {
 export const ACTS = {
   stand(b, t) { const k = Math.sin(t * 2.4); b[BODY].scale.set(1 - k * 0.012, 1 + k * 0.02, 1 - k * 0.012); b[ARM_L].rotation.z = -0.08 - k * 0.04; b[ARM_R].rotation.z = 0.08 + k * 0.04; },
   // 壹秒幾步照跑多快；腳著地的那壹下身體壓低，騰空的時候拉高
-  run(b, t, { fast = 1, up = 0, turn = 0, step = null, slow = 0, climb = 0, top = 0, tired = 0, fall = 0, crest = 0, land = 0, oops = null, dash = 0, chin = 0 } = {}) { // step：跨了幾步（照跑的距離給，腳才不會滑）
-    const a = (step == null ? t * (1.7 + 0.9 * fast) : step) * TAU, s = Math.sin(a), air = Math.abs(Math.cos(a)), heavy = climb * (0.7 + 0.3 * tired + 0.2 * top), big = (0.95 + 0.3 * fast - 0.3 * climb + 0.4 * fall + 0.2 * dash) * (1 - 0.5 * slow), low = 1 - air; // low：腳著地的那壹下
-    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast) * (1 - 0.7 * climb + 2.4 * fall) * (1 - 0.4 * slow)) * U; b[ROOT].rotation.x = -up * (1 - 0.6 * climb) + 0.06 + 0.24 * dash + 0.5 * heavy - 0.42 * fall; b[ROOT].rotation.z = turn * 0.3 + s * 0.17 * heavy;
-    b[BODY].rotation.set(-0.36 - chin + Math.max(0, up) * 0.9 + Math.min(0, up) * 0.4, /* 臉往上抬：鏡頭在上面，不抬只看得到帽子 */ -s * 0.16, s * 0.07); b[BODY].rotation.x += 0.16 * fall - 0.14 * heavy; const flat = 1 - (0.05 + 0.17 * low) * heavy - 0.12 * land + 0.05 * crest + 0.09 * air * fall; b[BODY].scale.set((1.035 - air * 0.05) / Math.sqrt(flat), (0.955 + air * 0.07) * flat, (1.035 - air * 0.05) / Math.sqrt(flat)); b[BODY].position.y -= (3 + 9 * low) * heavy + 8 * land;
-    [[LEG_L, FOOT_L, s, Math.cos(a)], [LEG_R, FOOT_R, -s, -Math.cos(a)]].forEach(([leg, foot, q, v]) => { b[leg].rotation.x = -q * big - 0.1; const lift = Math.max(0, v); b[leg].position.y += lift * 6; b[leg].position.z += q * 4; b[leg].scale.y = 1 - lift * 0.22; b[foot].rotation.x = q < 0 ? -q * 0.75 : -q * 0.4; }); // 往前盪的那隻抬高、縮壹點，後面那隻腳尖點地
+  run(b, t, { fast = 1, up = 0, turn = 0, step = null, long = 1, slow = 0, climb = 0, top = 0, tired = 0, fall = 0, crest = 0, land = 0, oops = null, dash = 0, chin = 0 } = {}) { // step：跨了幾步（照跑的距離給，腳才不會滑）
+    const a0 = (step == null ? t * (1.7 + 0.9 * fast) : step) * TAU, a = a0 + 0.3 * climb * Math.sin(a0 * 2) /* 上坡：腳踩下去停壹下，再用力撐起來 */, s = Math.sin(a), air = Math.abs(Math.cos(a)), heavy = climb * (0.7 + 0.3 * tired) /* 快到頂不再更趴（美術統籌 12-27）：累靠步子更慢、汗更多 */, big = Math.min(1.6, (0.95 + 0.3 * fast) * long + 0.4 * fall + 0.2 * dash) * (1 - 0.5 * slow * (1 - 0.6 * climb)), low = 1 - air; // low：腳著地的那壹下
+    b[ROOT].position.y += (air * 7 * (0.6 + 0.4 * fast) * (1 - 0.7 * climb + 2.4 * fall) * (1 - 0.4 * slow)) * U; b[ROOT].rotation.x = -up * (1 - 0.6 * climb) + 0.06 + 0.24 * dash + 0.54 * heavy - 0.42 * fall; b[ROOT].rotation.z = turn * 0.3 + s * 0.17 * heavy;
+    b[BODY].rotation.set(-0.36 - chin + Math.max(0, up) * 0.9 + Math.min(0, up) * 0.4, /* 臉往上抬：鏡頭在上面，不抬只看得到帽子 */ -s * 0.16, s * 0.07); b[BODY].rotation.x += 0.16 * fall - 0.2 * heavy - 0.14 * climb * top /* 臉抬起來，眼睛才露得出來 */; const flat = 1 - (0.05 + 0.17 * low) * heavy - 0.12 * land + 0.05 * crest + 0.09 * air * fall; b[BODY].scale.set((1.035 - air * 0.05) / Math.sqrt(flat), (0.955 + air * 0.07) * flat, (1.035 - air * 0.05) / Math.sqrt(flat)); b[BODY].position.y -= (3 + 9 * low) * heavy + 8 * land;
+    [[LEG_L, FOOT_L, s, Math.cos(a)], [LEG_R, FOOT_R, -s, -Math.cos(a)]].forEach(([leg, foot, q, v]) => { b[leg].rotation.x = -q * big - 0.1; const lift = Math.max(0, v); b[leg].position.y += lift * (6 + 7 * climb); b[leg].position.z += q * 4; b[leg].scale.y = 1 - lift * 0.22; b[foot].rotation.x = q < 0 ? -q * 0.75 : -q * 0.4; }); // 往前盪的那隻抬高、縮壹點，後面那隻腳尖點地
     const arm = (1.15 + 0.7 * heavy - 0.75 * fall) * (1 - 0.35 * slow) * (1 - 0.6 * crest), flap = 0.4 * Math.cos(a * 2) * fall, wide = 0.34 + 1.45 * fall + 0.5 * land; b[ARM_L].rotation.set(s * arm - 0.35 * (1 - fall), 0, -wide - flap); b[ARM_R].rotation.set(-s * arm - 0.35 * (1 - fall), 0, wide + flap); // 上坡用力前後擺；下坡張開像要飛
     if (dash) { b[BODY].rotation.x -= 0.16 * dash; [[ARM_L, -1], [ARM_R, 1]].forEach(([a, k]) => { const r = b[a].rotation; r.x += (1.25 - r.x) * dash; r.z += (k * 0.6 - r.z) * dash; }); } // 衝：整隻往前壓，手甩到後面
     if (oops) stumble(b, oops[0], oops[1]);
