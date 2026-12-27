@@ -25,7 +25,7 @@ async function setMachine(ms) {
   while (gone() < 80000 && Math.abs(Date.now() - ms - gone()) > 5000) await sleep(1000);
   if (r.status || Math.abs(Date.now() - ms - gone()) > 5000) throw new Error(`時間撥不動（結束碼 ${r.status}，現在 ${tw(Date.now())}）：${(r.stderr || "").slice(0, 200)}`);
 }
-const stopSync = () => spawnSync("powershell", ["-NoProfile", "-Command", "Stop-Service w32time,vmictimesync -Force -ErrorAction SilentlyContinue"], { encoding: "utf8" }); // 不然機器會自己對時
+const stopSync = () => canSet(process.env) && spawnSync("powershell", ["-NoProfile", "-Command", "Stop-Service w32time,vmictimesync -Force -ErrorAction SilentlyContinue"], { encoding: "utf8" }); // 不然機器會自己對時
 const tw = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 16).replace("T", () => " ");
 
 // 換日會跳「今天的心情」（要擲骰）、簽到、公佈欄、玩法卡：都關掉才照得到房間。

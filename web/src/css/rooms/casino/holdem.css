@@ -356,13 +356,13 @@
 .hdi-item i { position: relative; display: block; width: var(--ds); height: var(--ds); margin: calc(var(--ds) * -.2) 0 -6px; pointer-events: none; }
 .hdi-item i img { display: block; width: 100%; height: 100%; filter: brightness(1.08); }
 .hdi-item span { position: relative; display: flex; border-radius: 4px; overflow: hidden; color: #2B1804; background: linear-gradient(#F6DC93, #C8963C 60%, #A87526); box-shadow: inset 0 1px 0 #FFF1C0, 0 0 0 1px #6B4312, 0 2px 4px #0009; }
-.hdi-item span b { padding: 2px 6px; font-weight: 800; } .hdi-item span em { padding: 2px 6px; font-style: normal; background: #3A1F0A; color: #FFE08A; }
+.hdi-item span b { padding: 2px 4px; font-weight: 800; } .hdi-item span em { padding: 2px 4px; font-style: normal; background: #3A1F0A; color: #FFE08A; }
 .hdi-item.off i img { filter: grayscale(.6) brightness(.9) opacity(.72); } .hdi-item.off.out i img { filter: grayscale(1) brightness(.8) opacity(.6); }
 .hdi-item.off span { color: #1C140A; background: linear-gradient(#8D8371, #645A49); box-shadow: 0 0 0 1px #332A1C; } .hdi-item.off span em { color: #D9CDB2; background: var(--parch-ink, #2a1e16); }
 .hdi-item.on i { translate: 0 -12px; scale: 1.12; } .hdi-item.on i img { filter: brightness(1.15) drop-shadow(0 0 7px #FFD34D) drop-shadow(0 0 3px #FFD34D); } .hdi-item.on span { outline: 2px solid #FFD34D; }
 .hdi-item.off.regret i img { filter: grayscale(.35) brightness(1.3) opacity(.85); }
-.hdi-item.off.regret i::after { content: ""; position: absolute; right: 12%; top: 34%; width: 16px; height: 12px; border-radius: 2px; background: #D8B25A; box-shadow: 0 0 0 1.5px #4A2D0B; }
-.hdi-item.off.regret i::before { content: ""; position: absolute; right: calc(12% + 3px); top: calc(34% - 8px); width: 6px; height: 8px; border: 2px solid var(--parch-2, #e8dab9); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.hdi-item.off.regret i::after { content: ""; position: absolute; right: 6%; top: 30%; width: calc(var(--ds) * .22); height: calc(var(--ds) * .16); border-radius: 2px; background: #D8B25A; box-shadow: 0 0 0 1.5px #4A2D0B; }
+.hdi-item.off.regret i::before { content: ""; position: absolute; right: calc(6% + var(--ds) * .05); top: calc(30% - var(--ds) * .12); width: calc(var(--ds) * .08); height: calc(var(--ds) * .1); border: 2px solid var(--parch-2, #e8dab9); border-bottom: 0; border-radius: 6px 6px 0 0; }
 .hdi-item.regret:not(.off) i img { filter: brightness(1.2) drop-shadow(0 0 8px #FFD34D) drop-shadow(0 0 4px #FFF0A8); animation: hdi-glow .6s ease-in-out 6 alternate; } /* 只有幾秒能按：要一眼看到 */
 .hdi-bar.desk { pointer-events: none; } .hdi-bar.desk > :is(.hdi-card, .hdi-play), .hdi-bar.desk .hdi-item { pointer-events: auto; }
 @media (min-width: 761px) {
@@ -372,12 +372,13 @@
   .hdi-side > :first-child:nth-last-child(3) { grid-column: 1 / -1; justify-self: center; width: 50%; }
   .hdi-card.r { left: auto; right: 0; }
   /* 桌子窄的電腦版面（平板、小視窗）：下注鍵讓出兩邊放道具；寬的不受影響 */
-  .hd-felt.hdi-on .seats-rail .blackjack-acts:not(:has(.hd-one)) { width: min(680px, calc(100% - 272px)); }
+  .hd-felt.hdi-on .seats-rail .blackjack-acts:not(:has(.hd-one)) { width: min(680px, calc(100% - 288px)); }
 }
 @media (max-width: 760px) {
   .hdi-bar.desk { width: 100%; gap: 0; align-items: flex-end; margin-bottom: 6px; } .hdi-side { display: contents; }
   .hdi-bar.desk .hdi-item { --ds: clamp(40px, 13vw, 56px); flex: 1; min-height: 56px; overflow: visible; }
   .hdi-item i { margin-bottom: -2px; flex: none; }
-  .hdi-bar.desk:has(> .hdi-play) { margin-top: 12px; } .hdi-bar.desk > .hdi-play { top: -14px; line-height: 1.25; } .hdi-item span b { padding: 2px; }
+  .hdi-bar.desk:has(> .hdi-play) { margin-top: 24px; } .hdi-bar.desk > .hdi-play { top: -24px; line-height: 1.25; } .hdi-item span b { padding: 2px; }
   .hdi-item span { overflow: visible; } .hdi-item span em { position: absolute; right: -2px; bottom: calc(100% + 2px); min-width: 14px; padding: 0 4px; border-radius: 4px; text-align: center; box-shadow: 0 0 0 1px #D9A94A; }
 }
+@media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hdi-on .seats-area > .hdi-hint { top: calc(51.5% + 52px); } } /* 矮手機：「＋」不碰到提示的字 */

@@ -29,6 +29,7 @@ export function fillGrpHist(o) {
   if (typeof o.id === "string" && o.id.startsWith("g-") && o.price && !o.intraday) {
     o.intraday = Array.from({ length: 40 }, (_, i) => (i === 39 ? o.price : Math.round(o.price * (1 + wave(o.id.length, i + 3) / 3) * 100) / 100));
     o.intradayFrom = 0;
+    if (o.id === "g-arts") o.marks = { [dayBefore(4)]: "分割" }; // 看走勢圖的分割記號
   }
   Object.values(o).forEach(v => fillGrpHist(v));
   return o;
