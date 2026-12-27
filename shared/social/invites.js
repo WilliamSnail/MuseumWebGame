@@ -18,7 +18,7 @@ export const INVITES = {
 };
 export const INVITE_KINDS = Object.keys(INVITES);
 // 賭場裡不給邀館友的遊戲（ADDONS.casinoGame 的 id）和原因
-export const NO_INVITE = { wheel: "壹個人轉，沒有同桌", miscount: "退役的差壹畫，壹個人玩" };
+export const NO_INVITE = { wheel: "壹個人轉，沒有同桌", miscount: "舊遊戲，壹個人玩" };
 // 可以邀的館友：在線（含暫離）、不是自己、還沒在那裡的（present 是已經在場的帳號）
 export function inviteFriends(roster, present) {
   const at = new Set(present || []);
