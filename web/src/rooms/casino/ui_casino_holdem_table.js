@@ -48,7 +48,9 @@ const folded = s => s.st === "fold" || (s.st === "idle" && !!s.last && s.last.a 
 const netText = n => (n > 0 ? `贏 ${casNum(n)}` : n < 0 ? `輸 ${casNum(-n)}` : "沒輸沒贏");
 // 倒數旁邊那顆：寫我現在是什麼牌，按了打開牌型表（holdem_ranks.js）。寫「你有」，輪到別人的時候才不會看成別人的牌；整個牌型都在公共牌上，寫「桌上有」（大家都有）
 function ranksKey(v, st, act) {
-  const mine = v.phase === "play" ? myCards(v) : null, have = mine ? (onBoard(mine, v.board) ? "桌上有" : "你有") + holdemDescribe(mine) : "", on = st.side === "ranks" && (st.sideOpen || st.wide);
+  // 手機旁邊還有看錶鈕的時候寫短的（拿掉「你有」和括號），最長的牌型也不被切掉
+  const short = narrow() && isGod(v) && v.hi && v.hi.watch, say = m => (short ? holdemDescribe(m).replace("（", " ").replace("）", "").replace(/ (帶|高)/, "$1").replace("帶 ", "帶") : holdemDescribe(m));
+  const mine = v.phase === "play" ? myCards(v) : null, have = mine ? (onBoard(mine, v.board) ? (short ? (say(mine).length > 4 ? "" : "桌上") : "桌上有") : short ? "" : "你有") + say(mine) : "", on = st.side === "ranks" && (st.sideOpen || st.wide);
   return h("button", { type: "button", class: "hd-rankkey" + (on ? " on" : "") + (have.length > 8 ? " long" : ""), "aria-pressed": String(on), "aria-label": (have ? have + "。" : "") + "看牌型表", onClick: act.ranks }, icon("cards"), h("span", null, have || "牌型表"));
 }
 
@@ -229,6 +231,11 @@ export function holdemTable(st, o, act) {
   decorSeats(st, v, all);
   const bar = itemBar(st, v, act), at = rail.findIndex(n => n && n.classList.contains("blackjack-acts")), hint = narrow() ? rail.findIndex(n => n && n.classList.contains("hd-hint")) : -1;
   if (bar) rail.splice(at < 0 ? rail.length : at, 0, bar);
+  // 手機：沒有下注鍵的時候留同樣高的空位，道具不會掉到下注鍵的位置（輪到你那壹刻不會按錯）。矮手機的結果畫面放不下
+  if (bar && narrow() && at < 0 && (v.phase !== "over" || window.innerHeight >= 760)) rail.splice(rail.indexOf(bar) + 1, 0, h("div", { class: "hdi-hold", "aria-hidden": "true" }));
+  // 下注鍵剛出現的 0.6 秒不吃點擊：原本手指按著的地方突然換成蓋牌、全下
+  if (at < 0) st.noKeys = true;
+  else if (narrow()) { if (st.noKeys) { st.noKeys = false; st.keysAt = Date.now(); } rail[rail.indexOf(bar) + 1].addEventListener("click", e => { if (Date.now() - (st.keysAt || 0) < 600) e.stopPropagation(); }, true); }
   if (bar && chip && narrow()) { area.splice(area.indexOf(chip), 1); bar.prepend(chip); } // 手機桌布上沒空位（右上角會壓到標籤）：放道具列上面那條縫
   if (hint >= 0) { rail[hint].classList.add("hdi-hint"); area.push(...rail.splice(hint, 1)); } // 手機：那兩行搬到公共牌下面的空桌布，位置讓給道具
   return [[...area, edBadge(), tableNotes(v)], rail];
