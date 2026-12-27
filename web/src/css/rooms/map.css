@@ -26,7 +26,6 @@
 /* 「哪裡變了」找到的那個：金圈往外散一次，圈留著 */
 .map-spot.hit.on::before { border-color: #B8860B; animation: map-hit .9s ease-out 1; }
 @keyframes map-hit { from { box-shadow: 0 0 0 0 rgba(217, 160, 32, .9); } to { box-shadow: 0 0 0 26px rgba(217, 160, 32, 0); } }
-@media (prefers-reduced-motion: reduce) { .map-spot.hit.on::before { animation: none; } }
 
 /* 抽屜 */
 .map-side { min-height: 0; overflow-y: auto; scrollbar-width: thin; border: 12px solid transparent; border-image: url(/ui_skin/ui2-side.webp) 60 fill / 12px stretch; padding: 6px 12px; }
