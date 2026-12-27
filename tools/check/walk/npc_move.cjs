@@ -52,6 +52,7 @@ walk(async () => {
   const dialog = async (X, k) => { await X.press(`[...document.querySelectorAll(".seats-empty")].find(e => e.offsetParent)`, "空位邀人"); await shows(X, li(k), 20000); };
   const closeDialog = async X => { if (await X.has(X.btn("/^關起來/"))) await X.tap("/^關起來/", "關起來"); };
   const pressInvite = async (X, k) => {
+    await X.has(`(${inviteBtn(k)})?.scrollIntoView({ block: "center" }), true`); await sleep(600); // 名單長的時候要先捲到那一位
     for (let i = 0; i < 8; i++) {
       await X.press(inviteBtn(k), "邀 " + NAME[k]); await sleep(2000);
       if (!(await X.has(`/拒絕了/.test((document.querySelector(".cas-ni-say") || {}).textContent || "")`))) return;
