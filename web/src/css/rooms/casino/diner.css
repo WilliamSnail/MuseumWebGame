@@ -137,11 +137,13 @@
   .dn-tkc .dn-buy.btn.dn-sure { max-width: none; white-space: nowrap; }
 }
 
-/* ---------- 第二層的小頁籤（戒指手錶開賣才有）：矮、圓角、不用木框，跟上面那排大頁籤分得出來 ---------- */
-.dn-tabs { display: flex; gap: 4px; padding: 2px; border-radius: 10px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(231, 200, 120, .35); }
-.dn-tab { flex: 1; min-height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #EADFC6; font: inherit; font-size: var(--type-small); cursor: pointer; }
-.dn-tab.on { background: #F0E0B4; color: #3A2410; font-weight: 700; }
-@media (max-width: 760px) { .dn-tab { min-height: 40px; } }
+/* ---------- 第二層的小頁籤（戒指手錶開賣才有）：壹頁壹顆木頭鈕，放那頁賣的東西的小圖；選到的整顆亮起來（翊文 12-27：要有圖示、要明顯） ---------- */
+.dn-tabs { display: flex; gap: 8px; }
+.dn-tab { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; min-width: 0; min-height: 52px; padding: 4px 12px; border: 0; border-radius: 10px; background: linear-gradient(rgba(92, 56, 24, .55), rgba(40, 22, 8, .75)), url(/kit/wood-fill.webp) 0 0 / 220px; box-shadow: inset 0 0 0 2px #A67C3A, inset 0 1px 0 3px rgba(255, 226, 160, .18), 0 3px 4px rgba(0, 0, 0, .45); color: #F8E3A0; font: inherit; font-size: var(--type-body); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.dn-tab img { flex: none; width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+.dn-tab:not(.on):hover { filter: brightness(1.18); }
+.dn-tab.on { background: linear-gradient(#FBEBBE, #E3BE6C); box-shadow: inset 0 0 0 2px #FFF3CF, 0 0 12px rgba(255, 214, 120, .55), 0 3px 4px rgba(0, 0, 0, .45); color: #3A2410; }
+@media (max-width: 760px) { .dn-tabs { gap: 4px; } .dn-tab { gap: 2px; padding: 4px; font-size: var(--type-small); } .dn-tab img { width: 30px; height: 30px; } }
 
 /* ---------- 戒指、手錶：戴著的那張金框，「戴著」不是鈕（沒有按鈕的樣子） ---------- */
 .dn-rule { font-size: var(--type-small); line-height: 1.5; color: #EADFC6; }
