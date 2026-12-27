@@ -28,6 +28,22 @@ t("去處、圖、來源要真的有", () => {
   assert.match(bad(week({ cards: [card({ img: "/week/no.webp" })] })), /圖不在/);
   assert.match(bad(week({ cards: [card({ from: ["zzz"] })] })), /沒有這則公告/);
 });
+t("去得到廳裡的哪一頁，那一頁要真的有", () => {
+  const to = go => bad(week({ cards: [card({ go: Object.assign({ label: "去看看" }, go) })] }));
+  assert.strictEqual(to({ panel: "casino", params: { game: "race" } }), ""); assert.strictEqual(to({ room: "bank", params: { tab: "stock" } }), "");
+  assert.strictEqual(to({ room: "hall", params: { tab: "weekly" } }), "");
+  assert.match(to({ panel: "casino", params: { game: "nope" } }), /沒有這一頁/); assert.match(to({ room: "bank", params: { tab: "nope" } }), /沒有這一頁/); assert.match(to({ room: "lobby", params: { tab: "x" } }), /沒有分頁/);
+});
+t("列出來的頁，那個房間的程式裡真的有", () => {
+  const fs = require("fs"), path = require("path"), src = path.join(__dirname, "../../web/src");
+  const all = fs.readdirSync(src, { recursive: true }).map(String).filter(f => f.endsWith(".js")).map(f => fs.readFileSync(path.join(src, f), "utf8")).join("\n");
+  for (const [room, list] of Object.entries(H.PAGES)) for (const v of list) assert.ok(all.includes('"' + v + '"'), room + " 的 " + v);
+  assert.ok(env.pages.casino.game.includes("race") && env.pages.casino.tab.includes("diner") && env.pages.bank.tab.includes("stock"));
+});
+t("沒圖的卡：畫面打開以後才擋", () => {
+  assert.strictEqual(bad(week()), "");
+  assert.match(H.check(week(), "2026-12-28.json", Object.assign({}, env, { needImg: true })).join(), /要有圖/);
+});
 t("要是星期一、檔名對得上", () => { assert.match(bad(week({ week: "2026-12-29" })), /星期一/); });
 t("repo 裡的每週主打檔都過得了檢查", () => assert.deepStrictEqual(H.load(H.DIR, { noticeIds: require("../../tools/content/notice/notices_build.cjs").ids() }).errors, []));
 t("這週的那一份：整週都是它，下週沒有檔就是 null", () => {
