@@ -110,6 +110,12 @@ test("開跑到衝線：每一隻都不會站著不動，0 格的那一拍先絆
     q.acts.forEach((a, p) => { assert.notStrictEqual(a, "stand", `第 ${p} 隻在 ${t.toFixed(2)} 秒站著`); if (was) assert.ok(q.steps[p] - was[p] > 0.04 && q.steps[p] - was[p] < 0.6, `第 ${p} 隻在 ${t.toFixed(2)} 秒腳跨了 ${q.steps[p] - was[p]}`); const o = q.oops[p]; if (o !== seen[p][seen[p].length - 1]) seen[p].push(o); }); was = q.steps; }
   assert.ok(n > 150); assert.deepStrictEqual(seen[0].filter(x => x != null), [0], "起跑就 0 格"); assert.deepStrictEqual(seen[1].filter(x => x != null), [0, 1, 2]); assert.deepStrictEqual(seen[2].filter(x => x != null), [0, 1]); it.free();
 });
+test("平鋪在地毯上的牌子：不蓋到起跑線的名字、終點格線、橋底下的路", async () => {
+  await open(); const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"), { CAS_TRACK_VER: ver } = await import("../../shared/casino/race_track.js"), bad = []; let n = 0;
+  for (let race = 1; race <= 60; race++) { const L = 50 + (race * 17) % 56, small = race % 2 > 0, { at, laid, track } = makeCourse({ race, L, track: race, ver, wax: false }, { arts: [], small, ready() {} }).userData, hit = (q, d, i, w, h) => { const p = at(d, i); return Math.abs(p.x - q.x) < (q.w + w) / 2 && Math.abs(p.z - q.z) < (q.h + h) / 2 && Math.abs(p.y - q.y) < 1; };
+    laid.forEach(q => { n++; for (let i = 0; i < 5; i++) { if (hit(q, 1.05, i, 0.8, 0.5)) bad.push(`${race} 名字`); if (hit(q, L, i, 0.3, 0.3)) bad.push(`${race} 終點`); } for (const c of track.crossings) if (Math.abs(c.under - q.d) < 3) { const o = at(c.over, 2), p = at(q.d, 2); if (Math.hypot(o.x - p.x, o.z - p.z) < 3.2) bad.push(`${race} 橋`); } }); }
+  assert.ok(n > 10, "只有 " + n); assert.deepStrictEqual(bad, []);
+});
 test("跑步的樣子照坡慢慢換：上坡步子短、下坡步子大；會爬坡的喘得少", async () => {
   const { makeGait, tiredOf } = await import("../../web/src/rooms/casino/race_gait.js"), g = makeGait({ L: 40, slopes: [{ from: 5, cells: 8, dir: 1 }, { from: 20, cells: 4, dir: -1 }] }), long = d => 1 / (g.step(d + 0.5) - g.step(d - 0.5));
   assert.ok(g.at(8).climb > 0.9 && g.at(22).fall > 0.9 && !g.at(17).climb && !g.at(30).fall && g.at(14).crest > 0.5 && g.at(24.7).land > 0.5); assert.ok(long(8) < long(30) && long(30) < long(22) && g.at(12).top > g.at(8).top); for (let d = 0; d < 46; d += 0.1) { const a = g.at(d), b = g.at(d + 0.1); for (const k in a) assert.ok(Math.abs(a[k] - b[k]) < 0.25, k + " 在 " + d + " 一下就換"); assert.ok(g.step(d + 0.1) > g.step(d)); }
