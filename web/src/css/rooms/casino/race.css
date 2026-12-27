@@ -716,6 +716,19 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-go { min-width: 300px; }
   .race.combo .race-kind button { padding: 2px 4px; }
 }
+@media (min-width: 1000px) and (max-width: 1199px) { /* 平板寬：四顆鈕、籌碼、大按鈕排得下壹列 */
+  .race.combo .race-kind { width: 400px; }
+  .race.combo .race-go { min-width: 220px; }
+  .race.combo .race-card { gap: 8px; }
+  .race.combo .race-go, .race.combo .race-kind button { padding-inline: 4px; }
+  .race.combo .race-bet .blackjack-chips { gap: 4px; }
+  .race.combo .race-bet .blackjack-chip { width: 44px; height: 44px; }
+  .race.combo .race-odd.combo { flex-direction: column; align-items: center; gap: 0; }
+}
+@media (max-width: 999px) { /* 四顆鈕佔掉高度、跑道變矮：小圖下面的字收掉，不蓋到跑道上的名字 */
+  .race.combo .race-map:not(.big) .race-mapfacts > :not(.race-floor) { display: none; }
+  .race.combo .race-map:not(.big) .race-mapfacts:not(:has(.race-floor)) { display: none; }
+}
 @media (max-width: 999px) {
   .race.combo .race-bet { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
   .race.combo .race-bet .blackjack-chips { order: 1; align-self: center; }
@@ -733,5 +746,4 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-go { min-height: 44px; }
   .race.combo .race-do { display: none; }
   .race.combo .race-ontop > .race-plate { position: absolute; left: 4px; bottom: 4px; }
-  .race.combo .race-map:not(.big) .race-mapfacts > :not(.race-floor) { display: none; }
 }
