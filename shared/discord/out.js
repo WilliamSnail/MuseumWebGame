@@ -111,7 +111,7 @@ export function dcDigestText(list, day, areaOf, areas, pick, max) {
   const MAX = max > 0 ? max : DC_DIGEST_MAX;
   if (!items.length) return "";
   const md = day.slice(5).replace("-", () => "/"), clean = n => n.title.replace(/\s+/g, " ").trim();
-  const rank = n => (n.importance === "important" ? 0 : n.importance === "low" ? 2 : 1) - (DC_HOT.test(n.title) ? 0.5 : 0);
+  const rank = n => (n.level === "主打" ? -2 : n.level === "搬家" ? -1 : n.importance === "important" ? 0 : n.importance === "low" ? 2 : 1) - (DC_HOT.test(n.title) ? 0.5 : 0); // 分了級的（決定 0286）照級別，主打最前面
   const hot = items.slice().sort((x, y) => rank(x) - rank(y)).slice(0, Math.min(3, items.length > 3 ? 3 : 1));
   const head = `## 📰 今天的館訊（${md}）`, intro = `今天館裡改了 ${items.length} 件事。`, tail = "完整內容在館內公佈欄，進館點「公告」。";
   const lines = [head, intro, ""];

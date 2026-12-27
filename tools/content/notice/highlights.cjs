@@ -1,0 +1,61 @@
+// 每週主打（決定 0286）：content/highlights/<週一日期>.json，一週一個檔。notices_build.cjs 讀進來、順便檢查；那一週沒有檔就不跳圖卡。
+//   { "week": "週一日期",
+//     "cards": [ 1～3 張 { "title": ≤12 字, "what": 可以做什麼 ≤40 字（約 30）, "flavor": 可沒有 ≤24 字,
+//                          "go": { "label": ≤8 字, "room": 房間, "params": 可沒有 } 或 { "label", "panel": 視窗 },
+//                          "img": "/week/名字.webp"（web/public 底下；畫面做好前可以沒有）, "from": [來源公告 id] } ],
+//     "moved": [ 0～3 行 { "text": 搬家小字 ≤30 字, "go": 可沒有 } ] }
+// 字數含標點。怎麼挑、怎麼請沒看過程式的 AI 讀卡：content/schedule/highlights.md。
+const fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "..", "..", "..");
+const DIR = path.join(ROOT, "content", "highlights");
+const MAX = { cards: 3, moved: 3, title: 12, what: 40, flavor: 24, label: 8, text: 30 };
+
+// 去得了哪裡：房間讀導覽列那一份、視窗讀登記 PANELS 的地方（改名、拿掉就會擋）
+function places() {
+  const web = path.join(ROOT, "web", "src"), core = fs.readFileSync(path.join(web, "core", "ui_core.js"), "utf8");
+  const nav = /export const NAV_ROOMS = (\[\[.*\]\]);/.exec(core);
+  const panels = fs.readdirSync(web, { recursive: true }).map(String).filter(f => f.endsWith(".js")).flatMap(f => [...fs.readFileSync(path.join(web, f), "utf8").matchAll(/\bPANELS\.(\w+)\s*=[^=]/g)].map(m => m[1]));
+  return { rooms: nav ? JSON.parse(nav[1]).map(r => r[0]) : [], panels: [...new Set(panels)] };
+}
+function check(h, name, { rooms, panels, noticeIds, hasImg }) {
+  const bad = [], say = m => bad.push(name + "：" + m);
+  const text = (v, what, max, must = true) => {
+    if (v === undefined && !must) return;
+    if (typeof v !== "string" || !v.trim()) return say(what + " 要有字");
+    const n = [...v].length; if (n > max) say(what + " 最多 " + max + " 字，現在 " + n + " 字：" + v);
+  };
+  const go = (g, what) => {
+    if (!g || typeof g !== "object") return say(what + " 要有 go（去哪裡）");
+    text(g.label, what + " 的 go.label", MAX.label);
+    if (g.panel ? !panels.includes(g.panel) : !rooms.includes(g.room)) say(what + " 的去處沒有這個地方：" + (g.panel || g.room) + "（房間：" + rooms.join("、") + "；視窗：" + panels.join("、") + "）");
+  };
+  if (!h || typeof h !== "object") return [name + "：要是一個物件"];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(h.week || "") || new Date(h.week + "T00:00:00Z").getUTCDay() !== 1) say("week 要是星期一的日期");
+  if (h.week + ".json" !== name) say("檔名要是 week 那一天");
+  if (!Array.isArray(h.cards) || !h.cards.length || h.cards.length > MAX.cards) return bad.concat(name + "：cards 要 1～" + MAX.cards + " 張（沒有夠大的就不要建這週的檔）");
+  h.cards.forEach((c, i) => {
+    const at = "第 " + (i + 1) + " 張";
+    text(c.title, at + " title", MAX.title); text(c.what, at + " what", MAX.what); text(c.flavor, at + " flavor", MAX.flavor, false);
+    go(c.go, at);
+    if (c.img !== undefined && !(typeof c.img === "string" && c.img.startsWith("/") && !c.img.includes("..") && hasImg(c.img))) say(at + " 的圖不在 web/public：" + c.img);
+    if (!Array.isArray(c.from) || !c.from.length) say(at + " 要有 from（來源公告的 id）");
+    else c.from.filter(id => !noticeIds.includes(id)).forEach(id => say(at + " 的 from 沒有這則公告：" + id));
+  });
+  const moved = h.moved === undefined ? [] : h.moved;
+  if (!Array.isArray(moved) || moved.length > MAX.moved) say("moved 最多 " + MAX.moved + " 行");
+  else moved.forEach((m, i) => { text(m.text, "搬家第 " + (i + 1) + " 行", MAX.text); if (m.go) go(m.go, "搬家第 " + (i + 1) + " 行"); });
+  return bad;
+}
+function load(dir = DIR, opts = {}) {
+  const errors = [], list = [];
+  if (!fs.existsSync(dir)) return { list, errors };
+  const files = fs.readdirSync(dir).filter(f => f.endsWith(".json")).sort();
+  const env = Object.assign({ noticeIds: [], hasImg: p => fs.existsSync(path.join(ROOT, "web", "public", p)) }, files.length ? places() : {}, opts);
+  for (const f of files) {
+    let h;
+    try { h = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch (e) { errors.push(f + "：讀不出來（" + e.message + "）"); continue; }
+    const bad = check(h, f, env); errors.push(...bad); if (!bad.length) list.push({ week: h.week, cards: h.cards, moved: h.moved || [] });
+  }
+  return { list, errors };
+}
+module.exports = { DIR, MAX, places, check, load };

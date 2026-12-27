@@ -25,9 +25,21 @@ import { weekIndex } from "../core/logic_base.js";
 import { weeklyTheme } from "../story/themeshow.js";
 import { holidayNotices } from "../story/holidays.js";
 // 公告資料：content/notices/<id>.json → tools/content/notice/notices_build.cjs 合成這個檔（不進 git）
-import { NOTICES_DATA } from "./notices_data.js";
+import { NOTICES_DATA, HIGHLIGHTS_DATA } from "./notices_data.js";
 
 export const NOTICE_CATS = ["館方公告", "特展活動"];
+// ---------- 公告分四級、每週主打（決定 0286） ----------
+// 公告的 level："主打"（新玩法、大改、舊做法失效）、"搬家"（照以前的走法找不到了）、"一般"（其他）。「不提」的不加公告。舊公告沒寫＝一般
+export const NOTICE_LEVELS = ["主打", "搬家", "一般"];
+export const noticeLevel = n => (n && NOTICE_LEVELS.includes(n.level) ? n.level : "一般");
+// 每週主打：content/highlights/<週一日期>.json（格式和檢查看 tools/content/notice/highlights.cjs）
+export const HIGHLIGHTS = HIGHLIGHTS_DATA;
+export const WEEK_CARDS_ON = false; // 圖卡畫面還沒做好：關著
+export const weekCards = (list, today) => (today && list.find(h => weekIndex(h.week) === weekIndex(today))) || null; // 台灣週一 05:00 換週；這週沒有檔就是 null
+// 這週的圖卡要不要跳：一週一次。看過記在 SAVE.notices.cards＝那週週一的日期
+export function cardsDue(state, pick, on = WEEK_CARDS_ON) { return !!(on && pick && pick.cards.length && state.cards !== pick.week); }
+export function markCardsSeen(state, pick) { if (pick) state.cards = pick.week; }
+
 // 同壹天的更新合成壹張時的分段（翊文 11-14：「保持一張但分段加目錄」）：順序就是畫面上的順序
 export const NOTICE_AREAS = ["股票與銀行", "NPC 與展廳", "畫廊與拍賣", "賭場", "各廳新介面", "地下與劇情", "其他"];
 // 這則公告歸哪壹段：明寫的 area 優先；沒寫就看 id（先中先贏，順序重要：「gallery-new」是介面、「hall-art」是畫）

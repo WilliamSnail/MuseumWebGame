@@ -69,7 +69,7 @@ T("合成：寫出來的資料檔讀得回來、沒變就不重寫", () => {
   assert.strictEqual(B.write(nd, out), 1);
   const t1 = fs.statSync(out).mtimeMs; fs.utimesSync(out, new Date(1e12), new Date(1e12));
   B.write(nd, out); assert.strictEqual(fs.statSync(out).mtimeMs, 1e12, "內容一樣就不重寫（Vite 才不會一直重載）");
-  const data = new Function(fs.readFileSync(out, "utf8").replace("export const NOTICES_DATA =", "return"))();
+  const data = new Function(fs.readFileSync(out, "utf8").replace(/export const /g, "const ") + "return NOTICES_DATA;")();
   assert.deepStrictEqual(data, [N("a", "2026-11-16")]); void t1;
 });
 T("舊陣列又出現在 notices.js：報錯，提示改用 npm run notice 或 notices_migrate", () => {
