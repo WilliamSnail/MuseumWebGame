@@ -71,7 +71,7 @@ walk(async () => {
     return { gone: false, last };
   };
   const arrive = async (X, G, pid, k, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (seatOf(await view(X, G, pid), G, k)) return Math.round((Date.now() - t) / 1000); await sleep(700); } return -1; };
-  const SKIP = ["賽馬關分頁"]; // 等別的分支修好再跑
+  const SKIP = []; // 壞著、還不能跑的段落名字
   const ONLY = []; // 只想補跑幾段時寫段落名字
   const run = async (name, fn) => { if (SKIP.includes(name) || (ONLY.length && !ONLY.includes(name))) return; log("——", name); try { await fn(); } catch (e) { ck(name + "：中斷", false, e.message); for (const X of [A, B]) await X.shot(name + "_中斷"); } };
 
@@ -208,9 +208,148 @@ walk(async () => {
     ck("過期記號：他的錢對（存款＋桌上的，前後一樣）", !!sb && Math.abs(after + on - before) <= 1, sb ? "" : "沒坐下");
   });
 
+  // ---------- 8. 賽馬這邊（全館一場） ----------
+  const { casRaceSettle } = await import(pathToFileURL(path.join(ROOT, "shared/casino/race.js")).href);
+  const race = () => doc("casinoRace/main").catch(() => null), uidOf = k => "npc:" + ID[k];
+  const atRace = async k => !!((await race() || {}).npcs || {})[ID[k]];
+  const till = async (f, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await sleep(700); } return false; };
+  const away = async X => { await X.B.send("Page.navigate", { url: "about:blank" }); };
+  const clearRace = async (...pages) => { for (const X of pages) await away(X); await reset(); const r = await race(); if (r) { r.npcs = {}; delete r.coming; await save("casinoRace/main", r); } };
+  const slot = `document.querySelector(".race-invite.is-wait")`;
+  const card = k => `[...document.querySelectorAll(".race-guest")].find(e => e.querySelector("b")?.textContent === ${JSON.stringify(NAME[k])})`;
+  const openList = async (X, k) => {
+    for (let i = 0; i < 3; i++) {
+      if (!(await X.has(`document.querySelector(".race-sheet")`))) await X.press(`document.querySelector(".race-invite")`, "邀人");
+      if (await shows(X, card(k), 30000)) return;
+      const t = Date.now(), w = await X.call("casinoRace", { act: "npcWho", nonce: "walk" + t }), ms = Date.now() - t;
+      const sheet = await X.B.run(`(document.querySelector(".race-sheet") || {}).innerText || "沒開著"`), errs = await X.B.run("JSON.stringify(window.__errs || [])");
+      log("名單 30 秒沒有他｜伺服器", ms, "毫秒、", (w.list || []).some(x => x.id === ID[k]) ? "名單有他" : "名單沒他：" + (((w.off || []).find(x => x.id === ID[k]) || {}).why || "沒寫原因"), "｜畫面", sheet.includes("正在看") ? "還在讀" : sheet === "沒開著" ? "名單沒開著" : "名單出來了", "｜錯誤", errs.slice(0, 200));
+      await shut(X);
+    }
+  };
+  const shut = async X => { if (await X.has(`document.querySelector(".race-sheet")`)) await X.press(`document.querySelector(".race-sheet-head button")`, "關掉"); };
+  // 從賽馬名單邀，婉拒就再邀；ok：邀到了沒
+  const raceInvite = async (X, k, ok) => { for (let i = 0; i < 8; i++) { await openList(X, k); await X.has(`(${card(k)})?.scrollIntoView({ block: "center" }), true`); await sleep(500); await X.press(`(${card(k)})?.querySelector("button")`, "邀他來看 " + NAME[k]); if (await till(ok, 8000)) return true; } return false; };
+  const waiting = async k => ((await race() || {}).coming || []).some(x => x.id === ID[k]);
+  const seatAtRace = async (X, k) => { await X.casino("賽馬"); await sleep(1500); if (!(await raceInvite(X, k, () => atRace(k)))) throw new Error(NAME[k] + " 站不到跑道邊"); await shut(X); };
+  // 他在跑道邊押下去（還沒結算）
+  const staked = async k => { const r = await race() || {}; return r.settled ? 0 : (r.bets || []).filter(b => b.uid === uidOf(k)).reduce((a, b) => a + b.amt, 0); };
+  // 賽馬→牌桌：等那場結算，回他該拿到的
+  const payout = async k => { let got = null; await till(async () => { const r = await race() || {}; if (!r.settled || !r.run || !r.run.order) return false; got = casRaceSettle(r.bets, r.run.order).filter(x => x.uid === uidOf(k)).reduce((a, x) => a + x.pay, 0); return true; }, 240000); return got; };
+  const F = await screen("己賽馬", 1366, 650);
+
+  await run("牌桌到賽馬", async () => {
+    await clearRace(C, D, F);
+    const pa = await open(A, bj); await seatGuest(A, bj, pa, "jie"); await F.casino("賽馬"); await sleep(1500);
+    await bet(A, pa); await openList(F, "jie"); await F.shot("桌到馬_1_名單");
+    ck("牌桌到賽馬：名單上寫他在哪一桌", await F.has(`/在 ?21 ?點桌，打完這手就過來/.test(${card("jie")}?.textContent || "")`));
+    ck("牌桌到賽馬：約得到", await raceInvite(F, "jie", () => waiting("jie")));
+    await shut(F); await sleep(1500); await F.shot("桌到馬_2_等等來");
+    ck("牌桌到賽馬：上排有「等等來」", await F.has(`${slot} && /等等來/.test(${slot}.textContent)`));
+    const va = await view(A, bj, pa), sa = seatOf(va, bj, "jie");
+    ck("牌桌到賽馬：手還沒打完，他還在桌上、標去賽馬", va.phase === "play" && !!sa && sa.going === "賽馬", `${va.phase}｜${sa ? sa.going || "沒標" : "走了"}`);
+    ck("牌桌到賽馬：還沒走到", !(await atRace("jie")));
+    const f = await finish(A, bj, pa, "jie", v => v.phase === "result"); const before = await bal("jie");
+    const g = await finish(A, bj, pa, "jie", null, 90000);
+    ck("牌桌到賽馬：打完那手他離開牌桌", g.gone && !!f.last);
+    ck("牌桌到賽馬：他站到跑道邊", await till(() => atRace("jie")));
+    const after = (await bal("jie")) + (await staked("jie"));
+    ck("牌桌到賽馬：他的錢對", Math.abs(after - before) <= 1, Math.abs(after - before) <= 1 ? "" : "前後不一樣");
+    await sleep(2000); await F.shot("桌到馬_3_到了"); await A.shot("桌到馬_3_牌桌");
+  });
+
+  await run("賽馬到牌桌", async () => {
+    await clearRace(C, D, F);
+    await seatAtRace(F, "jie");
+    ck("賽馬到牌桌：他在跑道邊押了注", await till(async () => (await staked("jie")) > 0, 240000));
+    const before = await bal("jie"), pb = await open(B, hd);
+    await dialog(B, "jie"); await B.shot("馬到桌_1_名單");
+    ck("賽馬到牌桌：名單上寫他在賽馬", await B.has(`/在 ?賽馬桌?，打完這手就過來/.test(${li("jie")}?.textContent || "")`));
+    await pressInvite(B, "jie"); await closeDialog(B); await sleep(1000); await B.shot("馬到桌_2_約好了");
+    ck("賽馬到牌桌：結算前他還在跑道邊", (await atRace("jie")) && !seatOf(await view(B, hd, pb), hd, "jie"));
+    const pay = await payout("jie");
+    ck("賽馬到牌桌：那場結算了", pay !== null);
+    const sec = await arrive(B, hd, pb, "jie", 90000);
+    ck("賽馬到牌桌：結算完他走到牌桌", sec >= 0, sec + " 秒");
+    ck("賽馬到牌桌：跑道邊沒有他了", !(await atRace("jie")));
+    await F.shot("馬到桌_3_跑道邊"); await sleep(8000); // 多推幾下，看有沒有再退一次
+    await view(B, hd, pb); const sb = seatOf(await view(B, hd, pb), hd, "jie"), on = sb ? sb.stack + sb.put : 0, after = await bal("jie");
+    ck("賽馬到牌桌：他的錢對（注照結算，沒有退兩次也沒有不見）", !!sb && Math.abs(after + on - before - (pay || 0)) <= 1, sb ? (Math.abs(after + on - before - (pay || 0)) <= 1 ? "" : "對不上") : "沒坐下");
+    await B.shot("馬到桌_4_坐下");
+  });
+
+  for (const [tag, X, other] of [["取消電腦", F, C], ["取消手機", C, D]]) await run(tag, async () => {
+    await clearRace(C, D, F);
+    const pa = await open(A, bj); await seatGuest(A, bj, pa, "ma"); await X.casino("賽馬"); await other.casino("賽馬"); await sleep(1500);
+    await bet(A, pa);
+    ck(tag + "：約得到", await raceInvite(X, "ma", () => waiting("ma"))); await shut(X); await sleep(1500); await X.shot(tag + "_1_等等來");
+    ck(tag + "：上排有「等等來」", await X.has(`${slot} && /等等來/.test(${slot}.textContent)`));
+    if (await shows(other, slot, 20000)) { await openList(other, "ma"); ck(tag + "：別人看得到他要來、沒有取消鈕", await other.has(`(c => c && /等等來/.test(c.textContent) && !c.querySelector("button"))(${card("ma")})`)); await other.shot(tag + "_2_別人看到"); await shut(other); } else ck(tag + "：別人也看到「等等來」", false);
+    // 比賽換階段時名單會自己收掉，按到一半就落空：重開再按，最多三次
+    let tries = 0;
+    do {
+      await openList(X, "ma"); await X.shot(tag + "_3_名單");
+      if (await X.has(`(${card("ma")})?.querySelector("button")`)) await X.press(`(${card("ma")})?.querySelector("button")`, "取消");
+      await sleep(2000); tries++;
+    } while (tries < 3 && await waiting("ma"));
+    log(tag, "按了", tries, "次"); await shut(X); await X.shot(tag + "_4_取消後");
+    ck(tag + "：約定收掉", !(await waiting("ma")) && !(((await house()).npcCas || {}).wait || {})[ID.ma]);
+    ck(tag + "：上排變回邀人", !(await X.has(slot)));
+    const sa = seatOf(await view(A, bj, pa), bj, "ma");
+    ck(tag + "：牌桌上「打完去哪」拿掉", !!sa && !sa.going, sa ? sa.going || "" : "他走了");
+    await stays(tag, pa);
+  });
+
+  await run("賽馬站滿", async () => {
+    await clearRace(C, D, F);
+    const pa = await open(A, bj); await seatGuest(A, bj, pa, "ma"); await F.casino("賽馬"); await sleep(1500);
+    await bet(A, pa);
+    ck("賽馬站滿：先約好", await raceInvite(F, "ma", () => waiting("ma"))); await shut(F);
+    const others = fs.readdirSync(path.join(ROOT, "content/npc")).filter(f => f.endsWith(".json")).map(f => f.slice(0, -5)).filter(id => !Object.values(ID).includes(id)).slice(0, 6);
+    const r = await race(); r.npcs = Object.fromEntries(others.map(id => [id, { name: "旅客", host: F.uid, until: Date.now() + 9e5 }])); await save("casinoRace/main", r);
+    await finish(A, bj, pa, "ma", null, 90000);
+    ck("賽馬站滿：畫面說「坐滿了啊，下次吧。」", await shows(F, text("坐滿了啊，下次吧。"), 30000), "跑道邊 " + Object.keys((await race()).npcs || {}).length + " 位");
+    await F.shot("站滿_1_畫面");
+    ck("賽馬站滿：沒有站上去、約定收掉", !(await atRace("ma")) && !(await waiting("ma")) && !(((await house()).npcCas || {}).wait || {})[ID.ma]);
+  });
+
+  await run("約好後賽馬關分頁", async () => {
+    await clearRace(C, D, F);
+    await seatAtRace(F, "jie");
+    ck("關分頁：他在跑道邊押了注", await till(async () => (await staked("jie")) > 0, 240000));
+    const before = await bal("jie"), pb = await open(B, bj);
+    await dialog(B, "jie"); await pressInvite(B, "jie"); await closeDialog(B);
+    await away(F);
+    const sec = await arrive(B, bj, pb, "jie", 240000);
+    ck("關分頁：牌桌的人照樣等得到他", sec >= 0, sec + " 秒");
+    const r = await race(), pay = r.settled && r.run && r.run.order ? casRaceSettle(r.bets, r.run.order).filter(x => x.uid === uidOf("jie")).reduce((a, x) => a + x.pay, 0) : null;
+    const sb = seatOf(await view(B, bj, pb), bj, "jie"), after = await bal("jie");
+    if (pay !== null) ck("關分頁：他的錢對", !!sb && Math.abs(after + (sb.bet || 0) - before - pay) <= 1, sb ? "" : "沒坐下");
+    else log("那場的結果已經換掉，錢這一段沒比");
+    await B.shot("關分頁_1_牌桌");
+  });
+
+  await run("賽馬約牌桌的人後關分頁", async () => {
+    await clearRace(C, D, F);
+    const pa = await open(A, bj); await seatGuest(A, bj, pa, "ma"); await F.casino("賽馬"); await sleep(1500);
+    await bet(A, pa);
+    ck("約的人關掉：先約好", await raceInvite(F, "ma", () => waiting("ma"))); await away(F);
+    await sleep(100000); // 超過「還在看」的 90 秒
+    await finish(A, bj, pa, "ma", null, 90000);
+    const pb = await open(B, hd);
+    const w = await B.call(hd.fn, { act: "npcWho", pid: pb }), c = (await house()).npcCas || {}, at = (c.at || {})[ID.ma], wait = (c.wait || {})[ID.ma];
+    log("他現在：", at ? "在" + (at.pid === pa ? "甲桌" : at.pid === "race" ? "跑道邊" : "別桌") : "沒有位子", "｜約定", wait ? "還在，剩 " + Math.round((wait.until - Date.now()) / 1000) + " 秒" : "沒有", "｜德州名單", (w.who || []).some(x => x.id === ID.ma) ? "有他" : "沒他：" + (((w.off || []).find(x => x.id === ID.ma) || {}).why || "沒寫原因"));
+    // 他還是走到沒人看的跑道邊的話，要等「剛換過桌」那三分鐘過了才邀得到
+    const off = ((w.off || []).find(x => x.id === ID.ma) || {}).why || "";
+    if (/剛換過桌/.test(off)) await putHouse(h => { delete (h.npcCas.moved || {})[ID.ma]; }); // 不等那五分鐘：把記號拿掉，當作時間過了
+    await dialog(B, "ma"); await sleep(800); await B.shot("約的人關掉_1_名單"); await pressInvite(B, "ma"); await closeDialog(B);
+    ck("約的人關掉：別桌的人邀得到他", (await arrive(B, hd, pb, "ma", 90000)) >= 0);
+    await B.shot("約的人關掉_2_坐下");
+  });
+
   // ---------- 6. 賽馬頁直接關分頁 ----------
   await run("賽馬關分頁", async () => {
-    await reset();
+    await clearRace(C, D, F);
     await C.casino("賽馬"); await sleep(1500);
     let r; for (let i = 0; i < 8; i++) { r = await C.call("casinoRace", { act: "npcInvite", id: ID.ma }); if (!r.invite || r.invite.accepted) break; await sleep(500); }
     const at = async () => (((await house()).npcCas || {}).at || {})[ID.ma];
@@ -220,7 +359,8 @@ walk(async () => {
     const left = await at(); log("關掉 100 秒後的記號：", left ? `${left.pid}，還剩 ${Math.round((left.until - Date.now()) / 60000)} 分鐘` : "沒有了");
     const pb = await open(B, bj), early = await B.call(bj.fn, { act: "npcInvite", pid: pb, npc: ID.ma });
     log("關掉 100 秒後邀：", early.invite ? (early.invite.accepted ? "答應" : "婉拒") : early.reason);
-    if (!(early.invite && early.invite.accepted)) {
+    if (early.invite && early.invite.accepted) ck("賽馬頁關掉、沒有人了：牌桌馬上邀得走", (await arrive(B, bj, pb, "ma", 60000)) >= 0);
+    else {
       // 不等整段時間：把記號的期限改到剛剛，當作時間過了
       await putHouse(h => { const x = (h.npcCas.at || {})[ID.ma]; if (x && x.pid === "race") x.until = Date.now() - 1000; });
       for (const [G, X] of [[bj, B], [hd, A]]) {

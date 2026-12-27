@@ -125,7 +125,7 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
     const pic = async n => { const r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
     const open = async c => { const at = "f=" + Date.now(); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: `${srv.url}/?${at}&${c.url}` }); await until(`location.search.includes("${at}")&&!!window.__fx&&!!document.body`, 20000); await E("document.body.classList.add('orient-skip');1"); };
     for (const k of want) {
-      const c = CASES[k]; await motion("reduce"); // 裝置設了「減少動態」也要照演、演得完（12-27）
+      const c = CASES[k], kt = Date.now(); await motion("reduce"); // 裝置設了「減少動態」也要照演、演得完（12-27）
       for (const [n, w, h, ph] of c.sizes) {
         await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); const t0 = Date.now(), tag = `${k}_${n}`;
         await open(c); if (!c.begin) await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`);
@@ -135,8 +135,9 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
         for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");
         await E("__fx.go();1"); await sleep(900); await pic(tag + "_完"); const errs = await E("__errs.join('｜')");
-        say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) say(await E(c.after), tag + "：演完的樣子對"); say(!errs, `${tag}：沒有出錯 ${errs}`); console.log(`  ${Math.round((Date.now() - t0) / 1000)} 秒`);
+        say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) say(await until(c.after, 15000), tag + "：演完的樣子對"); say(!errs, `${tag}：沒有出錯 ${errs}`); console.log(`  ${Math.round((Date.now() - t0) / 1000)} 秒`);
       }
+      console.log(`〔${k}〕共 ${Math.round((Date.now() - kt) / 1000)} 秒`);
     }
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);

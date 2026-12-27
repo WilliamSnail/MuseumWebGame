@@ -109,7 +109,7 @@
 | **手機手指往上推，捲不捲得動**、按住有沒有反應（模擬手指，印出哪個框捲了多少） | `node tools/check/touch_scroll.cjs --screen pillow --at ".pl-stage"` |
 | 手作坊說明卡的立體帽子一張照完：每頂平常的樣子、發動的動作四個時間點 | `npm run shot -- "http://localhost:5173/?hs=0-14#workshop:hats" --size 1400x1000 --js tools/dev/shot/hat_sheet.page.js` |
 | 量每頂帽子的平面圖實際多大（加新帽子、改畫法要重跑） | `npm run heavy -- run node tools/assets/hat_fit.cjs` |
-| **立體動畫（three.js）拍照**：每一種照幾個時間點，看有沒有演、演完收乾淨（開著「減少動態」跑，照演）。改了 `web/src/fx/*_3d.js` 就跑。速度不能用這支量（GitHub 沒有顯示卡） | `npm run cloud -- ui --screens 立體動畫:展廳亮燈 --photos 資料夾`，全部就寫 `立體動畫`（`tools/check/fx_shot.cjs`；加一種在 `CASES` 加一行） |
+| **立體動畫（three.js）拍照**：每一種照幾個時間點，看有沒有演、演完收乾淨（開著「減少動態」跑，照演）。改了 `web/src/fx/*_3d.js` 就跑。速度不能用這支量（GitHub 沒有顯示卡） | `npm run cloud -- ui --screens 立體動畫:展廳亮燈 --photos 資料夾`，全部就寫 `立體動畫`（`tools/check/fx_shot.cjs`；加一種在 `CASES` 加一行）。全部跑時拆成幾份（`cloud_check.cjs` 的 `FX_PARTS`），某份超過 10 分鐘就加一份 |
 | 裝置開著「減少動態」時，賽馬和拆布包照樣演、演得完、按鈕不卡住 | `npm run cloud -- ui --screens 減少動態 --photos 資料夾`（`tools/check/motion_walk.cjs`） |
 | **籌碼怎麼掉，先算好存成數字**：用物理套件算六種掉法，寫進 `web/src/rooms/casino/casino_chip_fall.js`，遊戲只照著播。想換重力、高度才跑；套件要另外裝，不進 package.json | `node tools/dev/chip_fall_bake.cjs`（怎麼裝看檔頭） |
 | 有檔案沒載到時玩家看到什麼：打包版一次擋一個檔，看「重新整理」看不看得到、按不按得到、檔案回來後開不開得了館；也看網路很慢、後來才載的沒載到 | `npm run cloud -- ui --screens 檔案沒載到 --photos 資料夾`（`tools/check/load_fail_check.cjs`） |

@@ -694,5 +694,12 @@ T("指定日子多發大禮包（packBonus）：那天每人多 n 包、今天�
   G.casWalletFix(w, "2030-01-03"); assert.strictEqual(w.pk.left, D, "隔天恢復");
 });
 
+T("任務清單的換小獎：剩幾次加起來；籌碼換不起最便宜的就不算還沒做；換完就是 0", G => {
+  const w = G.casWalletFix(G.casWalletNew(), "2030-01-01"), all = G.NUM.casino.exchange.reduce((n, x) => n + x.perWeek, 0);
+  w.chips = 0; assert.deepStrictEqual({ ...G.casSwapTodo(w) }, { left: all, can: false });
+  w.chips = 1e9; assert.strictEqual(G.casSwapTodo(w).can, true);
+  for (const x of G.NUM.casino.exchange) w.ex.n[x.id] = x.perWeek; assert.deepStrictEqual({ ...G.casSwapTodo(w) }, { left: 0, can: false });
+});
+
 console.log(`${pass} passed, ${fail} failed（賭場）`);
 process.exit(fail ? 1 : 0);
