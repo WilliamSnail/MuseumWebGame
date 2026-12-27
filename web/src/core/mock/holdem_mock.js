@@ -110,6 +110,7 @@ function godView(v) {
   if (/[?&]inkgift\b/.test(q)) v.giftNew = { ink: 6 };
   if (over && !/[?&]norest\b/.test(q)) v.hi.rest = [30, 44];
   if (v.hand === 12) for (const f of tried) f(v);
+  if (/[?&]duo\b/.test(q)) v.seats = v.seats.filter(s => s.me || s.uid === "u-fu"); // 兩個人的桌：其他位子是「邀人」
   return v;
 }
 function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : ["lose", "loselong", "win", "six", "zero", "tie"].includes(mode) ? "over" : mode === "short" || mode === "big" ? "full" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
