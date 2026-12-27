@@ -5,7 +5,7 @@
 //  四位常客在的時候先輪到他們（機率乘 boost、跑的時候排前面）。跑的時候每壹段最多挑壹句閒話，沒事可說就有人喊加油，才不會冷場。
 //  跑的時候的話只照抽出來的那幾拍寫（分段抽，決定 0268），還沒抽的看不出來；at 是第幾拍才冒。
 // ================================================================
-import { casRaceDate } from "./race.js";
+import { casRaceDate, casRaceHorses } from "./race.js";
 import { NUM } from "../core/config.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { casCatchOk, npcCasFresh, npcCasStyle } from "./npc.js";
@@ -23,9 +23,9 @@ const RACE_RUN_KINDS = ["start", "lead", "back", "trip", "slip", "soft", "close"
 export const RACE_SAY_TAG = /^(wax|dry|long|short|sleepy|mine-sleepy|mine-good|with:[a-z0-9-]+)$/;
 export function casRaceSayTags(state, id) {
   const c = state.cond || {}, form = c.form || [], S = NUM.casino.race.see, uid = "npc:" + id;
-  const mine = (state.bets || []).find(x => x.uid === uid) || (state.votes || {})[uid];
+  const mine = (state.bets || []).find(x => x.uid === uid) || (state.votes || {})[uid], horses = mine ? casRaceHorses(mine) : []; // 猜兩隻的注兩隻都算自己的
   return [c.wax ? "wax" : "dry", c.L >= S.longL && "long", c.L <= S.shortL && "short", form.includes(2) && "sleepy",
-    mine && form[mine.p] === 2 && "mine-sleepy", mine && form[mine.p] === 0 && "mine-good", ...Object.keys(state.npcs || {}).filter(x => x !== id).map(x => "with:" + x)].filter(Boolean);
+    horses.some(p => form[p] === 2) && "mine-sleepy", horses.some(p => form[p] === 0) && "mine-good", ...Object.keys(state.npcs || {}).filter(x => x !== id).map(x => "with:" + x)].filter(Boolean);
 }
 const raceSayPart = kind => (RACE_RUN_KINDS.includes(kind) ? "run" : RACE_POST_KINDS.includes(kind) ? "post" : "pre");
 const raceSayWho = (ctx, id) => (ctx.npcList || []).find(n => n && n.id === id) || null;
@@ -100,15 +100,15 @@ export function casRaceSayRun(state, ctx, from = 0) {
   for (const id of Object.keys(state.npcs)) {
     const uid = "npc:" + id, mine = state.bets.find(x => x.uid === uid) || state.votes[uid];
     if (!mine) continue;
-    const p = mine.p, first = (pri, kind, fn) => { const b = at.findIndex((x, i) => i >= from && fn(x, i)); if (b >= 0) picks.push([pri, b, id, kind]); };
-    const others = x => x.pos.filter((_, i) => i !== p);
-    first(0, "gotbanana", x => x.got[p] < 0);
-    first(1, "gotpillow", x => x.got[p] > 0);
-    first(0, "slip", x => x.hit[p] < 0);
-    first(1, "soft", x => x.hit[p] > 0);
-    first(3, "lead", (x, b) => x.pos[p] >= L / 2 && b < finish && x.pos[p] > Math.max(...others(x)));
-    first(3, "back", (x, b) => Math.max(...x.pos) >= L / 2 && b < finish && x.pos[p] < Math.min(...others(x)));
-    first(4, "trip", x => x.row[p] === 0 && x.pos[p] < L);
+    const horses = casRaceHorses(mine), any = fn => horses.some(fn), first = (pri, kind, fn) => { const b = at.findIndex((x, i) => i >= from && fn(x, i)); if (b >= 0) picks.push([pri, b, id, kind]); };
+    const others = (x, p) => x.pos.filter((_, i) => i !== p);
+    first(0, "gotbanana", x => any(p => x.got[p] < 0));
+    first(1, "gotpillow", x => any(p => x.got[p] > 0));
+    first(0, "slip", x => any(p => x.hit[p] < 0));
+    first(1, "soft", x => any(p => x.hit[p] > 0));
+    first(3, "lead", (x, b) => b < finish && any(p => x.pos[p] >= L / 2 && x.pos[p] > Math.max(...others(x, p))));
+    first(3, "back", (x, b) => Math.max(...x.pos) >= L / 2 && b < finish && any(p => x.pos[p] < Math.min(...others(x, p))));
+    first(4, "trip", x => any(p => x.row[p] === 0 && x.pos[p] < L));
     if (!from) picks.push([5, 0, id, "start"]);
     if (run.order && run.close) picks.push([2, Math.max(finish, from), id, "close"]); // 全部到了才知道很不很接近
   }
