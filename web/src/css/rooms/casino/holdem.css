@@ -393,3 +393,4 @@
 @media (max-width: 760px) { .hd-now .hdi-watch { --ds: 24px; flex-direction: column; justify-content: center; gap: 0; } .hd-now .hdi-watch i { margin-bottom: -4px; } .hd-now .hdi-watch span b { padding: 0 2px; } .nb-casino .hd-felt .hd-now:has(.hdi-watch) { gap: 2px; } .nb-casino .hd-felt .hd-now:has(.hdi-watch) :is(.cas-count, .hd-rankkey) { padding-inline: 4px; } }
 /* 窄的電腦版面下注鍵讓出兩邊之後，圖示收起來，長金額才放得下 */
 @media (min-width: 761px) and (max-width: 1300px) { .nb-casino .hd-felt.hdi-on .seats-rail .blackjack-acts .btn:has(.hd-ico) { grid-template-columns: auto; } .hd-felt.hdi-on .blackjack-acts .hd-ico { display: none; } }
+.hdi-bar.desk:has(.hdi-item.on) > .hdi-play { visibility: hidden; } /* 拿起來的那樣會碰到這行字 */
