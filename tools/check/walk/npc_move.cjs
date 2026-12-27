@@ -210,23 +210,23 @@ walk(async () => {
 
   // ---------- 8. 賽馬這邊（全館一場） ----------
   const { casRaceSettle } = await import(pathToFileURL(path.join(ROOT, "shared/casino/race.js")).href);
-  const race = () => doc("casinoRace/main"), uidOf = k => "npc:" + ID[k];
-  const atRace = async k => !!((await race()).npcs || {})[ID[k]];
+  const race = () => doc("casinoRace/main").catch(() => null), uidOf = k => "npc:" + ID[k];
+  const atRace = async k => !!((await race() || {}).npcs || {})[ID[k]];
   const till = async (f, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await sleep(700); } return false; };
   const away = async X => { await X.B.send("Page.navigate", { url: "about:blank" }); };
-  const clearRace = async (...pages) => { for (const X of pages) await away(X); await reset(); const r = await race(); r.npcs = {}; delete r.coming; await save("casinoRace/main", r); };
+  const clearRace = async (...pages) => { for (const X of pages) await away(X); await reset(); const r = await race(); if (r) { r.npcs = {}; delete r.coming; await save("casinoRace/main", r); } };
   const slot = `document.querySelector(".race-invite.is-wait")`;
   const card = k => `[...document.querySelectorAll(".race-guest")].find(e => e.querySelector("b")?.textContent === ${JSON.stringify(NAME[k])})`;
   const openList = async (X, k) => { if (!(await X.has(`document.querySelector(".race-sheet")`))) await X.press(`document.querySelector(".race-invite")`, "邀人"); await shows(X, card(k), 20000); };
   const shut = async X => { if (await X.has(`document.querySelector(".race-sheet")`)) await X.press(`document.querySelector(".race-sheet-head button")`, "關掉"); };
   // 從賽馬名單邀，婉拒就再邀；ok：邀到了沒
   const raceInvite = async (X, k, ok) => { for (let i = 0; i < 8; i++) { await openList(X, k); await X.has(`(${card(k)})?.scrollIntoView({ block: "center" }), true`); await sleep(500); await X.press(`(${card(k)})?.querySelector("button")`, "邀他來看 " + NAME[k]); if (await till(ok, 8000)) return true; } return false; };
-  const waiting = async k => ((await race()).coming || []).some(x => x.id === ID[k]);
+  const waiting = async k => ((await race() || {}).coming || []).some(x => x.id === ID[k]);
   const seatAtRace = async (X, k) => { await X.casino("賽馬"); await sleep(1500); if (!(await raceInvite(X, k, () => atRace(k)))) throw new Error(NAME[k] + " 站不到跑道邊"); await shut(X); };
   // 他在跑道邊押下去（還沒結算）
-  const staked = async k => { const r = await race(); return r.settled ? 0 : (r.bets || []).filter(b => b.uid === uidOf(k)).reduce((a, b) => a + b.amt, 0); };
+  const staked = async k => { const r = await race() || {}; return r.settled ? 0 : (r.bets || []).filter(b => b.uid === uidOf(k)).reduce((a, b) => a + b.amt, 0); };
   // 賽馬→牌桌：等那場結算，回他該拿到的
-  const payout = async k => { let got = null; await till(async () => { const r = await race(); if (!r.settled || !r.run || !r.run.order) return false; got = casRaceSettle(r.bets, r.run.order).filter(x => x.uid === uidOf(k)).reduce((a, x) => a + x.pay, 0); return true; }, 240000); return got; };
+  const payout = async k => { let got = null; await till(async () => { const r = await race() || {}; if (!r.settled || !r.run || !r.run.order) return false; got = casRaceSettle(r.bets, r.run.order).filter(x => x.uid === uidOf(k)).reduce((a, x) => a + x.pay, 0); return true; }, 240000); return got; };
   const F = await screen("己賽馬", 1366, 650);
 
   await run("牌桌到賽馬", async () => {
