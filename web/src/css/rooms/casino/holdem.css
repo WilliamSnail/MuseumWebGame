@@ -400,5 +400,6 @@
 @media (min-width: 761px) { .hdi-card.w { width: 300px; bottom: calc(100% + 24px); } }
 @media (min-width: 761px) and (max-width: 1300px) { .hdi-card.w { width: 224px; } } /* 看錶的小卡靠右：名牌、倒數、底池、自己的牌都露出來 */
 /* 口袋收音機：小卡裡五首歌；名牌上的小音符；手機八格排得下（名字不縮小） */
-.hdi-tunes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 8px; } .hdi-tunes .bk-chip { min-height: 44px; }
+.hdi-card .hdi-tunes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; } .hdi-card .hdi-tunes .bk-chip { min-height: 44px; min-width: 0; padding-inline: 2px; white-space: nowrap; }
 .hd-note { position: absolute; grid-column: 1 / 2; right: -4px; top: -2px; z-index: 1; margin: 0; font: 800 var(--type-body)/1 var(--serif); font-style: normal; color: #FFD34D; text-shadow: 0 1px 2px #000; pointer-events: none; }
+@media (max-width: 760px) { .hd-felt.hd-felt .seats-seat.at-lu > .hdi-tag { top: 30px; } } /* 左上那位的標籤貼著名牌上緣，不蓋住對面那位的「D」 */
