@@ -425,6 +425,39 @@ T("館方基金：2～50 倍分割，資料到了淨值不掉", G => {
   assert.strictEqual(G.casMfNav(house, fund.id), nav, "只調一次");
 });
 
+// 帶單、跟單、基金做高放空：同一次換股，每個帳戶的錢都不變
+function accounts(G) {
+  const x = start(G), mk = () => { const w = G.casWalletFix(G.casWalletNew(), D1); w.chips = 100000000; w.bond = Object.assign(w.bond || {}, { born: "2026-11-01" }); G.casLevFix(w, D1); w.lev.cr.pts = 100; return w; };
+  x.lead = mk(); x.fol = mk(); x.lv = mk(); x.house.bankroll = 1e10;
+  assert.ok(G.casCopyLeadPut(x.lead, 4000000, D1, x.house).ok); assert.ok(G.casCopyLeadSet(x.lead, true, x.house, D1).ok);
+  assert.ok(G.casStockBuy(x.lead.cp.lead, x.house, ID, 200, D1, at(D1, 0)).ok);
+  x.snap = d => G.casCopySnap(x.lead, x.house, "帶單者", d);
+  const r = G.casCopyFollow(x.fol, "L1", x.snap(D1), { amt: 10000000, stop: 0 }, D1); assert.ok(r.ok, r.reason);
+  G.casCopySync(x.fol.cp.f.L1, x.snap(D1), x.house, D1, at(D1, 0), undefined, x.fol);
+  x.go = d => { for (const w of [x.lead, x.fol]) G.casCopyTouch(w, x.house, d, at(d, 0)); };
+  x.money = () => [G.casCopyNav(x.lead.cp.lead, x.house), G.casCopyEquity(x.fol.cp.f.L1, x.house)];
+  x.go(D1);
+  return x;
+}
+T("帶單者淨值、跟單者的錢：合股、分割準時和晚一天都不變（館友基金和旅客買的基金照淨值算）", G => {
+  G.NUM.casino.copy.on = true;
+  for (const r of [0.1, 0.25, 4]) for (const late of [0, 1]) {
+    const x = accounts(G), before = x.money(), real = Math.round(1000 / r * 100) / 100, i = info([split(D2, r)]), tag = `r=${r} 晚 ${late} 天`;
+    assert.ok(G.casStockFix(x.fol.cp.f.L1).own[ID] > 0, "跟單者有這支");
+    if (late) { step(G, x, D2, real, real); x.go(D2); x.money().forEach((v, k) => assert.ok(Math.abs(v / before[k] - 1) < 0.001, tag + " 停住時 " + v + " " + before[k])); }
+    G.casStockSetDiv(x.house, i);
+    step(G, x, late ? D3 : D2, real, real, i); x.go(late ? D3 : D2); x.go(late ? D3 : D2);
+    x.money().forEach((v, k) => assert.ok(Math.abs(v / before[k] - 1) < 0.01, tag + " " + k + " " + v + " " + before[k]));
+  }
+});
+T("有股票停住：帶單帳戶不能收申購贖回（旅客和館友基金用同一個判斷）", G => {
+  G.NUM.casino.copy.on = true;
+  const x = accounts(G);
+  assert.ok(!G.casCopyFrozen(x.lead.cp.lead, x.house));
+  step(G, x, D2, 10100, 10000);
+  assert.ok(G.casCopyFrozen(x.lead.cp.lead, x.house));
+});
+
 // ---------- 隨機：什麼都有、資料什麼時候到都一樣 ----------
 T("隨機：現股、槓桿多空、掛單、館方投資一起換；準時、晚一天、晚好幾天、重跑，總值差不超過零頭", G => {
   G.NUM.casino.stockLev.levByCredit = [[0, 5]];
