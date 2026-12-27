@@ -40,7 +40,7 @@ T("領過開幕禮、藥水還沒補領的：買和掉落都留著那幾瓶的�
   assert.strictEqual(G.hiGift(x.w).ink, C.gift.ink); assert.strictEqual(x.w.hdi.ink, C.cap.ink);
 });
 T("戒指手錶：開關關著沒有；沒定價的不賣；買壹次永久、重送不多扣、戴上、只能戴自己有的", G => {
-  const x = setup(G, 3e8), R = G.NUM.casino.rings;
+  const x = setup(G, 3e8), R = G.NUM.casino.rings; R.on = false;
   assert.strictEqual(G.casRingView(x.w), null); assert.ok(!G.casRingBuy(x.w, x.house, "gold", "a").ok); assert.strictEqual(G.hiWorn(x.w), "jade");
   R.on = true; R.list.silver.price = null; assert.ok(/還沒開賣/.test(G.casRingBuy(x.w, x.house, "silver", "a").reason)); R.list.silver.price = 10000;
   const sum = x.w.chips + x.house.bankroll;

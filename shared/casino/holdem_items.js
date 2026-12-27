@@ -240,10 +240,9 @@ export function hiRing(t, uid, ctx, hand) {
   if (why) return hiNo(why);
   const s = t.seats[uid], h = hiFix(ctx.wallets[uid]);
   if (!h.read || h.read.day !== ctx.day) h.read = { day: ctx.day, n: 0, fake: 0 };
-  const style = hiHandRing(s), extra = hiRings().list[style].extra || 0;
+  const style = hiHandRing(s);
   h.read.n++; hiOwn(s).ring = true;
   hiOwn(s).style = style === "jade" ? undefined : style;
-  if (extra > (h.read.extra || 0)) h.read.extra = extra; // 今天戴著它轉過才算；換來換去不會壹直加
   hiNote(t, Object.assign({ k: "ring", uid, nick: s.nick }, style !== "jade" ? { style } : null));
   return { ok: true };
 }
@@ -468,8 +467,9 @@ export function hiNpcPlan(t, uid, plan, lv, ctx, rnd = RNG) {
     if (seen[id] === t.hand) continue; // 一次轉，一位旅客只想一次
     seen[id] = t.hand;
     const read = (ctx.wallets[id] && ctx.wallets[id].hdi && ctx.wallets[id].hdi.read) || {};
-    if (hiN(read.n) > C.ringPerDay + hiN(read.extra)) continue; // 今天轉太多次，沒人理了
-    const R = hiRings(), ring = R.list[(R.on && o.hi.style) || "jade"] || R.list.jade, likes = ring.like === "all" || (ring.like || []).includes(s.npc.id);
+    const R = hiRings(), ring = R.list[(R.on && o.hi.style) || "jade"] || R.list.jade;
+    if (hiN(read.n) > C.ringPerDay + hiN(ring.extra)) continue; // 今天轉太多次，沒人理了。多的次數只看這次轉的那只
+    const likes = ring.like === "all" || (ring.like || []).includes(s.npc.id);
     let base = C.ringBelieve[s.npc.style] ?? C.ringBelieve.basic;
     if (likes) base = Math.max(base, Math.min(R.max, base + R.add));
     const p = base * Math.max(0, 1 - hiN(read.fake) * (ring.doubt ?? C.ringDoubt));

@@ -6,11 +6,12 @@ const assert = require("assert");
   const name = g => `${["紅", "黃", "綠", "黑", "虹彩"][g.p]}${g.k === "first" ? "第壹" : "前兩名"}`, num = String;
   const six = Array.from({ length: 6 }, (_, i) => ({ k: "first", p: 1, amt: 1000 * (i + 1), m: 2.7 }));
 
-  const one = L.resultLines(six, [1, 0, 2, 3, 4], name, num);
+  const rows = (b, order, n = name) => L.resultRows(b, order).map(r => `${n(r.g)} ${r.hit ? "中了" : "沒中"}　押 ${num(r.g.amt)}${r.hit ? `，拿回 ${num(r.pay)}` : ""}`);
+  const one = rows(six, [1, 0, 2, 3, 4]);
   assert.deepStrictEqual(one, ["黃第壹 中了　押 21000，拿回 56700"], "押 6 次只有壹行，金額是 6 筆加起來");
-  assert.deepStrictEqual(L.resultLines(six, [0, 1, 2, 3, 4], name, num), ["黃第壹 沒中　押 21000"]);
+  assert.deepStrictEqual(rows(six, [0, 1, 2, 3, 4]), ["黃第壹 沒中　押 21000"]);
 
-  const two = L.resultLines([...six, { k: "first", p: 2, amt: 500, m: 3 }], [2, 0, 1, 3, 4], name, num);
+  const two = rows([...six, { k: "first", p: 2, amt: 500, m: 3 }], [2, 0, 1, 3, 4]);
   assert.deepStrictEqual(two, ["綠第壹 中了　押 500，拿回 1500", "黃第壹 沒中　押 21000"], "押兩隻各壹行，中的在前");
 
   const moved = six.map((b, i) => ({ ...b, m0: i ? 3.4 : 3.6 }));
@@ -26,8 +27,8 @@ const assert = require("assert");
   // 猜兩隻的（決定 0277）：連贏不管順序、照順序要對；不同的第二隻分開兩行
   const pair = { k: "pair", p: 1, q: 2, amt: 100, m: 8 }, seq = { k: "order", p: 2, q: 1, amt: 100, m: 16 };
   const win = g => `${g.k}${g.p}${g.q}`;
-  assert.deepStrictEqual(L.resultLines([pair, seq], [2, 1, 0, 3, 4], win, num), ["pair12 中了　押 100，拿回 800", "order21 中了　押 100，拿回 1600"]);
-  assert.deepStrictEqual(L.resultLines([pair, seq], [1, 2, 0, 3, 4], win, num), ["pair12 中了　押 100，拿回 800", "order21 沒中　押 100"]);
+  assert.deepStrictEqual(rows([pair, seq], [2, 1, 0, 3, 4], win), ["order21 中了　押 100，拿回 1600", "pair12 中了　押 100，拿回 800"]);
+  assert.deepStrictEqual(rows([pair, seq], [1, 2, 0, 3, 4], win), ["pair12 中了　押 100，拿回 800", "order21 沒中　押 100"]);
   assert.strictEqual(L.groupBets([pair, { ...pair }, { ...pair, q: 3 }]).length, 2, "第二隻不壹樣不能合");
   console.log("race_lines ok");
 })().catch(e => { console.error(e); process.exit(1); });
