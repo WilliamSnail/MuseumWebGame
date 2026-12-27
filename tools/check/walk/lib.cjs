@@ -50,7 +50,7 @@ async function screen(nick, W, Ht) {
   // 進賭場（可指定頁籤）
   me.casino = async tab => {
     await rt("status/" + u.uid, "PUT", { nick, state: "online", room: "casino", at: Date.now() });
-    await B.goto(`${BASE}/?user=${encodeURIComponent(nick)}`); await me.until(`window.__qa || ${me.btn("/^自由模式/")} || ${me.btn("/^登入/")}`, "網頁", 180000); await sleep(3500);
+    await B.goto(`${BASE}/?user=${encodeURIComponent(nick)}${me.sound ? "&sound" : ""}`); /* me.sound：要量有沒有放音樂的腳本自己開；只在雲端開，自己電腦上照樣靜音 */ await me.until(`window.__qa || ${me.btn("/^自由模式/")} || ${me.btn("/^登入/")}`, "網頁", 180000); await sleep(3500);
     if (await me.has(me.btn("/^登入$/"))) await me.tap("/^登入$/", "登入"); await sleep(2500);
     await me.until(`window.__qa`, "登入好了", 120000);
     for (let k = 0; k < 8 && !(await me.has(`document.querySelector(".nb-casino")`)); k++) { await B.run(`__qa.enter('賭場', ${me.btn("/^繼續參觀/")} ? '繼續參觀' : '自由模式')`); await sleep(3000); }
