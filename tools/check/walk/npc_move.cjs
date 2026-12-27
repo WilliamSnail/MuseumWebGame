@@ -156,6 +156,27 @@ walk(async () => {
     log("他現在的桌：", !where[ID.ma] ? "沒有" : where[ID.ma].pid === pa ? "甲" : where[ID.ma].pid === pb ? "乙" : "別桌");
   });
 
+  // ---------- 手機兩種尺寸，在空位上按取消 ----------
+  await run("手機取消", async () => {
+    await reset();
+    const small = await screen("己手機", 360, 640);
+    const waiting = `[...document.querySelectorAll("button")].find(e => e.textContent.trim() === "取消" && e.offsetParent)`;
+    for (const [X, size] of [[B, "375x740"], [small, "360x640"]]) for (const G of [bj, hd]) {
+      const tag = `取消_${size}_${G === bj ? "21點" : "德州"}`;
+      await reset(); await X.casino();
+      const pa = await open(A, G); await seatGuest(A, G, pa, "ma"); const pb = await open(X, G);
+      if (G === bj) await bet(A, pa); else { const t = Date.now(); while ((await view(A, G, pa)).phase !== "play" && Date.now() - t < 30000) await sleep(500); }
+      await dialog(X, "ma"); await pressInvite(X, "ma"); await closeDialog(X); await sleep(1200); await X.shot(tag + "_1_等他");
+      ck(tag + "：空位寫打完這手就過來", await X.has(text("打完這手就過來")));
+      ck(tag + "：取消鈕看得到、按得到", await X.has(`(() => { const e = ${waiting}; if (!e) return false; const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && e.contains(at); })()`));
+      await X.press(waiting, "取消"); await sleep(1500); await X.shot(tag + "_2_取消後");
+      ck(tag + "：約定收掉", !((await view(X, G, pb)).coming || []).length);
+      ck(tag + "：空位變回邀人", !(await X.has(text("打完這手就過來"))) && await X.has(`[...document.querySelectorAll(".seats-empty")].some(e => e.offsetParent && e.textContent.includes("邀人"))`));
+      await finish(A, G, pa, "ma", v => v.phase === (G === bj ? "bet" : "over"), 90000); await sleep(1500);
+      ck(tag + "：旅客留在原桌", !!seatOf(await view(A, G, pa), G, "ma"));
+    }
+  });
+
   // ---------- 4. 兩桌同時約第三桌的同一位 ----------
   await run("兩桌搶", async () => {
     await reset();
