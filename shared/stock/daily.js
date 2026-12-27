@@ -54,3 +54,18 @@ export function stockDailyAdd(mk, arc, doc) {
 }
 // 收完之後行情文件記到哪壹天
 export function stockDailyMark(doc) { const m = stockDailyMiss(doc); if (m.length) doc.ohlcDay = m[m.length - 1]; return doc; }
+// 集團股（12-27）：換日的紀錄和分割比例排在 house.gs.dq（shared/stock/grp.js），照順序收進 stocksDaily/grp。回新的 arc
+export function gsDailyAdd(arc, queue) {
+  const A = { days: {}, bars: {} };
+  for (const k of ["days", "bars"]) if (dyBox(arc && arc[k])) for (const [d, row] of Object.entries(arc[k])) A[k][d] = Object.assign({}, row);
+  const px = (v, f) => Math.round(v * f * 100) / 100;
+  for (const q of queue || []) {
+    if (dyBox(q && q.days)) { A.days[q.day] = Object.assign({}, q.days); A.bars[q.day] = Object.assign({}, q.bars); continue; }
+    if (!q || !q.id || !dyOk(q.f)) continue;
+    for (const row of Object.values(A.days)) if (row[q.id]) row[q.id] = row[q.id].map(v => px(v, q.f));
+    for (const row of Object.values(A.bars)) if (row[q.id]) row[q.id] = row[q.id].map(b => [b[0], ...b.slice(1).map(v => px(v, q.f))]);
+  }
+  for (const d of Object.keys(A.days).sort().slice(0, -DAILY_KEEP)) delete A.days[d];
+  for (const d of Object.keys(A.bars).sort().slice(0, -BARS_KEEP)) delete A.bars[d];
+  return A;
+}

@@ -467,9 +467,10 @@ import { makeAmb } from "./fx_amb.js";
       sparkle(t) { // 閃一下
         [2637, 3136, 4186].forEach((f, i) => tone(t + i * 0.05, { f, g: 0.035, a: 0.002, d: 0.35 }));
       },
-      raceHop(t, i) { // 佩佩賽跑：腳步，四下壹組，第壹下重
-        noise(t, { type: 'lowpass', f: 700, f2: 240, q: 0.7, g: Number(i) ? 0.045 : 0.08, a: 0.002, d: 0.06 });
-        tone(t, { type: 'triangle', f: Number(i) ? 210 : 165, f2: 110, glide: 0.05, g: 0.04, a: 0.002, d: 0.07 });
+      raceHop(t, i, w = 0) { // 賽馬：腳步，四下壹組，第壹下重。w：1 上坡（重、低）～-1 下坡（輕、高）
+        const up = Number(w), k = 1 + 0.35 * up, low = 1 - 0.2 * up;
+        noise(t, { type: 'lowpass', f: 700 * low, f2: 240 * low, q: 0.7, g: (Number(i) ? 0.045 : 0.08) * k, a: 0.002, d: 0.06 });
+        tone(t, { type: 'triangle', f: (Number(i) ? 210 : 165) * low, f2: 110 * low, glide: 0.05, g: 0.04, a: 0.002, d: 0.07 });
       },
       raceGate(t) { // 佩佩賽跑：閘門彈開，鈴響
         noise(t, { type: 'bandpass', f: 1300, f2: 500, q: 1.2, g: 0.16, a: 0.002, d: 0.1 });
