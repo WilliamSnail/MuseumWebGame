@@ -347,7 +347,7 @@ body:has(.race[data-step="run"]) .fx-toasts { --toast-hold: 1; }
   .race-invite { width: auto; min-height: 36px; padding: 0 12px; border-radius: 99px; }
   .race-say { left: 12px; right: 12px; top: 40px; }
   .race-do { flex: none; }
-  .race-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: center; column-gap: 12px; max-height: 40px; overflow: hidden; font-size: var(--type-tiny); }
+  .race-info { align-items: center; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: center; column-gap: 12px; max-height: 40px; overflow: hidden; font-size: var(--type-tiny); }
   .race-info b { color: #FFD34D; }
   .race .race-plate { margin-left: auto; }
   .race-info span:empty { display: none; }
@@ -778,4 +778,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo .race-stake { top: 16px; }
   .race.combo .race-do { display: none; }
   .race.combo .race-ontop > .race-plate { position: absolute; left: 4px; bottom: 4px; }
+  .race.combo:not([data-step="run"]) .race-map:not(.big) { left: auto; flex-direction: column; align-items: center; padding: 2px; border: 2px solid #E0B75A; background: #0F2A1E; pointer-events: auto; } /* 格數、地板寫在地圖下面，左下不擋佩佩 */
+  .race.combo:not([data-step="run"]) .race-map:not(.big) > * { padding: 0; border: 0; background: none; }
+  .race.combo .race-floor { display: inline-flex; align-items: center; gap: 4px; } .race.combo .race-floor .race-ico { width: 16px; height: 16px; }
 }

@@ -27,7 +27,7 @@ export function comboCard(v, kind, two, p) {
   if (at === 0) return { on: true, dim: false, pre: tag(mark(1), order ? "第壹" : "選好", true), value: "✓", say: order ? "你選的第壹" : "選好了" };
   if (at === 1) return { on: true, dim: false, pre: tag(mark(2), order ? "第二" : "選好", true), value: times(m), say: `${order ? "你選的第二" : "選好了"}，${m ? `賠 ${m} 倍` : "賠率太低不能押"}` };
   if (first === undefined) return { on: false, dim: false, pre: tag(mark(1), order ? "選第壹" : "選牠", false), value: "\u00a0", say: "還沒選" }; // 不放「？」，空著佔同樣高度
-  return { on: false, dim: order, pre: tag(mark(2), order ? "跑第二" : "配牠", false), value: times(m), say: m ? `${order ? "選牠跑第二" : "配牠"}賠 ${m} 倍` : "賠率太低不能押" };
+  return { on: false, dim: false, pre: tag(mark(2), order ? "跑第二" : "配牠", false), value: times(m), say: m ? `${order ? "選牠跑第二" : "配牠"}賠 ${m} 倍` : "賠率太低不能押" };
 }
 
 // 照現在走到哪步的短指示
