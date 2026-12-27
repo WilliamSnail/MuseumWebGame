@@ -107,7 +107,7 @@ function hdMove(t, ctx, now) {
     else if (!s.npc.going) { s.npc.going = NPC_MOVE_GAMES[w.g]; hdMoveSay(t, ctx, s, "moving"); changed = true; }
   }
   // 約定說他在這桌、其實沒有椅子：記號拿掉（原桌早就收了他）
-  for (const [id, w] of Object.entries(ctx.house.npcCas.wait || {})) if (w && w.from === t.pid && w.fg === "holdem" && !t.seats["npc:" + id] && ((ctx.house.npcCas.at || {})[id] || {}).pid === t.pid) { npcCasFree(ctx.house, id, t.pid); changed = true; }
+  for (const [id, w] of Object.entries(ctx.house.npcCas.wait || {})) if (w && w.from === t.pid && (!w.fg || w.fg === "holdem") && !t.seats["npc:" + id] && ((ctx.house.npcCas.at || {})[id] || {}).pid === t.pid) { npcCasFree(ctx.house, id, t.pid); changed = true; }
   for (const [id, w] of npcMvComing(ctx.house, now, t.pid, "holdem")) {
     if ((ctx.house.npcCas.at || {})[id]) continue; // 原桌還沒放人
     const n = (ctx.npcList || []).find(x => x && x.id === id), h = t.seats[w.host], bb = hdBlinds(t).bb;

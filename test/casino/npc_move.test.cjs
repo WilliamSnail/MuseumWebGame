@@ -170,8 +170,8 @@ T("等超過 3 分鐘：新桌說壹句再收掉（21 點、德州都要）", W0
 // ---------- 審查抓到的（過期的記號、行程、補錢、取消） ----------
 const at = (W, o) => { W.G.npcCasFix(W.house, DAY); W.house.npcCas.at[W.id] = Object.assign({ pid: "old", host: "a", since: W.at - 100 * MIN, until: W.at - 200 * MIN }, o); };
 const listed = (W, t, uid, when) => (t.game === "holdem" ? W.G.casHNpcWho : W.G.casTNpcWho)(W.ctx, when, uid, t, true).some(x => x.id === W.id);
-T("過期的賽馬、21 點記號當沒有：直接邀得到、馬上坐下", W0 => {
-  for (const g of ["race", "bj"]) {
+T("過期的賽馬記號當沒有：直接邀得到、馬上坐下", W0 => {
+  for (const g of ["race"]) {
     const W = mk(load()), G = W.G, h = bj(W, "p2", "b"); at(W, { pid: g === "race" ? "race" : "old", g });
     assert.strictEqual(G.npcMvWhere(W.house, W.id, W.at, "p2", "bj"), "free", g);
     assert.ok(listed(W, h, "b", W.at), g);
@@ -211,6 +211,22 @@ T("取消以後原桌要再推一下，「打完去哪」拿掉", W => {
   assert.ok(G.casHNpcCancel(h, W.ctx, "b", W.id, when).ok);
   assert.ok((W.ctx.mvAlso || []).some(x => x.pid === "p1" && x.g === "bj"), JSON.stringify(W.ctx.mvAlso));
   adv(W, b, when + S); assert.ok(!seat(b, W.id).npc.going); assert.ok(seat(b, W.id), "人還坐著");
+});
+T("21 點桌上坐著、記號過期了（館友一直不下注）：別桌邀走要原桌先放人，兩張椅子不會都有他", W => {
+  W = mk(W); const b = bj(W, "p1", "a"), h = hd(W, "p2", "b");
+  assert.ok(invite(W, b, "a", W.at).accepted); W.house.npcCas.at[W.id].until = W.at - 200 * MIN; const was = money(W);
+  const r = invite(W, h, "b", W.at); assert.ok(r.accepted && r.coming, JSON.stringify(r)); assert.strictEqual(chairs(W), 1);
+  adv(W, b, W.at + S); assert.ok(!seat(b, W.id), "原桌放人"); adv(W, h, W.at + 2 * S);
+  assert.ok(seat(h, W.id)); assert.strictEqual(chairs(W), 1); assert.strictEqual(money(W), was);
+});
+T("舊記號沒寫哪種桌、原桌還在但沒有他：兩種牌桌都清得掉，邀得過來", W0 => {
+  for (const make of [bj, hd]) {
+    const W = mk(load()), old = make(W, "p1", "a"), to = make(W, "p2", "b");
+    W.G.npcCasFix(W.house, DAY); W.house.npcCas.at[W.id] = { pid: "p1", host: "a", since: W.at, until: W.at + 20 * MIN };
+    const r = invite(W, to, "b", W.at); assert.ok(r.coming, JSON.stringify(r));
+    adv(W, old, W.at + S); assert.ok(!W.house.npcCas.at[W.id], "記號清掉"); adv(W, to, W.at + 2 * S);
+    assert.ok(seat(to, W.id)); assert.strictEqual(chairs(W), 1);
+  }
 });
 console.log(`邀別桌的旅客：${pass} 過，${fail} 沒過`);
 process.exit(fail ? 1 : 0);
