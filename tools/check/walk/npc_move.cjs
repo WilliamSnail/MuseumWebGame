@@ -333,6 +333,9 @@ walk(async () => {
     const pb = await open(B, hd);
     const w = await B.call(hd.fn, { act: "npcWho", pid: pb }), c = (await house()).npcCas || {}, at = (c.at || {})[ID.ma], wait = (c.wait || {})[ID.ma];
     log("他現在：", at ? "在" + (at.pid === pa ? "甲桌" : at.pid === "race" ? "跑道邊" : "別桌") : "沒有位子", "｜約定", wait ? "還在，剩 " + Math.round((wait.until - Date.now()) / 1000) + " 秒" : "沒有", "｜德州名單", (w.who || []).some(x => x.id === ID.ma) ? "有他" : "沒他：" + (((w.off || []).find(x => x.id === ID.ma) || {}).why || "沒寫原因"));
+    // 他還是走到沒人看的跑道邊的話，要等「剛換過桌」那三分鐘過了才邀得到
+    const off = ((w.off || []).find(x => x.id === ID.ma) || {}).why || "";
+    if (/剛換過桌/.test(off)) await sleep(190000);
     await dialog(B, "ma"); await sleep(800); await B.shot("約的人關掉_1_名單"); await pressInvite(B, "ma"); await closeDialog(B);
     ck("約的人關掉：別桌的人邀得到他", (await arrive(B, hd, pb, "ma", 90000)) >= 0);
     await B.shot("約的人關掉_2_坐下");
