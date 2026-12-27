@@ -217,7 +217,16 @@ walk(async () => {
   const clearRace = async (...pages) => { for (const X of pages) await away(X); await reset(); const r = await race(); if (r) { r.npcs = {}; delete r.coming; await save("casinoRace/main", r); } };
   const slot = `document.querySelector(".race-invite.is-wait")`;
   const card = k => `[...document.querySelectorAll(".race-guest")].find(e => e.querySelector("b")?.textContent === ${JSON.stringify(NAME[k])})`;
-  const openList = async (X, k) => { if (!(await X.has(`document.querySelector(".race-sheet")`))) await X.press(`document.querySelector(".race-invite")`, "邀人"); await shows(X, card(k), 20000); };
+  const openList = async (X, k) => {
+    for (let i = 0; i < 3; i++) {
+      if (!(await X.has(`document.querySelector(".race-sheet")`))) await X.press(`document.querySelector(".race-invite")`, "邀人");
+      if (await shows(X, card(k), 30000)) return;
+      const t = Date.now(), w = await X.call("casinoRace", { act: "npcWho", nonce: "walk" + t }), ms = Date.now() - t;
+      const sheet = await X.B.run(`(document.querySelector(".race-sheet") || {}).innerText || "沒開著"`), errs = await X.B.run("JSON.stringify(window.__errs || [])");
+      log("名單 30 秒沒有他｜伺服器", ms, "毫秒、", (w.list || []).some(x => x.id === ID[k]) ? "名單有他" : "名單沒他：" + (((w.off || []).find(x => x.id === ID[k]) || {}).why || "沒寫原因"), "｜畫面", sheet.includes("正在看") ? "還在讀" : sheet === "沒開著" ? "名單沒開著" : "名單出來了", "｜錯誤", errs.slice(0, 200));
+      await shut(X);
+    }
+  };
   const shut = async X => { if (await X.has(`document.querySelector(".race-sheet")`)) await X.press(`document.querySelector(".race-sheet-head button")`, "關掉"); };
   // 從賽馬名單邀，婉拒就再邀；ok：邀到了沒
   const raceInvite = async (X, k, ok) => { for (let i = 0; i < 8; i++) { await openList(X, k); await X.has(`(${card(k)})?.scrollIntoView({ block: "center" }), true`); await sleep(500); await X.press(`(${card(k)})?.querySelector("button")`, "邀他來看 " + NAME[k]); if (await till(ok, 8000)) return true; } return false; };
@@ -322,6 +331,8 @@ walk(async () => {
     await sleep(100000); // 超過「還在看」的 90 秒
     await finish(A, bj, pa, "ma", null, 90000);
     const pb = await open(B, hd);
+    const w = await B.call(hd.fn, { act: "npcWho", pid: pb }), c = (await house()).npcCas || {}, at = (c.at || {})[ID.ma], wait = (c.wait || {})[ID.ma];
+    log("他現在：", at ? "在" + (at.pid === pa ? "甲桌" : at.pid === "race" ? "跑道邊" : "別桌") : "沒有位子", "｜約定", wait ? "還在，剩 " + Math.round((wait.until - Date.now()) / 1000) + " 秒" : "沒有", "｜德州名單", (w.who || []).some(x => x.id === ID.ma) ? "有他" : "沒他：" + (((w.off || []).find(x => x.id === ID.ma) || {}).why || "沒寫原因"));
     await dialog(B, "ma"); await sleep(800); await B.shot("約的人關掉_1_名單"); await pressInvite(B, "ma"); await closeDialog(B);
     ck("約的人關掉：別桌的人邀得到他", (await arrive(B, hd, pb, "ma", 90000)) >= 0);
     await B.shot("約的人關掉_2_坐下");
