@@ -232,6 +232,16 @@ T("同一檔一天只動一次；一天合計不超過 dayMax", G => {
   });
   assert.ok(memberBuys > 0, "沒有驗到館友基金");
   assert.ok(Math.max(...Object.values(seen)) > R(G).dayCap, "一天看三次，合計會超過一次的上限");
+});T("帳戶裡有股票暫停買賣：旅客不申購、不贖回；解除後照常", G => {
+  const { h, W } = world(G); eager(G); R(G).idle = 0;
+  run(G, h, W, 4);
+  const L = W.L1.cp.lead, day = add(DAY, 4); G.casStockRoll(h, day, {}); open(h, day);
+  assert.ok(G.casStockBuyAmt(L, h, "islandforge", 100000, day, null).ok);
+  h.stk.hold = { islandforge: day };
+  const before = JSON.stringify([L.ext, L.npc]);
+  for (const tick of [20, 40, 74]) { G.casNpcFundStep(h, NPCS, day, at(day, tick), "s"); G.casNpcFundRun(W.L1, "L1", h, day, at(day, tick) + 1000); }
+  assert.strictEqual(JSON.stringify([L.ext, L.npc]), before);
 });
+
 console.log(`旅客買基金：${ok} 過 ${bad} 敗`);
 process.exit(bad ? 1 : 0);

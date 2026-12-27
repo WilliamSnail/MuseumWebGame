@@ -14,7 +14,7 @@
 import { NUM } from "../core/config.js";
 import { casDaysBetween, casFill, casNum } from "../casino/core.js";
 import { casCount, casPoolGain, casWorldIn, casWorldOut } from "../casino/book.js";
-import { casStockFix, casStockHouseFix, casStockIdHalt, STOCK_IDS } from "../stock/out.js";
+import { casStockFix, casStockHeld, casStockHouseFix, casStockIdHalt, STOCK_IDS } from "../stock/out.js";
 import { CAS_MF } from "./house_fund_text.js";
 
 const mfK = () => NUM.casino.mf;
@@ -38,6 +38,16 @@ export function casMfHouseFix(house) {
     M.peg = e.seq;
   }
   M.peg = Math.max(M.peg, mfN(H.peg && H.peg.seq));
+  // 配股、分割（house.stk.div.ev，2～50 倍那種）：起始價也照比例除，淨值不掉。done 記做過的；since 以前的不回頭調
+  const splits = ((H.div && H.div.ev) || []).filter(e => e.kind === "split" && +e.r > 1);
+  if (!M.since) M.since = H.day || null;
+  if (!mfBox(M.done)) M.done = {};
+  for (const e of splits) {
+    if (M.done[e.key] || !H.day || e.ex > H.day) continue;
+    M.done[e.key] = 1;
+    if (e.ex >= M.since) for (const f of Object.keys(M.base)) if (M.base[f][e.id] > 0) M.base[f][e.id] /= e.r;
+  }
+  { const keys = new Set(splits.map(e => e.key)); for (const k of Object.keys(M.done)) if (!keys.has(k)) delete M.done[k]; }
   for (const f of mfK().funds || []) {
     if (!mfBox(M.base[f.id])) M.base[f.id] = {};
     const B = M.base[f.id];
@@ -70,6 +80,8 @@ export function casMfOpen(house, fid, day, t) {
   const f = mfDef(fid);
   return !!f && f.ids.every(id => !casStockIdHalt(house, id, day, t == null ? 0 : t));
 }
+
+const mfHeld = (house, f) => f.ids.some(id => casStockHeld(house, id));
 
 // ---------- 錢包 ----------
 export function casMfFix(w) {
@@ -148,7 +160,7 @@ export function casMfSub(w, house, fid, amt, day, t) {
   M.q.push(o);
   const name = mfName(fid);
   if (casMfOpen(house, fid, day, t)) { casMfTouch(w, house, day, t); return { ok: true, lines: [casFill(CAS_MF.subOk, { name, n: casNum(a) })] }; }
-  return { ok: true, wait: true, lines: [casFill(CAS_MF.subWait, { name, n: casNum(a), mk: CAS_MF.mk[f.mk] })] };
+  return { ok: true, wait: true, lines: [casFill(mfHeld(house, f) ? CAS_MF.subHeld : CAS_MF.subWait, { name, n: casNum(a), mk: CAS_MF.mk[f.mk] })] };
 }
 // 贖回 amt 籌碼（照現在的淨值換成單位）或 all 全部
 export function casMfRed(w, house, fid, A, day, t) {
@@ -167,7 +179,7 @@ export function casMfRed(w, house, fid, A, day, t) {
     casMfTouch(w, house, day, t);
     return { ok: true, lines: [casFill(CAS_MF.redOk, { name, units: String(u), n: casNum(pay) })] };
   }
-  return { ok: true, wait: true, lines: [casFill(CAS_MF.redWait, { name, units: String(u), mk: CAS_MF.mk[f.mk] })] };
+  return { ok: true, wait: true, lines: [casFill(mfHeld(house, f) ? CAS_MF.redHeld : CAS_MF.redWait, { name, units: String(u), mk: CAS_MF.mk[f.mk] })] };
 }
 export function casMfCancel(w, no) {
   const M = casMfFix(w), i = M.q.findIndex(o => o.no === mfN(no));
@@ -191,7 +203,7 @@ export function casMfView(w, house, day, t) {
   const funds = (K.funds || []).map(f => {
     const nav = casMfNav(house, f.id), prev = casMfNav(house, f.id, true), h = M.h[f.id], T = CAS_MF.funds[f.id] || {};
     const value = h ? Math.floor(h.u * nav) : 0;
-    return { id: f.id, name: T.name || f.id, kind: T.kind || "", desc: T.desc || "", mk: f.mk, mkName: CAS_MF.mk[f.mk], ids: f.ids.slice(), base: Object.assign({}, house.mf.base[f.id]), nav, prev, chg: prev > 0 ? Math.round((nav / prev - 1) * 1e4) / 1e4 : 0, open: casMfOpen(house, f.id, day, t),
+    return { id: f.id, name: T.name || f.id, kind: T.kind || "", desc: T.desc || "", mk: f.mk, mkName: CAS_MF.mk[f.mk], ids: f.ids.slice(), base: Object.assign({}, house.mf.base[f.id]), nav, prev, chg: prev > 0 ? Math.round((nav / prev - 1) * 1e4) / 1e4 : 0, open: casMfOpen(house, f.id, day, t), held: mfHeld(house, f),
       hold: h ? { units: h.u, value, put: h.put, ret: h.put > 0 ? Math.round((value / h.put - 1) * 1e4) / 1e4 : 0, since: h.since } : null };
   });
   const outFee = K.outPct > 0 ? casFill(CAS_MF.outFee, { n: K.outPct }) : CAS_MF.outFree;

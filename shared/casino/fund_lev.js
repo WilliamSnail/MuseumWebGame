@@ -16,7 +16,7 @@ import { casFill, casNum } from "./core.js";
 import { CAS_FUND } from "./copy_text.js";
 import { casStockFix } from "../stock/out.js";
 import { casLevFix, casLevLevel, casLevMaxLev, casLevNote, casLevPosLimit, casLevProfitCap, lqGapLoan, lqNetOf } from "../stock/lev.js";
-import { casCopyDebt, casCopyEquity, casCopyFix, casCopyLvPx, casCopyNav, casCopyTouch, cySpot, cyYoung } from "./copy.js";
+import { casCopyFrozen, casCopyDebt, casCopyEquity, casCopyFix, casCopyLvPx, casCopyNav, casCopyTouch, cySpot, cyYoung } from "./copy.js";
 import { casFundRates, casFundShort, casFundWaitFor } from "./fund.js";
 import { casFundNavPath } from "./fund_nav.js";
 import { fxIdx } from "../stock/fx.js";
@@ -211,14 +211,16 @@ export function casFundLvRun(hw, lw, lUid, hUid, house, day, t) {
     for (const p of h.pos) if (!flClosing(h, p.no)) flPushClose(h, p, t, true);
   }
   mark();
+  const held = casCopyFrozen(L, house); // 有股票暫停買賣：不強平、單不成交
+  for (const o of h.q) if (held) o.held = true; else delete o.held;
   h.rates = casFundRates(L, house);
   for (const p of h.pos) flNights(house, p, day);
-  for (const p of h.pos.slice()) { // 強平：先照紀錄補查，再看現在
+  for (const p of held ? [] : h.pos.slice()) { // 強平：先照紀錄補查，再看現在
     let nav = flLiqScan(L, p, day);
     if (!nav) { const now = casCopyLvPx(L, house); if (p.margin + flPnl(p, now) <= p.im * flForce()) nav = now; }
     if (nav) flSettle(hw, house, h, p, nav, "liq", day, t);
   }
-  for (const o of h.q.slice()) {
+  for (const o of held ? [] : h.q.slice()) {
     if (o.wait.length || !(flMin(t) > flMin(o.t))) continue; // 還在等開盤，或還沒到下一分鐘
     const nav = casCopyLvPx(L, house);
     if (!(nav > 0)) continue;
@@ -251,7 +253,7 @@ export function casFundLvView(w) {
     const nav = h.nav || 0;
     return { uid, nick: h.nick, short: casFundShort(h.nick), nav: Math.round(nav * 1e6) / 1e4,
       pos: h.pos.map(p => ({ no: p.no, side: p.side, lev: p.lev, margin: p.margin, entry: Math.round(p.entry * 1e6) / 1e4, value: casFundLvValue(p, nav), pnl: nav > 0 ? flPnl(p, nav) : 0, liqNav: Math.round((p.entry + (p.side === "long" ? -1 : 1) * (p.margin - p.im * flForce()) / p.units) * 1e6) / 1e4, closing: flClosing(h, p.no) })),
-      pend: h.q.map(o => ({ no: o.no, k: o.k, side: o.side, lev: o.lev, margin: o.margin, pid: o.pid, t: o.t, wait: o.wait.slice(), auto: o.auto })) };
+      pend: h.q.map(o => ({ no: o.no, k: o.k, side: o.side, lev: o.lev, margin: o.margin, pid: o.pid, t: o.t, wait: o.wait.slice(), auto: o.auto, held: !!o.held })) };
   });
 }
 export const casFundLvCfg = () => { const C = flC(); return { on: !!(C && C.on), max: C.max, minMargin: C.minMargin, maxPos: C.maxPos, forcePct: Math.round(flForce() * 100) }; };
