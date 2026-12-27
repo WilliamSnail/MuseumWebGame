@@ -225,7 +225,7 @@ export function tableNotes(v) {
   const done = over ? [hi.west && "剛剛有人戴了隱形眼鏡。", hi.inked && "剛剛有人用過藥水。", hi.edited && "剛剛有人寫過假牌。", hi.inkBack && "沒有人用漂亮國眼鏡看，退你壹瓶。"].filter(Boolean) : [];
   if (done.length) list.push(h("p", null, done.map(t => h("span", null, t)))); // 併成壹塊：輪流顯示只排得下兩樣
   const saw = (over && hi.inkSeen) || []; // 只有寫的人有：自己壹行、醒目，不跟公布的輪流
-  if (!list.length && !saw.length && look) list.push(h("p", { class: "warn" }, hi.relabel && hi.relabel.seen && hi.relabel.idx === look.idx ? `${look.nick} 看了你寫字的那張` : `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
+  if (!list.length && !saw.length && look) list.push(h("p", { class: "warn" }, hi.relabel && hi.relabel.by ? `${hi.relabel.by} 看了你寫字的那張` : `${look.nick} 看了你的 ${cardName(me.hole[look.idx])}`));
   const main = list.length > 1 ? h("div", { class: "hdi-notes-main two" }, list) : list;
   const mine = saw.length ? h("p", { class: "hdi-seen" }, saw.map(x => h("span", null, `${x.nick} 看了你寫 ${cardName(x.card)} 的那張${x.folded ? "，後來蓋牌了" : ""}。`))) : null;
   if (!mine) return list.length ? h("div", { class: "hdi-notes" + (list.length > 1 ? " two" : ""), role: "status" }, list) : null;
