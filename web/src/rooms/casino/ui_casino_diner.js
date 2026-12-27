@@ -151,7 +151,7 @@ function buy(it) {
 }
 
 // ---------- 牌桌用的 ----------
-const UNIT = { choco: "塊", ink: "瓶" };
+const UNIT = { choco: "塊", ink: "瓶", west: "副", us: "副" };
 const money = n => (n >= 10000 && n % 10000 === 0 ? `${n / 10000} 萬` : casNum(n));
 // 托盤上的那壹樣（id 是 "tk-choco"）
 function tkThing(id) {
@@ -183,6 +183,28 @@ function buyItem(x) {
     S.dinerLines = []; S.dinerGot = { id, fresh: true, words: now ? [`身上有 ${now.have}`] : [] };
     note(tkThing(id).line, "good");
   });
+}
+
+// ---------- 餐車旁邊兜售眼鏡的客人（決定 0274；shared/casino/peddler.js） ----------
+// 他在的時候伺服器才給 S.ped，不在就整段沒有。不是餐車的人，放在檯面下面、哪壹頁都看得到
+function pedCard(x, S) {
+  const I = itemInfo(x.k), why = String(x.why || ""), price = x.price == null ? "—" : casNum(x.price);
+  const b = btn("買", () => { if (twice.press()) buyPed(x); }, "primary small dn-buy", { disabled: why || S.busy ? true : null, "aria-label": `買${I.name}` });
+  const twice = armTwice(b, { ms: 3000, on: e => { e.textContent = `${money(x.price)}，買壹副？`; e.classList.add("dn-sure"); e.setAttribute("aria-label", `${I.name}：${money(x.price)}，買壹副？`); }, off: e => { e.textContent = "買"; e.classList.remove("dn-sure"); e.setAttribute("aria-label", `買${I.name}`); } });
+  const pic = I.icon(); pic.classList.add("dn-pic");
+  return h("li", { class: "dn-card dn-tkc" + (why ? " dn-off" : ""), "data-food": "tk-" + x.k }, pic,
+    h("b", { class: "dn-name" }, I.name),
+    h("span", { class: "dn-tkd" }, I.say().join("")),
+    h("span", { class: "dn-tkn" }, h("span", null, `壹副可以用 ${x.n} 次`), why ? h("span", null, why) : null),
+    h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), price), b);
+}
+function pedSection(S) {
+  const list = ((S.ped && S.ped.goods) || []).filter(x => itemInfo(x.k));
+  return list.length ? h("section", { class: "dn-tk dn-ped" }, h("h3", null, "餐車旁邊的客人", h("small", null, "今晚有人兜售眼鏡，壹個人壹晚最多壹副")), h("ul", { class: "dn-cards" }, list.map(x => pedCard(x, S)))) : null;
+}
+function buyPed(x) {
+  const id = "tk-" + x.k, S = casinoState();
+  return swipe(id, x.price, "peddler", { k: x.k }, () => { S.dinerLines = []; S.dinerGot = { id, fresh: true, words: [`多了 ${x.n} 次`] }; note(tkThing(id).line, "good"); });
 }
 
 // ---------- 戒指、手錶（NUM.casino.rings；伺服器給的 S.rings） ----------
@@ -270,6 +292,7 @@ function pane() {
   const cur = tabs && tabs.some(t => t[0] === S.dinerTab) ? S.dinerTab : "food", show = id => !tabs || cur === id;
   return h("div", { class: "dn" + (cur === "rings" && tabs ? " dn-at-rings" : "") }, tabs ? dinerTabs(S, tabs, cur) : null, stage(S, w),
     phone() ? h("div", { class: "dn-info" }, words(S, w, false)) : null,
+    pedSection(S),
     show("food") ? h("div", { class: "dn-groups" }, GROUPS.map(([title, test], i) => h("section", { class: "dn-group dn-g" + i }, h("h3", null, title), h("ul", { class: "dn-cards" }, menu.filter(test).map(it => card(it, S, w)))))) : null,
     show("truck") ? tk : null,
     show("rings") ? rg : null,
