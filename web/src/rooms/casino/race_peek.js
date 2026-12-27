@@ -15,8 +15,10 @@ export function seeThru(m) {
     s.vertexShader = "varying float vHigh;\n" + s.vertexShader.replace("#include <begin_vertex>", () => "#include <begin_vertex>\n  vHigh = position.y;");
     s.fragmentShader = "varying float vHigh;\nuniform vec4 uHole[5];\nuniform float uLow;\n" + s.fragmentShader.replace("void main() {", () => `void main() {
   if (vHigh > uLow) for (int i = 0; i < 5; i++) if (vHigh > uHole[i].w) {
-    float far = distance(gl_FragCoord.xy, uHole[i].xy) / max(uHole[i].z, 0.001); vec2 c = mod(floor(gl_FragCoord.xy), 2.0);
-    if (far < 0.8 || (far < 1.0 && c.x != c.y)) discard; // 邊邊留壹半的點，看起來是半透明的壹圈
+    float far = distance(gl_FragCoord.xy, uHole[i].xy) / max(uHole[i].z, 0.001); if (far > 1.0) continue; if (far < 0.7) discard;
+    vec2 a = mod(floor(gl_FragCoord.xy), 4.0), b = floor(a / 2.0), c = mod(a, 2.0); // 4×4 的點，越外面留越多：看起來整圈慢慢淡掉，不用真的半透明（那樣要多畫壹次）
+    float dot4 = (4.0 * mod(2.0 * c.x + 3.0 * c.y, 4.0) + mod(2.0 * b.x + 3.0 * b.y, 4.0) + 0.5) / 16.0;
+    if ((far - 0.7) / 0.3 < dot4) discard;
   }`); };
   m.customProgramCacheKey = () => key + "race-hole"; return m;
 }
