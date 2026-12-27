@@ -223,6 +223,8 @@ function seals() {
 export function lobby2(root) {
   const step = isFree(P) ? null : nextStep(P);
   const { map, drawWho } = mapBox(step);
+  const tag = planPortrait() && ADDONS.weekPlaque ? ADDONS.weekPlaque() : null;
+  if (tag) map.append(tag); // 手機直拿：直的小牌掛在導覽圖中間的走道上
   const mates = matesStrip();
   const live = ADDONS.lobbyLive ? ADDONS.lobbyLive() : null; // 有人在實況就壹小行（ui_casino_live.js）
   const wrap = planPortrait() ? phoneWrap(step, map, mates, live) : wideWrap(step, map, mates, live);
@@ -251,6 +253,7 @@ function wideWrap(step, map, mates, live) {
     passCard(),
     mates.box,
     h("div", { class: "l2-box l2-todobox" }, h("div", { class: "l2-h" }, "任務"), todoCards(step)), // 手機直拿：排到導覽圖上面（css/rooms/lobby.css）
+    ADDONS.weekPlaque ? ADDONS.weekPlaque() : null, // 本週主打的小牌（ui_weekcard.js）
     isFree(P) || !(UI.net || import.meta.env.DEV) || !ADDONS.hallNowBox ? null : h("div", { class: "l2-box l2-hnbox" }, ADDONS.hallNowBox("lobby")), // 展廳現在幾人、最近的評價（ui_hallnow.js；登入了才有）
     isFree(P) ? null : h("div", { class: "l2-box" }, h("div", { class: "l2-h" }, "手上有的"), seals()));
   return h("div", { class: "l2" + (pet ? " has-pet" : "") },
