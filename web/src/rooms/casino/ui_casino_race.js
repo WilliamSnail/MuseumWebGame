@@ -156,7 +156,7 @@ function take(st, r) {
   const back = r.mine && r.mine.lastNet && r.mine.lastNet.back ? r.mine.lastNet.race : null;
   if (back != null && st.toldBack !== back) { st.toldBack = back; note("換新版，這場的注退回了。", "good"); }
   if (r.view && !older(st.view, r.view)) {
-    if (st.view && (st.view.race !== r.view.race || st.view.step !== r.view.step)) { st.pick = false; st.aim = null; st.two = []; st.toss = {}; if (st.view.race !== r.view.race) st.say.queue = st.say.live = []; if (st.sheet === "invite" || (st.sheet === "next" && st.view.race !== r.view.race)) st.sheet = null; st.sel = st.view.race !== r.view.race ? null : st.sel; }
+    if (st.view && (st.view.race !== r.view.race || st.view.step !== r.view.step)) { st.pick = false; st.aim = null; st.two = []; st.toss = {}; if (st.view.race !== r.view.race) st.say.queue = st.say.live = []; if ((st.sheet === "invite" && r.view.step === "run" && st.view.step !== "run") || (st.sheet === "next" && st.view.race !== r.view.race)) st.sheet = null; /* 邀人那張只有開跑那一刻收（要看比賽）：挑人挑到一半換階段、換場都留著 */ st.sel = st.view.race !== r.view.race ? null : st.sel; }
     st.view = Object.assign({}, r.view, { things: safeThings(r.view.things) });
     for (const s of r.view.say || []) if (s.n > st.say.seen) {
       st.say.seen = s.n;
@@ -316,7 +316,7 @@ function waitSlot(st) {
   return x ? h("button", { type: "button", class: "race-invite is-wait", "aria-label": `${x.name}打完這手就過來`, onClick: () => invite(st) }, npcFace("npc:" + x.id, x.name), h("span", null, list.length > 1 ? `等 ${list.length} 位` : "等等來")) : null;
 }
 async function invite(st) {
-  st.sheet = "invite"; st.guests = null; st.guestsWhy = ""; st.asked = new Set(); draw();
+  st.sheet = "invite"; st.guests = null; st.guestsWhy = ""; st.sentTo = new Set(); draw(); // st.asked 是催伺服器記時間用的，不要拿來放別的
   // 旅客讀不到：只有旅客那段說，館友那段照樣能邀
   try { const r = await NET.call("casinoRace", { act: "npcWho", nonce: `${Date.now()}` }); if (!alive(st)) return; if (r && r.ok !== false) st.guests = r.list || r.who || [], st.off = r.off || []; else st.guests = [], st.off = [], st.guestsWhy = (r && r.reason) || "現在問不到。"; }
   catch (e) { st.guests = []; st.off = []; st.guestsWhy = "現在問不到。"; }
@@ -338,7 +338,7 @@ function inviteSheet(st) {
   // 電腦兩欄：左邊館友、右邊旅客；手機上下排
   const col = (...kids) => h("div", { class: "race-askcol" }, ...kids);
   const box = sheetBox(st, "邀人來看賽馬", h("div", { class: "race-askcols" },
-    col(...friendInvites({ kind: "race", present: st.view.who.map(w => w.uid), sent: st.asked, label: "邀他來看", redraw: () => { if (alive(st)) draw(); } })),
+    col(...friendInvites({ kind: "race", present: st.view.who.map(w => w.uid), sent: st.sentTo, label: "邀他來看", redraw: () => { if (alive(st)) draw(); } })),
     col(h("h4", { class: "cas-ni cas-ni-h" }, "館裡的旅客"),
       full ? h("p", { class: "cas-ni-empty" }, "旅客站滿了，等有人走。") : null,
       !st.guests ? h("p", null, "正在看誰有空……") : guests.length ? h("div", { class: "race-guests" }, guests) : full ? null : h("p", null, st.guestsWhy || "現在沒有旅客有空。"))));
@@ -735,7 +735,7 @@ function draw() {
   const picking = v.step === "cheer" || v.step === "bet", paying = v.step === "pay" && !!v.run;
   const live = liveSig(st);
   swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", pickSay(st), st.sel, v.things.length, mineNow(st).cheer, st.kind, picks, combos && shortPhone()])]);
-  swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, v.race, v.step, JSON.stringify(v.coming || [])])] : []);
+  swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, st.sheet === "invite" ? "" : v.race + v.step, JSON.stringify(v.coming || [])])] : []); // 邀人那張不因為換階段整張換掉：手指按到一半不能落空
   swapKids(E.faces, paying ? [] : [keep(E.faces.firstElementChild, faces(st))]);
   if (paying) swapKids(E.say, []);
   if (st.track) { if (v.step !== "run") onTrack(st, "set", v); else { const ran = [v.race, v.run && v.run.beats.length, v.things.length, !!(v.run && v.run.order)].join(); if (st.ran !== ran) { st.ran = ran; onTrack(st, "play", v); } } } // 跑的結果分段來：多一段、多丟一樣、名次出來都再叫一次

@@ -41,6 +41,10 @@ function fakeDb(sent) {
   }
   // 館友名單只有一份：別的檔不要自己從 NET.roster 濾一份出來邀人
   for (const [f, src] of code) if (/sendInvite\(|friendInvites\(/.test(src)) assert.ok(!/NET\.roster( \|\| \[\]\))?\.filter\(/.test(src), `${f}：邀館友用 inviteFriends／friendInvites，不要自己濾名單`);
+  // 賽馬的邀人那張：換階段、換場不能自己收掉（12-27 兩人實測按了沒反應），名單狀態不能跟催伺服器的 st.asked 撞名
+  const raceSrc = fs.readFileSync(path.join(__dirname, "../../web/src/rooms/casino/ui_casino_race.js"), "utf8");
+  assert.ok(/sheet === "invite" && r\.view\.step === "run" && st\.view\.step !== "run"/.test(raceSrc), "邀人那張只有開跑那一刻收");
+  assert.ok(!/st\.asked = new Set/.test(raceSrc), "st.asked 是催伺服器記時間用的");
 
   // 伺服器
   const sent = [], db = fakeDb(sent);
