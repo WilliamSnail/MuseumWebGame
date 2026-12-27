@@ -189,7 +189,6 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 .gain-chip.good { color: #CDEFD1; border-color: #6FA978; }
 .gain-chip.bad { color: #FFC4BB; border-color: #D0645A; }
 @keyframes gainPop { 0% { opacity: 0; transform: translateY(8px) scale(.85); } 60% { opacity: 1; transform: translateY(-2px) scale(1.06); } 100% { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .gain-chip { animation: none; } }
 
 /* ----- 畫廊走廊：還沒看過的畫蓋著絨布（翊文 11-08） ----- */
 .frame.covered { position: relative; }
