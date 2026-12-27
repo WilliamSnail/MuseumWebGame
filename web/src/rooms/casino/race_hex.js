@@ -28,10 +28,14 @@ function art(p, vals, lit, grow) {
 <g class="hex-deco">${CORNERS.map((c, i) => { const [x, y] = xy(i, R + 2.9); return `<circle cx="${x}" cy="${y}" r="1.6" fill="#D9A940" stroke="#3A210E" stroke-width=".4"/><circle cx="${x - .5}" cy="${y - .5}" r=".5" fill="#FFF0BE"/>`; }).join("")}</g>${shape}`;
 }
 
-// 六個角：同樣大的圓牌，離中心壹樣遠；數字壹律在圓牌右下角。用得到的（lit）圓牌換色、寫出名字；words：六個都寫
-export function hexStats(p, a, classOf, { words = false, grow = false } = {}) {
+// 金色圓牌是什麼意思（翊文 12-27）
+export const hexKey = () => h("p", { class: "race-keylit" }, h("i", { "aria-hidden": "true" }), "這場比較重要");
+
+// 六個角：同樣大的圓牌，離中心壹樣遠；數字壹律在圓牌右下角。六個都寫名字，用得到的（lit）圓牌換金色、字粗壹點
+// （翊文 12-27：只寫亮的那兩個看起來像漏寫）
+export function hexStats(p, a, classOf, { grow = false } = {}) {
   const vals = CORNERS.map(c => a[c[1]] || 0), lit = CORNERS.map(c => classOf(c[1]) === "lit");
-  return h("span", { class: `race-hex a${words ? " words" : ""}` }, h("span", { class: "race-hex-art", html: `<svg viewBox="-35 -35 70 70" aria-hidden="true">${art(p, vals, lit, grow)}</svg>` }),
+  return h("span", { class: "race-hex a" }, h("span", { class: "race-hex-art", html: `<svg viewBox="-35 -35 70 70" aria-hidden="true">${art(p, vals, lit, grow)}</svg>` }),
     CORNERS.map(([name, k], i) => h("span", { class: `race-hex-at c${i} ${classOf(k) || ""}`, title: `${name} ${vals[i]}` },
-      h("span", { class: "race-hex-badge" }, raceIcon(k), h("b", null, String(vals[i]))), words || lit[i] ? h("em", null, name) : null)));
+      h("span", { class: "race-hex-badge" }, raceIcon(k), h("b", null, String(vals[i]))), h("em", null, name))));
 }
