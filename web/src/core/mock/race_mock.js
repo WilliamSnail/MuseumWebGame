@@ -91,7 +91,7 @@ function liveRun(v, mine, step, uid) {
 
 // mode：網址的 race=…；d：畫面送的動作。假的伺服器把公開的和自己的兩份一起回（真的走 Realtime Database）
 export function raceAnswer(mode, d, uid) {
-  if (d.act === "npcWho") return { ok: true, list: [{ id: "v-poet", name: "阿墨" }, { id: "v-taxi", name: "成哥", from: "bj" }], off: [{ id: "v-tea", name: "阿茶", why: "先歇一下，晚點再來" }] };
+  if (d.act === "npcWho") return { ok: true, list: [{ id: "v-poet", name: "阿墨" }, { id: "v-taxi", name: "成哥", from: "bj" }], off: [{ id: "v-tea", name: "阿茶", why: "先歇壹下，晚點再來" }] };
   if (d.act === "npcInvite") return { ok: false, reason: "（假的）今天先不來。" };
   if (d.act === "leave") { me = null; return { ok: true }; }
   if (mode === "flow") { const { view, mine } = flow(uid); return { ok: true, chips: mine.chips, view, mine }; }
