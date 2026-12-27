@@ -118,7 +118,12 @@ function laterRed(log) {
 //   有基準的：超過 1.5 倍、而且多 15 秒以上；沒有基準的（新加的）：超過 45 秒。12-27 量 12 次 CI 定的。純函式
 function slowTests(logs, base, { times = 1.5, more = 15, fresh = 45, least = 3 } = {}) {
   const all = {};
-  for (const log of logs) for (const m of String(log).matchAll(/TIME ([0-9.]+) ([^\r\n]+)/g)) (all[m[2].trim()] = all[m[2].trim()] || []).push(Number(m[1]));
+  for (const log of logs) {
+    const rows = [...String(log).matchAll(/TIME ([0-9.]+) ([^\r\n]+)/g)].map(m => [m[2].trim(), Number(m[1])]);
+    // GitHub 的機器忽快忽慢（量到差兩倍）：先看這一次大家普遍是基準的幾倍，除掉再比。可以比的不到 10 項就不除
+    const r = rows.filter(([k]) => base[k] >= 5).map(([k, v]) => v / base[k]).sort((a, b) => a - b), pace = r.length >= 10 ? r[r.length >> 1] : 1;
+    for (const [k, v] of rows) (all[k] = all[k] || []).push(Math.round(v / pace * 10) / 10);
+  }
   return Object.entries(all).filter(([, a]) => a.length >= least).map(([k, a]) => [k, a.slice().sort((x, y) => x - y)[a.length >> 1], base[k]])
     .filter(([, now, was]) => (was ? now > was * times && now - was > more : now > fresh)).sort((a, b) => b[1] - a[1])
     .map(([k, now, was]) => `\`${k}\`：現在 ${now} 秒` + (was ? `，原本 ${was} 秒` : "（沒有基準）"));
