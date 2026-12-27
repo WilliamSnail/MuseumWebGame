@@ -262,7 +262,7 @@ export function twApply(doc, need, idx, got, secret, mk, info) {
   if (need.kind === "giveup") { doc.closed = true; return true; }
   const g = got && typeof got === "object" ? got : {};
   if (need.kind === "open") {
-    const okIds = IDS.filter(id => g[id] && okPx(g[id].open) && okPx(g[id].prev) && !twHold(doc, id, g[id].prev, info, g[id].open));
+    const okIds = IDS.filter(id => g[id] && okPx(g[id].open) && okPx(g[id].prev) && !twHold(doc, id, g[id].prev, info, g[id].open) && !(okPx(g[id].px) && twHold(doc, id, g[id].prev, info, g[id].px)));
     if (!okIds.length) return false;
     const j = Math.floor(idx / C.seg);
     doc.openIdx = idx; doc.k = j - 1; doc.stale = {};

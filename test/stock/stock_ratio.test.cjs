@@ -151,5 +151,31 @@ T("同一分鐘重跑、早上補收盤：停著的那支不會被收進去", G 
   assert.strictEqual(doc.ref[ID][0], 1000);
 });
 
+T("開盤價跟記的一樣、現價差很多：一樣停", G => {
+  const x = start(G);
+  x.doc = G.twDocRoll(x.doc, D2, 5);
+  assert.ok(G.twApply(x.doc, G.twNeed(x.doc, 0), 0, { [ID]: { open: 1000, prev: 1000, px: 10000, lag: 0 }, islandforge: { open: 500, prev: 500, px: 500, lag: 0 } }, "祕密", "tw"));
+  assert.ok(x.doc.hold[ID], "要停");
+});
+T("停住的時候掛著的單可以取消，錢退回來", G => {
+  G.NUM.casino.stock.holdPct = 0; // 持有成本另外有測試
+  const x = start(G), chips = x.w.chips;
+  const o = G.casStockOrder(x.w, x.house, "buy", ID, 3, 900, D1, at(D1, 0)); assert.ok(o.ok, o.reason);
+  step(G, x, D2, 10000, 10000);
+  stopped(G, x, D2);
+  const r = G.casStockCancel(x.w, G.casStockFix(x.w).orders[0].no, D2, at(D2, 0), x.house); assert.ok(r.ok, r.reason);
+  assert.strictEqual(x.w.chips, chips);
+});
+T("帳戶裡有停住的股票：館方基金、館友基金的申購贖回先排著，看得出在等什麼", G => {
+  const x = start(G), fund = G.NUM.casino.mf.funds.find(f => f.ids.includes("greeneye"));
+  x.house.stk.hold = { greeneye: D2 };
+  const r = G.casMfSub(x.w, x.house, fund.id, 100000, D2, at(D2, 0)); assert.ok(r.ok && r.wait, r.reason);
+  assert.ok(r.lines[0].includes("暫停買賣"), r.lines[0]);
+  assert.ok(G.casMfView(x.w, x.house, D2, at(D2, 0)).funds.find(f => f.id === fund.id).held);
+  const lead = G.casWalletFix(G.casWalletNew(), D2); lead.chips = 100000000; G.casLevFix(lead, D2);
+  G.casCopyFix(lead).lead = lead.cp.lead || G.casCopyFix(lead).lead;
+  assert.strictEqual(G.casFundPendWhy({ held: true, wait: ["tw"] }), "held");
+});
+
 console.log(`股價比例：${pass} 過、${fail} 沒過`);
 process.exit(fail ? 1 : 0);

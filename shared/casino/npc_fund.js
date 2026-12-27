@@ -12,7 +12,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casCount, casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolGain, casWorldIn, casWorldOut } from "./book.js";
-import { casCopyEquity, casCopyFix, casCopyNav, casCopyTouch, casCopyWeek } from "./copy.js";
+import { casCopyFrozen, casCopyEquity, casCopyFix, casCopyNav, casCopyTouch, casCopyWeek } from "./copy.js";
 import { casFundInvest, casFundLeadTell, casFundRaise, casFundRates, casFundWaitFor } from "./fund.js";
 import { casLevExWait } from "../stock/lev.js";
 import { casFxHeld } from "../stock/fx_trade.js";
@@ -222,7 +222,7 @@ export function casNpcFundRun(lw, leadUid, house, day, t) {
   // 淨值、要等哪些市場算一次要好幾毫秒：有單、換週、換天才查市場
   const wk = casCopyWeek(day), prev = s.lead[leadUid], stale = !prev || prev.day !== day;
   const wait = q.length || stale || Object.values(H).some(x => x.wk !== wk) ? casFundWaitFor(L, house, day) : null;
-  const open = !!wait && wait.need.every(mk => wait.open[mk]) && !casLevExWait(L.lev, house, t);
+  const open = !!wait && wait.need.every(mk => wait.open[mk]) && !casLevExWait(L.lev, house, t) && !casCopyFrozen(L, house);
   const nav0 = casCopyNav(L, house);
   if (!L.npcGate || L.npcGate.day !== day) L.npcGate = { day, cap: Math.floor(casCopyEquity(L, house) * R.outPct / 100), used: 0, in: 0 };
   const G = L.npcGate, K = NUM.casino.copy;

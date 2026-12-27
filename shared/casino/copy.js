@@ -15,7 +15,7 @@ import { casFill, casNum } from "./core.js";
 import { CAS_COPY } from "./copy_text.js";
 import { casSayPub } from "./say.js";
 import { casFxClose, casFxHeld, casFxOpen, casFxRelease, casFxSweep, casFxTakeNotes } from "../stock/fx_trade.js";
-import { ST_FRAC, STOCK_IDS, casStockBuy, casStockBuyAmt, casStockFix, casStockHouseFix, casStockIdHalt, casStockPegSync, casStockSell, casStockSellAmt, casStockWorth, stUnits, stUnitsValue } from "../stock/out.js";
+import { casStockHeld, ST_FRAC, STOCK_IDS, casStockBuy, casStockBuyAmt, casStockFix, casStockHouseFix, casStockIdHalt, casStockPegSync, casStockSell, casStockSellAmt, casStockWorth, stUnits, stUnitsValue } from "../stock/out.js";
 import { casFxaQueue, casFxaSweep, casFxaTakeNotes } from "../stock/fxa.js";
 import { casFxaUsd, fxaChips } from "../stock/fxa_us.js";
 import { casFxaFix, casFxaRates, casFxaWorth, fxaDef } from "../stock/fxa_wallet.js";
@@ -184,6 +184,7 @@ export function casCopyLeadPut(w, amt, day, house, t) {
   if (!(n > 0)) return { ok: false, reason: CAS_COPY.bad };
   if (n > w.chips) return { ok: false, reason: casFill(CAS_COPY.poor, { n: casNum(Math.max(0, w.chips)) }) };
   const L = cyLead(w, day);
+  if (L.ext > 0 && casCopyFrozen(L, house)) return { ok: false, reason: CAS_COPY.held };
   if (L.ext > 0 && casLevExWait(L.lev, house, t)) return { ok: false, reason: CAS_COPY.exWait }; // 淨值可能不對：撥錢進去會占持有人便宜
   if (!(L.units > 0)) { L.hist = []; L.since = day; delete L.fa; } // 第一次撥、或全部拿光後再放：淨值從頭算，舊的淨值線清掉
   const nav = casCopyNav(L, house);
@@ -363,6 +364,8 @@ function cyRedeemPay(fw, F, lw, house) {
 }
 
 // 照籌碼金額賣現股（Infinity ＝ 全賣）。美股改用美金以後 casStockSellAmt 的金額是美元，要換算
+// 帳戶裡有沒有暫停買賣的股票（股價比例對不上時）：淨值是舊的，申購贖回、撥錢、基金的做高放空都先等
+export const casCopyFrozen = (L, house) => STOCK_IDS.some(id => casStockHeld(house, id) && cyStkVal(L, house, id) > 0) || L.lev.pos.some(p => casStockHeld(house, p.id));
 export function cySell(F, house, id, chips, day, t) {
   let amt = chips === Infinity ? "max" : chips;
   if (amt !== "max" && casFxaUsd(id)) { const rate = casFxaRates(house).USD; amt = chips >= cyStkVal(F, house, id) || !(rate > 0) ? "max" : (Math.ceil(chips * 100 / rate) / 100).toFixed(2); }
