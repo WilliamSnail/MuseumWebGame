@@ -77,7 +77,7 @@ module.exports = { CASES };
 if (require.main !== module) return;
 
 const U = require("./ui_check.cjs"), sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/立體動畫")), only = arg("--only", ""); fs.mkdirSync(out, { recursive: true });
-if (!only) { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("立體動畫照相"); }
+{ const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("立體動畫照相"); }
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
 const HOOK = `(()=>{window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
 const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};
