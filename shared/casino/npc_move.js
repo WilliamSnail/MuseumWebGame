@@ -6,7 +6,10 @@
 //  g 是哪一種桌："bj"、"holdem"、"race"。house.npcCas.moved[旅客] = 上次換桌的時間。
 // ================================================================
 import { NUM } from "../core/config.js";
-import { npcCasFix, npcCasTable } from "./npc.js";
+import { npcCasCanTop, npcCasFix, npcCasTable } from "./npc.js";
+import { casWorldLow } from "./book.js";
+import { casHouseLevel } from "./wallet.js";
+import { npcDayStartMs, npcVisitsToday } from "../npc/spend.js";
 
 const mvBox = o => !!o && typeof o === "object" && !Array.isArray(o);
 const mvNum = v => (Number.isFinite(+v) ? +v : 0);
@@ -26,8 +29,10 @@ export function npcMvWait(house, id, now) {
   delete house.npcCas.wait[id];
   return null;
 }
-// 這位現在在哪（給桌號 pid、g 的人看）：free 沒有椅子｜here 就在這桌｜table 在別桌，可以約｜asked 別人先約了｜mine 這桌約了｜rest 剛換過桌｜dive 在地下｜race 在跑道邊（還不能約，等賽馬那桌接上）
-// 有椅子就算在那桌：原桌很久沒人碰、停留時間過了，還是要先讓原桌放人
+// 椅子的記號過期了（跟 npcCasAway 同一條：常客到期就算，別人多給 10 分鐘）：那桌很久沒人碰
+const mvOld = (at, id, now) => mvNum(at.until) + (NUM.casino.npcCas.sure.includes(id) ? 0 : 600000) <= now;
+// 這位現在在哪（給桌號 pid、g 的人看）：free 沒有椅子｜here 就在這桌｜table 在別桌，可以約｜stale 記號過期但德州桌可能還留著他的籌碼（照樣邀得到、走得過來，原桌先退錢）｜asked 別人先約了｜mine 這桌約了｜rest 剛換過桌｜dive 在地下｜race 在跑道邊（還不能約，等賽馬那桌接上）
+// 過期的賽馬、21 點記號當沒有（桌上沒有他的籌碼）
 export function npcMvWhere(house, id, now, pid, g) {
   if (mvDiving(house, id, now)) return "dive";
   const w = npcMvWait(house, id, now);
@@ -35,17 +40,22 @@ export function npcMvWhere(house, id, now, pid, g) {
   const at = mvAtOf(house, id);
   if (!at) return "free";
   if (at.pid === pid && (!at.g || at.g === g)) return "here";
-  if (at.pid === "race") return "race";
+  if (at.pid === "race") return mvOld(at, id, now) ? "free" : "race";
+  if (mvOld(at, id, now)) return at.g === "bj" ? "free" : "stale";
   return npcMvRest(house, id, now) > 0 ? "rest" : "table";
 }
 export const npcMvRest = (house, id, now) => Math.max(0, mvNum(mvBox(house.npcCas) && mvBox(house.npcCas.moved) ? house.npcCas.moved[id] : 0) + NUM.casino.npcCas.move.restMs - now);
 // 在別桌、約得動的：[{ id, name, from }]（from 是哪一種桌）。今天次數用完的不列（四位常客不限）
-export function npcMvList(house, day, now, list, pid, g) {
+// 條件跟直接邀一樣：今天的行程還在館裡、上牌桌、莊家撐得住（錢到了那桌才看：籌碼還在原桌）
+export function npcMvList(house, day, now, list, pid, g, secret, counters) {
   const C = NUM.casino.npcCas, c = npcCasFix(house, day), out = [];
-  if (!C.on) return out;
+  if (!C.on || casWorldLow(house, NUM.casino.world)) return out;
+  const m = (now - npcDayStartMs(day)) / 60000, level = casHouseLevel(house) === "ok";
+  const here = new Set(npcVisitsToday(day, secret || "", list || [], counters || null).filter(v => v.start <= m && m < v.end).map(v => v.id));
   for (const id of Object.keys(c.at)) {
     const n = (list || []).find(x => x && x.id === id);
-    if (!n || n.kind === "trace" || !npcCasTable(n) || npcMvWhere(house, id, now, pid, g) !== "table") continue;
+    if (!n || n.kind === "trace" || !npcCasTable(n) || !here.has(id) || npcMvWhere(house, id, now, pid, g) !== "table") continue;
+    if (!(mvNum(n.budget && n.budget.perDay) > 0) || (!level && !npcCasCanTop(house, n))) continue;
     if (!C.sure.includes(id) && mvNum((c.by[id] || {}).n) >= C.perNpcDay) continue;
     out.push({ id, name: n.name, from: c.at[id].g || "" });
   }
@@ -63,6 +73,10 @@ export function npcMvNo(house, id, now, where) {
   if (where === "mine") return "已經約好了，打完這手就過來";
   if (where === "rest") return `他剛換過桌，${Math.ceil(npcMvRest(house, id, now) / 60000)} 分鐘後再邀`;
   return where === "dive" || where === "race" ? "他已經跟別人去玩了" : null;
+}
+// 約定收掉以後，原桌要再推一下（把「打完去哪」拿掉）：記在 ctx.mvAlso，伺服器照著推
+export function npcMvBack(ctx, w) {
+  if (w && w.from) (ctx.mvAlso || (ctx.mvAlso = [])).push(...(w.fg ? [w.fg] : ["bj", "holdem"]).map(g => ({ pid: w.from, g })));
 }
 // 約的人走了、桌子收了：他約的（host 不給＝這桌約的全部）收掉
 export function npcMvClear(house, now, pid, g, host) {

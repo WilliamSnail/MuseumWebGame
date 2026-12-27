@@ -23,7 +23,7 @@ import { hashStr, mulberry32, secretKey, secretSeed } from "../core/logic_base.j
 import { hdNpcPlay } from "./holdem_npc.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasCanTop, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, npcCasFree, npcCasHoldemStyle, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLine, npcCasRoll, npcCasRefund, npcCasRoom, npcCasSpare, npcCasTold, npcCasTopNews, npcCasStyle , npcCasPlayKey } from "./npc.js";
 import { npcCardBand } from "../npc/card.js";
-import { npcMvBook, npcMvCancel, npcMvClear, npcMvComing, npcMvDone, npcMvDrop, npcMvLate, npcMvLeaving, npcMvList, npcMvNo, npcMvOffWhy, npcMvShow, npcMvWhere, NPC_MOVE_GAMES } from "./npc_move.js";
+import { npcMvBook, npcMvBack, npcMvCancel, npcMvClear, npcMvComing, npcMvDone, npcMvDrop, npcMvLate, npcMvLeaving, npcMvList, npcMvNo, npcMvOffWhy, npcMvShow, npcMvWait, npcMvWhere, NPC_MOVE_GAMES } from "./npc_move.js";
 import { casAskAnswer, casAskEnd, casAskTry, casAskView } from "./seat_ask.js";
 import { casYield, casYieldAsk, casYieldFull, casYieldOff, casYieldRun, casYieldSeen, casYieldView } from "./seat_yield.js";
 import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel.js";
@@ -132,7 +132,9 @@ function hdComing(t, ctx, now) {
 }
 // 約的人收回
 export function casHNpcCancel(t, ctx, uid, npcId, now) {
+  const w = npcMvWait(ctx.house, npcId, now);
   if (!npcMvCancel(ctx.house, npcId, now, t.pid, "holdem", uid)) return { ok: false, write: false, reason: "沒有在等他了" };
+  npcMvBack(ctx, w);
   hdComing(t, ctx, now);
   return { ok: true };
 }
@@ -525,8 +527,8 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
 export function casHNpcWho(ctx, now, uid, t, move = false) { // 給了 t 就把已經坐在這桌的、今天坐不起這桌的（存款或今天的額度不到 2 個大盲）濾掉
   const poor = x => { const n = t && (ctx.npcList || []).find(p => p && p.id === x.id); return !!n && !npcCasCanTop(ctx.house, n) && hdNpcBuy(ctx, n, hdBlinds(t).bb) < 2 * hdBlinds(t).bb; };
   const l = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret || "", Array.isArray(ctx.npcList) ? ctx.npcList : [], ctx.counters || null);
-  const out = l.filter(x => !(t && t.seats["npc:" + x.id]) && npcMvWhere(ctx.house, x.id, now, t && t.pid, "holdem") === "free" && !poor(x));
-  if (move && t) out.push(...npcMvList(ctx.house, ctx.day, now, ctx.npcList, t.pid, "holdem"));
+  const out = l.filter(x => !(t && t.seats["npc:" + x.id]) && ["free", "stale"].includes(npcMvWhere(ctx.house, x.id, now, t && t.pid, "holdem")) && !poor(x));
+  if (move && t) out.push(...npcMvList(ctx.house, ctx.day, now, ctx.npcList, t.pid, "holdem", ctx.secret, ctx.counters));
   return out.filter(x => !(uid && npcCasCoolLeft(ctx.house, ctx.day, uid, x.id, now) > 0)).map(x => ({ ...x, w: npcCardBand(ctx.house, x.id) }));
 }
 // 名單下面灰色的那幾位（決定 0256）：跟 casTNpcOff 一樣，再加「這桌下得太大」
@@ -559,8 +561,8 @@ export function casHNpcInvite(t, ctx, uid, npcId, now, own = !!(t.ask && t.ask.i
   if (!n) return { ok: false, reason: "他不在館裡" };
   if (casHSeats(t).filter(s => s.npc).length + coming.length >= C.tableMax) return { ok: false, reason: "這桌的客人夠多了" };
   if (casYieldFull(t, H.seats - coming.length)) return { ok: false, reason: "這桌坐滿了" };
-  const where = npcMvWhere(hs, npcId, now, t.pid, "holdem"), far = where === "table";
-  const no = npcMvNo(hs, npcId, now, where) || (far && own ? "他已經跟別人去玩了" : null);
+  const where = npcMvWhere(hs, npcId, now, t.pid, "holdem"), far = where === "table" || where === "stale"; // stale：原桌先退錢，一樣是走過來
+  const no = npcMvNo(hs, npcId, now, where) || (where === "table" && own ? "他已經跟別人去玩了" : null);
   if (no) {
     const said = where === "rest" ? npcCasLine(n, "rested", secretKey(`${sec}|${ctx.day}|${npcId}|${t.pid}|rested`, ctx.day)) : "";
     return { ok: false, reason: said ? `「${said}」${no}` : no };

@@ -67,7 +67,7 @@ async function tableTxn(pid, uid, opts, fn) {
       const moved = casTAdvance(t, ctx, t0);
       const r = fn({ t, ctx, now: t0, P, uid }) || { ok: true };
       ha = house.bankroll;
-      const mv = npcMvTouch(house, t0, pid, "bj"); // 別桌的旅客：動完以後要推哪幾桌
+      const mv = npcMvTouch(house, t0, pid, "bj").concat(ctx.mvAlso || []); // 別桌的旅客：動完以後要推哪幾桌
       if (r.write === false && !pre && !moved && !says.length && ts.exists) { hb = ha = null; return Object.assign({}, r, { wallets, mv }); }
       t.rev = (t.rev || 0) + 1;
       // 每週收藏（決定 0042）：這一步結算了誰，誰的統計就多了；同一個交易裡看每個人有沒有新的收藏品。同桌和單人用同一份規則

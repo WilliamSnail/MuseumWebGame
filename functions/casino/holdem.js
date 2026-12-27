@@ -359,6 +359,6 @@ export const casinoHoldem = onCall(async req => {
     default: throw new HttpsError("invalid-argument", "不認得的動作");
   }
   if (r.wrote) await publish(r.t, r.ctx, r.had, null, r.only);
-  await npcMoveSettle(npcMvTouch(r.ctx.house, now(), pid, "holdem"), { pid, g: "holdem" });
+  await npcMoveSettle(npcMvTouch(r.ctx.house, now(), pid, "holdem").concat(r.ctx.mvAlso || []), { pid, g: "holdem" });
   return answer(r, me.uid);
 });
