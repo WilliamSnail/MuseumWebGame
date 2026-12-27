@@ -123,5 +123,25 @@ T("分割當天：畫面的昨天盤中價照比例除；結算用的 tpp、hc �
   const src = G.gsLevSrc(h, N, at(N, 20)); assert.strictEqual(src.close("g-daily", D), hc); assert.deepStrictEqual(src.path("g-daily", D, -1), U.tpp);
   G.gsAdvance(h, "2026-11-18", at("2026-11-18", 1)); assert.deepStrictEqual(G.gsView(w, h, "2026-11-18", at("2026-11-18", 1)).list.find(i => i.id === "g-daily").prev.ser, h.gs.u["g-daily"].tpp.map(px), "隔天：不再除");
 });
+T("通知信：分割、配股、分拆、股息合成一封；只寄一次；交易重跑寫同一封；股價算法照舊", G => {
+  const { h, w } = setup(G); w.gs = { h: { "g-daily": 100, "g-arts": 40 }, cost: { "g-daily": 9000, "g-arts": 4000 } };
+  G.gsSync(w, h); assert.strictEqual(G.gsLetter(w, D), null, "沒事不寄");
+  h.gs.ev.push({ no: ++h.gs.n, kind: "div", id: "g-daily", ps: 1, day: D }, { no: ++h.gs.n, kind: "div", id: "g-daily", ps: 1, day: D });
+  assert.ok(G.gsSplit(h, "g-daily", D, 2)); assert.ok(G.gsBonus(h, "g-arts", D, 0.25)); assert.ok(G.gsSpin(h, "g-arts", "g-new", 10, D));
+  const again = JSON.parse(JSON.stringify(w)), o = G.gsSync(w, h); assert.strictEqual(o.got, 200);
+  G.gsSync(w, h); const m = G.gsLetter(w, D, 30); assert.ok(m && m.id === "gs-" + h.gs.n && m.mail.id === m.id);
+  for (const t of ["分割", "原本 100 股，現在 200 股", "配股", "原本 40 股，現在 50 股", "分拆出", "另外拿到 50 股", "2 次共領到 200"]) assert.ok(m.mail.note.includes(t), t + "｜" + m.mail.note);
+  assert.strictEqual(w.gs.h["g-daily"], 200); assert.ok(!("box" in w.gs)); assert.strictEqual(G.gsLetter(w, D), null, "只寄一次");
+  G.gsSync(w, h); assert.strictEqual(G.gsLetter(w, D), null);
+  G.gsSync(again, h); assert.deepStrictEqual(G.gsLetter(again, D, 30), m, "重跑：同一封");
+});
+T("通知信：買賣時順便補上的也寄、頁面那行還在；配不到一整股照實寫；沒持股不寄", G => {
+  const { h, w } = setup(G); w.gs = { h: { "g-daily": 3 }, cost: { "g-daily": 300 } };
+  G.gsBonus(h, "g-daily", D, 0.05); const b = G.gsBuy(w, h, "g-daily", 10, D, NOON); assert.ok(b.ok, b.reason);
+  assert.ok(w.gs.notes.some(x => x.includes("配股")) || w.gs.h["g-daily"] === 13);
+  const v = G.gsView(w, h, D, NOON); assert.strictEqual(v.list.find(x => x.id === "g-daily").marks[D], "配股");
+  assert.ok(G.gsLetter(w, D).mail.note.includes("配不到壹整股"));
+  const none = G.casWalletFix(G.casWalletNew(), D); G.gsSplit(h, "g-arts", D, 2); G.gsSync(none, h); assert.strictEqual(G.gsLetter(none, D), null);
+});
 console.log(`${pass} passed, ${fail} failed（集團股票）`);
 process.exit(fail ? 1 : 0);

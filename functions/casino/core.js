@@ -62,7 +62,7 @@ import { npcCasAway, npcCasRich } from "../shared/casino/npc.js";
 import { npcCardView } from "../shared/npc/card.js";
 import { npcRelKind, npcRelView } from "../shared/social/npcrel.js";
 import { nwSanPublic, whCard, whCrowdMood, whMoodPublic, wmWriteVisit, wtAdvance, wtCard } from "../shared/world/core.js";
-import { gsAdvance, gsBuy, gsCancel, gsIs, gsOrder, gsSell, gsView } from "../shared/stock/grp.js";
+import { gsAdvance, gsBuy, gsCancel, gsIs, gsLetter, gsOrder, gsSell, gsSync, gsView } from "../shared/stock/grp.js";
 import { casSellForDebt } from "../shared/bank/debt.js";
 import { casCopyLeadMark, casCopySnap, casCopyTouch } from "../shared/casino/copy.js";
 import { casFundNavMark } from "../shared/casino/fund_nav.js";
@@ -166,6 +166,7 @@ export async function playCore(me, email, opts, fn) {
       const gsDaily = await gsOhlcPrep(tx, db(), house); // 集團股走勢圖：昨天的開高低收（要在任何寫入之前讀）
       wmWriteVisit(house, day, NPC_LIST); // 景氣分市場（決定 0121）：每位 NPC 今天的來館倍率（行程用 npcCounters 看到）
       casCultureFund(w, house); // 新玩家的起始籌碼是文化部補助：第壹次碰到莊家時改記成已知世界出的（決定 0082）
+      if (w.gs && w.gs.h && Object.keys(w.gs.h).length) { gsSync(w, house); casCfMark(w, "dividend", day, t); } // 集團股的股利、分割、配股：壹進來就補上，不用等人打開股票頁（下面寄信）
       casLoanToHouse(w, house); casCfMark(w, "loan_due", day, t); // 到期被直接扣掉的借款交給莊家（決定 0071）
       const bankEv = casBankAccrue(w, house, day); casCfMark(w, "bank_day", day, t); // Yuga Bot 銀行：換日補算活存利息、到期的定存（利息從莊家出，shared/bank/core.js）
       const bondEv = casBondSettle(w, house, day); casCfMark(w, "bond_due", day, t); // 館債：到期的還本金加利息（莊家不夠先由博物館資金墊，再不夠開憑證，shared/bank/bond.js）
@@ -211,12 +212,14 @@ export async function playCore(me, email, opts, fn) {
       casCfMark(ctx.w, me.lk || "other", day, t); // 這個動作本身（me.lk 是下面 casino 收到的 act、op）
       const letter = r.ok !== false || opts.writeAnyway ? casAdvisorLetter(ctx.w, ctx.house, day, t, MAIL_DAYS) : null; // 還款專員的個人信（決定 0093 第 3 件）：第壹次欠了不少錢寄壹封，同壹個交易裡寫、錢包記著寄過了
       ha = ctx.house.bankroll;
+      const gsMail = r.ok !== false || opts.writeAnyway ? gsLetter(ctx.w, day, MAIL_DAYS) : null; // 集團股分割、配股、分拆、股息的通知信
       const newRv = casNpcTakeReviews(ctx.house); // 這次新寫的 NPC 評價：合進完整歷史 npcReviews/{日期}（先讀、後面壹起寫；冪等）
       if (!r.ok && !opts.writeAnyway) return r;
       const rvDocs = {};
       for (const d of Array.from(new Set(newRv.map(x => x.day)))) { const rs0 = await tx.get(db().doc("npcReviews/" + d)); rvDocs[d] = rs0.exists ? rs0.data() : null; }
       // 11-15：還款專員的信原本在上面先寫、這裡才讀評價，Firestore 交易「讀要在寫之前」→ 欠錢又剛好有新評價的人每次都失敗（銀行顯示示範資料）。所有讀完才寫
       if (letter) tx.set(db().doc(`mail/${me.uid}/items/${letter.id}`), Object.assign({}, letter.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
+      if (gsMail) tx.set(db().doc(`mail/${me.uid}/items/${gsMail.id}`), Object.assign({}, gsMail.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() })); // 跟錢包同一個交易：不重寄、不漏寄
       if (took) for (const m of took.mails) tx.set(db().doc(`mail/${me.uid}/items/${m.id}`), Object.assign({}, m.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       if (gift) for (const g of gift.list) tx.set(db().doc(`mail/${me.uid}/items/${g.id}`), Object.assign({}, g.mail, { fromId: null, createdAt: FieldValue.serverTimestamp() }));
       for (const d of Object.keys(rvDocs)) tx.set(db().doc("npcReviews/" + d), casReviewsMerge(rvDocs[d], newRv.filter(x => x.day === d), d));
