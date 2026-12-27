@@ -9,3 +9,12 @@
 .hd-tune-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
 .hd-tune-list { display: grid; grid-template-columns: repeat(3, 1fr); }
 .hd-tune .bk-chip { padding: 0 12px; }
+/* 開桌畫面的「出場曲」鈕和選曲卡（翊文 12-27：藏在分頁裡沒人找得到） */
+.nb-casino .hd-felt .hd-tunekey { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 12px; white-space: nowrap; border-radius: 99px; border: 1px solid #E0B84C; color: #FFE9AE; background: linear-gradient(#6A4520, #3C2411); box-shadow: 0 2px 6px #0008; }
+.nb-casino .hd-felt .hdi-eds .hd-tunekey { grid-column: 1 / -1; justify-self: center; }
+.nb-casino .hd-felt .hd-tunekey.corner { position: absolute; z-index: 6; right: 8px; top: 8px; }
+.hd-tunewrap { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 12px; background: rgba(0, 0, 0, .5); }
+.hd-tunecard { position: relative; box-sizing: border-box; width: min(360px, 100%); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 12px 12px 8px; border-radius: 10px; border: 2px solid #E0B84C; background: #143526; color: #FFF6DC; }
+.hd-tunecard .hd-tune { margin: 0; padding: 0; border: 0; } .hd-tunecard .hd-tune-head { padding-right: 40px; grid-template-columns: auto 1fr auto; text-align: left; } .hd-tunecard .hd-tune h4 { grid-column: 1; } .hd-tunecard .hd-tune-hear { grid-column: 3; }
+.hd-tunecard .bk-chip { min-height: 44px; }
+.nb-casino .hd-tunecard .hdi-x { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; }
