@@ -381,7 +381,7 @@
 /* 手機：名字和短效果同壹塊牌子，八塊壹樣寬、中間留 3px，牌子的邊就把字分開。數量移到右上角（最多蓋住圖的四分之壹） */
 @media (max-width: 760px) {
   .hd-felt .hdi-bar.desk .hdi-item i { height: calc(var(--ds) - 13px); } .hd-felt .hdi-bar.desk .hdi-item i img { object-fit: contain; }
-  .hd-felt .hdi-bar.desk .hdi-item .hdi-plate { display: flex; flex-direction: column; align-items: center; align-self: stretch; margin: 0 1.5px; border-radius: 4px; color: #2B1804; background: linear-gradient(#F6DC93, #C8963C 60%, #A87526); box-shadow: inset 0 1px 0 #FFF1C0, 0 0 0 1px #6B4312, 0 2px 4px #0009; }
+  .hd-felt .hdi-bar.desk .hdi-item .hdi-plate { display: flex; flex-direction: column; align-items: center; align-self: stretch; margin: 0 1.5px; border-radius: 4px; color: #2B1804; background: linear-gradient(#F6DC93, #C8963C 60%, #A87526); box-shadow: inset 0 1px 0 #FFF1C0, 0 0 0 1px #6B4312, 0 2px 4px #0009; } /* 尺度略過：美術要牌子中間剛好 3px */
   .hd-felt .hdi-bar.desk .hdi-item .hdi-name { background: none; box-shadow: none; outline: 0; }
   .hd-felt .hdi-bar.desk .hdi-item .hdi-name b { padding: 1px 0 0; }
   .hd-felt .hdi-bar.desk .hdi-item .hdi-fx { margin: 0; padding: 0; background: none; text-shadow: none; color: #2B1804; letter-spacing: -.04em; font-size: min(var(--type-tiny), 3vw); }
