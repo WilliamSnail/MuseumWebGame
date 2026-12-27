@@ -47,7 +47,6 @@ T("播放順序洗牌：內容不增不減、同壹次停留順序不變、新�
   assert.notDeepStrictEqual(d, a.map(x => x.text), "新的壹次停留會重洗");
   assert.strictEqual(G.orderHeadlines(null, new Map(), rng).length, 0);
 });
-console.log(`每日重要事件：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);
 T("公佈欄不再自己打開：劇情今天那一句、節日前的預告在跑馬燈，按了開那一則", G => {
   const r = G.todayHeadlines({ notices: [
     { id: "story-x", title: "週", importance: "normal", publish: D, story: true, today: "招領箱多了壹隻手套" },
@@ -57,3 +56,4 @@ T("公佈欄不再自己打開：劇情今天那一句、節日前的預告在�
   assert.strictEqual(r.map(x => x.link).join(), "notice:story-x,notice:hol-y");
   assert.ok(r[0].text.includes("招領箱多了壹隻手套"));
 });
+console.log(`每日重要事件：${pass} 過，${fail} 沒過`); process.exit(fail ? 1 : 0);
