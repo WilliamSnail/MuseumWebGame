@@ -313,12 +313,13 @@ export function openCalendar(o = {}) {
 // ---------- 進館後自己跳一次（公佈欄先） ----------
 let autoSignDay = null;
 export function autoSignin(tries = 0) {
+  UI.signWaiting = false; // 還在等著跳：本週圖卡排在簽到後面（ui_weekcard.js）
   if (!canSign() || !SAVE) return;
   if (window.__PM_NODOOR__) return; // 開發用的 #畫面：不要自己跳出來擋住
   const today = realTodayStr();
   if (!tries) refreshLobbySign(); // 換日了：大廳的簽到條先換成今天的
   if (signedOn(SAVE, today) || autoSignDay === today) return;
-  if (!UI.boardAutoDone || covered()) { if (tries < 60) setTimeout(() => autoSignin(tries + 1), 1500); return; }
+  if (!UI.boardAutoDone || covered()) { if (tries < 60) { UI.signWaiting = true; setTimeout(() => autoSignin(tries + 1), 1500); } return; }
   if (UI.screen !== "lobby") return; // 已經走去別的房間了：不蓋上來，大廳的簽到條、選單上照樣看得到
   const firstDay = UI.autoSignFirst == null;
   if (firstDay) UI.autoSignFirst = today;

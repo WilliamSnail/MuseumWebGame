@@ -17,6 +17,7 @@ import "../css/panels/party.css"; // 邀請、隊伍、一起融合（多人版 
 import "../css/rooms/coop.css"; // 合作地下收藏庫（多人版 M4，11-09）
 import "../css/panels/visit.css"; // 參觀館友的展廳、送佩佩（多人版 M2，11-09）
 import "../css/rooms/funday.css"; // 趣味節日（決定 0044）
+import "../css/panels/weekcard.css"; // 每週主打圖卡（決定 0286）
 import "../css/panels/signin.css"; // 每日簽到、簽到日曆、節日的外觀（11-09，決定 0030）
 import "../css/panels/story.css"; // 每週劇情：書架的頁籤、今日特展、本週異狀、每週劇情面板（11-09）
 import "../css/panels/admin.css"; // 管理員介面（只看不改，決定 0033）
@@ -130,6 +131,7 @@ import "../panels/ui_party.js"; // 邀請、隊伍、一起融合（多人版 M3
 import "../rooms/ui_trace.js"; // 留下痕跡（留言牌、影子、幽影，11-09）
 import "../rooms/ui_coop.js"; // 舊的合作地下留下來的：看以前的探險報告、館友小卡的「邀請壹起打地下收藏庫」
 import "../panels/ui_hat_news.js"; // 帽子打開那天的說明卡（12-24，決定 0231）
+import "../panels/ui_weekcard.js"; // 每週主打圖卡和大廳小牌（決定 0286）
 import "../panels/ui_signin.js"; // 每日簽到、簽到日曆、節日特展（11-09，決定 0030）
 import "../panels/ui_scene.js"; // 幕（12-18）：規則在 shared/story/scenes.js；ui_story 叫它
 import "../panels/ui_walk.js"; // 黑白格小房間（三步）

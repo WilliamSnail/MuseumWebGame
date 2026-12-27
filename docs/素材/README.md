@@ -127,12 +127,12 @@
 | `kit/chip-coin.webp` | 96×95 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css、css/rooms/gallery_plate.css、rooms/cellar/crate_gift.js | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `kit/icon-mood.webp`、`kit/ticket.webp` | 96×95、128×80 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
 | `kit/icon-san.webp` | 96×96 | 銅籌碼／米色小券／心情（日出銅章）／理智（水滴銅章） | 價錢、獎勵、任務獎勵文字旁、狀態 | css/rooms/casino/diner.css、css/rooms/crate.css、css/rooms/crate_wall.css | 餐車 D-6（翊文 11-20 生，原圖不進 repo） |
-| `lobby/nav-bag.webp`、`lobby/nav-board.webp`、`lobby/nav-calendar.webp`、`lobby/nav-fusion.webp`、`lobby/nav-mail.webp`、`lobby/nav-office.webp`、`lobby/nav-origin.webp`、`lobby/nav-pillow.webp`、`lobby/nav-rank.webp`、`lobby/nav-shop.webp`、`lobby/nav-story.webp`、`lobby/nav-workshop.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-bank.webp`、`lobby/nav-gallery.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/gallery/gallery_ui.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-casino.webp`、`lobby/nav-menu.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/core/status_bar_phone.css、css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-cellar.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/hall/hall_visit.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-codex.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css、rooms/gallery/gallery_ui.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
-| `lobby/nav-hall.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、rooms/hall/hall_parts.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-bag.webp`、`lobby/nav-board.webp`、`lobby/nav-calendar.webp`、`lobby/nav-fusion.webp`、`lobby/nav-mail.webp`、`lobby/nav-office.webp`、`lobby/nav-origin.webp`、`lobby/nav-pillow.webp`、`lobby/nav-rank.webp`、`lobby/nav-shop.webp`、`lobby/nav-story.webp`、`lobby/nav-workshop.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、panels/ui_weekcard.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-bank.webp`、`lobby/nav-gallery.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、panels/ui_weekcard.js、rooms/gallery/gallery_ui.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-casino.webp`、`lobby/nav-menu.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/core/status_bar_phone.css、css/rooms/lobby.css、panels/ui_weekcard.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-cellar.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、panels/ui_weekcard.js、rooms/hall/hall_visit.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-codex.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、css/rooms/lobby_phone.css、panels/ui_weekcard.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
+| `lobby/nav-hall.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/rooms/lobby.css、panels/ui_weekcard.js、rooms/hall/hall_parts.js | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/nav-lobby.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/core/status_bar_phone.css、css/rooms/hallnow.css、css/rooms/lobby.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/nav-pass.webp`、`lobby/nav-today.webp` | 96×96 | 頂欄的房間圖示（96px） | 導覽列、手機下排 | css/core/status_bar_phone.css、css/rooms/lobby.css、css/rooms/lobby_phone.css | assets/nav/_sheet-16（翊文 11-11 生，41f45c13；assets/nav/ 還留切好的 png） |
 | `lobby/seal-dark.webp`、`lobby/seal-gold.webp`、`lobby/seal-green.webp`、`lobby/seal-wine.webp` | 128×128 | 大廳右欄的小圓章 | 週章、委託、靈感、收藏的數字章 | （還沒接） | assets/ui 印章（41f45c13） |
@@ -167,6 +167,7 @@
 | `diner/prop-note.webp` | 240×308 | 餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框 | 字條、托盤、說明板 | css/rooms/casino/diner.css | 餐車 D-8（11-20） |
 | `gallery/chest-copper-back.webp`、`gallery/chest-copper-front.webp`、`gallery/chest-gold-back.webp`、`gallery/chest-gold-front.webp`、`gallery/chest-silver-back.webp`、`gallery/chest-silver-front.webp` | 420×460 | 打開的寶箱，金、銀、舊銅三色，各分後面（蓋子、內襯、錢幣）和前面（前板、鎖）兩張，疊起來剛好對上，東西可以夾在中間 | 展廳的展台（hall_parts.js 的 hallPed，限定收藏 chest-*） | core/art.js | tools/dev/shot/props_bake.cjs 用立體材料庫算的，要改樣子改 props.page.js 再跑 |
 | `gallery/mood-angry-back.webp`、`gallery/mood-angry-front.webp`、`gallery/mood-happy-back.webp`、`gallery/mood-happy-front.webp` | 420×460 | 圖鑑收滿送的展台：馬戲團的鼓、黑色火山石。各分後面（整座）和前面（現在是空的）兩張，疊起來剛好對上。從立體拍下來 | 展廳的展台；造型在 web/src/fx/things_codex.js，改了用 tools/dev/shot/props_bake.cjs 重拍 | core/art.js |  |
+| `week/hat.webp`、`week/ink.webp`、`week/race.webp` | 960×720 | 每週主打圖卡的插圖（960×720、去背、不寫字，重點在中間 640×640） | 每週圖卡（ui_weekcard.js）；規格在 content/schedule/highlights.md | core/mock/week_mock.js | 12-27 樣圖的 3D 模型照圖再合成 |
 | `workshop/hat-plinth.webp` | 432×100 | 矮的木頭圓台，邊上一圈細銅線，從稍微上面看下去。去背 | 手作坊帽子說明卡的小展示窗，立體的帽子放在上面；別的小東西要有地方放也可以用 | rooms/workshop/workshop_hat.js | tools/dev/shot/props_bake.cjs 用立體材料庫算的，要改樣子改 props.page.js 的 plinth 再跑 |
 
 ### 房間和場景插畫
