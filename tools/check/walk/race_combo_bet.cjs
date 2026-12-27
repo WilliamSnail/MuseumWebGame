@@ -35,7 +35,8 @@ walk(async () => {
   };
   const say = X => X.B.run(`(document.querySelector(".race-go") || {}).innerText || "沒有大按鈕"`);
   const errs = async X => JSON.parse(await X.B.run("JSON.stringify((window.__errs || []).filter(m => !/^ResizeObserver/.test(m)).slice(0, 2))"));
-  const section = async (name, f) => { log("—— " + name); try { await f(); } catch (e) { ck(name + "：走完", false, e.message); } };
+  const ONLY = []; // 只想補跑幾段時寫開頭幾個字
+  const section = async (name, f) => { if (ONLY.length && !ONLY.some(x => name.startsWith(x))) return; log("—— " + name); try { await f(); } catch (e) { ck(name + "：走完", false, e.message); } };
 
   // 兩邊進賽馬
   for (const X of [A, B]) { await X.casino("賽馬"); await sleep(1500); await X.clear(4); }
@@ -98,7 +99,8 @@ walk(async () => {
     const poor = await call(100);
     ck("籌碼不夠：伺服器說原因、不扣", poor.ok === false && /不夠/.test(poor.reason) && (await chips(A)) === 50, poor.reason);
     await A.B.run(`location.reload()`); await sleep(1500); await A.casino("賽馬"); await sleep(1000); await A.clear(4);
-    if (casRaceAt(Date.now()).step === "bet") {
+    await freshBet(); await sleep(1000);
+    {
       await tap(A, kindBtn("first")); await tap(A, horse(0)); ck("籌碼不夠：大按鈕寫原因", /籌碼不夠/.test(await say(A)), (await say(A)).replace(/\n/g, " ")); await A.shot("3_不夠");
       await tap(A, q(".race-go")); await sleep(800); ck("籌碼不夠：按了也不扣", (await chips(A)) === 50);
     }
@@ -108,9 +110,10 @@ walk(async () => {
     const big = await call(1000000000);
     ck("超過上限：說原因、不扣", big.ok === false && /最多|滿/.test(big.reason) && (await chips(A)) === 2000000000, big.reason);
     await A.B.run(`location.reload()`); await sleep(1500); await A.casino("賽馬"); await sleep(1000); await A.clear(4);
-    if (casRaceAt(Date.now()).step === "bet") {
+    await freshBet(); await sleep(1000);
+    {
       await tap(A, kindBtn("first")); await tap(A, `[...document.querySelectorAll(".blackjack-chips button")].at(-1)`); await tap(A, horse(0));
-      log("超過上限的大按鈕：", (await say(A)).replace(/\n/g, " ")); await A.shot("3_上限");
+      ck("超過上限：大按鈕寫原因", /最多|超過|滿/.test(await say(A)), (await say(A)).replace(/\n/g, " ")); await A.shot("3_上限");
     }
     await A.setWallet(x => { x.chips = was; });
     // 最後一秒：時間過了才到的不收、不扣
