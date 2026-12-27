@@ -13,7 +13,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stSnapOpen, stSnapPack, stValue } from "../stock/out.js";
+import { casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stSnapBonus, stSnapOpen, stSnapPack, stValue } from "../stock/out.js";
 import { casFxaOn, casFxaRates } from "../stock/fxa_wallet.js";
 import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
@@ -91,7 +91,7 @@ function ivSplitSync(I, house) {
     for (const k of IV_POOLS) { // 照除權日開始時的股數配（資料晚到時，中間可能已經買賣過）
       const P = I.pool[k], days = Object.keys(snap[k]).sort(), d = days.find(x => x >= e.ex), n = d ? ivN(snap[k][d][e.id]) : ivN(P.own[e.id]), bonus = Math.floor(n * (e.r - 1) + 1e-9);
       if (bonus > 0) { P.own[e.id] = ivN(P.own[e.id]) + bonus; P.cost[e.id] = ivN(P.cost[e.id]); }
-      if (bonus > 0) for (const x of days) if (x > e.ex) snap[k][x][e.id] = ivN(snap[k][x][e.id]) + bonus;
+      if (bonus > 0) stSnapBonus(snap[k], e, bonus);
     }
     const old = v => !(e.ex < day && now) || Math.abs(v / now - e.r) < Math.abs(v / now - 1); // 晚到時，除權日以後記的價已經是新的
     if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => (old(v) ? stPx(v / e.r) : v));
