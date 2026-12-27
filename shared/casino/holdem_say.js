@@ -128,6 +128,7 @@ export function hdSaySit(t, ctx, uid) { hdOne(t, ctx, hdNpcs(t).filter(s => s.ui
 export function hdSayAct(t, ctx, s, a, next) {
   const P = hdS().p, kind = a === "check" ? "call" : a;
   t.acts = (t.acts | 0) + 1; // 第幾個動作：話照這個排時間；重複送的動作也靠它擋（holdem.js 的 hdAt），每個動作都要加
+  if (s.npc && s.npc.quirk === "ringfold") { s.npc.quirk = ""; if (hdDice(t, ctx, s.uid + "|ringfold") * 100 < P.ringfold && hdRoomFor(t, s, false) && hdItemLine(t, ctx, s, "ringfold", [])) return; }
   if (s.npc && hdQuirk(t, ctx, s, a)) return;
   if (s.npc) hdTry(t, ctx, s, kind, P[a], { big: kind === "allin" });
   if (a !== "check" && hdAbout(t, ctx, s, kind, P.about)) return; // 過牌不算做了什麼
