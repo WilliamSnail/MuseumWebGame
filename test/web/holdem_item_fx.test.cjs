@@ -35,3 +35,12 @@ test("戒指和手錶都戴著：不管先按哪一樣，都是同一隻手，�
   for (const [k, also] of [["ring"], ["ring-gold"], ["ring", "ring-ruby"], ["ring-gold", "ring-gear"], ["choco", "ring-gold"]]) assert.equal(bothWorn(k, also), "", k + "、" + also);
   assert.equal(watchArm("gold").parts.ring, null); for (const r of ["ring", "ring-ruby"]) assert.equal(typeof watchArm("gold", r).parts.ring, "function");
 });
+test("手機上的手：不蓋到要跟多少、底池、籌碼和牌，也不跑到別人的名牌旁邊", async () => {
+  globalThis.document = require("./fake_gl.cjs").doc; const { clearSpot } = await import("../../web/src/rooms/casino/holdem_act_3d.js"), R = (l, t, r, b) => ({ l, t, r, b });
+  // 360×640 量到的位置
+  const hint = [R(31, 250, 200, 265), R(212, 250, 307, 265)], pot = R(139, 150, 199, 172), lines = [R(92, 49, 154, 67), R(70, 163, 122, 181), R(244, 159, 296, 177), R(55, 323, 121, 341)], cards = [[165, 24, 201, 75], [204, 24, 240, 75], [219, 84, 255, 134], [258, 84, 294, 134], [68, 193, 106, 247], [109, 193, 147, 247], [150, 193, 188, 247], [191, 193, 229, 247], [179, 290, 228, 357], [231, 290, 279, 357]].map(q => R(...q)), keep = [...hint, pot, ...lines, ...cards];
+  for (const [who, q] of Object.entries({ 自己: [17, 300, 129, 347], 老K: [212, 137, 302, 183], 阿福: [54, 26, 162, 73], 小雨: [38, 137, 128, 187] })) {
+    const p = R(...q); p.y = p.t + (p.b - p.t) * 0.55; const { side, s, x0, y } = clearSpot(p, 27, 338, keep, []), l = side > 0 ? x0 : x0 - 3.2 * s, hand = R(l, y - 1.4 * s, l + 3.2 * s, y + 0.66 * s);
+    keep.forEach(k => assert.ok(Math.min(hand.r, k.r) - Math.max(hand.l, k.l) < 2 || Math.min(hand.b, k.b) - Math.max(hand.t, k.t) < 2, who + " 的手蓋到 " + JSON.stringify([k, hand]))); assert.ok(hand.t < p.b + 10 && hand.b > p.t - 10, who + " 的手離名牌太遠"); assert.ok(s >= 19, who);
+  }
+});

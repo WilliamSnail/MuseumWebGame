@@ -68,13 +68,24 @@ export async function prepItems(more = []) { if (gpuOk()) for (const k of new Se
 
 // 抬手看錶。平的那壹面朝鏡頭，袖口貼著名牌的邊切掉，像從名牌後面伸出來
 const ARM = 3.2, HALF = 1; // 從切掉的地方到指尖、手的上下壹半，都是造型的單位
+// 手機很擠：在名牌附近找壹個不蓋到字和牌的地方。不能蓋：要跟多少那行、底池、名牌的籌碼、所有的牌、下注的鍵；名字、這輪下的籌碼盡量不蓋（美術統籌 12-27）
+const TALL = [1.55, 0.7], KEEP = ".hd-pot > span, .seats-line, .cas-card, .btn, .hd-left", RATHER = ".seats-face, .seats-name, .blackjack-spot, .hd-last, .seats-bub";
+export function clearSpot(p, full, wide, keep, rather) { // p 名牌、keep 和 rather 是壹塊塊 { l, r, t, b }，都從桌子的左上角算。回手往哪邊、多大、袖口切在哪、手腕多高
+  const over = (l, a, b, c, d) => l.reduce((n, q) => n + Math.max(0, Math.min(b, q.r + 2) - Math.max(a, q.l - 2)) * Math.max(0, Math.min(d, q.b + 1) - Math.max(c, q.t - 1)), 0); let best = null;
+  for (const k of [1, 0.88, 0.76]) for (const side of [1, -1]) for (let back = 0; back <= p.r - p.l - 8; back += 8) for (let off = -110; off <= 78; off += 3) {
+    const s = full * k, x0 = side > 0 ? p.r - 2 - back : p.l + 2 + back, a = side > 0 ? x0 : x0 - ARM * s, b = a + ARM * s, y = p.y + off, c = y - TALL[0] * s, d = y + TALL[1] * s; if (a < 4 || b > wide - 4 || c < 4 || c > p.b + 6 || d < p.t - 6) continue; /* 要貼著自己的名牌，才看得出是誰的手 */
+    const cost = over(keep, a, b, c, d) * 100 + over(rather, a, b, c, d) * 2 + Math.abs(off) * 6 + back * 3 + (1 - k) * 1500 + (side > 0 === (p.l + p.r) / 2 < wide / 2 ? 0 : 450); if (!best || cost < best.cost) best = { cost, side, s, x0, y }; // 最後那項：往桌子中間伸比較好看
+  }
+  return best;
+}
 async function lookAtWatch(S, m, { host, from, mine, box, spin }, over) { // spin：轉的是戒指，不是看錶
-  const { scene, st } = S, name = (from.querySelector(".seats-plate") || from).getBoundingClientRect(), p = { l: name.left - box.left, r: name.right - box.left, y: name.top - box.top + name.height * 0.55 };
+  const { scene, st } = S, name = (from.querySelector(".seats-plate") || from).getBoundingClientRect(), p = { l: name.left - box.left, r: name.right - box.left, y: name.top - box.top + name.height * 0.55, t: name.top - box.top, b: name.bottom - box.top };
   // 往桌子中間伸；自己的看哪邊沒有自己的牌
   const cards = mine ? [...from.querySelectorAll(".cas-card")].map(c => c.getBoundingClientRect()) : [], block = cards.length ? { l: Math.min(...cards.map(c => c.left)) - box.left, r: Math.max(...cards.map(c => c.right)) - box.left } : null, mid = (p.l + p.r) / 2;
   let side = block ? ((block.l + block.r) / 2 > mid ? -1 : 1) : mid < box.width / 2 ? 1 : -1, edge = side > 0 ? p.r - 2 : p.l + 2, room = side > 0 ? box.width - edge - 6 : edge - 6, size = Math.min(150, box.width * 0.3, box.height * 0.26), full = size / 2.3 * (box.width < 700 ? 0.66 : 0.74) * (mine ? 1 : 0.85), s = Math.min(full, Math.max(full * 0.72, room / ARM));
   const tight = block && ARM * s > room + 4; if (tight) side = 1; // 手機上自己的名牌旁邊沒有位子：改從名牌上方往右伸，走在自己的牌上面
-  const back = Math.max(0, ARM * s - room), x0 = tight ? p.l + 6 : edge - side * back, y = tight ? Math.min(name.top, ...cards.map(c => c.top)) - box.top - 0.74 * s : Math.max(HALF * s + 4, Math.min(box.height - HALF * s - 4, p.y)); // 位子不夠：袖口往名牌裡面縮，指尖不會出畫面
+  const back = Math.max(0, ARM * s - room); let x0 = tight ? p.l + 6 : edge - side * back, y = tight ? Math.min(name.top, ...cards.map(c => c.top)) - box.top - 0.74 * s : Math.max(HALF * s + 4, Math.min(box.height - HALF * s - 4, p.y)); // 位子不夠：袖口往名牌裡面縮，指尖不會出畫面
+  if (box.width < 700) { const at = q => [...host.querySelectorAll(q)].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => ({ l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top })), hint = at(".hd-hint > *"), spot = clearSpot(p, full, box.width, [...(hint.length ? hint : at(".hd-hint")), ...at(KEEP)], at(RATHER)); if (spot) ({ side, s, x0, y } = spot); }
   const all = new Group(), dark = new Mesh(new PlaneGeometry(4.4, 3), new MeshBasicMaterial({ map: puffTex(), color: "#000000", transparent: true, opacity: 0, depthWrite: false })); dark.position.set(side * 0.5, 0, -2); dark.renderOrder = -1; all.add(dark, m.g); all.scale.setScalar(s); scene.add(all); scene.environment = roomLight(); scene.environmentIntensity = GLOW;
   const now = new Date(Date.now() + 8 * 3600000); m.parts.turn(side); m.parts.time(now.getUTCHours(), now.getUTCMinutes()); m.parts.cut.normal.set(side, 0, 0); m.parts.cut.constant = -side * x0; dark.material.clippingPlanes = [m.parts.cut]; // 指針是台灣現在的時間
   const pose = t => { const on = easeOut(span(t, 0, 0.2)) * (1 - soft(span(t, 0.8, 1))); all.position.set(x0 + side * s * (0.95 - ARM * (1 - on)), -y, 60); m.g.rotation.z = side * (0.16 - 0.1 * soft(span(t, 0.16, 0.34))); m.g.rotation.x = -0.25 * (1 - soft(span(t, 0.14, 0.32))); m.parts.gears.forEach(g => { g.rotation.z = t * g.userData.speed; }); dark.material.opacity = 0.55 * on; if (m.parts.ring && spin) m.parts.ring(soft(span(t, 0.12, 0.3)) * (1 - soft(span(t, 0.68, 0.82))), TAU * 3 * soft(span(t, 0.18, 0.8))); };
