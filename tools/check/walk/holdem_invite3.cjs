@@ -25,7 +25,8 @@ walk(async () => {
   };
   const tidy = async X => { if (await X.has(q(".hdg"))) { await X.press(`document.querySelector(".hdg button")`, "收下"); await sleep(900); } if (await X.has(X.btn("/^看懂了/"))) await X.tap("/^看懂了/", "看懂了"); await X.clear(4); };
   const errs = async X => JSON.parse(await X.B.run("JSON.stringify((window.__errs || []).filter(m => !/^ResizeObserver/.test(m)).slice(0, 2))"));
-  const section = async (name, f) => { log("—— " + name); try { await f(); } catch (e) { ck(name + "：走完", false, e.message); for (const X of all) await X.shot("卡住_" + name.slice(0, 6)).catch(() => {}); } };
+  const ONLY = []; // 只想補跑幾段時寫開頭幾個字
+  const section = async (name, f) => { if (ONLY.length && !ONLY.some(x => name.startsWith(x))) return; log("—— " + name); try { await f(); } catch (e) { ck(name + "：走完", false, e.message); for (const X of all) await X.shot("卡住_" + name.slice(0, 6)).catch(() => {}); } };
   const pidOf = X => rt("partyOf/" + X.uid);
   const members = async pid => Object.keys(((await rt("parties/" + pid)) || {}).members || {});
   const table = pid => doc("casinoHoldem/" + pid).catch(() => null);
@@ -44,7 +45,7 @@ walk(async () => {
   };
   const closeSheet = async X => { const b = `[...document.querySelectorAll(".cas-npcinv button")].find(e => e.textContent.trim() === "關起來")`; if (await X.has(b)) await X.press(b, "關起來"); };
   const openCard = async (X, to) => { // 大廳 → 全部館友 → 那一位的小卡
-    await X.press(`[...document.querySelectorAll(".lf-all")].find(e => e.offsetParent)`, "全部館友");
+    await X.press(`[...document.querySelectorAll(".lf-all")].find(e => e.offsetParent) || [...document.querySelectorAll("button")].find(e => e.offsetParent && /位在線/.test(e.textContent))`, "全部館友");
     const it = `[...document.querySelectorAll(".nf-card")].find(e => e.textContent.includes(${JSON.stringify(to.nick)}))`;
     await X.until(it, "館友名單");
     return { it, acts: await X.B.run(`[...(${it}).querySelectorAll(".nf-acts button")].map(b => b.textContent.trim()).join("｜")`) };
@@ -110,8 +111,8 @@ walk(async () => {
 
   await section("3 滿桌時再邀", async () => {
     const before = await rt("parties/" + pid), inParty = (await members(pid)).length;
-    // 用假旅客把剩下的位子佔滿
-    for (let i = inParty; i < 6; i++) await rt(`parties/${pid}/npcs/fake${i}`, "PUT", { name: "假旅客" + i, style: "basic" });
+    // 用假館友把隊伍佔滿（德州的旅客只在牌桌上、不算在隊伍裡，館友坐下會讓位）
+    for (let i = inParty; i < 6; i++) await rt(`parties/${pid}/members/fake${i}`, "PUT", { nick: "假館友" + i, ready: false, joinedAt: Date.now() });
     // 丙自己開一桌：滿桌的邀請按了接受，丙不能被拉下自己的桌
     await C.casino("德州"); if (!(await C.has(seated))) { await C.tap("/^坐下開桌/", "坐下開桌"); await C.until(seated, "丙開桌"); }
     await sleep(1500); await tidy(C);
@@ -128,8 +129,8 @@ walk(async () => {
     ck("滿桌：丙還在自己的桌", (await pidOf(C)) === own, `原本 ${own}、現在 ${await pidOf(C)}`);
     const m1 = money(await table(own), C.uid);
     ck("滿桌：丙的籌碼沒變", !!m0 === !!m1 && (!m0 || m0.stack + m0.bet === m1.stack + m1.bet), JSON.stringify({ m0, m1 }));
-    ck("滿桌：原來那桌的人沒變", JSON.stringify((await members(pid)).sort()) === JSON.stringify(Object.keys(before.members).sort()) && (await pidOf(A)) === pid && (await pidOf(B)) === pid);
-    for (let i = inParty; i < 6; i++) await rt(`parties/${pid}/npcs/fake${i}`, "DELETE");
+    ck("滿桌：原來那桌的人沒變", JSON.stringify((await members(pid)).sort()) === JSON.stringify(Object.keys(before.members).concat(Array.from({ length: 6 - inParty }, (_, i) => "fake" + (i + inParty))).sort()) && (await pidOf(A)) === pid && (await pidOf(B)) === pid);
+    for (let i = inParty; i < 6; i++) await rt(`parties/${pid}/members/fake${i}`, "DELETE");
   });
 
   for (const X of all) { const e = await errs(X).catch(() => []); ck(X.nick + " 走完沒有網頁錯誤", !e.length, e.join("｜")); }
