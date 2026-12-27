@@ -8,6 +8,7 @@
 //      .act(i, 動作, t, more)        動作在 ACTS，t 是秒；more 是 { fast 跑多快, up 坡度, turn 往哪邊彎, look 臉多轉幾度, slow 原地小步（0～1）, long 壹步跨多大（1 是平路）, climb、top、tired 爬坡吃力／快到頂／多喘（0～1）, fall 下坡（0～1）, crest 到頂鬆壹口氣、land 到底踩穩（0～1）, oops [哪壹種, 演到哪 0～1]：0 絆倒、1 拍灰、2 甩頭， dash 衝（0～1）, chin 臉再抬多少（往鏡頭跑，帽簷才不蓋臉）, much 動多大（0～1）, hug 兩手抱著 }
 //      .pose(i)                      剛擺好的樣子 [身體離地多高, 歪多少, 身體朝哪]；.tops 每隻多高（含帽子）
 //      .free()
+//    statueOf([顏色, 心情], cap)   站著不動的銅像：壹個形狀（沒有骨頭），顏色照亮暗換成金和古銅，亮的那塊直接寫在點的顏色裡，不用金屬材質。賽馬的展廳用（race_show.js）
 //  壹隻八根骨頭：整隻、身體（臉和帽子跟著）、兩手、兩腿、兩腳掌。每個點只跟壹根骨頭。
 // ================================================================
 import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, Color, FrontSide, Group, Matrix4, MeshDepthMaterial, MeshLambertMaterial, Skeleton, SkinnedMesh, Sphere, SphereGeometry, SRGBColorSpace } from "three";
@@ -22,12 +23,12 @@ const face = (x, y) => B.rz * Math.sqrt(Math.max(0, 1 - (x / B.rx) ** 2 - ((y - 
 const rainbow = (x, y) => { const t = Math.max(0, Math.min(1, ((x + 56) / 116 + (133 - y) / 128) / 2)), i = Math.max(1, RAINBOW.findIndex(s => t <= s[0])), [a, c] = RAINBOW[i - 1], [b, d] = RAINBOW[i]; return new Color(c).lerp(new Color(d), (t - a) / (b - a)); };
 
 // 壹隻的點：全部丟進 out
-function shapeOf([color, mood], base, out, cap) {
+function shapeOf([color, mood], base, out, cap, fine = 1) { // fine：球切多細
   const [skin, dark] = SKIN[color] || SKIN.綠, suit = mood === "俄國8+9", tint = c => { const k = new Color(c); return () => k; }, body = color === "虹彩" ? rainbow : tint(skin), limb = suit ? tint(SUIT) : body;
   const add = (p, n, c, bone) => { out.pos.push(...p); out.nor.push(...n); out.col.push(c.r, c.g, c.b); out.bone.push(base + bone, 0, 0, 0); out.wei.push(1, 0, 0, 0); return out.pos.length / 3 - 1; };
   // 橢圓球；edge 是外框胖多少：整顆胖壹圈、面朝裡，從外面只看得到邊
   const ball = (x, y, z, rx, ry, rz, col, bone, { edge = 0, seg = 14, rot = 0, lid = null } = {}) => { // lid：只留朝那個方向的那壹半（眼皮）
-    const g = new SphereGeometry(1, seg, Math.ceil(seg * 0.7)), P = g.getAttribute("position"), I = g.getIndex(), c = Math.cos(rot), s = Math.sin(rot);
+    const g = new SphereGeometry(1, Math.max(5, Math.round(seg * fine)), Math.max(4, Math.ceil(seg * fine * 0.7))), P = g.getAttribute("position"), I = g.getIndex(), c = Math.cos(rot), s = Math.sin(rot);
     for (const e of edge ? [0, edge] : [0]) {
       const at = []; for (let i = 0; i < P.count; i++) { const [a, b, d] = [P.getX(i), P.getY(i), P.getZ(i)]; let nx = a / rx, ny = b / ry, nz = d / rz; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; const px = a * rx + nx * e, py = b * ry + ny * e; const w = [x + px * c - py * s, y + px * s + py * c, z + d * rz + nz * e]; at.push(add(w, [nx * c - ny * s, nx * s + ny * c, nz], e ? new Color(dark) : col(w[0], w[1]), bone)); }
       for (let i = 0; i < I.count; i += 3) { const [p, q, r] = [at[I.getX(i)], at[I.getX(i + 1)], at[I.getX(i + 2)]]; if (lid && [0, 1, 2].some(k => { const n = I.getX(i + k); return P.getX(n) * lid[0] + P.getY(n) * lid[1] + P.getZ(n) * lid[2] < lid[3]; })) continue; (e ? out.rim : edge ? out.cast : out.idx).push(...(e ? [p, r, q] : [p, q, r])); }
@@ -66,12 +67,13 @@ function shapeOf([color, mood], base, out, cap) {
   else { patch(curve(18.5, 86, 14.5), dark, 1.2, 24, 3); patch(curve(15.5, 84.2, 10.6), "#8C2F39", 1.8, 24, 3); patch(round(0, 76.6, 7, 3), "#E8848C", 2.4, 16, 2); }
   // 圓的帽子：剖面 [半徑, 高] 轉壹圈，從哪邊看都是完整的。平面圖鼓起來的，上面會有縫、旁邊會多壹片
   const lathe = (list, c, { wave = 0, far = () => 0, n = 30 } = {}) => {
-    const { spot } = cap, P = [], rows = list.map(([r, y], j) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, [more, drop] = far(a, j) || [0, 0], R = r * (1 + wave * Math.cos(a * 10)) + (more || 0); P.push([(Math.sin(a) * R) * spot.s, (y + (drop || 0)) * spot.s + FLOOR - spot.y + (spot.lift || 0), Math.cos(a) * R * spot.s + 2]); return P.length - 1; })), tri = [], N = P.map(() => [0, 0, 0]);
+    n = Math.round(n * (fine < 1 ? 0.6 : 1));     const { spot } = cap, P = [], rows = list.map(([r, y], j) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, [more, drop] = far(a, j) || [0, 0], R = r * (1 + wave * Math.cos(a * 10)) + (more || 0); P.push([(Math.sin(a) * R) * spot.s, (y + (drop || 0)) * spot.s + FLOOR - spot.y + (spot.lift || 0), Math.cos(a) * R * spot.s + 2]); return P.length - 1; })), tri = [], N = P.map(() => [0, 0, 0]);
     for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n; tri.push([rows[j][i], rows[j][k], rows[j + 1][i]], [rows[j][k], rows[j + 1][k], rows[j + 1][i]]); }
     tri.forEach(t => { const [a, b, d] = t.map(i => P[i]), u = b.map((v, i) => v - a[i]), w = d.map((v, i) => v - a[i]), x = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; t.forEach(i => x.forEach((v, q) => { N[i][q] += v; })); }); N.forEach(v => { const l = Math.hypot(...v) || 1; v.forEach((_, i) => { v[i] /= l; }); });
     const [main, rim] = c.map(x => new Color(x)); for (const e of [0, 1.8]) { const at = P.map((p, i) => add(p.map((v, q) => v + N[i][q] * e), N[i], e ? rim : main, BODY)); tri.forEach(([a, b, d]) => (e ? out.rim : out.cast).push(...(e ? [at[a], at[d], at[b]] : [at[a], at[b], at[d]]))); }
   };
   if (cap && cap.round === "廚師帽") { lathe([[27, -3], [28.5, 0], [28.5, 13], [27, 15]], ["#EFECE0", "#A9A595"]); lathe([[24, 13], [35, 18], [41, 27], [40, 36], [34, 43], [31, 50], [22, 57], [10, 60], [0.1, 60]], ["#FBFAF4", "#A9A595"], { wave: 0.035, n: 40 }); }
+  if (cap && cap.round === "棒球帽") { lathe([[31, -2], [31, 8], [28, 19], [20, 27], [9, 31], [0.1, 32]], ["#D9473A", "#7E241C"]); const beak = a => Math.max(0, Math.cos(a)) ** 0.7; lathe([[29, 1], [31, -1], [31.4, 1], [29, 4]], ["#B8362B", "#7E241C"], { far: (a, j) => (j === 1 || j === 2 ? [beak(a) * 23, beak(a) * 2] : [0, 0]) }); } // 只有銅像用：跑的那頂是圖鼓起來的
   if (cap && cap.round === "紳士帽") { lathe([[20, 0], [40, 1], [41, 2.6], [40, 4], [22, 4]], ["#3A3A3C", "#0E0E0E"]); lathe([[23.4, 3], [23, 14], [22.2, 15]], ["#9A2A38", "#5A1420"]); lathe([[22, 13], [21, 48], [19.5, 51], [0.1, 51.5]], ["#3A3A3C", "#0E0E0E"]); }
   if (cap && cap.round === "皇冠") {
     const tip = a => 1 - Math.abs(((a * 6 / TAU + 0.5) % 1) - 0.5) * 2, gem = (a, r, y, k, c) => { const { spot } = cap; ball(Math.sin(a) * r * spot.s, y * spot.s + FLOOR - spot.y + (spot.lift || 0), Math.cos(a) * r * spot.s + 2, k, k, k, tint(c), BODY, { seg: 6 }); };
@@ -82,6 +84,20 @@ function shapeOf([color, mood], base, out, cap) {
     lathe([[33, -2], [32.5, 8], [29, 19], [21, 28], [10, 33], [0.1, 34]], ["#F4C93A", "#94700E"]); const back = a => ((1 - Math.cos(a)) / 2) ** 2; // 帽簷：前面短、往上翹，不壓眼睛；後面長、往下垂
     const brim = a => { const k = back(a); return [k * 15, 3 - k * 14]; }; lathe([[31, 1], [40, -1], [41, 0.6], [31, 3]], ["#E5AE1E", "#94700E"], { far: (a, j) => (j === 1 || j === 2 ? brim(a) : [0, 0]) });
   }
+}
+
+// 銅像的顏色：原本多亮就塗多亮的金；朝左上的面再亮壹塊，像拋光過
+const METAL = [[0, "#3a2110"], [0.3, "#7d4f1e"], [0.62, "#c98f36"], [1, "#fff0b8"]].map(([t, c]) => [t, new Color(c)]);
+export function statueOf(who, cap) {
+  const out = { pos: [], nor: [], col: [], bone: [], wei: [], cast: [], idx: [], rim: [] }, c = new Color(); shapeOf(who, 0, out, cap, 0.62);
+  for (let i = 0; i < out.pos.length; i += 3) {
+    const bone = out.bone[i / 3 * 4], [nx, ny, nz] = out.nor.slice(i, i + 3); if (bone === BODY || bone === ARM_L || bone === ARM_R) out.pos[i + 1] += TALL; for (let k = 0; k < 3; k++) out.pos[i + k] *= U;
+    const { r, g, b } = c.setRGB(...out.col.slice(i, i + 3)).convertLinearToSRGB(), t = Math.min(1, 0.3 * r + 0.59 * g + 0.11 * b), n = Math.max(1, METAL.findIndex(m => t <= m[0])), [a, p] = METAL[n - 1], [z, q] = METAL[n]; c.copy(p).lerp(q, (t - a) / (z - a));
+    const shine = Math.max(0, nx * -0.42 + ny * 0.68 + nz * 0.6) ** 7; c.multiplyScalar(0.74 + 0.3 * ny).lerp(METAL[3][1], 0.6 * shine); out.col.splice(i, 3, c.r, c.g, c.b);
+  }
+  // 外框線的點用不到，丟掉
+  const used = new Map(), geo = new BufferGeometry(), idx = out.cast.concat(out.idx).map(i => { if (!used.has(i)) used.set(i, used.size); return used.get(i); }), take = a => { const v = new Float32Array(used.size * 3); used.forEach((n, i) => { for (let k = 0; k < 3; k++) v[n * 3 + k] = a[i * 3 + k]; }); return new BufferAttribute(v, 3); };
+  geo.setAttribute("position", take(out.pos)); geo.setAttribute("normal", take(out.nor)); geo.setAttribute("color", take(out.col)); geo.setAttribute("uv", new BufferAttribute(new Float32Array(used.size * 2), 2)); geo.setIndex(idx); return geo;
 }
 
 const TAU = Math.PI * 2, ease = t => t * t * (3 - 2 * t), c01 = v => Math.max(0, Math.min(1, v)), span = (t, a, b) => ease(c01((t - a) / (b - a)));
