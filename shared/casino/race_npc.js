@@ -4,7 +4,7 @@
 //  跑道邊最多 NUM.casino.race.watchers 位，全館共用；沒有人邀、又有館友在看的時候，會自己來一兩位。
 //  state 是 race_room.js 的那一份；ctx ＝ { house, day, secret, npcList, counters, rnd }。
 // ================================================================
-import { casRaceDate } from "./race.js";
+import { casRaceCell, casRaceDate } from "./race.js";
 import { NUM } from "../core/config.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { npcCasAccept, npcCasBet, npcCasFree, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasStyle, npcCasTake, npcCasTop } from "./npc.js";
@@ -99,9 +99,18 @@ export function casRaceNpcBet(state, ctx) {
     }
     if (p < 0 || !state.odds[k][p]) p = best(state.odds[k], -1);
     if (p < 0) continue;
+    let two = null;
+    // 猜兩隻的開著時（決定 0277）：杰哥大約三場一次照順序（冷門第一、熱門第二）、彬彬大約三場一次連贏。賠率高，押小一點
+    if (NUM.casino.race.combo.on && state.odds.order && (id === "v-jie" || id === "v-bin") && ctx.rnd() < 1 / 3) {
+      let a = p, b = id === "v-jie" ? best(state.odds.first, -1) : (p + 1 + Math.floor(ctx.rnd() * 4)) % 5;
+      if (b < 0 || b === a) b = (a + 1) % 5;
+      const kind = id === "v-jie" ? "order" : "pair";
+      if (kind === "pair" && a > b) [a, b] = [b, a];
+      if (state.odds[kind][a][b]) { k = kind; p = a; two = { q: b }; mult = 0.3; }
+    }
     const amt = npcCasTake(ctx.house, id, npcCasBet(n, ctx.house, ctx.day, mult));
     if (!amt) continue;
-    const bet = { uid, name: s.name, npc: true, k, p, amt, m: state.odds[k][p] };
+    const bet = { uid, name: s.name, npc: true, k, p, ...two, amt, m: casRaceCell(state.odds, { k, p, ...two }) };
     state.bets.push(bet); out.push(bet);
     casRaceSay(state, ctx, id, "bet");
   }

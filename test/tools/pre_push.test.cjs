@@ -27,5 +27,20 @@ T("install：沒設就設、設過別的不動", () => {
   execFileSync("git", ["config", "core.hooksPath", "mine"], { cwd: d }); P.install(d); assert.strictEqual(get(), "mine");
 });
 
+T("重產：自己產生的檔自動 commit、原本就改到一半的不動、有重產就先不推", () => {
+  const A = require("../../tools/release/autofix.cjs"), d = tmpDir("autofix"), git = (...a) => execFileSync("git", a, { cwd: d, encoding: "utf8" });
+  git("init", "-q"); git("config", "user.name", "t"); git("config", "user.email", "t@example.invalid");
+  fs.writeFileSync(path.join(d, "gen.js"), 'require("fs").writeFileSync("list.txt", "new"); require("fs").writeFileSync("mine.txt", "gen");');
+  for (const f of ["list.txt", "mine.txt"]) fs.writeFileSync(path.join(d, f), "old");
+  git("add", "-A"); git("commit", "-qm", "a");
+  fs.writeFileSync(path.join(d, "mine.txt"), "editing");
+  assert.strictEqual(P.main(d, [], r => A.run(r, "b\n", ["gen.js"])), 1);
+  assert.strictEqual(git("show", "--name-only", "--format=", "HEAD").trim(), "list.txt");
+  assert.ok(git("status", "--porcelain").includes("mine.txt"));
+  assert.strictEqual(P.main(d, [], r => A.run(r, "c\n", ["gen.js"])), 0);
+  const head = git("rev-parse", "HEAD").trim();
+  assert.ok(P.pushingHead(d, `refs/heads/x ${head} refs/heads/x 0000\n`) && !P.pushingHead(d, "refs/heads/y 1234 refs/heads/y 0000\n"));
+});
+
 console.log(`${pass} passed, ${fail} failed（推之前的檢查）`);
 process.exit(fail ? 1 : 0);
