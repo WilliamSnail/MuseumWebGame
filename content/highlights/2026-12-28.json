@@ -1,0 +1,12 @@
+{
+  "week": "2026-12-28",
+  "cards": [
+    { "title": "帽子會磨損了", "what": "帽子改成壹頂算壹頂，戴著下地下會磨壞。手作坊可以造、可以修。", "flavor": "原本那九頂鴨舌帽壞了不能修。", "go": { "label": "去手作坊", "room": "workshop", "params": { "tab": "帽子" } }, "img": "/week/hat.webp", "from": ["hats-open"] },
+    { "title": "賭場開了賽馬", "what": "押壹隻佩佩跑第壹或前二，也能挑兩隻包下前二名。", "flavor": "沒押的人可以丟香蕉皮。", "go": { "label": "去賽馬", "panel": "casino", "params": { "game": "race" } }, "img": "/week/race.webp", "from": ["upd-2026-12-26-63536d", "upd-2026-12-27-301bf9"] },
+    { "title": "藥水可以寫假牌", "what": "德州賭神版的隱形藥水：把底牌寫成別的牌，偷看的人會上當。", "flavor": "那壹手打完只說有人寫過，不說是誰。", "go": { "label": "去德州", "panel": "casino", "params": { "game": "holdem" } }, "img": "/week/ink.webp", "from": ["upd-2026-12-27-9a434d"] }
+  ],
+  "moved": [
+    { "text": "兌換所在選單裡往上搬，跟館友證放壹起。" },
+    { "text": "本週榜單在選單裡往下搬，跟館友放壹起。" }
+  ]
+}

@@ -14,7 +14,8 @@ import { realTodayStr } from "../../../shared/core/logic.js";
 import { goPlace } from "./ui_board.js";
 
 const demo = () => (import.meta.env.DEV ? demoWeek(location.search) : null);
-const thisWeek = () => demo() || (WEEK_CARDS_ON ? weekCards(HIGHLIGHTS, realTodayStr()) : null);
+// 這週沒有檔、或一張卡都沒有：不跳、也不掛小牌
+const thisWeek = () => { const p = demo() || (WEEK_CARDS_ON ? weekCards(HIGHLIGHTS, realTodayStr()) : null); return p && p.cards.length ? p : null; };
 
 const NAV_WORD = { casino: "在賭場", bank: "在銀行" }; // 去的地方在某個廳裡面：鈕上多寫一句
 const placeOf = go => go.panel || go.room;

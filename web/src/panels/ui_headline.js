@@ -37,7 +37,7 @@ async function loadBank(day, redraw) {
 function go(link) {
   if (link === "bank") { UI.bankTab = "report"; navTo("bank"); }
   else if (link === "casino") navTo("casino");
-  else if (PANELS.board) PANELS.board(); // board、events：公佈欄（活動預告、公告都在那裡）
+  else if (PANELS.board) PANELS.board(String(link).startsWith("notice:") ? { focus: link.slice(7) } : {}); // board、events：公佈欄（活動預告、公告都在那裡）
 }
 
 // 捲壹圈停壹下（11-17 翊文）：捲完壹圈停 HL_REST_MS 再捲。壹直捲的話大廳每秒畫 60 格，手機會熱；停的時候不耗電。

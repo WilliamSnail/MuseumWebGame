@@ -167,9 +167,7 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
 .nb-frame.urgent { width: min(700px, 100%); height: auto; max-height: calc(100vh - 36px); max-height: calc(100svh - 36px); }
 
 /* 今天不再自動打開：釘在下面的小紙條 */
-.nb-skip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; border-radius: 2px; cursor: pointer;
   background: linear-gradient(180deg, #F7EFDD, #E9DCBC); color: var(--parch-ink); font-size: .875rem; box-shadow: 0 2px 4px rgba(0,0,0,.35); }
-.nb-skip input { width: 18px; height: 18px; margin: 0; accent-color: #9C7428; }
 
 /* ---------- 信箱：綠絨布上一封一封的信封 ---------- */
 .nb-frame.nb-mail { width: min(820px, 100%); }

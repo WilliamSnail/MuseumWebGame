@@ -8,12 +8,12 @@
 //        econ     財報 { news 今天的景氣壹句, idx, report: [[名字, 數字]]（昨天發生的事）, world: { events: [{ day, text }] } }
 //        market   世界市場 [{ day, items: [{ title, line, tone }] }]（bankHall.world.days）
 //        events   限時活動 [{ title, phase: "live"|"soon", text }]（大廳那條已經算好的字）
-//        notices  公佈欄 [{ id, title, importance, publish }]
+//        notices  公佈欄 [{ id, title, importance, publish, story?, today?, holiday?, start? }]
 //        upcoming 預告 [{ text, date }]
-//      tone：good／neutral／warn／bad（顏色由畫面元件決定）；link：bank／board／casino／events（畫面決定怎麼跳）
+//      tone：good／neutral／warn／bad（顏色由畫面元件決定）；link：bank／board／casino／events／notice:公告 id（打開那一則；畫面決定怎麼跳）
 //  純函式，不碰 DOM。
 // ================================================================
-export const HL = { max: 10, policy: 1, mood: 1, world: 2, market: 3, report: 2, events: 2, notices: 2, upcoming: 1 };
+export const HL = { max: 10, story: 1, holiday: 1, policy: 1, mood: 1, world: 2, market: 3, report: 2, events: 2, notices: 2, upcoming: 1 };
 const HL_RANK = { urgent: 3, important: 2 };
 const hlStr = x => (typeof x === "string" ? x.trim() : "");
 const hlArr = x => (Array.isArray(x) ? x : []);
@@ -21,6 +21,9 @@ const hlArr = x => (Array.isArray(x) ? x : []);
 export function todayHeadlines(data, day) {
   const d = data || {}, out = [], add = (kind, text, tone, link, extra) => { const t = hlStr(text); if (t) out.push(Object.assign({ kind, text: t, tone: tone || "neutral", link: link || null }, extra || {})); };
   const take = (list, n, fn) => { hlArr(list).slice(0, n).forEach(fn); };
+  // 公佈欄不再自己打開（決定 0286）：每週劇情今天那一句、節日前兩天的預告改在這裡講
+  take(hlArr(d.notices).filter(n => n && n.story && hlStr(n.today)), HL.story, n => add("story", `地下收藏庫：${n.today}`, "neutral", "notice:" + n.id));
+  take(hlArr(d.notices).filter(n => n && n.holiday && n.start > day), HL.holiday, n => add("holiday", `${n.title}（${+n.start.slice(5, 7)}/${+n.start.slice(8, 10)} 起）`, "good", "notice:" + n.id));
   if (d.policy && hlStr(d.policy.name) && (!d.policy.day || d.policy.day <= day) && (!d.policy.until || d.policy.until >= day)) add("policy", `本日政策：${d.policy.name}${hlStr(d.policy.effect) ? `（${d.policy.effect}）` : ""}`, "warn", "casino");
   const e = d.econ || null;
   if (e && hlStr(e.news)) add("mood", e.news, e.idx > 0.3 ? "good" : e.idx < -0.3 ? "bad" : "neutral", "bank");
