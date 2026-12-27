@@ -97,6 +97,7 @@ T("跳空借款的記號讀錢包後還在（12-05 實測：casLoanFix 洗掉了
   assert.strictEqual(G.casFxOpen(w, s.h, { id: "fx_eurusd", side: "long", lev: 5, margin: 10000, hold: true }, D1, at(D1, 9), { now: () => ({ px: 10800, idx: 0, open: true, cv: 0.003 }), path: () => [] }).reason, G.CAS_STOCK_LEV.gapDebt, "外匯排隊時就擋");
 });
 T("跟單小錢包的跳空借款掛到主人名下，主人和帶單帳戶都開不了新留倉（12-05 實測：留在小錢包沒人看得到、停跟就消失）", G => {
+  G.NUM.casino.stock.liqSkip = 9; // 這裡測跳空結算本身
   const s = fresh(G), op = G.casBookOpening(snap(G, s)), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
   const L = G.casCopyFix(s.w); L.lead = { chips: 0, on: false }; G.casCopyFix(s.w); s.w.chips -= 2000000; s.w.cp.lead.chips = 2000000;
   assert.ok(G.casCopyLeadOpen(s.w, s.h, { id: TW, side: "long", lev: 3, qty: 300, hold: true }, D0, at(D0, 9), src(P)).ok);
@@ -125,6 +126,7 @@ T("壹天淨賺上限：停利落在兩個日子、交錯結算，每天各算�
   assert.strictEqual(s.w.lev.netOld, undefined, "舊日子的帳用不到了就丟掉");
 });
 T("換日後、開盤前存過檔：那天第一個價（開盤跳空）照樣檢查強平和停損", G => {
+  G.NUM.casino.stock.liqSkip = 9; // 這裡測跳空結算本身
   for (const [stop, gap] of [[null, 500], [900, 880]]) { // 跳到強平線下；跳到停損下
     const s = fresh(G), P = { days: { [D0]: [1000] }, today: D0, idx: 0 };
     assert.ok(G.casLevOpen(s.w, s.h, { id: TW, side: "long", lev: 3, qty: 300, hold: true, stop }, D0, at(D0, 9), src(P)).ok);
