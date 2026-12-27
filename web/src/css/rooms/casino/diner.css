@@ -132,6 +132,11 @@
 .dn-tkc .dn-buy.btn.dn-sure { white-space: normal; max-width: 96px; line-height: 1.35; }
 .dn-off.dn-tkc .dn-buy.btn { white-space: normal; max-width: 13em; line-height: 1.35; } /* 原因寫在鈕上，長的折兩行 */
 .dn-off.dn-tkc > .dn-tkd, .dn-off.dn-tkc > .dn-tkn { opacity: .75; }
+/* 電腦：上下兩段。上面圖和說明用整個寬度，下面壹排今天幾個、價錢、買；兩張卡的字都從上面對齊 */
+@media (min-width: 761px) {
+  .dn-card.dn-tkc { grid-template-rows: auto 1fr auto; grid-template-areas: "pic name name name" "pic tkd tkd tkd" "tkn tkn price buy"; align-content: stretch; align-items: start; }
+  .dn-tkc > :is(.dn-tkn, .dn-price, .dn-buy.btn) { align-self: center; }
+}
 @media (max-width: 760px) {
   .dn-card.dn-tkc { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "pic name name" "tkd tkd tkd" "tkn tkn tkn" "price price buy"; gap: 2px 8px; padding: 6px 8px; }
   .dn-tkc .dn-price { justify-self: start; }
