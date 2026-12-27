@@ -2,7 +2,7 @@
 // 手錶多的秒數、每天算幾次、旅客接不接話、重新整理。開關（NUM.casino.rings.on）要先打開。
 "use strict";
 const path = require("path"), { pathToFileURL } = require("url");
-const { walk, screen, godTable, doc, rt, log, ck, sleep } = require("./lib.cjs");
+const { walk, screen, godTable, doc, rt, log, ck, sleep, save } = require("./lib.cjs");
 
 walk(async () => {
   const src = f => import(pathToFileURL(path.resolve(__dirname, "../../../shared", f)).href);
@@ -85,6 +85,8 @@ walk(async () => {
     const t0 = Date.now(), trail = []; let last = "";
     while (Date.now() - t0 < ms) {
       const v = await view(A); await note(); if (ok(v)) return v;
+      // 只會跟注，桌上的錢會輸光（不到兩個大盲不發牌）：兩手中間補上
+      if (v.phase !== "play") { const t = await tab(), low = [A, B].filter(X => (t.seats[X.uid] || {}).stack < 100000); if (low.length) { low.forEach(X => { t.seats[X.uid].stack = 500000; }); await save("casinoHoldem/" + pid, t); } }
       // 走不到的時候要看得出是牌局停住，還是戴的人一直沒進到手裡
       const now = v.hand + " " + v.phase + " " + (v.seats || []).map(x => (x.uid === A.uid ? "戴:" : x.uid === B.uid ? "對:" : "") + x.st).join(",") + " →" + (v.toAct === A.uid ? "戴" : v.toAct === B.uid ? "對" : v.toAct ? "客" : "沒人");
       if (now !== last) { last = now; trail.push(Math.round((Date.now() - t0) / 1000) + "秒 " + now); }
