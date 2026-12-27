@@ -9,7 +9,7 @@
   `{ ok, gift: 5000, max: 1, list: [{ id, name, role, chance, giftChance, san, cool }] }`
   - `role`：`carry`（搬運）、`lead`（帶路）、`calm`（壯膽）、`null`（沒專長）。名字用 `NPC_ROLE_TEXT`（shared/npc/coop.js 的 `NPC_COOP_ROLE_TEXT`）。
   - `chance`／`giftChance`：答應率 %（沒送／送禮）；`san`：他現在的理智（顯示分級就好，別寫數字，照決定 0090）；`cool`：被拒絕後還要等幾毫秒（> 0 時按鈕灰掉並寫「等一下再問」）。
-  - `max`：每隊最多幾位（現在 1，翊文還沒決定最後上限）。
+  - `max`：每隊最多幾位（`NUM.casino.coopNpc.maxNpc`，現在 3）。
 - **邀一位**：`{ pid, act: "invite", npc: id, gift: true|false }` → `{ ok, accepted, line, name, chips?, gifted? }`。`line` 是他的回話（答應或婉拒），直接顯示。答應了才扣 5,000 籌碼（錢包回傳在 `chips`）。
 - **請走**：`{ pid, act: "dismiss", npc: id }`（禮物不退）。
 - **隊伍裡的 NPC**：`/parties/{pid}/npcs` ＝ `{ [npcId]: { name, role, style } }`（Realtime Database，`fixParty` 會補成物件）。不在 `members` 裡，不用按準備。座位數 ＝ 真人 ＋ NPC，最多 4。
@@ -26,4 +26,4 @@
 
 ## 還沒接（畫面不用等）
 - NPC 說的話（進房、過關、離隊）：資料在 `content/npc/<id>.json` 的 `cellar.lines`，沒寫用 `NPC_COOP_LINES` 預設；開場時跟著隊伍一起送，畫面已經接好（`functions/coop/board.js`、`board_ui.js`）。九類的說明在 `content/README.md`。
-- 要看這個功能：`NUM.casino.coopNpc.on` 現在是 true，但沒有入口，玩家看不到；畫面上線時再加館方公告。
+- 要看這個功能：`NUM.casino.coopNpc.on` 是 true，入口在 `web/src/rooms/cellar/crate_people.js`。
