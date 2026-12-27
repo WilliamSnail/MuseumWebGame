@@ -258,6 +258,26 @@ T("換股之後才回來、除權日以前的股利又晚到：照換之前的�
     assert.ok(b.gain <= a.gain + 1, r + " 不多給 " + (b.gain - a.gain));
   }
 });
+T("除息和換股前後腳：除息在前、同壹天、除息在後，上線或沒上線都照除息那天的股數", G0 => {
+  const DS = [D2, D3, D4, "2026-11-20", "2026-11-23", "2026-11-24"];
+  for (const r of [10, 60, 0.1, 1.5, 1.1]) for (const dd of [0, 1, 2]) for (const [late, offline] of [[false, false], [false, true], [true, true], [true, false]]) {
+    const G = load(); G.NUM.casino.grants = []; G.NUM.casino.stock.holdPct = 0;
+    const x = start(G); G.casStockFix(x.w).own[ID] = 1000; x.house.stk.held[ID] = 1000; G.casStockPegSync(x.w, x.house);
+    const other = G.casWalletFix(G.casWalletNew(), D1), X = 1, ex = DS[dd], paid = [];
+    for (let i = 0; i < DS.length; i++) {
+      const px = i >= X ? Math.floor(100000 / r) / 100 : 1000, ev = [];
+      if (i >= X) ev.push(split(DS[X], r));
+      if (i >= (late ? 4 : dd)) ev.push({ id: ID, kind: "div", ex, amt: 30, r: 0 });
+      G.casStockSetDiv(x.house, info(ev));
+      x.doc = day(G, x.house, offline && i < 3 ? other : x.w, x.doc, DS[i], px, px, info(ev));
+      for (const n of x.w.stk.notes || []) if (n.includes("除息")) paid.push(n);
+      x.w.stk.notes = [];
+    }
+    const want = dd <= X ? 1000 : Math.floor(1000 * r + 1e-9), tag = "r=" + r + " 除息第" + dd + "天 " + (late ? "晚到" : "準時") + (offline ? " 沒上線" : "");
+    assert.strictEqual(paid.length, 1, tag + " 發 " + paid.length + " 次");
+    assert.ok(paid[0].includes("持有的 " + G.casNum(want) + " 股"), tag + " 要 " + want + "：" + paid[0]);
+  }
+});
 T("資料晚兩天到：之前停著，到了才換；錢包隔很多天才回來也照換", G => {
   const x = start(G), v = worth(G, x.house, x.w);
   step(G, x, D2, NEW, NEW);
