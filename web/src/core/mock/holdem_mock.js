@@ -88,7 +88,7 @@ function godView(v) {
   if (!/[?&]god\b/.test(q)) return v;
   const used = /[?&]used\b/.test(q), over = v.phase === "over";
   const why = used ? { choco: "這手吃過了。", ring: "這手轉過了。", us: "這手已經用過眼鏡或變牌。", west: "這手已經用過眼鏡或變牌。", swap: "這手已經用過眼鏡或變牌。", regret: over ? "" : "這手打完才能用。" } : { choco: "", ring: "", us: "", west: "", swap: "", regret: over ? "" : "這手打完才能用。" };
-  if (v.phase !== "play") Object.assign(why, { choco: "輪到你的時候才能用。", ring: "輪到你的時候才能用。", us: "輪到你的時候才能用。", west: "輪到你的時候才能用。", swap: "輪到你的時候才能用。" });
+  if (v.phase !== "play" || v.toAct !== (v.seats.find(x => x.me) || {}).uid) Object.assign(why, { choco: "輪到你的時候才能用。", ring: "輪到你的時候才能用。", us: "輪到你的時候才能用。", west: "輪到你的時候才能用。", swap: "輪到你的時候才能用。" });
   v.ed = "god";
   v.play = { choco: 3, regret: 8, west: 28 };
   if (/[?&]gift\b/.test(q)) v.giftNew = { choco: 6, regret: 6, west: 6, us: 6, ring: 1 };
