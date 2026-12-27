@@ -1,5 +1,5 @@
 // 三個館友：德州坐在桌上的人（不是開桌的）也能邀進同一桌、館友小卡的邀請鈕、滿桌時再邀誰都不會被動到。
-// 跑法：npm run cloud -- mid --screens 腳本:holdem_invite3 --photos 資料夾
+// 跑法：npm run cloud -- mid --screens 腳本:holdem_invite_third --photos 資料夾
 "use strict";
 const { walk, screen, doc, rt, log, ck, sleep, BASE } = require("./lib.cjs");
 
