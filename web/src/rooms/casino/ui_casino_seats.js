@@ -43,6 +43,8 @@ export function seatEl(o) {
     o.bet || null,
     o.bub ? h("p", { class: o.bub === "…" ? "seats-bub is-dots" : "seats-bub", role: "status" }, o.bub) : null);
 }
+// 約好去別桌的旅客：名牌外面掛壹行小標籤，名牌不撐高（決定 0278）
+export const goingTag = game => h("small", { class: "seats-state seats-going" }, `打完去${/^\d/.test(game) ? " " : ""}${game}桌`);
 // 空位：按了邀人。why 有字就是現在邀不動，按了說原因
 export const emptySeat = (spot, n, why, go) => h("button", { type: "button", class: "seats-seat seats-empty at-" + spot + (why ? " off" : ""), "aria-label": "空位：邀人壹起玩", title: why || "邀在線的館友，或館裡的旅客", onClick: go }, h("i", { "aria-hidden": "true" }, "＋"), h("b", null, "邀人"), h("small", null, n ? `${n} 位可邀` : "空位"));
 

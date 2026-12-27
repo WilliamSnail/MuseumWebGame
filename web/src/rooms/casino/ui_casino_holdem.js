@@ -233,6 +233,7 @@ function watch(st) {
     if (v.wait && v.now + (Date.now() - st.viewAt) >= v.wait.until && st.waitTick !== v.wait.until) { st.waitTick = v.wait.until; quiet(st, { act: "tick", pid }); } // 等讓位等太久
     if (v.wait && Date.now() - (st.waitSeen || 0) > 20000) { st.waitSeen = Date.now(); quiet(st, { act: "stillWait", pid }); } // 告訴伺服器我還在等
     if (v.deadline && left <= 0 && st.tickFor !== v.deadline) { st.tickFor = v.deadline; quiet(st, { act: "tick", pid }); }
+    if ((v.coming || []).length && !document.hidden && Date.now() - (st.comingAt || 0) >= 10000) { st.comingAt = Date.now(); quiet(st, { act: "tick", pid }); } // 等別桌的旅客：順便請伺服器推那一桌
     // 旅客在等別桌打完：沒有倒數可以等，每 10 秒問壹次（分頁藏著不問）
     if (v.phase === "wait" && v.waitWhy === "busy" && !document.hidden && Date.now() - (st.retryAt || 0) >= 10000) { st.retryAt = Date.now(); quiet(st, { act: "tick", pid }); }
   }, 500);
@@ -283,6 +284,7 @@ let waiting = 0;
 const later = () => { if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; draw(); }); }; // 拉桿壹拉很多次，壹格畫面只重畫壹次
 const DO = {
   back: backToCasino, leave, invite, redraw: () => draw(), tune: on => { H.tuneOpen = on; draw(); },
+  mvCancel: id => quiet(H, { act: "npcCancel", pid: H.pid, npc: id }), // 不等別桌那位了
   item: k => { H.item = k; H.pick = null; H.itemHand = H.view && H.view.hand; H.mode = ""; draw(); },
   use: k => { if (k === "swap" || k === "ink") openMine(H, true); if (k === "us" || k === "west" || k === "swap" || k === "ink") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k); }, // 要選對象的：收起小卡，直接在桌上點
   picked: x => useItem(H, H.pick.k, x),
@@ -340,7 +342,7 @@ function draw() {
   const tabs = sideTabs([...(open ? [["open", `有 ${open} 桌`, "users"]] : []), ["talk", seated ? "這桌" : "怎麼玩", "scroll"], ["ranks", "牌型", "cards"], ["bank", "銀行", "bank"]], side, id => { H.side = id; H.picked = true; draw(); }, () => { H.sideOpen = false; draw(); });
   tabs.classList.toggle("hdo-four", !!open);
   const tune = () => ((st.view ? isGod(st.view) : st.ed === "god") ? [tunePicker(st.view, draw)] : []); // 賭神版才有出場曲（決定 0274）
-  const talk = () => { const list = holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait)); // 看得到開著的桌的時候不再寫「還沒開桌」，兩句重複
+  const talk = () => { const list = holdemNotes(seated ? seen(st) : null, st.first, st.how || (st.how = {}), DO.ranks, !!(st.view && st.view.wait), DO.mvCancel); // 看得到開著的桌的時候不再寫「還沒開桌」，兩句重複
     const shown = browsing && wide ? [open ? null : h("p", { class: "hdo-none" }, "現在沒有人開桌"), ...list.slice(1)] : list; return seated ? [...shown, ...tune()] : [shown[0], ...tune(), ...shown.slice(1)]; }; // 開桌前：開著的桌 → 出場曲 → 怎麼玩
   const notes = st.notesEl || (st.notesEl = h("div", { class: "seats-pane" }));
   R.put(notes, side === "ranks" ? ranksEl(seated ? seen(st) : null) : side === "open" ? [openBlock({ chips })] : talk());
