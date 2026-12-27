@@ -494,7 +494,11 @@ body.reduce-motion .race-dot { transition: none; }
 .race-hex-at.c4 em, .race-hex-at.c5 em { left: auto; right: calc(100% + 3px); }
 .race-hex.a .race-hex-badge { background: #1C4630; box-shadow: inset 0 0 0 1px #C9A34E; }
 .race-hex .race-hex-at.lit .race-hex-badge { background: #FFD34D; box-shadow: inset 0 0 0 1px #8A5C12, 0 0 0 1px #FFF0B8; }
+.race-hex-at em { font-weight: 600; opacity: .75; } /* 六個都寫名字，用得到的粗壹點、亮壹點 */
+.race-hex-at.lit em { font-weight: 900; opacity: 1; }
 .race-hex-at.off .race-hex-badge, .race-hex-at.off em { opacity: .55; }
+.race-keylit { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--type-tiny); font-weight: 800; white-space: nowrap; }
+.race-keylit i { width: 12px; height: 12px; border-radius: 50%; background: #FFD34D; box-shadow: inset 0 0 0 1px #8A5C12, 0 0 0 1px #FFF0B8; }
 /* 剛點的那隻：形狀從中間長出來壹次（翊文 12-26） */
 .race-hex .hex-shape.grow { transform-origin: 0 0; animation: race-hex-grow .35s ease-out; }
 @keyframes race-hex-grow { from { transform: scale(.15); } }
@@ -670,11 +674,4 @@ body.reduce-motion .race-dot { transition: none; }
 @media (min-width: 1000px) {
   .race[data-step="cheer"] .race-detail.hex .race-more { font-size: var(--type-body); }
   .race[data-step="cheer"] .race-detail.hex .race-more :is(.race-facts, .race-backers) { font-size: var(--type-small); }
-}
-/* 六個圖示的名字：電腦寫在點到那隻的那格下面（手機的能力頁六角圖上就有） */
-.race ul.race-legend { display: none; }
-@media (min-width: 1000px) {
-  .race[data-step="cheer"] .race-detail ul.race-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 4px; margin-top: 4px; font-size: var(--type-tiny); white-space: nowrap; }
-  .race-legend li { display: flex; align-items: center; gap: 2px; }
-  .race-legend .race-ico { width: 16px; height: 16px; flex: none; }
 }
