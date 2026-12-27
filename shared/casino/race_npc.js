@@ -10,7 +10,7 @@ import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { npcCasAccept, npcCasBet, npcCasFree, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasSpare, npcCasStyle, npcCasTake, npcCasTop } from "./npc.js";
 import { casRaceThrowNo } from "./race.js";
 import { casRaceSay } from "./race_say.js";
-import { npcMvComing, npcMvDone, npcMvDrop, npcMvLeaving, npcMvShow, npcMvWhere } from "./npc_move.js";
+import { npcMvComing, npcMvDone, npcMvDrop, npcMvLate, npcMvLeaving, npcMvShow, npcMvWhere } from "./npc_move.js";
 
 export const RACE_PID = "race"; // 旅客在哪一桌（house.npcCas.at 的 pid）
 export const casRaceNpcUid = id => "npc:" + id;
@@ -57,6 +57,8 @@ export function casRaceNpcDrop(state, ctx, now) {
 }
 
 // 邀別桌的旅客（決定 0278，npc_move.js）。放人：被約走的，押的那注結算完就走。收人：別桌放了、約他的館友還在看、站得下、押得起才站過來
+// 沒站成的也要說壹聲。他不在跑道邊、沒有頭像可指，所以帶著名字
+const turnedAway = (state, id, name, text) => state.say.push({ n: ++state.sayN, uid: casRaceNpcUid(id), name, text, at: null, part: "pre" });
 export function casRaceNpcMove(state, ctx, now, watching) {
   const hs = ctx.house;
   if (!hs.npcCas) return;
@@ -64,6 +66,7 @@ export function casRaceNpcMove(state, ctx, now, watching) {
     if (!npcMvLeaving(hs, id, now, RACE_PID, "race") || state.bets.some(b => b.uid === casRaceNpcUid(id) && !state.settled)) continue;
     casRaceSay(state, ctx, id, "leave");
     npcCasFree(hs, id, RACE_PID); delete state.npcs[id];
+    if (!state.bets.some(b => b.uid === casRaceNpcUid(id))) delete state.votes[casRaceNpcUid(id)]; // 沒押就走的：加油紀錄一起拿掉，不然名單上看起來還在
   }
   // 約定說他在跑道邊、其實沒有站著：記號拿掉
   for (const [id, w] of Object.entries(hs.npcCas.wait || {})) if (w && w.from === RACE_PID && w.fg === "race" && !state.npcs[id] && ((hs.npcCas.at || {})[id] || {}).pid === RACE_PID) npcCasFree(hs, id, RACE_PID);
@@ -73,8 +76,10 @@ export function casRaceNpcMove(state, ctx, now, watching) {
     if (ok) npcCasTop(hs, n); // 先補錢再看押不押得起
     npcMvDrop(hs, id);
     if (ok && npcCasSpare(hs, n) >= NUM.casino.minBet) { npcMvDone(hs, id, now); casRaceNpcSit(state, ctx, n, w.host, now); }
+    else if (!ok && n) turnedAway(state, id, n.name, "坐滿了啊，下次吧。");
   }
   const list = npcMvShow(hs, now, RACE_PID, "race", ctx.npcList);
+  for (const x of npcMvLate(state.coming, list, now)) if (!state.npcs[x.id]) turnedAway(state, x.id, x.name, "我那手打太久了，下次吧。"); // 跟兩張牌桌壹樣，不會默默不見
   if (list.length) state.coming = list; else delete state.coming;
 }
 

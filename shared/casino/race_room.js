@@ -435,7 +435,7 @@ export function casRaceRoomView(state, house, day, now) {
     who, full: open ? casRaceFull(state.bets, state.odds, cap) : { first: raceFive(() => false), two: raceFive(() => false) },
     run: shown ? { start: raceRunStart(state), beatMs: state.run.beatMs, beats: state.run.beats, seg: NUM.casino.race.segBeats,
       next: state.run.order ? null : raceLockAt(state, state.run.beats.length / NUM.casino.race.segBeats), order: state.run.order, close: state.run.close, tie: state.run.tie, surge: state.run.surge || [], back: state.run.order ? casRaceBack(state.run) : null } : null,
-    small: cap.small === true, coming: (state.coming || []).map(x => ({ id: x.id, name: x.name, host: x.host, until: x.until })), say: state.say.map(({ n, uid, text, at, part }) => (part === "yell" ? { n, uid, text, at, yell: true } : { n, uid, text, at })) };
+    small: cap.small === true, coming: (state.coming || []).map(x => ({ id: x.id, name: x.name, host: x.host, until: x.until })), say: state.say.map(({ n, uid, text, at, part, name }) => (part === "yell" ? { n, uid, text, at, yell: true } : { n, uid, text, at, ...(name ? { name } : {}) })) };
 }
 // 賽道給畫面的部分：幾格、種子和版本（畫面自己用 casTrackMake 做出同一條）、誰吃香、跑那一步幾秒
 const raceTrackView = c => (c.track === undefined ? { L: c.L } : { L: c.L, track: c.track, ver: c.ver, fav: c.fav || [], bad: c.bad || [], runSec: casRaceRunSec(c.L), aboutSec: casRaceAboutSec(c.L) });

@@ -279,6 +279,23 @@ T("賽馬頁直接關掉分頁、房裡沒有人了：別桌邀得走，不用�
   W.G.casRaceRoomAdvance(st, W.ctx, at); assert.ok(!st.npcs[W.id], "跑道邊放人"); // 伺服器同一個請求裡推賽馬那邊
   adv(W, h, at + S); assert.ok(seat(h, W.id)); assert.strictEqual(chairs(W), 1);
 });
+T("約到跑道邊沒站成（滿了、超時）要說壹聲；沒押就被約走的，加油紀錄拿掉", W0 => {
+  for (const why of ["full", "late", "left"]) {
+    const W = mk(load()), G = W.G, st = race(W), h = bj(W, "p2", "b");
+    if (why === "left") {
+      assert.ok(rinvite(W, st, "a", W.at).invite.accepted); st.votes["npc:" + W.id] = { p: 1, npc: true, name: "x" };
+      assert.ok(invite(W, h, "b", W.at + S).coming); G.casRaceNpcMove(st, W.ctx, W.at + 2 * S, ["a"]);
+      assert.ok(!st.npcs[W.id] && !st.votes["npc:" + W.id], "名單上不留他"); continue;
+    }
+    assert.ok(invite(W, h, "b", W.at).accepted && seat(h, W.id)); // 先坐在 21 點
+    const r = rinvite(W, st, "a", W.at + S); assert.ok(r.invite.coming, JSON.stringify(r));
+    G.casRaceNpcMove(st, W.ctx, W.at + 2 * S, ["a"]); assert.ok(st.coming, "寫著要過來");
+    if (why === "full") { adv(W, h, W.at + 3 * S); G.NUM.casino.race.watchers = 0; G.casRaceNpcMove(st, W.ctx, W.at + 4 * S, ["a"]); }
+    else G.casRaceNpcMove(st, W.ctx, W.at + 30 * MIN, ["a"]);
+    const last = st.say[st.say.length - 1] || {};
+    assert.strictEqual(last.text, why === "full" ? "坐滿了啊，下次吧。" : "我那手打太久了，下次吧。", why + JSON.stringify(st.say));
+  }
+});
 // ---------- 名單走伺服器那一層；館友坐滿 ----------
 T("伺服器給的名單：在別桌的也邀得到；可邀＋灰色合起來包含他", W0 => {
   for (const [make, other, fn] of [[bj, hd, "casHNpcList"], [hd, bj, "casTNpcList"]]) {

@@ -241,7 +241,7 @@ function tick(st) {
 // ---------- 台詞泡泡（長相用德州的 .seats-bub；從說的人頭像冒出來） ----------
 function addBub(st, s) {
   const w = st.view.who.find(x => x.uid === s.uid), name = w ? w.name : "旅客";
-  const el = h("p", { class: "seats-bub race-bub", "data-uid": s.uid }, h("span", { class: "race-bub-who" }, name + "說："), s.text); // 名字只念給讀螢幕的人聽：尖角已經指著他
+  const el = h("p", { class: "seats-bub race-bub", "data-uid": s.uid }, h("span", { class: "race-bub-who" }, name + "說："), w || !s.name ? s.text : `${s.name}：${s.text}`); // 名字只念給讀螢幕的人聽：尖角已經指著他；沒站在跑道邊的沒有頭像可指，名字寫出來
   st.say.live = st.say.live.filter(b => b.uid !== s.uid).concat({ uid: s.uid, until: nowMs() + BUBBLE_MS, el, text: s.text }).slice(-2);
 }
 const narrow = () => window.matchMedia("(max-width: 999px)").matches;
