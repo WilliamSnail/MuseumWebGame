@@ -27,11 +27,6 @@ T("檢查工具不准有條件地排隊", () => {
   assert.deepStrictEqual(bad, []);
 });
 // 帶了參數就跳過排隊＝跟別的截圖撞在一起（12-27：fx_shot --only）。已經排到的開出來的，waitTurn 自己認得，不用在外面判斷
-T("檢查工具不准有條件地排隊", () => {
-  const dir = path.join(__dirname, "..", "..", "tools", "check"), bad = fs.readdirSync(dir).filter(f => f.endsWith(".cjs") && fs.readFileSync(path.join(dir, f), "utf8").split("\n").some(l => /^\s*if\s*\(.*waitTurn\(/.test(l)));
-  assert.deepStrictEqual(bad, []);
-});
-// ---------- 等很久的不會自己闖進去（12-24：兩個洞都是讀程式找到的，今天 18:00 會碰到第壹個） ----------
 // 時間用假的：每看壹次有沒有空位（free 會被叫壹次）就把鐘往前撥，不用真的等。live 是另外開的、還活著的程式
 const MIN = 60000, HOUR = 60 * MIN, { spawn } = require("../../tools/dev/child.cjs");
 const live = [1, 2].map(() => spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" })), sleepers = live.map(c => c.pid).concat(process.ppid);

@@ -41,6 +41,7 @@ async function reopen({ jia, B, tap, until, btn, has, save }) {
   log("✓ 在別的地方離桌，畫面自己回到還沒開桌"); log("網頁上的錯誤", await B.run("JSON.stringify(window.__errs)"), "\n圖在", OUT);
 }
 
+require("../heavy.cjs").waitTurn("德州網頁實測"); // 量效能的不調低優先，只排隊
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const jia = await asUser("甲"), yi = await asUser("乙"), B = await openBrowser(W, H); let n = 0;
