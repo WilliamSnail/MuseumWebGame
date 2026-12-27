@@ -99,6 +99,7 @@ function godView(v) {
     v.radio = { tune: /radio=none/.test(q) ? "" : "b", why: v.phase !== "play" ? "開局以後才能放。" : busy ? "等這首放完。" : "", until: busy ? v.now + 600000 : 0 };
     if (busy) v.hi.pub.push({ k: "radio", uid: dj, nick: "老K", tune: "d" });
   }
+  { const d = /[?&]dealer=(\d)/.exec(q); if (d) v.seats.forEach((x, i) => { x.btn = i === +d[1]; }); } // &dealer=N：第幾位當莊家（看「D」的位置）
   if (/[?&]worn\b/.test(q)) v.seats.forEach((x, i) => { x.worn = ["black", "ruby", "jade"][i % 3]; if (i % 3 < 2) x.watch = "gear"; }); // 名牌上的戒指、手錶小圖
   { const w = (/[?&]wear=([a-z]+)/.exec(q) || [])[1]; if (w) v.hi.wear = v.hi.wearNext = w; }
   { const w = (/[?&]watch=([a-z]+)/.exec(q) || [])[1]; if (w) { v.hi.watch = v.hi.watchNext = w; why.watch = why.ring; } }

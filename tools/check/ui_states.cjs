@@ -146,6 +146,8 @@ const STATES = [
   { id: "casino:賽跑", named: RACE, q: "mock&race=cheer&track&seed=41&len=101", as: "casino:賽跑+看馬十三彎", js: run(ok(`has(".race-board-map svg, .race-tabs")`, "看馬的大圖"), `await tap(".race-pepe", "一隻");`) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=cheer&track&seed=7&talk=u-mi", as: "casino:賽跑+看馬能力", js: run(ok(`has(".race-board-map svg, .race-tabs")`, "看馬的大圖"), `await tap(".race-pepe", "一隻");`, `const tab = document.querySelectorAll(".race-tabs button")[1]; if (tab) tab.click(); await new Promise(r => setTimeout(r, 300));`) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=bet", as: "casino:賽跑+押", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".blackjack-chip")`, "押")) },
+  { id: "casino:賽跑", named: RACE, q: "mock&race=bet&combo&track&seed=41&len=101", as: "casino:賽跑+照順序選滿", js: run(ok(`has(".race-kind button")`, "押的鈕"), `document.querySelectorAll(".race-kind button")[3].click();`, `await tap(".race-runs .race-pepe:nth-child(2)", "黃");`, `await tap(".race-runs .race-pepe:nth-child(3)", "綠");`, ok(`has(".race-face2 .race-art")`, "大按鈕的兩張臉")) },
+  { id: "casino:賽跑", named: RACE, q: "mock&race=pay&combo&track&seed=41&len=101", as: "casino:賽跑+猜兩隻結算", js: run(ok(`has(".race-won")`, "結算卡")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=run", as: "casino:賽跑+開跑", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".race-rk")`, "開跑")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+結算", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), ok(`has(".race-podium")`, "結算")) },
   { id: "casino:餐車", named: RINGS, show: ".dn-rgs h4", q: "mock&rings=on", as: "casino:餐車+戒指手錶", js: run(`await byText(".dn-tabs button", /戒指手錶/);`, ok(`has(".dn-rg")`, "戒指那一區")) },

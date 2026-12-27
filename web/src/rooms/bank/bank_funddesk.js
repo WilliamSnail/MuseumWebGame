@@ -120,7 +120,7 @@ function userDesk(c, it) {
     return buyForm(c, amount, { min, why: full ? `館友基金最多同時持有 ${cfg.maxFollow} 檔，全部贖回壹檔才能再申購。` : "", ok: wait,
       buy: n => { if (firstSub(f)) { subForm(kit, v, cfg, one, f, n); return; } askFund(`申購 ${it.name}`, `你手上有 ${fmt(v.cash)} 籌碼。`, [["金額", fmt(n)], ["進出費至少", `${fee}%`], ["成交", "開盤後照淨值"], ["經理人看得到", "你的暱稱和買了多少"]], "確認申購", () => send({ op: "sub", uid: it.uid, amt: n })); } });
   });
-  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? (p.want ? `贖回 ${fmt(p.want)}` : `贖回 ${unitText(p.units)} 單位`) : `申購 ${fmt(p.amt)}`, casFundPendWhy(p) === "data" ? "等除權息資料（最久 65 分鐘）" : casFundPendWhy(p) === "open" ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
+  const pend = (f ? pendOf(f) : []).map(p => pendRow(p.k === "red" ? (p.want ? `贖回 ${fmt(p.want)}` : `贖回 ${unitText(p.units)} 單位`) : `申購 ${fmt(p.amt)}`, casFundPendWhy(p) === "held" ? "有股票暫停買賣，先等等" : casFundPendWhy(p) === "data" ? "等除權息資料（最久 65 分鐘）" : casFundPendWhy(p) === "open" ? `等${waitText(p.wait)}開盤` : "快成交了", p.auto ? null : () => send({ op: "cancel", uid: it.uid, no: p.no }), p.no));
   const more = tabbed(x ? [["mix", "持股比例"], ["tl", "最近買賣"], ["fee", "費用和說明書"]] : [["fee", "費用和說明書"]], "fundMore", "more", "看什麼", k => (k === "mix" ? mixBars(x) : k === "tl" ? tradeList(x) : [
     f ? stats(cell("申購總額", fmt(f.put)), cell("最高水位", fmt(f.hwm)), cell("付過績效費", fmt(f.paid))) : null,
     h("p", { class: "bank-fg-hint" }, `績效費只抽你賺到創新高的部分（${cfg.feePct}%），虧了不抽。壹次最多贖回基金的 ${(cfg.fund && cfg.fund.gatePct) || 25}%，超過的排到下壹個開盤。`), x ? profileBox(x, cfg) : null, warnBox(cfg)]));
@@ -135,7 +135,7 @@ function userDesk(c, it) {
 // ---------- 館方基金：開盤時下單馬上成交，收盤時排到下次開盤；沒有停損、沒有公開說明書 ----------
 function houseDesk(c, it) {
   const { v, m } = c, f = it.mf, min = m.cfg.minAmt, has = !!f.hold, qs = m.q.filter(o => o.f === f.id), locked = lockedOf(qs, "u"), ids = (f.ids || []).filter(id => OUT.has(id));
-  const when = f.open ? "現在，照目前淨值" : `排到${f.mkName}開盤`, ok = f.open ? "現在開盤中，按了馬上成交。" : `${f.mkName}現在沒開盤，下單會先排著。`;
+  const when = f.open ? "現在，照目前淨值" : f.held ? "恢復買賣以後" : `排到${f.mkName}開盤`, ok = f.open ? "現在開盤中，按了馬上成交。" : f.held ? "裡面有股票暫停買賣，下單會先排著。" : `${f.mkName}現在沒開盤，下單會先排著。`;
   const amount = amountBox(it.key, { sub: Math.min(500000, v.cash), red: 0 });
   const op = tabbed(ACTS, "fundAct", "acts", "要做什麼", k => (k === "red"
     ? sellForm(c, amount, { value: has ? freeWorth(it.value, f.hold.units, locked) : 0, cut: locked > 0, none: has ? "已經排了全部贖回，等開盤成交。" : "", min, ok: `${ok}錢在下壹次 05:00 入帳。`, sell: (n, all) => askFund(`贖回 ${it.name}`, `市值 ${fmt(it.value)}。`, [["贖回", all ? "全部" : fmt(n)], ["成交", when], ["入帳", "成交後下壹次換日（05:00）"]], "確認贖回", () => send(all ? { op: "mfRed", f: f.id, all: true } : { op: "mfRed", f: f.id, amt: n })) })
@@ -144,8 +144,8 @@ function houseDesk(c, it) {
   const days = histDays(f.mk), week = days ? casMfWeek(f, days, todayStr()) : null;
   return [head(c, Object.assign({ week }, it), `${f.kind}・${f.mkName}・館方管理`), h("p", { class: "bank-fg-desc" }, f.desc, "。"),
     has ? stats(cell("我的市值", fit(it.value)), cell("賺賠", fitSigned(it.gain), moneyTone(it.gain)), cell("單位", unitText(f.hold.units)), cell("投入", fit(f.hold.put)))
-      : stats(cell("現在淨值", f.nav.toFixed(2)), cell("昨收", f.prev.toFixed(2)), cell(f.mkName, f.open ? "開盤中" : "沒開盤"), cell("手續費", `${m.cfg.inPct}%`)),
-    op, qs.map(o => pendRow(o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`, `等${f.mkName}開盤`, () => send({ op: "mfCancel", no: o.no }), "m" + o.no)), more];
+      : stats(cell("現在淨值", f.nav.toFixed(2)), cell("昨收", f.prev.toFixed(2)), cell(f.mkName, f.open ? "開盤中" : f.held ? "暫停" : "沒開盤"), cell("手續費", `${m.cfg.inPct}%`)),
+    op, qs.map(o => pendRow(o.k === "red" ? `贖回 ${unitText(o.u)} 單位` : `申購 ${fmt(o.amt)}`, f.held ? "有股票暫停買賣，先等等" : `等${f.mkName}開盤`, () => send({ op: "mfCancel", no: o.no }), "m" + o.no)), more];
 }
 
 // ---------- 我自己管的 ----------

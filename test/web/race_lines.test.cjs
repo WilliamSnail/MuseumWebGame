@@ -23,5 +23,11 @@ const assert = require("assert");
   const bet = { k: "first", p: 1, amt: 5000 };
   assert.deepStrictEqual(L.stakeOf([bet], [bet, bet], 1), [{ k: "first", n: 3, amt: 15000, units: [5000, 5000, 5000] }], "按 3 次（兩次還沒回）也要算 3 次");
   assert.deepStrictEqual(L.stakeOf([bet, { ...bet, k: "two" }], [], 1).map(x => x.k), ["first", "two"], "兩種押法分開");
+  // 猜兩隻的（決定 0277）：連贏不管順序、照順序要對；不同的第二隻分開兩行
+  const pair = { k: "pair", p: 1, q: 2, amt: 100, m: 8 }, seq = { k: "order", p: 2, q: 1, amt: 100, m: 16 };
+  const win = g => `${g.k}${g.p}${g.q}`;
+  assert.deepStrictEqual(L.resultLines([pair, seq], [2, 1, 0, 3, 4], win, num), ["pair12 中了　押 100，拿回 800", "order21 中了　押 100，拿回 1600"]);
+  assert.deepStrictEqual(L.resultLines([pair, seq], [1, 2, 0, 3, 4], win, num), ["pair12 中了　押 100，拿回 800", "order21 沒中　押 100"]);
+  assert.strictEqual(L.groupBets([pair, { ...pair }, { ...pair, q: 3 }]).length, 2, "第二隻不壹樣不能合");
   console.log("race_lines ok");
 })().catch(e => { console.error(e); process.exit(1); });

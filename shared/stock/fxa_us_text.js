@@ -4,6 +4,7 @@ export const CAS_FXA_US = {
   buyDone: "買進「{name}」{n} 股，每股 {px}，用了 {chips} 籌碼（手續費在內），剩下的 {back} 籌碼退回。",
   divPay: "「{name}」除息：你除息前持有的 {n} 股，每股配 {each}，共 {got}，扣股利所得稅 {tax}，實拿 {net} 進美金帳戶。",
   divAcct: "「{name}」除息：帳戶除息前持有的 {n} 股，每股配 {each}，共 {got}，扣股利所得稅 {tax}，實拿 {net}，大約壹到兩分鐘換回籌碼。",
+  merge: "「{name}」的股數照比例換：你的 {from} 股換成 {to} 股，市值不變，零頭 {rem} 進美金帳戶；這支的掛單已經取消，鎖住的錢退回。",
   pegSplit: "「{name}」改成照真實股價的比例：你的 {from} 股換成 {to} 股，市值不變，零頭 {rem} 進美金帳戶；這支的掛單已經取消，鎖住的錢退回。",
   migStart: "美股改用美金計價了：價格換成美元，股數不變。",
   migOrder: "「{name}」改用美金計價：掛著的單取消了，鎖住的籌碼退回。",

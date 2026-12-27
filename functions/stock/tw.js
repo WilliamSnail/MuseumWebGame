@@ -147,6 +147,7 @@ export async function stockTwRun(nowMs, fetchFn, secretFn, dbx) {
   if (need.fetch) {
     try { got = await (fetchFn || fetchMis)(nowMs); } catch (e) { err = String((e && e.message) || e).slice(0, 200); }
   }
+  const info = await divInfo(D);
   const secret = await (secretFn || twSecret)();
   const done = await D.runTransaction(async tx => {
     const s = await tx.get(ref);
@@ -158,7 +159,7 @@ export async function stockTwRun(nowMs, fetchFn, secretFn, dbx) {
     for (let n = 0, nd = first; nd && n < 20; n++, nd = twNeed(doc, idx)) {
       const useGot = n === 0 ? got : null;
       if (nd.fetch && n > 0) break; // 還要抓的下壹分鐘再來
-      if (!twApply(doc, nd, idx, useGot, secret)) { did.push(nd.kind + "沒做成"); break; }
+      if (!twApply(doc, nd, idx, useGot, secret, "tw", info)) { did.push(nd.kind + "沒做成"); break; }
       did.push(nd.kind + (nd.j != null ? nd.j : ""));
     }
     doc.updatedAt = nowMs;
@@ -171,6 +172,12 @@ export async function stockTwRun(nowMs, fetchFn, secretFn, dbx) {
   else if (need.kind === "open" && done.includes("沒做成")) console.warn("台股開盤價還沒有（或格式不對），下一分鐘再試");
   if (need.kind === "giveup") console.error("台股超過 09:30 還抓不到開盤價，今天台股休市（若今天不是假日，看證交所介面有沒有改）");
   return done;
+}
+
+// 除權資料（stocksDiv/latest，functions/stock/div.js 寫的）：比前收的時候要看。讀不到就只比前收
+export async function divInfo(D) {
+  try { const s = await D.doc("stocksDiv/latest").get(); return s.exists ? s.data() : null; }
+  catch (e) { console.warn("stocksDiv 讀不到", e && e.message); return null; }
 }
 
 // 週末也跑（11-15：本來只排週壹到週五，「週末也補」的補收盤從來沒在週末做過，台股 11-14 週六上線就壹直停在起始價）。週末 stockTwRun 只回「不在盤中」
