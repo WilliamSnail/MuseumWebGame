@@ -171,7 +171,7 @@ export async function afterEnter() {
   if (UI.screen === "title" || !P) return;
   if (PANELS.autoHats) await PANELS.autoHats(); // 帽子打開那天的說明卡：舊玩家只跳壹次（12-24，ui_hat_news.js）
   if (UI.screen === "title" || !P) return;
-  if (PANELS.autoBoard) PANELS.autoBoard(); // 公佈欄：有新公告就打開壹次（11-08）
+  if (PANELS.autoBoard) PANELS.autoBoard(); // 公佈欄：只有緊急公告會自己打開（決定 0286）
   if (PANELS.autoSignin) PANELS.autoSignin(); // 簽到卡：公佈欄關了才跳；今天簽過就不跳（11-09，ui_signin.js）
   if (PANELS.autoWeekCards) PANELS.autoWeekCards(); // 本週主打圖卡：排在最後（決定 0286，ui_weekcard.js）
   if (tablePid && PANELS.casinoOffer) setTimeout(() => PANELS.casinoOffer(tablePid), 2500); // 公佈欄、簽到卡先跳（它們自己也會等），之後才問要不要回牌桌

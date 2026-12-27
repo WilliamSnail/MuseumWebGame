@@ -4,7 +4,7 @@
 
 ## 〇、週一和每天都壹樣的開頭
 
-0. `npm run day:plan`：今天要做什麼、這週是不是揭露週，一次看完（它只讀檔，不寫）。開好分支（第 1 步）以後再 `npm run day:new` 建今天的骨架（**週一連這週的 `week.json` 骨架也一起建**：title、theme、question、summary、lines、5 個 weekly 空殼；新一季頭一週 summary 第壹行已經寫好「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」；要填的寫「待寫」，`day:check --strict` 擋；已經有檔不覆蓋）。
+0. 週一 `npm run day:plan`：要做什麼、是不是揭露週（只讀檔，不寫）；週二起看 `day:brief`。開好分支（第 1 步）以後再 `npm run day:new` 建今天的骨架（**週一連這週的 `week.json` 骨架也一起建**：title、theme、question、summary、lines、5 個 weekly 空殼；新一季頭一週 summary 第壹行已經寫好「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」；要填的寫「待寫」，`day:check --strict` 擋；已經有檔不覆蓋）。
 1. 在 repo 的最新 `main` 開一個分支：`claude/週劇情-2026-W47`（週一）或 `claude/週劇情-2026-W47-d3`（每天）。
    - 週中才發現缺 `week.json`：用 `npm run day:new -- --date <那週週一>` 補建。
    - 新一季第一週要在帳本 `lines` 加 `main-sN`。
