@@ -190,7 +190,7 @@ function rgCard(x, S) {
   let act;
   if (x.worn && x.watch) act = h("span", { class: "dn-wornrow" }, btn("拿下來", () => takeOffWatch(x), "ghost small dn-buy", { disabled: S.busy ? true : null, "aria-label": `拿下${x.name}` }), h("span", { class: "dn-worn" }, "戴著")); // 手錶可以不戴；戒指拿不掉，換回玉尾戒就好
   else if (x.worn) act = h("span", { class: "dn-worn" }, "戴著");
-  else if (x.owned) act = btn("換戴", () => wearRing(x), "primary small dn-buy", { disabled: S.busy ? true : null, "aria-label": `換戴${x.name}` });
+  else if (x.owned) { const word = (S.rings || []).some(y => y.worn && !y.watch === !x.watch) ? "換戴" : "戴上"; act = btn(word, () => wearRing(x), "primary small dn-buy", { disabled: S.busy ? true : null, "aria-label": `${word}${x.name}` }); } // 手錶拿下來以後沒得「換」，寫戴上
   else {
     const b = btn(why || "買", () => { if (x.price >= SURE ? twice.press() : (disarm(), true)) buyRing(x); }, "primary small dn-buy", { disabled: why || S.busy ? true : null, "aria-label": why ? null : `買${x.name}` });
     const ask = "確定？不能賣回";
