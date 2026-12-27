@@ -58,7 +58,8 @@ function load(dir = DIR, strict = dir === DIR) {
   const list = rows.map(o => { const { order, at, ...rest } = o; return rest; });
   return { list, errors };
 }
-function source(list) { return HEAD + "export const NOTICES_DATA = [\n" + list.map(n => "  " + JSON.stringify(n)).join(",\n") + (list.length ? ",\n" : "") + "];\n"; }
+const rowsText = (name, l) => "export const " + name + " = [\n" + l.map(n => "  " + JSON.stringify(n)).join(",\n") + (l.length ? ",\n" : "") + "];\n";
+function source(list, weeks = []) { return HEAD + rowsText("NOTICES_DATA", list) + rowsText("HIGHLIGHTS_DATA", weeks); }
 // 舊寫法偵測：回傳錯誤訊息或 ""
 function legacyProblem(srcFile = SRC) {
   if (!fs.existsSync(srcFile)) return "";
@@ -70,7 +71,9 @@ function write(dir = DIR, out = OUT, srcFile = SRC) {
   const bad = legacyProblem(srcFile); if (bad) throw new Error(bad);
   const { list, errors } = load(dir);
   if (errors.length) throw new Error("公告檔有問題：\n" + errors.join("\n"));
-  const s = source(list);
+  const H = require("./highlights.cjs"), weeks = H.load(dir === DIR ? H.DIR : path.join(dir, "highlights"), { noticeIds: ids(dir) });
+  if (weeks.errors.length) throw new Error("每週主打的檔有問題：\n" + weeks.errors.join("\n"));
+  const s = source(list, weeks.list);
   if (!fs.existsSync(out) || fs.readFileSync(out, "utf8") !== s) fs.writeFileSync(out, s);
   return list.length;
 }
@@ -80,6 +83,7 @@ if (require.main === module) {
     if (process.argv.includes("--check")) {
       const bad = legacyProblem(), { list, errors } = load();
       if (bad) errors.push(bad);
+      const H = require("./highlights.cjs"); errors.push(...H.load(H.DIR, { noticeIds: ids() }).errors);
       if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
       console.log(`公告 ${list.length} 則，格式都對`);
     } else {

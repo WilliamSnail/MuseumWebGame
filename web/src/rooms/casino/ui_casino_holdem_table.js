@@ -234,8 +234,8 @@ export function holdemTable(st, o, act) {
   decorSeats(st, v, all);
   const bar = itemBar(st, v, act), at = rail.findIndex(n => n && n.classList.contains("blackjack-acts")), hint = narrow() ? rail.findIndex(n => n && n.classList.contains("hd-hint")) : -1;
   if (bar) rail.splice(at < 0 ? rail.length : at, 0, bar);
-  // 手機：沒有下注鍵的時候留同樣高的空位，道具不會掉到下注鍵的位置（輪到你那壹刻不會按錯）。矮手機的結果畫面放不下
-  if (bar && narrow() && at < 0 && (v.phase !== "over" || window.innerHeight >= 760)) rail.splice(rail.indexOf(bar) + 1, 0, h("div", { class: "hdi-hold", "aria-hidden": "true" }));
+  // 手機：沒有下注鍵的時候留同樣高的空位，道具不會掉到下注鍵的位置（輪到你那壹刻不會按錯）。結果畫面不留：多這壹塊，結果框會蓋住自己的手牌，手機多高都壹樣
+  if (bar && narrow() && at < 0 && v.phase !== "over") rail.splice(rail.indexOf(bar) + 1, 0, h("div", { class: "hdi-hold", "aria-hidden": "true" }));
   // 下注鍵剛出現的 0.6 秒不吃點擊：原本手指按著的地方突然換成蓋牌、全下
   if (at < 0) st.noKeys = true;
   else if (narrow()) { if (st.noKeys) { st.noKeys = false; st.keysAt = Date.now(); } rail[rail.indexOf(bar) + 1].addEventListener("click", e => { if (Date.now() - (st.keysAt || 0) < 600) e.stopPropagation(); }, true); }

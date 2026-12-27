@@ -165,8 +165,9 @@ T("旅客上賭神版：邀得到、會自己打、牌不重複", G => {
   }
   assert.ok(used > 0, "旅客一次道具都沒用過");
 });
-T("改記號：開關關著用不了；開了以後戴眼鏡的人看到寫的那張，別人的畫面不動，打完才說有人改過", G => {
+T("寫假牌：開關關著用不了；開了以後戴眼鏡的人看到寫的那張，別人的畫面不動，打完才說有人寫過", G => {
   G.NUM.casino.holdem.items.ink.on = true;
+  G.NUM.casino.holdem.items.ink.edit = false;
   const off = setup(G); assert.ok(!use(G, off, off.a, { item: "relabel", idx: 0, card: 0 }).ok, "開關關著");
   assert.strictEqual(G.casHView(off.t, off.a, NOW, off.ctx).hi.why.relabel, undefined);
   G.NUM.casino.holdem.items.ink.edit = true;
@@ -198,7 +199,7 @@ T("做記號：打到一半別人看不出來，打完才說有人用過，不�
   for (let i = 0; i < 9 && t.phase === "play"; i++) assert.ok(G.casHAct(t, t.toAct, "fold", 0, s.ctx, NOW).ok);
   assert.strictEqual(G.casHView(t, s.b, NOW, s.ctx).hi.inked, true);
 });
-T("改記號：有人全下不能改；寫的是看的人做過記號的牌，看到的是另一張", G => {
+T("寫假牌：有人全下不能改；寫的是看的人做過記號的牌，看到的是另一張", G => {
   G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
   const s = setup(G), t = s.t, b = [s.b, s.c][0], marked = t.deck[0];
   t.seats[s.c].st = "allin"; assert.ok(!use(G, s, s.a, { item: "relabel", idx: 0, card: marked }).ok); t.seats[s.c].st = "in";
@@ -206,7 +207,7 @@ T("改記號：有人全下不能改；寫的是看的人做過記號的牌，�
   t.seats[b].ink = [{ card: marked, hand: t.hand, n: 1 }]; t.toAct = b;
   const got = use(G, s, b, { item: "west", to: s.a }); assert.ok(got.ok, got.reason); assert.notStrictEqual(got.cards[0], marked);
 });
-T("改記號：寫完把那張換掉，就不再給寫的字、打完也不說有人改過", G => {
+T("寫假牌：寫完把那張換掉，就不再給寫的字、打完也不說有人寫過", G => {
   G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
   const s = setup(G), t = s.t, card = t.deck[0];
   assert.ok(use(G, s, s.a, { item: "relabel", idx: 0, card }).ok);
@@ -216,7 +217,7 @@ T("改記號：寫完把那張換掉，就不再給寫的字、打完也不說�
   for (let i = 0; i < 9 && t.phase === "play"; i++) assert.ok(G.casHAct(t, t.toAct, "fold", 0, s.ctx, NOW).ok);
   assert.strictEqual(G.casHView(t, s.b, NOW, s.ctx).hi.edited, false);
 });
-T("改記號：寫的牌跟看的人手上撞到，看到的是另一張；做過記號的人看到真的", G => {
+T("寫假牌：寫的牌跟看的人手上撞到，看到的是另一張；做過記號的人看到真的", G => {
   G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
   for (const mine of [false, true]) {
     const s = setup(G), t = s.t, me = t.seats[s.a];
@@ -231,6 +232,79 @@ T("改記號：寫的牌跟看的人手上撞到，看到的是另一張；做�
     if (mine) assert.strictEqual(got.cards[0], me.hole[0]);
     else assert.ok(got.cards[0] !== other.hole[0] && got.cards[0] !== other.hole[1] && got.cards[0] !== got.cards[1] && !t.board.includes(got.cards[0]));
   }
+});
+// 寫假牌的退藥水（決定 0285）
+const fakeHand = G => { G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true; const s = setup(G), w = s.ctx.wallets[s.a], had = w.hdi.ink, card = s.t.deck[0];
+  assert.ok(use(G, s, s.a, { item: "relabel", idx: 0, card }).ok); assert.strictEqual(w.hdi.ink, had - 1); return Object.assign(s, { w, had, card }); };
+const foldOut = (G, s) => { for (let i = 0; i < 9 && s.t.phase === "play"; i++) assert.ok(G.casHAct(s.t, s.t.toAct, "fold", 0, s.ctx, NOW).ok); assert.strictEqual(s.t.phase, "over"); };
+const peek = (G, s, kind, idx) => { const b = s.t.toAct === s.a ? s.b : s.t.toAct; s.t.toAct = b; const r = G.hiPeek(s.t, b, kind, s.a, s.ctx, s.t.hand, () => (idx ? 0.9 : 0)); assert.ok(r.ok, r.reason); return b; };
+const back = (G, s, n) => {
+  assert.strictEqual(s.w.hdi.ink, s.had - 1 + n);
+  assert.strictEqual(!!G.casHView(s.t, s.a, NOW, s.ctx).hi.inkBack, n === 1);
+  for (const u of [s.b, s.c]) assert.strictEqual(G.casHView(s.t, u, NOW, s.ctx).hi.inkBack, undefined, "只告訴寫的人");
+};
+T("寫假牌：沒人用有框看那一張就退一瓶，只退一次（全部蓋牌提早結束、寫的人自己蓋牌也算）", G => {
+  const s = fakeHand(G); assert.ok(G.casHAct(s.t, s.a, "fold", 0, s.ctx, NOW).ok); foldOut(G, s); back(G, s, 1);
+  const again = use(G, s, s.a, { item: "relabel", idx: 0, card: s.card }); assert.ok(!again.write); assert.strictEqual(s.w.hdi.ink, s.had, "打完重送不會再退、也不會再扣");
+});
+T("寫假牌：有框看了那一張不退；看另一張、用隱形看照樣退", G => {
+  for (const [kind, idx, n] of [["us", 0, 0], ["us", 1, 1], ["west", 0, 1]]) { const s = fakeHand(G); peek(G, s, kind, idx); foldOut(G, s); back(G, s, n); }
+});
+T("寫假牌：看的人自己做過記號、看到真的，也不退", G => {
+  const s = fakeHand(G), b = s.t.toAct === s.a ? s.b : s.t.toAct; s.t.seats[b].ink = [{ card: s.t.seats[s.a].hole[0], hand: s.t.hand, n: 1 }];
+  peek(G, s, "us", 0); foldOut(G, s); back(G, s, 0);
+});
+T("寫假牌：自己把那張換掉，沒人看過就退；換之前被看過不退", G => {
+  for (const look of ["no", "before", "after"]) {
+    const s = fakeHand(G); if (look === "before") peek(G, s, "us", 0);
+    s.t.toAct = s.a; assert.ok(use(G, s, s.a, { item: "swap", idx: 0 }).ok);
+    if (look === "after") peek(G, s, "us", 0);
+    foldOut(G, s); back(G, s, look === "before" ? 0 : 1);
+  }
+  G.NUM.casino.holdem.items.ink.edit = true; const s = setup(G), b = peek(G, s, "us", 0), had = s.ctx.wallets[s.a].hdi.ink; // 寫之前看的不算
+  s.t.toAct = s.a; assert.ok(use(G, s, s.a, { item: "relabel", idx: 0, card: s.t.deck[0] }).ok); foldOut(G, s); assert.strictEqual(s.ctx.wallets[s.a].hdi.ink, had); assert.ok(b);
+});
+T("寫假牌：打到一半離桌，藥水照樣退進錢包；帶滿了不退也不說", G => {
+  const s = fakeHand(G); assert.ok(G.casHLeave(s.t, s.a, s.ctx, NOW).ok); foldOut(G, s); assert.strictEqual(s.w.hdi.ink, s.had);
+  const m = fakeHand(G), cap = m.w.hdi.ink = G.NUM.casino.holdem.items.cap.ink; foldOut(G, m); assert.strictEqual(m.w.hdi.ink, cap); assert.ok(!G.casHView(m.t, m.a, NOW, m.ctx).hi.inkBack);
+});
+T("寫假牌：沒退的時候只告訴寫的人誰看了、他蓋了沒；看的人中途離座也算看過", G => {
+  for (const out of ["stay", "fold", "leave"]) {
+    const s = fakeHand(G), b = peek(G, s, "us", 0), nick = s.t.seats[b].nick;
+    if (out === "fold") assert.ok(G.casHAct(s.t, b, "fold", 0, s.ctx, NOW).ok);
+    if (out === "leave") { assert.ok(G.casHLeave(s.t, b, s.ctx, NOW).ok); assert.ok(s.t.seats[b] && s.t.seats[b].leaving, "座位留到這手結束"); }
+    if (out === "stay") { for (let i = 0; i < 40 && s.t.phase === "play"; i++) { const u = s.t.toAct, need = s.t.curBet > s.t.seats[u].bet; assert.ok(G.casHAct(s.t, u, u === b ? (need ? "call" : "check") : "fold", s.t.curBet, s.ctx, NOW).ok); } }
+    else foldOut(G, s);
+    back(G, s, 0);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(G.casHView(s.t, s.a, NOW, s.ctx).hi.inkSeen)), [{ nick, folded: out !== "stay", card: s.card }], out);
+    for (const u of [s.b, s.c]) if (s.t.seats[u]) assert.strictEqual(G.casHView(s.t, u, NOW, s.ctx).hi.inkSeen, undefined);
+  }
+  const s = fakeHand(G); foldOut(G, s); assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).hi.inkSeen, undefined, "退了就沒有這句");
+});
+T("寫假牌：旅客看過又蓋牌，看到真的假的都記；沒人寫字就不記；台詞還沒寫不出聲", G => {
+  for (const mine of [false, true]) {
+    const s = fakeHand(G), b = s.t.toAct === s.a ? s.b : s.t.toAct; if (mine) s.t.seats[b].ink = [{ card: s.t.seats[s.a].hole[0], hand: s.t.hand, n: 1 }];
+    peek(G, s, "us", 0); Object.assign(s.t.seats[b], { npc: { id: "v-wei" }, st: "fold" }); G.hiSettle(s.t, s.ctx);
+    assert.deepStrictEqual(Array.from(s.t.hiLast.peekFold), [b], String(mine));
+  }
+  const s = setup(G), b = peek(G, s, "us", 0); Object.assign(s.t.seats[b], { npc: { id: "v-wei" }, st: "fold" }); G.hiSettle(s.t, s.ctx); assert.deepStrictEqual(Array.from(s.t.hiLast.peekFold), []);
+});
+T("寫假牌：兩人同一手都寫，各自都看得到公布；只有自己寫就不跳", G => {
+  for (const two of [true, false]) {
+    const s = fakeHand(G), b = s.t.toAct === s.a ? s.b : s.t.toAct;
+    if (two) { s.t.toAct = b; assert.ok(use(G, s, b, { item: "relabel", idx: 0, card: s.t.deck[1] }).ok); }
+    foldOut(G, s);
+    assert.strictEqual(G.casHView(s.t, s.a, NOW, s.ctx).hi.edited, two, "寫的人 " + two);
+    assert.strictEqual(G.casHView(s.t, b, NOW, s.ctx).hi.edited, true);
+  }
+});
+T("寫假牌：打牌中那句說的是看到寫字那張的人，不是第一個看的人", G => {
+  G.NUM.casino.holdem.items.ink.on = G.NUM.casino.holdem.items.ink.edit = true;
+  const s = setup(G), t = s.t, early = peek(G, s, "us", 0), late = [s.b, s.c].find(x => x !== early);
+  t.toAct = s.a; assert.ok(use(G, s, s.a, { item: "relabel", idx: 0, card: t.deck[0] }).ok);
+  assert.strictEqual(G.casHView(t, s.a, NOW, s.ctx).hi.relabel.by, undefined);
+  t.toAct = late; assert.ok(G.hiPeek(t, late, "us", s.a, s.ctx, t.hand, () => 0).ok);
+  assert.strictEqual(G.casHView(t, s.a, NOW, s.ctx).hi.relabel.by, t.seats[late].nick);
 });
 console.log(fail ? `賭神版牌桌：${fail} 項沒過（${pass} 項過）` : `賭神版牌桌：${pass} 項都過`);
 process.exitCode = fail ? 1 : 0;
