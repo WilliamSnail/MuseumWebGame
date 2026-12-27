@@ -58,6 +58,7 @@ export function trackSvg(t) {
 // at：五隻各在第幾格。五個點左右錯開一點，疊在一起也數得出來。
 // 沒叫過這支的圖（還沒開跑）只有壹個起點記號，不畫五個疊在一起的點
 export function moveDots(el, t, at) {
+  if (!Array.isArray(at)) return; // 小圖沒有位置就不動，不能把整頁重畫擋掉
   const u = el.unit;
   el.classList.add("live");
   el.querySelectorAll(".race-dot").forEach((dot, p) => {
