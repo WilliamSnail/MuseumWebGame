@@ -26,7 +26,9 @@ const LINES = `[...document.querySelectorAll(".hd-felt .seats-line")].every(e =>
 const HOW_ASK = "改到德州右欄的「怎麼玩」時點名量（賭場一台最多四種）";
 const HD_ASK = "改到德州桌上的字、按鍵、結算時點名量（賭場一台最多四種，12-25 位子滿了）。平常量最擠的：坐滿、大盲可以過牌、輸了、六個人攤牌";
 // 新的壹手：自己的兩張先蓋著（12-27）。假裝伺服器推來下壹手
-const NEXT = `const { NET } = await import("/src/core/net_firebase.js"), { holdemAnswer } = await import("/src/core/mock/holdem_mock.js"), me = NET.me.id; __mock.push("holdemView/mock-pid/" + me, { j: JSON.stringify(Object.assign(holdemAnswer("play", { act: "tick" }, me).view, { hand: 13, rev: 99, acts: 1, street: 0, board: [], talk: [] })) }); await until(() => document.querySelector(".hdq-tap"), "蓋著的牌"); await Z(900);`;
+// 「直接看牌」記在這台裝置：前壹個尺寸開過，下壹手就不蓋了，NEXT 開頭先關掉
+const NEXT = `{ const on = document.querySelector(".hdq-see.on"); if (on) on.click(); }
+const { NET } = await import("/src/core/net_firebase.js"), { holdemAnswer } = await import("/src/core/mock/holdem_mock.js"), me = NET.me.id; __mock.push("holdemView/mock-pid/" + me, { j: JSON.stringify(Object.assign(holdemAnswer("play", { act: "tick" }, me).view, { hand: 13, rev: 99, acts: 1, street: 0, board: [], talk: [] })) }); await until(() => document.querySelector(".hdq-tap"), "蓋著的牌"); await Z(900);`;
 const GOD_ASK = "改到德州的底牌怎麼翻、賭神版的道具列、小卡、開幕禮時點名量（賭場一台最多四種）";
 const YIELD = "改到滿桌讓位（決定 0246）的字和鈕時點名量";
 // 右欄的「怎麼玩」：點開五條的最後壹條、捲到底；錢包更新重畫以後，點開的不可以自己收起來、捲到的位置不可以跳掉（12-25）
