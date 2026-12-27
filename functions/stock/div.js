@@ -11,7 +11,7 @@ import { EVENING_HOUR, eveningRun, taipeiHour } from "./evening_post.js";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore } from "firebase-admin/firestore";
 import { TW_SYMBOLS, TW_OTC } from "./tw.js";
-import { stDivSeen } from "../shared/stock/out.js";
+import { stDivSeen } from "../shared/stock/snap.js";
 import { US_SYMBOLS } from "./us.js";
 
 const db = () => getFirestore();

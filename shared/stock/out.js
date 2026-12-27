@@ -28,6 +28,7 @@ import { casSellCap, casSellMoney, casSellTip, casSellView } from "./credit.js";
 import { casCount, casPoolGain, casWorldIn, casWorldOut } from "../casino/book.js";
 import { casTradeLog, casTradeMarkOrder, casTradeMergeSys } from "./trade_log.js";
 import { gsFeePct, gsMatch } from "./grp.js";
+import { stBox, stDay, stN, stSnapLoad, stSnapSave } from "./snap.js";
 import { IN_IDS, casInCostSeed, casInMatch, casInOrder, casInOrderHalt, casInPrice, casInSeen, casInValueApprox, casInView } from "./in.js";
 import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
 import { CAS_STOCK } from "../casino/text.js";
@@ -44,8 +45,6 @@ import { casFxaLatch, casFxaMigHist, casFxaMigHouse, casFxaMigWallet } from "./f
 import { casStkUnpack } from "./pack.js";
 import { CAS_FXA_US } from "./fxa_us_text.js";
 
-const stBox = v => !!v && typeof v === "object" && !Array.isArray(v);
-const stN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
 // 股價用小數兩位（決定 0108：真實價 30～140 元的股票，整數價一格跳 1～3% 會卡住）。錢包的籌碼、成本、手續費、稅、損益仍是整數：
 //   每次真的動錢都在那一步取整數——買進成本無條件進位（玩家多付）、賣出收入無條件捨去（玩家少拿）、手續費進位、稅捨去、成本照比例捨去（跟舊做法一樣）。
 export const stPx = v => (Number.isFinite(+v) && +v > 0 ? Math.round(+v * 100) / 100 : 0); // 價取到小數兩位
@@ -56,7 +55,6 @@ export const stValue = (px, n) => Math.floor(stCents(px) * n / 100); // 持股�
 export const ST_FRAC = 10000; // 零碎股的單位：萬分之壹股（決定 0160）
 export const stUnits = (S, id) => stN(S.own[id]) * ST_FRAC + stN(S.frac && S.frac[id]); // 這支總共幾個單位（整數股 × 萬 ＋ 零碎）
 export const stUnitsValue = (px, u) => Math.floor(stCents(px) * u / ST_FRAC / 100); // u 個單位的市值：捨去
-const stDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const stAddDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const ORDER_KINDS = ["buy", "sell", "stop"];
 export const STOCK_IDS = OUT_STOCKS.map(s => s.id);
@@ -346,11 +344,6 @@ export function casStockPegSync(w, house) {
 }
 // ---------- 配股息（決定 0112） ----------
 // 伺服器把抓到的除息、配股事件放進莊家（functions/stock/div.js 每小時抓 Yahoo，存 stocksDiv/latest；casino.js 每次交易前呼叫這個）。純函式：doc.ev 是 [{ id, kind, ex, amt|r }]
-// 伺服器抓到的事件記「第壹次看到的時間」seen（看得出資料晚幾天到）。old：上次存的；以前就有、沒記到的留空
-export function stDivSeen(old, ev, at) {
-  const key = e => e.kind + "|" + e.id + "|" + e.ex, was = old && new Map(old.map(e => [key(e), e]));
-  return ev.map(e => { const o = was && was.get(key(e)), seen = o ? o.seen : at; return seen ? Object.assign({}, e, { seen }) : e; });
-}
 const stSameEv = (a, b) => a.id === b.id && a.kind === b.kind && Math.abs(Date.parse(a.ex) - Date.parse(b.ex)) <= 10 * 86400000 && Math.abs((a.kind === "div" ? a.amt - b.amt : a.r - b.r) || 0) < 1e-6;
 export function casStockSetDiv(house, doc) {
   const H = casStockHouseFix(house), list = doc && Array.isArray(doc.ev) ? doc.ev : [];
@@ -402,48 +395,6 @@ function casStockDivSync(w, house, S, H) {
     for (const o of H.div.ev) if (o.kind === "div" && o.id === e.id && o.ex > e.ex && o.ex >= S.dv.since && before.has(o.key)) pay(o, bonus);
   }
   stSnapSave(S.dv, start);
-}
-// 持股紀錄：dv.log 是歷史（只存變動，存檔小）；dv.start 照舊格式（每天整份）只留最近壹天。
-//  舊程式（部署中、退版）只看 dv.start：讀得懂、只是沒有歷史；它寫的那幾天換回來時蓋過 log
-export function stSnapLoad(dv) {
-  const full = Object.assign(stSnapOpen(stBox(dv.log) ? dv.log : {}, true), stSnapOpen(stBox(dv.start) ? dv.start : {}, false));
-  return Object.fromEntries(Object.keys(full).filter(stDay).sort().map(d => [d, full[d]]));
-}
-export function stSnapSave(dv, full) {
-  const ds = Object.keys(full).sort(), last = ds[ds.length - 1];
-  if (!last) { dv.start = {}; delete dv.log; return; }
-  dv.log = stSnapPack(full); dv.start = { [last]: Object.assign({}, full[last]) };
-}
-// 只存變動：最早那天整份，之後只記跟前壹筆不壹樣的，0＝沒了
-export function stSnapOpen(snap, packed) {
-  const out = {}; let cur = {};
-  for (const d of Object.keys(snap).sort()) {
-    cur = Object.assign({}, packed ? cur : null, snap[d]);
-    for (const k of Object.keys(cur)) { const n = stN(cur[k]); if (n > 0) cur[k] = n; else delete cur[k]; }
-    out[d] = cur;
-  }
-  return out;
-}
-export function stSnapPack(full) {
-  const out = {}; let prev = null;
-  for (const d of Object.keys(full).sort()) {
-    const o = full[d], x = {};
-    for (const k of Object.keys(o)) if (o[k] > 0 && (!prev || o[k] !== prev[k])) x[k] = o[k];
-    if (prev) for (const k of Object.keys(prev)) if (prev[k] > 0 && !(o[k] > 0)) x[k] = 0;
-    out[d] = x; prev = o;
-  }
-  return out;
-}
-// 兩個帳戶併成壹個（基金搬家，要在持股相加之前叫）：每天的持股相加。某邊沒有那天的紀錄，用它下壹筆（中間沒動過），沒有就用現在的
-export function stSnapMerge(A, B) {
-  const a = stSnapLoad(A.dv), b = stSnapLoad(B.dv), out = {};
-  const at = (s, own, d) => { const k = Object.keys(s).sort().find(x => x >= d); return k ? s[k] : own; };
-  for (const d of Object.keys(Object.assign({}, a, b))) {
-    const o = Object.assign({}, at(a, A.own, d)), p = at(b, B.own, d);
-    for (const id of Object.keys(p)) if (p[id] > 0) o[id] = stN(o[id]) + p[id];
-    out[d] = o;
-  }
-  stSnapSave(A.dv, out);
 }
 function stTwDivPay(w, house, S, H, e, sh) {
   const name = stDef(e.id).name, W = NUM.casino.world;

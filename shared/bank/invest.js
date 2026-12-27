@@ -13,7 +13,8 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { casStockHeld, casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stSnapOpen, stSnapPack, stValue } from "../stock/out.js";
+import { casStockHeld, casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
+import { stSnapOpen, stSnapPack } from "../stock/snap.js";
 import { casFxaOn, casFxaRates } from "../stock/fxa_wallet.js";
 import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
