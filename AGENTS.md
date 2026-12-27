@@ -41,7 +41,7 @@ npm run build          # 打包到 dist/，要成功
 npm run tool -- 排隊    # **寫腳本前先找現成的工具**；沒有才寫，留在 repo 接著改進，同樣的邏輯只留一份
 npm run asset -- 傘    # 做圖前先找現成的圖
 npm run ship|local|doc:new|wt  # 上線、本機環境、寫日誌、開工作副本：tools/README.md
-npm run notice -- --area 賭場 --title "標題" "第壹句"   # 加館方公告（不要手改 shared/game/notices.js）
+npm run notice -- --area 賭場 --level 一般 --title "標題" "第壹句"   # 加館方公告；等級：主打、搬家、一般（決定 0286）
 npm run econ:check     # 改經濟數字（NUM.casino、NUM.auction）前後都要跑，紅字不准合併（docs/操作/經濟自我檢查.md）
 npm run tune -- NUM.路徑=值 --dry   # 調數值走這裡
 ```
