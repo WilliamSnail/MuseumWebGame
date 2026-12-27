@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, "../../..");
 walk(async () => {
   const { nwBal } = await import(pathToFileURL(path.join(ROOT, "shared/world/core.js")).href);
   const A = await screen("甲桌人", 1366, 650), B = await screen("乙桌人", 375, 740), C = await screen("丙桌人", 375, 740), D = await screen("丁館友", 375, 740), E = await screen("戊館友", 375, 740);
-  const ID = { bin: "v-bin", wei: "v-wei", jie: "v-jie", ma: "v-weima" }, NAME = { bin: "彬彬", wei: "阿偉", jie: "杰哥", ma: "阿嬤" };
+  const ID = { bin: "v-bin", wei: "v-wei", jie: "v-jie", ma: "v-weima" }, NAME = { bin: "彬彬", wei: "阿偉", jie: "杰哥", ma: "阿偉的阿嬤" };
 
   // 旅客檔裡這幾種時候的話（只比對，不印出來）
   const linesOf = (k, kind) => { const out = []; const dig = o => { if (!o || typeof o !== "object") return; for (const [n, v] of Object.entries(o)) { if (n === kind && Array.isArray(v)) out.push(...v.filter(x => typeof x === "string")); else dig(v); } }; dig(JSON.parse(fs.readFileSync(path.join(ROOT, "content/npc", ID[k] + ".json"), "utf8"))); return out.flatMap(x => x.split("｜")); };
