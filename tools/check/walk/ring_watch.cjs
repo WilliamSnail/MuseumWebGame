@@ -68,10 +68,12 @@ walk(async () => {
   await A.setWallet(x => { x.chips = RICH; });
   const pid = await godTable(A, B);
   const tab = () => doc("casinoHoldem/" + pid), view = X => X.view("casinoHoldem", pid);
-  const invite = async () => { for (let n = 0; n < 4 && Object.keys((await tab()).seats).filter(x => x.startsWith("npc:")).length < 3; n++) for (const X of [A, B]) { const w = await X.call("casinoHoldem", { act: "npcWho", pid }); for (const y of w.who || []) { const r = await X.call("casinoHoldem", { act: "npcInvite", pid, npc: y.id }); if (r.invite && r.invite.accepted) break; } } };
+  // 只有這四位有戒指、手錶的台詞（HD_ITEM_OPEN）：只請他們，別的客人不請
+  const four = Object.keys(HD_ITEM_OPEN.watch), off = new Set();
+  const seatedFour = async () => Object.keys((await tab()).seats).filter(x => four.some(id => x === "npc:" + id)).length;
+  const invite = async () => { for (let n = 0; n < 3 && (await seatedFour()) < 3; n++) for (const X of [A, B]) { const w = await X.call("casinoHoldem", { act: "npcWho", pid }); for (const y of w.off || []) if (four.includes(y.id)) off.add(y.why); for (const y of (w.who || []).filter(y => four.includes(y.id))) { const r = await X.call("casinoHoldem", { act: "npcInvite", pid, npc: y.id }); if (r.invite && r.invite.accepted) break; } } };
   await invite();
-  const guests = () => tab().then(t => Object.keys(t.seats).filter(x => x.startsWith("npc:")).length);
-  ck("有旅客坐下", (await guests()) > 0, (await guests()) + " 位");
+  ck("有接話的旅客坐下", (await seatedFour()) > 0, (await seatedFour()) + " 位" + (off.size ? "｜請不到的原因 " + [...off].join("、") : ""));
 
   const talk = new Map(); // 這張桌上說過的話：手號＋內容
   const note = async () => { const t = await tab(); for (const y of t.talk || []) talk.set(y.hand + "|" + y.text, y); return t; };
