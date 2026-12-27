@@ -1,15 +1,15 @@
 // ================================================================
 //  德州賭神版的出場曲（決定 0274）：坐下時全桌聽到自己選的一小段。純函式。
 //  選哪一首記在錢包 w.hdi.tune（沒有這欄＝不放，預設）；只有賭神版的桌子把它寫進座位的樣子。
-//  口袋收音機（NUM.casino.holdem.items.radio）：一手開打到結束，自己按一下把一首放給全桌聽。每人本來就有、不會用完；
-//    放哪一首另外記在 w.hdi.radio（沒選過＝跟出場曲一樣）；一人一手一次，全桌前一段放完才能放下一段。不影響牌和錢。
+//  口袋收音機（NUM.casino.holdem.items.radio）：一手開打起、結算時也行，到下一手發牌為止，自己按一下把一首放給全桌聽。每人本來就有、不會用完；
+//    放哪一首另外記在 w.hdi.radio（沒選過＝跟出場曲一樣）；一人一手一次，全桌前一段放完才能放下一段（照那首歌的長度鎖，跨到下一手也一樣）。不影響牌和錢。
 //  聲音是 web/public/sfx/ 的檔（file 是 sfx_files.js 的 id；翊文用 Suno 做的，決定 0275），按鈕在 web/src/rooms/casino/holdem_tune.js。
 // ================================================================
 import { NUM } from "../core/config.js";
 import { hiFix } from "./holdem_items.js";
 
-// id 存在錢包裡，換歌不改 id：選過的人不用重選
-export const HD_TUNES = [{ id: "a", name: "亮相", file: "tune-a" }, { id: "b", name: "登場", file: "tune-b" }, { id: "c", name: "壓軸", file: "tune-c" }, { id: "d", name: "滿堂彩", file: "tune-d" }, { id: "e", name: "全開", file: "tune-e" }, { id: "f", name: "駕到", file: "tune-f" }, { id: "g", name: "風雲", file: "tune-g" }, { id: "h", name: "闊步", file: "tune-h" }];
+// id 存在錢包裡，換歌不改 id：選過的人不用重選。sec 是聲音檔幾秒（無條件進位到 0.1），收音機照它鎖；換檔要跟著改（test/casino/tune.test.cjs 會擋）
+export const HD_TUNES = [{ id: "a", name: "亮相", file: "tune-a", sec: 3.9 }, { id: "b", name: "登場", file: "tune-b", sec: 4.3 }, { id: "c", name: "壓軸", file: "tune-c", sec: 5.9 }, { id: "d", name: "滿堂彩", file: "tune-d", sec: 5.8 }, { id: "e", name: "全開", file: "tune-e", sec: 5.5 }, { id: "f", name: "駕到", file: "tune-f", sec: 5.9 }, { id: "g", name: "風雲", file: "tune-g", sec: 8.9 }, { id: "h", name: "闊步", file: "tune-h", sec: 7.7 }];
 const tnOk = id => HD_TUNES.some(x => x.id === id);
 const tnOf = w => (w && w.hdi && tnOk(w.hdi.tune) ? w.hdi.tune : "");
 
@@ -29,7 +29,7 @@ const rdBusy = (t, now) => !!(t.hiRadio && now < t.hiRadio.until);
 function casRadioWhy(t, uid, now) {
   const s = t.seats[uid];
   if (!s) return "你不在這桌。";
-  if (t.phase !== "play") return "開局以後才能放。";
+  if (t.phase !== "play" && t.phase !== "over") return "開局以後才能放。"; // 結算也能放（翊文 12-27）
   if (s.hi && s.hi.radio) return "這手放過了。";
   return rdBusy(t, now) ? "等這首放完。" : "";
 }
@@ -47,7 +47,7 @@ export function casRadioPlay(t, uid, d, ctx, now) {
   if (!tune) return no("先選一首。");
   if (id) hiFix(w).radio = id;
   (s.hi && typeof s.hi === "object" ? s.hi : (s.hi = {})).radio = tune;
-  t.hiRadio = { until: now + NUM.casino.holdem.items.tuneMs };
+  t.hiRadio = { until: now + Math.round(HD_TUNES.find(x => x.id === tune).sec * 1000) };
   (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push({ k: "radio", uid, nick: s.nick, tune, at: t.acts | 0 });
   return { ok: true, tune };
 }
