@@ -327,11 +327,13 @@ function inviteSheet(st) {
     ...off.map(x => guestCard(x, null, h("small", { class: "race-guest-why" }, x.why), " off"))];
   const full = st.view.who.filter(w => w.npc && !w.away).length >= TRAVELERS; // 站滿了：只留等著走過來的（可以取消）
   const guests = full ? cards.slice(0, coming.length) : cards;
-  return sheetBox(st, "邀人來看賽馬",
+  const box = sheetBox(st, "邀人來看賽馬",
     ...friendInvites({ kind: "race", present: st.view.who.map(w => w.uid), sent: st.asked, label: "邀他來看", redraw: () => { if (alive(st)) draw(); } }),
     h("h4", { class: "cas-ni cas-ni-h" }, "館裡的旅客"),
     full ? h("p", { class: "cas-ni-empty" }, "旅客站滿了，等有人走。") : null,
     !st.guests ? h("p", null, "正在看誰有空……") : guests.length ? h("div", { class: "race-guests" }, guests) : full ? null : h("p", null, st.guestsWhy || "現在沒有旅客有空。"));
+  box.classList.add("race-askbox");
+  return box;
 }
 // 怎麼玩：原本寫在畫面右邊的說明搬到這裡。數字讀 NUM
 function howSheet(st) {
