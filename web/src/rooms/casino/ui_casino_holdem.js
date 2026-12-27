@@ -11,7 +11,7 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { NET } from "../../core/net_firebase.js";
 import { dropAsk, leaveAsk, onJoinReply, openBlock, openCount, watchTables } from "./holdem_open.js";
 import { ADDONS, PANELS, setChips } from "../../core/ui_core.js"; import { UI, btn, h, icon, note, snd } from "../../core/ui_dom.js";
-import { PARTY_HOOKS } from "../../panels/ui_party.js";
+import { PARTY_HOOKS, cardInvite } from "../../panels/ui_party.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { casSfx } from "../../fx/casino_sfx.js";
 import { markWait, waitIn } from "./casino_mark.js";
@@ -376,3 +376,13 @@ PARTY_HOOKS.holdem = {
   say: m => { if (m.joined) note(`${m.joined} 坐下來了。`, "good"); if (m.left) note(`${m.left} 離桌了。`); },
 };
 NET.on("logout", () => { if (H) H.m.close(); });
+
+// 館友小卡「邀請同桌打德州」：自己坐在德州桌上（框關了、還沒離桌也算）才出現。在不在德州隊伍裡就是在不在桌上
+let atTable = false, offAt = null;
+const watchSeat = () => {
+  if (NET.state === "online" && !offAt && NET.me) offAt = NET.watch(`partyOf/${NET.me.id}`, async pid => { const p = pid ? await NET.read(`parties/${pid}`) : null; atTable = !!p && p.kind === "holdem"; });
+  else if (NET.state === "stopped" && offAt) { offAt(); offAt = null; atTable = false; }
+};
+NET.on("status", watchSeat);
+NET.on("logout", () => { if (offAt) offAt(); offAt = null; atTable = false; });
+cardInvite("holdem", "holdem", () => atTable);
