@@ -149,6 +149,7 @@ body:has(.nb-table .hd-board) .fx-toasts { top: calc(34.4% + 12px); } @media (mi
 .seats-coming.on-felt .btn { min-height: 36px; padding-top: 0; padding-bottom: 0; margin: 0; }
 .seats-coming p { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
 /* 約的人佔的那個空位（決定 0278） */
-.seats-empty.seats-wait { grid-template-columns: 32px minmax(0, 1fr); cursor: default; overflow: visible; background: #1B120CD9; border-color: #D9B45A; }
-.seats-empty.seats-wait .seats-face { grid-row: 1 / 3; width: 32px; height: 32px; } .seats-empty.seats-wait > span { grid-column: 2; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; color: #FFF3CF; font-size: var(--type-small); white-space: nowrap; }
+.seats-empty.seats-wait { cursor: default; overflow: visible; background: #1B120CD9; border-color: #D9B45A; }
+.seats-empty.seats-wait > i { background: none; } .seats-empty.seats-wait .seats-face { width: 100%; height: 100%; }
+.seats-empty.seats-wait > b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 18px; } .seats-empty.seats-wait > small { white-space: nowrap; }
 .seats-wait-x { position: absolute; top: -20px; right: -10px; width: 40px; height: 40px; display: grid; place-content: center; padding: 0; border: 0; background: radial-gradient(circle, #6E2A1E 0 13px, #E7C66B 13px 14px, transparent 14.5px); color: #FFF3CF; cursor: pointer; }

@@ -392,7 +392,7 @@ function casTNpcMove(t, ctx, now) {
   if (!ctx.house || !ctx.house.npcCas) return false;
   let changed = casTNpcLeave(t, ctx, now);
   // 約定說他在這桌、其實沒有椅子：記號拿掉（原桌早就收了他）
-  for (const [id, w] of Object.entries(ctx.house.npcCas.wait || {})) if (w && w.from === t.pid && (!w.fg || w.fg === "bj") && !t.seats["n~" + id] && ((ctx.house.npcCas.at || {})[id] || {}).pid === t.pid) { npcCasFree(ctx.house, id, t.pid); changed = true; }
+  for (const [id, w] of Object.entries(ctx.house.npcCas.wait || {})) if (w && w.from === t.pid && (w.fg === "bj" || (!w.fg && !(((ctx.house.npcCas.at || {})[id] || {}).until > now))) && !t.seats["n~" + id] && ((ctx.house.npcCas.at || {})[id] || {}).pid === t.pid) { npcCasFree(ctx.house, id, t.pid); changed = true; }
   for (const [id, w] of npcMvComing(ctx.house, now, t.pid, "bj")) {
     if ((ctx.house.npcCas.at || {})[id]) continue; // 原桌還沒放人
     const n = (ctx.npcList || []).find(x => x && x.id === id), h = t.seats[w.host];

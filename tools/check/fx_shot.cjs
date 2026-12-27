@@ -60,6 +60,15 @@ const CASES = {
   // 老K 的手伸著的時候翻最後一張公共牌（0.8 秒）：手要先收掉，不蓋到新的牌。只看 360 寬：390 寬的手本來就沒蓋到那張。收完的時間記在 window.__away
   翻牌先收手: { url: "mock&holdem=play&god#casino:德州", sizes: [SMALL], at: [700, 900, 1200, 1800], ready: "!!document.querySelector('.hdi-item.ring')", load: "import('/src/rooms/casino/holdem_act_3d.js').then(async m=>{await m.ready(m.bothWorn('ring','ring-gold'));window.__act=m;return 1})", begin: "(()=>{const s=document.querySelector('.nb-surface');window.__away=null;let at=0;const t0=performance.now();window.__act.playItem(s,{k:'ring',also:'ring-gold',from:s.querySelector('.seats-seat[data-uid=\"u-kk\"]'),mine:false,done:()=>{window.__away=performance.now()-at}});const flip=()=>{if(performance.now()-t0<800){requestAnimationFrame(flip);return}at=performance.now();const h=s.querySelector('.hd-board .cas-hand'),c=h.querySelector('.cas-card:last-child').cloneNode(true),slot=s.querySelector('.hd-board .blackjack-slots span');h.append(c);if(slot)slot.remove()};requestAnimationFrame(flip);return 1})()", after: "window.__away!=null&&window.__away<600", always: true },
   德州名牌徽章22: { url: "mock&god&worn&holdem=over#casino:德州", sizes: [SMALL], ready: "!!document.querySelector('.hd-worn img')", load: "(()=>{const s=document.createElement('style');s.textContent='.hd-worn.hd-worn{--w:22px}';document.head.append(s)})(),new Promise(r=>setTimeout(r,1500))", begin: "1", still: true, always: true },
+  // 道具擺在桌上（靜態）：先看放不放得下
+  ...Object.fromEntries((() => {
+    const PH360 = SMALL, LAP = ["筆電", 1366, 650, 1], Q = s => "document.querySelector('" + s + "')";
+    // 收音機還沒開（分支另外做）：拿巧克力那格複製壹個，只看放不放得下
+    const radio = "{const c=" + Q(".hdi-item.choco") + ",r=c.cloneNode(true);r.className='hdi-item radio';r.querySelector('img').src=r.querySelector('img').src.replace('desk-choco','desk-radio');r.querySelector('b').textContent=innerWidth<=1500?'音樂':'收音機';r.querySelector('em')?.remove();c.before(r);}";
+    const out = "{const w=" + Q(".hdi-item.west") + ";w.classList.add('off','out');w.querySelector('em').textContent='用完';}";
+    return [["德州桌上道具", "play&watch=gear&worn", ""], ["德州桌上道具看錶", "play&watch=gear&worn", Q(".hdi-watch") + ".click();"], ["德州桌上道具八樣", "play", radio], ["德州桌上道具六樣", "play", Q(".hdi-item.ink") + ".remove();" + Q(".hdi-item.swap") + ".remove();"], ["德州桌上道具用完", "play", out], ["德州桌上道具等別人", "other", ""], ["德州桌上道具結果", "over&watch=gear&worn", ""], ["德州桌上道具拿起來", "play", Q(".hdi-item.ring") + ".click();"]]
+      .map(([k, m, tap]) => [k, { url: "mock&holdem=" + m.replace(/^(\w+)/, "$1&god&ink&edit") + "#casino:德州", sizes: [LAP, PH360, ["長手機", 412, 915, 1], PC], ready: "!!" + Q(".hdi-item img"), load: "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(600);" + tap + "await W(900);return 1})()", begin: "1", still: true, always: true }]);
+  })()),
   打牌拿到傳統版: { url: "mock&holdem=over&got=choco,west#casino:德州", sizes: [SMALL], at: [300, 700, 1200], on: ".hdi-got", always: true },
   ...Object.fromEntries([["德州小卡等人", "wait"], ["德州小卡別人回合", "other"], ["德州小卡輪到我", "play"], ["德州小卡結果", "over"]].map(([k, m]) => [k, { url: "mock&god&holdem=" + m + "#casino:德州", sizes: [PH, SMALL, ["長手機", 412, 915, 1], PC, BIG], ready: "!!document.querySelector('.hdi-item.west')", load: "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('.hdi-item.west').click();await W(900);return 1})()", begin: "1", still: true }])),
   看手錶: { url: "mock&holdem=play&god&wear=gear#casino:德州", sizes: [PC, SMALL], at: [250, 500, 900, 1300, 1600, 2000], ready: "!!document.querySelector('.hdi-item.ring')", load: "import('/src/rooms/casino/holdem_act_3d.js').then(async m=>{await m.ready('ring-gear');document.querySelector('.hdi-item.ring').click()}).then(()=>new Promise(r=>setTimeout(r,600))).then(()=>1)", begin: "document.querySelector('.hdi-go .btn.primary').click()" },
@@ -77,7 +86,7 @@ module.exports = { CASES };
 if (require.main !== module) return;
 
 const U = require("./ui_check.cjs"), sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/立體動畫")), only = arg("--only", ""); fs.mkdirSync(out, { recursive: true });
-if (!only) { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("立體動畫照相"); }
+{ const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("立體動畫照相"); }
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
 const HOOK = `(()=>{window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
 const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};
