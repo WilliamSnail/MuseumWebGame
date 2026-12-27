@@ -162,5 +162,29 @@ walk(async () => {
     const L = ra.invite && ra.invite.coming ? B : A; await dialog(L, "bin"); await sleep(1000); await L.shot("兩桌搶_沒約到的名單");
     ck("兩桌搶：沒約到的名單上寫有人約了", await L.has(text("有人約他了"))); await closeDialog(L);
   });
+
+  // ---------- 6. 賽馬頁直接關分頁 ----------
+  await run("賽馬關分頁", async () => {
+    await reset();
+    await C.casino("賽馬"); await sleep(1500);
+    let r; for (let i = 0; i < 8; i++) { r = await C.call("casinoRace", { act: "npcInvite", npc: ID.ma }); if (!r.invite || r.invite.accepted) break; await sleep(500); }
+    const at = async () => (((await house()).npcCas || {}).at || {})[ID.ma];
+    ck("賽馬：他坐到跑道邊", ((await at()) || {}).pid === "race", r.reason || "");
+    await C.B.send("Page.navigate", { url: "about:blank" });
+    await sleep(100000); // 超過「還在看」的 90 秒
+    const left = await at(); log("關掉 100 秒後的記號：", left ? `${left.pid}，還剩 ${Math.round((left.until - Date.now()) / 60000)} 分鐘` : "沒有了");
+    const pb = await open(B, bj), early = await B.call(bj.fn, { act: "npcInvite", pid: pb, npc: ID.ma });
+    log("關掉 100 秒後邀：", early.invite ? (early.invite.accepted ? "答應" : "婉拒") : early.reason);
+    if (!(early.invite && early.invite.accepted)) {
+      // 不等整段時間：把記號的期限改到剛剛，當作時間過了
+      await putHouse(h => { const x = (h.npcCas.at || {})[ID.ma]; if (x && x.pid === "race") x.until = Date.now() - 1000; });
+      for (const [G, X] of [[bj, B], [hd, A]]) {
+        const pid = G === bj ? pb : await open(A, hd), w = await X.call(G.fn, { act: "npcWho", pid });
+        ck(`期限過了：${G.name}的名單有他`, (w.who || []).some(x => x.id === ID.ma), ((w.off || []).find(x => x.id === ID.ma) || {}).why || "");
+      }
+      await dialog(B, "ma"); await sleep(800); await B.shot("賽馬關分頁_1_名單"); await pressInvite(B, "ma"); await closeDialog(B); await sleep(1500);
+      ck("期限過了：邀得到、坐得下", !!seatOf(await view(B, bj, pb), bj, "ma")); await B.shot("賽馬關分頁_2_坐下");
+    }
+  });
   await reset();
 });
