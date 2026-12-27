@@ -181,7 +181,6 @@ const pic = (name, cls) => h("img", { class: "bank-pic " + (cls || ""), src: `/u
 const panel = (title, aside, ...kids) => h("section", { class: "bank-panel" }, h("header", { class: "bank-ph" }, h("b", null, title), aside ? h("small", null, aside) : null), ...kids);
 const ledger = (cols, rows, cls) => h("div", { class: "bank-book " + (cls || ""), role: "table" },
   h("div", { class: "bank-bh", role: "row" }, cols.map(c => h("span", { role: "columnheader" }, c))), ...rows);
-const spark = hist => { const lo = Math.min(...hist), hi = Math.max(...hist), span = Math.max(1, hi - lo); return h("div", { class: "bank-spark", "aria-hidden": "true" }, hist.map((v, i) => h("i", { class: i === hist.length - 1 ? "last" : "", style: { height: 22 + (v - lo) / span * 70 + "%" } }))); };
 
 // ---------- 頁籤的內容 ----------
 function savePane(v) {
@@ -327,10 +326,10 @@ function twSess(S, s) {
     if (!open) return { state, mk: "us", from: "", to: "", mid: "", slots: g.len, step: 1, offset: off, at: "" };
     return { state, mk: "us", from: at(0), to: at(g.len), mid: at(g.len / 2), startAt: at(g.start || 0), first: g.night > 0 && (g.start || 0) < g.night ? "盤後" : preAt ? "夜盤" : "盤前", reg, preAt, nightAt, seg, night: seg === "night", pre: seg === "pre", slots: g.len, step: 1, offset: off, at: n ? at(cur) : "" };
   }
-  const g = tw ? Object.assign({ from: 540, len: 270, step: 1 }, S.tw) : s.market === "in" ? Object.assign({ from: 300, len: 75, step: 15 }, S.inDay) : null;
+  const g = tw ? Object.assign({ from: 540, len: 270, step: 1 }, S.tw) : s.market === "in" || s.market === "grp" ? Object.assign({ from: 300, len: 75, step: 15 }, S.inDay) : null; // 集團股跟館內店同一套時段
   if (!g) return null;
   const step = g.step || 1;
-  const state = tw ? (s.twState === "closed" && !n ? "noopen" : s.twState || "closed") : s.halted ? "halt" : "open";
+  const state = tw ? (s.twState === "closed" && !n ? "noopen" : s.twState || "closed") : s.halted ? (s.market === "grp" ? "closed" : "halt") : "open";
   const to = g.from + (step === 1 ? g.len : (g.len - 1) * step);
   return { state, mk: s.market, from: hhmm(g.from), to: hhmm(to), mid: hhmm(Math.round((g.from + to) / 2)), slots: g.len, step, offset: off, at: n ? hhmm(g.from + (off + n - 1) * step) : "" };
 }
@@ -831,7 +830,7 @@ function reportPane(v) {
       v.stocks && v.stocks.maker ? fold("莊家和投資人在買什麼", panel("莊家和投資人在買什麼", "他們的買賣大家都看得到", h("ul", { class: "bank-who" }, (v.stocks.maker || []).map(x => h("li", null, h("b", null, x.who), x.does))))) : null));
 }
 // 集團股那頁在 bank_gstock.js（12-11 拆出去）
-const gsPane = v => gstockPane(v, { bankDo, confirmTrade, panel, seg, form, upDown, soon, levTrade, positionsPanel, spark, KIND_TEXT, fp });
+const gsPane = v => gstockPane(v, { bankDo, confirmTrade, panel, seg, form, upDown, soon, levTrade, positionsPanel, chart, sess: twSess, KIND_TEXT, fp });
 // 股票頁籤（翊文 11-20：集團股併進來）：上面一排切「台股・美股・館內股」和「集團股」；選集團股畫集團股那套，銀行說明預設跳「集團股」。成交紀錄之後放這裡
 const stockHome = v => { if (v.lead) return stockPane(Object.assign({}, v, { grpsw: seg([["std", "一般股"], ["grp", "集團股", true]], "std", () => {}, "kind bank-grpsw") })); const hasG = v.gs && v.gs.list && v.gs.list.length, grp = UI.bankGrp === "grp"; if (!hasG || !v.stocks) return hasG ? gsPane(v) : stockPane(v); const sw = seg([["std", "一般股"], ["grp", "集團股"]], grp ? "grp" : "std", k => { UI.bankGrp = k; rerender(); }, "kind bank-grpsw"); if (!grp) return stockPane(Object.assign({}, v, { grpsw: sw })); return gsPane(Object.assign({}, v, { grpsw: sw })); };
 const flowReload = () => { if (UI.screen === "bank" && UI.bankTab === "flow" && !UI.bankLoading) bankLoad(); }; // 金流頁籤開著：每 45 秒重拿（bank_flow.js 排）
