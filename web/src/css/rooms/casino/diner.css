@@ -143,7 +143,7 @@
 .dn-tab img { flex: none; width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
 .dn-tab:not(.on):hover { filter: brightness(1.18); }
 .dn-tab.on { background: linear-gradient(#FBEBBE, #E3BE6C); box-shadow: inset 0 0 0 2px #FFF3CF, 0 0 12px rgba(255, 214, 120, .55), 0 3px 4px rgba(0, 0, 0, .45); color: #3A2410; }
-@media (max-width: 760px) { .dn-tabs { gap: 4px; } .dn-tab { gap: 2px; padding: 4px; font-size: var(--type-small); } .dn-tab img { width: 30px; height: 30px; } }
+@media (max-width: 760px) { .dn-tabs { gap: 4px; } .dn-tab { flex-direction: column; gap: 0; padding: 4px; line-height: 1.3; } .dn-tab img { width: 36px; height: 36px; } }
 
 /* ---------- 戒指、手錶：戴著的那張金框，「戴著」不是鈕（沒有按鈕的樣子） ---------- */
 .dn-rule { font-size: var(--type-small); line-height: 1.5; color: #EADFC6; }
