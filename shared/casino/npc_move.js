@@ -31,8 +31,6 @@ export function npcMvWait(house, id, now) {
 }
 // 椅子的記號過期了（跟 npcCasAway 同一條：常客到期就算，別人多給 10 分鐘）：那桌很久沒人碰
 const mvOld = (at, id, now) => mvNum(at.until) + (NUM.casino.npcCas.sure.includes(id) ? 0 : 600000) <= now;
-// 這位現在在哪（給桌號 pid、g 的人看）：free 沒有椅子｜here 就在這桌｜table 在別桌，可以約｜stale 記號過期、原桌可能還坐著他（照樣邀得到、走得過來，原桌先放人、退錢）｜asked 別人先約了｜mine 這桌約了｜rest 剛換過桌｜dive 在地下｜race 在跑道邊（還不能約，等賽馬那桌接上）
-// 過期的賽馬記號當沒有；21 點、德州不行：館友坐著不下注，記號不續，人還在桌上
 export function npcMvWhere(house, id, now, pid, g) {
   if (mvDiving(house, id, now)) return "dive";
   const w = npcMvWait(house, id, now);
@@ -40,8 +38,7 @@ export function npcMvWhere(house, id, now, pid, g) {
   const at = mvAtOf(house, id);
   if (!at) return "free";
   if (at.pid === pid && (!at.g || at.g === g)) return "here";
-  if (at.pid === "race") return mvOld(at, id, now) ? "free" : "race"; // 跑道邊的沒有籌碼在桌上
-  if (mvOld(at, id, now)) return "stale";
+  if (mvOld(at, id, now)) return at.pid === "race" ? "free" : "stale"; // 跑道邊的沒有籌碼在桌上
   return npcMvRest(house, id, now) > 0 ? "rest" : "table";
 }
 export const npcMvRest = (house, id, now) => Math.max(0, mvNum(mvBox(house.npcCas) && mvBox(house.npcCas.moved) ? house.npcCas.moved[id] : 0) + NUM.casino.npcCas.move.restMs - now);
@@ -72,7 +69,7 @@ export function npcMvNo(house, id, now, where) {
   if (where === "asked") return "有人約他了";
   if (where === "mine") return "已經約好了，打完這手就過來";
   if (where === "rest") return `他剛換過桌，${Math.ceil(npcMvRest(house, id, now) / 60000)} 分鐘後再邀`;
-  return where === "dive" || where === "race" ? "他已經跟別人去玩了" : null;
+  return where === "dive" ? "他已經跟別人去玩了" : null;
 }
 // 約定收掉以後，原桌要再推一下（把「打完去哪」拿掉）：記在 ctx.mvAlso，伺服器照著推
 export function npcMvBack(ctx, w) {
@@ -92,7 +89,7 @@ export const npcMvLate = (old, list, now) => (old || []).filter(x => x.until <= 
 export function npcMvBook(house, day, id, now, pid, g, host) {
   npcCasFix(house, day);
   const at = mvAtOf(house, id);
-  mvWaits(house)[id] = { to: pid, g, host: host || null, from: at ? at.pid : null, fg: at ? at.g || null : null, until: now + NUM.casino.npcCas.move.waitMs };
+  mvWaits(house)[id] = { to: pid, g, host: host || null, from: at ? at.pid : null, fg: at ? at.g || (at.pid === "race" ? "race" : null) : null, until: now + NUM.casino.npcCas.move.waitMs };
 }
 export function npcMvDrop(house, id) { if (mvBox(house.npcCas) && mvBox(house.npcCas.wait)) delete house.npcCas.wait[id]; }
 // 約定的人收回（只有他自己約的那一筆）

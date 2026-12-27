@@ -50,7 +50,7 @@ T("收音機：關著什麼都不加、按不動", G => {
 T("收音機：開打才能按、先選一首、一人一手一次、前一首放完才輪下一首、蓋牌也能按", G => {
   G.NUM.casino.holdem.items.radio = true;
   const w = table(G, "god"); assert.strictEqual(press(G, w, "A", { tune: "a" }).reason, "開局以後才能放。");
-  const x = playing(G), ms = G.NUM.casino.holdem.items.tuneMs;
+  const x = playing(G), ms = G.HD_TUNES.find(t => t.id === "e").sec * 1000;
   assert.strictEqual(press(G, x, "A").reason, "先選一首。");
   assert.ok(!press(G, x, "A", { tune: "zz" }).ok);
   assert.ok(press(G, x, "A", { tune: "e" }).ok); assert.strictEqual(x.ctx.wallets.A.hdi.radio, "e"); assert.ok(!x.ctx.wallets.A.hdi.tune, "跟出場曲分開");
@@ -61,6 +61,21 @@ T("收音機：開打才能按、先選一首、一人一手一次、前一首�
   G.casTuneSet(x.ctx.wallets.B, "c"); x.t.seats.B.st = "fold";
   assert.strictEqual(press(G, x, "B", {}, NOW + ms).tune, "c", "沒選過收音機的先跟出場曲一樣");
   assert.strictEqual(press(G, x, "A", { hand: x.t.hand - 1 }).stale, true);
+});
+T("收音機：結算時也能放；同一手第二次被擋、跨到下一手鎖還在、晚到的重送不會再放（翊文 12-27）", G => {
+  G.NUM.casino.holdem.items.radio = true;
+  const x = playing(G), sec = id => G.HD_TUNES.find(t => t.id === id).sec * 1000;
+  x.t.phase = "over";
+  assert.strictEqual(G.casHView(x.t, "A", NOW, x.ctx).radio.why, "");
+  assert.ok(press(G, x, "A", { tune: "g" }).ok); assert.strictEqual(x.t.hiRadio.until, NOW + sec("g"), "照那首的長度鎖");
+  assert.ok(press(G, x, "A", { tune: "g" }).again); assert.strictEqual(press(G, x, "A", { tune: "a" }).reason, "這手放過了。");
+  const hand = x.t.hand;
+  assert.ok(G.casHStart(x.t, x.ctx, NOW + 1000).ok); assert.strictEqual(x.t.hand, hand + 1);
+  assert.strictEqual(press(G, x, "A", { hand, tune: "g" }, NOW + 1500).stale, true, "上一手的重送不在這手再放一次");
+  assert.ok(!x.t.seats.A.hi || !x.t.seats.A.hi.radio);
+  assert.strictEqual(press(G, x, "A", { tune: "a" }, NOW + 2000).reason, "等這首放完。", "跨到下一手，鎖還在");
+  assert.ok(press(G, x, "A", { tune: "a" }, NOW + sec("g")).ok); assert.strictEqual(x.t.hiRadio.until, NOW + sec("g") + sec("a"));
+  x.t.phase = "wait"; assert.strictEqual(press(G, x, "B", { tune: "a" }, NOW + 60000).reason, "開局以後才能放。");
 });
 T("收音機：傳統版沒有", G => {
   G.NUM.casino.holdem.items.radio = true;
@@ -78,9 +93,9 @@ const mp3Sec = b => {
   }
   return sec;
 };
-T("每首都放得完：長度不超過 tuneMs", G => {
+T("每首都放得完：長度不超過 tuneMs，寫的秒數跟聲音檔對得上", G => {
   const fs = require("fs"), path = require("path");
-  for (const x of G.HD_TUNES) { const s = mp3Sec(fs.readFileSync(path.join(__dirname, "../../web/public/sfx", x.file + ".mp3"))); assert.ok(s > 1 && s <= G.NUM.casino.holdem.items.tuneMs / 1000, x.name + " " + s.toFixed(2) + " 秒"); }
+  for (const x of G.HD_TUNES) { const s = mp3Sec(fs.readFileSync(path.join(__dirname, "../../web/public/sfx", x.file + ".mp3"))); assert.ok(s > 1 && s <= G.NUM.casino.holdem.items.tuneMs / 1000, x.name + " " + s.toFixed(2) + " 秒"); assert.ok(x.sec >= s && x.sec - s < 0.3 && x.sec <= G.NUM.casino.holdem.items.tuneMs / 1000, x.name + "：寫 " + x.sec + "，實際 " + s.toFixed(2)); }
 });
 console.log(`tune: ${pass} 通過，${fail} 失敗`);
 process.exit(fail ? 1 : 0);
