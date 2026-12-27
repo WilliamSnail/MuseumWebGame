@@ -166,7 +166,6 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 .l2-todo.done b { text-decoration: line-through; text-decoration-color: rgba(42,30,22,.5); }
 .l2-todo.done small { padding-right: 34px; }
 body.reduce-motion .l2-todo.on::after, body.reduce-motion .l2-room.is-goal::before { animation: none; opacity: .7; }
-@media (prefers-reduced-motion: reduce) { .l2-todo.on::after, .l2-room.is-goal::before { animation: none; opacity: .7; } }
 .l2-empty { margin: 0; font-size: .85rem; color: #CDB98C; }
 .l2-seals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .l2-seal { border: 0; padding: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; color: inherit; font: inherit; }

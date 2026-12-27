@@ -22,7 +22,6 @@
 .seats .sa-card.sa-card.sa-card.at-over { position: absolute; z-index: 7; left: 50%; top: 4px; translate: -50% 0; max-width: calc(100cqw - 16px); padding: 4px 8px; border: 2px solid #FFD34D; border-radius: 10px; background: #1C0F08F7; box-shadow: 0 6px 18px #000A; animation: none; }
 .sa-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 @keyframes sa-in { from { opacity: 0; translate: 0 10px; } }
-@media (prefers-reduced-motion: reduce) { .seats .sa-card.sa-card.sa-card { animation: none; } }
 /* 手機直拿：德州那格上下只有 100 高（公共牌到自己的牌），要壹行放得下十個字；21 點左邊有別家下的注，窄壹點、可以兩行 */
 @media (max-width: 760px) and (orientation: portrait) {
   .seats .sa-card.sa-card.sa-card { width: 148px; gap: 2px; } .seats.hd-felt .sa-card.sa-card.sa-card { width: 190px; } .seats.hd-felt .sa-card.sa-card.sa-card:not(.at-top) { margin-bottom: 4px; } .seats.hd-felt .sa-card.sa-card .seats-plate { border-block-width: 3px; padding-block: 0; } .seats.hd-felt:has(.sa-card) .hd-pot > .hd-stage { display: none; } /* 小卡掛著的時候，「轉牌・剩 3 人」那行的位置讓給它 */

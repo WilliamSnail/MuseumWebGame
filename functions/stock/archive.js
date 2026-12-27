@@ -4,7 +4,7 @@
 //  開關關著時不寫也不讀。
 import { casFxDropped, casFxWithOld, casFxaNeedDays, casUsClosed } from "../shared/stock/fxa_keep.js";
 import { casFxaOn } from "../shared/stock/fxa_wallet.js";
-import { stockDailyAdd, stockDailyMark, stockDailyMiss } from "../shared/stock/daily.js";
+import { gsDailyAdd, stockDailyAdd, stockDailyMark, stockDailyMiss } from "../shared/stock/daily.js";
 
 const set = (tx, db, col, day, rec) => tx.set(db.doc(`${col}/${day}`), { data: JSON.stringify(rec) });
 export function keepFxDays(tx, db, old, doc) {
@@ -36,6 +36,15 @@ export async function ohlcPrep(tx, db, mk, doc) {
   let arc = null;
   if (s.exists) { try { arc = JSON.parse(s.data().data); } catch (e) { console.error(`stocksDaily/${mk} 解不開，這次不寫`); return () => {}; } }
   return () => { tx.set(ref, { data: JSON.stringify(stockDailyAdd(mk, arc, doc)) }); stockDailyMark(doc); };
+}
+// 集團股的（12-27）：莊家文件裡排著的昨天紀錄搬到 stocksDaily/grp。交易裡、任何寫入之前叫；回傳的函式在存莊家之前叫
+export async function gsOhlcPrep(tx, db, house) {
+  const q = house.gs && house.gs.dq;
+  if (!q || !q.length) return () => {};
+  const ref = db.doc("stocksDaily/grp"), s = await tx.get(ref);
+  let arc = null;
+  if (s.exists) { try { arc = JSON.parse(s.data().data); } catch (e) { console.error("stocksDaily/grp 解不開，這次不寫"); return () => {}; } }
+  return () => { tx.set(ref, { data: JSON.stringify(gsDailyAdd(arc, q)) }); delete house.gs.dq; };
 }
 // 讀（銀行走勢圖的 7 日、30 日）：沒有就回空的
 export async function ohlcRead(db, mk) {

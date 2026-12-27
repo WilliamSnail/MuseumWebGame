@@ -123,4 +123,3 @@
   body[data-screen="bank"] #status :is(.st-row, .st-toggle) { transform: translateY(calc(var(--sb-up) * -1)); visibility: hidden; transition: transform .28s var(--ease), visibility 0s .28s; }
   body[data-screen="bank"] #status .st-bout:not(:empty) { display: flex; visibility: visible; position: absolute; left: 8px; top: calc(var(--sb-up) + var(--safe-t) + 3px); }
 }
-@media (prefers-reduced-motion: reduce) { #status :is(.st-row, .st-toggle), body[data-screen="bank"] #status :is(.st-row, .st-toggle) { transition: none; } }
