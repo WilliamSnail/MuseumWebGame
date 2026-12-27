@@ -9,7 +9,7 @@ let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " :
 const HOOK = `(()=>{window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
 const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};})()`;
 (async () => {
-  if (!arg("--url")) { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("減少動態照相"); }
+  { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("減少動態照相"); }
   const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]), E = c => B.evaluate(c);
   try {
     await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });

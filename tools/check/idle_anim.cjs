@@ -57,7 +57,7 @@ async function one(srv, [name, w, h, ph]) {
 }
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  if (!arg("--url")) { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("量放著不動"); }
+  { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("量放著不動"); }
   const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), todo = SIZES.filter(z => !ONLY || ONLY.split(",").includes(z[0]));
   try {
     if (process.env.CI) (await Promise.all(todo.map(z => one(srv, z)))).forEach(l => console.log(l.join("\n"))); // GitHub：手機、電腦同時跑（那邊只看有沒有停，互相拖慢沒關係）
