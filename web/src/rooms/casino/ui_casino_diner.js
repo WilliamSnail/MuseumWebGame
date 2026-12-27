@@ -221,12 +221,12 @@ function buyRing(x) {
 }
 function wearRing(x) {
   disarm();
-  return casinoAct("ringWear", { k: x.k }, r => { note((r.wore && r.wore.note) || `換戴${x.name}。`, "good"); });
+  return casinoAct("ringWear", { k: x.k }, r => { if (r.wore && r.wore.note) note(r.wore.note, "good"); }); // 只有坐在德州桌時伺服器才回話；卡片自己會換成「戴著」
 }
 
 function takeOffWatch(x) {
   disarm();
-  return casinoAct("ringWear", { k: "nowatch" }, () => { note(`${x.name}拿下來了。`, "good"); });
+  return casinoAct("ringWear", { k: "nowatch" }, r => { if (r.wore && r.wore.note) note(r.wore.note, "good"); });
 }
 
 // ---------- 堂主的字條 ----------
