@@ -9,7 +9,7 @@
 //      .free()            離開：把畫布還回去
 //  上面要讓給頭像和泡泡（寬 540、高 85；手機整排、高 90），結算電腦左右各讓 380、手機讓上面三分之壹（HUD、PAY）
 //  mine 可以不給；有給的話，押的那幾隻頭上有金色的箭頭
-//  誰在第幾秒跑到哪在 race_time.js；賽道在 race_course.js；白天、晚上的顏色和燈在 race_hall.js；彩帶、抱枕在 race_props.js；五隻長什麼樣在 race_who.js；牆上掛哪幾幅在 shared/story/shown.js。
+//  誰在第幾秒跑到哪在 race_time.js；上坡吃力、下坡順在 race_gait.js；賽道在 race_course.js；白天、晚上的顏色和燈在 race_hall.js；彩帶、抱枕在 race_props.js；五隻長什麼樣在 race_who.js；牆上掛哪幾幅在 shared/story/shown.js。
 //  佩佩是立體的，在 race_troop.js；這裡只說每壹隻站哪、在做什麼（a.mv），擺姿勢在 aim() 最後壹起做。畫布跟 21 點、餐車輪流用（glTable）。只能用 import() 載入。
 // ================================================================
 import { AdditiveBlending, BackSide, ConeGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector3 } from "three";
@@ -21,6 +21,7 @@ import { FONT, GAP, makeBanana, makeConfetti, makeCushion, makeDust, makePodium,
 import { skyOf } from "./race_hall.js";
 import { makeCourse } from "./race_course.js";
 import { makeCheers, surgeLine } from "./race_live.js";
+import { OOPS, makeGait, tiredOf } from "./race_gait.js";
 import { SLOW_SEC, raceJoin, raceTime } from "./race_time.js";
 import { makeRunners, raceIt } from "./race_troop.js";
 import { RACE_WHO } from "./race_who.js";
@@ -44,7 +45,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   const st = glTable(), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.5, 160), sun = new DirectionalLight("#ffe9c8", 2.2), air = new HemisphereLight("#fff1dc", "#5a3a2a", 1.5), small = host.clientWidth < 520;
   scene.environment = roomLight(); scene.environmentIntensity = 0.5; scene.add(air, sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 0.5, far: 40 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
-  scene.add(troop.group); actors.forEach((a, p) => { a.mark.position.y = troop.tops[p] + 0.22; });
+  scene.add(troop.group); actors.forEach((a, p) => { a.top = troop.tops[p]; a.tired = tiredOf(p); }); const OVER = 0.44; // 箭頭離帽頂多高：跑道是斜著往下看，帽頂後面那圈會往上凸，要留多壹點；頒獎台是正面看，壹半就夠
   // 字和頭像壹開始就放好，之後只改字和位置：放進、拿掉元件的話，整頁的樣式會重算，手機每次卡 60～100 毫秒（12-26 量的）
   const say = document.createTextNode(""), sayEl = h("div", { class: "r3-say", "aria-hidden": "true" }, say), out = h("div", { class: "r3-out" }, sayEl), golds = actors.map(() => { const el = h("span", { class: "r3-mark" }); out.append(el); return el; }), names = Array.from({ length: 10 }, () => { const n = document.createTextNode(""), el = h("span", { class: "r3-name" }, n); out.append(el); return { el, n }; }), tags = actors.map(a => { const n = document.createTextNode(""), el = h("span", { class: "r3-far" }, a.face, n); out.append(el); return { el, n, told: "" }; });
   // 想睡的 Z、四格衝刺時後面的風、絆倒的星星：各準備好，用到才看得見
@@ -56,8 +57,8 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   actors.forEach(a => { a.rank = new Mesh(new PlaneGeometry(0.46, 0.46), rankMats[0]); a.rank.visible = false; a.rank.renderOrder = 5; a.rank.position.set(-0.42, K * 0.86, 0.12); a.g.add(a.rank); });
   // 有人喊到牠衝壹下：前面的「衝！」（不放頭上：會擋到裡面那條的臉），腳後面的灰塵（決定 0271）
   const dashMat = new MeshBasicMaterial({ transparent: true, depthTest: false, map: texOf(canvasOf(192, 160, g => { g.translate(96, 80); g.beginPath(); for (let i = 0; i < 24; i++) { const r = i % 2 ? 0.76 : 1, a = i / 24 * Math.PI * 2; g.lineTo(Math.cos(a) * 90 * r, Math.sin(a) * 74 * r); } g.closePath(); g.lineJoin = "round"; g.lineWidth = 10; g.strokeStyle = "#5a1408"; g.stroke(); g.fillStyle = "#ffd34d"; g.fill(); g.font = `900 76px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.strokeStyle = "#fff6dc"; g.lineWidth = 9; g.strokeText("衝！", 14, 4); g.fillStyle = "#b3261e"; g.fillText("衝！", 14, 4); })) });
-  actors.forEach(a => { a.dash = new Mesh(new PlaneGeometry(0.9, 0.75), dashMat); a.dash.visible = false; a.dash.renderOrder = 6; a.g.add(a.dash); }); const dust = makeDust(40); scene.add(dust.mesh);
-  let L = 0, live = null, liveOf = "", made = "", hall = null, U = null, CELL = 1.6, tape = null, paid = null, race = null, v = null, time = null, turn = 0, gone = false, heard = -9; const things = new Map(), bits = makeConfetti(80), podium = makePodium(), rain = makeRain(110), at = [0, 0, 0, 0, 0]; podium.visible = false; scene.add(bits.mesh, podium, rain.mesh);
+  actors.forEach(a => { a.dash = new Mesh(new PlaneGeometry(0.9, 0.75), dashMat); a.dash.visible = false; a.dash.renderOrder = 6; a.g.add(a.dash); }); const dust = makeDust(72); scene.add(dust.mesh);
+  let gait = null, L = 0, live = null, liveOf = "", made = "", hall = null, U = null, CELL = 1.6, tape = null, paid = null, race = null, v = null, time = null, turn = 0, gone = false, heard = -9, hops = 0, hopAt = 0; const things = new Map(), bits = makeConfetti(80), podium = makePodium(), rain = makeRain(110), at = [0, 0, 0, 0, 0]; podium.visible = false; scene.add(bits.mesh, podium, rain.mesh);
   // 照每壹隻的 a.mv 擺姿勢（race_troop.js 的 show）。箭頭跟著身體的高度
   function bodies() { if (v) actors.forEach((a, p) => { if (!a.g.visible) { troop.hide(p); return; } const { x, y, z } = a.g.position, [up, tilt] = troop.show(p, { x, y, z, size: a.size }, a.mv, U); a.body.position.y = up + (a.mv.air || 0); a.tilt = tilt; }); }
   const view = { draw(ren) { ren.render(scene, cam); } }, mine = () => !gone && st.view === view && !st.lost;
@@ -152,7 +153,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   function scenery(next, bet) {
     const again = race === next.race && shown != null && next.step === "run"; // 同壹場又多了壹段
     v = next; const id = [v.L, v.track, v.ver, !!v.wax, skyOf(v)].join(); if (made !== id) {
-      made = id; L = v.L; cams.clear(); if (hall) freeAll(hall); hall = makeCourse(v, { arts, small, ready: () => { if (mine()) st.kick(); } }); U = hall.userData; CELL = U.cell; scene.add(hall); { const { sun: s, air: a, env } = U.sky; sun.color.set(s[0]); sun.intensity = s[1]; air.color.set(a[0]); air.groundColor.set(a[1]); air.intensity = a[2]; scene.environmentIntensity = env; } /* 白天、晚上的燈 */ if (st.ren.compileAsync) st.ren.compileAsync(hall, cam, scene).catch(() => {}); /* 整條先準備好，跑到壹半才第壹次進畫面的東西不會卡 */ if (!tape) { tape = makeTape(); scene.add(tape); } const q = U.at(L, 2); tape.position.set(q.x, q.y, q.z); tape.rotation.y = -q.a; tape.scale.z = U.laneW / GAP;
+      made = id; L = v.L; cams.clear(); if (hall) freeAll(hall); hall = makeCourse(v, { arts, small, ready: () => { if (mine()) st.kick(); } }); U = hall.userData; CELL = U.cell; gait = makeGait(U.track); scene.add(hall); { const { sun: s, air: a, env } = U.sky; sun.color.set(s[0]); sun.intensity = s[1]; air.color.set(a[0]); air.groundColor.set(a[1]); air.intensity = a[2]; scene.environmentIntensity = env; } /* 白天、晚上的燈 */ if (st.ren.compileAsync) st.ren.compileAsync(hall, cam, scene).catch(() => {}); /* 整條先準備好，跑到壹半才第壹次進畫面的東西不會卡 */ if (!tape) { tape = makeTape(); scene.add(tape); } const q = U.at(L, 2); tape.position.set(q.x, q.y, q.z); tape.rotation.y = -q.a; tape.scale.z = U.laneW / GAP;
     }
     podium.visible = rain.mesh.visible = v.step === "pay";
     if (race !== v.race) { paid = null; things.forEach(m => freeAll(m)); things.clear(); race = v.race; }
@@ -161,11 +162,14 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
     if (liveOf !== made + v.race) { liveOf = made + v.race; live = makeCheers(U.track, v.race || 0); }
     const was = again && time; time = v.run ? raceTime(v) : null; if (was && time) time = raceJoin(was, time, shown); actors.forEach((a, p) => { a.bet = a.mark.visible = !!(bet && (bet.bets || []).some(b => b.p === p)) }); gold(false); return fresh;
   }
-  const calm = a => { a.mv = { act: "stand", yaw: 0.5 }; a.size = 1; a.mark.scale.setScalar(1); a.g.visible = true; a.rank.visible = a.dash.visible = false; a.wind.visible = false; a.zs.forEach(z => { z.visible = false; }); };
+  const calm = a => { a.mv = { act: "stand", yaw: 0.5 }; a.size = 1; a.mark.scale.setScalar(1); a.mark.position.y = a.top + OVER; a.g.visible = true; a.rank.visible = a.dash.visible = false; a.wind.visible = false; a.zs.forEach(z => { z.visible = false; }); };
   // 想睡的：揉眼睛、頭上飄 Z、身體慢慢歪
   function sleepy(a, t, much = 1) { if (much <= 0) return; a.mv.act = "sleepy"; a.mv.more = { much }; a.zs.forEach((z, k) => { const u = (t * 0.45 + k * 0.5) % 1; z.visible = much > 0.5; z.position.set(0.3 + 0.22 * u, 1.1 + 0.4 * u, 0.08); z.scale.setScalar(0.6 + 0.6 * u); }); }
-  // 在第 d 格用每秒 sp 格跑；腳步照跑的距離算，才不會滑
-  const run = (a, d, sp, more) => { Object.assign(a.mv, { act: "run", d, face: 0, more: { fast: Math.min(1.3, sp / 3.2), step: d * CELL * 0.72, ...more } }); };
+  // 在第 d 格用每秒 sp 格跑；腳步照跑的距離算，才不會滑。幾乎沒前進的時候（等下壹段資料、0 格的那壹拍）原地小步跑，不站著
+  const run = (a, d, sp, more) => {
+    const t = a.mv.t, s = gait.step(d) * CELL * 0.72, dt = t - a.stepT, g = gait.at(d); a.step = dt >= 0 && dt < 0.4 ? a.step + Math.max(0, s - a.stepS, dt * (more && more.oops ? 2.2 : 1.5)) : s + t; a.stepT = t; a.stepS = s;
+    Object.assign(a.mv, { act: "run", d, face: 0, more: { fast: Math.min(1.3, sp / 3.2), step: a.step, slow: 1 - c01(sp / 1.2), tired: a.tired, ...g, ...more } });
+  };
   // 還沒跑：站在閘門後面
   function wait(t) { shown = null; dust.rest(0); actors.forEach((a, p) => { calm(a); at[p] = 0; seat(a, p, line(p, 1)); const f = (v.pepe[p] || {}).form; a.mv.t = t + p * 0.7; if (f === 2) sleepy(a, t); else if (f === 0) { a.mv.act = "eager"; a.mv.more = { much: c01((3.95 - t) / 0.4) }; } }); hall.userData.gate(0); tape.userData.cut(0, 2); bits.set(0); }
 
@@ -174,10 +178,10 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
     actors.forEach((a, p) => {
       calm(a); const x = at[p] = time.x(p, t), sp = t < 0 ? 0 : Math.max(0, time.speed(p, t)), beat = time.beat(p, t), u = t / time.B % 1, far = 1 - sm(span(t, -2.9, -1.5)), d = t <= 0 ? line(p, far) : mix(line(p, 0), x, sm(c01(t / 0.4))), way = seat(a, p, d); a.mv.t = t + 9 + p * 0.7; // 多壹格的那隻，閘門開了才衝出去
       const dash = time.surges.some(s => s.p === p && t >= s.t && t < s.t + time.B), sleep = (v.pepe[p] || {}).form === 2 ? 1 - c01(t + 1.6) : 0;
-      if (t > 0 && sp > 0.15) run(a, d, sp, { trip: beat === 0 ? hop(c01(u * 1.25)) : 0, dash: dash ? sm(c01(u / 0.18)) * (1 - sm(c01((u - 0.8) / 0.2))) : beat >= 4 ? 0.5 * hop(u) : 0 });
+      const g = gait.at(d); if (t > 0 && (sp > 0.15 || time.cross[p] == null || t < time.cross[p])) run(a, d, sp, { oops: beat === 0 ? [OOPS(lost(p, t)), u] : null, dash: dash ? sm(c01(u / 0.18)) * (1 - sm(c01((u - 0.8) / 0.2))) : beat >= 4 ? 0.5 * hop(u) : 0 });
       else if (t <= 0 && !sleep && far > 0 && far < 1 && p < 4) { run(a, d, 1); a.mv.face = far; } // 走進閘門
       else { a.mv.d = d; a.mv.face = far; if (sleep) sleepy(a, t, sleep); else if (t <= 0) a.mv.act = "eager"; }
-      if ((beat >= 4 || dash) && t > 0) { a.wind.visible = Math.abs(way) > 0.6; a.wind.position.x = way > 0 ? -0.68 : 0.68; a.wind.scale.set((way > 0 ? 1 : -1) * (0.5 + (dash ? 1.1 : 0.7) * hop(u)), dash ? 1.3 : 1, 1); }
+      const glide = g.fall > 0.4 && sp > 0.8; if ((beat >= 4 || dash || glide) && t > 0) { a.wind.visible = Math.abs(way) > 0.6; a.wind.position.x = way > 0 ? -0.68 : 0.68; a.wind.scale.set((way > 0 ? 1 : -1) * (0.5 + (dash ? 1.1 : 0.7) * (glide ? Math.max(0.55, hop(u)) : hop(u))), dash ? 1.3 : 1, 1); }
     });
     things.forEach(m => { const c = m.userData.c; rest(m); const e = time.hits.find(q => q.p === c.p && (c.beat == null ? q.at === c.at && !q.live : q.beat === c.beat) && q.d === c.d); if (e && e.live && t > e.t - FLY) toss(m, e, t); if (!e || t < e.t) return; const a = actors[c.p], u = (t - e.t) / 0.62;
       if (c.d > 0) { m.scale.y = 1 - 0.75 * hop(c01(u * 2.2)); m.scale.x = 1 + 0.25 * hop(c01(u * 2.2)); m.position.z -= 0.12; if (u > 0.2) { const k = c01((u - 0.2) / 0.35); m.scale.setScalar(1 - k); m.visible = k < 1; } if (u >= 0.15 && u < 1.6) hug(a, m, sm(c01((1.6 - u) / 0.3)) + 0.001); if (u < 1) a.mv.air = 0.45 * hop(c01(u)); } // 壓下去彈起來，抱著跑壹段
@@ -188,8 +192,15 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   function puffs(t) {
     let n = 0; for (const s of time.surges) { const u = t - s.t, a = actors[s.p]; if (u < 0 || u > DASH) continue; const pop = c01(u / 0.16), off = c01((u - DASH + 0.2) / 0.2); a.dash.visible = true; a.dash.position.set(0.86 * (a.way < 0 ? -1 : 1), K * 0.72 + 0.08 * u, 0.14); a.dash.scale.setScalar((pop < 1 ? 1.25 * sm(pop) : 1 + 0.25 * (1 - c01((u - 0.16) / 0.12))) * (1 - off) + 0.001); a.dash.rotation.z = 0.08 + 0.05 * Math.sin(u * 22) * (1 - c01(u / 0.6));
       for (let k = 0; k < 12 && n < dust.n; k++) { const at = k * 0.07, life = (u - at) / 0.62; if (life <= 0 || life >= 1) continue; const q = U.at(time.x(s.p, s.t + at), s.p); dust.put(n++, q, life, Math.cos(q.a)); } }
+    actors.forEach((a, p) => { if (t <= 0 || (time.cross[p] != null && t > time.cross[p])) return; // 下坡腳後面壹點灰；上坡甩汗，越不會爬坡的越多
+      for (let k = Math.floor(t / 0.2), j = 0; j < 3 && n < dust.n; j++) { const at = (k - j) * 0.2, d = time.x(p, at); if (at > 0 && gait.at(d).fall > 0.5) { const q = U.at(d, p); dust.put(n++, q, (t - at) / 0.6, Math.cos(q.a), 0.5); } }
+      if (time.beat(p, t) === 0 && !OOPS(lost(p, t))) for (let k = 0; k < 4 && n < dust.n; k++) { const u = (t % time.B - 0.12 - k * 0.03) / 0.5; if (u > 0 && u < 1) dust.put(n++, { x: a.g.position.x + (k - 1.5) * 0.28, y: a.g.position.y, z: a.g.position.z + 0.15 }, u, 0, 0.6); } // 絆倒：腳邊揚起壹圈灰
+      for (let k = Math.floor(t / 0.3), j = 0; j < 2 && n < dust.n; j++) { const at = (k - j) * 0.3, d = time.x(p, at), g = gait.at(d), u = (t - at) / 0.6; if (at > 0 && ((k - j) * 7 + p * 3) % 10 / 10 < g.climb * a.tired * (0.35 + 0.65 * g.worn)) dust.drop(n++, { x: a.g.position.x, y: a.g.position.y + 0.95, z: a.g.position.z }, u, (k - j) % 2 ? 1 : -1); }
+    });
     dust.rest(n);
   }
+  // 連著第幾拍 0 格（從 0 數）；剛踩過香蕉皮的不再絆壹次，直接從拍灰開始
+  function lost(p, t) { const b = Math.floor(t / time.B); let n = 0; while (n < b && time.beat(p, (b - n - 0.5) * time.B) === 0) n++; const from = (b - n) * time.B; return n + (time.hits.some(e => e.p === p && e.d < 0 && e.t <= from + 0.01 && e.t > from - 1.4) ? 1 : 0); }
   // 跑的時候丟的：從最前面那邊、畫面外飛過來，那壹拍開始剛好碰到
   function toss(m, e, t) {
     const k = c01(1 - (e.t - t) / FLY), { x, y, z: z0 } = U.at(time.x(e.p, e.t) + 0.05, e.p), z = z0 + 0.12; m.visible = true; if (m.userData.tag) m.userData.tag.visible = false;
@@ -230,7 +241,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   function award(u, go, wait = null) {
     dust.rest(0);
     const { order, total } = time, { x, z: Z } = stand(); podium.position.z = Z; rain.mesh.position.z = Z; stage = true; draw(paid && paid.base != null ? paid.base : total); stage = false; sayEl.classList.toggle("side", !small); tell(wait == null ? "" : wait > 0 ? `${wait} 秒後領獎` : "準備領獎"); bits.set(0); done = true; podium.position.set(x, 0, Z); podium.visible = go > 0.06; podium.userData.rise(sm(c01(go * 1.8)));
-    order.forEach((p, i) => { const a = actors[p], [dx, y, z, size] = podium.userData.spots[i], k = sm(c01(go * 1.7 - 0.14 * (4 - i))), x0 = x - 6.5 - 0.9 * i, z0 = Z + 1; calm(a); a.size = mix(1, i > 2 && small ? 0.05 : size, k); a.mark.scale.setScalar(1 / a.size); a.g.visible = i < 3 || !small || k < 1; a.g.position.set(mix(x0, x + dx, k), y * sm(c01(k * 1.6)) + 0.5 * hop(k), mix(z0, Z + z, k)); a.mark.visible = a.bet;
+    order.forEach((p, i) => { const a = actors[p], [dx, y, z, size] = podium.userData.spots[i], k = sm(c01(go * 1.7 - 0.14 * (4 - i))), x0 = x - 6.5 - 0.9 * i, z0 = Z + 1; calm(a); a.size = mix(1, i > 2 && small ? 0.05 : size, k); a.mark.scale.setScalar(1 / a.size); a.mark.position.y = a.top + mix(OVER, OVER / 2, k); a.g.visible = i < 3 || !small || k < 1; a.g.position.set(mix(x0, x + dx, k), y * sm(c01(k * 1.6)) + 0.5 * hop(k), mix(z0, Z + z, k)); a.mark.visible = a.bet;
       const t = Math.max(0, u - (paid && paid.walk ? 1.3 : 0)), calmer = wait != null ? 0.6 : c01((RAIN - rainAt(u)) / 1.2);
       if (k < 1) { run(a, null, 2); a.mv.yaw = Math.PI / 2 * (1 - c01((k - 0.85) / 0.15)); a.mv.more.step = a.g.position.x * 0.72; } else a.mv = i > 2 ? { act: "sad", t: t + i, more: {} } : { act: "jump", t: t + i * 0.2, more: { much: calmer * (i ? 0.45 : 1) } }; }); // 走上台；第壹名跳得最高，四、五名垂頭喪氣
     prize(9); look.pay = 1; look.far = 0; rain.at(x); rain.set(wait != null ? 0 : Math.max(0, rainAt(u) - (paid && paid.walk && !paid.pay ? 0.7 : 0)), stillMotion());
@@ -240,7 +251,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   // 聲音：跨過那壹刻才響；中途進來的，前面的不補
   function hear(T) {
     const was = heard; heard = T; if (T - was > 0.6 || T < was) return; const pass = t => was < t && t <= T; [3, 2, 1].forEach(n => { if (pass(-n + 0.001)) snd("raceTick", n); }); if (pass(0.001)) snd("raceGate"); if (pass(time.win)) snd("raceTape");
-    if (T < time.end) { time.hits.forEach(e => { if (pass(e.t)) snd(e.d > 0 ? "raceSoft" : "raceSlip"); }); time.surges.forEach(e => { if (pass(e.t + 0.01)) snd("raceDash"); }); time.trips.forEach(e => { if (pass(e.t + 0.12) && !(time.cross[e.p] < e.t)) snd("raceTrip"); }); if (T > 0) { const n = Math.floor(T / time.B * 4); if (n !== Math.floor(was / time.B * 4)) snd("raceHop", n % 4); } }
+    if (T < time.end) { time.hits.forEach(e => { if (pass(e.t)) snd(e.d > 0 ? "raceSoft" : "raceSlip"); }); time.surges.forEach(e => { if (pass(e.t + 0.01)) snd("raceDash"); }); time.trips.forEach(e => { if (pass(e.t + 0.12) && !(time.cross[e.p] < e.t) && !OOPS(lost(e.p, e.t + 0.01))) snd("raceTrip"); }); if (T > 0) { const mine = [0, 1, 2, 3, 4].filter(p => actors[p].bet), xs = (mine.length ? mine : [0, 1, 2, 3, 4]).map(p => time.x(p, T)), g = gait.at(Math.max(...xs)), n = Math.floor(hops += (T - was) / time.B * (4 + 1.4 * g.fall)); if (n !== hopAt) { hopAt = n; snd("raceHop", n % 4, (g.climb - g.fall).toFixed(1)); } } /* 聽你押的那隻：上坡重、下坡輕又快 */ }
   }
 
   // ---------- 演 ----------
@@ -269,7 +280,7 @@ export async function makeRace({ host, now = () => Date.now(), hold = null }) { 
   const fit = () => { const w = host.clientWidth, high = host.clientHeight; if (!w || !high || !mine()) return; if (st.w !== w || st.h !== high) st.size(w, high); if (v && !v.run) follow(0, 0, 0, 1); else if (v && time && time.order && v.step === "pay") award(paid ? since() : 99, 1); else if (hold != null && time) draw(hold); aim(); if (v) label(); st.kick(); }, eye = new ResizeObserver(fit);
   function free() { if (gone) return; troop.free(); const had = st.view === view; gone = true; turn++; eye.disconnect(); host.classList.remove("gl"); out.remove(); st.canvas.style.filter = ""; if (had) { st.stopJobs(); st.view = null; st.onLost = null; st.canvas.remove(); } actors.forEach(a => a.free()); rankMats.forEach(m => { m.map.dispose(); m.dispose(); }); things.forEach(m => freeAll(m)); dashMat.map.dispose(); dashMat.dispose(); [hall, tape, bits.mesh, dust.mesh, podium, rain.mesh].forEach(o => o && freeAll(o)); [zTex, windTex].forEach(t => t.dispose()); sun.dispose(); }
   st.stopJobs(); st.view = view; st.onLost = free; host.prepend(st.canvas, out); host.classList.add("gl"); eye.observe(host); fit(); if (st.ren.compileAsync) { [podium, troop.group].forEach(o => st.ren.compileAsync(o, cam, scene).catch(() => {})); [dust.mesh, actors[0].dash].forEach(o => { st.ren.compileAsync(o, cam, scene).catch(() => {}); if (o.material.map) st.ren.initTexture(o.material.map); }); } // 頒獎台先編好，跑完走上去才不會卡
-  const api = { set, play, standing() { const r = standing(); asked = r.order; askedAt = performance.now(); if (shown != null && !look.pay) ranks(); const [x0, y0, , y1] = MAP(); r.under = shown != null && !look.pay && actors.some(a => { const [x, y] = put(a.g.position.x, a.g.position.y + 0.5, a.g.position.z); return x > x0 - 20 && x < st.w && y > y0 && y < y1 + 20; }); return r; }, free, canvas: st.canvas, spot: p => { const { x, y, z } = actors[p].g.position; return put(x, y + 1.1 * actors[p].size, z); }, peek: () => ({ t: shown, step: v && v.step, body: actors.flatMap(a => [a.g.position.x, a.g.position.y, a.body.position.y, a.tilt || 0]), at: at.slice(), high: 0.9 * (look.pay ? 1 : BIG) * st.h / lens().H, things: [...things.values()].filter(m => m.visible).length, say: say.data, calls: st.ren.info.render && st.ren.info.render.calls, tris: st.ren.info.render && st.ren.info.render.triangles, gl: { ...st.ren.info.memory }, arts: arts.length }) };
+  const api = { set, play, standing() { const r = standing(); asked = r.order; askedAt = performance.now(); if (shown != null && !look.pay) ranks(); const [x0, y0, , y1] = MAP(); r.under = shown != null && !look.pay && actors.some(a => { const [x, y] = put(a.g.position.x, a.g.position.y + 0.5, a.g.position.z); return x > x0 - 20 && x < st.w && y > y0 && y < y1 + 20; }); return r; }, free, canvas: st.canvas, spot: p => { const { x, y, z } = actors[p].g.position; return put(x, y + 1.1 * actors[p].size, z); }, peek: () => ({ acts: actors.map(a => a.mv && a.mv.act), steps: actors.map(a => a.step), oops: actors.map(a => (a.mv && a.mv.more && a.mv.more.oops ? a.mv.more.oops[0] : null)), t: shown, step: v && v.step, body: actors.flatMap(a => [a.g.position.x, a.g.position.y, a.body.position.y, a.tilt || 0]), at: at.slice(), high: 0.9 * (look.pay ? 1 : BIG) * st.h / lens().H, things: [...things.values()].filter(m => m.visible).length, say: say.data, calls: st.ren.info.render && st.ren.info.render.calls, tris: st.ren.info.render && st.ren.info.render.triangles, gl: { ...st.ren.info.memory }, arts: arts.length }) };
   if (import.meta.env && import.meta.env.DEV) window.__race3d = api; // 量卡不卡用（tools/dev/perf_race.cjs）
   return api;
 }

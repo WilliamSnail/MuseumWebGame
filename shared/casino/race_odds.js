@@ -8,6 +8,7 @@ import { NUM } from "../core/config.js";
 import { casTrackMake } from "./race_track.js";
 
 const RACE_T = 130; // 超過 RACE_T 拍的機率小到不算（最長 105 格、最慢那隻平均 60 拍上下）
+const RACE_MEMO = 600; // 一場五隻，夠放一百多場
 
 // 每一格是什麼：flat、turn、up、down。c.cells 給了就用它（測試、算喜好用的假賽道）
 const trackCache = new Map();
@@ -64,7 +65,20 @@ export const casRaceLane = (things, p) => (things || []).filter(t => t.p === p &
 export const casRaceKey = (beat, over) => beat * 6 - Math.min(5, over);
 
 // 一隻的成績分布：index ＝ casRaceKey
-function raceDist([table, slow], L, start, things, used = 0, beat0 = 0) {
+// 同樣的輸入直接拿上次算的（館友每次讀畫面都要算賠率，12-27）。鍵要包住 raceDistNew 讀到的每一樣：
+// 參數，和 casRaceSlow 讀的兩個設定。回傳的陣列大家共用，只能讀
+const raceDistMemo = new Map();
+function raceDist(tables, L, start, things, used = 0, beat0 = 0) {
+  const C = NUM.casino.race, key = JSON.stringify([tables, L, start, things.map(t => [t.at, t.d]), used, beat0, C.base, C.catchUp.behind]);
+  let out = raceDistMemo.get(key);
+  if (!out) {
+    out = raceDistNew(tables, L, start, things, used, beat0);
+    if (raceDistMemo.size >= RACE_MEMO) raceDistMemo.delete(raceDistMemo.keys().next().value); // 丟最早存的
+    raceDistMemo.set(key, out);
+  }
+  return out;
+}
+function raceDistNew([table, slow], L, start, things, used, beat0) {
   const M = 1 << things.length, out = new Float64Array(RACE_T * 6 + 6), to = new Int16Array(L * M * 5);
   for (let x = 0; x < L; x++) for (let u = 0; u < M; u++) for (let s = 0; s < 5; s++) {
     const [y, w] = casRaceLand(x, s, things, u);

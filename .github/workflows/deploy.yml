@@ -22,6 +22,10 @@ jobs:
   # 判斷不出來、手動部署、中間有別包先合進 main，一律照跑）。測試沒過 → test 紅 → deploy 不會跑（needs）。
   test:
     runs-on: ubuntu-latest
+    strategy: # 分三份同時跑（跟 ci.yml 一樣）；deploy 的 needs 會等三份都過
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     outputs:
       skip_tests: ${{ steps.gate.outputs.skip_tests }}
     permissions:
@@ -57,7 +61,7 @@ jobs:
       # 部署前的最後一道：不看改了什麼，全套（test/tools/ci_skip.test.cjs 會確認這裡沒有跳過的開關）
       - name: 測試（規則、內容、特效、模組、日誌格式；全套）
         if: steps.gate.outputs.skip_tests != 'true'
-        run: npm test
+        run: npm test -- --part ${{ matrix.part }}/3
 
   # 裝套件＋打包：跟 test 同時跑，結果（dist）用 artifact 交給 deploy；node_modules 用 cache（key 是兩個 lock 檔的 hash）。
   # 這裡沒有任何 secrets。

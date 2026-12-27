@@ -67,10 +67,10 @@ function placer(W, H, road, roadWide) {
   const free = r => r.x0 >= 1 && r.y0 >= 1 && r.x1 <= W - 1 && r.y1 <= H - 1 && !boxes.some(b => r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0);
   const onRoad = r => road.some(p => p[0] > r.x0 - roadWide / 2 && p[0] < r.x1 + roadWide / 2 && p[1] > r.y0 - roadWide / 2 && p[1] < r.y1 + roadWide / 2);
   const take = (name, cx, cy, w, h) => { boxes.push({ name, x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 }); return [cx, cy]; };
-  const find = (at, w, h, avoidRoad) => {
+  const find = (at, w, h, avoidRoad, reach) => {
     let second = null;
     for (const [dx, dy, d] of rings(Math.max(W, H))) { // 由近到遠
-      if (second && d > h * 4) break; // 太遠了就寧可壓到路
+      if (second && d > reach) break; // 太遠了就寧可壓到路
       const x = at[0] + dx, y = at[1] + dy, r = { x0: x - w / 2 - 1, y0: y - h / 2 - 1, x1: x + w / 2 + 1, y1: y + h / 2 + 1 };
       if (!free(r)) continue;
       if (!avoidRoad || !onRoad(r)) return [x, y];
@@ -78,22 +78,22 @@ function placer(W, H, road, roadWide) {
     }
     return second;
   };
-  const put = (name, at, w, h, avoidRoad = true) => { const p = find(at, w, h, avoidRoad); if (!p) { lost.push(name); return null; } return take(name, p[0], p[1], w, h); };
+  const put = (name, at, w, h, avoidRoad = true, reach = h * 4) => { const p = find(at, w, h, avoidRoad, reach); if (!p) { lost.push(name); return null; } return take(name, p[0], p[1], w, h); };
   return { boxes, lost, put, take };
 }
 // 拉到字牌邊上的虛線
 const leader = (at, p, gap) => (Math.hypot(p[0] - at[0], p[1] - at[1]) > gap ? line(`M${f1(at[0])} ${f1(at[1])}L${f1(p[0])} ${f1(p[1])}`, ROAD, 1.5, 'stroke-dasharray="3 3"') : "");
 
 export function boardMap(t, W, H, fs) {
-  const F = boardFacts(t), r = Math.round(fs * 0.75), th = Math.round(fs * 1.5), wide = Math.max(8, Math.round(fs * 0.7));
+  const F = boardFacts(t), r = Math.round(fs * (H < 160 ? 0.65 : 0.75)), th = Math.round(fs * 1.5), wide = Math.max(8, Math.round(fs * 0.7));
   // 四邊留壹點放字牌的空。框是扁的、賽道是高的（或反過來）就整條轉 90 度，圖才大
   const padX = fs * 1.8, padY = fs * 1.2;
   const span = list => Math.max(...list) - Math.min(...list) || 1;
   const fit = q => Math.min((W - 2 * padX) / span(q.map(p => p[0])), (H - 2 * padY) / span(q.map(p => p[1])));
-  const turned = F.pts.map(p => [p[1], -p[0]]), Q = fit(turned) > fit(F.pts) * 1.15 ? turned : F.pts;
+  const turned = F.pts.map(p => [p[1], -p[0]]), Q = fit(turned) > fit(F.pts) ? turned : F.pts;
   const x0 = Math.min(...Q.map(p => p[0])), y0 = Math.min(...Q.map(p => p[1])), w = span(Q.map(p => p[0])), h = span(Q.map(p => p[1]));
   // 比較寬鬆的那個方向可以再拉開壹些，字牌才有地方
-  const k = fit(Q), ky = Math.min(k * 1.35, (H - 2 * padY) / h), kx = Math.min(k * 1.35, (W - 2 * padX) / w), ox = (W - w * kx) / 2, oy = (H - h * ky) / 2;
+  const k = fit(Q), ky = Math.min(k * 1.8, (H - 2 * padY) / h), kx = Math.min(k * 1.8, (W - 2 * padX) / w), ox = (W - w * kx) / 2, oy = (H - h * ky) / 2;
   const S = Q.map(p => [ox + (p[0] - x0) * kx, oy + (p[1] - y0) * ky]), n = S.length - 1;
   const path = (a, b) => S.slice(a, b + 1).map((p, i) => (i ? "L" : "M") + f1(p[0]) + " " + f1(p[1])).join("");
   const butt = 'style="stroke-linecap:butt"';
@@ -112,9 +112,9 @@ export function boardMap(t, W, H, fs) {
   const loop = Math.hypot(S[0][0] - S[n][0], S[0][1] - S[n][1]) < wide;
   const flag = (name, p, fill) => { const fw = fs, fh = Math.round(fs * 1.5), c = P.put(name, [p[0] + fw / 2, p[1] - fh / 2], fw, fh, false); if (!c) return ""; const x = c[0] - fw / 2, y = c[1] + fh / 2; return `<path d="M${f1(x + 1)} ${f1(y)}v${-fh}" stroke="#fff" stroke-width="2"/><path d="M${f1(x + 2)} ${f1(y - fh)}h${fw - 3}v${f1(fh * 0.5)}h${-(fw - 3)}z" fill="${fill}" stroke="${DARK}" stroke-width="1.2"/>`; };
   const flags = flag("起旗", S[0], "#2F9E5B") + flag("終旗", S[n], "#C8322A");
-  // 彎的號碼：最靠近自己那個彎
+  // 彎的號碼：放在那個彎的路旁邊、拉壹條虛線；路旁沒地方才壓在路上（蓋住路會看不出形狀）
   F.corners.forEach(([a, b], i) => {
-    const at = S[Math.round((a + b) / 2)], p = P.put(`彎${i + 1}`, at, r * 2, r * 2, false);
+    const at = S[Math.round((a + b) / 2)], p = P.put(`彎${i + 1}`, at, r * 2, r * 2, true, r * 4);
     if (p) tags += leader(at, p, r) + `<g class="bd-turn">${circle(p[0], p[1], r, i + 1, fs)}</g>`;
   });
   const tag = (name, at, t2, fill, ink) => {
@@ -125,7 +125,7 @@ export function boardMap(t, W, H, fs) {
   else { tag("起點", S[0], "起點", "#2F9E5B", "#fff"); tag("終點", S[n], "終點", "#C8322A", "#fff"); }
   F.slopes.forEach((s, i) => tag(`坡${i + 1}`, S[(s.a + s.b) >> 1], W < 480 ? `${s.up ? "▲" : "▼"}${s.cells}格` : `${s.up ? "▲ 上坡" : "▼ 下坡"} ${s.cells} 格`, s.up ? UP : DOWN, "#160C04"));
   F.bridges.forEach(([a, b], i) => tag(`橋${i + 1}`, S[(a + b) >> 1], "橋", "#E9C77B", "#2A1608"));
-  return { svg: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}${flags}${tags}</svg>`, boxes: P.boxes, lost: P.lost };
+  return { svg: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}${flags}${tags}</svg>`, boxes: P.boxes, lost: P.lost, road: S };
 }
 
 // 橫著排成壹排：擠到就往兩邊推，推不出框

@@ -94,7 +94,8 @@ T("CLI：手動部署照跑、寫 skip_tests=false、不會報錯離開", () => 
 });
 T("ci.yml：測試之前記下 tree，步驟名字跟 deploy_gate 約定的一樣", () => {
   const ci = read(".github/workflows/ci.yml");
-  assert.ok(ci.includes("- name: 測試的 tree ${{ steps.tree.outputs.hash }}"));
+  // tree 在打包那個工作記下，名字寫在最後的 test 工作上（同一次 CI 拿到的是同一份合併結果）
+  assert.ok(ci.includes("- name: 測試的 tree ${{ needs.rest.outputs.tree }}") && ci.includes("tree: ${{ steps.tree.outputs.hash }}"));
   assert.ok(ci.includes("hash=$(git rev-parse HEAD^{tree})"));
   assert.ok(ci.includes("- name: " + G.STEP_TEST) && ci.includes("- name: " + G.STEP_BUILD));
   assert.ok(ci.indexOf("測試的 tree") < ci.indexOf("- name: " + G.STEP_TEST), "記 tree 在測試之前");

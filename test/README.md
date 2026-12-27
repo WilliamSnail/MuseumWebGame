@@ -1,6 +1,6 @@
 # test：測試和模擬
 
-`npm test` 跑 `run_all.cjs` 列的全部（要全過才能合併）。
+`npm test` 跑 `run_all.cjs` 列的全部（要全過才能合併）。GitHub 上分三份同時跑（`-- --part 1/3`），最後的 `test` 等三份和打包都過。分法照 `test/tools/times.json` 的秒數；某一份明顯變慢時，用 CI 紀錄裡的 `TIME` 行更新它。
 
 | 在哪 | 是什麼 |
 |---|---|
