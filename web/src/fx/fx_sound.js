@@ -472,6 +472,13 @@ import { makeAmb } from "./fx_amb.js";
         noise(t, { type: 'lowpass', f: 700 * low, f2: 240 * low, q: 0.7, g: (Number(i) ? 0.045 : 0.08) * k, a: 0.002, d: 0.06 });
         tone(t, { type: 'triangle', f: (Number(i) ? 210 : 165) * low, f2: 110 * low, glide: 0.05, g: 0.04, a: 0.002, d: 0.07 });
       },
+      cardSwish(t, lv) { // 餐車黑金卡：劃過空氣，轉兩圈兩聲；拋起來的（lv 2）壹聲長的往上、落下來再壹聲
+        const cuts = Number(lv) > 1 ? [[0.36, 500, 1900, 0.5], [1.32, 1700, 600, 0.3]] : [[0.16, 700, 2100, 0.2], [0.5, 700, 1900, 0.24]];
+        cuts.forEach(([at, f, f2, d]) => noise(t + at, { type: 'bandpass', f, f2, q: 1.4, g: 0.075, a: 0.05, d }));
+      },
+      cardBell(t) { // 餐車最貴的：付好了，壹聲低的鐘，慢慢散掉
+        [[130.81, 0.13, 2.2], [261.63, 0.05, 1.7], [311.13, 0.022, 1.2], [523.25, 0.014, 0.8]].forEach(([f, g, d]) => tone(t, { f, g, a: 0.004, d }));
+      },
       raceGate(t) { // 佩佩賽跑：閘門彈開，鈴響
         noise(t, { type: 'bandpass', f: 1300, f2: 500, q: 1.2, g: 0.16, a: 0.002, d: 0.1 });
         for (let i = 0; i < 6; i++) tone(t + 0.04 + i * 0.07, { type: 'square', f: 1318.5, g: 0.016, a: 0.002, d: 0.06 });
