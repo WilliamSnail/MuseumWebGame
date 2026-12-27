@@ -147,3 +147,6 @@ test("展品：每件都有地方放，離跑道一格以上（手機半格）�
     for (let d = 0; d <= L; d += 0.5) { const p = at(d, 2); spots.forEach(q => assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 2.04 + (small ? 0.4 : 1.5) + q.r, `${track} 號 ${q.kind} 太靠近第 ${d} 格`)); assert.ok(spots.filter(q => Math.abs(q.x - p.x) < (small ? 3 : 8.5) && Math.abs(q.z - p.z + 0.87 * p.y) < (small ? 4.6 : 3.2)).length <= 4, `${track} 號第 ${d} 格看到太多件`); }
   }
 });
+test("看馬的時候跑道藏著，名字牌整層拿掉（只靠 visibility 會漏出來，疊在旅客名字上）", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src/css/rooms/casino/race_3d.css"), "utf8"); assert.match(css, /\.race\[data-step="cheer"\] \.r3-out \{ display: none; \}/);
+});
