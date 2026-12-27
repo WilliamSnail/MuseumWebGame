@@ -45,13 +45,13 @@ async function tuneSet(uid, id) {
     return x.ok ? { ok: true, tune: x.tune } : { ok: false, reason: x.reason };
   });
 }
-async function chestItem(uid) {
+async function chestItem(uid, box) {
   const day = taipeiDay(now()), secret = await twSecret();
   return db().runTransaction(async tx => {
     const s = await tx.get(walletRef(uid));
-    const w = s.exists ? casWalletFix(parse(s), day) : null, x = hiChestFor(w, uid, day, secret);
+    const w = s.exists ? casWalletFix(parse(s), day) : null, x = hiChestFor(w, uid, day, secret, box);
     if (x.write) put(tx, walletRef(uid), w);
-    return { ok: true, got: x.got, again: !!x.again };
+    return { ok: true, got: x.got, again: !!x.again, done: !!x.done, full: !!x.full };
   });
 }
 
@@ -312,8 +312,8 @@ export const casinoHoldem = onCall(async req => {
     throw bad("上壹桌還在收，等幾秒再按壹次「坐下開桌」。");
   }
   if (act === "republish") return republish(me);
-  // 地下寶箱多給的道具：不用牌桌。一天一次，伺服器用祕密種子骰；沒有賭場錢包的不給也不建
-  if (act === "chest") return chestItem(me.uid);
+  // 地下寶箱多給的道具：不用牌桌。一天最多幾次（NUM），伺服器用祕密種子骰；沒有賭場錢包的不給也不建
+  if (act === "chest") return chestItem(me.uid, d.box);
   if (act === "tune") return tuneSet(me.uid, String(d.id || "")); // 賭神版的出場曲（決定 0274）：只改自己的錢包，不用牌桌
   const pid = d.pid;
   if (typeof pid !== "string" || !pid) throw new HttpsError("invalid-argument", "少了牌桌的號碼");
