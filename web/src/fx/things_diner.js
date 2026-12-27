@@ -4,12 +4,13 @@
 //    makeTray()    makeReader() → { g, o 斜的那塊機身, say(上面那行, 下面那行, 顏色), lamps(幾顆亮, 顏色) }
 //    cardFace()    只要卡面的圖（還沒讀到是 null）
 //    makeCard()    卡面用銀行的圖畫（web/public/bank/），先等 cardReady()；標誌改了這裡跟著改
+//    makeBlackCard() → { g, shine(0～1 反光掃到哪) }   買貴的東西用的黑金卡，兩面都有圖；makeBeam() 照在托盤上的光束；makePad() 絨布墊；makeGlitter() → { mesh, set(0～1) } 金粉
 //    makeStall()   棚子、燈串、牆、檯面，固定 STALL_W 寬，看得到多少由鏡頭決定
 //  誰在用：檯面和刷卡（rooms/casino/casino_diner_3d.js）、菜單的小圖（tools/dev/shot/props.page.js 拍的 web/public/diner/m-*.webp）。
 //  不畫品牌：瓶身的標籤是空白的。只能用 import() 載入。
 // ================================================================
-import { AdditiveBlending, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
-import { canvasOf, loadImg, texOf } from "./gl_stage.js";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import { canvasOf, dotTex, loadImg, texOf } from "./gl_stage.js";
 import { mat } from "./gl_mats.js";
 
 const PI = Math.PI, Q = PI / 2;
@@ -81,7 +82,7 @@ export function makeTray() {
 }
 
 // ---------- 刷卡機：斜斜的機身，螢幕在上、按鍵在下。卡是用感應的（翊文 12-25：「刷卡應該用感應的就好了」），靠在按鍵上面，不擋螢幕 ----------
-const TONE = { idle: ["#143246", "#0c202e", "#d9ecf7"], wait: ["#143a55", "#0b2234", "#ffe6a8"], ok: ["#0f4a2f", "#0a2f1f", "#b4ffd0"], no: ["#4a1c1c", "#2c1010", "#ffd0c4"] };
+const TONE = { idle: ["#143246", "#0c202e", "#d9ecf7"], wait: ["#143a55", "#0b2234", "#ffe6a8"], ok: ["#0f4a2f", "#0a2f1f", "#b4ffd0"], no: ["#4a1c1c", "#2c1010", "#ffd0c4"], rich: ["#6b4a12", "#33220a", "#fff3cf"], gold: ["#17120a", "#050402", "#ffcf62", "#ffe29a"] }; // 最後壹個是金額的顏色，沒寫就白的
 const FONT = "'Noto Serif TC', serif";
 export const LEAN = -0.5; // 機身往後靠多少；卡靠上去也是這個斜度
 export function makeReader() {
@@ -97,7 +98,7 @@ export function makeReader() {
   let now = "";
   const it = {
     g, o,
-    say(top, low = "", tone = "idle") { const key = [top, low, tone].join("|"); if (key === now) return; now = key; const [a, b, ink] = TONE[tone], q = c.createLinearGradient(0, 0, 0, 304); q.addColorStop(0, a); q.addColorStop(1, b); c.fillStyle = q; c.fillRect(0, 0, 512, 304); c.textAlign = "center"; c.textBaseline = "middle"; line(top, low ? 92 : 156, 104, ink, 700); if (low) line(low, 214, 118, "#ffffff", 700); map.needsUpdate = true; },
+    say(top, low = "", tone = "idle") { const key = [top, low, tone].join("|"); if (key === now) return; now = key; const [a, b, ink, coin = "#ffffff"] = TONE[tone], q = c.createLinearGradient(0, 0, 0, 304); q.addColorStop(0, a); q.addColorStop(1, b); c.fillStyle = q; c.fillRect(0, 0, 512, 304); c.textAlign = "center"; c.textBaseline = "middle"; line(top, low ? 92 : 156, 104, ink, 700); if (low) line(low, 214, 118, coin, 700); map.needsUpdate = true; },
     lamps(n, color = "#5dff9b") { leds.forEach((l, i) => l.material.color.set(i < n ? color : "#33424a")); },
   };
   it.say("歡迎"); it.lamps(1, "#7fd0ff"); return it;
@@ -105,7 +106,7 @@ export function makeReader() {
 
 // ---------- 昱佩嵐卡：跟銀行首頁的卡面同壹套圖（css/rooms/bank/bank_mark.css 的 bank-plate） ----------
 const BANK = name => `${import.meta.env.BASE_URL}bank/${name}`;
-let cardMap = null, asked = null;
+let cardMap = null, blackMaps = null, asked = null;
 const svg = async name => { const r = await fetch(BANK(name)); return r.ok ? loadImg(await r.text()) : null; }; // 圖上沒有寫大小，要先補上，不然有的瀏覽器畫不出來。補的是正方形，圖會在正中間
 export const cardReady = () => asked || (asked = Promise.all([loadImg(BANK("brush.webp")), svg("card-y.svg"), svg("chip.svg"), svg("icon.svg"), svg("word.svg")].map(p => p.catch(() => null))).then(([brush, y, chip, icon, word]) => {
   const W = 1000, H = 630, cv = canvasOf(W, H, g => {
@@ -116,11 +117,43 @@ export const cardReady = () => asked || (asked = Promise.all([loadImg(BANK("brus
     if (word) g.drawImage(word, 190, 110 - 216, 432, 432); if (chip) g.drawImage(chip, 58, 240, 104, 104);
     g.fillStyle = "#EEF2F5"; g.textBaseline = "middle"; g.font = "700 40px 'Noto Sans TC', 'Microsoft JhengHei', sans-serif"; g.fillText("簽帳金融卡", 58, 556); g.textAlign = "right"; g.fillText("• • • •  1224", 942, 556);
   });
-  cardMap = texOf(cv); cardMap.anisotropy = 8; cardMap.userData.keep = true;
+  cardMap = texOf(cv); cardMap.anisotropy = 8; cardMap.userData.keep = true; blackMaps = blackFaces(y, chip, icon, word);
 }));
 export const cardFace = () => cardMap && cardMap.image; // 只要卡面那張圖的用這個，不用整張卡做出來再拿
 export const CARD_W = 0.98;
 export function makeCard() { const g = new Group(), h = CARD_W * 0.63; add(g, box(CARD_W, h, 0.024, 0.005, 0.045), std("#2b3e52", 0.4, { metalness: 0.4 })); add(g, face(CARD_W - 0.004, h - 0.004, 0.046), std("#f4f8ff", 0.7, { map: cardMap, envMapIntensity: 0.25 }), 0, 0, 0.0135); return g; }
+
+// 黑金卡的兩面。圖跟昱佩嵐卡同壹套，染成金的。上面不寫卡號
+const GOLD = [[0, "#8f6420"], [0.3, "#f3d689"], [0.55, "#c08f36"], [0.8, "#ffe9ad"], [1, "#9a6c24"]];
+function blackFaces(y, chip, icon, word) {
+  const W = 800, H = 504, gold = (g, w, h) => { const v = g.createLinearGradient(0, 0, w, h); GOLD.forEach(a => v.addColorStop(...a)); return v; };
+  const dye = (im, s) => canvasOf(s, s, g => { if (im) g.drawImage(im, 0, 0, s, s); g.globalCompositeOperation = "source-in"; g.fillStyle = gold(g, s, s); g.fillRect(0, 0, s, s); });
+  const mark = icon && canvasOf(240, 240, g => { g.drawImage(icon, 0, 0, 240, 240); const p = g.getImageData(0, 0, 240, 240), d = p.data; for (let i = 0; i < d.length; i += 4) d[i + 3] = Math.max(0, Math.min(255, (Math.min(d[i], d[i + 1], d[i + 2]) - 150) * 3)); g.putImageData(p, 0, 0); }); // 標誌的圖有底色：只留白的線條再染金
+  const base = (g, more) => { const v = g.createLinearGradient(0, 0, W, H); [[0, "#1d1a18"], [0.5, "#0b0a0a"], [1, "#1a1614"]].forEach(a => v.addColorStop(...a)); g.fillStyle = v; g.fillRect(0, 0, W, H); more(); g.globalAlpha = 1; g.strokeStyle = gold(g, W, H); g.lineWidth = 9; g.strokeRect(18, 18, W - 36, H - 36); g.lineWidth = 2; g.strokeRect(32, 32, W - 64, H - 64); };
+  const front = canvasOf(W, H, g => base(g, () => { g.globalAlpha = 0.42; if (y) g.drawImage(dye(y, 700), W * 0.8 - 350, H * 0.62 - 350); g.globalAlpha = 1; if (mark) g.drawImage(dye(mark, 124), 42, 38); if (word) g.drawImage(dye(word, 350), 158, 100 - 175); if (chip) g.drawImage(chip, 62, 214, 92, 92); }));
+  const back = canvasOf(W, H, g => base(g, () => { if (mark) g.drawImage(dye(mark, 300), W / 2 - 150, H / 2 - 150); }));
+  return [front, back].map(c => { const t = texOf(c); t.anisotropy = 8; t.userData.keep = true; return t; });
+}
+export function makeBlackCard() {
+  const g = new Group(), h = CARD_W * 0.63, map = texOf(canvasOf(64, 64, c => { const v = c.createLinearGradient(16, 0, 48, 14); v.addColorStop(0, "#0000"); v.addColorStop(0.5, "#ffe7a8"); v.addColorStop(1, "#0000"); c.fillStyle = v; c.fillRect(0, 0, 64, 64); }));
+  add(g, box(CARD_W + 0.012, h + 0.012, 0.03, 0.007, 0.047), std("#f0c25a", 0.2, { metalness: 1, envMapIntensity: 2.6 }));
+  (blackMaps || [null, null]).forEach((m, i) => add(g, face(CARD_W - 0.012, h - 0.012, 0.042), std(m ? "#ffffff" : "#141110", 0.38, { map: m, metalness: 0.15 }), 0, 0, i ? -0.0165 : 0.0165, 0, i ? PI : 0));
+  const glare = [1, -1].map(s => { const o = add(g, face(CARD_W - 0.012, h - 0.012, 0.042), new MeshBasicMaterial({ map, transparent: true, opacity: 0.75, blending: AdditiveBlending, depthWrite: false }), 0, 0, 0.0185 * s, 0, s < 0 ? PI : 0); o.castShadow = o.receiveShadow = false; return o; });
+  return { g, shine(t) { map.offset.x = 1.1 - 2.2 * t; glare.forEach(o => { o.visible = t > 0 && t < 1; }); } };
+}
+// 從上面照到托盤的光：上窄下寬、往上淡掉
+export function makeBeam() {
+  const map = texOf(canvasOf(4, 128, c => { const v = c.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, "#ffe2a000"); v.addColorStop(0.35, "#ffe2a066"); v.addColorStop(1, "#ffe2a0cc"); c.fillStyle = v; c.fillRect(0, 0, 4, 128); }));
+  const o = new Mesh(new CylinderGeometry(0.3, 0.74, 2.3, 40, 1, true), new MeshBasicMaterial({ map, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })); o.position.y = 1.15; o.scale.z = 0.5; const g = new Group(); g.add(o); g.visible = false; return { g, set(v) { g.visible = v > 0.01; o.material.opacity = v; } };
+}
+// 深紅絨布墊，金色滾邊。上面是 PAD_H 高
+export const PAD_H = 0.13;
+export function makePad() { const g = new Group(); add(g, box(1.12, 0.66, 0.11, 0.045, 0.1), mat("velvet", { color: "#6d1420", repeat: [2, 1.4] }), 0, 0.075, 0, -Q); const rim = rect(1.16, 0.7, 0.13); rim.holes.push(rect(1.11, 0.65, 0.11)); add(g, push(rim, 0.035, 0.008), std("#e8bd5c", 0.3, { metalness: 0.9 }), 0, 0.06, 0, -Q); g.visible = false; return g; }
+// 金粉：壹把，往外散、慢慢落下、淡掉。各顆的方向固定，每次都壹樣
+export function makeGlitter(n = 70) {
+  const at = new BufferAttribute(new Float32Array(n * 3), 3), geo = new BufferGeometry(); geo.setAttribute("position", at); const m = new PointsMaterial({ map: dotTex(), color: "#ffd778", transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, sizeAttenuation: false }), o = new Points(geo, m); o.frustumCulled = false; o.visible = false;
+  return { mesh: o, size(px) { m.size = px; }, set(t) { o.visible = t > 0 && t < 1; if (!o.visible) return; const far = 1 - (1 - t) ** 3; for (let i = 0; i < n; i++) { const a = i * 2.4, r = 0.18 + 0.6 * ((i * 7) % 11) / 11; at.setXYZ(i, Math.cos(a) * r * far, Math.sin(a) * r * 0.55 * far - (0.35 + 0.35 * ((i * 5) % 7) / 7) * t * t, 0.1 * Math.sin(i)); } at.needsUpdate = true; m.opacity = 0.9 * Math.min(1, t * 3) * (1 - t) ** 0.8; } };
+}
 
 // 感應的圈：跟卡壹樣形狀的亮框
 export function makeWave() { const s = rect(1, 0.68, 0.12); s.holes.push(rect(0.95, 0.63, 0.1)); return new Mesh(new ShapeGeometry(s, 12), new MeshBasicMaterial({ color: "#9fe8ff", transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, toneMapped: false })); }

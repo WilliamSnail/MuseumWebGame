@@ -36,8 +36,8 @@
 //  【不能漏】西德款用了以後，不要加 t.acts、t.log，不要重設 deadline，別人的畫面不能有任何變化（這手結束才說有人用過）。
 //    伺服器照樣寫桌子和錢包，但是只把新的樣子送給用的那一位（別人收到「什麼都沒變」的更新，看得出有人用了）。
 //  【隱形藥水】記號跟著那張牌（洗牌也是同一張），之後 NUM…ink.hands 手內，別的還沒蓋牌的人拿到它，只有做記號的人看得到（hiView 的 glow）。
-//    整桌最多 NUM…ink.table 個亮著的，多了最舊的到下一手開始悄悄不亮（不能回「滿了」）。原主的清單照列到期滿：做記號的人和別人的畫面不會因此改變。
-//    只有「自己比較新的記號就佔滿了」那種，清單寫蓋掉了（out.marks 的 over）：只用自己的記號算，看不出別人做了什麼。
+//    一個人最多 NUM…ink.each 個亮著的，再多就是自己最舊的從下一手開始不亮，清單寫被新記號換掉（out.marks 的 over）。
+//    別人做幾個都不影響我的，所以看不出別人做了什麼。
 //    記號到期那一手給本人一行（out.inkDone）：他的畫面真的亮過幾手（m.seen，hiSeeGlow 記）。沒亮給他看過的不算，不然等於告訴他蓋掉的牌是哪張
 //    跟隱形眼鏡的假牌撞在一起：記號優先。有框看到的那張如果是他自己做過記號的，看到真的；假牌也不挑任何做過記號的牌（不然一對就穿幫）。
 //    用的時候要跟西德款一樣：不加 t.acts、t.log，只把新的樣子送給用的那一位。
@@ -381,8 +381,8 @@ export function hiStart(t, ctx) {
       s.lastWorn = k;
     }
   }
-  // 記號超過整桌上限：最舊的從這手起不亮。手打到一半不動
-  for (const m of hiMarks(t).sort((a, b) => b.n - a.n).slice(hiInkC().table)) t.seats[m.by].ink.find(x => x.n === m.n).gone = true;
+  // 自己的記號超過上限：最舊的從這手起不亮。手打到一半不動
+  for (const id of t.order) for (const m of hiMarks(t).filter(x => x.by === id).sort((a, b) => b.n - a.n).slice(hiInkC().each)) t.seats[id].ink.find(x => x.n === m.n).gone = true;
   return changed;
 }
 // 做記號的人的畫面這時候亮著哪幾個：一個記號一手只算一次。只在「這個樣子會送出去」的地方叫（發牌、動作之後，旅客都走完了）
@@ -496,7 +496,7 @@ export function hiView(t, uid, ctx) {
   if (hiInkC().on) {
     const mineM = hiMarks(t).filter(m => m.by === uid);
     out.have.ink = h.ink;
-    out.marks = (s.leaving ? [] : (s.ink || []).filter(m => t.hand - m.hand <= hiInkC().hands)).map(m => Object.assign({ card: m.card, left: hiInkC().hands - (t.hand - m.hand) }, m.gone && s.ink.filter(x => x.n > m.n).length >= hiInkC().table ? { over: true } : null)); // left：這手以後還有幾手
+    out.marks = (s.leaving ? [] : (s.ink || []).filter(m => t.hand - m.hand <= hiInkC().hands)).map(m => Object.assign({ card: m.card, left: hiInkC().hands - (t.hand - m.hand) }, m.gone ? { over: true } : null)); // left：這手以後還有幾手
     if (s.inkDone && !s.leaving) out.inkDone = s.inkDone.map(x => Object.assign({}, x));
     // 別人手上、我做過記號的牌（蓋掉的不算）
     out.glow = t.order.filter(id => id !== uid && (t.seats[id].st === "in" || t.seats[id].st === "allin"))
