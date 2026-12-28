@@ -25,6 +25,7 @@ const STEPS = [
   ["撥日期跑測試（fake_date）：只有「現在」不同，測試自己再包一層 Date 也要正常（12-26）", ["test/tools/fake_date.test.cjs"]],
   ["找工具的指令：大家會問的事前三個找得到、工具檔頭都有寫用途（12-23）", ["test/tools/find_tool.test.cjs"]],
   ["瀏覽器檢查在 GitHub 上分份跑：不漏畫面、少一份算沒過、輸入不能塞指令（12-23）", ["test/tools/cloud_check.test.cjs"]],
+  ["送到小測試機跑測試（npm run box）：沒接、連不到、沒提交、排隊、斷線、併不起來、外人的提交（決定 0289）", ["test/tools/box.test.cjs"]],
   ["改了樣式要跑過點擊檢查、加了新工具要先找過、修了東西要寫坑記在哪、介面開發問題筆記從 AGENTS.md 找得到（12-23）", ["test/tools/log_proof.test.cjs"]],
   ["流程說明跟工具對得上（tools/check/flow_docs.cjs）", ["tools/check/flow_docs.cjs"]],
   ["聲音狀態檢查（npm run snd:check）：每個房間的環境音計時器都進 timers、檔案都接房間的 g、地下→大廳／賭場框／登出的聲音都收乾淨、該放哪首（ambFor）", ["test/tools/snd_check.test.cjs"]],
