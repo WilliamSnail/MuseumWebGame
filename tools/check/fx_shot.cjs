@@ -116,40 +116,70 @@ if (require.main !== module) return;
 
 const U = require("./ui_check.cjs"), sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/立體動畫")), only = arg("--only", ""); fs.mkdirSync(out, { recursive: true });
 { const h = require("../dev/heavy.cjs"); h.low(); h.waitTurn("立體動畫照相"); }
-let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
+const SAME = process.argv.includes("--same"); // 只記錄不擋的那份：沒過印 ⚠、結束碼照樣 0
+let bad = 0; const say = (ok, t) => { if (!ok && !SAME) bad++; console.log((ok ? "✓ " : SAME ? "⚠ " : "✗ ") + t); };
 // 網址有 thu=1：「今天」挪到這一週的星期四。補簽要有「這週過去了、沒簽到」的日子，星期一量的時候一天都沒有（12-28）
 // 只挪日期、不挪鐘點；一天以凌晨五點換（台灣時間）
 const THU = `if(/[?&]thu=1/.test(location.search)){const D=Date,off=(3-(new D(D.now()+3*36e5).getUTCDay()+6)%7)*864e5;window.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}}}`;
+// 一格只排一次 flush（due）：以前每登記一個就排一次，兩個東西同時在動就越排越多、降不回來，寫假牌那張從 6 秒變 40 秒（12-28）
 const HOOK = `(()=>{${THU}window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
 const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};
-const now=performance.now.bind(performance),raf=requestAnimationFrame.bind(window),st=setTimeout.bind(window);let hold=0,q=[],late=[],off=0,arm='',id=0;const v=()=>hold||now()+off;window.__st=st;
-performance.now=v;window.requestAnimationFrame=f=>{const n=++id+1e6;q.push([n,f]);if(!hold)raf(flush);return n};const cancel=cancelAnimationFrame.bind(window);window.cancelAnimationFrame=n=>{q=q.filter(x=>x[0]!==n);cancel(n)};
-function flush(){if(arm&&document.querySelector(arm)){arm='';hold=v();return}if(!hold)run()}function run(){const l=q;q=[];const t=v();for(const[,f]of l)try{f(t)}catch(e){__errs.push(String(e.message||e))}}
+const now=performance.now.bind(performance),raf=requestAnimationFrame.bind(window),st=setTimeout.bind(window);let hold=0,q=[],late=[],off=0,arm='',id=0,due=0;const v=()=>hold||now()+off;window.__st=st;
+performance.now=v;window.requestAnimationFrame=f=>{const n=++id+1e6;q.push([n,f]);if(!hold)next();return n};const cancel=cancelAnimationFrame.bind(window);window.cancelAnimationFrame=n=>{q=q.filter(x=>x[0]!==n);cancel(n)};
+function next(){if(!due){due=1;raf(flush)}}function flush(){due=0;if(arm&&document.querySelector(arm)){arm='';hold=v();return}if(!hold)run()}function run(){const l=q;q=[];const t=v();for(const[,f]of l)try{f(t)}catch(e){__errs.push(String(e.message||e))}}
 window.setTimeout=(f,ms=0,...a)=>{const at=v()+ms;return st(()=>{if(hold&&hold<at)late.push([at,()=>f(...a)]);else typeof f==='function'&&f(...a)},ms)};
-window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+ms;while(hold<end-0.5){hold=Math.min(end,hold+40);const l=late.filter(x=>x[0]<=hold);late=late.filter(x=>x[0]>hold);l.forEach(x=>x[1]());run()}},go(){off=hold-now();hold=0;late.forEach(x=>st(x[1],Math.max(0,x[0]-v())));late=[];raf(flush)}};})()`;
+window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+ms;while(hold<end-0.5){hold=Math.min(end,hold+40);const l=late.filter(x=>x[0]<=hold);late=late.filter(x=>x[0]>hold);l.forEach(x=>x[1]());run()}},go(){off=hold-now();hold=0;late.forEach(x=>st(x[1],Math.max(0,x[0]-v())));late=[];next()}};})()`;
 (async () => {
   const want = only ? only.split(",") : Object.keys(CASES), no = want.filter(k => !CASES[k]); if (no.length) throw new Error(`沒有這一種：${no.join("、")}（有：${Object.keys(CASES).join("、")}）`);
-  const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]), E = c => B.evaluate(c);
+  const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()); let B = null; const E = c => B.evaluate(c);
   try {
-    await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
     const motion = x => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: x }] }), until = async (js, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await E(js).catch(() => false)) return true; await sleep(60); } return false; };
     const pic = async n => { const r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
     const open = async c => { const at = "f=" + Date.now(); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: `${srv.url}/?${at}&${c.url}` }); await until(`location.search.includes("${at}")&&!!window.__fx&&!!document.body`, 20000); await E("document.body.classList.add('orient-skip');1"); };
+    // 每換一次網頁就開新的瀏覽器：沒有顯示晶片的機器上，離開立體畫面時換頁常常永遠不回應，後面全部跟著停（12-28：展廳亮燈之後就不動了）
+    // 每開一次網頁的時限：瀏覽器的指令不回就會永遠等，後面全部跟著沒量到。時間到就關掉（等著的指令會報錯），記下停在哪、量下一個
+    // 一種大小要開十幾次網頁的（賽馬展廳）不能合起來算：沒有顯示晶片的機器一次要十幾秒，好好的也會被砍（12-28）
+    // --same：故意不換瀏覽器，看「離開立體畫面再換頁」會不會不回。上面開新瀏覽器是繞過去，原因還沒查完；這裡只記錄、不擋
+    const LIMIT = +arg("--limit", SAME ? 60 : 180); let stuck = "", timer, miss = []; const going = new Map(); // going：送出去還沒回來的檔
+    const watch = () => { clearTimeout(timer); const b = B; timer = setTimeout(() => { stuck = b.pending(); b.close(); }, LIMIT * 1000); };
+    // 畫面沒出來的時候，說得出是哪個檔沒載到，才分得出是機器還是遊戲（12-28：出現「館門打不開」，不知道少了什麼）
+    const listen = async () => { B.on(d => { const p = d.params || {}, at = going.get(p.requestId); if (d.method === "Network.requestWillBeSent") going.set(p.requestId, { url: p.request.url, t: Date.now() }); else if (d.method === "Network.loadingFinished") going.delete(p.requestId); else if (d.method === "Network.loadingFailed") { going.delete(p.requestId); if (!p.canceled) miss.push(`${at && at.url} ${p.errorText}`); } else if (d.method === "Network.responseReceived" && p.response.status >= 400 && !/favicon/.test(p.response.url)) miss.push(`${p.response.url} ${p.response.status}`); }); await B.send("Network.enable"); };
+    const why = async () => `${await E("(document.querySelector('#nofile b')||{}).textContent||''").catch(() => "")}｜沒載到：${miss.slice(0, 5).join("、") || "沒有"}｜還在等：${[...going.values()].slice(0, 5).map(x => `${x.url} ${Math.round((Date.now() - x.t) / 1000)} 秒`).join("、") || "沒有"}｜程式出錯：${(await E("(window.__errs||[]).join('、')").catch(() => "")) || "沒有"}`;
+    // 只有「連不上這台自己開的網頁伺服器」才像玩家一樣重新整理一次，印 ⚠ 留紀錄；檔案不見、程式出錯、單純沒畫出來都不重開（12-28 GitHub：開幾百次網頁遇到一次）
+    const refused = () => miss.length > 0 && miss.every(x => x.startsWith(srv.url) && /net::ERR_CONNECTION_(REFUSED|RESET)$/.test(x));
+    const wait = async (js, ms, tag, again) => { const end = Date.now() + ms; for (;;) { if (await until(js, 1000)) return true; if (stuck || refused() || Date.now() > end) break; } if (stuck || !refused()) return false; console.log(`⚠ ${tag}：這台的網頁伺服器沒接住，重新整理一次：${miss.slice(0, 3).join("、")}`); miss = []; await again(); return until(js, ms); };
+    const drawn = async (js, tag, again) => { const ok = await wait(js, 30000, tag, again); if (stuck) throw new Error("超過時限"); say(ok, tag + (ok ? "：有畫出來" : "：沒有畫出來。" + await why())); };
+    const fresh = async (w, h, ph) => {
+      clearTimeout(timer); miss = []; going.clear();
+      if (!SAME && B) { B.close(); B = null; }
+      if (!B) { B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]); await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK }); await listen(); }
+      watch();
+      await motion("reduce"); // 裝置設了「減少動態」也要照演、演得完（12-27）
+      await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph });
+    };
     for (const k of want) {
-      const c = CASES[k], kt = Date.now(); await motion("reduce"); // 裝置設了「減少動態」也要照演、演得完（12-27）
+      const c = CASES[k], kt = Date.now();
       for (const [n, w, h, ph] of c.sizes) {
-        await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); const t0 = Date.now(), tag = `${k}_${n}`;
-        await open(c); if (!c.begin) await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`);
-        if (c.begin) { if (!(await until(c.ready, 30000))) { say(false, tag + "：畫面沒有出來"); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
-        if (c.still) { await pic(tag); for (const [name, url] of c.more || []) { await open({ url }); say(await until(c.ready, 30000), `${tag}_${name}：有畫出來`); await sleep(3500); await pic(`${tag}_${name}`); } const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
-        if (!(await until("__fx.held()", 40000))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
+        const t0 = Date.now(), tag = `${k}_${n}`; stuck = "";
+        try {
+        await fresh(w, h, ph);
+        const arm = () => E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`); await open(c); if (!c.begin) await arm();
+        if (c.begin) { if (!(await wait(c.ready, 30000, tag, () => open(c)))) { if (stuck) throw new Error("超過時限"); say(false, tag + "：畫面沒有出來。" + await why()); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
+        if (c.still) { await pic(tag); for (const [name, url] of c.more || []) { await fresh(w, h, ph); await open({ url }); await drawn(c.ready, `${tag}_${name}`, () => open({ url })); await sleep(3500); await pic(`${tag}_${name}`); } const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
+        if (!(await (c.begin ? until("__fx.held()", 40000) : wait("__fx.held()", 40000, tag, async () => { await open(c); await arm(); })))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
         for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");
         await E("__fx.go();1"); await sleep(900); await pic(tag + "_完"); const errs = await E("__errs.join('｜')");
-        say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) say(await until(c.after, 15000), tag + "：演完的樣子對"); say(!errs, `${tag}：沒有出錯 ${errs}`); console.log(`  ${Math.round((Date.now() - t0) / 1000)} 秒`);
+        say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) say(await until(c.after, 15000), tag + "：演完的樣子對"); say(!errs, `${tag}：沒有出錯 ${errs}`);
+        } catch (err) {
+          if (!stuck) throw err;
+          if (SAME) console.log(`⚠ ${tag}：同一個瀏覽器超過 ${LIMIT} 秒沒回，停在 ${stuck}（只記錄）`); else say(false, `${tag}：超過 ${LIMIT} 秒，停在 ${stuck}`);
+          B.close(); B = null;
+        }
+        finally { clearTimeout(timer); console.log(`  ${tag} ${Math.round((Date.now() - t0) / 1000)} 秒`); }
       }
       console.log(`〔${k}〕共 ${Math.round((Date.now() - kt) / 1000)} 秒`);
     }
-  } finally { B.close(); if (srv.proc) srv.proc.kill(); }
+  } finally { if (B) B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
