@@ -125,4 +125,27 @@ function houseSizeCheck(raw, full) {
   const bad = now / HOUSE_LIMIT > HOUSE_WARN ? `${lines[0]}，超過八成` : peak / HOUSE_LIMIT > top ? `${lines[1]}，超過${packed ? "八成" : " 95%"}` : null;
   return { lines, bad };
 }
-module.exports = { houseSizeCheck, chunk, quietLines, auctionLines, artDayLines, econCardLines, topupLines };
+// 旅客買基金（決定 0250）：今天的單、排著的、手上拿的。只有旅客；館友開的基金不印是誰的，照順序叫「館友基金 1、2…」
+function fundLines(G, h) {
+  const s = h.npcFund, n = v => (Number.isFinite(+v) ? Math.floor(+v) : 0), fmt = v => n(v).toLocaleString("en-US");
+  if (!s) return ["旅客買基金（決定 0250）：還沒有紀錄"];
+  const did = Object.values(s.did || {}).flat(), c = (side, mine) => did.filter(x => x[1] === side && !x[0] === mine).length;
+  const q = Object.values(s.q || {}).flat(), subs = q.filter(o => o.k === "sub"), due = s.due || [];
+  const sum = l => l.reduce((a, v) => a + n(v), 0);
+  const out = [
+    `旅客買基金（決定 0250，紀錄停在 ${s.day || "-"}）：`,
+    `  今天成交：館方基金 買 ${c(1, false)} 筆、賣 ${c(-1, false)} 筆；館友開的 買 ${c(1, true)} 筆、賣 ${c(-1, true)} 筆。今天申購（含排著的）${Object.keys(s.spent || {}).length} 位、共 ${fmt(sum(Object.values(s.spent || {})))}`,
+    `  還在排隊：申購 ${subs.length} 筆、共 ${fmt(sum(subs.map(o => o.amt)))}；贖回 ${q.length - subs.length} 筆。贖回了等入帳 ${due.length} 筆、共 ${fmt(sum(due.map(x => x.amt)))}`,
+  ];
+  const mf = {}, cp = {};
+  for (const r of Object.values(s.p || {})) {
+    for (const [f, x] of Object.entries(r.mf || {})) { const a = mf[f] || (mf[f] = [0, 0, 0]); a[0] += +x[0] || 0; a[1] += n(x[1]); a[2]++; }
+    for (const [u, x] of Object.entries(r.cp || {})) { const a = cp[u] || (cp[u] = [0, 0, 0]); a[0] += n(x[0]); a[1] += n(x[1]); a[2]++; }
+  }
+  for (const [f, [units, put, who]] of Object.entries(mf)) { const nav = G.casMfNav(h, f); out.push(`  ${f}：${who} 位、${units.toFixed(2)} 份、市值 ${fmt(units * nav)}（投入 ${fmt(put)}）`); }
+  Object.values(cp).forEach(([value, put, who], i) => out.push(`  館友基金 ${i + 1}：${who} 位、市值 ${fmt(value)}（投入 ${fmt(put)}；份數記在經理人那邊）`));
+  if (!Object.keys(mf).length && !Object.keys(cp).length) out.push("  手上：沒有人持有");
+  return out;
+}
+
+module.exports = { houseSizeCheck, chunk, quietLines, auctionLines, artDayLines, econCardLines, topupLines, fundLines };

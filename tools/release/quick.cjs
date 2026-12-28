@@ -68,6 +68,7 @@ const notes = ({ dirty = 0, behind = 0, dropped = 0 }) => [
   dropped ? `⚠ 改到的測試太多，還有 ${dropped} 支沒跑，交給 GitHub` : "",
 ].filter(Boolean);
 async function main(argv) {
+  const gone = require("../dev/deps.cjs").start(ROOT); if (gone) { console.log(gone); return 1; } // 套件不在，下面只會是一串看不懂的錯
   const has = k => argv.includes(k), t = Date.now(); if (!has("--no-fetch")) git(["fetch", "-q", "origin", "main"]);
   const files = pendingFiles(), all = has("--vs-main") ? [] : quickTests(files), tests = all.slice(0, TEST_MAX);
   const list = has("--vs-main") ? [] : pick(has("--all") ? [] : files); list.splice(3, 0, ...tests); // 改到的測試最該看，插在前面，才不會排到最後被停掉

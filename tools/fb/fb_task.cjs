@@ -55,7 +55,7 @@
 //                下壹步刪掉金鑰、開模擬器、替每個錢包跑銀行廳（現在、隔天換日）。只印通過幾個、哪裡壞（錢包用 #1、#2），不印名字、uid、email、錢包內容。
 // 紀錄裡不印 email、名字：--mask 那一步先遮起來，輸入值從事件檔讀，不經過環境變數。
 const fs = require("fs"), path = require("path");
-const { artDayLines, auctionLines, chunk, econCardLines, houseSizeCheck, quietLines, topupLines } = require("./more_lines.cjs");
+const { artDayLines, auctionLines, chunk, econCardLines, fundLines, houseSizeCheck, quietLines, topupLines } = require("./more_lines.cjs");
 
 const AUCTION_KEEP = 12; // 拍賣文件留幾場收過的（NUM.auction.recent；改那個數字這裡跟著改，test/tools/fb_task.test.cjs 會比）
 const ACTIONS = ["invite", "admin-on", "admin-off", "disable", "enable", "stats", "stock-reroll", "house-ledger", "stock-status", "econ-status", "house-size", "fn-errors", "world-status", "player-invest", "copy-status", "invest-status", "client-errors", "advisor-rules-mail", "digest-now", "fxa-audit", "daily-audit", "fn-latency", "fund-say-clear", "budget-history", "real-check", "coop-status", "cellar-status", "art-backfill", "auction-unlock"];
@@ -163,6 +163,7 @@ async function worldStatus(db) {
     for (const r of ps) { pl += +(r && r.pl) || 0; const l = Object.entries((r && r.own) || {}); if (l.length) holders++; for (const [k, x] of l) own[k] = (own[k] || 0) + nz(x && x[0]); }
     console.log(`旅客持股（決定 0249）：${holders} 位手上有、已賺賠合計 ${fmt(pl)}　各店股數 ${Object.keys(own).map(k => `${k} ${fmt(own[k])}`).join("、") || "-"}`);
     console.log("館內股離合理價（" + (M.day || "-") + "）：" + (Object.keys(M.P || {}).map(k => `${k} ${open[k] > 0 ? ((M.P[k] / open[k] - 1) * 100).toFixed(1) : "-"}%`).join("　") || "-")); }
+  fundLines(G, h).forEach(l => console.log(l));
   gstockLines(G, h).forEach(l => console.log(l));
   topupLines(h, require("../content/world/world_lib.cjs").readNpcs(), id => { const b = G.npcCardBand(h, id); return b && G.NPC_CARD_WALLET[b][0]; }, id => G.nwBal(h, id)).forEach(l => console.log(l));
   sureLines(G, h, require("../content/world/world_lib.cjs").readNpcs()).forEach(l => console.log(l));

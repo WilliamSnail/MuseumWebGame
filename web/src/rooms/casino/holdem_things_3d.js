@@ -1,14 +1,15 @@
 // ================================================================
-//  德州賭神版的八樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡、隱形藥水、口袋收音機。
+//  德州賭神版的九樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡、隱形藥水、口袋收音機、元宇宙眼鏡。
 //    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
 //    makeIcon(k)  縮成桌邊小圖用的角度：眼鏡轉正、鏡腳和手把收短。拍成 web/public/casino/item-*.webp（tools/dev/shot/props.page.js），造型改了要重拍
 //    makeItem("letter")  全下時放的信封。不是道具，沒有小圖
 //    makeItem("ring-款式")  六款戒指、四款手錶（holdem_rings_3d.js）；watchArm(款式, 戒指) 抬手看錶的那隻手，兩樣都戴的時候手指上有戒指
+//    makeItem("meta") 沒戴的元宇宙眼鏡、makeItem("meta-on") 戴著發亮的。parts：arms 鏡腳、light(k) 亮幾成（0～1）、talk(t) 鏡片上的聲音條跳（t 秒，沒給就停著）
 //    makeRub()    兩張牌背（用變牌的動作 holdem_act_3d.js 演的）
-//  不寫字、不畫品牌。兩副眼鏡和手持的那副，光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框。
+//  不寫字、不畫品牌。四副眼鏡光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框、壹整片包到旁邊的鏡片。
 //  只能用 import() 載入。材質用 fx/gl_mats.js 那壹套，要先等 matsReady()。
 // ================================================================
-import { CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, seeded, texOf } from "../../fx/gl_stage.js";
 import { backArt } from "./blackjack_table_3d.js";
@@ -22,6 +23,18 @@ const push = (s, d, b = 0.02) => { const e = new ExtrudeGeometry(s, { depth: Mat
 const box = (w, h, d, b = 0.02, r = 0.03) => push(round(new Shape(), w - 2 * b, h - 2 * b, r), d, b);
 const lens = (color, opacity, more = {}) => new MeshPhysicalMaterial({ color, roughness: 0.05, transparent: true, opacity, side: DoubleSide, depthWrite: false, clearcoat: 1, ...more });
 const gold = () => mat("brass", { color: "#e6b64c", rough: 0.22 });
+
+// 元宇宙眼鏡的鏡片：外形左右對稱，鼻子的地方凹進去，兩邊往後彎
+const VISOR = [[0, 0.36], [0.45, 0.41], [0.86, 0.4], [1.08, 0.3], [1.16, 0.08], [1.1, -0.18], [0.9, -0.38], [0.62, -0.43], [0.36, -0.36], [0.2, -0.18], [0.1, -0.06], [0, -0.03]], bend = x => -0.3 * x * x;
+const visorRing = s => new CatmullRomCurve3([...VISOR, ...VISOR.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new Vector3(x * (1 - s), 0.03 + (y - 0.03) * (1 - s * 1.9), 0)), true, "centripetal");
+const visorTube = (s, z, r, n) => new TubeGeometry(new CatmullRomCurve3(visorRing(s).getSpacedPoints(120).map(p => new Vector3(p.x, p.y, bend(p.x) + z)), true), 220, r, n, true);
+function visorSheet() { // 照著輪廓切成壹格壹格，才彎得起來
+  const edge = visorRing(0.02).getSpacedPoints(140), n = edge.length, R = 12, pos = [], uv = [], idx = [], geo = new BufferGeometry();
+  for (let r = 0; r <= R; r++) for (const p of edge) { const k = r / R, mid = p.x * 0.72, x = mid + (p.x - mid) * k, y = 0.1 + (p.y - 0.1) * k; pos.push(x, y, bend(x)); uv.push(x / 2.32 + 0.5, (y + 0.45) / 0.9); }
+  for (let r = 0; r < R; r++) for (let i = 0; i < n; i++) { const a = r * n + i, b = r * n + (i + 1) % n; idx.push(a, a + n, b, b, a + n, b + n); }
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
+const visorArt = (colors, shine) => texOf(canvasOf(512, 200, g => { const l = g.createLinearGradient(0, 0, 512, 130); colors.forEach((c, i) => l.addColorStop([0, 0.45, 0.75, 1][i], c)); g.fillStyle = l; g.fillRect(0, 0, 512, 200); g.globalAlpha = shine; g.fillStyle = "#fff"; [[85, 150], [165, 181]].forEach(([a, b]) => { g.beginPath(); g.moveTo(a, 0); g.lineTo(b, 0); g.lineTo(b - 65, 200); g.lineTo(a - 65, 200); g.fill(); }); }));
 
 const CW = 1.08, CH = CW * 1.4;
 function cardAt(g, map, x, y, z, rz) { const c = new Group(), paper = mat("linen", { map: texOf(map), rough: 0.7 }), geo = new ShapeGeometry(round(new Shape(), CW, CH, 0.08), 10), p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / CW + 0.5, p.getY(i) / CH + 0.5); add(c, box(CW, CH, 0.045, 0.012, 0.07), mat("linen", { color: "#f6eeda" })); add(c, geo, paper, 0, 0, 0.0245); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
@@ -91,6 +104,24 @@ const MAKE = {
     const grip = new Group(); grip.position.set(0.82, 0.08, 0); grip.rotation.z = 0.5; add(grip, new SphereGeometry(0.1, 20, 14), metal); add(grip, new CylinderGeometry(0.055, 0.07, 0.3, 20), metal, 0, -0.18); add(grip, new CylinderGeometry(0.1, 0.075, 0.95, 28), mat("dark", { color: "#5b2c1c" }), 0, -0.78); [-0.33, -1.25].forEach(y => add(grip, new TorusGeometry(0.095, 0.03, 10, 32), metal, 0, y, 0, Q)); add(grip, new TorusGeometry(0.09, 0.028, 10, 28), metal, 0, -1.38); g.add(grip);
     g.rotation.set(0.1, -0.3, 0.1); return { g, parts: { eyes, grip } };
   },
+  // 元宇宙眼鏡：壹整片包到旁邊的鏡片。平常是暗紫色、金邊；戴上以後鏡片變亮、外圈和鏡腳發青光，鏡片上有幾條聲音條
+  meta() {
+    const g = new Group(), body = new MeshPhysicalMaterial({ color: "#2b2440", roughness: 0.28, clearcoat: 0.9 }), glow = new MeshStandardMaterial({ roughness: 0.35 }), dot = new MeshStandardMaterial({ roughness: 0.3 }), arms = [], sheet = visorSheet();
+    const pane = (tex, more) => new MeshPhysicalMaterial({ map: tex, roughness: 0.12, clearcoat: 1, side: DoubleSide, emissive: "#ffffff", emissiveMap: tex, ...more }), bright = pane(visorArt(["#5a35d8", "#a24be6", "#e868c4", "#ffb07a"], 0.5), { transparent: true, depthWrite: false, emissiveIntensity: 0.5 });
+    add(g, sheet, pane(visorArt(["#2a2350", "#43306e", "#5a3a70", "#6a4a62"], 0.22), { emissiveIntensity: 0.35 }), 0, 0, 0.01); const lit = add(g, sheet, bright, 0, 0, 0.018); lit.renderOrder = 1;
+    add(g, visorTube(0, 0, 0.062, 12), body); add(g, visorTube(0.012, 0.052, 0.024, 8), glow); add(g, new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => { const x = -0.8 + i * 0.08; return new Vector3(x, 0.455 - 0.03 * Math.abs(x), bend(x) + 0.02); })), 60, 0.035, 10), gold());
+    [-1, 1].forEach(k => {
+      add(g, new SphereGeometry(0.05, 16, 12), dot, k * 1.15, 0.3, bend(1.15) + 0.03); add(g, new SphereGeometry(0.07, 18, 12), body, k * 0.2, -0.16, -0.05).scale.set(0.7, 1.5, 0.7);
+      const arm = new Group(); arm.position.set(k * 1.17, 0.12, bend(1.16)); add(arm, box(0.09, 0.24, 1.25, 0.03), body, 0, 0, -0.575); add(arm, box(0.02, 0.05, 0.75, 0.006, 0.01), glow, k * 0.045, 0.02, -0.525); add(arm, box(0.09, 0.2, 0.42, 0.03), body, 0, -0.11, -1.34, -0.55); g.add(arm); arms.push(arm);
+    });
+    const white = new MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.6, transparent: true, depthWrite: false }), HIGH = [0.11, 0.2, 0.08, 0.16, 0.1], bars = HIGH.map((high, i) => { const x = 0.24 + i * 0.13, o = add(g, new PlaneGeometry(0.026, 1), white, x, 0.03, bend(x) + 0.035, 0, Math.atan(0.6 * x)); o.scale.y = high; o.renderOrder = 2; return o; });
+    const off = new Color("#b9a26a"), ring = new Color("#4fdcf5"), hot = new Color("#d8fbff"), light = k => {
+      glow.color.copy(off).lerp(ring, k); glow.emissive.set("#22c8ee"); glow.emissiveIntensity = 0.85 * k; dot.color.copy(off).lerp(hot, k); dot.emissive.set("#37d6f5"); dot.emissiveIntensity = 1.2 * k; glow.metalness = dot.metalness = 0.8 * (1 - k);
+      bright.opacity = k; white.opacity = 0.9 * k; lit.visible = k > 0.01; bars.forEach(b => { b.visible = k > 0.01; });
+    }, talk = t => bars.forEach((b, i) => { b.scale.y = t == null ? HIGH[i] : 0.06 + 0.2 * Math.abs(Math.sin(t * (9 + i * 1.7) + i * 1.3)); });
+    light(0); g.rotation.set(0.14, -0.42, 0.03); return { g, parts: { arms, light, talk } };
+  },
+  "meta-on": () => { const m = MAKE.meta(); m.parts.light(1); return m; },
   // 深色的扁方小瓶：瓶口金環、軟木塞，正面壹顆金色水滴（不寫字）。上面沒裝滿，看得出是液體
   ink() {
     const g = new Group(), metal = gold(), glass = lens("#8fa0d8", 0.38), ink = new MeshPhysicalMaterial({ color: "#15123a", roughness: 0.2, clearcoat: 0.8, emissive: "#1d1760", emissiveIntensity: 0.22 }), cork = mat("wood", { color: "#c69a62", repeat: [0.5, 0.5] });
@@ -130,7 +161,9 @@ const POSE = {
   regret({ g, parts }) { g.rotation.set(0.05, -0.12, 0.32); parts.grip.scale.y = 0.5; parts.grip.position.set(0.66, -0.06, 0); parts.grip.rotation.z = 0.1; },
   west({ g, parts }) { g.children[0].rotation.set(0.62, -0.22, 0); parts.lid.rotation.x = -1.7; },
   ring({ parts }) { parts.spin.rotation.set(0.5, -0.4, 0.1); },
+  meta({ g, parts }) { g.rotation.set(0.14, -0.3, 0.02); g.scale.y = 1.12; parts.arms.forEach(a => { a.scale.z = 0.38; }); },
 };
+POSE["meta-on"] = POSE.meta;
 export function makeIcon(k) { const m = makeItem(k); if (m && POSE[k]) POSE[k](m); return m; }
 // 用變牌的時候演的：兩張都是牌背，長得壹模壹樣
 export function makeRub() { const g = new Group(), cards = [cardAt(g, backArt(), -0.42, 0, -0.04, 0.14), cardAt(g, backArt(), 0.42, 0, 0.04, -0.14)]; g.rotation.x = -0.15; return { g, parts: { cards } }; }

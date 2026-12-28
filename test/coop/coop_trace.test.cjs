@@ -81,7 +81,7 @@ T("幽影：最近才看得到，不算自己，壞掉的不算", () => {
   assert.ok(!G.okWispKey(null));
 });
 T("新的地下的場景也有牌子和影子：認不認得由伺服器給 place", () => {
-  assert.ok(G.traceSceneId("r-1a")); assert.ok(G.traceSceneId("s-2026-w52-d4")); ["1a", "room:x", "r-1a/b", "", null, "r-" + "a".repeat(50)].forEach(x => assert.ok(!G.traceSceneId(x), String(x)));
+  assert.ok(G.traceSceneId("r-1a")); assert.ok(G.traceSceneId("s-2026-w52-d4")); assert.ok(G.traceSceneId("st-0009"), "庫存的機關房（st-）也能留牌子"); ["1a", "sx-1", "room:x", "r-1a/b", "", null, "r-" + "a".repeat(50)].forEach(x => assert.ok(!G.traceSceneId(x), String(x)));
   assert.ok(G.signProblem("r-1a", "ahead", "東西"), "伺服器不認得就不行"); assert.strictEqual(G.signProblem("r-1a", "ahead", "東西", { title: "舊海報牆", floor: 1 }), null); assert.ok(G.signProblem("r-1a", "ahead", "亂寫", { title: "舊海報牆", floor: 1 }));
   assert.deepStrictEqual(J(G.newShadow({ nick: "小明", room: "r-1a", choice: 1, now: NOW, place: { title: "舊海報牆", floor: 1 } })), { nick: "小明", room: "r-1a", floor: 1, title: "舊海報牆", choice: null, at: NOW });
 });
@@ -91,7 +91,7 @@ T("每天換的那場：牌子的路徑用去掉週名的編號；存檔記的�
   for (const x of ["1a", "r-1b", "s-2026-w52-d4"]) assert.ok(G.traceWalked(c, x), x + " 走過了"); for (const x of ["1b", "r-1c", "s-x", "s-2026-w52-d5", "", null]) assert.ok(!G.traceWalked(c, x), x + " 沒走過"); assert.ok(!G.traceWalked(null, "1a")); assert.ok(!G.traceWalked({}, "1a"));
   // 真的內容：每壹場的編號都做得出牌子的路徑
   const fs = require("fs"), path = require("path"), dir = path.join(__dirname, "..", "..", "content", "weeks"); let n = 0;
-  for (const w of fs.readdirSync(dir).filter(x => /^\d{4}-W\d{2}$/.test(x))) for (const f of fs.readdirSync(path.join(dir, w)).filter(x => /^d[1-7]\.json$/.test(x))) { const s = JSON.parse(fs.readFileSync(path.join(dir, w, f), "utf8")).cellarScene; if (!s) continue; n++; assert.ok(G.traceSceneId(G.traceRoomKey(`${w}/${s.id}`)), `${w} ${f}：編號 ${s.id} 留不了牌子（小寫、數字、減號，s- 開頭，40 字內）`); }
+  for (const w of fs.readdirSync(dir).filter(x => /^\d{4}-W\d{2}$/.test(x))) for (const f of fs.readdirSync(path.join(dir, w)).filter(x => /^d[1-7]\.json$/.test(x))) { const s = JSON.parse(fs.readFileSync(path.join(dir, w, f), "utf8")).cellarScene; if (!s) continue; n++; assert.ok(G.traceSceneId(G.traceRoomKey(`${w}/${s.id}`)), `${w} ${f}：編號 ${s.id} 留不了牌子（小寫、數字、減號，r-、s-、st- 開頭，40 字內）`); }
   assert.ok(n, "內容裡至少有壹場");
 });
 T("展廳牆上的探險報告：掛上、換壹張、拿下來，拿下來以後還掛得回去（翊文 12-23）", () => {

@@ -123,6 +123,7 @@ function statusReminder(files, lastMs, nowMs) {
 const changedFiles = () => git(["diff", "--name-only", "origin/main...HEAD"], { ok: true }).out.split("\n").map(s => s.trim()).filter(Boolean);
 
 function main() {
+  { const gone = require("../dev/deps.cjs").start(ROOT); if (gone) throw new Error(gone); }
   const o = parseArgs(process.argv.slice(2)), who = signMe(), session = who.session; let ai = fullAi(process.env.SHIP_AI) || aiOfLogs(pendingFiles()) || who.ai;
   if (!titleOk(o.title)) throw new Error("--title 要寫真的標題：它會變成 commit 訊息和 PR 標題，推上去就改不回來");
   let body = o["body-file"] ? fs.readFileSync(o["body-file"], "utf8") : o.body;

@@ -49,7 +49,9 @@ async function main() {
   const has = async c => { try { return await B.run(`(() => !!(${c}))()`); } catch (e) { return false; } }; // 換頁的時候會叫不到，等下一次
   const until = async (c, what, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await has(c)) return; await sleep(200); } await save("卡住_" + what); throw new Error("等不到：" + what); };
   const btn = re => `[...document.querySelectorAll("button")].find(b => b.offsetParent && !b.disabled && ${re}.test(b.textContent.trim()))`;
-  const tap = async (re, what) => { await until(btn(re), what); await B.run(`${btn(re)}.click()`); await sleep(350); };
+  // 自己跳出來的卡片先收掉（本週海報「看完了」、第一次進德州的開幕禮「收下」）：這支是直接叫按鈕，隔著卡片也按得到，照出來就全是卡片
+  const poster = () => B.run(`document.querySelectorAll("button").forEach(b => { if (b.offsetParent && /^(看完了|收下)$/.test(b.textContent.trim())) b.click(); })`);
+  const tap = async (re, what) => { await until(btn(re), what); await poster(); await B.run(`${btn(re)}.click()`); await sleep(350); };
   const known = async times => { for (let i = 0; i < times; i++) { await sleep(700); await B.run(`document.querySelectorAll("button").forEach(b => { if (b.offsetParent && /^知道了/.test(b.textContent.trim())) b.click(); })`); } };
   const slide = expr => B.run(`(() => { const i = document.querySelector(".hd-slide input"); i.value = String(${expr}); i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   try {
@@ -58,7 +60,8 @@ async function main() {
     for (const u of [jia, yi]) { const old = await db("partyOf/" + u.uid); if (old) await u.call("partyAction", { pid: old, act: "leave" }); }
     // 進賭場的德州
     await B.goto(`${BASE}/?user=${encodeURIComponent("甲")}`); await tap("/^自由模式/", "自由模式"); await until(`document.querySelector(".l2-room")`, "大廳"); await sleep(1500);
-    for (let i = 0; i < 4; i++) { await B.run(`document.querySelector(".nb-x")?.click()`); await sleep(400); }
+    for (let i = 0; i < 15 && !(await has(`document.querySelector(".wkc-layer")`)); i++) { await B.run(`document.querySelector(".nb-x")?.click()`); await sleep(400); }
+    await poster(); await sleep(400);
     await B.run(`[...document.querySelectorAll(".l2-room")].find(e => /^賭場/.test(e.getAttribute("aria-label") || "")).click()`); await until(`document.querySelector(".nb-casino")`, "賭場"); await known(6);
     await tap("/^德州/", "德州"); await save("正在搬椅子"); await until(btn("/^坐下開桌/"), "坐下開桌"); await known(4); await save("還沒開桌");
     if (process.argv.includes("--reopen")) { await reopen({ jia, B, tap, until, btn, has, save }); return; }
@@ -73,8 +76,8 @@ async function main() {
     const toMe = async () => { for (let i = 0; i < 60; i++) { const v = await view(); if (v.phase === "over" || await has(btn("/^(跟注|過牌)/"))) return; if (v.toAct === yi.uid) await yiDo(v.legal && v.legal.check ? "check" : "call"); await sleep(400); } };
     // 第一手：加注、跟注、翻牌、全下、攤牌
     if (process.argv.includes("--tie")) rigTie(pid);
-    await toMe(); await sleep(600); await save("輪到我"); await tap("/^加注/", "加注"); await slide("+i.min + i.step * 4"); await sleep(500); await save("按了加注");
-    await tap("/^加注\\s*到/", "送出加注"); await sleep(500); await save("送出加注的瞬間"); let v = await view(); if (v.toAct === yi.uid) await yiDo("call"); await sleep(450); await save("收進底池的瞬間"); await sleep(1500); await save("翻牌");
+    await toMe(); await sleep(600); await poster(); await sleep(300); await save("輪到我"); await tap("/^加注/", "加注"); await slide("+i.min + i.step * 4"); await sleep(500); await save("按了加注");
+    await tap("/^加注\\s*再放/", "送出加注"); await sleep(500); await save("送出加注的瞬間"); let v = await view(); if (v.toAct === yi.uid) await yiDo("call"); await sleep(450); await save("收進底池的瞬間"); await sleep(1500); await save("翻牌");
     await toMe(); await tap("/^全下/", "全下"); await sleep(300); await save("全下確認"); await tap("/^確定全下/", "確定全下"); await sleep(700); await save("全下了");
     v = await view(); if (v.toAct === yi.uid) await yiDo("call");
     // 攤牌是壹步壹步演的（holdem_show.js）：牌還沒翻完，不可以看得到輸贏
@@ -82,7 +85,7 @@ async function main() {
     v = await view(); if (v.res) log("贏家", v.res.winners.map(who).join("、"), "底池", v.res.pot, "抽水", v.res.rake, "輸贏", Object.entries(v.res.net).map(([k, x]) => who(k) + x).join("、"));
     // 下一手：誰輸光了就再帶錢；打到一半乙離桌
     for (let i = 0; i < 40 && v.phase === "over"; i++) { await sleep(500); v = await view(); } await sleep(1500); await save("下一手或輸光");
-    if (await has(btn("/^坐下/"))) { await tap("/^坐下/", "再帶錢"); await sleep(1500); await save("再帶錢上桌"); }
+    if (await has(btn("/^(坐下|再帶籌碼)/"))) { await tap("/^(坐下|再帶籌碼)/", "再帶錢"); await sleep(1500); await save("再帶錢上桌"); }
     if (v.phase !== "play") await yi.call("casinoHoldem", { act: "buyin", pid, buy: 100000 });
     for (let i = 0; i < 40 && v.phase !== "play"; i++) { await sleep(400); v = await view(); } await toMe(); await sleep(500); await save("第二手");
     log("乙離桌", (await yi.call("partyAction", { pid, act: "leave" })).ok); await sleep(500); await save("乙離桌的瞬間"); await sleep(2500); await save("乙離桌後"); await sleep(9000); await save("離桌後等人");
