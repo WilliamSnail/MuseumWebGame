@@ -78,3 +78,16 @@ test("賭神版的信封：剛全下的才算；新的一手、本來就全下�
   assert.deepEqual(newAllIn(at(1, "in", "in", "allin"), at(1, "allin", "in", "allin")), ["u0"]);
   assert.deepEqual(newAllIn(at(1, "in", "in"), at(2, "allin", "in")), [], "下盲注就沒了"); assert.deepEqual(newAllIn(null, at(1, "allin")), [], "剛坐下不重演"); assert.deepEqual(newAllIn(at(1, "in"), at(1, "fold")), []);
 });
+test("旅客還在想、伺服器已經打完清牌：我的底牌留在桌上，攤牌也不用重發", async () => {
+  const { keepHole, thinkView } = await mod, at = (hand, hole, o) => Object.assign({ pid: "p", hand, seats: [seat("a", 900, { hole, st: "in" }), seat("b", 900, { st: "in" })] }, o);
+  let kept = keepHole(null, at(1, [10, 11], { phase: "play" })); kept = keepHole(kept, at(1, [10, 12], { phase: "play" })); assert.deepEqual(kept.hole, [10, 12], "變牌以後記新的");
+  const done = at(1, [], { phase: "over", street: 3, board: [1, 2, 3, 4, 5], log: [{ uid: "b", a: "call", amt: 100, street: 3, after: [800, 100, 100, "in"], k: 2, pre: [900, 0, 0, "in"], think: 1000 }] });
+  kept = keepHole(kept, done); assert.deepEqual(thinkView(done, 1, kept.hole).seats.map(s => s.hole), [[10, 12], [-1, -1]]);
+  assert.deepEqual(keepHole(kept, at(2, [], { phase: "play" })).hole, [], "換一手：舊的不能留"); assert.deepEqual(keepHole(kept, Object.assign(at(1, []), { pid: "q" })).hole, [], "換一桌也是");
+});
+test("賭神版的信封：全下以後這手就打完的也算，只演一次", async () => {
+  const { newAllIn } = await mod, st = (phase, list, log = []) => ({ pid: "p", hand: 1, phase, log, seats: list.map((x, i) => ({ uid: "u" + i, st: x })) }), log = [{ uid: "u0", a: "allin" }, { uid: "u1", a: "allin" }];
+  const last = st("play", ["allin", "in", "in"], log.slice(0, 1)), over = st("over", ["idle", "idle", "idle"], log);
+  assert.deepEqual(newAllIn(last, over), ["u1"], "先全下的演過了，沒全下的不算"); assert.deepEqual(newAllIn(over, over), []);
+  assert.deepEqual(newAllIn(st("play", ["in", "in"]), st("play", ["in", "in"], log)), [], "還沒演到的不先說");
+});
