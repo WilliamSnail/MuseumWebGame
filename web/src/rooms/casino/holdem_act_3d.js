@@ -37,9 +37,10 @@ const ACT = {
   west({ parts: { lid, discs } }, g, t) { // 盒子打開，兩片鏡片浮起來
     lid.rotation.x = -1.85 * soft(span(t, 0.12, 0.42)); const up = soft(span(t, 0.4, 0.78)); discs.forEach(d => { d.position.y = -0.17 + 0.8 * up; d.material.emissiveIntensity = 0.7 + 0.9 * up; });
   },
-  letter({ parts: { note, flap, seal } }, g, t) { // 全下：紙滑進信封、蓋子蓋下、蓋上蠟封，往桌上壹拍
-    const down = soft(span(t, 0.12, 0.34)), shut = soft(span(t, 0.32, 0.46)), stamp = span(t, 0.46, 0.56), pat = span(t, 0.6, 0.72); note.position.y = 0.62 * (1 - down); flap.rotation.x = Math.PI * 0.94 * (1 - shut);
+  letter({ parts: { note, flap, seal, mark } }, g, t) { // 全下：紙滑進信封、蓋子蓋下、蓋上蠟封，往桌上壹拍、蓋出「全下」兩個字，停到收走
+    const down = soft(span(t, 0.08, 0.26)), shut = soft(span(t, 0.24, 0.36)), stamp = span(t, 0.34, 0.42), pat = span(t, 0.42, 0.54), word = span(t, 0.46, 0.56); note.position.y = 0.62 * (1 - down); flap.rotation.x = Math.PI * 0.94 * (1 - shut);
     seal.visible = stamp > 0; seal.scale.setScalar(1 + 0.9 * (1 - stamp)); g.rotation.set(-0.12 - 0.42 * soft(pat), 0.28 * (1 - soft(pat)), -0.09); g.position.y = 0.16 * hop(pat); g.scale.setScalar(1 + 0.1 * hop(pat));
+    mark.visible = word > 0; mark.scale.setScalar(1 + 0.8 * (1 - soft(word))); mark.quaternion.copy(g.quaternion).invert(); mark.rotateZ(0.07); // 字轉回來正對玩家
   },
   radio({ parts: { cone, needle, notes } }, g, t) { // 針轉過去、喇叭震兩下，每震壹下冒音符
     const a = hop(span(t, 0.24, 0.42)), b = hop(span(t, 0.46, 0.64)), beat = a + b; needle.rotation.z = 0.5 - 1 * soft(span(t, 0.1, 0.28)); cone.scale.set(1 + 0.1 * beat, 1 + 0.1 * beat, 1 + 1.6 * beat); g.scale.set(1 + 0.06 * beat, 1 - 0.03 * a + 0.06 * b, 1); g.rotation.z = 0.07 * (a - b);
