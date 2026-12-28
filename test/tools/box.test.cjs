@@ -55,7 +55,7 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
   let r = box([], { MUSEUM_BOX: "" }); assert.deepStrictEqual([r.code, r.text.includes(NO_HOST), /box\.json/.test(r.text) && /"host"/.test(r.text)], [2, true, true], r.text);
   const t0 = Date.now(); r = box([], { MUSEUM_BOX: "off" }); assert.deepStrictEqual([r.code, r.text.includes(OFF)], [3, true], r.text); assert.ok(Date.now() - t0 < 10000, "連不到要 10 秒內回");
 
-  r = box(); assert.strictEqual(r.code, 0, r.text); assert.ok(/測試跑了/.test(r.text) && /打包了/.test(r.text) && /✓ 都過了/.test(r.text), r.text); assert.ok(!/沒提交/.test(r.text), r.text); assert.ok(/同時開 [2-6] 支/.test(r.text), r.text);
+  r = box(); assert.strictEqual(r.code, 0, r.text); assert.ok(/測試跑了/.test(r.text) && /打包了/.test(r.text) && /✓ 都過了/.test(r.text), r.text); assert.ok(!/沒提交/.test(r.text), r.text); assert.ok(/同時開 [2-8] 支/.test(r.text), r.text);
   assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
   assert.ok(/｜Yuga｜npm run box（desk（.*整套測試和打包｜通過，\d+ 秒｜無/.test(fs.readFileSync(at("hub", "使用紀錄.md"), "utf8")), "使用紀錄要寫一行");
   // 那台別的專案抓著共用鎖：要等它放開（有 flock 的機器才測得到）
@@ -66,7 +66,10 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
 
   write(at("desk", "t.js"), "process.exit(1)");
   r = box(); assert.ok(/沒提交的沒測到/.test(r.text) && r.code === 0, "沒提交的不會送過去：" + r.text);
+  const good = git(desk, "rev-parse", "HEAD");
   git(desk, "checkout", "-qb", "work"); commit(desk, "弄壞");
+  r = box(["--sha", good]); assert.strictEqual(r.code, 0, "--sha 送指定的提交，不是現在這個：" + r.text);
+  r = box(["--sha", "abc"]); assert.strictEqual(r.code, 2, r.text);
   r = box(); assert.strictEqual(r.code, 1, r.text); assert.ok(/✗ 沒過：npm test/.test(r.text), r.text);
 
   write(at("desk", "slow.js"), "setTimeout(() => console.log('慢的跑完'), 4000)"); write(at("desk", "t.js"), "console.log('好了')"); commit(desk, "慢的");

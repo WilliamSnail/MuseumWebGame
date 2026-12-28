@@ -38,5 +38,9 @@ T("guardBrowser 回傳的 close 只跑壹次", () => {
   assert.strictEqual(n, 1); assert.ok(!fs.existsSync(d));
 });
 
+T("小測試機有內顯才帶內顯參數；自己指定怎麼畫的、別台的不帶", () => {
+  const box = { MUSEUM_BOX_REMOTE: "1", MUSEUM_RENDER_NODE: __filename }, has = (args, env) => C.browserArgs(args, env).includes("--use-angle=gl-egl");
+  assert.ok(has(["u"], box)); assert.ok(!has(["u"], {})); assert.ok(!has(["u"], { MUSEUM_BOX_REMOTE: "1", MUSEUM_RENDER_NODE: __filename + ".沒有" })); assert.ok(!has(["--enable-unsafe-swiftshader", "u"], box));
+});
 console.log(`${pass} passed, ${fail} failed（無頭瀏覽器關乾淨）`);
 process.exit(fail ? 1 : 0);
