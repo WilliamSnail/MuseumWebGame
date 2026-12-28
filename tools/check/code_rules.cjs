@@ -327,11 +327,12 @@ function checkNames(files, read = defaultRead, renames = RENAMES) {
 
 // 7. 開外部程式要從 tools/dev/child.cjs（windowsHide 預設 true），不然背景跑時 Windows 每叫壹次 git、npm 就閃壹個視窗
 const CHILD_HELPER = "tools/dev/child.cjs";
+const CHILD_OK = new Set(["tools/dev/box_remote.cjs"]); // box_remote：整支傳到小測試機上跑，那裡沒有 child.cjs 可以 require；自己寫了 windowsHide
 const CHILD_RE = /(require\(\s*|from\s*|import\(\s*)["'](node:)?child_process["']/;
 function checkChild(files, read = defaultRead) {
   const bad = [];
   for (const f of files) {
-    if (f === CHILD_HELPER || !/^(tools|test)\/.+\.(c|m)?js$/.test(f)) continue;
+    if (f === CHILD_HELPER || CHILD_OK.has(f) || !/^(tools|test)\/.+\.(c|m)?js$/.test(f)) continue;
     read(f).split("\n").forEach((l, i) => { if (!/^\s*\/\//.test(l) &&CHILD_RE.test(l)) bad.push(`${f}:${i + 1}：不要直接用 child_process，改成 require("${CHILD_HELPER}" 的相對路徑)（預設 windowsHide: true，背景跑時不會閃 CMD 視窗）`); });
   }
   return bad;

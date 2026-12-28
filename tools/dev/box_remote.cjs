@@ -3,7 +3,7 @@
 // 桌機每 10 秒送一行；60 秒沒收到、或連線斷了，就停掉正在跑的、收掉、結束（鎖跟著放開）。
 // 用法（box.cjs 叫）：node box_remote.cjs <JSON>。JSON：{ id, repo, work, cmd: [..]|null, who }。
 // 結束碼：0 過、1 沒過、4 記憶體不夠、5 跟 main 併不起來、6 斷線、7 準備不起來。
-const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), cp = require("child_process"); // 子行程略過：這支是整支傳到小測試機上跑的，那裡沒有 child.cjs 可以 require
+const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), cp = require("child_process"); // 這支整支傳到小測試機上跑，沒有 child.cjs；code_rules 的 CHILD_OK 有放行
 
 const opt = JSON.parse(Buffer.from(process.argv[2], "base64").toString("utf8"));
 const home = os.homedir(), abs = p => (path.isAbsolute(p) ? p : path.join(home, p));
