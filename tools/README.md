@@ -97,6 +97,8 @@
 | 立體的小東西算成去背的圖（例如展廳的寶箱展台；加一樣東西寫在 props.page.js） | `npm run dev` 開著，`node tools/dev/shot/props_bake.cjs 埠` |
 | 四個雕花角拼成整個畫框、換三種金屬色 | `python tools/assets/orn_frame.py` |
 | 立體材料的花紋和反光存成圖（改花紋、升級 three.js 就重跑） | `node tools/dev/shot/mats_bake.cjs` |
+| 立體材料的樣本圖（加了材料、調了材料就重照） | `npm run dev` 開著，`node tools/dev/shot/mats_sheet.cjs`，存成 `docs/素材/立體材質.webp` |
+| 德州桌上道具的圖（改了造型就重拍） | `node tools/dev/shot/props_bake.cjs --page desk.models.js` |
 | **QA：給模擬器裡的玩家放佩佩、放招領單、算餐車期望值**（做回歸測試用，清單在 `docs/操作/測試清單.md`） | `node tools/dev/qa/qa_seed_save.cjs --set 3 --nick 小明 --pepes 14`；`node tools/dev/qa/qa_lost_card.cjs --set 3 --owner <uid> [--n 2]`；`node tools/dev/qa/qa_casino_ev.cjs 400000` |
 | 看某個時間 Discord 會發什麼（不會真的發） | `npm run announce:preview -- "2026-11-10 08:30"` |
 | **按 Firebase 固定動作、存結果、跟上次比**（改正式資料的前後對照；會寫東西的要翊文要求） | `npm run fb -- house-ledger --save W4前`、`--diff W4前`；`--show 名字` 不按只看。查錯：`npm run fb -- fn-errors`；量大小：`house-size`。整份在 `docs/操作/伺服器除錯.md`。排隊超過 10 分鐘還沒開始會自己取消、重按一次（`gh_lib` 的 `dispatch`） |
@@ -173,6 +175,7 @@
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字；`--hat 神山帽` 讓第一個人戴一頂帽子，跟 `--hat 沒有` 比；`--combo 2+0,2+1` 只跑這幾列 |
 | `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
 | `tools/content/scene/scene_gauge.cjs` | 量機關房：剛起步、中期兩種隊伍各過法的過關率、回合、機關推幾次；`early2` 量第 2 回合就贏的比例 |
+| `tools/content/scene/scene_stock.cjs`、`stock_lib.cjs`（`npm run scene -- stock`） | 機關房庫存（決定 0248）：排圖、套字、試走刷掉、存進 `content/cellar/stock/`；`day:new` 從庫存拿一間 |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
 | `tools/content/notice/highlights.cjs` | 每週主打圖卡（`content/highlights/<週一日期>.json`，決定 0286）的格式檢查，`notices:build` 會叫；怎麼挑看 `content/schedule/highlights.md` |
 | `tools/content/scene/map_make.mjs`、`map_check.mjs`、`map_edit.cjs` | 地下常設房：排草圖（用法在 `map_make.mjs` 開頭）、格式和點得到的檢查（npm test 和畫地圖的頁共用）、畫地圖的頁 `#sceneedit`（開發版）的讀寫 |
@@ -193,6 +196,7 @@
 | `tools/check/doc_shape.cjs` | 兩份狀態頁的寫法（11-27，翊文同意參考 hub 寫法；npm test 會擋）： |
 | `tools/check/givers_check.cjs` | 交代人互動台詞的檢查：node tools/check/givers_check.cjs（npm test 會跑） |
 | `tools/check/index_cover.cjs` | 索引要列齊（11-29：tools/README 漏了腳本和 npm 指令、content/README 漏了資料夾）。npm test 擋。 |
+| `tools/dev/emu/idle_fn.cjs` | 模擬器裡閒著的功能程序收掉，省記憶體；模擬器會自己叫 |
 | `tools/content/decision_index.cjs` | 決定紀錄的索引：docs/決定/README.md（照系統分，一行一篇；11-29，翊文：「新人跟在做的人都能 navigate 嗎」） |
 | `tools/content/day/extend_check.cjs` | 帳本 extend（延伸世界：六週表、人物線、旁證審查；翊文 2026-11-22）的格式檢查。 |
 | `tools/content/day/extend_view.cjs` | day:plan 底下多印的延伸世界段（11-22，Yuga 排程檢視第 3 項）：這週要放的掉落／禁書附頁（extend.items）、今天排到的四問、這週總表 collect … |
