@@ -20,10 +20,11 @@ let child = null, holder = null, stopped = 0;
 // 小件：只量 12 個以內畫面的版面、點擊。記憶體量過最多用 SMALL_MB，開跑時扣掉它要還剩 SPARE_MB（總量會自己變，只看現在剩多少）
 const SMALL_MB = +(process.env.MUSEUM_BOX_SMALL_MB || 2300), SPARE_MB = +(process.env.MUSEUM_BOX_SPARE_MB || 800);
 function isSmall(cmd) {
-  const m = /^node tools\/check\/ui_(check|reach)\.cjs [^"]*--screens "?([A-Za-z0-9_,:-]+)"?(?: |$)/.exec(cmd || "");
+  const m = /^node tools\/check\/ui_(check|reach)\.cjs [^"]*--screens (?:"([^"]+)"|([^ "]+))(?: |$)/.exec(cmd || "");
   if (!m || /--jobs (?!1\b)/.test(cmd)) return false;
   // 點擊那支不寫 --jobs 會開 2 支，記憶體是照 1 支量的；一個畫面兩分半左右，所以畫面上限比版面少
-  return m[1] === "check" ? m[2].split(",").length <= 12 : m[2].split(",").length <= 6 && /--jobs 1\b/.test(cmd);
+  const n = (m[2] || m[3]).split(",").length; // 畫面名字常有中文（casino:德州）、有中文的指令會加引號
+  return m[1] === "check" ? n <= 12 : n <= 6 && /--jobs 1\b/.test(cmd);
 }
 let small = isSmall(opt.cmd) && fs.existsSync(HUB_LOCK); // 沒有共用鎖的機器，一律一次一件
 let queue = small ? SMALL_Q : BIG_Q;
