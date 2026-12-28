@@ -19,7 +19,7 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { re
 let child = null, holder = null, stopped = 0;
 
 function killTree(c) {
-  if (!c || c.exitCode !== null) return;
+  if (!c || (WIN && c.exitCode !== null)) return; // Linux：外殼結束了，同一組的孫程序可能還在
   if (WIN) return cp.spawnSync("taskkill", ["/PID", String(c.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
   try { process.kill(-c.pid, "SIGKILL"); } catch (e) { try { c.kill("SIGKILL"); } catch (e2) { /* 已經結束 */ } }
 }
@@ -114,7 +114,9 @@ function run(line, cwd, env) {
     child = cp.spawn(line, { cwd, env, shell: true, detached: !WIN, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     child.stdout.pipe(process.stdout, { end: false }); child.stderr.pipe(process.stdout, { end: false });
     const mem = setInterval(() => { const f = freeMB(); if (f < MIN_MB) stop(4, `✗ 記憶體只剩 ${Math.round(f)} MB，停了。是記憶體不夠，不是測試沒過。`); }, 1000);
-    child.on("close", (code, sig) => { clearInterval(mem); res(code === null ? 1 : code); });
+    const c = child; let late = null;
+    c.on("exit", () => { late = setTimeout(() => { killTree(c); c.stdout.destroy(); c.stderr.destroy(); }, 10000); }); // 留下孫程序握著輸出：不能一直握著排隊的鎖
+    c.on("close", (code, sig) => { clearInterval(mem); clearTimeout(late); res(code === null ? 1 : code); });
   });
 }
 
