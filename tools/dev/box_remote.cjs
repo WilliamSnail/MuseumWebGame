@@ -92,6 +92,7 @@ function note(what, result) {
 }
 // 上次被硬關、沒收乾淨的資料夾
 function sweep() {
+  killUnder(path.join(WORK, "run-")); // 排到隊了＝沒有別人在跑：還掛在 run-* 底下的都是上次沒收掉的
   for (const n of fs.readdirSync(WORK)) if (n.startsWith("run-")) fs.rmSync(path.join(WORK, n), { recursive: true, force: true });
   git(["worktree", "prune"]);
   for (const b of git(["for-each-ref", "--format=%(refname:short)", "refs/heads/box/"]).stdout.split("\n").filter(Boolean)) if (!b.startsWith("box/" + opt.id)) {
@@ -124,13 +125,13 @@ const anyUp = async list => (await Promise.all(list.map(up))).some(Boolean);
 // 從這個資料夾跑起來、還活著的程式（模擬器的 java 有自己的群組，--stop 殺不到時靠這個）
 function killUnder(dir) {
   let pids = []; try { pids = fs.readdirSync("/proc").filter(n => /^\d+$/.test(n)); } catch (e) { return; /* 不是 Linux */ }
-  for (const n of pids) { try { if (+n !== process.pid && (fs.readlinkSync(`/proc/${n}/cwd`) + "/").startsWith(dir + "/")) process.kill(+n, "SIGKILL"); } catch (e) { /* 結束了、或不是自己的 */ } }
+  for (const n of pids) { try { if (+n !== process.pid && (fs.readlinkSync(`/proc/${n}/cwd`) + "/").startsWith(dir)) process.kill(+n, "SIGKILL"); } catch (e) { /* 結束了、或不是自己的 */ } }
 }
 async function closeGame() {
   let g; try { g = JSON.parse(fs.readFileSync(GAME, "utf8")); } catch (e) { return true; }
   cp.spawnSync(`npm run local -- --set ${+g.set} --stop`, { cwd: fs.existsSync(g.run) ? g.run : REPO, shell: true, stdio: "ignore", timeout: 90000, windowsHide: true });
   for (let i = 0; i < 40 && await anyUp(g.ports); i++) await nap(500);
-  killUnder(g.run);
+  killUnder(g.run + "/");
   for (let i = 0; i < 10 && await anyUp(g.ports); i++) await nap(500);
   const clean = !(await anyUp(g.ports));
   if (clean) fs.rmSync(GAME, { force: true });
@@ -180,6 +181,7 @@ async function packages(env) {
 // 收掉：先拆掉套件的捷徑，免得刪資料夾時刪到共用的套件
 function cleanup() {
   for (const sub of ["", "functions"]) { const l = path.join(RUN, sub, "node_modules"); try { if (fs.lstatSync(l).isSymbolicLink()) { try { fs.unlinkSync(l); } catch (e) { fs.rmdirSync(l); } } } catch (e) { /* 沒建到 */ } }
+  killUnder(RUN + "/");
   fs.rmSync(RUN, { recursive: true, force: true });
   git(["worktree", "prune"]); git(["branch", "-D", "box/" + opt.id, "box/" + opt.id + "-main"]);
 }
@@ -201,7 +203,7 @@ async function main() {
       return 5;
     }
     exclude();
-    const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
+    const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1", MUSEUM_BOX_REMOTE: "1" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
     await waitMemory();
     await packages(env);
     if (opt.game) {
