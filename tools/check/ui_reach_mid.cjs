@@ -138,7 +138,10 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
       await online(); const me = await B.run("__qa.me().id"), { pid } = await call("boardStep", { act: "open" });
       await call("invite", { to: me, kind: "board" }); await sleep(3000); await m("地下·邀請卡", CARD);
       // 量完那張卡，慢的機器上 60 秒的邀請已經快過期，按接受伺服器會回「邀請過期了」（12-28）。婉拒掉、重邀一張，馬上接
-      await B.run(tap("婉拒", ".inv-card")); await sleep(1500); await online(); await call("invite", { to: me, kind: "board" }); await B.until("!!document.querySelector('.inv-card.inv-in')", 15000);
+      await B.run(tap("婉拒", ".inv-card")); await sleep(1500);
+      // 婉拒要等伺服器收到才算（剛開的模擬器第一次叫很慢）：還在就等一下再邀
+      for (let k = 0; ; k++) { await online(); try { await call("invite", { to: me, kind: "board" }); break; } catch (e) { if (k >= 20 || !/已經邀請/.test(e.message)) throw e; await sleep(1000); } }
+      await B.until("!!document.querySelector('.inv-card.inv-in')", 15000);
       await step("接受邀請", "(()=>{const b=[...document.querySelectorAll('.inv-card button')].find(x=>x.getBoundingClientRect().width>0&&/接受|好|去/.test(x.textContent));if(!b)return false;b.click();return true})()", 4000);
       check("接受邀請以後，隊員進了隊伍", await B.until("window.__crate&&!__crate.busy&&__crate.people.party", 30000)); await B.run(tap("知道了")); await sleep(600); await online(); await m("地下·隊員等出發");
       await step("準備好", tap("我準備好了"), 2500);
