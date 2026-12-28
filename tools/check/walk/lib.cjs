@@ -45,7 +45,7 @@ async function screen(nick, W, Ht) {
   };
   me.btn = re => `[...document.querySelectorAll("button")].find(b => b.offsetParent && !b.disabled && ${re}.test(b.textContent.trim()))`;
   me.tap = (re, what, ms) => me.press(me.btn(re), what || String(re), ms);
-  me.clear = async n => { for (let i = 0; i < n; i++) { await sleep(500); await B.run(`if (!document.querySelector(".nb-casino")) document.querySelector(".nb-x")?.click(); document.querySelectorAll("button").forEach(b => { if (b.offsetParent && /^知道了/.test(b.textContent.trim())) b.click(); })`); } };
+  me.clear = async n => { for (let i = 0; i < n; i++) { await sleep(500); await B.run(`if (!document.querySelector(".nb-casino")) document.querySelector(".nb-x")?.click(); document.querySelector(".wkc-done")?.click(); /* 新的壹週那張「本週幾件」蓋住整頁 */ document.querySelectorAll("button").forEach(b => { if (b.offsetParent && /^知道了/.test(b.textContent.trim())) b.click(); })`); } };
   me.view = async (fn, pid) => (await call(fn, { act: "tick", pid })).view || {};
   // 進賭場（可指定頁籤）
   me.casino = async tab => {
