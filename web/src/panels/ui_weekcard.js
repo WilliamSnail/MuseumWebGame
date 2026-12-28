@@ -6,7 +6,7 @@
 //  內容：content/highlights/<週一日期>.json（規則在 content/schedule/highlights.md）。看過沒：shared/game/notices.js。
 //  開關：WEEK_CARDS_ON。關著的時候，開發版網址加 ?weekcard 看示範（core/mock/week_mock.js）。
 // ================================================================
-import { HIGHLIGHTS, WEEK_CARDS_ON, cardsDue, markCardsSeen, noticeState, weekCards } from "../../../shared/game/notices.js";
+import { HIGHLIGHTS, WEEK_CARDS_ON, cardsDue, markCardsSeen, noticeState, weekCards, weekRooms } from "../../../shared/game/notices.js";
 import { demoWeek } from "../core/mock/week_mock.js";
 import { ADDONS, PANELS, SAVE, persist } from "../core/ui_core.js";
 import { UI, btn, covered, h, icon } from "../core/ui_dom.js";
@@ -84,4 +84,5 @@ function plaque() {
 }
 
 ADDONS.weekPlaque = plaque;
+ADDONS.weekRooms = ids => weekRooms(thisWeek(), ids); // 導覽圖上的「本週主打」：跟小牌同壹個條件
 PANELS.autoWeekCards = autoWeekCards;
