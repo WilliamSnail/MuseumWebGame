@@ -92,7 +92,7 @@
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒、顯示卡用掉幾 %；改前改後比效能）。自己的工具要量顯示卡，用 `tools/dev/gpu_use.cjs` 的 `meter` | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
 | 量立體的牌桌、骰子、手作坊的帽子打開時，平面的會不會先閃一下、時間花在哪 | `node tools/dev/perf_gl.cjs 21點`（或 `賽跑`：連跑 60 秒看順不順、`骰子`、`自動骰`、`帽子`；`--cold` 是一進館就打開） |
 | 量賽馬跑的時候卡不卡，分開寫「掉幀」和「停著等伺服器」 | `node tools/dev/perf_race.cjs --lag 0.2,1.5,3 --list`（假伺服器回得慢幾秒；`perf_race` 一次約 40 秒）；隨機賽道跑一整場、量平均幾格和三角形：加 `--course 7x105 --size 375x740 --sec 75`；再加 `--why`，最久的幾格會寫瀏覽器在忙什麼、停在哪支函式（錄的時候會變慢，秒數只能看比例） |
-| 離開地下的立體棋盤會不會卡住、記憶體有沒有一直漲；卡住就印現場 | `node tools/dev/board_leave.cjs --mode app`（跟玩家一樣在同一頁進出）；`--mode nav` 每次換網頁；`--mode check --screens a,b --sizes phone,desktop` 照版面檢查的順序；小測試機用內顯加 `--igpu` |
+| 離開地下的立體棋盤會不會卡住、記憶體有沒有一直漲；卡住就印現場 | `node tools/dev/board_leave.cjs --mode app`（跟玩家一樣在同一頁進出）；`--mode nav` 每次換網頁；`--mode check --screens a,b --sizes phone,desktop` 照版面檢查的順序；Homelab-testbed 用內顯加 `--igpu` |
 | **賽馬改伺服器或改畫面的催，好幾個人同時在場會不會卡**（開不開得出名次、帳對不對、交易鎖逾時幾行） | 先 `npm run local -- --set 3 --port 5393`（背景），再 `node tools/dev/race_load.cjs --set 3 --port 5393 --repeat 2`（2 個畫面＋6 個只叫 Functions 的帳號、每輪 3 場，約 8 分鐘） |
 | **單人 21 點連按「要牌」會不會卡**：最慢的幾格在忙什麼（哪個函式、顯示卡在做什麼）。用假牌局，每次發一樣的牌 | `npm run qa:bj-lag -- --url http://localhost:5520`（`--size 375x740 --slow 4` 像手機、`--cold` 一進遊戲就衝進賭場、`--gpu` 看顯示卡） |
 | 布包和裡面東西的小圖，照立體的樣子拍（改了造型就重拍；先開 dev server） | `node tools/dev/shot/things_shot.cjs 5399` |
@@ -123,10 +123,10 @@
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
-| **一個指令，哪裡有空就送哪裡跑測試**：`npm run send`。整套測試和打包先給小測試機、桌機備用；改到畫面的版面和點擊送 GitHub，`--screens` 只先看幾個。同一份過了當天不再跑；沒看到「過了」一律當沒測到。不取代 CI | `tools/dev/send.cjs` |
-| **整套測試和打包，送到家裡的小測試機跑**（決定 0289；那台 8 緒、最多 6 GB，整套約 90 秒）：只送提交過的、先併最新的 main、大件一次一個；量幾個畫面的版面（12 個內）、點擊（6 個內，`--jobs 1`）是小件，可以跟一件大的同時跑、記憶體不夠會說。不取代 CI。主機別名放環境變數 `MUSEUM_BOX` 或主資料夾 `.claude/box.json`（`{ "host": "別名" }`），沒接的電腦會說一聲 | `npm run box`、`npm run box -- econ:check`、`npm run box -- run node 腳本.cjs`（`tools/dev/box.cjs`、`box_remote.cjs`） |
-| **PR 貼標籤就送小測試機**：`dev/relay.cjs` 在那台常駐，查過作者和版本才用 `box.cjs --sha` 跑、結果寫回 PR；`dev/relay_ssh.cjs` 讓 PR 的程式換另一個帳號跑。做法和安全：`docs/操作/小測試機轉送.md` | `tools/dev/relay.cjs`、`relay_ssh.cjs` |
-| **在小測試機開整個遊戲**，瀏覽器開在這台（決定 0290）：一行開好、接好連接埠；`--stop` 或停掉指令就兩邊收乾淨；跟整套測試排同一個隊 | `npm run box -- game`（放背景跑）、`npm run box -- game --stop` |
+| **一個指令，哪裡有空就送哪裡跑測試**：`npm run send`。整套測試和打包先給 Homelab-testbed、桌機備用；改到畫面的版面和點擊送 GitHub，`--screens` 只先看幾個。同一份過了當天不再跑；沒看到「過了」一律當沒測到。不取代 CI | `tools/dev/send.cjs` |
+| **整套測試和打包，送到家裡的 Homelab-testbed 跑**（決定 0289；那台 8 緒、最多 6 GB，整套約 90 秒）：只送提交過的、先併最新的 main、大件一次一個；量幾個畫面的版面（12 個內）、點擊（6 個內，`--jobs 1`）是小件，可以跟一件大的同時跑、記憶體不夠會說。不取代 CI。主機別名放環境變數 `MUSEUM_BOX` 或主資料夾 `.claude/box.json`（`{ "host": "別名" }`），沒接的電腦會說一聲 | `npm run box`、`npm run box -- econ:check`、`npm run box -- run node 腳本.cjs`（`tools/dev/box.cjs`、`box_remote.cjs`） |
+| **PR 貼標籤就送 Homelab-testbed**：`dev/relay.cjs` 在那台常駐，查過作者和版本才用 `box.cjs --sha` 跑、結果寫回 PR；`dev/relay_ssh.cjs` 讓 PR 的程式換另一個帳號跑。做法和安全：`docs/操作/小測試機轉送.md` | `tools/dev/relay.cjs`、`relay_ssh.cjs` |
+| **在 Homelab-testbed 開整個遊戲**，瀏覽器開在這台（決定 0290）：一行開好、接好連接埠；`--stop` 或停掉指令就兩邊收乾淨；跟整套測試排同一個隊 | `npm run box -- game`（放背景跑）、`npm run box -- game --stop` |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit。要登入的用 `cloud -- mid`。同一個分支、同一種檢查一次只能跑一個，後送的會把前一個取消（報告寫「只回來 0 份」就是這樣），所以要看的畫面一次寫完。排隊的時間不算進等待上限；放棄等或抓不到紀錄時，照它印的 `npm run cloud -- see 編號` 接著看，不要重按 | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
 | **不用下指令，PR 貼標籤就量**：貼 `ui-check`，GitHub 量這個 PR 改到的畫面（認不出來量全部）、結果留言回 PR（12-28） | `.github/workflows/ui-check-label.yml`、`tools/check/changed_screens.cjs` |
 | **點擊檢查快滿了**：哪幾種樣子重複、誰還在量；分台用的倍數跟實際差多少。只列出來，不刪 | 先全部跑一次（`npm run cloud -- reach`），用 `gh run download 編號 -D 資料夾` 抓回來，再 `node tools/check/reach_same.cjs 資料夾`；看倍數加 `--heavy` |

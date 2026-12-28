@@ -1,8 +1,8 @@
-// 一行把現在的提交送到小測試機跑整套測試和打包（決定 0289，翊文 12-28：「留著用」）。不取代 CI：合併看的還是 GitHub 的 test。
+// 一行把現在的提交送到 Homelab-testbed 跑整套測試和打包（決定 0289，翊文 12-28：「留著用」）。不取代 CI：合併看的還是 GitHub 的 test。
 //   npm run box                          整套測試＋打包
 //   npm run box -- econ:check            跑別的 npm 指令
 //   npm run box -- run node 腳本.cjs      跑任何指令（數值模擬也行）
-//   node tools/dev/box.cjs --sha <40碼>    送指定的提交（小測試機上的轉送用，relay.cjs）
+//   node tools/dev/box.cjs --sha <40碼>    送指定的提交（Homelab-testbed 上的轉送用，relay.cjs）
 //   npm run box -- game                  在那台開整個遊戲（第 7 套、5507），把連接埠接到這台；要放背景跑
 //   npm run box -- game --set 7 --port 5507   換一套
 //   npm run box -- game --stop           關掉這個資料夾開的那一套（停掉開著的那支指令也一樣，那邊會自己收）
@@ -14,9 +14,9 @@ const { spawn, spawnSync } = require("./child.cjs");
 const { ports } = require("./emu/emu_lib.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
-const NO_HOST = "這台電腦沒有接小測試機。";
+const NO_HOST = "這台電腦沒有接 Homelab-testbed。";
 const howTo = cwd => `要接的話，放一個檔（不進 git）：\n  位置：${path.join(mainDir(cwd), ".claude", "box.json")}\n  內容：{ "host": "你的 ssh 主機別名" }\n（或只在這一次設環境變數 MUSEUM_BOX=別名）`;
-const OFF = "小測試機現在關著，照舊用 GitHub。";
+const OFF = "Homelab-testbed 現在關著，照舊用 GitHub。";
 const git = (args, cwd) => spawnSync("git", args, { cwd, encoding: "utf8" });
 const out = (args, cwd) => (git(args, cwd).stdout || "").trim();
 
@@ -98,14 +98,14 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   const opt = Buffer.from(JSON.stringify({ id, repo: c.repo, work: c.work, cmd, who, game: game && { set: game.set, port: game.port, ports: game.ports, stopFile: stopName(cwd) } })).toString("base64");
   // 開遊戲：同一條連線把連接埠接過來，斷了就一起沒了。對面要寫 localhost（vite 只聽 IPv6）
   const tunnel = game ? ["-o", "ExitOnForwardFailure=yes", ...game.ports.flatMap(p => ["-L", `127.0.0.1:${p}:localhost:${p}`])] : [];
-  say(`送到小測試機：${sha}（${path.basename(cwd)}）`);
+  say(`送到 Homelab-testbed：${sha}（${path.basename(cwd)}）`);
   const started = Date.now();
   const p = spawn(ssh, [...pre, "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=15", ...tunnel, c.host, `node '${runner}' ${opt}; code=$?; rm -f '${runner}'; exit $code`], { stdio: ["pipe", "inherit", "inherit"] });
   const beat = setInterval(() => p.stdin.write("\n"), 10000);
   p.stdin.on("error", () => {});
   const code = await new Promise(res => { p.on("close", n => res(n === null ? 1 : n)); p.on("error", () => res(3)); });
   clearInterval(beat);
-  if (code === 255) say("✗ 跟小測試機斷線了，這次不算。照舊用 GitHub。");
+  if (code === 255) say("✗ 跟 Homelab-testbed 斷線了，這次不算。照舊用 GitHub。");
   say(`花了 ${Math.round((Date.now() - started) / 1000)} 秒，結束碼 ${code}。${game ? "" : "合併前看的還是 GitHub 的 test。"}`);
   return code;
 }
