@@ -50,7 +50,6 @@ jobs:
     name: 分工
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    timeout-minutes: 10
     outputs:
       jobs: ${{ steps.p.outputs.jobs }}
       n: ${{ steps.p.outputs.n }}
@@ -119,7 +118,6 @@ jobs:
     needs: [plan, run]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     timeout-minutes: 10
     outputs:
       verdict: ${{ steps.s.outputs.verdict }}

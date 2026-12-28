@@ -23,7 +23,6 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    timeout-minutes: 15
     strategy: # 分三份同時跑（跟 ci.yml 一樣）；deploy 的 needs 會等三份都過
       fail-fast: false
       matrix:
@@ -71,7 +70,6 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         timeout-minutes: 3
@@ -104,7 +102,6 @@ jobs:
   deploy:
     needs: [test, prepare] # 兩個都成功才部署（test 被跳過也算成功；test 紅了、prepare 紅了都不部署）
     runs-on: ubuntu-latest
-    timeout-minutes: 60 # 寬一點：不能部署到一半被切掉（平常 2 分鐘）
     timeout-minutes: 60 # 寬一點：不能部署到一半被切掉（平常 2 分鐘）
     permissions:
       contents: read

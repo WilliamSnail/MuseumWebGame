@@ -8,6 +8,37 @@ const DIR = path.join(__dirname, "..", "..", ".github", "workflows");
 const files = fs.readdirSync(DIR).filter(f => /\.ya?ml$/.test(f));
 const read = f => fs.readFileSync(path.join(DIR, f), "utf8").replace(/\r\n/g, "\n");
 
+// 重複的鍵 GitHub 整個檔讀不懂：PR 上沒有任何檢查，看起來像沒事。照縮排認「同一塊」，| 和 > 下面的字不看
+function dupKeys(text) {
+  const bad = [], stack = [];
+  let skip = -1;
+  text.split("\n").forEach((line, i) => {
+    const n = line.length - line.trimStart().length, t = line.slice(n);
+    if (skip >= 0 && (!t || n > skip)) return;
+    skip = -1;
+    if (!t || t[0] === "#") return;
+    const m = /^((?:- +)?)([^\s:'"#][^:#]*|"[^"]*"|'[^']*'):(?:\s+(.*))?$/.exec(t);
+    const at = n + (m ? m[1].length : 0);
+    while (stack.length && stack[stack.length - 1].at > at) stack.pop();
+    if (!m) return;
+    if (m[1] && stack.length && stack[stack.length - 1].at === at) stack.pop(); // 清單的下一項
+    if (!stack.length || stack[stack.length - 1].at < at) stack.push({ at, keys: new Set() });
+    const keys = stack[stack.length - 1].keys;
+    if (keys.has(m[2])) bad.push(`${i + 1}: ${m[2]}`);
+    keys.add(m[2]);
+    if (/^[|>]/.test(m[3] || "")) skip = at;
+  });
+  return bad;
+}
+T("抓得到重複的鍵", () => {
+  assert.deepStrictEqual(dupKeys("a:\n  x: 1\n  x: 2\n"), ["3: x"]);
+  assert.deepStrictEqual(dupKeys("s:\n  - uses: a\n    timeout-minutes: 3\n    timeout-minutes: 3\n  - uses: b\n    with:\n      k: 1\n"), ["4: timeout-minutes"]);
+  assert.deepStrictEqual(dupKeys("s:\n  - run: |\n      a: 1\n      a: 2\n  - run: x\nb:\n  k: 1\nc:\n  k: 1\n"), []);
+});
+T("流程檔沒有重複的鍵", () => {
+  assert.deepStrictEqual(files.flatMap(f => dupKeys(read(f)).map(d => `${f}:${d}`)), []);
+});
+
 T("每個工作都要寫 timeout-minutes", () => {
   const bad = [];
   for (const f of files) {
