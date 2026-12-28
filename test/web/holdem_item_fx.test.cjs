@@ -53,3 +53,11 @@ test("手伸著的時候翻了新的公共牌：新的那張在手底下才先�
   globalThis.document = require("./fake_gl.cjs").doc; const { inTheWay } = await import("../../web/src/rooms/casino/holdem_act_3d.js"), card = i => ({ l: 68 + i * 41, r: 106 + i * 41, t: 193, b: 247 }), four = [0, 1, 2, 3].map(card), hand = { l: 230, r: 316, t: 180, b: 230 };
   assert.equal(inTheWay(four, 4, hand), false); assert.equal(inTheWay([...four, card(4)], 4, hand), true); assert.equal(inTheWay([...four, card(4)], 5, hand), false, "本來就在的不算"); assert.equal(inTheWay([...four, card(4)], 4, { l: 20, r: 110, t: 270, b: 330 }), false, "沒蓋到的照舊演完"); assert.equal(inTheWay([], 5, hand), false);
 });
+test("元宇宙眼鏡：小圖都在；沒戴是暗的，戴上整副亮起來、聲音條會跳；別人看到的動作跟自己的一樣", async () => {
+  const fs = require("node:fs"), path = require("node:path"), root = path.join(__dirname, "../.."); for (const k of ["item-meta", "item-meta-on", "turn-meta", "desk-meta", "desk-meta-on", "flip-meta"]) assert.ok(fs.existsSync(path.join(root, `web/public/casino/${k}.webp`)), "少了 " + k + " 的圖：tools/dev/shot/props_bake.cjs");
+  globalThis.document = require("./fake_gl.cjs").doc; const { makeItem } = await import("../../web/src/rooms/casino/holdem_things_3d.js"), { settle } = await import("../../web/src/rooms/casino/holdem_act_3d.js");
+  const shown = m => { let n = 0; m.g.traverse(o => { if (o.renderOrder && o.visible) n++; }); return n; }, m = makeItem("meta"); // renderOrder：亮的那層鏡片和五條聲音條
+  assert.equal(shown(m), 0, "沒戴的時候不亮"); assert.equal(shown(makeItem("meta-on")), 6); settle("meta", m); assert.equal(shown(m), 6, "演完是戴著、亮著"); assert.ok(m.parts.arms.every(a => Math.abs(a.rotation.y) < 1e-6), "鏡腳有打開");
+  const high = () => { const l = []; m.g.traverse(o => { if (o.renderOrder === 2) l.push(o.scale.y); }); return l; }; m.parts.talk(0.2); const a = high(); m.parts.talk(0.5); assert.notDeepEqual(high(), a); m.parts.talk(null); assert.ok(high().every(y => y > 0));
+});
+test("道具列換格：沒有圖、動不了的時候直接算演完，不會卡住", async () => { const { itemFlip } = await mod; let n = 0; itemFlip(null, { done: () => n++ }).stop(); assert.equal(n, 1); });
