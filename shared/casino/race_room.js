@@ -94,7 +94,11 @@ function raceSettle(state, ctx) {
     w.raceLast = { race: state.race, net: rows.filter(x => x.uid === r.uid).reduce((a, x) => a + x.pay - x.amt, 0) }; // 走開的人回來看得到上一場
     w.st.chipsMax = Math.max(w.st.chipsMax || 0, w.chips);
   }
-  for (const uid of new Set(state.bets.filter(b => !b.npc).map(b => b.uid))) won += Math.max(0, rows.filter(r => r.uid === uid).reduce((a, r) => a + r.pay - r.amt, 0));
+  for (const uid of new Set(state.bets.filter(b => !b.npc).map(b => b.uid))) {
+    const net = rows.filter(r => r.uid === uid).reduce((a, r) => a + r.pay - r.amt, 0);
+    won += Math.max(0, net);
+    ctx.wallets[uid].st.raceNet += net; // 每週榜單的賽馬王：只記帳；退回的注不走這裡
+  }
   if (stake || paid) casHouseMove(ctx.house, "bj", stake - paid);
   if (won > 0) casPayAdd(ctx.house, ctx.day, won);
   for (const [uid, x] of Object.entries(npcs)) npcCasPay(ctx.house, ctx.day, uid.slice(4), x.bet, { payout: x.payout });
