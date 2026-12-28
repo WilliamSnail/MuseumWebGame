@@ -195,9 +195,12 @@ CASES["inv-keepday"] = async c => {
   console.log("　　", J({ paid: s.paid, scenes: s.scenes, pay: s.pay, box: s.box })); c.line((s.paid || []).includes(id) && !!(s.scenes || {})[daily], "記到昨天的每日場景"); const why = await B.run("(document.querySelector('.crate-res')||{}).textContent||''"); c.line(why.includes("今天的場景"), "結果卡有「今天的場景」那壹份：照出發那天算才有，當成常設場景就沒有"); c.line(!!s.pay && s.pay.today !== daily, "不佔今天的每日場景");
 };
 // 一樓的常設場景：燈預設停在今天有新東西的那層，那層的場景不一定有寶箱、樓層也不一定是一樓。照玩家的做法：點一樓那格，再點常設
-exports.baseB1 = async (b, sleep) => {
+exports.floor1 = async (b, sleep) => {
   await b.until("!!document.querySelector('.crate-tags .crate-tag')", 20000);
   await b.run("(t=>{if(t&&!t.classList.contains('on'))t.click()})(document.querySelector('.crate-tags .crate-tag'))"); await sleep(600);
+};
+exports.baseB1 = async (b, sleep) => {
+  await exports.floor1(b, sleep);
   await b.run("(p=>p&&p.click())(document.querySelector('.crate-place.k-base'))"); await sleep(500);
 };
 const CLOSE = "document.querySelectorAll('.nb-layer').forEach(l=>l.nbClose&&l.nbClose());(d=>d&&d.click())(document.querySelector('.wkc-done'))";

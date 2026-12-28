@@ -34,7 +34,10 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     for (const e of B.errs.slice(-8)) console.log("　頁面錯誤：" + String(e).slice(0, 300));
     throw new Error(who + " 沒登入進去。" + why);
   };
-  const fresh = async (room, who = "甲") => { await leaveParty(); await login(who); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent(who)}&r=${Date.now()}` }); await sleep(1500); await loggedIn(who); await sleep(800); await B.run("__qa.enter()"); await sleep(1500); await pickJob(); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
+  // 新的壹週第壹次進大廳會跳「本週幾件」蓋住整個畫面：照玩家按「看完了」。按過就記在存檔，同壹個帳號只等壹次
+  const carded = new Set();
+  const weekCard = async who => { if (carded.has(who)) return; carded.add(who); if (await B.until("!!document.querySelector('.wkc-done')", 12000)) { await B.run("document.querySelector('.wkc-done').click()"); await sleep(1500); } };
+  const fresh = async (room, who = "甲") => { await leaveParty(); await login(who); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent(who)}&r=${Date.now()}` }); await sleep(1500); await loggedIn(who); await sleep(800); await B.run("__qa.enter()"); await sleep(1500); await pickJob(); await weekCard(who); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
   const vp = async k => { const [w, h, mob] = require("./ui_reach.cjs").SIZES[k]; await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!mob }); await sleep(3500); };
   const sheet = async name => { const S = require("./ui_reach.cjs").SIZES, all = Object.keys(S);
     for (const g of [all.filter(k => S[k][0] < 900), all.filter(k => S[k][0] >= 900)]) { await B.run(tap("好了")); await vp(g[0]); await B.run(ASK); await sleep(1500); await measure(B, name, rows, { out: OUT, back: S[g[0]], sizes: g }); }
