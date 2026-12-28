@@ -38,7 +38,7 @@ const brdNum = v => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const brdInt = (v, max = 9999) => Math.max(0, Math.min(max, Math.floor(brdNum(v))));
 const brdTry = (fn, d) => { try { return fn(); } catch (e) { return d; } };
 
-// ---------- 十二個榜（決定 0054：原本 6 個，加賭場的 6 個）----------
+// ---------- 十五個榜（決定 0054 十二個；德州、賽馬三個是後來加的）----------
 // all：簽滿的都列，不只前幾名。firstTitle：第一週沒有上週可以比，這個榜改列累積
 // cas：算的是賭場錢包（casinoWallets），不是存檔；sub：標題後面的一句說明；chips：數字是籌碼（用 casNum 寫成萬、億）
 export const BOARD_DEFS = [
@@ -54,6 +54,10 @@ export const BOARD_DEFS = [
   { id: "bust", emoji: "💥", title: "爆牌王", sub: "本週最敢要牌（爆牌最多次）", unit: "次", cas: true },
   { id: "econ", emoji: "📈", title: "拚經濟王", sub: "本週拚經濟成功最多次", unit: "次", cas: true },
   { id: "god", emoji: "💰", title: "賭神", sub: "本週 21 點淨賺最多籌碼", chips: true, cas: true },
+  // since：這幾個榜的數字從 NUM.board.newFrom 那天起才有記
+  { id: "hdwin", emoji: "♠️", title: "德州王", sub: "本週德州贏最多手", unit: "手", cas: true, since: true },
+  { id: "hdnet", emoji: "🤑", title: "德州大贏家", sub: "本週德州淨賺最多籌碼", chips: true, cas: true, since: true },
+  { id: "race", emoji: "🏇", title: "賽馬王", sub: "本週賽馬淨賺最多籌碼", chips: true, cas: true, since: true },
 ];
 // 一個榜的數字上限：籌碼大、成就少、其他舊的榜 9999
 const brdCap = def => (def.chips ? NUM.board.chipCap : def.id === "ach" ? NUM.board.achCap : def.cas ? NUM.board.countCap : 9999);
@@ -141,6 +145,7 @@ export function boardStatsOf(raw, wk) {
 //   { ok: false }   讀不了
 //   { ok: true, has: false }   沒進過賭場（沒有錢包）
 //   { ok: true, has: true, wins, busts, net, ach, sent, econ }
+//     hdWins、hdNet（德州贏的手數、淨賺）、raceNet（賽馬淨賺）
 //     全部是累計：wins 21 點贏的手數（單人、同桌都算）、busts 爆牌次數、net 21 點贏減輸的籌碼（可以是負的，只算每一手的輸贏，
 //     不含舊錢包、大禮包、餐車）、ach 成就數、sent 斗內出去的籌碼（lv.sentAll）、econ 拚經濟成功次數（ec.wins）
 //   錢包是 Functions 寫的，但還是當不可信：只拿數字、有上限，壞的不丟錯。
@@ -151,10 +156,11 @@ export function boardCasOf(raw) {
     if (!brdObj(w)) return { ok: false };
     const N = NUM.board, st = brdObj(w.st) ? w.st : {}, lv = brdObj(w.lv) ? w.lv : {}, ec = brdObj(w.ec) ? w.ec : {};
     const ach = brdObj(w.ach) ? Object.keys(w.ach).filter(k => brdObj(w.ach[k])).length : 0;
+    const sum = v => Math.max(-N.chipCap, Math.min(N.chipCap, Math.trunc(brdNum(v))));
     return {
-      ok: true, has: true,
+      ok: true, has: true, hdWins: brdInt(st.hdWins, N.countCap), hdNet: sum(st.hdNet), raceNet: sum(st.raceNet),
       wins: brdInt(st.wins, N.countCap), busts: brdInt(st.busts, N.countCap),
-      net: Math.max(-N.chipCap, Math.min(N.chipCap, Math.trunc(brdNum(st.net)))),
+      net: sum(st.net),
       ach: Math.min(N.achCap, ach), sent: brdInt(lv.sentAll, N.chipCap), econ: brdInt(ec.wins, N.countCap),
     };
   } catch (e) {
@@ -266,6 +272,7 @@ export function boardCompute(people, prevSnap, wk, ctx = {}) {
     return brdObj(e) ? (e.bad ? null : e) : {};
   };
   const casGain = (p, k) => { const b = casBase(p.uid); return b ? Math.max(0, brdNum(p.cas[k]) - brdNum(b[k])) : 0; };
+  const from = NUM.board.newFrom, counting = wk.to >= from; // 德州、賽馬開始記了沒
   const values = {
     codex: p => (first ? p.stats.codex : gain(p, "codex")),
     hall: p => p.stats.hall,
@@ -279,6 +286,10 @@ export function boardCompute(people, prevSnap, wk, ctx = {}) {
     bust: p => casGain(p, "busts"),
     econ: p => casGain(p, "econ"),
     god: p => casGain(p, "net"), // 只有大於 0 才上榜（brdRank 把 0 以下拿掉）
+    // 德州、賽馬：上週快照沒有這幾欄就當 0（欄位從 newFrom 起才記，之前的週不算）
+    hdwin: p => (counting ? casGain(p, "hdWins") : 0),
+    hdnet: p => (counting ? casGain(p, "hdNet") : 0),
+    race: p => (counting ? casGain(p, "raceNet") : 0),
   };
   const withCas = list.filter(p => p.cas && p.cas.ok && p.cas.has);
   const boards = BOARD_DEFS.map(def => {
@@ -293,13 +304,15 @@ export function boardCompute(people, prevSnap, wk, ctx = {}) {
     if (p.cas) { // 賭場的累計放在 cas 裡；讀不了的人留上週的（沒有就標 bad：下週當沒有基準）
       const old = brdBefore(prev, p.uid).cas;
       if (!p.cas.ok) { snap[p.uid] = Object.assign(snap[p.uid] || {}, { cas: brdObj(old) ? old : { bad: 1 } }); }
-      else if (p.cas.has) { const c = p.cas; snap[p.uid] = Object.assign(snap[p.uid] || {}, { cas: { wins: c.wins, busts: c.busts, net: c.net, ach: c.ach, sent: c.sent, econ: c.econ } }); }
+      else if (p.cas.has) { const c = p.cas; snap[p.uid] = Object.assign(snap[p.uid] || {}, { cas: { wins: c.wins, busts: c.busts, net: c.net, ach: c.ach, sent: c.sent, econ: c.econ } });
+        for (const k of ["hdWins", "hdNet", "raceNet"]) if (c[k]) snap[p.uid].cas[k] = c[k]; // 沒玩過的不放，下週當 0
+      }
       else if (snap[p.uid]) delete snap[p.uid].cas;
     }
   });
   return {
     doc: {
-      v: 1, week: wk.label, from: wk.from, to: wk.to, first, casFirst: hasCas && !baseOn, empty: boards.every(b => !b.rows.length), at: wk.live, boards,
+      v: 1, week: wk.label, from: wk.from, to: wk.to, first, casFirst: hasCas && !baseOn, ...(counting && wk.from <= from ? { since: from } : {}), empty: boards.every(b => !b.rows.length), at: wk.live, boards,
       tips: boardTips(ins, prev, wk, ctx), nudges: boardNudges(ins, prev, wk), posted: false, postedAt: null,
     },
     snapshot: Object.assign({ week: wk.label, at: wk.live, people: snap }, hasCas ? { cas: 1 } : {}),
@@ -320,7 +333,7 @@ export function boardViewOf(d) {
     return { id: def.id, emoji: def.emoji, title: typeof b.title === "string" && b.title ? text(b.title, 20) : def.title, sub: def.sub || "", all: !!def.all, rows };
   }).filter(Boolean);
   return {
-    week: text(d.week, 10), from: text(d.from, 10), to: text(d.to, 10), first: d.first === true, casFirst: d.casFirst === true, live: d.live === true, empty: d.empty === true || boards.every(b => !b.rows.length), posted: d.posted === true, boards,
+    week: text(d.week, 10), from: text(d.from, 10), to: text(d.to, 10), first: d.first === true, casFirst: d.casFirst === true, live: d.live === true, since: typeof d.since === "string" ? text(d.since, 10) : "", empty: d.empty === true || boards.every(b => !b.rows.length), posted: d.posted === true, boards,
     tips: asList(d.tips).filter(s => typeof s === "string").map(s => text(s, 100)),
     nudges: asList(d.nudges).filter(n => brdObj(n) && typeof n.text === "string").map(n => ({ nick: brdNick(n.nick), text: text(n.text, 60) })),
   };
@@ -330,6 +343,9 @@ export function boardPeriodText(v) {
   const md = s => (typeof s === "string" && s.length === 10 ? s.slice(5).split("-").join("/") : "");
   return `${md(v && v.from)}～${md(v && v.to)}${v && v.live ? "（目前）" : ""}`;
 }
+
+// 「德州、賽馬的榜從 12/28 開始記」
+export const boardSinceText = v => fill(BOARD_TEXT.since, String((v && v.since) || "").slice(5).split("-").join("/"));
 
 // ---------- Discord 公告 ----------
 // 太長就從中間的內容截短（整行整行拿掉），「館長室 敬啟」和連結一定留著
@@ -342,7 +358,7 @@ function brdCut(text, room) {
   return s + "\n…";
 }
 export const boardCut = brdCut;
-// 榜太長時一層一層收（十二個榜很容易超過 Discord 一則 2000 字）：lv 0 全部；1 只留前 2 名；2 只留第 1 名（全勤的名字只留 12、6 個）
+// 榜太長時一層一層收（榜多，很容易超過 Discord 一則 2000 字）：lv 0 全部；1 只留前 2 名；2 只留第 1 名（全勤的名字只留 12、6 個）
 // 回傳 { rows, more }：more ＝全勤被收掉幾個名字
 export function boardTrim(b, lv = 0) {
   const k = Math.max(0, Math.min(2, lv | 0));
@@ -361,6 +377,7 @@ export function boardDiscordText(doc, endText = "", max = NUM.board.discordMax) 
     const lines = [`🏛 **${T.title}**`, `📜 ${fill(T.period, boardPeriodText(v))}`];
     if (v.first) lines.push(`📌 ${T.first}`);
     if (v.casFirst) lines.push(`📌 ${T.casFirst}`);
+    if (v.since) lines.push(`📌 ${boardSinceText(v)}`);
     v.boards.filter(b => b.rows.length).forEach(b => {
       const t = boardTrim(b, lv - 2);
       if (b.all) { lines.push("", `${b.emoji} 【${b.title}】${fill(T.fullNote, NUM.board.fullDays)}`, t.rows.map(r => dn(r.nick)).join("、") + (t.more ? `…等 ${b.rows.length} 人` : "")); return; }
