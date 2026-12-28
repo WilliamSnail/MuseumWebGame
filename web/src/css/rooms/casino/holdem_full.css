@@ -113,3 +113,4 @@
 /* 立體桌：底池在左邊中間，三句改成兩排，放底池下面、自己名牌上面 */
 @media (min-width: 761px) { .hd-felt.hd-felt.hd-felt.gl:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { top: 63%; left: 15.5%; } .hd-felt.hd-felt.hd-felt.gl:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) p { display: grid; grid-template-columns: auto auto; column-gap: 6px; justify-content: start; font-size: var(--type-tiny); line-height: 1.35; } .hd-felt.hd-felt.hd-felt.gl:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) p span:first-child { grid-column: 1 / -1; } }
 @media (min-width: 761px) and (max-width: 900px) { .hd-felt.hd-felt.hd-felt.gl:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { margin-top: -10px; } }
+@media (min-width: 761px) and (max-width: 900px) { .hd-felt.hd-felt.hd-felt:not(.gl):has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { top: 69%; left: 27%; } }
