@@ -1,7 +1,7 @@
 // npm run box（送到小測試機跑測試，決定 0289）：用假的 ssh（在暫存資料夾裡假裝那台）跑一遍。不連任何機器。
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { spawn, spawnSync } = require("../../tools/dev/child.cjs");
-const { command, NO_HOST, OFF } = require("../../tools/dev/box.cjs");
+const { command, gameArgs, NO_HOST, OFF } = require("../../tools/dev/box.cjs");
 const tmp = require("../tmp_dir.cjs"); // 暫存資料夾結束時自己刪
 
 const BOX = path.join(__dirname, "..", "..", "tools", "dev", "box.cjs");
@@ -12,12 +12,13 @@ const commit = (cwd, msg, who = "me@example.com") => { git(cwd, "add", "-A"); gi
 
 // 假的 ssh：只認 box.cjs 和 git 會下的那四種指令，在「那台的家目錄」裡做
 write(at("ssh.cjs"), `const fs = require("fs"), path = require("path"), cp = require(${JSON.stringify(slash(path.join(__dirname, "..", "..", "tools", "dev", "child.cjs")))});
-const a = process.argv.slice(2); while (a[0] === "-o") a.splice(0, 2);
+const a = process.argv.slice(2); while (a[0] === "-o" || a[0] === "-L") a.splice(0, 2);
 const host = a.shift(), line = a.join(" "), home = ${JSON.stringify(slash(at("home")))};
 if (host === "off") process.exit(255);
 process.chdir(home); const env = Object.assign({}, process.env, { HOME: home, USERPROFILE: home });
 let m;
 if ((m = /^mkdir -p '(.+)'$/.exec(line))) fs.mkdirSync(m[1], { recursive: true });
+else if ((m = /^touch '(.+)'$/.exec(line))) fs.writeFileSync(m[1], "");
 else if ((m = /^cat > '(.+)'$/.exec(line))) fs.writeFileSync(m[1], fs.readFileSync(0));
 else if ((m = /^git-receive-pack '(.+)'$/.exec(line))) process.exit(cp.spawnSync("git", ["receive-pack", m[1]], { stdio: "inherit", env }).status);
 else if ((m = /^node '(.+?)' (\\S+);/.exec(line))) { const r = cp.spawn("node", [m[1], m[2]], { stdio: ["pipe", "inherit", "inherit"], env }); process.stdin.pipe(r.stdin); r.stdin.on("error", () => {});
@@ -89,6 +90,28 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
   };
   await gone("斷線", {}, true); await gone("很久沒聲音", { MUSEUM_BOX_SILENT_MS: "3000" }, false);
   fs.rmSync(at("cut"), { force: true });
+
+  // 開遊戲：開得起來、--stop 收得乾淨、斷線也收、別人開著的不動
+  assert.strictEqual(gameArgs(["econ:check"]), null); assert.deepStrictEqual(gameArgs(["game"]).ports, [5507, 16099, 15180, 12101, 16100, 16150]);
+  assert.throws(() => gameArgs(["game", "--set", "x"]), /寫法/);
+  const port = 20000 + (process.pid % 20000), GAME = ["game", "--set", "37", "--port", String(port)];
+  write(at("desk", "local.js"), `const fs = require("fs"), cp = require(${JSON.stringify(slash(path.join(__dirname, "..", "..", "tools", "dev", "child.cjs")))}), pid = ${JSON.stringify(slash(at("game.pid")))};
+const a = process.argv.slice(2), port = a[a.indexOf("--port") + 1];
+if (a.includes("--stop")) { try { process.kill(+fs.readFileSync(pid, "utf8")); fs.rmSync(pid); } catch (e) {} }
+else { const s = cp.spawn("node", ["-e", "require('net').createServer(c => c.destroy()).listen(" + port + ", '127.0.0.1')"], { detached: true, stdio: "ignore" }); s.unref(); fs.writeFileSync(pid, String(s.pid));
+  const t = setInterval(() => require("net").connect(+port, "127.0.0.1", () => { console.log("好了：" + port); process.exit(0); }).on("error", () => {}), 100); }`);
+  write(at("desk", "package.json"), JSON.stringify({ name: "x", private: true, scripts: { test: "node t.js", build: "node b.js", local: "node local.js" } })); commit(desk, "假遊戲");
+  const net = require("net"), isUp = () => new Promise(res => net.connect(port, "127.0.0.1", function () { this.destroy(); res(true); }).on("error", () => res(false)));
+  const closed = async (how) => { assert.strictEqual(await isUp(), false, how + "：遊戲還開著"); assert.ok(!leftovers().some(n => n.startsWith("run-")) && !fs.existsSync(at("home", "mw-box", "game.json")) && !fs.existsSync(at("home", "mw-box", "queue", "lock")), how + "：沒收乾淨"); };
+  let g = start(GAME); await until(() => g.text.includes("✓ 開著"), "遊戲沒開起來\n" + g.text); assert.strictEqual(await isUp(), true);
+  r = box(["game", "--stop"]); assert.strictEqual(r.code, 0, r.text);
+  assert.strictEqual(await g.done, 0, g.text); await closed("--stop");
+  g = start(GAME); await until(() => g.text.includes("✓ 開著"), "第二次沒開起來\n" + g.text); write(at("cut"), "1");
+  assert.strictEqual(await g.done, 6, g.text); await closed("斷線"); fs.rmSync(at("cut"));
+  const taken = net.createServer(c => c.destroy()); await new Promise(res => taken.listen(port, "127.0.0.1", res));
+  g = start(GAME); assert.strictEqual(await g.done, 2, g.text); assert.ok(/這台的連接埠/.test(g.text), g.text);
+  g = start(GAME, { MUSEUM_BOX_NO_PORT_CHECK: "1" }); assert.strictEqual(await g.done, 7, g.text); assert.ok(/有人開著，沒動它/.test(g.text), g.text); assert.strictEqual(await isUp(), true);
+  taken.close();
 
   // 併不起來
   const other = at("other"); git(dir, "clone", "-q", origin, other); write(at("other", "shared.txt"), "別人改的\n"); commit(other, "別人"); git(other, "push", "-q", "origin", "HEAD:main");
