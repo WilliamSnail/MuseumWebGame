@@ -57,7 +57,7 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
 
   r = box(); assert.strictEqual(r.code, 0, r.text); assert.ok(/測試跑了/.test(r.text) && /打包了/.test(r.text) && /✓ 都過了/.test(r.text), r.text); assert.ok(!/沒提交/.test(r.text), r.text); assert.ok(/同時開 [2-8] 支/.test(r.text), r.text);
   assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
-  assert.ok(/｜Yuga｜npm run box（desk（.*整套測試和打包｜通過，\d+ 秒｜無/.test(fs.readFileSync(at("hub", "使用紀錄.md"), "utf8")), "使用紀錄要寫一行");
+  assert.ok(/｜Yuga｜npm run box（desk（.*整套測試和打包｜通過，跑 \d+ 秒（另外等了 \d+ 秒：排隊、等記憶體）｜無/.test(fs.readFileSync(at("hub", "使用紀錄.md"), "utf8")), "使用紀錄要寫一行");
   // 那台別的專案抓著共用鎖：要等它放開（有 flock 的機器才測得到）
   if (spawnSync("flock", ["--version"], { encoding: "utf8" }).status === 0) {
     const other = spawn("flock", [at("hub", "heavy.lock"), "sleep", "3"], {}); await nap(500);
@@ -80,6 +80,33 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
   const b = start(["run", "node", "b.js"]);
   assert.deepStrictEqual([await a.done, await b.done], [0, 0], a.text + b.text);
   assert.ok(/前面是：desk（/.test(b.text), b.text);
+
+  // 一大一小：量幾個畫面的小件不用等大件；大件的資料夾不能被它清掉；記憶體不夠就等大件跑完
+  write(at("desk", "tools", "check", "ui_check.cjs"), "console.log('小件跑了')");
+  write(at("desk", "big.js"), `setTimeout(() => console.log(require("fs").existsSync("big.js") ? "大件的資料夾還在" : "不見了"), 5000)`); commit(desk, "一大一小");
+  const SMALL = ["run", "node", "tools/check/ui_check.cjs", "--screens", "lobby"], FIT = { MUSEUM_BOX_SMALL_MB: "1", MUSEUM_BOX_SPARE_MB: "1" };
+  let big = start(["run", "node", "big.js"]); await until(() => big.text.includes("▶"), "大件沒開始");
+  let little = start(SMALL, FIT); assert.strictEqual(await little.done, 0, little.text); assert.ok(big.exitCode === null && /小件跑了/.test(little.text), "小件應該不用等大件：" + little.text);
+  assert.strictEqual(await big.done, 0, big.text); assert.ok(/大件的資料夾還在/.test(big.text), big.text);
+  big = start(["run", "node", "big.js"]); await until(() => big.text.includes("▶"), "大件沒開始");
+  little = start(SMALL, { MUSEUM_BOX_SMALL_MB: "1", MUSEUM_BOX_SPARE_MB: "99999999" });
+  await until(() => little.text.includes("旁邊還有大件"), "記憶體不夠要等：" + little.text); assert.ok(!little.text.includes("▶"));
+  assert.deepStrictEqual([await big.done, await little.done], [0, 0], big.text + little.text);
+  // 小件在等記憶體時，有人在等整把鎖：要先放開，不能互相等
+  big = start(["run", "node", "big.js"]); await until(() => big.text.includes("▶"), "大件沒開始");
+  little = start(SMALL, { MUSEUM_BOX_SMALL_MB: "1", MUSEUM_BOX_SPARE_MB: "99999999", MUSEUM_BOX_LOCKS: at("locks") });
+  await until(() => little.text.includes("旁邊還有大件"), little.text);
+  write(at("locks"), `1: -> FLOCK  ADVISORY  WRITE 1 08:01:${fs.statSync(at("hub", "heavy.lock")).ino} 0 EOF\n`);
+  await until(() => little.text.includes("讓它先"), "要讓給等整把鎖的：" + little.text); write(at("locks"), "");
+  assert.deepStrictEqual([await big.done, await little.done], [0, 0], big.text + little.text);
+  // 不是「量幾個畫面」的、畫面太多的：照舊排隊
+  for (const args of [["run", "node", "b.js"], ["run", "node", "tools/check/ui_check.cjs"]]) {
+    big = start(["run", "node", "big.js"]); await until(() => big.text.includes("▶"), "大件沒開始");
+    const next = start(args, FIT); assert.deepStrictEqual([await big.done, await next.done], [0, 0], next.text); assert.ok(/前面是：desk（/.test(next.text), next.text);
+  }
+  write(at("desk", "tools", "check", "ui_check.cjs"), "setInterval(() => {}, 1000)"); commit(desk, "小件卡住");
+  const stuck = box(SMALL, Object.assign({ MUSEUM_BOX_SMALL_MS: "3000" }, FIT)); assert.strictEqual(stuck.code, 7, stuck.text); assert.ok(/不是沒過/.test(stuck.text), stuck.text);
+  assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
 
   // 連線斷了、或桌機那邊很久沒聲音：那邊的程式要停、收掉、鎖要放開
   write(at("desk", "hang.js"), `require("fs").writeFileSync(${JSON.stringify(slash(at("hang.pid")))}, String(process.pid)); setInterval(() => {}, 1000)`); commit(desk, "卡住的");
