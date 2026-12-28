@@ -92,6 +92,15 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
         await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.until("!!document.querySelector('.hd-felt')&&!document.querySelector('.cas-wait')", 30000); /* 慢機器上第一張 5 秒還沒長出來 */ await B.run("document.body.classList.add('orient-skip')"); if (k.includes("tables")) await B.run(tap("現在有")); await m(name);
         if (k === "full" && (await step("德州加注", tap("加注"), 1200))) await m("德州·加注");
       }
+      // 手機坐滿六個人：旁邊的牌和字不蓋公共牌、自己的牌、底池、提示（12-28）。量法在 holdem_full.cjs
+      for (const [w, h] of [[360, 640], [375, 740]]) for (const q of ["", "&god&ink&radio"]) {
+        await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+        await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=full${q}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(6000);
+        await B.until("!!document.querySelector('.hd-board .cas-card')", 30000);
+        const bad = JSON.parse(await B.run(require("./holdem_full.cjs")));
+        check(`德州坐滿不互蓋（${w}×${h}${q ? " 賭神版" : ""}）`, bad.length === 0); if (bad.length) console.log("　　" + bad.join("、"));
+      }
+      await desk();
     },
     銀行: async () => {
       await fresh("銀行");
