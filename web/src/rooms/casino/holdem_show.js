@@ -3,7 +3,8 @@
 //  伺服器壹口氣給結果（v.phase 是 over、v.res）；畫面照這裡壹步壹步來：籌碼收進底池 → 掀底牌 → 剩下的公共牌 → 才公布輸贏、牌型、新的籌碼，在桌上比牌（holdem_compare.js）。
 //    showSteps(翻開幾張)   接下來要翻到第幾張：全下在翻牌圈是 [4, 5]
 //    showView(v, show)     演到壹半的樣子：給畫桌子的程式用，形狀跟伺服器給的壹樣。show：{ board 翻開幾張, up 底牌掀了沒, mine 我的底牌 }
-//    thinkView(v, 演到第幾個動作)  旅客一位一位動作（翊文 12-27）
+//    thinkView(v, 演到第幾個動作, 我的底牌)  旅客一位一位動作（翊文 12-27）
+//    keepHole(記著的, v)   這手我的底牌：伺服器打完就清空，旅客還在想的時候畫面要靠這份
 //    isSplit(結果, 誰)     這手他是平分，不是輸贏
 //    sayTimes([每句是這次的第幾個動作], 現在, 前壹句什麼時候, [每句是誰說的], { 誰: 他前壹句什麼時候 }, [每句是不是在回前壹句])  旅客的話各在什麼時候冒：跟著那個動作，兩句之間至少隔 SAY_MS.gap（回話隔 SAY_MS.reply，看得出是在回那句），同壹個人的至少隔 SAY_MS.same（太近的話，後壹句會把前壹句蓋掉，來不及讀）
 //  純函式，不碰畫面。測試在 test/web/holdem_show.test.cjs。
@@ -21,16 +22,22 @@ export const BUBBLE_MS = 6000, SHOWN_SAY_MS = 3000;
 export const bubbleEnd = (b, upAt, side) => (side && upAt ? Math.min(b.until, Math.max(b.at, upAt) + SHOWN_SAY_MS) : b.until);
 export const showSteps = n => [3, 4, 5].filter(k => k > n);
 // 這壹下有誰剛全下（賭神版放信封用）。下盲注就沒籌碼的不算：那是新的壹手
-export const newAllIn = (was, v) => (was && was.pid === v.pid && was.hand === v.hand ? v.seats.filter(s => s.st === "allin" && was.seats.some(o => o.uid === s.uid && o.st === "in")).map(s => s.uid) : []);
+// 他全下以後這手就打完的（最後壹位全下跟注），伺服器已經把大家的狀態清掉，要看動作紀錄
+const wentAllIn = (v, s) => s.st === "allin" || (v.phase !== "play" && (v.log || []).some(x => x.uid === s.uid && x.a === "allin"));
+export const newAllIn = (was, v) => (was && was.pid === v.pid && was.hand === v.hand ? v.seats.filter(s => wentAllIn(v, s) && was.seats.some(o => o.uid === s.uid && o.st === "in")).map(s => s.uid) : []);
 export const isShowdown = (was, v) => !!(was && was.phase === "play" && v.phase === "over" && was.hand === v.hand && v.res && v.res.how === "showdown");
 // 平分：每個池子都有他的份，抽水扣掉以後變少，不是打輸
 export const isSplit = (r, uid) => (r.pots || []).length > 0 && r.pots.every(p => p.winners.length > 1 && p.winners.includes(uid));
 // 這個人從底池拿回多少（抽水照每個池子的大小分；除不盡的零頭不管，只差壹兩個籌碼）
 const gainOf = (r, uid) => (r.pots || []).reduce((a, p) => a + (p.winners.includes(uid) ? Math.floor((p.amount - Math.floor((r.rake || 0) * p.amount / r.pot)) / p.winners.length) : 0), 0);
 // 旅客做決定前停一下（翊文 12-27）：伺服器壹口氣做完，紀錄上寫了每壹下停多久（think）、第幾個動作（k）、做之前（pre）和做完（after）的 [籌碼, 這條街放的, 這手放的, 狀態]。
-// thinkView(v, 演到第幾個動作)：下壹位還在想的樣子。公共牌、注、籌碼都退回那個時候；沒有要等的就回原樣
+export function keepHole(kept, v) {
+  const me = v.seats.find(s => s.me), hole = (me && me.hole) || [], same = !!kept && kept.pid === v.pid && kept.hand === v.hand;
+  return hole.length || !same ? { pid: v.pid, hand: v.hand, hole } : kept;
+}
+// thinkView(v, 演到第幾個動作, 我的底牌)：下壹位還在想的樣子。公共牌、注、籌碼都退回那個時候；沒有要等的就回原樣
 export const thinkPending = (v, shown) => (v.log || []).filter(x => x.think > 0 && x.k > shown);
-export function thinkView(v, shown) {
+export function thinkView(v, shown, mine = []) {
   const log = v.log || [], first = log.findIndex(x => x.think > 0 && x.k > shown);
   if (first < 0) return v;
   const next = log[first], street = next.street, over = v.phase === "over";
@@ -40,7 +47,7 @@ export function thinkView(v, shown) {
     if (q) { [stack, bet, put, st] = q.after; last = { a: q.a, amt: q.amt }; }
     else if (p) { [stack, bet, put, st] = p.pre; if (p.street !== street) bet = 0; }
     else { stack = over && v.res && v.res.pots ? Math.max(0, s.stack - gainOf(v.res, s.uid)) : s.stack; bet = !over && v.street === street ? s.bet : 0; put = s.put; st = s.st; }
-    return Object.assign({}, s, { stack, bet, put, st, last, hole: s.me ? s.hole : st === "fold" || st === "idle" ? [] : [-1, -1] });
+    return Object.assign({}, s, { stack, bet, put, st, last, hole: s.me ? (s.hole.length ? s.hole : mine) : st === "fold" || st === "idle" ? [] : [-1, -1] });
   });
   const hi = v.hi && Object.assign({}, v.hi, { pub: (v.hi.pub || []).filter(x => !(x.at > shown)), west: false });
   return Object.assign({}, v, { phase: "play", thinking: true, board: v.board.slice(0, [0, 3, 4, 5][street]), street, res: null, legal: null, deadline: null, toAct: next.uid,

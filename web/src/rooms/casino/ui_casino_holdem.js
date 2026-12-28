@@ -21,7 +21,7 @@ import { keep, swapKids } from "./casino_keep.js";
 import { needChips, turnSpot } from "./holdem_hints.js";
 import { inkSetSay, endSend, sendBack, sendPassed, startSend, unsentOf } from "./holdem_send.js";
 import { CHAT_TABLES } from "../../panels/ui_npc_chat.js";
-import { BUBBLE_MS, SAY_MS, SHOWN_SAY_MS, SHOW_MS, isShowdown, sayAfter, sayTimes, showSteps, showView, thinkPending, thinkView } from "./holdem_show.js";
+import { BUBBLE_MS, SAY_MS, SHOWN_SAY_MS, SHOW_MS, isShowdown, keepHole, sayAfter, sayTimes, showSteps, showView, thinkPending, thinkView } from "./holdem_show.js";
 import { COMPARE_MS, compareOf } from "./holdem_compare.js";
 import { holdemFriends, openHoldemInvite } from "./ui_casino_holdem_npc.js";
 import { ranksEl } from "./holdem_ranks.js";
@@ -34,13 +34,13 @@ import { dealt, hideMine, lookFirst, openMine, seeFlip, squeezeOff, stillDown, t
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
 const SLOW_MS = 2500;
-// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, job 正在送的那筆（holdem_send.js）, sending（動作在送："yes"，久了 "slow"）, unsent 沒做成 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, early 比牌還在亮輸的那五張（第幾手，holdem_compare.js）, skip }
+// { m 框, room 桌子, pid, view, viewAt, busy, lv, buy 帶多少, raise, mode（"" raise allin fold leave）, job 正在送的那筆（holdem_send.js）, sending（動作在送："yes"，久了 "slow"）, unsent 沒做成 { at 哪壹次輪到我, text }, rebuy, typing, bub 頭上的話, heard 排到第幾句, told 冒到第幾句, sayAt 下壹句最早什麼時候, offs, clock, tickFor, who 邀得動幾位旅客, side, sideOpen, show 攤牌演到哪（holdem_show.js）, kept 這手我的底牌（keepHole）, early 比牌還在亮輸的那五張（第幾手，holdem_compare.js）, skip }
 let H = null;
 const alive = st => H === st && st.m.layer.isConnected;
 const seatMe = st => (st.view ? st.view.seats.find(s => s.me) : null);
 // 真的坐在桌上：框開著不算，按了「離桌」、只是在看還沒坐下都不算；正在接回座位（loading）算
 const atSeat = st => !!st && !st.left && (!!st.loading || !!seatMe(st));
-const seen = st => { const v = hideMine(st, hideSeen(st, st.think ? thinkView(st.view, st.shownK) : st.show ? showView(st.view, st.show) : st.view)), c = v && compareOf(v); return v && Object.assign({}, v, { lit: c ? (st.early === v.hand && c.first) || c.last : null, talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
+const seen = st => { const v = hideMine(st, hideSeen(st, st.think ? thinkView(st.view, st.shownK, st.kept.hole) : st.show ? showView(st.view, st.show) : st.view)), c = v && compareOf(v); return v && Object.assign({}, v, { lit: c ? (st.early === v.hand && c.first) || c.last : null, talk: (v.talk || []).filter(x => !(x.n > st.told)) }); }; // 現在畫面上的樣子：攤牌演到壹半，結果先不給看；還沒冒出來的話，右欄也先不寫
 const leftSec = st => { const v = st.view; return v && v.deadline ? Math.max(0, Math.ceil((v.deadline - (v.now + (Date.now() - (st.viewAt || Date.now())))) / 1000)) : 0; };
 
 // ---------- 開、關 ----------
@@ -131,7 +131,7 @@ function take(st, v) {
   try { tuneRadio(prev, v); tuneArrive(prev, v, st.justSat); } catch (e) { console.warn(e); } /* 聲音出錯不能擋住牌桌 */ if (me) st.justSat = false; // 出場曲（決定 0274）
   if (v.hi && v.hi.inkDone && st.inkDoneAt !== gotAt) { st.inkDoneAt = gotAt; note(inkDoneSay(v)); }
   if (v.hi && v.hi.inkSeen && st.sawAt !== gotAt) { st.sawAt = gotAt; setTimeout(() => { if (alive(st)) casSfx("push"); }, 700); } // 寫字那張被看了：晚壹點，不跟輸贏的聲音疊
-  st.view = v; st.viewAt = Date.now(); st.left = false;
+  st.kept = keepHole(st.kept, v); st.view = v; st.viewAt = Date.now(); st.left = false;
   if (v.giftNew && v.phase !== "play") showGift(st, v.giftNew); // 打到壹半跳出來會蓋住倒數：等這手打完
   dealt(st, prev, v);
   // 旅客的動作一位一位演：剛進來、重新整理、分頁藏著就直接看現在
@@ -158,7 +158,7 @@ async function runThink(st, prev) {
   while (on()) {
     const v = st.view, next = thinkPending(v, st.shownK)[0];
     if (!next) break;
-    const step = thinkView(v, st.shownK);
+    const step = thinkView(v, st.shownK, st.kept.hole);
     if (!st.skip) { sounds(last, step, seatMe(st)); fx(last, step); }
     last = step;
     speak(st, { hand: v.hand, acts: st.shownK }, v, true, st.shownK);
