@@ -32,6 +32,12 @@ const T = async (name, f) => { await f(); pass++; };
     assert.strictEqual(await R.one(1, d), "fail"); assert.strictEqual(s.comments.length, 1, "同一個 PR 只留一則");
     const b = s.comments[0].body; assert.ok(/沒過/.test(b) && /test\/a\.test\.cjs/.test(b) && /1 項是 main 的清單沒有的/.test(b), b); assert.ok(!b.includes("@"), "PR 印的字不能進留言");
   });
+  await T("名字裡有冒號的也對得到檔；真的清單每一項都對得到", () => {
+    const list = fs.readFileSync(path.join(__dirname, "../run_all.cjs"), "utf8"), got = R.failedFiles("✗ 自動分派測試：沒測到不能說過了、同一份不測兩次（12-28）：Error: x\n✗ 沒過：npm test\n", list);
+    assert.deepStrictEqual(got, { files: ["test/tools/send.test.cjs"], more: 0, unknown: 0 });
+    let n = 0; for (const m of list.matchAll(/^  \["([^"\\]+)", \["([^"]+)"/gm)) { n++; const r = R.failedFiles(`✗ ${m[1]}：壞了`, list); assert.ok(r.unknown === 0 && r.files.includes(m[2]), m[1]); }
+    assert.ok(n > 100, "清單只對到 " + n + " 項");
+  });
   await T("別人寫的同樣開頭的留言不去改", async () => { const s = hub({ comments: [{ id: 9, user: { login: "stranger" }, body: R.MARK }] }); await R.one(1, deps(s)); assert.strictEqual(s.comments.length, 2); });
   await T("分叉、外人開的、外人貼的：都不跑", async () => {
     for (const s of [hub({ actor: "stranger" }), hub(), hub()]) {
