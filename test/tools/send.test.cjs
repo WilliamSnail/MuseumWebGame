@@ -8,7 +8,7 @@ const T = async (name, f) => { await f(); pass++; };
   await T("只有明確的過了字樣才算過", () => {
     const v = S.verdict;
     assert.strictEqual(v("box", "test", 0, "✓ 都過了（npm test）"), "pass");
-    for (const [code, text] of [[0, ""], [0, "送到小測試機"], [3, "✓ 都過了（x）"], [4, "✗ 沒過：npm test"], [6, ""], [255, "✓ 都過了（x）"], [1, "Error: 出事"], [7, ""]]) assert.strictEqual(v("box", "test", code, text), "unmeasured", `${code} ${text}`);
+    for (const [code, text] of [[0, ""], [0, "送到 Homelab-testbed"], [3, "✓ 都過了（x）"], [4, "✗ 沒過：npm test"], [6, ""], [255, "✓ 都過了（x）"], [1, "Error: 出事"], [7, ""]]) assert.strictEqual(v("box", "test", code, text), "unmeasured", `${code} ${text}`);
     assert.strictEqual(v("box", "test", 1, "✗ 沒過：npm test"), "fail");
     assert.strictEqual(v("box", "look", 0, "✗ 新的 1 件，要處理：\n✓ 都過了（node x）"), "fail", "ui_reach 有新的時結束碼是 0");
     assert.strictEqual(v("box", "look", 0, "沒有新的問題\n✓ 都過了（node x）"), "pass");
@@ -19,7 +19,7 @@ const T = async (name, f) => { await f(); pass++; };
   await T("要跑哪幾項", () => {
     assert.deepStrictEqual(S.plan(["docs/a.md"], []), ["test"]); assert.deepStrictEqual(S.plan(["web/src/a.js"], []), ["test", "ui", "reach"]); assert.deepStrictEqual(S.plan(["web/src/a.js"], ["lobby"]), ["test", "look"]);
   });
-  await T("挑地方：小測試機忙一點點不換，忙很多才換；關著不送", () => {
+  await T("挑地方：Homelab-testbed 忙一點點不換，忙很多才換；關著不送", () => {
     assert.deepStrictEqual(S.order(["box", "desk"], { box: 280, desk: 240 }), ["box", "desk"]); assert.deepStrictEqual(S.order(["box", "desk"], { box: 500, desk: 240 }), ["desk", "box"]); assert.deepStrictEqual(S.order(["box", "desk"], { box: null, desk: 240 }), ["desk"]);
   });
   await T("同一份過了不再跑；沒過可以重跑", async () => {

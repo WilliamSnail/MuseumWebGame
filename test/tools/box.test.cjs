@@ -1,4 +1,4 @@
-// npm run box（送到小測試機跑測試，決定 0289）：用假的 ssh（在暫存資料夾裡假裝那台）跑一遍。不連任何機器。
+// npm run box（送到 Homelab-testbed 跑測試，決定 0289）：用假的 ssh（在暫存資料夾裡假裝那台）跑一遍。不連任何機器。
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { spawn, spawnSync } = require("../../tools/dev/child.cjs");
 const { command, gameArgs, NO_HOST, OFF } = require("../../tools/dev/box.cjs");
@@ -152,5 +152,5 @@ else { const s = cp.spawn("node", ["-e", "require('net').createServer(c => c.des
   git(desk, "checkout", "-qb", "outside", "origin/main"); write(at("desk", "o.js"), "1"); commit(desk, "外人", "stranger@example.com");
   r = box(); assert.strictEqual(r.code, 2, r.text); assert.ok(/外人/.test(r.text), r.text);
 
-  console.log("box（小測試機一行指令）：過了");
+  console.log("box（Homelab-testbed 一行指令）：過了");
 })().catch(e => { console.error(e); process.exitCode = 1; });
