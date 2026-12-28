@@ -8,7 +8,7 @@
 // ================================================================
 import { CELLAR } from "../../../../shared/cellar/text.js";
 import { crewBoost, crewCall, crewCover, crewUnit } from "../../../../shared/cellar/crew.js";
-import { traitSum } from "../../../../shared/core/logic_base.js";
+import { hashStr, traitSum } from "../../../../shared/core/logic_base.js";
 import { scCanGo, scGuard, scPlaces, scRoomScene, scSee, SCENE_ART } from "../../../../shared/cellar/scene.js";
 import { scFind, scOfDay } from "../../../../shared/cellar/scene_day.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
@@ -187,7 +187,7 @@ export async function mountCrate(root, o = {}) {
   const chestOn = (sc, id) => (kind, roam, again) => { const put = (sc.put || []).find(p => p.chest); if (o.trial || sc.room || !put) return null; const t = chestSay(P, { day: put.chest, floor: sc.floor || 1, who: me(), ev: (boxEv(sc, id) || {}).id, kind, roam, again }); persist(); return t; };
   // 開到寶箱的那場，問伺服器德州道具有沒有多壹個（同一個箱子一天一次、一天最多幾次，伺服器決定）。沒骰到、拿不到、連不上就什麼都不說
   //   small ＝小寶箱：只有牌桌道具，沒拿到也要說一句；沒登入的也是
-  const askDeck = (box, small) => { const pic = small ? "small" : "big", say = k => (small ? { note: BD_TEXT.got[k], box: pic } : null); return isFree(P) || !NET.loggedIn ? (small ? Promise.resolve(say("deckNoHome")) : null) : Promise.resolve(NET.call("casinoHoldem", { act: "chest", box })).then(x => (!x || !x.ok ? null : x.noWallet ? say("deckNoHome") : x.again ? say("deckSeen") : x.got ? { deck: x.got } : x.done ? { note: BD_TEXT.got.deckDone, box: pic } : x.full ? { note: BD_TEXT.got.deckFull, box: pic } : say("deckNone"))).catch(() => null); };
+  const askDeck = (box, small) => { const pic = small ? "small" : "big", line = k => { const l = BD_TEXT.got[k]; return Array.isArray(l) ? l[(hashStr(`${todayStr()}:${box.replace(/:s2?$/, "")}`) + (box.endsWith(":s2") ? 1 : 0)) % l.length] /* 兩個小寶箱講不同句 */ : l; }, say = k => (small ? { note: line(k), box: pic } : null); return isFree(P) || !NET.loggedIn ? (small ? Promise.resolve(say("deckNoHome")) : null) : Promise.resolve(NET.call("casinoHoldem", { act: "chest", box })).then(x => (!x || !x.ok ? null : x.noWallet ? say("deckNoHome") : x.again ? say("deckSeen") : x.got ? { deck: x.got } : x.done ? { note: line("deckDone"), box: pic } : x.full ? { note: line("deckFull"), box: pic } : say("deckNone"))).catch(() => null); };
   const deckAsk = sc => { const big = crateOnce(r => (r.chest ? askDeck(sc.id, false) : null)), small = crateOnce(r => (r.small ? askDeck(sc.id + ":s", true) : null)), small2 = crateOnce(r => (r.small2 ? askDeck(sc.id + ":s2", true) : null)); return r => (o.trial || sc.room ? [] : [big(r), small(r), small2(r)]); };
   const extras = (...list) => (list.some(Boolean) ? list.filter(Boolean) : null); // 結果卡晚到的那幾行：各自到各自出
   const whenOf = (sc, X) => (X.day && sc.id === X.day.id ? "today" : "base"); // 那天的每日場景，還是常設的

@@ -12,6 +12,7 @@
 import { CELLAR_FOES, NUM } from "../core/config.js";
 import { hashStr, mulberry32 } from "../core/logic_base.js";
 import { BD_FOES } from "./board_foes.js";
+import { BD_TEXT } from "./board_text.js";
 import { SCENE_MAPS } from "./scene_maps.js";
 import { chestOf, chestPut } from "./chest.js";
 import { bdBlocked, bdCut, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
@@ -38,7 +39,7 @@ export function scOpen(sc, o = {}) {
   return bdNew({ id: sc.id, floor: b.floor, map: b.map, high: b.high || undefined, lamps: b.lamps, decor: b.decor, cut: b.cut, machine: b.machine, start: b.start, goalAt: sc.goalAt || null, rounds: sc.rounds,
     ways: (sc.ways || []).map(w => ({ kind: w.kind, to: w.to, need: w.need, skill: w.skill, mod: w.mod, then: w.then, hide: !!w.hide, ok: !!w.ok, no: !!w.no, okMark: w.okMark, noMark: w.noMark })),
     foes: foes.map(f => ({ id: f.id, foe: f.foe, hard: f.hard || 1, x: f.at[0], y: f.at[1], name: f.name, mood: f.mood, hot: f.hot, extra: f.extra })),
-    things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.deck ? { deck: true } : {}, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`, t.story ? NUM.cellarMap.dayChestOdds : undefined) : {})),
+    things: things.map(t => Object.assign({ id: t.id, x: t.at[0], y: t.at[1], name: t.look || "", text: t.text || "", art: t.art || null, take: needs.has(t.id), low: !!t.low, solid: !!t.solid, room: t.room || null }, t.deck ? { deck: true } : {}, t.chest ? chestOf(`${t.chest}:${sc.id}:${o.box || ((o.players || [])[0] || {}).id || ""}`, t.story ? NUM.cellarMap.dayChestOdds : undefined) : {})).map(t => scRoomWords(sc, b, t)),
     players: o.players || [], crew: o.crew || [], seed: o.seed || hashStr(`scene:${sc.id}`) });
 }
 // 可以動的擺設：只放美術統籌和延伸劇情世界兩邊都說可以的（12-24）。其他的不要加進來：衣帽架、展台、畫框、櫃子、失物箱、號碼機、椅子、燈，有的是線索、有的點得到
@@ -209,6 +210,10 @@ const scStoryChest = sc => Object.assign({}, sc, { put: (sc.put || []).map(p => 
 //   平常的房間兩個（deckbox、deckbox2），機關房一個。放在離牠近的地方（不貼著牠）；走得到、不佔別的東西、這週那樣東西和機關會用到的格子、
 //   箱子彼此不相鄰；擺不下就少一個。同壹天全館壹樣
 export const SCENE_DECK = ["deckbox", "deckbox2"];
+function scRoomWords(sc, b, t) { // 機關房的兩個箱子：原本那句前面加這間的話
+  const l = b.machine && BD_TEXT.chestRoom[sc.title], line = l && (t.id === "chest" ? l[0] : t.deck ? l[1] : "");
+  return line ? Object.assign(t, { text: line + (t.text || "") }, t.dim ? { dim: line + t.dim } : {}) : t;
+}
 export function scWithSmall(sc, day, thing = null) {
   const big = sc && (sc.put || []).find(p => p.id === "chest"); if (!big || (sc.put || []).some(p => p.id === "deckbox")) return sc;
   const b = scBase(sc), foes = sc.put.filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 });

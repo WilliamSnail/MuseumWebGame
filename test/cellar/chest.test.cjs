@@ -73,6 +73,12 @@ T("小寶箱：平常的常設場景多兩個、彼此不相鄰；機關房大�
   }
   assert.ok(mach && plain);
 });
+T("寶箱的字（決定 0296）：每一間機關房的標題都有大小兩句，打開時接在原本那句前面；三種沒拿到的話各有幾句輪換", () => {
+  const titles = require("../../content/cellar/stock_words.json").map(x => x.title); titles.forEach(n => assert.ok(G.BD_TEXT.chestRoom[n] && G.BD_TEXT.chestRoom[n].length === 2, n + " 沒有寶箱的字"));
+  const sc = Object.values(G.SCENE_POOL).find(x => G.scBase(x).machine), titled = Object.assign({}, sc, { title: titles[0] }), w = G.scDayChest(titled, "2027-01-05"), s = G.scOpen(w, { players: [{ id: "a", san: 50, skills: {} }], crew: [], seed: 1 });
+  assert.ok(G.bdThing(s, "chest").text.startsWith(G.BD_TEXT.chestRoom[titles[0]][0])); assert.ok(G.bdThing(s, "deckbox").text.startsWith(G.BD_TEXT.chestRoom[titles[0]][1]));
+  ["deckNone", "deckFull", "deckDone"].forEach(k => assert.ok(G.BD_TEXT.got[k].length >= 3, k));
+});
 T("小寶箱：常設場景多壹個，離牠兩格以上、不跟大寶箱相鄰；打開不給東西，只記開過（決定 0279）", () => {
   for (const day of ["2026-12-28", "2027-01-05", "2027-01-20"]) for (const sc of Object.values(G.scBases("2026-12-28", null, G.SCENE_POOL, F, day))) {
     const q = sc.put.find(p => p.id === "deckbox"), big = sc.put.find(p => p.id === "chest"); if (G.scBase(sc).machine) continue; assert.ok(q && q.deck && !q.chest, sc.id + " 沒有小寶箱");
