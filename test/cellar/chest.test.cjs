@@ -63,11 +63,12 @@ T("小寶箱：平常的常設場景多兩個、彼此不相鄰；機關房大�
   const gap = (a, b) => Math.max(Math.abs(a.at[0] - b.at[0]), Math.abs(a.at[1] - b.at[1]));
   let mach = 0, plain = 0;
   for (const day of ["2026-12-28", "2027-01-05", "2027-01-20"]) {
-    const l = Object.values(G.scBases("2026-12-28", null, G.SCENE_POOL, F, day)).concat(Object.values(G.SCENE_POOL).filter(x => G.scBase(x).machine).map(x => G.scDayChest(x, day)));
+    const daily = Object.values(G.SCENE_POOL).filter(x => G.scBase(x).machine).map(x => G.scDayChest(x, day)), l = Object.values(G.scBases("2026-12-28", null, G.SCENE_POOL, F, day)).concat(daily);
+    for (const x of Object.values(G.SCENE_POOL).filter(x => G.scBase(x).machine)) assert.ok(!G.scWithChest(x, day).put.find(p => p.id === "chest").story, x.id + " 固定開的機關房，大寶箱照原本那組");
     for (const sc of l) {
       const b = G.scBase(sc), boxes = sc.put.filter(p => p.id === "chest" || p.deck); if (!boxes.length) continue;
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(gap(boxes[i], boxes[j]) > 1, sc.id + " 箱子相鄰");
-      if (b.machine) { mach++; const full = new Set(G.machFull(b.machine, b).map(String)); boxes.forEach(q => assert.ok(!full.has(String(q.at)), sc.id + " 箱子放在機關的格子上")); assert.strictEqual(boxes.length, 2, sc.id); assert.ok(sc.put.find(p => p.id === "chest").story); }
+      if (b.machine) { mach++; const full = new Set(G.machFull(b.machine, b).map(String)); boxes.forEach(q => assert.ok(!full.has(String(q.at)), sc.id + " 箱子放在機關的格子上")); assert.strictEqual(boxes.length, 2, sc.id); if (daily.includes(sc)) assert.ok(sc.put.find(p => p.id === "chest").story); const lanes = new Set(G.machLanes(b.machine, b).map(String)); sc.put.filter(p => p.deck).forEach(q => assert.ok(!lanes.has(String(q.at)), sc.id + " 小寶箱放在推車滑過去的地方")); }
       else { plain++; assert.strictEqual(sc.put.filter(p => p.deck).length, 2, sc.id + " 小寶箱不是兩個"); const s = G.scOpen(sc, { players: [{ id: "a", san: 50, skills: {} }], crew: [], seed: 1 }), c = G.bdThing(s, "deckbox2"), u = s.units.find(x => x.kind === "you"); u.x = c.x; u.y = c.y; assert.ok(G.bdAct(s, "a", u.id, { k: "see", to: "deckbox2" }).ok); const r = G.crateMine(s, "a"); assert.strictEqual(r.small2, true); assert.strictEqual(r.small, false); }
     }
   }
