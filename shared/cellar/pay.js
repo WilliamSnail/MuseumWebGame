@@ -64,7 +64,7 @@ export function crateOwe(P) {
   const n = (w.dark ? w.n : Math.min(w.n, (P.sanity || 0) - 1)) - (+w.back || 0); /* back：坐下來休息已經說好要加回來的（restSit） */ return n > 0 ? { n, src: w.src } : null; // 場上沒熄燈的，隔了一陣子才扣也不會因為這筆熄燈
 }
 // 今天的次數（換日歸零）
-function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.mate = false; p.chest = false; p.rest = false; p.item = false; p.lent = false; p.hat = false; } return p; }
+function payDay(c, day) { const p = pyPart(c, "pay", {}); if (p.date !== day) { p.date = day; p.again = 0; p.today = null; p.todays = []; p.mate = false; p.chest = false; p.rest = false; p.item = false; p.lent = false; p.hat = false; } return p; }
 // 造帽子的素材（決定 0231；還沒打開什麼都不給）：mats 是 [{ id, n, why: "win"｜"chest" }]
 const payHat = (P, out, why) => { const g = hatGive(P, why); if (g) out.mats.push(Object.assign(g, { why })); };
 // 限時活動 coopBoost（決定 0236）：活動裡出發、跟真人壹起走完。壹場活動壹個人壹次，拿過的只寫跟誰走完。跟平常「有人壹起」那份分開，白天走過了也有
@@ -153,7 +153,8 @@ export function crateSettle(P, sc, r, o) {
   const main = ((sc.put || []).find(p => p.foe && !p.extra) || {}).foe; if (main && ["push", "find", "talk"].includes(r.how)) { const h = pyPart(how, main, {}); if (!h[r.how]) { h[r.how] = day; gain("way", X.way); } if (r.how === "talk" && !free) capTalk(P, main); if ((FOE_TEXT[main] || {}).again) marks[main] = { v: r.how, d: day }; } // 怎麼過的：同一隻，推過、還過東西、說過話，各一格
   if (out.first) gain("first", X.first + (limitedHome(P).winInsp || 0)); // 礦工帽：第壹次過多壹點，跟舊的房間壹樣
   const old = !!o.from && o.from < day; // 昨天的每日場景，今天才算：看走過沒有，不動「今天的走過了」那格，不然今天的又能拿壹次
-  if (o.when === "today" && (old ? out.first : pay.today !== sc.id)) { if (!old) pay.today = sc.id; out.today = true; gain("today", X.today); if (!free) { const g = pocketGain(P, pocketPick(day.split("-").reduce((n, x) => n * 31 + +x, 7))); if (g.id) out.items.push(g.id); else out.insp.push({ why: "full", n: g.insp }); } }
+  if (o.when === "today" && !old && pay.today && pay.today !== sc.id && !(pay.todays || []).includes(sc.id)) { (pay.todays || (pay.todays = [])).push(sc.id); out.todayGiven = true; } /* 同壹天兩場今天的（決定 0296）：「今天的場景」那份只給壹次；另壹場記下走過了 */
+  else if (o.when === "today" && (old ? out.first : !pay.today)) { if (!old) pay.today = sc.id; out.today = true; gain("today", X.today); if (!free) { const g = pocketGain(P, pocketPick(day.split("-").reduce((n, x) => n * 31 + +x, 7))); if (g.id) out.items.push(g.id); else out.insp.push({ why: "full", n: g.insp }); } }
   else if (!out.first && pay.again < X.againDay) { pay.again++; gain("again", X.again); }
   const mates = Math.min(X.mateMax, Math.max(0, Math.floor(+r.players || 1) - 1)); if (mates && !pay.mate) { pay.mate = true; gain("mate", mates * X.mate); }
   if (o.boost && o.boost.kind === "coopBoost" && !free && !o.trial && !sc.room && (r.crew || []).length) out.gift = payGift(P, o.boost, r);
@@ -180,6 +181,7 @@ export function crateGot(g) {
   if (!g || !g.ok || g.dup) return []; const T = BD_TEXT.got, out = [], pay = g.insp.filter(x => x.why !== "dup"), dup = g.insp.find(x => x.why === "dup"), n = pay.reduce((a, x) => a + x.n, 0), fl = g.floor && g.floor.first ? g.floor : null, r = (fl && fl.reward) || {};
   if (fl) out.push({ k: "floor", t: fillGot(T.floor, { n: fl.floor }), n: r.insp ? "+" + r.insp + " " + T.insp : "", s: fl.clear || "" }); if (r.unlock) out.push({ k: "unlock", t: fillGot(T.unlock, { t: r.unlock[1] }), n: "" }); if (r.key) out.push({ k: "key", t: T.key[r.key] || T.key.any, n: "" }); if (r.book) out.push({ k: "book", t: T.book, n: "" });
   if (n) out.push({ k: "insp", t: T.insp, n: "+" + n, s: ["first", "way", "today", "again", "mate", "chest", "full"].filter(k => pay.some(x => x.why === k)).map(k => T.why[k]).join("、") });
+  if (g.todayGiven) out.push({ k: "line", t: T.todayGiven });
   g.mats.forEach(m => out.push({ k: "hat", id: m.id, t: STORY_ITEMS[m.id].name, n: "+" + m.n, s: T.why[m.why], tag: m.why === "event" ? T.tag : undefined })); ((g.parcel && g.parcel.mats) || []).forEach(m => out.push({ k: "hat", id: m.id, t: STORY_ITEMS[m.id].name, n: "+" + m.n, s: T.why.parcel })); if (g.held) out.push({ k: "hat", id: treatMat(), t: BD_TEXT.parcel[g.held], n: "" }); if (g.missed) out.push({ k: "hat", id: treatMat(), t: T.missed, n: "", s: T.missedS, tag: g.missed === "event" ? T.tag : undefined }); out.sort((a, b) => !!b.tag - !!a.tag); /* 活動多給的排最前面，手機不用捲就看得到 */ if (g.chestAgain) out.push({ k: "insp", t: T.chestAgain, n: "" });
   g.items.forEach(id => out.push({ k: "item", id, t: BD_TEXT.items[id][0], n: "+1", s: id === g.foundId ? T.why.chest : undefined })); if (g.left && T.left[g.left]) out.push({ k: "item", id: g.leftId, t: T.left[g.left], n: "" }); if (g.foes.length) out.push({ k: "foe", t: T.foe, n: "+" + g.foes.length }); g.drops.forEach(id => out.push({ k: "drop", id, t: T.drop, n: "" }));
   const line = g.line && UNDERSTAND_TEXT.find(x => x.id === g.line); if (line) out.push({ k: "line", t: T.line, n: "", s: line.text });

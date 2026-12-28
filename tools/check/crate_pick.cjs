@@ -16,7 +16,7 @@ async function scenes() {
   if (fs.existsSync(book)) for (const w of Object.values((json(book).extend || {}).weeks || {})) for (const d of Object.values(w.cellar || {})) if (d && d.scene) daily[d.scene.id] = d.scene;
   const weeks = path.join(ROOT, "content/weeks");
   for (const name of fs.readdirSync(weeks).filter(x => /^\d{4}-W\d{2}$/.test(x))) for (let n = 1; n <= 7; n++) {
-    const f = path.join(weeks, name, `d${n}.json`); if (!fs.existsSync(f)) continue; const d = json(f); if (d.cellarScene && d.date >= today) daily[d.cellarScene.id] = d.cellarScene;
+    const f = path.join(weeks, name, `d${n}.json`); if (!fs.existsSync(f)) continue; const d = json(f); if (d.date >= today) for (const sc of [d.cellarScene, d.cellarRoom]) if (sc) daily[sc.id] = sc;
   }
   const all = [...Object.keys(SCENE_MAPS), ...Object.keys(SCENE_POOL)].map(id => ({ id })).concat(Object.values(daily).map(sc => ({ id: sc.id, sc })));
   if (WANT === "all") return all;

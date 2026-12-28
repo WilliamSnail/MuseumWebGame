@@ -243,6 +243,7 @@ export function storyWeekAt(lib, label, today, fb) {
       show: d.show ? { title: d.show.title || "", intro: d.show.intro || "", works: asList(d.show.works).map(w => Object.assign({}, w, { id: p + w.id, local: w.id, day: n, date })) } : null,
       adds: asList(d.adds).map(r => room(r, p, n)),
       cellarScene: isPlain(d.cellarScene) && d.cellarScene.id ? Object.assign({}, d.cellarScene, { id: p + d.cellarScene.id, local: d.cellarScene.id, day: n, floor: +d.cellarScene.floor || 1 }) : null, // 今天地下的場景（決定 0207；scene 這個名字是「幕」）
+      cellarRoom: isPlain(d.cellarRoom) && d.cellarRoom.id ? Object.assign({}, d.cellarRoom, { id: p + d.cellarRoom.id, local: d.cellarRoom.id, day: n, floor: +d.cellarRoom.floor || 1 }) : null, // 劇情場景那天另外開的機關房（決定 0296）
     };
     // 每週任務的旁白（決定 0048）：今天可以換某個每週任務底下那句話（新聞的新梗每天才查得到）。只會讀到今天為止的天，晚的蓋掉早的
     asList(d.weeklyWords).forEach(x => { const t = x && W.weekly.find(w => w.local === x.task); if (t && typeof x.words === "string" && x.words.trim()) t.words = x.words; });
@@ -771,11 +772,13 @@ export function roomOpen(P, r) { return !!r && (r.floor <= ((P.cellar && P.cella
 // 還沒去的（翊文 12-23：「大廳的地下收藏庫有新事項時沒有寫“新”耶」）。大廳、導覽列的「新」和地下入口每層的牌子都讀這裡，不要各算各的
 //   roomsLeft ＝這週多出來、去得了、還沒找到的房間；sceneDone ＝今天的場景走完了沒（crateSettle 記在 P.cellar.pay）；cellarNew ＝加起來幾個
 export const roomsLeft = (P, W) => (W ? W.rooms.filter(r => roomOpen(P, r) && !spotFound(P, storyState(P), r.id)) : []);
-export function sceneDone(P, sc, today) { const p = P && P.cellar && P.cellar.pay; return !!(sc && p && p.date === today && p.today === sc.id); }
+export function sceneDone(P, sc, today) { const p = P && P.cellar && P.cellar.pay; return !!(sc && p && p.date === today && (p.today === sc.id || (p.todays || []).includes(sc.id))); }
+// 「今天的場景」那份拿過了沒（同壹天兩場只給壹次，決定 0296）：選場景的地方先寫出來
+export const todayTaken = (P, today) => { const p = P && P.cellar && P.cellar.pay; return !!(p && p.date === today && p.today); };
 export function cellarNew(P, W, today) {
   if (!P || !W || W.past || isFree(P) || !Object.keys(P.pepes || {}).length) return 0; // 沒有佩佩下不去，就不叫他去
-  const d = todayOf(W), sc = d && d.cellarScene;
-  return roomsLeft(P, W).length + (sc && !sceneDone(P, sc, today) ? 1 : 0);
+  const d = todayOf(W);
+  return roomsLeft(P, W).length + [d && d.cellarScene, d && d.cellarRoom].filter(sc => sc && !sceneDone(P, sc, today)).length;
 }
 export function startStoryRoom(P, W, id, keys) {
   if (!P || isFree(P)) return { ok: false, reason: "自由模式不下去" };
