@@ -133,6 +133,44 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 /* 「新」：名字標籤的左上角（翊文 11-11） */
 .l2-new { position: absolute; top: -.95em; left: -.5em; padding: 0 5px; line-height: 1.5; font-size: .7rem; font-weight: 700; color: #2A1A0C; letter-spacing: 0;
   background: linear-gradient(180deg, #F3DE9E, #C9A55A); border-radius: 3px; box-shadow: 0 0 0 1px #6E5020, 0 2px 4px rgba(0,0,0,.4); transform: rotate(-6deg); }
+/* 本週主打（決定 0286，甲）：紅底白邊，顏色跟「本週 N 件」小牌、三張卡壹樣；是房間按鈕的壹部分，按它就是進那間 */
+.l2-wk { position: absolute; left: 4%; top: 4%; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 2px solid #FBF4E2; border-radius: 4px; background: #A2312A; color: var(--parch); box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  font-size: clamp(.68rem, 1vw, .9rem); line-height: 1.35; white-space: nowrap; }
+.l2-wk.cutl { left: calc(var(--wl) - 8px); }
+.l2-wk b { font-weight: 800; }
+.l2-wk .wkc-fan i { width: 9px; height: 12px; border-width: 1px; }
+.l2-room[data-room="bank"] .l2-wk { left: auto; right: 3px; } /* 銀行太小，名牌的「新」佔了左上 */
+/* 牌子跟著房間寬度縮：拿掉圖示 → 分兩行 → 字再小。不蓋到右上角的人數 */
+.l2-room.has-wk { container-type: inline-size; }
+.l2-room.has-wk .l2-who { top: calc(7% + 1.9em); left: auto; right: 4%; align-items: flex-end; } /* 名牌排右邊、人數下面：左下的「新」讓出來 */
+@container (max-width: 172px) { .l2-wk .wkc-fan { display: none; } }
+@container (max-width: 112px) {
+  .l2-wk { left: 3px; top: 3px; padding: 1px 4px; font-size: .68rem; line-height: 1.15; } /* 字級略過：地圖上的小牌照房間寬度縮 */
+  .l2-wk.cutl { left: calc(var(--wl) - 4px); }
+  .l2-wk b { display: flex; flex-direction: column; align-items: center; }
+}
+@container (max-width: 100px) { .l2-wk { top: 2px; left: 2px; padding: 0 2px; border-width: 1px; font-size: .6rem; line-height: 1.1; } } /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map.port .l2-wk { top: 1px; padding-top: 0; padding-bottom: 0; line-height: 1.05; }
+@container (max-width: 60px) { /* 直拿最窄的兩間（融合室、抱枕工作台）：牌子跟人數排不下，壹行掛在人數下面 */
+  .l2-map.port .l2-wk { top: 24px; left: 1px; font-size: .58rem; } /* 字級略過：地圖上的小牌照房間寬度縮 */
+  .l2-wk b { flex-direction: row; }
+}
+.l2-map.port .l2-room[data-room="bank"] .l2-wk { top: auto; bottom: -8px; left: 50%; right: auto; transform: translateX(-50%); font-size: .58rem; } /* 直拿的銀行：上面是「本週 N 件」，掛下緣 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map.port .l2-room[data-room="bank"] .l2-wk b { flex-direction: row; }
+.l2-map.port .has-wk .l2-tag { bottom: 2%; }
+/* 直拿的房間矮，牌子下面排不下名字（會蓋住房名）：有牌子的房間，館友只留綠點，直的排在牌子和人數中間；名字看右邊的館友欄 */
+.l2-map.port .l2-room.has-wk .l2-who { top: 4px; left: 28px; right: auto; align-items: flex-start; gap: 2px; }
+.l2-map.port .has-wk .l2-who i { display: block; width: 7px; height: 7px; max-width: none; padding: 0; overflow: visible; font-size: 0; line-height: 0; background: none; box-shadow: 0 0 0 1px rgba(20,12,8,.85); border-radius: 50%; }
+.l2-map.port .has-wk .l2-who i::before { display: block; width: 7px; height: 7px; background: #5BE08A; } /* 只剩點：用亮綠，才看得出在線 */
+@container (min-width: 112px) { .l2-map.port .l2-room .l2-who { left: auto; right: 6px; top: 26px; flex-direction: row; } } /* 寬的房間（畫廊）：排在人數下面 */
+@container (max-width: 60px) { .l2-map.port .l2-room .l2-who { left: 2px; } } /* 最窄的：牌子在下面，左上角是空的 */
+.l2-map.port .l2-room[data-room="origin"] .l2-wk { left: 1px; padding: 0 1px; border-width: 1px; font-size: .55rem; letter-spacing: -.3px; } /* 圖書館排壹行：跟「新」錯開 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map.port .l2-room[data-room="origin"] .l2-wk b { flex-direction: row; }
+.l2-map:not(.port) .l2-room:is([data-room="codex"], [data-room="bank"]) .l2-wk { font-size: .68rem; padding: 1px 4px; } /* 小房間排壹行、不放圖示：兩行小字像印章 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map:not(.port) .l2-room:is([data-room="codex"], [data-room="bank"]) .l2-wk b { flex-direction: row; }
+.l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk { left: 3px; top: 3px; padding: 1px 4px; font-size: .68rem; line-height: 1.15; } /* 橫式的展廳最窄：固定兩行 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk b { display: flex; flex-direction: column; align-items: center; }
+.l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk .wkc-fan { display: none; }
 .l2-cellar { position: absolute; display: block; pointer-events: none; }
 .l2-who { position: absolute; top: 7%; left: 5%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }
 .l2-who i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 3px; border-radius: 9px; font-size: .68rem; color: #fff; max-width: 9em; overflow: hidden; text-overflow: ellipsis;

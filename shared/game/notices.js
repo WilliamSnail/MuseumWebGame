@@ -35,6 +35,12 @@ export const noticeLevel = n => (n && NOTICE_LEVELS.includes(n.level) ? n.level 
 // 每週主打：content/highlights/<週一日期>.json（格式和檢查看 tools/content/notice/highlights.cjs）
 export const HIGHLIGHTS = HIGHLIGHTS_DATA;
 export const WEEK_CARDS_ON = true;
+// 大廳地圖上哪幾間掛「本週主打」：卡片要去的地方（go.panel 或 go.room），只留地圖上有的房間，不重複
+export function weekRooms(pick, ids) {
+  const to = ((pick && pick.cards) || []).map(c => c.go && (c.go.panel || c.go.room));
+  return ids.filter(id => to.includes(id));
+}
+
 export const weekCards = (list, today) => (today && list.find(h => weekIndex(h.week) === weekIndex(today))) || null; // 台灣週一 05:00 換週；這週沒有檔就是 null
 // 這週的圖卡要不要跳：一週一次。看過記在 SAVE.notices.cards＝那週週一的日期
 export function cardsDue(state, pick, on = WEEK_CARDS_ON) { return !!(on && pick && pick.cards.length && state.cards !== pick.week); }

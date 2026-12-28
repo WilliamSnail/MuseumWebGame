@@ -69,7 +69,7 @@ function myEmu(argv = process.argv, root = nodePath.join(__dirname, "..", ".."),
   return null;
 }
 function stopEmu(set) { cp.spawnSync(process.execPath, [nodePath.join(__dirname, "emu", "local_game.cjs"), "--set", String(set), "--stop"], hide({ stdio: "inherit", timeout: 90000 })); }
-const MAX_BR = 3, GATE_MS = 30 * 60000, BR_GB = 2.5; // BR_GB：12-23 量到三組各 2.0、2.7、3.0 GB；以前只看開之前剩多少，三組一起開就剩 3.6 GB
+const MAX_BR = 3, GATE_MS = 30 * 60000, BR_GB = 1.5; // BR_GB：一個瀏覽器先算多少。12-28 關掉上一頁快取後連開 10 個畫面最多 1.1～1.3 GB（之前 2.7～3.4）。以前只看開之前剩多少，三組一起開就剩 3.6 GB
 function liveProfiles(root) {
   let names = []; try { names = fs.readdirSync(root); } catch (e) { return []; }
   return names.filter(n => PREFIX.test(n)).map(n => { try { return { dir: nodePath.join(root, n), own: +fs.readFileSync(nodePath.join(root, n, ".owner"), "utf8") }; } catch (e) { return null; } }).filter(x => x && x.own > 0 && alive(x.own));
@@ -99,10 +99,12 @@ const KEEP_PRI = ["--disable-renderer-backgrounding", "--disable-backgrounding-o
 // 只要壹頁空白的（12-24）：Edge 就算給新的資料夾，也會自己登入 Windows 的帳號、跳出同步的視窗、載入擴充功能。
 //   真的不登入的是關掉下面兩個功能（量過：登入的帳號從 1 個變 0 個）；--allow-browser-signin=false 名字很像，實際開了沒有用
 const BLANK = ["--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-sync"], NO_SIGNIN = "msForceBrowserSignIn,msImplicitSignin", FEAT = "--disable-features=";
+// 上一頁快取也關掉（12-28）：工具一直在同一個分頁換網址，看過的頁整頁留著，疊到 8 個左右，多吃約 2 GB
+const NO_BFCACHE = "BackForwardCache";
 // 每個無頭瀏覽器都補這些。--disable-features 寫兩次只認後面那個，所以呼叫的人自己有寫就併成壹個
 function browserArgs(args) {
   const own = args.map(String).filter(x => x.startsWith(FEAT)).map(x => x.slice(FEAT.length)), rest = args.filter(x => !String(x).startsWith(FEAT));
-  return KEEP_PRI.concat(BLANK).filter(x => !rest.includes(x)).concat(FEAT + [NO_SIGNIN].concat(own).join(","), rest);
+  return KEEP_PRI.concat(BLANK).filter(x => !rest.includes(x)).concat(FEAT + [NO_SIGNIN, NO_BFCACHE].concat(own).join(","), rest);
 }
 const headless = args => Array.isArray(args) && args.some(x => String(x).startsWith("--headless")) && args.some(x => String(x).startsWith("--user-data-dir="));
 const openGated = fn => (cmd, args, ...rest) => { if (!headless(args)) return fn(cmd, args, ...rest); browserGate(args); return fn(cmd, browserArgs(args), ...rest); };

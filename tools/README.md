@@ -24,6 +24,7 @@
 | `tools/assets/` | 素材：black_to_alpha（黑底轉透明）、build_panel_kits（九宮格）、cellar_layers／cellar_papers（地下地板和紙）、cut_sheet／cut_frames（切圖）、make_tile（無縫磚）、map_assets（地圖）、trailer/audio_mix 和 cdp（預告片）、flat_prompts、svg_preview、sfx_add、lobby_cellar（大廳地圖地下那一格）、got_medals（結果卡的小銅章） |
 | `tools/dev/` | 開發和實測：12-05 起分三組子資料夾 `qa/`（qa_*）、`emu/`（emu_*、emulators、local_game）、`shot/`（shot*）；其他留第一層：who_runs（誰在用電腦、開著哪些本機網頁；`npm run who -- --close 5497` 關掉自己開的）、web_idle（本機網頁沒人用 30 分鐘自己關、說得出是哪個資料夾開的；vite.config.js 掛著）、team（誰在做什麼、會不會撞檔）、nearby（這台電腦上誰正在改哪裡，team、wt、cloud、ship 會叫）、sign（自動署名：人、session、模型）、heavy（低優先、排隊）、browser_watch（看著測試瀏覽器，開它的程式死了就收掉；child.cjs 會自己開）、perf_idle、wt_clean、main_folder（把主資料夾拉到最新，ship 和 wt 共用）、handoff_tidy、clean_stale（搬家前的舊檔，ship 會跑）、new_worktree、deps（套件在不在、副本裡擋 `npm ci`；quick、ship 一開始叫）、owners（這塊是誰負責的；wt 和 log_proof 會問）、now、edit_lib、apply_edits、tune、move_paths（搬檔改名，順便改所有引用）、rename_names（改檔名，連只寫檔名的引用一起改，歷史不改，寫進 docs/規則/改名對照.md）、split_doc（大文件照段落拆，原檔留當索引） |
 | `tools/check/fail_report.cjs` | `npm run fail:check`：每日排程看「自動流程失敗通報」、留言回報（12-06） |
+| `tools/check/daily_browser.cjs` | 每天在 main 跑一次瀏覽器檢查（`browser-daily.yml` 叫），兩次都沒過才通報；`node tools/check/daily_browser.cjs history` 看哪個畫面不穩 |
 | `tools/fb/` | 正式 Firebase 的固定動作：fb_run、fb_task、cellar_status（新的地下大家走到哪、九頂帽子和借佩佩各幾人，只印人數）、more_lines（拍賣場數、每一支美股、拚經濟的卡怎麼印）、fn_latency（fn-latency 量冷啟動的算法）、fxa_audit（外資帳戶對帳的算法，fb_task 的 fxa-audit、每天定時的 daily-audit 用）、fx_status（外匯每分鐘的匯率有幾分鐘沒新報價，stock-status 印的那一段）、fn_watch（伺服器錯誤巡查：部署完和每 15 分鐘看有沒有新的 ERROR，有就寫進 issue「自動流程失敗通報」；fn-watch.yml 叫）、art_backfill（補館藏名冊，fb_task 的 art-backfill 用，不填 write 只看）、auction_unlock（退版前退公開拍賣鎖住的籌碼，fb_task 的 auction-unlock 用，不填 write 只看） |
 
 模擬和回測腳本（*_sim.cjs、*_backtest.cjs）搬到 `test/sim/`。
@@ -32,7 +33,7 @@
 |---|---|
 | 上線：commit → 併 main → 快檢查（`npm run quick` 同一份）→ 推 → 開 PR → 等 CI（整套測試和打包在這裡跑；本機全跑加 `--full`）→ 合併 → 等部署（被後一次取消就改等後一次）→ 回到 main 拉最新 | `npm run ship -- --title "標題" --body "內容"`（放背景跑；`--no-merge` 不合併；沒給 `--body` 就拿新加的維護日誌兩段；`--say-now "文字"` 或 `--say-now-file 檔案` 部署成功後馬上發 Discord（只給大更新，多行一定用檔案；平常只加館方公告，每天 18:17 合併發）；`--after-deploy "指令"` 部署後再跑一條；改了 web／shared／functions 沒加公告會警告，不用公告的（含介面優化、動畫、小錯）加 `--no-notice`；在 worktree 裡不切回 main） |
 | **發 Discord**：發一則手動公告，等到成功或失敗 | `npm run say -- "文字"`（`--file 檔案`、`--dry` 只印；擋空的、太長、@ 人） |
-| **加館方公告**（寫成 `content/notices/<id>.json`，一則一個檔，不會撞） | `npm run notice -- --area 賭場 --level 一般 --title "標題" "第壹句" "第二句"`（area 要是 NOTICE_AREAS 其中一個；`--id`、`--section`、`--importance`、`--expire`、`--dry`，看 tools/content/notice/notice.cjs 開頭） |
+| **加館方公告**（寫成 `content/notices/<id>.json`，一則一個檔，不會撞） | `npm run notice -- --area 賭場 --level 一般 --title "標題" "第壹句" "第二句"`（`--level` 一定要寫：主打、搬家、一般（決定 0286）；主打要加 `--miss "不知道的人少玩到什麼"`；介面小改、動畫不加公告，上線用 `ship --no-notice`。area 要是 NOTICE_AREAS 其中一個；`--id`、`--section`、`--importance`、`--expire`、`--dry`，看 tools/content/notice/notice.cjs 開頭） |
 | **經濟三支**：價格總表（玩家看得到的價格和上限，名字、值、路徑）；寫死金額掃描（文字裡的「1,000 萬」跟 NUM 對不上的，列檔名:行；白名單 `tools/check/econ_scan_allow.json`）；正式站帳面一鍵拿（按固定動作 econ-status → 存 log → 餵 `econ_check --ledger`，只讀，AI 自己跑（決定 0158），要加 `--yes`） | `npm run econ:prices [-- --md]`；`npm run econ:scan [-- --all --strict]`；`npm run econ:status -- --yes` |
 | 館方投資策略回測（真實日線 5 年，比較追高、平均買、跌深加碼等） | `node test/sim/bank/invest_backtest.cjs --fetch` 抓資料，再 `node test/sim/bank/invest_backtest.cjs [交易日數]`（決定 0099） |
 | **`npm run tune`（調數值的總入口，決定 0089）**：一張清單改好幾處（`NUM.路徑=值`、`unit:id.欄位=值`、`npc:id.欄位=值`，或 `--file 清單.txt`），自己找到檔案（config.js 用 acorn 只換那個值）、改完自動跑 world:check、econ:check、相關測試，再模擬 30 天（景氣 0 和 −1）印「改之前 → 改之後」；任何一項沒過就還原，`--dry` 只看不留。**以後改數字一律用它** | 要改 NUM、單位、NPC 的數字時（`tools/dev/tune.cjs`） |
@@ -57,7 +58,7 @@
 | 一張好幾格的綠底素材切成一條（怪物姿勢、特效、圖示） | `~/anaconda3/python.exe tools/assets/cut_frames.py 原圖 輸出.webp --rows 6 [--cell 200]`（`--rows 4,3` 每排幾格；用法在檔案開頭） |
 | **預告片**（翊文 11-22）：照遊戲畫面 → 逐格畫 → 兩種配樂（原創合成、web/public/sfx 素材）合成 mp4，放 `docs/素材/預告片/` | 先開 dev server（port 5391），`node tools/assets/trailer/shots.cjs`；關掉 dev server 再 `node tools/assets/trailer/render.cjs`（`--stills 2,13,54` 只畫幾格看、`--skip-frames` 只重做配樂、`--serve` 自己用瀏覽器看）。分鏡和秒數在 `docs/素材/預告片/分鏡.md` |
 | 給翊文生素材：Prompt 做成網頁，每張有參考圖、「複製參考圖」「複製 Prompt」兩顆鈕 | `node tools/assets/flat_prompts.cjs --src 清單.md --out 網頁.html`（清單可以寫自己的參考圖；沒播的劇情放 `.claude/`）。不寫就是 `docs/素材/地下室素材Prompt.html`（從 `docs/素材/地下室素材清單.md` 產生，不要手改） |
-| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。副本裡不要跑 `npm ci`：`node_modules` 是連到主資料夾的捷徑，會清空主資料夾的套件（放了 `.npmrc` 擋著，在裡面 `npm ci`、`npm install` 只演不做；要加新套件用 `npm install 套件名 --no-dry-run`）。GitHub 上併完、沒有人在用的 `claude/` 分支也一起收（12-25）。現在有哪些可以收、哪些放很久沒併（這台電腦的、GitHub 上的）：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove`；用完的自動收（`.claude/` 裡的暫存檔先搬到 `to_delete/`） |
+| 開工作資料夾、接好依賴（同時做好幾件事、子代理一人一個） | `npm run wt -- --name 名字 --branch claude/主題 --road "要做什麼"`（`--remove` 收掉）。`--road` 會先寫進 `docs/未來更新.md`，沒寫不給開。主資料夾太舊會順便更新，不能更新的提醒一句。放在工作副本資料夾：主資料夾叫 `main` 時是它旁邊的 `wt\`，不然是 `.claude\worktrees\`；合併以後 `wt_clean` 會自己收（下次有人開副本、或 `ship` 上線時；6 小時內動過的先不收）。副本裡不要跑 `npm ci`：`node_modules` 是連到主資料夾的捷徑，會清空主資料夾的套件（放了 `.npmrc` 擋著，在裡面 `npm ci`、`npm install` 只演不做；要加新套件用 `npm install 套件名 --no-dry-run`）。哪些分支和副本會自動收、刪錯怎麼救，看 `docs/操作/GitHub流程和金鑰.md` 第六節。現在有哪些可以收、哪些放很久沒併（這台電腦的、GitHub 上的）：`node tools/dev/wt_clean.cjs`（只看不刪）。要放別的地方才用 `--dir 路徑`（那種不會自己收）。只是要看別組的分支（照圖、開本機網頁）：`npm run wt -- --look 分支`，固定開在 `review`，看完 `--name review --remove`；用完的自動收（`.claude/` 裡的暫存檔先搬到 `to_delete/`） |
 | 整理 session 交接信箱 `.claude/交接/`（不進 git；12-11 翊文：「很亂」） | `npm run handoff:tidy` 列清單，`-- --do` 搬到 `to_delete/交接/`（7 天沒動的；交接資料夾放了 `自動搬.txt` 以後，`npm run wt` 順便搬），`-- --now 名字` 做完馬上搬，`-- --find 名字` 找檔。素材原檔、玩家回報、劇情、repo 或記憶提到的不搬 |
 | 按 GitHub 的手動流程，只認新的那一次、照結束碼回報 | `npm run wf -- discord-log.yml -f hours=2 --grep "^2026-"`（多行文字用 `--file 名字=檔案`） |
 | 看、改模擬器的資料（莊家破產、隱身、次數歸零） | `npm run emu:doc -- --set 8 data casinoHouse/main bankroll=-500000` |
@@ -97,6 +98,8 @@
 | 立體的小東西算成去背的圖（例如展廳的寶箱展台；加一樣東西寫在 props.page.js） | `npm run dev` 開著，`node tools/dev/shot/props_bake.cjs 埠` |
 | 四個雕花角拼成整個畫框、換三種金屬色 | `python tools/assets/orn_frame.py` |
 | 立體材料的花紋和反光存成圖（改花紋、升級 three.js 就重跑） | `node tools/dev/shot/mats_bake.cjs` |
+| 立體材料的樣本圖（加了材料、調了材料就重照） | `npm run dev` 開著，`node tools/dev/shot/mats_sheet.cjs`，存成 `docs/素材/立體材質.webp` |
+| 德州桌上道具的圖（改了造型就重拍） | `node tools/dev/shot/props_bake.cjs --page desk.models.js` |
 | **QA：給模擬器裡的玩家放佩佩、放招領單、算餐車期望值**（做回歸測試用，清單在 `docs/操作/測試清單.md`） | `node tools/dev/qa/qa_seed_save.cjs --set 3 --nick 小明 --pepes 14`；`node tools/dev/qa/qa_lost_card.cjs --set 3 --owner <uid> [--n 2]`；`node tools/dev/qa/qa_casino_ev.cjs 400000` |
 | 看某個時間 Discord 會發什麼（不會真的發） | `npm run announce:preview -- "2026-11-10 08:30"` |
 | **按 Firebase 固定動作、存結果、跟上次比**（改正式資料的前後對照；會寫東西的要翊文要求） | `npm run fb -- house-ledger --save W4前`、`--diff W4前`；`--show 名字` 不按只看。查錯：`npm run fb -- fn-errors`；量大小：`house-size`。整份在 `docs/操作/伺服器除錯.md`。排隊超過 10 分鐘還沒開始會自己取消、重按一次（`gh_lib` 的 `dispatch`） |
@@ -119,6 +122,8 @@
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
+| **整套測試和打包，送到家裡的小測試機跑**（決定 0289）：只送提交過的、先併最新的 main、一次一個、記憶體不夠會說。不取代 CI。主機別名放環境變數 `MUSEUM_BOX` 或主資料夾 `.claude/box.json`（`{ "host": "別名" }`），沒接的電腦會說一聲 | `npm run box`、`npm run box -- econ:check`、`npm run box -- run node 腳本.cjs`（`tools/dev/box.cjs`、`box_remote.cjs`） |
+| **在小測試機開整個遊戲**，瀏覽器開在這台（決定 0290）：一行開好、接好連接埠；`--stop` 或停掉指令就兩邊收乾淨；跟整套測試排同一個隊 | `npm run box -- game`（放背景跑）、`npm run box -- game --stop` |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit。要登入的用 `cloud -- mid`。同一個分支、同一種檢查一次只能跑一個，後送的會把前一個取消（報告寫「只回來 0 份」就是這樣），所以要看的畫面一次寫完。排隊的時間不算進等待上限；放棄等或抓不到紀錄時，照它印的 `npm run cloud -- see 編號` 接著看，不要重按 | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
 | **點擊檢查快滿了**：哪幾種樣子重複、誰還在量；分台用的倍數跟實際差多少。只列出來，不刪 | 先全部跑一次（`npm run cloud -- reach`），用 `gh run download 編號 -D 資料夾` 抓回來，再 `node tools/check/reach_same.cjs 資料夾`；看倍數加 `--heavy` |
 | 請 GitHub 照整張照片（這台電腦開不了瀏覽器的時候）：指名畫面，16 種大小各一張，跑完抓回來 | `npm run cloud -- reach --screens casino --photos 資料夾` |
@@ -173,7 +178,11 @@
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字；`--hat 神山帽` 讓第一個人戴一頂帽子，跟 `--hat 沒有` 比；`--combo 2+0,2+1` 只跑這幾列 |
 | `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
 | `tools/content/scene/scene_gauge.cjs` | 量機關房：剛起步、中期兩種隊伍各過法的過關率、回合、機關推幾次；`early2` 量第 2 回合就贏的比例 |
+| `tools/content/scene/scene_stock.cjs`、`stock_lib.cjs`（`npm run scene -- stock`） | 機關房庫存（決定 0248）：排圖、套字、試走刷掉、存進 `content/cellar/stock/`；`day:new` 從庫存拿一間 |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
+| `tools/content/notice/highlights.cjs` | 每週主打圖卡（`content/highlights/<週一日期>.json`，決定 0286）的格式檢查，`notices:build` 會叫；怎麼挑看 `content/schedule/highlights.md` |
+| `tools/content/scene/map_make.mjs`、`map_check.mjs`、`map_edit.cjs` | 地下常設房：排草圖（用法在 `map_make.mjs` 開頭）、格式和點得到的檢查（npm test 和畫地圖的頁共用）、畫地圖的頁 `#sceneedit`（開發版）的讀寫 |
+| `tools/content/day/board_see.cjs` | 公佈欄每一句，玩家在遊戲裡哪裡看得到（每天檔的 `boardSee`；`day:check --strict` 會查） |
 | `tools/content/day/recent.cjs`（`npm run recent`） | 從維護日誌產生 `docs/維護日誌/最近上線.md`，每天排程上線前跑 |
 
 ## 其他腳本和指令（11-29 補齊；`tools/check/index_cover.cjs` 會擋漏列的）
@@ -190,6 +199,7 @@
 | `tools/check/doc_shape.cjs` | 兩份狀態頁的寫法（11-27，翊文同意參考 hub 寫法；npm test 會擋）： |
 | `tools/check/givers_check.cjs` | 交代人互動台詞的檢查：node tools/check/givers_check.cjs（npm test 會跑） |
 | `tools/check/index_cover.cjs` | 索引要列齊（11-29：tools/README 漏了腳本和 npm 指令、content/README 漏了資料夾）。npm test 擋。 |
+| `tools/dev/emu/idle_fn.cjs` | 模擬器裡閒著的功能程序收掉，省記憶體；模擬器會自己叫 |
 | `tools/content/decision_index.cjs` | 決定紀錄的索引：docs/決定/README.md（照系統分，一行一篇；11-29，翊文：「新人跟在做的人都能 navigate 嗎」） |
 | `tools/content/day/extend_check.cjs` | 帳本 extend（延伸世界：六週表、人物線、旁證審查；翊文 2026-11-22）的格式檢查。 |
 | `tools/content/day/extend_view.cjs` | day:plan 底下多印的延伸世界段（11-22，Yuga 排程檢視第 3 項）：這週要放的掉落／禁書附頁（extend.items）、今天排到的四問、這週總表 collect … |

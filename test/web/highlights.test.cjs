@@ -61,6 +61,11 @@ t("這週的那一份：整週都是它，下週沒有檔就是 null", () => {
   assert.strictEqual(G.weekCards(list, "2026-12-28"), list[0]); assert.strictEqual(G.weekCards(list, "2027-01-03"), list[0]);
   assert.strictEqual(G.weekCards(list, "2027-01-04"), null); assert.strictEqual(G.weekCards(list, "2026-12-27"), null);
 });
+t("地圖掛「本週主打」的房間：room、panel 都算，重複只掛壹次，地圖上沒有的不掛", () => {
+  const pick = { cards: [{ go: { room: "workshop" } }, { go: { panel: "casino" } }, { go: { panel: "casino" } }, { go: { panel: "weekly" } }] };
+  assert.strictEqual(G.weekRooms(pick, ["gallery", "casino", "workshop"]).join(), "casino,workshop");
+  assert.strictEqual(G.weekRooms(null, ["casino"]).length, 0);
+});
 t("一週跳一次；開關關掉就不跳", () => {
   const st = G.noticeState({}), pick = week();
   assert.strictEqual(G.cardsDue(st, pick), true, "開關開著"); assert.strictEqual(G.cardsDue(st, pick, false), false, "關掉就不跳");

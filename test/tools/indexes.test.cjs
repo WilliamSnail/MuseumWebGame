@@ -24,6 +24,10 @@ T("漏列檢查：名字或前綴* 都算有列", () => {
   const src = { "tools/README.md": "", "AGENTS.md": "", "content/README.md": "", "docs/規劃/經濟/README.md": "", "package.json": JSON.stringify({ scripts: { hello: "x" } }) };
   const bad = IC.check(files, f => src[f] || "");
   assert.strictEqual(bad.length, 4, bad.join("｜"));
+  // 12-28：第二層的工具、流程、固定動作也要列；整個資料夾寫一行的不用一支一支列
+  const src2 = { "tools/README.md": "`tools/check/walk/`", "tools/fb/fb_task.cjs": 'const ACTIONS = ["stats", "stats-new"];', "docs/操作/伺服器除錯.md": "`stats-new`", "docs/操作/GitHub流程和金鑰.md": "`ci.yml`" };
+  const bad2 = IC.check(["tools/content/scene/zzz.cjs", "tools/check/walk/yyy.cjs", ".github/workflows/ci.yml", ".github/workflows/new.yml"], f => src2[f] || "");
+  assert.strictEqual(bad2.length, 3, bad2.join("｜"));
 });
 T("最近上線：只算日期內，文件類合成一行，每天的劇情合成一行", () => {
   const logs = [

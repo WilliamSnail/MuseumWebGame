@@ -8,13 +8,13 @@
 import { BOARD_TEXT } from "../../../shared/core/systems_text.js";
 import { NUM } from "../../../shared/core/config.js";
 import { fill } from "../../../shared/core/logic.js";
-import { boardGroups, boardPeriodText, boardValueText, boardViewOf } from "../../../shared/social/board.js";
+import { boardGroups, boardPeriodText, boardSinceText, boardValueText, boardViewOf } from "../../../shared/social/board.js";
 import { NET } from "../core/net_firebase.js";
 import { PANELS, titleTag } from "../core/ui_core.js"; import { h, icon, snd } from "../core/ui_dom.js";
 import { overlay } from "./ui_board.js";
 
 const T = BOARD_TEXT;
-const ICON = { codex: "codex", hall: "hall", deep: "stairs", books: "book", full: "calendar", stamps: "medal", table: "cards", ach: "star", donate: "gift", bust: "hand", econ: "exchange", god: "gem" }; // 遊戲裡用遊戲的圖示；emoji 是 Discord 公告用的（有些電腦畫出來是黑黑一塊）
+const ICON = { codex: "codex", hall: "hall", deep: "stairs", books: "book", full: "calendar", stamps: "medal", table: "cards", ach: "star", donate: "gift", bust: "hand", econ: "exchange", god: "gem", hdwin: "cards", hdnet: "gem", race: "medal" }; // 遊戲裡用遊戲的圖示；emoji 是 Discord 公告用的（有些電腦畫出來是黑黑一塊）
 const isMe = nick => !!(NET.me && NET.me.nick === nick);
 const nameNode = (nick, title) => (title ? h("span", { class: "rk-who" }, h("span", { class: "rk-name" + (isMe(nick) ? " me" : "") }, nick), titleTag(title, "rk-ttl")) : h("span", { class: "rk-name" + (isMe(nick) ? " me" : "") }, nick));
 // titles：跟 nicks 一一對上的稱號名字（決定 0050；榜單是當週算好存的，沒有稱號的人沒這個欄位）
@@ -31,7 +31,7 @@ function card(b) {
 function bodyOf(v) {
   const list = (title, cls, items) => (items.length ? h("section", { class: "rk-note " + cls }, h("h3", null, title), h("ul", null, items)) : null);
   return h("div", { class: "rk-body" },
-    h("p", { class: "rk-period" }, fill(T.panelPeriod, boardPeriodText(v)), v.first ? h("small", null, T.panelFirst) : null, v.casFirst ? h("small", null, T.panelCasFirst) : null, v.live ? h("small", null, T.panelLive) : null),
+    h("p", { class: "rk-period" }, fill(T.panelPeriod, boardPeriodText(v)), v.first ? h("small", null, T.panelFirst) : null, v.casFirst ? h("small", null, T.panelCasFirst) : null, v.since ? h("small", null, boardSinceText(v)) : null, v.live ? h("small", null, T.panelLive) : null),
     v.empty ? h("p", { class: "nb-empty" }, T.panelEmpty) : h("div", { class: "rk-grid" }, v.boards.map(card)),
     list(T.tipsHead, "tips", v.tips.map(t => h("li", null, t))),
     list(T.nudgesHead, "nudges", v.nudges.map(n => h("li", null, nameNode(n.nick), " ", n.text))),
