@@ -87,7 +87,7 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   if (strangers(cwd, "origin/main", tip).length) { say("✗ 這個分支有沒進過 main 的作者。只送自己人的提交，外人的 PR 不送過去跑。"); return 2; }
 
   const id = `${Date.now().toString(36)}-${process.pid}`, sha = out(["rev-parse", "--short", tip], cwd);
-  const push = spawnSync("git", ["push", "-q", "--no-verify", `${c.host}:${c.repo}`, `${tip}:refs/heads/box/${id}`, `refs/remotes/origin/main:refs/heads/box/${id}-main`],
+  const push = spawnSync("git", ["push", "-q", "--no-verify", `${c.host}:${c.repo}`, `${tip}:refs/heads/box/${id}`, `${env.MUSEUM_BOX_MAIN || "refs/remotes/origin/main"}:refs/heads/box/${id}-main`],
     { cwd, encoding: "utf8", env: Object.assign({}, env, env.MUSEUM_BOX_SSH ? { GIT_SSH_COMMAND: env.MUSEUM_BOX_SSH, GIT_SSH_VARIANT: "ssh" } : {}), timeout: 300000 });
   if (push.status !== 0) { say(`✗ 送不過去：${(push.stderr || "").trim().slice(-400)}`); return 7; }
 
