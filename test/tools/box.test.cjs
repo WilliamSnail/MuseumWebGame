@@ -84,7 +84,7 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
   // 一大一小：量幾個畫面的小件不用等大件；大件的資料夾不能被它清掉；記憶體不夠就等大件跑完
   write(at("desk", "tools", "check", "ui_check.cjs"), "console.log('小件跑了')");
   write(at("desk", "big.js"), `setTimeout(() => console.log(require("fs").existsSync("big.js") ? "大件的資料夾還在" : "不見了"), 5000)`); commit(desk, "一大一小");
-  const SMALL = ["run", "node", "tools/check/ui_check.cjs", "--screens", "lobby"], FIT = { MUSEUM_BOX_SMALL_MB: "1", MUSEUM_BOX_SPARE_MB: "1" };
+  const SMALL = ["run", "node", "tools/check/ui_check.cjs", "--screens", "lobby,casino:德州"], FIT = { MUSEUM_BOX_SMALL_MB: "1", MUSEUM_BOX_SPARE_MB: "1" };
   let big = start(["run", "node", "big.js"]); await until(() => big.text.includes("▶"), "大件沒開始");
   let little = start(SMALL, FIT); assert.strictEqual(await little.done, 0, little.text); assert.ok(big.exitCode === null && /小件跑了/.test(little.text), "小件應該不用等大件：" + little.text);
   assert.strictEqual(await big.done, 0, big.text); assert.ok(/大件的資料夾還在/.test(big.text), big.text);
