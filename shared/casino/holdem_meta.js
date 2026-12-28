@@ -22,6 +22,7 @@
 import { NUM } from "../core/config.js";
 import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { casHouseMove } from "./book.js";
+import { casCfStart, casCfMark } from "./cashflow.js";
 import { holdemScore, holdemCat } from "./holdem_eval.js";
 import { hiFix, hiIsGod, hiNote } from "./holdem_items.js";
 import { HD_META } from "./holdem_items_say.js";
@@ -99,7 +100,7 @@ const mtHabit = s => (s.habit || (s.habit = { hands: 0, raises: 0, caught: 0 }))
 // 給網頁的那份答案：拿掉只放伺服器的欄位
 const mtShow = a => { const { wrong, ...x } = a; return x; };
 
-export function hiMetaAsk(t, uid, ask, to, ctx, hand) {
+export function hiMetaAsk(t, uid, ask, to, ctx, hand, now) {
   const no = reason => ({ ok: false, write: false, reason });
   if (ask !== "odds" && ask !== "habit") return no("看不懂要問什麼。");
   const s = t.seats[uid], done = s && hand === t.hand && s.hi && s.hi.meta;
@@ -111,7 +112,7 @@ export function hiMetaAsk(t, uid, ask, to, ctx, hand) {
   if (ask === "habit" && (!o || to === uid || o.leaving)) return no("要選一位同桌的對手。");
   // 先扣錢再回答，同一筆交易
   const w = ctx.wallets[uid], h = hiFix(w), fee = hiMetaFee(t), left = mtLeft(h, ctx.day);
-  w.chips -= fee;
+  casCfStart(w, ctx.day, now); w.chips -= fee; casCfMark(w, "metaAsk", ctx.day, now); // 收支紀錄：牌桌上扣的錢不另外記的話會混進「其他往來」
   casHouseMove(ctx.house, "metaAsk", fee);
   h.metaDay = { day: ctx.day, n: mtC().perDay - left + 1 };
   const ans = o ? Object.assign({ k: "habit", to, nick: o.nick }, mtHabit(o)) : mtOdds(t, uid, ctx);

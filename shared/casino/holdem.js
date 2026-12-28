@@ -700,7 +700,7 @@ export function casHItem(t, uid, d, ctx, now = 0) {
     : kind === "watch" ? hiWatch(t, uid, ctx, hand)
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
-          : kind === "meta" ? hiMetaAsk(t, uid, String(d.ask || ""), String(d.to || ""), ctx, hand) : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : kind === "relabel" ? hiRelabel(t, uid, d.idx, d.card, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
+          : kind === "meta" ? hiMetaAsk(t, uid, String(d.ask || ""), String(d.to || ""), ctx, hand, now) : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : kind === "relabel" ? hiRelabel(t, uid, d.idx, d.card, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
   if (r.ok && !r.again && HI_SAY[kind]) {
     const mine = t.seats[uid].hi || {}, hand2 = kind === "ring" || kind === "watch";
     const rich = kind === "ring" && NUM.casino.rings.on && (mine.style === "pepe" || mine.style === "black"); // 很貴的那兩只另外一組話
