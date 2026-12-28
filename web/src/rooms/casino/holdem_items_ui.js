@@ -188,7 +188,8 @@ export function decorSeats(st, v, seats, act) {
   }
   // 我做過記號的牌在別人手上：牌背上亮著、寫是哪壹張。只有我的畫面有
   for (const g of hi.glow || []) {
-    if ((v.seats.find(x => x.uid === g.uid) || { hole: [] }).hole[0] >= 0) continue; // 那張牌翻開了才拿掉記號（全下演出還蓋著的時候留著）
+    const up = (v.phase === "over" && v.res && v.res.cards && v.res.cards[g.uid]) || (v.seats.find(x => x.uid === g.uid) || {}).hole || []; // 跟位子畫牌用同壹個來源（ui_casino_holdem_table.js 的 cards）
+    if (up[g.idx] >= 0) continue; // 那張牌翻開給大家看了，記號收掉（全下演出還蓋著的時候留著）
     const el = by.get(g.uid), c = el && el.querySelectorAll(".seats-cards .cas-card")[g.idx];
     if (c) overCard(c, "hdi-inked", h("span", { class: "hdi-inkn", role: "img", "aria-label": "你做過記號的牌 " + cardName(g.card) }, cardName(g.card)));
   }
