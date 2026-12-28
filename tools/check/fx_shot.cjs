@@ -126,19 +126,24 @@ window.setTimeout=(f,ms=0,...a)=>{const at=v()+ms;return st(()=>{if(hold&&hold<a
 window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+ms;while(hold<end-0.5){hold=Math.min(end,hold+40);const l=late.filter(x=>x[0]<=hold);late=late.filter(x=>x[0]>hold);l.forEach(x=>x[1]());run()}},go(){off=hold-now();hold=0;late.forEach(x=>st(x[1],Math.max(0,x[0]-v())));late=[];raf(flush)}};})()`;
 (async () => {
   const want = only ? only.split(",") : Object.keys(CASES), no = want.filter(k => !CASES[k]); if (no.length) throw new Error(`沒有這一種：${no.join("、")}（有：${Object.keys(CASES).join("、")}）`);
-  const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()), B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]), E = c => B.evaluate(c);
+  const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()); let B = null; const E = c => B.evaluate(c);
   try {
-    await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
     const motion = x => B.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: x }] }), until = async (js, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await E(js).catch(() => false)) return true; await sleep(60); } return false; };
     const pic = async n => { const r = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
     const open = async c => { const at = "f=" + Date.now(); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); await B.send("Page.navigate", { url: `${srv.url}/?${at}&${c.url}` }); await until(`location.search.includes("${at}")&&!!window.__fx&&!!document.body`, 20000); await E("document.body.classList.add('orient-skip');1"); };
+    // 每換一次網頁就開新的瀏覽器：沒有顯示晶片的機器上，離開立體畫面時換頁常常永遠不回應，後面全部跟著停（12-28：展廳亮燈之後就不動了）
+    const fresh = async (w, h, ph) => {
+      if (B) B.close(); B = null; B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]);
+      await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK }); await motion("reduce"); // 裝置設了「減少動態」也要照演、演得完（12-27）
+      await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph });
+    };
     for (const k of want) {
-      const c = CASES[k], kt = Date.now(); await motion("reduce"); // 裝置設了「減少動態」也要照演、演得完（12-27）
+      const c = CASES[k], kt = Date.now();
       for (const [n, w, h, ph] of c.sizes) {
-        await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); const t0 = Date.now(), tag = `${k}_${n}`;
+        await fresh(w, h, ph); const t0 = Date.now(), tag = `${k}_${n}`;
         await open(c); if (!c.begin) await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`);
         if (c.begin) { if (!(await until(c.ready, 30000))) { say(false, tag + "：畫面沒有出來"); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
-        if (c.still) { await pic(tag); for (const [name, url] of c.more || []) { await open({ url }); say(await until(c.ready, 30000), `${tag}_${name}：有畫出來`); await sleep(3500); await pic(`${tag}_${name}`); } const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
+        if (c.still) { await pic(tag); for (const [name, url] of c.more || []) { await fresh(w, h, ph); await open({ url }); say(await until(c.ready, 30000), `${tag}_${name}：有畫出來`); await sleep(3500); await pic(`${tag}_${name}`); } const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
         if (!(await until("__fx.held()", 40000))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
         for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");
@@ -147,6 +152,6 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
       }
       console.log(`〔${k}〕共 ${Math.round((Date.now() - kt) / 1000)} 秒`);
     }
-  } finally { B.close(); if (srv.proc) srv.proc.kill(); }
+  } finally { if (B) B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });
