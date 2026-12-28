@@ -1,0 +1,55 @@
+# PR 貼標籤 ui-check：在 GitHub 上量版面和點擊（全部畫面），結果留言回這個 PR，然後拿掉標籤（翊文 12-28）。
+# 量的那兩個 job 只有讀的權限、跑的是 PR 的程式；留言的 job 不 checkout、不執行 PR 的任何東西，傳來的字只當資料。
+# 只收這個 repo 的分支；能貼標籤的本來就只有自己人。不要改成 pull_request_target。
+name: 量畫面（標籤）
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: 版面
+    if: github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/browser-check.yml
+    with:
+      kind: ui
+  reach:
+    name: 點擊
+    if: github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/browser-check.yml
+    with:
+      kind: reach
+  reply:
+    name: 留言
+    needs: [ui, reach]
+    if: always() && github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          UI: ${{ needs.ui.outputs.verdict }}
+          UI_SCREENS: ${{ needs.ui.outputs.screens }}
+          REACH: ${{ needs.reach.outputs.verdict }}
+          REACH_SCREENS: ${{ needs.reach.outputs.screens }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const E = process.env, MARK = "<!-- ui-check -->", n = context.payload.pull_request.number, repo = context.repo;
+            // 只認固定的三種結果和畫面名字裡會有的字，其他一律丟掉
+            const word = v => v === "pass" ? "過" : v === "fail" ? "沒過" : "沒測到（沒量完，不能當成過了）";
+            const names = t => String(t || "").split(",").filter(x => /^[\p{L}\p{N}:+_.\-]{1,40}$/u.test(x)).slice(0, 10);
+            const row = (title, v, s) => `- ${title}：${word(v)}${v === "fail" && names(s).length ? `（${names(s).map(x => "`" + x + "`").join("、")}）` : ""}`;
+            const body = [MARK, `量畫面的結果（版本 ${String(E.SHA).slice(0, 9)}）`, row("版面", E.UI, E.UI_SCREENS), row("點擊", E.REACH, E.REACH_SCREENS),
+              `紀錄：${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`, "再量一次：再貼一次 `ui-check`。能不能合併照舊看 test。"].join("\n");
+            const list = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: n, per_page: 100 });
+            const old = list.find(c => c.user.login === "github-actions[bot]" && String(c.body).startsWith(MARK));
+            if (old) await github.rest.issues.updateComment({ ...repo, comment_id: old.id, body });
+            else await github.rest.issues.createComment({ ...repo, issue_number: n, body });
+            await github.rest.issues.removeLabel({ ...repo, issue_number: n, name: "ui-check" }).catch(e => { if (e.status !== 404) throw e; });

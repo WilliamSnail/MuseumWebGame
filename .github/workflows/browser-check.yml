@@ -20,6 +20,19 @@ on:
         description: 一次最多開幾台（每天的檢查用，讓位子給別人；不寫就不限）
         default: ''
 
+  # 給 ui-check-label.yml 叫的（貼標籤量畫面）
+  workflow_call:
+    inputs:
+      kind: { type: string, default: reach }
+      screens: { type: string, default: '' }
+      sizes: { type: string, default: '' }
+      parallel: { type: string, default: '' }
+    outputs:
+      verdict:
+        value: ${{ jobs.sum.outputs.verdict }}
+      screens:
+        value: ${{ jobs.sum.outputs.screens }}
+
 permissions:
   contents: read
 
@@ -102,6 +115,9 @@ jobs:
     needs: [plan, run]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      verdict: ${{ steps.s.outputs.verdict }}
+      screens: ${{ steps.s.outputs.screens }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -110,6 +126,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           path: cloud_out
-      - env:
+      - id: s
+        env:
           N: ${{ needs.plan.outputs.n }}
         run: node tools/check/cloud_check.cjs sum
