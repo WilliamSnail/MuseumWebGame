@@ -47,7 +47,7 @@ export function itemNews(prev, v) {
 export function alsoWorn(v, k, uid) { const s = v.seats.find(x => x.uid === uid) || {}; return !k.startsWith("ring") || !s.watch ? null : k === ringKey(s.watch) ? ringKey(s.worn) : ringKey(s.watch); }
 export function itemFx(st, prev, v, draw) {
   if (!v.hi || motionOff() || document.hidden) return;
-  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems([...[v.hi.wear, v.hi.watch].filter(Boolean).map(ringKey), ...(v.radio ? ["radio"] : [])])).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
+  if (!st.fxReady) { st.fxReady = true; setTimeout(() => { if (st.m.layer.isConnected) loadAct().then(m => m.prepItems([...[v.hi.wear, v.hi.watch].filter(Boolean).map(ringKey), ...(v.radio ? ["radio"] : []), ...((v.hi.have && v.hi.have.meta) || v.seats.some(s => s.lit) ? ["meta"] : [])])).then(loadReveal).catch(() => { /* 沒準備好：用的時候再做 */ }); }, 2500); }
   const news = itemNews(prev, v), me = v.seats.find(s => s.me); if (!news) return;
   const seat = uid => [...st.m.surface.querySelectorAll(".seats-seat")].find(e => e.dataset.uid === uid);
   const rush = !!v.deadline && v.deadline - v.now < SHORT * 1000, { fresh, seen, rest } = { ...news, ...(rush ? { fresh: news.fresh.filter(e => !me || e.uid !== me.uid), seen: null, rest: false } : {}) };
