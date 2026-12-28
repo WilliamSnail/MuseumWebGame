@@ -121,13 +121,14 @@ let bad = 0; const say = (ok, t) => { if (!ok && !SAME) bad++; console.log((ok ?
 // 網址有 thu=1：「今天」挪到這一週的星期四。補簽要有「這週過去了、沒簽到」的日子，星期一量的時候一天都沒有（12-28）
 // 只挪日期、不挪鐘點；一天以凌晨五點換（台灣時間）
 const THU = `if(/[?&]thu=1/.test(location.search)){const D=Date,off=(3-(new D(D.now()+3*36e5).getUTCDay()+6)%7)*864e5;window.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}}}`;
+// 一格只排一次 flush（due）：以前每登記一個就排一次，兩個東西同時在動就越排越多、降不回來，寫假牌那張從 6 秒變 40 秒（12-28）
 const HOOK = `(()=>{${THU}window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
 const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=function(k){return k===37446||k===7937?'測試用的顯示卡':g.call(this,k)};
-const now=performance.now.bind(performance),raf=requestAnimationFrame.bind(window),st=setTimeout.bind(window);let hold=0,q=[],late=[],off=0,arm='',id=0;const v=()=>hold||now()+off;window.__st=st;
-performance.now=v;window.requestAnimationFrame=f=>{const n=++id+1e6;q.push([n,f]);if(!hold)raf(flush);return n};const cancel=cancelAnimationFrame.bind(window);window.cancelAnimationFrame=n=>{q=q.filter(x=>x[0]!==n);cancel(n)};
-function flush(){if(arm&&document.querySelector(arm)){arm='';hold=v();return}if(!hold)run()}function run(){const l=q;q=[];const t=v();for(const[,f]of l)try{f(t)}catch(e){__errs.push(String(e.message||e))}}
+const now=performance.now.bind(performance),raf=requestAnimationFrame.bind(window),st=setTimeout.bind(window);let hold=0,q=[],late=[],off=0,arm='',id=0,due=0;const v=()=>hold||now()+off;window.__st=st;
+performance.now=v;window.requestAnimationFrame=f=>{const n=++id+1e6;q.push([n,f]);if(!hold)next();return n};const cancel=cancelAnimationFrame.bind(window);window.cancelAnimationFrame=n=>{q=q.filter(x=>x[0]!==n);cancel(n)};
+function next(){if(!due){due=1;raf(flush)}}function flush(){due=0;if(arm&&document.querySelector(arm)){arm='';hold=v();return}if(!hold)run()}function run(){const l=q;q=[];const t=v();for(const[,f]of l)try{f(t)}catch(e){__errs.push(String(e.message||e))}}
 window.setTimeout=(f,ms=0,...a)=>{const at=v()+ms;return st(()=>{if(hold&&hold<at)late.push([at,()=>f(...a)]);else typeof f==='function'&&f(...a)},ms)};
-window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+ms;while(hold<end-0.5){hold=Math.min(end,hold+40);const l=late.filter(x=>x[0]<=hold);late=late.filter(x=>x[0]>hold);l.forEach(x=>x[1]());run()}},go(){off=hold-now();hold=0;late.forEach(x=>st(x[1],Math.max(0,x[0]-v())));late=[];raf(flush)}};})()`;
+window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+ms;while(hold<end-0.5){hold=Math.min(end,hold+40);const l=late.filter(x=>x[0]<=hold);late=late.filter(x=>x[0]>hold);l.forEach(x=>x[1]());run()}},go(){off=hold-now();hold=0;late.forEach(x=>st(x[1],Math.max(0,x[0]-v())));late=[];next()}};})()`;
 (async () => {
   const want = only ? only.split(",") : Object.keys(CASES), no = want.filter(k => !CASES[k]); if (no.length) throw new Error(`沒有這一種：${no.join("、")}（有：${Object.keys(CASES).join("、")}）`);
   const srv = arg("--url") ? { url: arg("--url") } : await U.startServer(await U.freePort()); let B = null; const E = c => B.evaluate(c);
@@ -139,14 +140,14 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
     // 每開一次網頁的時限：瀏覽器的指令不回就會永遠等，後面全部跟著沒量到。時間到就關掉（等著的指令會報錯），記下停在哪、量下一個
     // 一種大小要開十幾次網頁的（賽馬展廳）不能合起來算：沒有顯示晶片的機器一次要十幾秒，好好的也會被砍（12-28）
     // --same：故意不換瀏覽器，看「離開立體畫面再換頁」會不會不回。上面開新瀏覽器是繞過去，原因還沒查完；這裡只記錄、不擋
-    const LIMIT = +arg("--limit", SAME ? 60 : 180); let stuck = "", timer, miss = [];
+    const LIMIT = +arg("--limit", SAME ? 60 : 180); let stuck = "", timer, miss = []; const going = new Map(); // going：送出去還沒回來的檔
     const watch = () => { clearTimeout(timer); const b = B; timer = setTimeout(() => { stuck = b.pending(); b.close(); }, LIMIT * 1000); };
     // 畫面沒出來的時候，說得出是哪個檔沒載到，才分得出是機器還是遊戲（12-28：出現「館門打不開」，不知道少了什麼）
-    const listen = async () => { const url = new Map(); B.on(d => { const p = d.params || {}; if (d.method === "Network.requestWillBeSent") url.set(p.requestId, p.request.url); else if (d.method === "Network.loadingFailed" && !p.canceled) miss.push(`${url.get(p.requestId)} ${p.errorText}`); else if (d.method === "Network.responseReceived" && p.response.status >= 400) miss.push(`${p.response.url} ${p.response.status}`); }); await B.send("Network.enable"); };
-    const why = async () => `${await E("(document.querySelector('#nofile b')||{}).textContent||''").catch(() => "")}｜沒載到：${miss.slice(0, 5).join("、") || "沒有"}｜程式出錯：${(await E("(window.__errs||[]).join('、')").catch(() => "")) || "沒有"}`;
+    const listen = async () => { B.on(d => { const p = d.params || {}, at = going.get(p.requestId); if (d.method === "Network.requestWillBeSent") going.set(p.requestId, { url: p.request.url, t: Date.now() }); else if (d.method === "Network.loadingFinished") going.delete(p.requestId); else if (d.method === "Network.loadingFailed") { going.delete(p.requestId); if (!p.canceled) miss.push(`${at && at.url} ${p.errorText}`); } else if (d.method === "Network.responseReceived" && p.response.status >= 400 && !/favicon/.test(p.response.url)) miss.push(`${p.response.url} ${p.response.status}`); }); await B.send("Network.enable"); };
+    const why = async () => `${await E("(document.querySelector('#nofile b')||{}).textContent||''").catch(() => "")}｜沒載到：${miss.slice(0, 5).join("、") || "沒有"}｜還在等：${[...going.values()].slice(0, 5).map(x => `${x.url} ${Math.round((Date.now() - x.t) / 1000)} 秒`).join("、") || "沒有"}｜程式出錯：${(await E("(window.__errs||[]).join('、')").catch(() => "")) || "沒有"}`;
     const drawn = async (js, tag) => { const ok = await until(js, 30000); if (stuck) throw new Error("超過時限"); say(ok, tag + (ok ? "：有畫出來" : "：沒有畫出來。" + await why())); };
     const fresh = async (w, h, ph) => {
-      clearTimeout(timer); miss = [];
+      clearTimeout(timer); miss = []; going.clear();
       if (!SAME && B) { B.close(); B = null; }
       if (!B) { B = await U.openBrowser(false, ["--enable-unsafe-swiftshader"]); await B.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK }); await listen(); }
       watch();
