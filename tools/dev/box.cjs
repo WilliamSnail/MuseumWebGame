@@ -2,6 +2,7 @@
 //   npm run box                          整套測試＋打包
 //   npm run box -- econ:check            跑別的 npm 指令
 //   npm run box -- run node 腳本.cjs      跑任何指令（數值模擬也行）
+//   node tools/dev/box.cjs --sha <40碼>    送指定的提交（小測試機上的轉送用，relay.cjs）
 //   npm run box -- game                  在那台開整個遊戲（第 7 套、5507），把連接埠接到這台；要放背景跑
 //   npm run box -- game --set 7 --port 5507   換一套
 //   npm run box -- game --stop           關掉這個資料夾開的那一套（停掉開著的那支指令也一樣，那邊會自己收）
@@ -55,14 +56,20 @@ const busy = async port => (await listening(port, "127.0.0.1")) || listening(por
 const stopName = cwd => "stop-" + Buffer.from(path.basename(cwd)).toString("hex");
 
 // 只送自己人的提交：還沒進 main 的那幾個，作者要是 main 上出現過的人
-function strangers(cwd, base = "origin/main") {
-  const known = new Set(out(["log", base, "--format=%ae"], cwd).split("\n"));
-  return [...new Set(out(["log", `${base}..HEAD`, "--no-merges", "--format=%ae"], cwd).split("\n").filter(e => e && !known.has(e)))];
+function strangers(cwd, base = "origin/main", tip = "HEAD") {
+  const main = git(["log", base, "--format=%ae"], cwd), mine = git(["log", `${base}..${tip}`, "--no-merges", "--format=%ae"], cwd);
+  if (main.status !== 0 || mine.status !== 0) return ["查不到作者"]; // 查不到就當外人，不能當成沒有
+  const known = new Set((main.stdout || "").split("\n"));
+  return [...new Set((mine.stdout || "").trim().split("\n").filter(e => e && !known.has(e)))];
 }
 
 async function main(argv, cwd = process.cwd(), env = process.env) {
   const say = t => console.log(t), c = config(cwd, env);
   if (!c) { say(NO_HOST); say(howTo(cwd)); return 2; }
+  // --sha：指定送哪一個提交（轉送用，不用開出那個分支的檔案）
+  let pinned = null;
+  if (argv[0] === "--sha") { pinned = argv[1]; argv = argv.slice(2); if (!/^[0-9a-f]{40}$/.test(pinned || "")) { say("✗ --sha 要寫完整的 40 碼"); return 2; } }
+  const tip = pinned || "HEAD";
   const game = gameArgs(argv), cmd = game ? null : command(argv);
   const [ssh, ...pre] = c.ssh, sshArgs = [...pre, "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", c.host];
   const probe = spawnSync(ssh, [...sshArgs, `mkdir -p '${c.work}'`], { encoding: "utf8", timeout: 10000 });
@@ -75,12 +82,12 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   }
   if (game && !env.MUSEUM_BOX_NO_PORT_CHECK) for (const p of game.ports) if (await busy(p)) { say(`✗ 這台的連接埠 ${p} 有人在用（第 ${game.set} 套）：先關掉，或換一套（--set、--port）。`); return 2; }
 
-  if (out(["status", "--porcelain"], cwd)) say("⚠ 有沒提交的改動：沒提交的沒測到（只送提交過的）。");
-  if (git(["fetch", "-q", "origin", "main"], cwd).status !== 0) say("⚠ 抓不到最新的 main，用手上這份併。");
-  if (strangers(cwd).length) { say("✗ 這個分支有沒進過 main 的作者。只送自己人的提交，外人的 PR 不送過去跑。"); return 2; }
+  if (!pinned && out(["status", "--porcelain"], cwd)) say("⚠ 有沒提交的改動：沒提交的沒測到（只送提交過的）。");
+  if (!pinned && git(["fetch", "-q", "origin", "main"], cwd).status !== 0) say("⚠ 抓不到最新的 main，用手上這份併。");
+  if (strangers(cwd, "origin/main", tip).length) { say("✗ 這個分支有沒進過 main 的作者。只送自己人的提交，外人的 PR 不送過去跑。"); return 2; }
 
-  const id = `${Date.now().toString(36)}-${process.pid}`, sha = out(["rev-parse", "--short", "HEAD"], cwd);
-  const push = spawnSync("git", ["push", "-q", "--no-verify", `${c.host}:${c.repo}`, `HEAD:refs/heads/box/${id}`, `refs/remotes/origin/main:refs/heads/box/${id}-main`],
+  const id = `${Date.now().toString(36)}-${process.pid}`, sha = out(["rev-parse", "--short", tip], cwd);
+  const push = spawnSync("git", ["push", "-q", "--no-verify", `${c.host}:${c.repo}`, `${tip}:refs/heads/box/${id}`, `refs/remotes/origin/main:refs/heads/box/${id}-main`],
     { cwd, encoding: "utf8", env: Object.assign({}, env, env.MUSEUM_BOX_SSH ? { GIT_SSH_COMMAND: env.MUSEUM_BOX_SSH, GIT_SSH_VARIANT: "ssh" } : {}), timeout: 300000 });
   if (push.status !== 0) { say(`✗ 送不過去：${(push.stderr || "").trim().slice(-400)}`); return 7; }
 
