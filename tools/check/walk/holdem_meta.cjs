@@ -1,5 +1,6 @@
 // 元宇宙眼鏡（決定 0288）兩人實打：精品部買、牌桌問、對手看得到什麼、擋不擋得住、傳統版。電腦和手機直拿各一個畫面。
 // 要 NUM.casino.holdem.items.meta 的 on、sell 是 true 才跑得起來。
+// 雲端跑：npm run cloud -- mid --screens 腳本:holdem_meta
 "use strict";
 const { walk, screen, godTable, doc, save, rt, log, ck, sleep } = require("./lib.cjs");
 
@@ -108,12 +109,9 @@ walk(async () => {
   { // B 加注一次，湊成詐唬（高牌）被抓
     const v = await turn(B, hand); hand = v.hand;
     await H(B, { act: "act", a: "raise", to: v.legal.minTo });
-    for (let i = 0; i < 20; i++) { const x = await view(A); if (x.phase !== "play" || x.street === "river") break; const Y = who(x); await passive(Y, await view(Y)); }
+    for (let i = 0; i < 20; i++) { const x = await view(A); if (x.phase !== "play" || x.board.length === 5) break; /* 河牌：這時候換牌，之後才攤牌 */ const Y = who(x); await passive(Y, await view(Y)); }
     const t = await doc(tdoc); t.seats[A.uid].hole = [0, 13]; t.seats[B.uid].hole = [1, 19]; t.board = [29, 47, 4, 23, 38]; await save(tdoc, t);
-    const before = await doc(tdoc), end = await finish();
-    const after = await doc(tdoc);
-    log("　詐唬記帳：", JSON.stringify(after.seats[B.uid].habit), JSON.stringify(end.res && { winners: end.res.winners.map(u => (u === A.uid ? "甲" : "乙")), pots: end.res.pots.map(p => p.amount), board: end.res.board, cards: Object.values(end.res.cards || {}) }));
-    log("　詐唬那手：", end.res && end.res.how, "河牌前", before.street, "加注記號", !!(before.seats[B.uid].hi || {}).raised, "贏家是甲", !!(end.res && end.res.winners.includes(A.uid)));
+    await finish();
   }
   for (const X of [A, B]) {
     const Y = other(X), v = await turn(X, hand); hand = v.hand;
@@ -156,7 +154,7 @@ walk(async () => {
     await finish();
   }
   // 離桌再回來：習慣重算
-  { await B.call("partyAction", { pid, act: "leave" }); await sleep(2000);
+  try { await B.call("partyAction", { pid, act: "leave" }); await sleep(2000);
     await rt("status/" + B.uid, "PUT", { nick: B.nick, state: "online", room: "casino", at: Date.now() });
     const inv = await A.call("invite", { to: B.uid, kind: "holdem" }), yes = inv.iid ? await B.call("inviteReply", { iid: inv.iid, accept: true, god: true, game: true }) : {};
     if (yes.pid) pid = yes.pid; await sleep(1500);
@@ -165,12 +163,14 @@ walk(async () => {
     const x = await turn(A, hand); hand = x.hand; const m = await habit(A, B, hand);
     ck("對手離座回來：習慣重新算", m.k === "habit" && m.raises === 0 && m.caught === 0 && m.hands <= 2, JSON.stringify(m));
     await finish();
-  }
+  } catch (e) { ck("離桌再回來走得完", false, e.message); }
+  try {
   { const v = await turn(A, hand); hand = v.hand;
     await H(A, { act: "act", a: "allin" }); const b = await view(B);
     if (b.phase === "play" && b.toAct === B.uid) { const c = (await st(B)).chips, r = await H(B, { act: "item", item: "meta", ask: "odds", hand }); ck("有人全下了不能問、不扣", r.ok === false && (await st(B)).chips === c, r.reason); await H(B, { act: "act", a: "fold" }); }
     else ck("有人全下了不能問（沒走到）", false, b.phase);
   }
+  } catch (e) { ck("全下那段走得完", false, e.message); }
 
   // ---------- 傳統版 ----------
   for (const X of [A, B]) await X.call("partyAction", { pid, act: "leave" });
