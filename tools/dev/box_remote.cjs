@@ -1,13 +1,14 @@
 // 小測試機上跑的那一半（決定 0289）：桌機的 tools/dev/box.cjs 把這支整個傳過去再執行，所以只能用 Node 內建的東西。
 //   排隊（一次一個）→ 開自己的資料夾 → 併最新的 main → 套件（package-lock 變了才重裝）→ 跑 → 收掉。
 // 桌機每 10 秒送一行；60 秒沒收到、或連線斷了，就停掉正在跑的、收掉、結束（鎖跟著放開）。
+// 開遊戲（JSON 有 game）：同一個排隊和鎖，跑 npm run local，開著等到桌機叫關或斷線，再 --stop 收乾淨。
 // 用法（box.cjs 叫）：node box_remote.cjs <JSON>。JSON：{ id, repo, work, cmd: [..]|null, who }。
 // 結束碼：0 過、1 沒過、4 記憶體不夠、5 跟 main 併不起來、6 斷線、7 準備不起來。
-const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), cp = require("child_process"); // 這支整支傳到小測試機上跑，沒有 child.cjs；code_rules 的 CHILD_OK 有放行
+const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), net = require("net"), cp = require("child_process"); // 這支整支傳到小測試機上跑，沒有 child.cjs；code_rules 的 CHILD_OK 有放行
 
 const opt = JSON.parse(Buffer.from(process.argv[2], "base64").toString("utf8"));
 const home = os.homedir(), abs = p => (path.isAbsolute(p) ? p : path.join(home, p));
-const REPO = abs(opt.repo), WORK = abs(opt.work), QUEUE = path.join(WORK, "queue"), DEPS = path.join(WORK, "deps"), RUN = path.join(WORK, "run-" + opt.id);
+const REPO = abs(opt.repo), WORK = abs(opt.work), QUEUE = path.join(WORK, "queue"), DEPS = path.join(WORK, "deps"), RUN = path.join(WORK, "run-" + opt.id), GAME = path.join(WORK, "game.json");
 // 那台是別的專案也會用的（它的 /srv/hub/AGENTS.md）：大家共用一把 heavy.lock、記憶體總共 3000 MB 以上才開跑、可用剩不到 300 MB 就停、跑完在使用紀錄寫一行
 const HUB = process.env.MUSEUM_BOX_HUB || "/srv/hub", HUB_LOCK = path.join(HUB, "heavy.lock"), HUB_LOG = path.join(HUB, "使用紀錄.md");
 const TOTAL_MB = +(process.env.MUSEUM_BOX_TOTAL_MB || 3000), GROW_MS = +(process.env.MUSEUM_BOX_GROW_MS || 5 * 60000);
@@ -22,7 +23,7 @@ function killTree(c) {
   if (WIN) return cp.spawnSync("taskkill", ["/PID", String(c.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
   try { process.kill(-c.pid, "SIGKILL"); } catch (e) { try { c.kill("SIGKILL"); } catch (e2) { /* 已經結束 */ } }
 }
-function stop(code, why) { if (stopped) return; stopped = code; if (why) say(why); killTree(child); release(); }
+function stop(code, why) { if (stopped) return; stopped = code; if (why) say(why); killTree(child); }
 function release() { if (holder) { try { holder.stdin.end(); } catch (e) { /* 已經關了 */ } killTree(holder); holder = null; } }
 
 // 斷線就停
@@ -117,6 +118,42 @@ function run(line, cwd, env) {
   });
 }
 
+// 開遊戲
+const up = port => new Promise(res => { const s = net.connect({ port, host: "localhost" }, () => { s.destroy(); res(true); }); s.on("error", () => res(false)); });
+const anyUp = async list => (await Promise.all(list.map(up))).some(Boolean);
+// 從這個資料夾跑起來、還活著的程式（模擬器的 java 有自己的群組，--stop 殺不到時靠這個）
+function killUnder(dir) {
+  let pids = []; try { pids = fs.readdirSync("/proc").filter(n => /^\d+$/.test(n)); } catch (e) { return; /* 不是 Linux */ }
+  for (const n of pids) { try { if (+n !== process.pid && (fs.readlinkSync(`/proc/${n}/cwd`) + "/").startsWith(dir + "/")) process.kill(+n, "SIGKILL"); } catch (e) { /* 結束了、或不是自己的 */ } }
+}
+async function closeGame() {
+  let g; try { g = JSON.parse(fs.readFileSync(GAME, "utf8")); } catch (e) { return true; }
+  cp.spawnSync(`npm run local -- --set ${+g.set} --stop`, { cwd: fs.existsSync(g.run) ? g.run : REPO, shell: true, stdio: "ignore", timeout: 90000, windowsHide: true });
+  for (let i = 0; i < 40 && await anyUp(g.ports); i++) await nap(500);
+  killUnder(g.run);
+  for (let i = 0; i < 10 && await anyUp(g.ports); i++) await nap(500);
+  const clean = !(await anyUp(g.ports));
+  if (clean) fs.rmSync(GAME, { force: true });
+  say(clean ? "遊戲收掉了，連接埠都放開了。" : `⚠ 第 ${g.set} 套還有東西開著（連接埠沒放開），要上去看。`);
+  return clean;
+}
+async function play(env) {
+  const g = opt.game, stopFile = path.join(WORK, g.stopFile);
+  fs.rmSync(stopFile, { force: true });
+  // 別人手動開著的不能動：先看，有人在聽就不開、也不收
+  for (const p of g.ports) if (await up(p)) { say(`✗ 那台的第 ${g.set} 套（連接埠 ${p}）有人開著，沒動它。`); return 7; }
+  fs.writeFileSync(GAME, JSON.stringify({ run: RUN, set: g.set, ports: g.ports }));
+  if ((await run(`npm run local -- --set ${+g.set} --port ${+g.port}`, RUN, env)) !== 0) return 1;
+  if (!stopped) say(`✓ 開著：http://localhost:${g.port}/?user=小明。用完：npm run box -- game --stop，或停掉開著的這支指令。`);
+  while (!stopped) {
+    if (fs.existsSync(stopFile)) { fs.rmSync(stopFile, { force: true }); say("收到要關。"); break; }
+    if (!(await up(g.port))) { say("網頁自己收掉了（放太久沒人用）。"); break; }
+    if (freeMB() < MIN_MB) stop(4, "✗ 記憶體快沒了，停了。");
+    await nap(500);
+  }
+  return 0;
+}
+
 // .gitignore 寫的是 node_modules/（資料夾），捷徑對 git 來說是檔案，會被當成沒提交的新檔：另外排除
 function exclude() {
   const f = path.join(git(["rev-parse", "--path-format=absolute", "--git-common-dir"]).stdout.trim(), "info", "exclude");
@@ -153,6 +190,7 @@ async function main() {
   const began = Date.now(); let result = "沒跑起來";
   try {
     await hubLock();
+    await closeGame(); // 上一次被硬關、遊戲還開著的話先收
     sweep();
     need(git(["worktree", "add", "--detach", "--force", RUN, "box/" + opt.id]), "開資料夾");
     const m = git(["merge", "--no-edit", "box/" + opt.id + "-main"], RUN);
@@ -166,6 +204,11 @@ async function main() {
     const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
     await waitMemory();
     await packages(env);
+    if (opt.game) {
+      const code = await play(env);
+      result = `${code ? "沒開起來" : "開過、關了"}，${Math.round((Date.now() - began) / 1000)} 秒`;
+      return code;
+    }
     const free = freeMB(), jobs = +process.env.TEST_JOBS || jobsFor(free, os.availableParallelism()); env.TEST_JOBS = String(jobs);
     say(`記憶體剩 ${Math.round(free)} MB，同時開 ${jobs} 支`);
     const lines = opt.cmd ? [opt.cmd] : ["npm test", "npm run build"], bad = [];
@@ -178,9 +221,10 @@ async function main() {
     if (e.message !== "prep") say(`小測試機上出錯：${e.stack}`);
     return 7;
   } finally {
+    if (opt.game) await closeGame();
     cleanup();
     if (stopped) result = stopped === 4 ? "記憶體不夠，停了" : "連線斷了，停了";
-    note(`npm run box（${opt.who}）：${opt.cmd || "整套測試和打包"}`, result); release();
+    note(`npm run box（${opt.who}）：${opt.game ? `開遊戲（第 ${opt.game.set} 套）` : opt.cmd || "整套測試和打包"}`, result); release();
   }
 }
 main().then(code => { clearInterval(watch); process.exitCode = stopped || code; process.stdin.destroy(); });
