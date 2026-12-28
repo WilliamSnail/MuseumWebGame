@@ -593,10 +593,11 @@ const casPeople = (G, list) => G.boardPeopleOf({ members: list.map(([uid, nick],
 const CAS_IDS = ["table", "ach", "donate", "bust", "econ", "god"];
 const base1 = { cas: 1, people: { a: { cas: { wins: 10, busts: 2, net: 1000, ach: 3, sent: 500, econ: 1 } }, b: { cas: { wins: 4, busts: 9, net: 5000, ach: 6, sent: 0, econ: 7 } } } };
 
-T("十二個榜：BOARD_DEFS 有 12 個，新的 6 個是牌桌王、成就王、斗內王、爆牌王、拚經濟王、賭神，文字有好笑的說明", G => {
-  assert.strictEqual(G.BOARD_DEFS.length, 12);
-  assert.deepStrictEqual(J(G.BOARD_DEFS.slice(6).map(d => d.id)), CAS_IDS);
-  assert.deepStrictEqual(J(G.BOARD_DEFS.slice(6).map(d => d.title)), ["牌桌王", "成就王", "斗內王", "爆牌王", "拚經濟王", "賭神"]);
+T("BOARD_DEFS 有 15 個，賭場的 6 個後面是德州王、德州大贏家、賽馬王", G => {
+  assert.strictEqual(G.BOARD_DEFS.length, 15);
+  assert.deepStrictEqual(J(G.BOARD_DEFS.slice(6, 12).map(d => d.id)), CAS_IDS);
+  assert.deepStrictEqual(J(G.BOARD_DEFS.slice(12).map(d => d.title)), ["德州王", "德州大贏家", "賽馬王"]);
+  assert.deepStrictEqual(J(G.BOARD_DEFS.slice(6, 12).map(d => d.title)), ["牌桌王", "成就王", "斗內王", "爆牌王", "拚經濟王", "賭神"]);
   assert.ok(G.BOARD_DEFS.find(d => d.id === "bust").sub.includes("最敢要牌"));
   G.BOARD_DEFS.forEach(d => { assert.ok(!(d.title + (d.sub || "")).includes("一"), "介面文字用壹：" + d.title); });
   ["最窮", "墊底", "最慘"].forEach(w => assert.ok(!JSON.stringify(G.BOARD_DEFS).includes(w)));
@@ -797,6 +798,37 @@ T("workflow 跑的腳本有讀 casinoWallets，而且規則沒有放寬（玩家
   if (m) assert.ok(!/allow read: if (isMember|true)/.test(m[1]) || m[1].includes("isMe("), "只有自己或沒人");
 });
 
+// ---------- 德州、賽馬三個榜 ----------
+const hrWallet = (G, o) => { const w = JSON.parse(walletOf(G, {})); Object.assign(w.st, o); return JSON.stringify(w); };
+const hrPeople = (G, list) => G.boardPeopleOf({ members: list.map(([uid, nick], i) => ({ uid, nick, joinedAt: i + 1 })), saves: Object.fromEntries(list.map(([uid]) => [uid, saveOf(G, { codex: 1 })])), wallets: Object.fromEntries(list.map(([uid, , o]) => [uid, hrWallet(G, o)])) }, week(G));
+const hrWeek = (G, from) => Object.assign({}, week(G), { from, to: G.addDays(from, 6) });
+T("德州、賽馬：第一週快照沒有這幾欄當 0、寫一句從哪天開始記；之後相減；輸的不上榜；舊的賭場榜照舊", G => {
+  const F = G.NUM.board.newFrom;
+  const people = hrPeople(G, [["a", "甲", { wins: 12, net: 300, hdWins: 5, hdNet: 2000, raceNet: -50 }], ["b", "乙", { wins: 4, hdWins: 2, hdNet: -900, raceNet: 700 }]]);
+  const old = { cas: 1, people: { a: { cas: { wins: 10, busts: 0, net: 100, ach: 0, sent: 0, econ: 0 } }, b: { cas: { wins: 4, busts: 0, net: 0, ach: 0, sent: 0, econ: 0 } } } };
+  const r = G.boardCompute(people, old, hrWeek(G, F)), nv = id => rows(r.doc, id).map(x => [x.nick, x.value]);
+  assert.deepStrictEqual(J(nv("hdwin")), [["甲", 5], ["乙", 2]]);
+  assert.deepStrictEqual(J(nv("hdnet")), [["甲", 2000]]);
+  assert.deepStrictEqual(J(nv("race")), [["乙", 700]]);
+  assert.deepStrictEqual(J(nv("table")), [["甲", 2]], "舊的榜照上週相減，沒有被清成 0 或變成累計");
+  assert.strictEqual(r.doc.since, F);
+  assert.ok(G.boardDiscordText(r.doc, "", MAX).includes("開始記") && G.boardViewOf(J(r.doc)).since === F);
+  const next = hrPeople(G, [["a", "甲", { wins: 12, net: 300, hdWins: 8, hdNet: 1500, raceNet: 100 }], ["b", "乙", { wins: 4, hdWins: 2, hdNet: -900, raceNet: 700 }]]);
+  const r2 = G.boardCompute(next, J(r.snapshot), hrWeek(G, G.addDays(F, 7)));
+  assert.deepStrictEqual(J(rows(r2.doc, "hdwin").map(x => [x.nick, x.value])), [["甲", 3]]);
+  assert.deepStrictEqual(J(rows(r2.doc, "hdnet")), [], "這週輸的不上榜");
+  assert.deepStrictEqual(J(rows(r2.doc, "race").map(x => [x.nick, x.value])), [["甲", 150]]);
+  assert.ok(!("since" in r2.doc));
+  const early = G.boardCompute(people, old, hrWeek(G, G.addDays(F, -7)));
+  assert.deepStrictEqual(J(rows(early.doc, "hdwin")), [], "開始記以前的週不算");
+});
+T("15 個榜、名字都最長：Discord 公告和 /pepe-排行榜 不超過 2000 字", G => {
+  const F = G.NUM.board.newFrom, list = Array.from({ length: 40 }, (_, i) => ["u" + i, "暱".repeat(11) + (i % 10), { wins: 900000, busts: 900000, net: 9e11 - i, hdWins: 900000, hdNet: 9e11 - i, raceNet: 9e11 - i }]);
+  const r = G.boardCompute(hrPeople(G, list), { cas: 1, people: {} }, hrWeek(G, F)), end = footer();
+  const text = G.boardDiscordText(r.doc, end, MAX);
+  assert.ok(text.length <= MAX && text.endsWith(`館長室 敬啟\n\n${end}`), String(text.length));
+  assert.ok(G.dcBoardText(r.doc).length <= 2000);
+});
 (async () => {
   for (const [name, fn] of tests) {
     const G = load();

@@ -472,6 +472,7 @@ function hdSettle(t, ctx, now, how, late = 0) {
   if (rake > 0) { casHouseMove(ctx.house, "bj", rake); casCount(ctx.house, "holdemRake", rake); }
   casCount(ctx.house, "holdemHands");
   const delta = {}; dealt.forEach(s => { delta[s.uid] = s.stack - s.s0; });
+  dealt.forEach(s => { const w = !hdIsNpc(s) && ctx.wallets[s.uid]; if (!w) return; w.st.hdNet += delta[s.uid]; if (delta[s.uid] > 0) w.st.hdWins++; }); // 每週榜單的德州王、大贏家：只記帳，不動籌碼
   const npcSeats = dealt.filter(hdIsNpc);
   if (npcSeats.length) { // NPC 這手的輸贏：記他今天的、全館的，莊家帳跟著他的籌碼增減（他的籌碼是莊家帳上的外面世界的錢）
     const nc = npcCasFix(ctx.house, ctx.day);
