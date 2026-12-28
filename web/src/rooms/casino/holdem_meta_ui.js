@@ -23,7 +23,7 @@ export function metaCard(st, v, act) {
   return h("div", { class: "hdi-card hdm-card", role: "dialog", "aria-label": "元宇宙眼鏡" },
     itemTurn("meta"),
     h("p", { class: "hdi-head" }, h("b", null, "元宇宙眼鏡"), h("small", null, "加州舊金山元宇宙製造"), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
-    h("div", { class: "hdi-say" }, ["講勝算，偶爾會講錯；或看對手今晚的習慣。", "戴著會發光，全桌看得到。"].map(t => h("span", null, t))),
+    h("div", { class: "hdi-say" }, ["講勝算，偶爾會講錯；或看對手今晚的習慣。", "問了，這手的名牌會發光，全桌看得到。"].map(t => h("span", null, t))),
     h("p", { class: "hdm-fee" }, `這次收 ${money(m.fee)}・今天剩 ${m.left} 次`),
     why ? h("div", { class: "hdi-go hdm-go" }, btn(why.replace(/。$/, ""), () => {}, "small", { disabled: true }))
       : h("div", { class: "hdi-go hdm-go" }, btn([icon("dice"), "問勝算"], () => act.use("meta"), "small primary", { disabled: st.busy ? true : null }),

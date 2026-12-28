@@ -38,8 +38,8 @@ T("勝算帶著問的時候翻了幾張，後來再翻牌也不變", G => {
   assert.strictEqual(ask(G, x, other, "odds").meta.open, x.t.board.length);
   assert.deepStrictEqual(Object.keys(view(G, x, other).hi.meta).sort(), ["k", "open", "pct"], "網頁只拿到這三樣");
 });
-T("出貨時兩個開關都關著；關著的時候問不到、買不到、畫面沒有多任何欄位", G => {
-  assert.strictEqual(M(G).on, false); assert.strictEqual(M(G).sell, false);
+T("出貨時兩個開關都開著（翊文 12-28）；關掉的時候問不到、買不到、畫面沒有多任何欄位", G => {
+  assert.strictEqual(M(G).on, true); assert.strictEqual(M(G).sell, true); M(G).on = M(G).sell = false;
   const x = setup(G, { on: false }), w = x.ctx.wallets[x.a], r = ask(G, x, x.a, "odds");
   assert.ok(!r.ok); assert.strictEqual(w.chips, CHIPS - 100000);
   assert.strictEqual(G.casMetaShop(w), null); assert.ok(!G.casMetaBuy(w, x.ctx.house, "id1").ok);
