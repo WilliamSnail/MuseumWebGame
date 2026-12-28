@@ -122,6 +122,7 @@
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
+| **一個指令，哪裡有空就送哪裡跑測試**：`npm run send`。整套測試和打包先給小測試機、桌機備用；改到畫面的版面和點擊送 GitHub，`--screens` 只先看幾個。同一份過了當天不再跑；沒看到「過了」一律當沒測到。不取代 CI | `tools/dev/send.cjs` |
 | **整套測試和打包，送到家裡的小測試機跑**（決定 0289；那台 8 緒、最多 6 GB，整套約 90 秒）：只送提交過的、先併最新的 main、大件一次一個；量 12 個以內畫面的版面、點擊是小件，可以跟一件大的同時跑、記憶體不夠會說。不取代 CI。主機別名放環境變數 `MUSEUM_BOX` 或主資料夾 `.claude/box.json`（`{ "host": "別名" }`），沒接的電腦會說一聲 | `npm run box`、`npm run box -- econ:check`、`npm run box -- run node 腳本.cjs`（`tools/dev/box.cjs`、`box_remote.cjs`） |
 | **PR 貼標籤就送小測試機**：`dev/relay.cjs` 在那台常駐，查過作者和版本才用 `box.cjs --sha` 跑、結果寫回 PR；`dev/relay_ssh.cjs` 讓 PR 的程式換另一個帳號跑。做法和安全：`docs/操作/小測試機轉送.md` | `tools/dev/relay.cjs`、`relay_ssh.cjs` |
 | **在小測試機開整個遊戲**，瀏覽器開在這台（決定 0290）：一行開好、接好連接埠；`--stop` 或停掉指令就兩邊收乾淨；跟整套測試排同一個隊 | `npm run box -- game`（放背景跑）、`npm run box -- game --stop` |
