@@ -9,7 +9,7 @@
 
 ```
 瀏覽器（web/，Vite 打包）
-  │  NET（web/src/core/net_firebase.js）：介面跟原本的 net.js 一樣
+  │  NET（web/src/core/net_firebase.js）：介面叫 `NET`
   ├─ Authentication：Google 登入
   ├─ Firestore：存檔、帳號、展廳、信箱
   ├─ Realtime Database：在線名單、給我的通知、邀請、隊伍
@@ -35,7 +35,7 @@ Hosting：放 dist/，網址 專案名.web.app
 | `casinoWallets/{uid}` | 賭場的籌碼錢包（`data`：JSON 字串，籌碼、成就、財產、統計；決定 0040） | 沒有人（只有 Functions） | 只有 Functions |
 | `casinoRounds/{uid}` | 賭場現在這一手：洗好的牌、莊家的底牌都在裡面 | 沒有人（只有 Functions） | 只有 Functions，交易 |
 | `casinoTables/{pid}` | 賭場同桌完整的一桌（`data`：JSON 字串：牌組、莊家底牌、每個座位的注和牌） | 沒有人（只有 Functions） | 只有 Functions，跟座位的錢包同一個交易 |
-| `casinoHoldem/{pid}` | 德州撲克壹桌（決定 0150；`data`：JSON 字串：牌組、雙方底牌、座位的籌碼和投入） | 沒有人（只有 Functions） | 只有 Functions，跟座位的錢包同一個交易；全館日報算「打牌中」 |
+| `casinoHoldem/{pid}` | 德州撲克一桌（決定 0150；`data`：JSON 字串：牌組、雙方底牌、座位的籌碼和投入） | 沒有人（只有 Functions） | 只有 Functions，跟座位的錢包同一個交易；全館日報算「打牌中」 |
 | `casinoHoldemLog/{自動編號}` | 德州撲克每手的紀錄（桌、輸贏、抽水；給管理介面看串通） | 沒有人（只有 Functions） | 只有 Functions |
 | `casinoHouse/main` | 莊家的錢（大家共用，可以破產） | 沒有人（只有 Functions） | 只有 Functions |
 | `casinoLive/main` | 賭場「實況」現在的實況主和最近一則感謝（`data`：JSON 字串；決定 0053）。斗內時跟兩邊的錢包在同一個交易裡改；實況主還沒有錢包就當場補開場籌碼再加 | 沒有人（只有 Functions） | 只有 Functions，交易 |
@@ -163,12 +163,12 @@ npm run dev         # 遊戲（Vite），開發時自動連模擬器
 11-08 做到哪：
 
 - [x] 開專案 `pepe-museum`（網址 `pepe-museum.web.app`）。
-- [x] Blaze：走 Google Cloud 的免費試用（抵免額 NT$9,727）。**2027-02-07 之前要按「升級」改成付費帳戶，不然服務會停。**
+- [x] Blaze：走 Google Cloud 的免費試用。**2027-02-07 之前要按「升級」改成付費帳戶，不然服務會停。**
 - [x] 註冊網頁應用程式 `PEPE_MUSEUM`，設定寫進 `web/src/core/firebase_config.js` 的 `prod`。
 - [x] Authentication 打開 Google 登入（公開名稱「佩佩博物館2」）。
 - [x] Firestore（`(default)`、asia-east1、正式版模式、每日備份 30 天）。
 - [x] Realtime Database（asia-southeast1、鎖定模式）。
-- [x] 設預算通知（Google Cloud →「帳單」→「預算和上限」）：每月 1,000 元，到 50%、90%、100% 各寄一封信（12-25）。
+- [x] 設預算通知（Google Cloud →「帳單」→「預算和上限」）：到 50%、90%、100% 各寄一封信（12-25）。
 - [x] 開 GitHub repo（公開），把一起開發的朋友加進來。
 - [ ] 一起開發的朋友：`pepe-museum` 給「檢視者」（Viewer）。
 - [x] 部署用的服務帳號和金鑰（上面「部署用的服務帳號」那一段）。
