@@ -114,5 +114,15 @@ assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach
     const ok = page(1); await U.openDrawn(ok, "http://x/?uichk=1#a", 1, 2, 1); assert.strictEqual(ok.opens(), 2, "第壹次沒開要重開");
     const bad = page(9); await assert.rejects(U.openDrawn(bad, "http://x/?uichk=1#a", 1, 2, 1), /畫面沒有開/); assert.strictEqual(bad.opens(), 2, "最多重開一次");
   }
+  { // 一格卡住（瀏覽器一直不回）：過了時限記成沒測到、換一個瀏覽器接著量；連三格就停
+    let opened = 0, closed = 0; const open = async () => { opened++; return { pending: () => "Page.captureScreenshot", close: () => closed++ }; };
+    const look = hang => async (B, c) => { if (hang.includes(c)) return new Promise(() => {}); if (c.n === 9) throw new Error("打不開"); return { ok: 1 }; };
+    const c = [1, 2, 3, 4, 5, 6].map(n => ({ n }));
+    let r = await U.eachCell(c, open, look([c[1]]), 30);
+    assert.deepStrictEqual([r.done.length, r.stuck.map(x => x.n + x.at), opened, closed], [5, ["2Page.captureScreenshot"], 2, 2]);
+    r = await U.eachCell(c, open, look(c.slice(0, 3)), 30);
+    assert.deepStrictEqual([r.done.length, r.stuck.length], [0, 6], "連三格卡住，後面也算沒測到");
+    r = await U.eachCell([{ n: 9 }], open, look([]), 30); assert.strictEqual(r.done[0].error, "打不開");
+  }
   console.log("ui:check 的測試都過了");
 })().catch(err => { console.error(err); process.exit(1); });
