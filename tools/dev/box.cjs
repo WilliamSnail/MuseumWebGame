@@ -9,7 +9,8 @@ const fs = require("fs"), path = require("path"), os = require("os");
 const { spawn, spawnSync } = require("./child.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
-const NO_HOST = "這台電腦沒有接小測試機（要接的話：環境變數 MUSEUM_BOX，或主資料夾的 .claude/box.json 寫 { \"host\": \"別名\" }）";
+const NO_HOST = "這台電腦沒有接小測試機。";
+const howTo = cwd => `要接的話，放一個檔（不進 git）：\n  位置：${path.join(mainDir(cwd), ".claude", "box.json")}\n  內容：{ "host": "你的 ssh 主機別名" }\n（或只在這一次設環境變數 MUSEUM_BOX=別名）`;
 const OFF = "小測試機現在關著，照舊用 GitHub。";
 const git = (args, cwd) => spawnSync("git", args, { cwd, encoding: "utf8" });
 const out = (args, cwd) => (git(args, cwd).stdout || "").trim();
@@ -39,7 +40,7 @@ function strangers(cwd, base = "origin/main") {
 
 async function main(argv, cwd = process.cwd(), env = process.env) {
   const say = t => console.log(t), c = config(cwd, env);
-  if (!c) { say(NO_HOST); return 2; }
+  if (!c) { say(NO_HOST); say(howTo(cwd)); return 2; }
   const cmd = command(argv);
   const [ssh, ...pre] = c.ssh, sshArgs = [...pre, "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", c.host];
   const probe = spawnSync(ssh, [...sshArgs, `mkdir -p '${c.work}'`], { encoding: "utf8", timeout: 10000 });

@@ -49,10 +49,10 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
   assert.strictEqual(command([]), null); assert.strictEqual(command(["econ:check"]), "npm run econ:check"); assert.strictEqual(command(["run", "node", "a b.cjs", "1000"]), 'node "a b.cjs" 1000');
   for (const bad of ["a;rm", "$(x)", 'a"b', "a|b"]) assert.throws(() => command(["run", "node", bad]), /不能有/, bad);
 
-  let r = box([], { MUSEUM_BOX: "" }); assert.deepStrictEqual([r.code, r.text.includes(NO_HOST)], [2, true], r.text);
+  let r = box([], { MUSEUM_BOX: "" }); assert.deepStrictEqual([r.code, r.text.includes(NO_HOST), /box\.json/.test(r.text) && /"host"/.test(r.text)], [2, true, true], r.text);
   const t0 = Date.now(); r = box([], { MUSEUM_BOX: "off" }); assert.deepStrictEqual([r.code, r.text.includes(OFF)], [3, true], r.text); assert.ok(Date.now() - t0 < 10000, "連不到要 10 秒內回");
 
-  r = box(); assert.strictEqual(r.code, 0, r.text); assert.ok(/測試跑了/.test(r.text) && /打包了/.test(r.text) && /✓ 都過了/.test(r.text), r.text); assert.ok(!/沒提交/.test(r.text), r.text);
+  r = box(); assert.strictEqual(r.code, 0, r.text); assert.ok(/測試跑了/.test(r.text) && /打包了/.test(r.text) && /✓ 都過了/.test(r.text), r.text); assert.ok(!/沒提交/.test(r.text), r.text); assert.ok(/同時開 [2-6] 支/.test(r.text), r.text);
   assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
 
   write(at("desk", "t.js"), "process.exit(1)");

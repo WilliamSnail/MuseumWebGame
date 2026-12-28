@@ -75,6 +75,8 @@ function sweep() {
   }
 }
 
+// 開跑前看剩多少記憶體：6 支量到最多用約 1.9 GB（12-28），一支算 350 MB，不夠就少開
+function jobsFor(mb, cores) { return Math.max(2, Math.min(6, cores, Math.floor(mb / 350))); }
 function freeMB() {
   try { const m = /MemAvailable:\s+(\d+)/.exec(fs.readFileSync("/proc/meminfo", "utf8")); if (m) return +m[1] / 1024; } catch (e) { /* 不是 Linux */ }
   return os.freemem() / 1024 ** 2;
@@ -134,8 +136,10 @@ async function main() {
       return 5;
     }
     exclude();
-    const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1", TEST_JOBS: process.env.TEST_JOBS || String(os.availableParallelism()) }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
+    const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
     await packages(env);
+    const free = freeMB(), jobs = +process.env.TEST_JOBS || jobsFor(free, os.availableParallelism()); env.TEST_JOBS = String(jobs);
+    say(`記憶體剩 ${Math.round(free)} MB，同時開 ${jobs} 支`);
     const lines = opt.cmd ? [opt.cmd] : ["npm test", "npm run build"], bad = [];
     for (const line of lines) if (!stopped && (await run(line, RUN, env)) !== 0) bad.push(line);
     if (stopped) return stopped;
