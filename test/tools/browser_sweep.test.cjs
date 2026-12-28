@@ -53,7 +53,7 @@ T("只認自己的模擬器：--set 或 --port 對得上、而且是這份工作
   assert.strictEqual(myEmu(["node", "x", "--set", "3"], me, dir), 3); assert.strictEqual(myEmu(["node", "x", "--port", "5393"], me, dir), 3);
   assert.strictEqual(myEmu(["node", "x", "--set", "4"], me, dir), null, "別人開的不收"); assert.strictEqual(myEmu(["node", "x"], me, dir), null);
 });
-T("小測試機上（MUSEUM_BOX_REMOTE）不照桌機的記憶體排隊：那台自己有鎖和下限，照桌機的永遠等不到（12-28）", () => {
+T("Homelab-testbed 上（MUSEUM_BOX_REMOTE）不照桌機的記憶體排隊：那台自己有鎖和下限，照桌機的永遠等不到（12-28）", () => {
   const root = tmpDir("sweep-test-"), p = path.join(root, "crate_b"), had = process.env.MUSEUM_BOX_REMOTE; fs.mkdirSync(p); process.env.MUSEUM_BOX_REMOTE = "1";
   try { assert.strictEqual(browserGate(["--headless=new", "--user-data-dir=" + p], { free: () => 1 }), 0); } finally { if (had === undefined) delete process.env.MUSEUM_BOX_REMOTE; else process.env.MUSEUM_BOX_REMOTE = had; }
 });

@@ -1,5 +1,5 @@
 // 轉送：PR 貼標籤 testbed → 把那個提交送去跑整套測試和打包 → 結果寫回 PR（決定見日誌；翊文 12-28）。
-// 跑在小測試機的 relay 帳號（程式和金鑰都在 /srv/relay，只有它讀得到）；PR 的程式一律換成 yuga 跑（relay_ssh.cjs）。
+// 跑在 Homelab-testbed 的 relay 帳號（程式和金鑰都在 /srv/relay，只有它讀得到）；PR 的程式一律換成 yuga 跑（relay_ssh.cjs）。
 //   node tools/dev/relay.cjs              常駐：每 2 分鐘去 GitHub 看一次掛著標籤的 PR
 //   node tools/dev/relay.cjs once         只看一次現在掛著標籤的 PR
 //   node tools/dev/relay.cjs once 123     只看這一個
@@ -62,7 +62,7 @@ function failedFiles(output, mainList) {
   return { files: [...files].slice(0, 10), more: Math.max(0, files.size - 10), unknown };
 }
 function words(r) {
-  const head = `${MARK}\n小測試機（整套測試和打包）`;
+  const head = `${MARK}\nHomelab-testbed（整套測試和打包）`;
   if (r.refuse) return `${head}：這次沒送，${r.refuse}。看 GitHub 的 test 就好。`;
   const at = `commit \`${r.sha.slice(0, 9)}\``;
   if (r.code !== 0 && r.code !== 1) return `${head}：${at} **這次沒測到**，看 GitHub 的 test 就好。要再試就再貼一次標籤。`;

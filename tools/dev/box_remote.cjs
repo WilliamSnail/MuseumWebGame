@@ -1,10 +1,10 @@
-// 小測試機上跑的那一半（決定 0289）：桌機的 tools/dev/box.cjs 把這支整個傳過去再執行，所以只能用 Node 內建的東西。
+// Homelab-testbed 上跑的那一半（決定 0289）：桌機的 tools/dev/box.cjs 把這支整個傳過去再執行，所以只能用 Node 內建的東西。
 //   排隊（大件一次一個；量幾個畫面的小件另一排，可以跟一件大的同時跑）→ 開自己的資料夾 → 併最新的 main → 套件（package-lock 變了才重裝）→ 跑 → 收掉。
 // 桌機每 10 秒送一行；60 秒沒收到、或連線斷了，就停掉正在跑的、收掉、結束（鎖跟著放開）。
 // 開遊戲（JSON 有 game）：同一個排隊和鎖，跑 npm run local，開著等到桌機叫關或斷線，再 --stop 收乾淨。
 // 用法（box.cjs 叫）：node box_remote.cjs <JSON>。JSON：{ id, repo, work, cmd: [..]|null, who }。
 // 結束碼：0 過、1 沒過、4 記憶體不夠、5 跟 main 併不起來、6 斷線、7 準備不起來。
-const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), net = require("net"), cp = require("child_process"); // 這支整支傳到小測試機上跑，沒有 child.cjs；code_rules 的 CHILD_OK 有放行
+const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), net = require("net"), cp = require("child_process"); // 這支整支傳到 Homelab-testbed 上跑，沒有 child.cjs；code_rules 的 CHILD_OK 有放行
 
 const opt = JSON.parse(Buffer.from(process.argv[2], "base64").toString("utf8"));
 const home = os.homedir(), abs = p => (path.isAbsolute(p) ? p : path.join(home, p));
@@ -81,7 +81,7 @@ async function waitTurn() {
     const l = tickets(), i = l.findIndex(x => x.pid === process.pid);
     if (stopped) return;
     if (i === 0 && takeLock()) return; // 兩張單子同一瞬間放下去時，再靠這把鎖擋一次
-    if (Date.now() - told > 30000) { told = Date.now(); say(`小測試機有人在用，前面是：${l.slice(0, i).map(x => x.who).join("、")}。排隊中…`); }
+    if (Date.now() - told > 30000) { told = Date.now(); say(`Homelab-testbed 有人在用，前面是：${l.slice(0, i).map(x => x.who).join("、")}。排隊中…`); }
     await nap(500);
   }
 }
@@ -302,7 +302,7 @@ async function main() {
     say(bad.length ? `✗ 沒過：${bad.join("、")}` : `✓ 都過了（${lines.join("、")}）`);
     return bad.length ? 1 : 0;
   } catch (e) {
-    if (e.message !== "prep") say(`小測試機上出錯：${e.stack}`);
+    if (e.message !== "prep") say(`Homelab-testbed 上出錯：${e.stack}`);
     return 7;
   } finally {
     if (opt.game) await closeGame();
