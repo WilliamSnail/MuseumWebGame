@@ -112,7 +112,7 @@ function godView(v) {
   if (over && !/[?&]norest\b/.test(q)) v.hi.rest = [30, 44];
   // &meta：我有元宇宙眼鏡（&meta=odds 問過勝算、&meta=habit 看過習慣、&meta=why 不能問、&meta=other 別人戴著）
   { const m = /[?&]meta(?:=([a-z]+))?/.exec(q); if (m) { const k = m[1] || "", me = v.seats.find(s => s.me), foe = v.seats.find(s => !s.me && s.st !== "fold") || v.seats[0];
-    if (k === "other") foe.lit = true; else { v.hi.have.meta = { left: 7, fee: 2000, perDay: 10 }; v.hi.why.meta = k === "why" ? "今天問滿了。" : k ? "這手問過了。" : v.phase === "play" && v.toAct === me.uid ? "" : "輪到你的時候才能用。"; }
+    if (k === "other") foe.lit = true; else { v.hi.have.meta = { left: k === "why" ? 0 : 7, fee: 2000, perDay: 10 }; v.hi.why.meta = k === "why" ? "今天問滿了。" : k ? "這手問過了。" : v.phase === "play" && v.toAct === me.uid ? "" : "輪到你的時候才能用。"; }
     if (k === "odds") { me.lit = true; v.hi.meta = { k: "odds", pct: 95 }; } if (k === "habit") { me.lit = true; v.hi.meta = { k: "habit", to: foe.uid, nick: foe.nick, hands: 12, raises: 5, caught: 2 }; }
     if (over && k) v.hi.metaOops = "小助理：剛剛是系統更新。"; } }
   if (v.hand === 12) for (const f of tried) f(v);

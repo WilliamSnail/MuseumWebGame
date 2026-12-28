@@ -7,8 +7,7 @@
 .hdi-item.off.lit i img { filter: drop-shadow(0 0 6px #74E6FF) drop-shadow(0 0 3px #A77BF2); }
 /* 小助理：自己名牌上面的兩行 */
 .hd-felt .seats-seat.at-me.hdm-asked { z-index: 6; }
-.hdm-say { position: absolute; z-index: 6; left: 0; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 8px; width: max-content; max-width: 220px; padding: 4px 12px 4px 8px; border-radius: 10px; background: #17122E; border: 1.5px solid #74E6FF; box-shadow: 0 0 12px 2px #A77BF299, 0 4px 12px #0009; color: #F4F0FF; font-family: var(--serif); line-height: 1.3; }
-.hdm-say::after { content: ""; position: absolute; left: 28px; bottom: -7px; width: 11px; height: 11px; background: #17122E; border: solid #74E6FF; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.hdm-say { position: absolute; z-index: 6; left: 0; top: calc(100% + 4px); box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: max-content; max-width: 220px; padding: 4px 12px 4px 8px; border-radius: 10px; background: #17122E; border: 1.5px solid #74E6FF; box-shadow: 0 0 12px 2px #A77BF299, 0 4px 12px #0009; color: #F4F0FF; font-family: var(--serif); line-height: 1.3; }
 .hdm-say p { margin: 0; display: grid; }
 .hdm-say b { font-size: var(--type-body); color: #9FF0FF; white-space: nowrap; }
 .hdm-say small { font-size: var(--type-tiny); white-space: nowrap; }
@@ -28,7 +27,11 @@
 @media (max-width: 760px) {
   .hdm-hab { left: 6px; right: 6px; width: auto; }
   .hdm-worn { width: 30px; height: 30px; right: -8px; top: -15px; } .hdm-worn img { width: 28px; height: 28px; }
-  .hdm-say { gap: 6px; max-width: 160px; padding: 4px 8px 4px 6px; }
+  /* 手機：蓋住自己的名牌；4 秒後只蓋名字那壹行 */
+  .hdm-say { top: 0; bottom: 0; right: 0; width: auto; max-width: none; gap: 4px; padding: 2px 4px; }
+  .hdm-say small { white-space: normal; line-height: 1.15; }
+  .hdm-say.mini { bottom: auto; height: 50%; justify-content: center; padding-block: 0; }
+  .hdm-say.mini .hdm-bot, .hdm-say.mini small { display: none; }
   .hdm-say b { font-size: var(--type-small); }
 }
 /* 小卡：兩顆鈕和這次收多少 */
@@ -36,7 +39,24 @@
 .hdi-card .hdm-go button { display: flex; align-items: center; gap: 6px; }
 .hdm-hd { min-height: 36px; }
 .hdm-hd .hdi-x { align-self: flex-start; }
-/* 手機下面兩家有人坐：名牌上面是他們的牌，小助理改蓋在自己的名牌上（美術統籌 12-28） */
-@media (max-width: 760px) { .hd-felt:has(.at-ll .seats-plate, .at-rl .seats-plate) .hdm-say { bottom: 2px; } .hd-felt:has(.at-ll .seats-plate, .at-rl .seats-plate) .hdm-say::after { display: none; } }
-/* 電腦：名牌上面是底池的字，也蓋在自己的名牌上 */
-@media (min-width: 761px) { .hdm-say { bottom: 2px; } .hdm-say::after { display: none; } }
+.hdm-ico { display: flex; } .hdm-ico svg { width: 22px; height: 22px; color: #FFD866; }
+.hdi-card.hdm-card .hdi-head small { margin-left: 6px; font-size: var(--type-tiny); font-weight: 400; color: #D9E8DC; }
+/* 手機的小卡要矮：問之前看得到公共牌 */
+@media (max-width: 760px) {
+  .nb-casino .hdi-card.hdm-card { top: 52px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px 8px 6px; }
+  .nb-casino .hdm-card > :is(.cas-turn, .hdi-turn) { display: none; }
+  .nb-casino .hdm-card .hdi-head { margin: 0; min-height: 28px; display: flex; align-items: center; padding-right: 40px; }
+  .nb-casino .hdm-card .hdi-head .hdi-x { position: absolute; right: 4px; top: 4px; min-width: 32px; min-height: 32px; width: 32px; height: 32px; }
+  .nb-casino .hdm-card .hdi-say { margin: 0; font-size: var(--type-tiny); line-height: 1.3; }
+  .nb-casino .hdm-card .hdi-say span { display: block; }
+  .nb-casino .hdm-card .hdm-fee { margin: 0; font-size: var(--type-small); line-height: 1.3; }
+  .nb-casino .hdm-card .hdm-go { display: flex; justify-content: flex-end; gap: 8px; margin: 0; }
+  .nb-casino .hdm-card .hdm-go button { min-height: 44px; margin: 0; }
+  .hdm-hab { padding: 4px 8px 6px; } .hdm-hd { min-height: 32px; margin-bottom: 2px; } .hdm-row div { padding: 2px; }
+}
+@media (max-width: 760px) { .hdm-say .hdm-bot { width: 22px; height: 22px; } .hdm-say .hdm-bot span { height: 6px; } .hdm-say .hdm-bot span:nth-child(2) { height: 10px; } .hdm-say { justify-content: center; } }
+.hdm-say { z-index: 7; }
+.hdi-item.meta .hdi-fx { letter-spacing: -.08em; }
+/* 名牌的木框佔 6px：小助理往外推，整塊蓋滿 */
+@media (max-width: 760px) { .hd-felt .hdm-say { top: -6px; right: -6px; bottom: -6px; left: -6px; width: auto; } .hd-felt .hdm-say.mini { bottom: auto; height: 26px; } }
+.hd-felt .hdi-bar .hdi-item.meta .hdi-fx { letter-spacing: -.1em; padding: 0; font-size: min(var(--type-tiny), 2.8vw); }
