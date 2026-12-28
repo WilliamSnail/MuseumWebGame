@@ -28,6 +28,7 @@ PR: 無
 
 - 桌機：買完回賭場那種重跑兩個大小都過。
 - 大標誌、同桌那兩種桌機會過，GitHub 上那次沒過的原因還沒查清楚。
+- 找過工具：tools/dev/send.cjs 只判斷有沒有動到畫面，沒有「改到哪些畫面」的算法；tools/check/redraw_cost.cjs、tools/release/deploy_gate.cjs 做的是別的事
 - 好不好玩：不適用：只是開發工具
 
 ## 還沒做、要注意
