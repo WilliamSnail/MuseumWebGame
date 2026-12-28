@@ -3,7 +3,7 @@
 //   nav：跟版面檢查一樣，每次都換網頁（手機、電腦尺寸輪流）。app：同一頁裡在大廳和棋盤之間來回，跟玩家一樣；順便看記憶體有沒有一直漲
 //   check：照版面檢查的順序量一串畫面（--screens a,b,c），每個畫面 --sizes 各一次，重複 n 輪
 //   --igpu：在小測試機上用內顯畫（不加就是用處理器畫，看開頭印的顯示卡名字）
-const fs = require("fs"), path = require("path"), os = require("os"), U = require("../check/ui_check.cjs");
+const fs = require("fs"), path = require("path"), os = require("os"), U = require("../check/ui_check.cjs"), { cdpPage } = require("./child.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; }, sleep = ms => new Promise(r => setTimeout(r, ms));
 const MODE = arg("mode", "nav"), N = +arg("n", 20), SCREEN = arg("screen", "crate:board"), LATE = +arg("late", 20) * 1000;
 const within = (p, ms) => { let t; return Promise.race([p.then(v => ({ v }), e => ({ e: e.message })), new Promise(r => { t = setTimeout(() => r({ late: true }), ms); })]).finally(() => clearTimeout(t)); };
@@ -23,8 +23,7 @@ async function autopsy(B, at) { // 卡住的現場
   const a = await procs(L), ta = new Map(a.map(p => [p.id, threads(p.id)])); await sleep(4000); const b = await procs(L); console.log(`瀏覽器本身${b.length ? "還會回" : "也不回"}`);
   for (const p of b) { const o = a.find(x => x.id === p.id) || { cpuTime: 0 }, was = new Map((ta.get(p.id) || []).map(x => [x.t, x.cpu])); console.log(`  ${p.type} ${p.id}：4 秒用了 ${(p.cpuTime - o.cpuTime).toFixed(2)} 秒 CPU，記憶體 ${mem(p.id)} MB`);
     if (/renderer|GPU/i.test(p.type)) for (const x of threads(p.id)) { const d = x.cpu - (was.get(x.t) || 0); if (d > 5 || x.state !== "S" || /Main|CrGpu|Compositor|VizCompositor|^chrome|Viz/.test(x.name)) console.log(`      ${x.name}(${x.t}) ${x.state} CPU+${d} 停在 ${x.w}`); } }
-  const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); console.log("  分頁：" + list.map(t => `${t.type} ${t.url.slice(0, 90)}`).join("｜"));
-  const page = list.find(t => t.type === "page"); if (page) { const P = await link(page.webSocketDebuggerUrl), e = await within(P.send("Runtime.evaluate", { expression: "location.href+' '+document.readyState", returnByValue: true }), 5000); console.log("  那一頁的主執行緒：" + JSON.stringify(e.late ? "不回" : e).slice(0, 300));
+  const got = await within(cdpPage(B.prof), 8000), page = got.v; console.log("  那一頁：" + (page ? page.url.slice(0, 90) : "找不到")); if (page) { const P = await link(page.webSocketDebuggerUrl), e = await within(P.send("Runtime.evaluate", { expression: "location.href+' '+document.readyState", returnByValue: true }), 5000); console.log("  那一頁的主執行緒：" + JSON.stringify(e.late ? "不回" : e).slice(0, 300));
     P.send("Debugger.enable"); P.send("Debugger.pause"); await sleep(3000); const hit = P.heard.find(d => d.method === "Debugger.paused"); console.log("  程式停在：" + (hit ? hit.params.callFrames.slice(0, 12).map(f => `${f.functionName || "?"} ${f.url.split("/").pop().split("?")[0]}:${f.location.lineNumber + 1}`).join(" ← ") : "沒有在跑程式，或停不下來")); P.close(); }
   const t = await within(L.send("Target.createTarget", { url: "about:blank" }), 8000); console.log("  開新分頁：" + (t.late ? "不回" : "可以"));
   if (t.v) { const s = (await L.send("Target.attachToTarget", { targetId: t.v.result.targetId, flatten: true })).result.sessionId, g = await within(L.send("Runtime.evaluate", { expression: "(()=>{const t=performance.now(),g=document.createElement('canvas').getContext('webgl2');if(!g)return '沒有 webgl';g.clear(16384);g.finish();const d=new Uint8Array(4);g.readPixels(0,0,1,1,6408,5121,d);return 'webgl 可以，'+Math.round(performance.now()-t)+' 毫秒'})()", returnByValue: true }, s), 10000); console.log("  新分頁的顯示卡：" + (g.late ? "不回" : g.v.result.result.value)); }
