@@ -128,6 +128,7 @@
 | **PR 貼標籤就送小測試機**：`dev/relay.cjs` 在那台常駐，查過作者和版本才用 `box.cjs --sha` 跑、結果寫回 PR；`dev/relay_ssh.cjs` 讓 PR 的程式換另一個帳號跑。做法和安全：`docs/操作/小測試機轉送.md` | `tools/dev/relay.cjs`、`relay_ssh.cjs` |
 | **在小測試機開整個遊戲**，瀏覽器開在這台（決定 0290）：一行開好、接好連接埠；`--stop` 或停掉指令就兩邊收乾淨；跟整套測試排同一個隊 | `npm run box -- game`（放背景跑）、`npm run box -- game --stop` |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit。要登入的用 `cloud -- mid`。同一個分支、同一種檢查一次只能跑一個，後送的會把前一個取消（報告寫「只回來 0 份」就是這樣），所以要看的畫面一次寫完。排隊的時間不算進等待上限；放棄等或抓不到紀錄時，照它印的 `npm run cloud -- see 編號` 接著看，不要重按 | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
+| **不用下指令，PR 貼標籤就量**：貼 `ui-check`，GitHub 量這個 PR 改到的畫面（認不出來量全部）、結果留言回 PR（12-28） | `.github/workflows/ui-check-label.yml`、`tools/check/changed_screens.cjs` |
 | **點擊檢查快滿了**：哪幾種樣子重複、誰還在量；分台用的倍數跟實際差多少。只列出來，不刪 | 先全部跑一次（`npm run cloud -- reach`），用 `gh run download 編號 -D 資料夾` 抓回來，再 `node tools/check/reach_same.cjs 資料夾`；看倍數加 `--heavy` |
 | 請 GitHub 照整張照片（這台電腦開不了瀏覽器的時候）：指名畫面，16 種大小各一張，跑完抓回來 | `npm run cloud -- reach --screens casino --photos 資料夾` |
 | iPhone 的 Safari 看畫面（`iphone_shot.cjs`）：GitHub 的 Mac 開 iPhone 模擬器，大小兩支各看五個畫面，量下面那排鈕、整頁捲動、立體畫面，照片抓回來。要 35 分鐘，手動按，一次一台 | `npm run cloud -- iphone --photos 資料夾`（`--screens lobby,codex` 只看幾個） |
