@@ -283,7 +283,7 @@ async function openBrowser(bars, extra = []) {
   const exe = findBrowser();
   if (!exe) throw new Error("找不到 Edge 或 Chrome");
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "uichk_"));
-  const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...extra, "about:blank"], { stdio: "ignore" });
+  const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...(process.platform === "linux" ? ["--enable-unsafe-swiftshader"] : []), ...extra, "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束都關乾淨（11-27）
   const page = await cdpPage(prof);
   if (!page) { kill(); throw new Error("瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }

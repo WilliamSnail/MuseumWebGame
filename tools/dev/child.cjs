@@ -75,7 +75,7 @@ function liveProfiles(root) {
   return names.filter(n => PREFIX.test(n)).map(n => { try { return { dir: nodePath.join(root, n), own: +fs.readFileSync(nodePath.join(root, n, ".owner"), "utf8") }; } catch (e) { return null; } }).filter(x => x && x.own > 0 && alive(x.own));
 }
 function browserGate(args, o = {}) {
-  const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || (process.env.CI && !o.force)) return 0;
+  const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || ((process.env.CI || process.env.MUSEUM_BOX_REMOTE) && !o.force)) return 0; // 小測試機有自己的鎖和記憶體下限（box_remote.cjs），照共用桌機的 7.5 GB 永遠等不到
   const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, begin = Date.now(), line = o.line || nodePath.join(root, "museum_browser_wait"), mineTicket = nodePath.join(line, process.pid + ".json"); let told = 0, lowSince = 0;
   const say = o.say || (t => console.error(t));
   const leave = () => { try { fs.unlinkSync(mineTicket); } catch (e) { /* 沒登記到，或已經刪了 */ } };
