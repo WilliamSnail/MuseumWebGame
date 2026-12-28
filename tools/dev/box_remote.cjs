@@ -98,8 +98,8 @@ function sweep() {
   }
 }
 
-// 開跑前看剩多少記憶體：6 支量到最多用約 1.9 GB（12-28），一支算 350 MB，不夠就少開
-function jobsFor(mb, cores) { return Math.max(2, Math.min(6, cores, Math.floor(mb / 350))); }
+// 開跑前看剩多少記憶體：6 支量到最多用約 1.9 GB（12-28），另外留 400 MB（那台剩不到 300 就要停；12-28 剩 2265 MB 開 6 支就停了），不夠就少開
+function jobsFor(mb, cores) { return Math.max(2, Math.min(6, cores, Math.floor((mb - 400) / 320))); }
 const totalMB = () => os.totalmem() / 1024 ** 2;
 function freeMB() {
   try { const m = /MemAvailable:\s+(\d+)/.exec(fs.readFileSync("/proc/meminfo", "utf8")); if (m) return +m[1] / 1024; } catch (e) { /* 不是 Linux */ }
