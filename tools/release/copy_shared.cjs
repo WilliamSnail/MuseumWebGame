@@ -100,7 +100,7 @@ function cellarData() {
   for (const name of fs.readdirSync(dir).sort()) {
     if (!/^\d{4}-W\d{2}$/.test(name)) continue;
     const wk = read(path.join(dir, name, "week.json")); if (!wk) continue; if (wk.cellarWeek) out.weeks[name] = wk.cellarWeek;
-    for (let n = 1; n <= 7; n++) { const d = read(path.join(dir, name, "d" + n + ".json")); if (d && /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") && (d.cellarScene || wk.cellarWeek)) out.days[d.date] = Object.assign({ week: name, n }, d.cellarScene ? { scene: d.cellarScene } : {}); }
+    for (let n = 1; n <= 7; n++) { const d = read(path.join(dir, name, "d" + n + ".json")); if (d && /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") && (d.cellarScene || wk.cellarWeek)) out.days[d.date] = Object.assign({ week: name, n }, d.cellarScene ? { scene: d.cellarScene } : {}, d.cellarRoom ? { mach: d.cellarRoom } : {}); }
   }
   return out;
 }

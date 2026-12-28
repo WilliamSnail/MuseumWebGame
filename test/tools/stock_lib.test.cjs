@@ -56,6 +56,21 @@ T("跟最近 14 天太像的不拿，隔得夠久可以", () => {
   const mirror = item(5, { scene: { map: a.scene.map.map(r => [...r].reverse().join("")) } }); assert.ok(K.dupe(mirror, "2027-03-05", days, stock).includes("只差 0 格"), "左右翻過來的算同一張");
   assert.ok(K.broken(item(1, { words: "" })).includes("words"));
 });
+T("劇情場景那天另外放的機關房（決定 0296）：不同層、不同的牠、名字不重複；固定房是機關房就不放", () => {
+  const boss = (f, name) => ({ put: [{ id: "boss", foe: f, name }] }), story = { id: "s-x", floor: 1, title: "甲", ...boss("f1a", "白布") };
+  const same = item(1, { scene: { floor: 1, title: "乙", ...boss("f2a", "銅牌") } }), foe = item(2, { scene: { floor: 2, title: "丙", ...boss("f1a", "銅牌") } }), title = item(3, { scene: { floor: 2, title: "甲", ...boss("f2a", "銅牌") } }), ok = item(4, { scene: { floor: 2, title: "丁", ...boss("f2b", "銅牌") } });
+  assert.ok(K.clash(same.scene, story).includes("同一層")); assert.ok(K.clash(foe.scene, story).includes("牠")); assert.ok(K.clash(title.scene, story).includes("重複")); assert.strictEqual(K.clash(ok.scene, story), "");
+  for (let d = 10; d < 20; d++) assert.strictEqual(K.pick(`2027-03-${d}`, [same, foe, title, ok], [], story).id, "st-0004");
+  assert.strictEqual(K.pick("2027-03-10", [same], [], story), null);
+  const pin = { cellarWeek: { rooms: { 2: "b2-shelves" } } }, plain = { cellarWeek: { rooms: { 1: "b1-aisle" } } };
+  const maps = require("../load_shared.cjs").load().SCENE_MAPS, machine = Object.keys(maps).find(k => maps[k].machine);
+  assert.strictEqual(K.pinned({ cellarWeek: { rooms: { [maps[machine].floor]: machine } } }), true); assert.strictEqual(K.pinned(plain), false); assert.strictEqual(K.pinned(null), false);
+  const day = { date: "2027-03-10", cellarScene: story, cellarRoom: ok.scene };
+  assert.deepStrictEqual(K.dayErrors(day, [ok], [], plain), []);
+  assert.ok(K.dayErrors(Object.assign({}, day, { cellarRoom: same.scene }), [same], [], null).join().includes("同一層"));
+  assert.ok(K.dayErrors({ date: day.date, cellarRoom: ok.scene }, [ok], [], null).join().includes("只在有劇情場景"));
+  assert.ok(K.dayErrors(day, [ok], [{ date: "2027-01-01", scene: ok.scene }], null).join().includes("用過"));
+});
 T("day:check：改過、用過、庫存沒有都擋；劇情場景不管", () => {
   const stock = [item(1), item(2)], ok = { date: "2027-03-05", cellarScene: JSON.parse(JSON.stringify(stock[0].scene)) };
   assert.deepStrictEqual(K.dayErrors(ok, stock, []), []);
