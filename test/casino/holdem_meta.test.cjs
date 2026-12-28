@@ -124,5 +124,20 @@ T("對手習慣：打了幾手、加注幾次、詐唬被抓到；離座重算",
   assert.ok(G.casHLeave(x.t, o, x.ctx, NOW + 61000).ok); assert.ok(!x.t.seats[o] || !x.t.seats[o].habit);
 });
 
+T("看習慣只能看這桌坐著的人：特殊名字不扣錢、不弄髒共用的東西", G => {
+  const x = setup(G), w = x.ctx.wallets[x.a], keep = w.chips;
+  for (const to of ["constructor", "toString", "__proto__", "Z", x.a, ""]) assert.ok(!ask(G, x, x.a, "habit", to).ok, to);
+  assert.strictEqual(w.chips, keep); assert.strictEqual(({}).habit, undefined);
+});
+T("公共牌是兩對、手上的小對子用不到：加注輸了算詐唬被抓到", G => {
+  const x = setup(G), a = x.a, b = x.others[0];
+  assert.ok(G.casHAct(x.t, a, "raise", x.t.curBet + x.t.lastRaise, x.ctx, NOW).ok);
+  x.t.seats[a].hole = [1, 14]; x.t.seats[b].hole = [0, 13]; // a 一對 2、b 一對 A；公共牌 8 8 9 9 5
+  const board = [7, 20, 8, 21, 4];
+  x.t.deck = x.t.deck.filter(c => ![1, 14, 0, 13, ...board].includes(c)).concat(board);
+  toShowdown(G, x);
+  assert.strictEqual(x.t.seats[a].habit.caught, 1);
+});
+
 console.log(`\n${pass} 過、${fail} 沒過`);
 if (fail) process.exit(1);

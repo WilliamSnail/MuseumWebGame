@@ -107,7 +107,7 @@ export function hiMetaAsk(t, uid, ask, to, ctx, hand) {
   if (hand !== t.hand) return { ok: false, write: false, stale: true, reason: "桌上已經往下打了。" };
   const why = hiMetaWhy(t, uid, ctx);
   if (why) return no(why);
-  const o = ask === "habit" ? t.seats[to] : null;
+  const o = ask === "habit" && t.order.includes(to) ? t.seats[to] : null; // 只認這桌坐著的人：直接拿網頁給的字查，"constructor" 這種也查得到東西
   if (ask === "habit" && (!o || to === uid || o.leaving)) return no("要選一位同桌的對手。");
   // 先扣錢再回答，同一筆交易
   const w = ctx.wallets[uid], h = hiFix(w), fee = hiMetaFee(t), left = mtLeft(h, ctx.day);
@@ -135,8 +135,9 @@ function mtBluffed(hole, board) {
   const cards = hole.concat(board), cat = holdemCat(holdemScore(cards));
   if (cat === 0) return true;
   if (cat > 2) return false;
-  const count = a => a.reduce((n, c) => { n[c % 13]++; return n; }, new Array(13).fill(0)), all = count(cards), pub = count(board);
-  return all.every((n, r) => n < 2 || pub[r] >= 2);
+  const count = a => a.reduce((n, c) => { n[(c % 13 + 12) % 13]++; return n; }, new Array(13).fill(0)), all = count(cards), pub = count(board); // 照大小排：2 最前、A 最後
+  const used = all.map((n, r) => (n >= 2 ? r : -1)).filter(r => r >= 0).slice(-cat); // 只看牌型真的用到的那幾對（最大的）
+  return cat === 0 || used.every(r => pub[r] >= 2);
 }
 export function hiMetaSettle(t, ctx) {
   if (!hiMetaOn() || !hiIsGod(t) || !t.res || t.res.how !== "showdown") return;
