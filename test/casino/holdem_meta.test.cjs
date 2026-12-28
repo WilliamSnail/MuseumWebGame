@@ -139,6 +139,16 @@ T("公共牌是兩對、手上的小對子用不到：加注輸了算詐唬被�
   assert.strictEqual(x.t.seats[a].habit.caught, 1);
 });
 
+T("伺服器那樣每一步存檔再讀回：打到河牌、攤牌，加注過又只有高牌照樣算詐唬被抓到", G => {
+  const x = setup(G), a = x.a, b = x.others[0], store = () => { x.t = JS(x.t); };
+  assert.ok(G.casHAct(x.t, a, "raise", x.t.curBet + x.t.lastRaise, x.ctx, NOW).ok); store();
+  for (let i = 0; i < 20 && x.t.street !== 3; i++) { const u = x.t.toAct; assert.ok(G.casHAct(x.t, u, x.t.curBet > x.t.seats[u].bet ? "call" : "check", 0, x.ctx, NOW).ok); store(); }
+  assert.strictEqual(x.t.board.length, 5);
+  x.t.seats[a].hole = [1, 19]; x.t.seats[b].hole = [0, 13]; x.t.board = [29, 47, 4, 23, 38]; store();
+  toShowdown(G, x);
+  assert.deepStrictEqual([x.t.seats[a].habit.raises, x.t.seats[a].habit.caught, x.t.seats[b].habit.caught], [1, 1, 0]);
+});
+
 T("收支紀錄：問一次記成自己那一類，不混進其他往來；畫面上兩類都有名字", G => {
   const x = setup(G), w = x.ctx.wallets[x.a], fee = Math.round(x.t.bl[1] * M(G).ask);
   assert.ok(ask(G, x, x.a, "odds").ok);
