@@ -145,7 +145,10 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
     // 畫面沒出來的時候，說得出是哪個檔沒載到，才分得出是機器還是遊戲（12-28：出現「館門打不開」，不知道少了什麼）
     const listen = async () => { B.on(d => { const p = d.params || {}, at = going.get(p.requestId); if (d.method === "Network.requestWillBeSent") going.set(p.requestId, { url: p.request.url, t: Date.now() }); else if (d.method === "Network.loadingFinished") going.delete(p.requestId); else if (d.method === "Network.loadingFailed") { going.delete(p.requestId); if (!p.canceled) miss.push(`${at && at.url} ${p.errorText}`); } else if (d.method === "Network.responseReceived" && p.response.status >= 400 && !/favicon/.test(p.response.url)) miss.push(`${p.response.url} ${p.response.status}`); }); await B.send("Network.enable"); };
     const why = async () => `${await E("(document.querySelector('#nofile b')||{}).textContent||''").catch(() => "")}｜沒載到：${miss.slice(0, 5).join("、") || "沒有"}｜還在等：${[...going.values()].slice(0, 5).map(x => `${x.url} ${Math.round((Date.now() - x.t) / 1000)} 秒`).join("、") || "沒有"}｜程式出錯：${(await E("(window.__errs||[]).join('、')").catch(() => "")) || "沒有"}`;
-    const drawn = async (js, tag) => { const ok = await until(js, 30000); if (stuck) throw new Error("超過時限"); say(ok, tag + (ok ? "：有畫出來" : "：沒有畫出來。" + await why())); };
+    // 只有「連不上這台自己開的網頁伺服器」才像玩家一樣重新整理一次，印 ⚠ 留紀錄；檔案不見、程式出錯、單純沒畫出來都不重開（12-28 GitHub：開幾百次網頁遇到一次）
+    const refused = () => miss.length > 0 && miss.every(x => x.startsWith(srv.url) && /net::ERR_CONNECTION_(REFUSED|RESET)$/.test(x));
+    const wait = async (js, ms, tag, again) => { const end = Date.now() + ms; for (;;) { if (await until(js, 1000)) return true; if (stuck || refused() || Date.now() > end) break; } if (stuck || !refused()) return false; console.log(`⚠ ${tag}：這台的網頁伺服器沒接住，重新整理一次：${miss.slice(0, 3).join("、")}`); miss = []; await again(); return until(js, ms); };
+    const drawn = async (js, tag, again) => { const ok = await wait(js, 30000, tag, again); if (stuck) throw new Error("超過時限"); say(ok, tag + (ok ? "：有畫出來" : "：沒有畫出來。" + await why())); };
     const fresh = async (w, h, ph) => {
       clearTimeout(timer); miss = []; going.clear();
       if (!SAME && B) { B.close(); B = null; }
@@ -160,10 +163,10 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
         const t0 = Date.now(), tag = `${k}_${n}`; stuck = "";
         try {
         await fresh(w, h, ph);
-        await open(c); if (!c.begin) await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`);
-        if (c.begin) { if (!(await until(c.ready, 30000))) { if (stuck) throw new Error("超過時限"); say(false, tag + "：畫面沒有出來。" + await why()); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
-        if (c.still) { await pic(tag); for (const [name, url] of c.more || []) { await fresh(w, h, ph); await open({ url }); await drawn(c.ready, `${tag}_${name}`); await sleep(3500); await pic(`${tag}_${name}`); } const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
-        if (!(await until("__fx.held()", 40000))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
+        const arm = () => E(`__fx.arm(${c.on ? `'${c.on}'` : ""});1`); await open(c); if (!c.begin) await arm();
+        if (c.begin) { if (!(await wait(c.ready, 30000, tag, () => open(c)))) { if (stuck) throw new Error("超過時限"); say(false, tag + "：畫面沒有出來。" + await why()); await pic(tag + "_沒出來"); continue; } await sleep(3500); if (c.load) await E(c.load); await pic(tag + "_0之前"); await E(`__fx.arm(${c.on ? `'${c.on}'` : ""});${c.begin};1`); }
+        if (c.still) { await pic(tag); for (const [name, url] of c.more || []) { await fresh(w, h, ph); await open({ url }); await drawn(c.ready, `${tag}_${name}`, () => open({ url })); await sleep(3500); await pic(`${tag}_${name}`); } const e = await E("__errs.join('｜')"); say(!e, `${tag}：沒有出錯 ${e}`); continue; } // 本來就停著的，照一張就好
+        if (!(await (c.begin ? until("__fx.held()", 40000) : wait("__fx.held()", 40000, tag, async () => { await open(c); await arm(); })))) { say(false, `${tag}：沒有演 ${await E("__errs.join('｜')")}`); await pic(tag + "_沒演"); continue; }
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
         for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");
         await E("__fx.go();1"); await sleep(900); await pic(tag + "_完"); const errs = await E("__errs.join('｜')");
