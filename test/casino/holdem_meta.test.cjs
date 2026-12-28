@@ -139,5 +139,13 @@ T("公共牌是兩對、手上的小對子用不到：加注輸了算詐唬被�
   assert.strictEqual(x.t.seats[a].habit.caught, 1);
 });
 
+T("收支紀錄：問一次記成自己那一類，不混進其他往來；畫面上兩類都有名字", G => {
+  const x = setup(G), w = x.ctx.wallets[x.a], fee = Math.round(x.t.bl[1] * M(G).ask);
+  assert.ok(ask(G, x, x.a, "odds").ok);
+  const last = w.cf[w.cf.length - 1]; assert.strictEqual(last.k, "metaAsk"); assert.strictEqual(last.o, fee); assert.strictEqual(w.cfc, w.chips);
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../web/src/rooms/bank/bank_cash.js"), "utf8");
+  for (const k of ["metaBuy", "metaAsk"]) assert.ok(new RegExp("\\b" + k + ": \"").test(src), k);
+});
+
 console.log(`\n${pass} 過、${fail} 沒過`);
 if (fail) process.exit(1);
