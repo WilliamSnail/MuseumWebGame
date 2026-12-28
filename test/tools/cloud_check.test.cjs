@@ -31,7 +31,7 @@ assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id =
   assert.deepStrictEqual([stale(mk(1.6)).length, stale(mk(.5)).length, stale(mk(1.1)).length, stale(mk(1.6).slice(0, 5)).length], [1, 1, 0, 0], "倍數差兩成以上要提醒"); assert.ok(/還有空位/.test(stale(mk(.5))[0]) && /超過時間/.test(stale(mk(1.6))[0])); }
 { // 同一頁量兩次的不量，接手的那種一定要在，不然就沒人量了
   const has = R.SCREENS.filter(s => !s.named).map(R.keyOf); for (const [a, b] of Object.entries(R.SAME)) { assert.ok(!has.includes(a), a + " 不用再量"); assert.ok(has.includes(b), a + " 靠 " + b + " 量，那個不見了：把 " + a + " 從 SAME 拿掉"); } }
-const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "減少動態", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機"].includes(x.name) && !/^立體動畫\d$/.test(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
+const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "減少動態", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機", "換頁卡不卡"].includes(x.name) && !/^立體動畫\d$/.test(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/check/swap_check.cjs"]); assert.ok(plan("ui").some(x => x.name === "畫面交換"));
 assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); { const l = plan("ui").filter(x => /^立體動畫/.test(x.name)).map(x => x.cmd[x.cmd.indexOf("--only") + 1].split(",")); assert.deepStrictEqual(l.flat().sort(), Object.keys(require("../../tools/check/fx_shot.cjs").CASES).sort(), "拆成幾份，每一種剛好量一次"); assert.ok(l.length === 7 && plan("ui").filter(x => /個畫面/.test(x.name)).length >= 3, "拆出來的不搶量畫面的機器"); }
