@@ -362,7 +362,7 @@ function checkNpc({ npcs = [], bad = [], ledger = null, banned = null, clients =
     }
   });
 
-  // 委託人 20 位要整批搬進來，名字和 note 不改（Yuga 寫的文字以 Yuga 的為準）
+  // 委託人 20 位要整批搬進來，名字和 note 不改（Yuga 寫的，不要隨手蓋掉）
   const CL = clients || (G.CLIENTS || []);
   CL.forEach(c => { const n = npcs.find(x => x && x.kind === "client" && x.name === c.name); if (!n) E("content/npc", `委託人「${c.name}」（shared/core/content.js CLIENTS）還沒搬進來`); else if (n.note !== c.note) E(`content/npc/${n.__file || n.id}`, `note 要跟 CLIENTS 原文壹樣：「${c.note}」`); });
   npcs.filter(n => n && n.kind === "client" && !CL.some(c => c.name === n.name)).forEach(n => W(`content/npc/${n.__file || n.id}`, "這位委託人不在 shared/core/content.js 的 CLIENTS 裡（新的委託人要程式端也接上，否則委託不會用到他）"));
