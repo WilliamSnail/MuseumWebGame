@@ -130,7 +130,7 @@ function once(kind, screens) {
   const r = G().dispatch(WF, { kind, screens, sizes: "", parallel: PARALLEL }, { ref: branch(), maxMs: C.WAIT_MIN * 60000, noRetry: true, queueMin: 0, wait: C.waitOpts(), onId: (id, url) => console.log(url) });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "daily_run_"));
   try {
-    gh(["run", "download", String(r.id), "--repo", G().REPO, "-D", dir], { ok: true });
+    gh(["run", "download", String(r.id), "--repo", G().REPO, "-p", `out-${kind}-*`, "-D", dir], { ok: true });
     const texts = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))).filter(f => f.endsWith(".txt")).map(f => fs.readFileSync(f, "utf8"));
     const s = C.sum(kind, dir, want), list = s.ok && r.ok ? [] : problems(kind, s.rows, texts, s.less);
     if (!r.ok && !list.length) list.push({ screen: "整組", what: NOID, sizes: [], job: "" }); // GitHub 說沒過、抓回來看不出哪裡

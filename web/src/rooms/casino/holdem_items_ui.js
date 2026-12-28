@@ -119,7 +119,7 @@ export function itemBar(st, v, act) {
     const el = h("button", { type: "button", class: "hdi-item " + (worn(k) ? "lit " : "") + k + (why && !again ? " off" : "") + (n === 0 ? " out" : "") + (st.item === k ? " on" : ""), "aria-label": it.name + (n == null ? "" : `，剩 ${n} ${it.unit || "次"}`) + (again ? "，再看壹次" : why ? "，" + why : ""), "aria-expanded": String(st.item === k), onClick: () => (Date.now() - (st.flipAt || 0) < 600 ? null : again ? ((st.metaClosed = null), act.redraw()) : k === "regret" && !why ? act.use(k) : act.item(st.item === k ? null : k)) },
       h("i", null, deskPic(worn(k) ? "meta-on" : modelOf(hi, k))),
       h("span", { class: "hdi-plate" }, h("span", { class: "hdi-name" }, h("b", null, k === "ring" && window.innerWidth <= 760 ? "戒指" : it.tiny && window.innerWidth <= 1500 ? it.tiny : it.short), n == null ? null : h("em", null, n === 0 ? "用完" : String(n))),
-        it.fx ? h("small", { class: "hdi-fx" }, again ? "再看壹次" : it.fx()) : null)); // 短效果：能用的時候亮（決定 0286）
+        it.fx ? h("small", { class: "hdi-fx" }, again ? "再看" : it.fx()) : null)); // 短效果：能用的時候亮（決定 0286）
     if (flipped && k0 === "regret") requestAnimationFrame(() => itemFlip(el.querySelector("i"), { back: meta }));
     return el;
   };
