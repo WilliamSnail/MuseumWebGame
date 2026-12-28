@@ -106,3 +106,8 @@
 @media (max-width: 380px) {
   .l2-map.port > .wkc-tag { left: 37%; width: 40px; }
 }
+/* 矮手機有寵物：打字列讓地圖變矮，直牌收短、往上，才不會蓋到銀行的「新」和名牌 */
+@media (max-width: 380px) and (max-height: 700px) {
+  .l2.has-pet .l2-map.port > .wkc-tag { top: 56%; left: calc(37% + 2px); width: 36px; padding: 3px 0; }
+  .l2.has-pet .l2-map.port > .wkc-tag .wkc-fan { display: none; }
+}

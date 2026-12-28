@@ -171,6 +171,14 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 .l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk { left: 3px; top: 3px; padding: 1px 4px; font-size: .68rem; line-height: 1.15; } /* 橫式的展廳最窄：固定兩行 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
 .l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk b { display: flex; flex-direction: column; align-items: center; }
 .l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk .wkc-fan { display: none; }
+/* 矮手機有寵物：打字列讓房間只剩四十幾 px 高，小牌只寫「主打」壹行，才不壓房名 */
+@media (max-width: 380px) and (max-height: 700px) {
+  .l2.has-pet .l2-map.port .l2-room .l2-wk { top: 1px; left: 1px; padding: 0 2px; border-width: 1px; font-size: .55rem; line-height: 1.05; letter-spacing: 0; } /* 字級略過：地圖上的小牌照房間寬度縮 */
+  .l2.has-pet .l2-map.port .l2-room .l2-wk b span:first-child { display: none; }
+  .l2.has-pet .l2-map.port .l2-room:is([data-room="fusion"], [data-room="pillow"]) .l2-wk { top: 17px; border-width: 0 1px; font-size: .5rem; line-height: 1.1; } /* 窄房間：夾在人數和房名中間 */ /* 字級略過 */
+  .l2.has-pet .l2-map.port .l2-room[data-room="bank"] .l2-wk { top: auto; bottom: -12px; left: 50%; right: auto; transform: translateX(-50%); }
+  .l2.has-pet .l2-map.port .l2-room[data-room="origin"] .l2-wk { top: 0; }
+}
 .l2-cellar { position: absolute; display: block; pointer-events: none; }
 .l2-who { position: absolute; top: 7%; left: 5%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }
 .l2-who i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 3px; border-radius: 9px; font-size: .68rem; color: #fff; max-width: 9em; overflow: hidden; text-overflow: ellipsis;
