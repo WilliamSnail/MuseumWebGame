@@ -55,6 +55,7 @@ export const CAS_STOCK_LEV = {
   levCredit: "你的信用 {level} 級，倍數最多 {max}×。{next}",
   levNext: "信用 {level} 級可以開到 {lev}×。",
   unlockNext: "再 {pts} 點信用升到 {level} 級，就能開到 {lev}×。",
+  unlockFx: "股票的倍數已經全部解鎖。外匯再 {pts} 點信用升到 {level} 級，就能開到 {lev}×。",
   unlockAll: "倍數已經全部解鎖。",
   owedNote: "今天館裡賠出去的錢到上限了，你賺的 {over} 先記著，之後有空間再補給你。",
   paidNote: "之前記著沒付的賺款補發了 {paid}。{left}",
