@@ -329,6 +329,7 @@ const STEPS = [
   ["CI 不跳過任何測試（run_all、ci.yml、deploy.yml 都沒有偷跳；ship 的內容判斷共用，11-16）", ["test/tools/ci_skip.test.cjs"]],
   ["函式這包的指紋（沒變就不部署函式，deploy.yml，11-16）", ["test/tools/fn_hash.test.cjs"]],
   ["部署前要不要重跑測試（tree 跟 PR 的 CI 測過的完全一樣才跳過，其他照跑；deploy.yml 的 test／prepare 並行、deploy 等兩個，11-16）", ["test/tools/deploy_gate.test.cjs"]],
+  ["GitHub 流程每個工作都有時間上限；測試卡住逾時才自動重跑一次（12-28）", ["test/tools/workflow_limits.test.cjs"]],
   ["給 AI 重複用的腳本", ["test/tools/tools.test.cjs"]],
   ["ui:check 不連到別人的 dev server（11-22）：預設找空的埠、埠被占著就報錯、--url 警告並比對是不是這個資料夾的", ["test/tools/ui_check_server.test.cjs"]],
   ["假伺服器（11-22，讓賭場、銀行不用登入就能看）：畫面叫的動作都有假資料或列為不處理、假資料沒有真人資料、錄製腳本和假伺服器 key 一致", ["test/web/mock_net.test.cjs"]],

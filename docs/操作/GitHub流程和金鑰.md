@@ -34,6 +34,7 @@
 | `discord-log.yml` | 看 Yuga Bot 每個指令花多久（只印時間、狀態碼、耗時） | 查 bot 慢、沒回應 |
 | `firebase-task.yml` | 正式 Firebase 的固定動作（決定 0038、0158） | 只讀的 AI 自己跑；**會寫東西的只有翊文要求時** |
 | `ci.yml`、`browser-check.yml`、`browser-cancel.yml`、`actions-health.yml`、`fn-watch.yml`、`schedule-health.yml` | PR 的測試和打包；`npm run cloud` 的瀏覽器檢查和取消；每天的自動流程健康檢查（第六節）；伺服器錯誤巡查（`伺服器除錯.md`）；早上看今天的劇情有沒有放 | 自動跑，或由工具按 |
+| `stuck-rerun.yml` | CI、部署的測試卡住逾時（不是沒過）就重跑一次；已經開始部署、或 main 往前了不重跑 | 自動跑，不用按 |
 | `discord-digest.yml` | 手動補發館訊（欄位 `dry` 填 true 只印） | 漏發的時候 |
 | `discord-scheduled.yml`、`weekly-board.yml`、`deploy.yml` | 定時館訊、每週榜單、合併後部署（部署完補發到期的館訊；還沒到時間，由 `discord-wait.yml` 等到 08:30）。預約公告 12-06 起每 15 分鐘檢查一次（台灣每小時 05、20、35、50 分），改 `announce.json` 不用再跑 `announce:sync` | 自動跑，不用按 |
 
