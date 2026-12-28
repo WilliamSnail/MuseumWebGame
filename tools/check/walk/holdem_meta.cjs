@@ -96,7 +96,10 @@ walk(async () => {
     const end = await finish(), b = await view(B);
     ck(`攤牌、${wrong ? "講錯：打完有那一句，兩邊一樣" : "沒講錯：沒有那一句"}`, wrong ? !!end.hi.metaOops && b.hi.metaOops === end.hi.metaOops : !end.hi.metaOops && !b.hi.metaOops, `${end.res && end.res.how} ${end.hi.metaOops || ""}`);
     ck("打完後兩邊資料沒有 wrong", !leak(end) && !leak(b));
-    if (wrong) { await sleep(1200); await A.shot("20_打完那句"); await B.shot("20_打完那句"); }
+    if (wrong) for (const X of [A, B]) { // 攤牌動畫跑完那一句才出來
+      const seen = await X.until(`[...document.querySelectorAll(".hdi-notes")].some(n => n.getClientRects().length && n.textContent.includes(${JSON.stringify(end.hi.metaOops || "（沒有那一句）")}))`, "打完那一句", 20000).then(() => true, () => false);
+      ck(`${X.nick} 畫面上看得到打完那一句`, seen); await X.shot("20_打完那句");
+    }
   }
   { const v = await turn(A, hand); hand = v.hand; ck("新的一手：上一手的答案清掉", !v.hi.meta);
     await H(A, { act: "item", item: "meta", ask: "odds", hand }); const t = await doc(tdoc); t.seats[A.uid].hi.meta.wrong = true; await save(tdoc, t);
