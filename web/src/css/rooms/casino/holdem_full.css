@@ -85,7 +85,7 @@
 @media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-lu, .at-ru) .blackjack-spot b { position: relative; z-index: 2; padding: 0 4px; border-radius: 6px; background: rgba(12, 24, 16, .85); } }
 /* 攤牌以後說話（手機）：泡泡不蓋名牌上的輸贏，也不蓋別人翻開的牌。左右四家只蓋名字那行；上面那家收窄，放在兩邊的牌中間 */
 @media (max-width: 760px) {
-  .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me) > .seats-bub.seats-bub { bottom: 18px; min-height: 24px; padding-block: 0; font-size: var(--type-tiny); line-height: 1.1; }
+  .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me) > .seats-bub.seats-bub { bottom: 19px; min-height: 24px; padding-block: 0; font-size: var(--type-tiny); line-height: 1.1; }
   .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me):has(> .seats-bub) .seats-line { visibility: visible; }
   .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me):has(> .seats-bub) .seats-face { visibility: hidden; }
   .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat.at-top > .seats-bub.seats-bub { left: calc(50% - 20px); right: auto; translate: -50% 0; width: max-content; max-width: 104px; white-space: normal; padding: 1px 6px; font-size: var(--type-tiny); line-height: 1.15; }
@@ -94,7 +94,7 @@
 @media (max-width: 760px) { .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me):has(> .seats-bub) > .seats-plate .seats-line.seats-line { translate: 0 2px; } }
 /* 立體桌上面那家的位子比平面桌靠右：泡泡往左，才不蓋右邊那家翻開的牌。下面那行輸贏比較低，左右四家的泡泡往上一點 */
 @media (max-width: 760px) { .hd-felt.hd-felt.hd-felt.gl:is(:has(.hd-result), :has(.hd-shown)) .seats-seat.at-top > .seats-bub.seats-bub { left: calc(50% - 57px); max-width: 100px; } }
-@media (max-width: 760px) { .hd-felt.hd-felt.hd-felt.gl:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me) > .seats-bub.seats-bub { bottom: 21px; line-height: 1.05; } }
+@media (max-width: 760px) { .hd-felt.hd-felt.hd-felt.gl:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me) > .seats-bub.seats-bub { bottom: 22px; line-height: 1.05; } }
 /* 矮手機攤牌：「沒發出來的」不壓到自己的牌；名字的虛線和下面的輸贏隔開 */
 @media (max-width: 760px) and (max-height: 690px) {
   .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .hdi-notes.hdi-notes { top: calc(44% + 46px); }
@@ -102,3 +102,11 @@
 }
 /* 電腦攤牌的三句公布：左上角那裡是左邊那家翻開的牌，改放左邊上下兩家中間的空桌面 */
 @media (min-width: 761px) { .hd-felt.hd-felt.hd-felt:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { top: 37%; left: 17%; right: auto; } }
+/* 手機小地方（12-29）：名字兩行的名牌比較高，打牌中的泡泡往上一點；四人攤牌矮手機公共牌往下，不蓋左右兩家的輸贏；三句公布不限寬，置中不壓兩邊的牌和小牌 */
+@media (max-width: 760px) { .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(:has(.hd-result, .hd-shown)) :is(.at-ll, .at-rl):has(.seats-name.long) > .seats-bub.seats-bub { bottom: calc(100% - 20px); } }
+@media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hd-felt:has(.hd-result, .hd-shown):not(:has(:is(.at-ll, .at-rl) .seats-plate)) .hd-board { translate: 0 7px; } }
+@media (max-width: 760px) { .hd-felt.hd-felt.hd-felt.hd-felt.hd-felt.hd-felt.hd-felt:has(.hd-shown) .hdi-notes.hdi-notes p:has(span:nth-child(3)) { max-width: none; padding-inline: 2px; font-size: var(--type-tiny); line-height: 1.17; letter-spacing: -.3px; } }
+@media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt.hd-felt.hd-felt.hd-felt.hd-felt:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { margin-top: -4px; } }
+
+@media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hd-felt.hd-felt.hd-felt.hd-felt.hd-felt:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { margin-top: -10px; } }
+@media (max-width: 760px) and (min-height: 760px) { .hd-felt.hd-felt.hd-felt.hd-felt.hd-felt.hd-felt.hd-felt:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { margin-top: -2px; } }
