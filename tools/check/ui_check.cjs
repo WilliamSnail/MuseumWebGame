@@ -341,21 +341,25 @@ async function inspect(B, base, scr, size, opts) {
 }
 
 // 一格一格量，每一格有時限：瀏覽器的指令一個不回就會永遠等（12-28：小測試機停在立體棋盤十幾分鐘，整趟不結束）。
-// 超過的記成「沒測到」、換一個新的瀏覽器接著量；連三格都超過就不量了。
+// 超過時限就換一個新的瀏覽器、同一格再量一次（12-28 抓到：離開立體棋盤時 Page.navigate 不回，換瀏覽器就量得到）。
+// 兩次都超過的記成「沒測到」；連三格都沒測到就不量了。
 async function eachCell(cells, open, look, limitMs) {
-  const done = [], stuck = []; let B = await open(), row = 0;
+  const done = [], stuck = [], again = []; let B = await open(), row = 0;
   try {
     for (const c of cells) {
       if (row >= 3) { stuck.push(Object.assign({ at: "連三格超過時限，後面沒量" }, c)); continue; }
-      let t; const late = new Promise(r => { t = setTimeout(() => r("late"), limitMs); });
-      const p = look(B, c).then(v => ({ v }), err => ({ err }));
-      const got = await Promise.race([p, late]); clearTimeout(t);
-      if (got !== "late") { row = 0; done.push(Object.assign({}, c, got.err ? { error: got.err.message } : got.v)); continue; }
-      stuck.push(Object.assign({ at: B.pending() }, c)); row++;
-      B.close(); B = await open();
+      for (let n = 0; n < 2; n++) {
+        let t; const late = new Promise(r => { t = setTimeout(() => r("late"), limitMs); });
+        const p = look(B, c).then(v => ({ v }), err => ({ err }));
+        const got = await Promise.race([p, late]); clearTimeout(t);
+        if (got !== "late") { row = 0; done.push(Object.assign({}, c, got.err ? { error: got.err.message } : got.v)); break; }
+        const at = B.pending();
+        B.close(); B = await open();
+        if (n) { stuck.push(Object.assign({ at }, c)); row++; } else again.push(Object.assign({ at }, c));
+      }
     }
   } finally { B.close(); }
-  return { done, stuck };
+  return { done, stuck, again };
 }
 async function main() {
   if (process.argv.includes("--help")) { console.log(fs.readFileSync(__filename, "utf8").split(/\r?\n(?!\/\/)/)[0]); return 0; } // 只印說明：以前打 --help 會真的開瀏覽器整套跑（12-23）
@@ -377,11 +381,13 @@ async function main() {
   const skipped = picked.filter(s => s.needLogin && !a.includes("--try-login"));
   const cells = picked.filter(s => !skipped.includes(s)).flatMap(scr => sizes.map(size => ({ scr, size })));
   const LIMIT = +(process.env.MUSEUM_UI_CELL_S || 180);
-  let report, stuck;
+  let report, stuck, again;
   try {
-    ({ done: report, stuck } = await eachCell(cells, openBrowser, async (B, c) => { const r = await inspect(B, base, c.scr, c.size, opts); if (!opts.json) process.stdout.write("."); return r; }, LIMIT * 1000));
+    ({ done: report, stuck, again } = await eachCell(cells, openBrowser, async (B, c) => { const r = await inspect(B, base, c.scr, c.size, opts); if (!opts.json) process.stdout.write("."); return r; }, LIMIT * 1000));
   } finally { if (srv) srv.proc.kill(); }
   if (!opts.json) process.stdout.write("\n");
+  // 重量過的照樣印出來，不藏起來
+  if (!opts.json && again.length) console.log(`⚠ 卡住、換瀏覽器重量過的：${again.map(c => `${c.scr.id}@${c.size}（${c.at}）`).join("、")}`);
   const all = summarize(report), sp = splitKnown(all, readKnown(), report), problems = a.includes("--all") ? all : sp.fresh;
   if (opts.json) { console.log(JSON.stringify({ report, skipped: skipped.map(s => s.id), fresh: sp.fresh.map(problemKey), known: sp.old.map(problemKey), fixed: sp.fixed, stuck: stuck.map(c => c.scr.id + "@" + c.size) }, null, 1)); process.exit(sp.fresh.length || stuck.length ? 1 : 0); }
   print(report, skipped, problems, a.includes("--all") ? sp.old.length : 0, stuck.length);
