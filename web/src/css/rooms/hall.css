@@ -135,16 +135,16 @@ body[data-screen="hall"] { background: radial-gradient(36% 44% at 26% 4%, #ffd98
    原本三樣擠同壹排，畫和紙多的時候旗子只剩壹條，字往下排、把展台擠到不見（12-28） */
 @media (min-width: 1000px) { .xh-wall { container: xh-wall / inline-size; } }
 @media (min-width: 1000px) and (min-height: 701px) { @container xh-wall (max-width: 1130px) {
-  .xh-up { grid-template: "mid mid" auto "left pics" auto / minmax(0, 1fr) auto; gap: 8px 14px; padding: 10px 16px 0; }
-  .xh-left { grid-area: left; } .xh-pics { grid-area: pics; } .xh-mid { grid-area: mid; display: flex; align-items: center; justify-content: center; gap: 10px; }
-  .xh-flag, .xh-flag.on { flex: 0 1 auto; min-width: 0; max-width: none; padding: 4px 26px 6px; } .xh-flag small, .xh-flag h2 { display: inline; vertical-align: middle; } .xh-flag small { margin-right: 10px; } .xh-flag h2, .xh-flag.on h2 { font-size: 24px; } .xh-flag:not(.on) { padding: 4px 12px 6px; text-wrap: balance; } .xh-flag:not(.on) h2 { font-size: 19px; } .xh-flag p { font-size: var(--type-small); line-height: 1.4; } .xh-show { flex: none; }
-  .xh-score { width: 88px; height: 88px; } .xh-score b { font-size: 32px; } .xh-score span { display: none; }
+  .xh-up { grid-template: "mid mid" auto "left pics" auto / minmax(0, 1fr) auto; gap: 8px 12px; padding: 8px 16px 0; }
+  .xh-left { grid-area: left; } .xh-pics { grid-area: pics; } .xh-mid { grid-area: mid; display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .xh-flag, .xh-flag.on { flex: 0 1 auto; min-width: 0; max-width: none; padding: 4px 26px 6px; } .xh-flag small, .xh-flag h2 { display: inline; vertical-align: middle; } .xh-flag small { margin-right: 8px; } .xh-flag h2, .xh-flag.on h2 { font-size: 24px; } .xh-flag:not(.on) { padding: 4px 12px 6px; text-wrap: balance; } .xh-flag:not(.on) h2 { font-size: 19px; } .xh-flag p { font-size: var(--type-small); line-height: 1.4; } .xh-show { flex: none; } /* 字級略過：大旗、評分 */
+  .xh-score { width: 88px; height: 88px; } .xh-score b { font-size: 32px; } .xh-score span { display: none; } /* 字級略過：大旗、評分 */
 } } /* 字級略過：大旗、評分 */
 @media (min-width: 1000px) and (max-height: 700px) { .xh-papers { gap: 2px; } .xh-papers .xh-paper { min-height: 0; height: 44px; padding: 2px; line-height: 1.15; } } /* 兩張紙加起來跟畫壹樣高，不佔展台的地方 */
 /* 又窄又矮：只剩壹排，評分縮小（再窄，名牌放到評分下面），旗子只有名字（條件在左邊的主題卡） */
 @media (min-width: 1000px) and (max-height: 700px) { @container xh-wall (max-width: 860px) {
-  .xh-up { grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; } .xh-left { gap: 6px; } .xh-left:has(.xh-plates) .xh-score { width: 56px; height: 56px; } .xh-left:has(.xh-plates) .xh-score :is(small, span) { display: none; } .xh-left:has(.xh-plates) .xh-score b { font-size: 24px; }
-  .xh-flag.on { padding: 2px 12px 5px; } .xh-flag.on h2 { font-size: 21px; letter-spacing: .04em; } .xh-show { padding: 0 8px; }
+  .xh-up { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; } .xh-left { gap: 6px; } .xh-left:has(.xh-plates) .xh-score { width: 56px; height: 56px; } .xh-left:has(.xh-plates) .xh-score :is(small, span) { display: none; } .xh-left:has(.xh-plates) .xh-score b { font-size: 24px; } /* 字級略過：大旗、評分 */
+  .xh-flag.on { padding: 2px 12px 4px; } .xh-flag.on h2 { font-size: 21px; letter-spacing: .04em; } .xh-show { padding: 0 8px; } /* 字級略過：大旗、評分 */
 } @container xh-wall (max-width: 760px) { .xh-left { flex-direction: column; gap: 2px; } } } /* 字級略過：大旗、評分 */
 /* 更矮的視窗（1366×650 這種）：旗子只留主題名，條件在左邊的主題卡 */
 @media (min-width: 1000px) and (max-height: 700px) { .xh-flag small, .xh-flag p { display: none; } .xh-flag h2 { margin: 0; } .xh-flag.on { padding: 2px 46px 5px; } .xh-show { min-height: 40px; } .xh-wall .xh-pic span, .xh-wall .xh-pic small { display: none; } .xh-score { width: 76px; height: 76px; } }
