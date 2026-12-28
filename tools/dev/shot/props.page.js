@@ -23,6 +23,7 @@ async (only, extra) => {
 
   // 德州牌桌道具的小圖：造型在 web/src/rooms/casino/holdem_things_3d.js。離中心最遠的點剛好碰到圖邊：放進圓圈每樣都壹樣滿
   const X4 = await import("/src/rooms/casino/holdem_things_3d.js"); const one = (id, more) => () => { const it = X4.makeIcon(id), g = it.g, v = new T.Vector3(); g.updateMatrixWorld(true); const m = new T.Box3().setFromObject(g, true).getCenter(new T.Vector3()); let far = 0; g.traverse(o => { const p = o.geometry && o.geometry.attributes.position; if (p) for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); far = Math.max(far, Math.hypot(v.x - m.x, v.y - m.y)); } }); return { obj: g, wait: it.parts.wait, layers: { "": g }, w: 144, h: 144, cam: { at: m.toArray(), from: [m.x, m.y + 1.2, m.z + 15.9], see: far * 2.06 }, ...(more && more(g)) }; }; X4.ITEM_IDS.forEach(id => { MAKE["casino/item-" + id] = one(id); MAKE["casino/turn-" + id] = one(id, g => { const y = g.rotation.y; return { w: 120, h: 120, frames: 32, turn(k) { g.rotation.y = y - 0.62 * Math.cos(k * Math.PI); } }; }); }); // turn-：小卡裡慢慢轉的，32 格排成壹長條，從左轉到右（來回播）
+  delete MAKE["casino/turn-meta-on"];
 
   if (extra) { for (const k in MAKE) delete MAKE[k]; Object.assign(MAKE, await extra(T, { mat, add, push, rect, box })); } // --page 另外給的模型：只畫那壹份
 
