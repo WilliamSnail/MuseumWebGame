@@ -260,7 +260,7 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     if (screen === "hall" && arg === "pick") { go("hall", {}, { action: false }); setTimeout(() => $(".xh-p.none").click(), 300); return; } // #hall:pick：點空展台打開的大格子
     if (screen === "hall" && arg === "gift") { P.injured = { ...P.injured, [Object.keys(P.pepes)[1]]: "2099-01-01" }; go("hall", {}, { action: false }); setTimeout(() => { PANELS.giftTo({ id: "t", nick: "測試館友" }); $(".pg-card .strip-item:not(:has(.used))").click(); }, 300); return; } // #hall:gift：送佩佩，已經選了壹隻；有壹隻受傷的排在最後
     if (screen === "commission" && arg === "pick") { go("commission", {}, { action: false }); setTimeout(() => $(".nc-pick").click(), 300); return; } // #commission:pick：委託單的「挑壹隻交」
-    // #hall:theme（掛起主題、每座都有作品）、:light（同壹間，演主題成立的燈，網址要加 &notice）、:week（本週特展）、:friend（館友的展廳，假資料，不連伺服器）
+    // #hall:wall（牆上最擠的樣子）、#hall:theme（掛起主題、每座都有作品）、:light（同壹間，演主題成立的燈，網址要加 &notice）、:week（本週特展）、:friend（館友的展廳，假資料，不連伺服器）
     // #hall:deco：拿到全部的裝飾，換上寶箱展台和花畫框（:silver、:copper 換顏色；最後加 :open 打開換裝飾的小窗）。#hall:friend:gold：館友的展廳也換上
     if (screen === "hall" && arg === "deco") {
       const c = ["silver", "copper"].includes(extra) ? extra : "gold"; LIMITED_ITEMS.filter(x => x.kind === "deco").forEach(x => grantLimited(P, x.id, "2026-12-24")); [`chest-${c}`, `orn-${c}`].forEach(id => wearDeco(P, id));
@@ -279,10 +279,14 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
       P.coopReports = ["舊畫框的那一趟", "積灰的儲藏室"].map((title, i) => ({ id: "dev-r" + i, title, date: "2026-12-0" + (i + 1), floors: [i + 1], members: [{ name: "你", san0: 60, san1: 52, insp: 3 }], lines: [{ k: "ok", t: "走到底了。" }] })); P.hallReport = "dev-r0"; UI.reportPreview = true;
       go("hall", {}, { action: false }); setTimeout(() => [...document.querySelectorAll(".xh-pics-in button, .xh-tiles button")].find(b => b.offsetParent && /探險報告|牆上的畫/.test(b.textContent)).click(), 300); return;
     }
-    if (screen === "hall" && /^(theme|light|week|friend)$/.test(arg || "")) {
+    if (screen === "hall" && /^(theme|light|week|friend|wall)$/.test(arg || "")) {
       const hats = ["漁夫帽", "皇冠", "巫師帽", "毛帽", "高禮帽"].filter(n => partOf("帽子").options.some(o => o.name === n)), moods = ["開心", "傷心", "生氣"], cols = ["綠", "紅", "黃", "黑"];
       if (arg === "light") import("../rooms/hall/hall_lights.js").then(x => { x.themeTurn(null, "demo"); go("hall", {}, { action: false }); });
-      if (arg === "theme" || arg === "light") for (let i = 0; i < P.hall.length; i++) { const r = make({ 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
+      if (/^(theme|light|wall)$/.test(arg)) for (let i = 0; i < P.hall.length; i++) { const r = make({ 稀有度: i % 3 ? "稀有" : "超稀有", 心情: moods[i % 3], 顏色: cols[i % 4], 帽子: hats[i % hats.length], 姿勢: "站著" }, { natural: 50 }); placeInHall(P, i, { kind: "pepe", key: r.key }); }
+      if (arg === "wall") { // #hall:wall：牆上最擠的樣子：主題旗、名牌、稱號、三幅畫、兩張紙（12-28，翊文的畫面旗子被擠成直的，展台不見）
+        P.themeShow = { done: { hats: { tier: 3, score: 76, date: "2026-12-20" }, joy: { tier: 1, score: 50, date: "2026-12-10" } } }; P.casinoTitle = { id: "wk:2026-W51", name: "預算局長" }; UI.reportPreview = true;
+        P.coopReports = [{ id: "dev-r0", title: "舊畫框的那一趟", date: "2026-12-01", floors: [1], members: [{ name: "你", san0: 60, san1: 52, insp: 3 }], lines: [{ k: "ok", t: "走到底了。" }] }];
+      }
       const slots = P.hall.filter(Boolean).slice(0, 5).map(s => ({ kind: s.kind, key: s.key })).concat([null]);
       if (/^mood/.test(extra || "")) slots[2] = { kind: "pepe", key: make({ 稀有度: "稀有", 心情: "開心", 顏色: "黑", 帽子: "皇冠", 姿勢: "站著" }, { natural: 50 }).key }; // 圖鑑的裝飾：黑佩佩直接站上去看不看得清楚
       const view = { slots, art: ["d1", "d2"].map((id, i) => ({ id, title: ["歪頭的佩佩", "窗邊的黃昏"][i], tier: 2, tierName: "珍藏", auction: /^mood/.test(extra || "") && !i })), score: 58, theme: "hats", deco: /^mood/.test(extra || "") ? (extra === "mood2" ? "mood-angry" : "mood-happy") : extra ? "chest-" + extra : null, artFrame: /^mood/.test(extra || "") ? (extra === "mood2" ? "mood-sad" : "mood-gopnik") : extra ? "orn-" + extra : null, frame: null, posters: [], report: null, souvenirs: [], title: { name: "牌桌常客" }, pass: { gear: [], have: 57, total: 640, best: 3, signins: 12, badges: 9 } };
