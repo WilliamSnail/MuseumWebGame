@@ -51,3 +51,4 @@
 /* 多了「換帽子」（決定 0231）：名牌和鈕排成壹排，牌子跟著長高，名字不會被擠掉 */
 .codex-onescreen .cx-detail .cx-info:has(.hatswap-open) .pnm-block { display: contents; }
 @media (min-height: 501px) and (max-width: 760px) { .codex-onescreen .onescreen-side .cx-detail:has(.hatswap-open, .cx-why) { height: auto; min-height: calc(var(--cx-art) + 32px); } }
+/* 試 ui-check 標籤用，不合併 */
