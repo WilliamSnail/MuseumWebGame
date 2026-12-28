@@ -85,11 +85,12 @@
 @media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-lu, .at-ru) .blackjack-spot b { position: relative; z-index: 2; padding: 0 4px; border-radius: 6px; background: rgba(12, 24, 16, .85); } }
 /* 攤牌以後說話（手機）：泡泡不蓋名牌上的輸贏，也不蓋別人翻開的牌。左右四家只蓋名字那行；上面那家收窄，放在兩邊的牌中間 */
 @media (max-width: 760px) {
-  .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me) > .seats-bub.seats-bub { bottom: 19px; min-height: 26px; padding-block: 0; font-size: var(--type-tiny); line-height: 1.15; }
+  .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me) > .seats-bub.seats-bub { bottom: 18px; min-height: 24px; padding-block: 0; font-size: var(--type-tiny); line-height: 1.1; }
   .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me):has(> .seats-bub) .seats-line { visibility: visible; }
   .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me):has(> .seats-bub) .seats-face { visibility: hidden; }
-  .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat.at-top > .seats-bub.seats-bub { left: calc(50% + 35px); right: auto; translate: -50% 0; width: max-content; max-width: 104px; white-space: normal; padding: 1px 6px; font-size: var(--type-tiny); line-height: 1.15; }
+  .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat.at-top > .seats-bub.seats-bub { left: calc(50% - 20px); right: auto; translate: -50% 0; width: max-content; max-width: 104px; white-space: normal; padding: 1px 6px; font-size: var(--type-tiny); line-height: 1.15; }
 }
+@media (max-width: 760px) and (min-height: 760px) { .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat.at-top > .seats-bub.seats-bub { left: 50%; } }
 /* 矮手機攤牌：「沒發出來的」不壓到自己的牌；名字的虛線和下面的輸贏隔開 */
 @media (max-width: 760px) and (max-height: 690px) {
   .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .hdi-notes.hdi-notes { top: calc(44% + 46px); }
