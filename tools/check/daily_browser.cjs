@@ -112,7 +112,7 @@ function writeState(state) {
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, "state.json"), JSON.stringify(state, null, 1));
 }
-function waitTurn() {
+function waitGitHubTurn() {
   for (let waited = 0; waited <= TURN_MIN; waited += TURN_EVERY) {
     const runs = JSON.parse(gh(["api", `repos/${G().REPO}/actions/workflows/${WF}/runs?per_page=40`])).workflow_runs.filter(r => r.status !== "completed");
     if (myTurn(runs)) return true;
@@ -135,12 +135,12 @@ function once(kind, screens) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 function runKind(kind) {
-  if (!waitTurn()) return { kind, missed: true, broken: [], flaky: [] };
+  if (!waitGitHubTurn()) return { kind, missed: true, broken: [], flaky: [] };
   const a = once(kind, "");
   if (!a.list.length) return { kind, id: a.id, url: a.url, broken: [], flaky: [] };
   const again = retryScreens(kind, a.list);
   console.log(`沒過 ${a.list.length} 件，再跑一次（${again || "整組"}）`);
-  waitTurn();
+  waitGitHubTurn();
   const b = once(kind, again), j = judge(a.list, b.list);
   return { kind, id: b.id, url: b.url, broken: j.broken, flaky: j.flaky };
 }
