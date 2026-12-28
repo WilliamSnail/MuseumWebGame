@@ -101,10 +101,14 @@ const KEEP_PRI = ["--disable-renderer-backgrounding", "--disable-backgrounding-o
 const BLANK = ["--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-sync"], NO_SIGNIN = "msForceBrowserSignIn,msImplicitSignin", FEAT = "--disable-features=";
 // 上一頁快取也關掉（12-28）：工具一直在同一個分頁換網址，看過的頁整頁留著，疊到 8 個左右，多吃約 2 GB
 const NO_BFCACHE = "BackForwardCache";
+// 小測試機接了內顯（12-28）：不帶下面這兩個，瀏覽器用處理器畫，賽馬會自己換成平面版。
+// 呼叫的人自己指定了怎麼畫（例如量版面的帶 swiftshader）就照他的
+const BOX_GPU = ["--use-angle=gl-egl", "--ignore-gpu-blocklist"], OWN_GPU = /^--(use-angle|use-gl|disable-gpu|enable-unsafe-swiftshader)/;
+const boxGpu = (args, env = process.env) => (env.MUSEUM_BOX_REMOTE && !args.some(x => OWN_GPU.test(String(x))) && fs.existsSync(env.MUSEUM_RENDER_NODE || "/dev/dri/renderD128") ? BOX_GPU : []);
 // 每個無頭瀏覽器都補這些。--disable-features 寫兩次只認後面那個，所以呼叫的人自己有寫就併成壹個
-function browserArgs(args) {
+function browserArgs(args, env = process.env) {
   const own = args.map(String).filter(x => x.startsWith(FEAT)).map(x => x.slice(FEAT.length)), rest = args.filter(x => !String(x).startsWith(FEAT));
-  return KEEP_PRI.concat(BLANK).filter(x => !rest.includes(x)).concat(FEAT + [NO_SIGNIN, NO_BFCACHE].concat(own).join(","), rest);
+  return KEEP_PRI.concat(BLANK, boxGpu(args, env)).filter(x => !rest.includes(x)).concat(FEAT + [NO_SIGNIN, NO_BFCACHE].concat(own).join(","), rest);
 }
 const headless = args => Array.isArray(args) && args.some(x => String(x).startsWith("--headless")) && args.some(x => String(x).startsWith("--user-data-dir="));
 const openGated = fn => (cmd, args, ...rest) => { if (!headless(args)) return fn(cmd, args, ...rest); browserGate(args); return fn(cmd, browserArgs(args), ...rest); };
