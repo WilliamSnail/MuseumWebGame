@@ -56,7 +56,9 @@ function failedFiles(output, mainList) {
   const table = new Map();
   for (const m of mainList.matchAll(/^\s*\["((?:[^"\\]|\\.)*)",\s*\[([^\]]*)\]/gm)) table.set(m[1], [...m[2].matchAll(/"([\w./-]+\.[cm]?js)"/g)].map(x => x[1]));
   const files = new Set(); let unknown = 0;
-  for (const m of output.matchAll(/^✗ (.+?)：/gm)) { if (m[1] === "沒過") continue; const f = table.get(m[1]); if (f && f.length) f.forEach(x => files.add(x)); else unknown++; }
+  // 測試的名字裡自己就有「：」，不能切到第一個冒號：拿清單的名字去對，對到最長的
+  const names = [...table.keys()].sort((a, b) => b.length - a.length);
+  for (const m of output.matchAll(/^✗ (.+：.*)$/gm)) { if (m[1].startsWith("沒過：")) continue; const f = table.get(names.find(n => m[1].startsWith(n + "："))); if (f && f.length) f.forEach(x => files.add(x)); else unknown++; }
   return { files: [...files].slice(0, 10), more: Math.max(0, files.size - 10), unknown };
 }
 function words(r) {
@@ -67,7 +69,7 @@ function words(r) {
   const l = [`${head}：${at} **${r.code === 0 ? "通過" : "沒過"}**（${r.seconds} 秒）`];
   if (r.code === 1) {
     if (r.failed.files.length) l.push("沒過的測試：" + r.failed.files.map(f => `\`${f}\``).join("、") + (r.failed.more ? `，另外 ${r.failed.more} 個` : ""));
-    if (r.failed.unknown) l.push(`另外有 ${r.failed.unknown} 項是 main 的清單沒有的。`);
+    if (r.failed.unknown) l.push(`另外有 ${r.failed.unknown} 項是 main 的清單沒有的（多半是這個 PR 新加的測試），看 GitHub 的 test。`);
     if (!r.failed.files.length && !r.failed.unknown) l.push("整套測試沒有列出沒過的項目：可能是打包沒過。");
   }
   l.push("能不能合併看 GitHub 的 test。之後又推了新的 commit，這則就是舊的。");
