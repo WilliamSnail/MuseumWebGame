@@ -53,6 +53,7 @@ const STEPS = [
   ["德州：開著的桌、要求加入（決定 0267）", ["test/casino/holdem_join.test.cjs"]],
   ["德州賭神版的出場曲（決定 0274：預設不放、傳統版什麼都不加）", ["test/casino/tune.test.cjs"]],
   ["德州賭神版的牌桌道具（決定 0272：次數、看牌不外洩、牌不重複、重送不多扣）", ["test/casino/holdem_items.test.cjs"]],
+  ["元宇宙眼鏡（決定 0288：開關、扣一次錢、次數、別人看不出問什麼、不看藏著的牌）", ["test/casino/holdem_meta.test.cjs"]],
   ["21 點旅客壹下壹下動作的畫面樣子（還在想的時候不給結果和底牌）", ["test/web/table_show.test.cjs"]],
   ["餐車賣牌桌道具和藥水的掉落（開關、一天上限、重送不多扣、錢進莊家、關著時掉落照舊）", ["test/casino/truck_items.test.cjs"]],
   ["晚上兜售眼鏡（決定 0274：開關、一晚一副、錢進莊家有記帳、重送不多扣）", ["test/casino/peddler.test.cjs"]],
