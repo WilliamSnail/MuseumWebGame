@@ -64,3 +64,12 @@ test("流程檔：三種依序跑、有寫入 issue 的權限、browser-check �
   assert.ok(/max-parallel: \$\{\{ fromJSON\(inputs\.parallel/.test(read(".github/workflows/browser-check.yml")));
 });
 console.log(`daily_browser ok（${n} 項）`);
+
+// 有沒過、沒跑到就要紅；只有不穩、全過是綠的。紅的那次紀錄也要存
+{
+  const assert = require("assert"), fs = require("fs"), path = require("path"), { red } = require("../../tools/check/daily_browser.cjs");
+  assert.ok(red([{ broken: [{ screen: "a" }], flaky: [] }]) && red([{ missed: true, broken: [], flaky: [] }]));
+  assert.ok(!red([{ broken: [], flaky: [{ screen: "a" }] }, { broken: [] }]));
+  const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-daily.yml"), "utf8").replace(/\r/g, "");
+  assert.ok(/daily_browser\.cjs report[^\n]*\n {6}- uses: actions\/upload-artifact@v4\n {8}if: always\(\)/.test(y));
+}

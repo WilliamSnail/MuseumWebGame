@@ -34,6 +34,7 @@
 | `discord-log.yml` | 看 Yuga Bot 每個指令花多久（只印時間、狀態碼、耗時） | 查 bot 慢、沒回應 |
 | `firebase-task.yml` | 正式 Firebase 的固定動作（決定 0038、0158） | 只讀的 AI 自己跑；**會寫東西的只有翊文要求時** |
 | `ci.yml`、`browser-check.yml`、`ui-check-label.yml`、`browser-cancel.yml`、`actions-health.yml`、`fn-watch.yml`、`schedule-health.yml` | PR 的測試和打包；`npm run cloud` 的瀏覽器檢查和取消；每天的自動流程健康檢查（第六節）；伺服器錯誤巡查（`伺服器除錯.md`）；早上看今天的劇情有沒有放 | 自動跑，或由工具按 |
+| `stuck-rerun.yml` | CI、部署的測試卡住逾時（不是沒過）就重跑一次；已經開始部署、或 main 往前了不重跑 | 自動跑，不用按 |
 | `discord-digest.yml` | 手動補發館訊（欄位 `dry` 填 true 只印） | 漏發的時候 |
 | `discord-scheduled.yml`、`weekly-board.yml`、`deploy.yml` | 定時館訊、每週榜單、合併後部署（部署完補發到期的館訊；還沒到時間，由 `discord-wait.yml` 等到 08:30）。預約公告 12-06 起每 15 分鐘檢查一次（台灣每小時 05、20、35、50 分），改 `announce.json` 不用再跑 `announce:sync` | 自動跑，不用按 |
 
@@ -70,7 +71,7 @@ GitHub 的設定不在 repo 裡，下一個人看不到，所以寫在這裡。1
 - main 的保護設定不動（AGENTS.md 第 6 節）。
 - 流程自己修（翊文 12-27）：重新產生就好的檔，`ship` 和推之前的掛鉤自己重產、commit（`tools/release/autofix.cjs`），不只報紅。不自動改規則、數值、測試的容許值，也不跳過沒過的測試；要改程式的照樣開 PR、測試過才合併。
 - `tools/check/actions_health.cjs`（「自動流程健康檢查」，排在每天 20:10，GitHub 常常拖到隔天清晨才跑）會查：過去 24 小時失敗、之後同一件事還沒成功過的流程（「瀏覽器檢查」是手動送去量畫面的，不算）、定時的流程太久沒跑、上面的設定被改掉、整套測試當成明天和七天後會不會變紅、整套測試有沒有哪一項明顯變慢（最近 5 次成功的 CI 取中位數，先除掉那一次機器普遍的快慢，比 `test/tools/times.json` 多一半以上而且多 15 秒；沒有基準的超過 45 秒）、超過 7 天沒併也沒開 PR 的遠端分支。有就寫進 issue「自動流程失敗通報」；都沒有、那則最後一次留言也超過 24 小時，就留一句、關掉（決定 0233）。
-- **每天瀏覽器檢查**（`browser-daily.yml`、`tools/check/daily_browser.cjs`，台灣 06:30 起，GitHub 會晚）：`main` 有新的合併才跑，`reach`、`ui`、`mid` 各一次，一種跑完才排下一種，一次最多佔 6 台，別人在排就讓他們先（等 4 小時都輪不到就記「沒跑到」，隔天再跑）。沒過的只再跑一次那幾個畫面，兩次都有才算壞，寫進「自動流程失敗通報」：畫面、大小、哪一類問題、版本、看照片的指令（不抄畫面上的字）。同一個問題不重開，接在原來那張（關掉的重新打開）。第二次過了記成「不穩」：`node tools/check/daily_browser.cjs history`。不自動改東西、不改舊問題清單。手動跑：GitHub 的 Actions 按「每天瀏覽器檢查」。
+- **每天瀏覽器檢查**（`browser-daily.yml`、`tools/check/daily_browser.cjs`，台灣 06:30 起，GitHub 會晚）：`main` 有新的合併才跑，`reach`、`ui`、`mid` 各一次，一種跑完才排下一種，一次最多佔 6 台，別人在排就讓他們先（等 4 小時都輪不到就記「沒跑到」，隔天再跑）。沒過的只再跑一次那幾個畫面，兩次都有才算壞，寫進「自動流程失敗通報」：畫面、大小、哪一類問題、版本、看照片的指令（不抄畫面上的字）。同一個問題不重開，接在原來那張（關掉的重新打開）。第二次過了記成「不穩」：`node tools/check/daily_browser.cjs history`。不自動改東西、不改舊問題清單。手動跑：GitHub 的 Actions 按「每天瀏覽器檢查」。 有壞的、或有哪一種沒跑到，那次流程顯示紅色；看一天的結果要看有真的跑的那一次，不是後面跳過的那幾次（跳過是綠的）。
 - 用完的工作副本和本機分支由 `tools/dev/wt_clean.cjs` 收，開新副本（`npm run wt`）和 `ship` 上線後都會在背景跑，不用自己記：工作副本收掉時一起刪它的分支；已併進 main、或剛好是已合併 PR 的 head（squash 合併的）、沒有工作副本在用、6 小時內沒 commit 的分支也刪。`node tools/dev/wt_clean.cjs` 只列出來，`--do` 才刪。收了什麼記在 `.git/wt_clean.log`，分支有寫提交的代號，刪錯了用 `git branch 名字 代號` 救回來。
   只卡在 `.claude/` 暫存檔的，先搬到主資料夾旁邊的 `to_delete/工作副本留下的/` 再收（那個資料夾不在就不收）。
 - GitHub 上的分支它也收（12-25）：沒開 PR 直接推的、合併後又推一筆的，GitHub 不會自己刪。只收 `claude/` 開頭、內容全在 main、沒有工作副本在用、6 小時內沒動的；沒併的、別人開的只列出來。刪錯了用 `git push origin 代號:refs/heads/名字` 救回來。審查時抓的 `refs/remotes/pr/*` 放超過 6 小時也收。

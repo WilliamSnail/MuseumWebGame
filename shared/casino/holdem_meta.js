@@ -8,7 +8,7 @@
 //
 //  【欄位】
 //    錢包 w.hdi.meta（1＝有）、metaBuy（買那一下按鈕的代號）、metaDay { day, n 今天問幾次 }
-//    座位 s.hi.meta { k "odds", pct, wrong } 或 { k "habit", to, nick, hands, raises, caught }；wrong 只放伺服器，整個 s.hi 不可以直接送網頁
+//    座位 s.hi.meta { k "odds", pct, open, wrong } 或 { k "habit", to, nick, hands, raises, caught }；open 問的時候翻了幾張公共牌（之後又翻牌，畫面才寫得出那是什麼時候的勝算）。wrong 只放伺服器，整個 s.hi 不可以直接送網頁
 //    座位 s.hi.raised 這手加注過；s.habit { hands, raises, caught } 只放伺服器
 //    t.hiLast.metaOops 那手走到攤牌、有人問到的是錯的：打完桌上那一句（不寫是誰）
 //
@@ -94,7 +94,7 @@ function mtOdds(t, uid, ctx) {
   const rnd = mulberry32(secretSeed(`${ctx.secret || ""}|hmeta|${ctx.day}|${t.pid}|${t.hand}|${uid}|${s.hole}|${t.board}`, ctx.day));
   const miss = rnd() < mtC().wrong, up = rnd() < 0.5;
   const real = mtPct(mtEquity(s.hole, t.board, foes, rnd) * 100), pct = miss ? mtPct(real + (up ? mtC().off : -mtC().off)) : real;
-  return { k: "odds", pct, wrong: pct !== real };
+  return { k: "odds", pct, open: t.board.length, wrong: pct !== real };
 }
 const mtHabit = s => (s.habit || (s.habit = { hands: 0, raises: 0, caught: 0 }));
 // 給網頁的那份答案：拿掉只放伺服器的欄位

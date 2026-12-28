@@ -15,6 +15,7 @@ jobs:
     name: 看改了哪些畫面
     if: github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       ui: ${{ steps.p.outputs.ui }}
       ui_run: ${{ steps.p.outputs.ui_run }}
@@ -22,6 +23,7 @@ jobs:
       reach_run: ${{ steps.p.outputs.reach_run }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         with:
           fetch-depth: 2 # 合併提交和它的上一個：比得出這個 PR 改了什麼
       - uses: actions/setup-node@v5
@@ -50,6 +52,7 @@ jobs:
     needs: [pick, ui, reach]
     if: always() && github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pull-requests: write
       issues: write

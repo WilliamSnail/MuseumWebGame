@@ -1,0 +1,28 @@
+# CI、部署的測試卡住逾時（不是沒過）就自動重跑一次。規則在 tools/release/stuck_rerun.cjs。
+# 不用任何金鑰，不重跑已經開始部署的那次。
+name: 卡住自動重跑
+
+on:
+  workflow_run:
+    workflows: [CI, Deploy]
+    types: [completed]
+
+permissions:
+  actions: write # 按重跑
+  checks: read # 看是不是逾時
+  contents: read
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        timeout-minutes: 3
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/release/stuck_rerun.cjs ${{ github.event.workflow_run.id }}

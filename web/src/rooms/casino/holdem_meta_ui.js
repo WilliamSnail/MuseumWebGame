@@ -23,7 +23,7 @@ export function metaCard(st, v, act) {
   return h("div", { class: "hdi-card hdm-card", role: "dialog", "aria-label": "元宇宙眼鏡" },
     itemTurn("meta"),
     h("p", { class: "hdi-head" }, h("b", null, "元宇宙眼鏡"), h("small", null, "加州舊金山元宇宙製造"), h("button", { type: "button", class: "hdi-x", "aria-label": "收起來", onClick: () => act.item(null) }, "✕")),
-    h("div", { class: "hdi-say" }, ["講勝算，偶爾會講錯；或看對手今晚的習慣。", "戴著會發光，全桌看得到。"].map(t => h("span", null, t))),
+    h("div", { class: "hdi-say" }, ["講勝算，偶爾會講錯；或看對手今晚的習慣。", "問了，這手的名牌會發光，全桌看得到。"].map(t => h("span", null, t))),
     h("p", { class: "hdm-fee" }, `這次收 ${money(m.fee)}・今天剩 ${m.left} 次`),
     why ? h("div", { class: "hdi-go hdm-go" }, btn(why.replace(/。$/, ""), () => {}, "small", { disabled: true }))
       : h("div", { class: "hdi-go hdm-go" }, btn([icon("dice"), "問勝算"], () => act.use("meta"), "small primary", { disabled: st.busy ? true : null }),
@@ -34,9 +34,12 @@ export function metaCard(st, v, act) {
 const botSay = (v, pct) => { const L = HD_META.say[pct < 34 ? "low" : pct > 66 ? "high" : "mid"]; return L[(v.hand + pct) % L.length]; };
 // 手機：先整塊蓋住自己的名牌，過 4 秒縮成壹行，露出籌碼，留到這手打完
 const MINI = 4000;
+// 問過以後又翻了新的牌：這個勝算是舊的，寫是哪時候的、變淡。open＝問的時候桌上幾張公共牌（沒給就照舊寫）
+const WHEN = { 0: "發牌時", 3: "翻牌時", 4: "轉牌時" };
 function botEl(st, v, a) {
   if (!st.botAt || st.botAt.hand !== v.hand) st.botAt = { hand: v.hand, t: Date.now() };
-  const left = MINI - (Date.now() - st.botAt.t), el = h("div", { class: "hdm-say" + (left <= 0 ? " mini" : ""), role: "status" }, h("i", { class: "hdm-bot", "aria-hidden": "true" }, h("span"), h("span"), h("span")), h("p", null, h("b", null, `勝算 ${a.pct}%`), h("small", null, botSay(v, a.pct))));
+  const left = MINI - (Date.now() - st.botAt.t), old = (v.board || []).length > a.open ? WHEN[a.open] : "";
+  const el = h("div", { class: "hdm-say" + (old ? " old" : "") + (left <= 0 ? " mini" : ""), role: "status" }, h("i", { class: "hdm-bot", "aria-hidden": "true" }, h("span"), h("span"), h("span")), h("p", null, h("b", null, `${old || "勝算"} ${a.pct}%`), h("small", null, botSay(v, a.pct))));
   if (left > 0) setTimeout(() => el.classList.add("mini"), left);
   return el;
 }
