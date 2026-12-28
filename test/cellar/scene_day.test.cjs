@@ -24,9 +24,9 @@ T("跨過早上五點（12-25）：照出發那天找，昨天的每日場景、
     for (const sc of X.scenes) { const mine = J(G.scFind(X, sc.id)); delete mine.local; delete mine.day; assert.deepStrictEqual(mine, J(G.scTogether(sc.id, Object.assign({ bases, more }, o))), d + " " + sc.id); } if (d < mon) gone = Object.values(X.bases).filter(sc => !G.scFind(A, sc.id)).length; }
   assert.ok(gone > 0, "星期壹換了常設場景：照今天找，上禮拜的找不到"); assert.strictEqual(G.scFind(A, "沒有這場"), null);
 });
-T("當天的劇情場景也有一個寶箱（決定 0253）：好的機率比常設的低；寫 chest: false 的、機關房不放", G => {
+T("當天的劇情場景也有一個寶箱（決定 0253）：好的機率比常設的低；寫 chest: false 的不放；機關房放大小兩個（決定 0296）", G => {
   const base = J(G.SCENE_FLOORS[1]); base.put = base.put.filter(p => p.id !== "chest"); const has = sc => (G.scDayChest(sc, "2026-11-17").put || []).filter(p => p.id === "chest");
-  assert.strictEqual(has(base).length, 1); assert.strictEqual(has(base)[0].story, true); assert.strictEqual(has(Object.assign({}, base, { chest: false })).length, 0); const m = Object.values(G.SCENE_POOL).concat(Object.values(G.SCENE_FLOORS)).find(x => G.scBase(x).machine); assert.strictEqual(G.scDayChest(m, "2026-11-17"), m);
+  assert.strictEqual(has(base).length, 1); assert.strictEqual(has(base)[0].story, true); assert.strictEqual(has(Object.assign({}, base, { chest: false })).length, 0); const m = Object.values(G.SCENE_POOL).concat(Object.values(G.SCENE_FLOORS)).find(x => G.scBase(x).machine); const mm = G.scDayChest(m, "2026-11-17"), box = mm.put.find(p => p.id === "chest"); assert.ok(box.story); assert.strictEqual(mm.put.filter(p => p.deck).length, 1);
   const n = [0, 0]; for (let i = 0; i < 2000; i++) { n[0] += G.chestOf(i).chest === "good"; n[1] += G.chestOf(i, G.NUM.cellarMap.dayChestOdds).chest === "good"; } assert.ok(Math.abs(n[1] / 2000 - G.NUM.cellarMap.dayChestOdds[0]) < 0.04 && n[1] < n[0]);
 });
 T("每層壹場示範：格式過、在對的層、名字不重複、三種過法", G => { const l = Object.entries(G.SCENE_FLOORS); assert.strictEqual(l.length, 5); assert.strictEqual(new Set(l.map(([, x]) => x.id)).size, 5); for (const [n, x] of l) { assert.deepStrictEqual(J(G.scCheck(x)), [], x.id); assert.strictEqual(x.floor, +n); assert.deepStrictEqual(J(x.ways.map(w => w.kind)), ["push", "find", "talk"]); } });
