@@ -25,7 +25,7 @@ T("killBrowserProfile 刪掉暫存資料夾；沒給、不存在都不丟錯", (
 T("無頭瀏覽器都補上：不登入、不同步、不載擴充功能；自己有寫 --disable-features 的併成壹個，不會蓋掉（12-24）", () => {
   const a = C.browserArgs(["--headless=new", "--user-data-dir=x", "--disable-sync", "about:blank"]), f = a.filter(x => x.startsWith("--disable-features="));
   assert.strictEqual(f.length, 1); assert.ok(/msForceBrowserSignIn/.test(f[0]) && /msImplicitSignin/.test(f[0])); assert.ok(a.includes("--disable-extensions")); assert.strictEqual(a.filter(x => x === "--disable-sync").length, 1); assert.strictEqual(a[a.length - 1], "about:blank", "網址還是最後壹個");
-  const b = C.browserArgs(["--disable-features=Mine", "u"]).filter(x => x.startsWith("--disable-features=")); assert.strictEqual(b.length, 1); assert.ok(/msForceBrowserSignIn/.test(b[0]) && /Mine/.test(b[0]));
+  const b = C.browserArgs(["--disable-features=Mine", "u"]).filter(x => x.startsWith("--disable-features=")); assert.strictEqual(b.length, 1); assert.ok(/msForceBrowserSignIn/.test(b[0]) && /Mine/.test(b[0]) && /BackForwardCache/.test(b[0]), "上一頁快取要關：看過的頁會整頁留著，多吃約 2 GB（12-28）");
 });
 T("連到自己開的那壹頁：瀏覽器自己跳出來的視窗排在前面也不會連錯；還沒開好回空的（12-24）", () => {
   const me = { type: "page", url: "about:blank", webSocketDebuggerUrl: "me" }, list = [{ type: "page", url: "edge://sync-confirmation-dialog/" }, { type: "background_page", url: "about:blank" }, me];
@@ -38,5 +38,9 @@ T("guardBrowser 回傳的 close 只跑壹次", () => {
   assert.strictEqual(n, 1); assert.ok(!fs.existsSync(d));
 });
 
+T("小測試機有內顯才帶內顯參數；自己指定怎麼畫的、別台的不帶", () => {
+  const box = { MUSEUM_BOX_REMOTE: "1", MUSEUM_RENDER_NODE: __filename }, has = (args, env) => C.browserArgs(args, env).includes("--use-angle=gl-egl");
+  assert.ok(has(["u"], box)); assert.ok(!has(["u"], {})); assert.ok(!has(["u"], { MUSEUM_BOX_REMOTE: "1", MUSEUM_RENDER_NODE: __filename + ".沒有" })); assert.ok(!has(["--enable-unsafe-swiftshader", "u"], box));
+});
 console.log(`${pass} passed, ${fail} failed（無頭瀏覽器關乾淨）`);
 process.exit(fail ? 1 : 0);

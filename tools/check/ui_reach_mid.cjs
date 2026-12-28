@@ -34,7 +34,11 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
     for (const e of B.errs.slice(-8)) console.log("　頁面錯誤：" + String(e).slice(0, 300));
     throw new Error(who + " 沒登入進去。" + why);
   };
-  const fresh = async (room, who = "甲") => { await leaveParty(); await login(who); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent(who)}&r=${Date.now()}` }); await sleep(1500); await loggedIn(who); await sleep(800); await B.run("__qa.enter()"); await sleep(1500); await pickJob(); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
+  // 新的壹週第壹次進大廳會跳「本週幾件」蓋住整個畫面：照玩家按「看完了」。它排在公佈欄、簽到卡、信後面，前面的框也要收掉才等得到；
+  // 按完馬上存檔，不然下壹次重新整理又跳。存檔記著看過了就直接過
+  const PRESS = "(()=>{const see=e=>e.getBoundingClientRect().width>0,d=document.querySelector('.wkc-done');if(d){d.click();__qa.NET.flush&&__qa.NET.flush();return 'done'}const n=__qa.SAVE()&&__qa.SAVE().notices;if(n&&n.cards)return 'seen';const x=[...document.querySelectorAll('.nb-x')].find(see),i=[...document.querySelectorAll('.inv-note .inv-btns button')].filter(see).pop();if(x||i)(x||i).click();return ''})()";
+  const weekCard = async () => { for (let k = 0; k < 30; k++) { const r = await B.run(PRESS); if (r) { if (r === "done") await sleep(2000); return; } await sleep(1000); } console.log("　每週卡片 30 秒沒跳出來"); };
+  const fresh = async (room, who = "甲") => { await leaveParty(); await login(who); await B.send("Page.navigate", { url: `http://localhost:${PORT}/?user=${encodeURIComponent(who)}&r=${Date.now()}` }); await sleep(1500); await loggedIn(who); await sleep(800); await B.run("__qa.enter()"); await sleep(1500); await pickJob(); await weekCard(); await B.run(`__qa.enter(${J(room || "")})`); await sleep(2500); await B.run("[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.textContent.trim()==='知道了').forEach(e=>e.click())"); await sleep(600); };
   const vp = async k => { const [w, h, mob] = require("./ui_reach.cjs").SIZES[k]; await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!mob }); await sleep(3500); };
   const sheet = async name => { const S = require("./ui_reach.cjs").SIZES, all = Object.keys(S);
     for (const g of [all.filter(k => S[k][0] < 900), all.filter(k => S[k][0] >= 900)]) { await B.run(tap("好了")); await vp(g[0]); await B.run(ASK); await sleep(1500); await measure(B, name, rows, { out: OUT, back: S[g[0]], sizes: g }); }
@@ -92,6 +96,15 @@ const type = (sel, v) => `(()=>{const e=[...document.querySelectorAll(${J(sel)})
         await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(5000); await B.until("!!document.querySelector('.hd-felt')&&!document.querySelector('.cas-wait')", 30000); /* 慢機器上第一張 5 秒還沒長出來 */ await B.run("document.body.classList.add('orient-skip')"); if (k.includes("tables")) await B.run(tap("現在有")); await m(name);
         if (k === "full" && (await step("德州加注", tap("加注"), 1200))) await m("德州·加注");
       }
+      // 手機坐滿六個人：旁邊的牌和字不蓋公共牌、自己的牌、底池、提示（12-28）。量法在 holdem_full.cjs
+      for (const [w, h] of [[360, 640], [375, 740]]) for (const [k, q] of [["full", ""], ["full", "&god&ink&radio"], ["six", ""], ["six", "&god&ink"]]) {
+        await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+        await B.send("Page.navigate", { url: `http://localhost:${PORT}/?mock&holdem=${k}${q}&r=${Date.now()}#${encodeURIComponent("casino:德州")}` }); await sleep(6000);
+        await B.until("!!document.querySelector('.hd-board .cas-card')", 30000);
+        const bad = JSON.parse(await B.run(require("./holdem_full.cjs")));
+        check(`德州坐滿不互蓋（${k === "six" ? "攤牌 " : ""}${w}×${h}${q ? " 賭神版" : ""}）`, bad.length === 0); if (bad.length) console.log("　　" + bad.join("、"));
+      }
+      await desk();
     },
     銀行: async () => {
       await fresh("銀行");

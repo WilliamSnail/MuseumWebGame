@@ -291,8 +291,8 @@ const DO = {
   back: backToCasino, leave, invite, redraw: () => draw(), tune: on => { H.tuneOpen = on; draw(); },
   mvCancel: id => quiet(H, { act: "npcCancel", pid: H.pid, npc: id }), // 不等別桌那位了
   item: k => { H.item = k; H.pick = null; H.itemHand = H.view && H.view.hand; H.mode = ""; draw(); },
-  use: k => { const mine = k === "swap" || k === "ink" || k === "relabel"; if (mine) openMine(H, true); if (mine || k === "us" || k === "west") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k, k === "radio" ? { tune: H.radioTune || H.view.radio.tune } : {}); }, // 要選對象的：收起小卡，直接在桌上點
-  picked: x => { if (H.pick.k !== "relabel") return useItem(H, H.pick.k, x); H.pick = { k: "relabel", idx: x.idx }; draw(); },
+  use: k => { if (k === "meta") return useItem(H, "meta", { ask: "odds" }); if (k === "meta-habit") { H.item = null; H.pick = { k: "meta" }; draw(); return; } const mine = k === "swap" || k === "ink" || k === "relabel"; if (mine) openMine(H, true); if (mine || k === "us" || k === "west") { H.item = null; H.pick = { k }; draw(); } else useItem(H, k, k === "radio" ? { tune: H.radioTune || H.view.radio.tune } : {}); }, // 要選對象的：收起小卡，直接在桌上點
+  picked: x => { if (H.pick.k === "meta") { H.metaClosed = null; return useItem(H, "meta", { ask: "habit", to: x.to }); } if (H.pick.k !== "relabel") return useItem(H, H.pick.k, x); H.pick = { k: "relabel", idx: x.idx }; draw(); },
   suit: i => { H.pick = Object.assign({}, H.pick, { suit: i, card: null }); draw(); }, card: c => { H.pick = Object.assign({}, H.pick, { card: c }); draw(); },
   write: () => { const p = H.pick; if (p && p.card != null) { snd("pick"); useItem(H, "relabel", { idx: p.idx, card: p.card }); } },
   edition: ed => { H.ed = ed; try { localStorage.setItem(ED_KEY, ed); } catch (e) { /* 記不住就算了 */ } casSfx("bet"); draw(); },

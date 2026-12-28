@@ -20,6 +20,7 @@ jobs:
   part:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    timeout-minutes: 15
     strategy:
       fail-fast: false # 一份紅了別份照跑完，才看得到全部哪裡沒過
       matrix:
@@ -51,6 +52,7 @@ jobs:
 
   rest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     timeout-minutes: 15
     outputs:
       tree: ${{ steps.tree.outputs.hash }}
@@ -102,6 +104,7 @@ jobs:
     needs: [part, rest]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     timeout-minutes: 5
     steps:
       - name: 測試的 tree ${{ needs.rest.outputs.tree }}

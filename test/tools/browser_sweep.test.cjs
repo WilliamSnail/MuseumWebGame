@@ -31,7 +31,7 @@ T("開瀏覽器先排隊：滿三個就等、記憶體不夠也等，等不到�
   const go = (p, o) => browserGate(["--headless=new", "--user-data-dir=" + p], Object.assign({ force: true, wait: 50, every: 20, free: () => 9, say: t => said.push(t) }, o)), a = mk("crate_1"), other = process.ppid;
   go(a); assert.strictEqual(fs.readFileSync(path.join(a, ".owner"), "utf8"), String(process.pid)); fs.rmSync(a, { recursive: true });
   assert.throws(() => go(mk("crate_2"), { free: () => 1 }), /1\.0 GB/); assert.match(said.pop(), /記憶體/);
-  assert.throws(() => go(mk("crate_q"), { free: () => 6 }), /等不到/, "開完剩不到 5 GB 就不開（瀏覽器先算 2.5 GB）");
+  assert.throws(() => go(mk("crate_q"), { free: () => 6 }), /等不到/, "開完剩不到 5 GB 就不開（瀏覽器先算 1.5 GB）");
   ["crate_x", "phone_y", "uichk_z"].forEach(n => mk(n, other)); const b = mk("crate_3"); assert.throws(() => go(b), /現在開著 3 個/); assert.match(said.pop(), /3 個/);
   mk("crate_mine", process.pid); go(b); assert.strictEqual(browserGate(["a.cjs"]), 0);
 });
@@ -39,19 +39,23 @@ T("照先來後到：前面有人在排就等，後來的不擋；排到或放�
   const root = tmpDir("sweep-test-"), line = path.join(root, "museum_browser_wait"), mk = n => { const p = path.join(root, n); fs.mkdirSync(p); return p; }, put = (pid, at) => { fs.mkdirSync(line, { recursive: true }); fs.writeFileSync(path.join(line, pid + ".json"), JSON.stringify({ at })); }, left = () => fs.readdirSync(line).filter(f => f === process.pid + ".json").length;
   const go = (p, o) => browserGate(["--headless=new", "--user-data-dir=" + p], Object.assign({ force: true, wait: 50, every: 20, free: () => 20, quiet: () => false, max: 1, say: () => {} }, o));
   put(process.ppid, Date.now() - 60000); assert.throws(() => go(mk("crate_1")), /等不到空位/, "前面有人，只有一個空位"); assert.strictEqual(left(), 0);
-  assert.throws(() => go(mk("crate_2"), { max: 3, free: () => 9 }), /等不到空位/, "前面那個也要用 2.5 GB，不夠兩個人開"); const a = mk("crate_3"); go(a, { max: 2 }); fs.rmSync(a, { recursive: true }); assert.strictEqual(left(), 0);
+  assert.throws(() => go(mk("crate_2"), { max: 3, free: () => 7.5 }), /等不到空位/, "前面那個也要用 1.5 GB，不夠兩個人開"); const a = mk("crate_3"); go(a, { max: 2 }); fs.rmSync(a, { recursive: true }); assert.strictEqual(left(), 0);
   put(process.ppid, Date.now() + 60000); const b = mk("crate_4"); go(b); fs.rmSync(b, { recursive: true }); put(999999, 1); fs.unlinkSync(path.join(line, process.ppid + ".json")); go(mk("crate_5"));
 });
 T("等記憶體：講要多少、剩多少；超過時間就停，把這支用的那套模擬器收掉（12-24）", () => {
   const root = tmpDir("sweep-test-"), p = path.join(root, "crate_m"), said = [], stopped = []; fs.mkdirSync(p);
-  assert.throws(() => browserGate(["--headless=new", "--user-data-dir=" + p], { force: true, every: 10, memWait: 60, free: () => 6.4, say: t => said.push(t), emu: () => 3, stopEmu: n => stopped.push(n) }), /等記憶體超過.*要 7\.5 GB，現在 6\.4.*第 3 套模擬器收掉了/);
-  assert.deepStrictEqual(stopped, [3]); assert.strictEqual(said[0], "在等記憶體：要 7.5 GB，現在 6.4");
+  assert.throws(() => browserGate(["--headless=new", "--user-data-dir=" + p], { force: true, every: 10, memWait: 60, free: () => 6.4, say: t => said.push(t), emu: () => 3, stopEmu: n => stopped.push(n) }), /等記憶體超過.*要 6\.5 GB，現在 6\.4.*第 3 套模擬器收掉了/);
+  assert.deepStrictEqual(stopped, [3]); assert.strictEqual(said[0], "在等記憶體：要 6.5 GB，現在 6.4");
 });
 T("只認自己的模擬器：--set 或 --port 對得上、而且是這份工作副本開的才收", () => {
   const dir = tmpDir("sweep-test-"), me = path.join(dir, "me"), put = (set, port, cwd) => fs.writeFileSync(path.join(dir, `pepe-local-game-${set}.json`), JSON.stringify({ port, owner: { cwd } }));
   put(3, 5393, me); put(4, 5394, path.join(dir, "other"));
   assert.strictEqual(myEmu(["node", "x", "--set", "3"], me, dir), 3); assert.strictEqual(myEmu(["node", "x", "--port", "5393"], me, dir), 3);
   assert.strictEqual(myEmu(["node", "x", "--set", "4"], me, dir), null, "別人開的不收"); assert.strictEqual(myEmu(["node", "x"], me, dir), null);
+});
+T("小測試機上（MUSEUM_BOX_REMOTE）不照桌機的記憶體排隊：那台自己有鎖和下限，照桌機的永遠等不到（12-28）", () => {
+  const root = tmpDir("sweep-test-"), p = path.join(root, "crate_b"), had = process.env.MUSEUM_BOX_REMOTE; fs.mkdirSync(p); process.env.MUSEUM_BOX_REMOTE = "1";
+  try { assert.strictEqual(browserGate(["--headless=new", "--user-data-dir=" + p], { free: () => 1 }), 0); } finally { if (had === undefined) delete process.env.MUSEUM_BOX_REMOTE; else process.env.MUSEUM_BOX_REMOTE = had; }
 });
 console.log(`${pass} passed, ${fail} failed（無頭瀏覽器收乾淨）`);
 process.exit(fail ? 1 : 0);
