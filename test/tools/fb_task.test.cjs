@@ -251,3 +251,11 @@ T("集團股每支一行：收盤、現價、淨值、離淨值；不印持股�
   assert.ok(!out.join().includes("祕密"));
 });
 Promise.all(later).then(() => { console.log(`${pass} passed, ${fail} failed（Firebase 的固定動作）`); process.exit(fail ? 1 : 0); });
+
+{ // world-status 的旅客買基金：只算旅客的單，館友基金不印經理人是誰
+  const { fundLines } = require("../../tools/fb/more_lines.cjs"), G = { casMfNav: () => 2 };
+  const l = fundLines(G, { npcFund: { day: "2026-12-28", did: { "v-a": [["world", 1, 0], ["", -1, 1]] }, spent: { "v-a": 1000 }, q: { "uid-secret": [{ npc: "v-b", k: "sub", amt: 500 }, { npc: "v-a", k: "red" }] }, due: [{ npc: "v-a", amt: 30 }], p: { "v-a": { mf: { world: [10.5, 15] }, cp: { "uid-secret": [200, 150] } } } } }).join("\n");
+  assert(/館方基金 買 1 筆、賣 0 筆；館友開的 買 0 筆、賣 1 筆/.test(l) && /申購 1 筆、共 500；贖回 1 筆/.test(l) && /world：1 位、10.50 份、市值 21/.test(l) && /館友基金 1：1 位、市值 200/.test(l), l);
+  assert(!/uid-secret/.test(l), "不可以印出經理人");
+  assert(fundLines(G, {}).length === 1);
+}
