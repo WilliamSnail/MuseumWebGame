@@ -39,6 +39,8 @@ function scan(files = null) {
 // ---------- 還在用的文件：寫到的東西要是真的 ----------
 const OLD_DOC = /^docs\/(維護日誌|決定)\/|^docs\/規劃\/(舊的|劇情\/舊內容原文索引)\/|^docs\/規則\/(改名對照|檔案表)\.md$|^docs\/素材\/README\.md$|^content\/(weeks|notices|story)\//;
 const CODE = /(?<![\w/.-])((?:tools|shared|web|functions|test|content)\/[A-Za-z0-9_\-./]+\.(?:json|cjs|mjs|js|py|css|html|yml))(?![\w])/g, NPM = /npm run (?:-s |--silent )?([a-z][\w-]*(?::[\w-]+)*)/g, SYM = /`([\w\-./]*?)([\w-]+\.(?:cjs|js))`\s*(?:裡)?的\s*`([A-Za-z_$][\w$]*)(?:\([^`]*\))?`/g;
+// 網頁和伺服器上看到的路徑：/src/ 就是 web/src/，/workspace/ 就是 functions/（12-28：檔搬走了，這兩種寫法沒人查）
+const SERVED = /(?<=["`'(/])\/(src|workspace)\/([\w/.-]+\.(?:c|m)?js)/g;
 const EXAMPLE = /xxx|<[^>]*>|\.\.\.|…|例如|假設|舊名|以前|原本|改名|搬到|拆成|刪掉|拿掉/; // 舉例、講歷史的那一行不查
 const DONE = /^>?\s*狀態：(已上線|停掉)/m, headOf = t => t.split("\n").slice(0, 15).join("\n");
 // 整篇被取代的決定：{ 舊: 新 }
@@ -87,6 +89,7 @@ function facts(docs, env) {
       if (EXAMPLE.test(l)) return; const at = `${f}:${i + 1}`;
       for (const m of l.matchAll(CODE)) if (!set.has(m[1]) && !/^functions\/shared\/|^content\/(weeks|notices)\/|_data\.js$/.test(m[1]) /* 打包、產生的，不進 git */) { const now = base[path.posix.basename(m[1])] || []; bad.push(`${at}：沒有 ${m[1]} 這支檔${now.length === 1 ? `（現在在 ${now[0]}）` : ""}`); }
       if (env.screens && HOWTO(f)) for (const m of l.matchAll(HASH)) if (!env.screens.has(m[1])) bad.push(`${at}：沒有 #${m[1]} 這個畫面（看 web/src/core/debug_boot.js）`);
+      for (const m of l.matchAll(SERVED)) { const p = (m[1] === "src" ? "web/src/" : "functions/") + m[2]; if (!set.has(p)) bad.push(`${at}：沒有 ${m[0]}（就是 ${p}）`); }
       for (const m of l.matchAll(NPM)) if (!env.npm.has(m[1])) bad.push(`${at}：沒有 npm run ${m[1]} 這個指令`);
       for (const m of l.matchAll(SYM)) { const c = (base[m[2]] || []).filter(x => x.endsWith(m[1] + m[2])); if (!c.length) { if (!/\//.test(m[1])) bad.push(`${at}：沒有 ${m[2]} 這支檔`); continue; } const re = new RegExp("(^|[^\\w$])" + m[3].replace(/\$/g, () => "\\$") + "([^\\w$]|$)"); if (!c.some(x => re.test(src(x)))) bad.push(`${at}：${m[2]} 裡沒有 ${m[3]}（搬走了？）`); }
       if (cite) for (const m of l.matchAll(cite)) if (!l.includes(env.replaced[m[1]])) bad.push(`${at}：決定 ${m[1]} 整篇被 ${env.replaced[m[1]]} 取代了，照新的改，或同一行寫上新的那篇`);
