@@ -1,15 +1,15 @@
-// 轉送：PR 貼標籤「小測試機」→ 把那個提交送去跑整套測試和打包 → 結果寫回 PR（決定見日誌；翊文 12-28）。
+// 轉送：PR 貼標籤 testbed → 把那個提交送去跑整套測試和打包 → 結果寫回 PR（決定見日誌；翊文 12-28）。
 // 跑在小測試機的 relay 帳號（程式和金鑰都在 /srv/relay，只有它讀得到）；PR 的程式一律換成 yuga 跑（relay_ssh.cjs）。
-//   node tools/dev/relay.cjs              常駐：等通知，另外每 30 分鐘補看一次
+//   node tools/dev/relay.cjs              常駐：每 2 分鐘去 GitHub 看一次掛著標籤的 PR
 //   node tools/dev/relay.cjs once         只看一次現在掛著標籤的 PR
 //   node tools/dev/relay.cjs once 123     只看這一個
-// /srv/relay/token：只限這個 repo、能讀寫 PR 的金鑰。/srv/relay/notify：等通知的網址（內容只有 PR 號碼）。兩個都不印、不放進子程式的環境。
+// /srv/relay/token：只限這個 repo、能讀寫 PR 的金鑰。不印、不放進子程式的環境。
 // 一定要守的：PR 的標題、分支名、測試輸出只當資料；留言只寫固定的句子、過沒過、秒數、main 上認得的測試檔名。
 const fs = require("fs"), path = require("path");
 const { spawn, spawnSync } = require("./child.cjs");
 
-const REPO = "WilliamSnail/MuseumWebGame", LABEL = "小測試機", MARK = "<!-- box-relay -->";
-const RUN_LIMIT = 30 * 60000, QUEUE_LIMIT = 3 * 3600000, QUEUED_OUT = 9, SCAN_MS = 30 * 60000, ON_TRUSTED = ["admin", "write"];
+const REPO = "WilliamSnail/MuseumWebGame", LABEL = "testbed", MARK = "<!-- box-relay -->";
+const RUN_LIMIT = 30 * 60000, QUEUE_LIMIT = 3 * 3600000, QUEUED_OUT = 9, SCAN_MS = 2 * 60000, ON_TRUSTED = ["admin", "write"];
 const nap = ms => new Promise(r => setTimeout(r, ms));
 
 // GitHub
@@ -25,7 +25,7 @@ async function trusted(api, login) {
   try { return ON_TRUSTED.includes((await api("GET", `/repos/${REPO}/collaborators/${login}/permission`)).permission); } catch (e) { if (e.status === 404) return false; throw e; }
 }
 // 設定檔讀進來先驗格式：多一個換行，fetch 的錯誤訊息會把整把金鑰帶出來、被印進紀錄
-const SHAPE = { token: /^[A-Za-z0-9_]+$/, notify: /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9_-]+$/ };
+const SHAPE = { token: /^[A-Za-z0-9_]+$/ };
 function setting(dir, name) {
   let v = ""; try { v = fs.readFileSync(path.join(dir, name), "utf8").trim(); } catch (e) { /* 沒有這個檔 */ }
   if (!SHAPE[name].test(v)) throw new Error(`設定檔 ${name} 沒有、或格式不對（內容不印）`);
@@ -56,7 +56,9 @@ function failedFiles(output, mainList) {
   const table = new Map();
   for (const m of mainList.matchAll(/^\s*\["((?:[^"\\]|\\.)*)",\s*\[([^\]]*)\]/gm)) table.set(m[1], [...m[2].matchAll(/"([\w./-]+\.[cm]?js)"/g)].map(x => x[1]));
   const files = new Set(); let unknown = 0;
-  for (const m of output.matchAll(/^✗ (.+?)：/gm)) { if (m[1] === "沒過") continue; const f = table.get(m[1]); if (f && f.length) f.forEach(x => files.add(x)); else unknown++; }
+  // 測試的名字裡自己就有「：」，不能切到第一個冒號：拿清單的名字去對，對到最長的
+  const names = [...table.keys()].sort((a, b) => b.length - a.length);
+  for (const m of output.matchAll(/^✗ (.+：.*)$/gm)) { if (m[1].startsWith("沒過：")) continue; const f = table.get(names.find(n => m[1].startsWith(n + "："))); if (f && f.length) f.forEach(x => files.add(x)); else unknown++; }
   return { files: [...files].slice(0, 10), more: Math.max(0, files.size - 10), unknown };
 }
 function words(r) {
@@ -67,7 +69,7 @@ function words(r) {
   const l = [`${head}：${at} **${r.code === 0 ? "通過" : "沒過"}**（${r.seconds} 秒）`];
   if (r.code === 1) {
     if (r.failed.files.length) l.push("沒過的測試：" + r.failed.files.map(f => `\`${f}\``).join("、") + (r.failed.more ? `，另外 ${r.failed.more} 個` : ""));
-    if (r.failed.unknown) l.push(`另外有 ${r.failed.unknown} 項是 main 的清單沒有的。`);
+    if (r.failed.unknown) l.push(`另外有 ${r.failed.unknown} 項是 main 的清單沒有的（多半是這個 PR 新加的測試），看 GitHub 的 test。`);
     if (!r.failed.files.length && !r.failed.unknown) l.push("整套測試沒有列出沒過的項目：可能是打包沒過。");
   }
   l.push("能不能合併看 GitHub 的 test。之後又推了新的 commit，這則就是舊的。");
@@ -119,14 +121,13 @@ async function one(n, deps) {
 function quietMs(now = Date.now()) { const d = new Date(now + 8 * 3600000), m = d.getUTCHours() * 60 + d.getUTCMinutes(); return m >= 200 && m < 270 ? (270 - m) * 60000 : 0; }
 
 function real(dir, env = process.env) {
-  const token = setting(dir, "token"), notify = setting(dir, "notify"), mirror = path.join(dir, "mirror.git");
+  const token = setting(dir, "token"), mirror = path.join(dir, "mirror.git");
   const git = (...a) => { const r = spawnSync("git", ["--git-dir", mirror, ...a], { encoding: "utf8", timeout: 300000 }); if (r.status !== 0) throw new Error(`git ${a[0]} 沒做成`); return r.stdout; };
   if (!fs.existsSync(mirror)) { spawnSync("git", ["init", "-q", "--bare", mirror]); git("remote", "add", "origin", `https://github.com/${REPO}.git`); git("config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main"); }
   // 子程式只拿得到這幾樣環境變數：金鑰不會跟著走
   const clean = { PATH: env.PATH, HOME: env.HOME, LANG: env.LANG || "C.UTF-8", MUSEUM_BOX: "yuga", MUSEUM_BOX_SSH: `node ${path.join(__dirname, "relay_ssh.cjs")}` };
   return {
     api: github(token),
-    notify: () => notify,
     fetchPr: async n => { git("fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main", `+refs/pull/${+n}/head:refs/relay/pr`); return git("rev-parse", "refs/relay/pr").trim(); },
     mainList: () => git("show", "refs/remotes/origin/main:test/run_all.cjs"),
     run: sha => watch(spawn(process.execPath, [path.join(__dirname, "box.cjs"), "--sha", sha], { cwd: mirror, env: clean, stdio: ["ignore", "pipe", "pipe"], detached: true })),
@@ -159,32 +160,26 @@ async function main(argv, dir = process.env.RELAY_DIR || "/srv/relay") {
     for (const n of queue) {
       if (quietMs()) await nap(quietMs());
       queue.delete(n);
-      try { const got = await one(n, deps); say(`PR ${n}：${got}`); if (got === "again") queue.add(n); } catch (e) { say(`PR ${n}：出錯（${e.message.slice(0, 200)}）`); }
+      try { const got = await one(n, deps); if (got !== "skip") say(`PR ${n}：${got}`); if (got === "again") queue.add(n); } catch (e) { say(`PR ${n}：出錯（${e.message.slice(0, 200)}）`); }
     }
     busy = false;
   };
-  const add = n => { queue.add(n); return work(); };
-  const scan = async () => {
-    try { for (const x of await deps.api("GET", `/repos/${REPO}/issues?state=open&per_page=100&labels=${encodeURIComponent(LABEL)}`)) if (x.pull_request) queue.add(x.number); } catch (e) { say(`看不到清單（${e.message.slice(0, 200)}）`); }
-    await work();
-  };
-  if (argv[0] === "once") { if (/^\d+$/.test(argv[1] || "")) await add(+argv[1]); else await scan(); return 0; }
-  setInterval(scan, SCAN_MS);
-  for (;;) {
-    scan(); // 開起來、或斷線接回來：先補看掛著標籤的
-    try {
-      const r = await fetch(`${deps.notify()}/json`);
-      let rest = "";
-      for await (const chunk of r.body) {
-        const lines = (rest + Buffer.from(chunk).toString("utf8")).split("\n"); rest = lines.pop();
-        for (const l of lines) { const n = notified(l); if (n) add(n); }
-      }
-    } catch (e) { say("通知的連線斷了，一分鐘後再接"); } // 不印錯誤內容：裡面會有網址
-    await nap(60000);
-  }
+  const look = looker(deps.api, say);
+  if (argv[0] === "once") { if (/^\d+$/.test(argv[1] || "")) queue.add(+argv[1]); else for (const n of await look()) queue.add(n); await work(); return 0; }
+  say("開始看，每 2 分鐘一次");
+  for (;;) { for (const n of await look()) queue.add(n); work(); await nap(SCAN_MS); } // 不等 work：跑測試的時候照樣看，看到的先排著
 }
-// 通知只當「去看一下」：只認一個號碼
-function notified(line) { try { const m = JSON.parse(line); return m.event === "message" && /^\d{1,7}$/.test(m.message) ? +m.message : 0; } catch (e) { return 0; } }
+// 看一次掛著標籤的 PR，回傳號碼。看不到只說一次，好了再說一次，不要每 2 分鐘印一行
+function looker(api, say) {
+  let lost = false;
+  return async () => {
+    try {
+      const l = await api("GET", `/repos/${REPO}/issues?state=open&per_page=100&labels=${encodeURIComponent(LABEL)}`);
+      if (lost) say("又看得到了"); lost = false;
+      return l.filter(x => x.pull_request).map(x => x.number);
+    } catch (e) { if (!lost) say(`看不到清單（${e.message.slice(0, 200)}），等一下再看`); lost = true; return []; }
+  };
+}
 
-module.exports = { one, check, words, failedFiles, notified, quietMs, main, setting, watch, QUEUED_OUT, MARK, LABEL, REPO };
+module.exports = { one, check, words, failedFiles, looker, quietMs, main, setting, watch, QUEUED_OUT, MARK, LABEL, REPO };
 if (require.main === module) main(process.argv.slice(2)).then(n => { process.exitCode = n; }, e => { console.log(e.message); process.exitCode = 1; });

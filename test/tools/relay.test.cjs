@@ -32,6 +32,12 @@ const T = async (name, f) => { await f(); pass++; };
     assert.strictEqual(await R.one(1, d), "fail"); assert.strictEqual(s.comments.length, 1, "同一個 PR 只留一則");
     const b = s.comments[0].body; assert.ok(/沒過/.test(b) && /test\/a\.test\.cjs/.test(b) && /1 項是 main 的清單沒有的/.test(b), b); assert.ok(!b.includes("@"), "PR 印的字不能進留言");
   });
+  await T("名字裡有冒號的也對得到檔；真的清單每一項都對得到", () => {
+    const list = fs.readFileSync(path.join(__dirname, "../run_all.cjs"), "utf8"), got = R.failedFiles("✗ 自動分派測試：沒測到不能說過了、同一份不測兩次（12-28）：Error: x\n✗ 沒過：npm test\n", list);
+    assert.deepStrictEqual(got, { files: ["test/tools/send.test.cjs"], more: 0, unknown: 0 });
+    let n = 0; for (const m of list.matchAll(/^  \["([^"\\]+)", \["([^"]+)"/gm)) { n++; const r = R.failedFiles(`✗ ${m[1]}：壞了`, list); assert.ok(r.unknown === 0 && r.files.includes(m[2]), m[1]); }
+    assert.ok(n > 100, "清單只對到 " + n + " 項");
+  });
   await T("別人寫的同樣開頭的留言不去改", async () => { const s = hub({ comments: [{ id: 9, user: { login: "stranger" }, body: R.MARK }] }); await R.one(1, deps(s)); assert.strictEqual(s.comments.length, 2); });
   await T("分叉、外人開的、外人貼的：都不跑", async () => {
     for (const s of [hub({ actor: "stranger" }), hub(), hub()]) {
@@ -58,12 +64,10 @@ const T = async (name, f) => { await f(); pass++; };
     d3.api = async (m, u, b) => { if (broken && m === "POST") throw new Error("斷了"); return real(m, u, b); };
     await assert.rejects(R.one(1, d3)); broken = false; assert.strictEqual(await R.one(1, d3), "pass"); assert.strictEqual(runs, 1);
   });
-  await T("金鑰、網址檔格式不對：只印固定的句子", async () => {
+  await T("金鑰檔格式不對：只印固定的句子", async () => {
     const dir = tmp.tmpDir("relay-test-"), put = (n, v) => fs.writeFileSync(path.join(dir, n), v);
     put("token", "fake_abc123\n"); assert.strictEqual(R.setting(dir, "token"), "fake_abc123");
     put("token", "fake_abc\nsecondline"); assert.throws(() => R.setting(dir, "token"), e => /token/.test(e.message) && !/fake_abc|secondline/.test(e.message));
-    put("notify", "https://example.invalid/abc\nx"); assert.throws(() => R.setting(dir, "notify"), e => !/example/.test(e.message));
-    put("notify", "https://example.invalid/topic-1"); assert.ok(R.setting(dir, "notify"));
   });
   await T("中文從中間切開也認得；排隊不算時間；排太久不算測過、標籤留著", async () => {
     const child = code => spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "pipe"] });
@@ -74,9 +78,10 @@ const T = async (name, f) => { await f(); pass++; };
     r = await R.watch(child("console.log('▶ npm test');setTimeout(()=>{},9000)"), { queue: 9000, run: 200 }); assert.strictEqual(r.code, 6, "跑太久：沒測到");
     const s = hub(); assert.strictEqual(await R.one(1, deps(s, { run: async () => ({ code: R.QUEUED_OUT, output: "" }) })), "later"); assert.deepStrictEqual([s.comments.length, s.removed], [0, 0]);
   });
-  await T("通知只認號碼", async () => {
-    const l = m => JSON.stringify({ event: "message", message: m });
-    assert.strictEqual(R.notified(l("123")), 123); for (const x of ["hello", "1; rm -rf /", "", "12345678901"]) assert.strictEqual(R.notified(l(x)), 0, x); assert.strictEqual(R.notified("not json"), 0);
+  await T("看一次：只拿 PR；看不到只說一次、好了再說一次", async () => {
+    let up = true; const said = [], look = R.looker(async (m, u) => { assert.ok(u.includes("labels=testbed"), u); if (!up) throw new Error("斷了"); return [{ number: 5, pull_request: {} }, { number: 6 }]; }, t => said.push(t));
+    assert.deepStrictEqual(await look(), [5]); assert.deepStrictEqual(said, [], "沒事不印");
+    up = false; assert.deepStrictEqual(await look(), []); await look(); assert.strictEqual(said.length, 1); up = true; await look(); await look(); assert.strictEqual(said.length, 2);
   });
   await T("半夜那段不開新的；假 ssh 只拿指令", async () => {
     assert.strictEqual(R.quietMs(Date.parse("2026-12-28T19:00:00Z")), 0); assert.ok(R.quietMs(Date.parse("2026-12-28T19:30:00Z")) > 0); assert.strictEqual(R.quietMs(Date.parse("2026-12-28T20:30:00Z")), 0);
