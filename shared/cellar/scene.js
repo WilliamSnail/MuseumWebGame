@@ -253,7 +253,7 @@ export function scWithThing(sc, t) {
 //   每日檔的編號，網頁那邊前面多了週名（story/core.js 的 storyWeekAt：2026-W52/s-…），打包的這份沒有：兩種都認，回去的壹律是有週名的，每場只用壹種編號（12-25：12-24 第壹次有每日場景，不能壹起去、也沒有海底撈）
 export function scTogether(id, o) {
   const D = (o.data && o.data.days && o.data.days[o.today]) || null, week = D && o.data.weeks[D.week], thing = week ? scWeekThing({ cellarWeek: week }, D.n) : null, own = (o.more || []).find(x => x && x.id === id); if (own) return own;
-  const full = D && D.scene ? `${D.week}/${D.scene.id}` : ""; if (full && (id === D.scene.id || id === full)) return Object.assign({}, scDayChest(D.scene, o.today), { id: full });
+  for (const x of D ? [D.scene, D.mach] : []) { const full = x ? `${D.week}/${x.id}` : ""; if (full && (id === x.id || id === full)) return Object.assign({}, scDayChest(x, o.today), { id: full }); }
   const base = Object.values(o.bases || {}).find(x => x.id === id); return base ? scWithThing(base, thing) : null;
 }
 // 同壹天只能有壹樣東西有新變化（這週那樣東西、書裡講過的東西都算）。第壹次出現不算變化。days：這週的 dN.json（第 1 天在最前面）
@@ -284,7 +284,7 @@ export const scTop = (top, day) => (top || []).filter(x => x.from <= day && (!x.
 // 木箱上這壹層能去哪。o：{ today: [房間或場景], week: [還沒找到的], base: 常設場景 }。最多三個，順序固定；今天的、這週的各只列壹個
 export function scPlaces(o) {
   const out = [], seen = new Set(), add = (x, when) => { if (x && !seen.has(x.id)) { seen.add(x.id); const w = x.when || when, p = { id: x.id, title: x.title, when: w, fresh: w !== "base" }; if (x.room) Object.assign(p, { room: x.room, say: x.say || "" }); out.push(p); } };
-  add((o.today || [])[0], "today"); add((o.week || []).find(x => !seen.has(x.id)), "week");
+  (o.today || []).forEach(x => add(x, "today")); add((o.week || []).find(x => !seen.has(x.id)), "week");
   (o.rooms || []).slice(0, Math.max(0, SCENE_LIMIT.places - out.length - (o.base ? 1 : 0))).forEach(x => add(x, "week")); add(o.gate, "gate"); add(o.base, "base"); // rooms：每週多出來的房間、異狀、試煉（{ id, title, when, room, say }），留壹格給常設場景
   return out.slice(0, SCENE_LIMIT.places + (o.gate ? 1 : 0)); // 守門是另外多的一格，不擠掉別的
 }

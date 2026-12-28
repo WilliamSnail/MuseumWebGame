@@ -29,6 +29,17 @@ T("當天的劇情場景也有一個寶箱（決定 0253）：好的機率比常
   assert.strictEqual(has(base).length, 1); assert.strictEqual(has(base)[0].story, true); assert.strictEqual(has(Object.assign({}, base, { chest: false })).length, 0); const m = Object.values(G.SCENE_POOL).concat(Object.values(G.SCENE_FLOORS)).find(x => G.scBase(x).machine); const mm = G.scDayChest(m, "2026-11-17"), box = mm.put.find(p => p.id === "chest"); assert.ok(box.story); assert.strictEqual(mm.put.filter(p => p.deck).length, 1);
   const n = [0, 0]; for (let i = 0; i < 2000; i++) { n[0] += G.chestOf(i).chest === "good"; n[1] += G.chestOf(i, G.NUM.cellarMap.dayChestOdds).chest === "good"; } assert.ok(Math.abs(n[1] / 2000 - G.NUM.cellarMap.dayChestOdds[0]) < 0.04 && n[1] < n[0]);
 });
+T("劇情場景那天另外開的機關房（決定 0296）：兩場都找得到、都算今天的；「今天的場景」那份只給壹次", G => {
+  const story = Object.assign(J(G.SCENE_FLOORS[1]), { id: "s-a" }), room = Object.assign(J(Object.values(G.SCENE_POOL).find(x => G.scBase(x).machine)), { id: "st-9999" });
+  const data = { days: { "2027-03-10": { week: "2027-W10", n: 3, scene: story, mach: room } }, weeks: {} };
+  for (const id of ["st-9999", "2027-W10/st-9999"]) assert.strictEqual(G.scTogether(id, { data, today: "2027-03-10", bases: {} }).id, "2027-W10/st-9999", id);
+  const places = G.scPlaces({ today: [story, room], base: G.SCENE_FLOORS[2] }); assert.deepStrictEqual(J(places.map(p => p.when)), ["today", "today", "base"]);
+  const P = P0(G), settle = sc => G.crateSettle(P, sc, { over: "win", how: "push", san0: 60, san: 60, players: 1, found: [], foes: [], used: [], crew: [], hurt: [] }, { day: "2027-03-10", when: "today" });
+  const a = settle(story), b = settle(room);
+  assert.strictEqual(a.today, true); assert.strictEqual(b.today, false); assert.strictEqual(b.todayGiven, true);
+  assert.ok(G.crateGot(b).some(x => x.t === G.BD_TEXT.got.todayGiven)); assert.ok(G.sceneDone(P, { id: "s-a" }, "2027-03-10") && G.sceneDone(P, { id: "st-9999" }, "2027-03-10"));
+  const c = settle(room); assert.ok(!c.todayGiven && !c.today && c.insp.some(x => x.why === "again"), "第二間重走：不再說，「再走壹次」照給");
+});
 T("每層壹場示範：格式過、在對的層、名字不重複、三種過法", G => { const l = Object.entries(G.SCENE_FLOORS); assert.strictEqual(l.length, 5); assert.strictEqual(new Set(l.map(([, x]) => x.id)).size, 5); for (const [n, x] of l) { assert.deepStrictEqual(J(G.scCheck(x)), [], x.id); assert.strictEqual(x.floor, +n); assert.deepStrictEqual(J(x.ways.map(w => w.kind)), ["push", "find", "talk"]); } });
 T("每週輪流：輪到哪張底圖就開寫在那張上的場景；沒有人寫就用原來的；劇本指定的主場優先；壹張好幾場照週數輪", G => {
   const F = G.SCENE_FLOORS, mk = (id, base) => Object.assign(J(F[1]), { id, base }), pool = { a: mk("a", "b1-aisle"), b: mk("b", "b1-pipes"), c: mk("c", "b1-pipes") }, at = (m, w, p) => G.scBases(m, w, p || pool, F), mondays = ["2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"];
