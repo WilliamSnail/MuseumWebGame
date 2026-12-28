@@ -231,7 +231,7 @@ export function holdemTable(st, o, act) {
   const all = [...seats, seatOf(v, me, "me", { bet: mine })], area = [...all, boardEl(v), potEl(v), ...(sa && sa.spot === "over" ? [sa.el] : [])], rail = playRail(st, v, me, o, act);
   const chip = playChip(v); if (chip) area.push(chip); // 打牌拿還差幾手，兩種桌都有
   if (!isGod(v)) return [area, rail];
-  decorSeats(st, v, all);
+  const card = decorSeats(st, v, all, act); if (card) area.push(card);
   const bar = itemBar(st, v, act), at = rail.findIndex(n => n && n.classList.contains("blackjack-acts")), hint = narrow() ? rail.findIndex(n => n && n.classList.contains("hd-hint")) : -1;
   if (bar) rail.splice(at < 0 ? rail.length : at, 0, bar);
   // 手機：沒有下注鍵的時候留同樣高的空位，道具不會掉到下注鍵的位置（輪到你那壹刻不會按錯）。結果畫面不留：多這壹塊，結果框會蓋住自己的手牌，手機多高都壹樣
