@@ -80,7 +80,7 @@ jobs:
               return `- ${title}：${word(v)}${v === "fail" && names(bad).length ? `（沒過的：${names(bad).slice(0, 10).map(x => "`" + x + "`").join("、")}）` : ""}${what ? "。" + what : ""}`;
             };
             const body = [MARK, `量畫面的結果（版本 ${String(E.SHA).slice(0, 9)}）`, row("版面", E.UI, E.UI_SCREENS, E.UI_RUN, E.UI_PICK), row("點擊", E.REACH, E.REACH_SCREENS, E.REACH_RUN, E.REACH_PICK),
-              `紀錄：${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`, "再量一次：再貼一次 `ui-check`。能不能合併照舊看 test。"].join("\n");
+              `紀錄：${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`, "沒過的先看是不是這次改到的畫面；要重量，在紀錄頁按 Re-run failed jobs，只跑沒過的。結果留在這裡就好，不用再推日誌。能不能合併照舊看 test。"].join("\n");
             const list = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: n, per_page: 100 });
             const old = list.find(c => c.user.login === "github-actions[bot]" && String(c.body).startsWith(MARK));
             if (old) await github.rest.issues.updateComment({ ...repo, comment_id: old.id, body });
