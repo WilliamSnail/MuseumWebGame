@@ -49,11 +49,13 @@ jobs:
   plan:
     name: 分工
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       jobs: ${{ steps.p.outputs.jobs }}
       n: ${{ steps.p.outputs.n }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -76,6 +78,7 @@ jobs:
     steps:
       - run: git config --global core.autocrlf false && git config --global core.longpaths true
       - uses: actions/checkout@v5
+        timeout-minutes: 5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -115,11 +118,13 @@ jobs:
     needs: [plan, run]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       verdict: ${{ steps.s.outputs.verdict }}
       screens: ${{ steps.s.outputs.screens }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
       - uses: actions/setup-node@v5
         with:
           node-version: 22
