@@ -1,5 +1,5 @@
 // 每日檔、週包裡的地下（決定 0207 第三步）：week_check 叫這支，一個地方管。
-//   dayScene(G, d, day)     d.cellarScene 的問題（格式、待寫、必寫句漏抄）；day 像 "2026-W53/d1"
+//   dayScene(G, d, day)     d.cellarScene、d.cellarRoom 的問題（格式、待寫、必寫句漏抄）；day 像 "2026-W53/d1"
 //   fetchTask(G, t, d, wk)  任務「去地下找東西」指得對不對：走得到、不用打贏、不在暗處，大家今天都做得到（翊文 12-22）
 //   weekCellar(G, wk, days) week.json 的 cellarWeek、整週：同一天只變一樣、跟書對得上
 // 回傳 { bad: 要擋的, warn: 只提醒的 }
@@ -7,10 +7,13 @@ const S = require("./scene.cjs");
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 
 function dayScene(G, d, day = "") {
-  const sc = d.cellarScene, bad = [], warn = []; if (sc === undefined) return { bad, warn }; if (!isObj(sc)) return { bad: ["cellarScene 要是一個物件（npm run scene -- new 產生骨架）"], warn };
-  const left = S.todos(sc); if (left.length) bad.push(`cellarScene 還有 ${left.length} 處沒填：${left.slice(0, 5).join("、")}`); else G.scCheck(sc).forEach(m => bad.push("cellarScene：" + m));
-  if (/^\d{4}-W\d{2}\/d[1-7]$/.test(day)) S.mustMissing(sc, day).forEach(x => (d.adds || []).some(r => JSON.stringify(r).includes(x)) || bad.push(`cellarScene 少了今天的必寫句（要照抄）：${x}`));
-  [].concat(sc, sc.put || [], sc.ways || []).filter(x => isObj(x) && x.clue !== undefined).forEach(x => bad.push(`cellarScene 的「${x.look || x.id || x.title || ""}」寫了 clue，遊戲不會記：clue 只能放書、房間、今日特展的畫`));
+  const bad = [], warn = [];
+  for (const key of ["cellarScene", "cellarRoom"]) { // cellarRoom：劇情場景那天另外放的機關房（決定 0296），不用抄必寫句
+    const sc = d[key]; if (sc === undefined) continue; if (!isObj(sc)) { bad.push(`${key} 要是一個物件（npm run scene -- new 產生骨架）`); continue; }
+    const left = S.todos(sc); if (left.length) bad.push(`${key} 還有 ${left.length} 處沒填：${left.slice(0, 5).join("、")}`); else G.scCheck(sc).forEach(m => bad.push(`${key}：` + m));
+    if (key === "cellarScene" && /^\d{4}-W\d{2}\/d[1-7]$/.test(day)) S.mustMissing(sc, day).forEach(x => (d.adds || []).some(r => JSON.stringify(r).includes(x)) || bad.push(`cellarScene 少了今天的必寫句（要照抄）：${x}`));
+    [].concat(sc, sc.put || [], sc.ways || []).filter(x => isObj(x) && x.clue !== undefined).forEach(x => bad.push(`${key} 的「${x.look || x.id || x.title || ""}」寫了 clue，遊戲不會記：clue 只能放書、房間、今日特展的畫`));
+  }
   return { bad, warn };
 }
 function fetchTask(G, t, d, wk) {

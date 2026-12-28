@@ -9,7 +9,7 @@ const maps = root => fs.readdirSync(dirOf(root)).filter(f => f.endsWith(".json")
 // 常設場景，加上每天的 dN.json 寫的 cellarScene
 function scenes(root) {
   const weeks = path.join(root, "content", "weeks"), out = Object.values(pack.scenes(path.join(root, "content", "cellar", "scenes"))); if (!fs.existsSync(weeks)) return out;
-  for (const w of fs.readdirSync(weeks)) { const d = path.join(weeks, w); if (!fs.statSync(d).isDirectory()) continue; for (const f of fs.readdirSync(d)) if (/^d[1-7]\.json$/.test(f)) { const s = load(path.join(d, f)).cellarScene; if (s) out.push(s); } }
+  for (const w of fs.readdirSync(weeks)) { const d = path.join(weeks, w); if (!fs.statSync(d).isDirectory()) continue; for (const f of fs.readdirSync(d)) if (/^d[1-7]\.json$/.test(f)) { const j = load(path.join(d, f)); for (const s of [j.cellarScene, j.cellarRoom]) if (s) out.push(s); } }
   return out;
 }
 async function save({ map, from, add } = {}, { root = ROOT, write = pack.write } = {}) {

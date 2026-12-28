@@ -35,7 +35,9 @@ T("劇情場景那天另外開的機關房（決定 0296）：兩場都找得到
   for (const id of ["st-9999", "2027-W10/st-9999"]) assert.strictEqual(G.scTogether(id, { data, today: "2027-03-10", bases: {} }).id, "2027-W10/st-9999", id);
   const places = G.scPlaces({ today: [story, room], base: G.SCENE_FLOORS[2] }); assert.deepStrictEqual(J(places.map(p => p.when)), ["today", "today", "base"]);
   const P = P0(G), settle = sc => G.crateSettle(P, sc, { over: "win", how: "push", san0: 60, san: 60, players: 1, found: [], foes: [], used: [], crew: [], hurt: [] }, { day: "2027-03-10", when: "today" });
+  assert.ok(!G.todayTaken(P, "2027-03-10"));
   const a = settle(story), b = settle(room);
+  assert.ok(G.todayTaken(P, "2027-03-10") && !G.todayTaken(P, "2027-03-11"));
   assert.strictEqual(a.today, true); assert.strictEqual(b.today, false); assert.strictEqual(b.todayGiven, true);
   assert.ok(G.crateGot(b).some(x => x.t === G.BD_TEXT.got.todayGiven)); assert.ok(G.sceneDone(P, { id: "s-a" }, "2027-03-10") && G.sceneDone(P, { id: "st-9999" }, "2027-03-10"));
   const c = settle(room); assert.ok(!c.todayGiven && !c.today && c.insp.some(x => x.why === "again"), "第二間重走：不再說，「再走壹次」照給");

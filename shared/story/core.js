@@ -773,6 +773,8 @@ export function roomOpen(P, r) { return !!r && (r.floor <= ((P.cellar && P.cella
 //   roomsLeft ＝這週多出來、去得了、還沒找到的房間；sceneDone ＝今天的場景走完了沒（crateSettle 記在 P.cellar.pay）；cellarNew ＝加起來幾個
 export const roomsLeft = (P, W) => (W ? W.rooms.filter(r => roomOpen(P, r) && !spotFound(P, storyState(P), r.id)) : []);
 export function sceneDone(P, sc, today) { const p = P && P.cellar && P.cellar.pay; return !!(sc && p && p.date === today && (p.today === sc.id || (p.todays || []).includes(sc.id))); }
+// 「今天的場景」那份拿過了沒（同壹天兩場只給壹次，決定 0296）：選場景的地方先寫出來
+export const todayTaken = (P, today) => { const p = P && P.cellar && P.cellar.pay; return !!(p && p.date === today && p.today); };
 export function cellarNew(P, W, today) {
   if (!P || !W || W.past || isFree(P) || !Object.keys(P.pepes || {}).length) return 0; // 沒有佩佩下不去，就不叫他去
   const d = todayOf(W);
