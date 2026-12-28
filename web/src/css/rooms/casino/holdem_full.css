@@ -91,6 +91,7 @@
   .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat.at-top > .seats-bub.seats-bub { left: calc(50% - 20px); right: auto; translate: -50% 0; width: max-content; max-width: 104px; white-space: normal; padding: 1px 6px; font-size: var(--type-tiny); line-height: 1.15; }
 }
 @media (max-width: 760px) and (min-height: 760px) { .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat.at-top > .seats-bub.seats-bub { left: 50%; } }
+@media (max-width: 760px) { .hd-felt.hd-felt.hd-felt:is(:has(.hd-result), :has(.hd-shown)) .seats-seat:not(.at-top, .at-me):has(> .seats-bub) > .seats-plate .seats-line.seats-line { translate: 0 2px; } }
 /* 矮手機攤牌：「沒發出來的」不壓到自己的牌；名字的虛線和下面的輸贏隔開 */
 @media (max-width: 760px) and (max-height: 690px) {
   .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .hdi-notes.hdi-notes { top: calc(44% + 46px); }
