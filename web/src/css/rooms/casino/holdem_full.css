@@ -19,20 +19,25 @@
 @media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .hd-pot > .hd-stage { top: 100%; } }
 /* 莊家的「D」：每個位子都挪到空的地方（牌和字都往內收了） */
 @media (max-width: 760px) and (max-height: 759px) {
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-top > .seats-btn { left: -28px; right: auto; top: 18px; bottom: auto; }
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-lu > .seats-btn { left: -27px; right: auto; top: 38px; bottom: auto; }
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-ru > .seats-btn { left: auto; right: -27px; top: 38px; bottom: auto; }
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-ll > .seats-btn { left: -14px; right: auto; top: -2px; bottom: auto; }
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-rl > .seats-btn { left: auto; right: -14px; top: -2px; bottom: auto; }
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-me > .seats-btn { left: 92px; right: auto; top: -2px; bottom: auto; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-top > .seats-btn { left: 117px; right: auto; top: 46px; bottom: auto; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-lu > .seats-btn { left: -6px; right: auto; top: 92px; bottom: auto; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-ru > .seats-btn { left: auto; right: -6px; top: 92px; bottom: auto; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-ll > .seats-btn { left: 6px; right: auto; top: -38px; bottom: auto; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-rl > .seats-btn { left: auto; right: 6px; top: -38px; bottom: auto; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-me > .seats-btn { left: 139px; right: auto; top: -32px; bottom: auto; }
 }
-/* 說話的泡泡蓋在說話的人自己身上（牌、名牌），不往公共牌和別人那裡伸。攤牌時照原本的排法 */
+/* 說話的泡泡在說話的人自己的牌上面：不蓋名牌（自己的也不行）、公共牌、別的泡泡。兩行以內，所以字小、寬到 128。攤牌時照原本的排法 */
 @media (max-width: 760px) and (max-height: 759px) {
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-top > .seats-bub.seats-bub { left: 114px; right: auto; top: 0; bottom: auto; max-width: 150px; white-space: normal; }
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-lu, .at-ru) > .seats-bub.seats-bub { top: 16px; bottom: auto; min-width: 90px; max-width: 102px; }
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(:has(.hd-result, .hd-shown)) :is(.at-ll, .at-rl) > .seats-bub.seats-bub { top: 2px; bottom: auto; min-width: 90px; max-width: 102px; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(:has(.hd-result, .hd-shown)) .seats-seat:not(.at-me) > .seats-bub.seats-bub { min-width: 0; max-width: 128px; padding: 1px 6px; font-size: var(--type-tiny); line-height: 1.1; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(:has(.hd-result, .hd-shown)) .at-top > .seats-bub.seats-bub { left: 114px; right: auto; top: 0; bottom: auto; max-width: 150px; white-space: normal; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(:has(.hd-result, .hd-shown)) :is(.at-lu, .at-ru) > .seats-bub.seats-bub { top: auto; bottom: calc(100% - 26px); }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(:has(.hd-result, .hd-shown)) :is(.at-ll, .at-rl) > .seats-bub.seats-bub { top: auto; bottom: calc(100% - 23px); }
 }
 @media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-result) :is(.at-ll, .at-rl) { bottom: calc(18.5% + 17px); } } /* 攤牌時名牌高壹點，別碰到自己的牌 */
 /* 平面牌桌（沒有顯示卡）左上那疊籌碼往右伸到「底池」兩個字：往左收 */
 @media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(.gl) .at-lu .blackjack-spot { left: calc(100% - 16px); } }
 @media (max-width: 760px) and (min-height: 690.1px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(.gl) .at-lu .blackjack-spot { left: calc(100% - 14px); } }
+/* 長名字的人說話時名牌先收成壹行，泡泡才不會頂到公共牌 */
+@media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(:has(.hd-result, .hd-shown)) :is(.at-ll, .at-rl):has(> .seats-bub) .seats-name.long { -webkit-line-clamp: 1; } }
+/* 390×664 這種寬壹點的矮手機：自己的牌比較大，下面兩家再往上壹點 */
+@media (min-width: 385px) and (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-ll, .at-rl) { bottom: calc(18.5% + 15px); } }
