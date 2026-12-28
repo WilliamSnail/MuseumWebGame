@@ -34,9 +34,12 @@ export function metaCard(st, v, act) {
 const botSay = (v, pct) => { const L = HD_META.say[pct < 34 ? "low" : pct > 66 ? "high" : "mid"]; return L[(v.hand + pct) % L.length]; };
 // 手機：先整塊蓋住自己的名牌，過 4 秒縮成壹行，露出籌碼，留到這手打完
 const MINI = 4000;
+// 問過以後又翻了新的牌：這個勝算是舊的，寫是哪時候的、變淡。open＝問的時候桌上幾張公共牌（沒給就照舊寫）
+const WHEN = { 0: "發牌時", 3: "翻牌時", 4: "轉牌時" };
 function botEl(st, v, a) {
   if (!st.botAt || st.botAt.hand !== v.hand) st.botAt = { hand: v.hand, t: Date.now() };
-  const left = MINI - (Date.now() - st.botAt.t), el = h("div", { class: "hdm-say" + (left <= 0 ? " mini" : ""), role: "status" }, h("i", { class: "hdm-bot", "aria-hidden": "true" }, h("span"), h("span"), h("span")), h("p", null, h("b", null, `勝算 ${a.pct}%`), h("small", null, botSay(v, a.pct))));
+  const left = MINI - (Date.now() - st.botAt.t), old = (v.board || []).length > a.open ? WHEN[a.open] : "";
+  const el = h("div", { class: "hdm-say" + (old ? " old" : "") + (left <= 0 ? " mini" : ""), role: "status" }, h("i", { class: "hdm-bot", "aria-hidden": "true" }, h("span"), h("span"), h("span")), h("p", null, h("b", null, `${old || "勝算"} ${a.pct}%`), h("small", null, botSay(v, a.pct))));
   if (left > 0) setTimeout(() => el.classList.add("mini"), left);
   return el;
 }
