@@ -1,6 +1,7 @@
 // ================================================================
 //  德州賭神版：桌上多了什麼道具的事，就演什麼（翊文 12-26）。three.js 要演的時候才下載。
 //    itemPic(k)／itemTurn(k)  桌邊的小圖、小卡裡慢慢轉的（都是從立體造型拍好的圖：tools/dev/shot/props.page.js）
+//    itemFlip(slot)  道具列那壹格換東西：元宇宙眼鏡翻成後悔眼鏡，FLIP 毫秒，放在那格的小圖上面，演完自己拿掉。只有壹張長條小圖，沒有顯示卡也能演
 //    itemFx(st, prev, v, draw)  ui_casino_holdem.js 每次收到新的樣子叫壹次：全桌看得到的（hi.pub）在那個人的座位前演；自己戴眼鏡看到的牌（hi.seen）演顯影；有人全下放壹個信封
 //    hideSeen(st, v)  顯影還沒演完：先不把看到的牌翻出來，不然特效還沒開始就看到答案
 //    ringKey(款式)  戴著的那壹款叫什麼：玉尾戒 "ring"，其他 "ring-款式"。itemPic、itemTurn、演出都用這個名字
@@ -13,6 +14,16 @@ import { newAllIn } from "./holdem_show.js";
 const url = name => `${import.meta.env.BASE_URL}casino/${name}.webp`;
 export const itemPic = k => () => h("img", { class: "hdi-pic", src: url("item-" + k), alt: "", width: 72, height: 72, draggable: "false" });
 export const itemTurn = k => h("i", { class: "hdi-turn", "aria-hidden": "true", style: `background-image:url(${url("turn-" + k)})` });
+
+export const FLIP = 420;
+const FRAMES = 14; // flip-meta.webp 有幾格（tools/dev/shot/desk.models.js）
+export function itemFlip(slot, { back = false, done = () => {} } = {}) { // slot：那格的圖外面那層（要能放絕對位置的東西）；back：反過來，後悔換回元宇宙
+  const pic = slot && slot.querySelector(".hdi-pic"); if (!pic || motionOff() || document.hidden) { done(); return { stop() {} }; }
+  const size = Math.min(pic.offsetWidth, pic.offsetHeight), left = pic.offsetLeft + (pic.offsetWidth - size) / 2, top = pic.offsetTop + (pic.offsetHeight - size) / 2; // 那格可能不是正方形：跟小圖壹樣放中間、不拉扁
+  const el = h("span", { "aria-hidden": "true", style: `position:absolute;pointer-events:none;left:${left}px;top:${top}px;width:${size}px;height:${size}px;background:url(${url("flip-meta")}) 0 0/${FRAMES * 100}% 100% no-repeat` }), was = pic.style.visibility; let over = false;
+  const end = () => { if (over) return; over = true; el.remove(); pic.style.visibility = was; done(); }; slot.append(el); pic.style.visibility = "hidden";
+  const run = el.animate([{ backgroundPosition: "0 0" }, { backgroundPosition: "100% 0" }], { duration: FLIP, easing: `steps(${FRAMES}, jump-none)`, direction: back ? "reverse" : "normal", fill: "both" }); run.onfinish = run.oncancel = end; return { stop: end };
+}
 
 export const ringKey = style => (style && style !== "jade" ? "ring-" + style : "ring");
 

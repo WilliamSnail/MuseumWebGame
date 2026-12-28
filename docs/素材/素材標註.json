@@ -37,6 +37,7 @@
     { "match": "public/diner/food-", "cat": "品項和道具插畫", "what": "餐車品項插畫（烤雞、啤酒、壽司、分享餐、葡萄酒、白蘭地、1 抽券、11 抽券）", "use": "品項卡、獎勵、任務", "from": "餐車 D-7 八格＋D-7_beer（11-20）" },
     { "match": "public/casino/item-", "cat": "品項和道具插畫", "what": "德州賭神版七樣道具的去背小圖（從立體造型拍的，144×144）", "use": "桌邊圖示、開幕禮、獎勵", "from": "tools/dev/shot/props_bake.cjs 拍的（12-26），造型在 web/src/rooms/casino/holdem_things_3d.js" },
     { "match": "public/casino/desk-", "cat": "品項和道具插畫", "what": "德州賭神版道具擺在桌上的樣子（立體造型拍的，去背有影子，288×288；拍法 tools/dev/shot/desk.models.js）", "use": "德州賭神版牌桌下方的道具" },
+    { "match": "public/casino/flip-", "cat": "品項和道具插畫", "what": "道具列換格的長條圖（一張 14 格，每格 144×144）：元宇宙眼鏡翻成後悔眼鏡", "use": "holdem_item_fx.js 的 itemFlip", "from": "tools/dev/shot/props_bake.cjs --page desk.models.js 拍的（12-28）" },
     { "match": "public/casino/turn-", "cat": "品項和道具插畫", "what": "德州賭神版七樣道具慢慢轉的長條圖（一張 32 格，每格 120×120，從左轉到右）", "use": "道具小卡（樣式 hdi-turn，來回播）", "from": "tools/dev/shot/props_bake.cjs 拍的（12-26），造型在 web/src/rooms/casino/holdem_things_3d.js" },
     { "match": "public/diner/m-", "cat": "品項和道具插畫", "what": "餐車八樣食物和刷卡機的去背小圖（從立體造型拍的，192×192）", "use": "菜單小圖、獎勵、任務", "from": "tools/dev/shot/props_bake.cjs 拍的（12-25），造型在 web/src/fx/things_diner.js" },
     { "match": "public/diner/prop-", "cat": "品項和道具插畫", "what": "餐車道具：便條紙、杯墊小杯、空托盤、小黑板雕花框", "use": "字條、托盤、說明板", "from": "餐車 D-8（11-20）" },
