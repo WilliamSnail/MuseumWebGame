@@ -1,4 +1,4 @@
-// 股票槓桿、放空、當沖的字（11-14，規劃 docs/規劃/經濟/經濟體系規劃/README.md 2.8b、2.8j）。草稿，Yuga 可以改；Yuga 改過的以 Yuga 的為準。還沒接到畫面（規則先做）。
+// 股票槓桿、放空、當沖的字（11-14，規劃 docs/規劃/經濟/經濟體系規劃/README.md 2.8b、2.8j）。用字由總 session 定，Yuga 可以改（決定 0295）。還沒接到畫面（規則先做）。
 // 規矩：不寫真公司名、不寫股票代號。畫面上的數字用「壹」。
 export const CAS_STOCK_LEV = {
   bad: "看不懂要開什麼單。",
@@ -55,6 +55,7 @@ export const CAS_STOCK_LEV = {
   levCredit: "你的信用 {level} 級，倍數最多 {max}×。{next}",
   levNext: "信用 {level} 級可以開到 {lev}×。",
   unlockNext: "再 {pts} 點信用升到 {level} 級，就能開到 {lev}×。",
+  unlockFx: "股票的倍數已經全部解鎖。外匯再 {pts} 點信用升到 {level} 級，就能開到 {lev}×。",
   unlockAll: "倍數已經全部解鎖。",
   owedNote: "今天館裡賠出去的錢到上限了，你賺的 {over} 先記著，之後有空間再補給你。",
   paidNote: "之前記著沒付的賺款補發了 {paid}。{left}",

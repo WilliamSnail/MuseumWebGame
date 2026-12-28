@@ -177,8 +177,8 @@ export const casLevPosLimit = level => Math.floor(lqC().posLimit * lqScale(level
 export const casLevProfitCap = level => Math.floor(lqC().profitCap * lqScale(level));
 // 信用等級對應的倍數上限（11-14，翊文：「新手 2 倍，信用升級解鎖」）：NUM.casino.stockLev.levByCredit ＝ [[等級, 倍數], …]，取「等級 ≥ 門檻」裡最大的門檻那列
 export const casLevCreditCap = level => { let cap = 1; for (const [lv, m] of (lqC().levByCredit || [[0, 5]])) if (level >= lv) cap = m; return cap; };
-// 下一個倍數解鎖：{ level 幾級, lev 幾倍 } 或 null（已經是最高）
-export const casLevNextUnlock = level => { const cur = casLevCreditCap(level); const nx = (lqC().levByCredit || []).filter(([lv, m]) => lv > level && m > cur).sort((a, b) => a[0] - b[0])[0]; return nx ? { level: nx[0], lev: nx[1] } : null; };
+// 下一個倍數解鎖：{ level 幾級, lev 幾倍 } 或 null（已經是最高）。股票和外匯是兩張表，頂的等級不一樣（股票 levByCredit、外匯 fx.levels），mk 給 "fx" 才是外匯
+export const casLevNextUnlock = (level, mk) => { const fx = mk === "fx", cur = fx ? casLevFxCap(level) : casLevCreditCap(level); const nx = ((fx ? NUM.casino.fx.levels : lqC().levByCredit) || []).filter(([lv, m]) => lv > level && m > cur).sort((a, b) => a[0] - b[0])[0]; return nx ? { level: nx[0], lev: nx[1] } : null; };
 // 這個市場、這個信用等級最多幾倍：市場上限（maxLev）和信用等級上限（levByCredit）取小的。不給 level ＝ 只看市場
 export const casLevMaxLev = (mk, level) => { const m = Math.max(0, lqN((lqC().maxLev || {})[mk])); if (mk === "fx") return level == null ? m : Math.min(m, casLevFxCap(level)); return level == null ? m : Math.min(m, casLevCreditCap(level)); };
 // 外匯的倍數照自己的信用分級（決定 0171：NUM.casino.fx.levels）
@@ -340,7 +340,7 @@ export function casLevOpen(w, house, args, day, t, src) {
   const marketMax = casLevMaxLev(mk), maxLev = casLevMaxLev(mk, casLevLevel(w));
   if (marketMax <= 0) return { ok: false, reason: T.off };
   const lev = Math.floor(+A.lev);
-  if (Number.isFinite(lev) && lev > maxLev && lev <= marketMax) { const nx = casLevNextUnlock(casLevLevel(w)); return { ok: false, reason: casFill(T.levCredit, { max: maxLev, level: casLevLevel(w), next: nx ? casFill(T.levNext, { level: nx.level, lev: nx.lev }) : "" }) }; }
+  if (Number.isFinite(lev) && lev > maxLev && lev <= marketMax) { const nx = casLevNextUnlock(casLevLevel(w), mk); return { ok: false, reason: casFill(T.levCredit, { max: maxLev, level: casLevLevel(w), next: nx ? casFill(T.levNext, { level: nx.level, lev: nx.lev }) : "" }) }; }
   if (!Number.isFinite(lev) || lev < 1 || lev > maxLev) return { ok: false, reason: casFill(T.levBad, { max: maxLev }) };
   const nw = src.now(id);
   if (!nw || !nw.open || !(nw.px > 0)) return { ok: false, reason: T.halt };
@@ -1074,7 +1074,7 @@ export function casStockLevView(w, house, day, t, src) {
   const C = lqC(), T = CAS_STOCK_LEV, S = casLevFix(w), K = C.credit;
   src = src || casLevSrc(house, day, t);
   const level = casLevLevel(w), pts = S.cr.pts, byMarket = { in: casLevMaxLev("in", level), tw: casLevMaxLev("tw", level), us: casLevMaxLev("us", level), grp: casLevMaxLev("grp", level) }; // 倍數上限跟信用等級有關（levByCredit）
-  const nxU = casLevNextUnlock(level), maxLevNow = Math.max(byMarket.in, byMarket.tw, byMarket.us, byMarket.grp);
+  const nxU = casLevNextUnlock(level), nxFx = NUM.casino.fx.on ? casLevNextUnlock(level, "fx") : null, ptsTo = lv => Math.max(0, lv * K.ptsPerLevel - pts), maxLevNow = Math.max(byMarket.in, byMarket.tw, byMarket.us, byMarket.grp);
   const owedTotal = S.owed.reduce((a, e) => a + e.amt, 0);
   const positions = S.pos.filter(p => p.mk !== "fx").map(p => { // 外匯的部位在外匯頁籤（casFxView）
     const nw = src.now(p.id), now = nw && nw.px > 0 && (p.day === day || p.hold) ? nw.px : p.px;
@@ -1089,8 +1089,8 @@ export function casStockLevView(w, house, day, t, src) {
       force: C.forcePct / 100, rule: casFill(T.rule, { costs: casLevCostText() }) },
     positions,
     credit: { level, name: T.levels[level] || T.levels[T.levels.length - 1], maxLev: maxLevNow, next: level >= K.maxLevel ? 0 : (level + 1) * K.ptsPerLevel - pts,
-      nextUnlock: nxU ? { level: nxU.level, lev: nxU.lev, pts: Math.max(0, nxU.level * K.ptsPerLevel - pts) } : null,
-      nextText: nxU ? casFill(T.unlockNext, { level: nxU.level, lev: nxU.lev, pts: Math.max(0, nxU.level * K.ptsPerLevel - pts) }) : T.unlockAll, why: T.creditWhy, pts, posLimit, posUsed },
+      nextUnlock: nxU ? { level: nxU.level, lev: nxU.lev, pts: ptsTo(nxU.level) } : null,
+      nextText: nxU ? casFill(T.unlockNext, { level: nxU.level, lev: nxU.lev, pts: ptsTo(nxU.level) }) : nxFx ? casFill(T.unlockFx, { level: nxFx.level, lev: nxFx.lev, pts: ptsTo(nxFx.level) }) : T.unlockAll, /* 股票滿了、外匯還沒：不能寫「全部」（Yuga 12-28 回報） */ why: T.creditWhy, pts, posLimit, posUsed },
     posLimit, posUsed, profitCap: casLevProfitCap(level), netToday: lqNetPeek(S, day), notes: S.notes.slice(),
   };
 }

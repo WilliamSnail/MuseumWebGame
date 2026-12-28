@@ -43,7 +43,7 @@ function openWork() {
   const l = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{n:.number,title,login:.user.login,branch:.head.ref,draft,at:.updated_at,body}]"], { ok: true }); if (!Array.isArray(l)) return Object.assign([], { off: true }); // 連不上：要說看不到，不能說成沒有
   return l.map(p => Object.assign(p, { who: signedBy(p.body) || nameOf(p.login), files: api([`repos/${REPO}/pulls/${p.n}/files?per_page=100`, "--paginate", "--jq", ".[].filename"], { ok: true }).out.split(/\r?\n/).filter(Boolean) }));
 }
-// ---------- 改到別人親手寫的句子（翊文 12-22 同意：「三樣都補」；規矩是「Yuga 改過的以 Yuga 的為準」，可是 AI 看不出哪句是他改的） ----------
+// ---------- 改到別人親手寫的句子（翊文 12-22 同意：「三樣都補」；AI 看不出哪句是 Yuga 改的。12-29 起用字由總 session 定，這裡只提醒，決定 0295） ----------
 // 看 git 的紀錄：origin/main 上那一行最後是誰改的。只看玩家看得到的字
 const TEXT_FILE = /^(shared|content|web\/src)\/.*\.(js|json)$/, CJK = /[\u4e00-\u9fff]/;
 // git diff -U0 → 改掉或刪掉的是 main 上的哪幾行 [{ file, from, n }]
@@ -63,7 +63,7 @@ function yugaLines(max = 80) {
   const at = oldLines(git(["diff", "-U0", "--no-renames", "origin/main"], { ok: true }).out).filter(x => TEXT_FILE.test(x.file)).slice(0, max);
   return at.flatMap(x => linesBy(git(["blame", "--line-porcelain", "-L", `${x.from},+${x.n}`, "origin/main", "--", x.file], { ok: true }).out, isYuga).map(y => Object.assign({ file: x.file }, y)));
 }
-const yugaText = l => (l.length ? `⚠ 改到 Yuga 親手寫的 ${l.length} 行（Yuga 改過的以 Yuga 的為準，先問他）：\n` + l.slice(0, 6).map(x => `  ${x.file}:${x.line}　${x.text.slice(0, 50)}`).join("\n") : "");
+const yugaText = l => (l.length ? `⚠ 改到 Yuga 親手寫的 ${l.length} 行（不要隨手蓋掉；用字由總 session 定，要改就在日誌寫原因）：\n` + l.slice(0, 6).map(x => `  ${x.file}:${x.line}　${x.text.slice(0, 50)}`).join("\n") : "");
 // ship 和 npm run team 會叫；Yuga 自己的電腦不用提醒
 function warnYuga() { try { return whoHere() === "Yuga" ? "" : yugaText(yugaLines()); } catch (e) { return ""; } }
 const myFiles = () => require("./nearby.cjs").filesOf(ROOT);

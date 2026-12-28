@@ -75,7 +75,21 @@ T2("倍數：畫面的 byMarket、maxLev 跟著目前的信用等級；credit.ne
   assert.strictEqual(v.positions.length, 1); assert.strictEqual(v.positions[0].lev, 5, "已經開的 5× 照舊");
   assert.strictEqual(G.casLevSweep(s.w, s.h, D0, at(D0, 6), src).length, 0); assert.strictEqual(s.w.lev.pos[0].lev, 5, "不會被強制改倍數或平倉");
   s.w.lev.cr.pts = 10; v = G.casStockLevView(s.w, s.h, D0, at(D0, 6), src); assert.strictEqual(J(v.lev.byMarket), J({ in: 3, tw: 3, us: 3, grp: 3 })); assert.strictEqual(v.credit.nextUnlock.lev, 5); assert.ok(v.credit.nextText.includes("4 級"));
-  s.w.lev.cr.pts = 20; v = G.casStockLevView(s.w, s.h, D0, at(D0, 6), src); assert.strictEqual(v.credit.maxLev, 5); assert.strictEqual(v.credit.nextUnlock, null); assert.ok(v.credit.nextText.includes("全部解鎖"));
+  s.w.lev.cr.pts = 20; v = G.casStockLevView(s.w, s.h, D0, at(D0, 6), src); assert.strictEqual(v.credit.maxLev, 5); assert.strictEqual(v.credit.nextUnlock, null); assert.ok(v.credit.nextText.includes("股票的倍數已經全部解鎖"));
+});
+T2("信用卡片：股票滿了、外匯還沒滿，不能寫「全部解鎖」就沒了（Yuga 12-28：7、8 級寫全部解鎖，外匯 150× 還鎖著）", G => {
+  const K = G.NUM.casino.stockLev.credit, src = fakeSrc({ px: { [IN]: 1000 }, idx: 0 }), top = G.casLevMaxLev("fx");
+  const text = lv => { const s = fresh(G); s.w.lev = null; G.casLevFix(s.w, D0); s.w.lev.cr.pts = lv * K.ptsPerLevel; return G.casStockLevView(s.w, s.h, D0, at(D0, 6), src).credit.nextText; };
+  for (let lv = 0; lv <= K.maxLevel; lv++) assert.strictEqual(text(lv) === "倍數已經全部解鎖。", G.casLevMaxLev("fx", lv) >= top && !G.casLevNextUnlock(lv), lv + " 級：" + text(lv)); // 兩張表都到頂才能寫全部
+  assert.ok(text(7).includes("再 5 點信用升到 8 級") && text(7).includes("125×"), text(7));
+  assert.ok(text(8).includes("再 10 點信用升到 10 級") && text(8).includes("150×"), text(8));
+  G.NUM.casino.fx.on = false; assert.strictEqual(text(8), "倍數已經全部解鎖。", "外匯關著就不提");
+});
+T2("外匯倍數不夠被擋：下一級照外匯的表，不是股票的", G => {
+  const s = fresh(G), src = fakeSrc({ px: { fx_usdtwd: 33000 }, idx: 0 }); s.w.lev = null; G.casLevFix(s.w, D0);
+  const o = pts => { s.w.lev.cr.pts = pts; return G.casLevOpen(s.w, s.h, { id: "fx_usdtwd", side: "long", lev: 150, qty: 10 }, D0, at(D0, 6), src).reason; };
+  assert.ok(o(5).includes("最多 30×") && o(5).includes("信用 2 級可以開到 40×"), o(5));
+  assert.ok(o(40).includes("最多 125×") && o(40).includes("信用 10 級可以開到 150×"), o(40));
 });
 console.log(`casino_stock_lev_owed.test：${pass} 過，${fail} 沒過`);
 if (fail) process.exit(1);

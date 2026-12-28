@@ -1,4 +1,4 @@
-// 館內五家店股票的字（11-14）。草稿，Yuga 可以改；Yuga 改過的以 Yuga 的為準。
+// 館內五家店股票的字（11-14）。用字由總 session 定，Yuga 可以改（決定 0295）。
 // id 跟 shared/stock/in.js 的 IN_STORES 壹樣：food 餐車、bj 牌桌（賭場）、job 委託櫃台、cellar 地下收藏庫、craft 手作坊。
 // 規矩：不寫真公司名、不寫股票代號；這是館裡自己的店，價格只看館裡的人去了沒有。
 export const IN_STOCKS = [
