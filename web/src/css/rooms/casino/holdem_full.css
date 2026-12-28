@@ -58,3 +58,26 @@
   .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .seats-seat:is(.at-lu, .at-ru) .seats-state.hd-last { top: 0; }
   .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .seats-seat.seats-seat.at-top:not(.sa-card) { transform: translateX(20px); }
 }
+/* 攤牌（12-28 美術統籌）：旁邊四家翻開的牌整張露出來。下注的籌碼收走了，牌型小牌壓在牌的下半張（左上角的點數花色看得到），
+   「沒發出來的」直的排在下面兩家中間。矮到放不下的（690 以下）：旁邊的旁邊和中間的牌小壹號、名牌矮壹點 */
+@media (max-width: 760px) and (max-height: 759px) {
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat:not(.at-top, .at-me) > .seats-cards.seats-cards { margin-bottom: 0; }
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat.hd-shown:not(.at-top, .at-me) > .seats-state.seats-state { top: 30px; bottom: auto; left: 50%; right: auto; translate: -50% 0; transform: none; width: max-content; max-width: none; white-space: nowrap; padding: 0 6px; font-size: var(--type-tiny); line-height: 1.4; z-index: 2; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .hdi-notes.hdi-notes { top: calc(44% + 52px); left: 50%; right: auto; width: 112px; translate: -50% 0; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .hdi-notes .hdi-rest { flex-direction: column; gap: 2px; padding: 2px 6px; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .hdi-notes p { max-width: 112px; }
+}
+@media (max-width: 760px) and (max-height: 690px) {
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat:not(.at-top, .at-me) > .seats-cards.seats-cards { --w: 29px; }
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat:not(.at-top, .at-me) > .seats-plate { min-height: 0; padding-block: 2px; }
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat.hd-shown:not(.at-top, .at-me) > .seats-state.seats-state { top: 25px; }
+}
+/* 攤牌時那排牌不往下偏、不留空高度（偏下去的部分會被名牌蓋掉） */
+@media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat:not(.at-top, .at-me) > .seats-cards .hd-row.hd-row { top: 0; height: auto; min-height: 0; } }
+@media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat.hd-shown:not(.at-top, .at-me) > .seats-state.seats-state { top: 24px; } }
+@media (max-width: 760px) and (max-height: 690px) {
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .hd-board { --w: 30px; top: calc(44% - 6px); }
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat:not(.at-top, .at-me) > .seats-plate :is(.seats-name, .seats-line) { line-height: 1.1; }
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat:not(.at-top, .at-me) > .seats-plate.seats-plate { height: 40px; grid-template-columns: 28px minmax(0, 1fr); column-gap: 2px; }
+  .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat.hd-shown:not(.at-top, .at-me) > .seats-state.seats-state { top: 28px; margin-left: -12px; }
+}

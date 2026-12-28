@@ -9,4 +9,7 @@ q('.hd-felt .seats-seat').forEach(s=>{const w=(s.className.match(/at-(\\w+)/)||[
 if(w==='me'&&k==='牌')return;const r=e.getBoundingClientRect();if(r.width>2&&getComputedStyle(e).visibility!=='hidden')add(w,w+k,e)})});
 const bad=[];for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(a.g===b.g&&a.g!=='core'&&!(/話$/.test(a.n)&&/名牌$/.test(b.n))&&!(/話$/.test(b.n)&&/名牌$/.test(a.n)))continue;if(a.n.slice(0,2)===b.n.slice(0,2)&&a.g==='core')continue;
 const x=Math.min(a.r[2],b.r[2])-Math.max(a.r[0],b.r[0]),y=Math.min(a.r[3],b.r[3])-Math.max(a.r[1],b.r[1]);if(x>3&&y>3)bad.push(a.n+'×'+b.n+' '+Math.round(x)+'x'+Math.round(y))}
+// 攤牌翻開的牌：左上角的點數和花色（14×25）不能被名牌、牌型小牌、別的牌蓋到（自己位子的也算）
+const top=[...q('.hd-felt .seats-plate, .hd-felt .seats-state, .hd-board .cas-card, .hdi-notes > *, .seats-seat.at-me .cas-card')];
+q('.hd-felt .seats-seat.hd-shown:not(.at-me) .seats-cards .cas-card').forEach((e,i)=>{const r=e.getBoundingClientRect(),w=(e.closest('.seats-seat').className.match(/at-(\\w+)/)||[])[1];for(const o of top){const b=o.getBoundingClientRect(),x=Math.min(r.left+14,b.right)-Math.max(r.left,b.left),y=Math.min(r.top+25,b.bottom)-Math.max(r.top,b.top);if(x>3&&y>3)bad.push(w+'翻開的牌'+(i+1)+'角×'+o.className.split(' ')[0]+' '+Math.round(x)+'x'+Math.round(y))}});
 return JSON.stringify([...new Set(bad)])})()`;
