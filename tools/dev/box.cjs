@@ -99,7 +99,7 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   const code = await new Promise(res => { p.on("close", n => res(n === null ? 1 : n)); p.on("error", () => res(3)); });
   clearInterval(beat);
   if (code === 255) say("✗ 跟小測試機斷線了，這次不算。照舊用 GitHub。");
-  say(`花了 ${Math.round((Date.now() - started) / 1000)} 秒，結束碼 ${code}。合併前看的還是 GitHub 的 test。`);
+  say(`花了 ${Math.round((Date.now() - started) / 1000)} 秒，結束碼 ${code}。${game ? "" : "合併前看的還是 GitHub 的 test。"}`);
   return code;
 }
 
