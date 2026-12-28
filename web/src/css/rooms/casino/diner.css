@@ -56,6 +56,7 @@
 .dn-g2 .dn-buy.btn { min-width: 76px; padding: 0 6px; } /* 「確定買？」也放得下，按第壹下鈕不會變寬 */
 /* 第壹下按完：紅色，字要清楚 */
 .dn-buy.btn.dn-sure { text-shadow: none; background: linear-gradient(180deg, #B4313F, #7D1C2C); color: var(--paper, #F3E6C4); border-color: #F0D590; }
+.dn-meta .dn-name small { display: block; font: 400 var(--type-small) var(--serif); color: #CDBFA0; } /* 產地換到下壹行 */
 .dn-off > .dn-pic, .dn-off > .dn-name, .dn-off > .dn-fx { opacity: .6; }
 .dn-off .dn-buy.btn { background: none; border: 1px dashed rgba(231, 200, 120, .6); color: var(--gold-hi); box-shadow: none; font-size: var(--type-small); opacity: 1; padding: 0 6px; }
 /* 正餐兩張比較高：圖放大，價錢跟鈕同壹排，名字才不會斷成兩行 */

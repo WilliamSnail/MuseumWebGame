@@ -49,11 +49,13 @@ jobs:
   plan:
     name: 分工
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       jobs: ${{ steps.p.outputs.jobs }}
       n: ${{ steps.p.outputs.n }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -76,6 +78,7 @@ jobs:
     steps:
       - run: git config --global core.autocrlf false && git config --global core.longpaths true
       - uses: actions/checkout@v5
+        timeout-minutes: 5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -107,7 +110,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: out-${{ strategy.job-index }}
+          name: out-${{ env.KIND }}-${{ strategy.job-index }} # 帶種類：貼標籤那次版面和點擊在同一次流程裡，不帶會混在一起
           path: cloud_out
           retention-days: 3
   sum:
@@ -115,16 +118,19 @@ jobs:
     needs: [plan, run]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       verdict: ${{ steps.s.outputs.verdict }}
       screens: ${{ steps.s.outputs.screens }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
       - uses: actions/setup-node@v5
         with:
           node-version: 22
       - uses: actions/download-artifact@v5
         with:
+          pattern: out-${{ env.KIND }}-* # 只拿自己這一種的
           path: cloud_out
       - id: s
         env:

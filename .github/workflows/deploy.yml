@@ -22,6 +22,7 @@ jobs:
   # 判斷不出來、手動部署、中間有別包先合進 main，一律照跑）。測試沒過 → test 紅 → deploy 不會跑（needs）。
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy: # 分三份同時跑（跟 ci.yml 一樣）；deploy 的 needs 會等三份都過
       fail-fast: false
       matrix:
@@ -34,6 +35,7 @@ jobs:
       pull-requests: read # 這個 commit 屬於哪個 PR
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         with:
           fetch-depth: 0 # 要讀得到 merge commit 的 parent（PR head）
       - id: gate
@@ -67,8 +69,10 @@ jobs:
   # 這裡沒有任何 secrets。
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -98,6 +102,7 @@ jobs:
   deploy:
     needs: [test, prepare] # 兩個都成功才部署（test 被跳過也算成功；test 紅了、prepare 紅了都不部署）
     runs-on: ubuntu-latest
+    timeout-minutes: 60 # 寬一點：不能部署到一半被切掉（平常 2 分鐘）
     permissions:
       contents: read
       actions: write # 部署完叫預約公告那支（最後一步）
@@ -112,6 +117,7 @@ jobs:
         if: env.HAS_KEY != 'true'
         run: echo "還沒在 GitHub Secrets 放 FIREBASE_SERVICE_ACCOUNT，這次不部署。"
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         if: env.HAS_KEY == 'true'
       - uses: actions/setup-node@v5
         if: env.HAS_KEY == 'true'

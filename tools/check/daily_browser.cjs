@@ -73,6 +73,9 @@ function judge(first, second) {
   return { broken: second.filter(p => one.has(key(p))), flaky: first.filter(p => !two.has(key(p))).concat(second.filter(p => !one.has(key(p)))) };
 }
 
+// 這次流程要不要顯示紅色：有壞的、或有哪一種沒跑到。通報照開，綠色會被看成沒事（12-28）。只有不穩的不算
+const red = results => results.some(r => r.missed || (r.broken || []).length);
+
 // ---------- 通報（純函式） ----------
 const mark = (kind, p) => `\`${kind}｜${key(p)}\``;
 const line = (kind, p) => `- ${mark(kind, p)}${p.sizes.length ? `（${p.sizes.join("、")}）` : ""}`;
@@ -127,7 +130,7 @@ function once(kind, screens) {
   const r = G().dispatch(WF, { kind, screens, sizes: "", parallel: PARALLEL }, { ref: branch(), maxMs: C.WAIT_MIN * 60000, noRetry: true, queueMin: 0, wait: C.waitOpts(), onId: (id, url) => console.log(url) });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "daily_run_"));
   try {
-    gh(["run", "download", String(r.id), "--repo", G().REPO, "-D", dir], { ok: true });
+    gh(["run", "download", String(r.id), "--repo", G().REPO, "-p", `out-${kind}-*`, "-D", dir], { ok: true });
     const texts = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))).filter(f => f.endsWith(".txt")).map(f => fs.readFileSync(f, "utf8"));
     const s = C.sum(kind, dir, want), list = s.ok && r.ok ? [] : problems(kind, s.rows, texts, s.less);
     if (!r.ok && !list.length) list.push({ screen: "整組", what: NOID, sizes: [], job: "" }); // GitHub 說沒過、抓回來看不出哪裡
@@ -179,7 +182,7 @@ function main(argv) {
     state.history = [...(state.history || []), { day, sha, broken: broken(results).map(x => `${x.kind}｜${key(x.p)}`), flaky: results.flatMap(r => r.flaky.map(p => `${r.kind}｜${key(p)}`)), missed }].slice(-KEEP);
     writeState(Object.assign(state, { day, sha: missed.length ? state.sha : sha })); // 有沒跑到的：同一個版本明天再跑
     summary([`版本 ${sha}：壞 ${broken(results).length} 件${missed.length ? `，沒跑到 ${missed.join("、")}` : ""}`, "不穩的（累計）：", ...tally(state.history)]);
-    return 0;
+    return red(results) ? 1 : 0;
   }
   if (cmd === "history") {
     const h = readState().history || [];
@@ -188,5 +191,5 @@ function main(argv) {
   }
   console.log("用法：node tools/check/daily_browser.cjs history"); return 1;
 }
-module.exports = { due, myTurn, problems, retryScreens, judge, issueText, tally, FROM, KINDS, PARALLEL };
+module.exports = { due, myTurn, problems, retryScreens, judge, issueText, tally, red, FROM, KINDS, PARALLEL };
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error("✗ " + e.message); process.exitCode = 1; } }

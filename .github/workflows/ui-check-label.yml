@@ -15,6 +15,7 @@ jobs:
     name: 看改了哪些畫面
     if: github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       ui: ${{ steps.p.outputs.ui }}
       ui_run: ${{ steps.p.outputs.ui_run }}
@@ -22,6 +23,7 @@ jobs:
       reach_run: ${{ steps.p.outputs.reach_run }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         with:
           fetch-depth: 2 # 合併提交和它的上一個：比得出這個 PR 改了什麼
       - uses: actions/setup-node@v5
@@ -50,6 +52,7 @@ jobs:
     needs: [pick, ui, reach]
     if: always() && github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pull-requests: write
       issues: write
@@ -69,7 +72,7 @@ jobs:
           script: |
             const E = process.env, MARK = "<!-- ui-check -->", n = context.payload.pull_request.number, repo = context.repo;
             // 只認固定的三種結果和畫面名字裡會有的字，其他一律丟掉
-            const word = v => v === "pass" ? "過" : v === "fail" ? "沒過" : "沒測到（沒量完，不能當成過了）";
+            const word = v => v === "pass" ? "過" : v === "fail" ? "沒過" : "沒量完（不能當成過了，也不代表壞了）";
             const names = t => String(t || "").split(",").filter(x => /^[\p{L}\p{N}:+_.,?=&\-]{1,60}$/u.test(x));
             const row = (title, v, bad, run, pick) => {
               if (run === "false") return `- ${title}：沒有要量的（沒改到畫面）`;
