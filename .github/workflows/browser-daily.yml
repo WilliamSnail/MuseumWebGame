@@ -119,8 +119,9 @@ jobs:
           path: daily_out
       - env:
           DAILY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node tools/check/daily_browser.cjs report
+        run: node tools/check/daily_browser.cjs report # 有沒過、沒跑完：這一步失敗，整次顯示紅色
       - uses: actions/upload-artifact@v4
+        if: always() # 紅的那次也要存紀錄，明天才讀得到
         with:
           name: daily-browser-state
           path: daily_out/state.json
