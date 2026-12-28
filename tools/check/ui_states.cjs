@@ -158,6 +158,7 @@ const STATES = [
   { id: "casino:賽跑", named: RACE, q: "mock&race=bet&people=1", as: "casino:賽跑+邀人名單", js: run(ok(`has(".race-invite")`, "邀人的鈕"), `await tap(".race-invite", "邀人");`, ok(`has(".race-sheet .cas-ni-list") && has(".race-guests")`, "館友和旅客兩段")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=run", as: "casino:賽跑+開跑", js: run(ok(`has(".race-pepe, .race-rank, .race-end")`, "賽跑的畫面"), ok(`has(".race-rk")`, "開跑")) },
   { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+結算", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), ok(`has(".race-podium")`, "結算")) },
+  { id: "casino:餐車", as: "casino:餐車+元宇宙眼鏡", q: "mock&meta=1", js: run(`await byText(".dn-tabs button", /牌桌用的/);`, ok(`has('[data-food="tk-meta"] button', /^買/)`, "元宇宙眼鏡那壹張")) },
   { id: "casino:餐車", named: RINGS, show: ".dn-rgs h4", q: "mock&rings=on", as: "casino:餐車+戒指手錶", js: run(`await byText(".dn-tabs button", /戒指手錶/);`, ok(`has(".dn-rg")`, "戒指那一區")) },
   { id: "casino:餐車", named: RINGS, show: ".dn-card[data-food='tk-ring-gear']", q: "mock&rings=on", as: "casino:餐車+手錶那幾張", js: run(`await byText(".dn-tabs button", /戒指手錶/);`, ok(`has(".dn-rg")`, "戒指那一區")) },
   { id: "casino:餐車", named: RINGS, show: ".dn-card[data-food='tk-ring-seal']", q: "mock&rings=rich", as: "casino:餐車+戒指換戴", js: run(`await byText(".dn-tabs button", /戒指手錶/);`, `await tap(".dn-card[data-food='tk-ring-seal'] .dn-buy", "買金印戒");`, ok(`has(".dn-card[data-food='tk-ring-seal'].dn-on") && has(".dn-card[data-food='tk-ring-silver'] .dn-buy")`, "買了就戴上、舊的變換戴")) },
