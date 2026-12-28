@@ -171,7 +171,7 @@ export function hiChestFor(w, uid, day, secret, box) {
 
 const hiBy = (t, uid) => { const all = hiObj(t.hiBy) ? t.hiBy : (t.hiBy = {}); return all[uid] || (all[uid] = {}); };
 const hiOwn = s => (hiObj(s.hi) ? s.hi : (s.hi = {}));
-const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(Object.assign(e, { at: t.acts | 0 })); }; // at：第幾個動作之後，畫面照順序演
+export const hiNote = (t, e) => { (Array.isArray(t.hiPub) ? t.hiPub : (t.hiPub = [])).push(Object.assign(e, { at: t.acts | 0 })); }; // at：第幾個動作之後，畫面照順序演
 // 冷卻：上次用的時候之後，自己又打滿 every 手
 const hiCoolKey = kind => (kind === "swap" ? "swap" : "eye"); // 兩種眼鏡同一個冷卻
 function hiCool(t, s, kind, w) {
@@ -209,6 +209,7 @@ export function hiWhy(t, uid, kind, ctx) {
   if (kind === "ring") return h.ring ? "這手轉過了。" : hiFix(w).ring ? "" : "你沒有戒指。";
   if (kind === "watch") return h.watch ? "這手看過了。" : hiHandWatch(s) ? "" : "這手沒戴手錶。";
   if (h.used) return "這手已經用過眼鏡或變牌。";
+  if ((kind === "us" || kind === "west") && h.meta) return "這手用過元宇宙眼鏡了。";
   if (t.order.some(id => t.seats[id].st === "allin")) return "有人全下了，不能用。";
   if (kind === "swap" && t.board.length >= 5) return "公共牌發完了，不能變。";
   if (kind === "us" && hiUsLeft(t, s, w, ctx.day) <= 0) return "沒有眼鏡了。";

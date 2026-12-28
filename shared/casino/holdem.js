@@ -30,6 +30,7 @@ import { npcRelBonus, npcRelTogether, npcRelTravelerAdd } from "../social/npcrel
 import { casShuffle } from "./core.js";
 import { holdemName, holdemScore } from "./holdem_eval.js";
 import { hiChoco, hiExtraMs, hiInk, hiNpcPlan, hiNpcShow, hiNpcTurn, hiPeek, hiPlayLeft, hiPlayed, hiRegret, hiRelabel, hiRing, hiSeatWorn, hiSeeGlow, hiSettle, hiStart, hiSwap, hiView, hiWatch } from "./holdem_items.js";
+import { hiMetaAsk, hiMetaRaised, hiMetaSettle, hiMetaStart, hiMetaView } from "./holdem_meta.js";
 import { casRadioPlay, casTuneView } from "./tune.js";
 import { hdNpcMade, hdNpcPre } from "./holdem_npc.js";
 import { hdSayAct, hdSayBoard, hdSayEnd, hdSayItem, hdSayLeave, hdSaySit, hdSayStart, hdSayText } from "./holdem_say.js";
@@ -322,6 +323,7 @@ export function casHStart(t, ctx, now) {
   hdMark(t, t.seats[sb], "sb", t.seats[sb].bet, false); hdMark(t, t.seats[bb], "bb", t.seats[bb].bet, false);
   t.deck = deck; t.curBet = B.bb; t.lastRaise = B.bb; t.toAct = first; t.deadline = now + C.turnMs; t.phase = "play"; t.res = null;
   const newRing = hiStart(t, ctx); // 上一手的道具紀錄清掉，賭神版記手數
+  hiMetaStart(t);
   t.deadline += hiExtraMs(t, t.toAct, ctx);
   hdSayStart(t, ctx);
   if (newRing) hdSayItem(t, ctx, newRing, "newring");
@@ -385,6 +387,7 @@ function hdAct(t, uid, a, to, ctx, now) {
       const rs = target - t.curBet;
       pay(target - me.bet);
       t.lastRaise = Math.max(t.lastRaise, rs); t.curBet = me.bet; reopened = true;
+      hiMetaRaised(t, me);
     }
   } else return { ok: false, reason: "不認得的動作。" };
   me.acted = true; me.timeouts = 0;
@@ -488,6 +491,7 @@ function hdSettle(t, ctx, now, how, late = 0) {
   if (how === "showdown") { res.cards = {}; res.names = {}; alive.forEach(s => { res.cards[s.uid] = s.hole.slice(); res.names[s.uid] = holdemName(scores[s.uid]); }); }
   t.res = res;
   if (hdGod(t)) hiSettle(t, ctx); // 要在收牌、清牌堆之前
+  hiMetaSettle(t, ctx);
   hiPlayed(t, ctx); // 打牌拿道具：兩種桌都算
   if (Array.isArray(ctx.hlog)) ctx.hlog.push({ at: now, pid: t.pid, hand: t.hand, lv: t.lv, how, street: t.street, pot: total, rake, net: delta, players: dealt.length, nicks: Object.fromEntries(dealt.map(s => [s.uid, s.nick])) });
   dealt.forEach(s => { s.put = 0; s.bet = 0; s.st = "idle"; s.acted = false; s.hole = []; s.cap = 0; });
@@ -525,7 +529,7 @@ export function casHLeave(t, uid, ctx, now, quiet = false) {
       else if (!hdPending(t).length) hdProgress(t, ctx, now);
     }
     if (t.phase === "play" && t.seats[uid]) { // 這手還沒打完：投進去的錢還在底池裡，座位留到這手結束；剩下的籌碼先回錢包
-      const out = s.stack; hdPay(ctx, s, out); s.stack = 0; s.s0 -= out; s.leaving = true;
+      const out = s.stack; hdPay(ctx, s, out); s.stack = 0; s.s0 -= out; s.leaving = true; delete s.habit; // 對手習慣：離座重算
       return { ok: true, cashed: out, later: true };
     }
   }
@@ -667,6 +671,7 @@ export function casHView(t, uid, now, ctx) {
   if (ctx && me && others.length) v.pairLeft = Math.min(...others.map(o => casHPairLeft(ctx.house, ctx.day, uid, o)));
   v.talk = Array.isArray(t.talk) ? t.talk.map(x => Object.assign({}, x)) : []; v.acts = t.acts | 0; v.at = hdAt(t); // 旅客說的話，畫面照 k（第幾個動作）排時間冒泡（holdem_say.js）
   v.log = Array.isArray(t.log) ? t.log.slice(-C.logMax).map(x => Object.assign({}, x)) : []; // 這手的動作紀錄（旅客的動作也在裡面，伺服器壹口氣做完、畫面靠它補回去）
+  if (ctx) hiMetaView(v, t, uid, ctx);
   if (me && t.phase === "play" && t.toAct === uid) {
     const toCall = t.curBet - me.bet, room = hdRoom(me), maxTo = me.bet + room;
     v.legal = { check: toCall <= 0, call: toCall > 0 ? Math.min(toCall, room) : 0, minTo: Math.min(t.curBet + t.lastRaise, maxTo), maxTo, canRaise: maxTo > t.curBet, fold: true };
@@ -674,12 +679,12 @@ export function casHView(t, uid, now, ctx) {
   return v;
 }
 // ---------- 用道具（賭神版） ----------
-const HI_SAY = { choco: "choco", ring: "ring", watch: "watch", us: "usglasses", swap: "swap" }; // 大家看得到的那幾樣，旅客才接話（holdem_say.js）
-// d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret", hand 畫面看到的第幾手, to 看誰, idx 換哪一張, card 寫假牌寫成哪一張 }。
+const HI_SAY = { choco: "choco", ring: "ring", watch: "watch", us: "usglasses", swap: "swap", meta: "meta" }; // 大家看得到的那幾樣，旅客才接話（holdem_say.js）
+// d：{ item: "choco"｜"ring"｜"us"｜"west"｜"swap"｜"regret"｜"meta"（另外帶 ask、to）, hand 畫面看到的第幾手, to 看誰, idx 換哪一張, card 寫假牌寫成哪一張 }。
 // quiet：這一下別人的畫面不能有任何變化（西德款、後悔眼鏡、藥水），呼叫的人不能推版本號、只寫桌子和自己的錢包
 export function casHItem(t, uid, d, ctx, now = 0) {
   const plain = v => v === undefined || typeof v === "string" || typeof v === "number"; // 網頁送怪東西（物件、陣列）一律拒絕，不讓它丟錯
-  if (!d || ![d.item, d.hand, d.to, d.idx, d.card, d.tune].every(plain)) return { ok: false, write: false, reason: "看不懂這個動作。" };
+  if (!d || ![d.item, d.hand, d.to, d.idx, d.card, d.tune, d.ask].every(plain)) return { ok: false, write: false, reason: "看不懂這個動作。" };
   if (!hdGod(t)) return { ok: false, write: false, reason: "傳統版沒有道具。" };
   if (!ctx.wallets[uid] || !t.seats[uid]) return { ok: false, write: false, reason: "你不在這桌。" };
   const hand = Number(d.hand), kind = String(d.item || "");
@@ -694,7 +699,7 @@ export function casHItem(t, uid, d, ctx, now = 0) {
     : kind === "watch" ? hiWatch(t, uid, ctx, hand)
       : kind === "us" || kind === "west" ? hiPeek(t, uid, kind, String(d.to || ""), ctx, hand)
         : kind === "swap" ? hiSwap(t, uid, d.idx, ctx, hand)
-          : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : kind === "relabel" ? hiRelabel(t, uid, d.idx, d.card, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
+          : kind === "meta" ? hiMetaAsk(t, uid, String(d.ask || ""), String(d.to || ""), ctx, hand) : kind === "regret" ? hiRegret(t, uid, ctx, hand) : kind === "ink" ? hiInk(t, uid, d.idx, ctx, hand) : kind === "relabel" ? hiRelabel(t, uid, d.idx, d.card, ctx, hand) : { ok: false, write: false, reason: "不認得的道具。" };
   if (r.ok && !r.again && HI_SAY[kind]) {
     const mine = t.seats[uid].hi || {}, hand2 = kind === "ring" || kind === "watch";
     const rich = kind === "ring" && NUM.casino.rings.on && (mine.style === "pepe" || mine.style === "black"); // 很貴的那兩只另外一組話
