@@ -200,7 +200,7 @@ function metaSection(S) {
   return h("section", { class: "dn-tk dn-meta" }, h("h3", null, "元宇宙", h("small", null, "德州的賭神版用")), h("ul", { class: "dn-cards" },
     h("li", { class: "dn-card dn-tkc" + (!x.owned && why ? " dn-off" : ""), "data-food": "tk-meta" }, pic,
       h("b", { class: "dn-name" }, I.name, h("small", null, "加州舊金山元宇宙製造")),
-      h("span", { class: "dn-tkd" }, "小助理講勝算，偶爾會講錯；也能看對手今晚的習慣。戴著鏡框會發光，全桌看得到。"),
+      h("span", { class: "dn-tkd" }, "小助理講勝算，偶爾會講錯；也能看對手今晚的習慣。問過的那手名牌會發光，全桌看得到。"),
       h("span", { class: "dn-tkn" }, h("span", null, `每問壹次收 ${x.askBB} 個大盲，壹天最多 ${x.perDay} 次`), h("span", null, "買壹次永久，不能賣回也不能送")),
       x.owned ? h("span", { class: "dn-price dn-have" }, "你有了") : h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), bigMoney(x.price)), act)));
 }
