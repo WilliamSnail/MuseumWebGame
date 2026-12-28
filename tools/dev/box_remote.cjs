@@ -205,7 +205,7 @@ async function main() {
       return 5;
     }
     exclude();
-    const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1", MUSEUM_BOX_REMOTE: "1" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
+    const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1", MUSEUM_BOX_REMOTE: "1", npm_config_userconfig: "/dev/null" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
     await waitMemory();
     await packages(env);
     if (opt.game) {

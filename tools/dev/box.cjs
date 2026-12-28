@@ -57,8 +57,10 @@ const stopName = cwd => "stop-" + Buffer.from(path.basename(cwd)).toString("hex"
 
 // 只送自己人的提交：還沒進 main 的那幾個，作者要是 main 上出現過的人
 function strangers(cwd, base = "origin/main", tip = "HEAD") {
-  const known = new Set(out(["log", base, "--format=%ae"], cwd).split("\n"));
-  return [...new Set(out(["log", `${base}..${tip}`, "--no-merges", "--format=%ae"], cwd).split("\n").filter(e => e && !known.has(e)))];
+  const main = git(["log", base, "--format=%ae"], cwd), mine = git(["log", `${base}..${tip}`, "--no-merges", "--format=%ae"], cwd);
+  if (main.status !== 0 || mine.status !== 0) return ["查不到作者"]; // 查不到就當外人，不能當成沒有
+  const known = new Set((main.stdout || "").split("\n"));
+  return [...new Set((mine.stdout || "").trim().split("\n").filter(e => e && !known.has(e)))];
 }
 
 async function main(argv, cwd = process.cwd(), env = process.env) {

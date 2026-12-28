@@ -10,7 +10,7 @@ function hub(o = {}) {
     let m;
     if ((m = /^\/collaborators\/([^/]+)\/permission$/.exec(u))) { if (m[1] === "stranger") return { permission: "read" }; return { permission: "write" }; }
     if (/^\/pulls\/\d+$/.test(u)) return s.pr;
-    if (/\/events$/.test(u)) return [{ event: "labeled", label: { name: R.LABEL }, actor: { login: s.actor } }];
+    if (/\/events$/.test(u)) return [{ id: s.asked || 1, event: "labeled", label: { name: R.LABEL }, actor: { login: s.actor } }];
     if (/\/comments$/.test(u) && method === "GET") return s.comments;
     if (/\/comments$/.test(u)) { s.comments.push({ id: s.comments.length + 1, user: { login: "owner" }, body: body.body }); return {}; }
     if (/\/comments\/\d+$/.test(u)) { s.comments.find(c => c.id === +u.split("/").pop()).body = body.body; return {}; }
@@ -47,6 +47,15 @@ const T = async (name, f) => { await f(); pass++; };
   });
   await T("斷線、記憶體不夠、併不起來：寫「沒測到」，不寫沒過", async () => {
     for (const code of [3, 4, 5, 6, 7, 255]) { const s = hub(); assert.strictEqual(await R.one(1, deps(s, { run: async () => ({ code, output: "✗ 經濟檢查：x" }) })), "unmeasured"); const b = s.comments[0].body; assert.ok(/這次沒測到/.test(b) && !/沒過/.test(b), b); }
+  });
+  await T("跑的時候又貼一次標籤：留著、再跑；沒跑到就回 1 的不算沒過；留言沒寫成不重跑", async () => {
+    const s = hub(), d = deps(s);
+    d.run = async () => { s.asked = 2; return { code: 0, output: "" }; };
+    assert.strictEqual(await R.one(1, d), "again"); assert.strictEqual(s.removed, 0);
+    const s2 = hub(); assert.strictEqual(await R.one(1, deps(s2, { run: async () => ({ code: 1, output: "Error: 出事了" }) })), "unmeasured"); assert.ok(/這次沒測到/.test(s2.comments[0].body));
+    const s3 = hub(), real = s3.api; let broken = true, runs = 0; const d3 = deps(s3, { run: async () => { runs++; return { code: 0, output: "" }; } });
+    d3.api = async (m, u, b) => { if (broken && m === "POST") throw new Error("斷了"); return real(m, u, b); };
+    await assert.rejects(R.one(1, d3)); broken = false; assert.strictEqual(await R.one(1, d3), "pass"); assert.strictEqual(runs, 1);
   });
   await T("通知只認號碼", async () => {
     const l = m => JSON.stringify({ event: "message", message: m });

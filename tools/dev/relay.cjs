@@ -25,19 +25,23 @@ async function trusted(api, login) {
   try { return ON_TRUSTED.includes((await api("GET", `/repos/${REPO}/collaborators/${login}/permission`)).permission); } catch (e) { if (e.status === 404) return false; throw e; }
 }
 // 可以送嗎：{ sha } 可以；{ skip } 不關這支的事；{ refuse } 有人貼了、但是不能送
-async function check(api, n) {
-  const pr = await api("GET", `/repos/${REPO}/pulls/${n}`);
-  if (pr.state !== "open" || !pr.labels.some(l => l.name === LABEL)) return { skip: true };
-  if (!pr.head.repo || pr.head.repo.full_name !== REPO) return { refuse: "分叉（fork）來的 PR 不送" };
-  if (!(await trusted(api, pr.user.login))) return { refuse: "開這個 PR 的帳號不在協作名單" };
+async function lastLabel(api, n) {
   let last = null;
   for (let page = 1; page <= 10; page++) {
     const l = await api("GET", `/repos/${REPO}/issues/${n}/events?per_page=100&page=${page}`);
     for (const e of l) if (e.event === "labeled" && e.label && e.label.name === LABEL) last = e;
     if (l.length < 100) break;
   }
+  return last;
+}
+async function check(api, n) {
+  const pr = await api("GET", `/repos/${REPO}/pulls/${n}`);
+  if (pr.state !== "open" || !pr.labels.some(l => l.name === LABEL)) return { skip: true };
+  if (!pr.head.repo || pr.head.repo.full_name !== REPO) return { refuse: "分叉（fork）來的 PR 不送" };
+  if (!(await trusted(api, pr.user.login))) return { refuse: "開這個 PR 的帳號不在協作名單" };
+  const last = await lastLabel(api, n);
   if (!last || !(await trusted(api, last.actor && last.actor.login))) return { refuse: "貼標籤的帳號不在協作名單" };
-  return { sha: pr.head.sha };
+  return { sha: pr.head.sha, asked: last.id };
 }
 
 // 沒過的是哪幾個測試檔：輸出是 PR 的程式印的，不能照抄。只拿「✗ 名字：」的名字去 main 的清單查檔名，查不到的只算件數
@@ -62,7 +66,8 @@ function words(r) {
   l.push("能不能合併看 GitHub 的 test。之後又推了新的 commit，這則就是舊的。");
   return l.join("\n");
 }
-async function report(api, n, body) {
+// asked：這次是哪一次貼標籤。跑的時候又貼了一次，標籤要留著
+async function report(api, n, body, asked) {
   const me = (await api("GET", "/user")).login;
   let old = null;
   for (let page = 1; page <= 10 && !old; page++) {
@@ -72,7 +77,9 @@ async function report(api, n, body) {
   }
   if (old) await api("PATCH", `/repos/${REPO}/issues/comments/${old.id}`, { body });
   else await api("POST", `/repos/${REPO}/issues/${n}/comments`, { body });
+  if (asked !== undefined) { const now = await lastLabel(api, n); if (now && now.id !== asked) return false; }
   try { await api("DELETE", `/repos/${REPO}/issues/${n}/labels/${encodeURIComponent(LABEL)}`); } catch (e) { if (e.status !== 404) throw e; }
+  return true;
 }
 
 // 一個 PR 從頭到尾。deps：api、fetchPr(n) 回傳抓到的提交、run(sha) 回傳 { code, output }、mainList()
@@ -82,8 +89,19 @@ async function one(n, deps) {
     if (c.skip) return "skip";
     if (c.refuse) { await report(deps.api, n, words(c)); return "refuse"; }
     if ((await deps.fetchPr(n)) !== c.sha) continue; // 抓的當下又推了新的：整個重查
-    const t = Date.now(), r = await deps.run(c.sha);
-    await report(deps.api, n, words({ sha: c.sha, code: r.code, seconds: Math.round((Date.now() - t) / 1000), failed: r.code === 1 ? failedFiles(r.output, deps.mainList()) : null }));
+    // 跑過、只是留言沒寫成的：不重跑，拿記著的結果再寫
+    const key = `${n}:${c.asked}:${c.sha}`, done = deps.done || (deps.done = new Map());
+    let r = done.get(key);
+    if (!r) {
+      const t = Date.now(), got = await deps.run(c.sha);
+      // 結束碼 1 要看到「✗ 沒過：」才算測試沒過；不然是還沒跑到就壞了
+      const code = got.code === 1 && !/^✗ 沒過：/m.test(got.output) ? 7 : got.code;
+      r = { sha: c.sha, code, seconds: Math.round((Date.now() - t) / 1000), failed: code === 1 ? failedFiles(got.output, deps.mainList()) : null };
+      done.set(key, r);
+    }
+    const kept = !(await report(deps.api, n, words(r), c.asked));
+    done.delete(key); // 只記到留言寫成為止
+    if (kept) return "again";
     return r.code === 0 ? "pass" : r.code === 1 ? "fail" : "unmeasured";
   }
   return "moving";
@@ -104,10 +122,11 @@ function real(dir, env = process.env) {
     fetchPr: async n => { git("fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main", `+refs/pull/${+n}/head:refs/relay/pr`); return git("rev-parse", "refs/relay/pr").trim(); },
     mainList: () => git("show", "refs/remotes/origin/main:test/run_all.cjs"),
     run: sha => new Promise(res => {
-      const p = spawn(process.execPath, [path.join(__dirname, "box.cjs"), "--sha", sha], { cwd: mirror, env: clean, stdio: ["ignore", "pipe", "pipe"] });
+      const p = spawn(process.execPath, [path.join(__dirname, "box.cjs"), "--sha", sha], { cwd: mirror, env: clean, stdio: ["ignore", "pipe", "pipe"], detached: true });
       let output = ""; const add = d => { output = (output + d).slice(-200000); };
       p.stdout.on("data", add); p.stderr.on("data", add);
       const late = setTimeout(() => p.kill("SIGKILL"), RUN_LIMIT); // 斷了輸入，那邊自己會停、收乾淨
+      p.on("exit", () => setTimeout(() => { p.stdout.destroy(); p.stderr.destroy(); }, 10000).unref());
       p.on("close", code => { clearTimeout(late); res({ code: code === null ? 6 : code, output }); });
       p.on("error", () => { clearTimeout(late); res({ code: 7, output }); });
     }),
@@ -122,7 +141,7 @@ async function main(argv, dir = process.env.RELAY_DIR || "/srv/relay") {
     for (const n of queue) {
       if (quietMs()) await nap(quietMs());
       queue.delete(n);
-      try { say(`PR ${n}：${await one(n, deps)}`); } catch (e) { say(`PR ${n}：出錯（${e.message.slice(0, 200)}）`); }
+      try { const got = await one(n, deps); say(`PR ${n}：${got}`); if (got === "again") queue.add(n); } catch (e) { say(`PR ${n}：出錯（${e.message.slice(0, 200)}）`); }
     }
     busy = false;
   };
