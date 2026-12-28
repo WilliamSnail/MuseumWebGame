@@ -1,5 +1,6 @@
 // PR 貼標籤送小測試機（tools/dev/relay.cjs）：用假的 GitHub 和假的測試跑一遍。不連任何地方。
-const assert = require("assert");
+const assert = require("assert"), fs = require("fs"), path = require("path");
+const { spawn } = require("../../tools/dev/child.cjs"), tmp = require("../tmp_dir.cjs");
 const R = require("../../tools/dev/relay.cjs"), { line } = require("../../tools/dev/relay_ssh.cjs");
 const SHA = "a".repeat(40), SHA2 = "b".repeat(40);
 function hub(o = {}) {
@@ -56,6 +57,22 @@ const T = async (name, f) => { await f(); pass++; };
     const s3 = hub(), real = s3.api; let broken = true, runs = 0; const d3 = deps(s3, { run: async () => { runs++; return { code: 0, output: "" }; } });
     d3.api = async (m, u, b) => { if (broken && m === "POST") throw new Error("斷了"); return real(m, u, b); };
     await assert.rejects(R.one(1, d3)); broken = false; assert.strictEqual(await R.one(1, d3), "pass"); assert.strictEqual(runs, 1);
+  });
+  await T("金鑰、網址檔格式不對：只印固定的句子", async () => {
+    const dir = tmp.tmpDir("relay-test-"), put = (n, v) => fs.writeFileSync(path.join(dir, n), v);
+    put("token", "fake_abc123\n"); assert.strictEqual(R.setting(dir, "token"), "fake_abc123");
+    put("token", "fake_abc\nsecondline"); assert.throws(() => R.setting(dir, "token"), e => /token/.test(e.message) && !/fake_abc|secondline/.test(e.message));
+    put("notify", "https://example.invalid/abc\nx"); assert.throws(() => R.setting(dir, "notify"), e => !/example/.test(e.message));
+    put("notify", "https://example.invalid/topic-1"); assert.ok(R.setting(dir, "notify"));
+  });
+  await T("中文從中間切開也認得；排隊不算時間；排太久不算測過、標籤留著", async () => {
+    const child = code => spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "pipe"] });
+    const split = "const b=Buffer.from('✗ 沒過：npm test\\n');process.stdout.write(b.subarray(0,5));setTimeout(()=>{process.stdout.write(b.subarray(5));process.exitCode=1},100)";
+    let r = await R.watch(child(split)); assert.strictEqual(r.code, 1); assert.ok(/^✗ 沒過：npm test/m.test(r.output), r.output);
+    r = await R.watch(child("setTimeout(()=>{console.log('▶ npm test')},100);setTimeout(()=>{},900)"), { queue: 600, run: 5000 }); assert.strictEqual(r.code, 0, "開始跑以後不看排隊的時限");
+    r = await R.watch(child("setTimeout(()=>{},9000)"), { queue: 200, run: 9000 }); assert.strictEqual(r.code, R.QUEUED_OUT);
+    r = await R.watch(child("console.log('▶ npm test');setTimeout(()=>{},9000)"), { queue: 9000, run: 200 }); assert.strictEqual(r.code, 6, "跑太久：沒測到");
+    const s = hub(); assert.strictEqual(await R.one(1, deps(s, { run: async () => ({ code: R.QUEUED_OUT, output: "" }) })), "later"); assert.deepStrictEqual([s.comments.length, s.removed], [0, 0]);
   });
   await T("通知只認號碼", async () => {
     const l = m => JSON.stringify({ event: "message", message: m });

@@ -9,7 +9,7 @@ const fs = require("fs"), path = require("path");
 const { spawn, spawnSync } = require("./child.cjs");
 
 const REPO = "WilliamSnail/MuseumWebGame", LABEL = "小測試機", MARK = "<!-- box-relay -->";
-const RUN_LIMIT = 30 * 60000, SCAN_MS = 30 * 60000, ON_TRUSTED = ["admin", "write"];
+const RUN_LIMIT = 30 * 60000, QUEUE_LIMIT = 3 * 3600000, QUEUED_OUT = 9, SCAN_MS = 30 * 60000, ON_TRUSTED = ["admin", "write"];
 const nap = ms => new Promise(r => setTimeout(r, ms));
 
 // GitHub
@@ -23,6 +23,13 @@ function github(token, f = fetch) {
 async function trusted(api, login) {
   if (!/^[A-Za-z0-9-]+$/.test(login || "")) return false;
   try { return ON_TRUSTED.includes((await api("GET", `/repos/${REPO}/collaborators/${login}/permission`)).permission); } catch (e) { if (e.status === 404) return false; throw e; }
+}
+// 設定檔讀進來先驗格式：多一個換行，fetch 的錯誤訊息會把整把金鑰帶出來、被印進紀錄
+const SHAPE = { token: /^[A-Za-z0-9_]+$/, notify: /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9_-]+$/ };
+function setting(dir, name) {
+  let v = ""; try { v = fs.readFileSync(path.join(dir, name), "utf8").trim(); } catch (e) { /* 沒有這個檔 */ }
+  if (!SHAPE[name].test(v)) throw new Error(`設定檔 ${name} 沒有、或格式不對（內容不印）`);
+  return v;
 }
 // 可以送嗎：{ sha } 可以；{ skip } 不關這支的事；{ refuse } 有人貼了、但是不能送
 async function lastLabel(api, n) {
@@ -94,6 +101,7 @@ async function one(n, deps) {
     let r = done.get(key);
     if (!r) {
       const t = Date.now(), got = await deps.run(c.sha);
+      if (got.code === QUEUED_OUT) return "later"; // 排太久、還沒跑：標籤留著，下次補看
       // 結束碼 1 要看到「✗ 沒過：」才算測試沒過；不然是還沒跑到就壞了
       const code = got.code === 1 && !/^✗ 沒過：/m.test(got.output) ? 7 : got.code;
       r = { sha: c.sha, code, seconds: Math.round((Date.now() - t) / 1000), failed: code === 1 ? failedFiles(got.output, deps.mainList()) : null };
@@ -111,26 +119,36 @@ async function one(n, deps) {
 function quietMs(now = Date.now()) { const d = new Date(now + 8 * 3600000), m = d.getUTCHours() * 60 + d.getUTCMinutes(); return m >= 200 && m < 270 ? (270 - m) * 60000 : 0; }
 
 function real(dir, env = process.env) {
-  const read = f => fs.readFileSync(path.join(dir, f), "utf8").trim(), mirror = path.join(dir, "mirror.git");
+  const token = setting(dir, "token"), notify = setting(dir, "notify"), mirror = path.join(dir, "mirror.git");
   const git = (...a) => { const r = spawnSync("git", ["--git-dir", mirror, ...a], { encoding: "utf8", timeout: 300000 }); if (r.status !== 0) throw new Error(`git ${a[0]} 沒做成`); return r.stdout; };
   if (!fs.existsSync(mirror)) { spawnSync("git", ["init", "-q", "--bare", mirror]); git("remote", "add", "origin", `https://github.com/${REPO}.git`); git("config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main"); }
   // 子程式只拿得到這幾樣環境變數：金鑰不會跟著走
   const clean = { PATH: env.PATH, HOME: env.HOME, LANG: env.LANG || "C.UTF-8", MUSEUM_BOX: "yuga", MUSEUM_BOX_SSH: `node ${path.join(__dirname, "relay_ssh.cjs")}` };
   return {
-    api: github(read("token")),
-    notify: () => read("notify"),
+    api: github(token),
+    notify: () => notify,
     fetchPr: async n => { git("fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main", `+refs/pull/${+n}/head:refs/relay/pr`); return git("rev-parse", "refs/relay/pr").trim(); },
     mainList: () => git("show", "refs/remotes/origin/main:test/run_all.cjs"),
-    run: sha => new Promise(res => {
-      const p = spawn(process.execPath, [path.join(__dirname, "box.cjs"), "--sha", sha], { cwd: mirror, env: clean, stdio: ["ignore", "pipe", "pipe"], detached: true });
-      let output = ""; const add = d => { output = (output + d).slice(-200000); };
-      p.stdout.on("data", add); p.stderr.on("data", add);
-      const late = setTimeout(() => p.kill("SIGKILL"), RUN_LIMIT); // 斷了輸入，那邊自己會停、收乾淨
-      p.on("exit", () => setTimeout(() => { p.stdout.destroy(); p.stderr.destroy(); }, 10000).unref());
-      p.on("close", code => { clearTimeout(late); res({ code: code === null ? 6 : code, output }); });
-      p.on("error", () => { clearTimeout(late); res({ code: 7, output }); });
-    }),
+    run: sha => watch(spawn(process.execPath, [path.join(__dirname, "box.cjs"), "--sha", sha], { cwd: mirror, env: clean, stdio: ["ignore", "pipe", "pipe"], detached: true })),
   };
+}
+
+// 看著跑測試的那支。排隊另外算：那邊印出「▶」（拿到鎖、開始跑）才開始算 RUN_LIMIT，PR 的程式最多占這麼久。
+// 排太久回 QUEUED_OUT：什麼都還沒跑，標籤留著下次再來
+function watch(p, limits = { queue: QUEUE_LIMIT, run: RUN_LIMIT }) {
+  return new Promise(res => {
+    let output = "", started = false, gaveUp = false;
+    const kill = () => p.kill("SIGKILL"); // 斷了輸入，那邊自己會停、收乾淨
+    let late = setTimeout(() => { gaveUp = true; kill(); }, limits.queue);
+    const add = d => {
+      output = (output + d).slice(-200000);
+      if (!started && /^▶ /m.test(output)) { started = true; clearTimeout(late); late = setTimeout(kill, limits.run); }
+    };
+    for (const s of [p.stdout, p.stderr]) { s.setEncoding("utf8"); s.on("data", add); } // 一塊一塊接會把中文切壞，「✗ 沒過：」就認不到
+    p.on("exit", () => setTimeout(() => { p.stdout.destroy(); p.stderr.destroy(); }, 10000).unref());
+    p.on("close", code => { clearTimeout(late); res({ code: gaveUp && !started ? QUEUED_OUT : code === null ? 6 : code, output }); });
+    p.on("error", () => { clearTimeout(late); res({ code: 7, output }); });
+  });
 }
 
 async function main(argv, dir = process.env.RELAY_DIR || "/srv/relay") {
@@ -168,5 +186,5 @@ async function main(argv, dir = process.env.RELAY_DIR || "/srv/relay") {
 // 通知只當「去看一下」：只認一個號碼
 function notified(line) { try { const m = JSON.parse(line); return m.event === "message" && /^\d{1,7}$/.test(m.message) ? +m.message : 0; } catch (e) { return 0; } }
 
-module.exports = { one, check, words, failedFiles, notified, quietMs, main, MARK, LABEL, REPO };
+module.exports = { one, check, words, failedFiles, notified, quietMs, main, setting, watch, QUEUED_OUT, MARK, LABEL, REPO };
 if (require.main === module) main(process.argv.slice(2)).then(n => { process.exitCode = n; }, e => { console.log(e.message); process.exitCode = 1; });
