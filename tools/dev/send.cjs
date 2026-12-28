@@ -41,7 +41,7 @@ function verdict(place, item, code, out) {
 function plan(changed, screens) {
   const items = ["test"];
   if (screens.length) items.push("look");
-  else if (changed.some(f => /^(web|shared|content)\/|^vite\.config|(^|\/)package-lock\.json$/.test(f))) items.push("ui", "reach");
+  else if (changed.some(f => require("../check/changed_screens.cjs").SCREEN_FILE.test(f))) items.push("ui", "reach");
   return items;
 }
 // 挑地方：現在送過去幾秒後有結果。null＝現在用不了。小測試機排第一，別的要快超過一分鐘才換（快輪到的不要急著改送）

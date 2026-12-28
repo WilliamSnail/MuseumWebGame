@@ -54,9 +54,23 @@ assert.throws(() => plan("別的"), /其中一個/);
   w("a.txt", "# 1｜結束碼 0｜9 秒\n都過了"); w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: [], lost: [], n: 3 }]));
   assert.strictEqual(sum("reach", d, 1).ok, true); assert.strictEqual(sum("reach", d, 2).ok, false, "少一份就不能說沒問題");
   assert.deepStrictEqual([sum("reach", d, 1).less, sum("reach", d, 3).less], [0, 2], "少幾份說得出來"); w("a.txt", "# 1｜結束碼 null｜1020 秒\n.....\n✗ 17 分鐘還沒量完，先停，留下量到的。這一份：casino"); { const r = sum("reach", d, 1); assert.deepStrictEqual([r.ok, r.less, r.rows.length], [false, 1, 1], "量到一半的：算不完整，量到的留著"); assert.ok(r.lines.join("\n").includes("這一份：casino")); } w("a.txt", "# 1｜結束碼 0｜9 秒\n都過了");
-  w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過");
+  w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過"); assert.deepStrictEqual(sum("ui", d, 1).screens, [], "版面的畫面名字看印出來的行");
   w("0.json", "[]"); assert.strictEqual(sum("reach", d, 1).ok, false, "一次都沒量到不能算過");
   w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("ui", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); w("a.txt", "# 1｜結束碼 0｜9 秒\n⚠ 幾乎沒有字：a"); assert.ok(sum("ui", d, 1).lines.join("\n").includes("⚠ 幾乎沒有字"), "警告也要看得到"); fs.rmSync(d, { recursive: true, force: true }); }
+{ // 貼標籤量畫面（12-28）：留言的那一段照跑一次。沒量完不能寫成過；傳來的怪字丟掉；同一個 PR 只留一則
+  const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/ui-check-label.yml"), "utf8").replace(/\r/g, "");
+  assert.ok(!/^\s*pull_request_target:/m.test(y) && !/actions\/checkout/.test(y.split("\n  reply:\n")[1]) && y.split("actions/checkout").length === 2 && /head\.repo\.full_name == github\.repository/.test(y));
+  const code = y.split("          script: |\n")[1].replace(/^ {12}/gm, ""), run = new (Object.getPrototypeOf(async () => {}).constructor)("github", "context", "process", code);
+  const go = async (env, comments) => { const said = []; const issues = { listComments: 0, createComment: async a => said.push(["new", a.body]), updateComment: async a => said.push(["edit", a.body]), removeLabel: async a => said.push(["unlabel", a.name]) };
+    await run({ rest: { issues }, paginate: async () => comments }, { payload: { pull_request: { number: 1 } }, repo: { owner: "o", repo: "r" }, serverUrl: "https://x", runId: 9 }, { env }); return said; };
+  (async () => {
+    let r = await go({ UI: "pass", REACH: "", SHA: "abcdef0123" }, []); assert.ok(r[0][0] === "new" && /版面：過/.test(r[0][1]) && /點擊：沒測到/.test(r[0][1]) && r[1][1] === "ui-check", r[0][1]);
+    r = await go({ UI: "fail", UI_SCREENS: "lobby,@someone [x](y),bank:股票", REACH: "incomplete", SHA: "a" }, [{ id: 5, user: { login: "github-actions[bot]" }, body: "<!-- ui-check -->\n舊的" }]);
+    assert.ok(r[0][0] === "edit" && r[0][1].includes("`lobby`、`bank:股票`") && !r[0][1].includes("@someone") && /點擊：沒測到/.test(r[0][1]), r[0][1]);
+    r = await go({ UI_RUN: "false", REACH_RUN: "true", REACH: "pass", REACH_PICK: "casino,casino:德州", SHA: "a" }, []); assert.ok(/版面：沒有要量的/.test(r[0][1]) && /點擊：過。量了 2 個：`casino`、`casino:德州`/.test(r[0][1]), r[0][1]);
+    r = await go({ UI_RUN: "true", UI: "pass", UI_PICK: "", SHA: "a" }, []); assert.ok(/版面：過。量了全部/.test(r[0][1]), r[0][1]);
+  })().catch(e => { console.error(e); process.exit(1); });
+}
 { // 撥時鐘（12-24）：會改整台電腦的時間，只能在 GitHub 的機器跑；指名才跑；它不量按鈕，不能說成「沒有量到」
   const W = require("../../tools/check/clock_walk.cjs"), at = W.TIMES.map(t => t.at);
   assert.ok(W.canSet({ GITHUB_ACTIONS: "true" }) === (process.platform === "win32") && !W.canSet({}), "自己的電腦上要拒絕"); assert.ok(at.every(t => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)) && String(at) === String([...at].sort()), "時間只能往後撥，不然登入會過期");

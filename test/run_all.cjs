@@ -25,6 +25,7 @@ const STEPS = [
   ["撥日期跑測試（fake_date）：只有「現在」不同，測試自己再包一層 Date 也要正常（12-26）", ["test/tools/fake_date.test.cjs"]],
   ["找工具的指令：大家會問的事前三個找得到、工具檔頭都有寫用途（12-23）", ["test/tools/find_tool.test.cjs"]],
   ["瀏覽器檢查在 GitHub 上分份跑：不漏畫面、少一份算沒過、輸入不能塞指令（12-23）", ["test/tools/cloud_check.test.cjs"]],
+  ["貼 ui-check 要量哪些畫面：認不出來的量全部，不能漏量（12-28）", ["test/tools/changed_screens.test.cjs"]],
   ["送到小測試機跑測試（npm run box）：沒接、連不到、沒提交、排隊、斷線、併不起來、外人的提交（決定 0289）", ["test/tools/box.test.cjs"]],
   ["自動分派測試：沒測到不能說過了、同一份不測兩次（12-28）", ["test/tools/send.test.cjs"]],
   ["PR 貼標籤送小測試機：外人和分叉不送、只寫固定的字、同一則留言更新（12-28）", ["test/tools/relay.test.cjs"]],

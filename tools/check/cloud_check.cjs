@@ -204,7 +204,9 @@ function sum(kind, dir, want) {
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
   if (kind === "reach" && new Set(rows.map(r => r.id)).size >= 100) out.push(...require("./reach_same.cjs").stale(rows)); // 全部量的時候才對（只量幾個畫面，算不出「平常」是幾分鐘）
   const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
-  return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows };
+  // 哪些畫面沒過（貼標籤量畫面的留言用）：點擊看量出來的，版面看印的「✗ 畫面（名字）@大小」
+  const screens = uniq(broken.map(x => x.id).concat(out.map(l => (/^✗ ([^\s（@]+)（.*）@/.exec(l) || [])[1]).filter(Boolean)));
+  return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows, screens };
 }
 const WAIT_MIN = 120, QUEUE_MIN = 360, FLAGS = ["--screens", "--sizes", "--photos"]; // WAIT_MIN 只算跑的時間；排隊另外算，排超過 QUEUE_MIN 才放棄
 // GitHub 說整次在跑，可是沒有一份在跑、有的還在排（等位子）：也算排隊
@@ -275,7 +277,7 @@ async function main() {
   if (a === "run") return run(JSON.parse(E.JOB));
   if (a === "sum") {
     const r = sum(E.KIND, OUT, +E.N), log = console.log, L = [...r.lines]; console.log = (...x) => L.push(...x.join(" ").split("\n")); if (r.rows.length) require("./ui_reach.cjs").print(r.rows); console.log = log;
-    L.push(r.ok ? "✓ 都過了" : r.less > 0 ? `✗ 這次不完整：有 ${r.less} 份沒量完，上面那些不能當成「都沒問題」` : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
+    L.push(r.ok ? "✓ 都過了" : r.less > 0 ? `✗ 這次不完整：有 ${r.less} 份沒量完，上面那些不能當成「都沒問題」` : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_OUTPUT) fs.appendFileSync(E.GITHUB_OUTPUT, `verdict=${r.ok ? "pass" : r.less > 0 ? "incomplete" : "fail"}\nscreens=${r.screens.join(",").replace(/[\r\n]/g, "")}\n`); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
   }
   return a === "see" ? see([a, ...rest]) : local([a, ...rest]);
 }
