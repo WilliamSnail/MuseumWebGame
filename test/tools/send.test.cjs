@@ -40,6 +40,7 @@ const T = async (name, f) => { await f(); pass++; };
   await T("畫面沒打開不算過；改套件、內容也要量畫面", () => {
     for (const w of ["⚠ 幾乎沒有字（可能沒打開）：x", "⚠ 畫面上有「登入」字樣", "跳過（要登入）：x"]) assert.strictEqual(S.verdict("box", "look", 0, w + "\n沒有發現新問題\n✓ 都過了（node x）"), "unmeasured", w);
     for (const f of ["content/a.js", "package-lock.json", "vite.config.js"]) assert.deepStrictEqual(S.plan([f], []), ["test", "ui", "reach"], f);
+    assert.deepStrictEqual(S.plan(["package.json", "tools/a.cjs"], []), ["test"], "加一行指令不用量畫面");
   });
   await T("手上的提交換了、改到一半、沒併 main：桌機和 GitHub 的結果不算", () => {
     const git = (head, dirty, anc) => (...a) => ({ status: a[0] === "merge-base" && !anc ? 1 : 0, stdout: a[0] === "rev-parse" ? head : a[0] === "status" ? dirty : "" });
