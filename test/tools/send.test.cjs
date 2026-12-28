@@ -37,6 +37,20 @@ const T = async (name, f) => { await f(); pass++; };
     const boom = deps({ run: async () => { throw new Error("x"); } }); await assert.rejects(S.one("test", "k", boom)); assert.deepStrictEqual(fs.readdirSync(boom.dir), []);
   });
   await T("跑的人不在了：不算正在跑", () => { const dir = tmp.tmpDir("send-test-"); fs.writeFileSync(`${dir}/k.json`, JSON.stringify({ status: "running", pid: 99999999 })); assert.ok(S.claim(dir, "k").mine); });
+  await T("畫面沒打開不算過；改套件、內容也要量畫面", () => {
+    for (const w of ["⚠ 幾乎沒有字（可能沒打開）：x", "⚠ 畫面上有「登入」字樣", "跳過（要登入）：x"]) assert.strictEqual(S.verdict("box", "look", 0, w + "\n沒有發現新問題\n✓ 都過了（node x）"), "unmeasured", w);
+    for (const f of ["content/a.js", "package-lock.json", "vite.config.js"]) assert.deepStrictEqual(S.plan([f], []), ["test", "ui", "reach"], f);
+  });
+  await T("手上的提交換了、改到一半、沒併 main：桌機和 GitHub 的結果不算", () => {
+    const git = (head, dirty, anc) => (...a) => ({ status: a[0] === "merge-base" && !anc ? 1 : 0, stdout: a[0] === "rev-parse" ? head : a[0] === "status" ? dirty : "" });
+    const pin = { sha: "a", main: "m" };
+    assert.ok(S.sameAsPinned(git("a", "", true), pin)); assert.ok(!S.sameAsPinned(git("b", "", true), pin)); assert.ok(!S.sameAsPinned(git("a", " M x", true), pin)); assert.ok(!S.sameAsPinned(git("a", "", false), pin));
+  });
+  await T("壞掉的記錄不會永遠等；只刪自己的", async () => {
+    const dir = tmp.tmpDir("send-test-"), f = dir + "/k.json"; fs.writeFileSync(f, ""); const old = new Date(Date.now() - 60000); fs.utimesSync(f, old, old); assert.ok(S.claim(dir, "k").mine);
+    const d = deps({ run: async function () { fs.writeFileSync(this.dir + "/z.json", JSON.stringify({ status: "running", pid: process.pid, id: "別人的" })); return "unmeasured"; } }); d.estimate = async p => (p === "box" ? 1 : null);
+    await S.one("test", "z", d); assert.ok(fs.existsSync(d.dir + "/z.json"), "別人的記錄不能刪");
+  });
   await T("短表：先看要寫不算放行", () => { const t = S.table([{ item: "look", status: "pass", where: "box", seconds: 9 }]); assert.ok(/先看」不算放行/.test(t) && /看 GitHub 的 test/.test(t)); });
   console.log(`自動分派測試：${pass} 組過了`);
 })().catch(e => { console.log(e.stack); process.exit(1); });

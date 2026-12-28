@@ -23,6 +23,7 @@ function verdict(place, item, code, out) {
   const has = re => re.test(out);
   if (place === "box") {
     if (code === 5) return "conflict";
+    if (item === "look" && has(/幾乎沒有字|「登入」字樣|跳過（要登入）/)) return "unmeasured"; // 畫面沒打開，這兩支只警告、還是會說沒有新問題
     if (code !== 0 && code !== 1) return "unmeasured";
     if (item === "look") {
       if (has(/^✗ 新的 \d+ 件/m) || has(/^\d+ 個新問題/m)) return "fail"; // ui_reach 有新問題時結束碼還是 0：看件數
@@ -40,7 +41,7 @@ function verdict(place, item, code, out) {
 function plan(changed, screens) {
   const items = ["test"];
   if (screens.length) items.push("look");
-  else if (changed.some(f => /^(web|shared)\//.test(f))) items.push("ui", "reach");
+  else if (changed.some(f => /^(web|shared|content)\/|^vite\.config|^package(-lock)?\.json$/.test(f))) items.push("ui", "reach");
   return items;
 }
 // 挑地方：現在送過去幾秒後有結果。null＝現在用不了。小測試機排第一，別的要快超過一分鐘才換（快輪到的不要急著改送）
@@ -50,15 +51,19 @@ function order(list, estimates) {
 }
 
 // 同一份過了沒：dir 裡一項一個檔，只記過沒過
+const STALE_MS = 3 * 3600000;
+const read = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
+const age = f => { try { return Date.now() - fs.statSync(f).mtimeMs; } catch (e) { return 0; } };
 function claim(dir, key) {
-  const f = path.join(dir, key + ".json");
+  const f = path.join(dir, key + ".json"), id = crypto.randomBytes(8).toString("hex");
   fs.mkdirSync(dir, { recursive: true });
   for (let i = 0; i < 5; i++) {
-    try { fs.writeFileSync(f, JSON.stringify({ status: "running", pid: process.pid }), { flag: "wx" }); return { mine: f }; } catch (e) { if (e.code !== "EEXIST") throw e; }
-    let r = null; try { r = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { /* 正在寫 */ }
+    try { fs.writeFileSync(f, JSON.stringify({ status: "running", pid: process.pid, id }), { flag: "wx" }); return { mine: f, id }; } catch (e) { if (e.code !== "EEXIST") throw e; }
+    const r = read(f);
     if (r && r.status === "pass") return { passed: r };
-    if (!r || (r.status === "running" && alive(r.pid))) return { wait: true };
-    fs.rmSync(f, { force: true }); // 沒過的、或跑的人不在了：重跑
+    if (!r && age(f) < 10000) return { wait: true }; // 正在寫
+    if (r && r.status === "running" && alive(r.pid) && age(f) < STALE_MS) return { wait: true };
+    if (JSON.stringify(read(f)) === JSON.stringify(r)) fs.rmSync(f, { force: true }); // 沒過的、壞掉的、跑的人不在了：重跑
   }
   return { wait: true };
 }
@@ -82,8 +87,9 @@ async function one(item, key, deps) {
       }
     } finally {
       // 只記過和沒過；沒測到的不記
-      if (res.status === "pass" || res.status === "fail") fs.writeFileSync(c.mine, JSON.stringify({ status: res.status, where: res.where, pid: process.pid }));
-      else fs.rmSync(c.mine, { force: true });
+      const still = (read(c.mine) || {}).id === c.id;
+      if (res.status === "pass" || res.status === "fail") fs.writeFileSync(c.mine, JSON.stringify({ status: res.status, where: res.where, pid: process.pid, id: c.id }));
+      else if (still) fs.rmSync(c.mine, { force: true });
     }
     return Object.assign({ item }, res);
   }
@@ -100,10 +106,16 @@ function table(results) {
 }
 
 // ── 真的三個地方 ──
-function real(screens, say) {
-  const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }), out = (...a) => (git(...a).stdout || "").trim();
+// 桌機、GitHub 能不能算數：手上還是開頭那個提交、沒改到一半、已經併了那一版 main（它們不會自己併）
+function sameAsPinned(git, pin) {
+  const out = (...a) => (git(...a).stdout || "").trim();
+  return out("rev-parse", "HEAD") === pin.sha && !out("status", "--porcelain") && git("merge-base", "--is-ancestor", pin.main, "HEAD").status === 0;
+}
+const gitIn = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" });
+function real(screens, say, pin) {
+  const git = gitIn, out = (...a) => (git(...a).stdout || "").trim();
   const sh = (cmd, args) => new Promise(res => {
-    const p = spawn(cmd, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], shell: cmd === "npm" && process.platform === "win32" });
+    const p = spawn(cmd, args, { cwd: ROOT, env: Object.assign({}, process.env, { MUSEUM_BOX_MAIN: pin.main }), stdio: ["ignore", "pipe", "pipe"], shell: cmd === "npm" && process.platform === "win32" });
     let text = ""; for (const s of [p.stdout, p.stderr]) { s.setEncoding("utf8"); s.on("data", d => { text = (text + d).slice(-200000); process.stdout.write(d); }); }
     p.on("close", code => res([code === null ? 255 : code, text])); p.on("error", () => res([255, text]));
   });
@@ -118,26 +130,30 @@ function real(screens, say) {
         return r.status === 0 ? 100 + 100 * (parseInt(r.stdout, 10) || 0) : null;
       }
       if (place === "desk") {
-        // 桌機測的是手上這份：沒併進最新 main 的話，測的內容跟要記的不一樣
-        if (git("merge-base", "--is-ancestor", "origin/main", "HEAD").status !== 0) return null;
+        // 桌機測的是手上這份；套件清單改過的話，共用的 node_modules 是舊的
+        if (!sameAsPinned(git, pin) || out("diff", "--name-only", pin.main, pin.sha, "--", "package-lock.json", "functions/package-lock.json")) return null;
         const H = require("./heavy.cjs"), ahead = H.running().length - H.limit();
         return 240 + 240 * Math.max(0, ahead + 1) + (H.freeGB() < H.ROOM_GB ? 600 : 0);
       }
-      return 600;
+      // GitHub 跑的是這個分支本身：要併過 main、要有分支名
+      return sameAsPinned(git, pin) && git("symbolic-ref", "-q", "HEAD").status === 0 ? 600 : null;
     },
     async run(place, item) {
       if (place === "box") {
         const lines = item === "look" ? [["run", "node", "tools/check/ui_check.cjs", "--screens", L, "--sizes", "phone,desktop,small,laptop"], ["run", "node", "tools/check/ui_reach.cjs", "--screens", L, "--fast", "--jobs", "1", "--sizes", "d1707,d1366,p375,p360"]] : [[]];
         const got = [];
-        for (const args of lines) { const [code, text] = await sh(process.execPath, [path.join(__dirname, "box.cjs"), ...args]); got.push(verdict("box", item, code, text)); if (got[got.length - 1] !== "pass") break; }
+        for (const args of lines) { const [code, text] = await sh(process.execPath, [path.join(__dirname, "box.cjs"), "--sha", pin.sha, ...args]); got.push(verdict("box", item, code, text)); if (got[got.length - 1] !== "pass") break; }
         return got.every(x => x === "pass") && got.length === lines.length ? "pass" : got[got.length - 1];
       }
+      // 排隊中手上的東西可能又動過：開跑前、跑完各看一次，不一樣就不算
+      if (!sameAsPinned(git, pin)) return "unmeasured";
+      const after = status => (sameAsPinned(git, pin) ? status : "unmeasured");
       if (place === "desk") {
-        const [c1, t1] = await sh("npm", ["test"]); if (c1 !== 0) return verdict("desk", item, c1, t1);
-        const [c2, t2] = await sh("npm", ["run", "build"]); return verdict("desk", item, c2, t1 + t2);
+        const [c1, t1] = await sh("npm", ["test"]); if (c1 !== 0) return after(verdict("desk", item, c1, t1));
+        const [c2, t2] = await sh("npm", ["run", "build"]); return after(verdict("desk", item, c2, t1 + t2));
       }
       const [code, text] = await sh(process.execPath, [path.join(ROOT, "tools", "check", "cloud_check.cjs"), item]);
-      return verdict("cloud", item, code, text);
+      return after(verdict("cloud", item, code, text));
     },
     git, out,
   };
@@ -147,22 +163,27 @@ async function main(argv) {
   const i = argv.indexOf("--screens"), screens = i >= 0 ? String(argv[i + 1] || "").split(",").filter(Boolean) : [];
   if (argv.length !== (i >= 0 ? 2 : 0) || (i >= 0 && !screens.length)) { console.log("寫法：npm run send [-- --screens lobby,casino]"); return 2; }
   if (screens.length > LOOK_MAX) { console.log(`✗ 超過 ${LOOK_MAX} 個畫面就不用「先看」：不寫 --screens，直接送 GitHub 量全部。`); return 2; }
-  const deps = real(screens, t => console.log(t)), { git, out } = deps;
+  const git = gitIn, out = (...a) => (git(...a).stdout || "").trim();
+  for (const f of ["ui_check.cjs", "ui_reach.cjs"]) if (screens.length) {
+    const U = require("../check/" + f), ids = [...new Set(U.SCREENS.flatMap(s => [s.id, f === "ui_reach.cjs" ? U.keyOf(s) : s.id]))];
+    const bad = require("../check/ui_check.cjs").argIssue(["--screens", screens.join(",")], ids, Object.keys(U.SIZES)); if (bad) { console.log(bad); return 2; }
+  }
   if (out("status", "--porcelain")) { console.log("✗ 有沒提交的改動。先提交再送（小測試機只拿得到提交過的，記錄也是照提交算）。"); return 2; }
   if (git("fetch", "-q", "origin", "main").status !== 0) { console.log("✗ 抓不到最新的 main：不知道這份併起來是什麼內容。連上網再跑。"); return 2; }
-  const merged = git("merge-tree", "--write-tree", "origin/main", "HEAD");
+  const pin = { sha: out("rev-parse", "HEAD"), main: out("rev-parse", "origin/main") }, deps = real(screens, t => console.log(t), pin);
+  const merged = git("merge-tree", "--write-tree", pin.main, pin.sha);
   if (merged.status !== 0) { console.log("✗ 跟最新的 main 併不起來。先併好、提交，再送。"); return 5; }
-  const tree = merged.stdout.split("\n")[0].trim(), changed = out("diff", "--name-only", "origin/main...HEAD").split("\n").filter(Boolean);
+  const tree = merged.stdout.split("\n")[0].trim(), changed = out("diff", "--name-only", `${pin.main}...${pin.sha}`).split("\n").filter(Boolean);
   const results = [];
-  // 版面、點擊跟整套測試不同地方，可以同時；同一個地方的自己會排隊
   for (const item of plan(changed, screens)) {
     const key = crypto.createHash("sha1").update(`${new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)}\n${tree}\n${item}\n${item === "look" ? [...screens].sort().join(",") : ""}`).digest("hex");
     results.push(await one(item, key, deps));
     if (results[results.length - 1].status === "conflict") break;
   }
   console.log("\n" + table(results));
+  if (results.some(r => !r.where && !r.saved) && !sameAsPinned(git, pin)) console.log("桌機、GitHub 要先併最新的 main（git merge origin/main）、提交，才送得出去。");
   return results.every(r => r.status === "pass") ? 0 : 1;
 }
 
-module.exports = { verdict, plan, order, claim, one, table, PLACES };
+module.exports = { sameAsPinned, verdict, plan, order, claim, one, table, PLACES };
 if (require.main === module) main(process.argv.slice(2)).then(n => { process.exitCode = n; }, e => { console.log("✗ " + e.message); process.exitCode = 2; });
