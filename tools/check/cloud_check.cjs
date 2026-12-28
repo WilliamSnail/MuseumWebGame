@@ -193,7 +193,7 @@ function sum(kind, dir, want) {
   if (kind === "mid") kind = "reach"; // 要登入、多人的：量出來的格式一樣，判法一樣
   const files = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))), txt = files.filter(f => f.endsWith(".txt")).map(f => fs.readFileSync(f, "utf8")), out = [];
   const bad = txt.filter(t => !/｜結束碼 0｜/.test(t.split("\n")[0]));
-  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 28 分鐘）。這次的結果不完整，不能算數`);
+  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 28 分鐘）。這次的結果不完整，不能算數`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   const scripts = txt.filter(t => isScript(t.split("｜")[0].replace(/^# /, ""))); // 實測腳本：印的全部帶回來
@@ -202,7 +202,8 @@ function sum(kind, dir, want) {
   const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g] || ALONE[g] || isScript(g))); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
   if (kind === "reach" && new Set(rows.map(r => r.id)).size >= 100) out.push(...require("./reach_same.cjs").stale(rows)); // 全部量的時候才對（只量幾個畫面，算不出「平常」是幾分鐘）
-  const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
+  // 份數對不上（少了、多了）都是「不完整」，不是「沒過」：多出來的是別的結果混進來
+  const less = Math.abs(want - txt.length) + txt.filter(t => t.includes("分鐘還沒量完")).length;
   // 哪些畫面沒過（貼標籤量畫面的留言用）：點擊看量出來的，版面看印的「✗ 畫面（名字）@大小」
   const screens = uniq(broken.map(x => x.id).concat(out.map(l => (/^✗ ([^\s（@]+)（.*）@/.exec(l) || [])[1]).filter(Boolean)));
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows, screens };
