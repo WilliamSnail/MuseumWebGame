@@ -72,7 +72,7 @@ function words(r) {
     if (r.failed.unknown) l.push(`另外有 ${r.failed.unknown} 項是 main 的清單沒有的（多半是這個 PR 新加的測試），看 GitHub 的 test。`);
     if (!r.failed.files.length && !r.failed.unknown) l.push("整套測試沒有列出沒過的項目：可能是打包沒過。");
   }
-  l.push("能不能合併看 GitHub 的 test。之後又推了新的 commit，這則就是舊的。");
+  l.push("能不能合併看 GitHub 的 test，過了就不用再貼。之後又推了新的 commit，這則就是舊的。");
   return l.join("\n");
 }
 // asked：這次是哪一次貼標籤。跑的時候又貼了一次，標籤要留著
