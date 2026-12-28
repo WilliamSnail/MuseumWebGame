@@ -8,18 +8,22 @@ const fs = require("fs"), path = require("path"), os = require("os"), crypto = r
 const opt = JSON.parse(Buffer.from(process.argv[2], "base64").toString("utf8"));
 const home = os.homedir(), abs = p => (path.isAbsolute(p) ? p : path.join(home, p));
 const REPO = abs(opt.repo), WORK = abs(opt.work), QUEUE = path.join(WORK, "queue"), DEPS = path.join(WORK, "deps"), RUN = path.join(WORK, "run-" + opt.id);
-const MIN_MB = +(process.env.MUSEUM_BOX_MIN_MB || 200), SILENT_MS = +(process.env.MUSEUM_BOX_SILENT_MS || 60000), WIN = process.platform === "win32";
+// 那台是別的專案也會用的（它的 /srv/hub/AGENTS.md）：大家共用一把 heavy.lock、記憶體總共 3000 MB 以上才開跑、可用剩不到 300 MB 就停、跑完在使用紀錄寫一行
+const HUB = process.env.MUSEUM_BOX_HUB || "/srv/hub", HUB_LOCK = path.join(HUB, "heavy.lock"), HUB_LOG = path.join(HUB, "使用紀錄.md");
+const TOTAL_MB = +(process.env.MUSEUM_BOX_TOTAL_MB || 3000), GROW_MS = +(process.env.MUSEUM_BOX_GROW_MS || 5 * 60000);
+const MIN_MB = +(process.env.MUSEUM_BOX_MIN_MB || 300), SILENT_MS = +(process.env.MUSEUM_BOX_SILENT_MS || 60000), WIN = process.platform === "win32";
 const say = t => process.stdout.write(t + "\n");
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
-let child = null, stopped = 0;
+let child = null, holder = null, stopped = 0;
 
 function killTree(c) {
   if (!c || c.exitCode !== null) return;
   if (WIN) return cp.spawnSync("taskkill", ["/PID", String(c.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
   try { process.kill(-c.pid, "SIGKILL"); } catch (e) { try { c.kill("SIGKILL"); } catch (e2) { /* 已經結束 */ } }
 }
-function stop(code, why) { if (stopped) return; stopped = code; if (why) say(why); killTree(child); }
+function stop(code, why) { if (stopped) return; stopped = code; if (why) say(why); killTree(child); release(); }
+function release() { if (holder) { try { holder.stdin.end(); } catch (e) { /* 已經關了 */ } killTree(holder); holder = null; } }
 
 // 斷線就停
 let heard = Date.now();
@@ -66,6 +70,25 @@ async function waitTurn() {
   }
 }
 
+// 共用的那把鎖：開一支 flock 抓著，它的輸入一關就放開（這支被硬關也一樣）
+async function hubLock() {
+  if (!fs.existsSync(HUB_LOCK)) return;
+  let got = false;
+  holder = cp.spawn("flock", [HUB_LOCK, "sh", "-c", "echo locked; cat >/dev/null"], { detached: !WIN, stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
+  holder.stdout.on("data", () => { got = true; }); holder.stdin.on("error", () => {});
+  let told = 0, gone = false; holder.on("error", () => { gone = true; }); holder.on("exit", () => { gone = true; });
+  while (!got && !gone && !stopped) { if (Date.now() - told > 30000) { if (told) say("那台有別的重工作在跑（heavy.lock），排隊中…"); told = Date.now(); } await nap(200); }
+  if (gone && !got && !stopped) say("⚠ 拿不到那台的 heavy.lock，照跑");
+}
+// 那台的記憶體是動態的，剛開機只有 1 GB 左右、慢慢長：等它長到夠，等太久就照現在的少開幾支
+async function waitMemory() {
+  const from = Date.now(); let told = false;
+  while (!stopped && totalMB() < TOTAL_MB && Date.now() - from < GROW_MS) { if (!told) { told = true; say(`那台記憶體還在長（現在總共 ${Math.round(totalMB())} MB），等一下…`); } await nap(5000); }
+}
+// 在那台的使用紀錄寫一行（時間寫台灣的）
+function note(what, result) {
+  try { if (fs.existsSync(HUB_LOG)) fs.appendFileSync(HUB_LOG, `${new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 16).split("T").join(" ")}｜Yuga｜${what}｜${result}｜無\n`); } catch (e) { /* 寫不進去不影響結果 */ }
+}
 // 上次被硬關、沒收乾淨的資料夾
 function sweep() {
   for (const n of fs.readdirSync(WORK)) if (n.startsWith("run-")) fs.rmSync(path.join(WORK, n), { recursive: true, force: true });
@@ -77,6 +100,7 @@ function sweep() {
 
 // 開跑前看剩多少記憶體：6 支量到最多用約 1.9 GB（12-28），一支算 350 MB，不夠就少開
 function jobsFor(mb, cores) { return Math.max(2, Math.min(6, cores, Math.floor(mb / 350))); }
+const totalMB = () => os.totalmem() / 1024 ** 2;
 function freeMB() {
   try { const m = /MemAvailable:\s+(\d+)/.exec(fs.readFileSync("/proc/meminfo", "utf8")); if (m) return +m[1] / 1024; } catch (e) { /* 不是 Linux */ }
   return os.freemem() / 1024 ** 2;
@@ -126,28 +150,37 @@ function cleanup() {
 async function main() {
   await waitTurn();
   if (stopped) return stopped;
+  const began = Date.now(); let result = "沒跑起來";
   try {
+    await hubLock();
     sweep();
     need(git(["worktree", "add", "--detach", "--force", RUN, "box/" + opt.id]), "開資料夾");
     const m = git(["merge", "--no-edit", "box/" + opt.id + "-main"], RUN);
     if (m.status !== 0) {
       const files = git(["diff", "--name-only", "--diff-filter=U"], RUN).stdout.trim().split("\n").filter(Boolean);
+      result = "併不起來，沒跑";
       say(`✗ 跟最新的 main 併不起來，撞在：${files.join("、") || (m.stderr || m.stdout).trim()}。先在桌機上併好、提交，再送一次。`);
       return 5;
     }
     exclude();
     const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
+    await waitMemory();
     await packages(env);
     const free = freeMB(), jobs = +process.env.TEST_JOBS || jobsFor(free, os.availableParallelism()); env.TEST_JOBS = String(jobs);
     say(`記憶體剩 ${Math.round(free)} MB，同時開 ${jobs} 支`);
     const lines = opt.cmd ? [opt.cmd] : ["npm test", "npm run build"], bad = [];
     for (const line of lines) if (!stopped && (await run(line, RUN, env)) !== 0) bad.push(line);
     if (stopped) return stopped;
+    result = `${bad.length ? "沒過：" + bad.join("、") : "通過"}，${Math.round((Date.now() - began) / 1000)} 秒`;
     say(bad.length ? `✗ 沒過：${bad.join("、")}` : `✓ 都過了（${lines.join("、")}）`);
     return bad.length ? 1 : 0;
   } catch (e) {
     if (e.message !== "prep") say(`小測試機上出錯：${e.stack}`);
     return 7;
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+    if (stopped) result = stopped === 4 ? "記憶體不夠，停了" : "連線斷了，停了";
+    note(`npm run box（${opt.who}）：${opt.cmd || "整套測試和打包"}`, result); release();
+  }
 }
 main().then(code => { clearInterval(watch); process.exitCode = stopped || code; process.stdin.destroy(); });

@@ -37,7 +37,9 @@ write(at("desk", "shared.txt"), "原本\n");
 commit(desk, "起頭"); git(desk, "push", "-q", "origin", "HEAD:main"); git(desk, "fetch", "-q");
 git(dir, "clone", "-q", origin, at("home", "mw"));
 
-const ENV = Object.assign({}, process.env, { MUSEUM_BOX: "fake", MUSEUM_BOX_SSH: `node ${slash(at("ssh.cjs"))}` });
+// 假的 /srv/hub：共用鎖、使用紀錄
+write(at("hub", "使用紀錄.md"), "# 使用紀錄\n"); write(at("hub", "heavy.lock"), "");
+const ENV = Object.assign({}, process.env, { MUSEUM_BOX_HUB: at("hub"), MUSEUM_BOX_TOTAL_MB: "1", MUSEUM_BOX: "fake", MUSEUM_BOX_SSH: `node ${slash(at("ssh.cjs"))}` });
 const box = (args = [], env = {}) => { const r = spawnSync("node", [BOX, ...args], { cwd: desk, encoding: "utf8", env: Object.assign({}, ENV, env), timeout: 60000 }); return { code: r.status, text: (r.stdout || "") + (r.stderr || "") }; };
 const start = (args, env = {}) => { const p = spawn("node", [BOX, ...args], { cwd: desk, env: Object.assign({}, ENV, env), stdio: ["ignore", "pipe", "pipe"] }); p.text = ""; p.stdout.on("data", d => (p.text += d)); p.stderr.on("data", d => (p.text += d)); p.done = new Promise(res => p.on("close", res)); return p; };
 const nap = ms => new Promise(r => setTimeout(r, ms));
@@ -54,6 +56,12 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
 
   r = box(); assert.strictEqual(r.code, 0, r.text); assert.ok(/測試跑了/.test(r.text) && /打包了/.test(r.text) && /✓ 都過了/.test(r.text), r.text); assert.ok(!/沒提交/.test(r.text), r.text); assert.ok(/同時開 [2-6] 支/.test(r.text), r.text);
   assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
+  assert.ok(/｜Yuga｜npm run box（desk（.*整套測試和打包｜通過，\d+ 秒｜無/.test(fs.readFileSync(at("hub", "使用紀錄.md"), "utf8")), "使用紀錄要寫一行");
+  // 那台別的專案抓著共用鎖：要等它放開（有 flock 的機器才測得到）
+  if (spawnSync("flock", ["--version"], { encoding: "utf8" }).status === 0) {
+    const other = spawn("flock", [at("hub", "heavy.lock"), "sleep", "3"], {}); await nap(500);
+    const t1 = Date.now(); r = box(["run", "node", "b.js"]); assert.strictEqual(r.code, 0, r.text); assert.ok(Date.now() - t1 > 2000, "共用鎖沒有擋住"); other.kill();
+  }
 
   write(at("desk", "t.js"), "process.exit(1)");
   r = box(); assert.ok(/沒提交的沒測到/.test(r.text) && r.code === 0, "沒提交的不會送過去：" + r.text);
