@@ -62,3 +62,8 @@
 .hd-felt .hdi-bar .hdi-item.meta .hdi-fx { letter-spacing: -.1em; padding: 0; font-size: min(var(--type-tiny), 2.8vw); }
 /* 手機的小助理蓋在自己名牌上：底下的字收起來，不疊在一起 */
 @media (max-width: 760px) { .hd-felt .seats-plate:has(> .hdm-say) .seats-name { visibility: hidden; } .hd-felt .seats-plate:has(> .hdm-say:not(.mini)) .seats-line { visibility: hidden; } }
+/* 翻了新的牌以後，舊的勝算變淡 */
+.hdm-say.old { border-color: #74E6FF66; box-shadow: 0 4px 12px #0009; }
+.hdm-say.old b, .hdm-say.old small { color: #A49DC0; }
+/* 手機縮小的那條：矮壹點、右邊短壹點，下面的籌碼和右上的小眼鏡露得出來 */
+@media (max-width: 760px) { .hd-felt .hdm-say.mini { height: 24px; right: 24px; justify-content: flex-start; } .hd-felt .hdm-say.mini ~ .hdm-worn { z-index: 8; } }
