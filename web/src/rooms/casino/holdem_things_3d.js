@@ -9,7 +9,7 @@
 //  不寫字、不畫品牌。四副眼鏡光看外形就要分得出來：厚方框、開著的小盒子、有握把的圓框、壹整片包到旁邊的鏡片。
 //  只能用 import() 載入。材質用 fx/gl_mats.js 那壹套，要先等 matsReady()。
 // ================================================================
-import { BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import { BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { mat } from "../../fx/gl_mats.js";
 import { canvasOf, seeded, texOf } from "../../fx/gl_stage.js";
 import { backArt } from "./blackjack_table_3d.js";
@@ -40,7 +40,7 @@ const CW = 1.08, CH = CW * 1.4;
 function cardAt(g, map, x, y, z, rz) { const c = new Group(), paper = mat("linen", { map: texOf(map), rough: 0.7 }), geo = new ShapeGeometry(round(new Shape(), CW, CH, 0.08), 10), p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / CW + 0.5, p.getY(i) / CH + 0.5); add(c, box(CW, CH, 0.045, 0.012, 0.07), mat("linen", { color: "#f6eeda" })); add(c, geo, paper, 0, 0, 0.0245); c.position.set(x, y, z); c.rotation.z = rz; g.add(c); return c; }
 
 const MAKE = {
-  // 米色厚信封、紅色內襯、紅蠟封。parts：note 裡面那張、flap 上面的蓋子、seal 蠟封
+  // 米色厚信封、紅色內襯、紅蠟封。parts：note 裡面那張、flap 上面的蓋子、seal 蠟封、mark 「全下」的章
   letter() {
     const g = new Group(), W = 2.1, H = 1.36, paper = mat("linen", { color: "#f3e6c4", rough: 0.75 }), fold = mat("linen", { color: "#e9d8ae", rough: 0.75, side: DoubleSide }), lining = mat("linen", { color: "#8e2430", rough: 0.7, side: DoubleSide }), wax = new MeshPhysicalMaterial({ color: "#a81f2b", roughness: 0.32, clearcoat: 0.8 });
     const tri = (pts, m, z, d = 0.012) => { const s = new Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); return add(g, push(s, d, 0.003), m, 0, 0, z); }, a = W / 2, b = H / 2;
@@ -51,7 +51,10 @@ const MAKE = {
     [-1, 1].forEach(k => { const e = add(flap, box(Math.hypot(a, 0.86) - 0.04, 0.022, 0.012, 0.002, 0.004), gold(), k * a / 2, -0.43, 0.062); e.rotation.z = k * Math.atan2(0.86, a); });
     const seal = new Group(), r = seeded(5), edge = new Shape(); for (let i = 0; i <= 40; i++) { const q = i / 40 * PI * 2, d = 0.235 + 0.018 * Math.sin(q * 5 + 1) + 0.012 * Math.sin(q * 3) + (i % 40 ? r() * 0.004 : 0); edge[i ? "lineTo" : "moveTo"](Math.cos(q) * d, Math.sin(q) * d); }
     add(seal, push(edge, 0.06, 0.02), wax); add(seal, new TorusGeometry(0.155, 0.014, 10, 40), wax, 0, 0, 0.034); const dia = new Shape(); dia.moveTo(0, 0.1); dia.lineTo(0.07, 0); dia.lineTo(0, -0.1); dia.lineTo(-0.07, 0); add(seal, push(dia, 0.02, 0.005), wax, 0, 0, 0.038); seal.position.set(0, -0.14, 0.12); g.add(seal);
-    return { g, parts: { note, flap, seal } };
+    // 拍到桌上蓋的章「全下」：貼在最前面的壹片，不受光，手機上也讀得到
+    const art = canvasOf(512, 300, c => { c.fillStyle = "#fff3da"; c.strokeStyle = "#b3121f"; c.lineWidth = 26; c.beginPath(); c.roundRect(16, 16, 480, 268, 34); c.fill(); c.stroke(); c.fillStyle = "#b3121f"; c.font = '900 200px "Noto Serif TC", "Microsoft JhengHei", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("全下", 256, 160); });
+    const mark = add(g, new PlaneGeometry(2.3, 1.35), new MeshBasicMaterial({ map: texOf(art), transparent: true, depthTest: false, toneMapped: false }), 0, 0, 0.3); mark.renderOrder = 2; mark.visible = false;
+    return { g, parts: { note, flap, seal, mark } };
   },
   // 壹排壹排的巧克力，下半截包著金箔和紅紙；右上那塊可以掰下來
   choco() {
