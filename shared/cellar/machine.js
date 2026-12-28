@@ -53,6 +53,17 @@ export function machGround(s) {
 const tips = (m, b) => { const tile = (x, y) => (b.map[y] || "")[x] || "#", high = (x, y) => +(((b.high || [])[y] || "")[x] || 0), stand = { at: m.at }; return m.at.map((p, i) => DIRS.filter(d => DIRS.some(n => !(n[0] === d[0] && n[1] === d[1]) && tile(p[0] + n[0], p[1] + n[1]) !== "#")).map(d => machTip(stand, i, d, (x, y) => tile(x, y) === "#", high)).filter(l => l[0].cells.length)); };
 const uniq = l => [...new Map(l.map(c => [String(c), c])).values()];
 export const machFull = (m, b) => (m.kind === "cart" ? m.at.slice() : m.kind === "shelf" ? uniq(m.at.concat(tips(m, b).flat(2).flatMap(f => f.cells))) : machCells(m).concat(m.levers));
+// 推車推得到的每壹條直線（從停的地方一直推下去，停在哪就從哪再推）。放在這上面的東西會改掉車停的地方：寶箱要避開
+export function machLanes(m, b) {
+  if (m.kind !== "cart") return [];
+  const tile = (x, y) => (b.map[y] || "")[x] || "#", high = (x, y) => +(((b.high || [])[y] || "")[x] || 0), seen = new Set(m.at.map(String)), queue = m.at.slice(), out = [];
+  for (let i = 0; i < queue.length; i++) for (const [dx, dy] of DIRS) {
+    let [x, y] = queue[i], end = null;
+    while (tile(x + dx, y + dy) !== "#" && high(x + dx, y + dy) === high(x, y)) { x += dx; y += dy; out.push([x, y]); end = [x, y]; }
+    if (end && !seen.has(String(end))) { seen.add(String(end)); queue.push(end); }
+  }
+  return uniq(out);
+}
 export const machFlip = (m, W) => Object.assign({}, m, m.kind === "shelf" || m.kind === "cart" ? { at: m.at.map(p => [W - 1 - p[0], p[1]]) } : { at: [W - 2 - m.at[0], m.at[1]], levers: m.levers.map(p => [W - 1 - p[0], p[1]]) });
 const paint = (map, l, ch) => l.reduce((m, [x, y]) => m.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r)), map);
 export const machLays = b => (b.machine.more ? [b.machine.at].concat(b.machine.more).map(at => ({ map: paint(paint(b.map, b.machine.at, "."), at, "#"), machine: { kind: b.machine.kind, at } })) : [{ map: b.map, machine: b.machine }]);

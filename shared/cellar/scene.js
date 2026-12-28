@@ -16,7 +16,7 @@ import { BD_TEXT } from "./board_text.js";
 import { SCENE_MAPS } from "./scene_maps.js";
 import { chestOf, chestPut } from "./chest.js";
 import { bdBlocked, bdCut, bdHigh, bdLit, bdNew, bdReach, bdTile } from "./board.js";
-import { machErrors, machFlip, machFull, machLays } from "./machine.js";
+import { machErrors, machFlip, machFull, machLanes, machLays } from "./machine.js";
 
 // 地圖上的東西用哪張圖（put 的 art；沒寫就是壹張紙）。路徑在 web/public/ 底下，都是現成的素材
 export const SCENE_ART = { note: "cellar/notice.webp", tag: "cellar/tag.webp", key: "cellar/key.webp", lantern: "cellar/lantern.webp", scroll: "cellar/scroll.webp", medal: "cellar/medallion.webp", door: "cellar/door-open.webp", shut: "cellar/door-locked.webp", stand: "cellar/ped-normal.webp", broken: "cellar/ped-broken.webp",
@@ -203,21 +203,21 @@ export function scGates(monday, bases, pool, fallback, day) {
 export function scWithChest(sc, day, thing = null) {
   if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], b.machine ? machFull(b.machine, b).map(String) : [])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
   const w = Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
-  return b.machine ? scStoryChest(w) : w; // 機關房的大寶箱用劇情場景那組較低的機率（決定 0296）
+  return w;
 }
 const scStoryChest = sc => Object.assign({}, sc, { put: (sc.put || []).map(p => (p.id === "chest" ? Object.assign({ story: true }, p) : p)) });
 // 常設場景再放小寶箱（決定 0279、0296）：只骰牌桌道具，寫 deck 不寫 chest，所以靈感、布包、口袋道具那些都不認它
 //   平常的房間兩個（deckbox、deckbox2），機關房一個。放在離牠近的地方（不貼著牠）；走得到、不佔別的東西、這週那樣東西和機關會用到的格子、
 //   箱子彼此不相鄰；擺不下就少一個。同壹天全館壹樣
 export const SCENE_DECK = ["deckbox", "deckbox2"];
-function scRoomWords(sc, b, t) { // 機關房的兩個箱子：原本那句前面加這間的話
+function scRoomWords(sc, b, t) { // 機關房的兩個箱子寫這間的話：大的接在原本那句前面
   const l = b.machine && BD_TEXT.chestRoom[sc.title], line = l && (t.id === "chest" ? l[0] : t.deck ? l[1] : "");
-  return line ? Object.assign(t, { text: line + (t.text || "") }, t.dim ? { dim: line + t.dim } : {}) : t;
+  return line ? Object.assign(t, { text: t.deck ? line /* 小寶箱只留這間那句：原本那句說的是同壹件事 */ : line + (t.text || "") }, t.dim ? { dim: line + t.dim } : {}) : t;
 }
 export function scWithSmall(sc, day, thing = null) {
   const big = sc && (sc.put || []).find(p => p.id === "chest"); if (!big || (sc.put || []).some(p => p.id === "deckbox")) return sc;
   const b = scBase(sc), foes = sc.put.filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 });
-  const taken = new Set([b.start.join(), ((thing && thing.at) || []).join()].concat((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`]), b.machine ? machFull(b.machine, b).map(String) : []));
+  const taken = new Set([b.start.join(), ((thing && thing.at) || []).join()].concat((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`]), b.machine ? machFull(b.machine, b).concat(machLanes(b.machine, b)).map(String) : []));
   const near = p => Math.min(99, ...foes.map(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y))), from = p => Math.abs(p.x - b.start[0]) + Math.abs(p.y - b.start[1]);
   const open = bdReach(Object.assign({}, s, { units: s.units }), s.units[0]).filter(p => !taken.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && near(p) >= 2 && from(p) >= 2);
   return SCENE_DECK.slice(0, b.machine ? 1 : SCENE_DECK.length).reduce((cur, id) => {
