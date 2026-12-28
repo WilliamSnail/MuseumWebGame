@@ -8,7 +8,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), crypto = r
 
 const opt = JSON.parse(Buffer.from(process.argv[2], "base64").toString("utf8"));
 const home = os.homedir(), abs = p => (path.isAbsolute(p) ? p : path.join(home, p));
-const REPO = abs(opt.repo), WORK = abs(opt.work), BIG_Q = path.join(WORK, "queue"), SMALL_Q = path.join(WORK, "queue-small"), OWN = path.join(WORK, "own"), SMALL_RUN = path.join(WORK, "small-run"), DEPS = path.join(WORK, "deps"), RUN = path.join(WORK, "run-" + opt.id), GAME = path.join(WORK, "game.json");
+const REPO = abs(opt.repo), WORK = abs(opt.work), BIG_Q = path.join(WORK, "queue"), SMALL_Q = path.join(WORK, "queue-small"), OWN = path.join(WORK, "own"), SMALL_RUN = path.join(WORK, "small-run"), REINSTALL = path.join(WORK, "reinstall"), DEPS = path.join(WORK, "deps"), RUN = path.join(WORK, "run-" + opt.id), GAME = path.join(WORK, "game.json");
 // 那台是別的專案也會用的（它的 /srv/hub/AGENTS.md）：大家共用一把 heavy.lock、記憶體總共 3000 MB 以上才開跑、可用剩不到 300 MB 就停、跑完在使用紀錄寫一行
 const HUB = process.env.MUSEUM_BOX_HUB || "/srv/hub", HUB_LOCK = path.join(HUB, "heavy.lock"), HUB_LOG = path.join(HUB, "使用紀錄.md");
 const TOTAL_MB = +(process.env.MUSEUM_BOX_TOTAL_MB || 3000), GROW_MS = +(process.env.MUSEUM_BOX_GROW_MS || 5 * 60000);
@@ -20,8 +20,10 @@ let child = null, holder = null, stopped = 0;
 // 小件：只量 12 個以內畫面的版面、點擊。記憶體量過最多用 SMALL_MB，開跑時扣掉它要還剩 SPARE_MB（總量會自己變，只看現在剩多少）
 const SMALL_MB = +(process.env.MUSEUM_BOX_SMALL_MB || 2300), SPARE_MB = +(process.env.MUSEUM_BOX_SPARE_MB || 800);
 function isSmall(cmd) {
-  const m = /^node tools\/check\/ui_(?:check|reach)\.cjs [^"]*--screens "?([A-Za-z0-9_,:-]+)"?(?: |$)/.exec(cmd || "");
-  return !!m && m[1].split(",").length <= 12 && !/--jobs (?!1\b)/.test(cmd);
+  const m = /^node tools\/check\/ui_(check|reach)\.cjs [^"]*--screens "?([A-Za-z0-9_,:-]+)"?(?: |$)/.exec(cmd || "");
+  if (!m || /--jobs (?!1\b)/.test(cmd)) return false;
+  // 點擊那支不寫 --jobs 會開 2 支，記憶體是照 1 支量的；一個畫面兩分半左右，所以畫面上限比版面少
+  return m[1] === "check" ? m[2].split(",").length <= 12 : m[2].split(",").length <= 6 && /--jobs 1\b/.test(cmd);
 }
 let small = isSmall(opt.cmd) && fs.existsSync(HUB_LOCK); // 沒有共用鎖的機器，一律一次一件
 let queue = small ? SMALL_Q : BIG_Q;
@@ -212,13 +214,16 @@ async function packages(env) {
     const mark = path.join(dst, "lock.sha");
     if (!(fs.existsSync(mark) && fs.readFileSync(mark, "utf8") === sha)) {
       // 小件正在用舊的那份：等它跑完，裝的時候也不讓新的小件開始
+      fs.writeFileSync(REINSTALL, String(process.pid));
       while (!stopped && !takeLock(SMALL_RUN)) await nap(500);
+      if (stopped) { fs.rmSync(REINSTALL, { force: true }); throw new Error("prep"); }
+      fs.rmSync(mark, { force: true }); // 裝到一半被停：不能讓下一個以為裝好了
       say("套件清單變了，重裝…");
       fs.rmSync(dst === DEPS ? path.join(dst, "node_modules") : dst, { recursive: true, force: true }); fs.mkdirSync(dst, { recursive: true });
       for (const f of ["package.json", "package-lock.json", ".npmrc"]) if (fs.existsSync(path.join(src, f))) fs.copyFileSync(path.join(src, f), path.join(dst, f));
       if (fs.existsSync(lock) && (await run("npm ci --no-audit --no-fund --no-dry-run", dst, env)) !== 0) { say("套件裝不起來"); throw new Error("prep"); }
       fs.mkdirSync(path.join(dst, "node_modules"), { recursive: true }); fs.writeFileSync(mark, sha);
-      unlock(SMALL_RUN);
+      unlock(SMALL_RUN); fs.rmSync(REINSTALL, { force: true });
     }
     fs.symlinkSync(path.join(dst, "node_modules"), path.join(src, "node_modules"), "junction");
   }
@@ -231,6 +236,7 @@ function cleanup() {
   git(["worktree", "prune"]); git(["branch", "-D", "box/" + opt.id, "box/" + opt.id + "-main"]);
 }
 
+const wanted = () => { try { return alive(+fs.readFileSync(REINSTALL, "utf8")); } catch (e) { return false; } };
 // 排到自己那一排、拿到共用鎖。小件再等記憶體；要用的套件還沒裝的改排大件
 async function enter() {
   for (;;) {
@@ -239,14 +245,17 @@ async function enter() {
     await hubLock();
     if (!small) return;
     // 大件在跑的時候，小件要記憶體夠才開；不夠就等（大件跑完就不用等了）
+    let again = false;
     for (let told = 0; !stopped; await nap(1000)) {
-      if (!(held(BIG_Q) && freeMB() - SMALL_MB < SPARE_MB) && takeLock(SMALL_RUN)) break;
+      // 有人在等整把鎖：我們抓著共用鎖等大件、大件那邊又在等它，會永遠互等
+      if (wholeWaiting()) { again = true; break; }
+      if (!(held(BIG_Q) && freeMB() - SMALL_MB < SPARE_MB) && !wanted() && takeLock(SMALL_RUN)) break;
       if (Date.now() - told > 30000) { told = Date.now(); say(`記憶體剩 ${Math.round(freeMB())} MB，旁邊還有大件，等它…`); }
     }
-    if (stopped || depsReady()) return;
+    if (!again && (stopped || depsReady())) return;
     // 全部放開再重排：抓著共用鎖去排大件的隊，會跟舊版互相等
     unlock(SMALL_RUN); unlock(queue); fs.rmSync(path.join(queue, process.pid + ".json"), { force: true }); release();
-    say("套件清單變了，改排大件。"); small = false; queue = BIG_Q;
+    if (!again) { say("套件清單變了，改排大件。"); small = false; queue = BIG_Q; }
   }
 }
 async function main() {

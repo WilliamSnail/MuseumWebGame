@@ -92,6 +92,13 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
   little = start(SMALL, { MUSEUM_BOX_SMALL_MB: "1", MUSEUM_BOX_SPARE_MB: "99999999" });
   await until(() => little.text.includes("旁邊還有大件"), "記憶體不夠要等：" + little.text); assert.ok(!little.text.includes("▶"));
   assert.deepStrictEqual([await big.done, await little.done], [0, 0], big.text + little.text);
+  // 小件在等記憶體時，有人在等整把鎖：要先放開，不能互相等
+  big = start(["run", "node", "big.js"]); await until(() => big.text.includes("▶"), "大件沒開始");
+  little = start(SMALL, { MUSEUM_BOX_SMALL_MB: "1", MUSEUM_BOX_SPARE_MB: "99999999", MUSEUM_BOX_LOCKS: at("locks") });
+  await until(() => little.text.includes("旁邊還有大件"), little.text);
+  write(at("locks"), `1: -> FLOCK  ADVISORY  WRITE 1 08:01:${fs.statSync(at("hub", "heavy.lock")).ino} 0 EOF\n`);
+  await until(() => little.text.includes("讓它先"), "要讓給等整把鎖的：" + little.text); write(at("locks"), "");
+  assert.deepStrictEqual([await big.done, await little.done], [0, 0], big.text + little.text);
   // 不是「量幾個畫面」的、畫面太多的：照舊排隊
   for (const args of [["run", "node", "b.js"], ["run", "node", "tools/check/ui_check.cjs"]]) {
     big = start(["run", "node", "big.js"]); await until(() => big.text.includes("▶"), "大件沒開始");
