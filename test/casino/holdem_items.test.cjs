@@ -328,11 +328,11 @@ T("地下寶箱：4 成有東西、同一個箱子一天一次、滿了換下一
   w.hdi.choco = C.cap.choco; w.hdi.regret = C.cap.regret; const f = G.hiChest(w, "d7", 0, "a"); assert.strictEqual(f.got, null); assert.ok(f.full); assert.ok(!G.hiChest(w, "d8", 0.5, "a").full);
   C.on = false; const n = wallet(G, 0); assert.strictEqual(G.hiChest(n, "d1", 0).write, false); assert.ok(!(n.hdi && n.hdi.chest));
 });
-T("地下寶箱：一天最多四次；第二次以後只有巧克力、後悔眼鏡，滿了也不會換成別的", G => {
+T("地下寶箱：一天最多六次；第二次以後只有巧克力、後悔眼鏡，滿了也不會換成別的", G => {
   const C = G.NUM.casino.holdem.items, w = wallet(G, 0); G.hiFix(w).gift = 1;
   assert.strictEqual(G.hiChest(w, "d1", 0.5, "a").got, null);
-  for (const box of ["b", "c", "d"]) { const x = G.hiChest(w, "d1", 0.399, box); assert.strictEqual(x.got, "regret", box); }
-  const x = G.hiChest(w, "d1", 0, "e"); assert.ok(x.done && !x.write && !x.got); assert.ok(G.hiChest(w, "d1", 0, "b").again);
+  for (const box of ["b", "c", "d", "e", "f"]) { const x = G.hiChest(w, "d1", 0.399, box); assert.strictEqual(x.got, "regret", box); }
+  const x = G.hiChest(w, "d1", 0, "g"); assert.ok(x.done && !x.write && !x.got); assert.ok(G.hiChest(w, "d1", 0, "b").again);
   w.hdi.choco = C.cap.choco; w.hdi.regret = C.cap.regret; G.hiChest(w, "d2", 0.5, "a");
   const full = G.hiChest(w, "d2", 0.1, "b"); assert.ok(full.full && !full.got); assert.strictEqual(w.hdi.west, 0);
   C.ink.on = true; const v = wallet(G, 0); G.hiFix(v).gift = 1; v.hdi.inkGift = 1;
@@ -341,8 +341,8 @@ T("地下寶箱：一天最多四次；第二次以後只有巧克力、後悔�
 });
 T("地下寶箱：舊存檔今天骰過的算一次", G => {
   const w = wallet(G, 0); G.hiFix(w).gift = 1; w.hdi.chest = { day: "d1", got: "choco" };
-  for (const box of ["a", "b", "c"]) assert.ok(G.hiChest(w, "d1", 0.5, box).write, box);
-  assert.ok(G.hiChest(w, "d1", 0, "d").done);
+  for (const box of ["a", "b", "c", "d", "e"]) assert.ok(G.hiChest(w, "d1", 0.5, box).write, box);
+  assert.ok(G.hiChest(w, "d1", 0, "f").done);
 });
 T("打牌拿：今天 5 手巧克力、10 手後悔眼鏡、累計 40 手隱形眼鏡；翻牌前蓋的不算", G => {
   const { t, ctx, a, others: [o] } = setup(G), h = G.hiFix(ctx.wallets[a]);
