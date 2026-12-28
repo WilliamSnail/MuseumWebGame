@@ -18,6 +18,7 @@
     "bank:live": "node tools/check/bank_live.cjs",
     "cloud": "node tools/check/cloud_check.cjs",
     "box": "node tools/dev/box.cjs",
+    "send": "node tools/dev/send.cjs",
     "econ:check": "node tools/check/econ_check.cjs",
     "books:sign": "node tools/check/books_sign_check.cjs",
     "econ:prices": "node tools/check/econ_prices.cjs",

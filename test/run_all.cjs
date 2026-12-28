@@ -26,6 +26,7 @@ const STEPS = [
   ["找工具的指令：大家會問的事前三個找得到、工具檔頭都有寫用途（12-23）", ["test/tools/find_tool.test.cjs"]],
   ["瀏覽器檢查在 GitHub 上分份跑：不漏畫面、少一份算沒過、輸入不能塞指令（12-23）", ["test/tools/cloud_check.test.cjs"]],
   ["送到小測試機跑測試（npm run box）：沒接、連不到、沒提交、排隊、斷線、併不起來、外人的提交（決定 0289）", ["test/tools/box.test.cjs"]],
+  ["自動分派測試：沒測到不能說過了、同一份不測兩次（12-28）", ["test/tools/send.test.cjs"]],
   ["PR 貼標籤送小測試機：外人和分叉不送、只寫固定的字、同一則留言更新（12-28）", ["test/tools/relay.test.cjs"]],
   ["改了樣式要跑過點擊檢查、加了新工具要先找過、修了東西要寫坑記在哪、介面開發問題筆記從 AGENTS.md 找得到（12-23）", ["test/tools/log_proof.test.cjs"]],
   ["流程說明跟工具對得上（tools/check/flow_docs.cjs）", ["tools/check/flow_docs.cjs"]],
@@ -490,7 +491,7 @@ const di = process.argv.indexOf("--date"), dArg = di >= 0 ? process.argv[di + 1]
 const dayMs = /^\d{1,3}$/.test(dArg) ? Date.now() + dArg * 864e5 : Date.parse(dArg + "T06:00:00+08:00");
 if (di >= 0 && !(dayMs > 0)) { console.log("--date 要寫日期（2026-12-28）或幾天後（1）"); process.exit(2); }
 const env = dArg ? { ...process.env, TEST_DATE_OFFSET: String(dayMs - Date.now()), NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require ${JSON.stringify(path.join(__dirname, "tools", "fake_date.cjs").split("\\").join("/"))}`.trim() } : process.env;
-const REAL = new Set(["heavy", "nearby", "browser_sweep", "wt_clean", "web_idle", "handoff_tidy"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘：漏掉的話半夜 0～5 點一定沒過，所有 PR、部署一起卡住（tools/check/test_list.cjs 會擋）
+const REAL = new Set(["heavy", "nearby", "browser_sweep", "wt_clean", "web_idle", "handoff_tidy", "send"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘：漏掉的話半夜 0～5 點一定沒過，所有 PR、部署一起卡住（tools/check/test_list.cjs 會擋）
 if (dArg) console.log("當成 " + new Date(dayMs + 288e5).toISOString().slice(0, 16).split("T").join(" ") + "（台灣）來跑");
 const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || HEAVY.jobs());
 const t0 = Date.now();
