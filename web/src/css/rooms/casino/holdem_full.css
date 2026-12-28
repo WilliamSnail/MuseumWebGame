@@ -19,7 +19,7 @@
 @media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .hd-pot > .hd-stage { top: 100%; } }
 /* 莊家的「D」：每個位子都挪到空的地方（牌和字都往內收了） */
 @media (max-width: 760px) and (max-height: 759px) {
-  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-top > .seats-btn { left: 117px; right: auto; top: 46px; bottom: auto; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-top > .seats-btn { left: -27px; right: auto; top: 14px; bottom: auto; }
   .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-lu > .seats-btn { left: -6px; right: auto; top: 92px; bottom: auto; }
   .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-ru > .seats-btn { left: auto; right: -6px; top: 92px; bottom: auto; }
   .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .at-ll > .seats-btn { left: 6px; right: auto; top: -38px; bottom: auto; }
@@ -41,3 +41,20 @@
 @media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(:has(.hd-result, .hd-shown)) :is(.at-ll, .at-rl):has(> .seats-bub) .seats-name.long { -webkit-line-clamp: 1; } }
 /* 390×664 這種寬壹點的矮手機：自己的牌比較大，下面兩家再往上壹點 */
 @media (min-width: 385px) and (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-ll, .at-rl) { bottom: calc(18.5% + 15px); } }
+/* 上面兩家下很多時，籌碼堆會碰到上面那家的牌和「底池」：堆矮壹點、圈小壹點，數字大小不變 */
+@media (max-width: 760px) and (max-height: 759px) {
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-lu, .at-ru) .blackjack-ring { transform: scale(.7); transform-origin: bottom; margin-top: -14px; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-lu, .at-ru) .blackjack-disc:nth-child(n+4) { display: none; }
+}
+@media (max-width: 760px) and (max-height: 690px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .seats-seat:is(.at-lu, .at-ru) .blackjack-spot.blackjack-spot { top: 16px; } }
+@media (max-width: 760px) and (min-height: 690.1px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(.gl) .seats-seat:is(.at-lu, .at-ru) .blackjack-spot.blackjack-spot { top: -6px; } }
+@media (max-width: 760px) and (max-height: 690px) {
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):not(.gl) .seats-seat:is(.at-lu, .at-ru) .blackjack-spot.blackjack-spot { top: 7px; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-ll, .at-rl):has(.seats-name.long) > .seats-cards.seats-cards { margin-bottom: -33px; }
+}
+/* 長名字收成壹行的地方要整行切掉，不露半行；金色小牌蓋在牌上，不蓋名字 */
+@media (max-width: 760px) and (max-height: 759px) {
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-top, .at-lu, .at-ru) .seats-name.long { -webkit-line-clamp: 1; line-height: 1.25; max-height: 1.25em; overflow: hidden; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .seats-seat:is(.at-lu, .at-ru) .seats-state.hd-last { top: 0; }
+  .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) .seats-seat.seats-seat.at-top { transform: translateX(20px); }
+}
