@@ -29,6 +29,15 @@ function toShowdown(G, x) {
   assert.strictEqual(x.t.res.how, "showdown");
 }
 
+T("勝算帶著問的時候翻了幾張，後來再翻牌也不變", G => {
+  const x = setup(G), step = () => { const u = x.t.toAct, s = x.t.seats[u]; assert.ok(G.casHAct(x.t, u, x.t.curBet > s.bet ? "call" : "check", 0, x.ctx, NOW).ok); };
+  const r = ask(G, x, x.a, "odds"); assert.strictEqual(r.meta.open, 0);
+  for (let i = 0; i < 10 && x.t.board.length < 3; i++) step();
+  assert.strictEqual(x.t.board.length, 3); assert.deepStrictEqual(view(G, x, x.a).hi.meta, JS(r.meta), "翻牌以後還是問的時候那份");
+  const other = x.others[0]; for (let i = 0; i < 4 && x.t.toAct !== other; i++) step();
+  assert.strictEqual(ask(G, x, other, "odds").meta.open, x.t.board.length);
+  assert.deepStrictEqual(Object.keys(view(G, x, other).hi.meta).sort(), ["k", "open", "pct"], "網頁只拿到這三樣");
+});
 T("出貨時兩個開關都關著；關著的時候問不到、買不到、畫面沒有多任何欄位", G => {
   assert.strictEqual(M(G).on, false); assert.strictEqual(M(G).sell, false);
   const x = setup(G, { on: false }), w = x.ctx.wallets[x.a], r = ask(G, x, x.a, "odds");
