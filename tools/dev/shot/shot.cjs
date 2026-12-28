@@ -6,6 +6,7 @@
 //   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數
 //   --film "按下去的 JS" [--sec 3] [--clip ".altar"] [--frames 16]   動畫連拍：按下去以後連照幾秒，拼成一張格子圖（每格寫第幾秒）；頁面有錯會印出來。立體的（three.js）會自動開 WebGL
 //   --join 800   照完再把每種大小並排成壹張（拼圖、對照，高 800），存成 資料夾/並排.png。已經有的圖：npm run shot -- --join 800 舊.png 新.png --out 前後.png
+//   --igpu 在 Homelab-testbed 用內顯畫（拍得出立體桌）。--serve 自己開網頁，網址只寫 ?…#畫面，& 寫成 ~
 // 一次三種大小以上、或 --film 會排隊（heavy.cjs）
 // 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -54,11 +55,12 @@ async function main(args) {
   const free = args.filter((a, i) => !used.has(i) && !a.startsWith("--")), high = +(val("--join") || 0), target = free[0]; if (args.includes("--join") && !(high >= 100)) throw new Error("--join 後面要寫高度，例如 --join 800");
   if (high && free.length && free.every(a => /\.png$/i.test(a))) { const B = await U.openBrowser(true, []); try { await joinSheet(B, free, high, path.resolve(val("--out") || path.join(os.tmpdir(), "shot_out", "並排.png"))); } finally { B.close(); } return; }
   if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
-  const url = new URL(localOnly(target)), sizes = parseSizes(val("--size") || val("--sizes")), out = val("--out") || val("--dir"), wait = +(val("--wait") || 4000), js = all("--js").map(code), measure = val("--measure") && code(val("--measure")), film = val("--film") && code(val("--film"));
+  const srv = args.includes("--serve") ? await U.startServer(await U.freePort()) : null; // --serve：自己開網頁，網址只寫 ?…#畫面，& 寫成 ~（npm run box 的參數不能有 &）
+  const url = new URL(localOnly(srv ? `${srv.url}/${target.replace(/~/g, "&")}` : target)), sizes = parseSizes(val("--size") || val("--sizes")), out = val("--out") || val("--dir"), wait = +(val("--wait") || 4000), js = all("--js").map(code), measure = val("--measure") && code(val("--measure")), film = val("--film") && code(val("--film"));
   if (sizes.length >= 3 || film) { const h = require("../heavy.cjs"); h.low(); h.waitTurn("批次截圖"); }
   sizes.forEach(s => fs.mkdirSync(path.dirname(outPath(out, s, sizes.length > 1)), { recursive: true }));
   const web = await askWeb(url.href); if (web && path.relative(web.root, path.join(__dirname, "..", "..", ".."))) console.log(`⚠ 照的是 ${web.root} 開的網頁，不是這個資料夾`); // 12-23：舊的沒關掉，埠還佔著
-  const B = await U.openBrowser(true, all("--chrome-arg").concat(film ? ["--enable-unsafe-swiftshader"] : []));
+  const B = await U.openBrowser(true, all("--chrome-arg").concat(args.includes("--igpu") ? ["--use-angle=gl-egl", "--ignore-gpu-blocklist"] : [], film ? ["--enable-unsafe-swiftshader"] : []));
   try {
     for (const s of sizes) {
       url.searchParams.set("sz", String(Date.now())); // 每次換網址，頁面才會整個重來
@@ -73,7 +75,7 @@ async function main(args) {
       fs.writeFileSync(f, Buffer.from((r.result || r).data, "base64")); console.log(`${s.w}x${s.h}：${f}${got === undefined ? "" : "　" + (typeof got === "string" ? got : JSON.stringify(got))}`); for (const x of B.takeErrors().slice(0, 5)) console.log(`  ⚠ 頁面程式出錯：${x}`);
     }
     if (high && sizes.length > 1 && !film) await joinSheet(B, sizes.map(s => outPath(out, s, true)), high, path.join(path.dirname(outPath(out, sizes[0], true)), "並排.png"));
-  } finally { B.close(); }
+  } finally { B.close(); if (srv && srv.proc) srv.proc.kill(); }
 }
 module.exports = { parseSizes, localOnly, outPath };
 if (require.main === module) main(process.argv.slice(2)).then(() => process.exit(0), e => { console.error(`✗ ${e.message}`); process.exit(1); });
