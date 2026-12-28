@@ -36,3 +36,7 @@
 .hdi-card .hdm-go button { display: flex; align-items: center; gap: 6px; }
 .hdm-hd { min-height: 36px; }
 .hdm-hd .hdi-x { align-self: flex-start; }
+/* 手機下面兩家有人坐：名牌上面是他們的牌，小助理改蓋在自己的名牌上（美術統籌 12-28） */
+@media (max-width: 760px) { .hd-felt:has(.at-ll .seats-plate, .at-rl .seats-plate) .hdm-say { bottom: 2px; } .hd-felt:has(.at-ll .seats-plate, .at-rl .seats-plate) .hdm-say::after { display: none; } }
+/* 電腦：名牌上面是底池的字，也蓋在自己的名牌上 */
+@media (min-width: 761px) { .hdm-say { bottom: 2px; } .hdm-say::after { display: none; } }
