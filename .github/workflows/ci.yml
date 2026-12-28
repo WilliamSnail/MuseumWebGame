@@ -19,12 +19,14 @@ jobs:
   # 最後的 test 等它們全過：合併前看的、deploy_gate 認的都是 test 這一個。
   part:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false # 一份紅了別份照跑完，才看得到全部哪裡沒過
       matrix:
         part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         with:
           fetch-depth: 0 # 有些測試要看 git 紀錄
       - uses: actions/setup-node@v5
@@ -49,10 +51,12 @@ jobs:
 
   rest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       tree: ${{ steps.tree.outputs.hash }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         with:
           fetch-depth: 0 # 維護日誌檢查要比對 PR 改了哪些檔
       - uses: actions/setup-node@v5
@@ -98,6 +102,7 @@ jobs:
     needs: [part, rest]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: 測試的 tree ${{ needs.rest.outputs.tree }}
         run: echo "測的 tree：${{ needs.rest.outputs.tree }}"

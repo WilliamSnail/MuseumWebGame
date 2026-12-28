@@ -157,7 +157,7 @@ const money = n => (n >= 10000 && n % 10000 === 0 ? `${n / 10000} 萬` : casNum(
 // 托盤上的那壹樣（id 是 "tk-choco"）
 function tkThing(id) {
   const k = String(id).startsWith("tk-") ? id.slice(3) : null, I = k && itemInfo(k);
-  return I ? { id, src: I.icon().src, line: `買到壹${UNIT[k]}${I.name}。` } : null;
+  return I ? { id, src: I.icon().src, line: k === "meta" ? `買到${I.name}。` : `買到壹${UNIT[k]}${I.name}。` } : null;
 }
 function tkCard(x, S) {
   const I = itemInfo(x.k), u = UNIT[x.k], left = Math.max(0, x.perDay - x.had), why = String(x.why || "").replace(/。$/, ""), pricey = x.price > PRICEY;
@@ -184,6 +184,29 @@ function buyItem(x) {
     S.dinerLines = []; S.dinerGot = { id, fresh: true, words: now ? [`身上有 ${now.have}`] : [] };
     note(tkThing(id).line, "good");
   });
+}
+
+// ---------- 元宇宙眼鏡（決定 0288；shared/casino/holdem_meta.js）。伺服器給了 S.meta 才有 ----------
+function metaSection(S) {
+  const x = S.meta; if (!x) return null;
+  const why = String(x.why || "").replace(/。$/, ""), I = itemInfo("meta");
+  let act = null;
+  if (!x.owned) {
+    const b = btn(why || "買", () => { if (twice.press()) buyMeta(x); }, "primary small dn-buy", { disabled: why || S.busy ? true : null, "aria-label": why ? null : `買${I.name}` });
+    const twice = armTwice(b, { ms: 3000, on: e => { e.textContent = "確定？不能賣回"; e.classList.add("dn-sure"); e.setAttribute("aria-label", `確定買${I.name}？${bigMoney(x.price)} 籌碼，不能賣回`); }, off: e => { e.textContent = "買"; e.classList.remove("dn-sure"); e.setAttribute("aria-label", `買${I.name}`); } });
+    act = b;
+  }
+  const pic = I.icon(); pic.classList.add("dn-pic");
+  return h("section", { class: "dn-tk dn-meta" }, h("h3", null, "元宇宙", h("small", null, "德州的賭神版用")), h("ul", { class: "dn-cards" },
+    h("li", { class: "dn-card dn-tkc" + (!x.owned && why ? " dn-off" : ""), "data-food": "tk-meta" }, pic,
+      h("b", { class: "dn-name" }, I.name, h("small", null, "加州舊金山元宇宙製造")),
+      h("span", { class: "dn-tkd" }, "小助理講勝算，偶爾會講錯；也能看對手今晚的習慣。問過的那手名牌會發光，全桌看得到。"),
+      h("span", { class: "dn-tkn" }, h("span", null, `每問壹次收 ${x.askBB} 個大盲，壹天最多 ${x.perDay} 次`), h("span", null, "買壹次永久，不能賣回也不能送")),
+      x.owned ? h("span", { class: "dn-price dn-have" }, "你有了") : h("span", { class: "dn-price" }, h("i", { class: "dn-coin", "aria-hidden": "true" }), bigMoney(x.price)), act)));
+}
+function buyMeta(x) {
+  const id = "tk-meta", S = casinoState();
+  return swipe(id, x.price, "metaBuy", { id: pressId() }, () => { S.dinerLines = []; S.dinerGot = { id, fresh: true, words: [] }; note(tkThing(id).line, "good"); });
 }
 
 // ---------- 餐車旁邊兜售眼鏡的客人（決定 0274；shared/casino/peddler.js） ----------
@@ -298,14 +321,15 @@ function dinerTabs(S, list, cur) {
   return h("div", { class: "dn-tabs", role: "tablist", "aria-label": "精品部賣的東西" }, list.map(([id, name]) => h("button", { type: "button", role: "tab", class: "dn-tab" + (id === cur ? " on" : ""), "aria-selected": String(id === cur), onclick: () => { if (S.dinerTab === id) return; S.dinerBig = false; disarm(); S.dinerTab = id; casinoRefresh(); } }, TAB_PIC[id](), h("span", null, name))));
 }
 function pane() {
-  const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect), tk = tkSection(S), rg = rgSection(S);
-  const tabs = rg ? [["food", "餐車"], tk && ["truck", "牌桌用的"], ["rings", "戒指手錶"]].filter(Boolean) : null;
+  const S = casinoState(), w = S.w, menu = CAS_MENU.filter(it => !it.redirect), tk = tkSection(S), mt = metaSection(S), rg = rgSection(S);
+  const tabs = rg ? [["food", "餐車"], (tk || mt) && ["truck", "牌桌用的"], ["rings", "戒指手錶"]].filter(Boolean) : null;
   const cur = tabs && tabs.some(t => t[0] === S.dinerTab) ? S.dinerTab : "food", show = id => !tabs || cur === id;
   return h("div", { class: "dn" + (cur === "rings" && tabs ? " dn-at-rings" : "") }, tabs ? dinerTabs(S, tabs, cur) : null, stage(S, w),
     phone() ? h("div", { class: "dn-info" }, words(S, w, false)) : null,
     pedSection(S),
     show("food") ? h("div", { class: "dn-groups" }, GROUPS.map(([title, test], i) => h("section", { class: "dn-group dn-g" + i }, h("h3", null, title), h("ul", { class: "dn-cards" }, menu.filter(test).map(it => card(it, S, w)))))) : null,
     show("truck") ? tk : null,
+    show("truck") ? mt : null,
     show("rings") ? rg : null,
     wideSide() ? null : hallNote()); // 寬的放右欄（ui_casino.js 的 sideCol）
 }

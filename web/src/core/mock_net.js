@@ -40,6 +40,7 @@ function apply(r) {
   if (r.bankHall && r.bankHall.cashflow === undefined) r.bankHall.cashflow = cashMock(voteParam("cash"));
   if (r.bankHall) r.truck = truckMock(voteParam("truck") || "choco", (r.wallet || {}).chips || 0);
   if (r.bankHall) r.peddler = pedMock(/[?&]ped\b/.test(location.search) ? voteParam("ped") || "on" : "", (r.wallet || {}).chips || 0);
+  if (r.bankHall && /[?&]meta\b/.test(location.search)) r.meta = { price: NUM.casino.holdem.items.meta.price, owned: voteParam("meta") === "own" || metaHave, askBB: NUM.casino.holdem.items.meta.ask, perDay: NUM.casino.holdem.items.meta.perDay, why: "" }; // ?mock&meta=1｜own：精品部的元宇宙眼鏡
   if (r.bankHall) r.rings = ringMock(voteParam("rings"), (r.wallet || {}).chips || 0);
   if (r.bankHall && !r.bankHall.fx) r.bankHall.fx = fxMock(voteParam("fx")); // 外匯：錄下來的回應還沒有這塊（?mock&fx=closed|stale|empty|off）
   if (r.bankHall && r.bankHall.fxm === undefined) r.bankHall.fxm = fxmMock(voteParam("fxm")); // 外匯保證金帳戶（決定 0179）：?mock&fxm=warn|empty|off
@@ -119,6 +120,7 @@ function voteAnswer(d) {
   const history = B.state.result && votePhase(now) === "result" ? [Object.assign(voteHistory(B.state.result), { title: "（館史第壹則・測試標題）", text: "（館史第壹則・測試字）\n（第二行也是測試字：看換行和長一點的句子放不放得下，這裡不是真的內容。）" })] : []; // 壹檢查略過
   return Promise.resolve(Object.assign({ ok: !refused }, refused, voteView(B.state, B.mine, now, history)));
 }
+let metaHave = false;
 export function mockCall(name, d = {}) {
   const key = mockKey(name, d);
   let r;
@@ -129,6 +131,7 @@ export function mockCall(name, d = {}) {
   if (name === "storyVote") return wait(250).then(() => voteAnswer(d));
   if (name === "casino" && d.act === "open" && voteParam("last")) { const go = x => playMock(clone(FIX.responses["casino:open"]), x, voteParam), v = go({ act: "deal", text: "42000" }); return wait(30).then(() => apply(voteParam("last") === "half" ? v : go({ act: "stand", seq: v.round.seq }))); } // 進門前打過壹手：?mock&play=1&last=1 打完了、last=half 打到壹半
   if (name === "casino" && d.act === "peddler") return wait(300).then(() => { pedMockBuy(d.k); return apply(clone(FIX.responses["casino:open"])); });
+  if (name === "casino" && d.act === "metaBuy") return wait(300).then(() => { metaHave = true; return apply(clone(FIX.responses["casino:open"])); });
   if (name === "casino" && d.act === "truckItem") return wait(300).then(() => { truckMockBuy(d.k); return apply(clone(FIX.responses["casino:open"])); });
   if (name === "casino" && (d.act === "ringBuy" || d.act === "ringWear")) return wait(300).then(() => { ringMockAct(d); return apply(clone(FIX.responses["casino:open"])); });
   if (name === "casino" && PLAY_ACTS.includes(d.act)) return wait(120).then(() => apply(playMock(clone(FIX.responses["casino:open"]), d, voteParam))); // 21 點、轉盤、大禮包、餐車：真規則、假錢包（?mock&slot=24、?mock&stars=5、?mock&play=1）
