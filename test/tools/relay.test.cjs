@@ -58,12 +58,10 @@ const T = async (name, f) => { await f(); pass++; };
     d3.api = async (m, u, b) => { if (broken && m === "POST") throw new Error("斷了"); return real(m, u, b); };
     await assert.rejects(R.one(1, d3)); broken = false; assert.strictEqual(await R.one(1, d3), "pass"); assert.strictEqual(runs, 1);
   });
-  await T("金鑰、網址檔格式不對：只印固定的句子", async () => {
+  await T("金鑰檔格式不對：只印固定的句子", async () => {
     const dir = tmp.tmpDir("relay-test-"), put = (n, v) => fs.writeFileSync(path.join(dir, n), v);
     put("token", "fake_abc123\n"); assert.strictEqual(R.setting(dir, "token"), "fake_abc123");
     put("token", "fake_abc\nsecondline"); assert.throws(() => R.setting(dir, "token"), e => /token/.test(e.message) && !/fake_abc|secondline/.test(e.message));
-    put("notify", "https://example.invalid/abc\nx"); assert.throws(() => R.setting(dir, "notify"), e => !/example/.test(e.message));
-    put("notify", "https://example.invalid/topic-1"); assert.ok(R.setting(dir, "notify"));
   });
   await T("中文從中間切開也認得；排隊不算時間；排太久不算測過、標籤留著", async () => {
     const child = code => spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "pipe"] });
@@ -74,9 +72,10 @@ const T = async (name, f) => { await f(); pass++; };
     r = await R.watch(child("console.log('▶ npm test');setTimeout(()=>{},9000)"), { queue: 9000, run: 200 }); assert.strictEqual(r.code, 6, "跑太久：沒測到");
     const s = hub(); assert.strictEqual(await R.one(1, deps(s, { run: async () => ({ code: R.QUEUED_OUT, output: "" }) })), "later"); assert.deepStrictEqual([s.comments.length, s.removed], [0, 0]);
   });
-  await T("通知只認號碼", async () => {
-    const l = m => JSON.stringify({ event: "message", message: m });
-    assert.strictEqual(R.notified(l("123")), 123); for (const x of ["hello", "1; rm -rf /", "", "12345678901"]) assert.strictEqual(R.notified(l(x)), 0, x); assert.strictEqual(R.notified("not json"), 0);
+  await T("看一次：只拿 PR；看不到只說一次、好了再說一次", async () => {
+    let up = true; const said = [], look = R.looker(async (m, u) => { assert.ok(u.includes("labels=testbed"), u); if (!up) throw new Error("斷了"); return [{ number: 5, pull_request: {} }, { number: 6 }]; }, t => said.push(t));
+    assert.deepStrictEqual(await look(), [5]); assert.deepStrictEqual(said, [], "沒事不印");
+    up = false; assert.deepStrictEqual(await look(), []); await look(); assert.strictEqual(said.length, 1); up = true; await look(); await look(); assert.strictEqual(said.length, 2);
   });
   await T("半夜那段不開新的；假 ssh 只拿指令", async () => {
     assert.strictEqual(R.quietMs(Date.parse("2026-12-28T19:00:00Z")), 0); assert.ok(R.quietMs(Date.parse("2026-12-28T19:30:00Z")) > 0); assert.strictEqual(R.quietMs(Date.parse("2026-12-28T20:30:00Z")), 0);
