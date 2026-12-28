@@ -100,3 +100,5 @@
   .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .hdi-notes.hdi-notes { top: calc(44% + 46px); }
   .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat:not(.at-top, .at-me) > .seats-plate .seats-line { translate: 0 1px; }
 }
+/* 電腦攤牌的三句公布：左上角那裡是左邊那家翻開的牌，改放左邊上下兩家中間的空桌面 */
+@media (min-width: 761px) { .hd-felt.hd-felt.hd-felt:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { top: 37%; left: 17%; right: auto; } }
