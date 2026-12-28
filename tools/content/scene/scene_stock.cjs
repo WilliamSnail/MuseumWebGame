@@ -1,5 +1,6 @@
 // 機關房庫存（決定 0248）：排圖 → 套字 → 試走刷掉 → 存進 content/cellar/stock/。
-//   npm run scene -- stock [--want 7] [--seed 1] [--kind shelf] [--shape stair] [--dry]
+//   npm run scene -- stock [--want 7] [--seed 1] [--kind shelf] [--shape stair] [--dry] [--print]
+//   --print：每做好一張多印一行「FILE 代號 base64」。送到 Homelab-testbed 排的時候檔案留在那台，靠這行拿回來：node tools/content/scene/stock_take.cjs 紀錄檔
 // 字組在 content/cellar/stock_words.json（一組一個 words 代號）；一張一組字，已經有庫存的字組不再用。
 // 過不過的門檻：scene.cjs 的 judge（中期）、剛起步也至少兩種過法過得了、書架真的有人推、回合數不太短不太長、不跟庫存裡的太像。
 // 存出來還不能上：要人審（stock_lib 的 unread）。
@@ -69,6 +70,7 @@ async function main(argv) {
     }
     if (!found) { console.log(`✗ ${w.id} ${w.title}：試了 ${PER_WORDS} 種排法都沒過　${JSON.stringify(why)}`); continue; }
     if (!dry) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, id + ".json"), JSON.stringify(found, null, 1) + "\n"); }
+    if (argv.includes("--print")) console.log(`FILE ${id} ${Buffer.from(JSON.stringify(found, null, 1) + "\n").toString("base64")}`);
     all.push(found); no++; made++;
     console.log(`✓ ${id}　${w.title}　B${w.floor}　外形 ${found.shape}　中期 ${found.nums.mid.map(r => `${r.kind} ${Math.round(r.win * 100)}%/${r.rounds}回/推${r.machine}`).join("、")}`);
   }
