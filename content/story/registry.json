@@ -496,7 +496,8 @@
       "payoff": "2027-W07",
       "clues": [
         "c-hall-hum",
-        "c-floor-hum"
+        "c-floor-hum",
+        "c-duty-hat"
       ]
     },
     {
@@ -601,6 +602,16 @@
       ],
       "status": "live",
       "payoff": "不收：信仰線往後壹件壹件疊，這本禁書讀懂另有固定的那條"
+    },
+    {
+      "id": "num-yuga-120",
+      "name": "Yuga Bot 以前有的 120 億",
+      "kind": "數字",
+      "words": [
+        "120 億"
+      ],
+      "status": "live",
+      "payoff": "不收：Yuga Bot 身世的固定設定（rules.md 一之五）"
     }
   ]
 }

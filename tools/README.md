@@ -182,7 +182,7 @@
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字；`--hat 神山帽` 讓第一個人戴一頂帽子，跟 `--hat 沒有` 比；`--combo 2+0,2+1` 只跑這幾列 |
 | `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
 | `tools/content/scene/scene_gauge.cjs` | 量機關房：剛起步、中期兩種隊伍各過法的過關率、回合、機關推幾次；`early2` 量第 2 回合就贏的比例 |
-| `tools/content/scene/scene_stock.cjs`、`stock_lib.cjs`（`npm run scene -- stock`） | 機關房庫存（決定 0248）：排圖、套字、試走刷掉、存進 `content/cellar/stock/`；`day:new` 從庫存拿一間 |
+| `tools/content/scene/scene_stock.cjs`、`stock_lib.cjs`、`stock_take.cjs`（把 `--print` 的紀錄寫回檔案）（`npm run scene -- stock`） | 機關房庫存（決定 0248）：排圖、套字、試走刷掉、存進 `content/cellar/stock/`；`day:new` 從庫存拿一間 |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
 | `tools/content/notice/highlights.cjs` | 每週主打圖卡（`content/highlights/<週一日期>.json`，決定 0286）的格式檢查，`notices:build` 會叫；怎麼挑看 `content/schedule/highlights.md` |
 | `tools/content/scene/map_make.mjs`、`map_check.mjs`、`map_edit.cjs` | 地下常設房：排草圖（用法在 `map_make.mjs` 開頭）、格式和點得到的檢查（npm test 和畫地圖的頁共用）、畫地圖的頁 `#sceneedit`（開發版）的讀寫 |
