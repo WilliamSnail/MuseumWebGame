@@ -81,3 +81,5 @@
   .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat:not(.at-top, .at-me) > .seats-plate.seats-plate { height: 40px; grid-template-columns: 28px minmax(0, 1fr); column-gap: 2px; }
   .hd-felt.hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate):has(.hd-shown) .seats-seat.hd-shown:not(.at-top, .at-me) > .seats-state.seats-state { top: 28px; margin-left: -12px; }
 }
+/* 上面兩家的下注數字可能疊到底池的籌碼：給它壹塊底色，讀得到 */
+@media (max-width: 760px) and (max-height: 759px) { .hd-felt.hd-felt.hd-felt:has(:is(.at-ll, .at-rl) .seats-plate) :is(.at-lu, .at-ru) .blackjack-spot b { position: relative; z-index: 2; padding: 0 4px; border-radius: 6px; background: rgba(12, 24, 16, .85); } }
