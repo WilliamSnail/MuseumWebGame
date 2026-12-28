@@ -67,3 +67,5 @@
 .hdm-say.old b, .hdm-say.old small { color: #A49DC0; }
 /* 手機縮小的那條：矮壹點、右邊短壹點，下面的籌碼和右上的小眼鏡露得出來 */
 @media (max-width: 760px) { .hd-felt .hdm-say.mini { height: 24px; right: 24px; justify-content: flex-start; } .hd-felt .hdm-say.mini ~ .hdm-worn { z-index: 8; } }
+/* 電腦：名牌和「輪到你」中間只夠壹行，兩句排成壹行（倒數、秒數不能蓋） */
+@media (min-width: 761px) { .hd-felt .hdm-say { top: calc(100% + 2px); right: 0; left: auto; padding: 1px 8px 1px 4px; gap: 4px; } .hd-felt .hdm-say p { display: flex; align-items: baseline; gap: 8px; } .hd-felt .hdm-say .hdm-bot { width: 20px; height: 20px; } .hd-felt .hdm-say .hdm-bot span { height: 5px; } .hd-felt .hdm-say .hdm-bot span:nth-child(2) { height: 9px; } }
