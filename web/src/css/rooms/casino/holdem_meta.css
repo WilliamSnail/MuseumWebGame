@@ -7,21 +7,21 @@
 .hdi-item.off.lit i img { filter: drop-shadow(0 0 6px #74E6FF) drop-shadow(0 0 3px #A77BF2); }
 /* 小助理：自己名牌上面的兩行 */
 .hd-felt .seats-seat.at-me.hdm-asked { z-index: 6; }
-.hdm-say { position: absolute; z-index: 6; left: 0; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 8px; width: max-content; max-width: 220px; padding: 5px 12px 5px 8px; border-radius: 12px; background: #17122E; border: 1.5px solid #74E6FF; box-shadow: 0 0 12px 2px #A77BF299, 0 4px 12px #0009; color: #F4F0FF; font-family: var(--serif); line-height: 1.3; }
+.hdm-say { position: absolute; z-index: 6; left: 0; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 8px; width: max-content; max-width: 220px; padding: 4px 12px 4px 8px; border-radius: 10px; background: #17122E; border: 1.5px solid #74E6FF; box-shadow: 0 0 12px 2px #A77BF299, 0 4px 12px #0009; color: #F4F0FF; font-family: var(--serif); line-height: 1.3; }
 .hdm-say::after { content: ""; position: absolute; left: 28px; bottom: -7px; width: 11px; height: 11px; background: #17122E; border: solid #74E6FF; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .hdm-say p { margin: 0; display: grid; }
 .hdm-say b { font-size: var(--type-body); color: #9FF0FF; white-space: nowrap; }
 .hdm-say small { font-size: var(--type-tiny); white-space: nowrap; }
-.hdm-bot { flex: none; display: flex; align-items: center; justify-content: center; gap: 3px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF, #BDF3FF 35%, #A77BF2 70%, #5A35D8); }
+.hdm-bot { flex: none; display: flex; align-items: center; justify-content: center; gap: 2px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF, #BDF3FF 35%, #A77BF2 70%, #5A35D8); }
 .hdm-bot span { width: 3px; height: 8px; border-radius: 2px; background: #2A1560; } .hdm-bot span:nth-child(2) { height: 14px; }
 /* 看習慣的卡：電腦貼在他名牌下面（位置用 JS 量），手機固定在最上面 */
-.hdm-hab { position: absolute; z-index: 9; left: 8px; top: 8px; width: 272px; padding: 6px 8px 8px; border-radius: 12px; background: #14301F; border: 1.5px solid #74E6FF; box-shadow: 0 0 12px 2px #A77BF288, 0 8px 24px #000A; color: #FFF; font-family: var(--serif); }
+.hdm-hab { position: absolute; z-index: 9; left: 8px; top: 8px; width: 272px; padding: 6px 8px 8px; border-radius: 10px; background: #14301F; border: 1.5px solid #74E6FF; box-shadow: 0 0 12px 2px #A77BF288, 0 8px 24px #000A; color: #FFF; font-family: var(--serif); }
 .hdm-hd { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
 .hdm-hd .seats-face { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #F3E6C4; }
 .hdm-hd b { color: #FFE08A; font-size: var(--type-body); }
 .hdm-hd small { flex: 1; font-size: var(--type-tiny); color: #D9E8DC; }
 .hdm-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.hdm-row div { display: grid; justify-items: center; gap: 1px; padding: 4px 2px; border-radius: 8px; background: #0C1F14; box-shadow: inset 0 0 0 1px #FFFFFF1F; }
+.hdm-row div { display: grid; justify-items: center; gap: 1px; padding: 4px 2px; border-radius: 6px; background: #0C1F14; box-shadow: inset 0 0 0 1px #FFFFFF1F; }
 .hdm-row svg { width: 22px; height: 22px; color: #FFD866; }
 .hdm-row b { font-size: var(--type-body); line-height: 1.2; }
 .hdm-row small { font-size: var(--type-tiny); color: #D9E8DC; white-space: nowrap; }
