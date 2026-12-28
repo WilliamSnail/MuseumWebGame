@@ -119,7 +119,9 @@ assert.ok(/改了畫面，上線前一定要跑 `npm run ui:check` 和 `ui:reach
     const look = hang => async (B, c) => { if (hang.includes(c)) return new Promise(() => {}); if (c.n === 9) throw new Error("打不開"); return { ok: 1 }; };
     const c = [1, 2, 3, 4, 5, 6].map(n => ({ n }));
     let r = await U.eachCell(c, open, look([c[1]]), 30);
-    assert.deepStrictEqual([r.done.length, r.stuck.map(x => x.n + x.at), opened, closed], [5, ["2Page.captureScreenshot"], 2, 2]);
+    assert.deepStrictEqual([r.done.length, r.stuck.map(x => x.n + x.at), opened, closed], [5, ["2Page.captureScreenshot"], 3, 3], "兩次都卡才算沒測到");
+    let first = true; r = await U.eachCell(c, open, async (B, x) => (x === c[1] && first ? (first = false, new Promise(() => {})) : { ok: 1 }), 30);
+    assert.deepStrictEqual([r.done.length, r.stuck.length, r.again.map(x => x.n)], [6, 0, [2]], "重量一次就好的算量到，但要記下來");
     r = await U.eachCell(c, open, look(c.slice(0, 3)), 30);
     assert.deepStrictEqual([r.done.length, r.stuck.length], [0, 6], "連三格卡住，後面也算沒測到");
     r = await U.eachCell([{ n: 9 }], open, look([]), 30); assert.strictEqual(r.done[0].error, "打不開");
