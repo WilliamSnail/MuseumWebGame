@@ -52,6 +52,12 @@ const T = async (name, f) => { await f(); pass++; };
     const d = deps({ run: async function () { fs.writeFileSync(this.dir + "/z.json", JSON.stringify({ status: "running", pid: process.pid, id: "別人的" })); return "unmeasured"; } }); d.estimate = async p => (p === "box" ? 1 : null);
     await S.one("test", "z", d); assert.ok(fs.existsSync(d.dir + "/z.json"), "別人的記錄不能刪");
   });
+  await T("估時間算進等記憶體；短表分開寫等和跑", () => {
+    assert.strictEqual(S.boxSeconds("0 5000"), 100); assert.strictEqual(S.boxSeconds("2 5000"), 300); assert.strictEqual(S.boxSeconds("0 1000"), 300); assert.strictEqual(S.boxSeconds("0 0"), 100);
+    assert.deepStrictEqual(S.order(["box", "desk"], { box: S.boxSeconds("0 0100"), desk: 240 }), ["desk", "box"], "要長很久就先給桌機");
+    assert.deepStrictEqual(S.boxTimes("x\n⏱ 等 130 秒、跑 110 秒\n"), { waited: 130, ran: 110 });
+    assert.ok(/240 秒（等 130、跑 110）/.test(S.table([{ item: "test", status: "pass", where: "box", seconds: 240, times: { waited: 130, ran: 110 } }])));
+  });
   await T("短表：先看要寫不算放行", () => { const t = S.table([{ item: "look", status: "pass", where: "box", seconds: 9 }]); assert.ok(/先看」不算放行/.test(t) && /看 GitHub 的 test/.test(t)); });
   console.log(`自動分派測試：${pass} 組過了`);
 })().catch(e => { console.log(e.stack); process.exit(1); });

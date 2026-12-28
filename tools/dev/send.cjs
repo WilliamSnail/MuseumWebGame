@@ -81,7 +81,7 @@ async function one(item, key, deps) {
       for (const p of tried) {
         deps.say(`${PLACES[item].name} → ${PLACE_NAME[p]}`);
         const t = Date.now(), status = await deps.run(p, item);
-        res = { status, where: p, seconds: Math.round((Date.now() - t) / 1000) };
+        res = { status, where: p, seconds: Math.round((Date.now() - t) / 1000), times: deps.times && deps.times[item] };
         if (status !== "unmeasured") break;
         deps.say(`${PLACE_NAME[p]} 這次沒測到。`);
       }
@@ -96,7 +96,7 @@ async function one(item, key, deps) {
 }
 function table(results) {
   const word = { pass: "過", fail: "沒過", unmeasured: "沒測到", conflict: "跟 main 併不起來，沒測" };
-  const l = results.map(r => `  ${PLACES[r.item].name}｜${r.saved ? "（同一份已經過了）" : PLACE_NAME[r.where] || "沒有地方可送"}｜${r.seconds} 秒｜${word[r.status]}`);
+  const l = results.map(r => `  ${PLACES[r.item].name}｜${r.saved ? "（同一份已經過了）" : PLACE_NAME[r.where] || "沒有地方可送"}｜${r.seconds} 秒${r.times ? `（等 ${r.times.waited}、跑 ${r.times.ran}）` : ""}｜${word[r.status]}`);
   const saved = results.filter(r => r.saved).length;
   l.push(saved ? `省下 ${saved} 項沒重跑。` : "");
   if (results.some(r => r.item === "look")) l.push("「先看」不算放行：上線前版面、點擊還是要在 GitHub 量（npm run cloud -- ui、-- reach）。");
@@ -104,6 +104,15 @@ function table(results) {
   l.push("能不能合併看 GitHub 的 test。");
   return l.filter(Boolean).join("\n");
 }
+
+// 那台回「排隊幾件 總記憶體MB」。一件約 100 秒；總量不到 3000 MB 時開跑前會等，每 10 秒約長 100 MB（最多等 5 分鐘）
+function boxSeconds(text) {
+  const [queued, mb] = String(text).trim().split(/\s+/).map(Number);
+  const grow = mb > 0 ? Math.min(300, Math.max(0, Math.ceil((3000 - mb) / 100) * 10)) : 0;
+  return 100 + 100 * (queued || 0) + grow;
+}
+// 小測試機自己報的等了幾秒、跑了幾秒
+const boxTimes = text => { const m = /^⏱ 等 (\d+) 秒、跑 (\d+) 秒/m.exec(text); return m ? { waited: +m[1], ran: +m[2] } : null; };
 
 // ── 真的三個地方 ──
 // 桌機、GitHub 能不能算數：手上還是開頭那個提交、沒改到一半、已經併了那一版 main（它們不會自己併）
@@ -122,12 +131,12 @@ function real(screens, say, pin) {
   const box = () => require("./box.cjs").config(ROOT);
   const L = screens.join(",");
   return {
-    dir: path.join(os.tmpdir(), "museum_send"), say,
+    dir: path.join(os.tmpdir(), "museum_send"), say, times: {},
     async estimate(place) {
       if (place === "box") {
         const c = box(); if (!c) return null;
-        const r = spawnSync(c.ssh[0], [...c.ssh.slice(1), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", c.host, `ls '${c.work}/queue' 2>/dev/null | grep -c json; true`], { encoding: "utf8", timeout: 12000 });
-        return r.status === 0 ? 100 + 100 * (parseInt(r.stdout, 10) || 0) : null;
+        const r = spawnSync(c.ssh[0], [...c.ssh.slice(1), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", c.host, `echo "$(ls '${c.work}/queue' 2>/dev/null | grep -c json) $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)"`], { encoding: "utf8", timeout: 12000 });
+        return r.status === 0 ? boxSeconds(r.stdout) : null;
       }
       if (place === "desk") {
         // 桌機測的是手上這份；套件清單改過的話，共用的 node_modules 是舊的
@@ -139,10 +148,11 @@ function real(screens, say, pin) {
       return sameAsPinned(git, pin) && git("symbolic-ref", "-q", "HEAD").status === 0 ? 600 : null;
     },
     async run(place, item) {
+      delete this.times[item];
       if (place === "box") {
         const lines = item === "look" ? [["run", "node", "tools/check/ui_check.cjs", "--screens", L, "--sizes", "phone,desktop,small,laptop"], ["run", "node", "tools/check/ui_reach.cjs", "--screens", L, "--fast", "--jobs", "1", "--sizes", "d1707,d1366,p375,p360"]] : [[]];
         const got = [];
-        for (const args of lines) { const [code, text] = await sh(process.execPath, [path.join(__dirname, "box.cjs"), "--sha", pin.sha, ...args]); got.push(verdict("box", item, code, text)); if (got[got.length - 1] !== "pass") break; }
+        for (const args of lines) { const [code, text] = await sh(process.execPath, [path.join(__dirname, "box.cjs"), "--sha", pin.sha, ...args]); const t = boxTimes(text), sum = this.times[item] || { waited: 0, ran: 0 }; if (t) this.times[item] = { waited: sum.waited + t.waited, ran: sum.ran + t.ran }; got.push(verdict("box", item, code, text)); if (got[got.length - 1] !== "pass") break; }
         return got.every(x => x === "pass") && got.length === lines.length ? "pass" : got[got.length - 1];
       }
       // 排隊中手上的東西可能又動過：開跑前、跑完各看一次，不一樣就不算
@@ -185,5 +195,5 @@ async function main(argv) {
   return results.every(r => r.status === "pass") ? 0 : 1;
 }
 
-module.exports = { sameAsPinned, verdict, plan, order, claim, one, table, PLACES };
+module.exports = { boxSeconds, boxTimes, sameAsPinned, verdict, plan, order, claim, one, table, PLACES };
 if (require.main === module) main(process.argv.slice(2)).then(n => { process.exitCode = n; }, e => { console.log("✗ " + e.message); process.exitCode = 2; });

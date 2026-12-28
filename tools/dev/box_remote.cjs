@@ -258,11 +258,17 @@ async function enter() {
     if (!again) { say("套件清單變了，改排大件。"); small = false; queue = BIG_Q; }
   }
 }
+// 等的（排隊、共用鎖、等記憶體）和跑的分開算：混在一起看起來像測得很慢（12-28：254 秒裡有 130 秒在等記憶體）
+let waitedMs = 0;
+const timed = async f => { const t = Date.now(); try { return await f(); } finally { waitedMs += Date.now() - t; } };
 async function main() {
+  const sent = Date.now();
+  const spent = () => ({ waited: Math.round(waitedMs / 1000), ran: Math.round((Date.now() - sent - waitedMs) / 1000) });
+  const words = () => { const t = spent(); return `跑 ${t.ran} 秒（另外等了 ${t.waited} 秒：排隊、等記憶體）`; };
   claimOwn();
-  await enter();
+  await timed(enter);
   if (stopped) return stopped;
-  const began = Date.now(); let result = "沒跑起來";
+  let result = "沒跑起來";
   try {
     if (!small) await closeGame(); // 上一次被硬關、遊戲還開著的話先收（小件不動：可能是大件正開著的）
     sweep();
@@ -276,11 +282,11 @@ async function main() {
     }
     exclude();
     const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1", MUSEUM_BOX_REMOTE: "1", npm_config_userconfig: "/dev/null" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
-    await waitMemory();
+    await timed(waitMemory);
     await packages(env);
     if (opt.game) {
       const code = await play(env);
-      result = `${code ? "沒開起來" : "開過、關了"}，${Math.round((Date.now() - began) / 1000)} 秒`;
+      result = `${code ? "沒開起來" : "開過、關了"}，${words()}`;
       return code;
     }
     const free = freeMB(), jobs = +process.env.TEST_JOBS || jobsFor(free - (!small && held(SMALL_RUN) ? SMALL_MB : 0), os.availableParallelism()); env.TEST_JOBS = String(jobs);
@@ -290,7 +296,8 @@ async function main() {
     if (small) setTimeout(() => stop(7, "✗ 小件跑超過 30 分鐘，停了。是沒測完，不是沒過。"), +(process.env.MUSEUM_BOX_SMALL_MS || 30 * 60000)).unref();
     for (const line of lines) if (!stopped && (await run(line, RUN, env)) !== 0) bad.push(line);
     if (stopped) return stopped;
-    result = `${bad.length ? "沒過：" + bad.join("、") : "通過"}，${Math.round((Date.now() - began) / 1000)} 秒`;
+    result = `${bad.length ? "沒過：" + bad.join("、") : "通過"}，${words()}`;
+    say(`⏱ 等 ${spent().waited} 秒、跑 ${spent().ran} 秒`);
     say(bad.length ? `✗ 沒過：${bad.join("、")}` : `✓ 都過了（${lines.join("、")}）`);
     return bad.length ? 1 : 0;
   } catch (e) {

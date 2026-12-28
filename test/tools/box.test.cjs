@@ -57,7 +57,7 @@ const leftovers = () => fs.readdirSync(at("home", "mw-box")).filter(n => /^(run-
 
   r = box(); assert.strictEqual(r.code, 0, r.text); assert.ok(/測試跑了/.test(r.text) && /打包了/.test(r.text) && /✓ 都過了/.test(r.text), r.text); assert.ok(!/沒提交/.test(r.text), r.text); assert.ok(/同時開 [2-8] 支/.test(r.text), r.text);
   assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
-  assert.ok(/｜Yuga｜npm run box（desk（.*整套測試和打包｜通過，\d+ 秒｜無/.test(fs.readFileSync(at("hub", "使用紀錄.md"), "utf8")), "使用紀錄要寫一行");
+  assert.ok(/｜Yuga｜npm run box（desk（.*整套測試和打包｜通過，跑 \d+ 秒（另外等了 \d+ 秒：排隊、等記憶體）｜無/.test(fs.readFileSync(at("hub", "使用紀錄.md"), "utf8")), "使用紀錄要寫一行");
   // 那台別的專案抓著共用鎖：要等它放開（有 flock 的機器才測得到）
   if (spawnSync("flock", ["--version"], { encoding: "utf8" }).status === 0) {
     const other = spawn("flock", [at("hub", "heavy.lock"), "sleep", "3"], {}); await nap(500);
