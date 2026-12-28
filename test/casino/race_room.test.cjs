@@ -64,6 +64,16 @@ T("押完沒人在看：下一個人碰到先結掉舊的；注先從莊家今�
   w.go("b", { act: "look" }, at(5, 1));
   assert.strictEqual(G.casRaceInplay(w.state), 0); assert.strictEqual(w.ctx.house.hold, null); assert.strictEqual(money(w), before);
 });
+T("每週榜單的賽馬淨賺：跟派彩減本金一樣；一場只加一次", () => {
+  const w = make(); w.go("a", { act: "look" }, at(0, 1)); w.go("a", { act: "tick" }, at(0, 21));
+  const p = w.state.odds.two.findIndex(m => m > 0);
+  assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "two", p, amt: 5000 }, at(0, 22)).ok);
+  assert.strictEqual(w.ctx.wallets.a.st.raceNet, 0, "還沒結算不記");
+  w.go("a", { act: "tick" }, at(0, 41)); w.go("a", { act: "tick" }, at(0, 76)); w.go("a", { act: "tick" }, at(0, 80));
+  assert.ok(w.state.settled);
+  assert.strictEqual(w.ctx.wallets.a.st.raceNet, w.ctx.wallets.a.chips - 100000);
+  assert.strictEqual(w.ctx.wallets.b.st.raceNet, 0, "沒押的不動");
+});
 T("時間和場次不對的不收；重送只算一次", () => {
   const w = make(); w.go("a", { act: "look" }, at(0, 1));
   assert.strictEqual(w.go("a", { act: "bet", race: w.state.race, k: "two", p: 0, amt: 1000 }, at(0, 2)).ok, false);
@@ -197,7 +207,7 @@ T("換版那一場（一輪 80 秒、沒有賽道、舊賠率收的注）：整�
   w.ctx.wallets.a.chips -= 10000; w.state.bets = [{ uid: "a", name: "甲", npc: false, k: "first", p: 0, amt: 10000, m: OLD[0] }]; w.ctx.house.hold = { day: DAY, n: 57000 };
   w.ctx.wallets.a.raceLast = { race: num - 1, net: 500 };
   w.go("b", { act: "look" }, at(1, 1));
-  assert.strictEqual(money(w), before, "退回，一分不多"); assert.strictEqual(w.ctx.house.hold, null); assert.deepStrictEqual(w.state.lost, { day: DAY, n: 777 });
+  assert.strictEqual(money(w), before, "退回，一分不多"); assert.ok(Object.values(w.ctx.wallets).every(x => !x.st.raceNet), "退回的注不算輸贏"); assert.strictEqual(w.ctx.house.hold, null); assert.deepStrictEqual(w.state.lost, { day: DAY, n: 777 });
   assert.strictEqual(w.state.rules, G.CAS_RACE_RULES); assert.ok(w.state.cond.track !== undefined && w.state.next.track !== undefined, "新的場有賽道");
   assert.strictEqual((G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, at(1, 1)).lastNet || {}).back, true, "看得到退注那句");
 });

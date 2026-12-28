@@ -377,5 +377,21 @@ T("牌型描述 holdemDescribe：只用給的牌", G => {
   assert.strictEqual(D([[A, 0], [1, 1], [2, 2], [3, 3], [4, 0]]), "順子（5 高）"); assert.strictEqual(D([[5, 0], [5, 1], [5, 2], [2, 0], [2, 1]]), "葫蘆（6 帶 3）");
   assert.strictEqual(D([[K, 0], [K, 1], [5, 2], [5, 3], [2, 0]]), "兩對（K、6）"); assert.strictEqual(G.holdemDescribe([card(K)]), "");
 });
+T("每週榜單的統計：贏的手數和淨賺照這手的籌碼增減；平分只拿回本錢不算贏；蓋牌離桌的也記到輸的；旅客和舊錢包沒事", G => {
+  const { t, ctx, bb } = setupN(G, [40, 70, 100]);
+  delete ctx.wallets.P1.st.hdNet; G.casWalletFix(ctx.wallets.P1, DAY); assert.strictEqual(ctx.wallets.P1.st.hdNet, 0, "舊錢包沒有欄位當 0");
+  rig(t, { P1: [card(A, 0), card(A, 1)], P2: [card(K, 2), card(K, 3)], P3: [card(Q, 0), card(Q, 1)] }, ALLSUITS(2, 5, 8, 3, 9));
+  act(G, t, ctx, "allin"); act(G, t, ctx, "allin"); act(G, t, ctx, "call");
+  assert.deepStrictEqual(["P1", "P2", "P3"].map(u => [ctx.wallets[u].st.hdWins, ctx.wallets[u].st.hdNet]), [[1, 78 * bb], [0, -11 * bb], [0, -70 * bb]]);
+  const g = setup(G); act(G, g.t, g.ctx, "fold"); // 小盲直接蓋：大盲贏
+  assert.deepStrictEqual([g.a, g.b].map(u => g.ctx.wallets[u].st.hdWins), [0, 1]);
+  assert.strictEqual(g.ctx.wallets[g.a].st.hdNet + g.ctx.wallets[g.b].st.hdNet, 0);
+  const g2 = setup(G); G.casHLeave(g2.t, g2.a, g2.ctx, NOW); // 打到一半離桌
+  assert.ok(g2.ctx.wallets[g2.a].st.hdNet < 0 && g2.ctx.wallets[g2.a].st.hdWins === 0 && g2.ctx.wallets[g2.b].st.hdWins === 1);
+  const g3 = setup(G), B = 100000; rig(g3.t, { [g3.a]: [card(2, 1), card(3, 2)], [g3.b]: [card(2, 3), card(3, 0)] }, [card(A, 0), card(K, 1), card(Q, 2), card(J, 3), card(R10, 0)]); // 公共牌就是順子：平分
+  act(G, g3.t, g3.ctx, "call"); for (let i = 0; i < 7; i++) act(G, g3.t, g3.ctx, "check");
+  assert.strictEqual(g3.t.phase, "over");
+  assert.deepStrictEqual([g3.a, g3.b].map(u => g3.ctx.wallets[u].st.hdWins), [0, 0], "平分拿不到比本錢多，不算贏");
+});
 console.log(fail ? `德州撲克：${fail} 項沒過` : `德州撲克：${pass} 項都過`); process.exit(fail ? 1 : 0);
 

@@ -16,6 +16,9 @@ on:
       sizes:
         description: 只看哪些大小（不寫就全部）
         default: ''
+      parallel:
+        description: 一次最多開幾台（每天的檢查用，讓位子給別人；不寫就不限）
+        default: ''
 
 permissions:
   contents: read
@@ -54,6 +57,7 @@ jobs:
       queue: max
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.parallel || '20') }}
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:

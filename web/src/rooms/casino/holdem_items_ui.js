@@ -155,7 +155,7 @@ export function decorSeats(st, v, seats) {
   if (plate) { const song = HD_TUNES.find(x => x.id === dj.tune), n = h("i", { class: "hd-note" }, "♪" + (song ? " " + song.name : "")); plate.append(n); setTimeout(() => n.remove(), left); } // 放完前名牌上緣貼著音符和曲名（翊文 12-27）；不做成標籤，才不會跟他說的話疊在壹起
   const tags = new Map(); // 同壹個人同壹手做了兩件事，寫在同壹個標籤裡，不然會疊在壹起只看得到後面那個
   for (const e of hi.pub || []) {
-    if (e.k === "radio") continue;
+    if (e.k === "radio" || !PUB[e.k]) continue; // 不認得的事（新道具、舊分頁）不寫字，不能讓整桌的標籤斷掉
     const say = e.k === "us" && me && e.to === me.uid ? "看了你的牌" : PUB[e.k](e), old = tags.get(e.uid);
     if (old) old.append("・" + say); else if (by.get(e.uid)) { const t = h("span", { class: "hdi-tag" }, say); tags.set(e.uid, t); by.get(e.uid).append(t); }
     if (e.k === "us" && me && e.to === me.uid) { const mine = by.get(me.uid), c = mine && mine.querySelectorAll(".cas-card")[e.idx]; if (c) overCard(c, "hdi-eyed"); }
