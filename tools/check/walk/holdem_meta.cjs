@@ -158,7 +158,7 @@ walk(async () => {
     await rt("status/" + B.uid, "PUT", { nick: B.nick, state: "online", room: "casino", at: Date.now() });
     const inv = await A.call("invite", { to: B.uid, kind: "holdem" }), yes = inv.iid ? await B.call("inviteReply", { iid: inv.iid, accept: true, god: true, game: true }) : {};
     if (yes.pid) pid = yes.pid; await sleep(1500);
-    const sat = await H(B, { act: "buyin", buy: 100000 });
+    const sat = await H(B, { act: "buyin", buy: 100000, god: true });
     ck("離桌後邀得回來", sat.ok !== false, `${sat.reason || ""} ${inv.reason || ""} ${yes.reason || ""} 同一桌 ${yes.pid === pid}`);
     const x = await turn(A, hand); hand = x.hand; const m = await habit(A, B, hand);
     ck("對手離座回來：習慣重新算", m.k === "habit" && m.raises === 0 && m.caught === 0 && m.hands <= 2, JSON.stringify(m));
