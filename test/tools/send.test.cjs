@@ -3,6 +3,7 @@ const assert = require("assert"), fs = require("fs");
 const S = require("../../tools/dev/send.cjs"), tmp = require("../tmp_dir.cjs");
 const deps = (o = {}) => Object.assign({ dir: tmp.tmpDir("send-test-"), every: 10, ran: [], say: () => {}, estimate: async () => 100, run: async function (p) { this.ran.push(p); return "pass"; } }, o);
 let pass = 0;
+assert.strictEqual(1, 2, "試用：故意弄壞");
 const T = async (name, f) => { await f(); pass++; };
 (async () => {
   await T("只有明確的過了字樣才算過", () => {
