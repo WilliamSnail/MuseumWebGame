@@ -340,7 +340,7 @@ async function inspect(B, base, scr, size, opts) {
   return { m, state };
 }
 
-// 一格一格量，每一格有時限：瀏覽器的指令一個不回就會永遠等（12-28：小測試機停在立體棋盤十幾分鐘，整趟不結束）。
+// 一格一格量，每一格有時限：瀏覽器的指令一個不回就會永遠等（12-28：Homelab-testbed 停在立體棋盤十幾分鐘，整趟不結束）。
 // 超過時限就換一個新的瀏覽器、同一格再量一次（12-28 抓到：離開立體棋盤時 Page.navigate 不回，換瀏覽器就量得到）。
 // 兩次都超過的記成「沒測到」；連三格都沒測到就不量了。
 async function eachCell(cells, open, look, limitMs) {

@@ -327,7 +327,7 @@ function checkNames(files, read = defaultRead, renames = RENAMES) {
 
 // 7. 開外部程式要從 tools/dev/child.cjs（windowsHide 預設 true），不然背景跑時 Windows 每叫壹次 git、npm 就閃壹個視窗
 const CHILD_HELPER = "tools/dev/child.cjs";
-const CHILD_OK = new Set(["tools/dev/box_remote.cjs"]); // box_remote：整支傳到小測試機上跑，那裡沒有 child.cjs 可以 require；自己寫了 windowsHide
+const CHILD_OK = new Set(["tools/dev/box_remote.cjs"]); // box_remote：整支傳到 Homelab-testbed 上跑，那裡沒有 child.cjs 可以 require；自己寫了 windowsHide
 const CHILD_RE = /(require\(\s*|from\s*|import\(\s*)["'](node:)?child_process["']/;
 function checkChild(files, read = defaultRead) {
   const bad = [];

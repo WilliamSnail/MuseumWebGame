@@ -2,7 +2,7 @@
 // 用法：node tools/dev/board_leave.cjs [--mode nav|app|check] [--n 20] [--url http://localhost:5173] [--screen crate:board] [--igpu]
 //   nav：跟版面檢查一樣，每次都換網頁（手機、電腦尺寸輪流）。app：同一頁裡在大廳和棋盤之間來回，跟玩家一樣；順便看記憶體有沒有一直漲
 //   check：照版面檢查的順序量一串畫面（--screens a,b,c），每個畫面 --sizes 各一次，重複 n 輪
-//   --igpu：在小測試機上用內顯畫（不加就是用處理器畫，看開頭印的顯示卡名字）
+//   --igpu：在 Homelab-testbed 上用內顯畫（不加就是用處理器畫，看開頭印的顯示卡名字）
 const fs = require("fs"), path = require("path"), os = require("os"), U = require("../check/ui_check.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; }, sleep = ms => new Promise(r => setTimeout(r, ms));
 const MODE = arg("mode", "nav"), N = +arg("n", 20), SCREEN = arg("screen", "crate:board"), LATE = +arg("late", 20) * 1000;
