@@ -201,22 +201,31 @@ export function scGates(monday, bases, pool, fallback, day) {
 // 把今天的寶箱擺進常設場景（chest.js）：走得到、離怪物三格以上、不佔這週那樣東西（thing）的位置；擺不下就沒有
 export function scWithChest(sc, day, thing = null) {
   if (!sc || (sc.put || []).some(p => p.id === "chest")) return sc; const b = scBase(sc), used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], b.machine ? machFull(b.machine, b).map(String) : [])), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 }), hid = new Set((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`])), open = l => { const c = l.filter(p => !hid.has(p.x + "," + p.y)); return c.length ? c : l; }; // hid：前面有擺設會擋住
-  return Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
+  const w = Object.assign({}, chestPut(Object.assign({}, sc, { start: b.start }), day, open(bdReach(s, s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && !foes.some(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y) <= 2)))), sc.start ? {} : { start: undefined });
+  return b.machine ? scStoryChest(w) : w; // 機關房的大寶箱用劇情場景那組較低的機率（決定 0296）
 }
-// 平常的場景再放一個小寶箱（決定 0279）：只骰牌桌道具，寫 deck 不寫 chest，所以靈感、布包、口袋道具那些都不認它
-//   放在離牠近的地方（不貼著牠）；走得到、不佔別的東西和這週那樣東西、不跟大寶箱相鄰；擺不下就沒有。同壹天全館壹樣；機關房不放
+const scStoryChest = sc => Object.assign({}, sc, { put: (sc.put || []).map(p => (p.id === "chest" ? Object.assign({ story: true }, p) : p)) });
+// 常設場景再放小寶箱（決定 0279、0296）：只骰牌桌道具，寫 deck 不寫 chest，所以靈感、布包、口袋道具那些都不認它
+//   平常的房間兩個（deckbox、deckbox2），機關房一個。放在離牠近的地方（不貼著牠）；走得到、不佔別的東西、這週那樣東西和機關會用到的格子、
+//   箱子彼此不相鄰；擺不下就少一個。同壹天全館壹樣
+export const SCENE_DECK = ["deckbox", "deckbox2"];
 export function scWithSmall(sc, day, thing = null) {
-  const big = sc && (sc.put || []).find(p => p.id === "chest"); if (!big || (sc.put || []).some(p => p.id === "deckbox")) return sc; const b = scBase(sc); if (b.machine) return sc;
-  const used = new Set((sc.put || []).map(p => p.at.join()).concat([b.start.join(), ((thing && thing.at) || []).join()], (b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`]))), foes = (sc.put || []).filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 });
-  const near = p => Math.min(99, ...foes.map(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y))), from = p => Math.abs(p.x - b.start[0]) + Math.abs(p.y - b.start[1]), mix = p => hashStr(`deckbox:${day}:${sc.id}:${p.x},${p.y}`);
-  const at = bdReach(Object.assign({}, s, { units: s.units }), s.units[0]).filter(p => !used.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && near(p) >= 2 && from(p) >= 2 && Math.max(Math.abs(p.x - big.at[0]), Math.abs(p.y - big.at[1])) > 1).sort((p, q) => near(p) - near(q) || mix(p) - mix(q))[0];
-  return at ? Object.assign({}, sc, { put: sc.put.concat({ id: "deckbox", look: "小寶箱", at: [at.x, at.y], art: "chest", deck: day, text: "小寶箱裡塞著壹個束口袋，走完再打開來看。" }) }) : sc;
+  const big = sc && (sc.put || []).find(p => p.id === "chest"); if (!big || (sc.put || []).some(p => p.id === "deckbox")) return sc;
+  const b = scBase(sc), foes = sc.put.filter(p => p.foe), s = scOpen(sc, { players: [{ id: "x", san: 50, skills: {} }], crew: [], seed: 1 });
+  const taken = new Set([b.start.join(), ((thing && thing.at) || []).join()].concat((b.decor || []).flatMap(d => [`${d[1]},${d[2]}`, `${d[1]},${d[2] - 1}`]), b.machine ? machFull(b.machine, b).map(String) : []));
+  const near = p => Math.min(99, ...foes.map(f => Math.abs(f.at[0] - p.x) + Math.abs(f.at[1] - p.y))), from = p => Math.abs(p.x - b.start[0]) + Math.abs(p.y - b.start[1]);
+  const open = bdReach(Object.assign({}, s, { units: s.units }), s.units[0]).filter(p => !taken.has(p.x + "," + p.y) && bdTile(s, p.x, p.y) !== "~" && near(p) >= 2 && from(p) >= 2);
+  return SCENE_DECK.slice(0, b.machine ? 1 : SCENE_DECK.length).reduce((cur, id) => {
+    const used = new Set(cur.put.flatMap(p => [p.at.join(), [p.at[0], p.at[1] + 1].join()])), boxes /* 別的東西正下方也不放：小寶箱的名牌會蓋到它 */ = cur.put.filter(p => p.id === "chest" || p.deck), mix = p => hashStr(`${id}:${day}:${sc.id}:${p.x},${p.y}`);
+    const at = open.filter(p => !used.has(p.x + "," + p.y) && boxes.every(q => Math.max(Math.abs(p.x - q.at[0]), Math.abs(p.y - q.at[1])) > 1)).sort((p, q) => near(p) - near(q) || mix(p) - mix(q))[0];
+    return at ? Object.assign({}, cur, { put: cur.put.concat({ id, look: "小寶箱", at: [at.x, at.y], art: "chest", deck: day, text: "小寶箱裡塞著壹個束口袋，走完再打開來看。" }) }) : cur;
+  }, sc);
 }
-// 當天的劇情場景也放一個寶箱（決定 0253）：場景寫 chest: false 的不放；機關房、劇情的房間不放。網頁（scene_day.js）和伺服器（scTogether）都用這支
+// 當天的劇情場景也放一個寶箱（決定 0253）：場景寫 chest: false 的、劇情的房間不放；機關房放大小兩個（決定 0296）。網頁（scene_day.js）和伺服器（scTogether）都用這支
 // 劇情場景的箱子好的機率比較低（NUM.cellarMap.dayChestOdds）：一天多一個箱子，帽扣一週最多多兩成
 export function scDayChest(sc, day) {
-  if (!sc || sc.chest === false || sc.room || scBase(sc).machine) return sc; const w = scWithChest(sc, day);
-  return Object.assign({}, w, { put: (w.put || []).map(p => (p.id === "chest" ? Object.assign({ story: true }, p) : p)) });
+  if (!sc || sc.chest === false || sc.room) return sc; const w = scStoryChest(scWithChest(sc, day));
+  return scBase(sc).machine ? scWithSmall(w, day) : w;
 }
 // 每層固定不輪的地方
 export const scFixed = floor => Object.keys(SCENE_MAPS).filter(k => SCENE_MAPS[k].floor === floor && SCENE_MAPS[k].fixed);

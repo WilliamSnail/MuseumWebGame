@@ -59,6 +59,20 @@ T("廚師帽：每場自帶壹杯熱可可，兩頂也是壹杯，不佔位置�
   const chef = k => G.crewUnit({ key: k, pick: { 稀有度: "稀有", 心情: "生氣", 顏色: "綠", 帽子: "廚師帽", 姿勢: "站著" } }), own = (k, w) => Object.assign(chef(k), { owner: w }), [s, u] = chestGame({ bag: ["crib"], crew: [own("k", "a"), own("k2", "a")], more: [{ id: "b", san: 50, skills: {} }] }), p = s.players[0]; assert.deepStrictEqual(J(p.found), [{ id: "cocoa", home: false }]); assert.strictEqual(s.players[1].found.length, 0); assert.strictEqual(p.bag.length, 1);
   assert.deepStrictEqual(J(G.crateMine(s, "a").found), []); s.units.find(x => x.id === u).hp--; assert.ok(G.bdAct(s, "a", u, { k: "item", item: "cocoa", got: true, to: u }).ok); assert.strictEqual(p.found.length, 0);
 });
+T("小寶箱：平常的常設場景多兩個、彼此不相鄰；機關房大小各壹個、不佔機關的格子（決定 0296）", () => {
+  const gap = (a, b) => Math.max(Math.abs(a.at[0] - b.at[0]), Math.abs(a.at[1] - b.at[1]));
+  let mach = 0, plain = 0;
+  for (const day of ["2026-12-28", "2027-01-05", "2027-01-20"]) {
+    const l = Object.values(G.scBases("2026-12-28", null, G.SCENE_POOL, F, day)).concat(Object.values(G.SCENE_POOL).filter(x => G.scBase(x).machine).map(x => G.scDayChest(x, day)));
+    for (const sc of l) {
+      const b = G.scBase(sc), boxes = sc.put.filter(p => p.id === "chest" || p.deck); if (!boxes.length) continue;
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(gap(boxes[i], boxes[j]) > 1, sc.id + " 箱子相鄰");
+      if (b.machine) { mach++; const full = new Set(G.machFull(b.machine, b).map(String)); boxes.forEach(q => assert.ok(!full.has(String(q.at)), sc.id + " 箱子放在機關的格子上")); assert.strictEqual(boxes.length, 2, sc.id); assert.ok(sc.put.find(p => p.id === "chest").story); }
+      else { plain++; assert.strictEqual(sc.put.filter(p => p.deck).length, 2, sc.id + " 小寶箱不是兩個"); const s = G.scOpen(sc, { players: [{ id: "a", san: 50, skills: {} }], crew: [], seed: 1 }), c = G.bdThing(s, "deckbox2"), u = s.units.find(x => x.kind === "you"); u.x = c.x; u.y = c.y; assert.ok(G.bdAct(s, "a", u.id, { k: "see", to: "deckbox2" }).ok); const r = G.crateMine(s, "a"); assert.strictEqual(r.small2, true); assert.strictEqual(r.small, false); }
+    }
+  }
+  assert.ok(mach && plain);
+});
 T("小寶箱：常設場景多壹個，離牠兩格以上、不跟大寶箱相鄰；打開不給東西，只記開過（決定 0279）", () => {
   for (const day of ["2026-12-28", "2027-01-05", "2027-01-20"]) for (const sc of Object.values(G.scBases("2026-12-28", null, G.SCENE_POOL, F, day))) {
     const q = sc.put.find(p => p.id === "deckbox"), big = sc.put.find(p => p.id === "chest"); if (G.scBase(sc).machine) continue; assert.ok(q && q.deck && !q.chest, sc.id + " 沒有小寶箱");
