@@ -28,8 +28,13 @@
 .seats-cards { --hand: calc(var(--sw) - 34px); flex: none; max-width: 100%; }
 .at-top .seats-cards, .at-me .seats-cards { --hand: calc(var(--w) * 3); }
 .seats .seats-seat.at-me:not(.me) .seats-cards { --hand: calc(var(--w) * 2); } /* 還沒坐下（在等位子）：下面畫的是別人，牌不放大 */
-.seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-state { position: absolute; z-index: 2; left: 0; right: 0; margin: 0 auto; top: calc(100% + 2px); bottom: auto; } /* 還沒坐下時下面畫的是別人：狀態放在那一列正下方，不被點數圓牌蓋住 */
-@container (min-width: 941px) { .seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-state { top: auto; bottom: calc(100% + 2px); } } /* 寬桌下面緊接著「輪到誰」那條，放下面會疊在字上：改放那一列上面（檯面空著） */
+/* 還沒坐下（在等位子）時下面畫的是別人。排成格子：名牌、下注、牌。狀態對齊在他名牌上面，點數貼著他最後壹張牌的右上角（放在列的最右邊會被右下那家蓋到、看成別人的） */
+.seats:not(.hd-felt) .seats-seat.at-me:not(.me) { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; align-items: center; }
+.seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-plate { grid-area: 1 / 1; } .seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .blackjack-spot { grid-area: 1 / 2; } .seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-cards { grid-area: 1 / 3; }
+.seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-score { grid-area: 1 / 3 / 2 / 4; right: -18px; top: -12px; z-index: 2; }
+.seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-state { grid-area: 1 / 1 / 2 / 2; position: absolute; z-index: 2; left: 0; bottom: calc(50% + 28px); }
+@container (min-width: 700px) { .seats:not(.hd-felt) .seats-seat.at-me:not(.me):has(> .seats-bub) > .seats-state { visibility: visible; } .seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-bub { grid-area: 1 / 1 / 2 / 4; left: 48px; bottom: calc(50% + 58px); } } /* 他說話的泡泡放在自己名牌和狀態的上面，長的話往上長：不蓋到點數、狀態、別家 */
+@container (max-width: 699.9px) { .seats:not(.hd-felt) .seats-seat.at-me:not(.me) > .seats-state { bottom: auto; top: calc(50% + 28px); } } /* 手機的桌子：上面擠，放名牌下面 */
 .seats.hd-felt .seats-seat.at-me:not(.me) > .seats-state { position: static; order: -2; align-self: center; } /* 德州：緊貼他名牌右邊，才看得出是誰的 */
 .seats .cas-hand { display: flex; flex-wrap: nowrap; justify-content: center; gap: 0; min-height: 0; height: calc(var(--w) * 1.4); }
 .seats .cas-card, .seats .blackjack-slots span { flex: none; width: var(--w); height: calc(var(--w) * 1.4); border-radius: 6px; }
