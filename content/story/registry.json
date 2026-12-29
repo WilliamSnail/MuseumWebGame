@@ -604,6 +604,19 @@
       "payoff": "不收：信仰線往後壹件壹件疊，這本禁書讀懂另有固定的那條"
     },
     {
+      "id": "relic-unnamable",
+      "name": "館方鑑定手冊〈不可名狀〉（信仰線第二件：用具）",
+      "kind": "物",
+      "words": [
+        "不可名狀"
+      ],
+      "status": "live",
+      "payoff": "不收：信仰線往後壹件壹件疊，這頁只放空白的鑑定說明欄和缺角的方章",
+      "clues": [
+        "c-relic-blank"
+      ]
+    },
+    {
       "id": "num-yuga-120",
       "name": "Yuga Bot 以前有的 120 億",
       "kind": "數字",
