@@ -21,7 +21,7 @@
 // node tools/content/discord/announce.cjs          發到時間、還沒發過的（Actions 跑的）
 // node tools/content/discord/announce.cjs --sync   把固定的時間寫進工作流程（改 FIXED_CRONS、PERIODIC_CRON 才要跑）
 // node tools/content/discord/announce.cjs --check  工作流程跟排程檔對不對得上
-// node tools/content/discord/announce.cjs --handover-check origin/main  這個分支新填的換手時間有沒有已經過了（PR 檢查）
+// node tools/content/discord/announce.cjs --handover-check origin/main  這個分支改的換手時間行不行（PR 檢查）
 // node tools/content/discord/announce.cjs --any-due  現在有沒有該發還沒發的（有：結束碼 0。部署完用，只看不發）
 // node tools/content/discord/announce.cjs --next       今天還有沒有要等的（330 分鐘內的下一則；有：結束碼 0。清晨部署完用，deploy.yml）
 // node tools/content/discord/announce.cjs --wait       等到那一則的時間再結束（discord-wait.yml 用，等完去叫 discord-scheduled.yml）
@@ -142,6 +142,7 @@ const HANDOVER_KEY = "外部接手時間", RETURN_KEY = "外部交回時間";
 // 兩格有什麼不對（npm test 和 PR 檢查用）
 function handoverProblems(obj) {
   const bad = [], v = k => (obj && obj[k] !== undefined ? obj[k] : "");
+  for (const k of Object.keys(obj || {})) if (k.startsWith("外部") && k !== HANDOVER_KEY && k !== RETURN_KEY) bad.push(`不認得「${k}」這一格（只有「${HANDOVER_KEY}」「${RETURN_KEY}」）`);
   for (const k of [HANDOVER_KEY, RETURN_KEY]) if (v(k) !== "" && parseAt(v(k)) == null) bad.push(`「${k}」要寫成 2026-11-10 12:00`);
   if (!bad.length && v(RETURN_KEY) !== "") {
     if (v(HANDOVER_KEY) === "") bad.push(`只填了「${RETURN_KEY}」，沒填「${HANDOVER_KEY}」`);
@@ -162,9 +163,14 @@ function ownerOf(e, { from, to }) {
   const t = e.startsMs != null ? e.startsMs : e.atMs;
   return t >= from && (to == null || t < to) ? "external" : "github";
 }
-// 這次新填、改過的換手時間已經過了（PR 檢查用；合併以後時間自然會變成過去，所以只看改到的那格）
-function pastTimes(before, after, now) {
-  return [HANDOVER_KEY, RETURN_KEY].filter(k => after && after[k] && after[k] !== (before && before[k]) && parseAt(after[k]) != null && parseAt(after[k]) < now).map(k => `「${k}」填的時間已經過了：${after[k]}`);
+// PR 檢查用：這次新填、改過的換手時間要晚於現在 24 小時（裝小程式的那台要先抓到新資料）；接手時間過了就不能清空（清掉的話外面發過的會再發）。
+// 合併以後時間自然會變成過去，所以只看改到的那格
+const LEAD_MS = 24 * 60 * MIN;
+function handoverChangeProblems(before, after, now) {
+  const old = k => (before && before[k]) || "", cur = k => (after && after[k]) || "";
+  const bad = [HANDOVER_KEY, RETURN_KEY].filter(k => cur(k) && cur(k) !== old(k) && parseAt(cur(k)) != null && parseAt(cur(k)) < now + LEAD_MS).map(k => `「${k}」要填 24 小時以後的時間：${cur(k)}`);
+  if (old(HANDOVER_KEY) && !cur(HANDOVER_KEY) && parseAt(old(HANDOVER_KEY)) <= now) bad.push(`「${HANDOVER_KEY}」已經過了，不能清空。要換回來改填「${RETURN_KEY}」`);
+  return bad;
 }
 // 一則要發的全文（外部的小程式也用這支）
 const entryText = e => (e.make ? e.make() : `${e.text}\n\n${footer()}`);
@@ -270,7 +276,7 @@ async function main() {
   if (process.argv.includes("--handover-check")) { // --handover-check origin/main
     const base = process.argv[process.argv.indexOf("--handover-check") + 1];
     const old = require("../../dev/child.cjs").execFileSync("git", ["show", `${base}:content/schedule/announce.json`], { cwd: ROOT, encoding: "utf8" });
-    const bad = pastTimes(JSON.parse(old), scheduleObj(), Date.now());
+    const bad = handoverChangeProblems(JSON.parse(old), scheduleObj(), Date.now());
     bad.forEach(b => console.log("✗ " + b));
     if (bad.length) process.exitCode = 1; else console.log("換手時間沒問題。");
     return;
@@ -311,4 +317,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { eventEntries, HANDOVER_KEY, RETURN_KEY, handover, handoverProblems, pastTimes, ownerOf, entryText, usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, nextWait, WAIT_MAX_MIN, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };
+module.exports = { eventEntries, HANDOVER_KEY, RETURN_KEY, handover, handoverProblems, handoverChangeProblems, ownerOf, entryText, usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, nextWait, WAIT_MAX_MIN, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };

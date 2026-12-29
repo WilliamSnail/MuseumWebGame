@@ -16,6 +16,7 @@ function place({ key = KEY, data = null } = {}) {
   const d = path.join(tmp, "p" + ++seq);
   const p = { dir: d, state: path.join(d, "state"), data: path.join(d, "data"), keyFile: write(path.join(d, "key"), key + "\n") };
   write(path.join(p.data, "content", "schedule", "announce.json"), typeof data === "string" ? data : JSON.stringify(data || { "公告": [] }));
+  write(path.join(p.state, "pulled"), "");
   return p;
 }
 function run(p, args, { input = "", url = box.url } = {}) {
@@ -178,6 +179,21 @@ T("定時：接手到交回之間才發", async () => {
   assert.strictEqual((await run(p, ["tick"])).code, 0);
   assert.strictEqual(posted(), before + 1);
   assert.ok(box.sent[before].content.startsWith("定時 中間"));
+});
+T("定時：沒有 pulled 或超過 24 小時就不發、結束碼 2；還沒換手不管", async () => {
+  const p = place({ data: { "外部接手時間": at(-10), "公告": [item("舊資料", -2)] } }), f = path.join(p.state, "pulled"), before = posted();
+  const old = (Date.now() - 25 * 3600e3) / 1000;
+  fs.utimesSync(f, old, old);
+  assert.strictEqual((await run(p, ["tick"])).code, 2);
+  fs.unlinkSync(f);
+  assert.strictEqual((await run(p, ["tick"])).code, 2);
+  assert.strictEqual(posted(), before);
+  const none = place();
+  fs.unlinkSync(path.join(none.state, "pulled"));
+  assert.strictEqual((await run(none, ["tick"])).code, 0);
+  write(f, "");
+  assert.strictEqual((await run(p, ["tick"])).code, 0);
+  assert.strictEqual(posted(), before + 1);
 });
 T("活動的編號入口收得下", () => {
   const { timedId } = require("../../tools/content/discord/announce_remote.cjs");

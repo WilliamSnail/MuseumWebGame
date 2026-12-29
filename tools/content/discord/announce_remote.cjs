@@ -21,6 +21,7 @@ const BEGIN = "──── 全文開始 ────", END = "──── 全�
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
 const hash10 = s => crypto.createHash("sha256").update(s).digest("hex").slice(0, 10);
 const OK = 0, USAGE = 1, NOT = 2, UNSURE = 3;
+const STALE_DATA_MS = 24 * 3600e3; // 資料超過這麼久沒抓成功就不發定時的
 const LOCK_STALE_MS = 5 * 60000, LOCK_WAIT_MS = 60000, SEND_MS = 20000;
 class Stop extends Error { constructor(msg, code = USAGE) { super(msg); this.code = code; } }
 const say = s => process.stdout.write(s + "\n");
@@ -129,12 +130,17 @@ function mine(o) {
   const all = [...(fs.existsSync(weeks) ? A.eventEntries(weeks) : []), ...list];
   return { from, entries: all.filter(e => A.ownerOf(e, h) === "external").sort((a, b) => a.atMs - b.atMs) };
 }
+// 抓資料成功時，包起來的那支指令更新「紀錄資料夾/pulled」。太久沒更新＝不知道換手時間改了沒，不發
+function fresh(o) {
+  try { return Date.now() - fs.statSync(path.join(o.state, "pulled")).mtimeMs <= STALE_DATA_MS; } catch (e) { return false; }
+}
 // 入口的編號不收斜線之類的
 const timedId = e => ("t-" + e.id).replace(/[^\p{L}\p{N}_-]/gu, "-").slice(0, 80);
 
 async function tick(o) {
   const { from, entries } = mine(o);
   if (from == null) { say("定時：還沒換手，這裡不發。"); return OK; }
+  if (!fresh(o)) { say("定時：資料超過 24 小時沒抓成功（看紀錄資料夾的 pulled），這次不發。"); return NOT; }
   const all = readJSON(sentFile(o), {}), stateAt = e => (all[timedId(e)] || {}).state;
   // 不確定的不算做完：下次用同一個編號再問入口（入口收過的只回狀態，不重發）
   const done = entries.filter(e => ["sent", "deleted", "late"].includes(stateAt(e))).map(e => e.id);
@@ -200,6 +206,7 @@ async function status(o, a) {
   if (!a && o.data) {
     const { from, entries } = mine(o), next = entries.find(e => e.atMs > Date.now());
     say(from == null ? "定時：還沒換手，由 GitHub 發。" : next ? `下一則定時的：${next.id}（${next.at}）` : "定時：目前沒有排著的。");
+    if (from != null && !fresh(o)) say("注意：資料超過 24 小時沒抓成功，定時的不會發。");
   }
   return r.ok ? OK : codeOf(r);
 }

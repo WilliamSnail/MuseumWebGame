@@ -220,15 +220,18 @@ T("換手：接手以前、交回以後歸這裡，中間永遠歸外面；今�
 T("換手的兩格寫錯：抓得出來，那一格當空的", () => {
   const K = H.HANDOVER_KEY, R = H.RETURN_KEY;
   assert.strictEqual(H.handoverProblems({ [K]: "", [R]: "" }).length, 0);
-  for (const bad of [{ [K]: "明天" }, { [R]: "2027-01-08 12:00" }, { [K]: "2027-01-05 20:00", [R]: "2027-01-01 00:00" }, { [K]: "2027-01-05 20:00", [R]: "x" }]) assert.strictEqual(H.handoverProblems(bad).length, 1, JSON.stringify(bad));
+  for (const bad of [{ "外部接受時間": "" }, { [K]: "明天" }, { [R]: "2027-01-08 12:00" }, { [K]: "2027-01-05 20:00", [R]: "2027-01-01 00:00" }, { [K]: "2027-01-05 20:00", [R]: "x" }]) assert.strictEqual(H.handoverProblems(bad).length, 1, JSON.stringify(bad));
   assert.deepStrictEqual(H.handover({ [R]: "2027-01-08 12:00" }), { from: null, to: null });
   assert.deepStrictEqual(H.handover({ [K]: "2027-01-05 20:00", [R]: "x" }), { from: ms("2027-01-05 20:00"), to: null });
 });
-T("PR 檢查：新填的換手時間早於現在要擋；沒改到的不管", () => {
-  const K = H.HANDOVER_KEY, now = ms("2027-01-10 00:00");
-  assert.strictEqual(H.pastTimes({ [K]: "" }, { [K]: "2027-01-09 12:00" }, now).length, 1);
-  assert.strictEqual(H.pastTimes({ [K]: "" }, { [K]: "2027-01-11 12:00" }, now).length, 0);
-  assert.strictEqual(H.pastTimes({ [K]: "2027-01-05 12:00" }, { [K]: "2027-01-05 12:00" }, now).length, 0);
+T("PR 檢查：新填的要晚 24 小時以上；接手過了不能清空；沒改到的不管", () => {
+  const K = H.HANDOVER_KEY, now = ms("2027-01-10 00:00"), bad = (a, b) => H.handoverChangeProblems({ [K]: a }, { [K]: b }, now).length;
+  assert.strictEqual(bad("", "2027-01-09 12:00"), 1);
+  assert.strictEqual(bad("", "2027-01-10 23:59"), 1, "不到 24 小時");
+  assert.strictEqual(bad("", "2027-01-11 00:00"), 0);
+  assert.strictEqual(bad("2027-01-05 12:00", "2027-01-05 12:00"), 0);
+  assert.strictEqual(bad("2027-01-05 12:00", ""), 1, "接手過了又清空");
+  assert.strictEqual(bad("2027-01-20 12:00", ""), 0, "還沒到可以反悔");
 });
 T("content/schedule/announce.json 的換手兩格沒寫錯", () => {
   assert.deepStrictEqual(H.handoverProblems(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "schedule", "announce.json"), "utf8"))), []);
