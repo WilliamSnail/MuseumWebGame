@@ -40,6 +40,8 @@ function world(over = {}) {
     assert.strictEqual((await ask(w, { act: "send", id: "a", text: "x" }, "")).status, 401);
     assert.strictEqual((await ask(w, { act: "send", id: "a", text: "x" }, "wrong-key-000000000000000000")).status, 401);
     assert.strictEqual(w.sent.length + none.sent.length, 0);
+    const upper = world(); upper.cfg.hash = upper.cfg.hash.toUpperCase();
+    assert.ok((await send(upper, "a")).body.ok, "雜湊貼成大寫也收");
   });
 
   await test("頻道由伺服器決定：送來的資料指定不了；@ 提及關掉", async () => {
@@ -92,7 +94,7 @@ function world(over = {}) {
 
   await test("字太長、沒字、編號不對、不認得的動作：不發", async () => {
     const w = world();
-    for (const body of [{ act: "send", id: "a", text: "x".repeat(C.AN_MAX + 1) }, { act: "send", id: "a", text: " " }, { act: "send", id: "a/b", text: "x" }, { act: "ban", id: "a" }]) assert.strictEqual((await ask(w, body)).status, 400);
+    for (const body of [{ act: "send", id: "a", text: "x".repeat(C.AN_MAX + 1) }, { act: "send", id: "a", text: " " }, { act: "send", id: "a/b", text: "x" }, { act: "ban", id: "a" }, { act: "send", id: "__a__", text: "x" }]) assert.strictEqual((await ask(w, body)).status, 400);
     assert.strictEqual(w.sent.length, 0);
   });
 
