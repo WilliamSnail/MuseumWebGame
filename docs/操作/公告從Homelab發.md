@@ -80,7 +80,7 @@ Functions 的 `announceIn`（`functions/discord/announce_in.js`，判斷在 `ann
 ### 鑰匙怎麼放（翊文）
 
 1. 自己做一把長的亂碼，原文只放在那台機器的鑰匙檔。
-2. GitHub 的 Secrets 放它的 SHA-256：`ANNOUNCE_KEY_HASH`。
+2. GitHub 的 Secrets 放它的 SHA-256：`YUGA_BOT_ANNOUNCE_KEY_HASH`。64 個小寫十六進位字，只算那串亂碼、不含換行。貼錯的話，部署紀錄會說格式不對。
 3. 放完到 Actions **手動按一次 Deploy**：函式的程式沒變的時候，自動部署不會重寫設定。
 4. 作廢：改掉或刪掉那個雜湊，再手動部署一次。
 
