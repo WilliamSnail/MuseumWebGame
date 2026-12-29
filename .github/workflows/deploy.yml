@@ -188,10 +188,8 @@ jobs:
           # Discord 發頻道要用的（決定 0051 第二步）：翊文放在 GitHub Secrets。沒放就不寫，Functions 那邊沒有就不發、不報錯
           DC_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DC_CHANNEL: ${{ secrets.DISCORD_CHANNEL_ID }}
-          # 公告的小入口（決定 0293）：鑰匙的 SHA-256 和測試頻道。沒放就不寫，入口回 503，部署照常
+          # 公告的小入口（決定 0293）：鑰匙的 SHA-256。沒放就不寫，入口回 503，部署照常
           AN_HASH: ${{ secrets.ANNOUNCE_KEY_HASH }}
-          AN_TEST_HASH: ${{ secrets.ANNOUNCE_TEST_KEY_HASH }}
-          AN_TEST_CHANNEL: ${{ secrets.ANNOUNCE_TEST_CHANNEL_ID }}
         run: |
           # 部署完（不管成不成功）一定刪掉金鑰和 functions/.env。這段不要開指令追蹤、不要 echo 任何金鑰
           trap 'rm -f "$RUNNER_TEMP/sa.json" functions/.env' EXIT
@@ -202,10 +200,8 @@ jobs:
           if [ -n "$tok" ] && [ -n "$chan" ]; then
             printf 'DISCORD_BOT_TOKEN=%s\nDISCORD_CHANNEL_ID=%s\n' "$tok" "$chan" > functions/.env
           fi
-          for pair in "ANNOUNCE_KEY_HASH=$AN_HASH" "ANNOUNCE_TEST_KEY_HASH=$AN_TEST_HASH" "ANNOUNCE_TEST_CHANNEL_ID=$AN_TEST_CHANNEL"; do
-            val=$(printf '%s' "${pair#*=}" | tr -d '[:space:]')
-            if [ -n "$val" ]; then printf '%s=%s\n' "${pair%%=*}" "$val" >> functions/.env; fi
-          done
+          an=$(printf '%s' "$AN_HASH" | tr -d '[:space:]')
+          if [ -n "$an" ]; then printf 'ANNOUNCE_KEY_HASH=%s\n' "$an" >> functions/.env; fi
           if [ "${{ steps.fnh.outputs.need }}" = "false" ]; then
             echo "函式這包${{ steps.fnh.outputs.why }}（指紋 ${{ steps.fnh.outputs.hash }}），這次只部署網頁和規則" | tee -a "$GITHUB_STEP_SUMMARY"
             npx firebase deploy --project prod --only hosting,firestore,database --non-interactive --force
