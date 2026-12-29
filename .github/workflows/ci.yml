@@ -95,10 +95,13 @@ jobs:
       - name: 每日排程只能動今天（舊的天、定稿的劇本改到就擋）
         if: github.event_name == 'pull_request'
         run: node tools/check/routine_guard.cjs --base origin/${{ github.base_ref }}
+      - name: 公告換手的時間不能填過去的
+        if: github.event_name == 'pull_request'
+        run: node tools/content/discord/announce.cjs --handover-check origin/${{ github.base_ref }}
       # 公告的小程式要在 Node 20 上跑得動（裝它的機器是 20，不裝套件）。換版本放最後一步
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 20.19.2 # 裝它的機器是這一版
       - name: 公告的小程式（Node 20）
         run: node test/tools/announce_remote.test.cjs
 

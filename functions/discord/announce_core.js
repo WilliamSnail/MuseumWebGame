@@ -12,16 +12,18 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 export const AN_MAX = 2000; // Discord 一則最多 2000 字
 export const AN_STUCK_MS = 60000; // 停在「送出中」超過這麼久＝不知道有沒有送到
-const ID = /^[\p{L}\p{N}_-]{1,80}$/u;
+const ID = /^(?!__.*__$)[\p{L}\p{N}_-]{1,80}$/u; // __這種__ 是 Firestore 保留的
 const HEX = /^[0-9a-f]{64}$/;
 const sha = s => createHash("sha256").update(String(s), "utf8").digest("hex");
 
 // cfg：{ hash, channel, token }。鑰匙對不對
 export function anKeyOk(cfg, header) {
   const m = /^Bearer (\S{16,200})$/.exec(String(header || ""));
-  return !!m && HEX.test(cfg.hash) && timingSafeEqual(Buffer.from(sha(m[1]), "hex"), Buffer.from(cfg.hash, "hex"));
+  const h = hashOf(cfg);
+  return !!m && HEX.test(h) && timingSafeEqual(Buffer.from(sha(m[1]), "hex"), Buffer.from(h, "hex"));
 }
-const ready = cfg => !!(cfg.token && cfg.channel && HEX.test(cfg.hash));
+const hashOf = cfg => String(cfg.hash || "").trim().toLowerCase(); // 貼成大寫也收
+const ready = cfg => !!(cfg.token && cfg.channel && HEX.test(hashOf(cfg)));
 
 const out = (status, ok, state, reason, extra) => ({ status, body: Object.assign({ ok, state, reason: reason || "" }, extra || {}) });
 const stateOf = (d, now) => (d.state === "sending" && now - d.startedAt > AN_STUCK_MS ? "unsure" : d.state);

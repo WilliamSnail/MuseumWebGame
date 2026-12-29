@@ -209,29 +209,29 @@ T("工作流程只有讀的權限、一次只跑一個、金鑰放 Secrets", () 
 // ---------- 換手（決定 0293） ----------
 const H = require("../../tools/content/discord/announce.cjs");
 const ev = (date, from) => H.eventEntry({ id: "x/" + date, date, from, start: ms(`${date} ${from}`), end: ms(`${date} ${from}`) + 60 * MIN });
-T("換手的時間：空的、沒有、寫錯都當空的；那之前歸這裡、那時起歸外面；今日館訊不受影響", () => {
-  for (const v of [undefined, "", "明天"]) assert.strictEqual(H.handoverAt({ [H.HANDOVER_KEY]: v }), null, String(v));
-  const from = H.handoverAt({ [H.HANDOVER_KEY]: "2027-01-05 20:00" });
-  assert.strictEqual(from, ms("2027-01-05 20:00"));
-  assert.strictEqual(H.ownerOf(one2("a", "2027-01-05 19:59"), from), "github");
-  assert.strictEqual(H.ownerOf(one2("a", "2027-01-05 20:00"), from), "external");
-  assert.strictEqual(H.ownerOf(ev("2027-01-05", "20:00"), from), "external", "活動看開始時間，不是可以早發的時間");
-  assert.strictEqual(H.ownerOf({ atMs: ms("2027-02-01 08:30"), isDay: true }, from), "github");
-  assert.strictEqual(H.ownerOf(one2("a", "2027-02-01 08:30"), null), "github");
+T("換手：接手以前、交回以後歸這裡，中間永遠歸外面；今日館訊不受影響", () => {
+  const h = H.handover({ [H.HANDOVER_KEY]: "2027-01-05 20:00", [H.RETURN_KEY]: "2027-01-08 12:00" }), who = at => H.ownerOf(one2("a", at), h);
+  assert.deepStrictEqual(["2027-01-05 19:59", "2027-01-05 20:00", "2027-01-08 11:59", "2027-01-08 12:00"].map(who), ["github", "external", "external", "github"]);
+  assert.strictEqual(H.ownerOf(ev("2027-01-05", "20:00"), h), "external", "活動看開始時間，不是可以早發的時間");
+  assert.strictEqual(H.ownerOf({ atMs: ms("2027-01-06 08:30"), isDay: true }, h), "github");
+  assert.strictEqual(H.ownerOf(one2("a", "2027-02-01 08:30"), H.handover({ [H.HANDOVER_KEY]: "2027-01-05 20:00" })), "external", "沒填交回");
+  assert.strictEqual(H.ownerOf(one2("a", "2027-02-01 08:30"), H.handover({})), "github");
 });
-T("換回來：外面發過的不再發，沒發過的照常補；別天同樣的字不算", async () => {
-  const a = { id: "a", at: "2027-01-06 12:00", atMs: ms("2027-01-06 12:00"), text: "甲" }, b = { id: "b", at: "2027-01-06 12:00", atMs: ms("2027-01-06 12:00"), text: "乙" };
-  const { footer } = require("../../tools/content/discord/discord_post.cjs");
-  const msg = (text, at) => ({ content: `${text}\n\n${footer()}`, timestamp: new Date(ms(at)).toISOString() });
-  const sent = [];
-  const r = await runDue([a, b], [], ms("2027-01-06 13:00"), async t => { sent.push(t); return true; }, async () => [msg("甲", "2027-01-06 12:03"), msg("乙", "2027-01-05 12:00")]);
-  assert.strictEqual(sent.length, 1);
-  assert.ok(sent[0].startsWith("乙"));
-  assert.deepStrictEqual(r.posted.slice().sort(), ["a", "b"]);
+T("換手的兩格寫錯：抓得出來，那一格當空的", () => {
+  const K = H.HANDOVER_KEY, R = H.RETURN_KEY;
+  assert.strictEqual(H.handoverProblems({ [K]: "", [R]: "" }).length, 0);
+  for (const bad of [{ [K]: "明天" }, { [R]: "2027-01-08 12:00" }, { [K]: "2027-01-05 20:00", [R]: "2027-01-01 00:00" }, { [K]: "2027-01-05 20:00", [R]: "x" }]) assert.strictEqual(H.handoverProblems(bad).length, 1, JSON.stringify(bad));
+  assert.deepStrictEqual(H.handover({ [R]: "2027-01-08 12:00" }), { from: null, to: null });
+  assert.deepStrictEqual(H.handover({ [K]: "2027-01-05 20:00", [R]: "x" }), { from: ms("2027-01-05 20:00"), to: null });
 });
-T("讀不到頻道：照以前那樣發；定時流程有給讀頻道要的兩個設定", async () => {
-  assert.deepStrictEqual(await H.recentMessages({}), []);
-  assert.deepStrictEqual(await H.recentMessages({ DISCORD_BOT_TOKEN: "t", DISCORD_CHANNEL_ID: "1" }, async () => ({ ok: false, status: 403 })), []);
+T("PR 檢查：新填的換手時間早於現在要擋；沒改到的不管", () => {
+  const K = H.HANDOVER_KEY, now = ms("2027-01-10 00:00");
+  assert.strictEqual(H.pastTimes({ [K]: "" }, { [K]: "2027-01-09 12:00" }, now).length, 1);
+  assert.strictEqual(H.pastTimes({ [K]: "" }, { [K]: "2027-01-11 12:00" }, now).length, 0);
+  assert.strictEqual(H.pastTimes({ [K]: "2027-01-05 12:00" }, { [K]: "2027-01-05 12:00" }, now).length, 0);
+});
+T("content/schedule/announce.json 的換手兩格沒寫錯", () => {
+  assert.deepStrictEqual(H.handoverProblems(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "schedule", "announce.json"), "utf8"))), []);
 });
 
 (async () => {
