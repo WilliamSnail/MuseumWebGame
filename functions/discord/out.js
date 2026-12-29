@@ -41,6 +41,7 @@ const channelOk = c => /^\d{5,25}$/.test(String(c));
 export async function discordCall(cfg, method, path, body, docId, fetcher) {
   if (cfg.fake) {
     if (cfg.fail) throw new Error("（模擬器）Discord 發送失敗");
+    if (method === "DELETE") { await db().doc(`discordTestSent/${docId}`).set({ method, at: Date.now() }, { merge: true }); return {}; }
     if (method === "PATCH") { // 編輯舊訊息：把當初那則（discordTestSent/{第一則的 outbox id}）的內容換掉，edits 加壹
       const mid = decodeURIComponent(path.split("/").pop());
       await db().doc(`discordTestSent/${mid.replace(/^fake-/, "")}`).set({ method, content: body.content, mentions: JSON.stringify(body.allowed_mentions), messageId: mid, edits: FieldValue.increment(1), at: Date.now() }, { merge: true });
@@ -58,8 +59,8 @@ export async function discordCall(cfg, method, path, body, docId, fetcher) {
       headers: { Authorization: `Bot ${cfg.token}`, "Content-Type": "application/json", "User-Agent": "DiscordBot (https://pepe-museum.web.app, 1.0)" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`Discord 回 ${res.status}：${redact(await res.text(), cfg.token)}`);
-    return await res.json();
+    if (!res.ok) throw Object.assign(new Error(`Discord 回 ${res.status}：${redact(await res.text(), cfg.token)}`), { status: res.status });
+    return res.status === 204 ? {} : await res.json(); // 204：刪掉訊息沒有內容
   } finally { clearTimeout(timer); }
 }
 export const postMessage = (cfg, text, docId, fetcher) => discordCall(cfg, "POST", `/channels/${encodeURIComponent(cfg.channel)}/messages`, dcOutBody(text), docId, fetcher);

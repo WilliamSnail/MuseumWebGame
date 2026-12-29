@@ -1,6 +1,6 @@
 # 公告從 Homelab 發：給 Ludi 和 Homelab 的說明
 
-> 狀態（2026-12-28）：還沒做。程式和入口都還沒寫，現在不能裝、不能發。寫好以後這裡會補上檔名和指令，並改掉這一行。
+> 狀態（2026-12-29）：入口寫好了（還沒設鑰匙，一律拒絕）。小程式還沒寫，現在不能裝、不能發。
 
 佩佩博物館的 Discord 公告，改由 Homelab 的一支小程式送出，Yuga Bot 發到頻道。為什麼這樣做：決定 0293。設計：`docs/規劃/多人/Discord聯動規劃.md`〈公告從 Homelab 發〉。
 
@@ -58,6 +58,31 @@
 7. **Ludi 的權限**：只給用那個帳號跑這五個動作。不要讓 Ludi 平常就讀得到鑰匙檔。
 
 Ludi 在主機上有管理權限，技術上還是讀得到鑰匙。所以鑰匙只能發公告，別的都不能做。
+
+## 入口（遊戲這邊）
+
+Functions 的 `announceIn`（`functions/discord/announce_in.js`，判斷在 `announce_core.js`）。只收 POST、JSON，鑰匙放 `Authorization: Bearer …`。
+
+| 送什麼 | 做什麼 |
+|---|---|
+| `{act:"send", id, text, kind}` | 發一則。`kind` 是 `manual` 或 `timed` |
+| `{act:"edit", id, text}` | 更正自己發過的那一則 |
+| `{act:"delete", id}` | 撤回自己發過的那一則 |
+| `{act:"status", id}` | 查那一則；不帶 `id` 列最近 10 則 |
+
+回 `{ok, state, reason}`。`state`：`sent` 發了、`failed`／`not_sent` 沒發、`unsure`／`sending` 不確定、`deleted` 撤回了、`none` 沒有這一則。
+
+- 同一個 `id` 只發一次；字不一樣回 409。`failed`（Discord 明確沒收）可以用同一個 `id` 再送。
+- 一天（台灣時間）：手動 6 則、定時 6 則，分開算；更正和撤回合起來 10 次。測試和正式分開算。
+- 正式的鑰匙只發到公告頻道，測試的鑰匙只發到測試頻道。送來的資料指定不了頻道。
+- 紀錄在 `discordPosts`、`discordPostsTest`、`discordPostDays`，瀏覽器讀不到。
+
+### 鑰匙怎麼放（翊文）
+
+1. 自己做兩把長的亂碼（正式、測試各一把，不要一樣），原文只放在那台機器的鑰匙檔。
+2. GitHub 的 Secrets 放它們的 SHA-256：`ANNOUNCE_KEY_HASH`、`ANNOUNCE_TEST_KEY_HASH`；測試頻道的編號放 `ANNOUNCE_TEST_CHANNEL_ID`。
+3. 放完到 Actions **手動按一次 Deploy**：函式的程式沒變的時候，自動部署不會重寫設定。
+4. 作廢一把：改掉或刪掉那個雜湊，再手動部署一次。
 
 ## 裝好以後，照順序試
 
