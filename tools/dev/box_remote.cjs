@@ -15,6 +15,7 @@ const TOTAL_MB = +(process.env.MUSEUM_BOX_TOTAL_MB || 3000), GROW_MS = +(process
 const MIN_MB = +(process.env.MUSEUM_BOX_MIN_MB || 300), SILENT_MS = +(process.env.MUSEUM_BOX_SILENT_MS || 60000), WIN = process.platform === "win32";
 const say = t => process.stdout.write(t + "\n");
 const nap = ms => new Promise(r => setTimeout(r, ms));
+const TICK = +(process.env.MUSEUM_BOX_TICK_MS || 500); // 多久看一次（排隊、鎖、斷線）；測試傳小的
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
 let child = null, holder = null, stopped = 0;
 // 小件：只量 12 個以內畫面的版面、點擊。記憶體量過最多用 SMALL_MB，開跑時扣掉它要還剩 SPARE_MB（總量會自己變，只看現在剩多少）
@@ -44,7 +45,7 @@ process.stdin.on("end", () => stop(6));
 process.stdin.on("error", () => stop(6));
 process.stdout.on("error", () => stop(6));
 for (const s of ["SIGHUP", "SIGTERM", "SIGINT"]) process.on(s, () => stop(6));
-const watch = setInterval(() => { if (Date.now() - heard > SILENT_MS) stop(6); }, 1000);
+const watch = setInterval(() => { if (Date.now() - heard > SILENT_MS) stop(6); }, 2 * TICK);
 
 const git = (args, cwd = REPO) => cp.spawnSync("git", ["-c", "user.name=box", "-c", "user.email=box@localhost", "-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8", windowsHide: true });
 const need = (r, what) => { if (r.status !== 0) { say(`${what}沒做成：${(r.stderr || r.stdout || "").trim().slice(-500)}`); throw new Error("prep"); } return r.stdout.trim(); };
@@ -82,7 +83,7 @@ async function waitTurn() {
     if (stopped) return;
     if (i === 0 && takeLock()) return; // 兩張單子同一瞬間放下去時，再靠這把鎖擋一次
     if (Date.now() - told > 30000) { told = Date.now(); say(`Homelab-testbed 有人在用，前面是：${l.slice(0, i).map(x => x.who).join("、")}。排隊中…`); }
-    await nap(500);
+    await nap(TICK);
   }
 }
 
@@ -96,12 +97,12 @@ function wholeWaiting() {
 // 共用的那把鎖（自己的大小兩件一起拿、別人拿整把）：開一支 flock 抓著，它的輸入一關就放開（這支被硬關也一樣）
 async function hubLock() {
   if (!fs.existsSync(HUB_LOCK)) return;
-  for (let told = 0; !stopped && wholeWaiting(); await nap(500)) if (Date.now() - told > 30000) { told = Date.now(); say("那台有別的工作在等整台（heavy.lock），讓它先，排隊中…"); }
+  for (let told = 0; !stopped && wholeWaiting(); await nap(TICK)) if (Date.now() - told > 30000) { told = Date.now(); say("那台有別的工作在等整台（heavy.lock），讓它先，排隊中…"); }
   let got = false;
   holder = cp.spawn("flock", ["-s", HUB_LOCK, "sh", "-c", "echo locked; cat >/dev/null"], { detached: !WIN, stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
   holder.stdout.on("data", () => { got = true; }); holder.stdin.on("error", () => {});
   let told = 0, gone = false; holder.on("error", () => { gone = true; }); holder.on("exit", () => { gone = true; });
-  while (!got && !gone && !stopped) { if (Date.now() - told > 30000) { if (told) say("那台有別的重工作在跑（heavy.lock），排隊中…"); told = Date.now(); } await nap(200); }
+  while (!got && !gone && !stopped) { if (Date.now() - told > 30000) { if (told) say("那台有別的重工作在跑（heavy.lock），排隊中…"); told = Date.now(); } await nap(Math.min(200, TICK)); }
   if (gone && !got && !stopped) say("⚠ 拿不到那台的 heavy.lock，照跑");
 }
 // 那台的記憶體是動態的，剛開機只有 1 GB 左右、慢慢長：等它長到夠，等太久就照現在的少開幾支
@@ -166,9 +167,9 @@ function killUnder(dir) {
 async function closeGame() {
   let g; try { g = JSON.parse(fs.readFileSync(GAME, "utf8")); } catch (e) { return true; }
   cp.spawnSync(`npm run local -- --set ${+g.set} --stop`, { cwd: fs.existsSync(g.run) ? g.run : REPO, shell: true, stdio: "ignore", timeout: 90000, windowsHide: true });
-  for (let i = 0; i < 40 && await anyUp(g.ports); i++) await nap(500);
+  for (let i = 0; i < 40 && await anyUp(g.ports); i++) await nap(TICK);
   killUnder(g.run + "/");
-  for (let i = 0; i < 10 && await anyUp(g.ports); i++) await nap(500);
+  for (let i = 0; i < 10 && await anyUp(g.ports); i++) await nap(TICK);
   const clean = !(await anyUp(g.ports));
   if (clean) fs.rmSync(GAME, { force: true });
   say(clean ? "遊戲收掉了，連接埠都放開了。" : `⚠ 第 ${g.set} 套還有東西開著（連接埠沒放開），要上去看。`);
@@ -186,7 +187,7 @@ async function play(env) {
     if (fs.existsSync(stopFile)) { fs.rmSync(stopFile, { force: true }); say("收到要關。"); break; }
     if (!(await up(g.port))) { say("網頁自己收掉了（放太久沒人用）。"); break; }
     if (freeMB() < MIN_MB) stop(4, "✗ 記憶體快沒了，停了。");
-    await nap(500);
+    await nap(TICK);
   }
   return 0;
 }
@@ -216,7 +217,7 @@ async function packages(env) {
     if (!(fs.existsSync(mark) && fs.readFileSync(mark, "utf8") === sha)) {
       // 小件正在用舊的那份：等它跑完，裝的時候也不讓新的小件開始
       fs.writeFileSync(REINSTALL, String(process.pid));
-      while (!stopped && !takeLock(SMALL_RUN)) await nap(500);
+      while (!stopped && !takeLock(SMALL_RUN)) await nap(TICK);
       if (stopped) { fs.rmSync(REINSTALL, { force: true }); throw new Error("prep"); }
       fs.rmSync(mark, { force: true }); // 裝到一半被停：不能讓下一個以為裝好了
       say("套件清單變了，重裝…");
@@ -247,7 +248,7 @@ async function enter() {
     if (!small) return;
     // 大件在跑的時候，小件要記憶體夠才開；不夠就等（大件跑完就不用等了）
     let again = false;
-    for (let told = 0; !stopped; await nap(1000)) {
+    for (let told = 0; !stopped; await nap(2 * TICK)) {
       // 有人在等整把鎖：我們抓著共用鎖等大件、大件那邊又在等它，會永遠互等
       if (wholeWaiting()) { again = true; break; }
       if (!(held(BIG_Q) && freeMB() - SMALL_MB < SPARE_MB) && !wanted() && takeLock(SMALL_RUN)) break;
