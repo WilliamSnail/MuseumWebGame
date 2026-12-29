@@ -65,10 +65,10 @@ export async function anHandle(req, deps) {
     const plan = await store.tx(async t => {
       const d = await t.get(path);
       if (d) {
-        if (d.hash !== sha(text)) return out(409, false, stateOf(d, now), "這個編號用過了，字不一樣");
+        if (d.hash !== sha(text) && d.first !== sha(text)) return out(409, false, stateOf(d, now), "這個編號用過了，字不一樣");
         if (d.state !== "failed") return out(200, stateOf(d, now) === "sent", stateOf(d, now), "這個編號送過了，沒有再送");
       }
-      t.set(path, { state: "sending", kind, text, hash: sha(text), at: now, startedAt: now, messageId: "" });
+      t.set(path, { state: "sending", kind, text, hash: sha(text), first: sha(text), at: now, startedAt: now, messageId: "" });
       return null;
     });
     if (plan) return plan;

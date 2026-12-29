@@ -72,7 +72,7 @@ Functions 的 `announceIn`（`functions/discord/announce_in.js`，判斷在 `ann
 
 回 `{ok, state, reason}`。`state`：`sent` 發了、`failed`／`not_sent` 沒發、`unsure`／`sending` 不確定、`deleted` 撤回了、`none` 沒有這一則。
 
-- 同一個 `id` 只發一次；字不一樣回 409。`failed`（Discord 明確沒收）可以用同一個 `id` 再送。
+- 同一個 `id` 只發一次；字不一樣回 409（跟第一次送的、更正後的都不一樣才算）。`failed`（Discord 明確沒收）可以用同一個 `id` 再送。
 - 沒有每天幾則的上限（翊文 12-29）。
 - 只發到公告頻道，送來的資料指定不了頻道。沒有測試用的鑰匙和頻道。
 - 紀錄在 `discordPosts`，瀏覽器讀不到。

@@ -103,6 +103,9 @@ function world(over = {}) {
     assert.ok((await ask(w, { act: "edit", id: "a", text: "改過" })).body.ok);
     assert.strictEqual(w.sent[1].method, "PATCH");
     assert.ok(w.sent[1].path.endsWith("/m1"));
+    const again = await send(w, "a");
+    assert.ok(again.body.ok && again.body.state === "sent", "更正過，用原本的字再送：回送過了");
+    assert.strictEqual(w.sent.length, 2);
     assert.strictEqual((await ask(w, { act: "delete", id: "a" })).body.state, "deleted");
     assert.strictEqual((await ask(w, { act: "delete", id: "a" })).body.state, "deleted");
     assert.strictEqual(w.sent.filter(s => s.method === "DELETE").length, 1);
