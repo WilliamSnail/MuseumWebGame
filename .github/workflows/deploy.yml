@@ -189,7 +189,7 @@ jobs:
           DC_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DC_CHANNEL: ${{ secrets.DISCORD_CHANNEL_ID }}
           # 公告的小入口（決定 0293）：鑰匙的 SHA-256。沒放就不寫，入口回 503，部署照常
-          AN_HASH: ${{ secrets.ANNOUNCE_KEY_HASH }}
+          AN_HASH: ${{ secrets.YUGA_BOT_ANNOUNCE_KEY_HASH }}
         run: |
           # 部署完（不管成不成功）一定刪掉金鑰和 functions/.env。這段不要開指令追蹤、不要 echo 任何金鑰
           trap 'rm -f "$RUNNER_TEMP/sa.json" functions/.env' EXIT
@@ -201,7 +201,10 @@ jobs:
             printf 'DISCORD_BOT_TOKEN=%s\nDISCORD_CHANNEL_ID=%s\n' "$tok" "$chan" > functions/.env
           fi
           an=$(printf '%s' "$AN_HASH" | tr -d '[:space:]')
-          if [ -n "$an" ]; then printf 'ANNOUNCE_KEY_HASH=%s\n' "$an" >> functions/.env; fi
+          # 貼錯（大寫、少字、貼成別的）就不寫，紀錄只說對不對，不印內容
+          if printf '%s' "$an" | grep -Eqx '[0-9a-f]{64}'; then printf 'ANNOUNCE_KEY_HASH=%s\n' "$an" >> functions/.env; echo "公告鑰匙的雜湊：格式對，寫進設定了"
+          elif [ -n "$an" ]; then echo "::warning::公告鑰匙的雜湊格式不對（要 64 個小寫十六進位字），這次沒寫，公告入口會回 503"
+          else echo "公告鑰匙的雜湊：沒有放"; fi
           if [ "${{ steps.fnh.outputs.need }}" = "false" ]; then
             echo "函式這包${{ steps.fnh.outputs.why }}（指紋 ${{ steps.fnh.outputs.hash }}），這次只部署網頁和規則" | tee -a "$GITHUB_STEP_SUMMARY"
             npx firebase deploy --project prod --only hosting,firestore,database --non-interactive --force

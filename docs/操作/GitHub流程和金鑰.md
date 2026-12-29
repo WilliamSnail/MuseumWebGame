@@ -9,7 +9,7 @@
   - `DISCORD_BOT_TOKEN`：Yuga Bot 的 token。
   - `DISCORD_CHANNEL_ID`：發公告的頻道。
   - `FIREBASE_SERVICE_ACCOUNT`：正式 Firebase 的服務帳號。
-  - `ANNOUNCE_KEY_HASH`：公告小入口用的（`公告從Homelab發.md`）。還沒放也能部署。
+  - `YUGA_BOT_ANNOUNCE_KEY_HASH`：公告小入口用的（`公告從Homelab發.md`）。還沒放也能部署。
 - **AI 拿不到、也不要拿**：不要叫翊文貼 token，不要寫進 repo、`.env`、日誌、聊天（`docs/規則/界線.md`）。
 - 流程在 GitHub 的機器上跑，那邊才讀得到金鑰。AI 只負責「按下去」和「傳要發的文字」。
 

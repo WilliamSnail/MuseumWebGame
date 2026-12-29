@@ -122,6 +122,7 @@ function world(over = {}) {
     assert.match(read("functions/index.js"), /export \{ announceIn \} from "\.\/discord\/announce_in\.js"/);
     const yml = read(".github/workflows/deploy.yml");
     assert.ok(yml.includes("ANNOUNCE_KEY_HASH=%s"));
+    assert.ok(yml.includes("secrets.YUGA_BOT_ANNOUNCE_KEY_HASH") && yml.includes("grep -Eqx '[0-9a-f]{64}'"), "讀翊文貼的那個名字，格式不對不寫");
     assert.ok(!/defineSecret\(/.test(read("functions/discord/announce_in.js")));
   });
   console.log(`announce_in ok（${n} 項）`);
