@@ -5,6 +5,7 @@ let n = 0;
 const test = (name, fn) => { fn(); n++; console.log("✓ " + name); };
 const at = hm => Date.parse(`2026-12-28T${hm}:00+08:00`);
 
+const P = (screen, what, sizes = ["phone"]) => ({ screen, what, sizes, jobs: [] });
 test("06:30 以後、今天沒看過、main 有新合併才跑；手動按的一定跑", () => {
   assert.strictEqual(D.due(at("06:29"), {}, "a").go, false);
   assert.strictEqual(D.due(at("06:30"), {}, "a").go, true);
@@ -34,14 +35,32 @@ test("版面和要登入的：讀出哪個畫面、哪個大小，不抄畫面�
   assert.deepStrictEqual(whole.map(p => p.screen + p.what), ["借佩佩檢查沒過"]);
 });
 
-test("少了一份、點擊檢查一格都沒量到：算沒跑完，整組重跑", () => {
+test("超時、少一份：寫成沒跑完，只重跑那一份的畫面", () => {
+  const jobs = [{ name: "1（1 個畫面）", cmd: ["a", "--screens", "lobby"] }, { name: "4（2 個畫面）", cmd: ["a", "--screens", "bank:首頁,title"] }, { name: "立體動畫3", cmd: ["b"] }];
+  const parts = D.partsOf(jobs), ok = "# 1（1 個畫面）｜結束碼 0｜1 秒";
+  const late = D.problems("ui", [], [ok, "# 4（2 個畫面）｜結束碼 null｜1440 秒\n✗ 24 分鐘還沒量完，先停"], 2, ["立體動畫3"]);
+  assert.deepStrictEqual(late.map(p => p.screen + p.what), ["其中一份沒跑完", "立體動畫3沒跑完"]);
+  assert.strictEqual(D.retryScreens("ui", late, parts), "bank:首頁,title,立體動畫");
+  const cell = D.problems("ui", [], ["# 4（2 個畫面）｜結束碼 1｜9 秒\n✗ 沒測到 1 格（超過 180 秒沒量完）：\n   title@phone（卡在：開畫面）"], 0);
+  assert.deepStrictEqual(cell.map(p => [p.screen, p.what, p.sizes]), [["title", "沒跑完", ["phone"]]]);
+});
+
+test("第二次沒跑完：不算壞、也不算過了", () => {
+  const j = D.judge([P("title", "字太淡"), P("其中一份", "沒跑完")], [P("其中一份", "沒跑完")]);
+  assert.deepStrictEqual([j.broken, j.flaky], [[], []]);
+  assert.deepStrictEqual(j.unfinished.map(p => p.screen), ["其中一份", "title"]);
+  const results = [{ kind: "ui", id: 1, url: "u", broken: [], unfinished: j.unfinished, flaky: [] }];
+  const body = D.issueText(results, "abc", "").body;
+  assert.ok(body.includes("沒跑完（超過時間") && !body.includes("兩次都沒過") && D.red(results), body);
+});
+
+test("少了一份、點擊檢查一格都沒量到：算沒跑完，認不出是哪一份就整組重跑", () => {
   const l = D.problems("ui", [], ["# 大標誌｜結束碼 0｜1 秒"], 1);
   assert.strictEqual(l[0].screen, "整組");
   assert.strictEqual(D.retryScreens("ui", l), "");
   assert.strictEqual(D.problems("reach", [], [], 0).length, 1);
 });
 
-const P = (screen, what, sizes = ["phone"]) => ({ screen, what, sizes, job: "" });
 test("兩次都有才算壞，只有一次記成不穩", () => {
   const j = D.judge([P("a", "點不到"), P("b", "字疊字")], [P("a", "點不到"), P("c", "出錯")]);
   assert.deepStrictEqual(j.broken.map(p => p.screen), ["a"]);
