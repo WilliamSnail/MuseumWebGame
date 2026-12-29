@@ -1,10 +1,11 @@
 // 公告的小程式（tools/content/discord/announce_remote.cjs）對假的接收端：真的開程式跑，只連 127.0.0.1。Node 20 也要過
-const assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path");
-const { spawn } = require("child_process");
+const assert = require("assert"), fs = require("fs"), path = require("path");
+const { spawn } = require("../../tools/dev/child.cjs");
+const { tmpDir } = require("../tmp_dir.cjs");
 const { startReceiver } = require("../../tools/content/discord/announce_receiver.cjs");
 const PROG = path.join(__dirname, "..", "..", "tools", "content", "discord", "announce_remote.cjs");
 const KEY = "fake-key-for-tests-only-000000";
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "announce-"));
+const tmp = tmpDir("announce-");
 // 台灣時間的 "YYYY-MM-DD HH:MM"
 const at = min => new Date(Date.now() + 8 * 3600e3 + min * 60000).toISOString().slice(0, 16).replace("T", " ");
 const write = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); return f; };
@@ -151,5 +152,4 @@ T("活動的編號入口收得下", () => {
     console.log(`announce_remote ok（${pass} 項，Node ${process.versions.node}）`);
   } catch (e) { console.error("✗ " + (e.stack || e.message)); process.exitCode = 1; }
   await box.close();
-  fs.rmSync(tmp, { recursive: true, force: true });
 })();
