@@ -219,7 +219,7 @@ export async function holdRun(nowMs) {
   // 該登記卻沒登記的（登記的規則後來才補上、人又沒再上線，例如 12-24 以前開的保證金帳戶單）：每小時掃一次錢包，碰一下就會登記
   if (Math.floor(nowMs / 60000) % 60 === 0) {
     const had = new Set(ks.docs.map(d => d.id)), day = taipeiDay(nowMs);
-    for (const ref of await db().collection("casinoWallets").listDocuments()) { // 只拿名單，一次讀一個：copyTick 只有 256 MiB
+    for (const ref of await db().collection("casinoWallets").listDocuments()) { // 只拿名單，一次讀一個，省記憶體（copyTick 是 512 MiB，以前 256 常滿）
       if (had.has(ref.id)) continue;
       try {
         const d = await ref.get(); if (!d.exists) continue;
@@ -232,7 +232,7 @@ export async function holdRun(nowMs) {
   for (const d of ks.docs) { try { await playCore({ uid: d.id, nick: (d.data() || {}).nick || "" }, null, {}, () => ({ ok: true })); n++; } catch (e) { console.warn("copyTick 留倉", d.id, e && e.message); } }
   return [n ? "留倉 " + n + " 位" : "", add ? "補登記 " + add + " 位" : ""].filter(Boolean).join("、");
 }
-export const copyTick = onSchedule({ schedule: "* * * * *", timeZone: "Asia/Taipei", retryCount: 0, timeoutSeconds: 120 }, async () => {
+export const copyTick = onSchedule({ schedule: "* * * * *", timeZone: "Asia/Taipei", retryCount: 0, timeoutSeconds: 120, memory: "512MiB" }, async () => {
   const now0 = Date.now();
   let fx = ""; try { fx = await fxRun(now0); } catch (e) { console.warn("外匯抓價失敗", e && e.message); } // 外匯每分鐘的匯率（決定 0171）：不另開排程，併在這裡
   let hold = ""; try { hold = await holdRun(now0); } catch (e) { console.warn("留倉掃描失敗", e && e.message); }
