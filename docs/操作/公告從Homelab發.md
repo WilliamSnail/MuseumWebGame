@@ -1,6 +1,6 @@
 # 公告從 Homelab 發：給 Ludi 和 Homelab 的說明
 
-> 狀態（2026-12-29）：手動的 12-29 上線了。定時的還沒換手，照舊從 GitHub 發。
+> 狀態（2026-12-29）：手動的 12-29 上線了。定時的 **12-31 12:00 起**由小程式發，之前的還是 GitHub 發；今日館訊永遠是 GitHub。
 
 佩佩博物館的 Discord 公告，改由 Homelab 的一支小程式送出，Yuga Bot 發到頻道。為什麼這樣做：決定 0293。設計：`docs/規劃/多人/Discord聯動規劃.md`〈公告從 Homelab 發〉。
 
@@ -126,7 +126,7 @@ Functions 的 `announceIn`（`functions/discord/announce_in.js`，判斷在 `ann
 
 ## 定時的怎麼換手
 
-`content/schedule/announce.json` 有兩格「外部接手時間」「外部交回時間」，現在都是空的。
+`content/schedule/announce.json` 有兩格「外部接手時間」「外部交回時間」，接手 12-29 填了 `2026-12-31 12:00`，交回是空的。
 
 - 都空的：定時的全部由 GitHub 發，小程式的定時什麼都不發。
 - 填了接手（`2027-01-05 20:00` 這種寫法）：那時起的由小程式發，之前的由 GitHub 發。兩邊用同一支判斷（`announce.cjs` 的 `ownerOf`）。
