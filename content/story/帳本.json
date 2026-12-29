@@ -4893,7 +4893,8 @@
         "d4：照劇本（跨年夜有人應聲）；季節線「替牠寫個名字」放書：跨年夜，第五張說：你們那邊比較早過年，替我看看明年長怎樣；最後壹行：名單上那個沒名字的，過年要叫什麼？；倒數的時候，櫃台沒有人，過冬名單攤在那裡，筆自己滾到沒有名字的那壹格，停住；fest craft 跨年夜動手日帶到",
         "d5：照劇本（元旦夢與名字被收走，文化部進館蓋章）；支線文化部的補助：進館，簽名欄空著名字（劇本有，照放）；fest job 元旦委託日帶到；收伏筆 f-grant-taken（c-grant-taken：收走的不壹定是錢，收走的是名字）",
         "d6：照劇本（輪流唱、鉛筆寫回名字、堂主那杯）；events coopBoost 連假的壹起下去",
-        "d7：照劇本（輪到你唱，收 m-song，understand 抄 day:brief）；週日結局書、主線章節書、answer"
+        "d7：照劇本（輪到你唱，收 m-song，understand 抄 day:brief）；週日結局書、主線章節書、answer",
+        "d3：照劇本（館藏日鑑定手冊〈不可名狀〉）；書 3a 鑑定參觀日；房間 handbook（必寫三句、san 0/1D4、c-relic-blank）；特展 s3a 不可名狀那壹頁（svg）、s3b 〈不可名狀〉館藏、s3c 鑑定參觀日的長桌（svg）、s3d 排在最後的那壹隻；npc 劇情日 cellar 由 number 的 cellar 任務和書帶到；任務 clerk read、postman show、number cellar、scale stockLook、hall hug、yuga casino（梗：年底作帳）"
       ],
       "memes": [
         "d1：立法院本會期延會到 12-31、最後壹次院會法案大清倉（只取「延到月底、最後壹天全部清掉」）→ 堂主 food 任務（不寫人名黨名，不選邊）",
