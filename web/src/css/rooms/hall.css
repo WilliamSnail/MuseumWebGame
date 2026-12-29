@@ -31,8 +31,9 @@ body[data-screen="hall"] { background: radial-gradient(36% 44% at 26% 4%, #ffd98
 /* ---------- 牆：紅花紋壁紙，下緣壹條木頭牆裙 ---------- */
 .xh-wall { position: relative; isolation: isolate; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); color: var(--paper); background: radial-gradient(70% 60% at 50% 45%, #ffe2a044, #0000 75%), url(/kit/wine.webp) 0 0 / 220px; }
 .xh-wall::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 104px; background: linear-gradient(#0000 26px, #0005 27px, #0000 60px), linear-gradient(#3a2413 0 6px, #c79a4c 6px 8px, #51331b 8px 24px, #24140a 24px 27px, #8a6038 27px, #5d3c20); }
-.xh-up { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: start; gap: 18px; padding: 14px 20px 0; }
-.xh-left { display: flex; align-items: center; gap: 12px; min-width: 0; } .xh-plates { min-width: 0; }
+/* 兩邊先拿到自己要的寬，中間的旗子用剩下的：畫和紙變多時不會壓到旗子（12-28） */
+.xh-up { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: start; gap: 18px; padding: 14px 20px 0; }
+.xh-left { display: flex; align-items: center; gap: 12px; min-width: 0; } .xh-plates { min-width: 0; max-width: 230px; }
 .xh-score { flex: none; display: grid; justify-items: center; align-content: center; width: 112px; height: 112px; border-radius: 50%; background: url(/ui_skin/ui2-lobby-badge.webp) center / 100% 100%; text-shadow: 0 2px 4px #000; } .xh-score small { font-size: var(--type-small); } .xh-score b { font: 700 40px/1 Georgia, serif; color: #ffe39a; } .xh-score span { font-size: var(--type-tiny); color: #e0c999; } /* 字級略過：評分 */
 .xh-own-b { display: grid; justify-items: start; gap: 4px; max-width: 100%; min-height: 44px; padding: 2px; border: 0; background: none; color: inherit; } .xh-own-b:hover { filter: brightness(1.15); } .xh-own-b .hall-plate { max-width: 100%; box-sizing: border-box; } .xh-own-b .hall-plate b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xh-mid { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; min-width: 0; }
@@ -44,6 +45,7 @@ body[data-screen="hall"] { background: radial-gradient(36% 44% at 26% 4%, #ffd98
 .xh-pic i { display: block; box-sizing: border-box; width: 84px; height: 94px; border: 12px solid transparent; border-image: url(/ui_skin/ui2-frame.webp) 34 stretch; background: #efe5cf; background-clip: padding-box; filter: drop-shadow(0 6px 6px #000a); overflow: hidden; } .xh-pic i svg { display: block; width: 100%; height: 100%; } .xh-pic span, .xh-pic small { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-tiny); }
 .xh-pic { position: relative; } .xh-pic small { position: absolute; top: 3px; padding: 1px 7px; border-radius: 3px; background: #7a2230; color: #ffe9b8; box-shadow: 0 1px 3px #0009; } .xh-wall .xh-pic span { text-shadow: 0 1px 2px #000; }
 .xh-paper { align-content: center; width: 78px; min-height: 94px; background: url(/ui_skin/ui2-note-1.webp) center / 100% 100%; color: var(--ink); } .xh-paper b { font-size: var(--type-small); } .xh-paper span { font-size: var(--type-tiny); }
+.xh-papers { flex: none; display: grid; gap: 4px; align-content: start; } .xh-papers .xh-paper { min-height: 52px; height: auto; gap: 0; line-height: 1.25; } /* 兩張紙疊成壹欄，省壹張的寬 */
 
 /* 換了花畫框（.orn）：框往外長壹成，畫露出來的跟原本壹樣大。圖 400×440、中間的洞 240×280（tools/assets/orn_frame.py），往外的百分比就是照這個比例 */
 .xh-pic.orn { gap: 10px; padding-top: 5px; } .xh-pic.orn i { position: relative; border-image: none; overflow: visible; } .xh-pic.orn i::after { content: ""; position: absolute; inset: -28.571% -33.333%; background: var(--fr) center / 100% 100%; } .xh-pics-in:has(.orn) { gap: 18px; } .xh-gal:has(.orn) { gap: 12px 20px; padding-left: 8px; } @media (max-width: 999px) { .xh-gal:has(.orn) { column-gap: 16px; padding-left: 7px; } .xh-gal .xh-pic.orn { width: 78px; } .xh-gal .xh-pic.orn i { width: 74px; height: 83px; border-width: 10.5px; } }
@@ -129,8 +131,22 @@ body[data-screen="hall"] { background: radial-gradient(36% 44% at 26% 4%, #ffd98
 }
 /* ---------- 手機的排法 ---------- */
 @media (max-width: 1250px) { .xh-body { grid-template-columns: 252px minmax(0, 1fr); } .xh-tab { border-width: 0 13px; padding: 0; } .xh-tab.pick img { width: 28px; height: 28px; } .xh-gap { display: none; } .xh-shelf .strip-hint { display: none; } .xh-pics-in .xh-pic:nth-of-type(n+3) { display: none; } }
-/* 牆不夠寬：名牌放到評分下面，三欄各佔自己的寬，主題不會被名牌和畫壓到（12-24） */
-@media (min-width: 1000px) and (max-width: 1250px) { .xh-up { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; } .xh-left { flex-direction: column; gap: 4px; } .xh-left:has(.xh-plates) .xh-score { width: 76px; height: 76px; } .xh-left:has(.xh-plates) .xh-score > span { display: none; } }
+/* 牆不夠寬（看牆的寬，不看視窗）：旗子和展期小牌橫著放最上面壹整排，下面才是評分、名牌、畫。
+   原本三樣擠同壹排，畫和紙多的時候旗子只剩壹條，字往下排、把展台擠到不見（12-28） */
+@media (min-width: 1000px) { .xh-wall { container: xh-wall / inline-size; } }
+@media (min-width: 1000px) and (min-height: 701px) { @container xh-wall (max-width: 1130px) {
+  .xh-up { grid-template: "mid mid" auto "left pics" auto / minmax(0, 1fr) auto; gap: 8px 12px; padding: 8px 16px 0; }
+  .xh-left { grid-area: left; } .xh-pics { grid-area: pics; } .xh-mid { grid-area: mid; display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .xh-flag, .xh-flag.on { flex: 0 1 auto; min-width: 0; max-width: none; padding: 4px 26px 6px; } .xh-flag small, .xh-flag h2 { display: inline; vertical-align: middle; } .xh-flag small { margin-right: 8px; } .xh-flag h2, .xh-flag.on h2 { font-size: 24px; } .xh-flag:not(.on) { padding: 4px 12px 6px; text-wrap: balance; } .xh-flag:not(.on) h2 { font-size: 19px; } .xh-flag p { font-size: var(--type-small); line-height: 1.4; } .xh-show { flex: none; } /* 字級略過：大旗、評分 */
+  .xh-main:has(> .xh-shelf.more) .xh-mid { display: none; } /* 打開篩選多兩排，布條那排先收起來，展台才不會變矮 */
+  .xh-score { width: 88px; height: 88px; } .xh-score b { font-size: 32px; } .xh-score span { display: none; } /* 字級略過：大旗、評分 */
+} } /* 字級略過：大旗、評分 */
+@media (min-width: 1000px) and (max-height: 700px) { .xh-papers { gap: 2px; } .xh-papers .xh-paper { min-height: 0; height: 44px; padding: 2px; line-height: 1.15; } } /* 兩張紙加起來跟畫壹樣高，不佔展台的地方 */
+/* 又窄又矮：只剩壹排，評分縮小（再窄，名牌放到評分下面），旗子只有名字（條件在左邊的主題卡） */
+@media (min-width: 1000px) and (max-height: 700px) { @container xh-wall (max-width: 860px) {
+  .xh-up { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; } .xh-left { gap: 6px; } .xh-left:has(.xh-plates) .xh-score { width: 56px; height: 56px; } .xh-left:has(.xh-plates) .xh-score :is(small, span) { display: none; } .xh-left:has(.xh-plates) .xh-score b { font-size: 24px; } /* 字級略過：大旗、評分 */
+  .xh-flag.on { padding: 2px 12px 4px; } .xh-flag.on h2 { font-size: 21px; letter-spacing: .04em; } .xh-show { padding: 0 8px; } /* 字級略過：大旗、評分 */
+} @container xh-wall (max-width: 760px) { .xh-left { flex-direction: column; gap: 2px; } } } /* 字級略過：大旗、評分 */
 /* 更矮的視窗（1366×650 這種）：旗子只留主題名，條件在左邊的主題卡 */
 @media (min-width: 1000px) and (max-height: 700px) { .xh-flag small, .xh-flag p { display: none; } .xh-flag h2 { margin: 0; } .xh-flag.on { padding: 2px 46px 5px; } .xh-show { min-height: 40px; } .xh-wall .xh-pic span, .xh-wall .xh-pic small { display: none; } .xh-score { width: 76px; height: 76px; } }
 @media (max-width: 999px) {

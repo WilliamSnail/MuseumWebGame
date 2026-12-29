@@ -154,7 +154,8 @@ function openWall() {
 function wallPics() {
   const box = h("div", { class: "xh-pics-in" }), rep = ADDONS.hallReport && ADDONS.hallReport(), show = ADDONS.hallShow && ADDONS.hallShow();
   const draw = () => { const art = myArt(), n = show && show.posters.length, more = art.length > 3;
-    box.replaceChildren(...art.slice(0, 3).map(artPic), ...[rep || myReports().length ? paper("探險報告", !rep ? "掛上" : rep.floors && rep.floors.length ? `B${Math.max(...rep.floors)}` : "打開", openWall) : null, n || more ? paper(n ? "辦過的展" : "全部的畫", n ? `${n} 場` : `${art.length} 幅`, openWall) : null].filter(Boolean)); };
+    const papers = [rep || myReports().length ? paper("探險報告", !rep ? "掛上" : rep.floors && rep.floors.length ? `B${Math.max(...rep.floors)}` : "打開", openWall) : null, n || more ? paper(n ? "辦過的展" : "全部的畫", n ? `${n} 場` : `${art.length} 幅`, openWall) : null].filter(Boolean);
+    box.replaceChildren(...art.slice(0, 3).map(artPic), ...(papers.length > 1 ? [h("div", { class: "xh-papers" }, papers)] : papers)); };
   if (!isFree(P) && collectOn()) { artMarketOpen(); onArt(draw); }
   draw();
   return box;

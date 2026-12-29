@@ -8,13 +8,13 @@
 // ================================================================
 import { CELLAR } from "../../../../shared/cellar/text.js";
 import { crewBoost, crewCall, crewCover, crewUnit } from "../../../../shared/cellar/crew.js";
-import { traitSum } from "../../../../shared/core/logic_base.js";
+import { hashStr, traitSum } from "../../../../shared/core/logic_base.js";
 import { scCanGo, scGuard, scPlaces, scRoomScene, scSee, SCENE_ART } from "../../../../shared/cellar/scene.js";
 import { scFind, scOfDay } from "../../../../shared/cellar/scene_day.js";
 import { SCENE_DAY, SCENE_FLOORS, SCENE_TRY } from "../../../../shared/cellar/scene_try.js";
 import { SCENE_MAPS } from "../../../../shared/cellar/scene_maps.js";
 import { SCENE_POOL } from "../../../../shared/cellar/scene_pool.js";
-import { roomOpen, roomsLeft, sceneDone, startStoryRoom, storyWeek, taskDone } from "../../../../shared/story/core.js";
+import { roomOpen, roomsLeft, sceneDone, startStoryRoom, storyWeek, taskDone, todayTaken } from "../../../../shared/story/core.js";
 import { storyState } from "../../../../shared/story/state.js";
 import { startTrial, trialRooms, trialState } from "../../../../shared/core/shop.js";
 import { fetchKey, fetchMark, fetchOf } from "../../../../shared/story/fetch.js";
@@ -73,7 +73,7 @@ export async function mountCrate(root, o = {}) {
   // 今天的場景（每日檔的 cellarScene；還沒有的日子，試玩用示範的）、這週慢慢變的那樣東西擺在常設房裡、任務要找的東西
   //   壹起下去的照出發那天（dayOf）：過了早上五點，今天的清單裡沒有昨天的場景，箱子上的日期也不壹樣（12-25）
   const dayOn = d => scOfDay(d === todayStr() ? curWeek() : P && !isFree(P) ? storyWeek(STORY_LIB, d, P) : null, d, o.trial ? SCENE_DAY : null); // 試玩：五層都打開，每層壹場示範
-  const here = dayOn(todayStr()), { W, D, day, bases, gates, scenes } = here, base = bases[1], dayOf = id => { const d = bpDay(id); return !d || d === here.date ? here : dayOn(d); }, sceneOfRun = run => trialScene(run.scene) || scFind(dayOf(run.id), run.scene); // 隊伍的那場是哪個場景：走下樓、進場、補算都問這支
+  const here = dayOn(todayStr()), { W, D, day, mach, bases, gates, scenes } = here, base = bases[1], dayOf = id => { const d = bpDay(id); return !d || d === here.date ? here : dayOn(d); }, sceneOfRun = run => trialScene(run.scene) || scFind(dayOf(run.id), run.scene); // 隊伍的那場是哪個場景：走下樓、進場、補算都問這支
   const jobs = D ? D.daily.filter(t => t.kind === "fetch" && !taskDone(P, t)).map(t => fetchOf(t, W)).filter(Boolean) : [], wantIn = sc => jobs.filter(j => (j.scene ? j.scene === sc.id : sc.put.some(p => p.id === j.id))).map(j => j.id).concat(sc === SCENE_DAY ? sc.put.filter(p => p.want).map(p => p.id) : []);
   const sceneOf = id => scenes.find(x => x.id === id) || base;
   // 每週多出來的房間、本週異狀、試煉房間：還是原本的卡片房間，只是入口搬到這裡。找過的不列。壹起下去的時候只列試煉（劇情的房間是壹個人走的）
@@ -83,7 +83,7 @@ export async function mountCrate(root, o = {}) {
   const roomsOf = f => (o.trial ? [] : (W && !people.ready() ? roomsLeft(P, W).filter(r => r.floor === f.n).sort((a, b) => (b.day === W.dayNo) - (a.day === W.dayNo) || !!b.anomaly - !!a.anomaly || (a.day || 0) - (b.day || 0)).map(r => ({ id: "room:" + r.id, room: r.id, title: r.title, when: r.day === W.dayNo ? "today" : "week", say: r.anomaly && W.anomaly ? W.anomaly.text.join("") : r.hint || "" })) : []).concat(trialsOf(f)));
   const trialScene = id => { const r = trialRooms().find(x => "room:" + x.id === id); return r ? scRoomScene(r, "", true) : null; };
   const led = sc => !!sc && people.ready() && people.party.scene === sc.id;
-  const places = f => scPlaces({ today: day && day.floor === f.n ? [day] : [], rooms: roomsOf(f), gate: scCanGo(f.n, best, "gate") || led(gates[f.n]) ? gates[f.n] : null, base: bases[f.n] || null }), canGo = (f, p) => o.trial || !!p.room || scCanGo(f.n, best, p.when === "gate" && people.ready() ? "base" : p.when), // 壹起下去：隊長選了守門，沒走過的也看得到；太深的照別的場景鎖住
+  const places = f => scPlaces({ today: [day, mach].filter(x => x && x.floor === f.n), rooms: roomsOf(f), gate: scCanGo(f.n, best, "gate") || led(gates[f.n]) ? gates[f.n] : null, base: bases[f.n] || null }), canGo = (f, p) => o.trial || !!p.room || scCanGo(f.n, best, p.when === "gate" && people.ready() ? "base" : p.when), // 壹起下去：隊長選了守門，沒走過的也看得到；太深的照別的場景鎖住
     kindOf = (f, p) => (p.when === "base" && scGuard(sceneOf(p.id)) && scCanGo(f.n, best, "gate") ? "gate" : p.when); // 這週直接探索的就是守門：那格直接寫守門，走過的樓層每週都看得到壹格
   let going = base, inRoom = null, was = null; /* was：要接著走的那場（crate_keep.js） */ if (!o.trial && P.cellar && P.cellar.run && P.cellar.run.extra) leaveCellar(P); // inRoom：正在走的是劇情的房間或試煉。上次走到卡片就關掉的：還沒選，當沒來過
    if (o.at && o.at.floor >= 1) { sel = o.at.floor - 1; place = Math.max(0, places(floors[sel]).findIndex(p => p.id === o.at.scene)); } else if (day) sel = Math.max(0, floors.findIndex(x => x.n === day.floor)); // 燈停在任務說的那層；沒有就停在今天有新東西的那層
@@ -117,12 +117,13 @@ export async function mountCrate(root, o = {}) {
     const H = crateHats(o.trial); // 帽子的吊牌（決定 0231），總開關沒開是 null
     const pick = i => { if (busy || i === sel) return; sel = i; place = 0; pickId = ""; snd("click"); view.select(i); drawTags(); drawCard(); };
     const npc = crateNpc({ img: flat }); let still = !from; // 鏡頭還在拉遠的時候，樓層的位置量不準：停了再放上去
-    function drawTags() { if (!still) return; tags.replaceChildren(...floors.map((f, i) => { const b = view.box(i), fresh = places(f).filter(p => p.fresh && p.when !== "trial" && p.when !== "gate" && canGo(f, p) && !(day && p.id === day.id && sceneDone(P, day, todayStr()))).length; return h("button", { type: "button", class: `crate-tag ${f.st}${i === sel ? " on" : ""}`, "aria-pressed": String(i === sel), "aria-label": `B${f.n} ${f.st === "lock" ? "還不能去" : f.name}${fresh ? `，${fresh} 個新的` : ""}`, style: { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }, onClick: () => pick(i) }, h("b", null, "B" + f.n), h("small", null, f.st === "done" ? "走過了" : f.st === "next" ? (o.trial ? "可以試" : "下壹層") : "還沒到"), fresh ? h("i", null, `${fresh} 個新的`) : null, odd && odd.floor === f.n && !big ? h("em", null, "本週異狀") : null, f.st === "done" || o.trial ? null : prize(f.n)); }), npc.el); npc.put(view.npc()); }
+    function drawTags() { if (!still) return; tags.replaceChildren(...floors.map((f, i) => { const b = view.box(i), fresh = places(f).filter(p => p.fresh && p.when !== "trial" && p.when !== "gate" && canGo(f, p) && !sceneDone(P, { id: p.id }, todayStr())).length; return h("button", { type: "button", class: `crate-tag ${f.st}${i === sel ? " on" : ""}`, "aria-pressed": String(i === sel), "aria-label": `B${f.n} ${f.st === "lock" ? "還不能去" : f.name}${fresh ? `，${fresh} 個新的` : ""}`, style: { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }, onClick: () => pick(i) }, h("b", null, "B" + f.n), h("small", null, f.st === "done" ? "走過了" : f.st === "next" ? (o.trial ? "可以試" : "下壹層") : "還沒到"), fresh ? h("i", null, `${fresh} 個新的`) : null, odd && odd.floor === f.n && !big ? h("em", null, "本週異狀") : null, f.st === "done" || o.trial ? null : prize(f.n)); }), npc.el); npc.put(view.npc()); }
     // 這次帶的合起來：力氣加總、三種本事有沒有、招有幾個（crewCover）；缺的寫出來
     const sumRow = n => { if (!team.length) return null; const c = crewCover(crewBoost(crew(n).map(crewUnit), traitSum(P, "power"))); return h("p", { class: "crate-sum" }, h("span", null, "合起來 力氣 ", h("b", null, String(c.power))), [["big", "push", "推手"], ["calm", "calm", "安撫"], ["cheer", "cheer", "鼓舞"]].map(([k, ic, t]) => h("span", { class: c[k] ? "has" : "miss" }, crateIcon(ic), c[k] ? t : "缺" + t)), h("span", null, "招 ", h("b", null, String(c.tricks)))); };
     // 今晚的活動：跟人走完送什麼、箱子多什麼，兩行都寫。矮的手機只放得下壹行（back 那行收起來）：選到有箱子的場寫箱子，其他寫送什麼。平常只在有箱子的場寫壹句
     function tonightRows(p) {
-      if (o.trial) return []; const ev = boxEv({ id: "" }, "x:" + nowMs()), here = !!p && !p.room && ((sceneOf(p.id) || {}).put || []).some(x => x.chest), gift = giftHome(P, tonight()), box = ev || here ? parcelHome(P, ev, todayStr()) : null;
+      if (o.trial) return []; const ev = boxEv({ id: "" }, "x:" + nowMs()), here = !!p && !p.room && ((sceneOf(p.id) || {}).put || []).some(x => x.chest), gift = giftHome(P, tonight()), used = !!p && !p.room && p.when === "today" && todayTaken(P, todayStr()) && !sceneDone(P, { id: p.id }, todayStr()); // 另壹間走過、這間還沒：那份拿過了，寫在布包那行的位置（兩句放不下）
+      const box = used ? h("p", { class: "crate-parcel-tip" }, BD_TEXT.got.todayTaken) : ev || here ? parcelHome(P, ev, todayStr()) : null;
       if (gift && box) (here ? gift : box).classList.add("back"); return [gift, box];
     }
     function drawCard() {
@@ -130,7 +131,7 @@ export async function mountCrate(root, o = {}) {
       const word = lock ? `要先走過 B${f.n - 1}` : none ? "這層還在整理" : !team.length ? "先選佩佩" : `提燈去「${ps[place].title}」`, L = can ? people.label(word) : null, slots = people.quota();
       const go = h("button", { type: "button", class: "crate-go" + (!can || (L && L.off) ? " lock" : L && L.plain ? " plain" : ""), "aria-disabled": (L && L.off) || people.busy ? "true" : null, onClick: () => { if (!L) { enter(ps[place]); return; } people.go(ps[place].id); if (L.off || busy) { snd("error"); return; } people.press(team, bag); } }, L ? L.text : word);
       card.replaceChildren(h("h1", null, h("b", { class: "crate-plate" }, `B${f.n}`), lock ? "？？？" : f.name, h("span", { class: "crate-wits" }, h("i", { "aria-hidden": "true" }), "理智 ", h("b", null, String(P.sanity || 0)))), h("p", { class: "crate-say-floor" }, lock ? "燈還照不到這裡。" : (ps[place] && ps[place].say) || f.say), can || (!lock && !none) ? waysRow(ps[place]) : null,
-        ps.length > 1 || (ps[0] && kindOf(f, ps[0]) === "gate") ? h("div", { class: "crate-places" + (ps.length > 3 ? " many" : ""), role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: `crate-place k-${kindOf(f, p)}` + (i === place ? " on" : ""), onClick: () => { if (people.ready() && !people.lead()) { snd("error"); return; } place = i; pickId = p.id; snd("click"); people.go(p.id); drawCard(); } }, h("small", null, h("i", { "aria-hidden": "true" }), WHEN[kindOf(f, p)], !p.room && wantIn(sceneOf(p.id)).length ? h("em", null, "任務") : null), h("b", null, p.title)))) : null,
+        ps.length > 1 || (ps[0] && kindOf(f, ps[0]) === "gate") ? h("div", { class: "crate-places" + (ps.length > 3 ? " many" : ""), role: "radiogroup", "aria-label": "去哪裡" }, ps.map((p, i) => h("button", { type: "button", role: "radio", "aria-checked": String(i === place), class: `crate-place k-${kindOf(f, p)}` + (i === place ? " on" : ""), onClick: () => { if (people.ready() && !people.lead()) { snd("error"); return; } place = i; pickId = p.id; snd("click"); people.go(p.id); drawCard(); } }, h("small", null, h("i", { "aria-hidden": "true" }), WHEN[kindOf(f, p)], !o.trial && p.when === "today" && !p.room && sceneDone(P, { id: p.id }, todayStr()) ? h("em", { class: "done" }, "走過了") : null, !p.room && wantIn(sceneOf(p.id)).length ? h("em", null, "任務") : null), h("b", null, p.title)))) : null,
         wide0 ? null : lockOn(), ...tonightRows(ps[place]), people.row(host, team[0]),
         // 隊員的抽屜（翊文 12-22：「我們原本不是有一個抽屜造型的嗎」）：整個抽屜都能按，拉開就是選隊員那頁；格子裡是這次帶的佩佩和道具，空格看得出還能放
         h("button", { type: "button", class: "crate-crew", "aria-label": "選佩佩、挑道具" + (bag.length ? "。帶的道具：" + bag.map(id => BD_TEXT.items[id][0]).join("、") : ""), onClick: () => { if (!busy) swap(); } }, h("span", { class: "crate-pull" }, h("i", { "aria-hidden": "true" }, "▲"), "選佩佩"),
@@ -187,10 +188,10 @@ export async function mountCrate(root, o = {}) {
   const chestOn = (sc, id) => (kind, roam, again) => { const put = (sc.put || []).find(p => p.chest); if (o.trial || sc.room || !put) return null; const t = chestSay(P, { day: put.chest, floor: sc.floor || 1, who: me(), ev: (boxEv(sc, id) || {}).id, kind, roam, again }); persist(); return t; };
   // 開到寶箱的那場，問伺服器德州道具有沒有多壹個（同一個箱子一天一次、一天最多幾次，伺服器決定）。沒骰到、拿不到、連不上就什麼都不說
   //   small ＝小寶箱：只有牌桌道具，沒拿到也要說一句；沒登入的也是
-  const askDeck = (box, small) => { const pic = small ? "small" : "big", say = k => (small ? { note: BD_TEXT.got[k], box: pic } : null); return isFree(P) || !NET.loggedIn ? (small ? Promise.resolve(say("deckNoHome")) : null) : Promise.resolve(NET.call("casinoHoldem", { act: "chest", box })).then(x => (!x || !x.ok ? null : x.noWallet ? say("deckNoHome") : x.again ? say("deckSeen") : x.got ? { deck: x.got } : x.done ? { note: BD_TEXT.got.deckDone, box: pic } : x.full ? { note: BD_TEXT.got.deckFull, box: pic } : say("deckNone"))).catch(() => null); };
-  const deckAsk = sc => { const big = crateOnce(r => (r.chest ? askDeck(sc.id, false) : null)), small = crateOnce(r => (r.small ? askDeck(sc.id + ":s", true) : null)); return r => (o.trial || sc.room ? [] : [big(r), small(r)]); };
+  const askDeck = (box, small) => { const pic = small ? "small" : "big", line = k => { const l = BD_TEXT.got[k]; return Array.isArray(l) ? l[(hashStr(`${todayStr()}:${box.replace(/:s2?$/, "")}`) + (box.endsWith(":s2") ? 1 : 0)) % l.length] /* 兩個小寶箱講不同句 */ : l; }, say = k => (small ? { note: line(k), box: pic } : null); return isFree(P) || !NET.loggedIn ? (small ? Promise.resolve(say("deckNoHome")) : null) : Promise.resolve(NET.call("casinoHoldem", { act: "chest", box })).then(x => (!x || !x.ok ? null : x.noWallet ? say("deckNoHome") : x.again ? say("deckSeen") : x.got ? { deck: x.got } : x.done ? { note: line("deckDone"), box: pic } : x.full ? { note: line("deckFull"), box: pic } : say("deckNone"))).catch(() => null); };
+  const deckAsk = sc => { const big = crateOnce(r => (r.chest ? askDeck(sc.id, false) : null)), small = crateOnce(r => (r.small ? askDeck(sc.id + ":s", true) : null)), small2 = crateOnce(r => (r.small2 ? askDeck(sc.id + ":s2", true) : null)); return r => (o.trial || sc.room ? [] : [big(r), small(r), small2(r)]); };
   const extras = (...list) => (list.some(Boolean) ? list.filter(Boolean) : null); // 結果卡晚到的那幾行：各自到各自出
-  const whenOf = (sc, X) => (X.day && sc.id === X.day.id ? "today" : "base"); // 那天的每日場景，還是常設的
+  const whenOf = (sc, X) => ([X.day, X.mach].some(d => d && sc.id === d.id) ? "today" : "base"); // 那天的每日場景，還是常設的
   const settleOf = (sc, id, X = here) => r => { if (demo()) r.crew = demo().crew;
     const Q = o.trial ? JSON.parse(JSON.stringify(P)) : P, g = crateSettle(Q, sc, Object.assign({ id }, r, sc.room ? { over: r.over === "win" || r.settled ? "room" : r.over, settled: false } : {}), /* 試煉：路上只算扣掉的，獎勵在卡片裡 */ { day: todayStr(), from: X.date, when: whenOf(sc, X), boost: tonight(String(id)), trial: !!o.trial, ev: boxEv(sc, id), who: me() });
     const deck = deckAsk(sc);

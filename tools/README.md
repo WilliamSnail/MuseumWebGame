@@ -92,7 +92,7 @@
 | 量某個畫面放著不動時瀏覽器有多忙（重畫幾次、幾毫秒、顯示卡用掉幾 %；改前改後比效能）。自己的工具要量顯示卡，用 `tools/dev/gpu_use.cjs` 的 `meter` | `node tools/dev/perf_idle.cjs "http://localhost:5287/?x=1#lobby" --size 1920x1080 --secs 10`；加 `--top 15` 列出最吃 CPU 的函式，加 `--js "…"` 先在頁面跑一段（例如停掉動畫比較），加 `--after "…"` 量完印出頁面上的值 |
 | 量立體的牌桌、骰子、手作坊的帽子打開時，平面的會不會先閃一下、時間花在哪 | `node tools/dev/perf_gl.cjs 21點`（或 `賽跑`：連跑 60 秒看順不順、`骰子`、`自動骰`、`帽子`；`--cold` 是一進館就打開） |
 | 量賽馬跑的時候卡不卡，分開寫「掉幀」和「停著等伺服器」 | `node tools/dev/perf_race.cjs --lag 0.2,1.5,3 --list`（假伺服器回得慢幾秒；`perf_race` 一次約 40 秒）；隨機賽道跑一整場、量平均幾格和三角形：加 `--course 7x105 --size 375x740 --sec 75`；再加 `--why`，最久的幾格會寫瀏覽器在忙什麼、停在哪支函式（錄的時候會變慢，秒數只能看比例） |
-| 離開地下的立體棋盤會不會卡住、記憶體有沒有一直漲；卡住就印現場 | `node tools/dev/board_leave.cjs --mode app`（跟玩家一樣在同一頁進出）；`--mode nav` 每次換網頁；`--mode check --screens a,b --sizes phone,desktop` 照版面檢查的順序；小測試機用內顯加 `--igpu` |
+| 離開地下的立體棋盤會不會卡住、記憶體有沒有一直漲；卡住就印現場 | `node tools/dev/board_leave.cjs --mode app`（跟玩家一樣在同一頁進出）；`--mode nav` 每次換網頁；`--mode check --screens a,b --sizes phone,desktop` 照版面檢查的順序；Homelab-testbed 用內顯加 `--igpu` |
 | **賽馬改伺服器或改畫面的催，好幾個人同時在場會不會卡**（開不開得出名次、帳對不對、交易鎖逾時幾行） | 先 `npm run local -- --set 3 --port 5393`（背景），再 `node tools/dev/race_load.cjs --set 3 --port 5393 --repeat 2`（2 個畫面＋6 個只叫 Functions 的帳號、每輪 3 場，約 8 分鐘） |
 | **單人 21 點連按「要牌」會不會卡**：最慢的幾格在忙什麼（哪個函式、顯示卡在做什麼）。用假牌局，每次發一樣的牌 | `npm run qa:bj-lag -- --url http://localhost:5520`（`--size 375x740 --slow 4` 像手機、`--cold` 一進遊戲就衝進賭場、`--gpu` 看顯示卡） |
 | 布包和裡面東西的小圖，照立體的樣子拍（改了造型就重拍；先開 dev server） | `node tools/dev/shot/things_shot.cjs 5399` |
@@ -113,7 +113,7 @@
 | **手機手指往上推，捲不捲得動**、按住有沒有反應（模擬手指，印出哪個框捲了多少） | `node tools/check/touch_scroll.cjs --screen pillow --at ".pl-stage"` |
 | 手作坊說明卡的立體帽子一張照完：每頂平常的樣子、發動的動作四個時間點 | `npm run shot -- "http://localhost:5173/?hs=0-14#workshop:hats" --size 1400x1000 --js tools/dev/shot/hat_sheet.page.js` |
 | 量每頂帽子的平面圖實際多大（加新帽子、改畫法要重跑） | `npm run heavy -- run node tools/assets/hat_fit.cjs` |
-| **立體動畫（three.js）拍照**：每一種照幾個時間點，看有沒有演、演完收乾淨（開著「減少動態」跑，照演）。改了 `web/src/fx/*_3d.js` 就跑。速度不能用這支量（GitHub 沒有顯示卡） | `npm run cloud -- ui --screens 立體動畫:展廳亮燈 --photos 資料夾`，全部就寫 `立體動畫`（`tools/check/fx_shot.cjs`；加一種在 `CASES` 加一行）。全部跑時拆成幾份（`cloud_check.cjs` 的 `FX_PARTS`），某份超過 10 分鐘就加一份 |
+| **立體動畫（three.js）拍照**：每一種照幾個時間點，看有沒有演、演完收乾淨（開著「減少動態」跑，照演）。改了 `web/src/fx/*_3d.js` 就跑。速度不能用這支量（GitHub 沒有顯示卡）。每開一次網頁都用新的瀏覽器、限時 180 秒；`--same` 是同一個瀏覽器、只記錄不擋（每天那份「換頁卡不卡」） | `npm run cloud -- ui --screens 立體動畫:展廳亮燈 --photos 資料夾`，全部就寫 `立體動畫`（`tools/check/fx_shot.cjs`；加一種在 `CASES` 加一行）。全部跑時拆成幾份（`cloud_check.cjs` 的 `FX_PARTS`），某份超過 10 分鐘就加一份 |
 | 裝置開著「減少動態」時，賽馬和拆布包照樣演、演得完、按鈕不卡住 | `npm run cloud -- ui --screens 減少動態 --photos 資料夾`（`tools/check/motion_walk.cjs`） |
 | **籌碼怎麼掉，先算好存成數字**：用物理套件算六種掉法，寫進 `web/src/rooms/casino/casino_chip_fall.js`，遊戲只照著播。想換重力、高度才跑；套件要另外裝，不進 package.json | `node tools/dev/chip_fall_bake.cjs`（怎麼裝看檔頭） |
 | 有檔案沒載到時玩家看到什麼：打包版一次擋一個檔，看「重新整理」看不看得到、按不按得到、檔案回來後開不開得了館；也看網路很慢、後來才載的沒載到 | `npm run cloud -- ui --screens 檔案沒載到 --photos 資料夾`（`tools/check/load_fail_check.cjs`） |
@@ -123,10 +123,10 @@
 | 賭場等待的大標誌淡出有沒有演對：照三張（等、淡到一半、淡完），淡到一半真的按籌碼，換頁籤、關掉、出錯都要收乾淨 | `npm run cloud -- ui --screens 大標誌 --photos 資料夾`（`tools/check/casino_wait_check.cjs`，在 GitHub 上跑；`cloud -- ui` 全部跑的時候也會帶到） |
 | **銀行有沒有按到舊資料**：同一筆新資料，用「只換有變的」和「整頁重做」各畫一次，每顆按鈕都按，比對送出去的東西、按完的畫面。改了銀行的畫面上線前跑（只跑改到的頁籤；全部要跑就一次兩三個頁籤） | `npm run bank:same -- --tabs stock,save`（`tools/check/patch_same.cjs`；測試資料在 `bank_cases.cjs`，查到新的壞法就加一種） |
 | **銀行資料一直在更新時還好不好用**：按著的時候剛好更新、連續更新 40 次看計時器、捲動、鍵盤焦點。改了 `quiet_patch.js`、`quiet_render.js`、銀行的外框，上線前跑（約一分鐘） | `npm run bank:live`（`tools/check/bank_live.cjs`） |
-| **一個指令，哪裡有空就送哪裡跑測試**：`npm run send`。整套測試和打包先給小測試機、桌機備用；改到畫面的版面和點擊送 GitHub，`--screens` 只先看幾個。同一份過了當天不再跑；沒看到「過了」一律當沒測到。不取代 CI | `tools/dev/send.cjs` |
-| **整套測試和打包，送到家裡的小測試機跑**（決定 0289；那台 8 緒、最多 6 GB，整套約 90 秒）：只送提交過的、先併最新的 main、大件一次一個；量幾個畫面的版面（12 個內）、點擊（6 個內，`--jobs 1`）是小件，可以跟一件大的同時跑、記憶體不夠會說。不取代 CI。主機別名放環境變數 `MUSEUM_BOX` 或主資料夾 `.claude/box.json`（`{ "host": "別名" }`），沒接的電腦會說一聲 | `npm run box`、`npm run box -- econ:check`、`npm run box -- run node 腳本.cjs`（`tools/dev/box.cjs`、`box_remote.cjs`） |
-| **PR 貼標籤就送小測試機**：`dev/relay.cjs` 在那台常駐，查過作者和版本才用 `box.cjs --sha` 跑、結果寫回 PR；`dev/relay_ssh.cjs` 讓 PR 的程式換另一個帳號跑。做法和安全：`docs/操作/小測試機轉送.md` | `tools/dev/relay.cjs`、`relay_ssh.cjs` |
-| **在小測試機開整個遊戲**，瀏覽器開在這台（決定 0290）：一行開好、接好連接埠；`--stop` 或停掉指令就兩邊收乾淨；跟整套測試排同一個隊 | `npm run box -- game`（放背景跑）、`npm run box -- game --stop` |
+| **一個指令，哪裡有空就送哪裡跑測試**：`npm run send`。整套測試和打包先給 Homelab-testbed、桌機備用；改到畫面的版面和點擊送 GitHub，`--screens` 只先看幾個。同一份過了當天不再跑；沒看到「過了」一律當沒測到。不取代 CI | `tools/dev/send.cjs` |
+| **整套測試和打包，送到家裡的 Homelab-testbed 跑**（決定 0289；那台 8 緒、最多 6 GB，整套約 90 秒）：只送提交過的、先併最新的 main、大件一次一個；量幾個畫面的版面（12 個內）、點擊（6 個內，`--jobs 1`）是小件，可以跟一件大的同時跑、記憶體不夠會說。不取代 CI。主機別名放環境變數 `MUSEUM_BOX` 或主資料夾 `.claude/box.json`（`{ "host": "別名" }`），沒接的電腦會說一聲 | `npm run box`、`npm run box -- econ:check`、`npm run box -- run node 腳本.cjs`（`tools/dev/box.cjs`、`box_remote.cjs`） |
+| **PR 貼標籤就送 Homelab-testbed**：`dev/relay.cjs` 在那台常駐，查過作者和版本才用 `box.cjs --sha` 跑、結果寫回 PR；`dev/relay_ssh.cjs` 讓 PR 的程式換另一個帳號跑。做法和安全：`docs/操作/小測試機轉送.md` | `tools/dev/relay.cjs`、`relay_ssh.cjs` |
+| **在 Homelab-testbed 開整個遊戲**，瀏覽器開在這台（決定 0290）：一行開好、接好連接埠；`--stop` 或停掉指令就兩邊收乾淨；跟整套測試排同一個隊 | `npm run box -- game`（放背景跑）、`npm run box -- game --stop` |
 | **點擊、版面、銀行的檢查，搬到 GitHub 上很多台同時跑**：不佔這台電腦、不用排隊。先 commit。要登入的用 `cloud -- mid`。同一個分支、同一種檢查一次只能跑一個，後送的會把前一個取消（報告寫「只回來 0 份」就是這樣），所以要看的畫面一次寫完。排隊的時間不算進等待上限；放棄等或抓不到紀錄時，照它印的 `npm run cloud -- see 編號` 接著看，不要重按 | `npm run cloud -- reach`、`cloud -- ui`、`cloud -- bank`，只看幾個畫面加 `--screens crate,lobby`（`tools/check/cloud_check.cjs`） |
 | **不用下指令，PR 貼標籤就量**：貼 `ui-check`，GitHub 量這個 PR 改到的畫面（認不出來量全部）、結果留言回 PR（12-28） | `.github/workflows/ui-check-label.yml`、`tools/check/changed_screens.cjs` |
 | **點擊檢查快滿了**：哪幾種樣子重複、誰還在量；分台用的倍數跟實際差多少。只列出來，不刪 | 先全部跑一次（`npm run cloud -- reach`），用 `gh run download 編號 -D 資料夾` 抓回來，再 `node tools/check/reach_same.cjs 資料夾`；看倍數加 `--heavy` |
@@ -182,7 +182,7 @@
 | `tools/content/scene/party_play.cjs` | 幾個人一起下去的模擬：一到四個人、加不加旅客，各走很多場，看人多會不會太簡單、帶旅客會不會變難；`--set party.hp=0.2` 可以試別的數字；`--hat 神山帽` 讓第一個人戴一頂帽子，跟 `--hat 沒有` 比；`--combo 2+0,2+1` 只跑這幾列 |
 | `tools/content/scene/scene_bench.cjs` | 多核心一起試走很多場：比改數字前後、帶道具和帽子差多少（設定寫法在檔頭） |
 | `tools/content/scene/scene_gauge.cjs` | 量機關房：剛起步、中期兩種隊伍各過法的過關率、回合、機關推幾次；`early2` 量第 2 回合就贏的比例 |
-| `tools/content/scene/scene_stock.cjs`、`stock_lib.cjs`（`npm run scene -- stock`） | 機關房庫存（決定 0248）：排圖、套字、試走刷掉、存進 `content/cellar/stock/`；`day:new` 從庫存拿一間 |
+| `tools/content/scene/scene_stock.cjs`、`stock_lib.cjs`、`stock_take.cjs`（把 `--print` 的紀錄寫回檔案）（`npm run scene -- stock`） | 機關房庫存（決定 0248）：排圖、套字、試走刷掉、存進 `content/cellar/stock/`；`day:new` 從庫存拿一間 |
 | `tools/content/pack/cellar_pack.cjs` | `content/cellar/maps/` 打包成 `shared/cellar/scene_maps.js`（地下常設房） |
 | `tools/content/notice/highlights.cjs` | 每週主打圖卡（`content/highlights/<週一日期>.json`，決定 0286）的格式檢查，`notices:build` 會叫；怎麼挑看 `content/schedule/highlights.md` |
 | `tools/content/scene/map_make.mjs`、`map_check.mjs`、`map_edit.cjs` | 地下常設房：排草圖（用法在 `map_make.mjs` 開頭）、格式和點得到的檢查（npm test 和畫地圖的頁共用）、畫地圖的頁 `#sceneedit`（開發版）的讀寫 |

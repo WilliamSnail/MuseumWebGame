@@ -68,7 +68,7 @@
 
 - `rounds`（可以不寫）：這場最多幾回合，沒寫是 `NUM.cellarBoard.rounds`。改了要跑 `npm run scene -- check` 試走。
 
-`mate`：那位旅客一起下去、有人照 `when` 那種做法動手了，他就講那一句，一場一次（`scMate`）。寫 `push` 的那場，他自己也不推。寫新場景先想一件事：這場的怪是箱子、在講箱子或數量，或那個地方應該是空的嗎？是的話場景寫 `"chest": false`。`put` 裡不用寫寶箱：常設場景每天自動多一個（`scWithChest`，好、怪、壞三種，規則在 `shared/cellar/chest.js`）和一個小寶箱（`scWithSmall`，只骰牌桌道具，決定 0279；不用寫）；箱底偶爾有布包，也是自動的（`shared/cellar/parcel.js`，越下面越容易有），場景裡不要寫箱子開到什麼；場景的東西不要叫 `chest`。加新欄位要有一個測試是「照著做一次，字真的出來」：這個欄位 12-23 以前只有格式檢查，畫面沒接，寫好的 15 場沒有人看得到。
+`mate`：那位旅客一起下去、有人照 `when` 那種做法動手了，他就講那一句，一場一次（`scMate`）。寫 `push` 的那場，他自己也不推。寫新場景先想一件事：這場的怪是箱子、在講箱子或數量，或那個地方應該是空的嗎？是的話場景寫 `"chest": false`。`put` 裡不用寫寶箱：常設場景每天自動多一個（`scWithChest`，好、怪、壞三種，規則在 `shared/cellar/chest.js`）和兩個小寶箱（機關房一個；`scWithSmall`，只骰牌桌道具，決定 0279、0296；不用寫）；箱底偶爾有布包，也是自動的（`shared/cellar/parcel.js`，越下面越容易有），場景裡不要寫箱子開到什麼；場景的東西不要叫 `chest`。加新欄位要有一個測試是「照著做一次，字真的出來」：這個欄位 12-23 以前只有格式檢查，畫面沒接，寫好的 15 場沒有人看得到。
 
 - `then`（沒過以後）只有五種：`stairs` 從樓梯口重新走，擋路的不擋了；`follow` 牠跟著你到下一個場景；`san` 擲一次理智；`dark` 燈暗一格；`shut` 一扇門關上。
 - 必寫句不算進字數，也不套 30 字的限制（自己的上限 50 字）。必寫句 4 句以上的那天，不寫三種過法，只走過去看。
@@ -156,16 +156,20 @@
 
 ## 機關房的庫存（決定 0248）
 
-沒有劇情場景的日子，`day:new` 從庫存拿一間機關房放進當天的 `cellarScene`。拿到的原樣留著，不要改字。
+每天都有一間機關房（決定 0296）。`day:new` 從庫存拿，拿到的原樣留著，不要改字。
 
-- 做庫存：`npm run scene -- stock [--want 7] [--seed 1]`（`scene_stock.cjs`）。字在 `content/cellar/stock_words.json`，一組字做一張；要更多就加字組。試走很慢，一張約 1～2 分鐘。太早就贏的不收：剛起步、中期、很會算、普通、每種過法各 200 場，任何一組第 2 回合以內贏超過 30% 就丟掉（`scene_gauge.cjs` 的 `early2`）。多半是缺的東西離牠太近。
+- 沒有劇情場景的日子：放進當天的 `cellarScene`。
+- 有劇情場景的日子：另外放在 `cellarRoom`，兩場都進得去。挑的時候樓層、守門的牠、標題和守門名字都要跟劇情場景不一樣。那週指定的固定房本身是機關房就不放。
+- 「今天的場景」那份獎勵兩場共用一次。
+
+- 做庫存：`npm run scene -- stock [--want 7] [--seed 1]`（`scene_stock.cjs`）。字在 `content/cellar/stock_words.json`，一組字做一張；要更多就加字組。試走很慢，一張約 1～2 分鐘。太早就贏的不收：剛起步、中期、很會算、普通、每種過法各 200 場，任何一組第 2 回合以內贏超過 30% 就丟掉（`scene_gauge.cjs` 的 `early2`）。多半是缺的東西離牠太近。送到 Homelab-testbed 排：`npm run box -- run node tools/content/scene/scene.cjs stock --print > 紀錄檔`，再 `node tools/content/scene/stock_take.cjs 紀錄檔` 把檔案拿回來。
 - 一張一檔 `content/cellar/stock/<id>.json`：`{ id, kind, shape, words, scene, tried }`（`words` 是哪一組字的代號；另外可以寫 `nums` 放試走結果）。`id` 是 `st-0001` 這種，跟檔名、`scene.id` 一樣；檔裡不寫哪天用。
 - 沒審過的不拿（決定 0248）。一張自己人審 7 分以上，寫 `read`：`{ "score": 8, "of": 審的時候的 tried }`。或整批抽 6 張審過（平均 7 分以上、沒有一張低於 6），寫在庫存資料夾上一層的 `stock_gate.json`（第一次抽審時才開這個檔）：`{ "samples": [{ "id", "score", "of" }] }`，之後整批都能拿。第一間一定照第一種。
 - `scene` 是整份場景，自己帶 `map`、`cut`、`machine`。`tried` 是試走過的指紋（`tools/content/scene/stock_lib.cjs` 的 `stamp(scene)`），改過場景要重試走。
-- 用過哪天不另外記：看 `content/weeks/*/d?.json` 的 `cellarScene.id`。用過的不再拿。
+- 用過哪天不另外記：看 `content/weeks/*/d?.json` 的 `cellarScene.id`、`cellarRoom.id`。用過的不再拿。
 - 太像的不拿：最近 14 天裡，外形、機關、守門的牠三樣都一樣、用同一組字，或地圖差不到 9 格（左右翻過來也比）。
 - `day:check` 會擋：沒審過、沒試走過、改過、機關還沒上線、別天用過、太像。
-- 剩不到 4 間，`day:new` 會提醒要補。庫存空的就跟以前一樣，走平常的房間。
+- 剩不到 7 間（大約一星期的量），`day:new` 會提醒要補。庫存空的就跟以前一樣，走平常的房間。
 
 ## 燈下聊天（`rest_talk.json`）
 

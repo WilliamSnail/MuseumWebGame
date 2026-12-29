@@ -51,10 +51,13 @@ const PLAYS = {
   拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"],
   "過五點:網頁": ["five_walk.cjs", "five"], // 網頁開著換日，指名才跑：改了 tick()、任務、交代人、委託、簽到就跑
   立體動畫: ["fx_shot.cjs", "fx"],
+  換頁卡不卡: ["fx_shot.cjs", "leave", "--same", "--only", "展廳亮燈,立體佩佩往下"], // 只記錄不擋：立體動畫那份每次開新瀏覽器，看不到這個毛病
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
 };
-// 立體動畫一台量不完（12-27：24 分鐘只量到 29 種，一種平均 50 秒）：拆成幾份輪著分，每份 10 分鐘內。種類變多、某份超過 10 分鐘就加一份
-const FX_PARTS = 7, fxParts = () => { const all = Object.keys(require("./fx_shot.cjs").CASES); return Array.from({ length: FX_PARTS }, (_, i) => all.filter((_, k) => k % FX_PARTS === i)); };
+// 立體動畫一台量不完：照每種實際花的秒數分，每份約 16 分鐘（12-28 GitHub 量的；照順序輪流分的時候 14～25 分鐘，兩份超過 STOP_MIN）。沒寫的當 60 秒
+// 種類變多、某份超過 20 分鐘就加一份；變慢的看紀錄裡「〔名字〕共 幾 秒」改這裡
+const FX_PARTS = 9, FX_SEC = [[/^賽馬展廳/, 430], [/^餐車刷卡拋起來/, 240], [/^(餐車買貴的|餐車刷卡黑)/, 170], [/^立體佩佩(彎|往|動作)/, 135], [/^(德州高度|德州下注|德州小卡結果|兩樣都戴上面|餐車刷卡平常)/, 125], [/^(德州藥水小卡|德州寫假牌[點選]|德州道具|全下信封|德州兜售|德州開桌選)/, 95], [/^(德州小卡|兩樣都戴|德州桌上道具|德州寫假牌打|餐車兜售|德州藥水公布|德州收音機小|精品部)/, 77], [/^(德州名牌徽|德州寫假牌小卡等|德州兩人兩句平|立體佩佩頒獎)/, 17], [/^(賽馬|元宇宙眼鏡換格|德州滿桌|拿下帽子|補簽|圖書館|翻牌|打牌拿到|怪畫溶|德州兩人|收音機自己)/, 32]];
+const fxSec = k => (FX_SEC.find(([re]) => re.test(k)) || [0, 60])[1], fxParts = () => deal(Object.keys(require("./fx_shot.cjs").CASES), FX_PARTS, fxSec);
 const HEAVY = [[/^fusion2:hats/, 3.7], [/^(fusion|pillow|commission)|點壹座$/, 2]], heavy = id => (HEAVY.find(([re]) => re.test(id)) || [0, 1])[1];
 // 一台要跑多久（分鐘）＝重量加起來 × SEC。畫面幾種不重要，怕的是超過 STOP_MIN。SEC＝量測時間加起來 ÷ 總重量，再多留兩成（12-25 改用快速模式：12 台量到 26～36，平均 31）
 // LONG 21 怎麼來的：LONG × SLOWEST 要在 STOP_MIN 以內。SLOWEST＝全部跑一次，最慢那台「實際 ÷ 它自己的估計」（12-24：21.4 ÷ 19.9 ＝ 1.08，21 × 1.08 ＝ 22.6 分鐘，在 24 以內）。重量以後超過了，就把 LONG 調低到剛好不超過，不要加機器
@@ -120,13 +123,12 @@ const CLOCKS = { 活動送的: "2026-12-19 20:05", 活動補拿: "2026-12-19 20:
 // 自己一支、不是走棋盤也不是量畫面的：{ 名字: [哪支, 照片資料夾] }。撥時鐘要單獨一台（會改整台機器的時間）
 const ALONE = { 假Discord: ["../content/discord/discord_fake.cjs", "discord"], /* 改了 Discord 的指令、按鈕就指名跑 */ 舊網頁登入: ["old_page_walk.cjs", "oldpage"], 帽子兩人: ["hat_party.cjs", "hatparty", "--part", "news,swap,gift,fuse"], 帽子下去: ["hat_party.cjs", "hatdown", "--part", "down"], 過五點伺服器: ["../dev/qa/qa_run.cjs", "five", "tools/dev/qa/qa_five.cjs"], 撥時鐘年底: ["clock_walk.cjs", "clock1", "--times", "0,1"], 撥時鐘年初: ["clock_walk.cjs", "clock2", "--times", "2,3"] }; // 分兩台：一台走完四個時間要 12 分半
 const MID = [
-  ["賭場", "德州"], ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣", "館藏名冊"], ["走棋盤", "試煉"], // 試煉：組隊時唯一沒有怪物的房間（週的小房間組隊不列），進去、選、看結果、兩個人回地面還是同一隊
+  ["賭場"], ["德州"] /* 兩組放一台量不完，撞 14 分鐘（12-28） */, ["銀行", "基金"], ["地下小窗", "邀請和信", "送佩佩"], ["地下多人"], ["拍賣", "館藏名冊"], ["走棋盤", "試煉"], // 試煉：組隊時唯一沒有怪物的房間（週的小房間組隊不列），進去、選、看結果、兩個人回地面還是同一隊
   ["換道具", "換帽子"],
   ["借佩佩", "旅客聽話", "畫面被收走", "只剩一個人"],
   ["一個人接著走", "理智先記著", "舊網頁登入"],
   ["斷線半分鐘", "離開太久", "換日才出發"],
-  ["隊長補拿", "隊友補拿", "自由模式接邀請"],
-  ["一起打完"],
+  ["隊長補拿", "隊友補拿", "自由模式接邀請", "一起打完"], // 兩組都短，併一台，空出來的給德州（全部最多 MAX 台）
 ], ASKED = [["帽子兩人", "帽子離開"], ["帽子下去"], ["帽子甲"], ["帽子乙"], ["帽子丙"], ["改大小館內"], ["改大小賭場"], ["撥時鐘年底"], ["撥時鐘年初"], ["過五點伺服器"], ["假Discord"], ["活動送的", "活動補拿"], ["寶箱布包", "布包補拿"], ["隔天補拿", "隔天接著走"], ["每日場景", "每日場景自己走"]], /* 指名才跑：平常全部跑一次不要超過 12 台 */ SET = "1", PORT = "5301";
 // 一支指定的兩人實測腳本：--screens 腳本:名字（tools/check/walk/名字.cjs；共用零件 walk/lib.cjs）。一支一台機器
 const WALK_DIR = path.join(__dirname, "walk"), isScript = n => n !== "lib" && /^[\p{L}\p{N}_-]+$/u.test(n) && fs.existsSync(path.join(WALK_DIR, n + ".cjs"));
@@ -175,7 +177,7 @@ async function run(job) {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await U.startServer(await U.freePort());
   const went = () => {
-    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: (job.stop || STOP_MIN) * 60000 }), late = r.error && r.error.code === "ETIMEDOUT", text = (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${job.stop || STOP_MIN} 分鐘還沒量完，先停，留下量到的。${job.slot === "mac" ? "用 --screens 分兩次看" : `這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy`}` : "");
+    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: (job.stop || STOP_MIN) * 60000 }), late = r.error && r.error.code === "ETIMEDOUT", text = (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${job.stop || STOP_MIN} 分鐘還沒量完，先停，留下量到的。${job.slot === "mac" ? "用 --screens 分兩次看" : `這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy（立體動畫改 FX_SEC）`}` : "");
     console.log(text); fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${r.status}｜${sec()} 秒\n${text}`);
     return r.status;
   };
@@ -194,7 +196,7 @@ function sum(kind, dir, want) {
   if (kind === "mid") kind = "reach"; // 要登入、多人的：量出來的格式一樣，判法一樣
   const files = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))), txt = files.filter(f => f.endsWith(".txt")).map(f => fs.readFileSync(f, "utf8")), out = [];
   const bad = txt.filter(t => !/｜結束碼 0｜/.test(t.split("\n")[0]));
-  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，只回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 28 分鐘）。這次的結果不完整，不能算數`);
+  if (txt.length !== want) out.push(`✗ 分成 ${want} 份，回來 ${txt.length} 份（同壹個分支又送了同壹種檢查，前壹個會被取消；或是跑超過 28 分鐘）。這次的結果不完整，不能算數`);
   const rows = kind === "reach" ? files.filter(f => f.endsWith(".json")).flatMap(f => JSON.parse(fs.readFileSync(f, "utf8"))) : [];
   const broken = rows.length ? rows.filter(r => r.error || r.hscroll > 1).concat(require("./ui_reach.cjs").judgeRows(rows).fresh) : []; // 舊問題（ui_reach_known.json）不算
   const scripts = txt.filter(t => isScript(t.split("｜")[0].replace(/^# /, ""))); // 實測腳本：印的全部帶回來
@@ -203,7 +205,8 @@ function sum(kind, dir, want) {
   const noRows = txt.length > 0 && txt.every(t => t.split("｜")[0].replace(/^# /, "").split("、").every(g => WALKS[g] || ALONE[g] || isScript(g))); if (noRows) txt.forEach(t => out.push(...t.split("\n").filter(l => /秒/.test(l) && l.startsWith("✓")))); // 走流程的不量按鈕
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
   if (kind === "reach" && new Set(rows.map(r => r.id)).size >= 100) out.push(...require("./reach_same.cjs").stale(rows)); // 全部量的時候才對（只量幾個畫面，算不出「平常」是幾分鐘）
-  const less = want - txt.length + txt.filter(t => t.includes("分鐘還沒量完")).length;
+  // 份數對不上（少了、多了）都是「不完整」，不是「沒過」：多出來的是別的結果混進來
+  const less = Math.abs(want - txt.length) + txt.filter(t => t.includes("分鐘還沒量完")).length;
   // 哪些畫面沒過（貼標籤量畫面的留言用）：點擊看量出來的，版面看印的「✗ 畫面（名字）@大小」
   const screens = uniq(broken.map(x => x.id).concat(out.map(l => (/^✗ ([^\s（@]+)（.*）@/.exec(l) || [])[1]).filter(Boolean)));
   return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows, screens };

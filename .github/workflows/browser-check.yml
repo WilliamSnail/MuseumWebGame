@@ -110,7 +110,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: out-${{ strategy.job-index }}
+          name: out-${{ env.KIND }}-${{ strategy.job-index }} # 帶種類：貼標籤那次版面和點擊在同一次流程裡，不帶會混在一起
           path: cloud_out
           retention-days: 3
   sum:
@@ -130,6 +130,7 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v5
         with:
+          pattern: out-${{ env.KIND }}-* # 只拿自己這一種的
           path: cloud_out
       - id: s
         env:

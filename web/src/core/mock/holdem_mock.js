@@ -78,7 +78,7 @@ function useMock(d, me) {
   if (["choco", "ring", "watch", "us", "swap"].includes(d.item)) add(me, "測試館友")(d.item, d.item === "ring" ? wear : d.item === "watch" ? "gear" : undefined);
   if (d.item === "us") tried.push(v => { v.hi.seen = { kind: "us", to: d.to, idx: 1, card: 23 }; }); if (d.item === "west") tried.push(v => { v.hi.seen = { kind: "west", to: d.to, cards: [0, 23] }; });
   if (d.item === "relabel") tried.push(v => { v.hi.relabel = { idx: d.idx, card: d.card }; });
-  if (d.item === "meta") { add(me, "測試館友")("meta"); tried.push(v => { const who = v.seats.find(x => x.uid === d.to) || {}; v.seats.find(x => x.me).lit = true; v.hi.why.meta = "這手問過了。"; v.hi.meta = d.ask === "habit" ? { k: "habit", to: d.to, nick: who.nick, hands: 12, raises: 5, caught: 2 } : { k: "odds", pct: 62 }; }); }
+  if (d.item === "meta") { add(me, "測試館友")("meta"); tried.push(v => { const who = v.seats.find(x => x.uid === d.to) || {}; v.seats.find(x => x.me).lit = true; v.hi.why.meta = "這手問過了。"; v.hi.meta = d.ask === "habit" ? { k: "habit", to: d.to, nick: who.nick, hands: 12, raises: 5, caught: 2 } : { k: "odds", pct: 62, open: v.board.length }; }); }
   if (d.item === "swap") tried.push(v => { v.seats.find(x => x.me).hole[d.idx] = 40; }); if (d.item === "regret") tried.push(v => { v.hi.rest = [30, 44]; });
   const push = uid => tried.push(v => { const s = v.seats.find(x => x.uid === uid); Object.assign(s, { st: "allin", bet: s.bet + s.stack, put: s.put + s.stack, stack: 0, last: { a: "allin", amt: s.bet + s.stack } }); });
   if (foe) foe.split(",").forEach(k => (k === "allin" ? push("u-kk") : k === "allme" ? push(me) : add("u-kk", "老K")(k)));
@@ -110,10 +110,10 @@ function godView(v) {
   if (/[?&]ink\b/.test(q)) { v.hi.have.ink = 4; v.hi.why.ink = v.phase === "play" ? "" : "輪到你的時候才能用。"; v.hi.marks = [{ card: 5, left: 4, over: true }, { card: 11, left: 7 }, { card: 24, left: 2 }]; if (/[?&]edit\b/.test(q)) v.hi.why.relabel = v.phase === "play" ? "" : "輪到你的時候才能用。"; if (/[?&]wrote\b/.test(q)) v.hi.relabel = { idx: 0, card: 0, by: /[?&]seen\b/.test(q) ? "老K" : undefined }; if (/[?&]edited\b/.test(q)) v.hi.edited = true; if (/[?&]inked\b/.test(q)) v.hi.inked = true; if (/[?&]inkback\b/.test(q)) v.hi.inkBack = true; if (/[?&]inkseen\b/.test(q)) v.hi.inkSeen = [{ nick: "老K", folded: true, card: 0 }]; if (/[?&]wore\b/.test(q)) v.hi.west = true; const mm = v.seats.find(s => s.me); if (/[?&]mymark\b/.test(q) && mm && mm.hole) v.hi.marks = mm.hole.map((c, i) => ({ card: c, left: i ? 0 : 7 })); if (/[?&]inkdone\b/.test(q)) v.hi.inkDone = [{ card: 5, seen: 2 }]; v.hi.glow = [{ uid: "u-kk", idx: 1, card: 24 }]; }
   if (/[?&]inkgift\b/.test(q)) v.giftNew = { ink: 6 };
   if (over && !/[?&]norest\b/.test(q)) v.hi.rest = [30, 44];
-  // &meta：我有元宇宙眼鏡（&meta=odds 問過勝算、&meta=habit 看過習慣、&meta=why 不能問、&meta=other 別人戴著）
+  // &meta：我有元宇宙眼鏡（&meta=odds 問過勝算、&meta=old 問過以後又翻了牌、&meta=habit 看過習慣、&meta=why 不能問、&meta=other 別人戴著）
   { const m = /[?&]meta(?:=([a-z]+))?/.exec(q); if (m) { const k = m[1] || "", me = v.seats.find(s => s.me), foe = v.seats.find(s => !s.me && s.st !== "fold") || v.seats[0];
     if (k === "other") foe.lit = true; else { v.hi.have.meta = { left: k === "why" ? 0 : 7, fee: 2000, perDay: 10 }; v.hi.why.meta = k === "why" ? "今天問滿了。" : k ? "這手問過了。" : v.phase === "play" && v.toAct === me.uid ? "" : "輪到你的時候才能用。"; }
-    if (k === "odds") { me.lit = true; v.hi.meta = { k: "odds", pct: 95 }; } if (k === "habit") { me.lit = true; v.hi.meta = { k: "habit", to: foe.uid, nick: foe.nick, hands: 12, raises: 5, caught: 2 }; }
+    if (k === "odds" || k === "old") { me.lit = true; v.hi.meta = { k: "odds", pct: 95, open: k === "old" ? 0 : v.board.length }; } if (k === "habit") { me.lit = true; v.hi.meta = { k: "habit", to: foe.uid, nick: foe.nick, hands: 12, raises: 5, caught: 2 }; }
     if (over && k) v.hi.metaOops = "小助理：剛剛是系統更新。"; } }
   if (v.hand === 12) for (const f of tried) f(v);
   if (/[?&]duo\b/.test(q)) v.seats = v.seats.filter(s => s.me || s.uid === "u-fu"); // 兩個人的桌：其他位子是「邀人」

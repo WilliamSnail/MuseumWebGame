@@ -1,7 +1,7 @@
 // 一個指令，哪裡有空就送哪裡跑測試（翊文 12-28）。用法：
 //   記錄只算當天：有些測試跟今天幾號有關。
 //   npm run send                              整套測試和打包；分支改到畫面的，版面和點擊送 GitHub
-//   npm run send -- --screens lobby,casino    畫面那兩項改成只「先看」這幾個（小測試機；放行的還是要在 GitHub 量全部）
+//   npm run send -- --screens lobby,casino    畫面那兩項改成只「先看」這幾個（Homelab-testbed；放行的還是要在 GitHub 量全部）
 // 只送提交過的。同一份內容（連併進來的 main 一起算）過了就不再跑、正在跑就等。能不能合併還是看 GitHub 的 test。
 // 只有看到那一支明確的「過了」字樣才算過；斷線、被砍、記憶體不夠一律是「沒測到」，換下一個地方。
 const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto");
@@ -10,13 +10,13 @@ const ROOT = path.join(__dirname, "..", "..");
 
 // 每一項放哪裡、為什麼。說明只寫在這裡，文件指過來
 const PLACES = {
-  test: { name: "整套測試和打包", at: ["box", "desk"], why: "小測試機 8 緒約 90 秒、不占大家共用的桌機；桌機備用。GitHub 只能開 PR 時自己跑" },
-  look: { name: "版面和點擊（先看）", at: ["box"], why: "只量幾個畫面時小測試機夠快；字比 Windows 窄 3～6%，剛好擠滿的可能漏，所以只是先看" },
-  ui: { name: "版面（全部畫面）", at: ["cloud"], why: "GitHub 分十幾份同時跑；小測試機要一兩個小時" },
+  test: { name: "整套測試和打包", at: ["box", "desk"], why: "Homelab-testbed 8 緒約 90 秒、不占大家共用的桌機；桌機備用。GitHub 只能開 PR 時自己跑" },
+  look: { name: "版面和點擊（先看）", at: ["box"], why: "只量幾個畫面時 Homelab-testbed 夠快；字比 Windows 窄 3～6%，剛好擠滿的可能漏，所以只是先看" },
+  ui: { name: "版面（全部畫面）", at: ["cloud"], why: "GitHub 分十幾份同時跑；Homelab-testbed 要一兩個小時" },
   reach: { name: "點擊（全部畫面）", at: ["cloud"], why: "同上" },
 };
 // 立體畫面順不順：只在桌機和真的手機看，這支不跑
-const PLACE_NAME = { box: "小測試機", desk: "桌機", cloud: "GitHub" }, LOOK_MAX = 12, SWITCH_S = 60;
+const PLACE_NAME = { box: "Homelab-testbed", desk: "桌機", cloud: "GitHub" }, LOOK_MAX = 12, SWITCH_S = 60;
 
 // 輸出 → 結果。status：pass、fail、unmeasured（沒測到）、conflict
 function verdict(place, item, code, out) {
@@ -44,7 +44,7 @@ function plan(changed, screens) {
   else if (changed.some(f => require("../check/changed_screens.cjs").SCREEN_FILE.test(f))) items.push("ui", "reach");
   return items;
 }
-// 挑地方：現在送過去幾秒後有結果。null＝現在用不了。小測試機排第一，別的要快超過一分鐘才換（快輪到的不要急著改送）
+// 挑地方：現在送過去幾秒後有結果。null＝現在用不了。Homelab-testbed 排第一，別的要快超過一分鐘才換（快輪到的不要急著改送）
 function order(list, estimates) {
   const ok = list.filter(p => estimates[p] !== null && estimates[p] !== undefined);
   return ok.sort((a, b) => (estimates[a] - (a === list[0] ? SWITCH_S : 0)) - (estimates[b] - (b === list[0] ? SWITCH_S : 0)));
@@ -111,7 +111,7 @@ function boxSeconds(text) {
   const grow = mb > 0 ? Math.min(300, Math.max(0, Math.ceil((3000 - mb) / 100) * 10)) : 0;
   return 100 + 100 * (queued || 0) + grow;
 }
-// 小測試機自己報的等了幾秒、跑了幾秒
+// Homelab-testbed 自己報的等了幾秒、跑了幾秒
 const boxTimes = text => { const m = /^⏱ 等 (\d+) 秒、跑 (\d+) 秒/m.exec(text); return m ? { waited: +m[1], ran: +m[2] } : null; };
 
 // ── 真的三個地方 ──
@@ -178,7 +178,7 @@ async function main(argv) {
     const U = require("../check/" + f), ids = [...new Set(U.SCREENS.flatMap(s => [s.id, f === "ui_reach.cjs" ? U.keyOf(s) : s.id]))];
     const bad = require("../check/ui_check.cjs").argIssue(["--screens", screens.join(",")], ids, Object.keys(U.SIZES)); if (bad) { console.log(bad); return 2; }
   }
-  if (out("status", "--porcelain")) { console.log("✗ 有沒提交的改動。先提交再送（小測試機只拿得到提交過的，記錄也是照提交算）。"); return 2; }
+  if (out("status", "--porcelain")) { console.log("✗ 有沒提交的改動。先提交再送（Homelab-testbed 只拿得到提交過的，記錄也是照提交算）。"); return 2; }
   if (git("fetch", "-q", "origin", "main").status !== 0) { console.log("✗ 抓不到最新的 main：不知道這份併起來是什麼內容。連上網再跑。"); return 2; }
   const pin = { sha: out("rev-parse", "HEAD"), main: out("rev-parse", "origin/main") }, deps = real(screens, t => console.log(t), pin);
   const merged = git("merge-tree", "--write-tree", pin.main, pin.sha);

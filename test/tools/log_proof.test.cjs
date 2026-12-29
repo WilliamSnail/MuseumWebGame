@@ -16,6 +16,7 @@ const css = ["web/src/css/rooms/a.css"], root = path.join(__dirname, "..", "..")
 assert.strictEqual(proofIssues({ changed: css, newLogs: ["改了顏色"] }).length, 1, "改了樣式沒寫檢查要擋");
 assert.strictEqual(proofIssues({ changed: css, newLogs: [] }).length, 1, "沒有日誌也要擋");
 assert.strictEqual(proofIssues({ changed: css, newLogs: ["ui:reach 量了銀行，都點得到"] }).length, 0);
+assert.strictEqual(proofIssues({ changed: css, newLogs: ["量畫面：交給 ui-check"] }).length, 0, "結果在 PR 留言，不用補推日誌");
 assert.strictEqual(proofIssues({ changed: css, newLogs: [SKIP + "：只改顏色"] }).length, 0);
 assert.strictEqual(proofIssues({ changed: ["shared/core/config.js", "docs/a.md"], newLogs: [] }).length, 0, "沒改樣式不管");
 assert.match(toolIssues({ added: ["tools/dev/x.cjs"], newLogs: ["加了 x"], alike: () => ["tools/dev/heavy.cjs"] })[0], /最像的是 tools\/dev\/heavy\.cjs/, "加了新工具沒寫找過什麼要擋，還要指出最像的");

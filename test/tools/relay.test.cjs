@@ -1,4 +1,4 @@
-// PR 貼標籤送小測試機（tools/dev/relay.cjs）：用假的 GitHub 和假的測試跑一遍。不連任何地方。
+// PR 貼標籤送 Homelab-testbed（tools/dev/relay.cjs）：用假的 GitHub 和假的測試跑一遍。不連任何地方。
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { spawn } = require("../../tools/dev/child.cjs"), tmp = require("../tmp_dir.cjs");
 const R = require("../../tools/dev/relay.cjs"), { line } = require("../../tools/dev/relay_ssh.cjs");
@@ -87,5 +87,5 @@ const T = async (name, f) => { await f(); pass++; };
     assert.strictEqual(R.quietMs(Date.parse("2026-12-28T19:00:00Z")), 0); assert.ok(R.quietMs(Date.parse("2026-12-28T19:30:00Z")) > 0); assert.strictEqual(R.quietMs(Date.parse("2026-12-28T20:30:00Z")), 0);
     assert.strictEqual(line(["-o", "BatchMode=yes", "yuga", "git-receive-pack 'mw'"]), "git-receive-pack 'mw'");
   });
-  console.log(`轉送（PR 貼標籤送小測試機）：${pass} 組過了`);
+  console.log(`轉送（PR 貼標籤送 Homelab-testbed）：${pass} 組過了`);
 })().catch(e => { console.log(e.stack); process.exit(1); });

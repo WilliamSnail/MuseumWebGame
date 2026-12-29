@@ -75,7 +75,7 @@ function liveProfiles(root) {
   return names.filter(n => PREFIX.test(n)).map(n => { try { return { dir: nodePath.join(root, n), own: +fs.readFileSync(nodePath.join(root, n, ".owner"), "utf8") }; } catch (e) { return null; } }).filter(x => x && x.own > 0 && alive(x.own));
 }
 function browserGate(args, o = {}) {
-  const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || ((process.env.CI || process.env.MUSEUM_BOX_REMOTE) && !o.force)) return 0; // 小測試機有自己的鎖和記憶體下限（box_remote.cjs），照共用桌機的 7.5 GB 永遠等不到
+  const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || ((process.env.CI || process.env.MUSEUM_BOX_REMOTE) && !o.force)) return 0; // Homelab-testbed 有自己的鎖和記憶體下限（box_remote.cjs），照共用桌機的 7.5 GB 永遠等不到
   const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, begin = Date.now(), line = o.line || nodePath.join(root, "museum_browser_wait"), mineTicket = nodePath.join(line, process.pid + ".json"); let told = 0, lowSince = 0;
   const say = o.say || (t => console.error(t));
   const leave = () => { try { fs.unlinkSync(mineTicket); } catch (e) { /* 沒登記到，或已經刪了 */ } };
@@ -101,7 +101,7 @@ const KEEP_PRI = ["--disable-renderer-backgrounding", "--disable-backgrounding-o
 const BLANK = ["--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-sync"], NO_SIGNIN = "msForceBrowserSignIn,msImplicitSignin", FEAT = "--disable-features=";
 // 上一頁快取也關掉（12-28）：工具一直在同一個分頁換網址，看過的頁整頁留著，疊到 8 個左右，多吃約 2 GB
 const NO_BFCACHE = "BackForwardCache";
-// 小測試機接了內顯（12-28）：不帶下面這兩個，瀏覽器用處理器畫，賽馬會自己換成平面版。
+// Homelab-testbed 接了內顯（12-28）：不帶下面這兩個，瀏覽器用處理器畫，賽馬會自己換成平面版。
 // 呼叫的人自己指定了怎麼畫（例如量版面的帶 swiftshader）就照他的
 const BOX_GPU = ["--use-angle=gl-egl", "--ignore-gpu-blocklist"], OWN_GPU = /^--(use-angle|use-gl|disable-gpu|enable-unsafe-swiftshader)/;
 const boxGpu = (args, env = process.env) => (env.MUSEUM_BOX_REMOTE && !args.some(x => OWN_GPU.test(String(x))) && fs.existsSync(env.MUSEUM_RENDER_NODE || "/dev/dri/renderD128") ? BOX_GPU : []);

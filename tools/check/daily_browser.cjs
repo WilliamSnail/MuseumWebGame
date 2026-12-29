@@ -151,7 +151,7 @@ function once(kind, screens) {
   const r = G().dispatch(WF, { kind, screens, sizes: "", parallel: PARALLEL }, { ref: branch(), maxMs: C.WAIT_MIN * 60000, noRetry: true, queueMin: 0, wait: C.waitOpts(), onId: (id, url) => console.log(url) });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "daily_run_"));
   try {
-    gh(["run", "download", String(r.id), "--repo", G().REPO, "-D", dir], { ok: true });
+    gh(["run", "download", String(r.id), "--repo", G().REPO, "-p", `out-${kind}-*`, "-D", dir], { ok: true });
     const texts = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))).filter(f => f.endsWith(".txt")).map(f => fs.readFileSync(f, "utf8"));
     const back = new Set(texts.map(t => (/^# (.*?)｜/.exec(t) || [])[1])), missing = jobs.filter(j => !back.has(j.name)).map(j => j.name);
     const s = C.sum(kind, dir, jobs.length), list = s.ok && r.ok ? [] : problems(kind, s.rows, texts, s.less, missing);

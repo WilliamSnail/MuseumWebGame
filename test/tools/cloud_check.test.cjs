@@ -31,11 +31,11 @@ assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id =
   assert.deepStrictEqual([stale(mk(1.6)).length, stale(mk(.5)).length, stale(mk(1.1)).length, stale(mk(1.6).slice(0, 5)).length], [1, 1, 0, 0], "倍數差兩成以上要提醒"); assert.ok(/還有空位/.test(stale(mk(.5))[0]) && /超過時間/.test(stale(mk(1.6))[0])); }
 { // 同一頁量兩次的不量，接手的那種一定要在，不然就沒人量了
   const has = R.SCREENS.filter(s => !s.named).map(R.keyOf); for (const [a, b] of Object.entries(R.SAME)) { assert.ok(!has.includes(a), a + " 不用再量"); assert.ok(has.includes(b), a + " 靠 " + b + " 量，那個不見了：把 " + a + " 從 SAME 拿掉"); } }
-const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "減少動態", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機"].includes(x.name) && !/^立體動畫\d$/.test(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
+const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "減少動態", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機", "換頁卡不卡"].includes(x.name) && !/^立體動畫\d$/.test(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/check/swap_check.cjs"]); assert.ok(plan("ui").some(x => x.name === "畫面交換"));
-assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); { const l = plan("ui").filter(x => /^立體動畫/.test(x.name)).map(x => x.cmd[x.cmd.indexOf("--only") + 1].split(",")); assert.deepStrictEqual(l.flat().sort(), Object.keys(require("../../tools/check/fx_shot.cjs").CASES).sort(), "拆成幾份，每一種剛好量一次"); assert.ok(l.length === 7 && plan("ui").filter(x => /個畫面/.test(x.name)).length >= 3, "拆出來的不搶量畫面的機器"); }
-assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= require("../../tools/check/cloud_check.cjs").SLOTS + 4 /* 立體動畫拆出來的幾份很短，位子不夠就排一下 */, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
+assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); { const l = plan("ui").filter(x => /^立體動畫/.test(x.name)).map(x => x.cmd[x.cmd.indexOf("--only") + 1].split(",")); assert.deepStrictEqual(l.flat().sort(), Object.keys(require("../../tools/check/fx_shot.cjs").CASES).sort(), "拆成幾份，每一種剛好量一次"); assert.ok(l.length === 9 && plan("ui").filter(x => /個畫面/.test(x.name)).length >= 3, "拆出來的不搶量畫面的機器"); }
+assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= require("../../tools/check/cloud_check.cjs").SLOTS + 5 /* 立體動畫拆成九份，位子不夠就排一下 */, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
 assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：併進別組，或放進 ASKED（指名才跑）`); assert.strictEqual(plan("mid", "帽子甲").length, 1, "指名的走法叫得到");
 assert.deepStrictEqual(plan("mid", "腳本:bj_think").map(j => j.script), ["bj_think"], "指名的實測腳本"); assert.throws(() => plan("mid", "腳本:lib"), /walk/, "共用零件不能當腳本跑"); assert.throws(() => plan("mid", "腳本:bj_think,德州"), /混/);
 { const { SLOTS, slotted } = require("../../tools/check/cloud_check.cjs"), read = f => fs.readFileSync(path.join(__dirname, "../../.github/workflows", f), "utf8");
@@ -57,6 +57,15 @@ assert.throws(() => plan("別的"), /其中一個/);
   w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過"); assert.deepStrictEqual(sum("ui", d, 1).screens, [], "版面的畫面名字看印出來的行");
   w("0.json", "[]"); assert.strictEqual(sum("reach", d, 1).ok, false, "一次都沒量到不能算過");
   w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("ui", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); w("a.txt", "# 1｜結束碼 0｜9 秒\n⚠ 幾乎沒有字：a"); assert.ok(sum("ui", d, 1).lines.join("\n").includes("⚠ 幾乎沒有字"), "警告也要看得到"); fs.rmSync(d, { recursive: true, force: true }); }
+{ // 版面和點擊在同一次流程裡（12-28）：結果照種類分開拿；份數對不上是不完整，不是沒過
+  const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-check.yml"), "utf8");
+  assert.ok(/name: out-\$\{\{ env\.KIND \}\}-\$\{\{ strategy\.job-index \}\}/.test(y) && /pattern: out-\$\{\{ env\.KIND \}\}-\*/.test(y), "上傳、下載都要帶種類");
+  const d = require("../tmp_dir.cjs").tmpDir("cloudmix_"), put = (n, t) => fs.writeFileSync(path.join(d, n), t);
+  for (let i = 0; i < 4; i++) put(i + ".txt", `# ${i + 1}（3 個畫面）｜結束碼 0｜9 秒\n沒有發現新問題`);
+  const more = sum("ui", d, 3); assert.ok(!more.ok && more.less > 0 && more.lines.join("").includes("分成 3 份，回來 4 份"), "多出來的要算不完整");
+  assert.ok(sum("ui", d, 5).less > 0 && sum("ui", d, 4).less === 0 && sum("ui", d, 4).ok);
+  fs.rmSync(d, { recursive: true, force: true });
+}
 { // 貼標籤量畫面（12-28）：留言的那一段照跑一次。沒量完不能寫成過；傳來的怪字丟掉；同一個 PR 只留一則
   const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/ui-check-label.yml"), "utf8").replace(/\r/g, "");
   assert.ok(!/^\s*pull_request_target:/m.test(y) && !/actions\/checkout/.test(y.split("\n  reply:\n")[1]) && y.split("actions/checkout").length === 2 && /head\.repo\.full_name == github\.repository/.test(y));
@@ -64,9 +73,9 @@ assert.throws(() => plan("別的"), /其中一個/);
   const go = async (env, comments) => { const said = []; const issues = { listComments: 0, createComment: async a => said.push(["new", a.body]), updateComment: async a => said.push(["edit", a.body]), removeLabel: async a => said.push(["unlabel", a.name]) };
     await run({ rest: { issues }, paginate: async () => comments }, { payload: { pull_request: { number: 1 } }, repo: { owner: "o", repo: "r" }, serverUrl: "https://x", runId: 9 }, { env }); return said; };
   (async () => {
-    let r = await go({ UI: "pass", REACH: "", SHA: "abcdef0123" }, []); assert.ok(r[0][0] === "new" && /版面：過/.test(r[0][1]) && /點擊：沒測到/.test(r[0][1]) && r[1][1] === "ui-check", r[0][1]);
+    let r = await go({ UI: "pass", REACH: "", SHA: "abcdef0123" }, []); assert.ok(r[0][0] === "new" && /版面：過/.test(r[0][1]) && /點擊：沒量完/.test(r[0][1]) && r[1][1] === "ui-check", r[0][1]);
     r = await go({ UI: "fail", UI_SCREENS: "lobby,@someone [x](y),bank:股票", REACH: "incomplete", SHA: "a" }, [{ id: 5, user: { login: "github-actions[bot]" }, body: "<!-- ui-check -->\n舊的" }]);
-    assert.ok(r[0][0] === "edit" && r[0][1].includes("`lobby`、`bank:股票`") && !r[0][1].includes("@someone") && /點擊：沒測到/.test(r[0][1]), r[0][1]);
+    assert.ok(r[0][0] === "edit" && r[0][1].includes("`lobby`、`bank:股票`") && !r[0][1].includes("@someone") && /點擊：沒量完/.test(r[0][1]), r[0][1]);
     r = await go({ UI_RUN: "false", REACH_RUN: "true", REACH: "pass", REACH_PICK: "casino,casino:德州", SHA: "a" }, []); assert.ok(/版面：沒有要量的/.test(r[0][1]) && /點擊：過。量了 2 個：`casino`、`casino:德州`/.test(r[0][1]), r[0][1]);
     r = await go({ UI_RUN: "true", UI: "pass", UI_PICK: "", SHA: "a" }, []); assert.ok(/版面：過。量了全部/.test(r[0][1]), r[0][1]);
   })().catch(e => { console.error(e); process.exit(1); });

@@ -23,7 +23,7 @@ const squash = s => String(s).replace(/\s+/g, "");
 // 日期和 id（像 line 的 "season-2026-winter"）不是玩家看到的字，不算進去（12-07：季節線的 id 被當成數字 2026）
 function readDays(weeksDir, ledger) {
   const out = {};
-  const strs = (o, acc) => { if (typeof o === "string") { if (!o.includes("<") && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(o) && !/^[a-z][a-z0-9_-]*$/.test(o)) acc.push(o); } else if (o && typeof o === "object") Object.entries(o).forEach(([k, x]) => strs(k === "cellarScene" ? noGrid(x) : x, acc)); return acc; };
+  const strs = (o, acc) => { if (typeof o === "string") { if (!o.includes("<") && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(o) && !/^[a-z][a-z0-9_-]*$/.test(o)) acc.push(o); } else if (o && typeof o === "object") Object.entries(o).forEach(([k, x]) => strs(k === "cellarScene" || k === "cellarRoom" ? noGrid(x) : x, acc)); return acc; };
   if (weeksDir && fs.existsSync(weeksDir)) {
     for (const w of fs.readdirSync(weeksDir).filter(x => /^\d{4}-W\d{2}$/.test(x)).sort()) {
       for (let d = 1; d <= 7; d++) {
