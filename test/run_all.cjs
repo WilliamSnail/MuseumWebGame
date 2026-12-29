@@ -328,6 +328,7 @@ const STEPS = [
   ["Discord 聯動第二步的規則（遊戲大事發到頻道：事件的字只有暱稱、冷卻、太舊的不發、不 @ 任何人、token 不進 repo、部署流程、模擬器不連真的 Discord，決定 0051）", ["test/discord/discord_out.test.cjs"]],
   ["預約公告（時間換算、不重發、工作流程對得上）", ["test/discord/announce.test.cjs"]],
   ["公告的小入口（鑰匙、同編號只發一次、不確定不重發、一天上限、更正撤回只動自己的，決定 0293）", ["test/discord/announce_in.test.cjs"]],
+  ["公告的小程式對假的接收端（發一次、不確定不重發、鎖、定時換手和補發，決定 0293）", ["test/tools/announce_remote.test.cjs"]],
   ["每天排程的幫手（day:plan 今天要做什麼、day:check 一次檢查）", ["test/story/day_plan.test.cjs"]],
   ["每日排程優化（11-16）：ship 只改內容跳過本機測試、day:check --strict、day:new 骨架、day:pr 草稿、ledger reveal／written／day／apply、npm run issue", ["test/tools/sched_tools.test.cjs"]],
   ["CI 不跳過任何測試（run_all、ci.yml、deploy.yml 都沒有偷跳；ship 的內容判斷共用，11-16）", ["test/tools/ci_skip.test.cjs"]],
@@ -494,7 +495,7 @@ const di = process.argv.indexOf("--date"), dArg = di >= 0 ? process.argv[di + 1]
 const dayMs = /^\d{1,3}$/.test(dArg) ? Date.now() + dArg * 864e5 : Date.parse(dArg + "T06:00:00+08:00");
 if (di >= 0 && !(dayMs > 0)) { console.log("--date 要寫日期（2026-12-28）或幾天後（1）"); process.exit(2); }
 const env = dArg ? { ...process.env, TEST_DATE_OFFSET: String(dayMs - Date.now()), NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require ${JSON.stringify(path.join(__dirname, "tools", "fake_date.cjs").split("\\").join("/"))}`.trim() } : process.env;
-const REAL = new Set(["heavy", "nearby", "browser_sweep", "wt_clean", "web_idle", "handoff_tidy", "send"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘：漏掉的話半夜 0～5 點一定沒過，所有 PR、部署一起卡住（tools/check/test_list.cjs 會擋）
+const REAL = new Set(["heavy", "nearby", "browser_sweep", "wt_clean", "web_idle", "handoff_tidy", "send", "announce_remote"].map(n => `test/tools/${n}.test.cjs`)); // 拿檔案的時間跟現在比的，要用真的時鐘：漏掉的話半夜 0～5 點一定沒過，所有 PR、部署一起卡住（tools/check/test_list.cjs 會擋）
 if (dArg) console.log("當成 " + new Date(dayMs + 288e5).toISOString().slice(0, 16).split("T").join(" ") + "（台灣）來跑");
 const JOBS = Math.max(1, Number(process.env.TEST_JOBS) || HEAVY.jobs());
 const t0 = Date.now();

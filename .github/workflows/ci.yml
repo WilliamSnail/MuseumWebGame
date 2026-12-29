@@ -95,6 +95,12 @@ jobs:
       - name: 每日排程只能動今天（舊的天、定稿的劇本改到就擋）
         if: github.event_name == 'pull_request'
         run: node tools/check/routine_guard.cjs --base origin/${{ github.base_ref }}
+      # 公告的小程式要在 Node 20 上跑得動（裝它的機器是 20，不裝套件）。換版本放最後一步
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: 公告的小程式（Node 20）
+        run: node test/tools/announce_remote.test.cjs
 
   # 合併後 deploy.yml 看這個工作的步驟名字（tools/release/deploy_gate.cjs）：名字和先後不能改。
   # always()：任何一份失敗、被取消，這裡要是紅的，不能是「跳過」（跳過在合併前會被當成沒問題）。

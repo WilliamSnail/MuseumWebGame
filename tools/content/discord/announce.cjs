@@ -168,6 +168,14 @@ async function recentMessages(env = process.env, fetcher = fetch) {
 }
 
 const eventEntry = ev => ({ startsMs: ev.start, id: `event-${ev.id}`, at: `${ev.date} ${ev.from}`, atMs: ev.start - EVENT_EARLY_MIN * MIN, until: ev.end, make: () => eventPost(ev) });
+// 一週的限時活動 → 要發的開跑公告（外部的小程式也用這支）。dir ＝ content/weeks
+function eventEntries(dir) {
+  const G = shared();
+  return fs.readdirSync(dir).filter(n => /^\d{4}-W\d{2}$/.test(n)).sort().flatMap(week => {
+    try { const w = JSON.parse(fs.readFileSync(path.join(dir, week, "week.json"), "utf8")); return w && w.start ? G.cleanEvents(w.events, w.start, week).map(eventEntry) : []; }
+    catch (e) { console.error(`${week}：讀不到 week.json`); return []; }
+  });
+}
 // content/weeks 裡的正式週 → 自動要發的（備用週沒有日期，不算）
 function autoEntries(dir = path.join(ROOT, "content", "weeks")) {
   const G = shared(), out = [];
@@ -295,4 +303,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { HANDOVER_KEY, handoverAt, ownerOf, alreadyPosted, recentMessages, usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, nextWait, WAIT_MAX_MIN, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };
+module.exports = { eventEntries, HANDOVER_KEY, handoverAt, ownerOf, alreadyPosted, recentMessages, usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, nextWait, WAIT_MAX_MIN, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };
