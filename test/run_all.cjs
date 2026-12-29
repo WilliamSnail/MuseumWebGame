@@ -328,6 +328,7 @@ const STEPS = [
   ["Discord 聯動第二步的規則（遊戲大事發到頻道：事件的字只有暱稱、冷卻、太舊的不發、不 @ 任何人、token 不進 repo、部署流程、模擬器不連真的 Discord，決定 0051）", ["test/discord/discord_out.test.cjs"]],
   ["預約公告（時間換算、不重發、工作流程對得上）", ["test/discord/announce.test.cjs"]],
   ["公告的小入口（鑰匙、同編號只發一次、不確定不重發、一天上限、更正撤回只動自己的，決定 0293）", ["test/discord/announce_in.test.cjs"]],
+  ["公告的小程式對假的接收端（發一次、不確定不重發、鎖、定時換手和補發，決定 0293）", ["test/discord/announce_remote.test.cjs"]],
   ["每天排程的幫手（day:plan 今天要做什麼、day:check 一次檢查）", ["test/story/day_plan.test.cjs"]],
   ["每日排程優化（11-16）：ship 只改內容跳過本機測試、day:check --strict、day:new 骨架、day:pr 草稿、ledger reveal／written／day／apply、npm run issue", ["test/tools/sched_tools.test.cjs"]],
   ["CI 不跳過任何測試（run_all、ci.yml、deploy.yml 都沒有偷跳；ship 的內容判斷共用，11-16）", ["test/tools/ci_skip.test.cjs"]],
