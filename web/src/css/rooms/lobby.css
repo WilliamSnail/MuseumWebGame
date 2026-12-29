@@ -249,7 +249,7 @@ body.reduce-motion .l2-todo.on::after, body.reduce-motion .l2-room.is-goal::befo
 /* ---------- 平板、直的畫面：導覽圖滿寬，右欄搬到下面排兩欄 ---------- */
 @media (max-width: 1000px) and (orientation: portrait), (max-width: 860px) and (min-height: 600px) {
   .l2 { grid-template-columns: 1fr; }
-  .l2-side { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 12px 16px; }
+  .l2-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px 16px; } /* 1fr 會被不換行的任務句子撐開，右欄整排推出畫面（收藏那顆按不到） */
   .l2-pass { grid-column: 1; grid-row: 1; }
   .l2-side > .l2-box:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
   .l2-side > .l2-box:nth-child(3) { grid-column: 1; grid-row: 2; }
