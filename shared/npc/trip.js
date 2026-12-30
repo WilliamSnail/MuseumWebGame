@@ -29,6 +29,13 @@ export function npcNightSet(day, secret, list) {
   const [lo, hi] = NUM.npc.nightPerDay, d = Math.round(Date.parse(day) / 86400000), odd = d % 2, from = Math.floor(d / 2) * (lo + hi) + (odd ? lo : 0);
   return new Set(Array.from({ length: Math.min(all.length, odd ? hi : lo) }, (_, i) => all[(from + i) % all.length]));
 }
+// 今天輪到哪一位常客下午就來（翊文 12-30：「每天輪一位」）：每天都來、晚上才到的常客（stay.from 在 18 點以後）按 id 排好，壹天接壹天輪；pmFrom 之前的日子照舊（回傳 null）
+export const npcTakesTurn = n => !!(n && n.stay && n.stay.daily === true && n.stay.from && n.stay.from[0] >= 18);
+export function npcEarlyToday(day, list) {
+  if (day < NUM.npc.pmFrom) return null;
+  const all = (list || []).filter(npcTakesTurn).map(n => n.id).sort();
+  return all.length ? all[Math.round(Date.parse(day) / 86400000) % all.length] : null;
+}
 export function npcTrips(day, secret, list, counters) {
   const C = NUM.casino.stockIn, M = NUM.npc.routeMax || 10, cur = npcCurrent(day, counters, list);
   const wsum = {}, daily = npcDailySet(list), night = npcNightSet(day, secret, list);

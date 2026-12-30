@@ -16,7 +16,7 @@ import { casHouseWorldOut, casPoolWorldOut, casWorldLow } from "../casino/book.j
 import { mulberry32, secretRng, secretSeed } from "../core/logic_base.js";
 import { casFxMul, casFxPolicy } from "../casino/gdp.js";
 import { npcStoryLine, npcLikesNow } from "./core.js";
-import { npcNightSet, npcTrips, npcUncounted } from "./trip.js";
+import { npcEarlyToday, npcNightSet, npcTakesTurn, npcTrips, npcUncounted } from "./trip.js";
 import { CAS_MENU } from "../casino/text.js";
 import { WU_HH, WU_WAL, wtLed, whCrowdMood, nwBal, nwBudgetMult, nwDayCap, nwFamilyTicket, nwPayday, nwUsePocket, nwVisitAmt, nwSeeded, nwArcWeek, nwSanDay, nwSpend, nwUnitOf, wuDebit, wuHave } from "../world/core.js";
 import { nwSan } from "../world/base.js";
@@ -44,20 +44,23 @@ export const NPC_DAY_MIN = 1440; // 05:00 到隔天 05:00（遊戲的壹天）
 const DAY_MIN = NPC_DAY_MIN;
 export const npcDayStartMs = day => Date.parse(day + "T05:00:00+08:00");
 
+// 有名字的 NPC 第壹站幾點到的比重：pmFrom 起下午比較多。館內股的預期人數（stock/in.js）也用這一份
+export const npcHourWeights = day => (day >= NUM.npc.pmFrom ? NUM.casino.npcSpend.npcWeightsPm : NUM.casino.npcSpend.npcWeights);
 // 今天每位 NPC 的每壹站：[{ key, id, name, place, start, end }]（分鐘，從 05:00 起算）。只由「日期、祕密、名單、全館進度」決定
 export function npcVisitsToday(day, secret, list, counters) {
-  const trip = npcTrips(day, secret, list, counters), night = npcNightSet(day, secret, list), out = [];
+  const trip = npcTrips(day, secret, list, counters), night = npcNightSet(day, secret, list), early = npcEarlyToday(day, list), out = [];
   for (const id of Object.keys(trip.visits)) {
     const n = list.find(x => x && x.id === id);
     if (!n || n.kind === "trace") continue;
     const rnd = mulberry32(secretSeed(`${secret}|${day}|${id}|when`, day)), places = trip.visits[id].map(p => ({ p, r: rnd() })).sort((a, b) => a.r - b.r).map(x => x.p);
     const SP = NUM.casino.npcSpend, stay = places.map(p => { const r = p === "hall" ? SP.hallStay : SP.shopStay; return Math.round((r[0] + Math.floor(rnd() * (r[1] - r[0] + 1))) * (n.stay && n.stay.mul > 0 ? n.stay.mul : 1)); }), gaps = places.map(() => Math.floor(rnd() * 31));
     const total = stay.reduce((a, b) => a + b, 0) + gaps.reduce((a, b) => a + b, 0);
-    // 第壹站幾點到：照 npcWeights 每小時的比重（白天晚上平均、深夜少但有；翊文 11-14「深夜也要有人」），不是 24 小時平均撒（那樣白天會變少）
-    const W = NUM.casino.npcSpend.npcWeights; let h = 0, wr = rnd() * W.reduce((a, b) => a + b, 0); for (; h < W.length - 1; h++) { wr -= W[h]; if (wr < 0) break; }
+    // 第壹站幾點到：照 npcHourWeights 每小時的比重（下午比較多、深夜少但有；翊文 11-14「深夜也要有人」），不是 24 小時平均撒（那樣白天會變少）
+    const W = npcHourWeights(day); let h = 0, wr = rnd() * W.reduce((a, b) => a + b, 0); for (; h < W.length - 1; h++) { wr -= W[h]; if (wr < 0) break; }
     let cur = total < DAY_MIN ? Math.min(DAY_MIN - total, h * 60 + Math.floor(rnd() * 60)) : 0;
-    if (n.stay && n.stay.daily === true) { // 天天來的常客：幾點到寫在旅客檔的 stay.from（鐘點，沒寫＝9～12）；stay.early ＝ 大約幾天有一天改早一點來
-      const S = n.stay, f = S.early && rnd() * S.early.oneIn < 1 ? S.early.from : S.from || [9, 12];
+    if (n.stay && n.stay.daily === true) { // 天天來的常客：幾點到寫在旅客檔的 stay.from（鐘點，沒寫＝9～12）；stay.early ＝ 大約幾天有一天改早一點來（12-31 起，from 在 18 點以後的不用這個，改成每天輪壹位）
+      const S = n.stay, luck = !!S.early && rnd() * S.early.oneIn < 1, turns = day >= NUM.npc.pmFrom && npcTakesTurn(n); // turns：晚上才到的常客改成每天輪壹位下午來，不再各抽各的
+      const f = turns ? (n.id === early ? NUM.npc.earlyHours : S.from) : luck ? S.early.from : S.from || [9, 12];
       cur = Math.max(0, Math.min(DAY_MIN - total, (f[0] - 5) * 60 + Math.floor(rnd() * ((f[1] - f[0]) * 60 + 1)))); // 遊戲日 05:00 起算
     }
     if (night.has(n.id)) { // 晚上的賭場：晚班時段裡到、結束前離開，散開不擠同壹刻
