@@ -186,6 +186,8 @@
 | `gallery/bg.webp` | 1707×1280 | 畫廊的背景：深褐暗花壁紙、一條木頭掛畫線和三盞黃銅畫燈、下面是木頭牆裙，左右兩邊酒紅布幕 | 畫廊整間的背景 | core/art.js、css/rooms/gallery_wall.css | 翊文 12-25 生的圖（指令在介面重塑素材清單.md 的 B-7） |
 | `lobby/cellar-land.webp`、`lobby/cellar-port.webp` | 636×354、570×471 | 大廳地圖的地下收藏庫那一格：石頭井、螺旋樓梯、底下的火光、提燈（橫式／手機直式） | 蓋在大廳底圖上（ui_lobby.js 的 cellarArt） | （還沒接） | tools/assets/lobby_cellar.cjs 畫的（12-22） |
 | `lobby/land.webp` | 1024×572 | 大廳導覽圖底圖（橫式／手機直式） | 大廳 | rooms/lobby/lobby_layer.js、rooms/ui_lobby.js | assets/floorplan（41f45c13） |
+| `lobby/plan-a.webp` | 2048×1144 | 大廳那一層的舊圖（照大廳底圖的位置畫的；第二張 01-09 起換） | 大廳「舊圖」鈕打開時疊上去 | core/debug_boot.js、rooms/lobby/lobby_layer.js | PR 2019（翊文 12-30 同意放進來） |
+| `lobby/plan-b.webp` | 2048×1144 | 大廳那一層的舊圖（照大廳底圖的位置畫的；第二張 01-09 起換） | 大廳「舊圖」鈕打開時疊上去 | rooms/lobby/lobby_layer.js | PR 2019（翊文 12-30 同意放進來） |
 | `lobby/port.webp` | 572×1024 | 大廳導覽圖底圖（橫式／手機直式） | 大廳 | （還沒接） | assets/floorplan（41f45c13） |
 | `lookup/clean.webp` | 672×1456 | 全畫面的底圖 | 指定的那個畫面專用，別的地方不要拿來用 | core/debug_boot.js、panels/ui_lookup.js | 12-18 做的 |
 | `ui_skin/ui2-bank-chart.webp`、`ui_skin/ui2-bank-tag-down.webp`、`ui_skin/ui2-bank-tag-up.webp` | 240×163、211×121 | 介面重塑的房間背景、書架、書、便箋、銀行零件 | 圖書館、委託櫃台、銀行 | css/rooms/bank/bank.css、rooms/bank/ui_bank.js | assets/ui2/B-*、P-*（41f45c13） |

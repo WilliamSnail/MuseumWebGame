@@ -101,13 +101,17 @@ const make = (pick, res) => { hatAdd(P, pick.帽子); return finishMake(P, pick,
     if (screen === "sceneedit") { await (await import("./scene_edit.js")).openSceneEdit(arg); return; }
     // #cellarlock（地下收藏庫首頁的鎖和門卡）、:lock 開星盤、:door0／:door1／:door3 開銅門（0、1、3 張紙片）、:solved 解開後的星盤
     if (screen === "cellarlock") { UI.lockPreview = true; const R = await import("../../../shared/cellar/ring_lock.js"), U = await import("../rooms/cellar/lock_ui.js"), L = R.ensureLock(P), n = /^door(\d)$/.exec(arg || ""); if (n) L.papers = +n[1]; if (arg === "solved") { L.st = "solved"; L.papers = 1; } go("cellar", {}, { action: false }); if (arg === "lock" || arg === "solved") setTimeout(() => U.openStarLock(), 300); if (n) setTimeout(() => U.openCopperDoor(), 300); return; }
-    // #lobbypaper（細光＋圖鈕）、:on 疊圖打開、:fall 掉紙；只在本機看，圖在 web/public/lobby/_draft00.png（git 不收）
+    // #lobbypaper（細光＋舊圖鈕）、:on 疊圖打開、:fall 掉紙、:copy 換第二張圖；圖在 web/public/lobby/plan-a.webp、plan-b.webp
     if (screen === "lobby" && /^pet/.test(arg || "")) { // 門口打字的畫面：#lobby:pet 還沒打、petask 打字的框、petdone 打好了、petend 打好以後的句子。字都是假的
       const T = await import("../../../shared/story/core.js"), C = await import("../../../shared/story/choice.js"); UI.petLib = T.storyLibrary({ "2026-W49/week.json": { start: "2026-11-30", title: "範例" }, "2026-W49/d1.json": { date: "2026-11-30", petName: { btn: "寫上去", note: "這是範例的小字，壹行", ok: "就這個", back: "等壹下", after: ["{petName}抬起頭，看了你壹眼。", "牌子的邊邊有點鬆。"] } } }); C.setChoiceBook(UI.petLib.choice);
       P.petName = /done|end/.test(arg) ? extra || "壹二三四五六" : ""; go("lobby", {}, { action: false }); if (/ask|end/.test(arg)) setTimeout(() => ADDONS.petCard(), 300); return;
     }
     if (screen === "lobbytrace") { UI.tracePreview = arg; go("lobby", {}, { action: false }); return; } // 大廳的小東西：#lobbytrace:bead
-    if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" ? "fall" : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
+    if (screen === "lobbypaper" && arg === "all") { // 地圖邊邊的小東西都在：小圖的鈕、左下的入口、牌子（最長的名字，#lobbypaper:all:名字 可以換）
+      const T = await import("../../../shared/story/core.js"), C = await import("../../../shared/story/choice.js"); UI.petLib = T.storyLibrary({ "2026-W49/week.json": { start: "2026-11-30", title: "範例" }, "2026-W49/d1.json": { date: "2026-11-30", petName: { btn: "寫上去", note: "這是範例的小字，壹行", ok: "就這個", back: "等壹下", after: ["{petName}抬起頭，看了你壹眼。"] } } }); C.setChoiceBook(UI.petLib.choice);
+      P.petName = extra || "WWWWWW"; UI.paperPreview = UI.walkPreview = true; go("lobby", {}, { action: false }); return;
+    }
+    if (screen === "lobbypaper") { UI.paperPreview = arg === "fall" || arg === "copy" ? arg : true; UI.paperOpen = arg === "on"; go("lobby", {}, { action: false }); return; }
     // #origin:map:who 晚上點開「館」（三位常客晚上改列在館裡）；後面加地點看別的地方（#origin:map:who:m-nightmarket）；:in 是有幾位來了館裡的樣子（#origin:map:in:m-nightmarket，名單是假的）
     if (screen === "origin" && arg === "map" && ["who", "in"].includes(extra)) { UI.mapHour = big ? 14 : 20; const spot = big || "m-hall"; P.story.spots = Object.assign({}, P.story.spots, { [`m:${spot}/dev`]: todayStr() }); /* 還看不清的地方也打開 */ if (extra === "in") UI.mapHouse = await (await import("./mock/map_house.js")).fakeHouse(); go("origin", { tab: "map" }, { action: false }); setTimeout(() => { const b = $(`.map-spot[data-id="${spot}"]`); if (b) b.click(); const m = $(".map-more"); if (m && m.offsetParent) { m.click(); $(".map-side").setAttribute("data-only", "1"); /* 手機的抽屜拉開本來就蓋住後面的地圖：點擊檢查只量抽屜 */ } }, 600); return; }
     // #origin:map:job（任務「哪裡變了」還沒找到）、:miss 點錯、:hit 找到、:clip 要找的在夾頁；後面再加 :two 就有兩題
