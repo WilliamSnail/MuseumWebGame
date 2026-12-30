@@ -247,6 +247,7 @@
 "lobby/nav-workshop":"手作坊 鐵砧 鎚子",
 "lobby/panel-parch":"羊皮紙 木框 面板",
 "lobby/ring-{hover,normal,pressed}":"圓框 銅圈 白底 圓按鈕",
+"lobby/plan-{a,b}":"大廳 舊圖 平面圖 疊圖",
 "lobby/room-bank":"圓圖示 銀行 標誌 Y",
 "lobby/room-board":"圓圖示 公佈欄 便條",
 "lobby/room-casino":"圓圖示 撲克牌 籌碼",

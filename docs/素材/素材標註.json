@@ -73,6 +73,7 @@
     { "match": "public/lobby/st-", "cat": "圖示和印章", "what": "狀態列小圖示（64px）：天數、心情、理智、靈感、週章…", "use": "狀態列、任何要小圖示的數字", "from": "assets/status/_icons-11（11-11，41f45c13；assets/status/ 還留切好的 png）" },
     { "match": "public/lobby/cellar-", "cat": "房間和場景插畫", "what": "大廳地圖的地下收藏庫那一格：石頭井、螺旋樓梯、底下的火光、提燈（橫式／手機直式）", "use": "蓋在大廳底圖上（ui_lobby.js 的 cellarArt）", "from": "tools/assets/lobby_cellar.cjs 畫的（12-22）" },
     { "match": "public/lobby/(land|port)", "cat": "房間和場景插畫", "what": "大廳導覽圖底圖（橫式／手機直式）", "use": "大廳", "from": "assets/floorplan（41f45c13）" },
+    { "match": "public/lobby/plan-", "cat": "房間和場景插畫", "what": "大廳那一層的舊圖（照大廳底圖的位置畫的；第二張 01-09 起換）", "use": "大廳「舊圖」鈕打開時疊上去", "from": "PR 2019（翊文 12-30 同意放進來）" },
     { "match": "public/lobby/seal-", "cat": "圖示和印章", "what": "大廳右欄的小圓章", "use": "週章、委託、靈感、收藏的數字章", "from": "assets/ui 印章（41f45c13）" },
     { "match": "public/lobby/", "cat": "其他", "what": "大廳零件（卡、分隔線、頭像框…）", "use": "大廳", "from": "assets/ui（41f45c13）" },
     { "match": "public/map/icon-netcafe", "cat": "地圖零件", "what": "館外地圖的地點圖示：網咖", "use": "館外地圖", "from": "tools/assets/map_icon_draw.py（程式畫的）" },
