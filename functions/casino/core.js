@@ -16,7 +16,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 //  Yuga Bot 日報（11-13）：act report。每天第一個來問的人觸發壹次「全館快照」（一致讀取所有錢包、莊家、打到一半的注），存 casinoReport/{day}（data：JSON），跟上一份相減就是那段時間的帳。
 //    錢包的 led、莊家的 led 記了每一條憑空、消失、莊家進出的路（shared/casino/book.js）；快照加起來對不上開場就 console.error（守恆壞了）
 //  牌用 crypto 的亂數洗（不用種子：種子猜得到的話，看得到的牌就推得出底牌）。
-//  連勝連敗（決定 0049）：結算的同一個交易裡，心情、理智寫進存檔（deal、hit、stand 都讀存檔）。
+//  連贏心情（決定 0049）：結算的同一個交易裡，心情寫進存檔（deal、hit、stand 都讀存檔）。
 //  改到存檔的（換小獎的靈感、稱號、掛紀念品）：同一個交易寫存檔（rev 加一），交易成功才通知 save_changed。
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";

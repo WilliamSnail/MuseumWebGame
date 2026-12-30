@@ -1,6 +1,5 @@
-// Hamachi 賭場的連勝連敗（決定 0049）：node test/casino/casino_streak.test.cjs（npm test 也會跑）
-// 翊文 11-09：「21點連續贏會恢復一點心情，連續輸會降一點san值」
-// 數字讀 NUM.casino.streak，不寫死。
+// Hamachi 賭場的連贏心情（決定 0049）：node test/casino/casino_streak.test.cjs（npm test 也會跑）
+// 數字讀 NUM.casino.streak，不寫死；連輸不扣理智。
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
 let pass = 0, fail = 0;
@@ -28,13 +27,14 @@ T("黑傑克、五張過關也算贏", G => {
   const kinds = ["win", "blackjack", "charlie", "win", "blackjack", "charlie"].slice(0, C.winN);
   assert.strictEqual(step(G, w, P, kinds)[kinds.length - 1].mood, C.mood);
 });
-T("連輸到門檻：理智扣 NUM 的數字，連輸歸零，不動心情", G => {
-  const C = G.NUM.casino.streak, w = wal(G), P = pf(G, 50, 50);
-  const r = step(G, w, P, rep("lose", C.loseN));
-  assert.strictEqual(r[C.loseN - 1].san, C.san);
-  assert.strictEqual(P.sanity, 50 - C.san);
+T("連輸不扣理智，也不影響連贏的心情以外數值", G => {
+  const w = wal(G), P = pf(G, 50, 50);
+  const r = step(G, w, P, rep("lose", 12));
+  assert.ok(r.every(x => x.san === 0 && x.lines.length === 0 && !x.changed));
+  assert.strictEqual(P.sanity, 50);
   assert.strictEqual(P.mood, 50);
   assert.strictEqual(w.sk.lose, 0);
+  assert.strictEqual(w.sk.san, 0);
 });
 T("平手不中斷也不累積", G => {
   const C = G.NUM.casino.streak, w = wal(G), P = pf(G, 50);
@@ -42,14 +42,14 @@ T("平手不中斷也不累積", G => {
   assert.deepStrictEqual(J(G.casSkStep(w, P, "push", DAY)), { mood: 0, san: 0, lines: [], changed: false });
   assert.strictEqual(w.sk.win, C.winN - 1, "平手不加");
   assert.strictEqual(G.casSkStep(w, P, "win", DAY).mood, C.mood, "平手後再贏還接得上");
-  step(G, w, P, rep("lose", C.loseN - 1)); G.casSkStep(w, P, "push", DAY);
-  assert.strictEqual(w.sk.lose, C.loseN - 1);
+  step(G, w, P, rep("lose", 3)); G.casSkStep(w, P, "push", DAY);
+  assert.strictEqual(w.sk.lose, 0);
 });
 T("贏輸交錯會中斷", G => {
   const C = G.NUM.casino.streak, w = wal(G), P = pf(G, 50, 50);
   step(G, w, P, rep("win", C.winN - 1)); step(G, w, P, ["lose"]);
-  assert.strictEqual(w.sk.win, 0); assert.strictEqual(w.sk.lose, 1);
-  step(G, w, P, rep("lose", C.loseN - 2)); step(G, w, P, ["win"]);
+  assert.strictEqual(w.sk.win, 0); assert.strictEqual(w.sk.lose, 0);
+  step(G, w, P, rep("lose", 3)); step(G, w, P, ["win"]);
   assert.strictEqual(w.sk.lose, 0);
   assert.strictEqual(P.mood, 50); assert.strictEqual(P.sanity, 50);
 });
@@ -69,18 +69,12 @@ T("上限不是整數倍時只加到剛好（今天只剩 1，就加 1）", G =>
   assert.strictEqual(r[C.winN - 1].mood, Math.min(C.mood, 1));
   assert.strictEqual(w.sk.mood, C.moodDay);
 });
-T("理智每天最多扣 sanDay", G => {
-  const C = G.NUM.casino.streak, w = wal(G), P = pf(G, 50, 80);
-  for (let i = 0; i < C.sanDay + 4; i++) step(G, w, P, rep("lose", C.loseN));
-  assert.strictEqual(P.sanity, 80 - C.sanDay);
-  assert.strictEqual(w.sk.san, C.sanDay);
-  assert.strictEqual(w.sk.lose, 0);
-});
-T("換日：今天的份重算，連勝連敗的計數留著", G => {
+T("換日：今天心情加值重算，連勝計數留著", G => {
   const C = G.NUM.casino.streak, w = wal(G), P = pf(G, 10, 80);
   for (let i = 0; i < 10; i++) step(G, w, P, rep("win", C.winN));
-  for (let i = 0; i < 10; i++) step(G, w, P, rep("lose", C.loseN));
-  assert.strictEqual(w.sk.mood, C.moodDay); assert.strictEqual(w.sk.san, C.sanDay);
+  for (let i = 0; i < 10; i++) step(G, w, P, rep("lose", 3));
+  assert.strictEqual(w.sk.mood, C.moodDay); assert.strictEqual(w.sk.san, 0);
+  assert.strictEqual(P.sanity, 80);
   step(G, w, P, rep("win", C.winN - 1));
   const m = P.mood, s = P.sanity;
   G.casWalletFix(w, DAY2);
@@ -88,8 +82,8 @@ T("換日：今天的份重算，連勝連敗的計數留著", G => {
   assert.strictEqual(w.sk.win, C.winN - 1, "連勝跨日不歸零");
   assert.strictEqual(G.casSkStep(w, P, "win", DAY2).mood, C.mood);
   assert.strictEqual(P.mood, m + C.mood);
-  step(G, w, P, rep("lose", C.loseN), DAY2);
-  assert.strictEqual(P.sanity, s - C.san);
+  step(G, w, P, rep("lose", 3), DAY2);
+  assert.strictEqual(P.sanity, s);
 });
 T("沒換日不會重算（同一天 casWalletFix 多次）", G => {
   const C = G.NUM.casino.streak, w = wal(G), P = pf(G, 10);
@@ -114,25 +108,14 @@ T("心情已經 99：不加、不算進今天的份；98 只加到 99", G => {
   assert.strictEqual(step(G, w, P, rep("win", C.winN))[C.winN - 1].mood, 1);
   assert.strictEqual(P.mood, 99);
 });
-T("理智最低留 1：不走 applySan（不記今天掉的、不觸發小缺點、不熄燈）", G => {
-  const C = G.NUM.casino.streak, w = wal(G), P = pf(G, 50, 2);
-  G.ensureDay(P, DAY);
-  const lost0 = P.day.lost;
-  for (let i = 0; i < 6; i++) step(G, w, P, rep("lose", C.loseN));
-  assert.strictEqual(P.sanity, 1);
-  assert.strictEqual(P.day.lost, lost0, "不算進今天掉的理智");
-  assert.ok(!P.dark && !P.day.quirkGiven && !P.bout);
-  const Q = pf(G, 50, 1), w2 = wal(G);
-  assert.strictEqual(step(G, w2, Q, rep("lose", C.loseN))[C.loseN - 1].san, 0); assert.strictEqual(Q.sanity, 1);
-  const Z = pf(G, 50, 0); Z.dark = true; const w3 = wal(G);
-  assert.strictEqual(step(G, w3, Z, rep("lose", C.loseN))[C.loseN - 1].san, 0); assert.strictEqual(Z.sanity, 0);
-  const N = pf(G, 50, NaN), w4 = wal(G);
-  step(G, w4, N, rep("lose", C.loseN)); assert.ok(Number.isNaN(N.sanity), "壞值不碰");
-});
-T("扣不到的時候不佔今天的份", G => {
-  const C = G.NUM.casino.streak, w = wal(G), P = pf(G, 50, 1);
-  step(G, w, P, rep("lose", C.loseN * 3));
-  assert.strictEqual(w.sk.san, 0);
+T("低理智、理智為零、壞值都不受連輸影響", G => {
+  for (const sanity of [2, 1, 0, NaN]) {
+    const w = wal(G), P = pf(G, 50, sanity);
+    step(G, w, P, rep("lose", 9));
+    if (Number.isNaN(sanity)) assert.ok(Number.isNaN(P.sanity), "壞值不碰");
+    else assert.strictEqual(P.sanity, sanity);
+    assert.strictEqual(w.sk.san, 0);
+  }
 });
 T("自由模式、沒有存檔：什麼都不做，計數也不動", G => {
   const C = G.NUM.casino.streak, w = wal(G), F = G.newProfile("free"); F.mood = 20; F.sanity = 30;
@@ -142,12 +125,11 @@ T("自由模式、沒有存檔：什麼都不做，計數也不動", G => {
   assert.strictEqual(G.casSkStep(w, null, "win", DAY).changed, false);
   assert.strictEqual(w.sk.win, 0);
 });
-T("通知文字：博物館口吻、用「壹」、不提錢", G => {
+T("連贏通知保留，連輸不會有理智通知", G => {
   const C = G.NUM.casino.streak;
-  assert.deepStrictEqual(J(G.casSkLines(C.mood, 0)), [`手氣順了${ZH[C.winN]}把，心情好了壹點（心情 +${C.mood}）`]);
-  assert.deepStrictEqual(J(G.casSkLines(0, C.san)), [`連輸${ZH[C.loseN]}把，手心冒汗（理智 -${C.san}）`]);
-  assert.deepStrictEqual(J(G.casSkLines(0, 0)), []);
-  const all = G.casSkLines(C.mood, C.san).join("");
+  assert.deepStrictEqual(J(G.casSkLines(C.mood)), [`手氣順了${ZH[C.winN]}把，心情好了壹點（心情 +${C.mood}）`]);
+  assert.deepStrictEqual(J(G.casSkLines(0)), []);
+  const all = G.casSkLines(C.mood).join("");
   assert.ok(!/籌碼|錢|賺|下注|一/.test(all), all);
 });
 
@@ -175,15 +157,17 @@ T("單人結算：連贏三把，伺服器算出心情、寫進 P、要求寫存
   for (let i = 0; i < C.winN; i++) { ctx.saveDirty = false; r = play(G, ctx, WINDECK(G)); assert.strictEqual(r.settle.ok, true); }
   assert.strictEqual(P.mood, 50 + C.mood);
   assert.strictEqual(ctx.saveDirty, true);
-  assert.deepStrictEqual(J(r.settle.streak), J(G.casSkLines(C.mood, 0)));
+  assert.deepStrictEqual(J(r.settle.streak), J(G.casSkLines(C.mood)));
 });
-T("單人結算：連輸，平手夾在中間不中斷", G => {
+T("單人結算：連輸不扣理智，平手不影響結果", G => {
   const C = G.NUM.casino.streak, P = pf(G, 50, 50), ctx = fresh(G, P);
-  for (let i = 0; i < C.loseN; i++) {
-    play(G, ctx, LOSEDECK(G));
+  for (let i = 0; i < 6; i++) {
+    const r = play(G, ctx, LOSEDECK(G));
+    assert.deepStrictEqual(J(r.settle.streak), []);
     if (i === 0) assert.deepStrictEqual(J(play(G, ctx, PUSHDECK(G)).settle.streak), []);
   }
-  assert.strictEqual(P.sanity, 50 - C.san);
+  assert.strictEqual(P.sanity, 50);
+  assert.strictEqual(ctx.w.sk.san, 0);
 });
 T("單人結算：沒有 P（沒讀存檔）照常結算，沒有 streak 效果", G => {
   const C = G.NUM.casino.streak, ctx = fresh(G, null);
