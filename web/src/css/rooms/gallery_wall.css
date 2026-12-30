@@ -58,7 +58,9 @@
   .gw-price { margin-top: 5px; } .gw-price .btn { min-height: 40px; padding: 0 7px; gap: 4px; } .gw-price .btn i { display: none; } .gw-price .btn b { font-size: var(--type-small); }
 }
 #room > .screen.gal { max-width: 1560px; }
-.gw-br { flex: 0 0 100%; height: 0; margin-top: calc(var(--gap) * -1); }
+.gw-br { flex: 0 0 100%; height: 0; }
+@media (min-width: 900px) { .gw-hang { row-gap: calc(var(--gap) / 2); } } /* 換排的 .gw-br 自己也占壹排，上下各壹個間距：各給壹半，加起來才是 gallery_hang.js 算的壹個 --gap */
+@media (min-width: 900px) { :is(.gw-show, .gw-day) { --small: 60px; } } /* 又窄又矮的視窗：畫縮到比這還小就改成牆自己捲，不往上疊到招牌 */
 #room:has(> .screen.gal) { max-width: 1640px; }
 .gal .frame { outline: 0; }
 

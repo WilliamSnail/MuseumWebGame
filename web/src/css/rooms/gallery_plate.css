@@ -54,7 +54,7 @@
   .gal .gp-name .ex-title { font-size: var(--type-small); line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; } .gp-long { padding: 0 16px; } .gal .gp-long .ex-title { font-size: var(--type-tiny); line-height: 1.1; } /* 長的畫名：字小壹點，折兩行也碰不到金邊 */
   .gp-eye .ex-most { display: none; } /* 手機只寫「理智 −1」，不蓋住畫 */
 }
-@media (min-width: 900px) and (max-width: 1250px) { /* 窄的電腦：三塊牌子要排得下，不然畫會縮到最小 */
+@media (min-width: 900px) and (max-width: 1345px) { /* 窄的電腦：三塊牌子要排得下，不然畫會縮到最小 */
   :is(.gw-show, .gw-day, .gw-collect) { --least: 150px; } .gp-name { width: 100%; min-width: 0; padding: 0 8px; } .gal .gp-name .ex-title { font-size: var(--type-body); letter-spacing: 0; }
 }
 @media (max-width: 899px) { .gp-eye { right: calc(4px - var(--edge)); bottom: 6px; height: 22px; padding: 0 4px; gap: 2px; } .gal .gp-eye .ex-san { margin-left: 2px; font-size: var(--type-tiny); letter-spacing: -.04em; } .gp-eye .ic, .gp-eye svg { width: 15px; height: 15px; } }
