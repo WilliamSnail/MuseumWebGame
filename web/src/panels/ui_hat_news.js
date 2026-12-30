@@ -1,6 +1,6 @@
 // ================================================================
 //  帽子打開那天的說明卡（決定 0231）：舊玩家第一次進館跳壹次，新玩家不跳。送了幾頂、看過沒有記在存檔（shared/social/hatcraft.js 的 hatGift）
-//    PANELS.autoHats()  進館時叫（ui_rooms_main.js 的 afterEnter），在公佈欄前面，關了才往下。跳過這張的那次，公佈欄不自己打開（說的是同壹件事），有數字提醒
+//    PANELS.autoHats()  進館時叫（ui_rooms_main.js 的 afterEnter），在公佈欄前面，關了才往下。公佈欄本來就不自己打開（決定 0286），那則公告看紅點
 //  文字是草稿，Yuga 可以改。看樣子：#hats:news
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
@@ -34,6 +34,6 @@ PANELS.autoHats = async function autoHats() {
   if (!n || window.__PM_NODOOR__) return;
   for (let i = 0; i < 10 && (UI.busy || covered()); i++) await wait(500);
   if (UI.busy || covered() || UI.screen !== "lobby") return; // 下次進大廳再說
-  UI.hatNews = true; UI.autoPopups = (UI.autoPopups || 0) + 1;
+  UI.autoPopups = (UI.autoPopups || 0) + 1;
   await new Promise(done => openHatNews(n, () => { hatGiftSeen(P); persist(); done(); }));
 };

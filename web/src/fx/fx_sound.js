@@ -467,6 +467,50 @@ import { makeAmb } from "./fx_amb.js";
       sparkle(t) { // 閃一下
         [2637, 3136, 4186].forEach((f, i) => tone(t + i * 0.05, { f, g: 0.035, a: 0.002, d: 0.35 }));
       },
+      raceHop(t, i, w = 0) { // 賽馬：腳步，四下壹組，第壹下重。w：1 上坡（重、低）～-1 下坡（輕、高）
+        const up = Number(w), k = 1 + 0.35 * up, low = 1 - 0.2 * up;
+        noise(t, { type: 'lowpass', f: 700 * low, f2: 240 * low, q: 0.7, g: (Number(i) ? 0.045 : 0.08) * k, a: 0.002, d: 0.06 });
+        tone(t, { type: 'triangle', f: (Number(i) ? 210 : 165) * low, f2: 110 * low, glide: 0.05, g: 0.04, a: 0.002, d: 0.07 });
+      },
+      cardSwish(t, lv) { // 餐車黑金卡：劃過空氣，轉兩圈兩聲；拋起來的（lv 2）壹聲長的往上、落下來再壹聲
+        const cuts = Number(lv) > 1 ? [[0.36, 500, 1900, 0.5], [1.32, 1700, 600, 0.3]] : [[0.16, 700, 2100, 0.2], [0.5, 700, 1900, 0.24]];
+        cuts.forEach(([at, f, f2, d]) => noise(t + at, { type: 'bandpass', f, f2, q: 1.4, g: 0.075, a: 0.05, d }));
+      },
+      cardBell(t) { // 餐車最貴的：付好了，壹聲低的鐘，慢慢散掉
+        [[130.81, 0.13, 2.2], [261.63, 0.05, 1.7], [311.13, 0.022, 1.2], [523.25, 0.014, 0.8]].forEach(([f, g, d]) => tone(t, { f, g, a: 0.004, d }));
+      },
+      raceGate(t) { // 佩佩賽跑：閘門彈開，鈴響
+        noise(t, { type: 'bandpass', f: 1300, f2: 500, q: 1.2, g: 0.16, a: 0.002, d: 0.1 });
+        for (let i = 0; i < 6; i++) tone(t + 0.04 + i * 0.07, { type: 'square', f: 1318.5, g: 0.016, a: 0.002, d: 0.06 });
+      },
+      raceTrip(t) { // 佩佩賽跑：絆了壹下
+        tone(t, { type: 'triangle', f: 420, f2: 190, glide: 0.12, g: 0.05, a: 0.003, d: 0.14 });
+        noise(t + 0.1, { type: 'lowpass', f: 500, f2: 150, q: 0.8, g: 0.09, a: 0.002, d: 0.1 });
+      },
+      raceDash(t) { // 佩佩賽跑：有人喊到牠衝了一下，咻一聲往上
+        noise(t, { type: 'bandpass', f: 420, f2: 2200, q: 1, g: 0.11, a: 0.05, d: 0.34 });
+        [523.25, 783.99].forEach((f, i) => tone(t + 0.04 + i * 0.09, { type: 'triangle', f, f2: f * 1.12, glide: 0.1, g: 0.06, a: 0.003, d: 0.16 }));
+      },
+      raceSoft(t) { // 佩佩賽跑：踩到抱枕，壓下去再彈起來
+        noise(t, { type: 'lowpass', f: 500, f2: 160, q: 0.6, g: 0.14, a: 0.01, d: 0.16 });
+        tone(t + 0.16, { f: 180, f2: 620, glide: 0.22, g: 0.09, a: 0.01, d: 0.3 });
+      },
+      raceSlip(t) { // 佩佩賽跑：踩到香蕉皮，滑出去，咚一聲
+        tone(t, { type: 'triangle', f: 1150, f2: 300, glide: 0.42, g: 0.06, a: 0.01, d: 0.44 });
+        noise(t, { type: 'bandpass', f: 2400, f2: 700, q: 1.6, g: 0.06, a: 0.01, d: 0.4 });
+        tone(t + 0.5, { f: 130, f2: 70, glide: 0.1, g: 0.14, a: 0.003, d: 0.16 });
+      },
+      raceThrow(t) { // 佩佩賽跑：東西丟過去
+        noise(t, { type: 'bandpass', f: 500, f2: 1500, q: 1.1, g: 0.08, a: 0.12, d: 0.4 });
+        noise(t + 0.62, { type: 'lowpass', f: 500, f2: 200, q: 0.7, g: 0.1, a: 0.002, d: 0.09 });
+      },
+      raceTape(t) { // 佩佩賽跑：彩帶斷掉，三個往上的音
+        noise(t, { type: 'highpass', f: 2500, q: 0.6, g: 0.07, a: 0.002, d: 0.12 });
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(t + 0.1 + i * 0.1, { type: 'triangle', f, g: 0.06, a: 0.004, d: i === 3 ? 0.6 : 0.16 }); tone(t + 0.1 + i * 0.1, { f: f * 2, g: 0.015, a: 0.004, d: 0.2 }); });
+      },
+      raceTick(t, left) { // 佩佩賽跑：最後三秒，最後一聲高一點
+        tone(t, { type: 'triangle', f: Number(left) === 1 ? 880 : 587.33, g: 0.05, a: 0.002, d: 0.1 });
+      },
       puff(t) { // 毛帽的毛球彈一下
         noise(t, { type: 'lowpass', f: 700, f2: 200, q: 0.8, g: 0.1, a: 0.01, d: 0.12 });
         tone(t, { f: 300, f2: 180, glide: 0.1, g: 0.03, a: 0.005, d: 0.1 });
@@ -592,6 +636,8 @@ import { makeAmb } from "./fx_amb.js";
         return buf.duration;
       }, () => null);
     }
+    // opt.solo：同壹時間只放壹首（出場曲）。"wait" 有在放就不放；"swap" 停掉上壹首換這首。最長 opt.max 秒（呼叫的人給）
+    let solo = null;
     // 房間偶爾放的整首曲子（11-16 翊文：「播完後安靜20秒左右再撥」）：壹首播完才開始算，安靜 15～25 秒再放下壹首（ids 輪流）；進房間也先安靜 15～25 秒。回傳停止函式（跟 every 壹樣放進 timers）
     //   duck：房間原本的合成旋律接在這個 GainNode 上；曲子放的時候它淡出、播完前 2 秒淡回來，兩首不會疊在壹起（11-16 翊文：「圖書館兩個音樂好像會重疊」）
     function songCycle(c, g0, ids, gain, first, duck) { // first：進房間先安靜幾毫秒 [最少, 最多]，沒給是 15～25 秒
@@ -816,15 +862,25 @@ import { makeAmb } from "./fx_amb.js";
       tinnitus(on) { want.tinnitus = !!on; sync(); },
       dread(level) { const v = level === 'low' || level === 'edge' ? level : null; if (v === want.dread) return; const toEdge = v === 'edge' && want.dread !== 'edge'; want.dread = v; sync(); if (toEdge && unlocked && !(api.settings && api.settings.muted)) { const c = ctx(); if (c) fileOnce(c, bus.heart, 'pulse-rise', 0.5); } }, // 剛掉到 15 以下：升高音壹次
       unease(x) { const v = Math.max(0, Math.min(1, +x || 0)); if (Math.abs(v - want.unease) < 0.02 && (v > 0) === (want.unease > 0)) return; want.unease = v; sync(); },
+      // 先把幾個檔下載、解開；全部到手回 true。要照時間排的聲音（整點鐘聲）先叫這個，不然載得慢的時候幾下會一起響
+      load(ids) { try { const c = isOn('sfx') && ctx(); return c ? Promise.all(ids.map((id) => fileBuf(c, id))).then((l) => l.every(Boolean)) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } },
       file(id, g, opt) { // 播壹次音效檔（id 見 shared/game/sfx_files.js）；g 音量 0～1，預設 0.5，走 sfx 音軌。opt.duck：放的時候背景音樂（房間旋律、鋼琴、恐怖音樂）先讓開
         try {
           if (!isOn('sfx')) return;
           const c = ctx(); if (!c) return;
+          let mine = null;
+          if (opt && opt.solo) {
+            if (!id) { if (solo && solo.s) { try { solo.s.stop(); } catch (e) { /* 已經停了 */ } } solo = null; return; } // 空的曲名：停掉現在這首（出場曲選「不放」）
+            if (opt.solo === 'wait' && solo && now() < solo.until) return;
+            if (solo && solo.s) { try { solo.s.stop(); } catch (e) { /* 已經停了 */ } }
+            mine = solo = { s: null, until: now() + (opt.max + 1) * 1000 }; // 抓檔的時候就佔住，晚到的不疊上來
+          }
           fileBuf(c, id).then((buf) => {
-            if (!buf || !isOn('sfx')) return;
+            if (mine && mine !== solo) return;
+            if (!buf || !isOn('sfx')) { if (mine) solo = null; return; }
             const s = c.createBufferSource(), v = c.createGain();
             s.buffer = buf; v.gain.value = g == null ? 0.5 : Math.max(0, Math.min(1, +g));
-            s.connect(v); v.connect(bus.sfx); s.start(); lastSfxAt = now(); if (opt && opt.duck && bus.ambDuck) { const t = c.currentTime, p = bus.ambDuck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.08, t, 0.4); p.setTargetAtTime(1, t + Math.max(1, buf.duration - 2), 1.2); }
+            s.connect(v); v.connect(bus.sfx); s.start(c.currentTime + ((opt && opt.delay) || 0)); if (mine) { mine.s = s; s.stop(c.currentTime + opt.max); s.onended = () => { if (solo === mine) solo = null; }; } /* delay：幾秒後才響，用音訊時鐘排，分頁被放慢也不會擠在一起 */ lastSfxAt = now(); if (opt && opt.duck && bus.ambDuck) { const t = c.currentTime, p = bus.ambDuck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.08, t, 0.4); p.setTargetAtTime(1, t + Math.max(1, buf.duration - 2), 1.2); }
           });
         } catch (e) { /* never throw */ }
       },

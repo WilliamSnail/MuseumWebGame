@@ -4,7 +4,7 @@
 .bank-pln-q, .bank-pln-face { --bg: #6E211D; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 50%; background: var(--bg); color: #F3DFA6; }
 .bank-pln-q svg, .bank-pln-face svg { display: block; width: 100%; height: 100%; }
 .bank-pln-q { display: inline-block; width: 28px; height: 28px; border: 1px solid #C9A24D; }
-.mini-card.bank-pln { width: min(520px, 94vw); max-height: min(86svh, 640px); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.mini-card.bank-pln { --card-w: 520px; max-height: min(86svh, 640px); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; }
 .bank-pln-head { display: flex; align-items: flex-start; gap: 12px; }
 .bank-pln-face { width: 72px; height: 72px; border: 2px solid #8A6A28; }
 .bank-pln-say { flex: 1 1 auto; min-width: 0; margin: 0; padding: 10px 12px; border: 1px solid #A88A52; border-radius: 12px; background: rgba(255, 255, 255, .6); color: var(--parch-ink, #2B1B0C); font-size: var(--type-body, .875rem); line-height: 1.6; }
@@ -18,7 +18,7 @@
 .bank-pln-note { display: block; margin: 0; color: #5A4630; font-size: var(--type-small, .75rem); line-height: 1.5; }
 @media (max-width: 760px) { .bank-plnbtn { min-height: 34px; padding: 0 10px; font-size: var(--type-tiny, .75rem); } .bank-pln-q { width: 24px; height: 24px; } .bank-pln-face { width: 60px; height: 60px; } }
 /* 基金公開說明書（bank_prospectus.js）：沿用「規則與小提示」那張卡，長壹點、條目有數字感。前綴 bank-psp- */
-.mini-card.bank-psp { width: min(680px, 94vw); max-height: min(90svh, 760px); }
+.mini-card.bank-psp { --card-w: 680px; max-height: min(90svh, 760px); }
 .bank-psp-toc { flex: none; }
 .bank-psp-body { position: relative; }
 .bank-psp-sec ul { list-style: none; padding-left: 0; counter-reset: psp; }

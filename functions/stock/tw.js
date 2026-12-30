@@ -18,8 +18,10 @@ import { ohlcPrep } from "./archive.js";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { randomBytes } from "node:crypto";
 import { taipeiDay } from "../shared/core/logic.js";
+import { casInSecret } from "../shared/stock/in.js";
 import { outStockWeekend } from "../shared/stock/core.js";
 import { TW_IDS, twApply, twBackfill, twDocNew, twDocRoll, twIdx, twNeed } from "../shared/stock/tw.js";
+import { quoteCache } from "./quote_read.js";
 
 const db = () => getFirestore();
 const docRef = () => db().doc("stocksTw/latest");
@@ -114,6 +116,9 @@ export async function stockTwBackfill(nowMs, fetchFn, dbx) {
 let secretMem = null;
 // 亂數種子用的伺服器祕密（見檔頭）
 export async function twSecret() {
+  const s = await twSecretRead(); casInSecret(s); return s;
+}
+async function twSecretRead() {
   if (process.env.STOCK_TW_SEED) return String(process.env.STOCK_TW_SEED);
   if (secretMem) return secretMem;
   try {
@@ -142,6 +147,7 @@ export async function stockTwRun(nowMs, fetchFn, secretFn, dbx) {
   if (need.fetch) {
     try { got = await (fetchFn || fetchMis)(nowMs); } catch (e) { err = String((e && e.message) || e).slice(0, 200); }
   }
+  const info = await divInfo(D);
   const secret = await (secretFn || twSecret)();
   const done = await D.runTransaction(async tx => {
     const s = await tx.get(ref);
@@ -153,7 +159,7 @@ export async function stockTwRun(nowMs, fetchFn, secretFn, dbx) {
     for (let n = 0, nd = first; nd && n < 20; n++, nd = twNeed(doc, idx)) {
       const useGot = n === 0 ? got : null;
       if (nd.fetch && n > 0) break; // 還要抓的下壹分鐘再來
-      if (!twApply(doc, nd, idx, useGot, secret)) { did.push(nd.kind + "沒做成"); break; }
+      if (!twApply(doc, nd, idx, useGot, secret, "tw", info)) { did.push(nd.kind + "沒做成"); break; }
       did.push(nd.kind + (nd.j != null ? nd.j : ""));
     }
     doc.updatedAt = nowMs;
@@ -168,6 +174,12 @@ export async function stockTwRun(nowMs, fetchFn, secretFn, dbx) {
   return done;
 }
 
+// 除權資料（stocksDiv/latest，functions/stock/div.js 寫的）：比前收的時候要看。讀不到就只比前收
+export async function divInfo(D) {
+  try { const s = await D.doc("stocksDiv/latest").get(); return s.exists ? s.data() : null; }
+  catch (e) { console.warn("stocksDiv 讀不到", e && e.message); return null; }
+}
+
 // 週末也跑（11-15：本來只排週壹到週五，「週末也補」的補收盤從來沒在週末做過，台股 11-14 週六上線就壹直停在起始價）。週末 stockTwRun 只回「不在盤中」
 export const stockTwTick = onSchedule({ schedule: "* 9-13 * * *", timeZone: "Asia/Taipei", retryCount: 0, timeoutSeconds: 30 }, async () => {
   const now = Date.now(), r = await stockTwRun(now);
@@ -176,16 +188,9 @@ export const stockTwTick = onSchedule({ schedule: "* 9-13 * * *", timeZone: "Asi
 });
 
 // ---------- 給 functions/casino/core.js 讀 ----------
-// 今天的資料放在記憶體 TW_CACHE_MS 毫秒（錨點每 15 分鐘才變，價是用時間算的，不必每次都讀）。讀不到就用舊的，沒有就當沒資料（台股不開）
-let twCache = null, twCacheAt = 0;
+// 今天的資料放在記憶體 TW_CACHE_MS 毫秒（錨點每 15 分鐘才變，價是用時間算的，不必每次都讀）。讀失敗看 quote_read.js
 const TW_CACHE_MS = process.env.FUNCTIONS_EMULATOR === "true" ? 0 : 8 * 1000; // 模擬器裡不快取：實測改完假行情不用等 // 直接用真實價：價每分鐘變，快取壹下下就好
-export async function stocksTw() {
-  if (twCache && Date.now() - twCacheAt < TW_CACHE_MS) return twCache;
-  try { const s = await docRef().get(); twCache = s.exists ? s.data() : null; }
-  catch (e) { console.warn("stocksTw 讀不到", e && e.message); }
-  twCacheAt = Date.now();
-  return twCache;
-}
+export const stocksTw = quoteCache(async () => { const s = await docRef().get(); return s.exists ? s.data() : null; }, { ttl: TW_CACHE_MS, name: "stocksTw" });
 // 今天哪幾支台股「沒有新行情」（這壹段沒抓到真實價）：畫面標出來。還沒開盤、或今天不開的不算
 export function twStale(tw, day) {
   if (!tw || tw.day !== day || tw.openIdx == null) return [];

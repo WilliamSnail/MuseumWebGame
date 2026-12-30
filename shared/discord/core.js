@@ -296,7 +296,7 @@ export function dcBoardText(doc) {
   const v = boardViewOf(doc);
   if (!v) return DC_TEXT.boardNone;
   if (v.empty) return DC_TEXT.boardEmpty;
-  // 互動回覆只能一則（2000 字）：十二個榜太長就一層一層收（boardTrim：先留前 2 名、再只留第 1 名），最後整行截短，結尾的說明一定留著
+  // 互動回覆只能一則（2000 字）：榜太長就一層一層收（boardTrim：先留前 2 名、再只留第 1 名），最後整行截短，結尾的說明一定留著
   const tail = `\n\n${DC_TEXT.boardFoot}`, max = NUM.board.discordMax;
   const make = lv => {
     const lines = [dcText("boardHead", { period: boardPeriodText(v) })];

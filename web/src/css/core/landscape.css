@@ -26,10 +26,6 @@
 }
 @keyframes orTurn { 0%, 18% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
 @keyframes orFade { 0%, 18% { opacity: 0; } 40%, 85% { opacity: .75; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) and (orientation: portrait) {
-  .or-phone-body, .or-arrow { animation: none; }
-  .or-phone-body { transform: rotate(-90deg); }
-}
 
 /* ---------- 二、橫拿的手機 ---------- */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -56,7 +52,7 @@
   .st-tip { max-height: calc(100svh - 16px); overflow-y: auto; }
 
   /* ----- 房間 ----- */
-  #room { padding: 10px max(14px, env(safe-area-inset-left)) calc(var(--status-real, var(--status-h)) + 18px); min-height: calc(100vh - var(--nav-h)); }
+  #room { padding: 10px max(14px, env(safe-area-inset-left)) calc(var(--status-real, var(--status-h)) + 18px); min-height: calc(100vh - var(--nav-h)); min-height: calc(100svh - var(--nav-h)); }
   .room-head { margin-bottom: 8px; gap: 2px 14px; }
   .room-head h1 { font-size: 1.25rem; }
   .room-head .sub { flex-basis: 240px; font-size: .75rem; }

@@ -13,7 +13,7 @@
 | `world/` | 世界經濟、世界事件 |
 | `npc/` | 館內 NPC、交代人 |
 | `coop/` | 合作下地下收藏庫 |
-| `cellar/` | 地下收藏庫。線上：打怪 fight、地圖 map、文字 text、星盤 ring_lock、銅門 copper_door。重造中（決定 0207，玩家還看不到）：規則 board、隊員 crew、場景 scene、怪物 board_foes、常設房 scene_maps（產生的） |
+| `cellar/` | 地下收藏庫（決定 0207，12-22 打開）。規則 board、隊員 crew、場景 scene、怪物 board_foes、常設房 scene_maps（產生的）、結算 pay、圖鑑 foe_log、道具 items、文字 text 和 board_text、星盤 ring_lock、銅門 copper_door |
 | `discord/` | Discord 聯動 |
 | `game/` | 公告、管理、音效清單、靜音這類雜項 |
 

@@ -15,7 +15,7 @@ import { casFill, casNum } from "./core.js";
 import { CAS_COPY } from "./copy_text.js";
 import { casSayPub } from "./say.js";
 import { casFxClose, casFxHeld, casFxOpen, casFxRelease, casFxSweep, casFxTakeNotes } from "../stock/fx_trade.js";
-import { ST_FRAC, STOCK_IDS, casStockBuy, casStockBuyAmt, casStockFix, casStockHouseFix, casStockIdHalt, casStockPegSync, casStockSell, casStockSellAmt, casStockWorth, stUnits, stUnitsValue } from "../stock/out.js";
+import { casStockHeld, ST_FRAC, STOCK_IDS, casStockBuy, casStockBuyAmt, casStockFix, casStockHouseFix, casStockIdHalt, casStockPegSync, casStockSell, casStockSellAmt, casStockWorth, stUnits, stUnitsValue } from "../stock/out.js";
 import { casFxaQueue, casFxaSweep, casFxaTakeNotes } from "../stock/fxa.js";
 import { casFxaUsd, fxaChips } from "../stock/fxa_us.js";
 import { casFxaFix, casFxaRates, casFxaWorth, fxaDef } from "../stock/fxa_wallet.js";
@@ -89,6 +89,7 @@ export function casCopyTouch(w, house, day, t) {
     const who = s === w.cp.lead ? CAS_COPY.whoLead : casFill(CAS_COPY.whoFollow, { nick: s.nick });
     for (const text of casLevTakeNotes(s).concat(casFxTakeNotes(s), fxa)) cyTell(w, casFill(CAS_COPY.subNote, { who, text })); // 小錢包的提示沒有畫面會讀：轉給主人（12-04 測試實測：外匯沒成交、強平都沒人知道）
     cyMoveLoans(w, s, house);
+    cyNoLetter(s);
   }
 }
 
@@ -111,10 +112,13 @@ const cyFxaBusy = s => {
 // 跟單的錢包裡有沒有在等換匯的跟單帳戶（跟單排程要每分鐘照做，不能等整 syncMin 分鐘）
 export const casCopyWaiting = w => !!(cyBox(w.cp) && cyBox(w.cp.f) && Object.values(w.cp.f).some(s => cyBox(s) && cyBox(s.fxa) && Array.isArray(s.fxa.q) && s.fxa.q.length > 0));
 
+// 小錢包排著的股票通知沒有人寄（寄信只看主人的錢包）：清掉，不要越積越多
+const cyNoLetter = s => { if (s.stk) delete s.stk.box; };
+
 // 帶單帳戶的配股、換股數：記下股數變成幾倍（買賣不會在這裡發生），快照的 u 才分得出「帶單者買賣」和「公司改股數」
 function cyLeadPeg(L, house) {
   const before = {}; for (const id of STOCK_IDS) { const u = stUnits(L.stk, id); if (u > 0) before[id] = u; }
-  casStockPegSync(L, house);
+  casStockPegSync(L, house); cyNoLetter(L);
   for (const id of Object.keys(before)) { const u = stUnits(L.stk, id); if (u > 0 && u !== before[id]) { if (!cyBox(L.cm)) L.cm = {}; L.cm[id] = (L.cm[id] || 1) * u / before[id]; } }
 }
 
@@ -184,6 +188,7 @@ export function casCopyLeadPut(w, amt, day, house, t) {
   if (!(n > 0)) return { ok: false, reason: CAS_COPY.bad };
   if (n > w.chips) return { ok: false, reason: casFill(CAS_COPY.poor, { n: casNum(Math.max(0, w.chips)) }) };
   const L = cyLead(w, day);
+  if (L.ext > 0 && casCopyFrozen(L, house)) return { ok: false, reason: CAS_COPY.held };
   if (L.ext > 0 && casLevExWait(L.lev, house, t)) return { ok: false, reason: CAS_COPY.exWait }; // 淨值可能不對：撥錢進去會占持有人便宜
   if (!(L.units > 0)) { L.hist = []; L.since = day; delete L.fa; } // 第一次撥、或全部拿光後再放：淨值從頭算，舊的淨值線清掉
   const nav = casCopyNav(L, house);
@@ -194,6 +199,7 @@ export function casCopyLeadTake(w, amt, day, house) {
   const L = casCopyFix(w).lead, n = cyN(amt);
   if (!L || !(n > 0)) return { ok: false, reason: CAS_COPY.bad };
   if (n > L.chips) return { ok: false, reason: casFill(CAS_COPY.leadTakeMax, { n: casNum(L.chips) }) };
+  if ((L.ext > 0 || cyLvAny(L)) && casCopyFrozen(L, house)) return { ok: false, reason: CAS_COPY.heldTake }; // 有別人的錢、淨值是舊的：現金也先不能領走
   const nav = casCopyNav(L, house);
   const shorts = cyBox(L.lv) ? Object.values(L.lv).reduce((a, x) => a + (+(x && x.short) || 0), 0) : 0;
   if (shorts > 0 && L.units - L.ext - n / nav < shorts / (L.fa > 0 ? L.fa : 1) - 1e-6) return { ok: false, reason: CAS_COPY.lvOwn };
@@ -363,6 +369,8 @@ function cyRedeemPay(fw, F, lw, house) {
 }
 
 // 照籌碼金額賣現股（Infinity ＝ 全賣）。美股改用美金以後 casStockSellAmt 的金額是美元，要換算
+// 帳戶裡有沒有暫停買賣的股票（股價比例對不上時）：淨值是舊的，申購贖回、撥錢、基金的做高放空都先等
+export const casCopyFrozen = (L, house) => STOCK_IDS.some(id => casStockHeld(house, id) && cyStkVal(L, house, id) > 0) || L.lev.pos.some(p => casStockHeld(house, p.id));
 export function cySell(F, house, id, chips, day, t) {
   let amt = chips === Infinity ? "max" : chips;
   if (amt !== "max" && casFxaUsd(id)) { const rate = casFxaRates(house).USD; amt = chips >= cyStkVal(F, house, id) || !(rate > 0) ? "max" : (Math.ceil(chips * 100 / rate) / 100).toFixed(2); }

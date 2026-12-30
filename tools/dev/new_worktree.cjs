@@ -13,8 +13,7 @@
 // 12-08 翊文：「好多wt」（E 槽第一層堆了 9 個 wt_*，而且 wt_clean 只掃 .claude\worktrees\，放在外面的不會自己收）→ 加 --name，平常都用它，wt_clean 掃同一個地方。
 const fs = require("fs"), path = require("path");
 const { spawnSync, runLater } = require("./child.cjs");
-
-const LINKS = ["node_modules", path.join("functions", "node_modules")];
+const { LINKS, isLink, guard } = require("./deps.cjs");
 const branchOk = b => !!b && /^claude\/./.test(b) && !/\s/.test(b);
 const lookOk = b => !!b && !/\s|\.\./.test(b) && !b.startsWith("-");
 const nameOk = n => !!n && !/[\\/:*?"<>|\s]/.test(n) && n !== "." && n !== "..";
@@ -75,19 +74,19 @@ const mainRoot = cwd => path.dirname(path.resolve(cwd, git(["rev-parse", "--git-
 function fetchOrigin(root) {
   for (let n = 0; ; n++) { try { git(["fetch", "-q", "origin"], root); return; } catch (err) { if (n >= 4 || !/lock/.test(err.message)) throw err; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000); } }
 }
-const isLink = p => { try { return fs.lstatSync(p).isSymbolicLink(); } catch (e) { return false; } };
 // 先拿掉 junction：不然後面刪資料夾有機會刪到依賴本體（wt_clean 也用這個）
 function dropLinks(dir) {
   LINKS.forEach(l => { const p = path.join(dir, l); if (isLink(p)) fs.rmSync(p, { recursive: false, force: true }); });
   const stuck = LINKS.filter(l => isLink(path.join(dir, l))); if (stuck.length) throw new Error(`${stuck.join("、")} 的 junction 拿不掉，先不收（硬收可能刪到主資料夾的依賴）`);
 }
-// 接好依賴（junction）和放雜物的 .claude。已經接好的跳過
+// 接好依賴（junction）、擋 npm ci 的 .npmrc、放雜物的 .claude。已經接好的跳過
 function setUp(root, dir) {
   for (const l of LINKS) {
     const target = path.join(root, l), at = path.join(dir, l);
     if (!fs.existsSync(target)) throw new Error(`主資料夾沒有 ${l}：先在 ${root} 跑 npm install`);
     if (!isLink(at)) fs.symlinkSync(target, at, "junction");
   }
+  guard(dir); // 副本裡跑 npm ci 不清到主資料夾（deps.cjs）
   fs.mkdirSync(path.join(dir, ".claude"), { recursive: true }); // 放 spec.json、PR 說明、照片用（不進 git），免得每次手動 mkdir（11-22）
 }
 // 開一份只拿來看的副本（翊文 12-24：能派的都派出去；看別組的 PR 要一句指令就開得起來）
@@ -138,6 +137,7 @@ function main() {
     console.log(o.where ? N.findText(o.where, N.find(o.where, l)) : N.listText(l, dir) + "\n下次加 --where 要改的地方（例如 --where 賭場），別人才查得到你");
   } catch (e) { /* 看不到不擋 */ }
   { try { const t = require("./handoff_tidy.cjs").auto(); if (t) console.log(t); } catch (e) { /* 整理不了不擋開工 */ } } // 做完的交接檔順便收（12-24；預設關著，見 handoff_tidy.cjs）
+  try { require("../release/pre_push.cjs").install(root); } catch (e) { /* 掛不上不擋開工 */ } // git push 前擋常紅的錯（12-27）
   try { require("./main_folder.cjs").syncMainFolder(root, { stay: true }); } catch (e) { /* 更新不了不擋開工 */ } // 主資料夾太舊就更新或提醒（12-24：停在舊的，從那裡開副本用的是舊工具）。放最後：前面還在用現在這份
   runLater(path.join(__dirname, "wt_clean.cjs"), ["--do", "--quiet"], root); // 順便在背景收掉用完的（12-24：以前只有 ship 會叫，堆到 72 個）。不等它
   console.log(`好了：${dir}（${o.branch}）`);

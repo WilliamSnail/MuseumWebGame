@@ -8,11 +8,12 @@
 //  介面文字照第 1 代用「壹」。
 // ================================================================
 import { syncMail, unclaimedCount } from "../../../shared/social/mailbox.js";
-import { visibleNotices } from "../../../shared/game/notices.js";
+import { isUnread, markRead, noticeState, visibleNotices } from "../../../shared/game/notices.js";
 import { dailyCommissions, isFree, realTodayStr, regularsView } from "../../../shared/core/logic.js";
+import { trialRooms, trialState } from "../../../shared/core/shop.js";
 import { npcWebSet } from "../../../shared/npc/core.js";
 import { NET } from "../core/net_firebase.js";
-import { ADDONS, P, PANELS, navTo, updateBoardBadges } from "../core/ui_core.js"; import { UI, btn, h, icon, snd } from "../core/ui_dom.js";
+import { ADDONS, P, PANELS, SAVE, go, navTo, persist, updateBoardBadges } from "../core/ui_core.js"; import { UI, btn, h, icon, snd, PHONE_Q } from "../core/ui_dom.js";
 import { keepScroll } from "../core/quiet_render.js";
 import { overlay } from "./ui_board.js";
 import { openStory, storyToday, storyTodayNodes } from "./ui_story.js";
@@ -24,7 +25,7 @@ async function readCasino() {
   if (!NET.me || !P || isFree(P)) return null;
   try {
     const r = await NET.call("casino", { act: "peek" });
-    if (r && typeof r.packs === "number") CAS = { packs: r.packs, econ: typeof r.econ === "number" ? r.econ : 0, day: realTodayStr() };
+    if (r && typeof r.packs === "number") CAS = { packs: r.packs, econ: typeof r.econ === "number" ? r.econ : 0, swap: r.swap || null, day: realTodayStr() };
     if (ADDONS.workPeek) ADDONS.workPeek(r); // 欠款要送人下去（決定 0064，ui_work.js）
     if (r && r.npcc) npcWebSet(r.npcc); // 館內 NPC 故事線的全館進度（house.npcc，shared/npc/core.js）：展廳的故事留言、館內近況用
     if (r && "pool" in r && ADDONS.poolPeek) ADDONS.poolPeek(r.pool); // 館門口的池子（決定 0132，ui_pool.js）
@@ -66,6 +67,14 @@ export function todayItems() {
       !t.done || !t.claimed, t.done ? (t.claimed ? "看看" : "領獎勵") : "打開任務", () => openToday(), "每日"));
     add("weekly", "star", "每週任務", `〈${st.title}〉做完 ${st.weekly[0]}／${st.weekly[1]}`, st.weekly[0] < st.weekly[1], "打開每週劇情", () => openToday(), `每週 ${st.weekly[0]}／${st.weekly[1]}`);
   }
+  // 公佈欄不再自己打開（決定 0286）：每週劇情有新的那天、週一換特展主題，列在這裡
+  if (SAVE && !isFree(P)) {
+    const seen = noticeState(SAVE), list = visibleNotices(P, realTodayStr());
+    const news = list.find(n => n.story && n.today && isUnread(seen, n));
+    if (news) add("news", "book", news.title, news.today, true, "看看", () => PANELS.board({ focus: news.id }), "地下新消息");
+    const theme = list.find(n => n.weekly);
+    if (theme) add("theme", "star", theme.title, "每週壹換主題", isUnread(seen, theme), "去展廳", () => { markRead(seen, theme); persist(); updateBoardBadges(); go("hall", { tab: "weekly" }); }, "本週特展");
+  }
   // 老主顧今天在櫃台（翊文 11-13：「追蹤那些來參觀者的劇情應該更明顯」）
   const rv = !isFree(P) && P.day ? regularsView(P, dailyCommissions(P, P.day.date)) : null;
   const here = rv && rv.open ? rv.list.find(x => x.today === "here") : null;
@@ -74,10 +83,15 @@ export function todayItems() {
   if (mails) add("mail", "mail", "信箱有東西沒領", `${mails} 封`, true, "打開信箱", () => PANELS.mail(), `信箱 ${mails}`);
   const vote = ADDONS.voteItem ? ADDONS.voteItem() : null; // 全館投票（ui_vote.js）：開投前壹天起才有。任務板和新大廳另外畫成壹張卡，這裡的給舊大廳的小牌子和導覽列的數字
   if (vote) out.push(vote);
+  // 地下的試煉房間（每週一次一間）：還沒走到、沒技能、技能滿了的不算；一間都沒有就不列
+  const trials = isFree(P) ? [] : trialRooms().map(r => trialState(P, r.id)).filter(x => x.state === "open" || x.state === "done"), open = trials.filter(x => x.state === "open").length;
+  if (trials.length) add("trial", "stairs", "試煉房間", open ? `這週還剩 ${open} 間` : "這週的都打過了", open > 0, "去打", () => navTo("cellar"), `試煉 ${open}`);
   const c = casNow();
   if (c && PANELS.casino) {
     add("packs", "gift", "Hamachi 賭場的大禮包", c.packs ? `今天還能開 ${c.packs} 包` : "今天的開完了", c.packs > 0, "去開", () => PANELS.casino({ tab: "packs" }), `大禮包 ${c.packs}`);
     add("econ", "hammer", "拚經濟", c.econ ? `今天還能拚 ${c.econ} 次` : "今天的拚完了", c.econ > 0, "去拚", () => PANELS.casino({ tab: "econ" }), `拚經濟 ${c.econ}`);
+    const sw = c.swap, by = matchMedia(PHONE_Q).matches ? "賭場，" : "賭場，用籌碼換，"; // 手機窄，少寫「用籌碼換」（美術統籌 12-27）
+    if (sw) add("swap", "refresh", "換小獎", by + (!sw.left ? "這週換完了" : sw.can ? `這週還能換 ${sw.left} 次` : `籌碼不夠，這週還剩 ${sw.left} 次`), sw.can, "去換", () => PANELS.casino({ tab: "swap" }), `換小獎 ${sw.left}`);
   }
   return out;
 }

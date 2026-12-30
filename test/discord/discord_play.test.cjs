@@ -146,7 +146,7 @@ T("拚經濟的按鈕：選卡 → 追加或收手 → 再拚壹次；連按兩�
   // 昨天沒收手的：今天照樣給卡，選了才自動收手，會說
   const D2 = "2026-12-25", w2 = G.casWalletFix(null, D); w2.ec = Object.assign(w2.ec || {}, { day: D, n: 1, wins: 0, fails: 0, loot: 0, rescues: 0, run: { day: D, card: 0, stage: 2, pend: 1000, title: "昨天的", fx: null, market: null } });
   const v2 = G.casEconCardView(w2, house, D2, cards), m2 = G.dcEconMsg("甲", v2, D2, id); assert.strictEqual(btns(m2).length, 3); assert.ok(G.dcEconFresh(G.dcCustomParse(btns(m2)[0].custom_id), v2, D2));
-  r = G.casEconStart(w2, house, D2, "u2", 0, cards, () => 0); assert.ok(G.dcEconMsg("甲", G.casEconCardView(w2, house, D2, cards), D2, id, { res: Object.assign({}, r, { auto: r.auto.line }) }).text.includes("昨天那次沒收手"));
+  r = G.casEconStart(w2, house, D2, "u2", 0, cards, () => 0); assert.ok(G.dcEconMsg("甲", G.casEconCardView(w2, house, D2, cards), D2, id, { res: Object.assign({}, r, { auto: r.auto.line }) }).text.includes("之前那次沒收手"));
   // 預算凍結：不給追加；卡名有不能放的字也不會沒有名字
   house.budget = 0; m = G.dcEconMsg("甲", G.casEconCardView(w2, house, D2, cards), D2, id); assert.strictEqual(btns(m).length, 1); assert.ok(m.text.includes(G.CAS_ECON.ui.frozen));
   const v3 = G.casEconCardView(G.casWalletFix(null, D), house, D, cards); v3.cards[0].title = "找靈感"; m = good(G.dcEconMsg("@everyone", v3, D, id)); assert.ok(btns(m)[0].label.includes("拚經濟"));

@@ -1,14 +1,15 @@
 // 排地下的草圖：先挑外形，再放機關、牠和東西，再補柱子和水；壹格壹格試著改，分數變高才留。排好由人挑，不是玩家進去才排
-//   node tools/content/scene/map_make.mjs --floor 3 [--shape L] [--machine hoist] [--fill =%] [--foe big] [--pick 4] [--seed 7]
+//   node tools/content/scene/map_make.mjs --floor 3 [--shape L] [--machine hang] [--fill =%] [--foe big] [--pick 4] [--seed 7]
 //   node tools/content/scene/map_make.mjs --scene 2027-W02/d4 --shape ring --out 檔.json   拿帳本裡那天的場景套上去（牠、東西的位置跟著換），存出來就能 npm run scene -- play
 //   --shape：rect 長方、L、T、cross 十字、cut 缺角、stair 斜邊、twin 兩間夾走廊、ring 中間挖空；沒給就每種都排
-//   --machine：hoist 吊桿、shelf 書架、cart 推車、turn 轉台；--fill 這層能用哪些地面（~ 水、= 打蠟、% 白布）
-// 外形挖掉的格子在 map 裡寫 #（規則本來就當成牆），另外記在 cut，畫面照 cut 不畫那幾格（畫面還沒接，見 docs/規劃/玩法/照劇情排地圖.md）
+//   --machine：hang 吊桿、shelf 書架、cart 推車、turn 轉台（規則做好的寫成底圖的 machine，貼上就能用；還沒做的先寫在 sketch）；--fill 這層能用哪些地面（~ 水、= 打蠟、% 白布）
+// 外形挖掉的格子在 map 裡寫 #（規則本來就當成牆），另外記在 cut，畫面照 cut 不畫那幾格，木框沿著邊走（web/src/rooms/cellar/board_edge.js）
 // 分數怎麼來：makeScore 上面壹條壹條寫。分數只用來挑草圖，好不好玩還是要試走和人看
 import fs from "node:fs";
 import { NUM } from "../../../shared/core/config.js";
 import { scCheck } from "../../../shared/cellar/scene.js";
 import { SCENE_MAPS } from "../../../shared/cellar/scene_maps.js";
+import { MACH_TIMES, machErrors, machFull } from "../../../shared/cellar/machine.js";
 import { mapErrors, tapCheck } from "./map_check.mjs";
 
 const { w: W, h: H } = NUM.cellarBoard, DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => x + "," + y, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -24,7 +25,7 @@ export const SHAPES = {
   ring: [".......", ".......", "..xxx..", "..xxx..", ".......", ".......", ".......", "......."],
 };
 // 機關佔的格子：area 留空地（影子、轉台），solid 放擋路的東西（書架、推車），lever 拉桿要靠在柱子上
-export const MACHINES = { hoist: { area: 1, lever: 2 }, turn: { area: 1, lever: 2 }, shelf: { solid: 3 }, cart: { solid: 2 } };
+export const MACHINES = { hang: { area: 1, lever: 2 }, turn: { area: 1, lever: 2 }, shelf: { solid: 3 }, cart: { solid: 2 } };
 const FILL = { 1: "~", 2: "%", 3: "=", 4: "~", 5: "%=" };
 
 export const rng = n => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -65,7 +66,7 @@ export function makeScore(d) {
   // 7. 機關用得到：牠走來找你會經過，拉桿走得到、又不貼著
   if (d.area) { const walk = steps(d, [d.boss]), total = Math.min(...from.map(p => walk.get(key(...p)))), via = Math.min(...d.area.map(a => walk.get(key(...a)) + Math.min(...from.map(f => steps(d, [a]).get(key(...f)))))); add(via === total ? 6 : -4 * (via - total), "牠會經過機關"); if (d.area.some(a => d.g[a[1]][a[0]] !== ".")) return { s: -1, why: ["機關下面要是空地"] }; }
   for (const l of d.lever || []) { const stand = near(d, l, n => n !== "#").filter(p => at(p) !== undefined), gap = d.area ? Math.min(...d.area.map(a => Math.abs(a[0] - l[0]) + Math.abs(a[1] - l[1]))) : 9; if (!stand.length) return { s: -1, why: ["拉桿走不到"] }; add(gap >= 2 && gap <= 4 ? 3 : -4, "拉桿不遠不近"); }
-  if (d.solid) { let use = 0; for (const k of d.solid) for (const [a, c] of DIR) { const a1 = [k[0] - a, k[1] - c], a2 = [k[0] + a, k[1] + c]; if (inside(...a1) && inside(...a2) && at(a1) !== undefined && at(a2) !== undefined) use++; } add(Math.min(8, use) * 1, "推得動的方向"); const f = d.solid.map(k => Math.min(...[d.boss, d.side].map(o => Math.abs(o[0] - k[0]) + Math.abs(o[1] - k[1])))); add(f.filter(n => n <= 3).length * 2, "離牠近"); }
+  if (d.solid) { let use = 0; for (const k of d.solid) for (const [a, c] of DIR) { const a1 = [k[0] - a, k[1] - c], a2 = [k[0] + a, k[1] + c]; if (inside(...a1) && inside(...a2) && at(a1) !== undefined && at(a2) !== undefined) use++; } add(Math.min(8, use) * 1, "推得動的方向"); const f = d.solid.map(k => Math.min(...[d.boss, d.side].map(o => Math.abs(o[0] - k[0]) + Math.abs(o[1] - k[1])))); add(f.filter(n => n <= 3).length * 2, "離牠近"); if (d.kind === "shelf") add(machErrors({ map: rows(d), cut: [], machine: { kind: "shelf", at: d.solid }, foes: [d.boss, d.side], puts: d.puts }).length * -6, "書架放得不對"); }
   return { s, why };
 }
 // 一張草稿：外形、機關、牠、東西，再隨機補柱子和地面（一半機會左右一樣）
@@ -73,7 +74,7 @@ function draft(r, o) {
   const flip = r() < 0.5, shape = SHAPES[o.shape].map(l => (flip ? [...l].reverse().join("") : l)), cut = new Set(), g = shape.map((l, y) => [...l].map((c, x) => (c === "x" ? (cut.add(key(x, y)), "#") : "."))), d = { shape: o.shape, cut, g, free: [] }, ok = () => { const l = []; for (let y = 0; y < 6; y++) for (let x = 0; x < W; x++) if (!cut.has(key(x, y))) l.push([x, y]); return l; }, cells = ok(), M = MACHINES[o.machine];
   const used = new Set(), take = f => { const l = cells.filter(p => !used.has(key(...p)) && f(p)); if (!l.length) return null; const p = pick(r, l); used.add(key(...p)); return p; };
   if (M && M.area) { const c = pick(r, cells.filter(([x, y]) => y >= 1 && y <= 4 && [[0, 0], [1, 0], [0, 1], [1, 1]].every(([a, b]) => x + a < W && y + b < 6 && !cut.has(key(x + a, y + b))))); d.area = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => [c[0] + a, c[1] + b]); d.area.forEach(p => used.add(key(...p))); d.lever = Array.from({ length: M.lever }, () => take(p => p[1] > 0)); if (d.lever.includes(null)) return null; d.lever.forEach(([x, y]) => { g[y][x] = "#"; }); }
-  if (M && M.solid) { d.solid = Array.from({ length: M.solid }, () => take(p => p[1] > 0 && p[1] < 6)); if (d.solid.includes(null)) return null; }
+  if (M && M.solid) { d.kind = o.machine; d.solid = Array.from({ length: M.solid }, () => take(p => p[1] > 0 && p[1] < 6)); if (d.solid.includes(null)) return null; }
   d.boss = take(p => p[1] <= 3); d.side = take(p => p[1] <= 4); d.puts = [take(p => p[0] < 3), take(p => p[0] > 3)]; if (!d.boss || !d.side || d.puts.includes(null)) return null;
   const sure = new Set([...used]); d.lock = sure; const n = 2 + Math.floor(r() * 4); for (let i = 0; i < n * 2; i++) { const [x, y] = pick(r, cells), t = i < n ? "#" : pick(r, o.fill); for (const X of r() < 0.6 ? [x, 6 - x] : [x]) if (!sure.has(key(X, y)) && !cut.has(key(X, y))) g[y][X] = t; } return d;
 }
@@ -86,9 +87,11 @@ function nudge(r, d0, o) {
 }
 const text = d => d.g.map(l => l.join("")), unlike = (a, b) => { const f = (p, q) => p.reduce((n, l, y) => n + [...l].filter((c, x) => c !== q[y][x]).length, 0); return Math.min(f(a, b), f(a, b.map(l => [...l].reverse().join("")))); };
 // 變成底圖的格式，好拿去檢查和試走
+// 書架會倒到哪幾格（書架那格在地圖上寫 #）
+const rows = d => (d.kind === "shelf" ? d.g.map((l, y) => l.map((t, x) => (d.solid.some(p => p[0] === x && p[1] === y) ? "#" : t)).join("")) : text(d)), falls = d => new Set((d.kind === "shelf" ? machFull({ kind: "shelf", at: d.solid }, { map: rows(d), high: [] }) : []).map(p => key(...p)));
 export function toMap(d, o, i = 0) {
-  const start = [3, 7], far = steps(d, starts(d)), open = [...far.keys()].map(k => k.split(",").map(Number)), back = open.filter(p => p[1] >= 6 && !d.cut.has(key(...p)) && p.join() !== "3,7").slice(0, 3), foes = [d.boss, d.side, ...open.filter(p => far.get(key(...p)) >= 4)].filter((p, k, l) => l.findIndex(q => q.join() === p.join()) === k).slice(0, 3), low = d.puts.concat(open.filter(p => far.get(key(...p)) >= 3 && ![...foes, ...d.puts].some(q => q.join() === p.join()))).slice(0, 3);
-  return Object.assign({ id: `new-b${o.floor}-${i}`, floor: o.floor, name: "草圖", map: text(d), high: Array(H).fill("0".repeat(W)), lamps: open.filter(p => d.g[p[1]][p[0]] === "." && ![...foes, ...low].some(q => q.join() === p.join())).sort((a, b) => far.get(key(...b)) - far.get(key(...a))).slice(0, 1), decor: [], start, starts: [start], foes, puts: low, entry: back, goal: foes[0], cut: [...d.cut].map(k => k.split(",").map(Number)) }, o.machine ? { machine: { kind: o.machine, area: d.area, lever: d.lever, solid: d.solid } } : {});
+  const start = [3, 7], far = steps(d, starts(d)), full = falls(d), free = p => !full.has(key(...p)), open = [...far.keys()].map(k => k.split(",").map(Number)), back = open.filter(p => p[1] >= 6 && !d.cut.has(key(...p)) && p.join() !== "3,7").slice(0, 3), foes = [d.boss, d.side, ...open.filter(p => far.get(key(...p)) >= 4 && free(p))].filter((p, k, l) => l.findIndex(q => q.join() === p.join()) === k).slice(0, 3), low = d.puts.concat(open.filter(p => far.get(key(...p)) >= 3 && free(p) && ![...foes, ...d.puts].some(q => q.join() === p.join()))).slice(0, 3);
+  return Object.assign({ id: `new-b${o.floor}-${i}`, floor: o.floor, name: "草圖", map: rows(d), high: Array(H).fill("0".repeat(W)), lamps: open.filter(p => d.g[p[1]][p[0]] === "." && free(p) && ![...foes, ...low].some(q => q.join() === p.join())).sort((a, b) => far.get(key(...b)) - far.get(key(...a))).slice(0, 1), decor: [], start, starts: [start], foes, puts: low, entry: back, goal: foes[0], cut: [...d.cut].map(k => k.split(",").map(Number)) }, !o.machine ? {} : MACH_TIMES[o.machine] ? { machine: d.solid ? { kind: o.machine, at: d.solid } : { kind: o.machine, at: d.area[0], levers: d.lever } } : { sketch: { kind: o.machine, area: d.area, lever: d.lever, solid: d.solid } });
 }
 export function makeMaps(o = {}) {
   o = Object.assign({ floor: 1, seed: 1, pick: 4, tries: 60, turns: 220 }, o); o.fill = [...(o.fill || FILL[o.floor])]; const r = rng(o.seed), list = [], shapes = o.shape ? [o.shape] : Object.keys(SHAPES);
@@ -100,8 +103,8 @@ export function makeMaps(o = {}) {
 // 把一場場景套上草圖：最前面那隻放 B、第二隻放 b，過法要用的那樣放 1，其他的放 2。字、過法都不動
 export function dress(sc, x) {
   const n = JSON.parse(JSON.stringify(sc)), need = ((n.ways || []).find(w => w.kind === "find") || {}).need, foes = n.put.filter(p => p.foe), things = n.put.filter(p => !p.foe).sort((a, b) => (b.id === need) - (a.id === need));
-  if (foes.length > 3 || things.length > 3) throw new Error("草圖只排得下三隻、三樣東西"); foes.forEach((f, i) => { f.at = x.m.foes[i].slice(); }); things.forEach((t, i) => { t.at = x.m.puts[i].slice(); }); delete n.base;
-  return Object.assign(n, { map: x.m.map, high: x.m.high, lamps: x.m.lamps, start: x.m.start, decor: [] });
+  if (foes.length > 3 || things.length > 3) throw new Error("草圖只排得下三隻、三樣東西"); foes.forEach((f, i) => { f.at = x.m.foes[i].slice(); }); things.forEach((t, i) => { t.at = x.m.puts[i].slice(); }); delete n.base; delete n.machine;
+  return Object.assign(n, { map: x.m.map, cut: x.m.cut, high: x.m.high, lamps: x.m.lamps, start: x.m.start, decor: [] }, x.m.machine ? { machine: x.m.machine } : {}); // 機關要跟著帶，不然書架只是擋路的柱子
 }
 // 印成看得懂的字：空白是挖掉的，B 牠、b 小的、1 2 東西、S 影子或轉台、L 拉桿、K 書架或推車、@ 樓梯口
 export function show(x) { const c = x.d.g.map((l, y) => l.map((t, X) => (x.d.cut.has(key(X, y)) ? " " : t))), put = (p, t) => { c[p[1]][p[0]] = t; }; (x.d.area || []).forEach(p => put(p, "S")); (x.d.lever || []).forEach(p => put(p, "L")); (x.d.solid || []).forEach(p => put(p, "K")); put(x.d.boss, "B"); put(x.d.side, "b"); x.d.puts.forEach((p, i) => put(p, String(i + 1))); put([3, 7], "@"); return c.map(l => l.join(" ")); }

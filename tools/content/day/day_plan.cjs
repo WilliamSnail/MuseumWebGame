@@ -59,7 +59,7 @@ function beatInfo(ledger, week, monday, G) {
   return { kind, beat: here, extras, prev, closing, plannedDay: planned ? planned.day || "d3" : null, planned: !!planned, echoOf: rec && rec.echoOf || null };
 }
 
-// 哪些 NPC 該補故事段：沒有排到下週以後的段、而且還沒到 6 段。旅客數量也看一下（25～30，翊文 11-14：展廳要常有人）
+// 哪些 NPC 該補故事段：沒有排到下週以後的段、而且還沒到 6 段。旅客數量也看一下（少於 25 位才補，翊文 11-14：展廳要常有人；上限 12-25 拿掉，翊文自己要加人）
 function npcNeeds(npcs, date, monday, G) {
   const sunday = G.addDays(monday, 6), people = asList(npcs).filter(n => isObj(n) && n.kind !== "trace");
   const row = n => { const arc = asList(n.arc), up = arc.filter(a => a.from > date); return { id: n.id, name: n.name, kind: n.kind, steps: arc.length, upcoming: up.length, last: arc.length ? arc[arc.length - 1].from : null, ties: arc.length ? asList(arc[arc.length - 1].ties) : [] }; };
@@ -69,7 +69,11 @@ function npcNeeds(npcs, date, monday, G) {
   people.forEach(n => asList(n.arc).forEach(a => { if (a.from >= monday && a.from <= sunday) thisWeek.push({ id: n.id, name: n.name, step: a.step, from: a.from, ties: asList(a.ties) }); }));
   thisWeek.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.id < b.id ? -1 : 1));
   const visitors = people.filter(n => n.kind === "visitor").length;
-  return { need, thisWeek, visitors, visitorsLow: visitors < 25, visitorsFull: visitors >= 30 };
+  return { need, thisWeek, visitors, visitorsLow: visitors < 25 };
+}
+// 旅客之間的關係：這週會走到的、太久沒動的。壞掉只說一句，不擋排程
+function npcWebOf({ npcs, rel, map, date, G }, monday) {
+  try { const N = require("../story/npc_web.cjs"); return N.forPlan(N.web({ npcs, rel, map, today: date }).rows, monday, G.addDays(monday, 6)); } catch (e) { return { week: [], stale: [], bad: e.message }; }
 }
 // 揭露週：帳本 channels 指定的 NPC，這週有沒有段可以回應
 function beatNpcGaps(beat, npcs, monday, G) {
@@ -174,7 +178,7 @@ function planDay(input) {
     gaps: isMonday ? gaps : { npc: false, fest: 0 }, weekGapsNow: gaps,
     suggest: isMonday && (gaps.npc || gaps.fest) ? suggestStores(recent, gaps.fest + (gaps.npc ? 1 : 0)) : [],
     festPlan: isMonday && (gaps.npc || gaps.fest) ? suggestFest(weekItems(monday, G), recent, gaps) : null,
-    npc: npcNeeds(npcs, date, monday, G), beatNpc: beat.kind === "揭露週" ? beatNpcGaps(beat.beat, npcs, monday, G) : [],
+    npc: npcNeeds(npcs, date, monday, G), npcWeb: input.rel ? npcWebOf(input, monday) : null, beatNpc: beat.kind === "揭露週" ? beatNpcGaps(beat.beat, npcs, monday, G) : [],
     arcSteps: asList(ledger && ledger.sideArcs && ledger.sideArcs.list).filter(a => !a.stop && a.plan && a.plan[week]).map(a => ({ name: a.name, step: a.plan[week] })),
     extend: ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[week] ? Object.assign({}, ledger.extend.weeks[week], { threads: asList(ledger.extend.threads).filter(t => asList(ledger.extend.weeks[week].threads).includes(t.id)) }) : null,
     market: { weekend: n >= 6 },
@@ -271,7 +275,10 @@ function format(p) {
   B(""); B("【NPC（content/npc/）】");
   { const tw = p.npc.thisWeek, tied = tw.filter(x => x.ties.length); B(`  本週會上線的段：共 ${tw.length} 段${tied.length ? "；有掛謎的：" + tied.map(x => `${x.from.slice(5)} ${x.name}#${x.step}→${x.ties.join("/")}`).join("；") : ""}`); }
   B(`  最需要補壹段的（沒有排到之後的段、不到 6 段；今天最多推 2 位）：${p.npc.need.slice(0, 6).map(x => `${x.id}（${x.name}，${x.steps} 段）`).join("、") || "（都有排）"}`);
-  B(`  旅客 ${p.npc.visitors} 位：${p.npc.visitorsLow ? "★少於 25，補新的（每週最多新增 2 位）" : p.npc.visitorsFull ? "已滿 30 位，不用補" : "夠了（25～30）"}`);
+  B(`  旅客 ${p.npc.visitors} 位：${p.npc.visitorsLow ? "★少於 25，補新的（每週最多新增 2 位）" : "夠了，不用補"}`);
+  { const W = p.npcWeb || { week: [], stale: [], bad: "" }; if (W.bad) B(`  關係檔讀不出來：${W.bad}`); // 誰認識誰走到哪（npc_web.cjs，翊文 12-25）
+    B(`  這週會走到的關係：${W.week.map(({ row, step }) => `${step.from.slice(5)} ${row.names.join("、")}（${step.ref}）`).join("；") || "沒有"}`);
+    if (W.stale.length) B(`  超過三週沒動的關係（要推故事線的話，先看這幾組；npm run npc:web -- --who 名字）：${W.stale.map(r => `${r.names.join("、")}（${r.idle} 天）`).join("；")}`); }
   B(""); B("【每天都要有】");
   B(`  ☐ 至少壹條 clue（書、房間、今日特展）　☐ 政治梗壹個，記進 weeks.${p.week}.memes（搜不到要在 PR 寫原因）　☐ 留給明天的 carry（npm run day:carry -- save）`);
   B(`  ☐ market 世界股市新聞 3 則${p.market.weekend ? "（週末休市，可以不寫）" : ""}　☐ real 今天的現實世界（查得到才寫）　☐ 今日特展至少 1～2 幅新畫（npm run svg 看過）`);
@@ -313,7 +320,7 @@ function gather(date, G) {
   const read = f => { try { return readJSON(f); } catch (e) { return null; } };
   const npcs = []; const nd = path.join(ROOT, "content", "npc");
   if (fs.existsSync(nd)) fs.readdirSync(nd).filter(x => x.endsWith(".json")).sort().forEach(f => { const o = read(`content/npc/${f}`); if (o) npcs.push(o); });
-  return { date, G, ledger: read("content/story/帳本.json"), settings: read("content/schedule/settings.json"), weeks, recent, npcs, economy: read("content/world/economy.json") };
+  return { date, G, ledger: read("content/story/帳本.json"), settings: read("content/schedule/settings.json"), weeks, recent, npcs, rel: read("content/story/旅客關係.json"), map: read("content/map/旅客.json") || undefined, economy: read("content/world/economy.json") };
 }
 
 function main() {

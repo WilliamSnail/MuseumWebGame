@@ -53,7 +53,7 @@ export const STORY_TASKS = {
   lesson: { when: "daily", min: 1.5, pts: 20, act: 1 },           // 在委託櫃台上壹堂課
   sign: { when: "daily", min: 0.5, pts: 10, act: 1 },             // 簽到
   board: { when: "daily", min: 0.5, pts: 10, act: 1 },            // 看公佈欄
-  withNpc: { when: "daily", min: 5, pts: 40, act: 1 },           // 帶壹位旅客壹起下地下收藏庫（決定 0149；伺服器開始那趟時寫 P.cellar.coopNpc，syncStory 轉成「做過了」）
+  withNpc: { when: "daily", min: 5, pts: 40, act: 1 },           // 帶壹位旅客壹起下地下收藏庫（決定 0149；走完結算時寫 P.cellar.coopNpc，syncStory 轉成「做過了」）
   readWeek: { when: "weekly", min: 0 }, // 讀這週的書 n 本
   dailyAll: { when: "weekly", min: 0 }, // 每日任務全部做完 n 天
   showDays: { when: "weekly", min: 0 }, // 看完今日特展 n 天
@@ -243,6 +243,7 @@ export function storyWeekAt(lib, label, today, fb) {
       show: d.show ? { title: d.show.title || "", intro: d.show.intro || "", works: asList(d.show.works).map(w => Object.assign({}, w, { id: p + w.id, local: w.id, day: n, date })) } : null,
       adds: asList(d.adds).map(r => room(r, p, n)),
       cellarScene: isPlain(d.cellarScene) && d.cellarScene.id ? Object.assign({}, d.cellarScene, { id: p + d.cellarScene.id, local: d.cellarScene.id, day: n, floor: +d.cellarScene.floor || 1 }) : null, // 今天地下的場景（決定 0207；scene 這個名字是「幕」）
+      cellarRoom: isPlain(d.cellarRoom) && d.cellarRoom.id ? Object.assign({}, d.cellarRoom, { id: p + d.cellarRoom.id, local: d.cellarRoom.id, day: n, floor: +d.cellarRoom.floor || 1 }) : null, // 劇情場景那天另外開的機關房（決定 0296）
     };
     // 每週任務的旁白（決定 0048）：今天可以換某個每週任務底下那句話（新聞的新梗每天才查得到）。只會讀到今天為止的天，晚的蓋掉早的
     asList(d.weeklyWords).forEach(x => { const t = x && W.weekly.find(w => w.local === x.task); if (t && typeof x.words === "string" && x.words.trim()) t.words = x.words; });
@@ -403,6 +404,9 @@ function ptsFill(daily) {
   return daily;
 }
 // 「做過了」的紀錄：S.acts[日期] = { 種類: 做了幾次 }。UI 在真的做了的那一刻叫 storyAct
+// 前幾天做完、籌碼還沒跟伺服器結清的（12-25）：每天第壹次進館問壹次。結清了就拿掉，今天的留著（今天還會做別的）
+export const chipOwed = (P, today) => !!P && !isFree(P) && Object.keys(storyState(P).chipDue).some(d => d < today && d >= NUM.story.pts.chipFrom); // chipFrom 以前的還沒補，不用問
+export function chipClear(P, today, seen) { const D = storyState(P).chipDue; (seen || []).forEach(d => { if (d < today) delete D[d]; }); }
 // 12-11 起記次數（翊文：補做「做壹次只算壹天」）：今天存兩筆，可以算給今天和前面壹天；once ＝這天記過就不再加（每次檢查都會叫的那種）
 export function storyAct(P, kind, today, once) {
   if (!P || isFree(P) || !STORY_TASKS[kind] || !STORY_TASKS[kind].act) return false;
@@ -524,8 +528,6 @@ export function syncStory(P, W, today) {
   if (!isPlain(rec.bonus)) rec.bonus = {};
   if (rec.last !== today) { if (rec.last) ev.push({ type: "storyDay", week: W.label, day: W.dayNo }); rec.last = today; pruneStory(S, today); }
   // 地下收藏庫走到第幾層（每日、每週任務「走到 B幾」）
-  const run = P.cellar && P.cellar.run;
-  if (run && !run.extra && run.floor) S.deep[today] = Math.max(S.deep[today] || 0, run.floor);
   const cd = P.cellar && P.cellar.coopDeep; // 地下收藏庫走完記的（shared/cellar/pay.js）：今天走到第幾層也算
   if (cd && cd.date === today && cd.floor > 0) S.deep[today] = Math.max(S.deep[today] || 0, cd.floor);
   const cn = P.cellar && P.cellar.coopNpc; // 帶旅客下去（決定 0149）：伺服器開始那趟時記的
@@ -770,11 +772,13 @@ export function roomOpen(P, r) { return !!r && (r.floor <= ((P.cellar && P.cella
 // 還沒去的（翊文 12-23：「大廳的地下收藏庫有新事項時沒有寫“新”耶」）。大廳、導覽列的「新」和地下入口每層的牌子都讀這裡，不要各算各的
 //   roomsLeft ＝這週多出來、去得了、還沒找到的房間；sceneDone ＝今天的場景走完了沒（crateSettle 記在 P.cellar.pay）；cellarNew ＝加起來幾個
 export const roomsLeft = (P, W) => (W ? W.rooms.filter(r => roomOpen(P, r) && !spotFound(P, storyState(P), r.id)) : []);
-export function sceneDone(P, sc, today) { const p = P && P.cellar && P.cellar.pay; return !!(sc && p && p.date === today && p.today === sc.id); }
+export function sceneDone(P, sc, today) { const p = P && P.cellar && P.cellar.pay; return !!(sc && p && p.date === today && (p.today === sc.id || (p.todays || []).includes(sc.id))); }
+// 「今天的場景」那份拿過了沒（同壹天兩場只給壹次，決定 0296）：選場景的地方先寫出來
+export const todayTaken = (P, today) => { const p = P && P.cellar && P.cellar.pay; return !!(p && p.date === today && p.today); };
 export function cellarNew(P, W, today) {
   if (!P || !W || W.past || isFree(P) || !Object.keys(P.pepes || {}).length) return 0; // 沒有佩佩下不去，就不叫他去
-  const d = todayOf(W), sc = d && d.cellarScene;
-  return roomsLeft(P, W).length + (sc && !sceneDone(P, sc, today) ? 1 : 0);
+  const d = todayOf(W);
+  return roomsLeft(P, W).length + [d && d.cellarScene, d && d.cellarRoom].filter(sc => sc && !sceneDone(P, sc, today)).length;
 }
 export function startStoryRoom(P, W, id, keys) {
   if (!P || isFree(P)) return { ok: false, reason: "自由模式不下去" };
@@ -866,7 +870,7 @@ export function storyNotice(W, today, now) {
   if (!W || W.past) return null;
   return {
     id: "story-" + W.label, v: W.dayNo, cat: "特展活動", tags: W.dayNo === 1 ? ["重要", "活動"] : ["活動"], importance: W.dayNo === 1 ? "important" : "normal",
-    title: `本週地下收藏庫：〈${W.title}〉`, publish: W.start, expire: W.end, start: W.start, end: W.end, story: true,
+    title: `本週地下收藏庫：〈${W.title}〉`, publish: W.start, expire: W.end, start: W.start, end: W.end, story: true, today: ((W.days || []).find(d => d.n === W.dayNo) || {}).board || "", // today：今天那一句（跑馬燈、「今天」清單用）
     sections: [
       ["大綱", W.summary],
       ["這週怎麼玩", [

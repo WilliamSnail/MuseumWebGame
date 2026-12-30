@@ -8,6 +8,7 @@ import { casSayView } from "../shared/casino/say.js";
 import { casFundLvBusy, casFundLvCancel, casFundLvCfg, casFundLvClose, casFundLvFix, casFundLvOpen, casFundLvRun, casFundLvView } from "../shared/casino/fund_lev.js";
 import { casFundCancel, casFundFix, casFundMgrTag, casFundMigrate, casFundName, casFundRed, casFundRun, casFundSetStop, casFundShort, casFundSub, casFundView, casFundWaiting } from "../shared/casino/fund.js";
 import { no } from "./core.js";
+import { casFundHeld } from "../shared/casino/fund_holders.js";
 
 export const FUND_OPS = ["sub", "red", "cancel", "setStop", "lvOpen", "lvClose", "lvCancel"];
 // 舊的動作名（畫面還沒換、舊分頁）接到基金：follow、add → 申購；redeem → 贖回；stop → 全部贖回；redeemCancel → 取消最後一張贖回單
@@ -22,7 +23,7 @@ export function fundAlias(d) {
 // 這個人現在持有的基金（帶單者 uid 清單）和有沒有單在排隊，寫進 copyLinks
 export function fundLinkInfo(w) {
   const U = casFundFix(w), M = casFundLvFix(w);
-  return { fl: [...new Set(Object.keys(U).concat(Object.keys(M)))], fq: casFundWaiting(w) || casFundLvBusy(w) }; // 做高、放空的部位每分鐘要看強平
+  return { fl: [...new Set(Object.keys(U).concat(Object.keys(M)))], held: casFundHeld(w), fq: casFundWaiting(w) || casFundLvBusy(w) }; // 做高、放空的部位每分鐘要看強平
 }
 // 清單上每檔基金多的欄位（名字、風險等級、淨值、經理人那一欄：「館友第 N 天」或「開館元老」）
 export function fundLeadRow(x, day) {

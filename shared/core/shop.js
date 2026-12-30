@@ -133,7 +133,7 @@ export function takeLesson(P, skill) {
 export const trialRooms = () => TRIAL_ROOMS.filter(r => cellarFloor(r.floor));
 export const trialById = id => TRIAL_ROOMS.find(r => r.id === id) || null;
 const dateOf = P => (P && P.day && P.day.date) || todayStr();
-function trialUsed(P, id, date) { const t = shopState(P).trials[id]; return t && t.w === weekIndex(date) ? t.n : 0; }
+function trialUsed(P, id, date) { const t = shopState(P).trials[id]; return t && t.w >= weekIndex(date) ? t.n : 0; } // 記的比 date 新：是上週出發的回來補，這週已經拿過了，也算用掉
 // 這一間現在怎樣：{ state, reason, left }。state：open 可以挑戰、done 這週拿過了、locked 樓層還沒走過、full 技能到上限了、nojob 還沒有技能
 export function trialState(P, id, date = dateOf(P)) {
   const r = trialById(id);
@@ -146,6 +146,7 @@ export function trialState(P, id, date = dateOf(P)) {
   return { state: "open", reason: "", left };
 }
 // 走進去：借單人地下收藏庫的流程走一間（P.cellar.run.extra，跟 story.js 的 startStoryRoom 一樣）
+// date：哪天出發的。星期一早上五點前下去、五點後才走到的，算出發那一週（12-25）；記在這一間裡，過關時照它
 // boost：走進去這一刻正在進行的試煉活動（events.js 的 eventRunOf）；記在這一間裡，過關時照它算到走完
 export function startTrial(P, id, keys, date = dateOf(P), boost = null) {
   if (!P || isFree(P)) return { ok: false, reason: "自由模式不下去" };
@@ -153,7 +154,7 @@ export function startTrial(P, id, keys, date = dateOf(P), boost = null) {
   if (!r || st.state !== "open") return { ok: false, reason: st.reason || "沒有這間" };
   const can = canStartCellar(P, r.floor, keys);
   if (!can.ok) return can;
-  const extra = { id: r.id, title: r.title, lines: asList(r.lines), mood: r.mood || null, color: r.color || null, choices: asList(r.choices), intro: r.intro || null, trial: r.skill, boost: boost && boost.kind === "trialBoost" ? eventRunFix(boost) : null };
+  const extra = { id: r.id, title: r.title, lines: asList(r.lines), mood: r.mood || null, color: r.color || null, choices: asList(r.choices), intro: r.intro || null, trial: r.skill, day: date, boost: boost && boost.kind === "trialBoost" ? eventRunFix(boost) : null };
   P.cellar.run = { floor: r.floor, idx: 0, team: keys.slice(), used: {}, log: [], extra };
   return { ok: true };
 }
@@ -164,7 +165,7 @@ export function trialHelp(P, mates) {
   ex.choices = ex.choices.map(c => (c.check.type === "skill" ? Object.assign({}, c, { check: Object.assign({}, c.check, { mod: (c.check.mod || 0) + plus }) }) : c.check.type === "power" ? Object.assign({}, c, { check: Object.assign({}, c.check, { target: c.check.target - n }) }) : c)); return plus;
 }
 // 過關（systems.js 的 cellarApply 叫）：room.trial ＝哪個技能。給成長、記這週的次數。這週拿過了回傳 null
-export function trialWin(P, room, date = dateOf(P)) {
+export function trialWin(P, room, date = (room && room.day) || dateOf(P)) {
   if (!P || isFree(P) || !room || !room.trial || trialUsed(P, room.id, date) >= NUM.shop.trialPerWeek) return null;
   const grown = growSkill(P, room.trial, NUM.shop.trialSkill, skillCapAll(), eventRunFix(room.boost));
   if (!grown) return null;

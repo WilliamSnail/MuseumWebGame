@@ -20,14 +20,14 @@ import { addDays, mdShift, todayStr } from "../../../../shared/core/logic.js"; i
 import { casNum, casPx } from "../../../../shared/casino/core.js";
 import { CAS_ADVISOR } from "../../../../shared/bank/advisor.js";
 import { homeHelp, homePane } from "./bank_home.js"; import { homePhone } from "./bank_home_phone.js"; import { flowPane } from "./bank_flow.js"; import { cashPane } from "./bank_cash.js"; import { stockDesk } from "./bank_stockdesk.js"; import { gstockPane } from "./bank_gstock.js";
-import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { unitTabs, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
+import { tradesPanel } from "./bank_trades.js"; import { amountBox, hasShares, setTradeMode, sharesText, tradeMode } from "./bank_amount.js"; import { levTable } from "./bank_help_lev.js"; import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js"; import { goChips, unitTabs, orderTicket, pickRow, shareTicket, ticketBox, unitRow } from "./bank_ticket.js"; // 零碎股照金額買賣（決定 0160）
 import { stNm } from "./bank_emo.js"; import { copyHelp } from "./bank_copy.js"; import { copyPane } from "./bank_fundpage.js"; import { fundDetail, fundHold, fundList, fundPicked, fundRows } from "./bank_copy_stock.js"; // 跟單（決定 0169）、帶單排進股票清單
 import { LEAD_OFF, cashTags, leadBar, leadDo, leadNo, leadOn, leadSide, leadSync, leadTitle, leadView } from "./bank_lead.js"; // 切到帶單帳戶（翊文 12-04）
 import { closeAsk, inTwd, isUsd, levMoney, orderLock, orderPx, posBackRow, posMoney, priceText, sellPer, twdNote, usd, usdOrder, usdSpot } from "./bank_usd.js"; // 美股用美金（決定 0177）
 import { bankStamp, putHall } from "./bank_hall.js"; import { shell } from "../../core/quiet_patch.js"; import { flowOn } from "../../core/ui_flow.js";
 import { INT_HINT, allInt, isWide, lastInt, saveHead, savePhone, saveWide, loanWide, bondWide } from "./bank_save.js"; import { bankName, bankWait } from "./bank_mark.js"; import { fxaHelp, fxaPane } from "./bank_fxa.js"; import { fxHead, fxHelp, fxPane, fxSide } from "./bank_fx.js"; // 外匯（決定 0171）
 import { actDone } from "../../panels/ui_story.js";
-import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, statStrip, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
+import { NO_TAB, SIDE_GROUPS, homeTab, pageSwitch, tabLabel } from "./bank_more.js"; import { candleSvg, chartTabs, stockKOn } from "./bank_chart.js"; import { histChart, markNote, rangeBar, rangeOf, rangeOn } from "./bank_stock_hist.js"; import { plotHtml, yAxis } from "./bank_chart_y.js"; import { codeTag, quickTicket, quoteCards, realBit, statCards, statStrip, stockHead, symBit } from "./bank_stockview.js"; import { fakeBankHall } from "./bank_demo.js"; // 示範資料（12-05 拆出去）
 
 const fp = casPx; // 股價（小數兩位；決定 0108）
 const fmt = n => (n == null ? "—" : Number(n).toLocaleString("en-US"));
@@ -181,7 +181,6 @@ const pic = (name, cls) => h("img", { class: "bank-pic " + (cls || ""), src: `/u
 const panel = (title, aside, ...kids) => h("section", { class: "bank-panel" }, h("header", { class: "bank-ph" }, h("b", null, title), aside ? h("small", null, aside) : null), ...kids);
 const ledger = (cols, rows, cls) => h("div", { class: "bank-book " + (cls || ""), role: "table" },
   h("div", { class: "bank-bh", role: "row" }, cols.map(c => h("span", { role: "columnheader" }, c))), ...rows);
-const spark = hist => { const lo = Math.min(...hist), hi = Math.max(...hist), span = Math.max(1, hi - lo); return h("div", { class: "bank-spark", "aria-hidden": "true" }, hist.map((v, i) => h("i", { class: i === hist.length - 1 ? "last" : "", style: { height: 22 + (v - lo) / span * 70 + "%" } }))); };
 
 // ---------- 頁籤的內容 ----------
 function savePane(v) {
@@ -327,10 +326,10 @@ function twSess(S, s) {
     if (!open) return { state, mk: "us", from: "", to: "", mid: "", slots: g.len, step: 1, offset: off, at: "" };
     return { state, mk: "us", from: at(0), to: at(g.len), mid: at(g.len / 2), startAt: at(g.start || 0), first: g.night > 0 && (g.start || 0) < g.night ? "盤後" : preAt ? "夜盤" : "盤前", reg, preAt, nightAt, seg, night: seg === "night", pre: seg === "pre", slots: g.len, step: 1, offset: off, at: n ? at(cur) : "" };
   }
-  const g = tw ? Object.assign({ from: 540, len: 270, step: 1 }, S.tw) : s.market === "in" ? Object.assign({ from: 300, len: 75, step: 15 }, S.inDay) : null;
+  const g = tw ? Object.assign({ from: 540, len: 270, step: 1 }, S.tw) : s.market === "in" || s.market === "grp" ? Object.assign({ from: 300, len: 75, step: 15 }, S.inDay) : null; // 集團股跟館內店同一套時段
   if (!g) return null;
   const step = g.step || 1;
-  const state = tw ? (s.twState === "closed" && !n ? "noopen" : s.twState || "closed") : s.halted ? "halt" : "open";
+  const state = tw ? (s.twState === "closed" && !n ? "noopen" : s.twState || "closed") : s.halted ? (s.market === "grp" ? "closed" : "halt") : "open";
   const to = g.from + (step === 1 ? g.len : (g.len - 1) * step);
   return { state, mk: s.market, from: hhmm(g.from), to: hhmm(to), mid: hhmm(Math.round((g.from + to) / 2)), slots: g.len, step, offset: off, at: n ? hhmm(g.from + (off + n - 1) * step) : "" };
 }
@@ -359,7 +358,7 @@ function chart(s) {
     body = bl + (kInfo ? kInfo.svg : `<polygon points="${first[0].toFixed(1)},${H} ${line} ${last[0].toFixed(1)},${H}" fill="${col}" opacity=".18"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="${col}"/>`);
   }
   const axis = ss ? h("div", { class: "bank-axis" }, h("span", null, ss.from), h("span", null, ss.mid), h("span", null, ss.to)) : null;
-  const label = (ss ? (ss.state === "open" ? (ss.seg === "rest" ? `中間休息，這段不能買賣；夜盤 ${ss.nightAt} 開始。` : `${ss.seg === "post" ? `盤後（夜盤 ${ss.nightAt} 開始）` : ss.night ? `夜盤（盤前 ${ss.preAt}、正常盤 ${ss.reg} 開始）` : ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。`) : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "") + (kInfo ? `K 線每根 ${kInfo.mins} 分。` : "");
+  const label = (ss ? (ss.state === "open" ? (ss.seg === "rest" ? `中間休息，這段不能買賣；夜盤 ${ss.nightAt} 開始。` : `${ss.seg === "post" ? `盤後（夜盤 ${ss.nightAt} 開始）` : ss.night ? `夜盤（盤前 ${ss.preAt}、正常盤 ${ss.reg} 開始）` : ss.pre ? `盤前（正常盤 ${ss.reg} 開始）` : "盤中"}，每${ss.step > 1 ? ` ${ss.step} ` : ""}分鐘更新壹次${ss.at ? `，最新 ${ss.at}` : ""}。`) : SESS_TEXT[ss.state](ss)) : "") + (ls ? `圖是上壹場（${ls.day.slice(5)}）的走勢。` : "") + (kInfo ? `K 線每根 ${kInfo.mins} 分。` : "") + markNote(s, [todayStr()]);
   if (!body && !ss) return null;
   return h("div", { class: "bank-chartbox", style: yax ? { "--ylab-w": yax.w + "rem" } : null },
     ss ? h("div", { class: "bank-chart-head" }, h("p", { class: "bank-sess " + ss.state }, label), body && !rangeOn(s) ? chartTabs() : null) : null,
@@ -508,7 +507,8 @@ function levTrade(v, S, cur, act = bankDo) {
       [costName, m ? M.m(costOf(sz.pos, sz.mg)) : "—"], [`${R.fee > 0 ? "手續費 " + pctText(R.fee) : "免手續費"}，${long ? "利息 " + pctText(R.interest) : "借券費 " + pctText(R.borrow)}${R.tax > 0 ? (hold ? "；平倉另扣證交稅 " : "；平倉另扣當沖證交稅 ") + pctText(R.tax) : ""}`, "", "note"],
       hold ? ["每晚過夜費（約）", m ? M.m(perNight(sz)) : "—"] : null,
       ["強制平倉價（約）", M.p(liq), "warn"], [`保證金剩 ${Math.round(L.force * 100)}% 就平倉`, "", "note"], stopP() ? ["停損價", M.p(stopP())] : null, takeP() ? ["停利價", M.p(takeP())] : null]; },
-    goText: () => (why ? "現在不能開" : `${long ? "開多單" : "開空單"} ${lev}×${hold ? "（留倉）" : ""}`), onGo: open });
+    goText: m => (why ? "現在不能開"  : `${long ? "開多單" : "開空單"} ${lev}×${m ? "・" + (M.unit === "籌碼" ? goChips(m) : M.m(m)) : hold ? "（留倉）" : ""}`),
+    goSub: () => (why ? "" : (hold ? "留倉・" : "") + (M.send && M.send.pay === "twd" ? "換好匯才成交，約壹到兩分鐘" : "馬上成交")), onGo: open });
   return [
     seg([["long", "做多"], ["short", "放空"]], f.dir, k => { f.dir = k; rerender(); }, "side"),
     M.row, canHold ? holdPick(seg, hold, x => { f.hold = x; rerender(); }, rates) : null,
@@ -830,7 +830,7 @@ function reportPane(v) {
       v.stocks && v.stocks.maker ? fold("莊家和投資人在買什麼", panel("莊家和投資人在買什麼", "他們的買賣大家都看得到", h("ul", { class: "bank-who" }, (v.stocks.maker || []).map(x => h("li", null, h("b", null, x.who), x.does))))) : null));
 }
 // 集團股那頁在 bank_gstock.js（12-11 拆出去）
-const gsPane = v => gstockPane(v, { bankDo, confirmTrade, panel, seg, form, upDown, soon, levTrade, positionsPanel, spark, KIND_TEXT, fp });
+const gsPane = v => gstockPane(v, { bankDo, confirmTrade, panel, seg, form, upDown, soon, levTrade, positionsPanel, chart, sess: twSess, KIND_TEXT, fp });
 // 股票頁籤（翊文 11-20：集團股併進來）：上面一排切「台股・美股・館內股」和「集團股」；選集團股畫集團股那套，銀行說明預設跳「集團股」。成交紀錄之後放這裡
 const stockHome = v => { if (v.lead) return stockPane(Object.assign({}, v, { grpsw: seg([["std", "一般股"], ["grp", "集團股", true]], "std", () => {}, "kind bank-grpsw") })); const hasG = v.gs && v.gs.list && v.gs.list.length, grp = UI.bankGrp === "grp"; if (!hasG || !v.stocks) return hasG ? gsPane(v) : stockPane(v); const sw = seg([["std", "一般股"], ["grp", "集團股"]], grp ? "grp" : "std", k => { UI.bankGrp = k; rerender(); }, "kind bank-grpsw"); if (!grp) return stockPane(Object.assign({}, v, { grpsw: sw })); return gsPane(Object.assign({}, v, { grpsw: sw })); };
 const flowReload = () => { if (UI.screen === "bank" && UI.bankTab === "flow" && !UI.bankLoading) bankLoad(); }; // 金流頁籤開著：每 45 秒重拿（bank_flow.js 排）
@@ -877,7 +877,7 @@ function creditPanel(c) {
     h("div", { class: "bank-lv" }, h("span", { class: "bank-lv-seal", "aria-hidden": "true" }, h("b", null, String(c.level)), h("i", null, "級")),
       h("span", { class: "bank-lv-t" }, h("b", null, `信用 ${c.level} 級`), c.name ? h("em", null, c.name) : null, h("small", null, `信用點 ${c.pts}`))),
     h("p", { class: "bank-meta sm" }, c.nextText || (c.next > 0 ? `再 ${c.next} 點升 ${c.level + 1} 級（信用點 ${c.pts}）。` : `已經是最高級（信用點 ${c.pts}）。`), c.nextText ? `（信用點 ${c.pts}）` : ""),
-    h("p", { class: "bank-meta sm" }, `${c.word || "槓桿"}最高 ${c.maxLev}×・本金 ${fmt(Math.round(c.posUsed / 10000))} 萬／${fmt(Math.round(c.posLimit / 10000))} 萬`),
+    h("p", { class: "bank-meta sm" }, `${c.word || "股票槓桿"}最高 ${c.maxLev}×・本金 ${fmt(Math.round(c.posUsed / 10000))} 萬／${fmt(Math.round(c.posLimit / 10000))} 萬`),
     c.why ? h("p", { class: "bank-hint" }, c.why) : null);
 }
 function ticker(v, dup) { // dup：在股票頁籤，行情表已經有了，只有手機直拿才留這條（拿來換股）
@@ -994,7 +994,7 @@ function helpSections(v) {
     ] },
     { id: "gstock", name: "集團股", blocks: [
       ["是什麼", [
-        "已知世界裡名單上標「上市」的集團都發股票，在「股票」頁籤上面切到「集團股」買賣。每家的資本額是它的池子的 " + G.capMult + " 倍，股數固定、每週一才會增資、庫藏股、配股或分割。",
+        "已知世界裡名單上標「上市」的集團都發股票，在「股票」頁籤上面切到「集團股」買賣。每家的資本額是它的池子的 " + G.capMult + " 倍，股數固定、每週一才會增資、庫藏股、配股或分割。配股時不滿壹股的會補現金。",
         `營業時間每天 ${clock(300)}～${clock(300 + (G.ticks - 1) * 15)}，每 15 分鐘一個價。`]],
       ["價錢怎麼動", [
         "基本價看這家集團每股的淨值、健康值（景氣、旗下股票）、所屬市場的景氣；價格會慢慢往基本價靠。",
@@ -1027,7 +1027,7 @@ function helpSections(v) {
         "莊家：賭場和股票的錢。博物館資金：館方行政、投資、墊款。修繕基金：門票的壹部分。稅收：證交稅、營業稅、娛樂稅，每天搬進公共機構。海底：沉掉的錢。佩佩銀行準備金：見下壹頁。增長：每天成長、擴充，不是從哪個帳搬來的。"],
       ],
       ["集團之間", [
-        "各集團每天互相買賣：日用品採購（付給民生集團）、金融服務費、研究委託、展覽設計委託、稅與規費（付給公共機構）、補助與公共採購、科技服務；家計也買日用品、繳稅、付保險利息，集團付薪水給家計；集團付薪水給 NPC 錢包。",
+        "各集團每天互相買賣：日用品採購（付給民生集團）、金融服務費、研究委託、展覽設計委託、稅與規費（付給公共機構）、補助與公共採購、科技服務；家計也買日用品、繳稅、付保險利息，集團付薪水給家計。有名字的旅客每週第壹次有人進館時領薪水，扣掉零用和要存的，剩下的當生活費交回家計；他們的存款就是圖上的「NPC 錢包」，會跟著已知世界壹起變動；買畫、打牌用的是自己的存款，贏的、賣畫分回的也回到自己身上。",
         `往來的量看付款方的狀態和景氣：減薪、緊縮、裁員的集團付得少，景氣好往來變多（景氣每 ±1 變 ${pc(Math.round((TR.bK || 0.5) * 100))}）。`]],
     ] },
     { id: "gbank", name: "佩佩銀行", blocks: [
@@ -1087,7 +1087,7 @@ function helpSections(v) {
         "昨天發生的事：館內昨天進出的錢和今天的數字。",
         "莊家和投資人在買什麼：看大家的動向，只能當參考。",
         "世界市場：海外（真實市場）每天發生的股市消息，跟館外的股票有關。有附相關股票的，就是會影響它。",
-        "已知世界：各集團現在好不好（正常、減薪、緊縮、裁員各幾個）、旅客的預算打幾折、這週誰換了狀態、集團之間的往來。集團差，旅客來館花的錢就少。",
+        "已知世界：各集團現在好不好（正常、減薪、緊縮、裁員各幾個）、旅客的薪水打幾折、這週誰換了狀態、集團之間的往來。集團差，旅客來館花的錢就少。",
         "昨天館外來客花了多少：有名字的旅客和散客付的門票、在每家店花的錢、餐車賣了什麼。"]],
       ["小提示", [
         "股票那一頁的紅點代表有股票的價錢變了。",

@@ -18,6 +18,41 @@ T("閒聊：前 3 次加熟識度（+1）、第 4 次起不耐煩、壹天最多
   assert.ok(r[8].over && r[8].ok); assert.strictEqual(ctx.w.npcRel.clerk.xp, 3);
   ctx.day = D2; assert.strictEqual(run(G, ctx, { op: "tap", id: "clerk" }).n, 1);
 });
+T("旅客的聊聊（決定 0262）：名單寫了 chat 的才行；前 3 次 +1、第 4 下起不耐煩、壹天 8 下；不影響交代人", G => {
+  const ctx = mk(G), r = [];
+  for (let i = 0; i < 9; i++) r.push(run(G, ctx, { op: "tap", id: "v-jie" }));
+  assert.deepStrictEqual(r.map(x => x.gained), [1, 1, 1, 0, 0, 0, 0, 0, undefined]); assert.ok(r[3].annoyed && !r[2].annoyed); assert.ok(r[8].ok && r[8].over);
+  assert.strictEqual(ctx.w.npcRel["v-jie"].xp, 3);
+  const info = run(G, ctx, { op: "info" });
+  assert.strictEqual(info.chats.map(c => c.id).sort().join(), "v-bin,v-jie,v-wei,v-weima"); assert.strictEqual(info.chats.find(c => c.id === "v-jie").taps, 8);
+  assert.ok(!run(G, ctx, { op: "tap", id: "v-nobody" }).ok); assert.ok(!run(G, ctx, { op: "visit", id: "v-jie" }).ok);
+  assert.ok(G.chatPartners("v-wei").includes("v-jie") && G.chatPartners("v-jie").includes("v-wei"), "接話兩邊都查得到");
+  ctx.day = D2; assert.strictEqual(run(G, ctx, { op: "tap", id: "v-jie" }).n, 1);
+});
+T("交談紀錄收得下大寫的句子 id（理智低那幾句是 chat.lowSan）", G => {
+  assert.strictEqual(G.giverLogAdd(G.giverLogNew(), "clerk", ["clerk:chat.lowSan:0"], D1).added, 1);
+});
+T("旅客專屬的拜託（決定 0263）：Lv1 起、四位合計 ≤ 2、籌碼不夠換不花錢的、傳話要今天聊過、做完 +3", G => {
+  const ctx = mk(G), IDS = ["v-jie", "v-wei", "v-bin", "v-weima"];
+  assert.strictEqual(G.travelerOffers(ctx.w, D1, "U1").length, 0, "Lv0 不出");
+  for (const id of IDS) lvl(ctx, id, 8);
+  ctx.w.chips = 1000000;
+  let max = 0, eat = null, tell = null;
+  for (let i = 0; i < 300; i++) {
+    const o = G.travelerOffers(ctx.w, D1, "U" + i); max = Math.max(max, o.length);
+    eat = eat || (o.find(x => x.kind === "eat") && { uid: "U" + i, o: o.find(x => x.kind === "eat") });
+    tell = tell || (o.find(x => x.kind === "tell") && { uid: "U" + i, o: o.find(x => x.kind === "tell") });
+  }
+  assert.ok(max === 2 && eat && tell);
+  ctx.w.chips = 0; assert.ok(G.travelerOffers(ctx.w, D1, eat.uid).find(x => x.id === eat.o.id).alt, "沒籌碼出 alt"); ctx.w.chips = 1000000;
+  ctx.uid = tell.uid; const id = tell.o.id, before = G.npcRelView(ctx.w, id, D1).xp;
+  assert.ok(!run(G, ctx, { op: "askDone", id }).ok, "沒接不能交");
+  assert.ok(run(G, ctx, { op: "ask", id }).ok);
+  assert.ok(!run(G, ctx, { op: "askDone", id }, {}).ok, "還沒去找他說話");
+  assert.ok(run(G, ctx, { op: "tap", id: tell.o.to }).ok);
+  const r = run(G, ctx, { op: "askDone", id }, {}); assert.ok(r.ok && r.gained === 3); assert.strictEqual(G.npcRelView(ctx.w, id, D1).xp, before + 3);
+  assert.ok(!run(G, ctx, { op: "askDone", id }, {}).ok, "不能重複");
+});
 T("來訪壹天壹次 +1；不認得的人、不認得的動作被擋；info 不動熟識度", G => {
   const ctx = mk(G); assert.strictEqual(run(G, ctx, { op: "visit", id: "hall" }).gained, 1); assert.strictEqual(run(G, ctx, { op: "visit", id: "hall" }).gained, 0);
   assert.ok(!run(G, ctx, { op: "tap", id: "t-yuga" }).ok); assert.ok(!run(G, ctx, { op: "jump", id: "hall" }).ok);
@@ -117,5 +152,14 @@ T("旅客的交談本子：旅客 id（v-、c- 開頭）才收、每位最多 20
   assert.strictEqual(d.t["c-first"].length, 20); assert.strictEqual(d.t["c-first"][19][1], "n:4-9"); assert.ok(!d.t["c-first"].some(x => x[1] === "n:0-0"));
   let e = null; for (let i = 0; i < 90; i++) e = G.giverLogAdd(e, "v-n" + i, ["s:1"], D1).doc; assert.ok(Object.keys(e.t).length <= 80, "最多 80 本"); assert.ok(e.t["v-n89"]);
   const mixed = G.giverLogAdd(G.giverLogAdd(null, "clerk", ["x:1"], D1).doc, "v-bai", ["y:1"], D1).doc; assert.ok(mixed.g.clerk.length === 1 && mixed.t["v-bai"].length === 1);
+});
+T("小故事：熟到第幾級開到第幾段，壹次壹段、講過不重講；舊版畫面（沒帶 story）不扣", G => {
+  const ctx = mk(G), tap = d => run(G, ctx, Object.assign({ op: "tap", id: "clerk", story: 1 }, d));
+  assert.strictEqual(tap().story, null, "還不認得");
+  lvl(ctx, "clerk", G.NUM.npcRel.giver.lv[1]); ctx.day = D2;
+  assert.strictEqual(tap({ story: 0 }).story, null);
+  assert.deepStrictEqual([tap().story, tap().story], [0, 1]);
+  ctx.day = "2026-11-23"; assert.strictEqual(tap().story, null, "Lv2 只有兩段");
+  ctx.w.npcRel.clerk.xp = G.NUM.npcRel.giver.lv[2]; assert.strictEqual(tap().story, 2); assert.strictEqual(tap().story, null);
 });
 console.log(fail ? `交代人互動：${fail} 項沒過` : `交代人互動：${pass} 項都過`); process.exit(fail ? 1 : 0);

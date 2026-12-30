@@ -7,20 +7,23 @@
 //  ・旅客聽得懂短句（bpHear）：先別動、壹起推、快扶人、看這裡，這回合就照做，回你一句。他不安的時候聽不進去；你理智低，別人聽到的字會變（伺服器決定，畫面改不了）。
 //    bpQuota(真人幾個, 旅客幾位)   每個真人帶幾隻
 //    bpRunId(隊伍, 毫秒)、bpRunAt(編號)   這場的編號；從編號看幾點出發的
+//    bpDay(編號)                  這場是哪壹天出發的（早上五點換日）
 //    bpDone(run)                  這壹場走完了的真人是誰
+//    bpSeaDay(run, 編號, 誰, 場景, 今天)  昨天出發、過了五點才走完的：海底撈照哪壹天找場景
 //    bpEvent(活動, 出發, 種類)    這壹場算哪壹場限時活動（看出發的時間）
 //    bpOpen(場景, o)              開場；o：{ id, members: [{ id, name, san, skills, bag, crew }], npcs: [{ npc, name, role, san, skills, crew, lines }], seed }
-//    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick、say { i 第幾句, x, y 指哪壹格 }。回傳 { ok, why, noop }，做了什麼放在 run.log
+//    bpStep(run, 誰, 動作, 資料, 現在)  動作：act { id, a, nonce }、end { off }、undo、leave、tick、say { i 第幾句, x, y 指哪壹格 }、chat { c 第幾句心情 }。回傳 { ok, why, noop }，做了什麼放在 run.log
 //  run ＝ { v, id, scene, s 那壹場, n 第幾步, log 最近幾步 [{ n, by, k, ev, side, npc [{ id, ev, ask 照誰說的做 }], ended, nonce, low 說的人理智低, re 旅客回的話 { id, k } }], due 還沒按結束的人剩到幾點, undo, ask 旅客這回合聽到什麼, lines }。整份存成壹段 JSON，每個隊員都看得到（裡面沒有祕密）
 // ================================================================
 import { NUM } from "../core/config.js";
+import { addDays, taipeiDay } from "../core/logic_base.js";
 import { aiStep } from "./board_ai.js";
 import { bdAct, bdDist, bdEnd, bdFollow, bdGet, bdLeave, bdMain, bdReach, bdTile, bdUs } from "./board.js";
 import { BD_TEXT } from "./board_text.js";
 import { scOpen } from "./scene.js";
 import { eventLive } from "../story/events.js";
 
-const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "lamp", "encore", "seeds", "ask", "look", "talk", "use", "give", "help", "see", "item", "bag", "hat"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
+const BP_LOG = 8, BP_ACTS = ["walk", "push", "big", "shove", "calm", "cheer", "rally", "cap", "lamp", "encore", "seeds", "ask", "look", "talk", "use", "give", "help", "see", "item", "bag", "hat", "machine"], BP_PLAN = { carry: "push", lead: "mix", calm: "push" };
 // 走完以後要告訴旅客那邊的（functions/coop/npc.js 的 coopNpcEnd）：旅客剩幾點理智；真的走完（牠安靜了）才帶上真人的名字，好感度才會加
 //   keep：理智要不要真的扣。over 是 "done" 才算壹起走完（12-22 抓到：以前壹律寫 "board"，所以好感度壹次都沒加過）
 export function bpBack(run, keep = true) {
@@ -34,6 +37,11 @@ export const bpNpcId = npc => "npc:" + npc;
 // 這場的編號：隊伍:伺服器的時間（毫秒）。編號裡就有幾點出發，斷線回來補算也查得到（限時活動看出發，決定 0041）。拿不到回 null，當作沒有活動
 export const bpRunId = (pid, t) => `${pid}:${t}`;
 export const bpRunAt = id => { const m = typeof id === "string" ? /:(\d{13})$/.exec(id) : null; return m ? +m[1] : null; };
+// 哪壹天出發的：過了早上五點才走完、才回來補算，場景和箱子上的日期都要照這天（shared/cellar/scene_day.js 的 scOfDay）。看不出來回 null
+export const bpDay = id => { const t = bpRunAt(id); return t ? taipeiDay(t) : null; };
+// 海底撈照哪壹天找場景（伺服器用，functions/coop/gift.js 的 seaDay）：昨天出發、過了早上五點才走完或才回來的，照出發那天。
+//   run 是伺服器自己記的那壹場：編號、場景要對，走完的人裡要有他；不是昨天的不認。回那壹天，不認回 null（照今天）
+export const bpSeaDay = (run, id, uid, scene, today) => { const d = bpDay(id); return d && d === addDays(today, -1) && run && run.id === id && run.scene === scene && bpDone(run).includes(uid) ? d : null; };
 // 這場算哪壹場限時活動：看出發的時間，不看走完（翊文 12-24）。結算、寶箱、試煉、伺服器給籌碼都問這壹支，不要各寫壹份
 //   list 活動（events.js 的 eventsFromWeeks）；start 壹起下去的給場次編號，自己下去的給進場那壹刻（毫秒）；kinds 算哪幾種活動，前面的先。沒有活動、不知道幾點出發回 null
 export const bpEvent = (list, start, kinds) => { const t = typeof start === "string" ? bpRunAt(start) : start; return t ? kinds.map(k => eventLive(list, k, t)).find(Boolean) || null : null; };
@@ -58,7 +66,7 @@ export function bpStep(run, who, act, data = {}, now = 0) {
     const a = bpClean(data.a), id = String(data.id || ""); if (!a) return no(W.none); if (a.k === "item" && !p.bag.concat((p.found || []).map(x => x.id)).includes(a.item)) return no(W.none);
     const was = a.k === "walk" && s.mode === "turn" ? JSON.stringify(s) : null, r = bdAct(s, who, id, a); if (!r.ok) return no(r.why);
     out.id = id; out.a = a; out.ev = r.ev; if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
-    run.undo = was && !r.ev.some(e => e.t !== "move") ? { by: who, s: was } : null; if (p.done) { p.done = false; bpIdle(run); } // 按了結束又想動：算還沒結束
+    run.undo = was && !r.ev.some(e => e.t !== "move") ? { by: who, s: was } : null; p.done = false; bpIdle(run); // 按了結束又想動：算還沒結束。有的道具會讓隊友也變成還沒結束，沒有人按著就不倒數
     if (a.k === "walk" && s.mode === "walk" && id === (bpYou(s, who) || {}).id) { // 逛的時候：自己的佩佩跟上；帶頭的人走，旅客也跟上
       const lead = bpHumans(s)[0], follow = [who].concat(lead && lead.id === who ? bpNpcs(s).map(x => x.id) : []);
       for (const w of follow) for (const m of bdFollow(s, w, id)) { if (s.mode !== "walk") break; const q = bdAct(s, w, m.id, { k: "walk", x: m.x, y: m.y }); if (q.ok) out.side.push(q.ev); }
@@ -69,6 +77,11 @@ export function bpStep(run, who, act, data = {}, now = 0) {
     const i = data.i; if (!Number.isInteger(i) || !BD_TEXT.say[i]) return no(W.none); if (p.said && now - p.said < NUM.cellarBoard.party.sayMs) return no(W.soon); const at = i === BD_TEXT.say.length - 1; if (at && !(bdTile(s, data.x, data.y) !== "#" && Number.isInteger(data.x) && Number.isInteger(data.y))) return no(W.none);
     p.said = now; out.i = i; if (at) { out.x = data.x; out.y = data.y; } if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
     if (p.san < NUM.cellarBoard.party.sayLow) out.low = true; const re = bpHear(run, p, i, out); if (re) out.re = re; return done();
+  }
+  if (act === "chat") { // 不指揮的短句（決定 0254）。另外一種紀錄：舊網頁看不懂就什麼都不顯示，不會說錯
+    const c = data.c; if (!Number.isInteger(c) || !BD_TEXT.mood[c]) return no(W.none); if (p.said && now - p.said < NUM.cellarBoard.party.sayMs) return no(W.soon);
+    p.said = now; out.c = c; if (data.nonce) out.nonce = String(data.nonce).slice(0, 24);
+    const l = bpNpcs(s); if (l.length) out.re = { id: l[run.n % l.length].id, k: BP_MOOD[c >> 1] }; return done();
   }
   if (act === "undo") { if (!run.undo || run.undo.by !== who) return no(W.later); run.s = JSON.parse(run.undo.s); run.undo = null; run.s.players.forEach(x => { if (x.id === who) x.done = false; }); return done(); } // 復原是想重走：不算按過結束，不然變成「按了，但沒有倒數」
   run.undo = null;
@@ -93,6 +106,7 @@ export function bpStep(run, who, act, data = {}, now = 0) {
 // 還在場的人沒有一個按著「結束回合」：倒數停掉（走掉的人按過的不算）
 function bpIdle(run) { if (!bpHumans(run.s).some(x => x.done)) run.due = null; }
 // 旅客聽到短句：回一句（輪流回，不要大家一起說），回合制的時候這回合照做。不安的聽不進去
+const BP_MOOD = ["praise", "laugh", "fear"];
 const BP_HEAR = ["guard", "push", "hold", "pick", "help", "wait", "end", "go"];
 function bpHear(run, p, i, at) {
   const s = run.s, l = bpNpcs(s), low = x => x.san < NUM.cellarBoard.party.sayLow; if (!l.length) return null; const x = l[run.n % l.length], turn = s.mode === "turn", k = BP_HEAR[i], down = bdUs(s).filter(u => u.down);
@@ -134,6 +148,7 @@ function bpRound(run, out, off = []) {
 // 畫面送來的動作：只留認得的欄位
 function bpClean(a) {
   if (!a || typeof a !== "object" || !BP_ACTS.includes(a.k)) return null;
+  if (a.k === "machine" && a.way !== undefined && ![0, 1, 2, 3].includes(a.way)) return null; // 方向亂寫的不收，不要默默當成往對面
   const o = { k: a.k }; if (typeof a.to === "string") o.to = a.to.slice(0, 24); ["x", "y", "way"].forEach(k => { if (Number.isInteger(a[k])) o[k] = a[k]; }); if (typeof a.item === "string") o.item = a.item.slice(0, 24); if (a.k === "item" && a.got === true) o.got = true; if (a.k === "hat") o.hat = typeof a.hat === "string" ? a.hat.slice(0, 24) : ""; if (a.k === "bag") o.list = (Array.isArray(a.list) ? a.list : []).filter(k => typeof k === "string").slice(0, 8).map(k => k.slice(0, 24));
   return a.k === "walk" && !(Number.isInteger(o.x) && Number.isInteger(o.y)) ? null : o;
 }

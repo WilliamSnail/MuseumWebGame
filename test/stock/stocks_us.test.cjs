@@ -261,7 +261,7 @@ T2("掛單當天有效：美股收盤（美東 16:00）沒成交就取消退回�
   }
 });
 T2("睡前掛單：台灣 23:00 掛的限價單，隔天早上起床碰到才回來也照夜裡的價成交／取消", G => {
-  const house = house0(G, W), doc = runDay(G, "祕密", W, { gap: 0.02 }), w = wallet(G), w2 = wallet(G);
+  const house = house0(G, W), doc = runDay(G, "祕密2", W, { gap: 0.02 }), w = wallet(G), w2 = wallet(G);
   const base = house.stk.hist[W][ID], px = i => Math.max(1, r2(base * doc.ser[ID][i]));
   const t = tm(G, W, 30); // 台灣 23:00
   G.casStockUsApply(house, doc, W, t);

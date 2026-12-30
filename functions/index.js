@@ -77,6 +77,7 @@ export const join = onCall(async req => {
 export { discordBot } from "./discord/bot.js";
 export { discordLinkCode, discordLinkState, discordUnlink } from "./discord/link.js";
 export { discordOutboxSend } from "./discord/out.js";
+export { announceIn } from "./discord/announce_in.js"; // 公告的小入口（決定 0293）
 export { discordDigestTick } from "./discord/digest.js"; // 以前每天台灣 20:00 的 Discord 更新彙整；11-28 起不做事，館訊改成 18:17 那則（stock/evening_post.js）
 
 // ---------- 邀請、隊伍、一起融合（M3）：寫在 party.js ----------
@@ -96,6 +97,7 @@ export { npcSan } from "./npc/san_levels.js"; // 旅客理智等級（公開 JSO
 export { casinoTable } from "./casino/table.js";
 export { casinoCopy, copyTick } from "./casino/copy.js"; // 跟單（決定 0169，shared/casino/copy.js）：畫面的動作、每分鐘照帶單者的比例調、每週一結抽成
 export { casinoHoldem } from "./casino/holdem.js";
+export { casinoRace } from "./casino/race.js"; // 佩佩賽跑（決定 0265）：全館同一場
 export { stockUsTick } from "./stock/us.js"; // 美股盤中：每分鐘排程抓真實行情（11-14，規劃 2.8i）；夜盤從前壹天美東 21:00 起（決定 0186）
 export { stockDivTick } from "./stock/div.js"; // 配股息：每小時抓 Yahoo 的除息、配股事件（決定 0112）
 export { stockTwTick } from "./stock/tw.js"; // 台股盤中：每分鐘排程，每 15 分鐘抓真實行情（11-14，規劃 2.8d）

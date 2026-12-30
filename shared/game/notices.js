@@ -25,9 +25,27 @@ import { weekIndex } from "../core/logic_base.js";
 import { weeklyTheme } from "../story/themeshow.js";
 import { holidayNotices } from "../story/holidays.js";
 // 公告資料：content/notices/<id>.json → tools/content/notice/notices_build.cjs 合成這個檔（不進 git）
-import { NOTICES_DATA } from "./notices_data.js";
+import { NOTICES_DATA, HIGHLIGHTS_DATA } from "./notices_data.js";
 
 export const NOTICE_CATS = ["館方公告", "特展活動"];
+// ---------- 公告分四級、每週主打（決定 0286） ----------
+// 公告的 level："主打"（新玩法、大改、舊做法失效）、"搬家"（照以前的走法找不到了）、"一般"（其他）。「不提」的不加公告。舊公告沒寫＝一般
+export const NOTICE_LEVELS = ["主打", "搬家", "一般"];
+export const noticeLevel = n => (n && NOTICE_LEVELS.includes(n.level) ? n.level : "一般");
+// 每週主打：content/highlights/<週一日期>.json（格式和檢查看 tools/content/notice/highlights.cjs）
+export const HIGHLIGHTS = HIGHLIGHTS_DATA;
+export const WEEK_CARDS_ON = true;
+// 大廳地圖上哪幾間掛「本週主打」：卡片要去的地方（go.panel 或 go.room），只留地圖上有的房間，不重複
+export function weekRooms(pick, ids) {
+  const to = ((pick && pick.cards) || []).map(c => c.go && (c.go.panel || c.go.room));
+  return ids.filter(id => to.includes(id));
+}
+
+export const weekCards = (list, today) => (today && list.find(h => weekIndex(h.week) === weekIndex(today))) || null; // 台灣週一 05:00 換週；這週沒有檔就是 null
+// 這週的圖卡要不要跳：一週一次。看過記在 SAVE.notices.cards＝那週週一的日期
+export function cardsDue(state, pick, on = WEEK_CARDS_ON) { return !!(on && pick && pick.cards.length && state.cards !== pick.week); }
+export function markCardsSeen(state, pick) { if (pick) state.cards = pick.week; }
+
 // 同壹天的更新合成壹張時的分段（翊文 11-14：「保持一張但分段加目錄」）：順序就是畫面上的順序
 export const NOTICE_AREAS = ["股票與銀行", "NPC 與展廳", "畫廊與拍賣", "賭場", "各廳新介面", "地下與劇情", "其他"];
 // 這則公告歸哪壹段：明寫的 area 優先；沒寫就看 id（先中先贏，順序重要：「gallery-new」是介面、「hall-art」是畫）
@@ -144,16 +162,8 @@ export function boardBadge(state, list) {
   };
 }
 
-// 登入時要不要自動打開：緊急的沒讀 → 直接打開那一則；有沒讀的（normal 以上）、今天沒勾「不再自動打開」→ 打開公佈欄
-export function autoOpenPlan(state, list, today) {
-  const unread = list.filter(n => isUnread(state, n));
-  const urgent = unread.find(n => n.importance === "urgent") || null;
-  if (urgent) return { urgent, open: false, focus: urgent.id };
-  const worth = unread.filter(n => RANK[n.importance] >= RANK.normal);
-  if (!worth.length || state.skip === today) return { urgent: null, open: false, focus: null };
-  return { urgent: null, open: true, focus: worth[0].id };
-}
-export function skipToday(state, today) { state.skip = today; }
+// 登入時要不要自己打開：只有沒讀過的緊急公告（決定 0286：公佈欄不再自己打開，有沒讀的看頁籤上的紅點）
+export function autoOpenPlan(state, list) { return { urgent: list.find(n => n.importance === "urgent" && isUnread(state, n)) || null }; }
 
 // ---------- 有新版本（翊文 11-10：「好，加提示」；畫面在 web/src/core/ui_update.js） ----------
 // 從 index.html（或 script 的 src 連在壹起的字）找打包後的程式檔名「/assets/index-xxxx.js」；找不到（開發時）是 null

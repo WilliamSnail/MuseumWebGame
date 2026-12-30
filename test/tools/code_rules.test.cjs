@@ -4,6 +4,12 @@ const R = require("../../tools/check/code_rules.cjs");
 const mk = obj => f => { if (!(f in obj)) throw new Error("沒這個檔 " + f); return obj[f]; };
 const names = Object.keys;
 
+// 28. 同一個物件裡名字不寫兩次
+{
+  const files = { "shared/a.js": "export const X = { ui: { again: \"再擲\", b: 1,\n \"again\": \"再走\" } };", "web/src/b.js": "const k = \"a\"; export const Y = { a: 1, [k]: 2, get c() { return 1; }, set c(v) {}, d: { a: 3 }, ...{ a: 4 } };", "tools/c.cjs": "module.exports = { a: 1, a: 2 };" };
+  const bad = R.checkTwice(names(files), mk(files)); assert.strictEqual(bad.length, 1, bad.join("\n")); assert.ok(/^shared\/a\.js:2 .*again.*第 1 行/.test(bad[0]), bad[0]);
+}
+
 // 1. shared/ 純函式
 {
   const files = { "shared/a.js": "export const x = () => Math.random();\nexport const y = () => new Date();\nexport const z = () => Date.now();\nexport const w = document.title + window.innerWidth + localStorage.getItem('k') + sessionStorage.x;",
@@ -192,6 +198,18 @@ function T9() {
   assert.ok(/var\(--paper, #f3e6c4\)/.test(bad[0]) && /沒有寫原因/.test(bad[1]) && /改用 var\(--gold\)/.test(bad[2]) && /裡是這個顏色/.test(bad[3]), bad.join("｜"));
   assert.strictEqual(R.checkHex(new Map([[F, new Set([2])]]), new Set(), read).length, 0, "只看新加的行");
 }
+{ // 25. 間距、圓角、按鈕高度只用尺度裡的值（12-24）
+  const { checkScale } = require("../../tools/check/ui_scale.cjs"), F = "web/src/css/a.css";
+  const run = (css, old = "", lines) => checkScale(new Map([[F, new Set(lines || css.split("\n").map((l, i) => i + 1))], ["web/src/a.js", new Set([1])]]), old, () => css);
+  const none = [".a { gap: 8px; padding: 0 12px 6px; margin: -5px auto 40px; border-radius: 999px; }", ".b { padding: calc(100% - 7px) max(10px, env(safe-area-inset-left)); border-radius: 50% 48% / 13px; margin: .3em; }", ".c .btn { min-height: 44px; } .btn .icon { height: 30px; } .row { height: 46px; }", ".d { gap: var(--g, 7px); border-radius: 34px 34px 0 0; }", ".e { gap: 7px; } /* 尺度略過：跟圖上的格子對齊 */", "/* gap: 7px */ .f { padding: .5rem; --x-gap: 7px; }"].join("\n");
+  assert.deepStrictEqual(run(none), []);
+  const bad = run([".a { gap: 7px; }", ".b { padding: 10px 8px; border-radius: 8px; }", ".c > .big-btn:hover { height: 48px; }", ".d { gap: .4375rem; } /* 尺度略過 */"].join("\n"));
+  assert.strictEqual(bad.length, 4, bad.join("｜"));
+  assert.ok(bad[0].startsWith(F + ":1、" + F + ":4：") && /多了 2 處，改用 6 或 8/.test(bad[0]) && /沒有寫原因/.test(bad[0]) && /8 或 12/.test(bad[1]) && /6 或 10/.test(bad[2]) && /44 或 52/.test(bad[3]), bad.join("｜"));
+  const old = ".a { gap: 7px; color: red; }\n.b { gap: 5px; }";
+  assert.deepStrictEqual(run(".a { gap: 7px; color: blue; }\n.b { gap: 5px; }", old, [1]), [], "同壹行的舊值不算新加的");
+  assert.ok(/這次多了 1 處/.test(run(old + "\n.c { gap: 7px; }", old, [3])[0]) && run(old + "\n.c { gap: 7px; }", old, [3])[0].startsWith(F + ":3："), "只指新的那行");
+}
 { // 18. 檔案最外層不能放建好的元素（12-23，放到新的地方會從舊的地方消失）
   const src = { "web/src/a.js": "const TABS = [[\"n\", h(\"b\", null, \"字\")]];\nexport const ok = () => h(\"b\");\nconst fine = { a: x => btn(\"好\") };\nexport const I = icon(\"x\");\nfunction f() { const y = h(\"i\"); return y; }\nconst M = LIST.map(t => [t, h(\"b\", null, t)]);", "tools/b.js": "const Z = h(\"b\");" };
   const bad = R.checkShared(Object.keys(src), k => src[k]);
@@ -222,7 +240,21 @@ function T9() {
 { // 20. -webkit- 的樣式不寫在標準的後面（12-23 手機的數字條掉到底下）
   const src = { "web/src/css/a.css": [".a { backdrop-filter: none; -webkit-backdrop-filter: none; }", ".b { -webkit-backdrop-filter: none; backdrop-filter: none; }", ".c { backdrop-filter: none; }",
     "/* backdrop-filter: none; -webkit-backdrop-filter: none; */", ".d { mask-image: none;", "  color: red; -webkit-mask-image: none; }", ".e { color: red; } .f { -webkit-color: red; }"].join("\n") };
+  assert.strictEqual(R.checkVh(["web/src/css/a.css"], () => ".a { min-height: 100vh; }\n.b { min-height: 100vh; min-height: 100svh; }\n.c { max-height: 100vh; }\n.d { height: calc(100vh - 2px); min-height: 100svh; }").length, 2, "只寫 100vh 的要報；max-height 不管");
   assert.deepStrictEqual(R.checkPrefix(Object.keys(src), k => src[k]).map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/css/a.css:5"]);
+}
+{ // 27. 小卡的寬度只給 --card-w（12-25 手機上偏右）
+  const src = [".mini-card.a { width: min(460px, 94vw); }", ".mini-card.b { --card-w: 460px; max-width: 94vw; }", ".c { width: min(980px, 96vw); } /* 寬度略過：外層沒有留邊 */", "/* .d { width: 94vw; } */ .e { width: min(300px, calc(100vw - 16px)); }", ".mini-card.f { color: red;", "  width: min(440px, calc(100vw - 32px)); }", ".g { width: 90vw; }"].join("\n");
+  assert.deepStrictEqual(R.checkCardW(["web/src/css/a.css"], () => src).map(b => b.split("：")[0]), ["web/src/css/a.css:1", "web/src/css/a.css:6", "web/src/css/a.css:7"]);
+}
+{ // 29. 等存檔要有時限（12-25）
+  const src = ["await NET.flush();", "await NET.saved(2000);", "NET.flush().catch(() => {}); // 存檔略過：只是送出去", "// 以前寫 NET.flush()", "if (a) await NET.flush().catch(() => {}); // 存檔略過："].join("\n");
+  assert.deepStrictEqual(R.checkFlush(["web/src/a.js", "tools/b.js"], () => src).map(b => b.split("：")[0]), ["web/src/a.js:1", "web/src/a.js:5"]);
+  for (const s of ["await NET?.flush();", "const { flush } = NET; await flush();", "const f = NET.flush;"]) assert.strictEqual(R.checkFlush(["web/src/a.js"], () => s).length, 1, s);
+}
+{ // 30. web/ 不看裝置的「減少動態」（12-27）
+  const src = ["body.reduce-motion .a { animation: none; }", "@media (prefers-reduced-motion: reduce) { .a { animation: none; } }", 'matchMedia("(prefers-reduced-motion: reduce)")'].join("\n");
+  assert.deepStrictEqual(R.checkMotion(["web/src/a.js", "tools/b.cjs", "docs/c.md"], () => src).map(b => b.split("：")[0]), ["web/src/a.js:2", "web/src/a.js:3"]);
 }
 { // 12. 測試不寫真的 functions/shared/（12-01）
   const src = {

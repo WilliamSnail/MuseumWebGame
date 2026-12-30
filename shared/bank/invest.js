@@ -13,10 +13,11 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseMove, casHouseWorldIn, casHouseWorldOut, casPoolWorldIn, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
+import { casStockHeld, casStockHouseFix, stBuyCost, stCents, stPx, stSellGet, stValue } from "../stock/out.js";
+import { stSnapBonus, stSnapOpen, stSnapPack } from "../stock/snap.js";
 import { casFxaOn, casFxaRates } from "../stock/fxa_wallet.js";
 import { casFxaUsd, fxaUsdRate } from "../stock/fxa_us.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretSeed } from "../core/logic_base.js";
 import { OUT_STOCKS } from "../stock/text.js";
 
 const ivBox = o => !!o && typeof o === "object" && !Array.isArray(o);
@@ -25,6 +26,7 @@ const ivDay = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const ivAdd = (s, n) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) + n * 86400000).toISOString().slice(0, 10);
 const IV_IDS = OUT_STOCKS.filter(s => !s.ext).map(s => s.id); // 11-19 新增的 18 支（ext）不進館方投資：維持既有的錢（決定 0134）
 export const IV_POOLS = ["house", "budget"];
+const IV_SNAP_DAYS = 12; // 除權資料晚到時往回找當天的股數；這份在共用的莊家資料裡，不留太長
 
 // 補欄位
 // 股價換比例（house.stk.peg.ev，shared/stock/out.js 的 stPegDirect）時，館方的持股也要照比例換股數、成本不變（跟錢包壹樣）。
@@ -39,7 +41,7 @@ const IV_PEG_REFUND = { house: 869857, budget: 3435843 };
 function ivPegSync(I, house) {
   const peg = house && house.stk && ivBox(house.stk.peg) ? house.stk.peg : null, evs = peg && Array.isArray(peg.ev) ? peg.ev.filter(e => ivBox(e) && +e.from > 0 && +e.to > 0 && +e.seq > 0).slice().sort((a, b) => a.seq - b.seq) : [];
   const top = evs.length ? evs[evs.length - 1].seq : 0;
-  const scaleN = (n, list) => list.reduce((x, e) => Math.floor(x * e.from / e.to), n);
+  const scaleN = (n, list) => list.reduce((x, e) => Math.floor(e.split ? x * e.r + 1e-9 : x * e.from / e.to), n); // 換股數照股數比例（價是捨到分的，拿它回推會差）
   if (I.pegSeq == null) {
     const from = (id, unit) => { const L = evs.filter(e => e.id === id); const i = L.findIndex(e => Math.abs(unit / e.from - 1) <= IV_PEG_TOL); return i < 0 ? [] : L.slice(i); };
     let fixed = false;
@@ -60,7 +62,10 @@ function ivPegSync(I, house) {
   }
   const L = evs.filter(e => e.seq > I.pegSeq);
   if (!L.length) return;
-  for (const k of IV_POOLS) { const P = I.pool[k]; for (const id of Object.keys(P.own)) { const M = L.filter(e => e.id === id); if (M.length) { P.own[id] = scaleN(P.own[id], M); if (!(P.own[id] > 0)) { delete P.own[id]; delete P.cost[id]; } } } }
+  for (const k of IV_POOLS) { const P = I.pool[k]; for (const id of Object.keys(P.own)) { const M = L.filter(e => e.id === id); if (M.length) {
+    let n = P.own[id], rem = 0; // 股數合併的零頭：照換之前的價補現金（跟玩家一樣）
+    for (const e of M) { const ns = Math.floor(e.split ? n * e.r + 1e-9 : n * e.from / e.to); if (e.split) rem += Math.max(0, Math.floor(n * e.from - ns * e.to)); n = ns; }
+    if (rem > 0) { const got = k === "house" ? casHouseWorldOut(house, "houseInvFix", rem) : casPoolWorldOut(house, "budget", "budgetInvFix", rem); P.pnl += got; } P.own[id] = scaleN(P.own[id], M); if (!(P.own[id] > 0)) { delete P.own[id]; delete P.cost[id]; } } } }
   for (const e of L) {
     if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => stPx(v * e.to / e.from)); // 均價用的歷史也換到新比例（不然換完會被當成大跌而加碼）
     for (const m of [I.px, I.lastPx]) if (m && +m[e.id] > 0) m[e.id] = stPx(m[e.id] * e.to / e.from);
@@ -74,16 +79,30 @@ function ivSplitSync(I, house) {
   if (!day) return;
   const evs = H.div && Array.isArray(H.div.ev) ? H.div.ev.filter(e => ivBox(e) && e.kind === "split" && +e.r > 1 && +e.r <= 50 && ivDay(e.ex) && typeof e.key === "string") : [];
   if (!ivBox(I.dvDone)) I.dvDone = {};
-  const last = ivDay(I.dvLast) ? I.dvLast : day;
+  if (!ivDay(I.dvSince)) I.dvSince = ivDay(I.dvLast) ? I.dvLast : day;
+  if (!ivBox(I.snap)) I.snap = {};
+  const snap = Object.fromEntries(IV_POOLS.map(k => [k, stSnapOpen(ivBox(I.snap[k]) ? I.snap[k] : {}, 1)]));
+  for (const k of IV_POOLS) {
+    if (!snap[k][day]) snap[k][day] = Object.assign({}, I.pool[k].own); // 每天第壹次碰到時的持股（在任何買賣之前）
+    const ds = Object.keys(snap[k]).sort();
+    ds.slice(0, Math.max(0, ds.length - IV_SNAP_DAYS)).forEach(d => delete snap[k][d]);
+  }
   for (const e of evs) {
     if (I.dvDone[e.key] || e.ex > day) continue;
     I.dvDone[e.key] = 1;
-    if (e.ex < last) continue;
-    for (const k of IV_POOLS) { const P = I.pool[k]; if (P.own[e.id] > 0) P.own[e.id] = Math.floor(P.own[e.id] * e.r + 1e-9); }
-    if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => stPx(v / e.r));
-    for (const m of [I.px, I.lastPx]) if (m && +m[e.id] > 0) m[e.id] = stPx(m[e.id] / e.r);
+    if (e.ex < I.dvSince) continue;
+    const now = H.px && +H.px[e.id] > 0 ? +H.px[e.id] : 0;
+    for (const k of IV_POOLS) { // 照除權日開始時的股數配（資料晚到時，中間可能已經買賣過）
+      const P = I.pool[k], days = Object.keys(snap[k]).sort(), d = days.find(x => x >= e.ex), n = d ? ivN(snap[k][d][e.id]) : ivN(P.own[e.id]), bonus = Math.floor(n * (e.r - 1) + 1e-9);
+      if (bonus > 0) { P.own[e.id] = ivN(P.own[e.id]) + bonus; P.cost[e.id] = ivN(P.cost[e.id]); }
+      if (bonus > 0) stSnapBonus(snap[k], e, bonus);
+    }
+    const old = v => !(e.ex < day && now) || Math.abs(v / now - e.r) < Math.abs(v / now - 1); // 晚到時，除權日以後記的價已經是新的
+    if (Array.isArray(I.hx[e.id])) I.hx[e.id] = I.hx[e.id].map(v => (old(v) ? stPx(v / e.r) : v));
+    for (const m of [I.px, I.lastPx]) if (m && +m[e.id] > 0 && old(+m[e.id])) m[e.id] = stPx(m[e.id] / e.r);
   }
   const keys = new Set(evs.map(e => e.key)); for (const k of Object.keys(I.dvDone)) if (!keys.has(k)) delete I.dvDone[k];
+  I.snap = Object.fromEntries(IV_POOLS.map(k => [k, stSnapPack(snap[k])]));
   I.dvLast = day;
 }
 export function casInvestFix(house) {
@@ -158,7 +177,7 @@ export function casInvestRun(house, stkH, day, secret, b) {
   const live = fxaUsdRate(house), rate = live || +I.fxr || casFxaRates(house).USD;
   if (casFxaOn()) { I.lastFxr = +I.fxr || null; I.fxr = rate || null; }
   const px = ivChips(stkH.px, rate), cfg = NUM.casino;
-  const shut = id => casFxaUsd(id) && !live; // 這支今天不能買賣
+  const shut = id => (casFxaUsd(id) && !live) || casStockHeld(house, id); // 這支今天不能買賣
   for (const id of IV_IDS) if (+stkH.px[id] > 0) { const q = stkH.px[id], a = (Array.isArray(I.hx[id]) ? I.hx[id] : []).filter(v => v * 3 > q && v < q * 3); I.hx[id] = a.concat(stPx(q)).slice(-C.dip.days); } // 跟現在差 3 倍以上的舊價丟掉（換比例、除權沒換到的，11-17：7 支非科技台股的均價還是 10,000） // 均價用的歷史：每天跑壹次記壹個價（買之前用的是記今天價之前的）
   for (const pool of IV_POOLS) {
     const P = I.pool[pool], avail = ivAvail(house, pool);
@@ -183,7 +202,7 @@ export function casInvestRun(house, stkH, day, secret, b) {
     const alloc = {};
     if (C.mode === "chase") { // 舊的：七成追最近漲最多的、兩成平均、壹成隨機
       const ranked = IV_IDS.map(id => ({ id, r: ivRet(stkH, day, id, stkH.px[id]) })).sort((a, z) => z.r - a.r || (a.id < z.id ? -1 : 1));
-      const rnd = mulberry32(hashStr(`${secret}|${day}|${pool}|invest`)), pick = IV_IDS[Math.floor(rnd() * IV_IDS.length)];
+      const rnd = mulberry32(secretSeed(`${secret}|${day}|${pool}|invest`, day)), pick = IV_IDS[Math.floor(rnd() * IV_IDS.length)];
       ranked.slice(0, C.topN).forEach(x => { alloc[x.id] = (alloc[x.id] || 0) + spend * C.topPct / 100 / C.topN; });
       IV_IDS.forEach(id => { alloc[id] = (alloc[id] || 0) + spend * C.evenPct / 100 / IV_IDS.length; });
       alloc[pick] = (alloc[pick] || 0) + spend * C.randPct / 100;

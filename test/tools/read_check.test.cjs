@@ -86,6 +86,14 @@ T("AI 的終端機不能替翊文、Yuga 記認可（12-11 審查第 4 條）", 
   assert.ok(aiShell({ CLAUDECODE: "1" }) && aiShell({ CLAUDE_CODE_SESSION_ID: "x" }) && !aiShell({}));
   assert.throws(() => approve("x.json", "翊文", { CLAUDECODE: "1" }), /自己的終端機/);
 });
+T("出題本時先說別的檢查過了沒（12-25）：只列試讀以外沒過的", () => {
+  const { formatReport } = require("../../tools/content/day/day_check.cjs");
+  const row = (name, errors) => ({ name, ok: !errors.length, warnings: ["提醒"], errors, note: "" });
+  const read = row("禁書、看懂、劇本的試讀和出處（read_check）", ["還沒讀"]), same = row("同一句話一週不超過三天（repeat_check）", ["同一句重複太多天"]);
+  assert.deepStrictEqual(R.otherFails(formatReport([read, same])), ["同一句話一週不超過三天（repeat_check）：同一句重複太多天"]);
+  assert.deepStrictEqual(R.otherFails(formatReport([read])), []);
+  assert.deepStrictEqual(R.otherFails(formatReport([row("甲", [])])), []);
+});
 T("每天上線前試讀（12-18）：W52 起每天三位分數、不到 7 分擋、讀完改字要重讀、當天上架的書算進去", () => {
   const W = "2026-W52", mon = w => w === W ? "2026-12-21" : "2026-12-14";
   const rows = [{ week: W, day: 3, where: "公佈欄", text: "第三天。", live: true }, { week: W, day: 0, where: "禁書", text: "書。", on: "2026-12-23" }, { week: W, day: 0, where: "禁書", text: "別天的書。", on: "2026-12-24" }];

@@ -166,11 +166,6 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
 .nb-one { min-height: 0; overflow-y: auto; padding: 16px 6px 8px; }
 .nb-frame.urgent { width: min(700px, 100%); height: auto; max-height: calc(100vh - 36px); max-height: calc(100svh - 36px); }
 
-/* 今天不再自動打開：釘在下面的小紙條 */
-.nb-skip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px; border-radius: 2px; cursor: pointer;
-  background: linear-gradient(180deg, #F7EFDD, #E9DCBC); color: var(--parch-ink); font-size: .875rem; box-shadow: 0 2px 4px rgba(0,0,0,.35); }
-.nb-skip input { width: 18px; height: 18px; margin: 0; accent-color: #9C7428; }
-
 /* ---------- 信箱：綠絨布上一封一封的信封 ---------- */
 .nb-frame.nb-mail { width: min(820px, 100%); }
 .nb-hint { margin: 0 0 12px; font-size: .875rem; line-height: 1.6; color: #E4EEDF; }
@@ -189,6 +184,7 @@ body.reduce-motion .nb-layer, body.reduce-motion .nb-frame, body.reduce-motion .
 .nb-env-body b { font-family: var(--serif); font-size: 1.0625rem; letter-spacing: .04em; }
 .nb-env-from, .nb-env-note { font-size: .8125rem; color: var(--parch-sub); }
 .nb-env-note { white-space: pre-line; } /* 信裡的換行（文化部的信，決定 0131） */
+.nb-env-body .nb-env-note b { font: inherit; font-weight: 700; letter-spacing: 0; } /* 信裡的粗體（公司名、股數）：跟內文同大，不是標題 */
 .nb-env-gift { font-size: .9375rem; font-weight: 700; color: #7A5A1E; }
 .nb-env-act { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .nb-env-act small { font-size: .75rem; color: var(--parch-sub); }

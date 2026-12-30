@@ -8,7 +8,9 @@ import { ART } from "./art.js";
 import { FX } from "../fx/fx.js";
 
 export const UI = { screen: "title", params: {}, held: null, undo: [], timers: [], lastInput: Date.now(), busy: false, cleanup: [] };
-export const covered = () => UI.busy || !!document.querySelector(".mini-layer, .ask, .nb-layer, .fx-overlay, .fx-roll-card, .fx-spot-card, .m-door"); // 上面開著東西（賭場也是一層，底下的 UI.screen 還是大廳）：要自己跳出來的先等
+export const covered = () => UI.busy || !!document.querySelector(".mini-layer, .ask, .nb-layer, .wkc-layer, .fx-overlay, .fx-roll-card, .fx-spot-card, .m-door"); // 上面開著東西（賭場也是一層，底下的 UI.screen 還是大廳）：要自己跳出來的先等
+// 視窗、卡片開著過了早上五點：重畫（boot.js 的 tick 換日時發 newday）。box 從畫面上拿掉以後，下次自己不聽了
+export function onNewDay(box, draw) { const on = () => (box.isConnected ? draw() : document.removeEventListener("newday", on)); document.addEventListener("newday", on); }
 // ---------- 建 DOM 的小工具 ----------
 // 瀏覽器的 append / replaceChildren 會把 null 印成「null」字樣；這裡先把 null、false 濾掉
 if (typeof Element !== "undefined") {
@@ -49,7 +51,7 @@ export const cicon = (name, cls) => h("span", { class: "ic cic " + (cls || ""), 
 export const btn = (label, onClick, cls = "", extra = {}) => h("button", Object.assign({ class: "btn " + cls, type: "button", onClick }, extra), label);
 export const wait = ms => new Promise(r => setTimeout(r, motionOff() ? Math.min(ms, 120) : ms));
 export const motionOff = () => document.body.classList.contains("reduce-motion");
-export const stillMotion = () => motionOff() || matchMedia("(prefers-reduced-motion: reduce)").matches; // 遊戲裡或裝置設成減少動態
+export const stillMotion = () => motionOff(); // 不看裝置的「減少動態」（翊文 11-15：現在大家不需要這個功能；tools/check/code_rules.cjs 第 30 條擋著）
 export const holdFor = ms => new Promise(r => setTimeout(r, ms)); // 要讓人看字的等待：動畫減量也不縮短
 export function later(fn, ms) { const t = setTimeout(fn, ms); UI.timers.push(t); return t; }
 export function every(fn, ms) { const t = setInterval(fn, ms); UI.timers.push(t); return t; }
@@ -66,8 +68,13 @@ function chimeCheck() {
   chimeLast = now;
   if (!due || document.hidden) return;
   const n = chimeCount(taipeiHour(now));
-  sndFile("clock-tick", CHIME.tickVol);
-  for (let i = 0; i < n; i++) setTimeout(() => sndFile("clock-strike", CHIME.strikeVol), CHIME.strikeAfterMs + i * CHIME.strikeGapMs); // 不放進 UI.timers：換畫面不能打斷鐘聲
+  if (!FX.sound.load) return;
+  // 兩個檔都到手才開始；每一下用 delay 一次排好（不走計時器：換畫面不會打斷，分頁被放慢也不會幾下一起響）
+  FX.sound.load([CHIME.tick, CHIME.strike]).then(ok => {
+    if (!ok || document.hidden) return;
+    sndFile(CHIME.tick, CHIME.tickVol);
+    for (let i = 0; i < n; i++) sndFile(CHIME.strike, CHIME.strikeVol, { delay: (CHIME.strikeAfterMs + i * CHIME.strikeGapMs) / 1000 });
+  });
 }
 export function startChime() { if (chimeLast != null) return; chimeLast = Date.now(); setInterval(chimeCheck, CHIME.checkMs); }
 // 短慶祝（11-16 翊文：拍賣成交、地下打贏）：壹層不擋操作的粒子。gold ＝金粉紙屑從上面落下＋四邊金光閃壹下（拍賣）；calm ＝柔光點從中間升起散開（打贏，安撫的調性，沒有刀劍和血）。
@@ -88,6 +95,7 @@ export function celebrate(kind) {
   setTimeout(() => el.remove(), 2400);
 }
 // 播音效檔（11-15，Pixabay 素材；id 和來源在 shared/game/sfx_files.js）。g 音量 0～1
-export const sndFile = (id, g, opt) => { if (FX.sound.file) FX.sound.file(id, g, opt); }; // opt.duck：放的時候背景音樂讓開
+export const sndFile = (id, g, opt) => { if (FX.sound.file) FX.sound.file(id, g, opt); }; // opt.duck：放的時候背景音樂讓開；opt.solo 見 fx_sound.js
+export const sndLoad = ids => (FX.sound.load && ids.length ? FX.sound.load(ids) : Promise.resolve(false)); // 等一下會放的檔先抓起來；回傳 Promise，抓好再放
 // 手機大小（直拿、橫拿）：最上面是儀表、底下是分頁列（css/core/status_bar_phone.css 用同壹條）
 export const PHONE_Q = "(max-width: 760px), (max-height: 500px) and (orientation: landscape)";

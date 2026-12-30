@@ -9,7 +9,7 @@ import { LEGACY_TEXT, ROOM_HINTS3, UNDERSTAND_TEXT, VISITOR_TEXT } from "../../.
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { CATS, addMyth, understandTarget, allChapters, allOpts, asList, bookMyth, chapterOpen, dailyCommissions, exhibitById, exhibitOpen, fill, finishChapter, galleryInsp, isFree, maxSan, miniReward, moodRecovery, newProfile, num, possibilities, progressEvents, quirkName, moodNoteOf, readOrigin, reviewsLeft, unlockState, viewExhibit } from "../../../shared/core/logic.js";
-import { bookSequels, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
+import { bookMark, bookSequels, sequelAppendixOpen, sequelEvents, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
 import { cellarFloors, fusionLeft, hasTalent, understandList, rereadTry, rereadReady, roomProgress, skillCheck, upgradeState } from "../../../shared/core/systems.js";
 import { jobInfo } from "../../../shared/core/legacy.js";
 import { freshRooms } from "../../../shared/core/fresh.js";
@@ -171,8 +171,9 @@ export async function afterEnter() {
   if (UI.screen === "title" || !P) return;
   if (PANELS.autoHats) await PANELS.autoHats(); // 帽子打開那天的說明卡：舊玩家只跳壹次（12-24，ui_hat_news.js）
   if (UI.screen === "title" || !P) return;
-  if (PANELS.autoBoard) PANELS.autoBoard(); // 公佈欄：有新公告就打開壹次（11-08）
+  if (PANELS.autoBoard) PANELS.autoBoard(); // 公佈欄：只有緊急公告會自己打開（決定 0286）
   if (PANELS.autoSignin) PANELS.autoSignin(); // 簽到卡：公佈欄關了才跳；今天簽過就不跳（11-09，ui_signin.js）
+  if (PANELS.autoWeekCards) PANELS.autoWeekCards(); // 本週主打圖卡：排在最後（決定 0286，ui_weekcard.js）
   if (tablePid && PANELS.casinoOffer) setTimeout(() => PANELS.casinoOffer(tablePid), 2500); // 公佈欄、簽到卡先跳（它們自己也會等），之後才問要不要回牌桌
 }
 export async function dailyRecovery() {
@@ -250,7 +251,7 @@ SCREENS.lobby = root => {
     !isFree(P) && (P.vname || P.visitor > 1) ? h("p", { class: "sub lobby-who" }, visitorLabel(P)) : null); // 多位參觀者（11-08）：有名字寫名字
   // 總覽（ui_hub.js，決定 0061）：下壹步、今天的事、簽到、本週劇情、館友證收成壹塊。自由模式沒有總覽，照舊排
   const hub = ADDONS.lobbyHub ? ADDONS.lobbyHub() : null;
-  root.append(roomHead("大廳", sub), hub || stepBar, hub || !ADDONS.lobbyToday ? null : ADDONS.lobbyToday(), ADDONS.lobbyEvent ? ADDONS.lobbyEvent() : null, ADDONS.lobbyLive ? ADDONS.lobbyLive() : null, ADDONS.lobbyLyrics ? ADDONS.lobbyLyrics() : null, hub || !ADDONS.lobby ? null : ADDONS.lobby(), hub ? null : storyLobby(), lobbyFriends(), ADDONS.lobbyGuests ? ADDONS.lobbyGuests() : null, h("div", { class: "lobby-wrap" }, plan, side), hint); // lobbyFriends：在線的館友（多人版 M1）；lobbyGuests：你不在時誰來過（多人版 M2，ui_visit.js）；storyLobby：本週地下收藏庫（每週劇情，11-09）
+  root.append(roomHead("大廳", sub), hub || stepBar, hub || !ADDONS.lobbyToday ? null : ADDONS.lobbyToday(), ADDONS.lobbyEvent ? ADDONS.lobbyEvent() : null, ADDONS.weekPlaque ? ADDONS.weekPlaque() : null, ADDONS.lobbyLive ? ADDONS.lobbyLive() : null, ADDONS.lobbyLyrics ? ADDONS.lobbyLyrics() : null, hub || !ADDONS.lobby ? null : ADDONS.lobby(), hub ? null : storyLobby(), lobbyFriends(), ADDONS.lobbyGuests ? ADDONS.lobbyGuests() : null, h("div", { class: "lobby-wrap" }, plan, side), hint); // lobbyFriends：在線的館友（多人版 M1）；lobbyGuests：你不在時誰來過（多人版 M2，ui_visit.js）；storyLobby：本週地下收藏庫（每週劇情，11-09）
 };
 
 // ---------- 3 畫廊：靠近看壹件（牆和看板在 gallery/gallery_ui.js） ----------
@@ -425,7 +426,7 @@ export function openBook(b, reader) {
   bookReader(reader, b.title, b.pages, { onEnd: () => { const g = finishChapter(P, b.id); if (g) { bookGain(reader, `+${g} 靈感`, "good"); snd("coin"); updateStatus(); } persist(); } });
 }
 // 禁書的頁：本文壹頁；書有附頁（b.appendix）就多壹頁，有那件掉落才亮，沒有就灰著（11-22 延伸世界）
-const fbPages = b => [b.lines.join("\n")].concat(b.appendix ? [sequelAppendixOpen(P, b) ? b.appendix.text : { locked: true, text: "最後壹頁黏住了，現在還翻不開。" }] : []);
+const fbPages = b => [[(bookMark(b) || {}).line, ...b.lines].filter(Boolean).join("\n")].concat(b.appendix ? [sequelAppendixOpen(P, b) ? b.appendix.text : { locked: true, text: "最後壹頁黏住了，現在還翻不開。" }] : []);
 export async function openForbidden(b, reader) {
   if (UI.busy) return;
   if (isFree(P)) { bookReader(reader, b.title, fbPages(b)); return; }

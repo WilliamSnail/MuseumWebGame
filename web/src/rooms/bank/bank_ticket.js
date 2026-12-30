@@ -5,6 +5,8 @@ import { isKeyBeep, keyBeep } from "../../fx/bank_sfx.js";
 import { btn, h } from "../../core/ui_dom.js";
 
 const fmt = n => Number(n).toLocaleString("en-US");
+// 送出鈕上的籌碼：「10 萬籌碼」「12,345 籌碼」（外匯槓桿、股票槓桿、現貨換匯共用）
+export const goChips = n => (n >= 10000 && n % 10000 === 0 ? `${fmt(n / 10000)} 萬籌碼` : `${fmt(n)} 籌碼`);
 
 // 按股數／按金額（只有館外股：台股、美股）
 export const unitRow = el => h("div", { class: "bank-unit" }, el);
@@ -25,7 +27,7 @@ const showWhy = (el, text) => { el.textContent = text; el.hidden = !text; };
 // 倍數那種「選壹個」的壹排大鈕：list = [[n, 鎖住的原因或空字串]]
 export const pickRow = (title, list, cur, onPick, fmtN) => h("div", { class: "bk-sec" }, label(title), chipRow(list.map(([n, locked]) => [fmtN(n), () => onPick(n), locked, n === cur])));
 
-// o = { side, dec（可以打幾位小數，不給＝整數；美金用 2）, state（{ v, all }，同壹支股、同壹種下法沿用打過的數字）, unit, max, step, start（第壹次的數字）, chips: [[字, 數字, 是不是「全部」]], rows(n) → [[名, 值, class]], why(n) → 不能下單的原因（能下就空字串）, goText(n), onGo(n, all) }
+// o = { side, dec（可以打幾位小數，不給＝整數；美金用 2）, state（{ v, all }，同壹支股、同壹種下法沿用打過的數字）, unit, max, step, start（第壹次的數字）, chips: [[字, 數字, 是不是「全部」]], rows(n) → [[名, 值, class]], why(n) → 不能下單的原因（能下就空字串）, goText(n), goSub(n)（鈕上第二行小字，可以不給）, onGo(n, all) }
 export function ticketBox(o) {
   const { side, state: st, max } = o;
   if (st.v == null) st.v = o.start || "";
@@ -39,7 +41,9 @@ export function ticketBox(o) {
     const n = num(), bad = o.why(n), shown = bad && !o.keepRows ? 0 : n; // keepRows：不能下單也照樣算給你看（槓桿）
     showWhy(why, bad);
     sum.replaceChildren(...sumRows(o.rows(shown)));
-    go.textContent = o.goText(shown);
+    const sub = o.goSub && shown ? o.goSub(shown) : "";
+    go.classList.toggle("two", !!sub);
+    go.replaceChildren(o.goText(shown), ...(sub ? [h("small", null, sub)] : []));
     go.disabled = !n || !!bad || !(max > 0);
   };
   const set = (n, all) => { st.v = Math.max(0, Math.min(max, cut(n))) || ""; st.all = !!all; paint(); };

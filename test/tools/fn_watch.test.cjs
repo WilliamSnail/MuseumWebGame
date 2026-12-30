@@ -36,6 +36,14 @@ assert.ok(body.includes("伺服器除錯.md"), body);
 // 訊息裡的反引號不弄壞 markdown
 assert.ok(!W.issueBody([{ t: "", fn: "f", msg: "a`b", n: 1 }], 1, { since: 0, until: 0 }, "", true).includes("a`b"));
 
+// 被拒絕的請求沒有文字：印狀態碼和每一則的時間，不印網址、IP（12-25）
+const rq = (status, t) => ({ severity: "WARNING", timestamp: t, resource: { labels: { service_name: "casinoholdem" } }, httpRequest: { status, requestUrl: "https://x/casinoholdem?q=secret", remoteIp: "203.0.113.9" } });
+const r = W.groupEntries([rq(400, "2026-12-24T16:18:54.1Z"), rq(400, "2026-12-24T16:10:00.2Z"), rq(429, "2026-12-24T15:00:00Z")]);
+assert.strictEqual(r.length, 2, "狀態碼不同分開");
+const line = W.groupLine(r[0]);
+assert.ok(line.includes("casinoholdem HTTP 400") && line.includes("2026-12-24T16:18:54Z") && line.includes("2026-12-24T16:10:00Z") && line.includes("同樣 2 則"), line);
+assert.ok(!/secret|203\.0|https/.test(JSON.stringify(r) + line), line);
+
 // 連不上就再試；試到第 3 次還不行才丟錯；伺服器回錯誤碼不重試（交給呼叫的人看 r.ok）
 (async () => {
   const real = global.fetch;

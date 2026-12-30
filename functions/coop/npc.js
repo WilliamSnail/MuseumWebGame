@@ -1,3 +1,4 @@
+import { secretKey } from "../shared/core/logic_base.js";
 import "../options.js"; // 地區、initializeApp：一定要最先（見 options.js）
 // ================================================================
 //  找 NPC 一起下地下收藏庫（決定 0149）的伺服器端。規則在 shared/npc/coop.js（誰邀得動、機率、禮物錢）和 shared/coop/npc.js（他的數字、帶的佩佩）。
@@ -10,7 +11,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { NUM } from "../shared/core/config.js";
 import { NPC_LIST } from "../shared/npc_list_data.js";
 import { npcCounters } from "../shared/npc/core.js";
-import { npcCoopRefund, npcCoopAccept, npcCoopAsk, npcCoopChance, npcCoopCool, npcCoopCoolLeft, npcCoopDone, npcCoopGift, npcCoopInfo, npcCoopInvitable, npcCoopLine, npcCoopOk, npcCoopRoll } from "../shared/npc/coop.js";
+import { npcCoopRefund, npcCoopAccept, npcCoopAsk, npcCoopBlocked, npcCoopChance, npcCoopCool, npcCoopCoolLeft, npcCoopDone, npcCoopGift, npcCoopGiftMark, npcCoopInfo, npcCoopInvitable, npcCoopLine, npcCoopOk, npcCoopRoll } from "../shared/npc/coop.js";
 import { casHouseFix, casWalletFix } from "../shared/casino/wallet.js";
 import { npcRelBonus, npcRelTravelerAdd } from "../shared/social/npcrel.js";
 import { fixParty, partyNpcAdd, partyNpcRemove } from "../shared/social/party.js";
@@ -36,7 +37,7 @@ async function who(me, pid) {
   await needLobby(me, pid);
   const t = now(), day = taipeiDay(t), secret = await twSecret();
   const { house } = casHouseFix(parse(await houseRef().get()), day);
-  return { ok: true, gift: NUM.casino.coopNpc.gift, max: NUM.casino.coopNpc.maxNpc, list: npcCoopInvitable(house, day, t, secret, NPC_LIST, npcCounters(house.npcc), me.uid) };
+  return { ok: true, gift: NUM.casino.coopNpc.gift, max: NUM.casino.coopNpc.maxNpc, list: npcCoopInvitable(house, day, t, secret, NPC_LIST, npcCounters(house.npcc), me.uid), off: npcCoopBlocked(house, day, t, secret, NPC_LIST, npcCounters(house.npcc)) };
 }
 
 // 邀一位。gift：true ＝送禮物（答應率 +giftP，答應了才收）
@@ -63,11 +64,11 @@ async function invite(me, pid, npcId, gift) {
     if (roll >= chance) { // 被拒絕：記冷卻
       npcCoopCool(house, day, me.uid, npcId, t);
       put(tx, houseRef(), house);
-      return { accepted: false, line: npcCoopLine(n, "refuse", `${secret}|${day}|${me.uid}|${npcId}|r${k}`), chance, info };
+      return { accepted: false, line: npcCoopLine(n, "refuse", secretKey(`${secret}|${day}|${me.uid}|${npcId}|r${k}`, day)), chance, info };
     }
     npcCoopAccept(house, day, n, pid, me.uid, t);
     put(tx, houseRef(), house);
-    return { accepted: true, line: npcCoopLine(n, "accept", `${secret}|${day}|${me.uid}|${npcId}|a${k}`), chance, info };
+    return { accepted: true, line: npcCoopLine(n, "accept", secretKey(`${secret}|${day}|${me.uid}|${npcId}|a${k}`, day)), chance, info };
   });
   if (!out.accepted) return { ok: true, accepted: false, line: out.line, name: out.info.name };
   try {
@@ -83,7 +84,7 @@ async function invite(me, pid, npcId, gift) {
         const [hs, ws] = await Promise.all([tx.get(houseRef()), tx.get(walletRef(me.uid))]);
         const { house } = casHouseFix(parse(hs), day), w = casWalletFix(parse(ws), day);
         if (w.chips < C.gift) throw bad("籌碼不夠送禮物");
-        npcCoopGift(w, house);
+        npcCoopGift(w, house); npcCoopGiftMark(house, day, npcId);
         put(tx, houseRef(), house); put(tx, walletRef(me.uid), w);
         return w.chips;
       });
@@ -98,6 +99,7 @@ async function invite(me, pid, npcId, gift) {
 // 把他放回去：不再留給任何隊，今天陪的趟數退壹（邀請沒成）
 async function npcRelease(npcId, day) {
   await db().runTransaction(async tx => {
+    await twSecret();
     const { house } = casHouseFix(parse(await tx.get(houseRef())), day);
     npcCoopRefund(house, day, npcId);
     put(tx, houseRef(), house);
@@ -106,6 +108,7 @@ async function npcRelease(npcId, day) {
 // 隊伍解散了（沒開始、或趟被清掉）：留給這一隊的旅客都放走，不用等停留時間到
 export async function coopNpcRelease(pid) {
   await db().runTransaction(async tx => {
+    await twSecret();
     const day = taipeiDay(now()), { house } = casHouseFix(parse(await tx.get(houseRef())), day);
     const c = house.npcCoop;
     if (!c || !c.at) return;
@@ -122,6 +125,7 @@ async function dismiss(me, pid, npcId) {
   await changeParty(pid, q => partyNpcRemove(q, npcId));
   await db().runTransaction(async tx => {
     const hs = await tx.get(houseRef()), day = taipeiDay(now());
+    await twSecret();
     const { house } = casHouseFix(parse(hs), day);
     npcCoopRefund(house, day, npcId, pid); // 沒出發就請走：趟數退壹，禮物不退
     put(tx, houseRef(), house);
@@ -147,6 +151,7 @@ export async function coopNpcEnd(run) {
   const humans = run.over === "done" ? [...new Set((run.members || []).filter(m => !m.npc && !m.guard && typeof m.id === "string").map(m => m.id))] : []; // 壹次完整走完（到 B5 出口）才記旅客的好感度
   await db().runTransaction(async tx => {
     const [hs, ...ws] = await Promise.all([tx.get(houseRef()), ...humans.map(id => tx.get(walletRef(id)))]);
+    await twSecret();
     const { house } = casHouseFix(parse(hs), day), wallets = ws.map(s => (s.exists ? casWalletFix(parse(s), day) : null));
     npcs.forEach(m => npcCoopDone(house, day, m.npc, m.san));
     put(tx, houseRef(), house);

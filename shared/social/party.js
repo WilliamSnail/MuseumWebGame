@@ -6,6 +6,8 @@
 //  Realtime Database 會把空陣列、null 弄掉：讀回來先 fixParty()。
 // ================================================================
 
+import { INVITES, INVITE_KINDS } from "./invites.js";
+
 export const PARTY = {
   inviteMs: 60000,                     // 邀請卡 60 秒（規劃第三節「直接邀請」）
   maxMembers: { fusion: 2, table: 4, holdem: 6, board: 4 }, // board：重造的地下（決定 0207），同壹張地圖各動各的
@@ -16,7 +18,7 @@ export const PARTY = {
   offlineWaitMs: 10000,                 // 隊友斷線多久，畫面才請伺服器把他移出隊伍（11-09）
   offlineMinMs: 5000,                   // 伺服器自己確認：至少斷線這麼久才移（重新整理一下不會被踢）
 };
-export const PARTY_KINDS = ["fusion", "table", "holdem", "board"];
+export const PARTY_KINDS = INVITE_KINDS.filter(k => INVITES[k].party); // 哪幾種開隊伍寫在 invites.js 那張表
 
 // 看不見的字：控制字元、零寬空白、方向控制、BOM（用字碼判斷，原始碼裡不寫那種跳脫）
 function hidden(ch) {

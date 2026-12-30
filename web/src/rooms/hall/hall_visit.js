@@ -30,7 +30,7 @@ function friendItem(s) {
   if (!s) return null;
   if (s.kind === "pillow") {
     const pp = parsePillowKey(s.key), d = describePillow(s.key);
-    return { html: ART.pillow(pp.pick, pp.print ? pp.print.pick : null, { failed: !!(pp.print && pp.print.kind === "failed"), perfect: !!s.printPerfect }), name: d.title, title: d.title, sub: d.printed };
+    return { soft: true, html: ART.pillow(pp.pick, pp.print ? pp.print.pick : null, { failed: !!(pp.print && pp.print.kind === "failed"), perfect: !!s.printPerfect }), name: d.title, title: d.title, sub: d.printed };
   }
   const pick = fromKey(s.key), d = describePepe(pick, { failed: s.kind === "failed" }), r = s.kind === "failed" ? FAILED : s.kind === "repaired" ? "修復品" : pick[ROLLED];
   const name = (s.title ? `「${s.title}」` : "") + d.title;
@@ -43,7 +43,7 @@ async function loadVisit(f, params) {
   st.loading = true;
   st.err = null;
   try {
-    await NET.flush().catch(() => {}); // 跟館友學可能改到我的存檔：先把我的送上去
+    if (!(await NET.saved())) throw new Error("剛剛玩的還沒存好，等壹下再試。"); // 跟館友學可能改到我的存檔：先把我的送上去
     const r = await NET.call("visitHall", { owner: f.id });
     st.data = r;
     if (r.rev) await reloadSave(r.rev);

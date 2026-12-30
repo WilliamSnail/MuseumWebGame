@@ -441,11 +441,11 @@ export const ART = (() => {
       (defs ? `<defs>${defs}</defs>` : "") + pre + `<g class="f-breathe" style="transform-origin:100px 186px">${b.fig}</g></svg>`;
   }
   const headTop = (pick, o = {}) => build(pick, { custom: o.custom, fit: o.fit, silhouette: 1 }).headTop;
-  // 只畫壹頂帽子（列表、換帽子用）：照帽子的高度取景，正方形。眼鏡、圍巾這類不是戴在頭頂的，畫戴著的佩佩
-  const hatPic = name => {
-    const H = hatOf(name); if (!H.h) return frog({ 稀有度: "普通", 心情: "開心", 顏色: "綠", 帽子: name, 姿勢: "站著" }, { noBg: true });
-    const m = Math.max(H.h + 30, 104); return svgOpen(`${100 - m / 2} ${118 - m} ${m} ${m}`, name) + H.svg(100) + "</svg>";
-  };
+  // 只有那壹樣，沒有佩佩：中間 x=100，底邊在 h。畫在身上的六樣（首飾）自己擺壹個位置放大，跟帽子差不多大：[wear 要的位置, 放大幾倍, 放大前最低在哪]
+  const ALONE = { 淚滴耳環: [{ ax: 14, ay: 50 }, 2.6, 67], 瓜子項鍊: [{ ny: 50, nw: 36 }, 1.8, 70], 金瓜子項鍊: [{ ny: 50, nw: 36 }, 1.8, 70], 彩虹圍巾: [{ ny: 50, nw: 36 }, 1.5, 86], 縫過的領結: [{ ny: 50 }, 2, 69], 黑絨領結: [{ ny: 50 }, 2, 64] };
+  const hatOnly = (name, h = 100) => { const H = hatOf(name), a = ALONE[name]; return a ? `<g transform="translate(100 ${h}) scale(${a[1]}) translate(-100 ${-a[2]})">${H.wear(a[0])}</g>` : H.svg(h); };
+  // 只畫壹頂帽子（列表、換帽子用）：照帽子的高度取景，正方形
+  const hatPic = name => { const m = Math.max(hatOf(name).h + 30, 104); return svgOpen(`${100 - m / 2} ${118 - m} ${m} ${m}`, name) + hatOnly(name) + "</svg>"; };
   // 帽子底邊中心與縮放：倒立時帽子放在右邊地上
   const hatSpot = (pick, o = {}) => build(pick, { custom: o.custom, fit: o.fit, silhouette: 1 }).hat;
 
@@ -708,7 +708,7 @@ export const ART = (() => {
   const P = d => `<path d="${d}"/>`;
   const SPK = "M12 3.5c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z";
   const ICONS = {
-    bank: P("M3.5 9.5 12 4l8.5 5.5z") + P("M5.5 11v7M9.5 11v7M14.5 11v7M18.5 11v7M3.5 20.5h17") + `<circle cx="12" cy="8.2" r="0.9" fill="currentColor" stroke="none"/>`,
+    bank: `<circle cx="12" cy="12" r="9.5"/>` + P("M12 21.5v-8.2L5.2 5.4M12 13.3l6.8-7.9M8.3 4.2 12 8.4l3.7-4.2M7.8 20.5v-5.2L3 9.7M16.2 20.5v-5.2L21 9.7"), // Yuga Bot 銀行的標誌（12-25）
     dice: `<rect x="4" y="4" width="16" height="16" rx="3"/>` + dot(8.5, 8.5) + dot(15.5, 8.5) + dot(12, 12) + dot(8.5, 15.5) + dot(15.5, 15.5),
     lock: `<rect x="5" y="11" width="14" height="9" rx="2"/>` + P("M8 11V8a4 4 0 0 1 8 0v3M12 14.5v2"),
     unlock: `<rect x="5" y="11" width="14" height="9" rx="2"/>` + P("M8 11V8a4 4 0 0 1 7.6-1.7M12 14.5v2"),
@@ -766,6 +766,7 @@ export const ART = (() => {
     cards: `<rect x="3" y="6.5" width="11" height="15" rx="2" transform="rotate(-9 8.5 14)"/><rect x="10" y="3.5" width="11" height="15" rx="2" transform="rotate(7 15.5 11)"/><path d="M15.6 7.8l2 3.1-2 3.1-2-3.1z"/>`,
     bag: P("M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7M5 20.5V11a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v9.5zM8.5 20.5V15h7v5.5M9 10.8h6M12 15v2"), // 背包（12-12）
     gift: `<rect x="3.5" y="8.5" width="17" height="4.5" rx="1"/>` + P("M5 13v7.5h14V13M12 8.5v12M12 8.5C10.6 5.4 8.8 3.4 7 4c-1.9.7-1.1 3.7 1 4.5M12 8.5c1.4-3.1 3.2-5.1 5-4.5 1.9.7 1.1 3.7-1 4.5"),
+    tote: P("M5.5 8.5h13l1 12h-15zM9 11V7a3 3 0 0 1 6 0v4"), // 購物紙袋：精品部（12-28）
     food: P("M3 18h18M4.5 18a7.5 7.5 0 0 1 15 0M12 10.5V8.6M5.5 21h13") + `<circle cx="12" cy="7" r="1.6"/>`,
     exchange: P("M4 8.5h14.5L15 5M20 15.5H5.5L9 19"),
     shop: P("M3.5 9.5l1.6-5h13.8l1.6 5M3.5 9.5c0 1.5 1.1 2.5 2.4 2.5s2.4-1 2.4-2.5c0 1.5 1.1 2.5 2.4 2.5h-.4c1.3 0 2.3-1 2.3-2.5 0 1.5 1.1 2.5 2.4 2.5s2.4-1 2.4-2.5c0 1.5 1.1 2.5 2.4 2.5M3.5 9.5h17M5 12v8.5h14V12") + `<circle cx="12" cy="16.3" r="2.4"/>` + P("M12 15.2v2.2"), // 兌換所（翊文 11-10：「兌換所要有icon」）
@@ -934,7 +935,7 @@ export const ART = (() => {
     return s;
   } };
   // 整座換掉的展台、畫的框（12-24）：圖在 web/public/gallery/。箱子分後面、前面兩張，佩佩夾在中間（tools/dev/shot/props_bake.cjs 算的）；框是 tools/assets/orn_frame.py 拼的
-  const METALS = ["gold", "silver", "copper"], standBox = id => (METALS.some(m => id === "chest-" + m) ? `/gallery/${id}` : null), artFrame = id => (METALS.some(m => id === "orn-" + m) ? `/gallery/frame-${id}.webp` : null);
+  const METALS = ["gold", "silver", "copper"], standBox = id => (/^mood-(happy|angry)$/.test(id) || METALS.some(m => id === "chest-" + m) ? `/gallery/${id}` : null), artFrame = id => (/^mood-(sad|gopnik)$/.test(id) || METALS.some(m => id === "orn-" + m) ? `/gallery/frame-${id}.webp` : null);
   // 展台裝飾：紅絨緞帶（掛在每一座展台的邊上，中間別一顆金色徽章）；只是好看
   function standDeco(id) {
     if (id === "foe-f4g") { // 未乾的墨跡展台布：深藍的布，邊上滴下幾滴墨
@@ -1007,7 +1008,7 @@ export const ART = (() => {
 
   return {
     frog, headTop, pillow, exhibit, exhibitDiffs, floorPlan, icon, stamp, silhouette, COLORS, RARITY_COLORS, TINT,
-    hatSpot, hatPic, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
+    hatSpot, hatPic, hatOnly, cellarScene, jobBadge, altar, altarSpots, gear, GEAR, cicon, CICONS,
     holidayIcon, standDeco, standBox, artFrame, nameCorner, // 第 4 版（11-09，決定 0030）：節日的小圖示、展台裝飾、名牌框
     // 登記表：設計者加新選項時可以直接加一筆（例如 ART.parts.HATS.牛仔帽 = { h: 30, svg: h => "..." }）
     parts: { POSE, MOODS, HATS, AURA, PSIZE, PFILL, PMAT, EXHIBITS, ICONS, BGS, ITEMS, GRAD, SCENES, JOBS, HOL },

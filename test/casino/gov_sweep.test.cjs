@@ -24,9 +24,19 @@ T("同壹天不搬兩次；關掉就不搬", () => {
   const h2 = mk(); G.NUM.casino.govSweep.on = false; h2.gov = 500; G.casHouseFix(h2, "2026-11-21"); assert.strictEqual(h2.gov, 500); G.NUM.casino.govSweep.on = true;
 });
 T("政府撥款 30 億給文化部：壹次、贈款、世界不動", () => {
-  const h = mk(); G.NUM.casino.govSweep.cultureGrant = 3000000000; const a0 = G.wuAmounts(h), debt0 = JSON.stringify(h.debt);
+  G.NUM.casino.govSweep.cultureGrant = 0; G.NUM.casino.govSweep.cultureGrant2 = 0; const h = mk(); G.NUM.casino.govSweep.cultureGrant = 3000000000; const a0 = G.wuAmounts(h), debt0 = JSON.stringify(h.debt);
   const n = G.govGrant(h); assert.strictEqual(n, 3000000000);
   const a1 = G.wuAmounts(h); assert.strictEqual(a1["u-culture"] - a0["u-culture"], n); assert.strictEqual(a0["g-public"] - a1["g-public"], n);
   assert.strictEqual(JSON.stringify(h.debt), debt0); assert.strictEqual(G.govGrant(h), 0);
+});
+T("第二次撥款（決定 0258）：另外記、只撥一次", () => {
+  Object.assign(G.NUM.casino.govSweep, { cultureGrant: 0, cultureGrant2: 0 }); const h = mk(); Object.assign(G.NUM.casino.govSweep, { cultureGrant: 1000, cultureGrant2: 2000 }); assert.strictEqual(G.govGrant(h), 3000); assert.strictEqual(h.govGrant2, 2000); assert.strictEqual(G.govGrant(h), 0);
+});
+T("第二次撥款從公共出：公共機構一塊都沒少、世界總額不變；公共不夠整筆不做、不記", () => {
+  Object.assign(G.NUM.casino.govSweep, { cultureGrant: 0, cultureGrant2: 0 }); const h = mk(), a0 = G.wuAmounts(h), w0 = h.world;
+  G.NUM.casino.govSweep.cultureGrant2 = a0.pub + 1; assert.strictEqual(G.govGrant(h), 0); assert.ok(!h.govGrant2); assert.strictEqual(G.wuAmounts(h)["u-culture"], a0["u-culture"]);
+  G.NUM.casino.govSweep.cultureGrant2 = a0.pub - 5; assert.strictEqual(G.govGrant(h), a0.pub - 5);
+  const a1 = G.wuAmounts(h); assert.strictEqual(a1["g-public"], a0["g-public"]); assert.strictEqual(a1.pub, 5); assert.strictEqual(a1["u-culture"], a0["u-culture"] + a0.pub - 5); assert.strictEqual(h.world, w0);
+  for (const k of Object.keys(a0)) if (k !== "pub" && k !== "u-culture") assert.strictEqual(a1[k], a0[k], k);
 });
 console.log(fail ? `gov_sweep：${fail} 項沒過` : `gov_sweep：${pass} 項都過`); process.exit(fail ? 1 : 0);

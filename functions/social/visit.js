@@ -17,12 +17,14 @@ import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
 import { NUM } from "../shared/core/config.js";
 import { dayPlus, hallView, weeklyView } from "../shared/social/gifts.js";
-import { hashStr, migrateSave, mulberry32, nowMs, setRng, todayStr } from "../shared/core/logic.js";
+import { migrateSave, nowMs, setRng, todayStr } from "../shared/core/logic.js";
+import { secretRng } from "../shared/core/logic_base.js";
+import { twSecret } from "../stock/tw.js";
 import { weekIndex } from "../shared/core/logic_base.js";
 import { weeklyTheme } from "../shared/story/themeshow.js";
 import { markAct, markGift } from "../casino/task_act.js";
 import { friendTalent, learnFromFriend } from "../shared/core/shop.js";
-import { callRow, cleanHallView, guestNews, mailRow, stepClaimMail, stepHallAct, stepHallCall, stepSendGift, stepVisitHall, stepWeeklyView } from "../shared/social/visit.js";
+import { callRow, cleanHallView, guestNews, pickMail, stepClaimMail, stepHallAct, stepHallCall, stepSendGift, stepVisitHall, stepWeeklyView } from "../shared/social/visit.js";
 
 // ---------- 跟館友學（決定 0032，規則在 shared/core/shop.js） ----------
 // 參觀者今天第一次走進這間展廳時叫一次：LEARN_ON_VISIT(我的 P, 主人的 P)，在交易裡，可以改「我的 P」。
@@ -77,11 +79,12 @@ export const visitHall = onCall(async req => {
   if (!nick) throw bad("找不到這位館友");
   const t = nowMs(), today = todayStr(t); // Functions 裡 nowMs() 就是伺服器的時間（docs/操作/Firebase做法.md 第三節）
   const { view, save: ownerSave } = hallOf(await saveRef(owner).get());
+  const secret = await twSecret();
   const out = await db().runTransaction(async tx => {
     const bookSnap = await tx.get(bookRef(owner));
     const mySnap = LEARN_ON_VISIT && view.open ? await tx.get(saveRef(me.uid)) : null;
     const mySave = mySnap && mySnap.exists ? JSON.parse(mySnap.data().data) : null;
-    setRng(mulberry32(hashStr(`${me.uid}:${owner}:${today}`)));
+    setRng(secretRng(`${secret}|${me.uid}|${owner}|${today}|visit`));
     let r;
     try { r = stepVisitHall({ view, book: bookSnap.exists ? bookSnap.data() : null, me, owner, today, at: t, learn: LEARN_ON_VISIT, mySave, ownerSave }); }
     finally { setRng(null); }
@@ -169,12 +172,12 @@ export const socialNews = onCall(async req => {
     await Promise.all(snaps.filter(s => s.exists).map(s => s.ref.update({ seen: true })));
   }
   const [mailSnap, bookSnap, callSnap] = await Promise.all([
-    db().collection(`mail/${me.uid}/items`).where("claimed", "==", false).limit(NUM.guest.mailListMax).get(),
+    db().collection(`mail/${me.uid}/items`).where("claimed", "==", false).limit(NUM.guest.mailScanMax).get(),
     bookRef(me.uid).get(),
     db().collection(`calls/${me.uid}/items`).where("seen", "==", false).limit(NUM.guest.callListMax * 3).get(),
   ]);
   const calls = callSnap.docs.map(d => callRow(d.data(), d.id)).filter(c => c && c.day >= dayPlus(today, -1)).sort((a, b) => b.at - a.at).slice(0, NUM.guest.callListMax);
-  const mail = mailSnap.docs.map(d => mailRow(d.data())).filter(m => m && m.expire >= today).sort((a, b) => b.sent.localeCompare(a.sent));
+  const mail = pickMail(mailSnap.docs.map(d => d.data()), today, NUM.guest.mailListMax);
   const guests = guestNews(bookSnap.exists ? bookSnap.data() : null);
   if (req.data && req.data.seen && bookSnap.exists && guests.unseen) await bookRef(me.uid).set({ seenAt: t }, { merge: true });
   return JSON.parse(JSON.stringify({ mail, guests, calls, today }));
@@ -212,14 +215,14 @@ export const claimMail = onCall(async req => {
   const raw = req.data && req.data.ids;
   if (!Array.isArray(raw) || !raw.length || raw.length > NUM.guest.claimMax) throw new HttpsError("invalid-argument", "要說領哪幾封");
   const ids = [...new Set(raw.map(x => idArg(x, "信的編號不對")))];
-  const today = todayStr(nowMs());
+  const today = todayStr(nowMs()), secret = await twSecret();
   const out = await db().runTransaction(async tx => {
     const ref = saveRef(me.uid);
     const [snap, ...docs] = await Promise.all([tx.get(ref), ...ids.map(id => tx.get(mailRef(me.uid, id)))]);
     if (!snap.exists) throw bad("還沒有存檔。");
     const save = JSON.parse(snap.data().data);
     // 收到佩佩可能解開徽章、整類全收集（要擲骰）。種子固定：交易重跑也算出一樣的；中間不 await
-    setRng(mulberry32(hashStr(`${me.uid}:${ids.join(",")}`)));
+    setRng(secretRng(`${secret}|${me.uid}|${ids.join(",")}|mail`));
     let r;
     try { r = stepClaimMail({ save, mails: docs.map((d, i) => (d.exists ? Object.assign({}, d.data(), { id: ids[i] }) : { id: ids[i], gone: true })), today }); }
     finally { setRng(null); }

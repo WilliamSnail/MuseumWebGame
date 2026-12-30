@@ -206,6 +206,37 @@ T("工作流程只有讀的權限、一次只跑一個、金鑰放 Secrets", () 
   assert.ok(!/(^|")\*\/\d+ \* \* \* \*/.test(y) && !/"\* \* \* \* \*"/.test(y), "預約公告每 15 分鐘看一次就好，不要每分鐘、每 5 分鐘（repo 公開才可以這樣；改回私有要改回每則排時間）");
 });
 
+// ---------- 換手（決定 0293） ----------
+const H = require("../../tools/content/discord/announce.cjs");
+const ev = (date, from) => H.eventEntry({ id: "x/" + date, date, from, start: ms(`${date} ${from}`), end: ms(`${date} ${from}`) + 60 * MIN });
+T("換手：接手以前、交回以後歸這裡，中間永遠歸外面；今日館訊不受影響", () => {
+  const h = H.handover({ [H.HANDOVER_KEY]: "2027-01-05 20:00", [H.RETURN_KEY]: "2027-01-08 12:00" }), who = at => H.ownerOf(one2("a", at), h);
+  assert.deepStrictEqual(["2027-01-05 19:59", "2027-01-05 20:00", "2027-01-08 11:59", "2027-01-08 12:00"].map(who), ["github", "external", "external", "github"]);
+  assert.strictEqual(H.ownerOf(ev("2027-01-05", "20:00"), h), "external", "活動看開始時間，不是可以早發的時間");
+  assert.strictEqual(H.ownerOf({ atMs: ms("2027-01-06 08:30"), isDay: true }, h), "github");
+  assert.strictEqual(H.ownerOf(one2("a", "2027-02-01 08:30"), H.handover({ [H.HANDOVER_KEY]: "2027-01-05 20:00" })), "external", "沒填交回");
+  assert.strictEqual(H.ownerOf(one2("a", "2027-02-01 08:30"), H.handover({})), "github");
+});
+T("換手的兩格寫錯：抓得出來，那一格當空的", () => {
+  const K = H.HANDOVER_KEY, R = H.RETURN_KEY;
+  assert.strictEqual(H.handoverProblems({ [K]: "", [R]: "" }).length, 0);
+  for (const bad of [{ "外部接受時間": "" }, { [K]: "明天" }, { [R]: "2027-01-08 12:00" }, { [K]: "2027-01-05 20:00", [R]: "2027-01-01 00:00" }, { [K]: "2027-01-05 20:00", [R]: "x" }]) assert.strictEqual(H.handoverProblems(bad).length, 1, JSON.stringify(bad));
+  assert.deepStrictEqual(H.handover({ [R]: "2027-01-08 12:00" }), { from: null, to: null });
+  assert.deepStrictEqual(H.handover({ [K]: "2027-01-05 20:00", [R]: "x" }), { from: ms("2027-01-05 20:00"), to: null });
+});
+T("PR 檢查：新填的要晚 24 小時以上；接手過了不能清空；沒改到的不管", () => {
+  const K = H.HANDOVER_KEY, now = ms("2027-01-10 00:00"), bad = (a, b) => H.handoverChangeProblems({ [K]: a }, { [K]: b }, now).length;
+  assert.strictEqual(bad("", "2027-01-09 12:00"), 1);
+  assert.strictEqual(bad("", "2027-01-10 23:59"), 1, "不到 24 小時");
+  assert.strictEqual(bad("", "2027-01-11 00:00"), 0);
+  assert.strictEqual(bad("2027-01-05 12:00", "2027-01-05 12:00"), 0);
+  assert.strictEqual(bad("2027-01-05 12:00", ""), 1, "接手過了又清空");
+  assert.strictEqual(bad("2027-01-20 12:00", ""), 0, "還沒到可以反悔");
+});
+T("content/schedule/announce.json 的換手兩格沒寫錯", () => {
+  assert.deepStrictEqual(H.handoverProblems(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "content", "schedule", "announce.json"), "utf8"))), []);
+});
+
 (async () => {
   const log = console.log, err = console.error;
   for (const [name, fn] of tests) {

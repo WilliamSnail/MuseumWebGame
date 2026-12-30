@@ -10,6 +10,12 @@ const lead = (uid, nick, o) => Object.assign({ uid, nick, eq: 5200000, ret30: 0.
 let mySay = { text: "", at: 0, n: 0, log: [] }; // 假的「經理人的話」（照 shared/casino/say.js 的形狀）：op say 寫進這裡，重新整理就沒了
 export function copyMock(FIX, mode, nope, d) {
   if (d.op === "say") { const t = String(d.text || "").replace(/\s+/g, " ").trim(); if (Array.from(t).length > 40) return Object.assign({}, nope, { ok: false, reason: "最多 40 個字。" }); const at = Date.now(); mySay = { text: t, at, n: mySay.n + 1, log: mySay.log.concat([{ at, len: Array.from(t).length }]).slice(-10) }; d = Object.assign({}, d, { op: "lead" }); }
+  if (d.op === "holders") { const none = mode === "none" || mode === "alone", many = mode === "many"; // ?mock&copy=alone 沒人買、many 很多人
+    const rows = none ? [] : [{ nick: "名字很長很長的那壹位館友", kind: "member", value: 1354815, since: "2026-11-12" }, { nick: "阿福", kind: "member", value: 903210, since: "2026-11-20" }, { nick: "阿土伯", kind: "npc", value: 120000, since: "2026-12-20" }, { nick: "小雨", kind: "member", value: 609500, since: "2026-12-03" }, { nick: "老K", kind: "npc", value: 8000, since: "2026-12-24" }];
+    if (mode === "long" && rows.length) rows[0].nick = "這位館友的暱稱長到二十四個字才放得下喔真的很長很長"; // ?mock&copy=long
+    if (many) for (let i = 0; i < 12; i++) rows.push({ nick: "館友" + i, kind: "member", value: 5000 - i, since: "2026-12-24" });
+    const total = 5419260, sum = rows.reduce((a, x) => a + x.value, 0);
+    return { ok: true, holders: { total, own: total - sum, other: 0, rows, lv: none ? [] : [{ nick: "阿福", kind: "member", side: "long", lev: 3, value: 498500 }, { nick: "阿離", kind: "member", side: "short", lev: 2, value: 100000 }] } }; }
   if (d.op !== "list" && d.op !== "lead") return nope; // lead：銀行切到帶單帳戶時拿畫面
   const hallRes = JSON.parse(JSON.stringify(FIX.responses["casino:bankHall"])), S = JSON.parse(JSON.stringify(hallRes.bankHall.stocks));
   const gone = mode === "lvonly", none = mode === "none" || gone; // lvonly：什麼都沒有，只剩壹筆做高，而且對方已經關掉基金
@@ -31,7 +37,8 @@ export function copyMock(FIX, mode, nope, d) {
   const leads = [lead("u-fu", "阿福", {}), lead("u-kk", "老K", { ret30: -0.064, retAll: -0.078, dd: 0.21, cash: 0.05, followers: 1, spot: [{ id: "redclaw", f: 0.86 }, { id: "greeneye", f: 0.09 }], lev: [{ no: 2, id: "greeneye", side: "short", lev: 2, f: 0.1 }] }),
     lead("u-xy", "小雨", { ret30: 0.012, retAll: 0.012, dd: 0.004, cash: 1, followers: 0, spot: [], tl: [] }), lead("u-long", "名字很長很長的那壹位館友", { followers: 12 })];
   const nameIt = x => Object.assign(x, { say: x.nick === "阿福" ? { text: "這週加碼美股，臺股先放著。", at: Date.parse("2026-12-06T10:30:00+08:00"), n: 3 } : x.nick === "名字很長很長的那壹位館友" ? { text: "<b>不要買</b> https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", at: Date.parse("2026-12-07T09:00:00+08:00"), n: 1 } : null, name: `主動式 ${x.nick} 避險基金`, short: `${x.nick} 基金`, risk: x.lev.length ? 5 : 4, mgrTag: x.nick === "阿福" ? "開館元老" : "館友第 24 天", since: "2026-11-12", nav: navOf(100 * (1 + x.retAll)), spot: x.spot.map(s => Object.assign({ name: s.id }, s)) });
-  if (myLead) Object.assign(myLead, { since: "2026-11-12", nav: 112.9, navs: navOf(112.9), name: "主動式 Mock 避險基金", short: "Mock 基金", risk: 5, units: 36000, own: 21000, ownValue: 2370900, minOwn: 1000000, holders: 4, say: Object.assign({ max: 40 }, mySay) });
+  if (myLead) Object.assign(myLead, { since: "2026-11-12", nav: 112.9, navs: navOf(112.9), name: "主動式 Mock 避險基金", short: "Mock 基金", risk: 5, units: 36000, npcOk: true, npcN: 2, own: 21000, ownValue: 2370900, minOwn: 1000000, holders: 4, say: Object.assign({ max: 40 }, mySay) });
+  if (myLead && mode === "npcwait") myLead.npcFrom = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10); // ?mock&copy=npcwait 關掉不久又打開
   if (myLead && mode === "big") Object.assign(myLead, { eq: 30000000, chips: 12345678, ownValue: 20006668 }); // 帳上好幾千萬：數字格放不放得下
   follows.forEach(f => Object.assign(f, { net: f.eq - (f.owe || 0), redeemMax: f.eq - (f.owe || 0), rd: null }));
   if (follows.length) follows[0].redeemMax = 960000; // 有外匯部位時部分贖回上限比市值小

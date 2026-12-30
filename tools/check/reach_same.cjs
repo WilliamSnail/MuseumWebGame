@@ -2,7 +2,7 @@
 // 只列出來，不刪。按鈕一樣不代表排版一樣：字變長、多一塊會擠壞的樣子要留，看過再決定。
 //   node tools/check/reach_same.cjs 資料夾 [--sizes p360,d1366]     資料夾裡放全部跑一次的 json（在 GitHub 上按「瀏覽器檢查」跑完，下載回來的）
 //   node tools/check/reach_same.cjs 資料夾 --heavy     分台用的倍數（cloud_check.cjs 的 HEAVY）跟這次量的差多少，差兩成以上就改表
-// 印出來：花了幾分鐘（15 種大小加起來）、量到幾樣、只有它量得到的有幾樣、跟哪一種最像、有沒有舊的問題只在這裡出現
+// 印出來：花了幾分鐘（16 種大小加起來）、量到幾樣、只有它量得到的有幾樣、跟哪一種最像、有沒有舊的問題只在這裡出現
 const fs = require("fs"), path = require("path"), KINDS = ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash"];
 const files = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? files(path.join(d, e.name)) : /^\d+\.json$/.test(e.name) ? [path.join(d, e.name)] : []));
 // rows：[{ id, size, ms, keys, hit… }] → 每種樣子一行，最多餘的排前面

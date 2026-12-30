@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: 哪一種（reach 點擊、ui 版面、bank 銀行比對、mid 要登入和多人的）
+        description: 哪一種（reach 點擊、ui 版面、bank 銀行比對、mid 要登入和多人的、iphone 用 Mac 開 iPhone 模擬器）
         type: choice
-        options: [reach, ui, bank, mid]
+        options: [reach, ui, bank, mid, iphone]
         default: reach
       screens:
         description: 只看哪些畫面（逗號隔開，不寫就全部）
@@ -16,6 +16,22 @@ on:
       sizes:
         description: 只看哪些大小（不寫就全部）
         default: ''
+      parallel:
+        description: 一次最多開幾台（每天的檢查用，讓位子給別人；不寫就不限）
+        default: ''
+
+  # 給 ui-check-label.yml 叫的（貼標籤量畫面）
+  workflow_call:
+    inputs:
+      kind: { type: string, default: reach }
+      screens: { type: string, default: '' }
+      sizes: { type: string, default: '' }
+      parallel: { type: string, default: '' }
+    outputs:
+      verdict:
+        value: ${{ jobs.sum.outputs.verdict }}
+      screens:
+        value: ${{ jobs.sum.outputs.screens }}
 
 permissions:
   contents: read
@@ -33,11 +49,13 @@ jobs:
   plan:
     name: 分工
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       jobs: ${{ steps.p.outputs.jobs }}
       n: ${{ steps.p.outputs.n }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -46,19 +64,21 @@ jobs:
   run:
     name: ${{ matrix.job.name }}
     needs: plan
-    runs-on: windows-latest
-    timeout-minutes: 28
+    runs-on: ${{ matrix.job.os || 'windows-latest' }}
+    timeout-minutes: ${{ matrix.job.max || 28 }}
     # 不管幾組在量，全部合起來最多 15 台；位子滿了排隊（排隊的不佔機器）。queue: max 才不會把前面排的擠掉
     concurrency:
       group: browser-slot-${{ matrix.job.slot }}
       queue: max
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.parallel || '20') }}
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:
       - run: git config --global core.autocrlf false && git config --global core.longpaths true
       - uses: actions/checkout@v5
+        timeout-minutes: 5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -69,7 +89,8 @@ jobs:
           key: nm-browser-${{ runner.os }}-n22-${{ hashFiles('package-lock.json') }}
       - if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci
-      - run: if (Test-Path C:\Windows\Fonts\msjh.ttc) { '有正黑體' } else { '✗ 沒有正黑體，量到的版面會不準' }
+      - if: runner.os == 'Windows'
+        run: if (Test-Path C:\Windows\Fonts\msjh.ttc) { '有正黑體' } else { '✗ 沒有正黑體，量到的版面會不準' }
       # 要登入、多人的：開 Firebase 模擬器（demo 專案，不用任何金鑰）
       - if: env.KIND == 'mid'
         uses: actions/setup-java@v5
@@ -89,7 +110,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: out-${{ strategy.job-index }}
+          name: out-${{ env.KIND }}-${{ strategy.job-index }} # 帶種類：貼標籤那次版面和點擊在同一次流程裡，不帶會混在一起
           path: cloud_out
           retention-days: 3
   sum:
@@ -97,14 +118,21 @@ jobs:
     needs: [plan, run]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      verdict: ${{ steps.s.outputs.verdict }}
+      screens: ${{ steps.s.outputs.screens }}
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
       - uses: actions/setup-node@v5
         with:
           node-version: 22
       - uses: actions/download-artifact@v5
         with:
+          pattern: out-${{ env.KIND }}-* # 只拿自己這一種的
           path: cloud_out
-      - env:
+      - id: s
+        env:
           N: ${{ needs.plan.outputs.n }}
         run: node tools/check/cloud_check.cjs sum

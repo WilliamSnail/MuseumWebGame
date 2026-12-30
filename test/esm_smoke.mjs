@@ -35,14 +35,12 @@ import * as events from "../shared/story/events.js";
 import * as discord from "../shared/discord/core.js";
 import * as discordOut from "../shared/discord/out.js";
 import * as discordPlay from "../shared/discord/play.js";
-import * as cellarFight from "../shared/cellar/fight.js";
-import * as cellarMap from "../shared/cellar/map.js";
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; };
 
 ok("每個模組都有匯出東西，而且沒有 undefined", () => {
-  for (const [name, mod] of Object.entries({ config, content, systemsText, logic, systems, fresh, story, clues, coopNpc, coopTrace, admin, shop, visit, themeshow, board, casinoText, casino, casinoWeek, casinoStreak, casinoWallet, casinoTable, titles, casinoFind, events, discord, discordOut, discordPlay, casinoEcon, events, cellarFight, cellarMap })) {
+  for (const [name, mod] of Object.entries({ config, content, systemsText, logic, systems, fresh, story, clues, coopNpc, coopTrace, admin, shop, visit, themeshow, board, casinoText, casino, casinoWeek, casinoStreak, casinoWallet, casinoTable, titles, casinoFind, events, discord, discordOut, discordPlay, casinoEcon, events })) {
     const keys = Object.keys(mod);
     assert.ok(keys.length > 0, name + " 沒有匯出");
     for (const k of keys) assert.notStrictEqual(mod[k], undefined, `${name}.${k} 是 undefined`);
@@ -169,6 +167,6 @@ ok("每週排行榜接得上 admin、story、shop、themeshow（決定 0039）",
   const wallet = board.boardCasOf(JSON.stringify({ st: { wins: 3, busts: 1, net: 50 }, lv: { sentAll: 9 }, ec: { wins: 2 }, ach: { x: { d: "2026-11-09" } } }));
   assert.deepStrictEqual([wallet.wins, wallet.busts, wallet.net, wallet.sent, wallet.econ, wallet.ach], [3, 1, 50, 9, 2, 1]);
   assert.strictEqual(board.boardCompute([{ uid: "a", nick: "小明", stats, cas: wallet }], null, wk).doc.casFirst, true);
-  assert.strictEqual(board.BOARD_DEFS.length, 12);
+  assert.strictEqual(Object.keys(r.doc.boards).length, board.BOARD_DEFS.length); // 榜的個數不寫死
 });
 console.log(`${n} passed, 0 failed（ES 模組載入）`);

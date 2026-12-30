@@ -26,6 +26,14 @@ T("旅客 bond：50 位旅客都有稱號和送禮（11-22）；稱號太長、�
   expectErr(c => { get(c, id).bond.gift.love = ["贏了好開心"]; }, /輸贏賺賠/);
   expectErr(c => { delete get(c, id).bond.gift.first; }, /至少壹句/);
 });
+T("德州打牌時說的話（12-25）：可以不寫；寫了要 2～4 句、用「壹」、不破格式；about 的人、時候要認得", () => {
+  const tr = real.npcs.filter(n => n.kind === "visitor"), id = tr[0].id, other = tr[1].id, trace = real.npcs.find(n => n.kind === "trace").id;
+  const c = base(); get(c, id).casino.lines.allin = ["全下。", "推出去。"]; get(c, id).casino.about = [{ who: other, when: "allin", say: ["不要啦。"] }]; assert.deepStrictEqual(run(c).errors, []);
+  const bad = (f, re) => expectErr(x => f(get(x, id).casino), re), about = o => k => { k.about = [Object.assign({ who: other, when: "allin", say: ["不要啦。"] }, o)]; };
+  bad(k => { k.lines.allin = ["只有壹句"]; }, /2～4 句/); bad(k => { k.lines.raise = ["加一點", "再加"]; }, /用「壹」/); bad(k => { k.lines.shout = ["甲", "乙"]; }, /不認得「shout」/);
+  bad(k => { k.lines.call = ["跟，看看。", "我還在。"]; }, /不能寫「跟」/);
+  bad(about({ who: id }), /另外壹位/); bad(about({ who: trace }), /另外壹位/); bad(about({ when: "idle" }), /只能是 allin/); bad(about({ say: [] }), /1～4 句/); bad(about({ say: ["字".repeat(31)] }), /太長/);
+});
 T("數量和種類：委託人 20 位全搬進來、帳本 5 位角色都是劇情角色、旅客至少 8 位", () => {
   const k = x => real.npcs.filter(n => n.kind === x);
   assert.strictEqual(k("client").length, G.CLIENTS.length);
@@ -66,6 +74,7 @@ T("擋：tier 不存在", () => expectErr(c => { get(c, "v-duck").budget.tier = 
 T("擋：單筆比壹天還多", () => expectErr(c => { const b = get(c, "v-mimi").budget; b.max = 150000; b.perDay = 70000; }, /max.*範圍|不能比 perDay/));
 T("擋：兩位預算壹樣", () => expectErr(c => { get(c, "v-duck").budget.perDay = get(c, "v-mimi").budget.perDay; }, /壹樣（每個 NPC/));
 T("擋：預算不是壹千的倍數", () => expectErr(c => { get(c, "v-duck").budget.perDay = 110500; }, /壹千的倍數/));
+T("擋：shelf 格式（架上買畫自己的規矩）", () => { for (const bad of [{ tier: 2, gapDays: 14 }, { tier: 0, gapDays: 0 }, { tier: 0.5, gapDays: 14 }, { tier: 0 }, { tier: 0, gapDays: 14, x: 1 }, 1]) expectErr(c => { get(c, "v-jie").budget.shelf = bad; }, /shelf 要是/); });
 T("擋：劇情角色帶錢", () => expectErr(c => { Object.assign(get(c, "t-guard").budget, { tier: "drifter", perDay: 30000, max: 10000 }); }, /劇情角色只能是 none/));
 T("擋：旅客用 none", () => expectErr(c => { get(c, "v-duck").budget = { tier: "none", perDay: 0, max: 0 }; }, /none 只給劇情角色/));
 T("擋：劇情角色有去的地方", () => expectErr(c => { get(c, "t-guard").route = { hall: 3 }; }, /劇情角色不去哪裡/));

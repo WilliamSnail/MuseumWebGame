@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         with:
           sparse-checkout: tools
       - uses: actions/setup-node@v5

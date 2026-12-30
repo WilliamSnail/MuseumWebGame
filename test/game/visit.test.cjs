@@ -328,6 +328,11 @@ T("領信：送的佩佩解開徽章，事件傳得回來（JSON 過得去）", 
   assert.strictEqual(r.total.pepes, mails.length);
   assert.ok(Array.isArray(J(r.events)));
 });
+T("信箱超過上限：先給新的，過期的不佔位子", () => {
+  const row = (id, sent, expire) => ({ id, sent, expire });
+  const list = [row("old", "2026-11-01", "2026-12-30"), row("gone", "2026-11-09", "2026-11-10"), row("new", "2026-11-12", "2026-12-30"), row("mid", "2026-11-05", "2026-12-30")];
+  assert.deepStrictEqual(J(G.pickMail(list, "2026-11-13", 2)).map(m => m.id), ["new", "mid"]);
+});
 T("信給畫面看的樣子：多的欄位不給；壞的不給", () => {
   const row = J(G.mailRow(Object.assign({}, giftMailOf(keyOf()), { fromId: "ua", createdAt: { x: 1 } })));
   assert.deepStrictEqual(Object.keys(row).sort(), ["claimed", "expire", "from", "gift", "id", "note", "sent", "title"]);

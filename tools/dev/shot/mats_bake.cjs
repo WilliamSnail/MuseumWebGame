@@ -68,6 +68,7 @@ const out = {}, blob = async (c, q) => new Promise(ok => c.toBlob(b => { const r
 for (const k in draw) out[k] = await blob(draw[k](), 0.8);
 out.room = await blob(room(), null); return JSON.stringify({ out, three: T.REVISION });
 };
+{ const h = require("../heavy.cjs"); h.low(); h.waitTurn("算立體材料"); }
 (async () => {
   const B = await U.openBrowser(true);
   try {

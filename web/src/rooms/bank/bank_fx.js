@@ -7,9 +7,10 @@ import { closeOnOutside, miniLayer, rerender } from "../../core/ui_core.js"; imp
 import { NET } from "../../core/net_firebase.js";
 import { fxChartPanel } from "./bank_fx_chart.js";
 import { fxFlags } from "./bank_fx_flags.js";
+import { fxGameDay, fxStaleText } from "../../../../shared/stock/fx.js";
 import { money } from "./bank_fxa.js";
 import { NUM } from "../../../../shared/core/config.js";
-import { pickRow, ticketBox } from "./bank_ticket.js";
+import { goChips, pickRow, ticketBox } from "./bank_ticket.js";
 import { holdInfo, holdLines, holdPick, holdTag, nightFee } from "./bank_hold.js";
 import { fxmBar, fxmMini, fxmOn, fxmPanel } from "./bank_fxm.js"; // 外匯保證金帳戶（決定 0179）：開著時新開的單走它
 
@@ -62,7 +63,7 @@ function quotes(F, cur, M) {
 }
 
 // ---------- 下單 ----------
-const blocked = (F, p) => (!F.open ? "週末休市，下週一開盤才能下單。" : !(p.px > 0) || p.open === false ? "這一對還沒有報價，等一下。" : p.stale ? "這一對暫時抓不到新價，先不能下單。" : ""); // 壹檢查略過
+const blocked = (F, p) => (!F.open ? "週末休市，下週一開盤才能下單。" : !(p.px > 0) || p.open === false ? "這一對還沒有報價，等一下。" : p.stale ? fxStaleText(fxGameDay(Date.now()), "這一對暫時抓不到新價，先不能下單。", "下單") : ""); // 壹檢查略過
 function ticket(kit, v, F, p, M, wide) { // wide：要壹屏看得到下單鈕（電腦、手機都傳），說明併進標題、兩組切換排壹列
   const G = M || F, act = M ? "fxm" : "fx", f = form(), order = f.mode === "order", long = f.side === "long";
   const dayMax = p.maxLev || (M ? M.maxLev : levNow(F)), holdMax = G.holdLev > 0 ? G.holdLev : 0, hold = holdMax > 0 && !!f.hold; // 留倉最多 holdLev 倍
@@ -114,7 +115,9 @@ function ticket(kit, v, F, p, M, wide) { // wide：要壹屏看得到下單鈕�
         M ? ["帳戶可以動的錢", fmt(M.free), "note"] : ["強平匯率（約）", x.e > 0 ? rate(p, x.liq) : "—", "warn"], M ? null : [`匯率${long ? "跌" : "漲"} ${(liqGap * 100).toFixed(1)}% 就剩 ${Math.round(force * 100)}% 保證金`, "", "note"],
         stopPx() ? ["停損匯率（約）", rate(p, stopPx())] : null, takePx() ? ["停利匯率（約）", rate(p, takePx())] : null];
     },
-    goText: m => (!F.open ? "週末休市" : blocked(F, p) ? "暫停中" : !m ? "先填保證金" : order ? `掛單 ${long ? "做多" : "放空"} ${lev}×${hold ? "（留倉）" : ""}` : `${long ? "做多" : "放空"} ${lev}×${hold ? "留倉" : ""}（下壹分鐘成交）`),
+    // 金額寫在鈕上：矮的視窗這顆黏在底部，會蓋住金額那格，按之前要看得到放多少（12-25）
+    goText: m => (!F.open ? "週末休市" : blocked(F, p) ? "暫停中" : !m ? "先填保證金" : `${order ? "掛單" : ""}${long ? "做多" : "放空"} ${lev}×・${goChips(m)}`),
+    goSub: () => (!F.open || blocked(F, p) ? "" : (hold ? "留倉・" : "") + (order ? "碰到你填的價才成交" : "下壹分鐘成交")),
     onGo: send,
   });
   const levList = (hold && !LEVS.includes(max) ? [max, ...LEVS].sort((a, b) => a - b) : LEVS).map(n => [n, n <= max ? "" : hold && n <= dayMax ? `留倉最多 ${holdMax} 倍` : `信用等級還沒到，現在最多 ${max} 倍`]);

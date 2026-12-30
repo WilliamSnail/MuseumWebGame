@@ -4,7 +4,7 @@
 
 ## 〇、週一和每天都壹樣的開頭
 
-0. `npm run day:plan`：今天要做什麼、這週是不是揭露週，一次看完（它只讀檔，不寫）。開好分支（第 1 步）以後再 `npm run day:new` 建今天的骨架（**週一連這週的 `week.json` 骨架也一起建**：title、theme、question、summary、lines、5 個 weekly 空殼；新一季頭一週 summary 第壹行已經寫好「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」；要填的寫「待寫」，`day:check --strict` 擋；已經有檔不覆蓋）。
+0. 週一 `npm run day:plan`：要做什麼、是不是揭露週（只讀檔，不寫）；週二起看 `day:brief`。開好分支（第 1 步）以後再 `npm run day:new` 建今天的骨架（**週一連這週的 `week.json` 骨架也一起建**：title、theme、question、summary、lines、5 個 weekly 空殼；新一季頭一週 summary 第壹行已經寫好「📖 主線第 N 季〈季名〉開始：第壹章〈章名〉」；要填的寫「待寫」，`day:check --strict` 擋；已經有檔不覆蓋）。
 1. 在 repo 的最新 `main` 開一個分支：`claude/週劇情-2026-W47`（週一）或 `claude/週劇情-2026-W47-d3`（每天）。
    - 週中才發現缺 `week.json`：用 `npm run day:new -- --date <那週週一>` 補建。
    - 新一季第一週要在帳本 `lines` 加 `main-sN`。
@@ -73,7 +73,7 @@
 **步驟**
 1. `npm run day:brief`：今天只讀這張（這週的故事、昨天留的、今天的事、一定要有的）。看完先用一句話說出「因為什麼，今天發生什麼」；說不出來，先去讀昨天的 `dN.json`，還是不行就照第五節開 Issue，不要硬寫。
 2. 查昨天到清晨為止的新聞，寫進 `market`，順便挑一個梗。時事進不進劇情、`靈感來源.md` 怎麼寫，看一之十二「時事」。
-3. `npm run day:new` 建骨架，寫 `dN.json`：先寫書，再寫房間和特展，最後寫任務和公佈欄。必寫句原樣放，`san` 照配。寫法照「放膽寫、自查、讀順」三步（一之十二）。
+3. `npm run day:new` 建骨架，寫 `dN.json`：先寫書，再寫房間和特展，最後寫任務和公佈欄。必寫句原樣放，`san` 照配。寫法照三步（一之十二）。
 4. 有新畫就跑 `npm run svg -- content/weeks/<週>/dN.json`，用 Read 打開 PNG 看過。
 5. 照 `day:brief` 最下面的五點自己對一遍，改完再送讀者（第三節的每天上線前試讀）。
 6. 留給明天：（`--fact`、`--open` 寫日期，不寫「今天、昨天」，會擋）`npm run day:carry -- save --one "因為…，今天…，回不去的是…" --fact "…" --next "…" --name "叫法=白話交代" --keep-open --open "新開的線" --close "收掉的線"`，再 `npm run ledger -- day --meme "…"`（會順便填 `written`；今天是揭露日也會標好）。`save` 會提醒叫法（第一次出現沒交代、讀者看不懂）：改得了就改今天的字或 `--name` 再存，改完字要重新試讀。
@@ -84,35 +84,36 @@
 
 ## 三、檢查、PR、合併、上線
 
-**`day:check` 會一起查這些，紅了照它印的改**（不用另外跑）：原味（`npm run story:flavor`，決定 0192；正文要有佩佩的東西，蹲、瓜子、運動服就算）、試讀和出處（`read_check`）、同一句話一週最多三天（`repeat_check`）、世界設定和劇本格式（`canon_check`）、線的總表（`npm run story:board`）、追梗（`npm run story:threads`）。
+**`day:check` 會一起查這些，紅了照它印的改**（不用另外跑）：原味（`npm run story:flavor`，決定 0192；正文要有佩佩的東西，蹲、瓜子、運動服就算）、試讀和出處（`read_check`）、同一句話一週最多三天（`repeat_check`，劇本必寫句不算）、世界設定和劇本格式（`canon_check`）、線的總表（`npm run story:board`）、追梗（`npm run story:threads`）。
 
 - **線的總表紅了**（斷線、空太久、收線後沒寫之後）：讓那條線今天出現一句、而且接到別條線；或在 `content/story/registry.json` 那條加 `back: [{ week, what }]`、`after`。改不了照第五節開 Issue 交延伸劇情世界。
 - **佩佩克蘇魯的感受**：佩佩出場時要真的出場；不出現克蘇魯、拉萊耶這類名字（`read_check` 擋）。PR 說明的「自查」那行答四題：小東西帶出來、關鍵碎片兩處、公文是被改變不是有人在遮、好笑還在（寫法看 `docs/規劃/劇情/克蘇魯範本.md`）。
 
 ### 每天上線前試讀
 
-寫完今天的檔，跑 `node tools/content/story/read_check.cjs --day <週>/dN` 出題本和讀者說明，派四位讀者（sonnet），讀者說明整份貼進題目，每位只給他那份題本。過了、用 `--day-record` 記了才開 PR（2026-12-19 起 `npm test` 會擋）。讀者派不出來照第五節。
+寫完今天的檔，跑 `node tools/content/story/read_check.cjs --day <週>/dN` 出題本和讀者說明（印「先別派讀者」就先改到過），派四位讀者（sonnet），讀者說明整份貼進題目，每位只給他那份題本。過了、用 `--day-record` 記了才開 PR（`npm test` 會擋）。讀者派不出來照第五節。
 
 - **冷讀書**讀「書」：只有今天的書。用一句話說書在講什麼、照原句列出不懂的字、哪一頁開始跟不上。
-- **一般玩家**讀「記不住」：前幾天只有前情和公佈欄，今天是全文。
+- **一般玩家**讀「記不住」：前幾天只有前情和公佈欄，今天是全文。另問：照公佈欄去找，找得到嗎？
 - **漏看玩家**讀「漏看」：只有今天。照原句列出不懂的名字，數今天有幾條怪事（同一個原因的算一條）。遊戲本身的字（`read_check.cjs` 的 `GAME_WORDS`）、市場新聞、理智檢定、今天別處交代過的不算。
 - **流水帳讀者**讀「當天」：前面看過的全文加今天，看連不連貫。
 - **過關**：每位打 0～10，覺得還不行就打 6 分以下。四位都 7 分以上，漏看玩家的不懂不超過 3 個、怪事不超過 6 條。各自問什麼在 `read_check.cjs` 的 `DAY_BRIEF`，出題本時會印。
-- **不到就改了再讀**：說看不懂的句子、各自獨立的小異象先刪。意見打架時「書要單讀也懂」優先（重講的設定改短、不刪）。看不懂的名字在必寫句裡：必寫句不改，在今天別的地方（公佈欄、書的第一頁、任務的交代）補半句。改過字要重讀。
+- **不到就改了再讀**：說看不懂的句子、各自獨立的小異象先刪。意見打架時「書要單讀也懂」優先（重講的設定改短、不刪）。看不懂的名字在必寫句裡：必寫句不改，在今天別的地方（公佈欄、書的第一頁、任務的交代）補半句。改過要重讀。
 - **記分數**：`--day-record <週>/dN 冷讀書=8 一般玩家=8 漏看玩家=8 流水帳讀者=8 不懂=帽架、牆後數數 怪事=5 輪=2`。不懂寫漏看玩家列的原句，用「、」隔開；沒有就寫 `不懂=`。
-- **沒過不能停**（翊文 12-20）：不限輪數，每輪換新讀者。改的順序：先刪讀者點名、跟主線無關的獨立小段（必寫句以外）；再在必寫句旁補半句交代；每本書每一頁開頭接回今天的主線；叫法照前幾天改。改到第 8 輪還有人不到 7 分，每位都有 5 分以上、不懂和怪事各多 2 以內，就照最好的那一輪上線（`輪=8` 以上才算，紀錄標 `floor`），同一天開 Issue 寫還差什麼。連這個都不到才走備援。
+- **沒過不能停**：不限輪數，每輪換新讀者。改的順序：先刪讀者點名、跟主線無關的獨立小段（必寫句以外）；再在必寫句旁補半句交代；每本書每一頁開頭接回今天的主線；叫法照前幾天改。改到第 8 輪還有人不到 7 分，每位都有 5 分以上、不懂和怪事各多 2 以內，就照最好的那一輪上線（`輪=8` 以上才算，紀錄標 `floor`），同一天開 Issue 寫還差什麼。連這個都不到才走備援。
 - **寫的時候先避開**：指前幾天的東西寫出展品名或在哪裡，不用內部叫法；當天新的怪事只有今天那一件（第二節），上面的 6 條是上線門檻，不是配額。
 
 ### 檢查和上線
 
-1. **`npm run day:check -- --strict`**（也可以 `npm run day:check:strict`；11-16 起排程用這個）：壹次跑完所有內容檢查（週包、帳本、揭露節奏、NPC、名單打包、**館外地圖打包**、日誌、預約公告），再加「**今天一定要有的**」，最後印壹張過／沒過的清單；沒過就照改。`--strict` **只看今天**（照 `day:plan` 的今天判斷，`--date` 可以指定），舊的週不追溯。沒過會擋的有：
+1. **`npm run day:check -- --strict`**：壹次跑完所有內容檢查（週包、帳本、揭露節奏、NPC、名單打包、**館外地圖打包**、日誌、預約公告），再加「**今天一定要有的**」，最後印壹張過／沒過的清單；沒過就照改。`--strict` **只看今天**（照 `day:plan` 的今天判斷，`--date` 可以指定），舊的週不追溯。沒過會擋的有：
    - 今天的檔有沒有（週一還有 `week.json`）、還有沒有骨架留下的「待寫」；
+   - 公佈欄每句的 `boardSee` 對得到（`board_see.cjs`）；
    - 至少 1 條 `clue`、至少 1 幅 `svg` 新畫、平日要有 `market`（真的沒有合適的：加 `--allow-no-market`，並在 PR 說明寫原因）；
    - **留給明天的 carry**（12-21 起，決定 0203）：帳本 `weeks.<週>.carry.dN` 的 `one`、`facts`、`next`、`names`、`open` 都填了，`open` 不超過 5 條（`tools/content/day/carry.cjs`）；
    - **劇本講清楚了沒**（W52 起）：帳本這週的 `script.story`（這週到底在講什麼、誰是誰）和每天的 `because` 都有（`tools/content/day/brief.cjs`）。缺了照劇本的必寫句整理出來；整理不出來就是劇本有洞，開 Issue；
    - **同一招太多次**（`tools/content/day/tic_check.cjs`，W52 起）：溫的 2、腳跟和蹲 5、「看完了？」2、括號裡的你 3、秤 2、沒有人 3、八下 2（一天的上限，劇本必寫句、讀懂、財報新聞、`real` 不算）。先看數字：`node tools/content/day/tic_check.cjs --week <週>`。超過就換成看得到的變化，不要只換同義字；
    - 帳本 `weeks.<週>.memes` 有「dN：」開頭的今天那行（真的搜不到梗：加 `--allow-no-meme`，並在 PR 說明寫原因）；週一還要有 `main／ties／news／question／motifs／hooks`（`hooks` 存 carry 時會自動寫）、`unit`、`unitRole`；
-   - **揭露日**（`revealBeats` 排在今天）：今天的檔放的 clue 數量夠（帳本 `channels` 有幾個要 clue 的地方），而且帳本那筆已經改 `revealed`、`revealedOn` 是今天、`clues` 填了（`npm run ledger -- reveal` 會做）；
+   - **揭露日**（`revealBeats`）：今天的檔放的 clue 數量夠（帳本 `channels` 有幾個要 clue 的地方），而且帳本那筆已經改 `revealed`、`revealedOn` 是今天、`clues` 填了（`npm run ledger -- reveal` 會做）；
    - **週日**：結局書、主線章節書（`main-sN`）、`week.json` 的 `answer`；回聲週的週日還要 `main.units[].written` 填了（`ledger -- written`）；
    - **館外地圖**：`content/map/館外.json` 改了卻沒打包進 `shared/world/map_data.js`（`node tools/content/pack/map_pack.cjs`；`day:check` 加 `--fix` 會直接幫你打包，名單 `npc_roster.js` 也是）。這項不加 `--strict` 也會擋。
    - 檢查程式的**警告**（到期還沒收的伏筆、重複的新聞元素、季節線的章到週日還沒放書、沒寫 `ties`）不擋，照貼進 PR（`day:pr` 會自動貼）。
@@ -122,7 +123,7 @@
    - 這次加了什麼（週包、這天的書、任務、特展、新的房間）。
    - 靈感來源表（週一）。
    - 檢查程式的警告。
-   - **本機測試怎麼跑（11-16 起）**：這個分支改到的檔案**全部是內容**（`content/`、`docs/維護日誌/`（公告在 `content/notices/`，已包含在 `content/` 裡）、`.claude/`，加上從 content 打包出來的 `shared/npc/roster.js`、`shared/world/map_data.js`）時，ship 會印壹行「這次只改內容……跳過本機的 npm test 和 build」，改跑 `npm run day:check`（要過才繼續）。CI 和合併後的部署照樣跑全套，安全網還在。**只要有任何程式檔（`web/`、`shared/` 其他檔、`functions/`、`tools/`、`test/`、`package.json`）就照舊本機全跑**；想強制全跑加 `--full`。排程平常只動內容，所以通常會跳過；真的要改程式的 PR（例如改 `shared/story/holidays.js` 的節日）會自動全跑。
+   - **本機測試怎麼跑（11-16 起）**：這個分支改到的檔案**全部是內容**（`content/`、`docs/維護日誌/`（公告在 `content/notices/`，已包含在 `content/` 裡）、`.claude/`，加上從 content 打包出來的 `shared/npc/roster.js`、`shared/world/map_data.js`）時，ship 會印壹行「這次只改內容……跳過本機的 npm test 和 build」，改跑 `npm run day:check`（要過才繼續）。CI 和合併後的部署照樣跑全套，安全網還在。**只要有任何程式檔（`web/`、`shared/` 其他檔、`functions/`、`tools/`、`test/`、`package.json`）本機只跑快檢查和改到的測試，整套測試和打包交給 CI**；要在本機全跑加 `--full`。排程平常只動內容，所以通常會跳過。
 4. **測試過就自己合併**（決定 0024、0031；`npm run ship` 會做），合併就會自動部署（幾分鐘）。合併前跟最新的 `main` 壹起測過（內容 PR 由 CI 測）。
 5. 合併後打開正式版看壹下（`pepe-museum.web.app`）：這週的公告、今天的書。看不到就照第四節。
 6. **Discord** 由第 3 點指令的 `--after-deploy` 發（翊文 2026-11-11，部署成功才跑）。今日館訊 08:30 以後才發：清晨叫的這次不會發，定時那條會補。印了 `部署後：…`、沒有 `✗ 部署後的指令失敗了` 就好，不要再手動發。印了 `✗` 才在確認部署成功後手動 `gh workflow run discord-scheduled.yml --ref main`；部署失敗就不要發，在最後的回報寫清楚。
@@ -171,7 +172,7 @@
 可以（每天一兩樣，跟這週的線有關）：
 
 - 已經過關的樓層多一間房間、可以找的東西、書頁（用遊戲已經有的房間種類組出來，`content/README.md` 第四節）。
-- 地下（一之八）：場景（`cellarScene`、`fetch` 任務）排程不寫，審過的在帳本 `extend.weeks.<週>.cellar`，`day:new` 會原樣放好；`cellarWeek`（這週主場、慢慢變的那樣東西）、館外地圖變了那天的 `map` 任務也是。舊的今日怪物 `cellar` 不寫。
+- 地下（一之八）：場景（`cellarScene`、`fetch` 任務）排程不寫，審過的在帳本 `extend.weeks.<週>.cellar`，`day:new` 會原樣放好（庫存的機關房 `st-…` 也一樣）；`cellarWeek`（這週主場、慢慢變的那樣東西）、館外地圖變了那天的 `map` 任務也是。舊的今日怪物 `cellar` 不寫。
 - 今日特展的畫：用 `svg` 畫全新的（`content/README.md` 第九節），或用已經有的畫法換參數（`art`）。
 - 書、每日任務、每週任務、公告的那一行。
 - 獎勵只能用固定的東西（技能書、急救箱、材料），數量在預算裡。房間的獎勵可以多寫技能成長（`"skill": "偵查"`，一週最多 2 間，`content/README.md` 第四節）。

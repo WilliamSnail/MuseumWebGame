@@ -17,6 +17,7 @@ import "../css/panels/party.css"; // 邀請、隊伍、一起融合（多人版 
 import "../css/rooms/coop.css"; // 合作地下收藏庫（多人版 M4，11-09）
 import "../css/panels/visit.css"; // 參觀館友的展廳、送佩佩（多人版 M2，11-09）
 import "../css/rooms/funday.css"; // 趣味節日（決定 0044）
+import "../css/panels/weekcard.css"; // 每週主打圖卡（決定 0286）
 import "../css/panels/signin.css"; // 每日簽到、簽到日曆、節日的外觀（11-09，決定 0030）
 import "../css/panels/story.css"; // 每週劇情：書架的頁籤、今日特展、本週異狀、每週劇情面板（11-09）
 import "../css/panels/admin.css"; // 管理員介面（只看不改，決定 0033）
@@ -28,7 +29,16 @@ import "../css/panels/events.css"; // 限時活動（決定 0041）
 import "../css/rooms/casino/casino.css"; // Hamachi 賭場（決定 0040）
 import "../css/rooms/casino/casino_bj.css"; // 賭場牌桌重新設計（11-21）：左邊直排遊戲欄、橢圓牌桌、圓籌碼（前綴 bj-）
 import "../css/rooms/casino/seats.css"; // 多人牌桌的座位（12-23，同桌 21 點、德州；前綴 seats-）
+import "../css/rooms/casino/race.css"; // 佩佩賽跑（決定 0265，前綴 race-）
+import "../css/rooms/casino/race_3d.css"; // 佩佩賽跑的立體跑道（12-26，前綴 r3-）
 import "../css/rooms/casino/holdem.css"; // 德州的立體桌（12-23，接在 seats.css 後面；前綴 hd-）
+import "../css/rooms/casino/holdem_open.css"; // 德州開著的桌（決定 0267，前綴 hdo-）
+import "../css/rooms/casino/holdem_gift.css"; // 德州賭神版的開幕禮卡（前綴 hdg-）
+import "../css/rooms/casino/holdem_reveal.css"; // 德州賭神版的顯影特效、立體搓牌、立體道具小圖（前綴 hdv、hdq；接在 holdem.css 後面）
+import "../css/rooms/casino/holdem_tune.css"; // 德州賭神版的出場曲選曲列（決定 0274，前綴 hd-tune）
+import "../css/rooms/casino/holdem_meta.css"; // 元宇宙眼鏡：小卡兩顆鈕、小助理、習慣卡、名牌發亮（12-28）
+import "../css/rooms/casino/holdem_full.css"; // 德州手機坐滿：誰都不蓋公共牌和自己的牌（12-28）
+import "../css/rooms/casino/seat_ask.css"; // 旅客來問「可以坐嗎？」的小卡（決定 0241，前綴 sa-，接在 holdem.css 後面）
 import "../css/rooms/casino/blackjack.css"; // 21 點的牌桌（12-23 整個重造，前綴 blackjack-）
 import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
 import "../css/rooms/casino/casino_side_phone.css"; // 手機的賭場：打開銀行、我的帳戶時蓋滿整個賭場（12-23）
@@ -49,6 +59,8 @@ import "../css/rooms/crate_wall.css"; // 入口牆上掛的：標題、卷軸、
 import "../css/rooms/crate_pick.css"; // 選隊員
 import "../css/rooms/crate_hat.css"; // 地下的隊員掛吊牌（決定 0231，還沒打開）
 import "../css/rooms/crate_gift.css"; // 壹起下去的活動送的東西（決定 0236）
+import "../css/rooms/crate_parcel.css"; // 寶箱箱底的布包
+import "../css/rooms/crate_hp.css"; // 地下的體力、理智
 import "../css/rooms/crate_walk.css"; // 走進房間的那壹段
 import "../css/rooms/crate_room.css"; // 劇情的房間、試煉的卡片
 import "../css/rooms/lobby_layer.css"; // 大廳細光、圖鈕、疊圖
@@ -91,7 +103,7 @@ import "../css/core/foil.css"; // 閃卡（12-24，core/ui_foil.js）；要在 o
 import "../css/rooms/codex.css"; // 圖鑑室照大小換排法（12-24）；要在 onescreen、foil 之後
 import "../css/rooms/codex_wall.css"; // 圖鑑的牆：壹種長相壹格（12-24，字首 cxw-）；要在 codex.css 之後
 import "../css/rooms/gallery_book.css"; // 館藏名冊（rooms/gallery/gallery_book.js）
-import "../css/rooms/gallery_wall.css"; import "../css/rooms/gallery_bid.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
+import "../css/rooms/gallery_wall.css"; import "../css/rooms/gallery_bid.css"; import "../css/rooms/gallery_plate.css"; // 畫廊的看板和牆（12-23，rooms/gallery/）
 import "../css/rooms/hall.css"; // 展廳（12-23，rooms/hall/）
 import "../css/rooms/map.css"; // 館外地圖（11-16，ui_map.js）
 import "../css/panels/npccard.css"; // 旅客卡（11-16，ui_npc_card.js）
@@ -102,6 +114,7 @@ import "../css/panels/walk.css"; // 黑白格小房間（ui_walk.js）
 import "../css/panels/walk_after.css"; // 小房間推開以後（walk_after.js）
 import "../css/panels/lookup.css"; // 抬頭（ui_lookup.js）
 import "../css/panels/vote.css"; // 全館投票（11-28，ui_vote.js）：要放在 lobby2、today、pass、board 後面
+import "../css/core/under_frame.css"; // 圖還沒載完，框裡先有底色（12-25）。要放在各廳的樣式後面
 import "../css/core/landscape.css"; // 手機橫拿的版面和直拿的提示（決定 0043）。要蓋掉排在它前面的樣式
 
 import "./art.js";
@@ -120,6 +133,7 @@ import "../panels/ui_party.js"; // 邀請、隊伍、一起融合（多人版 M3
 import "../rooms/ui_trace.js"; // 留下痕跡（留言牌、影子、幽影，11-09）
 import "../rooms/ui_coop.js"; // 舊的合作地下留下來的：看以前的探險報告、館友小卡的「邀請壹起打地下收藏庫」
 import "../panels/ui_hat_news.js"; // 帽子打開那天的說明卡（12-24，決定 0231）
+import "../panels/ui_weekcard.js"; // 每週主打圖卡和大廳小牌（決定 0286）
 import "../panels/ui_signin.js"; // 每日簽到、簽到日曆、節日特展（11-09，決定 0030）
 import "../panels/ui_scene.js"; // 幕（12-18）：規則在 shared/story/scenes.js；ui_story 叫它
 import "../panels/ui_walk.js"; // 黑白格小房間（三步）
@@ -148,12 +162,16 @@ import "../fx/ui_sanfx.js"; // 理智 55 以下逐漸多的怪事（11-22）
 import "../fx/ui_lyrics.js"; // 深夜大廳歌曲的字幕（11-21）
 import "../rooms/casino/ui_casino_live.js"; // 實況和斗內：聽 casinoLive、跳感謝、大廳的「正在實況」（決定 0053）
 import "../rooms/casino/ui_casino.js";
-import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、轉盤、差壹畫（翊文 11-21）
+import "../rooms/casino/holdem_tune.js"; // 德州賭神版的出場曲（決定 0274）
+import "../rooms/casino/ui_casino_holdem.js"; // 德州撲克 2 人桌（決定 0150）；牌桌切換欄的順序就是這幾行的順序：21 點、德州、賽馬、轉盤（翊文 12-26）
+import "../rooms/casino/ui_casino_race.js"; // 賽馬（程式裡叫 race，決定 0265；NUM.casino.race.on 沒開以前不出現）
 import "../rooms/casino/ui_casino_wheel.js"; // 佩佩轉盤（決定 0150，牌桌頁籤的遊戲；要放在 ui_casino.js 後面）
+import "../rooms/casino/ui_casino_diner.js"; // 餐車（12-25 重新設計；要放在 ui_casino.js 後面）
 import "../rooms/casino/ui_casino_econ.js"; // 拚經濟小遊戲「追加預算」（決定 0200；要放在 ui_casino.js 後面）
 import "../rooms/casino/ui_casino_miscount.js"; // 差壹畫（決定 0150） // Hamachi 賭場（決定 0040）：規則在 shared/casino/，伺服器在 functions/casino/core.js
 import "./ui_orient.js"; // 手機直拿時請玩家轉橫、橫拿的版面在 css/core/landscape.css（決定 0043）
 import "../panels/ui_discord.js"; // 我的帳號裡的「綁定 Discord」（決定 0051）：伺服器在 functions/discord/link.js，規則在 shared/discord/core.js
+import "../panels/ui_npc_chat.js"; // 旅客的聊聊（決定 0262）
 import "../panels/ui_npc_card.js";
 import "../rooms/ui_map.js"; // 圖書館的「地圖」頁籤（11-16）；放在旅客卡後面（用 npcName） // 旅客卡（11-16）：點旅客名字看狀況；放在用到的檔前面
 import "../rooms/ui_hallnow.js";

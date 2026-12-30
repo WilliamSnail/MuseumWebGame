@@ -13,7 +13,7 @@
 * { box-sizing: border-box; }
 html { font-size: var(--fs); -webkit-text-size-adjust: 100%; }
 body.font-s { --fs: 14px; } body.font-m { --fs: 16px; } body.font-l { --fs: 19px; }
-body { margin: 0; background: var(--wallNow); color: var(--ink); font-family: var(--font); font-size: 1rem; line-height: 1.7; transition: background 1.4s ease; min-height: 100vh; }
+body { margin: 0; background: var(--wallNow); color: var(--ink); font-family: var(--font); font-size: 1rem; line-height: 1.7; transition: background 1.4s ease; min-height: 100vh; min-height: 100svh; } /* 兩句都要：iPhone 的 100vh 是工具列收起來的高，比看得到的多 40px，不該捲的畫面也能捲（12-25）。字級略過：這行的 1rem 是舊的 */
 button, input, textarea, select { font: inherit; color: inherit; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -73,8 +73,8 @@ textarea.code { width: 100%; font-family: Consolas, monospace; font-size: .75rem
 .nav-drawer-link.on { color: var(--accent); }
 
 /* ----- 房間 ----- */
-#room { overflow-x: clip; min-height: calc(100vh - var(--nav-h)); padding: 36px 44px calc(var(--status-real, var(--status-h)) + 56px); max-width: 1640px; margin: 0 auto; } /* 12-24 從 1320 放寬，跟畫廊、手作坊壹樣：1707 的視窗本來兩邊各空 235 */
-body:not(.room-frame-on) #room { padding: 0; max-width: none; min-height: 100vh; }
+#room { overflow-x: clip; min-height: calc(100vh - var(--nav-h)); min-height: calc(100svh - var(--nav-h)); padding: 36px 44px calc(var(--status-real, var(--status-h)) + 56px); max-width: 1640px; margin: 0 auto; } /* 12-24 從 1320 放寬，跟畫廊、手作坊壹樣：1707 的視窗本來兩邊各空 235 */
+body:not(.room-frame-on) #room { padding: 0; max-width: none; min-height: 100vh; min-height: 100svh; }
 .room-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 26px; }
 .room-head h1 { font-weight: 200; letter-spacing: .18em; font-size: 2rem; margin: 0; line-height: 1.2; }
 .room-head .sub { flex: 1 1 320px; margin: 0; }
@@ -147,7 +147,7 @@ button.st-item { cursor: pointer; min-height: 44px; }
 .st-toggle { display: none; }
 
 /* ----- 1 開場 ----- */
-.t-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 20px; }
+.t-wrap { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 20px; }
 .t-name { font-weight: 200; font-size: clamp(44px, 9vw, 104px); letter-spacing: .3em; margin: 0 0 0 .3em; line-height: 1.15; animation: fadein 2.2s ease both; }
 .t-en { letter-spacing: .8em; font-size: .8rem; color: var(--sub); margin: 14px 0 0 .8em; animation: fadein 2.2s .6s ease both; }
 .t-tag { color: var(--sub); margin: 34px 0 40px; animation: fadein 1.6s 1.2s ease both; }
@@ -373,21 +373,22 @@ body.holding .note-card:not(.done) { border-style: dashed; border-color: var(--a
 
 /* ----- 13 結局 ----- */
 .scr-ending { background: #fff; }
-.end-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 24px; gap: 8px; }
+.end-wrap { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 24px; gap: 8px; }
 .end-title { font-weight: 200; letter-spacing: .4em; font-size: clamp(30px, 6vw, 56px); margin: 0 0 30px .4em; animation: fadein 2s ease both; }
 .end-lines p { margin: 0 0 10px; font-size: 1.05rem; line-height: 2; }
 .end-stats { display: flex; gap: 48px; margin: 30px 0 24px; flex-wrap: wrap; justify-content: center; min-height: 70px; }
 .end-stats div { display: flex; flex-direction: column; align-items: center; }
 .end-stats b { font-size: 2rem; font-weight: 200; font-variant-numeric: tabular-nums; }
 .end-stats span { color: var(--sub); font-size: .8125rem; }
-.dark-wrap { position: relative; min-height: 100vh; background: #0B0B0D; overflow: hidden; }
+.dark-wrap { position: relative; min-height: 100vh; min-height: 100svh; background: #0B0B0D; overflow: hidden; }
 .dark-hint { position: absolute; left: 0; right: 0; top: 44%; text-align: center; color: #6D6A64; letter-spacing: .2em; margin: 0; z-index: 61; pointer-events: none; }
 .dark-door { position: absolute; width: 120px; height: 192px; transform: translate(-50%, -50%); background: none; border: 0; padding: 0; cursor: pointer; }
 .dark-door svg { width: 100%; height: 100%; }
 
 /* ----- 小遊戲、問句 ----- */
 .mini-layer { position: fixed; inset: 0; z-index: 80; background: rgba(250,250,247,.82); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 20px; }
-.mini-card { background: #fff; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.12); padding: 28px 30px; width: min(520px, 100%); display: flex; flex-direction: column; gap: 14px; }
+/* 小卡要多寬，只給 --card-w。不要自己寫 width: 94vw：外面那層左右各留 20，會比可用的寬還寬，整張偏右（12-25） */
+.mini-card { background: #fff; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.12); padding: 28px 30px; width: min(var(--card-w, 520px), 100%); display: flex; flex-direction: column; gap: 14px; }
 .mini-card h2 { font-weight: 300; letter-spacing: .2em; margin: 0; }
 .mix-row { display: flex; align-items: center; justify-content: center; gap: 26px; }
 .swatch-big { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: .75rem; text-shadow: 0 1px 2px rgba(0,0,0,.3); }

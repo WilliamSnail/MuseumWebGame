@@ -22,6 +22,11 @@ jobs:
   # 判斷不出來、手動部署、中間有別包先合進 main，一律照跑）。測試沒過 → test 紅 → deploy 不會跑（needs）。
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: # 分三份同時跑（跟 ci.yml 一樣）；deploy 的 needs 會等三份都過
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     outputs:
       skip_tests: ${{ steps.gate.outputs.skip_tests }}
     permissions:
@@ -30,6 +35,7 @@ jobs:
       pull-requests: read # 這個 commit 屬於哪個 PR
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         with:
           fetch-depth: 0 # 要讀得到 merge commit 的 parent（PR head）
       - id: gate
@@ -57,14 +63,16 @@ jobs:
       # 部署前的最後一道：不看改了什麼，全套（test/tools/ci_skip.test.cjs 會確認這裡沒有跳過的開關）
       - name: 測試（規則、內容、特效、模組、日誌格式；全套）
         if: steps.gate.outputs.skip_tests != 'true'
-        run: npm test
+        run: npm test -- --part ${{ matrix.part }}/3
 
   # 裝套件＋打包：跟 test 同時跑，結果（dist）用 artifact 交給 deploy；node_modules 用 cache（key 是兩個 lock 檔的 hash）。
   # 這裡沒有任何 secrets。
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+        timeout-minutes: 3
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -94,6 +102,7 @@ jobs:
   deploy:
     needs: [test, prepare] # 兩個都成功才部署（test 被跳過也算成功；test 紅了、prepare 紅了都不部署）
     runs-on: ubuntu-latest
+    timeout-minutes: 60 # 寬一點：不能部署到一半被切掉（平常 2 分鐘）
     permissions:
       contents: read
       actions: write # 部署完叫預約公告那支（最後一步）
@@ -108,6 +117,7 @@ jobs:
         if: env.HAS_KEY != 'true'
         run: echo "還沒在 GitHub Secrets 放 FIREBASE_SERVICE_ACCOUNT，這次不部署。"
       - uses: actions/checkout@v5
+        timeout-minutes: 3
         if: env.HAS_KEY == 'true'
       - uses: actions/setup-node@v5
         if: env.HAS_KEY == 'true'
@@ -178,6 +188,8 @@ jobs:
           # Discord 發頻道要用的（決定 0051 第二步）：翊文放在 GitHub Secrets。沒放就不寫，Functions 那邊沒有就不發、不報錯
           DC_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DC_CHANNEL: ${{ secrets.DISCORD_CHANNEL_ID }}
+          # 公告的小入口（決定 0293）：鑰匙的 SHA-256。沒放就不寫，入口回 503，部署照常
+          AN_HASH: ${{ secrets.YUGA_BOT_ANNOUNCE_KEY_HASH }}
         run: |
           # 部署完（不管成不成功）一定刪掉金鑰和 functions/.env。這段不要開指令追蹤、不要 echo 任何金鑰
           trap 'rm -f "$RUNNER_TEMP/sa.json" functions/.env' EXIT
@@ -188,6 +200,11 @@ jobs:
           if [ -n "$tok" ] && [ -n "$chan" ]; then
             printf 'DISCORD_BOT_TOKEN=%s\nDISCORD_CHANNEL_ID=%s\n' "$tok" "$chan" > functions/.env
           fi
+          an=$(printf '%s' "$AN_HASH" | tr -d '[:space:]')
+          # 貼錯（大寫、少字、貼成別的）就不寫，紀錄只說對不對，不印內容
+          if printf '%s' "$an" | grep -Eqx '[0-9a-f]{64}'; then printf 'ANNOUNCE_KEY_HASH=%s\n' "$an" >> functions/.env; echo "公告鑰匙的雜湊：格式對，寫進設定了"
+          elif [ -n "$an" ]; then echo "::warning::公告鑰匙的雜湊格式不對（要 64 個小寫十六進位字），這次沒寫，公告入口會回 503"
+          else echo "公告鑰匙的雜湊：沒有放"; fi
           if [ "${{ steps.fnh.outputs.need }}" = "false" ]; then
             echo "函式這包${{ steps.fnh.outputs.why }}（指紋 ${{ steps.fnh.outputs.hash }}），這次只部署網頁和規則" | tee -a "$GITHUB_STEP_SUMMARY"
             npx firebase deploy --project prod --only hosting,firestore,database --non-interactive --force

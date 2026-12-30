@@ -151,6 +151,12 @@ const hatsPay = (P, paid) => Object.keys(paid).forEach(k => { const bag = hatBag
 // 哪裡給素材（規劃第三節，數字在 NUM.hats.give）：hatGiveOf 只看給什麼，{ id, n } 或 null（還沒打開、自由模式）；hatGive 真的放進背包。壹天幾次由叫的地方管
 const HAT_GIVE = { sign: "cloth", task: "cloth", win: "cloth", chest: "clasp", week: "clasp" };
 export const hatGiveOf = (P, why) => { const n = NUM.hats.open && !hatsOff(P) && HAT_GIVE[why] ? Math.max(0, Math.floor(+NUM.hats.give[why]) || 0) : 0; return n ? { id: HAT_MATS[HAT_GIVE[why]], n } : null; };
+// 直接送帽布（圖鑑小頁獎勵）：還沒打開帽子素材就不送，回 0
+export function hatCloth(P, n) {
+  if (!NUM.hats.open || !(n > 0)) return 0;
+  if (!hatsIsBox(P.story)) P.story = {}; if (!hatsIsBox(P.story.bag)) P.story.bag = {};
+  P.story.bag[HAT_MATS.cloth] = Math.max(0, Math.floor(+P.story.bag[HAT_MATS.cloth]) || 0) + n; return n;
+}
 export function hatGive(P, why) {
   const g = hatGiveOf(P, why); if (!g) return null;
   if (!hatsIsBox(P.story)) P.story = {}; if (!hatsIsBox(P.story.bag)) P.story.bag = {};

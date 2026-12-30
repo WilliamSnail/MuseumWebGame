@@ -13,13 +13,17 @@ import { describePepe, fromKey, isCapMat, isFree, nowMs } from "../../../shared/
 import { canFuseOne, fusionLeft, fusionPrice } from "../../../shared/core/systems.js";
 import { PARTY, canStartParty, fixParty, partyMembers } from "../../../shared/social/party.js";
 import { NET } from "../core/net_firebase.js";
+import { SAVE_LATE } from "../core/save_wait.js";
+import { INVITES } from "../../../shared/social/invites.js";
 import { visitorName } from "../../../shared/social/visitors.js";
 import { ADDONS, FRIEND_ACTIONS, P, PANELS, SAVE, collectionItems, go, itemHTML, titleOfId, titleTag, useProfile } from "../core/ui_core.js"; import { UI, btn, h, note, quietNotices, snd } from "../core/ui_dom.js";
 import { closeBoards, overlay } from "./ui_board.js";
 import { hatKeepRow } from "./ui_hatkeep.js";
 import { learnText } from "../../../shared/core/shop.js";
 
-const KIND_TEXT = { fusion: "壹起融合", board: "壹起下地下收藏庫", table: "壹起玩 21 點" };
+// 每一種邀請的字和規則在 shared/social/invites.js
+const kindText = k => (INVITES[k] ? INVITES[k].text : "");
+const needsChallenge = k => !(INVITES[k] && INVITES[k].casino); // 賭場的都不用挑戰模式，只要登入
 // 別種隊伍的框（合作地下在 ui_coop.js 登記）：{ cellar: { open(pid), isOpen(pid), say(m) } }。這個檔不 import 它，不然會繞圈
 export const PARTY_HOOKS = {};
 const canFuseHere = () => !!P && !isFree(P);
@@ -42,7 +46,7 @@ function drawInvites() {
     const rows = [...outgoing.values()].map(o => h("p", { class: "inv-out-row" },
       h("span", null, "等 ", h("b", null, o.toNick), " 回覆"), h("span", { class: "inv-left", dataset: { exp: String(o.expires) } }, `還有 ${secLeft(o.expires)} 秒`)));
     const kinds = new Set([...outgoing.values()].map(o => o.kind)); // 通常只有一種；兩種都有就只寫「邀請送出了」
-    const card = h("div", { class: "inv-card inv-out", role: "status" }, h("p", { class: "inv-sub" }, kinds.size === 1 ? `${KIND_TEXT[[...kinds][0]] || ""}的邀請送出了` : "邀請送出了"), rows);
+    const card = h("div", { class: "inv-card inv-out" + ([...outgoing.values()].every(o => o.listed) ? " inv-listed" : ""), role: "status" }, h("p", { class: "inv-sub" }, kinds.size === 1 ? `${kindText([...kinds][0])}的邀請送出了` : "邀請送出了"), rows);
     if (outCard && outCard.isConnected) outCard.replaceWith(card); else box.prepend(card);
     outCard = card;
   } else if (outCard) { outCard.remove(); outCard = null; }
@@ -73,16 +77,25 @@ function dropIncoming(iid) {
 function dropOutgoing(iid) { if (iid && outgoing.delete(iid)) drawInvites(); }
 
 // ---------- 邀請 ----------
-export async function sendInvite(friend, kind) {
-  if (kind !== "table" && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能邀請館友${KIND_TEXT[kind] || ""}。`, "bad"); return; } // table：賭場同桌，只要登入
+// listed：從名單按的，鈕自己會變「邀請送出了」，手機上右下角那張提示就不出（會蓋住名單）
+export async function sendInvite(friend, kind, listed) {
+  if (needsChallenge(kind) && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能邀請館友${kindText(kind)}。`, "bad"); return false; }
   try {
-    await NET.flush().catch(() => {});
     const r = await NET.call("invite", { to: friend.id, kind });
-    outgoing.set(r.iid, { toNick: r.toNick, expires: r.expires, kind });
+    outgoing.set(r.iid, { toNick: r.toNick, expires: r.expires, kind, listed });
     drawInvites();
-  } catch (e) { snd("error"); note(e.message || "邀請送不出去。", "bad"); }
+    return true;
+  } catch (e) { snd("error"); note(e.message === "不認得的邀請" ? "伺服器還沒更新好，晚壹點再邀。" : e.message || "邀請送不出去。", "bad"); return false; }
 }
-FRIEND_ACTIONS.push({ id: "fuse", label: "邀請壹起融合", show: p => p.status !== "offline" && canFuseHere(), run: p => sendInvite(p, "fusion") });
+// 要自己走過去的邀請（賽馬）：現在走不開就回原因。邀請卡留著，不能為了過去丟掉打到壹半的牌
+function cantGo() {
+  if (!P) return "先選參觀者進館，再按接受。";
+  if (UI.screen === "crate") return "你在地下收藏庫裡，上來以後再按接受。";
+  return Object.values(PARTY_HOOKS).some(k => k.sitting && k.sitting()) ? "你還開著牌桌，打完離桌以後再按接受。" : "";
+}
+// 館友小卡上的「邀請…」鈕：鈕上的字讀 invites.js 那張表。在哪個檔登記照舊（順序就是小卡上的順序）；show 是這個玩法自己的條件，離線的壹律不給
+export const cardInvite = (kind, id, show) => FRIEND_ACTIONS.push({ id, label: INVITES[kind].card, show: p => p.status !== "offline" && show(p), run: p => sendInvite(p, kind) });
+cardInvite("fusion", "fuse", () => canFuseHere());
 
 // 通用的遊戲內即時提示卡（11-17 翊文：「可以類似的做一個收到信的立即提示嗎?」「或重複用同一個提示功能?」「對這種in game 提示之後應該可以重複用」）
 //   跟被邀請同壹個地方（右下角）、同樣的卡、會響鈴。新的即時提示都用這張：ADDONS.noticeCard(...)（ui_core 不能 import 這個檔，所以掛在 ADDONS）
@@ -116,28 +129,30 @@ ADDONS.mailCard = mailCard;
 
 // 被邀請：右下角一張卡
 export function inviteCard(m) { // export：tools/check/ui_states.cjs 量邀請卡用
-  if (incoming.some(x => x.m.iid === m.iid)) return;
+  const kind = INVITES[m.kind];
+  if (!kind || incoming.some(x => x.m.iid === m.iid)) return; // 這個網頁不認得的邀請：不顯示，讓它自己過期
   const more = h("p", { class: "inv-more" });
-  const card = h("div", { class: "inv-card inv-in", role: "alertdialog", "aria-label": `${m.from.nick} 邀請你${KIND_TEXT[m.kind] || ""}`, dataset: { iid: m.iid } },
-    h("p", { class: "inv-t" }, h("b", null, m.from.nick), ` 邀請你${KIND_TEXT[m.kind] || ""}`),
-    m.kind === "fusion" ? h("p", { class: "inv-sub" }, "兩個人各放壹隻佩佩，做出來的那隻兩個人都拿到；各扣各的靈感和融合次數。") : null,
-    m.kind === "board" ? h("p", { class: "inv-sub" }, "同壹張地圖，各動各的燈和佩佩。理智各扣各的。") : null,
-    m.kind === "table" ? h("p", { class: "inv-sub" }, "Hamachi 賭場：同壹張桌、同壹副牌，各下各的注，輪流要牌。") : null,
-    m.kind !== "table" && comeBack() ? h("p", { class: "inv-sub" }, `接受就換回「${visitorName(comeBack())}」。`) : null,
+  const card = h("div", { class: "inv-card inv-in", role: "alertdialog", "aria-label": `${m.from.nick} 邀請你${kind.text}`, dataset: { iid: m.iid } },
+    h("p", { class: "inv-t" }, h("b", null, m.from.nick), ` 邀請你${kind.text}`),
+    kind.sub ? h("p", { class: "inv-sub" }, kind.sub) : null,
+    m.ed === "god" ? h("p", { class: "inv-sub" }, "這桌是賭神版：對手可以看你的牌。") : null,
+    needsChallenge(m.kind) && comeBack() ? h("p", { class: "inv-sub" }, `接受就換回「${visitorName(comeBack())}」。`) : null,
     h("div", { class: "inv-btns" }, btn("接受", () => reply(true), "primary small"), btn("婉拒", () => reply(false), "small"),
       h("span", { class: "inv-left", dataset: { exp: String(m.expires) } }, `還有 ${secLeft(m.expires)} 秒`)),
     more);
   async function reply(accept) {
+    const why = accept && kind.game ? cantGo() : "";
+    if (why) { note(why, "bad"); return; }
     dropIncoming(m.iid);
     drawInvites();
     let back = false;
-    if (accept && m.kind !== "table" && comeBack()) { back = true; if (P) go("lobby", {}, { action: false }); useProfile("challenge"); go("lobby", {}, { action: false }); } // 先用原本的模式離開：手作坊擲完骰還沒按確認的，離開時會做好，要做進自由模式那一份
-    if (accept && m.kind !== "table" && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能${KIND_TEXT[m.kind] || "壹起玩"}（這次先婉拒了）。`, "bad"); accept = false; }
+    if (accept && needsChallenge(m.kind) && comeBack()) { back = true; if (P) go("lobby", {}, { action: false }); useProfile("challenge"); go("lobby", {}, { action: false }); } // 先用原本的模式離開：手作坊擲完骰還沒按確認的，離開時會做好，要做進自由模式那一份
+    if (accept && needsChallenge(m.kind) && !canFuseHere()) { note(`要先用挑戰模式的參觀者進館，才能${kind.text}（這次先婉拒了）。`, "bad"); accept = false; }
     try {
-      if (accept) await NET.flush().catch(() => {});
-      const r = await NET.call("inviteReply", { iid: m.iid, accept });
+      const r = await NET.call("inviteReply", { iid: m.iid, accept, god: true, game: true });
       if (back && PANELS.dailyRecovery) await PANELS.dailyRecovery(); // 今天第一次進館要擲的心情先擲完；公佈欄、簽到不跳，下次進館再說
-      if (accept && r.pid) { closeBoards(); /* 公佈欄開著的話會蓋在上面，看不到已經進隊了（12-24） */ if (PARTY_HOOKS[m.kind]) PARTY_HOOKS[m.kind].open(r.pid); else openParty(r.pid); }
+      if (accept && kind.game) { if (ADDONS.openCasinoGame) await ADDONS.openCasinoGame(kind.game); }
+      else if (accept && r.pid) { closeBoards(); /* 公佈欄開著的話會蓋在上面，看不到已經進隊了（12-24） */ if (PARTY_HOOKS[m.kind]) PARTY_HOOKS[m.kind].open(r.pid); else openParty(r.pid); }
     } catch (e) { snd("error"); note(e.message || "回覆不了。", "bad"); }
   }
   incoming.push({ m, card, more });
@@ -247,7 +262,7 @@ export function openParty(pid) {
       : h("p", { class: "pt-hint" }, "收藏裡還沒有佩佩：先去手作坊做壹隻。");
     const readyBtn = mine.ready
       ? btn("取消準備", () => act("ready", { ready: false }), "small")
-      : btn("準備好了", async () => { await NET.flush().catch(() => {}); act("ready", { ready: true }); }, "primary small", { disabled: !chosen || !!why });
+      : btn("準備好了", async () => { if (await NET.saved()) act("ready", { ready: true }); else { snd("error"); note(SAVE_LATE, "bad"); } }, "primary small", { disabled: !chosen || !!why });
     return h("div", { class: "pt-mine" },
       h("p", { class: "pt-cost" }, `融合壹次至少 ${price} 靈感（你有 ${P.insp}；兩隻愈稀有愈貴，對方那隻也算）・今天還能融合 ${left} 次`),
       list, chosen && isCapMat((fromKey(chosen) || {}).帽子) ? h("p", { class: "pt-hint" }, "這頂鴨舌帽不會遺傳給小孩。") : null, chosen ? hatKeepRow(partyMembers(party).flatMap(x => x.pick.slice(0, 1)), !!mine.noHat, on => { snd("click"); act("nohat", { on }); }) : null, h("div", { class: "pt-mine-btns" }, why ? h("p", { class: "pt-hint pt-warn" }, why) : null, readyBtn));
@@ -299,7 +314,7 @@ async function partyNotice(m) {
   if (!p || p.phase === "closed" || !meId || !p.members[meId]) return;
   if (view && view.pid === m.pid) return; // 讀的時候已經打開了
   // 在門口（還沒選參觀者）、自由模式：放不了佩佩，就退出這一隊，隊友會看到我離開了（不然他會一直等）
-  if (p.kind !== "table" && !canFuseHere()) { NET.call("partyAction", { pid: m.pid, act: "leave" }).catch(() => {}); return; }
+  if (needsChallenge(p.kind) && !canFuseHere()) { NET.call("partyAction", { pid: m.pid, act: "leave" }).catch(() => {}); return; }
   say();
   if (PARTY_HOOKS[p.kind]) PARTY_HOOKS[p.kind].open(m.pid); else openParty(m.pid);
 }
@@ -308,8 +323,9 @@ NET.on("message", m => {
   if (m.t === "invited") inviteCard(m);
   else if (m.t === "invite_closed") {
     dropOutgoing(m.iid);
-    note(m.reason === "declined" ? `${m.by || "對方"} 婉拒了邀請。` : m.reason === "full" ? `${m.by || "對方"} 想加入，可是隊伍滿了。` : "邀請結束了。");
-  } else if (m.t === "party" && m.pid) partyNotice(m).catch(() => {});
+    note(m.reason === "declined" ? `${m.by || "對方"} 婉拒了邀請。` : m.reason === "full" ? `${m.by || "對方"} 想加入，可是隊伍滿了。` : m.reason === "came" ? `${m.by || "對方"} 接受了，正在過來。` : "邀請結束了。");
+  } else if (m.t === "holdemJoin") { if (PARTY_HOOKS.holdem) PARTY_HOOKS.holdem.joinReply(m); }
+  else if (m.t === "party" && m.pid) partyNotice(m).catch(() => {});
 });
 // 登出：卡片、隊伍的框都收掉（不用通知伺服器，登出了也叫不動）
 NET.on("logout", () => {

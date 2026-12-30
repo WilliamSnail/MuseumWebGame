@@ -1,7 +1,7 @@
 // 財報各行業景氣的白話摘要（11-20）：node test/stock/market_summary.test.cjs
 const assert = require("assert");
 const { load } = require("../load_shared.cjs");
-const G = load();
+const G = load(); G.casInSecret("測試用的祕密");
 let pass = 0, fail = 0;
 const T = (n, f) => { try { f(); pass++; } catch (e) { fail++; console.log("FAIL", n, "\n   ", e.message); } };
 const m = (name, band) => ({ name, band });

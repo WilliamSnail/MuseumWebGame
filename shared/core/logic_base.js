@@ -10,7 +10,7 @@ import { CLIENTS, CLIENT_COMMENTS, COMMISSION_POOL, NEW_EXHIBITS, STORY_CHAPTERS
 import { BOOK_SEQUELS, CLIENT_LINES, MORE_CHAPTERS } from "./systems_text.js";
 import { CELLAR, CHAPTER4 } from "../cellar/text.js";
 import { holidayExhibitById, holidaysOn } from "../story/holidays.js";
-import { NO_HAT, hatFor, hatOpened, hatReach, hatUse, hatsOut, isUsedHat } from "../social/hatcraft.js";
+import { NO_HAT, hatCloth, hatFor, hatOpened, hatReach, hatUse, hatsOut, isUsedHat } from "../social/hatcraft.js";
 export { isCapMat, isUsedHat } from "../social/hatcraft.js";
 
 // ---------- 小工具 ----------
@@ -30,6 +30,43 @@ export function copyKeepHidden(o) {
   const c = JSON.parse(JSON.stringify(o));
   if (o && typeof o === "object" && c && typeof c === "object") for (const k of Object.getOwnPropertyNames(o)) if (!Object.prototype.propertyIsEnumerable.call(o, k)) Object.defineProperty(c, k, { value: o[k], enumerable: false, configurable: true, writable: true });
   return c;
+}
+// 伺服器的亂數種子共用的一支。day：這筆亂數屬於哪一個遊戲日
+export const SECRET_SEED_FROM = "2026-12-28";
+const shaK = [], shaH = [];
+for (let n = 2; shaK.length < 64; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; } if (!p) continue; if (shaH.length < 8) shaH.push((Math.sqrt(n) % 1) * 4294967296 >>> 0); shaK.push((Math.cbrt(n) % 1) * 4294967296 >>> 0); }
+export function sha256Hex(text) {
+  const s = unescape(encodeURIComponent(String(text).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, m => (m.length === 2 ? m : "\uFFFD")))), len = s.length, words = new Array((((len + 8) >> 6) + 1) * 16).fill(0);
+  for (let i = 0; i < len; i++) words[i >> 2] |= s.charCodeAt(i) << (24 - (i % 4) * 8);
+  words[len >> 2] |= 0x80 << (24 - (len % 4) * 8); words[words.length - 2] = Math.floor(len / 0x20000000); words[words.length - 1] = (len * 8) | 0;
+  const H = shaH.slice(), w = new Array(64), rot = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < words.length; o += 16) {
+    for (let i = 0; i < 64; i++) w[i] = i < 16 ? words[o + i] : (w[i - 16] + (rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >>> 10))) | 0;
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + shaK[i] + w[i]) | 0, t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; });
+  }
+  return H.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+const shaSeen = new Map(); // 算過的記著
+export function secretKey(text, day) {
+  const s = String(text);
+  if (!(String(day || "") >= SECRET_SEED_FROM)) return s;
+  let v = shaSeen.get(s);
+  if (v === undefined) { if (shaSeen.size > 20000) shaSeen.clear(); shaSeen.set(s, (v = sha256Hex(s))); }
+  return v;
+}
+export const secretSeed = (text, day) => { const k = secretKey(text, day); return k === String(text) ? hashStr(k) : parseInt(k.slice(0, 8), 16); };
+// 一串亂數（0～1）：一塊塊抽
+// 伺服器祕密的壹份，給不能 import shared/stock/in.js 的檔用；只由 casInSecret 寫
+let SRV_SECRET = "";
+export function srvSecret(s) { if (s) SRV_SECRET = s; return SRV_SECRET; }
+export function secretRng(text) {
+  let n = 0, h = "", i = 8;
+  return () => { if (i === 8) { h = sha256Hex(`${text}|${n++}`); i = 0; } return parseInt(h.slice(i * 8, ++i * 8), 16) / 4294967296; };
 }
 export const hashStr = t => [...String(t)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
 export const num = n => Number(n).toLocaleString("en-US");
@@ -658,6 +695,31 @@ export function badgeEarned(P, id) {
     default: return false;
   }
 }
+// 一種心情的小頁全亮過（P.codexPaid）：送那個心情的裝飾。每次都查，裝飾上線以前就滿的人也補得到
+export const codexMoodPages = (P, mood) => baseOpts("顏色").filter(c => P.codexPaid && P.codexPaid[mood + "|" + c]).length;
+function codexDecoPay(P) {
+  if (isFree(P)) return [];
+  const got = LIMITED_ITEMS.filter(it => it.from === "album" && !it.soon && codexMoodPages(P, it.mood) === baseOpts("顏色").length && !(P.limited && P.limited.got && P.limited.got[it.id]));
+  if (!got.length) return [];
+  // 直接記在 P.limited.got（跟 signin.js 的 grantLimited 給裝飾一樣）：這支不能 import signin.js，它 import 這支
+  if (!P.limited) P.limited = { got: {}, wear: {}, stock: {} };
+  if (!P.limited.got) P.limited.got = {};
+  got.forEach(it => { P.limited.got[it.id] = todayStr(); });
+  return [{ type: "codexDeco", ids: got.map(it => it.id) }];
+}
+// 圖鑑小頁（心情×顏色）全亮：靈感、帽布，一頁一次。改版前就滿的頁第一次算到時一起補（一則事件）。自由模式不給
+function codexPagePay(P, cores) {
+  if (isFree(P)) return [];
+  const full = baseOpts("帽子").length * baseOpts("姿勢").length, seen = {};
+  cores.forEach(ck => { const p = Object.fromEntries(CORE_CATS.map((c, i) => [c, ck.split("|")[i]])), id = p.心情 + "|" + p.顏色; (seen[id] || (seen[id] = new Set())).add(p.帽子 + "|" + p.姿勢); });
+  const pages = Object.keys(seen).filter(id => seen[id].size === full && !(P.codexPaid && P.codexPaid[id]));
+  if (!pages.length) return [];
+  if (!P.codexPaid) P.codexPaid = {};
+  pages.forEach(id => { P.codexPaid[id] = todayStr(); });
+  const insp = NUM.codexPage.insp * pages.length;
+  P.insp += insp;
+  return [{ type: "codexPage", pages, insp, cloth: hatCloth(P, NUM.codexPage.cloth * pages.length) }];
+}
 export function progressEvents(P) {
   const ev = [];
   BADGES.forEach(b => {
@@ -684,6 +746,7 @@ export function progressEvents(P) {
       ev.push({ type: "row", cat: c, opt: v, roll: r, gain });
     }
   }));
+  ev.push(...codexPagePay(P, cores), ...codexDecoPay(P));
   // 章節、展品
   allChapters().map(c => c.id).filter(id => id > 1).forEach(id => { if (chapterOpen(P, id) && !P.news["ch" + id]) { P.news["ch" + id] = true; P.news.origin = true; ev.push({ type: "chapter", id }); } });
   EXHIBITS.filter(e => e.unlock).forEach(e => { if (exhibitOpen(P, e) && !P.news["ex" + e.id]) { P.news["ex" + e.id] = true; P.news.gallery = true; ev.push({ type: "exhibit", id: e.id }); } });
@@ -803,6 +866,8 @@ export const hasUp = (P, id) => !!(P && P.upgrades && P.upgrades[id]);
 export const cellarFloor = n => (typeof CELLAR !== "undefined" ? CELLAR : []).find(f => f.floor === n) || null;
 // 帽子壞了的（0%）多 out，pick 的帽子寫「沒有」：房間的好處、代價都看 pick，就壹起停了。要牠本來的樣子看 key
 export function teamItems(P, keys) { const out = hatsOut(P); return (keys || []).map(k => { const e = P.pepes[k]; return e ? { kind: "pepe", key: k, pick: out[k] ? Object.assign({}, fromKey(k), { 帽子: NO_HAT }) : fromKey(k), perfect: !!e.perfect, ...(out[k] ? { out: true } : {}) } : null; }).filter(Boolean); }
+// 正在走的那壹趟：只有劇情的房間、試煉（有 extra）還在用。別的是舊的地下（12-22 以前）留在存檔裡的，回 null
+export const roomRun = r => (r && typeof r === "object" && r.extra && typeof r.extra === "object" ? r : null);
 export function canStartCellar(P, floor, keys) {
   if (!cellarFloor(floor)) return { ok: false, reason: "這一層還沒開放" };
   if (floor > (P.cellar.best || 0) + 1) return { ok: false, reason: `要先走過 B${floor - 1}` };
@@ -840,6 +905,8 @@ export function sequelCondition(P, s) {
   if (s.need === "cellarEnd") return !!(P.cellar && P.cellar.best >= 5);
   return false; // idleOrigin（在圖書館什麼都不做）、codexBeyond（圖鑑最後壹格的下壹格）：畫面那邊直接打開
 }
+// 固定的書封面上多出來的小牌子（book.mark = { from, tag, line }）：日期到了才回傳。日子用遊戲的日子（早上 5 點換日）
+export function bookMark(book, day = todayStr()) { const m = book && book.mark; return m && day >= m.from ? m : null; }
 export const sequelOpen = (P, s) => isFree(P) || !!(P.keys && P.keys[s.id]);
 export function unlockSequel(P, id) {
   const s = bookSequels().find(x => x.id === id);

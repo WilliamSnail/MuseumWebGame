@@ -99,6 +99,7 @@
 .gv-acts .btn { min-height: 32px; }
 .gv-away { color: #7C6B52; }
 .gv-say { margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(58, 36, 18, .08); font-size: .9375rem; line-height: 1.5; animation: gv-pop .25s ease-out 1; }
+.gv-s { display: block; } .gv-s + .gv-s { margin-top: 6px; } .gv-s.aside { opacity: .68; } /* 小故事：手機上壹句會折兩行，句和句之間要分得出來（美術統籌 12-25） */
 .gv-say.gv-note { font-style: italic; }
 .gv-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(176, 122, 31, .5); font-size: .875rem; }
 .gv-ask.done { opacity: .7; }
@@ -193,6 +194,6 @@
 b.gv-tap, small.gv-tap { position: relative; padding: 13px 8px; margin: -13px -8px; text-decoration: underline dotted; text-underline-offset: 3px; }
 b.gv-tap:hover, small.gv-tap:hover, b.gv-tap:focus-visible, small.gv-tap:focus-visible { text-decoration-style: solid; }
 .tkc-av.gv-tap:hover, .tkc-av.gv-tap:focus-visible { outline: 2px solid #E7C06A; outline-offset: 2px; }
-.mini-card.gv-open { width: min(420px, 94vw); }
+.mini-card.gv-open { --card-w: 420px; }
 .rtk-g b.gv-tap { padding-inline: 0 16px; margin-inline: 0 -16px; } /* 任務條左邊會切掉，只往右邊撐 */
 .tkc-ghead b.gv-tap { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; margin: -8px 0; padding: 0; }

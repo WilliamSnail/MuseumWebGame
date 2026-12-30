@@ -3,6 +3,7 @@
 //  做法：鏡頭和燈都不動，轉的是地圖。站著的東西本來就對著鏡頭，只要換位置，不用轉身；招式、帽子的動作也照舊。
 //    makeTurn()      → { a（現在轉了幾度，弧度）, set(a), go(x, z) 地圖上的點轉到哪, back(x, z) 倒過來 }
 //    wallK(a)        後面的牆多高（1 ＝原本，轉到前面就矮成 LOW_K，不擋到人）
+//    sideK(a, 左邊的)  斜角中間那截高的側牆多高
 //    wide(a)         離原本的角度多遠（0～1），畫面大小照這個慢慢換，整圈都同樣大
 //    quarter(a)      寫著字的記號要轉幾個直角，字才不會倒著
 //    lens(…)         鏡頭放哪、要裝得下多寬多高（鏡頭本來就偏 6 度，手機不偏）
@@ -13,6 +14,8 @@ export const LOW_K = 0.336, FULL = Math.PI * 2; // LOW_K：1.25 高的牆剩 0.4
 const smooth = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
 export const wrap = a => { a %= FULL; return a > Math.PI ? a - FULL : a <= -Math.PI ? a + FULL : a; }; // 收成 −180～180 度
 export const wallK = a => LOW_K + (1 - LOW_K) * smooth((Math.cos(a) - 0.05) / 0.4);
+// 斜角中間那截高的側牆：left ＝在場地左邊。轉到前面會擋到人，比後牆早變矮
+export const sideK = (a, left) => Math.min(wallK(a), LOW_K + (1 - LOW_K) * smooth((0.64 - Math.sin(a) * (left ? 1 : -1)) / 0.38));
 export const wide = a => smooth(Math.abs(wrap(a)) / 0.7);
 export const quarter = a => { const q = Math.round(wrap(a) / (Math.PI / 2)); return q === -2 ? 2 : q; };
 // 電腦上地圖轉壹點點，看得到架子的側面，高低才分得出來（翊文 12-24：「稍微一點點點的轉個角度」）；手機格子小，不轉
@@ -32,6 +35,12 @@ export function cellAt(px, py, { list, at, ex, ez, skip }) {
   const det = ex[0] * ez[1] - ex[1] * ez[0];
   for (const [x, y] of list) { if (skip(x, y)) continue; const [cx, cy] = at(x, y), dx = px - cx, dy = py - cy; if (Math.abs((dx * ez[1] - dy * ez[0]) / det) <= 0.5 && Math.abs((ex[0] * dy - ex[1] * dx) / det) <= 0.5) return { x, y }; }
   return null;
+}
+// 點在牠的身體上，算不算點到牠。dx、up：離牠腳下往旁邊、往上多遠；k：牠多大；cw、ch：壹格多寬、多高
+//   free：點到的那格走得到。牠只留身體中間那條（格子寬的壹半、到身高的四分之三），兩邊和頭頂讓給後面那格，不然正後面那格整個點不到（12-25 量 82 張圖，34 張有）
+export function onBody(dx, up, k, cw, ch, free) {
+  const tall = k * ch * 1.2; if (up < -6) return false;
+  return free ? Math.abs(dx) <= cw * 0.25 && up <= tall * 0.75 : Math.abs(dx) <= k * cw * 0.36 + 4 && up <= tall;
 }
 // v 在 u 的正前方幾格（從玩家看過去）：0 不是，1 緊貼著，2 隔壹格
 export function ahead(go, u, v) { const [dx, dz] = go(v.x - u.x, v.y - u.y); return Math.abs(dx) > 0.5 || dz < 0.6 ? 0 : dz < 1.5 ? 1 : dz < 2.4 ? 2 : 0; }

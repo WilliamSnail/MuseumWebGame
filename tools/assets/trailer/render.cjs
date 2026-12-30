@@ -48,6 +48,7 @@ function ffmpeg(list) {
   if (r.status !== 0) throw new Error("ffmpeg 失敗：" + (r.stderr || "").slice(-1500));
 }
 
+{ const h = require("../../dev/heavy.cjs"); h.low(); h.waitTurn("預告片輸出"); }
 (async () => {
   if (!fs.existsSync(path.join(SHOTS, "lobby.png"))) { console.error("先跑 shots.cjs 照畫面"); process.exit(1); }
   fs.mkdirSync(FRAMES, { recursive: true }); fs.mkdirSync(OUTDIR, { recursive: true });

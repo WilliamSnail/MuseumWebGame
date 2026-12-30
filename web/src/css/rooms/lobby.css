@@ -6,7 +6,7 @@ html.new-lobby-on { scrollbar-gutter: stable; }
 html.new-lobby-on:has(.nav-drawer:not([hidden])) { overflow: hidden; } /* 選單打開時後面的大廳不要跟著捲（兩層捲，12-23） */
 
 /* ---------- 頂欄：每格壹張彩色的圖（翊文 11-11 生的 assets/nav/_sheet-16.jpg；原本的圓形外圈讓圖案太小，拿掉了） ---------- */
-.new-lobby-on #nav .nav-link > .ic, .new-lobby-on #nav .menu-btn > .ic { width: 30px; height: 30px; opacity: 1; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.new-lobby-on #nav .nav-link > .ic, .new-lobby-on #nav .menu-btn > .ic { width: 36px; height: 36px; opacity: 1; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .new-lobby-on #nav .nav-link > .ic svg, .new-lobby-on #nav .menu-btn > .ic svg { display: none; }
 .new-lobby-on #nav .nav-link[data-room="lobby"] > .ic { background-image: url(/lobby/nav-lobby.webp); }
 .new-lobby-on #nav .nav-link[data-room="gallery"] > .ic { background-image: url(/lobby/nav-gallery.webp); }
@@ -29,9 +29,61 @@ html.new-lobby-on:has(.nav-drawer:not([hidden])) { overflow: hidden; } /* 選單
 .new-lobby-on #nav .nav-link > .ic { transition: transform .15s, filter .15s; }
 body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.reduce-motion #nav .nav-link > .ic { transition: none; }
 
+/* 選單清單：畫的圖示和線條圖示放一樣寬的格子，字從同一條線開始 */
+.new-lobby-on .nav-drawer .md-item > .ic { width: 26px; display: inline-flex; align-items: center; justify-content: center; }
+/* 打開的選單清單：用跟上排壹樣做法的圖（12-25）；聲音、設定是開關，照舊是線條圖示 */
+.new-lobby-on .nav-drawer .md-item[data-room="lobby"] > .ic { background: url(/lobby/nav-lobby.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="lobby"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="gallery"] > .ic { background: url(/lobby/nav-gallery.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="gallery"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="origin"] > .ic { background: url(/lobby/nav-origin.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="origin"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="workshop"] > .ic { background: url(/lobby/nav-workshop.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="workshop"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="fusion"] > .ic { background: url(/lobby/nav-fusion.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="fusion"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="pillow"] > .ic { background: url(/lobby/nav-pillow.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="pillow"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="hall"] > .ic { background: url(/lobby/nav-hall.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="hall"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="codex"] > .ic { background: url(/lobby/nav-codex.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="codex"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="cellar"] > .ic { background: url(/lobby/nav-cellar.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="cellar"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="casino"] > .ic { background: url(/lobby/nav-casino.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="casino"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="bank"] > .ic { background: url(/lobby/nav-bank.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="bank"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item[data-room="office"] > .ic { background: url(/lobby/nav-office.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item[data-room="office"] > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-casino > .ic { background: url(/lobby/nav-casino.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-casino > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-today > .ic { background: url(/lobby/nav-today.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-today > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-account > .ic { background: url(/lobby/nav-pass.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-account > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-board > .ic { background: url(/lobby/nav-board.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-board > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-shop > .ic { background: url(/lobby/nav-shop.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-shop > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-mail > .ic { background: url(/lobby/nav-mail.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-mail > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-bag > .ic { background: url(/lobby/nav-bag.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-bag > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-cal > .ic { background: url(/lobby/nav-calendar.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-cal > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-story > .ic { background: url(/lobby/nav-story.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-story > .ic svg { display: none; }
+.new-lobby-on .nav-drawer .md-item.md-rank > .ic { background: url(/lobby/nav-rank.webp) center/contain no-repeat; width: 26px; height: 26px; }
+.new-lobby-on .nav-drawer .md-item.md-rank > .ic svg { display: none; }
+
 /* 圖示在上、字在下（加了圓形底座比較寬，橫排放不下全部的房間） */
 @media (min-width: 861px) and (min-height: 501px) {
-  .new-lobby-on #nav .nav-link { flex-direction: column; gap: 1px; padding: 3px 4px; font-size: .72rem; letter-spacing: .04em; line-height: 1.15; }
+  .new-lobby-on #nav .nav-link { flex-direction: column; gap: 0; padding: 1px 4px; font-size: .72rem; letter-spacing: .04em; line-height: 1.15; } /* 字級略過：原本就是這個大小，上排十七格要放得下 */
+  .new-lobby-on #nav .nav-link .nav-fresh { top: 2px; left: calc(50% + 12px); } /* 掛在圖示右上角，不蓋主體（12-25） */
+  /* 紅點和數字往下收，整顆在畫面裡（12-25） */
+  .new-lobby-on #nav .nav-board.has-seal .nb-seal, .new-lobby-on #nav .nav-board.has-dot .nb-dot { top: 2px; left: calc(50% + 12px); }
+  .new-lobby-on #nav .nav-link > .nt-n, .new-lobby-on #nav .nav-link > .ns-n { top: 1px; }
 }
 /* ---------- 版面：導覽圖＋右邊壹欄 ---------- */
 /* 大廳的標題留給朗讀，畫面上收起來（高度留給導覽圖） */
@@ -48,6 +100,7 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 .l2-ev-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #F3E6C4; }
 .l2-ev-t small { color: #CDB98C; margin-left: 4px; }
 .l2-ev-d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #CDB98C; font-size: .78rem; }
+.l2-ev { container: lobby-ev / inline-size; } @container lobby-ev (max-width: 480px) { .l2-ev-w { display: none; } } /* 窄的只寫活動的效果；後面那句氣氛的話放不下，會把效果也擠成「…」（12-25，1091 寬） */
 .l2-mates { cursor: pointer; }
 .l2-live { width: 10px; height: 10px; border-radius: 50%; background: url(/lobby/dot-green.webp) center/cover; flex: none; }
 .l2-mlist { display: flex; gap: 6px; }
@@ -80,6 +133,57 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 /* 「新」：名字標籤的左上角（翊文 11-11） */
 .l2-new { position: absolute; top: -.95em; left: -.5em; padding: 0 5px; line-height: 1.5; font-size: .7rem; font-weight: 700; color: #2A1A0C; letter-spacing: 0;
   background: linear-gradient(180deg, #F3DE9E, #C9A55A); border-radius: 3px; box-shadow: 0 0 0 1px #6E5020, 0 2px 4px rgba(0,0,0,.4); transform: rotate(-6deg); }
+/* 本週主打（決定 0286，甲）：紅底白邊，顏色跟「本週 N 件」小牌、三張卡壹樣；是房間按鈕的壹部分，按它就是進那間 */
+.l2-wk { position: absolute; left: 4%; top: 4%; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 2px solid #FBF4E2; border-radius: 4px; background: #A2312A; color: var(--parch); box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  font-size: clamp(.68rem, 1vw, .9rem); line-height: 1.35; white-space: nowrap; }
+.l2-wk.cutl { left: calc(var(--wl) - 8px); }
+.l2-wk b { font-weight: 800; }
+.l2-wk .wkc-fan i { width: 9px; height: 12px; border-width: 1px; }
+.l2-room[data-room="bank"] .l2-wk { left: auto; right: 3px; } /* 銀行太小，名牌的「新」佔了左上 */
+/* 牌子跟著房間寬度縮：拿掉圖示 → 分兩行 → 字再小。不蓋到右上角的人數 */
+.l2-room.has-wk { container-type: inline-size; }
+.l2-room.has-wk .l2-who { top: calc(7% + 1.9em); left: auto; right: 4%; align-items: flex-end; } /* 名牌排右邊、人數下面：左下的「新」讓出來 */
+@container (max-width: 172px) { .l2-wk .wkc-fan { display: none; } }
+@container (max-width: 112px) {
+  .l2-wk { left: 3px; top: 3px; padding: 1px 4px; font-size: .68rem; line-height: 1.15; } /* 字級略過：地圖上的小牌照房間寬度縮 */
+  .l2-wk.cutl { left: calc(var(--wl) - 4px); }
+  .l2-wk b { display: flex; flex-direction: column; align-items: center; }
+}
+@container (max-width: 100px) { .l2-wk { top: 2px; left: 2px; padding: 0 2px; border-width: 1px; font-size: .6rem; line-height: 1.1; } } /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map.port .l2-wk { top: 1px; padding-top: 0; padding-bottom: 0; line-height: 1.05; }
+@container (max-width: 60px) { /* 直拿最窄的兩間（融合室、抱枕工作台）：牌子跟人數排不下，壹行掛在人數下面 */
+  .l2-map.port .l2-wk { top: 24px; left: 1px; font-size: .58rem; } /* 字級略過：地圖上的小牌照房間寬度縮 */
+  .l2-wk b { flex-direction: row; }
+}
+.l2-map.port .l2-room[data-room="bank"] .l2-wk { top: auto; bottom: -8px; left: 50%; right: auto; transform: translateX(-50%); font-size: .58rem; } /* 直拿的銀行：上面是「本週 N 件」，掛下緣 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map.port .l2-room[data-room="bank"] .l2-wk b { flex-direction: row; }
+.l2-map.port .has-wk .l2-tag { bottom: 2%; }
+/* 直拿的房間矮，牌子下面排不下名字（會蓋住房名）：有牌子的房間，館友只留綠點，直的排在牌子和人數中間；名字看右邊的館友欄 */
+.l2-map.port .l2-room.has-wk .l2-who { top: 4px; left: 28px; right: auto; align-items: flex-start; gap: 2px; }
+.l2-map.port .has-wk .l2-who i { display: block; width: 7px; height: 7px; max-width: none; padding: 0; overflow: visible; font-size: 0; line-height: 0; background: none; box-shadow: 0 0 0 1px rgba(20,12,8,.85); border-radius: 50%; }
+.l2-map.port .has-wk .l2-who i::before { display: block; width: 7px; height: 7px; background: #5BE08A; } /* 只剩點：用亮綠，才看得出在線 */
+@container (min-width: 112px) { .l2-map.port .l2-room .l2-who { left: auto; right: 6px; top: 26px; flex-direction: row; } } /* 寬的房間（畫廊）：排在人數下面 */
+@container (max-width: 60px) { .l2-map.port .l2-room .l2-who { left: 2px; } } /* 最窄的：牌子在下面，左上角是空的 */
+.l2-map.port .l2-room[data-room="origin"] .l2-wk { left: 1px; padding: 0 1px; border-width: 1px; font-size: .55rem; letter-spacing: -.3px; } /* 圖書館排壹行：跟「新」錯開 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map.port .l2-room[data-room="origin"] .l2-wk b { flex-direction: row; }
+.l2-map:not(.port) .l2-room:is([data-room="codex"], [data-room="bank"]) .l2-wk { font-size: .68rem; padding: 1px 4px; } /* 小房間排壹行、不放圖示：兩行小字像印章 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map:not(.port) .l2-room:is([data-room="codex"], [data-room="bank"]) .l2-wk b { flex-direction: row; }
+.l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk { left: 3px; top: 3px; padding: 1px 4px; font-size: .68rem; line-height: 1.15; } /* 橫式的展廳最窄：固定兩行 */ /* 字級略過：地圖上的小牌照房間寬度縮 */
+.l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk b { display: flex; flex-direction: column; align-items: center; }
+.l2-map:not(.port) .l2-room[data-room="hall"] .l2-wk .wkc-fan { display: none; }
+/* 矮手機有寵物：打字列讓房間只剩四十幾 px 高，小牌只寫「主打」壹行，才不壓房名 */
+@media (max-width: 430px) and (max-height: 700px) {
+  .l2.has-pet .l2-map.port .l2-room .l2-wk { top: 1px; left: 1px; padding: 0 2px; border-width: 1px; font-size: .55rem; line-height: 1.05; letter-spacing: 0; } /* 字級略過：地圖上的小牌照房間寬度縮 */
+  .l2.has-pet .l2-map.port .l2-room .l2-wk b span:first-child { display: none; }
+  .l2.has-pet .l2-map.port .l2-room .l2-wk .wkc-fan { display: none; }
+  .l2.has-pet .l2-map.port .l2-room:is([data-room="fusion"], [data-room="pillow"]) .l2-wk { top: 17px; border-width: 0 1px; font-size: .5rem; line-height: 1.1; } /* 窄房間：夾在人數和房名中間 */ /* 字級略過 */
+  .l2.has-pet .l2-map.port .l2-room[data-room="bank"] .l2-wk { top: auto; bottom: -12px; left: 50%; right: auto; transform: translateX(-50%); }
+  .l2.has-pet .l2-map.port .l2-room[data-room="origin"] .l2-wk { top: 0; }
+  .l2.has-pet .l2-map.port .l2-room.has-wk:not([data-room="gallery"]) .l2-who { top: 14px; left: 3px; right: auto; flex-direction: row; } /* 館友的點排在「主打」下面，不壓人數 */
+  .l2.has-pet .l2-map.port .l2-room.has-wk:is([data-room="fusion"], [data-room="pillow"]) .l2-who { top: 1px; left: 0; flex-direction: column; }
+  .l2.has-pet .l2-map.port .l2-room.has-wk[data-room="origin"] .l2-who { top: -7px; left: 30px; }
+  .l2.has-pet .l2-map.port .l2-room.has-wk[data-room="bank"] .l2-who { top: 2px; left: 12px; }
+}
 .l2-cellar { position: absolute; display: block; pointer-events: none; }
 .l2-who { position: absolute; top: 7%; left: 5%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }
 .l2-who i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 3px; border-radius: 9px; font-size: .68rem; color: #fff; max-width: 9em; overflow: hidden; text-overflow: ellipsis;
@@ -113,7 +217,6 @@ body.reduce-motion.new-lobby-on #nav .nav-link > .ic, html.new-lobby-on body.red
 .l2-todo.done b { text-decoration: line-through; text-decoration-color: rgba(42,30,22,.5); }
 .l2-todo.done small { padding-right: 34px; }
 body.reduce-motion .l2-todo.on::after, body.reduce-motion .l2-room.is-goal::before { animation: none; opacity: .7; }
-@media (prefers-reduced-motion: reduce) { .l2-todo.on::after, .l2-room.is-goal::before { animation: none; opacity: .7; } }
 .l2-empty { margin: 0; font-size: .85rem; color: #CDB98C; }
 .l2-seals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .l2-seal { border: 0; padding: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; color: inherit; font: inherit; }
@@ -146,7 +249,7 @@ body.reduce-motion .l2-todo.on::after, body.reduce-motion .l2-room.is-goal::befo
 /* ---------- 平板、直的畫面：導覽圖滿寬，右欄搬到下面排兩欄 ---------- */
 @media (max-width: 1000px) and (orientation: portrait), (max-width: 860px) and (min-height: 600px) {
   .l2 { grid-template-columns: 1fr; }
-  .l2-side { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 12px 16px; }
+  .l2-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px 16px; } /* 1fr 會被不換行的任務句子撐開，右欄整排推出畫面（收藏那顆按不到） */
   .l2-pass { grid-column: 1; grid-row: 1; }
   .l2-side > .l2-box:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
   .l2-side > .l2-box:nth-child(3) { grid-column: 1; grid-row: 2; }
@@ -208,6 +311,7 @@ body.reduce-motion .l2-todo.on::after, body.reduce-motion .l2-room.is-goal::befo
 @media (max-width: 760px) and (orientation: portrait) {
   .l2-strips { grid-template-columns: 1fr; }
   .l2-map.port .l2-tag { font-size: clamp(.62rem, 2.6vw, .82rem); bottom: 6%; padding: 1px 7px 1px 2px; gap: 3px; }
+  .l2-map.port .l2-tag.noic { padding-left: 8px; } /* 沒有小圖的名牌：左右壹樣寬 */
   .l2-map.port .l2-tag img { width: 1.3em; height: 1.3em; }
   .l2-map.port .l2-who i { font-size: .6rem; }
   .l2-map.port .l2-me { top: 30%; font-size: .7rem; }

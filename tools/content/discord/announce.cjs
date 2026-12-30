@@ -3,6 +3,9 @@
 //   限時活動開跑（翊文 11-09：「現時活動開跑的時候有辦法能推播嗎」「先做 Discord 和遊戲內通知」，決定 0045）：week.json 的 events 自己會發
 //   預約公告（翊文 11-09：「這些有辦法能排程發布嗎? 幾點發布之類的」「好，加上去」）：下面這段
 //
+// 換手（決定 0293，docs/操作/公告從Homelab發.md）：announce.json 的「外部接手時間」到「外部交回時間」之間的預約公告和活動開跑
+// 由外部的小程式發，這裡永遠不碰（交回空的＝接手以後都是外面的）。兩邊用同一支 ownerOf。
+//
 // 前兩種是固定時間檢查，內容照 content/weeks 走：每天的排程不該動工作流程（雲端排程的權限可能推不上 .github/workflows，整包內容會跟著卡住），
 // 所以不能每場活動排一個時間。活動要開在 EVENT_SLOTS 的時間（tools/content/day/week_check.cjs 會警告）。
 //
@@ -18,6 +21,7 @@
 // node tools/content/discord/announce.cjs          發到時間、還沒發過的（Actions 跑的）
 // node tools/content/discord/announce.cjs --sync   把固定的時間寫進工作流程（改 FIXED_CRONS、PERIODIC_CRON 才要跑）
 // node tools/content/discord/announce.cjs --check  工作流程跟排程檔對不對得上
+// node tools/content/discord/announce.cjs --handover-check origin/main  這個分支改的換手時間行不行（PR 檢查）
 // node tools/content/discord/announce.cjs --any-due  現在有沒有該發還沒發的（有：結束碼 0。部署完用，只看不發）
 // node tools/content/discord/announce.cjs --next       今天還有沒有要等的（330 分鐘內的下一則；有：結束碼 0。清晨部署完用，deploy.yml）
 // node tools/content/discord/announce.cjs --wait       等到那一則的時間再結束（discord-wait.yml 用，等完去叫 discord-scheduled.yml）
@@ -133,7 +137,53 @@ function usCloseEntry(date, addDays, dayFile) {
   const at = `${date} ${DAY_POST_AT}`;
   return { id: `usclose-${date}`, at, atMs: parseAt(at), until: parseAt(`${addDays(date, 1)} 05:00`), isDay: true, make: async () => usCloseWithTalk(await usCloseText(date), dayFile) };
 }
-const eventEntry = ev => ({ id: `event-${ev.id}`, at: `${ev.date} ${ev.from}`, atMs: ev.start - EVENT_EARLY_MIN * MIN, until: ev.end, make: () => eventPost(ev) });
+// ---------- 換手 ----------
+const HANDOVER_KEY = "外部接手時間", RETURN_KEY = "外部交回時間";
+// 兩格有什麼不對（npm test 和 PR 檢查用）
+function handoverProblems(obj) {
+  const bad = [], v = k => (obj && obj[k] !== undefined ? obj[k] : "");
+  for (const k of Object.keys(obj || {})) if (k.startsWith("外部") && k !== HANDOVER_KEY && k !== RETURN_KEY) bad.push(`不認得「${k}」這一格（只有「${HANDOVER_KEY}」「${RETURN_KEY}」）`);
+  for (const k of [HANDOVER_KEY, RETURN_KEY]) if (v(k) !== "" && parseAt(v(k)) == null) bad.push(`「${k}」要寫成 2026-11-10 12:00`);
+  if (!bad.length && v(RETURN_KEY) !== "") {
+    if (v(HANDOVER_KEY) === "") bad.push(`只填了「${RETURN_KEY}」，沒填「${HANDOVER_KEY}」`);
+    else if (parseAt(v(RETURN_KEY)) < parseAt(v(HANDOVER_KEY))) bad.push(`「${RETURN_KEY}」早於「${HANDOVER_KEY}」`);
+  }
+  return bad;
+}
+// { from, to }。from 是 null＝沒換手；to 是 null＝還沒交回。寫錯的那格當空的，印出來
+function handover(obj) {
+  handoverProblems(obj).forEach(p => console.log(`換手的時間寫錯，那一格當成空的：${p}`));
+  const at = k => (obj && obj[k] ? parseAt(obj[k]) : null);
+  const from = at(HANDOVER_KEY), to = at(RETURN_KEY);
+  return { from, to: from != null && to != null && to >= from ? to : null };
+}
+// 這一則歸誰發："github" 或 "external"。今日館訊那幾種永遠是 github；活動看開始時間（不是可以早發的時間）
+function ownerOf(e, { from, to }) {
+  if (from == null || e.isDay) return "github";
+  const t = e.startsMs != null ? e.startsMs : e.atMs;
+  return t >= from && (to == null || t < to) ? "external" : "github";
+}
+// PR 檢查用：這次新填、改過的換手時間要晚於現在 24 小時（裝小程式的那台要先抓到新資料）；接手時間過了就不能清空（清掉的話外面發過的會再發）。
+// 合併以後時間自然會變成過去，所以只看改到的那格
+const LEAD_MS = 24 * 60 * MIN;
+function handoverChangeProblems(before, after, now) {
+  const old = k => (before && before[k]) || "", cur = k => (after && after[k]) || "";
+  const bad = [HANDOVER_KEY, RETURN_KEY].filter(k => cur(k) && cur(k) !== old(k) && parseAt(cur(k)) != null && parseAt(cur(k)) < now + LEAD_MS).map(k => `「${k}」要填 24 小時以後的時間：${cur(k)}`);
+  if (old(HANDOVER_KEY) && !cur(HANDOVER_KEY) && parseAt(old(HANDOVER_KEY)) <= now) bad.push(`「${HANDOVER_KEY}」已經過了，不能清空。要換回來改填「${RETURN_KEY}」`);
+  return bad;
+}
+// 一則要發的全文（外部的小程式也用這支）
+const entryText = e => (e.make ? e.make() : `${e.text}\n\n${footer()}`);
+
+const eventEntry = ev => ({ startsMs: ev.start, id: `event-${ev.id}`, at: `${ev.date} ${ev.from}`, atMs: ev.start - EVENT_EARLY_MIN * MIN, until: ev.end, make: () => eventPost(ev) });
+// 一週的限時活動 → 要發的開跑公告（外部的小程式也用這支）。dir ＝ content/weeks
+function eventEntries(dir) {
+  const G = shared();
+  return fs.readdirSync(dir).filter(n => /^\d{4}-W\d{2}$/.test(n)).sort().flatMap(week => {
+    try { const w = JSON.parse(fs.readFileSync(path.join(dir, week, "week.json"), "utf8")); return w && w.start ? G.cleanEvents(w.events, w.start, week).map(eventEntry) : []; }
+    catch (e) { console.error(`${week}：讀不到 week.json`); return []; }
+  });
+}
 // content/weeks 裡的正式週 → 自動要發的（備用週沒有日期，不算）
 function autoEntries(dir = path.join(ROOT, "content", "weeks")) {
   const G = shared(), out = [];
@@ -186,7 +236,7 @@ async function runDue(entries, posted, now, sender = send) {
   const out = posted.slice(), failed = [];
   for (const e of due) {
     try {
-      const txt = await (e.make ? e.make() : `${e.text}\n\n${footer()}`); // make 可以是非同步的（美股晨間行情要先抓資料）
+      const txt = await entryText(e); // make 可以是非同步的（美股晨間行情要先抓資料）
       if (!txt) { out.push(e.id); console.log(`「${e.id}」今天沒有要發的。`); continue; }
       if (await sender(txt)) { out.push(e.id); console.log(`發了「${e.id}」。`); }
       else failed.push(e.id);
@@ -202,9 +252,12 @@ function nextWait(entries, posted, now) {
   return entries.filter(x => !done.has(x.id) && x.atMs > now && x.atMs - now <= WAIT_MAX_MIN * MIN).sort((a, b) => a.atMs - b.atMs)[0] || null;
 }
 
-const readSchedule = () => parseSchedule(JSON.parse(fs.readFileSync(SCHEDULE_FILE, "utf8")));
+const scheduleObj = () => JSON.parse(fs.readFileSync(SCHEDULE_FILE, "utf8"));
+const readSchedule = () => parseSchedule(scheduleObj());
 // 全部照時間排；同一個時間的，今日館訊在前面
 const allEntries = () => [...autoEntries(), ...readSchedule()].sort((x, y) => x.atMs - y.atMs);
+// 這裡（GitHub）要發的：換手以後的預約公告和活動不在裡面
+const myEntries = () => { const h = handover(scheduleObj()); return allEntries().filter(e => ownerOf(e, h) === "github"); };
 function readPosted() {
   try {
     const v = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
@@ -220,14 +273,22 @@ async function main() {
     console.log(due.length ? due.map(e => `===== ${e.id}\n${e.make ? e.make() : `${e.text}\n\n${footer()}`}`).join("\n\n") : "那個時間沒有要發的。");
     return;
   }
+  if (process.argv.includes("--handover-check")) { // --handover-check origin/main
+    const base = process.argv[process.argv.indexOf("--handover-check") + 1];
+    const old = require("../../dev/child.cjs").execFileSync("git", ["show", `${base}:content/schedule/announce.json`], { cwd: ROOT, encoding: "utf8" });
+    const bad = handoverChangeProblems(JSON.parse(old), scheduleObj(), Date.now());
+    bad.forEach(b => console.log("✗ " + b));
+    if (bad.length) process.exitCode = 1; else console.log("換手時間沒問題。");
+    return;
+  }
   if (process.argv.includes("--any-due")) {
-    const { due } = duePosts(allEntries(), readPosted(), Date.now());
+    const { due } = duePosts(myEntries(), readPosted(), Date.now());
     console.log(due.length ? `有該發的：${due.map(e => e.id).join("、")}` : "沒有該發的。");
     process.exitCode = due.length ? 0 : 1;
     return;
   }
   if (process.argv.includes("--next") || process.argv.includes("--wait")) {
-    const x = nextWait(allEntries(), readPosted(), Date.now());
+    const x = nextWait(myEntries(), readPosted(), Date.now());
     console.log(x ? `下一則「${x.id}」，${x.at}，還有 ${Math.ceil((x.atMs - Date.now()) / MIN)} 分鐘` : `${WAIT_MAX_MIN} 分鐘內沒有要等的`);
     if (!x) { process.exitCode = 1; return; }
     if (process.argv.includes("--wait")) while (Date.now() < x.atMs) await new Promise(r => setTimeout(r, Math.min(x.atMs - Date.now() + 1000, 10 * MIN)));
@@ -244,7 +305,7 @@ async function main() {
     console.log(`寫好了（預約公告 ${entries.length} 則，不用各排時間）。合併之後才會生效。`);
     return;
   }
-  let entries = allEntries();
+  let entries = myEntries();
   if (blockedState(process.env.DEPLOY_STATE, process.env.GITHUB_EVENT_NAME)) { // 內容還沒上線就不說今天有新東西。部署完（或修好）的時候 deploy.yml 會再叫這支
     console.log(`最新的部署還沒成功上線（${process.env.DEPLOY_STATE}），今日館訊先不發。`);
     entries = entries.filter(e => !e.isDay);
@@ -256,4 +317,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, nextWait, WAIT_MAX_MIN, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };
+module.exports = { eventEntries, HANDOVER_KEY, RETURN_KEY, handover, handoverProblems, handoverChangeProblems, ownerOf, entryText, usCloseText, usCloseEntry, usCloseWithTalk, beatEntry, parseAt, parseSchedule, cronOf, scheduleBlock, syncWorkflow, duePosts, runDue, dayEntry, eventEntry, autoEntries, eventSlotOk, nextWait, WAIT_MAX_MIN, deployBroken, deployNotReady, blockedState, RETRY_MIN, WINDOW_MIN, DAY_POST_AT, DAY_POST_FROM, EVENT_EARLY_MIN, EVENT_SLOTS, FIXED_CRONS, PERIODIC_CRON };

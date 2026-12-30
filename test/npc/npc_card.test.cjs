@@ -42,15 +42,17 @@ T("被館友邀去賭場：where ＝ 賭場、invited、不再有「現在」的
   h.npcCas = { day: D, by: {}, net: 0, at: { [id]: { until: L.nowMs + 600000 } }, cool: {} };
   const c = G.npcCardView(id, L); assert.strictEqual(c.where.room, "casino"); assert.strictEqual(c.where.invited, true); assert.strictEqual(c.where.until, L.nowMs + 600000); assert.ok(c.today.every(s => !s.now));
 });
-T("理智只給分級（沒有數字）；錢：壹天最多花 ＝ 預算 × dayPct，spentToday、left 對得上，錢包只給分級", G => {
-  const h = mk(G); G.nwFix(h); h.npcw.day = D; h.npcw.san[visitor.id] = 30;
+T("理智只給分級（沒有數字）；錢：卡片寫真的花得到的，spentToday、left 對得上，錢包只給分級", G => {
+  const h = mk(G); G.nwFix(h); h.npcw.day = D; h.npcw.seed[visitor.id] = D; h.npcw.bal[visitor.id] = 1000000; h.npcw.wk[visitor.id] = { p: 1000000 }; h.npcw.san[visitor.id] = 30;
   const c = G.npcCardView(visitor.id, live(G, h, 12));
   assert.ok(c.san && c.san.band === "uneasy" && c.san.label && !("value" in c.san));
-  const cap = Math.floor(Math.floor(visitor.budget.perDay * G.nwBudgetMult(h, visitor, G.nwUnitOf(h, visitor))) * G.NUM.casino.npcSpend.dayPct / 100);
+  const cap = G.nwTodayLeft(h, visitor, 0, G.npcTicket(h, D)); assert.ok(cap > 0);
   assert.strictEqual(c.money.perDay, cap); assert.strictEqual(c.money.spentToday, 0); assert.strictEqual(c.money.left, cap); assert.strictEqual(c.money.tier, visitor.budget.tier); assert.ok(c.money.tierLabel);
-  h.npcLive = { day: D, byNpc: { [visitor.id]: Math.floor(cap / 4) } }; const d = G.npcCardView(visitor.id, live(G, h, 12)); assert.strictEqual(d.money.spentToday, Math.floor(cap / 4)); assert.strictEqual(d.money.left, cap - Math.floor(cap / 4));
+  h.npcLive = { day: D, byNpc: { [visitor.id]: Math.floor(cap / 4) } }; const d = G.npcCardView(visitor.id, live(G, h, 12)); assert.strictEqual(d.money.spentToday, Math.floor(cap / 4)); assert.strictEqual(d.money.left, G.nwTodayLeft(h, visitor, Math.floor(cap / 4), G.npcTicket(h, D))); assert.strictEqual(d.money.perDay, d.money.spentToday + d.money.left);
+  h.npcw.wk[visitor.id].p = 0; h.npcLive.byNpc = {}; const z = G.npcCardView(visitor.id, live(G, h, 12)).money; assert.strictEqual(z.left, G.npcTicket(h, D), "零用剩 0：只剩門票"); h.npcw.wk[visitor.id].p = 1000000;
   h.npcLive.day = "2026-11-30"; assert.strictEqual(G.npcCardView(visitor.id, live(G, h, 12)).money.spentToday, 0, "昨天的不算");
-  h.npcw.bal[visitor.id] = cap * G.NUM.casino.worldDoc.wallet.targetDays; assert.strictEqual(G.npcCardView(visitor.id, live(G, h, 12)).money.wallet.band, "rich");
+  h.npcw.bal[visitor.id] = 6e7; assert.strictEqual(G.npcCardView(visitor.id, live(G, h, 12)).money.wallet.band, "rich"); assert.ok(G.npcCardView(visitor.id, live(G, h, 12)).money.pay);
+  h.npcw.lay[visitor.id] = { since: D }; assert.ok(G.npcCardView(visitor.id, live(G, h, 12)).money.pay.includes("沒有薪水"));
   h.npcw.bal[visitor.id] = 1; assert.strictEqual(G.npcCardView(visitor.id, live(G, h, 12)).money.wallet.band, "thin");
   assert.ok(!JSON.stringify(c.money).includes("bal"), "不給錢包的精確餘額");
 });

@@ -20,6 +20,8 @@ export const CAS_MF = {
   cancelNone: "找不到這張單（可能已經成交了）。",
   cancelOk: "單取消了。",
   subOk: "申購 {name} {n} 籌碼，成交了。",
+  subHeld: "申購 {name} {n} 籌碼，先排著：裡面有股票暫停買賣，資料對過才成交（錢成交時才扣）。",
+  redHeld: "贖回 {name} {units} 單位，先排著：裡面有股票暫停買賣，資料對過才成交。",
   subWait: "申購 {name} {n} 籌碼，排到{mk}開盤成交（錢成交時才扣）。",
   redOk: "贖回 {name} {units} 單位，成交了；{n} 籌碼下壹個遊戲日 05:00 入帳。",
   redWait: "贖回 {name} {units} 單位，排到{mk}開盤成交。",

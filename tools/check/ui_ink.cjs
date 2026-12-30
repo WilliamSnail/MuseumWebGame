@@ -100,7 +100,8 @@ const TEXTS = `(() => {
   return { vw, vh, list: out };
 })()`;
 const WHO = (id, x, y) => `(() => { const n = [...window.__inkIds].find(([, i]) => i === ${+String(id).split(".")[0]}), e = n && n[0].parentElement, h = document.elementFromPoint(${x}, ${y}); if (!h || !e || h.contains(e) || e.contains(h)) return ""; const c = typeof h.className === "string" ? h.className.trim().split(/\\s+/).slice(0, 2).join(".") : "", t = (h.innerText || h.getAttribute("aria-label") || "").replace(/\\s+/g, " ").trim().slice(0, 10); return h.tagName.toLowerCase() + (c ? "." + c : "") + (t ? "「" + t + "」" : ""); })()`;
-const STYLE = clear => `(() => { let s = document.getElementById("__ink"); if (!s) { s = document.createElement("style"); s.id = "__ink"; document.head.append(s); } s.textContent = "*,*::before,*::after{animation-play-state:paused!important;transition:none!important}" + ${clear ? "'*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important}'" : "''"}; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(1)))); })()`;
+// 暫停以前先把一秒內的短動畫播完：剛跳出來的泡泡停在淡入半路，會量成字太淡（12-27 賽馬旅客泡泡 1.5）
+const STYLE = clear => `(() => { for (const a of document.getAnimations()) { const t = a.effect && a.effect.getComputedTiming(); if (t && t.iterations !== Infinity && t.duration <= 1000) a.finish(); } let s = document.getElementById("__ink"); if (!s) { s = document.createElement("style"); s.id = "__ink"; document.head.append(s); } s.textContent = "*,*::before,*::after{animation-play-state:paused!important;transition:none!important}" + ${clear ? "'*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important}'" : "''"}; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(1)))); })()`;
 // 捲到哪裡：0 最上面、1 最下面。整頁會捲就捲整頁，不然捲最大的那個框。回能捲幾個畫面高
 const SCROLL = at => `(() => { const pg = document.scrollingElement, y = e => { const s = getComputedStyle(e).overflowY; return (s === "auto" || s === "scroll") && e.scrollHeight > e.clientHeight + 4; }; const box = pg.scrollHeight > pg.clientHeight + 4 ? pg : [...document.body.querySelectorAll("*")].filter(y).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0]; if (!box) return 0; const m = box.scrollHeight - box.clientHeight; box.scrollTo({ top: m * ${at}, behavior: "instant" }); return m / box.clientHeight; })()`;
 
@@ -128,6 +129,8 @@ async function ink({ run, send }, { deep = false } = {}) {
     for (let i = 1; i <= n; i++) { await run(SCROLL(i / n)); await look(); }
     // 只是剛好捲到固定的列、淡出的邊下面，不算：把它捲到中間再看一次（最多 20 次）
     for (let i = 0; i < 20; i++) { const b = [...best.values()].find(b => bad(b) && !tried.has(node(b.t.id))); if (!b) break; tried.add(node(b.t.id)); const here = await run(`(() => { const n = [...window.__inkIds].find(([, i]) => i === ${node(b.t.id)}), e = n && n[0].isConnected && n[0].parentElement; if (e) e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); return !!e; })()`); if (!here) for (const k of [...best.keys()]) if (node(k) === node(b.t.id)) best.delete(k); /* 畫面重畫過（倒數到了）、這段字已經不在：不算，新的那段會自己量到 */ await look(true); }
+    // 每秒重寫的字（倒數）：捲到中間那一下剛好換掉，舊的那段會留著「被蓋住」。不在畫面上的那段不算，新的那段自己量過了
+    const gone = new Set(await run('[...(window.__inkIds || [])].filter(([n]) => n.nodeType === 3 && !n.isConnected).map(([, i]) => i)')); for (const [k, b] of [...best]) if (bad(b) && gone.has(node(k))) best.delete(k);
     await run(SCROLL(0));
   } finally { await run('(() => { const s = document.getElementById("__ink"); if (s) s.remove(); })()'); }
   const all = [...best.values()].filter(b => !bad(b) || tried.has(node(b.t.id))), left = best.size - all.length, name = b => `${b.t.el}「${b.t.s}」`, uniq = l => [...new Set(l)];

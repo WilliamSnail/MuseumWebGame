@@ -1,11 +1,12 @@
 // 地下常設房（content/cellar/maps → shared/cellar/scene_maps.js，決定 0207）：有沒有跟上、每間走不走得通
 const assert = require("assert"), fs = require("fs"), path = require("path");
-const { maps, poolSource, scenes, source, tooEarly } = require("../../tools/content/pack/cellar_pack.cjs");
+const { maps, poolSource, scenes, source, talkSource, tooEarly } = require("../../tools/content/pack/cellar_pack.cjs");
 const { tmpDir } = require("../tmp_dir.cjs");
 const G = require("../load_shared.cjs").load(), ROOT = path.join(__dirname, "..", "..");
 let pass = 0, fail = 0;
 const T = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log("FAIL", name, "\n   ", e.message); } };
 T("打包有跟上", () => assert.strictEqual(fs.readFileSync(path.join(__dirname, "..", "..", "shared", "cellar", "scene_maps.js"), "utf8").replace(/\r/g, ""), source(maps()), "跑 node tools/content/pack/cellar_pack.cjs"));
+T("燈下聊天：打包有跟上", () => assert.strictEqual(fs.readFileSync(path.join(__dirname, "..", "..", "shared", "cellar", "rest_talk.js"), "utf8").replace(/\r/g, ""), talkSource(), "跑 node tools/content/pack/cellar_pack.cjs"));
 T("常設場景：打包有跟上、每場都過檢查、寫在哪張底圖上", () => { assert.strictEqual(fs.readFileSync(path.join(__dirname, "..", "..", "shared", "cellar", "scene_pool.js"), "utf8").replace(/\r/g, ""), poolSource(scenes()), "跑 node tools/content/pack/cellar_pack.cjs"); for (const sc of Object.values(scenes())) { assert.deepStrictEqual(JSON.parse(JSON.stringify(G.scCheck(sc))), [], sc.id); assert.ok(G.SCENE_MAPS[sc.base] && G.SCENE_MAPS[sc.base].floor === sc.floor, sc.id + " 的 base 要是那層的底圖"); } });
 T("常設場景：還要超過 7 天才輪到的，不放進場景檔", () => {
   assert.deepStrictEqual(tooEarly(Object.values(scenes()), G.todayStr()), []);

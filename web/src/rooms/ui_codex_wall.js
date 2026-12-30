@@ -5,9 +5,11 @@
 //    wallCard()：改版那天的壹張卡。舊存檔第壹次進圖鑑室跳壹次，新玩家不跳（P.news.wall320）
 //  大：長相幾格、這壹頁的佩佩｜中：16 小頁、四顆星｜小：收藏、框色說明、整排還缺幾顆
 // ================================================================
+import { LIMITED_ITEMS, NUM } from "../../../shared/core/config.js";
+import { limitedInfo } from "../../../shared/social/signin.js";
 import { ROLLED, codexCount, describePepe, fromKey, isFree, usable } from "../../../shared/core/logic.js";
 import { STARS, LOOK_CATS, LOOK_TOTAL, PAGE_CATS, lookCount, lookKey, lookPages, madeLooks, rowsLeft } from "../../../shared/core/codex.js";
-import { isBasePick } from "../../../shared/core/logic_base.js";
+import { baseOpts, codexMoodPages, isBasePick } from "../../../shared/core/logic_base.js";
 import { ART } from "../core/art.js";
 import { P, RCOLOR, frogHTML, miniLayer, persist } from "../core/ui_core.js";
 import { $, $$, UI, btn, h, later, snd } from "../core/ui_dom.js";
@@ -17,7 +19,7 @@ export const starName = r => r.split("級稀有").join("級"); // 傳說級稀�
 const rarChar = r => r[0]; // 格子角上的字：普、稀、超、傳（最高做到哪一級）。星星只講收到幾顆：四顆收齊才放 ★
 export const STAR_ASK = [["none", "還沒亮"], ...STARS.map(r => [r, "缺" + starName(r)])]; // 篩選「缺哪壹顆星」
 
-export function codexWall({ params, filt, show, peek, beyond, onClear }) {
+export function codexWall({ params, filt, show, peek, beyond, onClear, toggle }) {
   const cats = Object.keys(filt).filter(k => k !== "star" && k !== ROLLED && filt[k]), on = cats.length > 0 || !!filt.star;
   const all = madeLooks(P), deco = cats.filter(c => !(c in PAGES[0].looks[0]) || !["心情", "顏色", "帽子", "姿勢"].includes(c)), made = deco.length ? madeLooks(P, p => deco.every(c => p[c] === filt[c])) : all;
   const swapped = new Set(Object.keys(P.pepes).filter(k => P.pepes[k].x).map(fromKey).filter(p => p && isBasePick(p)).map(lookKey)); // 換帽子換來的：有這壹隻，還沒親手做過
@@ -39,7 +41,7 @@ export function codexWall({ params, filt, show, peek, beyond, onClear }) {
   const rows = rowsLeft(P);
   const el = h("div", { class: "cxw" }, h("div", { class: "cxw-in" },
     h("div", { class: "cxw-map" },
-      h("div", { class: "cxw-n" }, h("b", null, `長相 ${own}`, h("small", null, `／${LOOK_TOTAL}`)), h("span", null, `收藏 ${codexCount(P)}`)),
+      h("div", { class: "cxw-n" }, h("div", { class: "cxw-num" }, h("b", null, `長相 ${own}`, h("small", null, `／${LOOK_TOTAL}`)), h("span", null, `收藏 ${codexCount(P)}`)), toggle),
       moods.map((m, i) => h("div", { class: "cxw-row" }, h("span", null, m), tiles.slice(i * per, (i + 1) * per)))),
     h("div", { class: "cxw-page" }, head, grid,
       rows.length ? h("p", { class: "cxw-rows" }, `整排亮了，星星還沒收齊：${rows.slice(0, 2).map(r => `${r.opt}還缺 ${r.left} 顆`).join("、")}${rows.length > 2 ? `，還有 ${rows.length - 2} 排` : ""}`) : null)));
@@ -55,10 +57,17 @@ export function codexWall({ params, filt, show, peek, beyond, onClear }) {
     const look = PAGES[now].looks.find(l => lookKey(l) === b.dataset.id), e = made.get(b.dataset.id);
     show(Object.assign({}, look, e ? { [ROLLED]: e.best } : {}));
   };
+  const moodDeco = m => { // 這個心情 4 頁送的裝飾和進度
+    const it = LIMITED_ITEMS.find(x => x.from === "album" && x.mood === m); if (!it) return "";
+    const n = codexMoodPages(P, m), all = baseOpts("顏色").length;
+    return n === all ? `${m}四頁全亮：拿到「${limitedInfo(it.id).name}」` : `${m}四頁全亮送「${limitedInfo(it.id).name}」：${n}／${all}`;
+  };
   function turn(i, quiet) {
     now = UI.codexPage = i; const p = PAGES[i], n = lit(p);
     tiles.forEach((t, j) => { t.classList.toggle("on", j === i); t.setAttribute("aria-pressed", String(j === i)); });
-    head.replaceChildren(h("b", null, `${p.心情}・${p.顏色}`), h("span", { class: "codex-count" }, on ? `顯示 ${hits[i]} 格，亮了 ${p.looks.filter(l => hit(l) && made.has(lookKey(l))).length} 格` : n === p.looks.length ? "這頁滿了" : `這頁亮了 ${n}／${p.looks.length}`),
+    head.replaceChildren(h("b", null, `${p.心情}・${p.顏色}`), h("span", { class: "codex-count" }, on ? `顯示 ${hits[i]} 格，亮了 ${p.looks.filter(l => hit(l) && made.has(lookKey(l))).length} 格` : n === p.looks.length ? (P.codexPaid && P.codexPaid[p.id] ? "這頁滿了，獎勵拿過了" : "這頁滿了") : `這頁亮了 ${n}／${p.looks.length}`),
+      !on && n < p.looks.length && !isFree(P) ? h("small", { class: "cxw-prize" }, `滿了送靈感 ${NUM.codexPage.insp}${NUM.hats.open ? `、帽布 ${NUM.codexPage.cloth}` : ""}`) : null,
+      !on && !isFree(P) && moodDeco(p.心情) ? h("small", { class: "cxw-prize" }, moodDeco(p.心情)) : null,
       on ? btn("清掉篩選", onClear, "small") : h("small", { class: "cxw-key" }, "框和角上的字＝最高稀有度；★＝四顆收齊"));
     const beyondHere = beyondOn && i === PAGES.length - 1;
     grid.innerHTML = p.looks.map(cell).join("") + (beyondHere ? `<button type="button" class="cell-beyond" aria-label="最後壹格的下壹格"><span>？</span></button>` : ""); // 《圖鑑之外》：讀過之後，最後壹頁的第 21 格（篩選的時候不出現）

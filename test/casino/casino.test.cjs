@@ -121,7 +121,7 @@ T("餐車的吃的加心情、理智：有每天上限、換日重算、券和�
       assert.ok(!d.includes("理智"), `${it.id}：Discord 不放理智`);
     }
     const fs = require("fs"), path = require("path"), src = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
-    for (const f of ["web/src/rooms/casino/ui_casino.js", "shared/discord/play.js"]) assert.ok(!/\bit\.(mood|san)\b/.test(src(f)), `${f}：效果的字要用 casFoodWords，不要自己組`);
+    for (const f of ["web/src/rooms/casino/ui_casino.js", "web/src/rooms/casino/ui_casino_diner.js", "shared/discord/play.js"]) assert.ok(!/\bit\.(mood|san)\b/.test(src(f)), `${f}：效果的字要用 casFoodWords，不要自己組`);
     // 換小獎的每壹樣都要有用途；背包材料的份數要跟真的換週章壹樣
     for (const x of G.NUM.casino.exchange) {
       const u = G.exchangeUse(x.id);
@@ -692,6 +692,13 @@ T("指定日子多發大禮包（packBonus）：那天每人多 n 包、今天�
   w.pk.left -= 1; G.casWalletFix(w, "2030-01-02"); assert.strictEqual(w.pk.left, D + 1, "同壹天不重補");
   const v = G.casWalletFix(G.casWalletNew(), "2030-01-02"); v.pk.bd = null; v.pk.left = 0; G.casWalletFix(v, "2030-01-02"); assert.strictEqual(v.pk.left, 2, "那天已經登入、開完了才上線的也補 2 包");
   G.casWalletFix(w, "2030-01-03"); assert.strictEqual(w.pk.left, D, "隔天恢復");
+});
+
+T("任務清單的換小獎：剩幾次加起來；籌碼換不起最便宜的就不算還沒做；換完就是 0", G => {
+  const w = G.casWalletFix(G.casWalletNew(), "2030-01-01"), all = G.NUM.casino.exchange.reduce((n, x) => n + x.perWeek, 0);
+  w.chips = 0; assert.deepStrictEqual({ ...G.casSwapTodo(w) }, { left: all, can: false });
+  w.chips = 1e9; assert.strictEqual(G.casSwapTodo(w).can, true);
+  for (const x of G.NUM.casino.exchange) w.ex.n[x.id] = x.perWeek; assert.deepStrictEqual({ ...G.casSwapTodo(w) }, { left: 0, can: false });
 });
 
 console.log(`${pass} passed, ${fail} failed（賭場）`);

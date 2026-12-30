@@ -13,12 +13,12 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { casHouseWorldOut, casPoolWorldOut, casWorldLow } from "../casino/book.js";
-import { hashStr, mulberry32 } from "../core/logic_base.js";
+import { mulberry32, secretRng, secretSeed } from "../core/logic_base.js";
 import { casFxMul, casFxPolicy } from "../casino/gdp.js";
 import { npcStoryLine, npcLikesNow } from "./core.js";
-import { npcTrips } from "./trip.js";
+import { npcNightSet, npcTrips, npcUncounted } from "./trip.js";
 import { CAS_MENU } from "../casino/text.js";
-import { WU_HH, WU_WAL, wtLed, whCrowdMood, nwBal, nwBudgetMult, nwPayday, nwArcWeek, nwSanDay, nwSpend, nwUnitOf, wuDebit, wuHave } from "../world/core.js";
+import { WU_HH, WU_WAL, wtLed, whCrowdMood, nwBal, nwBudgetMult, nwDayCap, nwFamilyTicket, nwPayday, nwUsePocket, nwVisitAmt, nwSeeded, nwArcWeek, nwSanDay, nwSpend, nwUnitOf, wuDebit, wuHave } from "../world/core.js";
 import { nwSan } from "../world/base.js";
 
 const nsN = v => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -46,17 +46,28 @@ export const npcDayStartMs = day => Date.parse(day + "T05:00:00+08:00");
 
 // 今天每位 NPC 的每壹站：[{ key, id, name, place, start, end }]（分鐘，從 05:00 起算）。只由「日期、祕密、名單、全館進度」決定
 export function npcVisitsToday(day, secret, list, counters) {
-  const trip = npcTrips(day, secret, list, counters), out = [];
+  const trip = npcTrips(day, secret, list, counters), night = npcNightSet(day, secret, list), out = [];
   for (const id of Object.keys(trip.visits)) {
     const n = list.find(x => x && x.id === id);
     if (!n || n.kind === "trace") continue;
-    const rnd = mulberry32(hashStr(`${secret}|${day}|${id}|when`)), places = trip.visits[id].map(p => ({ p, r: rnd() })).sort((a, b) => a.r - b.r).map(x => x.p);
-    const SP = NUM.casino.npcSpend, stay = places.map(p => { const r = p === "hall" ? SP.hallStay : SP.shopStay; return r[0] + Math.floor(rnd() * (r[1] - r[0] + 1)); }), gaps = places.map(() => Math.floor(rnd() * 31));
+    const rnd = mulberry32(secretSeed(`${secret}|${day}|${id}|when`, day)), places = trip.visits[id].map(p => ({ p, r: rnd() })).sort((a, b) => a.r - b.r).map(x => x.p);
+    const SP = NUM.casino.npcSpend, stay = places.map(p => { const r = p === "hall" ? SP.hallStay : SP.shopStay; return Math.round((r[0] + Math.floor(rnd() * (r[1] - r[0] + 1))) * (n.stay && n.stay.mul > 0 ? n.stay.mul : 1)); }), gaps = places.map(() => Math.floor(rnd() * 31));
     const total = stay.reduce((a, b) => a + b, 0) + gaps.reduce((a, b) => a + b, 0);
     // 第壹站幾點到：照 npcWeights 每小時的比重（白天晚上平均、深夜少但有；翊文 11-14「深夜也要有人」），不是 24 小時平均撒（那樣白天會變少）
     const W = NUM.casino.npcSpend.npcWeights; let h = 0, wr = rnd() * W.reduce((a, b) => a + b, 0); for (; h < W.length - 1; h++) { wr -= W[h]; if (wr < 0) break; }
     let cur = total < DAY_MIN ? Math.min(DAY_MIN - total, h * 60 + Math.floor(rnd() * 60)) : 0;
+    if (n.stay && n.stay.daily === true) { // 天天來的常客：幾點到寫在旅客檔的 stay.from（鐘點，沒寫＝9～12）；stay.early ＝ 大約幾天有一天改早一點來
+      const S = n.stay, f = S.early && rnd() * S.early.oneIn < 1 ? S.early.from : S.from || [9, 12];
+      cur = Math.max(0, Math.min(DAY_MIN - total, (f[0] - 5) * 60 + Math.floor(rnd() * ((f[1] - f[0]) * 60 + 1)))); // 遊戲日 05:00 起算
+    }
+    if (night.has(n.id)) { // 晚上的賭場：晚班時段裡到、結束前離開，散開不擠同壹刻
+      const [a, b] = NUM.npc.nightHours.map(h => (h - 5) * 60), [lo, hi] = NUM.npc.nightStay, len = lo + Math.floor(rnd() * (hi - lo + 1)), at = a + Math.floor(rnd() * (b - a - len + 1));
+      out.push({ key: id + "|bj", id, name: n.name, place: "bj", start: at, end: at + len }); continue;
+    }
+    const from = out.length;
     places.forEach((p, i) => { cur += gaps[i]; out.push({ key: id + "|" + p, id, name: n.name, place: p, start: cur, end: Math.min(DAY_MIN, cur + stay[i]) }); cur += stay[i]; });
+    // stay.until（"23:50"，翊文 12-25「希望他們通常都可以待到 11:50」）：到了以後一路都在館裡（兩站中間不離開），最後一站至少待到這個時間。只改幾點離開，到的時間、花的錢不變
+    if (n.stay && n.stay.until) { const [uh, um] = n.stay.until.split(":").map(Number), mine = out.slice(from); mine.forEach((v, i) => { v.end = i < mine.length - 1 ? mine[i + 1].start : Math.max(v.end, Math.min(DAY_MIN, (uh - 5) * 60 + um)); }); }
   }
   return out.sort((a, b) => a.start - b.start || (a.key < b.key ? -1 : 1));
 }
@@ -67,10 +78,12 @@ export function crowdKindWeights(mood) {
   const C = NUM.casino.worldDoc.crowd, m = Number.isFinite(+mood) && mood !== null ? +mood : null, t = m === null ? null : m >= C.high ? C.mult.high : m <= C.low ? C.mult.low : null;
   return CROWD_KINDS.map(k => (t && t[k.label] > 0 ? t[k.label] : 1));
 }
+// 散客的時刻表：這天起用一塊塊抽的亂數；之前的日子照舊（已經排好、看得到的名單不變）
+export const CROWD_RNG_FROM = "2026-12-29";
 export function crowdVisitsToday(day, secret, mood = null) {
   const C = NUM.casino.npcSpend.crowd, out = [];
   if (!C || !(C.groupsDay > 0)) return out;
-  const KW = crowdKindWeights(mood), KT = KW.reduce((a, b) => a + b, 0), wd = new Date(day + "T00:00:00Z").getUTCDay(), rnd = mulberry32(hashStr(`${secret}|${day}|crowd`));
+  const KW = crowdKindWeights(mood), KT = KW.reduce((a, b) => a + b, 0), wd = new Date(day + "T00:00:00Z").getUTCDay(), rnd = day >= CROWD_RNG_FROM ? secretRng(`${secret}|${day}|crowd`) : mulberry32(secretSeed(`${secret}|${day}|crowd`, day));
   const MK = NUM.casino.worldDoc.market, mf = MK && MK.on && Number.isFinite(+mood) && mood !== null ? Math.max(0.6, Math.min(1.4, 1 + MK.moodK / 100 * (+mood - 50) / 50)) : 1; // 決定 0121：展廳氣氛好、散客組數多（±moodK%）
   const g = Math.max(0, Math.round(C.groupsDay * (wd === 0 || wd === 6 ? C.weekendMult : 1) * (0.8 + 0.4 * rnd()) * mf)), W = C.weights, tot = W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < g; i++) {
@@ -103,7 +116,7 @@ export function crowdShopToday(day, secret) {
   if (!S || !(S.perStore > 0)) return out;
   for (const store of Object.keys(CROWD_PREF)) {
     const W = CROWD_PREF[store], tot = W.reduce((a, b) => a + b, 0), avg = W.reduce((a, w, i) => a + w * (CROWD_KINDS[i].n[0] + CROWD_KINDS[i].n[1]) / 2, 0) / tot;
-    const rnd = mulberry32(hashStr(`${secret}|${day}|${store}|cshop`)), g = crowdPois(rnd, S.perStore / avg);
+    const rnd = day >= CROWD_RNG_FROM ? secretRng(`${secret}|${day}|${store}|cshop`) : mulberry32(secretSeed(`${secret}|${day}|${store}|cshop`, day)), g = crowdPois(rnd, S.perStore / avg);
     for (let i = 0; i < g; i++) {
       let r = rnd() * tot, k = 0; for (; k < W.length - 1; k++) { r -= W[k]; if (r < 0) break; }
       const kd = CROWD_KINDS[k], n = kd.n[0] + Math.floor(rnd() * (kd.n[1] - kd.n[0] + 1)), stay = S.stay[0] + Math.floor(rnd() * (S.stay[1] - S.stay[0] + 1));
@@ -121,7 +134,7 @@ export function crowdShopCounts(day, secret) { const o = { food: 0, bj: 0, job: 
 // 看展的散客順路逛別間（決定 0095）：每組有 wander.p 的機率在待展廳的中間壹段去別的房間逛，種子含祕密、同壹時刻大家看到壹樣。只影響「現在各房間幾位」（now.rooms），不花錢、不算館內股、不動門票和分紅
 export function crowdWander(day, secret, g) {
   const C = NUM.casino.npcSpend.crowd, Wd = C && C.wander; if (!Wd || !(Wd.p > 0)) return null;
-  const rnd = mulberry32(hashStr(`${secret}|${day}|${g.key}|wander`)); if (rnd() >= Wd.p) return null;
+  const rnd = mulberry32(secretSeed(`${secret}|${day}|${g.key}|wander`, day)); if (rnd() >= Wd.p) return null;
   const stay = g.end - g.start, a = g.start + Math.floor(stay * (Wd.from[0] + rnd() * (Wd.from[1] - Wd.from[0]))), b = Math.min(g.end, a + Math.max(1, Math.floor(stay * (Wd.len[0] + rnd() * (Wd.len[1] - Wd.len[0]))))), ids = Object.keys(Wd.rooms), tot = ids.reduce((s, k) => s + Wd.rooms[k], 0);
   let r = rnd() * tot, room = ids[ids.length - 1]; for (const k of ids) { r -= Wd.rooms[k]; if (r < 0) { room = k; break; } }
   return { room, a, b };
@@ -140,12 +153,13 @@ export function npcPresence(day, nowMs, secret, list, counters, away, mood = nul
   { const rh = put("hall", "crowd", cn); if (rh) for (const x of cg) rh.groups.push({ label: x.label, n: x.n }); }
   for (const x of cg0) { const w = away2(x); if (!w) continue; put(w.room, "crowd", x.n); rooms[w.room].groups.push({ label: x.label, n: x.n, wander: true }); rooms[w.room].wander = (rooms[w.room].wander || 0) + x.n; }
   for (const g of crowdShopToday(day, secret)) if (g.start <= m && m < g.end) { const rs = put(NPC_ROOM[g.store], "crowd", g.n); if (rs) rs.groups.push({ label: g.label, n: g.n }); shops[g.store] += g.n; }
-  return { hall: hall.length, names: hall.map(x => x.name), ids: hall.map(x => x.id), around: new Set(v.map(x => x.id)).size, crowd: { n: cn, groups: cg.map(x => ({ label: x.label, n: x.n })) }, casino: { n: cas.length, names: cas, ids: Array.from(aw) }, rooms, shops };
+  return { hall: hall.length, names: hall.map(x => x.name), ids: hall.map(x => x.id), around: new Set(v.map(x => x.id)).size, crowd: { n: cn, groups: cg.map(x => ({ label: x.label, n: x.n })) }, diner: v.filter(x => x.place === "food").map(x => x.id), /* 現在在餐車的旅客（餐車裡他說一句） */ casino: { n: cas.length, names: cas, ids: Array.from(aw) }, rooms, shops };
 }
 // 各店「到店的人」（人數，不是在場）：館內股盤中價格跟著它走（casInRampMake）。{ store: [{ at 從 05:00 起第幾分鐘, n }] }，照時間排；NPC 每站 1 位、逛店的散客壹組 n 位
 export function npcShopArrive(day, secret, list, counters) {
   const out = { food: [], bj: [], job: [], cellar: [], craft: [] };
-  for (const v of npcVisitsToday(day, secret, list, counters)) if (out[v.place]) out[v.place].push({ at: v.start, n: 1 });
+  const out2 = npcUncounted(list); // 常客、照次數來的、晚班不算進逛店人數（館內股用的就是這個）
+  for (const v of npcVisitsToday(day, secret, list, counters)) if (out[v.place] && !out2.has(v.id)) out[v.place].push({ at: v.start, n: 1 });
   for (const g of crowdShopToday(day, secret)) if (out[g.store]) out[g.store].push({ at: g.start, n: g.n });
   for (const k of Object.keys(out)) out[k].sort((x, y) => x.at - y.at);
   return out;
@@ -190,7 +204,7 @@ export function casNpcLive(house, day, nowMs, secret, list, counters) {
     if (old.day < day) casNpcLive(house, old.day, Infinity, secret, list, counters);
     house.npcLive = null;
   }
-  nwPayday(house, day, list); // W6：NPC 的錢包每天第一次補（從所屬集團出）；週一換工作
+  nwPayday(house, day, list); // 存款和週薪（決定 0240）：第一次給存款、每週第一次發薪；週一換工作
   const L = npcLiveFix(house, day), m = nowMs === Infinity ? Infinity : (nowMs - npcDayStartMs(day)) / 60000;
   const low = casWorldLow(house, W), reviews = casReviewsFix(house), tmul = casFxMul(house) * casFxPolicy(house, day, "ticket"); // 門票價隨景氣（±10%）和政策（振興觀光多壹成）
   let room = Math.floor(C.dayCap * Math.max(0, 1 + C.extPct / 100 * (+(house.econ && house.econ.b) || 0))) - nsN(L.ticket) - nsN(L.shop);
@@ -216,7 +230,7 @@ export function casNpcLive(house, day, nowMs, secret, list, counters) {
     if (sv.start > m || L.done[sv.key]) continue;
     L.done[sv.key] = 1;
     let amt = Math.min(sv.n * CS.spend, Math.max(0, CS.dayCap - nsN(L.crowd.shop))); if (amt <= 0 || !SHOP[sv.store] || wuHave(house, WU_HH) < amt) continue;
-    let ord = null; if (sv.store === "food") { ord = npcOrder(mulberry32(hashStr(`${secret}|${day}|${sv.key}|order`)), amt); amt = ord.cost; if (amt <= 0) continue; } // 餐車：照菜單點，花的是點的那些
+    let ord = null; if (sv.store === "food") { ord = npcOrder(mulberry32(secretSeed(`${secret}|${day}|${sv.key}|order`, day)), amt); amt = ord.cost; if (amt <= 0) continue; } // 餐車：照菜單點，花的是點的那些
     const tax = sv.store === "bj" ? 0 : nsTax(amt, "biz"), net = amt - tax; // 營業稅（決定 0111）：內含，牌桌（賭博）不課
     const got0 = SHOP[sv.store][0] === "house" ? casHouseWorldOut(house, SHOP[sv.store][1], net, W) : casPoolWorldOut(house, SHOP[sv.store][0], SHOP[sv.store][1], net), tg = tax > 0 ? casPoolWorldOut(house, "gov", "bizTax", tax) : 0, got = got0 + tg;
     nsLed(house, SHOP[sv.store][1], WU_HH, SHOP[sv.store][0], got0); nsLed(house, "bizTax", WU_HH, "gov", tg);
@@ -233,20 +247,22 @@ export function casNpcLive(house, day, nowMs, secret, list, counters) {
     if (!n || !n.budget || !(n.budget.perDay > 0)) continue;
     const first = L.byNpc[v.id] == null, uid = nwUnitOf(house, n), perDay = Math.floor(n.budget.perDay * nwBudgetMult(house, n, uid)); // W5：所屬集團的狀態決定預算倍率（減薪、緊縮、裁員）；理智低時再 ×0.9（決定 0090）
     if (v.place === "cellar" && nwSan(house, v.id) < NUM.casino.worldDoc.san.lowRoute) continue; // 理智太低：不去地下收藏庫（那一站不花錢、不算人次） // 有名字的旅客：花的錢從所屬集團出（W4，決定 0086）；沒有單位的算家計
-    let mine = Math.min(room, Math.floor(perDay * C.dayPct / 100) - nsN(L.byNpc[v.id])), paid = 0;
+    const wal = nwSeeded(house, n.id); // 拿過存款的：從存款出；還沒有（舊資料、關掉）：照 W4 從集團出
+    let mine = Math.min(room, (wal ? nwDayCap(n) : Math.floor(perDay * C.dayPct / 100)) - nsN(L.byNpc[v.id])), paid = 0;
     const pay = (src, pool, amt, kind) => { // kind："ent"（娛樂稅）｜"biz"（營業稅）｜沒寫＝不課：稅內含，NPC 付的錢不變，政府先拿、收的人少收
       amt = Math.min(amt, mine);
-      const wal = !!(house.npcw && house.npcw.day); // 有錢包（W6）：從錢包出；沒有（舊資料、關掉）：照 W4 從集團出
-      if (amt <= 0 || low || (wal ? nwBal(house, n.id) < amt : wuHave(house, uid) < amt)) return 0; // 錢包（或集團）的錢不夠就當天不花
+      const fam = wal && kind === "ent" && nwFamilyTicket(house, n.id), own = wal && !fam, from = fam ? WU_HH : uid; // 這週領不夠的，門票家裡付
+      if (amt <= 0 || low || (own ? nwBal(house, n.id) < amt : wuHave(house, from) < amt)) return 0; // 存款（或付錢那邊）不夠就當天不花
       const tax = kind ? nsTax(amt, kind) : 0, net = amt - tax;
       const got0 = pool === "house" ? casHouseWorldOut(house, src, net, W) : casPoolWorldOut(house, pool, src, net), tg = tax > 0 ? casPoolWorldOut(house, "gov", kind === "ent" ? "entTax" : "bizTax", tax) : 0, got = got0 + tg;
-      if (got > 0) { if (wal) nwSpend(house, n.id, got); else wuDebit(house, uid, got); L.byUnit[uid] = nsN(L.byUnit[uid]) + got; const pyr = wal ? WU_WAL : uid; nsLed(house, src, pyr, pool, got0); nsLed(house, kind === "ent" ? "entTax" : "bizTax", pyr, "gov", tg); }
+      if (got > 0) { if (own) { nwSpend(house, n.id, got); nwUsePocket(house, n.id, got); } else wuDebit(house, from, got); L.byUnit[from] = nsN(L.byUnit[from]) + got; const pyr = own ? WU_WAL : from; nsLed(house, src, pyr, pool, got0); nsLed(house, kind === "ent" ? "entTax" : "bizTax", pyr, "gov", tg); }
       mine -= got; paid += got; L.sources[src] = nsN(L.sources[src]) + got0; if (tg > 0) L.sources[kind === "ent" ? "entTax" : "bizTax"] = nsN(L.sources[kind === "ent" ? "entTax" : "bizTax"]) + tg; return got;
     };
-    if (first) { const tk = Math.floor(C.ticket * tmul), b = Math.floor(tk * C.ticketBudgetPct / 100); L.ticket += pay("npcTicketBudget", "budget", b, "ent") + pay("npcTicketMuseum", "museum", tk - b, "ent"); }
+    if (first) { const tk = npcTicket(house, day), b = Math.floor(tk * C.ticketBudgetPct / 100); L.ticket += pay("npcTicketBudget", "budget", b, "ent") + pay("npcTicketMuseum", "museum", tk - b, "ent"); }
     if (SHOP[v.place]) {
-      let amt = Math.floor(perDay * C.shopPct / 100), ord = null;
-      if (v.place === "food") { ord = npcOrder(mulberry32(hashStr(`${secret}|${day}|${v.key}|order`)), Math.min(amt, mine)); amt = ord.cost; }
+      // 有錢包：門票先付，剩下的零用才在店裡花，一次最多手上的 visitPct%
+      let amt = wal ? nwVisitAmt(house, n) : Math.floor(perDay * C.shopPct / 100), ord = null;
+      if (v.place === "food") { ord = npcOrder(mulberry32(secretSeed(`${secret}|${day}|${v.key}|order`, day)), Math.min(amt, mine)); amt = ord.cost; }
       const got = amt > 0 ? pay(SHOP[v.place][1], SHOP[v.place][0], amt, v.place === "bj" ? null : "biz") : 0; L.shop += got;
       if (got > 0) { const sb = L.shopBy[v.place] || (L.shopBy[v.place] = { npc: 0, crowd: 0 }); sb.npc += got; }
       if (ord && got >= amt && amt > 0) { for (const k of Object.keys(ord.items)) { const o = L.menu[k] || (L.menu[k] = { npc: 0, crowd: 0 }); o.npc += ord.items[k]; } if (L.orders.length < 10) { const k0 = Object.keys(ord.items)[0]; L.orders.push({ who: n.name, item: k0, n: ord.items[k0] }); } }
@@ -258,7 +274,7 @@ export function casNpcLive(house, day, nowMs, secret, list, counters) {
       hallPotOpen(house, day, v.key, 1, nsN(L.byNpc[v.id]) > 0 ? Math.floor(Math.floor(C.ticket * tmul) * (100 - NUM.casino.tax.entPct) / 100 * NUM.casino.ticket.ownerPct / 100) : 0);
     }
     if (v.place === "hall" && C.reviewDay > 0 && reviews.filter(r => r.npc === v.id && r.day === day).length < C.reviewDay) { // 到展廳：留壹則評價（故事線現在這壹段的字；還沒有就說他是誰）
-      const rr = mulberry32(hashStr(`${secret}|${day}|${v.id}|${v.key}|review`)), line = npcStoryLine(v.id, day, counters, list);
+      const rr = mulberry32(secretSeed(`${secret}|${day}|${v.id}|${v.key}|review`, day)), line = npcStoryLine(v.id, day, counters, list);
       if (line) reviews.push({ id: v.id + "|" + (npcDayStartMs(day) + v.start * 60000), day, at: npcDayStartMs(day) + v.start * 60000, npc: v.id, who: n.name, text: line.text.slice(0, 80), stars: Math.max(1, Math.min(5, 3 + (npcLikesNow(n, day, counters).includes("hall") ? 1 : 0) + (rr() < 0.4 ? 1 : 0)) - (nwSan(house, v.id) < NUM.casino.worldDoc.san.lowStars ? 1 : 0)) });
       house.reviews = reviews.slice(-C.reviewKeep);
       if (!Array.isArray(house.reviewsOut)) house.reviewsOut = []; // 這次新寫的（伺服器寫進完整歷史 npcReviews/{日期} 後取走；不存在莊家文件裡）
@@ -271,6 +287,8 @@ export function casNpcLive(house, day, nowMs, secret, list, counters) {
   return L;
 }
 
+// 今天一張門票多少（旅客卡也用）
+export const npcTicket = (house, day) => Math.floor(NUM.casino.npcSpend.ticket * casFxMul(house) * casFxPolicy(house, day, "ticket"));
 // 舊名字（換日時算「這壹天」整天的）：整天結完、收進 house.npcs，回傳 house.npcs。同壹天再叫只回同壹份
 export function casNpcSpend(house, d, secret, list, counters) {
   const C = NUM.casino.npcSpend;

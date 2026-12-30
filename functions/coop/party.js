@@ -14,8 +14,11 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { randomUUID } from "node:crypto";
 import { NUM } from "../shared/core/config.js";
-import { PARTY, PARTY_KINDS, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
-import { hashStr, migrateSave, mulberry32, setDayClock, setRng } from "../shared/core/logic.js";
+import { PARTY, canStartParty, fixParty, inviteOver, inviteProblem, newInvite, newParty, partyJoin, partyLeave, partyMembers, partyNoHat, partyPick, partyReady, pruneProblem } from "../shared/social/party.js";
+import { INVITES, INVITE_KINDS } from "../shared/social/invites.js";
+import { migrateSave, setDayClock, setRng } from "../shared/core/logic.js";
+import { secretRng } from "../shared/core/logic_base.js";
+import { twSecret } from "../stock/tw.js";
 import { fuseTogether } from "../shared/core/systems.js";
 
 // 一起下地下（functions/coop/board.js）、找旅客（npc.js）、賭場同桌（functions/casino/table.js）掛在這裡（各自 push 進去，每一種自己看 kind）：離開隊伍之前要先把他從走到一半的那一趟拿掉；隊伍解散時收掉那一趟的東西
@@ -87,6 +90,13 @@ export async function ledParty(uid, kind) {
 }
 
 // ---------- 邀請 ----------
+// 邀的人現在可以帶人進哪一隊：德州是坐在桌上的人都可以邀進同一桌（不一定是開桌的人），別的只有隊長
+async function inviterParty(uid, kind) {
+  if (kind !== "holdem") return ledParty(uid, kind);
+  const pid = (await rtdb().ref(`partyOf/${uid}`).get()).val();
+  const p = pid ? fixParty((await rtdb().ref(`parties/${pid}`).get()).val()) : null;
+  return p && p.phase === "lobby" && p.kind === kind && p.members[uid] ? p : null;
+}
 // 邀請的人沒等回覆就自己下去了：地下的邀請收掉，晚按接受的人看到「他先下去了」（不然會開一隊、空等他）
 export async function withdrawBoardInvites(uid) {
   const mine = (await rtdb().ref(`sent/${uid}`).get()).val() || {};
@@ -94,10 +104,18 @@ export async function withdrawBoardInvites(uid) {
   for (const [id, iv] of Object.entries(mine)) if (iv.kind === "board" && iv.state === "open") { up[`invites/${id}/state`] = "left"; up[`sent/${uid}/${id}/state`] = "left"; }
   if (Object.keys(up).length) await rtdb().ref().update(up);
 }
+// 開關關著不多讀；讀不到當傳統版，不能卡住邀請（坐下時 casinoHoldem 還會再擋一次舊網頁）
+async function holdemGod(pid) {
+  if (!NUM.casino.holdem.items.on) return false;
+  try {
+    const s = await getFirestore().doc(`casinoHoldem/${pid}`).get();
+    return s.exists && JSON.parse(s.data().data).ed === "god";
+  } catch (e) { console.error("德州讀不到版本", pid, e); return false; }
+}
 export const invite = onCall(async req => {
   const me = await needMember(req);
   const { to, kind } = req.data || {};
-  if (!PARTY_KINDS.includes(kind)) throw new HttpsError("invalid-argument", "不認得的邀請");
+  if (!INVITE_KINDS.includes(kind)) throw new HttpsError("invalid-argument", "不認得的邀請");
   if (typeof to !== "string" || !to || to === me.uid) throw new HttpsError("invalid-argument", "要邀請別人");
   const them = await memberOf(to);
   if (!them) throw bad("找不到這位館友");
@@ -111,12 +129,15 @@ export const invite = onCall(async req => {
     else if (iv.to === to && iv.kind === kind) throw bad(`已經邀請 ${them.nick} 了，等他回覆`);
   }
   if (Object.keys(drop).length) await rtdb().ref().update(drop);
-  // 自己是隊長、隊伍還沒開始、種類一樣：邀請進同一隊
-  const led = await ledParty(me.uid, kind);
+  // 自己是隊長（德州：坐在桌上）、隊伍還沒開始、種類一樣：邀請進同一隊
+  const led = INVITES[kind].party ? await inviterParty(me.uid, kind) : null;
   const iid = newId();
   const inv = newInvite({ iid, kind, from: me.uid, fromNick: me.nick, to, toNick: them.nick, now: t, pid: led ? led.pid : null });
   await rtdb().ref().update({ [`invites/${iid}`]: inv, [`sent/${me.uid}/${iid}`]: { to, kind, expires: inv.expires, state: "open" } });
-  await inbox(to, { t: "invited", iid, kind, from: { id: me.uid, nick: me.nick }, expires: inv.expires });
+  // 德州的邀請卡要看得出是傳統版還是賭神版（決定 0272）
+  const god = kind === "holdem" && led && await holdemGod(led.pid);
+  const ed = kind === "holdem" && led && NUM.casino.holdem.items.on ? { ed: god ? "god" : "trad" } : {};
+  await inbox(to, { ...ed, t: "invited", iid, kind, from: { id: me.uid, nick: me.nick }, expires: inv.expires });
   return { iid, expires: inv.expires, toNick: them.nick };
 });
 
@@ -137,9 +158,22 @@ export const inviteReply = onCall(async req => {
     await closeInvite();
     throw bad(`${inv.fromNick} 已經離線了`);
   }
+  // 不開隊伍的邀請（賽馬）：不動兩邊的隊伍，只回「去哪裡」，畫面自己走進去
+  if (!INVITES[inv.kind].party) {
+    if (req.data.game !== true) throw bad("請重新整理網頁再接受。"); // 舊網頁收得到卡、不知道要開哪裡：邀請留著
+    await closeInvite();
+    await inbox(inv.from, { t: "invite_closed", iid, reason: "came", by: me.nick });
+    return { ok: true, kind: inv.kind };
+  }
+  // 沒重新整理的舊網頁不能接受賭神版的邀請（決定 0272）：邀請留著，重新整理以後再按一次
+  if (inv.kind === "holdem" && req.data.god !== true) {
+    const at = await inviterParty(inv.from, "holdem");
+    if (at && await holdemGod(at.pid)) throw bad("這桌是賭神版，請重新整理網頁再接受。");
+  }
   // 加進哪一隊：邀請時記下的那一隊；不行的話，邀請的人現在當隊長的那一隊（他同時邀了好幾個人）；都沒有就開一隊新的
   let party = inv.pid ? fixParty((await rtdb().ref(`parties/${inv.pid}`).get()).val()) : null;
-  if (!party || party.phase !== "lobby" || party.leader !== inv.from) party = await ledParty(inv.from, inv.kind);
+  if (!party || party.phase !== "lobby" || !(inv.kind === "holdem" ? party.members[inv.from] : party.leader === inv.from)) party = await inviterParty(inv.from, inv.kind);
+  if (!party && inv.kind === "holdem") { await closeInvite(); throw bad(`${inv.fromNick} 已經不在德州桌上了`); } // 不替人開桌
   if (party && !party.members[me.uid] && Object.keys(party.members).length >= PARTY.maxMembers[party.kind]) {
     await closeInvite();
     await inbox(inv.from, { t: "invite_closed", iid, reason: "full", by: me.nick });
@@ -227,7 +261,7 @@ async function startParty(me, pid) {
   });
   if (party.phase !== "running") throw bad("已經開始了");
   const [a, b] = partyMembers(party);
-  const db = getFirestore();
+  const db = getFirestore(), secret = await twSecret();
   let out;
   try {
     out = await db.runTransaction(async tx => {
@@ -238,7 +272,7 @@ async function startParty(me, pid) {
       const PA = SA.profiles && SA.profiles.challenge, PB = SB.profiles && SB.profiles.challenge;
       if (!PA || !PB) throw bad("兩個人都要在挑戰模式有參觀者");
       // 骰子：同一隊、同一次開始，種子一樣（交易重跑也算出同一隻）；中間不 await
-      setRng(mulberry32(hashStr(`${pid}:${party.at}`)));
+      setRng(secretRng(`${secret}|${pid}|${party.at}|fuse`));
       setDayClock(() => (PA.day && PA.day.date) || null);
       let r;
       try { r = fuseTogether(PA, { kind: "pepe", key: a.pick[0] }, PB, { kind: "pepe", key: b.pick[0] }, { a: { noHat: !!a.noHat }, b: { noHat: !!b.noHat } }); }

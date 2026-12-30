@@ -1,0 +1,24 @@
+/* 德州「現在開著的桌」（決定 0267，holdem_open.js）。前綴 hdo-。電腦放右欄最上面，手機收成一顆「現在有 N 桌」打開。 */
+.nb-casino .seats-tabs.hdo-four .nb-tab { padding-inline: 2px; letter-spacing: 0; white-space: nowrap; }
+.seats-pane > .hdo h3 { display: none; } /* 頁籤已經寫了 */
+.hdo { flex: none; margin: 0 0 8px; color: #F3EBD8; }
+.hdo h3 { margin: 0 0 6px; color: #FFD34D; font-size: var(--type-body); }
+.hdo ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.hdo li { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 10px; border: 2px solid #F3EBD833; background: #0F2A1E; }
+.hdo li.on { border-color: #FFD34D; }
+.hdo p { margin: 0; }
+.hdo-none { font-size: var(--type-small); opacity: .85; }
+.hdo-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--type-small); }
+.hdo-who { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.hdo-one { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: var(--type-small); }
+.hdo-one .seats-face { width: 24px; height: 24px; flex: none; } .hdo-one b { font-weight: 400; overflow-wrap: anywhere; }
+.hdo-one.out .seats-face, .hdo-one.out b { opacity: .55; } .hdo-one small { opacity: .85; }
+.hdo-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hdo-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--type-small); }
+.nb-casino .hdo-go { flex: none; max-width: 45%; min-height: 44px; margin: 0; padding: 4px 12px; white-space: normal; line-height: 1.25; }
+/* 跟「帶多少上桌」那顆一樣的圓邊金色 */
+.nb-casino .hd-felt .hdo-pill { position: absolute; z-index: 6; left: 8px; top: 8px; min-height: 44px; margin: 0; padding: 0 16px; white-space: nowrap; border-radius: 99px; border: 1px solid #FFF0B8; color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); }
+.nb-casino .hd-felt .hdo-pill.none { display: flex; align-items: center; min-height: 0; margin: 0; padding: 4px 12px; border: 0; border-radius: 99px; background: #0F2A1ECC; color: #F3EBD8; font-size: var(--type-small); }
+.hd-felt .hdo-sheet { position: absolute; z-index: 7; left: 8px; right: 8px; top: 8px; max-height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 12px; border-radius: 10px; background: #16392A; border: 2px solid #E0B75A; }
+.hdo-sheet > .hdo-close { position: absolute; top: 8px; right: 8px; }
+.hdo-sheet h3 { display: flex; align-items: center; min-height: 40px; }

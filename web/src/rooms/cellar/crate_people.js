@@ -19,9 +19,10 @@ import { NET } from "../../core/net_firebase.js";
 import { P, itemHTML, setChips } from "../../core/ui_core.js";
 import { UI, h, note, snd } from "../../core/ui_dom.js";
 import { sendInvite } from "../../panels/ui_party.js";
+import { inviteFriends } from "../../../../shared/social/invites.js";
 import { travelerHeard } from "../../panels/ui_traveler_talk.js";
 import { lentHow, lentName } from "./crate_marks.js";
-import { npcBust, npcShort } from "./npc_bust.js";
+import { npcBust, npcShort } from "../../panels/npc_bust.js";
 
 export const SEATS = 4, TINT = ["#ffd257", "#7cc4ff", "#ff9ecb", "#b6e06a"]; // 每個人壹種顏色：木箱上的名字、場上腳下的圈、隊員列都壹樣。自己永遠是第壹個（金色），從每個人自己的角度看
 const ROLE = { carry: "會幫忙推", lead: "會先看懂牠", calm: "會扶人、安撫" }, LT = BD_TEXT.lend, LEND_SHOW = 2, fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.split("{" + k + "}").join(String(v)), t), may = p => (p >= 75 ? "多半會答應" : p >= 50 ? "可能會答應" : "不太想去");
@@ -30,7 +31,7 @@ const ROLE = { carry: "會幫忙推", lead: "會先看懂牠", calm: "會扶人�
 export const askedIn = (asked, members) => Object.keys(members || {}).forEach(id => asked.delete(id));
 
 export function makePeople(o) {
-  let whoWhy = "", pid = null, party = null, offs = [], runOff = null, run = null, heard = new Set(), dead = false, who = null, asked = new Map(), said = null, busy = "", box = null, wantRun = false;
+  let whoWhy = "", pid = null, party = null, offs = [], runOff = null, run = null, heard = new Set(), dead = false, who = null, off = [], asked = new Map(), said = null, busy = "", box = null, wantRun = false;
   const me = () => (NET.me && NET.me.id) || "me", online = () => !!(UI.net && NET.loggedIn && NET.me), can = () => online() && !isFree(P);
   const people = () => (party ? partyMembers(party).map(m => ({ id: m.id, name: m.nick, me: m.id === me(), lead: party.leader === m.id, ready: m.ready, pick: m.pick })).concat(Object.entries(party.npcs || {}).map(([id, n]) => ({ id: "npc:" + id, npc: id, name: n.name, role: n.role, ready: true, pick: [] }))) : [{ id: me(), name: "你", me: true, lead: true, ready: true, pick: [] }]).map((x, i, l) => Object.assign(x, { tint: x.me ? TINT[0] : TINT[1 + l.filter((y, j) => j < i && !y.me).length] }));
   const ready = () => people().length > 1 || !!(party && party.phase === "running"), lead = () => !party || party.leader === me(), mine = () => party && party.members[me()], quota = () => (ready() ? bpQuota(partyMembers(party).length, Object.keys(party.npcs || {}).length) : lent() ? bpQuota(1, 1) : 3); // 借來的佔壹格：跟邀壹位旅客壹樣，自己帶兩隻
@@ -86,14 +87,15 @@ export function makePeople(o) {
     return l.map(x => { const st = stateOf(x), on = x.npc || x.ready || (x.me && !ready()) || x.lead; return seat(tag, "crate-who" + (on ? " ready" : " wait"), Object.assign(go(`${x.me ? "你" : x.name}，${st}`), { style: { "--who": x.tint } }), face(x), x.me ? "你" : x.npc ? npcShort(x.name) : x.name, st); })
       .concat(own ? [seat(tag, "lent ready", go(fill(LT.plate, { nick: loan.nick }) + petCall(loan.key)), pet(loan.key), fill(LT.plate, { nick: loan.nick }), LT.tag)] : [], ask.map(x => seat(tag, "wait asked", go(`${x.name}，邀請中`), npcBust(null, x.name), x.name, "邀請中")), Array.from({ length: SEATS - l.length - own - ask.length }, (_, i) => seat(tag, "crate-ask empty" + (i || !host || !mayLend() ? "" : " or"), go(i || !mayLend() ? "找人壹起下去" : "找人壹起下去，或借壹隻館友的佩佩"), h("img", { class: "crate-lamp", src: "/cellar/lantern.webp", alt: "" }), !host ? "空的" : i || !mayLend() ? "找人" : LT.or, "")));
   }
-  const row = (host, key) => { myKey = key || ""; return h("div", { class: "crate-seats", role: "group", "aria-label": "壹起下去的人" }, seats(host)); };
+  const seatBox = (attrs, kids) => { const el = h("div", attrs, kids), two = el.children[1]; el.classList.toggle("alone", !two || two.classList.contains("empty")); return el; }; // 第二個位子沒人：不寫小字
+  const row = (host, key) => { myKey = key || ""; return seatBox({ class: "crate-seats", role: "group", "aria-label": "壹起下去的人" }, seats(host)); };
 
   // ---------- 找誰壹起下去 ----------
   function sheet(host) { if (box && !box.isConnected) close(); if (box) return; snd("flip"); // 畫面被整頁換掉的話，單子已經不在了，要當成關掉（12-23：以前「找人」會壹直按不動）
     box = h("div", { class: "crate-asks", onClick: e => { if (e.target === box) close(); } }); host.append(box); document.addEventListener("keydown", key, true); poolAll = false; drawSheet(); if (can()) { loadWho(); loadLend(); } }
   function close() { if (!box) return; box.remove(); box = null; said = null; document.removeEventListener("keydown", key, true); }
   function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-  async function loadWho() { if (!(NUM.casino.coopNpc && NUM.casino.coopNpc.on)) { who = []; return; } whoWhy = ""; if (party && party.phase === "done" && !lead()) { who = []; whoWhy = "等隊長回來，才能再邀旅客。"; drawSheet(); return; } try { await open(); const r = await call("coopNpc", { pid, act: "who" }); who = (r && r.list) || []; } catch (e) { who = []; whoWhy = (e && e.message) || ""; } if (box) drawSheet(); }
+  async function loadWho() { if (!(NUM.casino.coopNpc && NUM.casino.coopNpc.on)) { who = []; return; } whoWhy = ""; if (party && party.phase === "done" && !lead()) { who = []; whoWhy = "等隊長回來，才能再邀旅客。"; drawSheet(); return; } try { await open(); const r = await call("coopNpc", { pid, act: "who" }); who = (r && r.list) || []; off = (r && r.off) || []; } catch (e) { who = []; whoWhy = (e && e.message) || ""; } if (box) drawSheet(); }
   // 借得到的：館友這幾天帶下去走過的（別人留下來的影子，本來就公開）。連不上就當作沒有
   async function loadLend() { const id = me(), [f, m] = await Promise.all([NET.read("traces/floors").catch(() => null), NET.read(`traces/lent/${id}`).catch(() => null)]); pool = lendList(f, id, nowMs()); mineOut = lentNews(m, nowMs()); if (dead) return; if (box) drawSheet(); o.onChange(); }
   if (can()) loadLend(); // 進來就先讀：空位上要不要寫「或借」
@@ -107,24 +109,24 @@ export function makePeople(o) {
   }
   async function askNpc(x, gift) {
     if (busy) return; busy = x.id; drawSheet();
-    try { await open(); const r = await call("coopNpc", { pid, act: "invite", npc: x.id, gift }); said = { id: x.id, name: r.name || x.name, line: r.line || "", ok: !!r.accepted }; travelerHeard(x.id, r.line, "cellar"); if (typeof r.chips === "number") setChips(r.chips); snd(r.accepted ? "submit" : "flip"); who = (who || []).filter(w => w.id !== x.id); } catch (e) { say(e); }
+    try { await open(); const r = await call("coopNpc", { pid, act: "invite", npc: x.id, gift }); said = { id: x.id, name: r.name || x.name, line: r.line || "", ok: !!r.accepted }; travelerHeard(x.id, r.line, "cellar"); if (typeof r.chips === "number") setChips(r.chips); snd(r.accepted ? "submit" : "flip"); if (r.accepted) who = (who || []).filter(w => w.id !== x.id); else await loadWho(); /* 拒絕：能不能馬上再邀照伺服器 */ } catch (e) { say(e); }
     busy = ""; if (box) drawSheet();
   }
   async function sendAway(x) { if (busy) return; busy = x.id; drawSheet(); try { await call("coopNpc", { pid, act: "dismiss", npc: x.npc }); who = null; } catch (e) { say(e); } busy = ""; if (box) { drawSheet(); if (!who) loadWho(); } }
   // 邀請中的人先排在那壹排（右下角的卡在這壹頁不顯示）。他婉拒、過期就拿掉
   const waiting = id => asked.has(id) && asked.get(id).until > Date.now(), pending = () => [...asked].filter(([id]) => waiting(id) && !(party && party.members[id])).map(([id, x]) => ({ id, name: x.name }));
-  async function askFriend(f) { if (waiting(f.id)) return; asked.set(f.id, { until: Date.now() + PARTY.inviteMs, name: f.nick }); change(); await again().catch(() => {}); await sendInvite(f, "board"); setTimeout(change, PARTY.inviteMs + 500); }
+  async function askFriend(f) { if (waiting(f.id)) return; asked.set(f.id, { until: Date.now() + PARTY.inviteMs, name: f.nick }); change(); await again().catch(() => {}); if (!(await sendInvite(f, "board"))) { asked.delete(f.id); change(); return; } setTimeout(change, PARTY.inviteMs + 500); }
   const closed = NET.on("message", m => { if (!m || m.t !== "invite_closed") return; for (const [id, x] of asked) if (x.name === m.by) asked.delete(id); change(); });
   function drawSheet() {
-    const old = box.querySelector(".crate-asks-in"), top = old ? old.scrollTop : 0, l = people(), full = l.length >= SEATS, friends = can() ? NET.roster.filter(f => !f.me && f.status !== "offline" && !l.some(x => x.id === f.id)) : [], gift = NUM.casino.coopNpc.gift, poor = typeof UI.chips === "number" && UI.chips < gift, npcs = l.filter(x => x.npc);
+    const old = box.querySelector(".crate-asks-in"), top = old ? old.scrollTop : 0, l = people(), full = l.length >= SEATS, friends = can() ? inviteFriends(NET.roster, l.map(x => x.id)) : [], gift = NUM.casino.coopNpc.gift, poor = typeof UI.chips === "number" && UI.chips < gift, npcs = l.filter(x => x.npc);
     const b = (t, fn, cls = "", off = false) => h("button", { type: "button", class: cls, disabled: off || !!busy, onClick: fn }, t), none = t => h("p", { class: "crate-asknone" }, t);
     const card = (pic, name, sub, ...btns) => h("li", null, pic, h("span", { class: "crate-ask-t" }, h("b", null, name), h("small", null, sub)), h("span", { class: "crate-ask-b" }, btns));
     const heard = said ? h("div", { class: "crate-asksay" + (said.ok ? " ok" : "") }, npcBust(said.id, said.name), h("p", null, h("b", null, said.name, h("em", null, said.ok ? "答應了" : "婉拒了")), `「${said.line}」`)) : null; // 他說的話：從他的頭像冒出來
-    box.replaceChildren(h("div", { class: "crate-board", role: "dialog", "aria-modal": "true", "aria-label": "找誰壹起下去" }, h("h2", { class: "crate-plate" }, "找誰壹起下去"), h("div", { class: "crate-seats small" }, seats(null)),
+    box.replaceChildren(h("div", { class: "crate-board", role: "dialog", "aria-modal": "true", "aria-label": "找誰壹起下去" }, h("h2", { class: "crate-plate" }, "找誰壹起下去"), seatBox({ class: "crate-seats small" }, seats(null)),
       ready() ? h("div", { class: "crate-asks-out" }, npcs.map(x => b(busy === x.npc ? "…" : `請${x.name}回去`, () => sendAway(x))), b("離開這隊", () => { close(); leave(); })) : null,
       h("div", { class: "crate-asks-in" }, !can() ? [none(online() ? "要用挑戰模式的參觀者，才能找人壹起下去。" : "登入以後才能找人壹起下去。"), lendBox(card, b, none)] : [full ? none("隊伍滿了，最多四個。") : h("section", null, h("b", null, "館友"), friends.length ? h("ul", { class: "crate-asklist" }, friends.map(f => { const w = waiting(f.id); return card(npcBust(null, f.nick), f.nick, f.status === "away" ? "離開壹下" : "在館裡", b(w ? "等他回覆" : "邀請", () => askFriend(f), w ? "" : "go", w)); })) : none("現在沒有別的館友在線。")), lendBox(card, b, none),
-        full && !heard ? null : h("section", null, h("b", null, "旅客"), heard, full ? null : who === null ? none("看看誰在館裡…") : who.length ? h("ul", { class: "crate-asklist" }, who.map(x => card(npcBust(x.id, x.name), x.name, `${ROLE[x.role] || "跟著走，會幫忙推"}・${x.cool > 0 ? "剛婉拒了你" : may(x.chance)}`, x.cool > 0 ? b("等壹下", () => {}, "", true) : [b(busy === x.id ? "…" : "邀請", () => askNpc(x, false), "go"), b(`送 ${gift.toLocaleString("en-US")}`, () => askNpc(x, true), "", poor)]))) : none(whoWhy || "現在沒有旅客邀得動，晚點再看看。"))]),
-      can() && !full && who && who.length ? none(`送他 ${gift.toLocaleString("en-US")} 籌碼比較容易答應；婉拒就不收。`) : null, h("button", { type: "button", class: "crate-go", onClick: close }, "好了")));
+        full && !heard ? null : h("section", null, h("b", null, "旅客"), heard, full ? null : who === null ? none("看看誰在館裡…") : who.length ? h("ul", { class: "crate-asklist" }, who.map(x => card(npcBust(x.id, x.name), x.name, x.cool > 0 ? `剛婉拒你，${Math.ceil(x.cool / 60000)} 分鐘後再邀` : `${ROLE[x.role] || "跟著走，會幫忙推"}・${may(x.chance)}`, x.cool > 0 ? b("等壹下", () => {}, "", true) : [b(busy === x.id ? "…" : "邀請", () => askNpc(x, false), "go"), b(`送 ${gift.toLocaleString("en-US")}`, () => askNpc(x, true), "", poor)]))) : none(whoWhy || "現在沒有旅客邀得動，晚點再看看。"), full || !off.length ? null : h("ul", { class: "crate-asklist", "aria-label": "現在邀不到的旅客" }, off.map(x => h("li", { class: "off" }, npcBust(x.id, x.name), h("span", { class: "crate-ask-t" }, h("b", null, x.name), h("small", null, x.why))))))]),
+      can() && !full && who && who.length ? none(`送他 ${gift.toLocaleString("en-US")} 籌碼${who.some(x => x.giftChance > x.chance) ? "比較容易答應" : "當心意"}；婉拒就不收。`) : null, h("button", { type: "button", class: "crate-go", onClick: close }, "好了")));
     const now = box.querySelector(".crate-asks-in"); if (now) now.scrollTop = top;
   }
 

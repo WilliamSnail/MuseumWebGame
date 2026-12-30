@@ -1,0 +1,113 @@
+/* 每週主打圖卡（決定 0286；翊文 12-27 選「甲 海報」）。畫面在 panels/ui_weekcard.js。大標題故意不用四級字（字級略過） */
+.wkc-layer { position: fixed; inset: 0; z-index: 8900; display: flex; overflow-y: auto; overscroll-behavior: contain; padding: 12px; background: rgba(14, 8, 11, .94); color: var(--parch); font-family: "Noto Serif TC", Georgia, "Songti TC", "PMingLiU", serif; }
+.wkc-in { display: flex; flex-direction: column; gap: 16px; margin: auto; width: min(1080px, 100%); }
+.wkc-in.n2 { width: min(712px, 100%); }
+.wkc-in.n1 { width: min(400px, 100%); }
+.wkc-head h2 { display: flex; align-items: baseline; gap: 12px; margin: 0; line-height: 1.1; }
+.wkc-head h2 b { font-size: 34px; letter-spacing: .06em; -webkit-text-stroke: .5px currentColor; } /* 字級略過 */
+.wkc-layer .wkc-head h2 span { font-size: var(--type-body, .875rem); font-weight: 700; opacity: .85; }
+.wkc-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.wkc-in.n2 .wkc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wkc-in.n1 .wkc-list { grid-template-columns: minmax(0, 1fr); }
+
+.wkc-one { display: flex; flex-direction: column; min-height: 440px; border: 6px solid #FBF4E2; background: var(--c); box-shadow: 0 14px 34px rgba(0, 0, 0, .5); }
+.wkc-c0 { --c: #26326B; --d: #3A4A92; } .wkc-c1 { --c: #A2312A; --d: #C4493A; } .wkc-c2 { --c: #17604F; --d: #238068; }
+.wkc-art { position: relative; flex: none; height: clamp(212px, 30vh, 256px); overflow: hidden; background: repeating-conic-gradient(from 0deg at 50% 108%, var(--d) 0 7deg, var(--c) 7deg 14deg); }
+/* 圖卡圖：960×720，重點在正中間 640×640 */
+.wkc-pic { position: absolute; left: 50%; top: 50%; height: 112%; width: auto; max-width: none; transform: translate(-50%, -50%); }
+.wkc-art.noimg img { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .4)); }
+.wkc-no { position: absolute; left: 0; top: 0; width: 38px; height: 38px; background: #FBF4E2; color: var(--c); font: 900 24px/34px Georgia, serif; text-align: center; } /* 字級略過：角落的號碼 */
+.wkc-say { flex: 1; padding: 12px 16px 8px; }
+.wkc-say h3 { margin: 0; font-size: 27px; line-height: 1.2; letter-spacing: .02em; -webkit-text-stroke: .5px currentColor; text-wrap: balance; } /* 字級略過 */
+.wkc-text, .wkc-flavor { font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif; text-wrap: balance; }
+.wkc-text span { display: inline-block; }
+.wkc-text { margin: 8px 0 0; font-size: var(--type-head, 1.0625rem); font-weight: 600; line-height: 1.5; }
+.wkc-flavor { margin: 6px 0 0; font-size: var(--type-body, .875rem); line-height: 1.45; color: #FFE2A0; }
+.wkc-act { padding: 0 12px 12px; }
+.wkc-layer button.wkc-go, .wkc-layer button.wkc-done { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 6px; font-family: inherit; cursor: pointer; }
+.wkc-layer button.wkc-go { width: 100%; min-height: 52px; padding: 0 12px; background: #FFD469; color: #2A1608; box-shadow: 0 4px 0 #B07C1E; }
+.wkc-go img { width: 36px; height: 36px; object-fit: contain; }
+.wkc-go b { font-size: var(--type-head, 1.0625rem); white-space: nowrap; }
+.wkc-go small { margin-left: 8px; font-size: var(--type-small, .8125rem); font-weight: 700; opacity: .8; white-space: nowrap; }
+.wkc-go .ic, .wkc-done .ic { display: inline-flex; width: 20px; height: 20px; flex: none; }
+.wkc-go .ic svg, .wkc-done .ic svg { width: 100%; height: 100%; }
+
+.wkc-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.wkc-moved { min-width: 0; font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", sans-serif; }
+.wkc-moved p { margin: 2px 0; font-size: var(--type-body, .875rem); line-height: 1.5; }
+.wkc-moved p b { margin-right: 8px; padding: 2px 8px; border-radius: 4px; background: #FBF4E2; color: #2A1608; font-size: var(--type-small, .8125rem); white-space: nowrap; }
+.wkc-moved .btn { margin-left: 8px; }
+.wkc-layer button.wkc-done { flex: none; min-height: 52px; padding: 0 24px 0 16px; background: #FBF4E2; color: #2A1608; box-shadow: 0 4px 0 #A89468; font-size: var(--type-head, 1.0625rem); }
+.wkc-layer button:focus-visible, .wkc-tag:focus-visible { outline: 3px solid #8FF3EA; outline-offset: 2px; }
+
+/* 矮的電腦畫面（1366×650）和手機：卡片矮一點，不用捲 */
+@media (min-width: 701px) and (max-height: 700px) {
+  .wkc-in { gap: 12px; } .wkc-art { height: 212px; }
+}
+/* 手機：一張一列，圖在左邊 */
+@media (max-width: 700px) {
+  .wkc-layer { padding: 12px 12px; }
+  .wkc-in, .wkc-in.n1, .wkc-in.n2 { width: min(400px, 100%); gap: 8px; }
+  .wkc-head h2 b { font-size: 25px; } /* 字級略過 */
+  .wkc-layer .wkc-head h2 span { font-size: var(--type-small, .8125rem); }
+  .wkc-list, .wkc-in.n2 .wkc-list, .wkc-in.n1 .wkc-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .wkc-one { display: grid; grid-template: 1fr auto / 112px minmax(0, 1fr); min-height: 176px; border-width: 5px; }
+  .wkc-art { grid-row: 1 / 3; height: auto; background: repeating-conic-gradient(from 0deg at 50% 108%, var(--d) 0 11deg, var(--c) 11deg 22deg); }
+  .wkc-pic { height: auto; width: 134%; }
+  .wkc-art.noimg img { width: 80px; height: 80px; }
+  .wkc-no { width: 28px; height: 28px; font-size: 18px; line-height: 25px; } /* 字級略過 */
+  .wkc-say { padding: 8px 12px 4px; }
+  .wkc-say h3 { font-size: 20px; } /* 字級略過 */
+  .wkc-text { margin-top: 4px; font-size: var(--type-body, .875rem); line-height: 1.4; }
+  .wkc-flavor { margin-top: 2px; font-size: var(--type-small, .8125rem); }
+  .wkc-act { padding: 0 8px 8px; }
+  .wkc-layer button.wkc-go { min-height: 40px; }
+  .wkc-go img { width: 28px; height: 28px; }
+  .wkc-foot { gap: 8px; }
+  .wkc-moved p { font-size: var(--type-small, .8125rem); }
+  .wkc-layer button.wkc-done { padding: 0 12px; }
+}
+@media (max-width: 700px) and (max-height: 680px) {
+  .wkc-layer { padding: 4px 12px; }
+  .wkc-in.n3, .wkc-list, .wkc-in.n3 .wkc-list { gap: 4px; }
+  .wkc-head h2 b { font-size: 21px; } /* 字級略過 */
+  .wkc-one { min-height: 0; } .wkc-go small { display: none; }
+}
+@media (max-width: 700px) and (max-height: 620px) {
+  .wkc-in.n3 .wkc-flavor { display: none; }
+}
+
+/* 大廳的小牌 */
+.wkc-tag { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; width: 100%; min-height: 52px; border: 3px solid #FBF4E2; border-radius: 4px; background: #A2312A; color: var(--parch); box-shadow: 0 5px 12px rgba(0, 0, 0, .5); font: 900 19px/1.1 "Noto Serif TC", Georgia, "PMingLiU", serif; cursor: pointer; } /* 字級略過 */
+.wkc-tag em { margin: 0 4px; font-style: normal; font-size: 24px; font-variant-numeric: lining-nums; color: #FFD469; } /* 字級略過 */
+.wkc-tag .ic { display: inline-flex; width: 18px; height: 18px; color: #FFD469; }
+.wkc-tag .ic svg { width: 100%; height: 100%; }
+.wkc-fan { display: flex; }
+.wkc-fan i { width: 15px; height: 21px; border: 2px solid #FBF4E2; background: #26326B; transform: rotate(-9deg); }
+.wkc-fan i + i { margin-left: -4px; background: #C4493A; transform: none; }
+.wkc-fan i + i + i { background: #17604F; transform: rotate(9deg); }
+/* 大畫面：放在「任務」標題那一排，右欄不多長高 */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .l2-todobox.wkc-has { position: relative; }
+  .l2-todobox.wkc-has > .l2-h { padding-right: 160px; min-height: 24px; }
+  .l2-todobox > .wkc-tag { position: absolute; right: 0; top: 4px; width: auto; min-height: 36px; padding: 0 8px; border-width: 2px; font-size: var(--type-head, 1.0625rem); }
+  .l2-todobox > .wkc-tag em { font-size: 20px; } /* 字級略過 */
+}
+/* 又矮又寬（1366×650）：右欄是兩排，任務下面本來就空著，小牌接在清單下面（條件跟 css/rooms/lobby.css 的同一條） */
+@media (min-width: 1240px) and (min-height: 600px) and (max-height: 620px), (min-width: 1330px) and (min-height: 600px) and (max-height: 665px), (min-width: 1430px) and (min-height: 600px) and (max-height: 720px), (min-width: 1530px) and (min-height: 600px) and (max-height: 770px) {
+  .l2-todobox.wkc-has > .l2-h { padding-right: 0; }
+  .l2-todobox > .wkc-tag { position: static; width: 100%; min-height: 44px; margin-top: 8px; }
+}
+.l2-map.port > .wkc-tag { position: absolute; z-index: 4; left: 38%; top: 52%; width: 44px; min-height: 0; flex-direction: column; gap: 6px; padding: 8px 0; border-width: 2px; font-size: var(--type-head, 1.0625rem); }
+.l2-map.port > .wkc-tag b { display: flex; flex-direction: column; align-items: center; line-height: 1.12; }
+.l2-map.port > .wkc-tag em { margin: 2px 0; font-size: 22px; } /* 字級略過 */
+.l2-map.port > .wkc-tag .ic { display: none; }
+.l2-map.port > .wkc-tag .wkc-fan i { width: 12px; height: 17px; }
+@media (max-width: 380px) {
+  .l2-map.port > .wkc-tag { left: 37%; width: 40px; }
+}
+/* 矮手機有寵物：打字列讓地圖變矮，直牌收短、往上，才不會蓋到銀行的「新」和名牌 */
+@media (max-width: 430px) and (max-height: 700px) {
+  .l2.has-pet .l2-map.port > .wkc-tag { top: 51%; left: calc(37% + 2px); width: 36px; padding: 2px 0; font-size: var(--type-body); white-space: nowrap; }
+  .l2.has-pet .l2-map.port > .wkc-tag .wkc-fan { display: none; }
+}

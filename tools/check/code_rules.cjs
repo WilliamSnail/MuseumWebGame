@@ -21,6 +21,13 @@
 //      shared/、functions/ 裡 `JSON.parse(JSON.stringify(house…))`、`(h…)` 就報，改用 copyKeepHidden（shared/core/logic_base.js）。
 //  22. 合併留下的衝突記號（12-24）：進 git 的文字檔全部查。
 //  23. 新加的樣式不多一種差一點點的顏色（12-24）：只看新加的行。全館都沒用過、又跟現成的顏色變數只差一點點就報，會說換成哪個；要保留寫「色碼略過：原因」。
+//  25. 新加的樣式，間距、圓角、按鈕高度只用尺度裡的值（12-24）：規則在 tools/check/ui_scale.cjs；要保留寫「尺度略過：原因」。
+//  26. height、min-height 用 100vh，後面要再寫一句 100svh（12-25，iPhone 會多捲 40px）。
+//  27. 小卡的寬度只給 --card-w，不寫 width: 94vw 這種（12-25，手機上整張偏右）。別的框真的要寫 → 同一行註解「寬度略過：原因」。
+//  28. 同一個物件裡，名字不寫兩次（12-25：新加的提示跟原本的「再擲壹次」都叫 again，後面那個蓋掉前面的，不報錯，卡片寫成別的字，照圖才看到）：shared/、web/src/、functions/。
+//  29. 等存檔要有時限（12-25，存檔卡住二十幾秒，按鈕一直沒反應）：web/src 不寫 NET.flush()，用 NET.saved(ms) 或 needSaved(NET)（web/src/core/save_wait.js）。
+//      沒有人在等的（只是送出去）→ 同一行註解「存檔略過：原因」。
+//  30. web/ 不看裝置的「減少動態」（12-27 翊文；11-15 原話：「減少動態我想可以取消了，現在大家不需要這個功能」）：不寫 prefers-reduced-motion，裝置設了的人動畫照演。
 // 用法：node tools/check/code_rules.cjs [--base origin/main] [--only 1,2,3,4,5]
 //   --base：第 4 項拿哪個版本當基準（CI 用 origin/main）；沒給就自動用 origin/main 和 HEAD 的共同祖先，找不到就跳過第 4 項。
 const fs = require("fs"), path = require("path"), { spawnSync } = require("../dev/child.cjs");
@@ -36,6 +43,7 @@ const PURE_ALLOW = {
 };
 // 2. 無限動畫：「css 檔名」→ { names: 動畫名字, why }。全部都被 rest.js 在 45 秒沒操作時停掉。
 const INFINITE_ALLOW = {
+  "bank_mark.css": { names: ["bank-y-glow", "bank-wait-run"], why: "銀行載入中的標誌和進度線，資料壹到整塊就換掉" },
   "casino.css": { names: ["cas-shake", "slTease", "slRun"], why: "緊張的牌在抖；拉霸機正在轉的時候的燈和線，停了就換成閃幾下的" },
   "fx.css": { names: ["fx-bob"], why: "等你擲骰時骰子輕輕上下浮動" },
   "landscape.css": { names: ["orTurn", "orFade"], why: "「請轉方向」的示意動畫（只在提示畫面）" },
@@ -234,7 +242,8 @@ function dropMoved(map, removed, readText) {
   }
   return map;
 }
-function addedLines(base) { // 回傳 Map，或 null（找不到基準）。用 -M 認搬家：只搬位置的檔不會整份算新加的行（11-20 shared/ 分資料夾）
+const ADDED = new Map(), addedLines = base => { if (!ADDED.has(base)) ADDED.set(base, readAdded(base)); return ADDED.get(base); }; // 五條規矩都要問，git 只問一次（12-25）
+function readAdded(base) { // 回傳 Map，或 null（找不到基準）。用 -M 認搬家：只搬位置的檔不會整份算新加的行（11-20 shared/ 分資料夾）
   const b = resolveBase(base);
   if (!b) return null;
   const diffText = git(["diff", "-U0", "--no-color", "-M", b]).stdout, map = parseDiff(diffText);
@@ -267,6 +276,8 @@ const NAME_SCOPE = f => /^(shared|web\/src|functions|tools|test)\/.*\.(js|cjs|mj
 // ---------- 6. 錢的漲跌顏色 ----------
 // 「css 檔名|選擇器」→ 原因。不是錢的漲跌（技能、劇情、預告）才准寫死色碼
 const MONEY_ALLOW = {
+  "npccard.css|.npk-stk .up": "旅客卡的「賺了」小牌：只有字、沒有數字，美術統籌定不用紅綠",
+  "npccard.css|.npk-stk .down": "同上（賠了）",
   "theme_skin.css|.cand-sk.up i": "技能成長（融合候選），不是錢",
   "theme_skin.css|.cand-sk.down i": "技能成長（融合候選），不是錢",
   "lobby.css|.hl-i.up": "頭條「即將發生」的斜體，不是漲跌",
@@ -316,11 +327,12 @@ function checkNames(files, read = defaultRead, renames = RENAMES) {
 
 // 7. 開外部程式要從 tools/dev/child.cjs（windowsHide 預設 true），不然背景跑時 Windows 每叫壹次 git、npm 就閃壹個視窗
 const CHILD_HELPER = "tools/dev/child.cjs";
+const CHILD_OK = new Set(["tools/dev/box_remote.cjs"]); // box_remote：整支傳到 Homelab-testbed 上跑，那裡沒有 child.cjs 可以 require；自己寫了 windowsHide
 const CHILD_RE = /(require\(\s*|from\s*|import\(\s*)["'](node:)?child_process["']/;
 function checkChild(files, read = defaultRead) {
   const bad = [];
   for (const f of files) {
-    if (f === CHILD_HELPER || !/^(tools|test)\/.+\.(c|m)?js$/.test(f)) continue;
+    if (f === CHILD_HELPER || CHILD_OK.has(f) || !/^(tools|test)\/.+\.(c|m)?js$/.test(f)) continue;
     read(f).split("\n").forEach((l, i) => { if (!/^\s*\/\//.test(l) &&CHILD_RE.test(l)) bad.push(`${f}:${i + 1}：不要直接用 child_process，改成 require("${CHILD_HELPER}" 的相對路徑)（預設 windowsHide: true，背景跑時不會閃 CMD 視窗）`); });
   }
   return bad;
@@ -487,7 +499,7 @@ function checkShared(files, read = defaultRead, allow = ONE_PLACE) {
 // ---------- 19. 開無頭瀏覽器只用同一份 ----------
 // 自己寫一份的不會排隊、記憶體不夠也照開、關不乾淨（12-23 早上三組撞在一起，只剩 3.6 GB）。用 tools/check/ui_check.cjs 的 openBrowser(露出捲軸, [參數])。
 // 以前就有的四份列在這裡；要改它們的時候，順便換成 openBrowser，再從這裡刪掉。
-const OWN_BROWSER = { "tools/check/ui_check.cjs": "就是大家用的那一份", "tools/check/crate_check.cjs": "地下的檢查，要一次開兩個人", "tools/dev/perf_idle.cjs": "要錄時間軸", "tools/assets/trailer/cdp.cjs": "預告片，要顯示卡" };
+const OWN_BROWSER = { "tools/check/ui_check.cjs": "就是大家用的那一份" };
 // 連線埠一律給 0（瀏覽器自己挑沒人用的），用 child.cjs 的 cdpPort(prof) 讀；白名單裡的也要。自己抽亂數會兩個抽到同一個，搶同一個分頁，量錯還算「過」（12-23）
 function checkPort(files, read = defaultRead) { return files.filter(f => /^(tools|test)\/.+\.(c|m)?js$/.test(f) && !/^tools\/check\/code_rules\.cjs$|^test\/tools\/code_rules/.test(f) && /remote-debugging-port=(?!0\b)/.test(read(f))).map(f => `${f}：--remote-debugging-port 要給 0，再用 tools/dev/child.cjs 的 cdpPort(prof) 讀瀏覽器挑到的埠；自己抽的會跟別人撞`); }
 // 連到自己開的那一頁，用 child.cjs 的 cdpPage(prof)：自己讀 /json/list 拿第一個 page，會連到瀏覽器自己跳出來的視窗（12-24）
@@ -554,6 +566,49 @@ function checkPrefix(files, read = defaultRead) {
   }
   return bad;
 }
+// ---------- 26. 「一個畫面高」要連 svh 一起寫 ----------
+// 12-25 iPhone 模擬器：100vh 是 Safari 工具列收起來的高，比看得到的多 40px，剛好放滿的畫面也能捲一小截。
+// height、min-height 用 100vh，同一組裡後面要再寫一句 100svh（舊的瀏覽器看不懂 svh，所以兩句都留）。max-height 不管：那是上限。
+function checkVh(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/css\/.+\.css$/.test(f)) continue;
+    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "));
+    for (const m of css.matchAll(/\{([^{}]*)\}/g)) for (const k of ["height", "min-height"]) {
+      const use = u => new RegExp(`(?:^|[;\\s])${k}:[^;]*\\b100${u}\\b`).exec(m[1]), v = use("vh"), s = use("svh");
+      if (v && !(s && s.index > v.index)) bad.push(`${f}:${css.slice(0, m.index + 2 + v.index).split("\n").length}：${k} 用了 100vh，後面再寫一句一樣的、換成 100svh。只寫 100vh，iPhone 上會多捲 40px`);
+    }
+  }
+  return bad;
+}
+// ---------- 27. 小卡的寬度只寫在共用的 .mini-card ----------
+// 外面那層左右各留 20，360 寬只剩 320 可以用；94vw 是 338，放不下就往右凸，左邊空 20、右邊空 2（12-25 量到 11 種）。
+function checkCardW(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/css\/.+\.css$/.test(f)) continue;
+    const src = read(f), css = src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " ")), lines = src.split("\n");
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const w = /(?:^|[;\s])width:[^;]*?(?:\b9\dvw\b|calc\(100vw)/.exec(m[2]);
+      if (!w || (/calc\(100vw/.test(w[0]) && !/\.mini-card/.test(m[1]))) continue;
+      const n = css.slice(0, m.index + m[1].length + 1 + w.index + w[0].length).split("\n").length;
+      if (!/寬度略過：\S/.test(lines[n - 1])) bad.push(`${f}:${n}：寬度寫了 vw，手機上會偏右。小卡（.mini-card）改成只給 --card-w: 460px；別的框寫 min(460px, 100%)，真的要留就在同一行註解「寬度略過：原因」`);
+    }
+  }
+  return bad;
+}
+// ---------- 29. 等存檔要有時限 ----------
+function checkFlush(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) {
+    if (!/^web\/src\/.+\.js$/.test(f)) continue;
+    read(f).split("\n").forEach((l, i) => {
+      const code = l.replace(/\/\/.*$/, "").replace(/\/\*.*?\*\//g, "");
+      if (/\bNET\??\.flush\b(?!\s*=[^=])|\{[^}]*\bflush\b[^}]*\}\s*=\s*NET\b/.test(code) && !/存檔略過：\S/.test(l)) bad.push(`${f}:${i + 1}：NET.flush() 沒有時限，存檔卡住就一直等。伺服器要看存檔的用 await needSaved(NET)，不看的就不用等（寫法在 web/src/core/save_wait.js）；沒有人在等的，同一行註解「存檔略過：原因」`);
+    });
+  }
+  return bad;
+}
 // ---------- 21. 狀態的樣式名字不跟別處撞 ----------
 // 12-24 館外地圖的外框多加一個 " ask"，投票框的 .ask { position: fixed; … } 也套上來，整張地圖跑到旁邊。
 // 加上去的狀態（" xxx"、classList 加的）如果剛好是別處單獨會定位的名字，就換一個有前綴的（例：map-asking）。
@@ -585,6 +640,17 @@ function checkConflict(files, read = defaultRead) {
 }
 // ---------- 24. 進了 git 的檔換行要是 LF（12-24） ----------
 // 一支檔整份變成 CRLF，改幾行看起來像整支重寫，別人併的時候整片衝突。只看 git 裡存的那份（i/），Windows 簽出來是 CRLF 沒關係。
+function checkTwice(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files.filter(x => isJs(x) && /^(shared|web\/src|functions)\//.test(x) && !/node_modules/.test(x))) {
+    const ast = parse(read(f)); if (!ast) continue;
+    walk(ast, n => {
+      if (n.type !== "ObjectExpression") return; const seen = new Map();
+      n.properties.forEach(p => { if (p.type !== "Property" || p.computed || p.kind !== "init") return; const k = String(p.key.type === "Identifier" ? p.key.name : p.key.value); if (seen.has(k)) bad.push(`${f}:${p.loc.start.line} 同一個物件裡有兩個「${k}」（前一個在第 ${seen.get(k)} 行）：後面的會蓋掉前面的，換一個名字，或刪掉不要的那個`); seen.set(k, p.loc.start.line); });
+    });
+  }
+  return bad;
+}
 function eolFiles(cwd = ROOT) {
   const r = spawnSync("git", ["ls-files", "-z", "--eol"], { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
   if (r.status !== 0) throw new Error("看換行的 git ls-files 沒跑成：" + (r.stderr || r.error));
@@ -639,6 +705,18 @@ function checkHex(added, used, read = defaultRead, near = HEX_NEAR) {
   }
   return bad;
 }
+// ---------- 25. 間距、圓角、按鈕高度只用尺度裡的值（只看新加的，12-24） ----------
+const { checkScale } = require("./ui_scale.cjs");
+function oldStyles(base) { // 這次動到的樣式檔，改之前的內容全部接在一起（數量比多少，不用分檔；搬檔也對得起來）
+  const b = resolveBase(base), was = b ? git(["diff", "--name-only", "--no-renames", "--diff-filter=MD", "-z", b, "--", "web/src/css"]).stdout.split("\0").filter(Boolean) : [];
+  return was.length ? git(["show", ...was.map(f => b + ":" + f)]).stdout : "";
+}
+// ---------- 30. 不看裝置的「減少動態」 ----------
+function checkMotion(files, read = defaultRead) {
+  const bad = [];
+  for (const f of files) if (/^web\/.*\.(js|css|html)$/.test(f)) read(f).split("\n").forEach((l, i) => { if (l.includes("prefers-reduced-motion")) bad.push(`${f}:${i + 1}：不看裝置的「減少動態」，拿掉 prefers-reduced-motion（翊文 11-15：「減少動態我想可以取消了，現在大家不需要這個功能」）`); });
+  return bad;
+}
 // ---------- 主程式 ----------
 const CHECKS = {
   1: { name: "shared/ 是純函式", run: (files, o) => checkPure(files, o.read) },
@@ -660,10 +738,16 @@ const CHECKS = {
   18: { name: "畫面的元素不共用同一份", run: (files, o) => checkShared(files, o.read) },
   19: { name: "開無頭瀏覽器只用同一份", run: (files, o) => [...checkBrowser(files, o.read), ...checkPort(files, o.read), ...checkMine(files, o.read)] },
   20: { name: "-webkit- 的樣式不寫在標準的後面", run: (files, o) => checkPrefix(files, o.read) },
+  26: { name: "一個畫面高要連 svh 一起寫", run: (files, o) => checkVh(files, o.read) },
+  27: { name: "小卡的寬度只給 --card-w", run: (files, o) => checkCardW(files, o.read) },
   21: { name: "狀態的樣式名字不跟別處撞", run: (files, o) => checkClash(files, o.read) },
   22: { name: "沒有合併留下的衝突記號", run: (files, o) => checkConflict(o.read === defaultRead ? conflictFiles() : files, o.read) },
   23: { name: "新加的樣式不多一種差一點點的顏色（用變數）", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 23 項跳過；CI 會跑）"); return []; } return checkHex(a, usedHex(o.base), o.read); } },
   24: { name: "進了 git 的檔換行是 LF", run: (files, o) => checkEol(o.read === defaultRead ? eolFiles() : []) },
+  25: { name: "新加的間距、圓角、按鈕高度用尺度裡的值", run: (files, o) => { const a = addedLines(o.base); if (!a) { console.log("  （找不到 origin/main，第 25 項跳過；CI 會跑）"); return []; } return checkScale(a, oldStyles(o.base), o.read); } },
+  28: { name: "同一個物件裡名字不寫兩次（後面的會蓋掉前面的）", run: (files, o) => checkTwice(files, o.read) },
+  29: { name: "等存檔要有時限", run: (files, o) => checkFlush(files, o.read) },
+  30: { name: "web/ 不看裝置的「減少動態」", run: (files, o) => checkMotion(files, o.read) },
   8: { name: "開發用的程式（qa_hooks、debug_boot、假伺服器）不進 dist/", run: (files, o) => checkDevOnly(files, o.read, o.read === defaultRead ? distFiles() : []) },
 };
 function runAll(opts = {}) {
@@ -677,9 +761,9 @@ function runAll(opts = {}) {
 }
 if (require.main === module) {
   const a = process.argv.slice(2), val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const only = val("--only") ? val("--only").split(",").map(Number) : null;
+  const nums = k => (val(k) ? val(k).split(",").map(Number) : null), not = nums("--not"), only = nums("--only") || (not && Object.keys(CHECKS).map(Number).filter(k => !not.includes(k))); // --only 1,3 只跑這幾條；--not 1,3 跑這幾條以外的（快檢查拆成兩份同時跑）
   const bad = runAll({ base: val("--base"), only });
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); console.log(`${bad.length} 個問題`); process.exit(1); }
   console.log("程式的規矩：都對");
 }
-module.exports = { checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };
+module.exports = { checkMotion, checkTwice, checkVh, checkCardW, checkFlush, checkEol, eolFiles, checkHex, hexUses, colorVars, checkConflict, conflictFiles, checkClash, checkPrefix, checkHouseCopy, checkWallet, checkSwallow, checkTestShared, checkDocYi, checkFont, checkReach, checkBrowser, checkPort, checkMine, checkShared, stripQuoted, checkCtrl, checkLayers, checkDevOnly, checkChild, checkPure, checkInfinite, checkReplace, fixReplace, checkYi, checkNames, checkMoney, moneyFindings, MONEY_ALLOW, parseDiff, dropMoved, infiniteNames, yiHits, runAll, PURE_ALLOW, INFINITE_ALLOW, RENAMES, YI_RE };

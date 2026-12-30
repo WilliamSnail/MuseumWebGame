@@ -29,6 +29,12 @@ T("Issue：全部列出、外人另一區、沒人接的排前面；自己人超
   assert.ok(!waitingText([Object.assign(one(9, "x"), { title: "a\nb" })], "").includes("a\nb"), "標題只印一行");
   assert.ok(require("../../tools/release/ship.cjs").briefLine(t), "ship --brief 也要印");
 });
+T("Yuga 的 AI、雲端的：不叫它找總 session；翊文電腦上的照舊", () => {
+  const { solo, unrepliedText, waitingText } = require("../../tools/dev/team.cjs"), l = [{ n: 2, title: "字", login: "yuga-f-f-ds", labels: [], to: [] }];
+  assert.ok(solo("Yuga", {})); assert.ok(solo("翊文", { CLAUDE_CODE_REMOTE: "true" })); assert.ok(!solo("翊文", {}));
+  for (const t of [waitingText(l, "", true, true), unrepliedText([2], true)]) { assert.ok(t.includes("Issue")); assert.ok(!t.includes("總 session"), t); }
+  assert.match(waitingText(l, ""), /跟總 session 說/); assert.match(unrepliedText([2]), /傳給總 session/);
+});
 T("Issue 關掉要帶回覆：先留言再關；沒帶、留言失敗都不關", () => {
   const { done } = require("../../tools/dev/team.cjs"), calls = [], call = a => calls.push(a[2]);
   for (const argv of [["--done", "7"], ["--done", "7", "好了"], ["--done", "7", "--brief"], ["--done"]]) assert.throws(() => done(argv, call), /總 session 做[^]*確認過/);

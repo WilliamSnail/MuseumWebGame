@@ -19,6 +19,9 @@ T("現在的 repo 沒有被吃掉的程式", () => { const bad = scanRepo(); ass
   const { swallowed: sw } = require("../../tools/check/comment_swallow.cjs");
   assert.ok(sw('  let fps = 0; // 量三次取最好的，會忽高忽低 await B.send("x", { rate: 1 }); say("慢 4 倍時走路", fps);'));
   assert.ok(sw('  a(); // 說明到這裡 const b = f("中文"); go(b);'));
+  assert.ok(sw('  const y = await bid(B); // 公開喊價：至少多一口 check("丙、乙出價", y.ok === true); if (!y.ok) return;'), "12-25：檢查自己被吃掉"); // 換行就好
+  assert.ok(sw('  P.sanity = 31; // 存檔讀回來才會一樣 P.mood = 62;'), "12-25：很短的也要抓");
+  assert.strictEqual(sw('  a(); // 存成這樣 house.led = { mint: {}, flow: {} }'), null, "說明裡舉例的，沒有停在分號");
   assert.strictEqual(sw("  a(); // 等 await 的那一步好了再往下，if 沒過就算了"), null);
 }
 console.log(`${pass} passed, ${fail} failed（行尾註解吃掉程式）`);

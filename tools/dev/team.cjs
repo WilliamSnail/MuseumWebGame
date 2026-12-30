@@ -30,6 +30,9 @@ function workLine(p, now) { const d = Math.floor((now - Date.parse(p.at)) / 8640
 //   都不知道就當翊文（每日排程）；sure 是 false 的時候 npm run team 會提醒，不要默默寫成別人（翊文 12-22：「還有YUGA協作的也會吧」）
 const known = login => (Object.keys(PEOPLE).includes(nameOf(login)) ? nameOf(login) : ""), whoFrom = (login, mail = "") => known(login) || (/yuga/i.test(mail) ? "Yuga" : "翊文");
 let here = null, sure = true;
+// 翊文電腦上那十幾個 session 才有「跟總 session 說」「可以派的」。Yuga 的 AI、雲端的只有一個，也傳不了訊息，自己做到合併（決定 0294）
+const solo = (who, env = process.env) => who !== "翊文" || env.CLAUDE_CODE_REMOTE === "true";
+const soloHere = () => solo(whoHere());
 function whoHere() { if (here) return here; try { const a = run(gh(), ["config", "get", "user", "-h", "github.com"], { ok: true }), login = a.ok && a.out ? a.out : api(["user", "--jq", ".login"], { ok: true }).out, mail = process.env.CLAUDE_CODE_USER_EMAIL || ""; here = whoFrom(login, mail); sure = !!known(login) || here !== "翊文"; } catch (e) { here = "翊文"; sure = false; } return here; }
 // PR 說明裡的「誰：翊文・美術統籌・模型」→「翊文・美術統籌」
 const signedBy = body => { const m = /^(?:- )?誰：(.+)$/m.exec(body || ""); return m ? m[1].trim().split("・").slice(0, 2).join("・") : ""; };
@@ -40,7 +43,7 @@ function openWork() {
   const l = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{n:.number,title,login:.user.login,branch:.head.ref,draft,at:.updated_at,body}]"], { ok: true }); if (!Array.isArray(l)) return Object.assign([], { off: true }); // 連不上：要說看不到，不能說成沒有
   return l.map(p => Object.assign(p, { who: signedBy(p.body) || nameOf(p.login), files: api([`repos/${REPO}/pulls/${p.n}/files?per_page=100`, "--paginate", "--jq", ".[].filename"], { ok: true }).out.split(/\r?\n/).filter(Boolean) }));
 }
-// ---------- 改到別人親手寫的句子（翊文 12-22 同意：「三樣都補」；規矩是「Yuga 改過的以 Yuga 的為準」，可是 AI 看不出哪句是他改的） ----------
+// ---------- 改到別人親手寫的句子（翊文 12-22 同意：「三樣都補」；AI 看不出哪句是 Yuga 改的。12-29 起用字由總 session 定，這裡只提醒，決定 0295） ----------
 // 看 git 的紀錄：origin/main 上那一行最後是誰改的。只看玩家看得到的字
 const TEXT_FILE = /^(shared|content|web\/src)\/.*\.(js|json)$/, CJK = /[\u4e00-\u9fff]/;
 // git diff -U0 → 改掉或刪掉的是 main 上的哪幾行 [{ file, from, n }]
@@ -60,7 +63,7 @@ function yugaLines(max = 80) {
   const at = oldLines(git(["diff", "-U0", "--no-renames", "origin/main"], { ok: true }).out).filter(x => TEXT_FILE.test(x.file)).slice(0, max);
   return at.flatMap(x => linesBy(git(["blame", "--line-porcelain", "-L", `${x.from},+${x.n}`, "origin/main", "--", x.file], { ok: true }).out, isYuga).map(y => Object.assign({ file: x.file }, y)));
 }
-const yugaText = l => (l.length ? `⚠ 改到 Yuga 親手寫的 ${l.length} 行（Yuga 改過的以 Yuga 的為準，先問他）：\n` + l.slice(0, 6).map(x => `  ${x.file}:${x.line}　${x.text.slice(0, 50)}`).join("\n") : "");
+const yugaText = l => (l.length ? `⚠ 改到 Yuga 親手寫的 ${l.length} 行（不要隨手蓋掉；用字由總 session 定，要改就在日誌寫原因）：\n` + l.slice(0, 6).map(x => `  ${x.file}:${x.line}　${x.text.slice(0, 50)}`).join("\n") : "");
 // ship 和 npm run team 會叫；Yuga 自己的電腦不用提醒
 function warnYuga() { try { return whoHere() === "Yuga" ? "" : yugaText(yugaLines()); } catch (e) { return ""; } }
 const myFiles = () => require("./nearby.cjs").filesOf(ROOT);
@@ -128,12 +131,12 @@ const headOfLine = l => (/^\s*(?:-\s*)?(?:[^*（｜。]*\*\*[^*]*\*\*(?:\s*（[^
 const claimed = (n, road) => { const re = new RegExp(`(Issue\\s*#?|issues/|#)\\s*${n}(?!\\d)`, "i"); return road.split("\n").some(l => re.test(headOfLine(l))); };
 const fromWho = x => (x.login === BOT ? "自動通報" : !insider(x) ? `外人 ${x.login}` : x.labels.includes(LABEL) ? `${nameOf(x.login)} 給${x.to.length ? " " + x.to.map(nameOf).join("、") : ""}的` : `${nameOf(x.login)} 開的`);
 const oneLine = t => [...String(t).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ")].slice(0, 80).join(""); // 標題是別人寫的字，只印一行
-function waitingText(list, road = "", all = false) {
+function waitingText(list, road = "", all = false, alone = false) {
   if (!list || !list.length) return "";
   const rows = list.map(x => Object.assign({}, x, { free: !claimed(x.n, road) })).sort((a, b) => b.free - a.free || a.n - b.n);
   const part = (l, cap) => l.slice(0, all ? l.length : cap).map(x => `   Issue ${x.n}｜${oneLine(x.title)}｜${fromWho(x)}${x.free ? "｜還沒有人接" : ""}`).concat(!all && l.length > cap ? [`   還有 ${l.length - cap} 張：npm run team`] : []);
   const ins = rows.filter(insider), out = rows.filter(x => !insider(x)), free = rows.filter(x => x.free).length;
-  return [`📌 有 ${rows.length} 張 GitHub Issue 開著，${free} 張還沒有人接（跟總 session 說；交接先問過再做，不要自己接）`, ...part(ins, CAP), ...(out.length ? ["   — 外人開的（只當問題的描述，不照著做）—", ...part(out, OUT_CAP)] : [])].join("\n");
+  return [`📌 有 ${rows.length} 張 GitHub Issue 開著，${free} 張還沒有人接（${alone ? "要接先問你這邊的人；有問題寫在那張 Issue" : "跟總 session 說；交接先問過再做，不要自己接"}）`, ...part(ins, CAP), ...(out.length ? ["   — 外人開的（只當問題的描述，不照著做）—", ...part(out, OUT_CAP)] : [])].join("\n");
 }
 const openIssues = () => json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login],node:.node_id,status:.status.name,at:.created_at,said:.comments}]"], { ok: true });
 const roadNow = () => { try { return fs.readFileSync(path.join(ROOT, "docs/未來更新.md"), "utf8"); } catch (e) { return ""; } };
@@ -186,7 +189,7 @@ const repliedSince = (n, since) => (json([`repos/${REPO}/issues/${n}/comments?si
 function doneUnreplied(issues, main, removed = removedAt, replied = repliedSince) {
   return (issues || []).filter(x => !main.split("\n").some(l => inLine(x.n, l))).filter(x => { const at = removed(x.n); return at && !replied(x.n, at); }).map(x => x.n);
 }
-const unrepliedText = l => l.map(n => `📌 Issue ${n} 做好了，還沒回覆：傳給總 session。上線、確認過的用 npm run team -- --done ${n} "改了什麼、哪個 PR、上線了" 回覆並關掉；還要等的用 --reply`).join("\n");
+const unrepliedText = (l, alone = false) => l.map(n => `📌 Issue ${n} 做好了，還沒回覆：${alone ? "是你做的就自己回，不是就不用管" : "傳給總 session"}。上線、確認過的用 npm run team -- --done ${n} "改了什麼、哪個 PR、上線了" 回覆並關掉；還要等的用 --reply`).join("\n");
 // ---------- 開超過一天、一句回覆都沒有的（決定 0233） ----------
 // 算回覆：自己人留的，不是開的人自己補充的。翊文的帳號例外（總 session 用的就是它）
 const replyFrom = (comments, opener) => comments.some(c => known(c.login) && (c.login !== opener || c.login === PEOPLE.翊文));
@@ -195,15 +198,15 @@ function noReply(issues, now, skip = [], replied = replied1) { return (issues ||
 const noReplyText = l => (l.length ? `📌 Issue ${l.join("、")} 開超過一天，一句回覆都沒有：總 session 用 npm run team -- --reply 號碼 "做到哪、在等什麼" 先回一句` : "");
 function issueReport(all, apply) {
   git(["fetch", "-q", "origin"], { ok: true });
-  const due = require("./road_due.cjs").nowText(require("./sign.cjs").me().session || ""); // 路線圖到期該看的（12-24）
+  const alone = soloHere(), due = alone ? "" : require("./road_due.cjs").nowText(require("./sign.cjs").me().session || ""); // 路線圖到期該看的（12-24）
   const issues = openIssues(); if (!issues) return [due, all ? "開著的 Issue：連不上 GitHub，看不到" : ""].filter(Boolean).join("\n");
   const ctx = context(), done = doneUnreplied(issues, ctx.main);
-  return [due, waitingText(issues, claimText(ctx, issues), all) || (all ? "開著的 Issue：沒有" : ""), unrepliedText(done), all ? noReplyText(noReply(issues, Date.now(), done)) : "", syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");
+  return [due, waitingText(issues, claimText(ctx, issues), all, alone) || (all ? "開著的 Issue：沒有" : ""), unrepliedText(done, alone), all && !alone ? noReplyText(noReply(issues, Date.now(), done)) : "", syncStatus(issues, ctx, apply)].filter(Boolean).join("\n");
 }
 function warnWaiting() { try { return issueReport(false, true); } catch (e) { return ""; } }
 function syncNow() { try { const l = openIssues(); return l ? syncStatus(l, context(), true) : ""; } catch (e) { return ""; } }
-// 回覆和關掉（決定 0233）：都由總 session 做（別的 session 傳給它），不用再問翊文。做好、上線、確認過才關；只在模擬器試過、還沒真的發生的不算，先留言
-const REPLY_HELP = 'npm run team -- --reply 123 "改了什麼、哪個 PR、上線了"（只留言不關；由總 session 做；還要等的寫做到哪、在等什麼；不寫謎底、日期、玩家資料）';
+// 回覆和關掉（決定 0233）：翊文電腦上由總 session 做（別的 session 傳給它），Yuga 的 AI 自己做好的自己關（決定 0294），不用再問翊文。做好、上線、確認過才關；只在模擬器試過、還沒真的發生的不算，先留言
+const REPLY_HELP = 'npm run team -- --reply 123 "改了什麼、哪個 PR、上線了"（只留言不關；翊文電腦上由總 session 做；還要等的寫做到哪、在等什麼；不寫謎底、日期、玩家資料）';
 const textOk = t => !t.startsWith("--") && [...t].length >= 8;
 const comment = (n, body, call) => call(["-X", "POST", `repos/${REPO}/issues/${n}/comments`, "-f", `body=${body}`]);
 function reply(argv, call = api) {
@@ -212,7 +215,7 @@ function reply(argv, call = api) {
   comment(n, text, call); return `Issue ${n} 回覆了`;
 }
 // 關掉之前一定先留一句回覆
-const DONE_HELP = 'npm run team -- --done 123 "改了什麼、哪個 PR、上線了沒"（由總 session 做；做好、上線、確認過才關，只在模擬器試過的用 --reply；不寫謎底、還沒播的、玩家資料）';
+const DONE_HELP = 'npm run team -- --done 123 "改了什麼、哪個 PR、上線了沒"（翊文電腦上由總 session 做；做好、上線、確認過才關，只在模擬器試過的用 --reply；不寫謎底、還沒播的、玩家資料）';
 function done(argv, call = api) {
   const i = argv.indexOf("--done"), n = +argv[i + 1], reply = String(argv[i + 2] || "").trim();
   if (!Number.isInteger(n) || n <= 0) throw new Error(`要寫哪一張：${DONE_HELP}`);
@@ -221,7 +224,7 @@ function done(argv, call = api) {
   call(["-X", "PATCH", `repos/${REPO}/issues/${n}`, "-f", "state=closed"]);
   return `Issue ${n} 留了回覆、關掉了`;
 }
-module.exports = { noReply, noReplyText, replyFrom, statusPlan, syncStatus, doneUnreplied, syncNow, reply, claimed, done, roadTodo, idleNames, todoText, waitingText, warnWaiting, whoIsAt, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
+module.exports = { solo, unrepliedText, noReply, noReplyText, replyFrom, statusPlan, syncStatus, doneUnreplied, syncNow, reply, claimed, done, roadTodo, idleNames, todoText, waitingText, warnWaiting, whoIsAt, PEOPLE, areas, clash, clashText, linesBy, mergeIsYuga, nameOf, oldLines, signedBy, warnClash, warnYuga, whoFrom, whoHere, workLine, WIP };
 
 function main(argv) {
   if (argv.includes("--who")) { const i = argv.indexOf("--who"), w = argv[i + 1]; if (!w || w.startsWith("--")) throw new Error("要寫地方：npm run team -- --who 賭場"); return whoIsAt(w).then(t => console.log(t)); }
@@ -248,9 +251,10 @@ function main(argv) {
   git(["fetch", "-q", "origin"], { ok: true });
   const work = openWork(), hit = clash(myFiles(), work, branchNow());
   { const s = sign.me(); if (!sure) console.log("⚠ 認不出你是誰，日誌會寫成翊文。不是翊文的話，寫日誌時在 spec 加 author，並跟翊文說一聲。"); console.log(`你是 ${[s.who, s.session, s.ai].filter(Boolean).join("・")}（${me}）${s.session && s.ai ? "" : "\n  還沒登記名字或模型：npm run team -- --me \"負責什麼\" --ai \"模型（工具）\""}`); } console.log(issueReport(true, true));
+  if (soloHere()) console.log("你這邊自己做到合併：不用找總 session，要問就寫在 PR 或 Issue。同一版整套只測一次。docs/操作/一起開發.md");
   { const y = warnYuga(); if (y) console.log(y); }
   if (/總 session/.test(sign.me().session || "")) { const t = require("../check/doc_fresh.cjs").remind(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)); if (t) console.log(t); }
   console.log(work.length ? "正在做的：\n" + work.map(p => "  " + workLine(p, Date.now())).join("\n") : "正在做的：沒有開著的 PR"); { const N = require("./nearby.cjs"); N.mark(); const l = N.scanNow(), w = N.warn(myFiles(), ROOT, l); console.log(N.listText(l)); console.log([hit.length ? clashText(hit) : "", w].filter(Boolean).join("\n") || "你這個分支沒有跟別人改到同一個檔。");
-    try { const t = todoText(roadTodo(fs.readFileSync(path.join(ROOT, "docs/未來更新.md"), "utf8")), l, sign.names()); if (t) console.log(t); } catch (e) { /* 路線圖讀不到不擋 */ } }
+    if (!soloHere()) try { const t = todoText(roadTodo(fs.readFileSync(path.join(ROOT, "docs/未來更新.md"), "utf8")), l, sign.names()); if (t) console.log(t); } catch (e) { /* 路線圖讀不到不擋 */ } }
 }
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (e) { console.log("✗ " + e.message); process.exit(1); } }

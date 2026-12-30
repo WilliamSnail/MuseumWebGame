@@ -12,10 +12,10 @@
 import { NUM } from "../core/config.js";
 import { CAS_ACH, CAS_MENU, CAS_PACKS, CAS_PROPS, CAS_TEXT } from "./text.js";
 import { casBetCheck, casBonusPct, casFill, casHit, casNewRound, casNum, casRoundView, casShuffle, casStand } from "./core.js";
-import { RNG, clampN, gainSan, hashStr, isFree, limitedHome } from "../core/logic_base.js";
+import { RNG, addDays, clampN, gainSan, hashStr, isFree, limitedHome } from "../core/logic_base.js";
 import { weekIndex } from "../core/logic_base.js";
 import { eventLive } from "../story/events.js";
-import { isoMonday, isoWeek, rewardText, storyPackFor } from "../story/core.js";
+import { chipOwed, isoMonday, isoWeek, rewardText, storyPackFor } from "../story/core.js";
 import { STORY_ITEMS, storyState } from "../story/state.js";
 import { casSkFix, casSkStep } from "./streak.js";
 import { casWorldFund, casBurn, casCount, casHouseMint, casHouseMove, casPoolPay, casHouseWorldIn, casHouseWorldOut, casLedFix, casMint, casWorldGrow, casWorldExpand, casWorldLow, casCultureDue } from "./book.js";
@@ -35,7 +35,7 @@ export function casWalletNew() {
     v: 1, chips: NUM.casino.startChips, tix: { day: null, n: 0, seen: null }, seen: null, led: { mint: { start: NUM.casino.startChips }, burn: {}, cult: 1 },
     rel: { day: null, n: 0 }, loan: casLoanNew(), work: null, pk: { day: null, left: NUM.casino.dailyPacks, opened: 0 }, tickets: 0, ex: { week: null, n: {} }, exTot: {},
     ach: {}, props: {}, meals: {}, title: null, hung: [], legacy: null, tablePid: null, npcRel: {}, npcDay: { day: null, g: 0, t: 0 }, wk: casWkNew(null), wkLog: {}, sk: { day: null, win: 0, lose: 0, mood: 0, san: 0 }, risk: null, // risk：投資人風險屬性問卷的結果 { t, s, at }（shared/casino/risk.js，只是好玩）
-    st: { hands: 0, wins: 0, losses: 0, pushes: 0, busts: 0, blackjacks: 0, charlies: 0, dealerBusts: 0, allinWins: 0, streak: 0, lstreak: 0, bestWin: 0, bestLose: 0, reliefs: 0, star5: 0, houseBroke: 0, tables: 0, finds: 0, findChips: 0, chipsMax: NUM.casino.startChips, net: 0 },
+    st: { hands: 0, wins: 0, losses: 0, pushes: 0, busts: 0, blackjacks: 0, charlies: 0, dealerBusts: 0, allinWins: 0, streak: 0, lstreak: 0, bestWin: 0, bestLose: 0, reliefs: 0, star5: 0, houseBroke: 0, tables: 0, finds: 0, findChips: 0, chipsMax: NUM.casino.startChips, net: 0, hdWins: 0, hdNet: 0, raceNet: 0 /* 每週榜單的德州、賽馬：累計 */ },
   };
 }
 // 新玩家的起始籌碼是文化部補助（決定 0082）：新錢包帶 led.cult＝1 的記號，第壹次碰到莊家（house）時，把「憑空給的」改記成已知世界出的（來源 cultureStart）。
@@ -141,7 +141,7 @@ function casHouseDaily(h, day) {
   }
   const days = Math.max(1, Math.min(30, casDaysBetween(h.day, day)));
   // 0 已知世界每天成長（真正憑空）：growBase ×（1 ＋ growExtPct% × 外部景氣 b）× 天數
-  { const WC = C.world, yoy = Math.max(0, casNz(h.econ && h.econ.yoy)), base = WC.growYoy ? Math.max(WC.growBase, h.world * yoy / 100 / 365) : WC.growBase * Math.max(0, 1 + WC.growExtPct / 100 * casNz(h.econ && h.econ.b)), g = casWorldGrow(h, Math.floor(base * days)); wuGrow(h, g); casEconDaily(h, day); whTick(h, day, h.stk && h.stk.px, g); } // casEconDaily：拚經濟昨天的成績 → 明天的政策、推市場景氣（house.ecp，whTick 裡的 wmTick 讀，決定 0200） // 成長按權重分給單位；單位的健康值、週一換狀態（W5）（W3，帳上的分類，總和不變）
+  { const WC = C.world, yoy = Math.max(0, casNz(h.econ && h.econ.yoy)), base = WC.growYoy ? Math.max(WC.growBase, h.world * yoy / 100 / 365) : WC.growBase * Math.max(0, 1 + WC.growExtPct / 100 * casNz(h.econ && h.econ.b)), g = casWorldGrow(h, Math.floor(base * days)); wuGrow(h, g, { savings: !casWorldLow(h, WC) }); casEconDaily(h, day); whTick(h, day, h.stk && h.stk.px, g); } // casEconDaily：拚經濟昨天的成績 → 明天的政策、推市場景氣（house.ecp，whTick 裡的 wmTick 讀，決定 0200） // 成長按權重分給單位；單位的健康值、週一換狀態（W5）（W3，帳上的分類，總和不變）
   // 1 已知世界貸款的利息：記在債上（不動莊家的錢），複利。文化部持有的館債（原本的 10 億撥款）也計利息，利率 cultureInterestPct（每天 %）
   if (h.debt.culture > 0 && H.cultureInterestPct > 0) h.debt.culture += Math.ceil(h.debt.culture * (Math.pow(1 + H.cultureInterestPct / 100, days) - 1));
   if (h.debt.world > 0) h.debt.world += Math.ceil(h.debt.world * (Math.pow(1 + H.interestPct / 100, days) - 1));
@@ -219,7 +219,7 @@ export function casPayCap(h) {
 export function casPayLeft(h, day) {
   const cap = casPayCap(h);
   if (cap == null) return Infinity;
-  return Math.max(0, cap - (h.pay && h.pay.day === day ? h.pay.n : 0));
+  return Math.max(0, cap - (h.pay && h.pay.day === day ? h.pay.n : 0) - (h.hold && h.hold.day === day ? h.hold.n : 0)); // hold：佩佩賽跑沒結算的注先留起來的（決定 0265）
 }
 export function casPayAdd(h, day, n) {
   n = Math.floor(casNz(n));
@@ -285,6 +285,14 @@ export function casAchCheck(w, day) {
   return got;
 }
 
+// 圖鑑主題頁領完幾頁（P.codexThemes，shared/core/codex_themes.js）：滿 10 頁拿「策展助理」。進賭場時伺服器叫
+export function casThemeAch(w, P, day) {
+  const n = P && !isFree(P) && P.codexThemes ? Object.keys(P.codexThemes).length : 0;
+  if (!(n > (w.st.themePages || 0))) return [];
+  w.st.themePages = n;
+  return casAchCheck(w, day);
+}
+
 // ---------- 打完一手：派彩、統計、莊家 ----------
 // round：casFinish 過的一局（有 out）。ctx：{ day, withOthers（跟館友同桌）, allin }。同一局只算一次（round.settled）
 export function casSettle(w, house, round, ctx = {}) {
@@ -320,10 +328,32 @@ export function casSettle(w, house, round, ctx = {}) {
 }
 
 // ---------- 每日任務、每週積分的籌碼（決定 0146，翊文 11-20：從博物館資金出） ----------
-// o：{ due 今天玩家端說做完的有籌碼任務 { 種類: 1 }、acts 伺服器自己看到今天做過的 { 種類: 1 }、miles 這幾週領過的里程碑 [{ key, chips, box }]、rng }
+// o：{ days 要結的每壹天（casTaskDays 整理的）[{ day, due 那天玩家端說做完的有籌碼任務 { 種類: 1 }, acts 伺服器自己看到那天做過的 { 種類: 1 } }]、miles 這幾週領過的里程碑 [{ key, chips, box }]（casTaskMiles 列的）、rng }
 // 只付兩邊都有的：任務要「存檔說做完了」而且「伺服器看到真的做了」；壹天最多 taskChipDay 個。里程碑的錢（chips 固定、box 禮盒）壹格壹次，記在 w.tk。
 // 錢從博物館資金出（house.budget，決定 0146）：基金不夠付這筆（付完會小於 0）就先不付、不記，下次再領；絕不讓基金變負。回傳 { items: [{ label, n }], short, chips }
+// 可以付的里程碑：哪幾週由伺服器的日期算（這週和前面幾週），存檔只看那幾週領了哪幾格
+export function casTaskMiles(weeks, day) {
+  const C = NUM.story.pts, out = [];
+  for (let i = 0; i < C.mileWeeks; i++) {
+    const label = isoWeek(casAddDays(day, -7 * i)), rec = casIsObj(weeks) ? weeks[label] : null;
+    if (!casIsObj(rec) || !casIsObj(rec.miles)) continue;
+    C.miles.forEach(m => { if (rec.miles[m.at] && (m.chips || m.box)) out.push({ key: `${label}:${m.at}`, chips: m.chips || 0, box: m.box || 0 }); });
+  }
+  return out;
+}
+// 網頁進館要不要去問（壹天壹次）：前幾天的任務還沒結清，或這幾週領過有籌碼的里程碑。網頁不知道付了沒，伺服器有記，不會付兩次
+export const casTaskAsk = (P, day) => chipOwed(P, day) || (!!P && !isFree(P) && casTaskMiles(storyState(P).weeks, day).length > 0);
 export const CAS_TASK_CHIP_KINDS = ["casino", "bank", "food", "visit", "gift"];
+// 今天和前幾天壹起結（12-25）：那天資金不夠、斷線、剛好過了早上五點的，之後還領得到（決定 0146：先不付、不記為領過，下次進來再領）。
+// 最多往回 CAS_TASK_BACK 天（含今天）。要比 w.tk.d 留的 8 天短：付過的紀錄不見了，就會再付壹次
+export const CAS_TASK_BACK = 7;
+// 以前的要從 NUM.story.pts.chipFrom 起才補；今天的照舊都算
+export function casTaskDays(due, acts, day) {
+  const from = [addDays(day, 1 - CAS_TASK_BACK), NUM.story.pts.chipFrom].sort()[1], D = casIsObj(due) ? due : {}, A = casIsObj(acts) ? acts : {};
+  return Object.keys(D).filter(d => (d === day || d >= from) && d <= day && casIsObj(D[d]) && casIsObj(A[d])).sort().map(d => ({ day: d, due: D[d], acts: A[d] }));
+}
+// 哪幾天算結好了（網頁看到就把那天拿掉）：acts 沒讀到（null）壹天都不算；chipFrom 以前的還沒補，也不算
+export const casTaskSeen = (due, acts) => (casIsObj(due) && casIsObj(acts) ? Object.keys(due).filter(d => d >= NUM.story.pts.chipFrom) : []);
 export function casTaskChips(w, house, day, o) {
   const C = NUM.story.pts, items = []; let short = false;
   if (!casIsObj(w.tk)) w.tk = { d: {}, m: {} };
@@ -335,13 +365,15 @@ export function casTaskChips(w, house, day, o) {
     w.chips += n; casPoolPay(house, "budget", src, n); items.push({ label, n });
     return true;
   };
-  const paid = Array.isArray(w.tk.d[day]) ? w.tk.d[day] : [];
-  for (const k of CAS_TASK_CHIP_KINDS) {
-    if (paid.length >= C.taskChipDay) break;
-    if (paid.includes(k) || !(o.due && o.due[k]) || !(o.acts && o.acts[k])) continue;
-    if (pay(C.taskChip, "taskChips", k)) paid.push(k);
+  for (const x of (o.days || [])) { // 每壹天各算各的上限
+    const paid = Array.isArray(w.tk.d[x.day]) ? w.tk.d[x.day] : [];
+    for (const k of CAS_TASK_CHIP_KINDS) {
+      if (paid.length >= C.taskChipDay) break;
+      if (paid.includes(k) || !x.due[k] || !x.acts[k]) continue;
+      if (pay(C.taskChip, "taskChips", k)) paid.push(k);
+    }
+    if (paid.length) w.tk.d[x.day] = paid;
   }
-  w.tk.d[day] = paid;
   Object.keys(w.tk.d).sort().slice(0, -8).forEach(d => delete w.tk.d[d]);
   const boxMax = Math.max(...C.boxes.map(b => b.chips)), tot = C.boxes.reduce((a, b) => a + b.w, 0);
   for (const m of (o.miles || [])) {
@@ -355,7 +387,8 @@ export function casTaskChips(w, house, day, o) {
     }
     if (pay(n, "taskWeek", label)) w.tk.m[m.key] = day;
   }
-  Object.keys(w.tk.m).sort().slice(0, -24).forEach(k => delete w.tk.m[k]);
+  const old = isoWeek(casAddDays(day, -7 * C.mileKeep)); // 只留最近幾週的紀錄
+  Object.keys(w.tk.m).filter(k => k < old).forEach(k => delete w.tk.m[k]);
   return { items, short, chips: items.reduce((a, x) => a + x.n, 0) };
 }
 
@@ -592,6 +625,8 @@ export function casExTotFix(t) {
   return out;
 }
 export function casExchangeLeft(w, id) { const it = casExchangeItem(id); return it ? Math.max(0, it.perWeek - casNz(w.ex.n[id])) : 0; }
+// 任務清單的「換小獎」：這週一共還能換幾次；can＝手上的籌碼換得起其中壹樣（換不起就不算「還沒做」）
+export const casSwapTodo = w => { const rows = NUM.casino.exchange.filter(x => casExchangeLeft(w, x.id) > 0); return { left: rows.reduce((n, x) => n + casExchangeLeft(w, x.id), 0), can: rows.some(x => w.chips >= x.chips) }; };
 // P：挑戰模式的參觀者（獎勵放在博物館）。回傳 { ok, reward } ；有給 P 才會真的把獎勵放進去
 export function casExchange(w, id, P) {
   const it = casExchangeItem(id);

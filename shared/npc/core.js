@@ -16,6 +16,8 @@ import { NPC_ROSTER } from "./roster.js";
 export const NPC_PEOPLE = NPC_ROSTER; // 旅客和委託人（網頁看得到的）
 export const npcById = (id, list = NPC_PEOPLE) => list.find(n => n.id === id) || null;
 export const npcByName = (name, list = NPC_PEOPLE) => list.find(n => n.name === name) || null;
+// 紀錄裡存的旅客名字會過期（改名）。有 id 就顯示名單現在的名字，查不到才用存的那個。id 可以是 "npc:…"、"n~…"（桌上的座位）。只用在顯示，不改存的資料
+export const npcNameNow = (id, stored, list = NPC_PEOPLE) => (npcById(String(id || "").replace(/^(npc:|n~)/, ""), list) || {}).name || stored;
 const arcList = n => (n && Array.isArray(n.arc) ? n.arc.filter(a => a && typeof a === "object").slice().sort((a, b) => (+a.step || 0) - (+b.step || 0)) : []);
 
 // 這壹項全館進度夠不夠：need { metric, n }。counters 沒給＝只看日期，一律算夠
@@ -96,7 +98,8 @@ export function npcStoryLine(npcId, date, counters, list = NPC_PEOPLE) {
   const n = npcById(npcId, list);
   if (!n || n.kind === "trace") return null;
   const a = npcArcNow(n, date, counters);
-  const text = (a && a.text) || n.story;
+  const talk = Array.isArray(n.talk) ? n.talk : [], t = Date.parse(date + "T00:00:00Z") / 86400000; // 天天來的常客自己的留言：照日期輪，不會每天同壹句
+  const text = (talk.length && Number.isFinite(t) && talk[t % talk.length]) || (a && a.text) || n.story;
   return text ? { who: n.name, text, story: true, npc: n.id, step: a ? a.step : 0 } : null;
 }
 // 館內近況：每位 NPC 現在這壹段的 news，段落新的先（from 大的先）；同壹天解鎖的照「日期＋id」的雜湊排，每天換不同的人，最多 max 則。給展廳的小字

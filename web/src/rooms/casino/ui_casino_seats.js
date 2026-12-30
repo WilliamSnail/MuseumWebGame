@@ -12,6 +12,7 @@ import { NET } from "../../core/net_firebase.js";
 import { ADDONS, P, frogHTML, netRoom, setAmbOver } from "../../core/ui_core.js";
 import { UI, btn, h, icon } from "../../core/ui_dom.js";
 import { ambHeat, mountMood } from "../../fx/ui_mood.js";
+import { npcBust } from "../../panels/npc_bust.js";
 import { overlay } from "../../panels/ui_board.js";
 import { markEl } from "./casino_mark.js";
 import { keep, swapKids } from "./casino_keep.js";
@@ -27,16 +28,23 @@ function frogOf(uid, you) {
 }
 export const faceEl = (uid, you) => h("span", { class: "seats-face", "aria-hidden": "true", html: frogOf(uid, you) });
 
+// 旅客放自己的頭像，不放佩佩（翊文 12-25）。座位的 uid：21 點是 n~旅客id、德州是 npc:旅客id；沒有的（舊的座位）放名字的字
+export const npcFace = (uid, name) => npcBust((/^(?:n~|npc:)(.+)$/.exec(String(uid)) || [])[1], name, "seats-face seats-npc");
+
 // 壹個位子。o：{ spot, uid, you, name, tag, line 名字下面那行（節點）, face, cards 牌（節點，沒有就留空位）, n 幾張, score, state, tone, bet, bub, turn, dim, label }
+// 名字比四個字長：手機的名牌折成兩行小字（seats.css 的 .long），英文、數字算半個字
+const long = name => [...String((name && name.textContent != null ? name.textContent.split("›").join("") : name) || "")].reduce((n, c) => n + (c > "\u00ff" ? 2 : 1), 0) > 8;
 export function seatEl(o) {
   return h("div", { class: ["seats-seat", "cas-seat", "at-" + o.spot, o.you && "me", o.spot === "top" && o.dealer && "dealer", o.turn && "turn", o.dim && "dim"].filter(Boolean).join(" "), role: "group", "aria-label": o.label || null, dataset: { uid: o.uid || "" } },
     h("div", { class: "seats-cards", style: `--n:${Math.max(2, o.n || 0)}` }, o.cards || h("div", { class: "cas-hand blackjack-slots", "aria-hidden": "true" }, h("span"), h("span"))),
     o.score || null,
-    h("div", { class: "seats-plate" }, o.face || faceEl(o.uid, o.you), h("b", { class: "seats-name" + (o.line ? "" : " alone") }, o.name), o.line ? h("small", { class: "seats-line" }, o.line) : null, o.tag ? h("i", { class: "seats-tag" }, o.tag) : null),
+    h("div", { class: "seats-plate" }, o.face || faceEl(o.uid, o.you), h("b", { class: "seats-name" + (o.line ? "" : " alone") + (long(o.name) ? " long" : "") }, o.name), o.line ? h("small", { class: "seats-line" }, o.line) : null, o.tag ? h("i", { class: "seats-tag" }, o.tag) : null),
     o.state ? h("small", { class: "seats-state" + (o.tone ? " k-" + o.tone : "") }, o.state) : null,
     o.bet || null,
-    o.bub ? h("p", { class: "seats-bub", role: "status" }, o.bub) : null);
+    o.bub ? h("p", { class: o.bub === "…" ? "seats-bub is-dots" : "seats-bub", role: "status" }, o.bub) : null);
 }
+// 約好去別桌的旅客：名牌外面掛壹行小標籤，名牌不撐高（決定 0278）
+export const goingTag = game => h("small", { class: "seats-state seats-going" }, `打完去${/^\d/.test(game) ? " " : ""}${game}桌`);
 // 空位：按了邀人。why 有字就是現在邀不動，按了說原因
 export const emptySeat = (spot, n, why, go) => h("button", { type: "button", class: "seats-seat seats-empty at-" + spot + (why ? " off" : ""), "aria-label": "空位：邀人壹起玩", title: why || "邀在線的館友，或館裡的旅客", onClick: go }, h("i", { "aria-hidden": "true" }, "＋"), h("b", null, "邀人"), h("small", null, n ? `${n} 位可邀` : "空位"));
 

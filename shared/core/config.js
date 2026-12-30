@@ -109,32 +109,30 @@ export const PEPE_PARTS = [
 // 限定帽子的能力（決定 0085，docs/規劃/玩法/限定配件能力提案.md；翊文 11-15：地下以外也要有、特展的更強一點）。數字都在這裡。
 //   探索（走房間）：team 全隊強度 +、teamIfColor [顏色, +n] 隊裡有這個顏色就 +、teamIfMood [心情, +n] 戴的那隻是這個心情就 +、rainbow 隊裡每種不同顏色 +1（最多這麼多）、skill 技能檢定 +（取最高，不疊）、
 //   sanCut 每次被扣理智少扣（最少扣 1）、rest 每層第壹次走回這麼多理智、block 擋下幾次理智損失（不同的帽子加起來）、reroll 多幾次重擲、firstSan 每層第壹次走多扣、minPower 自己的強度至少這麼多
-//   打怪（一場一次的招式）：fight { move: 用哪個招式的算法（cheer、wizard、cap、squat、beanie、crown、tentacle）, n 數字, uses 可以用幾次, mult 推的倍率（tentacle）, noSan 不扣理智, team 全隊（beanie）}
 //   館內（地下以外）：home { foodMood 餐車吃的心情 +、foodSan 餐車理智每天上限 +、signInsp 每週第壹次簽到 +靈感、winInsp 房間第壹次過 +靈感、daySan 換日自己回復 +理智、dayMood 換日心情 + }，都是玩家自己存檔裡的東西，沒有新的籌碼來源
 export const LIMITED_FX = {
-  館員帽: { skill: 5, fight: { move: "cheer", n: 1 } },
-  燈籠帽: { team: 1, fight: { move: "wizard", n: 1 } },
+  館員帽: { skill: 5 },
+  燈籠帽: { team: 1 },
   黃雨帽: { sanCut: 1 },
   廚師帽: { home: { foodMood: 1 } },
   毛耳罩: { rest: 1 },
   礦工帽: { home: { winInsp: 1 } },
   花環: { teamIfColor: ["粉", 1] },
-  蝴蝶結: { fight: { move: "wizard", n: 1 } },
   鐵鍋帽: { block: 1 },
   摺紙帽: { minPower: 1 },
-  傳說的金冠: { team: 3, reroll: 1, fight: { move: "crown", uses: 2 } },
-  火氣頭帶: { team: 4, firstSan: 1, fight: { move: "tentacle", mult: 1.5, noSan: true } },
-  淚滴耳環: { rest: 2, fight: { move: "beanie", n: 2, team: true } },
-  瓜子項鍊: { skill: 10, home: { signInsp: 1 }, fight: { move: "cheer", n: 3 } },
-  彩虹圍巾: { rainbow: 4, fight: { move: "wizard", n: 3 } },
-  三層帽: { block: 3, fight: { move: "cap", uses: 2 } },
-  枕頭睡帽: { rest: 3, home: { daySan: 2 }, fight: { move: "beanie", n: 3 } },
-  歡笑花環: { team: 2, teamIfMood: ["開心", 1], fight: { move: "wizard", n: 3 } },
-  躺平眼罩: { team: -1, rest: 3, fight: { move: "cheer", n: 4 } },
-  縫過的領結: { skill: 8, minPower: 2, fight: { move: "squat" } },
-  黑絨領結: { skill: 12, home: { dayMood: 3 }, fight: { move: "cheer", n: 2 } },
-  小枕頭髮夾: { rest: 2, fight: { move: "squat" } },
-  金瓜子項鍊: { team: 3, home: { foodSan: 1 }, fight: { move: "wizard", n: 4 } },
+  傳說的金冠: { team: 3, reroll: 1 },
+  火氣頭帶: { team: 4, firstSan: 1 },
+  淚滴耳環: { rest: 2 },
+  瓜子項鍊: { skill: 10, home: { signInsp: 1 } },
+  彩虹圍巾: { rainbow: 4 },
+  三層帽: { block: 3 },
+  枕頭睡帽: { rest: 3, home: { daySan: 2 } },
+  歡笑花環: { team: 2, teamIfMood: ["開心", 1] },
+  躺平眼罩: { team: -1, rest: 3 },
+  縫過的領結: { skill: 8, minPower: 2 },
+  黑絨領結: { skill: 12, home: { dayMood: 3 } },
+  小枕頭髮夾: { rest: 2 },
+  金瓜子項鍊: { team: 3, home: { foodSan: 1 } },
 };
 // 改過名字的選項：舊存檔（含第 2 代）裡的舊名字會自動換成新名字
 export const RENAMED = { "俄國8": "俄國8+9" };
@@ -163,34 +161,11 @@ export const NUM = {
     tapMax: 8, tapAnnoyed: 4, // tapMax 要跟 giver.src.tap.max 壹樣
     askP: [30, 35, 40], askMax: 2, giftDay: { giver: 3, traveler: 2 }, recent: 3, react: { like: 5, ok: 3, off: 1 }, logMax: 200, logMaxTraveler: 20, logTravelers: 80, logIds: 10,
     giver: { lv: [10, 40, 100], dayCap: 12, src: { tap: { xp: 0, max: 8 }, chat: { xp: 1, max: 3 }, visit: { xp: 1, max: 1 }, task: { xp: 4, max: 1 }, ask: { xp: 3, max: 1 }, gift: { xp: 3, max: 1 } } },
-    traveler: { lv: [8, 30, 70], dayCap: 8, src: { table: { xp: 2, max: 1 }, cellar: { xp: 4, max: 1 }, invite: { xp: 1, max: 1 }, gift: { xp: 3, max: 1 } } } },
+    traveler: { lv: [8, 30, 70], dayCap: 8, src: { table: { xp: 2, max: 1 }, cellar: { xp: 4, max: 1 }, invite: { xp: 1, max: 1 }, gift: { xp: 3, max: 1 }, tap: { xp: 0, max: 8 }, chat: { xp: 1, max: 3 }, ask: { xp: 3, max: 1 } } } }, // tap、chat：聊聊（決定 0262），次數跟交代人壹樣；ask：專屬的拜託（決定 0263），出現率和上限用上面的 askP、askMax
   // 介面的版本（決定 0066，翊文 11-11：「把這個當大版本更新，之後有問題可以回滾」）。
   // newLobby：新的大廳（導覽圖底圖、右欄、圓形圖示）。有問題改成 false 就回到舊的大廳，舊的程式都還在
   //   11-12 翊文說直接打開，不用先自己測（決定 0069）。有問題改回 false 就回到舊的（房間走完直接算這一層走完），舊的程式都還在
   ui: { newLobby: true, lobbyCrowdMusic: 150, lobbySan: [55, 30, 15], casinoBusyMusic: 35, workshopBusyMusic: 20 },
-  // 地下室改版（決定 0067，規劃 docs/規劃/舊的/地下室改版規劃.md）：打怪物的規則 shared/cellar/fight.js。數字都是草稿，模擬 node test/sim/cellar/sim_fight.cjs
-  //   baseTeam、perPlayer、pressureHp：怪物的壓力照隊伍放大＝基本 × 隻數 ÷ baseTeam ×（1 ＋ perPlayer ×（人數 − 1））＋ pressureHp × 全隊理智壓力的級數
-  //   die：每個人「推」擲的骰子；weakMult：看穿之後「推」乘多少（館方助手不算）
-  //   seeMod、calmMod：看穿（偵查、神秘學取高的）、安撫（說服）的技能加多少；calmHp：安撫成功順便減多少壓力
-  //   guardDodge、softDodge：擋住、被安撫過的「撲」沒中的機率；理智類的招是減半（無條件進位）
-  //   wizard、cheer：巫師帽這回合、比讚下壹回合，每個人的「推」加多少；tentacleMult、tentacleSan：觸手帽強度乘多少、帶牠的人扣多少理智
-  //   rest：躺平、毛帽回多少理智（這壹層第壹次走才能用，界線「不要改回去」）；maxRounds：打到第幾回合怪物自己走掉
-  //   pressureSan：全隊理智壓力到第幾級，理智類的招多扣 1；injure：打完之後，倒下的佩佩真的受傷的機率（翊文 11-12：「倒下的是真的受傷」，所以是 1）
-  //   11-13 調過勝率（模擬用 sim_fight.cjs 的 full 選法：看穿、安撫、逃跑、撤退都會用）：普通 65～80%、菁英（rank 2）45～60%、守門 30～45%。perPlayer 0.35 → 0.5、maxRounds 12 → 15、rankHp [1, 1.35, 1.7] → [1, 1.3, 1.55]、每隻怪物的壓力在 CELLAR_FOES
-  //   決定 0068（翊文 11-12 回答的）：
-  //   rankHp、rankSan：怪物的等級 1～3（地圖上看得到大概多強），壓力乘多少、理智類的招多扣多少；rankInsp：打贏比較強的多給多少靈感
-  //   flee、fleeBoss：逃跑成功的機率（百分比）；要有壹半以上的人選逃跑才會擲
-  //   courage：壯膽，每多壹個真人隊友，每個人多這麼多「膽量」，先替理智擋（這壹趟用完就沒了，不會留在存檔）；coopInsp：每多壹個真人隊友，打贏多給多少靈感
-  //   tap：有些回合可以按時機（「有時候 B」）：chance ＝下壹回合可以按的機率，找到弱點的下壹回合壹定可以；good、great ＝按得好、按得很準，「推」多加多少。只加不扣，不按也沒事
-  fight: { baseTeam: 3, perPlayer: 0.5, pressureHp: 3, die: "1D6", weakMult: 1.5, seeMod: 20, calmMod: 25, calmHp: 2, guardDodge: 0.5, softDodge: 0.5, wizard: 2, cheer: 2, tentacleMult: 2, tentacleSan: "1D3", rest: "1D3", maxRounds: 15, pressureSan: 2, injure: 1, rankHp: [1, 1.3, 1.55], rankSan: [0, 0, 1], rankInsp: [0, 1, 2], flee: 60, fleeBoss: 40, courage: 5, coopInsp: 1, tap: { chance: 0.25, good: 1, great: 2 },
-    // 結算演出（docs/規劃/舊的/打怪演出規劃.md）：每件事演 replayStep 毫秒，最後小結 replayTail，最多 replayMax。演完才開始倒數：伺服器把這段時間加進下一回合的期限
-    replayStep: 750, replayTail: 1600, replayMax: 9000,
-    // 佩佩身上的（docs/規劃/舊的/打怪玩法規劃.md 第三節）：red 推 +；green 每回合結束理智 +；yellow 看穿、安撫 +％；black 被嚇少扣；moodCombo 全隊湊到三種心情推 +
-    color: { red: 1, green: 1, yellow: 10, black: 1 }, moodCombo: 1,
-    // 合作的新行動（第四節）：inspire 鼓舞讓隊友推 +；comfort 安慰回理智（骰子＋說服 ÷ comfortDiv）；reveal 看清（偵查 ＋ revealMod）
-    inspire: 3, comfort: "1D3", comfortDiv: 30, revealMod: 20,
-    // 怪物個性「殼很硬」：沒看穿之前推只剩幾成（模擬 11-12：0.5 的時候 B1 紙箱 1 人只贏 54%）
-    shellMult: 0.65 },
   // 地下重造的小地圖（決定 0207，shared/cellar/board.js；格子 7×8）。玩家還玩不到
   //   walk 每回合走幾格；hp 佩佩的體力、youHp 你的體力；light 你的燈照幾格、lampLight 放著的燈照幾格；near 「很兇的」幾格內會驚動；climb 壹次爬幾階
   //   powerMax 力氣最大、bumpBig 力氣多少才撞得動大的；highBonus 站得高、moodBonus 心情相剋、knownBonus 看懂了，推各多多少；thumbMax 比讚最多加幾點；rallyMax 全隊鼓勁壹次最多幾點、rallyStack 最多疊幾份
@@ -200,21 +175,24 @@ export const NUM = {
     // 長相的本事各加多少（規則 board.js 和說明 crew.js 都讀這裡，改數字說明會跟著變）：heavy 推手、warm 燈邊、thumb 旁邊每隻比讚 → 推多幾點；steady 站穩、sit 坐著 → 少痛幾點；sway 腳快多走幾格；climb 倒立爬幾階；sturdy 很壯、perfect 完美 → 體力多幾點
     // 幾個人壹起（board_party.js）：hp 多壹個真人，主要那隻的不安多幾成；rounds 每多壹個人（真人或旅客）多幾回合；npcHp 多壹位旅客多幾成、可以是負的（帶旅客不該變難，12-22 用 party_play.cjs 試走看到的）；flank 不同人的隊員都站在牠旁邊，推多幾點（也撞得動大的）；endMs 有人按了結束，其他人還有多久；sayMs 兩句短句之間隔多久；npcLeave 旅客的理智剩多少就先上去
     //   offMs 斷線這麼久，別人就不用等他：他的佩佩先自己動；goneMs 還沒回來才移出隊伍（決定 0036：60 秒）
-    party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, askPush: 9, askHelp: 40 },
+    //   paceWho／paceStep／paceFoes／paceHold：演旅客回合時停多久（毫秒，只影響畫面）：換下壹位旅客、他的下壹件事、換牠們、聽你的不動（翊文 12-26 旅客動太快）
+    party: { hp: 0.05, npcHp: -0.1, rounds: 1, flank: 1, endMs: 40000, sayMs: 900, npcLeave: 25, offMs: 10000, goneMs: 60000, sayLow: 40, paceWho: 450, paceStep: 150, paceFoes: 300, paceHold: 1100, askPush: 9, askHelp: 40, chatMax: 3, chatReplyP: 50, chatPalP: 90 },
+    machine: { from: 2, us: 1, hang: 2, hangUp: 4, hangMax: 14, shelf: 3, row: 5, reach: 3, pin: 2, cart: 2, dizzy: 1 }, // 大機關（shared/cellar/machine.js）：cart 推車撞到少幾點；from 第幾回合起才能用；us 我們被壓到少幾點體力；shelf 書架壓到牠，不安少幾點，row 被前壹座撞倒的，每座再多幾點（牠那壹招也沒了），reach 書架最多倒幾格；hang 吊桿的框壓到牠，不安少幾點：第 from 回合是這個數，每過壹回合多 hangUp，最多 hangMax（算法 board.js 的 bdMachHit）
     fx: { heavy: 1, warm: 1, thumb: 1, steady: 1, sit: 1, sway: 1, climb: 2, sturdy: 1, perfect: 1, thumbGuard: 1, climbPush: 2, rallyRounds: 2, knock: 1 },
     stray: 40, // 走進來時理智低於這個，scene.js 的 scStray 才有東西
     // 道具（決定 0208）：carry 壹趟帶幾樣、keep 每種最多存幾個；cocoa 回幾點、crib 成功率多多少、range 丟多遠、sewing 站起來有幾點體力
     hatbox: 3, // 樓梯口的帽盒壹天放幾頂（shared/cellar/hatbox.js）
-    item: { carry: 3, keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2 } },
+    item: { carry: 3, finds: 1, /* 收著的那幾樣，壹趟最多帶幾樣 */ keep: 3, cocoa: 2, crib: 30, range: 3, sewing: 2, bell: 2 /* 全隊再走幾步 */ } },
   // 新的地下走完壹場的靈感（shared/cellar/pay.js；第壹次走過壹層的獎勵另外照 CELLAR_REWARDS）：first 第壹次過這壹場；way 同壹隻第壹次用這種過法；today 今天的場景（壹天壹次）；again 走過的再過，壹天最多 againDay 次；
   //   mate 每多壹個真人多幾點（最多算 mateMax 個、壹天壹次；旅客不算）
   cellarPay: { first: 2, way: 1, today: 4, again: 2, againDay: 3, mate: 2, mateMax: 3 },
-  // 地下室的小地圖（shared/cellar/map.js）：rows 排；每排壹定有壹間探索房（翊文 11-12：「房間探索還是要保留喔，是個重點」），壹趟可以把這層的房間全部走完
-  //   wide：某壹排有 3 個點的機率（不然 2 個）；最後壹排是休息＋別的；最底是守門
-  //   rank2、rank3：遭遇的怪物是 2 級、3 級的機率 ＝ [第壹排的機率, 每往下壹排多多少]
-  // restSan：休息回幾點理智（今天還有獎勵的趟才有）；chestInsp：寶箱開到好的，靈感幾點；chestSan：開到壞的扣多少理智；
-  // chestOdds：[好的, 怪的] 的機率，剩下是壞的。數字是草稿（11-12）
-  cellarMap: { rows: 5, wide: 0.5, rank2: [0.2, 0.12], rank3: [0, 0.06], restSan: 6, chestInsp: 2, chestSan: "1D3", chestOdds: [0.45, 0.3], chestLow: 30, bagKeep: 2 }, // bagKeep：全隊倒下時背包剩幾分之一（2 ＝剩一半）
+  // 寶箱和休息（shared/cellar/chest.js）：restSan 走完休息最多回幾點理智（不超過這場掉的）；chestInsp 寶箱開到好的，靈感幾點；chestSan 開到壞的扣多少理智；
+  // chestOdds [好的, 怪的] 的機率，剩下是壞的；chestLow 理智低於這個，寶箱的字換壹種
+  cellarMap: { restSan: 6, chestInsp: 2, chestSan: "1D3", chestOdds: [0.45, 0.3], dayChestOdds: [0.2, 0.55] /* 當天劇情場景的箱子（決定 0253） */, chestLow: 30 },
+  // 寶箱箱底的布包（翊文 12-24「照這張表做」；shared/cellar/parcel.js）：odds B1～B5 壹天找得到的機率（%）；week 這週第壹次開箱那天幾倍、event 活動幾倍（兩個取大的，不相乘）；first／again 第壹個、之後最多第幾個開箱日壹定有
+  // order 拆開照這個順序給沒有的，同壹組隨便壹樣；from 那天以前先跳過；spare 都有了改給什麼；oddCloth 怪箱子、eventCloth 活動壹場的帽布；events 哪幾種活動算
+  cellarParcel: { odds: [10, 14, 18, 22, 26], week: 3, event: 2, first: 4, again: 7, oddCloth: 1, eventCloth: 3, spare: { cloth: 2, clasp: 1 }, events: ["coopBoost", "cellarChips"],
+    order: [["glove"], ["torch", "chest-gold", "orn-gold"], ["bell"], ["chest-silver", "chest-copper", "orn-silver", "orn-copper"]], from: { bell: "2026-12-28" } },
   // 理智低時畫廊、展廳、大廳的怪事（翊文 11-22：「理智55以下就逐漸有」）：tiers 是三段的門檻（< 55、< 40、< 25），gap 是每段壹次怪事隔幾秒（最短、最長），cloth 是白布滑下的高度（像素）。判斷在 shared/social/room_mood.js 的 sanFxTier，畫在 web/src/fx/ui_sanfx.js
   sanFx: { tiers: [55, 40, 25], gap: [[50, 100], [25, 55], [12, 30]], cloth: [14, 36, 90] },
   sanDayBack: { n: 5, cap: 75 }, // 每天（05:00 換日）第一次進館，理智自己恢復 n 點，最多恢復到 cap；原本就比 cap 高的不扣、理智 0（熄燈）的不恢復（翊文 11-11：「每天自己會恢復 San 值 5 點，恢復最高加到 75」）
@@ -245,7 +223,7 @@ export const NUM = {
   // 掛畫加展廳評分（翊文 11-14：「掛畫也讓展廳評分加壹點」）：收藏的畫（P.art.own，拍賣中的不算）照稀有度加分 pts（尋常、少見、珍藏、孤品），總共最多 cap 點；展廳裡沒有東西時不加（分數仍是 0）
   hallArt: { pts: [0.5, 1, 1.5, 2], cap: 5 },
   visitorStep: 50,          // 參觀者給的靈感＝1＋展廳評分÷50（無條件捨去）
-  visitorInspDay: 40,       // 展廳參觀者壹天最多給幾靈感（翊文 11-13：「靈感每天能透過展覽加的應該要有一個上限」）。以前沒有上限：滿分展廳掛著玩壹小時就有 72
+  visitorInspDay: 20,       // 展廳參觀者一天最多給幾靈感（翊文 11-13：「靈感每天能透過展覽加的應該要有一個上限」；12-25 從 40 改成 20，決定 0239）。以前沒有上限：滿分展廳掛著玩壹小時就有 72
   miniPerDay: 5,            // 每個小遊戲一天最多拿幾次靈感
   ch2: 4, ch3: 8,           // 解鎖幾個選項後開第 2、3 章
   quirkManiaDays: 3,        // 狂熱幾天後自己消失（翊文 11-09：「狂熱縮成三天」。做別的多花靈感，留壹週太痛）
@@ -271,9 +249,9 @@ export const NUM = {
     walkSd: 0.4, walkCap: 20, hoaxPct: 0.1, hoaxMin: 10, hoaxMax: 30, hoaxHintDays: 1, perDay: 2, sellPerDay: 3, holdMax: 20,
     // 旅客帶走架上的畫（決定 0229 第八題，shared/casino/art_npc.js）：全館一天幾幅、過期幾天內還帶、收藏家單筆上限、一位最多拿幾幅、一個集團一年最多花它的錢的幾 %
     // npcBuyDay：旅客一天買畫合計最多花多少（架上＋拍賣，不管景氣和外資怎麼乘）。架上先留滿，剩的才是拍賣能用的（casArtNpcAucCap）；來館花錢加這個要在已知世界每天成長的 3 倍以內（翊文 12-24）
-    npcBuyDay: 13000000, npcShelfPerDay: 2, npcLateDays: 3, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5,
+    npcBuyDay: 13000000, npcShelfPerDay: 2, npcLateDays: 3, npcVisitPct: 85, npcPerShow: 1, npcGapDays: 3, npcHours: [9, 23 + 50 / 60] /* 決定 0269：逛到畫廊那一趟買的機會、同一天的展一共幾幅、幾點到幾點到的才算（到 23:50，深夜不買） */, npcCollectorMax: 6500000, npcHoldMax: 30, npcUnitYearPct: 5,
     // 旅客拿出來拍（第五題）：拿滿幾天、全館一天幾幅、流標後幾天再拿、流標幾次捐回館裡（0＝不捐；沒有錢進出）
-    npcHoldDays: 14, npcListPerDay: 1, npcRelistDays: 14, npcReturnAfter: 2, shelfDays: 7, newsDays: 14, unit: 1000,
+    npcHoldDays: 14, npcHoldLowDays: 7, npcHoldRichDays: 28, npcLowPct: 80, npcListPerDay: 1, npcRelistDays: 14, npcReturnAfter: 2, shelfDays: 7, newsDays: 14, unit: 1000,
     sellQuotaPct: 5, sellQuotaBase: 5000000, heldPct: 60,
     // 再看收藏的畫（規劃 2.10b，翊文 11-14）：壹幅壹天壹次靈感（跟今日特展同壹件共用）；全部收藏壹天合計 viewInspDay；稀有度（尋常、少見、珍藏、孤品）加的靈感；超過上限只剩文字
     viewInspDay: 6, viewRarityBonus: [0, 0, 1, 2] },
@@ -284,12 +262,14 @@ export const NUM = {
   //   玩家的畫：底價在館方現價的 floorPct～ceilPct %（出價上限也是 ceilPct，也不超過現價 ＋ premiumDay）；賣家每天靠拍賣收的溢價（成交價 － 現價）合計 ≤ premiumDay；
   //   帳號要開 minAge 天；成交抽 feePct % 進博物館資金；壹個人同時最多拍 listPerSeller 幅；壹場最多 maxBidders 人出價；recent：畫面留幾場收標的結果；unit：價格進位。
   auction: { minTier: 2, closeDays: 3, closeHour: 22, houseReservePct: 100, reopenDays: 14, floorPct: 80, ceilPct: 150, premiumDay: 2000000, minAge: 3, feePct: 5, listPerSeller: 2, maxBidders: 40,
-    // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：出價機率 npcJoinPct%（舊封閉場最多壹位）；最多出到 ＝ 參考價 ×（玩家的畫 0.80～1.00／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
+    // NPC 買家（11-14，docs/規劃/NPC/館內NPC規劃.md 步驟 4、翊文：NPC 的錢從已知世界來）：出價機率 npcJoinPct%（舊封閉場最多壹位）；最多出到 ＝ 參考價 ×（玩家的畫 npcOwnLoPct%～再加 npcOwnSpanPct%；舊封閉場的館友畫仍是 80%～100%／館方的畫 1.00～1.10）× 喜歡這個稀有度（×1.05，否則 ×0.95），
     //   不超過這位 NPC 的單筆上限（casArtNpcMax：收藏家用 NUM.art.npcCollectorMax，其他看 budget）、也不超過他壹天剩下的；缺錢、花太多的集團不喊（casArtNpcCan，跟買架上的畫同壹套）；全館壹天 NPC 買畫總額 ≤ npcDay ×（1 ＋ npcExtPct% × 景氣）；錢從已知世界池子付、付回池子（吃緊時付不出的場不出價）
-    // 公開喊價（決定 0230，test/sim/casino/sim_art_cry.cjs）：下壹口至少多 stepPct%；收標前 snipeMin 分鐘內有人喊就延到喊的時間＋snipeMin 分鐘，最多比原本晚 snipeMaxMin 分鐘；histKeep：「之前誰喊過」留幾筆；
+    // 公開喊價（決定 0230，test/sim/casino/sim_art_cry.cjs）：下壹口至少多 stepPct%；收標前 snipeMin 分鐘內有人喊就延到喊的時間＋snipeMin 分鐘，最多比原本晚 snipeMaxMin 分鐘；histKeep：「之前誰喊過」留幾筆；soonMin：收標前幾分鐘內提醒喊過的人和賣家（每小時 05 分看壹次，所以要滿 60）；
     //   壹場最多兩位旅客（第壹位 npcJoinPct%、第二位 npcSecondPct%）；館友喊了旅客當場回喊，旅客對旅客至少隔 npcGapMin 分鐘
-    stepPct: 5, snipeMin: 5, snipeMaxMin: 60, histKeep: 12, npcSecondPct: 30, npcGapMin: 60,
-    npcJoinPct: 60, npcDay: 8500000, npcExtPct: 20, npcLikePct: 5, recent: 12, unit: 1000 },
+    stepPct: 5, snipeMin: 5, snipeMaxMin: 60, histKeep: 12, soonMin: 60, npcSecondPct: 30, npcGapMin: 60,
+    // 館友的畫（決定 0245）：旅客心裡的價 ＝ 現價 ×（npcOwnLoPct%～＋npcOwnSpanPct%）× 喜好，上限現價 × npcOwnCapPct%；第壹口就喊心裡的價。
+    //   上限要讓扣掉手續費不超過上架時現價（105% × 95% ＝ 99.75%）
+    npcJoinPct: 60, npcDay: 8500000, npcExtPct: 20, npcLikePct: 5, npcOwnLoPct: 95, npcOwnSpanPct: 10, npcOwnCapPct: 105, recent: 12, unit: 1000 },
   eldritchRoll: { base: 2, perMyth: 5, max: 5 }, // 不可名狀：神話到了以後，原本擲出 01～base 就是；每多 perMyth 點神話寬壹格，最寬到 max（翊文 11-13 要放寬；以前只有 01）
   blood: 5,                 // 血統：爸媽每一隻照稀有度給（稀有 5、超稀有 10、傳說 15、不可名狀 20），可以像心情一樣壓低骰子
   fusionRarityCost: [0, 1, 2, 3, 4], // 融合加價：爸媽每一隻照稀有度多收幾靈感（普通、稀有、超稀有、傳說、不可名狀；失敗作不加）
@@ -300,11 +280,13 @@ export const NUM = {
   persuadeBonus: 30,        // 說服成功：委託賞金多 30%
   injureDays: 2,            // 在地下收藏庫受傷的佩佩，幾天後自己好
   repairCost: 3, healCost: 2, // 修復台：修失敗作、治受傷的佩佩
+  codexPage: { insp: 12, cloth: 2 }, // 圖鑑的一小頁（心情×顏色 20 格）全亮給一次（docs/規劃/玩法/圖鑑室重新規劃.md〈零〉）
+  codexTheme: { insp: 6, cloth: 1 }, // 圖鑑主題頁湊滿壹頁（8 格，甲是 20 格給 12、2）
   lockDoor: { tries: 3, papers: 3, solve: 2, hinted: 1, pry: 1, door: 8 }, // 星盤鎖和銅門（shared/cellar/ring_lock.js、copper_door.js）：一天三次、三張紙片開一次門；靈感：解開 2、用過提示 1、硬撬 1、開門 8（一週最多 22）
   cellarRepeatInsp: 1,      // 已經過關的房間再過一次只給 1 靈感
   idleBook: 15,             // 讀過《佩佩起源考》後，在圖書館什麼都不做幾秒，續集會出現（11-08 翊文說等了沒反應：20 → 15，並且等的時候書會越來越亮）
   cellarRest: "1D3",        // 隊伍裡有躺平、毛帽：每一層第一次走時各回這麼多理智
-  cellarFx: { wizard: 2, tentacle: 5, gent: 10, handstand: 1, stack: { like: 2, wizard: 2, tentacle: 1 }, floorBump: { 4: 2, 5: 2 } }, // 地下探索：巫師帽全隊強度 +、觸手帽全隊強度 +（要付理智）、紳士帽的技能檢定 +、倒立自己強度 +。手作坊的「地下效果」顯示（systems.js cellarPartFx）也讀這裡。stack：比讚、巫師帽、觸手帽帶幾隻最多算幾份（決定 0109，翊文 11-16：比讚、巫師帽最多 2 份，觸手帽 1 份）；floorBump：疊加之後 B4、B5 強度檢定目標各 +2（已經寫進 systems_text.js 的目標，這裡只是記錄）
+  cellarFx: { wizard: 2, tentacle: 5, tentacleSan: "1D3", gent: 10, handstand: 1, stack: { like: 2, wizard: 2, tentacle: 1 }, floorBump: { 4: 2, 5: 2 } }, // 地下探索：巫師帽全隊強度 +、觸手帽全隊強度 +（帶牠的人扣 tentacleSan 理智）、紳士帽的技能檢定 +、倒立自己強度 +。stack：比讚、巫師帽、觸手帽帶幾隻最多算幾份（決定 0109，翊文 11-16：比讚、巫師帽最多 2 份，觸手帽 1 份）；floorBump：疊加之後 B4、B5 強度檢定目標各 +2（已經寫進 systems_text.js 的目標，這裡只是記錄）
   // 九頂鴨舌帽怎麼拿（決定 0223、0226，shared/social/caps.js）：talk 地下用說話過了幾種不同的牠，talkAgain 再拿一份要幾種；rest 在燈下休息幾次；sea 從海底撈到籌碼幾次。三支股票要放幾天寫在 LIMITED_ITEMS 的 days
   caps: { talk: 3, talkAgain: 2, rest: 3, sea: 3 },
   // 帽子要素材才造得出來、有耐久度（決定 0231，shared/social/hatcraft.js）。數字還沒跑模擬
@@ -350,6 +332,7 @@ export const NUM = {
     slotsMax: 12,           // 給別人看的展台最多幾座（別人的存檔不能相信）
     claimMax: 30,           // 一次最多領幾封伺服器的信
     mailListMax: 60,        // 信箱一次列幾封伺服器的信
+    mailScanMax: 300,       // 沒領的信最多讀幾封來排（讀的順序跟時間沒關係，只讀 60 封會漏掉新的）
     giftListMax: 60,        // 送佩佩的框一次列幾隻（按「再多列」看更多）
     callListMax: 10,        // 「請你去看展廳」的通知一次列幾則（今天、昨天沒看的）
   },
@@ -365,6 +348,8 @@ export const NUM = {
     likeThemes: ["legend", "angry", "tears", "russia8", "rainbow", "hats", "pillows", "joy", "flat", "failed"],
     likeRarity: ["尋常", "少見", "珍藏", "孤品"],
     routeMax: 10, likesMax: 5, arcMax: 6,
+    // 晚上去賭場的旅客（stay.night）：每晚輪幾位、幾點到幾點（鐘點，可以寫半點）、待幾分鐘
+    nightPerDay: [2, 3], nightHours: [20, 23.5], nightStay: [60, 180],
     limits: { name: 12, note: 40, story: 60, arcText: 90, arcNews: 36 },
     tiers: {
       none: { label: "不帶錢", perDay: [0, 0], max: [0, 0] },
@@ -406,6 +391,8 @@ export const NUM = {
     pts: {
       dayCap: 120, goal: 500, minTasks: 5, from: "2026-11-21",
       miles: [{ at: 100, mood: 5 }, { at: 200, insp: 3 }, { at: 300, stamps: 1, box: 1 }, { at: 400, insp: 4, chips: 200000 }, { at: 500, stamps: 1, items: ["rotate"], box: 1 }],
+      mileWeeks: 4, mileKeep: 8,         // 里程碑的籌碼：這週和前面幾週（合起來 mileWeeks 週）的還領得到；紀錄留 mileKeep 週
+      chipFrom: "2026-12-25",            // 隔天補領從哪天做完的算起。這天以前沒領到的先不補，紀錄留著；往前調就會補
       taskChip: 30000, taskChipDay: 2,   // 伺服器看得到的任務（賭場、銀行、餐車、參觀、送佩佩）各給幾籌碼，壹天最多算幾個
       boxes: [{ w: 50, chips: 300000 }, { w: 35, chips: 600000 }, { w: 15, chips: 1500000 }], // 壹個禮盒（半份）：機率權重和籌碼，期望 58.5 萬；500＋300 兩個合起來 117 萬
       reward: { 15: { mood: 1 }, 20: { mood: 2 }, 25: { insp: 1 }, 30: { insp: 1, mood: 1 }, 35: { insp: 1, mood: 1 }, 40: { insp: 2 } }, // 內容檔沒寫獎勵的每日任務，照積分給
@@ -472,7 +459,7 @@ export const NUM = {
     //   W3 分帳（決定 0086）：已知世界的錢分成「各單位＋家計＋公共」（house.wu，只是帳上的分類，總和永遠等於 house.world）。household 家計占的比例（頂層單位的 share 在 content/world/units，公共＝剩下的）；
     //   sectorCoef 行業對景氣的敏感度：每天成長分給單位的權重 ＝ 比例 ×（1 ＋ 係數 × 景氣 b）。
     //   W5 連動：health 健康值 h ＝ clamp(1 ＋ 景氣 × 行業係數 ＋ 旗下股票週漲跌 × stockW, min, max)；週一換狀態：h ≥ cut 一般（預算倍率 1～upMax）、squeeze ≤ h ＜ cut 減薪、h ＜ squeeze 連續 squeezeWeeks 週緊縮／layoffWeeks 週裁員；mult 各狀態的預算倍率、floor 最低倍率、chgCap 股價週漲跌最多算多少
-    //   W6 NPC 錢包：targetDays 錢包補到「今天預算 × 幾天」；joinWeeks 被裁員幾週內一定找到新工作；layoffPct 集團裁員時每位被裁的機率 %、findPct 被裁的每週找到新工作的機率 %
+    //   W6 NPC 錢包（週薪和存款，決定 0240）：joinWeeks 被裁員幾週內一定找到新工作；layoffPct 集團裁員時每位被裁的機率 %、findPct 被裁的每週找到新工作的機率 %
     //   NPC 理智（決定 0090）：start 初始值、daily 一天最多變多少（排程和換工作的事件不算）、cellar 去地下每次加減（一天最多 cellarMax）、food 去餐車、rest 完全沒來館、back 每天往 start 靠多少、lay 被裁、job 找到新工作；
     //   lowRoute 低於這個不去地下、lowStars 低於這個展廳評價少 1 顆星、lowBudget 低於這個預算 × budgetMult
     //   集團集體不安 unrest（決定 0091，理智值第二步）：0～100（高＝不安），預設 start；換狀態那天推一下（cut／squeeze／layoff／normal），每天往 start 靠 back；旗下 NPC 理智的自然回復：不安 ≥ slow 就停、≥ reverse 反過來每天 −1；
@@ -498,9 +485,17 @@ export const NUM = {
     //   hdepLow 莊家低於這個才可以領回 hdep，每天最多 gb 多餘現金的 hdepOutPct%；sweepHousePct 盈餘（利息淨收入）給莊家的 %，其餘進博物館資金；bondMove 一次性：莊家搬給 gb 的舊館債本金。
     // 政府帳併入公共機構（決定 0140）：館內收的稅（house.gov）每天搬進公共機構（g-public）的帳，再由往來表的補助、公共採購流回已知世界。
     //   pct：每天搬餘額的幾 %（100＝全搬；舊餘額壹次搬太多就調低分批）；capPct：壹天最多搬到公共機構應有數字（world × share）的幾 %（0＝不限）
-    govSweep: { on: true, pct: 100, capPct: 0, cultureGrant: 3000000000 }, // cultureGrant：公共機構壹次撥給文化部的錢（贈款，不記債；house.govGrant 擋重複）
+    govSweep: { on: true, pct: 100, capPct: 0, cultureGrant: 3000000000, cultureGrant2: 5000000000 }, // cultureGrant：公共機構壹次撥給文化部的錢（贈款，不記債；house.govGrant 擋重複）
     bankSplit: { on: true, reservePct: 20, gdepKeepPct: 70, hdepW: 150000000, hdepRate: 0.012, hdepLow: 30000000, hdepOutPct: 20, sweepHousePct: 30, bondMove: 2100000, refillPct: 100, refillTo: 1000000000 },
-    worldDoc: { market: { on: true, amp: 1.5, common: 0.9, commonSd: 0.05, visitK: 0.35, visitLo: 0.6, visitHi: 1.4, spendK: 0.3, spendLo: 0.7, spendHi: 1.3, solace: ["c-late", "c-postman", "c-tourist", "v-dancer"], solaceK: 0.2, moodK: 40, realCap: 20, econ: { decay: 0.15, grpW: 0.3, artPct: 10, show: 0.5 } }, /* econ（12-18 翊文：「拚經濟真的要影響佩佩這邊的世界經濟」「這是拚經濟的重點」「防套利少壹點」）：拚經濟另外記壹個市場累積值 house.mk.e（−1～1，每天先乘 1−decay 再加拚經濟的推力），集團股基本價再 ×（1＋grpW×e）、畫價 ＋artPct×e（arts 市場）；show 是畫面顯示的門檻（集團股 %）。全館連推壹週，這條約 +14%、加上景氣那條科技集團股約 +27%（sim_econ_card.cjs 第 6 段）。只擋明顯的漏洞：壹個人壹天推得動的（景氣、健康值、拚經濟三項，推力 push.max÷push.full）要小於集團股買賣壹趟的成本（自己推自己買不會穩賺；econ:check 擋）。決定 0121：景氣分市場。amp 真實漲跌放大倍數（翊文 11-17 選 1.5）；visit／spend 來館頻率、花錢意願的 k 和範圍；solace 景氣差時反而來館解悶的 NPC（id 清單）；moodK 散客組數照展廳氣氛（氣氛 50 ± 50 → ±moodK%）；realCap 真實單日漲跌夾 ±%（防資料錯誤） */ crowd: { high: 60, low: 30, mult: { high: { "帶小孩的家庭": 1.3, "旅行團": 1.3 }, low: { "獨自看展的人": 2, "兩位朋友": 1.3, "旅行團": 0.7 } } }, events: { downPush: 2, sanMax: 10, unrestMax: 15, moodMax: 20 }, unrest: { start: 20, back: 2, cut: 3, squeeze: 5, layoff: 8, normal: -5, slow: 60, reverse: 80 }, mood: { base: 50, b: 20, san: 0.3, trouble: -5, weekend: 5 }, branch: { on: true, segStart: "2026-11-16", segDays: 14, histDays: 7, minDays: 3, recoverN: 2, perUidNpc: 3, netUidNpc: 3, perUid: 10, perNpc: 6, delta: { win: 1, blackjack: 1, lose: -1, loseRow: -2, bust: -2, jobDone: 1, jobFail: -1 } }, san: { start: 70, daily: 10, cellar: -2, cellarMax: -4, food: 1, rest: 3, back: 1, lay: -8, job: 5, lowRoute: 30, lowStars: 50, lowBudget: 30, budgetMult: 0.9 }, wallet: { on: true, targetDays: 2, joinWeeks: 4, layoffPct: 30, findPct: 25 }, trade: { on: true, live: true, wealthW: 5, dCap: 0.2, loan: { pct: 3, ratePct: 0.02, repayH: 0.95, finPct: 10 }, goods: [{ from: "g-daily", to: "g-overseas", pct: 20 }, { from: "g-overseas", to: "g-island", pct: 10 }], revPct: 0.5,
+    worldDoc: { market: { on: true, amp: 1.5, common: 0.9, commonSd: 0.05, visitK: 0.35, visitLo: 0.6, visitHi: 1.4, spendK: 0.3, spendLo: 0.7, spendHi: 1.3, solace: ["c-late", "c-postman", "c-tourist", "v-dancer"], solaceK: 0.2, moodK: 40, realCap: 20, econ: { decay: 0.15, grpW: 0.3, artPct: 10, show: 0.5 } }, /* econ（12-18 翊文：「拚經濟真的要影響佩佩這邊的世界經濟」「這是拚經濟的重點」「防套利少壹點」）：拚經濟另外記壹個市場累積值 house.mk.e（−1～1，每天先乘 1−decay 再加拚經濟的推力），集團股基本價再 ×（1＋grpW×e）、畫價 ＋artPct×e（arts 市場）；show 是畫面顯示的門檻（集團股 %）。全館連推壹週，這條約 +14%、加上景氣那條科技集團股約 +27%（sim_econ_card.cjs 第 6 段）。只擋明顯的漏洞：壹個人壹天推得動的（景氣、健康值、拚經濟三項，推力 push.max÷push.full）要小於集團股買賣壹趟的成本（自己推自己買不會穩賺；econ:check 擋）。決定 0121：景氣分市場。amp 真實漲跌放大倍數（翊文 11-17 選 1.5）；visit／spend 來館頻率、花錢意願的 k 和範圍；solace 景氣差時反而來館解悶的 NPC（id 清單）；moodK 散客組數照展廳氣氛（氣氛 50 ± 50 → ±moodK%）；realCap 真實單日漲跌夾 ±%（防資料錯誤） */ crowd: { high: 60, low: 30, mult: { high: { "帶小孩的家庭": 1.3, "旅行團": 1.3 }, low: { "獨自看展的人": 2, "兩位朋友": 1.3, "旅行團": 0.7 } } }, events: { downPush: 2, sanMax: 10, unrestMax: 15, moodMax: 20 }, unrest: { start: 20, back: 2, cut: 3, squeeze: 5, layoff: 8, normal: -5, slow: 60, reverse: 80 }, mood: { base: 50, b: 20, san: 0.3, trouble: -5, weekend: 5 }, branch: { on: true, segStart: "2026-11-16", segDays: 14, histDays: 7, minDays: 3, recoverN: 2, perUidNpc: 3, netUidNpc: 3, perUid: 10, perNpc: 6, delta: { win: 1, blackjack: 1, lose: -1, loseRow: -2, bust: -2, jobDone: 1, jobFail: -1 } }, san: { start: 70, daily: 10, cellar: -2, cellarMax: -4, food: 1, rest: 3, back: 1, lay: -8, job: 5, lowRoute: 30, lowStars: 50, lowBudget: 30, budgetMult: 0.9 }, wallet: { on: true, joinWeeks: 4, layoffPct: 30, findPct: 25,
+      // 週薪和存款（決定 0240）：數字寫在每位旅客的 budget.week、budget.save；沒寫的用 defWeek、defSave
+      defWeek: 8000, defSave: 100000, richAt: 50000000, // 存款到 richAt 算很有錢：零用不設限、店裡花得多
+      keepPct: 0.4, keepMaxPct: 30, // 週一先留要存的：存款的 keepPct%，最多薪水的 keepMaxPct%
+      backWeek: "2026-12-21", // 這一週（星期一）沒發到薪水，補發一次；補過記在 house.npcw.back
+      pocketPct: 20, pocketTickets: 7, familyBelow: 8000, familyPct: 3, // 零用：薪水 pocketPct%（至少 pocketTickets 張門票）；這週領不到 familyBelow：門票家裡付、零用只有 familyPct%
+      visitPct: 10, visitsMax: 3, // 店裡一次最多花手上的 visitPct%、一天最多 visitsMax 次
+      shopWeekPct: 15, shopSavePct: 0.02, shopSaveCap: 20000000, richWeekPct: 30, richSavePct: 0.055, // 每店每次花：週薪%＋存款%
+      artMonthPct: 3 /* 買畫：一個月最多從存款拿這麼多 %，其餘集團出 */ }, trade: { on: true, live: true, wealthW: 5, dCap: 0.2, loan: { pct: 3, ratePct: 0.02, repayH: 0.95, finPct: 10 }, goods: [{ from: "g-daily", to: "g-overseas", pct: 20 }, { from: "g-overseas", to: "g-island", pct: 10 }], revPct: 0.5,
       // 集團之間的往來（決定 0127，翊文 11-18：往來要熱絡、×1.5）：flows 每筆「付款方 from 每天付池子的 pct% 給收款方 to」，種類 k 是金流圖的名字；份量用最小二乘法調成每個單位名目上收＝付（test/sim/world/world_trade_sim.cjs --emit），
       //   實付 ＝ 池子 × pct% × 付款方預算倍率（whMult：一般 1～1.1、減薪 0.8、緊縮 0.5、裁員 0.3）×（1 ＋ bK × 景氣）、最多付它現有的。flowDefault：名單上有、表裡沒寫的集團（新增、拆分的）照這個預設付。
       flows: [
@@ -634,12 +629,19 @@ export const NUM = {
     //   byMk.{tw,us}：interestPct 做多借的錢每天的利息 %、borrowPct 放空的借券費 %、taxPct 平倉時課的當沖證交稅 %（台股 0.15，進政府帳；美股 0）
     // copy 跟單（決定 0169、docs/規劃/經濟/跟單規劃.md）：feePct 帶單抽成 %（跟單帳戶創新高之後多賺的部分）、maxFollow 一個人最多跟幾位、leadMin 帶單帳戶至少放多少才能打開、followMin 跟單最少撥多少、
     //   ageDays 帳號要開幾天、minTrade 調整的最小金額（跟照金額買的最少金額一樣）、driftPct 比例差不到幾 % 不調、stopPct 預設停損 %、histDays 帶單帳戶留幾天的市值（算近 30 天報酬、最大回檔）、syncMin 沒有新買賣時幾分鐘檢查一次停損
-    copy: { sayMax: 40, fund: { waitPct: 10, minFeePct: 0.1, gatePct: 25, ownMinPct: 5, navCap: 1000000000, migrate: true, lv: { on: true, max: 3, longPct: 100, minMargin: 10000, maxPos: 4 } }, on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
+    copy: {
+      // 有名字的旅客用存款買基金（決定 0250，shared/casino/npc_fund.js）。floor、dayCap、dayPct 跟買股票一樣；buy／take／cut／idle 照四種打法
+      //   maxFunds 一位最多持有幾檔；readyDays 館友基金淨值線滿幾天才挑；offDays 經理人關掉後至少幾天不能再收
+      //   inDay 一檔館友基金一天合計申購上限；outPct 旅客一天最多拿走淨值的 %（旅客在一檔裡占多少不設上限，翊文 12-25）
+      //   績效費不設上限（翊文 12-25）；
+      //   from 旅客從哪一天（遊戲日，清晨 5 點換日）起才申購。要延後開始或停下來：改成 "9999-01-01"，已經買的照樣贖得回；不要用 on: false（那樣連贖回都停）memberWaitMs 館友排著贖回的這段時間內旅客先不拿
+      npcFund: { on: true, from: "2026-12-28", looks: [[0, 24], [24, 48], [48, 74]] /* 一天看幾次盤（決定 0264）：每段挑一刻，單位是股票的 15 分鐘格，0＝05:00 */, member: { careful: 0, basic: 0.5, bold: 1, wild: 1 } /* 要買時挑館友基金的機會 */, floor: 150000, dayMax: 600000 /* 一天合計；dayCap 是一次最多。現在三次 × dayCap 剛好等於它、擋不到，是以後多看幾次時的保險 */, dayCap: 200000, dayPct: 0.05, buy: { careful: 0.1, basic: 0.15, bold: 0.2, wild: 0.25 }, take: { careful: 0.05, basic: 0.08, bold: 0.12, wild: 0.15 }, cut: { careful: -0.08, basic: -0.12, bold: -0.18, wild: -0.25 }, idle: 0.01, maxFunds: 2, flat: 0.015, navDays: 7, readyDays: 14, offDays: 7, inDay: 500000, outPct: 10, memberWaitMs: 900000 },
+      sayMax: 40, fund: { waitPct: 10, minFeePct: 0.1, gatePct: 25, ownMinPct: 5, navCap: 1000000000, migrate: true, lv: { on: true, max: 3, longPct: 100, minMargin: 10000, maxPos: 4 } }, on: true, feePct: 10, maxMult: 3, nightReserve: 10, maxFollow: 3, leadMin: 1000000, followMin: 10000, ageDays: 3, minTrade: 100, driftPct: 1, stopPct: 30, histDays: 30, syncMin: 10 },
     // mf 館方基金（12-10 翊文：基金頁照參考圖加四檔館方基金）：淨值照持股的價算（等權重、買進持有、不算匯率），市場開著才成交。inPct 申購費 %（進博物館資金）、outPct 贖回費 %、minAmt 最少申購、cap 壹個人壹檔最多持有（市值）、payDays 贖回幾個遊戲日後入帳
     mf: { on: true, inPct: 0.2, outPct: 0, minAmt: 10000, cap: 500000000, payDays: 1, funds: [{ id: "growth", mk: "us", ids: ["silverapple", "squarewin", "searchshop", "facehall", "boxyard"] }, { id: "leisure", mk: "us", ids: ["popcornhall", "oldgamestore", "treadclub", "bigshipport", "betkingdom"] }, { id: "tech", mk: "us", ids: ["greeneye", "redclaw", "flashcar"] }, { id: "defense", mk: "tw", ids: ["plugstation", "voltgrid", "pillpot", "needlelab", "towerbeam"] }] },
     // fx 外匯（決定 0171、docs/規劃/經濟/外匯規劃.md）：只開槓桿。levels 信用等級對應最多幾倍（翊文 12-04：0 級 20、3 級 50；翊文 12-11 最高 150，4 級以上往上解鎖，決定 0196）；超過 50 倍只能當天平倉（留倉最多 holdLev）；
     //   spread 買賣價差 %（開倉、平倉各收一次，進博物館資金；數值平衡還在訂，先放草稿）；orderDays 掛單最多幾天；minMargin 最少保證金
-    fx: { on: true, levels: [[0, 20], [1, 30], [2, 40], [3, 50], [4, 75], [6, 100], [8, 125], [10, 150]], spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, orderDays: 7, minMargin: 1000, forcePct: 30, posLimit: 50000000, holdLev: 10, nightPct: 0.01, staleMin: 10, quoteMaxAgeSec: 100 }, // quoteMaxAgeSec 報價時間離抓的那一刻不超過幾秒才算新報價、才拿來成交（決定 0185；來源的時間只到分鐘，正常是 1～64 秒，兩分鐘前的舊價是 121 秒以上；設 0 退回「報價時間要比上一次新」的舊規則）；staleMin 這一對超過幾分鐘沒有新報價，才暫停下單和排換匯（單一分鐘不擋，成交照舊只用新價；12-07）；forcePct 外匯的強平線（保證金剩幾 %）、posLimit 外匯的本金上限（0 級，照 stockLev.stepPct 隨信用放大）：數值平衡 12-04 建議（股票是 50、5 億）
+    fx: { holidays: ["12-25", "01-01"], on: true, levels: [[0, 20], [1, 30], [2, 40], [3, 50], [4, 75], [6, 100], [8, 125], [10, 150]], spread: { fx_usdtwd: 0.03, fx_jpytwd: 0.04, fx_eurusd: 0.02, fx_usdjpy: 0.02 }, orderDays: 7, minMargin: 1000, forcePct: 30, posLimit: 50000000, holdLev: 10, nightPct: 0.01, staleMin: 10, quoteMaxAgeSec: 100 }, // quoteMaxAgeSec 報價時間離抓的那一刻不超過幾秒才算新報價、才拿來成交（決定 0185；來源的時間只到分鐘，正常是 1～64 秒，兩分鐘前的舊價是 121 秒以上；設 0 退回「報價時間要比上一次新」的舊規則）；staleMin 這一對超過幾分鐘沒有新報價，才暫停下單和排換匯（單一分鐘不擋，成交照舊只用新價；12-07）；forcePct 外匯的強平線（保證金剩幾 %）、posLimit 外匯的本金上限（0 級，照 stockLev.stepPct 隨信用放大）：數值平衡 12-04 建議（股票是 50、5 億）
     // 外匯保證金帳戶（決定 0179、docs/規劃/經濟/外匯槓桿用外幣規劃.md 第九節）：haircut 外幣當擔保品打幾折（%，籌碼 100%）；強平線用 fx.forcePct（帳戶剩的錢 ≤ 初始保證金總和的幾 %），強平到回到 recoverPct % 以上為止
     fxm: { on: true, haircut: 90, recoverPct: 50, closeOld: true }, // closeOld：true ＝ 主錢包新的外匯單只能下在保證金帳戶（畫面改好才開）；帶單、跟單帳戶不受影響
     // 外資帳戶（決定 0177、docs/規劃/經濟/外資帳戶規劃.md）。on 關著：規則、伺服器、畫面都照舊。spread 現貨一邊的價差（%），跟外匯一樣；minTwd 壹次最少換多少籌碼的量；capLimit 外幣持有上限（0 級，照 stockLev.stepPct 隨信用放大，只擋台幣換外幣；0 ＝ 不設上限，決定 0189：12-08 翊文拿掉，原本 5,000 萬）；buyPadPct 用籌碼掛美股買單多鎖的 %
@@ -657,7 +659,11 @@ export const NUM = {
     //   minDays 有效日不到幾天不調、avgDays 平均前幾個有效日、histDays 留幾天的人數；盤中：from 開盤（分鐘，300 ＝ 05:00）、step 每幾分鐘一個價、ticks 一天幾個價（05:00～23:30 ＝ 75）、
     //   daySd 整天標準差 %、dayCap 夾開盤價 ±%；cap 每人每家最多持有幾股；exposeFloor 莊家接館內股的保底（規劃 2.8e）。手續費、賣出上限、全館淨賣出上限、exposePct 沿用 stock 的。
     // ramp（決定 0094）：盤中價格跟著到店的人數走的比例（1 ＝ 照 k 的斜率全部反映；0 ＝ 關掉，回到以前：人數只在 05:00 的跳空反映）。各房間的即時人數公開之後，看人數卡位賺不到（sim_peek_stock）
-    stockIn: { ramp: 1, start: 10000, floor: 1, k: 0.03, moodPct: 0.3, noise: 1, jumpCap: 5, minPeople: 5, minDays: 3, avgDays: 7, histDays: 12,
+    stockIn: {
+      // 有名字的旅客用存款買館內股（決定 0249，shared/stock/npc_hold.js）：存款留 floor；壹次最多花 min(dayCap, 閒錢×dayPct)；
+      //   buy 看盤時下單的機率；take／cut 賺／賠到這個比例就賣；idle 沒事也賣的機率；maxStores 手上最多幾家；maxQty 壹家最多幾股
+      //   四種打法跟賭場同壹個欄位（content/npc 的 casino.style）：careful 小心、basic 普通、bold 大膽、wild 亂來
+      npcHold: { floor: 150000, dayCap: 200000, dayPct: 0.05, buy: { wild: 0.5, bold: 0.4, basic: 0.3, careful: 0.2 }, take: { wild: 0.08, bold: 0.07, basic: 0.05, careful: 0.03 }, cut: { wild: -0.25, bold: -0.22, basic: -0.18, careful: -0.12 }, maxStores: { wild: 5, bold: 4, basic: 3, careful: 2 }, flat: 0.015, maxQty: 400, idle: 0.01 }, ramp: 1, start: 10000, floor: 1, k: 0.03, moodPct: 0.3, noise: 1, jumpCap: 5, minPeople: 5, minDays: 3, avgDays: 7, histDays: 12,
       // NPC（規劃 2.8k、docs/規劃/NPC/館內NPC規劃.md 步驟 1、2）：每家店每天有 Poisson(npcLambda) 個 NPC 去逛（種子含伺服器祕密），算進昨天「不同的人」；NPC 最多占這家店人數的 npcShareMax%（館友太少就更少）；
       //   劇情日（week.json 的 npc）那天 NPC 多去 round(b × 前 7 個有效日的平均)，b 在 npcBoostMin～npcBoostMax 之間隨機（預期跳空 k×b ＜ 來回成本，預先進場賺不到；b 不能超過 0.33）
       // 突發大事件 C（翊文 11-14：不預告）：每家店每天有 npcBurstPct% 的機率突然多來 round(b × 前 7 個有效日的平均) 位旅客，b 在 npcBurstMin～npcBurstMax；
@@ -684,7 +690,8 @@ export const NUM = {
     //   feePct 手續費（進博物館資金）。停盤：每支只在自己的盤中交易（台股 tw、美股 us，見下面），盤外都停（11-14 規劃 2.8i 起，不再有全館 22:00～05:00 的停盤）
     //   exposePct 全館持股總市值最多是莊家的幾 %、sellDay 壹人壹天賣出上限、netSellPct／netSellFlat 全館壹天淨賣出上限
     //   feeOut（決定 0136、0137）：館外台股（tw）、美股（us）、集團股（grp）的手續費 %（買賣各收）；沒寫的（館內股）用 feePct
-    stock: { start: 10000, floor: 1, outCap: 10, drag: 0.04, feePct: 0.5, feeOut: { tw: 0.05, us: 0, grp: 0.2 }, taxPct: 0.3, taxUs: 0, fracMin: 100, div: { taxTw: 30.11, taxUs: 30, keep: 45, snapDays: 12 }, // fracMin 照金額買（零碎股）最少幾籌碼（翊文 12-01：1 籌碼買到萬分之一股，市值捨去後一買就是 0）；div 配股息（決定 0112，翊文 11-17）：taxTw 台股股利所得稅率 %（分離 28% ＋ 二代健保 2.11%）、taxUs 美股預扣 %，進政府帳；keep 事件留幾天；snapDays 錢包留幾天的「每天開始時的持股」
+    stock: { packHouse: true, start: 10000, floor: 1, outCap: 10, drag: 0.04, feePct: 0.5, feeOut: { tw: 0.05, us: 0, grp: 0.2 }, taxPct: 0.3, taxUs: 0, fracMin: 100, div: { taxTw: 30.11, taxUs: 30, keep: 45, snapDays: 45, oldDays: 12 }, // fracMin 照金額買（零碎股）最少幾籌碼（翊文 12-01：1 籌碼買到萬分之一股，市值捨去後一買就是 0）；div 配股息（決定 0112，翊文 11-17）：taxTw 台股股利所得稅率 %（分離 28% ＋ 二代健保 2.11%）、taxUs 美股預扣 %，進政府帳；keep 事件留幾天；snapDays 錢包留幾天的「每天開始時的持股」
+    // packHouse（決定 0251）：莊家文件的每分鐘價打包後再存（12-25 打開）。要退只能把這個改回 false，不能退解開的程式：莊家裡已經是打包的
     // taxPct 證交稅（決定 0111，翊文 11-16：取代資本利得稅 5%）：台股、館內股「賣出」都收賣出金額的 taxPct%，無條件進位、最少 1，進政府帳（搬，不是 burn）；taxUs 美股（0＝不收，貼近真實）；槓桿不收
      
       // sellMultByCredit：壹天賣出上限（sellDay）隨信用等級的倍數 [[等級 ≥, 倍數], …]（決定 0093，翊文 11-15：「賣出上限隨信用等級」；0 級 ×1、2 級 ×2.5、4 級 ×5）。館內股的全館淨賣出上限（netSellPct、netSellFlat）照舊，守住莊家
@@ -701,7 +708,7 @@ export const NUM = {
       // 直接用真實價（11-14，規劃 2.8l，翊文：「維持，直接用真實價即時成交」）：direct 開＝遊戲價 ＝ 倍數 × 真實價（每分鐘抓、即時成交；下面的錨點、橋、拉回、drag 都不用，測試設 false 走舊的）。
       //   staleMin 超過幾分鐘沒有新的真實價，這支暫停買賣（價停在最後一個價、標「未更新」）；holdPct 每天換日，持股市值的這個 % 從錢包搬進博物館資金（持有成本，取代 drag；%。決定 0170：0.04 → 0.025，一年約 9%；econ:check 要求一年高於 8%）。
       //   換比例零頭 stockRebase 照舊。真實價的合理範圍 sane（相對前壹收盤的倍數）：超出的當壞資料不收
-      direct: true, staleMin: 3, holdPct: 0.025, sane: [0.5, 2],
+      direct: true, staleMin: 3, holdPct: 0.025, sane: [0.5, 2], jump: 1.6, jumpPx: 1.85, unhold: {}, unholdSp: {}, liqSkip: 0.25 /* 股價比例對不上時用 */,
       // 台股盤中（11-14，規劃 2.8d，shared/stock/tw.js）：from／len 開盤、收盤（台灣時間 09:00 起算的分鐘，09:00～13:30 ＝ 0～270）；seg 幾分鐘壹個真實錨點；
       //   giveUp 開盤後超過幾分鐘還沒抓到第壹個價，當天不開；retry 錨點時間過了幾分鐘內重抓，再抓不到這壹段真實成分當 0；
       //   minSd 兩個錨點之間每分鐘隨機走的標準差 %；band 夾在前壹收盤 ±幾 %（台股漲跌停）；sd15 各股 15 分鐘標準差 %（規劃 2.8d 第 3 節的真實資料）
@@ -754,7 +761,7 @@ export const NUM = {
       //   ticket 每位散客付的門票（已知世界付，ticketBudgetPct% 博物館資金、其餘修繕基金）；dayCap 全館散客門票壹天上限（要 ≤ 已知世界每天成長的 10%，econ:check）。不留評價、不算館內股人數、不花錢。
       // 散客也逛店（翊文 11-14：「散客去店裡、算進股價」）：跟展廳那幾組「分開」抽（逛店的散客不顯示在展廳，不然看展廳的組別就能猜到哪家店明天的人數）：每家店每天平均 shop.perStore 位散客，
       //   壹組幾位、什麼類型看這家店的個性（學生愛餐車和手作坊、旅行團愛餐車和牌桌、退休長輩愛地下收藏庫…）；每位進店花 shop.spend（餐車牌桌進莊家、其餘進博物館資金），全館壹天 shop.dayCap；算進這家店「昨天不同的人」
-      crowd: { wander: { p: 0.95, from: [0.1, 0.3], len: [0.6, 0.85], rooms: { gallery: 3, origin: 2, codex: 1, fusion: 1, pillow: 1, casino: 0, bank: 1, workshop: 0, commission: 0, office: 1, cellar: 0 } }, shop: { perStore: 72, stay: [60, 240], spend: 800, dayCap: 600000 }, groupsDay: 300, weekendMult: 1.5, stay: [30, 120], ticket: 500, dayCap: 1200000, weights: [1, 1, 1, 1, 1, 2, 2, 3, 5, 5, 5, 5, 4, 4, 6, 6, 6, 3, 1, 1, 0.5, 0.5, 0.5, 0.5] }, // 停留分鐘（翊文 11-14：「延長停留＋多加 NPC」）；門票旅客、散客都 500（翊文 11-14：「都500，我想要籌碼跟台幣感覺相當，增加散客數量來補足賺錢的部分」「補滿」）：groupsDay 300（每天約 1,500 位散客）；dayCap 120 萬（econ:check：散客門票 ≤ 已知世界每天成長的 25%，決定 0102），約 1,000 位以後的散客不再付錢，門票總收入約原本的七成；weights 是 05:00 起每小時的比重，最後五個是 00:00～04:00（翊文 11-14：「深夜也要有人」，少但不是零）
+      crowd: { wander: { p: 0.95, from: [0.1, 0.3], len: [0.6, 0.85], rooms: { gallery: 3, origin: 2, codex: 1, fusion: 1, pillow: 1, casino: 0, bank: 1, workshop: 0, commission: 0, office: 1, cellar: 0 } }, shop: { perStore: 72, stay: [60, 240], spend: 1000, dayCap: 750000 }, groupsDay: 300, weekendMult: 1.5, stay: [30, 120], ticket: 500, dayCap: 1200000, weights: [1, 1, 1, 1, 1, 2, 2, 3, 5, 5, 5, 5, 4, 4, 6, 6, 6, 3, 1, 1, 0.5, 0.5, 0.5, 0.5] }, // 停留分鐘（翊文 11-14：「延長停留＋多加 NPC」）；門票旅客、散客都 500（翊文 11-14：「都500，我想要籌碼跟台幣感覺相當，增加散客數量來補足賺錢的部分」「補滿」）：groupsDay 300（每天約 1,500 位散客）；dayCap 120 萬（econ:check：散客門票 ≤ 已知世界每天成長的 25%，決定 0102），約 1,000 位以後的散客不再付錢，門票總收入約原本的七成；weights 是 05:00 起每小時的比重，最後五個是 00:00～04:00（翊文 11-14：「深夜也要有人」，少但不是零）
       // 即時在場（11-14，shared/npc/spend.js）：到了才付錢；reviewDay 壹位 NPC 壹天在展廳最多留幾則評價、reviewKeep 全館最近的評價留幾則
       reviewDay: 2, reviewKeep: 20 },
     // 展廳參觀者門票（11-14 改版，決定 0079 取代 0073 的分法）：到訪的人（有名字的 NPC、散客，每位）自己付壹張票（npcSpend.ticket／crowd.ticket，已知世界付，到的那刻）；
@@ -766,19 +773,82 @@ export const NUM = {
     ticket: { perDay: 20, ownerPct: 30, firstPct: 50 },
     tax: { bizPct: 5, entPct: 5 }, // 營業稅（NPC、散客在店裡的花費；牌桌不課）、娛樂稅（NPC、散客的門票）：內含，進政府帳（決定 0111）
     // 邀請在場的 NPC 壹起去賭場（11-14，決定 0080，shared/casino/npc.js、casino_table.js；翊文：「賭場邀請 NPC 一起來」「也可以參與多人賭桌」）：
-    //   perNpcDay 壹位 NPC 壹天最多答應幾次；tableMax 壹桌最多幾位 NPC；perHost 壹位館友同時最多帶幾位（翊文 11-17：「讓邀請去賭場的旅客不只能帶一個人」「最多 3 位」，壹桌 4 個座位剛好坐滿）；stay 壹次待幾分鐘；coolMs 被拒之後同壹位館友 30 分鐘才能再邀；baseP／likeP 答應的機率 %（愛玩牌桌 likes bj 再加 likeP）；
-    //   lossPct／winPct 壹位 NPC 壹天最多輸／贏他 perDay 的幾 %（到了就說離開台詞走人）；dayCap 全館 NPC 壹天在賭場淨輸或淨贏的上限（任壹邊到了，今天不再答應、在桌上的也走）；
+    //   perNpcDay 壹位 NPC 壹天最多答應幾次（sure 那幾位不限，翊文 12-25；輸贏上限照舊）；tableMax 壹桌最多幾位 NPC；perHost 壹位館友同時最多帶幾位（翊文 11-17：「讓邀請去賭場的旅客不只能帶一個人」「最多 3 位」，壹桌 4 個座位剛好坐滿）；stay 壹次待幾分鐘；coolMs 被拒之後同壹位館友 30 分鐘才能再邀；baseP／likeP 答應的機率 %（愛玩牌桌 likes bj 再加 likeP）；
+    //   一天輸贏沒有上限（決定 0257）；lossKeepPct 存款不上桌的比例；ownLinePct 一天輸贏到存款的幾 % 才講自己輸贏的台詞
     //   bet 每種打法壹注占 perDay 的 %（careful 保守、basic 標準、bold 大膽、wild 亂來），betMax 壹注上限；say 壹局最多說幾句（cap）、說兩句的機率（pTwo）、說自己輸贏的機率（pSelf）、替別人喝采的機率（pCheer）
     // 新牌桌遊戲（決定 0150，翊文 11-21：「照建議做」）：佩佩轉盤、差壹畫，都是對莊家，錢走莊家（來源跟 21 點壹樣記 bj＝牌桌）。
     //   edge：莊家優勢（賠率＝floor((1−優勢)÷中獎機率×10)÷10）；maxWin：任何結果下單轉最多贏多少（所以賠率高的押法能押的少）；maxBets：壹轉最多幾筆押法。
+    // 佩佩賽跑（決定 0265，shared/casino/race.js、race_odds.js）：五隻同時跑、全館同一場，照時鐘排。on: false ＝ 還沒開。
+    // pepe 順序紅黃綠黑虹彩，各能力 1～5；style 1 衝前面｜0 跟中間｜-1 放後面；mood 狀態影響幾倍（沒寫是 1）。k 是能力影響多大，base 是一拍走 0～4 格的底
+    race: { on: true, stepSec: { cheer: 30, bet: 20, pay: 15 } /* 跑的那一步照賽道長度算（決定 0270） */, runPerCell: 0.45, runBase: 12, beatMs: 850, segBeats: 4, lockSec: 3, yell: { perRace: 3, gapSec: 5, surge: { rate: 0.1, from: 4, span: 6, upTo: 0.65 } /* 衝一下（決定 0271）：每場每隻抽一次 rate，押了那隻的人喊了才作數；第一次喊的時候定拍子：還沒送到畫面、第 from 拍以後、整場六成五（upTo）以前隨機一拍，剩不到 span 拍就只是喊 */ } /* 跑的時候喊加油（race_yell.js）：一場幾次、兩次隔幾秒 */, npcThrowP: 0.6 /* 跑的時候（決定 0268）：一段幾拍、每段開播前幾秒抽、這一場有旅客丟東西的機率 */, edge: 0.04, top: 20, low: 1.1, combo: { on: true /* 連贏、照順序（決定 0277） */, top: { pair: 50, order: 100 } /* 這兩種最高幾倍（含本金） */ },
+      Lmin: 50, Lmax: 105 /* 賽道幾格（要跟 race_track.js 一樣） */, formW: [1, 2, 1] /* 很好、普通、想睡的比重 */, base: [0.10, 0.20, 0.31, 0.25, 0.14],
+      upBase: [0.11, 0.42, 0.32, 0.12, 0.03] /* 上坡那一拍走 0～4 格的比重：比平路慢，靠多走 1 格、少走 3、4 格，不是靠停（決定 0282） */,
+      k: { speed: 0.067, turn: 0.175, climb: 0.12, downAll: 0.30, stamina: 0.025, tireAt: 35, dash: 0.08, dashFrac: 0.3, feet: 0.043, style: 0.045, form: 0.035, ref: 60 /* 能力的影響照 √(ref÷格數) 縮放 */ },
+      about: { base: 0.2, perCell: 0.41 } /* 給玩家看的「大約跑幾秒」：開閘到第三名衝線的平均（量的，test/casino/race.test.cjs 對） */,
+      catchUp: { behind: 2, z: 0.5 } /* 追趕：比一般步調慢超過 behind 格，那一拍比較容易走多格 */,
+      // 每隻的 love、fear 是最愛、最怕的賽道（short、long、flat、turn、up、wax、dry；test/casino/race.test.cjs 用真賽道的勝率驗）。下面是「哪條賽道算短、彎多…」和「吃香」的門檻：短、長賽道幾格；彎、上坡、直路占幾成算多；勝率差多少才算
+      see: { shortL: 62, longL: 93, turn: 0.21, up: 0.22, flat: 0.64, usual: [0.1878, 0.2060, 0.2107, 0.1950, 0.2005] /* 五隻平常贏幾成（test/casino/race.test.cjs 用四十條賽道對） */, fav: 0.04 },
+      pepe: [{ speed: 5, stamina: 2, dash: 3, feet: 3, climb: 3, turn: 2, style: 1, love: "short", fear: "long" }, { speed: 2, stamina: 3, dash: 3, feet: 5, climb: 2, turn: 4, style: 0, love: "wax", fear: "up" }, { speed: 2, stamina: 4, dash: 2, feet: 3, climb: 5, turn: 3, style: 0, love: "up", fear: "flat" }, { speed: 5, stamina: 3, dash: 4, feet: 3, climb: 2, turn: 1, style: -1, love: "flat", fear: "turn" }, { speed: 3, stamina: 3, dash: 3, feet: 2, climb: 3, turn: 4, style: 0, mood: 2, love: "dry", fear: "wax" }],
+      cheerPlus: 1, votes: { human: 2, npc: 1 }, itemMin: 4, itemTail: 10, gap: 2, npcPillows: 1, watchers: 6,
+      // 限額：一場館友合計最多淨贏 min(hallWin, 莊家÷15)，一個人 share 成，一個人最多押 maxBet；賽跑今天淨賠到 dayStop 以後，stopped null ＝ 停收，{ one, hall } ＝ 改收小注
+      hallWin: 10000000, share: 0.3, maxBet: 5000000, dayStop: 30000000, stopped: { one: 50000, hall: 200000 },
+      // 旅客說話（shared/casino/race_say.js）：一場開跑前最多 pre 句、跑的時候最多 run 句、全部最多 cap 句；p 每種時候想說的機率（%）；otherMin 館友淨贏到這個數旁邊的人才說
+      say: { depth: 2 /* 接話最多幾層：他講、你回、他再回 */, cap: 26, pre: 9, betKeep: 4, run: 14, boost: 1.6, otherMin: 1000000, p: { sit: 80, look: 40, cheer: 50, throw: 90, bet: 40, tosspillow: 90, tossbanana: 90, gotpillow: 70, gotbanana: 85, start: 60, lead: 60, back: 55, trip: 50, slip: 85, soft: 70, close: 90, win: 90, lose: 75, other: 60, leave: 70 } } },
     // 德州撲克（決定 0150，翊文 11-21）：館友對館友，先做 2 人桌。levels：[小盲, 大盲] 三級；buyMinBB／buyMaxBB：買入最少、最多幾個大盲，buyMax：買入上限（翊文：5,000 萬）；
     //   rakePct／rakeCapBB：抽水 5%、封頂 3 個大盲、每手都抽（底池 ≤ 2 個大盲不抽），進莊家（來源記 bj）；turnMs：每人 30 秒；maxTimeouts：連續超時幾次自動離座；
-    //   resultMs：看結果幾毫秒；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）
-    holdem: { on: true, levels: [[500, 1000], [5000, 10000], [50000, 100000], [500000, 1000000]], npcStay: [15, 35], npcBuyBB: { careful: 40, basic: 60, bold: 100, wild: 100 }, buyMinBB: 40, buyMaxBB: 200, buyMax: 50000000, rakePct: 5, rakeCapBB: 3, turnMs: 30000, warnMs: 10000, maxTimeouts: 2, resultMs: 9000, resultExtraMs: 2000, logMax: 8, pairDay: 20000000, seats: 6 },
+    //   resultMs：看結果幾毫秒（大家都蓋牌、沒有比牌）；showMs：攤牌看結果幾毫秒，掀牌約 2 秒，公布輸贏以後留 8 秒（翊文 12-25：「留 8秒 就好」），有邊池也壹樣；showCardMs：全下以後每多翻壹次公共牌再加幾毫秒（翊文 12-25：「等久一點，並且讓牌在場上比較」）；pairDay：壹天對同壹人淨輸上限（翊文：2,000 萬）；seats：壹桌幾人（先 2，之後 6）；新帳號可以直接坐（翊文 11-21）
+    // 餐車賣的牌桌道具（翊文 12-27；shared/casino/truck_items.js）。on 關著＝菜單上沒有（畫面做好才開）；perDay 壹個人壹天最多買幾個。藥水還要 holdem.items.ink.on
+    truck: { goods: { choco: { on: true, price: 500, perDay: 5 }, ink: { on: true, price: 1000000, perDay: 1 } } },
+    // 刷卡的排場（翊文 12-27：「貴重物品 耍卡的動作更浮誇一點，比較高貴」）：籌碼價到第一個數字換黑金卡、到第二個再拋起來。只影響畫面，吃的、道具、戒指手錶都照這個算
+    payShow: [1000000, 10000000],
+    // 戒指、手錶（各戴壹只、各是一個動作；翊文 12-27，決定 0281）。on 關著＝沒賣、戴了也沒有效果。price＝籌碼價（翊文 12-27 看過樣圖和價錢），null＝不賣。like 哪幾位旅客比較會信（"all"＝每位）；
+    //   doubt 戴這款時被抓壹次扣多少相信；extra 壹天多幾次有人信；secs 輪到自己多幾秒。玉尾戒是開幕送的，沒有效果
+    rings: { on: true, add: 0.15, max: 0.8, list: {
+      jade: { name: "玉尾戒", price: 0 },
+      silver: { name: "素銀戒", price: 10000, like: ["v-bin", "v-weima"] },
+      wood: { name: "木紋戒", price: 100000, like: ["v-jie", "v-weima"] },
+      seal: { name: "金印戒", price: 500000, like: ["v-jie", "v-wei", "v-bin"] },
+      ruby: { name: "紅寶石戒", price: 2000000, like: ["v-jie", "v-wei", "v-bin", "v-weima"] },
+      black: { name: "黑石戒", price: 10000000, like: ["v-jie", "v-wei", "v-bin", "v-weima"], doubt: 0.25 },
+      pepe: { name: "佩佩戒", price: 50000000, like: "all", extra: 1 },
+      // 手錶（款式和價照翊文看過的樣圖）
+      gold: { name: "薄金圓錶", watch: true, price: 5000000, secs: 5 },
+      square: { name: "銀方錶", watch: true, price: 20000000, secs: 6 },
+      chain: { name: "橢圓鍊錶", watch: true, price: 60000000, secs: 7 },
+      gear: { name: "齒輪錶", watch: true, price: 200000000, secs: 8 },
+    } },
+    // 晚上到賭場兜售眼鏡的人（決定 0274；shared/casino/peddler.js）。on 關著＝沒有這個人。p 哪一晚會來的機率；from～to 台北幾點到幾點（跨午夜）；goods 兩樣各給幾次、多少錢（usd 美金照當晚匯率，chips 籌碼）
+    peddler: { on: true, p: 0.3, pity: 7, /* 連 pity−1 晚沒來，下一晚一定來 */ from: 20, to: 2, goods: { west: { usd: 110000, n: 3 }, us: { chips: 2000000, n: 5 } } },
+    holdem: { on: true, levels: [[500, 1000], [5000, 10000], [50000, 100000], [500000, 1000000]], npcStay: [15, 35], npcBuyBB: { careful: 40, basic: 60, bold: 100, wild: 100 }, npcBuyMatch: [0.8, 1.1] /* 旅客帶 館友籌碼平均的幾倍；npcBuyBB 是最少（決定 0261） */, buyMinBB: 40, buyMaxBB: 200, buyMax: 50000000, rakePct: 5, rakeCapBB: 3, turnMs: 30000, warnMs: 10000, maxTimeouts: 2, resultMs: 9000, showMs: 10500, showCardMs: 1000, resultExtraMs: 2000, logMax: 8, pairDay: 20000000, seats: 6, joinMs: 60000, joinCoolMs: 120000, joinCancelMs: 10000, joinSeenMs: 25000 /* 要求加入等多久、被婉拒／取消後隔多久、問的人多久沒再說一聲就作廢（決定 0267） */,
+      // 賭神版道具（決定 0272，shared/casino/holdem_items.js）：every 眼鏡和變牌自己每打幾手才能再用；cap 最多存幾個、gift 開幕送幾個；chocoMs 巧克力多給多久；
+      // ringPerDay 一天前幾次轉戒指旅客才理、ringBelieve 各風格信的機率、ringDoubt 攤牌抓到騙一次扣掉幾成；npc 旅客用眼鏡、變牌、被看到的牌嚇退的機率
+      think: { easy: [1000, 1800], hard: [2000, 3500] /* 旅客做決定前停幾毫秒；hard＝要跟大注、加注、全下 */, bigPot: 0.5, who: { "v-wei": 0.75, "v-bin": 1.3, "v-jie": 1.15 }, item: 600, most: 8000 /* 一次旅客最多停這麼久，超過照比例縮 */ },
+      items: { westCards: 2 /* 隱形眼鏡看對手幾張底牌（1 或 2）；說明的字讀這裡 */, on: true /* 總開關。關著＝開不了賭神版，已經開的也當傳統版 */, every: 10, chocoMs: 15000, cap: { choco: 15, regret: 15, west: 6, us: 10, ink: 10 }, gift: { choco: 6, regret: 6, west: 6, us: 6, ink: 6 }, ink: { on: true /* 隱形藥水（做記號）12-27 重審 7.5 分打開 */, edit: true /* 寫假牌：審查 7 分，12-27 打開（決定 0285） */, hands: 10, each: 2 /* 一個人最多幾個亮著 */ }, chest: { p: 0.4 /* 地下寶箱開一個，多給壹樣的機率 */, perDay: 6 /* 壹天最多骰幾次（決定 0279、0296） */, later: ["choco", "regret"] /* 第 2 次以後出哪幾樣；滿了也只在這幾樣之間換 */, w: { choco: 50, regret: 35, west: 15 }, ink: { p: 0.46, w: 15 } /* 藥水開著時：機率和藥水的權重 */ }, play: { choco: 5, regret: 10, west: 40, ink: 40, inkFrom: 20 /* 藥水的手數從這裡起算 */ } /* 打牌拿：今天第幾手給、累計幾手給 */, radio: true /* 口袋收音機（決定 0275）：畫面做好、實打、審查到 7 分才開 */, tuneMs: 9000 /* 出場曲、收音機一首最長幾毫秒：播放到這裡就停，收音機這段時間別人不能放 */, ringPerDay: 3, ringBelieve: { careful: 0.6, basic: 0.4, bold: 0.25, wild: 0.1 }, ringDoubt: 0.4, meta: { on: true /* 元宇宙眼鏡（決定 0288）：問的開關 */, sell: true /* 精品部賣不賣 */, price: 300000, ask: 0.2 /* 問一次收幾個大盲 */, perDay: 10, wrong: 0.1 /* 偶爾講錯 */, off: 25 }, npc: { us: 0.4, swap: 0.25, scare: 0.7, show: { p: 0.35, every: 5 /* 旅客吃巧克力、轉戒指：隔幾手、到了擲多少 */, who: { "v-jie": ["ring"], "v-bin": ["choco"], "v-wei": ["ring", "choco"], "v-weima": ["choco"] } } } },
+      // 旅客打牌時說話（12-25，shared/casino/holdem_say.js）：p 每種時候說的機率（%；react、board、idle 是全桌擲壹次、壹個人說；about 是旅客寫了「某某做了某事時我說」的；cheer 是館友壹手贏 cheerBB 個大盲以上，壹位旅客喝采）；
+      //   lose [輸壹點點, 輸很多, 輸幾個大盲算很多]；perNpc 壹位旅客壹手最多幾句、perHand 全桌壹手最多幾句
+      say: { p: { allin: 100, raise: 75, fold: 45, call: 28, check: 14, react: 75, board: 45, show: 90, steal: 70, idle: 50, greet: 60, about: 85, cheer: 60, quirk: 70 /* 個性使出來的那壹下（21 點也用這格） */, item: 75 /* 賭神版看到道具時接話 */, radio: 15 /* 有人放收音機：偶爾才接 */, inkused: 15 /* 打完公布有人用過藥水：偶爾才接 */, inkwrote: 25 /* 寫過假牌那手，看過又蓋牌的旅客 */, ringfold: 100 /* 信了你的戒指蓋牌的那位自己說：壹定要說，不然不知道戒指有用 */, watch: 40 /* 抬手看錶比較常見，少說壹點 */ }, reply: { p: 85, perHand: 3, depth: 2 }, lose: [12, 90, 40], cheerBB: 20, perNpc: 3, perHand: 5 } },
     wheel: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 12 },
     //   差壹畫：pExact＝「剛好」的權重（滿分 100；其餘平分給 多／少 × 第 1～5 筆出錯 十種）
     miscount: { on: true, edge: 0.04, maxWin: 5000000, maxBets: 8, pExact: 60 },
-    npcCas: { on: true, perNpcDay: 3, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, baseP: 55, likeP: 25, lossPct: 8, winPct: 15, dayCap: 300000, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { cap: 2, pTwo: 35, pSelf: 60, pCheer: 45 }, coolKeep: 200 },
+    //   sure：這幾位邀到賭場固定答應 surePct%（翊文 12-25；不看個性、好感度、今天剩下的額度；次數不限、輸贏上限照舊；地下也不限次數，答應的機率也是 surePct%）。
+    //   sure 那幾位（翊文 12-25）：坐下後館友還在就陪到換日；拒絕了可馬上再邀、離桌馬上邀得回來；存款只留壹週生活費。leaseMs：桌子多久沒人碰，就不再算他在那桌
+    //   旅客檔寫 budget.refill（出錢單位）的：身上拿不出 refillLow 就當場補到 refillTop；換日坐不起 refillBB 大盲的桌就補到名單存款，持股基金算他的錢；投資時另留 playKeep 打牌（決定 0258）
+    // newsFrom：常客補到錢的那幾句（輸光、又有錢、餐車那組）從這天（台灣早上 5 點換日）起才說
+    npcCas: { on: true, sure: ["v-bin", "v-wei", "v-jie", "v-weima"], surePct: 95, perNpcDay: 3, leaseMs: 1800000, refillLow: 2000, newsFrom: "2026-12-30", refillTop: 50000, refillBB: 10000, playKeep: 200000, tableMax: 3, perHost: 3, stay: [8, 20], coolMs: 1800000, move: { waitMs: 180000, restMs: 300000 } /* 邀別桌的旅客（決定 0278）：最多等他多久、剛換過桌多久不能再約 */, baseP: 55, likeP: 25, ownLinePct: 1, lossKeepPct: 60 /* 存款的 60%（至少壹週收入）不上牌桌 */, bet: { careful: 0.3, basic: 0.5, bold: 1, wild: 1.5 }, betMax: 30000, say: { reply: { p: 85, perRound: 2, depth: 2 }, cap: 2, table: 3, streak: 3, live: { max: 2, alone: 0.5, youHit: 45, youStand: 45, youBust: 80, dealerHigh: 55 }, pTwo: 65, pSelf: 85, pCheer: 55, recent: 20 /* 每位記最近說過幾句 */ }, coolKeep: 200,
+      // 有自己打法的旅客（決定 0259）：旅客檔 casino.play 指到這裡；沒寫的照 style。全部是機率，同樣情況不會每次一樣
+      //   holdem：tune 改 shared/casino/holdem_npc.js 那幾格；stay／stayRiver 本來要蓋牌卻跟下去的機率（stayMin 至少什麼牌型）；backdown 自己加注又被加就蓋；
+      //     tiltAfter 連輸幾手賭氣、tiltBB 賭氣那壹下加到多少個大盲；react 看同桌誰（play 名）還在 in／全下 allin
+      //   bj：base 底子、wrongStand 該要反而停、extraHit 本來要停又要壹張、hit17 硬 17 還要、standFrom／standP 到幾點多半就停、follow 看他要了牌自己也要
+      //   bet：21 點下注倍數。mult 平常、tilt 剛輸的下壹局（只壹局；單局上限 betMax 照舊）
+      play: {
+        jie: { holdem: { tune: { play: 0, raise: 0.6, bluff: 0.12, shove: 4 }, stay: 0, stayRiver: 0.2 }, bj: { wrongStand: 0.45, hit17: 0.55 } },
+        wei: { holdem: { tune: { raise: 0.45, bluff: 0.12 }, backdown: 0.55, tiltAfter: 2, tiltBB: 6, react: [{ see: "jie", is: "allin", fold: 0.7 }, { see: "bin", is: "in", raise: 0.1 }] }, bet: { tilt: 2 } },
+        bin: { holdem: { tune: { raise: 0.15, bluff: 0, shove: 9 }, react: [{ see: "jie", is: "allin", call: 0.3 }] }, bj: { standFrom: 12, standP: 0.85, follow: { jie: 0.35 } }, bet: { mult: 0.5 } },
+        weima: { holdem: { stay: 0.04, stayRiver: 0.04, stayMin: 1 }, bj: { base: "careful", wrongStand: 0.1, extraHit: 0.17 } },
+      },
+      // 走過來問「可以坐嗎？」（決定 0241，shared/casino/seat_ask.js）：每 checkMs 看壹次，p 是那種個性的人過來的機會（%，再加交情）；開桌 firstMs 以後才有人來；問過隔 gapMs；
+      //   showMs 等館友按多久、byeMs 「先不要」以後他說話多久；同壹位在同壹桌隔 againMs 才再來
+      ask: { on: true, checkMs: 60000, firstMs: 45000, p: { careful: 6, basic: 20, bold: 40, wild: 40 }, gapMs: [240000, 480000], showMs: 30000, byeMs: 8000, againMs: 1800000 } },
     // 找 NPC 一起下地下收藏庫（決定 0149，翊文 11-21：NPC 像真人隊友、邀請送 5,000 籌碼給 NPC）。規則 shared/npc/coop.js、shared/coop/npc.js
     //   on 總開關；maxNpc 每隊最多幾位 NPC（至少要有壹個真人）；gift 邀請送的籌碼（進已知世界，來源 npcGift）；
     //   baseP／routeP／giftP 答應率 ＝ baseP ＋ route.cellar × routeP ＋ gift 給了的 giftP（最多 95、最少 5）；minSan 他的理智低於這個不答應；perDay 壹位 NPC 壹天最多陪幾趟；
@@ -803,9 +873,14 @@ export const NUM = {
     titleMax: 12,           // 舊資料裡的紀念品、成就名字最多幾個字
     // 同桌（第二階段）
     seats: 4,               // 一桌最多幾人（跟 PARTY.maxMembers.table 一樣）
+    yieldFreshMs: 45000,     // 真的坐下那一刻，要有這麼新的「還在等」回報；不夠新就先不換（網頁每 20 秒回報一次，藏起來的分頁會慢）
+    yieldSeenMs: 60000,      // 排隊的人這麼久沒回報「還在等」就當他走了（關網頁、斷線），取消、旅客不用走
+    yieldMs: 300000,        // 滿桌時等旅客讓位最多等多久（決定 0246，21 點、德州共用），過了就取消、旅客不用走
     betMs: 30000,           // 下注的時間
     turnMs: 25000,          // 輪到你，要或不要的時間；超過、斷線都當停牌
-    resultMs: 10000,        // 看結果的時間，之後自動下一局
+    // 21 點旅客做決定前停多久（毫秒，翊文 12-27）：easy 平常、hard 自己手上 hardFrom～hardTo 點（難決定）、who 照人快慢、most 壹次最多停多久（超過等比例縮短）
+    think: { easy: [800, 1500], hard: [1400, 2500], hardFrom: 12, hardTo: 16, who: { "v-wei": 0.75, "v-bin": 1.3, "v-jie": 1.15 }, most: 8000 },
+    resultMs: 13000,        // 看結果的時間，之後自動下一局
     sayGapMs: 1500,         // 說話至少隔多久
     chatKeep: 30,           // 聊天留最近幾句
     // 每週收藏（決定 0042，shared/casino/week.js）。數字全部等翊文
@@ -833,7 +908,8 @@ export const NUM = {
     signNear: 5,            // 這週簽了幾天以上，才提醒「只差幾天就全勤」
     lowShare: 0.5,          // 有做的人不到這個比例，才算「大家做得不多」
     chipCap: 1e12,          // 賭場榜（斗內王、賭神）的籌碼上限：錢包是不可信的資料，拿數字要有上限（決定 0054）
-    countCap: 999999,       // 賭場榜（牌桌王、爆牌王、拚經濟王）的次數上限
+    countCap: 999999,       // 賭場榜（牌桌王、爆牌王、拚經濟王、德州王）的次數上限
+    newFrom: "2026-12-28",  // 德州、賽馬三個榜的數字從這天起記（含這天的那壹週，畫面和公告寫一句）
     achCap: 999,            // 成就王的成就數上限
     discordMax: 2000,       // Discord 一則最多幾個字（公告、/pepe-排行榜 都不能超過）
   },
@@ -892,18 +968,23 @@ export const LIMITED_ITEMS = [
   { id: "week-pillowWeek", kind: "part", cat: "帽子", opt: "小枕頭髮夾", from: "week", theme: "pillowWeek" },
   { id: "week-gopnikWeek", kind: "part", cat: "帽子", opt: "金瓜子項鍊", from: "week", theme: "gopnikWeek" },
   // 地下守門（CELLAR_FOES 的 boss）第壹次打贏掉壹件（11-22，美術統籌 11-22 選的品項）：foe 是怪物 id；只好看，不進每週全簽到、不進兌換所，不影響任何數值
+  // 圖鑑收滿（12-24）：同一種心情的 4 小頁全亮送一個（mood 是哪種心情；logic_base.js 的 codexDecoPay）。開心、生氣是展台，傷心、俄國8+9 是畫的框
+  { id: "mood-happy", kind: "deco", slot: "stand", from: "album", mood: "開心" },
+  { id: "mood-angry", kind: "deco", slot: "stand", from: "album", mood: "生氣" },
+  { id: "mood-sad", kind: "deco", slot: "art", from: "album", mood: "傷心" },
+  { id: "mood-gopnik", kind: "deco", slot: "art", from: "album", mood: "俄國8+9" },
   { id: "foe-f1g", kind: "part", cat: "帽子", opt: "紙箱頂", from: "foe", foe: "f1g" },
   { id: "foe-f2g", kind: "part", cat: "帽子", opt: "白布頭罩", from: "foe", foe: "f2g" },
   { id: "foe-f3g", kind: "deco", slot: "frame", from: "foe", foe: "f3g" },
   { id: "foe-f4g", kind: "deco", slot: "stand", from: "foe", foe: "f4g" },
   { id: "foe-f5g", kind: "part", cat: "帽子", opt: "等門的小帽", from: "foe", foe: "f5g" },
-  // 寶箱的展台、畫的框（12-24）：金、銀、舊銅各壹。soon: true ＝還沒有地方拿得到：清單不列、不算進總數、自由模式也沒有（signin.js 的 limitedOpen）；開放那天把 soon 拿掉
-  { id: "chest-gold", kind: "deco", slot: "stand", from: "chest", soon: true },
-  { id: "chest-silver", kind: "deco", slot: "stand", from: "chest", soon: true },
-  { id: "chest-copper", kind: "deco", slot: "stand", from: "chest", soon: true },
-  { id: "orn-gold", kind: "deco", slot: "art", from: "chest", soon: true },
-  { id: "orn-silver", kind: "deco", slot: "art", from: "chest", soon: true },
-  { id: "orn-copper", kind: "deco", slot: "art", from: "chest", soon: true },
+  // 寶箱的展台、畫的框（12-24）：金、銀、舊銅各壹，從寶箱的布包拿（shared/cellar/parcel.js）。要先放程式、還不給拿的，加 soon: true：清單不列、不算進總數、自由模式也沒有（signin.js 的 limitedOpen）
+  { id: "chest-gold", kind: "deco", slot: "stand", from: "chest" },
+  { id: "chest-silver", kind: "deco", slot: "stand", from: "chest" },
+  { id: "chest-copper", kind: "deco", slot: "stand", from: "chest" },
+  { id: "orn-gold", kind: "deco", slot: "art", from: "chest" },
+  { id: "orn-silver", kind: "deco", slot: "art", from: "chest" },
+  { id: "orn-copper", kind: "deco", slot: "art", from: "chest" },
   // 九頂鴨舌帽（決定 0223、0226）：買賣股票或在地下拿到的，壹次壹份材料。deed 是 shared/social/caps.js 認的那件事；數字在 NUM.caps
   { id: "cap-more", kind: "part", cat: "帽子", opt: "不只是帽", from: "deed", deed: "talk" },
   { id: "cap-sleep", kind: "part", cat: "帽子", opt: "快去睡覺帽", from: "deed", deed: "rest" },
@@ -976,26 +1057,24 @@ export const CELLAR_REWARDS = {
 export const CELLAR_POWER = { 普通: 1, 稀有: 2, 超稀有: 3, 傳說級稀有: 5, 不可名狀: 6, 失敗作: 0, perfect: 1 };
 // 心情相剋：前面的剋後面的（俄國8+9 不被剋）
 export const MOOD_BEATS = { 開心: "傷心", 傷心: "生氣", 生氣: "開心" };
-// ---------- 地下室改版（決定 0067）：怪物（名字、台詞在 systems_text.js 的 FOE_TEXT；規則 shared/cellar/fight.js） ----------
-// hp ＝壓力（3 隻、1 個人的時候）；boss ＝守門，壓到零進第二階段（hp2、moves2）；mood、color ＝相剋照房間的算法（memberPower）
-// 招：kind "hit" 撲向壹個人的佩佩（倒下壹隻）、"scare" 壹個人扣理智 san、"all" 每個人扣理智 san、"grow" 壓力回 n；w ＝抽到的比重
-// 數字是草稿：node test/sim/cellar/sim_fight.cjs 看 1～4 人的勝率和回合數
+// ---------- 地下的怪物（名字、台詞在 cellar/text.js 的 FOE_TEXT；怎麼動在 cellar/board_foes.js） ----------
+// 哪壹層有誰、誰是守門（boss）。怪物圖鑑照這個順序；id 寫進存檔了，不能改、不能刪
 export const CELLAR_FOES = [
-  { id: "f1a", floor: 1, trait: { kind: "shell" }, hp: 44, mood: "傷心", color: "黃", moves: [{ id: "topple", kind: "hit", w: 2 }, { id: "dust", kind: "scare", san: "1D2", w: 2 }] },
-  { id: "f1b", floor: 1, trait: { kind: "steal", every: 2 }, hp: 93, mood: null, color: "紅", moves: [{ id: "cling", kind: "scare", san: "1D3", w: 2 }, { id: "pile", kind: "grow", n: 4, w: 1 }] },
-  { id: "f1g", floor: 1, trait: { kind: "grow", every: 3, n: 4 }, boss: true, hp: 75, hp2: 51, mood: "生氣", color: "綠", moves: [{ id: "topple", kind: "hit", w: 1 }, { id: "count", kind: "grow", n: 5, w: 1 }, { id: "dust", kind: "scare", san: "1D3", w: 2 }], moves2: [{ id: "slide", kind: "all", san: "1D2", w: 2 }, { id: "topple", kind: "hit", w: 1 }] },
-  { id: "f2a", floor: 2, trait: { kind: "veil" }, hp: 65, mood: "生氣", color: "黑", moves: [{ id: "shift", kind: "hit", w: 2 }, { id: "stare", kind: "scare", san: "1D3", w: 2 }] },
-  { id: "f2b", floor: 2, trait: { kind: "slippery", mod: 20 }, hp: 74, mood: "開心", color: null, moves: [{ id: "blank", kind: "scare", san: "1D4", w: 2 }, { id: "rename", kind: "grow", n: 5, w: 1 }] },
-  { id: "f2g", floor: 2, trait: { kind: "thick", n: 3 }, boss: true, hp: 50, hp2: 34, mood: null, color: "綠", moves: [{ id: "shift", kind: "hit", w: 1 }, { id: "stare", kind: "scare", san: "1D4", w: 2 }, { id: "rename", kind: "grow", n: 6, w: 1 }], moves2: [{ id: "unveil", kind: "all", san: "1D3", w: 2 }, { id: "shift", kind: "hit", w: 1 }] },
-  { id: "f3a", floor: 3, trait: { kind: "stubborn", mod: 20 }, hp: 96, mood: "傷心", color: "黑", moves: [{ id: "step", kind: "hit", w: 2 }, { id: "follow", kind: "scare", san: "1D4", w: 2 }] },
-  { id: "f3b", floor: 3, trait: { kind: "grow", every: 2, n: 3 }, hp: 201, mood: "開心", color: "紅", moves: [{ id: "smear", kind: "scare", san: "1D4", w: 2 }, { id: "repaint", kind: "grow", n: 6, w: 1 }] },
-  { id: "f3g", floor: 3, trait: { kind: "thick", n: 4 }, boss: true, hp: 82, hp2: 56, mood: "生氣", color: "黑", moves: [{ id: "step", kind: "hit", w: 1 }, { id: "follow", kind: "scare", san: "1D4", w: 2 }, { id: "repaint", kind: "grow", n: 7, w: 1 }], moves2: [{ id: "frame", kind: "all", san: "1D4", w: 2 }, { id: "step", kind: "hit", w: 1 }] },
-  { id: "f4a", floor: 4, trait: { kind: "slippery", mod: 25 }, hp: 85, mood: "傷心", color: "黃", moves: [{ id: "soak", kind: "hit", w: 2 }, { id: "blur", kind: "scare", san: "1D5", w: 2 }] },
-  { id: "f4b", floor: 4, trait: { kind: "grow", every: 2, n: 4 }, hp: 194, mood: "生氣", color: "黑", moves: [{ id: "click", kind: "scare", san: "1D5", w: 2 }, { id: "carry", kind: "grow", n: 7, w: 1 }] },
-  { id: "f4g", floor: 4, trait: { kind: "mark", every: 2, san: "2D3" }, boss: true, hp: 98, hp2: 65, mood: "開心", color: "黃", moves: [{ id: "soak", kind: "hit", w: 1 }, { id: "blur", kind: "scare", san: "1D5", w: 2 }, { id: "carry", kind: "grow", n: 8, w: 1 }], moves2: [{ id: "tally", kind: "all", san: "1D4", w: 2 }, { id: "soak", kind: "hit", w: 1 }] },
-  { id: "f5a", floor: 5, trait: { kind: "blur", n: 2 }, hp: 125, mood: "傷心", color: null, moves: [{ id: "queue", kind: "hit", w: 2 }, { id: "almost", kind: "scare", san: "1D6", w: 2 }] },
-  { id: "f5b", floor: 5, trait: { kind: "veil" }, hp: 230, mood: "生氣", color: "黃", moves: [{ id: "almost", kind: "scare", san: "1D6", w: 2 }, { id: "another", kind: "grow", n: 8, w: 1 }] },
-  { id: "f5g", floor: 5, trait: { kind: "blur", n: 3 }, boss: true, hp: 95, hp2: 63, mood: null, color: null, moves: [{ id: "queue", kind: "hit", w: 1 }, { id: "almost", kind: "scare", san: "1D6", w: 2 }, { id: "another", kind: "grow", n: 9, w: 1 }], moves2: [{ id: "nameless", kind: "all", san: "1D5", w: 2 }, { id: "queue", kind: "hit", w: 1 }] },
+  { id: "f1a", floor: 1 },
+  { id: "f1b", floor: 1 },
+  { id: "f1g", floor: 1, boss: true },
+  { id: "f2a", floor: 2 },
+  { id: "f2b", floor: 2 },
+  { id: "f2g", floor: 2, boss: true },
+  { id: "f3a", floor: 3 },
+  { id: "f3b", floor: 3 },
+  { id: "f3g", floor: 3, boss: true },
+  { id: "f4a", floor: 4 },
+  { id: "f4b", floor: 4 },
+  { id: "f4g", floor: 4, boss: true },
+  { id: "f5a", floor: 5 },
+  { id: "f5b", floor: 5 },
+  { id: "f5g", floor: 5, boss: true },
 ];
 
 // ---------- 第 3 版：每週特展的主題（文字在 systems_text.js 的 WEEKLY_TEXT） ----------

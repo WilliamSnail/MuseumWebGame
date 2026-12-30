@@ -21,6 +21,10 @@ const fs = require("fs"), path = require("path"), assert = require("assert"), re
   x = setup(); for (let i = 0; i < 6; i++) x.say(GIFT); x.say(ADV); assert.deepEqual([x.L.cards.length, x.L.shut.length], [7, 5]); assert.equal(x.L.shut[0], x.L.cards[0]);
   x = setup({ inside: false }); x.say(OUT); x.say(OUT, 30000); assert.equal(x.L.notes.length, 1); assert.equal(x.L.notes[0][3].label, "去看拍賣"); assert.equal(x.L.notes[0][3].short, "拍賣：你被超過了", "手機牌桌放不下長句子"); x.L.notes[0][3].run(); assert.deepEqual(x.L.went, ["auction"]);
 
+  // 快收標的提醒：在哪裡都跳、去看拍賣；自己的畫有人喊價：提示卡，去看拍賣（12-25）
+  x = setup({ inside: false }); x.say({ ...SOLD, soon: true }); x.say({ ...SOLD, soon: true }, 30000); assert.equal(x.L.notes.length, 1); assert.equal(x.L.notes[0][3].short, "拍賣：快收標了"); x.L.notes[0][3].run(); assert.deepEqual(x.L.went, ["auction"]);
+  x = setup(); x.say({ ...SOLD, sell: true }); x.say(SOLD); assert.deepEqual([x.L.cards.length, x.L.shut.length], [2, 0], "跟收標的信各留各的"); x.L.cards.forEach(c => c.actions[0].run()); assert.deepEqual(x.L.went, ["auction", "mail"]);
+
   // 接法：會換房間的鈕先關框（12-24 還款專員那顆漏了，人到了銀行，信箱還蓋著）；進館了沒不能去問大廳
   const V = read("web/src/rooms/ui_visit.js"), at = V.indexOf("export const onNews = makeNews("), wire = V.slice(at, V.indexOf("NET.on(\"message\"", at)); assert.ok(at > 0 && /NET\.on\("message", m => \{ if \(UI\.net\) onNews\(m\); \}\)/.test(V));
   assert.ok(/const leaveTo = \(room, params\) => \{ closeBoards\(\); go\(room, params\); \};/.test(V) && /toBank: \(\) => leaveTo\("bank"\), toAuction: \(\) => leaveTo\("gallery", \{ tab: "auction" \}\)/.test(wire) && /const visitFriend = f => \{ closeBoards\(\);/.test(V), "先關框再換房間");

@@ -1,8 +1,9 @@
 /* 手機直拿的賭場：打開銀行或我的帳戶，就蓋滿賭場裡面（12-23 翊文貼圖：打開銀行以後，牌桌只剩半截，三塊各自要捲；「開了銀行要怎麼收回去」）。
    最上面壹排固定放「‹ 回賭場」，捲下去也看得到。收起時的樣子在 casino.css（最下面壹排三格）。
-   同桌（.nb-table）不用這份。電腦的銀行在右邊壹欄，不受影響。 */
+   同桌（.nb-table）不用這份。電腦的銀行在右邊壹欄，不受影響。
+   視窗 761～999 寬、或高度 501～599 的也沒有右欄，跟手機壹樣（12-25）：以前銀行整塊放在牌桌上面，打開以後牌桌被擠到外面，捲不過去。條件跟 casino.css 那排三格要壹樣 */
 .cs-back { display: none; }
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 760px) and (orientation: portrait), (min-width: 761px) and (max-width: 999px) and (min-height: 501px), (min-width: 761px) and (min-height: 501px) and (max-height: 599px) {
   .nb-casino:not(.nb-table) .cas-side > .cas-bank:not(.slim), .nb-casino:not(.nb-table) .cas-side > .cas-acct:has(> .cas-acct-h[aria-expanded="true"]) {
     position: absolute; z-index: 6; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; max-height: none; min-height: 0; margin: 0; border-radius: 6px; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(170deg, #1B2947, #0E1626 60%); }
   .nb-casino:not(.nb-table) .cas-side > .cas-bank.debt:not(.slim) { background: linear-gradient(160deg, #3E1A1A, #2A1212); }

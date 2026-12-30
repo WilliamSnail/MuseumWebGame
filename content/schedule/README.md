@@ -4,14 +4,14 @@
 
 兩個排程：週一排這一週，週二到週日寫今天。週二到週日先跑 `npm run day:brief`（今天寫這張）；週一先跑 `npm run day:plan`，它會印到期清單、本週計畫、要排什麼。
 
-- **週二到週日**：跑 `npm run day:brief`，照它印的那張和 [steps.md](steps.md) 第二節寫。別的都不用先讀。**週一**：這份加 steps.md 第一節。
+- **週二到週日**：跑 `npm run day:brief`，照它印的那張和 [steps.md](steps.md) 第二節寫。別的都不用先讀。**週一**：這份加 steps.md 第一節。排完挑公告圖卡：[highlights.md](highlights.md)。
 - **要排活動、賭場、NPC、地圖、股市時**：查 [rules.md](rules.md)（一之二～一之十二）。
 - 失敗、來不及、暫停：steps.md 第五節。上線後出問題：第四節。不能做的事：第六節。
 - **故事只看一份**：`npm run story:week -- --week 2026-W52` 印的本週計畫。收線、去處、理智檢定照 extend；`docs/規劃/劇情/卷二深層規劃.md` 只是寫法參考。
 
 > **時間**（翊文 12-23 改）：排程**每天 03:37（台灣時間）跑**，claude.ai 的 cron 是 `37 19 * * *`（UTC，前一天）。一次約 8～30 分鐘，要在 **05:00 遊戲換日前**上線，玩家一換日就看到正式的。寫的是「等一下 05:00 要打開的那一天」，也就是日曆上的今天。趕不上也照樣寫完上線，不要硬合併。
 > 今日館訊（`tools/content/discord/announce.cjs`）08:30 以後才發。今天的 `dN.json` 合併進 `main` 才有今天的館訊，不會先發舊的。發的規矩看 `steps.md` 第三節第 6 點。
-> 排程在 https://claude.ai/code/routines/trig_012nRLA2opvSjuzd6zJ7J6bV （「每日排程」，11-27 在這個帳號重建，舊的 trig_015j94DEvD1BZRJxQigtD2Xi 在另壹台電腦暫停；環境 Yi-Wen Cloud Session，模型 Opus 5.5，不接連接器，工具多開 WebSearch、WebFetch 搜新聞；實際用的模型和 `SHIP_AI` 環境變數有沒有設，也要看過設定確認——ship 預設署名 Claude Opus 5.5）。
+> 排程在 https://claude.ai/code/routines/trig_012nRLA2opvSjuzd6zJ7J6bV （「每日排程」，11-27 在這個帳號重建，舊的 trig_015j94DEvD1BZRJxQigtD2Xi 在另壹台電腦暫停；環境 Yi-Wen Cloud Session，模型 Opus 5.5，不接連接器，工具多開 WebSearch、WebFetch 搜新聞；實際用的模型和 `SHIP_AI` 環境變數有沒有設，也要看過設定確認——ship 署名先看 `SHIP_AI`，再看日誌的 AI 欄）。
 
 > **【2026-W48～W53 以帳本 `extend` 為準（翊文 11-22）】**
 > 1. **不用「揭露週、回聲週、大揭曉週」的舊節奏**。帳本有 `extend.weeks.<這週>` 的週都一樣，2027 年的《有人》也是。
@@ -44,7 +44,7 @@
 
 ## 週一的清單（週二到週日照上面的指令序列就好）
 
-**壹開始**：沒有 `node_modules` 就先 **`npm ci`**（**不要 `npm install`**：它會改 `package-lock.json`，11-15 被包進 PR；ship 現在會自動還原，但能不改最好）。`git fetch origin`，然後 `npm run day:plan`。它會印出今天是週幾、週包缺什麼、哪些 NPC 該補段、要建立哪些檔、最後要跑的指令（`npm run day:plan -- --week` 看這七天的節日）。**再跑 `npm run fail:check`**：看「自動流程失敗通報」有沒有新的失敗，有就查原因、留言回報（第五節「看自動流程失敗通報」；只查、只回報，不擋今天的劇情）。接著 `npm run ledger -- today`：只印帳本裡今天用得到的（主旨、這季這章、這週 weeks、還沒收的伏筆、提到這週的謎底、選戰線、揭露、季節線），**不用整份讀帳本**（它很大，約 190 KB）；要看別段用 `npm run ledger -- get <路徑>`。`content/schedule/settings.json` 暫停（`pause`、`pauseWeeks`）的話它會寫「暫停」：什麼都不寫，跳到第五節。
+**壹開始**：沒有 `node_modules` 就先 **`npm ci`**（**不要 `npm install`**：它會改 `package-lock.json`，11-15 被包進 PR；ship 現在會自動還原，但能不改最好）。`git fetch origin`，然後 `npm run day:plan`。它會印出今天是週幾、週包缺什麼、哪些 NPC 該補段、要建立哪些檔、最後要跑的指令（`npm run day:plan -- --week` 看這七天的節日）。**再跑 `npm run fail:check`**：看「自動流程失敗通報」有沒有新的失敗，有就查原因、留言回報（第五節「看自動流程失敗通報」；只查、只回報，不擋今天的劇情）。接著 `npm run ledger -- today`：只印帳本裡今天用得到的（主旨、這季這章、這週 weeks、還沒收的伏筆、提到這週的謎底、選戰線、揭露、季節線），**不用整份讀帳本**（它很大）；要看別段用 `npm run ledger -- get <路徑>`。`content/schedule/settings.json` 暫停（`pause`、`pauseWeeks`）的話它會寫「暫停」：什麼都不寫，跳到第五節。
 
 | 順序 | 週一（排這壹週，第壹節） |
 |---|---|
@@ -54,7 +54,7 @@
 | 4 | 寫 `d1.json`（照第二節）＋`靈感來源.md` |
 | 5 | NPC：補故事段、不夠 25 位旅客就補新的（一之十一） |
 | 6 | 更新帳本（**用 `npm run ledger -- set／push <路徑> <值>`，壹次改壹個欄位，不要整份重寫**；例：`npm run ledger -- set weeks.2026-W47.question "…"`）：`weeks.<週>`（main、subthemes、ties、news、question、motifs、memes、plan、beat；每天的用 `day:carry`）、foreshadow、lines |
-| 7 | `npm run svg -- content/weeks/<週>/dN.json`（有畫新圖才跑，用 Read 打開它印的 PNG 親眼看過；雲端無頭 Chrome 截不到時它會自己改用 Playwright，不用另外寫截圖程式）→ **`npm run day:check -- --strict`**（也可以 `npm run day:check:strict`）：所有內容檢查壹次跑完，加上「今天一定要有的」（第三節第 1 點的清單）；沒過不要往下 |
+| 7 | 挑每週圖卡（[highlights.md](highlights.md)）。`npm run svg -- content/weeks/<週>/dN.json`（有畫新圖才跑，用 Read 打開它印的 PNG 親眼看過；雲端無頭 Chrome 截不到時它會自己改用 Playwright，不用另外寫截圖程式）→ **`npm run day:check -- --strict`**（也可以 `npm run day:check:strict`）：所有內容檢查壹次跑完，加上「今天一定要有的」（第三節第 1 點的清單）；沒過不要往下 |
 | 8 | **`npm run day:pr`**：照今天的 git diff 產生 PR 說明（`pr_body.md`，含警告）和日誌草稿（`log.json`），印出兩個檔的路徑；再 `npm run doc:new -- <log.json>`（類型「內容」，要補充的話改完再跑）；最後 `npm run recent`（重寫 `docs/維護日誌/最近上線.md`，現況靠它跟上進度，11-29） |
 | 9 | `npm run ship -- --title "…" --body-file <day:pr 印的 pr_body.md> --no-notice --after-deploy "gh workflow run discord-scheduled.yml --ref main"`（合併、等部署、**部署成功後發今日館訊**都在裡面。**只動內容的 PR，ship 在本機會跳過 npm test 和 build，改跑 `npm run day:check`**；CI 和部署照跑。劇情內容不用館方公告，所以 `--no-notice`） |
 | 10 | 看 ship 最後有沒有 `✓ PR … 部署成功`、`部署後` 那條有沒有失敗（今日館訊；揭露那天自動多壹則「館裡有些不壹樣了」）。**印了 `✓ … 部署成功` 又沒有 `✗ 部署後` 就是做完了：不要再手動發 Discord**（W47 週一就因此重複觸發了壹次）。失敗照第五節 |

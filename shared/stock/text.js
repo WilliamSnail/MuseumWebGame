@@ -1,4 +1,4 @@
-// 館外股票的名字表（11-13，銀行第三步「股票」的館外那一半）。文字是草稿，Yuga 可以改，Yuga 改過的以 Yuga 的為準。
+// 館外股票的名字表（11-13，銀行第三步「股票」的館外那一半）。用字由總 session 定，Yuga 可以改（決定 0295）。
 // 規矩：不寫真公司名、不寫股票代號、不用商標；名字讓人猜得到是哪一家。
 // id 是遊戲裡的名字，每天資料（content/stocks/daily.json）也用這個 id。真實的代號只放在 tools/content/stock/stocks_fetch.cjs，不進 shared/。
 // kind：stock＝一家店，index＝一籃子的平均（指數）。emo：名字前面的 emoji（11-28，銀行畫面和 Discord 行情都顯示，每支不重複）。

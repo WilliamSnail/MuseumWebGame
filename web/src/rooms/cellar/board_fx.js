@@ -70,12 +70,19 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
     mat.emissive.set("#ffffff"); mat.emissiveIntensity = 0.36; freeAll(m); on.focus && on.focus(null); await Promise.all(rest);
   }
   const stoop = id => { const b = body(id); return b ? st.run(0.18, (e, t) => { b.scale.set(1 + 0.1 * hop(t), 1 - 0.2 * hop(t), 1); }, linear) : null; }; // 彎腰撿
-  // 道具：水桶、小夜燈丟過去；熱可可、小抄、舊傘在那隻身上亮壹下
+  const propOf = async (item, size) => { const a = ITEM_ART[item], img = await loadImg("/" + a[0]), m = standee(texOf(paperCanvas(img, { i: a[1], n: a[2] })), size, { glow: 0.5 }); m.rotation.x = -0.42; m.castShadow = false; return m; };
+  async function toss(item, p, q, spin = 0) { const m = await propOf(item, 0.62); view.props.add(m); await st.run(0.42, (k, x) => { m.position.set(p.x + (q.x - p.x) * x, p.y + 0.6 + (q.y - p.y - 0.3) * x + hop(x) * 1.1, p.z + (q.z - p.z) * x); m.rotation.z = spin * x; }, linear); freeAll(m); }
+  // 多走幾步的：在你頭上左右晃三下，還能走的每壹隻跳壹下、寫多幾步
+  async function ringBell(e) {
+    const m = await propOf("bell", 0.8), p = posOf(e.id); view.props.add(m); m.position.set(p.x, p.y + 1.15, p.z + 0.2); on.snd && on.snd("bell"); await st.run(0.75, (k, x) => { m.rotation.z = Math.sin(x * Math.PI * 6) * 0.5 * (1 - x * 0.6); m.material.opacity = x > 0.8 ? (1 - x) * 5 : 1; }, linear); freeAll(m);
+    const l = e.all || []; l.forEach(id => pop(id, `＋${e.n} 步`, "good")); await Promise.all(l.map(id => { const b = body(id), y0 = b ? b.position.y : 0; return b ? st.run(0.3, (k, t) => { b.position.y = y0 + 0.2 * hop(t); }, linear).then(() => { b.position.y = y0; }) : null; }));
+  }
+  // 道具：水桶、小夜燈丟過去；熱可可、小抄、舊傘在那隻身上亮壹下；拉人的飛過去把牠拉過來（拉的那壹段是 slide）；影子的照出壹團影子
   async function useItem(e) {
-    on.snd && on.snd("item");
+    if (e.item === "bell") { await ringBell(e); return; } on.snd && on.snd("item"); if (e.item === "glove") { await toss("glove", posOf(e.id), posOf(e.to)); return; }
+    if (e.item === "torch") { on.snd && on.snd("lampOn"); const m = await propOf("torch", 0.7), p = posOf(e.id), q = view.spot(e.x, e.y); view.props.add(m); m.position.set(p.x, p.y + 1, p.z + 0.2); m.rotation.z = q.x < p.x ? 0.5 : -0.5; view.shade(); st.kick(); await st.run(0.55, (k, x) => { m.material.opacity = x > 0.75 ? (1 - x) * 4 : 1; }, linear); freeAll(m); return; }
     if (e.x != null) {
-      const a = ITEM_ART[e.item], img = await loadImg("/" + a[0]), t = texOf(paperCanvas(img, { i: a[1], n: a[2] })), m = standee(t, 0.62, { glow: 0.5 }), p = posOf(e.id), q = view.spot(e.x, e.y); m.rotation.x = -0.42; m.castShadow = false; view.props.add(m);
-      await st.run(0.42, (k, x) => { m.position.set(p.x + (q.x - p.x) * x, p.y + 0.6 + (q.y - p.y - 0.3) * x + hop(x) * 1.1, p.z + (q.z - p.z) * x); if (e.item === "bucket") m.rotation.z = -2.4 * x; }, linear); freeAll(m);
+      const q = view.spot(e.x, e.y); await toss(e.item, posOf(e.id), q, e.item === "bucket" ? -2.4 : 0);
       if (e.item === "bucket") { on.snd && on.snd("wet"); view.rebuild(); ring(q, 1); await burst(q, { n: 34, color: "#bfeaf7", up: 3.2, speed: 2, size: 0.13, sec: 0.6 }); }
       else { on.snd && on.snd("lampOn"); view.moreLamps(); view.sync({ reach: false }); view.hush(); await sheet("brave", q, 0.9); } return;
     }
@@ -89,18 +96,26 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
     if (pic) { const p = pic.getWorldPosition(new Vector3()), q = y && piece(y.id) ? posOf(y.id) : p.clone(); view.props.add(pic); pic.position.copy(p); q.y += 0.45; await st.run(0.36, (k, x) => { pic.position.lerpVectors(p, q, x); pic.position.y += hop(x) * 0.4; pic.scale.setScalar(0.52 - 0.3 * x); }, linear); freeAll(pic); if (y) catchIt(y.id); }
   }
   // from：剛剛出手的是從哪裡來的，被打到的往反方向退
-  async function play(ev, s) {
-    view.set(s); const later = []; let n = 0, from = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
+  // gap(e)：每個事件前面問壹次要不要停（board_pace.js）。{ t: "who" } 是換壹位旅客：他的棋子跳壹下
+  async function play(ev, s, gap) {
+    view.set(s); const later = []; let n = 0, from = null, chain = null; const nm = id => (s.units.find(u => u.id === id) || {}).name || "";
     for (const e of ev) {
-      if (st.wake) st.wake(); if (n++ > 60) break; const g = e.id && piece(e.id);
+      if (st.wake) st.wake(); if (e.t === "who") n = 0; /* 整回合接成壹串：六十件的上限每位分開算 */ if (n++ > 60) break; const g = e.id && piece(e.id);
+      if (e.t === "who") { const hop = g ? lunge(e.id, 0, -1, 0.16, 0.34) : null; if (gap) await gap(e); await hop; continue; } if (gap) await gap(e); if (st.wake) st.wake();
       if (e.t === "move" && g) { on.snd && on.snd("step"); await slide(e.id, view.spot(e.x, e.y), Math.min(0.42, 0.16 + g.position.distanceTo(view.spot(e.x, e.y)) * 0.06)); if (bdTile(s, e.x, e.y) === "~") { on.snd && on.snd("wade"); later.push(burst(posOf(e.id), { n: 9, color: "#bfeaf7", up: 1.7, speed: 0.9, size: 0.09, sec: 0.45 })); ring(posOf(e.id), 0.55); } }
       else if (e.t === "mode" && e.mode === "turn") { on.banner && on.banner(e.byUs ? "先動手，牠還沒反應過來" : "牠發現你們了", "turn"); view.shake(0.06, 0.3); await HOLD(520); }
       else if (e.t === "push" || e.t === "shove") { const [dx, dz] = dir(e.id, e.to); on.snd && on.snd(e.t); const who = s.units.find(u => u.id === e.id); if (e.big) later.push(act("big", { id: e.id, to: e.to })); if (who && who.hat && who.hat.later && s.round >= who.hat.ready) later.push(act("ready", { id: e.id })); /* 明年壹定帽：真的推多了才演 */ later.push(lunge(e.id, dx, dz, e.big ? 0.55 : 0.38, 0.24)); await HOLD(95); later.push(sheet("push", posOf(e.to), e.big ? 1.35 : 1)); if (e.t === "shove") later.push(burst(posOf(e.to), { n: 10 })); }
+      else if (e.t === "slide" && g && e.by) { on.snd && on.snd("swing"); await slide(e.id, view.spot(e.x, e.y), 0.46, 0.3); pop(e.id, "過來了", "good"); later.push(burst(posOf(e.id), { n: 8, up: 1.4, speed: 0.9, size: 0.09, sec: 0.4 })); await HOLD(120); }
       else if (e.t === "slide" && g) await slide(e.id, view.spot(e.x, e.y), 0.24, 0.05);
+      else if (e.t === "lure") { pop(e.id, "看著影子", "good"); await HOLD(260); }
+      else if (e.t === "shade") { if (!e.seen) { const f = view.s.units.find(u => u.side === "foe" && !u.gone && !u.quiet); if (f) pop(f.id, "沒看到影子", "foe"); } on.snd && on.snd("hush"); await view.unshade(); }
+      else if (e.t === "dizzy" && g) { pop(e.id, "轉暈了", "good"); } else if (e.t === "jam" && g) { on.snd && on.snd("hush"); pop(e.id, "擋下來了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
       else if (e.t === "drape" && g) { on.snd && on.snd("hush"); pop(e.id, "蓋住了", "good"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
+      else if (e.t === "machine") { if (view.machine) { if (e.k === "tip") { chain = new Set(e.list.slice(1).flatMap(f => f.cells.map(String))); later.push(lunge(e.by, e.dir[0], e.dir[1], 0.42, 0.26)); await HOLD(110); } const m = view.machine.play(e, s); later.push(m.end); await (e.k === "pull" ? m.end : m.hit); if (e.k !== "pull") from = null; if (e.k === "tip") e.list.flatMap(f => f.cells).forEach(([x, y]) => { const u = s.units.find(v => v.x === x && v.y === y && piece(v.id)); if (u) later.push(slide(u.id, view.spot(x, y), 0.2, 0.3)); }); /* 書倒進來：站在那裡的被頂到書上 */ } } // 疼、扣不安排在後面，等碰到才演
+      else if (e.t === "frame" && g) { if (e.off) continue; /* 還沒亮招：什麼都沒發生 */ on.snd && on.snd("hush"); pop(e.id, "框住了", "good"); later.push(sheet("calm", posOf(e.id))); await (e.at ? view.framed(e.at) : HOLD(260)); }
       else if (e.t === "fall") { later.push(burst(posOf(e.id), { n: 20 }), view.shake(0.1, 0.3)); on.snd && on.snd("fall"); }
       else if (e.t === "wet" && g) { on.snd && on.snd("wet"); later.push(burst(posOf(e.id), { n: 26, color: "#bfeaf7", up: 3.4, speed: 1.6, size: 0.12, sec: 0.7 })); g.userData.pic.material.color.set("#9fc4e6"); ring(posOf(e.id), 1); await HOLD(140); }
-      else if (e.t === "hurt") { const us = (s.units.find(u => u.id === e.id) || {}).side === "us"; on.snd && on.snd(us ? "ouch" : "hit"); const k = us && from ? knock(e.id, from) : flinch(e.id, us ? "#ff6a55" : "#ffe3a0"); later.push(k); if (us) await HOLD(110); pop(e.id, "−" + e.n, us ? "us" : "foe"); if (us) view.shake(0.07, 0.24); await HOLD(210); }
+      else if (e.t === "hurt") { const who = s.units.find(u => u.id === e.id) || {}, us = who.side === "us", row = !us && e.why === "machine" && !!chain && chain.has(who.x + "," + who.y); /* 被連著倒的那座壓到：字大壹號、震得重 */ on.snd && on.snd(us ? "ouch" : "hit"); const k = us && from ? knock(e.id, from) : flinch(e.id, us ? "#ff6a55" : "#ffe3a0"); later.push(k); if (us) await HOLD(110); pop(e.id, (row ? "連著倒 −" : "−") + e.n, us ? "us" : row ? "foe row" : "foe"); if (us) view.shake(0.07, 0.24); if (row) later.push(view.shake(0.17, 0.42)); await HOLD(210); }
       else if (e.t === "block") { on.snd && on.snd("block"); pop(e.id, "擋住了", "good"); later.push(sheet("guard", posOf(e.id))); await HOLD(180); }
       else if (e.t === "squat") { pop(e.id, "撐住了", "good"); await HOLD(180); }
       else if (e.t === "calm" && g) { view.face && view.face(e.id, 2); on.snd && on.snd("calm"); pop(e.id, "安靜了", "gold"); later.push(sheet("stamp", posOf(e.id))); await HOLD(420); if (!s.over) { const m = g.userData.pic.material; await st.run(0.45, x => { m.opacity = 1 - x; g.userData.base.scale.setScalar(1 - x * 0.98); }); } }
@@ -110,6 +125,7 @@ export function makeFx({ st, view, on, plane, easeIn, hop }) {
       else if (e.t === "known" && g) await studied(e);
       else if (e.t === "hush") { on.snd && on.snd("hush"); await sheet("calm", posOf(e.to)); pop(e.to, "慢下來了", "good"); }
       else if (e.t === "heard") { on.snd && on.snd("hush"); pop(e.id, "牠在聽", "gold"); later.push(sheet("calm", posOf(e.id))); await HOLD(260); }
+      else if (e.t === "deaf") { on.snd && on.snd("error"); pop(e.id, "沒聽進去", "us"); await HOLD(700); }
       else if (e.t === "cheer") { on.snd && on.snd("cheer"); later.push(lunge(e.id, 0, -1, 0.12, 0.3)); if (who0(e.id).encore) await act("encore", e); else await sheet("brave", posOf(e.to)); pop(e.to, "再來壹次", "good"); }
       else if (e.t === "trick" && e.k === "lamp") { later.push(act("lamp", { id: e.id })); await HOLD(220); await useItem({ item: "nightlight", id: e.id, x: e.x, y: e.y }); }
       else if (e.t === "trick" && e.k === "seeds") { on.snd && on.snd("give"); const [dx, dz] = dir(e.id, e.to); later.push(act("seeds", e)); await lunge(e.id, dx, dz, 0.3, 0.26); await HOLD(260); pop(e.to, "停下來吃瓜子", "good"); await sheet("calm", posOf(e.to)); }

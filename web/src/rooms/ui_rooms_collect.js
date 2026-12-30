@@ -5,12 +5,12 @@
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
 import { BADGES, GEN_TEXT, NUM, PILLOW_PARTS, RECIPES } from "../../../shared/core/config.js";
 import { ENDINGS, HUG_TEXT } from "../../../shared/core/content.js";
-import { CLIENT_LINES, LEGACY_TEXT, RECIPE_TEXT } from "../../../shared/core/systems_text.js";
+import { CLIENT_LINES, LEGACY_TEXT, LIMITED_WORD, RECIPE_TEXT } from "../../../shared/core/systems_text.js";
 import { ENDING_CELLAR } from "../../../shared/cellar/text.js";
 import { CELLAR_HOW } from "../../../shared/cellar/board_text.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
-import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, possibilities, quirkName, regularsView, todayStr, usable } from "../../../shared/core/logic.js";
+import { BASE_TOTAL, autoBarInfo, CATS, CORE_CATS, CORE_TOTAL, DECO_CATS, FAILED, PILLOW_CATS, PILLOW_TOTAL, ROLLED, SAVE_KEY, asList, autoDeliverables, baseOpts, canMakePillow, codexCount, codexPick, coreKey, dailyCommissions, decoOpen, deliver, deliverAll, describePepe, describePillow, exportCode, fromKey, gainSan, gameDayNo, hallScore, hug, importCode, isBasePick, isFree, isSpecialOpt, isUnlocked, makePillow, miniReward, progressEvents, newProfile, newSave, num, pad, parsePillowKey, partOf, pepeKey, pickOne, pillowKeyOf, pillowPossibilities, possibilities, quirkName, regularsView, todayStr, usable } from "../../../shared/core/logic.js";
 import { bookSequels, hasUp, madeHas, madeKeys, sequelOpen, unlockSequel } from "../../../shared/core/logic_base.js";
 import { LOOK_CATS, LOOK_TOTAL, STARS, lookCount, lookKey, rowsLeft } from "../../../shared/core/codex.js";
 import { hasTalent, skillCheck } from "../../../shared/core/systems.js";
@@ -30,6 +30,8 @@ import { legacyFill, retireFlow, visitorLabel } from "./ui_rooms_play.js";
 import { enliven } from "./ui_curio.js";
 import { isUsedHat } from "../../../shared/social/hatcraft.js";
 import { STAR_ASK, codexWall, starRow, wallCard } from "./ui_codex_wall.js";
+import { codexThemeView, viewToggle } from "./ui_codex_themes.js";
+import { codexViewOf, themeClaim } from "../../../shared/core/codex_themes.js";
 import { hatSwapButton } from "../panels/ui_hatswap.js"; // 換帽子（決定 0231）
 import { pnmBlock } from "../panels/ui_pepename.js"; // 替佩佩取名（決定 0133）
 
@@ -130,6 +132,7 @@ SCREENS.pillow = (root, params = {}) => {
 // ---------- 8 委託櫃台 ----------
 export const KIND_NAME = { precise: "很精準", vague: "模糊", riddle: "謎語", pillow: "抱枕" };
 export const QUEST_STARS = { precise: 3, riddle: 2, pillow: 2, vague: 1 };
+document.addEventListener("newday", () => { if (UI.screen === "commission") rerender(); }); // 開著過了早上五點：換成今天的委託（boot.js 的 tick 會叫）
 SCREENS.commission = root => {
   const list = dailyCommissions(P, P.day.date);
   const board = h("div", { class: "cm-board" });
@@ -272,7 +275,8 @@ export function noteCard(c, i) {
   // 按委託單（或上面那顆鈕）：手上沒有拿著收藏，就打開大格子挑（12-23）。要排在 placeTarget 前面：它交完會把手上的清掉
   if (!c.done) card.addEventListener("click", () => { if (!UI.held) pickFor(c, give); });
   const give = item => {
-    const r = deliver(P, i, item);
+    const r = deliver(P, i, item, c.id);
+    if (r.turned) { note(r.reason, "neutral"); if (UI.screen === "commission") rerender(); return true; } // 換日了：關掉挑選的格子，畫面換成今天的
     if (r.ok && r.skill) note(`說服 ${r.skill.roll.total} ≤ ${r.skill.target}？${r.skill.success ? "成功：賞金多三成" : "沒談成，照原價"}`, r.skill.success ? "good" : "neutral");
     if (r.ok && r.line) later(() => regularDone(r.line, r.comment), 1500); // 等委託單飛走、畫面重畫完才跳
     if (!r.ok) { snd("error"); note(r.reason, "bad"); card.classList.remove("nope"); void card.offsetWidth; card.classList.add("nope"); return false; }
@@ -333,6 +337,8 @@ SCREENS.codex = (root, params) => {
     // 佩佩：ui_codex_wall.js 的牆。失敗作：小格子（沒有稀有度，壹種長相壹格）
     const stage = h("div", { class: "codex-stage" });
     let wall = null;
+    const view = UI.codexView = codexViewOf(UI.codexView, params), theme = !failed && view === "theme";
+    const toggle = failed ? null : viewToggle(theme ? "theme" : "all", v => { UI.codexView = v; delete params.beyond; delete params.at; rerender(); }); // 自己按了就照按的：「要看某一格」的參數拿掉
     if (failed) {
       const own_ = new Set(Object.keys(P.failed).map(fromKey).filter(p => p && !DECO_CATS.some(c => filt[c] && p[c] !== filt[c])).map(coreKey));
       let shown = 0, own = 0, html = "";
@@ -349,17 +355,20 @@ SCREENS.codex = (root, params) => {
       stage.append(h("p", { class: "sub codex-count" }, `顯示 ${num(shown)} 格，收藏了 ${num(own)} 格`), grid);
     } else {
       root.classList.add("cxw-room");
-      wall = codexWall({ params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) /* 手機：再點同一格收起說明牌 */, beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
+      const due = progressEvents(P); if (due.length) { persist(); later(() => showEvents(due), 0); } // 改版前就滿的小頁：進來就發
+      const claim = id => { const r = themeClaim(P, id); if (!r.ok) return; persist(); rerender(); later(() => showEvents(r.events.concat(progressEvents(P))), 0); };
+      wall = theme ? codexThemeView({ toggle, claim, show: pick => showCodexCell(detail, pick, false), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) })
+        : codexWall({ toggle, params, filt, show: (pick, want) => showCodexCell(detail, pick, false, want), peek: (b, again) => (again && detail.classList.contains("cx-peek") ? detail.classList.remove("cx-peek") : flowPeek(detail, b, true)) /* 手機：再點同一格收起說明牌 */, beyond: beyondFlow, onClear: () => { UI.codexFilter = {}; rerender(); } });
       stage.append(wall.el);
     }
     // 篩選：整條是壹顆銅牌按鈕，寫現在篩了什麼；點開才是整排選項（翊文 11-13：可以展開的東西要看得出能展開）
     const nowFilter = [failed || !filt.star ? null : STAR_ASK.find(x => x[0] === filt.star)[1], ...CATS.map(c => c !== ROLLED && filt[c])].filter(Boolean).join("、") || "全部（沒有篩）";
-    const filterBox = h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
+    const filterBox = theme ? null : h("details", { class: "onescreen-card codex-filter", open: !!UI.codexFilterOpen, onToggle: e => { UI.codexFilterOpen = e.target.open; } },
       h("summary", null, h("b", null, "篩選"), h("span", { class: "codex-filter-now" }, nowFilter), h("span", { class: "codex-filter-more" }, "點開 ▾"), h("span", { class: "codex-filter-less" }, "收起來 ▴")), chips);
     root.append(h("div", { class: "onescreen-main" },
       stage,
       h("aside", { class: "onescreen-side" }, filterBox, detail)));
-    const jumped = params.beyond || params.at; // 從書點過來、換完帽子回來：先讓他看那壹格，改版卡下次再說
+    const jumped = theme || params.beyond || params.at; // 從書點過來、換完帽子回來：先讓他看那壹格，改版卡下次再說
     if (wall) { wall.start(); if (!jumped) later(() => wallCard(), 0); }
   } else if (tab === "repaired") {
     const list = collectionItems("repaired");
@@ -377,8 +386,11 @@ SCREENS.codex = (root, params) => {
   } else if (tab === "forbidden") {
     const list = Object.entries(P.pepes).map(([k, e]) => ({ kind: "pepe", key: k, pick: fromKey(k), perfect: !!e.perfect })).filter(i => i.pick && !isBasePick(i.pick));
     const forb = CATS.flatMap(c => partOf(c).options.filter(o => isSpecialOpt(o) && !(["show", "week", "deed"].includes(o.limited) && !isUnlocked(P, c, o.name))).map(o => ({ c, o }))); // 主題展、每週特展的配件（決定 0035）、做到壹件事就送的帽子（決定 0223）拿到才列
-    const how = o => o.forbidden ? `神話 ${o.myth}` : o.mutant ? "融合突變" : o.mix ? "融合調色" : o.limited ? ({ shop: "兌換所限定", show: "主題展限定", week: "每週特展限定", foe: "地下守門限定", deed: "股票或地下拿到的" }[o.limited] || "簽到限定") : "委託人送的";
-    stageOnly(h("p", { class: "sub" }, `禁忌、突變、委託人送的選項不算在牆上的 ${LOOK_TOTAL} 格裡：` + forb.map(({ c, o }) => `${o.name}（${c}，${how(o)}）${isUnlocked(P, c, o.name) ? "已打開" : ""}`).join("、")),
+    const how = o => o.forbidden ? `神話 ${o.myth}` : o.mutant ? "融合突變" : o.mix ? "融合調色" : o.limited ? LIMITED_WORD[o.limited] : "委託人送的";
+    stageOnly(h("details", { class: "sub cx-forb" }, // 一長串收起來：攤開的話手機壓到底列，電腦把下面的作品擠掉
+      h("summary", { class: "btn" }, `▸ 不算在 ${LOOK_TOTAL} 格裡的 ${forb.length} 個`),
+      h("p", null, `禁忌、突變、委託人送的選項不算在牆上的 ${LOOK_TOTAL} 格裡：`),
+      h("p", null, forb.map(({ c, o }) => `${o.name}（${c}，${how(o)}）${isUnlocked(P, c, o.name) ? "已打開" : ""}`).join("、"))),
       list.length ? h("div", { class: "item-grid" }, list.map(it => h("div", { class: "item-card" }, foilCard(h("div", { class: "si-art", html: itemHTML(it) }), it.pick), pepePlacard(it.pick, { perfect: it.perfect }), hatSwapButton(it.key, afterSwap))))
         : h("p", { class: "empty" }, "還沒有禁忌作品。"));
     const card = params.at && $$(".item-card", root)[list.findIndex(it => it.key === params.at)]; params.at = null; // 換完帽子回來：捲到換好的那隻
@@ -576,7 +588,7 @@ SCREENS.settings = root => {
   // 11-14 套 onescreen 骨架：頁籤 一般／聲音／存檔／怎麼玩，壹頁壹組，整頁不捲（css/rooms/libset.css）
   const SET_TABS = [["gen", "一般"], ["snd", "聲音"], ["save", "存檔"], ["how", "怎麼玩"]];
   const setTab = SET_TABS.some(t => t[0] === UI.setTab) ? UI.setTab : "gen";
-  root.classList.add("onescreen-room", "settings-onescreen");
+  root.classList.add("onescreen-room", "settings-onescreen", "onescreen-flow"); // 直拿手機整頁捲（css/core/onescreen_flow.css）
   const setTabs = h("div", { class: "seg big-tabs set-tabs", role: "tablist", "aria-label": "設定的分類" }, SET_TABS.map(([id, name]) => h("button", { type: "button", role: "tab", "aria-selected": String(id === setTab), class: "seg-btn" + (id === setTab ? " on" : ""), onClick: () => { UI.setTab = id; rerender(); } }, name)));
   root.append(roomHead("設定", null), setTabs, h("div", { class: "onescreen-main set-main" }, h("div", { class: "set-cols" }, // 壹頁壹組
     h("div", { class: "set-list" },
@@ -678,7 +690,7 @@ SCREENS.ending = (root, params) => {
 // 理智 0：熄燈，只剩手上一圈光，找到那扇門
 SCREENS.darkroom = root => {
   const x = 12 + Math.random() * 76;
-  const door = h("button", { type: "button", class: "dark-door", style: { left: x + "%" }, "aria-label": "一扇門，上面寫著 8", html: ART.exhibit("russia8") });
+  const door = h("button", { type: "button", class: "dark-door", style: { left: `clamp(64px, ${x}%, calc(100% - 64px))` /* 門寬 120：手機上靠邊不切掉 */ }, "aria-label": "一扇門，上面寫著 8", html: ART.exhibit("russia8") });
   // 光圈底下的展廳（翊文 11-08：手電筒要整頁都照得到東西）：空的金框（離門遠壹點），其中壹個有眼睛；瓜子殼壹路通到門口
   const slots = [8, 22, 36, 50, 64, 78, 92].filter(l => Math.abs(l - x) > 9);
   const eyesAt = (Math.random() * slots.length) | 0;

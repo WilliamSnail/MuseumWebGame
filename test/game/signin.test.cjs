@@ -177,8 +177,8 @@ T("馬上使用：帽子帶到手作坊選好、裝飾換上、材料帶到抱�
   G.wearDeco(P, null, "stand");
   assert.strictEqual(G.wornDeco(P, "stand"), null);
 });
-T("寶箱的展台、畫的框：還沒開放的不列、不算進總數、自由模式也沒有；拿到手就能換、館友看得到", G => {
-  const { P } = fresh(G), soon = G.LIMITED_ITEMS.filter(x => x.soon), all = G.LIMITED_ITEMS.length;
+T("寶箱的展台、畫的框：加 soon 的（還沒開放）不列、不算進總數、自由模式也沒有；拿到手就能換、館友看得到", G => {
+  const { P } = fresh(G), soon = G.LIMITED_ITEMS.filter(x => x.from === "chest"); assert.ok(!G.LIMITED_ITEMS.some(x => x.soon), "12-24 布包上線，都開放了"); assert.strictEqual(G.limitedCount(P).total, G.LIMITED_ITEMS.length); soon.forEach(x => { x.soon = true; }); /* 先當成還沒開放 */ const all = G.LIMITED_ITEMS.length;
   assert.strictEqual(soon.length, 6); assert.ok(soon.every(x => x.from && x.kind === "deco" && G.DECO_SLOTS.includes(x.slot)), "有寫 from，每週全簽到才不會抽到");
   assert.ok(soon.every(x => { const t = G.limitedInfo(x.id); return t.name !== x.id && t.kindName && t.desc && t.use; }), "名字、說明都有");
   assert.strictEqual(G.limitedCount(P).total, all - soon.length); assert.ok(!G.limitedOpen(P).some(x => x.soon));
@@ -190,7 +190,7 @@ T("寶箱的展台、畫的框：還沒開放的不列、不算進總數、自�
   const v = J(G.cleanHallView(G.hallView({ profiles: { challenge: P } }))); assert.deepStrictEqual([v.deco, v.artFrame, v.frame], ["chest-silver", "orn-gold", null]);
   const back = G.migrateSave(J({ v: 3, current: "challenge", profiles: { challenge: P } })).profiles.challenge; assert.strictEqual(G.wornDeco(back, "art"), "orn-gold", "存檔讀回來還在");
   G.wearDeco(P, null, "art"); assert.strictEqual(G.wornDeco(P, "art"), null); assert.strictEqual(G.wornDeco(P, "stand"), "chest-silver", "只拿下壹個");
-  const old = G.fixLimited({ got: { "stand-velvet": null }, wear: { stand: "stand-velvet", frame: null } }); assert.deepStrictEqual(J(old.wear), { stand: "stand-velvet", art: null, frame: null }, "舊存檔補上新的位置");
+  const old = G.fixLimited({ got: { "stand-velvet": null }, wear: { stand: "stand-velvet", frame: null } }); assert.deepStrictEqual(J(old.wear), { stand: "stand-velvet", art: null, frame: null }, "舊存檔補上新的位置"); soon.forEach(x => { delete x.soon; }); assert.strictEqual(G.ownsLimited(free, "chest-gold"), true, "開放以後自由模式就有");
 });
 T("帳號一份：換參觀者不會多簽一次，簽到紀錄在存檔上", G => {
   G.setRng(G.mulberry32(7));

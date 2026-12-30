@@ -438,6 +438,12 @@
       "id": "proxy-holder",
       "name": "代收人（玩家置物櫃裡的抱枕）",
       "kind": "物",
+      "back": [
+        {
+          "week": "2026-W53",
+          "what": "d1 劇本：你的抱枕沒有還你，歌聲隔著它（代收人那格的抱枕還在下面）"
+        }
+      ],
       "words": [
         "代收人"
       ],
@@ -445,7 +451,9 @@
       "payoff": "2027-W07",
       "clues": [
         "c-proxy-card",
-        "c-hat-stitches"
+        "c-hat-stitches",
+        "c-stall-ledger",
+        "c-next-proxy"
       ]
     },
     {
@@ -463,7 +471,17 @@
         "往下的樓梯"
       ],
       "status": "planted",
-      "payoff": "2027-W02"
+      "payoff": "2027-W02",
+      "back": [
+        {
+          "week": "2026-W53",
+          "what": "d5 寄平面圖的文化部派人進館蓋章（劇本），接 square-stamp 缺角方章"
+        },
+        {
+          "week": "2027-W02",
+          "what": "d1《勘誤》：樓梯下面的層數比平面圖多；d6 平面圖和勘誤疊在壹起看（劇本已排）"
+        }
+      ]
     },
     {
       "id": "closing-song",
@@ -475,7 +493,12 @@
         "應聲"
       ],
       "status": "planted",
-      "payoff": "2027-W07"
+      "payoff": "2027-W07",
+      "clues": [
+        "c-hall-hum",
+        "c-floor-hum",
+        "c-duty-hat"
+      ]
     },
     {
       "id": "lobby-pillow",
@@ -485,14 +508,15 @@
         "兩個凹",
         "兩個圓圓的凹"
       ],
-      "status": "live",
+      "status": "paid",
       "payoff": "2026-W52 d7",
       "clues": [
         "c-lobby-pillow",
         "c-pillow-dents",
         "c-knee-dents",
         "c-shallow-dents"
-      ]
+      ],
+      "understood": "u-m-pillow"
     },
     {
       "id": "wool-hat",
@@ -501,8 +525,10 @@
       "words": [
         "毛線帽"
       ],
-      "status": "live",
-      "payoff": "2026-W52 d7"
+      "status": "paid",
+      "payoff": "2026-W52 d7",
+      "understood": "u-m-pillow",
+      "after": "不用再提：上週那隻戴毛線帽的佩佩在 W52 d7 收完；W53 值班紀錄的毛線帽簽名是另壹個記號（劇本 story.who）"
     },
     {
       "id": "proxy-sweat",
@@ -511,15 +537,31 @@
       "words": [
         "運動服"
       ],
-      "status": "planted",
+      "status": "paid",
       "payoff": "2026-W52 d4",
       "clues": [
         "c-sweat-back",
         "c-sweat-try",
         "c-name-tag",
         "c-old-card",
-        "c-small-steps"
-      ]
+        "c-small-steps",
+        "c-queue-last"
+      ],
+      "understood": "u-m-pillow"
+    },
+    {
+      "id": "fail-labels",
+      "name": "失敗作的說明牌（改成「還沒被找到。」）",
+      "kind": "物",
+      "words": [
+        "說明牌"
+      ],
+      "status": "paid",
+      "payoff": "2026-W52 d7",
+      "clues": [
+        "c-new-labels"
+      ],
+      "understood": "不收：W52 d7 照劇本收在抱枕線，說明牌沒有單獨的讀懂"
     },
     {
       "id": "hat-tag",
@@ -560,6 +602,29 @@
       ],
       "status": "live",
       "payoff": "不收：信仰線往後壹件壹件疊，這本禁書讀懂另有固定的那條"
+    },
+    {
+      "id": "relic-unnamable",
+      "name": "館方鑑定手冊〈不可名狀〉（信仰線第二件：用具）",
+      "kind": "物",
+      "words": [
+        "不可名狀"
+      ],
+      "status": "live",
+      "payoff": "不收：信仰線往後壹件壹件疊，這頁只放空白的鑑定說明欄和缺角的方章",
+      "clues": [
+        "c-relic-blank"
+      ]
+    },
+    {
+      "id": "num-yuga-120",
+      "name": "Yuga Bot 以前有的 120 億",
+      "kind": "數字",
+      "words": [
+        "120 億"
+      ],
+      "status": "live",
+      "payoff": "不收：Yuga Bot 身世的固定設定（rules.md 一之五）"
     }
   ]
 }

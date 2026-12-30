@@ -10,7 +10,7 @@ const sumKind = (units, kind, f) => Object.entries(units).filter(([k]) => k.spli
 const run = (G, days) => { const h = G.casHouseFix(G.casHouseNew(), D0).house; h.extFix = true; let day = D0; for (let i = 0; i < days; i++) { day = add(D0, i); if (i > 0) { h.econ = { b: 0, yoy: 14.36 }; G.casHouseFix(h, day); } G.wmWriteVisit(h, day, npcs); G.casNpcSpend(h, day, "t" + i, npcs, G.npcCounters(h.npcc)); G.wtAdvance(h, day, Date.parse(day + "T05:00:00+08:00") + 95 * 900000 + 1000); } return { h, day }; };
 const GRP = ["npcFood", "npcJob", "npcCellar", "npcCraft", "npcTicketBudget", "npcTicketMuseum", "npcCrowdBudget", "npcCrowdMuseum", "entTax", "bizTax"];
 T("發薪水：集團→NPC 錢包記在 led.units（wageNpc），累計不是每人壹筆；不動錢（世界、各單位加起來還是等於池子）", G => {
-  const { h } = run(G, 3), U = h.led.units, wage = sumKind(U, "wageNpc"); assert.ok(wage > 0, "有發薪水"); assert.ok(Object.keys(U).filter(k => k.startsWith("wageNpc|")).every(k => k.split("|")[2] === "u-wallets"), "收款都是 NPC 錢包");
+  const { h } = run(G, 9), U = h.led.units, wage = sumKind(U, "wageNpc"); assert.ok(wage > 0, "有發薪水"); assert.ok(Object.keys(U).filter(k => k.startsWith("wageNpc|")).every(k => k.split("|")[2] === "u-wallets"), "收款都是 NPC 錢包");
   assert.ok(Object.keys(U).filter(k => k.startsWith("wageNpc|")).length <= 12, "按集團累計，鍵數很少");
   assert.strictEqual(Object.values(G.wuAmounts(h)).reduce((a, b) => a + b, 0), h.world);
 });
@@ -20,10 +20,11 @@ T("NPC 和散客花的錢：每個來源的單位端點加起來 ＝ 這個來�
   const payers = new Set(Object.keys(U).filter(k => GRP.includes(k.split("|")[0])).map(k => k.split("|")[1])); assert.ok(payers.has("u-household") && payers.has("u-wallets"), [...payers].join()); assert.ok(sumKind(U, "npcCrowdBudget", p => p[1] === "u-household") > 0 && sumKind(U, "npcFood", p => p[1] === "u-wallets") >= 0);
 });
 T("金流圖：花錢的線從 w:u-household、w:u-wallets 出發到博物館資金、修繕基金、政府帳；同壹筆不重複算進整個已知世界；發薪水有 集團→NPC 錢包 的線", G => {
-  const { h, day } = run(G, 2), s0 = G.casBookSnap([], G.casHouseFix(G.casHouseNew(), D0).house, 0, day); h.econ = Object.assign({}, h.econ, { day, led0: G.casFlowLed0(s0) });
+  const { h, day } = run(G, 9), s0 = G.casBookSnap([], G.casHouseFix(G.casHouseNew(), D0).house, 0, day); h.econ = Object.assign({}, h.econ, { day, led0: G.casFlowLed0(s0) });
   const r = G.casFlowHub(h, day), e = (a, b) => r.edges.find(x => x.from === a && x.to === b);
   assert.ok(e("w:u-household", "budget") || e("w:u-household", "museum"), r.edges.map(x => x.from + ">" + x.to + ":" + x.amt).filter(s => /budget|museum|gov|house/.test(s)).join(" "));
-  assert.ok(r.edges.some(x => x.from === "w:u-wallets" && ["budget", "museum", "gov", "house"].includes(x.to)), "NPC 錢包花錢"); assert.ok(r.edges.some(x => x.to === "w:u-wallets" && x.srcs.some(y => y.src === "wageNpc")), "發薪水");
+  assert.ok(r.edges.some(x => x.from === "w:u-wallets" && ["budget", "museum", "gov", "house"].includes(x.to)), "NPC 錢包花錢"); assert.ok(r.edges.some(x => x.to === "w:u-wallets" && x.srcs.some(y => y.src.startsWith("npcSeed"))), "第一次的存款有線");
+  for (const k of ["wageNpc", "npcLiving"]) assert.ok(sumKind(h.led.units, k) > 0 && G.CAS_FLOW_UNIT[k], k + "：有記帳、有名字"); // 薪水一週一次、金額小，金流圖只畫最大的 40 條，不一定看得到
   assert.ok(!r.edges.some(x => x.from === "world" && x.srcs.some(y => GRP.includes(y.src))), "這些來源不再從整個已知世界出來");
   assert.ok(!G.casFlowEdges(G.casBooksView({ day, snap: { house: { bankroll: 0, budget: 0, museum: 0, gov: 0, sea: 0, world: 0 } }, diff: {} }, true).all).lost.length, "沒有漏歸線");
 });

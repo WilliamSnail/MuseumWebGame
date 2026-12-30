@@ -5,6 +5,7 @@
 import { closeOnOutside, miniLayer, rerender } from "../../core/ui_core.js"; import { UI, btn, h } from "../../core/ui_dom.js";
 import { CAS_FXA_CURS } from "../../../../shared/stock/fxa_text.js";
 import { money } from "./bank_fxa.js";
+import { fxGameDay, fxStaleText } from "../../../../shared/stock/fx.js";
 
 const fmt = n => (n == null ? "—" : Number(Math.floor(Number(n) || 0)).toLocaleString("en-US"));
 const NAME = Object.assign({ TWD: "籌碼" }, Object.fromEntries(CAS_FXA_CURS.map(c => [c.id, c.name])));
@@ -37,7 +38,7 @@ function xferPop(kit, v, M, dir, cur) {
   let amt = "";
   const num = () => Number(amt) || 0;
   const stale = !into && cur !== "TWD" && !!(M.stale && M.stale[cur]);
-  const can = () => (stale ? "匯率過期，外幣暫時不能移出。" : !(num() > 0) ? "先填金額。" : num() > max ? `最多 ${money(cur, max)}。` : "");
+  const can = () => (stale ? fxStaleText(fxGameDay(Date.now()), "匯率過期，外幣暫時不能移出。", "移出") : !(num() > 0) ? "先填金額。" : num() > max ? `最多 ${money(cur, max)}。` : "");
   const sub = into ? (cur === "TWD" ? "從你的籌碼搬進來；搬進來的錢拿去當保證金。" : `從外資帳戶搬進來；外幣當擔保品打 ${Math.round(M.haircut * 100)} 折。`)
     : `搬回你的${cur === "TWD" ? "籌碼" : "外資帳戶"}；只能搬「可以動的錢」${money("TWD", M.free)}以內，不然會被強平。`;
   pop(`${into ? "移入" : "移出"}${NAME[cur]}`, sub, sync => [
@@ -94,7 +95,7 @@ function curCard(kit, v, M, c) {
     h("p", { class: "bank-fxm-bal" }, money(c, bal)),
     (M.reserved && M.reserved[c] > 0) ? h("p", { class: "bank-fxm-worth" }, h("span", null, `另外 ${money(c, M.reserved[c])} 鎖在排隊的單裡`)) : null,
     h("p", { class: "bank-fxm-worth" }, c === "TWD" ? h("span", null, "擔保品 100%") : [h("span", null, `約 ${fmt(worth)} 籌碼`), h("span", null, `打 ${Math.round(M.haircut * 100)} 折 ${fmt(cut)}`)]),
-    stale ? h("p", { class: "bank-fxm-worth" }, h("span", null, "匯率過期，暫時不能移出")) : null,
+    stale ? h("p", { class: "bank-fxm-worth" }, h("span", null, fxStaleText(fxGameDay(Date.now()), "匯率過期，暫時不能移出", "移出"))) : null,
     h("div", { class: "bank-fxa-acts" }, btn("移入", () => xferPop(kit, v, M, "in", c), "bank-btn gold"), btn("移出", () => xferPop(kit, v, M, "out", c), "bank-btn", { disabled: bal > 0 && M.free > 0 && !stale ? null : true })));
 }
 

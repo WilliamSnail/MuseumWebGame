@@ -22,9 +22,9 @@ export function chipStack(n) {
   return out;
 }
 // 下注圈：set(n) 換金額（不重畫整張桌子，下注欄打字時也叫它）
-export function betSpot(n, note) {
+export function betSpot(n, note, say = casNum) { // say：金額怎麼寫（手機的位子窄，用短的）
   const pile = h("span", { class: "blackjack-pile", "aria-hidden": "true" }), text = h("b"), el = h("div", { class: "blackjack-spot" }, h("span", { class: "blackjack-ring" }, pile), text, note ? h("small", null, note) : null);
-  const set = v => { pile.replaceChildren(...chipStack(v).map((c, i, a) => h("i", { class: "blackjack-disc c" + c, style: `--i:${i};--of:${a.length - 1}` }))); text.textContent = v > 0 ? casNum(v) : "還沒下注"; el.classList.toggle("empty", !(v > 0)); };
+  const set = v => { pile.replaceChildren(...chipStack(v).map((c, i, a) => h("i", { class: "blackjack-disc c" + c, style: `--i:${i};--of:${a.length - 1}` }))); text.textContent = v > 0 ? say(v) : "還沒下注"; el.classList.toggle("empty", !(v > 0)); };
   set(n); return { el, set, pile };
 }
 // 點數的圓牌：n 是 null 就留著空位（發牌中，位子不會跳）

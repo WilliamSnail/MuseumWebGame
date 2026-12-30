@@ -9,7 +9,7 @@
 //  - 名字是玩家打的字：只用 h() 的字串（純文字）。介面文字照第 1 代用「壹」。
 // ================================================================
 import { NUM } from "../../../shared/core/config.js";
-import { eventBars, eventEffect, eventLeftText, eventRange, eventWhen } from "../../../shared/story/events.js";
+import { eventBars, eventLeftText, eventRange, eventShort, eventWhen } from "../../../shared/story/events.js";
 import { nextStep } from "../../../shared/core/guide.js";
 import { codexCount, dailyCommissions, fromKey, isFree, num, todayStr } from "../../../shared/core/logic.js";
 import { roomProgress } from "../../../shared/core/systems.js";
@@ -78,7 +78,7 @@ function eventStrip() {
     box.replaceChildren(h("b", null, b.phase === "live" ? "活動進行中" : "活動預告"),
       h("span", { class: "l2-ev-l" },
         h("span", { class: "l2-ev-t" }, b.phase === "live" ? `${ev.title}・還剩 ${eventLeftText(b.left)}` : `${eventWhen(ev)} ${eventRange(ev)}・${ev.title}`, bars.length > 1 ? h("small", null, `（還有 ${bars.length - 1} 場）`) : null),
-        h("small", { class: "l2-ev-d" }, [eventEffect(ev), ev.words].filter(Boolean).join("　"))));
+        h("small", { class: "l2-ev-d" }, eventShort(ev), ev.words ? h("span", { class: "l2-ev-w" }, "　" + ev.words) : null)));
   };
   const timer = every(draw, 1000);
   draw();
@@ -111,6 +111,14 @@ function roomCounts() {
   return out;
 }
 ADDONS.roomPeopleN = id => roomCounts()[id] || 0; // 某間現在幾人（館友＋旅客＋散客＋被邀去的）：賭場人多換曲用（11-16，ui_core.js audioState）
+// 「本週主打」小牌：房間左上角。左上角是斜牆的房間，往右挪到牆開始的地方
+function weekTag(cut, x0, y0, w) {
+  const top = cut ? Math.min(...cut.filter(p => p[1] === y0).map(p => p[0])) : x0;
+  const e = h("span", { class: "l2-wk" + (top > x0 ? " cutl" : ""), "aria-hidden": "true" },
+    h("span", { class: "wkc-fan" }, h("i"), h("i"), h("i")), h("b", null, h("span", null, "本週"), h("span", null, "主打")));
+  if (top > x0) e.style.setProperty("--wl", (top - x0) / w * 100 + "%");
+  return e;
+}
 // ---------- 導覽圖 ----------
 function mapBox(step) {
   const progress = roomProgress(P);
@@ -124,6 +132,7 @@ function mapBox(step) {
   map.append(cellarArt(portrait, W, H));
   mountMood(map, "lobby", { portrait, roomFx: "glow,folks,pill", rooms: LOBBY2_ROOMS.filter(r => r.id !== "bank" || (SCREENS.bank && ADDONS.bankOpen)), counts: roomCounts }); // 房間效果（燈光、旗、人影、怪影子）：在房間按鈕下面，不擋點擊
   const whoBoxes = {};
+  const hot = new Set(ADDONS.weekRooms ? ADDONS.weekRooms(LOBBY2_ROOMS.map(r => r.id)) : []); // 本週主打的房間（決定 0286）
   LOBBY2_ROOMS.filter(r => r.id !== "bank" || (SCREENS.bank && ADDONS.bankOpen)).forEach(r => {
     const [x0, y0, x1, y1] = portrait ? r.port : r.box, name = ROOM_NAMES[r.id] || r.id, sub = progText(progress[r.id]);
     const tag = h("span", { class: "l2-tag" + (r.icon ? "" : " noic") },
@@ -131,8 +140,8 @@ function mapBox(step) {
       fresh.has(r.id) ? h("span", { class: "l2-new" }, "新") : null); // 翊文 11-11：「新」寫在名字標籤的左上角
     const who = h("span", { class: "l2-who" });
     whoBoxes[r.id] = who;
-    const b = h("button", { type: "button", class: "l2-room fp-room" + (roomHasNew(r.id) ? " has-new" : "") + (step && step.room === r.id ? " is-goal" : ""), dataset: { room: r.id },
-      "aria-label": `${name}${sub ? "，" + sub : ""}${fresh.has(r.id) ? "，有新東西" : ""}`,
+    const b = h("button", { type: "button", class: "l2-room fp-room" + (roomHasNew(r.id) ? " has-new" : "") + (step && step.room === r.id ? " is-goal" : "") + (hot.has(r.id) ? " has-wk" : ""), dataset: { room: r.id },
+      "aria-label": `${name}${sub ? "，" + sub : ""}${fresh.has(r.id) ? "，有新東西" : ""}${hot.has(r.id) ? "，本週主打" : ""}`,
       style: { left: x0 / W * 100 + "%", top: y0 / H * 100 + "%", width: (x1 - x0) / W * 100 + "%", height: (y1 - y0) / H * 100 + "%" },
       onClick: () => navTo(r.id) }, tag, who);
     const cut = portrait ? r.pcut : r.cut;
@@ -145,6 +154,7 @@ function mapBox(step) {
       pg.setAttribute("points", pts.map(p => p.join(",")).join(" ")); pg.setAttribute("vector-effect", "non-scaling-stroke");
       svg.append(pg); b.append(svg);
     }
+    if (hot.has(r.id)) b.append(weekTag(cut, x0, y0, x1 - x0));
     map.append(b);
   });
   map.append(h("span", { class: "l2-me" }, "大廳・你在這裡"));
@@ -206,6 +216,11 @@ function todoCards(step) {
     c.giver ? giverTap(giverAv(c.giver, { small: true }), c.giver) : null, h("span", { class: "l2-todo-t" }, h("b", null, c.t), c.s ? h("small", null, c.s) : null))));
 }
 ADDONS.lobbyTodoRedraw = () => { const lp = document.querySelector(".l2.lp"); if (lp && P) { lp._redraw(); return; } const box = document.querySelector(".l2-todobox"); if (!box || !P) return; const old = box.querySelector(".l2-todos, .l2-empty"); if (old) old.replaceWith(todoCards(isFree(P) ? null : nextStep(P))); };
+// 右欄的「任務」框。本週主打的小牌（ui_weekcard.js）掛在裡面：不多撐高右欄
+function todoBox(step) {
+  const tag = ADDONS.weekPlaque ? ADDONS.weekPlaque() : null;
+  return h("div", { class: "l2-box l2-todobox" + (tag ? " wkc-has" : "") }, h("div", { class: "l2-h" }, "任務"), todoCards(step), tag);
+}
 function seals() {
   if (isFree(P)) return null;
   const left = dailyCommissions(P, P.day.date).filter(c => !c.done).length, total = dailyCommissions(P, P.day.date).length;
@@ -223,6 +238,8 @@ function seals() {
 export function lobby2(root) {
   const step = isFree(P) ? null : nextStep(P);
   const { map, drawWho } = mapBox(step);
+  const tag = planPortrait() && ADDONS.weekPlaque ? ADDONS.weekPlaque() : null;
+  if (tag) map.append(tag); // 手機直拿：直的小牌掛在導覽圖中間的走道上
   const mates = matesStrip();
   const live = ADDONS.lobbyLive ? ADDONS.lobbyLive() : null; // 有人在實況就壹小行（ui_casino_live.js）
   const wrap = planPortrait() ? phoneWrap(step, map, mates, live) : wideWrap(step, map, mates, live);
@@ -250,7 +267,7 @@ function wideWrap(step, map, mates, live) {
   const side = h("aside", { class: "l2-side", "aria-label": "今天" },
     passCard(),
     mates.box,
-    h("div", { class: "l2-box l2-todobox" }, h("div", { class: "l2-h" }, "任務"), todoCards(step)), // 手機直拿：排到導覽圖上面（css/rooms/lobby.css）
+    todoBox(step), // 手機直拿：排到導覽圖上面（css/rooms/lobby.css）
     isFree(P) || !(UI.net || import.meta.env.DEV) || !ADDONS.hallNowBox ? null : h("div", { class: "l2-box l2-hnbox" }, ADDONS.hallNowBox("lobby")), // 展廳現在幾人、最近的評價（ui_hallnow.js；登入了才有）
     isFree(P) ? null : h("div", { class: "l2-box" }, h("div", { class: "l2-h" }, "手上有的"), seals()));
   return h("div", { class: "l2" + (pet ? " has-pet" : "") },

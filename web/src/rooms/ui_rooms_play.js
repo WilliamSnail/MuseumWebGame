@@ -3,14 +3,14 @@
 // ================================================================
 // ---------- 選職業（系統 L） ----------
 // ---------- 第 4 版：從別的檔拿的（從第 3 版轉成模組時自動產生；之後新增用到的名字就手動加） ----------
-import { CELLAR_POWER, CELLAR_REWARDS, COLOR_POWER, LEGACY, LIMITED_FX, MOOD_BEATS, NUM, SKILLS, UPGRADES } from "../../../shared/core/config.js";
+import { LEGACY, NUM, SKILLS, UPGRADES } from "../../../shared/core/config.js";
 import { BOOK_SEQUELS, FUSION_TEXT, JOBS, JOB_TEXT, LEGACY_TEXT, RECIPE_TEXT, ROOM_HINTS3, SKILL_TEXT, UPGRADE_TEXT, VISITOR_TEXT } from "../../../shared/core/systems_text.js";
 import { BOOK4, ENDING_CELLAR } from "../../../shared/cellar/text.js";
 import { ENDINGS, FORBIDDEN_BOOKS, NEXT_VISITOR } from "../../../shared/core/content.js";
 import { ART } from "../core/art.js";
 import { FX } from "../fx/fx.js";
 import { CATS, ROLLED, activeQuirks, asList, clampN, decoOpen, exhibitById, fill, finishMake, fromKey, isFree, maxSan, nextVisitor, num, pad, partOf, quirkName, rarityRank } from "../../../shared/core/logic.js";
-import { buyUpgrade, canFuse, limitedFxShort, cellarAdvance, cellarApply, cellarFloors, cellarResolve, currentRoom, fusionBlood, fusionChances, fusionLeft, fusionLimit, fusionPrice, fusionRarityCost, healInjured, injureDaysOf, leaveCellar, matchMix, matchRecipe, memberPower, pairIdOf, paletteView, repairFailed, skillGrowth, startCellar, startFusion, teamPower, upgradeState } from "../../../shared/core/systems.js";
+import { buyUpgrade, canFuse, fusionBlood, fusionChances, fusionLeft, fusionLimit, fusionPrice, fusionRarityCost, healInjured, matchMix, matchRecipe, pairIdOf, paletteView, repairFailed, skillGrowth, startFusion, upgradeState } from "../../../shared/core/systems.js";
 import { cellarFloor, hasUp, isCapMat, teamItems } from "../../../shared/core/logic_base.js";
 import { jobInfo, jobSkill, skillOf } from "../../../shared/core/legacy.js";
 import { FRESH_KEY, freshUnder, isFresh, markFresh } from "../../../shared/core/fresh.js";
@@ -541,7 +541,6 @@ export function historyCard(x, made) {
 // ---------- 地下收藏庫（系統 M） ----------
 SCREENS.cellar = root => { // 任務、導覽列都來這裡，轉到地下的入口（決定 0207）
   setCellarSnd(null, "room");
-  if (P.cellar.run) { leaveCellar(P); persist(); } // 改版前還沒走完的那壹趟：直接回到地面
   root.append(h("p", { class: "crate-wait" }, "點燈中…")); setTimeout(() => { if (UI.screen === "cellar") go("crate", {}, { action: false }); }, 0);
 };
 

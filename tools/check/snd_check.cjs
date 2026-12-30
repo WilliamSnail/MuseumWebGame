@@ -132,7 +132,7 @@ function checkUi() {
     else if (f !== "panels/ui_board.js") bad.push(`${f}：把開著的框都關掉，叫 ui_board.js 的 closeBoards()，不要再寫一份`);
   }
   info.push("心跳（理智 30 以下）、不安低鳴（理智 40 以下）、耳鳴（發作中）：跟著理智和發作走（刻意）",
-    "鐘聲（clock-strike）：換畫面不打斷（刻意，ui_core.js startChime）");
+    "鐘聲（clock-gong）：換畫面不打斷（刻意，ui_core.js startChime）");
   return { bad, info };
 }
 

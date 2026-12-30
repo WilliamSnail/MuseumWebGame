@@ -28,7 +28,9 @@ const SCREENS = [
   { id: "origin:weekly", name: "圖書館・書櫃的每週" }, // 11-29：第 8 本被擠到下壹層、手機名牌壓書背，都在這頁
   { id: "origin:map", name: "圖書館・館外地圖" }, // 12-22 重畫
   { id: "origin:map:miss", has: "不是這裡", name: "圖書館・館外地圖，找哪裡變了點錯一個" }, // 12-24
+  { id: "origin:map:who", has: "在館裡做事的人", name: "圖書館・館外地圖，點開館看誰在這裡（人最多）" }, // 12-25
   { id: "workshop", name: "手作坊" },
+  { id: "workshop:hats5", named: "少見的樣子，改到帽子時點名量", name: "手作坊：限定的帽子大多還沒拿到（假資料）" }, { id: "reveal:legend", named: "少見的樣子，改到帽子時點名量", name: "揭曉：做到傳說級，有「換帽子」（假資料）" },
   { id: "hats:news", name: "帽子打開那天的說明卡" }, { id: "hats", name: "帽子的共用零件（假資料）" }, // 12-24 ui_hat.js；換帽子的視窗接進圖鑑以後，用圖鑑的那個量
   { id: "fusion2", name: "融合台" }, { id: "fusion", name: "融合台：空的" }, { id: "fusion:pick", name: "融合台：挑爸爸" },
   { id: "pillow", name: "抱枕" },
@@ -36,7 +38,7 @@ const SCREENS = [
   { id: "codex", name: "圖鑑" }, { id: "codex:foil", name: "圖鑑：閃卡" }, { id: "codex:foil:超稀有:大", name: "圖鑑：打開大的閃卡" }, { id: "codex:forbidden", name: "圖鑑：禁忌・突變" },
   { id: "office", name: "館長室" },
   { id: "office:upgrades", name: "館長室：升級" },
-  { id: "lobby:pet", name: "大廳：打字的畫面（還沒打）" }, { id: "lobby:petask", name: "大廳：打字的框" }, { id: "lobby:petdone", name: "大廳：打字的畫面（打好了）" }, { id: "lobby:petend", name: "大廳：打好以後的句子" }, { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:hats", name: "地下：帽子給的招" }, { id: "crate:dark", name: "地下：隊員站在暗處" }, { id: "crate:dark:long", named: true, name: "地下：招式鈕的說明很長" }, { id: "crate:hatsyou", name: "地下：帽子幫你的檢定" }, { id: "crate:hatsfirst", name: "地下：帽子幫你檢定（第 1 回合）" }, { id: "crate:hatsroll", name: "地下：重擲的骰子牌" }, { id: "crate:hatspink", name: "地下：帽子讓你推多幾點" }, { id: "crate:hatsdull", name: "地下：不用按的帽子壞了" }, { id: "crate:asked", name: "地下首頁：邀請中的位子" }, { id: "crate:hatsbroke", name: "地下：帽子壞了" }, { id: "crate:hatson", name: "地下：帽子不用按的本事" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:hold", name: "地下重造：場上有人拿著東西" }, { id: "crate:know", name: "地下重造：剛看懂牠" }, { id: "crate:last", name: "地下重造：做完還有效的" }, { id: "crate:lend", name: "地下重造：借館友的佩佩" }, { id: "crate:lent", name: "地下重造：借了壹隻" }, { id: "crate:lentgo", name: "地下重造：帶著借來的進場" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" }, { id: "bundle", name: "拆布包：還沒拆" },
+  { id: "lobby:pet", name: "大廳：打字的畫面（還沒打）" }, { id: "lobby:petask", name: "大廳：打字的框" }, { id: "lobby:petdone", name: "大廳：打字的畫面（打好了）" }, { id: "lobby:petend", name: "大廳：打好以後的句子" }, { id: "crate", name: "地下重造：木箱（決定 0207）" }, { id: "crate:pick", name: "地下重造：選隊員" }, { id: "crate:findpick", named: "改到道具時點名量", name: "地下重造：選道具，有收著的那壹排" }, { id: "crate:finds", named: "改到道具時點名量", name: "地下重造：道具匣，有收著的" }, { id: "crate:finds:glove", named: "改到道具時點名量", name: "地下重造：收著的道具，選好誰、再選哪壹格" }, { id: "crate:finds:torch", named: "改到道具時點名量", name: "地下重造：收著的道具，用過第二種以後" }, { id: "crate:finds:bell", named: "改到道具時點名量", name: "地下重造：收著的道具，用過第三種以後" }, { id: "crate:hats", name: "地下：帽子給的招" }, { id: "crate:dark", name: "地下：隊員站在暗處" }, { id: "crate:dark:long", named: true, name: "地下：招式鈕的說明很長" }, { id: "crate:hatsyou", name: "地下：帽子幫你的檢定" }, { id: "crate:hatsfirst", name: "地下：帽子幫你檢定（第 1 回合）" }, { id: "crate:hatsroll", name: "地下：重擲的骰子牌" }, { id: "crate:hatspink", name: "地下：帽子讓你推多幾點" }, { id: "crate:hatsdull", name: "地下：不用按的帽子壞了" }, { id: "crate:asked", name: "地下首頁：邀請中的位子" }, { id: "crate:hatsbroke", name: "地下：帽子壞了" }, { id: "crate:hatson", name: "地下：帽子不用按的本事" }, { id: "crate:caps", name: "地下重造：選隊員（九頂鴨舌帽）" }, { id: "crate:hold", name: "地下重造：場上有人拿著東西" }, { id: "crate:know", name: "地下重造：剛看懂牠" }, { id: "crate:last", name: "地下重造：做完還有效的" }, { id: "crate:frame", name: "地下重造：把牠撞到空畫框前面" }, { id: "crate:lend", name: "地下重造：借館友的佩佩" }, { id: "crate:lent", name: "地下重造：借了壹隻" }, { id: "crate:lentgo", name: "地下重造：帶著借來的進場" }, { id: "crate:been", name: "地下重造：木箱，過過幾種過法" }, { id: "crate:board", name: "地下重造：B1 那場" }, { id: "bundle", name: "拆布包：還沒拆" },
   { id: "lobbypaper", named: "還沒給玩家看，改到大廳時點名量", name: "大廳：地上的小圖" }, { id: "lobbypaper:on", named: "還沒給玩家看，改到大廳時點名量", name: "大廳：小圖打開" }, { id: "lobbypaper:all", named: "還沒給玩家看，改到大廳時點名量", name: "大廳：牆角的小東西都在（假資料）" },
   { id: "cellarlock", name: "地下：入口牆上的星盤鎖和銅門" }, // 1/4 才給玩家看
   { id: "cellarlock:lock", name: "地下：星盤鎖" }, // 12-18 重做，1/4 才給玩家看（#cellarlock 是開發用的預覽）
@@ -282,27 +284,41 @@ async function openBrowser(bars, extra = []) {
   const exe = findBrowser();
   if (!exe) throw new Error("找不到 Edge 或 Chrome");
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "uichk_"));
-  const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...extra, "about:blank"], { stdio: "ignore" });
+  const br = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--mute-audio", "--no-first-run", ...(bars ? [] : ["--hide-scrollbars"]), ...(process.platform === "linux" ? ["--enable-unsafe-swiftshader"] : []), ...extra, "about:blank"], { stdio: "ignore" });
   const kill = guardBrowser(prof, br); // 不管怎麼結束都關乾淨（11-27）
   const page = await cdpPage(prof);
   if (!page) { kill(); throw new Error("瀏覽器 40 秒還沒開起來（電腦太忙？先看 npm run who）"); }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r, { once: true }));
-  let id = 0, gone = false; const wait = new Map(), errs = []; // errs：頁面自己的程式出錯（takeErrors 拿走就清空）
+  let id = 0, gone = false; const wait = new Map(), errs = [], hooks = [], asked = new Map(); // asked：送出去還沒回的是哪一個指令（卡住時印） // hooks：on() 登記的，瀏覽器送來的每一則都給（要聽主控台、時間軸的用）；errs：頁面自己的程式出錯（takeErrors 拿走就清空）
   // 瀏覽器半路關掉：還在等的都要報錯。不然程式沒事可等，會靜靜結束、還算成功
   ws.addEventListener("close", () => { gone = true; for (const r of wait.values()) r({ error: { message: "瀏覽器半路關掉了" } }); wait.clear(); });
-  ws.addEventListener("message", m => { const d = JSON.parse(m.data); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errs.push(errText(d.params.exceptionDetails)); });
-  const send = (method, params = {}) => gone ? Promise.reject(new Error("瀏覽器已經關掉了")) : new Promise(r => { id++; wait.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  ws.addEventListener("message", m => { const d = JSON.parse(m.data); hooks.forEach(f => f(d)); if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errs.push(errText(d.params.exceptionDetails)); });
+  const send = (method, params = {}) => gone ? Promise.reject(new Error("瀏覽器已經關掉了")) : new Promise(r => { const n = ++id; wait.set(n, m => { asked.delete(n); r(m); }); asked.set(n, method + (params.expression ? ` ${params.expression.replace(/\s+/g, " ").slice(0, 60)}` : "")); ws.send(JSON.stringify({ id: n, method, params })); });
+  const pending = () => [...asked.values()].join("、") || "沒有在等瀏覽器的指令";
   const evaluate = async code => { const r = await send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true }); if (r.error) throw new Error(r.error.message); if (r.result && r.result.exceptionDetails) throw new Error((r.result.exceptionDetails.exception || {}).description || "JS 出錯"); return r.result.result.value; };
   const close = () => { cdpClose(ws); kill(); };
   await send("Page.enable"); await send("Runtime.enable");
-  return { prof, send, evaluate, close, takeErrors: () => [...new Set(errs.splice(0))] };
+  return { prof, send, evaluate, close, pending, on: f => { hooks.push(f); }, takeErrors: () => [...new Set(errs.splice(0))] };
 }
 
 // 等畫面真的開了：debug_boot.js 開好才有這個記號（要是開發版、網址有 #畫面）。12-23 任務板照到開場布幕，還說沒問題；照圖工具也照到還沒換過去的大廳
+// 開一個畫面，等到畫出來。機器忙的時候偶爾整頁沒開起來（12-25，雲端紅過一次，同一版重跑就過）：重開一次，還是沒開才算沒過
+async function openDrawn(B, url, wait, tries = 40, gap = 500) {
+  for (let n = 0; n < 2; n++) {
+    await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
+    await B.send("Page.navigate", { url: n ? url.replace("uichk=", () => "again&uichk=") : url }); await sleep(wait);
+    if (await waitDrawn(B, tries, gap)) return;
+  }
+  throw new Error("畫面沒有開，還停在開場（重開過一次）");
+}
 async function waitDrawn(B, tries = 40, gap = 500) {
   for (let i = 0; i < tries; i++) { if (await B.evaluate("document.documentElement.dataset.drawn === '1'")) return true; await sleep(gap); }
   return false;
+}
+// 地下走樓梯的過場（.crate-walk）蓋著整頁：收掉才能量。等過就回 true（剛收掉，東西還在動）；等不到丟錯，算沒過（12-25：機器慢，1920 寬報了六件假的「點不到」）
+async function walkOff(evaluate, ms = 30000, gap = 200) {
+  for (let t = 0; ; t += gap) { if (!await evaluate("!!document.querySelector('.crate-walk')")) return t > 0; if (t >= ms) throw new Error(`走樓梯的過場等了 ${ms / 1000} 秒還沒收，蓋著整頁，沒有量`); await sleep(gap); }
 }
 async function rightPage(evaluate, scr) {
   if (scr.has && !await evaluate(`document.body.innerText.includes(${JSON.stringify(scr.has)})`)) throw new Error(`量到的不是這一頁：${scr.id} 畫面上沒有「${scr.has}」`);
@@ -311,10 +327,7 @@ async function inspect(B, base, scr, size, opts) {
   const sz = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: sz.w, height: sz.h, deviceScaleFactor: sz.dpr, mobile: sz.mobile });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: sz.mobile, maxTouchPoints: sz.mobile ? 5 : 0 });
-  await B.send("Page.navigate", { url: "about:blank" }); await sleep(150);
-  await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}` });
-  await sleep(opts.wait);
-  if (!await waitDrawn(B)) throw new Error("畫面沒有開，還停在開場");
+  await openDrawn(B, `${base}/?uichk=${Date.now()}&taskbar${scr.q ? "&" + scr.q : ""}#${encodeURIComponent(scr.id)}`, opts.wait);
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass)/.test(scr.id)) { await B.evaluate(DISMISS); await sleep(600); await B.evaluate(DISMISS); await sleep(300); } // 假伺服器的賭場、銀行：第壹次進來的說明卡（「知道了」）先關掉，不然蓋住畫面量不到
   await sleep(400);
@@ -328,6 +341,27 @@ async function inspect(B, base, scr, size, opts) {
   return { m, state };
 }
 
+// 一格一格量，每一格有時限：瀏覽器的指令一個不回就會永遠等（12-28：Homelab-testbed 停在立體棋盤十幾分鐘，整趟不結束）。
+// 超過時限就換一個新的瀏覽器、同一格再量一次（12-28 抓到：離開立體棋盤時 Page.navigate 不回，換瀏覽器就量得到）。
+// 兩次都超過的記成「沒測到」；連三格都沒測到就不量了。
+async function eachCell(cells, open, look, limitMs) {
+  const done = [], stuck = [], again = []; let B = await open(), row = 0;
+  try {
+    for (const c of cells) {
+      if (row >= 3) { stuck.push(Object.assign({ at: "連三格超過時限，後面沒量" }, c)); continue; }
+      for (let n = 0; n < 2; n++) {
+        let t; const late = new Promise(r => { t = setTimeout(() => r("late"), limitMs); });
+        const p = look(B, c).then(v => ({ v }), err => ({ err }));
+        const got = await Promise.race([p, late]); clearTimeout(t);
+        if (got !== "late") { row = 0; done.push(Object.assign({}, c, got.err ? { error: got.err.message } : got.v)); break; }
+        const at = B.pending();
+        B.close(); B = await open();
+        if (n) { stuck.push(Object.assign({ at }, c)); row++; } else again.push(Object.assign({ at }, c));
+      }
+    }
+  } finally { B.close(); }
+  return { done, stuck, again };
+}
 async function main() {
   if (process.argv.includes("--help")) { console.log(fs.readFileSync(__filename, "utf8").split(/\r?\n(?!\/\/)/)[0]); return 0; } // 只印說明：以前打 --help 會真的開瀏覽器整套跑（12-23）
   { const bad = argIssue(process.argv.slice(2), SCREENS.map(s => s.id), Object.keys(SIZES)); if (bad) { console.log(bad); process.exit(1); } }
@@ -345,26 +379,23 @@ async function main() {
     if (here === null) { console.log("✗ --url 連不上"); process.exit(1); }
     console.log("  （main.js 跟這個資料夾的一樣，繼續）");
   }
-  const B = await openBrowser();
-  const report = [], skipped = [];
+  const skipped = picked.filter(s => s.needLogin && !a.includes("--try-login"));
+  const cells = picked.filter(s => !skipped.includes(s)).flatMap(scr => sizes.map(size => ({ scr, size })));
+  const LIMIT = +(process.env.MUSEUM_UI_CELL_S || 180);
+  let report, stuck, again;
   try {
-    for (const scr of picked) {
-      if (scr.needLogin && !a.includes("--try-login")) { skipped.push(scr); continue; }
-      for (const size of sizes) {
-        let r;
-        try { r = await inspect(B, base, scr, size, opts); } catch (e) { report.push({ scr, size, error: e.message }); continue; }
-        report.push({ scr, size, ...r });
-        if (!opts.json) process.stdout.write(".");
-      }
-    }
-  } finally { B.close(); if (srv) srv.proc.kill(); }
+    ({ done: report, stuck, again } = await eachCell(cells, openBrowser, async (B, c) => { const r = await inspect(B, base, c.scr, c.size, opts); if (!opts.json) process.stdout.write("."); return r; }, LIMIT * 1000));
+  } finally { if (srv) srv.proc.kill(); }
   if (!opts.json) process.stdout.write("\n");
+  // 重量過的照樣印出來，不藏起來
+  if (!opts.json && again.length) console.log(`⚠ 卡住、換瀏覽器重量過的：${again.map(c => `${c.scr.id}@${c.size}（${c.at}）`).join("、")}`);
   const all = summarize(report), sp = splitKnown(all, readKnown(), report), problems = a.includes("--all") ? all : sp.fresh;
-  if (opts.json) { console.log(JSON.stringify({ report, skipped: skipped.map(s => s.id), fresh: sp.fresh.map(problemKey), known: sp.old.map(problemKey), fixed: sp.fixed }, null, 1)); process.exit(sp.fresh.length ? 1 : 0); }
-  print(report, skipped, problems, a.includes("--all") ? sp.old.length : 0);
+  if (opts.json) { console.log(JSON.stringify({ report, skipped: skipped.map(s => s.id), fresh: sp.fresh.map(problemKey), known: sp.old.map(problemKey), fixed: sp.fixed, stuck: stuck.map(c => c.scr.id + "@" + c.size) }, null, 1)); process.exit(sp.fresh.length || stuck.length ? 1 : 0); }
+  print(report, skipped, problems, a.includes("--all") ? sp.old.length : 0, stuck.length);
   if (sp.old.length && !a.includes("--all")) console.log(`（另有 ${sp.old.length} 個舊問題，列在 tools/check/ui_check_known.json，不擋；要看加 --all）`);
   if (sp.fixed.length) console.log(`\n✓ 這幾個舊問題量不到了，修好就從 ui_check_known.json 刪掉：\n   ${sp.fixed.join("\n   ")}`);
-  process.exit(sp.fresh.length ? 1 : 0);
+  if (stuck.length) console.log(`\n✗ 沒測到 ${stuck.length} 格（超過 ${LIMIT} 秒沒量完），不能當成過了：\n   ${stuck.map(c => `${c.scr.id}@${c.size}（卡在：${c.at}）`).join("\n   ")}`);
+  process.exit(sp.fresh.length || stuck.length ? 1 : 0);
 }
 // 舊問題的 key：元素取到第壹個「：」「（」「 被 」前面，數字換成 N（按鈕字「賣出 8 股」的股數會變）；「錯誤」「標題列太高」只認種類
 const problemKey = p => `${p.r.scr.id}@${p.r.size}｜${p.kind}｜${/^(錯誤|標題列太高)$/.test(p.kind) ? "" : String(p.text).split(/：|（| 被 /)[0].replace(/\d[\d,.]*/g, "N")}`;
@@ -395,7 +426,7 @@ function summarize(report) {
   }
   return out;
 }
-function print(report, skipped, problems, oldN = 0) {
+function print(report, skipped, problems, oldN = 0, stuckN = 0) {
   const by = {};
   for (const p of problems) { const k = `${p.r.scr.id}（${p.r.scr.name}）@${p.r.size}`; (by[k] = by[k] || []).push(p); }
   const empty = report.filter(r => !r.error && r.m.texts < 20);
@@ -406,7 +437,7 @@ function print(report, skipped, problems, oldN = 0) {
   if (login.length) console.log(`\n⚠ 畫面上有「登入」字樣（可能被登入擋住，結果不準）：${[...new Set(login)].join("、")}`);
   if (skipped.length) console.log(`\n跳過（要登入）：${skipped.map(s => `${s.id}（${s.name}）`).join("、")}。用 docs/操作/本機模擬器實測.md 的方法另外看。`);
   const freshN = problems.length - oldN;
-  console.log(freshN ? `\n${freshN} 個新問題${oldN ? `（上面另有 ${oldN} 個舊問題，--all 才印）` : ""}` : `\n沒有發現新問題${oldN ? `（上面 ${oldN} 個是舊問題）` : ""}`);
+  console.log(freshN ? `\n${freshN} 個新問題${oldN ? `（上面另有 ${oldN} 個舊問題，--all 才印）` : ""}` : stuckN ? "\n量到的格子裡沒有新的（下面有沒測到的）" : `\n沒有發現新問題${oldN ? `（上面 ${oldN} 個是舊問題）` : ""}`);
 }
 if (require.main === module) main().catch(e => { console.error("✗", e.message); process.exit(1); });
 // 打錯的參數要停下來說，不要默默跳過（12-23：寫 bank 沒有這個畫面，正確是 bank:首頁；少量了一個畫面還以為量過）。回錯誤的字，沒有錯回 ""
@@ -417,4 +448,4 @@ function argIssue(args, ids, sizes) {
   const like = x => { const l = ids.filter(i => i.startsWith(x.split(":")[0])); return l.length ? `（有：${l.join("、")}）` : ""; };
   return [...noS.map(x => `沒有「${x}」這個畫面${like(x)}`), ...noZ.map(x => `沒有「${x}」這種大小（有：${sizes.join("、")}）`)].join("\n");
 }
-module.exports = { rightPage, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, TALL_MAIN, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };
+module.exports = { eachCell, openDrawn, rightPage, walkOff, argIssue, openBrowser, waitDrawn, DISMISS, startServer, SCREENS, SIZES, MEASURE, TAP_SCREENS, TAP_MIN, TALL_SCREENS, TALL_MAX, TALL_MAIN, summarize, problemKey, readKnown, splitKnown, KNOWN_FILE, freePort, serverIsHere };

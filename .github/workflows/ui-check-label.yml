@@ -1,0 +1,88 @@
+# PR 貼標籤 ui-check：在 GitHub 上量版面和點擊（只量這個 PR 改到的畫面，認不出來就全部），結果留言回這個 PR，然後拿掉標籤（翊文 12-28）。
+# 量的那兩個 job 只有讀的權限、跑的是 PR 的程式；留言的 job 不 checkout、不執行 PR 的任何東西，傳來的字只當資料。
+# 只收這個 repo 的分支；能貼標籤的本來就只有自己人。不要改成 pull_request_target。
+name: 量畫面（標籤）
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    name: 看改了哪些畫面
+    if: github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ui: ${{ steps.p.outputs.ui }}
+      ui_run: ${{ steps.p.outputs.ui_run }}
+      reach: ${{ steps.p.outputs.reach }}
+      reach_run: ${{ steps.p.outputs.reach_run }}
+    steps:
+      - uses: actions/checkout@v5
+        timeout-minutes: 3
+        with:
+          fetch-depth: 2 # 合併提交和它的上一個：比得出這個 PR 改了什麼
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - id: p
+        run: node tools/check/changed_screens.cjs
+  ui:
+    name: 版面
+    needs: pick
+    if: needs.pick.outputs.ui_run == 'true'
+    uses: ./.github/workflows/browser-check.yml
+    with:
+      kind: ui
+      screens: ${{ needs.pick.outputs.ui }}
+  reach:
+    name: 點擊
+    needs: pick
+    if: needs.pick.outputs.reach_run == 'true'
+    uses: ./.github/workflows/browser-check.yml
+    with:
+      kind: reach
+      screens: ${{ needs.pick.outputs.reach }}
+  reply:
+    name: 留言
+    needs: [pick, ui, reach]
+    if: always() && github.event.label.name == 'ui-check' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          UI: ${{ needs.ui.outputs.verdict }}
+          UI_RUN: ${{ needs.pick.outputs.ui_run }}
+          UI_PICK: ${{ needs.pick.outputs.ui }}
+          REACH_RUN: ${{ needs.pick.outputs.reach_run }}
+          REACH_PICK: ${{ needs.pick.outputs.reach }}
+          UI_SCREENS: ${{ needs.ui.outputs.screens }}
+          REACH: ${{ needs.reach.outputs.verdict }}
+          REACH_SCREENS: ${{ needs.reach.outputs.screens }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const E = process.env, MARK = "<!-- ui-check -->", n = context.payload.pull_request.number, repo = context.repo;
+            // 只認固定的三種結果和畫面名字裡會有的字，其他一律丟掉
+            const word = v => v === "pass" ? "過" : v === "fail" ? "沒過" : "沒量完（不能當成過了，也不代表壞了）";
+            const names = t => String(t || "").split(",").filter(x => /^[\p{L}\p{N}:+_.,?=&\-]{1,60}$/u.test(x));
+            const row = (title, v, bad, run, pick) => {
+              if (run === "false") return `- ${title}：沒有要量的（沒改到畫面）`;
+              const got = names(pick), what = run !== "true" ? "" : pick ? `量了 ${got.length} 個：${got.slice(0, 20).map(x => "`" + x + "`").join("、")}${got.length > 20 ? " …" : ""}` : "量了全部";
+              return `- ${title}：${word(v)}${v === "fail" && names(bad).length ? `（沒過的：${names(bad).slice(0, 10).map(x => "`" + x + "`").join("、")}）` : ""}${what ? "。" + what : ""}`;
+            };
+            const body = [MARK, `量畫面的結果（版本 ${String(E.SHA).slice(0, 9)}）`, row("版面", E.UI, E.UI_SCREENS, E.UI_RUN, E.UI_PICK), row("點擊", E.REACH, E.REACH_SCREENS, E.REACH_RUN, E.REACH_PICK),
+              `紀錄：${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`, "沒過的先看是不是這次改到的畫面；要重量，在紀錄頁按 Re-run failed jobs，只跑沒過的。結果留在這裡就好，不用再推日誌。能不能合併照舊看 test。"].join("\n");
+            const list = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: n, per_page: 100 });
+            const old = list.find(c => c.user.login === "github-actions[bot]" && String(c.body).startsWith(MARK));
+            if (old) await github.rest.issues.updateComment({ ...repo, comment_id: old.id, body });
+            else await github.rest.issues.createComment({ ...repo, issue_number: n, body });
+            await github.rest.issues.removeLabel({ ...repo, issue_number: n, name: "ui-check" }).catch(e => { if (e.status !== 404) throw e; });

@@ -19,11 +19,12 @@ export function planks(seed, base, alt) {
   return texOf(canvasOf(256, 256, g => { const r = seeded(seed); g.fillStyle = base; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 4; i++) { g.globalAlpha = 0.12 + r() * 0.3; g.fillStyle = alt; g.fillRect(0, i * 64, 256, 62); g.globalAlpha = 0.6; g.fillStyle = "#150c08"; g.fillRect(0, i * 64, 256, 3); g.fillRect(30 + r() * 190, i * 64, 3, 64); } g.globalAlpha = 0.14; for (let i = 0; i < 60; i++) g.fillRect(r() * 256, r() * 256, 16 + r() * 60, 1.5); }), true);
 }
 // 打過蠟的地板在 board_wax.js。白布：摺痕；hang ＝垂下來那片，下緣是波浪
-export const clothCanvas = hang => canvasOf(128, 128, g => {
-  g.beginPath(); if (hang) { g.moveTo(0, 0); g.lineTo(128, 0); g.lineTo(128, 112); for (let x = 128; x > 0; x -= 32) g.quadraticCurveTo(x - 16, 132, x - 32, 112); g.closePath(); g.clip(); }
-  g.fillStyle = hang ? "#e4dfd2" : "#f3efe4"; g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 5; i++) { const x = 14 + i * 26, r = g.createLinearGradient(x - 9, 0, x + 9, 0); r.addColorStop(0, "#8d88a000"); r.addColorStop(0.5, hang ? "#8d88a0aa" : "#8d88a055"); r.addColorStop(1, "#8d88a000"); g.fillStyle = r; g.fillRect(x - 9, 0, 18, 128); }
-  if (hang) { g.fillStyle = "#fffdf6"; g.fillRect(0, 0, 128, 9); }
+// 白布垂下來的那一片（沒有自己的圖的樓層用）
+export const hangCanvas = () => canvasOf(128, 128, g => {
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 0); g.lineTo(128, 112); for (let x = 128; x > 0; x -= 32) g.quadraticCurveTo(x - 16, 132, x - 32, 112); g.closePath(); g.clip();
+  g.fillStyle = "#e4dfd2"; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 5; i++) { const x = 14 + i * 26, r = g.createLinearGradient(x - 9, 0, x + 9, 0); r.addColorStop(0, "#8d88a000"); r.addColorStop(0.5, "#8d88a0aa"); r.addColorStop(1, "#8d88a000"); g.fillStyle = r; g.fillRect(x - 9, 0, 18, 128); }
+  g.fillStyle = "#fffdf6"; g.fillRect(0, 0, 128, 9);
 });
 // 紙板立牌的圖：從圖裡切壹格（i／n），底部對齊，外面描壹圈奶油色的紙邊。flat ＝全黑的影子（還沒去過的層）
 export function paperCanvas(img, { i = 0, n = 1, edge = 1.2, flat = null, size = 256 } = {}) {
@@ -53,10 +54,10 @@ export function makeFaces() {
         const pos = new Float32Array(list.length * 12), nor = new Float32Array(list.length * 12), uvs = new Float32Array(list.length * 8), col = new Float32Array(list.length * 12).fill(1), idx = [];
         list.forEach((q, k) => { q.p.forEach((v, j) => { pos.set(v, k * 12 + j * 3); nor.set(q.n, k * 12 + j * 3); }); q.uv.forEach((v, j) => uvs.set(v, k * 8 + j * 2)); const b = k * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); });
         const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(pos, 3)); geo.setAttribute("normal", new BufferAttribute(nor, 3)); geo.setAttribute("uv", new BufferAttribute(uvs, 2)); const c = new BufferAttribute(col, 3); c.setUsage(DynamicDrawUsage); geo.setAttribute("color", c); geo.setIndex(idx);
-        const m = new Mesh(geo, mats[key]); m.receiveShadow = true; m.castShadow = !["trim", "litter", "wax", "gloss"].includes(key); g.add(m); parts.push({ list, c });
+        const m = new Mesh(geo, mats[key]); m.receiveShadow = true; m.castShadow = !["trim", "litter", "wax", "gloss", "foot"].includes(key); g.add(m); parts.push({ list, c });
       });
       // 每壹格單獨的明暗：tone(格子的名字) 回傳 [r, g, b]
-      g.userData.tint = tone => parts.forEach(({ list, c }) => { list.forEach((q, k) => { const t = q.tag == null ? [1, 1, 1] : tone(q.tag); for (let j = 0; j < 4; j++) c.setXYZ(k * 4 + j, t[0] * q.tone, t[1] * q.tone, t[2] * q.tone); }); c.needsUpdate = true; });
+      g.userData.tint = tone => parts.forEach(({ list, c }) => { list.forEach((q, k) => { const t = q.tag == null ? [1, 1, 1] : tone(q.tag); for (let j = 0; j < 4; j++) { const v = q.tone.length ? q.tone[j] : q.tone; c.setXYZ(k * 4 + j, t[0] * v, t[1] * v, t[2] * v); } }); /* tone 給四個數字：四個角壹個壹個調 */ c.needsUpdate = true; });
       g.userData.tint(() => [1, 1, 1]); return g;
     },
   };
@@ -67,9 +68,9 @@ export function makeDecals(max = 64) {
   return {
     group: g, fade(test, v) { kinds.forEach((k, id) => { if (test(id)) k.material.opacity = v; }); },
     clear() { kinds.forEach(k => { k.count = 0; }); lift = 0; },
-    put(id, draw, x, y, z, size = 0.94, order = 2, turn = 0, thin = 1) { // turn 轉幾度（弧度）、thin 高度縮成幾倍（邊線用）
+    put(id, draw, x, y, z, size = 0.94, order = 2, turn = 0, thin = 1, over = false) { // turn 轉幾度（弧度）、thin 高度縮成幾倍（邊線用）、over 畫在最上層，前面有東西也看得到
       let k = kinds.get(id);
-      if (!k) { k = new InstancedMesh(PLANE, new MeshBasicMaterial({ map: texOf(canvasOf(128, 128, draw)), transparent: true, depthWrite: false }), max); k.count = 0; k.frustumCulled = false; k.renderOrder = order; kinds.set(id, k); g.add(k); }
+      if (!k) { k = new InstancedMesh(PLANE, new MeshBasicMaterial({ map: texOf(canvasOf(128, 128, draw)), transparent: true, depthWrite: false, depthTest: !over }), max); k.count = 0; k.frustumCulled = false; k.renderOrder = order; kinds.set(id, k); g.add(k); }
       if (k.count >= max) return; m4.makeRotationX(-Math.PI / 2); if (turn) m4.multiply(turned.makeRotationZ(turn)); m4.scale({ x: size, y: size * thin, z: 1 }); m4.setPosition(x, y + 0.02 + (lift += 0.0003), z); k.setMatrixAt(k.count++, m4); k.instanceMatrix.needsUpdate = true; k.userData.size = size;
     },
     spin(test, turn) { kinds.forEach((k, id) => { if (!test(id)) return; for (let i = 0; i < k.count; i++) { k.getMatrixAt(i, m4); const e = m4.elements, x = e[12], y = e[13], z = e[14], n = k.userData.size; m4.makeRotationX(-Math.PI / 2).multiply(turned.makeRotationZ(turn)).scale({ x: n, y: n, z: 1 }).setPosition(x, y, z); k.setMatrixAt(i, m4); } k.instanceMatrix.needsUpdate = true; }); }, // 放好的那種原地轉（地圖轉了，▲ 還是朝上）

@@ -19,7 +19,7 @@
 //   --after-deploy "指令"           部署成功後再跑壹條指令（每日排程用：--after-deploy "gh workflow run discord-scheduled.yml --ref main"）
 //   --brief           只印結果、失敗原因、提醒那幾行：背景跑、只想看結論時用，不用再接 grep（11-22）
 //   --doc 檔.json     先用這個 spec 寫維護日誌（npm run doc:new）再上線；一個指令做完「寫日誌＋上線」（11-22）。檔案不存在就停，免得沒日誌被 CI 擋
-//   --no-notice       不是玩家看得到的改動，不用提醒公告（改了 web／shared／functions 卻沒加 content/notices/ 的公告檔會印警告，不擋）
+//   --no-notice       不是玩家看得到的改動，或分級是「不提」的（原因寫日誌），不用提醒公告（改了 web／shared／functions 卻沒加 content/notices/ 的公告檔會印警告，不擋）
 // 署名自動帶（tools/dev/sign.cjs）：模型看這次新加的日誌，沒有就看登記的；環境變數 SHIP_AI 最優先。可以跑很久，放背景跑。
 const fs = require("fs"), path = require("path");
 const { spawnSync } = require("../dev/child.cjs");
@@ -27,7 +27,7 @@ const { mergeMain: mergeFromMain } = require("./merge_main.cjs");
 
 const ROOT = path.join(__dirname, "..", "..");
 const REPO = "WilliamSnail/MuseumWebGame";
-const FOOTER = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
+const FOOTER = "Generated with [Claude Code](https://claude.com/claude-code)";
 
 function parseArgs(argv) {
   const out = { flags: new Set() };
@@ -47,7 +47,7 @@ const { fullAi, me: signMe, signLine } = require("../dev/sign.cjs");
 const commitText = (msg, ai = "", session = "") => `${String(msg).trim()}\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>${session ? `\nsession: ${session}` : ""}\nAI: ${fullAi(ai) || "（沒寫）"}\n`;
 // 這次新加的日誌寫的是哪個模型：日誌是做事的 AI 自己寫的，最準（12-22：以前固定寫 Opus 5.5，模型早就換了）
 const aiOfLogs = files => files.filter(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f)).map(f => { try { return (/^AI: (.+)$/m.exec(fs.readFileSync(path.join(ROOT, f), "utf8")) || [])[1]; } catch (e) { return ""; } }).filter(Boolean).pop() || "";
-const prBody = (body, sign = "") => { let b = String(body || "").trim(); if (sign && !/^(- )?誰：/m.test(b)) b = b.includes(FOOTER) ? b.split(FOOTER).join(`誰：${sign}\n\n${FOOTER}`) : `${b}\n\n誰：${sign}`; return b.includes(FOOTER) ? b + "\n" : `${b}\n\n${FOOTER}\n`; };
+const prBody = (body, sign = "") => { let b = String(body || "").replace(/🤖\s*(?=\[?Generated with)/gu, "").trim(); if (sign && !/^(- )?誰：/m.test(b)) b = b.includes(FOOTER) ? b.split(FOOTER).join(`誰：${sign}\n\n${FOOTER}`) : `${b}\n\n誰：${sign}`; return b.includes(FOOTER) ? b + "\n" : `${b}\n\n${FOOTER}\n`; };
 // main 不能直接動
 const branchOk = b => !!b && b !== "main" && b !== "master";
 const titleOk = t => [...String(t || "").trim()].length >= 4; // 擋掉 --title x 這種占位的
@@ -85,21 +85,14 @@ const mergeMain = (ai, session) => mergeFromMain(commitText("併 main（自動�
 const { isContentFile, contentOnly } = require("./changed_files.cjs"); // 11-16 第二批：抽到共用的檔，CI 也用同壹個判斷
 // 本機要跑什麼：{ mode: "skip" | "content" | "quick" | "full", line }（line 是要印的壹行說明）
 // 平常是 quick（12-22）：整套測試和打包 GitHub 的 CI 每個 PR 都會跑，沒過就合併不了，大約 2 分鐘；本機再跑一次是重複的，好幾個 session 同時上線時要 15 分鐘以上，還把整台電腦卡住
-//   本機只跑 QUICK（幾秒的規矩檢查）和這次改到的測試檔，錯了早點知道。要在本機全跑：--full
-const QUICK = ["check/code_rules", "check/check_imports", "check/comment_swallow", "check/repo_rules", "check/index_cover", "check/test_list", "check/flow_docs"];
-const quickTests = files => files.filter(f => /^test\/.+\.test\.cjs$/.test(f) && fs.existsSync(path.join(ROOT, f))).slice(0, 12);
+//   本機只跑快檢查（清單在 quick.cjs，自己推的人跑 npm run quick，同一份）和這次改到的測試檔，錯了早點知道。要在本機全跑：--full
+const { pendingFiles, quickTests } = require("./quick.cjs"), QUICK = path.join(__dirname, "quick.cjs");
 function localPlan(files, flags) {
   const has = x => flags && flags.has && flags.has(x);
   if (has("skip-local")) return { mode: "skip", line: "（--skip-local：不跑本機的 npm test 和 build，CI 還是會跑）" };
   if (!has("full") && contentOnly(files)) return { mode: "content", line: `這次只改內容（${files.length} 個檔，全在 content/、docs/維護日誌/、公告、.claude/）：跳過本機的 npm test 和 build，改跑 npm run day:check；CI 和部署照跑。要全跑加 --full` };
   if (!has("full")) return { mode: "quick", line: "（本機只跑快檢查和改到的測試；整套測試和打包交給 GitHub 的 CI，沒過不會合併。要在本機全跑加 --full）" };
   return { mode: "full", line: "（--full：本機全跑 npm test 和 build）" };
-}
-// 還沒 commit 的時候，這個分支相對 origin/main 改到哪些檔（已 commit、沒 commit、新檔都算）
-function pendingFiles() {
-  const base = git(["merge-base", "origin/main", "HEAD"], { ok: true }).out || "origin/main";
-  const a = git(["diff", "--name-only", base], { ok: true }).out, b = git(["ls-files", "--others", "--exclude-standard"], { ok: true }).out;
-  return [...new Set([...a.split("\n"), ...b.split("\n")].map(x => x.trim()).filter(Boolean))];
 }
 
 // 維護日誌的兩段拿來當 PR 說明（純函式，測試用）
@@ -130,6 +123,7 @@ function statusReminder(files, lastMs, nowMs) {
 const changedFiles = () => git(["diff", "--name-only", "origin/main...HEAD"], { ok: true }).out.split("\n").map(s => s.trim()).filter(Boolean);
 
 function main() {
+  { const gone = require("../dev/deps.cjs").start(ROOT); if (gone) throw new Error(gone); }
   const o = parseArgs(process.argv.slice(2)), who = signMe(), session = who.session; let ai = fullAi(process.env.SHIP_AI) || aiOfLogs(pendingFiles()) || who.ai;
   if (!titleOk(o.title)) throw new Error("--title 要寫真的標題：它會變成 commit 訊息和 PR 標題，推上去就改不回來");
   let body = o["body-file"] ? fs.readFileSync(o["body-file"], "utf8") : o.body;
@@ -162,9 +156,6 @@ function main() {
     require("../dev/heavy.cjs").low(); // 整套測試、打包會用掉整台電腦：低優先，有人要用就先讓。快檢查不設：別人的瀏覽器一忙就被擠掉，12-23 量到壹支卡兩分多鐘
     run("npm", ["test"], { shell: true });
     run("npx", ["vite", "build"], { shell: true });
-  } else if (lp.mode === "quick") {
-    say("本機快檢查");
-    run(process.execPath, [path.join(ROOT, "tools", "dev", "par.cjs"), ...QUICK.map(q => `tools/${q}.cjs`), ...quickTests(pendingFiles())]); // 互不相干，同時跑
   } else if (lp.mode === "content") {
     say("內容檢查（npm run day:check）");
     run("npm", ["run", "day:check"], { shell: true });
@@ -180,9 +171,9 @@ function main() {
   mergeMain(ai, session);
   // 另開壹個程式去產：併進來的可能就是產索引的程式，這裡載入的還是舊的（12-22：索引多列了壹張圖，CI 紅了壹次）
   { const m = require("../content/decision_renumber.cjs").run(); if (m.length) console.log("決定的號碼跟 main 撞了，換成：" + m.map(x => x.to).join("、")); }
-  { run(process.execPath, [path.join(__dirname, "..", "content", "regen.cjs")]); if (git(["status", "--porcelain"]).out) { git(["add", "-A"]); git(["commit", "-q", "-F", "-"], { input: commitText("併 main 後重產自動索引", ai, session) }); console.log("併 main 後重產了自動索引"); } }
-  // CI 只看「跟 main 差在哪」的那兩條，推上去以前先查：幾秒就知道，不用等 GitHub 跑一輪（12-22）
-  if (lp.mode !== "skip") { say("跟 main 比的檢查"); ["flow_docs", "log_check", "log_proof", "doc_paths"].forEach(q => run(process.execPath, [path.join(ROOT, "tools", "check", q + ".cjs"), "--base", "origin/main"])); }
+  { const x = require("./autofix.cjs").run(ROOT, commitText("併 main 後重產自動索引", ai, session)); if (x.files.length) console.log("併 main 後自動重產了：" + x.files.join("、")); if (x.failed.length) console.log("重產沒跑成：" + x.failed.join("、") + "（下面的快檢查會說哪裡不對）"); }
+  // 快檢查放在 commit、併完 main 之後：跟 main 比的那幾支只看 commit 過的，檔案表、索引也是併了才會過期（12-24 以前在 commit 之前跑，這兩種都漏掉）。沒過就停，改好再跑一次 ship 會接著走
+  if (lp.mode !== "skip") { const q = lp.mode === "quick"; say(q ? "快檢查" : "跟 main 比的檢查"); const r = run(process.execPath, [QUICK, "--no-fetch", ...(q ? [] : ["--vs-main"])], { ok: true }); console.log(r.out); if (r.status !== 0) throw new Error("快檢查沒過，還沒推。改好再跑一次 ship 會接著走：\n" + (r.out.split("\n").filter(l => l.startsWith("✗")).join("\n") || failText(r.out + r.stderr))); }
   const files = changedFiles();
   if (!body) {
     const log = files.find(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f));
@@ -198,6 +189,7 @@ function main() {
   if (sr) console.log(sr);
   { const w = require("../dev/team.cjs").warnClash(files); if (w) console.log(w + "\n  （先跟他說一句再合併；docs/操作/一起開發.md）"); const y = require("../dev/team.cjs").warnYuga(); if (y) console.log(y); } // 兩個人一起改：只提醒，不擋（12-22）
   say("推上去");
+  require("./pre_push.cjs").install(ROOT);
   git(["push", "-q", "-u", "origin", branch]);
 
   say("開 PR");
@@ -283,6 +275,7 @@ function main() {
   cleanWorktrees();
   if (!after) { nw && console.log(nw); throw new Error("PR 上線了，但部署後要做的事有壹件沒成功（看上面）"); }
   if (nw) console.log(`\n${nw}`);
+  console.log("\n📌 做完了：先回報，從路線圖推薦 1～3 件，等你這邊的人說好再開始（翊文電腦上，總 session 派好的照做）。docs/操作/一起開發.md〈做完一件事以後〉");
 }
 
 // 上線成功後在背景清掉用完的工作副本（11-20 架構整理：堆到 108 個）。不等它、失敗也不管，規則在 tools/dev/wt_clean.cjs

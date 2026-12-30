@@ -16,7 +16,8 @@ function findNow(G, house) {
 
 T("名單：cellar 欄位的才邀得動，劇情角色（t-）一個都沒有", G => {
   const ok = G.NPC_ROSTER.filter(n => G.npcCoopOk(n, D)).map(n => n.id).sort();
-  assert.strictEqual(ok.length, 10, ok.join()); assert.ok(!ok.includes("c-first"), "沒有人見過他，不能陪人下去（決定 0217）"); assert.ok(ok.every(id => !id.startsWith("t-")));
+  const dir = require("path").join(__dirname, "../../content/npc"), want = require("fs").readdirSync(dir).map(f => JSON.parse(require("fs").readFileSync(require("path").join(dir, f), "utf8"))).filter(n => n.kind !== "trace" && n.cellar && (!n.cellar.from || n.cellar.from <= D)).map(n => n.id).sort(); // 照旅客檔算，加人不用改這裡
+  assert.ok(want.length > 0); assert.strictEqual(ok.join(), want.join()); assert.ok(!ok.includes("c-first"), "沒有人見過他，不能陪人下去（決定 0217）"); assert.ok(ok.every(id => !id.startsWith("t-")));
   assert.ok(["v-lantern", "v-ke", "c-guardday"].every(id => ok.includes(id)) && !ok.includes("v-scale") && !ok.includes("c-postman") && !ok.includes("v-qian"));
 });
 T("邀得動的人：在館裡、理智夠、今天陪的趟數沒滿；理智低、陪滿的不在名單", G => {
@@ -90,10 +91,21 @@ T("審查 1、3 備援：出發時人加旅客超過 4，canStartParty 擋下並
   assert.ok(!G.canStartParty(p, "a").ok && /座位/.test(G.canStartParty(p, "a").reason));
   delete p.npcs["v-poet"]; assert.ok(G.canStartParty(p, "a").ok);
 });
+T("三位常客邀去地下大多會答應（翊文 12-25）：跟牌桌同一格，送禮、好感度都不影響；別的旅客照舊", G => {
+  const S = G.NUM.casino.npcCas, C = G.NUM.casino.coopNpc;
+  for (const id of ["v-jie", "v-wei", "v-bin"]) { const n = G.NPC_ROSTER.find(x => x.id === id); assert.strictEqual(G.npcCoopChance(n, false), S.surePct, id); assert.strictEqual(G.npcCoopChance(n, true, -50), S.surePct, id); }
+  const o = G.NPC_ROSTER.find(x => x.id === "v-ke"); assert.strictEqual(G.npcCoopChance(o, false), Math.max(5, Math.min(95, Math.round(C.baseP + (o.route.cellar || 0) * C.routeP))));
+});
+T("三位常客邀下地下被拒絕也能馬上再邀：不記冷卻，以前記著的也不算；別的旅客照舊要等", G => {
+  const house = mkHouse(G), t = 1e12;
+  G.npcCoopCool(house, D, "u1", "v-jie", t); assert.strictEqual(G.npcCoopCoolLeft(house, D, "u1", "v-jie", t + 1), 0); house.npcCoop.cool["u1|v-wei"] = t + 9e9; assert.strictEqual(G.npcCoopCoolLeft(house, D, "u1", "v-wei", t), 0);
+  G.npcCoopCool(house, D, "u1", "v-ke", t); assert.strictEqual(G.npcCoopCoolLeft(house, D, "u1", "v-ke", t), G.NUM.casino.coopNpc.coolMs);
+});
 T("審查 2：出發時確認他還留給這一隊——被別隊請走就不行；沒人留（被清掉）就重新留給這一隊", G => {
   const house = mkHouse(G), n = G.NPC_ROSTER.find(x => x.id === "v-ke"), t = 1e12, C = G.NUM.casino.coopNpc;
   G.npcCoopAccept(house, D, n, "pA", "u1", t);
   assert.ok(G.npcCoopHold(house, D, "v-ke", "pA", "u1", t + 3600000), "過期了、但還沒別隊拿走：自己的，重新計時");
+  G.npcCoopGiftMark(house, D, "v-ke"); G.npcCoopHold(house, D, "v-ke", "pA", "u1", t + 3600000); assert.ok(G.npcCoopGifted(house, D, "v-ke"), "帶過心意：重新計時不能弄丟");
   assert.strictEqual(house.npcCoop.at["v-ke"].until, t + 3600000 + C.stayMin * 60000);
   G.npcCoopFree(house, "v-ke"); G.npcCoopAccept(house, D, n, "pB", "u2", t + 4000000);
   assert.ok(!G.npcCoopHold(house, D, "v-ke", "pA", "u1", t + 4000001), "別隊已經請走");

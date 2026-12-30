@@ -56,7 +56,7 @@ const act3 = (name, ...a) => { const t = townOf(); return t && !document.hidden 
 // 舞台：從選好卡到回到卡片，都是這壹個畫面，只換裡面的字。正在拚的那張記在 e.was（還沒過第壹關、已經結束，伺服器都不再給 run）
 function playEl(v, e) {
   const r = v.run, w = r || e.was || {}, busy = e.playing, x = e.end, stage = r ? r.stage : x ? w.stage || 0 : 0, sunk = e.sinking || !!(x && x.kind === "bust");
-  const top = !!r && r.stage >= v.stages, frozen = !!r && !top && !r.canMore, fx = top && e.topAt, t3 = townOf();
+  const late = !!r && r.today === false, top = !!r && (late || r.stage >= v.stages), frozen = !!r && !top && !r.canMore, fx = top && e.topAt, t3 = townOf();
   const say = h("div", { class: "ec-say", role: "log", "aria-live": "polite", "aria-label": "拚經濟的過程" }, (e.lines.length ? e.lines.slice(-2) : [w.line || casFill(U.stage, { n: stage })]).map((l, i, a) => h("p", { class: i === a.length - 1 ? "last" : "" }, l)));
   const scene = h("div", { class: "ec-scene" + (t3 ? " gl" : "") + (e.sinking ? " sinking" : "") }, ladder(v.stages, stage, sunk));
   if (t3) { t3.host(scene); if (!busy) t3.set(stage, sunk); }
@@ -65,9 +65,9 @@ function playEl(v, e) {
   else {
     no.push(h("div", { class: "ec-sums" }, h("p", { class: "ec-pend" }, h("span", null, r ? U.pend : U.pay), " ", h("b", null, wan(w.pend || 0))), r && !top ? h("p", { class: "ec-np" }, h("span", null, U.nextPay), " ", h("b", null, wan(r.nextPend))) : null));
     no.push(e.roll ? rollEl(e) : odds != null ? h("div", { class: "ec-roll still" }, h("span", { class: "ec-rlab" }, U.next), h("span", { class: "ec-rbar" }, h("span", { class: "ok", style: { width: odds + "%" } })), h("b", { class: "ec-rres" }, odds + "%")) : null);
-    no.push(h("p", { class: "ec-risk" }, !r ? w.line || "" : top ? U.top : frozen ? U.frozen : r.floor ? casFill(U.moreFloor, { x: r.mult, n: wan(r.floor) }) : casFill(U.moreRisk, { x: r.mult })));
+    no.push(h("p", { class: "ec-risk" }, !r ? w.line || "" : late ? U.late : top ? U.top : frozen ? U.frozen : r.floor ? casFill(U.moreFloor, { x: r.mult, n: wan(r.floor) }) : casFill(U.moreRisk, { x: r.mult })));
     if (!busy && r && !top && !frozen && v.me && r.stage + 1 === v.me.deepAt && !v.me.deepToday) no.push(h("p", { class: "ec-snext" }, casFill(CAS_ECON.deepNext, { n: v.me.deepAt })));
-    if (w.perkText) no.push(h("p", { class: "ec-perk" }, w.perkText));
+    if (w.perkText && !late) no.push(h("p", { class: "ec-perk" }, w.perkText));
   }
   const acts = x ? [btn(U.back, () => { e.end = null; e.was = null; e.lines = []; e.fast = false; casinoRefresh(); }, "primary ec-back")]
     : [top || !r ? null : btn(U.more, more, "ec-more", { disabled: busy || frozen ? true : null }), busy && !e.fast ? btn(U.skip, () => skip(e), "ec-stop") : btn(busy ? U.busy : U.stop, stop, "primary ec-stop", { disabled: busy || !r ? true : null })];
@@ -191,11 +191,11 @@ async function play(op, data) {
   if (op === "start") snd("click");
   let r;
   try { r = await casinoAct("casino", Object.assign({ act: "econCard", op }, data), async res => {
-    const x = res.econRes, chips = res.wallet && res.wallet.chips;
+    const x = res.econRes, chips = res.wallet && res.wallet.chips, did = x.op || op; // did：伺服器真的做了什麼。過了換日才按追加的，是把昨天那場收手（12-25）
     if (x.auto) e.lines.push(x.auto);
     const wasRun = old && old.run; // 演完才換成新的檢視：籌碼、撥款、關數先不爆雷（ui_casino.js 的 sync 也不會先換）
     if (wasRun) S.ecc = Object.assign({}, res.econCard, { run: Object.assign({}, wasRun) });
-    const odds = op === "more" && wasRun ? wasRun.nextOdds : oldCard ? oldCard.odds : 0;
+    const odds = did === "more" && wasRun ? wasRun.nextOdds : oldCard ? oldCard.odds : 0;
     if (odds > 0) await roll(e, S, odds, !!x.win, next);
     const built = odds > 0 && !e.fast ? (x.win ? act3("finish", next) : act3("drop", next)) : null; // 邊蓋邊跳字
     for (let i = 0; i < x.lines.length; i++) {
@@ -206,7 +206,7 @@ async function play(op, data) {
       await pause(e, i < 2 ? 650 : 560);
     }
     if (casinoState() !== S) return;
-    if (op === "more" && x.win && wasRun) { // 撥款往上跳，旁邊浮出倍數
+    if (did === "more" && x.win && wasRun) { // 撥款往上跳，旁邊浮出倍數
       if (!e.fast) { multPop(wasRun.mult); snd("coin"); }
       await countUp(e, ".ec-pend b", wasRun.pend, x.pend, 650);
       await pause(e, 200);
@@ -222,10 +222,10 @@ async function play(op, data) {
     S.ecc = res.econCard;
     if (Number.isFinite(chips)) setChips(chips);
     if (x.bust || (op === "start" && !x.win)) { e.end = { kind: x.bust ? "bust" : "fail", lost: x.lost, world: x.world }; snd(x.loot ? "coin" : "error"); }
-    else if (op === "stop") e.end = { kind: "stop", amount: x.amount, t0: performance.now() };
+    else if (did === "stop") e.end = { kind: "stop", amount: x.amount, t0: performance.now() };
     else if (e.topAt) snd("bell");
     else if (op === "start") snd("coin");
-    if (op === "stop") { // 收手：蓋「撥款」章，數字從 0 跳上去
+    if (did === "stop") { // 收手：蓋「撥款」章，數字從 0 跳上去
       casinoRefresh(); await pause(e, 260);
       if (!e.fast) { snd("stamp"); act3("cheer"); }
       await countUp(e, ".ec-seal b", 0, x.amount, 700); snd("coin");

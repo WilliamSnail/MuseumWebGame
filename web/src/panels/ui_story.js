@@ -14,9 +14,9 @@ import { NUM } from "../../../shared/core/config.js";
 import { isFree, nowMs, todayStr } from "../../../shared/core/logic.js";
 import { NOTICE_EXTRA } from "../../../shared/game/notices.js";
 import { casWkBase } from "../../../shared/casino/week.js";
-import { casWkDefFor } from "../../../shared/casino/wallet.js";
+import { CAS_TASK_BACK, casTaskAsk, casWkDefFor } from "../../../shared/casino/wallet.js";
 import { isFresh, markFresh } from "../../../shared/core/fresh.js";
-import { LINE_KINDS, STORY_TASKS, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusReward, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
+import { LINE_KINDS, STORY_TASKS, chipClear, claimMile, taskPts, dayPts, giverName, giverPick, milesText, milesView, ptsDay, storyAct, weekPts, stampHow, bookState, cellarNew, claimDayBonus, claimSpot, claimTask, claimWeekBonus, dayBonusState, isoWeek, itemName, itemUsable, lineById, markLinesSeen, readStoryBook, rewardText, roomOpen, sanitizeSvg, seasonName, seasonOf, setStoryHolidayOf, shelfTabOf, seasonLines, spotClaimed, startStoryRoom, storyLibrary, storyLines, storyNotice, storyPastWeeks, storyWeek, syncStory, taskCount, taskDone, taskGo, taskTarget, taskText, todayOf, trackLine, unclaimed, useStoryItem, viewCollectWork, viewShowWork, weekBonusReward, weekBonusState, weekLeftText } from "../../../shared/story/core.js";
 import { petNameOpen } from "../../../shared/story/pet_name.js";
 import { itemDesc, storyState } from "../../../shared/story/state.js";
 import { pocketName } from "../../../shared/cellar/items.js";
@@ -79,7 +79,9 @@ export function goStep(step) {
 
 // ---------- 每次 updateStatus：看有沒有新的書、做完的任務（ui_core 的 HOOKS.status 叫） ----------
 // 第一次（剛進館）不跳提示，只標「新」：新的一天的東西由公佈欄說
-let warm = false, queue = [], ticking = false;
+let warm = false, queue = [], ticking = false, askChips = false, owedDay = "", settling = false, chipWait = null, chipMiss = 0; // askChips：有剛做完的要去領；owedDay：哪天問過之前的；settling：正在問；chipWait：沒問成，等著再試；chipMiss：連續幾次沒問成
+const CHIP_AGAIN = [5, 15, 60]; // 連續沒問成，隔幾分鐘再試；第三次以後都是最後那個
+const chipHeld = () => !!(UI.saveHold || UI.needHold); // 這時候 persist 不會存
 export function storyTick() {
   if (!on()) { trackBar(); roomTaskBar(); return; }
   voteSync();
@@ -102,7 +104,9 @@ export function storyTick() {
   const seen = clueSync(P, STORY_LIB, today); // 線索 → 你看懂了（集齊才有事件）
   if (seen.length) { seen.forEach(() => markFresh(P, "origin", FRESH_KEY.understood, UI.screen)); markFreshNav(); cards.push(...seen); persist(); }
   if (warm) sceneTick(STORY_LIB); // 幕（12-18）：那天起進館就演，照順序補演
-  if (warm && ev.some(e => e.type === "storyTask" && STORY_TASKS[e.task.kind] && STORY_TASKS[e.task.kind].chip)) settleChips(); // 賭場、銀行、餐車、參觀、送佩佩的任務做完了：去領籌碼（伺服器自己再看做過沒有）
+  const chipDone = ev.some(e => e.type === "storyTask" && STORY_TASKS[e.task.kind] && STORY_TASKS[e.task.kind].chip); if (chipDone && !warm) askChips = true;
+  if (UI.net && NET.loggedIn && !settling && !chipWait && !(warm && chipDone) && (askChips || owedDay !== today)) { if (askChips || casTaskAsk(P, today)) settleChips(true); else owedDay = today; } // 之前沒領到的（資金不夠、斷線、剛好過五點）：每天問壹次
+  if (warm && chipDone) settleChips(); // 賭場、銀行、餐車、參觀、送佩佩的任務做完了：去領籌碼（伺服器自己再看做過沒有）
   if (ev.length) {
     ev.forEach(e => { if (e.type === "storyBook") markFresh(P, "origin", "story:" + e.book.id, UI.screen); });
     if (warm) queue.push(...ev);
@@ -152,19 +156,28 @@ export function actDone(kind, key) {
 ADDONS.petOpen = () => (on() ? petNameOpen(UI.petLib || STORY_LIB, todayStr()) : null); // 大廳門口打字的畫面（rooms/lobby/lobby_pet.js）；UI.petLib 只有看範例的時候有
 ADDONS.actDone = actDone;
 ADDONS.sceneCard = reader => sceneCard(STORY_LIB, reader); // 圖書館書櫃館藏裡的「幕」（ui_origin.js） // 公佈欄（ui_board.js）透過 ADDONS 叫，不 import 這支
-let settling = false;
 // 跟伺服器領籌碼：每日任務（賭場、銀行、餐車、參觀、送佩佩，壹天最多 2 個）和每週積分的籌碼、禮盒。博物館資金出，不夠就先不付，下次再領
+// 沒問成（斷線、存檔沒送到）：不算問過，等壹下再試，越隔越久（CHIP_AGAIN）。正在問的時候又做完壹件：問完再去壹次
 export async function settleChips(quiet) {
-  if (settling || !UI.net || !NET.loggedIn) return;
-  settling = true;
+  if (!UI.net || !NET.loggedIn) return;
+  if (settling) { askChips = true; return; }
+  settling = true; askChips = false; const day = todayStr(); let asked = false;
   try {
-    await NET.flush().catch(() => {}); // 伺服器要先看到存檔裡做完了
+    const held = chipHeld(); persist(); // 剛判定做完的，這時還沒放進要送的存檔：不先放，伺服器看到的是舊的
+    if (!(await NET.saved())) throw new Error("存檔還沒送到"); // 等壹下再試
+    const saved = !held && !chipHeld(); // 只看這壹次送到了沒。不要看 NET.unsaved：等的時候 storyTick 又會存壹次，看它就永遠算沒送到（12-25）
     const r = await NET.call("casino", { act: "taskChips" });
     if (r && r.got > 0) { snd("coin"); note(`Yuga Bot 撥給你 ${r.got.toLocaleString("en-US")} 籌碼（每日任務、每週積分）`, "good", 6000); }
-    else if (r && r.short && !quiet) note("博物館資金現在吃緊，籌碼晚點再領（不會不見）。");
+    else if (r && r.short && !quiet) note(`博物館資金現在吃緊，籌碼晚點再領。之後進館會自己補：每日任務 ${CAS_TASK_BACK} 天內、每週積分 ${NUM.story.pts.mileWeeks} 週內。`);
+    if (saved && r && r.ok && !r.short) { chipClear(P, day, r.seen); persist(); } // 存檔沒送到就不拿掉：伺服器看的是舊的，會把那天整個當成結清
     if (r && typeof r.chips === "number") setChips(r.chips);
-  } catch (e) { /* 下次再領 */ }
-  finally { settling = false; }
+    asked = saved && !!(r && r.ok);
+  } catch (e) { /* 等壹下再試 */ }
+  finally {
+    settling = false; clearTimeout(chipWait); chipWait = null;
+    if (asked) { owedDay = day; chipMiss = 0; if (askChips) setTimeout(storyTick, 0); }
+    else { askChips = true; chipWait = setTimeout(() => { chipWait = null; storyTick(); }, CHIP_AGAIN[Math.min(chipMiss++, CHIP_AGAIN.length - 1)] * 60000); }
+  }
 }
 // 「你看懂了」壹張壹張來，按了才換下壹張（翊文 11-09：「看懂會說你看懂了什麼」）。
 // 載入存檔時就會集齊，那時還在標題畫面，要等進到遊戲才跳，不然玩家看不到
@@ -227,34 +240,38 @@ export function giverTaskLine(giver, room) { // room：說話的地方（賭場 
   const g = giverPick(d.daily, giver, t => taskDone(P, t), room, W); if (!g) return null;
   return { text: g.text, done: g.done, name: giverName(giver), id: g.task.id };
 }
+// 檢查用（只在開發版，網址加 ?taskbar）：今天這個廳沒有任務，也出壹條最長的範例。不然要剛好排到那個廳的任務才量得到有沒有蓋住東西
+const RT_ROOMS = ["workshop", "commission", "fusion", "pillow", "gallery", "origin", "cellar", "casino", "bank"]; // shared/story/core.js 的 taskGo 會去的廳
+const rtSample = room => (import.meta.env.DEV && /[?&]taskbar\b/.test(location.search) && RT_ROOMS.includes(room) ? { head: "這裡有任務：範例任務，字寫長壹點看放不放得下", tail: "（0／3）　還有 2 個", gl: "範例的人：這裡是交代人說的話，也寫長壹點" } : null);
 const RT_SKIP = {}; // 關掉的：「房間|狀態」→ 今天的日期
 function roomTaskBar() {
   let el = document.getElementById("rtk");
   const hide = () => { if (el) el.hidden = true; };
   const W = on() ? curWeek() : null, room = UI.screen, d = W ? todayOf(W) : null;
-  if (!W || W.past || !d || !room || room === "lobby" || UI.screen === "title") { hide(); return; }
-  const mine = d.daily.concat(W.weekly).filter(t => { const g = taskGo(t, W); return g && g.room === room; });
+  const fake = rtSample(room);
+  if (!fake && (!W || W.past || !d || !room || room === "lobby" || room === "crate" || UI.screen === "title")) { hide(); return; } // 地下的畫面蓋滿整個視窗，這條在底下看不到也按不到（12-25）
+  const mine = fake ? [] : d.daily.concat(W.weekly).filter(t => { const g = taskGo(t, W); return g && g.room === room; });
   if (UI.params && UI.params.tab === "map") mine.sort((a, b) => Number(b.kind === "map") - Number(a.kind === "map")); // 在地圖頁：先講地圖的那個
   const pend = mine.filter(t => !taskDone(P, t)), got = mine.filter(t => taskDone(P, t) && !((storyState(P).tasks[t.id] || {}).claimed));
-  const state = pend.length ? "todo" : got.length ? "done" : "";
+  const state = fake || pend.length ? "todo" : got.length ? "done" : "";
   const day = todayStr();
   if (!state || RT_SKIP[room + "|" + state] === day) { hide(); return; }
   if (!el) {
     el = h("div", { id: "rtk", class: "rtk", role: "status" });
     document.body.append(el);
   }
-  const t = pend[0] || got[0], n = taskCount(P, W, t), tgt = taskTarget(t, W);
+  const t = pend[0] || got[0] || {}, n = fake ? 0 : taskCount(P, W, t), tgt = fake ? 0 : taskTarget(t, W);
   // 字拆兩段：前段太長時用「…」收，後段（進度、還有幾個）一定排得出來（手機只排一行，12-18）
-  const head = pend.length ? `這裡有任務：${taskText(t, W)}` : `完成 +${taskPts(t) || 0} 分${got.length > 1 ? `（共 ${got.length} 個）` : ""}・到任務板領獎勵`;
-  const tail = pend.length ? `（${n}／${tgt}）${pend.length > 1 ? `　還有 ${pend.length - 1} 個` : ""}` : "";
+  const head = fake ? fake.head : pend.length ? `這裡有任務：${taskText(t, W)}` : `完成 +${taskPts(t) || 0} 分${got.length > 1 ? `（共 ${got.length} 個）` : ""}・到任務板領獎勵`;
+  const tail = fake ? fake.tail : pend.length ? `（${n}／${tgt}）${pend.length > 1 ? `　還有 ${pend.length - 1} 個` : ""}` : "";
   const text = head + tail;
-  const gl = t.giver && t.says && t.giver !== "yuga" ? `${giverName(t.giver)}：${state === "done" && t.done ? t.done : t.says}` : "", gid = gl ? t.giver : ""; // 交代人在這個房間多說壹句（Yuga 的話荷官在賭場自己說）
+  const gl = fake ? fake.gl : t.giver && t.says && t.giver !== "yuga" ? `${giverName(t.giver)}：${state === "done" && t.done ? t.done : t.says}` : "", gid = gl && !fake ? t.giver : ""; // 交代人在這個房間多說壹句（Yuga 的話荷官在賭場自己說）
   const key = state + "|" + text + "|" + gl;
   if (el.dataset.k !== key || el.dataset.room !== room) {
     el.dataset.k = key; el.dataset.room = room;
     el.className = "rtk " + state;
     el.replaceChildren(
-      h("button", { type: "button", class: "rtk-main", onClick: () => PANELS.today && PANELS.today() }, icon(state === "done" ? "check" : "scroll"), h("span", { class: "rtk-col" }, h("span", { class: "rtk-t" }, h("span", { class: "rtk-h" }, head), tail ? h("span", { class: "rtk-n" }, tail) : null), gl ? h("small", { class: "rtk-g" }, giverTap(h("b", null, giverName(gid)), gid), gl.slice(giverName(gid).length)) : null), h("span", { class: "rtk-go", "aria-hidden": "true" }, "任務板 →")),
+      h("button", { type: "button", class: "rtk-main", onClick: () => PANELS.today && PANELS.today() }, icon(state === "done" ? "check" : "scroll"), h("span", { class: "rtk-col" }, h("span", { class: "rtk-t" }, h("span", { class: "rtk-h" }, head), tail ? h("span", { class: "rtk-n" }, tail) : null), gl ? h("small", { class: "rtk-g" }, fake ? gl : giverTap(h("b", null, giverName(gid)), gid), gl.slice(giverName(gid).length)) : null), h("span", { class: "rtk-go", "aria-hidden": "true" }, "任務板 →")),
       h("button", { type: "button", class: "rtk-x", "aria-label": "先關掉這條", title: "先關掉", onClick: () => { RT_SKIP[room + "|" + state] = day; el.hidden = true; } }, icon("close")));
   }
   el.hidden = false;
@@ -552,6 +569,7 @@ ADDONS.freshExtra = () => {
 const hiddenBook = (w, b) => !!(b.unlock && b.unlock.type === "scene") && bookState(P, w, b) === "locked";
 export const shownBooks = w => w.books.filter(b => !hiddenBook(w, b));
 export function openStoryBook(w, b, reader) {
+  document.dispatchEvent(new CustomEvent("pm-did", { detail: "read" }));
   const l = lineById(w, b.line);
   if (l && l.kind === "main" && b.big) sndFile("impact-boom", 0.55); // 大揭曉的那本（書上寫 big: true）先轟壹聲（11-16 翊文）
   if (l && l.kind === "main") sndFile(["film-reveal", "film-inspiring", "film-sad"][[...b.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 3], 0.45, { duck: true }); // 背景音樂先讓開（11-22）；主線劇情揭露：三首輪流（沒有情緒資料，用書 id 固定分配）（翊文 11-15、11-16）

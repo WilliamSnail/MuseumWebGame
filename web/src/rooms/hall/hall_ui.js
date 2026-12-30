@@ -22,6 +22,7 @@ import { hallDeco } from "../../panels/ui_signin.js";
 import { wornDeco } from "../../../../shared/social/signin.js";
 import { posterWall } from "../../panels/ui_themeshow.js";
 import { NET } from "../../core/net_firebase.js";
+import { needSaved } from "../../core/save_wait.js";
 import { ART_HOOKS, artMarketOpen, artShelf, collectOn, onArt } from "../ui_art.js";
 import { crowdText, hallNowBox, hallNowWatch, hallPeople } from "../ui_hallnow.js";
 import { hallGuestsBox, hallGuestsNew, hallGuestsWatch } from "../ui_visit.js";
@@ -91,7 +92,7 @@ function nextFlag(hs) {
 // ---------- 留言簿：三頁 ----------
 export function visitorCard(v) {
   const full = v.full ? `今天的靈感滿 ${NUM.visitorInspDay} 了` : "";
-  return say(v.story ? v.text : `「${v.text}」`, v.crowd ? `散客　${crowdText({ label: v.who, n: v.crowd })}` : v.who, v.gain ? `+${v.gain} 靈感` : full, v.story ? "story" : "");
+  return say(v.story ? v.text : `「${v.text}」`, v.crowd ? `${v.group && v.group !== v.who ? v.who + "・" : ""}散客　${crowdText({ label: v.group || v.who, n: v.crowd })}` : v.who, v.gain ? `+${v.gain} 靈感` : full, v.story ? "story" : "");
 }
 function visitorsPage() {
   const log = P.visitorLog;
@@ -125,7 +126,7 @@ const artPic = x => picture({ frame: wornDeco(P, "art"), title: x.title || x.id,
 // 探險報告掛上、換壹張、拿下來。存檔由伺服器改，改完它通知這邊重新讀、重畫
 async function hangReport(id) {
   try {
-    await NET.flush().catch(() => {});
+    await needSaved(NET);
     await NET.call("coopTrace", { act: "hang", id });
     note(id ? "掛到展廳了。" : "從展廳拿下來了。", "good"); snd("submit");
   } catch (e) { snd("error"); note(e.message || "沒辦法。", "bad"); }
@@ -153,7 +154,8 @@ function openWall() {
 function wallPics() {
   const box = h("div", { class: "xh-pics-in" }), rep = ADDONS.hallReport && ADDONS.hallReport(), show = ADDONS.hallShow && ADDONS.hallShow();
   const draw = () => { const art = myArt(), n = show && show.posters.length, more = art.length > 3;
-    box.replaceChildren(...art.slice(0, 3).map(artPic), ...[rep || myReports().length ? paper("探險報告", !rep ? "掛上" : rep.floors && rep.floors.length ? `B${Math.max(...rep.floors)}` : "打開", openWall) : null, n || more ? paper(n ? "辦過的展" : "全部的畫", n ? `${n} 場` : `${art.length} 幅`, openWall) : null].filter(Boolean)); };
+    const papers = [rep || myReports().length ? paper("探險報告", !rep ? "掛上" : rep.floors && rep.floors.length ? `B${Math.max(...rep.floors)}` : "打開", openWall) : null, n || more ? paper(n ? "辦過的展" : "全部的畫", n ? `${n} 場` : `${art.length} 幅`, openWall) : null].filter(Boolean);
+    box.replaceChildren(...art.slice(0, 3).map(artPic), ...(papers.length > 1 ? [h("div", { class: "xh-papers" }, papers)] : papers)); };
   if (!isFree(P) && collectOn()) { artMarketOpen(); onArt(draw); }
   draw();
   return box;
@@ -169,7 +171,7 @@ const narrow = () => matchMedia("(max-width: 1250px), (max-height: 700px)").matc
 let picked = null; // 點到的那壹座："main:2"
 function label(it) {
   const nm = it.kind === "pepe" ? pepeNm(it.key) : null, t = itemTitle(it);
-  return { lie: it.kind !== "pillow" && it.pick.姿勢 === "躺平", html: itemHTML(it, it.kind === "pepe" ? { fx: true } : {}), name: t, tip: nm && nm.name ? `${nm.name}（${t}）` : t,
+  return { soft: it.kind === "pillow", lie: it.kind !== "pillow" && it.pick.姿勢 === "躺平", html: itemHTML(it, it.kind === "pepe" ? { fx: true } : {}), name: t, tip: nm && nm.name ? `${nm.name}（${t}）` : t,
     title: [nm && nm.name ? nm.name : (nm && nm.blank && pnmPlate(it.key, { mini: true })) || (it.kind === "pillow" ? t : plateText(t)), nm && nm.stamp ? pnmStamp() : null],
     sub: it.kind === "pillow" ? describePillow(it.key).printed : [rdot(it.kind === "failed" ? FAILED : it.pick[ROLLED]), " ", it.kind === "failed" ? "失敗作" : it.pick[ROLLED]] };
 }

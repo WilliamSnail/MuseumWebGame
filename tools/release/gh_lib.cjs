@@ -12,6 +12,8 @@
 //   waitRun(id, opts)            輪詢到跑完：回傳 { ok, status, conclusion, url, timedOut }。
 //                                不用 gh run watch（11-16：它會中途斷掉、非零結束，PR 600、620、627 明明部署成功卻被判失敗）。
 //                                查狀態遇到網路短暫錯誤會重試（連續 maxErrors 次才放棄）；opts 可換 fetchState／sleep（測試用）
+//                                queueFree：排隊的時間不算進 maxMs（queueCapMs 另外擋排太久）；onWait 每查一次叫一次
+//                                dispatch 的 opts.wait 原樣傳給這裡
 //   waitDeploy(sha, id, opts)    等部署：id 那次被後一次取消（deploy.yml 只留最後一個在排隊），就改等比它新、包含 sha 的那次。
 //                                回傳 waitRun 的結果加 { id, sha, moved }（moved＝換過幾次；真的沒有下一次才算被取消）
 //   runLog(id)                   那壹次的完整紀錄（字串）
@@ -37,23 +39,28 @@ const runState = id => {
   if (!j.status) throw new Error("查不到 run " + id + " 的狀態：" + r.out.slice(0, 100));
   return j;
 };
-const RUN_OK = ["success", "skipped", "neutral"];
+const RUN_OK = ["success", "skipped", "neutral"], IN_LINE = ["queued", "pending", "waiting", "requested"]; // 還沒輪到的幾種狀態
 const runVerdict = st => !st || st.status !== "completed" ? "wait" : RUN_OK.includes(st.conclusion) ? "ok" : "fail";
 function waitRun(id, opts = {}) {
   const fetchState = opts.fetchState || runState, nap = opts.sleep || sleep;
   const every = opts.intervalMs || 10000, maxMs = opts.maxMs || 20 * 60 * 1000, maxErrors = opts.maxErrors || 6;
   const queueMaxMs = opts.queueMaxMs || 0; // 壹直排隊（queued）超過這麼久就回 stuck（11-17：固定動作排隊卡了壹小時）；0＝不管
   const url = `https://github.com/${REPO}/actions/runs/${id}`;
-  let waited = 0, errs = 0, last = null, queued = 0;
+  let waited = 0, errs = 0, last = null, queued = 0, lined = 0; // lined：總共排了多久（queueFree 的時候不算進 waited）
+  const gaveUp = () => ({ ok: false, status: last ? last.status : "unknown", conclusion: null, url, timedOut: true, waitedMs: waited, queuedMs: lined });
   for (;;) {
     try { last = fetchState(id); errs = 0; }
     catch (e) { if (++errs >= maxErrors) throw new Error(`查 run ${id} 的狀態連續失敗 ${errs} 次：${e.message}`); }
     const v = runVerdict(last);
     if (v !== "wait") return { ok: v === "ok", status: last.status, conclusion: last.conclusion, url, timedOut: false };
-    if (waited >= maxMs) return { ok: false, status: last ? last.status : "unknown", conclusion: null, url, timedOut: true };
+    if (waited >= maxMs || (opts.queueCapMs && lined >= opts.queueCapMs)) return gaveUp();
     if (last && last.status === "queued") queued += every; else queued = 0;
     if (queueMaxMs && queued > queueMaxMs) return { ok: false, status: "queued", conclusion: null, url, timedOut: false, stuck: true };
-    nap(every); waited += every;
+    nap(every);
+    const inLine = !!last && IN_LINE.includes(last.status);
+    if (inLine) lined += every;
+    if (!inLine || !opts.queueFree) waited += every;
+    if (opts.onWait) opts.onWait({ status: last ? last.status : "unknown", inLine, waitedMs: waited, queuedMs: lined });
   }
 }
 
@@ -91,8 +98,8 @@ function dispatchOnce(wf, inputs = {}, opts = {}) {
   const url = `https://github.com/${REPO}/actions/runs/${id}`;
   if (opts.onId) opts.onId(id, url);
   const q = opts.queueMin === 0 ? 0 : (opts.queueMin || 10) * 60 * 1000;
-  const w = (opts.waitRun || waitRun)(id, { intervalMs: 10000, queueMaxMs: q, maxMs: opts.maxMs });
-  return { id, url, ok: w.ok, stuck: !!w.stuck, late: !!w.timedOut }; // late：等到時間到了它還在跑
+  const w = (opts.waitRun || waitRun)(id, Object.assign({ intervalMs: 10000, queueMaxMs: q, maxMs: opts.maxMs }, opts.wait));
+  return { id, url, ok: w.ok, stuck: !!w.stuck, late: !!w.timedOut, conclusion: w.conclusion || null, waitedMs: w.waitedMs || 0, queuedMs: w.queuedMs || 0 }; // late：等到時間到了它還沒跑完
 }
 const runLog = id => ghRun(["run", "view", String(id), "--repo", REPO, "--log"], { ok: true }).stdout || "";
 

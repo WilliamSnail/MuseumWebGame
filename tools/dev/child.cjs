@@ -69,13 +69,13 @@ function myEmu(argv = process.argv, root = nodePath.join(__dirname, "..", ".."),
   return null;
 }
 function stopEmu(set) { cp.spawnSync(process.execPath, [nodePath.join(__dirname, "emu", "local_game.cjs"), "--set", String(set), "--stop"], hide({ stdio: "inherit", timeout: 90000 })); }
-const MAX_BR = 3, GATE_MS = 30 * 60000, BR_GB = 2.5; // BR_GB：12-23 量到三組各 2.0、2.7、3.0 GB；以前只看開之前剩多少，三組一起開就剩 3.6 GB
+const MAX_BR = 3, GATE_MS = 30 * 60000, BR_GB = 1.5; // BR_GB：一個瀏覽器先算多少。12-28 關掉上一頁快取後連開 10 個畫面最多 1.1～1.3 GB（之前 2.7～3.4）。以前只看開之前剩多少，三組一起開就剩 3.6 GB
 function liveProfiles(root) {
   let names = []; try { names = fs.readdirSync(root); } catch (e) { return []; }
   return names.filter(n => PREFIX.test(n)).map(n => { try { return { dir: nodePath.join(root, n), own: +fs.readFileSync(nodePath.join(root, n, ".owner"), "utf8") }; } catch (e) { return null; } }).filter(x => x && x.own > 0 && alive(x.own));
 }
 function browserGate(args, o = {}) {
-  const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || (process.env.CI && !o.force)) return 0;
+  const list = Array.isArray(args) ? args.map(String) : [], a = list.find(x => x.startsWith("--user-data-dir=")); if (!a || !list.some(x => x.startsWith("--headless")) || ((process.env.CI || process.env.MUSEUM_BOX_REMOTE) && !o.force)) return 0; // Homelab-testbed 有自己的鎖和記憶體下限（box_remote.cjs），照共用桌機的 7.5 GB 永遠等不到
   const prof = a.slice(16), root = nodePath.dirname(prof), H = require("./heavy.cjs"), free = o.free || H.freeGB, max = o.max || MAX_BR, begin = Date.now(), line = o.line || nodePath.join(root, "museum_browser_wait"), mineTicket = nodePath.join(line, process.pid + ".json"); let told = 0, lowSince = 0;
   const say = o.say || (t => console.error(t));
   const leave = () => { try { fs.unlinkSync(mineTicket); } catch (e) { /* 沒登記到，或已經刪了 */ } };
@@ -99,10 +99,16 @@ const KEEP_PRI = ["--disable-renderer-backgrounding", "--disable-backgrounding-o
 // 只要壹頁空白的（12-24）：Edge 就算給新的資料夾，也會自己登入 Windows 的帳號、跳出同步的視窗、載入擴充功能。
 //   真的不登入的是關掉下面兩個功能（量過：登入的帳號從 1 個變 0 個）；--allow-browser-signin=false 名字很像，實際開了沒有用
 const BLANK = ["--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-sync"], NO_SIGNIN = "msForceBrowserSignIn,msImplicitSignin", FEAT = "--disable-features=";
+// 上一頁快取也關掉（12-28）：工具一直在同一個分頁換網址，看過的頁整頁留著，疊到 8 個左右，多吃約 2 GB
+const NO_BFCACHE = "BackForwardCache";
+// Homelab-testbed 接了內顯（12-28）：不帶下面這兩個，瀏覽器用處理器畫，賽馬會自己換成平面版。
+// 呼叫的人自己指定了怎麼畫（例如量版面的帶 swiftshader）就照他的
+const BOX_GPU = ["--use-angle=gl-egl", "--ignore-gpu-blocklist"], OWN_GPU = /^--(use-angle|use-gl|disable-gpu|enable-unsafe-swiftshader)/;
+const boxGpu = (args, env = process.env) => (env.MUSEUM_BOX_REMOTE && !args.some(x => OWN_GPU.test(String(x))) && fs.existsSync(env.MUSEUM_RENDER_NODE || "/dev/dri/renderD128") ? BOX_GPU : []);
 // 每個無頭瀏覽器都補這些。--disable-features 寫兩次只認後面那個，所以呼叫的人自己有寫就併成壹個
-function browserArgs(args) {
+function browserArgs(args, env = process.env) {
   const own = args.map(String).filter(x => x.startsWith(FEAT)).map(x => x.slice(FEAT.length)), rest = args.filter(x => !String(x).startsWith(FEAT));
-  return KEEP_PRI.concat(BLANK).filter(x => !rest.includes(x)).concat(FEAT + [NO_SIGNIN].concat(own).join(","), rest);
+  return KEEP_PRI.concat(BLANK, boxGpu(args, env)).filter(x => !rest.includes(x)).concat(FEAT + [NO_SIGNIN, NO_BFCACHE].concat(own).join(","), rest);
 }
 const headless = args => Array.isArray(args) && args.some(x => String(x).startsWith("--headless")) && args.some(x => String(x).startsWith("--user-data-dir="));
 const openGated = fn => (cmd, args, ...rest) => { if (!headless(args)) return fn(cmd, args, ...rest); browserGate(args); return fn(cmd, browserArgs(args), ...rest); };

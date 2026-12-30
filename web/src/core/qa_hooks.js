@@ -10,12 +10,12 @@
 //    網址加 &qa=crate（要放在 # 前面，跟 ?user= 壹起用）：登入後自己跳過選職業、公佈欄、提示卡，直接到那個畫面；到了 window.__qaReady 會是 true（翊文 12-22：「測試用的介面沒有什麼工具可以跳過壹些可以跳過的，直接測試要測試的部分嗎」）
 //      要連擋路的東西壹起測，就不要加 qa=，照玩家的路走
 //    __qa.go("crate")                         直接換畫面（畫面的代號，例如 crate、gallery）
-//    __qa.NET、__qa.me()、__qa.P()            網路層、目前登入的人、現在這位參觀者的存檔
+//    __qa.NET、__qa.me()、__qa.P()、__qa.SAVE()  網路層、目前登入的人、現在這位參觀者的存檔、整份存檔（簽到在這裡）
 // ================================================================
 import { NOW_CLOCK } from "../../../shared/core/logic_base.js";
 import { setNowClock } from "../../../shared/core/logic.js";
 import { NET } from "./net_firebase.js";
-import { P, go } from "./ui_core.js";
+import { P, SAVE, go } from "./ui_core.js";
 
 const W = ms => new Promise(r => setTimeout(r, ms));
 const vis = el => el.getBoundingClientRect().width > 0;
@@ -35,7 +35,7 @@ async function enter(room, mode) {
   return true;
 }
 function as(name) { try { sessionStorage.clear(); } catch (e) { /* 沒關係 */ } location.href = `${location.pathname}?user=${encodeURIComponent(name)}`; }
-async function casino(data) { try { await NET.flush(); } catch (e) { /* 沒存檔要送 */ } const r = await NET.call("casino", data); return r; }
+async function casino(data) { await NET.saved(); const r = await NET.call("casino", data); return r; }
 let REAL = null; // 撥之前的時鐘（登入後是伺服器時間）：撥日期是在它上面加，不會自己呼叫自己
 function date(days) {
   if (!REAL) REAL = NOW_CLOCK || (() => performance.timeOrigin + performance.now());
@@ -43,7 +43,7 @@ function date(days) {
   setNowClock(days ? () => real() + off : real);
 }
 
-window.__qa = { go, NET, enter, as, casino, date, me: () => NET.me, P: () => P };
+window.__qa = { go, NET, enter, as, casino, date, me: () => NET.me, P: () => P, SAVE: () => SAVE };
 
 // 直達：&qa=畫面
 const straight = new URLSearchParams(location.search).get("qa");
@@ -55,5 +55,5 @@ if (straight) (async () => {
     if (jm) { const l = [...jm.querySelectorAll("button")].filter(see); b = l.find(k => /知道了/.test(k.textContent)) || l[Math.min(3, l.length - 1)]; }
     if (b) { if (!jm && n === b) b = [...b.parentElement.children].pop(); b.click(); quiet = 0; } else quiet++; await W(350);
   }
-  go(straight); window.__qaReady = true;
+  if (document.body.dataset.screen !== straight) go(straight); window.__qaReady = true; // 已經在那裡就不要再跳：重整後遊戲自己接回地下，再 go 一次會把那頁拆掉、送出離隊（12-24）
 })();

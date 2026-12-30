@@ -15,10 +15,11 @@
 import { NUM } from "../../../shared/core/config.js";
 import { HAT_MATS } from "../../../shared/social/hatcraft.js";
 import { ART } from "./art.js";
+import { HAT_FIT } from "./hat_fit.js";
 import { $$, btn, cicon, h, snd } from "./ui_dom.js";
 
 export const HAT_LOW = NUM.hats.low; // 這個以下寫「快壞了」
-export const HAT_FROM = "簽到、每日任務、地下收藏庫走贏"; // 帽布去哪裡拿
+export const HAT_FROM = "簽到、每日任務、地下收藏庫走贏、開寶箱"; // 帽布去哪裡拿
 export const hatState = pct => (pct <= 0 ? "out" : pct <= HAT_LOW ? "low" : "ok");
 export const hatSay = pct => (pct <= 0 ? "壞了" : `${pct}%${pct <= HAT_LOW ? "，快壞了" : ""}`);
 
@@ -30,19 +31,16 @@ export function hatTag(pct, o = {}) {
   return h("span", { class: `hattag ${st}${o.right ? " right" : ""}${o.stack ? " stack" : ""}`, role: "img", "aria-label": `耐久度 ${hatSay(pct)}` },
     h("span", { class: "hattag-in" }, h("b", null, st === "out" ? "壞了" : `${pct}%`), st === "low" && !o.short ? h("small", null, "快壞了") : null));
 }
-// 只有帽子的小圖。帽子有寬有高（皇冠矮、巫師帽尖），所以量壹次實際大小、置中裁好，每種只量壹次
-const fitted = new Map();
-function fitHat(name) {
-  if (!fitted.has(name)) {
-    const box = h("div", { style: "position:fixed;left:-999px;top:0;width:100px;height:100px;visibility:hidden", html: ART.hatPic(name) }), svg = box.firstElementChild;
-    document.body.append(box);
-    const b = svg.getBBox(), m = Math.max(b.width, b.height) + 8; box.remove();
-    if (b.width) svg.setAttribute("viewBox", [b.x + b.width / 2 - m / 2, b.y + b.height / 2 - m / 2, m, m].map(v => Math.round(v * 10) / 10).join(" "));
-    fitted.set(name, svg.outerHTML);
-  }
-  return fitted.get(name);
+// 只有帽子的小圖（給名字就畫）。帽子有寬有高（皇冠矮、巫師帽尖），實際多大寫在 hat_fit.js
+//   hatSvg(name, w, h, { area, mid })  放進 w×h 的框，底邊貼著框底、左右置中；area：圍起來的面積最多多大（壹排帽子給壹樣的，看起來就壹樣大）；mid：上下也置中
+//   hatPic(name)   正方形的小圖。HAT_EVEN：手作坊格子的大小（美術統籌 12-24：最寬 64、最高 54，面積差在 15% 以內）
+const n1 = v => Math.round(v * 100) / 100;
+export function hatSvg(name, w, H, o = {}) {
+  const [x0, y0, x1, y1, area, light] = HAT_FIT[name] || [-50, -66, 50, 10, 5000, 0], s = Math.min(w / (x1 - x0), H / (y1 - y0), Math.sqrt((o.area || 1e9) / area)), low = o.mid ? (H + (y1 - y0) * s) / 2 : H;
+  return `<svg viewBox="0 0 ${w} ${H}" class="${light ? "light" : ""}" aria-hidden="true"><g transform="translate(${n1(w / 2)} ${n1(low)}) scale(${n1(s)}) translate(${n1(-(x0 + x1) / 2)} ${n1(-y1)}) translate(-100 0)">${ART.hatOnly(name, 0)}</g></svg>`;
 }
-export const hatPic = (name, cls = "") => h("span", { class: "hatpic " + cls, "aria-hidden": "true", html: fitHat(name) });
+export const HAT_EVEN = { w: 64, h: 54, area: 1280 };
+export const hatPic = (name, cls = "") => h("span", { class: "hatpic " + cls, "aria-hidden": "true", html: hatSvg(name, 44, 44, { mid: true }) });
 export const hatMats = m => h("span", { class: "hatmats" }, h("span", null, cicon("hatCloth"), `帽布 ${m.cloth}`), m.button == null ? null : h("span", null, cicon("hatButton"), `帽扣 ${m.button}`));
 export const hatCost = (cloth, button) => hatMats({ cloth, button: button || null });
 // o.last："to" 做完變成剩最後壹次；"from" 剩最後壹次的用掉了

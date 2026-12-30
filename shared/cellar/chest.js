@@ -21,8 +21,8 @@ export const CHEST_TEXT = {
     low: ["箱子打開的時候，裡面的東西好像已經等很久了。是好東西，但你不太敢多看。", "裡面是壹疊速寫。最後壹張畫的是你們現在的樣子。"],
   },
   odd: {
-    ok: ["箱子是空的。蓋子內側寫著日期，是明天。", "裡面只有壹隻手套，跟招領箱裡那隻剛好是壹對。", "打開的時候，樓上傳來壹聲很輕的敲門聲。"],
-    low: ["箱子是空的。可是你們都聽見裡面有東西在呼吸。", "裡面是壹面小鏡子。鏡子裡少了壹個人。"],
+    ok: ["蓋子內側寫著日期，是明天。", "裡面只有壹個衣架，還在輕輕晃。", "打開的時候，樓上傳來壹聲很輕的敲門聲。"],
+    low: ["箱子開著。你們都聽見裡面有東西在呼吸。", "裡面是壹面小鏡子。鏡子裡少了壹個人。"],
   },
   bad: {
     ok: ["蓋子彈開，壹陣灰撲了大家壹臉。", "箱子裡塞滿了寫著「不要打開」的紙條。每壹張的字跡都不壹樣。"],
@@ -30,8 +30,8 @@ export const CHEST_TEXT = {
   },
 };
 // 這場的箱子裡是什麼：{ chest: good｜odd｜bad, text, dim 理智低的時候看到的, san 壞的扣多少, item 好的裡面有哪壹樣道具 }。seed ＝ 日期＋場景＋誰（scene.js 的 scOpen）
-export function chestOf(seed) {
-  const M = NUM.cellarMap, r = mulberry32(hashStr(`chest:${seed}`)), x = r(), kind = x < M.chestOdds[0] ? "good" : x < M.chestOdds[0] + M.chestOdds[1] ? "odd" : "bad", T = CHEST_TEXT[kind], one = l => l[Math.floor(r() * l.length)];
+export function chestOf(seed, odds = NUM.cellarMap.chestOdds) {
+  const M = NUM.cellarMap, r = mulberry32(hashStr(`chest:${seed}`)), x = r(), kind = x < odds[0] ? "good" : x < odds[0] + odds[1] ? "odd" : "bad", T = CHEST_TEXT[kind], one = l => l[Math.floor(r() * l.length)];
   return { chest: kind, text: one(T.ok), dim: one(T.low), item: kind === "good" ? pocketPick(hashStr(`chestitem:${seed}`)) : null, san: kind === "bad" ? 1 + Math.floor(r() * +M.chestSan.split("D")[1]) : 0 };
 }
 // cells ＝ 走得到的空格 [{ x, y }]（scene.js 算好）

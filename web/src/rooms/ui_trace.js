@@ -6,8 +6,9 @@
 //  單人的畫面（ui_rooms_play.js）只留一個小接口：ADDONS.cellarTraces、cellarResolved、cellarZero、cellarFloorDone。
 // ================================================================
 import { fromKey, isFree, nowMs } from "../../../shared/core/logic.js";
-import { TRACE, SIGN_TEMPLATES, recentWisps, signText } from "../../../shared/coop/trace.js";
+import { TRACE, SIGN_TEMPLATES, recentWisps, signText, traceRoomKey } from "../../../shared/coop/trace.js";
 import { NET } from "../core/net_firebase.js";
+import { needSaved } from "../core/save_wait.js";
 import { ADDONS, P, itemHTML } from "../core/ui_core.js"; import { UI, btn, h, note, snd } from "../core/ui_dom.js";
 
 const CACHE_MS = 15000;
@@ -22,7 +23,8 @@ async function readCached(path, force) {
 const on = () => !!(UI.net && P && !isFree(P) && NET.me);
 
 // 一間房的痕跡：一塊一塊畫（留言牌、影子）。o.canSign：走過這一間了，可以留
-export function traceBox(roomId, o = {}) {
+export function traceBox(id, o = {}) {
+  const roomId = traceRoomKey(id); // 每天換的那場：路徑不能有「/」
   const box = h("div", { class: "tr-box" });
   if (!on()) return box;
   const meId = NET.me.id;
@@ -59,7 +61,7 @@ function signForm(roomId, done) {
   const send = async (t, w) => {
     wrap.replaceChildren(h("span", { class: "pt-hint" }, "釘上去……"));
     try {
-      await NET.flush().catch(() => {});
+      await needSaved(NET); // 伺服器要看我走過這間沒
       await NET.call("coopTrace", { act: "sign", room: roomId, tpl: t.id, word: w });
       snd("submit");
       note(`牌子留好了：「${signText(t.id, w)}」。每人最多 ${TRACE.signMax} 塊，舊的會被換掉。`, "good");
@@ -91,7 +93,7 @@ export async function claimMyLikes() {
   const n = await NET.read(`traces/likes/${NET.me.id}`);
   if (!(n > 0)) return;
   try {
-    await NET.flush().catch(() => {});
+    await needSaved(NET);
     const r = await NET.call("coopTrace", { act: "claim" });
     if (r && r.gain) note(`有館友讚了你的牌子：+${r.gain} 靈感。`, "good");
   } catch (e) { /* 下次再領 */ }
@@ -101,7 +103,7 @@ export async function claimMyLikes() {
 // 理智在這一間歸零：留一個影子（伺服器自己再看存檔）
 ADDONS.cellarZero = (room, choice) => {
   if (!on()) return;
-  NET.flush().catch(() => {}).then(() => NET.call("coopTrace", { act: "shadow", room: room.id, choice })).catch(() => {});
+  NET.flush().then(() => NET.call("coopTrace", { act: "shadow", room: room.id, choice })).catch(() => {}); // 存檔略過：在後面做，沒有人在等；存到了才留
 };
 // 走完一層：別人之後看得到你的佩佩走過去
 ADDONS.cellarFloorDone = (floor, keys, lent) => {

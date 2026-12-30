@@ -1,6 +1,6 @@
 // 瀏覽器檢查在 GitHub 上分份跑（tools/check/cloud_check.cjs，12-23）：不能漏畫面、少一份要算沒過、輸入不能塞指令
 const assert = require("assert"), fs = require("fs"), path = require("path");
-const { plan, deal, sum, limit, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
+const { plan, deal, sum, limit, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, CAS } = require("../../tools/check/cloud_check.cjs"), R = require("../../tools/check/ui_reach.cjs"), U = require("../../tools/check/ui_check.cjs");
 { const before = Object.keys(R.SIZES).join(); require("../../tools/check/ui_reach_live.cjs"); assert.strictEqual(Object.keys(R.SIZES).join(), before, "玩到一半那支多的大小放自己的表：寫進共用的表，平常每個畫面都會多量一種（12-24）"); }
 const got = p => p.flatMap(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")).sort(), ids = l => [...new Set(l.map(s => s.id))].sort();
 const cas = l => l.filter(x => x.startsWith("casino")).length; // 賭場的樣子
@@ -15,7 +15,7 @@ assert.deepStrictEqual(got(plan("reach")), R.SCREENS.filter(s => !s.named).map(R
   for (const id of ["pass:hats", "fusion2:hats", "workshop:hats:皇冠", "workshop:hats0:毛帽", "codex:hats:open", "crate:hatpick", "crate:hatson"]) assert.ok(R.SCREENS.some(x => x.id === id && !x.named), id + " 平常就要量到");
 }
 { const p = plan("reach").map(j => j.cmd[j.cmd.indexOf("--screens") + 1].split(",")); const slow = Math.max(...p.map(minutes)), avg = p.map(minutes).reduce((a, b) => a + b) / p.length;
-  assert.ok(Math.max(...p.map(cas)) <= 4, "賭場一個畫面有十七種樣子：要拆到好幾台，不然那台每次都超過時間（12-24）");
+  assert.ok(Math.max(...p.map(cas)) <= CAS, "賭場的樣子很多：要拆到好幾台，不然那台每次都超過時間（12-24）");
   assert.ok(LONG * SLOWEST <= STOP_MIN, `一台上限 ${LONG} 分鐘，遇到慢的機器（${SLOWEST} 倍）要 ${(LONG * SLOWEST).toFixed(1)} 分鐘，超過 ${STOP_MIN} 會被停掉：把 LONG 調低，不要加機器`);
   assert.ok(slow <= LONG, `最慢的那台估 ${slow.toFixed(1)} 分鐘，超過 ${LONG}（平均 ${avg.toFixed(1)}，開了 ${p.length} 台、最多 ${TOP} 台）：平均也快到上限，先看倍數是不是過時（reach_same.cjs --heavy），真的滿了再刪，從 ui_reach.cjs 的 SAME 上面那行開始看；平均還很低，才是分得不平均`); assert.ok(plan("reach").every(j => j.cmd.includes("--exact")), "只跑分到的那一種，不要連同一個畫面的其他樣子一起跑"); }
 assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id === "lobby").map(R.keyOf).sort(), "指名畫面＝它的每種樣子都量"); assert.throws(() => plan("reach", "沒有這個"), /沒有這個畫面/);
@@ -23,20 +23,21 @@ assert.deepStrictEqual(got(plan("reach", "lobby")), R.SCREENS.filter(s => s.id =
   const two = l => l.filter(x => x === 3).length < 2; assert.ok(deal([3, 3, 2, 2, 2], 2, x => x, two).every(two), "不行的放法不換（賭場不要擠在同一台）"); }
 { const { same, heavies } = require("../../tools/check/reach_same.cjs"), l = same([{ id: "甲", size: "p375", ms: 180000, keys: ["買", "賣"] }, { id: "乙", size: "p375", ms: 270000, keys: ["買"] }, { id: "乙", size: "d1707", ms: 270000, keys: ["買"], hit: ["買 ← 圖"] }]);
   assert.deepStrictEqual(l.map(o => [o.id, o.min, o.only, o.like, o.pct, o.bad.length]), [["乙", 3, [], "甲", 1, 1], ["甲", 1, ["賣"], "乙", .5, 0]], "哪幾種樣子重複（reach_same.cjs）：多餘的排前面，只有它抓到的問題要列出來");
-  // 倍數對照：平常的畫面一種 1 分鐘、同桌一種 3 分鐘＝3 倍；同一種樣子量兩遍的只算一次
-  const h = heavies([{ id: "lobby", size: "p375", ms: 180000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }, { id: "casino:同桌+下注", size: "p375", ms: 540000 }]);
-  assert.deepStrictEqual(h.map(o => [o.name.includes("同桌"), Math.round(o.real), o.n]), [[true, 3, 1], [false, 1, 1]], "表上的倍數跟量到的對照（--heavy）"); }
-{ // 全部量完自己提醒倍數過時：牌桌表上 1.8 倍、量到 3 倍要說；只有一兩種、差不到兩成的不說
-  const { stale } = require("../../tools/check/reach_same.cjs"), { HEAVY } = require("../../tools/check/cloud_check.cjs"), x = HEAVY.find(([re]) => re.test("casino:同桌+下注"))[1], mk = k => ["lobby", "roll", "book", ...["甲", "乙", "丙"].map(n => "casino:同桌+" + n)].map(id => ({ id, size: "p375", ms: 180000 * (/同桌/.test(id) ? x * k : 1) }));
+  // 倍數對照：平常的畫面一種 1 分鐘、抱枕室一種 3 分鐘＝3 倍；同一種樣子量兩遍的只算一次
+  const h = heavies([{ id: "lobby", size: "p375", ms: 180000 }, { id: "pillow+下注", size: "p375", ms: 540000 }, { id: "pillow+下注", size: "p375", ms: 540000 }]);
+  assert.deepStrictEqual(h.map(o => [o.name.includes("pillow"), Math.round(o.real), o.n]), [[true, 3, 1], [false, 1, 1]], "表上的倍數跟量到的對照（--heavy）"); }
+{ // 全部量完自己提醒倍數過時：表上的倍數跟量到的差很多要說；只有一兩種、差不到兩成的不說
+  const { stale } = require("../../tools/check/reach_same.cjs"), { HEAVY } = require("../../tools/check/cloud_check.cjs"), x = HEAVY.find(([re]) => re.test("pillow+下注"))[1], mk = k => ["lobby", "roll", "book", ...["甲", "乙", "丙"].map(n => "pillow+" + n)].map(id => ({ id, size: "p375", ms: 180000 * (/pillow/.test(id) ? x * k : 1) }));
   assert.deepStrictEqual([stale(mk(1.6)).length, stale(mk(.5)).length, stale(mk(1.1)).length, stale(mk(1.6).slice(0, 5)).length], [1, 1, 0, 0], "倍數差兩成以上要提醒"); assert.ok(/還有空位/.test(stale(mk(.5))[0]) && /超過時間/.test(stale(mk(1.6))[0])); }
 { // 同一頁量兩次的不量，接手的那種一定要在，不然就沒人量了
   const has = R.SCREENS.filter(s => !s.named).map(R.keyOf); for (const [a, b] of Object.entries(R.SAME)) { assert.ok(!has.includes(a), a + " 不用再量"); assert.ok(has.includes(b), a + " 靠 " + b + " 量，那個不見了：把 " + a + " 從 SAME 拿掉"); } }
-const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機", "立體動畫"].includes(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
+const mark = l => l.filter(x => x.name === "大標誌").length, noMark = l => l.filter(x => !["大標誌", "畫面交換", "減少動態", "檔案沒載到", "放著不動", "拚經濟電腦", "拚經濟手機", "換頁卡不卡"].includes(x.name) && !/^立體動畫\d$/.test(x.name)); // 賭場等待的大標誌是另外一支，跟著版面檢查跑
 assert.deepStrictEqual(got(noMark(plan("ui"))), ids(U.SCREENS.filter(s => !s.needLogin)), "版面檢查也是");
 assert.deepStrictEqual(plan("ui", "畫面交換").map(x => x.cmd[0]), ["tools/check/swap_check.cjs"]); assert.ok(plan("ui").some(x => x.name === "畫面交換"));
-assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); assert.strictEqual(plan("ui").filter(x => /^立體動畫/.test(x.name)).length, 1, "全部跑的時候只佔壹台");
-assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= 14, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
+assert.deepStrictEqual(plan("ui", "立體動畫:展廳亮燈").map(x => x.cmd.join(" ")), ["tools/check/fx_shot.cjs --out cloud_out/fx --only 展廳亮燈"], "指名壹種，只跑那種"); { const l = plan("ui").filter(x => /^立體動畫/.test(x.name)).map(x => x.cmd[x.cmd.indexOf("--only") + 1].split(",")); assert.deepStrictEqual(l.flat().sort(), Object.keys(require("../../tools/check/fx_shot.cjs").CASES).sort(), "拆成幾份，每一種剛好量一次"); assert.ok(l.length === 9 && plan("ui").filter(x => /個畫面/.test(x.name)).length >= 3, "拆出來的不搶量畫面的機器"); }
+assert.deepStrictEqual([mark(plan("ui")), plan("ui").length <= require("../../tools/check/cloud_check.cjs").SLOTS + 5 /* 立體動畫拆成九份，位子不夠就排一下 */, mark(plan("ui", "lobby")), plan("ui", "大標誌").length, mark(plan("ui", "大標誌")), mark(plan("reach"))], [1, true, 0, 1, 1, 0], "大標誌：全部跑的時候帶到，指名才單獨跑");
 assert.ok(plan("mid").length <= limit, `一起跑的走法超過 ${limit} 台：併進別組，或放進 ASKED（指名才跑）`); assert.strictEqual(plan("mid", "帽子甲").length, 1, "指名的走法叫得到");
+assert.deepStrictEqual(plan("mid", "腳本:bj_think").map(j => j.script), ["bj_think"], "指名的實測腳本"); assert.throws(() => plan("mid", "腳本:lib"), /walk/, "共用零件不能當腳本跑"); assert.throws(() => plan("mid", "腳本:bj_think,德州"), /混/);
 { const { SLOTS, slotted } = require("../../tools/check/cloud_check.cjs"), read = f => fs.readFileSync(path.join(__dirname, "../../.github/workflows", f), "utf8");
   for (const n of [0, 1, 7, 512]) assert.ok(slotted(plan("reach"), n).every(j => j.slot >= 0 && j.slot < SLOTS));
   assert.strictEqual(new Set(slotted(plan("reach"), 3).map(j => j.slot)).size, plan("reach").length, "單獨跑一組時每台各有位子");
@@ -53,9 +54,32 @@ assert.throws(() => plan("別的"), /其中一個/);
   w("a.txt", "# 1｜結束碼 0｜9 秒\n都過了"); w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: [], lost: [], n: 3 }]));
   assert.strictEqual(sum("reach", d, 1).ok, true); assert.strictEqual(sum("reach", d, 2).ok, false, "少一份就不能說沒問題");
   assert.deepStrictEqual([sum("reach", d, 1).less, sum("reach", d, 3).less], [0, 2], "少幾份說得出來"); w("a.txt", "# 1｜結束碼 null｜1020 秒\n.....\n✗ 17 分鐘還沒量完，先停，留下量到的。這一份：casino"); { const r = sum("reach", d, 1); assert.deepStrictEqual([r.ok, r.less, r.rows.length], [false, 1, 1], "量到一半的：算不完整，量到的留著"); assert.ok(r.lines.join("\n").includes("這一份：casino")); } w("a.txt", "# 1｜結束碼 0｜9 秒\n都過了");
-  w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過");
+  w("0.json", JSON.stringify([{ id: "lobby", size: "p375", hit: ["甲 ← 乙"], lost: [], n: 3 }])); assert.strictEqual(sum("reach", d, 1).ok, false, "有點不到的要算沒過"); assert.deepStrictEqual(sum("ui", d, 1).screens, [], "版面的畫面名字看印出來的行");
   w("0.json", "[]"); assert.strictEqual(sum("reach", d, 1).ok, false, "一次都沒量到不能算過");
   w("a.txt", "# 1｜結束碼 1｜9 秒\n✗ 壞了"); const r = sum("ui", d, 1); assert.ok(!r.ok && r.lines.join("\n").includes("✗ 壞了")); w("a.txt", "# 1｜結束碼 0｜9 秒\n⚠ 幾乎沒有字：a"); assert.ok(sum("ui", d, 1).lines.join("\n").includes("⚠ 幾乎沒有字"), "警告也要看得到"); fs.rmSync(d, { recursive: true, force: true }); }
+{ // 版面和點擊在同一次流程裡（12-28）：結果照種類分開拿；份數對不上是不完整，不是沒過
+  const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/browser-check.yml"), "utf8");
+  assert.ok(/name: out-\$\{\{ env\.KIND \}\}-\$\{\{ strategy\.job-index \}\}/.test(y) && /pattern: out-\$\{\{ env\.KIND \}\}-\*/.test(y), "上傳、下載都要帶種類");
+  const d = require("../tmp_dir.cjs").tmpDir("cloudmix_"), put = (n, t) => fs.writeFileSync(path.join(d, n), t);
+  for (let i = 0; i < 4; i++) put(i + ".txt", `# ${i + 1}（3 個畫面）｜結束碼 0｜9 秒\n沒有發現新問題`);
+  const more = sum("ui", d, 3); assert.ok(!more.ok && more.less > 0 && more.lines.join("").includes("分成 3 份，回來 4 份"), "多出來的要算不完整");
+  assert.ok(sum("ui", d, 5).less > 0 && sum("ui", d, 4).less === 0 && sum("ui", d, 4).ok);
+  fs.rmSync(d, { recursive: true, force: true });
+}
+{ // 貼標籤量畫面（12-28）：留言的那一段照跑一次。沒量完不能寫成過；傳來的怪字丟掉；同一個 PR 只留一則
+  const y = fs.readFileSync(path.join(__dirname, "../../.github/workflows/ui-check-label.yml"), "utf8").replace(/\r/g, "");
+  assert.ok(!/^\s*pull_request_target:/m.test(y) && !/actions\/checkout/.test(y.split("\n  reply:\n")[1]) && y.split("actions/checkout").length === 2 && /head\.repo\.full_name == github\.repository/.test(y));
+  const code = y.split("          script: |\n")[1].replace(/^ {12}/gm, ""), run = new (Object.getPrototypeOf(async () => {}).constructor)("github", "context", "process", code);
+  const go = async (env, comments) => { const said = []; const issues = { listComments: 0, createComment: async a => said.push(["new", a.body]), updateComment: async a => said.push(["edit", a.body]), removeLabel: async a => said.push(["unlabel", a.name]) };
+    await run({ rest: { issues }, paginate: async () => comments }, { payload: { pull_request: { number: 1 } }, repo: { owner: "o", repo: "r" }, serverUrl: "https://x", runId: 9 }, { env }); return said; };
+  (async () => {
+    let r = await go({ UI: "pass", REACH: "", SHA: "abcdef0123" }, []); assert.ok(r[0][0] === "new" && /版面：過/.test(r[0][1]) && /點擊：沒量完/.test(r[0][1]) && r[1][1] === "ui-check", r[0][1]);
+    r = await go({ UI: "fail", UI_SCREENS: "lobby,@someone [x](y),bank:股票", REACH: "incomplete", SHA: "a" }, [{ id: 5, user: { login: "github-actions[bot]" }, body: "<!-- ui-check -->\n舊的" }]);
+    assert.ok(r[0][0] === "edit" && r[0][1].includes("`lobby`、`bank:股票`") && !r[0][1].includes("@someone") && /點擊：沒量完/.test(r[0][1]), r[0][1]);
+    r = await go({ UI_RUN: "false", REACH_RUN: "true", REACH: "pass", REACH_PICK: "casino,casino:德州", SHA: "a" }, []); assert.ok(/版面：沒有要量的/.test(r[0][1]) && /點擊：過。量了 2 個：`casino`、`casino:德州`/.test(r[0][1]), r[0][1]);
+    r = await go({ UI_RUN: "true", UI: "pass", UI_PICK: "", SHA: "a" }, []); assert.ok(/版面：過。量了全部/.test(r[0][1]), r[0][1]);
+  })().catch(e => { console.error(e); process.exit(1); });
+}
 { // 撥時鐘（12-24）：會改整台電腦的時間，只能在 GitHub 的機器跑；指名才跑；它不量按鈕，不能說成「沒有量到」
   const W = require("../../tools/check/clock_walk.cjs"), at = W.TIMES.map(t => t.at);
   assert.ok(W.canSet({ GITHUB_ACTIONS: "true" }) === (process.platform === "win32") && !W.canSet({}), "自己的電腦上要拒絕"); assert.ok(at.every(t => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)) && String(at) === String([...at].sort()), "時間只能往後撥，不然登入會過期");
@@ -73,5 +97,13 @@ assert.throws(() => plan("別的"), /其中一個/);
   n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error(dark); }, keep), /沒有畫出來/); assert.strictEqual(n, 2, "只重開一次");
   n = 0; await assert.rejects(R.twice(async () => { n++; throw new Error("連不上"); }, keep), /連不上/); assert.strictEqual(n, 1, "別的錯不重開");
   assert.deepStrictEqual([require("../../tools/check/cloud_check.cjs").odd(["reach", "--screens", "crate", "--dry"]), require("../../tools/check/cloud_check.cjs").odd(["ui", "--photos", "x"])], [["--dry"], []], "不認得的選項要擋");
+  assert.deepStrictEqual(R.sameKind(["p360", "t1024", "d820", "t820", "d1366"]), [["p360", "t820"], ["t1024"], ["d820", "d1366"]], "平板橫拿不跟手機共用一個開著的網頁");
+  { // iPhone：挑哪一支、量到的有沒有問題
+    const I = require("../../tools/check/iphone_shot.cjs"), d = (name, udid) => ({ name, udid, isAvailable: true }), got = I.pick({ devices: { "com.apple.CoreSimulator.SimRuntime.iOS-26-2": [d("iPhone 17e", "舊")], "com.apple.CoreSimulator.SimRuntime.iOS-26-5": [d("iPhone 17e", "新"), d("iPhone 17 Pro", "x"), d("iPhone 17 Pro Max", "大")] } });
+    assert.deepStrictEqual(got.map(p => p.udid), ["新", "大"], "挑最新系統的小手機和大手機");
+    const good = { drawn: true, room: "codex", vh: 699, bar: { bottom: 699, miss: [] }, wide: 0, side: 0, back: 0, gl: "GPU", canvas: 0 };
+    assert.deepStrictEqual(I.judge(good), []);
+    for (const [bad, re] of [[{ bar: { bottom: 740, miss: [] } }, /看得到的範圍外面/], [{ bar: { bottom: 699, miss: ["任務"] } }, /按不到：任務/], [{ side: 9 }, /歪了/], [{ back: 40 }, /捲回最上面/], [{ gl: false }, /開不了立體/], [{ room: "title" }, /停在標題/], [{ need3d: true }, /沒有畫出來/], [{ drawn: false, nofile: "館門打不開" }, /館門打不開/]]) assert.ok(I.judge({ ...good, ...bad }).some(x => re.test(x)), String(re));
+  }
   console.log("cloud_check ok");
 })().catch(e => { console.error(e); process.exit(1); });

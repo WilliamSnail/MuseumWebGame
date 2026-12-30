@@ -84,16 +84,16 @@
   /* ---------- 底部分頁列（翊文 11-12 選 A） ---------- */
   #status .tabbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); flex: 0 0 100%; order: 9;
     border-top: 1px solid rgba(200,162,90,.45); background: linear-gradient(180deg, #2A1B12, #160E09); }
-  .tb-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border: 0; background: none;
+  .tb-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 3px 2px; border: 0; background: none;
     color: #D8C59A; font: inherit; font-size: var(--type-tiny, .75rem); letter-spacing: .04em; cursor: pointer; }
   .tb-btn[hidden] { display: none; }
-  .tb-btn > .ic { width: 28px; height: 28px; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+  .tb-btn > .ic { width: 32px; height: 32px; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
   .tb-btn > .ic svg { display: none; }
   .tb-btn[data-room="lobby"] > .ic { background-image: url(/lobby/nav-lobby.webp); }
   .tb-btn[data-room="casino"] > .ic { background-image: url(/lobby/nav-casino.webp); }
   .tb-today > .ic { background-image: url(/lobby/nav-today.webp); }
   .tb-pass > .ic { background-image: url(/lobby/nav-pass.webp); }
-  .tb-menu > .ic { background-image: url(/lobby/nav-menu.webp); width: 24px; height: 24px; margin: 2px 0; }
+  .tb-menu > .ic { background-image: url(/lobby/nav-menu.webp); }
   .tb-btn.on { color: #F3DFA6; }
   .tb-btn.on::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: #E3B95A; box-shadow: 0 0 8px rgba(227,185,90,.6); }
   .tb-n { position: absolute; top: 4px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font-size: var(--type-tiny, .75rem); line-height: 18px; font-weight: 700; text-align: center;
@@ -111,15 +111,15 @@
 }
 /* 直拿手機的銀行：上面這條往上滑走，高度全給銀行（翊文 12-24：「到銀行的時候，最上方那個狀態列可以先移動出去嗎? 讓整個介面只要顯示銀行的，省一些空間」）。
    只看 body 的 data-screen，不另外記開關：換到別的畫面、重新整理都會自己回來。手上的籌碼改寫在下單的地方（rooms/bank/bank_lead.js 的 cashTags）。
-   任務條在銀行本來就放在分頁鈕上面（bank_nav.css）；發作的牌子在最上面自己壹排，--nav-h 跟著加高，不蓋到頁籤。滑走的是 .st-row 和 .st-toggle，#status 本身不能有 transform */
+   任務條在這裡改放分頁鈕上面，下面空 48px 給它。只有上面整條滑走的時候才這樣放，平板直拿（600 寬）跟別的廳壹樣在最上面（12-25：以前平板也放下面，卻沒有空位，蓋住最後壹排）；發作的牌子在最上面自己壹排，--nav-h 跟著加高，不蓋到頁籤。滑走的是 .st-row 和 .st-toggle，#status 本身不能有 transform */
 @media (max-width: 560px) and (min-height: 501px) and (orientation: portrait) {
   :root { --safe-t: env(safe-area-inset-top, 0px); --sb-up: calc(var(--safe-t) + 70px); }
   :root:has(body[data-screen="bank"] #status) { --nav-h: var(--safe-t); } /* 寫到 #status：要贏過上面有任務條時的 100px */
   :root:has(body[data-screen="bank"] #status .st-bout:not(:empty)) { --nav-h: calc(var(--safe-t) + 46px); }
   :root:has(body[data-screen="bank"] #status) #nav { background: none; border: 0; box-shadow: none; } :root:has(body[data-screen="bank"] #status .st-bout:not(:empty)) #nav { background: #1B120C; }
+  body[data-screen="bank"] .rtk { top: auto; bottom: calc(var(--status-real, var(--status-h)) + 6px); }
   :root:has(body[data-screen="bank"]):has(#rtk:not([hidden])) .screen.bank-onescreen { padding-bottom: 48px; } /* 捲到最底，最後壹塊不要被任務條蓋住 */
   #status :is(.st-row, .st-toggle) { transition: transform .28s var(--ease), visibility 0s; }
   body[data-screen="bank"] #status :is(.st-row, .st-toggle) { transform: translateY(calc(var(--sb-up) * -1)); visibility: hidden; transition: transform .28s var(--ease), visibility 0s .28s; }
   body[data-screen="bank"] #status .st-bout:not(:empty) { display: flex; visibility: visible; position: absolute; left: 8px; top: calc(var(--sb-up) + var(--safe-t) + 3px); }
 }
-@media (prefers-reduced-motion: reduce) { #status :is(.st-row, .st-toggle), body[data-screen="bank"] #status :is(.st-row, .st-toggle) { transition: none; } }

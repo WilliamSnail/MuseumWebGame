@@ -21,7 +21,7 @@ export function holdemScore(cards) {
   const g = [];
   for (let r = 12; r >= 0; r--) if (cnt[r]) g.push([cnt[r], r]);
   g.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
-  const kick = (skip, n) => g.filter(x => !skip.includes(x[1])).map(x => x[1]).slice(0, n);
+  const kick = (skip, n) => g.map(x => x[1]).filter(r => !skip.includes(r)).sort((a, b) => b - a).slice(0, n); // 剩下的只看點數：湊得出三個對子的時候，第五張可能是單張（12-25 以前拿到第三個對子，平手判成輸）
   if (g[0][0] === 4) return hdEnc(7, [g[0][1]].concat(kick([g[0][1]], 1)));
   if (g[0][0] === 3 && g[1] && g[1][0] >= 2) return hdEnc(6, [g[0][1], g[1][1]]);
   if (fs) return hdEnc(5, fs.slice().sort((a, b) => b - a).slice(0, 5));
@@ -35,7 +35,7 @@ export function holdemScore(cards) {
 export const holdemCat = sc => Math.floor(sc / Math.pow(15, 5));
 export const holdemName = sc => HOLDEM_HAND_NAMES[holdemCat(sc)];
 // 給畫面的短描述（「你現在：壹對 K」）：cards 是我的底牌加已翻開的公共牌（至少 2 張）。純函式；只用自己看得到的牌
-const HD_RANK_NAMES = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+export const HD_RANK_NAMES = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
 export function holdemDescribe(cards) {
   if (!cards || cards.length < 2) return "";
   const sc = holdemScore(cards), cat = holdemCat(sc), d = i => Math.floor(sc / Math.pow(15, 4 - i)) % 15, R = i => HD_RANK_NAMES[d(i)];

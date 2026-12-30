@@ -189,7 +189,6 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 .gain-chip.good { color: #CDEFD1; border-color: #6FA978; }
 .gain-chip.bad { color: #FFC4BB; border-color: #D0645A; }
 @keyframes gainPop { 0% { opacity: 0; transform: translateY(8px) scale(.85); } 60% { opacity: 1; transform: translateY(-2px) scale(1.06); } 100% { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .gain-chip { animation: none; } }
 
 /* ----- 畫廊走廊：還沒看過的畫蓋著絨布（翊文 11-08） ----- */
 .frame.covered { position: relative; }
@@ -209,7 +208,7 @@ body.reduce-motion .altar.fusing .altar-frog { animation: fadeout .3s forwards; 
 .vol-n { font-family: Georgia, var(--serif); text-align: right; color: var(--ink); }
 .demo-list { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; }
 .demo-group { display: flex; flex-direction: column; gap: 6px; }
-.demo-g { font-size: .8125rem; color: var(--gold); letter-spacing: .1em; }
+.demo-g { font-size: var(--type-small); color: var(--parch-sub); letter-spacing: .1em; }
 .demo-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .demo-btns .btn { min-height: 36px; padding: 4px 12px; font-size: .875rem; }
 @media (max-width: 760px) { .vol-row { grid-template-columns: 5.5em minmax(0, 1fr) 2.2em; gap: 8px; } }
@@ -541,7 +540,7 @@ body.reduce-motion .qm-row.good { animation: none; }
 
 /* ----- 理智 0：熄燈的展廳（翊文 11-08：手電筒要整頁都有） ----- */
 html:has(body.lights-out), body.lights-out { overflow: hidden; }
-body.lights-out .dark-wrap { position: relative; height: 100vh; min-height: 0; background: #12070A; } /* 不用 fixed：進場動畫的 transform 會讓 fixed 的高度變 0 */
+body.lights-out .dark-wrap { position: relative; height: 100vh; height: 100svh; min-height: 0; background: #12070A; } /* 不用 fixed：進場動畫的 transform 會讓 fixed 的高度變 0 */
 body.lights-out #lights { background: radial-gradient(circle at var(--mx) var(--my), rgba(0,0,0,0) 0, rgba(0,0,0,.12) 90px, rgba(4,4,6,.99) 220px); } /* 門是白的，太透會被看見 */
 .dk-wall { position: absolute; inset: 0 0 26% 0; background: var(--damask) 0 0 / 96px 132px, linear-gradient(180deg, #4A1C26, #2E0F17 80%); }
 .dk-wainscot { position: absolute; left: 0; right: 0; bottom: 12%; height: 14%; border-top: 4px solid #8C6A2E; background: repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 150px, rgba(0,0,0,.45) 150px 154px), linear-gradient(180deg, #3B2719, #24170F); box-shadow: inset 0 8px 14px rgba(0,0,0,.5); }
@@ -659,6 +658,7 @@ body.reduce-motion .fresh-tag::after { content: none; }
 .ad-bar.off .ad-why { color: #B7AC9C; }
 /* 先問一次：「哪張委託 ← 交哪一隻」 */
 .ask.ad-ask { width: min(600px, calc(100% - 28px)); max-height: calc(100vh - var(--nav-h) - var(--status-real, var(--status-h)) - 36px); display: flex; flex-direction: column; }
+.ad-ask .ask-btns .btn { white-space: nowrap; padding-inline: 10px; } .ad-ask .ask-btns .btn.primary { flex: 1 1 auto; } .ad-ask .ask-btns .btn.ghost { flex: 0 0 auto; min-width: 72px; } /* 手機窄：「算了」被擠成直的（12-24） */
 .ad-list { list-style: none; margin: 0 0 14px; padding: 0 2px 0 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; min-height: 0; }
 .ad-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 10px 6px 6px; border: 1px solid var(--parch-line); border-radius: 4px; background: rgba(255,255,255,.42); }
 .ad-row.perfect { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-hi); }
@@ -893,7 +893,7 @@ button.st-item { cursor: pointer; }
 .mk-em { color: var(--mk-em, var(--gold-hi)); }
 .mk-good { color: var(--mk-good, #A6E0AE); }
 .mk-bad { color: var(--mk-bad, #F3B3AA); }
-.st-tip, .nb-sheet, .placard { --mk-em: #7A4E12; --mk-good: #2F6E38; --mk-bad: #A8382D; }
+.st-tip, .nb-sheet, .placard, .sp-head, .sp-sec, .sp-line, .sp-review > li { --mk-em: #7A4E12; --mk-good: #2F6E38; --mk-bad: #A8382D; }
 
 /* ---------- 老主顧（委託櫃台上面壹條，翊文 11-13；ui_rooms_collect.js 的 regularsStrip） ---------- */
 .rg-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; padding: 8px 12px; border-radius: 8px; background: rgba(42, 30, 20, .55); border: 1px solid rgba(214, 178, 94, .45); color: #F3E6C4; }

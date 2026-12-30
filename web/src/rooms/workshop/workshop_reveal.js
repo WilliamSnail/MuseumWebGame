@@ -6,7 +6,7 @@
 import { GEN_TEXT, NUM } from "../../../../shared/core/config.js";
 import { FAILED_WORK_TEXT, PERFECT_WORK_TEXT } from "../../../../shared/core/content.js";
 import { LOOK_TOTAL, lookCount } from "../../../../shared/core/codex.js";
-import { FAILED, RARITY_ORDER, RNG, ROLLED, codexCount, d100Faces, describePepe, fill, finishMake, isFree, isUnlocked, num, pad, pepeKey, pickOne, pushRoll, rarityOfRoll, rarityRank, spendRange, usable } from "../../../../shared/core/logic.js";
+import { FAILED, RARITY_ORDER, RNG, ROLLED, codexCount, d100Faces, describePepe, fill, finishMake, fromKey, isFree, isUnlocked, num, pad, pepeKey, pickOne, pushRoll, rarityOfRoll, rarityRank, spendRange, usable } from "../../../../shared/core/logic.js";
 import { hasUp, isCapMat } from "../../../../shared/core/logic_base.js";
 import { hatMadeText } from "../../../../shared/social/hatcraft.js";
 import { cellarPickFx, hasTalent, rerollTens, rerollsLeft, skillCheck } from "../../../../shared/core/systems.js";
@@ -14,6 +14,7 @@ import { P, RCOLOR, ROOM_NAMES, SCREENS, checkEnding, frogHTML, go, limitPill, n
 import { UI, btn, h, icon, later, note, snd, wait } from "../../core/ui_dom.js";
 import { roomHead } from "../../core/ui_room.js";
 import { FX } from "../../fx/fx.js";
+import { askHatSwap } from "../../panels/ui_hatswap.js";
 import { enliven } from "../ui_curio.js";
 import { benchStage, quietGo, rarityRanges } from "./workshop_parts.js";
 
@@ -111,7 +112,7 @@ SCREENS.reveal = (root, params) => {
       drag = { min: natural - range, max: natural, set };
       rule.classList.toggle("untouched", !spent);
       spend.className = "wb-spend"; show();
-      spend.replaceChildren(msgBox, lab, cards.length > 1 ? h("div", { class: "wb-qs", style: { "--n": String(cards.length) } }, cards.map(x => x.el)) : "", h("p", { class: "wb-tip" }, "拉把手，或直接點壹級。1 點心情壓低 1，最低壓到 02；01 要原本就擲出。"));
+      spend.replaceChildren(msgBox, lab, cards.length > 1 ? h("div", { class: "wb-qs" + (cards.length > 3 ? " many" : ""), style: { "--n": String(cards.length) } }, cards.map(x => x.el)) : "", h("p", { class: "wb-tip" }, "拉把手，或直接點壹級。1 點心情壓低 1，最低壓到 02；01 要原本就擲出。"));
     } else {
       spend.className = "wb-spend";
       spend.replaceChildren(msgBox, h("p", { class: "wb-lab" }, !pushed && natural >= NUM.fumbleFrom ? `原本擲出 ${natural}（${NUM.fumbleFrom}–100 是失敗作）：不能花心情改。` : pushed ? "孤注一擲的這一次不能花心情。" : "這次沒有心情可以花。")); // 壹檢查略過：舊的字原樣搬來
@@ -205,7 +206,8 @@ SCREENS.reveal = (root, params) => {
     const d = describePepe(res.pick, { failed: res.failed }), dot = rdot(res.failed ? FAILED : res.pick[ROLLED]);
     dot.classList.add("later");
     plate.classList.toggle("gold", !!res.perfect);
-    plate.replaceChildren(h("b", null, d.title), h("span", null, d.extra), h("small", null, dot, " ", res.failed ? "失敗作" : res.pick[ROLLED], d.no ? "　" + d.no : ""));
+    const drawPlate = () => { const x = describePepe(res.pick, { failed: res.failed }); plate.replaceChildren(h("b", null, x.title), h("span", null, x.extra), h("small", null, dot, " ", res.failed ? "失敗作" : res.pick[ROLLED], x.no ? "　" + x.no : "")); };
+    drawPlate();
     if (show3d) show3d(stage, res.failed ? FAILED : res.pick[ROLLED], { perfect: res.perfect });
     if (legend) { await wait(300); FX.goldDust(stage, 3200); }
     await wait(700);
@@ -217,19 +219,29 @@ SCREENS.reveal = (root, params) => {
       const p = Object.assign({}, res.pick, { [ROLLED]: r }), got = !!P.pepes[pepeKey(p)], me = r === res.pick[ROLLED];
       return h("span", { class: (got ? "got" : "") + (me ? " me" : "") }, h("i", { html: frogHTML(p, got ? { fx: true } : {}), "aria-hidden": "true" }), h("b", null, rdot(r), " ", SHORT[r] || r), h("small", null, me ? "這次做的" : got ? "有了" : "還沒有"));
     })));
-    const fx = res.failed ? null : cellarPickFx(res.pick, { rarityKnown: true, perfect: res.perfect }); // 11-14：做好的成品，地下的效果
+    const fxIn = () => { const fx = res.failed ? null : cellarPickFx(res.pick, { rarityKnown: true, perfect: res.perfect }); // 11-14：做好的成品，地下的效果
+      return fx ? [h("h3", null, "在地下會什麼", h("small", null, fx.next ? `${fx.role}・力氣 ${fx.power}` : `強度 ${fx.power}`)),
+        ...fx.lines.filter(f => !fx.next || f.where !== "力氣" || /失敗作/.test(f.name)).map(f => h("div", null, h("b", null, f.name), h("span", null, f.text))), ...(fx.lines.length ? [] : [h("p", null, "這壹隻的帽子和姿勢沒有地下的效果，只是好看。")])] : []; };
     panel.replaceChildren(
       h("div", { class: "wb-new" + (res.isNew ? "" : " had") }, h("b", null, res.isNew ? "新收藏！" : "這種你已經有了"), h("span", null, total)),
       h("div", { class: "wb-saying" }, h("p", null, fill(GEN_TEXT.done, d.full), " ", GEN_TEXT.gift), flavor ? h("p", { class: "wb-aside" }, flavor) : null, res.noHat ? h("p", { class: "wb-aside" }, `手上已經沒有「${res.noHat}」了，這隻沒有戴。`) : params.hatTo !== undefined ? h("p", { class: "wb-aside" }, res.failed ? `「${params.pick.帽子}」拿回來了，沒有磨到。` : `「${params.pick.帽子}」${hatMadeText(params.pick.帽子, params.hatTo || 0, params.hatLast)}`) : !free && params.pick && isCapMat(params.pick.帽子) ? h("p", { class: "wb-aside" }, res.failed ? `「${params.pick.帽子}」拿回來了，材料還在。` : `「${params.pick.帽子}」的材料用掉了。`) : null),
-      h("div", { class: "wb-fxs" }, fx ? [h("h3", null, "在地下會什麼", h("small", null, fx.next ? `${fx.role}・力氣 ${fx.power}` : `強度 ${fx.power}`)),
-        fx.lines.filter(f => !fx.next || f.where !== "力氣" || /失敗作/.test(f.name)).map(f => h("div", null, h("b", null, f.name), h("span", null, f.text))), fx.lines.length ? null : h("p", null, "這壹隻的帽子和姿勢沒有地下的效果，只是好看。")] : null), ranks || "");
+      h("div", { class: "wb-fxs" }, fxIn()), ranks || "");
     await wait(500);
     dot.classList.add("lit");
     if (res.isNew && !legend) snd("unlock");
     const item = { kind: res.kind, key: res.key, pick: res.pick, perfect: res.perfect };
     const to = (ic, text, fn) => btn([icon(ic), h("span", null, text)], fn, "wb-to");
     const next = fusionRoom ? big("回融合室", "", () => go("fusion")) : big("再做一隻", "", () => quietGo("workshop", {})); // 壹檢查略過：舊的字原樣搬來
-    panel.append(h("div", { class: "wb-act wb-next" }, next,
+    // 做到傳說級以上：當場就能換帽子，不用繞去圖鑑室（決定 0284）。換帽子等於換長相：item、res 換成新的，後面幾顆鈕拿的就是新的
+    const swapped = key => {
+      res.key = item.key = key; res.pick = item.pick = fromKey(key);
+      frogBox.innerHTML = frogHTML(res.pick, { fx: true, perfect: res.perfect }); enliven(frogBox, res.pick);
+      drawPlate(); panel.querySelector(".wb-fxs").replaceChildren(...fxIn());
+      const row = panel.querySelector(".wb-ranks"); if (row) row.remove(); // 那排畫的是換以前的帽子
+    };
+    const swap = legend && NUM.hats.open && !free ? to("hat", "換帽子", () => askHatSwap(res.key, swapped)) : null;
+    if (swap) swap.classList.add("wb-swap");
+    panel.append(h("div", { class: "wb-act wb-next" }, next, swap,
       to("hall", "放進展廳", () => go("hall", { place: item })),
       to("pillow", "印成抱枕", () => { P.plPrint = (res.kind === "failed" ? "f:" : "p:") + res.key; go("pillow"); }),
       to("scroll", "去委託櫃台", () => go("commission"))));
