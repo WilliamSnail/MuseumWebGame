@@ -75,7 +75,7 @@ T("壹起下去：伺服器找得到今天的場景，別天的、不認得的�
 });
 T("打包給伺服器的：每天的場景和這週那樣東西，不帶書和任務", () => {
   const fs = require("fs"), path = require("path"), dir = require("../tmp_dir.cjs").copyShared(), m = { exports: {} }; new Function("module", fs.readFileSync(path.join(dir, "cellar_day_data.js"), "utf8").split("export const CELLAR_DATA =").join("module.exports ="))(m);
-  assert.ok(m.exports.days && m.exports.weeks); for (const [d, x] of Object.entries(m.exports.days)) { assert.match(d, /^\d{4}-\d{2}-\d{2}$/); assert.deepStrictEqual(Object.keys(x).filter(k => !["week", "n", "scene"].includes(k)), []); }
+  assert.ok(m.exports.days && m.exports.weeks); for (const [d, x] of Object.entries(m.exports.days)) { assert.match(d, /^\d{4}-\d{2}-\d{2}$/); assert.deepStrictEqual(Object.keys(x).filter(k => !["week", "n", "scene", "mach"].includes(k)), []); }
 });
 T("示範的「今天」：格式過、每種過法都有人過得了，要找的東西不用打贏就拿得到", G => { assert.deepStrictEqual(J(G.scCheck(G.SCENE_DAY)), []); assert.strictEqual(G.SCENE_DAY.put.filter(p => p.want).length, 1); const s = G.scOpen(G.SCENE_DAY, { players: [{ id: "me", san: 50, skills: {} }], crew: [], seed: 1 }), t = G.bdThing(s, "glove"); assert.ok(G.bdReach(s, G.bdGet(s, "you")).some(p => G.bdDist(p, t) <= 1)); assert.ok(G.bdFoes(s).every(f => G.bdDist(f, t) > 1)); });
 
