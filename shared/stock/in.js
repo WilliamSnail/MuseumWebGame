@@ -30,7 +30,7 @@ import { casTradeLog, casTradeMarkOrder } from "./trade_log.js";
 import { casFill, casNum } from "../casino/core.js";
 import { mulberry32, secretSeed, srvSecret } from "../core/logic_base.js";
 import { npcTrips } from "../npc/trip.js";
-import { casNpcSpend, crowdShopCounts, npcShopArrive } from "../npc/spend.js";
+import { casNpcSpend, crowdShopCounts, npcHourWeights, npcShopArrive } from "../npc/spend.js";
 import { CAS_STOCK_IN, IN_STOCKS } from "./in_text.js";
 import { CAS_STOCK } from "../casino/text.js";
 
@@ -198,7 +198,7 @@ const rampAt = (arr, i) => { const x = Math.max(0, i) / RAMP_K, lo = Math.min(Ma
 export function casInRampMake(H, day, secret, npcCtx) {
   const C = NUM.casino.stockIn;
   if (!(C.ramp > 0) || !(npcCtx && Array.isArray(npcCtx.list) && npcCtx.list.length) || !inDay(day)) return false;
-  const arr = npcShopArrive(day, secret, npcCtx.list, npcCtx.counters), W = NUM.casino.npcSpend.npcWeights, WT = W.reduce((a, b) => a + b, 0), out = {}, cap = C.jumpCap / 100;
+  const arr = npcShopArrive(day, secret, npcCtx.list, npcCtx.counters), W = npcHourWeights(day), WT = W.reduce((a, b) => a + b, 0), out = {}, cap = C.jumpCap / 100;
   const share = min => { let s = 0; for (let h = 0; h < W.length; h++) { const a = h * 60, b = a + 60; if (min >= b) s += W[h]; else if (min > a) s += W[h] * (min - a) / 60; } return s / WT; };
   for (const id of IN_STORES) {
     const valid = [], vis = [];

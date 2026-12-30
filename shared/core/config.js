@@ -350,6 +350,8 @@ export const NUM = {
     routeMax: 10, likesMax: 5, arcMax: 6,
     // 晚上去賭場的旅客（stay.night）：每晚輪幾位、幾點到幾點（鐘點，可以寫半點）、待幾分鐘
     nightPerDay: [2, 3], nightHours: [20, 23.5], nightStay: [60, 180],
+    // 下午多點人（翊文 12-30）：pmFrom 這個遊戲日起，晚上才到的常客每天輪壹位在 earlyHours 就來（實際再晚 0～30 分），有名字的旅客改用 casino.npcSpend.npcWeightsPm
+    pmFrom: "2026-12-31", earlyHours: [13, 13.5],
     limits: { name: 12, note: 40, story: 60, arcText: 90, arcNews: 36 },
     tiers: {
       none: { label: "不帶錢", perDay: [0, 0], max: [0, 0] },
@@ -756,7 +758,7 @@ export const NUM = {
     //   shopPct 去的每家店花 perDay 的幾 %（餐車、牌桌進莊家，委託櫃台、地下收藏庫、手作坊進博物館資金）；dayPct 每位 NPC 壹天最多花 perDay 的幾 %（連門票）；
     //   dayCap 全館壹天最多（×（1＋extPct%×景氣）），hallLambda 展廳壹天平均來幾位 NPC。都從已知世界池子搬
     //   npcWeights：有名字的 NPC 第壹站幾點到的比重（05:00 起每小時壹個；白天晚上平均，00:00～04:00 少但有，翊文 11-14「深夜也要有人」）
-    npcSpend: { on: true, npcWeights: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 0.3, 0.3, 0.3, 0.3], ticket: 500, ticketBudgetPct: 30, shopPct: 3, dayPct: 10, dayCap: 1500000, extPct: 20, hallLambda: 24, hallStay: [60, 180], shopStay: [30, 120],
+    npcSpend: { on: true, npcWeights: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 0.3, 0.3, 0.3, 0.3], npcWeightsPm: [1, 1, 1, 1, 1, 1, 1.5, 2.3, 2.3, 2.3, 2, 1.5, 1.3, 1, 1, 1, 1, 1, 1, 0.4, 0.4, 0.4, 0.4, 0.4], ticket: 500, ticketBudgetPct: 30, shopPct: 3, dayPct: 10, dayCap: 1500000, extPct: 20, hallLambda: 24, hallStay: [60, 180], shopStay: [30, 120],
       // 不具名的散客（翊文 11-14：「不具名的也可以有一些」「散客要付門票」）：每天 groupsDay 組（週末 ×weekendMult）、壹組幾位看類型；只在展廳、待 stay 分鐘；到的時間午後和晚上多（weights）。
       //   ticket 每位散客付的門票（已知世界付，ticketBudgetPct% 博物館資金、其餘修繕基金）；dayCap 全館散客門票壹天上限（要 ≤ 已知世界每天成長的 10%，econ:check）。不留評價、不算館內股人數、不花錢。
       // 散客也逛店（翊文 11-14：「散客去店裡、算進股價」）：跟展廳那幾組「分開」抽（逛店的散客不顯示在展廳，不然看展廳的組別就能猜到哪家店明天的人數）：每家店每天平均 shop.perStore 位散客，

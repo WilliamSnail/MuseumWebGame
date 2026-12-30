@@ -41,17 +41,31 @@ T("名單上的常客：都有展廳留言、每天換壹句、連續 6 天不�
   const o = G.NPC_ROSTER.find(n => !n.talk && n.arc.length), d = o.arc[0].from;
   assert.strictEqual(G.npcStoryLine(o.id, d, null).text, o.arc[0].text);
 });
-T("三位常客大多晚上 7 點以後才到，大約七天有一天下午就來；不超過清晨 5 點、待的時間沒被切掉", G => {
-  for (const id of ["v-wei", "v-bin", "v-jie"]) {
-    let late = 0; const days = 300;
-    for (let i = 0; i < days; i++) {
-      const v = G.npcVisitsToday(add("2026-12-28", i), "祕密", NPCS, null).filter(x => x.id === id), first = v[0].start;
-      assert.ok(first >= 480 && v[v.length - 1].end <= 1440, id + " " + first);
-      assert.ok(v.every(x => x.end > x.start));
-      if (first >= 840) late++; else assert.ok(first <= 810, id + " 下午場 " + first);
+T("晚上才到的常客每天輪壹位下午 1～2 點就來（12-31 起），其他人晚上 7～8 點到；四位都輪得到、時間沒被切掉", G => {
+  const all = NPCS.filter(G.npcTakesTurn).map(n => n.id).sort(), seen = [];
+  assert.deepStrictEqual(all, ["v-bin", "v-jie", "v-wei", "v-weima"]);
+  for (let i = 0; i < 120; i++) {
+    const day = add("2026-12-31", i), vs = G.npcVisitsToday(day, "祕密" + i, NPCS, null), pm = [];
+    for (const id of all) {
+      const v = vs.filter(x => x.id === id), first = v[0].start;
+      assert.ok(v.every(x => x.end > x.start) && v[v.length - 1].end <= 1440, id + " " + day);
+      if (first < 780) { pm.push(id); assert.ok(first >= 480 && first <= 540, id + " " + first); } else assert.ok(first >= 840 && first <= 900, id + " " + first);
     }
-    assert.ok(late / days > 0.78 && late / days < 0.93, id + " 晚上到的比例 " + (late / days).toFixed(2));
+    assert.strictEqual(pm.length, 1, day + " " + pm);
+    seen.push(pm[0]);
   }
+  for (let i = 0; i + 4 <= seen.length; i++) assert.strictEqual(new Set(seen.slice(i, i + 4)).size, 4, "連續四天四位都不一樣");
+});
+T("12-31 之前的行程照舊：不輪、有名字的旅客也用原本的比重；之後下午的比重比較高", G => {
+  assert.strictEqual(G.npcEarlyToday("2026-12-30", NPCS), null);
+  const run = () => J(G.npcVisitsToday("2026-12-30", "祕密", NPCS, null)), before = run();
+  G.NUM.npc.pmFrom = "9999-01-01";
+  assert.strictEqual(run(), before);
+  G.NUM.npc.pmFrom = "2026-12-31";
+  assert.strictEqual(J(G.npcHourWeights("2026-12-30")), J(G.NUM.casino.npcSpend.npcWeights));
+  const w = G.npcHourWeights("2026-12-31"), pm = a => a.slice(8, 14).reduce((x, y) => x + y, 0) / a.reduce((x, y) => x + y, 0);
+  assert.strictEqual(w.length, 24);
+  assert.ok(pm(w) > pm(G.NUM.casino.npcSpend.npcWeights) * 1.2);
 });
 T("名單上的三位常客：每天都在，展廳去得到，一天平均 5～8 小時", G => {
   for (const id of ["v-wei", "v-bin", "v-jie"]) { let sum = 0; for (let i = 0; i < 60; i++) { const v = G.npcVisitsToday(add("2026-12-25", i), "祕密", NPCS, null).filter(x => x.id === id); assert.ok(v.some(x => x.place === "hall"), id); sum += v.reduce((s, x) => s + x.end - x.start, 0); } const h = sum / 3600; assert.ok(h >= 5 && h <= 8, id + " " + h.toFixed(1)); console.log("  ", id, h.toFixed(1), "小時"); }

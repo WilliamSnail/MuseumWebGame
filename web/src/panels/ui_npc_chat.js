@@ -109,7 +109,7 @@ export function errandBox(id, c, onRel) {
   let accepted = !!o.accepted, done = !!o.done, busy = false, full = false;
   const box = h("div", { class: "gv-ask npk-ask" });
   const how = () => (!here ? "他現在不在，晚上再來交。"
-    : (HOW[er.kind] || (() => ""))(er.to) + (er.to && !(c.with || []).includes(er.to) ? `（${travelerName(er.to)}現在不在，大概晚上七點到。）` : "") + `做完熟識度 +${NUM.npcRel.traveler.src.ask.xp}。`);
+    : (HOW[er.kind] || (() => ""))(er.to) + (er.to && !(c.with || []).includes(er.to) ? `（${travelerName(er.to)}現在不在，晚上八點以後找得到。）` : "") + `做完熟識度 +${NUM.npcRel.traveler.src.ask.xp}。`);
   const paint = () => {
     box.classList.toggle("done", done);
     box.replaceChildren(h("span", null, h("b", null, "拜託："), done ? er.done : er.ask),
