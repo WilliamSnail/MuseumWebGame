@@ -54,10 +54,11 @@ T("dcScrub：把「理智」的字拿掉（心情照留），整行是理智的�
   assert.deepStrictEqual(J(G.dcScrub(["你的怪癖很多", "靈感用完了", "mail me a@b.co", "沒事"])), ["沒事"]);
   assert.deepStrictEqual(J(G.dcScrub("單壹行")), ["單壹行"]);
   assert.deepStrictEqual(J(G.dcScrub(undefined)), []);
-  // 遊戲裡真的會出現的字：連勝連敗、餐車的心情／理智
-  const lines = G.casSkLines(1, 1); assert.ok(lines.some(l => /理智/.test(l)));
+  // 單人 21 點只會出現連贏心情；舊訊息仍照舊清除理智數字
+  const lines = G.casSkLines(1); assert.ok(lines.every(l => !/理智/.test(l)));
   assert.ok(!G.dcScrub(lines).join("").includes("理智"));
-  assert.ok(G.dcScrub(lines).join("").includes("手心冒汗"));
+  assert.ok(G.dcScrub(lines).join("").includes("心情好了"));
+  assert.ok(G.dcScrub(["連輸三把，手心冒汗（理智 -1）"]).join("").includes("手心冒汗"));
 });
 
 T("21 點的訊息：打到一半（底牌是？、有按鈕用的 seq）、打完（翻牌、輸贏、籌碼餘額）；沒有理智、email", G => {
@@ -67,9 +68,9 @@ T("21 點的訊息：打到一半（底牌是？、有按鈕用的 seq）、打�
   assert.ok(t.includes("21 點") && t.includes("下注 1,000") && t.includes("你的牌：") && t.includes("莊家：？") && t.includes("你現在有 99,000 籌碼"), t);
   assert.ok(!t.includes("淨賺") && !BAD.test(t), t);
   G.casStand(r, 0);
-  const out = r.out, tv = G.dcBjText({ round: J(G.casRoundView(r, "")), settle: { ach: [{ id: "first", name: "初次入座" }], lines: [], houseBroke: false, streak: ["連輸三把，手心冒汗（理智 -1）", "手氣順了三把，心情好了壹點（心情 +1）"] }, ticket: true, wallet: { chips: 100000 } });
+  const out = r.out, tv = G.dcBjText({ round: J(G.casRoundView(r, "")), settle: { ach: [{ id: "first", name: "初次入座" }], lines: [], houseBroke: false, streak: ["手氣順了三把，心情好了壹點（心情 +1）"] }, ticket: true, wallet: { chips: 100000 } });
   assert.ok(!tv.includes("？"), "打完全部翻開：" + tv);
-  assert.ok(/淨賺 \+|輸了 |不賺不賠/.test(tv) && tv.includes("你現在有 100,000 籌碼") && tv.includes("初次入座") && tv.includes("手心冒汗") && tv.includes("心情好了壹點") && tv.includes(G.CAS_TEXT.packWon), tv);
+  assert.ok(/淨賺 \+|輸了 |不賺不賠/.test(tv) && tv.includes("你現在有 100,000 籌碼") && tv.includes("初次入座") && tv.includes("心情好了壹點") && tv.includes(G.CAS_TEXT.packWon), tv);
   assert.ok(!BAD.test(tv) && !tv.includes("（理智"), tv);
   assert.ok(out.kind && tv.length < 1000);
   // 備註放最前面

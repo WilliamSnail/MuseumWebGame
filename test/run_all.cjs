@@ -303,7 +303,7 @@ const STEPS = [
   ["Hamachi 賭場的每週收藏（換週歸零、過期不懲罰、重複領不行、條件邊界、壞資料、舊錢包、同桌和單人都算、只由伺服器算，決定 0042）", ["test/casino/casino_week.test.cjs"]],
   ["書封面的小牌子日期到了才有（12-26）", ["test/game/book_mark.test.cjs"]],
   ["稱號到處看得到（公開哪一個、讀回來檢查、館友名單、導覽圖、每週榜單、資料庫規則只放寬 titles，決定 0050）", ["test/game/titles.test.cjs"]],
-  ["Hamachi 賭場的連勝連敗（連贏回心情、連輸扣理智、平手不算、歸零、每天上限、換日、舊錢包、理智最低留 1、自由模式、重複送同一局，決定 0049）", ["test/casino/casino_streak.test.cjs"]],
+  ["Hamachi 賭場連贏回心情、連輸不扣理智（平手、歸零、每天上限、換日、舊錢包、自由模式、重複送同一局，決定 0049）", ["test/casino/casino_streak.test.cjs"]],
   ["手機轉橫的提示（先用直的記在裝置上、鎖橫向失敗不丟錯、landscape.css 只在手機橫拿和直拿才生效，決定 0043）", ["test/web/orient.test.cjs"]],
   ["動畫減量不會讓東西看不到", ["test/web/motion.test.cjs"]],
   ["立體的材料庫：材質都有說明和樣本圖（12-23）", ["test/web/gl_mats.test.cjs"]],
