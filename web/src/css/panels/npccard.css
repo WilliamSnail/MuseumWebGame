@@ -1,5 +1,6 @@
 /* 旅客卡（11-16，ui_npc_card.js）。前綴 npk- */
-.npk-name { display: inline; padding: 0 1px; margin: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; -webkit-tap-highlight-color: transparent; }
+/* 上下的留白用負的 margin 抵掉：按得到的範圍變高，字的位置不動 */
+.npk-name { display: inline-block; padding: 6px 1px; margin: -6px 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; -webkit-tap-highlight-color: transparent; }
 .npk-name i { font-style: normal; font-weight: 800; margin-left: 1px; color: var(--ink-accent, #B8432F); }
 .npk-name:hover, .npk-name:focus-visible { text-decoration-style: solid; }
 .npk-name-plain { font: inherit; }
