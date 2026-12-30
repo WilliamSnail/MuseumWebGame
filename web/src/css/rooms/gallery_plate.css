@@ -6,7 +6,7 @@
 .gp-cap { position: relative; z-index: 2; box-sizing: border-box; display: grid; justify-items: center; width: 100%; max-width: 280px; margin-top: -24px; color: var(--paper); text-align: center; }
 .gp-name { box-sizing: border-box; display: grid; align-content: center; justify-items: center; min-width: 176px; max-width: 100%; height: 52px; padding: 0 24px; border: 1px solid transparent; border-image: url(/cellar_fight/ui-plate.webp) 26 34 fill / 14px 20px; color: #2A1608; filter: drop-shadow(0 4px 5px #000b); }
 .gal .gp-name .ex-title { font: 700 var(--type-head)/1.2 var(--serif2); letter-spacing: .04em; color: inherit; text-shadow: 0 1px 0 #f7e2a0aa; }
-.gp-tier { font-style: normal; font-size: var(--type-tiny); line-height: 1.2; font-weight: 700; letter-spacing: .3em; text-indent: .3em; color: #6B1827; } .gp-tier:empty { display: none; }
+.gp-tier { font-style: normal; font-size: var(--type-tiny); line-height: 1.2; font-weight: 700; letter-spacing: .3em; text-indent: .3em; color: #2A1608; text-shadow: 0 1px 0 #f7e2a0aa; } .gp-tier:empty { display: none; }
 /* 布上的小牌：像壹塊可以按的木牌。滑鼠移上去，布簾掀起壹角 */
 .gal :is(.gw-show, .gw-day) .ex-cover { padding-bottom: 32px; transition: clip-path .18s, filter .15s; clip-path: polygon(0 0, 100% 0, 100% 100%, 100% 100%, 0 100%); }
 .gal :is(.gw-show, .gw-day) .ex-cover > span { box-sizing: border-box; display: grid; justify-items: center; gap: 2px; max-width: calc(100% - 4px); padding: 6px 12px; border: 1px solid var(--gold-hi); border-radius: 6px; background: linear-gradient(#4A2412, #2A1208); box-shadow: inset 0 1px 0 #fff3, 0 3px 6px #000a; letter-spacing: 0; line-height: 1.25; text-align: center; white-space: nowrap; }

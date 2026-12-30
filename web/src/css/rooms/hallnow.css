@@ -88,6 +88,9 @@
 .hn-sub { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hn-hall .hn-sub { max-width: 160px; }
 .hn-layer .hn-names { line-height: 1.6; }
+/* 名單會換行：壹行 24px，每個名字按得到的範圍剛好壹行，上下兩行不互相蓋到 */
+.hn-names.hn-names:has(.npk-name) { line-height: 24px; }
+.hn-names .npk-name { padding-block: 0; margin-block: 0; }
 
 /* 本日政策（拚經濟抽到的）：單行，太長用省略號，完整的字在滑鼠停上去的提示 */
 .hn-policy { margin: 0; padding-top: 3px; border-top: 1px dashed rgba(214, 178, 94, .45); font-size: .75rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
