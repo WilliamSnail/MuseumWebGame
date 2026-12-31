@@ -59,7 +59,7 @@ const myTicket = () => path.join(queue, process.pid + ".json");
 function limitRun() {
   const ms = opt.max ? opt.max * 60000 : small ? SMALL_LIMIT_MS : opt.cmd ? ONE_MS : ALL_MS;
   try { const t = JSON.parse(fs.readFileSync(myTicket(), "utf8")); fs.writeFileSync(myTicket(), JSON.stringify(Object.assign(t, { run: Date.now() }))); } catch (e) { /* 單子沒了不影響跑 */ }
-  return setTimeout(() => stop(7, `✗ ${opt.who} 的「${opt.cmd || "整套測試和打包"}」跑超過 ${long(ms)}，停了、鎖放開了。是沒跑完，不是沒過。真的要跑更久：npm run box -- --max 分鐘數 …`), ms).unref();
+  return setTimeout(() => stop(7, `✗ ${opt.who}的「${opt.cmd || "整套測試和打包"}」跑超過 ${long(ms)}，停了、鎖放開了。是沒跑完，不是沒過。真的要跑更久：npm run box -- --max 分鐘數 …`), ms).unref();
 }
 
 // 排隊：每個人放一張單子，最前面那張才能跑。程式不在了，單子就不算

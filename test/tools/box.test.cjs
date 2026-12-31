@@ -132,7 +132,7 @@ async function queueing() {
   const over = start(["run", "node", "hang.js"], { MUSEUM_BOX_LIMIT_MS: "4000" }); await until(() => over.text.includes("▶"), () => over.text);
   const after = start(["run", "node", "b.js"], { MUSEUM_BOX_TELL_MS: "200" }); await until(() => /前面是：desk（[^）]*）已經跑/.test(after.text), () => "排隊要印前面的跑多久了\n" + after.text);
   assert.deepStrictEqual([await over.done, await after.done], [7, 0], over.text + after.text);
-  assert.ok(/desk（[^）]*） 的「node hang\.js」跑超過/.test(over.text) && /不是沒過/.test(over.text), over.text);
+  assert.ok(/desk（[^）]*）的「node hang\.js」跑超過/.test(over.text) && /不是沒過/.test(over.text), over.text);
   assert.ok(/node hang\.js｜跑太久，停了/.test(fs.readFileSync(at("hub", "使用紀錄.md"), "utf8")), "使用紀錄要寫");
   // --max 蓋過預設
   const short = await box(["--max", "1", "run", "node", "b.js"], { MUSEUM_BOX_LIMIT_MS: "1" }); assert.strictEqual(short.code, 0, short.text);
