@@ -44,7 +44,8 @@ walk(async () => {
     return Math.round((Date.now() - t) / 1000);
   };
   const net = async (X, off) => { await X.B.send("Network.enable"); await X.B.send("Network.emulateNetworkConditions", { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); };
-  const section = async (name, f) => { log("—— " + name); try { await f(); } catch (e) { ck(name + "：走完", false, e.message); } };
+  const ONLY = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : ""; // 只補跑某一段時寫它開頭幾個字
+  const section = async (name, f) => { if (ONLY && !name.startsWith(ONLY)) return; log("—— " + name); try { await f(); } catch (e) { ck(name + "：走完", false, e.message); } };
   // 橫的捲軸、蓋到賽道的東西
   const wide = X => X.B.run(`document.documentElement.scrollWidth > innerWidth + 1`);
 
@@ -140,6 +141,20 @@ walk(async () => {
     const r = await settled(r0.race), pay = casRaceSettle(mine(r, A), r.run.order).reduce((a, b) => a + b.pay, 0);
     await sleep(3000); await enter(A); await A.shot("4_回來");
     ck("離開時的注照樣結算、沒有多扣", mid === before - total(mine(r, A)) && (await chips(A)) === mid + pay);
+  });
+
+  // 喊加油：押了的、沒押的都能喊，另外兩邊看得到泡泡
+  await section("喊加油", async () => {
+    await freshBet(); await betFirst(A, 1); await stepIs("run"); await sleep(2000);
+    for (const [X, p] of [[A, 1], [B, 2], [C, 3]]) {
+      if (X !== A) await tap(X, horse(p), "要喊的那隻");
+      await tap(X, q(".race-toss.yell"), "喊加油");
+      const bub = `document.querySelector('.race-bub[data-uid="${X.uid}"]')`;
+      const seen = await Promise.all(ALL.map(Y => till(() => Y.has(bub), 6000)));
+      for (const Y of ALL) await Y.shot(`5_${X.nick}喊`);
+      ck(`${X.nick} 喊了，三邊都看得到`, seen.every(Boolean), seen.map(v => (v ? "看得到" : "看不到")).join("、"));
+      await sleep(5500);
+    }
   });
 
   for (const X of ALL) { const e = await errs(X).catch(() => []); ck(X.nick + " 走完沒有網頁錯誤", !e.length, e.join("｜")); }
