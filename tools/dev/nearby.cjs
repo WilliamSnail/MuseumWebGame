@@ -8,7 +8,7 @@
 const fs = require("fs"), path = require("path"), { execFile, spawnSync } = require("./child.cjs");
 const ROOT = path.join(__dirname, "..", ".."), DAY = 86400000, OLD = 3 * DAY, AT_ONCE = 12;
 // 不提醒的：合併時程式會自己處理的（清單讀 merge_main.cjs，不另外抄）、一則一檔的日誌和公告、大家都在寫的未來更新
-const SKIP = /^docs\/維護日誌\/|^docs\/未來更新\.md$|^\.claude\/|^content\/notices\//;
+const SKIP = /^docs\/維護日誌\/|^docs\/未來更新\.md$|^docs\/進度\/|^\.claude\/|^content\/notices\//;
 const common = f => SKIP.test(f) || require("../release/merge_main.cjs").canAuto(f);
 const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 // --no-optional-locks：只是看，不要去鎖別人的副本（不然他剛好在提交會失敗）

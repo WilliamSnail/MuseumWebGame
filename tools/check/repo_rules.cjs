@@ -23,7 +23,7 @@ const FIRST_LEVEL = { tools: ["README.md"], test: ["README.md", "load_shared.cjs
   docs: ["README.md", "現況.md", "未來更新.md"], "test/sim": ["README.md"], content: ["README.md"] }; // test/sim 12-05 起照系統分子資料夾 // docs 12-05 加：產生檔「音效與特效總表.md」的舊副本留在第一層沒人發現
 // 7. 這些資料夾要有 README（11-29：新人第壹天找不到入口；壹份短的索引就好）
 const NEED_README = ["assets", "content", "docs", "docs/決定", "docs/規劃", "docs/規則", "docs/操作", "docs/素材", "functions", "shared", "test", "test/sim", "tools", "web"];
-const DOCS_DIRS = ["規劃", "規則", "操作", "素材", "決定", "維護日誌"]; // 9. docs 第二層只准這六個（12-05）
+const DOCS_DIRS = ["規劃", "規則", "操作", "素材", "決定", "維護日誌", "進度"]; // 9. docs 第二層只准這幾個（12-05；進度：決定 0301）
 const TEST_EXTRA = ["tools", "web", "sim", "content"]; // 11. test/ 除了 shared 的系統名，還可以有這幾個
 const CODE = /^(shared\/.*|web\/src\/(?!css\/|assets\/).*|functions\/(?!shared\/|node_modules\/).*)\.(js|cjs|mjs)$/;
 function check(files, readText = f => fs.readFileSync(path.join(ROOT, f), "utf8")) {

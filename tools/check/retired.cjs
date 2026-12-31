@@ -35,7 +35,7 @@ const FLAGS = [
   { name: "佩佩賽跑", on: NUM => NUM.casino.race.on, re: /賽跑(還沒上線|還沒開放|尚未開放|沒上線以前)/ },
 ];
 const SYNC = /(要|得|記得)(跟著|[壹一]起)改|抄[壹一]份|兩邊都要改|這裡也要改|那邊也要改/, GUARD = /test\/|tools\/check\/|npm test/;
-const DOC_SKIP = /維護日誌|docs\/素材\/README|docs\/決定\/|docs\/規劃\/舊的\/|未來更新\.md|content\/(weeks|notices|story)\/|tools\/check\/retired|test\//; // 歷史、待辦（還沒做的事本來就寫在那）
+const DOC_SKIP = /維護日誌|docs\/素材\/README|docs\/決定\/|docs\/規劃\/舊的\/|未來更新\.md|docs\/進度\/|content\/(weeks|notices|story)\/|tools\/check\/retired|test\//; // 歷史、待辦（還沒做的事本來就寫在那）
 
 // files：{ 檔: 內容 } → { bad: [], warn: [], zones: 幾段 }
 function check(files, today, o = {}) {

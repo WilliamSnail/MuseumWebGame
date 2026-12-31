@@ -19,7 +19,12 @@ const lookOk = b => !!b && !/\s|\.\./.test(b) && !b.startsWith("-");
 const nameOk = n => !!n && !/[\\/:*?"<>|\s]/.test(n) && n !== "." && n !== "..";
 // 工作副本放哪：主資料夾叫 main（上一層是整個開發用的根資料夾）→ 根資料夾的 wt\；不然 → 主資料夾的 .claude\worktrees\（Claude Desktop 開給 session 的也放這裡）
 const wtBase = root => (path.basename(root) === "main" ? path.join(path.dirname(root), "wt") : path.join(root, ".claude", "worktrees"));
-const ROAD = "docs/未來更新.md", DOING = "## 一、正在做的";
+const RR = require("./road_read.cjs"), ROAD = RR.ROAD, DOING = "## 一、正在做的";
+// 這個 session 那一組有自己的進度檔就寫那裡；那一行已經在哪一份就用那一份；都沒有照舊寫路線圖
+function roadFile(dir, say, group) {
+  const files = RR.read(dir), has = files.find(f => f.text.split("\n").some(l => /^\s*- (⬜|🔶|⏳)/u.test(l) && l.includes(say)));
+  return has ? has.file : (files.find(f => f.group && f.group === group) || { file: ROAD }).file;
+}
 const NOROAD = /^不用[：:]\s*\S.{4,}/;
 // 「誰」後面補上自己做的原因；那一行沒寫「誰」就加一欄
 function addMine(line, who, mine) {
@@ -29,10 +34,10 @@ function addMine(line, who, mine) {
   const at = m.index + m[0].trimEnd().length; return line.slice(0, at) + note + line.slice(at);
 }
 // 路線圖先寫（純函式）：有這一行就原樣還回來（給了 mine 就補上原因）；沒有就加在〈正在做的〉最前面
-function roadText(text, say, branch, who, mine) {
+function roadText(text, say, branch, who, mine, heading = DOING, file = ROAD) {
   const L = text.split("\n"), at = L.findIndex(l => /^\s*- (⬜|🔶|⏳)/u.test(l) && l.includes(say));
   if (at >= 0) { const hit = L[at]; if (mine) L[at] = addMine(hit, who, mine); return { text: L.join("\n"), hit: L[at] }; }
-  const i = L.findIndex(l => l.startsWith(DOING)); if (i < 0) throw new Error(`${ROAD} 找不到「${DOING}」`);
+  const i = L.findIndex(l => l.startsWith(heading)); if (i < 0) throw new Error(`${file} 找不到「${heading}」`);
   L.splice(L[i + 1] === "" ? i + 2 : i + 1, 0, `- 🔶 **${say}**（分支 \`${branch}\`）｜誰 ${who}${mine ? `（自己做：${mine}）` : ""}`); return { text: L.join("\n"), hit: "" };
 }
 function parseArgs(argv) {
@@ -126,10 +131,10 @@ function main() {
   setUp(root, dir);
   { const t = NOROAD.test(o.road) ? "" : require("./road_match.cjs").startText(o.road.trim(), dir); if (t) console.log(t); } // 做過的、已經寫在路線圖的，先講（12-24：同一件事派出去做了兩次）
   if (!NOROAD.test(o.road)) { // 路線圖是第一個提交，做到一半別人就看得到
-    const f = path.join(dir, ROAD), m = require("./sign.cjs").me(), was = fs.readFileSync(f, "utf8"), r = roadText(was, o.road.trim(), o.branch, [m.who, m.session].filter(Boolean).join("・"), o.mine);
-    if (r.text !== was) { fs.writeFileSync(f, r.text); git(["add", "--", ROAD], dir); git(["commit", "-q", "-m", `路線圖：${o.road.trim()}\n\nAI: ${m.ai || "（沒登記）"}`], dir); }
+    const m = require("./sign.cjs").me(), file = roadFile(dir, o.road.trim(), m.session || (m.who === "Yuga" ? "Yuga" : "")), f = path.join(dir, file), was = fs.readFileSync(f, "utf8"), heading = file === ROAD ? DOING : "## 要做的", r = roadText(was, o.road.trim(), o.branch, [m.who, m.session].filter(Boolean).join("・"), o.mine, heading, file);
+    if (r.text !== was) { fs.writeFileSync(f, r.text); git(["add", "--", file], dir); git(["commit", "-q", "-m", `路線圖：${o.road.trim()}\n\nAI: ${m.ai || "（沒登記）"}`], dir); }
     if (r.hit) console.log(`路線圖有這一行，狀態自己改成 🔶、做完刪掉：\n  ${r.hit.trim().slice(0, 160)}`);
-    else console.log(`路線圖寫好了（${ROAD}〈正在做的〉第一行）。要分幾步，在下面加「  - ⬜ …」；做完整行刪掉`);
+    else console.log(`路線圖寫好了（${file}〈${heading.replace(/^## (一、)?/, "")}〉第一行）。要分幾步，在下面加「  - ⬜ …」；做完整行刪掉`);
   }
   { const w = require("./team.cjs").warnWaiting(); if (w) console.log(w); } // 有沒有別人交接過來的（12-23）
   try { // 開工就看有沒有人在改同一個地方（12-23：兩個 session 同時改賭場，做了好幾個小時才知道）
@@ -143,5 +148,5 @@ function main() {
   console.log(`好了：${dir}（${o.branch}）`);
 }
 
-module.exports = { parseArgs, branchOk, nameOk, wtBase, dropLinks, setUp, roadText, ownerBlock, ROAD };
+module.exports = { parseArgs, branchOk, nameOk, wtBase, dropLinks, setUp, roadText, roadFile, ownerBlock, ROAD };
 if (require.main === module) { try { main(); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); } }

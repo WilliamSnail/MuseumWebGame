@@ -6,7 +6,7 @@
 // 用法：node tools/dev/road_due.cjs           現在到期的
 //       node tools/dev/road_due.cjs 2027-01-04  那天會到期的
 "use strict";
-const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), ROAD = "docs/未來更新.md";
+const RR = require("./road_read.cjs"), ROAD = RR.ROAD;
 const MAX = 220, DAY = 86400000;
 const DATE = /｜\s*(?:日期|到期)\s*(?:(\d{4})-)?(\d{1,2})-(\d{1,2})(?=\D|$)/, WAIT = /｜\s*等\s*[^｜\s][^｜]{1,}/;
 const cut = (s, n) => { const a = [...s]; return a.length > n ? a.slice(0, n - 1).join("") + "…" : s; };
@@ -18,23 +18,25 @@ function dateOf(line, today) {
   return [y - 1, y, y + 1].map(x => x + md).sort((a, b) => Math.abs(Date.parse(a) - t) - Math.abs(Date.parse(b) - t))[0];
 }
 // 每一行工作：縮排的小項沒寫「誰」就跟上面那一大項
-function rows(text) {
+// 可以給一份字，也可以給 road_read 讀到的整批檔（各組那份沒寫「誰」的，算那一組的）
+function rows(input, file = ROAD, group = "") {
+  if (Array.isArray(input)) return input.flatMap(f => rows(f.text, f.file, f.group));
   const out = []; let sec = "", parent = "";
-  String(text).split(/\r?\n/).forEach((l, i) => {
+  String(input).split(/\r?\n/).forEach((l, i) => {
     if (/^#/.test(l)) { sec = l; parent = ""; return; }
     const m = /^(\s*)- (⬜|🔶|⏳|✅)\s*(.*)$/u.exec(l); if (!m) return;
     const own = (/｜\s*誰\s*([^｜]+)/.exec(l) || [])[1] || ""; if (!m[1]) parent = own;
     const bold = /\*\*(.+?)\*\*/.exec(m[3]);
-    out.push({ n: i + 1, mark: m[2], sec, line: l, who: (own || parent).trim(), title: (bold ? bold[1] : m[3].split("｜")[0]).split("`").join(""), len: [...l.trim()].length });
+    out.push({ file, n: i + 1, mark: m[2], sec, line: l, who: (own || parent || group).trim(), title: (bold ? bold[1] : m[3].split("｜")[0]).split("`").join(""), len: [...l.trim()].length });
   });
   return out;
 }
 const decided = r => /等翊文決定/.test(r.sec);
-function issues(text) {
+function issues(text, file = ROAD) {
   const bad = [];
-  for (const r of rows(text)) {
-    if (r.mark === "⏳" && !decided(r) && !DATE.test(r.line) && !WAIT.test(r.line)) bad.push(`${ROAD}:${r.n}：在等的要寫等什麼，加「｜日期 月-日｜」（那天要看）或「｜等 誰做什麼｜」：${cut(r.title, 30)}`);
-    if (r.len > MAX) bad.push(`${ROAD}:${r.n}：這行 ${r.len} 字，要在 ${MAX} 以內。只寫還差什麼；做好的刪掉，細節用「→ 檔案」指過去：${cut(r.title, 30)}`);
+  for (const r of rows(text, file)) {
+    if (r.mark === "⏳" && !decided(r) && !DATE.test(r.line) && !WAIT.test(r.line)) bad.push(`${r.file}:${r.n}：在等的要寫等什麼，加「｜日期 月-日｜」（那天要看）或「｜等 誰做什麼｜」：${cut(r.title, 30)}`);
+    if (r.len > MAX) bad.push(`${r.file}:${r.n}：這行 ${r.len} 字，要在 ${MAX} 以內。只寫還差什麼；做好的刪掉，細節用「→ 檔案」指過去：${cut(r.title, 30)}`);
   }
   return bad;
 }
@@ -47,6 +49,6 @@ function dueText(text, today, me = "") {
   return [`⏰ 路線圖有 ${mine.length} 行到期該看了${rest ? `（別組還有 ${rest} 行）` : ""}：看完就刪掉那行，還要再等就改日期`, ...mine.map(r => `  ${r.date.slice(5)}｜${cut(r.title, 34)}｜${r.who || "沒寫誰"}`)].join("\n");
 }
 const today = (now = Date.now()) => new Date(now + 8 * 3600e3).toISOString().slice(0, 10);
-const nowText = me => { try { return dueText(fs.readFileSync(path.join(ROOT, ROAD), "utf8"), today(), me); } catch (e) { return ""; } }; // 讀不到不擋
+const nowText = me => { try { return dueText(RR.read(), today(), me); } catch (e) { return ""; } }; // 讀不到不擋
 module.exports = { MAX, rows, issues, dateOf, due, dueText, nowText };
-if (require.main === module) console.log(dueText(fs.readFileSync(path.join(ROOT, ROAD), "utf8"), process.argv[2] || today()) || "沒有到期的");
+if (require.main === module) console.log(dueText(RR.read(), process.argv[2] || today()) || "沒有到期的");

@@ -32,7 +32,7 @@ function fill(file, text, plans) {
 function load() {
   const read = f => fs.readFileSync(path.join(ROOT, f), "utf8").split("\r\n").join("\n"), all = []; const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).forEach(e => { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.md$/.test(p)) all.push(p); }); walk(DIR);
   const pick = fn => Object.fromEntries(all.filter(fn).map(f => [f, read(f)]));
-  return { plans: pick(f => !SKIP.test(f)), indexes: pick(f => /README\.md$/.test(f) && !/舊的\//.test(f) && read(f).split("\n").some(l => /^\| 檔 \| 是什麼 \|/.test(l))), todo: read("docs/未來更新.md") };
+  return { plans: pick(f => !SKIP.test(f)), indexes: pick(f => /README\.md$/.test(f) && !/舊的\//.test(f) && read(f).split("\n").some(l => /^\| 檔 \| 是什麼 \|/.test(l))), todo: require("../dev/road_read.cjs").text(ROOT) };
 }
 // 把每個索引的「狀態」那欄照規劃本身填好（regen.cjs 也叫這個）；回傳改到的檔
 function write(L = load()) {
