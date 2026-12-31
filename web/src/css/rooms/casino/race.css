@@ -804,3 +804,6 @@ body.reduce-motion .race-dot { transition: none; }
 @media (max-width: 999px) { .race-tossrow.has-yell > .race-toss > .race-ico { width: 16px; height: 16px; padding: 1px; } .race-tossrow.has-yell > .race-toss b, .race-tossrow.has-yell > .race-toss small { line-height: 1.1; } .race-tossrow.has-yell > .race-toss small { text-wrap: balance; } }
 /* 手機卡片窄：「最高 100 倍」要縮在卡片裡、左右留邊 */
 @media (max-width: 999px) { .race[data-step="bet"] .race-odd .race-capmax { font-size: 10px; /* 字級略過：五張卡擠壹排 */ word-spacing: -2px; white-space: nowrap; } }
+/* 手機三顆鈕旁邊的抽屜窄：抱枕疊在字上面，「丟給虹彩」才放得下。白抱枕在小圖只是壹塊白，畫壹圈縫線才認得出來 */
+@media (max-width: 999px) { .race-tossrow.has-yell .race-handle { width: 36px; } .race-tossrow.has-yell .race-front { flex-direction: column; gap: 0; padding: 0; text-align: center; } .race-tossrow.has-yell .race-front > span { align-items: center; line-height: 1.1; } .race-tossrow.has-yell .race-front .race-pil-art { width: 26px; height: 26px; } }
+.race-front .race-pil-art { position: relative; } .race-front .race-pil-art::after { content: ""; position: absolute; inset: 29% 20% 25%; border: 1px dashed #8C7F68; border-radius: 4px; pointer-events: none; }
