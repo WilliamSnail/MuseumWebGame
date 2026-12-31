@@ -135,7 +135,7 @@ function real(screens, say, pin) {
     async estimate(place) {
       if (place === "box") {
         const c = box(); if (!c) return null;
-        const r = spawnSync(c.ssh[0], [...c.ssh.slice(1), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", c.host, `echo "$(ls '${c.work}/queue' 2>/dev/null | grep -c json) $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)"`], { encoding: "utf8", timeout: 12000 });
+        const r = await require("./box.cjs").reach(c.ssh[0], c.ssh.slice(1), c.host, `echo "$(ls '${c.work}/queue' 2>/dev/null | grep -c json) $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)"`, say);
         return r.status === 0 ? boxSeconds(r.stdout) : null;
       }
       if (place === "desk") {
