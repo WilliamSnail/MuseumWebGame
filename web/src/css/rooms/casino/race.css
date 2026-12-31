@@ -802,3 +802,5 @@ body.reduce-motion .race-dot { transition: none; }
 @media (min-width: 1000px) { .race[data-step="bet"] .race-odd:has(.race-capmax) { flex-wrap: wrap; row-gap: 0; } .race[data-step="bet"] .race-odd .race-capmax { flex-basis: 100%; line-height: 1.1; } }
 /* 手機跑的時候三顆鈕：小字要能排兩行不被切（圖示小壹點、行距收緊、兩行分得平均） */
 @media (max-width: 999px) { .race-tossrow.has-yell > .race-toss > .race-ico { width: 16px; height: 16px; padding: 1px; } .race-tossrow.has-yell > .race-toss b, .race-tossrow.has-yell > .race-toss small { line-height: 1.1; } .race-tossrow.has-yell > .race-toss small { text-wrap: balance; } }
+/* 手機卡片窄：「最高 100 倍」要縮在卡片裡、左右留邊 */
+@media (max-width: 999px) { .race[data-step="bet"] .race-odd .race-capmax { font-size: 10px; /* 字級略過：五張卡擠壹排 */ word-spacing: -2px; white-space: nowrap; } }
