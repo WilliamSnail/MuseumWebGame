@@ -78,7 +78,7 @@ const TOASTED = `const { note } = await import("/src/core/ui_dom.js"), LONG = "�
     if (!shown.length) throw new Error("提示沒跳出來");
     for (const e of document.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button], [role=tab]')) {
       const b = e.getBoundingClientRect(); if (W.contains(e) || !b.width || !b.height || b.width * b.height > innerWidth * innerHeight * .35) continue;
-      const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find(n => !W.contains(n)); if (!top || !(e === top || e.contains(top))) continue;
+      if (![.2, .5, .8].some(k => { const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height * k).find(n => !W.contains(n)); return top && (e === top || e.contains(top)); })) continue;
       for (const t of shown) { const r = t.getBoundingClientRect(); if (Math.min(r.right, b.right) - Math.max(r.left, b.left) > 2 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 2) throw new Error("提示蓋到「" + (e.textContent.trim() || e.getAttribute("aria-label") || e.className).slice(0, 12) + "」"); }
     }
   }

@@ -166,9 +166,8 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
       if (w.contains(e)) continue;
       const r = e.getBoundingClientRect();
       if (!r.width || !r.height || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W || r.width * r.height > W * H * .35) continue; // 蓋掉三分之一個畫面的大塊不算，躲不掉
-      const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
-      const top = document.elementsFromPoint(x, y).find((n) => !w.contains(n)); // 被小視窗蓋住、按不到的不算
-      if (top && (e === top || e.contains(top))) out.push(r);
+      const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), at = (k) => document.elementsFromPoint(x, Math.min(H - 1, Math.max(0, r.top + r.height * k))).find((n) => !w.contains(n));
+      if ([.2, .5, .8].some((k) => { const n = at(k); return n && (e === n || e.contains(n)); })) out.push(r); // 被小視窗蓋住、整顆按不到的不算；捲出去一半的還是要算
     }
     return out;
   }
