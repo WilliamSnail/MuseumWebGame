@@ -133,7 +133,7 @@ body.reduce-motion .race-toss.fly::after { animation: none; }
 @media (max-width: 999px) {
   .race-lock .race-toss.yell { min-width: 112px; }
   .race-lock p { flex: 1; min-width: 0; }
-  .race-tossrow.has-yell { display: grid; gap: 6px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 76px; } /* 360 寬三顆排得下：後兩顆不放圖示 */
+  .race-tossrow.has-yell { display: grid; gap: 6px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 86px; } /* 360 寬三顆排得下：後兩顆不放圖示 */
   .race-tossrow.has-yell > .race-toss { flex-direction: column; gap: 0; padding: 1px 2px; text-align: center; } /* 圖示疊在字上面，三顆才排得下 */
   .race-tossrow.has-yell > .race-toss > .race-ico { width: 20px; height: 20px; }
   .race-tossrow.has-yell .race-toss b, .race-tossrow.has-yell .race-front b { white-space: nowrap; }
@@ -801,4 +801,4 @@ body.reduce-motion .race-dot { transition: none; }
 @media (max-width: 999px) { .race[data-step="bet"] .race-odd s { display: block; line-height: 1.1; } .race[data-step="bet"] .race-odd .race-capmax { line-height: 1.1; letter-spacing: -.04em; } }
 @media (min-width: 1000px) { .race[data-step="bet"] .race-odd:has(.race-capmax) { flex-wrap: wrap; row-gap: 0; } .race[data-step="bet"] .race-odd .race-capmax { flex-basis: 100%; line-height: 1.1; } }
 /* 手機跑的時候三顆鈕：小字要能排兩行不被切（圖示小壹點、行距收緊、兩行分得平均） */
-@media (max-width: 999px) { .race-tossrow.has-yell > .race-toss > .race-ico { width: 16px; height: 16px; padding: 1px; } .race-tossrow.has-yell > .race-toss b, .race-tossrow.has-yell > .race-toss small { line-height: 1.1; text-wrap: balance; } }
+@media (max-width: 999px) { .race-tossrow.has-yell > .race-toss > .race-ico { width: 16px; height: 16px; padding: 1px; } .race-tossrow.has-yell > .race-toss b, .race-tossrow.has-yell > .race-toss small { line-height: 1.1; } .race-tossrow.has-yell > .race-toss small { text-wrap: balance; } }
