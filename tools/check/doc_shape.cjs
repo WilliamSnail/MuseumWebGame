@@ -22,25 +22,25 @@ function checkStatus(text) {
   for (let k = i + 1; k < L.length && !/^## /.test(L[k]); k++) if (/^- /.test(L[k])) { n++; if ([...L[k]].length > LINE_MAX) long.push(`docs/現況.md:${k + 1}：這行 ${[...L[k]].length} 字元，要在 ${LINE_MAX} 以內（換掉舊的，不要一直往後接；細節寫進日誌）`); }
   return n >= 3 && n <= 6 ? long : [`docs/現況.md：〈現況〉有 ${n} 行，要 3～6 行（多的寫進維護日誌或 docs/未來更新.md）`];
 }
-function checkTodo(text) {
+function checkTodo(text, file = "docs/未來更新.md") {
   const out = [];
   let inSec = false;
   text.split("\n").forEach((l, k) => {
-    if (/^## /.test(l)) { inSec = true; return; }
+    if (/^## /.test(l)) { inSec = !/^## 現況/.test(l); return; }
     if (!inSec || !/^- /.test(l)) return;
-    if (!MARKS.some(m => l.startsWith("- " + m))) out.push(`docs/未來更新.md:${k + 1}：開頭要寫狀態（${MARKS.join(" ")}）：${l.slice(0, 40)}`);
+    if (!MARKS.some(m => l.startsWith("- " + m))) out.push(`${file}:${k + 1}：開頭要寫狀態（${MARKS.join(" ")}）：${l.slice(0, 40)}`);
   });
-  return out.concat(parentIssues(text), require("../dev/road_due.cjs").issues(text));
+  return out.concat(parentIssues(text, file), require("../dev/road_due.cjs").issues(text, file));
 }
 // 上面那行寫「還差」「剩下面幾件」，底下的小項卻刪光了、或件數對不上（12-25：小項做完一行一行刪，上面那行沒人收，掛了兩行）
 const CN = "零一二三四五六七八九十", REST = /(?:還差|剩下面(?:這些)?|剩下面?([一兩二三四五六七八九十])件)$/;
-function parentIssues(text) {
+function parentIssues(text, file = "docs/未來更新.md") {
   const L = text.split("\n"), deep = l => /^\s*/.exec(l)[0].length, out = [];
   L.forEach((l, k) => {
     if (!/^\s*- (⬜|🔶|⏳)/u.test(l)) return;
     const m = REST.exec(l.split("｜")[0].trim()); if (!m) return;
     let n = 0, d = null; for (let j = k + 1; j < L.length && /^\s*- /.test(L[j]) && deep(L[j]) > deep(l); j++) { if (d === null) d = deep(L[j]); if (deep(L[j]) === d) n++; }
-    const want = m[1] ? (m[1] === "兩" ? 2 : CN.indexOf(m[1])) : 0, at = `docs/未來更新.md:${k + 1}`, what = l.trim().slice(0, 40);
+    const want = m[1] ? (m[1] === "兩" ? 2 : CN.indexOf(m[1])) : 0, at = `${file}:${k + 1}`, what = l.trim().slice(0, 40);
     if (!n) out.push(`${at}：寫「${m[0]}」，底下已經沒有小項了。都做完就整行刪掉：${what}`);
     else if (want && want !== n) out.push(`${at}：寫「${m[0]}」，底下有 ${n} 項：${what}`);
   });
@@ -82,7 +82,7 @@ const loadDocs = () => Object.fromEntries(String(require("../dev/child.cjs").exe
 module.exports = { checkLaunched, checkTwice, loadDocs, LINE_MAX, checkStatus, checkTodo, parentIssues, checkAgents, AGENTS_MAX };
 
 if (require.main === module) {
-  const bad = checkStatus(fs.readFileSync(path.join(ROOT, "docs", "現況.md"), "utf8")).concat(checkTodo(fs.readFileSync(path.join(ROOT, "docs", "未來更新.md"), "utf8")), checkAgents(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")));
+  const bad = checkStatus(fs.readFileSync(path.join(ROOT, "docs", "現況.md"), "utf8")).concat(require("../dev/road_read.cjs").read(ROOT).flatMap(f => checkTodo(f.text, f.file)), checkAgents(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")));
   const docs = loadDocs(); bad.push(...checkLaunched(docs), ...checkTwice(docs));
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); process.exit(1); }
   console.log("狀態頁的寫法：現況 3～6 行、未來更新每項有狀態、AGENTS.md 六千字元內；上線的規劃沒有留「還沒做」、沒有寫兩次的");

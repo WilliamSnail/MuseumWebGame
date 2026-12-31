@@ -48,6 +48,7 @@
 | **誰提到它**（反向連結現查，不要手寫在文件裡）：改規則、換決定、搬函式以前，看誰會受影響 | `npm run links -- 檔案｜決定編號｜名字｜NUM.a.b`（`tools/dev/who_links.cjs`）；`npm run tune` 改完會自己印 |
 | **這件事做過沒**：路線圖有沒有很像的一行、最近的日誌有沒有做過（`npm run wt`、`doc:new` 會自己印；日誌做完、那行沒動，合併前擋） | `node tools/dev/road_match.cjs "要做什麼"` |
 | **路線圖今天該看哪幾行**：等著的行到期了沒（`npm run team`、`npm run wt`、`ship` 會自己印；沒寫哪天看、一行超過 220 字，`npm test` 擋） | `node tools/dev/road_due.cjs`，看那天的加日期 |
+| **讀路線圖只有這一支**：`docs/未來更新.md` 加各組的 `docs/進度/<組>.md`，回傳每一項在哪個檔、第幾行、誰的、等什麼；別的工具都用它。`--move <組>` 把一組的行搬過去（逐行對，對不起來就不寫） | `node tools/dev/road_read.cjs` |
 | **改了程式，哪幾份文件還寫著舊的**：設定改了數字、匯出名字改了，列出提到它、這個分支沒改也沒交代的句子（數字的合併前擋，名字的只提醒）。對文件從 `--since 日期` 開始 | `node tools/check/doc_gap.cjs` |
 | **文件的數字**：寫在 `NUM.名字` 旁邊的數字跟程式一樣、`npm run wt` 的例子收得下 | `node tools/check/doc_nums.cjs` |
 | **規劃做到哪**：狀態只寫在規劃開頭一行，索引自動填；寫「還沒做」的要在 `docs/未來更新.md` 找得到（npm test 會擋） | `node tools/content/plan_index.cjs` |

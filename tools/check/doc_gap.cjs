@@ -10,7 +10,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), CONFIG = "shared/core/config.js";
 const FEW = 4, CODE = /^(shared|web\/src|functions|tools)\/.+\.(js|cjs|mjs)$/, LOG = /^docs\/維護日誌\/\d{4}\/.+\.md$/;
-const live = f => /^(AGENTS|README)\.md$|^docs\/(規則|操作|決定)\/|^docs\/[^/]+\.md$|^content\/.*README\.md$|^content\/schedule\/[^/]+\.md$|^tools\/.*\.md$|^docs\/規劃\/(?!舊的\/)(?!.*\/建議\/)/.test(f) && !/未來更新\.md$|決定\/README\.md$|檔案表\.md$|改名對照\.md$|介面檢查紀錄\.md$/.test(f);
+const live = f => /^(AGENTS|README)\.md$|^docs\/(規則|操作|決定)\/|^docs\/[^/]+\.md$|^docs\/進度\/|^content\/.*README\.md$|^content\/schedule\/[^/]+\.md$|^tools\/.*\.md$|^docs\/規劃\/(?!舊的\/)(?!.*\/建議\/)/.test(f) && !/未來更新\.md$|決定\/README\.md$|檔案表\.md$|改名對照\.md$|介面檢查紀錄\.md$/.test(f);
 const { same } = require("./doc_nums.cjs"), { DONE, headOf } = require("./doc_paths.cjs"), { who } = require("../dev/who_links.cjs");
 
 // 兩份設定差在哪：[{ path: "NUM.a.b", was }]。新加的不算（沒有文件寫舊的）

@@ -17,7 +17,7 @@
 // 九、日誌的「測試」寫 npm test 全過，「怎麼確認的」要寫整套是在哪跑的（12-26：以前沒寫 test 會自動填這句，一週 32 篇裡 8 篇底下沒寫跑過整套）
 "use strict";
 const fs = require("fs"), path = require("path");
-const ROAD = "docs/未來更新.md";
+const RR = require("../dev/road_read.cjs"), ROAD = RR.ROAD;
 const ROOT = path.join(__dirname, "..", ".."), NOTE = "docs/規則/介面開發問題筆記.md", SKIP = "點擊檢查不用跑";
 // changed：這個 PR 改到的檔；newLogs：這次新增的日誌內容
 function proofIssues({ changed, newLogs }) {
@@ -51,10 +51,10 @@ function pitIssues({ changed, logs }) {
   return bad;
 }
 // base：分支開出來那時候的路線圖。只看新加的行，不翻舊帳；退掉壞掉的改動不擋
-function ownerIssues({ base, roadmap, subjects = [] }) {
+function ownerIssues({ base, roadmap, subjects = [], at = n => `${ROAD}:${n}` }) {
   if (subjects.some(s => /^Revert "/.test(s))) return [];
   const O = require("../dev/owners.cjs");
-  return O.roadOwners(roadmap, O.freshSince(base)).map(x => `${ROAD}:${x.n} 這一行平常是 ${x.owner} 負責，寫的是「誰 ${x.who}」：「${x.line.slice(0, 50)}」。改寫「誰 ${x.owner}」、交代寫成 .claude/交接/ 的檔、傳訊息；要自己做，那一行加「（自己做：原因）」`);
+  return O.roadOwners(roadmap, O.freshSince(base)).map(x => `${at(x.n)} 這一行平常是 ${x.owner} 負責，寫的是「誰 ${x.who}」：「${x.line.slice(0, 50)}」。改寫「誰 ${x.owner}」、交代寫成 .claude/交接/ 的檔、傳訊息；要自己做，那一行加「（自己做：原因）」`);
 }
 // changed：這個 PR 改到的檔；touched：分支每一個提交碰過的檔；roadmap：現在的未來更新；branch：分支名字；subjects：分支每一個提交的標題；isContent：內容和內容產生的檔（changed_files.cjs，每日排程不用管）
 const NOROAD = /路線圖不用寫[：:]\s*\S.{4,}/;
@@ -63,7 +63,7 @@ function roadIssues({ changed, touched, logs, roadmap = "", branch = "", subject
   if (!changed.some(f => /^(shared|web\/src|functions|tools|test|\.github)\//.test(f) && !isContent(f))) return [];
   const left = branch && roadmap.split("\n").find(l => l.includes("分支 `" + branch + "`"));
   if (left) return [`${ROAD} 還留著這個分支的那一行：「${left.trim().slice(0, 60)}」。做完就整行刪掉；還有後面的步驟就改寫成剩下的，把分支名字拿掉`];
-  if (touched.includes(ROAD) || logs.some(x => NOROAD.test(x.text.replace(/<!--[\s\S]*?-->/g, "")))) return [];
+  if (touched.some(RR.isRoad) || logs.some(x => NOROAD.test(x.text.replace(/<!--[\s\S]*?-->/g, "")))) return [];
   return [`改了程式，這個分支從頭到尾沒動過 ${ROAD}。那裡有這件事的那一行就更新或刪掉；有還沒做的步驟就寫進去；真的都沒有，日誌寫「路線圖不用寫：原因」。下次開工用 npm run wt -- … --road "要做什麼"，會先幫你寫好`];
 }
 // 日誌「為什麼要改」引的那句話，路線圖有一行也引了，可是這個 PR 連那一行和底下的小項都沒動：多半是做完忘了刪（12-24：日報排版上線了，那行還掛著，因為沒寫分支名字）
@@ -85,7 +85,7 @@ function leftIssues({ base = "", roadmap = "", logs, subjects = [] }) {
   return [...new Set(bad)];
 }
 const CODE = /^(shared|web\/src|functions|tools)\/.+\.(js|cjs|mjs|py)$/, SAID = /^[ \t>*-]*文件(改了|不用改)[：:][ \t]*(.*)$/gm;
-const isDoc = f => f.endsWith(".md") && !/^docs\/維護日誌\/\d{4}\//.test(f) && f !== ROAD; // 日誌和路線圖本來每次都會寫，不算說明
+const isDoc = f => f.endsWith(".md") && !/^docs\/維護日誌\/\d{4}\//.test(f) && !RR.isRoad(f); // 日誌和路線圖本來每次都會寫，不算說明
 const base = d => d.split("/").pop(), HOW = "在日誌寫「文件改了：哪幾份」（doc:new 的 docs 欄位），或「文件不用改：查了哪幾份、原因」";
 // changed：這個 PR 改到的檔；hints(code, docs)：沒寫的時候要列給人看的句子
 function docIssues({ changed, logs, subjects = [], isContent = () => false, hints = () => [] }) {
@@ -136,9 +136,9 @@ async function main(argv) {
   const git = a => String(execFileSync("git", ["-c", "core.quotepath=false", ...a], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 })).split("\n").filter(Boolean), diff = filter => git(["diff", "--name-only", "--diff-filter=" + filter, `${argv[bi + 1]}...HEAD`]);
   const files = diff("A").filter(f => /^docs\/維護日誌\/\d{4}\/.+\.md$/.test(f)).map(f => ({ file: f, text: fs.readFileSync(path.join(ROOT, f), "utf8") })), logs = files.map(x => x.text);
   const T = require("../dev/find_tool.cjs"); let list = null; const alike = f => { list = list || T.rows(); const me = list.find(r => r.file === f); return me ? T.like(list, me.head, f).map(r => r.file) : []; };
-  const roadmap = fs.readFileSync(path.join(ROOT, ROAD), "utf8"), subjects = git(["log", "--no-merges", "--format=%s", `${argv[bi + 1]}..HEAD`]), from = git(["merge-base", argv[bi + 1], "HEAD"])[0];
-  const before = String(execFileSync("git", ["show", `${from}:${ROAD}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }));
-  const bad = [...ownerIssues({ base: before, roadmap, subjects }), ...leftIssues({ base: before, roadmap, logs: files, subjects }), ...testIssues({ logs: files }), ...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files }),
+  const road = RR.read(ROOT), roadmap = RR.join(road), subjects = git(["log", "--no-merges", "--format=%s", `${argv[bi + 1]}..HEAD`]), from = git(["merge-base", argv[bi + 1], "HEAD"])[0];
+  const before = RR.text(ROOT, from);
+  const bad = [...ownerIssues({ base: before, roadmap, subjects, at: n => RR.locate(road, n) }), ...leftIssues({ base: before, roadmap, logs: files, subjects }), ...testIssues({ logs: files }), ...proofIssues({ changed: diff("ACMR"), newLogs: logs }), ...toolIssues({ added: diff("A"), newLogs: logs, alike }), ...pitIssues({ changed: diff("ACMR"), logs: files }),
     ...roadIssues({ changed: diff("ACMRD"), touched: git(["log", "--name-only", "--format=", `${argv[bi + 1]}..HEAD`]), subjects, logs: files, roadmap, branch: process.env.GITHUB_HEAD_REF || git(["rev-parse", "--abbrev-ref", "HEAD"])[0], isContent: require("../release/changed_files.cjs").isContentFile })];
   const hints = (code, docs) => {
     const L = require("../dev/who_links.cjs"), all = L.load(), find = q => L.who(q, all).filter(g => g.name.startsWith("規則")).flatMap(g => g.rows);

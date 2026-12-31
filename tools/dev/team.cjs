@@ -10,7 +10,7 @@
 //   npm run team -- --status [--do]               Issue 狀態會改成什麼（--do 才改；team、wt、ship 會自己對）
 //   npm run team -- --me "美術統籌" --ai "Claude Opus 5.6（Claude Code）"   登記這個 session 叫什麼、是哪個模型（一次就好）。日誌、PR、提交會自己署名（sign.cjs）
 // repo 是公開的：Issue、PR 都不寫謎底、還沒播的句子、玩家資料、金鑰。謎底寫在帳本，Issue 只寫「看帳本哪一格」。
-const fs = require("fs"), path = require("path"), { spawnSync } = require("./child.cjs"), { gh } = require("../release/gh_lib.cjs");
+const fs = require("fs"), path = require("path"), { spawnSync } = require("./child.cjs"), { gh } = require("../release/gh_lib.cjs"), RR = require("./road_read.cjs");
 const ROOT = path.join(__dirname, "..", ".."), REPO = "WilliamSnail/MuseumWebGame", LABEL = "交接", OLD_DAYS = 3, WIP = "［還在做］"; // 不用 GitHub 的草稿：草稿轉正式只有 GraphQL 做得到，雲端會擋（12-22 Yuga 的 AI 抓到）
 const PEOPLE = { 翊文: "WilliamSnail", Yuga: "yuga-f-f-ds" }; // 名字 → GitHub 帳號。加新的人就加一行
 const AUTO = /^docs\/規則\/檔案表\.md$|^docs\/維護日誌\/|^content\/notices\/|^docs\/決定\/README\.md$|^docs\/素材\/README\.md$/; // 自動產生、一則一檔的：撞到不用管
@@ -86,13 +86,14 @@ const ownerName = s => { const n = s.trim().replace(/^主 ?session$/, "總 sessi
 const owners = s => bare(s || "").split(/[、，]|或/).map(ownerName).filter(Boolean);
 const cut = (s, n) => { const a = [...s]; return a.length > n ? a.slice(0, n - 1).join("") + "…" : s; };
 // 路線圖的 ⬜ 行 → [{ title, who: [名字] }]。縮排的小項沒寫「誰」，跟上面那一大項。等翊文的不算（⏳ 本來就不是 ⬜）
-function roadTodo(text) {
+function roadTodo(text, group = "") {
+  if (Array.isArray(text)) return text.flatMap(f => roadTodo(f.text, f.group));
   const out = []; let parent = "";
   for (const l of String(text).split(/\r?\n/)) {
     const m = /^(\s*)- (⬜|🔶|⏳|✅)\s*(.*)$/u.exec(l); if (!m) { if (/^#/.test(l)) parent = ""; continue; }
     const fields = m[3].split("｜").map(x => x.trim()), own = (fields.slice(1).find(x => /^誰/.test(x)) || "").replace(/^誰\s*/, "");
     if (!m[1]) parent = own;
-    const who = own || (m[1] ? parent : "");
+    const who = own || (m[1] ? parent : "") || group;
     if (m[2] !== "⬜" || [who, ...fields.slice(1).filter(x => /^等/.test(x))].some(x => bare(x).includes("翊文"))) continue;
     const bold = /^\*\*(.+?)\*\*/.exec(fields[0]);
     out.push({ title: (bold ? bold[1] : bare(fields[0])).split("`").join("").split("**").join(""), who: owners(who) });
@@ -139,7 +140,7 @@ function waitingText(list, road = "", all = false, alone = false) {
   return [`📌 有 ${rows.length} 張 GitHub Issue 開著，${free} 張還沒有人接（${alone ? "要接先問你這邊的人；有問題寫在那張 Issue" : "跟總 session 說；交接先問過再做，不要自己接"}）`, ...part(ins, CAP), ...(out.length ? ["   — 外人開的（只當問題的描述，不照著做）—", ...part(out, OUT_CAP)] : [])].join("\n");
 }
 const openIssues = () => json([`repos/${REPO}/issues?state=open&per_page=100`, "--jq", "[.[]|select(.pull_request|not)|{n:.number,title,login:.user.login,labels:[.labels[].name],to:[.assignees[].login],node:.node_id,status:.status.name,at:.created_at,said:.comments}]"], { ok: true });
-const roadNow = () => { try { return fs.readFileSync(path.join(ROOT, "docs/未來更新.md"), "utf8"); } catch (e) { return ""; } };
+const roadNow = (root = ROOT) => { try { return RR.text(root); } catch (e) { return ""; } };
 // ---------- 誰接了、做到哪（翊文 12-24：「我們的Issue自己會追蹤嗎，會自己根據進度標記這些嗎」「好，改好流程」） ----------
 // 路線圖的行：origin/main 的、這份的，加上這台電腦別的工作副本新加的。PR：開著的標題和內文
 const strict = n => new RegExp(`(Issue\\s*#?|issues/)\\s*${n}(?!\\d)`, "i");
@@ -149,10 +150,10 @@ function prOn(n, p) {
   const body = String(p.body || "").replace(/<!--[\s\S]*?-->|```[\s\S]*?```|`[^`\n]*`/g, "");
   return strict(n).test(p.title || "") || new RegExp(`^[ \\t>*-]*Issue\\**[ \\t]*[：:]?[ \\t]*(#?\\d+[ \\t]*[、,，][ \\t]*)*#?${n}([ \\t]*[、,，][ \\t]*#?\\d+)*[ \\t\\r。]*$`, "im").test(body) || new RegExp(`\\b(fix(es|ed)?|close[sd]?|resolve[sd]?)\\b[ \\t]*:?[ \\t]*#${n}(?!\\d)`, "i").test(body);
 }
-const mainRoad = () => git(["show", "origin/main:docs/未來更新.md"], { ok: true }).out;
+const mainRoad = () => { try { return RR.text(ROOT, "origin/main").trim(); } catch (e) { return ""; } };
 function context() {
   const main = mainRoad(), isNew = require("./owners.cjs").freshSince(main), lines = main.split("\n");
-  const others = [roadNow()]; try { const trees = require("./nearby.cjs").scanNow(); for (const t of trees) { try { others.push(fs.readFileSync(path.join(t.dir, "docs/未來更新.md"), "utf8")); } catch (e) { /* 這份讀不到 */ } } } catch (e) { /* 看不到別的副本不擋 */ }
+  const others = [roadNow()]; try { const trees = require("./nearby.cjs").scanNow(); for (const t of trees) others.push(roadNow(t.dir)); } catch (e) { /* 看不到別的副本不擋 */ }
   for (const o of others) lines.push(...o.split("\n").filter(l => /^\s*- /.test(l) && isNew(l)));
   const pulls = json([`repos/${REPO}/pulls?state=open&per_page=50`, "--jq", "[.[]|{title,body,draft,login:.user.login}]"], { ok: true }) || [];
   return { lines, pulls, main };
@@ -184,7 +185,7 @@ function syncStatus(issues, ctx, apply, call = api) {
 }
 // ---------- 做好了還沒回覆（翊文 12-24：「做好也要回覆」） ----------
 // 做好＝路線圖裡寫這個號碼的行，在 main 上被刪掉了。之後自己人（翊文、Yuga）在那張留過言就不再列
-const removedAt = n => (git(["log", "-p", "-U0", "--format=%x01%cI", "-E", `-G(Issue *#?|issues/) *${n}([^0-9]|$)`, "origin/main", "--", "docs/未來更新.md"], { ok: true }).out.split("\x01").find(c => c.split("\n").some(l => l.startsWith("-") && !l.startsWith("---") && inLine(n, l.slice(1)))) || "").split("\n")[0].trim();
+const removedAt = n => (git(["log", "-p", "-U0", "--format=%x01%cI", "-E", `-G(Issue *#?|issues/) *${n}([^0-9]|$)`, "origin/main", "--", RR.ROAD, RR.DIR], { ok: true }).out.split("\x01").find(c => c.split("\n").some(l => l.startsWith("-") && !l.startsWith("---") && inLine(n, l.slice(1)))) || "").split("\n")[0].trim();
 const repliedSince = (n, since) => (json([`repos/${REPO}/issues/${n}/comments?since=${encodeURIComponent(new Date(since).toISOString())}&per_page=100`, "--jq", "[.[]|{login:.user.login,at:.created_at}]"], { ok: true }) || [{ unknown: true }]).some(c => c.unknown || (known(c.login) && Date.parse(c.at) >= Date.parse(since))); // 查不到留言：當回過，不亂叫
 function doneUnreplied(issues, main, removed = removedAt, replied = repliedSince) {
   return (issues || []).filter(x => !main.split("\n").some(l => inLine(x.n, l))).filter(x => { const at = removed(x.n); return at && !replied(x.n, at); }).map(x => x.n);
@@ -254,7 +255,8 @@ function main(argv) {
   if (soloHere()) console.log("你這邊自己做到合併：不用找總 session，要問就寫在 PR 或 Issue。同一版整套只測一次。docs/操作/一起開發.md");
   { const y = warnYuga(); if (y) console.log(y); }
   if (/總 session/.test(sign.me().session || "")) { const t = require("../check/doc_fresh.cjs").remind(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)); if (t) console.log(t); }
+  { let t = ""; try { const D = require("./road_due.cjs"); t = RR.summary(RR.read(), f => D.due([f], new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)).length); } catch (e) { /* 讀不到不擋 */ } if (t) console.log(t); }
   console.log(work.length ? "正在做的：\n" + work.map(p => "  " + workLine(p, Date.now())).join("\n") : "正在做的：沒有開著的 PR"); { const N = require("./nearby.cjs"); N.mark(); const l = N.scanNow(), w = N.warn(myFiles(), ROOT, l); console.log(N.listText(l)); console.log([hit.length ? clashText(hit) : "", w].filter(Boolean).join("\n") || "你這個分支沒有跟別人改到同一個檔。");
-    if (!soloHere()) try { const t = todoText(roadTodo(fs.readFileSync(path.join(ROOT, "docs/未來更新.md"), "utf8")), l, sign.names()); if (t) console.log(t); } catch (e) { /* 路線圖讀不到不擋 */ } }
+    if (!soloHere()) try { const t = todoText(roadTodo(RR.read()), l, sign.names()); if (t) console.log(t); } catch (e) { /* 路線圖讀不到不擋 */ } }
 }
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (e) { console.log("✗ " + e.message); process.exit(1); } }

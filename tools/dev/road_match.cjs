@@ -4,7 +4,7 @@
 // 誰在用：tools/check/log_proof.cjs（九成以上又沒動那行：擋；那行的「誰」就是寫日誌的 session，七成就擋）、tools/content/new_doc.cjs（寫完日誌印六成以上的）、tools/dev/new_worktree.cjs（開工時印像的那幾行和做過的日誌）
 // 用法：node tools/dev/road_match.cjs "模擬接上排隊"
 "use strict";
-const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), ROAD = "docs/未來更新.md";
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), RR = require("./road_read.cjs");
 const SURE = 0.9, OWN = 0.7, MAYBE = 0.6, FEW = 3, LONG = 6; // FEW：不到三組字的題目太短，比不準；LONG：等著的行題目常常只寫東西的名字，要長一點才比
 function pairs(s) {
   const out = new Set();
@@ -23,7 +23,7 @@ function alike(title, roadmap, min = MAYBE) {
 function doneLogs(say, files, min = MAYBE) {
   return files.map(f => ({ file: f, score: score(say, titleOf(f)) })).filter(r => r.score >= min).sort((a, b) => b.score - a.score || (a.file < b.file ? 1 : -1));
 }
-const readRoad = (root = ROOT) => fs.readFileSync(path.join(root, ROAD), "utf8");
+const readRoad = (root = ROOT) => RR.text(root);
 // 最近幾篇日誌（檔名排最後的）
 function lastLogs(n = 400, root = ROOT) {
   const base = path.join(root, "docs", "維護日誌"), y = fs.readdirSync(base).filter(d => /^\d{4}$/.test(d)).sort().pop();
