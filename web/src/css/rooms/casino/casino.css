@@ -412,7 +412,7 @@ body.reduce-motion .cas-bub { animation: none; }
 .cas-ni-list li > button { flex: none; white-space: nowrap; }
 .cas-ni-list li > .seats-face { flex: none; width: var(--face); height: var(--face); } .cas-ni-nick { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .cas-ni-list { --face: 34px; } .cas-ni-list li { gap: 8px; padding: 4px 6px; } .cas-ni-list li > button { padding-left: 8px; padding-right: 8px; min-width: 80px; min-height: 44px; letter-spacing: 0; } } /* 手機：位子留給名字 */
-.cas-ni-who .npk-name { text-align: left; }
+.cas-ni-who .npk-name { text-align: left; position: relative; z-index: 1; } /* 下面緊貼狀態那行：鈕疊在上面，上下各 6px 都按得到 */
 .cas-ni-w { --type-small: .8125rem; font-size: var(--type-small); /* 賭場的框裡沒有定義 --type-*，在這裡定義 */ font-weight: 400; white-space: nowrap; }
 .cas-ni-w.good { color: #2F7A34; } .cas-ni-w.neutral { color: #5A5348; } .cas-ni-w.warn { color: #8A5A00; }
 .cas-ni-say { display: grid; gap: 4px; padding: 8px 10px; border-radius: 6px; background: rgba(0, 0, 0, .08); }
