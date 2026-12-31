@@ -69,6 +69,22 @@ const TALK = `const box = e => e.getBoundingClientRect(), hit = (a, b) => Math.m
   for (const [q, name] of [[".hd-board > *", "公共牌"], [".hd-pot > span", "底池"], [".hd-felt .seats-rail button", "按鈕"], [".hd-felt .at-me .hd-row", "自己的牌"], [".hd-felt .seats-plate", "名牌"], [".seats-bub", "別的泡泡"]]) for (const x of document.querySelectorAll(q)) for (const b of bubs) if (b !== x && hit(box(b), box(x))) throw new Error("「" + b.textContent + "」蓋到" + name);
   for (const b of bubs) { const r = box(b); if (r.left < felt.left - 2 || r.right > felt.right + 2 || r.left < 0 || r.right > innerWidth) throw new Error("「" + b.textContent + "」超出桌子"); }`;
 
+// 提示不蓋住能按的東西（翊文 01-01）：先跳一則長的，再兩則一起來，量跟按得到的鈕有沒有疊到。平常看畫面不跳提示，網址要帶 &notice
+const TOASTED = `const { note } = await import("/src/core/ui_dom.js"), LONG = "（測試）現在沒有館友在線，館裡也沒有旅客能邀（晚點再來看看）";
+  for (const texts of [[LONG], [LONG, "領到了：靈感 +1"]]) {
+    document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700);
+    texts.forEach(t => note(t, "good")); await Z(1200);
+    const W = document.querySelector(".fx-toasts"), shown = [...document.querySelectorAll(".fx-toast.is-in:not(.is-wait)")];
+    if (!shown.length) throw new Error("提示沒跳出來");
+    for (const e of document.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button], [role=tab]')) {
+      const b = e.getBoundingClientRect(); if (W.contains(e) || !b.width || !b.height || b.width * b.height > innerWidth * innerHeight * .35) continue;
+      const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find(n => !W.contains(n)); if (!top || !(e === top || e.contains(top))) continue;
+      for (const t of shown) { const r = t.getBoundingClientRect(); if (Math.min(r.right, b.right) - Math.max(r.left, b.left) > 2 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 2) throw new Error("提示蓋到「" + (e.textContent.trim() || e.getAttribute("aria-label") || e.className).slice(0, 12) + "」"); }
+    }
+  }
+  document.querySelectorAll(".fx-toast").forEach(e => e.click());`;
+const TOAST_AT = (id, q, named) => ({ id, ...(named ? { named } : {}), q, as: id + "+跳提示", js: run(`await Z(1500);`, TOASTED) });
+
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const OPEN = p => `(await import("/src/core/ui_core.js")).PANELS.${p}();`; // 選單裡的那幾張：直接打開
@@ -195,6 +211,8 @@ const STATES = [
   // 帳上好幾千萬、窄的電腦視窗（12-23，1024 寬時四格數字黏在一起、清單名稱只剩一個字）：數字要在自己那格裡，名稱至少放得下五個字
   { id: "bank:基金", q: "mock&copy=big", as: "bank:基金+經理人大數字", js: run(`await byText(".bank-fg-row.me", /Mock/, "我管的基金");`, ok(`has(".bank-fg-stats", /30,000,000|3,000 萬/)`, "經理人的四格"), `const out = [...document.querySelectorAll(".bank-fg-stats > *")].find(c => c.scrollWidth > c.clientWidth + 1); if (out) throw new Error("數字超出自己那格：" + out.textContent);`, `const cut = [...document.querySelectorAll(".bank-fg-row .who b")].find(b => b.clientWidth && b.scrollWidth > b.clientWidth + 1 && b.clientWidth < 70); if (cut) throw new Error("基金名稱被擠到只剩幾個字：" + cut.textContent);`), show: ".bank-fg-stats" },
   { id: "bank:股票", q: "mock&copy=ex", as: "bank:股票+基金等資料", js: run(`if (!has(".bank-row.stock, .bank-grp-btn")) await byText("button", /^行情$/, "手機的行情");`, `if (!has(".bank-cp-fund")) await byText(".bank-grp-btn", /基金/, "基金那壹組");`, `await byText(".bank-cp-fund", /阿福/, "阿福的基金");`, ok(`has("*", /等除權息資料對過才成交/)`, "持有那塊寫等資料")), show: ".bank-fd-pend" },
+  // ---------- 提示不蓋住按鈕 ----------
+  TOAST_AT("lobby", "mock&notice"), TOAST_AT("gallery", "mock&notice"), TOAST_AT("crate:board", "mock&notice"), TOAST_AT("casino", PLAY + "&notice"), TOAST_AT("casino:賽跑", "mock&race=bet&notice", RACE), TOAST_AT("casino:賽跑", "mock&race=run&nobet&notice", RACE), TOAST_AT("casino:德州", "mock&holdem=bb&notice"), TOAST_AT("casino:餐車", PLAY + "&notice"), TOAST_AT("bank:股票", "mock&notice"),
   // ---------- 大廳：邀請卡 ----------
   { id: "lobby", q: "mock&notice", as: "lobby+剛寄到的信", js: run(`const v = await import("/src/rooms/ui_visit.js"); v.onNews({ t: "mail_new", kind: "advisor", from: "還款專員 梁安", text: "（測試）還款計畫寫好了。", at: Date.now() });`, ok(`has(".inv-note", /去銀行看計畫/)`, "剛寄到的信，提示卡"), `document.querySelector(".inv-note").setAttribute("data-only", "1");`) }, // 12-24：換成新的大廳以後，這種卡都沒有跳
   { id: "lobby", q: "mock", as: "lobby+邀請卡", js: run(`const u = await import("/src/panels/ui_party.js"); u.inviteCard({ t: "invited", iid: "mock-inv", kind: "board", from: { id: "u-fu", nick: "阿福" }, expires: Date.now() + 90000 });`, ok(`has(".inv-card", /阿福/)`, "邀請卡"), `document.querySelector(".inv-card").setAttribute("data-only", "1");`) },

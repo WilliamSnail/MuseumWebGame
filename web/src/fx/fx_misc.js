@@ -147,6 +147,43 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     for (const i of l.map((t, k) => k).sort((a, b) => (l[b].act ? 1 : 0) - (l[a].act ? 1 : 0) || a - b)) { const h = l[i].h + (used ? gap : 0); if (used && used + h > room) continue; show[i] = true; used += h; }
     return show;
   }
+  // 提示不蓋住能按的東西（翊文 01-01）：現在的位置蓋到了，整疊往上或往下挪到沒蓋到的地方；整個畫面找不到空位就挑蓋最少的。每個畫面都靠這支，不要各自補位置
+  // box 提示現在該在的框（還沒挪）、rects 能按的東西、H 畫面高、now 現在挪了多少 → 要挪多少（px，往下是正的）
+  export function toastShift(box, rects, H, now = 0, step = 4) {
+    const near = rects.filter((r) => r.left < box.right && r.right > box.left);
+    const over = (dy) => near.reduce((n, r) => n + Math.max(0, Math.min(box.bottom + dy, r.bottom) - Math.max(box.top + dy, r.top)) * (Math.min(box.right, r.right) - Math.max(box.left, r.left)), 0);
+    if (now && !over(now)) return now; // 已經挪到空位就不跳來跳去
+    let best = 0, least = over(0);
+    for (let d = step; least && (box.top - d >= 4 || box.bottom + d <= H - 4); d += step) {
+      for (const dy of [-d, d]) { if (box.top + dy < 4 || box.bottom + dy > H - 4) continue; const o = over(dy); if (o < least) { best = dy; least = o; } if (!o) break; }
+    }
+    return best;
+  }
+  const PRESS = 'button, a[href], input, select, textarea, summary, [role=button], [role=tab]';
+  function pressRects(w) {
+    const W = window.innerWidth, H = window.innerHeight, out = [];
+    for (const e of document.querySelectorAll(PRESS)) {
+      if (w.contains(e)) continue;
+      const r = e.getBoundingClientRect();
+      if (!r.width || !r.height || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W || r.width * r.height > W * H * .35) continue; // 蓋掉三分之一個畫面的大塊不算，躲不掉
+      const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
+      const top = document.elementsFromPoint(x, y).find((n) => !w.contains(n)); // 被小視窗蓋住、按不到的不算
+      if (top && (e === top || e.contains(top))) out.push(r);
+    }
+    return out;
+  }
+  let dodgeTimer = 0;
+  function dodge(w) {
+    if (!w.isConnected || !w.offsetHeight) return;
+    const now = parseFloat(w.dataset.dy) || 0, r = w.getBoundingClientRect();
+    const dy = toastShift({ left: r.left, right: r.right, top: r.top - now, bottom: r.bottom - now }, pressRects(w), window.innerHeight, now);
+    if (dy !== now) { w.dataset.dy = dy; w.style.translate = dy ? '0 ' + dy + 'px' : ''; }
+  }
+  // 畫面會重畫、會捲動：提示還在的時候一直看著
+  function watchToasts(w) {
+    dodge(w);
+    if (!dodgeTimer) dodgeTimer = setInterval(() => { if (!w.isConnected || !w.children.length) { clearInterval(dodgeTimer); dodgeTimer = 0; w.dataset.dy = 0; w.style.translate = ''; return; } dodge(w); }, 250);
+  }
   const armToast = (t) => { clearTimeout(t._fxT); t._fxT = setTimeout(() => dismissToast(t), t._ms); };
   // 放不下的先等（is-wait），等的時候不算時間；有一則收掉就再排一次（12-24：手機賭場兩則一起來，會壓到「發牌」）
   function seatToasts(w) {
@@ -160,7 +197,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     clearTimeout(t._fxT);
     t.classList.add('is-out');
     t.classList.remove('is-in');
-    setTimeout(() => { const w = t.parentNode; if (w) flipList(w, () => { t.remove(); seatToasts(w); }); }, reduced() ? 180 : 260);
+    setTimeout(() => { const w = t.parentNode; if (w) { flipList(w, () => { t.remove(); seatToasts(w); }); dodge(w); } }, reduced() ? 180 : 260);
   }
   // 畫面的 --toast-hold 變了的時候叫：重排一次，等著的出來
   export const reseatToasts = () => { if (toastWrap && toastWrap.isConnected) seatToasts(toastWrap); };
@@ -204,7 +241,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     flipList(w, () => w.appendChild(t));
     void t.offsetWidth;
     t.classList.add('is-in');
-    armToast(t); seatToasts(w);
+    armToast(t); seatToasts(w); watchToasts(w);
     // 太多就收掉最早的，先收只有字的：有按鈕的（被超過、去看拍賣）不要被擠掉。看得到的最多 5 則（原本 3 則，重要的說明會被擠掉），手機窄，最多 2 則（11-20：疊壹堆擋住操作）；在等的最多 3 則
     const trim = (wait, cap) => { const l = Array.from(w.children).filter((c) => !c.classList.contains('is-out') && c.classList.contains('is-wait') === wait); while (l.length > cap) dismissToast(l.splice(Math.max(0, l.findIndex((c) => !c._act && c !== t)), 1)[0]); };
     trim(false, window.innerWidth <= 760 ? 2 : 5); trim(true, 3);

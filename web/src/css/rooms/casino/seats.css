@@ -137,7 +137,6 @@
 }
 /* 通知在牌桌上改放桌布中間（12-23 美術統籌）：不蓋按鍵；有結算牌子就放牌子下面。點得穿過去，只有通知自己的按鈕按得到。手機的牌桌放不下長句子（五行會蓋住別人的牌）：有短句的換成短句加按鈕，沒有短句的只留字、不放按鈕（12-24 美術統籌） */
 body:has(.nb-table) .fx-toasts { left: calc(50% - 150px); top: 42%; bottom: auto; max-width: min(520px, 60vw); }
-body:has(.nb-table) .fx-toast { pointer-events: none; } body:has(.nb-table) .fx-toast-act { pointer-events: auto; }
 @media (max-width: 760px) { body:has(.nb-table) .fx-toast:not(:has(.fx-toast-short)) .fx-toast-act, body:has(.nb-table) .fx-toast:has(.fx-toast-short) .fx-toast-text { display: none; } body:has(.nb-table) .fx-toast-short { display: inline; } }
 body:has(.nb-table .seats-mid .seats-result) .fx-toasts { top: 47%; }
 @media (min-width: 761px) { /* 結算的牌子和自己的牌中間只放得下壹行：矮壹點，好幾則排在同壹行 */
