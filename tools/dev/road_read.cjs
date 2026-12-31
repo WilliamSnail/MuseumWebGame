@@ -1,8 +1,8 @@
-// 讀「還沒做完的事」只有這一份（決定 0301）：docs/未來更新.md，加上每組一份的 docs/進度/<組>.md（組名看檔名）。
+// 讀「還沒做完的事」只有這一份（決定 0302）：docs/未來更新.md，加上每組一份的 docs/進度/<組>.md（組名看檔名）。
 //   沒有 docs/進度/ 的時候，讀到的字跟直接讀 docs/未來更新.md 一模一樣
 // 誰在用：road_due、road_match、team、new_worktree、log_proof、doc_shape、plan_index、merge_main 和幾支只要認得檔名的
 // 用法：node tools/dev/road_read.cjs              印每一項在哪裡、誰的
-//       node tools/dev/road_read.cjs --move 組    把那一組的行搬進 docs/進度/組.md（逐行對過，少一行多一行就不寫）
+//       node tools/dev/road_read.cjs --move 組    把那一組的行搬進 docs/進度/<組>.md（逐行對過，少一行多一行就不寫）
 "use strict";
 const fs = require("fs"), path = require("path"), { execFileSync } = require("./child.cjs");
 const ROOT = path.join(__dirname, "..", ".."), ROAD = "docs/未來更新.md", DIR = "docs/進度";
