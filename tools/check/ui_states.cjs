@@ -76,11 +76,10 @@ const TOASTED = `const { note } = await import("/src/core/ui_dom.js"), LONG = "�
     texts.forEach(t => note(t, "good")); await Z(1200);
     const W = document.querySelector(".fx-toasts"), shown = [...document.querySelectorAll(".fx-toast.is-in:not(.is-wait)")];
     if (!shown.length) throw new Error("提示沒跳出來");
-    for (const e of document.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button], [role=tab]')) {
-      const b = e.getBoundingClientRect(); if (W.contains(e) || !b.width || !b.height || b.width * b.height > innerWidth * innerHeight * .35) continue;
-      if (![.2, .5, .8].some(k => { const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height * k).find(n => !W.contains(n)); return top && (e === top || e.contains(top)); })) continue;
-      for (const t of shown) { const r = t.getBoundingClientRect(); if (Math.min(r.right, b.right) - Math.max(r.left, b.left) > 2 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 2) throw new Error("提示蓋到「" + (e.textContent.trim() || e.getAttribute("aria-label") || e.className).slice(0, 12) + "」"); }
-    }
+    const press = [...document.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button], [role=tab]')].filter(e => { const b = e.getBoundingClientRect(); return !W.contains(e) && b.width && b.height && b.width * b.height <= innerWidth * innerHeight * .35 && [.2, .5, .8].some(k => { const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height * k).find(n => !W.contains(n)); return top && (e === top || e.contains(top)); }); });
+    const boxes = press.map(e => e.getBoundingClientRect()), hit = (r, b) => Math.min(r.right, b.right) - Math.max(r.left, b.left) > 2 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 2;
+    const all = W.getBoundingClientRect(); let free = false; for (let y = 4; !free && y + all.height <= innerHeight - 4; y += 4) free = !boxes.some(b => hit({ left: all.left, right: all.right, top: y, bottom: y + all.height }, b)); // 整個畫面有沒有放得下的空位（手機大廳整頁都是鈕就沒有）
+    for (const t of shown) press.forEach((e, i) => { if (!hit(t.getBoundingClientRect(), boxes[i])) return; const name = (e.textContent.trim() || e.getAttribute("aria-label") || e.className).slice(0, 12); if (free) throw new Error("有空位，提示卻蓋到「" + name + "」"); if (!t.querySelector(".fx-toast-act") && getComputedStyle(t).pointerEvents !== "none") throw new Error("提示擋住點擊「" + name + "」"); });
   }
   document.querySelectorAll(".fx-toast").forEach(e => e.click());`;
 const TOAST_AT = (id, q, named) => ({ id, ...(named ? { named } : {}), q, as: id + "+跳提示", js: run(`await Z(1500);`, TOASTED) });
@@ -192,7 +191,7 @@ const STATES = [
   { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+能力表", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), `await byText(".race-nextline button", /看能力/);`, ok(`has(".race-sheet li")`, "能力表")) },
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:餐車", q: PLAY + "&notice", as: "casino:餐車+買完的提示", js: run(`await Z(1500); [...document.querySelectorAll(".inv-card button")].filter(e => e.textContent.trim() === "知道了").forEach(e => e.click());`, `await byText("button", /^買/);`, ok(`has(".fx-toast.is-in")`, "提示條出來了"),
-    `if (innerWidth <= 760) { await Z(800); const w = document.querySelector(".fx-toasts"), up = innerHeight - w.getBoundingClientRect().top; if (up > 108) throw new Error("提示疊到離底 " + Math.round(up) + "，會蓋到 21 點的「發牌」（最多 108）"); w.style.display = "none"; }`) }, // 提示條不能擋住「買」（12-24）。手機是故意蓋在最下面「銀行、我的帳戶」那排上面（美術統籌定的），改查有沒有疊太高
+    `if (innerWidth <= 760) { await Z(800); document.querySelector(".fx-toasts").style.display = "none"; }`) }, // 提示條蓋不蓋到鈕，由「+跳提示」那幾個狀態量（翊文 01-01）；這裡只收掉再拍
   { id: "casino:大禮包", q: PLAY, as: "casino:大禮包+開完", js: run(`await byText("button", /^開壹包/);`, ok(`has(".cas-packs li")`, "剛剛開到的")) },
   { id: "casino:拚經濟", q: "mock", as: "casino:拚經濟+日報全部點開", show: ".rpt-cols", js: run(`await until(() => document.querySelector(".rpt-card"), "日報的小卡");`, `document.querySelectorAll(".rpt details").forEach(d => { d.open = true; }); await Z(400);`, ok(`document.querySelectorAll(".rpt-card[open] .rpt-rows").length > 5`, "小卡都點開了")) }, // 12-24
   // ---------- 銀行：確認窗、掛單、申購 ----------
