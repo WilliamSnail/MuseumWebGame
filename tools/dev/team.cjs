@@ -119,7 +119,7 @@ function todoText(items, trees, known = [], now = Date.now()) {
   if (ask.length) {
     const left = MAX_LINES - out.length - 1, n = ask.length > left ? left - 1 : ask.length;
     out.push(`可以派出去的？（總 session、整理名下 ${ask.length} 件）`, ...ask.slice(0, n).map(x => cut(`  ・${x.title}`, 40)));
-    if (n < ask.length) out.push(`  …還有 ${ask.length - n} 件，看 docs/未來更新.md`);
+    if (n < ask.length) out.push(`  …還有 ${ask.length - n} 件，看路線圖和 docs/進度/`);
   }
   return out.join("\n");
 }

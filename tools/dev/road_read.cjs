@@ -46,6 +46,22 @@ function items(root, ref, files = read(root, ref)) {
   return out;
 }
 
+// 一項只能在一份（決定 0302）：兩個檔的同一類段落有一樣的題目、或同一個分支就擋（「正在做」和「上線後要看」題目一樣是兩件事）。路線圖那邊的多半是舊分支併 main 帶回來的
+const bare = t => String(t).replace(/[^\p{L}\p{N}]/gu, "");
+function dupes(files) {
+  const seen = new Map(), out = [];
+  for (const x of items(null, "", files).filter(x => x.mark !== "✅")) {
+    const keys = [bare(x.title).length >= 6 ? `題目 ${sectionFor(x.sec)} ${bare(x.title)}` : "", x.branch ? "分支 " + x.branch : ""].filter(Boolean);
+    const was = keys.map(k => seen.get(k)).find(y => y && y.file !== x.file);
+    if (was) {
+      const [a, b] = was.file === ROAD ? [was, x] : x.file === ROAD ? [x, was] : [null, null];
+      out.push(a ? `${a.file}:${a.n}：這一項已經在 ${b.file}:${b.n}（搬走了）。刪掉路線圖這行；要改就改進度檔那行：${a.title.slice(0, 30)}` : `${x.file}:${x.n}：跟 ${was.file}:${was.n} 是同一項，只留一份：${x.title.slice(0, 30)}`);
+    }
+    for (const k of keys) if (!seen.has(k)) seen.set(k, x);
+  }
+  return out;
+}
+
 // npm run team 的總表：有 docs/進度/ 才印。due：(這一份) → 到期的幾項
 function summary(files, due) {
   const groups = files.filter(f => f.group); if (!groups.length) return "";
@@ -92,7 +108,7 @@ function move(road, group, groupText = "") {
   return { road: keep.join(eol), file: file.split("\n").join(eol), moved, unsure };
 }
 
-module.exports = { ROAD, DIR, PARTS, isRoad, isGroupFile, fileOf, groupOf, read, join, text, locate, owners, items, summary, move, sameLines, addTo };
+module.exports = { ROAD, DIR, PARTS, isRoad, isGroupFile, fileOf, groupOf, read, join, text, locate, owners, field, items, dupes, summary, move, sameLines, addTo };
 
 if (require.main === module) {
   const i = process.argv.indexOf("--move");

@@ -59,7 +59,7 @@ function checkLaunched(files) {
   const out = [];
   for (const [f, text] of Object.entries(files)) {
     if (!IN_PLAN(f) || !/^>?\s*\**狀態：已上線/m.test(text.split("\n").slice(0, 15).join("\n"))) continue;
-    eachLine(text, (l, n) => { if (n > 15 && LEFT.test(l) && !THEN.test(l)) out.push(`${f}:${n}：狀態是已上線，這句還寫沒做。做好了就改掉；真的沒做就搬進 docs/未來更新.md；留著當紀錄的寫「當時」：${l.trim().slice(0, 50)}`); });
+    eachLine(text, (l, n) => { if (n > 15 && LEFT.test(l) && !THEN.test(l)) out.push(`${f}:${n}：狀態是已上線，這句還寫沒做。做好了就改掉；真的沒做就搬進 docs/未來更新.md（自己那組有進度檔就搬進那一份）；留著當紀錄的寫「當時」：${l.trim().slice(0, 50)}`); });
   }
   return out;
 }
@@ -82,7 +82,7 @@ const loadDocs = () => Object.fromEntries(String(require("../dev/child.cjs").exe
 module.exports = { checkLaunched, checkTwice, loadDocs, LINE_MAX, checkStatus, checkTodo, parentIssues, checkAgents, AGENTS_MAX };
 
 if (require.main === module) {
-  const bad = checkStatus(fs.readFileSync(path.join(ROOT, "docs", "現況.md"), "utf8")).concat(require("../dev/road_read.cjs").read(ROOT).flatMap(f => checkTodo(f.text, f.file)), checkAgents(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")));
+  const bad = checkStatus(fs.readFileSync(path.join(ROOT, "docs", "現況.md"), "utf8")).concat((files => files.flatMap(f => checkTodo(f.text, f.file)).concat(require("../dev/road_read.cjs").dupes(files)))(require("../dev/road_read.cjs").read(ROOT)), checkAgents(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8")));
   const docs = loadDocs(); bad.push(...checkLaunched(docs), ...checkTwice(docs));
   if (bad.length) { bad.forEach(b => console.log("✗ " + b)); process.exit(1); }
   console.log("狀態頁的寫法：現況 3～6 行、未來更新每項有狀態、AGENTS.md 六千字元內；上線的規劃沒有留「還沒做」、沒有寫兩次的");
