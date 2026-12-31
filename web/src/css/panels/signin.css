@@ -276,8 +276,9 @@ body.holiday-on .lobby-sign { border-color: var(--hol-a); box-shadow: 0 0 0 1px 
 /* 補簽（翊文 11-11）：這週沒簽到的日子花週章補 */
 .sg-makeup { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin: 8px 0; padding: 8px 12px; border-radius: 6px; border: 1px dashed rgba(156,116,40,.6); background: rgba(217,180,92,.14); font-size: .875rem; line-height: 1.5; }
 .sg-dmk { align-self: center; margin-top: auto; font-size: var(--type-tiny, .6875rem); line-height: 1.2; white-space: nowrap; color: #A8382D; font-weight: 700; letter-spacing: .04em; }
-.sg-day.out:has(.sg-dmk) { opacity: 1; background: rgba(255,255,255,.3); box-shadow: inset 0 0 0 1px rgba(156,116,40,.14); } /* 上個月還能補的格子：只把日期、節日調淡，「可補簽」照樣清楚 */
-.sg-day.out:has(.sg-dmk) > :not(.sg-dmk) { opacity: .42; }
+.sg-day.out:has(.sg-dmk) { opacity: 1; background: rgba(255,255,255,.3); box-shadow: inset 0 0 0 1px rgba(156,116,40,.14); } /* 上個月還能補的格子：不整格調淡（日期、可補簽都要看得清楚），日期用淡一階的墨色分出來 */
+.sg-day.out:has(.sg-dmk) .sg-dn { color: var(--parch-sub); }
+.sg-day.out:has(.sg-dmk) .sg-dh { opacity: .8; }
 .sg-day.out.hol:has(.sg-dmk) { background: linear-gradient(180deg, rgba(200,54,44,.06), rgba(255,255,255,.3)); }
 .sg-day.out.hol.quiet:has(.sg-dmk) { background: rgba(140,140,140,.06); }
 .sg-mk-how { display: block; margin-top: 2px; color: #6E5020; }
