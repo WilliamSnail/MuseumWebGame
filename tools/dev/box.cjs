@@ -55,6 +55,27 @@ const listening = (port, host) => new Promise(res => { const s = net.connect({ p
 const busy = async port => (await listening(port, "127.0.0.1")) || listening(port, "::1");
 const stopName = cwd => "stop-" + Buffer.from(path.basename(cwd)).toString("hex");
 
+// 第一次連線：那台沒人用會自己關，連它就自己開（約 15 秒），所以等滿 90 秒才算不通。超過 8 秒印一行，免得看起來像卡住
+async function reach(ssh, pre, host, command, say, env = process.env) {
+  const limit = +(env.MUSEUM_BOX_WAIT_MS || 90000), retry = +(env.MUSEUM_BOX_RETRY_MS || 3000), from = Date.now();
+  const slow = setTimeout(() => say("測試機在開機，等一下"), +(env.MUSEUM_BOX_SLOW_MS || 8000));
+  try {
+    for (;;) {
+      const left = Math.max(8000, limit - (Date.now() - from)); // 每一次至少給 8 秒
+      const r = await new Promise(res => {
+        const p = spawn(ssh, [...pre, "-o", "BatchMode=yes", "-o", `ConnectTimeout=${Math.ceil(left / 1000)}`, host, command], { stdio: ["ignore", "pipe", "ignore"] });
+        let stdout = ""; p.stdout.on("data", d => (stdout += d));
+        const cut = setTimeout(() => p.kill(), left + 5000); // 比 ConnectTimeout 多幾秒，不然會先被砍掉
+        const done = status => { clearTimeout(cut); res({ status, stdout }); };
+        p.on("close", done); p.on("error", () => done(255));
+      });
+      // 255（或被砍掉）是沒連上；開機中會被馬上擋掉，所以要再試
+      if ((r.status !== 255 && r.status !== null) || Date.now() - from + retry >= limit) return r;
+      await new Promise(res => setTimeout(res, retry));
+    }
+  } finally { clearTimeout(slow); }
+}
+
 // 只送自己人的提交：還沒進 main 的那幾個，作者要是 main 上出現過的人
 function strangers(cwd, base = "origin/main", tip = "HEAD") {
   const main = git(["log", base, "--format=%ae"], cwd), mine = git(["log", `${base}..${tip}`, "--no-merges", "--format=%ae"], cwd);
@@ -72,7 +93,7 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   const tip = pinned || "HEAD";
   const game = gameArgs(argv), cmd = game ? null : command(argv);
   const [ssh, ...pre] = c.ssh, sshArgs = [...pre, "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", c.host];
-  const probe = spawnSync(ssh, [...sshArgs, `mkdir -p '${c.work}'`], { encoding: "utf8", timeout: 10000 });
+  const probe = await reach(ssh, pre, c.host, `mkdir -p '${c.work}'`, say, env);
   if (probe.status !== 0) { say(OFF); return 3; }
 
   if (game && game.stop) {
@@ -110,5 +131,5 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   return code;
 }
 
-module.exports = { main, config, command, gameArgs, strangers, NO_HOST, OFF };
+module.exports = { main, config, reach, command, gameArgs, strangers, NO_HOST, OFF };
 if (require.main === module) main(process.argv.slice(2)).then(n => { process.exitCode = n; }, e => { console.log(e.message); process.exitCode = 2; });

@@ -21,7 +21,7 @@ function fixture() {
   const a = process.argv.slice(2); while (a[0] === "-o" || a[0] === "-L") a.splice(0, 2);
   const host = a.shift(), line = a.join(" "), home = ${JSON.stringify(slash(at("home")))};
   if (host === "off") process.exit(255);
-  process.chdir(home); const env = Object.assign({}, process.env, { HOME: home, USERPROFILE: home });
+  process.chdir(home); if (host === "waking" && !fs.existsSync("woken")) { fs.writeFileSync("woken", ""); process.exit(255); } const env = Object.assign({}, process.env, { HOME: home, USERPROFILE: home });
   let m;
   if ((m = /^mkdir -p '(.+)'$/.exec(line))) fs.mkdirSync(m[1], { recursive: true });
   else if ((m = /^touch '(.+)'$/.exec(line))) fs.writeFileSync(m[1], "");
@@ -66,7 +66,10 @@ async function basics() {
   for (const bad of ["a;rm", "$(x)", 'a"b', "a|b"]) assert.throws(() => command(["run", "node", bad]), /不能有/, bad);
 
   let r = await box([], { MUSEUM_BOX: "" }); assert.deepStrictEqual([r.code, r.text.includes(NO_HOST), /box\.json/.test(r.text) && /"host"/.test(r.text)], [2, true, true], r.text);
-  const t0 = Date.now(); r = await box([], { MUSEUM_BOX: "off" }); assert.deepStrictEqual([r.code, r.text.includes(OFF)], [3, true], r.text); assert.ok(Date.now() - t0 < 10000, "連不到要 10 秒內回");
+  const t0 = Date.now(); r = await box([], { MUSEUM_BOX: "off", MUSEUM_BOX_WAIT_MS: "1" }); assert.deepStrictEqual([r.code, r.text.includes(OFF)], [3, true], r.text); assert.ok(Date.now() - t0 < 10000, "連不到要 10 秒內回");
+  // 那台睡著：第一次連不上要再試；等太久印一行；等滿才算不通
+  r = await box(["run", "node", "b.js"], { MUSEUM_BOX: "waking", MUSEUM_BOX_RETRY_MS: "20", MUSEUM_BOX_SLOW_MS: "1" }); assert.strictEqual(r.code, 0, r.text); assert.ok(r.text.includes("測試機在開機") && fs.existsSync(at("home", "woken")), r.text);
+  r = await box([], { MUSEUM_BOX: "off", MUSEUM_BOX_WAIT_MS: "600", MUSEUM_BOX_RETRY_MS: "100", MUSEUM_BOX_SLOW_MS: "1" }); assert.deepStrictEqual([r.code, r.text.includes(OFF), r.text.includes("測試機在開機")], [3, true, true], r.text);
 
   r = await box(); assert.strictEqual(r.code, 0, r.text); assert.ok(/測試跑了/.test(r.text) && /打包了/.test(r.text) && /✓ 都過了/.test(r.text), r.text); assert.ok(!/沒提交/.test(r.text), r.text); assert.ok(/同時開 [2-8] 支/.test(r.text), r.text);
   assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
