@@ -16,7 +16,7 @@ function check(plans, todo, indexes = {}) {
   const bad = [];
   for (const [f, t] of Object.entries(plans)) {
     const s = statusOf(t), b = path.posix.basename(f); if (!s) { bad.push(`${f}：開頭 15 行內要有一行「狀態：${STATES.join("｜")}（一句說明）」`); continue; }
-    if (OPEN.includes(s.state) && !todo.includes(b)) bad.push(`${f}：寫「${s.state}」，可是 docs/未來更新.md 沒有提到它。做完了就把狀態改成「已上線（決定編號）」；真的還要做，就在未來更新加一行、寫上檔名`);
+    if (OPEN.includes(s.state) && !todo.includes(b)) bad.push(`${f}：寫「${s.state}」，可是路線圖和進度檔都沒有提到它。做完了就把狀態改成「已上線（決定編號）」；真的還要做，就在未來更新加一行、寫上檔名`);
   }
   for (const [f, t] of Object.entries(indexes)) { if (fill(f, t, plans) !== t) bad.push(`${f}：狀態那欄不是最新的，跑 node tools/content/plan_index.cjs`); for (const l of t.split("\n")) { const c = l.split("|"); if (/^\| `[^`]+\.md` \|/.test(l) && c.length > 3 && PROGRESS.test(c[2])) bad.push(`${f}：「是什麼」那欄不要寫做到哪（${PROGRESS.exec(c[2])[0]}），狀態欄會自動填：${c[1].trim()}`); } }
   return bad;

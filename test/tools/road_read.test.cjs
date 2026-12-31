@@ -52,4 +52,17 @@ const f = RR.fileOf("甲組"), M = require("../../tools/release/merge_rows.cjs")
 const merged = M.mergeRows(base, RR.addTo(base, "要做的", ["- ⬜ **我加的**"]), RR.addTo(base, "要做的", ["- ⬜ **他加的**"]));
 assert.ok(merged.includes("我加的") && merged.includes("他加的"), merged);
 assert.ok(require("../../tools/release/merge_main.cjs").canAuto(f) && !RR.isRoad(RR.DIR + "/README.md"));
+// 一項只能在一份；舊分支把搬走的行帶回路線圖；路線圖又出現有進度檔那組的新行
+assert.deepStrictEqual(RR.dupes(files), []);
+assert.deepStrictEqual(RR.dupes(files.concat({ file: RR.fileOf("丙組"), group: "丙組", text: "## 上線後要看的\n- ⏳ **很長的同一個題目**\n" }, { file: RR.fileOf("丁組"), group: "丁組", text: "## 要做的\n- ⬜ **很長的同一個題目**\n" })), [], "不同類的段落不算");
+const bring = t => files.map(x => (x.file === RR.ROAD ? Object.assign({}, x, { text: x.text + t }) : x));
+const back = RR.dupes(bring("\n- 🔶 **甲事又回來了嗎**（分支 `claude/甲`）\n"));
+assert.ok(back.length === 1 && back[0].includes("搬走了") && back[0].includes(RR.fileOf("甲組")), back.join());
+const L = require("../../tools/check/log_proof.cjs"), added = bring("\n- ⬜ **甲組的新事情**｜誰 翊文・甲組\n- ⬜ **兩組合做的新事**｜誰 甲組、乙組\n- ⬜ **別組的新事情啦**｜誰 丙組\n");
+const got = L.groupIssues({ base: RR.join(files), files: added });
+assert.ok(got.length === 1 && got[0].includes(RR.fileOf("甲組")), got.join());
+assert.deepStrictEqual(L.groupIssues({ base: RR.join(added), files: added }), [], "本來就在的不算");
+const full = RR.join(files), line = full.split("\n").findIndex(l => l.includes("**甲事**")) + 1;
+const stay = L.roadIssues({ changed: ["tools/x.cjs"], touched: [], logs: [], roadmap: full, branch: "claude/甲", at: n => RR.locate(files, n) });
+assert.ok(line && stay[0].startsWith(RR.fileOf("甲組") + ":"), stay.join());
 console.log("讀進度：過了");

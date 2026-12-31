@@ -58,7 +58,7 @@ function parseArgs(argv) {
   if (o.dir && o.name) throw new Error("--name 和 --dir 只能給一個");
   if (o.name && !nameOk(o.name)) throw new Error("--name 只能是資料夾名字，不能有斜線、空白");
   if (!o.remove && !branchOk(o.branch)) throw new Error("--branch 要是 claude/ 開頭、沒有空白");
-  if (!o.remove && (!o.road || o.road.trim().length < 4 || (/^不用/.test(o.road) && !NOROAD.test(o.road)))) throw new Error(`開工先寫路線圖：加 --road "這次要做什麼"，會幫你寫進 ${ROAD}；已經有那一行就寫裡面的幾個字；真的不用寫就 --road "不用：原因"`);
+  if (!o.remove && (!o.road || o.road.trim().length < 4 || (/^不用/.test(o.road) && !NOROAD.test(o.road)))) throw new Error(`開工先寫路線圖：加 --road "這次要做什麼"，會幫你寫進路線圖（或你那組的進度檔）；已經有那一行就寫裡面的幾個字；真的不用寫就 --road "不用：原因"`);
   return o;
 }
 function git(args, cwd) {
@@ -132,6 +132,7 @@ function main() {
   { const t = NOROAD.test(o.road) ? "" : require("./road_match.cjs").startText(o.road.trim(), dir); if (t) console.log(t); } // 做過的、已經寫在路線圖的，先講（12-24：同一件事派出去做了兩次）
   if (!NOROAD.test(o.road)) { // 路線圖是第一個提交，做到一半別人就看得到
     const m = require("./sign.cjs").me(), file = roadFile(dir, o.road.trim(), m.session || (m.who === "Yuga" ? "Yuga" : "")), f = path.join(dir, file), was = fs.readFileSync(f, "utf8"), heading = file === ROAD ? DOING : "## 要做的", r = roadText(was, o.road.trim(), o.branch, [m.who, m.session].filter(Boolean).join("・"), o.mine, heading, file);
+    if (!m.ai) console.log('這個 session 還沒登記模型，提交的 AI 欄會是「沒登記」。登記一次：npm run team -- --me "名字" --ai "模型（工具）"');
     if (r.text !== was) { fs.writeFileSync(f, r.text); git(["add", "--", file], dir); git(["commit", "-q", "-m", `路線圖：${o.road.trim()}\n\nAI: ${m.ai || "（沒登記）"}`], dir); }
     if (r.hit) console.log(`路線圖有這一行，狀態自己改成 🔶、做完刪掉：\n  ${r.hit.trim().slice(0, 160)}`);
     else console.log(`路線圖寫好了（${file}〈${heading.replace(/^## (一、)?/, "")}〉第一行）。要分幾步，在下面加「  - ⬜ …」；做完整行刪掉`);
