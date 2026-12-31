@@ -1,7 +1,7 @@
 // npm run box（送到 Homelab-testbed 跑測試，決定 0289）：用假的 ssh（在暫存資料夾裡假裝那台）跑一遍。不連任何機器。
 const assert = require("assert"), fs = require("fs"), path = require("path");
 const { spawn, spawnSync } = require("../../tools/dev/child.cjs");
-const { command, gameArgs, NO_HOST, OFF } = require("../../tools/dev/box.cjs");
+const { command, maxArg, gameArgs, NO_HOST, OFF } = require("../../tools/dev/box.cjs");
 const tmp = require("../tmp_dir.cjs"); // 暫存資料夾結束時自己刪
 
 const BOX = path.join(__dirname, "..", "..", "tools", "dev", "box.cjs");
@@ -82,7 +82,8 @@ async function refused() {
   // 那台別的專案抓著共用鎖：要等它放開（有 flock 的機器才測得到）
   if (spawnSync("flock", ["--version"], { encoding: "utf8" }).status === 0) {
     const other = spawn("flock", [at("hub", "heavy.lock"), "sh", "-c", "echo locked; cat >/dev/null"], { stdio: ["pipe", "pipe", "inherit"] }); let got = false; other.stdout.on("data", () => (got = true)); await until(() => got, "別人的鎖沒拿到");
-    const p = start(["run", "node", "b.js"]); await until(() => fs.existsSync(at("home", "mw-box", "queue", "lock")), () => "沒排到\n" + p.text);
+    const p = start(["run", "node", "b.js"], { MUSEUM_BOX_TELL_MS: "300" }); await until(() => fs.existsSync(at("home", "mw-box", "queue", "lock")), () => "沒排到\n" + p.text);
+    await until(() => /heavy\.lock：帳號 \S+ 的、已經跑/.test(p.text), () => "要說是誰握著鎖、多久了\n" + p.text);
     await nap(1500); assert.ok(!p.text.includes("▶") && !fs.readdirSync(at("home", "mw-box")).some(n => n.startsWith("run-")), "共用鎖沒有擋住：" + p.text); other.stdin.end(); assert.strictEqual(await p.done, 0, p.text);
   }
 
@@ -123,6 +124,18 @@ async function queueing() {
   }
   write(at("desk", "tools", "check", "ui_check.cjs"), "setInterval(() => {}, 1000)"); commit(desk, "小件卡住");
   const stuck = await box(SMALL, Object.assign({ MUSEUM_BOX_SMALL_MS: "1000" }, FIT)); assert.strictEqual(stuck.code, 7, stuck.text); assert.ok(/不是沒過/.test(stuck.text), stuck.text);
+  assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
+  // 大件也有上限：超過就停、說是誰的哪一件、鎖放開，下一個接得上
+  assert.deepStrictEqual([maxArg(["--max", "60", "econ:check"]), maxArg(["econ:check"]).max], [{ max: 60, rest: ["econ:check"] }, 0]);
+  for (const bad of ["0", "x", "999"]) assert.throws(() => maxArg(["--max", bad]), /寫法/, bad);
+  write(at("desk", "hang.js"), "setInterval(() => {}, 1000)"); commit(desk, "大件卡住");
+  const over = start(["run", "node", "hang.js"], { MUSEUM_BOX_LIMIT_MS: "4000" }); await until(() => over.text.includes("▶"), () => over.text);
+  const after = start(["run", "node", "b.js"], { MUSEUM_BOX_TELL_MS: "200" }); await until(() => /前面是：desk（[^）]*）已經跑/.test(after.text), () => "排隊要印前面的跑多久了\n" + after.text);
+  assert.deepStrictEqual([await over.done, await after.done], [7, 0], over.text + after.text);
+  assert.ok(/desk（[^）]*） 的「node hang\.js」跑超過/.test(over.text) && /不是沒過/.test(over.text), over.text);
+  assert.ok(/node hang\.js｜跑太久，停了/.test(fs.readFileSync(at("hub", "使用紀錄.md"), "utf8")), "使用紀錄要寫");
+  // --max 蓋過預設
+  const short = await box(["--max", "1", "run", "node", "b.js"], { MUSEUM_BOX_LIMIT_MS: "1" }); assert.strictEqual(short.code, 0, short.text);
   assert.deepStrictEqual(leftovers(), [], "跑完要收掉");
 }
 
