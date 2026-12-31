@@ -19,7 +19,8 @@ const P=WebGL2RenderingContext.prototype,g=P.getParameter;P.getParameter=functio
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     const until = async (js, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await E(js).catch(e => { if (e.stuck) throw e; return false; })) return true; await sleep(100); } return false; };
     const pic = async n => { const r = await send("Page.captureScreenshot", { format: "jpeg", quality: 88 }); fs.writeFileSync(path.join(out, n + ".jpg"), Buffer.from((r.result || r).data, "base64")); };
-    const open = async (q, name) => { const mark = "f=" + Date.now(); at = name + "（離開上一頁）"; await send("Page.navigate", { url: "about:blank" }); at = name; await sleep(80); await send("Page.navigate", { url: `${srv.url}/?${mark}&${q}` }); await until(`location.search.includes("${mark}")&&!!document.body`, 20000); await E("document.body.classList.add('orient-skip');1"); };
+    // 直接換過去，跟玩家一樣；中間不要先開空白頁：立體畫面剛離開就連換兩次，瀏覽器會漏掉第二次（踩過的坑〈瀏覽器〉，01-01）。網址每次不同，一定是整頁重開
+    const open = async (q, name) => { const mark = "f=" + Date.now(); at = name; await send("Page.navigate", { url: `${srv.url}/?${mark}&${q}` }); await until(`location.search.includes("${mark}")&&!!document.body`, 20000); await E("document.body.classList.add('orient-skip');1"); };
     const click = sel => E(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e||e.disabled)return false;e.click();return true})()`);
     for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]]) {
       await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph });
