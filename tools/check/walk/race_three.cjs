@@ -71,7 +71,7 @@ walk(async () => {
   });
 
   // 三邊看到的排名、橫幅一樣
-  const podium = async (X) => X.B.run(`[...document.querySelector(".race-runs").children].map(e => e.innerText.replace(/\\s+/g, "").replace(/你押的/g, "")).join("｜")`);
+  const podium = async X => X.B.run(`(document.querySelector(".race-podium") || {}).textContent || ""`);
 
   for (const [n, plan] of [[1, { bet: [[A, 0], [B, 1], [C, 2]], throwers: [] }], [2, { bet: [[A, 0]], throwers: [B, C] }], [3, { bet: [[B, 3]], throwers: [A, C] }]]) {
     await section(`第 ${n} 場`, async () => {
@@ -123,7 +123,7 @@ walk(async () => {
       for (const X of ALL) { banners.push(await text(X, ".race-do")); log(X.nick, "結算｜", (await text(X, ".race-bottom")).slice(0, 200), "‖", (await text(X, ".race-over")).slice(0, 200)); }
       ck(`第 ${n} 場：三邊第壹名的字一樣`, new Set(banners).size === 1 && /第壹名/.test(banners[0]), [...new Set(banners)].join("／"));
       const ranks = []; for (const X of ALL) ranks.push(await podium(X));
-      ck(`第 ${n} 場：三邊名次一樣`, new Set(ranks).size === 1, ranks.join(" | "));
+      ck(`第 ${n} 場：三邊名次一樣`, new Set(ranks).size === 1 && !!ranks[0], ranks.join(" | "));
       for (const X of ALL) {
         const own = mine(r, X), pay = casRaceSettle(own, order).reduce((a, b) => a + b.pay, 0), now = await chips(X);
         ck(`第 ${n} 場：${X.nick} 結算拿回對得上`, now === mid[X.nick] + pay);
