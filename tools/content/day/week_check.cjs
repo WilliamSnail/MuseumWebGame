@@ -148,8 +148,8 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
   // 幕（12-18，shared/story/scenes.js；格式 content/README.md「幕」）：那天起照順序演，演完記在自己存檔
   const sceneSeen = {};
   const sceneOk = (where, s, date, ctx) => {
-    if (!isObj(s)) { E(where, "scene 要是 { id, title, until, beats, plate?, duty? }"); return; }
-    Object.keys(s).forEach(k => { if (!["id", "title", "until", "beats", "plate", "duty"].includes(k)) E(where, `不認得「${k}」（只能 id、title、until、beats、plate、duty）`); });
+    if (!isObj(s)) { E(where, "scene 要是 { id, title, until, beats, plate?, duty?, dream? }"); return; }
+    Object.keys(s).forEach(k => { if (!["id", "title", "until", "beats", "plate", "duty", "dream"].includes(k)) E(where, `不認得「${k}」（只能 id、title、until、beats、plate、duty、dream）`); });
     if (typeof s.id !== "string" || !G.SCENE_ID_RE.test(s.id)) E(where, `id「${s.id}」寫法不對（s- 開頭，小寫英文、數字、-）`);
     else if (sceneSeen[s.id]) E(where, `id「${s.id}」已經用在 ${sceneSeen[s.id]}`);
     else { sceneSeen[s.id] = where; if (ctx.scenes) ctx.scenes.add(s.id); }
@@ -157,6 +157,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     if (typeof s.until !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.until) || (date && (s.until < date || s.until > G.addDays(date, 14)))) E(where + ".until", "until 要是日期，在這天到 14 天後之間（過了就不自己跳，收在圖書館）");
     if (s.plate !== undefined && !G.SCENE_PLATES.includes(s.plate)) E(where + ".plate", `plate 只能是 ${G.SCENE_PLATES.join("、")}`);
     if (s.duty !== undefined && s.duty !== true) E(where + ".duty", "duty 只能寫 true");
+    if (s.dream !== undefined && s.dream !== true) E(where + ".dream", "dream 只能寫 true（夢的樣子，shared/story/scenes.js）");
     if (!Array.isArray(s.beats) || !s.beats.length || s.beats.length > 60) { E(where + ".beats", "beats 要 1～60 個"); return; }
     let rec = 0;
     s.beats.forEach((b, i) => {
