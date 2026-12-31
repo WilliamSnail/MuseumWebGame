@@ -796,3 +796,7 @@ body.reduce-motion .race-dot { transition: none; }
   .race.combo:not([data-step="run"]) .race-map:not(.big) > * { padding: 0; border: 0; background: none; }
   .race.combo .race-floor { display: inline-flex; align-items: center; gap: 4px; } .race.combo .race-floor .race-ico { width: 16px; height: 16px; }
 }
+/* 押的那步：手機也看得到剛剛的賠率（劃掉、寫在下面）；賠率到頂寫最高幾倍 */
+.race-capmax { font-size: var(--type-tiny); font-weight: 700; color: #8A3B12; }
+@media (max-width: 999px) { .race[data-step="bet"] .race-odd s { display: block; line-height: 1.1; } .race[data-step="bet"] .race-odd .race-capmax { line-height: 1.1; letter-spacing: -.04em; } }
+@media (min-width: 1000px) { .race[data-step="bet"] .race-odd:has(.race-capmax) { flex-wrap: wrap; row-gap: 0; } .race[data-step="bet"] .race-odd .race-capmax { flex-basis: 100%; line-height: 1.1; } }
