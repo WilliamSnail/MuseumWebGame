@@ -152,7 +152,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
   export function toastShift(box, rects, H, now = 0, step = 4) {
     const near = rects.filter((r) => r.left < box.right && r.right > box.left);
     const over = (dy) => near.reduce((n, r) => n + Math.max(0, Math.min(box.bottom + dy, r.bottom) - Math.max(box.top + dy, r.top)) * (Math.min(box.right, r.right) - Math.max(box.left, r.left)), 0);
-    if (now && !over(now)) return now; // 已經挪到空位就不跳來跳去
+    if (now && box.top + now >= 4 && box.bottom + now <= H - 4 && !over(now)) return now; // 已經挪到空位就不跳來跳去（還在畫面裡才算）
     let best = 0, least = over(0);
     for (let d = step; least && (box.top - d >= 4 || box.bottom + d <= H - 4); d += step) {
       for (const dy of [-d, d]) { if (box.top + dy < 4 || box.bottom + dy > H - 4) continue; const o = over(dy); if (o < least) { best = dy; least = o; } if (!o) break; }
@@ -175,8 +175,9 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
   let dodgeTimer = 0;
   function dodge(w) {
     if (!w.isConnected || !w.offsetHeight) return;
-    const now = parseFloat(w.dataset.dy) || 0, r = w.getBoundingClientRect();
-    const dy = toastShift({ left: r.left, right: r.right, top: r.top - now, bottom: r.bottom - now }, pressRects(w), window.innerHeight, now);
+    const now = parseFloat(w.dataset.dy) || 0, r = w.getBoundingClientRect(), y = getComputedStyle(w).top + " " + getComputedStyle(w).bottom; // 畫面換了提示原本的位置：舊的挪動量不算
+    const dy = toastShift({ left: r.left, right: r.right, top: r.top - now, bottom: r.bottom - now }, pressRects(w), window.innerHeight, w.dataset.y === y ? now : 0);
+    w.dataset.y = y;
     if (dy !== now) { w.dataset.dy = dy; w.style.translate = dy ? '0 ' + dy + 'px' : ''; }
   }
   // 畫面會重畫、會捲動：提示還在的時候一直看著

@@ -39,6 +39,6 @@ const fs = require("fs"), path = require("path"), assert = require("assert"), re
   // 提示挪位置：沒蓋到就不動；蓋到就挪到最近的空位（先往上）；已經在空位不跳回去；整個畫面都是鈕就挑蓋最少的
   const { toastShift } = await import("../../web/src/fx/fx_misc.js"), box = { left: 0, right: 100, top: 500, bottom: 540 }, b = (top, bottom) => ({ left: 0, right: 100, top, bottom });
   assert.equal(toastShift(box, [b(100, 140)], 600), 0); assert.equal(toastShift(box, [b(520, 560)], 600), -20); assert.equal(toastShift(box, [b(520, 560)], 600, -100), -100);
-  assert.equal(toastShift(box, [b(0, 600)], 600), 0, "哪裡都一樣就留在原位");
+  assert.equal(toastShift(box, [], 600, -600), 0, "挪出畫面的不留"); assert.equal(toastShift(box, [b(0, 600)], 600), 0, "哪裡都一樣就留在原位");
   console.log("visit_news ok");
 })().catch(e => { console.error(e); process.exit(1); });
