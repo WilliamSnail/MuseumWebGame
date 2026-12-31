@@ -136,6 +136,7 @@ function main() {
   }
   const log = path.join(ROOT, "docs", "維護日誌", y, `${mo}-${d}_${s.author || "翊文"}_${safeName(s.topic)}.md`);
   if (fs.existsSync(log)) throw new Error(`已經有了：${log}`);
+  fs.mkdirSync(path.dirname(log), { recursive: true }); // 每年第一篇：今年的資料夾還沒有（2027-01-01）
   fs.writeFileSync(log, require("../dev/doc_yi_fix.cjs").fixText(logText(s, now, versionNow()))); // 日誌用一般的「一」（11-29，code_rules 第 11 條）
   console.log(path.relative(ROOT, log));
   { const M = require("../dev/road_match.cjs"), l = M.alike(s.topic, M.readRoad(ROOT)).slice(0, 4); if (l.length) console.log("路線圖這幾行很像這篇做的事，做完就刪、做了一部分就改寫成剩下的（一樣的沒動，合併前會擋）：\n" + l.map(r => "  " + r.line.trim().slice(0, 80)).join("\n")); }

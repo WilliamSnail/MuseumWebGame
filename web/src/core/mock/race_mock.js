@@ -64,6 +64,7 @@ function build(step, uid) {
     // &talk=uid,uid：指定誰說（me 是自己），量尖角用
     say: (/[?&]talk=/.test(location.search) ? decodeURIComponent(/[?&]talk=([^&#]+)/.exec(location.search)[1]).split(",").map(id => [id === "me" ? uid : id, "讓我看看！跑道好長，像法棍。"]) : /[?&]long\b/.test(location.search) ? [[uid, "讓我看看！跑道好長，像法棍。"], ["npc:v-weima", "你開外掛喔？教壹下……不是。"]] : SAY).map(([id, text], n) => ({ n: n + 1, uid: id, text, at: null })),
   };
+  if (view.odds && /[?&]top\b/.test(location.search)) view.odds.first[3] = NUM.casino.race.top; // &top：黑的賠率到頂
   if (/[?&]track\b/.test(location.search)) { // &track：隨機賽道、吃香吃虧、結算追回幾格
     // 吃香吃虧、秒數照規則那支算，不自己編
     for (const [c, set] of [[view, { L: Number(new URLSearchParams(location.search).get("len") || 105), track: Number(new URLSearchParams(location.search).get("seed") || 7), ver: 1 }], [view.next, { L: 75, track: 11, ver: 1 }]]) Object.assign(c, set, casRaceFit({ ...set, wax: c.wax }), { runSec: casRaceRunSec(set.L), aboutSec: casRaceAboutSec(set.L) });

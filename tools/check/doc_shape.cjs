@@ -51,7 +51,7 @@ function checkAgents(text, max = AGENTS_MAX) {
   return n <= max ? [] : [`AGENTS.md：${n} 字元，要在 ${max} 以內（細節搬進 docs/，這裡留一句指過去）`];
 }
 // 已上線的規劃還留著「還沒做」的句子。files：{ 檔: 內容 }
-const LEFT = /還沒(?:部署|寫|做(?!出)|接(?!起)|上線|動工|量過)|仍未做|還要做|動工前要/, THEN = /當時|後來|已經|未來更新|以前|原本|~~/;
+const LEFT = /還沒(?:部署|寫|做(?!出)|接(?!起)|上線|動工|量過)|仍未做|還要做|動工前要/, THEN = /當時|後來|已經|未來更新|docs\/進度\/|以前|原本|~~/;
 const IN_PLAN = f => /^docs\/規劃\/(?!舊的\/|劇情\/).+\.md$/.test(f) && !/\/建議\/|README\.md$/.test(f);
 // 每一行（跳過程式碼區塊）
 function eachLine(text, fn) { let code = false; text.split(/\r?\n/).forEach((l, i) => { if (/^\s*```/.test(l)) code = !code; else if (!code) fn(l, i + 1); }); }
