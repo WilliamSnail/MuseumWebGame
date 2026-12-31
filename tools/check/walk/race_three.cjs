@@ -30,12 +30,26 @@ walk(async () => {
   const enter = async X => { await X.casino("賽馬"); await sleep(1500); await X.clear(4); };
   const key = PILLOW_PARTS.map(c => c.options[0].name).join("|") + "|";
   const give = async X => { const sv = await doc("saves/" + X.uid).catch(() => null); if (!sv) return false; sv.profiles = sv.profiles || {}; const c = sv.profiles.challenge || { mode: "challenge" }; sv.profiles.challenge = Object.assign({}, c, { pillows: Object.assign({}, c.pillows, { [key]: 9 }) }); await save("saves/" + X.uid, sv); return true; };
+  // 重新整理以後快快回到賽馬（X.casino 每次多等十幾秒，會錯過跑的那一段）
+  const back = async X => {
+    const t = Date.now(), tab = `[...document.querySelectorAll(".nb-casino button")].find(b => b.offsetParent && !b.disabled && /^賽馬/.test(b.textContent.trim()))`;
+    await X.B.run("window.__old = 1; setTimeout(() => location.reload(), 50)");
+    await X.until(`!window.__old && window.__qa`, "重新整理好", 90000);
+    for (let k = 0; k < 40 && !(await X.has(q(".race-runs"))); k++) {
+      if (await X.has(tab)) await X.B.run(`(${tab}).click()`);
+      else await X.B.run(`__qa.enter('賭場', ${X.btn("/^繼續參觀/")} ? '繼續參觀' : '自由模式')`);
+      await sleep(700);
+    }
+    await X.clear(1);
+    return Math.round((Date.now() - t) / 1000);
+  };
+  const net = async (X, off) => { await X.B.send("Network.enable"); await X.B.send("Network.emulateNetworkConditions", { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); };
   const section = async (name, f) => { log("—— " + name); try { await f(); } catch (e) { ck(name + "：走完", false, e.message); } };
   // 橫的捲軸、蓋到賽道的東西
   const wide = X => X.B.run(`document.documentElement.scrollWidth > innerWidth + 1`);
 
-  for (const X of ALL) ck(X.nick + " 有存檔放抱枕", await give(X));
   for (const X of ALL) await enter(X);
+  for (const X of ALL) { ck(X.nick + " 有存檔放抱枕", !!(await till(() => give(X), 20000))); log(X.nick, "重新整理回到賽馬", await back(X), "秒"); }
   for (const X of ALL) ck(X.nick + " 進場沒有橫向捲軸", !(await wide(X)));
 
   // 邀一位旅客（沒有人自己來的話）
@@ -56,7 +70,7 @@ walk(async () => {
   });
 
   // 三邊看到的排名、橫幅一樣
-  const podium = async (X) => X.B.run(`[...document.querySelector(".race-runs").children].map(e => (e.querySelector(".race-rk") || {}).textContent || "").join()`);
+  const podium = async (X) => X.B.run(`[...document.querySelector(".race-runs").children].map(e => e.innerText.replace(/\\s+/g, "").replace(/你押的/g, "")).join("｜")`);
 
   for (const [n, plan] of [[1, { bet: [[A, 0], [B, 1], [C, 2]], throwers: [] }], [2, { bet: [[A, 0]], throwers: [B, C] }], [3, { bet: [[B, 3]], throwers: [A, C] }]]) {
     await section(`第 ${n} 場`, async () => {
@@ -72,10 +86,8 @@ walk(async () => {
       for (const X of ALL) { mid[X.nick] = await chips(X); ck(`第 ${n} 場：${X.nick} 扣的對得上`, mid[X.nick] === before[X.nick] - total(mine(r1, X))); }
       // 第 3 場：押的人（乙）押完還沒開跑就斷線
       if (n === 3) {
-        await B.B.send("Network.enable"); await B.B.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-        await sleep(4000);
-        await B.B.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-        await B.B.run("location.reload()"); await sleep(1500); await enter(B);
+        await net(B, true); await sleep(3000); await net(B, false);
+        log("乙斷網再接上、重新整理", await back(B), "秒");
         ck("押完就斷線：注還在、沒有重扣", mine(await race(), B).length === 1 && (await chips(B)) === mid[B.nick]);
       }
       await stepIs("run"); await sleep(2500);
@@ -86,11 +98,10 @@ walk(async () => {
         const k = i ? "pillow" : "banana", p = n === 2 ? targets[i] : [3, 4][i];
         try {
           await tap(X, horse(p), "要丟的那隻");
-          const btn = q(`.race-toss.${k}`);
+          const btn = q(k === "pillow" ? ".race-pull .race-front" : ".race-toss.banana");
           ck(`第 ${n} 場：${X.nick}（沒押）有${k === "banana" ? "香蕉皮" : "抱枕"}鈕`, await X.has(btn), await text(X, ".race-tossrow"));
           await X.shot(`${n}_丟之前`);
           await tap(X, btn, k === "banana" ? "丟香蕉皮" : "丟抱枕");
-          if (k === "pillow") { await sleep(500); await X.shot(`${n}_選抱枕`); if (!((await race()).things || []).some(t => t.by === X.uid)) await tap(X, `document.querySelector(".race-drawer button:not(.race-handle):not([aria-label*=關])") || ${btn}`, "選抱枕"); }
           const got = await till(async () => ((await race()).things || []).find(t => t.by === X.uid), 6000);
           await sleep(700); await X.shot(`${n}_丟之後`);
           ck(`第 ${n} 場：${X.nick} 丟出去了`, !!got, got ? "" : await text(X, ".race-tossrow"));
@@ -98,11 +109,10 @@ walk(async () => {
         } catch (e) { ck(`第 ${n} 場：${X.nick} 丟得了`, false, e.message); }
       }
       // 第 2 場：甲跑到壹半重新整理；第 3 場：丙斷網再接回來
-      if (n === 2) { await A.B.run("location.reload()"); await sleep(1500); await enter(A); ck("跑到壹半重新整理：接得回來、看得到自己的注", /不能丟/.test(await text(A, ".race-lock")) || casRaceAt(Date.now()).step !== "run", (await text(A, ".race-bottom")).slice(0, 60)); await A.shot("2_重整回來"); }
+      if (n === 2) { const sec = await back(A), step = casRaceAt(Date.now()).step, t = await text(A, ".race-bottom"); ck("跑到壹半重新整理：接得回來、看得到自己的注", step === "run" && /不能丟/.test(t), `${sec} 秒回來、這時是 ${step}｜${t.slice(0, 60)}`); await A.shot("2_重整回來"); }
       if (n === 3) {
-        await C.B.send("Network.enable"); await C.B.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-        await sleep(6000); await C.shot("3_斷網中");
-        await C.B.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+        await net(C, true); await sleep(6000); await C.shot("3_斷網中"); await net(C, false);
+        await sleep(3000); const t = await text(C, ".race-bottom"); ck("跑到壹半斷網再接上：畫面接著走", !!t, `這時是 ${casRaceAt(Date.now()).step}｜${t.slice(0, 60)}`); await C.shot("3_接回來");
       }
       for (const X of ALL) await X.shot(`${n}_跑`);
       const r = await settled(r0.race), order = r.run.order;
