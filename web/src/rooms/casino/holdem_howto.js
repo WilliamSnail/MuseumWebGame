@@ -59,7 +59,7 @@ export const moreRows = () => {
 // ---------- 怎麼玩裡的那一段 ----------
 // 餐車有在賣的那幾樣：名字、價錢、壹天幾個都讀 NUM
 function truckRow() {
-  const g = NUM.casino.truck.goods, say = [["choco", "巧克力", "塊"], ["ink", "隱形藥水", "瓶"]].filter(([k]) => g[k].on).map(([k, n, u]) => `${n} ${casNum(g[k].price)}（壹天 ${g[k].perDay} ${u}）`);
+  const g = NUM.casino.truck.goods, say = [["choco", "朱古力", "塊"], ["ink", "隱形藥水", "瓶"]].filter(([k]) => g[k].on).map(([k, n, u]) => `${n} ${casNum(g[k].price)}（壹天 ${g[k].perDay} ${u}）`);
   return say.length ? `賭場的精品部也賣：${say.join("、")}。` : "";
 }
 const howtoRows = () => (!(NUM.casino.holdem.items || {}).on ? [] : [
@@ -67,7 +67,7 @@ const howtoRows = () => (!(NUM.casino.holdem.items || {}).on ? [] : [
   ["自己的牌怎麼翻", `賭神版每手發給你的兩張先蓋著。點壹下兩張都翻開；往上拖，牌會放大，從角落慢慢看。翻公共牌、或輪到你只剩 ${RUSH} 秒，會自己翻開。別人看不出你翻了沒。不想翻：按倒數旁邊的「直接看牌」，發下來就看得到。`],
   ...((NUM.casino.holdem.items || {}).ink.on ? [["隱形藥水", `在自己的壹張底牌做記號。之後 ${NUM.casino.holdem.items.ink.hands} 手，別人拿到那張牌，你看得出來，到期告訴你亮過幾次。別人看不到你做的記號；旅客拿到也會亮；離桌記號就沒了。打完會說有人用過藥水，不說是誰。壹個人最多 ${NUM.casino.holdem.items.ink.each} 個亮著，再做新的，最舊的那個就換掉。`]] : []),
   ...(((NUM.casino.holdem.items || {}).ink.on && NUM.casino.holdem.items.ink.edit) ? [["寫假牌", "用壹瓶藥水在自己的底牌寫另壹張，這手戴眼鏡看它的人看到你寫的。打完沒有人用漂亮國過時款看過那張，退你壹瓶。打完會說有人寫過假牌，不說是誰。"]] : []),
-  ...(NUM.casino.rings.on ? [["戒指、手錶", "精品部有賣，買壹次永久，不能賣回也不能送。戒指和手錶各戴壹只，別人看得到；打到壹半換款下壹手才算。有的旅客比較相信某幾款戒指；手錶讓你輪到自己的時候多幾秒，可以跟巧克力加在壹起，手錶拿得下來。"]] : []),
+  ...(NUM.casino.rings.on ? [["戒指、手錶", "精品部有賣，買壹次永久，不能賣回也不能送。戒指和手錶各戴壹只，別人看得到；打到壹半換款下壹手才算。有的旅客比較相信某幾款戒指；手錶讓你輪到自己的時候多幾秒，可以跟朱古力加在壹起，手錶拿得下來。"]] : []),
   ...(NUM.casino.holdem.items.radio ? [["口袋收音機", "人人都有、不會用完。開打到這手結束都能按，蓋牌以後也可以，壹手壹次；前壹首放完才能放下壹首。不想聽別人的，把出場曲那裡的「聽別人的」關掉。"]] : []),
   ["道具怎麼拿", "打牌打滿手數會拿到（傳統版也算，翻牌前就蓋掉的不算）；地下的寶箱有時候也有（每個箱子壹天試壹次，壹天最多試 " + NUM.casino.holdem.items.chest.perDay + " 個）。" + truckRow()],
   ["有人搓牌", "桌上寫「搓牌換了牌」，就是他換掉了壹張底牌。"],

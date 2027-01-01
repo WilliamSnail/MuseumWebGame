@@ -75,7 +75,7 @@ const whole = scene => Object.values(G.HD_ITEM_OPEN[scene]).flat().join("｜").s
 assert.deepStrictEqual(end({ west: false, fooled: [] }).filter(x => whole("dereveal").includes(x.text) || whole("fake").includes(x.text)), []);
 assert.ok(end({ west: true, fooled: [] }).some(x => x.end && whole("dereveal").includes(x.text)));
 assert.ok(end({ west: true, fooled: ["v-wei"] }).some(x => x.uid === "v-wei" && whole("fake").includes(x.text)));
-// 真的牌桌：隱形眼鏡不出聲，巧克力有人接
+// 真的牌桌：隱形眼鏡不出聲，朱古力有人接
 const G2 = load({ __realMoney: true }); G2.NUM.casino.holdem.items.on = true; G2.NUM.casino.holdem.say.p.item = 100;
 const DAY = "2026-11-21", NOW = 1e6, house = G2.casHouseFix(G2.casHouseNew(), DAY).house, c2 = { wallets: {}, house, day: DAY, hlog: [], secret: "s" };
 const t2 = G2.casHNew({ pid: "p1", lv: 2, ed: "god", now: NOW });
@@ -87,5 +87,5 @@ const before = JSON.stringify(t2.talk || []);
 assert.ok(G2.casHItem(t2, me, { item: "west", to: others[1], hand: t2.hand }, c2).ok);
 assert.strictEqual(JSON.stringify(t2.talk || []), before, "隱形眼鏡不能有人出聲");
 assert.ok(G2.casHItem(t2, me, { item: "choco", hand: t2.hand }, c2).ok);
-assert.ok((t2.talk || []).length > JSON.parse(before).length, "巧克力沒人接");
+assert.ok((t2.talk || []).length > JSON.parse(before).length, "朱古力沒人接");
 console.log("接上牌桌：過");

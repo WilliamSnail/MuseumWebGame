@@ -57,7 +57,7 @@ const ACT = {
 const watchOf = k => (k.startsWith("ring-") && isWatch(k.slice(5)) ? k.slice(5) : ""), actOf = k => ACT[k] || (k.startsWith("ring-") ? ACT.ring : null);
 const isRing = k => k === "ring" || (k.startsWith("ring-") && !watchOf(k));
 export const bothWorn = (k, also) => (!also ? "" : watchOf(k) && isRing(also) ? k + "+" + also : isRing(k) && watchOf(also) ? also + "+" + k : "");
-export const settle = (k, m) => { if (ACT[k]) ACT[k](m, new Group(), { us: 1, west: 0.4, letter: 1, meta: 1 }[k] || 0); }; // 零件放回拿著看的樣子：巧克力上次掰掉的那塊要接回去、鏡腳和盒子打開
+export const settle = (k, m) => { if (ACT[k]) ACT[k](m, new Group(), { us: 1, west: 0.4, letter: 1, meta: 1 }[k] || 0); }; // 零件放回拿著看的樣子：朱古力上次掰掉的那塊要接回去、鏡腳和盒子打開
 export const LIGHT = { ambient: 0.75, sun: 2.4 }, GLOW = 0.75;
 export const ITEM_FIT = { ring: 0.63, choco: 0.51, us: 0.7, swap: 0.73, west: 0.66, letter: 0.66, regret: 0.7, radio: 0.62, meta: 0.68 }; // 有的看起來比較大，調成差不多
 

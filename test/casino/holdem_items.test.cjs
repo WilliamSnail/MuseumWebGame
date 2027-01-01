@@ -32,7 +32,7 @@ T("傳統版（和沒寫版本的舊桌）每個動作都拒絕，不扣東西",
   for (const r of [G.hiChoco(t, a, ctx, hand), G.hiRing(t, a, ctx, hand), G.hiPeek(t, a, "us", others[0], ctx, hand), G.hiPeek(t, a, "west", others[0], ctx, hand), G.hiSwap(t, a, 0, ctx, hand), G.hiRegret(t, a, ctx, hand)]) assert.ok(!r.ok);
   assert.deepStrictEqual(JS(ctx.wallets[a].hdi), before); assert.strictEqual(G.hiView(t, a, ctx), null); assert.strictEqual(G.hiNpcTurn(t, a, ctx), null);
 });
-T("巧克力：多十五秒、扣一塊、重送不多扣、沒輪到不能吃", G => {
+T("朱古力：多十五秒、扣一塊、重送不多扣、沒輪到不能吃", G => {
   const { t, ctx, a, others, hand } = setup(G), d = t.deadline;
   assert.ok(!G.hiChoco(t, others[0], ctx, hand).ok);
   assert.ok(G.hiChoco(t, a, ctx, hand).ok); const again = G.hiChoco(t, a, ctx, hand);
@@ -226,7 +226,7 @@ T("戒指：跟注型的全下不算他自己下的注", G => {
   bet(t, a, npc); t.log = [{ uid: "B", a: "raise", amt: t.curBet, street: t.street }, { uid: a, a: "allin", amt: t.curBet, street: t.street }];
   assert.strictEqual(G.hiNpcPlan(t, npc, plan, 1, ctx, () => 0).a, "call");
 });
-T("旅客座位問巧克力、戒指、後悔眼鏡：回原因，不丟錯", G => {
+T("旅客座位問朱古力、戒指、後悔眼鏡：回原因，不丟錯", G => {
   const { t, ctx, npc } = ringTable(G);
   for (const k of ["choco", "ring", "regret"]) assert.ok(G.hiWhy(t, npc, k, ctx));
 });
@@ -328,7 +328,7 @@ T("地下寶箱：4 成有東西、同一個箱子一天一次、滿了換下一
   w.hdi.choco = C.cap.choco; w.hdi.regret = C.cap.regret; const f = G.hiChest(w, "d7", 0, "a"); assert.strictEqual(f.got, null); assert.ok(f.full); assert.ok(!G.hiChest(w, "d8", 0.5, "a").full);
   C.on = false; const n = wallet(G, 0); assert.strictEqual(G.hiChest(n, "d1", 0).write, false); assert.ok(!(n.hdi && n.hdi.chest));
 });
-T("地下寶箱：一天最多六次；第二次以後只有巧克力、後悔眼鏡，滿了也不會換成別的", G => {
+T("地下寶箱：一天最多六次；第二次以後只有朱古力、後悔眼鏡，滿了也不會換成別的", G => {
   const C = G.NUM.casino.holdem.items, w = wallet(G, 0); G.hiFix(w).gift = 1;
   assert.strictEqual(G.hiChest(w, "d1", 0.5, "a").got, null);
   for (const box of ["b", "c", "d", "e", "f"]) { const x = G.hiChest(w, "d1", 0.399, box); assert.strictEqual(x.got, "regret", box); }
@@ -344,7 +344,7 @@ T("地下寶箱：舊存檔今天骰過的算一次", G => {
   for (const box of ["a", "b", "c", "d", "e"]) assert.ok(G.hiChest(w, "d1", 0.5, box).write, box);
   assert.ok(G.hiChest(w, "d1", 0, "f").done);
 });
-T("打牌拿：今天 5 手巧克力、10 手後悔眼鏡、累計 40 手隱形眼鏡；翻牌前蓋的不算", G => {
+T("打牌拿：今天 5 手朱古力、10 手後悔眼鏡、累計 40 手隱形眼鏡；翻牌前蓋的不算", G => {
   const { t, ctx, a, others: [o] } = setup(G), h = G.hiFix(ctx.wallets[a]);
   Object.assign(h, { choco: 0, regret: 0, west: 0 });
   const hand = (day, st, foldAt) => { ctx.day = day; Object.assign(t.seats[a], { st, foldAt }); G.hiPlayed(t, ctx); };
@@ -505,7 +505,7 @@ T("舊資料手錶記在戒指那格：照樣算手錶、戒指是玉尾戒；�
   assert.ok(G.casRingWear(w, "nowatch").ok); assert.strictEqual(G.hiWatchOn(w), ""); assert.strictEqual(G.hiWorn(w), "silver");
   assert.ok(!("note" in G.casRingWear(w, "gold", false)), "不在牌桌上不提醒"); assert.ok(G.casRingWear(w, "gold", true).note);
 });
-T("手錶和巧克力可以疊加：每款錶再吃巧克力，截止時間多兩樣加起來，重送不再加，戴戒指也一樣", G => {
+T("手錶和朱古力可以疊加：每款錶再吃朱古力，截止時間多兩樣加起來，重送不再加，戴戒指也一樣", G => {
   G.NUM.casino.rings.on = true;
   for (const [k, secs] of [["gold", 5], ["square", 6], ["chain", 7], ["gear", 8]]) {
     const { t, ctx, a, hand } = ringTable(G), h = ctx.wallets[a].hdi, C = G.NUM.casino.holdem.items;

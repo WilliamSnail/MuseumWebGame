@@ -43,7 +43,7 @@ export function playMock(base, d, param) {
   return Object.assign(base, { ok: true, wallet: Object.assign({}, base.wallet, casWalletView(b.w, b.day, b.house)), round: b.round ? casRoundView(b.round) : null }, extra);
 }
 
-// 餐車賣的牌桌道具（?mock&truck=choco 只有巧克力｜all 加藥水｜no 兩樣都不能買｜gift 開幕禮還沒領、放不下）。買了記著，重新整理就忘了
+// 餐車賣的牌桌道具（?mock&truck=choco 只有朱古力｜all 加藥水｜no 兩樣都不能買｜gift 開幕禮還沒領、放不下）。買了記著，重新整理就忘了
 const TK = {};
 export function truckMock(flag, chips) {
   return (flag === "choco" ? ["choco"] : ["choco", "ink"]).map(k => {
