@@ -2,7 +2,7 @@
    由上到下：對手壹排（名牌、牌、下注上下對齊）→ 底池 → 公共牌 → 說的話 → 自己的牌（最大）→ 下注台。
    位子不可以用 transform 擺：立體的桌子照元件的位置放東西。底池那疊籌碼的大小照舊（66×38，矮手機 66×32），不要縮。
    --opp＝對手那排到哪；--top＝底池從哪開始；--cw＝公共牌多寬；--mw＝自己的牌多寬 */
-.seats-room:has(> .hd-p:not(:has(.hd-lvs))) { --rail: 214px; }
+.seats-room:has(> .hd-p):not(:has(.hd-lvs)) { --rail: 214px; }
 .seats-room:has(> .hd-p.hd-raising) { --rail: 272px; }
 .hd-felt.hd-felt.hd-p.hd-raising { --cw: min(46px, 13cqw); --mw: min(66px, 19cqw); }
 .hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > .seats-cards { display: none; }
@@ -10,12 +10,12 @@
 .hd-p .seats-area { --top: calc(var(--opp) + max(0px, (100cqh - 450px) / 2)); }
 
 /* ---------- 對手：上面壹排 ---------- */
-.seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 28px; --sw: var(--pw); width: var(--pw); height: auto; top: 7px; bottom: auto; right: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; }
-.seats.hd-felt.hd-felt.hd-p .seats-seat.at-ll { left: 2px; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 26px; --sw: var(--pw); width: var(--pw); height: auto; top: 7px; bottom: auto; right: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-ll { left: 4px; }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-lu { left: calc(25% - var(--pw) / 4 + 1px); }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-top { left: calc(50% - var(--pw) / 2); }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-ru { left: calc(75% - var(--pw) * 3 / 4 - 1px); }
-.seats.hd-felt.hd-felt.hd-p .seats-seat.at-rl { left: calc(100% - var(--pw) - 2px); }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-rl { left: calc(100% - var(--pw) - 4px); }
 .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-plate { order: 0; width: 100%; height: 70px; min-height: 0; margin: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0; border: 1.5px solid var(--accent); border-image: none; border-radius: 10px; background: linear-gradient(#3A2317, #22130B); box-shadow: 0 3px 8px rgba(0, 0, 0, .45); filter: none; }
 .hd-felt.hd-felt.hd-p .seats-seat.turn:not(.at-me) > .seats-plate { background: linear-gradient(#FFE9AE, #D9A943); border-color: #FFF0B8; box-shadow: 0 0 10px 2px #FFD977; }
 .hd-felt.hd-felt.hd-p .seats-seat.dim > .seats-plate { filter: brightness(.72); }
@@ -108,9 +108,9 @@
 .nb-casino .hd-felt.hd-p .seats-area > .hp-tool { position: absolute; right: 6px; bottom: 10px; z-index: 4; width: 68px; min-width: 0; height: 74px; min-height: 0; margin: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; letter-spacing: 0; line-height: 1.15; font-size: var(--type-body); color: #FFF3CF; border: 1.5px solid #D9B45A; border-radius: 10px; background: linear-gradient(#5B3A22, #2F1B10); }
 .hp-tool img { width: 38px; height: 30px; object-fit: contain; pointer-events: none; } .hp-tool small { font-size: var(--type-tiny); font-weight: 700; color: #F0CD7A; white-space: nowrap; }
 .nb-casino .hd-felt.hd-p .seats-area > .hp-tool.on, .nb-casino .hd-felt.hd-p .seats-area > .hp-tool.urge { border-color: #FFF0B8; box-shadow: 0 0 10px 3px #FFD34D; }
-.hd-felt.hd-p .hdi-bar.shut { display: none; }
 .hd-felt.hd-p .hdi-bar.desk { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; pointer-events: auto; }
 .hd-felt.hd-p .hdi-bar.desk > .hdi-side { display: contents; }
+.hd-felt.hd-p .hdi-bar.desk.shut { display: none; }
 .hd-felt.hd-p .hdi-bar.desk .hdi-item { --ds: 40px; height: 66px; min-height: 0; flex-direction: row; justify-content: flex-start; align-items: center; gap: 2px; padding: 0 4px; border: 1.5px solid #D9B45A; border-radius: 10px; background: linear-gradient(#5B3A22, #2F1B10); color: #FFF3CF; }
 .hd-felt.hd-p .hdi-bar.desk .hdi-item i { width: 36px; height: 40px; margin: 0; flex: none; } .hd-felt.hd-p .hdi-bar.desk .hdi-item i img { object-fit: contain; }
 .hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-plate { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; margin: 0; background: none; box-shadow: none; color: #FFF3CF; }
@@ -124,8 +124,8 @@
 .hd-felt.hd-p.hd-tools .seats-rail > :is(.blackjack-acts, .hd-hint, .hp-step, .hp-chips, .hp-pres, .hdi-hold) { display: none; }
 .hd-felt.hd-p .seats-rail > .hdi-hold { display: none; }
 .hd-felt.hd-p.hd-tools .hd-now :is(.hd-rankkey) { display: none; }
-.hd-felt.hd-p .seats-area > .hdi-badge { left: 4px; right: auto; top: var(--opp); padding: 0 6px; font-size: var(--type-tiny); }
-.hd-felt.hd-p .seats-area > .hdi-play { left: 4px; right: auto; top: auto; bottom: 92px; }
+.hd-felt.hd-p .seats-area > .hdi-badge { left: 4px; right: auto; top: calc(var(--opp) + 16px); padding: 0 6px; font-size: var(--type-tiny); }
+.hd-felt.hd-p .seats-area > .hdi-play { left: 4px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4 + 16px); }
 .hd-felt.hd-p .seats-area > .hdi-hint { left: 4%; right: 4%; top: calc(var(--top) + 62px + var(--cw) * 1.4); bottom: auto; margin: 0; font-size: var(--type-tiny); line-height: 1.3; }
 .hd-felt.hd-p .hdi-notes { left: 0; right: 0; top: calc(var(--top) + 62px + var(--cw) * 1.4); }
 .hd-felt.hd-p .hdi-notes p { font-size: var(--type-tiny); white-space: normal; max-width: 90%; text-align: center; }
@@ -133,9 +133,9 @@
 .hd-felt.hd-p .seats-seat.at-me > .hdi-tag { top: -14px; }
 
 /* ---------- 攤牌：牌型在牌下面，名字和輸贏壹直看得到 ---------- */
-.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .seats-cards { --w: 30px; width: 100%; }
-.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) .cas-hand .cas-card + .cas-card { margin-left: calc(var(--pw) - var(--w) * 2); }
-.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-state:not(.seats-going) { display: block; order: 2; width: max-content; max-width: none; padding: 0 4px; font-size: var(--type-tiny); line-height: 1.5; }
+.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .seats-cards { --w: 28px; width: 100%; }
+.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) .cas-hand .cas-card + .cas-card { margin-left: -6px; }
+.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-state:not(.seats-going) { display: block; order: 2; width: max-content; max-width: none; padding: 0 2px; font-size: var(--type-tiny); line-height: 1.5; }
 .hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .blackjack-spot { display: none; }
 .hd-felt.hd-felt.hd-p .hd-done .seats-line { font-weight: 900; color: #FFE08A; }
 .hd-felt.hd-felt.hd-p .seats-seat.at-me.hd-done > .seats-state { display: block; position: absolute; left: 50%; right: auto; bottom: -9px; translate: -50% 0; font-size: var(--type-small); z-index: 3; }
@@ -144,7 +144,7 @@
 
 /* ---------- 矮的手機（360×640） ---------- */
 @media (max-width: 760px) and (max-height: 690px) {
-  .seats-room:has(> .hd-p:not(:has(.hd-lvs))) { --rail: 180px; }
+  .seats-room:has(> .hd-p):not(:has(.hd-lvs)) { --rail: 180px; }
   .seats-room:has(> .hd-p.hd-raising) { --rail: 250px; }
   .hd-felt.hd-felt.hd-p { --opp: 130px; --cw: min(44px, 13cqw); --mw: min(64px, 19cqw); }
   .hd-p .seats-area { --top: calc(var(--opp) + max(0px, (100cqh - 370px) / 2)); }
@@ -159,7 +159,7 @@
   .hd-felt.hd-felt.hd-p.hd-over { --mw: min(54px, 16cqw); }
   .hd-felt.hd-felt.hd-p .at-me > .seats-plate { height: 68px; } .hd-felt.hd-felt.hd-p .at-me > .seats-btn { bottom: 58px; }
   .hd-felt.hd-felt.hd-p.hdi-on .at-me > .blackjack-spot { bottom: 78px; } .nb-casino .hd-felt.hd-p .seats-area > .hp-tool { height: 66px; }
-  .hd-felt.hd-p .seats-area > .hdi-play { bottom: 82px; }
+  .hd-felt.hd-p .seats-area > .hdi-play { bottom: calc(var(--mw) * 1.4 + 12px); }
   .hd-felt.hd-felt.hd-p .seats-rail { gap: 4px; padding-bottom: 6px; }
   .hd-p .seats-rail .hd-now .cas-count { height: 28px; }
   .hp-ask small { font-size: var(--type-small); line-height: 1.3; } .hp-ask > b { font-size: 1.1875rem; /* 字級略過 */ }
