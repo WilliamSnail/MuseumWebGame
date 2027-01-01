@@ -42,6 +42,7 @@
 | `nb-open` | body | `ui_board.js` | 佈告欄、登入畫面開著 | 擋住背後的捲動 |
 | `orient-skip` | body | `ui_orient.js` | 不顯示轉橫提示（11-15 起停用） | — |
 | `fx-dragging` | html | `fx.js` | 拖東西的時候 | 拖的時候不選字、不捲 |
+| `hp-dragging` | body | `holdem_phone.js` | 手機德州正在拖籌碼 | 桌面亮出可以放的範圍 |
 
 另外 `<body>` 有屬性 `data-screen`（現在是哪個畫面，`ui_core.js`）、`data-holiday`（哪個節日）。屬性不是 class，沒有撞名的問題。
 
@@ -58,6 +59,7 @@ css 規則用上面的全域 class 加後代當開頭，只有這裡寫的才准
 | `font-*` | `*` | 字體大小全域 |
 | `room-frame-on` | `*` | 有沒有導覽列影響全部畫面 |
 | `nb-open`、`fx-dragging`、`orient-skip` | `*` | 各自的開關，只有那個狀態才有 |
+| `hp-dragging` | `holdem_phone.css` | 拖籌碼時才有的開關，後面接 `.hd-p`，只碰手機德州的桌面 |
 | `new-lobby-on`、`lobby-wide-on`、`cellar-on` | `lobby.css`、`cellar.css`、`landscape.css`、`theme_skin.css`、`ui.css` | 新介面（決定 0066）的總開關；回滾時整批拿掉。檔案只限新大廳、地下室改版，其他檔不准用 |
 
 ## 三、CSS 前綴
