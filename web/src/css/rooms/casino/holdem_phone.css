@@ -219,3 +219,59 @@
   .hd-felt.hd-felt.hd-p:has(.sa-card) { --cw: min(40px, 12cqw); --mw: min(40px, 12cqw); }
   .seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card.sa-card.sa-card { top: calc(var(--top) + 54px + var(--cw) * 1.4); }
 }
+
+/* ========== 美術統籌看立體桌以後（01-01）：立體桌照網頁的位置放東西，桌緣會蓋住、籌碼比格子高 ========== */
+/* 左右往裡收，立體桌緣才不會切到牌和下注 */
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ll > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 15px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-lu > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 8px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ru > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -8px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-rl > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -15px 0; }
+
+/* 莊家的 D：放在那個人下注籌碼的左邊（最左那家放右邊，左邊是桌緣）；蓋牌、沒下注也在同壹個位置 */
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-btn { left: 0; right: auto; top: 116px; bottom: auto; width: 18px; height: 18px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ll > .seats-btn { left: calc(50% + 29px); }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-lu > .seats-btn { left: 8px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ru > .seats-btn { left: -8px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-rl > .seats-btn { left: -15px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-btn { top: 134px; }
+.hd-felt.hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > .seats-btn { top: 78px; }
+.hd-felt.hd-felt.hd-felt.hd-p .at-me > .seats-btn { left: 24px; bottom: 82px; }
+
+/* 底池那疊（大小不變）往下坐壹點：立體的籌碼比格子高，上面才不會碰到名牌和「4萬」 */
+.hd-felt.hd-felt.hd-p .hd-pot .seats-heap { position: relative; top: 14px; }
+.hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 12px + max(0px, (100cqh - 474px) / 2)); }
+
+/* 桌布的標誌：公共牌和自己手牌中間 */
+.hd-felt.hd-felt.hd-p .seats-print { display: block; left: calc(50% - 50px); width: 100px; height: 22px; top: calc((100% - var(--rail)) - var(--mw) * 1.4 - 36px); }
+
+/* 元宇宙小助理：自己手牌上面那壹排，圓鈕在左、勝算在右，不互相蓋；那排讓給它，拿道具進度先收起來 */
+.hd-felt.hd-felt.hd-p .at-me .hdm-worn { left: -2px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4 + 6px); width: 30px; height: 30px; }
+.hd-felt.hd-felt.hd-p .at-me .hdm-say { left: 36px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4 + 6px); width: max-content; max-width: 150px; height: 32px; padding: 0 8px; flex-direction: row; }
+.hd-felt.hd-felt.hd-p .at-me .hdm-say .hdm-bot, .hd-felt.hd-felt.hd-p .at-me .hdm-say small { display: none; }
+.hd-felt.hd-felt.hd-p:has(.at-me .hdm-worn) .seats-area > .hdi-play, .hd-felt.hd-felt.hd-p:has(.hp-say) .seats-area > .hdi-play { display: none; }
+.hd-felt.hd-felt.hd-p:has(.sa-card) .hp-say { display: none; }
+
+/* 道具：打開時倒數右邊有「✕ 收起來」；選到的那格只框整格，圖和兩行字上下置中 */
+.hd-p .hd-now .hp-shut { flex: none; height: 34px; padding: 0 12px; font: 800 var(--type-body)/1 var(--serif); white-space: nowrap; color: #FFF3CF; background: linear-gradient(#5B3A22, #3A2314); border: 1.5px solid #D9B45A; border-radius: 99px; cursor: pointer; }
+.hd-felt.hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-plate { align-self: center; justify-content: center; margin: 0; border-radius: 0; color: #FFF3CF; background: none; box-shadow: none; outline: 0; }
+
+/* 道具小卡：說明從名字底下靠左開始寫 */
+.nb-casino .hd-p .hdi-card:not(.hdi-write) > * { grid-column: 1 / -1; min-width: 0; }
+.nb-casino .hd-p .hdi-card:not(.hdi-write) > .hdi-go { justify-self: end; }
+
+/* 「好，請坐」不貼邊 */
+.nb-casino .hd-felt.hd-felt.hd-p .seats-seat.sa-card .sa-acts .btn { min-width: 76px; padding-inline: 12px; }
+
+/* 自己戴的戒指、手錶收進名牌裡面，不被畫面邊切掉 */
+.hd-felt.hd-felt.hd-p .at-me > .seats-plate > .hd-worn.hd-worn { left: 1px; right: auto; }
+
+@media (max-width: 760px) and (max-height: 690px) {
+  .hd-felt.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-btn { top: 102px; }
+  .hd-felt.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-btn { top: 120px; }
+  .hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 10px + max(0px, (100cqh - 390px) / 2)); }
+  .hd-felt.hd-felt.hd-p.hd-raising { --opp: 86px; }
+  .hd-felt.hd-felt.hd-p .seats-print { display: block; left: calc(50% - 42px); width: 84px; }
+  .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-face { width: 24px; height: 24px; }
+  .hd-felt.hd-felt.hd-p .at-me > .seats-btn { bottom: 74px; }
+}
+.hd-felt.hd-felt.hd-p :is(.seats-print.tall), .hd-felt.hd-felt.hd-p.hd-raising .seats-print.seats-print, .hd-felt.hd-felt.hd-p.hd-over .seats-print.seats-print { display: none; }

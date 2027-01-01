@@ -175,7 +175,7 @@ function playRail(st, v, me, o, act) {
   }
   const all = L.maxTo - me.bet; // 全下實際放進去多少（同桌的人都比較少的時候，不會是全部）
   if (mode === "fold") return [now(), hintEl(v, o.left, "過牌不用放籌碼，還是要蓋牌？", first), keys("1fr 1.6fr", key("過牌", "不放籌碼", () => act.send("check"), st.busy), key("確定蓋牌", "放棄這手", () => act.send("fold"), st.busy))];
-  if (mode === "allin") return [clock(`全下 ${casNum(all)}？`), hintEl(v, o.left, all < me.stack ? `輸了這 ${sum(all)}就沒了。同桌的人最多跟到這裡，其他的留著。` : `輸了這 ${sum(all)}就沒了，錢包的不受影響。`, first), keys("1fr 1.6fr", key("先不要", "", phone && st.allinFrom === "raise" ? () => act.mode("raise") : back, st.busy), key("確定全下", casNum(all), () => act.send("allin"), st.busy))];
+  if (mode === "allin") return [phone ? h("div", { class: "hd-now" }, clock("")) : clock(`全下 ${casNum(all)}？`), phone ? h("p", { class: "hp-num" }, h("b", null, `全下 ${casNum(all)}？`), h("small", null, `加到 ${casNum(L.maxTo)}，再放 ${casNum(all)}`)) : null, hintEl(v, o.left, all < me.stack ? `輸了這 ${sum(all)}就沒了。同桌的人最多跟到這裡，其他的留著。` : `輸了這 ${sum(all)}就沒了，錢包的不受影響。`, first), keys("1fr 1.6fr", key("先不要", "", phone && st.allinFrom === "raise" ? () => act.mode("raise") : back, st.busy), key("確定全下", casNum(all), () => act.send("allin"), st.busy))];
   if (mode === "raise" && phone) return [now(), first ? hintEl(v, o.left, "", first) : null, ...raisePanel(st, v, me, act),
     keys("1fr 2.4fr", key("取消", "", back, st.busy), key("加注", "到 " + casNum(st.raise), () => (st.raise >= L.maxTo ? act.mode("allin") : act.send("raise", st.raise)), st.busy, "hp-big"))];
   if (mode === "raise") {
@@ -253,6 +253,7 @@ export function holdemTable(st, o, act) {
       const w = v.hi.watch && watchKey(st, v.hi, act); if (w) { const old = rail[0] && rail[0].querySelector(".hdi-watch"); if (old) old.remove(); bar.querySelector(".hdi-side.r").append(w); }
       area.push(toolKey(st, bar, () => act.tools(!st.toolsOpen)));
       bar.classList.toggle("shut", !st.toolsOpen && !st.item && !st.pick); rail.push(bar);
+      const now = st.toolsOpen && rail.find(x => x && x.classList && x.classList.contains("hd-now")); if (now) now.append(btn("✕ 收起來", () => act.tools(false), "hp-shut"));
     }
     return [[...area, edBadge(), tableNotes(v)], rail];
   }
