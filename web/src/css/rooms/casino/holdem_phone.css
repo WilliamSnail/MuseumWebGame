@@ -272,6 +272,7 @@
   .hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 10px + max(0px, (100cqh - 390px) / 2)); }
   .hd-felt.hd-felt.hd-p.hd-raising { --opp: 86px; }
   .hd-felt.hd-felt.hd-p .seats-print { display: block; left: calc(50% - 42px); width: 84px; }
+  .hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) .seats-state { padding: 0; font-size: .5625rem; letter-spacing: -.3px; } /* 字級略過：五家牌型名稱壹排，360 寬要分得開 */
   .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-face { width: 24px; height: 24px; }
   .hd-felt.hd-felt.hd-p .at-me > .seats-btn { bottom: 74px; }
 }
