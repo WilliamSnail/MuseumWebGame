@@ -40,8 +40,8 @@ export function playMock(base, d, param) {
     b.id++; r = d.act === "deal" ? casStepDeal(b, d.text) : d.act === "hit" ? casStepHit(b, d.seq) : d.act === "split" ? casStepSplit(b, d.seq) : casStepStand(b, d.seq);
     extra = { settle: r.settle ? { ach: r.settle.ach, lines: r.settle.lines, houseBroke: r.settle.houseBroke, streak: r.settle.streak || [] } : null, ticket: !!r.ticket };
   }
-  if (!r.ok) return { ok: false, reason: r.reason || "沒辦法", gag: !!r.gag };
-  const round = b.round ? casRoundView(b.round) : null; if (round && round.state === "playing" && casSplitOk(b.round, "player", b.w, b.house, b.day)) round.canSplit = true;
+  if (!r.ok) return { ok: false, reason: r.reason || "沒辦法", gag: !!r.gag, ...(r.keep ? { round: casRoundView(b.round) } : {}) };
+  const round = b.round ? casRoundView(b.round) : null; if (round && round.state === "playing" && casSplitOk(b.round, "player", b.w, b.house, b.day, round.player.cards)) round.canSplit = true;
   return Object.assign(base, { ok: true, wallet: Object.assign({}, base.wallet, casWalletView(b.w, b.day, b.house)), round }, extra);
 }
 
