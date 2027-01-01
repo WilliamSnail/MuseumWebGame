@@ -19,7 +19,7 @@ T("擲出來的平均沒變", () => {
   for (const day of [OLD, NEW]) { let sum = 0; for (let i = 0; i < 4000; i++) sum += G.mulberry32(G.secretSeed(`s|${i}`, day))(); assert.ok(Math.abs(sum / 4000 - 0.5) < 0.02, day + " " + sum / 4000); }
 });
 T("場次號碼換得回日期", () => {
-  const now = Date.parse("2026-12-28T03:00:00Z"); assert.strictEqual(G.casRaceDate(G.casRaceAt(now).race), "2026-12-28");
+  const now = Date.parse("2026-12-28T03:00:00Z"); assert.strictEqual(G.casRaceDate(now), "2026-12-28");
 });
 T("落單的半個字不丟錯，跟標準一樣", () => {
   for (const s of ["a\uD800b", "\uDC00", "x\uD83D", "😀\uD800😀"]) assert.strictEqual(G.sha256Hex(s), crypto.createHash("sha256").update(s, "utf8").digest("hex"));

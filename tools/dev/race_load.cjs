@@ -13,9 +13,17 @@ const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i < 0 ?
 const SET = +arg("set", 3), PORT = +arg("port", 5393), SCREENS = +arg("screens", 2), API = +arg("api", 6), RACES = +arg("races", 3), REPEAT = +arg("repeat", 1);
 const OUT = arg("out", path.join(os.tmpdir(), "race_load")), LOG = () => path.join(ROOT, "firebase-debug.log");
 const SIZES = [[1366, 650], [375, 740], [360, 640], [1707, 850]], STEPS = ["cheer", "bet", "run", "pay"];
-// 時間一律照受測那一版的 casRaceAt（隨機賽道每場長短不一樣）；舊版沒有回 sec，拿設定的秒數
+// 時間一律照受測那一版（隨機賽道每場長短不一樣）。舊版照時鐘算（casRaceAt，沒有回 sec 就拿設定的秒數）；
+// 新版場次照場上狀態走（決定 0306）：一直讀伺服器那一份，看過的每一場記下來
 const ROOT = arg("root", path.join(__dirname, "..", ".."));
-const { casRaceAt } = require(path.resolve(ROOT, "shared/casino/race.js")), { NUM } = require(path.resolve(ROOT, "shared/core/config.js"));
+const race_ = require(path.resolve(ROOT, "shared/casino/race.js")), { NUM } = require(path.resolve(ROOT, "shared/core/config.js"));
+const seenRaces = new Map(); // 開場時間 → { race, start, sec }
+const casRaceAt = race_.casRaceAt || (t => { const x = [...seenRaces.values()].reverse().find(s => s.start <= t) || [...seenRaces.values()][0]; return race_.casRaceStepAt(x.race, x.start, x.sec, t); });
+const readRace = async () => {
+  const r = await fetch(`http://127.0.0.1:${ports(SET).fs}/v1/projects/demo-pepe4/databases/(default)/documents/casinoRace/main`, { headers: { Authorization: "Bearer owner" } }).then(x => x.json()).catch(() => null);
+  const s = r && r.fields && JSON.parse(r.fields.data.stringValue);
+  if (s && s.start) seenRaces.set(s.start, { race: s.race, start: s.start, sec: s.sec });
+};
 const secsOf = at => at.sec || NUM.casino.race.stepSec;
 const startOf = (at, step) => at.start + STEPS.slice(0, STEPS.indexOf(step)).reduce((a, k) => a + secsOf(at)[k], 0) * 1000;
 const stepAt = t => casRaceAt(t).step, secIn = (t, step) => (t - startOf(casRaceAt(t + 1000), step)) / 1000;
@@ -88,6 +96,7 @@ async function batch(no) {
     }
   });
   const memory = setInterval(() => { out.minFree = Math.min(out.minFree, freeGB()); }, 2000);
+  await readRace(); const poll = race_.casRaceAt ? 0 : setInterval(readRace, 200);
   await waitStep("pay"); await waitStep("cheer");
   for (const B of Bs) await B.run("__s.length=0;__c.length=0;__e.length=0;__max=__f");
   out.calls.length = 0;
@@ -130,7 +139,7 @@ async function batch(no) {
     out.races.push(R);
     console.log(`第 ${no} 輪第 ${r} 場（跑 ${R.runSec} 秒）：名次 ${R.order ? R.order.join("") : "沒跑出來"}｜籌碼 ${R.chips.map(c => (c.ok ? "對" : `錯(${c.shown}/${c.real})`)).join(" ")}｜八個帳本 ${R.books.length ? R.books.join("、") : "都對"}｜旅客 ${R.npc}｜每秒格數 ${R.fps.join("/")}、網頁記憶體 ${R.heap.join("/")} MB、元件/畫布 ${(R.dom || []).join(" ")}`);
   }
-  live = false; clearInterval(memory); await Promise.all(loops);
+  live = false; clearInterval(memory); clearInterval(poll); await Promise.all(loops);
   for (let i = 0; i < Bs.length; i++) {
     if (i === closed) { out.screens.push(Object.assign(out.closedScreen, { closed: true })); continue; }
     out.screens.push(await Bs[i].run("({steps:__s,calls:__c,max:__max,left:__f,errors:__e})"));

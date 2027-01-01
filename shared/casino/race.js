@@ -1,7 +1,7 @@
 // ================================================================
 //  佩佩賽跑的規則（純函式，決定 0265，docs/規劃/多人/佩佩賽跑規劃.md）。還沒開（NUM.casino.race.on）。
 //  時間、這一場的條件、加油和丟東西、跑的結果、下注限額和結算。機率和賠率在 race_odds.js。
-//  全館同一個時間只有一場：第幾場、現在哪一步都照時鐘算。亂數由呼叫的人給（rnd：0～1），伺服器用 cryptoRng。
+//  全館同一個時間只有一場：第幾場、現在哪一步照場上狀態算（決定 0306）。亂數由呼叫的人給（rnd：0～1），伺服器用 cryptoRng。
 //  注的格式 bets：[{ uid, k: "first"|"two"|"pair"|"order", p 哪一隻, q 第二隻（只有 pair、order 有；pair 小的在前）, amt, m 賠率, npc }]。「誰第一 × 誰第二」20 種都看過，限額照最壞的那種。
 // ================================================================
 import { NUM } from "../core/config.js";
@@ -30,42 +30,18 @@ export function casRaceTrack(race) {
 export const casRaceRunSec = L => Math.ceil(NUM.casino.race.runBase + NUM.casino.race.runPerCell * L);
 // 給玩家看的「大約跑幾秒」（開閘到第三名衝線）。casRaceRunSec 是「跑」整步的長度（含倒數、重看、等領獎），不要拿來寫給玩家
 export const casRaceAboutSec = L => Math.round(NUM.casino.race.about.base + NUM.casino.race.about.perCell * L);
-const casRaceSecs = L => { const S = NUM.casino.race.stepSec; return { cheer: S.cheer, bet: S.bet, run: casRaceRunSec(L), pay: S.pay }; };
-const secSum = s => CAS_RACE_STEPS.reduce((a, k) => a + s[k], 0) * 1000;
-const RACE_DAY = 86400000, RACE_PER_DAY = 1000;
-// 一天的時間表：從 00:00 UTC（台灣早上八點）一場接一場排。場次號碼＝第幾天 × 1000 ＋ 當天第幾場。
-// 剩下不夠再排一場的時間，加在當天最後一場的看馬那一步
-let dayCache = null;
-// 時間表的版本：排場次用到的數字。場上狀態記著，改了就知道號碼重排過
+export const casRaceSecs = L => { const S = NUM.casino.race.stepSec; return { cheer: S.cheer, bet: S.bet, run: casRaceRunSec(L), pay: S.pay }; };
+// 時間表（決定 0306）：不照整天排。場上狀態記著這一場幾點開始、四步各幾秒，下一場接在後面；大家按好了就把那一步改短。
+// 排場次用到的數字：場上狀態記著，改了就知道要換場
 export const casRaceTableVer = () => JSON.stringify([NUM.casino.race.stepSec, NUM.casino.race.runBase, NUM.casino.race.runPerCell, NUM.casino.race.Lmin, NUM.casino.race.Lmax]);
-function casRaceDayPlan(day) {
-  const key = day + "|" + casRaceTableVer();
-  if (dayCache && dayCache.key === key) return dayCache.list;
-  const list = [], end = (day + 1) * RACE_DAY, most = secSum(casRaceSecs(NUM.casino.race.Lmax));
-  for (let start = day * RACE_DAY; start < end;) {
-    const race = day * RACE_PER_DAY + list.length, sec = casRaceSecs(casRaceTrack(race).L);
-    if (start + secSum(sec) + most > end) sec.cheer += Math.floor((end - start - secSum(sec)) / 1000);
-    list.push({ race, start, sec });
-    start += secSum(sec);
-  }
-  dayCache = { key, list };
-  return list;
-}
-// 這一場是哪一個遊戲日。場次從台灣早上八點起算，跟 UTC 日期一樣
-export const casRaceDate = race => new Date(Math.floor(race / RACE_PER_DAY) * RACE_DAY).toISOString().slice(0, 10);
-// 下一場的號碼
-export function casRaceNext(race) {
-  const day = Math.floor(race / RACE_PER_DAY), last = casRaceDayPlan(day).length - 1;
-  return race % RACE_PER_DAY < last ? race + 1 : (day + 1) * RACE_PER_DAY;
-}
-// 現在是第幾場、哪一步：{ race, step, start 這一場開始, until 這一步結束, sec 這一場四步各幾秒 }（毫秒、秒）
-export function casRaceAt(now) {
-  const list = casRaceDayPlan(Math.floor(now / RACE_DAY));
-  let lo = 0, hi = list.length - 1;
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (list[m].start <= now) lo = m; else hi = m - 1; }
-  const { race, start, sec } = list[lo];
+// 亂數種子用的日期＝開場那一刻的 UTC 日期
+export const casRaceDate = start => new Date(start || 0).toISOString().slice(0, 10);
+const stepMs = (sec, k) => Math.round(sec[k] * 1000); // 改短過的秒數有小數，一步一步取整，邊界才不會差一點點
+export const casRaceLen = sec => CAS_RACE_STEPS.reduce((a, k) => a + stepMs(sec, k), 0);
+// 開始時間和秒數知道了，現在是哪一步：{ race, step, start 這一場開始, until 這一步結束, sec }（毫秒、秒）
+export function casRaceStepAt(race, start, sec, now) {
   let end = start;
-  for (const step of CAS_RACE_STEPS) { end += sec[step] * 1000; if (now < end) return { race, step, start, until: end, sec }; }
+  for (const step of CAS_RACE_STEPS) { end += stepMs(sec, step); if (now < end) return { race, step, start, until: end, sec }; }
   return { race, step: "pay", start, until: end, sec };
 }
 

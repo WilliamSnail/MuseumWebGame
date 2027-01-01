@@ -31,7 +31,7 @@ export function casRaceSayTags(state, id) {
 }
 const raceSayPart = kind => (RACE_RUN_KINDS.includes(kind) ? "run" : RACE_POST_KINDS.includes(kind) ? "post" : "pre");
 const raceSayWho = (ctx, id) => (ctx.npcList || []).find(n => n && n.id === id) || null;
-const raceSayDice = (state, ctx, tag) => mulberry32(secretSeed(`${ctx.secret || ""}|${state.race}|${tag}`, casRaceDate(state.race)))();
+const raceSayDice = (state, ctx, tag) => mulberry32(secretSeed(`${ctx.secret || ""}|${state.race}|${tag}`, casRaceDate(state.start)))();
 const raceSayStr = a => (Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()) : []);
 // 四位常客
 export const CAS_RACE_REGULARS = ["v-jie", "v-wei", "v-bin", "v-weima"];
