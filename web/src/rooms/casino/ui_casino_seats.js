@@ -6,6 +6,7 @@
 //    位子不可以用 transform 擺：立體的照 offsetLeft 量，量不到 transform。
 // ================================================================
 
+import { CAS_TEXT } from "../../../../shared/casino/text.js";
 import { BASE_TOTAL, codexPick, fromKey } from "../../../../shared/core/logic.js";
 import { passPhoto } from "../../../../shared/social/pass.js";
 import { NET } from "../../core/net_firebase.js";
@@ -41,7 +42,7 @@ export function seatEl(o) {
     h("div", { class: "seats-plate" }, o.face || faceEl(o.uid, o.you), h("b", { class: "seats-name" + (o.line ? "" : " alone") + (long(o.name) ? " long" : "") }, o.name), o.line ? h("small", { class: "seats-line" }, o.line) : null, o.tag ? h("i", { class: "seats-tag" }, o.tag) : null),
     o.state ? h("small", { class: "seats-state" + (o.tone ? " k-" + o.tone : "") }, o.state) : null,
     o.bet || null,
-    o.bub ? h("p", { class: o.bub === "…" ? "seats-bub is-dots" : "seats-bub", role: "status" }, o.bub) : null);
+    o.bub ? h("p", { class: o.bub === "…" || o.bub === CAS_TEXT.splitShout ? "seats-bub is-dots" : "seats-bub", role: "status" }, o.bub) : null);
 }
 // 約好去別桌的旅客：名牌外面掛壹行小標籤，名牌不撐高（決定 0278）
 export const goingTag = game => h("small", { class: "seats-state seats-going" }, `打完去${/^\d/.test(game) ? " " : ""}${game}桌`);

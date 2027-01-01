@@ -91,6 +91,14 @@ export const CAS_TEXT = {
   push21: "但是21點平手莊家贏",
   charlie: ["你達到五張牌了", "你直接贏了"],
   blackjack: "黑傑克！前兩張就是21點",
+  // 拆牌（決定 0305）：開場、收尾照兩手各自的輸贏
+  splitShout: "拆牌！",
+  splitOpen: "R 拆開了，兩手分開算",
+  splitAces: "R 拆 A，兩手各補壹張",
+  splitResult: { WW: "兩手都給你RRRRR", WL: "壹手你的，壹手我的", WP: "壹手你贏，壹手平手", LL: "兩手都是我的，R 辛苦了", LP: "壹手平手，壹手我收了", PP: "R 兩手都平手" },
+  splitBothBust: "兩手都爆了，R 沒關係",
+  splitCharlie: "有壹手五張過關",
+  splitTie21: "21點平手的那手，莊家贏",
   // 下注的挑剔（舊的）
   betNaN: "你再下壹次{text}給我試試看",
   betWeird: "你再下壹次奇怪的數字給我試試看",

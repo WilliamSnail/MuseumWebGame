@@ -22,7 +22,7 @@ import { PARTY_HOOKS, cardInvite } from "../../panels/ui_party.js";
 import { friendInvites } from "./ui_invite_friends.js";
 import { inviteFriends } from "../../../../shared/social/invites.js";
 import { casinoState, handEl } from "./ui_casino.js";
-import { handName, seatMoney, splitAces, splitHands, splitKey, splitPair, splitSum } from "./ui_casino_split.js";
+import { handName, newSplits, seatMoney, splitAces, splitHands, splitKey, splitPair, splitSum, splitTalk } from "./ui_casino_split.js";
 import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { bankPane, emptySeat, hashOf, npcFace, roomy, goingTag, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
@@ -39,6 +39,7 @@ import { APPLAUSE } from "../../../../shared/social/applause.js";
 import { CAS_WK } from "./ui_casino_week.js";
 
 const BUBBLE_MS = 7000; // 座位頭上的泡泡留幾毫秒
+const SHOUT_MS = 2500, OPEN_MS = 3500; // 「拆牌！」、荷官拆牌開場的話
 let T = null; // { bub, pid, m, view, chips, party, chat, offs, timers, clock, busy, tickKey, said, bet, gone, lastRound }
 
 async function call(act, data) { return NET.call("casinoTable", Object.assign({ pid: T.pid, act }, data || {})); }
@@ -61,7 +62,7 @@ async function doAct(act, data) {
 export function openTable(pid) {
   if (T && T.pid === pid) { if (!T.m.layer.isConnected) mount(); return; }
   if (T) endTable(false);
-  T = { who: null, bub: {}, bubFrom: Date.now() - 4000, bubSeen: {}, sayAt: 0, sayBy: {}, pid, m: null, view: null, chips: null, party: null, chat: [], side: "talk", sideOpen: false, unread: 0, room: null, offs: [], timers: {}, clock: null, busy: false, tickKey: "", gone: false, bet: "10000", gag: null, noted: "" };
+  T = { who: null, splits: {}, bub: {}, bubFrom: Date.now() - 4000, bubSeen: {}, sayAt: 0, sayBy: {}, pid, m: null, view: null, chips: null, party: null, chat: [], side: "talk", sideOpen: false, unread: 0, room: null, offs: [], timers: {}, clock: null, busy: false, tickKey: "", gone: false, bet: "10000", gag: null, noted: "" };
   mount();
   const s = T, meId = NET.me && NET.me.id;
   s.offs.push(NET.watch(`parties/${pid}`, v => {
@@ -119,6 +120,7 @@ function onView(v, fromWatch) {
   // 旅客的動作壹下壹下演：剛進來、重新整理、分頁藏著就直接看現在
   if (!prev || prev.pid !== v.pid || document.hidden) s.shownK = v.npcK | 0;
   s.view = v;
+  splitShow(s, v);
   wkNotes(s, v);
   yieldNotes(s, v, prev);
   if (v.phase === "result" && s.noted !== v.round + ":" + v.pid) { s.noted = v.round + ":" + v.pid; if (toResult) s.afterStage = () => resultNotes(v); else resultNotes(v); }
@@ -129,6 +131,17 @@ function onView(v, fromWatch) {
   if (toResult) stageResult(s, prev0);
   else if (toPlay) stageDeal(s, v);
   bubbles(s); drawChat(); // 留著的話：畫面到了就放（還在演的話 sayHeld 會擋住）
+}
+// 有人拆牌：那個座位冒「拆牌！」（自己的不冒）、下注聲、荷官開場（畫在桌子中間，tableSaid）。只是畫面，不擋輪流
+function splitShow(s, v) {
+  for (const uid of newSplits(s.splits, v)) {
+    const x = v.seats.find(y => y.uid === uid), text = splitAces([{ cards: x.cards }, { cards: x.split.cards }]) ? CAS_TEXT.splitAces : CAS_TEXT.splitOpen;
+    casSfx("bet");
+    const put = (key, b, ms) => { s.bub[key] = Object.assign(b, { until: Date.now() + ms }); setTimeout(() => { if (T === s && s.bub[key] === b) { delete s.bub[key]; draw(); } }, ms); };
+    if (!x.you) put(uid, { text: CAS_TEXT.splitShout, shout: true }, SHOUT_MS);
+    put("dealer", { text }, OPEN_MS);
+    (s.dealerLog || (s.dealerLog = [])).push({ at: Date.now(), who: CAS_TEXT.dealer, text });
+  }
 }
 // 旅客壹下壹下：輪到的亮起來、想壹下、做。停多久是伺服器給的。點壹下桌子直接看到最後
 async function runThink(s, prev0, toPlay) {
@@ -177,7 +190,7 @@ async function stageResult(s, prev) {
   draw();
   if (s.afterStage) { const f = s.afterStage; s.afterStage = null; f(); }
   const me = s.view && s.view.seats.find(x => x.you); // 荷官這手最後說的那句，也記進說過的話
-  if (me && me.out) (s.dealerLog || (s.dealerLog = [])).push({ at: Date.now(), who: CAS_TEXT.dealer, text: dealerLine(me.out) });
+  if (me && me.out) (s.dealerLog || (s.dealerLog = [])).push({ at: Date.now(), who: CAS_TEXT.dealer, text: dealerLine(me.out, me.outs) });
 }
 const sayHeld = (s, x) => bjSayHeld(x, s.view, !!(s.think || s.stage));
 // 說過的話：荷官每手最後說的、同桌的館友和旅客在桌上說的（時間＋誰）
@@ -322,7 +335,7 @@ function seatCard(x, v, spot) {
   const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet, "", window.innerWidth <= 760 ? tiny : casNum);
   const el = seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
     cards: two ? (x.you ? h("span") : splitPair({ hands: two, uid: x.uid, on: v.turn === x.uid ? x.at : -1, draw: draw1 })) : cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: two ? 2 : cards.length, score: two ? null : pointsOf(st || !x.cards.length ? null : x.total, x.you),
-    state: x.you ? null : state, tone: out ? out.kind : "", bet: two && x.you ? null : spotEl.el, bub: !crowded(v) && bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
+    state: x.you ? null : state, tone: out ? out.kind : "", bet: two && x.you ? null : spotEl.el, bub: bub && bub.until > Date.now() && (bub.shout || !crowded(v)) ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
   if (two) el.classList.add(x.you ? "split-away" : "split-pair"); // 我的兩手另外畫在下面（splitPanel）；位子留著給立體桌量大小
   if (x.going) el.querySelector(".seats-plate").after(goingTag(x.going));
   return el;
@@ -340,7 +353,7 @@ function splitPanel(x, v) {
 }
 // 有人拆牌的時候座位很擠：旅客的話改放桌子中間、前面寫名字（合計出來時先讓給合計）
 function tableSaid(s, v) {
-  const now = Date.now(), last = Object.entries(s.bub).filter(([, b]) => b && b.until > now).sort((a, b) => b[1].until - a[1].until)[0], who = last && v.seats.find(x => x.uid === last[0]);
+  const now = Date.now(), last = Object.entries(s.bub).filter(([, b]) => b && b.until > now && !b.shout).sort((a, b) => b[1].until - a[1].until)[0], who = last && (last[0] === "dealer" ? { nick: CAS_TEXT.dealer } : v.seats.find(x => x.uid === last[0]));
   return who ? h("p", { class: "blackjack-said", role: "status" }, h("b", null, cutNick(who.nick) + "："), String(last[1].text)) : null;
 }
 // 桌緣那壹條：下注、要牌停牌、等別人、結果，高度都壹樣，桌子不會跳
@@ -358,7 +371,7 @@ function railParts(s, v, me) {
   if (v.phase === "bet" && me && !me.bet) return [s.gag ? h("p", { class: "seats-tip warn", role: "alert" }, h("b", null, CAS_TEXT.dealer + "："), s.gag) : clock, ...betRail({ chips: s.chips == null ? NUM.casino.maxBet : s.chips, busy: s.busy, text: s.bet, spot: { set: n => s.room.area.querySelector(".at-me .blackjack-spot").replaceWith(betSpot(n).el) }, verb: "下注", onText: t => { s.bet = t; }, onGo: text => doAct("bet", { text }) })];
   if (turn) return [clock, actKeys(s.busy, () => doAct("hit", { seq: s.view.seq }), () => doAct("stand", { seq: s.view.seq }))];
   if (v.phase === "play" && me && me.split && splitAces([{ cards: me.cards }, { cards: me.split.cards }])) return [clock, say("拆 A 各補壹張就停。")];
-  if (v.phase === "result" && me && me.out) return [clock, h("p", { class: "seats-tip" }, h("b", null, CAS_TEXT.dealer + "："), dealerLine(me.out))];
+  if (v.phase === "result" && me && me.out) return [clock, h("p", { class: "seats-tip" }, h("b", null, CAS_TEXT.dealer + "："), dealerLine(me.out, me.outs))];
   return [clock, say(v.phase === "bet" ? "下好注了，等其他人（時間到就發牌）。" : v.phase === "play" && me && !me.bet ? "這局你沒下注，旁觀。下壹局再下。" : v.phase === "play" ? "等其他人要牌。" : "準備下壹局。")];
 }
 function draw() {
@@ -396,7 +409,8 @@ function talkPane(s, v) {
   el.firstElementChild.textContent = `第 ${v.round + 1} 局・${v.seats.length}／${NUM.casino.seats} 人`;
   const q = h("div", null, queueLine(v)); if (s.queueEl) s.queueEl.remove(); s.queueEl = q; el.firstElementChild.after(q); return el;
 }
-function dealerLine(o) {
+function dealerLine(o, outs) {
+  if (o.why === "split" && outs) return splitTalk(outs).join("，");
   if (o.why === "bust") return CAS_TEXT.bust;
   if (o.kind === "charlie") return CAS_TEXT.charlie.join("，");
   if (o.why === "dealerBust") return CAS_TEXT.dealerBust.join("，");
