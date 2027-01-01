@@ -183,3 +183,34 @@
   .hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > :is(.seats-cards, .blackjack-spot, .seats-state), .hd-felt.hd-p.hd-raising .seats-btn { display: none; }
   .hd-felt.hd-felt.hd-p.hd-raising { --opp: 72px; --mw: min(48px, 15cqw); }
 }
+
+/* ---------- 道具小卡：貼畫面左右 8px，裡面兩欄 ---------- */
+.nb-casino .hd-p .hdi-card { translate: none; width: auto; padding: 8px 12px; }
+.nb-casino .hd-p .hdi-card:not(.hdi-write) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: start; align-items: end; }
+.hd-p .hdi-head, .hd-p .hdi-why { grid-column: 1 / -1; } .hd-p .hdi-head { margin: 0 0 2px; } .hd-p .hdi-head b, .hd-p .hdi-head small { white-space: nowrap; }
+.hd-p .hdi-go { flex-direction: row; gap: 6px; margin: 0; } .nb-casino .hd-p .hdi-go .btn { min-width: 60px; min-height: 44px; padding-inline: 8px; }
+
+/* 道具鈕疊在自己的位子上面；數量牌貼在整格的右上角，不蓋名字 */
+.nb-casino .hd-felt.hd-p .seats-area > .hp-tool { z-index: 6; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item { position: relative; } .hd-felt.hd-p .hdi-bar.desk .hdi-item :is(.hdi-plate, .hdi-name) { position: static; }
+
+/* 五個字的牌型（皇家同花順）要擠在壹格裡 */
+.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-state:not(.seats-going) { font-size: .625rem; /* 字級略過：五個字的牌型要擠得下 */ padding: 0 2px; }
+
+/* 打完那幾句：自己的牌縮小壹號，讓出地方 */
+.hd-felt.hd-felt.hd-p.hd-over:has(.hdi-notes p) { --mw: min(60px, 17cqw); }
+
+/* ---------- 有人來問「可以坐嗎？」：上排的窄欄放不下，放在公共牌和手牌中間；牌先縮小壹號 ---------- */
+.hd-felt.hd-felt.hd-p:has(.sa-card) { --cw: min(46px, 13cqw); --mw: min(54px, 15cqw); }
+.seats.hd-felt.hd-felt.hd-p:has(.sa-card) :is(.hdi-notes, .seats-area > .hdi-hint, .seats-area > .hdi-play) { display: none; }
+.seats.hd-felt.hd-felt.hd-p:has(.sa-card) > .seats-area > .seats-seat.at-top:not(.sa-card) { visibility: visible; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card.sa-card.sa-card { position: absolute; z-index: 7; left: 50%; right: auto; top: calc(var(--top) + 64px + var(--cw) * 1.4); bottom: auto; translate: -50% 0; width: min(330px, 100cqw - 16px); max-width: none; height: auto; margin: 0; flex-direction: row; align-items: center; justify-content: center; gap: 4px; padding: 2px 4px; border: 2px solid #FFD34D; border-radius: 10px; background: #1C0F08F7; animation: none; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card.sa-card > .seats-plate { order: 0; flex: 1 1 0; width: auto; min-width: 0; height: auto; min-height: 0; border: 0; background: none; box-shadow: none; padding: 0; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card .seats-face { width: 22px; height: 22px; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card .sa-acts { flex: none; display: flex; flex-direction: row; gap: 4px; width: auto; }
+.nb-casino .hd-felt.hd-felt.hd-p .seats-seat.sa-card .sa-acts .btn { min-width: 64px; min-height: 44px; padding-inline: 4px; }
+@media (max-width: 760px) and (max-height: 690px) {
+  .hd-felt.hd-felt.hd-p.hd-over:has(.hdi-notes p) { --mw: min(40px, 12cqw); }
+  .hd-felt.hd-felt.hd-p:has(.sa-card) { --cw: min(40px, 12cqw); --mw: min(40px, 12cqw); }
+  .seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card.sa-card.sa-card { top: calc(var(--top) + 54px + var(--cw) * 1.4); }
+}
