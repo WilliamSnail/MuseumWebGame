@@ -820,7 +820,7 @@ body.reduce-motion .race-dot { transition: none; }
 .race-who { position: relative; }
 .race-tick, .race-ring { position: absolute; right: 1px; top: 1px; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; font: 700 10px/12px sans-serif; /* 字級略過：頭像角落的記號 */ font-style: normal; text-align: center; }
 .race-tick { background: #2E9E7F; border: 1.5px solid #fff; color: #fff; }
-.race-ring { border: 2.5px solid #C9FFEC; background: transparent; }
+.race-ring { border: 2px solid #C9FFEC; background: #0A1E16A8; box-shadow: 0 0 0 1.5px #0A1E16; } /* 深色細邊＋半透明深底：淺色頭像上也看得到 */
 @media (min-width: 1000px) {
   .race-ready { width: 112px; }
   .race-tick, .race-ring, .race[data-step="cheer"] .race-tick, .race[data-step="cheer"] .race-ring { right: auto; top: auto; left: 18px; bottom: 1px; }
@@ -829,7 +829,16 @@ body.reduce-motion .race-dot { transition: none; }
 @media (max-width: 999px) {
   .race-bottom.has-ready:has(> .race-bet) { position: relative; }
   .race-bottom.has-ready > .race-bet .race-go { margin-right: 66px; }
-  .race-bottom.has-ready > .race-bet + .race-ready { position: absolute; right: 0; bottom: 0; }
+  .race-bottom.has-ready > .race-bet + .race-ready { position: absolute; right: 0; bottom: 0; min-height: 0; height: 52px; } /* 跟「押」壹樣高，不往上蓋到押法 */
+}
+@media (max-width: 999px) and (max-height: 700px) {
+  .race-bottom.has-ready > .race-bet + .race-ready { height: 44px; }
+}
+@media (max-width: 380px) { /* 窄手機看馬四顆：縮間距和「好了」，「丟香蕉皮」才不折行 */
+  .race-bottom.has-ready:not(:has(> .race-bet)) { gap: 8px; }
+  .race-bottom.has-ready:not(:has(> .race-bet)) > .race-card { gap: 4px; }
+  .race-bottom.has-ready:not(:has(> .race-bet)) > .race-ready { width: 48px; }
+  .race-bottom.has-ready .race-sub b { white-space: nowrap; }
 }
 /* 電腦：鈕貼著那排按鈕、一起置中、一樣高 */
 @media (min-width: 1000px) {

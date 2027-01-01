@@ -312,7 +312,7 @@ function headRow(st) {
   const v = st.view, at = Object.keys(STEPS).indexOf(v.step);
   return h("div", { class: "race-headrow" },
     h("ol", { class: "race-steps", "aria-label": "這壹場走到哪" }, Object.values(STEPS).map(([name], i) => h("li", { class: i === at ? "now" : i < at ? "past" : null, "aria-current": i === at ? "step" : null }, `${i + 1} ${name}`, i === at ? h("span", { class: "race-left", "data-keep": "", role: "timer" }, `${left(v)} 秒`) : null))),
-    h("p", { class: "race-do" }, comboOn(v) && isCombo(st.kind) ? comboTitle(st.kind, narrow()) : v.step === "pay" && v.run ? `${nameOf(v.run.order[0])}佩佩第壹名！` : st.count ? "大家都好了，要開跑了" : readySay(st.ready, v, betCount(st), nowMs()) || pickSay(st) || (v.step === "run" ? runDo(st) : STEPS[v.step][1]), v.small && (v.step === "cheer" || v.step === "bet") ? h("small", null, "現在是小注") : null),
+    h("p", { class: "race-do" }, readyTell(st) ? readyTell(st) : comboOn(v) && isCombo(st.kind) ? comboTitle(st.kind, narrow()) : v.step === "pay" && v.run ? `${nameOf(v.run.order[0])}佩佩第壹名！` : pickSay(st) || (v.step === "run" ? runDo(st) : STEPS[v.step][1]), v.small && (v.step === "cheer" || v.step === "bet") ? h("small", null, "現在是小注") : null),
     v.step === "cheer" || v.step === "bet" ? infoLine(st) : null,
     plateOnTrack(v) ? null : plate(v));
 }
@@ -472,7 +472,7 @@ const redo = st => (st.two.length ? h("button", { type: "button", class: "race-r
 function detail(st) {
   const v = st.view, m = mineNow(st), p = st.sel, betting = v.step === "bet";
   if (betting && comboOn(v) && shortPhone()) // 矮手機只留壹行：指示、重選、你押了
-    return h("div", { class: "race-more slim short" }, h("p", null, isCombo(st.kind) ? comboStep(st.kind, st.two) : st.aim == null ? "先點壹隻" : `押${nameOf(st.aim)}`), isCombo(st.kind) ? redo(st) : null, stakedLine(st));
+    return h("div", { class: "race-more slim short" }, h("p", null, readyTell(st) || (isCombo(st.kind) ? comboStep(st.kind, st.two) : st.aim == null ? "先點壹隻" : `押${nameOf(st.aim)}`)), isCombo(st.kind) ? redo(st) : null, stakedLine(st));
   if (betting && isCombo(st.kind)) return h("div", { class: "race-more slim" }, h("p", null, comboSay(st.kind, st.two, nameOf)), redo(st), stakedLine(st));
   if (p == null && betting && comboOn(v) && m.bets.length) return h("div", { class: "race-more slim" }, h("p", null, "點上面壹隻選起來"), stakedLine(st));
   if (p == null) return h("div", { class: "race-more slim" }, h("p", null, betting ? "點上面壹隻選起來" : narrow() ? "點下面壹隻看能力" : "點壹隻看能力"), h("small", null, lastLine(st, v, m) || (betting ? "" : "賠率押的時候才定")), v.step === "cheer" ? hexKey() : null);
@@ -520,6 +520,8 @@ function betAct(st, v = st.view, lock = "") {
 const betCount = st => mineNow(st).bets.length + waiting(st).length;
 // 提早開跑的那三秒：回剩幾秒，其他時候回 0
 const countLeft = st => { const v = st.view; return v.step === "run" && st.ready.cut === v.race && v.run ? Math.max(0, Math.ceil((v.run.start - nowMs()) / 1000)) : 0; };
+// 「好了」要講的話：標題那行、看馬的分頁那排、矮手機的白條都用它（那幾個地方有的會藏起來）
+const readyTell = st => (st.count ? "大家都好了，要開跑了" : readySay(st.ready, st.view, betCount(st), nowMs()));
 function pressReady(st) {
   const v = st.view, what = readyPress(st.ready, v, betCount(st), nowMs());
   if (what === "ignore") return;
@@ -767,10 +769,10 @@ function lookBox(st) {
     home.insertBefore(E.say, home === E.root ? E.mid : E.stage);
     E.say.dataset.key = ""; // 換了地方，尖角重量
   }
-  const key = on ? [v.race, v.track, v.L, v.wax, phone, E.root.dataset.tab, st.hl, pickSay(st)].join() : "";
+  const key = on ? [v.race, v.track, v.L, v.wax, phone, E.root.dataset.tab, st.hl, pickSay(st), readyTell(st)].join() : "";
   if (E.look.dataset.key === key) return;
   E.look.dataset.key = key;
-  E.look.replaceChildren(...(on ? [raceLook(v, trackOf(v), { phone, tab: E.root.dataset.tab, onTab: k => { st.tab = k; draw(); }, say: [pickSay(st) || STEPS.cheer[1], v.small ? h("small", null, "現在是小注") : null], hl: st.hl, onHl: k => { st.hl = k; draw(); } })] : []));
+  E.look.replaceChildren(...(on ? [raceLook(v, trackOf(v), { phone, tab: E.root.dataset.tab, onTab: k => { st.tab = k; draw(); }, say: [readyTell(st) || pickSay(st) || STEPS.cheer[1], v.small ? h("small", null, "現在是小注") : null], hl: st.hl, onHl: k => { st.hl = k; draw(); } })] : []));
 }
 // 提早開跑的那三秒：整個畫面照「押」畫（秒數倒數到開跑），押的那排變灰
 function draw() {
@@ -802,7 +804,7 @@ function paint(st) {
   lookBox(st);
   const picking = v.step === "cheer" || v.step === "bet", paying = v.step === "pay" && !!v.run;
   const live = liveSig(st);
-  swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", st.count, readySay(st.ready, v, betCount(st), nowMs()), pickSay(st), st.sel, v.things.length, mineNow(st).cheer, st.kind, picks, combos && shortPhone()])]);
+  swapKids(E.head, [keep(E.head.firstElementChild, headRow(st), [v.step, v.race, v.step === "run" ? runDo(st) : "", readyTell(st), pickSay(st), st.sel, v.things.length, mineNow(st).cheer, st.kind, picks, combos && shortPhone()])]);
   swapKids(E.over, st.sheet ? [keep(E.over.firstElementChild, st.sheet === "invite" ? inviteSheet(st) : st.sheet === "how" ? howSheet(st) : sheet(st), [st.sheet, st.sheet === "invite" ? "" : v.race + v.step, JSON.stringify(v.coming || [])])] : []); // 邀人那張不因為換階段整張換掉：手指按到一半不能落空
   swapKids(E.faces, paying ? [] : [keep(E.faces.firstElementChild, faces(st))]);
   if (paying) swapKids(E.say, []);
