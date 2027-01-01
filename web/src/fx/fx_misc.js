@@ -172,6 +172,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     return out;
   }
   let dodgeTimer = 0;
+  export const dodgeToasts = () => { if (toastWrap) dodge(toastWrap); }; // tools/check/toast_cost.cjs 量一次要多久用
   function dodge(w) {
     if (!w.isConnected || !w.offsetHeight) return;
     const now = parseFloat(w.dataset.dy) || 0, r = w.getBoundingClientRect(), y = getComputedStyle(w).top + " " + getComputedStyle(w).bottom; // 畫面換了提示原本的位置：舊的挪動量不算
