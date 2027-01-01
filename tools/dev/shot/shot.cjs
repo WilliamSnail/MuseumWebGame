@@ -52,7 +52,7 @@ async function joinSheet(B, files, high, file) {
 const code = s => (/\.js$/.test(s) && fs.existsSync(s) ? fs.readFileSync(s, "utf8") : s);
 
 async function main(args) {
-  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg|film|sec|clip|frames|join)$/.test(a) ? [i, i + 1] : [])));
+  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg|film|sec|clip|frames|join|cpu)$/.test(a) ? [i, i + 1] : [])));
   const free = args.filter((a, i) => !used.has(i) && !a.startsWith("--")), high = +(val("--join") || 0), target = free[0]; if (args.includes("--join") && !(high >= 100)) throw new Error("--join 後面要寫高度，例如 --join 800");
   if (high && free.length && free.every(a => /\.png$/i.test(a))) { const B = await U.openBrowser(true, []); try { await joinSheet(B, free, high, path.resolve(val("--out") || path.join(os.tmpdir(), "shot_out", "並排.png"))); } finally { B.close(); } return; }
   if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
