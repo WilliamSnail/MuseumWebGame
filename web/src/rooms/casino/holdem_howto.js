@@ -41,7 +41,7 @@ const acts = () => {
   const C = NUM.casino.holdem, late = (ic, head, ...rest) => h("div", null, holdemIcon(ic), h("p", null, h("b", null, head), rest));
   return sec("輪到你，選壹個",
     h("ul", { class: "hd-how-acts" }, ACTS.map(([cls, ic, name, say]) => h("li", null, h("i", { class: cls || null }, holdemIcon(ic)), h("div", null, h("b", null, name), h("span", null, say))))),
-    isPhone() ? h("p", null, "手機上：能加注的時候，「全下」收在「加注」裡面。按「全下」，再按「確定全下」才送出。") : null,
+    isPhone() ? h("p", null, "手機上：能加注的時候，「全下」收在「加注」裡面。按「全下」，再按「確定全下」才送出。加注那頁的籌碼可以點，也可以拖到桌上；按「加注」才送出。") : null,
     h("div", { class: "hd-how-late" },
       late("clock", `${C.turnMs / 1000} 秒`, "沒選", h("br"), "自動過牌或蓋牌"),
       late("leave", `連續 ${C.maxTimeouts} 次`, "沒選", h("br"), "自動離座")));
