@@ -31,6 +31,7 @@ import { gotPrep, gotItem } from "./holdem_got.js";
 import { tuneArrive, tunePicker, tuneRadio } from "./holdem_tune.js";
 import { hideSeen, itemFx } from "./holdem_item_fx.js";
 import { dealt, hideMine, lookFirst, openMine, seeFlip, squeezeOff, stillDown, tapOn } from "./holdem_squeeze.js";
+import { isPhone } from "./holdem_phone.js";
 import { buyOf, holdemNotes, holdemSetup, holdemTable, paintClock } from "./ui_casino_holdem_table.js";
 
 const SLOW_MS = 2500;
@@ -93,7 +94,7 @@ function showGift(st, got) {
 }
 // 賭神版的道具：按了就送，結果看回來的 view.hi
 async function useItem(st, k, extra = {}) {
-  st.item = null; st.pick = null;
+  st.item = null; st.pick = null; st.toolsOpen = false;
   const { r, how } = await call(st, Object.assign({ act: "item", pid: st.pid, item: k, hand: st.view.hand }, extra));
   const say = k === "ink" && !how && inkSetSay(r, NUM.casino.holdem.items.ink.hands);
   if (say) note(say);
@@ -296,7 +297,8 @@ const DO = {
   suit: i => { H.pick = Object.assign({}, H.pick, { suit: i, card: null }); draw(); }, card: c => { H.pick = Object.assign({}, H.pick, { card: c }); draw(); },
   write: () => { const p = H.pick; if (p && p.card != null) { snd("pick"); useItem(H, "relabel", { idx: p.idx, card: p.card }); } },
   edition: ed => { H.ed = ed; try { localStorage.setItem(ED_KEY, ed); } catch (e) { /* 記不住就算了 */ } casSfx("bet"); draw(); },
-  mode: m => { if ((m === "raise" || m === "allin") && lookFirst(H)) return; H.mode = m; H.unsent = null; if (m === "raise") H.raise = H.view.legal.minTo; casSfx("bet"); draw(); },
+  mode: m => { if ((m === "raise" || m === "allin") && lookFirst(H)) return; if (m === "raise" && H.mode !== "allin") H.raise = H.view.legal.minTo; H.allinFrom = m === "allin" ? H.mode : ""; H.mode = m; H.unsent = null; H.toolsOpen = false; casSfx("bet"); draw(); },
+  tools: on => { H.toolsOpen = on; H.item = null; H.pick = null; draw(); },
   raise: n => { H.raise = n; later(); },
   fold: () => { if (H.view.legal && H.view.legal.check) DO.mode("fold"); else DO.send("fold"); }, // 可以免費過牌還蓋牌：多半是按錯，先問壹次
   send: (a, to) => { if (a !== "check" && a !== "fold" && lookFirst(H)) return; play(H, a, to); },
@@ -325,12 +327,13 @@ function draw() {
   const q = st.view && st.view.join, asking = q && q.uid + ":" + q.until; // 有人要求入桌：窄畫面右欄蓋著桌子就先收起來（只收這一次，自己再打開不管）
   if (!wide && st.guide && st.view && st.view.legal) st.sideOpen = st.guide = false; // 玩法卡蓋住牌桌、倒數照走：輪到你就收起來
   if (asking && st.knock !== asking) { st.knock = asking; if (!wide) st.sideOpen = st.guide = false; }
-  const was = st.topEls || [], top = [keep(was[0], chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips)))), keep(was[1], wide ? null : btn([icon("scroll"), seated ? " 玩法" : " 怎麼玩"], () => { H.sideOpen = !H.sideOpen; if (H.side === "ranks") H.side = "talk"; draw(); }, "small seats-talk")),
+  const was = st.topEls || [], top = [keep(was[0], chips == null ? null : h("span", { class: "cas-chips" }, icon("dice"), " 籌碼 ", h("b", null, casNum(chips)))), keep(was[1], wide ? null : btn([icon("scroll"), seated ? " 玩法" : " 怎麼玩"], () => { H.sideOpen = !H.sideOpen; if (H.sideOpen) H.side = seated && howSeen() ? "ranks" : "talk"; draw(); }, "small seats-talk")),
     keep(was[2], st.pid ? btn("離桌", () => leave(), "small seats-leave") : btn("回賭場", backToCasino, "small seats-leave"))];
   if (!was.length || top.some((e, i) => e !== was[i])) st.m.setTop(st.topEls = top);
   if (st.loading && !st.view) { waitIn(st.m.surface, "正在搬椅子……"); return; }
   const R = st.room || (st.room = seatsRoom(() => { if (H && (H.show || H.think)) H.skip = true; else if (H && H.early != null) { H.early = null; draw(); } }));
   R.table.classList.add("hd-felt");
+  R.table.classList.toggle("hd-p", isPhone() && !!st.view); // 手機直拿的新排法（holdem_phone.css）
   if (st.view) itemSync(st, st.view);
   R.table.classList.toggle("hdi-on", seated && isGod(st.view));
   bindPick(R.area, () => H, DO);
@@ -342,6 +345,9 @@ function draw() {
   if (!pill) st.openSheet = false;
   const extra = !pill ? [] : st.openSheet ? [h("div", { class: "hdo-sheet", role: "dialog", "aria-label": "現在開著的桌" }, btn("關掉", () => { H.openSheet = false; draw(); }, "small hdo-close"), openBlock({ chips }))]
     : [n ? btn(`現在有 ${n} 桌 ›`, () => { H.openSheet = true; draw(); }, "small primary hdo-pill") : h("p", { class: "hdo-pill none" }, "現在沒有人開桌")];
+  R.table.classList.toggle("hd-raising", seated && st.mode === "raise" && !!(st.view && st.view.legal));
+  R.table.classList.toggle("hd-tools", seated && !!(st.toolsOpen || st.item || st.pick)); // 手機：開著道具小卡、正在點牌時，下面只留道具那幾排，桌子不會被擠扁
+  R.table.classList.toggle("hd-over", !!st.view && st.view.phase === "over");
   R.put(R.area, extra.length ? [...area, ...extra] : area); R.put(R.rail, rail, [st.busy]);
   R.side.hidden = !wide && !st.sideOpen;
   // 電腦：有人開桌就多一個頁籤放第一個，還沒自己換過頁的時候先開它

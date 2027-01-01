@@ -1,0 +1,283 @@
+/* 手機直拿的德州（翊文 01-01 選的「乙」，holdem_phone.js、ui_casino_holdem_table.js；桌子加 hd-p）。前綴 hp-。
+   由上到下：對手壹排（名牌、牌、下注上下對齊）→ 底池 → 公共牌 → 說的話 → 自己的牌（最大）→ 下注台。
+   位子不可以用 transform 擺：立體的桌子照元件的位置放東西。底池那疊籌碼的大小照舊（66×38，矮手機 66×32），不要縮。
+   --opp＝對手那排到哪；--top＝底池從哪開始；--cw＝公共牌多寬；--mw＝自己的牌多寬 */
+.seats-room:has(> .hd-p):not(:has(.hd-lvs)) { --rail: 214px; }
+.seats-room:has(> .hd-p.hd-raising) { --rail: 272px; }
+.hd-felt.hd-felt.hd-p.hd-raising { --cw: min(46px, 13cqw); --mw: min(66px, 19cqw); }
+.hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > .seats-cards { display: none; }
+.hd-felt.hd-felt.hd-p { --pw: min(62px, 20% - 3px); --opp: 152px; --cw: min(54px, 15cqw); --mw: min(92px, 25cqw); }
+.hd-p .seats-area { --top: calc(var(--opp) + max(0px, (100cqh - 450px) / 2)); }
+.hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 8px + max(0px, (100cqh - 466px) / 2)); }
+/* 加注、開牌的時候桌上沒有空位，拿道具的進度先收起來 */
+.hd-felt.hd-p.hd-raising .seats-area > .hdi-play, .hd-felt.hd-p.hd-over .seats-area > .hdi-play { display: none; }
+
+/* ---------- 對手：上面壹排 ---------- */
+/* 最左最右那兩格往裡收，牌和牌型名才不會被桌緣蓋住 */
+.hd-felt.hd-felt.hd-p .seats-seat.at-ll > :is(.seats-cards, .seats-state) { translate: 6px 0; }
+.hd-felt.hd-felt.hd-p .seats-seat.at-rl > :is(.seats-cards, .seats-state) { translate: -6px 0; }
+.hd-felt.hd-felt.hd-p .seats-seat.at-ll:not(.hd-done) > .seats-cards { translate: 10px 0; }
+.hd-felt.hd-felt.hd-p .seats-seat.at-rl:not(.hd-done) > .seats-cards { translate: -10px 0; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 24px; --sw: var(--pw); width: var(--pw); height: auto; top: 7px; bottom: auto; right: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-ll { left: 4px; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-lu { left: calc(25% - var(--pw) / 4 + 1px); }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-top { left: calc(50% - var(--pw) / 2); }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-ru { left: calc(75% - var(--pw) * 3 / 4 - 1px); }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-rl { left: calc(100% - var(--pw) - 4px); }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-plate { order: 0; width: 100%; height: 70px; min-height: 0; margin: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0; border: 1.5px solid var(--accent); border-image: none; border-radius: 10px; background: linear-gradient(#3A2317, #22130B); box-shadow: 0 3px 8px rgba(0, 0, 0, .45); filter: none; }
+.hd-felt.hd-felt.hd-p .seats-seat.turn:not(.at-me) > .seats-plate { background: linear-gradient(#FFE9AE, #D9A943); border-color: #FFF0B8; box-shadow: 0 0 10px 2px #FFD977; }
+.hd-felt.hd-felt.hd-p .seats-seat.dim > .seats-plate { filter: brightness(.72); }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-face { width: 30px; height: 30px; flex: none; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-name { max-width: 100%; margin: 0; padding: 0; font-size: var(--type-small); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; text-align: center; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-name:has(button) { overflow: visible; } /* 名字的鈕往上多 6px 好按，不要切掉 */
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-name .npk-name { display: block; min-height: 0; margin: -6px 0 0; padding: 6px 0 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; border: 0; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-line { max-width: 100%; font-size: var(--type-small); line-height: 1.15; letter-spacing: -.03em; display: block; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-cards { order: 1; margin: 0; padding: 0; max-width: none; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .hd-row { width: auto; min-height: calc(var(--w) * 1.4); gap: 0; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-heap { display: none; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .blackjack-spot { order: 2; position: static; margin: 0; --spot: 26px; width: 100%; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .blackjack-spot b { visibility: visible; font-size: var(--type-small); }
+.hd-felt.hd-felt.hd-p .seats-state:not(.seats-going) { display: none; }
+.hd-felt.hd-felt.hd-p .seats-seat .seats-tag { top: -7px; right: -4px; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-btn { left: -4px; right: auto; top: -5px; bottom: auto; width: 20px; height: 20px; z-index: 3; }
+.hd-felt.hd-felt.hd-p .seats-seat > .seats-going { display: block; order: 3; width: max-content; font-size: var(--type-tiny); padding: 0 4px; }
+/* 空位：邀人縮進同壹排 */
+.hd-felt.hd-felt.hd-p .seats-empty { height: 70px; min-height: 0; margin: 0; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; border: 1.5px dashed rgba(224, 183, 90, .65); border-radius: 10px; background: rgba(0, 0, 0, .28); }
+.hd-felt.hd-felt.hd-p .seats-empty > i { width: 24px; height: 24px; font-size: var(--type-body); }
+.hd-felt.hd-felt.hd-p .seats-empty > b { margin: 0; font-size: var(--type-small); white-space: nowrap; }
+.hd-felt.hd-felt.hd-p .seats-empty > small { display: block; font-size: var(--type-tiny); line-height: 1.1; }
+.hd-felt.hd-felt.hd-p .seats-empty.seats-wait > i { width: 26px; height: 26px; }
+.hd-felt.hd-felt.hd-p .seats-empty.seats-wait > b { max-width: 100%; padding: 0; }
+.hd-felt.hd-felt.hd-p .seats-empty.seats-wait .seats-wait-x { top: -18px; right: -10px; left: auto; }
+
+/* ---------- 中間：底池、公共牌 ---------- */
+.hd-felt.hd-felt.hd-p .hd-pot { left: 0; right: 0; top: var(--top); width: auto; padding: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; pointer-events: none; }
+.hd-felt.hd-felt.hd-p .hd-pot .seats-heap { width: 66px; height: 38px; }
+.hd-felt.hd-felt.hd-p .hd-pot > span:not(.seats-heap) { font: 900 1.375rem/1.2 var(--serif); /* 字級略過：底池要放大 */ color: #FFE9AE; background: rgba(6, 30, 18, .72); border-radius: 99px; padding: 2px 12px; pointer-events: auto; }
+.hd-felt.hd-felt.hd-p .hd-pot > .hd-stage { position: static; flex-basis: 100%; text-align: center; font-size: var(--type-body); line-height: 1.3; color: #FFF6DC; pointer-events: auto; }
+.hd-felt.hd-felt.hd-p .hd-pot > .hd-stage + .hd-stage { display: none; }
+.hd-felt.hd-felt.hd-p .hd-board { left: 0; right: 0; top: calc(var(--top) + 60px); gap: 4px; --w: var(--cw); translate: none; }
+.hd-felt.hd-felt.hd-p .seats-print { display: block; left: calc(50% - 55px); right: auto; width: 110px; margin: 0; top: calc((100% - var(--rail)) - var(--mw) * 1.4 - 66px); }
+.hd-felt.hd-felt.hd-p .seats-print.tall, .hd-felt.hd-felt.hd-p.hd-raising .seats-print, .hd-felt.hd-felt.hd-p.hd-over .seats-print { display: none; }
+
+/* ---------- 說的話：固定在中間，前面寫名字，好幾句就輪流 ---------- */
+.hp-say { position: absolute; left: 8px; right: 8px; bottom: calc(var(--mw) * 1.4 + 22px); z-index: 5; display: grid; justify-items: center; pointer-events: none; }
+.hp-say p { grid-area: 1 / 1; align-self: end; margin: 0; max-width: 100%; padding: 4px 12px; border-radius: 10px; font: 700 var(--type-body)/1.35 var(--serif); text-align: center; color: #33240F; background: #FBF5E6; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
+.hp-say p:not(:last-child) { visibility: hidden; } /* 輪播停了只留最新那句 */
+.hp-say b { margin-right: 6px; color: #7A3B12; }
+.hp-say.n2 p { animation: hdi-turn 6s steps(1) 4 backwards; } .hp-say.n2 p:first-child { animation-delay: -3s; }
+.hp-say.n3 p { animation: hdi-turn3 9s steps(1) 3 backwards; } .hp-say.n3 p:nth-child(1) { animation-delay: -6s; } .hp-say.n3 p:nth-child(2) { animation-delay: -3s; }
+
+/* ---------- 自己：牌最大，名牌在左、下注在右 ---------- */
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-me { --w: var(--mw); --sw: 100%; left: 0; right: 0; width: 100%; bottom: 10px; margin: 0; gap: 0; justify-content: center; align-items: flex-end; }
+.hd-felt.hd-felt.hd-p .at-me > .seats-cards { flex: none; margin: 0; padding: 0; }
+.hd-felt.hd-felt.hd-p .at-me .hd-row { width: auto; min-height: 0; }
+.hd-felt.hd-felt.hd-p .at-me .seats-heap { display: none; }
+.hd-felt.hd-felt.hd-p .at-me > .seats-plate { position: absolute; left: 6px; bottom: 0; width: 66px; height: 76px; min-height: 0; margin: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 2px solid #FFE08A; border-image: none; border-radius: 10px; background: linear-gradient(#8A6324, #4B3212); color: #FFF6DC; filter: none; }
+.hd-felt.hd-felt.hd-p .at-me.turn > .seats-plate { box-shadow: 0 0 10px 2px #FFD977; }
+.hd-felt.hd-felt.hd-p .at-me .seats-face { width: 30px; height: 30px; flex: none; }
+.hd-felt.hd-felt.hd-p .at-me .seats-name { display: block; max-width: 100%; margin: 0; padding: 0; font-size: var(--type-small); line-height: 1.1; color: #FFF6DC; }
+.hd-felt.hd-felt.hd-p .at-me .seats-line { display: block; max-width: 100%; font-size: var(--type-small); line-height: 1.1; letter-spacing: -.03em; color: #FFF6DC; }
+.hd-felt.hd-felt.hd-p .at-me > .blackjack-spot { position: absolute; left: auto; right: 14px; bottom: 30px; top: auto; margin: 0; --spot: 38px; }
+.hd-felt.hd-felt.hd-p.hdi-on .at-me > .blackjack-spot { bottom: 88px; }
+.hd-felt.hd-felt.hd-p .at-me > .seats-btn { left: 2px; right: auto; top: auto; bottom: 66px; width: 22px; height: 22px; z-index: 3; }
+/* 還沒坐下：下面畫的是別人 */
+.seats.hd-felt.hd-felt.hd-p .seats-seat.at-me:not(.me) { --w: 30px; display: flex; }
+
+/* ---------- 下注台 ---------- */
+.hd-felt.hd-felt.hd-p .seats-rail { gap: 6px; padding: 0 8px 8px; }
+.hd-p .seats-rail .hd-now { width: 100%; margin: 0 0 auto; gap: 6px; }
+.hd-p .seats-rail .hd-now .cas-count { flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0 8px; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; font-weight: 800; font-size: var(--type-body); color: #FFF3CF; text-shadow: 0 1px 2px #000; border: 1.5px solid #E0B04C; border-radius: 99px; background: linear-gradient(90deg, #8E5F16 calc(var(--k, 0) * 100%), #1A0E08 0); }
+.hd-p .seats-rail .hd-now .cas-count.low { background: linear-gradient(90deg, #B8402A calc(var(--k, 0) * 100%), #1A0E08 0); border-color: #FFD2C4; }
+.hd-p .hd-now .hd-rankkey { flex: 0 1 auto; height: 32px; }
+.hd-felt.hd-felt.hd-p .seats-rail .hp-ask { width: 100%; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0; text-shadow: 0 1px 3px #000; }
+.hp-ask small { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 8px; font: 700 var(--type-body)/1.4 var(--serif); color: #F3DDAE; }
+.hp-ask > b { font: 900 1.5rem/1.25 var(--serif); /* 字級略過：現在要做什麼最大 */ color: #FFF6DC; text-align: center; text-wrap: balance; }
+.hp-badge { padding: 0 8px; border-radius: 99px; font: 800 var(--type-small)/1.5 var(--serif); font-style: normal; white-space: nowrap; color: #fff; background: #A8281E; border: 1px solid #FFB9A6; }
+.nb-casino .hd-felt.hd-p .seats-rail .blackjack-acts .btn { min-height: 72px; font-size: var(--type-body); }
+.nb-casino .hd-felt.hd-p .seats-rail .blackjack-acts .btn.hp-big { font-size: 1.25rem; /* 字級略過：跟注、加注兩顆大 */ }
+.nb-casino .hd-felt.hd-p .seats-rail .blackjack-acts .btn.hp-big small { font-size: var(--type-small); font-weight: 800; }
+.nb-casino .hd-felt.hd-p.hd-raising .seats-rail .blackjack-acts .btn { min-height: 52px; }
+.hd-felt.hd-p.hd-raising .blackjack-acts .hd-ico { display: none; }
+
+/* 加注那頁 */
+.hp-step { width: 100%; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; align-items: center; }
+.hp-pm, .hp-pre, .hp-reset { font-family: var(--serif); color: #FFF3CF; background: linear-gradient(#5B3A22, #3A2314); border: 1.5px solid #D9B45A; border-radius: 10px; cursor: pointer; }
+.hp-pm { height: 44px; padding: 0; font-weight: 900; font-size: 1.5rem; /* 字級略過：－＋是圖 */ line-height: 1; }
+.hp-num { margin: 0; text-align: center; text-shadow: 0 1px 3px #000; } .hp-num b { display: block; font: 900 1.625rem/1.15 var(--serif); /* 字級略過：加到多少最大 */ color: #FFE9AE; white-space: nowrap; } .hp-num small { display: block; font: 700 var(--type-body)/1.2 var(--serif); color: #F3DDAE; }
+.hp-chips { width: 100%; display: flex; justify-content: center; align-items: center; gap: 12px; }
+.hp-chip { touch-action: none; --c: #1F7A4A; width: 58px; height: 58px; padding: 0; border: 0; border-radius: 50%; display: grid; place-content: center; font: 900 var(--type-small)/1 var(--serif); color: #fff; text-shadow: 0 1px 2px #000; cursor: pointer; background: radial-gradient(circle, var(--c) 0 56%, #fff 57% 60%, transparent 61%), repeating-conic-gradient(var(--c) 0 30deg, #F6ECD2 30deg 60deg); box-shadow: 0 3px 0 rgba(0, 0, 0, .45), 0 5px 8px rgba(0, 0, 0, .4); }
+.hp-chip.c1 { --c: #A8281E; } .hp-chip.c2 { --c: #262233; } .hp-chip:active:not(:disabled) { translate: 0 2px; }
+.hp-reset { height: 44px; padding: 0 12px; font-weight: 800; font-size: var(--type-body); }
+.hp-pres { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.hp-pre { height: 44px; padding: 0; display: grid; place-content: center; line-height: 1.15; white-space: nowrap; } .hp-pre span { font-size: var(--type-small); font-weight: 800; } .hp-pre b { font-size: var(--type-body); }
+.hp-pre.on { color: #2A1A08; background: linear-gradient(#FFE9AE, #E0B04C); }
+.hp-pm:disabled, .hp-pre:disabled, .hp-reset:disabled, .hp-chip:disabled { opacity: .5; cursor: default; }
+
+/* ---------- 賭神版：道具收成壹顆 ---------- */
+.nb-casino .hd-felt.hd-p .seats-area > .hp-tool { position: absolute; right: 6px; bottom: 10px; z-index: 4; width: 68px; min-width: 0; height: 74px; min-height: 0; margin: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; letter-spacing: 0; line-height: 1.15; font-size: var(--type-body); color: #FFF3CF; border: 1.5px solid #D9B45A; border-radius: 10px; background: linear-gradient(#5B3A22, #2F1B10); }
+.hp-tool img { width: 38px; height: 30px; object-fit: contain; pointer-events: none; } .hp-tool small { font-size: var(--type-tiny); font-weight: 700; color: #F0CD7A; white-space: nowrap; }
+.nb-casino .hd-felt.hd-p .seats-area > .hp-tool.on, .nb-casino .hd-felt.hd-p .seats-area > .hp-tool.urge { border-color: #FFF0B8; box-shadow: 0 0 10px 3px #FFD34D; }
+.hd-felt.hd-p .hdi-bar.desk { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; pointer-events: auto; }
+.hd-felt.hd-p .hdi-bar.desk > .hdi-side { display: contents; }
+.hd-felt.hd-p .hdi-bar.desk.shut { display: none; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item { --ds: 40px; height: 66px; min-height: 0; flex-direction: row; justify-content: flex-start; align-items: center; gap: 2px; padding: 0 4px; border: 1.5px solid #D9B45A; border-radius: 10px; background: linear-gradient(#5B3A22, #2F1B10); color: #FFF3CF; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item i { width: 36px; height: 40px; margin: 0; flex: none; } .hd-felt.hd-p .hdi-bar.desk .hdi-item i img { object-fit: contain; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-plate { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; margin: 0; background: none; box-shadow: none; color: #FFF3CF; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-name { background: none; box-shadow: none; outline: 0; color: #FFF3CF; overflow: visible; } .hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-name b { padding: 0; font-size: var(--type-small); }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-name em { position: absolute; right: -4px; top: -6px; bottom: auto; min-width: 20px; padding: 0 4px; border-radius: 99px; text-align: center; color: #FFE9AE; background: #2A1A08; border: 1.5px solid #D9B45A; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-fx { padding: 0; background: none; text-shadow: none; color: #F0CD7A; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item.off { border-style: dashed; } .hd-felt.hd-p .hdi-bar.desk .hdi-item.off .hdi-fx { color: #A99E86; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item.on { outline: 2px solid #FFD34D; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item.on i { translate: none; scale: 1; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item.off.regret i::before, .hd-felt.hd-p .hdi-bar.desk .hdi-item.off.regret i::after { display: none; }
+.hd-felt.hd-p.hd-tools .seats-rail > :is(.blackjack-acts, .hd-hint, .hp-step, .hp-chips, .hp-pres, .hdi-hold) { display: none; }
+.hd-felt.hd-p .seats-rail > .hdi-hold { display: none; }
+.hd-felt.hd-p.hd-tools .hd-now :is(.hd-rankkey) { display: none; }
+.hd-felt.hd-p .seats-area > .hdi-badge { left: 4px; right: auto; top: calc(var(--opp) + 16px); padding: 0 6px; font-size: var(--type-tiny); }
+.hd-felt.hd-p .seats-area > .hdi-play { left: 4px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4 + 16px); }
+.hd-felt.hd-p .seats-area > .hdi-hint { left: 4%; right: 4%; top: calc(var(--top) + 62px + var(--cw) * 1.4); bottom: auto; margin: 0; font-size: var(--type-tiny); line-height: 1.3; }
+.hd-felt.hd-p .hdi-notes { left: 0; right: 0; top: calc(var(--top) + 62px + var(--cw) * 1.4); }
+.hd-felt.hd-p .hdi-notes p { font-size: var(--type-tiny); white-space: normal; max-width: 90%; text-align: center; }
+.hd-felt.hd-p .seats-seat:not(.at-me) > .hdi-tag { top: 60px; translate: -50% 0; } .hd-felt.hd-p .at-ll > .hdi-tag { translate: -35% 0; } .hd-felt.hd-p .at-rl > .hdi-tag { translate: -65% 0; }
+.hd-felt.hd-p .seats-seat.at-me > .hdi-tag { top: -14px; }
+
+/* ---------- 攤牌：牌型在牌下面，名字和輸贏壹直看得到 ---------- */
+.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .seats-cards { --w: 26px; width: 100%; }
+.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) .cas-hand .cas-card + .cas-card { margin-left: -6px; }
+.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-state:not(.seats-going) { display: block; order: 2; width: max-content; max-width: none; padding: 0 2px; font-size: var(--type-tiny); line-height: 1.5; }
+.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .blackjack-spot { display: none; }
+.hd-felt.hd-felt.hd-p .hd-done .seats-line { font-weight: 900; color: #FFE08A; }
+.hd-felt.hd-felt.hd-p .seats-seat.at-me.hd-done > .seats-state { display: block; position: absolute; left: 50%; right: auto; bottom: -9px; translate: -50% 0; font-size: var(--type-small); z-index: 3; }
+.hd-felt.hd-felt.hd-p .hd-result { margin: 0 auto auto; }
+.hd-felt.hd-felt.hd-p.hd-over { --mw: min(72px, 20cqw); }
+
+/* ---------- 矮的手機（360×640） ---------- */
+@media (max-width: 760px) and (max-height: 690px) {
+  .seats-room:has(> .hd-p):not(:has(.hd-lvs)) { --rail: 180px; }
+  .seats-room:has(> .hd-p.hd-raising) { --rail: 250px; }
+  .hd-felt.hd-felt.hd-p { --opp: 130px; --cw: min(44px, 13cqw); --mw: min(64px, 19cqw); }
+  .hd-p .seats-area { --top: calc(var(--opp) + max(0px, (100cqh - 370px) / 2)); }
+  .hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 6px + max(0px, (100cqh - 382px) / 2)); }
+  .seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 23px; gap: 2px; top: 5px; }
+  .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-plate, .hd-felt.hd-felt.hd-p .seats-empty { height: 62px; }
+  .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-face { width: 26px; height: 26px; }
+  .hd-felt.hd-felt.hd-p .hd-pot .seats-heap { height: 32px; }
+  .hd-felt.hd-felt.hd-p .hd-pot > span:not(.seats-heap) { font-size: 1.125rem; /* 字級略過 */ }
+  .hd-felt.hd-felt.hd-p .hd-pot > .hd-stage { font-size: var(--type-small); }
+  .hd-felt.hd-felt.hd-p .hd-board { top: calc(var(--top) + 52px); }
+  .hd-felt.hd-felt.hd-p .seats-print { display: none; }
+  .hd-felt.hd-felt.hd-p.hd-over { --mw: min(46px, 13cqw); }
+  .hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-state:not(.seats-going) { font-size: .625rem; /* 字級略過：五個字的牌型要擠得下 */ padding: 0 2px; }
+  .hd-felt.hd-p.hd-raising .seats-area > .hdi-badge { top: var(--opp); }
+  .hd-felt.hd-felt.hd-p .at-me > .seats-plate { height: 68px; } .hd-felt.hd-felt.hd-p .at-me > .seats-btn { bottom: 58px; }
+  .hd-felt.hd-felt.hd-p.hdi-on .at-me > .blackjack-spot { bottom: 78px; } .nb-casino .hd-felt.hd-p .seats-area > .hp-tool { height: 66px; }
+  .hd-felt.hd-p .seats-area > .hdi-play { bottom: calc(var(--mw) * 1.4 + 12px); }
+  .hd-felt.hd-felt.hd-p .seats-rail { gap: 4px; padding-bottom: 6px; }
+  .hd-p .seats-rail .hd-now .cas-count { height: 28px; }
+  .hp-ask small { font-size: var(--type-small); line-height: 1.3; } .hp-ask > b { font-size: 1.1875rem; /* 字級略過 */ }
+  .nb-casino .hd-felt.hd-p .seats-rail .blackjack-acts .btn { min-height: 62px; }
+  .nb-casino .hd-felt.hd-p.hd-raising .seats-rail .blackjack-acts .btn { min-height: 44px; }
+  .hp-chip { width: 46px; height: 46px; } .hp-pre, .hp-pm, .hp-reset { height: 40px; } .hp-num b { font-size: 1.375rem; /* 字級略過 */ }
+  .hd-felt.hd-p .hdi-bar.desk .hdi-item { height: 52px; --ds: 34px; } .hd-felt.hd-p .hdi-bar.desk .hdi-item i { width: 30px; height: 34px; }
+  /* 加注時別人的牌和下注先收起來，才放得下 */
+  .hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > :is(.seats-cards, .blackjack-spot, .seats-state), .hd-felt.hd-p.hd-raising .seats-btn { display: none; }
+  .hd-felt.hd-felt.hd-p.hd-raising { --opp: 72px; --mw: min(48px, 15cqw); }
+}
+
+/* ---------- 道具小卡：貼畫面左右 8px，裡面兩欄 ---------- */
+.nb-casino .hd-p .hdi-card { translate: none; width: auto; padding: 8px 12px; }
+.nb-casino .hd-p .hdi-card:not(.hdi-write) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: start; align-items: end; }
+.hd-p .hdi-head, .hd-p .hdi-why { grid-column: 1 / -1; } .hd-p .hdi-head { margin: 0 0 2px; } .hd-p .hdi-head b, .hd-p .hdi-head small { white-space: nowrap; }
+.hd-p .hdi-go { flex-direction: row; gap: 6px; margin: 0; } .nb-casino .hd-p .hdi-go .btn { min-width: 60px; min-height: 44px; padding-inline: 8px; }
+
+/* 道具鈕疊在自己的位子上面；數量牌貼在整格的右上角，不蓋名字 */
+.nb-casino .hd-felt.hd-p .seats-area > .hp-tool { z-index: 6; }
+.hd-felt.hd-p .hdi-bar.desk .hdi-item { position: relative; } .hd-felt.hd-p .hdi-bar.desk .hdi-item :is(.hdi-plate, .hdi-name) { position: static; }
+
+/* 五個字的牌型（皇家同花順）要擠在壹格裡 */
+.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-state:not(.seats-going) { font-size: .625rem; /* 字級略過：五個字的牌型要擠得下 */ padding: 0 2px; }
+
+/* 打完那幾句：自己的牌縮小壹號，讓出地方 */
+.hd-felt.hd-felt.hd-p.hd-over:has(.hdi-notes p) { --mw: min(60px, 17cqw); }
+
+/* ---------- 有人來問「可以坐嗎？」：上排的窄欄放不下，放在公共牌和手牌中間；牌先縮小壹號 ---------- */
+.hd-felt.hd-felt.hd-p:has(.sa-card) { --cw: min(46px, 13cqw); --mw: min(54px, 15cqw); }
+.seats.hd-felt.hd-felt.hd-p:has(.sa-card) :is(.hdi-notes, .seats-area > .hdi-hint, .seats-area > .hdi-play) { display: none; }
+.seats.hd-felt.hd-felt.hd-p:has(.sa-card) > .seats-area > .seats-seat.at-top:not(.sa-card) { visibility: visible; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card.sa-card.sa-card { position: absolute; z-index: 7; left: 50%; right: auto; top: calc(var(--top) + 64px + var(--cw) * 1.4); bottom: auto; translate: -50% 0; width: min(330px, 100cqw - 16px); max-width: none; height: auto; margin: 0; flex-direction: row; align-items: center; justify-content: center; gap: 4px; padding: 2px 4px; border: 2px solid #FFD34D; border-radius: 10px; background: #1C0F08F7; animation: none; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card.sa-card > .seats-plate { order: 0; flex: 1 1 0; width: auto; min-width: 0; height: auto; min-height: 0; border: 0; background: none; box-shadow: none; padding: 0; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card .seats-face { width: 22px; height: 22px; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card .sa-acts { flex: none; display: flex; flex-direction: row; gap: 4px; width: auto; }
+.nb-casino .hd-felt.hd-felt.hd-p .seats-seat.sa-card .sa-acts .btn { min-width: 64px; min-height: 44px; padding-inline: 4px; }
+/* 道具帶到七八樣要排三排，矮一點才不會把倒數往上擠到名牌 */
+.hd-felt.hd-p .hdi-bar.desk:has(:is(.radio, .meta, .watch, .ink, .edit)) .hdi-item { height: 48px; --ds: 32px; }
+.hd-felt.hd-p .hdi-bar.desk:has(:is(.radio, .meta, .watch, .ink, .edit)) .hdi-item i { width: 28px; height: 32px; }
+@media (max-width: 760px) and (max-height: 690px) {
+  .hd-felt.hd-p .hdi-bar.desk:has(:is(.radio, .meta, .watch, .ink, .edit)) .hdi-item { height: 40px; }
+  .hd-felt.hd-felt.hd-p.hd-over:has(.hdi-notes p) { --mw: min(40px, 12cqw); }
+  .hd-felt.hd-felt.hd-p:has(.sa-card) { --cw: min(40px, 12cqw); --mw: min(40px, 12cqw); }
+  .seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card.sa-card.sa-card { top: calc(var(--top) + 54px + var(--cw) * 1.4); }
+}
+
+/* ========== 美術統籌看立體桌以後（01-01）：立體桌照網頁的位置放東西，桌緣會蓋住、籌碼比格子高 ========== */
+/* 左右往裡收，立體桌緣才不會切到牌和下注 */
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ll > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 22px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-lu > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 11px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ru > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -11px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-rl > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -22px 0; }
+
+/* 莊家的 D：放在那個人下注籌碼的左邊（最左那家放右邊，左邊是桌緣）；蓋牌、沒下注也在同壹個位置 */
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-btn { left: 0; right: auto; top: 116px; bottom: auto; width: 18px; height: 18px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ll > .seats-btn { left: calc(50% + 36px); }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-lu > .seats-btn { left: 11px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ru > .seats-btn { left: -11px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-rl > .seats-btn { left: -22px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-btn { top: 134px; }
+.hd-felt.hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > .seats-btn { top: 78px; }
+.hd-felt.hd-felt.hd-felt.hd-p .at-me > .seats-btn { left: 24px; bottom: 82px; }
+
+/* 底池那疊（大小不變）往下坐壹點：立體的籌碼比格子高，上面才不會碰到名牌和「4萬」 */
+.hd-felt.hd-felt.hd-p .hd-pot .seats-heap { position: relative; left: -18px; top: 14px; }
+.hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 12px + max(0px, (100cqh - 474px) / 2)); }
+
+/* 桌布的標誌：公共牌和自己手牌中間 */
+.hd-felt.hd-felt.hd-p .seats-print { display: block; left: calc(50% - 50px); width: 100px; height: 22px; top: calc((100% - var(--rail)) - var(--mw) * 1.4 - 36px); }
+
+/* 元宇宙小助理：自己手牌上面那壹排，圓鈕在左、勝算在右，不互相蓋；那排讓給它，拿道具進度先收起來 */
+.hd-felt.hd-felt.hd-p .at-me .hdm-worn { left: -2px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4); width: 26px; height: 26px; }
+.hd-felt.hd-felt.hd-p .at-me .hdm-say { left: 36px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4); width: max-content; max-width: 150px; height: 26px; padding: 0 8px; flex-direction: row; }
+.hd-felt.hd-felt.hd-p .at-me .hdm-say .hdm-bot, .hd-felt.hd-felt.hd-p .at-me .hdm-say small { display: none; }
+.hd-felt.hd-felt.hd-p .at-me .hdm-worn img { width: 24px; height: 24px; }
+/* 「再打幾手拿朱古力」那句只在道具打開時顯示：平常那排要給標誌、說的話、小助理 */
+.hd-felt.hd-felt.hd-p:not(.hd-tools) .seats-area > .hdi-play, .hd-felt.hd-felt.hd-p:has(.at-me .hdm-worn) .seats-area > .hdi-play, .hd-felt.hd-felt.hd-p:has(.hp-say) .seats-area > .hdi-play { display: none; }
+.hd-felt.hd-felt.hd-p:has(.sa-card) .hp-say { display: none; }
+
+/* 道具：打開時倒數右邊有「✕ 收起來」；選到的那格只框整格，圖和兩行字上下置中 */
+.nb-casino .hd-felt.hd-p .hd-now .btn.hp-shut { flex: none; height: 32px; min-height: 0; padding: 0 12px; font: 700 var(--type-body)/1 var(--serif); white-space: nowrap; color: #FFE9AE; background: linear-gradient(#6A4520, #3C2411); border: 1px solid #E0B75A; border-radius: 6px; box-shadow: 0 2px 0 #1C0F08, inset 0 1px 0 #FFE9AE4D; cursor: pointer; } /* 尺度略過：跟旁邊「直接看」壹樣 */
+.hd-felt.hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-plate { align-self: center; justify-content: center; margin: 0; border-radius: 0; color: #FFF3CF; background: none; box-shadow: none; outline: 0; }
+
+/* 道具小卡：說明從名字底下靠左開始寫 */
+.nb-casino .hd-p .hdi-card:not(.hdi-write) > * { grid-column: 1 / -1; min-width: 0; }
+.nb-casino .hd-p .hdi-card:not(.hdi-write) > .hdi-go { justify-self: end; }
+
+/* 「好，請坐」不貼邊 */
+.nb-casino .hd-felt.hd-felt.hd-p .seats-seat.sa-card .sa-acts .btn { min-width: 76px; padding-inline: 12px; }
+
+/* 自己戴的戒指、手錶收進名牌裡面，不被畫面邊切掉 */
+.hd-felt.hd-felt.hd-p .at-me > .seats-plate > .hd-worn.hd-worn { left: 1px; right: auto; }
+
+@media (max-width: 760px) and (max-height: 690px) {
+  .hd-felt.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-btn { top: 102px; }
+  .hd-felt.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-btn { top: 120px; }
+  .hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 10px + max(0px, (100cqh - 390px) / 2)); }
+  .hd-felt.hd-felt.hd-p.hd-raising { --opp: 86px; }
+  .hd-felt.hd-felt.hd-p .seats-print { display: block; left: calc(50% - 42px); width: 84px; }
+  .hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) .seats-state { padding: 0; font-size: .5625rem; letter-spacing: -.3px; } /* 字級略過：五家牌型名稱壹排，360 寬要分得開 */
+  .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-face { width: 24px; height: 24px; }
+  .hd-felt.hd-felt.hd-p .at-me > .seats-btn { bottom: 74px; }
+}
+.hd-felt.hd-felt.hd-p :is(.seats-print.tall), .hd-felt.hd-felt.hd-p.hd-raising .seats-print.seats-print, .hd-felt.hd-felt.hd-p.hd-over .seats-print.seats-print { display: none; }
+
+/* 小助理搬走了，自己名牌的「你」照常看得到（holdem_meta.css 的舊規則是它蓋在名牌上時用的） */
+.hd-felt.hd-p .seats-plate:has(> .hdm-say) :is(.seats-name, .seats-line) { visibility: visible; }
