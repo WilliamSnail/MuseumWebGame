@@ -435,7 +435,7 @@ const aboutPepe = (v, m, p) => {
 function lastLine(st, v, m) {
   const l = m.lastNet;
   if (!l || l.back || l.race >= v.race || !(st.played && st.played.has(l.race))) return null;
-  return `${l.race === v.race - 1 ? "上壹場" : "上次押的那場"}：${l.net > 0 ? "贏了 " + casNum(l.net) : l.net < 0 ? "輸了 " + casNum(-l.net) : "不輸不贏"}`;
+  return `${l.race === v.prev ? "上壹場" : "上次押的那場"}：${l.net > 0 ? "贏了 " + casNum(l.net) : l.net < 0 ? "輸了 " + casNum(-l.net) : "不輸不贏"}`;
 }
 // 電腦寬：標題那排，指示和幾格中間（蓋在跑道上會壓到終點線和牆）
 function infoLine(st) {

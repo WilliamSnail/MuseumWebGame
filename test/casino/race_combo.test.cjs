@@ -7,7 +7,7 @@ const T = (name, fn) => tests.push([name, fn]);
 const plain = x => JSON.parse(JSON.stringify(x));
 const lcg = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
 const DAY = "2026-12-28", rich = { bankroll: 1e9 }, capOf = () => G.casRaceCap(rich, DAY, 0);
-const BASE = G.casRaceAt(G.casRaceAt(Date.parse(DAY + "T12:00:00+08:00")).until - 1 + 200000).start;
+const BASE = Date.parse(DAY + "T12:03:00+08:00"), RUN0 = G.casRaceSecs(G.casRaceTrack(Math.floor(BASE / 1000)).L).run;
 const PAIRS = []; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (i !== j) PAIRS.push([i, j]);
 const NPCS = ["v-jie", "v-wei", "v-bin", "v-weima"].map(id => require("../../content/npc/" + id + ".json"));
 function world(seed = 7, npcs = []) {
@@ -16,10 +16,11 @@ function world(seed = 7, npcs = []) {
   for (const uid of ["a", "b"]) { wallets[uid] = G.casWalletFix(null, DAY); wallets[uid].chips = 100000; }
   const ctx = { wallets, house, day: DAY, secret: "test", npcList: npcs, counters: null, rnd: lcg(seed), save: null, saveDirty: false };
   const state = G.casRaceRoomNew();
+  G.casRaceRoomAdvance(state, ctx, BASE); // 第 0 場在 BASE 開（場次照場上狀態走，決定 0306）
   return { state, ctx, go: (uid, d, now) => G.casRaceRoomStep(state, ctx, uid, uid, d, now) };
 }
 const money = w => Object.values(w.ctx.wallets).reduce((a, x) => a + x.chips, 0) + w.ctx.house.bankroll + w.ctx.house.world + G.casRaceInplay(w.state);
-const at = sec => BASE + sec * 1000, BET = C.stepSec.cheer + 1, PAY = () => C.stepSec.cheer + C.stepSec.bet + G.casRaceAt(BASE).sec.run + 1;
+const at = sec => BASE + sec * 1000, BET = C.stepSec.cheer + 1, PAY = () => C.stepSec.cheer + C.stepSec.bet + RUN0 + 1;
 
 T("算的「誰第一 × 誰第二」跟真的跑出來一樣，加起來對得上第一、前兩名", () => {
   const r = lcg(23);

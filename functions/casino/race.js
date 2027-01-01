@@ -11,8 +11,7 @@ import "../options.js"; // 地區、initializeApp：一定要最先（見 option
 // ================================================================
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { casRaceBehind, casRaceIdle, casRaceLags, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomLight, casRaceRoomStep, RACE_LIGHT, casRaceRoomView, casRaceLockTake, casRaceNeed, casRaceTurn, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
-import { casRaceAt } from "../shared/casino/race.js";
+import { casRaceBehind, casRaceIdle, casRaceLags, casRacePubSkip, casRaceRoomAdvance, casRaceRoomMine, casRaceRoomNew, casRaceRoomLight, casRaceRoomStep, casRaceAllReady, casRaceAt, RACE_LIGHT, casRaceRoomView, casRaceLockTake, casRaceNeed, casRaceTurn, casRaceTwice, casRaceUids, casRaceWatching } from "../shared/casino/race_room.js";
 import { npcMvTouch } from "../shared/casino/npc_move.js";
 import { npcMovePoke, npcMoveSettle } from "./npc_moves.js";
 import { casCfMark, casCfStart } from "../shared/casino/cashflow.js";
@@ -33,7 +32,7 @@ const houseRef = () => db().doc("casinoHouse/main");
 const saveRef = uid => db().doc(`saves/${uid}`);
 const parse = s => (s.exists ? JSON.parse(s.data().data) : null);
 const put = (tx, ref, obj) => tx.set(ref, { data: JSON.stringify(obj), updatedAt: FieldValue.serverTimestamp() });
-const ACTS = ["look", "tick", "leave", "cheer", "throw", "yell", "bet", "npcWho", "npcInvite", "npcCancel"];
+const ACTS = ["look", "tick", "leave", "cheer", "throw", "yell", "ready", "bet", "npcWho", "npcInvite", "npcCancel"];
 
 // 一個交易。me＝動作的人（沒有＝只結舊的）；d＝畫面送的
 async function raceTxn(me, d) {
@@ -43,7 +42,7 @@ async function raceTxn(me, d) {
     return await db().runTransaction(async tx => {
       const rs = await tx.get(raceRef()), state = rs.exists ? parse(rs) : casRaceRoomNew();
       const t0 = now(), day = taipeiDay(t0); // 讀到狀態以後才拿時間：排隊等過、重試都要重看
-      if (!me && !(d && d.poke) && (state.settled || state.race === casRaceAt(t0).race)) return null; // poke：別桌推過來的（邀別桌的旅客），照樣往前走一步
+      if (!me && !(d && d.poke) && (state.settled || state.race === casRaceAt(state, t0).race)) return null; // poke：別桌推過來的（邀別桌的旅客），照樣往前走一步
       const ids = casRaceNeed(state, me && me.uid, me && d.act, t0); // 只鎖用得到的錢包；大家的畫面交易完另外讀
       const [hs, ss, ...ws] = await Promise.all([tx.get(houseRef()), me && d.act === "throw" ? tx.get(saveRef(me.uid)) : null, ...ids.map(id => tx.get(walletRef(id)))]);
       const wallets = {};
@@ -90,7 +89,7 @@ async function raceLight(me, d) {
   await twSecret();
   const { house } = casHouseFix(parse(got[0]), day), w = casWalletFix(parse(got[1]), day);
   casCfStart(w, day, t0);
-  return { r, view: casRaceRoomView(state, house, day, t0), mine: { [me.uid]: casRaceRoomMine(state, house, day, me.uid, w, null, t0) }, rev: null, behind: casRaceBehind(state, t0), lags: casRaceLags(state, t0), chips: w.chips };
+  return { r, go: casRaceAllReady(state, t0), view: casRaceRoomView(state, house, day, t0), mine: { [me.uid]: casRaceRoomMine(state, house, day, me.uid, w, null, t0) }, rev: null, behind: casRaceBehind(state, t0), lags: casRaceLags(state, t0), chips: w.chips };
 }
 const quietRead = e => { console.error("佩佩賽跑交易後讀資料出錯", e); return null; };
 // 每個人自己那一份：交易完才讀其他人的錢包（不鎖、不寫）
@@ -161,7 +160,11 @@ export const casinoRace = onCall(async req => {
   const nonce = typeof d.nonce === "string" && d.nonce;
   const txn = () => casRaceTwice(() => raceTxn(me, d), nonce, e => e instanceof HttpsError);
   const light = RACE_LIGHT.includes(d.act); // 不值得搶：等一下下，輪不到就丟掉
-  const out = light ? await raceTurn(me, d, () => raceLight(me, d), 1500) : await raceTurn(me, d, txn);
+  let out = light ? await raceTurn(me, d, () => raceLight(me, d), 1500) : await raceTurn(me, d, txn);
+  if (out && out.go) { // 他是最後一個按好了：接著跑一次完整交易往前走（決定 0306）。輪不到也沒關係，下一個催的人會推
+    const tick = { act: "tick" }, next = await raceTurn(me, tick, () => raceTxn(me, tick));
+    if (next && next.view) out = Object.assign(next, { r: out.r });
+  }
   if (!out) return light ? { ok: true, dropped: true } : { ok: true }; // 催的輪不到：不重試，做完的那一個會推給大家
   if (!out.view) { const { again, ...r } = out.r; return r; } // 喊沒收、重送
   // 事情已經做完了：推畫面、寄通知失敗只記下來，照樣回結果（下一個人 tick 會補推）

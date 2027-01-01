@@ -22,20 +22,11 @@ function walk(c, beats) {
   return { rows, fin };
 }
 
-T("時間表：一場接一場、長短照賽道；號碼每天 × 1000 起算，跨日接得上", () => {
-  const C = G.NUM.casino.race, day = 20814, from = day * 86400000;
-  let at = G.casRaceAt(from), n = 0;
-  assert.strictEqual(at.race, day * 1000); assert.strictEqual(at.start, from);
-  while (at.start < from + 86400000) {
-    const L = G.casRaceTrack(at.race).L, total = (at.sec.cheer + at.sec.bet + at.sec.run + at.sec.pay) * 1000;
-    assert.strictEqual(at.sec.run, G.casRaceRunSec(L), "跑幾秒只看多長");
-    const last = G.casRaceAt(at.start + total - 1), next = G.casRaceAt(at.start + total);
-    assert.strictEqual(last.race, at.race); assert.strictEqual(last.step, "pay");
-    assert.strictEqual(next.start, at.start + total); assert.strictEqual(next.step, "cheer"); assert.strictEqual(next.race, G.casRaceNext(at.race));
-    at = next; n++;
-  }
-  assert.ok(n > 700 && n < 1000, "一天幾場 " + n); assert.strictEqual(at.race, (day + 1) * 1000);
-  assert.ok(G.casRaceAt(Date.parse("2026-12-27")).race < Date.parse("2026-12-27") / 80000, "號碼比舊算法小，退版也不會停住");
+T("一場裡哪一步：照開始時間和四步的秒數；改短過（有小數）邊界不差", () => {
+  const start = 1798430000000, sec = { cheer: 7.123, bet: 0.001, run: 40, pay: 15 };
+  const at = ms => G.casRaceStepAt(5, start, sec, start + ms);
+  assert.deepStrictEqual([0, 7122, 7123, 7124, 47124, 62123, 62124].map(ms => at(ms).step), ["cheer", "cheer", "bet", "run", "pay", "pay", "pay"]);
+  assert.strictEqual(at(7122).until, start + 7123); assert.strictEqual(G.casRaceLen(sec), 62124);
 });
 T("賽道：種子和幾格只看場次號碼，跟抽輸贏的亂數無關", () => {
   const a = G.casRaceCond(lcg(1), 5000), b = G.casRaceCond(lcg(2), 5000);

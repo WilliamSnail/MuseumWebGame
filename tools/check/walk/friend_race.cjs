@@ -1,11 +1,10 @@
 // 賽馬邀館友（兩個館友兩個畫面），順便對照德州、21 點邀館友照舊。電腦 1366、手機 375 各一輪。
 // 跑法：npm run cloud -- mid --screens 腳本:friend_race --photos 資料夾
 "use strict";
-const path = require("path"), { pathToFileURL } = require("url");
+
 const { walk, screen, doc, rt, log, ck, sleep, BASE } = require("./lib.cjs");
 
 walk(async () => {
-  const { casRaceAt } = await import(pathToFileURL(path.resolve(__dirname, "../../..", "shared/casino/race.js")).href);
   const till = async (f, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await sleep(300); } return false; };
   const q = s => `document.querySelector(${JSON.stringify(s)})`;
   const text = s => `document.body.innerText.includes(${JSON.stringify(s)})`;
@@ -116,8 +115,10 @@ if (!(await A.has(q(".race-sheet")))) await A.press(q(".race-invite"), "邀人")
 
     await section(tag + "｜5 小視窗開著跨到下一場", async () => {
       await away(B); await A.casino("賽馬"); await lobby(B); await clean(); await sleep(1500);
-      await till(async () => casRaceAt(Date.now()).step === "pay", 150000);
-      const n = casRaceAt(Date.now()).race;
+      // 場次照場上狀態走（決定 0306）：看伺服器那一份現在是不是到結算了
+      const race = () => doc("casinoRace/main").catch(() => null), paying = r => !!r && Date.now() >= r.start + (r.sec.cheer + r.sec.bet + r.sec.run) * 1000;
+      await till(async () => paying(await race()), 150000);
+      const n = (await race()).race;
       await openSheet(); ck(tag + "：結算時開得了名單", await A.has(row(B.nick)));
       await till(async () => { const r = await doc("casinoRace/main").catch(() => null); return r && r.race > n; }, 60000); await sleep(3000);
       ck(tag + "：換場以後小視窗還在", await A.has(q(".race-sheet")) && await A.has(row(B.nick))); await A.shot("5_換場後");
