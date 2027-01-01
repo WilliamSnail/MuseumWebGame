@@ -29,6 +29,7 @@
 .hd-felt.hd-felt.hd-p .seats-seat.dim > .seats-plate { filter: brightness(.72); }
 .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-face { width: 30px; height: 30px; flex: none; }
 .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-name { max-width: 100%; margin: 0; padding: 0; font-size: var(--type-small); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; text-align: center; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-name:has(button) { overflow: visible; } /* 名字的鈕往上多 6px 好按，不要切掉 */
 .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-name .npk-name { display: block; min-height: 0; margin: -6px 0 0; padding: 6px 0 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; border: 0; }
 .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-line { max-width: 100%; font-size: var(--type-small); line-height: 1.15; letter-spacing: -.03em; display: block; }
 .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-cards { order: 1; margin: 0; padding: 0; max-width: none; }
