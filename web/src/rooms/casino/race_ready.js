@@ -25,19 +25,22 @@ export function readyPress(r, v, betCount, now) {
   if (!readySure(r, v, betCount, now)) return "sure";
   return now - r.sureAt < SURE_SKIP_MS ? "ignore" : "on";
 }
+// 只剩我還沒按
+export const readyWaiting = (r, v) => !!v.ready && v.ready.of > 1 && v.ready.n === v.ready.of - 1 && !readyOn(r, v) && (v.step === "cheer" || (v.step === "bet" && !!v.odds));
 // 標題那行要講的話。空字串＝照原本的
 export function readySay(r, v, betCount, now) {
   if (readySure(r, v, betCount, now)) return "沒押，再按壹次才算";
   const c = v.ready;
+  if (readyWaiting(r, v)) return "大家在等你";
   if (!c || !readyOn(r, v)) return "";
-  const rest = c.of - Math.max(c.n, 1);
+  const rest = r.want === true ? c.of - c.n - 1 : c.of - Math.max(c.n, 1); // 剛按下去、人數還沒把自己算進去
   return rest > 0 ? `還差 ${rest} 人，再按取消` : "";
 }
 const face = (cls, title, sub, press, more) => h("button", Object.assign({ type: "button", class: "race-ready" + (cls ? " " + cls : ""), onClick: press }, more), h("b", null, title), h("small", null, sub));
 export function readyBtn(r, v, betCount, now, press) {
   if (readySure(r, v, betCount, now)) return face("sure", "沒押", "確定？", press);
   const c = v.ready || { n: 0, of: 1 }, on = readyOn(r, v);
-  return face(on ? "on" : "", "好了", c.of > 1 ? `${c.n}／${c.of}` : "不等了", press, { "aria-pressed": String(on) });
+  return face(on ? "on" : readyWaiting(r, v) ? "call" : "", "好了", c.of > 1 ? `${c.n}／${c.of}` : "不等了", press, { "aria-pressed": String(on) });
 }
 export const countBtn = sec => face("count", `${sec} 秒`, "開跑", null, { disabled: true });
 // 頭像上的記號：按了打勾、還沒按的館友空心圈；旅客、只有自己一個人不放

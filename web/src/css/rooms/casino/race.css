@@ -814,6 +814,7 @@ body.reduce-motion .race-dot { transition: none; }
 .race-ready { flex: none; align-self: flex-end; display: flex; flex-direction: column; justify-content: center; align-items: center; box-sizing: border-box; width: 54px; min-height: 52px; margin-bottom: 4px; padding: 0; border: 2px solid #7FD6C2; border-radius: 10px; background: #123F38; color: #EFFFF9; font: inherit; line-height: 1.2; cursor: pointer; white-space: nowrap; }
 .race-ready b { font-size: var(--type-body); } .race-ready small { font-size: var(--type-tiny); color: #BFEBDD; }
 .race-ready.on { background: #2E9E7F; border-color: #CFFFF0; color: #fff; } .race-ready.on small { color: #fff; }
+.race-ready.call { border-color: #FFF0B8; box-shadow: 0 0 10px 2px #7FD6C2; } /* 只剩你還沒按：靜靜亮著，不閃 */
 .race-ready.sure { border-color: #FFB14A; background: #3A2508; } .race-ready.sure b, .race-ready.sure small { font-size: var(--type-tiny); font-weight: 800; color: #FFE3B8; }
 .race-ready.count { border-color: transparent; background: #0C2620; color: #FFD24A; cursor: default; } .race-ready.count small { color: #FFD24A; }
 .race-card.race-count { filter: grayscale(1) brightness(.75); opacity: .6; pointer-events: none; }

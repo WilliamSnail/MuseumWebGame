@@ -37,6 +37,16 @@ test("按了再按是取消；換步後上一步的「按了」不算", async ()
   assert.strictEqual(readyOn(r, bet), false);
 });
 
+test("只剩我還沒按：標題寫大家在等你；一個人、還差兩人、自己按了都不寫", async () => {
+  const { readyNew, readyTake, readySay } = await load(), r = readyNew(), one = view("cheer", 1, 2);
+  readyTake(r, null, one, { ready: false }, 0);
+  assert.strictEqual(readySay(r, one, 0, 2000), "大家在等你");
+  assert.strictEqual(readySay(r, view("cheer", 0, 1), 0, 2000), "");
+  assert.strictEqual(readySay(r, view("cheer", 1, 3), 0, 2000), "");
+  r.want = true;
+  assert.strictEqual(readySay(r, one, 0, 2000), "");
+});
+
 test("押那步提早結束才算大家按好了；時間到的照原本", async () => {
   const { readyNew, readyTake } = await load(), cut = readyNew(), timeUp = readyNew();
   readyTake(cut, view("bet", 1, 2, 7, 20000), view("run"), null, 8000);
