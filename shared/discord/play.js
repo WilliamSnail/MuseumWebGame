@@ -75,9 +75,9 @@ function dcBjResult(out) {
 export function dcBjText(v, o = {}) {
   const r = v.round, done = r.state === "done", L = [];
   if (o.note) L.push(o.note);
-  L.push(dcText("bjHead", { bet: dcNum(r.bet) }));
-  L.push(dcText("bjYou", { cards: cardsText(r.player.cards), total: r.player.total }));
-  if (r.split) L.push(dcText("bjYou", { cards: cardsText(r.split.cards), total: r.split.total })); // 拆牌的第二手（決定 0305）
+  L.push(dcText("bjHead", { bet: dcNum(r.bet + (r.split ? r.split.bet : 0)) }));
+  // 拆牌（決定 0305）：兩手都列，打牌中用 ▶ 指出鈕現在按的是哪一手
+  [r.player, r.split].forEach((h, i) => { if (h) L.push((!done && r.split && r.at === i ? "▶ " : "") + dcText("bjYou", { cards: cardsText(h.cards), total: h.total })); });
   L.push(done ? dcText("bjDealerDone", { cards: cardsText(r.dealer.cards), total: r.dealer.total }) : dcText("bjDealer", { cards: cardsText(r.dealer.cards) }));
   if (!done && r.warped) L.push(DC_TEXT.bjWarp);
   if (done && r.out) {
