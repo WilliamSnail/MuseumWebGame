@@ -253,7 +253,7 @@
 .hd-felt.hd-felt.hd-p:has(.sa-card) .hp-say { display: none; }
 
 /* 道具：打開時倒數右邊有「✕ 收起來」；選到的那格只框整格，圖和兩行字上下置中 */
-.hd-p .hd-now .hp-shut { flex: none; height: 34px; padding: 0 12px; font: 800 var(--type-body)/1 var(--serif); white-space: nowrap; color: #FFF3CF; background: linear-gradient(#5B3A22, #3A2314); border: 1.5px solid #D9B45A; border-radius: 99px; cursor: pointer; }
+.hd-p .hd-now .hp-shut { flex: none; height: 32px; padding: 0 12px; font: 700 var(--type-body)/1 var(--serif); white-space: nowrap; color: #FFE9AE; background: linear-gradient(#6A4520, #3C2411); border: 1px solid #E0B75A; border-radius: 6px; box-shadow: 0 2px 0 #1C0F08, inset 0 1px 0 #FFE9AE4D; cursor: pointer; } /* 尺度略過：跟旁邊「直接看」壹樣 */
 .hd-felt.hd-felt.hd-p .hdi-bar.desk .hdi-item .hdi-plate { align-self: center; justify-content: center; margin: 0; border-radius: 0; color: #FFF3CF; background: none; box-shadow: none; outline: 0; }
 
 /* 道具小卡：說明從名字底下靠左開始寫 */
@@ -277,3 +277,6 @@
   .hd-felt.hd-felt.hd-p .at-me > .seats-btn { bottom: 74px; }
 }
 .hd-felt.hd-felt.hd-p :is(.seats-print.tall), .hd-felt.hd-felt.hd-p.hd-raising .seats-print.seats-print, .hd-felt.hd-felt.hd-p.hd-over .seats-print.seats-print { display: none; }
+
+/* 小助理搬走了，自己名牌的「你」照常看得到（holdem_meta.css 的舊規則是它蓋在名牌上時用的） */
+.hd-felt.hd-p .seats-plate:has(> .hdm-say) :is(.seats-name, .seats-line) { visibility: visible; }
