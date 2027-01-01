@@ -245,8 +245,8 @@
 .hd-felt.hd-felt.hd-p .seats-print { display: block; left: calc(50% - 50px); width: 100px; height: 22px; top: calc((100% - var(--rail)) - var(--mw) * 1.4 - 36px); }
 
 /* 元宇宙小助理：自己手牌上面那壹排，圓鈕在左、勝算在右，不互相蓋；那排讓給它，拿道具進度先收起來 */
-.hd-felt.hd-felt.hd-p .at-me .hdm-worn { left: -2px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4 + 6px); width: 30px; height: 30px; }
-.hd-felt.hd-felt.hd-p .at-me .hdm-say { left: 36px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4 + 6px); width: max-content; max-width: 150px; height: 32px; padding: 0 8px; flex-direction: row; }
+.hd-felt.hd-felt.hd-p .at-me .hdm-worn { left: -2px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4); width: 30px; height: 30px; }
+.hd-felt.hd-felt.hd-p .at-me .hdm-say { left: 36px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4); width: max-content; max-width: 150px; height: 30px; padding: 0 8px; flex-direction: row; }
 .hd-felt.hd-felt.hd-p .at-me .hdm-say .hdm-bot, .hd-felt.hd-felt.hd-p .at-me .hdm-say small { display: none; }
 /* 「再打幾手拿朱古力」那句只在道具打開時顯示：平常那排要給標誌、說的話、小助理 */
 .hd-felt.hd-felt.hd-p:not(.hd-tools) .seats-area > .hdi-play, .hd-felt.hd-felt.hd-p:has(.at-me .hdm-worn) .seats-area > .hdi-play, .hd-felt.hd-felt.hd-p:has(.hp-say) .seats-area > .hdi-play { display: none; }
