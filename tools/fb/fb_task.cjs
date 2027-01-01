@@ -308,7 +308,7 @@ async function houseLedger(db) {
   { // 打到一半的錢（不在錢包也不在莊家帳上，所以上面那行對帳會少）：21 點打到一半的注、牌桌上的注、德州撲克桌上的籌碼（沒投入的加投入的，跳過 NPC）。算法同 functions/casino/core.js 的 reportSnap
     const read = async c => (await db.collection(c).get()).docs.map(d => { try { return JSON.parse(d.data().data || "{}"); } catch (e) { return {}; } });
     const [rs, ts, hds] = [await read("casinoRounds"), await read("casinoTables"), await read("casinoHoldem")];
-    const bj = rs.reduce((a, r) => a + (r && r.state === "playing" ? nz(r.bet) : 0), 0) + ts.reduce((a, t) => a + Object.values((t && t.seats) || {}).reduce((b, x) => b + (x && !x.npc && x.bet > 0 && x.out == null ? nz(x.bet) : 0), 0), 0);
+    const bj = rs.reduce((a, r) => a + (r && r.state === "playing" ? nz(r.bet) + nz(r.split && r.split.bet) : 0), 0) + ts.reduce((a, t) => a + Object.values((t && t.seats) || {}).reduce((b, x) => b + (x && !x.npc && x.bet > 0 && x.out == null ? nz(x.bet) + nz(x.split && x.split.bet) : 0), 0), 0);
     const hd = hds.reduce((a, t) => a + Object.values((t && t.seats) || {}).reduce((b, x) => b + (x && !x.npc ? nz(x.stack) + nz(x.put) : 0), 0), 0);
     const players2 = tot("chips") + tot("bank") + tot("margin") + tot("hold"), bank2 = nz(h.bankroll) + nz(h.budget) + nz(h.sea) + nz(h.museum) + nz(h.gov) + nz(h.world) + nz(h.ext) + nz(h.gb && h.gb.cash);
     console.log(`打牌中（還在牌桌上的錢）：21 點打到一半的注 ${fmt(bj)}（${rs.filter(r => r && r.state === "playing").length} 局）＋ 德州撲克桌上的籌碼 ${fmt(hd)}（${hds.length} 桌）；含打牌中的全館合計：${fmt(bank2 + players2 + bj + hd)}（上面那行不含這兩項，所以有人坐在德州桌上時會比平常少，不是錢不見了）`);

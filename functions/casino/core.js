@@ -23,9 +23,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { randomInt } from "node:crypto";
 import { NUM } from "../shared/core/config.js"; // 11-15：日報用到 NUM.casino.world.start 卻沒 import，11-15 起日報都產生失敗（ReferenceError）
-import { casNum, casRoundView } from "../shared/casino/core.js";
+import { casNum, casRoundView, casStake } from "../shared/casino/core.js";
 import { casPoolDay, casPoolEnsure, casPoolTake, casPoolView, casNetShift, casNetShiftV2, casNetWorth, CAS_NET_V } from "../shared/bank/core.js";
-import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casSwapTodo, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casTaskDays, casTaskMiles, casTaskSeen, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
+import { casAchCheck, casCultureFund, casBuy, casEventPacks, casExchange, casHang, casHouseFix, casHouseLines, casLegacyClaim, casLegacyPeek, casOpenPacks, casPacksLeft, casSwapTodo, casBorrow, casRelief, casLoanTakeNotes, casSignWeekChips, casTaskChips, casTaskDays, casTaskMiles, casTaskSeen, casThemeAch, casSetTitle, casStepDeal, casStepHit, casStepSplit, casStepStand, casSplitOk, casWalletFix, casWalletView, casWkClaim, casWkDefFor } from "../shared/casino/wallet.js";
 import { casCfMark, casCfStart, casCfView } from "../shared/casino/cashflow.js";
 import { casNetMark, casNetView } from "../shared/bank/net_hist.js";
 import { casCultureGift, casGiftWho, casRepay, casRepayPart, casLoanSplit, casLoanToHouse, casWorkStart, casWorkCheer, casWorkEnd, casWorkView, casMustWork, casWorkMeet, casWorkPublic } from "../shared/bank/loan.js";
@@ -369,7 +369,7 @@ export const shape = (ctx, extra) => {
   const truck = casTruckView(ctx.w, ctx.day), rings = casRingView(ctx.w); // 餐車賣的牌桌道具、戒指手錶：沒開賣就沒有這兩欄
   const meta = casMetaShop(ctx.w); // 元宇宙眼鏡：同上
   return Object.assign({ ok: true, wallet: casWalletView(ctx.w, ctx.day, ctx.house), wk: casWkView(ctx.w, ctx.day), wkNew: sync.newItems, wkDone: sync.completed,
-    econ: casEconView(ctx.w, ctx.day), econCard: casEconCardView(ctx.w, ctx.house, ctx.day, dayCards(ctx.day)), bank: casBankView(ctx.w, ctx.day), bankHall: hall, stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w), casFxmTakeNotes(ctx.w), casFxaTakeNotes(ctx.w)), round: ctx.round ? casRoundView(ctx.round, "") : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, truck ? { truck } : null, rings ? { rings } : null, ped ? { peddler: ped } : {}, meta ? { meta } : {}, extra || {});
+    econ: casEconView(ctx.w, ctx.day), econCard: casEconCardView(ctx.w, ctx.house, ctx.day, dayCards(ctx.day)), bank: casBankView(ctx.w, ctx.day), bankHall: hall, stock: lev, bond: casBondView(ctx.w, ctx.house, ctx.day), bankNotes: casBankTakeNotes(ctx.w).concat(casBondTakeNotes(ctx.w), casStockTakeNotes(ctx.w), casLevTakeNotes(ctx.w), casFxTakeNotes(ctx.w), casFxmTakeNotes(ctx.w), casFxaTakeNotes(ctx.w)), round: ctx.round ? roundView(ctx) : null, house: casHouseLines(ctx.house), reopen: ctx.reopen || null, evPacks: ctx.evPacks || 0 }, truck ? { truck } : null, rings ? { rings } : null, ped ? { peddler: ped } : {}, meta ? { meta } : {}, extra || {});
 };
 export const no = r => ({ ok: false, reason: r.reason || "沒辦法" });
 
@@ -390,6 +390,8 @@ export const econCardDo = (ctx, d) => {
   return { ok: true, econRes: casEconRes(op, r, ach), econ: Object.assign(casEconView(ctx.w, ctx.day), { rescued: !!r.rescued }) };
 };
 export const actEconCard = (ctx, d) => { const r = econCardDo(ctx, d); return r.ok ? shape(ctx, { econRes: r.econRes, econ: r.econ }) : r; };
+// 進館時還在打的那一局：能拆就帶 canSplit（決定 0305）
+const roundView = ctx => { const v = casRoundView(ctx.round, ""); if (ctx.round.state === "playing" && casSplitOk(ctx.round, "player", ctx.w, ctx.house, ctx.day)) v.canSplit = true; return v; };
 export const actDeal = (ctx, d) => {
   const r = casStepDeal(ctx, d.text);
   if (!r.ok) return Object.assign(no(r), { gag: !!r.gag });
@@ -398,7 +400,7 @@ export const actDeal = (ctx, d) => {
 };
 export const actHitStand = (act, ctx, d) => {
   const seq = Number.isInteger(d.seq) ? d.seq : -1;
-  const r = act === "hit" ? casStepHit(ctx, seq) : casStepStand(ctx, seq);
+  const r = act === "hit" ? casStepHit(ctx, seq) : act === "split" ? casStepSplit(ctx, seq) : casStepStand(ctx, seq);
   if (!r.ok) return no(r);
   ctx.roundDirty = true;
   return shape(ctx, { settle: r.settle ? { ach: r.settle.ach, lines: r.settle.lines, houseBroke: r.settle.houseBroke, streak: r.settle.streak || [] } : null, ticket: !!r.ticket });
@@ -518,8 +520,8 @@ async function reportSnap(day) {
     if (fxDoc) casFxApply(house, fxDoc);
     const wallets = ws.docs.map(d => casWalletFix(JSON.parse(d.data().data), null));
     let inplay = 0;
-    rs.docs.forEach(d => { const r = JSON.parse(d.data().data); if (r && r.state === "playing") inplay += Math.floor(+r.bet) || 0; });
-    ts.docs.forEach(d => { const t = JSON.parse(d.data().data); Object.values((t && t.seats) || {}).forEach(s => { if (s && !s.npc && s.bet > 0 && s.out == null) inplay += Math.floor(+s.bet) || 0; }); });
+    rs.docs.forEach(d => { const r = JSON.parse(d.data().data); if (r && r.state === "playing") inplay += Math.floor(casStake(r)); });
+    ts.docs.forEach(d => { const t = JSON.parse(d.data().data); Object.values((t && t.seats) || {}).forEach(s => { if (s && !s.npc && s.bet > 0 && s.out == null) inplay += Math.floor(casStake(s)); }); });
     hds.docs.forEach(d => { inplay += casHInplay(JSON.parse(d.data().data)); }); // 德州撲克桌上的籌碼（沒投入的加投入的，決定 0150）
     inplay += casRaceInplay(race.exists ? JSON.parse(race.data().data) : null); // 佩佩賽跑還沒結算的館友注（決定 0265）
     const snap = casBookSnap(wallets, house, inplay, day);
@@ -611,7 +613,7 @@ export const casino = onCall(async req => {
   const me = await needMember(req);
   const { act } = req.data || {};
   const d = req.data || {};
-  const lk = act === "hit" || act === "stand" ? "deal" : [act, d.op].filter(Boolean).join(":"); // 21 點的三個動作併成壹類
+  const lk = act === "hit" || act === "stand" || act === "split" ? "deal" : [act, d.op].filter(Boolean).join(":"); // 21 點的三個動作併成壹類
   me.lk = /^[A-Za-z:]{1,24}$/.test(lk) ? lk : "other";
   switch (act) {
     // 進賭場：錢包（第一次會建）、這一手有沒有沒打完的、舊資料有沒有可以認領的
@@ -727,6 +729,7 @@ export const casino = onCall(async req => {
     }
     case "deal": { const r = await play(req, me, { save: true, act: "casino" }, ctx => actDeal(ctx, d)); if (r && r.ok !== false) await markAct(me.uid, "casino", taipeiDay(now())); return r; } // 每日任務「打壹手 21 點」的證據（決定 0146）
     case "hit":
+    case "split": return play(req, me, { save: true }, ctx => actHitStand(act, ctx, d));
     case "stand": return play(req, me, { save: true }, ctx => actHitStand(act, ctx, d));
     case "relief": return play(req, me, {}, actRelief);
     case "truckItem": return play(req, me, {}, ctx => { const r = casTruckBuy(ctx.w, ctx.house, String(d.k || ""), { id: d.id, day: String(d.day || ""), had: d.had | 0 }, ctx.day); return r.ok ? shape(ctx, { bought: r }) : no(r); }); // 在餐車買牌桌道具
