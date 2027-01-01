@@ -412,7 +412,7 @@ function bjPane() {
     score: r && ds == null && !hideLast ? scoreTag(r.player.total, r.player.total > 21 ? "爆了" : r.player.soft && r.player.total < 21 ? "有 A" : "點", r.player.total > 21 ? "bust" : "") : scoreTag(null) };
   // 拆牌（決定 0305）：兩手並排，原來的位子空出來
   const two = r && r.split && ds == null ? [{ cards: r.player.cards, total: r.player.total, bet: r.bet }, { cards: r.split.cards, total: r.split.total, bet: r.split.bet }] : null;
-  if (two) Object.assign(you, { hand: null, n: 0, score: scoreTag(null) });
+  if (two) Object.assign(you, { hand: h("span"), n: 0, score: scoreTag(null) }); // 空的：不畫空牌位（立體桌會照著畫虛線框）
   const gl = casinoGiver(); // 荷官 Yuga Bot 也是交代人：今天有交代，沒玩之前那句先說（11-21）
   const betting = !playing && !acting, spot = r && !betting ? betSpot(r.bet, r.bonusPct ? `加成 +${r.bonusPct}%` : "") : betSpot(betOf(S.lastBet));
   const rail = betting ? betBar(spot) : playing && !acting ? actKeys(S.busy, () => move("hit"), () => move("stand")) : h("p", { class: "blackjack-tip" }, "點壹下桌子可以跳過");

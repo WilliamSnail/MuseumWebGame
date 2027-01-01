@@ -224,7 +224,7 @@ function tickClock() {
 function countText(v) {
   const n = secLeft(v.deadline);
   if (v.phase === "bet") return `下注時間：還有 ${n} 秒`;
-  if (v.phase === "play") { const who = v.seats.find(x => x.uid === v.turn); if (v.thinking) return who ? `${cutNick(who.nick)} 想壹下…` : ""; const part = who && who.split ? handName(who.at) : ""; return who ? `${who.you ? part || "輪到你" : `輪到 ${cutNick(who.nick)}${part ? " " + part : ""}`}：還有 ${n} 秒` : ""; }
+  if (v.phase === "play") { const who = v.seats.find(x => x.uid === v.turn); if (v.thinking) return who ? `${cutNick(who.nick)} 想壹下…` : ""; const part = who && who.you && who.split ? handName(who.at) : ""; return who ? `${who.you ? part || "輪到你" : `輪到 ${cutNick(who.nick)}`}：還有 ${n} 秒` : ""; } // 我拆了的寫第幾手；別人打哪手看他的框
   return `下壹局：還有 ${n} 秒`;
 }
 const offlineId = id => { if (!NET.roster.length) return false; const s = NET.roster.find(x => x.id === id); return !s || s.status === "offline"; };
@@ -322,8 +322,8 @@ function seatCard(x, v, spot) {
   const name = x.npc && String(x.uid).startsWith("n~") ? npcName(String(x.uid).slice(2), x.nick) : x.you ? "你" : x.nick;
   const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet, "", window.innerWidth <= 760 ? tiny : casNum);
   const el = seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
-    cards: two ? (x.you ? null : splitPair({ hands: two, uid: x.uid, on: v.turn === x.uid ? x.at : -1, draw: draw1 })) : cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: two ? 2 : cards.length, score: two ? null : pointsOf(st || !x.cards.length ? null : x.total, x.you),
-    state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: !anySplit(v) && bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
+    cards: two ? (x.you ? h("span") : splitPair({ hands: two, uid: x.uid, on: v.turn === x.uid ? x.at : -1, draw: draw1 })) : cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: two ? 2 : cards.length, score: two ? null : pointsOf(st || !x.cards.length ? null : x.total, x.you),
+    state: x.you ? null : state, tone: out ? out.kind : "", bet: two && x.you ? null : spotEl.el, bub: !anySplit(v) && bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
   if (two) el.classList.add(x.you ? "split-away" : "split-pair"); // 我的兩手另外畫在下面（splitPanel）；位子留著給立體桌量大小
   if (x.going) el.querySelector(".seats-plate").after(goingTag(x.going));
   return el;
