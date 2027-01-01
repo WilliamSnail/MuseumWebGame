@@ -15,7 +15,7 @@ const S = (me, cards, more, at, o) => Object.assign(me, { cards, total: casHand(
 const won = (kind, net) => ({ kind, net, why: "split" });
 function splitMock(mode, me, nick, now) {
   const v = tableMockView(mode === "splitres" || mode === "splitfive" ? "over" : mode === "splitother" ? "other" : "play", me, nick, now), mine = v.seats.find(x => x.uid === me), kk = v.seats.find(x => x.uid === KK);
-  if (mode === "split") return Object.assign(mine, { cards: [7, 22], total: 16, canSplit: true }), v; // 8♠ 10♥
+  if (mode === "split") return Object.assign(mine, { cards: [7, 20], total: 16, canSplit: true }), v; // 8♠ 8♥
   if (mode === "split1") S(mine, [7, 17], [20, 50], 0);
   else if (mode === "split2") S(mine, [7, 17, 5], [20, 2, 14], 1);
   else if (mode === "splitbust") S(mine, [7, 19, 12], [20, 2], 1);
