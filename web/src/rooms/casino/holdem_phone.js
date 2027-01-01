@@ -11,7 +11,7 @@ import { casNum } from "../../../../shared/casino/core.js";
 import { btn, h } from "../../core/ui_dom.js";
 import { splitAsk } from "./holdem_hints.js";
 
-export const isPhone = () => window.innerWidth <= 760; // 窄的畫面都走這套（跟 holdem.css 以前的手機排法同壹個寬度）
+export const isPhone = () => typeof window !== "undefined" && window.innerWidth <= 760; // 窄的畫面都走這套（跟 holdem.css 以前的手機排法同壹個寬度）
 
 export function askKids(x) {
   const a = splitAsk(x.text);

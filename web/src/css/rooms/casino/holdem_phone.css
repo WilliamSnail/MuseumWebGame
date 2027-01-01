@@ -96,7 +96,7 @@
 .hp-pm { height: 44px; padding: 0; font-weight: 900; font-size: 1.5rem; /* 字級略過：－＋是圖 */ line-height: 1; }
 .hp-num { margin: 0; text-align: center; text-shadow: 0 1px 3px #000; } .hp-num b { display: block; font: 900 1.625rem/1.15 var(--serif); /* 字級略過：加到多少最大 */ color: #FFE9AE; white-space: nowrap; } .hp-num small { display: block; font: 700 var(--type-body)/1.2 var(--serif); color: #F3DDAE; }
 .hp-chips { width: 100%; display: flex; justify-content: center; align-items: center; gap: 12px; }
-.hp-chip { --c: #1F7A4A; width: 58px; height: 58px; padding: 0; border: 0; border-radius: 50%; display: grid; place-content: center; font: 900 var(--type-small)/1 var(--serif); color: #fff; text-shadow: 0 1px 2px #000; cursor: pointer; background: radial-gradient(circle, var(--c) 0 56%, #fff 57% 60%, transparent 61%), repeating-conic-gradient(var(--c) 0 30deg, #F6ECD2 30deg 60deg); box-shadow: 0 3px 0 rgba(0, 0, 0, .45), 0 5px 8px rgba(0, 0, 0, .4); }
+.hp-chip { touch-action: none; --c: #1F7A4A; width: 58px; height: 58px; padding: 0; border: 0; border-radius: 50%; display: grid; place-content: center; font: 900 var(--type-small)/1 var(--serif); color: #fff; text-shadow: 0 1px 2px #000; cursor: pointer; background: radial-gradient(circle, var(--c) 0 56%, #fff 57% 60%, transparent 61%), repeating-conic-gradient(var(--c) 0 30deg, #F6ECD2 30deg 60deg); box-shadow: 0 3px 0 rgba(0, 0, 0, .45), 0 5px 8px rgba(0, 0, 0, .4); }
 .hp-chip.c1 { --c: #A8281E; } .hp-chip.c2 { --c: #262233; } .hp-chip:active:not(:disabled) { translate: 0 2px; }
 .hp-reset { height: 44px; padding: 0 12px; font-weight: 800; font-size: var(--type-body); }
 .hp-pres { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
