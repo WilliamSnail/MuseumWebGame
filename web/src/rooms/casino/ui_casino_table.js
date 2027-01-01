@@ -22,6 +22,7 @@ import { PARTY_HOOKS, cardInvite } from "../../panels/ui_party.js";
 import { friendInvites } from "./ui_invite_friends.js";
 import { inviteFriends } from "../../../../shared/social/invites.js";
 import { casinoState, handEl } from "./ui_casino.js";
+import { handName, splitAces, splitHands, splitKey, splitPair, splitSum } from "./ui_casino_split.js";
 import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { bankPane, emptySeat, hashOf, npcFace, roomy, goingTag, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
@@ -223,7 +224,7 @@ function tickClock() {
 function countText(v) {
   const n = secLeft(v.deadline);
   if (v.phase === "bet") return `下注時間：還有 ${n} 秒`;
-  if (v.phase === "play") { const who = v.seats.find(x => x.uid === v.turn); if (v.thinking) return who ? `${cutNick(who.nick)} 想壹下…` : ""; return who ? `${who.you ? "輪到你" : `輪到 ${cutNick(who.nick)}`}：還有 ${n} 秒` : ""; }
+  if (v.phase === "play") { const who = v.seats.find(x => x.uid === v.turn); if (v.thinking) return who ? `${cutNick(who.nick)} 想壹下…` : ""; const part = who && who.split ? handName(who.at) : ""; return who ? `${who.you ? part || "輪到你" : `輪到 ${cutNick(who.nick)}${part ? " " + part : ""}`}：還有 ${n} 秒` : ""; }
   return `下壹局：還有 ${n} 秒`;
 }
 const offlineId = id => { if (!NET.roster.length) return false; const s = NET.roster.find(x => x.id === id); return !s || s.status === "offline"; };
@@ -316,18 +317,31 @@ const SPOTS = ["ll", "lu", "rl"];
 function seatCard(x, v, spot) {
   const out = x.out && !hiding() ? x.out : null, bub = T.bub[x.uid], st = T.stage && T.stage.order ? T.stage : null;
   const cards = st ? x.cards.filter((c, i) => st.order.slice(0, st.deal).some(o => o[0] === "s" && o[1] === x.uid && o[2] === i)) : x.cards;
+  const two = x.split ? [{ cards: x.cards, total: x.total, bet: x.bet }, { cards: x.split.cards, total: x.split.total, bet: x.split.bet }] : null, draw1 = (c, i) => handEl(c, { warped: x.warped, label: `${x.nick} 的第${i ? "二" : "壹"}手` }); // 拆牌（決定 0305）
   const state = out ? h("span", null, h("span", { class: "seats-long" }, outWord(x), "　"), outMoney(x)) : x.gone ? "離桌了，當停牌" : x.st === "idle" ? (v.phase === "bet" ? "還沒下注" : "旁觀") : x.st === "bet" ? "下好注了" : x.st === "play" ? (v.turn === x.uid ? "要牌中……" : "等輪到") : x.st === "done" ? "爆了" : x.timedOut ? "時間到，停牌" : "停牌";
   const name = x.npc && String(x.uid).startsWith("n~") ? npcName(String(x.uid).slice(2), x.nick) : x.you ? "你" : x.nick;
   const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet, "", window.innerWidth <= 760 ? tiny : casNum);
   const el = seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
-    cards: cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: cards.length, score: pointsOf(st || !x.cards.length ? null : x.total, x.you),
-    state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
+    cards: two ? (x.you ? null : splitPair({ hands: two, uid: x.uid, on: v.turn === x.uid ? x.at : -1, draw: draw1 })) : cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: two ? 2 : cards.length, score: two ? null : pointsOf(st || !x.cards.length ? null : x.total, x.you),
+    state: x.you ? null : state, tone: out ? out.kind : "", bet: spotEl.el, bub: !anySplit(v) && bub && bub.until > Date.now() ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
+  if (two) el.classList.add(x.you ? "split-away" : "split-pair"); // 我的兩手另外畫在下面（splitPanel）；位子留著給立體桌量大小
   if (x.going) el.querySelector(".seats-plate").after(goingTag(x.going));
   return el;
 }
 function dealerSeat(s, v) {
   const cards = dealerCards(s, v), n = s.stage ? null : v.dealer.total != null ? v.dealer.total : v.dealer.up;
   return seatEl({ spot: "top", dealer: true, uid: "dealer", name: CAS_TEXT.dealer, face: h("img", { class: "seats-face", src: "/tasks/giver-yuga.webp", alt: "", width: 40, height: 40 }), line: "莊家", label: "莊家", cards: cards.length ? handEl(cards, { label: "莊家的牌" }) : null, n: cards.length, score: scoreTag(cards.length && n != null ? n : null, v.dealer.total != null ? "點" : "明牌") });
+}
+const anySplit = v => v.seats.some(x => x.split);
+// 我拆了：兩手畫在自己這邊
+function splitPanel(x, v) {
+  const outs = x.outs && !hiding() ? x.outs : null;
+  return h("div", { class: "blackjack-mine" }, splitHands({ hands: [{ cards: x.cards, total: x.total, bet: x.bet }, { cards: x.split.cards, total: x.split.total, bet: x.split.bet }], at: x.at, outs, mine: v.phase === "play" && v.turn === x.uid, uid: x.uid, draw: (c, i) => handEl(c, { warped: x.warped, label: "你的" + handName(i) }) }));
+}
+// 有人拆牌的時候座位很擠：旅客的話改放桌子中間、前面寫名字（合計出來時先讓給合計）
+function tableSaid(s, v) {
+  const now = Date.now(), last = Object.entries(s.bub).filter(([, b]) => b && b.until > now).sort((a, b) => b[1].until - a[1].until)[0], who = last && v.seats.find(x => x.uid === last[0]);
+  return who ? h("p", { class: "blackjack-said", role: "status" }, h("b", null, cutNick(who.nick) + "："), String(last[1].text)) : null;
 }
 // 桌緣那壹條：下注、要牌停牌、等別人、結果，高度都壹樣，桌子不會跳
 function railParts(s, v, me) {
@@ -343,6 +357,7 @@ function railParts(s, v, me) {
   }
   if (v.phase === "bet" && me && !me.bet) return [s.gag ? h("p", { class: "seats-tip warn", role: "alert" }, h("b", null, CAS_TEXT.dealer + "："), s.gag) : clock, ...betRail({ chips: s.chips == null ? NUM.casino.maxBet : s.chips, busy: s.busy, text: s.bet, spot: { set: n => s.room.area.querySelector(".at-me .blackjack-spot").replaceWith(betSpot(n).el) }, verb: "下注", onText: t => { s.bet = t; }, onGo: text => doAct("bet", { text }) })];
   if (turn) return [clock, actKeys(s.busy, () => doAct("hit", { seq: s.view.seq }), () => doAct("stand", { seq: s.view.seq }))];
+  if (v.phase === "play" && me && me.split && splitAces([{ cards: me.cards }, { cards: me.split.cards }])) return [clock, say("拆 A 各補壹張就停。")];
   if (v.phase === "result" && me && me.out) return [clock, h("p", { class: "seats-tip" }, h("b", null, CAS_TEXT.dealer + "："), dealerLine(me.out))];
   return [clock, say(v.phase === "bet" ? "下好注了，等其他人（時間到就發牌）。" : v.phase === "play" && me && !me.bet ? "這局你沒下注，旁觀。下壹局再下。" : v.phase === "play" ? "等其他人要牌。" : "準備下壹局。")];
 }
@@ -361,9 +376,11 @@ function draw() {
   const me = v.seats.find(x => x.you), at = v.seats.indexOf(me), lead = !me && v.wait ? v.seats.find(x => x.uid === v.wait.npc) : null, // 還沒坐下：要讓給我的那位畫在下面
     others = me ? v.seats.slice(at + 1).concat(v.seats.slice(0, at)) : v.seats.filter(x => x !== lead), low = me ? null : lead || others.pop(), inv /* 沒坐下：下面固定畫壹位（立體桌要照下面那個位子量大小） */ = inviteInfo(s, v), sa = s.sa.card(SPOTS.filter((p, i) => !others[i]), !s.stage);
   const res = v.phase === "result" && me && me.out && !hiding();
-  const mid = h("div", { class: "seats-mid" }, res ? h("div", { class: "cas-result seats-result k-" + me.out.kind, role: "status" }, h("b", null, outWord(me)), h("span", null, outMoney(me))) : me && me.warped ? h("p", { class: "cas-warn", role: "note" }, "眼睛有點花……牌好像不太對勁。") : null);
+  const both = res && me.split && me.outs, said = anySplit(v) && !both ? tableSaid(s, v) : null;
+  const mid = h("div", { class: "seats-mid" }, res && !both ? h("div", { class: "cas-result seats-result k-" + me.out.kind, role: "status" }, h("b", null, outWord(me)), h("span", null, outMoney(me))) : me && me.warped ? h("p", { class: "cas-warn", role: "note" }, "眼睛有點花……牌好像不太對勁。") : null);
   const come = [...(v.coming || [])], cancel = id => call("npcCancel", { npc: id }).then(r => { if (T === s && r && r.view) onView(r.view); }).catch(e => note((e && e.message) || "沒辦法。", "bad")); // 約了還沒到的旅客：坐在空位上（決定 0278）
-  R.put(R.area, [...(low ? [seatCard(low, v, "me")] : []), dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : sa && sa.spot === p ? sa.el : come.length ? casWaitSeat(p, come.shift(), cancel) : emptySeat(p, inv.n, inv.why, () => { const w = T && !T.askOff && inviteInfo(T, T.view).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null], [v.round]);
+  R.put(R.area, [...(low ? [seatCard(low, v, "me")] : []), dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : sa && sa.spot === p ? sa.el : come.length ? casWaitSeat(p, come.shift(), cancel) : emptySeat(p, inv.n, inv.why, () => { const w = T && !T.askOff && inviteInfo(T, T.view).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null, me && me.split ? splitPanel(me, v) : null, both ? splitSum(me.outs) : null, said, me && me.canSplit && !s.stage && !s.think ? splitKey(me.bet, s.busy, () => doAct("split", { seq: s.view.seq })) : null], [v.round]);
+  R.table.classList.toggle("split", anySplit(v));
   R.put(R.rail, railParts(s, v, me), [s.chips, v.phase, s.busy]);
   R.table.classList.toggle("staging", !!s.stage);
   R.side.hidden = !wide && !s.sideOpen;

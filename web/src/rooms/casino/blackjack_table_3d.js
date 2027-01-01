@@ -200,7 +200,8 @@ function putProps() {
 // ---------- 牌 ----------
 // 壹排牌的第 i 張放哪：排的中心照網頁，間隔照網頁再換算（莊家的牌遠，看起來小壹點）
 function cardSpot(hand, i, n) {
-  const b = boxOf(hand), c = at(b.cx, b.cy), els = hand.children, unit = T.many ? near(c) : T.unit, gap = els.length > 1 ? (boxOf(els[1]).x - boxOf(els[0]).x) * unit : T.cw; return { x: c.x + (i - (n - 1) / 2) * gap, y: c.y, z: 1 + i * 0.9, s: T.many && els[0] ? boxOf(els[0]).w * unit / T.cw : 1 }; // s：這個位子的牌是大張（你的）的幾倍
+  const b = boxOf(hand), c = at(b.cx, b.cy), els = hand.children, unit = T.many ? near(c) : T.unit, own = T.many || !!hand.closest(".blackjack-two"), // 拆牌的兩手牌比較小：照網頁上的大小畫
+  gap = els.length > 1 ? (boxOf(els[1]).x - boxOf(els[0]).x) * unit : T.cw; return { x: c.x + (i - (n - 1) / 2) * gap, y: c.y, z: 1 + i * 0.9, s: own && els[0] ? boxOf(els[0]).w * unit / T.cw : 1 }; // s：這個位子的牌是大張（你的）的幾倍
 }
 const faceOf = el => { const t = s => (el.querySelector(s) || {}).textContent || ""; return faceTex(t("b"), t("i"), el.classList.contains("red"), getComputedStyle(el).fontFamily); };
 const backOf = () => { if (!T.back) { T.back = backTex(); T.back.userData.keep = true; } return T.back; }, freeMap = t => { if (!t.userData.keep) t.dispose(); }; // 牌背大家共用壹張圖：每張牌各傳壹次，發十張會卡半秒（12-23）
