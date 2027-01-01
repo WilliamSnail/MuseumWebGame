@@ -2,7 +2,9 @@
 //   排隊（大件一次一個；量幾個畫面的小件另一排，可以跟一件大的同時跑）→ 開自己的資料夾 → 併最新的 main → 套件（package-lock 變了才重裝）→ 跑 → 收掉。
 // 桌機每 10 秒送一行；60 秒沒收到、或連線斷了，就停掉正在跑的、收掉、結束（鎖跟著放開）。
 // 開遊戲（JSON 有 game）：同一個排隊和鎖，跑 npm run local，開著等到桌機叫關或斷線，再 --stop 收乾淨。
-// 用法（box.cjs 叫）：node box_remote.cjs <JSON>。JSON：{ id, repo, work, cmd: [..]|null, who }。
+// 跑的時間有上限（排隊、等記憶體不算）：單一指令 20 分鐘、整套測試 30 分鐘、小件 30 分鐘，超過就停、放開鎖；開遊戲不算。要更久：--max。
+//   01-01 出過事：一支照圖不結束，後面的人排了 40 分鐘。
+// 用法（box.cjs 叫）：node box_remote.cjs <JSON>。JSON：{ id, repo, work, cmd: [..]|null, who, max 分鐘 }。
 // 結束碼：0 過、1 沒過、4 記憶體不夠、5 跟 main 併不起來、6 斷線、7 準備不起來。
 const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), net = require("net"), cp = require("child_process"); // 這支整支傳到 Homelab-testbed 上跑，沒有 child.cjs；code_rules 的 CHILD_OK 有放行
 
@@ -50,6 +52,16 @@ const watch = setInterval(() => { if (Date.now() - heard > SILENT_MS) stop(6); }
 const git = (args, cwd = REPO) => cp.spawnSync("git", ["-c", "user.name=box", "-c", "user.email=box@localhost", "-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8", windowsHide: true });
 const need = (r, what) => { if (r.status !== 0) { say(`${what}沒做成：${(r.stderr || r.stdout || "").trim().slice(-500)}`); throw new Error("prep"); } return r.stdout.trim(); };
 
+const ONE_MS = +(process.env.MUSEUM_BOX_LIMIT_MS || 20 * 60000), ALL_MS = +(process.env.MUSEUM_BOX_LIMIT_MS || 30 * 60000), SMALL_LIMIT_MS = +(process.env.MUSEUM_BOX_SMALL_MS || 30 * 60000), TELL_MS = +(process.env.MUSEUM_BOX_TELL_MS || 30000);
+const long = ms => (ms < 90000 ? `${Math.max(1, Math.round(ms / 1000))} 秒` : `${Math.round(ms / 60000)} 分鐘`);
+const myTicket = () => path.join(queue, process.pid + ".json");
+// 開始跑了：單子上寫開跑時間（排在後面的人看得到跑多久了），超過上限就停
+function limitRun() {
+  const ms = opt.max ? opt.max * 60000 : small ? SMALL_LIMIT_MS : opt.cmd ? ONE_MS : ALL_MS;
+  try { const t = JSON.parse(fs.readFileSync(myTicket(), "utf8")); fs.writeFileSync(myTicket(), JSON.stringify(Object.assign(t, { run: Date.now() }))); } catch (e) { /* 單子沒了不影響跑 */ }
+  return setTimeout(() => stop(7, `✗ ${opt.who}的「${opt.cmd || "整套測試和打包"}」跑超過 ${long(ms)}，停了、鎖放開了。是沒跑完，不是沒過。真的要跑更久：npm run box -- --max 分鐘數 …`), ms).unref();
+}
+
 // 排隊：每個人放一張單子，最前面那張才能跑。程式不在了，單子就不算
 function tickets() {
   return fs.readdirSync(queue).filter(f => /^\d+\.json$/.test(f)).map(f => {
@@ -73,7 +85,7 @@ function takeLock(dir = queue) {
 }
 const unlock = dir => { const lock = path.join(dir, "lock"); try { if (+fs.readFileSync(lock, "utf8") === process.pid) fs.rmSync(lock, { force: true }); } catch (e) { /* 沒拿著 */ } };
 async function waitTurn() {
-  const mine = path.join(queue, process.pid + ".json");
+  const mine = myTicket();
   fs.mkdirSync(queue, { recursive: true });
   fs.writeFileSync(mine, JSON.stringify({ at: Date.now(), who: opt.who }));
   process.on("exit", () => fs.rmSync(mine, { force: true }));
@@ -82,16 +94,29 @@ async function waitTurn() {
     const l = tickets(), i = l.findIndex(x => x.pid === process.pid);
     if (stopped) return;
     if (i === 0 && takeLock()) return; // 兩張單子同一瞬間放下去時，再靠這把鎖擋一次
-    if (Date.now() - told > 30000) { told = Date.now(); say(`Homelab-testbed 有人在用，前面是：${l.slice(0, i).map(x => x.who).join("、")}。排隊中…`); }
+    if (Date.now() - told > TELL_MS) { told = Date.now(); say(`Homelab-testbed 有人在用，前面是：${l.slice(0, i).map(x => x.who + (x.run ? `已經跑 ${long(Date.now() - x.run)}` : `等了 ${long(Date.now() - x.at)}、還沒開跑`)).join("、")}。排隊中…`); }
     await nap(TICK);
   }
+}
+
+const LOCKS = process.env.MUSEUM_BOX_LOCKS || "/proc/locks";
+// 現在誰抓著共用鎖（別的專案的也看得到）：只寫帳號和多久，不印指令
+function hubHolders() {
+  try {
+    const ino = fs.statSync(HUB_LOCK).ino;
+    const pids = fs.readFileSync(LOCKS, "utf8").split("\n").filter(l => /FLOCK/.test(l) && !l.includes("->") && l.includes(`:${ino} `)).map(l => +l.trim().split(/\s+/)[4]);
+    return [...new Set(pids)].filter(p => p && !(holder && p === holder.pid)).map(p => {
+      const m = /^\s*(\S+)\s+(\d+)/.exec(cp.spawnSync("ps", ["-o", "user=,etimes=", "-p", String(p)], { encoding: "utf8" }).stdout || "");
+      return m ? `帳號 ${m[1]} 的、已經跑 ${long(m[2] * 1000)}` : `程式 ${p}`;
+    }).join("；");
+  } catch (e) { return ""; }
 }
 
 // 有人在等整把鎖（別的專案，或還沒更新的舊版）：一起拿的那種鎖會一直插隊，看到就先不要拿
 function wholeWaiting() {
   try {
     const ino = fs.statSync(HUB_LOCK).ino;
-    return fs.readFileSync(process.env.MUSEUM_BOX_LOCKS || "/proc/locks", "utf8").split("\n").some(l => /-> FLOCK .* WRITE /.test(l) && l.includes(`:${ino} `));
+    return fs.readFileSync(LOCKS, "utf8").split("\n").some(l => /-> FLOCK .* WRITE /.test(l) && l.includes(`:${ino} `));
   } catch (e) { return false; }
 }
 // 共用的那把鎖（自己的大小兩件一起拿、別人拿整把）：開一支 flock 抓著，它的輸入一關就放開（這支被硬關也一樣）
@@ -102,7 +127,7 @@ async function hubLock() {
   holder = cp.spawn("flock", ["-s", HUB_LOCK, "sh", "-c", "echo locked; cat >/dev/null"], { detached: !WIN, stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
   holder.stdout.on("data", () => { got = true; }); holder.stdin.on("error", () => {});
   let told = 0, gone = false; holder.on("error", () => { gone = true; }); holder.on("exit", () => { gone = true; });
-  while (!got && !gone && !stopped) { if (Date.now() - told > 30000) { if (told) say("那台有別的重工作在跑（heavy.lock），排隊中…"); told = Date.now(); } await nap(Math.min(200, TICK)); }
+  while (!got && !gone && !stopped) { if (Date.now() - told > TELL_MS) { if (told) { const w = hubHolders(); say(`那台有別的重工作在跑（heavy.lock${w ? "：" + w : ""}），排隊中…`); } told = Date.now(); } await nap(Math.min(200, TICK)); }
   if (gone && !got && !stopped) say("⚠ 拿不到那台的 heavy.lock，照跑");
 }
 // 那台的記憶體是動態的，剛開機只有 1 GB 左右、慢慢長：等它長到夠，等太久就照現在的少開幾支
@@ -270,7 +295,7 @@ async function main() {
   claimOwn();
   await timed(enter);
   if (stopped) return stopped;
-  let result = "沒跑起來";
+  let result = "沒跑起來", limit = null;
   try {
     if (!small) await closeGame(); // 上一次被硬關、遊戲還開著的話先收（小件不動：可能是大件正開著的）
     sweep();
@@ -285,6 +310,7 @@ async function main() {
     exclude();
     const env = Object.assign({}, process.env, { MUSEUM_HEAVY: "1", MUSEUM_BOX_REMOTE: "1", npm_config_userconfig: "/dev/null" }); // MUSEUM_HEAVY：heavy.cjs 要剩 5 GB 才放行，這台永遠等不到；排隊這裡自己做
     await timed(waitMemory);
+    if (!opt.game) limit = limitRun(); // 排隊、等記憶體不算；重裝套件算
     await packages(env);
     if (opt.game) {
       const code = await play(env);
@@ -294,8 +320,6 @@ async function main() {
     const free = freeMB(), jobs = +process.env.TEST_JOBS || jobsFor(free - (!small && held(SMALL_RUN) ? SMALL_MB : 0), os.availableParallelism()); env.TEST_JOBS = String(jobs);
     say(`記憶體剩 ${Math.round(free)} MB，同時開 ${jobs} 支`);
     const lines = opt.cmd ? [opt.cmd] : ["npm test", "npm run build"], bad = [];
-    // 小件卡住會一直占著位子：最多跑 30 分鐘（那台量點擊一個畫面約兩分半）
-    if (small) setTimeout(() => stop(7, "✗ 小件跑超過 30 分鐘，停了。是沒測完，不是沒過。"), +(process.env.MUSEUM_BOX_SMALL_MS || 30 * 60000)).unref();
     for (const line of lines) if (!stopped && (await run(line, RUN, env)) !== 0) bad.push(line);
     if (stopped) return stopped;
     result = `${bad.length ? "沒過：" + bad.join("、") : "通過"}，${words()}`;
@@ -306,6 +330,7 @@ async function main() {
     if (e.message !== "prep") say(`Homelab-testbed 上出錯：${e.stack}`);
     return 7;
   } finally {
+    clearTimeout(limit);
     if (opt.game) await closeGame();
     cleanup();
     if (stopped) result = stopped === 4 ? "記憶體不夠，停了" : stopped === 7 ? "跑太久，停了" : "連線斷了，停了";
