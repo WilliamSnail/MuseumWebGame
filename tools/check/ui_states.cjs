@@ -82,8 +82,12 @@ const TOASTED = `const { note } = await import("/src/core/ui_dom.js"), LONG = "�
     for (const t of shown) press.forEach((e, i) => { if (!hit(t.getBoundingClientRect(), boxes[i])) return; const name = (e.textContent.trim() || e.getAttribute("aria-label") || e.className).slice(0, 12); if (free) throw new Error("有空位，提示卻蓋到「" + name + "」"); if (!t.querySelector(".fx-toast-act") && getComputedStyle(t).pointerEvents !== "none") throw new Error("提示擋住點擊「" + name + "」"); });
   }
   document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700);
-  note(LONG, "good", 0, { label: "打開任務板", run: () => {} }); await Z(1200);
-  { const b = document.querySelector(".fx-toast.is-in:not(.is-wait) .fx-toast-act"); if (!b) throw new Error("帶鈕的提示沒跳出來"); const r = b.getBoundingClientRect(); if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== b) throw new Error("提示自己的鈕按不到"); }
+  for (const short of ["（測試）短句", undefined]) { // 手機的牌桌沒有短句的不放鈕（seats.css）：那就整張要點得穿
+    document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good", 0, { label: "打開任務板", short, run: () => {} }); await Z(1200);
+    const b = document.querySelector(".fx-toast.is-in:not(.is-wait) .fx-toast-act"); if (!b) throw new Error("帶鈕的提示沒跳出來"); const r = b.getBoundingClientRect(), t = b.closest(".fx-toast"), q = t.getBoundingClientRect();
+    if (r.width) { if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== b) throw new Error("提示自己的鈕按不到"); }
+    else { if (short) throw new Error("有短句的提示沒畫出鈕"); if (t.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))) throw new Error("沒放鈕的提示擋住點擊"); }
+  }
   document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good"); await Z(1200);
   { const t = document.querySelector(".fx-toast.is-in:not(.is-wait)"), r = t.getBoundingClientRect(), n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (t.contains(n)) throw new Error("只有字的提示擋住點擊"); }
   document.querySelectorAll(".fx-toast").forEach(e => e.click());`;
