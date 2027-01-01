@@ -37,7 +37,7 @@ import "../css/rooms/casino/holdem_gift.css"; // 德州賭神版的開幕禮卡�
 import "../css/rooms/casino/holdem_reveal.css"; // 德州賭神版的顯影特效、立體搓牌、立體道具小圖（前綴 hdv、hdq；接在 holdem.css 後面）
 import "../css/rooms/casino/holdem_tune.css"; // 德州賭神版的出場曲選曲列（決定 0274，前綴 hd-tune）
 import "../css/rooms/casino/holdem_meta.css"; // 元宇宙眼鏡：小卡兩顆鈕、小助理、習慣卡、名牌發亮（12-28）
-import "../css/rooms/casino/holdem_full.css"; // 德州手機坐滿：誰都不蓋公共牌和自己的牌（12-28）
+import "../css/rooms/casino/holdem_phone.css"; // 德州手機直拿：對手排上面一排、下面下注台（翊文 01-01 選的「乙」，前綴 hp-）
 import "../css/rooms/casino/seat_ask.css"; // 旅客來問「可以坐嗎？」的小卡（決定 0241，前綴 sa-，接在 holdem.css 後面）
 import "../css/rooms/casino/blackjack.css"; // 21 點的牌桌（12-23 整個重造，前綴 blackjack-）
 import "../css/panels/tasks.css"; // 每日任務的畫面零件（11-20）
