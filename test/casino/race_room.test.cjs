@@ -667,7 +667,7 @@ T("場上的場次號碼比時鐘算的大很多（改過號碼算法又退回�
   w.go("a", { act: "look" }, at(0, 1)); w.go("a", { act: "tick" }, at(0, 21));
   assert.ok(w.go("a", { act: "bet", race: w.state.race, k: "two", p: w.state.odds.two.findIndex(m => m > 0), amt: 1000 }, at(0, 23)).ok);
   w.state.race += 2e9;
-  const t = at(0, 25), need = G.casRaceNeed(w.state, "b", "tick", t);
+  const t = at(1, 1) /* 場次照場上狀態走（決定 0306）：號碼多大都等這一場走完 */, need = G.casRaceNeed(w.state, "b", "tick", t);
   w.ctx.wallets = Object.fromEntries(need.map(u => [u, all[u]]));
   w.go("b", { act: "tick" }, t);
   assert.ok(!w.state.bets.some(b => !b.npc), "舊場結掉了"); assert.strictEqual(G.casRaceInplay(w.state), 0);
