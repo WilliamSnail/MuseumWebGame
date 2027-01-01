@@ -135,7 +135,7 @@ function clockEl(v, left, more) {
   const t = holdemTurn(v, left);
   return h("p", { class: "cas-count hd-clock" + (t.mine ? " mine" : "") + (t.low ? " low" : ""), style: barOf(v, left), "data-keep": "", role: "timer" }, h("span", { class: "hd-left" }, t.text), more ? h("span", null, "　" + more) : null);
 }
-const barOf = (v, left) => "--k:" + (v.phase === "play" && v.toAct ? Math.max(0, Math.min(1, left * 1000 / C().turnMs)).toFixed(3) : 0); // 長條剩多少（用了巧克力、手錶超過壹整條就滿格）
+const barOf = (v, left) => "--k:" + (v.phase === "play" && v.toAct ? Math.max(0, Math.min(1, left * 1000 / C().turnMs)).toFixed(3) : 0); // 長條剩多少（用了朱古力、手錶超過壹整條就滿格）
 // 倒數每半秒換字，不重畫桌子
 export function paintClock(root, v, left) {
   const el = root.querySelector(".hd-clock"), t = holdemTurn(v, left); if (!el) return;
