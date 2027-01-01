@@ -847,3 +847,11 @@ body.reduce-motion .race-dot { transition: none; }
   .race-bottom.has-ready > .race-card { flex: 0 1 auto; }
   .race-ready { align-self: stretch; }
 }
+/* 「重選」往下多出來的那塊要壓在這排上面（這排手機上是定位過的，不抬會蓋掉它） */
+.race.combo .race-more .race-redo { z-index: 1; }
+@media (min-width: 1000px) and (max-width: 1199px) { /* 平板寬：「好了」窄壹點，四種押法那排才放得下 */
+  .race-bottom.has-ready { gap: 8px; }
+  .race-ready { width: 64px; }
+  .race.combo .race-bottom.has-ready .race-kind { width: 368px; }
+  .race.combo .race-bottom.has-ready .race-go { min-width: 196px; }
+}
