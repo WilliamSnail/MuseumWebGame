@@ -83,8 +83,8 @@ T("籌碼不夠、今天賠不起兩份：不能拆，錢沒動", G => {
   assert.ok(!G.casStepSplit(x, 0).ok); assert.ok(!x.round.split);
 });
 T("看錯牌的人：第二手打牌中給假牌、結算翻回真的", G => {
-  const x = solo(G, [8, 8], [10, 7], [2, 3]); x.round.san = 0;
-  G.casStepSplit(x, 0);
+  const x = solo(G, [8, 8], [10, 7], [2, 3]);
+  G.casStepSplit(x, 0); x.round.san = 0;
   const v = G.casRoundView(x.round, "me");
   assert.strictEqual(v.split.cards.length, 2);
   G.casStepStand(x, 1); G.casStepStand(x, 2);
@@ -139,6 +139,76 @@ T("同桌：打牌中離桌，兩手都停牌、都結算", G => {
   assert.strictEqual(m.t.turn, "b"); assert.strictEqual(m.all(), all);
   G.casTAct(m.t, "b", "stand", m.t.seq, m.ctx, T0);
   assert.strictEqual(m.t.seats.a.out.net, 2000); assert.strictEqual(m.all(), all);
+});
+
+// ---------- 看錯牌（決定 0307）：鈕照看到的牌 ----------
+// 理智 0、每張都看錯；seedOf(i) 找一個「看起來是不是一對」符合 want 的局號
+const misread = G => { G.NUM.casino.warp = [{ below: 100, p: 1 }]; };
+const findSeed = (G, cards, seedOf, want) => { for (let i = 0; i < 5000; i++) if (G.casPair(G.casShown(cards, seedOf(i), 0, false)) === want) return i; throw new Error("找不到局號"); };
+const soloSeen = (G, player, want) => {
+  misread(G);
+  const x = solo(G, player, [10, 7], [2, 3, 4]);
+  Object.assign(x.round, { san: 0, id: "r" + findSeed(G, c(...player), i => `r${i}::p`, want) });
+  return x;
+};
+const canSee = (G, x) => G.casSplitOk(x.round, "player", x.w, x.house, DAY, G.casRoundView(x.round).player.cards);
+T("單人：看起來是一對、真的也是同點（10 和 K）：有鈕、照常拆", G => {
+  const x = soloSeen(G, [10, 13], true), chips = x.w.chips;
+  assert.ok(canSee(G, x));
+  assert.ok(G.casStepSplit(x, 0).ok); assert.ok(x.round.split); assert.strictEqual(x.w.chips, chips - 1000);
+});
+T("單人：看起來是一對、真的不是：看錯了、不扣籌碼、鈕收掉、照樣能打；重送只算一次", G => {
+  const x = soloSeen(G, [8, 9], true), chips = x.w.chips, deckN = x.round.deck.length;
+  assert.ok(canSee(G, x));
+  const r = G.casStepSplit(x, 0);
+  assert.deepStrictEqual(JS(r), { ok: false, reason: "看錯了", keep: true });
+  assert.strictEqual(x.w.chips, chips); assert.ok(!x.round.split); assert.strictEqual(x.round.deck.length, deckN);
+  assert.strictEqual(x.round.seq, 1); assert.strictEqual(x.round.state, "playing"); assert.strictEqual(x.w.st.hands, 0);
+  assert.ok(!canSee(G, x));
+  const again = G.casStepSplit(x, 0); assert.ok(!again.ok && !again.keep); assert.strictEqual(x.round.seq, 1);
+  assert.strictEqual(G.casStepSplit(x, 1).reason, "這手不能拆");
+  assert.ok(G.casStepStand(x, 1).ok); assert.strictEqual(x.round.state, "done");
+});
+T("單人：看起來不是一對、真的是：沒有鈕，硬送也不收", G => {
+  const x = soloSeen(G, [8, 8], false), chips = x.w.chips;
+  assert.ok(!canSee(G, x));
+  assert.deepStrictEqual(JS(G.casStepSplit(x, 0)), { ok: false, reason: "這手不能拆" });
+  assert.strictEqual(x.w.chips, chips); assert.strictEqual(x.round.seq, 0); assert.ok(!x.round.noSplit);
+});
+// 同桌：a 看錯牌。牌局照 table() 擺，再換成他理智 0 的局號
+const tableSeen = (G, hand, want) => {
+  misread(G);
+  const m = table(G, [hand, [9, 9]], [10, 7], [2, 3, 4]), s = m.t.seats.a;
+  s.san = 0; m.t.rid = "t" + findSeed(G, c(...hand), i => `t${i}:a:a`, want);
+  s.canSplit = G.casSplitOk(s, "cards", m.ctx.wallets.a, m.ctx.house, DAY, G.casShown(s.cards, `${m.t.rid}:a:a`, 0, false));
+  return m;
+};
+T("同桌：看起來是一對、真的也是：有鈕、照常拆", G => {
+  const m = tableSeen(G, [10, 13], true), chips = m.ctx.wallets.a.chips;
+  assert.ok(G.casTView(m.t, "a", T0).seats[0].canSplit);
+  assert.ok(G.casTAct(m.t, "a", "split", m.t.seq, m.ctx, T0).ok);
+  assert.strictEqual(m.ctx.wallets.a.chips, chips - 1000);
+});
+T("同桌：看起來是一對、真的不是：看錯了、不扣籌碼、倒數不重算、別人看不出來、下一局清掉", G => {
+  const m = tableSeen(G, [8, 9], true), chips = m.ctx.wallets.a.chips, seq = m.t.seq, d = m.t.deadline, other = JS(G.casTView(m.t, "b", T0));
+  assert.ok(G.casTView(m.t, "a", T0).seats[0].canSplit);
+  const r = G.casTAct(m.t, "a", "split", seq, m.ctx, T0 + 500);
+  assert.deepStrictEqual(JS(r), { ok: false, reason: "看錯了" });
+  assert.strictEqual(m.ctx.wallets.a.chips, chips); assert.strictEqual(m.t.deadline, d); assert.strictEqual(m.t.turn, "a"); assert.strictEqual(m.t.seq, seq + 1);
+  assert.ok(!G.casTView(m.t, "a", T0).seats[0].canSplit);
+  assert.deepStrictEqual(JS(G.casTView(m.t, "b", T0)), Object.assign(other, { seq: seq + 1 }));
+  assert.ok(!G.casTAct(m.t, "a", "split", seq, m.ctx, T0).ok); assert.strictEqual(m.t.seq, seq + 1);
+  assert.strictEqual(G.casTAct(m.t, "a", "split", m.t.seq, m.ctx, T0).reason, "這手不能拆");
+  assert.ok(G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, T0).ok);
+  G.casTAct(m.t, "b", "stand", m.t.seq, m.ctx, T0);
+  m.t.deadline = T0 + 800; G.casTAdvance(m.t, m.ctx, T0 + 900);
+  assert.ok(!("noSplit" in m.t.seats.a));
+});
+T("同桌：看起來不是一對、真的是：沒有鈕，硬送也不收", G => {
+  const m = tableSeen(G, [8, 8], false), chips = m.ctx.wallets.a.chips, seq = m.t.seq;
+  assert.ok(!G.casTView(m.t, "a", T0).seats[0].canSplit);
+  assert.strictEqual(G.casTAct(m.t, "a", "split", seq, m.ctx, T0).reason, "這手不能拆");
+  assert.strictEqual(m.ctx.wallets.a.chips, chips); assert.strictEqual(m.t.seq, seq);
 });
 
 console.log(fail ? `21 點拆牌：${fail} 項沒過` : `21 點拆牌：${pass} 項都過`);

@@ -11,7 +11,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { CAS_ACH, CAS_MENU, CAS_PACKS, CAS_PROPS, CAS_TEXT } from "./text.js";
-import { casBetCheck, casBonusPct, casCanSplit, casFill, casFinish, casHit, casNewRound, casNum, casPlay, casRoundView, casShuffle, casStake, casStand } from "./core.js";
+import { casBetCheck, casBonusPct, casCanSplit, casFill, casFinish, casHit, casNewRound, casNum, casPair, casPlay, casRoundView, casShuffle, casStake, casStand } from "./core.js";
 import { RNG, addDays, clampN, gainSan, hashStr, isFree, limitedHome } from "../core/logic_base.js";
 import { weekIndex } from "../core/logic_base.js";
 import { eventLive } from "../story/events.js";
@@ -332,8 +332,8 @@ export function casSettle(w, house, round, ctx = {}) {
 // 打贏的券：贏的每一手各抽一次（機率本來就跟注成正比）
 export const casWinTickets = (w, x) => (x.outs ? [[x.outs[0], x.bet], [x.outs[1], x.split.bet]] : [[x.out, x.bet]]).filter(([h]) => ["win", "blackjack", "charlie"].includes(h.kind)).map(([, bet]) => casWinTicket(w, bet)).some(Boolean);
 // 現在能不能拆（決定 0305）：牌拆得開、身上夠再押一份、今天賠得起兩份
-export function casSplitOk(x, key, w, house, day) {
-  if (!w || !casCanSplit(x, key) || !(w.chips >= x.bet)) return false;
+export function casSplitOk(x, key, w, house, day, seen) {
+  if (!w || !casCanSplit(x, key, seen) || !(w.chips >= x.bet)) return false;
   const left = casPayLeft(house, day);
   return left === Infinity || left >= 2 * x.bet * NUM.casino.risk.betMult;
 }
@@ -762,8 +762,9 @@ export function casStepSplit(ctx, seq) {
   if (!r) return { ok: false, reason: "還沒開始發牌" };
   if (r.state !== "playing") return { ok: false, reason: "這壹手已經打完了" };
   if (seq !== r.seq) return { ok: false, reason: "畫面不是最新的，再看壹下" };
-  if (!casSplitOk(r, "player", w, house, day)) return { ok: false, reason: "這手不能拆" };
+  if (!casSplitOk(r, "player", w, house, day, casRoundView(r, ctx.viewer || "").player.cards)) return { ok: false, reason: "這手不能拆" };
   r.seq++;
+  if (!casPair(r.player)) { r.noSplit = true; return { ok: false, reason: "看錯了", keep: true }; } // 看起來是一對、其實不是（決定 0307）：不扣籌碼。keep＝沒成，但這件事要記下來
   w.chips -= r.bet;
   if (casPlay(r, "player", r.deck, "split")) casFinish(r);
   return casAfterMove(ctx);
@@ -781,7 +782,7 @@ function casAfterMove(ctx) {
     ticket = settle.ok && !!round.out && casWinTickets(w, round);
   }
   const view = casRoundView(round, ctx.viewer || "");
-  if (round.state === "playing" && casSplitOk(round, "player", w, house, day)) view.canSplit = true;
+  if (round.state === "playing" && casSplitOk(round, "player", w, house, day, view.player.cards)) view.canSplit = true;
   return { ok: true, round, view, settle, ticket };
 }
 

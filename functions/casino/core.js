@@ -219,7 +219,7 @@ export async function playCore(me, email, opts, fn) {
       const gsMail = r.ok !== false || opts.writeAnyway ? gsLetter(ctx.w, day, MAIL_DAYS) : null; // 集團股分割、配股、分拆、股息的通知信
       const stMail = r.ok !== false || opts.writeAnyway ? stLetter(ctx.w, day, MAIL_DAYS) : null; // 台股、美股除息、除權、換比例的通知信
       const newRv = casNpcTakeReviews(ctx.house); // 這次新寫的 NPC 評價：合進完整歷史 npcReviews/{日期}（先讀、後面壹起寫；冪等）
-      if (!r.ok && !opts.writeAnyway) return r;
+      if (!r.ok && !opts.writeAnyway && !r.keep) return r; // keep：沒成但有東西要記（看錯牌按了拆牌）
       const rvDocs = {};
       for (const d of Array.from(new Set(newRv.map(x => x.day)))) { const rs0 = await tx.get(db().doc("npcReviews/" + d)); rvDocs[d] = rs0.exists ? rs0.data() : null; }
       // 11-15：還款專員的信原本在上面先寫、這裡才讀評價，Firestore 交易「讀要在寫之前」→ 欠錢又剛好有新評價的人每次都失敗（銀行顯示示範資料）。所有讀完才寫
@@ -391,7 +391,7 @@ export const econCardDo = (ctx, d) => {
 };
 export const actEconCard = (ctx, d) => { const r = econCardDo(ctx, d); return r.ok ? shape(ctx, { econRes: r.econRes, econ: r.econ }) : r; };
 // 進館時還在打的那一局：能拆就帶 canSplit（決定 0305）
-const roundView = ctx => { const v = casRoundView(ctx.round, ""); if (ctx.round.state === "playing" && casSplitOk(ctx.round, "player", ctx.w, ctx.house, ctx.day)) v.canSplit = true; return v; };
+const roundView = ctx => { const v = casRoundView(ctx.round, ""); if (ctx.round.state === "playing" && casSplitOk(ctx.round, "player", ctx.w, ctx.house, ctx.day, v.player.cards)) v.canSplit = true; return v; };
 export const actDeal = (ctx, d) => {
   const r = casStepDeal(ctx, d.text);
   if (!r.ok) return Object.assign(no(r), { gag: !!r.gag });
@@ -401,6 +401,7 @@ export const actDeal = (ctx, d) => {
 export const actHitStand = (act, ctx, d) => {
   const seq = Number.isInteger(d.seq) ? d.seq : -1;
   const r = act === "hit" ? casStepHit(ctx, seq) : act === "split" ? casStepSplit(ctx, seq) : casStepStand(ctx, seq);
+  if (!r.ok && r.keep) { ctx.roundDirty = true; return Object.assign(no(r), { keep: true, round: roundView(ctx) }); } // 看錯牌按了拆牌（決定 0307）：沒成，但要記下來、鈕收掉
   if (!r.ok) return no(r);
   ctx.roundDirty = true;
   return shape(ctx, { settle: r.settle ? { ach: r.settle.ach, lines: r.settle.lines, houseBroke: r.settle.houseBroke, streak: r.settle.streak || [] } : null, ticket: !!r.ticket });
