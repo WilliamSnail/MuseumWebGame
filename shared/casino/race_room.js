@@ -48,7 +48,7 @@ export function casRaceAt(state, now) {
   const end = has ? raceStartOf(state) + casRaceLen(raceSecs(state)) : 0;
   if (same && now < end) return casRaceStepAt(state.race, raceStartOf(state), raceSecs(state), now);
   const start = same && now - end < RACE_CHAIN_MS ? end : now, race = Math.max(has ? state.race + 1 : 0, Math.floor(start / 1000));
-  const L = has && state.tt === casRaceTableVer() && state.next ? state.next.L : casRaceTrack(race).L; // 下一場公開過了就照公開的
+  const L = same && state.next ? state.next.L : casRaceTrack(race).L; // 下一場公開過了就照公開的
   return casRaceStepAt(race, start, casRaceSecs(L), now);
 }
 // ---------- 按好了就提早開跑（決定 0306） ----------
@@ -303,6 +303,7 @@ function raceAct(state, ctx, uid, nick, d, now) {
     const step = d.step === "bet" ? "bet" : "cheer", why = raceStepNo(state, d, at, step) || (step === "bet" ? (!state.frozen ? "賠率還沒出來。" : state.run || state.settled ? "已經要開跑了。" : null) : state.frozen ? "已經開始押了。" : null);
     if (why) return raceNo(why);
     const by = { ...raceReadyBy(state, step) };
+    if ((d.on !== false) === !!by[uid]) return { ok: true, again: true }; // 沒有變：不寫
     if (d.on === false) delete by[uid]; else by[uid] = true;
     state.ready = { step, by };
     return { ok: true };

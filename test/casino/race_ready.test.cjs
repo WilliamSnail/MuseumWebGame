@@ -71,6 +71,18 @@ T("押注和最後一個好了同時到：注先到就收下，好了先走完�
     assert.strictEqual(money(w), before);
   }
 });
+T("好了按兩次、沒按就取消：算沒有變（伺服器不寫）", () => {
+  const w = world(); w.go("a", { act: "look" }, s(0)); w.go("b", { act: "look" }, s(0));
+  assert.strictEqual(w.ready("a", "cheer", s(1), false).again, true);
+  assert.ok(!w.ready("a", "cheer", s(1)).again);
+  assert.strictEqual(w.ready("a", "cheer", s(2)).again, true);
+  assert.ok(!w.ready("a", "cheer", s(3), false).again);
+});
+T("別版規則的場子：下一場照新抽的賽道算跑幾秒", () => {
+  const w = world(); w.go("a", { act: "look" }, s(0));
+  w.state.rules = 99; w.go("a", { act: "look" }, s(10));
+  assert.strictEqual(w.state.sec.run, G.casRaceRunSec(w.state.cond.L));
+});
 T("旅客不用按，但注要先下完才開跑", () => {
   const w = world(NPCS); for (const x of NPCS) G.casRaceNpcSit(w.state, w.ctx, x, "a", s(0));
   w.go("a", { act: "look" }, s(0)); w.ready("a", "cheer", s(1)); w.go("a", { act: "tick" }, s(1));

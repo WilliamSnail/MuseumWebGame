@@ -7,16 +7,18 @@ const ROOT = path.resolve(__dirname, "../../..");
 
 walk(async () => {
   const load = p => import(pathToFileURL(path.join(ROOT, p)).href);
-  const { casRaceAt, casRaceSettle } = await load("shared/casino/race.js");
+  const { casRaceStepAt, casRaceSettle } = await load("shared/casino/race.js");
   const { PILLOW_PARTS } = await load("shared/core/config.js");
   const A = await screen("甲騎手", 1366, 650), B = await screen("乙騎手", 375, 740);
   const NAME = { first: "第壹", two: "前兩名", pair: "連贏", order: "照順序" };
   const race = () => doc("casinoRace/main").catch(() => null), chips = async X => (await X.wallet()).chips;
+  // 現在哪一步：照伺服器那一份算（場次照場上狀態走，決定 0306）
+  const atNow = async () => { const r = await race(); return r && r.start ? casRaceStepAt(r.race, r.start, r.sec, Date.now()) : {}; };
   const mine = (r, X) => (r.bets || []).filter(b => b.uid === X.uid), total = l => l.reduce((a, b) => a + b.amt, 0);
   const till = async (f, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await f(); if (v) return v; await sleep(400); } return null; };
   // 等下一個「剛開始」的押注時間
   const freshBet = async () => {
-    const t = await till(async () => { const at = casRaceAt(Date.now()), r = await race(); return at.step === "bet" && at.until - Date.now() > (at.sec.bet - 4) * 1000 && r && r.race === at.race && r.odds && r.odds.pair; }, 200000);
+    const t = await till(async () => { const at = (await atNow()), r = await race(); return at.step === "bet" && at.until - Date.now() > (at.sec.bet - 4) * 1000 && r && r.race === at.race && r.odds && r.odds.pair; }, 200000);
     if (!t) throw new Error("等不到新的押注時間");
     return race();
   };
@@ -67,7 +69,7 @@ walk(async () => {
       }
       await A.shot("1_甲押完"); await B.shot("1_乙押完");
       const mid = { [A.nick]: await chips(A), [B.nick]: await chips(B) };
-      await till(async () => casRaceAt(Date.now()).step === "pay" && (await race()).settled, 150000); await sleep(4000);
+      await till(async () => (await atNow()).step === "pay" && (await race()).settled, 150000); await sleep(4000);
       await A.shot("1_甲結算"); await B.shot("1_乙結算");
       for (const X of [A, B]) log(X.nick, "結算畫面｜", (await X.B.run(`((document.querySelector(".race-bottom") || {}).innerText || "") + " ‖ " + ((document.querySelector(".race-over") || {}).innerText || "")`)).replace(/\n+/g, " ").slice(0, 400));
       await check(tag, r0.race, before, mid);
@@ -123,14 +125,14 @@ walk(async () => {
     await A.setWallet(x => { x.chips = was; });
     // 最後一秒：時間過了才到的不收、不扣
     await freshBet();
-    const at = casRaceAt(Date.now()), n = (await race()).race;
+    const at = (await atNow()), n = (await race()).race;
     await sleep(Math.max(0, at.until - Date.now() - 300)); await sleep(1500);
     const before = await chips(A), late = await A.call("casinoRace", { nonce: "late" + Date.now(), race: n, act: "bet", k: "order", p: 0, q: 1, amt: 100 });
     ck("時間過了才送到：說原因、不扣", late.ok === false && (await chips(A)) === before, late.reason);
     // 最後一秒按畫面：剩不到一秒按下去，不是收了就扣一次、就是說原因不扣
     await freshBet(); await sleep(1500);
     await tap(A, kindBtn("first")); await tap(A, `[...document.querySelectorAll(".blackjack-chips button")][0]`); await tap(A, horse(1));
-    const c0 = await chips(A), at2 = casRaceAt(Date.now()), n2 = (await race()).race;
+    const c0 = await chips(A), at2 = (await atNow()), n2 = (await race()).race;
     await sleep(Math.max(0, at2.until - Date.now() - 500));
     if (await A.has(q(".race-go"))) await tap(A, q(".race-go"));
     await sleep(3000); await A.shot("3_最後一秒");
@@ -163,7 +165,7 @@ walk(async () => {
       const r0 = await freshBet(), before = { [A.nick]: await chips(A), [B.nick]: await chips(B) };
       for (const [k, p, x] of [["first", 0], ["two", 1], ["pair", 2, 3], ["order", 4, 0]]) await X.call("casinoRace", { nonce: k + Date.now(), race: r0.race, act: "bet", k, p, q: x, amt: 100 });
       const mid = { [A.nick]: await chips(A), [B.nick]: await chips(B) }, first = mine(await race(), X).map(b => b.m).join();
-      await till(async () => casRaceAt(Date.now()).step === "run", 30000); await sleep(4500);
+      await till(async () => (await atNow()).step === "run", 30000); await sleep(4500);
       for (const [i, p] of [0, 2, 4, 1].entries()) {
         const kind = i === 0 && sv ? "pillow" : "banana", res = await Y.call("casinoRace", { nonce: "th" + i + Date.now(), race: r0.race, act: "throw", k: kind, p, key });
         log("丟", kind, p, res.ok === false ? res.reason : "收了");

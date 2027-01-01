@@ -8,17 +8,19 @@ const ROOT = path.resolve(__dirname, "../../..");
 
 walk(async () => {
   const load = p => import(pathToFileURL(path.join(ROOT, p)).href);
-  const { casRaceAt, casRaceSettle } = await load("shared/casino/race.js");
+  const { casRaceStepAt, casRaceSettle } = await load("shared/casino/race.js");
   const { PILLOW_PARTS } = await load("shared/core/config.js");
   const A = await screen("甲騎手", 1366, 650), B = await screen("乙騎手", 375, 740), C = await screen("丙騎手", 360, 640), ALL = [A, B, C];
   const race = () => doc("casinoRace/main").catch(() => null), chips = async X => (await X.wallet()).chips;
+  // 現在哪一步：照伺服器那一份算（場次照場上狀態走，決定 0306）
+  const atNow = async () => { const r = await race(); return r && r.start ? casRaceStepAt(r.race, r.start, r.sec, Date.now()) : {}; };
   const till = async (f, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await f(); if (v) return v; await sleep(400); } return null; };
   const freshBet = async () => {
-    const t = await till(async () => { const at = casRaceAt(Date.now()), r = await race(); return at.step === "bet" && at.until - Date.now() > (at.sec.bet - 5) * 1000 && r && r.race === at.race && r.odds && r.odds.pair; }, 220000);
+    const t = await till(async () => { const at = (await atNow()), r = await race(); return at.step === "bet" && at.until - Date.now() > (at.sec.bet - 5) * 1000 && r && r.race === at.race && r.odds && r.odds.pair; }, 220000);
     if (!t) throw new Error("等不到新的押注時間");
     return race();
   };
-  const stepIs = step => till(async () => casRaceAt(Date.now()).step === step, 200000);
+  const stepIs = step => till(async () => (await atNow()).step === step, 200000);
   const settled = async n => { const r = await till(async () => { const x = await race(); return x && x.race === n && x.settled ? x : null; }, 180000); if (!r) throw new Error("這場沒結算"); return r; };
   const q = s => `document.querySelector(${JSON.stringify(s)})`;
   const horse = p => `document.querySelector(".race-runs").children[${p}]`;
@@ -110,10 +112,10 @@ walk(async () => {
         } catch (e) { ck(`第 ${n} 場：${X.nick} 丟得了`, false, e.message); }
       }
       // 第 2 場：甲跑到壹半重新整理；第 3 場：丙斷網再接回來
-      if (n === 2) { const sec = await back(A), step = casRaceAt(Date.now()).step, t = await text(A, ".race-bottom"); ck("跑到壹半重新整理：接得回來、看得到自己的注", step === "run" && /不能丟/.test(t), `${sec} 秒回來、這時是 ${step}｜${t.slice(0, 60)}`); await A.shot("2_重整回來"); }
+      if (n === 2) { const sec = await back(A), step = (await atNow()).step, t = await text(A, ".race-bottom"); ck("跑到壹半重新整理：接得回來、看得到自己的注", step === "run" && /不能丟/.test(t), `${sec} 秒回來、這時是 ${step}｜${t.slice(0, 60)}`); await A.shot("2_重整回來"); }
       if (n === 3) {
         await net(C, true); await sleep(6000); await C.shot("3_斷網中"); await net(C, false);
-        await sleep(3000); const t = await text(C, ".race-bottom"); ck("跑到壹半斷網再接上：畫面接著走", !!t, `這時是 ${casRaceAt(Date.now()).step}｜${t.slice(0, 60)}`); await C.shot("3_接回來");
+        await sleep(3000); const t = await text(C, ".race-bottom"); ck("跑到壹半斷網再接上：畫面接著走", !!t, `這時是 ${(await atNow()).step}｜${t.slice(0, 60)}`); await C.shot("3_接回來");
       }
       for (const X of ALL) await X.shot(`${n}_跑`);
       const r = await settled(r0.race), order = r.run.order;
