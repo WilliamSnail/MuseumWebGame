@@ -231,7 +231,12 @@ T("舊記號沒寫哪種桌：記號還沒過期時不清（他可能坐在同�
   }
 });
 // ---------- 賽馬那桌（全館一場） ----------
-function race(W) { W.ctx.rnd = W.G.mulberry32(11); return W.G.casRaceRoomNew(); }
+// 先開好這一場、關掉「沒有旅客就自己來一兩位」：W.at 那一刻是看馬步，要靠邀的那位才站在跑道邊
+function race(W) {
+  W.ctx.rnd = W.G.mulberry32(11);
+  const st = W.G.casRaceRoomNew(); W.G.casRaceRoomAdvance(st, W.ctx, W.at - 1); st.autoRace = st.race;
+  return st;
+}
 const rstep = (W, st, uid, d, at) => W.G.casRaceRoomStep(st, W.ctx, uid, uid, d, at);
 function rinvite(W, st, uid, at) {
   for (let k = 0; k < 40; k++) {

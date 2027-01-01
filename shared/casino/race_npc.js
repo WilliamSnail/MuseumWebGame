@@ -47,7 +47,7 @@ export function casRaceNpcTidy(state, ctx, now, watched) {
 export function casRaceNpcDrop(state, ctx, now) {
   if (Object.keys(state.npcs).length || state.autoRace === state.race) return;
   state.autoRace = state.race;
-  const rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|racedrop`, casRaceDate(state.race))), free = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters);
+  const rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|racedrop`, casRaceDate(state.start))), free = npcCasInvitable(ctx.house, ctx.day, now, ctx.secret, ctx.npcList, ctx.counters);
   // 別桌約好的不半路帶走
   for (let i = free.length - 1; i >= 0; i--) if (npcMvWhere(ctx.house, free[i].id, now, RACE_PID, "race") !== "free") free.splice(i, 1);
   for (let k = 1 + Math.floor(rnd() * 2); k > 0 && free.length; k--) {
@@ -89,7 +89,7 @@ export function casRaceNpcCheer(state, ctx) {
   const here = Object.keys(state.npcs);
   if (here.length && !state.looked) { // 兩位看能力表（同壹位抽到兩次就壹位）
     state.looked = true;
-    const rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|look`, casRaceDate(state.race))), left = here.slice();
+    const rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|look`, casRaceDate(state.start))), left = here.slice();
     for (let k = 0; k < 2 && left.length; k++) casRaceSay(state, ctx, left.splice(Math.floor(rnd() * left.length), 1)[0], "look");
   }
   for (const [id, s] of Object.entries(state.npcs)) {
@@ -149,7 +149,7 @@ export function casRaceNpcBet(state, ctx) {
 // 跑的時候（決定 0268）：沒押的旅客，一場最多一位丟一樣，在第 2 或第 3 段。幫自己挺的那隻丟抱枕；那隻到了就丟香蕉皮給跑最前面的。
 // 用祕密種子抽，不動到決定結果的那一串。回 { id, uid, k, p } 或 null
 export function casRaceNpcLive(state, ctx) {
-  const C = NUM.casino.race, run = state.run, rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|racelive`, casRaceDate(state.race)));
+  const C = NUM.casino.race, run = state.run, rnd = mulberry32(secretSeed(`${ctx.secret}|${state.race}|racelive`, casRaceDate(state.start)));
   if (rnd() >= C.npcThrowP || state.things.some(t => t.npc && t.beat != null)) return null;
   if (run.beats.length !== C.segBeats * (1 + Math.floor(rnd() * 2))) return null;
   const free = Object.keys(state.npcs).filter(id => !state.bets.some(b => b.uid === casRaceNpcUid(id)));

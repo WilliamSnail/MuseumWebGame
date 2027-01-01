@@ -91,10 +91,10 @@ test("跑完到領獎：三種長度都沒有停住超過 1 秒；第四、五�
 });
 
 test("白天晚上：看開場那一刻台灣幾點，六點換；同一場從頭到尾一樣", async () => {
-  const { skyOf } = await import("../../web/src/rooms/casino/race_hall.js"), { casRaceAt } = await import("../../shared/casino/race.js"), day = Date.UTC(2026, 11, 26) - 8 * 3600000, sky = ms => skyOf({ until: casRaceAt(ms).until });
-  [[5, "night"], [7, "day"], [17, "day"], [19, "night"], [0, "night"], [23, "night"]].forEach(([hour, want]) => assert.strictEqual(sky(day + hour * 3600000), want, hour + " 點"));
-  // 跨過傍晚六點的那一場：每一步都跟開場一樣
-  const six = casRaceAt(day + 18 * 3600000 - 1000), seen = new Set(); for (let ms = six.start; casRaceAt(ms).race === six.race; ms += 1000) seen.add(sky(ms)); assert.deepStrictEqual([...seen], ["day"]);
+  const { skyOf } = await import("../../web/src/rooms/casino/race_hall.js"), day = Date.UTC(2026, 11, 26) - 8 * 3600000; // 伺服器給開場時間（決定 0306）
+  [[5, "night"], [7, "day"], [17, "day"], [19, "night"], [0, "night"], [23, "night"]].forEach(([hour, want]) => assert.strictEqual(skyOf({ start: day + hour * 3600000, until: day + hour * 3600000 + 30000 }), want, hour + " 點"));
+  // 跨過傍晚六點的那一場：看開場時間，不看這一步什麼時候結束
+  assert.strictEqual(skyOf({ start: day + 18 * 3600000 - 1000, until: day + 18 * 3600000 + 60000 }), "day");
 });
 test("上坡、下坡：畫成一階一階，每階靠高的那邊亮、過了邊變暗；平的路沒有", async () => { // 朝鏡頭的直坡只看得到路面，整段一個顏色會像平的（翊文 12-27）
   await open(); const { makeCourse } = await import("../../web/src/rooms/casino/race_course.js"), { CAS_TRACK_VER } = await import("../../shared/casino/race_track.js"), ver = CAS_TRACK_VER;
