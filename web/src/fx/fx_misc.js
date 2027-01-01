@@ -178,19 +178,24 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     return [.5, .2, .8].some((k) => { const n = document.elementFromPoint(x, Math.min(H - 1, Math.max(0, r.top + r.height * k))); return n && (e === n || e.contains(n) || w.contains(n)); });
   }
   let dodgeTimer = 0;
-  export const dodgeToasts = () => { if (toastWrap) dodge(toastWrap); }; // 量一次要多久用（shot --measure）
+  export const dodgeToasts = () => { if (toastWrap) { toastWrap._sig = ''; dodge(toastWrap); } }; // 量一次要多久用（shot --measure）
   function dodge(w) {
     if (!w.isConnected || !w.offsetHeight) return;
     const now = parseFloat(w.dataset.dy) || 0, r = w.getBoundingClientRect(), H = window.innerHeight, list = around(w, r);
+    const sig = [H, r.left, r.top, r.width, r.height, ...list.flatMap((x) => [x.r.left, x.r.top, x.r.width, x.r.height])].map(Math.round).join();
+    if (sig === w._sig) return; // 跟上次比什麼都沒動
+    w._sig = sig;
     // 現在這個位置沒蓋到東西就不動（平常走到這裡就結束）
     if (r.top >= 0 && r.bottom <= H && !list.some((x) => x.r.bottom > r.top && x.r.top < r.bottom && onTop(w, x))) return;
-    const dy = toastShift({ left: r.left, right: r.right, top: r.top - now, bottom: r.bottom - now }, list.filter((x) => onTop(w, x)).map((x) => x.r), H);
+    const box = { left: r.left, right: r.right, top: r.top - now, bottom: r.bottom - now }, all = list.map((x) => x.r);
+    let dy = toastShift(box, all, H); // 先只比位置：找得到完全沒東西的地方就用它，不用做命中檢查
+    if (all.some((x) => x.bottom > box.top + dy && x.top < box.bottom + dy)) dy = toastShift(box, list.filter((x) => onTop(w, x)).map((x) => x.r), H);
     if (dy !== now) { w.dataset.dy = dy; w.style.translate = dy ? '0 ' + dy + 'px' : ''; }
   }
   // 畫面會重畫、會捲動：提示還在的時候一直看著
   function watchToasts(w) {
     dodge(w);
-    if (!dodgeTimer) dodgeTimer = setInterval(() => { if (!w.isConnected || !w.children.length) { clearInterval(dodgeTimer); dodgeTimer = 0; w.dataset.dy = 0; w.style.translate = ''; return; } dodge(w); }, 300);
+    if (!dodgeTimer) dodgeTimer = setInterval(() => { if (!w.isConnected || !w.children.length) { clearInterval(dodgeTimer); dodgeTimer = 0; w.dataset.dy = 0; w.style.translate = ''; w._sig = ''; return; } dodge(w); }, 300);
   }
   const armToast = (t) => { clearTimeout(t._fxT); t._fxT = setTimeout(() => dismissToast(t), t._ms); };
   // 放不下的先等（is-wait），等的時候不算時間；有一則收掉就再排一次（12-24：手機賭場兩則一起來，會壓到「發牌」）
