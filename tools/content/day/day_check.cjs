@@ -197,6 +197,8 @@ function strictIssues({ p, day, wk, ledger, opts = {}, src }) {
   E.push(...scriptIssues({ p, day, ledger })); // 規劃寫好的劇本
   { const X = ledger && ledger.extend && ledger.extend.weeks && ledger.extend.weeks[p.week], must = X && X.script && fixedLines(X.script[`d${n}`]); E.push(...ticIssues(p.week, day, must).map(e => `${f}：${e}`)); } // 同一招太多次（12-18）
   if (src !== undefined) E.push(...newsIssues({ p, srcText: src })); // 時事（src＝這週的靈感來源.md；沒傳就不查，測試用）
+  // market 的白話版（排程說明 一之十）：原本只有 world:news 指令查，手寫 json 就繞過了
+  if (src !== undefined && asList(day.market).length && p.date >= require("./week_check.cjs").MARKET_V2 && !require("../world/world_news.cjs").plainText(src, n)) E.push(`content/weeks/${p.week}/靈感來源.md 的「## d${n}」要有白話版：一則一行「- 白話（market 第 N 則）：…」`);
   // 週日：結局書、主線章節書、疑點簿 answer
   if (n === 7) {
     const books = asList(day.books);
