@@ -77,6 +77,7 @@ export function dcBjText(v, o = {}) {
   if (o.note) L.push(o.note);
   L.push(dcText("bjHead", { bet: dcNum(r.bet) }));
   L.push(dcText("bjYou", { cards: cardsText(r.player.cards), total: r.player.total }));
+  if (r.split) L.push(dcText("bjYou", { cards: cardsText(r.split.cards), total: r.split.total })); // 拆牌的第二手（決定 0305）
   L.push(done ? dcText("bjDealerDone", { cards: cardsText(r.dealer.cards), total: r.dealer.total }) : dcText("bjDealer", { cards: cardsText(r.dealer.cards) }));
   if (!done && r.warped) L.push(DC_TEXT.bjWarp);
   if (done && r.out) {
