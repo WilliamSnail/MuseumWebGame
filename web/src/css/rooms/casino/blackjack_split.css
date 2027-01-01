@@ -56,7 +56,7 @@
   .seats-seat.split-pair .blackjack-pair { margin-top: -14px; }
   .seats-seat.split-pair.at-lu .blackjack-pair, .seats-seat.split-pair.at-ll .blackjack-pair { transform: translateX(8px); }
   .seats-seat.split-pair.at-lu .blackjack-spot, .seats-seat.split-pair.at-ll .blackjack-spot { left: calc(100% + 14px); } /* 兩手比名牌寬，籌碼讓開 */
-  .seats-area > .blackjack-sum { top: 41%; }
+  .seats-area > .blackjack-sum { top: 41%; left: 54%; }
   .blackjack-said { top: 43%; }
   .seats-seat.split-pair.at-rl .blackjack-pair, .seats-seat.split-pair.at-ru .blackjack-pair { transform: translateX(-2px); }
   .seats-seat.split-pair.at-rl .blackjack-spot { margin-right: 6px; }
