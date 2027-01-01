@@ -35,7 +35,7 @@ import { keep, keepKids, swapKids } from "./casino_keep.js";
 import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { slotMachine } from "./ui_casino_slot.js";
-import { handName, splitHands, splitKey, splitSum } from "./ui_casino_split.js";
+import { coverTillFinish, handName, splitHands, splitKey, splitSum } from "./ui_casino_split.js";
 import { actKeys, betOf, betRail, betSpot, blackjackTable, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
 import { markWait, waitIn } from "./casino_mark.js";
@@ -501,7 +501,8 @@ async function move(kind) {
     if (kind === "hit") {
       const h2 = r0.split && r0.at ? v.split : v.player, c = h2.cards[h2.cards.length - 1]; // 拆了的：牌發給正在打的那手
       S.fresh = v.split ? null : v.player.cards.length - 1;
-      if (v.split) { S.round = v.state === "done" ? S.round : v; casSfx("hit"); draw(); await pace(BJ_PACE.hit); }
+      coverTillFinish(S, v);
+      if (v.split) { casSfx("hit"); draw(); await pace(BJ_PACE.hit); }
       else { S.hideLast = true; draw(); casSfx("hit"); await pace(BJ_PACE.hit); S.hideLast = false; draw(); } // 你要的那張單獨翻
       say([`您收到壹張明牌：${casCardName(c)}，目前總點數為 ${h2.total}`]);
       if (v.state === "done") await pace(BJ_PACE.hit);

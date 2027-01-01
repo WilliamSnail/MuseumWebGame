@@ -34,6 +34,10 @@ export function splitPair(d) {
   return h("div", { class: "blackjack-pair" }, d.hands.map((x, i) => h("div", { class: "blackjack-seat blackjack-row" + (d.on === i ? " on" : ""), dataset: { uid: `${d.uid}-${i}` }, style: `--n:${Math.max(2, x.cards.length)}`, role: "group", "aria-label": `${NAME[i]}，${points(x)}` },
     h("div", { class: "blackjack-hand" }, d.draw(x.cards, i)), h("b", { class: "blackjack-pt" + (over21(x) ? " bust" : "") }, over21(x) ? "爆" : String(x.total)))));
 }
+// 同桌座位小牌上的錢。拆了的寫兩手合起來的：輸、贏看淨額，打平寫退回多少
+export const seatMoney = x => (x.out.kind === "lose" ? `輸 ${casNum(x.split ? -x.out.net : x.bet)}` : x.out.kind === "push" ? `退回 ${casNum(x.split ? x.out.payout : x.bet)}` : `贏 ${casNum(x.out.net)}`);
+// 單人按「要牌」就打完時，伺服器給的牌局已經結束。翻牌演出（finish）開始前莊家的暗牌要先蓋著，不然結果會先露出來
+export function coverTillFinish(s, v) { if (v.state === "done") s.shown = 0; }
 // 兩手合起來：淨賺多少
 export function splitSum(outs) {
   const net = outs.reduce((n, o) => n + (+o.net || 0), 0);
