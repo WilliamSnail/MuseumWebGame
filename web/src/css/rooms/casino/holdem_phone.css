@@ -2,8 +2,10 @@
    由上到下：對手壹排（名牌、牌、下注上下對齊）→ 底池 → 公共牌 → 說的話 → 自己的牌（最大）→ 下注台。
    位子不可以用 transform 擺：立體的桌子照元件的位置放東西。底池那疊籌碼的大小照舊（66×38，矮手機 66×32），不要縮。
    --opp＝對手那排到哪；--top＝底池從哪開始；--cw＝公共牌多寬；--mw＝自己的牌多寬 */
-.seats-room:has(> .hd-p:not(:has(.hd-lvs))) { --rail: 196px; }
-.seats-room:has(> .hd-p.hd-raising) { --rail: 304px; }
+.seats-room:has(> .hd-p:not(:has(.hd-lvs))) { --rail: 214px; }
+.seats-room:has(> .hd-p.hd-raising) { --rail: 272px; }
+.hd-felt.hd-felt.hd-p.hd-raising { --cw: min(46px, 13cqw); --mw: min(66px, 19cqw); }
+.hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > .seats-cards { display: none; }
 .hd-felt.hd-felt.hd-p { --pw: min(62px, 20% - 3px); --opp: 152px; --cw: min(54px, 15cqw); --mw: min(92px, 25cqw); }
 .hd-p .seats-area { --top: calc(var(--opp) + max(0px, (100cqh - 450px) / 2)); }
 
@@ -14,7 +16,7 @@
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-top { left: calc(50% - var(--pw) / 2); }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-ru { left: calc(75% - var(--pw) * 3 / 4 - 1px); }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-rl { left: calc(100% - var(--pw) - 2px); }
-.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-plate { order: 0; width: var(--pw); height: 70px; min-height: 0; margin: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0; border: 1.5px solid var(--accent); border-image: none; border-radius: 10px; background: linear-gradient(#3A2317, #22130B); box-shadow: 0 3px 8px rgba(0, 0, 0, .45); filter: none; }
+.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-plate { order: 0; width: 100%; height: 70px; min-height: 0; margin: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0; border: 1.5px solid var(--accent); border-image: none; border-radius: 10px; background: linear-gradient(#3A2317, #22130B); box-shadow: 0 3px 8px rgba(0, 0, 0, .45); filter: none; }
 .hd-felt.hd-felt.hd-p .seats-seat.turn:not(.at-me) > .seats-plate { background: linear-gradient(#FFE9AE, #D9A943); border-color: #FFF0B8; box-shadow: 0 0 10px 2px #FFD977; }
 .hd-felt.hd-felt.hd-p .seats-seat.dim > .seats-plate { filter: brightness(.72); }
 .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-face { width: 30px; height: 30px; flex: none; }
@@ -131,7 +133,7 @@
 .hd-felt.hd-p .seats-seat.at-me > .hdi-tag { top: -14px; }
 
 /* ---------- 攤牌：牌型在牌下面，名字和輸贏壹直看得到 ---------- */
-.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .seats-cards { --w: 30px; width: var(--pw); }
+.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .seats-cards { --w: 30px; width: 100%; }
 .hd-felt.hd-felt.hd-p .hd-done:not(.at-me) .cas-hand .cas-card + .cas-card { margin-left: calc(var(--pw) - var(--w) * 2); }
 .hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-state:not(.seats-going) { display: block; order: 2; width: max-content; max-width: none; padding: 0 4px; font-size: var(--type-tiny); line-height: 1.5; }
 .hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .blackjack-spot { display: none; }
@@ -142,8 +144,8 @@
 
 /* ---------- 矮的手機（360×640） ---------- */
 @media (max-width: 760px) and (max-height: 690px) {
-  .seats-room:has(> .hd-p:not(:has(.hd-lvs))) { --rail: 166px; }
-  .seats-room:has(> .hd-p.hd-raising) { --rail: 262px; }
+  .seats-room:has(> .hd-p:not(:has(.hd-lvs))) { --rail: 180px; }
+  .seats-room:has(> .hd-p.hd-raising) { --rail: 250px; }
   .hd-felt.hd-felt.hd-p { --opp: 130px; --cw: min(44px, 13cqw); --mw: min(64px, 19cqw); }
   .hd-p .seats-area { --top: calc(var(--opp) + max(0px, (100cqh - 370px) / 2)); }
   .seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 23px; gap: 2px; top: 5px; }
