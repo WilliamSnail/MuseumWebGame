@@ -10,16 +10,18 @@ test("換步後一秒內不收：連按兩下不會跳過下注", async () => {
   readyTake(r, cheer, bet, null, 11000);
   assert.strictEqual(readyPress(r, bet, 0, 11300), "ignore");
   assert.strictEqual(readyPress(r, bet, 1, 11999), "ignore", "押了的也一樣");
-  assert.strictEqual(readyPress(r, bet, 1, 12000), "on");
+  assert.strictEqual(readyPress(r, bet, 1, 12000), "ignore", "過了一秒，但手沒停過");
+  assert.strictEqual(readyPress(r, bet, 1, 12700), "on", "停手 0.7 秒");
+  assert.strictEqual(readyPress(r, bet, 1, 12750), "on", "解開以後照常");
 });
 
-test("押那步沒押的人要按兩下：0.4 秒內不算，3 秒後變回來，押了注就不用", async () => {
+test("押那步沒押的人要按兩下：手沒停 0.7 秒不算，3 秒後變回來，押了注就不用", async () => {
   const { readyNew, readyTake, readyPress, readySay, SURE_MS } = await load(), r = readyNew(), bet = view("bet");
   readyTake(r, null, bet, null, 0);
   assert.strictEqual(readyPress(r, bet, 0, 5000), "sure"); r.sureAt = 5000;
   assert.strictEqual(readySay(r, bet, 0, 5100), "沒押，再按壹次才算");
-  assert.strictEqual(readyPress(r, bet, 0, 5300), "ignore");
-  assert.strictEqual(readyPress(r, bet, 0, 5400), "on");
+  assert.strictEqual(readyPress(r, bet, 0, 5600), "ignore");
+  assert.strictEqual(readyPress(r, bet, 0, 6300), "on", "離上一下滿 0.7 秒");
   assert.strictEqual(readyPress(r, bet, 0, 5000 + SURE_MS), "sure", "過了要重來");
   assert.strictEqual(readyPress(r, bet, 1, 5100), "on", "中間押了注，按一次就算");
   readyTake(r, bet, view("run"), null, 5500);
@@ -53,4 +55,19 @@ test("押那步提早結束才算大家按好了；時間到的照原本", async
   readyTake(timeUp, view("bet", 1, 2, 7, 20000), view("run"), null, 20100);
   assert.strictEqual(cut.cut, 7);
   assert.strictEqual(timeUp.cut, null);
+});
+
+test("看馬一路連點過來，點多久都不會送出；停手一秒再點，才出現「確定？」", async () => {
+  const { readyNew, readyTake, readyPress, readySure } = await load(), r = readyNew(), cheer = view("cheer", 0, 1), bet = view("bet", 0, 1);
+  readyTake(r, null, cheer, null, 0);
+  let now = 5000, v = cheer;
+  for (let i = 0; i < 40; i++, now += 150) { // 6 秒
+    if (i === 2) { v = bet; readyTake(r, cheer, bet, null, now); }
+    const what = readyPress(r, v, 0, now);
+    if (v === bet) assert.strictEqual(what, "ignore", "第 " + i + " 下");
+  }
+  now += 1000;
+  assert.strictEqual(readyPress(r, bet, 0, now), "sure"); r.sureAt = now;
+  assert.strictEqual(readySure(r, bet, 0, now), true);
+  for (let i = 1; i <= 30; i++) { now += 150; const what = readyPress(r, bet, 0, now); if (what === "sure") r.sureAt = now; assert.notStrictEqual(what, "on", "確定？之後連點"); }
 });
