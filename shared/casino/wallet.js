@@ -11,7 +11,7 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { CAS_ACH, CAS_MENU, CAS_PACKS, CAS_PROPS, CAS_TEXT } from "./text.js";
-import { casBetCheck, casBonusPct, casFill, casHit, casNewRound, casNum, casRoundView, casShuffle, casStand } from "./core.js";
+import { casBetCheck, casBonusPct, casCanSplit, casFill, casFinish, casHit, casNewRound, casNum, casPlay, casRoundView, casShuffle, casStake, casStand } from "./core.js";
 import { RNG, addDays, clampN, gainSan, hashStr, isFree, limitedHome } from "../core/logic_base.js";
 import { weekIndex } from "../core/logic_base.js";
 import { eventLive } from "../story/events.js";
@@ -297,13 +297,14 @@ export function casThemeAch(w, P, day) {
 // round：casFinish 過的一局（有 out）。ctx：{ day, withOthers（跟館友同桌）, allin }。同一局只算一次（round.settled）
 export function casSettle(w, house, round, ctx = {}) {
   if (!round.out || round.settled) return { ok: false, already: true, ach: [], lines: [] };
-  const o = round.out, st = w.st, before = house.bankroll;
+  const o = round.out, st = w.st, before = house.bankroll, stake = casStake(round);
+  const hands = round.outs ? [[round.outs[0], round.bet], [round.outs[1], round.split.bet]] : [[o, round.bet]]; // 拆牌：爆牌、過五關照每手算
   round.settled = true;
   w.chips += o.payout;
-  casHouseMove(house, "bj", round.bet - o.payout);
+  casHouseMove(house, "bj", stake - o.payout);
   casInUsed(w, house, "bj", ctx.day); // 館內股票：今天有這個人打過牌（壹人壹天只算壹次）
-  casInSpent(w, house, "bj", ctx.day, round.bet); // 營收：這壹手的注（每人每天封頂，決定 0087）
-  if (o.payout > round.bet) casPayAdd(house, ctx.day, o.payout - round.bet); // 今天賠付了多少（莊家吃緊／破產時有上限）
+  casInSpent(w, house, "bj", ctx.day, stake); // 營收：這壹手的注（每人每天封頂，決定 0087）
+  for (const [h, bet] of hands) if (h.payout > bet) casPayAdd(house, ctx.day, h.payout - bet); // 今天賠付了多少（莊家吃緊／破產時有上限）
   house.hands++;
   casCount(house, "bjHands");
   st.hands++;
@@ -312,19 +313,29 @@ export function casSettle(w, house, round, ctx = {}) {
   if (win) { st.wins++; st.streak++; st.lstreak = 0; st.bestWin = Math.max(st.bestWin, st.streak); }
   else if (o.kind === "lose") { st.losses++; st.lstreak++; st.streak = 0; st.bestLose = Math.max(st.bestLose, st.lstreak); }
   else st.pushes++;
-  if (o.why === "bust") st.busts++;
-  if (o.why === "dealerBust") st.dealerBusts++;
+  st.busts += hands.filter(([h]) => h.why === "bust").length;
+  if (hands.some(([h]) => h.why === "dealerBust")) st.dealerBusts++;
   if (o.kind === "blackjack") st.blackjacks++;
-  if (o.kind === "charlie") st.charlies++;
+  const charlies = hands.filter(([h]) => h.kind === "charlie").length;
+  st.charlies += charlies;
   if (win && round.allin) st.allinWins++;
   if (win && before >= 0 && house.bankroll < 0) st.houseBroke++;
   if (ctx.withOthers) st.tables++;
-  casWkHand(w, { kind: o.kind, why: o.why, withOthers: !!ctx.withOthers }); // 每週收藏的統計（決定 0042）
+  casWkHand(w, { kind: o.kind, why: hands.some(([h]) => h.why === "dealerBust") ? "dealerBust" : o.why, charlies, withOthers: !!ctx.withOthers }); // 每週收藏的統計（決定 0042）
   st.chipsMax = Math.max(st.chipsMax, w.chips);
   const lines = [];
   if (win) lines.push(casFill(CAS_TEXT.houseLost, { n: casNum(o.net) }));
-  else if (o.kind === "lose") lines.push(casFill(CAS_TEXT.houseGot, { n: casNum(round.bet) }));
+  else if (o.kind === "lose") lines.push(casFill(CAS_TEXT.houseGot, { n: casNum(-o.net) }));
   return { ok: true, ach: casAchCheck(w, ctx.day), lines, houseBroke: house.bankroll < 0 };
+}
+
+// 打贏的券：贏的每一手各抽一次（機率本來就跟注成正比）
+export const casWinTickets = (w, x) => (x.outs ? [[x.outs[0], x.bet], [x.outs[1], x.split.bet]] : [[x.out, x.bet]]).filter(([h]) => ["win", "blackjack", "charlie"].includes(h.kind)).map(([, bet]) => casWinTicket(w, bet)).some(Boolean);
+// 現在能不能拆（決定 0305）：牌拆得開、身上夠再押一份、今天賠得起兩份
+export function casSplitOk(x, key, w, house, day) {
+  if (!w || !casCanSplit(x, key) || !(w.chips >= x.bet)) return false;
+  const left = casPayLeft(house, day);
+  return left === Infinity || left >= 2 * x.bet * NUM.casino.risk.betMult;
 }
 
 // ---------- 每日任務、每週積分的籌碼（決定 0146，翊文 11-20：從博物館資金出） ----------
@@ -746,6 +757,17 @@ export function casStepStand(ctx, seq) {
   const m = casStand(ctx.round, seq);
   return m.ok ? casAfterMove(ctx) : m;
 }
+export function casStepSplit(ctx, seq) {
+  const { w, house, round: r, day } = ctx;
+  if (!r) return { ok: false, reason: "還沒開始發牌" };
+  if (r.state !== "playing") return { ok: false, reason: "這壹手已經打完了" };
+  if (seq !== r.seq) return { ok: false, reason: "畫面不是最新的，再看壹下" };
+  if (!casSplitOk(r, "player", w, house, day)) return { ok: false, reason: "這手不能拆" };
+  r.seq++;
+  w.chips -= r.bet;
+  if (casPlay(r, "player", r.deck, "split")) casFinish(r);
+  return casAfterMove(ctx);
+}
 function casAfterMove(ctx) {
   const { w, house, round, day } = ctx;
   let settle = null, ticket = false;
@@ -756,9 +778,11 @@ function casAfterMove(ctx) {
       settle.streak = sk.lines;
       if (sk.changed) ctx.saveDirty = true; // 心情、理智寫進存檔，同一個交易
     }
-    ticket = settle.ok && round.out && ["win", "blackjack", "charlie"].includes(round.out.kind) && casWinTicket(w, round.bet);
+    ticket = settle.ok && !!round.out && casWinTickets(w, round);
   }
-  return { ok: true, round, view: casRoundView(round, ctx.viewer || ""), settle, ticket };
+  const view = casRoundView(round, ctx.viewer || "");
+  if (round.state === "playing" && casSplitOk(round, "player", w, house, day)) view.canSplit = true;
+  return { ok: true, round, view, settle, ticket };
 }
 
 // ---------- 每週收藏（決定 0042；規則在 casino/week.js，這裡接劇情的週和存檔） ----------
