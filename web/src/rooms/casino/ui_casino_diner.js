@@ -283,7 +283,7 @@ function rgSection(S) {
   const group = (title, rows, tip) => (rows.length ? [h("h4", null, title, tip ? h("small", null, tip) : null), h("ul", { class: "dn-cards" + (rows[0].watch ? " dn-watches" : "") }, rows.map(x => rgCard(x, S)))] : null);
   return h("section", { class: "dn-tk dn-rgs" }, h("h3", null, "戒指、手錶", h("small", null, "德州的賭神版戴")),
     h("p", { class: "dn-rule" }, "戒指、手錶可以各戴壹只，別人看得到。買壹次永久，不能賣回，也不能送。轉戒指的時候，卡片上寫的旅客比較會信。旅客壹天理戒指的次數有限；自己有下注的那手轉才有用。"),
-    group("戒指", list.filter(x => !x.watch)), group("手錶", list.filter(x => x.watch), "可以跟巧克力加在壹起"));
+    group("戒指", list.filter(x => !x.watch)), group("手錶", list.filter(x => x.watch), "可以跟朱古力加在壹起"));
 }
 function buyRing(x) {
   const id = "tk-" + ringKey(x.k), S = casinoState(); // tk-：托盤上用道具那套立體（casino_diner_3d.js）

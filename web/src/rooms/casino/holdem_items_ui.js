@@ -22,7 +22,7 @@ const inkN = () => (NUM.casino.holdem.items || {}).ink || {};
 const westN = () => ((NUM.casino.holdem.items || {}).westCards > 1 ? "兩" : "壹"); // 隱形眼鏡看幾張：跟著規則走
 // 名字、短名、立體小圖、小卡上的說明（手機要兩行放得下）、按鈕上的字
 export const ITEMS = {
-  choco: { name: "巧克力", short: "巧克力", fx: () => `加${secs()}秒`, icon: itemPic("choco"), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
+  choco: { name: "朱古力", short: "朱古力", fx: () => `加${secs()}秒`, icon: itemPic("choco"), say: () => [`這次多 ${secs()} 秒。`, "全桌看得到。"], go: "吃壹塊" },
   ring: { name: "玉尾戒", short: "玉尾戒", fx: () => "給人看", icon: itemPic("ring"), say: () => ["把戒指轉給全桌看。"], go: "轉壹下" },
   us: { name: "有框佩晶體顯影眼鏡", sub: "漂亮國過時款", short: "有框眼鏡", tiny: "有框", fx: () => "看壹張", icon: itemPic("us"), say: () => ["看對手壹張底牌，全桌看得到。", "看到的不壹定是真的。"], go: "戴上" },
   west: { name: "隱形佩晶體顯影眼鏡", sub: "德國佩卡最新款", tag: "上個月剛問世的最新科技", short: "隱形眼鏡", tiny: "隱形", fx: () => `看${westN()}張`, icon: itemPic("west"), say: () => [`看對手${westN()}張底牌。`, "打完只說有人戴過，不說是誰。"], go: "戴上" },
@@ -142,7 +142,7 @@ function overCard(card, cls, kid) {
     el.style.left = c.left - o.left + "px"; el.style.top = c.top - o.top + (c.height - tall) / 2 + "px";
   });
 }
-const PUB = { meta: () => "問了眼鏡", choco: () => "吃巧克力", ring: () => "轉戒指", watch: () => "看手錶", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
+const PUB = { meta: () => "問了眼鏡", choco: () => "吃朱古力", ring: () => "轉戒指", watch: () => "看手錶", us: e => `看了 ${e.toNick} 的牌`, swap: () => "搓牌換了牌" };
 // 畫完才量得到位置
 const under = (tag, card) => requestAnimationFrame(() => {
   const c = card.getBoundingClientRect(), t = tag.getBoundingClientRect();
