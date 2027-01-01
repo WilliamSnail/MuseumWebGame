@@ -6,6 +6,7 @@
 //   --measure "一段 JS"   每種大小量一次，印出回傳的東西。--full 照整頁（連捲不到的）。--wait 毫秒（預設 4000）。--chrome-arg 加瀏覽器的啟動參數
 //   --film "按下去的 JS" [--sec 3] [--clip ".altar"] [--frames 16]   動畫連拍：按下去以後連照幾秒，拼成一張格子圖（每格寫第幾秒）；頁面有錯會印出來。立體的（three.js）會自動開 WebGL
 //   --join 800   照完再把每種大小並排成壹張（拼圖、對照，高 800），存成 資料夾/並排.png。已經有的圖：npm run shot -- --join 800 舊.png 新.png --out 前後.png
+//   --cpu 4  量之前把 CPU 放慢 4 倍（配 --measure）
 //   --igpu 在 Homelab-testbed 用內顯畫（拍得出立體桌）。--serve 自己開網頁，網址只寫 ?…#畫面，& 寫成 ~
 // 一次三種大小以上、或 --film 會排隊（heavy.cjs）
 // 寬 900 以下模擬觸控手機，以上照電腦。只准 localhost。要登入才看得到的用同資料夾的 shot_login.cjs（它也是叫這支）。
@@ -51,7 +52,7 @@ async function joinSheet(B, files, high, file) {
 const code = s => (/\.js$/.test(s) && fs.existsSync(s) ? fs.readFileSync(s, "utf8") : s);
 
 async function main(args) {
-  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg|film|sec|clip|frames|join)$/.test(a) ? [i, i + 1] : [])));
+  const val = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, all = k => args.flatMap((a, i) => (a === k ? [args[i + 1]] : [])), used = new Set(args.flatMap((a, i) => (/^--(size|sizes|out|dir|js|measure|wait|chrome-arg|film|sec|clip|frames|join|cpu)$/.test(a) ? [i, i + 1] : [])));
   const free = args.filter((a, i) => !used.has(i) && !a.startsWith("--")), high = +(val("--join") || 0), target = free[0]; if (args.includes("--join") && !(high >= 100)) throw new Error("--join 後面要寫高度，例如 --join 800");
   if (high && free.length && free.every(a => /\.png$/i.test(a))) { const B = await U.openBrowser(true, []); try { await joinSheet(B, free, high, path.resolve(val("--out") || path.join(os.tmpdir(), "shot_out", "並排.png"))); } finally { B.close(); } return; }
   if (!target) throw new Error('用法：npm run shot -- "http://localhost:5287/#lobby" [--size p375,d1366] [--out 資料夾]');
@@ -70,6 +71,7 @@ async function main(args) {
       await sleep(wait);
       await B.evaluate("document.body.classList.add('orient-skip')"); if (/^#(casino|bank|pass|crate)/.test(url.hash)) { await B.evaluate(U.DISMISS); await sleep(300); } // 第一次進來的說明卡先關掉
       for (const c of js) { await B.evaluate(c); await sleep(700); }
+      if (val("--cpu")) await B.send("Emulation.setCPUThrottlingRate", { rate: +val("--cpu") }); // 量花多久時間用（--measure）
       if (film) { const f = outPath(out, s, sizes.length > 1), n = await filmSheet(B, s, film, { sec: +(val("--sec") || 3), clip: val("--clip"), frames: +(val("--frames") || 16), file: f }); console.log(`${s.w}x${s.h}：${f}　${n}`); continue; }
       const got = measure ? await B.evaluate(measure) : undefined, r = await B.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: args.includes("--full") }), f = outPath(out, s, sizes.length > 1);
       fs.writeFileSync(f, Buffer.from((r.result || r).data, "base64")); console.log(`${s.w}x${s.h}：${f}${got === undefined ? "" : "　" + (typeof got === "string" ? got : JSON.stringify(got))}`); for (const x of B.takeErrors().slice(0, 5)) console.log(`  ⚠ 頁面程式出錯：${x}`);

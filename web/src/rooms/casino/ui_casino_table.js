@@ -310,7 +310,7 @@ const KINDS = { win: "贏了", blackjack: "黑傑克！", charlie: "五張過關
 const hiding = () => !!(T && T.stage && T.stage.out); // 結果還在演：先不說輸贏
 const outMoney = x => (x.out.kind === "lose" ? `輸 ${casNum(x.bet)}` : x.out.kind === "push" ? `退回 ${casNum(x.bet)}` : `贏 ${casNum(x.out.net)}`);
 const outWord = x => (x.out.kind === "lose" && x.out.why === "bust" ? "爆牌" : KINDS[x.out.kind] || "");
-const pointsOf = (n, big) => (big ? scoreTag(n, "點") : n ? h("b", { class: "seats-score", "aria-label": n + " 點" }, String(n)) : null);
+const pointsOf = (n, big) => (big ? scoreTag(n, "點") : n ? h("b", { class: "seats-score", "data-keep": "", "aria-label": n + " 點" }, String(n)) : null);
 // 自己坐下面，其他人照入座的順序從左下往順時針排
 const SPOTS = ["ll", "lu", "rl"];
 function seatCard(x, v, spot) {
@@ -332,7 +332,7 @@ function dealerSeat(s, v) {
 // 桌緣那壹條：下注、要牌停牌、等別人、結果，高度都壹樣，桌子不會跳
 function railParts(s, v, me) {
   const say = t => h("p", { class: "seats-tip" }, t), turn = v.phase === "play" && me && v.turn === me.uid && me.st === "play";
-  const clock = h("p", { class: "cas-count" + (turn || (v.phase === "bet" && me && !me.bet) ? " mine" : ""), role: "timer" }, countText(v));
+  const clock = h("p", { class: "cas-count" + (turn || (v.phase === "bet" && me && !me.bet) ? " mine" : ""), "data-keep": "", role: "timer" }, countText(v));
   if (v.thinking) return [clock, say("點壹下桌子，直接看結果")];
   if (s.stage) return [clock, say("點壹下桌子可以跳過")];
   // 還沒坐下（滿桌）：在等旅客讓位、或可以按坐下

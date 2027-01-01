@@ -69,6 +69,30 @@ const TALK = `const box = e => e.getBoundingClientRect(), hit = (a, b) => Math.m
   for (const [q, name] of [[".hd-board > *", "公共牌"], [".hd-pot > span", "底池"], [".hd-felt .seats-rail button", "按鈕"], [".hd-felt .at-me .hd-row", "自己的牌"], [".hd-felt .seats-plate", "名牌"], [".seats-bub", "別的泡泡"]]) for (const x of document.querySelectorAll(q)) for (const b of bubs) if (b !== x && hit(box(b), box(x))) throw new Error("「" + b.textContent + "」蓋到" + name);
   for (const b of bubs) { const r = box(b); if (r.left < felt.left - 2 || r.right > felt.right + 2 || r.left < 0 || r.right > innerWidth) throw new Error("「" + b.textContent + "」超出桌子"); }`;
 
+// 提示不蓋住能按的東西（翊文 01-01）：先跳一則長的，再兩則一起來，量跟按得到的鈕有沒有疊到。平常看畫面不跳提示，網址要帶 &notice
+const TOASTED = `const { note } = await import("/src/core/ui_dom.js"), LONG = "（測試）現在沒有館友在線，館裡也沒有旅客能邀（晚點再來看看）";
+  for (const texts of [[LONG], [LONG, "領到了：靈感 +1"]]) {
+    document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700);
+    texts.forEach(t => note(t, "good")); await until(() => has(".fx-toast.is-in:not(.is-wait)"), "提示跳出來"); await Z(900);
+    const W = document.querySelector(".fx-toasts"), shown = [...document.querySelectorAll(".fx-toast.is-in:not(.is-wait)")];
+    if (!shown.length) throw new Error("提示沒跳出來");
+    const press = [...document.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button], [role=tab]')].filter(e => { const b = e.getBoundingClientRect(); return !W.contains(e) && b.width && b.height && b.width * b.height <= innerWidth * innerHeight * .35 && [.2, .5, .8].some(k => { const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height * k).find(n => !W.contains(n)); return top && (e === top || e.contains(top)); }); });
+    const boxes = press.map(e => e.getBoundingClientRect()), hit = (r, b) => Math.min(r.right, b.right) - Math.max(r.left, b.left) > 2 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 2;
+    const all = W.getBoundingClientRect(); let free = false; for (let y = 4; !free && y + all.height <= innerHeight - 4; y += 4) free = !boxes.some(b => hit({ left: all.left, right: all.right, top: y, bottom: y + all.height }, b)); // 整個畫面有沒有放得下的空位（手機大廳整頁都是鈕就沒有）
+    for (const t of shown) press.forEach((e, i) => { if (!hit(t.getBoundingClientRect(), boxes[i])) return; const name = (e.textContent.trim() || e.getAttribute("aria-label") || e.className).slice(0, 12); if (free) throw new Error("有空位，提示卻蓋到「" + name + "」"); if (!t.querySelector(".fx-toast-act") && getComputedStyle(t).pointerEvents !== "none") throw new Error("提示擋住點擊「" + name + "」"); });
+  }
+  document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700);
+  for (const short of ["（測試）短句", undefined]) { // 手機的牌桌沒有短句的不放鈕（seats.css）：那就整張要點得穿
+    document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good", 0, { label: "打開任務板", short, run: () => {} }); await until(() => has(".fx-toast.is-in:not(.is-wait)"), "提示跳出來"); await Z(900);
+    const b = document.querySelector(".fx-toast.is-in:not(.is-wait) .fx-toast-act"); if (!b) throw new Error("帶鈕的提示沒跳出來"); const r = b.getBoundingClientRect(), t = b.closest(".fx-toast"), q = t.getBoundingClientRect();
+    if (r.width) { if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== b) throw new Error("提示自己的鈕按不到"); }
+    else { if (short) throw new Error("有短句的提示沒畫出鈕"); if (t.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))) throw new Error("沒放鈕的提示擋住點擊"); }
+  }
+  document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good"); await until(() => has(".fx-toast.is-in:not(.is-wait)"), "提示跳出來"); await Z(900);
+  { const t = document.querySelector(".fx-toast.is-in:not(.is-wait)"), r = t.getBoundingClientRect(), n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (t.contains(n)) throw new Error("只有字的提示擋住點擊"); }
+  document.querySelectorAll(".fx-toast").forEach(e => e.click());`;
+const TOAST_AT = (id, q, named, when = "") => ({ id, ...(named ? { named } : {}), q, as: id + "+跳提示" + when, js: run(`await Z(1500);`, TOASTED) });
+
 // ---------- 銀行 ----------
 const TAB = t => `await byText("[role=tab], .bank-tabs button, button", ${t}, "分頁");`;
 const OPEN = p => `(await import("/src/core/ui_core.js")).PANELS.${p}();`; // 選單裡的那幾張：直接打開
@@ -176,7 +200,7 @@ const STATES = [
   { id: "casino:賽跑", named: RACE, q: "mock&race=pay", as: "casino:賽跑+能力表", js: run(ok(`has(".race-podium, .race-won")`, "賽跑的畫面"), `await byText(".race-nextline button", /看能力/);`, ok(`has(".race-sheet li")`, "能力表")) },
   { id: "casino:餐車", q: PLAY, as: "casino:餐車+按了買", js: run(`await byText("button", /^買/);`, ok(`has(".cas-chips", /999/)`, "扣了錢")) },
   { id: "casino:餐車", q: PLAY + "&notice", as: "casino:餐車+買完的提示", js: run(`await Z(1500); [...document.querySelectorAll(".inv-card button")].filter(e => e.textContent.trim() === "知道了").forEach(e => e.click());`, `await byText("button", /^買/);`, ok(`has(".fx-toast.is-in")`, "提示條出來了"),
-    `if (innerWidth <= 760) { await Z(800); const w = document.querySelector(".fx-toasts"), up = innerHeight - w.getBoundingClientRect().top; if (up > 108) throw new Error("提示疊到離底 " + Math.round(up) + "，會蓋到 21 點的「發牌」（最多 108）"); w.style.display = "none"; }`) }, // 提示條不能擋住「買」（12-24）。手機是故意蓋在最下面「銀行、我的帳戶」那排上面（美術統籌定的），改查有沒有疊太高
+    `if (innerWidth <= 760) { await Z(800); document.querySelector(".fx-toasts").style.display = "none"; }`) }, // 提示條蓋不蓋到鈕，由「+跳提示」那幾個狀態量（翊文 01-01）；這裡只收掉再拍
   { id: "casino:大禮包", q: PLAY, as: "casino:大禮包+開完", js: run(`await byText("button", /^開壹包/);`, ok(`has(".cas-packs li")`, "剛剛開到的")) },
   { id: "casino:拚經濟", q: "mock", as: "casino:拚經濟+日報全部點開", show: ".rpt-cols", js: run(`await until(() => document.querySelector(".rpt-card"), "日報的小卡");`, `document.querySelectorAll(".rpt details").forEach(d => { d.open = true; }); await Z(400);`, ok(`document.querySelectorAll(".rpt-card[open] .rpt-rows").length > 5`, "小卡都點開了")) }, // 12-24
   // ---------- 銀行：確認窗、掛單、申購 ----------
@@ -195,6 +219,8 @@ const STATES = [
   // 帳上好幾千萬、窄的電腦視窗（12-23，1024 寬時四格數字黏在一起、清單名稱只剩一個字）：數字要在自己那格裡，名稱至少放得下五個字
   { id: "bank:基金", q: "mock&copy=big", as: "bank:基金+經理人大數字", js: run(`await byText(".bank-fg-row.me", /Mock/, "我管的基金");`, ok(`has(".bank-fg-stats", /30,000,000|3,000 萬/)`, "經理人的四格"), `const out = [...document.querySelectorAll(".bank-fg-stats > *")].find(c => c.scrollWidth > c.clientWidth + 1); if (out) throw new Error("數字超出自己那格：" + out.textContent);`, `const cut = [...document.querySelectorAll(".bank-fg-row .who b")].find(b => b.clientWidth && b.scrollWidth > b.clientWidth + 1 && b.clientWidth < 70); if (cut) throw new Error("基金名稱被擠到只剩幾個字：" + cut.textContent);`), show: ".bank-fg-stats" },
   { id: "bank:股票", q: "mock&copy=ex", as: "bank:股票+基金等資料", js: run(`if (!has(".bank-row.stock, .bank-grp-btn")) await byText("button", /^行情$/, "手機的行情");`, `if (!has(".bank-cp-fund")) await byText(".bank-grp-btn", /基金/, "基金那壹組");`, `await byText(".bank-cp-fund", /阿福/, "阿福的基金");`, ok(`has("*", /等除權息資料對過才成交/)`, "持有那塊寫等資料")), show: ".bank-fd-pend" },
+  // ---------- 提示不蓋住按鈕 ----------
+  TOAST_AT("lobby", "mock&notice"), TOAST_AT("gallery", "mock&notice"), TOAST_AT("crate:board", "mock&notice"), TOAST_AT("casino", PLAY + "&notice"), TOAST_AT("casino:賽跑", "mock&race=bet&notice", RACE), TOAST_AT("casino:賽跑", "mock&race=run&nobet&notice", RACE, "開跑"), TOAST_AT("casino:德州", "mock&holdem=bb&notice"), TOAST_AT("casino:餐車", PLAY + "&notice"), TOAST_AT("bank:股票", "mock&notice"),
   // ---------- 大廳：邀請卡 ----------
   { id: "lobby", q: "mock&notice", as: "lobby+剛寄到的信", js: run(`const v = await import("/src/rooms/ui_visit.js"); v.onNews({ t: "mail_new", kind: "advisor", from: "還款專員 梁安", text: "（測試）還款計畫寫好了。", at: Date.now() });`, ok(`has(".inv-note", /去銀行看計畫/)`, "剛寄到的信，提示卡"), `document.querySelector(".inv-note").setAttribute("data-only", "1");`) }, // 12-24：換成新的大廳以後，這種卡都沒有跳
   { id: "lobby", q: "mock", as: "lobby+邀請卡", js: run(`const u = await import("/src/panels/ui_party.js"); u.inviteCard({ t: "invited", iid: "mock-inv", kind: "board", from: { id: "u-fu", nick: "阿福" }, expires: Date.now() + 90000 });`, ok(`has(".inv-card", /阿福/)`, "邀請卡"), `document.querySelector(".inv-card").setAttribute("data-only", "1");`) },

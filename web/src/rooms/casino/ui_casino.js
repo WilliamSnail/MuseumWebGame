@@ -48,10 +48,10 @@ export const casTabOf = t => (TABS.some(x => x[0] === t) ? [t, null] : TAB_MAP[t
 
 // ---------- 一張牌 ----------
 export function cardEl(c, o = {}) {
-  if (c < 0) return h("span", { class: "cas-card back", "aria-label": "蓋著的牌" }, h("i", { "aria-hidden": "true" }));
+  if (c < 0) return h("span", { class: "cas-card back", "data-keep": "", "aria-label": "蓋著的牌" }, h("i", { "aria-hidden": "true" }));
   const suit = Math.floor(c / 13), red = suit === 1 || suit === 2;
   const name = casCardName(c);
-  return h("span", { class: "cas-card" + (red ? " red" : "") + (o.cls ? " " + o.cls : ""), "aria-label": name, role: "img" }, h("b", null, name.slice(0, -1)), h("i", { "aria-hidden": "true" }, name.slice(-1)));
+  return h("span", { class: "cas-card" + (red ? " red" : "") + (o.cls ? " " + o.cls : ""), "data-keep": "", "aria-label": name, role: "img" }, h("b", null, name.slice(0, -1)), h("i", { "aria-hidden": "true" }, name.slice(-1)));
 }
 // lit：比牌的時候亮哪幾張（德州攤牌），其他的壓暗
 export function handEl(cards, o = {}) {
