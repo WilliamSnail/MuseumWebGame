@@ -46,3 +46,8 @@ test("同桌誰剛拆了：同一局只喊一次，剛打開時已經拆好的�
   assert.deepStrictEqual(newSplits(st, v(4)), []);
   assert.deepStrictEqual(newSplits(st, v(4, "a")), ["a"]);
 });
+test("座位籌碼堆：拆了的寫兩手合計，沒拆的不變", async () => {
+  const { seatStake } = await load();
+  assert.strictEqual(seatStake({ bet: 1000 }), 1000);
+  assert.strictEqual(seatStake({ bet: 1000, split: { bet: 1000 } }), 2000);
+});

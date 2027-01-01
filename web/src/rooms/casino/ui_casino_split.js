@@ -39,6 +39,8 @@ export function splitPair(d) {
 export const seatMoney = x => (x.out.kind === "lose" ? `輸 ${casNum(x.split ? -x.out.net : x.bet)}` : x.out.kind === "push" ? `退回 ${casNum(x.split ? x.out.payout : x.bet)}` : `贏 ${casNum(x.out.net)}`);
 // 單人按「要牌」就打完時，伺服器給的牌局已經結束。翻牌演出（finish）開始前莊家的暗牌要先蓋著，不然結果會先露出來
 export function coverTillFinish(s, v) { if (v.state === "done") s.shown = 0; }
+// 座位籌碼堆上的注：拆了的是兩手合計
+export const seatStake = x => x.bet + (x.split ? x.split.bet : 0);
 // 荷官收尾的話：照兩手各自的結果（outs 是伺服器給的）。拆了的整局 why 是 split，莊家爆、五張過關要從兩手裡看
 export function splitTalk(outs) {
   if (outs.every(o => o.why === "bust")) return [CAS_TEXT.splitBothBust];

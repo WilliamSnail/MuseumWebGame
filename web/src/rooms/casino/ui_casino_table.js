@@ -22,7 +22,7 @@ import { PARTY_HOOKS, cardInvite } from "../../panels/ui_party.js";
 import { friendInvites } from "./ui_invite_friends.js";
 import { inviteFriends } from "../../../../shared/social/invites.js";
 import { casinoState, handEl } from "./ui_casino.js";
-import { handName, newSplits, seatMoney, splitAces, splitHands, splitKey, splitPair, splitSum, splitTalk } from "./ui_casino_split.js";
+import { handName, newSplits, seatMoney, seatStake, splitAces, splitHands, splitKey, splitPair, splitSum, splitTalk } from "./ui_casino_split.js";
 import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { bankPane, emptySeat, hashOf, npcFace, roomy, goingTag, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
@@ -322,7 +322,7 @@ function dealerCards(s, v) {
 }
 const KINDS = { win: "贏了", blackjack: "黑傑克！", charlie: "五張過關！", push: "平手", lose: "輸了" };
 const hiding = () => !!(T && T.stage && T.stage.out); // 結果還在演：先不說輸贏
-const outWord = x => (x.out.kind === "lose" && x.out.why === "bust" ? "爆牌" : KINDS[x.out.kind] || "");
+const outWord = x => (x.out.kind === "lose" && x.out.why === "bust" ? "爆牌" : x.split && x.out.kind === "push" ? "打平" : KINDS[x.out.kind] || ""); // 拆了的跟合計一樣寫「打平」
 const pointsOf = (n, big) => (big ? scoreTag(n, "點") : n ? h("b", { class: "seats-score", "data-keep": "", "aria-label": n + " 點" }, String(n)) : null);
 // 自己坐下面，其他人照入座的順序從左下往順時針排
 const SPOTS = ["ll", "lu", "rl"];
@@ -332,7 +332,7 @@ function seatCard(x, v, spot) {
   const two = x.split ? [{ cards: x.cards, total: x.total, bet: x.bet }, { cards: x.split.cards, total: x.split.total, bet: x.split.bet }] : null, draw1 = (c, i) => handEl(c, { warped: x.warped, label: `${x.nick} 的第${i ? "二" : "壹"}手` }); // 拆牌（決定 0305）
   const state = out ? h("span", null, h("span", { class: "seats-long" }, outWord(x), "　"), seatMoney(x)) : x.gone ? "離桌了，當停牌" : x.st === "idle" ? (v.phase === "bet" ? "還沒下注" : "旁觀") : x.st === "bet" ? "下好注了" : x.st === "play" ? (v.turn === x.uid ? "要牌中……" : "等輪到") : x.st === "done" ? "爆了" : x.timedOut ? "時間到，停牌" : "停牌";
   const name = x.npc && String(x.uid).startsWith("n~") ? npcName(String(x.uid).slice(2), x.nick) : x.you ? "你" : x.nick;
-  const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : x.bet, "", window.innerWidth <= 760 ? tiny : casNum);
+  const spotEl = betSpot(x.you && v.phase === "bet" && !x.bet ? betOf(T.bet) : seatStake(x), "", window.innerWidth <= 760 ? tiny : casNum);
   const el = seatEl({ spot, uid: x.uid, you: x.you, name, face: x.npc ? npcFace(x.uid, x.nick) : null, tag: x.npc ? h("span", { title: "館內的旅客，不是真人" }, "客") : null, line: x.you ? (out ? outWord(x) : state) : titleTag(titleOfId(x.uid), "seats-ttl"), label: `${x.nick} 的位子`,
     cards: two ? (x.you ? h("span") : splitPair({ hands: two, uid: x.uid, on: v.turn === x.uid ? x.at : -1, draw: draw1 })) : cards.length ? handEl(cards, { warped: x.warped, label: `${x.nick} 的牌` }) : null, n: two ? 2 : cards.length, score: two ? null : pointsOf(st || !x.cards.length ? null : x.total, x.you),
     state: x.you ? null : state, tone: out ? out.kind : "", bet: two && x.you ? null : spotEl.el, bub: bub && bub.until > Date.now() && (bub.shout || !crowded(v)) ? String(bub.text) : null, turn: v.turn === x.uid, dim: x.gone || x.st === "done" });
@@ -353,7 +353,8 @@ function splitPanel(x, v) {
 }
 // 有人拆牌的時候座位很擠：旅客的話改放桌子中間、前面寫名字（合計出來時先讓給合計）
 function tableSaid(s, v) {
-  const now = Date.now(), last = Object.entries(s.bub).filter(([, b]) => b && b.until > now && !b.shout).sort((a, b) => b[1].until - a[1].until)[0], who = last && (last[0] === "dealer" ? { nick: CAS_TEXT.dealer } : v.seats.find(x => x.uid === last[0]));
+  const now = Date.now(), last = Object.entries(s.bub).filter(([, b]) => b && b.until > now && !b.shout).sort((a, b) => (b[0] === "dealer") - (a[0] === "dealer") || b[1].until - a[1].until)[0], // 荷官拆牌開場先說（旅客的話留比較久，不讓它蓋掉）
+    who = last && (last[0] === "dealer" ? { nick: CAS_TEXT.dealer } : v.seats.find(x => x.uid === last[0]));
   return who ? h("p", { class: "blackjack-said", role: "status" }, h("b", null, (last[0] === "dealer" ? who.nick : cutNick(who.nick)) + "："), String(last[1].text)) : null;
 }
 // 桌緣那壹條：下注、要牌停牌、等別人、結果，高度都壹樣，桌子不會跳
@@ -389,7 +390,7 @@ function draw() {
   const me = v.seats.find(x => x.you), at = v.seats.indexOf(me), lead = !me && v.wait ? v.seats.find(x => x.uid === v.wait.npc) : null, // 還沒坐下：要讓給我的那位畫在下面
     others = me ? v.seats.slice(at + 1).concat(v.seats.slice(0, at)) : v.seats.filter(x => x !== lead), low = me ? null : lead || others.pop(), inv /* 沒坐下：下面固定畫壹位（立體桌要照下面那個位子量大小） */ = inviteInfo(s, v), sa = s.sa.card(SPOTS.filter((p, i) => !others[i]), !s.stage);
   const res = v.phase === "result" && me && me.out && !hiding();
-  const both = res && me.split && me.outs, said = crowded(v) && !both ? tableSaid(s, v) : null;
+  const both = res && me.split && me.outs, said = crowded(v) && !res ? tableSaid(s, v) : null; // 結果牌出來就不放中間那句（會壓住）
   const mid = h("div", { class: "seats-mid" }, res && !both ? h("div", { class: "cas-result seats-result k-" + me.out.kind, role: "status" }, h("b", null, outWord(me)), h("span", null, seatMoney(me))) : me && me.warped ? h("p", { class: "cas-warn", role: "note" }, "眼睛有點花……牌好像不太對勁。") : null);
   const come = [...(v.coming || [])], cancel = id => call("npcCancel", { npc: id }).then(r => { if (T === s && r && r.view) onView(r.view); }).catch(e => note((e && e.message) || "沒辦法。", "bad")); // 約了還沒到的旅客：坐在空位上（決定 0278）
   R.put(R.area, [...(low ? [seatCard(low, v, "me")] : []), dealerSeat(s, v), h("div", { class: "blackjack-shoe at-ru", "aria-hidden": "true" }, h("i")), mid, ...SPOTS.map((p, i) => (others[i] ? seatCard(others[i], v, p) : sa && sa.spot === p ? sa.el : come.length ? casWaitSeat(p, come.shift(), cancel) : emptySeat(p, inv.n, inv.why, () => { const w = T && !T.askOff && inviteInfo(T, T.view).why; /* 說過「今天先不要有人來問」的，沒人能邀也打得開：改回來的鈕在裡面 */ if (w) note(w); else openNpcInvite(s.pid); }))), me ? seatCard(me, v, "me") : null, me && me.split ? splitPanel(me, v) : null, both ? splitSum(me.outs) : null, said, me && me.canSplit && !s.stage && !s.think ? splitKey(me.bet, s.busy, () => doAct("split", { seq: s.view.seq })) : null], [v.round]);

@@ -49,7 +49,7 @@
 @media (max-width: 760px) {
   .blackjack .blackjack-half { --cw: 44px; }
   .seats .blackjack-half { --cw: 44px; }
-  .seats-area > .blackjack-mine { width: calc(100% - 44px); }
+  .seats-area > .blackjack-mine { width: calc(100% - 44px); bottom: -3px; } /* 跟上面左右兩家的小牌留一條縫 */
   .seats-area > .blackjack-cut { bottom: calc(5% + clamp(44px, 15cqw, 66px) * 1.4 + 8px); flex-direction: row; }
   .blackjack-pair > .blackjack-row.blackjack-seat { --c: 24px; padding-inline: 1px; }
   .blackjack-pair { gap: 8px; }
@@ -67,7 +67,7 @@
   .blackjack-two > .blackjack-sum { transform: translateX(12px); } /* 不碰左上的莊家籌碼 */
   .seats-area > .blackjack-sum { left: 57%; }
   .blackjack-said { left: 58%; }
-  .seats-area > .blackjack-mine { bottom: 0; }
+  .seats-area > .blackjack-mine { bottom: -3px; }
   .blackjack .blackjack-half, .seats .blackjack-half { --cw: 38px; }
   .blackjack-two > .blackjack-half.blackjack-seat, .blackjack.gl .blackjack-two > .blackjack-half.blackjack-seat { gap: 0; padding: 0 0 1px; }
   .blackjack-half .blackjack-tag { font-size: var(--type-tiny, .6875rem); line-height: 1.35; }
