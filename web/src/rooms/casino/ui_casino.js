@@ -35,6 +35,7 @@ import { keep, keepKids, swapKids } from "./casino_keep.js";
 import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { slotMachine } from "./ui_casino_slot.js";
+import { handName, splitHands, splitKey, splitSum } from "./ui_casino_split.js";
 import { actKeys, betOf, betRail, betSpot, blackjackTable, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
 import { markWait, waitIn } from "./casino_mark.js";
@@ -409,12 +410,17 @@ function bjPane() {
     score: over || (r && S.finishing && S.shown == null) ? scoreTag(r.dealer.total, r.dealer.total > 21 ? "爆了" : "點", r.dealer.total > 21 ? "bust" : "") : r && ds == null && (playing || S.shown != null) ? (S.shown >= 2 ? scoreTag(casHand(r.dealer.cards.slice(0, S.shown)).total, "點") : scoreTag(r.dealer.up, "明牌")) : scoreTag(null) };
   const you = { hand: pCards.length ? handEl(pCards, { warped: r.warped, label: "你的牌", fresh: cardsFly() ? null : S.fresh }) : null, n: pCards.length,
     score: r && ds == null && !hideLast ? scoreTag(r.player.total, r.player.total > 21 ? "爆了" : r.player.soft && r.player.total < 21 ? "有 A" : "點", r.player.total > 21 ? "bust" : "") : scoreTag(null) };
+  // 拆牌（決定 0305）：兩手並排，原來的位子空出來
+  const two = r && r.split && ds == null ? [{ cards: r.player.cards, total: r.player.total, bet: r.bet }, { cards: r.split.cards, total: r.split.total, bet: r.split.bet }] : null;
+  if (two) Object.assign(you, { hand: h("span"), n: 0, score: scoreTag(null) }); // 空的：不畫空牌位（立體桌會照著畫虛線框）
   const gl = casinoGiver(); // 荷官 Yuga Bot 也是交代人：今天有交代，沒玩之前那句先說（11-21）
   const betting = !playing && !acting, spot = r && !betting ? betSpot(r.bet, r.bonusPct ? `加成 +${r.bonusPct}%` : "") : betSpot(betOf(S.lastBet));
   const rail = betting ? betBar(spot) : playing && !acting ? actKeys(S.busy, () => move("hit"), () => move("stand")) : h("p", { class: "blackjack-tip" }, "點壹下桌子可以跳過");
   const table = blackjackTable({ house: String((S.house || [])[0] || "").split("：").pop(), broke: !!(S.house && S.house[1]), say: !r && gl ? gl.text : S.say.length ? S.say[S.say.length - 1] : "", onSaid: () => openSayLog("荷官說過的話", S.sayLog),
-    dealer, you, spot: spot.el, banner: over && r.out ? resultCard(r) : null, rail, warn: r && r.warped && playing && !acting ? "眼睛有點花……牌好像不太對勁。" : betting ? (S.house || [])[1] : "" });
+    dealer, you, spot: two ? null : spot.el, banner: over && r.out && !two ? resultCard(r) : null, rail, warn: r && r.warped && playing && !acting ? "眼睛有點花……牌好像不太對勁。" : betting ? (S.house || [])[1] : "" });
   table.addEventListener("click", () => { if (S && S.animating) S.skip = true; }); // 演出中點壹下跳過
+  if (two) { table.classList.add("split"); table.querySelector(".blackjack-felt").append(splitHands({ hands: two, at: r.at, outs: over ? r.outs : null, mine: playing && !acting, uid: "me", me: true, draw: (cards, i) => handEl(cards, { warped: r.warped && !over, label: "你的" + handName(i) }) })); if (over && r.outs) table.querySelector(".blackjack-two").prepend(splitSum(r.outs)); }
+  else if (r && r.canSplit && playing && !acting) table.querySelector(".blackjack-mid").append(splitKey(r.bet, S.busy, () => move("split")));
   const parts = [table]; // 荷官和號碼機在牌桌邊串門子（11-22）：現在收在房間頂上「這裡現在 N 人」的小框裡（ui_giver_note.js 的 ROOM_GIVERS）
   // 荷官說過的話：桌上只看得到最新壹句，其他收在這裡
   parts.push(howTo([`最少下 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。也可以自己打數字，荷官會挑剔你打的字。`, `規則：贏 1:1・黑傑克（前兩張）3:2・五張牌沒爆 2:1・平手退注・21 點平手莊家贏・莊家 16 點以下要牌。`, `連贏 ${NUM.casino.streak.winN} 把心情 +${NUM.casino.streak.mood}（每天最多 +${NUM.casino.streak.moodDay}）。`]));
@@ -491,11 +497,13 @@ async function move(kind) {
   await act(kind, { seq: r0.seq }, async r => {
     const v = r.round;
     animStart();
+    if (kind === "split") { S.fresh = null; casSfx("bet"); }
     if (kind === "hit") {
-      const c = v.player.cards[v.player.cards.length - 1];
-      S.fresh = v.player.cards.length - 1;
-      S.hideLast = true; draw(); casSfx("hit"); await pace(BJ_PACE.hit); S.hideLast = false; draw(); // 你要的那張單獨翻
-      say([`您收到壹張明牌：${casCardName(c)}，目前總點數為 ${v.player.total}`]);
+      const h2 = r0.split && r0.at ? v.split : v.player, c = h2.cards[h2.cards.length - 1]; // 拆了的：牌發給正在打的那手
+      S.fresh = v.split ? null : v.player.cards.length - 1;
+      if (v.split) { S.round = v.state === "done" ? S.round : v; casSfx("hit"); draw(); await pace(BJ_PACE.hit); }
+      else { S.hideLast = true; draw(); casSfx("hit"); await pace(BJ_PACE.hit); S.hideLast = false; draw(); } // 你要的那張單獨翻
+      say([`您收到壹張明牌：${casCardName(c)}，目前總點數為 ${h2.total}`]);
       if (v.state === "done") await pace(BJ_PACE.hit);
     } else if (kind === "stand") casSfx("stand");
     if (S !== s) return;

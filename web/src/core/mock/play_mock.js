@@ -5,7 +5,7 @@
 //   ?mock&play=1（21 點的牌固定：你 10、6，莊家明牌 9，要牌拿 2；量版面用，tools/check/ui_states.cjs）
 import { NUM } from "../../../../shared/core/config.js";
 import { casInSecret } from "../../../../shared/stock/in.js";
-import { casBuy, casHouseFix, casHouseNew, casOpenPacks, casStepDeal, casStepHit, casStepStand, casWalletFix, casWalletNew, casWalletView } from "../../../../shared/casino/wallet.js";
+import { casBuy, casHouseFix, casHouseNew, casOpenPacks, casSplitOk, casStepDeal, casStepHit, casStepSplit, casStepStand, casWalletFix, casWalletNew, casWalletView } from "../../../../shared/casino/wallet.js";
 import { casRoundView } from "../../../../shared/casino/core.js";
 import { CAS_PACKS } from "../../../../shared/casino/text.js";
 import { WHEEL_SLOTS, casWheelSpin } from "../../../../shared/casino/wheel.js";
@@ -23,7 +23,7 @@ function box(chips) {
   const day = todayStr(), w = casWalletFix(casWalletNew(), day), house = casHouseFix(casHouseNew(), day).house;
   w.chips = chips; w.tickets = 10; M = { w, house, day, round: null, P: null, id: 0 }; return M;
 }
-export const PLAY_ACTS = ["wheel", "miscount", "pack", "buy", "deal", "hit", "stand"];
+export const PLAY_ACTS = ["wheel", "miscount", "pack", "buy", "deal", "hit", "stand", "split"];
 // base：錄好的 casino:open（畫面其他地方要的東西）；param(k)：網址的參數
 export function playMock(base, d, param) {
   const b = box((base.wallet || {}).chips || 0), slot = param("slot"), stars = Math.floor(+param("stars")); let extra, r;
@@ -36,11 +36,13 @@ export function playMock(base, d, param) {
     r = casBuy(b.w, b.house, d.item, b.day, undefined, P ? JSON.parse(JSON.stringify(P)) : null); extra = { lines: r.lines, item: r.item, tickets: r.tickets, ach: r.ach, mood: r.mood, san: r.san };
   } else {
     const hand = String(param("hand") || "").split(",").filter(Boolean).map(Number); b.deck = param("play") ? DECK : hand.length ? Array.from({ length: 52 }, (_, i) => i).filter(c => !hand.includes(c)).concat(hand.reverse()) : undefined;
-    b.id++; r = d.act === "deal" ? casStepDeal(b, d.text) : d.act === "hit" ? casStepHit(b, d.seq) : casStepStand(b, d.seq);
+    if (param("split") != null && param("split") !== "") NUM.casino.split.on = true; // ?mock&split=1&hand=7,8,20,21：拆牌的開關只在這個分頁打開
+    b.id++; r = d.act === "deal" ? casStepDeal(b, d.text) : d.act === "hit" ? casStepHit(b, d.seq) : d.act === "split" ? casStepSplit(b, d.seq) : casStepStand(b, d.seq);
     extra = { settle: r.settle ? { ach: r.settle.ach, lines: r.settle.lines, houseBroke: r.settle.houseBroke, streak: r.settle.streak || [] } : null, ticket: !!r.ticket };
   }
   if (!r.ok) return { ok: false, reason: r.reason || "沒辦法", gag: !!r.gag };
-  return Object.assign(base, { ok: true, wallet: Object.assign({}, base.wallet, casWalletView(b.w, b.day, b.house)), round: b.round ? casRoundView(b.round) : null }, extra);
+  const round = b.round ? casRoundView(b.round) : null; if (round && round.state === "playing" && casSplitOk(b.round, "player", b.w, b.house, b.day)) round.canSplit = true;
+  return Object.assign(base, { ok: true, wallet: Object.assign({}, base.wallet, casWalletView(b.w, b.day, b.house)), round }, extra);
 }
 
 // 餐車賣的牌桌道具（?mock&truck=choco 只有朱古力｜all 加藥水｜no 兩樣都不能買｜gift 開幕禮還沒領、放不下）。買了記著，重新整理就忘了

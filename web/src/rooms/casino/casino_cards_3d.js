@@ -33,7 +33,8 @@ const lookOf = el => el.classList.contains("back") ? null : { red: el.classList.
 const zoneName = (zone, i) => zone.classList.contains("dealer") ? "dealer" : zone.classList.contains("me") ? "me" : zone.classList.contains("hd-board") ? "board" : zone.dataset.uid ? "u-" + zone.dataset.uid : "s" + i;
 export function readTable(root) {
   const out = new Map(), seats = [...root.querySelectorAll(".hd-board, .hd-seat, .cas-seat, .blackjack-seat")];
-  seats.forEach((zone, i) => { const list = [...zone.querySelectorAll(".cas-card")].map(el => ({ el, name: el.classList.contains("back") ? "" : el.getAttribute("aria-label") || el.textContent })); list.hand = zone.querySelector(".cas-hand"); out.set(zoneName(zone, i), list); });
+  seats.forEach((zone, i) => { const own = el => el.closest(".hd-board, .hd-seat, .cas-seat, .blackjack-seat") === zone; // 拆牌的兩手是座位裡面的小座位：牌算小的那個，不要算兩次
+    const list = [...zone.querySelectorAll(".cas-card")].filter(own).map(el => ({ el, name: el.classList.contains("back") ? "" : el.getAttribute("aria-label") || el.textContent })); list.hand = [...zone.querySelectorAll(".cas-hand")].find(own) || null; out.set(zoneName(zone, i), list); });
   return out;
 }
 // 跟上壹次比：每張新的牌對到舊的第幾張（kind：same 沒變、turn 掀開、deal 新來的）。莊家的暗牌是插在明牌前面，所以不能只看第幾張

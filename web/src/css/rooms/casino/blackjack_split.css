@@ -1,0 +1,76 @@
+/* 21 點拆牌（決定 0305）：ui_casino_split.js。前綴 blackjack-。沒拆牌的桌子這支檔壹條都套不到。 */
+/* ---------- 自己的兩手：左右並排 ---------- */
+.blackjack-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.blackjack .blackjack-two { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 12px; max-width: 560px; margin: 0 auto; }
+.blackjack.split .blackjack-felt > .blackjack-seat.me:not(.blackjack-half) { visibility: hidden; } /* 原來的位子空著，版面不跳 */
+.blackjack-two > .blackjack-sum { grid-column: 1 / -1; justify-self: center; }
+.seats-area > .blackjack-mine { position: absolute; z-index: 2; left: 50%; bottom: 3px; transform: translateX(-50%); width: min(440px, 44%); }
+.seats-seat.split-away { visibility: hidden; } /* 我的兩手畫在 .blackjack-mine；位子留著給立體桌量大小 */
+.blackjack-two > .blackjack-half.blackjack-seat, .blackjack.gl .blackjack-two > .blackjack-half.blackjack-seat { --c: var(--cw, var(--card-w)); container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 2px 0 4px; border: 2px solid transparent; border-radius: 10px; }
+.blackjack-two > .blackjack-half.on, .blackjack.gl .blackjack-two > .blackjack-half.blackjack-seat.on { border-color: #FFE08A; background: rgba(255, 224, 138, .14); box-shadow: 0 0 12px rgba(255, 224, 138, .5); }
+.blackjack-two > .blackjack-half.off { background: rgba(0, 0, 0, .2); }
+.blackjack-half .blackjack-hand { min-width: 0; }
+.blackjack-half .cas-hand { height: calc(var(--c) * 1.4); }
+.blackjack .blackjack-half .cas-card, .seats .blackjack-half .cas-card { width: var(--c); height: calc(var(--c) * 1.4); }
+.blackjack .blackjack-half .cas-card + .cas-card, .seats .blackjack-half .cas-card + .cas-card { margin-left: min(calc(var(--c) * -.46), calc((100cqw - 6px - var(--n) * var(--c)) / (var(--n) - 1))); }
+.seats .blackjack-half { --cw: 64px; }
+.blackjack-tag { padding: 1px 8px; border-radius: 999px; font-size: var(--type-small, .8125rem); line-height: 1.45; white-space: nowrap; color: #FFF3CF; background: rgba(11, 42, 27, .9); }
+.blackjack-half.on > .blackjack-tag { color: #2A1A08; background: #F0CD7A; }
+.blackjack-tag.win, .blackjack-tag.lose { font-weight: 700; background: rgba(20, 10, 6, .94); }
+.blackjack-tag.win { color: var(--money-up); } .blackjack-tag.lose { color: var(--money-down); } /* 贏紅輸綠，跟同桌的 .seats-state 一樣 */
+.blackjack-foot { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: var(--type-small, .8125rem); font-weight: 800; color: #FFF3CF; text-shadow: 0 1px 2px #000; }
+.blackjack-pt { padding: 1px 8px; border-radius: 999px; border: 2px solid #FFF0B8; color: #2A1A08; text-shadow: none; white-space: nowrap; background: radial-gradient(circle at 40% 30%, #FFE9AE, #D2A03C); }
+.blackjack-pt.bust { color: #FFF3CF; background: var(--ink-accent, #8e2a24); }
+/* ---------- 合計：矮矮壹條 ---------- */
+.blackjack-sum { padding: 2px 16px; border-radius: 999px; border: 2px solid #E0B75A; background: rgba(23, 13, 7, .95); color: #FFF3CF; white-space: nowrap; font-family: var(--serif); font-size: var(--type-body, .9375rem); line-height: 1.4; }
+.blackjack-sum.win { color: var(--money-up); } .blackjack-sum.lose { color: var(--money-down); }
+.seats-area > .blackjack-sum { position: absolute; z-index: 5; left: 50%; top: 36%; transform: translate(-50%, -50%); }
+/* ---------- 「拆牌」鈕：在自己的牌上方，要牌、停牌不動 ---------- */
+.blackjack-cut { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 2px 16px; cursor: pointer; text-align: left; white-space: nowrap; font: 800 1.0625rem/1.15 var(--serif); color: #2A1A08; border: 2px solid #FFF0B8; border-radius: 10px; background: linear-gradient(#F6D27C, #C9932F); box-shadow: 0 4px 0 #5E4014, 0 6px 12px rgba(0, 0, 0, .6); }
+.blackjack-cut small { display: block; font: 700 var(--type-tiny, .75rem)/1.2 var(--sans, sans-serif); }
+.blackjack-cut:disabled { filter: grayscale(.8); opacity: .6; cursor: not-allowed; }
+.blackjack-cut:focus-visible { outline: 2px solid #FFF0C8; outline-offset: 2px; }
+.blackjack-cut-art { width: 30px; height: 26px; flex: none; } .blackjack-cut-art svg { display: block; width: 100%; height: 100%; }
+.blackjack-mid > .blackjack-cut { position: absolute; z-index: 3; left: 50%; bottom: 2px; transform: translateX(-50%); }
+.seats-area > .blackjack-cut { position: absolute; z-index: 5; left: 50%; bottom: calc(5% + clamp(48px, min(8.4cqw, 21cqh), 96px) * 1.4 + 10px); transform: translateX(-50%); }
+/* ---------- 別人的兩手：兩小疊 ---------- */
+.blackjack-pair { display: flex; gap: 12px; align-items: flex-start; justify-content: center; }
+.seats-seat.split-pair .seats-cards { padding-right: 0; }
+.blackjack-pair > .blackjack-row.blackjack-seat { --c: 34px; display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 2px 2px 0; position: relative; border: 2px solid transparent; border-radius: 6px; }
+.blackjack-pair > .blackjack-row.on { border-color: #FFE08A; background: rgba(255, 224, 138, .18); }
+.blackjack-row .blackjack-hand { min-width: 0; }
+.blackjack-pair > .blackjack-row + .blackjack-row::before { content: ""; position: absolute; left: -9px; top: 2px; bottom: 2px; width: 2px; border-radius: 2px; background: rgba(255, 224, 138, .8); } /* 兩手的分隔線 */
+.seats .blackjack-row .cas-hand { height: calc(var(--c) * 1.4); }
+.seats .blackjack-row .cas-card { width: var(--c); height: calc(var(--c) * 1.4); }
+.seats .blackjack-row .cas-card + .cas-card { margin-left: min(calc(var(--c) * -.6), calc((var(--c) * 1.75 - var(--n) * var(--c)) / (var(--n) - 1))); }
+.blackjack-row > .blackjack-pt { position: relative; z-index: 3; margin-top: -7px; min-width: 24px; padding: 0 4px; text-align: center; border-width: 1.5px; font-size: var(--type-tiny, .75rem); line-height: 1.55; box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
+/* 有人拆牌：旅客的話放桌子中間，座位上不冒泡泡 */
+.blackjack-said { position: absolute; z-index: 4; left: 50%; top: 40%; transform: translateX(-50%); width: max-content; max-width: 70%; margin: 0; padding: 2px 12px; border-radius: 10px; text-align: center; font-size: var(--type-small, .8125rem); line-height: 1.4; color: #3A2412; background: #FFF3CF; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+@media (max-width: 760px) {
+  .blackjack .blackjack-half { --cw: 44px; }
+  .seats .blackjack-half { --cw: 44px; }
+  .seats-area > .blackjack-mine { width: calc(100% - 44px); }
+  .seats-area > .blackjack-cut { bottom: calc(5% + clamp(44px, 15cqw, 66px) * 1.4 + 8px); flex-direction: row; }
+  .blackjack-pair > .blackjack-row.blackjack-seat { --c: 24px; padding-inline: 1px; }
+  .blackjack-pair { gap: 8px; }
+  .blackjack-pair > .blackjack-row + .blackjack-row::before { left: -7px; }
+  .seats-seat.split-pair .blackjack-pair { margin-top: -14px; }
+  .seats-seat.split-pair.at-lu .blackjack-pair, .seats-seat.split-pair.at-ll .blackjack-pair { transform: translateX(8px); }
+  .seats-seat.split-pair.at-lu .blackjack-spot, .seats-seat.split-pair.at-ll .blackjack-spot { left: calc(100% + 14px); } /* 兩手比名牌寬，籌碼讓開 */
+  .seats-area > .blackjack-sum { top: 41%; left: 54%; }
+  .blackjack-said { top: 43%; }
+  .seats-seat.split-pair.at-rl .blackjack-pair, .seats-seat.split-pair.at-ru .blackjack-pair { transform: translateX(-2px); }
+  .seats-seat.split-pair.at-rl .blackjack-spot { margin-right: 6px; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .blackjack .blackjack-two { bottom: 2px; }
+  .blackjack-two > .blackjack-sum { transform: translateX(12px); } /* 不碰左上的莊家籌碼 */
+  .seats-area > .blackjack-sum { left: 57%; }
+  .blackjack-said { left: 58%; }
+  .seats-area > .blackjack-mine { bottom: 0; }
+  .blackjack .blackjack-half, .seats .blackjack-half { --cw: 38px; }
+  .blackjack-two > .blackjack-half.blackjack-seat, .blackjack.gl .blackjack-two > .blackjack-half.blackjack-seat { gap: 0; padding: 0 0 1px; }
+  .blackjack-half .blackjack-tag { font-size: var(--type-tiny, .6875rem); line-height: 1.35; }
+  .blackjack-foot { font-size: var(--type-tiny, .6875rem); gap: 2px; }
+  .blackjack-foot .blackjack-pt { padding: 0 6px; border-width: 1px; }
+}
