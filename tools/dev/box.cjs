@@ -2,6 +2,7 @@
 //   npm run box                          整套測試＋打包
 //   npm run box -- econ:check            跑別的 npm 指令
 //   npm run box -- run node 腳本.cjs      跑任何指令（數值模擬也行）
+//   npm run box -- --max 60 run node …   跑的時間上限改成 60 分鐘（不寫：單一指令 20、整套 30，排隊不算；開遊戲不算）
 //   node tools/dev/box.cjs --sha <40碼>    送指定的提交（Homelab-testbed 上的轉送用，relay.cjs）
 //   npm run box -- game                  在那台開整個遊戲（第 7 套、5507），把連接埠接到這台；要放背景跑
 //   npm run box -- game --set 7 --port 5507   換一套
@@ -36,6 +37,13 @@ function command(args) {
   const q = a => (/^[A-Za-z0-9._\/:=,@+-]+$/.test(a) ? a : `"${a}"`);
   if (args[0] === "run") { if (args.length < 2) throw new Error("寫法：npm run box -- run node 腳本.cjs"); return args.slice(1).map(q).join(" "); }
   return ["npm", "run", q(args[0]), ...(args.length > 1 ? ["--", ...args.slice(1).map(q)] : [])].join(" ");
+}
+// --max 分鐘：跑的時間上限。回 { max, rest }
+function maxArg(args) {
+  if (args[0] !== "--max") return { max: 0, rest: args };
+  const max = /^\d+$/.test(args[1] || "") ? +args[1] : 0;
+  if (!(max >= 1 && max <= 240)) throw new Error("寫法：npm run box -- --max 分鐘數（1～240）指令");
+  return { max, rest: args.slice(2) };
 }
 // 開遊戲的參數；game 以外回 null
 function gameArgs(args) {
@@ -91,7 +99,7 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   let pinned = null;
   if (argv[0] === "--sha") { pinned = argv[1]; argv = argv.slice(2); if (!/^[0-9a-f]{40}$/.test(pinned || "")) { say("✗ --sha 要寫完整的 40 碼"); return 2; } }
   const tip = pinned || "HEAD";
-  const game = gameArgs(argv), cmd = game ? null : command(argv);
+  const { max, rest } = maxArg(argv), game = gameArgs(rest), cmd = game ? null : command(rest);
   const [ssh, ...pre] = c.ssh, sshArgs = [...pre, "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", c.host];
   const probe = await reach(ssh, pre, c.host, `mkdir -p '${c.work}'`, say, env);
   if (probe.status !== 0) { say(OFF); return 3; }
@@ -116,7 +124,7 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   const up = spawnSync(ssh, [...sshArgs, `cat > '${runner}'`], { input: fs.readFileSync(path.join(__dirname, "box_remote.cjs")), timeout: 60000 });
   if (up.status !== 0) { say(OFF); return 3; }
   const who = `${path.basename(cwd)}${game ? " 開遊戲" : ""}（${id}）`;
-  const opt = Buffer.from(JSON.stringify({ id, repo: c.repo, work: c.work, cmd, who, game: game && { set: game.set, port: game.port, ports: game.ports, stopFile: stopName(cwd) } })).toString("base64");
+  const opt = Buffer.from(JSON.stringify({ id, repo: c.repo, work: c.work, cmd, who, max, game: game && { set: game.set, port: game.port, ports: game.ports, stopFile: stopName(cwd) } })).toString("base64");
   // 開遊戲：同一條連線把連接埠接過來，斷了就一起沒了。對面要寫 localhost（vite 只聽 IPv6）
   const tunnel = game ? ["-o", "ExitOnForwardFailure=yes", ...game.ports.flatMap(p => ["-L", `127.0.0.1:${p}:localhost:${p}`])] : [];
   say(`送到 Homelab-testbed：${sha}（${path.basename(cwd)}）`);
@@ -131,5 +139,5 @@ async function main(argv, cwd = process.cwd(), env = process.env) {
   return code;
 }
 
-module.exports = { main, config, reach, command, gameArgs, strangers, NO_HOST, OFF };
+module.exports = { main, config, reach, command, maxArg, gameArgs, strangers, NO_HOST, OFF };
 if (require.main === module) main(process.argv.slice(2)).then(n => { process.exitCode = n; }, e => { console.log(e.message); process.exitCode = 2; });
