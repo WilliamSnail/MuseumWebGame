@@ -1,17 +1,44 @@
-// 貼 ui-check 要量哪些畫面：認不出來的要量全部，不能漏量
+// PR 量哪些畫面（決定 0304）：順著 import 認得出是哪幾間房；認不出來的要量全部，不能漏量
 "use strict";
 const assert = require("assert"), C = require("../../tools/check/changed_screens.cjs"), cloud = require("../../tools/check/cloud_check.cjs");
 
 assert.deepStrictEqual(C.pick(["tools/dev/box.cjs", "docs/現況.md"]), { rooms: [] });
-for (const f of ["web/src/css/core/base.css", "shared/core/config.js", "content/a.json", "web/src/rooms/ui_lobby.js", "web/src/panels/ui_pass.js", "web/src/css/rooms/funday.css", "package-lock.json"])
+for (const f of ["web/src/css/core/base.css", "shared/core/config.js", "content/a.json", "web/src/core/ui_core.js", "web/src/panels/ui_tasks.js", "web/src/css/rooms/funday.css", "package-lock.json", "web/src/rooms/bank/沒有這支.js"])
   assert.deepStrictEqual(C.pick(["web/src/rooms/bank/ui_bank.js", f]), { all: true }, f);
 assert.deepStrictEqual(C.pick(["web/src/css/rooms/crate_hat.css"]), { rooms: ["crate", "cellarlock", "bundle"] });
-assert.deepStrictEqual(C.pick(["web/src/css/rooms/casino/x.css", "web/src/rooms/bank/bank_fx.js"]), { rooms: ["casino", "bank"] });
+assert.deepStrictEqual(C.pick(["web/src/css/rooms/casino/x.css", "web/src/rooms/bank/bank_fx.js"]), { rooms: ["casino", "bank", "lobby"] }); // 大廳的快訊用得到銀行
+
+// 順著 import：房間裡的程式只認那一間；好幾間在用的都要量；伺服器專用的不量
+const g = C.graph();
+assert.deepStrictEqual(C.pick(["web/src/rooms/cellar/board_ui.js"], g), { rooms: ["crate", "cellarlock", "bundle"] });
+const act = C.pick(["web/src/rooms/casino/holdem_act_3d.js"], g).rooms; assert(act.includes("casino") && act.includes("crate"), act);
+assert.deepStrictEqual(C.pick(["shared/casino/holdem_join.js", "content/schedule/steps.md", "content/story/帳本.json"], g), { rooms: [] });
+// 大小：平常四種；改到平板、窄視窗、大螢幕的樣式才加
+const css = ".a { x: 1 }\n@media (max-width: 760px) {\n  .a { x: 2 }\n}\n@media (min-width: 761px) and (max-width: 1100px) {\n  .a { x: 3 }\n}\n.b { x: 4 }";
+assert.deepStrictEqual([C.mediaWidths(css, [1, 8]), C.mediaWidths(css, [3]), C.mediaWidths(css, [6]).sort()], [[], [760], [1100, 761]]);
+assert.deepStrictEqual([C.sizesFor([]), C.sizesFor([760])], [C.BASE, C.BASE]);
+assert(C.sizesFor([1100]).includes("t820") && C.sizesFor([1500]).includes("d1920"));
+assert(C.sizesFor([1100, 1500]).every(z => require("../../tools/check/ui_reach.cjs").SIZES[z]));
+// 立體動畫：只跑改到的；認不出的立體檔全部；沒改到就不跑。每一條都要對得到現在的動畫名字
+const cases = Object.keys(require("../../tools/check/fx_shot.cjs").CASES);
+assert.deepStrictEqual(C.fxCases(["web/src/rooms/bank/ui_bank.js"], cases), []);
+assert.deepStrictEqual(C.fxCases(["web/src/fx/gl_stage.js"], cases), cases);
+const race = C.fxCases(["web/src/rooms/casino/race_3d.js"], cases); assert(race.length && race.length < cases.length && race.every(n => /^(賽馬|立體佩佩)/.test(n)));
+for (const [, want] of C.FX) assert(want.source === "^$" || cases.some(n => want.test(n)), want.source);
+// 指名的動畫併成幾份，不是一種開一台
+const jobs = cloud.plan("ui", C.lists(["web/src/fx/gl_stage.js"]).ui.list), fxJobs = jobs.filter(j => j.name.startsWith("立體動畫"));
+assert(fxJobs.length >= 1 && fxJobs.length <= 9 && fxJobs.flatMap(j => j.cmd[j.cmd.indexOf("--only") + 1].split(",")).length === cases.length);
+// 每天那次只佔後面幾個位子；它在跑時 PR 不排那幾個
+const some6 = Array.from({ length: 14 }, () => ({}));
+const slots = (...a) => cloud.slotted(some6, 7, ...a).map(j => j.slot);
+assert(Math.min(...slots(true)) >= 15 - cloud.DAILY && Math.max(...slots(false, true)) < 15 - cloud.DAILY && new Set(slots()).size === 14);
 
 const none = C.lists(["docs/a.md"]); assert(!none.ui.run && !none.reach.run);
-const all = C.lists(["web/src/core/main.js"]); assert(all.ui.run && all.reach.run && all.ui.list === "" && all.reach.list === "");
+const all = C.lists(["web/src/core/main.js"]); assert(all.ui.run && all.reach.run && all.reach.list === "" && all.reach.sizes === C.BASE.join(","));
+assert(all.ui.list.split(",").includes("lobby") && !all.ui.list.includes("立體動畫"), "沒改到立體的：全部畫面，不跑立體動畫");
+assert(cloud.plan("ui", all.ui.list).length >= 5 && cloud.plan("reach", "", all.reach.sizes).every(j => j.cmd.includes("--sizes")));
 // 縮小的清單要能直接交給分工（名字都認得、字元過得了）
-const some = C.lists(["web/src/rooms/casino/ui_casino.js"]);
+const some = C.lists(["web/src/css/rooms/casino/casino.css"]);
 assert(some.ui.list.split(",").includes("大標誌") && some.reach.list.split(",").every(x => x.startsWith("casino")));
 for (const k of ["ui", "reach"]) assert(cloud.plan(k, some[k].list).length >= 1, k);
 for (const room of ["bank", "crate", "lobby", "gallery"]) {
