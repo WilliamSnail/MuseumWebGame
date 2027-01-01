@@ -176,7 +176,7 @@ function hdNpcRun(t, ctx, now) {
     const s = t.seats[t.toAct];
     if (!s || !hdIsNpc(s)) break;
     const used = hdGod(t) && hiNpcTurn(t, s.uid, ctx); // 旅客先決定要不要用眼鏡、變牌，用完照新的牌想
-    const toy = !used && hdGod(t) ? hiNpcShow(t, s.uid, ctx) : null; // 吃巧克力、轉戒指：只是動作
+    const toy = !used && hdGod(t) ? hiNpcShow(t, s.uid, ctx) : null; // 吃朱古力、轉戒指：只是動作
     if (used || toy) hdSayItem(t, ctx, s.uid, HI_SAY[used ? used.k : toy]);
     const think = hdThink(t, s, ctx) + (used || toy ? NUM.casino.holdem.think.item : 0), pre = [s.stack, s.bet, s.put, s.st], seq = t.acts | 0;
     const toCall = t.curBet - s.bet, maxTo = s.bet + hdRoom(s), pot = casHSeats(t).reduce((a, x) => a + x.put, 0);

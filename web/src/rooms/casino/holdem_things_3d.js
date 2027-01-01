@@ -1,5 +1,5 @@
 // ================================================================
-//  德州賭神版的九樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：巧克力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡、隱形藥水、口袋收音機、元宇宙眼鏡。
+//  德州賭神版的九樣道具，立體的（three.js，翊文 12-26：「做道具的立體版」）：朱古力、玉尾戒、有框眼鏡、隱形眼鏡、變牌、後悔眼鏡、隱形藥水、口袋收音機、元宇宙眼鏡。
 //    makeItem(k)  k 跟 holdem_items_ui.js 的 ITEMS 同壹個；沒有這樣回 null。回 { g 造型, parts 會動的零件 }。中心在原點、正面朝 +z，大約 2 寬
 //    makeIcon(k)  縮成桌邊小圖用的角度：眼鏡轉正、鏡腳和手把收短。拍成 web/public/casino/item-*.webp（tools/dev/shot/props.page.js），造型改了要重拍
 //    makeItem("letter")  全下時放的信封。不是道具，沒有小圖
@@ -56,7 +56,7 @@ const MAKE = {
     const mark = add(g, new PlaneGeometry(2.3, 1.35), new MeshBasicMaterial({ map: texOf(art), transparent: true, depthTest: false, toneMapped: false }), 0, 0, 0.3); mark.renderOrder = 2; mark.visible = false;
     return { g, parts: { note, flap, seal, mark } };
   },
-  // 壹排壹排的巧克力，下半截包著金箔和紅紙；右上那塊可以掰下來
+  // 壹排壹排的朱古力，下半截包著金箔和紅紙；右上那塊可以掰下來
   choco() {
     const g = new Group(), dark = new MeshPhysicalMaterial({ color: "#5a2c16", roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.4 }), foil = mat("brass", { color: "#f0cf7a", rough: 0.3 }), paper = mat("linen", { color: "#a3222f", rough: 0.55 }), C = 0.46, bite = new Group();
     for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) { const at = y === 4 && x === 2 ? bite : g, X = (x - 1) * C, Y = (y - 2) * C; add(at, box(C - 0.005, C - 0.005, 0.15, 0.02, 0.02), dark, X, Y); const top = add(at, new CylinderGeometry(C * 0.4, C * 0.6, 0.1, 4, 1), dark, X, Y, 0.115, Q, Q / 2, 0, 0); top.rotation.set(Q, PI / 4, 0); }
