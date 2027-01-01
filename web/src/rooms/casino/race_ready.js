@@ -4,7 +4,7 @@
 // ================================================================
 import { h } from "../../core/ui_dom.js";
 
-export const SURE_MS = 3000, REST_MS = 700, STEP_SKIP_MS = 1000, CUT_MS = 1500;
+export const SURE_MS = 3000, STILL_MS = 700, STEP_SKIP_MS = 1000, CUT_MS = 1500;
 const keyOf = v => `${v.race} ${v.step}`;
 export const readyNew = () => ({ key: null, stepAt: 0, locked: false, tapAt: -Infinity, sureAt: 0, want: null, seen: null, cut: null });
 // 換步：第一下作廢，擋到「過了一秒而且停手 0.7 秒」（一路連點過來的，點多久都不算）。押那步離結束還早就變成開跑＝大家按好了
@@ -19,7 +19,7 @@ export const readyOn = (r, v) => (r.want !== null ? r.want : !!(r.seen && r.seen
 export const readySure = (r, v, betCount, now) => v.step === "bet" && !betCount && !!r.sureAt && now - r.sureAt < SURE_MS;
 // 按下去該做什麼：ignore 不理、sure 先問一次、on 送「好了」、off 取消
 export function readyPress(r, v, betCount, now) {
-  const rested = now - r.tapAt >= REST_MS;
+  const rested = now - r.tapAt >= STILL_MS;
   r.tapAt = now; // 被擋掉的那一下也算還在點
   if (r.locked) { if (now - r.stepAt < STEP_SKIP_MS || !rested) return "ignore"; r.locked = false; }
   if (readyOn(r, v)) return "off";
