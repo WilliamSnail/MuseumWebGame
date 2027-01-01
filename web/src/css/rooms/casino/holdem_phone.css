@@ -8,6 +8,9 @@
 .hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > .seats-cards { display: none; }
 .hd-felt.hd-felt.hd-p { --pw: min(62px, 20% - 3px); --opp: 152px; --cw: min(54px, 15cqw); --mw: min(92px, 25cqw); }
 .hd-p .seats-area { --top: calc(var(--opp) + max(0px, (100cqh - 450px) / 2)); }
+.hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 8px + max(0px, (100cqh - 466px) / 2)); }
+/* 加注、開牌的時候桌上沒有空位，拿道具的進度先收起來 */
+.hd-felt.hd-p.hd-raising .seats-area > .hdi-play, .hd-felt.hd-p.hd-over .seats-area > .hdi-play { display: none; }
 
 /* ---------- 對手：上面壹排 ---------- */
 .seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 26px; --sw: var(--pw); width: var(--pw); height: auto; top: 7px; bottom: auto; right: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; }
@@ -148,6 +151,7 @@
   .seats-room:has(> .hd-p.hd-raising) { --rail: 250px; }
   .hd-felt.hd-felt.hd-p { --opp: 130px; --cw: min(44px, 13cqw); --mw: min(64px, 19cqw); }
   .hd-p .seats-area { --top: calc(var(--opp) + max(0px, (100cqh - 370px) / 2)); }
+  .hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 6px + max(0px, (100cqh - 382px) / 2)); }
   .seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 23px; gap: 2px; top: 5px; }
   .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-plate, .hd-felt.hd-felt.hd-p .seats-empty { height: 62px; }
   .hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) .seats-face { width: 26px; height: 26px; }
