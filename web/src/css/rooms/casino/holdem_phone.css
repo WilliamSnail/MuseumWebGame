@@ -290,6 +290,6 @@ body.hp-dragging .hd-p .seats-area::after { content: ""; position: absolute; ins
 body.hp-dragging .hd-p .seats-area.hp-drop::after { border-color: #FFD34D; background: #FFD34D1F; }
 
 /* 底池是億的時候那堆籌碼比較寬：再往左讓，不貼到「河牌」 */
-.hd-felt.hd-felt.hd-p .hd-pot.hp-yi .seats-heap { left: -34px; }
+.hd-felt.hd-felt.hd-p .hd-pot.hp-yi .seats-heap { left: -28px; }
 /* 搓牌放大的時候先藏「道具」，翻完再出來 */
 body:has(.hdq) .hd-felt.hd-p .seats-area > .hp-tool { visibility: hidden; }
