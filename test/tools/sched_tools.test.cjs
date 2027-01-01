@@ -476,5 +476,11 @@ T("issue：抄到還沒上線的必寫句就不開；已經上線的可以寫；
   IS.guard(issue("橘色雨傘自己走上二樓"), at(), w => warns.push(w));
   assert.strictEqual(warns.length, 2, "帳本壞掉照開");
 });
+T("market 的白話版：那天有 market、靈感來源.md 沒寫「- 白話」就擋", () => {
+  const p = { weekday: 2, week: "2026-W53", date: "2026-12-29", dayFile: "d2.json", dayGaps: {}, market: {} };
+  const run = src => C.strictIssues({ p, day: { market: [{}] }, wk: {}, ledger: {}, src }).filter(e => e.includes("白話版"));
+  assert.strictEqual(run("## d2\n| 表 |\n## d3\n- 白話：別天的\n").length, 1);
+  assert.strictEqual(run("## d2\n- 白話（market 第 1 則）：收高\n").length, 0);
+});
 console.log(`${pass} passed, ${fail} failed（每日排程優化）`);
 process.exit(fail ? 1 : 0);
