@@ -209,7 +209,11 @@
 .seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card .seats-face { width: 22px; height: 22px; }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card .sa-acts { flex: none; display: flex; flex-direction: row; gap: 4px; width: auto; }
 .nb-casino .hd-felt.hd-felt.hd-p .seats-seat.sa-card .sa-acts .btn { min-width: 64px; min-height: 44px; padding-inline: 4px; }
+/* 道具帶到七八樣要排三排，矮一點才不會把倒數往上擠到名牌 */
+.hd-felt.hd-p .hdi-bar.desk:has(:is(.radio, .meta, .watch)) .hdi-item { height: 48px; --ds: 32px; }
+.hd-felt.hd-p .hdi-bar.desk:has(:is(.radio, .meta, .watch)) .hdi-item i { width: 28px; height: 32px; }
 @media (max-width: 760px) and (max-height: 690px) {
+  .hd-felt.hd-p .hdi-bar.desk:has(:is(.radio, .meta, .watch)) .hdi-item { height: 40px; }
   .hd-felt.hd-felt.hd-p.hd-over:has(.hdi-notes p) { --mw: min(40px, 12cqw); }
   .hd-felt.hd-felt.hd-p:has(.sa-card) { --cw: min(40px, 12cqw); --mw: min(40px, 12cqw); }
   .seats.hd-felt.hd-felt.hd-p .seats-seat.sa-card.sa-card.sa-card.sa-card { top: calc(var(--top) + 54px + var(--cw) * 1.4); }
