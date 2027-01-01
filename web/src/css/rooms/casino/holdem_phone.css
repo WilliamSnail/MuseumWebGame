@@ -18,7 +18,7 @@
 .hd-felt.hd-felt.hd-p .seats-seat.at-rl > :is(.seats-cards, .seats-state) { translate: -6px 0; }
 .hd-felt.hd-felt.hd-p .seats-seat.at-ll:not(.hd-done) > .seats-cards { translate: 10px 0; }
 .hd-felt.hd-felt.hd-p .seats-seat.at-rl:not(.hd-done) > .seats-cards { translate: -10px 0; }
-.seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 26px; --sw: var(--pw); width: var(--pw); height: auto; top: 7px; bottom: auto; right: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; }
+.seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 24px; --sw: var(--pw); width: var(--pw); height: auto; top: 7px; bottom: auto; right: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-ll { left: 4px; }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-lu { left: calc(25% - var(--pw) / 4 + 1px); }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-top { left: calc(50% - var(--pw) / 2); }
@@ -143,7 +143,7 @@
 .hd-felt.hd-p .seats-seat.at-me > .hdi-tag { top: -14px; }
 
 /* ---------- 攤牌：牌型在牌下面，名字和輸贏壹直看得到 ---------- */
-.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .seats-cards { --w: 28px; width: 100%; }
+.hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .seats-cards { --w: 26px; width: 100%; }
 .hd-felt.hd-felt.hd-p .hd-done:not(.at-me) .cas-hand .cas-card + .cas-card { margin-left: -6px; }
 .hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-state:not(.seats-going) { display: block; order: 2; width: max-content; max-width: none; padding: 0 2px; font-size: var(--type-tiny); line-height: 1.5; }
 .hd-felt.hd-felt.hd-p .hd-done:not(.at-me) > .blackjack-spot { display: none; }
@@ -222,23 +222,23 @@
 
 /* ========== 美術統籌看立體桌以後（01-01）：立體桌照網頁的位置放東西，桌緣會蓋住、籌碼比格子高 ========== */
 /* 左右往裡收，立體桌緣才不會切到牌和下注 */
-.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ll > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 15px 0; }
-.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-lu > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 8px 0; }
-.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ru > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -8px 0; }
-.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-rl > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -15px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ll > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 22px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-lu > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 11px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ru > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -11px 0; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-rl > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -22px 0; }
 
 /* 莊家的 D：放在那個人下注籌碼的左邊（最左那家放右邊，左邊是桌緣）；蓋牌、沒下注也在同壹個位置 */
 .hd-felt.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) > .seats-btn { left: 0; right: auto; top: 116px; bottom: auto; width: 18px; height: 18px; }
-.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ll > .seats-btn { left: calc(50% + 29px); }
-.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-lu > .seats-btn { left: 8px; }
-.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ru > .seats-btn { left: -8px; }
-.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-rl > .seats-btn { left: -15px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ll > .seats-btn { left: calc(50% + 36px); }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-lu > .seats-btn { left: 11px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-ru > .seats-btn { left: -11px; }
+.hd-felt.hd-felt.hd-felt.hd-p .seats-seat.at-rl > .seats-btn { left: -22px; }
 .hd-felt.hd-felt.hd-felt.hd-p .seats-seat.hd-done:not(.at-me) > .seats-btn { top: 134px; }
 .hd-felt.hd-felt.hd-felt.hd-p.hd-raising .seats-seat:not(.at-me) > .seats-btn { top: 78px; }
 .hd-felt.hd-felt.hd-felt.hd-p .at-me > .seats-btn { left: 24px; bottom: 82px; }
 
 /* 底池那疊（大小不變）往下坐壹點：立體的籌碼比格子高，上面才不會碰到名牌和「4萬」 */
-.hd-felt.hd-felt.hd-p .hd-pot .seats-heap { position: relative; top: 14px; }
+.hd-felt.hd-felt.hd-p .hd-pot .seats-heap { position: relative; left: -18px; top: 14px; }
 .hd-p:not(.hd-raising) .seats-area { --top: calc(var(--opp) + 12px + max(0px, (100cqh - 474px) / 2)); }
 
 /* 桌布的標誌：公共牌和自己手牌中間 */
@@ -248,7 +248,8 @@
 .hd-felt.hd-felt.hd-p .at-me .hdm-worn { left: -2px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4 + 6px); width: 30px; height: 30px; }
 .hd-felt.hd-felt.hd-p .at-me .hdm-say { left: 36px; right: auto; top: auto; bottom: calc(var(--mw) * 1.4 + 6px); width: max-content; max-width: 150px; height: 32px; padding: 0 8px; flex-direction: row; }
 .hd-felt.hd-felt.hd-p .at-me .hdm-say .hdm-bot, .hd-felt.hd-felt.hd-p .at-me .hdm-say small { display: none; }
-.hd-felt.hd-felt.hd-p:has(.at-me .hdm-worn) .seats-area > .hdi-play, .hd-felt.hd-felt.hd-p:has(.hp-say) .seats-area > .hdi-play { display: none; }
+/* 「再打幾手拿朱古力」那句只在道具打開時顯示：平常那排要給標誌、說的話、小助理 */
+.hd-felt.hd-felt.hd-p:not(.hd-tools) .seats-area > .hdi-play, .hd-felt.hd-felt.hd-p:has(.at-me .hdm-worn) .seats-area > .hdi-play, .hd-felt.hd-felt.hd-p:has(.hp-say) .seats-area > .hdi-play { display: none; }
 .hd-felt.hd-felt.hd-p:has(.sa-card) .hp-say { display: none; }
 
 /* 道具：打開時倒數右邊有「✕ 收起來」；選到的那格只框整格，圖和兩行字上下置中 */
