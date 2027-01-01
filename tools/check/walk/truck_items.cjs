@@ -1,4 +1,4 @@
-// 餐車賣的牌桌道具（巧克力）：扣款、上限、籌碼不夠、重新整理、兩個畫面各買、原本的吃的、德州賭神版吃得到。
+// 餐車賣的牌桌道具（朱古力）：扣款、上限、籌碼不夠、重新整理、兩個畫面各買、原本的吃的、德州賭神版吃得到。
 "use strict";
 const { walk, screen, rt, log, ck, sleep } = require("./lib.cjs");
 
@@ -13,7 +13,7 @@ walk(async () => {
 
   await A.setWallet(x => { x.hdi = { gift: true }; }); // 開幕禮當作領過了：沒領的人身上會先留位子，今天買不到第五塊
   await truck(A); const s0 = await snap(); let c = await card(A); await A.shot("01_餐車");
-  ck("餐車有巧克力卡", !!c);
+  ck("餐車有朱古力卡", !!c);
   await buy(A); await sleep(900); await A.shot("02_刷卡中"); await settle();
   let s1 = await snap(); c = await card(A); await A.shot("03_買一塊後");
   ck("照價扣一次", s0.chips - s1.chips === 500);
@@ -52,11 +52,11 @@ walk(async () => {
   if (await A.has(`document.querySelector(".hdg")`)) await A.press(`document.querySelector(".hdg button")`, "收下");
   const pid = await rt("partyOf/" + A.uid);
   for (let n = 0; n < 2; n++) { const q = await A.call("casinoHoldem", { act: "npcWho", pid }); for (const x of q.who || []) { const r = await A.call("casinoHoldem", { act: "npcInvite", pid, npc: x.id }); if (r.invite && r.invite.accepted) break; } }
-  const s3 = await snap(), item = `[...document.querySelectorAll(".hdi-item")].find(e => e.offsetParent && e.getAttribute("aria-label").startsWith("巧克力"))`;
+  const s3 = await snap(), item = `[...document.querySelectorAll(".hdi-item")].find(e => e.offsetParent && e.getAttribute("aria-label").startsWith("朱古力"))`;
   await A.until(`/輪到你\\s*[·・]/.test(document.body.innerText) && !/想壹下/.test(document.body.innerText) && ${item} && !${item}.classList.contains("off")`, "輪到我", 120000);
   if (await A.has(A.btn("/^看懂了/"))) await A.tap("/^看懂了/", "看懂了");
-  const label = await A.B.run(`${item}.getAttribute("aria-label")`); ck("德州的巧克力數量對", label.includes("剩 " + s3.choco + " 次"), label.split("，").slice(0, 2).join("，"));
-  await A.shot("12_德州"); await A.press(item, "巧克力"); await A.until(`document.querySelector(".hdi-card")`, "小卡"); await A.press(`document.querySelector(".hdi-card .hdi-go button.primary")`, "吃"); await sleep(2000); await A.shot("13_吃了");
+  const label = await A.B.run(`${item}.getAttribute("aria-label")`); ck("德州的朱古力數量對", label.includes("剩 " + s3.choco + " 次"), label.split("，").slice(0, 2).join("，"));
+  await A.shot("12_德州"); await A.press(item, "朱古力"); await A.until(`document.querySelector(".hdi-card")`, "小卡"); await A.press(`document.querySelector(".hdi-card .hdi-go button.primary")`, "吃"); await sleep(2000); await A.shot("13_吃了");
   ck("吃得到、少一塊", (await snap()).choco === s3.choco - 1);
   await A.call("partyAction", { pid, act: "leave" });
 });

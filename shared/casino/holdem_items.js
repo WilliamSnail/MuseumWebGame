@@ -23,7 +23,7 @@
 //    hiView(t, uid, ctx)       併進 casHView 給那一個人的樣子
 //
 //  【玩家的動作】都帶 hand（畫面看到的第幾手）。回 { ok, reason?, again?, stale?, write? }
-//    hiChoco(t, uid, ctx, hand)                吃巧克力：這次多 NUM…chocoMs（會改 t.deadline）
+//    hiChoco(t, uid, ctx, hand)                吃朱古力：這次多 NUM…chocoMs（會改 t.deadline）
 //    hiRing(t, uid, ctx, hand)                 轉戒指
 //    hiWatch(t, uid, ctx, hand)                抬手看錶（只是動作）
 //    hiPeek(t, uid, kind, to, ctx, hand)       kind "us"（有框）回 card、idx；"west"（隱形）回 cards（NUM…westCards 張）。只能給用的那個人
@@ -205,7 +205,7 @@ export function hiWhy(t, uid, kind, ctx) {
   const h = s.hi || {};
   if (kind === "ink") return !hiInkC().on ? "還沒開放。" : h.ink != null ? "這手做過記號了。" : hiFix(w).ink > 0 ? "" : "藥水用完了。";
   if (kind === "relabel") return !hiEditOn() ? "還沒開放。" : h.relabel ? "這手寫過假牌了。" : t.order.some(id => t.seats[id].st === "allin") ? "有人全下了，不能用。" : hiFix(w).ink > 0 ? "" : "藥水用完了。";
-  if (kind === "choco") return h.choco ? "這手吃過了。" : hiFix(w).choco > 0 ? "" : "巧克力吃完了。";
+  if (kind === "choco") return h.choco ? "這手吃過了。" : hiFix(w).choco > 0 ? "" : "朱古力吃完了。";
   if (kind === "ring") return h.ring ? "這手轉過了。" : hiFix(w).ring ? "" : "你沒有戒指。";
   if (kind === "watch") return h.watch ? "這手看過了。" : hiHandWatch(s) ? "" : "這手沒戴手錶。";
   if (h.used) return "這手已經用過眼鏡或變牌。";
@@ -431,7 +431,7 @@ export function hiSettle(t, ctx) {
   }
 }
 
-// 旅客吃巧克力、轉戒指：只是動作，不影響輸贏。要不要只看是誰、要不要跟注、亂數，不看牌。回 "choco"｜"ring"｜null
+// 旅客吃朱古力、轉戒指：只是動作，不影響輸贏。要不要只看是誰、要不要跟注、亂數，不看牌。回 "choco"｜"ring"｜null
 export function hiNpcShow(t, uid, ctx) {
   if (!hiIsGod(t)) return null;
   const s = t.seats[uid], C = hiC().npc.show, what = C.who[s.npc.id];

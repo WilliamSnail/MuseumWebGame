@@ -392,7 +392,7 @@
   .hd-felt .hdi-bar.desk .hdi-item .hdi-name em { bottom: auto; top: calc(var(--ds) * -.76); right: -1px; }
   .hd-felt .hdi-bar.desk .hdi-item.off .hdi-plate { color: #1C140A; background: linear-gradient(#8D8371, #645A49); box-shadow: 0 0 0 1px #332A1C; } .hd-felt .hdi-bar.desk .hdi-item.off .hdi-fx { color: #1C140A; }
   .hd-felt .hdi-bar.desk .hdi-item.on .hdi-plate { outline: 2px solid #FFD34D; }
-  .hd-felt .hdi-bar.desk .hdi-item.radio .hdi-plate { margin-right: 5px; } .hd-felt .hdi-bar.desk .hdi-item.choco .hdi-plate { margin-left: -2px; } /* 尺度略過：「巧克力」比牌子寬，跟字少的「音樂」那塊借；按鈕本身不動，每顆仍有 40px */
+  .hd-felt .hdi-bar.desk .hdi-item.radio .hdi-plate { margin-right: 5px; } .hd-felt .hdi-bar.desk .hdi-item.choco .hdi-plate { margin-left: -2px; } /* 尺度略過：「朱古力」比牌子寬，跟字少的「音樂」那塊借；按鈕本身不動，每顆仍有 40px */
   .hd-felt:has(.hdi-rest) .seats-empty:not(.seats-wait) { visibility: hidden; } /* 「沒發出來的」那條出現時先收起邀人 */
 }
 .hdi-item.off .hdi-name { color: #1C140A; background: linear-gradient(#8D8371, #645A49); box-shadow: 0 0 0 1px #332A1C; } .hdi-item.off .hdi-name em { color: #D9CDB2; background: var(--parch-ink, #2a1e16); }

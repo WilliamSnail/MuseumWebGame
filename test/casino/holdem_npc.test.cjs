@@ -210,7 +210,7 @@ T("已經開著的舊桌（沒有 bl、存舊編號）盲注不變；新桌記�
   const t = G.casHNew({ pid: "n", lv: 2, now: 1 }); assert.deepStrictEqual(JSON.parse(JSON.stringify(t.bl)), [50000, 100000]); G.NUM.casino.holdem.levels.unshift([1, 2]); assert.strictEqual(G.casHBuyLimits(t).min, 40 * 100000, "級距清單改了桌子不變");
   assert.strictEqual(G.casHView(t, "x", 1, null).level.bb, 100000);
 });
-T("旅客做決定前停一下：紀錄寫停多久、館友的倒數補回去、最多 8 秒、不看牌；賭神版吃巧克力轉戒指不影響打法", G => {
+T("旅客做決定前停一下：紀錄寫停多久、館友的倒數補回去、最多 8 秒、不看牌；賭神版吃朱古力轉戒指不影響打法", G => {
   G.NUM.casino.holdem.items.on = true; G.NUM.casino.holdem.items.npc.show.p = 1; G.NUM.casino.holdem.items.npc.show.every = 0; G.NUM.casino.holdem.items.npc.show.who["c-math"] = ["ring", "choco"];
   const C = G.NUM.casino.holdem, run = (hole, ed) => {
     const { t, ctx, now } = setup(G); if (ed) t.ed = ed; invite(G, t, ctx, now);
