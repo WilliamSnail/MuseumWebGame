@@ -346,7 +346,7 @@ function draw() {
   const extra = !pill ? [] : st.openSheet ? [h("div", { class: "hdo-sheet", role: "dialog", "aria-label": "現在開著的桌" }, btn("關掉", () => { H.openSheet = false; draw(); }, "small hdo-close"), openBlock({ chips }))]
     : [n ? btn(`現在有 ${n} 桌 ›`, () => { H.openSheet = true; draw(); }, "small primary hdo-pill") : h("p", { class: "hdo-pill none" }, "現在沒有人開桌")];
   R.table.classList.toggle("hd-raising", seated && st.mode === "raise" && !!(st.view && st.view.legal));
-  R.table.classList.toggle("hd-tools", seated && !!st.toolsOpen);
+  R.table.classList.toggle("hd-tools", seated && !!(st.toolsOpen || st.item || st.pick)); // 手機：開著道具小卡、正在點牌時，下面只留道具那幾排，桌子不會被擠扁
   R.table.classList.toggle("hd-over", !!st.view && st.view.phase === "over");
   R.put(R.area, extra.length ? [...area, ...extra] : area); R.put(R.rail, rail, [st.busy]);
   R.side.hidden = !wide && !st.sideOpen;
