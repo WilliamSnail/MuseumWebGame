@@ -16,6 +16,8 @@
 /* 最左最右那兩格往裡收，牌和牌型名才不會被桌緣蓋住 */
 .hd-felt.hd-felt.hd-p .seats-seat.at-ll > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: 6px 0; }
 .hd-felt.hd-felt.hd-p .seats-seat.at-rl > :is(.seats-cards, .seats-state, .blackjack-spot) { translate: -6px 0; }
+.hd-felt.hd-felt.hd-p .seats-seat.at-ll:not(.hd-done) > .seats-cards { translate: 10px 0; }
+.hd-felt.hd-felt.hd-p .seats-seat.at-rl:not(.hd-done) > .seats-cards { translate: -10px 0; }
 .seats.hd-felt.hd-felt.hd-p .seats-seat:not(.at-me) { --w: 26px; --sw: var(--pw); width: var(--pw); height: auto; top: 7px; bottom: auto; right: auto; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-ll { left: 4px; }
 .seats.hd-felt.hd-felt.hd-p .seats-seat.at-lu { left: calc(25% - var(--pw) / 4 + 1px); }
