@@ -305,7 +305,7 @@ function pickSay(st) {
 function headRow(st) {
   const v = st.view, at = Object.keys(STEPS).indexOf(v.step);
   return h("div", { class: "race-headrow" },
-    h("ol", { class: "race-steps", "aria-label": "這壹場走到哪" }, Object.values(STEPS).map(([name], i) => h("li", { class: i === at ? "now" : i < at ? "past" : null, "aria-current": i === at ? "step" : null }, `${i + 1} ${name}`, i === at ? h("span", { class: "race-left", role: "timer" }, `${left(v)} 秒`) : null))),
+    h("ol", { class: "race-steps", "aria-label": "這壹場走到哪" }, Object.values(STEPS).map(([name], i) => h("li", { class: i === at ? "now" : i < at ? "past" : null, "aria-current": i === at ? "step" : null }, `${i + 1} ${name}`, i === at ? h("span", { class: "race-left", "data-keep": "", role: "timer" }, `${left(v)} 秒`) : null))),
     h("p", { class: "race-do" }, comboOn(v) && isCombo(st.kind) ? comboTitle(st.kind, narrow()) : v.step === "pay" && v.run ? `${nameOf(v.run.order[0])}佩佩第壹名！` : pickSay(st) || (v.step === "run" ? runDo(st) : STEPS[v.step][1]), v.small && (v.step === "cheer" || v.step === "bet") ? h("small", null, "現在是小注") : null),
     v.step === "cheer" || v.step === "bet" ? infoLine(st) : null,
     plateOnTrack(v) ? null : plate(v));

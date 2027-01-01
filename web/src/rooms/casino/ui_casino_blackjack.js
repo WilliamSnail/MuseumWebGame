@@ -28,7 +28,7 @@ export function betSpot(n, note, say = casNum) { // say：金額怎麼寫（手�
   set(n); return { el, set, pile };
 }
 // 點數的圓牌：n 是 null 就留著空位（發牌中，位子不會跳）
-export const scoreTag = (n, label, cls) => h("div", { class: "blackjack-score" + (n == null ? " none" : "") + (cls ? " " + cls : ""), "aria-hidden": n == null ? "true" : null }, h("b", null, n == null ? "" : String(n)), h("small", null, n == null ? "" : label));
+export const scoreTag = (n, label, cls) => h("div", { class: "blackjack-score" + (n == null ? " none" : "") + (cls ? " " + cls : ""), "data-keep": n == null ? null : "", "aria-hidden": n == null ? "true" : null }, h("b", null, n == null ? "" : String(n)), h("small", null, n == null ? "" : label));
 const print = () => markEl("blackjack-print"); // 桌布中間的標誌（casino_mark.js）；賠率在「怎麼玩」
 // 莊家的籌碼：三疊從側面看的籌碼（[左右, 幾枚, 顏色]）
 const RACK = [[15, 5, "#2B5FA8"], [61, 4, "#2E7D4A"], [38, 7, "#B32D2D"]].map(([x, n, c]) => Array.from({ length: n }, (_, i) => { const y = 45 - i * 5; return `<path d="M${x - 14} ${y - 5}v5a14 5 0 0 0 28 0v-5z" fill="${c}" stroke="#0006" stroke-width=".8"/><path d="M${x - 3} ${y - .2}v5h6v-5zM${x - 12} ${y - 2.6}v4.6l3.500 1.700v-4.800zM${x + 12} ${y - 2.6}v4.6l-3.500 1.700v-4.800z" fill="#FFF7E3"/>` + (i === n - 1 ? `<ellipse cx="${x}" cy="${y - 5}" rx="14" ry="5" fill="${c}" stroke="#FFF7E3" stroke-width="1.600"/><ellipse cx="${x}" cy="${y - 5}" rx="7.500" ry="2.500" fill="#FFFFFF59"/>` : ""); }).join("")).join("");

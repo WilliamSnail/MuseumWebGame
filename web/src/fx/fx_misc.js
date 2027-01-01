@@ -159,8 +159,8 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     return best;
   }
   const PRESS = 'button, a[href], input, select, textarea, summary, [role=button], [role=tab]';
-  // 不是按鈕、可是蓋住就看不到牌局的：牌、底池、輸贏的牌子、賽馬的跑道和賠率和第幾步、地下的棋盤
-  const LOOK = '.cas-card, .hd-pot, .seats-result, .race-host, .race-flat, .race-odd, .race-steps, .crate-canvas';
+  // 不是按鈕、可是蓋住就看不到的。[data-keep]＝一定要看得到的（倒數、手上的牌和點數、桌上翻開的牌），畫那個東西的地方自己貼記號；其他是畫面（底池、跑道、棋盤…）
+  const KEEP = '[data-keep]', LOOK = KEEP + ', .hd-pot, .seats-result, .race-host, .race-flat, .race-odd, .race-steps, .crate-canvas';
   // column 的範圍裡、在畫面上的（先只比位置，很便宜）
   function around(w, column) {
     const H = window.innerHeight, big = window.innerWidth * H * .35, out = [];
@@ -168,7 +168,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
       const r = e.getBoundingClientRect();
       if (!r.width || !r.height || r.bottom <= 0 || r.top >= H || r.right <= column.left || r.left >= column.right || w.contains(e)) continue;
       if (r.width * r.height > big && !e.matches(LOOK)) continue; // 蓋掉三分之一個畫面的大鈕不算，躲不掉
-      out.push({ e, r, box: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, k: e.matches(PRESS) ? 4 : 1 } }); // 實在躲不掉：寧可蓋到看的，不蓋按的
+      out.push({ e, r, box: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, k: e.matches(PRESS) ? 40 : e.matches(KEEP) ? 10 : 1 } }); // 實在躲不掉：先讓開按鈕，再讓開一定要看得到的，最後才是畫面
     }
     return out;
   }
@@ -178,24 +178,26 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     return [.5, .2, .8].some((k) => { const n = document.elementFromPoint(x, Math.min(H - 1, Math.max(0, r.top + r.height * k))); return n && (e === n || e.contains(n) || w.contains(n)); });
   }
   let dodgeTimer = 0;
-  export const dodgeToasts = () => { if (toastWrap) { toastWrap._sig = ''; dodge(toastWrap); } }; // 量一次要多久用（shot --measure）
+  export const dodgeToasts = () => { if (toastWrap) dodge(toastWrap); }; // 量一次要多久用（shot --measure）
   function dodge(w) {
     if (!w.isConnected || !w.offsetHeight) return;
     const now = parseFloat(w.dataset.dy) || 0, r = w.getBoundingClientRect(), H = window.innerHeight, list = around(w, r);
-    const sig = [H, r.left, r.top, r.width, r.height, ...list.flatMap((x) => [x.r.left, x.r.top, x.r.width, x.r.height])].map(Math.round).join();
-    if (sig === w._sig) return; // 跟上次比什麼都沒動
-    w._sig = sig;
-    // 現在這個位置沒蓋到東西就不動（平常走到這裡就結束）
+    // 現在這個位置沒蓋到東西就不動
     if (r.top >= 0 && r.bottom <= H && !list.some((x) => x.r.bottom > r.top && x.r.top < r.bottom && onTop(w, x))) return;
     const box = { left: r.left, right: r.right, top: r.top - now, bottom: r.bottom - now }, all = list.map((x) => x.box);
     let dy = toastShift(box, all, H); // 先只比位置：找得到完全沒東西的地方就用它，不用做命中檢查
     if (all.some((x) => x.bottom > box.top + dy && x.top < box.bottom + dy)) dy = toastShift(box, list.filter((x) => onTop(w, x)).map((x) => x.box), H);
     if (dy !== now) { w.dataset.dy = dy; w.style.translate = dy ? '0 ' + dy + 'px' : ''; }
   }
-  // 畫面會重畫、會捲動：提示還在的時候一直看著
+  // 位置只在提示跳出來時挑一次（畫面跟著重畫，半秒後再看一次），之後固定：發牌、換步驟、滑頁面都不跳來跳去。只有整則跑出畫面外（畫面換了提示原本的位置）才收回原位
   function watchToasts(w) {
     dodge(w);
-    if (!dodgeTimer) dodgeTimer = setInterval(() => { if (!w.isConnected || !w.children.length) { clearInterval(dodgeTimer); dodgeTimer = 0; w.dataset.dy = 0; w.style.translate = ''; w._sig = ''; return; } dodge(w); }, 300);
+    setTimeout(() => dodge(w), 500);
+    if (!dodgeTimer) dodgeTimer = setInterval(() => {
+      const gone = !w.isConnected || !w.children.length, r = !gone && w.getBoundingClientRect();
+      if (gone) { clearInterval(dodgeTimer); dodgeTimer = 0; }
+      if (gone || (r.height && (r.top < 0 || r.bottom > window.innerHeight))) { w.dataset.dy = 0; w.style.translate = ''; }
+    }, 1000);
   }
   const armToast = (t) => { clearTimeout(t._fxT); t._fxT = setTimeout(() => dismissToast(t), t._ms); };
   // 放不下的先等（is-wait），等的時候不算時間；有一則收掉就再排一次（12-24：手機賭場兩則一起來，會壓到「發牌」）
@@ -204,13 +206,14 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     l.forEach((c) => c.classList.remove('is-wait'));
     if (getComputedStyle(w).getPropertyValue('--toast-hold').trim()) { l.filter((c) => c._key).forEach((c) => { c.classList.add('is-wait'); clearTimeout(c._fxT); }); l.forEach((c, i) => { if (!c._key && was[i]) armToast(c); }); return; } // 這個畫面叫任務、成就的提示先等（賽跑）；押不下去那種照常跳
     fitToasts(l.map((c) => ({ h: c.offsetHeight, act: c._act })), room).forEach((on, i) => { l[i].classList.toggle('is-wait', !on); if (!on) clearTimeout(l[i]._fxT); else if (was[i]) armToast(l[i]); });
+    if (l.some((c, i) => was[i] && !c.classList.contains('is-wait'))) watchToasts(w); // 先前等著的現在才出來：替它挑位置
   }
   function dismissToast(t) {
     if (!t || t.classList.contains('is-out')) return;
     clearTimeout(t._fxT);
     t.classList.add('is-out');
     t.classList.remove('is-in');
-    setTimeout(() => { const w = t.parentNode; if (w) { flipList(w, () => { t.remove(); seatToasts(w); }); dodge(w); } }, reduced() ? 180 : 260);
+    setTimeout(() => { const w = t.parentNode; if (w) flipList(w, () => { t.remove(); seatToasts(w); }); }, reduced() ? 180 : 260);
   }
   // 畫面的 --toast-hold 變了的時候叫：重排一次，等著的出來
   export const reseatToasts = () => { if (toastWrap && toastWrap.isConnected) seatToasts(toastWrap); };

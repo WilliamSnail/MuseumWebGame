@@ -132,7 +132,7 @@ const hintOf = (v, left, say, first) => (first ? { text: first, warn: true } : s
 const hintEl = (v, left, say = "", first = "") => { const x = hintOf(v, left, say, first), el = tip(parts(x.text), x.warn); el.classList.add("hd-hint"); el.dataset.say = say; el.dataset.first = first; return el; }; // say：問「確定嗎」的那句；first：沒送出去、還在送，比什麼都先寫
 function clockEl(v, left, more) {
   const t = holdemTurn(v, left);
-  return h("p", { class: "cas-count hd-clock" + (t.mine ? " mine" : "") + (t.low ? " low" : ""), role: "timer" }, h("span", { class: "hd-left" }, t.text), more ? h("span", null, "　" + more) : null);
+  return h("p", { class: "cas-count hd-clock" + (t.mine ? " mine" : "") + (t.low ? " low" : ""), "data-keep": "", role: "timer" }, h("span", { class: "hd-left" }, t.text), more ? h("span", null, "　" + more) : null);
 }
 // 倒數每半秒換字，不重畫桌子
 export function paintClock(root, v, left) {

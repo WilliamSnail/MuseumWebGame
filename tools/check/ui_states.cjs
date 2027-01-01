@@ -81,6 +81,11 @@ const TOASTED = `const { note } = await import("/src/core/ui_dom.js"), LONG = "�
     const all = W.getBoundingClientRect(); let free = false; for (let y = 4; !free && y + all.height <= innerHeight - 4; y += 4) free = !boxes.some(b => hit({ left: all.left, right: all.right, top: y, bottom: y + all.height }, b)); // 整個畫面有沒有放得下的空位（手機大廳整頁都是鈕就沒有）
     for (const t of shown) press.forEach((e, i) => { if (!hit(t.getBoundingClientRect(), boxes[i])) return; const name = (e.textContent.trim() || e.getAttribute("aria-label") || e.className).slice(0, 12); if (free) throw new Error("有空位，提示卻蓋到「" + name + "」"); if (!t.querySelector(".fx-toast-act") && getComputedStyle(t).pointerEvents !== "none") throw new Error("提示擋住點擊「" + name + "」"); });
   }
+  document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700);
+  note(LONG, "good", 0, { label: "打開任務板", run: () => {} }); await Z(1200);
+  { const b = document.querySelector(".fx-toast.is-in:not(.is-wait) .fx-toast-act"); if (!b) throw new Error("帶鈕的提示沒跳出來"); const r = b.getBoundingClientRect(); if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== b) throw new Error("提示自己的鈕按不到"); }
+  document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good"); await Z(1200);
+  { const t = document.querySelector(".fx-toast.is-in:not(.is-wait)"), r = t.getBoundingClientRect(), n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (t.contains(n)) throw new Error("只有字的提示擋住點擊"); }
   document.querySelectorAll(".fx-toast").forEach(e => e.click());`;
 const TOAST_AT = (id, q, named, when = "") => ({ id, ...(named ? { named } : {}), q, as: id + "+跳提示" + when, js: run(`await Z(1500);`, TOASTED) });
 
