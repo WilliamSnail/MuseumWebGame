@@ -33,11 +33,12 @@
 .blackjack-mid > .blackjack-cut { position: absolute; z-index: 3; left: 50%; bottom: 2px; transform: translateX(-50%); }
 .seats-area > .blackjack-cut { position: absolute; z-index: 5; left: 50%; bottom: calc(5% + clamp(48px, min(8.4cqw, 21cqh), 96px) * 1.4 + 10px); transform: translateX(-50%); }
 /* ---------- 別人的兩手：兩小疊 ---------- */
-.blackjack-pair { display: flex; gap: 6px; align-items: flex-start; justify-content: center; }
+.blackjack-pair { display: flex; gap: 12px; align-items: flex-start; justify-content: center; }
 .seats-seat.split-pair .seats-cards { padding-right: 0; }
-.blackjack-pair > .blackjack-row.blackjack-seat { --c: 34px; display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 2px 2px 0; border: 2px solid transparent; border-radius: 6px; }
+.blackjack-pair > .blackjack-row.blackjack-seat { --c: 34px; display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 2px 2px 0; position: relative; border: 2px solid transparent; border-radius: 6px; }
 .blackjack-pair > .blackjack-row.on { border-color: #FFE08A; background: rgba(255, 224, 138, .18); }
 .blackjack-row .blackjack-hand { min-width: 0; }
+.blackjack-pair > .blackjack-row + .blackjack-row::before { content: ""; position: absolute; left: -9px; top: 2px; bottom: 2px; width: 2px; border-radius: 2px; background: rgba(255, 224, 138, .8); } /* 兩手的分隔線 */
 .seats .blackjack-row .cas-hand { height: calc(var(--c) * 1.4); }
 .seats .blackjack-row .cas-card { width: var(--c); height: calc(var(--c) * 1.4); }
 .seats .blackjack-row .cas-card + .cas-card { margin-left: min(calc(var(--c) * -.6), calc((var(--c) * 1.75 - var(--n) * var(--c)) / (var(--n) - 1))); }
@@ -50,6 +51,8 @@
   .seats-area > .blackjack-mine { width: calc(100% - 44px); }
   .seats-area > .blackjack-cut { bottom: calc(5% + clamp(44px, 15cqw, 66px) * 1.4 + 8px); flex-direction: row; }
   .blackjack-pair > .blackjack-row.blackjack-seat { --c: 24px; padding-inline: 1px; }
+  .blackjack-pair { gap: 8px; }
+  .blackjack-pair > .blackjack-row + .blackjack-row::before { left: -7px; }
   .seats-seat.split-pair .blackjack-pair { margin-top: -14px; }
   .seats-seat.split-pair.at-lu .blackjack-pair { transform: translateX(18px); }
   .seats-seat.split-pair.at-ll .blackjack-pair { transform: translateX(14px); }
