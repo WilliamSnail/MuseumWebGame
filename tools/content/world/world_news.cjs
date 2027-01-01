@@ -45,7 +45,11 @@ function draft(events, units, week = "<週>", day = "<幾>") {
 function plainOk(weeksDir, week, day) {
   const f = path.join(weeksDir, week, "靈感來源.md");
   if (!fs.existsSync(f)) return false;
-  const sec = fs.readFileSync(f, "utf8").split(/^## /m).find(p => new RegExp(`^d${day}(?!\\d)`).test(p));
+  return plainText(fs.readFileSync(f, "utf8"), day);
+}
+// 同一個判斷給 day:check 用（它拿到的是整份文字）
+function plainText(text, day) {
+  const sec = String(text || "").split(/^## /m).find(p => new RegExp(`^d${day}(?!\\d)`).test(p));
   return !!sec && /^- 白話/m.test(sec);
 }
 function main(argv, weeksDir = path.join(ROOT, "content", "weeks"), c = null, log = console.log) {
@@ -69,7 +73,7 @@ function main(argv, weeksDir = path.join(ROOT, "content", "weeks"), c = null, lo
   }
   throw new Error("用法：add --week --day --title --line --tone [--ref]｜list｜check｜clear（加 --dry 只印不寫）");
 }
-module.exports = { main, checkItem, draft };
+module.exports = { main, checkItem, draft, plainText };
 if (require.main === module && process.argv[2] === "draft") { // npm run world:news -- draft [--b -1] [--weeks 6] [--week 2026-W47 --day 3]
   try {
     const o = parse(process.argv.slice(3)), L = require("./world_lib.cjs"), { load } = require("../../../test/load_shared.cjs"), G = load({ __realMoney: true }), SM = require("../../../test/sim/world/world_sim.cjs");
