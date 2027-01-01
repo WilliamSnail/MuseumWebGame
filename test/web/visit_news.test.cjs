@@ -38,6 +38,6 @@ const fs = require("fs"), path = require("path"), assert = require("assert"), re
   assert.ok(/--toast-room: 86px/.test(read("web/src/css/rooms/casino/casino.css")) && /\.fx-toast\.is-wait, \.fx-toast-short \{ display: none; \}/.test(read("web/src/css/fx/fx.css")));
   // 提示挪位置：沒蓋到就是 0；蓋到就挪到最近的空位（先往上）；整個畫面都蓋滿就留在原位
   const { toastShift } = await import("../../web/src/fx/fx_misc.js"), box = { left: 0, right: 100, top: 500, bottom: 540 }, b = (top, bottom) => ({ left: 0, right: 100, top, bottom });
-  assert.equal(toastShift(box, [b(100, 140)], 600), 0); assert.equal(toastShift(box, [b(520, 560)], 600), -20); assert.equal(toastShift(box, [b(0, 600)], 600), 0, "哪裡都一樣就留在原位");
+  assert.equal(toastShift(box, [b(100, 140)], 600), 0); assert.equal(toastShift(box, [b(520, 560)], 600), -20); assert.equal(toastShift(box, [b(0, 600)], 600), 0, "哪裡都一樣就留在原位"); assert.equal(toastShift(box, [b(0, 500), { ...b(500, 600), k: 4 }], 600) < 0, true, "躲不掉就蓋看的，不蓋按的");
   console.log("visit_news ok");
 })().catch(e => { console.error(e); process.exit(1); });

@@ -148,10 +148,10 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     return show;
   }
   // 提示不蓋住能按的、要看的東西（翊文 01-01）：現在的位置蓋到了，整疊往上或往下挪到沒蓋到的地方；整個畫面找不到空位就挑蓋最少的。每個畫面都靠這支，不要各自補位置
-  // box 提示現在該在的框（還沒挪）、rects 要躲的東西、H 畫面高 → 要挪多少（px，往下是正的）
+  // box 提示現在該在的框（還沒挪）、rects 要躲的東西（k 是多重要，沒寫算 1）、H 畫面高 → 要挪多少（px，往下是正的）
   export function toastShift(box, rects, H, step = 4) {
     const near = rects.filter((r) => r.left < box.right && r.right > box.left);
-    const over = (dy) => near.reduce((n, r) => n + Math.max(0, Math.min(box.bottom + dy, r.bottom) - Math.max(box.top + dy, r.top)) * (Math.min(box.right, r.right) - Math.max(box.left, r.left)), 0);
+    const over = (dy) => near.reduce((n, r) => n + Math.max(0, Math.min(box.bottom + dy, r.bottom) - Math.max(box.top + dy, r.top)) * (Math.min(box.right, r.right) - Math.max(box.left, r.left)) * (r.k || 1), 0);
     let best = 0, least = over(0);
     for (let d = step; least && (box.top - d >= 4 || box.bottom + d <= H - 4); d += step) {
       for (const dy of [-d, d]) { if (box.top + dy < 4 || box.bottom + dy > H - 4) continue; const o = over(dy); if (o < least) { best = dy; least = o; } if (!o) break; }
@@ -168,7 +168,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
       const r = e.getBoundingClientRect();
       if (!r.width || !r.height || r.bottom <= 0 || r.top >= H || r.right <= column.left || r.left >= column.right || w.contains(e)) continue;
       if (r.width * r.height > big && !e.matches(LOOK)) continue; // 蓋掉三分之一個畫面的大鈕不算，躲不掉
-      out.push({ e, r });
+      out.push({ e, r, box: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, k: e.matches(PRESS) ? 4 : 1 } }); // 實在躲不掉：寧可蓋到看的，不蓋按的
     }
     return out;
   }
@@ -187,9 +187,9 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     w._sig = sig;
     // 現在這個位置沒蓋到東西就不動（平常走到這裡就結束）
     if (r.top >= 0 && r.bottom <= H && !list.some((x) => x.r.bottom > r.top && x.r.top < r.bottom && onTop(w, x))) return;
-    const box = { left: r.left, right: r.right, top: r.top - now, bottom: r.bottom - now }, all = list.map((x) => x.r);
+    const box = { left: r.left, right: r.right, top: r.top - now, bottom: r.bottom - now }, all = list.map((x) => x.box);
     let dy = toastShift(box, all, H); // 先只比位置：找得到完全沒東西的地方就用它，不用做命中檢查
-    if (all.some((x) => x.bottom > box.top + dy && x.top < box.bottom + dy)) dy = toastShift(box, list.filter((x) => onTop(w, x)).map((x) => x.r), H);
+    if (all.some((x) => x.bottom > box.top + dy && x.top < box.bottom + dy)) dy = toastShift(box, list.filter((x) => onTop(w, x)).map((x) => x.box), H);
     if (dy !== now) { w.dataset.dy = dy; w.style.translate = dy ? '0 ' + dy + 'px' : ''; }
   }
   // 畫面會重畫、會捲動：提示還在的時候一直看著
