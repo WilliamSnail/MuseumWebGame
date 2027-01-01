@@ -56,8 +56,10 @@ export function dragChip(e, el, still, add) {
     if (ok && still() && over()) { fly((spot || table()).getBoundingClientRect(), true); casSfx("bet"); add(); } else fly(from.width && el.isConnected ? el.getBoundingClientRect() : from, false);
   }
   const up = ev => { if (ev.pointerId !== e.pointerId) return; x = ev.clientX; y = ev.clientY; end(true); };
+  // blur 是 capture 聽的：頁面裡任何壹顆鈕失去焦點也收得到，只認視窗自己的（切走、來電）
+  const blur = ev => { if (ev.target === window) end(false); };
   const cancel = () => end(false), second = ev => { if (ev.pointerId !== e.pointerId) end(false); };
-  const on = [["pointermove", move], ["pointerup", up], ["pointercancel", cancel], ["pointerdown", second], ["blur", cancel], ["visibilitychange", cancel], ["pagehide", cancel]];
+  const on = [["pointermove", move], ["pointerup", up], ["pointercancel", cancel], ["pointerdown", second], ["blur", blur], ["visibilitychange", cancel], ["pagehide", cancel]];
   drag = { end };
   setTimeout(() => { if (drag && drag.end === end) for (const [n, fn] of on) if (n === "pointerdown") addEventListener(n, fn, true); }, 0);
   for (const [n, fn] of on) if (n !== "pointerdown") addEventListener(n, fn, true);
