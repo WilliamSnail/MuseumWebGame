@@ -73,7 +73,7 @@ const TALK = `const box = e => e.getBoundingClientRect(), hit = (a, b) => Math.m
 const TOASTED = `const { note } = await import("/src/core/ui_dom.js"), LONG = "（測試）現在沒有館友在線，館裡也沒有旅客能邀（晚點再來看看）";
   for (const texts of [[LONG], [LONG, "領到了：靈感 +1"]]) {
     document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700);
-    texts.forEach(t => note(t, "good")); await Z(1200);
+    texts.forEach(t => note(t, "good")); await until(() => has(".fx-toast.is-in:not(.is-wait)"), "提示跳出來"); await Z(900);
     const W = document.querySelector(".fx-toasts"), shown = [...document.querySelectorAll(".fx-toast.is-in:not(.is-wait)")];
     if (!shown.length) throw new Error("提示沒跳出來");
     const press = [...document.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button], [role=tab]')].filter(e => { const b = e.getBoundingClientRect(); return !W.contains(e) && b.width && b.height && b.width * b.height <= innerWidth * innerHeight * .35 && [.2, .5, .8].some(k => { const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height * k).find(n => !W.contains(n)); return top && (e === top || e.contains(top)); }); });
@@ -83,12 +83,12 @@ const TOASTED = `const { note } = await import("/src/core/ui_dom.js"), LONG = "�
   }
   document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700);
   for (const short of ["（測試）短句", undefined]) { // 手機的牌桌沒有短句的不放鈕（seats.css）：那就整張要點得穿
-    document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good", 0, { label: "打開任務板", short, run: () => {} }); await Z(1200);
+    document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good", 0, { label: "打開任務板", short, run: () => {} }); await until(() => has(".fx-toast.is-in:not(.is-wait)"), "提示跳出來"); await Z(900);
     const b = document.querySelector(".fx-toast.is-in:not(.is-wait) .fx-toast-act"); if (!b) throw new Error("帶鈕的提示沒跳出來"); const r = b.getBoundingClientRect(), t = b.closest(".fx-toast"), q = t.getBoundingClientRect();
     if (r.width) { if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== b) throw new Error("提示自己的鈕按不到"); }
     else { if (short) throw new Error("有短句的提示沒畫出鈕"); if (t.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))) throw new Error("沒放鈕的提示擋住點擊"); }
   }
-  document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good"); await Z(1200);
+  document.querySelectorAll(".fx-toast").forEach(e => e.click()); await Z(700); note(LONG, "good"); await until(() => has(".fx-toast.is-in:not(.is-wait)"), "提示跳出來"); await Z(900);
   { const t = document.querySelector(".fx-toast.is-in:not(.is-wait)"), r = t.getBoundingClientRect(), n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (t.contains(n)) throw new Error("只有字的提示擋住點擊"); }
   document.querySelectorAll(".fx-toast").forEach(e => e.click());`;
 const TOAST_AT = (id, q, named, when = "") => ({ id, ...(named ? { named } : {}), q, as: id + "+跳提示" + when, js: run(`await Z(1500);`, TOASTED) });
