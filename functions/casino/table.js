@@ -197,7 +197,7 @@ export const casinoTable = onCall(async req => {
     case "stillWait": r = await tableTxn(pid, me.uid, { first: (t, t0) => casTStillWait(t, me.uid, t0).write !== false }, () => ({ ok: true, write: false })); break;
     case "unwait": r = await tableTxn(pid, me.uid, { first: t => casYieldOff(t, me.uid) }, () => ({ ok: true, write: false })); break;
     case "bet": r = await tableTxn(pid, me.uid, { save: true }, ({ t, ctx, now: t0, P }) => casTBet(t, me.uid, d.text, { san: P && !isFree(P) ? P.sanity : 99, bonusPct: casBonusPct(P) }, ctx, t0)); break;
-    case "hit": case "stand": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casTAct(t, me.uid, act, Number.isInteger(d.seq) ? d.seq : -1, ctx, t0)); break;
+    case "hit": case "stand": case "split": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => casTAct(t, me.uid, act, Number.isInteger(d.seq) ? d.seq : -1, ctx, t0)); break;
     case "tick": r = await tableTxn(pid, me.uid, {}, () => ({ ok: true, write: false })); break;
     // 邀請在場的 NPC（決定 0080）：npcWho ＝ 現在邀得動誰（只讀）；npcInvite ＝ 邀 d.npc 壹起玩（答應了他就坐進這桌，說的話進聊天；被拒絕他的拒絕台詞在 line，要不要等才能再邀看 npcCasCool：三位常客不用）
     case "npcWho": r = await tableTxn(pid, me.uid, {}, ({ t, ctx, now: t0 }) => ({ ok: true, write: false, ...casTNpcList(ctx, t0, me.uid, t), ask: casAskInfo(ctx, me.uid) })); break;

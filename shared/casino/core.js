@@ -77,8 +77,10 @@ export function casDealerPlay(dealer, deck) {
 
 // ---------- 輸贏、賠率 ----------
 // 回傳 kind：lose、push、win、blackjack、charlie。why：bust（你爆了）、dealerBust（莊家爆了）、tie21（21 點平手莊家贏）、lower、higher、five、natural
-export function casOutcome(player, dealer) {
+// split：拆牌的手，前兩張 21 只算普通 21 點（決定 0305）
+export function casOutcome(player, dealer, split) {
   const p = casHand(player), d = casHand(dealer);
+  if (split) p.blackjack = false;
   if (p.bust) return { kind: "lose", why: "bust" };
   if (p.charlie) return { kind: "charlie", why: "five" };
   if (d.bust) return { kind: p.blackjack ? "blackjack" : "win", why: "dealerBust" };
@@ -154,6 +156,39 @@ export function casShown(cards, seed, san, real, keyed) {
   return cards.map((c, i) => (real ? c : casWarpCard(c, `${seed}:${i}`, san, keyed)));
 }
 
+// ---------- 拆牌（決定 0305） ----------
+// x 是單人的一局（key＝"player"）或牌桌的座位（key＝"cards"）。第一手照舊放在 x[key]、x.bet；拆了才多 x.split＝{ cards, bet, aces }、x.at（現在打第幾手，2＝兩手都打完）
+export const casHandsOf = (x, key) => (x.split ? [x[key], x.split.cards] : [x[key]]);
+export const casStake = x => (+x.bet || 0) + (x.split ? +x.split.bet || 0 : 0); // 這一局押在桌上的全部
+// 只看牌能不能拆（籌碼、今天賠不賠得起在 wallet.js 的 casSplitOk）
+export const casCanSplit = (x, key) => !!NUM.casino.split.on && !x.split && x[key].length === 2 && casPoint(x[key][0]) === casPoint(x[key][1]);
+// 一下：act＝"hit"｜"stand"｜"split"（能不能拆、錢扣了沒，呼叫的人先看好）。回傳 true＝他的手都打完了
+export function casPlay(x, key, deck, act) {
+  if (act === "split") {
+    const [a, b] = x[key];
+    x[key] = [a, deck.pop()]; x.split = { cards: [b, deck.pop()], bet: x.bet, aces: casRank(a) === 0 }; x.at = 0;
+  } else {
+    const cards = x.split && x.at ? x.split.cards : x[key];
+    if (act === "hit") cards.push(deck.pop());
+    const h = casHand(cards);
+    if (act !== "stand" && !h.bust && !h.charlie && h.total !== 21) return false;
+    if (!x.split) return true;
+    x.at++;
+  }
+  // 拆 A 兩手各只補一張；拿到 21 點、五張的手不用再問
+  for (; x.at < 2; x.at++) { const h = casHand(x.at ? x.split.cards : x[key]); if (!x.split.aces && h.total < 21 && !h.charlie) return false; }
+  return true;
+}
+// 算輸贏、派彩，寫在 x.out。拆了的：x.outs 是兩手各自的，x.out 是合起來的一局（淨賺正＝贏、負＝輸、0＝平）
+export function casScore(x, key, dealer, bonusPct) {
+  const one = (cards, bet) => { const o = casOutcome(cards, dealer, !!x.split); return Object.assign({ kind: o.kind, why: o.why }, casPayout(bet, o.kind, bonusPct)); };
+  if (!x.split) { x.out = one(x[key], x.bet); return x.out; }
+  x.outs = [one(x[key], x.bet), one(x.split.cards, x.split.bet)];
+  const sum = k => x.outs[0][k] + x.outs[1][k], net = sum("net");
+  x.out = { kind: net > 0 ? "win" : net < 0 ? "lose" : "push", why: "split", payout: sum("payout"), profit: sum("profit"), bonus: sum("bonus"), net };
+  return x.out;
+}
+
 // ---------- 單人的一局 ----------
 // 資料庫裡的一局：{ v, id, state: "playing"｜"done", seq, bet, bonusPct, san, deck（剩下的牌）, player, dealer（[0] 是底牌，暗的；[1] 是明牌）, out }
 export function casNewRound({ id, bet, bonusPct = 0, san = 99, deck }) {
@@ -168,10 +203,8 @@ export function casNewRound({ id, bet, bonusPct = 0, san = 99, deck }) {
 // 結算：莊家照規則補牌（玩家爆了、五張牌不用補），算輸贏、派彩。只能算一次
 export function casFinish(r) {
   if (r.state === "done") return r;
-  const p = casHand(r.player);
-  if (!p.bust && !p.charlie) casDealerPlay(r.dealer, r.deck);
-  const o = casOutcome(r.player, r.dealer);
-  r.out = Object.assign({ kind: o.kind, why: o.why }, casPayout(r.bet, o.kind, r.bonusPct));
+  if (casHandsOf(r, "player").some(c => { const p = casHand(c); return !p.bust && !p.charlie; })) casDealerPlay(r.dealer, r.deck);
+  casScore(r, "player", r.dealer, r.bonusPct);
   r.state = "done";
   return r;
 }
@@ -180,16 +213,14 @@ export function casHit(r, seq) {
   if (r.state !== "playing") return { ok: false, reason: "這壹手已經打完了" };
   if (seq !== r.seq) return { ok: false, reason: "畫面不是最新的，再看壹下" };
   r.seq++;
-  r.player.push(r.deck.pop());
-  const h = casHand(r.player);
-  if (h.bust || h.charlie || h.total === 21) casFinish(r); // 爆了、五張、剛好 21（再要也沒用）
+  if (casPlay(r, "player", r.deck, "hit")) casFinish(r); // 爆了、五張、剛好 21（再要也沒用）
   return { ok: true };
 }
 export function casStand(r, seq) {
   if (r.state !== "playing") return { ok: false, reason: "這壹手已經打完了" };
   if (seq !== r.seq) return { ok: false, reason: "畫面不是最新的，再看壹下" };
   r.seq++;
-  casFinish(r);
+  if (casPlay(r, "player", r.deck, "stand")) casFinish(r);
   return { ok: true };
 }
 // 給畫面看的樣子。playing：莊家只有明牌（底牌是 -1）；done：全部翻開。viewerSeed 讓理智低的人看到固定的假牌
@@ -199,18 +230,22 @@ export function casRoundView(r, viewerSeed = "") {
   const player = casShown(r.player, seedP, r.san, done, r.ws);
   const dealerAll = casShown(r.dealer, seedD, r.san, done, r.ws);
   const dealer = done ? dealerAll : [-1, dealerAll[1]];
+  const second = r.split ? casShown(r.split.cards, `${seedP}2`, r.san, done, r.ws) : null;
   const slips = [];
   if (done) {
     r.player.forEach((c, i) => { const s = casWarpCard(c, `${seedP}:${i}`, r.san, r.ws); if (s !== c) slips.push({ who: "player", i, saw: s, real: c }); });
     r.dealer.forEach((c, i) => { const s = casWarpCard(c, `${seedD}:${i}`, r.san, r.ws); if (s !== c) slips.push({ who: "dealer", i, saw: s, real: c }); });
+    if (r.split) r.split.cards.forEach((c, i) => { const s = casWarpCard(c, `${seedP}2:${i}`, r.san, r.ws); if (s !== c) slips.push({ who: "split", i, saw: s, real: c }); });
   }
   const showTotal = cs => casHand(cs.filter(c => c >= 0));
   const ph = showTotal(player), dh = showTotal(dealer);
+  const more = r.split ? { split: { cards: second, total: showTotal(second).total, soft: showTotal(second).soft, bet: r.split.bet }, at: r.at, outs: done ? r.outs : null } : {};
   return {
+    ...more,
     id: r.id, seq: r.seq, state: r.state, bet: r.bet, bonusPct: r.bonusPct,
     player: { cards: player, total: ph.total, soft: ph.soft },
     dealer: { cards: dealer, total: done ? dh.total : null, up: casPoint(dealerAll[1]) },
-    warped: !done && (player.some((c, i) => c !== r.player[i]) || dealerAll[1] !== r.dealer[1]),
+    warped: !done && (player.some((c, i) => c !== r.player[i]) || dealerAll[1] !== r.dealer[1] || (!!second && second.some((c, i) => c !== r.split.cards[i]))),
     out: done ? r.out : null, slips,
   };
 }

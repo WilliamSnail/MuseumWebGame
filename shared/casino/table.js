@@ -13,9 +13,9 @@
 // ================================================================
 import { NUM } from "../core/config.js";
 import { CAS_TEXT } from "./text.js";
-import { casBetCheck, casDealerPlay, casHand, casOutcome, casPayout, casPoint, casShown, casShuffle } from "./core.js";
+import { casBetCheck, casCanSplit, casDealerPlay, casHand, casHandsOf, casPlay, casPoint, casScore, casShown, casShuffle } from "./core.js";
 import { srvSecret } from "../core/logic_base.js";
-import { casBetMax, casPayLeft, casSettle, casWinTicket } from "./wallet.js";
+import { casBetMax, casPayLeft, casSettle, casSplitOk, casWinTickets } from "./wallet.js";
 import { mulberry32, secretKey, secretSeed } from "../core/logic_base.js";
 import { nwPoke, nwPokeKind } from "../world/core.js";
 import { npcCasAccept, npcCasAsk, npcCasAway, npcCasBlocked, npcCasBet, npcCasChance, npcCasCool, npcCasCoolLeft, npcCasFix, casCatchOk, casStreak, npcCasFree, npcCasFresh, npcCasHit, npcCasPlayKey, npcCasInvitable, npcCasKeep, npcCasLate, npcCasLeaveWhy, npcCasLine, npcCasOwnLine, npcCasPay, npcCasRefund, npcCasRoll, npcCasSpare, npcCasStyle, npcCasTake, npcCasTold, npcCasTopNews, npcCasUp } from "./npc.js";
@@ -188,7 +188,7 @@ function casTNextTurn(t, ctx, now, from) {
   for (let guard = 0; guard < 8; guard++) {
     const next = seats.slice(i + 1).find(s => s.st === "play");
     if (!next) break;
-    if (!next.npc) { t.turn = next.uid; t.deadline = now + NUM.casino.turnMs + casTPace(t, k0); return; }
+    if (!next.npc) { next.canSplit = casSplitOk(next, "cards", ctx.wallets[next.uid], ctx.house, ctx.day); t.turn = next.uid; t.deadline = now + NUM.casino.turnMs + casTPace(t, k0); return; }
     casTNpcPlay(t, ctx, next); // NPC 不等計時：馬上打完
     i = seats.indexOf(next);
   }
@@ -236,14 +236,16 @@ export function casTAct(t, uid, act, seq, ctx, now) {
   if (t.phase !== "play") return { ok: false, reason: "現在不是打牌的時候" };
   if (t.turn !== uid || s.st !== "play") return { ok: false, reason: "還沒輪到你" };
   if (seq !== t.seq) return { ok: false, reason: "畫面不是最新的，再看壹下" };
-  if (act !== "hit" && act !== "stand") return { ok: false, reason: "要加牌還是不要？" };
+  if (act !== "hit" && act !== "stand" && act !== "split") return { ok: false, reason: "要加牌還是不要？" };
+  if (act === "split") {
+    const w = ctx.wallets[uid];
+    if (!casSplitOk(s, "cards", w, ctx.house, ctx.day)) return { ok: false, reason: "這手不能拆" };
+    w.chips -= s.bet; // 同一個交易扣錢；重送的 seq 是舊的，上面就擋掉了
+  }
   t.seq++;
-  if (act === "hit") {
-    s.cards.push(t.deck.pop());
-    const h = casHand(s.cards);
-    if (h.bust) s.st = "done"; else if (h.charlie || h.total === 21) s.st = "stand";
-  } else s.st = "stand";
-  casTLive(t, ctx, act === "stand" ? "youStand" : casHand(s.cards).bust ? "youBust" : "youHit");
+  const i = s.split ? s.at : 0;
+  if (casPlay(s, "cards", t.deck, act)) s.st = !s.split && casHand(s.cards).bust ? "done" : "stand";
+  if (act !== "split") casTLive(t, ctx, act === "stand" ? "youStand" : casHand(casHandsOf(s, "cards")[i]).bust ? "youBust" : "youHit");
   if (s.st !== "play") casTNextTurn(t, ctx, now, uid);
   else t.deadline = now + NUM.casino.turnMs; // 還在要牌：時間重算
   return { ok: true };
@@ -259,7 +261,7 @@ export function casTLeave(t, uid, ctx, now) {
   if (w) w.tablePid = null;
   if (t.phase === "play" && s.bet > 0 && s.out == null) {
     s.gone = true; // 這一手當停牌，結算照常（錢進他的錢包，結算後座位才拿掉）
-    if (s.st === "play") { s.st = "stand"; if (t.turn === uid) casTNextTurn(t, ctx, now, uid); }
+    if (s.st === "play") { while (!casPlay(s, "cards", t.deck, "stand")); s.st = "stand"; if (t.turn === uid) casTNextTurn(t, ctx, now, uid); }
     t.seq++;
     return { ok: true, refund, stays: true };
   }
@@ -275,18 +277,17 @@ export function casTLeave(t, uid, ctx, now) {
 // 全部打完：莊家補牌（人都爆了或五張過關就不用補）、算輸贏、派彩進每個人的錢包
 export function casTFinish(t, ctx, now) {
   const bet = casTBettors(t);
-  if (bet.some(s => { const h = casHand(s.cards); return !h.bust && !h.charlie; })) casDealerPlay(t.dealer, t.deck);
+  if (bet.some(s => casHandsOf(s, "cards").some(c => { const h = casHand(c); return !h.bust && !h.charlie; }))) casDealerPlay(t.dealer, t.deck);
   const withOthers = bet.filter(s => !s.npc).length > 1; // 跟館友同桌（成就「同桌壹夜」；跟 NPC 同桌不算）
   for (const s of bet) {
-    const o = casOutcome(s.cards, t.dealer);
-    s.out = Object.assign({ kind: o.kind, why: o.why }, casPayout(s.bet, o.kind, s.bonusPct));
+    const o = casScore(s, "cards", t.dealer, s.bonusPct);
     if (s.npc && s.npc.play && o.kind !== "push") s.npc.tilt = o.kind === "lose" && !s.npc.tilt; // 賭氣只有下壹局，贏了、或賭完壹次就退回平常（決定 0259）
     if (s.npc) { npcCasPay(ctx.house, ctx.day, s.npc.id, s.bet, s.out); nwPoke(ctx.house, ctx.day, s.npc.host, s.npc.id, nwPokeKind(s.out)); continue; } // NPC：賠付回他的存款
     const w = ctx.wallets[s.uid];
     if (w) {
-      const r = casSettle(w, ctx.house, { bet: s.bet, out: s.out, allin: s.allin, settled: false }, { day: ctx.day, withOthers });
+      const r = casSettle(w, ctx.house, { bet: s.bet, split: s.split, out: s.out, outs: s.outs, allin: s.allin, settled: false }, { day: ctx.day, withOthers });
       s.ach = r.ach || [];
-      s.ticket = !!(r.ok && ["win", "blackjack", "charlie"].includes(o.kind) && casWinTicket(w, s.bet));
+      s.ticket = !!(r.ok && casWinTickets(w, s));
     }
   }
   npcRelTogether(ctx, bet); // 旅客的好感度：壹起打滿幾手
@@ -328,7 +329,7 @@ function casTNotice(t, ctx, bet) {
 // 看結果的時間到了：下一局（走掉的座位拿掉）
 function casTNextRound(t, ctx, now, real = now) {
   for (const s of casTSeats(t)) if (s.gone) { delete t.seats[s.uid]; t.order = t.order.filter(x => x !== s.uid); }
-  for (const s of casTSeats(t)) { Object.assign(s, { bet: 0, cards: [], st: "idle", out: null, allin: false, timedOut: false, ach: null, ticket: false }); if (s.npc) s.npc.said = 0; }
+  for (const s of casTSeats(t)) { Object.assign(s, { bet: 0, cards: [], st: "idle", out: null, allin: false, timedOut: false, ach: null, ticket: false }); delete s.split; delete s.at; delete s.outs; delete s.canSplit; if (s.npc) s.npc.said = 0; }
   t.dealer = []; t.deck = []; t.turn = null;
   t.round++; t.rid = `${t.pid}:${t.round}`;
   t.phase = "bet"; t.deadline = now + NUM.casino.betMs; t.seq++;
@@ -361,7 +362,11 @@ export function casTAdvance(t, ctx, now) {
       else { t.deadline = base + NUM.casino.betMs; t.seq++; changed = true; if (t.deadline > now) break; continue; }
     } else if (t.phase === "play") {
       const s = t.seats[t.turn];
-      if (s) { s.timedOut = true; s.st = "stand"; t.seq++; casTNextTurn(t, ctx, base, s.uid); } else casTNextTurn(t, ctx, base, null);
+      if (!s) casTNextTurn(t, ctx, base, null);
+      else {
+        s.timedOut = true; t.seq++;
+        if (casPlay(s, "cards", t.deck, "stand")) { s.st = "stand"; casTNextTurn(t, ctx, base, s.uid); } else t.deadline = base + NUM.casino.turnMs; // 拆牌的第二手照樣有時間
+      }
     } else if (t.phase === "result") casTNextRound(t, ctx, base, now);
     else break;
     changed = true;
@@ -521,8 +526,11 @@ export function casTView(t, uid, now) {
   const san = me ? me.san : 99, real = t.phase === "result";
   const seats = casTSeats(t).map(s => {
     const cards = casShown(s.cards, `${t.rid}:${uid}:${s.uid}`, san, real, t.ws);
-    return { uid: s.uid, nick: s.nick, npc: s.npc ? true : undefined, going: (s.npc && s.npc.going) || undefined, mine: s.npc && s.npc.host === uid ? true : undefined, bet: s.bet, st: s.st, gone: s.gone, timedOut: s.timedOut, you: s.uid === uid, cards, total: casHand(cards).total,
-      out: real ? s.out : null, ach: real && s.uid === uid ? s.ach || [] : null, ticket: real && s.uid === uid ? !!s.ticket : false, warped: s.uid === uid && !real && cards.some((c, i) => c !== s.cards[i]) };
+    const second = s.split ? casShown(s.split.cards, `${t.rid}:${uid}:${s.uid}:2`, san, real, t.ws) : null;
+    const more = second ? { split: { cards: second, total: casHand(second).total, bet: s.split.bet }, at: s.at, outs: real ? s.outs : null } : {};
+    if (s.uid === uid && t.phase === "play" && t.turn === uid && s.canSplit && casCanSplit(s, "cards")) more.canSplit = true;
+    return { ...more, uid: s.uid, nick: s.nick, npc: s.npc ? true : undefined, going: (s.npc && s.npc.going) || undefined, mine: s.npc && s.npc.host === uid ? true : undefined, bet: s.bet, st: s.st, gone: s.gone, timedOut: s.timedOut, you: s.uid === uid, cards, total: casHand(cards).total,
+      out: real ? s.out : null, ach: real && s.uid === uid ? s.ach || [] : null, ticket: real && s.uid === uid ? !!s.ticket : false, warped: s.uid === uid && !real && (cards.some((c, i) => c !== s.cards[i]) || (!!second && second.some((c, i) => c !== s.split.cards[i]))) };
   });
   const dealerShown = casShown(t.dealer, `${t.rid}:${uid}:d`, san, real, t.ws);
   const dealer = t.phase === "result" ? { cards: dealerShown, total: casHand(dealerShown).total, up: casPoint(t.dealer[1]) }

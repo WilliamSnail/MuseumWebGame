@@ -100,7 +100,7 @@ export function casWkHand(w, o) {
   else if (o.kind === "lose") c.cur = 0;
   else c.pushes++;
   if (o.kind === "blackjack") c.blackjacks++;
-  if (o.kind === "charlie") c.charlies++;
+  c.charlies += o.charlies != null ? o.charlies : o.kind === "charlie" ? 1 : 0;
   if (o.why === "dealerBust") c.dealerBusts++;
   if (o.withOthers) c.tableHands++;
 }
