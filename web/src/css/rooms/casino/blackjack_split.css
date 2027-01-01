@@ -6,7 +6,7 @@
 .blackjack-two > .blackjack-sum { grid-column: 1 / -1; justify-self: center; }
 .seats-area > .blackjack-mine { position: absolute; z-index: 2; left: 50%; bottom: 3px; transform: translateX(-50%); width: min(440px, 44%); }
 .seats-seat.split-away { visibility: hidden; } /* 我的兩手畫在 .blackjack-mine；位子留著給立體桌量大小 */
-.blackjack-two > .blackjack-half.blackjack-seat, .blackjack.gl .blackjack-two > .blackjack-half.blackjack-seat { --c: var(--cw, var(--card-w)); container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 3px 0 4px; border: 2px solid transparent; border-radius: 12px; }
+.blackjack-two > .blackjack-half.blackjack-seat, .blackjack.gl .blackjack-two > .blackjack-half.blackjack-seat { --c: var(--cw, var(--card-w)); container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 2px 0 4px; border: 2px solid transparent; border-radius: 10px; }
 .blackjack-two > .blackjack-half.on { border-color: #FFE08A; background: rgba(255, 224, 138, .14); box-shadow: 0 0 12px rgba(255, 224, 138, .5); }
 .blackjack-two > .blackjack-half.off { background: rgba(0, 0, 0, .2); }
 .blackjack-half .blackjack-hand { min-width: 0; }
@@ -16,16 +16,16 @@
 .seats .blackjack-half { --cw: 64px; }
 .blackjack-tag { padding: 1px 8px; border-radius: 999px; font-size: var(--type-small, .8125rem); line-height: 1.45; white-space: nowrap; color: #FFF3CF; background: rgba(11, 42, 27, .9); }
 .blackjack-half.on > .blackjack-tag, .blackjack-tag.win { color: #2A1A08; background: #F0CD7A; }
-.blackjack-tag.lose { color: #FFE3DC; background: #8A2D26; }
-.blackjack-foot { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: var(--type-small, .8125rem); font-weight: 800; color: #FFF3CF; text-shadow: 0 1px 2px #000; }
+.blackjack-tag.lose { color: #FFE3DC; background: var(--ink-accent, #8e2a24); }
+.blackjack-foot { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: var(--type-small, .8125rem); font-weight: 800; color: #FFF3CF; text-shadow: 0 1px 2px #000; }
 .blackjack-pt { padding: 1px 8px; border-radius: 999px; border: 2px solid #FFF0B8; color: #2A1A08; text-shadow: none; white-space: nowrap; background: radial-gradient(circle at 40% 30%, #FFE9AE, #D2A03C); }
-.blackjack-pt.bust { color: #FFF3CF; background: #8A2D26; }
+.blackjack-pt.bust { color: #FFF3CF; background: var(--ink-accent, #8e2a24); }
 /* ---------- 合計：矮矮壹條 ---------- */
-.blackjack-sum { padding: 3px 16px; border-radius: 999px; border: 2px solid #E0B75A; background: rgba(23, 13, 7, .95); color: #FFF3CF; white-space: nowrap; font-family: var(--serif); font-size: var(--type-body, .9375rem); line-height: 1.4; }
+.blackjack-sum { padding: 2px 16px; border-radius: 999px; border: 2px solid #E0B75A; background: rgba(23, 13, 7, .95); color: #FFF3CF; white-space: nowrap; font-family: var(--serif); font-size: var(--type-body, .9375rem); line-height: 1.4; }
 .blackjack-sum.lose { color: #FFC9BF; }
 .seats-area > .blackjack-sum { position: absolute; z-index: 5; left: 50%; top: 36%; transform: translate(-50%, -50%); }
 /* ---------- 「拆牌」鈕：在自己的牌上方，要牌、停牌不動 ---------- */
-.blackjack-cut { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 2px 18px; cursor: pointer; text-align: left; white-space: nowrap; font: 800 1.0625rem/1.15 var(--serif); color: #2A1A08; border: 2px solid #FFF0B8; border-radius: 14px; background: linear-gradient(#F6D27C, #C9932F); box-shadow: 0 4px 0 #5E4014, 0 6px 12px rgba(0, 0, 0, .6); }
+.blackjack-cut { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 2px 16px; cursor: pointer; text-align: left; white-space: nowrap; font: 800 1.0625rem/1.15 var(--serif); color: #2A1A08; border: 2px solid #FFF0B8; border-radius: 10px; background: linear-gradient(#F6D27C, #C9932F); box-shadow: 0 4px 0 #5E4014, 0 6px 12px rgba(0, 0, 0, .6); }
 .blackjack-cut small { display: block; font: 700 var(--type-tiny, .75rem)/1.2 var(--sans, sans-serif); }
 .blackjack-cut:disabled { filter: grayscale(.8); opacity: .6; cursor: not-allowed; }
 .blackjack-cut:focus-visible { outline: 2px solid #FFF0C8; outline-offset: 2px; }
@@ -35,15 +35,15 @@
 /* ---------- 別人的兩手：兩小疊 ---------- */
 .blackjack-pair { display: flex; gap: 6px; align-items: flex-start; justify-content: center; }
 .seats-seat.split-pair .seats-cards { padding-right: 0; }
-.blackjack-pair > .blackjack-row.blackjack-seat { --c: 34px; display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 2px 2px 0; border: 2px solid transparent; border-radius: 8px; }
+.blackjack-pair > .blackjack-row.blackjack-seat { --c: 34px; display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 2px 2px 0; border: 2px solid transparent; border-radius: 6px; }
 .blackjack-pair > .blackjack-row.on { border-color: #FFE08A; background: rgba(255, 224, 138, .18); }
 .blackjack-row .blackjack-hand { min-width: 0; }
 .seats .blackjack-row .cas-hand { height: calc(var(--c) * 1.4); }
 .seats .blackjack-row .cas-card { width: var(--c); height: calc(var(--c) * 1.4); }
 .seats .blackjack-row .cas-card + .cas-card { margin-left: min(calc(var(--c) * -.6), calc((var(--c) * 1.75 - var(--n) * var(--c)) / (var(--n) - 1))); }
-.blackjack-row > .blackjack-pt { position: relative; z-index: 3; margin-top: -7px; min-width: 24px; padding: 0 3px; text-align: center; border-width: 1.5px; font-size: var(--type-tiny, .75rem); line-height: 1.55; box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
+.blackjack-row > .blackjack-pt { position: relative; z-index: 3; margin-top: -7px; min-width: 24px; padding: 0 4px; text-align: center; border-width: 1.5px; font-size: var(--type-tiny, .75rem); line-height: 1.55; box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
 /* 有人拆牌：旅客的話放桌子中間，座位上不冒泡泡 */
-.blackjack-said { position: absolute; z-index: 4; left: 50%; top: 40%; transform: translateX(-50%); width: max-content; max-width: 70%; margin: 0; padding: 3px 12px; border-radius: 12px; text-align: center; font-size: var(--type-small, .8125rem); line-height: 1.4; color: #3A2412; background: #FFF3CF; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+.blackjack-said { position: absolute; z-index: 4; left: 50%; top: 40%; transform: translateX(-50%); width: max-content; max-width: 70%; margin: 0; padding: 2px 12px; border-radius: 10px; text-align: center; font-size: var(--type-small, .8125rem); line-height: 1.4; color: #3A2412; background: #FFF3CF; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
 @media (max-width: 760px) {
   .blackjack .blackjack-half { --cw: 44px; }
   .seats .blackjack-half { --cw: 44px; }
@@ -62,6 +62,6 @@
   .blackjack .blackjack-half, .seats .blackjack-half { --cw: 38px; }
   .blackjack-two > .blackjack-half.blackjack-seat, .blackjack.gl .blackjack-two > .blackjack-half.blackjack-seat { gap: 0; padding: 0 0 1px; }
   .blackjack-half .blackjack-tag { font-size: var(--type-tiny, .6875rem); line-height: 1.35; }
-  .blackjack-foot { font-size: var(--type-tiny, .6875rem); gap: 3px; }
+  .blackjack-foot { font-size: var(--type-tiny, .6875rem); gap: 2px; }
   .blackjack-foot .blackjack-pt { padding: 0 6px; border-width: 1px; }
 }
