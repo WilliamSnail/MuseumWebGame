@@ -72,6 +72,7 @@ const SEC = 38, LONG = 21, SLOWEST = 1.08, TOP = 14; // 超過 LONG 分鐘才多
 // 每天那次（有寫 parallel）只排最後 DAILY 個位子；它在跑的時候，PR 排前面那幾個，就不會排在它後面（決定 0304）
 const SLOTS = 15, DAILY = 6, slotted = (jobs, run, daily = false, dailyOn = false) => jobs.map((j, i) => Object.assign({ slot: daily ? SLOTS - DAILY + (i % DAILY) : (run * MAX + i) % (dailyOn ? SLOTS - DAILY : SLOTS) }, j));
 const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
+const UI_EACH = 10, UI_MAX = 10;
 const CAS = 6, roomy = l => l.filter(x => x.startsWith("casino")).length <= CAS; // 賭場的樣子最慢，一台最多幾種。12-27 從 4 放寬到 6：14 台都塞滿 4 種了，真的跑完最慢那台 12.1 分鐘，離 STOP_MIN 還很遠；再滿就先量一次再改
 function plan(kind, screens = "", sizes = "", max = MAX) {
   if (!KINDS.includes(kind)) throw new Error(`要寫 ${KINDS.join("、")} 其中一個`);
@@ -90,7 +91,8 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
   const cases = kind === "ui" && want ? want.filter(x => x.startsWith("立體動畫:") && PLAYS[x]) : [];
   const mark = kind === "ui" ? casePlays(cases).concat(Object.keys(PLAYS).filter(k => (want ? want.includes(k) && !cases.includes(k) : !k.includes(":"))).flatMap(k => (k === "立體動畫" ? fxParts().map((l, i) => ({ name: k + (i + 1), cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], "--only", l.join(",")] })) : [{ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] }]))) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
-  let n = Math.min(most, max - mark.filter(m => !/^立體動畫[2-9]$/.test(m.name)).length), /* 立體動畫拆出來的幾份不搶量畫面的機器（多的排隊） */ parts = rest.length ? deal(rest, n, heavy, roomy) : [];
+  // 版面指名一串畫面（PR）：照畫面數分台，不跟看動畫的那幾支搶名額。以前全部畫面只剩 4 台、每台 17 分（01-01）
+  let n = kind === "ui" && want ? Math.min(UI_MAX, Math.ceil(rest.length / UI_EACH)) : Math.min(most, max - mark.filter(m => !/^立體動畫[2-9]$/.test(m.name)).length), /* 立體動畫拆出來的幾份不搶量畫面的機器（多的排隊） */ parts = rest.length ? deal(rest, n, heavy, roomy) : [];
   while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG || !roomy(l))) /* 賭場的樣子多到每台放不下 CAS 種也要多開 */ parts = deal(rest, ++n, heavy, roomy);
   return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--fast", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }

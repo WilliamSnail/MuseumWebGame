@@ -33,6 +33,10 @@ const some6 = Array.from({ length: 14 }, () => ({}));
 const slots = (...a) => cloud.slotted(some6, 7, ...a).map(j => j.slot);
 assert(Math.min(...slots(true)) >= 15 - cloud.DAILY && Math.max(...slots(false, true)) < 15 - cloud.DAILY && new Set(slots()).size === 14);
 
+// 版面全部畫面要分夠多台（一台約 14 個），幾個畫面的不要一個開一台
+const uiJobs = l => cloud.plan("ui", l).filter(j => j.cmd[0].endsWith("ui_check.cjs"));
+assert(uiJobs(C.lists(["web/src/core/main.js"]).ui.list).length === 10 && uiJobs("lobby,gallery,hall").length === 1);
+
 const none = C.lists(["docs/a.md"]); assert(!none.ui.run && !none.reach.run);
 const all = C.lists(["web/src/core/main.js"]); assert(all.ui.run && all.reach.run && all.reach.list === "" && all.reach.sizes === C.BASE.join(","));
 assert(all.ui.list.split(",").includes("lobby") && !all.ui.list.includes("立體動畫"), "沒改到立體的：全部畫面，不跑立體動畫");
