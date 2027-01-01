@@ -22,7 +22,7 @@ export const hashOf = s => [...String(s)].reduce((n, c) => (n * 31 + c.codePoint
 // 頭像：自己是館友證那隻；別人的頭像伺服器沒有給，照他的 id 挑壹隻，同壹個人每次都壹樣
 const faces = new Map();
 function frogOf(uid, you) {
-  const key = you && P ? passPhoto(P) : ""; // 存檔還沒載好：先照別人的頭像畫 if (key) return frogHTML(fromKey(key));
+  const key = you && P ? passPhoto(P) : ""; if (key) return frogHTML(fromKey(key)); // 存檔還沒載好：先照別人的頭像畫
   if (!faces.has(uid)) faces.set(uid, frogHTML(codexPick(hashOf(uid) % BASE_TOTAL)));
   return faces.get(uid);
 }
