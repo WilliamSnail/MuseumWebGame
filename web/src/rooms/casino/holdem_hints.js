@@ -74,6 +74,13 @@ function waitFor(v) {
   return low.length ? `等${low.length > 1 ? ` ${low.length} 個人` : seatName(v, low[0].uid)}補籌碼，補好就開下壹手。` : "同桌的旅客沒錢下注了，邀別人來坐。";
 }
 
+// 手機直拿把那行拆成兩塊：大字是現在要做的（最後一個逗號後面），前面是原因；「再超時 N 次會離座」變紅牌
+export function splitAsk(text) {
+  const parts = String(text || "").split("　"), badge = parts.find(x => x.startsWith("再超時")) || "", rest = parts.filter(x => x !== badge);
+  const last = rest.pop() || "", i = last.lastIndexOf("，");
+  return { pre: rest.concat(i < 0 ? [] : [last.slice(0, i)]).join("，"), big: i < 0 ? last : last.slice(i + 1), badge };
+}
+
 // 按了沒送到伺服器（網路斷了、伺服器出錯）：留在同壹頁，寫清楚再按哪壹顆。以前跳回四顆鈕，只閃過壹則提示，沒注意就超時被蓋牌（12-25）
 export const turnSpot = v => (v && v.legal && v.at) || ""; // 伺服器給的「第幾手.第幾個動作」
 export function notSent(v, a, mode) {

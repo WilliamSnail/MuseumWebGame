@@ -10,6 +10,7 @@ import { CAS_RANKS, CAS_SUITS, casNum } from "../../../../shared/casino/core.js"
 import { NUM } from "../../../../shared/core/config.js";
 import { btn, h, icon } from "../../core/ui_dom.js";
 import { holdemIcon } from "./holdem_icons.js";
+import { isPhone } from "./holdem_phone.js";
 import { rankCardEl } from "./holdem_ranks.js";
 import { RUSH } from "./holdem_squeeze.js";
 
@@ -40,6 +41,7 @@ const acts = () => {
   const C = NUM.casino.holdem, late = (ic, head, ...rest) => h("div", null, holdemIcon(ic), h("p", null, h("b", null, head), rest));
   return sec("輪到你，選壹個",
     h("ul", { class: "hd-how-acts" }, ACTS.map(([cls, ic, name, say]) => h("li", null, h("i", { class: cls || null }, holdemIcon(ic)), h("div", null, h("b", null, name), h("span", null, say))))),
+    isPhone() ? h("p", null, "手機上：能加注的時候，「全下」收在「加注」裡面。按「全下」，再按「確定全下」才送出。") : null,
     h("div", { class: "hd-how-late" },
       late("clock", `${C.turnMs / 1000} 秒`, "沒選", h("br"), "自動過牌或蓋牌"),
       late("leave", `連續 ${C.maxTimeouts} 次`, "沒選", h("br"), "自動離座")));
@@ -63,7 +65,7 @@ function truckRow() {
   return say.length ? `賭場的精品部也賣：${say.join("、")}。` : "";
 }
 const howtoRows = () => (!(NUM.casino.holdem.items || {}).on ? [] : [
-  ["賭神版多了什麼", `桌邊有幾樣道具，輪到你的時候按${NUM.casino.holdem.items.radio ? "（口袋收音機例外：蓋牌、還沒輪到都能按）" : ""}。眼鏡和變牌：每手只能選壹樣。兩種眼鏡算壹起，打 ${(NUM.casino.holdem.items || {}).every || 10} 手才能再戴；變牌另外算。有人全下就不能用。`],
+  ["賭神版多了什麼", `桌邊有幾樣道具${isPhone() ? "（手機按右下的「道具」打開）" : ""}，輪到你的時候按${NUM.casino.holdem.items.radio ? "（口袋收音機例外：蓋牌、還沒輪到都能按）" : ""}。眼鏡和變牌：每手只能選壹樣。兩種眼鏡算壹起，打 ${(NUM.casino.holdem.items || {}).every || 10} 手才能再戴；變牌另外算。有人全下就不能用。`],
   ["自己的牌怎麼翻", `賭神版每手發給你的兩張先蓋著。點壹下兩張都翻開；往上拖，牌會放大，從角落慢慢看。翻公共牌、或輪到你只剩 ${RUSH} 秒，會自己翻開。別人看不出你翻了沒。不想翻：按倒數旁邊的「直接看牌」，發下來就看得到。`],
   ...((NUM.casino.holdem.items || {}).ink.on ? [["隱形藥水", `在自己的壹張底牌做記號。之後 ${NUM.casino.holdem.items.ink.hands} 手，別人拿到那張牌，你看得出來，到期告訴你亮過幾次。別人看不到你做的記號；旅客拿到也會亮；離桌記號就沒了。打完會說有人用過藥水，不說是誰。壹個人最多 ${NUM.casino.holdem.items.ink.each} 個亮著，再做新的，最舊的那個就換掉。`]] : []),
   ...(((NUM.casino.holdem.items || {}).ink.on && NUM.casino.holdem.items.ink.edit) ? [["寫假牌", "用壹瓶藥水在自己的底牌寫另壹張，這手戴眼鏡看它的人看到你寫的。打完沒有人用漂亮國過時款看過那張，退你壹瓶。打完會說有人寫過假牌，不說是誰。"]] : []),

@@ -89,6 +89,7 @@ class 名字開頭的字（`xxx-`）。**畫面欄是主要用的畫面**，很�
 | `hd-` | `holdem.css` | 德州撲克的立體桌（12-23，`ui_casino_holdem_table.js`）：`hd-felt`（桌子，跟 `seats` 加在同一個元件）、`hd-row`（牌和籌碼堆）、`hd-board`（公共牌）、`hd-pot`（底池）、`hd-result`（結果）、`hd-lvs`／`hd-lv`（選盲注）、`hd-ask`、`hd-mine`、`hd-empty`（還沒開桌的空位）、`hd-clock`（倒數）、`hd-buy`／`hd-type`（帶多少）、`hd-slide`（拉桿）、`hd-log`／`hd-talk`（右欄） |
 | `hdv`、`hdq` | `holdem_reveal.css` | 德州賭神版戴眼鏡的顯影畫布（`holdem_reveal.js`）、立體搓牌（`holdem_items_3d.js`，還沒接上）；道具小圖 `hdi-pic`、小卡裡轉的 `hdi-turn` 也在這支 |
 | `hdi-` | `holdem.css` | 德州賭神版（`holdem_items_ui.js`）：`hdi-bar`／`hdi-item`（道具列）、`hdi-card`（小卡）、`hdi-badge`（賭神版的牌子）、`hdi-pick`（可以點的對象）、`hdi-seen`／`hdi-eyed`（看到的牌、被看的牌）、`hdi-tag`、`hdi-notes`／`hdi-rest`、`hdi-eds`（開桌選版本）、`hdi-gift`（開幕禮） |
+| `hp-` | `holdem_phone.css` | 德州手機直拿的排法（`holdem_phone.js`，01-01）：`hp-step`／`hp-chips`／`hp-chip`／`hp-pres`（加注那頁）、`hp-ask`（要放多少）、`hp-big`（大鈕）、`hp-say`（桌上的話）、`hp-tool`（道具鈕）。整支只管 `.hd-p`。 |
 | `hdm-` | `holdem_meta.css` | 元宇宙眼鏡（`holdem_meta_ui.js`）：`hdm-card`（小卡）、`hdm-say`（小助理）、`hdm-hab`（習慣卡）、`hdm-lit`／`hdm-worn`（戴著的名牌和眼鏡） |
 | `sb-`、`wh-`、`mc-` | `casino_bj.css` | 轉盤、差壹畫（11-21，`ui_casino_sb.js`、`ui_casino_wheel.js`、`ui_casino_miscount.js`）：`sb-opt`（押法按鈕）、`sb-bar`、`sb-res`（結果）；`wh-`（轉盤的盤、顏色）；`mc-`（差壹畫的紙和正字） |
 | `ec-` | `econ.css` | 拚經濟小遊戲「追加預算」（12-18，`ui_casino_econ.js`）：`ec-card`（三張卡）、`ec-stamp`（風險印章 `t-steady`／`t-normal`／`t-bold`）、`ec-run`／`ec-ladder`／`ec-dot`（開拚後的梯子）、`ec-end`、`ec-week`／`ec-rule`（本週全館的尺） |

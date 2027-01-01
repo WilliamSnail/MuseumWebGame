@@ -39,6 +39,8 @@ export function holdemMockView(mode, me, now = Date.now()) {
 }
 // 說明的字每壹種都要有得看：從「輪到我」「攤牌」改幾個欄位
 const HINTS = {
+  yi: v => { HINTS.big(v); v.seats.forEach(s => { s.stack = 123456000; s.put = 150000000; s.bet = 123400000; }); v.pot = 750000000; v.curBet = 123400000; },
+  shove: v => { if (v.legal) v.legal.minTo = v.legal.maxTo; }, // 有加注權但只能全下：蓋牌、跟注、全下三顆
   big: v => { v.seats.filter(s => !s.me).forEach((s, i) => { Object.assign(s, { nick: ["名字很長的館友老K", "賣傘的老闆", "穿黑衣服的人", "名字六個字喔", "退休的郵差"][i], stack: 12345600 + i * 1110000, put: 15000000, bet: 12340000 + i * 1010000, st: "in", last: { a: "raise", amt: 12340000 + i * 1010000 }, uid: i % 2 ? ["", "npc:c-umbrella", "", "npc:c-black"][i] : s.uid.split("npc:").join("u-") }); s.npc = s.uid.startsWith("npc:"); }); Object.assign(v, { street: 3, board: [45, 38, 1, 21, 30] }); const me = v.seats.find(s => s.me); Object.assign(me, { stack: 98760000, put: 12340000, bet: 9870000 }); v.log = v.seats.filter(s => !s.me).map(s => ({ uid: s.uid, nick: s.nick, a: "raise", amt: s.bet, street: 2 })); v.curBet = 16380000; v.legal = { check: false, call: 6510000, minTo: 32760000, maxTo: 98760000, canRaise: true, fold: true }; }, // 最難排的：坐滿、名字六個字以上、金額都是四位數
   raised: v => { v.seats[3].timeouts = 0; },
   three: v => { const [, fu, kk, me] = v.seats; v.seats.shift(); Object.assign(v, { street: 0, board: [], curBet: 1000, level: Object.assign({}, v.level, { lv: 0, sb: 500, bb: 1000 }), legal: { check: false, call: 1000, minTo: 2000, maxTo: 99500, canRaise: true, fold: true }, log: [] }); Object.assign(fu, { stack: 88500, put: 500, bet: 500, btn: false, last: { a: "sb", amt: 500 } }); Object.assign(kk, { stack: 98500, put: 1000, bet: 1000, last: { a: "bb", amt: 1000 } }); Object.assign(me, { stack: 99500, put: 0, bet: 0, btn: true, timeouts: 0, last: null }); }, // 三個人、剛放盲注：手機左右兩家的籌碼和下注最擠
@@ -119,7 +121,7 @@ function godView(v) {
   if (/[?&]duo\b/.test(q)) v.seats = v.seats.filter(s => s.me || s.uid === "u-fu"); // 兩個人的桌：其他位子是「邀人」
   return v;
 }
-function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : ["lose", "loselong", "win", "six", "zero", "tie"].includes(mode) ? "over" : mode === "short" || mode === "big" ? "full" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
+function hintView(mode, me) { const f = HINTS[mode], v = holdemMockView(!f ? mode : ["lose", "loselong", "win", "six", "zero", "tie"].includes(mode) ? "over" : mode === "short" || mode === "big" || mode === "yi" ? "full" : "play", me); if (f) { f(v); if (v.phase === "play") v.pot = v.seats.reduce((a, s) => a + s.put, 0); } return v; }
 // 旅客說的話：座位上的 say 換成伺服器給的樣子（shared/casino/holdem_say.js 的 t.talk）。?mock&holdem=talk ＝六個人坐滿、別人壹起說話，看泡泡會不會蓋到牌和底池；talk1 只有壹個人說（看得出是誰）；overtalk 攤牌以後贏的人說、sixtalk 六個人攤牌以後別人壹起說
 const SAY = ["同花順。我剛剛壹直不敢講。", "算你運氣好。", "剛剛那手，我記在小本子上了。", "喔？終於有人醒了。", "我忘記我坐哪裡了，喔，這裡。"]; // 兩句是最長的 14 字
 let round = 0; // 壹起說話的樣子每 4 秒半再說壹輪（倒數完會再要壹次畫面），泡泡壹直都在，好拍照
