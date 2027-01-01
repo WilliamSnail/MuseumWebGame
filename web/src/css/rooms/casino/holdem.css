@@ -391,3 +391,8 @@
   .hd-felt.hd-felt :is(.at-lu, .at-ll):has(> :is(.seats-state, .hd-last)) > .seats-btn { left: calc(100% + 2px); right: auto; top: auto; bottom: 42px; }
   .hd-felt.hd-felt :is(.at-ru, .at-rl):has(> :is(.seats-state, .hd-last)) > .seats-btn { right: calc(100% + 2px); left: auto; top: auto; bottom: 42px; }
 }
+/* 電腦攤牌的三句公布（12-28、12-29，原本在 holdem_full.css） */
+@media (min-width: 761px) { .hd-felt.hd-felt.hd-felt:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { top: 50%; left: 17%; right: auto; } }
+@media (min-width: 761px) { .hd-felt.hd-felt.hd-felt.gl:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { top: 63%; left: 15.5%; } .hd-felt.hd-felt.hd-felt.gl:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) p { display: grid; grid-template-columns: auto auto; column-gap: 6px; justify-content: start; font-size: var(--type-tiny); line-height: 1.35; } .hd-felt.hd-felt.hd-felt.gl:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) p span:first-child { grid-column: 1 / -1; } }
+@media (min-width: 761px) and (max-width: 900px) { .hd-felt.hd-felt.hd-felt.gl:has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { margin-top: -10px; } }
+@media (min-width: 761px) and (max-width: 900px) { .hd-felt.hd-felt.hd-felt:not(.gl):has(.hd-shown) .hdi-notes.hdi-notes:has(span:nth-child(3)) { top: 69%; left: 27%; } }
