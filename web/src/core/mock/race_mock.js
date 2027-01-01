@@ -47,7 +47,12 @@ function build(step, uid) {
   if (running && /[?&]many\b/.test(location.search)) mine.bets = [...[1, 2, 3, 4, 5, 6].map(n => ({ k: "first", p: 1, amt: 2500, m: 2.7, m0: n < 4 ? 3.4 : 2.9 })), { k: "first", p: 2, amt: 1000, m: 4.6, m0: 4.6 }]; // &many：同壹隻分 6 次押
   if (running) who[0].bets = mine.bets;
   if (step === "pay") who[0].net = mine.net;
+  // &ready：阿咪先按好了。&solo：館友只有自己
+  if (/[?&]solo\b/.test(location.search)) who.splice(1, 1);
+  const humans = who.filter(w => !w.npc);
+  if (/[?&]ready\b/.test(location.search) && humans[1]) humans[1].ready = true;
   const view = {
+    ready: { n: humans.filter(w => w.ready).length, of: humans.length },
     r: 1, race: 41, step, until: Date.now() + SECS[step] * 1000, L: 28, wax: !/[?&]dry\b/.test(location.search), // &dry：照乾地板用
     next: { L: 36, wax: false, pepe: [{ form: 2, last: [1, 4, 2, 5] }, { form: 1, last: [1, 2, 1, 3] }, { form: 0, last: [3, 4, 3, 5] }, { form: 1, last: [2, 3, 5, 1] }, { form: 1, last: [] }] },
     pepe: [{ form: 1, last: [1, 4, 2, 5, 1] }, { form: 0, last: [2, 1, 3, 1, 4] }, { form: 1, last: [4, 3, 5, 2, 3] }, { form: 2, last: [3, 5, 1, 4, 2] }, { form: 1, last: [5, 2, 4, 3, 5] }],
@@ -114,6 +119,11 @@ export function raceAnswer(mode, d, uid) {
   if (!me || me.mode !== step) me = build(step, uid);
   const { view: v, mine } = me, self = v.who.find(w => w.uid === uid);
   if (d.act === "yell") { mine.yell = { left: mine.yell.left - 1, next: Date.now() + NUM.casino.race.yell.gapSec * 1000 }; return { ok: true, chips: mine.chips }; }
+  if (d.act === "ready") { // 好了：在場的館友都按了就往下走，照伺服器的樣子
+    self.ready = mine.ready = !!d.on; const humans = v.who.filter(w => !w.npc);
+    v.ready = { n: humans.filter(w => w.ready).length, of: humans.length };
+    if (v.ready.n === v.ready.of && v.step === "bet") { v.step = "run"; v.until = Date.now() + 25000; v.run = { start: Date.now() + 3000, beatMs: 850, beats: [], order: null, close: null, tie: null, next: null }; }
+  }
   if (d.act === "cheer") { if (mine.cheer != null) v.cheered[mine.cheer] -= 2; if (d.p != null) v.cheered[d.p] += 2; mine.cheer = self.cheer = d.p; }
   if (d.act === "throw" && v.run && /[?&]live\b/.test(location.search)) { // 跑的時候：押了的丟不進去
     if (mine.bets.length) return { ok: false, reason: "你押了，這場不能丟。" };

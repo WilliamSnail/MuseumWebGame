@@ -807,3 +807,33 @@ body.reduce-motion .race-dot { transition: none; }
 /* 手機三顆鈕旁邊的抽屜窄：抱枕疊在字上面，「丟給虹彩」才放得下。白抱枕在小圖只是壹塊白，畫壹圈縫線才認得出來 */
 @media (max-width: 999px) { .race-tossrow.has-yell .race-handle { width: 36px; } .race-tossrow.has-yell .race-front { flex-direction: column; gap: 0; padding: 0; text-align: center; } .race-tossrow.has-yell .race-front > span { align-items: center; line-height: 1.1; } .race-tossrow.has-yell .race-front .race-pil-art { width: 26px; height: 26px; } }
 .race-front .race-pil-art { position: relative; } .race-front .race-pil-art::after { content: ""; position: absolute; inset: 29% 20% 25%; border: 1px dashed #8C7F68; border-radius: 4px; pointer-events: none; }
+
+/* ---------- 「好了」鈕（決定 0306） ---------- */
+.race-bottom.has-ready { display: flex; align-items: stretch; gap: 12px; }
+.race-bottom.has-ready > .race-card { flex: 1; min-width: 0; }
+.race-ready { flex: none; align-self: flex-end; display: flex; flex-direction: column; justify-content: center; align-items: center; box-sizing: border-box; width: 54px; min-height: 52px; margin-bottom: 4px; padding: 0; border: 2px solid #7FD6C2; border-radius: 10px; background: #123F38; color: #EFFFF9; font: inherit; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+.race-ready b { font-size: var(--type-body); } .race-ready small { font-size: var(--type-tiny); color: #BFEBDD; }
+.race-ready.on { background: #2E9E7F; border-color: #CFFFF0; color: #fff; } .race-ready.on small { color: #fff; }
+.race-ready.sure { border-color: #FFB14A; background: #3A2508; } .race-ready.sure b, .race-ready.sure small { font-size: var(--type-tiny); font-weight: 800; color: #FFE3B8; }
+.race-ready.count { border-color: transparent; background: #0C2620; color: #FFD24A; cursor: default; } .race-ready.count small { color: #FFD24A; }
+.race-card.race-count { filter: grayscale(1) brightness(.75); opacity: .6; pointer-events: none; }
+.race-who { position: relative; }
+.race-tick, .race-ring { position: absolute; right: 1px; top: 1px; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; font: 700 10px/12px sans-serif; /* 字級略過：頭像角落的記號 */ font-style: normal; text-align: center; }
+.race-tick { background: #2E9E7F; border: 1.5px solid #fff; color: #fff; }
+.race-ring { border: 2.5px solid #C9FFEC; background: transparent; }
+@media (min-width: 1000px) {
+  .race-ready { width: 112px; }
+  .race-tick, .race-ring, .race[data-step="cheer"] .race-tick, .race[data-step="cheer"] .race-ring { right: auto; top: auto; left: 18px; bottom: 1px; }
+}
+/* 手機押那步：籌碼和押法照樣整排，只有「押」讓出右邊給「好了」（隔 12px） */
+@media (max-width: 999px) {
+  .race-bottom.has-ready:has(> .race-bet) { position: relative; }
+  .race-bottom.has-ready > .race-bet .race-go { margin-right: 66px; }
+  .race-bottom.has-ready > .race-bet + .race-ready { position: absolute; right: 0; bottom: 0; }
+}
+/* 電腦：鈕貼著那排按鈕、一起置中、一樣高 */
+@media (min-width: 1000px) {
+  .race-bottom.has-ready { justify-content: center; }
+  .race-bottom.has-ready > .race-card { flex: 0 1 auto; }
+  .race-ready { align-self: stretch; }
+}

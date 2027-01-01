@@ -476,7 +476,8 @@ export function casRaceRoomView(state, house, day, now) {
   for (const [uid, v] of Object.entries(state.votes)) if (!people[uid]) people[uid] = { uid, name: v.name, npc: !!v.npc, away: !v.npc };
   for (const [id, s] of Object.entries(state.npcs)) if (!people[casRaceNpcUid(id)]) people[casRaceNpcUid(id)] = { uid: casRaceNpcUid(id), name: s.name, npc: true, away: false };
   const rows = paid ? casRaceSettle(state.bets, state.run.order) : [];
-  const who = Object.values(people).map(x => Object.assign(x, { cheer: state.votes[x.uid] ? state.votes[x.uid].p : null,
+  const pressed = raceReadyBy(state, at.step); // 頭像上的勾要知道誰按了；旅客不用按
+  const who = Object.values(people).map(x => Object.assign(x, pressed[x.uid] && !x.npc ? { ready: true } : null, { cheer: state.votes[x.uid] ? state.votes[x.uid].p : null,
     bets: shown ? state.bets.filter(b => b.uid === x.uid).map(raceBetView) : [],
     net: paid && state.bets.some(b => b.uid === x.uid) ? rows.filter(r => r.uid === x.uid).reduce((a, r) => a + r.pay - r.amt, 0) : null }));
   const cap = casRaceRoomCap(state, house, day);

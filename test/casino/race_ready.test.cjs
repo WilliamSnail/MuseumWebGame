@@ -42,6 +42,7 @@ T("有一位沒按就照原本時間；全好以前可以取消、改注；離�
   assert.strictEqual(w.at(s(5)).step, "cheer");
   assert.deepStrictEqual(plain(G.casRaceRoomView(w.state, w.ctx.house, DAY, s(5)).ready), { n: 1, of: 2 });
   assert.strictEqual(G.casRaceRoomMine(w.state, w.ctx.house, DAY, "a", w.ctx.wallets.a, null, s(5)).ready, true);
+  assert.deepStrictEqual(plain(G.casRaceRoomView(w.state, w.ctx.house, DAY, s(5)).who.map(x => [x.uid, !!x.ready])), [["a", true], ["b", false]], "按了的名單給頭像打勾");
   assert.ok(w.ready("a", "cheer", s(6), false).ok); w.ready("b", "cheer", s(7)); w.go("b", { act: "tick" }, s(7));
   assert.strictEqual(w.at(s(7)).step, "cheer", "a 取消了");
   w.ready("a", "cheer", s(8)); w.ready("c", "cheer", s(8), false); // c 剛進來、還沒按

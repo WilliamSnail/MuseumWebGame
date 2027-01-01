@@ -71,6 +71,7 @@ const STEPS = [
   ["打牌拿到道具的動畫：這手演完才演，快到下一手只出字（12-27）", ["test/web/holdem_got.test.cjs"]],
   ["德州賭神版的道具演出：該演的才演，別人用隱形眼鏡看不出來（12-26）", ["test/web/holdem_item_fx.test.cjs"]],
   ["佩佩賽跑旅客的話到那一拍才說（12-26）", ["test/web/race_say_queue.test.cjs"]],
+  ["賽馬「好了」鈕：按下去算不算（決定 0306）", ["test/web/race_ready.test.cjs"]],
   ["賽馬催伺服器：同時最多一個在路上、輪流問（12-26）", ["test/web/race_ask.test.cjs"]],
   ["佩佩賽跑的抱枕花色認得才畫（12-26）", ["test/web/race_key.test.cjs"]],
   ["賽馬別人先結算時，贏的籌碼在結算就更新（12-26）", ["test/web/race_chips.test.cjs"]],
