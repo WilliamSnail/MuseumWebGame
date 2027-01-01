@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   pick:
@@ -21,6 +22,7 @@ jobs:
       ui_run: ${{ steps.p.outputs.ui_run }}
       reach: ${{ steps.p.outputs.reach }}
       reach_run: ${{ steps.p.outputs.reach_run }}
+      reach_sizes: ${{ steps.p.outputs.reach_sizes }}
     steps:
       - uses: actions/checkout@v5
         timeout-minutes: 3
@@ -47,6 +49,7 @@ jobs:
     with:
       kind: reach
       screens: ${{ needs.pick.outputs.reach }}
+      sizes: ${{ needs.pick.outputs.reach_sizes }}
   reply:
     name: 留言
     needs: [pick, ui, reach]
