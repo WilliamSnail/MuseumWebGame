@@ -4,6 +4,7 @@
 //  每壹手是壹個 .blackjack-seat：立體桌（casino_cards_3d.js 的 readTable）照它分牌。
 // ================================================================
 import { casNum } from "../../../../shared/casino/core.js";
+import { CAS_TEXT } from "../../../../shared/casino/text.js";
 import { h } from "../../core/ui_dom.js";
 
 const NAME = ["第壹手", "第二手"];
@@ -38,6 +39,27 @@ export function splitPair(d) {
 export const seatMoney = x => (x.out.kind === "lose" ? `輸 ${casNum(x.split ? -x.out.net : x.bet)}` : x.out.kind === "push" ? `退回 ${casNum(x.split ? x.out.payout : x.bet)}` : `贏 ${casNum(x.out.net)}`);
 // 單人按「要牌」就打完時，伺服器給的牌局已經結束。翻牌演出（finish）開始前莊家的暗牌要先蓋著，不然結果會先露出來
 export function coverTillFinish(s, v) { if (v.state === "done") s.shown = 0; }
+// 座位籌碼堆上的注：拆了的是兩手合計
+export const seatStake = x => x.bet + (x.split ? x.split.bet : 0);
+// 荷官收尾的話：照兩手各自的結果（outs 是伺服器給的）。拆了的整局 why 是 split，莊家爆、五張過關要從兩手裡看
+export function splitTalk(outs) {
+  if (outs.every(o => o.why === "bust")) return [CAS_TEXT.splitBothBust];
+  const mark = o => (o.kind === "lose" ? "L" : o.kind === "push" ? "P" : "W"), key = outs.map(mark).sort((a, b) => "WLP".indexOf(a) - "WLP".indexOf(b)).join("");
+  return [
+    outs.some(o => o.why === "dealerBust") && CAS_TEXT.dealerBust[0],
+    outs.some(o => o.kind === "charlie") && CAS_TEXT.splitCharlie,
+    CAS_TEXT.splitResult[key === "PL" ? "LP" : key],
+    outs.some(o => o.why === "tie21") && CAS_TEXT.splitTie21,
+  ].filter(Boolean);
+}
+// 同桌這次的畫面裡誰剛拆了牌（st 記著這局已經喊過的）。剛打開牌桌時已經拆好的不喊
+export function newSplits(st, v) {
+  const now = v.seats.filter(x => x.split).map(x => x.uid);
+  if (st.round !== v.round) { st.uids = new Set(st.round === undefined ? now : []); st.round = v.round; }
+  const fresh = now.filter(u => !st.uids.has(u));
+  fresh.forEach(u => st.uids.add(u));
+  return fresh;
+}
 // 兩手合起來：淨賺多少
 export function splitSum(outs) {
   const net = outs.reduce((n, o) => n + (+o.net || 0), 0);

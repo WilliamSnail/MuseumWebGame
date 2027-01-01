@@ -10,10 +10,14 @@ const LAST = { ask: "不好意思，可以坐嗎？", no: "好，那我去繞壹
 export function tableMockAsk(d) { if (d.act === "unwait") { waited = true; return { ok: true }; } asked = d.act === "npcAskOff" ? (d.off === false ? "" : "off") : d.yes ? "yes" : "no"; return { ok: true, askOff: asked === "off" }; }
 export const mockAsk = (id, name, now) => (asked === "yes" || asked === "off" ? null : { id, name, line: LAST[asked || "ask"], until: now + (asked ? 8000 : 25000), ...(asked ? { done: true } : {}) });
 let waited = false; // 按過「不等了」
-// 拆牌（決定 0305）：split 能拆、split1／split2 打第壹／二手、splitbust 第壹手爆了、splitaces 拆 A（別人還在打）、splitfive、splitres、splitbig 大數字、splitother 別人拆牌輪到他
+// 拆牌（決定 0305）：split 能拆、split1／split2 打第壹／二手、splitbust 第壹手爆了、splitaces 拆 A（別人還在打）、splitfive、splitres、splitbig 大數字、splitother 別人拆牌輪到他、splitshout 看別人當場拆（幾秒後老K 拆）、splitpill 結果：老K 兩手都輸、阿茶一贏一輸、splitlong 收尾那句最長
+let shoutFrom = 0;
 const S = (me, cards, more, at, o) => Object.assign(me, { cards, total: casHand(cards).total, split: { cards: more, total: casHand(more).total, bet: me.bet }, at, outs: null }, o);
 const won = (kind, net) => ({ kind, net, why: "split" });
 function splitMock(mode, me, nick, now) {
+  if (mode === "splitshout") { const v = tableMockView("other", me, nick, now), kk = v.seats.find(x => x.uid === KK); if (now - (shoutFrom || (shoutFrom = now)) > 5000) S(kk, [8, 45], [21, 12], 0, { st: "play" }); else Object.assign(kk, { cards: [8, 21], total: 18 }); return Object.assign(v, { deadline: now + 9000 }); }
+  if (mode === "splitlong") { const v = tableMockView("over", me, nick, now), x = v.seats.find(y => y.uid === me); S(x, [7, 14, 2, 13, 3], [20, 28], 2, { out: won("win", 40000), outs: [{ kind: "charlie", why: "charlie", net: 20000 }, { kind: "win", why: "dealerBust", net: 20000 }] }); return v; } // 收尾那句最長的
+  if (mode === "splitpill") { const v = tableMockView("over", me, nick, now), of = (uid, a, b, out) => S(v.seats.find(x => x.uid === uid), a, b, 2, { st: "stand", out, outs: [] }); of(KK, [8, 45], [21, 12], { kind: "lose", why: "split", net: -2500000, payout: 0 }); of(FU, [8, 22], [34, 12], { kind: "push", why: "split", net: 0, payout: 100000 }); return v; }
   const v = tableMockView(mode === "splitres" || mode === "splitfive" ? "over" : mode === "splitother" ? "other" : "play", me, nick, now), mine = v.seats.find(x => x.uid === me), kk = v.seats.find(x => x.uid === KK);
   if (mode === "split") return Object.assign(mine, { cards: [7, 20], total: 16, canSplit: true }), v; // 8♠ 8♥
   if (mode === "split1") S(mine, [7, 17], [20, 50], 0);

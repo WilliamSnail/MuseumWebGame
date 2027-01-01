@@ -35,7 +35,7 @@ import { keep, keepKids, swapKids } from "./casino_keep.js";
 import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { slotMachine } from "./ui_casino_slot.js";
-import { coverTillFinish, handName, splitHands, splitKey, splitSum } from "./ui_casino_split.js";
+import { coverTillFinish, handName, splitAces, splitHands, splitKey, splitSum, splitTalk } from "./ui_casino_split.js";
 import { actKeys, betOf, betRail, betSpot, blackjackTable, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
 import { markWait, waitIn } from "./casino_mark.js";
@@ -497,7 +497,11 @@ async function move(kind) {
   await act(kind, { seq: r0.seq }, async r => {
     const v = r.round;
     animStart();
-    if (kind === "split") { S.fresh = null; casSfx("bet"); }
+    if (kind === "split") {
+      S.fresh = null; casSfx("bet"); coverTillFinish(S, v);
+      say([splitAces([{ cards: v.player.cards }, { cards: v.split.cards }]) ? CAS_TEXT.splitAces : CAS_TEXT.splitOpen]);
+      if (v.state === "done") { draw(); await pace(BJ_PACE.line); } // 拆完就打完的：開場那句先看得到
+    }
     if (kind === "hit") {
       const h2 = r0.split && r0.at ? v.split : v.player, c = h2.cards[h2.cards.length - 1]; // 拆了的：牌發給正在打的那手
       S.fresh = v.split ? null : v.player.cards.length - 1;
@@ -528,7 +532,8 @@ async function finish(v, r, o) {
     if (o.stood) steps.push([CAS_TEXT.standLine, 0]);
     steps.push([fill(CAS_TEXT.dealerReveal, { card: casCardName(real[0]), n: total(2) }), 2]);
     for (let i = 2; i < real.length; i++) steps.push([CAS_TEXT.dealerHit, i], [fill(CAS_TEXT.dealerGot, { card: casCardName(real[i]), n: total(i + 1) }), i + 1]);
-    if (out.why === "dealerBust") steps.push([CAS_TEXT.dealerBust[0], null], [CAS_TEXT.dealerBust[1], null]);
+    if (out.why === "split") steps.push(...splitTalk(v.outs).map(l => [l, null]));
+    else if (out.why === "dealerBust") steps.push([CAS_TEXT.dealerBust[0], null], [CAS_TEXT.dealerBust[1], null]);
     else if (out.kind === "win" || out.kind === "blackjack") steps.push([CAS_TEXT.win, null]);
     else if (out.why === "tie21") steps.push([CAS_TEXT.push, null], [CAS_TEXT.push21, null]);
     else if (out.kind === "push") steps.push([CAS_TEXT.push, null]);
