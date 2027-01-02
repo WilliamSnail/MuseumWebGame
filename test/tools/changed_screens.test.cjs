@@ -49,4 +49,19 @@ for (const room of ["bank", "crate", "lobby", "gallery"]) {
   const l = C.lists([`web/src/css/rooms/${room}.css`]);
   for (const k of ["ui", "reach"]) if (l[k].run) assert(cloud.plan(k, l[k].list).length >= 1, room + k);
 }
+// shared/ 照改到的函式、資料找（01-02：只改 21 點拆牌，量了全部、48 分鐘）
+const N = require("../../tools/check/changed_names.cjs");
+const src = 'import { a } from "./a.js";\n// 註解\nexport const T = {\n  one: "x",\n  two: {\n    deep: 1,\n  },\n};\nexport function f(x) {\n  return x;\n}\nf(1);\n';
+assert.deepStrictEqual(N.namesAt(src, [1, 2]), [], "只改 import、註解");
+assert.deepStrictEqual(N.namesAt(src, [4]), ["T.one"]);
+assert.deepStrictEqual(N.namesAt(src, [6]), ["T.two"], "裡面還有一層的算外面那個鍵");
+assert.deepStrictEqual(N.namesAt(src, [10]), ["f"]);
+assert.strictEqual(N.namesAt(src, [12]), null, "改到直接執行的那行：整支算");
+assert.deepStrictEqual([...N.keysOf(src, "T")], ["one", "two"]);
+const names = (f, l) => C.pick([f], g, { [f]: l });
+assert.deepStrictEqual(names("shared/casino/core.js", ["casPlay"]), { rooms: ["casino"] }, "拆牌的函式只有賭場在用");
+assert.deepStrictEqual(names("shared/casino/core.js", ["casNum"]), { all: true }, "到處在用的函式照舊全部");
+assert.deepStrictEqual(names("shared/casino/core.js", []), { rooms: ["casino"] }, "那一區的房間一定量");
+assert.deepStrictEqual(C.pick(["web/src/core/mock/table_mock.js", "content/notices/2027-01/x.json"], g), { rooms: ["casino", "lobby"] });
+assert.deepStrictEqual(C.pick(["web/src/core/mock/mail_mock.js"], g), { all: true });
 console.log("changed_screens：過");

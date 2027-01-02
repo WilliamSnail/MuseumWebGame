@@ -41,7 +41,8 @@ function deal(list, n, w = () => 1, ok = () => true) {
 // 看動畫的：名字: [哪支, 照片資料夾, 其他參數]。跟著版面檢查跑，也可以只指名這份。一行一個：寫在同一行，兩邊各加一個就會撞（12-24 一早撞三次）
 const PLAYS = {
   大標誌: ["casino_wait_check.cjs", "mark"],
-  畫面交換: ["swap_check.cjs", "swap"],
+  畫面交換: ["swap_check.cjs", "swap", "--only", "看畫"],
+  "畫面交換:換房": ["swap_check.cjs", "swap2", "--only", "換房"], // 跟著「畫面交換」跑（WITH）。這段偶爾停住（01-02，整支 24 分鐘沒量完）
   減少動態: ["motion_walk.cjs", "motion"],
   檔案沒載到: ["load_fail_check.cjs", "nofile"],
   "檔案沒載到:舊網頁": ["load_fail_check.cjs", "nofile", "--only", "舊網頁"], // 平常跟著上面那份跑，指名只跑這段
@@ -55,6 +56,10 @@ const PLAYS = {
   換頁卡不卡: ["fx_shot.cjs", "leave", "--same", "--only", "展廳亮燈,立體佩佩往下"], // 只記錄不擋：立體動畫那份每次開新瀏覽器，看不到這個毛病
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
 };
+// 看動畫的平常一份 2～4 分鐘（01-02 GitHub 量的）：9 分鐘還沒完＝卡住了
+const PLAY_MIN = 9, WITH = { "畫面交換:換房": "畫面交換" }, JOB_MIN = 27; // WITH：大的那份拆出來的，跟著一起跑。JOB_MIN：一份連重跑最多跑幾分鐘（GitHub 28 分鐘整份取消）
+// 一份沒量完（超過時限）：時間還夠就開新的瀏覽器整份重跑一次。spent＝已經花的分鐘
+const again = (late, spent, limit) => late && spent + limit <= JOB_MIN;
 // 立體動畫一台量不完：照每種實際花的秒數分，每份約 16 分鐘（12-28 GitHub 量的；照順序輪流分的時候 14～25 分鐘，兩份超過 STOP_MIN）。沒寫的當 60 秒
 // 種類變多、某份超過 20 分鐘就加一份；變慢的看紀錄裡「〔名字〕共 幾 秒」改這裡
 const FX_PARTS = 9, FX_SEC = [[/^賽馬展廳/, 430], [/^餐車刷卡拋起來/, 240], [/^(餐車買貴的|餐車刷卡黑)/, 170], [/^立體佩佩(彎|往|動作)/, 135], [/^(德州高度|德州下注|德州小卡結果|兩樣都戴上面|餐車刷卡平常)/, 125], [/^(德州藥水小卡|德州寫假牌[點選]|德州道具|全下信封|德州兜售|德州開桌選)/, 95], [/^(德州小卡|兩樣都戴|德州桌上道具|德州寫假牌打|餐車兜售|德州藥水公布|德州收音機小|精品部)/, 77], [/^(德州名牌徽|德州寫假牌小卡等|德州兩人兩句平|立體佩佩頒獎)/, 17], [/^(賽馬|元宇宙眼鏡換格|德州滿桌|拿下帽子|補簽|圖書館|翻牌|打牌拿到|怪畫溶|德州兩人|收音機自己)/, 32]];
@@ -91,9 +96,9 @@ function plan(kind, screens = "", sizes = "", max = MAX) {
   if (R && want) { const no = want.filter(x => !R.SCREENS.some(s => s.id === x || R.keyOf(s) === x)); if (no.length) throw new Error(`沒有這個畫面：${no.join("、")}`); }
   const file = kind === "reach" ? "tools/check/ui_reach.cjs" : "tools/check/ui_check.cjs";
   const cases = kind === "ui" && want ? want.filter(x => x.startsWith("立體動畫:") && PLAYS[x]) : [];
-  const mark = kind === "ui" ? casePlays(cases).concat(Object.keys(PLAYS).filter(k => (want ? want.includes(k) && !cases.includes(k) : !k.includes(":"))).flatMap(k => (k === "立體動畫" ? fxParts().map((l, i) => ({ name: k + (i + 1), cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], "--only", l.join(",")] })) : [{ name: k, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] }]))) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
+  const mark = kind === "ui" ? casePlays(cases).concat(Object.keys(PLAYS).filter(k => (want ? (want.includes(k) || want.includes(WITH[k])) && !cases.includes(k) : !k.includes(":") || k in WITH)).flatMap(k => (k === "立體動畫" ? fxParts().map((l, i) => ({ name: k + (i + 1), cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], "--only", l.join(",")] })) : [{ name: k, stop: PLAY_MIN, cmd: ["tools/check/" + PLAYS[k][0], "--out", "cloud_out/" + PLAYS[k][1], ...PLAYS[k].slice(2)] }]))) : [], rest = R ? keys : (want || all).filter(x => !PLAYS[x]), most = R && want ? Math.ceil(rest.length / 2) : max; // 指名的：一台至少兩種樣子，不要一種開一台
   // 版面指名一串畫面（PR）：照畫面數分台，不跟看動畫的那幾支搶名額。以前全部畫面只剩 4 台、每台 17 分（01-01）
-  let n = kind === "ui" && want ? Math.min(UI_MAX, Math.ceil(rest.length / UI_EACH)) : Math.min(most, R && want && sizes ? Math.ceil(rest.length / REACH_EACH) : max, max - mark.filter(m => !/^立體動畫[2-9]$/.test(m.name)).length), /* 立體動畫拆出來的幾份不搶量畫面的機器（多的排隊） */ parts = rest.length ? deal(rest, n, heavy, roomy) : [];
+  let n = kind === "ui" && want ? Math.min(UI_MAX, Math.ceil(rest.length / UI_EACH)) : Math.min(most, R && want && sizes ? Math.ceil(rest.length / REACH_EACH) : max, max - mark.filter(m => !/^立體動畫[2-9]$/.test(m.name) && !(m.name in WITH)).length), /* 立體動畫拆出來的幾份不搶量畫面的機器（多的排隊） */ parts = rest.length ? deal(rest, n, heavy, roomy) : [];
   while (!want && R && n + mark.length < TOP && parts.some(l => minutes(l) > LONG || !roomy(l))) /* 賭場的樣子多到每台放不下 CAS 種也要多開 */ parts = deal(rest, ++n, heavy, roomy);
   return parts.map((l, i) => ({ name: `${i + 1}（${l.length} ${R ? "種樣子" : "個畫面"}）`, cmd: [file, "--screens", l.join(","), ...z, ...(kind === "reach" ? ["--exact", "--fast", "--jobs", "3", "--json", `cloud_out/${i}.json`, "--shots", `cloud_out/shots_${i}`, ...(want ? ["--whole"] : [])] : [])] })).concat(mark);
 }
@@ -188,7 +193,10 @@ async function run(job) {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await U.startServer(await U.freePort());
   const went = () => {
-    const r = spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: (job.stop || STOP_MIN) * 60000 }), late = r.error && r.error.code === "ETIMEDOUT", text = (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${job.stop || STOP_MIN} 分鐘還沒量完，先停，留下量到的。${job.slot === "mac" ? "用 --screens 分兩次看" : `這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy（立體動畫改 FX_SEC）`}` : "");
+    const limit = job.stop || STOP_MIN, once = () => spawnSync(process.execPath, [...job.cmd, "--url", srv.url], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 27, timeout: limit * 60000 }), stuck = x => !!x.error && x.error.code === "ETIMEDOUT";
+    let r = once(), retried = "";
+    if (again(stuck(r), sec() / 60, limit)) { retried = `⚠ 重跑：${job.name} ${limit} 分鐘還沒量完，換新的瀏覽器整份重跑一次\n`; console.log((r.stdout || "") + retried); r = once(); }
+    const late = stuck(r), text = retried + (r.stdout || "") + (r.stderr || "") + (late ? `\n✗ ${limit} 分鐘還沒量完，先停，留下量到的。${job.slot === "mac" ? "用 --screens 分兩次看" : `這一份：${job.cmd[2]}。分得太重：改 cloud_check.cjs 的 heavy（立體動畫改 FX_SEC）`}` : "");
     console.log(text); fs.writeFileSync(path.join(OUT, `${job.name.replace(/[^\p{L}\p{N}]+/gu, "_")}.txt`), `# ${job.name}｜結束碼 ${r.status}｜${sec()} 秒\n${text}`);
     return r.status;
   };
@@ -217,10 +225,20 @@ function sum(kind, dir, want) {
   if (kind === "reach" && !rows.length && !noRows) out.push("✗ 一次都沒有量到");
   if (kind === "reach" && new Set(rows.map(r => r.id)).size >= 100) out.push(...require("./reach_same.cjs").stale(rows)); // 全部量的時候才對（只量幾個畫面，算不出「平常」是幾分鐘）
   // 份數對不上（少了、多了）都是「不完整」，不是「沒過」：多出來的是別的結果混進來
-  const less = Math.abs(want - txt.length) + txt.filter(t => t.includes("分鐘還沒量完")).length;
+  const cut = txt.filter(t => t.includes("分鐘還沒量完")), less = Math.abs(want - txt.length) + cut.length;
+  const unfinished = cut.map(t => t.split("｜")[0].replace(/^# /, "")), found = broken.length > 0 || bad.some(t => !cut.includes(t) || /^✗ (?!.*分鐘還沒量完)/m.test(t));
   // 哪些畫面沒過（貼標籤量畫面的留言用）：點擊看量出來的，版面看印的「✗ 畫面（名字）@大小」
   const screens = uniq(broken.map(x => x.id).concat(out.map(l => (/^✗ ([^\s（@]+)（.*）@/.exec(l) || [])[1]).filter(Boolean)));
-  return { less, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows, screens };
+  return { less, unfinished, found, ok: txt.length === want && !bad.length && !broken.length && (kind !== "reach" || rows.length > 0 || noRows), lines: out, rows, screens };
+}
+// 結果分四種：過、量到問題（fail）、只是沒量完（incomplete）、兩種都有（both）
+const verdict = r => (r.ok ? "pass" : r.less > 0 ? (r.found ? "both" : "incomplete") : "fail");
+function verdictLines(r) {
+  const v = verdict(r), who = r.unfinished && r.unfinished.length ? `：${r.unfinished.join("、")}` : "";
+  if (v === "pass") return ["✓ 都過了"];
+  if (v === "fail") return ["✗ 有沒過的"];
+  const cut = `有 ${r.less} 份沒量完${who}（重跑那幾份就好；上面不能當成「都沒問題」）`;
+  return v === "both" ? ["✗ 有量到問題（上面列的）", `✗ 另外這次不完整：${cut}`] : [`✗ 這次不完整，不是量到問題：${cut}`];
 }
 const WAIT_MIN = 120, QUEUE_MIN = 360, FLAGS = ["--screens", "--sizes", "--photos", "--all"]; // WAIT_MIN 只算跑的時間；排隊另外算，排超過 QUEUE_MIN 才放棄
 // GitHub 說整次在跑，可是沒有一份在跑、有的還在排（等位子）：也算排隊
@@ -280,7 +298,7 @@ function local(argv) {
   let screens = val("--screens"), sizes = val("--sizes");
   if (!screens && !argv.includes("--all") && (kind === "ui" || kind === "reach")) {
     const C = require("./changed_screens.cjs"); git(["fetch", "-q", "origin", "main"]);
-    const d = C.diff(git(["merge-base", "origin/main", "HEAD"]), "HEAD"), l = C.lists(d.changed, d.widths)[kind];
+    const d = C.diff(git(["merge-base", "origin/main", "HEAD"]), "HEAD"), l = C.lists(d.changed, d.widths, undefined, d.names)[kind];
     if (!l.run) { console.log("✓ 都過了（這個分支沒有改到畫面，不用量；要量全部加 --all）"); return 0; }
     screens = l.list; sizes = sizes || l.sizes;
     console.log(`只量改到的畫面、${sizes || "四種大小"}：${screens ? screens.split(",").length + " 個" : "認不出是哪幾間，全部畫面"}（要 16 種大小、全部加 --all）`);
@@ -300,9 +318,9 @@ async function main() {
   if (a === "run") return run(JSON.parse(E.JOB));
   if (a === "sum") {
     const r = sum(E.KIND, OUT, +E.N), log = console.log, L = [...r.lines]; console.log = (...x) => L.push(...x.join(" ").split("\n")); if (r.rows.length) require("./ui_reach.cjs").print(r.rows); console.log = log;
-    L.push(r.ok ? "✓ 都過了" : r.less > 0 ? `✗ 這次不完整：有 ${r.less} 份沒量完，上面那些不能當成「都沒問題」` : "✗ 有沒過的"); L.forEach(l => console.log("│" + l)); if (E.GITHUB_OUTPUT) fs.appendFileSync(E.GITHUB_OUTPUT, `verdict=${r.ok ? "pass" : r.less > 0 ? "incomplete" : "fail"}\nscreens=${r.screens.join(",").replace(/[\r\n]/g, "")}\n`); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
+    L.push(...verdictLines(r)); L.forEach(l => console.log("│" + l)); if (E.GITHUB_OUTPUT) fs.appendFileSync(E.GITHUB_OUTPUT, `verdict=${verdict(r)}\nscreens=${r.screens.join(",").replace(/[\r\n]/g, "")}\nunfinished=${r.unfinished.join(",").replace(/[\r\n]/g, "")}\n`); if (E.GITHUB_STEP_SUMMARY) fs.appendFileSync(E.GITHUB_STEP_SUMMARY, "```\n" + L.join("\n") + "\n```\n"); return r.ok ? 0 : 1;
   }
   return a === "see" ? see([a, ...rest]) : local([a, ...rest]);
 }
-module.exports = { PLAYS, DAILY, plan, deal, sum, waitOpts, odd, realState, summaryOf, fetchSummary, noResult, WAIT_MIN, QUEUE_MIN, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, CAS, HEAVY };
+module.exports = { PLAYS, WITH, PLAY_MIN, JOB_MIN, again, verdict, verdictLines, DAILY, plan, deal, sum, waitOpts, odd, realState, summaryOf, fetchSummary, noResult, WAIT_MIN, QUEUE_MIN, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, CAS, HEAVY };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });
