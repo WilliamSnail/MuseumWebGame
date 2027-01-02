@@ -14,6 +14,7 @@
       "id": "3a",
       "line": "w51-lamp",
       "title": "歷任館長的簽到簿",
+      "onePage": true,
       "spine": "簽到簿",
       "unlock": {
         "type": "now"
@@ -32,6 +33,7 @@
       "vote": "write",
       "line": "w51-lamp",
       "title": "館史：有人坐上那個位子",
+      "onePage": true,
       "spine": "館史",
       "unlock": {
         "type": "now"
@@ -49,6 +51,7 @@
       "vote": "blank",
       "line": "w51-lamp",
       "title": "館史：名牌留白",
+      "onePage": true,
       "spine": "館史",
       "unlock": {
         "type": "now"
@@ -66,6 +69,7 @@
       "vote": "return",
       "line": "w51-lamp",
       "title": "館史：有人自己決定了",
+      "onePage": true,
       "spine": "館史",
       "unlock": {
         "type": "now"

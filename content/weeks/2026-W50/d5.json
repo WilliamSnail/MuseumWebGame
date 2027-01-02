@@ -8,6 +8,7 @@
       "id": "5a",
       "line": "w50-ledger",
       "title": "燈留給你關",
+      "onePage": true,
       "spine": "燈留給你關",
       "unlock": {
         "type": "now"

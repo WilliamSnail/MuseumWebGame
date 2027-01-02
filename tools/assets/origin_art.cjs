@@ -1,4 +1,4 @@
-// 把圖書館的書封面和「地圖」頁籤畫成 webp（12-22）。畫法在 web/src/rooms/origin/origin_art.js，改顏色、紋章、摺數都改那支，再跑這支。
+// 把圖書館的書封面、「地圖」頁籤、攤開的兩頁紙畫成 webp（12-22）。畫法在 web/src/rooms/origin/origin_art.js，改顏色、紋章、摺數都改那支，再跑這支。
 //   node tools/assets/origin_art.cjs                 寫進 web/public/ui_skin/
 //   node tools/assets/origin_art.cjs --out 資料夾     先寫到別處看
 // 用無頭的 Edge／Chrome 把 SVG 畫到 canvas，直接存 webp（不用 Python）。
@@ -30,5 +30,6 @@ if (require.main === module) (async () => {
   const list = Object.keys(A.EMBLEM).filter(k => A.LEATHER[k]).map(k => ({ name: "og-cover-" + k, svg: A.coverSvg(k), w: 296, h: 480 }));
   // 頁籤：手機的窄、電腦的寬，各壹張平常、壹張選好
   [["s", 92, 50], ["l", 156, 52]].forEach(([n, w, h]) => [1, 2].forEach(k => list.push({ name: `og-tab-map-${n}${k}`, svg: A.mapTabSvg(w, h, k === 2), w: w * 3, h: h * 3 })));
+  list.push({ name: "og-book-two", svg: A.spreadSvg("data:image/webp;base64," + fs.readFileSync(path.join(ROOT, "web/public/ui_skin/ui2-note-1.webp")).toString("base64")), w: 960, h: 600 }); // 攤開的書（01-02）
   svgToWebp(list, out).forEach(f => console.log(path.relative(process.cwd(), f), fs.statSync(f).size));
 })().catch(e => { console.error("✗", e.message); process.exit(1); });

@@ -3,7 +3,7 @@
   "holiday": null,
   "board": "週日：沒人來領的最後壹張，可以讀了；畫廊開了「本週回顧展」。",
   "books": [
-    { "id": "7a", "line": "lost", "title": "沒人來領的那張", "spine": "最後壹張", "ending": true,
+    { "id": "7a", "line": "lost", "title": "沒人來領的那張", "onePage": true, "spine": "最後壹張", "ending": true,
       "pages": [
         "週日晚上，招領箱空了。\n帽子、瓜子、碎片，\n都被領走了，或者自己走了。",
         "箱底還壓著最後壹張紙。\n它不是招領單，\n是壹頁從帳本上撕下來的紙。",

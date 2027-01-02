@@ -9,6 +9,7 @@
       "id": "3a",
       "line": "w50-ledger",
       "title": "只剩壹個字的章",
+      "onePage": true,
       "spine": "守字章",
       "unlock": {
         "type": "now"

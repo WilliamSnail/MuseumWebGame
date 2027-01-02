@@ -51,6 +51,7 @@
       "line": "w46-lost",
       "clue": "c-lost-name-slip",
       "title": "失物：壹個名字",
+      "onePage": true,
       "spine": "壹個名字",
       "unlock": {
         "type": "now"

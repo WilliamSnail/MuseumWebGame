@@ -54,6 +54,7 @@
       "id": "4b",
       "line": "w46-door",
       "title": "號碼牌",
+      "onePage": true,
       "spine": "號碼牌",
       "unlock": {
         "type": "find",

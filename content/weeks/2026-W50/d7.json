@@ -8,6 +8,7 @@
       "id": "7a",
       "line": "w50-ledger",
       "title": "傳下來的名牌",
+      "onePage": true,
       "spine": "櫃台",
       "unlock": {
         "type": "now"

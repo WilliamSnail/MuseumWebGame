@@ -8,6 +8,7 @@
       "id": "3a",
       "line": "w53-song",
       "title": "鑑定參觀日",
+      "onePage": true,
       "spine": "鑑定手冊",
       "unlock": {
         "type": "now"

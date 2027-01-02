@@ -8,6 +8,7 @@
       "id": "3a",
       "line": "w49-frames",
       "title": "兩排",
+      "onePage": true,
       "spine": "值班紀錄",
       "unlock": {
         "type": "now"
@@ -26,6 +27,7 @@
       "id": "3b",
       "line": "w49-frames",
       "title": "同壹隻手",
+      "onePage": true,
       "spine": "招領單",
       "unlock": {
         "type": "now"

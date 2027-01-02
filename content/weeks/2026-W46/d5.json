@@ -58,6 +58,7 @@
       "line": "w46-lost",
       "clue": "c-corner-half-sign",
       "title": "缺角的招領單",
+      "onePage": true,
       "spine": "缺角的單",
       "unlock": {
         "type": "now"

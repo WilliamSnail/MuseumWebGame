@@ -10,6 +10,7 @@
       "id": "1a",
       "line": "w51-lamp",
       "title": "值班紀錄的最後幾行",
+      "onePage": true,
       "spine": "值班紀錄",
       "unlock": {
         "type": "now"

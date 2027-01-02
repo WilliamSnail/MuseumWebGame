@@ -23,6 +23,7 @@
       "id": "7end",
       "line": "w47-count",
       "title": "多出來的那壹畫",
+      "onePage": true,
       "spine": "結局",
       "unlock": {
         "type": "now"

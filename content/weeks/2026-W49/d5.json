@@ -8,6 +8,7 @@
       "id": "5a",
       "line": "w49-frames",
       "title": "頁碼",
+      "onePage": true,
       "spine": "舊帳本",
       "unlock": {
         "type": "now"

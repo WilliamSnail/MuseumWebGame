@@ -9,6 +9,7 @@
       "id": "7a",
       "line": "w51-lamp",
       "title": "帽子的裡面",
+      "onePage": true,
       "spine": "帽子的裡面",
       "unlock": {
         "type": "now"

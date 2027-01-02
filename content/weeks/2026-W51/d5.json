@@ -10,6 +10,7 @@
       "id": "5a",
       "line": "w51-lamp",
       "title": "招領登記簿",
+      "onePage": true,
       "spine": "招領簿",
       "unlock": {
         "type": "now"

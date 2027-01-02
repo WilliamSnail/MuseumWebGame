@@ -3,7 +3,7 @@
   "holiday": null,
   "board": "門口的雨傘架多了三把小傘；書架多了 1 本書。",
   "books": [
-    { "id": "i2", "line": "interlude", "title": "多出來的雨傘", "spine": "雨傘", "unlock": { "type": "now" },
+    { "id": "i2", "line": "interlude", "title": "多出來的雨傘", "onePage": true, "spine": "雨傘", "unlock": { "type": "now" },
       "pages": [
         "那天下午下了壹場雨。\n雨停了以後，門口的雨傘架\n多了三把傘。",
         "三把傘都是綠色的，\n都很小，\n小得只有佩佩撐得下。",
