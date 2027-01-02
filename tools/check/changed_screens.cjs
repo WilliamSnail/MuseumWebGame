@@ -104,6 +104,20 @@ function mediaWidths(css, lines) {
 }
 const sizesFor = widths => [...new Set(BASE.concat(...widths.map(w => (MORE.find(([a, b]) => w >= a && w <= b) || [0, 0, []])[2])))];
 
+// ---------- 看動畫的那幾支（決定 0310）----------
+// [名字, 改到哪些檔才跑, 改到的那幾行有這些字也跑]。那支檢查自己改了也跑。沒寫到的 PR 不跑，每天那次全部跑
+const PLAY_WHEN = [
+  ["大標誌", /casino_mark|css\/rooms\/casino\/casino\.css$|rooms\/casino\/ui_casino\.js$/, /cas-wait/, "casino_wait_check"],
+  ["畫面交換", /ui_swap|swap\.css$|rooms\/gallery\/|rooms\/ui_art\.js$|css\/rooms\/gallery|web\/src\/core\/(ui_core|main|boot)\.js$|web\/src\/css\/core\//, /view-transition|startViewTransition/, "swap_check"],
+  ["減少動態", /race|bundle|parcel|web\/src\/fx\/|web\/src\/css\/fx\//, /prefers-reduced-motion|reducedMotion/, "motion_walk"],
+  ["檔案沒載到", /^web\/index\.html$|web\/src\/core\/(main|boot|ui_update)\.js$|^vite\.config|package-lock\.json$/, /\bimport\s*\(/, "load_fail_check"],
+  ["放著不動", /web\/src\/css\/fx\/|web\/src\/fx\//, /animation|@keyframes|infinite|requestAnimationFrame|setInterval/, "idle_anim"],
+  ["拚經濟電腦", /ui_casino_econ|econ\.css$|casino\/econ|rooms\/casino\/ui_casino\.js$|css\/rooms\/casino\/casino\.css$/, null, "econ_play_check"],
+  ["拚經濟手機", /ui_casino_econ|econ\.css$|casino\/econ|rooms\/casino\/ui_casino\.js$|css\/rooms\/casino\/casino\.css$/, null, "econ_play_check"],
+  ["換頁卡不卡", /lights_3d|pepe3d|pepe_body|ui_swap/, null, "fx_shot"],
+];
+const playsFor = (changed, text = "") => PLAY_WHEN.filter(([, files, words, tool]) => changed.some(f => (SCREEN_FILE.test(f) && files.test(f)) || f === `tools/check/${tool}.cjs`) || (words && words.test(text))).map(x => x[0]);
+
 // ---------- 立體動畫 ----------
 const IS_3D = /^web\/src\/fx\/|_3d\.js$|\/sign_seal\.js$/;
 // 檔名 → 哪幾種。沒寫到的立體檔＝全部
@@ -126,13 +140,12 @@ function fxCases(changed, names) {
 }
 
 // 兩種檢查各要的清單。run＝要不要量；list 空字串＝全部；sizes 空字串＝那一支自己的全部
-function lists(changed, widths = [], g, names) {
+function lists(changed, widths = [], g, names, text) {
   const p = pick(changed, g, names), uniq = a => [...new Set(a)];
   const U = require("./ui_check.cjs"), R = require("./ui_reach.cjs"), C = require("./cloud_check.cjs");
   const mine = s => p.all || p.rooms.includes(s.id.split(":")[0]);
   const ui = uniq(U.SCREENS.filter(s => !s.needLogin && mine(s)).map(s => s.id));
-  if (p.all) ui.push(...Object.keys(C.PLAYS).filter(k => !k.includes(":") && k !== "立體動畫")); // 看動畫以外的那幾支照跑
-  else if (p.rooms.includes("casino")) ui.push("大標誌"); // 賭場等待的大標誌是另一支
+  ui.push(...playsFor(changed, text));
   const cases = Object.keys(require("./fx_shot.cjs").CASES), fx = fxCases(changed, cases);
   ui.push(...fx.map(k => "立體動畫:" + k));
   // 傳畫面名字就好：那個畫面的每一種樣子都會量（樣子的名字有中文標點，傳不過去）
@@ -159,14 +172,16 @@ function diff(base = "HEAD^1", tip = "HEAD", root = ROOT) {
     const gone = n => n.includes(".") && !N.keysOf(now, n.split(".")[0]).has(n.split(".")[1]); // 刪掉的句子：用它的程式一起改了，照那邊算
     if (l.every(Boolean)) names[f] = [...new Set([...l[0].filter(n => !gone(n)), ...l[1]])];
   }
-  return { changed, widths: [...widths], names };
+  // 改到的那幾行的字（看動畫的那幾支用）
+  const text = git("diff", "-U0", "--no-renames", base, tip, "--", "web", "shared").split("\n").filter(l => /^[+-](?![+-])/.test(l)).join("\n");
+  return { changed, widths: [...widths], names, text };
 }
 
 function main() {
-  const d = diff(), l = lists(d.changed, d.widths, undefined, d.names);
+  const d = diff(), l = lists(d.changed, d.widths, undefined, d.names, d.text);
   const out = ["ui", "reach"].map(k => `${k}_run=${l[k].run}\n${k}=${l[k].list}\n${k}_sizes=${l[k].sizes}`).join("\n") + "\n";
   console.log(`改了 ${d.changed.length} 支檔\n${out}`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, out);
 }
-module.exports = { SCREEN_FILE, BASE, pick, lists, diff, graph, roomsOf, roomsOfNames, mediaWidths, sizesFor, fxCases, FX };
+module.exports = { SCREEN_FILE, BASE, pick, lists, diff, graph, roomsOf, roomsOfNames, playsFor, PLAY_WHEN, mediaWidths, sizesFor, fxCases, FX };
 if (require.main === module) main();

@@ -64,4 +64,16 @@ assert.deepStrictEqual(names("shared/casino/core.js", ["casNum"]), { all: true }
 assert.deepStrictEqual(names("shared/casino/core.js", []), { rooms: ["casino"] }, "那一區的房間一定量");
 assert.deepStrictEqual(C.pick(["web/src/core/mock/table_mock.js", "content/notices/2027-01/x.json"], g), { rooms: ["casino", "lobby"] });
 assert.deepStrictEqual(C.pick(["web/src/core/mock/mail_mock.js"], g), { all: true });
+// 看動畫的那幾支：改到有關的才跑（決定 0310）
+assert.deepStrictEqual(C.playsFor(["web/src/rooms/bank/ui_bank.js", "shared/casino/core.js"]), []);
+assert.deepStrictEqual(C.playsFor(["web/src/core/ui_swap.js"]), ["畫面交換", "換頁卡不卡"]);
+assert.deepStrictEqual(C.playsFor(["tools/check/motion_walk.cjs"]), ["減少動態"], "那支檢查自己改了也跑");
+assert.deepStrictEqual(C.playsFor(["web/src/css/rooms/hall.css"], "+ .x { animation: a 1s infinite; }"), ["放著不動"]);
+for (const [name] of C.PLAY_WHEN) assert(cloud.PLAYS[name], name + " 要是分工認得的名字");
+for (const k of Object.keys(cloud.PLAYS).filter(k => !k.includes(":") && k !== "立體動畫")) assert(C.PLAY_WHEN.some(x => x[0] === k), k + " 沒寫改到什麼才跑（PLAY_WHEN）");
+// 最近真的抓到過的三件，量得到那一格（01-02 決定 0310）
+const picks = files => C.lists(files).reach.list.split(",");
+assert(picks(["web/src/css/rooms/casino/casino.css"]).includes("casino:德州"), "2639 名字鈕被蓋");
+assert(["lobby", "gallery", "casino"].every(x => { const l = picks(["web/src/fx/fx_misc.js", "web/src/css/fx/fx.css"]); return !l[0] || l.includes(x); }), "2664 通知蓋住鈕");
+{ const l = picks(["web/src/css/rooms/hallnow.css", "web/src/css/rooms/gallery_plate.css"]); assert(!l[0] || l.includes("gallery"), "2632 名牌（清單空的＝全部畫面）"); }
 console.log("changed_screens：過");

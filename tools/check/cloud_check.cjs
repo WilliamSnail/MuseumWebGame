@@ -298,7 +298,7 @@ function local(argv) {
   let screens = val("--screens"), sizes = val("--sizes");
   if (!screens && !argv.includes("--all") && (kind === "ui" || kind === "reach")) {
     const C = require("./changed_screens.cjs"); git(["fetch", "-q", "origin", "main"]);
-    const d = C.diff(git(["merge-base", "origin/main", "HEAD"]), "HEAD"), l = C.lists(d.changed, d.widths, undefined, d.names)[kind];
+    const d = C.diff(git(["merge-base", "origin/main", "HEAD"]), "HEAD"), l = C.lists(d.changed, d.widths, undefined, d.names, d.text)[kind];
     if (!l.run) { console.log("✓ 都過了（這個分支沒有改到畫面，不用量；要量全部加 --all）"); return 0; }
     screens = l.list; sizes = sizes || l.sizes;
     console.log(`只量改到的畫面、${sizes || "四種大小"}：${screens ? screens.split(",").length + " 個" : "認不出是哪幾間，全部畫面"}（要 16 種大小、全部加 --all）`);
