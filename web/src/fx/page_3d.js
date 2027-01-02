@@ -7,9 +7,10 @@
 import { BackSide, BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import { canvasOf, linear, loadImg, texOf } from "./gl_stage.js";
 import { overlayScene } from "./gl_props.js";
+import { FAR, SKY, pageBend } from "./page_bend.js";
 
 export const TURN_SEC = 0.62;
-const AIR = 30, ROOM = 56, FAR = 900, SKY = 0.8, CELL = 13, FOLLOW = 15, GHOST = 0.07; // 翹起來最多高出書幾像素；斜著捲的角也算進去，透明框上下留多少；鏡頭多遠（gl_props.js）；紙平放時離底下多高；紙的格子多大；跟手指多緊（越小越慢半拍）；背面透出來的字多濃
+const AIR = 30, ROOM = 56, CELL = 13, FOLLOW = 15, GHOST = 0.07; // 翹起來最多高出書幾像素；斜著捲的角也算進去，透明框上下留多少；紙的格子多大；跟手指多緊（越小越慢半拍）；背面透出來的字多濃
 
 // ---------- 紙：圖書館的書是壹張紙的圖（border-image，css/rooms/origin.css），別的地方是漸層（css/core/theme.css 的 .book） ----------
 const sheets = new Map();
@@ -69,14 +70,10 @@ export function liftPage(book, d, old, cur, done = () => {}) {
   const fat = Math.max(20, Math.min(62, W * 0.1)), lift = Math.min(1, FAR * AIR / (h / 2 + AIR) / (2 * fat)); // 圓柱多粗；翹起來最高剛好到框的邊，不會被切平
   let ay = -h / 2, F = back ? [-W, ay] : [W, ay], T = [...F], fly = null, over = false, was = performance.now();
   // 紙黏在書背上：離書背的兩個角都不能比原來遠，拉過頭紙就繃住
-  const bend = ([fx, fy]) => { const D = Math.hypot(W - fx, ay - fy), R = Math.max(0.01, Math.min(fat, D * 0.27, (2 * W - D) * 0.27 + 0.5)); return { D, R, ux: D > 0.5 ? (W - fx) / D : 1, uy: D > 0.5 ? (ay - fy) / D : 0, half: Math.PI * R, edge: (D + Math.PI * R) / 2 }; };
-  const roll = (s, { R, half }) => (s <= 0 ? [s, 0] : s < half ? [R * Math.sin(s / R), R * (1 - Math.cos(s / R))] : [half - s, 2 * R]); // 離折線 s 的紙捲到哪、多高
   const hold = ([x, y]) => { for (const cy of [ay, h / 2, -h / 2]) { const r = Math.hypot(W, ay - cy), l = Math.hypot(x, y - cy); if (l > r) { x *= r / l; y = cy + (y - cy) * r / l; } } return [x, y]; };
-  // 斜著捲的時候，上下兩邊有沒有哪壹點跑到框外面（會被切平）；靠近鏡頭會變大也算。有就少斜壹點
-  const wild = f => { const b = bend(f); if (b.D < 1) return false; for (const cy of [h / 2, -h / 2]) for (let i = 0; i <= 16; i++) { const s = (W * i / 16 - W) * b.ux + (cy - ay) * b.uy + b.edge, [to, z] = roll(s, b); if (Math.abs(cy + (to - s) * b.uy) * FAR / (FAR - SKY - z * lift) > h / 2 + ROOM - 4) return true; } return false; };
-  const tame = f => { if (!wild(f)) return f; let a = 0, b = 1; for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (wild([f[0], ay + (f[1] - ay) * m])) b = m; else a = m; } return [f[0], ay + (f[1] - ay) * a]; };
+  const { bend, roll, tame } = pageBend(W, h, { fat, lift, room: window.innerWidth > 760 ? ROOM : 0 }); // 手機：書的上下緊貼著狀態列和選單，超出去的本來就看不到
   const pose = () => {
-    const B = bend(tame(F)), { D, R, ux, uy, half, edge } = B, wide = 20 + R * 1.9, deep = D < 1 ? 0 : 0.66 - 0.22 * R / fat;
+    const B = bend(tame(F, ay), ay), { D, R, ux, uy, half, edge } = B, wide = 20 + R * 1.9, deep = D < 1 ? 0 : 0.66 - 0.22 * R / fat;
     const p = pos.array, c = tone.array, k = ink.array;
     for (let i = 0; i < n; i++) {
       const x = flat[i * 3], y = flat[i * 3 + 1], s = (x - W) * ux + (y - ay) * uy + edge, [to, z] = D >= 1 ? roll(s, B) : [s, 0]; let dim = 0;

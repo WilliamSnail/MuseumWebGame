@@ -7,6 +7,16 @@ const fs = require("fs"), path = require("path"), assert = require("assert"), re
   let n = 0; pageReady(book); assert.equal(turnPage(book, 1, () => n++), false, "減少動態：不演"); assert.equal(n, 1, "字照樣換，只換一次");
   still = false; assert.equal(turnPage(book, 1, () => n++), false, "沒有顯示卡：不演"); assert.equal(n, 2);
 
+  // 斜著拉：紙要順順轉正，不能拉過某一點就突然跳成直的；紙頂也不能超出透明框（會被切平）
+  const { pageBend } = await import("../../web/src/fx/page_bend.js"), ROOM = +read("web/src/fx/page_3d.js").match(/ROOM = (\d+)/)[1];
+  for (const [W, h] of [[686, 405], [970, 591]]) {
+    const fat = Math.max(20, Math.min(62, W * 0.1)), B = pageBend(W, h, { fat, lift: Math.min(1, 900 * 30 / (h / 2 + 30) / (2 * fat)), room: ROOM });
+    for (const ay of [-h / 2, h / 2, 0, -h * 0.3]) for (const up of [50, 100, 150, 250, 350]) for (let x = W, was = null; x > -W; x -= 4) {
+      const t = B.tame([x, ay + (ay > 0 ? -1 : 1) * up * Math.min(1, (W - x) / (W * 0.9))], ay), b = B.bend(t, ay), deg = Math.atan2(b.uy, b.ux) * 180 / Math.PI, say = `${W}×${h} 抓 ${Math.round(ay)} 斜 ${up}，x=${Math.round(x)}`;
+      assert.ok(B.over(t, ay) < ROOM, say + "：超出透明框"); if (was != null && W - x > 40) assert.ok(Math.abs(deg - was) < 3, `${say}：拉 4 像素轉了 ${Math.abs(deg - was).toFixed(1)} 度`); was = deg;
+    }
+  }
+
   const ui = read("web/src/core/ui_pageturn.js"), fx = read("web/src/fx/page_3d.js"), room = read("web/src/core/ui_room.js"), css = read("web/src/css/core/ui.css");
   assert.ok(/import\("\.\.\/fx\/page_3d\.js"\)/.test(ui) && !/from "[^"]*(three|page_3d)/.test(ui + room), "three.js 翻開書才載");
   assert.equal((ui.match(/draw\(\);/g) || []).length, 2, "兩條路各換一次字：不能演、能演"); assert.ok(ui.indexOf("draw(); if (!old)") < ui.indexOf("x.pagePlay("), "先換字才演，不用等翻完");
