@@ -9,22 +9,18 @@ import { h } from "../../core/ui_dom.js";
 
 const NAME = ["第壹手", "第二手"];
 export const handName = i => NAME[i] || "";
-const isAce = c => c >= 0 && c % 13 === 0;
-// 拆 A：兩手各只補壹張（每手的第壹張就是拆開的那兩張）
-export const splitAces = hands => hands.length === 2 && hands.every(x => x.cards.length === 2 && isAce(x.cards[0]));
 const over21 = x => x.total > 21;
 const five = x => x.cards.length >= 5 && x.total <= 21;
-const points = x => (over21(x) ? "爆了" : five(x) ? "過五關" : x.total + " 點");
+const points = x => (over21(x) ? "爆了" : five(x) ? "五張過關" : x.total + " 點");
 const money = (o, bet) => (o.kind === "lose" ? `輸 ${casNum(bet)}` : o.kind === "push" ? "退回" : `贏 ${casNum(o.net)}`);
 const chip = x => h("b", { class: "blackjack-pt" + (over21(x) ? " bust" : "") }, points(x));
 
 // d：{ hands:[{ cards, total, bet }], at 現在第幾手（2＝都打完）, outs 兩手的結果（沒有就是還沒揭曉）, mine 現在輪到我嗎, uid 給立體桌分牌用, draw(cards, i) 畫那壹手的牌, me 單人桌的第壹手沿用「me」這個位子 }
 export function splitHands(d) {
-  const aces = splitAces(d.hands);
   return h("div", { class: "blackjack-two", role: "group", "aria-label": "你的兩手" }, d.hands.map((x, i) => {
     const o = d.outs && d.outs[i], on = !o && d.mine && d.at === i;
-    const tag = o ? `${NAME[i]}　${money(o, x.bet)}` : aces ? `${NAME[i]}・A 只補壹張` : on ? `${NAME[i]}・打這手` : over21(x) ? `${NAME[i]}・爆了` : d.at > i ? `${NAME[i]}・停牌` : NAME[i];
-    return h("div", { class: ["blackjack-seat", "blackjack-half", d.me && i === 0 && "me", on && "on", !o && !on && !aces && d.at < 2 && "off"].filter(Boolean).join(" "), dataset: { uid: `${d.uid}-${i}` }, role: "group", "aria-label": `${NAME[i]}，押 ${casNum(x.bet)}，${points(x)}`, style: `--n:${Math.max(2, x.cards.length)}` },
+    const tag = o ? `${NAME[i]}　${money(o, x.bet)}` : on ? `${NAME[i]}・打這手` : over21(x) ? `${NAME[i]}・爆了` : d.at > i ? `${NAME[i]}・停牌` : NAME[i];
+    return h("div", { class: ["blackjack-seat", "blackjack-half", d.me && i === 0 && "me", on && "on", !o && !on && d.at < 2 && "off"].filter(Boolean).join(" "), dataset: { uid: `${d.uid}-${i}` }, role: "group", "aria-label": `${NAME[i]}，押 ${casNum(x.bet)}，${points(x)}`, style: `--n:${Math.max(2, x.cards.length)}` },
       h("b", { class: "blackjack-tag" + (o ? " " + (o.kind === "lose" ? "lose" : o.kind === "push" ? "push" : "win") : "") }, tag),
       h("div", { class: "blackjack-hand" }, d.draw(x.cards, i)),
       h("div", { class: "blackjack-foot" }, h("span", null, "押 " + casNum(x.bet)), chip(x)));

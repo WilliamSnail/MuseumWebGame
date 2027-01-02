@@ -58,13 +58,35 @@ T("單人：一贏一輸算平手，連贏不斷也不加；爆牌照每手算",
   assert.strictEqual(x.round.out.kind, "push");
   assert.strictEqual(x.w.st.pushes, 1); assert.strictEqual(x.w.st.streak, 2); assert.strictEqual(x.w.st.busts, 1);
 });
-T("拆 A：各補一張就結束；A＋10 只賠 1 倍", G => {
-  const x = solo(G, [1, 1], [10, 7], [10, 5]), all = money(x) + 1000;
-  const r = G.casStepSplit(x, 0);
+T("拆 A 跟拆別的對子一樣：兩手照樣可以要牌、停牌，第二手要到爆", G => {
+  const x = solo(G, [1, 1], [10, 7], [5, 6, 3, 10, 10]), all = money(x) + 1000;
+  G.casStepSplit(x, 0); // 第一手 A+5、第二手 A+6
+  assert.strictEqual(x.round.state, "playing"); assert.strictEqual(x.round.at, 0);
+  assert.ok(G.casStepHit(x, 1).ok); assert.strictEqual(x.round.at, 0); // A+5+3＝19
+  G.casStepStand(x, 2); assert.strictEqual(x.round.at, 1);
+  G.casStepHit(x, 3); assert.strictEqual(x.round.at, 1); // A+6+10＝17
+  G.casStepHit(x, 4);
   assert.strictEqual(x.round.state, "done");
+  assert.deepStrictEqual(JS(x.round.outs.map(o => o.kind)), ["win", "lose"]);
+  assert.strictEqual(x.round.outs[1].why, "bust"); assert.strictEqual(money(x), all);
+});
+T("拆 A 補到 10：只賠 1 倍、自動換下一手；另一手照樣能打", G => {
+  const x = solo(G, [1, 1], [10, 7], [10, 5, 2]), all = money(x) + 1000;
+  G.casStepSplit(x, 0); // 第一手 21、第二手 A+5
+  assert.strictEqual(x.round.state, "playing"); assert.strictEqual(x.round.at, 1);
+  G.casStepHit(x, 1); // A+5+2＝18
+  const end = G.casStepStand(x, 2);
   assert.strictEqual(x.round.outs[0].kind, "win"); assert.strictEqual(x.round.outs[0].net, 1000);
-  assert.strictEqual(x.round.outs[1].kind, "lose"); // A＋5＝16
-  assert.strictEqual(x.w.st.blackjacks, 0); assert.ok(r.view.outs); assert.strictEqual(money(x), all);
+  assert.strictEqual(x.w.st.blackjacks, 0); assert.ok(end.view.outs); assert.strictEqual(money(x), all);
+});
+T("拆 A 也能搏到五張；補到 A 不能再拆", G => {
+  const x = solo(G, [1, 1], [10, 7], [1, 9, 2, 3, 2]);
+  G.casStepSplit(x, 0); // 第一手 A+A
+  assert.ok(!G.casStepSplit(x, 1).ok);
+  G.casStepHit(x, 1); G.casStepHit(x, 2); G.casStepHit(x, 3); // A+A+2+3+2 五張
+  assert.strictEqual(x.round.at, 1);
+  G.casStepStand(x, 4);
+  assert.strictEqual(x.round.outs[0].kind, "charlie");
 });
 T("拆完的手照樣有過五關（兩倍）", G => {
   const x = solo(G, [2, 2], [10, 7], [3, 10, 2, 2, 3]);
@@ -139,6 +161,18 @@ T("同桌：打牌中離桌，兩手都停牌、都結算", G => {
   assert.strictEqual(m.t.turn, "b"); assert.strictEqual(m.all(), all);
   G.casTAct(m.t, "b", "stand", m.t.seq, m.ctx, T0);
   assert.strictEqual(m.t.seats.a.out.net, 2000); assert.strictEqual(m.all(), all);
+});
+
+T("同桌拆 A：要牌、停牌、第二手爆掉才換下一位", G => {
+  const m = table(G, [[1, 1], [9, 9]], [10, 7], [5, 6, 3, 10, 10]), all = m.all();
+  assert.ok(G.casTAct(m.t, "a", "split", m.t.seq, m.ctx, T0).ok);
+  assert.strictEqual(m.t.turn, "a"); assert.strictEqual(m.t.seats.a.at, 0);
+  G.casTAct(m.t, "a", "hit", m.t.seq, m.ctx, T0); G.casTAct(m.t, "a", "stand", m.t.seq, m.ctx, T0);
+  assert.strictEqual(m.t.seats.a.at, 1);
+  G.casTAct(m.t, "a", "hit", m.t.seq, m.ctx, T0); assert.strictEqual(m.t.turn, "a");
+  G.casTAct(m.t, "a", "hit", m.t.seq, m.ctx, T0); assert.strictEqual(m.t.turn, "b");
+  G.casTAct(m.t, "b", "stand", m.t.seq, m.ctx, T0);
+  assert.deepStrictEqual(JS(m.t.seats.a.outs.map(o => o.kind)), ["win", "lose"]); assert.strictEqual(m.all(), all);
 });
 
 // ---------- 看錯牌（決定 0307）：鈕照看到的牌 ----------

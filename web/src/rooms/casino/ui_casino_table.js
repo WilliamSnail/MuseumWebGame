@@ -22,7 +22,7 @@ import { PARTY_HOOKS, cardInvite } from "../../panels/ui_party.js";
 import { friendInvites } from "./ui_invite_friends.js";
 import { inviteFriends } from "../../../../shared/social/invites.js";
 import { casinoState, handEl } from "./ui_casino.js";
-import { handName, newSplits, seatMoney, seatStake, splitAces, splitHands, splitKey, splitPair, splitSum, splitTalk } from "./ui_casino_split.js";
+import { handName, newSplits, seatMoney, seatStake, splitHands, splitKey, splitPair, splitSum, splitTalk } from "./ui_casino_split.js";
 import { actKeys, betOf, betRail, betSpot, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { bankPane, emptySeat, hashOf, npcFace, roomy, goingTag, seatEl, seatsFrame, seatsRoom, sideTabs } from "./ui_casino_seats.js";
 import { keep, swapKids } from "./casino_keep.js";
@@ -135,11 +135,11 @@ function onView(v, fromWatch) {
 // 有人拆牌：那個座位冒「拆牌！」（自己的不冒）、下注聲、荷官開場（畫在桌子中間，tableSaid）。只是畫面，不擋輪流
 function splitShow(s, v) {
   for (const uid of newSplits(s.splits, v)) {
-    const x = v.seats.find(y => y.uid === uid), text = splitAces([{ cards: x.cards }, { cards: x.split.cards }]) ? CAS_TEXT.splitAces : CAS_TEXT.splitOpen;
+    const x = v.seats.find(y => y.uid === uid);
     casSfx("bet");
     const put = (key, b, ms) => { s.bub[key] = Object.assign(b, { until: Date.now() + ms }); setTimeout(() => { if (T === s && s.bub[key] === b) { delete s.bub[key]; draw(); } }, ms); };
     if (!x.you) put(uid, { text: CAS_TEXT.splitShout, shout: true }, SHOUT_MS);
-    put("dealer", { text }, OPEN_MS);
+    put("dealer", { text: CAS_TEXT.splitOpen }, OPEN_MS);
     (s.dealerLog || (s.dealerLog = [])).push({ at: Date.now(), who: CAS_TEXT.dealer, text });
   }
 }
@@ -371,7 +371,6 @@ function railParts(s, v, me) {
   }
   if (v.phase === "bet" && me && !me.bet) return [s.gag ? h("p", { class: "seats-tip warn", role: "alert" }, h("b", null, CAS_TEXT.dealer + "："), s.gag) : clock, ...betRail({ chips: s.chips == null ? NUM.casino.maxBet : s.chips, busy: s.busy, text: s.bet, spot: { set: n => s.room.area.querySelector(".at-me .blackjack-spot").replaceWith(betSpot(n).el) }, verb: "下注", onText: t => { s.bet = t; }, onGo: text => doAct("bet", { text }) })];
   if (turn) return [clock, actKeys(s.busy, () => doAct("hit", { seq: s.view.seq }), () => doAct("stand", { seq: s.view.seq }))];
-  if (v.phase === "play" && me && me.split && splitAces([{ cards: me.cards }, { cards: me.split.cards }])) return [clock, say("拆 A 各補壹張就停。")];
   if (v.phase === "result" && me && me.out) return [clock, h("p", { class: "seats-tip" }, h("b", null, CAS_TEXT.dealer + "："), dealerLine(me.out, me.outs))];
   return [clock, say(v.phase === "bet" ? "下好注了，等其他人（時間到就發牌）。" : v.phase === "play" && me && !me.bet ? "這局你沒下注，旁觀。下壹局再下。" : v.phase === "play" ? "等其他人要牌。" : "準備下壹局。")];
 }
