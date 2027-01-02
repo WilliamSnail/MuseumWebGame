@@ -4,9 +4,7 @@ name: 每天瀏覽器檢查
 
 on:
   schedule:
-    - cron: "30,45 22 * * *" # 台灣 06:30、06:45。GitHub 的定時會晚、會跳過，多排幾次總有一次早
-    - cron: "*/15 23 * * *" # 台灣 07:00～07:45
-    - cron: "*/15 0-3 * * *" # 台灣 08:00～11:45
+    - cron: "*/10 21-22 * * *" # 台灣 05:00～06:50。GitHub 的定時會晚、會跳過，多排幾次總有一次早（為什麼這個時間看 daily_browser.cjs）
   workflow_run: # 「預約公告」也是每 15 分鐘一次，跑到就順便看
     workflows: [Discord 預約公告]
     types: [completed]
@@ -32,6 +30,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       go: ${{ steps.p.outputs.go }}
+      k1: ${{ steps.p.outputs.k1 }}
+      k2: ${{ steps.p.outputs.k2 }}
+      k3: ${{ steps.p.outputs.k3 }}
     steps:
       - uses: actions/checkout@v5
         timeout-minutes: 3
@@ -45,9 +46,9 @@ jobs:
         with:
           name: daily-browser-state
           path: daily_out/state.json
-  # 三種分開排，一種跑完才輪下一種
-  reach:
-    name: 點擊
+  # 三種分開排，一種跑完才輪下一種；上次沒跑到的排前面（reach 點擊、ui 版面、mid 登入和多人）
+  run1:
+    name: ${{ needs.plan.outputs.k1 }}
     needs: plan
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
@@ -58,15 +59,15 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node tools/check/daily_browser.cjs run reach
+      - run: node tools/check/daily_browser.cjs run ${{ needs.plan.outputs.k1 }}
       - uses: actions/upload-artifact@v4
         with:
-          name: daily-reach
-          path: daily_out/reach.json
+          name: daily-${{ needs.plan.outputs.k1 }}
+          path: daily_out/${{ needs.plan.outputs.k1 }}.json
           retention-days: 3
-  ui:
-    name: 版面
-    needs: [plan, reach]
+  run2:
+    name: ${{ needs.plan.outputs.k2 }}
+    needs: [plan, run1]
     if: always() && needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 355
@@ -76,15 +77,15 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node tools/check/daily_browser.cjs run ui
+      - run: node tools/check/daily_browser.cjs run ${{ needs.plan.outputs.k2 }}
       - uses: actions/upload-artifact@v4
         with:
-          name: daily-ui
-          path: daily_out/ui.json
+          name: daily-${{ needs.plan.outputs.k2 }}
+          path: daily_out/${{ needs.plan.outputs.k2 }}.json
           retention-days: 3
-  mid:
-    name: 登入和多人
-    needs: [plan, ui]
+  run3:
+    name: ${{ needs.plan.outputs.k3 }}
+    needs: [plan, run2]
     if: always() && needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 355
@@ -94,15 +95,15 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node tools/check/daily_browser.cjs run mid
+      - run: node tools/check/daily_browser.cjs run ${{ needs.plan.outputs.k3 }}
       - uses: actions/upload-artifact@v4
         with:
-          name: daily-mid
-          path: daily_out/mid.json
+          name: daily-${{ needs.plan.outputs.k3 }}
+          path: daily_out/${{ needs.plan.outputs.k3 }}.json
           retention-days: 3
   report:
     name: 通報
-    needs: [plan, mid]
+    needs: [plan, run3]
     if: always() && needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10

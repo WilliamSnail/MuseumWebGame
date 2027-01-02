@@ -75,8 +75,24 @@ const HEAVY = [[/^fusion2:hats/, 3.7], [/^(fusion|pillow|commission)|點壹座$/
 // LONG 21 怎麼來的：LONG × SLOWEST 要在 STOP_MIN 以內。SLOWEST＝全部跑一次，最慢那台「實際 ÷ 它自己的估計」（12-24：21.4 ÷ 19.9 ＝ 1.08，21 × 1.08 ＝ 22.6 分鐘，在 24 以內）。重量以後超過了，就把 LONG 調低到剛好不超過，不要加機器
 const SEC = 38, LONG = 21, SLOWEST = 1.08, TOP = 14; // 超過 LONG 分鐘才多開一台（12-24 收了畫廊的新樣子，13 台平均到 21.4 分鐘，加到 14 台約 20 分鐘；不能超過 SLOTS）；全部的流程同時只有 20 台，最多開到 TOP
 // 所有檢查共用 SLOTS 個位子（browser-check.yml 用 slot 排隊）：GitHub 免費帳號同時 20 台，剩下 5 台留給部署和 CI（12-24：部署排在 8 個檢查後面）
-// 每天那次（有寫 parallel）只排最後 DAILY 個位子；它在跑的時候，PR 排前面那幾個，就不會排在它後面（決定 0304）
-const SLOTS = 15, DAILY = 6, slotted = (jobs, run, daily = false, dailyOn = false) => jobs.map((j, i) => Object.assign({ slot: daily ? SLOTS - DAILY + (i % DAILY) : (run * MAX + i) % (dailyOn ? SLOTS - DAILY : SLOTS) }, j));
+// 派位子：分工時看每個位子前面有幾份在跑、在排（busy），排給最少的（01-02：照編號綁死，別的位子空著也進不去，量 3 分鐘排 20 分鐘）
+// 一樣少的照 run 編號錯開：兩組同時分工才不會全撞在同一格。每天那次（有寫 parallel）只用最後 DAILY 個，PR 一定有位子
+const SLOTS = 15, DAILY = 9;
+function slotted(jobs, run, daily = false, busy = []) {
+  const load = Array.from({ length: SLOTS }, (_, i) => busy[i] || 0), may = [...load.keys()].filter(i => !daily || i >= SLOTS - DAILY), from = s => (s - (run * MAX) % SLOTS + SLOTS) % SLOTS;
+  return jobs.map(j => { if (j.slot != null) return j; const s = may.reduce((a, b) => (load[b] < load[a] || (load[b] === load[a] && from(b) < from(a)) ? b : a)); load[s]++; return Object.assign({ slot: s }, j); });
+}
+// 流程裡每一份的名字尾巴寫〔位子〕（browser-check.yml），這裡數還沒跑完的
+function busySlots(names) {
+  const busy = Array(SLOTS).fill(0);
+  for (const n of names) { const m = /〔(\d+)〕$/.exec(n); if (m && m[1] < SLOTS) busy[m[1]]++; }
+  return busy;
+}
+function busyNow() { // 自己這一次的也算：貼標籤那次先派版面、再派點擊，是同一個編號
+  const G = require("../release/gh_lib.cjs"), api = (p, jq) => { const r = G.ghRun(["api", `repos/${G.REPO}/actions/${p}`, "--jq", jq], { ok: true }); if (r.status) throw new Error((r.stderr || "").trim() || "查不到"); return r.out.split("\n").filter(Boolean); };
+  const runs = ["in_progress", "queued", "pending", "waiting"].flatMap(s => api(`runs?status=${s}&per_page=100`, '.workflow_runs[] | select(.name == "瀏覽器檢查" or .name == "量畫面（標籤）") | .id'));
+  return busySlots([...new Set(runs)].flatMap(id => api(`runs/${id}/jobs?per_page=100`, '.jobs[] | select(.status != "completed") | .name')));
+}
 const listOf = j => j.cmd[j.cmd.indexOf("--screens") + 1].split(","), minutes = l => l.reduce((t, id) => t + heavy(id), 0) * SEC / 60;
 // PR 指名畫面、只量幾種大小的點擊：一台約 10 種樣子。以前兩種開一台，50 種樣子開 12 台、每台只跑 3 分鐘，排隊 5 分鐘（01-01）
 const UI_EACH = 10, UI_MAX = 10, REACH_EACH = 10;
@@ -315,7 +331,7 @@ function local(argv) {
 }
 async function main() {
   const [a, ...rest] = process.argv.slice(2), E = process.env;
-  if (a === "plan") { const j = plan(E.KIND, E.SCREENS, E.SIZES); console.log(`jobs=${JSON.stringify(slotted(j, +E.GITHUB_RUN_NUMBER || 0, !!E.PARALLEL, E.DAILY_ON === "1"))}\nn=${j.length}`); return 0; }
+  if (a === "plan") { const j = plan(E.KIND, E.SCREENS, E.SIZES); let busy = []; try { busy = busyNow(); } catch (e) { console.error("看不到哪些位子空著，照編號錯開：" + e.message); } console.error("每個位子前面有幾份：" + busy.join(" ")); console.log(`jobs=${JSON.stringify(slotted(j, +E.GITHUB_RUN_NUMBER || 0, !!E.PARALLEL, busy))}\nn=${j.length}`); return 0; }
   if (a === "run") return run(JSON.parse(E.JOB));
   if (a === "sum") {
     const r = sum(E.KIND, OUT, +E.N), log = console.log, L = [...r.lines]; console.log = (...x) => L.push(...x.join(" ").split("\n")); if (r.rows.length) require("./ui_reach.cjs").print(r.rows); console.log = log;
@@ -323,5 +339,5 @@ async function main() {
   }
   return a === "see" ? see([a, ...rest]) : local([a, ...rest]);
 }
-module.exports = { PLAYS, WITH, PLAY_MIN, JOB_MIN, again, verdict, verdictLines, DAILY, plan, deal, sum, waitOpts, odd, realState, summaryOf, fetchSummary, noResult, WAIT_MIN, QUEUE_MIN, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, CAS, HEAVY };
+module.exports = { PLAYS, WITH, PLAY_MIN, JOB_MIN, again, verdict, verdictLines, DAILY, busySlots, plan, deal, sum, waitOpts, odd, realState, summaryOf, fetchSummary, noResult, WAIT_MIN, QUEUE_MIN, SAFE, limit: MAX, SLOTS, slotted, listOf, minutes, LONG, SLOWEST, STOP_MIN, TOP, CAS, HEAVY };
 if (require.main === module) main().then(c => process.exit(c || 0), e => { console.error("✗ " + e.message); process.exit(1); });

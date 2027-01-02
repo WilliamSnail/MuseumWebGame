@@ -6,13 +6,17 @@ const test = (name, fn) => { fn(); n++; console.log("✓ " + name); };
 const at = hm => Date.parse(`2026-12-28T${hm}:00+08:00`);
 
 const P = (screen, what, sizes = ["phone"]) => ({ screen, what, sizes, jobs: [] });
-test("06:30 以後、今天沒看過、main 有新合併才跑；手動按的一定跑", () => {
-  assert.strictEqual(D.due(at("06:29"), {}, "a").go, false);
-  assert.strictEqual(D.due(at("06:30"), {}, "a").go, true);
-  assert.strictEqual(D.due(at("08:00"), { day: "2026-12-28" }, "b").go, false);
-  const same = D.due(at("08:00"), { day: "2026-12-27", sha: "a" }, "a");
+test("05:00 到 07:00、、今天沒看過、main 有新合併才跑；手動按的一定跑", () => {
+  assert.strictEqual(D.due(at("04:59"), {}, "a").go, false);
+  assert.strictEqual(D.due(at("05:00"), {}, "a").go, true);
+  assert.strictEqual(D.due(at("06:00"), { day: "2026-12-28" }, "b").go, false);
+  const same = D.due(at("06:00"), { day: "2026-12-27", sha: "a" }, "a");
   assert.ok(!same.go && same.note, "沒有新合併：跳過，記下今天看過了");
   assert.strictEqual(D.due(at("03:00"), { sha: "a" }, "a", true).go, true);
+  assert.strictEqual(D.due(at("07:00"), {}, "a").go, false, "不拖到白天");
+  assert.ok(D.inTime(at("06:59")) && !D.inTime(at("07:00")) && D.inTime(at("12:00"), true));
+  assert.deepStrictEqual(D.order({ history: [{ missed: ["mid"] }] }), ["mid", "reach", "ui"], "昨天沒跑到的先跑");
+  assert.deepStrictEqual(D.order({}), D.KINDS);
 });
 
 test("有人在排、或已經兩組在跑，就讓人先", () => {
@@ -78,7 +82,7 @@ test("寫過的問題不再整篇寫一次；新的才列，附版本和看照�
 test("流程檔：三種依序跑、有寫入 issue 的權限、browser-check 收得下 parallel", () => {
   const read = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
   const w = read(".github/workflows/browser-daily.yml");
-  for (const k of D.KINDS) assert.ok(w.includes(`daily_browser.cjs run ${k}`), k);
+  for (const n of [1, 2, 3]) assert.ok(w.includes(`daily_browser.cjs run \${{ needs.plan.outputs.k${n} }}`) && w.includes(`k${n}: \${{ steps.p.outputs.k${n} }}`), "第 " + n + " 種");
   assert.ok(/issues: write/.test(w) && /actions: write/.test(w));
   assert.ok(/max-parallel: \$\{\{ fromJSON\(inputs\.parallel/.test(read(".github/workflows/browser-check.yml")));
 });
