@@ -6,7 +6,7 @@ const J = JSON.stringify;
 const HELP = `const Z = ms => new Promise(r => setTimeout(r, ms));
   const seen = e => e.getBoundingClientRect().width > 0 && !e.disabled;
   const ALL_KEY = innerWidth > 760 ? /^全下/ : /到全下/; // 手機的全下收在「加注」裡
-  const until = async (f, what) => { for (let i = 0; i < 60; i++) { const v = f(); if (v) return v; await Z(200); } throw new Error("等了 12 秒還沒有 " + what); };
+  const until = async (f, what) => { for (let i = 0; i < 60; i++) { const v = f(); if (v) return v; await Z(200); } throw new Error("等了 12 秒還沒有 " + what + "（畫面上的鈕：" + [...document.querySelectorAll("#room button, .overlay button")].filter(e => e.getBoundingClientRect().width > 0).slice(0, 40).map(e => (e.disabled ? "✕" : "") + e.textContent.trim().slice(0, 8)).join("｜") + "｜字：" + [...document.querySelectorAll(".hd-felt .hd-clock, .hd-felt .hd-hint, .hd-felt .hd-result")].map(e => e.textContent.trim().slice(0, 30)).join("／") + "）"); };
   const tap = async (q, what) => { if (q.startsWith(".hdi-item") && document.querySelector(".hdi-bar.shut")) { document.querySelector(".hp-tool").click(); await Z(300); } /* 手機的道具收在「道具」裡 */ (await until(() => [...document.querySelectorAll(q)].find(seen), what || q)).click(); await Z(300); };
   const byText = async (q, re, what) => { (await until(() => [...document.querySelectorAll(q)].find(e => seen(e) && re.test(e.textContent.trim())), what || String(re))).click(); await Z(300); };
   const has = (q, re) => [...document.querySelectorAll(q)].some(e => e.getBoundingClientRect().width > 0 && (!re || re.test(e.textContent)));
