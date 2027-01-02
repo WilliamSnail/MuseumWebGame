@@ -37,7 +37,7 @@
       "id": "1a",
       "line": "w47-count",
       "title": "門縫裡的粉筆灰",
-      "onePage": true,
+      "layout": "two",
       "spine": "粉筆灰",
       "unlock": {
         "type": "now"
@@ -54,7 +54,7 @@
       "id": "1b",
       "line": "w47-count",
       "title": "數到第八畫",
-      "onePage": true,
+      "layout": "two",
       "spine": "第八畫",
       "unlock": {
         "type": "find",

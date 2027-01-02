@@ -3,7 +3,7 @@
   "holiday": null,
   "board": "館裡停電了十分鐘；書架多了 1 本書。",
   "books": [
-    { "id": "i1", "line": "interlude", "title": "停電的十分鐘", "onePage": true, "spine": "停電", "unlock": { "type": "now" },
+    { "id": "i1", "line": "interlude", "title": "停電的十分鐘", "layout": "two", "spine": "停電", "unlock": { "type": "now" },
       "pages": [
         "晚上八點，館裡的燈壹起熄了。\n守夜的警衛拿著手電筒，\n從大廳走到畫廊。",
         "停電的十分鐘裡，\n畫廊的每壹幅畫都很安靜，\n安靜得像是在憋氣。",

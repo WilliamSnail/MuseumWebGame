@@ -8,7 +8,7 @@
       "id": "2a",
       "line": "w48-plates",
       "title": "數壹次就好",
-      "onePage": true,
+      "layout": "two",
       "spine": "點鈔機",
       "unlock": {
         "type": "now"
@@ -26,7 +26,7 @@
       "id": "2s",
       "line": "season-2026-winter",
       "title": "白布底下冷不冷",
-      "onePage": true,
+      "layout": "right",
       "spine": "明信片",
       "unlock": {
         "type": "now"

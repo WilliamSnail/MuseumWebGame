@@ -8,7 +8,7 @@
       "id": "1a",
       "line": "w53-song",
       "title": "閉館後的記事",
-      "onePage": true,
+      "layout": "two",
       "spine": "閉館後的記事",
       "unlock": {
         "type": "now"

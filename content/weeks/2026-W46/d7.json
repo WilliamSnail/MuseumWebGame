@@ -15,7 +15,7 @@
       "line": "w46-lost",
       "clue": "c-box-bottom-page",
       "title": "箱底那張紙",
-      "onePage": true,
+      "layout": "right",
       "spine": "箱底的紙",
       "unlock": {
         "type": "now"
@@ -33,7 +33,7 @@
       "line": "w46-lost",
       "ending": true,
       "title": "收支：差壹隻",
-      "onePage": true,
+      "layout": "right",
       "spine": "差壹隻",
       "pages": [
         "冷風停了。\n招領箱裡的圍巾、手套、外套，這個星期壹件壹件，都有人認領走了。",
@@ -48,6 +48,7 @@
       "id": "7main",
       "line": "main-s0",
       "title": "序章　換季的失物招領",
+      "layout": "two",
       "spine": "序章",
       "unlock": {
         "type": "now"

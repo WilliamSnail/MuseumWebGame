@@ -9,7 +9,7 @@
       "line": "w47-count",
       "clue": "c-postman-walk-route",
       "title": "郵差走的那壹趟",
-      "onePage": true,
+      "layout": "two",
       "spine": "走壹遍",
       "unlock": {
         "type": "now"

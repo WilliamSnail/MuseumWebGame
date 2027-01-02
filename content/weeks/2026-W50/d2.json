@@ -9,7 +9,7 @@
       "id": "2a",
       "line": "w50-ledger",
       "title": "停在那壹格",
-      "onePage": true,
+      "layout": "two",
       "spine": "停格",
       "unlock": {
         "type": "now"

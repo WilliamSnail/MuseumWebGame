@@ -8,7 +8,7 @@
       "id": "6a",
       "line": "w47-count",
       "title": "B2 的白布和名牌",
-      "onePage": true,
+      "layout": "two",
       "spine": "名牌",
       "unlock": {
         "type": "now"

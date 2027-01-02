@@ -9,7 +9,7 @@
       "id": "1a",
       "line": "w50-ledger",
       "title": "浮起來的帳",
-      "onePage": true,
+      "layout": "two",
       "spine": "水上帳",
       "unlock": {
         "type": "now"
@@ -27,7 +27,7 @@
       "id": "1s",
       "line": "season-2026-winter",
       "title": "多壹副碗筷",
-      "onePage": true,
+      "layout": "right",
       "spine": "碗筷",
       "unlock": {
         "type": "now"

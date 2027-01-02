@@ -30,6 +30,6 @@ if (require.main === module) (async () => {
   const list = Object.keys(A.EMBLEM).filter(k => A.LEATHER[k]).map(k => ({ name: "og-cover-" + k, svg: A.coverSvg(k), w: 296, h: 480 }));
   // 頁籤：手機的窄、電腦的寬，各壹張平常、壹張選好
   [["s", 92, 50], ["l", 156, 52]].forEach(([n, w, h]) => [1, 2].forEach(k => list.push({ name: `og-tab-map-${n}${k}`, svg: A.mapTabSvg(w, h, k === 2), w: w * 3, h: h * 3 })));
-  list.push({ name: "og-book-two", svg: A.spreadSvg("data:image/webp;base64," + fs.readFileSync(path.join(ROOT, "web/public/ui_skin/ui2-note-1.webp")).toString("base64")), w: 960, h: 600 }); // 攤開的書（01-02）
+  list.push({ name: "og-book-two", svg: A.spreadSvg("data:image/webp;base64," + fs.readFileSync(path.join(ROOT, "web/public/ui_skin/ui2-note-1.webp")).toString("base64")), w: 960, h: 600 }, { name: "og-book-in", svg: A.insideSvg(), w: 480, h: 600 }); // 攤開的書、封面裡（01-02）
   svgToWebp(list, out).forEach(f => console.log(path.relative(process.cwd(), f), fs.statSync(f).size));
 })().catch(e => { console.error("✗", e.message); process.exit(1); });

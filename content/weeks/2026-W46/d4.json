@@ -38,6 +38,7 @@
       "line": "w46-lost",
       "clue": "c-coat-pocket-low",
       "title": "外套的招領單",
+      "layout": "two",
       "spine": "厚外套",
       "unlock": {
         "type": "now"
@@ -54,7 +55,7 @@
       "id": "4b",
       "line": "w46-door",
       "title": "號碼牌",
-      "onePage": true,
+      "layout": "right",
       "spine": "號碼牌",
       "unlock": {
         "type": "find",

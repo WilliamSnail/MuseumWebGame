@@ -17,7 +17,8 @@ const AIR = 30, ROOM = 56, CELL = 13, FOLLOW = 15, GHOST = 0.07; // 翹起來最
 const sheets = new Map();
 const halfOf = book => (book.classList.contains("spread") ? book.querySelector(".book-sheet.r") : null); // 攤開的書：右邊那張紙
 const sheetOf = book => { const half = halfOf(book), cs = getComputedStyle(half || book), m = /url\("?([^")]+)"?\)/.exec(half ? cs.backgroundImage : cs.borderImageSource); return m ? { src: m[1], cut: parseFloat(cs.borderImageSlice) || 0 } : null; };
-export async function paperReady(book) { const p = sheetOf(book); if (p && !sheets.has(p.src)) { const im = await loadImg(p.src); if (im) sheets.set(p.src, im); } }
+const INSIDE = "/ui_skin/og-book-in.webp"; // 封面裡：第 1 頁放右邊的書，左邊那壹面（origin.css 的 .lead）
+export async function paperReady(book) { const p = sheetOf(book); for (const src of [p && p.src, halfOf(book) && INSIDE]) if (src && !sheets.has(src)) { const im = await loadImg(src); if (im) sheets.set(src, im); } }
 
 // ---------- 把這壹頁拍下來 ----------
 const PARTS = ".book-title, .book-from, .book-hint, .page", TWO = PARTS + ", .page-n, .page-l"; // 攤開的書，頁碼也印在紙上
@@ -34,7 +35,8 @@ export function readPage(book) {
       for (const c of n.data) { const j = i; i += c.length; if (!c.trim()) continue; range.setStart(n, j); range.setEnd(n, i); const r = range.getBoundingClientRect(); if (r.width && r.top >= f.top - 4 && r.bottom <= f.bottom + 4) chars.push({ c, x: (r.left - x0) * k, y: (r.top - y0) * k, h: r.height * k, font, color: cs.color }); }
     }
   }
-  if (half) return { chars, W: Math.round(r.width * k), H: Math.round(r.height * k), im, mid: (r.left - x0) * k, top: (r.top - y0) * k }; // mid：書背在哪
+  const on = c => book.classList.contains(c), inside = half && sheets.get(INSIDE); if ((on("lead") || on("near")) && !inside) return null;
+  if (half) return { lead: on("lead"), near: on("near"), inside, skin: getComputedStyle(book).getPropertyValue("--og-c1").trim() || "#3A5B8C", chars, W: Math.round(r.width * k), H: Math.round(r.height * k), im, mid: (r.left - x0) * k, top: (r.top - y0) * k }; // mid：書背在哪
   return { chars, W: book.offsetWidth, H: book.offsetHeight, im, cut: p ? p.cut : 0, rim: book.clientLeft };
 }
 // 畫成整張紙，連毛邊壹起：跟 border-image 壹樣切九塊，四角照原樣、中間拉滿
@@ -43,10 +45,10 @@ function nine(g, im, cut, rim, W, H) {
   for (const [sx, sw, x, w] of X) for (const [sy, sh, y, h] of Y) g.drawImage(im, sx, sy, sw, sh, x, y, w, h);
 }
 // page：攤開的書是哪壹頁（1 右、-1 左；左頁反著畫，因為它在紙的背面）
-function paper(chars, { W, H, im, cut, rim, mid }, see = 1, dx = 0, dy = 0, page = 0) {
+function paper(chars, { W, H, im, cut, rim, mid, inside, skin }, see = 1, dx = 0, dy = 0, page = 0, cover = false) {
   const s = Math.min(2, window.devicePixelRatio || 1);
   return texOf(canvasOf(Math.round(W * s), Math.round(H * s), g => {
-    g.scale(s, s); if (page) { if (page < 0) { g.translate(W, 0); g.scale(-1, 1); dx -= W; } chars = chars.filter(t => (t.x < mid) === page < 0); const w = im.width / 2; g.drawImage(im, page < 0 ? 0 : w, 0, w, im.height, 0, 0, W, H); } else if (im) nine(g, im, cut, rim, W, H); else {
+    g.scale(s, s); if (page) { if (page < 0) { g.translate(W, 0); g.scale(-1, 1); dx -= W; } chars = chars.filter(t => (t.x < mid) === page < 0); const w = im.width / 2; if (cover) { g.beginPath(); g.roundRect(0, 0, W + 9, H, 4); g.clip(); g.fillStyle = skin; g.fillRect(0, 0, W, H); g.drawImage(inside, 0, 0, W, H); return; } g.drawImage(im, page < 0 ? 0 : w, 0, w, im.height, 0, 0, W, H); } else if (im) nine(g, im, cut, rim, W, H); else {
     g.save(); g.translate(W / 2, H * 0.3); g.scale(W / 2, H * 0.7); const v = g.createRadialGradient(0, 0, 0, 0, 0, Math.SQRT2); v.addColorStop(0, "#FBF4E2"); v.addColorStop(0.9, "#EEDFBF"); g.fillStyle = v; g.fillRect(-1.1, -3, 2.2, 6); g.restore(); }
     g.globalAlpha = see; g.textBaseline = "alphabetic"; let font = "", up = 0, all = 0;
     for (const t of chars) { if (t.font !== font) { g.font = font = t.font; const m = g.measureText("國"); up = m.fontBoundingBoxAscent; all = up + m.fontBoundingBoxDescent; } g.fillStyle = t.color; g.fillText(t.c, t.x - dx, Math.round((t.y - dy + (t.h - all) / 2 + up) * s) / s); }
@@ -68,14 +70,14 @@ export function liftPage(book, d, old, cur, done = () => {}) {
   const { scene: world, st } = S, scene = new Group(); scene.scale.x = way; world.add(scene); // 攤開的書往回翻：整個左右反過來
   const plain = o => new MeshBasicMaterial({ toneMapped: false, transparent: true, alphaTest: 0.04, ...o });
   const nx = Math.min(56, Math.ceil(W / CELL)), ny = Math.min(56, Math.ceil(h / CELL)), geo = new PlaneGeometry(W, h, nx, ny).translate(W / 2, 0, 0), pos = geo.attributes.position, flat = pos.array.slice(), n = pos.count, tone = new BufferAttribute(new Float32Array(n * 3), 3); geo.setAttribute("color", tone);
-  const say = p => (p ? p.chars : []), draw = (p, page) => paper(say(p), size, 1, dx, dy, page); // 攤開：右頁、左頁各是誰的
+  const say = p => (p ? p.chars : []), draw = (p, page) => paper(say(p), size, 1, dx, dy, page, page < 0 && !!p && !!p.lead); // 攤開：右頁、左頁各是誰的
   const shown = back ? cur : old, front = new Mesh(geo, plain({ map: two ? draw(old, way) : paper(shown.chars, size, 1, dx, dy), vertexColors: true, side: FrontSide })), rear = new Mesh(geo, plain({ map: two ? draw(cur, -way) : paper(shown.chars, size, GHOST, dx, dy), vertexColors: true, side: BackSide })); front.frustumCulled = rear.frustumCulled = false; front.renderOrder = rear.renderOrder = 2; scene.add(front, rear);
   for (const m of [front, rear]) { const q = PAGE_UP / FAR; m.scale.set(1 - q, 1 - q, 1); m.position.set((wide / 2 - ox) * q, 0, 0); } // 紙比底下高壹點點會看起來大壹點點，縮回來：平的時候跟網頁的字疊得剛剛好
   const dark = geo.clone(), ink = new BufferAttribute(new Float32Array(n * 4), 4); dark.setAttribute("position", new BufferAttribute(flat.slice(), 3)); dark.setAttribute("color", ink); // 影子：跟紙壹樣大的格子，只改每個點多黑；照紙的圖裁，不會畫到毛邊外面
   const mask = two ? draw(null, -1) : rear.material.map, shade = new Mesh(dark, new MeshBasicMaterial({ map: mask, toneMapped: false, transparent: true, vertexColors: true, depthWrite: false })); shade.position.z = 0.4; shade.renderOrder = 1; scene.add(shade);
   const lay = (map, k) => { const m = new Mesh(new PlaneGeometry(W, h), plain({ map, side: DoubleSide })); m.position.set(k * W / 2, 0, 0); m.scale.x = k; scene.add(m); return m; }; // 攤開：平放在對面（-1）或拉的這邊（1）的紙
   let blank = null, far = null; if (two) {
-    lay(draw(old, -way), -1); if (!cur) blank = lay(draw(null, way), 1); // 紙要蓋過去的那邊，蓋到以前還是剛剛那壹頁
+    lay(draw(old, -way), -1); if (!cur) blank = lay(way < 0 && old.near ? draw({ chars: [], lead: true }, -1) : draw(null, way), 1); // 紙要蓋過去的那邊，蓋到以前還是剛剛那壹頁
     const g2 = dark.clone(); far = new BufferAttribute(new Float32Array(n * 4), 4); g2.setAttribute("color", far); const m = new Mesh(g2, new MeshBasicMaterial({ map: mask, toneMapped: false, transparent: true, vertexColors: true, depthWrite: false, side: DoubleSide })); m.scale.x = -1; m.position.z = 0.4; m.renderOrder = 1; scene.add(m); // 對面那頁上的影子
   }
   const under = two ? null : back || !cur ? new Mesh(new PlaneGeometry(W, h), plain({ map: paper(back ? old.chars : [], size, 1, dx, dy) })) : null; if (under) { under.position.set(W / 2, 0, 0); scene.add(under); } // 往回翻：還沒蓋到的地方要看到剛剛那壹頁

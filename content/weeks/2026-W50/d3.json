@@ -9,7 +9,7 @@
       "id": "3a",
       "line": "w50-ledger",
       "title": "只剩壹個字的章",
-      "onePage": true,
+      "layout": "one",
       "spine": "守字章",
       "unlock": {
         "type": "now"
@@ -27,6 +27,7 @@
       "id": "3b",
       "line": "w50-ledger",
       "title": "三格的舊表",
+      "layout": "two",
       "spine": "三格表",
       "unlock": {
         "type": "now"

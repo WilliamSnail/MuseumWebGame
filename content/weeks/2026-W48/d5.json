@@ -8,7 +8,7 @@
       "id": "5a",
       "line": "w48-plates",
       "title": "不登記的壹隻",
-      "onePage": true,
+      "layout": "right",
       "spine": "失敗作",
       "unlock": {
         "type": "now"

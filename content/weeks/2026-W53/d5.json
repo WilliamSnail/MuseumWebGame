@@ -8,6 +8,7 @@
       "id": "5a",
       "line": "w53-song",
       "title": "元旦的簽到簿",
+      "layout": "two",
       "spine": "簽到簿",
       "unlock": {
         "type": "now"

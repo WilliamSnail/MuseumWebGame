@@ -9,7 +9,7 @@
       "line": "w47-count",
       "clue": "c-desk-sum-extra",
       "title": "委託櫃台的清點日",
-      "onePage": true,
+      "layout": "one",
       "spine": "合計",
       "unlock": {
         "type": "now"

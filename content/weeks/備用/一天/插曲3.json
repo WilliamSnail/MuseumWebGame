@@ -3,7 +3,7 @@
   "holiday": null,
   "board": "閉館以後，畫廊有腳步聲在繞圈；書架多了 1 本書。",
   "books": [
-    { "id": "i3", "line": "interlude", "title": "繞圈的腳步聲", "onePage": true, "spine": "腳步聲", "unlock": { "type": "now" },
+    { "id": "i3", "line": "interlude", "title": "繞圈的腳步聲", "layout": "one", "spine": "腳步聲", "unlock": { "type": "now" },
       "pages": [
         "閉館以後，畫廊傳來腳步聲。\n叩、叩、叩。\n從這頭走到那頭，再走回來。",
         "警衛跟著聲音走了三圈。\n第四圈的時候，\n他發現腳步聲是跟著他走的。",

@@ -8,6 +8,7 @@
       "id": "3a",
       "line": "w48-plates",
       "title": "往來欄的圓章",
+      "layout": "two",
       "spine": "空心圓章",
       "unlock": {
         "type": "now"

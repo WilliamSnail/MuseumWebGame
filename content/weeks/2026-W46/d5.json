@@ -58,7 +58,7 @@
       "line": "w46-lost",
       "clue": "c-corner-half-sign",
       "title": "缺角的招領單",
-      "onePage": true,
+      "layout": "two",
       "spine": "缺角的單",
       "unlock": {
         "type": "now"
@@ -76,6 +76,7 @@
       "id": "5b",
       "line": "w46-lost",
       "title": "差壹角的畫框",
+      "layout": "two",
       "spine": "畫框",
       "unlock": {
         "type": "find",

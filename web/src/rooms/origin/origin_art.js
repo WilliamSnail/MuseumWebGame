@@ -43,6 +43,12 @@ export function mapTabSvg(w, h, on) {
     <g transform="translate(${w * .115} ${h * .33})" stroke="#4a2c12"><circle r="6.500" fill="${sea}" stroke-width="1"/><path d="M0-9L2 0L0 9L-2 0z" fill="#4a2c12" stroke="none"/><path d="M0-9L2 0H-2z" fill="#b3231a" stroke="none"/></g>
     <path d="${edge}" fill="none" stroke="${on ? "#ffd86b" : "#4a2f16"}" stroke-width="${on ? 2.400 : 1.400}" stroke-linejoin="round"/></svg>`;
 }
+// 封面裡（01-02）：攤開的書左邊那壹面，半透明，蓋在書的顏色上。皮折進來壹圈，中間貼壹張紙，右邊靠書背
+export function insideSvg() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" width="480" height="600"><defs><linearGradient id="s"><stop offset=".72" stop-opacity="0"/><stop offset=".9" stop-opacity=".16"/><stop offset="1" stop-opacity=".6"/></linearGradient><linearGradient id="d" x2="0" y2="1"><stop offset="0" stop-opacity=".16"/><stop offset="1" stop-opacity=".42"/></linearGradient></defs>
+    <path d="M0 0H480V600H0z" fill="url(#d)"/><path d="M22 22H480V578H22z" fill="#e9d3a0" fill-opacity=".07" stroke="#000" stroke-opacity=".4" stroke-width="2"/><path d="M34 34H480M34 34V566M34 566H480" fill="none" stroke="#e2bd6c" stroke-opacity=".7" stroke-width="1.500"/>
+    <path d="M0 0H480V600H0z" fill="url(#s)"/></svg>`;
+}
 // 攤開的兩頁紙（01-02）：左半張、右半張，網頁的底和翻起來的那張紙（fx/page_3d.js）用同壹張，翻的時候才不會跳。note：羊皮紙的圖（data: 網址）
 export function spreadSvg(note) {
   const W = 480, H = 600, k = 5.500, stops = a => a.map(([o, c, v]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${v}"/>`).join("");

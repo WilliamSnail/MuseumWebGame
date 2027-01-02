@@ -8,7 +8,7 @@
       "id": "6a",
       "line": "w49-frames",
       "title": "多壹格",
-      "onePage": true,
+      "layout": "one",
       "spine": "圖鑑牆",
       "unlock": {
         "type": "now"
@@ -26,7 +26,7 @@
       "id": "6b",
       "line": "w49-frames",
       "title": "乾了",
-      "onePage": true,
+      "layout": "right",
       "spine": "撥款公文",
       "unlock": {
         "type": "now"

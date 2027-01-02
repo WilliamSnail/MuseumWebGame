@@ -8,7 +8,7 @@
       "id": "3a",
       "line": "w52-pillow",
       "title": "樓梯口的紙箱",
-      "onePage": true,
+      "layout": "right",
       "spine": "紙箱",
       "unlock": {
         "type": "now"

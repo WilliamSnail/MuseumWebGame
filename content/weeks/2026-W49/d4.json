@@ -8,7 +8,7 @@
       "id": "4a",
       "line": "w49-frames",
       "title": "轉寄",
-      "onePage": true,
+      "layout": "right",
       "spine": "賀年卡",
       "unlock": {
         "type": "now"
@@ -27,7 +27,7 @@
       "id": "4b",
       "line": "w49-frames",
       "title": "單位",
-      "onePage": true,
+      "layout": "two",
       "spine": "撥款公文",
       "unlock": {
         "type": "now"

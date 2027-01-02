@@ -8,7 +8,7 @@
       "id": "4a",
       "line": "w52-pillow",
       "title": "平安夜的蘋果",
-      "onePage": true,
+      "layout": "two",
       "spine": "蘋果",
       "unlock": {
         "type": "now"

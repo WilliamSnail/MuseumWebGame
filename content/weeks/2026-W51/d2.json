@@ -10,7 +10,7 @@
       "id": "2a",
       "line": "w51-lamp",
       "title": "新館長的帳",
-      "onePage": true,
+      "layout": "one",
       "spine": "新館長的帳",
       "unlock": {
         "type": "now"

@@ -8,7 +8,7 @@
       "id": "7a",
       "line": "w48-plates",
       "title": "帳本最後的算式",
-      "onePage": true,
+      "layout": "right",
       "spine": "開票",
       "unlock": {
         "type": "now"
@@ -26,7 +26,7 @@
       "id": "7end",
       "line": "w48-plates",
       "title": "站在帳外面的人",
-      "onePage": true,
+      "layout": "two",
       "spine": "結局",
       "unlock": {
         "type": "now"
@@ -44,6 +44,7 @@
       "id": "7main",
       "line": "main-s1",
       "title": "第貳章　白布的名牌",
+      "layout": "two",
       "spine": "第貳章",
       "unlock": {
         "type": "now"

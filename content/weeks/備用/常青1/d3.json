@@ -3,14 +3,14 @@
   "holiday": null,
   "board": "B1 的招領箱後面，多了壹扇小門；書架多了 2 本書。",
   "books": [
-    { "id": "3a", "line": "backdoor", "title": "箱子後面", "onePage": true, "spine": "箱子後面", "unlock": { "type": "now" },
+    { "id": "3a", "line": "backdoor", "title": "箱子後面", "layout": "one", "spine": "箱子後面", "unlock": { "type": "now" },
       "pages": [
         "警衛把招領箱往旁邊挪了壹點，\n想看看箱子底下有沒有東西。",
         "箱子後面的牆上，有壹扇小門。\n門很矮，只有佩佩那麼高。\n門把是壹顆鈕扣。",
         "他敲了敲。\n門後面傳來翻紙的聲音，\n然後停了。",
         "「明天再說。」他寫。\n那天晚上，他沒有再下去 B1。"
       ] },
-    { "id": "3b", "line": "backdoor", "title": "小門後面的櫃台", "spine": "小櫃台", "unlock": { "type": "find", "room": "backdoor" },
+    { "id": "3b", "line": "backdoor", "title": "小門後面的櫃台", "layout": "two", "spine": "小櫃台", "unlock": { "type": "find", "room": "backdoor" },
       "pages": [
         "門後面是壹個很小的房間。\n裡面只有壹張櫃台，和壹盞亮著的檯燈。",
         "櫃台上攤著壹本登記簿。\n「拾得」「待領」「已領」三欄，\n「已領」那壹欄壹個字都沒有。",

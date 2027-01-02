@@ -9,7 +9,7 @@
       "id": "7a",
       "line": "w51-lamp",
       "title": "帽子的裡面",
-      "onePage": true,
+      "layout": "one",
       "spine": "帽子的裡面",
       "unlock": {
         "type": "now"
@@ -28,6 +28,7 @@
       "id": "7end",
       "line": "w51-lamp",
       "title": "剩壹級的台階",
+      "layout": "two",
       "spine": "台階",
       "unlock": {
         "type": "now"
@@ -43,6 +44,7 @@
       "id": "7main",
       "line": "main-s2",
       "title": "第伍章　描過兩遍的字",
+      "layout": "two",
       "spine": "第伍章",
       "unlock": {
         "type": "now"

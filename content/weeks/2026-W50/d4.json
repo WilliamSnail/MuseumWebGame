@@ -8,7 +8,7 @@
       "id": "4a",
       "line": "w50-ledger",
       "title": "已點",
-      "onePage": true,
+      "layout": "right",
       "spine": "已點",
       "unlock": {
         "type": "now"
@@ -26,7 +26,7 @@
       "id": "4b",
       "line": "w50-ledger",
       "title": "代為保管",
-      "onePage": true,
+      "layout": "one",
       "spine": "代為保管",
       "unlock": {
         "type": "now"

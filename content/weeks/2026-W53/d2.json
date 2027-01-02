@@ -8,6 +8,7 @@
       "id": "2a",
       "line": "w53-song",
       "title": "夜班桌的抽屜",
+      "layout": "two",
       "spine": "夜班桌的抽屜",
       "unlock": {
         "type": "now"

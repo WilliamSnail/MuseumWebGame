@@ -8,7 +8,7 @@
       "id": "1a",
       "line": "w48-plates",
       "title": "兩排各差壹隻",
-      "onePage": true,
+      "layout": "one",
       "spine": "各差壹隻",
       "unlock": {
         "type": "now"
@@ -26,7 +26,7 @@
       "id": "1b",
       "line": "w48-plates",
       "title": "最靠樓梯的壹塊",
-      "onePage": true,
+      "layout": "right",
       "spine": "空白",
       "unlock": {
         "type": "find",

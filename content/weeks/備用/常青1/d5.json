@@ -3,14 +3,14 @@
   "holiday": null,
   "board": "今日特展有幾幅畫缺了壹角；書架多了 2 本書。",
   "books": [
-    { "id": "5a", "line": "lost", "title": "缺了壹角的畫", "spine": "缺角", "unlock": { "type": "now" },
+    { "id": "5a", "line": "lost", "title": "缺了壹角的畫", "layout": "two", "spine": "缺角", "unlock": { "type": "now" },
       "pages": [
         "第五張招領單沒有綁在東西上。\n它自己就是壹塊碎片：\n壹幅畫的右下角。",
         "碎片上畫著壹隻腳，\n腳旁邊有壹行簽名，\n只剩下壹半。",
         "警衛拿著它去 B3 的走廊，\n壹個壹個空畫框比對。\n每壹個都差壹點點對不上。",
         "最後他把碎片放在畫廊的長椅上。\n「也許畫自己會來找。」他寫。"
       ] },
-    { "id": "5b", "line": "lost", "title": "空畫框的那壹角", "onePage": true, "spine": "那壹角", "unlock": { "type": "find", "room": "frame" },
+    { "id": "5b", "line": "lost", "title": "空畫框的那壹角", "layout": "two", "spine": "那壹角", "unlock": { "type": "find", "room": "frame" },
       "pages": [
         "碎片放進最後壹個畫框，\n剛好合上。",
         "畫框裡還是空的。\n可是右下角多了壹隻腳，\n和半個簽名。",

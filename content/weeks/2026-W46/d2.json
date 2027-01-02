@@ -14,7 +14,7 @@
       "id": "2a",
       "line": "w46-lost",
       "title": "手套壹雙",
-      "onePage": true,
+      "layout": "two",
       "spine": "手套",
       "unlock": {
         "type": "now"
@@ -31,7 +31,7 @@
       "id": "2s",
       "line": "season-2026-winter",
       "title": "第壹張明信片",
-      "onePage": true,
+      "layout": "right",
       "spine": "明信片",
       "unlock": {
         "type": "now"

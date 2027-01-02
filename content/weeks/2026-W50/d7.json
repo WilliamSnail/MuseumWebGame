@@ -8,7 +8,7 @@
       "id": "7a",
       "line": "w50-ledger",
       "title": "傳下來的名牌",
-      "onePage": true,
+      "layout": "two",
       "spine": "櫃台",
       "unlock": {
         "type": "now"
@@ -27,6 +27,7 @@
       "id": "7end",
       "line": "w50-ledger",
       "title": "空著的那壹格",
+      "layout": "two",
       "spine": "結局",
       "unlock": {
         "type": "now"
@@ -44,6 +45,7 @@
       "id": "7main",
       "line": "main-s1",
       "title": "第肆章　對帳",
+      "layout": "two",
       "spine": "第肆章",
       "unlock": {
         "type": "now"

@@ -296,7 +296,7 @@ export const MORE_CHAPTERS = [
     ],
   },
   {
-    id: 6, title: "第陸章　白布", spine: "白布", onePage: true,
+    id: 6, title: "第陸章　白布", spine: "白布", layout: "one",
     need: { seen: "hidden" }, lockHint: "在畫廊看過蓋著白布的小神像之後，這壹章會亮起來。",
     pages: [
       "開館第壹天，只來了壹位參觀者。\n他在小神像前站了很久。\n隔天早上，神像多了壹隻眼睛。",
@@ -308,7 +308,7 @@ export const MORE_CHAPTERS = [
     ],
   },
   {
-    id: 7, title: "第柒章　帳本", spine: "帳本", onePage: true,
+    id: 7, title: "第柒章　帳本", spine: "帳本", layout: "one",
     need: { unlocks: 10 }, lockHint: "解鎖 10 個選項之後，這壹章會亮起來。",
     pages: [
       "會計數完了圖鑑牆，\n又往下數。\n{圖鑑格數} 的下壹格，不在牆上。",
@@ -320,7 +320,7 @@ export const MORE_CHAPTERS = [
     ],
   },
   {
-    id: 8, title: "第捌章　名牌", spine: "名牌", onePage: true,
+    id: 8, title: "第捌章　名牌", spine: "名牌",
     need: { understood: 6, ending: true }, lockHint: "在《看懂的事》裡看懂 6 件事，或走到任何壹個結局之後，這壹章會亮起來。",
     pages: [
       "櫃台上那串鑰匙還在。\n名牌還是空白的。\n旁邊那支筆，墨水是新的。",

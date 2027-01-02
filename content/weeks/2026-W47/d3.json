@@ -9,7 +9,7 @@
       "line": "w47-count",
       "clue": "c-tally-own-height",
       "title": "那壹畫有多高",
-      "onePage": true,
+      "layout": "one",
       "spine": "多的那畫",
       "unlock": {
         "type": "now"
@@ -27,7 +27,7 @@
       "line": "w47-count",
       "clue": "c-postman-street-count",
       "title": "郵差的壹戶",
-      "onePage": true,
+      "layout": "right",
       "spine": "差壹戶",
       "unlock": {
         "type": "now"
