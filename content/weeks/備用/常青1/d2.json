@@ -3,14 +3,14 @@
   "holiday": null,
   "board": "招領箱裡多了壹頂棒球帽；書架多了 2 本書。",
   "books": [
-    { "id": "2a", "line": "lost", "title": "第 12 號棒球帽", "spine": "棒球帽", "unlock": { "type": "now" },
+    { "id": "2a", "line": "lost", "title": "第 12 號棒球帽", "layout": "right", "spine": "棒球帽", "unlock": { "type": "now" },
       "pages": [
         "第二張招領單，綁在壹頂棒球帽上。\n帽沿內側用麥克筆寫著：「12」。",
         "館裡的佩佩沒有編號。\n警衛去翻了參觀紀錄：\n第 12 位參觀者走的時候，頭上空空的。",
         "他走之前，回頭看了展台很久。\n紀錄上這樣寫。\n沒有寫他在看什麼。",
         "招領單的最後壹行：\n「如果有佩佩戴著棒球帽站在展台上，\n他也許會回來看。」"
       ] },
-    { "id": "2b", "line": "lost", "title": "白布底下的帽架", "spine": "帽架", "unlock": { "type": "find", "room": "hatrack" },
+    { "id": "2b", "line": "lost", "title": "白布底下的帽架", "layout": "two", "spine": "帽架", "unlock": { "type": "find", "room": "hatrack" },
       "pages": [
         "帽架底下壓著壹張招領單：\n「拾得物：掛鉤上的空位壹個。」",
         "「特徵：大小剛好掛得下壹頂棒球帽。」\n「拾得地點：B2，雕像廳的角落。」",

@@ -573,7 +573,7 @@ export function openStoryBook(w, b, reader) {
   const l = lineById(w, b.line);
   if (l && l.kind === "main" && b.big) sndFile("impact-boom", 0.55); // 大揭曉的那本（書上寫 big: true）先轟壹聲（11-16 翊文）
   if (l && l.kind === "main") sndFile(["film-reveal", "film-inspiring", "film-sad"][[...b.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 3], 0.45, { duck: true }); // 背景音樂先讓開（11-22）；主線劇情揭露：三首輪流（沒有情緒資料，用書 id 固定分配）（翊文 11-15、11-16）
-  bookReader(reader, b.title, b.pages, { onEnd: () => {
+  bookReader(reader, b.title, b.pages, { layout: b.layout || "one", onEnd: () => {
     const r = readStoryBook(P, w, b.id, todayStr());
     if (r.first && r.insp) { bookGain(reader, `+${r.insp} 靈感`, "good"); snd("coin"); }
     if (r.first && b.ending) note(`〈${l ? l.name : w.title}〉走完了。`, "good");
@@ -594,10 +594,10 @@ ADDONS.storyOpener = title => {
 // 賭場集滿的小故事（決定 0042）：領過週章（P.story.cas）才放上書架，過了那週還是讀得到
 export function casinoStory(w) {
   const def = weekCasino(w), S = storyState(P);
-  return def && S.cas[w.label] && def.reward.story.pages.length ? { def, title: def.reward.story.title || "賭場的小故事", pages: def.reward.story.pages } : null;
+  return def && S.cas[w.label] && def.reward.story.pages.length ? { def, title: def.reward.story.title || "賭場的小故事", pages: def.reward.story.pages, layout: def.reward.story.layout || "one" } : null;
 }
 export function openCasinoStory(w, st, reader) {
-  bookReader(reader, st.title, st.pages);
+  bookReader(reader, st.title, st.pages, { layout: st.layout });
   const book = reader.querySelector(".book");
   if (book) book.insertBefore(h("p", { class: "book-from" }, `賭場收藏〈${st.def.title}〉・${w.label}`), (book.querySelector(".book-title") || {}).nextSibling || null);
 }

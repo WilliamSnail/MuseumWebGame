@@ -10,6 +10,7 @@
       "id": "6a",
       "line": "w51-lamp",
       "title": "說明牌更換登記",
+      "layout": "one",
       "spine": "說明牌",
       "unlock": {
         "type": "now"

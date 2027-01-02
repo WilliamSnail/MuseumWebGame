@@ -222,7 +222,7 @@ function curateBooks() {
 }
 function openNote(theme, reader) {
   const N = SHOW_NOTES[theme];
-  bookReader(reader, N.title, N.pages, { onEnd: () => { readShowNote(P, theme, todayStr()); persist(); } });
+  bookReader(reader, N.title, N.pages, { layout: N.layout, onEnd: () => { readShowNote(P, theme, todayStr()); persist(); } });
   const d = showBox(P).done[theme], book = reader.querySelector(".book");
   if (book && d) book.insertBefore(h("p", { class: "book-from" }, `策展手記・${SHOW_TIER_NAME[d.tier]}・最高 ${d.score} 分・辦完 ${d.runs} 場`), book.querySelector(".book-title").nextSibling);
 }

@@ -9,6 +9,7 @@
       "line": "w47-count",
       "clue": "c-count-together",
       "title": "兩個人壹起數",
+      "layout": "two",
       "spine": "兩人數",
       "unlock": {
         "type": "now"

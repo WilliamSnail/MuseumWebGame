@@ -8,6 +8,7 @@
       "id": "4a",
       "line": "w51-lamp",
       "title": "失敗作展櫃管理簿",
+      "layout": "two",
       "spine": "管理簿",
       "unlock": {
         "type": "now"

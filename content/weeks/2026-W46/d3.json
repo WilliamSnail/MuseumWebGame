@@ -21,6 +21,7 @@
       "line": "w46-lost",
       "clue": "c-price-tag-hand",
       "title": "標價牌",
+      "layout": "two",
       "spine": "標價牌",
       "unlock": {
         "type": "now"
@@ -37,6 +38,7 @@
       "id": "3b",
       "line": "w46-door",
       "title": "鈕扣門把",
+      "layout": "two",
       "spine": "小門",
       "unlock": {
         "type": "find",

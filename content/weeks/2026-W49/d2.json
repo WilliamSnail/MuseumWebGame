@@ -8,6 +8,7 @@
       "id": "2a",
       "line": "w49-frames",
       "title": "先放在這裡的",
+      "layout": "right",
       "spine": "頁邊小字",
       "unlock": {
         "type": "now"
@@ -25,6 +26,7 @@
       "id": "2b",
       "line": "w49-frames",
       "title": "最邊上那壹格",
+      "layout": "two",
       "spine": "最邊上",
       "unlock": {
         "type": "find",

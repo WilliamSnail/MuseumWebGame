@@ -8,6 +8,7 @@
       "id": "6a",
       "line": "w53-song",
       "title": "閉館歌的輪唱表",
+      "layout": "two",
       "spine": "輪唱表",
       "unlock": {
         "type": "now"

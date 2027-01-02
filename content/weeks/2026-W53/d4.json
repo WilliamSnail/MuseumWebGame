@@ -8,6 +8,7 @@
       "id": "4a",
       "line": "w53-song",
       "title": "跨年夜的大廳",
+      "layout": "one",
       "spine": "跨年夜",
       "unlock": {
         "type": "now"
@@ -24,6 +25,7 @@
       "id": "4s",
       "line": "season-2026-winter",
       "title": "跨年夜的明信片",
+      "layout": "right",
       "spine": "明信片",
       "unlock": {
         "type": "now"

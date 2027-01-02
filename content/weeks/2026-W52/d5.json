@@ -8,6 +8,7 @@
       "id": "5a",
       "line": "w52-pillow",
       "title": "空掉的展櫃",
+      "layout": "two",
       "spine": "展櫃",
       "unlock": {
         "type": "now"

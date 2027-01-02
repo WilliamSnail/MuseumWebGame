@@ -8,6 +8,7 @@
       "id": "1a",
       "line": "w52-pillow",
       "title": "櫃台早上的記事",
+      "layout": "two",
       "spine": "早上的記事",
       "unlock": {
         "type": "now"

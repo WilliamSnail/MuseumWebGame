@@ -423,7 +423,7 @@ export function openBook(b, reader) {
     if (m) { bookGain(reader, `心情 +${m}`, "good"); updateStatus(); }
     return;
   }
-  bookReader(reader, b.title, b.pages, { onEnd: () => { const g = finishChapter(P, b.id); if (g) { bookGain(reader, `+${g} 靈感`, "good"); snd("coin"); updateStatus(); } persist(); } });
+  bookReader(reader, b.title, b.pages, { layout: b.layout, onEnd: () => { const g = finishChapter(P, b.id); if (g) { bookGain(reader, `+${g} 靈感`, "good"); snd("coin"); updateStatus(); } persist(); } });
 }
 // 禁書的頁：本文壹頁；書有附頁（b.appendix）就多壹頁，有那件掉落才亮，沒有就灰著（11-22 延伸世界）
 const fbPages = b => [[(bookMark(b) || {}).line, ...b.lines].filter(Boolean).join("\n")].concat(b.appendix ? [sequelAppendixOpen(P, b) ? b.appendix.text : { locked: true, text: "最後壹頁黏住了，現在還翻不開。" }] : []);
