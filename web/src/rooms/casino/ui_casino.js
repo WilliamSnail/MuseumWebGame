@@ -424,7 +424,7 @@ function bjPane() {
   else if (r && r.canSplit && playing && !acting) table.querySelector(".blackjack-mid").append(splitKey(r.bet, S.busy, () => move("split")));
   const parts = [table]; // 荷官和號碼機在牌桌邊串門子（11-22）：現在收在房間頂上「這裡現在 N 人」的小框裡（ui_giver_note.js 的 ROOM_GIVERS）
   // 荷官說過的話：桌上只看得到最新壹句，其他收在這裡
-  parts.push(howTo([`最少下 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。也可以自己打數字，荷官會挑剔你打的字。`, `規則：贏 1:1・黑傑克（前兩張）3:2・五張牌沒爆 2:1・平手退注・21 點平手莊家贏・莊家 16 點以下要牌。`, `連贏 ${NUM.casino.streak.winN} 把心情 +${NUM.casino.streak.mood}（每天最多 +${NUM.casino.streak.moodDay}）。`]));
+  parts.push(howTo([`最少下 ${casNum(NUM.casino.minBet)}，最多 ${casNum(NUM.casino.maxBet)}。也可以自己打數字，荷官會挑剔你打的字。`, `規則：贏 1:1・黑傑克（前兩張）3:2・五張牌沒爆 2:1・平手退注・21 點平手莊家贏・莊家 16 點以下要牌。`, `連贏 ${NUM.casino.streak.winN} 把心情 +${NUM.casino.streak.mood}（每天最多 +${NUM.casino.streak.moodDay}）。`, ...(NUM.casino.split.on ? [CAS_TEXT.splitHow] : [])]));
   return parts;
 }
 function resultCard(r) {
