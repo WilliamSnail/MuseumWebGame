@@ -52,6 +52,7 @@ const PLAYS = {
   拚經濟電腦: ["econ_play_check.cjs", "econ", "--only", "電腦,大電腦"],
   拚經濟手機: ["econ_play_check.cjs", "econ", "--only", "手機,小手機"],
   "過五點:網頁": ["five_walk.cjs", "five"], // 網頁開著換日，指名才跑：改了 tick()、任務、交代人、委託、簽到就跑
+  "圖書館:拉著翻": ["page_drag.cjs", "drag"], // 指名才跑：改了書的翻頁就跑
   立體動畫: ["fx_shot.cjs", "fx"],
   換頁卡不卡: ["fx_shot.cjs", "leave", "--same", "--only", "展廳亮燈,立體佩佩往下"], // 只記錄不擋：立體動畫那份每次開新瀏覽器，看不到這個毛病
   ...Object.fromEntries(Object.keys(require("./fx_shot.cjs").CASES).map(k => ["立體動畫:" + k, ["fx_shot.cjs", "fx", "--only", k]])), // 名字有冒號的：指名才跑
