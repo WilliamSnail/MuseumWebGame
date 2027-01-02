@@ -140,7 +140,7 @@ function splitShow(s, v) {
     const put = (key, b, ms) => { s.bub[key] = Object.assign(b, { until: Date.now() + ms }); setTimeout(() => { if (T === s && s.bub[key] === b) { delete s.bub[key]; draw(); } }, ms); };
     if (!x.you) put(uid, { text: CAS_TEXT.splitShout, shout: true }, SHOUT_MS);
     put("dealer", { text: CAS_TEXT.splitOpen }, OPEN_MS);
-    (s.dealerLog || (s.dealerLog = [])).push({ at: Date.now(), who: CAS_TEXT.dealer, text });
+    (s.dealerLog || (s.dealerLog = [])).push({ at: Date.now(), who: CAS_TEXT.dealer, text: CAS_TEXT.splitOpen });
   }
 }
 // 旅客壹下壹下：輪到的亮起來、想壹下、做。停多久是伺服器給的。點壹下桌子直接看到最後
