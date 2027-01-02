@@ -165,13 +165,13 @@ body[data-screen="origin"] { background: #14100E url(/ui_skin/ui2-bg-3.webp) cen
 .origin-onescreen .reader .spread > .book-edge.l { right: calc(100% - 20px); width: calc(3px + 14px * var(--read)); border-radius: 4px 0 0 4px; } .origin-onescreen .reader .spread > .book-edge.r { left: calc(100% - 20px); width: calc(3px + 14px * (1 - var(--read))); border-radius: 0 4px 4px 0; }
 .origin-onescreen .reader .spread > .book-sheet { top: 3px; bottom: 6px; background: url(/ui_skin/og-book-two.webp) 0 0 / 200% 100% no-repeat; } .origin-onescreen .reader .spread > .book-sheet.l { left: 19px; right: 50%; } .origin-onescreen .reader .spread > .book-sheet.r { left: 50%; right: 19px; background-position: 100% 0; }
 .origin-onescreen .reader .spread > :is(.book-title, .book-from, .book-hint, .page, .page-l) { grid-column: 1; margin: 0 var(--bi) 0 var(--bo); }
-.origin-onescreen .reader .spread > .book-title { grid-row: 1; align-self: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; text-align: left; }
+.origin-onescreen .reader .spread > .book-title { grid-row: 1; align-self: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; letter-spacing: .02em; text-align: left; text-wrap: balance; }
 .origin-onescreen .reader .spread > .book-from { grid-row: 2; margin-bottom: 8px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-small); letter-spacing: 0; }
 .origin-onescreen .reader .spread > .book-hint { grid-row: 3; justify-content: flex-start; margin-bottom: 6px; }
 .origin-onescreen .reader .spread > .page { grid-row: 4; padding: 0; } .origin-onescreen .reader .spread:not(:has(> .book-from)) > .page { margin-top: 8px; }
 .origin-onescreen .reader .spread > .page-r, .origin-onescreen .reader .spread > .book-gains { grid-column: 2; margin: 0 var(--bo) 0 var(--bi); }
 .origin-onescreen .reader .spread > .book-top { display: contents; }
-.origin-onescreen .reader .spread .book-back { position: relative; z-index: 6; grid-area: 1 / 2; justify-self: end; margin-right: var(--bo); }
+.origin-onescreen .reader .spread .book-back { position: relative; z-index: 6; grid-area: 1 / 2; align-self: start; justify-self: end; margin-right: var(--bo); }
 .origin-onescreen .reader .spread :is(.page-n, .page-l) { grid-row: 6; margin: 4px var(--bi) 6px var(--bo); min-height: 1.5em; color: #6B4A2A; font-size: var(--type-body); line-height: 1.5; text-align: center; } .origin-onescreen .reader .spread .page-n { grid-column: 2; margin: 4px var(--bo) 6px var(--bi); }
 .origin-onescreen .reader .spread > .book-gains { grid-row: 5; align-self: end; margin-top: 6px; } .origin-onescreen .reader .spread > .book-map { grid-area: 5 / 1; align-self: end; justify-self: start; margin: 6px 0 0 var(--bo); }
 .origin-onescreen .reader .spread.odd > .book-gains { grid-row: 4; align-self: start; margin-top: 0; } .origin-onescreen .reader .spread.odd > .book-map { grid-area: 4 / 2; margin: 0 0 0 var(--bi); } /* 單數頁讀完：右邊空著，拿到的東西放這裡 */
