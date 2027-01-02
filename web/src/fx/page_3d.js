@@ -7,7 +7,7 @@
 import { BackSide, BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import { canvasOf, linear, loadImg, texOf } from "./gl_stage.js";
 import { overlayScene } from "./gl_props.js";
-import { FAR, SKY, pageBend } from "./page_bend.js";
+import { FAR, PAGE_UP, pageBend } from "./page_bend.js";
 
 export const TURN_SEC = 0.62;
 const AIR = 30, ROOM = 56, CELL = 13, FOLLOW = 15, GHOST = 0.07; // 翹起來最多高出書幾像素；斜著捲的角也算進去，透明框上下留多少；紙的格子多大；跟手指多緊（越小越慢半拍）；背面透出來的字多濃
@@ -63,7 +63,7 @@ export function liftPage(book, d, old, cur, done = () => {}) {
   const { scene, st } = S, plain = o => new MeshBasicMaterial({ toneMapped: false, transparent: true, alphaTest: 0.04, ...o });
   const nx = Math.min(56, Math.ceil(W / CELL)), ny = Math.min(56, Math.ceil(h / CELL)), geo = new PlaneGeometry(W, h, nx, ny).translate(W / 2, 0, 0), pos = geo.attributes.position, flat = pos.array.slice(), n = pos.count, tone = new BufferAttribute(new Float32Array(n * 3), 3); geo.setAttribute("color", tone);
   const shown = back ? cur : old, front = new Mesh(geo, plain({ map: paper(shown.chars, size, 1, dx, dy), vertexColors: true, side: FrontSide })), rear = new Mesh(geo, plain({ map: paper(shown.chars, size, GHOST, dx, dy), vertexColors: true, side: BackSide })); front.frustumCulled = rear.frustumCulled = false; front.renderOrder = rear.renderOrder = 2; scene.add(front, rear);
-  for (const m of [front, rear]) { const q = SKY / FAR; m.scale.set(1 - q, 1 - q, 1); m.position.set(W / 2 * q, 0, 0); } // 紙比底下高壹點點會看起來大壹點點，縮回來：平的時候跟網頁的字疊得剛剛好
+  for (const m of [front, rear]) { const q = PAGE_UP / FAR; m.scale.set(1 - q, 1 - q, 1); m.position.set(W / 2 * q, 0, 0); } // 紙比底下高壹點點會看起來大壹點點，縮回來：平的時候跟網頁的字疊得剛剛好
   const dark = geo.clone(), ink = new BufferAttribute(new Float32Array(n * 4), 4); dark.setAttribute("position", new BufferAttribute(flat.slice(), 3)); dark.setAttribute("color", ink); // 影子：跟紙壹樣大的格子，只改每個點多黑；照紙的圖裁，不會畫到毛邊外面
   const shade = new Mesh(dark, new MeshBasicMaterial({ map: rear.material.map, toneMapped: false, transparent: true, vertexColors: true, depthWrite: false })); shade.position.z = 0.4; shade.renderOrder = 1; scene.add(shade);
   const under = back || !cur ? new Mesh(new PlaneGeometry(W, h), plain({ map: paper(back ? old.chars : [], size, 1, dx, dy) })) : null; if (under) { under.position.set(W / 2, 0, 0); scene.add(under); } // 往回翻：還沒蓋到的地方要看到剛剛那壹頁
@@ -79,7 +79,7 @@ export function liftPage(book, d, old, cur, done = () => {}) {
       const x = flat[i * 3], y = flat[i * 3 + 1], s = (x - W) * ux + (y - ay) * uy + edge, [to, z] = D >= 1 ? roll(s, B) : [s, 0]; let dim = 0;
       if (D >= 1 && s < half / 2) { const m = half - 2 * Math.min(0, s), qx = x + ux * m, qy = y + uy * m; dim = 0.7 * deep * fall(Math.hypot(Math.max(0, qx - W, -qx), Math.max(0, qy - h / 2, -qy - h / 2)) / wide) * (s > 0 ? 1 - 2 * s / half : 1); } // 翻過來那片的影子落在還平著的紙上
       if (s > 0 && D >= 1) { const a = Math.min(Math.PI, s / R); dim = Math.max(dim, 0.3 * Math.sin(a) ** 1.5 + (a > Math.PI / 2 ? 0.07 : 0)); }
-      p[i * 3] = x + (to - s) * ux; p[i * 3 + 1] = y + (to - s) * uy; p[i * 3 + 2] = SKY + z * lift;
+      p[i * 3] = x + (to - s) * ux; p[i * 3 + 1] = y + (to - s) * uy; p[i * 3 + 2] = PAGE_UP + z * lift;
       c[i * 3] = 1 - dim; c[i * 3 + 1] = 1 - dim * 1.12; c[i * 3 + 2] = 1 - dim * 1.4;
       k[i * 4] = 0.16; k[i * 4 + 1] = 0.08; k[i * 4 + 2] = 0.03; k[i * 4 + 3] = s > 0 ? deep * fall((s - R) / wide) : 0; // 底下那頁：靠折線的地方最黑，往外淡掉
     }
