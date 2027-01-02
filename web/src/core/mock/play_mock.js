@@ -36,7 +36,7 @@ export function playMock(base, d, param) {
     r = casBuy(b.w, b.house, d.item, b.day, undefined, P ? JSON.parse(JSON.stringify(P)) : null); extra = { lines: r.lines, item: r.item, tickets: r.tickets, ach: r.ach, mood: r.mood, san: r.san };
   } else {
     const hand = String(param("hand") || "").split(",").filter(Boolean).map(Number); b.deck = param("play") ? DECK : hand.length ? Array.from({ length: 52 }, (_, i) => i).filter(c => !hand.includes(c)).concat(hand.reverse()) : undefined;
-    if (param("split") != null && param("split") !== "") NUM.casino.split.on = true; // ?mock&split=1&hand=7,8,20,21：拆牌的開關只在這個分頁打開
+    if (param("split") != null && param("split") !== "") NUM.casino.split.on = true; // ?mock&split=1&hand=7,8,20,21：開關關掉時，只在這個分頁打開
     b.id++; r = d.act === "deal" ? casStepDeal(b, d.text) : d.act === "hit" ? casStepHit(b, d.seq) : d.act === "split" ? casStepSplit(b, d.seq) : casStepStand(b, d.seq);
     extra = { settle: r.settle ? { ach: r.settle.ach, lines: r.settle.lines, houseBroke: r.settle.houseBroke, streak: r.settle.streak || [] } : null, ticket: !!r.ticket };
   }
