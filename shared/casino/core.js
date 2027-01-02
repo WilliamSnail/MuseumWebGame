@@ -157,7 +157,7 @@ export function casShown(cards, seed, san, real, keyed) {
 }
 
 // ---------- 拆牌（決定 0305） ----------
-// x 是單人的一局（key＝"player"）或牌桌的座位（key＝"cards"）。第一手照舊放在 x[key]、x.bet；拆了才多 x.split＝{ cards, bet, aces }、x.at（現在打第幾手，2＝兩手都打完）
+// x 是單人的一局（key＝"player"）或牌桌的座位（key＝"cards"）。第一手照舊放在 x[key]、x.bet；拆了才多 x.split＝{ cards, bet }、x.at（現在打第幾手，2＝兩手都打完）
 export const casHandsOf = (x, key) => (x.split ? [x[key], x.split.cards] : [x[key]]);
 export const casStake = x => (+x.bet || 0) + (x.split ? +x.split.bet || 0 : 0); // 這一局押在桌上的全部
 // 只看牌能不能拆（籌碼、今天賠不賠得起在 wallet.js 的 casSplitOk）。seen：玩家眼睛看到的牌（決定 0307），看錯過一次（x.noSplit）就不再給
@@ -167,7 +167,7 @@ export const casCanSplit = (x, key, seen = x[key]) => !!NUM.casino.split.on && !
 export function casPlay(x, key, deck, act) {
   if (act === "split") {
     const [a, b] = x[key];
-    x[key] = [a, deck.pop()]; x.split = { cards: [b, deck.pop()], bet: x.bet, aces: casRank(a) === 0 }; x.at = 0;
+    x[key] = [a, deck.pop()]; x.split = { cards: [b, deck.pop()], bet: x.bet }; x.at = 0;
   } else {
     const cards = x.split && x.at ? x.split.cards : x[key];
     if (act === "hit") cards.push(deck.pop());
@@ -176,8 +176,8 @@ export function casPlay(x, key, deck, act) {
     if (!x.split) return true;
     x.at++;
   }
-  // 拆 A 兩手各只補一張；拿到 21 點、五張的手不用再問
-  for (; x.at < 2; x.at++) { const h = casHand(x.at ? x.split.cards : x[key]); if (!x.split.aces && h.total < 21 && !h.charlie) return false; }
+  // 拿到 21 點、五張的手不用再問
+  for (; x.at < 2; x.at++) { const h = casHand(x.at ? x.split.cards : x[key]); if (h.total < 21 && !h.charlie) return false; }
   return true;
 }
 // 算輸贏、派彩，寫在 x.out。拆了的：x.outs 是兩手各自的，x.out 是合起來的一局（淨賺正＝贏、負＝輸、0＝平）
