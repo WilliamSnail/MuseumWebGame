@@ -35,7 +35,7 @@ import { keep, keepKids, swapKids } from "./casino_keep.js";
 import { eventTagNode, liveEvent } from "../../panels/ui_events.js";
 import { actDone, casinoDefOf, curWeek, giverTaskLine, weekCasino } from "../../panels/ui_story.js";
 import { slotMachine } from "./ui_casino_slot.js";
-import { coverTillFinish, handName, splitAces, splitHands, splitKey, splitSum, splitTalk } from "./ui_casino_split.js";
+import { coverTillFinish, handName, splitHands, splitKey, splitSum, splitTalk } from "./ui_casino_split.js";
 import { actKeys, betOf, betRail, betSpot, blackjackTable, chipsSettle, scoreTag } from "./ui_casino_blackjack.js";
 import { LIVE, liveClock, liveNow, liveThanks, onLive } from "./ui_casino_live.js";
 import { markWait, waitIn } from "./casino_mark.js";
@@ -500,7 +500,7 @@ async function move(kind) {
     animStart();
     if (kind === "split") {
       S.fresh = null; casSfx("bet"); coverTillFinish(S, v);
-      say([splitAces([{ cards: v.player.cards }, { cards: v.split.cards }]) ? CAS_TEXT.splitAces : CAS_TEXT.splitOpen]);
+      say([CAS_TEXT.splitOpen]);
       if (v.state === "done") { draw(); await pace(BJ_PACE.line); } // 拆完就打完的：開場那句先看得到
     }
     if (kind === "hit") {

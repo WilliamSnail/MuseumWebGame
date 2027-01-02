@@ -10,7 +10,7 @@ const LAST = { ask: "不好意思，可以坐嗎？", no: "好，那我去繞壹
 export function tableMockAsk(d) { if (d.act === "unwait") { waited = true; return { ok: true }; } asked = d.act === "npcAskOff" ? (d.off === false ? "" : "off") : d.yes ? "yes" : "no"; return { ok: true, askOff: asked === "off" }; }
 export const mockAsk = (id, name, now) => (asked === "yes" || asked === "off" ? null : { id, name, line: LAST[asked || "ask"], until: now + (asked ? 8000 : 25000), ...(asked ? { done: true } : {}) });
 let waited = false; // 按過「不等了」
-// 拆牌（決定 0305）：split 能拆、split1／split2 打第壹／二手、splitbust 第壹手爆了、splitaces 拆 A（別人還在打）、splitfive、splitres、splitbig 大數字、splitother 別人拆牌輪到他、splitshout 看別人當場拆（幾秒後老K 拆）、splitpill 結果：老K 兩手都輸、阿茶一贏一輸、splitlong 收尾那句最長
+// 拆牌（決定 0305）：split 能拆、split1／split2 打第壹／二手、splitbust 第壹手爆了、splitaces 拆 A 打第壹手、splitfive、splitres、splitbig 大數字、splitother 別人拆牌輪到他、splitshout 看別人當場拆（幾秒後老K 拆）、splitpill 結果：老K 兩手都輸、阿茶一贏一輸、splitlong 收尾那句最長
 let shoutFrom = 0;
 const S = (me, cards, more, at, o) => Object.assign(me, { cards, total: casHand(cards).total, split: { cards: more, total: casHand(more).total, bet: me.bet }, at, outs: null }, o);
 const won = (kind, net) => ({ kind, net, why: "split" });
@@ -23,7 +23,7 @@ function splitMock(mode, me, nick, now) {
   if (mode === "split1") S(mine, [7, 17], [20, 50], 0);
   else if (mode === "split2") S(mine, [7, 17, 5], [20, 2, 14], 1);
   else if (mode === "splitbust") S(mine, [7, 19, 12], [20, 2], 1);
-  else if (mode === "splitaces") { S(mine, [0, 25], [13, 5], 2, { st: "stand" }); v.turn = KK; kk.st = "play"; }
+  else if (mode === "splitaces") S(mine, [0, 4], [13, 5], 0);
   else if (mode === "splitbig") { mine.bet = 120000000; S(mine, [7, 17], [20, 50], 0); }
   else if (mode === "splitfive") { S(mine, [7, 14, 2, 13, 3], [20, 28, 40, 29, 26], 2, { out: won("win", 40000), outs: [won("win", 20000), won("win", 20000)] }); v.turn = null; }
   else if (mode === "splitres") { S(mine, [7, 17, 5], [20, 2, 14, 51], 2, { out: won("push", 0), outs: [won("win", 10000), { kind: "lose", net: -10000 }] }); v.turn = null; }
