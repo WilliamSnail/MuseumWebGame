@@ -5,7 +5,7 @@
 import { CORE_TOTAL, clampN, num } from "../../../shared/core/logic.js";
 import { LOOK_TOTAL } from "../../../shared/core/codex.js";
 import { pickText } from "../../../shared/story/choice.js";
-import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js"; import { pageReady, turnPage } from "./ui_pageturn.js";
+import { ADDONS, HIDE_CHROME, P, navTo, ptNode } from "./ui_core.js"; import { $$, UI, btn, h, icon, snd } from "./ui_dom.js"; import { pageDrag, pageReady, turnPage } from "./ui_pageturn.js";
 
 export const BOOK_ACTIONS = {};
 
@@ -50,11 +50,14 @@ export function bookReader(reader, title, pages, o = {}) {
   // 翊文 11-09：「翻頁箭頭可以明顯一點嗎」：金色按鈕，箭頭旁邊寫字
   const prev = h("button", { type: "button", class: "book-arrow prev", onClick: () => flip(-1) }, icon("arrowLeft"), h("span", null, "上壹頁"));
   const next = h("button", { type: "button", class: "book-arrow next", onClick: () => (more ? more.run() : flip(1)) });
-  const draw = () => {
-    const pg = pages[i], lock = pg && typeof pg === "object" && pg.locked; // 禁書的附頁（最後壹頁）：還沒拿到那件掉落就灰著、翻不開
-    page.classList.toggle("locked", !!lock);
-    page.replaceChildren(...(lock ? [h("p", { class: "page-lock-t" }, icon("lock"), " ", pg.text)] : String(pickText(P, pg)).split("\n").map(l => bookLine(l))));
-    if (o.aside && i === (o.asideAt != null ? o.asideAt : pages.length - 1)) page.append(h("p", { class: "pl-aside" }, ptNode(o.aside)));
+  const fill = (el, j) => { // 只擺字，什麼都不算數：拉到壹半、還沒翻過去也用這個
+    const pg = pages[j], lock = pg && typeof pg === "object" && pg.locked; // 禁書的附頁（最後壹頁）：還沒拿到那件掉落就灰著、翻不開
+    el.classList.toggle("locked", !!lock);
+    el.replaceChildren(...(lock ? [h("p", { class: "page-lock-t" }, icon("lock"), " ", pg.text)] : String(pickText(P, pg)).split("\n").map(l => bookLine(l))));
+    if (o.aside && j === (o.asideAt != null ? o.asideAt : pages.length - 1)) el.append(h("p", { class: "pl-aside" }, ptNode(o.aside)));
+  };
+  const draw = ready => {
+    if (ready === true) page.scrollTop = 0; else fill(page, i);
     count.textContent = `${i + 1}／${pages.length}`;
     prev.disabled = i === 0;
     page.classList.remove("enter"); void page.offsetWidth; page.classList.add("enter");
@@ -67,14 +70,17 @@ export function bookReader(reader, title, pages, o = {}) {
     next.replaceChildren(...(more ? [h("span", null, "下壹本"), h("b", null, more.title)] : [h("span", null, last ? "讀完了" : "下壹頁")]), ...(last && !more ? [] : [icon("arrowRight")]));
   };
   const flip = d => { const j = clampN(i + d, 0, pages.length - 1); if (j !== i) { i = j; snd("flip"); turnPage(book, d, draw); } };
-  let sx = null;
-  page.addEventListener("pointerdown", e => { sx = e.clientX; });
-  page.addEventListener("pointerup", e => { if (sx != null && Math.abs(e.clientX - sx) > 40) flip(e.clientX < sx ? 1 : -1); sx = null; });
+  // 拉著翻：原來那頁先藏起來、不動它，底下擺下壹頁給人看；翻過去才把字搬進來、才算讀到
+  const show = d => {
+    const el = h("div", { class: "page" }), top = page.scrollTop, high = page.offsetHeight; fill(el, i + d); el.style.height = high + "px"; el.style.flex = "none"; page.after(el); page.style.display = "none";
+    const back = () => { el.remove(); page.style.display = ""; };
+    return { drop() { back(); page.scrollTop = top; }, keep() { back(); page.classList.toggle("locked", el.classList.contains("locked")); page.replaceChildren(...el.childNodes); i += d; snd("flip"); draw(true); page.classList.remove("enter"); } };
+  };
   const book = h("div", { class: "book", tabindex: "0", onKeydown: e => { if (e.key === "ArrowRight") flip(1); if (e.key === "ArrowLeft") flip(-1); if (e.key === "Escape") { const b = book.querySelector(".book-back"); if (b) { e.stopPropagation(); b.click(); } } } },
     bookBack(reader, count), h("h2", { class: "book-title" }, title), pages.some(p => typeof p === "string" && /\[\[/.test(p)) ? h("p", { class: "book-hint" }, icon("sparkle"), " 書裡發亮的字可以點") : null,
     page, h("div", { class: "book-nav" }, prev, next), h("div", { class: "book-gains", "aria-live": "polite" }));
   reader.replaceChildren(book);
-  draw(); if (pages.length > 1) pageReady(book);
+  draw(); if (pages.length > 1) { pageReady(book); pageDrag(book, { can: d => i + d >= 0 && i + d < pages.length, show, flip }); }
   book.focus({ preventScroll: true });
 }
 
